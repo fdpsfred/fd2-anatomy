@@ -8,7 +8,7 @@ DOS/4GW bind stub。
 - `le_layout.md` -- FD2.LE 靜態 layout 唯一正典：LE header 全欄位 + 3 個 object（`_TEXT` /
   DGROUP / FAR_DATA）的 base / virtual_size / flags + DGROUP 內部排列（CONST -> _DATA -> _BSS
   -> STACK + cmdline buffer 共用 4K）、object 3 大型 data table 的位址分布、page map / fixup
-  section 統計、entry point（`_cstart_ @ 0x3C964`）、FD2.EXE 的 10424-byte Watcom DOS bind
+  section 統計（含以 Ghidra relocation 表判定位址立即數）、entry point（`_cstart_ @ 0x3C964`）、FD2.EXE 的 10424-byte Watcom DOS bind
   stub 與 DOS/4GW、「不能用位址範圍判斷 function 類別」的 interleave 原則、FD2.LE <-> 另一
   發行版 FD2.EXE 的跨版本 offset 對照
 - `wlink_settings.md` -- 實測 `fd2.lnk` directive 與 `wcc386` 編譯旗標的唯一正典：`system

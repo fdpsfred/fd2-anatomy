@@ -156,6 +156,10 @@ Object 3 內的 pointer table（cutscene script ptr table、weapon attack anim p
   內的 function pointer table 指回 code）、obj1->obj3 = 139、obj3->obj3 = 127（cutscene script
   ptr table 106 + weapon-anim ptr table 21，皆 obj3 內部自我參照；127 × 7 byte = 889，與上表
   obj3 fixup 大小一致）、obj2->obj2 = 36。無 obj2<->obj3 交叉、無 obj3->obj1。
+- Ghidra 的 FD2.LE relocation 表保有全部 7944 筆 fixup（依所在區塊：`.object1` 7532、`.object2`
+  285、`.object3` 127），可用來精確判定指令立即數是不是位址：立即數佔指令最後 4 byte、且被一筆
+  fixup 蓋住者即為位址。遊戲函式中這樣的立即數共 371 筆。反過來，VGA 顯示記憶體（`0xA0000` 起）
+  與 BIOS 資料區（`0x41A`、`0x46C` 等）是實體位址常數，沒有 fixup。
 
 ## 入口點
 

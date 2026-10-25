@@ -1,6 +1,6 @@
 # tools/src_ghidra_refine/ -- src/ 與 Ghidra 精煉的指令層列舉與歸類工具
 
-`proto_` 開頭的都是一次性試做腳本，用來驗證「指令層完整列舉 + 逐筆歸類 + 機械點名」與「函式級模擬差分」、「整局差分」的可行性；不是正式 pipeline。Java 腳本要複製到 Ghidra 的 `ghidra_scripts/` 目錄，再用 `run_ghidra_script` 執行。所有輸出寫到 `workspace/src_ghidra_refine/`。
+`proto_` 開頭的都是一次性試做腳本，用來驗證「指令層完整列舉 + 逐筆歸類 + 機械點名」、「立即數依使用點分組歸類」與「函式級模擬差分」、「整局差分」的可行性；不是正式 pipeline。Java 腳本要複製到 Ghidra 的 `ghidra_scripts/` 目錄，再用 `run_ghidra_script` 執行。所有輸出寫到 `workspace/src_ghidra_refine/`。
 
 | 檔案 | 用途 |
 |---|---|
@@ -21,3 +21,5 @@
 | `proto_wgd_orig.py` | 整局差分（原版側）：以 `tools/fd2_diff/run_original.py` 的 autotype 驅動原版跑戰場存檔，逐張快照讀出章節、回合數、play-active 旗標、結束碼、亂數種子（object3 以 FD2.LE 初始資料簽章定位）與全部 runtime_char → `wgd/<out>.json` + 各張 `.runchar` |
 | `proto_wgd_rebuild.py` | 整局差分（重建版側）：replay build 載入同一存檔，`SEED` 對齊原版戰場起點種子，N 次「結束回合」（可選 `TOEMPTY`）+ `WAITTURN` + `CAP`，逐回合比對原版快照的種子與 runtime_char；並把 KEYLOG 轉成原版用的 autotype 序列（`WAITTURN` 注入的 `G` 換成定長連打） |
 | `proto_cov_map.py` | 覆蓋率版 replay（`build_replay.py --cov`）的 `COV.BIN` → 以 link map 與參考函式的執行時位址對回進入過的遊戲函式名（可合併多次執行） |
+| `proto_imm_uses.java` | 立即數全集逐筆判定：LE fixup（Ghidra relocation）蓋住即為位址；機械類別（堆疊調整、`__CHK` 堆疊大小、位移量、`RET n`）；其餘找使用點（`PUSH` 模擬堆疊深度到消耗它的 CALL 並與反編譯器交叉檢查、high p-code 同址或後兩條指令的常數 op、`MOV reg,imm` 追第一個讀取者、摺疊時退回同類 op 的主體），並輸出主體之間的值流向邊 → `imm/imm_uses.tsv`、`imm/edges.tsv` |
+| `proto_imm_groups.py` | 讀上一支的輸出：頂層切分、依（類別, 主體）分組與涵蓋率、值域合併與有方向的欄位連結（排除無身分主體）、單純數值規則分桶、常數種類探測 → `imm/groups.tsv`、`imm/domains.tsv`，報告印到 stdout |
