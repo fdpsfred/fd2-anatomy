@@ -17,38 +17,38 @@ Blocked by: (none)
 
 ## Answer
 
-**可行。** 「指令層完整列舉 + 逐筆歸類 + 機械點名」在 `runtime_char` 上完整跑通：全集可機械產生且涵蓋全部遊戲程式碼；Ghidra 在型別正確後能自動判定 99% 的欄位；殘餘有明確的類別與成因；點名腳本能確認每筆都有紀錄。
+**可行。** 「指令層完整列舉 + 逐筆歸類 + 機械點名」在 `runtime_char` 上完整跑通：全集可機械產生且涵蓋全部遊戲程式碼；型別正確後，反編譯器能把 99% 的存取顯示成具名欄位，供判斷者逐筆歸類時當證據；需要特別注意的情況有明確的類別與成因；點名腳本能確認每筆都有紀錄。依「語意判斷不交給機械」（見 [終點與基本原則](01-destination-and-principles.md)），反編譯器解析出的欄位只是證據，每筆的歸類仍由判斷者依 asm 決定。
 
-試做腳本（一次性，`proto_` 開頭）：`tools/src_ghidra_refine/proto_enum_raw.java`（指令層全集）、`proto_enum_high.java`（high p-code 歸屬與自動判定）、`proto_coverage.java`（涵蓋率）、`proto_retype_locals.java`（批次改區域變數型別）、`proto_rollcall.py`（產生紀錄 + 點名）。輸出在 `workspace/src_ghidra_refine/`。
+試做腳本（一次性，`proto_` 開頭）：`tools/src_ghidra_refine/proto_enum_raw.java`（指令層全集）、`proto_enum_high.java`（high p-code 歸屬回溯與反編譯器欄位解析）、`proto_coverage.java`（涵蓋率）、`proto_retype_locals.java`（依清單改區域變數型別）、`proto_rollcall.py`（產生試做紀錄 + 點名）。輸出在 `workspace/src_ghidra_refine/`。
 
 ### 1. 全集怎麼取
 
-- **raw p-code 為全集、high p-code 為歸類輔助。** raw p-code 逐指令產生、與反編譯器無關，適合當全集；high p-code 提供型別解析與跨指令資料流，用來歸類。兩者以指令位址連接。
+- **raw p-code 為全集、high p-code 為證據來源。** raw p-code 逐指令產生、與反編譯器無關，適合當全集；high p-code 提供型別解析與跨指令資料流，作為判斷者歸類時的證據。兩者以指令位址連接。
 - **主鍵是「指令位址 + 讀/寫」，不是 p-code 操作序號。** Sleigh 對讀改寫指令（`AND byte ptr [EBX+5],1`）會重複產生 LOAD，筆數不穩定。
 - **直接位址存取不是 LOAD/STORE。** `MOV EAX,[0x53a45]` 在 raw p-code 是 ram 空間 varnode，必須另外收；跳躍與呼叫目標（BRANCH/CBRANCH/CALL 的 input0）也是 ram varnode，要排除。
 - **堆疊排除規則**：位址運算的葉節點含 ESP，或函式有 `MOV EBP,ESP`（42 個函式）時含 EBP，即為堆疊存取。其餘函式的 EBP 是一般暫存器（Watcom 常見）。經暫存器指向堆疊陣列的存取（`LEA reg,[ESP+x]` 後解參考）在指令層排不掉，要靠 high p-code 標為堆疊緩衝區。
 - **筆數**（641 個遊戲函式 = 640 個 `fd2_` + `main`，46581 條指令）：非堆疊記憶體存取 6905 筆（經暫存器 2671、直接位址 4234）；立即數運算元 17489 筆。整個 Ghidra 腳本執行時間：raw 約 2 秒、全部反編譯 + 分析約 13 秒。
 
-### 2. runtime_char 歸屬與自動判定比例
+### 2. runtime_char 歸屬與反編譯器欄位解析比例
 
-- **歸屬的正解要用資料流回溯，根集合用不動點迭代自動發現。** 從每個 high p-code LOAD/STORE 的指標往回追到根全域的讀取，並累計常數位移（欄位 = 位移 mod 0x50）。只給 0x53A45 一個種子，迭代就自動找到另外兩個根：`data_fd2_dialog_current_speaker_char_ptr`（0x53C1B）與 `data_fd2_shared_menu_party_roster_buffer_ptr`（0x53BF7，角色樣板陣列，同為 `runtime_char` 版面）。src/ 兩者都宣告成 `uint32`。
-- **正解還要聯集既有型別。** 反編譯器會把「從全域重新載入的指標」化簡成先前寫入全域的值（例如 malloc 回傳值 `dst`），讓回溯斷掉；這種情況以「自動判定有、回溯沒有」出現，需逐筆確認（本次 9 筆，都在 `fd2_load_chapter_battle_data`，確認正確）。
+- **歸屬的證據要用資料流回溯，候選根用不動點迭代找出。** 從每個 high p-code LOAD/STORE 的指標往回追到根全域的讀取，並累計常數位移（欄位 = 位移 mod 0x50）。只給 0x53A45 一個種子，迭代就找到另外兩個候選根：`data_fd2_dialog_current_speaker_char_ptr`（0x53C1B）與 `data_fd2_shared_menu_party_roster_buffer_ptr`（0x53BF7，角色樣板陣列）。src/ 兩者都宣告成 `uint32`。迭代找到的是「值來自根」這個資料流事實；它是否真的指向 `runtime_char` 版面，要由判斷者依 asm 確認後才能當根使用。
+- **回溯證據還要和反編譯器的欄位解析一起看。** 反編譯器會把「從全域重新載入的指標」化簡成先前寫入全域的值（例如 malloc 回傳值 `dst`），讓回溯斷掉；這種情況以「反編譯器有解析、回溯沒有」出現，需逐筆確認（本次 9 筆，都在 `fd2_load_chapter_battle_data`，確認正確）。
 - **runtime_char 存取共 844 筆，全部落在全集內**，分布在 179 個函式。
-- **自動判定比例取決於區域變數型別，不是全域型別。** 全域本來就是 `runtime_char *`，但前人把接收它的區域變數標成 `uint`，欄位資訊全失。現況約 70%（560 筆 `runtime_char` 加上巢狀 `inventory_slot`）。殘餘 284 筆只對應 56 個根變數；把其中 50 個區域變數改成 `runtime_char *` 後升到 **838/844 = 99.3%**。剩下 6 筆的根都是 0x53BF7 這個 `uint` 全域，改全域型別即可。
-- **人工成本以「變數」計，不以「存取」計**：每個變數一次型別決策，但必須先確認語意。試做中有 4 個改錯並已改回：2 個其實是索引（`index * 0x50`），2 個指向結構中段（元素開頭 + 2i）。所以批次改型別前要先過濾「被乘以步距」與「帶非零偏移」的變數。
-- **殘餘的三類需人工確認**（點名時標 `needs_review`，共 83 筆）：
-  - **隱藏欄位（21 筆）**：src/ 的 byte 區塊裡藏著 16 位元欄位，+0x32、+0x37（基礎 AP）、+0x39（基礎 DP）、+0x3E（基礎 DX）都以 word 存取，卻包在 `combat_aux_block[21]`、`ai_target_and_dx_block[3]` 中。機械判準是「在陣列欄位內、存取大小 ≠ 元素大小」，修法是重新設計結構，不是逐筆處理。
-  - **動態位移（53 筆）**：大多是合法的陣列索引（`inventory_slots[i]`、`spells_known_bitmap[i]`），但約 7 筆是「欄位選擇器」，也就是欄位位移由參數或索引決定，例如 `fd2_apply_item_stat_modifier_with_anim`、`fd2_cast_status_cure_spell` / `_inflict_spell`、`fd2_tally_chars_with_zero_at_field`。**這幾筆的自動判定是錯的**，反編譯器會指到 `sprite_state` 等不相干欄位，所以「auto」不能無條件採信：凡是含動態位移的，一律人工確認。
-  - **位移不明（9 筆）**：回溯斷掉、只有自動判定的那 9 筆；讓腳本同時輸出反編譯器解析出的欄位位移就能消除。
-- **立即數**：以資料流把「與欄位值比較、遮罩、加減的常數」及「直接寫入欄位的常數」連到欄位，得到 496 筆連結，對應全集中 283 個立即數，enum 候選自然浮現。例如 +0x05 flags（0x01/0x80/0x7F/0x81/0x85）、+0x06 team（0/1/2）、+0x07 portrait_id（0x1C、0x79…）、+0x20 job_id、+0x34 AI 模式（0..0xB）。全集其餘部分：堆疊調整 4257、`__CHK` 堆疊大小 553、位移量 1259、類似位址的值 445（正式版要改用 LE fixup 表精確判定），剩下 **10975 筆「其他數值」還沒有可規模化的歸類法**，另開票處理。
+- **反編譯器能解析出欄位的比例取決於區域變數型別，不是全域型別。** 全域本來就是 `runtime_char *`，但前人把接收它的區域變數標成 `uint`，欄位資訊全失。現況約 70%（560 筆 `runtime_char` 加上巢狀 `inventory_slot`）。殘餘 284 筆只對應 56 個根變數；把其中 50 個區域變數改成 `runtime_char *` 後升到 **838/844 = 99.3%**。剩下 6 筆的根都是 0x53BF7 這個 `uint` 全域，要等判斷者決定這個全域的型別後，反編譯器才能解析。
+- **型別決策以「變數」為單位**：每個變數的型別由判斷者依該變數的 asm 證據決定，不能批次套用。試做中依清單改型別，有 4 個改錯並已改回：2 個其實是索引（`index * 0x50`），2 個指向結構中段（元素開頭 + 2i）。「被乘以步距」「帶非零偏移」這類事實可以由腳本列出，提醒判斷者特別注意，但不能用來代替逐一確認。
+- **三類需要判斷者特別注意的情況**（試做點名時標 `needs_review`，共 83 筆；其餘各筆同樣要由判斷者逐筆決定，只是反編譯器已提供欄位證據）：
+  - **隱藏欄位（21 筆）**：src/ 的 byte 區塊裡藏著 16 位元欄位，+0x32、+0x37（基礎 AP）、+0x39（基礎 DP）、+0x3E（基礎 DX）都以 word 存取，卻包在 `combat_aux_block[21]`、`ai_target_and_dx_block[3]` 中。腳本可以列出「在陣列欄位內、存取大小 ≠ 元素大小」這個事實；結構怎麼重新設計由判斷者決定。
+  - **動態位移（53 筆）**：大多是合法的陣列索引（`inventory_slots[i]`、`spells_known_bitmap[i]`），但約 7 筆是「欄位選擇器」，也就是欄位位移由參數或索引決定，例如 `fd2_apply_item_stat_modifier_with_anim`、`fd2_cast_status_cure_spell` / `_inflict_spell`、`fd2_tally_chars_with_zero_at_field`。**這幾筆反編譯器解析出的欄位是錯的**，會指到 `sprite_state` 等不相干欄位；這是反編譯器的欄位解析只能當證據、不能當答案的實例。
+  - **位移不明（9 筆）**：回溯斷掉、只有反編譯器解析的那 9 筆；讓腳本同時輸出反編譯器解析出的欄位位移，判斷者就有位移證據可看。
+- **立即數**：以資料流把「與欄位值比較、遮罩、加減的常數」及「直接寫入欄位的常數」連到欄位，得到 496 筆連結，對應全集中 283 個立即數，可整理成 enum 候選供判斷者設計列舉時參考。例如 +0x05 flags（0x01/0x80/0x7F/0x81/0x85）、+0x06 team（0/1/2）、+0x07 portrait_id（0x1C、0x79…）、+0x20 job_id、+0x34 AI 模式（0..0xB）。全集其餘部分：堆疊調整 4257、`__CHK` 堆疊大小 553、位移量 1259、類似位址的值 445（正式版要改用 LE fixup 表精確判定），剩下 **10975 筆「其他數值」還沒有可規模化的歸類法**，另開票處理。
 
 ### 3. 紀錄格式、點名、涵蓋率
 
 - **紀錄格式**：每個資料物件一個 TSV（`records/<object>.tsv`），欄位為 `key  class  target  evidence  note`。
   - `key`：`M:<指令位址>:<R|W>`（記憶體）或 `I:<指令位址>:<運算元索引>`（立即數）。
   - `class`：`struct_field` / `array_elem` / `field_selector` / `field_const` / `needs_review` 等。
-  - `evidence`：`auto`（反編譯器經型別解析）/ `dataflow`（只有回溯位移）/ `manual`。
-- **點名腳本**（`proto_rollcall.py rollcall`）：從全集重建所有 key，報告已歸類、待確認、未歸類、重複、過時（紀錄的 key 已不在全集）的筆數；重複或過時就失敗。runtime_char 試做結果：記憶體已歸類 761、待確認 83（合計正好 844）、立即數已歸類 283，重複 0、過時 0。
+  - `evidence`：判斷依據的 asm 位置與證據種類（反編譯器欄位解析、回溯位移等）。正式紀錄還要記下判斷者；腳本可以填入證據欄，`class` 與 `target` 只能由判斷者填。
+- **點名腳本**（`proto_rollcall.py rollcall`）：從全集重建所有 key，報告已歸類、待確認、未歸類、重複、過時（紀錄的 key 已不在全集）的筆數；重複或過時就失敗。runtime_char 試做的紀錄由腳本依反編譯器解析與回溯位移產生，只用來驗證點名機制（記憶體 761 + 待確認 83 = 844、立即數 283，重複 0、過時 0），不算歸類結果；正式紀錄要由判斷者重新逐筆決定。
 - **`find_code_gaps` 不能用**：FD2.LE 四個記憶體區塊都沒有可執行屬性，工具回傳 0 筆，等於沒掃。改用自寫的涵蓋率檢查：.object1 共 76825 條指令，不屬於任何函式的只有 2 條（CRT `__GETDS` 之後、AIL 對齊 NOP）；未定義位元組 101 個，只有 0x360FF 的 8 個位元組（`20 20 00 00 20 20 00 00`，資料樣式）夾在遊戲碼與 CRT 之間，其餘都在 CRT/AIL 區。
 - **共用尾碼都在全集內**：遊戲函式跳出自身範圍的 285 處中，284 處落在其他遊戲函式內（13 處跳到函式入口，例如 `fd2_noop_stub_1452`、`fd2_composite_then_animate_projectiles`；271 處跳到函式中段，最多的是 `fd2_noop_stub_b43`、`fd2_walk_step_left`、`fd2_composite_battle_frame_zero`），1 處跳到 CRT `__delay`。共用尾碼只在宿主函式裡算一次，以指令位址為鍵就不會重複；但它的歸類是借用它的各函式共享的。
 
@@ -68,4 +68,4 @@ Blocked by: (none)
 
 ### 試做留下的 Ghidra 變更（已存檔）
 
-45 個函式中共 50 個區域變數由 `uint` / `int` 改成 `runtime_char *`；這些函式在 src/ 的對應變數本來就是 `runtime_char *`，屬於向 src/ 對齊。改錯的 4 個已改回原型別。檢查結果：無 error bookmark，呼叫慣例都維持 `__cdecl`。src/ 沒有改動。
+45 個函式中共 50 個區域變數由 `uint` / `int` 改成 `runtime_char *`；這些函式在 src/ 的對應變數本來就是 `runtime_char *`。這些型別是依清單改的，沒有逐一以 asm 確認，逐函式處理時要由判斷者逐一確認。改錯的 4 個已改回原型別。檢查結果：無 error bookmark，呼叫慣例都維持 `__cdecl`。src/ 沒有改動。

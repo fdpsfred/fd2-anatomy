@@ -7,8 +7,8 @@
 | `proto_enum_raw.java` | 指令層全集：逐條遊戲函式（`fd2_*` + `main`）指令，以 raw p-code 列出非堆疊的 LOAD/STORE、直接位址讀寫（ram varnode，排除跳躍與呼叫目標）與立即數運算元 → `enum_raw.tsv` |
 | `proto_enum_high.java` | 反編譯全部遊戲函式，對每個 high p-code LOAD/STORE 做資料流回溯：是否源自結構指標根全域（以不動點迭代自動發現新根）、常數位移、是否含動態位移、反編譯器是否經結構型別解析；並列出與欄位值相連的常數 → `enum_high.tsv`、`enum_const.tsv`、`roots.txt`。參數為十六進位種子位址（逗號分隔） |
 | `proto_coverage.java` | 涵蓋率檢查（取代對本程式無效的 `find_code_gaps`）：.object1 中不屬於任何函式的指令與未定義位元組，以及遊戲函式跳出自身範圍的目標歸屬 → `coverage.txt` |
-| `proto_retype_locals.java` | 依 `retype_list.tsv`（函式名 TAB 變數名）把區域變數批次改成 `runtime_char *`，逐項印 n/N |
-| `proto_rollcall.py` | `gen`：由列舉結果產生 `runtime_char` 歸類紀錄（`records/runtime_char.tsv`）；`rollcall`：從全集重建所有 key（`M:<指令>:<R/W>`、`I:<指令>:<運算元>`），報告已歸類、待確認、未歸類、重複、過時 |
+| `proto_retype_locals.java` | 依 `retype_list.tsv`（函式名 TAB 變數名）把區域變數改成 `runtime_char *`，逐項印 n/N。只是試做時量測反編譯器解析比例用；正式流程的型別由判斷者逐一決定，不得用清單批次改 |
+| `proto_rollcall.py` | `gen`：由列舉結果產生 `runtime_char` 的試做紀錄（`records/runtime_char.tsv`），只用來驗證點名機制，不是歸類結果（正式紀錄的歸類由判斷者填）；`rollcall`：從全集重建所有 key（`M:<指令>:<R/W>`、`I:<指令>:<運算元>`），報告已歸類、待確認、未歸類、重複、過時 |
 | `proto_build_with_map.py` | 重用 `tools/fd2_build/build_fd2.py`，把輸出目錄改到 `workspace/src_ghidra_refine/build/`（不動正式建置產物），加 wlink map，並依 MZ 標頭的 `e_lfanew` 切出 LE 模組 |
 | `proto_le_flatten.py` | 把 LE 執行檔攤平成「載入後」映像：各物件放到偏好基底、尾端補零、套用全部內部 fixup；另寫 `<out>.objects.json`。Ghidra 沒有可用的 LE 載入器，重建版以此 raw 匯入 |
 | `proto_apply_map.java` | 對 raw 匯入的攤平映像：依物件表切成 `.objectN` 區塊、刪除空隙，再依 wlink map 在程式碼物件建立函式、在資料物件建立標籤（map 段號 = LE 物件編號） |
@@ -21,5 +21,5 @@
 | `proto_wgd_orig.py` | 整局差分（原版側）：以 `tools/fd2_diff/run_original.py` 的 autotype 驅動原版跑戰場存檔，逐張快照讀出章節、回合數、play-active 旗標、結束碼、亂數種子（object3 以 FD2.LE 初始資料簽章定位）與全部 runtime_char → `wgd/<out>.json` + 各張 `.runchar` |
 | `proto_wgd_rebuild.py` | 整局差分（重建版側）：replay build 載入同一存檔，`SEED` 對齊原版戰場起點種子，N 次「結束回合」（可選 `TOEMPTY`）+ `WAITTURN` + `CAP`，逐回合比對原版快照的種子與 runtime_char；並把 KEYLOG 轉成原版用的 autotype 序列（`WAITTURN` 注入的 `G` 換成定長連打） |
 | `proto_cov_map.py` | 覆蓋率版 replay（`build_replay.py --cov`）的 `COV.BIN` → 以 link map 與參考函式的執行時位址對回進入過的遊戲函式名（可合併多次執行） |
-| `proto_imm_uses.java` | 立即數全集逐筆判定：LE fixup（Ghidra relocation）蓋住即為位址；機械類別（堆疊調整、`__CHK` 堆疊大小、位移量、`RET n`）；其餘找使用點（`PUSH` 模擬堆疊深度到消耗它的 CALL 並與反編譯器交叉檢查、high p-code 同址或後兩條指令的常數 op、`MOV reg,imm` 追第一個讀取者、摺疊時退回同類 op 的主體），並輸出主體之間的值流向邊 → `imm/imm_uses.tsv`、`imm/edges.tsv` |
-| `proto_imm_groups.py` | 讀上一支的輸出：頂層切分、依（類別, 主體）分組與涵蓋率、值域合併與有方向的欄位連結（排除無身分主體）、單純數值規則分桶、常數種類探測 → `imm/groups.tsv`、`imm/domains.tsv`，報告印到 stdout |
+| `proto_imm_uses.java` | 立即數全集逐筆查證據（不做語意判斷）：LE fixup（Ghidra relocation）蓋住即為位址；指令層事實類別（堆疊調整、`__CHK` 堆疊大小、位移指令、`RET n`）；其餘找使用點（`PUSH` 模擬堆疊深度到消耗它的 CALL 並與反編譯器交叉檢查、high p-code 同址或後兩條指令的常數 op、`MOV reg,imm` 追第一個讀取者、摺疊時退回同類 op 的主體），並輸出主體之間的值流向邊 → `imm/imm_uses.tsv`、`imm/edges.tsv` |
+| `proto_imm_groups.py` | 讀上一支的輸出，只做量測：頂層切分、依（類別, 主體）分組與涵蓋率、值域合併與有方向的欄位連結（排除無身分主體）、使用樣態分桶、常數種類規模粗估（名稱與值域比對，不是歸類） → `imm/groups.tsv`、`imm/domains.tsv`，報告印到 stdout |
