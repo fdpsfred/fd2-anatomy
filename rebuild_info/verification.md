@@ -20,6 +20,10 @@ byte multiset 相同（只發生效果 1，無 COMDEF 移動）；RELOC（STRICT
 ＋fixup 重排（效果 1＋2）、零 code/data/邏輯改動。任何真的改到 code/data 都落在 fixup site 之外、會
 破壞殘差而 FAIL。LE 表界與 fixup site 從 EXE header 即時 parse，不硬編。
 
+**盲點**：RELOC 比對前會把 fixup site 與 Fixup Record Table 塗白，所以「換掉某個 fixup 指向的符號」
+（例如修正跨符號讀取，見 `equivalence/rules.md`「跨符號讀取不變式」）會被判成 PASS[RELOC]。eqcheck PASS
+只保證沒有新增的 code/data 位元組差異，不保證每個 fixup 都指向原本的符號。
+
 **實跑**：`tools/src_refine/_index.md`（`eqcheck.py`；baseline 為 `data/baseline_eq.json`）。
 
 ## FD2_REPLAY — gated replay 建置
@@ -82,6 +86,25 @@ header 欄位順序是契約。
 
 **實跑**：`tools/fd2_diff/`（`run_original.py` 驅動原版並拍快照、`extract_state.py` 讀狀態全域與堆積區塊、
 `verify_battle_saves.py` 對 30 章戰場起點存檔做原版／重建版雙邊載入比對，結果見 `tests/saves/_index.md`）。
+
+## 改動 src/ 後的驗證關卡
+
+每次改動 `src/` 都先用 `python tools/fd2_build/build_fd2.py` 建置，再依改動性質過關：
+
+| 改動性質 | 必過關卡 |
+| --- | --- |
+| 只改註解、排版 | `tools/src_refine/hash_check.py`：FD2.EXE sha256 等於 `baseline_hash.txt` |
+| 只改符號名稱 | `tools/src_refine/eqcheck.py` PASS |
+| 改到 code 或 data（修正、改寫） | 下列四項全過 |
+
+改到 code 或 data 時：
+
+1. 用 host WDISASM（做法見 `build_test/workflow.md`）反組譯受影響的 `.obj`，逐行對照原版 asm，確認指令與 fixup 指向的符號都正確；
+   時序敏感熱迴圈另要比對指令數（`equivalence/rules.md`）。
+2. logic regression net：`python tools/code_emit/build_test.py` 末行 `0 failed`（`tests/_index.md`）。
+3. playthrough 套件：`python tools/fd2_play/run_all.py` 全數 PASS。
+4. 更新 baseline：把新 sha256 寫進 `tools/src_refine/data/baseline_hash.txt`（檔內註明這次差異的位置與原因），
+   再以 `python tools/src_refine/eqcheck.py --gen <新 FD2.EXE>` 重產 `baseline_eq.json`。
 
 ## 四者如何互補
 

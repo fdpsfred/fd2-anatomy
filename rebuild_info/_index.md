@@ -13,7 +13,7 @@ toolchain、vendor lib、連結環境與 ABI 細節，維護 `src/` 時要守住
 
 - 想從零重現建置＋測試環境：`quickstart.md`
 - 想把某個 `src/` 模組對回 Ghidra 符號與對應 program_info 文件：`src_map.md`
-- 想理解 eqcheck / FD2_REPLAY / playthrough golden / 原版差分四種驗證手段：`verification.md`
+- 想理解 eqcheck / FD2_REPLAY / playthrough golden / 原版差分四種驗證手段，或改動 src/ 後要過哪些關卡：`verification.md`
 
 ## 子資料夾
 
@@ -33,7 +33,7 @@ toolchain、vendor lib、連結環境與 ABI 細節，維護 `src/` 時要守住
 |---|---|
 | `quickstart.md` | 從零重現建置＋測試環境的端到端單頁：Watcom 掛載、vendor lib 重生、`build_fd2.py` 建置、golden playtest 驗證，各步指向對應 `tools/*/_index.md` |
 | `src_map.md` | `src/` 15 個模組 ↔ Ghidra 命名體系（`fd2_` / `data_fd2_` / `crt_` / `AIL_`）↔ 對應 program_info 文件的三欄導航總覽，含 8.3 檔名與符號命名規則 |
-| `verification.md` | eqcheck（rename 功能等價 gate）、FD2_REPLAY（gated replay 建置）、playthrough golden、原版 runtime 差分四種驗證手段的 KB 級說明，各段指向對應工具 |
+| `verification.md` | eqcheck（rename 功能等價 gate）、FD2_REPLAY（gated replay 建置）、playthrough golden、原版 runtime 差分四種驗證手段的 KB 級說明，各段指向對應工具；依改動性質（註解 / 改名 / 改 code）列出改動 src/ 後的必過關卡與 baseline 更新步驟 |
 
 ## 實機 playtest 根因
 
