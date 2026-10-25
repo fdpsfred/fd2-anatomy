@@ -92,7 +92,7 @@ Blocked by: (none)
 ### 試做留下的 Ghidra 變更
 
 - 原版 `/FD2.LE` 全程只讀，沒有修改。
-- 新增資料夾 `/refine_proto/`，內含重建版 program `/refine_proto/FD2REB.BIN`（已存檔，可供後續重用）。
+- 試做時匯入的重建版 program（`/refine_proto/` 資料夾）已由使用者刪除；重做需要時，以 `proto_build_with_map.py` → `proto_le_flatten.py` → raw 匯入 → `proto_apply_map.java` 重新建立。
 
 ## 重做範圍
 
