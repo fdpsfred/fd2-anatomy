@@ -93,7 +93,6 @@ Blocked by: (none)
 
 - 原版 `/FD2.LE` 全程只讀，沒有修改。
 - 新增資料夾 `/refine_proto/`，內含重建版 program `/refine_proto/FD2REB.BIN`（已存檔，可供後續重用）。
-- 直接匯入 LE 時產生的空 program `/refine_proto/FD2.LE` 顯示「使用中」無法以 MCP 刪除，需在 Ghidra 介面手動刪除。
 
 ## 重做範圍
 
