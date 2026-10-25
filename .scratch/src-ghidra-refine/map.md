@@ -21,10 +21,11 @@ Label: wayfinder:map
 - [30 章戰場起點存檔的產生與驗證](issues/03-battle-start-saves-feasibility.md)：改走遊戲流程（城鎮存檔 → 出口 → 編成 → 開場 → 系統選單存檔），30 章戰場存檔放 `tests/saves/battle/`，原版與重建版載入後狀態逐 byte 相同；第 7、22 章舊問題是跳章存檔的地圖／圖塊集不一致。
 - [函式級模擬差分試做](issues/05-function-emulation-differential-prototype.md)：可行。重建版以「攤平 LE + wlink map」匯入 Ghidra，全域以符號名對映；兩邊各從載入同一存檔的 DOSBox-X 快照、在執行時位址空間模擬；比對全寫入值（遊戲資料）+ live-in 一致性，`void` 不比 EAX，指標需型別、暫存差異需審核例外清單；三個代表性函式全部一致；641 個遊戲函式中 286 個直接可做、加替身與埠模型 402 個，其餘屬整局差分；瓶頸是開環送鍵取得快照。
 - [專有名詞識別字盤點](issues/06-proper-noun-inventory.md)：446 筆對照表草案完成（中文名由腳本從 FDTXT.DAT 名稱表解出）；規則草案為意譯 + 漢語拼音（無聲調、整名連寫）+ 同名單位依出場陣營加字尾；最大待定點是人名純拼音或還原西方原名；另發現知識庫單位名互換、自創名稱與 src/ 註解名稱錯誤多處。
+- [專有名詞識別字對照表定案](issues/07-proper-noun-table-decision.md)：人名地名能辨識西方原名者用原名、其餘用自訂拼寫（拼音作廢）；中文以遊戲字模為正本；`FIEND` 專屬魔神、精靈分 ELF／SPIRIT；全表 446 筆在 `assets/proper_nouns.md`，規則與特例在 `GLOSSARY.md`。
 
 ## Not yet specified
 
-- 知識庫翻新的流程與驗收：逐條驗證的方法、各資料夾的處理順序、`tools/src_refine/data/src_issues.json` 23 筆 open issue（部分已過時）與 `open_issues.md` 的併入方式；「專有名詞識別字盤點」發現的知識庫名稱錯誤（單位名互換、自創名稱、漏列）是現成的修正清單。
+- 知識庫翻新的流程與驗收：逐條驗證的方法、各資料夾的處理順序、`tools/src_refine/data/src_issues.json` 23 筆 open issue（部分已過時）與 `open_issues.md` 的併入方式；`assets/proper_nouns.md` 的「src／知識庫既有寫法」欄（單位名互換、自創名稱、漏列、非名稱表正名的用字）是現成的修正清單。
 - Ghidra 中 src/ 沒有對應的資料（178 個 `data_fd2_` 字串與小陣列、518 個 `data_` 開頭 label）與 8 個共用尾碼片段的處置方式。
 - 全域詞彙設計本身的執行方式：逐資料物件套用 runtime_char 試做的列舉 + 歸類 + 點名流程（根集合發現、批次改型別前的變數語意過濾、needs_review 的人工確認），處理順序與 struct 重新設計的時機，待寫法慣例定案後才能具體化。
 

@@ -1,19 +1,20 @@
-"""Merge the game name tables with the authored identifier draft.
+"""Merge the game name tables with the authored identifier table.
 
 Inputs:
     workspace/proper_noun_inventory/names.json   (extract_names.py)
     workspace/proper_noun_inventory/kb_compare.json (compare_kb.py)
-    tools/proper_noun_inventory/data/draft.tsv   (authored draft)
+    tools/proper_noun_inventory/data/proper_nouns.tsv (authored identifiers)
 Output:
-    workspace/proper_noun_inventory/proper_noun_draft.md
+    workspace/proper_noun_inventory/proper_nouns.md
+    (copied verbatim to assets/proper_nouns.md)
 
 Checks (any failure exits non-zero, nothing is written):
   * every game id in character/unit/race/job/item/spell/chapter_subtitle has
-    exactly one draft row, and the draft has no id the game lacks;
-  * draft identifiers match ^[A-Z][A-Z0-9_]*$ and are unique within a kind;
+    exactly one row, and the table has no id the game lacks;
+  * identifiers match ^[A-Z][A-Z0-9_]*$ and are unique within a kind;
   * every `place` row's Chinese name occurs in chapters/*.md or
     assets/text/endgame_text.md;
-  * every KB name diff found by compare_kb.py is mentioned in the draft's
+  * every KB name diff found by compare_kb.py is mentioned in the table's
     existing column (so no KB inconsistency is silently dropped).
 """
 import csv
@@ -25,7 +26,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 WS = REPO / "workspace" / "proper_noun_inventory"
-DRAFT = Path(__file__).resolve().parent / "data" / "draft.tsv"
+TABLE = Path(__file__).resolve().parent / "data" / "proper_nouns.tsv"
 KIND_OF_TABLE = {"character": "character", "unit": "unit", "race": "race",
                  "job": "job", "item": "item", "spell": "spell",
                  "chapter": "chapter_subtitle"}
@@ -43,18 +44,18 @@ IDENT = re.compile(r"^[A-Z][A-Z0-9_]*$")
 def main():
     game = json.loads((WS / "names.json").read_text(encoding="utf-8"))["tables"]
     kbc = json.loads((WS / "kb_compare.json").read_text(encoding="utf-8"))
-    with DRAFT.open(encoding="utf-8", newline="") as f:
+    with TABLE.open(encoding="utf-8", newline="") as f:
         # trailing empty columns may be absent; DictReader then yields None
-        draft = [{k: (v or "") for k, v in r.items()}
+        entries = [{k: (v or "") for k, v in r.items()}
                  for r in csv.DictReader(f, delimiter="\t")]
     errors = []
     by_kind = {}
-    for r in draft:
+    for r in entries:
         by_kind.setdefault(r["kind"], []).append(r)
-        if not IDENT.match(r["draft"]):
-            errors.append(f"bad identifier {r['kind']} {r['id']} {r['draft']}")
+        if not IDENT.match(r["ident"]):
+            errors.append(f"bad identifier {r['kind']} {r['id']} {r['ident']}")
     for kind, rows in by_kind.items():
-        for ident, n in Counter(r["draft"] for r in rows).items():
+        for ident, n in Counter(r["ident"] for r in rows).items():
             if n > 1:
                 errors.append(f"duplicate identifier {kind} {ident} x{n}")
     for kind, table in KIND_OF_TABLE.items():
@@ -62,10 +63,10 @@ def main():
         dids = Counter(int(r["id"], 16) for r in by_kind.get(kind, []))
         for i in gids:
             if dids[i] != 1:
-                errors.append(f"{kind} 0x{i:02X}: {dids[i]} draft rows")
+                errors.append(f"{kind} 0x{i:02X}: {dids[i]} rows")
         for i in dids:
             if i not in gids:
-                errors.append(f"{kind} 0x{i:02X}: draft id not in game table")
+                errors.append(f"{kind} 0x{i:02X}: id not in game table")
     corpus = "".join(p.read_text(encoding="utf-8") for p in
                      sorted((REPO / "chapters").glob("chapter_*.md")))
     corpus += (REPO / "assets/text/endgame_text.md").read_text(encoding="utf-8")
@@ -80,32 +81,38 @@ def main():
             row = drows.get(d["id"])
             if row is None or d["kb"] not in row["existing"]:
                 errors.append(f"KB diff {kind} 0x{d['id']:02X} {d['kb']} "
-                              "not recorded in draft existing column")
+                              "not recorded in existing column")
     if errors:
         print("\n".join(errors))
         sys.exit(f"{len(errors)} check failures; nothing written")
 
-    out = ["# 專有名詞識別字對照表草案", "",
-           "中文名取自遊戲檔 FDTXT.DAT entry 0 名稱表（地名取自對白），"
-           "「草案」欄只列識別字本體，類別前綴（如 `ITEM_`）與寫法慣例另議。", ""]
+    out = ["# 專有名詞識別字對照表", "",
+           "遊戲專有名詞的英文識別字。命名規則見 `GLOSSARY.md`「專有名詞識別字」。", "",
+           "- 中文名一律照遊戲字模：角色、單位、種族、職業、道具、法術、章節副標"
+           "取自遊戲檔 FDTXT.DAT entry 0 名稱表，地名與組織取自對白與結局文字。",
+           "- 「識別字」欄只列識別字本體，類別前綴（如 `ITEM_`）與 enum 寫法屬全域詞彙的寫法慣例。",
+           "- 「src／知識庫既有寫法」欄記錄與名稱表或本表不一致的既有寫法，"
+           "是 src/ 註解與知識庫的待修正清單。",
+           "- 本檔由 `tools/proper_noun_inventory/render_table.py` 產生，"
+           "識別字的正本是 `tools/proper_noun_inventory/data/proper_nouns.tsv`。", ""]
     for kind, title in TITLES:
         rows = by_kind.get(kind, [])
         out += [f"## {title}", "", f"共 {len(rows)} 筆。", ""]
         if kind == "place":
-            out += ["| 中文名 | 草案 | 現有英文 | 備註 |", "|---|---|---|---|"]
+            out += ["| 中文名 | 識別字 | src／知識庫既有寫法 | 備註 |", "|---|---|---|---|"]
             for r in rows:
-                out.append(f"| {r['id']} | `{r['draft']}` | {r['existing']} | {r['note']} |")
+                out.append(f"| {r['id']} | `{r['ident']}` | {r['existing']} | {r['note']} |")
         else:
             names = {g["id"]: g["name"] for g in game[KIND_OF_TABLE[kind]]}
-            out += ["| id | 中文名 | 草案 | 現有英文 | 備註 |", "|---|---|---|---|---|"]
+            out += ["| id | 中文名 | 識別字 | src／知識庫既有寫法 | 備註 |", "|---|---|---|---|---|"]
             for r in sorted(rows, key=lambda r: int(r["id"], 16)):
                 i = int(r["id"], 16)
                 zh = names[i] or "（空白）"
-                out.append(f"| 0x{i:02X} | {zh} | `{r['draft']}` | {r['existing']} | {r['note']} |")
+                out.append(f"| 0x{i:02X} | {zh} | `{r['ident']}` | {r['existing']} | {r['note']} |")
         out.append("")
-    dst = WS / "proper_noun_draft.md"
+    dst = WS / "proper_nouns.md"
     dst.write_text("\n".join(out), encoding="utf-8")
-    print(f"all checks passed; {len(draft)} rows -> {dst}")
+    print(f"all checks passed; {len(entries)} rows -> {dst}")
 
 
 if __name__ == "__main__":
