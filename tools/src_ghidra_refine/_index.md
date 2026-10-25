@@ -4,12 +4,14 @@
 
 | 檔案 | 用途 |
 |---|---|
-| `proto_enum_raw.java` | 指令層全集：逐條遊戲函式（`fd2_*` + `main`）指令，以 raw p-code 列出非堆疊的 LOAD/STORE、直接位址讀寫（ram varnode，排除跳躍與呼叫目標）與立即數運算元 → `enum_raw.tsv` |
+| `proto_enum_raw.java` | 指令層全集：逐條遊戲函式（`fd2_*` + `main`）指令，以 raw p-code 列出非堆疊的 LOAD/STORE、直接位址讀寫（ram varnode，排除跳躍與呼叫目標）、立即數運算元，以及不存取記憶體的位址運算元（`LEA`）中的常數（`DISP` 列，堆疊的標 `is_stack=1`） → `enum_raw.tsv` |
+| `proto_operand_survey.java` | 運算元普查：每個遊戲函式指令的每個運算元列出 Ghidra 運算元型態、運算元物件（暫存器、scalar、位址）與該指令的 p-code 記憶體存取事實 → `operands.tsv` |
+| `proto_operand_gaps.py` | 普查與全集對照：帶常數或資料位址、卻不在任何 key（`I:`／`M:`／`D:`）內的運算元，依涵蓋方式與型態分桶並舉例 → `operand_gaps.tsv`，報告印到 stdout |
 | `proto_enum_high.java` | 反編譯全部遊戲函式，對每個 high p-code LOAD/STORE 做資料流回溯：是否源自結構指標根全域（以不動點迭代自動發現新根）、常數位移、是否含動態位移、反編譯器是否經結構型別解析；並列出與欄位值相連的常數 → `enum_high.tsv`、`enum_const.tsv`、`roots.txt`。參數為十六進位種子位址（逗號分隔） |
 | `proto_coverage.java` | 涵蓋率檢查（取代對本程式無效的 `find_code_gaps`）：.object1 中不屬於任何函式的指令與未定義位元組，以及遊戲函式跳出自身範圍的目標歸屬 → `coverage.txt` |
 | `proto_retype_locals.java` | 依 `retype_list.tsv`（函式名 TAB 變數名）把區域變數改成 `runtime_char *`，逐項印 n/N。只是試做時量測反編譯器解析比例用；正式流程的型別由判斷者逐一決定，不得用清單批次改 |
-| `proto_rollcall.py` | `gen`：由列舉結果產生 `runtime_char` 的試做紀錄（`records/runtime_char.tsv`），只用來驗證點名機制，不是歸類結果（正式紀錄的歸類由判斷者填）；`rollcall`：從全集重建所有 key（`M:<指令>:<R/W>`、`I:<指令>:<運算元>`），報告已歸類、待確認、未歸類、重複、過時 |
-| `proto_worklist.py` | 列出指定函式在全集中的每個 key（`M:` 記憶體、`I:` 立即數）與指令文字 → `judge/worklist_<func>.tsv`，供判斷者逐筆走過；只列舉，不歸類 |
+| `proto_rollcall.py` | `gen`：由列舉結果產生 `runtime_char` 的試做紀錄（`records/runtime_char.tsv`），只用來驗證點名機制，不是歸類結果（正式紀錄的歸類由判斷者填）；`rollcall`：從全集重建所有 key（`M:<指令>:<R/W>`、`I:<指令>:<運算元>`、`D:<指令>:<運算元>`），報告已歸類、待確認、未歸類、重複、過時 |
+| `proto_worklist.py` | 列出指定函式在全集中的每個 key（`M:` 記憶體、`I:` 立即數、`D:` `LEA` 位移）與指令文字 → `judge/worklist_<func>.tsv`，供判斷者逐筆走過；只列舉，不歸類 |
 | `proto_put_records.py` | 把判斷者手寫的列（`key\|class\|target\|basis\|note`）原樣轉成 `judge/judge_<func>.tsv`，並檢查 key 與工作清單完全相同（無缺漏、多餘、重複）；不填寫、不更動任何決定 |
 | `proto_build_with_map.py` | 重用 `tools/fd2_build/build_fd2.py`，把輸出目錄改到 `workspace/src_ghidra_refine/build/`（不動正式建置產物），加 wlink map，並依 MZ 標頭的 `e_lfanew` 切出 LE 模組 |
 | `proto_le_flatten.py` | 把 LE 執行檔攤平成「載入後」映像：各物件放到偏好基底、尾端補零、套用全部內部 fixup；另寫 `<out>.objects.json`。Ghidra 沒有可用的 LE 載入器，重建版以此 raw 匯入 |

@@ -1,7 +1,8 @@
 """PROTOTYPE (throwaway) -- ticket "runtime_char 完整列舉與逐筆歸類試做" (redo).
 
 List every universe key (non-stack memory access M:<instr>:<R|W>, immediate operand
-I:<instr>:<opidx>) of the named functions, with the instruction text, so the judge can
+I:<instr>:<opidx>, non-stack constant inside an address operand that accesses no memory (LEA)
+D:<instr>:<opidx>) of the named functions, with the instruction text, so the judge can
 walk them one by one. Pure listing: no classification, no evidence beyond the raw row.
 
   python proto_worklist.py <func> [<func> ...]
@@ -33,6 +34,8 @@ def main(funcs: list[str]) -> int:
                 k = f"M:{r['instr']}:{RW[r['kind']]}"
             elif r["kind"] == "IMM":
                 k = f"I:{r['instr']}:{r['ord']}"
+            elif r["kind"] == "DISP" and r["is_stack"] == "0":
+                k = f"D:{r['instr']}:{r['ord']}"
             else:
                 continue
             keys.setdefault(k, r)
@@ -45,8 +48,8 @@ def main(funcs: list[str]) -> int:
             fo.write("key\tsize\tregs\tconsts\ttext\n")
             for k, r in sorted(keys.items(), key=lambda kv: (kv[0][2:10], kv[0])):
                 fo.write(f"{k}\t{r['size']}\t{r['regs']}\t{r['consts']}\t{r['text']}\n")
-        nm = sum(1 for k in keys if k[0] == "M")
-        print(f"{fn}: memory {nm}  immediate {len(keys) - nm}")
+        n = {c: sum(1 for k in keys if k[0] == c) for c in "MID"}
+        print(f"{fn}: memory {n['M']}  immediate {n['I']}  lea-displacement {n['D']}")
     return rc
 
 

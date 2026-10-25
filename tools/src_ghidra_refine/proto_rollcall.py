@@ -9,6 +9,8 @@ Two subcommands over the enumeration produced by proto_enum_raw.java / proto_enu
 Universe keys
   memory    M:<instr>:<R|W>      non-stack LOAD/STORE or absolute read/write (instruction level, deduped)
   immediate I:<instr>:<opidx>    explicit scalar operand
+  lea-disp  D:<instr>:<opidx>    non-stack constant (displacement / scale) inside an address operand of
+                                 an instruction that accesses no memory (LEA)
 
 Record columns: key  class  target  evidence  note
   class    struct_field | array_elem | field_selector | needs_review | field_const
@@ -41,6 +43,8 @@ def universe():
             keys.setdefault(f"M:{r['instr']}:{RW[r['kind']]}", r)
         elif r["kind"] == "IMM":
             keys.setdefault(f"I:{r['instr']}:{r['ord']}", r)
+        elif r["kind"] == "DISP" and r["is_stack"] == "0":
+            keys.setdefault(f"D:{r['instr']}:{r['ord']}", r)
     return keys
 
 
@@ -137,10 +141,11 @@ def rollcall():
     review = {k for k, r in recs.items() if r["class"] == "needs_review"}
     mem = [k for k in uni if k.startswith("M:")]
     imm = [k for k in uni if k.startswith("I:")]
-    print(f"universe: memory {len(mem)}  immediate {len(imm)}")
+    lea = [k for k in uni if k.startswith("D:")]
+    print(f"universe: memory {len(mem)}  immediate {len(imm)}  lea-displacement {len(lea)}")
     print(f"records : {len(recs)}  classified {len(done)}  needs_review {len(review)}  "
           f"duplicate {len(dup)}  stale {len(stale)}")
-    for name, ks in (("memory", mem), ("immediate", imm)):
+    for name, ks in (("memory", mem), ("immediate", imm), ("lea-disp", lea)):
         missing = [k for k in ks if k not in recs]
         print(f"{name:9s}: classified {sum(1 for k in ks if k in done)}  review {sum(1 for k in ks if k in review)}"
               f"  unclassified {len(missing)}")
