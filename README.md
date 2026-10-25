@@ -131,7 +131,7 @@ workspace/fd2_build/exe/out/FD2.EXE
 - [`open_issues.md`](open_issues.md) — 整理所有當前未解問題與未做分析，分 5 類列出
 - [`GLOSSARY.md`](GLOSSARY.md) — 專案領域用詞表（原版執行檔、重建版、行為一致、差分測試等的定義與應避免的同義詞）
 - [`docs/`](docs) — GitHub Pages 發佈目錄（非知識庫），目前放角色成長數值比較頁，由 [`tools/growth_table/`](tools/growth_table) 產生
-- `workspace/` — 真 scratch 區域，POC 與一次性 sanity test 才放這。**KB / tool script / _index.md 都不能引用 workspace/ path**
+- `workspace/` — 真 scratch 區域，POC 與一次性 sanity test 才放這。**知識庫與 _index.md 不能引用其中的路徑；tool script 可以在執行時寫入並讀回自己剛產生的暫存資料，但不能引用其中的程式，也不能假設其中已有任何資料**
 - `legacy/` — 凍結的舊資料 (workflow 過程紀錄、舊 catalog、舊 ground_truth)；
   新文件不引用此目錄，裡面的所有內容都已過時，工作時絕對不能閱讀和參考
 
