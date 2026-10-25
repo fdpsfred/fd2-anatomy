@@ -7,14 +7,14 @@
 | `proto_enum_raw.java` | 指令層全集：逐條遊戲函式（`fd2_*` + `main`）指令，以 raw p-code 列出非堆疊的 LOAD/STORE、直接位址讀寫（ram varnode，排除跳躍與呼叫目標）與立即數運算元 → `enum_raw.tsv` |
 | `proto_enum_high.java` | 反編譯全部遊戲函式，對每個 high p-code LOAD/STORE 做資料流回溯：是否源自結構指標根全域（以不動點迭代自動發現新根）、常數位移、是否含動態位移、反編譯器是否經結構型別解析；並列出與欄位值相連的常數 → `enum_high.tsv`、`enum_const.tsv`、`roots.txt`。參數為十六進位種子位址（逗號分隔） |
 | `proto_coverage.java` | 涵蓋率檢查（取代對本程式無效的 `find_code_gaps`）：.object1 中不屬於任何函式的指令與未定義位元組，以及遊戲函式跳出自身範圍的目標歸屬 → `coverage.txt` |
-| `proto_retype_locals.java` | 依 `retype_list.tsv`（函式名 TAB 變數名）把區域變數改成 `runtime_char *`，逐項印 n/N。違反「語意判斷不交給機械」，第 02 張重做時刪除；它改過的 50 個型別要由判斷者逐一確認 |
-| `proto_rollcall.py` | `gen`：由列舉結果產生 `runtime_char` 的試做紀錄（`records/runtime_char.tsv`），目前由腳本填 `class` / `target`，違反「語意判斷不交給機械」，第 02 張重做時改成只產生證據欄；`rollcall`：從全集重建所有 key（`M:<指令>:<R/W>`、`I:<指令>:<運算元>`），報告已歸類、待確認、未歸類、重複、過時 |
+| `proto_retype_locals.java` | 依 `retype_list.tsv`（函式名 TAB 變數名）把區域變數改成 `runtime_char *`，逐項印 n/N。只是試做時量測反編譯器解析比例用；正式流程的型別由判斷者逐一決定，不得用清單批次改 |
+| `proto_rollcall.py` | `gen`：由列舉結果產生 `runtime_char` 的試做紀錄（`records/runtime_char.tsv`），只用來驗證點名機制，不是歸類結果（正式紀錄的歸類由判斷者填）；`rollcall`：從全集重建所有 key（`M:<指令>:<R/W>`、`I:<指令>:<運算元>`），報告已歸類、待確認、未歸類、重複、過時 |
 | `proto_build_with_map.py` | 重用 `tools/fd2_build/build_fd2.py`，把輸出目錄改到 `workspace/src_ghidra_refine/build/`（不動正式建置產物），加 wlink map，並依 MZ 標頭的 `e_lfanew` 切出 LE 模組 |
 | `proto_le_flatten.py` | 把 LE 執行檔攤平成「載入後」映像：各物件放到偏好基底、尾端補零、套用全部內部 fixup；另寫 `<out>.objects.json`。Ghidra 沒有可用的 LE 載入器，重建版以此 raw 匯入 |
 | `proto_apply_map.java` | 對 raw 匯入的攤平映像：依物件表切成 `.objectN` 區塊、刪除空隙，再依 wlink map 在程式碼物件建立函式、在資料物件建立標籤（map 段號 = LE 物件編號） |
 | `proto_snapshot.py` | 重用 `tools/fd2_diff/run_original.py`，以原版或重建版 FD2.EXE 載入戰場存檔並拍 DOSBox-X 全機快照（重建版只替換 FD2.EXE；開環送鍵受片頭長度隨模擬速度變動影響，重建版改以 Esc 跳過片頭再選讀檔） |
 | `proto_snapmap.py` | 快照 → 模擬器輸入：取出 guest RAM（`<out>.ram`，位移 = 線性位址），以 code 物件內容定位、以 fixup 值反推各物件執行時基底，並把整個 code 物件重定位後逐 byte 驗證（`<out>.layout.json`） |
-| `proto_emu_diff.java` | 函式級模擬：在快照的執行時位址空間載入整份 RAM，以符號名找入口與全域，參數／種子／欄位修改以符號表達（兩邊同一份規格）；記錄每次執行的寫入最終值與 live-in 讀取，分成遊戲資料與其他；堆積擁有者目前以「全域值等於區塊資料指標」自動判定，違反「語意判斷不交給機械」，只能當候選，修改方式見第 05 張重做範圍 |
+| `proto_emu_diff.java` | 函式級模擬：在快照的執行時位址空間載入整份 RAM，以符號名找入口與全域，參數／種子／欄位修改以符號表達（兩邊同一份規格）；記錄每次執行的寫入最終值與 live-in 讀取，分成遊戲資料與其他；堆積擁有者以「全域值等於區塊資料指標」自動判定，只能當候選（見第 05 張） |
 | `proto_dump_data_symbols.java` | 匯出目前 program 所有 `data_fd2_*` 標籤（名稱、靜態位址），供比較工具查另一邊快照的值 |
 | `proto_emu_compare.py` | 比較兩邊模擬輸出：狀態、回傳值（`--void` 時不比）、遊戲資料寫入須相等；live-in 須一致（只有一邊讀的位置回另一邊快照查值） |
 | `proto_classify_fns.java` | 對每個遊戲函式計算遞移呼叫閉包，標出閉包中的軟體中斷、I/O 埠、VGA 顯示記憶體、間接呼叫、AIL、堆積、CRT 檔案／主控台 I/O，估計適合函式級模擬差分的函式數量 |
