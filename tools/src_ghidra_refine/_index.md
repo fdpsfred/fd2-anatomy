@@ -9,6 +9,8 @@
 | `proto_coverage.java` | 涵蓋率檢查（取代對本程式無效的 `find_code_gaps`）：.object1 中不屬於任何函式的指令與未定義位元組，以及遊戲函式跳出自身範圍的目標歸屬 → `coverage.txt` |
 | `proto_retype_locals.java` | 依 `retype_list.tsv`（函式名 TAB 變數名）把區域變數改成 `runtime_char *`，逐項印 n/N。只是試做時量測反編譯器解析比例用；正式流程的型別由判斷者逐一決定，不得用清單批次改 |
 | `proto_rollcall.py` | `gen`：由列舉結果產生 `runtime_char` 的試做紀錄（`records/runtime_char.tsv`），只用來驗證點名機制，不是歸類結果（正式紀錄的歸類由判斷者填）；`rollcall`：從全集重建所有 key（`M:<指令>:<R/W>`、`I:<指令>:<運算元>`），報告已歸類、待確認、未歸類、重複、過時 |
+| `proto_worklist.py` | 列出指定函式在全集中的每個 key（`M:` 記憶體、`I:` 立即數）與指令文字 → `judge/worklist_<func>.tsv`，供判斷者逐筆走過；只列舉，不歸類 |
+| `proto_put_records.py` | 把判斷者手寫的列（`key\|class\|target\|basis\|note`）原樣轉成 `judge/judge_<func>.tsv`，並檢查 key 與工作清單完全相同（無缺漏、多餘、重複）；不填寫、不更動任何決定 |
 | `proto_build_with_map.py` | 重用 `tools/fd2_build/build_fd2.py`，把輸出目錄改到 `workspace/src_ghidra_refine/build/`（不動正式建置產物），加 wlink map，並依 MZ 標頭的 `e_lfanew` 切出 LE 模組 |
 | `proto_le_flatten.py` | 把 LE 執行檔攤平成「載入後」映像：各物件放到偏好基底、尾端補零、套用全部內部 fixup；另寫 `<out>.objects.json`。Ghidra 沒有可用的 LE 載入器，重建版以此 raw 匯入 |
 | `proto_apply_map.java` | 對 raw 匯入的攤平映像：依物件表切成 `.objectN` 區塊、刪除空隙，再依 wlink map 在程式碼物件建立函式、在資料物件建立標籤（map 段號 = LE 物件編號） |

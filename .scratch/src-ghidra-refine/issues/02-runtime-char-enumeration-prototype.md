@@ -1,7 +1,7 @@
 # runtime_char 完整列舉與逐筆歸類試做
 
 Type: prototype
-Status: open
+Status: claimed
 Blocked by: (none)
 
 ## Question
@@ -68,13 +68,29 @@ Blocked by: (none)
 - 第 08 張（寫法慣例）要處理這些具體情況：拆解 byte 區塊裡的隱藏 16 位元欄位、欄位選擇器（以 offset 當參數）的表達方式、指標全域在 src/ 宣告成 `uint32`、以及欄位常數的 enum 候選。
 - 立即數「其他數值」10975 筆的歸類法另開 prototype 票，第 08 張的常數種類清單依賴它。
 
+### 5. 判斷者逐筆歸類的實測（重做第 1 項）
+
+- **範圍**（與使用者決定）：8 個代表性函式，涵蓋一般欄位、欄位選擇器、跨欄位寬存取、+0x3C／+0x4E 的使用者與一般 runtime_char 迴圈：`fd2_tally_chars_with_zero_at_field`、`fd2_apply_item_stat_modifier_with_anim`、`fd2_recompute_runtime_char_total_stats`、`fd2_apply_use_effect_dispatch`、`fd2_render_full_char_stat_panel`、`fd2_process_xp_and_level_up_for_char`、`fd2_calculate_combat_hit_outcome`、`fd2_init_runtime_char_for_battle`，加上被其中一個函式落入的共用尾碼 `fd2_set_runtime_char_evade`（0x114FB）。範圍內每個函式的**全部**非堆疊存取與立即數都歸類，不只候選。
+- **做法**：全集以 `proto_enum_raw.java` 重跑（641 函式、46581 條指令，與前次相同）；`proto_worklist.py` 列出每個函式的 key；判斷者（agent）逐行讀該函式的 asm 與 src/，必要時讀 callee 的 asm，逐筆寫下 `class`／`target`／`basis`（依據的 asm 位址）／`note`；`proto_put_records.py` 只把手寫列原樣轉成 TSV，並檢查 key 與工作清單完全相同。紀錄在 `workspace/src_ghidra_refine/judge/judge_<func>.tsv`，手寫原稿在 `judge/rows/`。
+- **結果**：604 筆全部有決定與依據（記憶體 226：struct 欄位 142、全域 40、陣列元素 41、欄位選擇器 3；立即數 378：封閉事實清單內 104、具名常數候選 127、單純數值 57、旗標值 11、步距算式的一部分 26、欄位位移 18、編譯器慣用法 12、需要 callee 語意才能決定 23）。這些決定尚未經使用者檢查。
+- **成本**：604 筆約 15 萬 token（約 250 token／筆；依函式 140–700 不等，callee 要讀得多的函式較高），單一 agent 約 10 分鐘。其中寫紀錄的輸出約 6 萬字元（約 1.5–2 萬 token），其餘是讀 asm、src/ 與 callee；讀 asm 本來就是逐函式 asm review 的工作，所以歸類相對於 asm review 的邊際成本約為總量的一成多。
+- **外推**：全集 24394 筆（記憶體 6905、立即數 17489）。以本次單價約 600 萬 token；封閉事實清單的筆數（本次占立即數 28%）可由腳本記錄，判斷者負擔相應減少。這是規模粗估，不同函式型態的單價差異很大。
+
+**實測發現的問題**
+
+- **全集有漏洞：`LEA` 的位移常數與 CRT 代寫的欄位不在全集內。** 列舉腳本把記憶體運算元型態的位移排除在立即數之外，而 `LEA` 不存取記憶體，所以它的位移兩邊都不收。實例：`LEA EAX,[ESI+0x37]` 把 runtime_char 欄位位址傳給 callee（0x1E45B 等 5 處）、`LEA EAX,[ESI+0x37]` 當 sprite 編號 0x37+i（0x18288）、`LEA EDX,[EAX+0x1B9]` 是文字編號（0x1E389）、`LEA ESI,[EAX+0x83]` 是紀錄基底（0x10D79）、`LEA EAX,[EDI+0x2A06]` 是畫面位置。另外 `memset(slot+0x22,0,6)`、`memmove(slot+0x1A,...,4)` 對欄位的寫入發生在 CRT 內，本函式只看得到 `ADD EAX,0x22` 這個立即數。所以「找出所有存取某欄位的指令」必須把 `LEA` 位移加進全集，並把「欄位位移」類的立即數也當成該欄位的引用。
+- **常數的種類常常要看 callee 才能決定。** 23 筆立即數是傳給 callee 的參數，callee 沒讀就無法判斷種類（例如 0x15F84 的第 5–7 個參數）；本次為了判斷 0x5E／0x69、0x17／0x1A、0x2A／0x77 總共讀了 9 個 callee，狀態面板一個函式的成本有三分之一花在 callee。由 callee 往 caller 的順序處理，可以讓 caller 判斷時直接引用已定案的參數意義。
+- **函式邊界不等於程式碼歸屬。** `fd2_recompute_runtime_char_total_stats` 的最後一筆寫入（+0x4E，0x114FB）在 Ghidra 中屬於另一個函式 `fd2_set_runtime_char_evade`，而 `fd2_recalculate_combat_stats` 以 `JMP 0x114FB` 也落入同一段；判斷者必須同時看兩條進入路徑。另有共用的結尾（0x10B46、0x1317D）釋放各函式自己的堆疊框。以指令位址為鍵不會重複計數，但判斷者的閱讀單位必須跨出 Ghidra 的函式範圍。
+- **0x53BF7 指向 runtime_char 版面的陣列**：共用尾碼 0x114FB 對兩條路徑的 EDI 做同樣的欄位存取，一條來自 0x53BF7、一條來自 0x53A45，兩邊的堆疊框與欄位用法完全相同。
+- **src/ 的參數名稱有誤的實例**：`fd2_render_decimal_number_to_buffer` 的第 4 個參數在 src/ 叫 `x`，asm（0x1885E–0x18879）顯示它是數字 sprite 的基底編號。
+
 ### 試做對 Ghidra 的變更（已還原）
 
 試做時曾依清單把 45 個函式中共 50 個區域變數由 `uint` / `int` 改成 `runtime_char *`（清單依據是 src/ 的對應變數宣告為 `runtime_char *`），上面 99.3% 的量測就是在這個狀態下取得的。使用者已把 Ghidra 還原到本研究開始前的狀態；試做型別清單中的 52 個變數已逐一確認，現在都是原本的型別（`uint` 50 個、`int` 2 個），沒有任何一個是 `runtime_char *`。src/ 沒有改動。
 
 ## 重做範圍
 
-1. **判斷者逐筆歸類的做法與成本**（問題第二點「殘餘要人工歸類的有多少、每筆成本多高」）：判斷者對一個範圍內的每一筆存取，依該筆的 asm 決定是否屬於 `runtime_char`、屬於哪個欄位或陣列元素，並記下依據的 asm 位置；量測每筆成本，以及現有證據（候選根、反編譯器欄位、位移與大小）實際省下多少閱讀。範圍怎麼選，在重做時與使用者決定。
+1. **（已完成，見第 5 節）判斷者逐筆歸類的做法與成本**（問題第二點「殘餘要人工歸類的有多少、每筆成本多高」）：判斷者對一個範圍內的每一筆存取，依該筆的 asm 決定是否屬於 `runtime_char`、屬於哪個欄位或陣列元素，並記下依據的 asm 位置；量測每筆成本，以及現有證據（候選根、反編譯器欄位、位移與大小）實際省下多少閱讀。範圍怎麼選，在重做時與使用者決定。
 2. **以嚴格事實規則記錄「位址來源」的可行性**（同屬問題第二點，目標是找出成本最低、又不違反原則的做法）：研究能否以定義嚴格、可在指令層檢查的規則，讓腳本把存取的位址來源記成事實：
    - 直接位址存取：位址落在哪個靜態資料項目內。
    - 經暫存器的存取：位址可拆成「讀全域 G 的值 + 索引 × S + 常數 c」，條件是同一函式內所有路徑都只有一個來源、S 由列舉出的固定指令型態算出、0 ≤ c < S、經過 CALL 或堆疊暫存一律視為來源中斷；不符合的一律不適用，交給判斷者。
