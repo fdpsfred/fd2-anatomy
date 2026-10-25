@@ -71,7 +71,9 @@ FDICON.B24 依當前出戰名單重建 portrait 快取，然後依
 
 - **值為 0（劇情章）**：載入 intro 面板背景、淡入、進 intro 服務選單樹。
 - **值非 0（戰鬥章）**：清畫面、以 portrait 0x4B 顯示存檔提示對話（FDTXT 0x19A），玩家選「是」
-  就存到 slot 0，接著進 `fd2_run_recruitment_or_branch_screen` 出戰編成，不顯示服務選單。
+  就進 `fd2_save_current_state_to_slot(0)`：slot 選擇器游標從 slot 0 起，每存一次就重新顯示選擇器，
+  直到玩家按 Esc 才離開；選「否」或 Esc 則不存。之後進 `fd2_run_recruitment_or_branch_screen`
+  出戰編成，不顯示服務選單。
 
 這張 30-byte 表是**劇情/戰鬥章的分派依據**，與下述的 intro 外觀變體碼 `bCategory` 是兩件事、
 用不同表；不要把 `bCategory` 當成劇情/戰鬥旗標。
@@ -204,7 +206,11 @@ bFlags、HP 補滿，播復活音效（BGM 0x11 -> 0x0B）後繼續。相關對�
 `fd2_reorder_party_by_selection` 重排隊伍。此畫面無法用 Esc 略過（兩個呼叫端都以 `TEST EAX / JZ`
 在回 0 時重跑）。勾滿後有 per-chapter 的必帶角色 gate 與 pin：確認名單含必帶角色，再
 `fd2_pin_required_char_to_party_slot1` 把必帶角色釘進 roster slot 1，最後顯示「準備好開戰了嗎」
-對話（FDTXT 0x292），選「是」回 1。逐章 pin 表與 slot-1 身分（如 ch22 希爾法、ch26 亞奇梅吉/
+對話（FDTXT 0x292），選「是」回 1。必帶角色不在名單內時，`fd2_require_char_id_in_active_party`
+把 `data_fd2_dialog_last_action_text_id_param` 設為該角色 char_id + 1 後顯示拒絕對話（FDTXT 0x291），
+畫面回 0：劇情章（經 `fd2_chapter_transition_with_intro`）退回城鎮 radio 選單，戰鬥章重開編成畫面。
+選格中 Enter 會切換游標所在成員並右移一格（循環），因此從某格起連按 Enter 會勾選從該格起連續的
+上限人數。逐章 pin 表與 slot-1 身分（如 ch22 希爾法、ch26 亞奇梅吉/
 悠妮、ch27/28 悠妮）見 `field.md` 與各 `chapters/`。
 
 ## 角色狀態畫面

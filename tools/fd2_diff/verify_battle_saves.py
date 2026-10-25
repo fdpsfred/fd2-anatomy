@@ -1,0 +1,178 @@
+#!/usr/bin/env python3
+"""verify_battle_saves.py -- load each battle-start save in BOTH the original
+FD2.EXE and the rebuild, and compare the loaded state.
+
+Per chapter save (tests/saves/battle/chNN.sav):
+
+  rebuild   replay build: title -> 3rd menu entry (load the battle save)
+            -> UNTILMAIN -> CAP (ST header + runtime_char) + DUMPMEM
+  original  run_original.py: autotype Enter (skip the attract) + Down Down
+            + Enter, periodic save-state snapshots; the last snapshot is read
+            with extract_state.py (DGROUP globals + heap blocks)
+
+Checks:
+  header   the 14 ST header globals except rng_seed (the replay build pins the
+           RNG warm-up; the original warms it with rand()) and 'reserved'
+  blocks   TILEEVT / ROSTER / RUNCHAR / CONSUMED / TILEMAP byte-identical
+  save     the original's TILEEVT/ROSTER/RUNCHAR/CONSUMED equal the save file's
+           own bytes (independent check of the pointer translation)
+  settled  the last two original snapshots agree on header + blocks
+  screen   differing pixel count, reported only: the original is snapshotted
+           mid idle animation (palette-cycled tiles, unit idle frames, cursor
+           blink), so the two frames are not expected to be identical; a
+           side-by-side PNG is written for inspection
+
+Outputs: workspace/fd2_diff/battle_saves/{report.json, chNN_screen.png}
+
+Usage:
+  python tools/fd2_diff/verify_battle_saves.py [--only 0,7] [--dir tests/saves/battle]
+"""
+import argparse
+import json
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(ROOT / "tools" / "fd2_play"))
+import extract_state as es   # noqa: E402
+import run_original as ro    # noqa: E402
+import gen_scenario as gs    # noqa: E402
+
+OUT = ROOT / "workspace" / "fd2_diff" / "battle_saves"
+PLAY_RUN = ROOT / "workspace" / "fd2_play" / "run"
+ORIG_RUN = ROOT / "workspace" / "fd2_diff" / "run"
+HDR_NAMES = [h[0] for h in es.HDR]
+HDR_SKIP = {"shared_rng_seed", "reserved"}
+# save-file location of each block the load copies verbatim (save_format.md)
+SAVE_SPANS = {"TILEEVT": (0x0000, 0x8A3), "ROSTER": (0x08A3, 0xA00),
+              "RUNCHAR": (0x12A3, None), "CONSUMED": (0x30A3, 0x20)}
+OFF_UNITS = 0x30C4
+
+ORIG_KEYS = ["enter", "down", "down", "enter"]   # skip attract, 3rd entry, load
+
+
+def run_rebuild(ch, sav):
+    scen = {"_desc": "load battle-start save ch%02d" % ch, "sav": str(sav),
+            "script": ["KEY 1C 0D"] * 3 + ["KEY 50", "KEY 50", "KEY 1C 0D",
+                       "UNTILMAIN", "CAP", "DUMPMEM", "END"]}
+    sp = OUT / ("load_ch%02d.json" % ch)
+    sp.write_text(json.dumps(scen, indent=1), encoding="utf-8")
+    subprocess.run([sys.executable, str(ROOT / "tools/fd2_play/run_play.py"),
+                    "--scenario", str(sp), "--timeout", "300"],
+                   capture_output=True, text=True)
+    rd = PLAY_RUN / sp.stem
+    run = json.loads((rd / "run.json").read_text(encoding="utf-8"))
+    if run.get("failure_mode") != "completed":
+        return None, run.get("failure_mode")
+    st = (rd / "ST00.BIN").read_bytes()
+    hdr = [int.from_bytes(st[i * 4:i * 4 + 4], "little", signed=True) for i in range(16)]
+    return {"hdr": hdr, "blocks": es.read_mem_bin(rd / "MEM.BIN"),
+            "fb": (rd / "FB00.BIN").read_bytes()}, "completed"
+
+
+def read_original(snap):
+    mem = zipfile.ZipFile(snap).read("Memory")
+    dbase, vals = es.extract(snap)
+    return {"hdr": [v for _, v in vals], "blocks": es.heap_blocks(mem, dbase),
+            "fb": ro.snapshot_screen(snap)}
+
+
+def run_orig(ch, sav):
+    out = "verify_ch%02d" % ch
+    subprocess.run([sys.executable, str(ROOT / "tools/fd2_diff/run_original.py"),
+                    "--sav", str(sav), "--out", out, "--keys"] + ORIG_KEYS +
+                   ["--wait", "15", "--pace", "3", "--interval", "3", "--run", "45"],
+                   capture_output=True, text=True)
+    return pick_snapshots(ORIG_RUN / out)
+
+
+def pick_snapshots(run_dir):
+    """The last snapshot and one taken at least one autosave interval before
+    it (run_original.py may copy the same slot file twice while DOSBox-X is
+    still writing it, so the immediately preceding copy can be the same
+    moment)."""
+    run = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
+    snaps = [s for s in run["snapshots"] if "screen_error" not in s]
+    if not snaps:
+        return None, None
+    last = snaps[-1]
+    earlier = [s for s in snaps if s["t"] <= last["t"] - run["interval"]]
+    if not earlier:
+        return None, None
+    return (read_original(run_dir / "snap" / last["snap"]),
+            read_original(run_dir / "snap" / earlier[-1]["snap"]))
+
+
+def save_side_by_side(a, b, path):
+    from PIL import Image
+    m = Image.new("L", (640, 200))
+    m.paste(Image.frombytes("L", (320, 200), a), (0, 0))
+    m.paste(Image.frombytes("L", (320, 200), b), (320, 0))
+    m.save(path)
+
+
+def verify(ch, sav):
+    res = {"save": str(sav.relative_to(ROOT)).replace("\\", "/")}
+    rb, mode = run_rebuild(ch, sav)
+    if rb is None:
+        res.update(ok=False, rebuild=mode)
+        return res
+    og, og_prev = run_orig(ch, sav)
+    if og is None:
+        res.update(ok=False, original="no snapshots")
+        return res
+    plain = gs.crypt(sav.read_bytes())
+
+    hdr_diff = {n: [og["hdr"][i], rb["hdr"][i]] for i, n in enumerate(HDR_NAMES)
+                if n not in HDR_SKIP and og["hdr"][i] != rb["hdr"][i]}
+    blk_diff = {k: sum(x != y for x, y in zip(og["blocks"][k], rb["blocks"][k]))
+                + abs(len(og["blocks"][k]) - len(rb["blocks"][k]))
+                for k in rb["blocks"] if og["blocks"].get(k) != rb["blocks"][k]}
+    save_bad = []
+    for k, (off, n) in SAVE_SPANS.items():
+        n = n if n is not None else plain[OFF_UNITS] * es.RUNTIME_CHAR_SIZE
+        if og["blocks"][k] != plain[off:off + n]:
+            save_bad.append(k)
+    settled = og["hdr"] == og_prev["hdr"] and og["blocks"] == og_prev["blocks"]
+    px = sum(x != y for x, y in zip(og["fb"], rb["fb"]))
+    save_side_by_side(rb["fb"], og["fb"], OUT / ("ch%02d_screen.png" % ch))
+    res.update(chapter=og["hdr"][0], units=og["hdr"][3],
+               block_bytes={k: len(v) for k, v in rb["blocks"].items()},
+               header_diff=hdr_diff, block_diff=blk_diff, save_mismatch=save_bad,
+               original_settled=settled, screen_diff_px=px)
+    res["ok"] = not hdr_diff and not blk_diff and not save_bad and settled
+    return res
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dir", default=str(ROOT / "tests" / "saves" / "battle"))
+    ap.add_argument("--only", default="")
+    args = ap.parse_args()
+    OUT.mkdir(parents=True, exist_ok=True)
+    saves = sorted(Path(args.dir).glob("ch*.sav"))
+    if args.only:
+        want = {int(c) for c in args.only.split(",")}
+        saves = [s for s in saves if int(s.stem[2:]) in want]
+    rp = OUT / "report.json"
+    report = json.loads(rp.read_text(encoding="utf-8")) if rp.is_file() else {}
+    for n, sav in enumerate(saves, 1):
+        ch = int(sav.stem[2:])
+        r = verify(ch, sav)
+        report[str(ch)] = r
+        rp.write_text(json.dumps(report, indent=1), encoding="utf-8")
+        print("[%d/%d] ch%02d %s header_diff=%s block_diff=%s save_mismatch=%s settled=%s screen_px=%s" % (
+            n, len(saves), ch, "OK  " if r["ok"] else "FAIL", r.get("header_diff"),
+            r.get("block_diff"), r.get("save_mismatch"), r.get("original_settled"),
+            r.get("screen_diff_px")), flush=True)
+    bad = [s.stem for s in saves if not report[str(int(s.stem[2:]))]["ok"]]
+    print("done: %d/%d ok%s" % (len(saves) - len(bad), len(saves),
+                                 (", failed: %s" % bad) if bad else ""))
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

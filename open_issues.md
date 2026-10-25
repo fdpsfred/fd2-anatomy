@@ -7,13 +7,6 @@
 
 ### [測試系統]
 
-**ch7 / ch22（0-based）save-jump 載入 hang** — P2 chapter-init sweep 30 章中 28 章 headless 載入乾淨，
-ch7/ch22 卡在 `fd2_load_save_and_init_engine` 載入期無窮迴圈（heartbeat 停在載入確認鍵後、0 dump、無 GP fault）。
-極可能是 `gen_scenario.py` 的 jump-save 只改 chapter_id、其餘（地圖快照 / tile-event / 單位）仍是第 1 章資料的
-不一致 artifact（28/30 佐證 loader 本身正常），但未驗證前不下定論。解法任一即可分類 / 解決：(a) 母本鏈——逐章
-一致的 entry SAV 重測；(b) 同一 jump-save 餵原版 `~FD2.EXE`，若亦 hang 即確認為 artifact；(c) `replay.c` 加
-INITCH 命令直接呼叫 `data_fd2_chapter_init_handler_table[N]()` 做 fresh init，繞過存檔不一致。詳見 `tests/play/_index.md`。
-
 **測試內容擴充（P3-E / P4 / P5）** — 引擎與各核心機制已驗證並 blessed（狀態表見 `tests/play/_index.md`），剩內容量
 工作：P3-E 擴充（12 種 AI behavior class / 法術傷害 / 命中 / 狀態效果，依 `combat_attack` 範式）、P4（招募 / 兌換 /
 結局 / 商店 / options 的狀態斷言，需母本鏈到達章節點）、P5（cinematic golden + 原版差分背書；`diff_original.py`

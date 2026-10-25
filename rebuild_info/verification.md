@@ -62,15 +62,26 @@ runtime_char）。決定論靠虛擬時鐘（replay 下 `BIOS_TICK_*` 改成每�
 執行結果當正解，證明重建版忠實複刻原版行為。
 
 **機制**：以 autotype 驅動原版在 DOSBox-X 內跑到同一檢查點，取 DOSBox-X 全記憶體 save-state 快照。
-原版在 DOS/4GW 下分頁、重定位，無法用 link-time vaddr 直接定址；靠 DGROUP 開頭的一段唯讀 CONST
+原版在 DOS/4GW 下被重定位，無法用 link-time vaddr 直接定址；靠 DGROUP 開頭的一段唯讀 CONST
 字串簽章在快照記憶體中定位 DGROUP 的本次物理基底（per-run 導出的 runtime 值，絕不硬編），再於
 基底 + 各 scalar 全域的 link-time vaddr 讀值，輸出與 `capture.c` 的 `STnn` 完全相同的 16-int32 layout。
+
+- **堆積區塊**：save-state 的 `Memory` 元件是實體記憶體前面加一段固定標頭，標頭長度等於 DGROUP 實體基底的
+  頁內偏移；堆積指標（如 `data_fd2_battle_runtime_char_array_ptr`）的值就是實體位址，元件內偏移 = 指標值 +
+  標頭長度。依此取出的地形事件表、roster、runtime_char、事件旗標四個區塊都與所載入存檔的對應位元組完全相同，
+  可作為換算正確的獨立驗證。區塊集合與長度跟 replay harness 的 `DUMPMEM` 一致，兩邊可逐 byte 比對。
+- **畫面**：`Vga` 元件的最後 2 MB 是顯示記憶體（DOSBox-X 預設 vmemsize），以平面交錯存放；mode 13h 下
+  像素 x 位於 byte `((x & ~3) << 2) + (x & 3)`，取 64000 個即得調色盤索引畫面。原版快照是在閒置動畫中途
+  拍的（地形調色盤循環、單位待機格、游標閃爍），畫面只用來確認場景，不做逐像素判定。
+- **輸入時序**：開機後約 33 秒的開場片頭期間按 Enter 會直接跳到標題選單，因此驅動原版時先在片頭中送一個
+  Enter，再送選單按鍵；不跳過片頭時，片頭結束後的按鍵才會被選單讀到。
 
 **判定**：原版擷取的狀態欄位對重建版 golden 逐欄比對；相符即證明該段流程的重建與原版行為一致（如
 `ch01_intro` 的開場狀態 14 欄全符）。symbol vaddr 從 Ghidra `list_globals` 即時取，`capture.c` 的
 header 欄位順序是契約。
 
-**實跑**：`tools/fd2_diff/`（`extract_state.py`）。
+**實跑**：`tools/fd2_diff/`（`run_original.py` 驅動原版並拍快照、`extract_state.py` 讀狀態全域與堆積區塊、
+`verify_battle_saves.py` 對 30 章戰場起點存檔做原版／重建版雙邊載入比對，結果見 `tests/saves/_index.md`）。
 
 ## 四者如何互補
 

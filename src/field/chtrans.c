@@ -233,13 +233,15 @@ void fd2_setup_chars_and_camera_for_intro(uint32 pX_byte_array,
 /* ----------------------------------------------------------------
  * fd2_chapter_transition_menu @ 0x2CAD7  (2 callers)
  *
- * Between-chapter dispatch + intro/save menu. Invoked from the main loop
+ * Between-chapter dispatch + town/intro menu. Invoked from the main loop
  * (main / fd2_main_menu_dispatcher) when a chapter transition
  * is pending. Returns:
- *   1 - story-chapter intro committed without choosing "save" (cursor != 2)
- *       => caller continues normal flow.
- *   0 - story-chapter "save" chosen (cursor == 2), or battle-chapter branch
- *       completed (recruitment/branch screen done).
+ *   1 - story-chapter intro committed on an option other than the exit
+ *       (cursor != 2).
+ *   0 - story-chapter exit chosen and confirmed (cursor == 2: FDTXT 0x201
+ *       "set out?" + deployment screen when the party is large), or the
+ *       battle-chapter branch completed (deployment screen done); both
+ *       callers then run the chapter INIT handler and enter the battle.
  *
  * Phase 1 frees the per-chapter dynamic state (idempotent, NULL-guarded).
  * Phase 2 rebuilds the portrait cache from FDICON.B24 for every menu-party
@@ -609,10 +611,10 @@ uint32 data_fd2_battle_tile_map_ptr;
 /* ----------------------------------------------------------------
  * Data symbol owned by this module (.object2 @ 0x5412B)
  *
- * data_fd2_chapter_intro_menu_cursor_state -- chapter-intro / save menu
+ * data_fd2_chapter_intro_menu_cursor_state -- chapter-intro (town) menu
  * radio cursor. Zero at program start (BSS); reset to 0 each time the
  * intro panel opens, then driven by left/right input as a wrapped 0..4
- * selection (5 = special-hotkey commit, 2 = "save" branch). The wrap is
+ * selection (5 = special-hotkey commit, 2 = exit / story-advance branch). The wrap is
  * computed with signed arithmetic: decrement below 0 wraps to 4 and
  * increment above 4 wraps to 0, so use sites read it via an (int) cast
  * even though the slot is an unsigned 32-bit word. Held in a 32-bit

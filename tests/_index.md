@@ -19,6 +19,11 @@ framebuffer + 遊戲狀態，對照 golden 與 KB 推導的期望值。這是行
   python tools/fd2_play/run_all.py               # 跑整個 regression 套件
   ```
 
+### 測試存檔
+
+`tests/saves/`：使用者的各章城鎮存檔（`town/`）與由它產生、經原版與重建版雙邊載入驗證的 30 章戰場起點存檔
+（`battle/`），是整局差分的起點。詳見 `tests/saves/_index.md`。
+
 ## 二、凍結 logic regression net（純計算地基）
 
 只保留 callee ≤2、純函數、無 spy、不碰 `0xA0000`/AIL/BIOS 的 leaf 測試，當 determinism /

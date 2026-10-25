@@ -20,8 +20,8 @@ import shared lib、不依賴 `legacy/`。CLI 用法看 `python <script> --help`
 | `snd_kbd_diag/` | 實機 playtest 診斷（wlink map / lib dump / SFX 重現 / runtime audio 狀態）|
 | `stkdiag/` | `__CHK` 堆疊探測診斷：產生取代 CLIB3S(stk) 的 STKDIAG.OBJ，Stack Overflow 時先印觸發函數位址與 ESP |
 | `oob_index_audit/` | `src/` 全域表越界索引靜態掃描：抓「編譯器折疊基底被 Ghidra 歸錯到前一個符號」而抄成越界索引的還原陷阱，`UNKNOWN_SIZE` 歸零即代表覆蓋無缺口（詳 `oob_index_audit/_index.md`）|
-| `fd2_play/` | 決定論 playthrough 整合測試工具：`build_replay.py` 編 FD2RP.EXE（src + `-DFD2_REPLAY`）、`run_play`/`run_all` 跑 scenario、`compare`/`expect` 比對 framebuffer+state golden、`gen_scenario`/`sweep_chapters`/`st_dump`/`fb2png` 輔助（詳見 `fd2_play/_index.md`）|
-| `fd2_diff/` | 原版 vs 重建版 runtime 狀態差分 oracle：`extract_state.py` 從原版 `~FD2.EXE` 的 DOSBox-X 存檔（CONST 簽章定位 DGROUP）dump 出 replay harness 用的 16-int32 狀態全域供比對、`make_pro_obj.py` 產 Watcom `-ep` 覆蓋率儀器 OBJ |
+| `fd2_play/` | 決定論 playthrough 整合測試工具：`build_replay.py` 編 FD2RP.EXE（src + `-DFD2_REPLAY`；`--cov` 為覆蓋率版）、`run_play`/`run_all` 跑 scenario、`compare`/`expect` 比對 framebuffer+state golden、`gen_scenario`/`sweep_chapters`/`st_dump`/`fb2png` 輔助（詳見 `fd2_play/_index.md`）|
+| `fd2_diff/` | 原版 vs 重建版 runtime 狀態差分 oracle：`run_original.py` 以 autotype 驅動未修改的原版 `FD2.EXE` 並定時拍 DOSBox-X 全機快照（附畫面 PNG；可指定 cycles、turbo，`--keep` 在程式結束後停在 DOS 提示）、`extract_state.py` 從快照（CONST 簽章定位 DGROUP）讀出 replay harness 用的 16-int32 狀態全域與戰鬥載入的堆積區塊、`verify_battle_saves.py` 對 30 章戰場起點存檔做雙邊載入逐 byte 比對、`make_pro_obj.py` 產 Watcom `-ep` 覆蓋率儀器 OBJ |
 | `kb_overhaul/` | KB 翻新用產生器：`gen_ch_encounters` / `gen_ch_section3` / `gen_ch_shops` 由 byte-verified FDFIELD 表產各章 §敵人·寶物·商店、`rebase_row_addr` 跨版本資料表位址 rebase |
 | `growth_table/` | 由 FD2.LE 角色基礎／成長／轉職表推導每級 HP/MP/AP/DP/DX，`gen_growth`＋`build_page` 產自足互動網頁「角色屬性數值比較」（三分頁：屬性排名／成長曲線比較／角色明細），發佈到 GitHub Pages（`docs/`）；詳 `growth_table/_index.md` |
 | `rsrc_unresolved/` | 資源檔格式 ground-truth 分析：`analyze.py` 對真遊戲檔驗證 FDOTHER nested/dead 內容分類、ANI 檔頭與 per-frame 欄位、FDSHAP tile-attribute 值域、TAI round-trip（結論已整合進 `resource_info/`）|

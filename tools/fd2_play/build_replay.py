@@ -93,10 +93,12 @@ def src_obj_list():
     return items
 
 
-def gen_lnk(items):
+def gen_lnk(items, cov=False):
     ordered = sorted(items, key=lambda t: t[1] != MAIN_OBJ)   # main first
     L = ["system dos4g", r"name E:\out\%s" % EXE_NAME]
     L += [r"file E:\out\obj\%s.obj" % obj for _, obj, _ in ordered]
+    if cov:
+        L += [r"file E:\fd2cov.obj", r"option map=E:\out\FD2RP.MAP"]
     L.append("library %s" % AIL_LIB)
     L += ["library %s" % lib for lib in CRT_LIBS]
     return "\n".join(L) + "\n"
@@ -115,7 +117,7 @@ def gen_build_bat(items):
     return "\n".join(L) + "\n"
 
 
-def gen_conf():
+def gen_conf(cf=CF):
     lines = [
         "[sdl]", "output=surface",
         "[cpu]", "core=auto", "cputype=pentium_mmx", "cycles=max",
@@ -136,7 +138,7 @@ def gen_conf():
         "set WATCOM=D:\\",
         "set PATH=Z:\\;D:\\BIN;D:\\BINB",
         "set INCLUDE=D:\\H",
-        "set WCC386=" + CF,
+        "set WCC386=" + cf,
         r"E:\build.bat",
     ]
     return "\n".join(lines) + "\n"
@@ -155,6 +157,9 @@ def parse_undefined(txt):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--timeout", type=int, default=300)
+    ap.add_argument("--cov", action="store_true",
+                    help="coverage build: -ep + tools/fd2_diff/make_pro_obj.py __PRO, "
+                         "COV.BIN dumped at END, link map FD2RP.MAP")
     args = ap.parse_args()
 
     if not (LIBS / "ailv3" / "ailv3.lib").is_file():
@@ -163,11 +168,15 @@ def main():
         raise SystemExit("missing tests/play guest harness dir")
     OBJ.mkdir(parents=True, exist_ok=True)
     items = src_obj_list()
+    if args.cov:
+        subprocess.run([sys.executable, str(ROOT / "tools/fd2_diff/make_pro_obj.py")], check=True)
+        (EXE_DIR / "fd2cov.obj").write_bytes(
+            (ROOT / "workspace/fd2_diff/fd2cov.obj").read_bytes())
 
-    io.open(EXE_DIR / "fd2rp.lnk", "w", encoding="latin-1", newline="\n").write(gen_lnk(items))
+    io.open(EXE_DIR / "fd2rp.lnk", "w", encoding="latin-1", newline="\n").write(gen_lnk(items, args.cov))
     io.open(EXE_DIR / "build.bat", "w", encoding="latin-1", newline="\r\n").write(gen_build_bat(items))
     conf = EXE_DIR / "fd2rp.conf"
-    io.open(conf, "w", encoding="latin-1", newline="\n").write(gen_conf())
+    io.open(conf, "w", encoding="latin-1", newline="\n").write(gen_conf(CF + " -ep -DFD2_COV" if args.cov else CF))
 
     exe, done, bout = OUT / EXE_NAME, OUT / "build.done", OUT / "build.out"
     for f in (exe, done, bout):
