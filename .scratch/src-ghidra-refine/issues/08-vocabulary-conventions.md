@@ -16,9 +16,9 @@ Blocked by: 02, 12
 - 歸類紀錄的「常數種類」清單（全集裡每個立即數可歸入哪些類別）。清單只是選項；依「語意判斷不交給機械」（見 [終點與基本原則](01-destination-and-principles.md)），每筆歸入哪一類由判斷者依 asm 決定。
 - 歸類紀錄的格式：證據欄（腳本填：使用點、主體、反編譯器欄位解析、延伸路徑）與決定欄（判斷者填：歸類、種類、依據的 asm 位置、判斷者）要分開，讓點名腳本能檢查決定欄不是腳本填的。
 
-試做已知必須處理的具體情況（細節見 [runtime_char 完整列舉與逐筆歸類試做](02-runtime-char-enumeration-prototype.md)）：
+寫法慣例要能表達的情況類型（試做中出現的候選，細節見 [runtime_char 完整列舉與逐筆歸類試做](02-runtime-char-enumeration-prototype.md)；這些位置實際是不是這類情況，由判斷者在詞彙設計時依 asm 決定，這裡只用來確認慣例涵蓋得到）：
 
-- byte 區塊內的隱藏 16 位元欄位（`runtime_char` +0x32 / +0x37 / +0x39 / +0x3E），以及這類未對齊 word 欄位在 `#pragma pack(1)` 下的宣告方式。
-- 欄位選擇器：以欄位位移當參數傳遞的函式（`fd2_apply_item_stat_modifier_with_anim` 等），位移常數用 `offsetof` 還是具名常數。
-- src/ 把結構指標全域宣告成 `uint32`（0x53BF7 角色樣板陣列、0x53C1B speaker 指標），改成具型別指標的規則。
-- 欄位常數 enum 候選（flags、team、job_id、portrait_id、AI 模式）的命名與存放位置。
+- src/ 宣告為 byte 陣列、卻以 word 存取的位移（`runtime_char` +0x32 / +0x37 / +0x39 / +0x3E 是候選）：若判斷者認定是 16 位元欄位，未對齊 word 欄位在 `#pragma pack(1)` 下怎麼宣告。
+- 欄位選擇器：以欄位位移當參數傳遞的函式（`fd2_tally_chars_with_zero_at_field` 已以 asm 確認，其餘是候選），位移常數用 `offsetof` 還是具名常數。
+- src/ 宣告成 `uint32`、但值可能是結構指標的全域（0x53BF7、0x53C1B 是候選）：若判斷者認定是指標，改成具型別指標的規則。
+- 結構欄位的列舉值與位元遮罩：命名與存放位置。
