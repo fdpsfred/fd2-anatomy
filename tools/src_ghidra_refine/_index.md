@@ -27,8 +27,11 @@
 | `proto_wgd_rebuild.py` | 整局差分（重建版側）：replay build 載入同一存檔，`SEED` 對齊原版戰場起點種子，N 次「結束回合」（可選 `TOEMPTY`）+ `WAITTURN` + `CAP`，逐回合比對原版快照的種子與 runtime_char；並把 KEYLOG 轉成原版用的 autotype 序列（`WAITTURN` 注入的 `G` 換成定長連打） |
 | `proto_kbd_heartbeat.S` | 代替遊戲的客體 .COM：無限迴圈以 INT 16h 讀光按鍵，每 0x4000 圈把「迴圈數、BIOS tick、已讀鍵數」寫進 `HB.BIN`，用來分辨停擺時客體 CPU、IRQ0、鍵盤各自是否還在動（clang + ld.lld 組成平面二進位） |
 | `proto_autotype_race.py` | 重現 autotype 競爭：以 autotype 驅動 `hb`（上一支）、原版或指定的 FD2.EXE，記錄每次 autosave 寫檔與心跳；`--sample` 在 autosave 停止時暫停 dosbox-x 每條執行緒取 RIP（相對 dosbox-x.exe 的 RVA）→ `stall/<tag>/timeline.json` |
-| `proto_keyinj.S` | 客體內送鍵 TSR：安裝時把 BIOS tick 歸零、掛 INT 1Ch，依附加在程式尾端的排程（距上一鍵的 tick 數、BIOS 鍵碼字組）在 tick 到時把鍵寫進 BIOS 鍵盤緩衝區，已送鍵數寫在 0040:00F0 |
-| `proto_keyinj_run.py` | 以上一支取代 autotype 驅動 `hb`／原版／指定 FD2.EXE（排程文字 `+N` 設下一鍵的 tick 間隔、`key*K` 重複），可指定 cycles、turbo；逐張複製 autosave 快照，讀出送鍵進度與 BIOS tick，`--state` 再以 `proto_wgd_orig.read_snapshot` 讀回合、種子與 runtime_char → `stall/<tag>/` |
+| `proto_keyinj.S` | 客體內送鍵 TSR：安裝時把 BIOS tick 歸零、掛 INT 1Ch，依附加在程式尾端的排程（標頭為鍵數與模式；每筆為 tick 延遲與 BIOS 鍵碼字組）把鍵寫進 BIOS 鍵盤緩衝區。模式 0 依 tick 定時送鍵；模式 1 是邏輯按鍵流：緩衝區空了才送、被 `fd2_clear_keyboard_buffer` 清掉就重送、被讀走才換下一鍵，延遲從前一鍵被讀走時起算。進度寫在 0040:00F0（模式 0 為已送鍵數、模式 1 為已讀鍵數），另把每個 tick 的緩衝區 head／tail 變化與每次送鍵記在 TSR 尾端（0040:00F2 段位址、0040:00F4 筆數） |
+| `proto_keyinj_run.py` | 以上一支取代 autotype 驅動 `hb`／原版／指定 FD2.EXE（排程文字 `+N` 設下一鍵的 tick 間隔、`key*K` 重複；`--stream` 用模式 1），可指定 cycles、turbo；逐張複製 autosave 快照，讀出送鍵進度、BIOS tick 與緩衝區紀錄（`.keylog`），`--state` 再以 `proto_wgd_orig.read_snapshot` 讀回合、種子與 runtime_char → `stall/<tag>/` |
+| `proto_keylog.py` | 解 `.keylog`（模式 0 的執行）：每個鍵送入的 tick、被讀走或被清掉、發生在哪個 tick；比較兩次執行，列出去向或時刻不同的鍵 |
+| `proto_wgd_macro.py` | 固定種子的結構化隨機戰場巨集（`Esc` 選下一個未行動單位 → `Enter` → 隨機移動 → 四角選單 → 子選單 → 隨機目標 → `G` 推進對話 → `Esc Esc`，每個行動後留靜置窗口），輸出 `proto_keyinj_run.py` 的排程文字；不看遊戲狀態 |
+| `proto_wgd_sym.py` | 對稱差分比對：原版與重建版 FD2.EXE 跑同一份送鍵排程後，原版快照用 `proto_wgd_orig.read_snapshot`、重建版快照用其 wlink map（`build_fd2.py --map`）的符號位址與自身 CONST／CONST2 簽章定位 DGROUP 來解碼；比對每回合起點或（`--by-sent`）每個靜置窗口的種子、章節、結束碼與全部 runtime_char |
 | `proto_keyinj_compare.py` | 比較多次 `proto_keyinj_run.py` 執行在指定送鍵數（排程靜置點）上的狀態：取各段結尾連續相同的快照為穩定狀態，回合數、結束碼、種子與完整 runtime_char 須逐 byte 相同 |
 | `proto_keyinj_grid.py` | 把一次 `proto_keyinj_run.py` 執行的快照畫面依 BIOS tick 排成縮圖，供判讀片頭等場景的時序（只排圖，不分類）→ `stall/<tag>_grid.png` |
 | `proto_snap_timing.py` | 讀 `tools/fd2_diff/run_original.py` 的執行：每張快照的模擬時刻減主機時刻（BIOS tick 對快照檔時間）、BIOS 鍵盤緩衝區 head／tail、8042 傳送環內容，並排出畫面縮圖，用來判斷 autotype 按鍵落在模擬時間的哪裡 |

@@ -1,7 +1,7 @@
 # 整局差分試做
 
 Type: prototype
-Status: open
+Status: resolved
 Blocked by: 13
 
 ## Question
@@ -16,9 +16,7 @@ Blocked by: 13
 
 產出試做結果與時間成本，作為整局差分規格的依據。
 
-## 試做結果（草稿）
-
-使用者決定：原版的按鍵注入方式（維持 autotype、或原版副本加輸入 hook）等 [原版的自動按鍵注入：停擺根因與 turbo 加速](13-original-unhandled-key-stall.md) 查清後再定；本票待該票結案後繼續。
+## 試做紀錄（第一輪：autotype 與 replay build）
 
 起點改用 `tests/saves/battle/ch00.sav`（第 0 章戰場起點，第 03 張產出）。試做腳本：
 `tools/src_ghidra_refine/proto_wgd_orig.py`（原版：autotype 驅動 + 逐張快照讀回合、亂數種子、全部 runtime_char）、
@@ -58,3 +56,63 @@ autotype 序列）、`proto_cov_map.py`（覆蓋率位元圖對回函式名）�
 - 可行：`build_replay.py --cov` 以 Watcom `-ep` 讓每個函式入口呼叫 `__PRO`（`tools/fd2_diff/make_pro_obj.py` 產生）設位元，replay 結束時寫 `COV.BIN`，再以 link map 對回函式名。加了儀器後狀態仍與原版一致。
 - src/ 沒有 `static` 函式，map 檔涵蓋全部 633 個遊戲函式（`fd2_` + `main`）。Ghidra 有 641 個，多出的 8 個是共用尾碼片段（`fd2_noop_stub_*`、`fd2_score_item_candidate_tail_15983`）與 src/ 未獨立成函式的 `fd2_set_runtime_char_evade`、`fd2_wrapper_clear_keyboard_buffer`。
 - 第 0 章只按結束回合到戰敗：進入 197 / 633 個遊戲函式。
+
+## Answer
+
+**整局差分可行，定案做法是「兩邊都跑未修改的 FD2.EXE、吃同一份送鍵 TSR 排程、以邏輯按鍵流送鍵」。** 第 0 章兩份固定種子隨機巨集（1549 鍵 3 回合、2047 鍵 4 回合，各 30／40 個行動）在 `fixed 20000`、`fixed 50000` 與加了涵蓋率儀器的重建版下，所有靜置檢查點的亂數種子與全部 runtime_char 都與原版逐 byte 相同；原版在兩種 cycles 下彼此也逐 byte 相同。
+
+### 使用者決定
+
+- 原版那側用客體內送鍵 TSR（不用 autotype、不做原版副本 hook）；`tools/fd2_diff/run_original.py` 與 30 章戰場存檔驗證一併改用 TSR，實際改動留到執行階段。
+- 兩邊對稱：同一份排程同時餵原版與重建版，巨集不看遊戲狀態（開環），不再用 replay build 的閉環驅動。
+- 送鍵用邏輯按鍵流（下述），時序差異另開 [重建版與原版的執行速度差異](18-rebuild-speed-difference.md) 追查。
+
+### 1. 依絕對 tick 送鍵會分歧
+
+兩邊依同一張「第 N tick 送某鍵」的排程跑隨機巨集，第 1 回合中途就分歧。以 TSR 的緩衝區紀錄（`proto_keylog.py`）逐鍵比對：分歧前兩邊每個鍵的去向（被讀走或被清掉）都相同，只有讀鍵時刻差 1～2 tick——重建版的移動動畫與讀檔在固定 cycles 下比原版慢 1～2 tick（機器碼不完全相同）。從共同種子推算，原版在那段多抽 1 次亂數；那段行動中唯一依等待時間抽亂數的是法術選單的 `fd2_wait_for_input_dialog_with_blink`，原版早 1 tick 進入、多等 1 tick。另外加了紀錄程式的 TSR 只多幾個指令，原版分歧點就從第 734 鍵移到第 477 鍵，可見按鍵常落在時序邊緣。結論：只要遊戲有依時間抽亂數的迴圈、而兩邊速度不完全相同，依絕對 tick 送鍵就無法同步。
+
+### 2. 邏輯按鍵流
+
+TSR（`proto_keyinj.S` 模式 1）一次只管一個鍵：緩衝區空了才放進去；被遊戲讀走（head 前進）才換下一鍵，延遲從讀走時起算；被 `fd2_clear_keyboard_buffer` 丟掉（tail 拉回 head）就在下一個 tick 重送。效果是每個鍵都由它之後的第一個輸入等待讀走，而且在那個等待開始後 1 tick 內就讀到。
+
+- 遊戲狀態受時間影響的兩條管道都被堵住：
+  - 依等待時間抽亂數的只有三個迴圈（`fd2_wait_for_input_dialog_with_blink`、`fd2_wait_input_with_chapter_dialog_blink`、`fd2_text_dialog_typewriter_loop`）：進入時抽 1 次，之後要等數個 tick（每 2 tick 遞減的倒數歸零）才再抽；鍵在 1 tick 內到，就只有入口那一抽。直接呼叫 `fd2_advance_rng_state` 的 23 個函式中，其餘同時碰 tick 或鍵盤的（戰鬥、法術動畫、升級訊息）抽數由畫格或流程決定，與快慢無關；開機暖機與第 30 章結局另計。
+  - 按鍵被清掉：一律重送，不會因到達早晚而有一邊丟鍵。
+- 已知限制：
+  - 測不到時序類差異（動畫長度、音效被切掉）：速度差異被吸收了，要另外驗證。
+  - 走不到「動畫中按鍵被吃掉」「對話中久等多抽亂數」這類路徑；它們只影響畫面與亂數次數，但涵蓋率會缺這一塊。
+  - 殘留風險：遊戲在動畫中途只偷看緩衝區（有鍵就跳過動畫）時，鍵是否已到仍取決於速度。已知的這類情況只影響畫面、不抽亂數，實測也沒有分歧；但間接呼叫亂數的路徑沒有窮舉，不算已排除。
+  - 巨集不看狀態，鍵可能落進預期外的選單（例如系統選單的存檔或離開），對差分無害但會降低有效涵蓋或提早結束一局。
+
+### 3. 巨集文法
+
+`proto_wgd_macro.py` 依 src/ 的輸入契約產生（不看狀態）：
+
+```
+讀檔   := esc×6 up enter                      （第 13 張的片頭無關讀檔序列）
+行動   := esc enter 方向×0..4 enter 角 enter [子選 enter] 方向×0..2 enter G×g esc esc +靜置
+角     := up（攻擊）| left（魔法）| right（道具）| down（第 4 項），加權偏向攻擊
+子選   := up/down×0..2（法術、道具清單）
+```
+
+- 戰場待命時 `Esc` 把游標移到下一個未行動的我方單位（`fd2_game_main_loop`，掃描碼 0x01／0x2C／0x4C），所以不必知道單位位置；所有單位行動完回合自動結束，不必按「結束回合」。
+- `G` 在待命時無作用、在對話中翻頁，用來推進敵方回合中的對話；多出的 `G` 在待命時被讀走而無作用。
+- 四角選單（`fd2_settings_menu_input_step`）上／左／右／下對應項目 0／1／2／3，`Esc` 取消；空地上 `Enter` 開系統選單，預設項是狀態頁，存讀檔與離開要特定方向鍵才會選到。
+
+### 4. 檢查點與比對
+
+- 每個行動後的 `+靜置`（200 tick，從前一鍵被讀走起算）就是檢查點：兩邊的快照以「已讀鍵數」（0040:00F0）對齊，同一組內各邊狀態須穩定、兩邊須逐 byte 相同；敵方回合跨過靜置窗口的組只報告不判定。
+- 比對內容：亂數種子、章節、結束碼、全部 runtime_char。分歧時通常先出現在種子。
+- 重建版快照的解碼：用重建版自己的 wlink map 取符號位址，以它自己的 CONST／CONST2 內容做簽章定位 DGROUP（重建版的 CONST 字串排列與原版不同，原版的錨點不能用；亂數種子在 DGROUP 內，沒有獨立的 FAR_DATA）。
+- 時間成本（turbo、`fixed 20000`）：1549 鍵約 1.5～1.7 分鐘，2047 鍵約 2.7～3.3 分鐘；`fixed 50000` 約 4 分鐘。
+
+### 5. 涵蓋率
+
+- 正式建置加 `-ep` 與 `fd2cov.obj`（`proto_build_cov.py`，src/ 不改）即可量測；位元圖在執行中的映像裡，任何一張快照都能讀出到當時為止進入過的函式，不必等程式結束寫檔。位元圖全部對得回函式。
+- 涵蓋率版在邏輯按鍵流下與原版逐 byte 一致，儀器造成的變慢不影響結果。
+- 第 0 章種子 2 巨集 4 回合：進入 233／633 個遊戲函式（只按結束回合到戰敗為 197）。
+
+### 試做工具
+
+`tools/src_ghidra_refine/`：`proto_keyinj.S`（加入模式 1 與緩衝區紀錄）、`proto_keyinj_run.py`（`--stream`）、`proto_wgd_macro.py`、`proto_wgd_sym.py`、`proto_keylog.py`、`proto_build_cov.py`，說明見該資料夾 `_index.md`。
+

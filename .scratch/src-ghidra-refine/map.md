@@ -19,6 +19,7 @@ Label: wayfinder:map
 
 - [終點與基本原則](issues/01-destination-and-principles.md)：行為以原版 asm 為準、標註以 src/ 為準；不求 byte-identical，以三層驗證（靜態 review、函式級模擬差分、整局差分）證明行為一致；完整性靠指令層完整列舉 + 判斷者逐筆歸類 + 機械點名；語意判斷不交給機械，腳本只產生證據；詞彙先設計、之後只能集中審核補充；src/ 與 Ghidra 用英文、遊戲名詞用中文原名。
 - [30 章戰場起點存檔的產生與驗證](issues/03-battle-start-saves-feasibility.md)：改走遊戲流程（城鎮存檔 → 出口 → 編成 → 開場 → 系統選單存檔），30 章戰場存檔放 `tests/saves/battle/`，原版與重建版載入後狀態逐 byte 相同；第 7、22 章舊問題是跳章存檔的地圖／圖塊集不一致。
+- [整局差分試做](issues/04-whole-game-differential-prototype.md)：可行。兩邊都跑未修改的 FD2.EXE、吃同一份客體內送鍵 TSR 排程（原版不用 autotype），以「邏輯按鍵流」送鍵（被讀走才送下一鍵、被清掉就重送），因為依絕對 tick 送鍵會被重建版 1～2 tick 的速度差加上依等待時間抽亂數的迴圈弄分歧；第 0 章兩份不看狀態的隨機巨集在兩種 cycles 與涵蓋率版下全部檢查點逐 byte 一致；檢查點為行動後的靜置窗口、以已讀鍵數對齊；涵蓋率從快照讀出（4 回合 233／633）；限制是測不到時序類差異，另開票追查。`run_original.py` 一併改用 TSR。
 - [函式級模擬差分試做](issues/05-function-emulation-differential-prototype.md)：可行。兩邊各自從同一戰場存檔快照出發、以符號化輸入模擬，比對回傳值、遊戲資料寫入與 live-in 一致性；魔法傷害、命中判定全部一致，AI 評分排除經 asm 確認為純暫存的尋路 step stack 後全部一致；堆積擁有者與指標欄位由判斷者決定（數值相等已實證會誤判），等價例外須逐項附 asm 理由；`IDIV`／`DIV` 在全部亂數呼叫點等價；取得快照依賴穩定送鍵，函式分類只是工作量粗估。
 - [專有名詞識別字盤點](issues/06-proper-noun-inventory.md)：446 筆對照表草案完成（中文名由腳本從 FDTXT.DAT 名稱表解出）；規則草案為意譯 + 漢語拼音（無聲調、整名連寫）+ 同名單位依出場陣營加字尾；最大待定點是人名純拼音或還原西方原名；另發現知識庫單位名互換、自創名稱與 src/ 註解名稱錯誤多處。
 - [專有名詞識別字對照表定案](issues/07-proper-noun-table-decision.md)：人名地名能辨識西方原名者用原名、其餘用自訂拼寫（拼音作廢）；中文以遊戲字模為正本；`FIEND` 專屬魔神、精靈分 ELF／SPIRIT；全表 446 筆在 `assets/proper_nouns.md`，規則與特例在 `GLOSSARY.md`。

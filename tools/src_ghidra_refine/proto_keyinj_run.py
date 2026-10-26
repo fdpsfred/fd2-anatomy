@@ -36,7 +36,8 @@ OUT_BASE = ROOT / "workspace" / "src_ghidra_refine" / "stall"
 GAME_DIR = ROOT / "fd2_game_files"
 LLVM = Path(r"C:\Program Files\LLVM\bin")
 SLOTS = 99
-PROGRESS = 0x4F0            # BDA 0040:00F0, keys delivered (written by KEYINJ.COM)
+LOG_OFF = [0]
+PROGRESS = 0x4F0            # BDA 0040:00F0, keys delivered (mode 0) / read (mode 1)
 
 
 def guest_ram(mem):
@@ -81,11 +82,12 @@ def assemble(src, dst):
     ld.unlink()
 
 
-def build_keyinj(dst, sched):
+def build_keyinj(dst, sched, mode=0):
     assemble(ROOT / "tools" / "src_ghidra_refine" / "proto_keyinj.S", dst)
-    body = struct.pack("<H", len(sched)) + b"".join(struct.pack("<HH", d, w) for d, w in sched)
+    body = struct.pack("<HH", len(sched), mode) + b"".join(struct.pack("<HH", d, w) for d, w in sched)
     dst.write_bytes(dst.read_bytes() + body)
-    assert dst.stat().st_size < 0xFF00, "schedule too long for a .COM"
+    # the resident image also holds the buffer log (LOGMAX x 4 bytes in proto_keyinj.S)
+    assert dst.stat().st_size + 6000 * 4 < 0xFF00, "schedule too long for a .COM"
 
 
 def resolve_dosbox():
@@ -104,6 +106,10 @@ def main():
     ap.add_argument("--sav")
     ap.add_argument("--tag", required=True)
     ap.add_argument("--sched", required=True)
+    ap.add_argument("--stream", action="store_true",
+                    help="logical key stream (KEYINJ mode 1): a key goes in when the buffer "
+                         "is empty, +N counts from the previous key's read, discarded keys "
+                         "are typed again; 'sent' then counts keys read")
     ap.add_argument("--gap", type=int, default=1, help="default ticks between keys")
     ap.add_argument("--interval", type=int, default=3, help="autosave interval (s)")
     ap.add_argument("--run", type=int, default=60, help="wall seconds before kill")
@@ -120,7 +126,9 @@ def main():
         shutil.rmtree(run_dir)
     game = run_dir / "game"
     game.mkdir(parents=True)
-    build_keyinj(game / "KEYINJ.COM", sched)
+    build_keyinj(game / "KEYINJ.COM", sched, 1 if args.stream else 0)
+    # log offset inside the TSR segment: .COM loads at 0x100, schedule at the file's end
+    LOG_OFF[0] = 0x100 + (game / "KEYINJ.COM").stat().st_size
     if args.guest == "hb":
         assemble(ROOT / "tools" / "src_ghidra_refine" / "proto_kbd_heartbeat.S",
                  game / "HB.COM")
@@ -188,6 +196,10 @@ def main():
                     mem = guest_ram(zipfile.ZipFile(dst).read("Memory"))
                     ent["sent"] = struct.unpack_from("<H", mem, PROGRESS)[0]
                     ent["bios_tick"] = struct.unpack_from("<I", mem, 0x46C)[0]
+                    seg, n = struct.unpack_from("<HH", mem, 0x4F2)
+                    if n:
+                        (snap / (dst.stem + ".keylog")).write_bytes(
+                            mem[seg * 16 + LOG_OFF[0]:seg * 16 + LOG_OFF[0] + n * 4])
                 except Exception as e:          # caught mid-write
                     ent["error"] = str(e)
                 order.append(ent)
@@ -218,7 +230,7 @@ def main():
             (snap / (ent["snap"][:3] + ".runchar")).write_bytes(st["runchar"])
             ent.update({k: st[k] for k in ("chapter", "turn", "active", "end", "seed")})
             ent["runchar"] = hashlib.sha1(st["runchar"]).hexdigest()[:10]
-    result = {"guest": args.guest, "cycles": args.cycles, "turbo": args.turbo,
+    result = {"guest": args.guest, "stream": args.stream, "cycles": args.cycles, "turbo": args.turbo,
               "keys": len(sched), "sched": args.sched, "gap": args.gap,
               "end": round(time.time() - start, 1), "exited_early": not alive,
               "snapshots": order}

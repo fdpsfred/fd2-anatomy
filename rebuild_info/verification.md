@@ -93,6 +93,19 @@ runtime_char）。決定論靠虛擬時鐘（replay 下 `BIOS_TICK_*` 改成每�
   逐 byte 相同，turbo 與一般速度結果也相同；turbo 下模擬時間是真實時間的 2.8 倍（`fixed 50000`）到 6 倍
   （`fixed 20000`）。試做工具見 `tools/src_ghidra_refine/_index.md`
   （`proto_keyinj.S`、`proto_keyinj_run.py`）。
+- **原版與重建版的對稱差分要用邏輯按鍵流**：重建版的機器碼與原版不完全相同，固定 cycles 下有些段落（如單位
+  移動動畫、讀檔）慢 1～2 tick；而三個等待迴圈依等待時間抽亂數（`fd2_wait_for_input_dialog_with_blink`、
+  `fd2_wait_input_with_chapter_dialog_blink`、`fd2_text_dialog_typewriter_loop`：進入時抽 1 次，之後每 2 tick
+  遞減的倒數歸零才再抽），動畫結束時 `fd2_clear_keyboard_buffer`（tail := head）也會丟掉提早到的鍵。所以
+  依絕對 tick 送同一串鍵，兩邊會在讀鍵時刻差 1 tick 處分歧。送鍵 TSR 改成一次一鍵：緩衝區空了才送、被讀走
+  （head 前進）才換下一鍵、被丟掉（tail 拉回）就重送，每個鍵都在其後第一個輸入等待開始的 1 tick 內被讀到，
+  上述迴圈只抽入口那一次。這樣兩邊與 cycles 數、turbo、涵蓋率儀器都無關，第 0 章隨機巨集的每個靜置檢查點
+  （種子與全部 runtime_char）逐 byte 一致。代價是看不到執行速度造成的差異（動畫長度、與音效的相對時序），
+  要另行驗證。
+- **重建版快照的讀法**：重建版沒有獨立的 FAR_DATA（亂數種子在 DGROUP 內），CONST 字串排列也與原版不同，
+  原版的 DGROUP 錨點不能用；改以重建版自己 wlink map 的符號位址，並用它自身 CONST／CONST2 內容的多組簽章
+  定位 DGROUP。正式建置加 `-ep` 與 `tools/fd2_diff/make_pro_obj.py` 的 `fd2cov.obj` 即可量測涵蓋率，
+  位元圖在執行中的映像裡，任一張快照都能讀出到當時為止進入過的函式。
 
 **判定**：原版擷取的狀態欄位對重建版 golden 逐欄比對；相符即證明該段流程的重建與原版行為一致（如
 `ch01_intro` 的開場狀態 14 欄全符）。symbol vaddr 從 Ghidra `list_globals` 即時取，`capture.c` 的
