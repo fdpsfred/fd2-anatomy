@@ -15,3 +15,5 @@ Blocked by: 02, 04, 05, 18
 - 發現差異時的處理：誰判定是 src/ 的錯、修正如何獨立 commit、golden 如何重新凍結。
 - `tools/src_refine/eqcheck.py` / `hash_check.py` 與 CLAUDE.md 規定的 baseline 更新流程，在不追求 byte-identical 之後如何調整。
 - 依「語意判斷不交給機械」（見 [終點與基本原則](01-destination-and-principles.md)）：差分結果的比對可以由腳本做，但哪些差異可以接受（模擬差分的暫存差異例外清單）、哪些函式屬於時序敏感、差異是不是 src/ 的錯，都由判斷者依 asm 逐項決定；腳本只能列出事實（例如函式閉包裡有 I/O 埠或中斷）當證據。
+- 整局差分的快照保存：DOSBox-X 每秒存一張快照（每張約 0.5～1 MB），試做腳本全部複製保留，一次 2000 鍵的執行約 280 MB。正式流程要定下保留什麼，例如讀出後只留靜置檢查點的快照，或只存解出的種子與 runtime_char（每點約數 KB），其餘當場刪除。
+
