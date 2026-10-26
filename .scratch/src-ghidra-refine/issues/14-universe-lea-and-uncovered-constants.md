@@ -27,7 +27,7 @@ Blocked by: (none)
 
 ## Answer
 
-**非堆疊的漏收形式只有一種：不存取記憶體的位址運算元（在本程式中全部是 `LEA`）。** 新增 key `D:<指令位址>:<運算元索引>` 後，帶常數的運算元除了依定義排除的堆疊位移外全部有 key。全集現在是記憶體 6905、立即數 17489、`LEA` 位移 326，共 24720 筆。第 02 張的 8 個函式新增 34 筆，已逐筆歸類。欄位引用除了三種 key 之外還有兩種形式：區塊範圍引用（在全集內，但要展開）與堆疊實體（不在全集內），後者是否收進全集另開 [堆疊上的結構與陣列實體是否收進全集](15-stack-instances-in-universe.md) 由使用者決定。
+**非堆疊的漏收形式只有一種：不存取記憶體的位址運算元（在本程式中全部是 `LEA`）。** 新增 key `D:<指令位址>:<運算元索引>` 後，帶常數的運算元除了依定義排除的堆疊位移外全部有 key。全集現在是記憶體 6905、立即數 17489、`LEA` 位移 326，共 24720 筆。第 02 張的 8 個函式新增 34 筆，已逐筆歸類。欄位引用除了三種 key 之外還有兩種形式：區塊範圍引用（在全集內，但要展開）與堆疊實體；堆疊存取依 [堆疊上的結構與陣列實體是否收進全集](15-stack-instances-in-universe.md) 全部收進全集（`S:` key），由 [全集加入堆疊存取 key 與框架位移證據](16-universe-stack-keys-and-frame-offsets.md) 落實。
 
 試做腳本（一次性）：`tools/src_ghidra_refine/proto_operand_survey.java`（運算元普查）、`proto_operand_gaps.py`（普查與全集對照）；`proto_enum_raw.java` 新增 `DISP` 列，`proto_worklist.py`、`proto_rollcall.py` 認得 `D:` key。輸出在 `workspace/src_ghidra_refine/`（`operands.tsv`、`operand_gaps.tsv`、`enum_raw.tsv`）。Ghidra 端只讀不改。
 
@@ -40,8 +40,8 @@ Blocked by: (none)
 | 立即數 key | 17489 | `SCAL` 17106 + `ADDR\|SCAL` 383；後者含 17 筆 `LEA reg,[絕對位址]`，以立即數收入（被 fixup 蓋住的位址） |
 | 記憶體 key | 5706 | 非堆疊記憶體運算元的位移與直接位址都在該指令的 `M:` key 內 |
 | 流程目標 | 9255 | `ADDR\|CODE`（CALL／JMP 目標），是程式碼位址，不收 |
-| **漏收：`LEA` 位址運算元** | 521 | `LEA` 不存取記憶體（不產生 `M:`），位址運算元又是 dynamic 型態（不算立即數）。非堆疊 326 筆收進新 key；取堆疊位址的 195 筆（全部以 ESP 為基底）依全集定義不收 |
-| **漏收：堆疊記憶體運算元** | 3975 | 依第 01 張的全集定義排除（`MOV`、`PUSH`、`CMP`、`MOVZX`…`[ESP+x]`）；是否改變定義見第 15 張 |
+| **漏收：`LEA` 位址運算元** | 521 | `LEA` 不存取記憶體（不產生 `M:`），位址運算元又是 dynamic 型態（不算立即數）。非堆疊 326 筆收進新 key；取堆疊位址的 195 筆（全部以 ESP 為基底）依第 15 張收成堆疊 `D:` key |
+| **漏收：堆疊記憶體運算元** | 3975 | `MOV`、`PUSH`、`CMP`、`MOVZX`…`[ESP+x]`；依第 15 張收成 `S:` key |
 
 - 除了上面兩種，沒有其他「帶常數卻不在任何 key」的運算元型態。普查證明本程式中不存取記憶體的位址運算元只出現在 `LEA`。
 - 運算元物件中的比例因子也是 scalar（`[EAX+EAX*0x1]` 的 1、`*0x4` 的 4）。`D:` key 以運算元為單位，涵蓋位移與比例：326 筆中只有位移 232、只有比例 92（例如 `LEA EDI,[EAX+EAX*1]` = 乘 2，或 `LEA EDI,[ESI+EBP*1]` = 單純相加）、兩者都有 2。比例 1 是否代表一個常數由判斷者逐筆決定，腳本不排除。
@@ -62,7 +62,7 @@ Blocked by: (none)
 | 取位址 | `D:` key（`LEA` 位移）；全域的位址以立即數出現（fixup） | 0x1E45B–0x1E4C3 把 +0x37／+0x39／+0x3E／+0x42／+0x46 的位址傳給 `fd2_roll_stat_gain_and_show_message`，callee 對該 word 做加法 |
 | 以立即數加到結構指標 | `I:` key | `ADD EAX,0x22` 後交給 `memset`（0x10F73）；欄位選擇器的位移參數 |
 | **區塊範圍** | 起點是 `I:`／`D:` key，或在物件開頭時沒有任何常數；長度是 `I:` key 或計算值；範圍內其他欄位沒有自己的 key | 見下 |
-| **堆疊實體** | 不在全集內（依定義） | 見下 |
+| **堆疊實體** | `S:` key 與堆疊 `D:` key（第 15 張） | 見下 |
 
 - **欄位選擇器的位移全部來自呼叫端的立即數。** 已知的 4 個選擇器（`fd2_tally_chars_with_zero_at_field`、`fd2_apply_item_stat_modifier_with_anim`、`fd2_cast_status_cure_spell`、`fd2_cast_status_inflict_spell`）與轉傳參數的 2 個 wrapper，逐一查了所有呼叫點：Ghidra 參考全是直接呼叫，LE fixup 表 7944 筆中沒有任何一筆指向這 6 個入口（排除函式指標表的間接呼叫）；位移參數全是 `PUSH imm`。沒有看到位移存在資料表裡的情況；其他選擇器要在判斷者歸類動態位移的 `M:` key 時才會被認出，那時依據要追到位移的來源。
 - **區塊範圍引用**：遊戲碼呼叫 `memmove` 156 次、`memset` 71 次、`fread` 17 次、`fwrite` 4 次，另有內嵌字串指令。實例：
@@ -70,7 +70,7 @@ Blocked by: (none)
   - 陣列或存檔緩衝區：0x1A035、0x10311 以暫存器中的長度（未查其值）在存檔緩衝區與 `[0x53A45]` 指向的 runtime_char 陣列之間複製；0x59CB bytes 的存檔 `fread`／`fwrite`。
   - 部分範圍：0x1B6AC `memmove(紀錄 + 3i, char + 0x31, 3)`，目的地是 3-byte 紀錄的位移 0（沒有任何常數），來源 +0x32、+0x33 只靠「起點 +0x31、長度 3」被引用；0x1B924 道具欄整段平移；0x10F77 清除 +0x22 起 6 bytes、0x10F8D 從紀錄 +0x0D 複製 4 bytes 到 +0x1A。
   - 所以「找出所有引用某欄位的指令」必須把區塊操作的（起點, 長度）展開。這些 key 都在全集內，缺的是歸類紀錄要能表達「這筆引用一段範圍」。
-- **堆疊實體**：擁有者函式以 ESP 位移存取堆疊上的結構欄位，不在全集內。實例：0x294B5 `LEA EAX,[ESP+0x18]` 把 6 個 dword 的結構位址傳給 `fd2_calculate_combat_hit_outcome`，呼叫端以 `[ESP+0x28]`（結構 +0x10）讀欄位。取堆疊位址的 195 筆 `LEA` 中 130 筆把位址傳給 callee（目標清單、法術清單、掉落物紀錄、設定對話框、`int386` 暫存器結構、`sprintf` 緩衝區等）。沒有堆疊位址被傳給 `memmove`，也沒有 0x50 bytes 複製到堆疊，目前沒看到 runtime_char 的堆疊實體，但這不是窮盡的檢查。
+- **堆疊實體**：擁有者函式以 ESP 位移存取堆疊上的結構欄位。實例：0x294B5 `LEA EAX,[ESP+0x18]` 把 6 個 dword 的結構位址傳給 `fd2_calculate_combat_hit_outcome`，呼叫端以 `[ESP+0x28]`（結構 +0x10）讀欄位。取堆疊位址的 195 筆 `LEA` 中 130 筆把位址傳給 callee（目標清單、法術清單、掉落物紀錄、設定對話框、`int386` 暫存器結構、`sprintf` 緩衝區等）。沒有堆疊位址被傳給 `memmove`，也沒有 0x50 bytes 複製到堆疊，目前沒看到 runtime_char 的堆疊實體，但這不是窮盡的檢查。
 
 ### 4. 第 02 張 8 個函式的補齊
 
