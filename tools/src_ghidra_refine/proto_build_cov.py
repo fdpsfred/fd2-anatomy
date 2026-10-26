@@ -101,6 +101,8 @@ def read(tags):
             print("%s: %d bitmap bits map to no symbol (object 1 misplaced?)" % (tag, unmapped))
         print("%s (%s): %d / %d game functions entered" % (tag, last.name, len(hit),
                                                            len(game)))
+        (STALL / tag / "cov_funcs.txt").write_text("".join(n + "\n" for n in sorted(hit)),
+                                                   encoding="utf-8")
         union |= hit
     if len(tags) > 1:
         print("union: %d / %d" % (len(union), len(game)))

@@ -1,6 +1,6 @@
 # tools/src_ghidra_refine/ -- src/ 與 Ghidra 精煉的指令層列舉與歸類工具
 
-`proto_` 開頭的都是一次性試做腳本，用來驗證「指令層完整列舉 + 逐筆歸類 + 機械點名」、「立即數依使用點分組歸類」與「函式級模擬差分」、「整局差分」、「原版按鍵注入（autotype 競爭與依模擬時間送鍵）」的可行性；不是正式 pipeline。Java 腳本要複製到 Ghidra 的 `ghidra_scripts/` 目錄，再用 `run_ghidra_script` 執行。所有輸出寫到 `workspace/src_ghidra_refine/`。
+`proto_` 開頭的都是一次性試做腳本，用來驗證「指令層完整列舉 + 逐筆歸類 + 機械點名」、「立即數依使用點分組歸類」與「函式級模擬差分」、「整局差分」、「城鎮到戰場差分」、「原版按鍵注入（autotype 競爭與依模擬時間送鍵）」的可行性；不是正式 pipeline。Java 腳本要複製到 Ghidra 的 `ghidra_scripts/` 目錄，再用 `run_ghidra_script` 執行。所有輸出寫到 `workspace/src_ghidra_refine/`。
 
 | 檔案 | 用途 |
 |---|---|
@@ -32,9 +32,11 @@
 | `proto_keylog.py` | 解 `.keylog`（模式 0 的執行）：每個鍵送入的 tick、被讀走或被清掉、發生在哪個 tick；比較兩次執行，列出去向或時刻不同的鍵 |
 | `proto_wgd_macro.py` | 固定種子的結構化隨機戰場巨集（`Esc` 選下一個未行動單位 → `Enter` → 隨機移動 → 四角選單 → 子選單 → 隨機目標 → `G` 推進對話 → `Esc Esc`，每個行動後留靜置窗口），輸出 `proto_keyinj_run.py` 的排程文字；不看遊戲狀態 |
 | `proto_wgd_sym.py` | 對稱差分比對：原版與重建版 FD2.EXE 跑同一份送鍵排程後，原版快照用 `proto_wgd_orig.read_snapshot`、重建版快照用其 wlink map（`build_fd2.py --map`）的符號位址與自身 CONST／CONST2 簽章定位 DGROUP 來解碼；比對每回合起點或（`--by-sent`）每個靜置窗口的種子、章節、結束碼與全部 runtime_char |
+| `proto_t2b_state.py` | 城鎮到戰場差分比對：原版與重建版跑同一份 `--stream` 排程（從城鎮存檔出發）後，在排程的靜置檢查點逐欄比對章節、回合、play-active、結束碼、種子、讀城鎮欄位寫入的純量（人數、金錢、四個設定旗標）、戰場人數，以及 `extract_state.heap_blocks` 的五個堆積區塊（地圖事件表依 FDFIELD.DAT 該章資源長度截斷）；只列出不同的欄位，不過濾 |
 | `proto_keyinj_compare.py` | 比較多次 `proto_keyinj_run.py` 執行在指定送鍵數（排程靜置點）上的狀態：取各段結尾連續相同的快照為穩定狀態，回合數、結束碼、種子與完整 runtime_char 須逐 byte 相同 |
 | `proto_keyinj_grid.py` | 把一次 `proto_keyinj_run.py` 執行的快照畫面依 BIOS tick 排成縮圖，供判讀片頭等場景的時序（只排圖，不分類）→ `stall/<tag>_grid.png` |
 | `proto_snap_timing.py` | 讀 `tools/fd2_diff/run_original.py` 的執行：每張快照的模擬時刻減主機時刻（BIOS tick 對快照檔時間）、BIOS 鍵盤緩衝區 head／tail、8042 傳送環內容，並排出畫面縮圖，用來判斷 autotype 按鍵落在模擬時間的哪裡 |
+| `proto_build_cov.py` | `build`：涵蓋率版的正式建置（`tools/fd2_build/build_fd2.py` 的流程，輸出改到 `covexe/`，`wcc386 -ep` 加 `tools/fd2_diff/make_pro_obj.py` 的 `fd2cov.obj` 與 link map，src/ 不改）；`read --tag ...`：從各執行的最後一張快照讀出執行中映像裡的涵蓋率位元圖，以 map 對回進入過的遊戲函式，印出個數與聯集，並把名單寫成 `stall/<tag>/cov_funcs.txt` |
 | `proto_cov_map.py` | 覆蓋率版 replay（`build_replay.py --cov`）的 `COV.BIN` → 以 link map 與參考函式的執行時位址對回進入過的遊戲函式名（可合併多次執行） |
 | `proto_imm_uses.java` | 立即數全集逐筆查證據（不做語意判斷）：LE fixup（Ghidra relocation）蓋住即為位址；指令層事實類別（堆疊調整、`__CHK` 堆疊大小、位移指令、`RET n`）；其餘找使用點（`PUSH` 模擬堆疊深度到消耗它的 CALL 並與反編譯器交叉檢查、high p-code 同址或後兩條指令的常數 op、`MOV reg,imm` 追第一個讀取者、摺疊時退回同類 op 的主體），並輸出主體之間的值流向邊 → `imm/imm_uses.tsv`、`imm/edges.tsv` |
 | `proto_imm_groups.py` | 讀上一支的輸出，只做量測：頂層切分、依（類別, 主體）分組與涵蓋率、值域合併與有方向的欄位連結（排除無身分主體）、使用樣態分桶、常數種類規模粗估（名稱與值域比對，不是歸類） → `imm/groups.tsv`、`imm/domains.tsv`，報告印到 stdout |
