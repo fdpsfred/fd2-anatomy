@@ -28,11 +28,12 @@ Label: wayfinder:map
 - [原版的自動按鍵注入：停擺根因與 turbo 加速](issues/13-original-unhandled-key-stall.md)：連打停擺是 DOSBox-X autotype 執行緒不加鎖改寫 PIC 事件串列造成的競爭，與 FD2 無關、重建版也會停；autotype 與 autosave 依真實時間，開環按鍵落點隨模擬／真實時間比漂移，turbo 本身不是讀檔失敗的原因；改用依 BIOS tick 送鍵的客體內 TSR（固定 cycles）可連打、可 turbo（2.8～6 倍速），3 回合結果逐 byte 可重現並與 autotype 原版一致。
 - [全集補上 LEA 位移與其他漏收的指令常數](issues/14-universe-lea-and-uncovered-constants.md)：運算元普查證明非堆疊的漏收只有 `LEA` 位址運算元，新增 `D:` key 後全集為記憶體 6905、立即數 17489、`LEA` 位移 326；第 02 張 8 個函式補齊 34 筆；欄位引用另有區塊範圍（CRT／字串指令，要展開起點與長度）與堆疊實體兩種形式；欄位選擇器的位移全來自呼叫端立即數。
 - [堆疊上的結構與陣列實體是否收進全集](issues/15-stack-instances-in-universe.md)：堆疊存取全部收進全集（`S:` key 3975 筆、堆疊 `LEA` 195 筆收成 `D:`，附框架位移當證據），因為沒有不涉及判斷又不漏的選擇規則；`M:`／`S:` 分界只代表指令上的基底，實際歸屬由判斷者記錄；第 01 張完整性保證已改寫；+0x3C／+0x4E 裁決拆成獨立票，詞彙定案時機交給第 10 張。
+- [全集加入堆疊存取 key 與框架位移證據](issues/16-universe-stack-keys-and-frame-offsets.md)：可行。`S:` key 以「運算元自己的位址 varnode 被 LOAD／STORE 使用」的指令事實產生（4392 筆，與普查逐筆一致），全集 29307 筆；框架位移以獨立 ESP 推算為準，Ghidra 的 `CallDepthChangeInfo` 深度與它全部相同，但存下的 stack reference 缺 559 筆、帶索引的 32 筆是錯的；間接呼叫依 fixup 目標全是 `RET` 取清除量 0；13 個片段帶著框架被進入、26 個尾端 `JMP` 有 Ghidra flow override；8 個函式 239 筆 `S:` 已逐筆歸類，約 360 token／筆；堆疊實體可能只以 `MOV reg,ESP` 取位址而沒有 key。
 
 ## Not yet specified
 
 - 知識庫翻新的流程與驗收：逐條驗證的方法、各資料夾的處理順序、`tools/src_refine/data/src_issues.json` 23 筆 open issue（部分已過時）與 `open_issues.md` 的併入方式；`assets/proper_nouns.md` 的「src／知識庫既有寫法」欄（單位名互換、自創名稱、漏列、非名稱表正名的用字）是現成的修正清單。
-- Ghidra 中 src/ 沒有對應的資料（178 個 `data_fd2_` 字串與小陣列、518 個 `data_` 開頭 label）與 8 個共用尾碼片段的處置方式。
+- Ghidra 中 src/ 沒有對應的資料（178 個 `data_fd2_` 字串與小陣列、518 個 `data_` 開頭 label）與共用尾碼片段的處置方式（第 16 張確認帶著框架被進入的片段有 13 個，知識庫清單已補齊；另有 26 個尾端 `JMP` 被 Ghidra 設了 CALL_RETURN flow override）。
 - 全域詞彙設計本身的執行方式：逐資料物件套用 runtime_char 試做的列舉 + 歸類 + 點名流程（腳本產生證據：候選根、使用點、反編譯器欄位解析、延伸路徑；判斷者逐筆決定歸屬、型別與常數種類），以及判斷者如何在詞彙階段處理全域／欄位／回傳值的列舉設計，處理順序與 struct 重新設計的時機，待寫法慣例定案後才能具體化。
 
 ## Out of scope

@@ -9,8 +9,9 @@ Two subcommands over the enumeration produced by proto_enum_raw.java / proto_enu
 Universe keys
   memory    M:<instr>:<R|W>      non-stack LOAD/STORE or absolute read/write (instruction level, deduped)
   immediate I:<instr>:<opidx>    explicit scalar operand
-  lea-disp  D:<instr>:<opidx>    non-stack constant (displacement / scale) inside an address operand of
-                                 an instruction that accesses no memory (LEA)
+  stack     S:<instr>:<R|W>      explicit stack memory operand (not the implicit PUSH/POP/CALL/RET access)
+  lea-disp  D:<instr>:<opidx>    constant (displacement / scale) inside an address operand of an
+                                 instruction that accesses no memory (LEA); stack ones are counted apart
 
 Record columns: key  class  target  evidence  note
   class    struct_field | array_elem | field_selector | needs_review | field_const
@@ -43,7 +44,9 @@ def universe():
             keys.setdefault(f"M:{r['instr']}:{RW[r['kind']]}", r)
         elif r["kind"] == "IMM":
             keys.setdefault(f"I:{r['instr']}:{r['ord']}", r)
-        elif r["kind"] == "DISP" and r["is_stack"] == "0":
+        elif r["kind"] in ("SLOAD", "SSTORE"):
+            keys.setdefault(f"S:{r['instr']}:{'R' if r['kind'] == 'SLOAD' else 'W'}", r)
+        elif r["kind"] == "DISP":
             keys.setdefault(f"D:{r['instr']}:{r['ord']}", r)
     return keys
 
@@ -140,12 +143,16 @@ def rollcall():
     done = {k for k, r in recs.items() if r["class"] != "needs_review"}
     review = {k for k, r in recs.items() if r["class"] == "needs_review"}
     mem = [k for k in uni if k.startswith("M:")]
+    stk = [k for k in uni if k.startswith("S:")]
     imm = [k for k in uni if k.startswith("I:")]
-    lea = [k for k in uni if k.startswith("D:")]
-    print(f"universe: memory {len(mem)}  immediate {len(imm)}  lea-displacement {len(lea)}")
+    lea = [k for k in uni if k.startswith("D:") and uni[k]["is_stack"] == "0"]
+    slea = [k for k in uni if k.startswith("D:") and uni[k]["is_stack"] == "1"]
+    print(f"universe: memory {len(mem)}  stack {len(stk)}  immediate {len(imm)}  "
+          f"lea-displacement {len(lea)}  stack lea-displacement {len(slea)}  total {len(uni)}")
     print(f"records : {len(recs)}  classified {len(done)}  needs_review {len(review)}  "
           f"duplicate {len(dup)}  stale {len(stale)}")
-    for name, ks in (("memory", mem), ("immediate", imm), ("lea-disp", lea)):
+    for name, ks in (("memory", mem), ("stack", stk), ("immediate", imm), ("lea-disp", lea),
+                     ("stack-lea", slea)):
         missing = [k for k in ks if k not in recs]
         print(f"{name:9s}: classified {sum(1 for k in ks if k in done)}  review {sum(1 for k in ks if k in review)}"
               f"  unclassified {len(missing)}")

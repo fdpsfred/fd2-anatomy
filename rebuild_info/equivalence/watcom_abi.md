@@ -72,6 +72,29 @@ register 存活反推 cc 的前提）。因此 prologue 偵測「callee 在 fram
 （`src/` 的 stack-check 分布與 `__CHK` 誤觸 Stack Overflow 的來龍去脈見
 `../build_test/`；本檔只描述 helper 的 ABI 機制。）
 
+## Ghidra 的堆疊框架資訊
+
+以獨立的 ESP 追蹤（`tools/src_ghidra_refine/proto_frame_indep.java`：沿控制流以 raw p-code 追蹤
+「入口 ESP + k」，`CALL` 後加回推入量與 callee 的 `RET n`）逐筆比對全部遊戲函式的 4416 個堆疊運算元：
+
+- **`CallDepthChangeInfo` 的 ESP 深度是對的**：兩邊都有值的 4258 處全部相同。它在間接呼叫之後是未知
+  （158 處）。
+- **存下的 stack reference 不能當框架位移**：`LEA` 運算元上從不存；帶索引暫存器的運算元，存的位移
+  把某個索引猜測值併了進去（與「基底 + 位移」差比例的整數倍，例如 0x1DDC9 的 ESI 迴圈從 0 起，
+  存的值相當於 ESI=−3）；另有 87 個一般運算元缺 reference，都在某個 `CALL` 之後，其中一部分的
+  callee 返回路徑離開自己範圍、Ghidra 記的清除量仍是未知（`fd2_assemble_dialog_frame_layered`、
+  `fd2_load_chapter_portraits_and_dump_tmp`），其餘成因未定。有值且不帶索引的，與獨立追蹤全部相同。
+- **遊戲函式唯一清除量不為 0 的 callee 是 `__CHK`（`RET 4`）**；其餘直接呼叫的 callee 都是 `RET`，
+  呼叫端以 `ADD ESP,n` 自行清除。間接呼叫的目標只能是被 LE fixup 指到的程式碼位置，其中可解出
+  返回指令者全部是 `RET`（`tools/src_ghidra_refine/proto_fixup_target_purge.java`），所以間接呼叫的
+  清除量是 0；以此推算，含間接呼叫的函式每個合流點與 RET 前的 ESP 都一致。
+- 有 `MOV EBP,ESP` 的函式不一定一直以 EBP 當框架指標：5 個 blit 函式（如 `fd2_tile_blit_24x24_remap`）
+  隨後以 `MOV EBP,[EBP+0x14]` 把 EBP 換成參數指標，之後的 `[EBP+reg]` 不是堆疊存取。
+- 帶著框架被進入的片段（下方「Shared epilogue / out-of-line tail」清單，加上模式 C 的
+  `fd2_show_chapter_dialog_with_portrait_set_1 @ 0x34be7` 與
+  `fd2_wrap_cinematic_chapter_portrait_dump_with_white_flash @ 0x35318`）：Ghidra 以片段自己的入口
+  正規化框架，從片段入口看 RET 前 ESP 不為 0；每個進入者帶進來的 ESP 正好抵銷。
+
 ## ABI 判斷規則（disasm signal-based）
 
 | 情境 | cc 判定 |
@@ -176,8 +199,10 @@ dispatch sites：`fd2_execute_ai_offensive_spell @ 0x1541f`,
 
 Ghidra 自動分析把一批 parent function 的共用 epilogue 或 out-of-line tail 各 carve
 成獨立 Function entity。它們不是真實 callable entity：caller 透過 fall-through 或
-tail-JMP（`e9` rel32）進入，Ghidra 把 tail-JMP 顯示為 `UNCONDITIONAL_CALL` 只是
-JMP target 落在 function entry 上的 display quirk。Watcom C 對相同 frame layout 的
+tail-JMP（`e9` rel32）進入。Ghidra 把遊戲函式中 26 個落在 function entry 上的 tail-JMP
+設了 flow override `CALL_RETURN`，所以它們顯示為 `UNCONDITIONAL_CALL`／`CALL_TERMINATOR`，
+p-code 也被改成 `CALL` + `RETURN`；依指令本身分析時要用不套 override 的流程型態
+（`getPrototype().getFlowType(...)`）與 `getPcode(false)`。Watcom C 對相同 frame layout 的
 多個函式會共用同一段 stack-cleanup 尾段以節省 code size，因此同一段 epilogue 常被
 多個 source 共用。
 
@@ -192,14 +217,16 @@ comment 都帶「NOT a callable C function」警告；其中四個（`0x10b43` /
 | 地址 | 名稱 | pool | 結構 | 共用它的 source / 對應 parent frame |
 | --- | --- | --- | --- | --- |
 | `0x10b43` | `fd2_noop_stub_b43` | fd2 | ADD ESP 0x4 + ADD ESP 0x8 + POP EBP/EDI/ESI/EBX + RET（locals=0xC + 4 saved regs） | `fd2_load_chapter_battle_data`（fall-through）+ `fd2_play_rising_pre_cast_effect`（JMP）+ `fd2_play_variant_b_slide_pre_effect`（JMP） |
-| `0x10c49` | `fd2_noop_stub_c49` | fd2 | ADD ESP 0x4 + POP EDI/ESI/EBX + RET（locals=0x4 + 3 saved regs） | 多 source 共用 |
-| `0x11011` | `fd2_noop_stub_1011` | fd2 | ADD ESP 0x34 + POP EBP/EDI/ESI/EBX + RET（locals=0x34 + 4 saved regs） | 多 source 共用 |
-| `0x11452` | `fd2_noop_stub_1452` | fd2 | ADD ESP 0x20 + POP EBP/EDI/ESI/EBX + RET（locals=0x20 + 4 saved regs） | 多 source 共用 |
-| `0x13994` | `fd2_noop_stub_13994` | fd2 | ADD ESP 0x5C + POP EBP/EDI/ESI/EBX + RET（locals=0x5C + 4 saved regs） | 多 source 共用 |
-| `0x35c15` | `fd2_set_battle_anim_phase_to_1` | fd2 | ADD ESP 0xc + MOV battle_anim_phase(0x51a83)=1 + RET | 多 source 透過 fall-through / tail-JMP |
+| `0x10c49` | `fd2_noop_stub_c49` | fd2 | ADD ESP 0x4 + POP EDI/ESI/EBX + RET（locals=0x4 + 3 saved regs） | `fd2_load_chapter_portraits_and_dump_tmp`（fall-through）+ `fd2_convert_battle_tiles_to_24px` / `fd2_open_party_status_overview_screen` / `fd2_equip_unequip_inventory_menu`（JMP） |
+| `0x11011` | `fd2_noop_stub_1011` | fd2 | ADD ESP 0x34 + POP EBP/EDI/ESI/EBX + RET（locals=0x34 + 4 saved regs） | `fd2_init_runtime_char_for_battle`（fall-through）+ `fd2_ai_walk_to_target_tile`（JMP） |
+| `0x11452` | `fd2_noop_stub_1452` | fd2 | ADD ESP 0x20 + POP EBP/EDI/ESI/EBX + RET（locals=0x20 + 4 saved regs） | `fd2_init_runtime_char_from_base_growth`（fall-through）+ `fd2_assemble_dialog_frame_layered` / `fd2_render_inventory_item_grid` / `fd2_animate_spell_projectile_paths`（JMP） |
+| `0x13994` | `fd2_noop_stub_13994` | fd2 | ADD ESP 0x5C + POP EBP/EDI/ESI/EBX + RET（locals=0x5C + 4 saved regs） | `fd2_cutscene_event_trigger`（fall-through）+ `fd2_title_attract_and_main_menu`（JMP） |
+| `0x35c15` | `fd2_set_battle_anim_phase_to_1` | fd2 | ADD ESP 0xc + MOV battle_anim_phase(0x51a83)=1 + RET | `fd2_chapter_event_handler_48__ch29_portrait_cutscene`（fall-through）+ `fd2_chapter_event_handler_52__ch30_major_cinematic`（2 個 JMP） |
+| `0x21190` | `fd2_composite_then_animate_projectiles` | fd2 | `fd2_composite_battle_frame(0)` + `CALL fd2_animate_spell_projectile_paths` + POP EBP/EDI/ESI/EBX + RET（locals=0 + 4 saved regs） | `fd2_apply_attack_spell_damage` / `fd2_execute_offensive_targeted_spell` / `fd2_execute_offensive_targeted_spell_variant_b` / `fd2_execute_offensive_full_screen_flash_spell`（條件跳躍）+ `fd2_cast_group_hp_heal_spell` / `fd2_execute_variant_b_heal_cast`（JMP） |
+| `0x22bb7` | `fd2_composite_battle_frame_zero` | fd2 | `fd2_composite_battle_frame(0)` + POP EBP/EDI/ESI/EBX + RET（locals=0 + 4 saved regs；`0x22bbe` 起的 `ADD ESP,4 / POP×4 / RET` 另有 12 個函式以 22 處跳躍進入） | `fd2_cast_status_cure_spell`（條件跳躍）+ `fd2_play_chapter_21_hidden_stage_unlock_cinematic`（JMP） |
 | `0x37f05` | `AIL_internal_log_decrement_nesting` | ail | ADD ESP 0xc + DEC nesting(0x54178) + POP EBP/EDI/ESI + RET | 多 source 透過 fall-through / tail-JMP |
 | `0x3cbc4` | `__GETDS` | crt | MOV DS,CS:[0x3c9d8] + RET（DS-selector reloader thunk，經 CALL 呼叫、非 fall-through epilogue；byte-match Watcom CLIB3S `cstart.obj`，vendor-linked） | 1 caller：`__int7`（2 CALL sites）；此段隨 vendor lib 連入，不重寫 |
-| `0x114fb` | `fd2_set_runtime_char_evade` | fd2 | 1 logic op + ADD ESP 0x10 + POP EDI/ESI/EBX + RET | tail of `fd2_recalculate_combat_stats`（locals=0x10） |
+| `0x114fb` | `fd2_set_runtime_char_evade` | fd2 | 1 logic op + ADD ESP 0x10 + POP EDI/ESI/EBX + RET | `fd2_recompute_runtime_char_total_stats`（fall-through）+ `fd2_recalculate_combat_stats`（JMP）；兩者 locals=0x10 |
 | `0x17ee8` | `fd2_wrapper_clear_keyboard_buffer` | fd2 | `CALL fd2_clear_keyboard_buffer` + POP EBX + RET（locals=0 + 1 saved reg EBX） | `fd2_open_status_screen_with_slide_in @ 0x17e0b`（JL fall-through at 0x17ec8）+ `fd2_init_battle_state_for_chapter @ 0x205da`（tail JMP at 0x20678） |
 | `0x15983` | `fd2_score_item_candidate_tail_15983` | fd2 | `MOV EAX,EDI` + `JMP 0x22bbe`（帶回傳值 tail）| `fd2_score_item_candidate @ 0x15880`（EDI=total_score）+ `fd2_alloc_and_blit_indexed_sprite_chunk @ 0x15f0e`（tail JMP at 0x15f7f，EDI=malloc buffer pointer） |
 

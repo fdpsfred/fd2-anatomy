@@ -4,14 +4,18 @@
 
 | 檔案 | 用途 |
 |---|---|
-| `proto_enum_raw.java` | 指令層全集：逐條遊戲函式（`fd2_*` + `main`）指令，以 raw p-code 列出非堆疊的 LOAD/STORE、直接位址讀寫（ram varnode，排除跳躍與呼叫目標）、立即數運算元，以及不存取記憶體的位址運算元（`LEA`）中的常數（`DISP` 列，堆疊的標 `is_stack=1`） → `enum_raw.tsv` |
+| `proto_enum_raw.java` | 指令層全集：逐條遊戲函式（`fd2_*` + `main`）指令，以 raw p-code 列出 LOAD/STORE（堆疊的標 `is_stack=1`）、直接位址讀寫（ram varnode，排除跳躍與呼叫目標）、立即數運算元、不存取記憶體的位址運算元（`LEA`）中的常數（`DISP` 列，堆疊的標 `is_stack=1`），以及顯式的堆疊記憶體運算元（`SLOAD`／`SSTORE` 列：運算元自己的位址 varnode 在未被改寫前被 LOAD／STORE 使用，`PUSH`／`POP`／`CALL`／`RET` 的隱含存取不算） → `enum_raw.tsv`；另把每個堆疊運算元的 Ghidra stack reference 位移、`CallDepthChangeInfo` 深度與 reference type 寫到 `frame_ghidra.tsv` |
+| `proto_stack_keys_check.py` | 檢查堆疊 key：`SLOAD`／`SSTORE` 以外各列與修改前的全集（重跑列舉前自己複製一份，以參數傳入；沒給就略過）逐 byte 相同；與運算元普查逐筆對照；每個堆疊 LOAD/STORE 不是被 `S:` 涵蓋就是隱含存取（依助記符列出）；讀寫方向與 Ghidra reference type 一致 |
+| `proto_frame_indep.java` | 獨立的 ESP 推算（不用 Ghidra 的框架分析與 flow override）：從每個遊戲函式入口沿控制流以 raw p-code 追蹤「入口 ESP + k」，`CALL` 後加回指令推入量與 callee 的 `RET n`，間接呼叫取清除量 0 並標記；對全集每個堆疊運算元算出框架位移 → `frame_indep.tsv`；離開函式範圍的邊 → `frame_indep_exits.tsv`；每個函式的 RET 前 ESP、問題與指令事實（EBP 框架、`SUB ESP,imm`、非 0 清除量的 callee） → `frame_indep_funcs.tsv` |
+| `proto_fixup_target_purge.java` | 量測每個被 LE fixup 指到的程式碼位置的 `RET n`（不經呼叫可達的全部 RET），作為間接呼叫清除量的事實證據 → `fixup_target_purge.tsv`，摘要印到 console |
+| `proto_frame_compare.py` | 逐筆比對 Ghidra 與獨立推算的框架位移（不抽驗），每筆不一致或缺值都以指令事實寫出成因，沒有成因就失敗；並印出有 `MOV EBP,ESP`、呼叫 `RET n` callee、沒有 `SUB ESP`、離開函式範圍、帶框架進入的片段各情況的統計 → `frame_compare.tsv` |
 | `proto_operand_survey.java` | 運算元普查：每個遊戲函式指令的每個運算元列出 Ghidra 運算元型態、運算元物件（暫存器、scalar、位址）與該指令的 p-code 記憶體存取事實 → `operands.tsv` |
 | `proto_operand_gaps.py` | 普查與全集對照：帶常數或資料位址、卻不在任何 key（`I:`／`M:`／`D:`）內的運算元，依涵蓋方式與型態分桶並舉例 → `operand_gaps.tsv`，報告印到 stdout |
 | `proto_enum_high.java` | 反編譯全部遊戲函式，對每個 high p-code LOAD/STORE 做資料流回溯：是否源自結構指標根全域（以不動點迭代自動發現新根）、常數位移、是否含動態位移、反編譯器是否經結構型別解析；並列出與欄位值相連的常數 → `enum_high.tsv`、`enum_const.tsv`、`roots.txt`。參數為十六進位種子位址（逗號分隔） |
 | `proto_coverage.java` | 涵蓋率檢查（取代對本程式無效的 `find_code_gaps`）：.object1 中不屬於任何函式的指令與未定義位元組，以及遊戲函式跳出自身範圍的目標歸屬 → `coverage.txt` |
 | `proto_retype_locals.java` | 依 `retype_list.tsv`（函式名 TAB 變數名）把區域變數改成 `runtime_char *`，逐項印 n/N。只是試做時量測反編譯器解析比例用；正式流程的型別由判斷者逐一決定，不得用清單批次改 |
-| `proto_rollcall.py` | `gen`：由列舉結果產生 `runtime_char` 的試做紀錄（`records/runtime_char.tsv`），只用來驗證點名機制，不是歸類結果（正式紀錄的歸類由判斷者填）；`rollcall`：從全集重建所有 key（`M:<指令>:<R/W>`、`I:<指令>:<運算元>`、`D:<指令>:<運算元>`），報告已歸類、待確認、未歸類、重複、過時 |
-| `proto_worklist.py` | 列出指定函式在全集中的每個 key（`M:` 記憶體、`I:` 立即數、`D:` `LEA` 位移）與指令文字 → `judge/worklist_<func>.tsv`，供判斷者逐筆走過；只列舉，不歸類 |
+| `proto_rollcall.py` | `gen`：由列舉結果產生 `runtime_char` 的試做紀錄（`records/runtime_char.tsv`），只用來驗證點名機制，不是歸類結果（正式紀錄的歸類由判斷者填）；`rollcall`：從全集重建所有 key（`M:<指令>:<R/W>`、`S:<指令>:<R/W>`、`I:<指令>:<運算元>`、`D:<指令>:<運算元>`，堆疊 `D:` 分開計），報告已歸類、待確認、未歸類、重複、過時 |
+| `proto_worklist.py` | 列出指定函式在全集中的每個 key（`M:` 記憶體、`S:` 堆疊、`I:` 立即數、`D:` `LEA` 位移）與指令文字，堆疊 key 附 `proto_frame_compare.py` 的框架位移證據（獨立推算、Ghidra 值、兩者差異的成因、從進入者看的位移） → `judge/worklist_<func>.tsv`，供判斷者逐筆走過；只列舉，不歸類 |
 | `proto_put_records.py` | 把判斷者手寫的列（`key\|class\|target\|basis\|note`）原樣轉成 `judge/judge_<func>.tsv`，並檢查 key 與工作清單完全相同（無缺漏、多餘、重複）；不填寫、不更動任何決定 |
 | `proto_build_with_map.py` | 重用 `tools/fd2_build/build_fd2.py`，把輸出目錄改到 `workspace/src_ghidra_refine/build/`（不動正式建置產物），加 wlink map，並依 MZ 標頭的 `e_lfanew` 切出 LE 模組 |
 | `proto_le_flatten.py` | 把 LE 執行檔攤平成「載入後」映像：各物件放到偏好基底、尾端補零、套用全部內部 fixup；另寫 `<out>.objects.json`。Ghidra 沒有可用的 LE 載入器，重建版以此 raw 匯入 |

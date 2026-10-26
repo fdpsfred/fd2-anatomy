@@ -14,7 +14,8 @@ Layer 3（byte-exact）。
 - `pool_classification.md` — 四 pool（ail / crt / fd2 / binary_artifact）的命名分類法，
   以及 binary_artifact pool 的 compiler-emit NOP 與 wlink alignment fill 事實。
 - `watcom_abi.md` — Watcom 32-bit ABI 結論：三種 calling convention 差異、`__CHK`
-  stack-probe 機制、disasm signal-based 的 cc 判斷規則、function-pointer dispatch
+  stack-probe 機制、Ghidra 堆疊框架資訊的可信度（ESP 深度可信、stack reference 不可當框架位移、
+  間接呼叫清除量）、disasm signal-based 的 cc 判斷規則、function-pointer dispatch
   callee 的 signature 推導、shared epilogue / out-of-line tail fragment 完整清單。
 
 ## 全程式 call graph
