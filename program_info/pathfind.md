@@ -159,6 +159,47 @@ byte 已先寫），`flags & 0x80` sink 格則標為可達但剩餘量 0。
 方向 byte 依序 copy 進輸出 buffer。深度為 0 的抵達也會把最佳降到 0。orchestrator 最後回傳
 best_path_length（0x60078）。
 
+## Step stack（0x60079，256 bytes）：純暫存與深度上限
+
+原版的兩個遞迴體都用 EDI 在 step stack 上手刻遞迴框架：
+
+- flood fill（0x4E0DC）每層 7 bytes：`[EDI]=DX`（x、y）、`[EDI+2]=CL`（剩餘成本）、
+  `[EDI+3]=EBX`（marker 指標），`ADD EDI,7`；每個方向前從 `[EDI-7..-1]` 讀回本層，結束時
+  `SUB DI,7` 再讀回上一層的值。
+- 方向 DFS（0x4E27C）每層 8 bytes：`[EDI]=DX`、`[EDI+2]=CX`（CL 與方向碼 CH）、
+  `[EDI+4]=EBX`，`ADD EDI,8`；`[EDI-5]` 依序改寫成方向碼 1／0／2，結束時 `SUB DI,8`。
+
+只有 4 個函式取它的位址（`LEA` @ 0x4E0CC、0x4E252、0x4E3DA、0x4E42B），其餘存取都經由這些
+暫存器。每次讀取的都是同一次頂層呼叫中先前已寫入的框架：遞迴體只讀回自己與上層的框架；
+`fd2_pathfind_count_unique_directions` 與 `fd2_pathfind_check_destination_save_path` 只走
+深度 0x60077 以內的框架，而這些框架都在本次尋路中寫入。因此呼叫前的內容不會被讀到，返回後
+的內容也沒有任何讀者，整塊是純暫存。
+
+**深度上限**：每一層都要扣掉至少 1 點地形成本（CL 為無號 byte，不夠扣就 `JC` 停止；sink
+格把 CL 歸 0 後也無法再前進），所以框架數 ≤ 步數預算 + 1。各呼叫點的預算上限：
+
+| 預算來源 | 上限 | 依據 |
+|---|---|---|
+| runtime_char +0x3B（MV） | 11 | 以 `+0x3B` 位移寫入的指令只有 4 條（存讀檔是整塊複製，還原的也是這些指令產生的值）：敵人表 +8 與角色基本表 +7（兩表最大值都是 9），以及轉職時 `ADD [ESI+0x3B],AL`（0x3175E，轉職表 byte 1 最大 2）。轉職選單把 +0x07 改成 ≥ 0x20 的目標值（0x3157A），而候選條件要求 +0x07 < 0x12（0x317EB），所以每個角色最多轉職一次 |
+| 常數 0x1C | 28 | `fd2_ai_walk_to_target_tile` 0x14C72、`fd2_ai_seek_optimal_position` 0x141A8 |
+| 法術表 +3（射程） | 20 | `fd2_ai_score_offensive_spell` 0x15A4F；36 筆中最大 0x14 |
+| AoE 範圍 | 15 | `fd2_compute_aoe_targets` 先以有號 `CMP EBX,0x10; JGE`（0x14834）擋掉 ≥ 16；它的 17 個呼叫點傳的都是 `MOVZX` byte、常數或法術表 +4（0x1D37C 的 `[0x51A83]-2` 只在射程為 0 時走到，此時 `[0x51A83]` 剛由 0x1D188 設成法術表 +4 加 2），不會是負值 |
+
+每步成本 ≥ 1 的依據：消耗表 29 列（job 0..0x1C）的每一格都 ≥ 1；職業列索引的來源（敵人表
++1、角色基本表 +1 最大都是 0x1C，轉職表 byte 0 最大 0x18，固定值 0x13／0x10／1／0）都在 29
+列之內；消耗列索引取自主表 byte 1，真實 `FDSHAP.DAT` 中所有會被載入成主表的資源（33 個地圖
+欄位與第 23 章結束的特例）最大是 5，地圖用到的屬性索引也全在主表範圍內。在直接引用 tile map 指標
+（0x53A51）的 33 個函式與本子系統的常式中，會改動屬性 word 的寫入只有兩處：鄰格 step 改寫
+`[-2]` 時保留低 2 bits（屬性索引不變）；`fd2_tick_tile_event_animations` 對
+`(flags & 0x60) == 0x20` 的格做 `INC word` 並把 flags 清 0（0x122CD）。同一範圍內寫 flags（格 +2）的
+只有 `OR 0x40`（0x146A1）／`OR 0x80`（0x146CD），其餘寫入落在 marker（格 +3，例如 0x14733、
+0x148C2）或呼叫端的輸出緩衝，沒有把 flags 設回 0x20 的，所以每格每次載入地圖最多 +1 一次，而每張地圖的
+最大屬性索引 +1 仍在主表內。
+
+所以最深 29 層：尋路最多寫到第 232 byte、flood fill 最多到第 203 byte，不會越過 256 bytes
+寫到後面的 0x6017A（mode_flags）。`SUB DI,n` 只動低 16 bits，但 0x0079 + 232 不會跨過
+0x10000，結果與 32-bit 減法相同。
+
 ## 狀態全域（.object3, 0x60060 起）
 
 flood fill 與尋路共用，每個欄位都由兩個 orchestrator 在任何讀取者跑之前寫入，故載入時值為 0
@@ -179,7 +220,7 @@ flood fill 與尋路共用，每個欄位都由兩個 orchestrator 在任何讀�
 | 0x60073 | `data_fd2_battle_pathfind_path_output_buffer_ptr` | 路徑輸出 buffer base（僅尋路寫入） |
 | 0x60077 | `data_fd2_battle_pathfind_current_depth` | 目前 DFS 遞迴深度（兼候選步數） |
 | 0x60078 | `data_fd2_battle_pathfind_best_path_length` | 目前最佳步數，初值哨兵 0xFF，兼回傳值 |
-| 0x60079 | `data_fd2_battle_pathfind_step_stack` | 方向 DFS 的 step stack（每 frame 8 bytes `{x, y, cost, dir}`） |
+| 0x60079 | `data_fd2_battle_pathfind_step_stack` | 兩個遞迴體共用的純暫存 step stack（flood fill 每 frame 7 bytes、方向 DFS 每 frame 8 bytes；見上一節） |
 | 0x6017A | `data_fd2_battle_pathfind_mode_flags` | 尋路鄰格 step 模式（0/1/2；僅尋路寫入） |
 
 ## 交叉引用

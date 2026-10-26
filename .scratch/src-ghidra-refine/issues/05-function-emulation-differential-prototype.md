@@ -1,7 +1,7 @@
 # 函式級模擬差分試做
 
 Type: prototype
-Status: open
+Status: resolved
 Blocked by: (none)
 
 ## Question
@@ -17,9 +17,9 @@ Blocked by: (none)
 
 ## 試做結果
 
-原版與重建版的同一個函式，可以從各自載入同一個戰場存檔後的 DOSBox-X 快照出發，在 Ghidra 的 `EmulatorHelper` 中以同一份符號化輸入模擬，比對回傳值、遊戲資料寫入與讀到的輸入。魔法傷害與命中判定兩個函式實測全部一致；AI 評分的結果取決於一項尚未經判斷者確認的例外（見文末「重做範圍」）。反向對照（故意改壞重建版的一筆表值）也正確抓到差異。主要限制在「取得快照」（依賴開環送鍵）與「比對邊界」（需要型別資訊與一份經審核的等價例外清單）。
+原版與重建版的同一個函式，可以從各自載入同一個戰場存檔後的 DOSBox-X 快照出發，在 Ghidra 的 `EmulatorHelper` 中以同一份符號化輸入模擬，比對回傳值、遊戲資料寫入與讀到的輸入。魔法傷害與命中判定兩個函式實測全部一致；AI 評分排除一項經判斷者依原版 asm 確認的暫存全域後全部一致。反向對照（故意改壞重建版的一筆表值）也正確抓到差異。主要限制在「取得快照」（依賴開環送鍵）與「比對邊界」（需要型別資訊與一份經審核的等價例外清單）。
 
-試做腳本（一次性，`proto_` 開頭，說明見 `tools/src_ghidra_refine/_index.md`）：`proto_build_with_map.py`、`proto_le_flatten.py`、`proto_apply_map.java`、`proto_snapshot.py`、`proto_snapmap.py`、`proto_emu_diff.java`、`proto_dump_data_symbols.java`、`proto_emu_compare.py`、`proto_classify_fns.java`。輸出在 `workspace/src_ghidra_refine/`。
+試做腳本（一次性，`proto_` 開頭，說明見 `tools/src_ghidra_refine/_index.md`）：`proto_build_with_map.py`、`proto_le_flatten.py`、`proto_apply_map.java`、`proto_snapshot.py`、`proto_snapmap.py`、`proto_emu_diff.java`、`proto_dump_data_symbols.java`、`proto_emu_compare.py`、`proto_classify_fns.java`、`proto_cost_index_bounds.py`。輸出在 `workspace/src_ghidra_refine/`。
 
 ### 1. 重建版匯入 Ghidra 與跨 program 對映
 
@@ -45,20 +45,20 @@ Blocked by: (none)
 |---|---|---|---|
 | `fd2_calc_magic_damage` | 目標 0～20 × 法術 0～35 × 種子 0～63 = 48384 | 全部一致，4460 種相異結果 | 約 1.8 ms |
 | `fd2_calculate_combat_hit_outcome` | 攻擊方 0～20 × 防守方 0～20 × 種子 0～63 = 28224 | 全部一致（含輸出結構 24 byte），108 種相異結果 | 約 5.7 ms |
-| `fd2_ai_score_physical_attack` | 單位 0～20 × 陣營 0～2 = 63 | 只有 `data_fd2_battle_pathfind_step_stack` 的寫入不同，其餘全部一致；這項差異能否排除尚未由判斷者依 asm 決定 | 約 3 秒（最多 137 萬步） |
+| `fd2_ai_score_physical_attack` | 單位 0～20 × 陣營 0～2 = 63 | 排除 `data_fd2_battle_pathfind_step_stack`（判斷者確認為純暫存，見文末 Answer）後全部一致；不排除時 45 組只差在這張表 | 約 3 秒（最多 137 萬步） |
 
 - **反向對照**：把重建版職業魔法抗性表第一筆改掉，3024 組中正好 61 組不一致，全部落在 0 號單位（職業 1），其餘照常一致。
-- **亂數**：亂數狀態是 16 位元全域 `data_fd2_shared_rng_seed`，當作輸入直接設定、在兩邊設相同值並掃描；值域只有 65536，可以窮舉。原版用有號除法（`IDIV`）、重建版用無號除法（`DIV`）；兩者是否等價取決於亂數值是否永遠非負，試做只以種子 0～63 的模擬結果佐證，尚未由判斷者依 asm 確認。
+- **亂數**：亂數狀態是 16 位元全域 `data_fd2_shared_rng_seed`，當作輸入直接設定、在兩邊設相同值並掃描；值域只有 65536，可以窮舉。原版用有號除法（`IDIV`）、重建版部分改用無號除法（`DIV`）；判斷者依原版 asm 確認兩者在全部 39 個呼叫點都等價（見文末 Answer）。
 - **模擬器需要的補強**：`__CHK` 的 `XCHG [ESP+4],EAX` 會產生 `LOCK`/`UNLOCK` 特殊 p-code，需註冊成空操作；寫入追蹤集合會混入 p-code 暫存空間，要只取記憶體空間。
 
 ### 4. 比對模型（正式規格的依據）
 
 - **輸出**：每次執行記錄所有被寫過的 byte 的最終值（不能只記「有改變」的，否則兩邊快照中殘值不同的暫存全域會漏記）。只比遊戲資料：`data_fd2_*` 全域、遊戲指標全域擁有的堆積區塊、測試提供的輸出緩衝區。CRT／AIL 內部狀態、已釋放的堆積暫存、無名位址只計數不比。
-- **堆積區塊與擁有者**：Watcom near heap 每個區塊前 4 byte 是「含標頭大小 | 使用中位元」，使用中區塊可以機械列出。「值等於某個區塊資料指標的 `data_fd2_` 全域」只是擁有者的候選（第一章快照有 19 個）；哪些全域是擁有該區塊的指標屬於型別判斷，不能以數值相等推定（`proto_emu_diff.java` 目前以數值相等自動判定）。
+- **堆積區塊與擁有者**：Watcom near heap 每個區塊前 4 byte 是「含標頭大小 | 使用中位元」，使用中區塊可以機械列出。「值等於某個區塊資料指標的 `data_fd2_` 全域」只是擁有者的候選（第一章快照有 19 個區塊）；哪些全域擁有該區塊，由判斷者依配置與釋放它的 asm 決定，`proto_emu_diff.java` 只接受判斷者給的擁有者清單。數值相等確實會誤判：第一章的地形主表區塊同時被 `data_fd2_tile_attribute_flags_buffer_ptr` 與 `data_fd2_animation_ani_decoder_src_buf` 指到，後者只存呼叫端傳入的指標、自己不配置也不釋放，值是殘留。
 - **回傳值依 src/ 原型決定是否比對**：`void` 函式的 EAX 是殘值（`fd2_calculate_combat_hit_outcome` 兩邊 EAX 不同，但行為一致）。
 - **輸入以 live-in 檢查「一致」，不要求「相等」**：記錄每次執行「寫之前先讀」的 byte。兩邊都讀的位置值要相同；只有一邊讀的位置回到另一邊快照查值。編譯結果本來就會讀得不一樣多（原版把整張 28 筆魔法抗性表複製到堆疊，重建版只讀需要的那一筆）。live-in 清單也正好是該函式真正用到的欄位，可回饋詞彙設計。
-- **指標值需要型別資訊**：只憑數值猜指標會誤判（runtime_char 的兩個 16 位元 HP 37、37 拼成 `0x00250025`，剛好落在堆積範圍）。正式規格要用 src/ 的型別決定哪些欄位是指標；試做只對靜態全域做數值猜測。
-- **等價例外清單**：AI 評分唯一的差異是 `data_fd2_battle_pathfind_step_stack`：src/ 註解說原版把它當手刻遞迴堆疊（洪水填充），重建版改成 C 原生遞迴，兩者等價；這只是 src/ 的說法，尚未由判斷者依原版 asm 確認。這類「原版當暫存用、重建版不寫」的全域，需要一份由判斷者逐項依 asm 審核過、附理由的例外清單，比較時排除。
+- **指標值需要型別資訊**：只憑數值猜指標會誤判（runtime_char 的兩個 16 位元 HP 37、37 拼成 `0x00250025`，剛好落在堆積範圍）。哪些欄位是指標由判斷者決定，`proto_emu_diff.java` 只改寫判斷者列出的指標欄位，不做數值猜測。
+- **等價例外清單**：「原版當暫存用、重建版不寫或寫法不同」的全域，需要一份由判斷者逐項依 asm 審核過、附理由的例外清單，比較時以 `proto_emu_compare.py --ignore` 排除。目前清單只有 `data_fd2_battle_pathfind_step_stack` 一項（理由見文末 Answer）。
 
 ### 5. 函式適用性分類（641 個遊戲函式 = 640 個 `fd2_` + `main`）
 
@@ -92,14 +92,19 @@ Blocked by: (none)
 ### 試做留下的 Ghidra 變更
 
 - 原版 `/FD2.LE` 全程只讀，沒有修改。
-- 試做時匯入的重建版 program（`/refine_proto/` 資料夾）已由使用者刪除；重做需要時，以 `proto_build_with_map.py` → `proto_le_flatten.py` → raw 匯入 → `proto_apply_map.java` 重新建立。
+- 試做時匯入的重建版 program（`/refine_proto/FD2REB.BIN`）用完即刪除；需要時以 `proto_build_with_map.py` → `proto_le_flatten.py` → raw 匯入（語言 `x86:LE:32:watcom`、不自動分析）→ `proto_apply_map.java` 重新建立。
 
-## 重做範圍
+## Answer
 
-1. **`data_fd2_battle_pathfind_step_stack` 的例外**：判斷者讀原版中所有存取它的指令，確認它是否只當暫存，寫下依據的 asm 位置；確認後才能把 `fd2_ai_score_physical_attack` 記為排除例外後全部一致，否則要追出差異。
-2. **`IDIV` 與 `DIV`**：判斷者依原版 asm 確認亂數值是否永遠非負。
-3. **堆積擁有者**：比對時採用的擁有者由判斷者依型別決定，`proto_emu_diff.java` 不得以數值相等自動判定。
+函式級模擬差分可行：原版與重建版各自從同一戰場存檔的快照出發，以同一份符號化輸入在 Ghidra 模擬，比對回傳值、遊戲資料寫入與 live-in 一致性。三個代表函式以判斷者決定的擁有者與指標欄位重跑：魔法傷害 48384 組、命中判定 28224 組全部一致；AI 評分 63 組在排除一項經確認的暫存全域後全部一致。適用範圍、比對模型與限制見上方各節；正式規格由第 09 張決定。
+
+重新開啟時的三項判斷：
+
+1. **`data_fd2_battle_pathfind_step_stack` 是純暫存，列入等價例外。** 原版只有 4 處取它的位址（`LEA` @ 0x4E0CC、0x4E252、0x4E3DA、0x4E42B），洪水填充（7 byte 框架）與方向 DFS（8 byte 框架）都以 EDI 手刻遞迴；所有讀取都是同一次頂層呼叫中先前寫入的框架，呼叫前的內容讀不到、返回後沒有讀者。遞迴深度 ≤ 預算 + 1：各呼叫點預算最大 28（移動力最大 11、常數 0x1C、法術射程最大 20、AoE 範圍 < 16），每步成本 ≥ 1（消耗表每格 ≥ 1，真實 `FDSHAP.DAT` 的消耗列索引最大 5），所以最多寫到第 232 byte，不會溢出到 `data_fd2_battle_pathfind_mode_flags`。重建版的洪水填充改用 C 原生遞迴、不寫這張表，因此只有這張表的最終內容不同。完整依據寫在 `program_info/pathfind.md`「Step stack：純暫存與深度上限」。
+2. **`IDIV` 與 `DIV` 等價。** 原版亂數函式以 `XOR EAX,EAX; MOV AX,[seed]` 回傳，值域 0～65535。39 個呼叫點中 37 處是 `SAR EDX,31; IDIV 除數`：常數除數都為正；兩處變數除數（0x1EFB1、0x2A1EA）除法前已夾成 ≥ 0 並跳過 0；屬性成長 0x1E554 的除數可能為負，但重建版該處也是有號除法。寫入 `program_info/battle.md` 亂數一節。
+3. **擁有者與指標欄位由判斷者決定。** `proto_emu_diff.java` 改為只接受參數清單，數值相等的候選只印出來當證據。本次判斷（依原版 asm）：擁有者為 `data_fd2_battle_runtime_char_array_ptr`（`malloc(0x1E00)` @ 0x109DB）、`data_fd2_battle_tile_map_ptr`、`data_fd2_tile_attribute_flags_buffer_ptr`（兩者由讀檔函式配置，換新前先釋放舊的）；`data_fd2_animation_ani_decoder_src_buf` 不是擁有者。指標欄位為上述三者與 `data_fd2_battle_pathfind_battle_tile_map_ptr`、`data_fd2_battle_pathfind_move_cost_table_ptr`、`data_fd2_battle_pathfind_tile_cost_table_ptr`（皆在 asm 中當基底定址）。重跑後原版側輸出與先前逐筆相同，只有誤用的擁有者名稱被改正。
 
 ## Comments
 
 - 重新開啟：AI 評分的例外只依 src/ 註解排除、`IDIV`／`DIV` 等價只以部分種子的模擬佐證、比對模型以數值相等自動判定堆積擁有者、函式分類把閉包事實寫成函式用途並當判準；已刪除或改寫這些結論，其餘試做結果保留。
+- 重做完成：三項判斷依原版 asm 完成，`proto_emu_diff.java` 改為只接受判斷者清單，三個函式以新腳本兩邊完整重跑。

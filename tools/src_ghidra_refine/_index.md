@@ -18,7 +18,8 @@
 | `proto_apply_map.java` | 對 raw 匯入的攤平映像：依物件表切成 `.objectN` 區塊、刪除空隙，再依 wlink map 在程式碼物件建立函式、在資料物件建立標籤（map 段號 = LE 物件編號） |
 | `proto_snapshot.py` | 重用 `tools/fd2_diff/run_original.py`，以原版或重建版 FD2.EXE 載入戰場存檔並拍 DOSBox-X 全機快照（重建版只替換 FD2.EXE；開環送鍵受片頭長度隨模擬速度變動影響，重建版改以 Esc 跳過片頭再選讀檔） |
 | `proto_snapmap.py` | 快照 → 模擬器輸入：取出 guest RAM（`<out>.ram`，位移 = 線性位址），以 code 物件內容定位、以 fixup 值反推各物件執行時基底，並把整個 code 物件重定位後逐 byte 驗證（`<out>.layout.json`） |
-| `proto_emu_diff.java` | 函式級模擬：在快照的執行時位址空間載入整份 RAM，以符號名找入口與全域，參數／種子／欄位修改以符號表達（兩邊同一份規格）；記錄每次執行的寫入最終值與 live-in 讀取，分成遊戲資料與其他；堆積擁有者以「全域值等於區塊資料指標」自動判定，只能當候選（見第 05 張） |
+| `proto_emu_diff.java` | 函式級模擬：在快照的執行時位址空間載入整份 RAM，以符號名找入口與全域，參數／種子／欄位修改以符號表達（兩邊同一份規格）；記錄每次執行的寫入最終值與 live-in 讀取，分成遊戲資料與其他；堆積擁有者與指標欄位都由參數清單指定（判斷者依型別決定），「全域值等於區塊資料指標」只印出來當候選證據 |
+| `proto_cost_index_bounds.py` | 讀真實 `FDFIELD.DAT`／`FDSHAP.DAT`，列出每個地圖欄位實際用到的地形主表索引與職業消耗列索引的範圍（資源編號規則取自原版 asm）→ `cost_index_bounds.tsv`；只列事實，供判斷尋路遞迴深度上限 |
 | `proto_dump_data_symbols.java` | 匯出目前 program 所有 `data_fd2_*` 標籤（名稱、靜態位址），供比較工具查另一邊快照的值 |
 | `proto_emu_compare.py` | 比較兩邊模擬輸出：狀態、回傳值（`--void` 時不比）、遊戲資料寫入須相等；live-in 須一致（只有一邊讀的位置回另一邊快照查值） |
 | `proto_classify_fns.java` | 對每個遊戲函式計算遞移呼叫閉包，標出閉包中的軟體中斷、I/O 埠、VGA 顯示記憶體、間接呼叫、AIL、堆積、CRT 檔案／主控台 I/O，估計適合函式級模擬差分的函式數量 |

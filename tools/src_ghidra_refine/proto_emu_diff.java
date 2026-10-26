@@ -9,6 +9,12 @@
 //   patch   ';' list of SYM+OFF=HEX (static global) or *SYM+OFF=HEX (heap block a pointer
 //           global points to), applied before every run, or '-'
 //   seeds   'A-B': run once per value of data_fd2_shared_rng_seed in [A,B], or '-'
+//   owners  ';' list of data_fd2_* pointer globals that the JUDGE decided (by type, from the
+//           asm that allocates / frees the block) own the heap block their value points at, or '-'
+//   ptrs    ';' list of NAME+OFF (static global or *OWNER) that the JUDGE decided hold a
+//           32-bit pointer, or '-'
+// The script never decides ownership or pointer-ness itself: it only prints the globals whose
+// value equals a used heap block's data pointer as candidates (evidence for the judge).
 // Run key = "arg,arg,...,seed".
 //
 // Per run, a memory-access filter records
@@ -16,18 +22,17 @@
 //   IN      live-in bytes: read before any write in this run (the run's real inputs)
 // Each byte is named:
 //   game    SYM+off for data_fd2_* globals (the containing defined data wins over inner
-//           labels), *OWNER+off inside a heap block owned by a data_fd2_* pointer global
-//           (owners are discovered automatically: global value == a used block's data
-//           pointer; block extent from the Watcom near-heap header word at ptr-4)
-//   other   any other static (CRT / AIL / unnamed), unowned heap (freed scratch), the rest
+//           labels), *OWNER+off inside the heap block of a judged owner (block extent from
+//           the Watcom near-heap header word at ptr-4)
+//   other   any other static (CRT / AIL / unnamed), heap not owned by a judged owner, the rest
 //   skipped stack (between the CRT stack-limit globals), code object (instruction bytes)
 //   argbuf  beyond guest RAM: test-supplied buffers (pass e.g. 1000000 as an output pointer)
-// In static globals, 4-byte groups at symbol-relative offsets %4==0 whose value points into
-// an object or an owned heap block are rewritten as &NAME, so pointer values compare across
-// programs (heap contents are left raw: a value guess there misfires on packed stats).
+// Only the judged pointer fields (ptrs) are rewritten as &NAME+off when their value points
+// into an object or a judged owner's block, so pointer values compare across programs; every
+// other byte is left raw.
 // Output TSV per run: key, status, eax, steps, OUT(game), IN(game), counts, OUT(other)
 // After each run every written byte is restored from the RAM image (runs are independent).
-// args: <prefix> <function> <out.tsv> <maxSteps> <args> <patch> <seeds>
+// args: <prefix> <function> <out.tsv> <maxSteps> <args> <patch> <seeds> <owners> <ptrs>
 import ghidra.app.script.GhidraScript;
 import ghidra.app.emulator.EmulatorHelper;
 import ghidra.app.emulator.MemoryAccessFilter;
@@ -49,6 +54,7 @@ public class ProtoEmuDiff extends GhidraScript {
   TreeMap<Long, long[]> owned = new TreeMap<>();     // block data ptr -> {end}
   Map<Long, String> ownerName = new HashMap<>();
   Map<Long, String[]> nameCache = new HashMap<>();
+  Set<String> ptrFields = new HashSet<>();           // "NAME:off(hex)" judged to hold a pointer
 
   long rt(long a) {
     for (long[] o : objs) if (a >= o[0] && a < o[0] + o[1]) return o[2] + (a - o[0]);
@@ -64,6 +70,13 @@ public class ProtoEmuDiff extends GhidraScript {
       if (!l.isEmpty()) return l.get(0).getAddress().getOffset();
     }
     throw new RuntimeException("symbol not found: " + names);
+  }
+  // end (exclusive) of the used Watcom near-heap block whose data pointer is v, or -1
+  long usedBlockEnd(long v) {
+    if (v < 0x1000 || v + 4 >= ram.length || objOf(v) >= 0) return -1;
+    long h = rd32(v - 4);
+    if ((h & 1) == 0 || (h & ~1L) < 8 || v - 4 + (h & ~1L) > ram.length) return -1;
+    return v - 4 + (h & ~1L);
   }
   long rd32(long lin) {
     return (ram[(int) lin] & 0xffL) | (ram[(int) lin + 1] & 0xffL) << 8 | (ram[(int) lin + 2] & 0xffL) << 16 | (ram[(int) lin + 3] & 0xffL) << 24;
@@ -121,9 +134,8 @@ public class ProtoEmuDiff extends GhidraScript {
       StringBuilder v = new StringBuilder();
       for (Iterator<Long> it = m.keySet().iterator(); it.hasNext(); ) {
         long off = it.next();
-        // value-based pointer guess only on static globals: inside heap blocks a pair of
-        // 16-bit stats can look like a heap address (needs real type info from src/)
-        if (!e.getKey().startsWith("*") && off % 4 == 0 && m.containsKey(off + 1) && m.containsKey(off + 2) && m.containsKey(off + 3)) {
+        // only fields the judge listed as pointers are rewritten (no value-based guessing)
+        if (ptrFields.contains(e.getKey() + ":" + Long.toHexString(off)) && m.containsKey(off + 1) && m.containsKey(off + 2) && m.containsKey(off + 3)) {
           long val = (m.get(off) & 0xffL) | (m.get(off + 1) & 0xffL) << 8 | (m.get(off + 2) & 0xffL) << 16 | (m.get(off + 3) & 0xffL) << 24;
           String t = pointerToken(val);
           if (t != null) { v.append(Long.toHexString(off)).append('=').append(t).append(','); it.next(); it.next(); it.next(); continue; }
@@ -158,7 +170,7 @@ public class ProtoEmuDiff extends GhidraScript {
     String[] a = getScriptArgs();
     String prefix = a[0], fn = a[1], out = a[2];
     int maxSteps = Integer.parseInt(a[3]);
-    String argSpec = a[4], patchSpec = a[5], seedSpec = a[6];
+    String argSpec = a[4], patchSpec = a[5], seedSpec = a[6], ownerSpec = a[7], ptrSpec = a[8];
     sp = currentProgram.getAddressFactory().getDefaultAddressSpace();
     st = currentProgram.getSymbolTable();
     listing = currentProgram.getListing();
@@ -174,7 +186,7 @@ public class ProtoEmuDiff extends GhidraScript {
     stackTop = rd32(rt(sym("_STACKTOP|data_crt_bootstrap_esp_at_entry")));
     long esp0 = (stackTop - 0x100) & ~0xFL;
     long seedLin = rt(sym("data_fd2_shared_rng_seed"));
-    // heap owners: data_fd2_* globals whose value is the data pointer of a used heap block
+    // evidence only: data_fd2_* globals whose value equals the data pointer of a used heap block
     TreeMap<Long, TreeSet<String>> cand = new TreeMap<>();
     for (Symbol s : st.getAllSymbols(false)) {
       String n = s.getName();
@@ -183,13 +195,25 @@ public class ProtoEmuDiff extends GhidraScript {
       for (int i = 1; i < objs.length; i++) if (sa >= objs[i][0] && sa + 4 <= objs[i][0] + objs[i][1]) o = i;
       if (o < 0) continue;
       long v = rd32(rt(sa));
-      if (v < 0x1000 || v + 4 >= ram.length || objOf(v) >= 0) continue;
-      long h = rd32(v - 4);
-      if ((h & 1) == 0 || (h & ~1L) < 8 || v - 4 + (h & ~1L) > ram.length) continue;
+      if (usedBlockEnd(v) < 0) continue;
       cand.computeIfAbsent(v, k -> new TreeSet<>()).add(n);
-      owned.put(v, new long[]{v - 4 + (h & ~1L)});
     }
-    for (Map.Entry<Long, TreeSet<String>> e : cand.entrySet()) ownerName.put(e.getKey(), e.getValue().first());
+    for (Map.Entry<Long, TreeSet<String>> e : cand.entrySet())
+      println(String.format("  candidate block %X: %s", e.getKey(), String.join(", ", e.getValue())));
+    // owners: exactly the judge's list; each must point at a used heap block, one owner per block
+    if (!ownerSpec.equals("-")) for (String n : ownerSpec.split(";")) {
+      long v = rd32(rt(sym(n)));
+      long end = usedBlockEnd(v);
+      if (end < 0) throw new RuntimeException("owner " + n + " = " + Long.toHexString(v) + " is not a used heap block");
+      if (ownerName.containsKey(v)) throw new RuntimeException("block " + Long.toHexString(v) + " listed for both " + ownerName.get(v) + " and " + n);
+      owned.put(v, new long[]{end});
+      ownerName.put(v, n);
+    }
+    if (!ptrSpec.equals("-")) for (String p : ptrSpec.split(";")) {
+      Matcher m = Pattern.compile("(\\*?[A-Za-z_$][\\w$]*)\\+([0-9a-fA-F]+)").matcher(p);
+      if (!m.matches()) throw new RuntimeException("bad ptr field " + p);
+      ptrFields.add(m.group(1) + ":" + Long.toHexString(Long.parseLong(m.group(2), 16)));
+    }
     // patches resolved to linear addresses once (heap patches go through the pointer value)
     List<long[]> patchAt = new ArrayList<>(); List<byte[]> patchVal = new ArrayList<>();
     if (!patchSpec.equals("-")) for (String p : patchSpec.split(";")) {

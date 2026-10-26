@@ -43,6 +43,11 @@ runtime_char 佈好之後，靠 `main` 外迴圈反覆呼叫 `fd2_game_main_loop
 - 演算法：`seed = ROL16(seed + 0x9014, 3)` —— 16-bit 先加 0x9014，再向左循環移位 3 bit。
 - 回傳的是新 seed **零擴展**成的 32-bit 值：函式進入時先 `XOR EAX,EAX` 再 `MOV AX,seed`，故高 16 bit
   恆為 0、回傳值恆非負。這正是升級 roll `gain = min + rng % range` 必落在 `[min, min+range)` 的前提。
+- 39 個呼叫點中，`main` 丟棄回傳值、0x2C9A1 只取 `AND AL,0x1F`，其餘 37 處都是
+  `MOV EDX,EAX; SAR EDX,0x1F; IDIV 除數`。被除數在 0..65535 時，`IDIV` 與無號 `DIV` 結果相同的
+  條件是除數為正：常數除數（30、100、4、3、50、64、360、8、2）都為正；兩處變數除數
+  （0x1EFB1、0x2A1EA）在除法前已被夾成 ≥ 0 並跳過 0；只有屬性成長 0x1E554 的除數
+  `growth[1] - growth[0]` 可能為負，該處重建版同樣用有號除法。
 - 狀態存 `data_fd2_shared_rng_seed @ 0x627B8`，`fd2_advance_rng_state` 是唯一存取者；BSS 清 0 起始，
   第一次前進得 `ROL16(0x9014, 3) = 0x80A4`。
 
