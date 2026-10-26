@@ -1,6 +1,6 @@
 # tools/src_ghidra_refine/ -- src/ 與 Ghidra 精煉的指令層列舉與歸類工具
 
-`proto_` 開頭的都是一次性試做腳本，用來驗證「指令層完整列舉 + 逐筆歸類 + 機械點名」、「立即數依使用點分組歸類」與「函式級模擬差分」、「整局差分」的可行性；不是正式 pipeline。Java 腳本要複製到 Ghidra 的 `ghidra_scripts/` 目錄，再用 `run_ghidra_script` 執行。所有輸出寫到 `workspace/src_ghidra_refine/`。
+`proto_` 開頭的都是一次性試做腳本，用來驗證「指令層完整列舉 + 逐筆歸類 + 機械點名」、「立即數依使用點分組歸類」與「函式級模擬差分」、「整局差分」、「原版按鍵注入（autotype 競爭與依模擬時間送鍵）」的可行性；不是正式 pipeline。Java 腳本要複製到 Ghidra 的 `ghidra_scripts/` 目錄，再用 `run_ghidra_script` 執行。所有輸出寫到 `workspace/src_ghidra_refine/`。
 
 | 檔案 | 用途 |
 |---|---|
@@ -16,7 +16,7 @@
 | `proto_build_with_map.py` | 重用 `tools/fd2_build/build_fd2.py`，把輸出目錄改到 `workspace/src_ghidra_refine/build/`（不動正式建置產物），加 wlink map，並依 MZ 標頭的 `e_lfanew` 切出 LE 模組 |
 | `proto_le_flatten.py` | 把 LE 執行檔攤平成「載入後」映像：各物件放到偏好基底、尾端補零、套用全部內部 fixup；另寫 `<out>.objects.json`。Ghidra 沒有可用的 LE 載入器，重建版以此 raw 匯入 |
 | `proto_apply_map.java` | 對 raw 匯入的攤平映像：依物件表切成 `.objectN` 區塊、刪除空隙，再依 wlink map 在程式碼物件建立函式、在資料物件建立標籤（map 段號 = LE 物件編號） |
-| `proto_snapshot.py` | 重用 `tools/fd2_diff/run_original.py`，以原版或重建版 FD2.EXE 載入戰場存檔並拍 DOSBox-X 全機快照（重建版只替換 FD2.EXE；開環送鍵受片頭長度隨模擬速度變動影響，重建版改以 Esc 跳過片頭再選讀檔） |
+| `proto_snapshot.py` | 重用 `tools/fd2_diff/run_original.py`，以原版或重建版 FD2.EXE 載入戰場存檔並拍 DOSBox-X 全機快照（重建版只替換 FD2.EXE；autotype 依真實時間送鍵，落在片頭哪個場景會隨模擬／真實時間比漂移，重建版改以 Esc 跳過片頭再選讀檔） |
 | `proto_snapmap.py` | 快照 → 模擬器輸入：取出 guest RAM（`<out>.ram`，位移 = 線性位址），以 code 物件內容定位、以 fixup 值反推各物件執行時基底，並把整個 code 物件重定位後逐 byte 驗證（`<out>.layout.json`） |
 | `proto_emu_diff.java` | 函式級模擬：在快照的執行時位址空間載入整份 RAM，以符號名找入口與全域，參數／種子／欄位修改以符號表達（兩邊同一份規格）；記錄每次執行的寫入最終值與 live-in 讀取，分成遊戲資料與其他；堆積擁有者與指標欄位都由參數清單指定（判斷者依型別決定），「全域值等於區塊資料指標」只印出來當候選證據 |
 | `proto_cost_index_bounds.py` | 讀真實 `FDFIELD.DAT`／`FDSHAP.DAT`，列出每個地圖欄位實際用到的地形主表索引與職業消耗列索引的範圍（資源編號規則取自原版 asm）→ `cost_index_bounds.tsv`；只列事實，供判斷尋路遞迴深度上限 |
@@ -25,6 +25,13 @@
 | `proto_classify_fns.java` | 對每個遊戲函式計算遞移呼叫閉包，標出閉包中的軟體中斷、I/O 埠、VGA 顯示記憶體、間接呼叫、AIL、堆積、CRT 檔案／主控台 I/O，估計適合函式級模擬差分的函式數量 |
 | `proto_wgd_orig.py` | 整局差分（原版側）：以 `tools/fd2_diff/run_original.py` 的 autotype 驅動原版跑戰場存檔，逐張快照讀出章節、回合數、play-active 旗標、結束碼、亂數種子（object3 以 FD2.LE 初始資料簽章定位）與全部 runtime_char → `wgd/<out>.json` + 各張 `.runchar` |
 | `proto_wgd_rebuild.py` | 整局差分（重建版側）：replay build 載入同一存檔，`SEED` 對齊原版戰場起點種子，N 次「結束回合」（可選 `TOEMPTY`）+ `WAITTURN` + `CAP`，逐回合比對原版快照的種子與 runtime_char；並把 KEYLOG 轉成原版用的 autotype 序列（`WAITTURN` 注入的 `G` 換成定長連打） |
+| `proto_kbd_heartbeat.S` | 代替遊戲的客體 .COM：無限迴圈以 INT 16h 讀光按鍵，每 0x4000 圈把「迴圈數、BIOS tick、已讀鍵數」寫進 `HB.BIN`，用來分辨停擺時客體 CPU、IRQ0、鍵盤各自是否還在動（clang + ld.lld 組成平面二進位） |
+| `proto_autotype_race.py` | 重現 autotype 競爭：以 autotype 驅動 `hb`（上一支）、原版或指定的 FD2.EXE，記錄每次 autosave 寫檔與心跳；`--sample` 在 autosave 停止時暫停 dosbox-x 每條執行緒取 RIP（相對 dosbox-x.exe 的 RVA）→ `stall/<tag>/timeline.json` |
+| `proto_keyinj.S` | 客體內送鍵 TSR：安裝時把 BIOS tick 歸零、掛 INT 1Ch，依附加在程式尾端的排程（距上一鍵的 tick 數、BIOS 鍵碼字組）在 tick 到時把鍵寫進 BIOS 鍵盤緩衝區，已送鍵數寫在 0040:00F0 |
+| `proto_keyinj_run.py` | 以上一支取代 autotype 驅動 `hb`／原版／指定 FD2.EXE（排程文字 `+N` 設下一鍵的 tick 間隔、`key*K` 重複），可指定 cycles、turbo；逐張複製 autosave 快照，讀出送鍵進度與 BIOS tick，`--state` 再以 `proto_wgd_orig.read_snapshot` 讀回合、種子與 runtime_char → `stall/<tag>/` |
+| `proto_keyinj_compare.py` | 比較多次 `proto_keyinj_run.py` 執行在指定送鍵數（排程靜置點）上的狀態：取各段結尾連續相同的快照為穩定狀態，回合數、結束碼、種子與完整 runtime_char 須逐 byte 相同 |
+| `proto_keyinj_grid.py` | 把一次 `proto_keyinj_run.py` 執行的快照畫面依 BIOS tick 排成縮圖，供判讀片頭等場景的時序（只排圖，不分類）→ `stall/<tag>_grid.png` |
+| `proto_snap_timing.py` | 讀 `tools/fd2_diff/run_original.py` 的執行：每張快照的模擬時刻減主機時刻（BIOS tick 對快照檔時間）、BIOS 鍵盤緩衝區 head／tail、8042 傳送環內容，並排出畫面縮圖，用來判斷 autotype 按鍵落在模擬時間的哪裡 |
 | `proto_cov_map.py` | 覆蓋率版 replay（`build_replay.py --cov`）的 `COV.BIN` → 以 link map 與參考函式的執行時位址對回進入過的遊戲函式名（可合併多次執行） |
 | `proto_imm_uses.java` | 立即數全集逐筆查證據（不做語意判斷）：LE fixup（Ghidra relocation）蓋住即為位址；指令層事實類別（堆疊調整、`__CHK` 堆疊大小、位移指令、`RET n`）；其餘找使用點（`PUSH` 模擬堆疊深度到消耗它的 CALL 並與反編譯器交叉檢查、high p-code 同址或後兩條指令的常數 op、`MOV reg,imm` 追第一個讀取者、摺疊時退回同類 op 的主體），並輸出主體之間的值流向邊 → `imm/imm_uses.tsv`、`imm/edges.tsv` |
 | `proto_imm_groups.py` | 讀上一支的輸出，只做量測：頂層切分、依（類別, 主體）分組與涵蓋率、值域合併與有方向的欄位連結（排除無身分主體）、使用樣態分桶、常數種類規模粗估（名稱與值域比對，不是歸類） → `imm/groups.tsv`、`imm/domains.tsv`，報告印到 stdout |

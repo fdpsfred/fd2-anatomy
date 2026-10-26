@@ -23,6 +23,7 @@ Label: wayfinder:map
 - [專有名詞識別字盤點](issues/06-proper-noun-inventory.md)：446 筆對照表草案完成（中文名由腳本從 FDTXT.DAT 名稱表解出）；規則草案為意譯 + 漢語拼音（無聲調、整名連寫）+ 同名單位依出場陣營加字尾；最大待定點是人名純拼音或還原西方原名；另發現知識庫單位名互換、自創名稱與 src/ 註解名稱錯誤多處。
 - [專有名詞識別字對照表定案](issues/07-proper-noun-table-decision.md)：人名地名能辨識西方原名者用原名、其餘用自訂拼寫（拼音作廢）；中文以遊戲字模為正本；`FIEND` 專屬魔神、精靈分 ELF／SPIRIT；全表 446 筆在 `assets/proper_nouns.md`，規則與特例在 `GLOSSARY.md`。
 - [立即數全集歸類試做](issues/12-immediate-classification-prototype.md)：證據層可規模化。LE fixup 精確分出位址（371 筆）；其餘 11041 筆數值中 99.3% 能機械找到使用點，依使用點分成 1441 組（前 280 組涵蓋 80%）只當閱讀順序，每筆的常數種類與是否具名由判斷者逐筆決定；有方向的資料流延伸只當參考證據，無方向值域合併連證據都不能當；區域變數組與無身分主體適合在逐函式處理時決定；附候選常數種類清單（筆數為粗估）。
+- [原版的自動按鍵注入：停擺根因與 turbo 加速](issues/13-original-unhandled-key-stall.md)：連打停擺是 DOSBox-X autotype 執行緒不加鎖改寫 PIC 事件串列造成的競爭，與 FD2 無關、重建版也會停；autotype 與 autosave 依真實時間，開環按鍵落點隨模擬／真實時間比漂移，turbo 本身不是讀檔失敗的原因；改用依 BIOS tick 送鍵的客體內 TSR（固定 cycles）可連打、可 turbo（2.8～6 倍速），3 回合結果逐 byte 可重現並與 autotype 原版一致。
 - [全集補上 LEA 位移與其他漏收的指令常數](issues/14-universe-lea-and-uncovered-constants.md)：運算元普查證明非堆疊的漏收只有 `LEA` 位址運算元，新增 `D:` key 後全集為記憶體 6905、立即數 17489、`LEA` 位移 326；第 02 張 8 個函式補齊 34 筆；欄位引用另有區塊範圍（CRT／字串指令，要展開起點與長度）與堆疊實體兩種形式；欄位選擇器的位移全來自呼叫端立即數。
 - [堆疊上的結構與陣列實體是否收進全集](issues/15-stack-instances-in-universe.md)：堆疊存取全部收進全集（`S:` key 3975 筆、堆疊 `LEA` 195 筆收成 `D:`，附框架位移當證據），因為沒有不涉及判斷又不漏的選擇規則；`M:`／`S:` 分界只代表指令上的基底，實際歸屬由判斷者記錄；第 01 張完整性保證已改寫；+0x3C／+0x4E 裁決拆成獨立票，詞彙定案時機交給第 10 張。
 

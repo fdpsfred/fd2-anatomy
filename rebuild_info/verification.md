@@ -65,20 +65,34 @@ runtime_char）。決定論靠虛擬時鐘（replay 下 `BIOS_TICK_*` 改成每�
 **用途**：補足 golden「只是回歸 oracle（重建版自己跟自己比）」的缺口——用未修改的原版 `~FD2.EXE`
 執行結果當正解，證明重建版忠實複刻原版行為。
 
-**機制**：以 autotype 驅動原版在 DOSBox-X 內跑到同一檢查點，取 DOSBox-X 全記憶體 save-state 快照。
+**機制**：以開環按鍵驅動原版在 DOSBox-X 內跑到同一檢查點，取 DOSBox-X 全記憶體 save-state 快照。
 原版在 DOS/4GW 下被重定位，無法用 link-time vaddr 直接定址；靠 DGROUP 開頭的一段唯讀 CONST
 字串簽章在快照記憶體中定位 DGROUP 的本次物理基底（per-run 導出的 runtime 值，絕不硬編），再於
 基底 + 各 scalar 全域的 link-time vaddr 讀值，輸出與 `capture.c` 的 `STnn` 完全相同的 16-int32 layout。
 
-- **堆積區塊**：save-state 的 `Memory` 元件是實體記憶體前面加一段固定標頭，標頭長度等於 DGROUP 實體基底的
-  頁內偏移；堆積指標（如 `data_fd2_battle_runtime_char_array_ptr`）的值就是實體位址，元件內偏移 = 指標值 +
-  標頭長度。依此取出的地形事件表、roster、runtime_char、事件旗標四個區塊都與所載入存檔的對應位元組完全相同，
+- **堆積區塊**：save-state 的 `Memory` 元件依序是固定標頭、整塊實體記憶體（頁數 × 4096）、每頁 4 byte 的
+  MemHandle、0x40000 byte 的頁 handler 索引（DOSBox-X `SerializeMemory`），所以標頭長度 = 元件長度 − 後三段
+  （預設 16 MB 記憶體時為 136）；堆積指標（如 `data_fd2_battle_runtime_char_array_ptr`）的值就是實體位址，
+  元件內偏移 = 指標值 + 標頭長度。依此取出的地形事件表、roster、runtime_char、事件旗標四個區塊都與所載入存檔的對應位元組完全相同，
   可作為換算正確的獨立驗證。區塊集合與長度跟 replay harness 的 `DUMPMEM` 一致，兩邊可逐 byte 比對。
 - **畫面**：`Vga` 元件的最後 2 MB 是顯示記憶體（DOSBox-X 預設 vmemsize），以平面交錯存放；mode 13h 下
   像素 x 位於 byte `((x & ~3) << 2) + (x & 3)`，取 64000 個即得調色盤索引畫面。原版快照是在閒置動畫中途
   拍的（地形調色盤循環、單位待機格、游標閃爍），畫面只用來確認場景，不做逐像素判定。
-- **輸入時序**：開機後約 33 秒的開場片頭期間按 Enter 會直接跳到標題選單，因此驅動原版時先在片頭中送一個
-  Enter，再送選單按鍵；不跳過片頭時，片頭結束後的按鍵才會被選單讀到。
+- **輸入時序**：開機後約 33 秒的開場片頭依模擬時間推進；有些場景中的按鍵會跳過片頭、直達標題選單，有些場景
+  （如龍與老人）中的按鍵不會被讀取，片頭結束後的按鍵才會被選單讀到。所以開環按鍵的結果取決於它在模擬時間上
+  落在哪個場景。不受時機影響的讀檔序列是：連按數個 Esc（跳過片頭，標題選單不理會 Esc）→ Up（游標從 START
+  繞到第 3 項）→ Enter。
+- **autotype 的限制**：DOSBox-X 的 `autotype` 在獨立的主機執行緒依真實時間送鍵（`-w`、`-p`、逗號停頓都是
+  主機時鐘），並且不加鎖地改寫 PIC 事件串列。送鍵越多，越可能把串列弄成環：模擬執行緒在串列走訪中無限打轉
+  （autosave 停止、吃滿一個核心），或只丟失鍵盤傳送事件（之後的按鍵都送不進去），與客體程式無關。按鍵在模擬
+  時間上的落點也隨模擬／真實時間比漂移（cycles=max 時模擬時間落後主機，turbo 在輕負載段超前），所以 autotype
+  只適合送少數按鍵，不能長串連打，也不能搭配 turbo。autosave 的間隔同樣依主機時鐘。
+- **依模擬時間送鍵**：在原版之前載入一支 DOS TSR，掛 INT 1Ch，依排程在 BIOS tick 上把鍵碼字組寫進 BIOS
+  鍵盤緩衝區（0040:001A／001C）。原版只透過 BIOS 讀鍵（輪詢緩衝區指標、INT 16h AH=10h 讀取），所以等同使用者
+  按鍵；送鍵在模擬執行緒內、不經 8042 與 PIC 事件。搭配固定 cycles（`cycles=fixed N`），同一排程每次執行
+  逐 byte 相同，turbo 與一般速度結果也相同；turbo 下模擬時間是真實時間的 2.8 倍（`fixed 50000`）到 6 倍
+  （`fixed 20000`）。試做工具見 `tools/src_ghidra_refine/_index.md`
+  （`proto_keyinj.S`、`proto_keyinj_run.py`）。
 
 **判定**：原版擷取的狀態欄位對重建版 golden 逐欄比對；相符即證明該段流程的重建與原版行為一致（如
 `ch01_intro` 的開場狀態 14 欄全符）。symbol vaddr 從 Ghidra `list_globals` 即時取，`capture.c` 的
