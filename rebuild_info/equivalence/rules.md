@@ -89,6 +89,15 @@ C 分支。三函數 cluster 另在 `#ifdef FD2_ASM_PRIMITIVES` 下保留與原�
 的旗標必須同開同關）。實作見 `src/save/save.c`、`src/gfx/blittile.c`、`src/gfx/blitspr.c`、
 `src/gfx/palette.c`。
 
+**目前的可攜 C 分支不滿足上面「時序敏感熱迴圈」的要求。** 原版以一條 `REP STOSB` / `REP MOVSB`
+處理一整段像素，C 分支逐像素 4～6 條指令，另加 `__CHK` 開頭。以第 0 章戰場起點快照逐指令計數：
+`fd2_composite_battle_frame(0)`（待命時每個 BIOS tick 一次）原版 123722 條指令 + 81346 次字串重複，
+重建版 521149 條 + 14976 次，其中 `fd2_tile_blit_24x24_passthrough` 從 103938 + 63824 變成 484146 + 0，
+`fd2_rle_blit_sprite` 從 4280 + 2546 變成 20535 + 0；走路動畫每格同比例變慢。畫格以 BIOS tick 為節拍，
+重繪變慢會延後畫格相位、超過一個 tick 的預算時每格多佔一個 tick：同一串輸入在固定 20000 cycles 下
+整段慢約 1.5%，7800 cycles 下慢約 7.4%（走路一步 19 → 25 tick），遊戲狀態仍與原版逐 byte 相同。
+片頭 ANI 動畫（解碼函式同樣由手寫組語改成 C）也較晚結束。
+
 ## 字串與位址引用鐵則
 
 ### E-2：Watcom 9.5a string-pool 不跨 `.obj` boundary dedup

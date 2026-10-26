@@ -1,6 +1,6 @@
 # tools/src_ghidra_refine/ -- src/ 與 Ghidra 精煉的指令層列舉與歸類工具
 
-`proto_` 開頭的都是一次性試做腳本，用來驗證「指令層完整列舉 + 逐筆歸類 + 機械點名」、「以指令事實記錄位址來源」、「立即數依使用點分組歸類」與「函式級模擬差分」、「整局差分」、「城鎮到戰場差分」、「原版按鍵注入（autotype 競爭與依模擬時間送鍵）」的可行性；不是正式 pipeline。Java 腳本要複製到 Ghidra 的 `ghidra_scripts/` 目錄，再用 `run_ghidra_script` 執行。所有輸出寫到 `workspace/src_ghidra_refine/`。
+`proto_` 開頭的都是一次性試做腳本，用來驗證「指令層完整列舉 + 逐筆歸類 + 機械點名」、「以指令事實記錄位址來源」、「立即數依使用點分組歸類」與「函式級模擬差分」、「整局差分」、「城鎮到戰場差分」、「原版按鍵注入（autotype 競爭與依模擬時間送鍵）」、「重建版與原版的執行速度差異」的可行性；不是正式 pipeline。Java 腳本要複製到 Ghidra 的 `ghidra_scripts/` 目錄，再用 `run_ghidra_script` 執行。所有輸出寫到 `workspace/src_ghidra_refine/`。
 
 | 檔案 | 用途 |
 |---|---|
@@ -46,6 +46,8 @@
 | `proto_t2b_state.py` | 城鎮到戰場差分比對：原版與重建版跑同一份 `--stream` 排程（從城鎮存檔出發）後，在排程的靜置檢查點逐欄比對章節、回合、play-active、結束碼、種子、讀城鎮欄位寫入的純量（人數、金錢、四個設定旗標）、戰場人數，以及 `extract_state.heap_blocks` 的五個堆積區塊（地圖事件表依 FDFIELD.DAT 該章資源長度截斷）；只列出不同的欄位，不過濾 |
 | `proto_keyinj_compare.py` | 比較多次 `proto_keyinj_run.py` 執行在指定送鍵數（排程靜置點）上的狀態：取各段結尾連續相同的快照為穩定狀態，回合數、結束碼、種子與完整 runtime_char 須逐 byte 相同 |
 | `proto_keyinj_grid.py` | 把一次 `proto_keyinj_run.py` 執行的快照畫面依 BIOS tick 排成縮圖，供判讀片頭等場景的時序（只排圖，不分類）→ `stall/<tag>_grid.png` |
+| `proto_speed_timeline.py` | 兩次 `proto_keyinj_run.py` 執行逐鍵並排：模式 0 列出去向或時刻不同的鍵與前後文（送入 tick、被讀走／清掉、延遲）；`--stream`（兩邊都用模式 1）把第 k 次讀鍵當第 k 個邏輯鍵，比較每鍵從前一鍵被讀走到自己被讀走的 tick 數（遊戲處理前一鍵的時間），印出不同的鍵與總差；只讀 TSR 緩衝區紀錄 |
+| `proto_speed_emu.java` | 在目前 program（原版或重建版）上，從 `proto_snapmap.py` 的快照執行指定函式，逐指令計數並歸到所屬函式：`REP` 字串指令的額外重複另計、I/O 埠當空操作計次、遇軟體中斷停止；指定的等待函式跳過並當畫格分界、指定的替身函式跳過、指定的停止函式結束執行 → 每格每函式的指令數與字串重複次數 TSV；只產生證據 |
 | `proto_snap_timing.py` | 讀 `tools/fd2_diff/run_original.py` 的執行：每張快照的模擬時刻減主機時刻（BIOS tick 對快照檔時間）、BIOS 鍵盤緩衝區 head／tail、8042 傳送環內容，並排出畫面縮圖，用來判斷 autotype 按鍵落在模擬時間的哪裡 |
 | `proto_build_cov.py` | `build`：涵蓋率版的正式建置（`tools/fd2_build/build_fd2.py` 的流程，輸出改到 `covexe/`，`wcc386 -ep` 加 `tools/fd2_diff/make_pro_obj.py` 的 `fd2cov.obj` 與 link map，src/ 不改）；`read --tag ...`：從各執行的最後一張快照讀出執行中映像裡的涵蓋率位元圖，以 map 對回進入過的遊戲函式，印出個數與聯集，並把名單寫成 `stall/<tag>/cov_funcs.txt` |
 | `proto_cov_map.py` | 覆蓋率版 replay（`build_replay.py --cov`）的 `COV.BIN` → 以 link map 與參考函式的執行時位址對回進入過的遊戲函式名（可合併多次執行） |

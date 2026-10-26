@@ -30,6 +30,7 @@ Label: wayfinder:map
 - [全集補上 LEA 位移與其他漏收的指令常數](issues/14-universe-lea-and-uncovered-constants.md)：運算元普查證明非堆疊的漏收只有 `LEA` 位址運算元，新增 `D:` key 後全集為記憶體 6905、立即數 17489、`LEA` 位移 326；第 02 張 8 個函式補齊 34 筆；欄位引用另有區塊範圍（CRT／字串指令，要展開起點與長度）與堆疊實體兩種形式；欄位選擇器的位移全來自呼叫端立即數。
 - [堆疊上的結構與陣列實體是否收進全集](issues/15-stack-instances-in-universe.md)：堆疊存取全部收進全集（`S:` key 3975 筆、堆疊 `LEA` 195 筆收成 `D:`，附框架位移當證據），因為沒有不涉及判斷又不漏的選擇規則；`M:`／`S:` 分界只代表指令上的基底，實際歸屬由判斷者記錄；第 01 張完整性保證已改寫；+0x3C／+0x4E 裁決拆成獨立票，詞彙定案時機交給第 10 張。
 - [全集加入堆疊存取 key 與框架位移證據](issues/16-universe-stack-keys-and-frame-offsets.md)：可行。`S:` key 以「運算元自己的位址 varnode 被 LOAD／STORE 使用」的指令事實產生（4392 筆，與普查逐筆一致），全集 29307 筆；框架位移以獨立 ESP 推算為準，Ghidra 的 `CallDepthChangeInfo` 深度與它全部相同，但存下的 stack reference 缺 559 筆、帶索引的 32 筆是錯的；間接呼叫依 fixup 目標全是 `RET` 取清除量 0；13 個片段帶著框架被進入、26 個尾端 `JMP` 有 Ghidra flow override；8 個函式 239 筆 `S:` 已逐筆歸類，約 360 token／筆；堆疊實體可能只以 `MOV reg,ESP` 取位址而沒有 key。
+- [重建版與原版的執行速度差異](issues/18-rebuild-speed-difference.md)：重建版系統性變慢，主因是原版手寫組語繪圖函式（`REP STOSB`／`MOVSB`）改寫成逐像素 C 迴圈，戰場每 tick 重繪指令數約 2.6 倍；固定 20000／7800 cycles 下第 0 章 12 個行動累積慢 1.5%／7.4%，狀態仍逐 byte 相同；時序要列入驗收，量測用快照上的逐函式指令計數（指令數與字串重複次數分別比）加邏輯按鍵流的每鍵處理時間差分；對齊方式另開票決定。
 
 ## Not yet specified
 
