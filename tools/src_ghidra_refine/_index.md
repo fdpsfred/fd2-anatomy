@@ -1,6 +1,6 @@
 # tools/src_ghidra_refine/ -- src/ 與 Ghidra 精煉的指令層列舉與歸類工具
 
-`proto_` 開頭的都是一次性試做腳本，用來驗證「指令層完整列舉 + 逐筆歸類 + 機械點名」、「立即數依使用點分組歸類」與「函式級模擬差分」、「整局差分」、「城鎮到戰場差分」、「原版按鍵注入（autotype 競爭與依模擬時間送鍵）」的可行性；不是正式 pipeline。Java 腳本要複製到 Ghidra 的 `ghidra_scripts/` 目錄，再用 `run_ghidra_script` 執行。所有輸出寫到 `workspace/src_ghidra_refine/`。
+`proto_` 開頭的都是一次性試做腳本，用來驗證「指令層完整列舉 + 逐筆歸類 + 機械點名」、「以指令事實記錄位址來源」、「立即數依使用點分組歸類」與「函式級模擬差分」、「整局差分」、「城鎮到戰場差分」、「原版按鍵注入（autotype 競爭與依模擬時間送鍵）」的可行性；不是正式 pipeline。Java 腳本要複製到 Ghidra 的 `ghidra_scripts/` 目錄，再用 `run_ghidra_script` 執行。所有輸出寫到 `workspace/src_ghidra_refine/`。
 
 | 檔案 | 用途 |
 |---|---|
@@ -14,9 +14,16 @@
 | `proto_enum_high.java` | 反編譯全部遊戲函式，對每個 high p-code LOAD/STORE 做資料流回溯：是否源自結構指標根全域（以不動點迭代自動發現新根）、常數位移、是否含動態位移、反編譯器是否經結構型別解析；並列出與欄位值相連的常數 → `enum_high.tsv`、`enum_const.tsv`、`roots.txt`。參數為十六進位種子位址（逗號分隔） |
 | `proto_coverage.java` | 涵蓋率檢查（取代對本程式無效的 `find_code_gaps`）：.object1 中不屬於任何函式的指令與未定義位元組，以及遊戲函式跳出自身範圍的目標歸屬 → `coverage.txt` |
 | `proto_retype_locals.java` | 依 `retype_list.tsv`（函式名 TAB 變數名）把區域變數改成 `runtime_char *`，逐項印 n/N。只是試做時量測反編譯器解析比例用；正式流程的型別由判斷者逐一決定，不得用清單批次改 |
-| `proto_rollcall.py` | `gen`：由列舉結果產生 `runtime_char` 的試做紀錄（`records/runtime_char.tsv`），只用來驗證點名機制，不是歸類結果（正式紀錄的歸類由判斷者填）；`rollcall`：從全集重建所有 key（`M:<指令>:<R/W>`、`S:<指令>:<R/W>`、`I:<指令>:<運算元>`、`D:<指令>:<運算元>`，堆疊 `D:` 分開計），報告已歸類、待確認、未歸類、重複、過時 |
+| `proto_rollcall.py` | 點名：讀 `judge/judge_*.tsv`（或指定目錄）的判斷者紀錄（`key class target basis judge note range`），逐筆檢查 key 在全集內且不重複、類別在封閉的類別清單內、對象／判斷者／依據不為空、依據的每個位址都是指令起點（`rollcall/instr_addrs.tsv`）、立即數的封閉事實（fixup、堆疊調整、`__CHK` 堆疊大小、`RET n`）與 `imm/imm_uses.tsv` 雙向一致、`script` 只判斷事實類別、區塊範圍（`range` 欄 `len=<key>[*單位]` 或 `len=0x<n>`）的長度 key 已記錄、已決定且在同一函式、有紀錄的函式沒有缺 key；報告各 key 種類的全集／已決定／待決／事實／未記錄筆數與區塊範圍長度，任何失敗即回傳 1；不填寫、不更動任何決定 |
 | `proto_worklist.py` | 列出指定函式在全集中的每個 key（`M:` 記憶體、`S:` 堆疊、`I:` 立即數、`D:` `LEA` 位移）與指令文字，堆疊 key 附 `proto_frame_compare.py` 的框架位移證據（獨立推算、Ghidra 值、兩者差異的成因、從進入者看的位移） → `judge/worklist_<func>.tsv`，供判斷者逐筆走過；只列舉，不歸類 |
-| `proto_put_records.py` | 把判斷者手寫的列（`key\|class\|target\|basis\|note`）原樣轉成 `judge/judge_<func>.tsv`，並檢查 key 與工作清單完全相同（無缺漏、多餘、重複）；不填寫、不更動任何決定 |
+| `proto_put_records.py` | 把判斷者手寫的列（`key\|class\|target\|basis\|note[\|range]`）原樣轉成 `judge/judge_<func>.tsv`，並檢查 key 與工作清單完全相同（無缺漏、多餘、重複）；不填寫、不更動任何決定 |
+| `proto_rollcall_test.py` | 點名腳本的測試：未修改的判斷者紀錄必須通過；再逐一複製紀錄、注入一種錯誤（共 19 種）到 `rollcall/neg/caseNN/`，每一種都必須以預期的訊息失敗且沒有其他失敗 |
+| `proto_instr_addrs.java` | 匯出程式中每條指令的起點位址、所屬函式與指令文字 → `rollcall/instr_addrs.tsv`，供點名檢查依據位址 |
+| `proto_addr_source.java` | 位址來源的指令事實：對每個遊戲函式沿指令層控制流（raw p-code）做抽象解譯，把一般暫存器表示成「來源項 × 係數 + 常數」（來源項：直接讀出的全域值 G、fixup 靜態常數、以定義位置識別的不透明值、路徑會合的歸納項、堆疊），只模型化 `MOV LEA ADD SUB INC DEC SHL IMUL XOR`，`CALL` 後與從函式外進入處暫存器全部中斷；對每筆 LOAD/STORE、直接運算元與 `LEA` 結果輸出形式與靜態資料項目事實 → `addrsrc/addr_src.tsv`、`addrsrc/addr_src_funcs.tsv`；參數 `keep=ESI,EDI,EBP` 為量測用變體（`CALL` 保留這些暫存器，輸出 `_keep`） |
+| `proto_abs_neighbors.java` | 每筆直接位址存取的位址標籤與存取範圍內的其他符號 → `addrsrc/abs_neighbors.tsv` |
+| `proto_addr_source_report.py` | 把上兩支的輸出對上全集的 `M:`／`D:` key，套用位址來源規則（直接位址三條件、經暫存器「G + 索引 × S + c」的條件、`D:` 一律不適用），每筆給出適用或不適用的原因 → `addrsrc/keys.tsv`；並為判斷者紀錄產生逐筆對照表 → `addrsrc/judge_compare.tsv`；`--keep` 讀量測用變體 |
+| `proto_addr_source_emu.java` | 位址來源的執行期對照：以 Ghidra 模擬器在原版快照（`proto_snapmap.py` 的 `.ram`／`.layout.json`）上依規格檔執行函式，記錄每筆非堆疊存取的實際位址；規則適用的 key 另記存取當下 G 的值與「位址 − G − c」，直接位址的 key 記是否等於靜態位址搬到執行時物件的位址 → trace TSV 與 `_runs.tsv`（執行在 CRT 的軟體中斷處停止） |
+| `proto_addr_source_emu_check.py` | 逐筆檢查上一支的 trace：規則適用的 key 差值必須是 S 的整數倍（沒有索引時為 0），直接位址必須命中；列出每個執行到的 key 的次數與索引值、所有違反 |
 | `proto_build_with_map.py` | 重用 `tools/fd2_build/build_fd2.py`，把輸出目錄改到 `workspace/src_ghidra_refine/build/`（不動正式建置產物），加 wlink map，並依 MZ 標頭的 `e_lfanew` 切出 LE 模組 |
 | `proto_le_flatten.py` | 把 LE 執行檔攤平成「載入後」映像：各物件放到偏好基底、尾端補零、套用全部內部 fixup；另寫 `<out>.objects.json`。Ghidra 沒有可用的 LE 載入器，重建版以此 raw 匯入 |
 | `proto_apply_map.java` | 對 raw 匯入的攤平映像：依物件表切成 `.objectN` 區塊、刪除空隙，再依 wlink map 在程式碼物件建立函式、在資料物件建立標籤（map 段號 = LE 物件編號） |

@@ -12,12 +12,13 @@ Label: wayfinder:map
 - 需要時呼叫的 skill：`ghidra-usage`（不熟的 Ghidra MCP 函式呼叫前必讀，尤其 `emulate_function`）、`fd2-knowledge`。
 - 每個 session 開始前確認 Ghidra MCP、DOSBox-X、Watcom 9.5a 可用，不可用就停。
 - 長期偏好：驗證不抽驗、逐項完整；未驗證的推論不寫成結論；嚴禁 workaround，必須 root cause；script 與數值即時從 Ghidra / binary 取得，不從知識庫抄；script 放 `tools/<工作名稱>/`、暫存放 `workspace/<工作名稱>/`。
-- **語意判斷不交給機械**（最高原則，細節見 [終點與基本原則](issues/01-destination-and-principles.md)）：欄位歸屬、常數種類、要不要具名、名稱、型別、行為是否一致，一律由判斷者（讀過該筆 asm 證據的使用者或 agent）逐筆決定。腳本只能列舉全集、讀出事實當證據、點名、比對、排序分組、量測；規則、樣式、名稱比對、反編譯器型別解析、現有名稱、同組決定都只能當證據，不得寫進歸類紀錄或改動 src/ 與 Ghidra，不得預填答案，不得一次套用到一組。唯一例外是封閉的事實清單（fixup 位址、堆疊調整、`__CHK` 堆疊大小、`RET n`），擴充須經使用者同意。每張 ticket 的設計與結論都要對照這條檢查。
+- **語意判斷不交給機械**（最高原則，細節見 [終點與基本原則](issues/01-destination-and-principles.md)）：欄位歸屬、常數種類、要不要具名、名稱、型別、行為是否一致，一律由判斷者（讀過該筆 asm 證據的使用者或 agent）逐筆決定。腳本只能列舉全集、讀出事實當證據、點名、比對、排序分組、量測；規則、樣式、名稱比對、反編譯器型別解析、現有名稱、同組決定都只能當證據，不得寫進歸類紀錄或改動 src/ 與 Ghidra，不得預填答案，不得一次套用到一組。唯一例外是封閉的事實清單（fixup 位址、堆疊調整、`__CHK` 堆疊大小、`RET n`、符合三個條件的直接位址存取），擴充須經使用者同意。每張 ticket 的設計與結論都要對照這條檢查。
 - 規劃為主：ticket 產出決策；prototype / task ticket 可以實際動手，但只為了驗證可行性，不交付最終成果。
 
 ## Decisions so far
 
 - [終點與基本原則](issues/01-destination-and-principles.md)：行為以原版 asm 為準、標註以 src/ 為準；不求 byte-identical，以三層驗證（靜態 review、函式級模擬差分、整局差分）證明行為一致；完整性靠指令層完整列舉 + 判斷者逐筆歸類 + 機械點名；語意判斷不交給機械，腳本只產生證據；詞彙先設計、之後只能集中審核補充；src/ 與 Ghidra 用英文、遊戲名詞用中文原名。
+- [runtime_char 完整列舉與逐筆歸類試做](issues/02-runtime-char-enumeration-prototype.md)：可行。判斷者逐筆歸類約 250 token／筆；位址直接寫在指令裡的存取在三個條件下（位址上有標籤、範圍內沒有其他符號、不在資料項目中段）列為封閉事實，共 4156 筆由腳本記錄；經暫存器的位址來源規則只涵蓋 17%，與「由 G 的型別推欄位」都只當證據；與判斷者紀錄逐筆比對及執行期對照都零不一致；點名腳本以判斷者實際寫出的紀錄檢查決定、依據位址、封閉事實雙向一致與區塊範圍引用，19 種注入錯誤全部擋下。
 - [30 章戰場起點存檔的產生與驗證](issues/03-battle-start-saves-feasibility.md)：改走遊戲流程（城鎮存檔 → 出口 → 編成 → 開場 → 系統選單存檔），30 章戰場存檔放 `tests/saves/battle/`，原版與重建版載入後狀態逐 byte 相同；第 7、22 章舊問題是跳章存檔的地圖／圖塊集不一致。
 - [整局差分試做](issues/04-whole-game-differential-prototype.md)：可行。兩邊都跑未修改的 FD2.EXE、吃同一份客體內送鍵 TSR 排程（原版不用 autotype），以「邏輯按鍵流」送鍵（被讀走才送下一鍵、被清掉就重送），因為依絕對 tick 送鍵會被重建版 1～2 tick 的速度差加上依等待時間抽亂數的迴圈弄分歧；第 0 章兩份不看狀態的隨機巨集在兩種 cycles 與涵蓋率版下全部檢查點逐 byte 一致；檢查點為行動後的靜置窗口、以已讀鍵數對齊；涵蓋率從快照讀出（4 回合 233／633）；限制是測不到時序類差異，另開票追查。`run_original.py` 一併改用 TSR。
 - [函式級模擬差分試做](issues/05-function-emulation-differential-prototype.md)：可行。兩邊各自從同一戰場存檔快照出發、以符號化輸入模擬，比對回傳值、遊戲資料寫入與 live-in 一致性；魔法傷害、命中判定全部一致，AI 評分排除經 asm 確認為純暫存的尋路 step stack 後全部一致；堆積擁有者與指標欄位由判斷者決定（數值相等已實證會誤判），等價例外須逐項附 asm 理由；`IDIV`／`DIV` 在全部亂數呼叫點等價；取得快照依賴穩定送鍵，函式分類只是工作量粗估。
@@ -33,7 +34,7 @@ Label: wayfinder:map
 ## Not yet specified
 
 - 知識庫翻新的流程與驗收：逐條驗證的方法、各資料夾的處理順序、`tools/src_refine/data/src_issues.json` 23 筆 open issue（部分已過時）與 `open_issues.md` 的併入方式；`assets/proper_nouns.md` 的「src／知識庫既有寫法」欄（單位名互換、自創名稱、漏列、非名稱表正名的用字）是現成的修正清單。
-- Ghidra 中 src/ 沒有對應的資料（178 個 `data_fd2_` 字串與小陣列、518 個 `data_` 開頭 label）與共用尾碼片段的處置方式（第 16 張確認帶著框架被進入的片段有 13 個，知識庫清單已補齊；另有 26 個尾端 `JMP` 被 Ghidra 設了 CALL_RETURN flow override）。
+- Ghidra 中 src/ 沒有對應的資料（178 個 `data_fd2_` 字串與小陣列、518 個 `data_` 開頭 label）、Ghidra 資料定義的邊界缺陷（指標全域多半只定義成 1 byte `undefined`，932 筆直接存取超出；13 個直接存取 key 的範圍跨到另一個符號；陣列項目中段另有標籤的 65 個 key，見 [runtime_char 完整列舉與逐筆歸類試做](issues/02-runtime-char-enumeration-prototype.md) 第 6 節）與共用尾碼片段的處置方式（第 16 張確認帶著框架被進入的片段有 13 個，知識庫清單已補齊；另有 26 個尾端 `JMP` 被 Ghidra 設了 CALL_RETURN flow override）。
 - 全域詞彙設計本身的執行方式：逐資料物件套用 runtime_char 試做的列舉 + 歸類 + 點名流程（腳本產生證據：候選根、使用點、反編譯器欄位解析、延伸路徑；判斷者逐筆決定歸屬、型別與常數種類），以及判斷者如何在詞彙階段處理全域／欄位／回傳值的列舉設計，處理順序與 struct 重新設計的時機，待寫法慣例定案後才能具體化。
 
 ## Out of scope

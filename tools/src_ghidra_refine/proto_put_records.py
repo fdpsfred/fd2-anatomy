@@ -5,7 +5,9 @@ the function's worklist (no missing, no extra, no duplicate). It copies the judg
 it never fills in or changes a decision.
 
   python proto_put_records.py <func> <rows.txt>
-    rows.txt: one row per line, key|class|target|basis|note
+    rows.txt: one row per line, key|class|target|basis|note[|range]
+      range (optional): block-range reference whose start is this key, written by the judge as
+      len=<key>[*<unit>] (the length is the value of that key, times unit bytes) or len=0x<n>
     -> workspace/src_ghidra_refine/judge/judge_<func>.tsv (judge column = "agent")
 """
 from __future__ import annotations
@@ -23,16 +25,16 @@ def main(fn: str, src: str) -> int:
     with (JUDGE / f"worklist_{fn}.tsv").open(encoding="utf-8") as f:
         wl = {r["key"] for r in csv.DictReader(f, delimiter="\t")}
     keys = [r.split("|")[0] for r in rows]
-    bad = [r for r in rows if len(r.split("|")) != 5]
+    bad = [r for r in rows if len(r.split("|")) not in (5, 6)]
     print(f"{fn}: rows {len(rows)} worklist {len(wl)} missing {sorted(wl - set(keys))} "
           f"extra {sorted(set(keys) - wl)} dup {len(keys) - len(set(keys))} malformed {len(bad)}")
     if bad or set(keys) != wl or len(keys) != len(set(keys)):
         return 1
     with (JUDGE / f"judge_{fn}.tsv").open("w", encoding="utf-8", newline="") as f:
-        f.write("key\tclass\ttarget\tbasis\tjudge\tnote\n")
+        f.write("key\tclass\ttarget\tbasis\tjudge\tnote\trange\n")
         for r in rows:
-            k, c, t, b, n = r.split("|")
-            f.write("\t".join([k, c, t, b, "agent", n]) + "\n")
+            k, c, t, b, n, *rg = r.split("|")
+            f.write("\t".join([k, c, t, b, "agent", n, rg[0] if rg else ""]) + "\n")
     return 0
 
 
