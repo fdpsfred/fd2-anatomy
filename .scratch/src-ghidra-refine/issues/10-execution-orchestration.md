@@ -26,3 +26,4 @@ Blocked by: 08, 09
 - 堆疊存取（`S:` key 4392 筆、堆疊 `LEA` 195 筆，見 [全集加入堆疊存取 key 與框架位移證據](16-universe-stack-keys-and-frame-offsets.md)）哪些在詞彙階段處理（堆疊上的遊戲結構實體），哪些留給逐函式處理（一般區域變數）；兩者的區分本身是判斷者的決定。框架位移證據要用第 16 張的獨立推算，Ghidra 存下的 stack reference 不完整且對帶索引的運算元是錯的。堆疊實體可能只以 `MOV reg,ESP` 取位址、元素只在 callee 被存取（擁有者函式沒有 key），判斷者在 asm review 時怎麼記下這類實體、callee 的 `M:` key 怎麼連回 caller 的實體。
 - 帶著框架被進入的 13 個片段（第 16 張第 2 節）與 Ghidra 在 26 個尾端 `JMP` 上設的 flow override（CALL_RETURN）：閱讀單位與歸類紀錄要以哪個入口正規化框架位移，override 要不要在 Ghidra 對齊時移除。
 - 詞彙階段不處理、留給逐函式處理的立即數怎麼併入每個函式的步驟：區域變數組（508 組、897 筆）、主體無身分的組（62 組、415 筆）、無法定位的 74 筆、`PUSH; JMP exit` 尾跳的參數位置（見 [立即數全集歸類試做](12-immediate-classification-prototype.md)）。
+- 手寫組語函式的改寫（依 [手寫組語函式的時序對齊方式](19-handwritten-asm-timing-alignment.md)）：全部手寫組語函式改成「預設組語、`FD2_PORTABLE_C` 選 C」的兩份實作，連同 `FD2_ASM_PRIMITIVES` 改名、`build_fd2.py`／`build_replay.py` 的註解、`rebuild_info/link/wlink_settings.md` 與 `rules.md`「手寫組語函數」一節的改寫，排在逐函式處理的哪個位置、與一般函式的步驟有何不同（判斷者逐一確認手寫組語身分、改寫暫存器集合與 src/ 對應函式）。

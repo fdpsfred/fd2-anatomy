@@ -98,6 +98,9 @@ C 分支。三函數 cluster 另在 `#ifdef FD2_ASM_PRIMITIVES` 下保留與原�
 整段慢約 1.5%，7800 cycles 下慢約 7.4%（走路一步 19 → 25 tick），遊戲狀態仍與原版逐 byte 相同。
 片頭 ANI 動畫（解碼函式同樣由手寫組語改成 C）也較晚結束。
 
+對齊方式已定案為內嵌組語，見 `../../docs/adr/0001-handwritten-asm-functions-as-inline-asm.md`；
+上述可攜 C 預設分支與 `FD2_ASM_PRIMITIVES` 是 src/ 目前的狀態，尚未依該決定改寫。
+
 ## 字串與位址引用鐵則
 
 ### E-2：Watcom 9.5a string-pool 不跨 `.obj` boundary dedup

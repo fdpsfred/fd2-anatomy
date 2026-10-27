@@ -12,6 +12,10 @@ _Avoid_: 原檔、original binary、舊版
 由 `src/` 編譯出的 `FD2.EXE`，可直接取代原版執行檔遊玩。
 _Avoid_: rebuild exe、新版、復刻版
 
+**手寫組語函式**:
+原版執行檔中直接以組合語言寫成、不是由編譯器從 C 產生的遊戲函式；沒有堆疊探測開頭，並使用編譯器產不出的字串指令、`LOOP` 等寫法。
+_Avoid_: primitive、vendor 迴圈、asm 葉子
+
 ## 等價
 
 **行為一致**:

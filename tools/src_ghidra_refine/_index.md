@@ -53,3 +53,4 @@
 | `proto_cov_map.py` | 覆蓋率版 replay（`build_replay.py --cov`）的 `COV.BIN` → 以 link map 與參考函式的執行時位址對回進入過的遊戲函式名（可合併多次執行） |
 | `proto_imm_uses.java` | 立即數全集逐筆查證據（不做語意判斷）：LE fixup（Ghidra relocation）蓋住即為位址；指令層事實類別（堆疊調整、`__CHK` 堆疊大小、位移指令、`RET n`）；其餘找使用點（`PUSH` 模擬堆疊深度到消耗它的 CALL 並與反編譯器交叉檢查、high p-code 同址或後兩條指令的常數 op、`MOV reg,imm` 追第一個讀取者、摺疊時退回同類 op 的主體），並輸出主體之間的值流向邊 → `imm/imm_uses.tsv`、`imm/edges.tsv` |
 | `proto_imm_groups.py` | 讀上一支的輸出，只做量測：頂層切分、依（類別, 主體）分組與涵蓋率、值域合併與有方向的欄位連結（排除無身分主體）、使用樣態分桶、常數種類規模粗估（名稱與值域比對，不是歸類） → `imm/groups.tsv`、`imm/domains.tsv`，報告印到 stdout |
+| `proto_asmalign_probe.py` | 手寫組語對齊方式的編譯器實測：沿用 `tools/fd2_build/build_fd2.py` 的 `CF` 旗標，在 DOSBox-X（silent）裡以 wcc386 編譯探測案例（src/ 檔以唯讀方式編譯，另附 `-DFD2_ASM_PRIMITIVES` 等額外旗標；或由腳本內文字產生的測試檔），再以 host WDISASM 反組譯各 `.obj`：memset／memcpy 在預設、`#pragma intrinsic`、`-oi`、`-ox` 下的展開，`#pragma aux` 包裝函式的程式碼，以及整個函式本體寫成 aux（含助記碼、byte 常數、`db` 三種編碼）的結果 → `asmalign/gen|obj|out|dis/`；可用案例名只跑部分案例；只產生證據 |
