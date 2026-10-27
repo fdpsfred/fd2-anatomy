@@ -20,3 +20,4 @@ Blocked by: 02, 04, 05, 11, 18, 19, 20
   - 全 30 章排程的產生方式：城鎮與編成段的精確按鍵，加上開場段由探測定出的 Enter 數。第 0 章是 NEW GAME 序章路徑，尚未試做。
   - 城鎮選單（商店、旅館、轉職、復活）要不要另寫巨集，才能涵蓋這些函式。
   - 各檢查點上哪些堆積區塊算遊戲狀態、比對長度怎麼定：地圖事件表要用該章資源長度，城鎮階段尚未寫入的事件已觸發旗標不能比。由判斷者依證據逐一決定。
+- 時序的函式級量測，要納入 [手寫組語對齊的可行性試做](20-handwritten-asm-alignment-prototype.md) 的方法與事實：兩邊快照的動畫相位與 BIOS tick（`0x46C`）不同時整格總數不可比，改以「同一函式、同一輸入指紋的呼叫計數相等」驗收（`proto_speed_emu.java` 逐次呼叫紀錄 + `proto_speed_calls_cmp.py`），需要時把 BIOS tick 對齊；量測用的快照狀態要記錄並固定（第 18 張與第 20 張的待命快照，`fd2_composite_battle_frame(0)` 一格分別約 12 萬與 267 萬條指令，原因沒有追查）；片頭 ANI 改用 `proto_ani_decode_emu.java` 直接餵真實 `ANI.DAT` 的每格資料；組語版另以逐條指令比對當關卡（形式由 [長手寫組語本體的寫法](21-long-asm-body-encoding.md) 一起定）；C 版的功能等價可用 `proto_func_io_diff.java` 的真實輸入差分。全部手寫組語函式對齊後，要重跑 7800 cycles 的 `--stream` 並歸因剩下的鍵（試做時還有 23 鍵、+65 tick，集中在確認目標與選單關閉之後；另有一般 C 函式的 codegen 差異，例如原版 `fd2_tick_walk_step_footstep_sfx` 內嵌字串指令、重建版呼叫 CRT `memcpy`），再決定時序驗收的門檻。

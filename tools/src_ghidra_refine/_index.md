@@ -1,6 +1,6 @@
 # tools/src_ghidra_refine/ -- src/ 與 Ghidra 精煉的指令層列舉與歸類工具
 
-`proto_` 開頭的都是一次性試做腳本，用來驗證「指令層完整列舉 + 逐筆歸類 + 機械點名」、「以指令事實記錄位址來源」、「立即數依使用點分組歸類」與「函式級模擬差分」、「整局差分」、「城鎮到戰場差分」、「原版按鍵注入（autotype 競爭與依模擬時間送鍵）」、「重建版與原版的執行速度差異」的可行性；不是正式 pipeline。Java 腳本要複製到 Ghidra 的 `ghidra_scripts/` 目錄，再用 `run_ghidra_script` 執行。所有輸出寫到 `workspace/src_ghidra_refine/`。
+`proto_` 開頭的都是一次性試做腳本，用來驗證「指令層完整列舉 + 逐筆歸類 + 機械點名」、「以指令事實記錄位址來源」、「立即數依使用點分組歸類」與「函式級模擬差分」、「整局差分」、「城鎮到戰場差分」、「原版按鍵注入（autotype 競爭與依模擬時間送鍵）」、「重建版與原版的執行速度差異」、「手寫組語對齊」的可行性；不是正式 pipeline。Java 腳本要複製到 Ghidra 的 `ghidra_scripts/` 目錄，再用 `run_ghidra_script` 執行。所有輸出寫到 `workspace/src_ghidra_refine/`。
 
 | 檔案 | 用途 |
 |---|---|
@@ -47,10 +47,19 @@
 | `proto_keyinj_compare.py` | 比較多次 `proto_keyinj_run.py` 執行在指定送鍵數（排程靜置點）上的狀態：取各段結尾連續相同的快照為穩定狀態，回合數、結束碼、種子與完整 runtime_char 須逐 byte 相同 |
 | `proto_keyinj_grid.py` | 把一次 `proto_keyinj_run.py` 執行的快照畫面依 BIOS tick 排成縮圖，供判讀片頭等場景的時序（只排圖，不分類）→ `stall/<tag>_grid.png` |
 | `proto_speed_timeline.py` | 兩次 `proto_keyinj_run.py` 執行逐鍵並排：模式 0 列出去向或時刻不同的鍵與前後文（送入 tick、被讀走／清掉、延遲）；`--stream`（兩邊都用模式 1）把第 k 次讀鍵當第 k 個邏輯鍵，比較每鍵從前一鍵被讀走到自己被讀走的 tick 數（遊戲處理前一鍵的時間），印出不同的鍵與總差；只讀 TSR 緩衝區紀錄 |
-| `proto_speed_emu.java` | 在目前 program（原版或重建版）上，從 `proto_snapmap.py` 的快照執行指定函式，逐指令計數並歸到所屬函式：`REP` 字串指令的額外重複另計、I/O 埠當空操作計次、遇軟體中斷停止；指定的等待函式跳過並當畫格分界、指定的替身函式跳過、指定的停止函式結束執行 → 每格每函式的指令數與字串重複次數 TSV；只產生證據 |
+| `proto_speed_emu.java` | 在目前 program（原版或重建版）上，從 `proto_snapmap.py` 的快照執行指定函式，逐指令計數並歸到所屬函式：`REP` 字串指令的額外重複另計、I/O 埠當空操作計次、遇軟體中斷停止；指定的等待函式跳過並當畫格分界、指定的替身函式跳過、指定的停止函式結束執行 → 每格每函式的指令數與字串重複次數 TSV；可另列要逐次記錄的函式與每個參數的指紋方式（取值、雜湊指向的 256／1024 bytes、忽略），每次呼叫的指令數、字串重複次數與指紋寫到 `<out>.calls`；只產生證據 |
 | `proto_snap_timing.py` | 讀 `tools/fd2_diff/run_original.py` 的執行：每張快照的模擬時刻減主機時刻（BIOS tick 對快照檔時間）、BIOS 鍵盤緩衝區 head／tail、8042 傳送環內容，並排出畫面縮圖，用來判斷 autotype 按鍵落在模擬時間的哪裡 |
 | `proto_build_cov.py` | `build`：涵蓋率版的正式建置（`tools/fd2_build/build_fd2.py` 的流程，輸出改到 `covexe/`，`wcc386 -ep` 加 `tools/fd2_diff/make_pro_obj.py` 的 `fd2cov.obj` 與 link map，src/ 不改）；`read --tag ...`：從各執行的最後一張快照讀出執行中映像裡的涵蓋率位元圖，以 map 對回進入過的遊戲函式，印出個數與聯集，並把名單寫成 `stall/<tag>/cov_funcs.txt` |
 | `proto_cov_map.py` | 覆蓋率版 replay（`build_replay.py --cov`）的 `COV.BIN` → 以 link map 與參考函式的執行時位址對回進入過的遊戲函式名（可合併多次執行） |
 | `proto_imm_uses.java` | 立即數全集逐筆查證據（不做語意判斷）：LE fixup（Ghidra relocation）蓋住即為位址；指令層事實類別（堆疊調整、`__CHK` 堆疊大小、位移指令、`RET n`）；其餘找使用點（`PUSH` 模擬堆疊深度到消耗它的 CALL 並與反編譯器交叉檢查、high p-code 同址或後兩條指令的常數 op、`MOV reg,imm` 追第一個讀取者、摺疊時退回同類 op 的主體），並輸出主體之間的值流向邊 → `imm/imm_uses.tsv`、`imm/edges.tsv` |
 | `proto_imm_groups.py` | 讀上一支的輸出，只做量測：頂層切分、依（類別, 主體）分組與涵蓋率、值域合併與有方向的欄位連結（排除無身分主體）、使用樣態分桶、常數種類規模粗估（名稱與值域比對，不是歸類） → `imm/groups.tsv`、`imm/domains.tsv`，報告印到 stdout |
-| `proto_asmalign_probe.py` | 手寫組語對齊方式的編譯器實測：沿用 `tools/fd2_build/build_fd2.py` 的 `CF` 旗標，在 DOSBox-X（silent）裡以 wcc386 編譯探測案例（src/ 檔以唯讀方式編譯，另附 `-DFD2_ASM_PRIMITIVES` 等額外旗標；或由腳本內文字產生的測試檔），再以 host WDISASM 反組譯各 `.obj`：memset／memcpy 在預設、`#pragma intrinsic`、`-oi`、`-ox` 下的展開，`#pragma aux` 包裝函式的程式碼，以及整個函式本體寫成 aux（含助記碼、byte 常數、`db` 三種編碼）的結果 → `asmalign/gen|obj|out|dis/`；可用案例名只跑部分案例；只產生證據 |
+| `proto_asmalign_probe.py` | 手寫組語對齊方式的編譯器實測：沿用 `tools/fd2_build/build_fd2.py` 的 `CF` 旗標，在 DOSBox-X（silent）裡以 wcc386 編譯探測案例（src/ 檔以唯讀方式編譯，另附 `-DFD2_ASM_PRIMITIVES` 等額外旗標；或由腳本內文字產生的測試檔），再以 host WDISASM 反組譯各 `.obj`：memset／memcpy 在預設、`#pragma intrinsic`、`-oi`、`-ox` 下的展開，`#pragma aux` 包裝函式的程式碼，整個函式本體寫成 aux（含助記碼、byte 常數、`db` 三種編碼）的結果，以及 aux 內引用全域符號、全域表的間接呼叫、函式宣告的 `modify` 集合、往前的遠距離條件跳躍、單一區段的 byte 上限 → `asmalign/gen|obj|out|dis/`；可用案例名只跑部分案例；只產生證據 |
+| `proto_asmalign_build.py` | 手寫組語對齊的試做建置：把 src/ 複製到 `asmalign/src_<變體>/`，在複本裡把目標函式包成 `#ifdef FD2_PORTABLE_C`（現有 C）／`#else`（從原版轉寫、整個本體的 aux，超過區段上限的拆段、跨段跳躍以 `db` 寫原版位移），加入 `protos.h` 的 `modify` 宣告，再以 `build_fd2.py`（`asm`／`c` 變體，附 map）或 `build_replay.py --cov`（`--replay-flags`）建置 → `asmalign/build_<變體>/out/`；src/ 不動 |
+| `proto_asmalign_insncmp.java` | 在目前 program（原版或攤平匯入的重建版）輸出指定函式的每條指令：相對入口的位移、長度、Ghidra 的指令文字（記憶體區塊內的位址換成「最近標籤+位移」、函式內目標換成相對位移）與 bytes → TSV |
+| `proto_asmalign_insncmp.py` | 逐函式、逐條比較上一支的兩份輸出（原版對重建版）：位移、長度、正規化文字必須相同，bytes 不同只計數；列出每個不同與多出的指令 |
+| `proto_snap_symdiff.py` | 比較兩個執行檔各自快照中所有共同 `data_fd2_` 全域的內容（範圍到下一個符號），列出不同的符號與前 16 bytes；指標值本來就會不同，由讀者判斷 |
+| `proto_speed_calls_cmp.py` | 比較兩份 `proto_speed_emu.java` 逐次呼叫紀錄：同一函式、同一指紋的呼叫在兩邊必須各只有一種計數且相等；只出現在一邊的指紋列出（輸入不同，不算計數錯） |
+| `proto_ani_decode_emu.java` | 片頭等 ANI 動畫的解碼計數：讀真實 `ANI.DAT` 指定動畫的每一格，照播放流程設好目標全域、把該格資料寫進快照的空閒記憶體，只模擬 `fd2_ani_decoder_decode_frame_bytes`，逐格記錄每函式的指令數與字串重複次數，以及畫面 64000 bytes 與調色盤 768 bytes 的雜湊 |
+| `proto_func_io_cases.py` | 由原版一格畫格的逐次呼叫紀錄（參數取值）與真實 `FD2.SAV` 產生函式輸入輸出差分的案例：各來源指標背後的 bytes 從原版快照複製出來、目的地改到清零的暫存區，RLE 精靈另跑另外兩種調色盤模式 → `asmalign/io/cases.tsv` 與輸入檔 |
+| `proto_func_io_diff.java` | 在目前 program 上逐案例從快照 RAM 重新開始，把同一份輸入 bytes 放在相同位址後呼叫函式一次，記錄狀態、EAX、callee-saved 暫存器是否保留、ESP 變化、輸出區塊雜湊、指定全域的內容與指令數 |
+| `proto_func_io_cmp.py` | 逐案例比較兩份上一支的輸出（原版對一個重建版變體），列出每個不同的欄位（指令數只印不比） |

@@ -32,6 +32,7 @@ Label: wayfinder:map
 - [全集加入堆疊存取 key 與框架位移證據](issues/16-universe-stack-keys-and-frame-offsets.md)：可行。`S:` key 以「運算元自己的位址 varnode 被 LOAD／STORE 使用」的指令事實產生（4392 筆，與普查逐筆一致），全集 29307 筆；框架位移以獨立 ESP 推算為準，Ghidra 的 `CallDepthChangeInfo` 深度與它全部相同，但存下的 stack reference 缺 559 筆、帶索引的 32 筆是錯的；間接呼叫依 fixup 目標全是 `RET` 取清除量 0；13 個片段帶著框架被進入、26 個尾端 `JMP` 有 Ghidra flow override；8 個函式 239 筆 `S:` 已逐筆歸類，約 360 token／筆；堆疊實體可能只以 `MOV reg,ESP` 取位址而沒有 key。
 - [重建版與原版的執行速度差異](issues/18-rebuild-speed-difference.md)：重建版系統性變慢，主因是原版手寫組語繪圖函式（`REP STOSB`／`MOVSB`）改寫成逐像素 C 迴圈，戰場每 tick 重繪指令數約 2.6 倍；固定 20000／7800 cycles 下第 0 章 12 個行動累積慢 1.5%／7.4%，狀態仍逐 byte 相同；時序要列入驗收，量測用快照上的逐函式指令計數（指令數與字串重複次數分別比）加邏輯按鍵流的每鍵處理時間差分；對齊方式另開票決定。
 - [手寫組語函式的時序對齊方式](issues/19-handwritten-asm-timing-alignment.md)：手寫組語函式一律對齊、不另判時序敏感度；預設編整個本體寫成 `#pragma aux` 的內嵌組語（指令逐條等於原版、助記碼不求 byte 相同、拿掉 `__CHK`），可攜 C 版保留、加 `FD2_PORTABLE_C` 才編；組語版以逐函式指令數與字串重複次數分別相等驗收，C 版以函式級模擬差分驗證；`memset`／`memcpy` 內建展開對不齊、9.5a 沒有組譯器；決定記在 `docs/adr/0001`，計數與時序的可行性另由 [手寫組語對齊的可行性試做](issues/20-handwritten-asm-alignment-prototype.md) 驗證。
+- [手寫組語對齊的可行性試做](issues/20-handwritten-asm-alignment-prototype.md)：可行。16 個函式（含整組 ANI 解碼、`fd2_tile_blit_24x24_remap`）的組語版與原版逐條相同，相同輸入下每次呼叫的計數等於原版，走路一步回到 19 tick，片頭解碼計數與輸出相同、C 版 4.7 倍證實第 18 張的推論；C 版以真實輸入差分確認功能等價；改寫 EBX 的函式宣告 `modify [eax ebx ecx edx]`；9.5a 的 aux 區段 127 bytes 上限（可能靜默截斷）、往前條件跳躍只有短跳、同檔尾段合併使逐條比對必須是關卡，長本體寫法另開 [長手寫組語本體的寫法](issues/21-long-asm-body-encoding.md)；剩下 23 個時序鍵交給第 09 張。
 
 ## Not yet specified
 

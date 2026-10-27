@@ -96,7 +96,9 @@ C 分支。三函數 cluster 另在 `#ifdef FD2_ASM_PRIMITIVES` 下保留與原�
 `fd2_rle_blit_sprite` 從 4280 + 2546 變成 20535 + 0；走路動畫每格同比例變慢。畫格以 BIOS tick 為節拍，
 重繪變慢會延後畫格相位、超過一個 tick 的預算時每格多佔一個 tick：同一串輸入在固定 20000 cycles 下
 整段慢約 1.5%，7800 cycles 下慢約 7.4%（走路一步 19 → 25 tick），遊戲狀態仍與原版逐 byte 相同。
-片頭 ANI 動畫（解碼函式同樣由手寫組語改成 C）也較晚結束。
+片頭 ANI 動畫也較晚結束：解碼函式同樣由手寫組語改成 C（改用 CRT `memcpy`／`memset` 與逐 byte 迴圈），
+以真實 `ANI.DAT` 的片頭 51 格逐格模擬解碼，原版 1,381,903 條指令 + 441,897 次字串重複，C 分支 6,459,514 條
++ 146,667 次，兩者輸出逐格相同。
 
 對齊方式已定案為內嵌組語，見 `../../docs/adr/0001-handwritten-asm-functions-as-inline-asm.md`；
 上述可攜 C 預設分支與 `FD2_ASM_PRIMITIVES` 是 src/ 目前的狀態，尚未依該決定改寫。

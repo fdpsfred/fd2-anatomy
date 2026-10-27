@@ -237,6 +237,125 @@ void fd2_save_crypt_buffer(uint32 buf, uint32 size)
 }
 """
 
+# Global-symbol operands inside a #pragma aux body: every form the RLE blit
+# and the ANI decoder cluster use on their globals (word store/reload/DEC,
+# dword load, MOVZX word, indirect CALL through a table indexed by EBX).
+SYMREF = r"""
+#include "types.h"
+uint16 g_w16;
+uint16 g_h16;
+uint32 g_d32;
+void (*g_tbl[4])(void);
+extern void symref_body(void);
+#pragma aux symref_body = \
+    "mov g_w16,ax"                  \
+    "mov word ptr g_h16,ax"         \
+    "mov bx,word ptr g_w16"         \
+    "dec word ptr g_h16"            \
+    "mov edi,dword ptr g_d32"       \
+    "movzx ebx,word ptr g_w16"      \
+    "call dword ptr [ebx+g_tbl]"    \
+    modify [eax ebx ecx edx edi];
+#pragma off (check_stack)
+void symref_probe(void)
+{
+    symref_body();
+}
+"""
+
+# EBX-clobbering checksum: the function itself declared with
+# "#pragma aux <fn> modify [...]" (the variants below), body = whole-body aux
+# that clobbers EBX, plus a caller that keeps values live across the call so
+# the listing shows whether wcc386 still relies on EBX (or ECX/EDX) after it.
+CHKMOD = r"""
+#include "types.h"
+uint32 fd2_save_compute_checksum(uint32 buf, uint32 size);
+%(decl)s
+extern uint32 chk_body(void);
+#pragma aux chk_body = \
+    "push ebp"            \
+    "mov ebp,esp"         \
+    "push esi"            \
+    "push edi"            \
+    "mov esi,[ebp+8]"     \
+    "mov edi,esi"         \
+    "mov ecx,[ebp+0ch]"   \
+    "sub ecx,4"           \
+    "xor ebx,ebx"         \
+    "xor eax,eax"         \
+    "L1: lodsb"           \
+    "add ebx,eax"         \
+    "loop L1"             \
+    "mov eax,ebx"         \
+    "pop edi"             \
+    "pop esi"             \
+    "pop ebp"             \
+    value [eax]           \
+    modify [eax ebx ecx edx];
+#pragma off (check_stack)
+uint32 fd2_save_compute_checksum(uint32 buf, uint32 size)
+{
+    return chk_body();
+}
+#pragma on (check_stack)
+uint32 chk_caller(uint32 *p, uint32 n)
+{
+    uint32 a, b, c, d, e, r;
+    a = p[0] * 3; b = p[1] * 5; c = p[2] + 7; d = p[3] ^ 9; e = p[4] - 11;
+    r = fd2_save_compute_checksum((uint32)p, n);
+    return r + a + b + c + d + e + p[5];
+}
+"""
+
+# Indirect CALL through a global table indexed by a register: one syntax per
+# case, so each error / encoding is attributable.
+TBLCALL = r"""
+#include "types.h"
+void (*g_tbl[4])(void);
+extern void tbl_body(void);
+#pragma aux tbl_body =     "%(ins)s"                 modify [eax ebx ecx edx];
+#pragma off (check_stack)
+void tbl_probe(void)
+{
+    tbl_body();
+}
+"""
+
+# Forward conditional jump farther than a short displacement (the RLE blit's JA to its
+# translucent path, 0xF0 bytes ahead): one syntax per case. %(pad)s = 130 NOPs.
+NEARJCC = r"""
+#include "types.h"
+extern void nj_body(void);
+#pragma aux nj_body = \
+    "%(ins)s"             \
+%(pad)s
+    "Lfar: inc eax"        \
+    modify [eax];
+#pragma off (check_stack)
+void nj_probe(void)
+{
+    nj_body();
+}
+"""
+NJPAD = "\n".join(['    "nop"                 \\'] * 130)
+
+# Code-byte limit of one #pragma aux burst: N one-byte NOPs.
+NOPS = r"""
+#include "types.h"
+extern void nops_body(void);
+#pragma aux nops_body = \
+%(pad)s
+    modify [eax];
+void nops_probe(void)
+{
+    nops_body();
+}
+"""
+
+
+def nops(n):
+    return NOPS % {"pad": "\n".join(['    "nop" \\'] * n)}
+
 INTR = "#pragma intrinsic(memset, memcpy)"
 
 # Encoding variants. The Watcom inline assembler encodes reg,reg forms with
@@ -304,6 +423,24 @@ CASES = {
     "remapdb":   ("gen", reencode(WHOLE_REMAP, "db"), ""),
     "chkdb":     ("gen", reencode(WHOLE_CHK, "db"), ""),
     "cryptdb":   ("gen", reencode(WHOLE_CRYPT, "db"), ""),
+    "symref":    ("gen", SYMREF, ""),
+    "tbl1":      ("gen", TBLCALL % {"ins": "call dword ptr g_tbl[ebx]"}, ""),
+    "tbl2":      ("gen", TBLCALL % {"ins": "call dword ptr [ebx+g_tbl]"}, ""),
+    "tbl3":      ("gen", TBLCALL % {"ins": "call g_tbl[ebx]"}, ""),
+    "tbl4":      ("gen", TBLCALL % {"ins": "mov eax,dword ptr g_tbl[ebx]"}, ""),
+    "tbl5":      ("gen", TBLCALL % {"ins": "call dword ptr g_tbl"}, ""),
+    "tbl6":      ("gen", TBLCALL % {"ins": "mov eax,offset g_tbl"}, ""),
+    "nj1":       ("gen", NEARJCC % {"ins": "ja near Lfar", "pad": NJPAD}, ""),
+    "nj2":       ("gen", NEARJCC % {"ins": "ja near ptr Lfar", "pad": NJPAD}, ""),
+    "nj3":       ("gen", NEARJCC % {"ins": "ja Lfar", "pad": NJPAD}, ""),
+    "nop112":    ("gen", nops(112), ""),
+    "nop127":    ("gen", nops(127), ""),
+    "nop128":    ("gen", nops(128), ""),
+    "nop129":    ("gen", nops(129), ""),
+    "nop255":    ("gen", nops(255), ""),
+    "chknone":   ("gen", CHKMOD % {"decl": ""}, ""),
+    "chkmodb":   ("gen", CHKMOD % {"decl": "#pragma aux fd2_save_compute_checksum modify [ebx];"}, ""),
+    "chkmoda":   ("gen", CHKMOD % {"decl": "#pragma aux fd2_save_compute_checksum modify [eax ebx ecx edx];"}, ""),
 }
 
 

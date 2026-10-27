@@ -21,7 +21,7 @@
 // leave out; listed in the output so the exclusion is explicit). Stop (';' list): reaching
 // the entry of one of these ends the run with status "stop:<name>".
 // args: <prefix> <function> <out.tsv> <maxSteps> <args hex,...|-> <markers|-> <stubs|-> <stop|->
-//       [patch SYM+OFF=HEX;...|-]
+//       [patch SYM+OFF=HEX;...|-] [per-call log fn=KINDS;...|-  (-> <out.tsv>.calls)]
 // Output TSV: '#' header lines (status, per-frame totals), then per frame and function:
 //   frame  function  ins  rep
 import ghidra.app.script.GhidraScript;
@@ -70,6 +70,12 @@ public class ProtoSpeedEmu extends GhidraScript {
     if (pop < 0) throw new RuntimeException(f.getName() + ": no RET");
     return pop;
   }
+  long rd(EmulatorHelper emu, long addr, int n) {
+    byte[] b = emu.readMemory(sp.getAddress(addr), n);
+    long v = 0;
+    for (int i = n - 1; i >= 0; i--) v = v << 8 | (b[i] & 0xffL);
+    return v;
+  }
   byte[] hex(String h) {
     byte[] b = new byte[h.length() / 2];
     for (int i = 0; i < b.length; i++) b[i] = (byte) Integer.parseInt(h.substring(2 * i, 2 * i + 2), 16);
@@ -82,6 +88,11 @@ public class ProtoSpeedEmu extends GhidraScript {
     long maxSteps = Long.parseLong(a[3]);
     String argSpec = a[4], markSpec = a[5], stubSpec = a[6], stopSpec = a[7];
     String patchSpec = a.length > 8 ? a[8] : "-";
+    // per-call log (a[9], optional): "fn=KINDS;fn=KINDS", one KIND letter per stack argument:
+    // v = value, p / P = FNV hash of the 256 / 1024 bytes it points to, x = ignored (e.g. a destination
+    // pointer whose value differs between executables). Every call of fn (entry .. return to
+    // the caller with the stack popped back) is logged with its fingerprint, ins and rep.
+    String callSpec = a.length > 9 ? a[9] : "-";
     sp = currentProgram.getAddressFactory().getDefaultAddressSpace();
     st = currentProgram.getSymbolTable();
     FunctionManager fm = currentProgram.getFunctionManager();
@@ -153,6 +164,15 @@ public class ProtoSpeedEmu extends GhidraScript {
     Map<Long, String> fnCache = new HashMap<>();
     Map<Long, Boolean> repCache = new HashMap<>();
     Map<String, Long> stubCalls = new TreeMap<>();
+    Map<Long, String[]> tracked = new HashMap<>();     // runtime entry -> {name, kinds}
+    if (!callSpec.equals("-")) for (String t : callSpec.split(";")) {
+      String[] kv = t.split("=");
+      tracked.put(rt(sym(kv[0])), new String[]{kv[0], kv.length > 1 ? kv[1] : ""});
+    }
+    Deque<Object[]> open = new ArrayDeque<>();          // {name, fp, retAddr, espAfter, ins0, rep0}
+    List<String> callLog = new ArrayList<>();
+    final long[] tot = new long[2];
+    Map<String, Integer> callSeq = new HashMap<>();
     String status = "ok";
     long steps = 0, prevPc = -1;
     long t0 = System.currentTimeMillis();
@@ -160,6 +180,31 @@ public class ProtoSpeedEmu extends GhidraScript {
       while (true) {
         long pc = emu.getExecutionAddress().getOffset();
         if (pc == sentinel.getOffset()) break;
+        while (!open.isEmpty() && pc == (Long) open.peek()[2]
+               && emu.readRegister("ESP").longValue() == (Long) open.peek()[3]) {
+          Object[] o = open.pop();
+          int seq = callSeq.merge((String) o[0], 1, Integer::sum) - 1;
+          callLog.add(o[0] + "\t" + seq + "\t" + (frames.size() - 1) + "\t" + o[1] + "\t"
+                      + (tot[0] - (Long) o[4]) + "\t" + (tot[1] - (Long) o[5]));
+        }
+        String[] tk = tracked.get(pc);
+        if (tk != null) {
+          long esp = emu.readRegister("ESP").longValue();
+          StringBuilder fp = new StringBuilder();
+          for (int i = 0; i < tk[1].length(); i++) {
+            long v = rd(emu, esp + 4 + 4 * i, 4);
+            char k = tk[1].charAt(i);
+            if (i > 0) fp.append(',');
+            if (k == 'v') fp.append(Long.toHexString(v));
+            else if (k == 'p' || k == 'P') {
+              byte[] d = emu.readMemory(sp.getAddress(v), k == 'p' ? 256 : 1024);
+              long h = 0xcbf29ce484222325L;
+              for (byte b : d) { h ^= (b & 0xff); h *= 0x100000001b3L; }
+              fp.append("#").append(Long.toHexString(h));
+            } else fp.append("x");
+          }
+          open.push(new Object[]{tk[0], fp.toString(), rd(emu, esp, 4), esp + 4, tot[0], tot[1]});
+        }
         Object[] spc = special.get(pc);
         if (spc != null) {
           int kind = (Integer) spc[2];
@@ -186,7 +231,7 @@ public class ProtoSpeedEmu extends GhidraScript {
           return in != null && in.toString().contains("REP");
         });
         long[] c = frames.get(frames.size() - 1).computeIfAbsent(name, k -> new long[2]);
-        if (isRep && pc == prevPc) c[1]++; else c[0]++;
+        if (isRep && pc == prevPc) { c[1]++; tot[1]++; } else { c[0]++; tot[0]++; }
         prevPc = pc;
         if (!emu.step(monitor)) { status = "fault@" + Long.toHexString(pc) + ":" + emu.getLastError(); break; }
         steps++;
@@ -208,6 +253,13 @@ public class ProtoSpeedEmu extends GhidraScript {
     for (int i = 0; i < frames.size(); i++)
       for (Map.Entry<String, long[]> e : frames.get(i).entrySet())
         sb.append(i).append('\t').append(e.getKey()).append('\t').append(e.getValue()[0]).append('\t').append(e.getValue()[1]).append('\n');
+    if (!tracked.isEmpty()) {
+      StringBuilder cl = new StringBuilder("# function\tseq\tframe\tfingerprint\tins\trep\n");
+      for (String l : callLog) cl.append(l).append('\n');
+      for (Object[] o : open) cl.append("# still open: ").append(o[0]).append('\n');
+      Files.write(Paths.get(out + ".calls"), cl.toString().getBytes());
+      sb.append("# per-call log: ").append(callLog.size()).append(" calls -> ").append(out).append(".calls\n");
+    }
     Files.write(Paths.get(out), sb.toString().getBytes());
     for (String l : sb.toString().split("\n")) if (l.startsWith("#")) println(l);
     emu.dispose();
