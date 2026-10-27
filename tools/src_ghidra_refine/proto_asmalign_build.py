@@ -17,9 +17,12 @@ instruction; whether they match is checked afterwards (proto_asmalign_insncmp.ja
 assumed here.
 
 Output: workspace/src_ghidra_refine/asmalign/build_<variant>/out/{FD2.EXE,FD2.LE,fd2.map}
-Usage : python tools/src_ghidra_refine/proto_asmalign_build.py asm|c [--replay-flags]
+Usage : python tools/src_ghidra_refine/proto_asmalign_build.py asm|c [--replay-flags] [--merge-rle]
         --replay-flags: build with tools/fd2_play/build_replay.py's CF (+ -ep -DFD2_COV, the
         longest flag set) instead, to check the switch fits that build's command line too.
+        --merge-rle: keep row_decode_rle's asm version in anim/anidec.c next to
+        palette_load_rle's (no OWN_FILE move), so wcc386's tail merge happens; output
+        suffix _merge (input for proto_asmalign_insncmp_cs.py flow's tail-merge records).
 """
 import re
 import shutil
@@ -322,7 +325,7 @@ def build_edits():
     for i, (n, body) in enumerate(ANI.items()):
         text = aux("ani_body_%d" % i, body, ANI_MOD) + "\n" + \
             asm_def("void %s(void)" % n, "ani_body_%d" % i)
-        if n in OWN_FILE:
+        if n in OWN_FILE and "--merge-rle" not in sys.argv:
             NEW_FILES[OWN_FILE[n]] = (
                 '#include "types.h"\n#include "consts.h"\n#include "globals.h"\n'
                 '#include "protos.h"\n#ifndef FD2_PORTABLE_C\n'
@@ -371,7 +374,7 @@ def main():
     variant = sys.argv[1]
     replay = "--replay-flags" in sys.argv
     assert variant in ("asm", "c")
-    tag = variant + ("_nopal" if "--no-palremap" in sys.argv else "") + ("_replay" if replay else "")
+    tag = variant + ("_nopal" if "--no-palremap" in sys.argv else "") +         ("_merge" if "--merge-rle" in sys.argv else "") + ("_replay" if replay else "")
     src = WS / ("src_" + tag)
     if src.exists():
         shutil.rmtree(src)

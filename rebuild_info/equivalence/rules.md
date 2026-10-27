@@ -79,8 +79,10 @@ CRT call form。實作見 `src/anim/anisummn.c`、`src/gfx/rndscene.c`、`src/sp
 ### 手寫組語函數
 
 原版有少數 game-logic 函數不是 wcc386 編譯的 C。辨識特徵＝無 `PUSH n / CALL __CHK`
-stack-probe prologue（wcc386 編譯的 FD2 C 必有），且用字串指令 / 硬體 ROL 慣用法（wcc386
-9.5a 從可攜 C 的任何旗標組合都產不出 LODSB/STOSB/LOOP 形式，恆為 MOVZX/DEC/JNE）。
+stack-probe prologue（wcc386 編譯的 FD2 C 必有），再由判斷者逐一讀 asm 確認不是編譯器產生的；
+多數用字串指令 / 硬體 ROL 慣用法（wcc386 9.5a 從可攜 C 的任何旗標組合都產不出 LODSB/STOSB/LOOP
+形式，恆為 MOVZX/DEC/JNE），但尋路、表格取值等函數沒有這些指令，寫法也不像 wcc386 的產出（推論為手寫組語，由判斷者逐一確認）。全部位於兩個位址
+連續的 cluster：ANI 解碼段，以及從 `0x4DB84` 到程式結尾的最末段（該段每個函數都沒有 `__CHK`）。
 
 這些函數（位址連續 cluster：`0x4DB9C` palette remap、`0x4DBB9` save checksum、`0x4DBD8`
 save crypt，以及 RLE blitter 家族）一律以可攜 C emit 維持 Layer-2 功能等價，建置預設走這條

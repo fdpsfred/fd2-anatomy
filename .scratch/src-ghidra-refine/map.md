@@ -33,6 +33,7 @@ Label: wayfinder:map
 - [重建版與原版的執行速度差異](issues/18-rebuild-speed-difference.md)：重建版系統性變慢，主因是原版手寫組語繪圖函式（`REP STOSB`／`MOVSB`）改寫成逐像素 C 迴圈，戰場每 tick 重繪指令數約 2.6 倍；固定 20000／7800 cycles 下第 0 章 12 個行動累積慢 1.5%／7.4%，狀態仍逐 byte 相同；時序要列入驗收，量測用快照上的逐函式指令計數（指令數與字串重複次數分別比）加邏輯按鍵流的每鍵處理時間差分；對齊方式另開票決定。
 - [手寫組語函式的時序對齊方式](issues/19-handwritten-asm-timing-alignment.md)：手寫組語函式一律對齊、不另判時序敏感度；預設編整個本體寫成 `#pragma aux` 的內嵌組語（指令逐條等於原版、助記碼不求 byte 相同、拿掉 `__CHK`），可攜 C 版保留、加 `FD2_PORTABLE_C` 才編；組語版以逐函式指令數與字串重複次數分別相等驗收，C 版以函式級模擬差分驗證；`memset`／`memcpy` 內建展開對不齊、9.5a 沒有組譯器；決定記在 `docs/adr/0001`，計數與時序的可行性另由 [手寫組語對齊的可行性試做](issues/20-handwritten-asm-alignment-prototype.md) 驗證。
 - [手寫組語對齊的可行性試做](issues/20-handwritten-asm-alignment-prototype.md)：可行。16 個函式（含整組 ANI 解碼、`fd2_tile_blit_24x24_remap`）的組語版與原版逐條相同，相同輸入下每次呼叫的計數等於原版，走路一步回到 19 tick，片頭解碼計數與輸出相同、C 版 4.7 倍證實第 18 張的推論；C 版以真實輸入差分確認功能等價；改寫 EBX 的函式宣告 `modify [eax ebx ecx edx]`；9.5a 的 aux 區段 127 bytes 上限（可能靜默截斷）、往前條件跳躍只有短跳、同檔尾段合併使逐條比對必須是關卡，長本體寫法另開 [長手寫組語本體的寫法](issues/21-long-asm-body-encoding.md)；剩下 23 個時序鍵交給第 09 張。
+- [長手寫組語本體的寫法](issues/21-long-asm-body-encoding.md)：維持手寫「aux 分段 + `db` 跳躍」，不用其他組譯器、不由腳本產生；區段長度上限、註解與標籤寫法、尾段合併條件都已實測成規則；尾段合併不為關卡分檔，關卡改為 capstone、以 bytes 判定、沿控制流比對實際執行的指令序列，版面差異（合併的 `JMP`、走不到的 bytes）須與判斷者附 asm 理由的例外紀錄吻合，每次改動 src/ 後的建置都跑；「手寫組語函式」範圍擴大為所有沒有 `__CHK` 開頭、經判斷者確認的遊戲函式（候選約 66 個）；ADR 0001 已修訂，第 20 張 16 個函式中 2 個多一個走不到的 `RET`。
 
 ## Not yet specified
 
