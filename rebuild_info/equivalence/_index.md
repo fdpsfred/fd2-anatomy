@@ -16,7 +16,8 @@ Layer 3（byte-exact）。
 - `watcom_abi.md` — Watcom 32-bit ABI 結論：三種 calling convention 差異、`__CHK`
   stack-probe 機制、Ghidra 堆疊框架資訊的可信度（ESP 深度可信、stack reference 不可當框架位移、
   間接呼叫清除量）、disasm signal-based 的 cc 判斷規則、function-pointer dispatch
-  callee 的 signature 推導、shared epilogue / out-of-line tail fragment 完整清單。
+  callee 的 signature 推導、shared epilogue / out-of-line tail fragment 完整清單、型別版面與常數的
+  codegen（enum 大小、bitfield、奇數位移欄位、`offsetof`、匿名 union、`const` 全域不摺成立即數）。
 
 ## 全程式 call graph
 

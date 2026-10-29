@@ -1,6 +1,6 @@
 # tools/src_ghidra_refine/ -- src/ 與 Ghidra 精煉的指令層列舉與歸類工具
 
-`proto_` 開頭的都是一次性試做腳本，用來驗證「指令層完整列舉 + 逐筆歸類 + 機械點名」、「以指令事實記錄位址來源」、「立即數依使用點分組歸類」與「函式級模擬差分」、「整局差分」、「城鎮到戰場差分」、「原版按鍵注入（autotype 競爭與依模擬時間送鍵）」、「重建版與原版的執行速度差異」、「手寫組語對齊」的可行性；不是正式 pipeline。Java 腳本要複製到 Ghidra 的 `ghidra_scripts/` 目錄，再用 `run_ghidra_script` 執行。所有輸出寫到 `workspace/src_ghidra_refine/`。
+`proto_` 開頭的都是一次性試做腳本，用來驗證「指令層完整列舉 + 逐筆歸類 + 機械點名」、「以指令事實記錄位址來源」、「立即數依使用點分組歸類」與「函式級模擬差分」、「整局差分」、「城鎮到戰場差分」、「原版按鍵注入（autotype 競爭與依模擬時間送鍵）」、「重建版與原版的執行速度差異」、「手寫組語對齊」的可行性，以及 Watcom 9.5a 對型別寫法（enum、bitfield、匿名 union 等）的實際編譯行為；不是正式 pipeline。Java 腳本要複製到 Ghidra 的 `ghidra_scripts/` 目錄，再用 `run_ghidra_script` 執行。所有輸出寫到 `workspace/src_ghidra_refine/`。
 
 | 檔案 | 用途 |
 |---|---|
@@ -69,3 +69,5 @@
 | `proto_func_io_cases.py` | 由原版一格畫格的逐次呼叫紀錄（參數取值）與真實 `FD2.SAV` 產生函式輸入輸出差分的案例：各來源指標背後的 bytes 從原版快照複製出來、目的地改到清零的暫存區，RLE 精靈另跑另外兩種調色盤模式 → `asmalign/io/cases.tsv` 與輸入檔 |
 | `proto_func_io_diff.java` | 在目前 program 上逐案例從快照 RAM 重新開始，把同一份輸入 bytes 放在相同位址後呼叫函式一次，記錄狀態、EAX、callee-saved 暫存器是否保留、ESP 變化、輸出區塊雜湊、指定全域的內容與指令數 |
 | `proto_func_io_cmp.py` | 逐案例比較兩份上一支的輸出（原版對一個重建版變體），列出每個不同的欄位（指令數只印不比） |
+| `proto_watcom_probe.py` | 一次性試做：把 `proto_watcom_cases/` 的測試原始檔複製到 `workspace/src_ghidra_refine/watcom_probe/src/`，在 DOSBox-X（silent）內以 `build_fd2.py` 的正式旗標（加各變體的 `-d` 巨集與 `-ei`）編譯，用 host WDISASM 反組譯，另擷取 `wcc386` 不帶參數時的選項清單；成對變體（enum 欄位對 uint8 欄位、enum 常數對 `#define`、bitfield 對遮罩運算）逐函式逐指令比對並印出差異 |
+| `proto_watcom_cases/` | 上一支的測試原始檔：`T1ENUM.C` enum 大小與號性、`T2FIELD.C` pack(1) 結構的 enum 欄位、`T3BITF.C` bitfield 版面與單一 bit 讀寫、`T4ODD.C` 奇數位移的 word 欄位、`T5OFFS.C` `offsetof` 當常數運算式、`T6ANON.C`／`T6UNION.C`／`T6STRUC.C` 匿名 union／struct、`T7CONST.C` `static const` 陣列、`const` 全域與 enum 常數當 `case` |

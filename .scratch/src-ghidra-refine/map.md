@@ -34,12 +34,13 @@ Label: wayfinder:map
 - [手寫組語函式的時序對齊方式](issues/19-handwritten-asm-timing-alignment.md)：手寫組語函式一律對齊、不另判時序敏感度；預設編整個本體寫成 `#pragma aux` 的內嵌組語（指令逐條等於原版、助記碼不求 byte 相同、拿掉 `__CHK`），可攜 C 版保留、加 `FD2_PORTABLE_C` 才編；組語版以逐函式指令數與字串重複次數分別相等驗收，C 版以函式級模擬差分驗證；`memset`／`memcpy` 內建展開對不齊、9.5a 沒有組譯器；決定記在 `docs/adr/0001`，計數與時序的可行性另由 [手寫組語對齊的可行性試做](issues/20-handwritten-asm-alignment-prototype.md) 驗證。
 - [手寫組語對齊的可行性試做](issues/20-handwritten-asm-alignment-prototype.md)：可行。16 個函式（含整組 ANI 解碼、`fd2_tile_blit_24x24_remap`）的組語版與原版逐條相同，相同輸入下每次呼叫的計數等於原版，走路一步回到 19 tick，片頭解碼計數與輸出相同、C 版 4.7 倍證實第 18 張的推論；C 版以真實輸入差分確認功能等價；改寫 EBX 的函式宣告 `modify [eax ebx ecx edx]`；9.5a 的 aux 區段 127 bytes 上限（可能靜默截斷）、往前條件跳躍只有短跳、同檔尾段合併使逐條比對必須是關卡，長本體寫法另開 [長手寫組語本體的寫法](issues/21-long-asm-body-encoding.md)；剩下 23 個時序鍵交給第 09 張。
 - [長手寫組語本體的寫法](issues/21-long-asm-body-encoding.md)：維持手寫「aux 分段 + `db` 跳躍」，不用其他組譯器、不由腳本產生；區段長度上限、註解與標籤寫法、尾段合併條件都已實測成規則；尾段合併不為關卡分檔，關卡改為 capstone、以 bytes 判定、沿控制流比對實際執行的指令序列，版面差異（合併的 `JMP`、走不到的 bytes）須與判斷者附 asm 理由的例外紀錄吻合，每次改動 src/ 後的建置都跑；「手寫組語函式」範圍擴大為所有沒有 `__CHK` 開頭、經判斷者確認的遊戲函式（候選約 66 個）；ADR 0001 已修訂，第 20 張 16 個函式中 2 個多一個走不到的 `RET`。
+- [全域詞彙的寫法慣例與 header 組織](issues/08-vocabulary-conventions.md)：欄位、型別、參數在 src/ 與 Ghidra 同名、一律小寫底線；意義各異的 byte 區塊拆成具名欄位（隱藏的 16 位元欄位宣告成 `uint16`），同質記錄用記錄 struct 陣列，每個 struct 加 `offsetof`／`sizeof` 斷言；常數用具名 `enum`、儲存型別用固定寬度整數加註解、Ghidra 端套 enum 型別，旗標用遮罩不用 bitfield（[ADR 0002](../../docs/adr/0002-enum-names-fixed-width-storage.md)，9.5a enum 大小隨值域變動已實測）；欄位選擇器的呼叫端寫 `offsetof`；四個 header 全部依子系統拆分、總 header `fd2.h`、Ghidra category 一對一；決定紀錄只放判斷者的決定，封閉事實由點名腳本即時算出、不進紀錄，`target` 寫 src/ 的實際寫法並檢查識別字存在；詞彙補充請求全部由另一個 agent 審核。
 
 ## Not yet specified
 
 - 知識庫翻新的流程與驗收：逐條驗證的方法、各資料夾的處理順序、`tools/src_refine/data/src_issues.json` 23 筆 open issue（部分已過時）與 `open_issues.md` 的併入方式；`assets/proper_nouns.md` 的「src／知識庫既有寫法」欄（單位名互換、自創名稱、漏列、非名稱表正名的用字）是現成的修正清單。
 - Ghidra 中 src/ 沒有對應的資料（178 個 `data_fd2_` 字串與小陣列、518 個 `data_` 開頭 label）、Ghidra 資料定義的邊界缺陷（指標全域多半只定義成 1 byte `undefined`，932 筆直接存取超出；13 個直接存取 key 的範圍跨到另一個符號；陣列項目中段另有標籤的 65 個 key，見 [runtime_char 完整列舉與逐筆歸類試做](issues/02-runtime-char-enumeration-prototype.md) 第 6 節）與共用尾碼片段的處置方式（第 16 張確認帶著框架被進入的片段有 13 個，知識庫清單已補齊；另有 26 個尾端 `JMP` 被 Ghidra 設了 CALL_RETURN flow override）。
-- 全域詞彙設計本身的執行方式：逐資料物件套用 runtime_char 試做的列舉 + 歸類 + 點名流程（腳本產生證據：候選根、使用點、反編譯器欄位解析、延伸路徑；判斷者逐筆決定歸屬、型別與常數種類），以及判斷者如何在詞彙階段處理全域／欄位／回傳值的列舉設計，處理順序與 struct 重新設計的時機，待寫法慣例定案後才能具體化。
+- 全域詞彙設計本身的執行方式：逐資料物件套用 runtime_char 試做的列舉 + 歸類 + 點名流程（腳本產生證據：候選根、使用點、反編譯器欄位解析、延伸路徑；判斷者逐筆決定歸屬、型別與常數種類），以及判斷者如何在詞彙階段處理全域／欄位／回傳值的列舉設計、處理順序與 struct 重新設計的時機；寫法慣例已定案，剩下的取決於 [逐函式處理的執行編排](issues/10-execution-orchestration.md) 對「詞彙在何時、以多少證據定案」的決定。
 
 ## Out of scope
 
