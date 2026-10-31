@@ -30,3 +30,8 @@ Blocked by: 08, 09, 21
 - 手寫組語函式改寫時要沿用 [手寫組語對齊的可行性試做](20-handwritten-asm-alignment-prototype.md) 的事實：ANI 解碼（分派函式加 10 個處理函式）共用 ESI 游標，只能整組改寫；改寫 callee-saved 暫存器的函式在 `protos.h` 宣告 `modify [eax ebx ecx edx <其他>]`（只寫 `[ebx]` 不行）；第 0 章戰場的重繪大宗是 `fd2_tile_blit_24x24_remap`，對齊範圍要涵蓋它；C 版在 ANI `sparse_*`／`palette_load_run_pairs` 筆數為 0 時與原版不同（原版跑 2^32 次），要不要讓 C 版照原版行為由判斷者決定；原版以來源指標 0、`0xA0A0000`、`0xEE0070` 呼叫 `fd2_tile_blit_24x24_remap`（讀低位記憶體當圖塊、工作量隨 BIOS tick 變），找出傳入這些值的呼叫端並寫進該函式的註解與知識庫。
 - 手寫組語函式的範圍與寫法依 [長手寫組語本體的寫法](21-long-asm-body-encoding.md)：範圍是所有沒有 `__CHK` 開頭的遊戲函式（候選約 66 個，包含沒有字串指令的尋路與表格取值函式），由判斷者逐一讀 asm 確認；長本體依該票第 4 節的拆段、跳躍與註解規則手寫；關卡失敗時由判斷者決定改 src/ 或新增附 asm 理由的例外紀錄（agent 可自行新增）；尾段合併不為關卡分檔。
 - 依 [全域詞彙的寫法慣例與 header 組織](08-vocabulary-conventions.md) 落實的工作排在哪裡、由誰做：四個 header 依子系統拆分與總 header `fd2.h`、Ghidra `/fd2/<子系統>` category 與欄位改名（匈牙利式改小寫底線）、每個 struct 的 `offsetof`／`sizeof` 編譯期斷言、Ghidra 端套用指定大小的 enum 型別、點名腳本改成即時算出封閉事實並檢查 `named_const` 的 `target` 識別字存在、Ghidra 對齊腳本的 enum 對應規則，以及把寫法慣例寫進知識庫成為正式寫作規則；決定紀錄與詞彙補充請求在 repo 的存放位置，請求在平行作業中的序列化，以及審核 agent 的指派方式。
+- 依 [三層驗證的最終規格](09-verification-spec.md) 落實的工作排在哪裡、由誰做：
+  - 試做工具正式化：整局差分（送鍵 TSR、巨集、快照讀取、涵蓋率、依涵蓋名單挑案例）、函式級模擬差分、逐次呼叫計數、`tools/asm_align/` 的逐條比對關卡，以及改用 TSR 的 `tools/fd2_diff/run_original.py`；`rebuild_info/verification.md` 關卡表與 `rules.md` 時序規則的改寫。
+  - 完整案例集的里程碑怎麼切；每次改動 src/ 時各層與計數在什麼時點跑。
+  - 靜態 review 對照紀錄、第 2 層輸入清單、各種例外紀錄（暫存全域、非遊戲狀態的堆積區塊）的存放位置與格式。
+  - 「只做靜態 review」清單產生後交使用者過目的時點。
