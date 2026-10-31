@@ -38,14 +38,14 @@ Label: wayfinder:map
 - [三層驗證的最終規格](issues/09-verification-spec.md)：每個函式都做靜態 review（asm 切段對到 src/ 行、點名每條指令有段落）；整局差分執行過即算第 3 層，判斷者認定的計算類函式另做第 2 層，沒走到的列「只做靜態 review」清單不另補；戰場每章結束回合 + 兩個隨機巨集、城鎮到戰場每章一案加城鎮選單巨集，每次改動只跑涵蓋改動函式的最短案例組、完整集在里程碑跑；時序以手寫組語逐條比對（`tools/asm_align/`）與時序敏感 C 函式的逐次呼叫計數驗收，最後 7800 cycles 逐鍵歸因、不設數字門檻；差異由判斷者依 asm 判定，行為修正獨立 commit；CH01 新遊戲與城鎮選單另開 [CH01 新遊戲路徑與城鎮選單巨集的差分試做](issues/22-new-game-and-town-menu-differential-prototype.md)，計時快照另開 [待命快照重繪量差異的原因與計時用快照](issues/23-idle-frame-cost-discrepancy.md)。
 - [待命快照重繪量差異的原因與計時用快照](issues/23-idle-frame-cost-discrepancy.md)：第 20 張的「待命」快照其實停在片頭（送鍵用模式 0，讀檔沒發生），戰場指標全是 0，`remap` 從低位記憶體讀圖塊是錯誤狀態下模擬的假象，不是原版行為；遊戲中 `remap` 只畫移動範圍內的格子（每格 byte +3 marker 不是 `0xFF`），一般待命 30 章都不會呼叫；正式計時用 30 章「待命」與「`Esc` `Enter` 顯示移動範圍」兩種快照，每張使用前檢查章節、play-active、指標與 marker 數，時序敏感函式沒被呼叫到的由判斷者補拍狀態。
 - [CH01 新遊戲路徑與城鎮選單巨集的差分試做](issues/22-new-game-and-town-menu-differential-prototype.md)：兩塊都可行，各檢查點兩邊逐 byte 相同。CH01 排程是 `esc×6`、主選單靜置、`enter`，再接序章的 `enter×117`（兩邊探測都在第 124 鍵抵達）。城鎮巨集依 src/ 的輸入規則走 18 種「地點 × 服務」組合，隨機鍵不含 Esc、永遠不在出口按 Enter，以 `Esc×8` 退回地點選單，檢查點只設在地點選單上（城鎮裡只有它不抽亂數）；是／否確認框的眨眼計時會跨鍵累積，所以非 Enter 的隨機鍵最多連續 2 個。巨集比單純走出口多涵蓋 55 個函式，種子數不影響涵蓋，每章 1 個種子即可；CH07 改用讓 2 位隊員陣亡的衍生存檔，復活與轉職都實際完成，再多涵蓋 13 個函式；城鎮階段的事件旗標區塊與新遊戲名單 +0～+4 經 asm 判定為堆積殘值。
+- [逐函式處理的執行編排](issues/10-execution-orchestration.md)：分五階段——0 工具準備、1 全集逐筆歸類（由葉往根、中性寫法、只讀 Ghidra、workflow 平行）、2 以資料物件為單位設計詞彙（歸類完才設計，[ADR 0003](../../docs/adr/0003-classify-universe-before-vocabulary.md)；FD2.EXE 須不變或只有名稱不同）、3 逐函式改寫（worktree、排隊合併、合併後改 Ghidra、行為修正與可讀性改寫分開 commit、完整案例集在起點／每 100 個函式／結束時跑）、4 知識庫翻新；判斷者全由 agent 擔任，使用者過目三種清單；紀錄放 `rebuild_info/records/`；英文規定以中文對照表檢查腳本當關卡；第 17 張的欄位裁決併入第 2 階段。
 
 ## Not yet specified
 
-- 知識庫翻新的流程與驗收：逐條驗證的方法、各資料夾的處理順序、`tools/src_refine/data/src_issues.json` 23 筆 open issue（部分已過時）與 `open_issues.md` 的併入方式；`assets/proper_nouns.md` 的「src／知識庫既有寫法」欄（單位名互換、自創名稱、漏列、非名稱表正名的用字）是現成的修正清單。知識庫與工具文件以 chapter_id 稱章（如 `tests/saves/_index.md` 的「第 0 章」、0-based 檔名說明）的地方要改用章號。
-- Ghidra 中 src/ 沒有對應的資料（178 個 `data_fd2_` 字串與小陣列、518 個 `data_` 開頭 label）、Ghidra 資料定義的邊界缺陷（指標全域多半只定義成 1 byte `undefined`，932 筆直接存取超出；13 個直接存取 key 的範圍跨到另一個符號；陣列項目中段另有標籤的 65 個 key，見 [runtime_char 完整列舉與逐筆歸類試做](issues/02-runtime-char-enumeration-prototype.md) 第 6 節）與共用尾碼片段的處置方式（第 16 張確認帶著框架被進入的片段有 13 個，知識庫清單已補齊；另有 26 個尾端 `JMP` 被 Ghidra 設了 CALL_RETURN flow override）。
-- 全域詞彙設計本身的執行方式：逐資料物件套用 runtime_char 試做的列舉 + 歸類 + 點名流程（腳本產生證據：候選根、使用點、反編譯器欄位解析、延伸路徑；判斷者逐筆決定歸屬、型別與常數種類），以及判斷者如何在詞彙階段處理全域／欄位／回傳值的列舉設計、處理順序與 struct 重新設計的時機；寫法慣例已定案，剩下的取決於 [逐函式處理的執行編排](issues/10-execution-orchestration.md) 對「詞彙在何時、以多少證據定案」的決定。
+（目前沒有。知識庫翻新已成為 [知識庫翻新的流程與驗收](issues/25-kb-renewal-process.md)；Ghidra 中 src/ 沒有對應的資料與資料定義缺陷已成為 [Ghidra 中 src/ 沒有對應的資料與資料定義缺陷的處置](issues/24-ghidra-data-without-src.md)；共用尾碼片段的處置與全域詞彙設計的執行方式已由 [逐函式處理的執行編排](issues/10-execution-orchestration.md) 決定。）
 
 ## Out of scope
 
 - 為擴充內容而做的架構調整（例如章節資料驅動化、外掛點），留待真正開始擴充時另開地圖。
 - 修正原版執行檔本身的 bug（如敵人升級 bug）：一律保留原版行為，只在註解與知識庫標明。
+- [runtime_char +0x3C／+0x4E 欄位語意裁決](issues/17-runtime-char-field-verdict.md)：裁決要等全集歸類完，屬於執行階段的詞彙設計工作，不在規劃階段試做。

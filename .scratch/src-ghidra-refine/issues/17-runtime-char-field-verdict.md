@@ -1,7 +1,7 @@
 # runtime_char +0x3C／+0x4E 欄位語意裁決
 
 Type: prototype
-Status: open
+Status: out-of-scope
 Blocked by: 10, 16
 
 ## Question
@@ -16,3 +16,7 @@ Blocked by: 10, 16
 - 堆疊存取（`S:`）與實際寫入堆疊的 `M:`：runtime_char 有沒有堆疊實體，由判斷者歸類這些 key 時逐筆看到（見 [堆疊上的結構與陣列實體是否收進全集](15-stack-instances-in-universe.md)）。堆疊實體也可能只以 `MOV reg,ESP` 取位址傳給 callee，擁有者函式裡沒有任何 key、元素只在 callee 以 `M:` 被存取（實例見 [全集加入堆疊存取 key 與框架位移證據](16-universe-stack-keys-and-frame-offsets.md) 第 4 節的 `drops_buf`），所以要追到 callee 的 `M:` key 指回 caller 的堆疊。
 
 做法取決於 [逐函式處理的執行編排](10-execution-orchestration.md) 對「詞彙在何時、以多少證據定案」的決定。第 10 張決定後再看這張票是在試做階段做，還是併入執行階段、移出本地圖的範圍。
+
+## Comments
+
+- 列為範圍外（由 [逐函式處理的執行編排](10-execution-orchestration.md) 決定）：詞彙定案改為「先全部歸類、再設計詞彙」，這兩個欄位的裁決要等執行階段第 1 階段把全集歸類完，在第 2 階段詞彙設計時由負責 `runtime_char` 的判斷者完成，不在規劃階段試做。
