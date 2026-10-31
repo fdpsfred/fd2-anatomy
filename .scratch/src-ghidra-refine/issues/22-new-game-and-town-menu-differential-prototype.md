@@ -64,12 +64,13 @@ Blocked by: (none)
 - **涵蓋率**：
   - CH02 巨集進入 124 個遊戲函式，比同章「城鎮→出口→戰場」排程（117 個）多出 55 個只有巨集才走到的函式：商店的買、賣、裝備、贈送，狀態畫面，存檔，酒店與教會選單，以及復活、轉職選單的入口。
   - 兩個種子的函式集合完全相同；CH27 的集合也與 CH02 完全相同。
-- **走不到的函式**：
-  - `fd2_revive_member_select_loop`：要有陣亡隊員。陣亡旗標會隨章末寫回名單帶進城鎮，但 `tests/saves/town/` 的 32 個欄位全部沒有陣亡者。
-  - `fd2_promote_member_select_loop`、`fd2_execute_class_promotion_with_dialog`、轉職動畫：要有等級 20 以上、而且持有轉職道具的隊員，現有城鎮存檔沒有。
-  - 依第 09 張「沒走到的列『只做靜態 review』清單、不另補」的規則，這些函式列入該清單。
+- **復活與轉職**：
+  - 轉職的條件只有等級 20 以上且還是基本職業（`fd2_build_promotion_candidates_with_targets`：等級 +0x21 ≥ 0x14、頭像 +0x07 < 0x12 且不是 7）；轉職道具只決定轉成哪個職業。CH02、CH27 沒有候選人，是因為 CH02 的隊員等級都不到 20、CH27 的隊員都已轉職。CH06～CH16 的城鎮存檔都有候選人（CH07 有 7 人）。
+  - 復活要有陣亡隊員。陣亡旗標會隨章末寫回名單帶進城鎮（`fd2_save_runtime_char_to_template` 保留旗標 +0x05 的陣亡位元，HP 維持陣亡時的 0），但 `tests/saves/town/` 的 32 個欄位都沒有陣亡者。所以用 `proto_town_dead_save.py` 從 `ch05-08.sav` 第 1 欄（CH07）衍生出第 3、8 位陣亡的存檔：旗標設為陣亡、HP 設為 0；主角不設，因為遊戲不會把主角的陣亡寫進名單。
+  - CH07 用這份存檔跑種子 1：三邊 20 個檢查點，除了事件已觸發旗標區塊全部相同，存檔也相同。2 位陣亡者被復活（旗標清除、HP 回滿），3 位隊員轉職（等級重設為 1，其中一位持有轉職道具，轉成道具對應的職業），金錢從 15425 變成 11376。
+  - 這次進入 137 個函式，比 CH02 多出 13 個，包括 `fd2_revive_member_select_loop`、`fd2_promote_member_select_loop`、`fd2_execute_class_promotion_with_dialog`、`fd2_play_class_promotion_cinematic`、`fd2_roll_stat_gain_and_show_message`。
 - **種子數、長度、執行時間**：
-  - 每個劇情章 1 個種子、1 輪就夠，因為種子不影響涵蓋的函式。
+  - 每個劇情章 1 個種子、1 輪就夠，因為種子不影響涵蓋的函式。CH07 改用陣亡衍生存檔，同時涵蓋復活與轉職；衍生存檔由腳本在執行時從 `tests/saves/town/` 產生，不另存一份存檔。
   - 可走城鎮選單的劇情章有 23 個：CH02～CH22、CH26、CH27，以 `proto_town_macro.py --list` 列出；戰鬥章沒有城鎮。
   - 每個執行 795～808 鍵。turbo、`fixed 20000`、與另外 5～6 個執行同時跑時：原版 130～410 秒、重建版 140～390 秒、涵蓋率版 200～480 秒。
 
@@ -93,6 +94,7 @@ Blocked by: (none)
 `tools/src_ghidra_refine/` 新增與修改：
 - 新增 `proto_ng_arrival.py`：找探測執行的抵達點。
 - 新增 `proto_town_macro.py`：城鎮選單巨集產生器。
+- 新增 `proto_town_dead_save.py`：從城鎮存檔衍生指定隊員陣亡的版本。
 - `proto_keyinj_run.py` 的排程可用 `sc_XX` 送掃描碼（給神秘商店熱鍵）。
 
 排程與輸出在 `workspace/src_ghidra_refine/ng/` 與 `stall/ng_*`、`stall/tm*`。
