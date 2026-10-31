@@ -63,6 +63,7 @@ Blocked by: 08, 09, 21
 提交在 `rebuild_info/records/`：
 
 - `classify/<函式>.tsv`：逐筆歸類，第 1 階段寫。
+- `data/<資料物件>.md`、`data/_unowned.md`：資料物件設計與 Ghidra 資料標籤的處置，第 2 階段寫（第 24 張）。
 - `functions/<函式>.md`：函式層級判斷，第 1 階段寫。
 - `review/<函式>.md`：靜態 review 對照紀錄，第 3 階段寫。
 - `exceptions/`：附理由的例外紀錄，例如不算遊戲狀態的堆積區塊、暫存全域的等價例外。
@@ -80,7 +81,8 @@ Blocked by: 08, 09, 21
 
 - **證據產生**：
   - 全集列舉；
-  - 證據工作清單，含框架位移，以及片段從每個進入者看的位移。
+  - 證據工作清單，含框架位移，以及片段從每個進入者看的位移；
+  - 資料證據清單與資料點名腳本，見 [Ghidra 中 src/ 沒有對應的資料與資料定義缺陷的處置](24-ghidra-data-without-src.md)。
 - **點名腳本**，新增四項：
   - 封閉事實改成每次即時算出；
   - `named_const` 的 `target` 中每個識別字都要存在於 header；
@@ -136,6 +138,7 @@ Blocked by: 08, 09, 21
   - 每個 struct 加 `offsetof`／`sizeof` 斷言；
   - Ghidra 建 `/fd2/<子系統>` category，欄位改成小寫底線，套用指定大小的 enum 型別；
   - struct、常數、全域在 header 與 Ghidra 上的註解與資料說明改成英文。
+- **Ghidra 資料標籤與資料定義**：依 [Ghidra 中 src/ 沒有對應的資料與資料定義缺陷的處置](24-ghidra-data-without-src.md) 在這個階段處理，設計紀錄放 `rebuild_info/records/data/`。
 - **轉錄**：結束時由腳本把第 1 階段的中性寫法轉錄成正式名稱。
 - **關卡**：FD2.EXE 完全不變，或只有名稱不同（`hash_check.py`／`eqcheck.py`）。
   - 拆 struct 連帶修改的程式若讓 FD2.EXE 出現名稱以外的差異，由判斷者看 asm 找出原因：調整寫法回到不變，或確實無法避免時，照一般程式改動過完整關卡並跑完整案例集。
@@ -144,7 +147,8 @@ Blocked by: 08, 09, 21
   - header 已拆分，斷言能編譯；
   - 轉錄完成，點名（含 `target` 識別字檢查）零錯誤；
   - Ghidra 型別已建立並套用，沒有 error bookmark，已存檔；
-  - 英文檢查零待處理。
+  - 英文檢查零待處理；
+  - 資料點名零缺漏（第 24 張第 4 節）。
 
 ### 7. 第 3 階段：逐函式改寫
 
