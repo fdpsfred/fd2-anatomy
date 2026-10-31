@@ -585,9 +585,14 @@ void fd2_tile_blit_24x24_with_tint_offset(uint32 rle_stream, uint32 dst_buf,
  * (fd2_tile_blit_24x24_with_tint_offset @ 0x4DC34), but the transform
  * is an LUT remap instead of an additive 8-colour band, and the
  * 0x80+0x40 branch REMAPS the existing destination pixel in place
- * rather than skipping it transparently. Sole caller is the
- * non-transparent battle-tile path fd2_composite_battle_tile_map
- * @ 0x11EEE.
+ * rather than skipping it transparently. Sole caller is
+ * fd2_composite_battle_tile_map @ 0x11EEE, for the map cells whose byte
+ * +3 (the movement-range marker; fd2_battle_reset_tile_transient_state
+ * sets every cell to 0xFF) is not 0xFF, i.e. the cells of a displayed
+ * movement range; palette_remap is the tile-animation palette-phase
+ * table it picks per frame. Cells with marker 0xFF go through
+ * fd2_tile_blit_24x24_passthrough instead, so an idle battle screen
+ * never calls this function.
  *
  * Each command byte's top two bits select the mode; the low 6 bits + 1
  * are the run length:

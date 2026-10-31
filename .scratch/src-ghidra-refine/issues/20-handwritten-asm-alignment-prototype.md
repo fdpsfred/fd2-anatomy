@@ -24,7 +24,7 @@ Blocked by: 19
 - `tools/src_ghidra_refine/proto_asmalign_build.py` 把 src/ 複製到 `workspace/src_ghidra_refine/asmalign/src_<變體>/`，在複本裡把目標函式包成 `#ifdef FD2_PORTABLE_C`（現有 C）／`#else`（整個本體的 aux），再沿用 `tools/fd2_build/build_fd2.py`（或 `tools/fd2_play/build_replay.py`）建置。
 - 對象擴大為 16 個函式：題目列的 `fd2_tile_blit_24x24_passthrough`、`fd2_rle_blit_sprite`、`fd2_save_compute_checksum`；ANI 解碼整組（分派函式 `fd2_ani_decoder_decode_frame_bytes` 加 10 個 `fd2_ani_decoder_chunk_*`）；另加 `fd2_tile_blit_24x24_remap` 與 `fd2_apply_palette_remap_run`。
   - **ANI 解碼只能整組對齊**：分派函式把串流游標放在 ESI，每個處理函式讀、推進同一個 ESI，C 版則改用 `g_ani_cursor`。分派函式是組語時，所有處理函式都必須是組語，所以「單獨對齊一個 `fd2_ani_decoder_chunk_*`」做不到。處理函式在宣告上標 `#pragma aux <函式> modify [eax ebx ecx edx esi edi]`，否則編譯器會在包裝函式補 PUSH／POP。
-  - **`fd2_tile_blit_24x24_remap` 必須加入**：第 0 章戰場一般待命時，每格重繪原版 267.7 萬條指令裡有 265.3 萬條在它身上（第 18 張量到的一格只有約 12 萬條，兩次快照的畫面狀態為何不同沒有追查），不對齊它，走路與按鍵時序不可能回到原版。
+  - **`fd2_tile_blit_24x24_remap` 加入**：它和 `passthrough` 一樣是畫戰場圖塊的手寫組語，負責畫移動範圍內的格子（一般待命畫面不會呼叫它，見 [待命快照重繪量差異的原因與計時用快照](23-idle-frame-cost-discrepancy.md)）。加入時依據的「待命一格 267 萬條指令幾乎全在它身上」是在錯誤狀態的快照上量到的，見第 3 節。
   - `fd2_apply_palette_remap_run` 是為了歸因剩下的時序差異而加入（見第 4 節，結果它不是原因）。
 - 逐條比對：`proto_asmalign_insncmp.java` 在原版與試做版（攤平後匯入 Ghidra）各自輸出目標函式的每條指令（相對入口的位移、長度、運算元，全域位址換成符號名、函式內跳躍換成相對位移），`proto_asmalign_insncmp.py` 逐條比對。16 個函式實際執行的指令全部相同，只有 reg,reg 的編碼（`89`／`8B` 一組）不同；`fd2_ani_decoder_chunk_palette_load_rle` 與 `_row_decode_rle` 的本體以 `ret` 結尾、編譯器又補一個 `RET`，各多一個走不到的尾端 byte，這個比對依控制流建函式本體所以沒有發現，由 [長手寫組語本體的寫法](21-long-asm-body-encoding.md) 的 capstone 關卡找出。
 
@@ -37,11 +37,11 @@ Blocked by: 19
 
 ### 3. 逐函式計數
 
-- 兩邊從同一份送鍵排程（讀檔 9 鍵、不送 `G`）拍第 0 章戰場待命快照。兩張快照的整格計數起初不同，原因有兩個，都不是對齊問題：
+- 兩邊從同一份送鍵排程拍快照，本意是第 0 章戰場待命；但排程用依 tick 定時送鍵（`+60 esc*6 +36 up +18 enter +300 g*40`，非 `--stream`），48 鍵在遊戲還在片頭時就送完，讀檔沒有發生，兩張快照實際停在片頭標題畫面（戰場地圖、圖塊圖形、圖塊屬性等指標都是 0）。下面的計數都是在這個狀態下呼叫 `fd2_composite_battle_frame(0)`／`fd2_walk_step_down(0)` 得到的，只能當「兩邊輸入相同時計數相同」的證據，不代表遊戲中的工作量。兩張快照的整格計數起初不同，原因有兩個，都不是對齊問題：
   - **動畫相位**：組語版其他仍是 C 的函式比原版慢，tick 推進的動畫（游標、調色盤循環）停在不同相位，所以 `fd2_rle_blit_sprite` 畫的精靈不完全相同。
-  - **原版會從位址 0 讀圖塊**：一般待命的一格裡，`fd2_tile_blit_24x24_remap` 有 64 次以來源指標 0 被呼叫，把真實模式中斷向量表與 BIOS 資料區當成 RLE 串流讀（每列加總不是 24，計數器繞過 0 後一直讀下去，每次約 3.6 萬條指令）；另有來源 `0xA0A0000`（超出 16 MB 記憶體）與 `0xEE0070` 的呼叫。兩張快照低位 8 KB 只有 BIOS tick 計數（`0x46C`～`0x46D`）不同，所以這 64 次的工作量隨當下的 tick 變——這是原版本身的行為。把組語版快照的這 2 bytes 換成原版的值後，`remap` 104 次的計數全部相同。
+  - **地圖指標為 0 時從低位記憶體讀圖塊**：因為戰場地圖指標是 0，`fd2_composite_battle_tile_map` 把真實模式中斷向量表當地圖、從中算出圖塊來源，`remap` 有 64 次以來源指標 0 被呼叫（把中斷向量表與 BIOS 資料區當 RLE 串流讀，每次約 3.6 萬條指令），另有來源 `0xA0A0000` 與 `0xEE0070`。這是模擬時狀態錯誤造成的，遊戲中不會發生。兩張快照低位 8 KB 只有 BIOS tick 計數（`0x46C`～`0x46D`）不同，所以這些呼叫的工作量隨 tick 變；把組語版快照的這 2 bytes 換成原版的值後，`remap` 104 次的計數全部相同。
 - 因此比較方式改成「逐次呼叫」：`proto_speed_emu.java` 新增逐次呼叫紀錄（每次呼叫的指令數、字串重複次數與輸入指紋：判斷者為每個參數選「取值／雜湊指向的 256 或 1024 bytes／忽略」），`proto_speed_calls_cmp.py` 比對同一函式、同一指紋的呼叫：
-  - 待命一格（`fd2_composite_battle_frame(0)`）：`passthrough` 2 次、`remap` 104 次、輸入相同的 `rle` 3 次，全部相同；整格的 `remap` 合計兩邊都是 2,653,072 條 + 176,832 次重複。只出現在一邊的指紋都是 `rle` 的不同精靈（上述相位差）。
+  - 片頭狀態下的一格（`fd2_composite_battle_frame(0)`）：`passthrough` 2 次、`remap` 104 次、輸入相同的 `rle` 3 次，全部相同；整格的 `remap` 合計兩邊都是 2,653,072 條 + 176,832 次重複。只出現在一邊的指紋都是 `rle` 的不同精靈（上述相位差）。
   - 走路一步（`fd2_walk_step_down(0)`，6 格）：`remap` 702 次全部相同；每格總數原版 2,995,544 + 213,919、組語版 2,995,343 + 213,920，剩下的差在一般 C 函式（雙向、量小），其中原版 `fd2_tick_walk_step_footstep_sfx` 內嵌字串指令，重建版改呼叫 CRT `memcpy`（一般 C 函式的 codegen 差異，交給第 09 張）。
 - 這一步驟用到的另一個比對工具 `proto_snap_symdiff.py` 逐一比較兩張快照所有共同 `data_fd2_` 全域，找出了上面的狀態差異來源（除指標外只有少數殘值）。
 

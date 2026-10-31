@@ -58,7 +58,7 @@ mode13h primary。工作 buffer 多用 0x140 (320)、0x1C8 (456) 或 0x280 (640)
 | `0x2935B` | `fd2_blit_indexed_sprite` | sheet+offset_table → `fd2_rle_blit_sprite` dispatch |
 | `0x4E63D` | `fd2_rle_blit_sprite` | 核心 RLE decoder |
 | `0x4E583` | `fd2_rle_blit_with_palette_remap` | RLE + 256-byte palette indirection |
-| `0x4DCC6` | `fd2_tile_blit_24x24_remap` | 24×24 tile 專用 (含 palette table) |
+| `0x4DCC6` | `fd2_tile_blit_24x24_remap` | 24×24 tile 專用 (含 palette table)；只用來畫移動範圍內的格子，見下節 |
 | `0x4DEDA` | `fd2_tile_blit_24x24_passthrough` | 24×24 tile 專用 (透明變體) |
 | `0x4E8AF` | `fd2_dialog_sprite_blit_normal` | dialog 專用左→右 pixel order |
 | `0x4E8E1` | `fd2_dialog_sprite_blit_mirrored` | 右→左 pixel order (盟友面向左) |
@@ -85,6 +85,13 @@ mode13h primary。工作 buffer 多用 0x140 (320)、0x1C8 (456) 或 0x280 (640)
 - bit 0x04 → 每隔 frame 切換 +1 (一般動畫)
 - bit 0x08 → 每隔 frame 切換 +2 (雙速動畫)
 - bit 0x10 → chapter palette half-step
+
+每格依 byte +3（移動範圍 marker，見 program_info/pathfind.md）選繪製函式：`0xFF` 用
+`fd2_tile_blit_24x24_passthrough`，其他值用 `fd2_tile_blit_24x24_remap`，後者以 tile-anim
+palette phase 表把像素換色，就是移動範圍的變色效果。開戰時
+`fd2_battle_reset_tile_transient_state` 把每格 marker 設成 `0xFF`，所以一般待命畫面完全不會呼叫
+`remap`；30 章戰場起點讀檔後待命，地圖上的 marker 全是 `0xFF`，讀檔後按 `Esc`、`Enter` 顯示第一個
+單位的移動範圍，每章有 19～76 格不是 `0xFF`（第 1 章一格重繪 30 格走 `remap`、84 格走 `passthrough`）。
 
 Tile-anim 計數器：`data_fd2_battle_tile_map_anim_frame_counter @ 0x53C1F` (0..0x14，
 每 3 BIOS tick 進 1、於 0x14 回捲)，做為 tile palette-remap phase 查表索引；可由
