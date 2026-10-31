@@ -98,10 +98,25 @@ runtime_char）。決定論靠虛擬時鐘（replay 下 `BIOS_TICK_*` 改成每�
   `fd2_wait_input_with_chapter_dialog_blink`、`fd2_text_dialog_typewriter_loop`：進入時抽 1 次，之後每 2 tick
   遞減的倒數歸零才再抽），動畫結束時 `fd2_clear_keyboard_buffer`（tail := head）也會丟掉提早到的鍵。所以
   依絕對 tick 送同一串鍵，兩邊會在讀鍵時刻差 1 tick 處分歧。送鍵 TSR 改成一次一鍵：緩衝區空了才送、被讀走
-  （head 前進）才換下一鍵、被丟掉（tail 拉回）就重送，每個鍵都在其後第一個輸入等待開始的 1 tick 內被讀到，
-  上述迴圈只抽入口那一次。這樣兩邊與 cycles 數、turbo、涵蓋率儀器都無關，第 0 章隨機巨集的每個靜置檢查點
-  （種子與全部 runtime_char）逐 byte 一致。代價是看不到執行速度造成的差異（動畫長度、與音效的相對時序），
-  要另行驗證。
+  （head 前進）才換下一鍵、被丟掉（tail 拉回）就重送，每個鍵都在其後第一個輸入等待開始的 1 tick 內被讀到。
+  兩個眨眼等待每讀一個鍵就返回、下次呼叫重新倒數，所以只抽入口那一次。Yes/No 確認框
+  `fd2_text_dialog_typewriter_loop` 是例外：Left／Right 只改游標、方向上下被忽略，都不會結束這次呼叫，它的
+  眨眼步進以全域 tick latch 計時，會跨過這些鍵累積；確認框裡連續吞掉的鍵一多，累積的 tick 數就取決於每鍵的
+  處理時間，兩邊會差一次抽數（實測：賣出確認框裡連續 6 個方向鍵，重建版多抽 1 次）。所以隨機巨集裡不結束
+  確認框的鍵要限制連續個數（城鎮巨集上限 2 個，之後強制 Enter）。這樣兩邊與 cycles 數、turbo、涵蓋率儀器
+  都無關，第 0 章隨機巨集的每個靜置檢查點（種子與全部 runtime_char）逐 byte 一致。代價是看不到執行速度造成的
+  差異（動畫長度、與音效的相對時序），要另行驗證。
+- **城鎮與新遊戲路徑的檢查點**：城鎮裡唯一不抽亂數的等待是地點選單（`fd2_chapter_transition_menu` 自己的
+  輸入迴圈），商店、教會、酒店的所有等待都依時間抽亂數，所以城鎮的靜置檢查點只能設在地點選單上；地點選單
+  不理會 Esc，服務內任何層按 Esc 都會退出，連按足夠的 Esc 就一定回到地點選單。新遊戲路徑上，標題主選單直接以
+  INT 16h 等鍵、不抽亂數，可當檢查點；序章全程是會抽亂數的對話，檢查點只能設在抵達戰場之後。堆積區塊在
+  這些檢查點上有兩塊不是遊戲狀態：事件已觸發旗標區塊在城鎮階段尚未寫入（原版引用它指標的函式中，城鎮流程
+  只執行 `main`，而 `main` 只配置）；名單區塊每筆的 +0～+4 由 `fd2_init_runtime_char_from_base_growth`
+  留給呼叫端填；新遊戲路徑上執行到、會讀名單指標的函式（`main`、`fd2_main_menu_dispatcher`、
+  `fd2_find_char_by_id_or_template`、`fd2_init_runtime_char_from_base_growth`、
+  `fd2_recompute_runtime_char_total_stats`、`fd2_load_chapter_battle_data`）在原版 asm 裡都不寫這段，
+  CH01 戰場上 4 筆的這 5 個 byte 與按 START 前完全相同，是堆積殘值（`fd2_load_chapter_battle_data` 把整筆
+  複製進 runtime_char 後，這段在 runtime_char 那邊會被覆寫）。
 - **重建版快照的讀法**：重建版沒有獨立的 FAR_DATA（亂數種子在 DGROUP 內），CONST 字串排列也與原版不同，
   原版的 DGROUP 錨點不能用；改以重建版自己 wlink map 的符號位址，並用它自身 CONST／CONST2 內容的多組簽章
   定位 DGROUP。正式建置加 `-ep` 與 `tools/fd2_diff/make_pro_obj.py` 的 `fd2cov.obj` 即可量測涵蓋率，

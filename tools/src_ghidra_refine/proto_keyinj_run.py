@@ -8,6 +8,7 @@ count the guest sees the same input at the same emulated instant whatever the ho
 
 Schedule spec (space separated):  +N  -> the next key waits N ticks (else --gap)
                                   key / key*K -> key names below, K repeats
+                                  sc_XX -> scan code XX (hex), ASCII 0
 Example: "+300 enter +55 down down enter +300 right enter down enter enter"
 
 Guests: hb (proto_kbd_heartbeat.S), orig (original FD2.EXE on --sav), exe:PATH (another
@@ -65,8 +66,10 @@ def parse_sched(spec, gap):
             delay = int(tok[1:])
             continue
         k, n = (tok.rsplit("*", 1) + ["1"])[:2] if "*" in tok else (tok, "1")
+        # sc_XX: scan code XX with ASCII 0 (function-key combinations such as Shift+F1)
+        word = int(k[3:], 16) << 8 if k.lower().startswith("sc_") else KEYS[k.lower()]
         for _ in range(int(n)):
-            out.append((delay, KEYS[k.lower()]))
+            out.append((delay, word))
             delay = gap
     return out
 
