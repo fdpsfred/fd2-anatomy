@@ -98,11 +98,15 @@ Blocked by: 08, 09, 21
   - 「大小 N 的 enum X」對應「N byte 整數加 `/* enum X */`」；
   - 點名留著、但沒有理由的 flow override。
 - **英文檢查腳本**：列出 src/ 與 Ghidra（註解、plate、標籤等）中每一段中文，比對 `assets/proper_nouns.md` 的中文名欄；對不上的列為待處理。
+- **專有名詞錯誤寫法的出現位置腳本**：列出 `assets/proper_nouns.md`「src／知識庫既有寫法」欄每種錯誤寫法在 src/、Ghidra、知識庫的每一處，當作證據；src/ 與 Ghidra 的交第 3 階段、知識庫的交第 4 階段的判斷者逐處決定（[知識庫翻新的流程與驗收](25-kb-renewal-process.md) 第 5 節）。
 - **文件**：
   - `rebuild_info/verification.md` 的關卡表；
   - `rebuild_info/equivalence/rules.md` 的時序規則與「手寫組語函數」一節；
   - 寫法慣例寫進知識庫，成為正式寫作規則；
   - `FD2_ASM_PRIMITIVES` 改名、`build_fd2.py`／`build_replay.py` 的註解、`rebuild_info/link/wlink_settings.md`。
+- **依 [知識庫翻新的流程與驗收](25-kb-renewal-process.md) 提前做的整理**：
+  - 刪除 `tools/src_refine/data/src_issues.json`（23 筆在 6 月都已 closeout），更新 `tools/src_refine/_index.md`；盤點發現的 4 處殘留（sleep 註解殘留、0x2CF71 與 0x344C2 的 plate、0x51B91 多餘標籤）寫成第 3 階段對應函式的提醒。
+  - `tests/saves/` 的檔名從 0 起算改成章號 `ch01`～`ch30`，讀這些檔的工具與文件同步修改。
 - **例外紀錄**：第 22 張判定的兩筆堆積殘值寫進 `exceptions/`，各附該票的 asm 理由。一筆是城鎮與標題檢查點上的事件已觸發旗標區塊，另一筆是新遊戲路徑的名單 +0～+4。
 
 ### 5. 第 1 階段：全集逐筆歸類
@@ -113,7 +117,8 @@ Blocked by: 08, 09, 21
   - 每個參數的意義；
   - 是否手寫組語函式；
   - 是否時序敏感；
-  - 是否第 2 層的計算類函式。
+  - 是否第 2 層的計算類函式；
+  - 痕跡候選：沒有呼叫者、走不到的分支、寫了沒人讀的欄位等，只記事實不分類，交第 4 階段的刪減與未用調查（[知識庫翻新的流程與驗收](25-kb-renewal-process.md) 第 8 節）。
 - **只以位址傳給 callee 的堆疊實體**：
   - callee 的判斷者記成「參數 p 指向的區塊 +off」，並在函式層級判斷寫下參數意義；
   - 擁有者的判斷者在函式層級判斷記下框架位移、長度、是什麼實體，以及以第幾個參數傳給誰。
@@ -220,7 +225,7 @@ Blocked by: 08, 09, 21
 
 ### 9. 第 4 階段
 
-知識庫翻新的流程與驗收，另由 [知識庫翻新的流程與驗收](25-kb-renewal-process.md) 決定。
+知識庫翻新的流程與驗收由 [知識庫翻新的流程與驗收](25-kb-renewal-process.md) 決定：逐句核對、刪減與未用的 `cut_content/`、成長數值網頁改版，完成條件見該票第 11 節。
 
 ## Comments
 
