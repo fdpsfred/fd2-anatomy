@@ -2,7 +2,8 @@
 """verify_battle_saves.py -- load each battle-start save in BOTH the original
 FD2.EXE and the rebuild, and compare the loaded state.
 
-Per chapter save (tests/saves/battle/chNN.sav):
+Per chapter save (tests/saves/battle/chNN.sav, NN = chapter number CH01..CH30;
+the game's chapter_id is NN - 1):
 
   rebuild   replay build: title -> 3rd menu entry (load the battle save)
             -> UNTILMAIN -> CAP (ST header + runtime_char) + DUMPMEM
@@ -17,6 +18,7 @@ Checks:
   save     the original's TILEEVT/ROSTER/RUNCHAR/CONSUMED equal the save file's
            own bytes (independent check of the pointer translation)
   settled  the last two original snapshots agree on header + blocks
+  name     the chapter_id the original loaded equals the file's chapter number - 1
   screen   differing pixel count, reported only: the original is snapshotted
            mid idle animation (palette-cycled tiles, unit idle frames, cursor
            blink), so the two frames are not expected to be identical; a
@@ -25,7 +27,8 @@ Checks:
 Outputs: workspace/fd2_diff/battle_saves/{report.json, chNN_screen.png}
 
 Usage:
-  python tools/fd2_diff/verify_battle_saves.py [--only 0,7] [--dir tests/saves/battle]
+  python tools/fd2_diff/verify_battle_saves.py [--only 1,8] [--dir tests/saves/battle]
+  (--only takes chapter numbers)
 """
 import argparse
 import json
@@ -54,11 +57,11 @@ OFF_UNITS = 0x30C4
 ORIG_KEYS = ["enter", "down", "down", "enter"]   # skip attract, 3rd entry, load
 
 
-def run_rebuild(ch, sav):
-    scen = {"_desc": "load battle-start save ch%02d" % ch, "sav": str(sav),
+def run_rebuild(chapter_no, sav):
+    scen = {"_desc": "load battle-start save ch%02d" % chapter_no, "sav": str(sav),
             "script": ["KEY 1C 0D"] * 3 + ["KEY 50", "KEY 50", "KEY 1C 0D",
                        "UNTILMAIN", "CAP", "DUMPMEM", "END"]}
-    sp = OUT / ("load_ch%02d.json" % ch)
+    sp = OUT / ("load_ch%02d.json" % chapter_no)
     sp.write_text(json.dumps(scen, indent=1), encoding="utf-8")
     subprocess.run([sys.executable, str(ROOT / "tools/fd2_play/run_play.py"),
                     "--scenario", str(sp), "--timeout", "300"],
@@ -80,8 +83,8 @@ def read_original(snap):
             "fb": ro.snapshot_screen(snap)}
 
 
-def run_orig(ch, sav):
-    out = "verify_ch%02d" % ch
+def run_orig(chapter_no, sav):
+    out = "verify_ch%02d" % chapter_no
     subprocess.run([sys.executable, str(ROOT / "tools/fd2_diff/run_original.py"),
                     "--sav", str(sav), "--out", out, "--keys"] + ORIG_KEYS +
                    ["--wait", "15", "--pace", "3", "--interval", "3", "--run", "45"],
@@ -114,13 +117,13 @@ def save_side_by_side(a, b, path):
     m.save(path)
 
 
-def verify(ch, sav):
+def verify(chapter_no, sav):
     res = {"save": str(sav.relative_to(ROOT)).replace("\\", "/")}
-    rb, mode = run_rebuild(ch, sav)
+    rb, mode = run_rebuild(chapter_no, sav)
     if rb is None:
         res.update(ok=False, rebuild=mode)
         return res
-    og, og_prev = run_orig(ch, sav)
+    og, og_prev = run_orig(chapter_no, sav)
     if og is None:
         res.update(ok=False, original="no snapshots")
         return res
@@ -138,12 +141,13 @@ def verify(ch, sav):
             save_bad.append(k)
     settled = og["hdr"] == og_prev["hdr"] and og["blocks"] == og_prev["blocks"]
     px = sum(x != y for x, y in zip(og["fb"], rb["fb"]))
-    save_side_by_side(rb["fb"], og["fb"], OUT / ("ch%02d_screen.png" % ch))
-    res.update(chapter=og["hdr"][0], units=og["hdr"][3],
+    save_side_by_side(rb["fb"], og["fb"], OUT / ("ch%02d_screen.png" % chapter_no))
+    name_ok = og["hdr"][0] == chapter_no - 1
+    res.update(chapter_id=og["hdr"][0], units=og["hdr"][3], chapter_matches_name=name_ok,
                block_bytes={k: len(v) for k, v in rb["blocks"].items()},
                header_diff=hdr_diff, block_diff=blk_diff, save_mismatch=save_bad,
                original_settled=settled, screen_diff_px=px)
-    res["ok"] = not hdr_diff and not blk_diff and not save_bad and settled
+    res["ok"] = not hdr_diff and not blk_diff and not save_bad and settled and name_ok
     return res
 
 
@@ -160,12 +164,12 @@ def main():
     rp = OUT / "report.json"
     report = json.loads(rp.read_text(encoding="utf-8")) if rp.is_file() else {}
     for n, sav in enumerate(saves, 1):
-        ch = int(sav.stem[2:])
-        r = verify(ch, sav)
-        report[str(ch)] = r
+        chapter_no = int(sav.stem[2:])
+        r = verify(chapter_no, sav)
+        report[str(chapter_no)] = r
         rp.write_text(json.dumps(report, indent=1), encoding="utf-8")
         print("[%d/%d] ch%02d %s header_diff=%s block_diff=%s save_mismatch=%s settled=%s screen_px=%s" % (
-            n, len(saves), ch, "OK  " if r["ok"] else "FAIL", r.get("header_diff"),
+            n, len(saves), chapter_no, "OK  " if r["ok"] else "FAIL", r.get("header_diff"),
             r.get("block_diff"), r.get("save_mismatch"), r.get("original_settled"),
             r.get("screen_diff_px")), flush=True)
     bad = [s.stem for s in saves if not report[str(int(s.stem[2:]))]["ok"]]

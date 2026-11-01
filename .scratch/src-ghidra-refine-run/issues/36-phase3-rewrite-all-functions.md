@@ -27,6 +27,64 @@ Blocked by: 35
 
 由實作票 02 填入，每處附檔案、函式名與位址；處理該函式時一併處理。
 
-（尚未填入）
+### 1. sleep 註解殘留
+
+runtime_char +0x26 在 src/ 已叫 `status_paralysis_flag`，遊戲的 36 個法術名稱也沒有睡眠或冰凍類（`assets/proper_nouns.md` 法術表）；下列註解仍把這個欄位或狀態稱為 sleep、asleep、睡眠，或沿用舊欄位名 `bStatus_sleep_flag`／`status_sleep_flag`、舊函式名 `fd2_check_all_player_acted_or_asleep`（現名 `fd2_check_all_player_acted_or_incapacitated`）。各處實際指哪個狀態由判斷者依 asm 決定。
+
+src/ 註解：
+
+| 檔案 | 函式或資料 | 位址 | 殘留 |
+|---|---|---|---|
+| `src/gfx/rndscene.c` | `data_fd2_graphics_char_sprite_shake_jitter_bit` | 0x53A04 | 「sleep shake-jitter」「sleep status」 |
+| `src/gfx/rndscene.c` | `data_fd2_graphics_char_sprite_paint_jitter_tick_latch` | 0x53A08 | 「sleep shake jitter bit」 |
+| `src/gfx/rndscene.c` | `fd2_paint_char_sprite_at_world_pos` | 0x127E0 | 「sleep-status shake jitter」「when sleeping」「sleeping forces palette 0」；程式讀的是 `status_paralysis_flag` |
+| `src/gfx/rndscene.c` | `fd2_paint_char_sprite_at_world_with_mode` | 0x1DA16 | 「NO sleep-status handling」（對照 0x127E0 的麻痹處理） |
+| `src/gfx/rndstat.c` | `fd2_render_mini_char_status_panel` | 0x18C6D | 「sleep/status indicator」「(sleep indicator)」「sleep indicator byte」；程式讀的是 `status_flags_block[0]`，`types.h` 標為 level |
+| `src/spell/spelleff.c` | `fd2_cast_status_cure_spell` | 0x22AF6 | 「0x26 = bStatus_sleep_flag」 |
+| `src/spell/spelleff.c` | `fd2_cast_status_inflict_spell` | 0x22D1B | 「sleep / silence / freeze / paralyze」 |
+| `src/gfx/blittile.c` | `fd2_tile_blit_24x24_with_remap_table` | 0x4DD52 | 「sleep purple」 |
+
+Ghidra plate／PRE 註解（快照 `ghidra_snapshot/comments.txt`）：
+
+| 函式或資料 | 位址 | 殘留 |
+|---|---|---|
+| `fd2_save_runtime_char_to_template` | 0x11506 | 「poison/sleep/etc.」 |
+| `fd2_game_main_loop` | 0x117E7 | 「asleep」兩處、舊函式名；區域變數 `sleep_flag_zero` |
+| `fd2_paint_char_sprite_at_world_pos` | 0x127E0 | 「sleep shake」「Sleep status shake」「bStatus_sleep_flag」兩處、「sleeping-char visual」 |
+| `fd2_check_all_player_acted_or_incapacitated` | 0x13565 | 「the earlier "asleep" name was a misnomer」（改名流水帳） |
+| `fd2_score_spell_candidate` | 0x15B77 | 「bStatus_sleep_flag」兩處、「paralysis/sleep flag」 |
+| `fd2_render_mini_char_status_panel` | 0x18C6D | 與 src/ 同三處 |
+| `fd2_run_full_turn_cycle` | 0x1A30B | 舊函式名、「bStatus_sleep_flag」 |
+| `fd2_calc_magic_damage` | 0x1C75E | 「sleep / silence / freeze, id 10..12」 |
+| `fd2_npc_turn_phase_team1` | 0x1D80B | 「bStatus_sleep_flag」「asleep/disabled」 |
+| `fd2_check_can_default_attack_target` | 0x1DEBE | 「bStatus_sleep_flag」「睡眠中」「睡眠」 |
+| `fd2_check_can_counter_attack` | 0x1F0DC | 「bStatus_sleep_flag」「睡眠不可反擊」 |
+| `fd2_check_char_status_immunity` | 0x1F183 | 「睡眠/沉默/中毒/凍結」 |
+| `fd2_cast_status_cure_spell` | 0x22AF6 | 「De-Sleep type spells」 |
+| `fd2_cast_status_inflict_spell` | 0x22D1B | 「sleep / silence / freeze / paralyze」 |
+| `fd2_chapter_09_end` | 0x235BC | 「asleep/disabled」 |
+| `fd2_chapter_10_end` | 0x235F9 | 「asleep/disabled」「status_sleep_flag」兩處、「sleep flag」「asleep」 |
+| `fd2_chapter_10_init` | 0x3332B | 「to sleep at full sleep counter」「status_sleep_flag」兩處、「sleep-locked」 |
+| `fd2_tile_blit_24x24_with_remap_table` | 0x4DD52 | 「sleep purple」 |
+| `data_fd2_battle_anim_phase` | 0x51A83 | 舊函式名 |
+| `data_fd2_ui_play_active_flag` | 0x51AAC | 舊函式名（PRE 與 PLATE 各一） |
+| `data_fd2_animation_status_overlay_flicker_color_template` | 0x51F15 | 「poison/curse/sleep」 |
+| `data_fd2_graphics_char_sprite_shake_jitter_bit` | 0x53A04 | 「sleep shake-jitter」「sleep status」「status_sleep_flag」 |
+| `data_fd2_graphics_char_sprite_paint_jitter_tick_latch` | 0x53A08 | 「sleep shake-jitter bit」 |
+| `data_fd2_battle_runtime_char_array_ptr` | 0x53A45 | 舊函式名 |
+
+不算殘留：`src/battle/btl_aitg.c` 與 `src/battle/btl_turn.c` 說明「沒有 sleep」的句子、0x13FD4 plate 的同類說明，以及 `src/gfx/palette.c` 與 0x25052 plate 指延遲的 sleeps。
+
+### 2. 0x2CF71 的 plate
+
+`src/gfx/rndmenu.c` 的 `fd2_render_chapter_intro_overlay`（0x2CF71）：兩張 pose 表的名稱在 src/ 與 Ghidra 都已改正（0x52635 = `data_fd2_chapter_intro_portrait_pose_x_column_table`，直接相加、X；0x52647 = `data_fd2_chapter_intro_portrait_pose_y_row_table`，乘 0x1C8 行距、Y），但 Ghidra plate 的「Globals touched」段仍把 0x52635 寫成 `..._pose_y_row_table`、0x52647 寫成 `..._pose_x_column_table`，結尾 NOTE 段也還在說「名稱與用途相反」。改成現在的 primary 名稱，並刪掉 NOTE 段。
+
+### 3. 0x344C2 的 plate
+
+`src/field/chevt1.c` 的 `fd2_chapter_event_handler_09__ch3_char_cond`（0x344C2）：Ghidra plate 的 Effect 段結尾「The name 沃斯 used in an earlier note is unverified and not in the 32-char roster.」是過去修正的流水帳，要刪掉。
+
+### 4. 0x51B91 多餘的標籤
+
+`data_fd2_battle_ai_post_action_consequence_table`（0x51B91，`src/include/globals.h` 宣告、`/pointer[90]`）在 Ghidra 除了 primary 名稱，還有一個非 primary 的 USER_DEFINED 標籤 `ai_post_action_consequence_table`，要刪掉。另外 `src/battle/btl_turn.c` 的 `fd2_fire_chapter_turn_events_for_phase`（0x1A813）的 plate 以 `fix_off32_00051b91` 稱呼這張表；`fix_off32_` 標籤由腳本刪除後，這段 plate 要改用 primary 名稱。
 
 依據：[spec](../spec.md)。

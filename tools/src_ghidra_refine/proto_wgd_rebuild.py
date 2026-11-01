@@ -8,7 +8,7 @@ seed) and runtime_char array are compared with the original run's settled
 player-turn snapshots read by proto_wgd_orig.py (workspace json + .runchar).
 
 Usage:
-  python tools/src_ghidra_refine/proto_wgd_rebuild.py --sav tests/saves/battle/ch00.sav \
+  python tools/src_ghidra_refine/proto_wgd_rebuild.py --sav tests/saves/battle/ch01.sav \
       --orig wgd_a --seed 5885 --turns 2 --turn-keys "4D;1C 0D;50;1C 0D;1C 0D"
 """
 import argparse

@@ -57,13 +57,13 @@ runtime_char,handler 自足);handler 內的對話迴圈 re-entrant 消耗後續 
 
 ## 跳章存檔的限制
 
-`gen_scenario.py --chapter N` 的跳章存檔只改 live-state 的章節 byte,地形事件表、單位、視窗位置仍是內建存檔
-(第 0 章)的資料。戰鬥載入 `fd2_load_save_and_init_engine` 以章節 byte 載入第 N 章地圖,卻以地形事件表第 0 個
-byte(`scene_id`)選圖塊集,於是第 N 章地圖配上第 0 章的圖塊集(288 個圖塊)。第 7、22 章在內建存檔的視窗位置
+`gen_scenario.py --chapter N`(N 為 chapter_id)的跳章存檔只改 live-state 的章節 byte,地形事件表、單位、視窗位置仍是
+內建存檔(第 1 章)的資料。戰鬥載入 `fd2_load_save_and_init_engine` 以章節 byte 載入該章地圖,卻以地形事件表第 0 個
+byte(`scene_id`)選圖塊集,於是該章地圖配上第 1 章的圖塊集(288 個圖塊)。第 8、23 章在內建存檔的視窗位置
 (0,11) 起 13×8 格內分別有 39、2 格的圖塊編號 ≥ 288,`fd2_composite_battle_tile_map` 以越界編號讀 sprite
-位移表、拿非 sprite 起點的位移去解 RLE,卡在畫面合成裡不返回(以臨時心跳點二分定位於此函式)。第 17、28 章地圖
-也有越界圖塊但不在該視窗內,所以能載入。這是跳章存檔本身不一致所致,不是載入程式的問題:同一批跳章存檔餵給原版,第 6 章進到戰場(圖塊錯亂)、
-第 7、22 章停在淡入前的黑畫面,與重建版相同;遊戲流程產生的第 7、22 章戰場存檔(`tests/saves/battle/`)
+位移表、拿非 sprite 起點的位移去解 RLE,卡在畫面合成裡不返回(以臨時心跳點二分定位於此函式)。第 18、29 章地圖
+也有越界圖塊但不在該視窗內,所以能載入。這是跳章存檔本身不一致所致,不是載入程式的問題:同一批跳章存檔餵給原版,第 7 章進到戰場(圖塊錯亂)、
+第 8、23 章停在淡入前的黑畫面,與重建版相同;遊戲流程產生的這兩章戰場存檔(`tests/saves/battle/ch08.sav`、`ch23.sav`)
 在原版與重建版都正常載入且狀態一致。需要一致的逐章起點時用 `tests/saves/`。
 
 ## 進度(各 phase 機制驗證狀態)
@@ -74,7 +74,7 @@ byte(`scene_id`)選圖塊集,於是第 N 章地圖配上第 0 章的圖塊集(28
 | ---------- | ---- | ---- |
 | P0 引擎(注入/擷取/比對/決定論/生產純度) | ✅ 驗證 | boot;雙跑 byte-identical;鑑別力;FD2.EXE byte-identical |
 | P1 NEW GAME -> 章節 | ✅ 驗證 | `ch01_intro`(ch1 prologue,blessed) |
-| P2 任意章節 init/render(save-jump) | ✅ 機制驗證 | `ch05_jump`;sweep 28/30 章 headless 乾淨(ch7/ch22 的跳章存檔不可用,見下方說明);各章一致的戰場起點存檔見 `tests/saves/battle/` |
+| P2 任意章節 init/render(save-jump) | ✅ 機制驗證 | `ch05_jump`;sweep 28/30 章 headless 乾淨(第 8、23 章的跳章存檔不可用,見下方說明);各章一致的戰場起點存檔見 `tests/saves/battle/` |
 | P3 戰鬥操作(游標/選取/動作選單) | ✅ 機制驗證 | `combat_move`(游標座標斷言,blessed) |
 | P4 存檔載入(CONTINUE) | ✅ 驗證 | `continue_load`(blessed) |
 | P3-E 傷害數值斷言(host LFSR 預算) | ✅ 機制驗證 | `combat_attack`(物理攻擊傷害 oracle,固定 seed 預算定值斷言,blessed) |

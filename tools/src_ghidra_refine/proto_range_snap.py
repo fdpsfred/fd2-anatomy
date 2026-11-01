@@ -7,7 +7,8 @@ snapshot that silently sits somewhere else (e.g. the title screen).
 States (key schedules, --stream, fixed 20000 cycles, turbo):
   idle   load the save and wait                    ("+60 esc*6 +36 up +18 enter +600 g")
   range  load, Esc (next unit), Enter (show range) ("... +300 esc +100 enter +600 g")
-The load prefix is the one tickets 18/20 used for tests/saves/battle/chNN.sav.
+The load prefix is the one tickets 18/20 used for tests/saves/battle/chNN.sav
+(NN = chapter number CH01..CH30; --ch and the per-chapter "ch" field use it too).
 
 Per chapter: proto_keyinj_run.py -> last readable snapshot -> proto_snapmap.py
 (<out>/<state>_chNN.ram/.layout.json, usable by proto_speed_emu.java), then from the RAM:
@@ -17,7 +18,7 @@ cell layout is the one src/save/save.c fd2_battle_reset_tile_transient_state res
 Global addresses come from src/include/globals.h at run time. Reports facts only.
 
 Output: workspace/src_ghidra_refine/t23/<state>_sweep.json (+ the .ram/.layout.json pairs)
-Usage:  python tools/src_ghidra_refine/proto_range_snap.py --state range [--ch 0-29] [--par 5]
+Usage:  python tools/src_ghidra_refine/proto_range_snap.py --state range [--ch 1-30] [--par 5]
 """
 import argparse
 import json
@@ -109,7 +110,7 @@ def one(state, ch, flat):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--state", choices=sorted(SCHED), required=True)
-    ap.add_argument("--ch", default="0-29")
+    ap.add_argument("--ch", default="1-30", help="chapter number range")
     ap.add_argument("--par", type=int, default=5)
     a = ap.parse_args()
     lo, hi = (int(x) for x in a.ch.split("-")) if "-" in a.ch else (int(a.ch),) * 2

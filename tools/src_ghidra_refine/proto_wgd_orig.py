@@ -11,7 +11,7 @@ object3 (FAR_DATA, where data_fd2_shared_rng_seed lives) is located per run by
 a signature of its initial bytes read from FD2.LE, like DGROUP's CONST anchor.
 
 Usage:
-  python tools/src_ghidra_refine/proto_wgd_orig.py --sav tests/saves/battle/ch00.sav \
+  python tools/src_ghidra_refine/proto_wgd_orig.py --sav tests/saves/battle/ch01.sav \
       --out wgd_a --run 200 --keys enter down down enter , , right enter down enter enter
 """
 import argparse

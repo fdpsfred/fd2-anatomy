@@ -13,7 +13,7 @@ picked automatically. Crypt / checksum come from tools/fd2_play/gen_scenario.py;
 is re-read and its checksum verified.
 
 Usage:
-  python tools/src_ghidra_refine/proto_town_dead_save.py --sav tests/saves/town/ch05-08.sav \
+  python tools/src_ghidra_refine/proto_town_dead_save.py --sav tests/saves/town/ch06-09.sav \
       --slot 1 --kill 3,8 --out workspace/src_ghidra_refine/ng/dead_c6.sav
 """
 import argparse

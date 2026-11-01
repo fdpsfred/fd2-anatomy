@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
 """gen_battle_saves.py -- produce one battle-start FD2.SAV per chapter.
 
+Chapters are named by chapter number (CH01..CH30, GLOSSARY.md); the game's
+chapter_id (the save's chapter byte) is the chapter number minus 1. File names,
+--only, report keys and progress lines use the chapter number; the game-path
+logic below works on chapter_id.
+
 Each save is made by the replay build (FD2RP.EXE) playing the real game path,
 not by editing bytes:
 
-  chapter 0      title -> START (NEW GAME) -> prologue -> battlefield
-  chapter 1..29  title -> LOAD -> pick the town-save slot holding that chapter
+  CH01           title -> START (NEW GAME) -> prologue -> battlefield
+  CH02..CH30     title -> LOAD -> pick the town-save slot holding that chapter
                  -> town / battle-chapter menus -> chapter init -> battlefield
 
 then, on the battlefield at turn 1, the cursor is moved onto an empty tile and
@@ -14,7 +19,7 @@ The game itself writes FD2.SAV, so crypt, checksum and every field are the
 game's own.
 
 Town saves (one FD2.SAV per four chapters, see tests/saves/_index.md) are the
-starting point for chapters 1..29. Which slot holds which chapter is read from
+starting point for CH02..CH30. Which slot holds which chapter is read from
 the slot's own chapter byte, never assumed from the file name.
 
 The per-chapter dispatch (story chapter with a town radio menu vs battle
@@ -24,9 +29,9 @@ symbol's address comment in src/include/globals.h, read from
 fd2_game_files/FD2.LE).
 
 Outputs (workspace/fd2_play/battle_saves/):
-  chNN.sav        the battle-start save for 0-based chapter NN
+  chNN.sav        the battle-start save for chapter number NN
   chNN.keys.txt   every key the replay harness injected (KEYLOG.TXT)
-  report.json     per-chapter result
+  report.json     per-chapter result, keyed by chapter number
 
 Usage:
   python tools/fd2_play/gen_battle_saves.py [--only 3,7] [--build]
@@ -99,7 +104,7 @@ def chapter_category_table():
 
 
 def town_index():
-    """chapter -> (town save path, slot index), from each slot's chapter byte."""
+    """chapter_id -> (town save path, slot index), from each slot's chapter byte."""
     idx = {}
     for f in sorted(TOWN_DIR.glob("*.sav")):
         plain = gs.crypt(f.read_bytes())
@@ -139,6 +144,16 @@ def deploy_start(roster, required):
     return best[1]
 
 
+def chapter_no(chapter_id):
+    """Chapter number (1..30) of a chapter_id (0..29)."""
+    return chapter_id + 1
+
+
+def chapter_label(chapter_id):
+    """Chapter number label (CHnn) of a chapter_id."""
+    return "CH%02d" % chapter_no(chapter_id)
+
+
 def script_for(ch, category, slot, roster, required):
     rights = []
     if required:
@@ -164,11 +179,11 @@ def decode_live(path):
 
 
 def run_chapter(ch, category, sav, slot, roster, required, timeout):
-    scen = {"_desc": "battle-start save for chapter %d" % ch,
+    scen = {"_desc": "battle-start save for %s" % chapter_label(ch),
             "script": script_for(ch, category, slot, roster, required)}
     if sav is not None:
         scen["sav"] = str(sav.relative_to(ROOT)).replace("\\", "/")
-    sp = SCEN_DIR / ("bs_ch%02d.json" % ch)
+    sp = SCEN_DIR / ("bs_ch%02d.json" % chapter_no(ch))
     sp.write_text(json.dumps(scen, indent=1), encoding="utf-8")
 
     r = subprocess.run([sys.executable, str(ROOT / "tools/fd2_play/run_play.py"),
@@ -189,8 +204,8 @@ def run_chapter(ch, category, sav, slot, roster, required, timeout):
         entry.update(checksum_ok=ok, live_chapter=live_ch, turn=turn, units=units)
         entry["ok"] = ok and live_ch == ch and turn == 1
         if entry["ok"]:
-            shutil.copyfile(out_sav, OUT_DIR / ("ch%02d.sav" % ch))
-            shutil.copyfile(run_dir / "KEYLOG.TXT", OUT_DIR / ("ch%02d.keys.txt" % ch))
+            shutil.copyfile(out_sav, OUT_DIR / ("ch%02d.sav" % chapter_no(ch)))
+            shutil.copyfile(run_dir / "KEYLOG.TXT", OUT_DIR / ("ch%02d.keys.txt" % chapter_no(ch)))
     elif run.get("script_fail") and (run_dir / "PARAM.TXT").is_file():
         # a refused deployment: the last logged dialog parameter that names a
         # roster member is that member's char_id + 1
@@ -205,7 +220,7 @@ def run_chapter(ch, category, sav, slot, roster, required, timeout):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--only", default="", help="comma list of 0-based chapters")
+    ap.add_argument("--only", default="", help="comma list of chapter numbers (1..30)")
     ap.add_argument("--build", action="store_true", help="rebuild FD2RP.EXE first")
     ap.add_argument("--timeout", type=int, default=600)
     args = ap.parse_args()
@@ -214,7 +229,10 @@ def main():
         subprocess.check_call([sys.executable, str(ROOT / "tools/fd2_play/build_replay.py")])
     category = chapter_category_table()
     towns = town_index()
-    chapters = [int(c) for c in args.only.split(",")] if args.only else list(range(30))
+    numbers = [int(c) for c in args.only.split(",")] if args.only else list(range(1, 31))
+    if any(not 1 <= n <= 30 for n in numbers):
+        raise SystemExit("--only takes chapter numbers 1..30: %s" % args.only)
+    chapters = [n - 1 for n in numbers]          # chapter_id
     SCEN_DIR.mkdir(parents=True, exist_ok=True)
     report_path = OUT_DIR / "report.json"
     report = json.loads(report_path.read_text(encoding="utf-8")) if report_path.is_file() else {}
@@ -226,7 +244,7 @@ def main():
             sav, slot = towns[ch]
             roster = slot_roster(sav, slot)
         else:
-            raise SystemExit("no town save holds chapter %d" % ch)
+            raise SystemExit("no town save holds %s" % chapter_label(ch))
         required = []
         for attempt in range(1, MAX_ATTEMPTS + 1):
             entry = run_chapter(ch, category, sav, slot, roster, required, args.timeout)
@@ -236,15 +254,15 @@ def main():
             if entry["refused_char_id"] in required:
                 break                        # same refusal again: give up
             required = required + [entry["refused_char_id"]]
-        report[str(ch)] = entry
+        report[str(chapter_no(ch))] = entry
         report_path.write_text(json.dumps(report, indent=1, ensure_ascii=False), encoding="utf-8")
-        print("[%d/%d] ch%02d %s run=%s units=%s turn=%s required=%s attempt=%d%s" % (
-            n, len(chapters), ch, "OK  " if entry["ok"] else "FAIL", entry["run"],
+        print("[%d/%d] %s %s run=%s units=%s turn=%s required=%s attempt=%d%s" % (
+            n, len(chapters), chapter_label(ch), "OK  " if entry["ok"] else "FAIL", entry["run"],
             entry.get("units"), entry.get("turn"),
             ["0x%02X" % c for c in entry["required_char_ids"]], entry["attempt"],
             (" (%s)" % entry["script_fail"]) if entry.get("script_fail") else ""), flush=True)
 
-    bad = [c for c in chapters if not report[str(c)]["ok"]]
+    bad = [chapter_label(c) for c in chapters if not report[str(chapter_no(c))]["ok"]]
     print("done: %d/%d ok%s" % (len(chapters) - len(bad), len(chapters),
                                  (", failed: %s" % bad) if bad else ""))
     return 1 if bad else 0

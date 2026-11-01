@@ -18,7 +18,7 @@ timeline.json). With --state each FD2 snapshot is decoded with proto_wgd_orig.re
 
 Usage:
   python tools/src_ghidra_refine/proto_keyinj_run.py --guest orig \
-      --sav tests/saves/battle/ch00.sav --tag ki1 --cycles "fixed 100000" --turbo \
+      --sav tests/saves/battle/ch01.sav --tag ki1 --cycles "fixed 100000" --turbo \
       --sched "+300 enter +55 down down enter" --run 60 --state
 """
 import argparse
