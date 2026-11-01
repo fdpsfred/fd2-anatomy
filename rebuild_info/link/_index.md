@@ -11,6 +11,9 @@ DOS/4GW bind stub。
   section 統計（含以 Ghidra relocation 表判定位址立即數）、entry point（`_cstart_ @ 0x3C964`）、FD2.EXE 的 10424-byte Watcom DOS bind
   stub 與 DOS/4GW、「不能用位址範圍判斷 function 類別」的 interleave 原則、FD2.LE <-> 另一
   發行版 FD2.EXE 的跨版本 offset 對照
+- `code_coverage.md` -- object 1 的函式涵蓋：全部遊戲程式碼都在遊戲函式內、每條指令都屬於某個
+  函式；不屬於任何函式的每一段 byte 的內容、引用者與判斷；遊戲函式中沒有 fixup 的誤建參考；
+  夾在資料之間、由 lib obj 逐 byte 確認的 CRT 函式（檢查工具 `tools/coverage/`）
 - `wlink_settings.md` -- 實測 `fd2.lnk` directive 與 `wcc386` 編譯旗標的唯一正典：`system
   dos4g` + `name FD2.EXE` + 顯式列 Miles AIL / CLIB3S / MATH387S / EMU387、`-s`（stack-check）
   與 `__NO_MATH_OPS` 兩個 load-bearing 旗標政策、每條 directive 對 binary 內哪個特徵負責的

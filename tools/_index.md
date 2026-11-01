@@ -28,6 +28,7 @@ import shared lib、不依賴 `legacy/`。CLI 用法看 `python <script> --help`
 | `rsrc_unresolved/` | 資源檔格式 ground-truth 分析：`analyze.py` 對真遊戲檔驗證 FDOTHER nested/dead 內容分類、ANI 檔頭與 per-frame 欄位、FDSHAP tile-attribute 值域、TAI round-trip（結論已整合進 `resource_info/`）|
 | `ghidra_snapshot/` | 把 Ghidra 對 FD2.LE 的分析狀態匯出成排序穩定的文字快照，寫到進版控的 repo 根目錄 `ghidra_snapshot/`（ADR 0004）；`test_snapshot.py` 對執行中的 Ghidra 實跑（詳 `ghidra_snapshot/_index.md`）|
 | `universe/` | 指令層全集列舉：Ghidra script 逐條列出全部遊戲函式的記憶體、堆疊、立即數、`LEA` 位移四種 key 的事實與運算元普查，`universe.py` 產生全集並以普查檢查沒有漏收；`test_universe.py` 對執行中的 Ghidra 實跑（詳 `universe/_index.md`）|
+| `coverage/` | 涵蓋率檢查（取代對本程式無效的 `find_code_gaps`）：Ghidra script 由 LE object table 判定程式碼物件，列出不屬於任何函式的範圍與 code unit、函式本體內的非指令 byte、跳出函式本體的流程、參考與 fixup，`coverage.py` 以封閉事實檢查遊戲程式碼全在遊戲函式內並產生逐段報告；`test_coverage.py` 對執行中的 Ghidra 實跑，並以獨立解析的 `fd2_game_files/FD2.LE` 交叉比對（詳 `coverage/_index.md`）|
 
 ## 資料儲放慣例
 

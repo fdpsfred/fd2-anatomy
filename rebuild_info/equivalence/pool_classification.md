@@ -82,7 +82,7 @@ Watcom 9.5a compiler 為了讓 hot function 的 entry 對齊 16-byte 邊界，�
 
 這些位置都緊貼下一個 function 的 entry，且自身 0 caller。建為獨立 Function entity
 是為了滿足「`.object1` 每個 instruction byte 都歸屬於一個 function 或 align_fill」
-這個不變式。`categorise()` 用名稱前綴 `binary_artifact_` 直接把它們歸 binary_artifact
+這個不變式（由 `tools/coverage/` 檢查，逐段事實見 `../link/code_coverage.md`）。`categorise()` 用名稱前綴 `binary_artifact_` 直接把它們歸 binary_artifact
 pool。
 
 ### Wlink segment alignment fill（`data_align_<addr>`，非 Function entity）

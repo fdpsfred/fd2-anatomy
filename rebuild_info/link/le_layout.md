@@ -64,9 +64,9 @@ emit 的「const data 嵌在 code segment」table -- 例如
 `data_crt_trig387_sin_octant_dispatch_table @ 0x3C796`。這些 const 屬 Watcom 9.5a 提供的
 lib obj，不是 FD2 自寫。
 
-Object 1 內未定型的 padding 區段（約 27 KB）已依緊鄰的命名來源分類並套上 `byte[N]` data
-type，避免 Ghidra listing 留下 undefined byte。分類明細（binary_artifact NOP/padding 事實）
-見 `../equivalence/pool_classification.md`。
+Object 1 的每一條指令都屬於某個 Ghidra 函式；不屬於任何函式的只有對齊填充、CRT／AIL 的常數表與
+跳躍表、字串，以及少數未定義 byte，全部遊戲程式碼都在遊戲函式內。逐段內容與判斷見
+`code_coverage.md`；compiler NOP 與 linker 對齊填充的分類見 `../equivalence/pool_classification.md`。
 
 ### Object 2（DGROUP, 0x50000..0x556AF）
 
@@ -231,6 +231,7 @@ object table 觀察一致。
 - wlink 連結命令重建與 wcc386 旗標：`wlink_settings.md`
 - 編譯器版本與 lib 構成：`../crt/fid_match.md`
 - 四 pool 分類法與 binary_artifact padding 事實：`../equivalence/pool_classification.md`
+- object 1 的函式涵蓋與不屬於任何函式的逐段內容：`code_coverage.md`
 - Watcom Easy OMF-386 格式 quirks：`omf_386.md`
 - entry point 之後的 startup 與遊戲主迴圈：`../../program_info/overview.md`
 - DOS/4G hook `__hook387 @ 0x498D6`（body 內於 `0x49955` 引用字串 `RATIONAL DOS/4G` @ `0x51760`）負責 387

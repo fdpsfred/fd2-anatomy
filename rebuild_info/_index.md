@@ -20,7 +20,7 @@ toolchain、vendor lib、連結環境與 ABI 細節，維護 `src/` 時要守住
 | Sub-folder | 內容 |
 |---|---|
 | `equivalence/` | 維護 `src/` 的等價鐵則與結構分類：三層等價 invariant、時序熱迴圈與 math intrinsic 例外、fall-through 六模式、絕對位址改 symbol、BSS scalar-as-array、四 pool 分類法、Watcom 32-bit ABI（三種 calling convention / `__CHK` / dispatch 簽名 / shared epilogue fragment）|
-| `link/` | FD2.LE 的 LE binary 靜態 layout（3 object / DGROUP 內部排列 / fixup section 統計 / 入口流程）、從 binary 反推的 `wlink` 命令與旗標政策、Watcom Easy OMF-386 格式 quirks、DOS/4GW bind stub |
+| `link/` | FD2.LE 的 LE binary 靜態 layout（3 object / DGROUP 內部排列 / fixup section 統計 / 入口流程）、object 1 的函式涵蓋、從 binary 反推的 `wlink` 命令與旗標政策、Watcom Easy OMF-386 格式 quirks、DOS/4GW bind stub |
 | `crt/` | Watcom 9.5a CRT 的命名約定、符號 inventory、`crt_equivalent_*` wrapper、Function ID lookup table 與版本判定 |
 | `ail/` | Miles AIL audio library 在 FD2.LE 內的 inventory、抽 `.obj` 邊界、ABI 契約（clobber pragma）、OMF emit 規約、public API 語意 |
 | `build_test/` | 把 `src/` 實際 compile + link 出 FD2.EXE、放進完整遊戲環境對照原版實機 playtest 的工作流程與解過的 bug |
