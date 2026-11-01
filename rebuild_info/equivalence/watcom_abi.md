@@ -105,6 +105,7 @@ register 存活反推 cc 的前提）。因此 prologue 偵測「callee 在 fram
 | 末指令 `RET N` + 無 reg evidence | `__stdcall`，N/4 stack args |
 | 末指令 `TAIL_JMP` 直接到已知 function | 沿用 jump target 的 cc |
 | Thunk | 沿用 thunked target 的 cc |
+| 以 `IRETD` 返回的中斷處理程式（由中斷向量進入，沒有 CALL 呼叫端，例如 `__int7`、`__int7_pl3`） | 上列呼叫端信號都不適用；宣告為無參數的 `__cdecl`，plate 註明以 `IRETD` 返回 |
 | 名稱含 `printf`\|`sprintf`\|`scanf`\|`format` 或 varargs 證據 | 強制 `__cdecl` 並設 VarArgs flag |
 
 判斷信號**強度排序**：

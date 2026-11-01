@@ -63,14 +63,24 @@ Ghidra 以 `search_functions_enhanced(name_pattern="^crt_equivalent_", regex=tru
 - `crt_equivalent_matherr_default_return_zero @ 0x4D8EA` — 上者 JMP 的目標，
   「return 0」primitive（`push ebp; mov ebp,esp; xor eax,eax; pop ebp; ret`）。
 
-CRT XI 建構子表 `@ 0x539A0..0x539F1`（82 bytes，`_DATA` 最後一筆，見 `../link/le_layout.md`）——
-`__InitRtns` / `__FiniRtns` 走訪的 startup constructor chain：**16-byte header**（`0x4CBCE`
-sentinel dword ×2 + matherr handler slot `@0x539A8`（預設值 = 上述 `_matherr_default_thunk @ 0x4D340`）
-+ control-flag dword `0x11`）＋ **10 個 6-byte ctor entry**（2-byte priority + 4-byte fn ptr）
-＋ **6-byte NULL 終止**。10 個 fn ptr 指向 CRT 啟動期 init 常式（如 `__InitFiles @ 0x468F8` /
-`__setenvp @ 0x4CBFD` / `__full_io_exit @ 0x4693D` / `__Init_Argv @ 0x46114`，以及 sys_init/fini_387
-emulator 的 jmp thunk `@0x3CBCC` / `@0x3CBD1`），完整 10 筆依位址對回 `matched_function_sources.md`。
-emit_action = link_vendor_lib（各 entry 的 fn 由其 `.obj` 經 wlink XI 段 merge，不 emit C source）。
+CRT 初始化／結束常式表 `@ 0x539A0..0x539EB`（`_DATA` 尾端，見 `../link/le_layout.md`）：
+**16-byte header**（`0x4CBCE` sentinel dword ×2 + matherr handler slot `@0x539A8`（預設值 = 上述
+`_matherr_default_thunk @ 0x4D340`）+ control-flag dword `0x11`），接著是兩張由 6-byte 紀錄組成的表。
+每筆紀錄：+0 byte 已執行旗標（走訪時跳過值為 2 者，呼叫後設成 2）、+1 byte 優先度、+2 dword 常式
+指標（LE fixup；0 表示不呼叫）。兩張表都以固定位址界定，沒有終止紀錄；表後的 0x539EC 起是 FD2 的
+全域變數。
+
+- **XI 初始化表** `data_crt_xi_init_table @ 0x539B0..0x539DF`（8 筆）：`__InitRtns @ 0x45D9A` 在啟動時
+  每次挑尚未執行、優先度最小的一筆呼叫。依序為 `L$1_stk_save_ss`（0x20）、
+  `__delay_init`（0x20）、`__setEFGfmt`（0x20）、`__init_387_emulator @ 0x3CBCC`
+  （0x01）、`__chk8087`（0x02）、`__Init_Argv`（0x20）、`__InitFiles`（0x20）、`__setenvp`（0x20）。
+- **YI 結束表** `data_crt_yi_fini_table @ 0x539E0..0x539EB`（2 筆）：`__FiniRtns @ 0x45DDD` 在結束時每次挑
+  尚未執行、優先度最大的一筆呼叫。依序為 `__fini_387_emulator @ 0x3CBD1`（0x01）、`__full_io_exit`（0x20）。
+
+`__init_387_emulator` / `__fini_387_emulator` 是 EMU387 `386inite.obj` 的公開符號（5-byte JMP thunk，分別
+跳到 `__sys_init_387_emulator` / `__sys_fini_387_emulator`），該模組同時提供兩張表各一筆紀錄。各常式依位址
+對回 `matched_function_sources.md`。emit_action = link_vendor_lib（紀錄由各 `.obj` 的 XI／YI 段經 wlink
+合併，不 emit C source）。
 
 上述兩個 thunk（`_get_eflags_thunk` / `_matherr_default_thunk`）在原 binary 是
 tail-JMP 進另一個獨立符號，其相對位移無法用純 `#pragma aux` 位元組編碼；`src/`

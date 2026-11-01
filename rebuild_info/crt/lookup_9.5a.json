@@ -8,8 +8,8 @@
     "conflict_resolved": 3,
     "manual_pass": 36,
     "rejected": 3,
-    "in_lookup": 194,
-    "byte_match": 52
+    "in_lookup": 198,
+    "byte_match": 56
   },
   "by_address": {
     "00036cd0": {
@@ -6189,6 +6189,118 @@
         }
       ],
       "source_summary": "CLIB3S:9.5+9.5a+9.5b+9.5c"
+    },
+    "0003cbcc": {
+      "name": "__init_387_emulator",
+      "current_name": "__init_387_emulator",
+      "body_size": 5,
+      "source_obj": "09fa87390e1d_386inite.obj",
+      "source_libs": [
+        {
+          "version": "9.5",
+          "lib": "EMU387",
+          "module": "386inite"
+        },
+        {
+          "version": "9.5a",
+          "lib": "EMU387",
+          "module": "386inite"
+        },
+        {
+          "version": "9.5b",
+          "lib": "EMU387",
+          "module": "386inite"
+        },
+        {
+          "version": "9.5c",
+          "lib": "EMU387",
+          "module": "386inite"
+        }
+      ],
+      "source_summary": "EMU387:9.5+9.5a+9.5b+9.5c",
+      "verified": "byte_match",
+      "aliases": [],
+      "score": 0.0,
+      "notes": "byte-level match against 09fa87390e1d_386inite.obj (lib symbol __init_387_emulator): E9 + rel32, the rel32 being the object's self-relative fixup to __sys_init_387_emulator"
+    },
+    "0003cbd1": {
+      "name": "__fini_387_emulator",
+      "current_name": "__fini_387_emulator",
+      "body_size": 5,
+      "source_obj": "09fa87390e1d_386inite.obj",
+      "source_libs": [
+        {
+          "version": "9.5",
+          "lib": "EMU387",
+          "module": "386inite"
+        },
+        {
+          "version": "9.5a",
+          "lib": "EMU387",
+          "module": "386inite"
+        },
+        {
+          "version": "9.5b",
+          "lib": "EMU387",
+          "module": "386inite"
+        },
+        {
+          "version": "9.5c",
+          "lib": "EMU387",
+          "module": "386inite"
+        }
+      ],
+      "source_summary": "EMU387:9.5+9.5a+9.5b+9.5c",
+      "verified": "byte_match",
+      "aliases": [],
+      "score": 0.0,
+      "notes": "byte-level match against 09fa87390e1d_386inite.obj (lib symbol __fini_387_emulator): E9 + rel32, the rel32 being the object's self-relative fixup to __sys_fini_387_emulator"
+    },
+    "0004d7bc": {
+      "name": "__ModF",
+      "current_name": "__ModF",
+      "body_size": 144,
+      "source_obj": "904423069b96_amodf.obj",
+      "source_libs": [
+        {
+          "version": "9.5",
+          "lib": "CLIB3S",
+          "module": "amodf"
+        },
+        {
+          "version": "9.5a",
+          "lib": "CLIB3S",
+          "module": "amodf"
+        }
+      ],
+      "source_summary": "CLIB3S:9.5+9.5a",
+      "verified": "byte_match",
+      "aliases": [],
+      "score": 0.0,
+      "notes": "byte-level match against 904423069b96_amodf.obj (lib symbol __ModF), all 144 bytes"
+    },
+    "00049d74": {
+      "name": "__int7_pl3",
+      "current_name": "__int7_pl3",
+      "body_size": 33,
+      "source_obj": "fb5b3f690802_emu387.obj",
+      "source_libs": [
+        {
+          "version": "9.5",
+          "lib": "EMU387",
+          "module": "emu387"
+        },
+        {
+          "version": "9.5a",
+          "lib": "EMU387",
+          "module": "emu387"
+        }
+      ],
+      "source_summary": "EMU387:9.5+9.5a",
+      "verified": "byte_match",
+      "aliases": [],
+      "score": 0.0,
+      "notes": "byte-level match against fb5b3f690802_emu387.obj (lib symbol __int7_pl3, module offset 0x378) except the CALL rel32, a fixup field in the obj"
     }
   },
   "by_name": {
@@ -6788,6 +6900,18 @@
     ],
     "L$1_ioexit_close_streams_with_mask": [
       "00046957"
+    ],
+    "__init_387_emulator": [
+      "0003cbcc"
+    ],
+    "__fini_387_emulator": [
+      "0003cbd1"
+    ],
+    "__ModF": [
+      "0004d7bc"
+    ],
+    "__int7_pl3": [
+      "00049d74"
     ]
   }
 }

@@ -11,7 +11,6 @@
 0003c966 | 0x72 | /byte[114] | data_crt_watcom_copyright_banner_with_sentinel_ptr | USER_DEFINED
 0003c9d8 | 0x2 | /undefined2 | data_crt_initial_ds_selector_snapshot | USER_DEFINED
 0003c9da | 0x4 | /byte[4] | data_crt_dos_console_filename_string | USER_DEFINED
-0003cbcc | 0x5 | /byte[5] | data_crt_jmp_thunk_to_sys_init_387_emulator | USER_DEFINED
 0003cf6f | 0x1 | /byte | data_align_3cf6f | USER_DEFINED
 0003d26f | 0x1 | /byte[1] | data_align_3d26f | USER_DEFINED
 0003dd08 | 0x8 | /byte[8] | data_align_3dd08 | USER_DEFINED
@@ -37,7 +36,7 @@
 00049a04 | 0x2 | /undefined2 | data_crt_emu387_default_state_word_at_off_74 | USER_DEFINED
 00049a06 | 0xae | /byte[174] | data_crt_emu387_internal_constant_database_174b | USER_DEFINED
 00049ab4 | 0x2c0 | /pointer[176] | data_crt_emu387_x87_opcode_dispatch_table_176ptrs | USER_DEFINED
-00049d74 | 0x24 | /byte[36] | data_crt_emu387_init_isr_thunk_a_36b | USER_DEFINED
+00049d95 | 0x3 | /byte[3] | data_align_49d95 | USER_DEFINED
 0004a8f5 | 0x25 | /byte[37] | data_crt_emu387_int7_inline_dispatch_table_8ptrs_at_4a8f5 | USER_DEFINED
 0004aa34 | 0x4 | /undefined * | data_crt_emu387_int7_inline_dispatch_table_8ptrs_at_4aa34 | USER_DEFINED
 0004aa38 | 0x4 | /undefined * | fix_off32_0004aa38 | ANALYSIS
@@ -78,7 +77,7 @@
 0004c860 | 0x14 | /byte[20] | data_crt_emu387_int7_const_pow2_one_quarter_at_4c860 | USER_DEFINED
 0004d33d | 0x3 | /byte[3] | data_align_4d33d | USER_DEFINED
 0004d44f | 0x1 | /byte[1] | data_align_4d44f | USER_DEFINED
-0004d7ba | 0x92 | /byte[146] | data_align_null2_between_cvt_and_next_function_at_4d7ba | USER_DEFINED
+0004d7ba | 0x2 | /byte[2] | data_align_4d7ba | USER_DEFINED
 0004d939 | 0x3 | /byte[3] | data_align_4d939 | USER_DEFINED
 0004da58 | 0xb0 | /byte[176] | data_crt_inline_pow10_table_inside_Bin2String_body | USER_DEFINED
 0004db62 | 0x2 | /byte[2] | data_align_4db62 | USER_DEFINED

@@ -76,7 +76,7 @@ type，避免 Ghidra listing 留下 undefined byte。分類明細（binary_artif
 0x50000..~0x537E0   CONST / CONST2     (字串字面值 "rb"/"wb"/"FD2.SAV"/"FDICON.B24"/"FD2.TMP"/
                                         "Out of Memory ..."/CRT error messages/dispatch tables...)
 ~0x537E0..0x539F1   _DATA              (CRT iomode/scanf/printf ptr、math name table、tzname、
-                                        matherr default thunk、最後一筆 = XI ctor table @ 0x539A0..0x539F1)
+                                        matherr default thunk、XI／YI 初始化與結束常式表 @ 0x539A0..0x539EB)
 0x539F2..0x53FFF    page padding       (file image 內，全 0)
 0x54000..0x546AF    _BSS               (zero-fill at load；FD2/CRT/AIL globals 約 1712 B)
 0x546B0..0x556AF    STACK + cmdline    (4096 B，與 cstart cmdline buffer 重疊使用，見下節)

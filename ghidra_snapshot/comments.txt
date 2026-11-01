@@ -19659,31 +19659,23 @@ Watcom CRT segment register loader (`__GETDS`). 8B body: MOV DS, word ptr CS:[0x
 
 Pool: crt; emit_action: link_vendor_lib. byte_match: matches __GETDS PUBDEF in cstart.obj variants (Watcom CLIB3S 9.5/9.5a/9.5b/9.5c).
 
-=== 0003cbcc [PRE]
-data_crt_jmp_thunk_to_sys_init_387_emulator — 5 B JMP thunk.
+=== 0003cbcc [PLATE]
+Watcom CRT public symbol `__init_387_emulator` (EMU387 module `386inite`). 5B thunk: E9 65 92 00 00 = JMP __sys_init_387_emulator (0x45e36).
 
-Content: E9 65 92 00 00 = `JMP +0x9265` → resolves to 0x3cbcc + 5 + 0x9265
-= 0x45e36 = __sys_init_387_emulator (Watcom CRT 387 init).
+Reachability: entry 3 of the XI init table `data_crt_xi_init_table` holds its address (0x539c4, LE fixup), so `__InitRtns` calls it during CRT startup.
 
-Purpose: indirection thunk used by the CRT auto-init constructor list
-at 0x539c4. The first entry in that list (at 0x539c4..0x539c8) is a
-4-byte pointer to this thunk, so when the CRT ctor walker iterates
-the list it calls 0x3cbcc, which immediately tail-jumps to
-__sys_init_387_emulator. This thunk keeps the ctor list pointer
-within obj1's code segment range while still letting the real init
-function live elsewhere.
+cc: thunk; follows `__sys_init_387_emulator` (int __cdecl (void)).
 
-Caller (load-time fixup):
-  data ptr @ 0x539c4 (CRT auto-init constructor list head; LE FIXUP
-  resolves the slot to 0x3cbcc).
+Pool: crt; emit_action: link_vendor_lib. byte_match: E9 + rel32 is the `__init_387_emulator` PUBDEF of `09fa87390e1d_386inite.obj` (EMU387 9.5/9.5a/9.5b/9.5c); the rel32 is that object's self-relative fixup to `__sys_init_387_emulator`.
 
-Pool: crt (Watcom linker-emitted thunk). Emit action: link_vendor_lib
-+ byte_preserve (E9 disp32 must remain exactly 5 B for the ctor list
-layout to keep working).
+=== 0003cbd1 [PLATE]
+Watcom CRT public symbol `__fini_387_emulator` (EMU387 module `386inite`). 5B thunk: E9 E0 93 00 00 = JMP __sys_fini_387_emulator (0x45fb6).
 
-Note: Ghidra holds this as a 5-byte data item (un-promoted to a
-function), but semantically it's a 1-instruction tail-call shim.
-Disassembly via Ghidra's instruction view shows the JMP correctly.
+Reachability: entry 0 of the YI fini table `data_crt_yi_fini_table` holds its address (0x539e2, LE fixup), so `__FiniRtns` calls it at exit (the computed CALL EAX at 0x45e14).
+
+cc: thunk; follows `__sys_fini_387_emulator` (int __cdecl (void)).
+
+Pool: crt; emit_action: link_vendor_lib. byte_match: E9 + rel32 is the `__fini_387_emulator` PUBDEF of `09fa87390e1d_386inite.obj` (EMU387 9.5/9.5a/9.5b/9.5c); the rel32 is that object's self-relative fixup to `__sys_fini_387_emulator`.
 
 === 0003cbd6 [PLATE]
 Watcom CRT public symbol `memcpy`. 42B body, callers=widely (engine/AIL), callees=0.
@@ -20676,12 +20668,15 @@ to a function' invariant and does not appear in re-emitted FD2 source.
 AIL internal: copy IO_PARMS (driver, device, IO addr, IRQ, DMA8, DMA16) from caller's struct to driver scratch (offset 0x16 in driver header), filling -1 fields from driver default IO_PARMS. Calls AIL_call_driver fn 0x304 (IO_PARMS-set with mode 1=test, 3=apply per DAT_00054330).
 
 === 000408e9 [PLATE]
-Watcom 9.5a compiler alignment NOPs. 7-byte block: 6-byte `8D 80 00 00 00 00` (`LEA EAX,[EAX+0]`) at 0x408e9 + 1-byte `90` (`NOP`) at 0x408ef. Aligns the real entry of `AIL_internal_dig_driver_teardown` to 16-byte boundary at 0x408f0. Pool: binary_artifact; emit_action: skip_artifact.
+Watcom 9.5a compiler alignment NOP. 6-byte `8D 80 00 00 00 00` (`LEA EAX,[EAX+0]`) at 0x408e9; with the 1-byte NOP `binary_artifact_align_nop_408ef` after it, aligns the entry of `AIL_internal_dig_driver_teardown` to the 16-byte boundary 0x408f0. Pool: binary_artifact; emit_action: skip_artifact.
+
+=== 000408ef [PLATE]
+Watcom 9.5a compiler alignment NOP. 1-byte `90` (`NOP`) at 0x408ef, after the 6-byte NOP `binary_artifact_align_nop_408e9`; aligns the entry of `AIL_internal_dig_driver_teardown` to the 16-byte boundary 0x408f0. Pool: binary_artifact; emit_action: skip_artifact.
 
 === 000408f0 [PLATE]
 AIL DIG driver teardown. If state[0x15]!=0 (running): driver fn 0x402 (STOP), clear DMA, dispatch mix-format on both halves, 10ms delay; then release timer handle, free DMA DOS memory, free sample list buffer, free mix scratch buffer, free DIG_DRIVER struct (0x88 bytes).
 
-Reachability: registered as DIG driver teardown vtable slot via `MOV dword ptr [EAX + 0x20], 0x408f0` at 0x40f72 inside `AIL_internal_dig_driver_setup_full @ 0x409a0`. Real entry is 16-byte aligned at 0x408f0; the preceding 7 bytes (0x408e9..0x408ef) are Watcom 9.5a compiler alignment-padding NOPs (6-byte `LEA EAX,[EAX+0]` + 1-byte `NOP`) reclassified as `binary_artifact_align_nop_408e9` per pool_routing.md NOP encoding table.
+Reachability: registered as DIG driver teardown vtable slot via `MOV dword ptr [EAX + 0x20], 0x408f0` at 0x40f72 inside `AIL_internal_dig_driver_setup_full @ 0x409a0`. Real entry is 16-byte aligned at 0x408f0; the preceding 7 bytes (0x408e9..0x408ef) are Watcom 9.5a compiler alignment-padding NOPs: `binary_artifact_align_nop_408e9` (6-byte `LEA EAX,[EAX+0]`) and `binary_artifact_align_nop_408ef` (1-byte `NOP`).
 
 Pool: ail; emit_action: link_vendor_lib.
 
@@ -22004,14 +21999,15 @@ Classification evidence:
 Audit JSON: workspace/crt_audit/classification.json#00045e35
 
 === 00045e36 [PLATE]
-Watcom CRT public symbol `__sys_init_387_emulator`. 384B body, callers=0 in FD2.LE (dead PUBDEF — 387 emulator not exercised since FD2 always runs on 387-equipped CPU), callees=1 (__hook387 @ 0x498d6).
+Watcom CRT public symbol `__sys_init_387_emulator`. 384B body (0x45e36..0x45fb5), callers=1: the thunk `__init_387_emulator` @ 0x3cbcc, which `__InitRtns` calls through the XI init table during CRT startup.
 
-Installs protected-mode exception handlers for the 387 emulator. Hooks vectors 7 (device-not-available), 9 (387-segment-overrun), 13 (GPF), and 16 (387-FP-error). Uses DPMI services via INT 21h facade — immediate AX values 0x2502 / 0x2504 / 0x2507 visible in body (Watcom-style DPMI vector get/set). Saves prior vector values into a per-vector table for restoration. Hooks `__hook387` as the emulator entry-point for all 4 vectors.
+Algorithm:
+ 1. FNINIT, then FNSTCW; when the control word's high byte is not 3 (no 387 answered), INC EBP.
+ 2. When EBP is non-zero, CALL 0x45e67, which sets [0x527f4] = 3 and the installed flag [0x53778] = 1, keeps MSW bits 1..2 in [0x53776], and installs the emulator's interrupt-7 handler (`__int7` @ 0x49d98, or `__int7_pl3` @ 0x49d74) along one of several DOS-extender-specific paths chosen by [0x52833] and [0x52832] (writing the IDT entry, INT 21h AX=0x2507 / 0x2504, the extender table call [[0x527ec]+0x30], or `__hook387` @ 0x498d6).
+ 3. FINIT, FLDCW [0x5391c], push four zeros (FLDZ x4), return.
 
-Body structure (high level — not fully decompiled audit):
-- Init flag dword at [0x527f5] region (emulator-active marker).
-- Sequence of 4 hooking blocks, one per vector (7/9/13/16); each: DPMI get-vector → save → DPMI set-vector with __hook387.
-- Returns 0/1 status word in EAX (low 16 from initial 0x37F = FPU control-word init mask).
+Special Cases:
+  - EBP is read as an input flag (the value the caller leaves in EBP); the prototype has no parameter for it.
 
 Pool: crt; emit_action: link_vendor_lib. byte_match-confirmed PUBDEF in lib obj `0a80153ccce8_dosinite.obj` (MATH387R/S 9.5/9.5a).
 
@@ -22051,11 +22047,17 @@ Classification evidence:
 Audit JSON: workspace/crt_audit/classification.json#00045f96
 
 === 00045fb6 [PLATE]
-Watcom CRT public symbol `__sys_fini_387_emulator`. 213B body, callers=0 Ghidra-defined (1 raw-address xref from 0x3cbd1, which is not inside any analyzed function — likely orphan unanalyzed exit-path code; dead in practice). Callees=1 (__unhook387 @ 0x499a5).
+Watcom CRT public symbol `__sys_fini_387_emulator`. 213B body (0x45fb6..0x4608a), callers=1: the thunk `__fini_387_emulator` @ 0x3cbd1, which `__FiniRtns` calls through the YI fini table at exit.
 
-Reverses __sys_init_387_emulator: restores original protected-mode exception handlers (vectors 7/9/13/16) saved at init time. Uses DPMI via INT 21h facade — immediate AX values 0x2504 / 0x2535 visible in body (Watcom DPMI vector set / get-and-set). Clears emulator-active flag in [0x527f5] region.
-
-Would be invoked from CRT shutdown chain if __sys_init_387_emulator had been run during startup. Since FD2 always has 387, neither init nor fini ever fires.
+Algorithm:
+ 1. Return at once unless the installed flag [0x53778] is 1 (set by `__sys_init_387_emulator` when it installs the emulator).
+ 2. Undo the installation along the path chosen by [0x52833] and [0x52832]:
+    - [0x52833] != 0: CALL 0x4606a (INT 21h AX=0x2535 with the MSW bits saved in [0x53776]);
+    - [0x52832] == 9: the extender table call [[0x527ec]+0x30] with EAX=0xE02, EBX=0;
+    - [0x52832] == 0: INT 21h AH=0xF3 with AL from [0x53776];
+    - [0x52832] == 1: `__unhook387` @ 0x499a5 with DX = [0x527f0];
+    - otherwise: `__unhook387` with DX = 0 and, unless it returns AL = 1, CALL 0x46030, which restores the saved interrupt-7 vector [0x53770]/[0x53774] (INT 21h AX=0x2504) and then the CR0 bits from [0x53776] (or CALL 0x4606a when [0x52832] >= 3).
+ 3. Clear [0x53778] and return.
 
 Pool: crt; emit_action: link_vendor_lib. byte_match-confirmed PUBDEF in lib obj `0a80153ccce8_dosinite.obj` (MATH387R/S 9.5/9.5a).
 
@@ -25893,26 +25895,22 @@ indirection_chase_method=null and action="absorbed_into_array_at_0x49ab4".
 See program_info/emit_pipeline_spec.md rule E-7g for the corresponding
 emit-pipeline routing rule.
 
-=== 00049d74 [PRE]
-data_crt_emu387_init_isr_thunk_a_36b — 36-byte x86 ISR handler stub embedded as data in .object1.
+=== 00049d74 [PLATE]
+Watcom CRT public symbol `__int7_pl3` (EMU387 module `emu387`, module offset 0x378; `__int7` is at module offset 0x39c). 33B body (0x49d74..0x49d94), 14 instructions, followed by the 3-byte alignment fill `data_align_49d95` before `__int7`.
 
-Content (disassembled):
-  STI; PUSHA; MOV EBP, ESP; PUSH [EBP+0x40]; PUSH [EBP+0x44];
-  MOV CX, [EBP+0x3C]; MOV [EBP-0x06], CX; MOV ECX, [EBP+0x38]; MOV [EBP+0x0C], ECX;
-  CALL +0x23 (-> 0x49DB4 inside __hook387 region); POP DS; POP ES; POPA; IRETD;
-  XCHG EBX,EBX; NOP (3-byte alignment tail).
+Interrupt-7 handler used when the DOS-extender type byte [0x52832] >= 3: `__sys_init_387_emulator` installs it at 0x45f70 (LEA EDX,[0x49d74]; INT 21h AX=0x2504 with CL=7). Its other paths install `__int7` itself.
 
-Caller (1):
-  __sys_init_387_emulator @ 0x45e36 — references 0x49D74 via `LEA EDX, [0x49D74]` at 0x45F70,
-  then DPMI service 0x2504 (Set Protected-Mode Interrupt Vector) via INT 21h installs this stub
-  as one of vectors 7/9/13/16 (387 emulator exception path). Paired with 0x49D98
-  (data_crt_emu387_init_isr_thunk_b_36b) under a JL branch — JL-not-taken path picks thunk A
-  here, JL-taken path picks thunk B.
+Algorithm: STI; PUSHAD; EBP = ESP; push the dwords at [EBP+0x40] and [EBP+0x44]; copy the word at [EBP+0x3c] to [EBP-0x6] and the dword at [EBP+0x38] to [EBP+0xc]; CALL 0x49db4 (inside `__int7`); POP DS; POP ES (the two dwords pushed above); POPAD; IRETD.
 
-Pool: crt; subsystem: crt_emu387; data_kind: inline_code_data.
-emit_action: byte_preserve_inline_code (Mode E; must emit byte-for-byte as embedded code blob
-in the .object1 vendor link region; not regenerable as C).
-Status: fixed; caller-association verified via INT 21h DPMI 2504h pattern at caller_addr+0x06.
+cc: interrupt handler, no arguments, returns with IRETD; declared void __cdecl (void).
+
+Pool: crt; emit_action: link_vendor_lib. byte_match: equals the `__int7_pl3` PUBDEF of `fb5b3f690802_emu387.obj` (EMU387 9.5/9.5a) except the CALL rel32, which is a fixup field in the obj.
+
+=== 00049d95 [PRE]
+data_align_49d95 — 3-byte alignment fill (87 DB 90 = XCHG EBX,EBX; NOP) between `__int7_pl3` and `__int7`, inside emu387.obj. No xrefs.
+
+Pool: crt; subsystem: crt_emu387; data_kind: align_nop_inter_function.
+emit_action: byte_preserve_within_vendor_function (padding part of linked .obj).
 
 === 00049d98 [PLATE]
 Watcom CRT public symbol `__int7`. ~11.5KB body (0x49d98..0x4CBCD = 0x2E36 bytes), 3231 instructions, 649 BBs, cyclomatic 586, callers=0 in FD2.LE (registered as the INT 7 software handler via __hook387 / __sys_init_387_emulator data refs at 0x4996e and 0x45ec9/0x45f2f/0x45f80; only invoked by CPU on a 387-not-present trap, which does not happen in FD2's DOS/4G hardware-FPU environment), callees=2 (__GETDS, crt_equivalent_fpe_default_handler_3d26e).
@@ -26952,22 +26950,25 @@ The ecvt/fcvt/gcvt unified worker. Inputs: double x, precision prec, format type
 Pool: crt; emit_action: link_vendor_lib. byte_match-confirmed PUBDEF in lib obj `5e6dafa551e3_cvt.obj` (MATH387S 9.5a).
 
 === 0004d7ba [PRE]
-data_align_null2_between_cvt_and_next_function_at_4d7ba — 2 null bytes (0x00 0x00) alignment padding between `__cvt` function epilogue and the next Watcom CRT function entry.
-
-Context:
-  before: 0x4D7B9 = C3 RET (last byte of __cvt body 0x4D616..0x4D7B9; __cvt converts double to ASCII)
-  here:   0x4D7BA..0x4D7BB = 00 00 (alignment padding to 4-byte boundary 0x4D7BC)
-  after:  0x4D7BC = next function entry (push EBP/ESI/EDI/ECX/EBX; MOV ESI,EDX; MOV EBP,EAX;
-                    ... — Watcom CRT function not currently recognized by Ghidra)
-
-Function: align next function's entry from 0x4D7BA (not 4-byte aligned) to 0x4D7BC (aligned).
-Standard Watcom v2 .obj alignment behavior.
+data_align_4d7ba — 2 null bytes (00 00), alignment fill between `__cvt` (cvt.obj; its last byte, RET, is at 0x4D7B9) and `__ModF` (amodf.obj; entry 0x4D7BC, 4-byte aligned).
 
 No xrefs.
 
 Pool: crt; subsystem: crt_math387s_or_general; data_kind: align_null_inter_function.
 emit_action: byte_preserve_within_vendor_function (padding part of linked .obj).
-Status: fixed.
+
+=== 0004d7bc [PLATE]
+Watcom CRT public symbol `__ModF`. 144B body (0x4d7bc..0x4d84b), 63 instructions, callers=0 (nothing in FD2.LE refers to it; it is linked because its module amodf.obj also provides `__ZBuf2F`), callees=1 (CALL 0x4d897 `crt_softfp_normalize_bcd64`, a normalize routine inside the body of `__ZBuf2F`).
+
+Splits the double at [value] into integer and fractional parts with integer instructions only:
+ - copies *value into *int_part;
+ - exponent field 0, or unbiased exponent >= 52 (hi & 0x7FF00000 is 0 or >= 0x43300000): *value = 0.0 and return, so *int_part keeps the whole value;
+ - unbiased exponent < 0 (|x| < 1): *int_part = 0.0 and return, so *value keeps x;
+ - otherwise masks the fraction bits off *int_part, takes the fraction bits of *value, normalizes them through CALL 0x4d897 `crt_softfp_normalize_bcd64` (EDI holds the exponent field), and stores the result to *value with the sign of x when it is non-zero.
+
+cc: __watcall void __ModF(double *value @ EAX, double *int_part @ EDX). The entry reads EAX/EDX right after saving EBP/ESI/EDI/ECX/EBX; plain RET, no stack args.
+
+Pool: crt; emit_action: link_vendor_lib. byte_match: the 144 bytes equal the `__ModF` PUBDEF of `904423069b96_amodf.obj` (CLIB3S 9.5/9.5a).
 
 === 0004d84c [PLATE]
 Watcom CRT public symbol `__ZBuf2F`. 158B body (0x4d84c..0x4d8e9), 66 instructions, callers=1 (strtod — but the strtod chain itself is dead in FD2.LE since strtod's only caller __cnvs2d is dead PUBDEF, so the practical reachability of __ZBuf2F is zero), callees=0.
@@ -36836,29 +36837,25 @@ Source: Watcom MATH387S ftos.obj _DATA. Same obj contains _FtoS body + the inner
 Pool: crt (Watcom v2 MATH387S, ftos.obj). Emit: link_vendor_lib. System=crt_ftos.
 
 === 000539b0 [PRE]
-data_crt_xi_init_table — Watcom v2 CRT XI (initialization) chain: 10-entry array of {priority_word(2B), fn_ptr(4B)} records, total 60 bytes at 0x539B0..0x539EB, NULL-terminator (6 zero bytes) at 0x539EC.
+data_crt_xi_init_table — Watcom CRT XI (initialization) table: 8 records of 6 bytes at 0x539B0..0x539DF, walked by `__InitRtns` @ 0x45D9A at startup. The YI fini table `data_crt_yi_fini_table` (0x539E0..0x539EB) follows directly; both tables are bounded by fixed addresses in the walkers (no terminator record).
 
-Walked at process startup by Watcom CRT bootstrap (`_cstart_` chain) — each entry's fn called in priority order (lower priority = earlier). Layout per entry (6 bytes):
-  +0   byte priority_lo (effective priority is the LE word at +0)
-  +1   byte priority_hi (always 0x00; unused or reserved)
-  +2..+5  void (*fn)(void) — initialization function pointer
+Record layout (6 bytes):
+  +0  byte   done flag (records whose flag is 2 are skipped; set to 2 after the call)
+  +1  byte   priority (`__InitRtns` calls the not-yet-done record with the lowest priority first)
+  +2  dword  routine pointer (LE fixup; 0 = no call)
 
-Full table (priority sort would be 0x01, 0x01, 0x02, 0x20...):
+| # | addr    | prio | fn       | function                      |
+|---|---------|------|----------|-------------------------------|
+| 0 | 0x539B0 | 0x20 | 0x036CD0 | L$1_stk_save_ss               |
+| 1 | 0x539B6 | 0x20 | 0x03DC9F | __delay_init                  |
+| 2 | 0x539BC | 0x20 | 0x045E20 | __setEFGfmt                   |
+| 3 | 0x539C2 | 0x01 | 0x03CBCC | __init_387_emulator           |
+| 4 | 0x539C8 | 0x02 | 0x0460D5 | __chk8087                     |
+| 5 | 0x539CE | 0x20 | 0x046114 | __Init_Argv                   |
+| 6 | 0x539D4 | 0x20 | 0x0468F8 | __InitFiles                   |
+| 7 | 0x539DA | 0x20 | 0x04CBFD | __setenvp                     |
 
-| # | addr   | prio  | fn ptr  | function                                            |
-|---|--------|-------|---------|-----------------------------------------------------|
-| 0 | 0x539B0| 0x0020| 0x036CD0| L$1_stk_save_ss (stack-check init)                  |
-| 1 | 0x539B6| 0x0020| 0x03DC9F| crt_calibrate_dos_timer_cycles_per_second           |
-| 2 | 0x539BC| 0x0020| 0x045E20| __setEFGfmt (printf format setup)                   |
-| 3 | 0x539C2| 0x0001| 0x03CBCC| jmp_thunk -> __sys_init_387_emulator (0x45E36)      |
-| 4 | 0x539C8| 0x0002| 0x0460D5| __chk8087 (8087 FPU presence check)                 |
-| 5 | 0x539CE| 0x0020| 0x046114| __Init_Argv (argv parsing)                          |
-| 6 | 0x539D4| 0x0020| 0x0468F8| __InitFiles (file table init)                       |
-| 7 | 0x539DA| 0x0020| 0x04CBFD| __setenvp (envp init)                               |
-| 8 | 0x539E0| 0x0001| 0x03CBD1| jmp_thunk -> __sys_fini_387_emulator (0x45FB6)      |
-| 9 | 0x539E6| 0x0020| 0x04693D| __full_io_exit (registers full-IO exit handler)     |
-
-Entries 3 & 8 (both prio=0x01) use 5-byte JMP rel32 thunks at 0x03CBCC / 0x03CBD1 to reach 387-emulator init/fini deep inside .object1 — the thunk indirection is the standard Watcom mechanism for routing CRT auto-init pointers into Watcom CRT vendor code without taking a fixup on each call site.
+Record 3 points at `__init_387_emulator`, a public symbol of EMU387's `386inite.obj` (5-byte JMP thunk to `__sys_init_387_emulator`); that module also contributes YI record 0 (`__fini_387_emulator`).
 
 Adjacent header @ 0x539A0..0x539AF (16 bytes; labeled `data_crt_init_chain_header_4ptrs_xi_yi_matherr`):
   +0x00 @0x539A0 = ptr 0x4CBCE (`crt_equivalent_linker_padding_4cbce`) — __xi_begin sentinel (chain empty fallback)
@@ -36867,31 +36864,19 @@ Adjacent header @ 0x539A0..0x539AF (16 bytes; labeled `data_crt_init_chain_heade
   +0x0C @0x539AC = dword 0x11 — init-phase / chain flag (interpretation pending; not used by main XI walker, possibly debug/version)
 
 Pool: crt; subsystem: crt_bootstrap; data_kind: ctor_chain.
-emit_action: link_vendor_lib (Watcom CRT _cstart_.obj / dosinite.obj / chk8087.obj etc. provide
-these entries via XI segment; wlink merges all XI contributions into this contiguous table at
-DGROUP+offset).
-Status: fixed — boundary confirmed: header 0x539A0..0x539AF (16B) + array 0x539B0..0x539EB (60B = 10×6B) + null terminator 0x539EC..0x539F1 (6B); total 82B. Beyond 0x539F1 = zero-padded BSS, no more ctor entries.
+emit_action: link_vendor_lib (each record comes from the XI segment of its .obj; wlink merges them into this table).
 
 === 000539e0 [PRE]
-crt_xi_init_entry[2] CRT YI-segment fini-routine table (Watcom CRT atexit chain).
+data_crt_yi_fini_table — Watcom CRT YI (finalization) table: 2 records of 6 bytes at 0x539E0..0x539EB, same record layout as `data_crt_xi_init_table`. Walked by `__FiniRtns` @ 0x45DDD (ESI = 0x539E0, end EDI = 0x539EC), which calls the not-yet-done record with the HIGHEST priority first and sets its done flag to 2 (0x45E16).
 
-Type: crt_xi_init_entry × 2 entries (12 bytes total). Same struct shape as XI init table.
-Address: 0x539E0..0x539EB
+| # | addr    | prio | fn       | function             |
+|---|---------|------|----------|----------------------|
+| 0 | 0x539E0 | 0x01 | 0x03CBD1 | __fini_387_emulator  |
+| 1 | 0x539E6 | 0x20 | 0x04693D | __full_io_exit       |
 
-Entries (initial state):
-  [0] done=0 pri=01  fn=0x0003CBD1  ; ?
-  [1] done=0 pri=??  fn=0x000469??  ; ?
+So `__full_io_exit` runs before `__fini_387_emulator`.
 
-Watcom convention: linker concatenates YI records (one from each obj that needs cleanup) between YIB (begin) and YIE (end = 0x539EC). __FiniRtns walks this table in **descending** priority order (atexit LIFO semantics), invoking each registered cleanup. Invoked by __exit and __exit_with_msg before INT 21h AH=4Ch.
-
-Writer: __FiniRtns @ 0x45DDF — site 0x45E16: marks done_flag = 2 after invoking entry.
-Reader: __FiniRtns @ 0x45DDF — sites 0x45DE1 (table base), 0x45DE6 (end marker = 0x539EC), 0x45DF3 (entry probe).
-
-Note: end address 0x539EC coincides with data_fd2_resource_portrait_cache_buffer_used — that's just an address-reference (loop-termination compare), not actual data shared.
-
-Boundary fix: previously split across 0x539E0/E1/E2/E6/E7/E8. Consolidated.
-
-Pool: crt (Watcom v2 cstart / obj YI records). Emit: link_vendor_lib. System=crt_init_chain.
+Note: the end address 0x539EC coincides with data_fd2_resource_portrait_cache_buffer_used; it is only the walker's loop bound, not shared data.
 
 === 000539ec [PRE]
 data_fd2_resource_portrait_cache_buffer_used: dword @ 0x539EC

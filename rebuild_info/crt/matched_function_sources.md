@@ -7,9 +7,9 @@ address 對應到含 matching obj 的 Watcom lib 與版本，供 build pipeline 
 .obj 該 EXTDEF 哪個 lib 解析。手寫的 CRT 命名約定與 `crt_equivalent_*` / `fd2_*`
 primitive 具名清單在 `symbol_inventory.md`。
 
-Total entries（= `lookup_9.5a.json` 的 `by_address` 條目數）: **194**
+Total entries（= `lookup_9.5a.json` 的 `by_address` 條目數）: **198**
 
-> 本檔的逐列表與彙總數字是 `lookup_9.5a.json` 的生成檢視，正典計數以該 JSON 為準（`by_address` = 194）。表格由 `tools/program_analysis/crt_fid_match/gen_matched_sources.py` 重生（見該 `_index.md`）；重生後逐列/彙總必與 194 一致。
+> 本檔的逐列表與彙總數字是 `lookup_9.5a.json` 的生成檢視，正典計數以該 JSON 為準（`by_address` = 198）。表格由 `tools/program_analysis/crt_fid_match/gen_matched_sources.py` 重生（見該 `_index.md`）；重生後逐列/彙總必與 198 一致。
 
 | FD2 addr | lib symbol | body | verified | source obj | source lib(s) / versions |
 |---|---|---:|---|---|---|
@@ -60,6 +60,8 @@ Total entries（= `lookup_9.5a.json` 的 `by_address` 條目數）: **194**
 | `0x0003cb91` | `__exit` | 2 | byte_match | `ec67ee7a9d15_cstart.obj` | CLIB3S:9.5+9.5a |
 | `0x0003cb93` | `__exit_with_msg` | 49 | byte_match | `ec67ee7a9d15_cstart.obj` | CLIB3S:9.5+9.5a |
 | `0x0003cbc4` | `__GETDS` | 8 | byte_match | `73721e07b4f4_cstart.obj` | CLIB3S:9.5+9.5a+9.5b+9.5c (also in adiestrt/adifstrt/adsstart variants) |
+| `0x0003cbcc` | `__init_387_emulator` | 5 | byte_match | `09fa87390e1d_386inite.obj` | EMU387:9.5+9.5a+9.5b+9.5c |
+| `0x0003cbd1` | `__fini_387_emulator` | 5 | byte_match | `09fa87390e1d_386inite.obj` | EMU387:9.5+9.5a+9.5b+9.5c |
 | `0x0003cbd6` | `memcpy` | 42 | auto_threshold | `59aa526358b1_memcpy.obj` | CLIB3S:9.5+9.5a+9.5b+9.5c |
 | `0x0003cc00` | `lseek` | 75 | auto_threshold | `d0b66a0d4814_lseek.obj` | CLIB3S:9.5a+9.5b+9.5c |
 | `0x0003cc4b` | `read` | 217 | auto_threshold | `c8c9f304ef5c_read.obj` | CLIB3S:9.5+9.5a+9.5b |
@@ -177,6 +179,7 @@ Total entries（= `lookup_9.5a.json` 的 `by_address` 條目數）: **194**
 | `0x000498b3` | `__cnvs2d` | 35 | byte_match | `b0e463be2159_cnvs2d.obj` | MATH387S:9.5+9.5a+9.5b+9.5c |
 | `0x000498d6` | `__hook387` | 207 | auto_threshold | `59ab203f79f5_hook387.obj` | CLIB3S:9.5a+9.5b+9.5c |
 | `0x000499a5` | `__unhook387` | 85 | auto_threshold | `59ab203f79f5_hook387.obj` | CLIB3S:9.5a+9.5b+9.5c |
+| `0x00049d74` | `__int7_pl3` | 33 | byte_match | `fb5b3f690802_emu387.obj` | EMU387:9.5+9.5a |
 | `0x00049d98` | `__int7` | 11830 | manual | `fb5b3f690802_emu387.obj` | EMU387:9.5+9.5a |
 | `0x0004cbd0` | `__init_80x87` | 45 | manual | `ccc721b858c5_init8087.obj` | CLIB3S:9.5+9.5a+9.5b+9.5c |
 | `0x0004cbfd` | `__setenvp` | 228 | auto_threshold | `698cb0f41935_setenvp.obj` | CLIB3S:9.5a+9.5b+9.5c |
@@ -200,6 +203,7 @@ Total entries（= `lookup_9.5a.json` 的 `by_address` 條目數）: **194**
 | `0x0004d4f1` | `_Scale` | 75 | byte_match | `ab3b63c7c67c_scale.obj` | MATH387S:9.5+9.5a+9.5b+9.5c |
 | `0x0004d53c` | `_Scale10V` | 218 | byte_match | `ab3b63c7c67c_scale.obj` | MATH387S:9.5+9.5a+9.5b+9.5c |
 | `0x0004d616` | `__cvt` | 420 | byte_match | `5e6dafa551e3_cvt.obj` | MATH387S:9.5a |
+| `0x0004d7bc` | `__ModF` | 144 | byte_match | `904423069b96_amodf.obj` | CLIB3S:9.5+9.5a |
 | `0x0004d84c` | `__ZBuf2F` | 158 | auto_threshold | `904423069b96_amodf.obj` | CLIB3S:9.5+9.5a |
 | `0x0004d8f1` | `__log87_err` | 72 | byte_match | `e8a3e61d00b6_log87e.obj` | MATH387S:9.5+9.5a+9.5b+9.5c |
 | `0x0004d93c` | `__CmpBigInt` | 58 | byte_match | `a0b712117bdb_i64tos.obj` | MATH387R:9.5+9.5a+9.5b+9.5c, MATH387S:9.5+9.5a+9.5b+9.5c, MATH3R:9.5+9.5a+9.5b+9.5c, MATH3S:9.5+9.5a+9.5b+9.5c |
@@ -219,12 +223,14 @@ subroutine，無獨立 PUBDEF，靠連結同一 `__int7` module 解析，不 emi
 
 | lib | version | function count | examples |
 |---|---|---:|---|
-| CLIB3S | 9.5 | 135 | `L$1_stk_save_ss`, `__CHK`, `__GRO`, `__STK`, `__STKOVERFLOW` (+130 more) |
-| CLIB3S | 9.5a | 159 | `L$1_stk_save_ss`, `__CHK`, `__GRO`, `__STK`, `__STKOVERFLOW` (+154 more) |
+| CLIB3S | 9.5 | 136 | `L$1_stk_save_ss`, `__CHK`, `__GRO`, `__STK`, `__STKOVERFLOW` (+131 more) |
+| CLIB3S | 9.5a | 160 | `L$1_stk_save_ss`, `__CHK`, `__GRO`, `__STK`, `__STKOVERFLOW` (+155 more) |
 | CLIB3S | 9.5b | 143 | `L$1_stk_save_ss`, `__CHK`, `__GRO`, `__STK`, `__STKOVERFLOW` (+138 more) |
 | CLIB3S | 9.5c | 130 | `L$1_stk_save_ss`, `__CHK`, `__GRO`, `__STK`, `__STKOVERFLOW` (+125 more) |
-| EMU387 | 9.5 | 1 | `__int7` |
-| EMU387 | 9.5a | 1 | `__int7` |
+| EMU387 | 9.5 | 4 | `__init_387_emulator`, `__fini_387_emulator`, `__int7_pl3`, `__int7` |
+| EMU387 | 9.5a | 4 | `__init_387_emulator`, `__fini_387_emulator`, `__int7_pl3`, `__int7` |
+| EMU387 | 9.5b | 2 | `__init_387_emulator`, `__fini_387_emulator` |
+| EMU387 | 9.5c | 2 | `__init_387_emulator`, `__fini_387_emulator` |
 | MATH387R | 9.5 | 6 | `__CHP`, `__sys_init_387_emulator`, `__sys_fini_387_emulator`, `__CmpBigInt`, `__Rnd2Int` (+1 more) |
 | MATH387R | 9.5a | 6 | `__CHP`, `__sys_init_387_emulator`, `__sys_fini_387_emulator`, `__CmpBigInt`, `__Rnd2Int` (+1 more) |
 | MATH387R | 9.5b | 4 | `__CHP`, `__CmpBigInt`, `__Rnd2Int`, `__Bin2String` |

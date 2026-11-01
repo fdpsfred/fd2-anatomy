@@ -224,9 +224,6 @@
 0003c9de | Label | USER_DEFINED | - | around
 0003c9de | Label | USER_DEFINED | primary | crt_equivalent_dos_main_bootstrap
 0003cbb6 | Label | USER_DEFINED | primary | crt_terminate
-0003cbcc | Label | USER_DEFINED | primary | data_crt_jmp_thunk_to_sys_init_387_emulator
-0003cbd1 | Label | USER_DEFINED | primary | crt_jmp_thunk_45fb6_3cbd1
-0003cbd1 | Label | USER_DEFINED | - | data_crt_jmp_thunk_to_sys_fini_387_emulator
 0003cf6f | Label | USER_DEFINED | primary | data_align_3cf6f
 0003d26f | Label | USER_DEFINED | primary | data_align_3d26f
 0003d31b | Label | USER_DEFINED | primary | L_MemAllocator_alt_ab
@@ -264,7 +261,6 @@
 00040601 | Label | ANALYSIS | primary | switchD_000405d9::caseD_1
 0004060a | Label | ANALYSIS | primary | switchD_000405d9::caseD_3
 00040618 | Label | ANALYSIS | primary | switchD_000405d9::default
-000408ef | Label | USER_DEFINED | primary | binary_artifact_align_nop_408ef
 00041548 | Label | USER_DEFINED | - | LE_PAGE_52
 00041548 | Label | USER_DEFINED | - | L_AIL_min_sample_buf_switchtable_41548
 00041548 | Label | USER_DEFINED | primary | switchD_00041574::data_ail_minimum_sample_buf_size_format_jump_table
@@ -587,7 +583,7 @@
 00049a04 | Label | USER_DEFINED | primary | data_crt_emu387_default_state_word_at_off_74
 00049a06 | Label | USER_DEFINED | primary | data_crt_emu387_internal_constant_database_174b
 00049ab4 | Label | USER_DEFINED | primary | data_crt_emu387_x87_opcode_dispatch_table_176ptrs
-00049d74 | Label | USER_DEFINED | primary | data_crt_emu387_init_isr_thunk_a_36b
+00049d95 | Label | USER_DEFINED | primary | data_align_49d95
 00049db4 | Label | USER_DEFINED | primary | crt_dpmi_signal_handler_dispatch
 00049ee8 | Label | USER_DEFINED | primary | crt_softfp_signal_49ee8
 00049ee8 | Label | USER_DEFINED | - | fpu_DispatchVariant3
@@ -705,7 +701,7 @@
 0004d466 | Label | USER_DEFINED | primary | crt_softfp_log_validate
 0004d4b4 | Label | USER_DEFINED | - | thunk_softfp_log10_validate
 0004d548 | Label | USER_DEFINED | primary | LE_PAGE_64
-0004d7ba | Label | USER_DEFINED | primary | data_align_null2_between_cvt_and_next_function_at_4d7ba
+0004d7ba | Label | USER_DEFINED | primary | data_align_4d7ba
 0004d897 | Label | USER_DEFINED | primary | crt_softfp_normalize_bcd64
 0004d939 | Label | USER_DEFINED | primary | data_align_4d939
 0004da58 | Label | USER_DEFINED | primary | data_crt_inline_pow10_table_inside_Bin2String_body
