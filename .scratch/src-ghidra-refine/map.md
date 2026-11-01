@@ -8,6 +8,8 @@ Label: wayfinder:map
 
 ## Notes
 
+- 定案的執行規格與實作票在 [src-ghidra-refine-run](../src-ghidra-refine-run/spec.md)。
+
 - 領域：FD2 逆向工程。開始前讀 `CLAUDE.md`、`README.md`、`GLOSSARY.md`；用詞依 `GLOSSARY.md`（原版執行檔、重建版、行為一致、差分測試）。
 - 需要時呼叫的 skill：`ghidra-usage`（不熟的 Ghidra MCP 函式呼叫前必讀，尤其 `emulate_function`）、`fd2-knowledge`。
 - 每個 session 開始前確認 Ghidra MCP、DOSBox-X、Watcom 9.5a 可用，不可用就停。

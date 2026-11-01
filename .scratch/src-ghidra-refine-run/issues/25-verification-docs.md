@@ -1,0 +1,20 @@
+# 25: 驗證關卡表與等價規則改寫
+
+Status: ready-for-agent
+Blocked by: 11, 13, 14, 16, 18, 19, 20
+
+## What to build
+
+把正式工具寫進驗證規則，讓之後每次改動都照正式關卡走（[規劃票 09](../../src-ghidra-refine/issues/09-verification-spec.md) 第 7 節、[規劃票 10](../../src-ghidra-refine/issues/10-execution-orchestration.md) 第 4 節）。
+
+前置票：[11：整局差分：戰場隨機巨集、涵蓋率版建置與案例挑選](11-wgd-battle-macros-and-case-selection.md)、[13：整局差分：CH01 新遊戲路徑](13-wgd-ch01-new-game.md)、[14：整局差分：城鎮選單巨集與陣亡衍生存檔](14-wgd-town-menu-macro.md)、[16：逐次呼叫計數與計時快照](16-per-call-instruction-count.md)、[18：組語逐條比對：已知限制之一（本體版面與符號）](18-asm-align-limits-layout.md)、[19：組語逐條比對：已知限制之二（控制流）](19-asm-align-limits-flow.md)、[20：手寫組語 C 版的輸入輸出差分](20-portable-c-io-differential.md)
+
+## Acceptance criteria
+
+- [ ] 驗證文件的「改動 src/ 後的驗證關卡」改寫成三級（只改註解／只改名稱／改到 code 或 data），每級列出要跑的工具與指令
+- [ ] 等價規則中「時序敏感熱迴圈以 wdis 比對指令數」改成逐次呼叫計數方法；「手寫組語函數」一節依 ADR 0001 改寫
+- [ ] 關卡表寫明：重建版自己的 playthrough golden 只在差分通過後重新凍結，並與修正放在同一個 commit
+- [ ] 文件中的每個指令都實際跑過
+- [ ] 相關 `_index.md` 已更新
+
+依據：[spec](../spec.md)。

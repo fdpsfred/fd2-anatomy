@@ -1,0 +1,19 @@
+# 27: 手寫組語建置巨集改成 FD2_PORTABLE_C
+
+Status: ready-for-agent
+Blocked by: 11, 16, 18, 19, 20
+
+## What to build
+
+廢除 `FD2_ASM_PRIMITIVES`、改用「預設組語、加 `FD2_PORTABLE_C` 才選 C 版」（ADR 0001、[規劃票 19](../../src-ghidra-refine/issues/19-handwritten-asm-timing-alignment.md) 第 3 節）。
+
+前置票：[11：整局差分：戰場隨機巨集、涵蓋率版建置與案例挑選](11-wgd-battle-macros-and-case-selection.md)、[16：逐次呼叫計數與計時快照](16-per-call-instruction-count.md)、[18：組語逐條比對：已知限制之一（本體版面與符號）](18-asm-align-limits-layout.md)、[19：組語逐條比對：已知限制之二（控制流）](19-asm-align-limits-flow.md)、[20：手寫組語 C 版的輸入輸出差分](20-portable-c-io-differential.md)
+
+## Acceptance criteria
+
+- [ ] src/、正式建置與 replay 建置改用新巨集，兩支建置腳本同開同關，註解與連結設定文件同步
+- [ ] 現有三個 aux 函式因此成為預設編譯；FD2.EXE 內容改變，依「改到 code 或 data」的關卡全部通過（組語逐條比對、既有回歸測試、受影響函式的差分、計數），最後更新 baseline
+- [ ] C 版也能建置，並以輸入輸出差分確認與原版行為一致
+- [ ] playthrough golden 依關卡表的規則處理（差分通過後才重新凍結，與改動同一個 commit）
+
+依據：[spec](../spec.md)。
