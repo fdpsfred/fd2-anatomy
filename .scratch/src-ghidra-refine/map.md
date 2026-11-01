@@ -41,6 +41,7 @@ Label: wayfinder:map
 - [逐函式處理的執行編排](issues/10-execution-orchestration.md)：分五階段——0 工具準備、1 全集逐筆歸類（由葉往根、中性寫法、只讀 Ghidra、workflow 平行）、2 以資料物件為單位設計詞彙（歸類完才設計，[ADR 0003](../../docs/adr/0003-classify-universe-before-vocabulary.md)；FD2.EXE 須不變或只有名稱不同）、3 逐函式改寫（worktree、排隊合併、合併後改 Ghidra、行為修正與可讀性改寫分開 commit、完整案例集在起點／每 100 個函式／結束時跑）、4 知識庫翻新；判斷者全由 agent 擔任，使用者過目三種清單；紀錄放 `rebuild_info/records/`；英文規定以中文對照表檢查腳本當關卡；第 17 張的欄位裁決併入第 2 階段。
 - [Ghidra 中 src/ 沒有對應的資料與資料定義缺陷的處置](issues/24-ghidra-data-without-src.md)：172 個 src/ 找不到同名的遊戲資料其實都在 src/（字面值、整塊陣列、區域常數），src/ 不改寫法，由判斷者記下對應並依此取 Ghidra 名稱；資料定義缺陷不影響第 1 階段筆數，與陣列中段標籤一起在第 2 階段由判斷者修正；`fix_off32_` 自動標籤列入封閉事實由腳本刪除；外部函式庫標籤只做英文檢查；紀錄放 `rebuild_info/records/data/`，以資料點名當完成條件，修正後與第 1 階段紀錄重疊時要求一致。
 - [知識庫翻新的流程與驗收](issues/25-kb-renewal-process.md)：保留現有文件逐句核對、有錯才改，判斷者全由 agent，每句寫明證據，切段紀錄放 `rebuild_info/records/kb/` 並由點名腳本確認每行涵蓋，大型資料表由判斷者定欄位對應後腳本逐格比對；依 resource_info/、assets/ → program_info/ → cut_content/ → chapters/ → 其餘的順序平行；重複只留正本，對話說話者改成人名，專有名詞與章號錯誤逐處改正，`open_issues.md` 逐筆查證，tools/tests 文件指令實跑，`fd2-knowledge` 保留成攻略本原文；新增 `cut_content/`（殘留內容、空殼、被封住的內容，線索從第 1、3 階段的痕跡候選開始記，逐條獨立驗證，素材從原版遊戲檔產生）；成長數值網頁補上 fdps 版的功能並改讀原版遊戲檔、加自動測試；`src_issues.json` 刪除、存檔檔名改章號、專有名詞出現位置腳本提前到第 0 階段。
+- [Ghidra 狀態的文字快照](issues/26-ghidra-text-snapshot.md)：照 fdps-anatomy 的做法，Ghidra 分析狀態以排序穩定的純文字快照進版控並兼作備份（[ADR 0004](../../docs/adr/0004-ghidra-state-as-versioned-text.md)）；第 0 階段移植匯出工具並匯出基準快照，改過 Ghidra 的 commit 一律帶快照，loader 產物排除；第 1 階段結束時快照須與基準逐 byte 相同；第 2、3 階段同一時間只有一個 agent 改 Ghidra，第 3 階段併入合併佇列；中斷續跑時重新匯出、不還原。
 
 ## Not yet specified
 
