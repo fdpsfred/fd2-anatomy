@@ -27,6 +27,7 @@ import shared lib、不依賴 `legacy/`。CLI 用法看 `python <script> --help`
 | `proper_noun_inventory/` | 遊戲專有名詞識別字盤點：由 FDTXT.DAT 解出全部名稱表、與知識庫逐筆比對、與人工撰寫的識別字表合併並機械點名，產出 `assets/proper_nouns.md`（詳 `proper_noun_inventory/_index.md`）|
 | `rsrc_unresolved/` | 資源檔格式 ground-truth 分析：`analyze.py` 對真遊戲檔驗證 FDOTHER nested/dead 內容分類、ANI 檔頭與 per-frame 欄位、FDSHAP tile-attribute 值域、TAI round-trip（結論已整合進 `resource_info/`）|
 | `ghidra_snapshot/` | 把 Ghidra 對 FD2.LE 的分析狀態匯出成排序穩定的文字快照，寫到進版控的 repo 根目錄 `ghidra_snapshot/`（ADR 0004）；`test_snapshot.py` 對執行中的 Ghidra 實跑（詳 `ghidra_snapshot/_index.md`）|
+| `universe/` | 指令層全集列舉：Ghidra script 逐條列出全部遊戲函式的記憶體、堆疊、立即數、`LEA` 位移四種 key 的事實與運算元普查，`universe.py` 產生全集並以普查檢查沒有漏收；`test_universe.py` 對執行中的 Ghidra 實跑（詳 `universe/_index.md`）|
 
 ## 資料儲放慣例
 
