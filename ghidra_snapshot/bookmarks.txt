@@ -1,0 +1,52 @@
+# address | type | category | comment
+# Error bookmarks mark disassembly damage, so repair progress shows up as a diff.
+00025680 | Analysis | Found Code | Found code from operand reference
+000377c3 | Analysis | Found Code | Found code from operand reference
+000378e0 | Analysis | Found Code | Found code from operand reference
+0003c6d3 | Analysis | Found Code | Found code from operand reference
+0003d747 | Analysis | Found Code | Found code from operand reference
+0003e73e | Analysis | Found Code | Found code from operand reference
+0003f215 | Analysis | Found Code | Found code from operand reference
+0003fa8c | Analysis | Found Code | Found code from operand reference
+00040170 | Analysis | Found Code | Found code from operand reference
+00040334 | Analysis | Address Table | Address table[4] created
+00040344 | Analysis | Address Table | Address table[4] created
+00040409 | Info | FixSwitchStatementsWithDecompiler | Fixed switch stmt
+000408f0 | Analysis | Found Code | Found code from operand reference
+00041548 | Analysis | Address Table | Address table[4] created
+000416f0 | Analysis | Found Code | Found code from operand reference
+0004180c | Analysis | Address Table | Address table[10] created
+00043720 | Analysis | Found Code | Found code from operand reference
+00045030 | Analysis | Found Code | Found code from operand reference
+00047678 | Analysis | Address Table | Address table[4] created
+00047698 | Analysis | Address Table | Address table[4] created
+000476f8 | Analysis | Address Table | Address table[18] created
+00047778 | Analysis | Address Table | Address table[4] created
+00047798 | Analysis | Address Table | Address table[4] created
+000477f8 | Analysis | Address Table | Address table[20] created
+00047850 | Analysis | Address Table | Address table[6] created
+00047870 | Analysis | Address Table | Address table[6] created
+00047890 | Analysis | Address Table | Address table[6] created
+000478b0 | Analysis | Address Table | Address table[6] created
+000478d0 | Analysis | Address Table | Address table[6] created
+000478f0 | Analysis | Address Table | Address table[6] created
+00047910 | Analysis | Address Table | Address table[6] created
+00047930 | Analysis | Address Table | Address table[6] created
+00047950 | Analysis | Address Table | Address table[6] created
+000479b8 | Analysis | Address Table | Address table[4] created
+000479d0 | Analysis | Address Table | Address table[6] created
+00049ab4 | Analysis | Address Table | Address table[48] created
+00049b74 | Analysis | Address Table | Address table[64] created
+00049c74 | Analysis | Address Table | Address table[64] created
+00049d98 | Analysis | Found Code | Found code from operand reference
+00049edf | Info | FixSwitchStatementsWithDecompiler | Fixed switch stmt
+00049ee8 | Analysis | Found Code | Found code from operand reference
+00049f24 | Analysis | Found Code | Found code from operand reference
+0004aa34 | Analysis | Address Table | Address table[8] created
+0004acd0 | Analysis | Address Table | Address table[8] created
+0004b184 | Analysis | Address Table | Address table[8] created
+0004befa | Analysis | Found Code | Found code from operand reference
+00051984 | Analysis | Address Table | Address table[6] created
+000538c0 | Analysis | Address Table | Address table[23] created
+000620a1 | Analysis | Found Code | Found code from operand reference
+000627d8 | Analysis | Address Table | Address table[106] created

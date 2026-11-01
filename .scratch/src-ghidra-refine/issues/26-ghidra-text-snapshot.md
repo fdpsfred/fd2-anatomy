@@ -21,10 +21,10 @@ Blocked by: (none)
   - `functions.txt`：位址、本體大小、呼叫慣例、簽章與來源、stack purge、旗標、tag、custom storage、具名區域變數；
   - `comments.txt`：plate、pre、post、EOL、repeatable 全文；
   - `data_types.txt`：struct、union、enum、typedef、function definition 的完整定義與欄位註解；
-  - `labels.txt`：使用者建立的標籤與 namespace、來源；
+  - `labels.txt`：使用者或分析建立的標籤與 namespace、來源；
   - `data.txt`：每一筆 defined data 的位址、大小、型別、主要符號名；
   - `bookmarks.txt`：全部 bookmark。
-- **排除**：LE loader 依重定位表產生的三類產物（`/_le` 底下的型別、`fix_off32_` 標籤、「fixup to」PRE 註解）不是分析成果，不列出，只把筆數記在 `program.txt`。自動命名的 `DAT_`／`LAB_` 與由內建型別衍生的指標、陣列也不列；`data.txt` 仍逐筆列出 defined data，所以對某個位址套用型別或改名都看得到。FD2.LE 已確認有同樣三類產物（`/_le` 底下的型別 8015 個、「fixup to」PRE 註解 4404 筆、`fix_off32_` 開頭的符號 7895 個）。
+- **排除**：LE loader 依重定位表產生的三類產物（`/_le` 底下的型別、`fix_off32_` 標籤、「fixup to」PRE 註解）不是分析成果，不列出，只把筆數記在 `program.txt`。自動命名的 `DAT_`／`LAB_` 與由內建型別衍生的指標、陣列也不列；`data.txt` 仍逐筆列出 defined data，所以對某個位址套用型別或改名都看得到。FD2.LE 已確認有同樣三類產物（`/_le` 底下的型別 8015 個、「fixup to」PRE 註解 7893 筆、`fix_off32_` 開頭的符號 7895 個）。註解是依註解位址逐一列舉、全文符合 `fixup to -> ` 加 8 位十六進位的筆數，包括位在指令或資料中段的註解；只看 code unit 起點的是 4404 筆。
 - **決定性**：同樣的 Ghidra 狀態重複匯出逐 byte 相同：集合全部顯式排序、不含時間戳、UTF-8、LF 換行，註解內的 CRLF 正規化成 LF；`.gitattributes` 把 `ghidra_snapshot/*.txt` 固定成 `eol=lf`，避免 Windows checkout 改成 CRLF 後整份變成 diff。
 - 測試：同一狀態連續匯出兩次逐 byte 相同；以 `.gitattributes` 設定後強制重新 checkout，確認換行不變。工具和第 0 階段其他工具一樣通過自己的測試與嚴格 review。
 

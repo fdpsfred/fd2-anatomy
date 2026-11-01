@@ -125,6 +125,7 @@ workspace/fd2_build/exe/out/FD2.EXE
 | [`chapters/`](chapters) | 30 章唯一文件，每章一檔。劇情概要、加入角色、敵人/寶物/商店、特殊機制、init/end/post/event handler 流程、FDFIELD hook、FDTXT 對白全文；跨章機制 (天空之鑰、招募矩陣、結局分歧) 與 30 章 handler 總表在 [`_index.md`](chapters/_index.md) |
 | [`assets/`](assets) | 從程式和資源檔解析出的遊戲數值內容。32 角色、215 道具、36 法術、68 敵人、27 職業、數值表、結局文字、字模對應表 |
 | [`tools/`](tools) | 重複利用的 Python script。各資源檔的 parser/decoder、glyph lookup table 建表工具、CRT FidDb pipeline |
+| [`ghidra_snapshot/`](ghidra_snapshot/_index.md) | Ghidra 分析狀態（function、簽章、註解、型別、標籤、defined data、bookmark）的文字快照。Ghidra 專案本身不進版控，改過 Ghidra 的 commit 一律帶重新匯出的快照，快照同時是 Ghidra 內容的備份（[ADR 0004](docs/adr/0004-ghidra-state-as-versioned-text.md)）|
 
 ### 額外檔案
 

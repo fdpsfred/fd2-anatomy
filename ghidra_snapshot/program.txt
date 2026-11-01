@@ -1,0 +1,24 @@
+# Program identity and section counters. No timestamps: identical state exports identically.
+name = FD2.LE
+format = Linear Executable (LE-Style DOS)
+language = x86:LE:32:watcom
+compilerSpec = watcomcpp
+imageBase = 00000000
+executableMD5 = 52f739873163056c0382ecc3fd911490
+executableSHA256 = 1acc8ecd512143141aa1a70455fc967de41cb795c55b267397d25a865549d56b
+
+# name | range | permissions | initialized | byte size
+block .object1 | 00010000-0004ebd8 | r-- | init=true | 0x3ebd9
+block .object2 | 00050000-000556af | r-- | init=true | 0x56b0
+block .object3 | 00060000-000634d1 | r-- | init=true | 0x34d2
+block .image | .image::00000000-.image::00054a19 | --- | init=true | 0x54a1a
+
+counts.bookmarks = 50
+counts.comments = 2888
+counts.dataTypes = 24
+counts.definedData = 1061
+counts.excluded.loaderFixupComments = 7893
+counts.excluded.loaderFixupLabels = 7895
+counts.excluded.loaderFixupTypes = 8015
+counts.functions = 1374
+counts.labels = 1818

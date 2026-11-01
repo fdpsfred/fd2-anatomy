@@ -26,6 +26,7 @@ import shared lib、不依賴 `legacy/`。CLI 用法看 `python <script> --help`
 | `growth_table/` | 由 FD2.LE 角色基礎／成長／轉職表推導每級 HP/MP/AP/DP/DX，`gen_growth`＋`build_page` 產自足互動網頁「角色屬性數值比較」（三分頁：屬性排名／成長曲線比較／角色明細），發佈到 GitHub Pages（`docs/`）；詳 `growth_table/_index.md` |
 | `proper_noun_inventory/` | 遊戲專有名詞識別字盤點：由 FDTXT.DAT 解出全部名稱表、與知識庫逐筆比對、與人工撰寫的識別字表合併並機械點名，產出 `assets/proper_nouns.md`（詳 `proper_noun_inventory/_index.md`）|
 | `rsrc_unresolved/` | 資源檔格式 ground-truth 分析：`analyze.py` 對真遊戲檔驗證 FDOTHER nested/dead 內容分類、ANI 檔頭與 per-frame 欄位、FDSHAP tile-attribute 值域、TAI round-trip（結論已整合進 `resource_info/`）|
+| `ghidra_snapshot/` | 把 Ghidra 對 FD2.LE 的分析狀態匯出成排序穩定的文字快照，寫到進版控的 repo 根目錄 `ghidra_snapshot/`（ADR 0004）；`test_snapshot.py` 對執行中的 Ghidra 實跑（詳 `ghidra_snapshot/_index.md`）|
 
 ## 資料儲放慣例
 
@@ -33,6 +34,8 @@ import shared lib、不依賴 `legacy/`。CLI 用法看 `python <script> --help`
 |---|---|
 | `tools/{tool}/data/` | 無法靠 script 重產的 primary input（外部 snapshot、人工 authored verdict）|
 | `workspace/{tool}/` | script 一切 intermediate / output / audit state 的目的地（scratch）|
+
+例外是本身就要進版控的產物：Ghidra 文字快照寫到 repo 根目錄的 `ghidra_snapshot/`。
 
 KB（`rebuild_info` / `program_info` / `resource_info` / `assets`）不引用 `workspace/` path。要 fresh
 資料時直接重跑 script（如 `build_call_graph.py`），不留 KB snapshot；少數混多來源的結果

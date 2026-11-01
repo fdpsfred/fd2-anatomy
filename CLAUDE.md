@@ -40,7 +40,7 @@ Ghidra 操作規範:
   -- 對照 `rebuild_info/equivalence/watcom_abi.md` 檢查發生變更的 function 的 calling convention，若有錯誤就要全部修復
 - Ghidra 搜尋 error bookmark 的指令是 list_bookmarks(category="Bad Instruction")
 - Error bookmark 在問題修正後不會自己消失，要手動移除
-- 如果有對 FD2.LE 修改過，在工作完成後要儲存變更
+- 如果有對 FD2.LE 修改過，在工作完成後要儲存變更，存檔後用 `tools/ghidra_snapshot/` 重新匯出 `ghidra_snapshot/` 的文字快照，快照的 diff 與造成它的改動放在同一個 commit（做法見 `tools/ghidra_snapshot/_index.md`）
 
 ## Agent skills
 
