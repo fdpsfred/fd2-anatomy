@@ -25,7 +25,7 @@ Blocked by: 35
 
 ## 殘留提醒
 
-由實作票 02、04 填入，每處附檔案、函式名與位址；處理該函式時一併處理。
+由實作票 02、04、05 填入，每處附檔案、函式名與位址；處理該函式時一併處理。
 
 ### 1. sleep 註解殘留
 
@@ -101,5 +101,35 @@ Ghidra 分析時把下列指令的數值當成位址，建了指向程式碼物�
 | `fd2_restore_portrait_cache_from_tmp` | 0x29149 | `PUSH 0x32a00` | 0x32A00 | `fread` 的筆數（同上） |
 | `fd2_play_final_chapter_30_ending` | 0x2C449 | `PUSH 0x36b00` | 0x36B00 | `malloc` 的大小，224000 byte |
 | `fd2_play_final_chapter_30_ending` | 0x2C45A | `PUSH 0x36b00` | 0x36B00 | `memset` 的長度（同上） |
+
+### 6. 過時的 stack reference
+
+下列函式從某個位址之後，一般堆疊運算元上 Ghidra 存的 stack reference 缺了；在目前狀態重跑 Ghidra 自己的堆疊分析（`NewFunctionStackAnalysisCmd`）會產生與獨立推算完全相同的位移（實作票 05 的 `tools/frame/`，`frame.tsv` 中 `cause` 為 `stale` 的列，共 87 筆）。處理該函式時對它重跑堆疊分析，之後 `tools/frame/frame.py` 這些列應變成 `match`。
+
+| 函式 | 入口 | 筆數 | 範圍 |
+|---|---|---|---|
+| `fd2_ai_score_item_use` | 0x1567E | 6 | 0x157CC～0x1586A |
+| `fd2_play_dialog_open_animation` | 0x165AC | 4 | 0x16764～0x16836 |
+| `fd2_render_status_screen_static_layout` | 0x17EEF | 5 | 0x17F59～0x17FB2 |
+| `fd2_inventory_grid_input_step` | 0x1B9DE | 2 | 0x1BA04～0x1BB49 |
+| `fd2_play_final_chapter_30_ending` | 0x2C405 | 50 | 0x2C492～0x2C9D2 |
+| `fd2_animate_party_addition_with_appear_effect` | 0x32999 | 17 | 0x32A0A～0x32D05 |
+| `fd2_chapter_event_handler_4c__ch29_major_cinematic` | 0x35D60 | 3 | 0x35E18～0x35E4C |
+
+### 7. Ghidra 存的清除量是未知
+
+下列函式在 Ghidra 的 stack purge 是未知（重跑堆疊分析也不變）。它們本體內沒有 RET，RET 都在尾端跳入（或落入）的片段裡；依指令推算，可到達的 RET 都是不帶 n 的 `RET`，清除量是 0（實作票 05 的 `report.txt`「game functions whose stored Ghidra purge is unknown」）。處理該函式（與其片段同組）時把清除量設成 0，並以 `watcom_abi.md` 對照呼叫慣例。`fd2_chapter_30_end`（0x25757）不返回，清除量未知是正確的，不改。
+
+| 函式 | 入口 | 走到的 RET |
+|---|---|---|
+| `fd2_load_save_and_init_engine` | 0x10010 | 0x22BC5 |
+| `fd2_load_chapter_portraits_and_dump_tmp` | 0x10B4E | 0x10C4F |
+| `fd2_init_runtime_char_for_battle` | 0x10C50 | 0x11018 |
+| `fd2_init_runtime_char_from_base_growth` | 0x112A5 | 0x11459 |
+| `fd2_recompute_runtime_char_total_stats` | 0x1145A | 0x11505 |
+| `fd2_cutscene_event_trigger` | 0x1366A | 0x1399B |
+| `fd2_assemble_dialog_frame_layered` | 0x168B6 | 0x11459 |
+| `fd2_execute_offensive_targeted_spell` | 0x21227 | 0x211A3 |
+| `fd2_execute_offensive_full_screen_flash_spell` | 0x213B7 | 0x211A3 |
 
 依據：[spec](../spec.md)。

@@ -74,26 +74,50 @@ register 存活反推 cc 的前提）。因此 prologue 偵測「callee 在 fram
 
 ## Ghidra 的堆疊框架資訊
 
-以獨立的 ESP 追蹤（`tools/src_ghidra_refine/proto_frame_indep.java`：沿控制流以 raw p-code 追蹤
-「入口 ESP + k」，`CALL` 後加回推入量與 callee 的 `RET n`）逐筆比對全部遊戲函式的 4416 個堆疊運算元：
+框架位移以獨立的 ESP 推算為準（`tools/frame/`：從每個遊戲函式入口沿控制流以 raw p-code 追蹤
+「入口 ESP + k」，`CALL` 後加回推入量與 callee 的 `RET n`，不用 Ghidra 的 stack reference、深度分析、
+清除量與 flow override）。全部遊戲函式的 4416 個堆疊運算元逐筆比對的結論：
 
 - **`CallDepthChangeInfo` 的 ESP 深度是對的**：兩邊都有值的 4258 處全部相同。它在間接呼叫之後是未知
   （158 處）。
-- **存下的 stack reference 不能當框架位移**：`LEA` 運算元上從不存；帶索引暫存器的運算元，存的位移
-  把某個索引猜測值併了進去（與「基底 + 位移」差比例的整數倍，例如 0x1DDC9 的 ESI 迴圈從 0 起，
-  存的值相當於 ESI=−3）；另有 87 個一般運算元缺 reference，都在某個 `CALL` 之後，其中一部分的
-  callee 返回路徑離開自己範圍、Ghidra 記的清除量仍是未知（`fd2_assemble_dialog_frame_layered`、
-  `fd2_load_chapter_portraits_and_dump_tmp`），其餘成因未定。有值且不帶索引的，與獨立追蹤全部相同。
+- **存下的 stack reference 不能當框架位移**，與獨立推算不同或缺值的 603 筆各有成因：
+  - `LEA` 運算元上從不存（195 筆）；
+  - 帶索引暫存器的運算元，有存的 32 筆把某個索引猜測值併了進去（與「基底 + 位移」差比例的整數倍，
+    例如 0x1DDC9 `PUSH [ESP + ESI*4 + 8]` 存的是 −152、實際基底是 −140，相當於 ESI=−3），沒存的 131 筆；
+  - 間接呼叫之後深度未知，沒存（146 筆）；
+  - 7 個函式的 87 個一般運算元缺 reference，是存下的分析結果過時：在目前狀態重跑 Ghidra 自己的堆疊分析
+    （`NewFunctionStackAnalysisCmd`）會產生與獨立推算完全相同的位移；
+  - 12 筆是 EBP 已不是堆疊位址的運算元（見下方 blit 函式），兩邊都沒有位移。
+
+  有值且不帶索引的，與獨立推算全部相同。
+- **Ghidra 存的清除量有 10 個遊戲函式是未知**：其中 9 個的本體內沒有 RET，RET 都在尾端跳入或落入的
+  片段裡（下方清單中共用片段的函式，例如 `fd2_load_save_and_init_engine`、
+  `fd2_assemble_dialog_frame_layered`），依指令推算清除量是 0；`fd2_chapter_30_end` 不返回。重跑堆疊分析
+  也不會改變這些值。
 - **遊戲函式唯一清除量不為 0 的 callee 是 `__CHK`（`RET 4`）**；其餘直接呼叫的 callee 都是 `RET`，
-  呼叫端以 `ADD ESP,n` 自行清除。間接呼叫的目標只能是被 LE fixup 指到的程式碼位置，其中可解出
-  返回指令者全部是 `RET`（`tools/src_ghidra_refine/proto_fixup_target_purge.java`），所以間接呼叫的
-  清除量是 0；以此推算，含間接呼叫的函式每個合流點與 RET 前的 ESP 都一致。
+  呼叫端以 `ADD ESP,n` 自行清除；Ghidra 存有 callee 清除量的直接呼叫，兩邊的值都相同。
+- **間接呼叫的清除量是 0**：遊戲函式的 33 個間接呼叫都是 `CALL dword ptr [索引暫存器*比例 + 表]`（其中
+  3 個沒有比例，如 `[EAX + 0x523b9]`），經 7 張表
+  （0x51B19、0x51B91、0x51D01、0x51D71、0x51DE9、0x523B9、0x5276A）。在可重定位的 LE 映像中，表位址
+  與表中每個程式碼位址都有 fixup：呼叫指令內那筆 fixup 存的就是表位址，候選目標是含表位址、間距 4、
+  連續存著指令位址的 fixup 段（相鄰的表會連成一段，多納入的目標只讓結論更嚴）。各段的候選目標都只以
+  `RET` 返回，唯一例外 `fd2_chapter_30_end` 不返回；以 0 推算，含間接呼叫的函式每個合流點與 RET 前的
+  ESP 都一致。`fd2_delay_ms` 跳入的 CRT `__delay` 以 `INT 0x21` 呼叫 DOS：中斷推入的返回資訊由
+  `IRET` 彈回，對 ESP 的淨效果是 0。
 - 有 `MOV EBP,ESP` 的函式不一定一直以 EBP 當框架指標：5 個 blit 函式（如 `fd2_tile_blit_24x24_remap`）
   隨後以 `MOV EBP,[EBP+0x14]` 把 EBP 換成參數指標，之後的 `[EBP+reg]` 不是堆疊存取。
-- 帶著框架被進入的片段（下方「Shared epilogue / out-of-line tail」清單，加上模式 C 的
-  `fd2_show_chapter_dialog_with_portrait_set_1 @ 0x34be7` 與
-  `fd2_wrap_cinematic_chapter_portrait_dump_with_white_flash @ 0x35318`）：Ghidra 以片段自己的入口
-  正規化框架，從片段入口看 RET 前 ESP 不為 0；每個進入者帶進來的 ESP 正好抵銷。
+- **帶著框架被進入的片段有 13 個**（下方「Shared epilogue / out-of-line tail」清單中的 11 個 fd2 片段，
+  加上模式 C 的 `fd2_show_chapter_dialog_with_portrait_set_1 @ 0x34be7` 與
+  `fd2_wrap_cinematic_chapter_portrait_dump_with_white_flash @ 0x35318`）：都沒有 CALL 指向它們、也沒有
+  fixup 存著它們的入口；從片段自己的入口走時 RET 前 ESP 不為 0，而每個進入者帶進來的 ESP 正好是那個值
+  取負，從進入者看 RET 前都是 0。Ghidra 與獨立推算對片段內的運算元都以片段自己的入口正規化，要換算成
+  進入者的框架；目前這 13 個片段內都沒有堆疊運算元。
+- 遊戲函式離開自己範圍的邊有 324 條（落在函式入口 53、函式中段 271），中段目標 119 個，其中被多個函式
+  進入的是共用尾段與結尾，例如 0x10B46（`fd2_noop_stub_b43` 內，10 個函式以 26 條邊、ESP −24 進入）、
+  0x1317D（`fd2_walk_step_left` 內，8 個函式以 18 條邊、ESP −28 進入）。從真正的進入者看
+  （片段的走訪換算成進入者的觀點），只有 0x10056 被以不同 ESP 進入：它是 `fd2_load_save_and_init_engine` 裡
+  共用的致命錯誤出口（進入者先推入訊息，0x10056 `CALL printf` 後以 `exit(1)` 結束），不返回。0x22BBE 從片段 `fd2_score_item_candidate_tail_15983` 自己的入口看是 0、
+  從它的進入者看是 −20，與其他 11 個進入者相同。
 
 ## ABI 判斷規則（disasm signal-based）
 
