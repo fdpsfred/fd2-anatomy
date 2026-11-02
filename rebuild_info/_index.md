@@ -24,6 +24,7 @@ toolchain、vendor lib、連結環境與 ABI 細節，維護 `src/` 時要守住
 | `crt/` | Watcom 9.5a CRT 的命名約定、符號 inventory、`crt_equivalent_*` wrapper、Function ID lookup table 與版本判定 |
 | `ail/` | Miles AIL audio library 在 FD2.LE 內的 inventory、抽 `.obj` 邊界、ABI 契約（clobber pragma）、OMF emit 規約、public API 語意 |
 | `build_test/` | 把 `src/` 實際 compile + link 出 FD2.EXE、放進完整遊戲環境對照原版實機 playtest 的工作流程與解過的 bug |
+| `records/` | 判斷者紀錄：逐筆歸類、函式層級判斷、靜態 review 對照紀錄、資料物件、例外紀錄、詞彙補充請求、知識庫核對紀錄、第 2 層輸入清單，依種類分資料夾，格式與共通規則在 `records/_index.md`，由 `tools/rollcall/` 點名 |
 
 各 sub-folder 內含自己的 `_index.md`。
 

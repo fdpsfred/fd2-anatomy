@@ -1,0 +1,149 @@
+key	class	target	basis	judge	note	range
+I:00029f87:1	plain_value	damage starts at 0	00029f87,0002a27a-0002a27e	agent	local [ESP+0x30] later stored to out[5]	
+I:00029f8f:1	flag_value	out[0] miss = 1 (default)	00029f8f,0002a168	agent	cleared on hit	
+M:00029f8f:W	array_elem	param3 uint32[6] outcome [0]	00029f83,00029f8f	agent	ESI = stack arg3	
+I:00029f95:1	flag_value	out[1] = 0	00029f95,0002a196	agent	set to 1 on critical	
+M:00029f95:W	array_elem	param3 outcome [1]	00029f95	agent	same base	
+I:00029f9c:1	flag_value	out[2] = 0	00029f9c,0002a132	agent	set to 1 when +0x25 is written	
+M:00029f9c:W	array_elem	param3 outcome [2]	00029f9c	agent	same base	
+I:00029fa3:1	plain_value	out[3] = 0	00029fa3	agent	never written again in this function	
+M:00029fa3:W	array_elem	param3 outcome [3]	00029fa3	agent	same base	
+I:00029faa:1	flag_value	out[4] = 0	00029faa,0002a140	agent	set to 1 for weapon class 3	
+M:00029faa:W	array_elem	param3 outcome [4]	00029faa	agent	same base	
+I:00029fb1:1	plain_value	out[5] = 0	00029fb1,0002a27e	agent	damage slot	
+M:00029fb1:W	array_elem	param3 outcome [5]	00029fb1	agent	same base	
+I:00029fbe:1	stride_part	sizeof(runtime_char)=0x50	00029fbc-00029fc3	agent	attacker idx*0x50	
+I:00029fc3:1	stride_part	sizeof(runtime_char)=0x50	00029fbc-00029fc3	agent	attacker idx*0x50	
+I:00029fd5:1	stride_part	sizeof(runtime_char)=0x50	00029fd3-00029fda	agent	defender idx*0x50	
+I:00029fda:1	stride_part	sizeof(runtime_char)=0x50	00029fd3-00029fda	agent	defender idx*0x50	
+M:00029fdf:R	struct_field	runtime_char +0x48 uint16 (attacker total, damage minuend)	00029fcc,00029fdf,0002a19d	agent	attacker	
+M:00029fe7:R	struct_field	runtime_char +0x4A uint16 (defender total, damage subtrahend)	00029fe7,0002a1a1	agent	defender	
+M:00029fef:R	struct_field	runtime_char +0x40 uint16 (defender current HP-like value)	00029fef,0002a1f6-0002a201,0002a260	agent	defender; damage subtracted and clamped at 0	
+M:00029ff7:R	struct_field	runtime_char +0x42 uint16 (defender max of +0x40)	00029ff7,0002a271	agent	divisor of XP scaling	
+M:00029fff:R	struct_field	runtime_char +0x4C uint16 (attacker hit total)	00029fff,0002a158-0002a160	agent	attacker; minus defender +0x4E is the hit threshold	
+M:0002a007:R	struct_field	runtime_char +0x4E uint16 (defender evade total)	0002a007,0002a15c	agent	defender	
+M:0002a00f:R	struct_field	runtime_char +0x20 uint8 (attacker job, minus 1 indexes 0x5239B)	0002a00f-0002a014,0002a0e1-0002a0e5	agent	attacker	
+M:0002a018:R	struct_field	runtime_char +0x21 uint8 (attacker level)	0002a018-0002a01b,0002a23e,0002a24f	agent	attacker	
+M:0002a01f:R	struct_field	runtime_char +0x21 uint8 (defender level)	0002a01f-0002a022,0002a247	agent	defender	
+I:0002a026:0	needs_callee	0 for arg2 of 0x1B83D (equipped item kind)	0002a026-0002a02c	agent	kind meaning needs that callee	
+M:0002a04a:R	struct_field	item entry +0x09 uint8 (weapon class)	0002a041-0002a04a,0002a0f0-0002a13e	agent	EAX = 0x4E56C(item id); compared with 4/2/3	
+M:0002a04e:R	struct_field	item entry +0x0A uint8 (weapon special chance)	0002a04e-0002a052,0002a0f5,0002a115	agent	added to crit or used as poison chance	
+M:0002a069:R	struct_field	runtime_char +0x01 uint8 (attacker map coordinate, arg2 of 0x12E38)	0002a069-0002a073	agent	tile lookup	
+M:0002a06e:R	struct_field	runtime_char +0x00 uint8 (attacker map coordinate, arg1 of 0x12E38)	0002a06e-0002a073	agent	tile lookup	
+M:0002a080:R	array_elem	uint32 table 0x51A12 [tile attr byte 5] (attacker percent bonus)	0002a07b-0002a098	agent	global dword table indexed by the tile attribute	
+I:0002a08c:1	named_const	percent divisor 100	0002a08c-0002a096	agent	bonus = value*table/100	
+I:0002a093:1	compiler_idiom	SAR 31 sign extension before IDIV	0002a091-0002a096	agent	no value meaning	
+M:0002a0af:R	struct_field	runtime_char +0x01 uint8 (defender map coordinate)	0002a0af-0002a0b8	agent	tile lookup	
+M:0002a0b4:R	struct_field	runtime_char +0x00 uint8 (defender map coordinate)	0002a0b4-0002a0b8	agent	tile lookup	
+M:0002a0c5:R	array_elem	uint32 table 0x51A2A [tile attr byte 5] (defender percent bonus)	0002a0c0-0002a0dd	agent	second dword table	
+I:0002a0d1:1	named_const	percent divisor 100	0002a0d1-0002a0db	agent	same formula	
+I:0002a0d8:1	compiler_idiom	SAR 31 sign extension before IDIV	0002a0d6-0002a0db	agent	no value meaning	
+M:0002a0e5:R	array_elem	uint8 table 0x5239B [attacker job - 1] (crit base)	0002a0e1-0002a0ec	agent	byte table	
+I:0002a0f0:1	named_const	weapon class 4 (adds special chance to crit)	0002a0f0-0002a0f9	agent	value of item +0x09	
+I:0002a0ff:1	named_const	weapon class 2 (poison roll)	0002a0ff-0002a132	agent	value of item +0x09	
+I:0002a10b:1	named_const	percent roll modulus 100	0002a104-0002a115	agent	rand % 100 < chance	
+I:0002a110:1	compiler_idiom	SAR 31 sign extension	0002a110	agent	no value meaning	
+I:0002a122:1	plain_value	modulus 4 (poison value range)	0002a11b-0002a12c	agent	rand % 4 + 2 -> 2..5	
+I:0002a127:1	compiler_idiom	SAR 31 sign extension	0002a127	agent	no value meaning	
+I:0002a12c:1	plain_value	offset 2 (poison value minimum)	0002a12c	agent	rand % 4 + 2	
+M:0002a12f:W	struct_field	runtime_char +0x25 uint8 (defender status counter)	0002a12f	agent	written 2..5; same byte the cure handler clears via selector 0x25	
+I:0002a132:1	flag_value	out[2] = 1	0002a132	agent	status inflicted	
+M:0002a132:W	array_elem	param3 outcome [2]	0002a132	agent	same base	
+I:0002a13b:1	named_const	weapon class 3 (double strike)	0002a13b-0002a140	agent	value of item +0x09	
+I:0002a140:1	flag_value	out[4] = 1	0002a140	agent	double strike	
+M:0002a140:W	array_elem	param3 outcome [4]	0002a140	agent	same base	
+I:0002a14e:1	named_const	percent roll modulus 100	0002a147-0002a162	agent	hit roll	
+I:0002a153:1	compiler_idiom	SAR 31 sign extension	0002a153	agent	no value meaning	
+I:0002a168:1	flag_value	out[0] = 0 (hit)	0002a168	agent	hit	
+M:0002a168:W	array_elem	param3 outcome [0]	0002a168	agent	same base	
+I:0002a175:1	named_const	percent roll modulus 100	0002a16e-0002a183	agent	crit roll	
+I:0002a17a:1	compiler_idiom	SAR 31 sign extension	0002a17a	agent	no value meaning	
+I:0002a18b:1	compiler_idiom	SAR 31 rounding adjust for signed /2	0002a189-0002a190	agent	no value meaning	
+I:0002a190:1	plain_value	divide by 2 (crit halves defender total)	0002a185-0002a192	agent	SAR 1 after rounding adjust	
+I:0002a196:1	flag_value	out[1] = 1 (critical)	0002a196	agent	critical	
+M:0002a196:W	array_elem	param3 outcome [1]	0002a196	agent	same base	
+I:0002a1a7:1	plain_value	x*8 + x = x*9 (damage scaled by 9/10)	0002a1a5-0002a1aa	agent	multiplier part of 9/10	
+I:0002a1ac:1	plain_value	divisor 10 (damage 9/10)	0002a1ac-0002a1b6	agent	divisor part of 9/10	
+I:0002a1b3:1	compiler_idiom	SAR 31 sign extension	0002a1b3	agent	no value meaning	
+I:0002a1c0:1	plain_value	clamp damage to 0	0002a1bc-0002a1c0	agent	negative becomes 0	
+I:0002a1c8:1	plain_value	divisor 9 (jitter range = damage/9)	0002a1c8-0002a1d6	agent	jitter	
+I:0002a1d3:1	compiler_idiom	SAR 31 sign extension	0002a1d3	agent	no value meaning	
+I:0002a1e7:1	compiler_idiom	SAR 31 sign extension	0002a1e7	agent	no value meaning	
+I:0002a1fa:1	plain_value	compare with 0 (clamp HP)	0002a1fa-0002a1ff	agent	zero test	
+I:0002a201:1	plain_value	clamp to 0	0002a201	agent	zero store	
+M:0002a209:R	struct_field	runtime_char +0x06 uint8 (attacker team)	0002a209-0002a210	agent	compared with 2	
+I:0002a20d:1	named_const	team value 2	0002a20d	agent	attacker side that earns XP	
+M:0002a212:R	struct_field	runtime_char +0x07 uint8 (defender identity)	0002a212-0002a21f	agent	>= 0x44 indexes the enemy data table	
+I:0002a216:1	named_const	identity base 0x44 (first enemy-table identity)	0002a216-0002a219	agent	threshold	
+I:0002a21b:1	named_const	identity base 0x44	0002a21b-0002a21f	agent	subtracted to get enemy table index for 0x4E4FF	
+M:0002a227:R	struct_field	runtime_char +0x20 uint8 (attacker job)	0002a227-0002a233	agent	range test 9..0x18	
+I:0002a22b:1	named_const	job id bound 8 (exclusive lower bound of bonus range)	0002a22b-0002a22e	agent	jobs > 8	
+I:0002a230:1	named_const	job id bound 0x19 (exclusive upper bound of bonus range)	0002a230-0002a233	agent	jobs < 0x19	
+M:0002a235:R	struct_field	runtime_char +0x08 uint8 (attacker character id)	0002a235-0002a23c	agent	compared with 0x1C	
+I:0002a239:1	named_const	character id 0x1C (gets the level bonus)	0002a239	agent	value of +0x08	
+I:0002a23e:1	plain_value	level bonus 30 for XP divisor	0002a23e	agent	added to the attacker level byte	
+M:0002a243:R	struct_field	enemy data entry +0x09 uint8 (XP reward)	0002a21f-0002a24c	agent	EAX = 0x4E4FF(identity - 0x44)	
+I:0002a256:1	compiler_idiom	SAR 31 sign extension	0002a256	agent	no value meaning	
+I:0002a260:1	plain_value	compare with 0 (defender survived)	0002a260-0002a265	agent	zero test	
+I:0002a26e:1	compiler_idiom	SAR 31 sign extension	0002a26e	agent	no value meaning	
+M:0002a27e:W	array_elem	param3 outcome [5] (damage)	0002a27a-0002a27e	agent	same base	
+D:00029fcc:1	compiler_idiom	SIB scale 1: runtime_char array base + idx*0x50 (no multiplier)	00029fb8-00029fcc,00029fdf	agent	EBP = &chars[attacker]; the stride is the SHL/ADD/SHL sequence before it	
+S:00029f83:R	stack_param	param3 outcome_out_ptr (frame +0xc)	00029f83,00029f8f	agent	ESI = uint32[6] outcome record written at +0..+0x14	
+S:00029f87:W	local_var	damage uint32 (frame -0x1c)	00029f87	agent	damage = 0	
+S:00029fb8:R	stack_param	param1 attacker_idx (frame +0x4)	00029fb8,00029fcc	agent	attacker runtime_char = EBP	
+S:00029fcf:R	stack_param	param2 defender_idx (frame +0x8)	00029fcf,00029fdd	agent	defender runtime_char = EDI	
+S:00029fe3:W	local_var	atk_ap uint32 (frame -0x28)	00029fdf,00029fe3	agent	attacker +0x48	
+S:00029feb:W	local_var	def_dp uint32 (frame -0x20)	00029fe7,00029feb	agent	defender +0x4a	
+S:00029ff3:W	local_var	def_hp_after uint32 (frame -0x24)	00029fef,00029ff3	agent	defender +0x40	
+S:00029ffb:W	local_var	def_hp_max uint32 (frame -0x44)	00029ff7,00029ffb	agent	defender +0x42	
+S:0002a003:W	local_var	atk_hit uint32 (frame -0x38)	00029fff,0002a003	agent	attacker +0x4c	
+S:0002a00b:W	local_var	def_evade uint32 (frame -0x40)	0002a007,0002a00b	agent	defender +0x4e	
+S:0002a014:W	local_var	atk_job_idx uint32 (frame -0x3c)	0002a00f-0002a014	agent	attacker +0x20 minus 1	
+S:0002a01b:W	local_var	atk_level uint8 (frame -0x14)	0002a018,0002a01b	agent	attacker +0x21, byte store	
+S:0002a022:W	local_var	def_level uint8 (frame -0x18)	0002a01f,0002a022	agent	defender +0x21, byte store	
+S:0002a028:R	stack_param	param1 attacker_idx (frame +0x4)	0002a028,0002a02c	agent	arg1 of fd2_find_equipped_item_by_kind	
+S:0002a035:R	stack_param	param1 attacker_idx (frame +0x4)	0002a035,0002a039	agent	arg1 of fd2_get_inventory_slot_item_id	
+S:0002a052:W	local_var	wpn_special_chance uint32 (frame -0x30)	0002a04e,0002a052	agent	weapon entry +0x0a	
+S:0002a056:R	stack_param	param1 attacker_idx (frame +0x4)	0002a056,0002a05a	agent	arg1 of fd2_check_char_status_immunity	
+S:0002a07b:R	local_array_elem	tile_attr_buf uint8[8] (frame -0x4c) [5]	0002a066,0002a073,0002a07b	agent	buffer address passed by MOV EAX,ESP to fd2_read_tile_attribute_at_pos; element 5 = tile id	
+S:0002a087:R	local_var	atk_ap uint32 (frame -0x28)	0002a080,0002a087	agent	terrain AP modifier * atk_ap	
+S:0002a098:R	local_var	atk_ap uint32 (frame -0x28)	0002a098	agent	atk_ap += product / 100	
+S:0002a098:W	local_var	atk_ap uint32 (frame -0x28)	0002a098	agent	read-modify-write	
+S:0002a09c:R	stack_param	param2 defender_idx (frame +0x8)	0002a09c,0002a0a0	agent	arg1 of fd2_check_char_status_immunity	
+S:0002a0c0:R	local_array_elem	tile_attr_buf uint8[8] (frame -0x4c) [5]	0002a0ac,0002a0b8,0002a0c0	agent	same buffer refilled for the defender tile	
+S:0002a0cc:R	local_var	def_dp uint32 (frame -0x20)	0002a0c5,0002a0cc	agent	terrain DP modifier * def_dp	
+S:0002a0dd:R	local_var	def_dp uint32 (frame -0x20)	0002a0dd	agent	def_dp += product / 100	
+S:0002a0dd:W	local_var	def_dp uint32 (frame -0x20)	0002a0dd	agent	read-modify-write	
+S:0002a0e1:R	local_var	atk_job_idx uint32 (frame -0x3c)	0002a0e1,0002a0e5	agent	index into the job crit rate table	
+S:0002a0ec:W	local_var	crit_total uint32 (frame -0x2c)	0002a0e5,0002a0ec	agent	job crit rate	
+S:0002a0f5:R	local_var	wpn_special_chance uint32 (frame -0x30)	0002a0f5,0002a0f9	agent	added to crit_total for weapon class 4	
+S:0002a0f9:R	local_var	crit_total uint32 (frame -0x2c)	0002a0f9	agent	crit_total += wpn_special_chance	
+S:0002a0f9:W	local_var	crit_total uint32 (frame -0x2c)	0002a0f9	agent	read-modify-write	
+S:0002a115:R	local_var	wpn_special_chance uint32 (frame -0x30)	0002a115,0002a119	agent	rng % 100 compared with the special chance (weapon class 2)	
+S:0002a158:R	local_var	atk_hit uint32 (frame -0x38)	0002a158,0002a160	agent	atk_hit - def_evade	
+S:0002a15c:R	local_var	def_evade uint32 (frame -0x40)	0002a15c,0002a160	agent	subtrahend of the hit threshold	
+S:0002a17f:R	local_var	crit_total uint32 (frame -0x2c)	0002a17f,0002a183	agent	rng % 100 compared with crit_total	
+S:0002a185:R	local_var	def_dp uint32 (frame -0x20)	0002a185-0002a190	agent	signed halving on critical hit	
+S:0002a192:W	local_var	def_dp uint32 (frame -0x20)	0002a192	agent	def_dp = def_dp / 2	
+S:0002a19d:R	local_var	atk_ap uint32 (frame -0x28)	0002a19d,0002a1a1	agent	atk_ap - def_dp	
+S:0002a1a1:R	local_var	def_dp uint32 (frame -0x20)	0002a1a1	agent	subtrahend	
+S:0002a1b8:W	local_var	damage uint32 (frame -0x1c)	0002a1a5-0002a1b8	agent	(atk_ap - def_dp) * 9 / 10	
+S:0002a1c0:W	local_var	damage uint32 (frame -0x1c)	0002a1bc,0002a1c0	agent	clamped to 0 when negative	
+S:0002a1cd:R	local_var	damage uint32 (frame -0x1c)	0002a1cd-0002a1d6	agent	damage / 9	
+S:0002a1d8:W	local_var	jitter_range uint32 (frame -0x34)	0002a1d6,0002a1d8	agent	damage / 9	
+S:0002a1ea:R	local_var	jitter_range uint32 (frame -0x34)	0002a1ea	agent	divisor of rng	
+S:0002a1ee:R	local_var	damage uint32 (frame -0x1c)	0002a1ee	agent	damage += rng % jitter_range	
+S:0002a1ee:W	local_var	damage uint32 (frame -0x1c)	0002a1ee	agent	read-modify-write	
+S:0002a1f2:R	local_var	damage uint32 (frame -0x1c)	0002a1f2,0002a1f6	agent	subtrahend of def_hp_after	
+S:0002a1f6:R	local_var	def_hp_after uint32 (frame -0x24)	0002a1f6	agent	def_hp_after -= damage	
+S:0002a1f6:W	local_var	def_hp_after uint32 (frame -0x24)	0002a1f6	agent	read-modify-write	
+S:0002a1fa:R	local_var	def_hp_after uint32 (frame -0x24)	0002a1fa,0002a1ff	agent	negative check	
+S:0002a201:W	local_var	def_hp_after uint32 (frame -0x24)	0002a201	agent	clamped to 0	
+S:0002a23e:R	local_var	atk_level uint8 (frame -0x14)	0002a227-0002a23e	agent	atk_level += 0x1e for the job range / portrait condition	
+S:0002a23e:W	local_var	atk_level uint8 (frame -0x14)	0002a23e	agent	read-modify-write (byte)	
+S:0002a247:R	local_var	def_level uint8 (frame -0x18)	0002a247,0002a24c	agent	def_level * enemy entry +9	
+S:0002a24f:R	local_var	atk_level uint8 (frame -0x14)	0002a24f,0002a259	agent	divisor of the XP credit	
+S:0002a260:R	local_var	def_hp_after uint32 (frame -0x24)	0002a260,0002a265	agent	nonzero: scale the XP credit by damage	
+S:0002a267:R	local_var	damage uint32 (frame -0x1c)	0002a267	agent	XP credit * damage	
+S:0002a271:R	local_var	def_hp_max uint32 (frame -0x44)	0002a271	agent	divisor of the scaled XP credit	
+S:0002a27a:R	local_var	damage uint32 (frame -0x1c)	0002a27a,0002a27e	agent	stored to outcome_out_ptr[5]	

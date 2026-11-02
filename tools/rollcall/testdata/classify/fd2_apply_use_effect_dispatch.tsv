@@ -1,0 +1,124 @@
+key	class	target	basis	judge	note	range
+I:00020c8c:1	plain_value	reset counter to 0	00020c8c	agent	zero store into the AoE count / fx queue index global	
+M:00020cb5:R	struct_field	item entry (0x602AD + id*0x17) +0x0E uint16 effect parameter	00020cac-00020cb9	agent	EAX = 0x4E56C(item id from 0x1B722); passed on as amount or spell id by the handlers	
+M:00020cbd:R	struct_field	item entry +0x0D uint8 use-effect code	00020cbd-00020cc3	agent	dispatch selector compared against 5..0x18 below	
+I:00020cc3:1	named_const	item use-effect code 0x05 (group HP heal, consumed)	00020cc3,00020ce0,00020ceb	agent	handler 0x211A4 then consume	
+I:00020cc8:1	named_const	item use-effect code 0x0D (group HP heal, not consumed)	00020cc8,00020ce0,00020ceb	agent	same handler, skips consume	
+I:00020ceb:1	named_const	item use-effect code 0x05	00020ceb-00020cee	agent	re-test to decide consume	
+I:00020cf6:1	named_const	item use-effect code 0x06 (status cure, field +0x25)	00020cf6-00020d0e	agent	handler 0x22AF6	
+I:00020cfb:0	field_offset	runtime_char status counter byte offset +0x25	00020cfb,00022b79-00022ba9	agent	arg5 of cure handler; callee reads and zeroes byte at elem+arg5	
+I:00020d05:0	named_const	effect animation id 0x14	00020d05,00022b04-00022b14	agent	arg2 of cure handler, forwarded as arg2 of animators 0x1C4CC and 0x1C2DA	
+I:00020d16:1	plain_value	compare with 0 (any queued fx)	00020d16	agent	zero test	
+I:00020d3f:1	named_const	item use-effect code 0x07 (status cure, field +0x26)	00020d3f-00020d50	agent	shares call tail at 0x20D07	
+I:00020d44:0	field_offset	runtime_char status counter byte offset +0x26	00020d44,00020d07	agent	arg5 of cure handler (same callee as 0x06)	
+I:00020d4e:0	named_const	effect animation id 0x15	00020d4e,00020d07	agent	arg2 of cure handler	
+I:00020d52:1	named_const	item use-effect code 0x08 (permanent +0x37 stat)	00020d52-00020d72	agent	handler 0x21082	
+I:00020d57:0	named_const	effect animation id 0x11	00020d57,00021096	agent	arg7 of 0x21082, forwarded as animator arg2	
+I:00020d68:0	field_offset	runtime_char int16 stat offset +0x37	00020d68,000210d0-000210d8	agent	arg3 of 0x21082 = word field offset	
+I:00020d7f:1	named_const	item use-effect code 0x09 (permanent +0x39 stat)	00020d7f-00020d97	agent	joins 0x20D6A	
+I:00020d84:0	named_const	effect animation id 0x12	00020d84	agent	arg7 of 0x21082	
+I:00020d95:0	field_offset	runtime_char int16 stat offset +0x39	00020d95	agent	arg3 of 0x21082	
+I:00020d99:1	named_const	item use-effect code 0x0A (permanent +0x3E stat)	00020d99-00020db1	agent	joins 0x20D6A	
+I:00020d9e:0	named_const	effect animation id 0x13	00020d9e	agent	arg7 of 0x21082	
+I:00020daf:0	field_offset	runtime_char int16 stat offset +0x3E	00020daf	agent	arg3 of 0x21082	
+I:00020db3:1	named_const	item use-effect code 0x0B (MP heal)	00020db3-00020e4c	agent	inline MP heal loop	
+I:00020dc4:0	named_const	effect animation id 0x0D	00020dc4-00020dcd	agent	arg2 of 0x1C4CC	
+I:00020ddd:0	named_const	effect animation id 0x0D	00020ddd-00020de6	agent	arg2 of 0x1C2DA	
+M:00020dff:R	array_elem	param4 uint8[] target-id list [i]	00020e18,00020dff	agent	EDI = arg4 + i (EBP = arg4 at 0x20C80)	
+I:00020e03:0	named_const	damage-number digit glyph base: 0x69 set	00020e03,0001e1bd-0001e1c7	agent	heal amount display	
+M:00020e1b:R	array_elem	param4 uint8[] target-id list [i]	00020e18,00020e1b	agent	same element as 0x20DFF	
+I:00020e20:1	stride_part	sizeof(runtime_char)=0x50	00020e1e-00020e25	agent	idx*5*16	
+I:00020e25:1	stride_part	sizeof(runtime_char)=0x50	00020e1e-00020e25	agent	idx*5*16	
+M:00020e2e:R	struct_field	runtime_char +0x46 uint16 (MP max; 0 means miss)	00020e28-00020e35	agent	base + idx*0x50 + 0x46; zero means no MP pool	
+I:00020e42:0	flag_value	fd2_composite_battle_frame skip_palette_cycle = 0	00020e42	agent	boolean	
+I:00020e51:1	named_const	item use-effect code 0x0C (speed boost)	00020e51-00020e65	agent	handler 0x22997	
+I:00020e6f:1	named_const	item use-effect code 0x0E (status inflict, field +0x26)	00020e6f-00020e87	agent	handler 0x22D1B	
+I:00020e74:0	field_offset	runtime_char status counter byte offset +0x26	00020e74,00022d9f-00022e01	agent	arg5 of inflict handler; callee writes 2..5 into elem+arg5	
+I:00020e7e:0	named_const	effect animation id 0x1B	00020e7e,00022d2c-00022d3c	agent	arg2 of inflict handler forwarded to animator arg2	
+I:00020e94:1	named_const	item use-effect code 0x0F (DP boost)	00020e94-00020ea8	agent	handler 0x22866	
+I:00020eb2:1	named_const	item use-effect code 0x10 (AP boost)	00020eb2-00020ec6	agent	handler 0x22721	
+I:00020ed0:1	named_const	item use-effect code 0x11 (permanent +0x42 stat)	00020ed0-00020ee8	agent	joins 0x20D6A	
+I:00020ed5:0	named_const	effect animation id 0x0D	00020ed5	agent	arg7 of 0x21082	
+I:00020ee6:0	field_offset	runtime_char int16 stat offset +0x42	00020ee6	agent	arg3 of 0x21082	
+I:00020eed:1	named_const	item use-effect code 0x12 (permanent +0x46 stat)	00020eed-00020f05	agent	joins 0x20D6A	
+I:00020ef2:0	named_const	effect animation id 0x0D	00020ef2	agent	arg7 of 0x21082	
+I:00020f03:0	field_offset	runtime_char int16 stat offset +0x46	00020f03	agent	arg3 of 0x21082; same word read as MP max at 0x20E2E	
+I:00020f0a:1	named_const	item use-effect code 0x13 (permanent +0x3B, byte +0x3C preserved)	00020f0a-00020f5a	agent	inline save and restore around 0x21082	
+M:00020f0f:R	array_elem	param4 uint8[] target-id list [0]	00020f0f	agent	EBP = arg4	
+I:00020f15:1	stride_part	sizeof(runtime_char)=0x50	00020f13-00020f1a	agent	idx*5*16	
+I:00020f1a:1	stride_part	sizeof(runtime_char)=0x50	00020f13-00020f1a	agent	idx*5*16	
+M:00020f25:R	struct_field	runtime_char +0x3C uint8 (saved before word add at +0x3B)	00020f23-00020f29,00020f53-00020f57	agent	byte; the 16-bit add at +0x3B carries into +0x3C, so it is restored	
+I:00020f2d:0	named_const	effect animation id 0x13	00020f2d	agent	arg7 of 0x21082	
+I:00020f3e:0	field_offset	runtime_char stat offset +0x3B (added as int16 by callee)	00020f3e,000210d8	agent	arg3 of 0x21082; callee ADD word ptr spans +0x3B..+0x3C	
+M:00020f57:W	struct_field	runtime_char +0x3C uint8 (restore)	00020f53-00020f57	agent	writes back the saved byte	
+I:00020f5f:1	named_const	item use-effect code 0x14 (magic damage)	00020f5f-00020fef	agent	inline loop with 0x1C75E	
+I:00020f64:1	named_const	item use-effect code 0x18 (magic damage)	00020f64	agent	same branch as 0x14	
+M:00020fa7:R	array_elem	param4 uint8[] target-id list [i]	00020fc4,00020fa7	agent	EBX = i + arg4	
+I:00020fab:0	named_const	damage-number digit glyph base: 0x5E set	00020fab	agent	damage display	
+M:00020fc7:R	array_elem	param4 uint8[] target-id list [i]	00020fc4,00020fc7	agent	same element	
+M:00020fd7:R	array_elem	param4 uint8[] target-id list [i]	00020fd7	agent	same element (miss path)	
+I:00020fe5:0	flag_value	fd2_composite_battle_frame skip_palette_cycle = 0	00020fe5	agent	boolean	
+I:00020ff6:1	named_const	item use-effect code 0x15 (attack spell damage)	00020ff6-0002100b	agent	handler 0x2111A	
+I:00021015:1	named_const	item use-effect code 0x16 (status inflict, field +0x27)	00021015-00021025	agent	pushes EAX (=0x16) as animation id, joins 0x20E80	
+I:0002101a:0	field_offset	runtime_char status counter byte offset +0x27	0002101a,00020e87	agent	arg5 of inflict handler	
+I:0002102a:1	named_const	item use-effect code 0x17 (teleport)	0002102a-0002103e	agent	handler 0x2218A	
+I:00021046:1	plain_value	reset to 0	00021046	agent	zero store	
+D:00020e18:1	compiler_idiom	SIB scale 1: param4 + i (no multiplier)	00020c80,00020e18-00020e1b	agent	&targets[i] of the uint8 target-id list; the 1 is the encoding of plain base + index	
+D:00020fc4:1	compiler_idiom	SIB scale 1: param4 + i (no multiplier)	00020c80,00020fc4-00020fc7	agent	same list element as 0x20E18	
+S:00020c80:R	stack_param	param4 p_target_array (frame +0x10)	00020c80,00020e18	agent	EBP = target list pointer for the whole function	
+S:00020c96:R	stack_param	param2 inv_slot (frame +0x8)	00020c96,00020ca4	agent	arg2 of fd2_get_inventory_slot_item_id	
+S:00020c9d:R	stack_param	param1 caster_idx (frame +0x4)	00020c9d,00020ca4	agent	arg1 of fd2_get_inventory_slot_item_id	
+S:00020cb9:W	local_var	effect_param uint32 (frame -0x14)	00020cb5,00020cb9	agent	item entry +0xe word, zero-extended	
+S:00020ccd:R	local_var	effect_param uint32 (frame -0x14)	00020ccd,00020ce0	agent	arg4 of fd2_cast_group_hp_heal_spell	
+S:00020cd2:R	stack_param	param3 target_count (frame +0xc)	00020cd2,00020ce0	agent	arg2 of fd2_cast_group_hp_heal_spell	
+S:00020cd9:R	stack_param	param1 caster_idx (frame +0x4)	00020cd9,00020ce0	agent	arg1 of fd2_cast_group_hp_heal_spell	
+S:00020cfe:R	stack_param	param3 target_count (frame +0xc)	00020cfe,00020d0e	agent	arg3 of fd2_cast_status_cure_spell	
+S:00020d07:R	stack_param	param1 caster_idx (frame +0x4)	00020d07,00020d0e	agent	arg1 of fd2_cast_status_cure_spell; also reached from the 0x07 path (0x20d50)	
+S:00020d24:R	stack_param	param2 inv_slot (frame +0x8)	00020d24,00020d32	agent	arg2 of fd2_remove_inventory_slot_at	
+S:00020d2b:R	stack_param	param1 caster_idx (frame +0x4)	00020d2b,00020d32	agent	arg1 of fd2_remove_inventory_slot_at	
+S:00020d47:R	stack_param	param3 target_count (frame +0xc)	00020d47,00020d50	agent	arg3 of fd2_cast_status_cure_spell (effect 0x07)	
+S:00020d5a:R	stack_param	param3 target_count (frame +0xc)	00020d5a,00020d72	agent	arg5 of fd2_apply_item_stat_modifier_with_anim (effect 0x08)	
+S:00020d61:R	stack_param	param2 inv_slot (frame +0x8)	00020d61,00020d72	agent	arg4 of fd2_apply_item_stat_modifier_with_anim	
+S:00020d6b:R	stack_param	param1 caster_idx (frame +0x4)	00020d6b,00020d72	agent	arg1 of fd2_apply_item_stat_modifier_with_anim; shared by effects 0x09/0x0a/0x11/0x12 (JMP 0x20d6a)	
+S:00020d87:R	stack_param	param3 target_count (frame +0xc)	00020d87,00020d97	agent	arg5 (effect 0x09)	
+S:00020d8e:R	stack_param	param2 inv_slot (frame +0x8)	00020d8e,00020d97	agent	arg4 (effect 0x09)	
+S:00020da1:R	stack_param	param3 target_count (frame +0xc)	00020da1,00020db1	agent	arg5 (effect 0x0a)	
+S:00020da8:R	stack_param	param2 inv_slot (frame +0x8)	00020da8,00020db1	agent	arg4 (effect 0x0a)	
+S:00020dbd:R	stack_param	param3 target_count (frame +0xc)	00020dbd,00020dcd	agent	arg3 of fd2_animate_spell_impact_per_target (effect 0x0b)	
+S:00020dc6:R	stack_param	param1 caster_idx (frame +0x4)	00020dc6,00020dcd	agent	arg1 of fd2_animate_spell_impact_per_target	
+S:00020dd6:R	stack_param	param3 target_count (frame +0xc)	00020dd6,00020de6	agent	arg3 of fd2_animate_status_effect_overlay_flicker	
+S:00020ddf:R	stack_param	param1 caster_idx (frame +0x4)	00020ddf,00020de6	agent	arg1 of fd2_animate_status_effect_overlay_flicker	
+S:00020df2:R	local_var	effect_param uint32 (frame -0x14)	00020df2,00020df7	agent	arg2 of fd2_apply_mp_heal_and_award_xp	
+S:00020e0f:R	stack_param	param3 target_count (frame +0xc)	00020e0f,00020e16	agent	loop bound of the MP heal loop	
+S:00020e57:R	stack_param	param3 target_count (frame +0xc)	00020e57,00020e65	agent	arg2 of fd2_cast_speed_boost_spell	
+S:00020e5e:R	stack_param	param1 caster_idx (frame +0x4)	00020e5e,00020e65	agent	arg1 of fd2_cast_speed_boost_spell	
+S:00020e77:R	stack_param	param3 target_count (frame +0xc)	00020e77,00020e87	agent	arg3 of fd2_cast_status_inflict_spell (effect 0x0e)	
+S:00020e80:R	stack_param	param1 caster_idx (frame +0x4)	00020e80,00020e87	agent	arg1 of fd2_cast_status_inflict_spell; also reached from effect 0x16 (0x21025)	
+S:00020e9a:R	stack_param	param3 target_count (frame +0xc)	00020e9a,00020ea8	agent	arg2 of fd2_cast_dp_boost_spell	
+S:00020ea1:R	stack_param	param1 caster_idx (frame +0x4)	00020ea1,00020ea8	agent	arg1 of fd2_cast_dp_boost_spell	
+S:00020eb8:R	stack_param	param3 target_count (frame +0xc)	00020eb8,00020ec6	agent	arg2 of fd2_cast_ap_boost_spell	
+S:00020ebf:R	stack_param	param1 caster_idx (frame +0x4)	00020ebf,00020ec6	agent	arg1 of fd2_cast_ap_boost_spell	
+S:00020ed8:R	stack_param	param3 target_count (frame +0xc)	00020ed8,00020ee8	agent	arg5 (effect 0x11)	
+S:00020edf:R	stack_param	param2 inv_slot (frame +0x8)	00020edf,00020ee8	agent	arg4 (effect 0x11)	
+S:00020ef5:R	stack_param	param3 target_count (frame +0xc)	00020ef5,00020f05	agent	arg5 (effect 0x12)	
+S:00020efc:R	stack_param	param2 inv_slot (frame +0x8)	00020efc,00020f05	agent	arg4 (effect 0x12)	
+S:00020f29:W	local_var	saved_exp_carry (frame -0x18)	00020f25,00020f29	agent	runtime_char +0x3c zero-extended, stored as dword; src declares uint8	
+S:00020f30:R	stack_param	param3 target_count (frame +0xc)	00020f30,00020f4b	agent	arg5 (effect 0x13)	
+S:00020f37:R	stack_param	param2 inv_slot (frame +0x8)	00020f37,00020f4b	agent	arg4 (effect 0x13)	
+S:00020f40:R	local_var	effect_param uint32 (frame -0x14)	00020f40,00020f4b	agent	arg2 (stat_delta) of fd2_apply_item_stat_modifier_with_anim	
+S:00020f44:R	stack_param	param1 caster_idx (frame +0x4)	00020f44,00020f4b	agent	arg1 (effect 0x13)	
+S:00020f53:R	local_var	saved_exp_carry (frame -0x18)	00020f53,00020f57	agent	low byte written back to +0x3c	
+S:00020f6e:R	stack_param	param3 target_count (frame +0xc)	00020f6e,00020f80	agent	arg3 of fd2_animate_spell_impact_per_target (effects 0x14/0x18)	
+S:00020f75:R	local_var	effect_param uint32 (frame -0x14)	00020f75,00020f80	agent	arg2 (animation index)	
+S:00020f79:R	stack_param	param1 caster_idx (frame +0x4)	00020f79,00020f80	agent	arg1	
+S:00020f89:R	stack_param	param3 target_count (frame +0xc)	00020f89,00020f9b	agent	arg3 of fd2_animate_spell_overlay_blink	
+S:00020f90:R	local_var	effect_param uint32 (frame -0x14)	00020f90,00020f9b	agent	arg2 of fd2_animate_spell_overlay_blink	
+S:00020f94:R	stack_param	param1 caster_idx (frame +0x4)	00020f94,00020f9b	agent	arg1 of fd2_animate_spell_overlay_blink	
+S:00020fb7:R	stack_param	param3 target_count (frame +0xc)	00020fb7,00020fbe	agent	loop bound of the magic damage loop	
+S:00020fc0:R	local_var	effect_param uint32 (frame -0x14)	00020fc0,00020fcb	agent	arg2 of fd2_calc_magic_damage	
+S:00020ffd:R	stack_param	param3 target_count (frame +0xc)	00020ffd,0002100b	agent	arg2 of fd2_apply_attack_spell_damage	
+S:00021004:R	stack_param	param1 caster_idx (frame +0x4)	00021004,0002100b	agent	arg1 of fd2_apply_attack_spell_damage	
+S:0002101d:R	stack_param	param3 target_count (frame +0xc)	0002101d,00021025	agent	arg3 of fd2_cast_status_inflict_spell (effect 0x16)	
+S:00021030:R	stack_param	param3 target_count (frame +0xc)	00021030,0002103e	agent	arg2 of fd2_cast_spell_17_teleport	
+S:00021037:R	stack_param	param1 caster_idx (frame +0x4)	00021037,0002103e	agent	arg1 of fd2_cast_spell_17_teleport	
+S:0002106b:R	stack_param	param1 caster_idx (frame +0x4)	0002106b,00021072	agent	arg1 of fd2_process_battle_drop_entries; drops_buf (frame -0x7c, 25 dwords) is passed by MOV EAX,ESP at 0x21055/0x21067 and has no key here	

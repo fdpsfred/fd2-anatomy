@@ -18,3 +18,7 @@ Blocked by: 01, 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 
 - [ ] 重新匯出的 Ghidra 快照與基準快照逐 byte 相同
 
 依據：[spec](../spec.md)。
+
+## Comments
+
+- 來自實作票 08（點名與共用結尾）：紀錄寫在 `rebuild_info/records/classify/<函式>.tsv` 與 `functions/<函式>.md`，格式見 `rebuild_info/records/_index.md`；完成條件是 `python tools/rollcall/rollcall.py --complete classify,functions` 零失敗（含堆疊位址複製都被引用；依據要以單一位址寫出該指令，範圍不算）。每個單位完成時可以不帶 `--complete` 跑一次，只檢查已寫的紀錄。共用結尾 0x10B46、0x1317D 經點名確認只有封閉事實，依規劃票 10 第 2 節自成一單位，不併組。點名報告另列出全部被其他函式跳進中段的位置（實作票 08 時是 119 個，其中 40 個有待判斷的 key，例如 `fd2_walk_step_right` 跳進 `fd2_walk_step_left` 的 0x1314F）；規劃票 10 第 2 節只點名那兩個共用結尾，這些位置要不要照同一規則（有待判斷的 key 就以 `tools/worklist/worklist.py --group` 併組）在本票派工前決定，需要時問使用者。

@@ -1,0 +1,3 @@
+key	class	target	basis	judge	note	range
+M:0004e9b1:R	block_range	source surface row: width bytes at ESI (caller arg4 + arg5, advanced by arg6 after each row)	0004e98c-0004e995,0004e9b0-0004e9b4	agent	ESI is saved before and restored after the copy, then ESI += EBP	len=M:0004e9a9:R
+M:0004e9b1:W	block_range	save buffer bytes after its 8-byte header (width word, height word, offset dword); rows packed back to back	0004e973-0004e992,0004e9b1	agent	EDI is not restored, so consecutive rows are contiguous	len=M:0004e9a9:R

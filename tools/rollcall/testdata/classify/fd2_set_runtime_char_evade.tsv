@@ -1,0 +1,2 @@
+key	class	target	basis	judge	note	range
+M:000114fb:W	struct_field	runtime_char +0x4E int16 total	000114f7,000114fb,0001b834-0001b838	agent	shared tail: fall-through from fd2_recompute_runtime_char_total_stats (EDI = 0x53BF7 element) and JMP from fd2_recalculate_combat_stats 0x1B838 (EDI = 0x53A45 element); both feed +0x3E + item +0x07	

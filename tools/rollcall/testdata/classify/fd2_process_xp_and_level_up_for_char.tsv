@@ -1,0 +1,97 @@
+key	class	target	basis	judge	note	range
+I:0001e2a3:1	plain_value	message row counter starts at 2	0001e2a3,0001e451,0001e3b4-0001e3c3	agent	EBP passed to 0x1E529 as row, returned updated; row*0x17C0 added to VGA base	
+I:0001e2ae:1	stride_part	sizeof(runtime_char)=0x50	0001e2ac-0001e2b3	agent	idx*5*16	
+I:0001e2b3:1	stride_part	sizeof(runtime_char)=0x50	0001e2ac-0001e2b3	agent	idx*5*16	
+M:0001e2be:R	struct_field	runtime_char +0x21 uint8 (level)	0001e2be,0001e2ea-0001e2ef,0001e440	agent	compared with caps 99/40; incremented once per 100 XP	
+M:0001e2c2:R	struct_field	runtime_char +0x07 uint8 (identity: compared with 0x1E/0x1F, growth table key)	0001e2c2-0001e2e5,0001e2f8-0001e2fd	agent	kept in [ESP] for later cap test	
+I:0001e2c9:1	plain_value	compare with 0 (no XP pending)	0001e2c9-0001e2d0	agent	zero test	
+I:0001e2d6:1	named_const	runtime_char flags bit 0x01 (XP skipped when set)	0001e2d6-0001e2da	agent	single bit of +0x05	
+M:0001e2d6:R	struct_field	runtime_char +0x05 uint8 flags	0001e2d6	agent	bit test	
+I:0001e2e0:1	named_const	identity value 0x1E of +0x07 (higher level cap)	0001e2e0-0001e2ea	agent	selects cap 99	
+I:0001e2e5:1	named_const	identity value 0x1F of +0x07 (higher level cap)	0001e2e5-0001e2ea	agent	selects cap 99	
+I:0001e2ea:1	named_const	level cap 99 (identities 0x1E/0x1F)	0001e2ea-0001e2f2	agent	equal means no XP processing	
+I:0001e2ef:1	named_const	level cap 40 (other identities)	0001e2ef-0001e2f2	agent	equal means no XP processing	
+M:0001e2f8:R	struct_field	runtime_char +0x07 uint8 (growth table key)	0001e2f8-0001e305	agent	arg of 0x4E4D1, result kept in [ESP+8]	
+M:0001e309:R	struct_field	runtime_char +0x3C uint8 (XP carried below 100)	0001e309-0001e315,0001e517	agent	added to pending XP; remainder written back at 0x1E517	
+M:0001e328:R	struct_field	runtime_char +0x07 uint8 (portrait for dialog)	0001e328-0001e32d	agent	arg of 0x1956B	
+I:0001e335:0	plain_value	1 for arg9 of 0x15F84 (wait enabled)	0001e335,00016497-000164a2	agent	nonzero keeps the per-glyph wait call	
+I:0001e337:0	plain_value	0x13 for arg8 of 0x15F84 (line advance 19 rows)	0001e337,0001634a-00016360	agent	multiplied by pitch for each new line; matches 0x17C0 = 19*0x140	
+I:0001e339:0	needs_callee	0x4A for arg7 of 0x15F84	0001e339,0001645f-00016477	agent	forwarded to 0x4EA2A	
+I:0001e33b:0	needs_callee	0x4C for arg6 of 0x15F84	0001e33b	agent	forwarded to 0x4EA2A	
+I:0001e33d:0	needs_callee	0xCD for arg5 of 0x15F84	0001e33d	agent	forwarded to 0x4EA2A	
+I:0001e342:0	named_const	screen pitch 0x140 (320)	0001e342	agent	arg4 of 0x15F84	
+I:0001e347:0	named_const	VGA address 0xA951F (x 95, y 119): dialog text origin	0001e347	agent	absolute video memory address, not a relocated image address	
+I:0001e34c:0	named_const	text page 0x1E8	0001e34c	agent	arg2 of 0x15F84 = page index into data_fd2_all_game_text_ptr	
+I:0001e35f:0	needs_callee	0 for arg1 of 0x16559	0001e35f	agent	meaning needs that callee	
+I:0001e36f:1	named_const	spell-learning entry pair count 6	0001e36f-0001e384	agent	loop over (level, spell) byte pairs of the entry from 0x4E4A2	
+M:0001e376:R	array_elem	spell-learning entry [i].byte0 (required level)	0001e374-0001e380	agent	EDI = 0x4E4A2(growth +0x0A); compared with +0x21	
+M:0001e37a:R	struct_field	runtime_char +0x21 uint8 (level)	0001e37a	agent	compared with required level	
+M:0001e384:R	array_elem	spell-learning entry [i].byte1 (spell id)	0001e382-0001e39a	agent	spell id granted by 0x1D79C, +0x1B9 stored as text id	
+I:0001e3a2:0	plain_value	1 for arg9 of 0x15F84 (wait enabled)	0001e3a2	agent	same as 0x1E335	
+I:0001e3a4:0	plain_value	0x13 for arg8 of 0x15F84 (line advance 19 rows)	0001e3a4	agent	same as 0x1E337	
+I:0001e3a6:0	needs_callee	0x4A for arg7 of 0x15F84	0001e3a6	agent	same as 0x1E339	
+I:0001e3a8:0	needs_callee	0x4C for arg6 of 0x15F84	0001e3a8	agent	same as 0x1E33B	
+I:0001e3aa:0	needs_callee	0xCD for arg5 of 0x15F84	0001e3aa	agent	same as 0x1E33D	
+I:0001e3af:0	named_const	screen pitch 0x140	0001e3af	agent	arg4	
+I:0001e3b6:1	stride_part	row step 0x17C0 = 19*320	0001e3b4-0001e3c0	agent	((row*4-row)<<5 - row)<<6 = row*0x17C0	
+I:0001e3bb:1	stride_part	row step 0x17C0	0001e3b4-0001e3c0	agent	same multiply	
+I:0001e3c0:1	stride_part	row step 0x17C0	0001e3b4-0001e3c0	agent	same multiply	
+I:0001e3c3:1	named_const	VGA address 0xA951F dialog text origin	0001e3c3	agent	same base as 0x1E347	
+I:0001e3c9:0	named_const	text page 0x24B	0001e3c9	agent	arg2 of 0x15F84	
+M:0001e3ea:R	struct_field	runtime_char +0x21 uint8 (level)	0001e3ea,0001e403,0001e4f6	agent	post-level-up cap test	
+I:0001e3ee:1	named_const	XP per level 100	0001e3ee	agent	subtracted from the running XP each level	
+I:0001e3f3:1	named_const	identity value 0x1E of +0x07	0001e3f3	agent	same test as 0x1E2E0 on the saved copy	
+I:0001e3f9:1	named_const	identity value 0x1F of +0x07	0001e3f9	agent	same test as 0x1E2E5	
+I:0001e403:1	named_const	level cap 99	0001e403	agent	reaching it zeroes the remaining XP	
+I:0001e40c:1	plain_value	0 (discard remaining XP)	0001e40c	agent	zero store	
+I:0001e414:1	named_const	XP per level 100	0001e414-0001e419	agent	loop runs while running XP >= 100	
+I:0001e424:0	plain_value	1 for arg9 of 0x15F84	0001e424	agent	same as 0x1E335	
+I:0001e426:0	plain_value	0x13 for arg8 of 0x15F84	0001e426	agent	same as 0x1E337	
+I:0001e428:0	needs_callee	0x4A for arg7 of 0x15F84	0001e428	agent	same as 0x1E339	
+I:0001e42a:0	needs_callee	0x4C for arg6 of 0x15F84	0001e42a	agent	same as 0x1E33B	
+I:0001e42c:0	needs_callee	0xCD for arg5 of 0x15F84	0001e42c	agent	same as 0x1E33D	
+I:0001e431:0	named_const	screen pitch 0x140	0001e431	agent	arg4	
+I:0001e436:0	named_const	VGA address 0xAACDF (x 95, y 138): level-up line	0001e436	agent	= 0xA951F + 0x17C0, row 1	
+I:0001e43b:0	named_const	text page 0x1E9	0001e43b	agent	arg2	
+M:0001e440:R	struct_field	runtime_char +0x21 uint8 (level)	0001e440	agent	INC read	
+M:0001e440:W	struct_field	runtime_char +0x21 uint8 (level)	0001e440	agent	INC write	
+I:0001e452:0	named_const	text page 0x1EA (gain message for +0x37)	0001e452-0001e45f	agent	arg3 of 0x1E529 with LEA [ESI+0x37] as stat pointer	
+I:0001e468:0	named_const	text page 0x1EB (gain message for +0x39)	0001e468-0001e479	agent	arg3 of 0x1E529	
+I:0001e471:1	field_offset	growth entry +0x02 (pair for +0x39)	0001e46d-0001e474	agent	growth pointer + 2 passed as arg2	
+I:0001e482:0	named_const	text page 0x1EC (gain message for +0x3E)	0001e482-0001e493	agent	arg3 of 0x1E529	
+I:0001e48b:1	field_offset	growth entry +0x04 (pair for +0x3E)	0001e487-0001e48e	agent	growth pointer + 4	
+I:0001e49c:0	named_const	text page 0x1ED (gain message for +0x42)	0001e49c-0001e4ad	agent	arg3 of 0x1E529	
+I:0001e4a5:1	field_offset	growth entry +0x06 (pair for +0x42)	0001e4a1-0001e4a8	agent	growth pointer + 6	
+I:0001e4b6:0	named_const	text page 0x1EE (gain message for +0x46)	0001e4b6-0001e4c7	agent	arg3 of 0x1E529	
+I:0001e4bf:1	field_offset	growth entry +0x08 (pair for +0x46)	0001e4bb-0001e4c2	agent	growth pointer + 8	
+M:0001e4d5:R	struct_field	growth entry +0x0A uint8 (spell-learning index)	0001e4d1-0001e4e5	agent	growth pointer from 0x4E4D1; 0xFF means none	
+I:0001e4d9:1	named_const	sentinel 0xFF: no spell-learning entry	0001e4d9-0001e4de	agent	skip spell loop	
+I:0001e4f6:1	named_const	per-call level stop 30	0001e4f6-0001e4ff	agent	reaching level 30 zeroes the remaining XP for every identity	
+I:0001e504:0	needs_callee	0x0B for arg1 of 0x1E5C0	0001e504	agent	meaning needs that callee	
+M:0001e517:W	struct_field	runtime_char +0x3C uint8 (XP carried below 100)	0001e513-0001e517	agent	low byte of the running XP	
+I:0001e51a:1	plain_value	reset to 0	0001e51a	agent	zero store	
+D:0001e389:1	named_const	text id base 0x1B9 added to the granted spell id	0001e384-0001e38f	agent	spell id from the spell-learning entry byte1 + 0x1B9 stored to 0x53AD9 (text id parameter); which text range it indexes is not checked here	
+D:0001e45b:1	field_offset	runtime_char int16 at +0x37 (address taken)	0001e45b-0001e45f,0001e5b1-0001e5b5	agent	arg1 of 0x1E529, which adds the rolled gain to the word at arg1; pairs with growth entry +0x00	
+D:0001e475:1	field_offset	runtime_char int16 at +0x39 (address taken)	0001e475-0001e479,0001e5b1-0001e5b5	agent	arg1 of 0x1E529 (word += gain); pairs with growth entry +0x02	
+D:0001e48f:1	field_offset	runtime_char int16 at +0x3E (address taken)	0001e48f-0001e493,0001e5b1-0001e5b5	agent	arg1 of 0x1E529 (word += gain); pairs with growth entry +0x04; src puts +0x3E inside ai_target_and_dx_block	
+D:0001e4a9:1	field_offset	runtime_char.hp_max +0x42 (address taken)	0001e4a9-0001e4ad,0001e5b1-0001e5b5	agent	arg1 of 0x1E529 (word += gain); pairs with growth entry +0x06	
+D:0001e4c3:1	field_offset	runtime_char.mp_max +0x46 (address taken)	0001e4c3-0001e4c7,0001e5b1-0001e5b5	agent	arg1 of 0x1E529 (word += gain); pairs with growth entry +0x08	
+S:0001e2a8:R	stack_param	param1 char_idx (frame +0x4)	0001e2a8,0001e2ac-0001e2bc	agent	char_idx * 0x50 added to the runtime_char array (ESI)	
+S:0001e2c6:W	local_var	portrait_id (frame -0x1c)	0001e2c2,0001e2c6	agent	runtime_char +0x07 zero-extended, kept as dword; src declares uint8	
+S:0001e305:W	local_var	pGrowth uint8* (frame -0x14)	0001e2fd,0001e305	agent	return value of fd2_get_char_growth_entry	
+S:0001e315:W	local_var	remaining_xp int (frame -0x18)	0001e309-0001e315	agent	pending XP credit + runtime_char +0x3c	
+S:0001e396:R	stack_param	param1 char_idx (frame +0x4)	0001e396,0001e39a	agent	arg1 of fd2_grant_spell_to_char	
+S:0001e3de:R	stack_param	param1 char_idx (frame +0x4)	0001e3de,0001e3e2	agent	arg1 of fd2_recalculate_combat_stats	
+S:0001e3ee:R	local_var	remaining_xp int (frame -0x18)	0001e3ee	agent	remaining_xp -= 100	
+S:0001e3ee:W	local_var	remaining_xp int (frame -0x18)	0001e3ee	agent	read-modify-write	
+S:0001e3f3:R	local_var	portrait_id (frame -0x1c)	0001e3f3,0001e3f7	agent	compared with 0x1e	
+S:0001e3f9:R	local_var	portrait_id (frame -0x1c)	0001e3f9,0001e3fd	agent	compared with 0x1f	
+S:0001e40c:W	local_var	remaining_xp int (frame -0x18)	0001e40c	agent	level cap reached: remaining_xp = 0	
+S:0001e414:R	local_var	remaining_xp int (frame -0x18)	0001e414,0001e419	agent	loop condition remaining_xp >= 100	
+S:0001e457:R	local_var	pGrowth uint8* (frame -0x14)	0001e457,0001e45f	agent	arg2 of fd2_roll_stat_gain_and_show_message (growth +0)	
+S:0001e46d:R	local_var	pGrowth uint8* (frame -0x14)	0001e46d,0001e471	agent	pGrowth + 2 as arg2	
+S:0001e487:R	local_var	pGrowth uint8* (frame -0x14)	0001e487,0001e48b	agent	pGrowth + 4 as arg2	
+S:0001e4a1:R	local_var	pGrowth uint8* (frame -0x14)	0001e4a1,0001e4a5	agent	pGrowth + 6 as arg2	
+S:0001e4bb:R	local_var	pGrowth uint8* (frame -0x14)	0001e4bb,0001e4bf	agent	pGrowth + 8 as arg2	
+S:0001e4d1:R	local_var	pGrowth uint8* (frame -0x14)	0001e4d1,0001e4d5	agent	pGrowth[10] = spell learning entry index	
+S:0001e513:R	local_var	remaining_xp int (frame -0x18)	0001e513,0001e517	agent	low byte stored back to runtime_char +0x3c	

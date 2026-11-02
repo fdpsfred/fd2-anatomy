@@ -1,0 +1,115 @@
+key	class	target	basis	judge	note	range
+I:00017fdb:1	stride_part	sizeof(runtime_char)=0x50	00017fd9-00017fe0	agent	idx*5*16	
+I:00017fe0:1	stride_part	sizeof(runtime_char)=0x50	00017fd9-00017fe0	agent	idx*5*16	
+M:00017feb:R	struct_field	runtime_char +0x40 int16 (current of pair 1, bar sprite 0x17)	00017feb,00018003-00018015,0001803b	agent	current value vs +0x42 max	
+M:00017ff3:R	struct_field	runtime_char +0x42 int16 (max of pair 1)	00017ff3,00018002,0001803a-00018056	agent	max value of bar 0x17 and its number pair	
+M:00017ff7:R	struct_field	runtime_char +0x44 int16 (current of pair 2, bar sprite 0x1A)	00017ff7-00017ffb,0001801e,0001806e	agent	current value vs +0x46 max	
+M:00017ffe:R	struct_field	runtime_char +0x46 int16 (max of pair 2)	00017ffe,0001801d,0001806d-00018089	agent	max value of bar 0x1A	
+I:00018007:0	named_const	UI sprite id 0x17 (bar base on sheet 0x53A81, pair 1)	00018007,000187c0-000187cd,00017d8f-00017dcf	agent	0x18795 arg3 -> 0x17D6F arg4; sprites base, base+1, base+2 on the UI sheet	
+I:00018009:0	named_const	overlay pitch 0x140 (320)	00018009,00017d99	agent	pitch argument of the draw helpers	
+I:00018022:0	named_const	UI sprite id 0x1A (bar base, pair 2)	00018022	agent	same parameter as 0x18007	
+I:00018024:0	named_const	overlay pitch 0x140	00018024	agent	pitch	
+I:00018038:0	plain_value	digit count 3	00018038,0001875d-0001878c,00018882	agent	arg5 of 0x1875D forwarded to 0x187D6 as loop bound	
+I:0001803f:0	named_const	overlay pitch 0x140	0001803f	agent	pitch	
+I:00018053:0	plain_value	digit count 3	00018053	agent	same parameter	
+I:00018057:0	named_const	overlay pitch 0x140	00018057	agent	pitch	
+I:0001806b:0	plain_value	digit count 3	0001806b	agent	same parameter	
+I:00018072:0	named_const	overlay pitch 0x140	00018072	agent	pitch	
+I:00018086:0	plain_value	digit count 3	00018086	agent	same parameter	
+I:0001808a:0	named_const	overlay pitch 0x140	0001808a	agent	pitch	
+I:0001809e:0	plain_value	digit count 2	0001809e,00018882	agent	arg5 of 0x187D6	
+I:000180a0:0	named_const	UI sprite id 0x2A (white digit set base)	000180a0,0001885e-00018879	agent	arg4 of 0x187D6: sprite = base + digit - '0' on sheet 0x53A81	
+M:000180a2:R	struct_field	runtime_char +0x21 uint8 (shown as 2 digits)	000180a2-000180b3	agent	byte value displayed	
+I:000180a7:0	named_const	overlay pitch 0x140	000180a7	agent	pitch	
+I:000180bb:0	plain_value	digit count 2	000180bb	agent	same parameter	
+I:000180bd:0	named_const	UI sprite id 0x2A (white digit set base)	000180bd	agent	same parameter	
+M:000180bf:R	struct_field	runtime_char +0x3C uint8 (shown as 2 digits)	000180bf-000180d0	agent	byte value displayed	
+I:000180c4:0	named_const	overlay pitch 0x140	000180c4	agent	pitch	
+I:000180d8:0	plain_value	digit count 2	000180d8	agent	same parameter	
+I:000180da:0	named_const	UI sprite id 0x2A (white digit set base)	000180da	agent	same parameter	
+M:000180dc:R	struct_field	runtime_char +0x3B uint8 (shown as 2 digits)	000180dc-000180ed	agent	byte read here; written as part of a word at +0x3B by 0x21082 (effect 0x13)	
+I:000180e1:0	named_const	overlay pitch 0x140	000180e1	agent	pitch	
+M:000180f5:R	struct_field	runtime_char +0x22 uint8 (flag: +0x48 shown in red)	000180f5-00018103	agent	nonzero selects digit base 0x77; also gates a multiply of the +0x48 total in fd2_recalculate_combat_stats 0x1B7E7	
+I:000180fd:1	named_const	UI sprite id 0x2A (white digit set base)	000180fd,00018108	agent	selected when flag clear	
+I:00018101:1	named_const	UI sprite id 0x77 (red digit set base)	00018101,00018108	agent	selected when flag set	
+I:00018103:0	plain_value	digit count 3	00018103	agent	same parameter	
+M:00018109:R	struct_field	runtime_char +0x48 int16 total	00018109-0001811a	agent	displayed	
+I:0001810e:0	named_const	overlay pitch 0x140	0001810e	agent	pitch	
+M:00018122:R	struct_field	runtime_char +0x23 uint8 (flag: +0x4A shown in red)	00018122-00018130	agent	also gates multiply of the +0x4A total in 0x1B802	
+I:0001812a:1	named_const	UI sprite id 0x2A (white digit set base)	0001812a	agent	flag clear	
+I:0001812e:1	named_const	UI sprite id 0x77 (red digit set base)	0001812e	agent	flag set	
+I:00018130:0	plain_value	digit count 3	00018130	agent	same parameter	
+M:00018136:R	struct_field	runtime_char +0x4A int16 total	00018136-00018147	agent	displayed	
+I:0001813b:0	named_const	overlay pitch 0x140	0001813b	agent	pitch	
+I:0001814f:0	plain_value	digit count 3	0001814f	agent	same parameter	
+I:00018151:0	named_const	UI sprite id 0x2A (white digit set base)	00018151	agent	always white	
+M:00018153:R	struct_field	runtime_char +0x3E int16 (base stat)	00018153-00018164	agent	word read; displayed	
+I:00018158:0	named_const	overlay pitch 0x140	00018158	agent	pitch	
+M:0001816c:R	struct_field	runtime_char +0x24 uint8 (flag: +0x4C and +0x4E shown in red)	0001816c-0001817f,0001819b	agent	one colour kept in ESI for both; also adds 15 to the +0x3E accumulator in 0x1B78E	
+I:00018174:1	named_const	UI sprite id 0x2A (white digit set base)	00018174	agent	flag clear	
+I:00018178:1	named_const	UI sprite id 0x77 (red digit set base)	00018178	agent	flag set	
+I:0001817a:0	plain_value	digit count 3	0001817a	agent	same parameter	
+M:00018180:R	struct_field	runtime_char +0x4C int16 total	00018180-00018191	agent	displayed	
+I:00018185:0	named_const	overlay pitch 0x140	00018185	agent	pitch	
+I:00018199:0	plain_value	digit count 3	00018199	agent	same parameter	
+M:0001819c:R	struct_field	runtime_char +0x4E int16 total	0001819c-000181ad	agent	displayed with the +0x24 colour	
+I:000181a1:0	named_const	overlay pitch 0x140	000181a1	agent	pitch	
+I:000181b5:0	plain_value	0 for arg9 of 0x15F84 (no wait loop)	000181b5,00016132	agent	arg9 tested at 0x16132/0x16497 before calling 0x164E8	
+I:000181b7:0	plain_value	0 for arg8 of 0x15F84 (line advance factor)	000181b7,0001634a-00016360	agent	arg8 multiplies pitch for new lines; 0 keeps the same row	
+I:000181b9:0	needs_callee	0 for arg7 of 0x15F84 (glyph renderer arg)	000181b9,0001645f-00016477	agent	forwarded to 0x4EA2A; kind needs that callee	
+I:000181bb:0	needs_callee	0x4C for arg6 of 0x15F84 (glyph renderer arg)	000181bb,0001645f-00016477	agent	forwarded to 0x4EA2A; kind needs that callee	
+I:000181bd:0	needs_callee	0xCD for arg5 of 0x15F84 (glyph renderer arg)	000181bd,0001645f-00016477	agent	forwarded to 0x4EA2A; kind needs that callee	
+I:000181c2:0	named_const	overlay pitch 0x140	000181c2	agent	arg4 of 0x15F84 = pitch	
+M:000181ce:R	struct_field	runtime_char +0x08 uint8 (text page = value + 1)	000181ce-000181d3	agent	page index into the text table	
+I:000181e2:0	plain_value	0 for arg9 of 0x15F84	000181e2	agent	same as 0x181B5	
+I:000181e4:0	plain_value	0 for arg8 of 0x15F84	000181e4	agent	same as 0x181B7	
+I:000181e6:0	needs_callee	0 for arg7 of 0x15F84	000181e6	agent	same as 0x181B9	
+I:000181e8:0	needs_callee	0x4C for arg6 of 0x15F84	000181e8	agent	same as 0x181BB	
+I:000181ea:0	needs_callee	0xCD for arg5 of 0x15F84	000181ea	agent	same as 0x181BD	
+I:000181ef:0	named_const	overlay pitch 0x140	000181ef	agent	pitch	
+M:000181fb:R	struct_field	runtime_char +0x1F uint8 (text page = value + 0x8C)	000181fb-00018204	agent	page index	
+I:000181ff:1	named_const	text page base 0x8C (group indexed by +0x1F)	000181ff	agent	first page of a text group in the text table	
+I:00018213:0	plain_value	0 for arg9 of 0x15F84	00018213	agent	same as 0x181B5	
+I:00018215:0	plain_value	0 for arg8 of 0x15F84	00018215	agent	same as 0x181B7	
+I:00018217:0	needs_callee	0 for arg7 of 0x15F84	00018217	agent	same as 0x181B9	
+I:00018219:0	needs_callee	0x4C for arg6 of 0x15F84	00018219	agent	same as 0x181BB	
+I:0001821b:0	needs_callee	0xCD for arg5 of 0x15F84	0001821b	agent	same as 0x181BD	
+I:00018220:0	named_const	overlay pitch 0x140	00018220	agent	pitch	
+M:0001822c:R	struct_field	runtime_char +0x20 uint8 (text page = value + 0x96)	0001822c-00018235	agent	page index	
+I:00018230:1	named_const	text page base 0x96 (group indexed by +0x20)	00018230	agent	first page of a text group	
+I:00018244:1	named_const	UI sprite id 0x35 (shown when +0x06 nonzero)	00018244-00018269	agent	arg4 of 0x1685C on sheet 0x53A81	
+M:00018249:R	struct_field	runtime_char +0x06 uint8 (zero selects sprite 0x36)	00018249-0001824f	agent	zero test only	
+I:00018251:1	named_const	UI sprite id 0x36 (shown when +0x06 is zero)	00018251	agent	arg4 of 0x1685C	
+I:0001825d:0	named_const	overlay pitch 0x140	0001825d	agent	pitch	
+I:00018276:1	named_const	status icon count 3 (bytes +0x25..+0x27)	00018276-0001827f	agent	loop over 3 consecutive bytes	
+M:0001827f:R	array_elem	runtime_char bytes +0x25+i (i=0..2), one status counter each	0001827f-00018288	agent	same three offsets passed as field selectors 0x25/0x26/0x27 to the cure and inflict handlers	
+I:00018292:0	named_const	overlay pitch 0x140	00018292	agent	pitch	
+I:00018297:2	plain_value	icon x spacing 0x23 (35 px)	00018297-000182a0	agent	IMUL i*0x23 added to the overlay offset	
+D:0001800e:1	plain_value	overlay offset 0x2A06 = y 33 * 320 + x 198	00017fd1,0001800e	agent	EDI = arg2 overlay buffer, pitch 0x140 passed to the same call; destination of 0x18795(+0x40, +0x42, sprite 0x17)	
+D:00018029:1	plain_value	overlay offset 0x41C6 = y 52 * 320 + x 198	00017fd1,00018029	agent	EDI = arg2 overlay buffer, pitch 0x140 passed to the same call; destination of 0x18795(+0x44, +0x46, sprite 0x1A)	
+D:00018044:1	plain_value	overlay offset 0x344B = y 41 * 320 + x 267	00017fd1,00018044	agent	EDI = arg2 overlay buffer, pitch 0x140 passed to the same call; destination of 0x1875D(+0x40, +0x42, 3)	
+D:0001805c:1	plain_value	overlay offset 0x3465 = y 41 * 320 + x 293	00017fd1,0001805c	agent	EDI = arg2 overlay buffer, pitch 0x140 passed to the same call; destination of 0x1875D(+0x42, +0x42, 3)	
+D:00018077:1	plain_value	overlay offset 0x4ACB = y 59 * 320 + x 267	00017fd1,00018077	agent	EDI = arg2 overlay buffer, pitch 0x140 passed to the same call; destination of 0x1875D(+0x44, +0x46, 3)	
+D:0001808f:1	plain_value	overlay offset 0x4AE5 = y 59 * 320 + x 293	00017fd1,0001808f	agent	EDI = arg2 overlay buffer, pitch 0x140 passed to the same call; destination of 0x1875D(+0x46, +0x46, 3)	
+D:000180ac:1	plain_value	overlay offset 0x29DD = y 33 * 320 + x 157	00017fd1,000180ac	agent	EDI = arg2 overlay buffer, pitch 0x140 passed to the same call; destination of 0x187D6(+0x21, 0x2A, 2)	
+D:000180c9:1	plain_value	overlay offset 0x379D = y 44 * 320 + x 157	00017fd1,000180c9	agent	EDI = arg2 overlay buffer, pitch 0x140 passed to the same call; destination of 0x187D6(+0x3C, 0x2A, 2)	
+D:000180e6:1	plain_value	overlay offset 0x455D = y 55 * 320 + x 157	00017fd1,000180e6	agent	EDI = arg2 overlay buffer, pitch 0x140 passed to the same call; destination of 0x187D6(+0x3B, 0x2A, 2)	
+D:00018113:1	plain_value	overlay offset 0x545D = y 67 * 320 + x 157	00017fd1,00018113	agent	EDI = arg2 overlay buffer, pitch 0x140 passed to the same call; destination of 0x187D6(+0x48, 0x2A/0x77 by +0x22, 3)	
+D:00018140:1	plain_value	overlay offset 0x635D = y 79 * 320 + x 157	00017fd1,00018140	agent	EDI = arg2 overlay buffer, pitch 0x140 passed to the same call; destination of 0x187D6(+0x4A, 0x2A/0x77 by +0x23, 3)	
+D:0001815d:1	plain_value	overlay offset 0x4535 = y 55 * 320 + x 117	00017fd1,0001815d	agent	EDI = arg2 overlay buffer, pitch 0x140 passed to the same call; destination of 0x187D6(+0x3E, 0x2A, 3)	
+D:0001818a:1	plain_value	overlay offset 0x5435 = y 67 * 320 + x 117	00017fd1,0001818a	agent	EDI = arg2 overlay buffer, pitch 0x140 passed to the same call; destination of 0x187D6(+0x4C, 0x2A/0x77 by +0x24, 3)	
+D:000181a6:1	plain_value	overlay offset 0x6335 = y 79 * 320 + x 117	00017fd1,000181a6	agent	EDI = arg2 overlay buffer, pitch 0x140 passed to the same call; destination of 0x187D6(+0x4E, same sprite as +0x4C, 3)	
+D:000181c7:1	plain_value	overlay offset 0x10A3 = y 13 * 320 + x 99	00017fd1,000181c7	agent	EDI = arg2 overlay buffer, pitch 0x140 passed to the same call; destination of 0x15F84(text +0x08+1)	
+D:000181f4:1	plain_value	overlay offset 0x1113 = y 13 * 320 + x 211	00017fd1,000181f4	agent	EDI = arg2 overlay buffer, pitch 0x140 passed to the same call; destination of 0x15F84(text +0x1F+0x8C)	
+D:00018225:1	plain_value	overlay offset 0x113B = y 13 * 320 + x 251	00017fd1,00018225	agent	EDI = arg2 overlay buffer, pitch 0x140 passed to the same call; destination of 0x15F84(text +0x20+0x96)	
+D:00018262:1	plain_value	overlay offset 0x25E5 = y 30 * 320 + x 101	00017fd1,00018262	agent	EDI = arg2 overlay buffer, pitch 0x140 passed to the same call; destination of 0x1685C(sprite 0x35/0x36 by +0x06)	
+D:0001829a:1	plain_value	overlay offset 0x55C2 = y 68 * 320 + x 194	00017fd1,0001829a	agent	EDI = arg2 overlay buffer, pitch 0x140 passed to the same call; destination of 0x1685C(sprite 0x37+i), plus i*0x23 per icon	
+D:00018288:1	named_const	UI sprite id base 0x37 (status icons, + i)	0001827f-0001828b,000182a3	agent	arg4 of 0x1685C on sheet 0x53A81 is 0x37+i for each nonzero status byte +0x25+i (i<3)	
+S:00017fd1:R	stack_param	param2 overlay_buffer (frame +0x8)	00017fd1,0001800e	agent	EDI = overlay base for every LEA EDI+offset	
+S:00017fd5:R	stack_param	param1 char_idx (frame +0x4)	00017fd5,00017fd9-00017fe9	agent	char_idx * 0x50 added to the runtime_char array	
+S:00017fef:W	local_var	hp_cur int32 (frame -0x14)	00017feb,00017fef	agent	runtime_char +0x40 sign-extended	
+S:00017ffb:W	local_var	mp_cur int32 (frame -0x18)	00017ff7,00017ffb	agent	runtime_char +0x44 sign-extended	
+S:00018003:R	local_var	hp_cur int32 (frame -0x14)	00018003,00018015	agent	arg4 (current) of fd2_render_hp_or_mp_bar_proportional	
+S:0001801e:R	local_var	mp_cur int32 (frame -0x18)	0001801e,00018030	agent	arg4 (current) of the MP bar	
+S:0001803b:R	local_var	hp_cur int32 (frame -0x14)	0001803b,0001804b	agent	arg3 of fd2_render_number_red_when_full	
+S:0001806e:R	local_var	mp_cur int32 (frame -0x18)	0001806e,0001807e	agent	arg3 of fd2_render_number_red_when_full	

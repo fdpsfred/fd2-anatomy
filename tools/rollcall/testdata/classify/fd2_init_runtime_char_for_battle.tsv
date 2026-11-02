@@ -1,0 +1,188 @@
+key	class	target	basis	judge	note	range
+I:00010c61:1	plain_value	initial best taxi distance 0xFF	00010c61,00010d24-00010d40	agent	upper bound for the nearest-tile search	
+I:00010c71:1	stride_part	sizeof(runtime_char)=0x50	00010c6f-00010c76	agent	count*0x50	
+I:00010c76:1	stride_part	sizeof(runtime_char)=0x50	00010c6f-00010c76	agent	count*0x50	
+I:00010c85:2	stride_part	spawn table entry size 6	00010c85-00010c8f	agent	arg1*6 into data_fd2_chapter_char_spawn_pos_table	
+I:00010c91:1	field_offset	spawn entry +0x02	00010c91-00010c94	agent	address arithmetic to the x byte	
+M:00010c94:R	struct_field	spawn entry +0x02 uint8 (desired x)	00010c94-00010c97,00010cfe-00010d00	agent	compared against column	
+M:00010c9b:R	struct_field	spawn entry +0x04 uint8 (desired y)	00010c9b-00010c9f,00010d11-00010d13	agent	compared against row	
+I:00010ca3:0	needs_callee	0 for arg1 of 0x145CD	00010ca3-00010ca5	agent	meaning needs that callee	
+I:00010cad:0	needs_callee	1 for arg1 of 0x145CD	00010cad-00010caf	agent	meaning needs that callee	
+I:00010cef:1	stride_part	tile entry size 4	00010cef	agent	(row*width+col)<<2	
+I:00010cf7:1	named_const	tile byte bit 0x40 (tile not usable for spawn)	00010cf7-00010cfc	agent	set bit skips the tile	
+M:00010cf7:R	array_elem	tile map byte at index*4 + 6	00010cef-00010cf7	agent	tile map pointer + index*4 + 6; whether +6 is a header plus a field is not settled by this function	
+I:00010d6c:2	stride_part	unit record size 0x1A	00010d6c-00010d79	agent	arg1*0x1A; record base = table + 0x83 (LEA, not in the universe)	
+M:00010d7f:R	struct_field	unit record +0x01 uint8 (identity)	00010d79-00010d86	agent	EAX+0x84 = record (EAX+0x83) + 1	
+M:00010d8a:R	struct_field	unit record +0x04 uint8 (level)	00010d8a-00010d8e,00010fa5	agent	copied to slot +0x21, multiplies stats	
+M:00010d92:R	struct_field	unit record +0x00 uint8 (team)	00010d92-00010d95,00010ef5	agent	copied to slot +0x06	
+I:00010d99:1	named_const	identity base 0x44 (enemy-table identities)	00010d99-00010d9e	agent	>= selects enemy data path	
+M:00010da4:R	struct_field	unit record +0x01 uint8 (identity)	00010da4-00010dac	agent	minus 0x44 indexes 0x4E4FF	
+I:00010da8:1	named_const	identity base 0x44	00010da8	agent	subtracted for the enemy table index	
+M:00010db4:R	struct_field	enemy data entry +0x02 uint16 (HP per level)	00010db4-00010dbf,00010fe9-00010fed	agent	times level -> +0x40/+0x42	
+M:00010dc3:R	struct_field	enemy data entry +0x04 uint8 (MP per level)	00010dc3-00010dce,00010ff5-00010ff9	agent	times level -> +0x44/+0x46	
+M:00010dd2:R	struct_field	enemy data entry +0x00 uint8	00010dd2-00010dd8	agent	copied to slot +0x1F	
+M:00010dd8:W	struct_field	runtime_char +0x1F uint8	00010dd8	agent	from enemy entry +0x00	
+M:00010ddb:R	struct_field	enemy data entry +0x01 uint8	00010ddb-00010dde	agent	copied to slot +0x20	
+M:00010dde:W	struct_field	runtime_char +0x20 uint8 (job)	00010dde	agent	from enemy entry +0x01	
+M:00010de1:R	struct_field	enemy data entry +0x05 uint8 (per level, -> +0x37)	00010de1-00010df1	agent	times level	
+M:00010df1:W	struct_field	runtime_char +0x37 int16	00010df1	agent	level * enemy +0x05	
+M:00010df5:R	struct_field	enemy data entry +0x06 uint8 (per level, -> +0x39)	00010df5-00010e05	agent	times level	
+M:00010e05:W	struct_field	runtime_char +0x39 int16	00010e05	agent	level * enemy +0x06	
+M:00010e09:R	struct_field	enemy data entry +0x07 uint8 (per level, -> +0x3E)	00010e09-00010e19	agent	times level	
+M:00010e19:W	struct_field	runtime_char +0x3E int16	00010e19	agent	level * enemy +0x07	
+M:00010e1d:R	struct_field	enemy data entry +0x08 uint8 (-> +0x3B)	00010e1d-00010e20	agent	copied	
+M:00010e20:W	struct_field	runtime_char +0x3B uint8	00010e20	agent	byte write	
+M:00010e42:R	struct_field	growth entry +0x06 uint8 (HP per level)	00010e3a-00010e4b	agent	times (level-1)	
+M:00010e4e:R	struct_field	char base entry +0x03 uint16 (HP base)	00010e2c-00010e31,00010e4e-00010e54	agent	EDI = 0x4E4E8(identity)	
+M:00010e58:R	struct_field	growth entry +0x08 uint8 (MP per level)	00010e58-00010e5c	agent	times (level-1)	
+M:00010e5f:R	struct_field	char base entry +0x05 uint16 (MP base)	00010e5f-00010e65	agent	plus growth	
+M:00010e69:R	struct_field	char base entry +0x12 uint16 (-> +0x37 base)	00010e69-00010e6d,00010e90	agent	added to growth * level	
+M:00010e70:R	struct_field	char base entry +0x14 uint16 (-> +0x39 base)	00010e70,00010ea1	agent	added	
+M:00010e74:R	struct_field	char base entry +0x16 uint16 (-> +0x3E base)	00010e74,00010eb7	agent	added	
+M:00010e78:R	struct_field	char base entry +0x00 uint8	00010e78-00010e7e	agent	copied to slot +0x1F	
+M:00010e7e:W	struct_field	runtime_char +0x1F uint8	00010e7e	agent	from base +0x00	
+M:00010e81:R	struct_field	char base entry +0x01 uint8	00010e81-00010e84	agent	copied to slot +0x20	
+M:00010e84:W	struct_field	runtime_char +0x20 uint8 (job)	00010e84	agent	from base +0x01	
+M:00010e87:R	struct_field	growth entry +0x00 uint8 (per level, -> +0x37)	00010e87-00010e93	agent	times level	
+M:00010e93:W	struct_field	runtime_char +0x37 int16	00010e93	agent	growth*level + base	
+M:00010e97:R	struct_field	growth entry +0x02 uint8 (per level, -> +0x39)	00010e97-00010ea3	agent	times level	
+M:00010ea3:W	struct_field	runtime_char +0x39 int16	00010ea3	agent	growth*level + base	
+M:00010ea7:R	struct_field	char base entry +0x07 uint8 (-> +0x3B)	00010ea7-00010eaa	agent	copied	
+M:00010eaa:W	struct_field	runtime_char +0x3B uint8	00010eaa	agent	byte write	
+M:00010ead:R	struct_field	growth entry +0x04 uint8 (per level, -> +0x3E)	00010ead-00010eb9	agent	times level	
+M:00010eb9:W	struct_field	runtime_char +0x3E int16	00010eb9	agent	growth*level + base	
+M:00010ec5:W	struct_field	runtime_char +0x00 uint8 (map x)	00010ebd-00010ec5	agent	chosen column	
+M:00010ecb:W	struct_field	runtime_char +0x01 uint8 (map y)	00010ec7-00010ecb	agent	chosen row	
+M:00010ee2:W	struct_field	runtime_char +0x02 uint8 (portrait cache index)	00010ece-00010ee2	agent	return of 0x11019(identity, file)	
+I:00010ee5:1	plain_value	init 0	00010ee5	agent	zero store	
+M:00010ee5:W	struct_field	runtime_char +0x03 uint8	00010ee5	agent	zeroed	
+I:00010ee9:1	plain_value	init 0	00010ee9	agent	zero store	
+M:00010ee9:W	struct_field	runtime_char +0x04 uint8	00010ee9	agent	zeroed	
+I:00010eed:1	plain_value	init 0 (no flags)	00010eed	agent	zero store into flags byte	
+M:00010eed:W	struct_field	runtime_char +0x05 uint8 flags	00010eed	agent	zeroed	
+M:00010ef5:W	struct_field	runtime_char +0x06 uint8 (team)	00010ef1-00010ef5	agent	from record +0x00	
+M:00010efc:W	struct_field	runtime_char +0x07 uint8 (identity)	00010ef8-00010efc	agent	from record +0x01	
+M:00010eff:W	struct_field	runtime_char +0x08 uint8 (character id)	00010eff	agent	same value as +0x07 at init	
+I:00010f02:1	plain_value	init 0	00010f02	agent	zero store	
+M:00010f02:W	struct_field	runtime_char +0x09 uint8	00010f02	agent	zeroed	
+M:00010f06:R	struct_field	unit record +0x05 uint8 (equipped item 1 or 0xFF)	00010f06-00010f0f	agent	0xFF selects the one-equipped layout	
+I:00010f0a:1	named_const	item id sentinel 0xFF (none)	00010f0a	agent	empty record slot	
+I:00010f11:1	named_const	inventory_slot flags 0x40 (equipped)	00010f11	agent	slot 0 flag	
+M:00010f11:W	array_elem	runtime_char.inventory_slots[0] byte0 (flags)	00010f11	agent	+0x0A	
+M:00010f15:R	struct_field	unit record +0x05 uint8	00010f15-00010f18	agent	item id	
+M:00010f18:W	array_elem	runtime_char.inventory_slots[0] byte1 (item id)	00010f18	agent	+0x0B	
+I:00010f1b:1	named_const	inventory_slot flags 0x40 (equipped)	00010f1b	agent	slot 1 flag	
+M:00010f1b:W	array_elem	runtime_char.inventory_slots[1] byte0 (flags)	00010f1b	agent	+0x0C	
+M:00010f1f:R	struct_field	unit record +0x06 uint8 (equipped item 2)	00010f1f-00010f22	agent	item id	
+M:00010f22:W	array_elem	runtime_char.inventory_slots[1] byte1 (item id)	00010f22	agent	+0x0D	
+I:00010f27:1	named_const	inventory_slot flags 0x40 (equipped)	00010f27	agent	slot 0 flag (other layout)	
+M:00010f27:W	array_elem	runtime_char.inventory_slots[0] byte0 (flags)	00010f27	agent	+0x0A	
+M:00010f2b:R	struct_field	unit record +0x06 uint8	00010f2b-00010f2e	agent	item id moved to slot 0	
+M:00010f2e:W	array_elem	runtime_char.inventory_slots[0] byte1 (item id)	00010f2e	agent	+0x0B	
+I:00010f31:1	named_const	inventory_slot flags 0x80 (empty)	00010f31	agent	slot 1 empty; id byte left untouched	
+M:00010f31:W	array_elem	runtime_char.inventory_slots[1] byte0 (flags)	00010f31	agent	+0x0C	
+I:00010f39:1	named_const	inventory_slot flags 0x80 (empty)	00010f39,00010f5d-00010f63	agent	set when the record item is 0xFF	
+M:00010f39:W	array_elem	runtime_char.inventory_slots[2+i] byte0 (flags)	00010f56-00010f59,00010f39	agent	EBX = slot + 2i, +0x0E	
+M:00010f44:R	array_elem	unit record +0x07+i uint8 (item id)	00010f44	agent	ESI + i + 7	
+M:00010f48:W	array_elem	runtime_char.inventory_slots[2+i] byte1 (item id)	00010f3d-00010f48	agent	EDI = slot + 2i, +0x0F	
+I:00010f4c:1	named_const	unequipped record item count 6	00010f4c	agent	slots 2..7	
+M:00010f51:R	array_elem	unit record +0x07+i uint8 (item id)	00010f51-00010f5d	agent	compared with 0xFF	
+I:00010f5d:1	named_const	item id sentinel 0xFF (none)	00010f5d	agent	empty record slot	
+I:00010f65:1	named_const	inventory_slot flags 0 (carried, not equipped)	00010f65	agent	non-empty unequipped slot	
+M:00010f65:W	array_elem	runtime_char.inventory_slots[2+i] byte0 (flags)	00010f65	agent	+0x0E	
+I:00010f6b:0	plain_value	memset length 6 (+0x22..+0x27)	00010f6b-00010f77	agent	arg3 of CRT memset 0x375C0	
+I:00010f6d:0	plain_value	memset fill 0	00010f6d	agent	arg2 of memset	
+I:00010f73:1	field_offset	runtime_char +0x22 (start of 6 zeroed bytes)	00010f6f-00010f76	agent	memset destination; the six byte writes happen inside the CRT	len=I:00010f6b:0
+I:00010f7f:0	plain_value	memmove length 4 (+0x1A..+0x1D)	00010f7f-00010f8d	agent	arg3 of CRT 0x373C4; source is record +0x0D (LEA, not in the universe)	
+I:00010f89:1	field_offset	runtime_char +0x1A (start of 4 copied bytes)	00010f85-00010f8c	agent	memmove destination; writes happen inside the CRT	len=I:00010f7f:0
+I:00010f99:1	plain_value	init 0	00010f99	agent	zero store	
+M:00010f99:W	struct_field	runtime_char +0x1E uint8	00010f99	agent	zeroed	
+M:00010fa5:W	struct_field	runtime_char +0x21 uint8 (level)	00010f9d-00010fa5	agent	from record +0x04	
+M:00010fa8:R	struct_field	unit record +0x16 uint8	00010fa8-00010fab	agent	copied to +0x31	
+M:00010fab:W	struct_field	runtime_char +0x31 uint8	00010fab	agent	from record +0x16	
+M:00010fae:R	struct_field	unit record +0x17 uint16	00010fae-00010fb2	agent	copied as a word	
+M:00010fb2:W	struct_field	runtime_char +0x32 uint16	00010fb2	agent	word write; src has this inside a byte block	
+M:00010fb6:R	struct_field	unit record +0x11 uint8	00010fb6-00010fb9	agent	copied to +0x34	
+M:00010fb9:W	struct_field	runtime_char +0x34 uint8	00010fb9	agent	from record +0x11	
+M:00010fbc:R	struct_field	unit record +0x12 uint8	00010fbc-00010fbf	agent	copied to +0x35	
+M:00010fbf:W	struct_field	runtime_char +0x35 uint8	00010fbf	agent	from record +0x12	
+M:00010fc2:R	struct_field	unit record +0x13 uint8	00010fc2-00010fc5	agent	copied to +0x36	
+M:00010fc5:W	struct_field	runtime_char +0x36 uint8	00010fc5	agent	from record +0x13	
+M:00010fc8:R	struct_field	unit record +0x02 uint8	00010fc8-00010fcb	agent	copied to +0x3D	
+M:00010fcb:W	struct_field	runtime_char +0x3D uint8	00010fcb	agent	from record +0x02	
+M:00010fce:R	struct_field	runtime_char +0x06 uint8 (team)	00010fce-00010fd5	agent	just written; compared with 2	
+I:00010fd2:1	named_const	team value 2	00010fd2	agent	selects 0 for +0x3C	
+I:00010fd7:1	plain_value	init 0 (team 2)	00010fd7	agent	zero store	
+M:00010fd7:W	struct_field	runtime_char +0x3C uint8	00010fd7	agent	0 for team 2	
+I:00010fdd:1	plain_value	init 0xFF (other teams)	00010fdd	agent	value for every team other than 2	
+M:00010fdd:W	struct_field	runtime_char +0x3C uint8	00010fdd	agent	0xFF otherwise	
+M:00010fe9:W	struct_field	runtime_char +0x40 int16 (current = computed HP)	00010fe1-00010fe9	agent	from [ESP+0x14]	
+M:00010fed:W	struct_field	runtime_char +0x42 int16 (max = computed HP)	00010fed	agent	same value	
+M:00010ff5:W	struct_field	runtime_char +0x44 int16 (current = computed MP)	00010ff1-00010ff5	agent	from [ESP+0x10]	
+M:00010ff9:W	struct_field	runtime_char +0x46 int16 (max = computed MP)	00010ff9	agent	same value	
+D:00010d79:1	field_offset	0x53A55 data block: unit record array starts at +0x83	00010d6c-00010d79,00010d7f,00010d8a,00010d92	agent	ESI = block + idx*0x1A + 0x83 = unit record; 0x10D7F reads the same record +1 with the 0x83 folded in (+0x84)	
+D:00010f3d:1	stride_part	sizeof(inventory_slot)=2	00010f3d-00010f48	agent	LEA i+i = 2i added to the slot pointer; +0x0F reaches inventory_slots[2+i] byte1	
+D:00010f56:1	stride_part	sizeof(inventory_slot)=2	00010f56-00010f59,00010f39,00010f65	agent	2i added to the slot pointer; +0x0E reaches inventory_slots[2+i] byte0	
+D:00010f81:1	field_offset	unit record +0x0D (start of 4 bytes copied to runtime_char +0x1A)	00010f7f-00010f8d	agent	memmove source; the reads happen inside the CRT 0x373C4	len=I:00010f7f:0
+S:00010c61:W	local_var	best_taxi int (frame -0x14)	00010c61	agent	best_taxi = 0xff	
+S:00010c81:W	local_var	pSlot uint8* (frame -0x28)	00010c69-00010c81	agent	runtime_char array + party_member_count * 0x50	
+S:00010c85:R	stack_param	param1 char_field_idx (frame +0x4)	00010c85,00010c8f	agent	char_field_idx * 6 into the spawn position table	
+S:00010c97:W	local_var	desired_x uint32 (frame -0x20)	00010c94,00010c97	agent	spawn table entry +2	
+S:00010c9f:W	local_var	desired_y uint32 (frame -0x18)	00010c9b,00010c9f	agent	spawn table entry +4	
+S:00010d00:R	local_var	desired_x uint32 (frame -0x20)	00010cfe,00010d00	agent	col - desired_x, argument of abs	
+S:00010d0a:W	spill	abs(col - desired_x) (frame -0x40)	00010d05,00010d0a	agent	written while the abs argument is still pushed (ESP-4); no src variable, part of the taxi expression	
+S:00010d13:R	local_var	desired_y uint32 (frame -0x18)	00010d11,00010d13	agent	row - desired_y, argument of abs	
+S:00010d20:R	spill	abs(col - desired_x) (frame -0x40)	00010d18,00010d20	agent	taxi = abs(dy) + spilled abs(dx)	
+S:00010d24:R	local_var	best_taxi int (frame -0x14)	00010d24,00010d28	agent	taxi > best_taxi skips the tile	
+S:00010d40:W	local_var	best_taxi int (frame -0x14)	00010d2a-00010d40	agent	best_taxi = taxi (recomputed in EDI)	
+S:00010d44:W	local_var	spawn_x uint32 (frame -0x24)	00010d44	agent	spawn_x = col (EBX)	
+S:00010d48:W	local_var	spawn_y uint32 (frame -0x1c)	00010d48	agent	spawn_y = row (ESI)	
+S:00010d4e:R	local_var	desired_x uint32 (frame -0x20)	00010cc0,00010d4e	agent	init phase flag set: spawn at the desired position	
+S:00010d52:W	local_var	spawn_x uint32 (frame -0x24)	00010d52	agent	spawn_x = desired_x	
+S:00010d56:R	local_var	desired_y uint32 (frame -0x18)	00010d56	agent	copy source	
+S:00010d5a:W	local_var	spawn_y uint32 (frame -0x1c)	00010d5a	agent	spawn_y = desired_y	
+S:00010d6c:R	stack_param	param1 char_field_idx (frame +0x4)	00010d6c,00010d79	agent	char_field_idx * 0x1a + 0x83 into the tile event data table (pRec = ESI)	
+S:00010d86:W	local_var	record_char_id / char_id (frame -0x3c)	00010d7f,00010d86	agent	pRec[1]; src keeps char_id and record_char_id apart, the asm has one slot	
+S:00010d8e:W	local_var	record_level / level (frame -0x2c)	00010d8a,00010d8e	agent	pRec[4]; src keeps level and record_level apart, the asm has one slot	
+S:00010d95:W	local_var	team (frame -0x38)	00010d92,00010d95	agent	pRec[0]	
+S:00010d99:R	local_var	record_char_id / char_id (frame -0x3c)	00010d99,00010d9e	agent	< 0x44 selects the player branch	
+S:00010db8:R	local_var	record_level / level (frame -0x2c)	00010db8,00010dbc	agent	level * enemy +2 word	
+S:00010dbf:W	local_var	total_HP (frame -0x30)	00010dbc,00010dbf	agent	enemy branch	
+S:00010dc7:R	local_var	record_level / level (frame -0x2c)	00010dc7,00010dcb	agent	level * enemy +4	
+S:00010dce:W	local_var	total_MP (frame -0x34)	00010dcb,00010dce	agent	enemy branch	
+S:00010dd4:R	local_var	pSlot uint8* (frame -0x28)	00010dd4,00010dd8	agent	pSlot[0x1f] = enemy[0]	
+S:00010de6:R	local_var	record_level / level (frame -0x2c)	00010de6,00010dea	agent	level * enemy[5]	
+S:00010ded:R	local_var	pSlot uint8* (frame -0x28)	00010ded,00010df1	agent	word store to +0x37	
+S:00010dfa:R	local_var	record_level / level (frame -0x2c)	00010dfa,00010dfe	agent	level * enemy[6]	
+S:00010e01:R	local_var	pSlot uint8* (frame -0x28)	00010e01,00010e05	agent	word store to +0x39	
+S:00010e0e:R	local_var	record_level / level (frame -0x2c)	00010e0e,00010e12	agent	level * enemy[7]	
+S:00010e15:R	local_var	pSlot uint8* (frame -0x28)	00010e15,00010e19	agent	word store to +0x3e, then +0x3b	
+S:00010e28:R	local_var	record_char_id / char_id (frame -0x3c)	00010e28,00010e2c	agent	arg1 of fd2_get_char_base_entry	
+S:00010e36:R	local_var	record_char_id / char_id (frame -0x3c)	00010e36,00010e3a	agent	arg1 of fd2_get_char_growth_entry	
+S:00010e46:R	local_var	record_level / level (frame -0x2c)	00010e46,00010e4a	agent	level - 1	
+S:00010e54:W	local_var	total_HP (frame -0x30)	00010e4e-00010e54	agent	base +3 + growth[6] * (level - 1)	
+S:00010e65:W	local_var	total_MP (frame -0x34)	00010e5f-00010e65	agent	base +5 + growth[8] * (level - 1)	
+S:00010e6d:W	spill	*(uint16 *)(pBase + 0x12) (frame -0x44)	00010e69,00010e6d	agent	base AP word kept on the stack because all registers are in use; no src variable	
+S:00010e7a:R	local_var	pSlot uint8* (frame -0x28)	00010e7a,00010e7e	agent	EBP = pSlot for the player branch stores	
+S:00010e8b:R	local_var	record_level / level (frame -0x2c)	00010e8b	agent	growth[0] * level	
+S:00010e90:R	spill	*(uint16 *)(pBase + 0x12) (frame -0x44)	00010e90,00010e93	agent	+ base AP word, stored to +0x37	
+S:00010e9c:R	local_var	record_level / level (frame -0x2c)	00010e9c	agent	growth[2] * level	
+S:00010eb2:R	local_var	record_level / level (frame -0x2c)	00010eb2	agent	growth[4] * level	
+S:00010ebd:R	local_var	spawn_x uint32 (frame -0x24)	00010ebd,00010ec5	agent	low byte stored to pSlot[0]	
+S:00010ec1:R	local_var	pSlot uint8* (frame -0x28)	00010ec1,00010ec5	agent	base of the position stores	
+S:00010ec7:R	local_var	spawn_y uint32 (frame -0x1c)	00010ec7,00010ecb	agent	low byte stored to pSlot[1]	
+S:00010ece:R	stack_param	param2 fdicon_fp (frame +0x8)	00010ece,00010ed6	agent	arg2 of fd2_load_portrait_to_cache	
+S:00010ed2:R	local_var	record_char_id / char_id (frame -0x3c)	00010ed2,00010ed6	agent	arg1 of fd2_load_portrait_to_cache (ESP-4 when read)	
+S:00010ede:R	local_var	pSlot uint8* (frame -0x28)	00010ede,00010ee2	agent	EDX = pSlot for the header stores	
+S:00010ef1:R	local_var	team (frame -0x38)	00010ef1,00010ef5	agent	stored to pSlot[6]	
+S:00010ef8:R	local_var	record_char_id / char_id (frame -0x3c)	00010ef8,00010efc	agent	stored to pSlot[7] and pSlot[8]	
+S:00010f40:R	local_var	pSlot uint8* (frame -0x28)	00010f3d-00010f48	agent	pSlot + 2i, item slot id store	
+S:00010f59:R	local_var	pSlot uint8* (frame -0x28)	00010f56-00010f65	agent	pSlot + 2i, item slot flag store	
+S:00010f6f:R	local_var	pSlot uint8* (frame -0x28)	00010f6f,00010f73	agent	read with two args pushed (ESP-8); pSlot + 0x22 = memset destination	
+S:00010f85:R	local_var	pSlot uint8* (frame -0x28)	00010f85,00010f89	agent	read with two args pushed (ESP-8); pSlot + 0x1a = memmove destination	
+S:00010f95:R	local_var	pSlot uint8* (frame -0x28)	00010f95,00010f99	agent	pSlot[0x1e] = 0	
+S:00010f9d:R	local_var	record_level / level (frame -0x2c)	00010f9d,00010fa5	agent	stored to pSlot[0x21]	
+S:00010fa1:R	local_var	pSlot uint8* (frame -0x28)	00010fa1,00010fa5	agent	EDX = pSlot for the tail stores	
+S:00010fe1:R	local_var	total_HP (frame -0x30)	00010fe1,00010fe9	agent	stored to +0x40 and +0x42	
+S:00010fe5:R	local_var	pSlot uint8* (frame -0x28)	00010fe5,00010fe9	agent	base of the HP/MP stores	
+S:00010ff1:R	local_var	total_MP (frame -0x34)	00010ff1,00010ff5	agent	stored to +0x44 and +0x46	

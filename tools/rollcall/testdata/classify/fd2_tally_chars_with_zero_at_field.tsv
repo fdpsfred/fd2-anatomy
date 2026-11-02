@@ -1,0 +1,9 @@
+key	class	target	basis	judge	note	range
+M:00015dcb:R	array_elem	param2 uint8[] char-index list [i]	00015dc7,00015dcb	agent	base = stack arg2 reloaded each iteration, index EDX = loop counter vs arg1 count	
+I:00015dd1:1	stride_part	sizeof(runtime_char)=0x50 (idx*5*16)	00015dcf-00015dd6	agent	SHL 2 + ADD + SHL 4 = idx*0x50; strength-reduced multiply, not a constant of its own	
+I:00015dd6:1	stride_part	sizeof(runtime_char)=0x50 (idx*5*16)	00015dcf-00015dd6	agent	second half of the same idx*0x50	
+M:00015de0:R	field_selector	runtime_char[list[i]] byte at offset param3	00015db4,00015dd9-00015de0	agent	ESI = stack arg3 (field offset), EAX = array base + idx*0x50; the field is chosen by caller	
+S:00015db0:R	stack_param	param1 len (frame +0x4)	00015db0,00015dc3	agent	loop bound compared with EDX each iteration	
+S:00015db4:R	stack_param	param3 field_offset (frame +0xc)	00015db4,00015de0	agent	ESI = byte offset added to the runtime_char address	
+S:00015db8:R	stack_param	param4 weight (frame +0x10)	00015db8,00015de8	agent	EDI added to the total when the field byte is 0	
+S:00015dc7:R	stack_param	param2 char_idx_arr (frame +0x8)	00015dc7,00015dcb	agent	reloaded each iteration as the base of the uint8 index list	

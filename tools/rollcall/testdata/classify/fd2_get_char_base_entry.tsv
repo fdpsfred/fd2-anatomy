@@ -1,0 +1,3 @@
+key	class	target	basis	judge	note	range
+S:0004e4eb:R	stack_param	param1 char_id uint32 (frame +0x4)	0004e4e8-0004e4f3	agent	EBP frame: [EBP+8] = first stack arg; multiplied by the entry size	
+I:0004e4ee:1	stride_part	sizeof(char base entry) = 0x18	0004e4ee-0004e4f3,0004e4fb	agent	EAX = char_id * 0x18 (MUL EDX)	

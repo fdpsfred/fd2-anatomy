@@ -1,0 +1,22 @@
+key	class	target	basis	judge	note	range
+M:000210bb:R	array_elem	param6 uint8[] target-id list [0]	0002108d,000210bb	agent	EBX = stack arg6 (p_target_array); only element 0 read	
+I:000210c0:1	stride_part	sizeof(runtime_char)=0x50	000210be-000210c5	agent	idx*5*16	
+I:000210c5:1	stride_part	sizeof(runtime_char)=0x50	000210be-000210c5	agent	idx*5*16	
+M:000210d8:R	field_selector	runtime_char[target] uint16 at offset param3	000210c8-000210d8	agent	EAX = base + idx*0x50 + stack arg3; word add of arg2 (delta)	
+M:000210d8:W	field_selector	runtime_char[target] uint16 at offset param3	000210c8-000210d8	agent	read-modify-write, same address	
+M:000210db:R	array_elem	param6 uint8[] target-id list [0]	000210db	agent	re-read of element 0 for the damage number	
+I:000210df:0	named_const	damage-number digit glyph base: 0x5E set	000210df,0001e1bd-0001e1c7	agent	callee stores base + (digit - '0') into 0x53c6c glyph list; 0x5E vs 0x69 are the two digit sets passed by callers	
+I:000210ed:0	flag_value	fd2_composite_battle_frame skip_palette_cycle = 0 (false)	000210ed,000210ef	agent	single arg of the callee; boolean	
+S:0002108d:R	stack_param	param6 p_target_array (frame +0x18)	0002108d,000210bb	agent	EBX = target list pointer, pushed to both animation calls and dereferenced for target_id	
+S:00021092:R	stack_param	param5 target_count (frame +0x14)	00021092,0002109e	agent	forwarded as arg3 of fd2_animate_spell_impact_per_target	
+S:00021096:R	stack_param	param7 anim_idx (frame +0x1c)	00021096,0002109e	agent	forwarded as arg2	
+S:0002109a:R	stack_param	param1 caster_idx (frame +0x4)	0002109a,0002109e	agent	forwarded as arg1	
+S:000210a7:R	stack_param	param5 target_count (frame +0x14)	000210a7,000210b3	agent	forwarded to fd2_animate_status_effect_overlay_flicker	
+S:000210ab:R	stack_param	param7 anim_idx (frame +0x1c)	000210ab,000210b3	agent	forwarded to fd2_animate_status_effect_overlay_flicker	
+S:000210af:R	stack_param	param1 caster_idx (frame +0x4)	000210af,000210b3	agent	forwarded to fd2_animate_status_effect_overlay_flicker	
+S:000210d0:R	stack_param	param3 field_offset (frame +0xc)	000210d0,000210d8	agent	added to the runtime_char address: field selector offset	
+S:000210d4:R	stack_param	param2 stat_delta (frame +0x8)	000210d4,000210d8	agent	DX added to the selected int16 field	
+S:000210e1:R	stack_param	param2 stat_delta (frame +0x8)	000210e1,000210e5	agent	forwarded as arg1 of fd2_show_damage_number	
+S:000210fc:R	stack_param	param1 caster_idx (frame +0x4)	000210fc,00021100	agent	forwarded to fd2_recalculate_combat_stats	
+S:00021108:R	stack_param	param4 inv_slot (frame +0x10)	00021108,00021110	agent	forwarded as arg2 of fd2_remove_inventory_slot_at	
+S:0002110c:R	stack_param	param1 caster_idx (frame +0x4)	0002110c,00021110	agent	forwarded as arg1 of fd2_remove_inventory_slot_at	

@@ -1,0 +1,4 @@
+key	class	target	basis	judge	note	range
+S:00016f18:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：要以 %d 格式化的整數	00016f15,00016f18,00016f26	agent	SUB ESP,0x14 後 [ESP+0x18] 即入口 +4；推入後成為 sprintf 的第 3 個參數（格式字串 0x5014F 是 "%d"）
+D:00016f21:1	local_array_elem	框架 −0x14 起 0x14 byte 字元緩衝區的第 0 byte（緩衝區位址）	00016f15,00016f21-00016f26	agent	指令前 ESP 為入口 −0x1C，+8 得 −0x14；位址以第 1 個參數傳給 sprintf，緩衝區收格式化結果
+D:00016f3a:1	local_array_elem	框架 −0x14 起 0x14 byte 字元緩衝區的第 0 byte（緩衝區位址）	00016f39-00016f44	agent	指令前 ESP 為入口 −0x18，+4 得 −0x14；位址以第 2 個參數傳給 printf（格式字串 0x50152 的 %s）
