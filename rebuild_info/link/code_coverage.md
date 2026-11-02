@@ -16,8 +16,9 @@ Ghidra MCP 的 `find_code_gaps` 對本程式無效：Ghidra 的 LE loader 沒有
 - **object 1 的每一條指令都屬於某個函式。** 不屬於任何函式的只有資料（對齊填充、CRT／AIL 的常數表
   與跳躍表、字串）與少數未定義 byte。
 - **遊戲函式本體內沒有任何 fixup 指向程式碼**：遊戲取用程式位址全部經由 object 2 的分派表
-  （例如 `fd2_game_main_loop` 的 `CALL dword ptr [EAX*0x4 + 0x51b19]`）。這些間接呼叫在 Ghidra
-  中沒有靜態目標。間接呼叫能到達的遊戲程式碼也都在函式內，依據是一個前提加一個檢查過的事實：前提是
+  （例如 `fd2_game_main_loop` 的 `CALL dword ptr [EAX*0x4 + 0x51b19]`）。這些間接呼叫的目標不在
+  指令裡（Ghidra 在少數間接呼叫上存的流程參考只是表中的一個候選，見
+  `rebuild_info/equivalence/watcom_abi.md`「Ghidra 的堆疊框架資訊」）。間接呼叫能到達的遊戲程式碼也都在函式內，依據是一個前提加一個檢查過的事實：前提是
   程式存放的每個程式位址都有 LE fixup（wlink 為每個可重定位的位址產生 fixup；工具不檢查這一點），
   事實是指向遊戲程式碼的 fixup 全部是遊戲函式入口。
 - **共用尾碼**：遊戲函式跳到其他遊戲函式中段的流程，全部落在另一個遊戲函式內的指令起點（例如

@@ -26,7 +26,7 @@ python tools/frame/frame.py --out DIR  # 輸出到 workspace/ 底下的其他目
 - **走訪**：從每個遊戲函式（名稱以 `fd2_` 開頭的函式與 `main`）的入口沿控制流走，包括跳躍與落入離開函式範圍的路徑，不進入呼叫。以每條指令的 raw p-code（`getPcode(false)`）追蹤暫存器的「入口 ESP + k」或常數值：`COPY`、`INT_ADD`、`INT_SUB`、`INT_MULT` 的已知值會傳遞，其他運算的結果一律未知，記憶體不追蹤。流程型態用指令本身的（`getPrototype().getFlowType(...)`），不採用 Ghidra 的 flow override。
 - **`CALL`**：指令的 p-code 執行後，ESP 加回指令自己推入的量（`CALL` 為 4、`INT n` 為 0）再加 callee 的清除量；之後只保留 ESP 與 EBP 的值。
 - **清除量**：從 callee 位址起不進入呼叫、可到達的所有 `RET n` 的 n，必須只有一個值；沒有可到達的 RET 代表不返回，呼叫之後不再走。
-- **間接呼叫**（`CALL dword ptr [索引暫存器(*比例) + 表]`）：可重定位的 LE 映像中，表位址與表中每個程式碼位址都有 fixup。呼叫指令內恰好一筆 fixup，它存的 dword 是表位址；候選目標是含表位址、間距 4、連續存著指令位址的 fixup 段。不返回的候選不計，其餘候選的清除量都必須已知且相同，就是這個呼叫的清除量。之後走到的位置都標 `ind`。
+- **間接呼叫**（`CALL dword ptr [索引暫存器(*比例) + 表]`）：是不是間接呼叫依指令本身的流程型態（computed）判定，不看 Ghidra 存在指令上的流程參考（Ghidra 在部分間接呼叫上存了一個目標，見 `rebuild_info/equivalence/watcom_abi.md`）。可重定位的 LE 映像中，表位址與表中每個程式碼位址都有 fixup。呼叫指令內恰好一筆 fixup，它存的 dword 是表位址；候選目標是含表位址、間距 4、連續存著指令位址的 fixup 段。不返回的候選不計，其餘候選的清除量都必須已知且相同，就是這個呼叫的清除量。之後走到的位置都標 `ind`。
 - **合流**：ESP 必須相同，不同就是問題、該路徑停在那裡；其他暫存器（含 EBP）只保留相同的值。
 - **運算元位址**：以指令執行前的狀態計算運算元自己的位址 p-code；有未知的索引暫存器時，把它當 0 再算一次並標 `idx`（結果是「基底 + 位移」）。位移以走訪者的入口 ESP 為 0（返回位址在 0）。
 - **`stale` 這個成因的地位**：在目前的指令與 Ghidra 狀態上，Ghidra 自己的堆疊分析就產生與獨立推算相同的位移，所以缺值不是任何指令事實造成的，而是存下的分析結果過時；這是可驗證的 Ghidra 事實，當成封閉的成因。修正方式（對該函式重跑堆疊分析）排在逐函式改寫時處理。
@@ -84,7 +84,7 @@ python tools/frame/test_frame.py
 
 - 同一狀態收集兩次逐 byte 相同（也證明重跑分析沒有留下改動），且存下的 stack reference 與重跑結果確實有不同之處（否則前一項沒有鑑別力，改為略過）；檔案是 UTF-8、只有 LF、結尾有換行。
 - 走訪的函式正好是 Ghidra 的全部遊戲函式，`purges.tsv` 正好是全部函式。
-- 與推算不使用的資料交叉比對：不帶索引的 `[ESP + d]`／`[EBP + d]` 運算元，位移等於反組譯文字的 d 加上指令前的 ESP／EBP；Ghidra 有 callee 清除量的直接呼叫，兩邊清除量相同；`fixup_purge.tsv` 與間接呼叫的表、候選段，以 `tools/coverage/test_coverage.py` 的獨立 LE 解析器讀 `fd2_game_files/FD2.LE` 的 fixup 逐筆核對。
+- 與推算不使用的資料交叉比對：呼叫的種類與反組譯文字一致（運算元是程式碼位址的是 `direct`、記憶體運算元的是 `indirect`、`INT n` 是 `interrupt`）；不帶索引的 `[ESP + d]`／`[EBP + d]` 運算元，位移等於反組譯文字的 d 加上指令前的 ESP／EBP；Ghidra 有 callee 清除量的直接呼叫，兩邊清除量相同；`fixup_purge.tsv` 與間接呼叫的表、候選段，以 `tools/coverage/test_coverage.py` 的獨立 LE 解析器讀 `fd2_game_files/FD2.LE` 的 fixup 逐筆核對。
 - `frame.tsv` 的列正好是全集的堆疊運算元；真實的收集通過全部檢查，只有 `match` 沒有成因。
 - 在真實收集的複本上注入 20 種錯誤，每種都被對應的檢查擋下：全集檢查失敗、少了堆疊運算元、多了全集以外的運算元；走訪有問題、運算元沒被所在函式走到；非片段的 RET 前 ESP 不為 0、片段被以不同 ESP 進入、片段被 `CALL`、片段的入口被 fixup 存著、會返回的中段目標被以不同 ESP 進入；索引差不是比例的倍數、不同但沒有索引、過時的 reference 重跑沒有產生或位移不同、間接呼叫之後深度已知、`LEA` 重跑有 reference、EBP 已知卻兩邊都沒有、存了兩個 reference、一般運算元重跑也沒有；`CallDepthChangeInfo` 深度不同。
 - 輸出目錄不在 `workspace/` 底下時拋例外；少給參數時 script 拋例外；Ghidra 另外開著其他程式時，對該程式執行會拋例外且不建立輸出目錄（只開 FD2.LE 時略過）。

@@ -127,6 +127,9 @@ class Report:
     rows: list[list[str]] = field(default_factory=list)   # frame.tsv rows
     fails: list[str] = field(default_factory=list)
     lines: list[str] = field(default_factory=list)
+    # fragment -> its own RET ESP, and function -> {(walker, ESP)} of the walks entering its entry
+    fragments: dict[str, int] = field(default_factory=dict)
+    entered: dict[str, set] = field(default_factory=dict)
 
     def out(self, s: str = "") -> None:
         self.lines.append(s)
@@ -268,6 +271,7 @@ def check(f: dict[str, list[dict]], universe_fails: list[str] | None = None) -> 
         rep.rows.append([g["host"], g["instr"], g["opidx"], g["rw"], w["offset"], w["note"], g["stkref"],
                          g["rerun"], g["cd_depth"], w["esp"], st, cause, ",".join(other), g["text"]])
     rep.rows.sort(key=lambda r: (r[1], int(r[2])))
+    rep.fragments, rep.entered = fragments, dict(entered)
     report_facts(rep, f, fragments, entered)
     rep.out()
     if rep.fails:

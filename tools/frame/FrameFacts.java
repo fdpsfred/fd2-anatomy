@@ -23,7 +23,8 @@
 //   0 for INT n) plus the callee's purge; only ESP and EBP keep their value.
 //   purge of a code address: n of every RET n reachable from it without entering calls; exactly
 //   one value is required, otherwise the purge is unknown.
-//   indirect CALL (no flow target), CALL dword ptr [index*scale + table]: in a relocatable image
+//   indirect CALL (the instruction's own flow type is computed; a flow reference Ghidra may have
+//   stored on it is not used), CALL dword ptr [index*scale + table]: in a relocatable image
 //   every stored code address carries an LE fixup, and so does the table address inside the
 //   instruction. The table address is the dword stored at the one fixup site inside the call
 //   instruction; the candidate targets are the maximal run of fixup sites holding instruction
@@ -392,7 +393,7 @@ public class FrameFacts extends GhidraScript {
 				String kind;
 				Object p;
 				String callee = "-", gp = "-", target = "-";
-				if (fl.length == 1) {
+				if (!ft.isComputed() && fl.length == 1) {
 					kind = "direct";
 					target = fl[0].toString();
 					p = purge(fl[0]);

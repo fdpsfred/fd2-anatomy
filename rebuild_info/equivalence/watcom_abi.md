@@ -96,14 +96,19 @@ register 存活反推 cc 的前提）。因此 prologue 偵測「callee 在 fram
   也不會改變這些值。
 - **遊戲函式唯一清除量不為 0 的 callee 是 `__CHK`（`RET 4`）**；其餘直接呼叫的 callee 都是 `RET`，
   呼叫端以 `ADD ESP,n` 自行清除；Ghidra 存有 callee 清除量的直接呼叫，兩邊的值都相同。
-- **間接呼叫的清除量是 0**：遊戲函式的 33 個間接呼叫都是 `CALL dword ptr [索引暫存器*比例 + 表]`（其中
+- **間接呼叫的清除量是 0**：遊戲函式的 34 個間接呼叫都是 `CALL dword ptr [索引暫存器*比例 + 表]`（其中
   3 個沒有比例，如 `[EAX + 0x523b9]`），經 7 張表
   （0x51B19、0x51B91、0x51D01、0x51D71、0x51DE9、0x523B9、0x5276A）。在可重定位的 LE 映像中，表位址
   與表中每個程式碼位址都有 fixup：呼叫指令內那筆 fixup 存的就是表位址，候選目標是含表位址、間距 4、
   連續存著指令位址的 fixup 段（相鄰的表會連成一段，多納入的目標只讓結論更嚴）。各段的候選目標都只以
   `RET` 返回，唯一例外 `fd2_chapter_30_end` 不返回；以 0 推算，含間接呼叫的函式每個合流點與 RET 前的
-  ESP 都一致。`fd2_delay_ms` 跳入的 CRT `__delay` 以 `INT 0x21` 呼叫 DOS：中斷推入的返回資訊由
-  `IRET` 彈回，對 ESP 的淨效果是 0。
+  ESP 都一致。走訪跳進 CRT 的 `exit`／`_exit` 後走到的 4 個 `CALL dword ptr [0x527D8]`～`[0x527E0]`
+  同樣依 fixup 段取得候選（3 個，都以 `RET` 返回）。`fd2_delay_ms` 跳入的 CRT `__delay` 以 `INT 0x21`
+  呼叫 DOS：中斷推入的返回資訊由 `IRET` 彈回，對 ESP 的淨效果是 0。
+- **呼叫是否間接要看指令本身的流程型態，不能看 Ghidra 存的流程參考**：Ghidra 在部分間接 `CALL` 上存了
+  一個目標，例如 `fd2_main_menu_dispatcher` 0x25F10 的 `CALL dword ptr [EAX*0x4 + 0x51d71]` 存了指向
+  `fd2_chapter_01_init` 的參考；依參考判定會把它當成直接呼叫，漏掉同一段 fixup 的其他候選（全段
+  88 個位址、85 個不同函式）。
 - 有 `MOV EBP,ESP` 的函式不一定一直以 EBP 當框架指標：5 個 blit 函式（如 `fd2_tile_blit_24x24_remap`）
   隨後以 `MOV EBP,[EBP+0x14]` 把 EBP 換成參數指標，之後的 `[EBP+reg]` 不是堆疊存取。
 - **帶著框架被進入的片段有 13 個**（下方「Shared epilogue / out-of-line tail」清單中的 11 個 fd2 片段，

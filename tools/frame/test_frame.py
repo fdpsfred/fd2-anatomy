@@ -11,6 +11,7 @@ error below (made by editing a copy of the real rows) must be caught by the name
 """
 from __future__ import annotations
 
+import collections
 import contextlib
 import copy
 import io
@@ -122,6 +123,22 @@ class Collection(unittest.TestCase):
             n += 1
         self.assertTrue(n, "no direct call with a known Ghidra purge")
         self.assertIn("4", {r["purge"] for r in self.f["calls"]})
+
+    def test_call_kinds_agree_with_the_text(self):
+        # direct exactly when the operand is a code address, indirect exactly for a memory
+        # operand, whatever flow reference Ghidra stored on the instruction
+        kinds = collections.Counter()
+        for r in self.f["calls"]:
+            with self.subTest(instr=r["instr"], text=r["text"]):
+                if re.fullmatch(r"CALL 0x[0-9a-f]{8}", r["text"]):
+                    self.assertEqual(r["kind"], "direct")
+                elif re.fullmatch(r"CALL dword ptr \[[^\]]+\]", r["text"]):
+                    self.assertEqual(r["kind"], "indirect")
+                else:
+                    self.assertTrue(r["text"].startswith("INT "))
+                    self.assertEqual(r["kind"], "interrupt")
+                kinds[r["kind"]] += 1
+        self.assertTrue(kinds["direct"] and kinds["indirect"])
 
     def test_fixup_targets_match_the_game_file(self):
         for r in self.f["fixup_purge"]:
