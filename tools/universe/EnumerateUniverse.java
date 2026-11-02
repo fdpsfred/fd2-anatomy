@@ -160,8 +160,15 @@ public class EnumerateUniverse extends GhidraScript {
 		for (int i = 0; i < ins.getNumOperands(); i++) {
 			int t = ins.getOperandType(i);
 			if (!OperandType.isScalar(t) || OperandType.isDynamic(t)) continue;
+			// build the operand objects first: getScalar on an instruction object whose operand
+			// objects are not built yet can report a 32-bit scalar for an imm8 / imm16 operand
+			Object[] objs = ins.getOpObjects(i);
 			Scalar s = ins.getScalar(i);
 			if (s == null) continue;
+			if (objs.length != 1 || !(objs[0] instanceof Scalar) || ((Scalar) objs[0]).bitLength() != s.bitLength()) {
+				throw new IllegalStateException("scalar of operand " + i + " at " + ins.getAddress()
+					+ " disagrees with its operand objects");
+			}
 			row(raw, "IMM", head, i, mnem, s.bitLength() / 8, "", Long.toHexString(s.getUnsignedValue()), 0, txt, "");
 		}
 

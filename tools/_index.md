@@ -30,6 +30,7 @@ import shared lib、不依賴 `legacy/`。CLI 用法看 `python <script> --help`
 | `universe/` | 指令層全集列舉：Ghidra script 逐條列出全部遊戲函式的記憶體、堆疊、立即數、`LEA` 位移四種 key 的事實與運算元普查，`universe.py` 產生全集並以普查檢查沒有漏收；`test_universe.py` 對執行中的 Ghidra 實跑（詳 `universe/_index.md`）|
 | `coverage/` | 涵蓋率檢查（取代對本程式無效的 `find_code_gaps`）：Ghidra script 由 LE object table 判定程式碼物件，列出不屬於任何函式的範圍與 code unit、函式本體內的非指令 byte、跳出函式本體的流程、參考與 fixup，`coverage.py` 以封閉事實檢查遊戲程式碼全在遊戲函式內並產生逐段報告；`test_coverage.py` 對執行中的 Ghidra 實跑，並以獨立解析的 `fd2_game_files/FD2.LE` 交叉比對（詳 `coverage/_index.md`）|
 | `frame/` | 堆疊運算元的框架位移：Ghidra script 從每個遊戲函式入口以 raw p-code 獨立推算 ESP（`CALL` 後依 callee 的 `RET n`、間接呼叫依呼叫表的 fixup 目標決定清除量），並列出 Ghidra 存下的 stack reference、深度分析與在不 commit 的 transaction 中重跑堆疊分析的結果；`frame.py` 逐筆比對、每筆不一致都以事實條件驗證成因，產生證據 `frame.tsv` 與報告（片段與進入者、離開函式範圍的邊、flow override）；`test_frame.py` 對執行中的 Ghidra 實跑，並以 `fd2_game_files/FD2.LE` 的 fixup 交叉比對（詳 `frame/_index.md`）|
+| `evidence/` | 立即數與位址來源的證據：Ghidra script 以指令編碼與 LE fixup 標出立即數的四種封閉事實（fixup、堆疊調整、`__CHK` 堆疊大小、`RET n`），其餘找出使用點與主體（`PUSH` 數到消耗它的 `CALL` 並與反編譯器交叉比對、反編譯器的 op、`MOV reg,imm` 追讀取者），並以抽象解譯列出每個非堆疊存取與 `LEA` 的位址形式、直接位址的標籤與範圍內符號；`evidence.py` 對上全集、檢查 fixup 全有著落，產生證據 `imm.tsv`、`addr.tsv` 與只供閱讀順序的分組、延伸路徑，不做任何歸類；`test_evidence.py` 對執行中的 Ghidra 實跑，並以 `fd2_game_files/FD2.LE` 與 Ghidra 快照交叉比對（詳 `evidence/_index.md`）|
 
 ## 資料儲放慣例
 

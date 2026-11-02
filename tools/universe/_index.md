@@ -60,6 +60,8 @@ python tools/universe/universe.py --out DIR  # 輸出到 workspace/ 底下的其
 
 同一個 Ghidra 狀態重複執行，`raw.tsv` 與 `operands.tsv` 逐 byte 相同。
 
+`IMM` 列的 `size` 來自運算元的 scalar：script 先取 `getOpObjects` 再取 `getScalar`，兩者位元長度不同就拋例外。在運算元物件還沒建好的指令物件上先呼叫 `getScalar`，對 imm8／imm16 運算元有時回傳 32 位元的 scalar（本程式實測 5645 個運算元中 253 個），`size` 會隨呼叫順序改變。
+
 ## 測試
 
 ```

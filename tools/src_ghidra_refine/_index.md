@@ -1,6 +1,6 @@
 # tools/src_ghidra_refine/ -- src/ 與 Ghidra 精煉的指令層列舉與歸類工具
 
-`proto_` 開頭的都是一次性試做腳本，用來驗證「指令層完整列舉 + 逐筆歸類 + 機械點名」、「以指令事實記錄位址來源」、「立即數依使用點分組歸類」與「函式級模擬差分」、「整局差分」、「城鎮到戰場差分」、「原版按鍵注入（autotype 競爭與依模擬時間送鍵）」、「重建版與原版的執行速度差異」、「手寫組語對齊」的可行性，以及 Watcom 9.5a 對型別寫法（enum、bitfield、匿名 union 等）的實際編譯行為；不是正式 pipeline。Java 腳本要複製到 Ghidra 的 `ghidra_scripts/` 目錄，再用 `run_ghidra_script` 執行。所有輸出寫到 `workspace/src_ghidra_refine/`。全集列舉（`proto_enum_raw.java`、`proto_operand_survey.java`、`proto_operand_gaps.py`、`proto_stack_keys_check.py`）的正式版是 `tools/universe/`。框架位移（`proto_frame_indep.java`、`proto_frame_compare.py`、`proto_fixup_target_purge.java`）的正式版是 `tools/frame/`。
+`proto_` 開頭的都是一次性試做腳本，用來驗證「指令層完整列舉 + 逐筆歸類 + 機械點名」、「以指令事實記錄位址來源」、「立即數依使用點分組歸類」與「函式級模擬差分」、「整局差分」、「城鎮到戰場差分」、「原版按鍵注入（autotype 競爭與依模擬時間送鍵）」、「重建版與原版的執行速度差異」、「手寫組語對齊」的可行性，以及 Watcom 9.5a 對型別寫法（enum、bitfield、匿名 union 等）的實際編譯行為；不是正式 pipeline。Java 腳本要複製到 Ghidra 的 `ghidra_scripts/` 目錄，再用 `run_ghidra_script` 執行。所有輸出寫到 `workspace/src_ghidra_refine/`。全集列舉（`proto_enum_raw.java`、`proto_operand_survey.java`、`proto_operand_gaps.py`、`proto_stack_keys_check.py`）的正式版是 `tools/universe/`。框架位移（`proto_frame_indep.java`、`proto_frame_compare.py`、`proto_fixup_target_purge.java`）的正式版是 `tools/frame/`。立即數使用點與位址來源（`proto_imm_uses.java`、`proto_imm_groups.py`、`proto_addr_source.java`、`proto_abs_neighbors.java`、`proto_addr_source_report.py`）的正式版是 `tools/evidence/`。
 
 | 檔案 | 用途 |
 |---|---|
