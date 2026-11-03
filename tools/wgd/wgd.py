@@ -175,7 +175,10 @@ def run_side(case: str, tag: str, sav: Path, sched_path: Path, exe: Path, map_pa
     meta.update(side="rebuild" if map_path else "original", schedule=str(sched_path))
     cps = decode(run_dir, meta, sched, exe, map_path)
     (run_dir / "run.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
+    # the autosave slots and the game directory (a copy of fd2_game_files/) are not needed
+    # once the run is decoded
     shutil.rmtree(run_dir / "save", ignore_errors=True)
+    shutil.rmtree(run_dir / "game", ignore_errors=True)
     status = {}
     for c in cps.values():
         status[c["status"]] = status.get(c["status"], 0) + 1

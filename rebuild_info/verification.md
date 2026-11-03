@@ -108,10 +108,13 @@ runtime_char）。決定論靠虛擬時鐘（replay 下 `BIOS_TICK_*` 改成每�
   差異（動畫長度、與音效的相對時序），要另行驗證。
 - **城鎮與新遊戲路徑的檢查點**：城鎮裡唯一不抽亂數的等待是地點選單（`fd2_chapter_transition_menu` 自己的
   輸入迴圈），商店、教會、酒店的所有等待都依時間抽亂數，所以城鎮的靜置檢查點只能設在地點選單上；地點選單
-  不理會 Esc，服務內任何層按 Esc 都會退出，連按足夠的 Esc 就一定回到地點選單。新遊戲路徑上，標題主選單直接以
+  不理會 Esc，服務內任何層按 Esc 都會退出，連按足夠的 Esc 就一定回到地點選單。往戰場的路上，出戰編成畫面
+  （`fd2_wait_input_with_recruitment_repaint` 只輪詢鍵盤並每 tick 重繪）也不抽亂數，「要進入戰場嗎」與戰鬥章的
+  「存檔嗎」是／否對話和章節開場的對話都會抽，所以城鎮到戰場的檢查點只有地點選單、編成畫面與戰場待命。新遊戲路徑上，標題主選單直接以
   INT 16h 等鍵、不抽亂數，可當檢查點；序章全程是會抽亂數的對話，檢查點只能設在抵達戰場之後。堆積區塊在
   這些檢查點上有兩塊不是遊戲狀態：事件已觸發旗標區塊在城鎮階段尚未寫入（原版引用它指標的函式中，城鎮流程
-  只執行 `main`，而 `main` 只配置）；名單區塊每筆的 +0～+4 由 `fd2_init_runtime_char_from_base_growth`
+  只執行 `main`，而 `main` 只配置；每次進入戰場都先整塊寫過才讀，依例外紀錄
+  `rebuild_info/records/exceptions/town-consumed-flags.md` 在地點選單與編成畫面上不比對）；名單區塊每筆的 +0～+4 由 `fd2_init_runtime_char_from_base_growth`
   留給呼叫端填；新遊戲路徑上執行到、會讀名單指標的函式（`main`、`fd2_main_menu_dispatcher`、
   `fd2_find_char_by_id_or_template`、`fd2_init_runtime_char_from_base_growth`、
   `fd2_recompute_runtime_char_total_stats`、`fd2_load_chapter_battle_data`）在原版 asm 裡都不寫這段，

@@ -1,0 +1,5 @@
+# CH12 town to battle: ch10-13.sav, slot 2, story chapter, no deployment screen, 13 Enters (tools/wgd/town.py)
+gap=1 rest=500
++60 esc*6 +36 down +18 enter +18 down*2 enter +500 left +18 left +18 enter +18 enter
++18 enter*13
++500 g

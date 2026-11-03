@@ -23,3 +23,4 @@ Blocked by: 12
 ## Comments
 
 - 第 11 張交接：案例表 `tests/wgd/cases.tsv`（案例名、存檔、排程）與 `tools/wgd/cases.py`（執行、涵蓋名單、挑選最短案例集合）已建好；這張的案例要加進案例表，`cases.py run --cov` 才會替它們寫涵蓋名單、`select` 才會考慮它們。靜置窗口 500 tick 才拍得到兩張快照，戰敗後的標題主選單上 runtime_char 區塊依例外紀錄不比對（`rebuild_info/verification.md`）。
+- 第 12 張交接：城鎮到戰場的排程與探測在 `tools/wgd/town.py`（`probe` 報告抵達點的已讀鍵數與 K，判斷條件同 replay harness 的 `at_battlefield`，只看前段之後的快照，因為標題畫面上 play-active 也是 1），可沿用它的抵達點判斷。

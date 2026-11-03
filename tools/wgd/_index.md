@@ -11,10 +11,11 @@
 | `wgd.py` | 命令列：`run` 跑一邊並解碼、`compare` 比對兩次執行、`diff` 同時跑原版與重建版再比對；比對時套用例外紀錄的「整局差分」表 |
 | `macro.py` | 戰場隨機選單巨集：固定種子、不看狀態，產生排程文字（見「戰場案例」） |
 | `endturn.py` | 「只按結束回合」排程：`write` 依 `tests/wgd/end_turn.tsv` 寫出 `tests/wgd/end_turn/chNN.sched`；`probe` 以原版跑一次並列出每個檢查點的回合、play-active、章節、結束碼與種子，供決定該章的角落與回合數 |
+| `town.py` | 城鎮到戰場排程（CH02～CH30）：`info` 列出各章的城鎮存檔欄位、劇情章或戰鬥章與出戰編成的成員排列，`probe` 以原版跑一次並報告抵達戰場時的已讀鍵數與開場的 Enter 數 K，`write` 依 `tests/wgd/town.tsv` 寫出 `tests/wgd/town/chNN.sched`（見「城鎮到戰場案例」） |
 | `covbuild.py` | 涵蓋率版建置：`tools/fd2_build/build_fd2.py` 的同一套建置加上 wcc386 `-ep` 與 `fd2cov.obj`（`tools/fd2_diff/make_pro_obj.py`），附 map，輸出 `workspace/wgd/covexe/out/`；src/ 不改 |
 | `covread.py` | 從一張快照讀出涵蓋率版到當時為止進入過的函式（見「涵蓋率」） |
 | `cases.py` | 案例集：`list`、`run`（原版對重建版，`--cov` 再加涵蓋率版並寫涵蓋名單）、`select`（挑出涵蓋全部指定函式、總長度最短的案例集合，`--run` 接著執行） |
-| `test_wgd.py`、`test_cases.py` | 測試（見下） |
+| `test_wgd.py`、`test_cases.py`、`test_town.py` | 測試（見下） |
 
 `tools/fd2_diff/run_original.py` 也用 `dosrun.py` 與送鍵 TSR 跑原版，但保留全部快照與畫面，供 `verify_battle_saves.py` 讀取。
 
@@ -47,6 +48,25 @@
 ```
 
 依 src/ 的戰場輸入規則：待命時 `Esc` 把游標移到下一個未行動的我方單位（`fd2_game_main_loop`），所以不必知道單位位置；所有我方單位都行動後回合自動結束；`G` 在待命時無作用、在對話中翻頁；四角選單（`fd2_settings_menu_input_step`）上／左／右／下對應項目 0～3。巨集可能把鍵送進預期外的選單或在戰敗後送到標題，兩邊收到的鍵相同，對差分無害。
+
+## 城鎮到戰場案例
+
+CH02～CH30 各一個案例 `chNN_town`，從 `tests/saves/town/` 中持有該章的城鎮存檔欄位出發（欄位取自每個欄位自己的章節 byte），排程由 `town.py write` 依 `tests/wgd/town.tsv` 產生。路徑依 src/ 的章節轉場（`fd2_chapter_transition_menu`、`fd2_chapter_transition_with_intro`、`fd2_run_recruitment_or_branch_screen`）：
+
+```
++60 esc*6 +36 down +18 enter +18 down*S enter       讀城鎮欄位 S
+劇情章：+500 left +18 left +18 enter +18 enter      地點選單（檢查點）→ 出口 →「要進入戰場嗎」是
+戰鬥章：+18 esc                                     取消「存檔嗎」
+有出戰編成時：+500 right*J                           編成畫面（檢查點），游標右移 J 格
+enter*K                                             勾選成員、翻過章節開場
++500 g                                              戰場第一次等待指令（檢查點）
+```
+
+- 劇情章或戰鬥章取自原版的 `data_fd2_chapter_per_chapter_category_table`。J 為 0 時，編成畫面的靜置放在第一個 Enter 前。
+- 只有地點選單、編成畫面、戰場待命三種等待不抽亂數，所以只有它們有靜置；「要進入戰場嗎」、「存檔嗎」與開場對話都依時間抽亂數。
+- 是否出現編成畫面、J、K 由判斷者寫進 `town.tsv`，依據與各章的值見 `tests/wgd/_index.md`「城鎮到戰場」。
+- K 必須剛好：多送的 Enter 會在戰場待命時打開選單，停在依時間抽亂數的對話裡。`probe` 用同樣的前段，之後每 150 tick 送一個 Enter（遠長於任何對話的打字時間），找出第一張「已讀鍵數超過前段、play-active 旗標為 1、runtime_char 指標指向已配置區塊」的快照（判斷條件同 replay harness 的 `at_battlefield`，`tests/play/replay.c`），它的已讀鍵數減去前段鍵數就是 K。標題畫面上 play-active 也是 1，所以只看前段之後的快照。探測期間每鍵等很久，對話會多抽亂數，探測結果只用來定 K，不拿來比對；K 只在原版探測一次；同一份排程在重建版上是否也剛好抵達，由整局差分本身檢查：戰場檢查點兩邊都要穩定在戰場待命（play-active 1、回合 1）且逐欄一致。
+- 城鎮地點選單與編成畫面上的事件已觸發旗標區塊是堆積殘值，依例外紀錄 `rebuild_info/records/exceptions/town-consumed-flags.md` 不比對。
 
 ## 涵蓋率
 
@@ -108,7 +128,7 @@ python tools/wgd/wgd.py compare --case C --a T1 --b T2 [--keep-snapshots]
 
 ## 快照保存
 
-執行結束、解碼完成後，只留每個檢查點的代表快照，其餘立即刪除，DOSBox-X 的 autosave 槽也刪除。`compare` 之後每邊只留最後一個一致的檢查點與第一個不一致的檢查點兩張，第一個不一致的檢查點在某邊沒有快照（`missing`、`undecoded`）時，該邊改留 `last.sav`；全部一致就全部刪除（`--keep-snapshots` 保留）。檢查點的狀態已存在 `checkpoints.json`，刪掉快照不影響之後再比對。
+執行結束、解碼完成後，只留每個檢查點的代表快照，其餘立即刪除，DOSBox-X 的 autosave 槽與遊戲目錄的複本（`game/`）也刪除。`compare` 之後每邊只留最後一個一致的檢查點與第一個不一致的檢查點兩張，第一個不一致的檢查點在某邊沒有快照（`missing`、`undecoded`）時，該邊改留 `last.sav`；全部一致就全部刪除（`--keep-snapshots` 保留）。檢查點的狀態已存在 `checkpoints.json`，刪掉快照不影響之後再比對。
 
 ## 測試
 
@@ -124,6 +144,17 @@ python tools/wgd/test_wgd.py
 - 緩衝區紀錄：每個鍵都讀走一次，每次送鍵的 tick 都恰好等於排程延遲推出的值（被丟掉的鍵在同一 tick 重送）；TSR 記下的最後一次讀鍵 tick 等於紀錄中最後一個鍵被讀走的 tick，也就是 `done_tick`。
 - 執行後只剩三張代表快照與 `last.sav`；`run_original.py` 每張快照都有畫面 PNG，以測試自己的 PNG 解碼（檢查 CRC、zlib）還原後與快照畫面逐 byte 相同。
 - 比對：在真實輸出的複本上注入純量差異、區塊差異（含多個檢查點時只報第一個）、長度差異、某邊未穩定、某邊未到達、某邊讀不出、不同排程，檢查回報內容、exit code 與快照的保留與刪除。
+
+```
+python tools/wgd/test_town.py
+```
+
+同樣需要 DOSBox-X、Watcom 與 LLVM。每次先以 `build_fd2.py --map` 建置重建版，在清空的 `workspace/wgd/test_town/` 以原版探測 CH02，並把 CH02（劇情章、沒有編成畫面）、CH17（劇情章、編成畫面要右移）、CH23（戰鬥章）的城鎮到戰場案例在原版與重建版各跑一次。約 3 分鐘。
+
+- 排程：四種路徑（劇情章有無編成畫面、有無右移，戰鬥章有無右移）的每個鍵等於測試裡依路徑手寫的鍵序列，檢查點正好是地點選單、編成畫面與戰場待命；沒有編成畫面時不能右移（排程、探測排程與 `probe --right` 都拒絕）、K 至少 1、章號超出範圍被拒；探測排程的 Enter 都隔 150 tick，檢查點只有前段的靜置與結尾。
+- 表：涵蓋 CH02～CH30 各一列，每章的欄位在存檔中確實持有該章（測試自己解密存檔讀章節 byte），J 不超出編成畫面的成員數，戰鬥章都有編成畫面；錯誤的列被拒；`tests/wgd/town/` 的排程等於產生器的輸出；案例表有 29 個 `chNN_town`，存檔與排程正確。
+- 抵達點：前段之內、讀不出、重複的快照不算，play-active 為 0 或 runtime_char 指標為 0 的不算。
+- 實跑：探測報告的 CH02 抵達點等於表中的 K 加前段鍵數；三章的兩邊都讀完全部按鍵、執行後沒有留下遊戲目錄；每個檢查點都判定且一致；地點選單的檢查點 runtime_char 指標為 0、編成畫面的指向 0xA00 的 roster，兩者的事件已觸發旗標區塊依例外紀錄不比對；戰場檢查點的 play-active 為 1、回合 1、章節正確、戰場人數等於戰場起點存檔的人數、runtime_char 長度等於人數 × 0x50，且不套用例外。
 
 ```
 python tools/wgd/test_cases.py

@@ -1,0 +1,36 @@
+# town-to-battle cases (tools/wgd/town.py): chapter, deploy, right, enters, note
+# deploy: whether the deployment screen appears -- always in a battle chapter; in a story chapter
+# when the party exceeds 0x10 members (chapter_id < 0x1B) or 0x14 (src/field/chtrans.c
+# fd2_chapter_transition_with_intro). right: Right presses so that the run of members the Enters
+# select (quota 0x0F, 0x13 past chapter_id 0x1A, wrapping) holds the chapter's required members
+# (src/ui_menu/promote.c fd2_run_recruitment_or_branch_screen; grid = party members 1.., town.py
+# info). enters: K from one original probe (town.py probe, fixed 20000 turbo).
+2	no	0	25	story chapter, party <= 16: no deployment screen
+3	no	0	15	story chapter, party <= 16: no deployment screen
+4	no	0	9	story chapter, party <= 16: no deployment screen
+5	no	0	15	story chapter, party <= 16: no deployment screen
+6	no	0	21	story chapter, party <= 16: no deployment screen
+7	no	0	9	story chapter, party <= 16: no deployment screen
+8	no	0	20	story chapter, party <= 16: no deployment screen
+9	no	0	11	story chapter, party <= 16: no deployment screen
+10	no	0	20	story chapter, party <= 16: no deployment screen
+11	no	0	29	story chapter, party <= 16: no deployment screen
+12	no	0	13	story chapter, party <= 16: no deployment screen
+13	no	0	7	story chapter, party <= 16: no deployment screen
+14	no	0	4	story chapter, party <= 16: no deployment screen
+15	no	0	16	story chapter, party <= 16: no deployment screen
+16	yes	0	37	no gate; deployment from party > 16
+17	yes	16	32	required 0x12 (party holds it) at grid 16; deployment from party > 16
+18	yes	0	46	required 0x09 at grid 0; deployment from party > 16
+19	yes	17	26	required 0x10 at grid 17; deployment from party > 16
+20	yes	0	35	required 0x09 at grid 0; deployment from party > 16
+21	yes	18	37	required 0x15 at grid 18; deployment from party > 16
+22	yes	23	31	required 0x18 at grid 23; deployment from party > 16
+23	yes	0	57	battle chapter; required 0x18 at grid 0
+24	yes	0	34	battle chapter; no required member
+25	yes	0	41	battle chapter; no required member
+26	yes	28	27	required 0x09 at grid 0 and 0x1D at grid 28: Right*28 selects 28, 0..13; deployment from party > 16
+27	yes	0	35	required 0x09 at grid 1, inside the first 15; deployment from party > 16 (chapter_id 0x1A)
+28	yes	0	29	battle chapter; required 0x09 at grid 0
+29	yes	0	42	battle chapter; required 0x09 at grid 0
+30	yes	0	50	battle chapter; required 0x09 at grid 0
