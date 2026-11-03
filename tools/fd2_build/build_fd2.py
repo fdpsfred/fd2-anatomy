@@ -38,8 +38,6 @@ LIBS = ROOT / "libs"
 # Watcom install (external to repo): honour %WATCOM%, else the home-dir default.
 WATCOM = Path(os.environ.get("WATCOM") or Path.home() / "Documents" / "WATCOM_9.5_series" / "WATCOM_9.5a")
 EXE_DIR = ROOT / "workspace" / "fd2_build" / "exe"   # isolated; NOT tests/OUT
-OUT = EXE_DIR / "out"
-OBJ = OUT / "obj"
 DOSBOX = "dosbox-x"
 
 # Compile flags -- ABI-identical to the original FD2 settings. -3s = 386
@@ -112,13 +110,15 @@ def src_obj_list():
     return items
 
 
-def gen_lnk(src_list, with_map=False):
+def gen_lnk(src_list, with_map=False, extra_objs=()):
     """src-only wlink directive: every src .obj (main first) + ailv3.lib + CRT.
     with_map appends `option map` so wlink also emits a symbol map (BSS/COMDEF
-    layout inspection; emit-pipeline rule E-8b)."""
+    layout inspection; emit-pipeline rule E-8b). extra_objs are file names in the
+    root of the output directory (drive E:), linked after the src objects."""
     ordered = sorted(src_list, key=lambda t: t[1] != MAIN_OBJ)
     L = ["system dos4g", r"name E:\out\FD2.EXE"]
     L += [r"file E:\out\obj\%s.obj" % obj for _, obj in ordered]
+    L += [r"file E:\%s" % name for name in extra_objs]
     L.append("library %s" % AIL_LIB)
     L += ["library %s" % lib for lib in CRT_LIBS]
     if with_map:
@@ -140,8 +140,8 @@ def gen_build_bat(src_list):
     return "\n".join(L) + "\n"
 
 
-def gen_conf():
-    """Independent DOSBox conf: C:=src, D:=Watcom, E:=our isolated EXE_DIR,
+def gen_conf(exe_dir=EXE_DIR, cf=CF):
+    """Independent DOSBox conf: C:=src, D:=Watcom, E:=our isolated exe_dir,
     F:=libs. Autoexec sets the env + CF and runs our src-only build.bat."""
     lines = [
         "[sdl]", "output=surface",
@@ -153,7 +153,7 @@ def gen_conf():
         "[dos]", "network redirector=false",
         "[autoexec]",
         'mount C "%s"' % str(SRC),
-        'mount E "%s"' % str(EXE_DIR),
+        'mount E "%s"' % str(exe_dir),
         'mount D "%s"' % str(WATCOM),
         'mount F "%s"' % str(LIBS),
         "C:",
@@ -162,7 +162,7 @@ def gen_conf():
         "set WATCOM=D:\\",
         "set PATH=Z:\\;D:\\BIN;D:\\BINB",
         "set INCLUDE=D:\\H",
-        "set WCC386=" + CF,
+        "set WCC386=" + cf,
         r"E:\build.bat",
     ]
     return "\n".join(lines) + "\n"
@@ -178,40 +178,40 @@ def parse_undefined(txt):
     return sorted(syms)
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--timeout", type=int, default=300,
-                    help="backstop seconds to wait for build.done")
-    ap.add_argument("--map", action="store_true",
-                    help="also emit a wlink symbol map (out/fd2.map) for BSS/COMDEF "
-                         "layout inspection (emit-pipeline rule E-8b)")
-    args = ap.parse_args()
-
+def build(exe_dir=EXE_DIR, extra_cf="", extra_objs=(), with_map=False, timeout=300):
+    """Compile src/ and link exe_dir/out/FD2.EXE; 0 iff it was produced with 0 undefined
+    symbols. The production build is build(EXE_DIR). A variant (tools/wgd/covbuild.py) gets its
+    own exe_dir, extra_cf appended to CF, and extra_objs: .obj files it already placed in the
+    root of exe_dir, linked after the src objects."""
+    out = exe_dir / "out"
+    obj_dir = out / "obj"
+    cf = CF + " " + extra_cf if extra_cf else CF
     if not (LIBS / "ailv3" / "ailv3.lib").is_file():
         raise SystemExit("missing libs/ailv3/ailv3.lib")
-    OBJ.mkdir(parents=True, exist_ok=True)
+    obj_dir.mkdir(parents=True, exist_ok=True)
     src_list = src_obj_list()
 
-    io.open(EXE_DIR / "fd2.lnk", "w", encoding="latin-1", newline="\n").write(gen_lnk(src_list, args.map))
-    io.open(EXE_DIR / "build.bat", "w", encoding="latin-1", newline="\r\n").write(gen_build_bat(src_list))
-    conf = EXE_DIR / "fd2build.conf"
-    io.open(conf, "w", encoding="latin-1", newline="\n").write(gen_conf())
+    io.open(exe_dir / "fd2.lnk", "w", encoding="latin-1", newline="\n").write(
+        gen_lnk(src_list, with_map, extra_objs))
+    io.open(exe_dir / "build.bat", "w", encoding="latin-1", newline="\r\n").write(gen_build_bat(src_list))
+    conf = exe_dir / "fd2build.conf"
+    io.open(conf, "w", encoding="latin-1", newline="\n").write(gen_conf(exe_dir, cf))
 
-    exe, done, bout, mp = OUT / "FD2.EXE", OUT / "build.done", OUT / "build.out", OUT / "fd2.map"
+    exe, done, bout, mp = out / "FD2.EXE", out / "build.done", out / "build.out", out / "fd2.map"
     for f in (exe, done, bout, mp):
         if f.exists():
             f.unlink()
-    if OBJ.is_dir():
+    if obj_dir.is_dir():
         # case-insensitive FS: a single .obj suffix check (globbing *.obj AND
         # *.OBJ would list each file twice on Windows -> double-unlink crash).
-        for p in OBJ.iterdir():
+        for p in obj_dir.iterdir():
             if p.is_file() and p.suffix.lower() == ".obj":
                 p.unlink()
 
-    print("[build_fd2] compiling %d src .obj + linking -> %s" % (len(src_list), OUT))
+    print("[build_fd2] compiling %d src .obj + linking -> %s" % (len(src_list), out))
     proc = subprocess.Popen([DOSBOX, "-silent", "-conf", str(conf)])
     t0 = time.time()
-    while time.time() - t0 < args.timeout:
+    while time.time() - t0 < timeout:
         if done.exists() or proc.poll() is not None:
             break
         time.sleep(1)
@@ -235,9 +235,20 @@ def main():
         print("  ", s)
     if len(syms) > 40:
         print("  ... (%d more)" % (len(syms) - 40))
-    if args.map:
+    if with_map:
         print("===== map: %s =====" % (mp if mp.exists() else "NOT PRODUCED"))
     return 0 if (exe_ok and not syms) else 1
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--timeout", type=int, default=300,
+                    help="backstop seconds to wait for build.done")
+    ap.add_argument("--map", action="store_true",
+                    help="also emit a wlink symbol map (out/fd2.map) for BSS/COMDEF "
+                         "layout inspection (emit-pipeline rule E-8b)")
+    args = ap.parse_args()
+    return build(EXE_DIR, with_map=args.map, timeout=args.timeout)
 
 
 if __name__ == "__main__":

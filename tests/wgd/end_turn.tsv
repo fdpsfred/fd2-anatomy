@@ -1,0 +1,35 @@
+# 'end turn only' battle cases (tools/wgd/endturn.py): chapter, corner, turns, note
+# Decided from one original run per chapter (endturn.py probe, corner nw, 20 turns, fixed 20000 turbo):
+# every turn advanced; a chapter whose party is wiped out runs until the end turn after which the
+# checkpoint shows the title menu (runtime_char pointer on the title attract's 0xA0 block), the
+# others stop at 20 turns with the battle still going.
+1	nw	5	party wiped out in the enemy phase of turn 5
+2	nw	20	battle still going after 20 turns
+3	nw	20	battle still going after 20 turns
+4	nw	7	party wiped out in the enemy phase of turn 7
+5	nw	20	battle still going after 20 turns
+6	nw	20	battle still going after 20 turns
+7	nw	20	battle still going after 20 turns
+8	nw	20	battle still going after 20 turns
+9	nw	20	battle still going after 20 turns
+10	nw	20	battle still going after 20 turns
+11	nw	20	battle still going after 20 turns
+12	nw	7	party wiped out in the enemy phase of turn 7
+13	nw	8	party wiped out in the enemy phase of turn 8
+14	nw	20	battle still going after 20 turns
+15	nw	13	party wiped out in the enemy phase of turn 13
+16	nw	5	party wiped out in the enemy phase of turn 5
+17	nw	20	battle still going after 20 turns
+18	nw	4	party wiped out in the enemy phase of turn 4
+19	nw	20	battle still going after 20 turns
+20	nw	8	party wiped out in the enemy phase of turn 8
+21	nw	5	party wiped out in the enemy phase of turn 5
+22	nw	9	party wiped out in the enemy phase of turn 9
+23	nw	19	party wiped out in the enemy phase of turn 19
+24	nw	5	party wiped out in the enemy phase of turn 5
+25	nw	6	party wiped out in the enemy phase of turn 6
+26	nw	3	party wiped out in the enemy phase of turn 3
+27	nw	20	battle still going after 20 turns
+28	nw	20	battle still going after 20 turns
+29	nw	20	battle still going after 20 turns
+30	nw	20	battle still going after 20 turns

@@ -117,6 +117,14 @@ runtime_char）。決定論靠虛擬時鐘（replay 下 `BIOS_TICK_*` 改成每�
   `fd2_recompute_runtime_char_total_stats`、`fd2_load_chapter_battle_data`）在原版 asm 裡都不寫這段，
   CH01 戰場上 4 筆的這 5 個 byte 與按 START 前完全相同，是堆積殘值（`fd2_load_chapter_battle_data` 把整筆
   複製進 runtime_char 後，這段在 runtime_char 那邊會被覆寫）。
+- **戰敗後的標題主選單**：`fd2_title_attract_and_main_menu` 把 runtime_char 指標換成自己的 `malloc(0xA0)`
+  （0x1FA78），之後不寫入，戰場人數與回合數、play-active 旗標也保留戰敗前的值。所以 runtime_char 區塊要以
+  堆積區塊的可用長度為上限讀取（Watcom CLIB3S `__MemAllocator` 寫在區塊前 4 byte 的大小欄位，兩邊連結同一個
+  程式庫物件）；這 0xA0 byte 是堆積殘值，兩邊的堆積配置不同而內容不同，依例外紀錄
+  `rebuild_info/records/exceptions/title-attract-runtime-char.md` 不比對。
+- **靜置窗口的長度**：檢查點要在窗口內拍到至少兩張相同狀態的快照才判定，而 DOSBox-X 的 autosave 最快每秒
+  一張、turbo 下模擬時間跑得比牆鐘快數倍。200 tick 的窗口在 `fixed 20000` turbo 下大多只拍到一張或一張都
+  沒拍到，500 tick 通常有數張。
 - **兩邊快照的讀法**：重建版沒有獨立的 FAR_DATA（亂數種子在 DGROUP 內），CONST 字串排列也與原版不同，
   原版的 DGROUP 錨點不能用。整局差分對兩邊用同一種讀法：以跑的那支 EXE 的每個 LE 物件初始內容取多組
   64 byte 簽章，在 RAM 中投票定出物件位置（被改寫或含 fixup 的段落自然落選）；符號位置原版依
@@ -128,7 +136,8 @@ runtime_char）。決定論靠虛擬時鐘（replay 下 `BIOS_TICK_*` 改成每�
 header 欄位順序是契約。
 
 **實跑**：整局差分（同一存檔與排程餵兩邊、依已讀鍵數對齊檢查點、回報第一個不一致的檢查點與欄位、快照保存
-規則）見 `tools/wgd/_index.md`；`tools/fd2_diff/`（`run_original.py` 以送鍵 TSR 驅動原版並保留全部快照、
+規則、戰場案例、涵蓋率與依涵蓋名單挑出最短的案例集合）見 `tools/wgd/_index.md`，案例與涵蓋名單見
+`tests/wgd/_index.md`；`tools/fd2_diff/`（`run_original.py` 以送鍵 TSR 驅動原版並保留全部快照、
 `extract_state.py` 讀狀態全域與堆積區塊、`verify_battle_saves.py` 對 30 章戰場起點存檔做原版／重建版雙邊
 載入比對，結果見 `tests/saves/_index.md`）。
 

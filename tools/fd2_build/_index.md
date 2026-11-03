@@ -8,7 +8,7 @@
 
 | 檔案 | 用途 |
 |---|---|
-| `build_fd2.py` | **正式 FD2.EXE 建置（零 `tests/` 依賴，完全自包含）**：自掃 `src/*.c` 編譯（`life/main.c` **不帶** `-Dmain`，進入點保持 `main`）+ link，輸出 `workspace/fd2_build/exe/out/FD2.EXE`。CF、mount、obj 命名規則（leaf stem 去底線取 8；唯一 curated 例外 `life/main.c -> lifemain`）、`fd2.lnk` 格式全部定義在自身，**不讀 `tests/` 任何檔**。CF 比 test build 少 `-i=E:\include`（那是 test fixture override 目錄，正式 build 不該見）。不編/不跑 test、不碰 `tests/OUT`。確定性建置（同設定 byte-identical）。退出碼 0 = EXE 產出且 0 undefined。 |
+| `build_fd2.py` | **正式 FD2.EXE 建置（零 `tests/` 依賴，完全自包含）**：自掃 `src/*.c` 編譯（`life/main.c` **不帶** `-Dmain`，進入點保持 `main`）+ link，輸出 `workspace/fd2_build/exe/out/FD2.EXE`。CF、mount、obj 命名規則（leaf stem 去底線取 8；唯一 curated 例外 `life/main.c -> lifemain`）、`fd2.lnk` 格式全部定義在自身，**不讀 `tests/` 任何檔**。CF 比 test build 少 `-i=E:\include`（那是 test fixture override 目錄，正式 build 不該見）。不編/不跑 test、不碰 `tests/OUT`。確定性建置（同設定 byte-identical）。退出碼 0 = EXE 產出且 0 undefined。同一套建置以 `build()` 提供給變體使用：指定輸出目錄、附加到 CF 的編譯旗標、連結在 src 之後的額外 .obj（`tools/wgd/covbuild.py` 的涵蓋率版）。 |
 | `analyze_undefined.py` | 把 `build_fd2.py` 輸出（`workspace/fd2_build/exe/out/build.out`）的 undefined 分類（vendor libc/math、`data_fd2_*`、`fd2_*`、`crt_*/AIL_*`、plain-named）並帶「誰引用」脈絡（home-file 提示）；對帳 `workspace/data_emit/worklist.tsv`，輸出 `workspace/fd2_build/game_worklist.tsv`。0 undefined 時為空。 |
 
 ## 跑法

@@ -155,6 +155,18 @@ UTF-8、tab 分隔，第一行是欄名 `key class target basis judge note range
 
 缺陷寫成 `undef:<M: key>`、`long:<M: key>`、`cross:<M: key>` 或 `mid:<位址>:<標籤>`（意思見 `tools/data_rollcall/_index.md`）；依據的寫法同 `data/`。
 
+整局差分（`tools/wgd/`）中不算遊戲狀態的堆積區塊另加一節表格，比對工具逐列套用：
+
+```
+## 整局差分
+
+| 區塊 | 條件 |
+| --- | --- |
+| RUNCHAR | `RUNCHAR_ALLOC=0xA0` |
+```
+
+區塊是 `tools/wgd/snapshot.py` 的區塊名稱（`BLOCKS`）；條件是以空白分隔的 `欄位=值`，欄位是該檔的純量（`SCALARS`）或衍生欄位（`DERIVED`）。兩邊的狀態都符合全部條件的檢查點不比對該區塊，比對結果會列出套用了哪一份紀錄。
+
 組語逐條比對的例外不在這裡，維持在 `tests/asm_align/flow_exceptions.tsv`。
 
 ## requests/<編號>-<主題>.md：詞彙補充請求

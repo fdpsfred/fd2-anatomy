@@ -123,7 +123,8 @@ def run(run_dir: Path, exe: Path, sav: Path, sched: keyinj.Schedule, *, cycles: 
                 ent = {"snap": dst.name, "t": round(time.time() - start, 1)}
                 try:
                     b = snapshot.bda(snapshot.guest_ram(dst))
-                    ent.update(keys_read=b["keys_read"], tick=b["tick"])
+                    ent.update(keys_read=b["keys_read"], tick=b["tick"],
+                               last_read_tick=b["last_read_tick"])
                 except Exception as e:              # caught mid-write
                     ent["error"] = str(e)[:80]
                 snaps.append(ent)

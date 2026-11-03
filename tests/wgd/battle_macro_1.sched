@@ -1,0 +1,43 @@
+# random battle menu macro (tools/wgd/macro.py --seed 1 --keys 2000)
+gap=1 rest=500
++60 esc*6 +36 up +18 enter
++500 esc enter up enter up enter right enter g*40 esc esc
++500 esc enter right down up enter up enter right enter g*40 esc esc
++500 esc enter up right left down enter left enter enter up enter g*40 esc esc
++500 esc enter enter up enter up right enter g*40 esc esc
++500 esc enter right enter right enter up down enter down enter g*40 esc esc
++500 esc enter down down enter right enter up enter up enter g*40 esc esc
++500 esc enter left enter up enter right enter g*40 esc esc
++500 esc enter down left left right enter down enter right up enter g*40 esc esc
++500 esc enter down right right enter left enter down enter enter g*40 esc esc
++500 esc enter up down right enter up enter up right enter g*40 esc esc
++500 esc enter enter up enter right down enter g*40 esc esc
++500 esc enter down enter down enter enter g*40 esc esc
++500 esc enter down right left left enter up enter up enter g*40 esc esc
++500 esc enter down down right enter down enter left enter g*40 esc esc
++500 esc enter down right right left enter up enter enter g*40 esc esc
++500 esc enter left right up down enter left enter up up enter left up enter g*40 esc esc
++500 esc enter enter up enter enter g*40 esc esc
++500 esc enter up left down enter up enter down left enter g*40 esc esc
++500 esc enter up down enter up enter down left enter g*40 esc esc
++500 esc enter right left enter up enter enter g*40 esc esc
++500 esc enter enter up enter right enter g*40 esc esc
++500 esc enter left enter up enter down right enter g*40 esc esc
++500 esc enter enter up enter down enter g*40 esc esc
++500 esc enter enter right enter enter right enter g*40 esc esc
++500 esc enter down right down up enter up enter left right enter g*40 esc esc
++500 esc enter enter right enter*3 g*40 esc esc
++500 esc enter enter up enter enter g*40 esc esc
++500 esc enter left down enter up enter down enter g*40 esc esc
++500 esc enter enter left enter enter down right enter g*40 esc esc
++500 esc enter up enter up enter up enter g*40 esc esc
++500 esc enter right enter left enter up enter right left enter g*40 esc esc
++500 esc enter right up left right enter down enter enter g*40 esc esc
++500 esc enter down enter down enter down left enter g*40 esc esc
++500 esc enter down left up enter down enter left right enter g*40 esc esc
++500 esc enter down up*3 enter up enter enter g*40 esc esc
++500 esc enter down left*3 enter up enter up enter g*40 esc esc
++500 esc enter down right enter up enter up left enter g*40 esc esc
++500 esc enter enter up enter down enter g*40 esc esc
++500 esc enter left enter up enter right up enter g*40 esc esc
++500 g

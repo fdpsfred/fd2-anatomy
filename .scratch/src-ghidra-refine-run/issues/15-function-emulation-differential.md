@@ -22,4 +22,4 @@ Blocked by: 02
 
 ## Comments
 
-- 第 10 張交接：試做的 `tools/src_ghidra_refine/proto_snapshot.py` 以 autotype 參數呼叫 `tools/fd2_diff/run_original.py`，已與它目前的送鍵 TSR 介面不相容。正式版拍兩邊快照時改用 `tools/wgd/dosrun.py`（固定 cycles、送鍵 TSR，原版與重建版都只替換 FD2.EXE；讀檔序列見 `tests/wgd/ch01_end_turn.sched` 開頭），快照讀法可用 `tools/wgd/snapshot.py`（以跑的那支 EXE 定位 LE 物件、原版依 `globals.h`、重建版依 wlink map）。
+- 第 10 張交接：試做的 `tools/src_ghidra_refine/proto_snapshot.py` 以 autotype 參數呼叫 `tools/fd2_diff/run_original.py`，已與它目前的送鍵 TSR 介面不相容。正式版拍兩邊快照時改用 `tools/wgd/dosrun.py`（固定 cycles、送鍵 TSR，原版與重建版都只替換 FD2.EXE；讀檔序列見 `tools/wgd/macro.py` 的 `LOAD`），快照讀法可用 `tools/wgd/snapshot.py`（以跑的那支 EXE 定位 LE 物件、原版依 `globals.h`、重建版依 wlink map）。

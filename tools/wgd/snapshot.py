@@ -31,7 +31,7 @@ VRAM_SIZE = 2 << 20             # DOSBox-X default vmemsize (2 MB), the tail of 
 # BIOS data area (public PC BIOS layout) and the injector's words (keyinj.S)
 BDA_TICK = 0x46C
 BDA_BUF_START, BDA_BUF_END = 0x480, 0x482
-BDA_KEYS_READ, BDA_LOG_SEG, BDA_LOG_COUNT = 0x4F0, 0x4F2, 0x4F4
+BDA_KEYS_READ, BDA_LOG_SEG, BDA_LOG_COUNT, BDA_LAST_READ = 0x4F0, 0x4F2, 0x4F4, 0x4F6
 
 SIG_LEN, SIG_STEP = 64, 0x100
 
@@ -51,7 +51,8 @@ def bda(ram: bytes) -> dict:
     u16 = lambda a: struct.unpack_from("<H", ram, a)[0]
     return {"tick": struct.unpack_from("<I", ram, BDA_TICK)[0], "keys_read": u16(BDA_KEYS_READ),
             "log_seg": u16(BDA_LOG_SEG), "log_count": u16(BDA_LOG_COUNT),
-            "buf_lo": u16(BDA_BUF_START), "buf_hi": u16(BDA_BUF_END)}
+            "buf_lo": u16(BDA_BUF_START), "buf_hi": u16(BDA_BUF_END),
+            "last_read_tick": struct.unpack_from("<I", ram, BDA_LAST_READ)[0]}
 
 
 def keylog(ram: bytes, log_off: int) -> bytes:
@@ -245,6 +246,10 @@ POINTERS = {"RUNCHAR": "data_fd2_battle_runtime_char_array_ptr",
             "TILEMAP": "data_fd2_battle_tile_map_ptr"}
 BLOCKS = list(POINTERS)
 NAMES = SCALARS + list(POINTERS.values())
+# Read from the heap rather than from a global: the usable length of the block the runtime_char
+# pointer points to (heap_size), 0 when the pointer is 0. Compared like a scalar.
+RUNCHAR_ALLOC = "RUNCHAR_ALLOC"
+DERIVED = [RUNCHAR_ALLOC]
 
 RUNTIME_CHAR_SIZE = 0x50        # sizeof(runtime_char), src/include/types.h
 
@@ -261,15 +266,32 @@ def malloc_len(pointer: str, src: Path = SRC) -> int:
     return hits.pop()
 
 
-def fdfield_entry_len(fdfield: bytes, index: int) -> int:
-    """Length of entry `index` of an LLLLLL archive (resource_info/overview.md): a 6-byte
-    signature, then u32 offsets whose last one is a sentinel, the first pointing just past the
-    table. 0 for an index the archive does not have."""
+def heap_size(ram: bytes, ptr: int) -> int:
+    """Usable length of the heap block malloc returned as `ptr`. Watcom CLIB3S __MemAllocator
+    (0x3D270, the same library object in the original and in the rebuild) keeps a block's size,
+    (request + 7) & ~3 but at least 12 and including the 4-byte size word, in that word, sets
+    its bit 0 while the block is in use, and returns the address just past the word."""
+    if ptr < 4 or ptr > len(ram):
+        raise ValueError("heap block 0x%X outside RAM" % ptr)
+    word = struct.unpack_from("<I", ram, ptr - 4)[0]
+    if not word & 1 or word < 12:
+        raise ValueError("no allocated heap block at 0x%X (size word 0x%X)" % (ptr, word))
+    return (word & ~1) - 4
+
+
+def fdfield_entry(fdfield: bytes, index: int) -> bytes:
+    """Entry `index` of an LLLLLL archive (resource_info/overview.md): a 6-byte signature, then
+    u32 offsets whose last one is a sentinel, the first pointing just past the table. Empty for
+    an index the archive does not have."""
     entries = (struct.unpack_from("<I", fdfield, 6)[0] - 6) // 4 - 1
     if not 0 <= index < entries:
-        return 0
+        return b""
     a, b = struct.unpack_from("<II", fdfield, index * 4 + 6)
-    return b - a
+    return fdfield[a:b]
+
+
+def fdfield_entry_len(fdfield: bytes, index: int) -> int:
+    return len(fdfield_entry(fdfield, index))
 
 
 class StateReader:
@@ -309,8 +331,14 @@ class StateReader:
         # The tile-event block is loaded from FDFIELD.DAT entry chapter_id * 3 + 1
         # (resource_info/fdfield.md) and allocated at exactly that entry's length.
         tileevt_len = fdfield_entry_len(self.fdfield, st[CHAPTER] * 3 + 1)
+        # The battle array is allocated at 0x1E00 bytes and holds the battle party count of
+        # units. Other code points the pointer at blocks of its own (the title attract's
+        # malloc(0xA0)) without touching the count, so never read past the allocation.
+        alloc = heap_size(ram, ptr["RUNCHAR"]) if ptr["RUNCHAR"] else 0
+        st[RUNCHAR_ALLOC] = alloc
         st.update({
-            "RUNCHAR": self.block(ram, ptr["RUNCHAR"], st[COUNT] * RUNTIME_CHAR_SIZE),
+            "RUNCHAR": self.block(ram, ptr["RUNCHAR"],
+                                  min(st[COUNT] * RUNTIME_CHAR_SIZE, alloc)),
             "ROSTER": self.block(ram, ptr["ROSTER"], self.roster_len),
             "TILEEVT": self.block(ram, ptr["TILEEVT"], tileevt_len),
             "CONSUMED": self.block(ram, ptr["CONSUMED"], self.consumed_len),

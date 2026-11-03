@@ -1,0 +1,17 @@
+# CH15 end turn only, 13 turns, cursor to the nw corner of the 50x50 map (tools/wgd/endturn.py)
+gap=1 rest=500
++60 esc*6 +36 up +18 enter
++500 up*49 left*49 enter down enter enter g*60
++500 up*49 left*49 enter down enter enter g*60
++500 up*49 left*49 enter down enter enter g*60
++500 up*49 left*49 enter down enter enter g*60
++500 up*49 left*49 enter down enter enter g*60
++500 up*49 left*49 enter down enter enter g*60
++500 up*49 left*49 enter down enter enter g*60
++500 up*49 left*49 enter down enter enter g*60
++500 up*49 left*49 enter down enter enter g*60
++500 up*49 left*49 enter down enter enter g*60
++500 up*49 left*49 enter down enter enter g*60
++500 up*49 left*49 enter down enter enter g*60
++500 up*49 left*49 enter down enter enter g*60
++500 g

@@ -21,6 +21,7 @@
 #   0040:00F0  keys read so far
 #   0040:00F2  segment of this TSR (the buffer log sits at the end of the .COM image)
 #   0040:00F4  buffer-log entries written
+#   0040:00F6  BIOS tick (dword) of the tick that saw the last key read
 #
 # Buffer log: on every tick whose buffer head/tail differ from the previous tick (sampled
 # before this tick's key goes in), one entry {u16 BIOS tick low word, u8 head, u8 tail} is
@@ -77,6 +78,10 @@ isr:
         cmp     ax, [slot]
         je      deliver                 # head still on its slot: discarded, type it again
         inc     word ptr es:[0xF0]      # read: the next entry becomes current
+        mov     ax, es:[0x6C]           # and the tick that saw it
+        mov     es:[0xF6], ax
+        mov     ax, es:[0x6E]
+        mov     es:[0xF8], ax
         add     word ptr [cur], 4
         dec     word ptr [left]
         jz      isr_done
@@ -156,6 +161,7 @@ install:
         mov     word ptr es:[0xF0], 0
         mov     es:[0xF2], cs
         mov     word ptr es:[0xF4], 0
+        mov     dword ptr es:[0xF6], 0
         sti
         mov     ax, [sched]             # the log starts right after the schedule
         shl     ax, 2

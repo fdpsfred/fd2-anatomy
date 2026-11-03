@@ -140,10 +140,11 @@ class Schedule(unittest.TestCase):
                 keyinj.parse(text)
 
     def test_acceptance_schedule(self):
-        # 8 load keys, then four turns of 5 end-turn keys and 60 G
-        s = keyinj.parse((REPO / "tests" / "wgd" / "ch01_end_turn.sched").read_text(encoding="utf-8"))
-        self.assertEqual(len(s.keys), 8 + 4 * 65)
-        self.assertEqual(s.checkpoints(), [8, 73, 138, 203, 268])
+        # CH01 end turn only: 8 load keys, then five turns of 23 Up, 23 Left (24 x 24 map),
+        # 4 end-turn keys and 60 G, then one closing G
+        s = keyinj.parse((REPO / "tests" / "wgd" / "end_turn" / "ch01.sched").read_text(encoding="utf-8"))
+        self.assertEqual(len(s.keys), 8 + 5 * 110 + 1)
+        self.assertEqual(s.checkpoints(), [8, 118, 228, 338, 448, 558, 559])
 
     def test_com_image(self):
         import capstone
@@ -303,6 +304,11 @@ class LiveRun(unittest.TestCase):
                 prev = at
                 k += fate == "read"
             self.assertEqual(k, len(sched.keys))
+            # the tick the injector stored for the last read is the log's tick of that read
+            # (the log keeps the low word), and it is the run's length
+            last_read = [at for _, fate, at in dl if fate == "read"][-1]
+            self.assertEqual(meta["done_tick"] & 0xFFFF, last_read, side)
+            self.assertEqual(meta["snapshots"][-1]["last_read_tick"], meta["done_tick"], side)
 
     def test_run_original(self):
         meta = LIVE["run_original"]
