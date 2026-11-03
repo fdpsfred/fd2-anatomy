@@ -23,7 +23,8 @@ framebuffer + 遊戲狀態，對照 golden 與 KB 推導的期望值。這是行
 
 `tests/saves/`：使用者的各章城鎮存檔（`town/`）與由它產生、經原版與重建版雙邊載入驗證的 30 章戰場起點存檔
 （`battle/`），是整局差分的起點。詳見 `tests/saves/_index.md`。整局差分（`tools/wgd/`）長期留存的按鍵排程在
-`tests/wgd/`，詳見 `tests/wgd/_index.md`。
+`tests/wgd/`，詳見 `tests/wgd/_index.md`。函式級模擬差分（`tools/emu/`）的驗收規格在 `tests/emu/`，詳見
+`tests/emu/_index.md`。
 
 ## 二、凍結 logic regression net（純計算地基）
 

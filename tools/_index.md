@@ -36,6 +36,7 @@ import shared lib、不依賴 `legacy/`。CLI 用法看 `python <script> --help`
 | `data_evidence/` | 資料證據清單：Ghidra script 列出已定義資料項目、全部標籤、指向非指令起點的非流程引用、全部 LE fixup 與記憶體區塊；`data_evidence.py` 重新收集 `evidence/`，把遊戲指令的直接存取、單一靜態位址的暫存器與 `LEA` 存取、取址的 fixup 立即數、其他函式的引用、沒有 fixup 支持的引用、資料中的指標對上所在的資料項目與位移，產生每個資料項目的存取摘要與每筆存取，不做任何歸類；`test_data_evidence.py` 對執行中的 Ghidra 實跑，以 `fd2_game_files/FD2.LE`、capstone 與 Ghidra 快照交叉比對（詳 `data_evidence/_index.md`）|
 | `data_rollcall/` | 資料點名：重新收集 `rollcall/` 與 `data_evidence/` 的事實，檢查 `rebuild_info/records/` 的 `data/` 紀錄與資料定義例外：每個資料標籤有歸宿（src/ 同名或紀錄的處置，且 Ghidra 已照做）、`DAT_` 位址與沒有 fixup 支持的引用都有紀錄、`fix_off32_` 封閉事實已刪除、資料定義沒有缺陷（超出項目、跨標籤、陣列中段標籤）或有例外、與逐筆歸類紀錄的重疊指向同一對象、不是封閉事實的直接位址都有紀錄；只點名，不填寫或判斷任何紀錄；`test_data_rollcall.py` 在模擬的 Ghidra 修改上以完整的測試紀錄與注入錯誤驗證，並以 `fd2_game_files/FD2.LE`、Ghidra 快照與 src/ 原文交叉比對（詳 `data_rollcall/_index.md`）|
 | `wgd/` | 整局差分：原版與重建版吃同一個存檔與按鍵排程，在靜置檢查點比對狀態。客體內送鍵 TSR（`keyinj.S`，邏輯按鍵流）與排程文法、DOSBox-X 執行器（silent、固定 cycles）、從跑的那支 EXE 定位 LE 物件並讀出亂數種子、章節、結束碼、狀態純量、全部 runtime_char 與已配置長度的堆積區塊（原版依 `globals.h`、重建版依 wlink map）、以已讀鍵數對齊檢查點並回報第一個不一致的檢查點與欄位、只保留第一個不一致點前後兩張快照、套用例外紀錄的整局差分表；戰場隨機選單巨集與「只按結束回合」排程產生器、涵蓋率版建置與從快照讀出進入過的函式、案例集執行與涵蓋名單、依涵蓋名單挑出總長度最短的案例集合；`test_wgd.py`、`test_cases.py` 實跑原版、重建版與涵蓋率版，以存檔本身、FDFIELD.DAT、Ghidra 快照、獨立 LE 解析器、EXE 原始 byte 與暴力搜尋交叉比對（詳 `wgd/_index.md`）|
+| `emu/` | 函式級模擬差分（第 2 層）：30 章戰場起點存檔兩邊各拍一張快照、以 fixup 投票定出物件基底並把 code 物件重定位後逐 byte 驗證；以符號化的規格在 Ghidra 模擬器中兩邊大量執行同一函式，記錄寫入最終值與 live-in，分成遊戲資料與其他，比對寫入、回傳值與 live-in 一致性，套用例外紀錄的暫存全域表；`test_emu.py` 實跑兩邊，以 `globals.h` 位址、wgd 讀出的種子、快照原值與單獨重跑交叉比對（詳 `emu/_index.md`）|
 
 ## 資料儲放慣例
 

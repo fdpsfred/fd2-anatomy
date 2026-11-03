@@ -20,3 +20,8 @@ Blocked by: 15
 - [ ] 通過自己的測試與嚴格 review，對應的 `_index.md` 與文件已更新
 
 依據：[spec](../spec.md)。
+
+## Comments
+
+- 第 15 張交接：快照轉模擬器輸入與重定位驗證可直接用 `tools/emu/layout.py`（`locate`），兩邊的符號表用 `tools/emu/symbols.py`（原版取自 `EmuSymbols.java`、重建版取自 map）；`tools/emu/EmuRun.java` 示範了不匯入重建版、在 FD2.LE 上灌整份 RAM 模擬的做法。「讀檔後待命」快照與 `emu.py snap` 拍的是同一個檢查點（`tools/wgd/macro.py` 的 `LOAD` 加靜置）；組語版建置要另外拍。
+

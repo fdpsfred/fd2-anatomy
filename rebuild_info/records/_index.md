@@ -167,6 +167,16 @@ UTF-8、tab 分隔，第一行是欄名 `key class target basis judge note range
 
 區塊是 `tools/wgd/snapshot.py` 的區塊名稱（`BLOCKS`），整塊不比對；寫成 `名稱[0xS:0xL-0xH]` 時只有每 S byte 一筆的第 L～H byte 不比對（例如 `ROSTER[0x50:0x00-0x04]` 是名單每筆的 +0～+4）。條件是以空白分隔的 `欄位=值`，欄位是該檔的純量（`SCALARS`）或衍生欄位（`DERIVED`），或 `CASE`（值是案例名稱，用在無法以遊戲狀態區分、只在特定路徑成立的例外）。兩邊的狀態都符合全部條件的檢查點套用該列，比對結果會列出套用了哪一份紀錄。
 
+函式級模擬差分（`tools/emu/`）中兩邊不同而不影響行為的暫存全域另加一節表格，比對工具對每個函式、每張快照都從寫入的比對中排除這些全域（live-in 照常檢查）：
+
+```
+## 函式級模擬差分
+
+| 全域 |
+| --- |
+| `data_fd2_battle_pathfind_step_stack` |
+```
+
 組語逐條比對的例外不在這裡，維持在 `tests/asm_align/flow_exceptions.tsv`。
 
 ## requests/<編號>-<主題>.md：詞彙補充請求
@@ -190,4 +200,4 @@ UTF-8、tab 分隔，第一行是欄名 `key class target basis judge note range
 
 ## emulation/<函式>.md：函式級模擬差分的輸入清單
 
-計算類函式的判斷者寫：每個輸入（參數、live-in 的記憶體與暫存器）與要取遍的值、亂數種子數、堆積擁有者與指標欄位、起始快照，以及兩邊不同而不影響行為的暫存全域例外與 asm 理由。
+計算類函式的判斷者寫：每個輸入（參數，以及會影響結果的全域）與要取遍的值、亂數種子數、堆積擁有者與指標欄位、起始快照，各附 asm 依據。檔案中第一個 ` ```emu ` 區塊是 `tools/emu/emu.py run` 讀的規格，寫法見 `tools/emu/_index.md`「規格」。兩邊不同而不影響行為的暫存全域寫成 `exceptions/` 的例外紀錄（`## 函式級模擬差分` 一節）。
