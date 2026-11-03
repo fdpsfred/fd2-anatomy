@@ -21,7 +21,7 @@ import shared lib、不依賴 `legacy/`。CLI 用法看 `python <script> --help`
 | `stkdiag/` | `__CHK` 堆疊探測診斷：產生取代 CLIB3S(stk) 的 STKDIAG.OBJ，Stack Overflow 時先印觸發函數位址與 ESP |
 | `oob_index_audit/` | `src/` 全域表越界索引靜態掃描：抓「編譯器折疊基底被 Ghidra 歸錯到前一個符號」而抄成越界索引的還原陷阱，`UNKNOWN_SIZE` 歸零即代表覆蓋無缺口（詳 `oob_index_audit/_index.md`）|
 | `fd2_play/` | 決定論 playthrough 整合測試工具：`build_replay.py` 編 FD2RP.EXE（src + `-DFD2_REPLAY`；`--cov` 為覆蓋率版）、`run_play`/`run_all` 跑 scenario、`compare`/`expect` 比對 framebuffer+state golden、`gen_scenario`/`sweep_chapters`/`st_dump`/`fb2png` 輔助（詳見 `fd2_play/_index.md`）|
-| `fd2_diff/` | 原版 vs 重建版 runtime 狀態差分 oracle：`run_original.py` 以 autotype 驅動未修改的原版 `FD2.EXE` 並定時拍 DOSBox-X 全機快照（附畫面 PNG；可指定 cycles、turbo，`--keep` 在程式結束後停在 DOS 提示）、`extract_state.py` 從快照（CONST 簽章定位 DGROUP）讀出 replay harness 用的 16-int32 狀態全域與戰鬥載入的堆積區塊、`verify_battle_saves.py` 對 30 章戰場起點存檔做雙邊載入逐 byte 比對、`make_pro_obj.py` 產 Watcom `-ep` 覆蓋率儀器 OBJ |
+| `fd2_diff/` | 原版 vs 重建版 runtime 狀態差分 oracle：`run_original.py` 以 `wgd/` 的送鍵 TSR 與執行器驅動未修改的原版 `FD2.EXE`，保留每張 DOSBox-X 全機快照與畫面 PNG（固定 cycles、預設 turbo，`--keep` 在程式結束後停在 DOS 提示）、`extract_state.py` 從快照（CONST 簽章定位 DGROUP）讀出 replay harness 用的 16-int32 狀態全域與戰鬥載入的堆積區塊、`verify_battle_saves.py` 對 30 章戰場起點存檔做雙邊載入逐 byte 比對、`make_pro_obj.py` 產 Watcom `-ep` 覆蓋率儀器 OBJ |
 | `kb_overhaul/` | KB 翻新用產生器：`gen_ch_encounters` / `gen_ch_section3` / `gen_ch_shops` 由 byte-verified FDFIELD 表產各章 §敵人·寶物·商店、`rebase_row_addr` 跨版本資料表位址 rebase |
 | `growth_table/` | 由 FD2.LE 角色基礎／成長／轉職表推導每級 HP/MP/AP/DP/DX，`gen_growth`＋`build_page` 產自足互動網頁「角色屬性數值比較」（三分頁：屬性排名／成長曲線比較／角色明細），發佈到 GitHub Pages（`docs/`）；詳 `growth_table/_index.md` |
 | `proper_noun_inventory/` | 遊戲專有名詞識別字盤點：由 FDTXT.DAT 解出全部名稱表、與知識庫逐筆比對、與人工撰寫的識別字表合併並機械點名，產出 `assets/proper_nouns.md`（詳 `proper_noun_inventory/_index.md`）|
@@ -35,6 +35,7 @@ import shared lib、不依賴 `legacy/`。CLI 用法看 `python <script> --help`
 | `rollcall/` | 判斷者紀錄的點名：重新收集 `evidence/` 與 Ghidra script 的指令事實（全部指令起點、函式本體的流程、把堆疊位址複製到其他暫存器的指令），每次即時算出封閉事實，檢查 `rebuild_info/records/` 的逐筆歸類（不得含封閉事實、`named_const` 的反引號識別字要在 header）、函式層級判斷、堆疊位址複製都被引用、靜態 review 涵蓋本體每條指令，`--complete` 要求每個函式都有紀錄，並列出每個共用尾段是否只有封閉事實；只點名，不填寫或判斷任何紀錄；`test_rollcall.py` 對執行中的 Ghidra 實跑，以試做的判斷者紀錄注入錯誤，並以 capstone 反組譯 `fd2_game_files/FD2.LE` 交叉比對（詳 `rollcall/_index.md`）|
 | `data_evidence/` | 資料證據清單：Ghidra script 列出已定義資料項目、全部標籤、指向非指令起點的非流程引用、全部 LE fixup 與記憶體區塊；`data_evidence.py` 重新收集 `evidence/`，把遊戲指令的直接存取、單一靜態位址的暫存器與 `LEA` 存取、取址的 fixup 立即數、其他函式的引用、沒有 fixup 支持的引用、資料中的指標對上所在的資料項目與位移，產生每個資料項目的存取摘要與每筆存取，不做任何歸類；`test_data_evidence.py` 對執行中的 Ghidra 實跑，以 `fd2_game_files/FD2.LE`、capstone 與 Ghidra 快照交叉比對（詳 `data_evidence/_index.md`）|
 | `data_rollcall/` | 資料點名：重新收集 `rollcall/` 與 `data_evidence/` 的事實，檢查 `rebuild_info/records/` 的 `data/` 紀錄與資料定義例外：每個資料標籤有歸宿（src/ 同名或紀錄的處置，且 Ghidra 已照做）、`DAT_` 位址與沒有 fixup 支持的引用都有紀錄、`fix_off32_` 封閉事實已刪除、資料定義沒有缺陷（超出項目、跨標籤、陣列中段標籤）或有例外、與逐筆歸類紀錄的重疊指向同一對象、不是封閉事實的直接位址都有紀錄；只點名，不填寫或判斷任何紀錄；`test_data_rollcall.py` 在模擬的 Ghidra 修改上以完整的測試紀錄與注入錯誤驗證，並以 `fd2_game_files/FD2.LE`、Ghidra 快照與 src/ 原文交叉比對（詳 `data_rollcall/_index.md`）|
+| `wgd/` | 整局差分：原版與重建版吃同一個存檔與按鍵排程，在靜置檢查點比對狀態。客體內送鍵 TSR（`keyinj.S`，邏輯按鍵流）與排程文法、DOSBox-X 執行器（silent、固定 cycles）、從跑的那支 EXE 定位 LE 物件並讀出亂數種子、章節、結束碼、狀態純量、全部 runtime_char 與已配置長度的堆積區塊（原版依 `globals.h`、重建版依 wlink map）、以已讀鍵數對齊檢查點並回報第一個不一致的檢查點與欄位、只保留第一個不一致點前後兩張快照；`test_wgd.py` 實跑原版與重建版，以存檔本身、FDFIELD.DAT、Ghidra 快照與獨立 LE 解析器交叉比對（詳 `wgd/_index.md`）|
 
 ## 資料儲放慣例
 

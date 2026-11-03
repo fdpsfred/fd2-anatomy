@@ -7,9 +7,10 @@ the game's chapter_id is NN - 1):
 
   rebuild   replay build: title -> 3rd menu entry (load the battle save)
             -> UNTILMAIN -> CAP (ST header + runtime_char) + DUMPMEM
-  original  run_original.py: autotype Enter (skip the attract) + Down Down
-            + Enter, periodic save-state snapshots; the last snapshot is read
-            with extract_state.py (DGROUP globals + heap blocks)
+  original  run_original.py: the key injector types Esc x6 (skip the intro),
+            Up (START wraps to the 3rd entry), Enter; periodic save-state
+            snapshots; the last snapshot is read with extract_state.py
+            (DGROUP globals + heap blocks)
 
 Checks:
   header   the 14 ST header globals except rng_seed (the replay build pins the
@@ -42,6 +43,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(ROOT / "tools" / "fd2_play"))
 import extract_state as es   # noqa: E402
 import run_original as ro    # noqa: E402
+import snapshot              # noqa: E402  (tools/wgd, path set by run_original)
 import gen_scenario as gs    # noqa: E402
 
 OUT = ROOT / "workspace" / "fd2_diff" / "battle_saves"
@@ -54,7 +56,9 @@ SAVE_SPANS = {"TILEEVT": (0x0000, 0x8A3), "ROSTER": (0x08A3, 0xA00),
               "RUNCHAR": (0x12A3, None), "CONSUMED": (0x30A3, 0x20)}
 OFF_UNITS = 0x30C4
 
-ORIG_KEYS = ["enter", "down", "down", "enter"]   # skip attract, 3rd entry, load
+# Esc skips the intro wherever it is read (the title menu ignores the rest), Up wraps the
+# cursor from START to the third entry, Enter loads (tools/wgd/keyinj.py schedule syntax)
+ORIG_SCHED = "gap=9 rest=100 +60 esc*6 up enter"
 
 
 def run_rebuild(chapter_no, sav):
@@ -80,29 +84,26 @@ def read_original(snap):
     mem = zipfile.ZipFile(snap).read("Memory")
     dbase, vals = es.extract(snap)
     return {"hdr": [v for _, v in vals], "blocks": es.heap_blocks(mem, dbase),
-            "fb": ro.snapshot_screen(snap)}
+            "fb": snapshot.screen(snap)}
 
 
 def run_orig(chapter_no, sav):
     out = "verify_ch%02d" % chapter_no
-    subprocess.run([sys.executable, str(ROOT / "tools/fd2_diff/run_original.py"),
-                    "--sav", str(sav), "--out", out, "--keys"] + ORIG_KEYS +
-                   ["--wait", "15", "--pace", "3", "--interval", "3", "--run", "45"],
-                   capture_output=True, text=True)
+    ro.run(sav, out, ORIG_SCHED)
     return pick_snapshots(ORIG_RUN / out)
 
 
 def pick_snapshots(run_dir):
-    """The last snapshot and one taken at least one autosave interval before
-    it (run_original.py may copy the same slot file twice while DOSBox-X is
-    still writing it, so the immediately preceding copy can be the same
-    moment)."""
+    """The last snapshot and the latest earlier one at another emulated moment,
+    both taken after every key was read (two copies of one moment can carry
+    the same BIOS tick)."""
     run = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
-    snaps = [s for s in run["snapshots"] if "screen_error" not in s]
+    snaps = [s for s in run["snapshots"]
+             if "error" not in s and "screen_error" not in s and s["keys_read"] == run["keys"]]
     if not snaps:
         return None, None
     last = snaps[-1]
-    earlier = [s for s in snaps if s["t"] <= last["t"] - run["interval"]]
+    earlier = [s for s in snaps if s["tick"] < last["tick"]]
     if not earlier:
         return None, None
     return (read_original(run_dir / "snap" / last["snap"]),
@@ -110,11 +111,8 @@ def pick_snapshots(run_dir):
 
 
 def save_side_by_side(a, b, path):
-    from PIL import Image
-    m = Image.new("L", (640, 200))
-    m.paste(Image.frombytes("L", (320, 200), a), (0, 0))
-    m.paste(Image.frombytes("L", (320, 200), b), (320, 0))
-    m.save(path)
+    rows = b"".join(a[y * 320:(y + 1) * 320] + b[y * 320:(y + 1) * 320] for y in range(200))
+    snapshot.write_png(rows, 640, 200, path)
 
 
 def verify(chapter_no, sav):

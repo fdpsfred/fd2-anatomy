@@ -14,8 +14,8 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "tools" / "fd2_diff"))
-import run_original as ro           # noqa: E402
+sys.path.insert(0, str(ROOT / "tools" / "wgd"))
+import snapshot                     # noqa: E402
 
 BASE = ROOT / "workspace" / "src_ghidra_refine" / "stall"
 
@@ -29,7 +29,7 @@ def main():
         if "bios_tick" not in s or s["bios_tick"] in seen:
             continue
         try:
-            px = ro.snapshot_screen(BASE / tag / "snap" / s["snap"])
+            px = snapshot.screen(BASE / tag / "snap" / s["snap"])
         except Exception:
             continue
         seen.add(s["bios_tick"])

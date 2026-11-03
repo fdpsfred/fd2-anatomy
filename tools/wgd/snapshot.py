@@ -1,0 +1,328 @@
+"""snapshot.py -- read the game state out of a DOSBox-X save-state, for the original FD2.EXE and
+for a rebuild, the same way.
+
+Guest memory: the save-state's 'Memory' component is a header, then the guest RAM
+(pages x 4096), one 4-byte MemHandle per page and a 0x40000-byte page-handler index
+(DOSBox-X SerializeMemory::getBytes, src/hardware/memory.cpp); the header is whatever is left.
+The RAM size is the [dosbox] memsize that dosrun.py writes into every run's configuration.
+
+Where things are: the game runs under DOS/4GW flat and unpaged, so a linear address is a
+physical one. Each LE object is found in RAM per run by 64-byte signatures of the object's
+initial bytes read from the very EXE that ran (only file-backed, non-repetitive stretches;
+stretches the game has changed, or that carry fixups, simply miss); the signatures must vote
+for one placement. A symbol is (object, offset): for the original from the link vaddr in its
+src/include/globals.h declaration, for a rebuild from its wlink map. Heap blocks are read
+through pointer globals; a pointer's value is the block's physical address.
+"""
+from __future__ import annotations
+
+import re
+import struct
+import zipfile
+from dataclasses import dataclass
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+GLOBALS_H = REPO / "src" / "include" / "globals.h"
+SRC = REPO / "src"
+MEMSIZE_MB = 16                 # [dosbox] memsize written by dosrun.py
+VRAM_SIZE = 2 << 20             # DOSBox-X default vmemsize (2 MB), the tail of the 'Vga' component
+
+# BIOS data area (public PC BIOS layout) and the injector's words (keyinj.S)
+BDA_TICK = 0x46C
+BDA_BUF_START, BDA_BUF_END = 0x480, 0x482
+BDA_KEYS_READ, BDA_LOG_SEG, BDA_LOG_COUNT = 0x4F0, 0x4F2, 0x4F4
+
+SIG_LEN, SIG_STEP = 64, 0x100
+
+
+# --- guest memory ----------------------------------------------------------------------------
+
+def guest_ram(sav: Path) -> bytes:
+    mem = zipfile.ZipFile(sav).read("Memory")
+    ram = MEMSIZE_MB << 20
+    header = len(mem) - ram - (ram // 4096) * 4 - 0x40000
+    if header < 0:
+        raise ValueError("Memory component smaller than %d MB of RAM" % MEMSIZE_MB)
+    return mem[header:header + ram]
+
+
+def bda(ram: bytes) -> dict:
+    u16 = lambda a: struct.unpack_from("<H", ram, a)[0]
+    return {"tick": struct.unpack_from("<I", ram, BDA_TICK)[0], "keys_read": u16(BDA_KEYS_READ),
+            "log_seg": u16(BDA_LOG_SEG), "log_count": u16(BDA_LOG_COUNT),
+            "buf_lo": u16(BDA_BUF_START), "buf_hi": u16(BDA_BUF_END)}
+
+
+def keylog(ram: bytes, log_off: int) -> bytes:
+    b = bda(ram)
+    start = b["log_seg"] * 16 + log_off
+    return ram[start:start + b["log_count"] * 4]
+
+
+def screen(sav: Path) -> bytes:
+    """The 320x200 mode-13h frame as palette indices. DOSBox-X keeps VRAM planar (4 planes
+    interleaved per byte address); in chain-4 mode pixel x is at byte ((x & ~3) << 2) + (x & 3)."""
+    vga = zipfile.ZipFile(sav).read("Vga")
+    base = len(vga) - VRAM_SIZE
+    return bytes(vga[base + ((x & ~3) << 2) + (x & 3)] for x in range(64000))
+
+
+def write_png(pixels: bytes, width: int, height: int, path: Path) -> None:
+    """8-bit grayscale PNG of `pixels` (row-major, one byte per pixel), per the PNG
+    specification: signature, IHDR (bit depth 8, colour type 0), one IDAT of zlib-compressed
+    rows each led by filter byte 0, IEND."""
+    import zlib
+
+    def chunk(kind: bytes, body: bytes) -> bytes:
+        return (struct.pack(">I", len(body)) + kind + body
+                + struct.pack(">I", zlib.crc32(kind + body) & 0xFFFFFFFF))
+    rows = b"".join(b"\x00" + pixels[y * width:(y + 1) * width] for y in range(height))
+    Path(path).write_bytes(b"\x89PNG\r\n\x1a\n"
+                           + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 0, 0, 0, 0))
+                           + chunk(b"IDAT", zlib.compress(rows, 9)) + chunk(b"IEND", b""))
+
+
+# --- LE image --------------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class LEObject:
+    number: int         # 1-based, as in the LE object table and a wlink map's segment number
+    base: int           # link vaddr
+    size: int
+    initial: bytes      # file-backed initial bytes (may be shorter than size)
+
+
+def le_objects(exe: Path) -> list[LEObject]:
+    """Objects of an LE image (a bare LE or one bound behind an MZ stub). Header fields per the
+    IBM LX specification, which LE shares: +0x14 page count, +0x28 page size, +0x2C bytes on
+    the last page, +0x40 / +0x44 object table offset / count, +0x80 data pages offset (from the
+    file start); object entries are 24 bytes (size, base, flags, page map index, page count)."""
+    d = exe.read_bytes()
+    le = struct.unpack_from("<I", d, 0x3C)[0] if d[:2] == b"MZ" else 0
+    if d[le:le + 2] != b"LE":
+        raise ValueError("%s is not an LE image" % exe)
+    u32 = lambda off: struct.unpack_from("<I", d, le + off)[0]
+    n_pages, page, last = u32(0x14), u32(0x28), u32(0x2C)
+    data = u32(0x80)
+    objs = []
+    for i in range(u32(0x44)):
+        size, base, _flags, pmi, npages, _ = struct.unpack_from("<6I", d, le + u32(0x40) + 24 * i)
+        chunks = []
+        for p in range(pmi, pmi + npages):
+            n = last if p == n_pages else page
+            chunks.append(d[data + (p - 1) * page:data + (p - 1) * page + n])
+        objs.append(LEObject(i + 1, base, size, b"".join(chunks)[:size]))
+    return objs
+
+
+class Locator:
+    """Physical base of each LE object of one running EXE; a found placement is kept for the
+    run and re-checked against its own voting signatures on every snapshot."""
+
+    def __init__(self, objects: list[LEObject]):
+        self.objects = {o.number: o for o in objects}
+        self.found = {}         # number -> (base, [(offset, signature)])
+
+    def base(self, ram: bytes, number: int) -> int:
+        hit = self.found.get(number)
+        if hit:
+            base, sigs = hit
+            if sum(ram[base + off:base + off + SIG_LEN] == s for off, s in sigs) * 2 > len(sigs):
+                return base
+        obj = self.objects[number]
+        votes = {}
+        for off in range(0, len(obj.initial) - SIG_LEN + 1, SIG_STEP):
+            sig = obj.initial[off:off + SIG_LEN]
+            if len(set(sig)) < 6:
+                continue
+            i = ram.find(sig)
+            if i >= 0 and ram.find(sig, i + 1) < 0:
+                votes.setdefault(i - off, []).append((off, sig))
+        if not votes:
+            raise LookupError("LE object %d not found in RAM" % number)
+        ranked = sorted(votes.items(), key=lambda kv: -len(kv[1]))
+        best, sigs = ranked[0]
+        if len(sigs) < 3 or (len(ranked) > 1 and len(ranked[1][1]) * 4 > len(sigs)):
+            raise LookupError("LE object %d placement not decided: %s" % (
+                number, {hex(b): len(s) for b, s in ranked[:4]}))
+        self.found[number] = (best, sigs)
+        return best
+
+
+# --- symbols ---------------------------------------------------------------------------------
+
+WIDTH = {"uint8": 1, "int8": 1, "uint16": 2, "int16": 2, "uint32": 4, "int32": 4}
+DECL = re.compile(r"^extern\s+(?:const\s+)?([A-Za-z_]\w*(?:\s+[A-Za-z_]\w*)*?)\s*(\*?)\s*"
+                  r"([A-Za-z_]\w*)\s*;\s*/\*\s*(0x[0-9A-Fa-f]+)", re.M)
+
+
+def declarations(globals_h: Path = GLOBALS_H) -> dict:
+    """name -> (width, link vaddr) of every scalar or pointer global declared in globals.h."""
+    out = {}
+    for m in DECL.finditer(globals_h.read_text(encoding="utf-8")):
+        typ, star, name, addr = m.groups()
+        if star:
+            out[name] = (4, int(addr, 16))
+        elif typ in WIDTH:
+            out[name] = (WIDTH[typ], int(addr, 16))
+    return out
+
+
+@dataclass(frozen=True)
+class Symbol:
+    obj: int
+    offset: int
+    width: int
+
+
+def layout_original(objects: list[LEObject], names, globals_h: Path = GLOBALS_H) -> dict:
+    decl = declarations(globals_h)
+    out = {}
+    for n in names:
+        if n not in decl:
+            raise KeyError("%s has no scalar or pointer declaration in globals.h" % n)
+        width, va = decl[n]
+        owner = [o for o in objects if o.base <= va < o.base + o.size]
+        if len(owner) != 1:
+            raise KeyError("%s: vaddr 0x%X is in no LE object" % (n, va))
+        out[n] = Symbol(owner[0].number, va - owner[0].base, width)
+    return out
+
+
+MAP_SYM = re.compile(r"^([0-9a-f]{4}):([0-9a-f]{8})[+* ]\s*(\w+)\s*$", re.M | re.I)
+MAP_GROUP = re.compile(r"^(\w+)\s+([0-9a-f]{4}):([0-9a-f]{8})\s+([0-9a-f]{8})\s*$", re.M | re.I)
+
+
+def layout_rebuild(objects: list[LEObject], map_text: str, names,
+                   globals_h: Path = GLOBALS_H) -> dict:
+    """Symbols from a wlink map (segment number = LE object number). Widths come from
+    globals.h, which the rebuild was compiled with. The map must belong to this EXE: every
+    group's size must equal its object's size."""
+    by_obj = {o.number: o for o in objects}
+    groups = 0
+    for m in MAP_GROUP.finditer(map_text):
+        obj, off, size = int(m.group(2), 16), int(m.group(3), 16), int(m.group(4), 16)
+        if off == 0 and obj in by_obj:
+            groups += 1
+            if by_obj[obj].size != size:
+                raise ValueError("map group %s is 0x%X bytes, LE object %d is 0x%X: map and EXE "
+                                 "do not match" % (m.group(1), size, obj, by_obj[obj].size))
+    if not groups:
+        raise ValueError("no group table in the map")
+    syms = {m.group(3): (int(m.group(1), 16), int(m.group(2), 16))
+            for m in MAP_SYM.finditer(map_text)}
+    decl = declarations(globals_h)
+    out = {}
+    for n in names:
+        if n not in syms:
+            raise KeyError("%s not in the map" % n)
+        if n not in decl:
+            raise KeyError("%s has no scalar or pointer declaration in globals.h" % n)
+        out[n] = Symbol(syms[n][0], syms[n][1], decl[n][0])
+    return out
+
+
+# --- game state ------------------------------------------------------------------------------
+
+SEED = "data_fd2_shared_rng_seed"
+CHAPTER = "data_fd2_chapter_current_chapter_id"
+TURN = "data_fd2_battle_turn_counter"
+ACTIVE = "data_fd2_ui_play_active_flag"
+END = "data_fd2_chapter_event_or_battle_end_code"
+COUNT = "data_fd2_battle_party_member_count"
+# Compared scalars, in report order: RNG seed, chapter, end code, turn, play-active flag, then the
+# town state the town-slot load writes (fd2_load_state_from_selected_slot) and the battle party
+# count.
+SCALARS = [SEED, CHAPTER, END, TURN, ACTIVE,
+           "data_fd2_shared_menu_party_member_count", "data_fd2_shared_party_total_gold",
+           "data_fd2_ui_terrain_hud_user_enabled", "data_fd2_ui_game_speed_flag",
+           "data_fd2_audio_bgm_enabled_flag", "data_fd2_audio_sfx_enabled_flag", COUNT]
+POINTERS = {"RUNCHAR": "data_fd2_battle_runtime_char_array_ptr",
+            "ROSTER": "data_fd2_shared_menu_party_roster_buffer_ptr",
+            "TILEEVT": "data_fd2_tile_event_data_table_ptr",
+            "CONSUMED": "data_fd2_field_map_tile_event_consumed_flags_ptr",
+            "TILEMAP": "data_fd2_battle_tile_map_ptr"}
+BLOCKS = list(POINTERS)
+NAMES = SCALARS + list(POINTERS.values())
+
+RUNTIME_CHAR_SIZE = 0x50        # sizeof(runtime_char), src/include/types.h
+
+
+def malloc_len(pointer: str, src: Path = SRC) -> int:
+    """The allocated length of a heap block whose pointer is set from one malloc(<literal>) in
+    src/ (the roster buffer and the tile-event consumed flags, both allocated by main)."""
+    pat = re.compile(r"\b%s\s*=\s*\([^)]*\)\s*malloc\(\s*(0x[0-9A-Fa-f]+|\d+)\s*\)\s*;"
+                     % re.escape(pointer))
+    hits = {int(m.group(1), 0) for p in sorted(src.rglob("*.c"))
+            for m in pat.finditer(p.read_text(encoding="latin-1"))}
+    if len(hits) != 1:
+        raise ValueError("%s: expected one malloc(<literal>) in src/, found %s" % (pointer, hits))
+    return hits.pop()
+
+
+def fdfield_entry_len(fdfield: bytes, index: int) -> int:
+    """Length of entry `index` of an LLLLLL archive (resource_info/overview.md): a 6-byte
+    signature, then u32 offsets whose last one is a sentinel, the first pointing just past the
+    table. 0 for an index the archive does not have."""
+    entries = (struct.unpack_from("<I", fdfield, 6)[0] - 6) // 4 - 1
+    if not 0 <= index < entries:
+        return 0
+    a, b = struct.unpack_from("<II", fdfield, index * 4 + 6)
+    return b - a
+
+
+class StateReader:
+    """Decode one run's snapshots. `layout` maps NAMES to Symbols; `objects` are the LE objects
+    of the EXE that ran; `fdfield` the FDFIELD.DAT it read."""
+
+    def __init__(self, objects: list[LEObject], layout: dict, fdfield: bytes):
+        self.locator = Locator(objects)
+        self.layout = layout
+        self.fdfield = fdfield
+        self.roster_len = malloc_len(POINTERS["ROSTER"])
+        self.consumed_len = malloc_len(POINTERS["CONSUMED"])
+
+    def value(self, ram: bytes, name: str) -> int:
+        s = self.layout[name]
+        a = self.locator.base(ram, s.obj) + s.offset
+        return int.from_bytes(ram[a:a + s.width], "little")
+
+    @staticmethod
+    def block(ram: bytes, ptr: int, n: int) -> bytes:
+        if not ptr or not n:
+            return b""
+        if ptr + n > len(ram):
+            raise ValueError("heap block 0x%X+0x%X outside RAM" % (ptr, n))
+        return bytes(ram[ptr:ptr + n])
+
+    def read(self, ram: bytes) -> dict:
+        st = {n: self.value(ram, n) for n in SCALARS}
+        ptr = {k: self.value(ram, v) for k, v in POINTERS.items()}
+        tmap = ptr["TILEMAP"]
+        map_len = 0
+        if tmap:
+            # tile_map entry of FDFIELD.DAT (resource_info/fdfield.md): byte 0 = width,
+            # byte 2 = height, then 4 bytes per tile
+            hdr = self.block(ram, tmap, 4)
+            map_len = 4 + hdr[0] * hdr[2] * 4
+        # The tile-event block is loaded from FDFIELD.DAT entry chapter_id * 3 + 1
+        # (resource_info/fdfield.md) and allocated at exactly that entry's length.
+        tileevt_len = fdfield_entry_len(self.fdfield, st[CHAPTER] * 3 + 1)
+        st.update({
+            "RUNCHAR": self.block(ram, ptr["RUNCHAR"], st[COUNT] * RUNTIME_CHAR_SIZE),
+            "ROSTER": self.block(ram, ptr["ROSTER"], self.roster_len),
+            "TILEEVT": self.block(ram, ptr["TILEEVT"], tileevt_len),
+            "CONSUMED": self.block(ram, ptr["CONSUMED"], self.consumed_len),
+            "TILEMAP": self.block(ram, tmap, map_len)})
+        return st
+
+
+def reader_for(exe: Path, fdfield: Path, map_path: Path | None = None) -> StateReader:
+    """The original is decoded from globals.h, a rebuild from its map."""
+    objects = le_objects(exe)
+    if map_path is None:
+        layout = layout_original(objects, NAMES)
+    else:
+        layout = layout_rebuild(objects, map_path.read_text(encoding="latin-1"), NAMES)
+    return StateReader(objects, layout, fdfield.read_bytes())

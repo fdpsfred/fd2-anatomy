@@ -24,9 +24,9 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "tools" / "fd2_diff"))
+sys.path.insert(0, str(ROOT / "tools" / "wgd"))
 sys.path.insert(0, str(ROOT / "tools" / "src_ghidra_refine"))
-import run_original as ro           # noqa: E402
+import snapshot                     # noqa: E402
 from proto_keyinj_run import guest_ram  # noqa: E402
 
 PIT_HZ = 1193182 / 65536            # BIOS tick rate (public PC/AT timer constant)
@@ -69,7 +69,7 @@ def main():
     rows = (len(shown) + cols - 1) // cols
     grid = Image.new("L", (214 * cols, 145 * max(rows, 1)))
     for k, s in enumerate(shown):
-        im = Image.frombytes("L", (320, 200), ro.snapshot_screen(run_dir / "snap" / s["snap"]))
+        im = Image.frombytes("L", (320, 200), snapshot.screen(run_dir / "snap" / s["snap"]))
         grid.paste(im.resize((214, 134)), ((k % cols) * 214, (k // cols) * 145))
         ImageDraw.Draw(grid).text(((k % cols) * 214 + 2, (k // cols) * 145 + 134),
                                   "t %.1f" % s["t"], fill=255)

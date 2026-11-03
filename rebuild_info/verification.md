@@ -91,8 +91,8 @@ runtime_char）。決定論靠虛擬時鐘（replay 下 `BIOS_TICK_*` 改成每�
   鍵盤緩衝區（0040:001A／001C）。原版只透過 BIOS 讀鍵（輪詢緩衝區指標、INT 16h AH=10h 讀取），所以等同使用者
   按鍵；送鍵在模擬執行緒內、不經 8042 與 PIC 事件。搭配固定 cycles（`cycles=fixed N`），同一排程每次執行
   逐 byte 相同，turbo 與一般速度結果也相同；turbo 下模擬時間是真實時間的 2.8 倍（`fixed 50000`）到 6 倍
-  （`fixed 20000`）。試做工具見 `tools/src_ghidra_refine/_index.md`
-  （`proto_keyinj.S`、`proto_keyinj_run.py`）。
+  （`fixed 20000`）。送鍵 TSR 與執行器在 `tools/wgd/`（`keyinj.S`、`dosrun.py`），原版的執行腳本
+  `tools/fd2_diff/run_original.py` 也用它送鍵。
 - **原版與重建版的對稱差分要用邏輯按鍵流**：重建版的機器碼與原版不完全相同，固定 cycles 下有些段落（如單位
   移動動畫、讀檔）慢 1～2 tick；而三個等待迴圈依等待時間抽亂數（`fd2_wait_for_input_dialog_with_blink`、
   `fd2_wait_input_with_chapter_dialog_blink`、`fd2_text_dialog_typewriter_loop`：進入時抽 1 次，之後每 2 tick
@@ -117,17 +117,20 @@ runtime_char）。決定論靠虛擬時鐘（replay 下 `BIOS_TICK_*` 改成每�
   `fd2_recompute_runtime_char_total_stats`、`fd2_load_chapter_battle_data`）在原版 asm 裡都不寫這段，
   CH01 戰場上 4 筆的這 5 個 byte 與按 START 前完全相同，是堆積殘值（`fd2_load_chapter_battle_data` 把整筆
   複製進 runtime_char 後，這段在 runtime_char 那邊會被覆寫）。
-- **重建版快照的讀法**：重建版沒有獨立的 FAR_DATA（亂數種子在 DGROUP 內），CONST 字串排列也與原版不同，
-  原版的 DGROUP 錨點不能用；改以重建版自己 wlink map 的符號位址，並用它自身 CONST／CONST2 內容的多組簽章
-  定位 DGROUP。正式建置加 `-ep` 與 `tools/fd2_diff/make_pro_obj.py` 的 `fd2cov.obj` 即可量測涵蓋率，
+- **兩邊快照的讀法**：重建版沒有獨立的 FAR_DATA（亂數種子在 DGROUP 內），CONST 字串排列也與原版不同，
+  原版的 DGROUP 錨點不能用。整局差分對兩邊用同一種讀法：以跑的那支 EXE 的每個 LE 物件初始內容取多組
+  64 byte 簽章，在 RAM 中投票定出物件位置（被改寫或含 fixup 的段落自然落選）；符號位置原版依
+  `src/include/globals.h` 的位址註解、重建版依它自己的 wlink map。正式建置加 `-ep` 與 `tools/fd2_diff/make_pro_obj.py` 的 `fd2cov.obj` 即可量測涵蓋率，
   位元圖在執行中的映像裡，任一張快照都能讀出到當時為止進入過的函式。
 
 **判定**：原版擷取的狀態欄位對重建版 golden 逐欄比對；相符即證明該段流程的重建與原版行為一致（如
 `ch01_intro` 的開場狀態 14 欄全符）。symbol vaddr 從 Ghidra `list_globals` 即時取，`capture.c` 的
 header 欄位順序是契約。
 
-**實跑**：`tools/fd2_diff/`（`run_original.py` 驅動原版並拍快照、`extract_state.py` 讀狀態全域與堆積區塊、
-`verify_battle_saves.py` 對 30 章戰場起點存檔做原版／重建版雙邊載入比對，結果見 `tests/saves/_index.md`）。
+**實跑**：整局差分（同一存檔與排程餵兩邊、依已讀鍵數對齊檢查點、回報第一個不一致的檢查點與欄位、快照保存
+規則）見 `tools/wgd/_index.md`；`tools/fd2_diff/`（`run_original.py` 以送鍵 TSR 驅動原版並保留全部快照、
+`extract_state.py` 讀狀態全域與堆積區塊、`verify_battle_saves.py` 對 30 章戰場起點存檔做原版／重建版雙邊
+載入比對，結果見 `tests/saves/_index.md`）。
 
 ## 改動 src/ 後的驗證關卡
 

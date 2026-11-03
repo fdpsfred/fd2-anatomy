@@ -1,0 +1,431 @@
+"""Tests for the whole-game differential tools (keyinj.py, keyinj.S, snapshot.py, dosrun.py, wgd.py)
+and for tools/fd2_diff/run_original.py, which now runs on the same injector.
+
+    python tools/wgd/test_wgd.py
+
+Needs DOSBox-X, Watcom (through tools/fd2_build/build_fd2.py) and LLVM clang / ld.lld. Every run
+builds the rebuild with its map and runs a short case afresh into emptied directories under
+workspace/wgd/test/; nothing is assumed to exist there.
+
+The live case loads the CH01 battle-start save (tests/saves/battle/ch01.sav) in the original
+FD2.EXE and in the rebuild, then rests through two Esc presses (three checkpoints). What the
+tools decode is checked against data they do not use: the save file itself decrypted by
+tools/fd2_play/gen_scenario.py at the offsets of resource_info/save_format.md, FDFIELD.DAT read
+here by its own archive parse, the committed Ghidra snapshot (ghidra_snapshot/data.txt),
+extract_state.py's CONST-anchor reading of the original, an independent LE parser
+(tools/fd2_play/expect.py), and the injector's own buffer log against the schedule's delays.
+Comparison and snapshot retention are then exercised on copies of the real outputs with
+injected differences.
+"""
+from __future__ import annotations
+
+import concurrent.futures
+import contextlib
+import copy
+import io
+import json
+import shutil
+import struct
+import subprocess
+import sys
+import unittest
+import zipfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[1]
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(REPO / "tools" / "fd2_play"))
+sys.path.insert(0, str(REPO / "tools" / "fd2_diff"))
+import dosrun  # noqa: E402
+import keyinj  # noqa: E402
+import snapshot as S  # noqa: E402
+import wgd  # noqa: E402
+import extract_state  # noqa: E402
+import run_original  # noqa: E402
+from expect import LEImage  # noqa: E402
+from gen_scenario import crypt  # noqa: E402
+
+TEST = REPO / "workspace" / "wgd" / "test"
+SAV = REPO / "tests" / "saves" / "battle" / "ch01.sav"
+BUILD_OUT = REPO / "workspace" / "fd2_build" / "exe" / "out"
+SCHED = "gap=9 rest=100\n+60 esc*6 up enter   # load\n+300 esc +300 esc\n"
+CASE = "live"
+# resource_info/save_format.md: battle-save offsets of the blocks the load copies verbatim
+SAVE_TILEEVT, SAVE_ROSTER, SAVE_RUNCHAR, SAVE_CONSUMED, SAVE_COUNT = 0x0, 0x8A3, 0x12A3, 0x30A3, 0x30C4
+
+LIVE = {}
+
+
+def setUpModule():
+    shutil.rmtree(TEST, ignore_errors=True)
+    TEST.mkdir(parents=True)
+    wgd.WORK = TEST
+    run_original.RUN_BASE = TEST / "run_original"
+    r = subprocess.run([sys.executable, str(REPO / "tools" / "fd2_build" / "build_fd2.py"), "--map"],
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout[-2000:]
+    sched = TEST / "live.sched"
+    sched.write_text(SCHED, encoding="utf-8")
+    with contextlib.redirect_stdout(io.StringIO()):
+        with concurrent.futures.ThreadPoolExecutor(3) as pool:
+            jobs = [pool.submit(wgd.run_side, CASE, "orig", SAV, sched, dosrun.ORIGINAL_EXE, None,
+                                wgd.DEFAULT_CYCLES, True),
+                    pool.submit(wgd.run_side, CASE, "rebuild", SAV, sched, BUILD_OUT / "FD2.EXE",
+                                BUILD_OUT / "fd2.map", wgd.DEFAULT_CYCLES, True),
+                    pool.submit(run_original.run, SAV, "ro", SCHED)]
+            LIVE["orig"], LIVE["rebuild"], LIVE["run_original"] = [j.result() for j in jobs]
+    # pristine copies for the comparison tests, before any compare prunes snapshots
+    for side in ("orig", "rebuild"):
+        shutil.copytree(TEST / CASE / side, TEST / "pristine" / side)
+
+
+def side_dir(side):
+    return TEST / CASE / side
+
+
+def checkpoints(side, base=None):
+    d = (base or TEST / CASE) / side
+    return json.loads((d / "checkpoints.json").read_text(encoding="utf-8"))
+
+
+def state(side, k):
+    return wgd.from_json(checkpoints(side)["checkpoints"][str(k)]["state"])
+
+
+def fdfield_entry(index):
+    d = (REPO / "fd2_game_files" / "FDFIELD.DAT").read_bytes()
+    first = struct.unpack_from("<I", d, 6)[0]
+    offs = struct.unpack_from("<%dI" % ((first - 6) // 4), d, 6)
+    return d[offs[index]:offs[index + 1]]
+
+
+def decode_png(path):
+    """(width, height, pixels) of an 8-bit grayscale, filter-0 PNG; every chunk CRC checked."""
+    import binascii
+    import zlib
+    d = Path(path).read_bytes()
+    assert d[:8] == b"\x89PNG\r\n\x1a\n"
+    i, chunks = 8, {}
+    while i < len(d):
+        n = struct.unpack_from(">I", d, i)[0]
+        kind, body = d[i + 4:i + 8], d[i + 8:i + 8 + n]
+        assert struct.unpack_from(">I", d, i + 8 + n)[0] == binascii.crc32(kind + body), kind
+        chunks.setdefault(kind, b"")
+        chunks[kind] += body
+        i += 12 + n
+    w, h, depth, colour = struct.unpack(">IIBB", chunks[b"IHDR"][:10])
+    assert (depth, colour) == (8, 0) and b"IEND" in chunks
+    raw = zlib.decompress(chunks[b"IDAT"])
+    assert all(raw[y * (w + 1)] == 0 for y in range(h))
+    return w, h, b"".join(raw[y * (w + 1) + 1:(y + 1) * (w + 1)] for y in range(h))
+
+
+class Schedule(unittest.TestCase):
+    def test_grammar(self):
+        s = keyinj.parse("gap=9 rest=100  # comment esc\n+60 esc*3 up\n+500 sc_3b g*2 # x\n")
+        self.assertEqual(s.keys, ((60, 0x011B), (9, 0x011B), (9, 0x011B), (9, 0x48E0),
+                                  (500, 0x3B00), (9, 0x2267), (9, 0x2267)))
+        self.assertEqual((s.gap, s.rest), (9, 100))
+        self.assertEqual(s.checkpoints(), [4, 7])
+        self.assertEqual(s.payload(), struct.pack("<H", 7) + b"".join(
+            struct.pack("<HH", d, w) for d, w in s.keys))
+
+    def test_errors(self):
+        for text in ["rest=100 enter", "gap=9 enter", "gap=9 rest=1", "gap=9 rest=1 enter gap=3",
+                     "gap=9 rest=1 bogus", "gap=9 rest=1 +5 +6 enter", "gap=9 rest=1 enter +5",
+                     "gap=9 rest=1 enter*0", "gap=70000 rest=1 enter", "gap=9 rest=1 sc_1ff",
+                     "gap=9 rest=1 +x enter", "gap=9 rest=1 enter*z"]:
+            with self.subTest(text=text), self.assertRaises(keyinj.ScheduleError):
+                keyinj.parse(text)
+
+    def test_acceptance_schedule(self):
+        # 8 load keys, then four turns of 5 end-turn keys and 60 G
+        s = keyinj.parse((REPO / "tests" / "wgd" / "ch01_end_turn.sched").read_text(encoding="utf-8"))
+        self.assertEqual(len(s.keys), 8 + 4 * 65)
+        self.assertEqual(s.checkpoints(), [8, 73, 138, 203, 268])
+
+    def test_com_image(self):
+        import capstone
+        sched = keyinj.parse(SCHED)
+        dst = TEST / "unit" / "KEYINJ.COM"
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        log_off = keyinj.build_com(sched, dst)
+        image = dst.read_bytes()
+        code = image[:-len(sched.payload())]
+        self.assertEqual(image[len(code):], sched.payload())
+        self.assertEqual(log_off, 0x100 + len(image))
+        md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_16)
+        jmp = next(md.disasm(code, 0x100))
+        self.assertEqual(jmp.mnemonic, "jmp")
+        install = int(jmp.op_str, 16)
+        first = next(md.disasm(code[install - 0x100:], install))
+        # install begins `mov si, offset sched`: the payload sits exactly at `sched`
+        self.assertEqual((first.mnemonic, first.op_str), ("mov", "si, 0x%x" % (0x100 + len(code))))
+        self.assertIn(".set    LOGMAX, %d" % keyinj.LOGMAX, keyinj.SOURCE.read_text())
+        self.assertIn(struct.pack("<H", keyinj.LOGMAX), code)
+        with self.assertRaises(keyinj.ScheduleError):
+            keyinj.build_com(keyinj.parse("gap=1 rest=1 g*11000"), dst)
+
+
+class Settle(unittest.TestCase):
+    def test_trailing_run(self):
+        self.assertEqual(wgd.settle([]), (None, 0))
+        self.assertEqual(wgd.settle([1, 2, 2]), (2, 2))
+        self.assertEqual(wgd.settle([2, 1, 2]), (2, 1))
+        self.assertEqual(wgd.settle([3, 3, 3]), (3, 3))
+
+
+class LEAndSymbols(unittest.TestCase):
+    def test_objects_against_independent_parser(self):
+        for exe in (dosrun.ORIGINAL_EXE, REPO / "fd2_game_files" / "FD2.LE", BUILD_OUT / "FD2.EXE"):
+            mine, other = S.le_objects(exe), LEImage(exe)
+            self.assertEqual([(o.base, o.size) for o in mine], [(b, s) for b, s, _ in other.objs])
+            for o in mine:
+                self.assertEqual(o.initial[:4096], other.read(o.base, min(4096, len(o.initial))))
+
+    def test_original_layout_against_ghidra_snapshot(self):
+        rows = {}
+        for line in (REPO / "ghidra_snapshot" / "data.txt").read_text(encoding="utf-8").splitlines():
+            c = [x.strip() for x in line.split(" | ")]
+            if len(c) > 3 and not line.startswith("#") and "::" not in c[0]:   # not the overlay
+                rows[c[3]] = (int(c[0], 16), int(c[1], 16))
+        objects = S.le_objects(dosrun.ORIGINAL_EXE)
+        lay = S.layout_original(objects, S.NAMES)
+        by = {o.number: o.base for o in objects}
+        checked = 0
+        for n, sym in lay.items():
+            if n in rows:      # two pointers have no named data item in Ghidra (data rollcall)
+                self.assertEqual((by[sym.obj] + sym.offset, sym.width), rows[n], n)
+                checked += 1
+        self.assertGreaterEqual(checked, len(S.NAMES) - 2)
+
+    def test_rebuild_layout(self):
+        objects = S.le_objects(BUILD_OUT / "FD2.EXE")
+        text = (BUILD_OUT / "fd2.map").read_text(encoding="latin-1")
+        lay = S.layout_rebuild(objects, text, S.NAMES)
+        self.assertEqual(set(lay), set(S.NAMES))
+        # the map's offset of an initialised string lands on that string in the EXE's object
+        name = "data_fd2_string_save_load_oom_msg_runtime_char"
+        sym = next(m for m in S.MAP_SYM.finditer(text) if m.group(3) == name)
+        obj = {o.number: o for o in objects}[int(sym.group(1), 16)]
+        off = int(sym.group(2), 16)
+        self.assertEqual(obj.initial[off:off + 19], b" Out of Memory !!!\n")
+        # a map that belongs to another EXE is refused
+        bad = text.replace("DGROUP                          0002:00000000        %08x"
+                           % obj.size, "DGROUP                          0002:00000000        %08x"
+                           % (obj.size + 16))
+        self.assertNotEqual(bad, text)
+        with self.assertRaises(ValueError):
+            S.layout_rebuild(objects, bad, S.NAMES)
+
+    def test_malloc_lengths_from_src(self):
+        self.assertEqual(S.malloc_len(S.POINTERS["ROSTER"]), 0xA00)
+        self.assertEqual(S.malloc_len(S.POINTERS["CONSUMED"]), 0x20)
+        with self.assertRaises(ValueError):
+            S.malloc_len(S.POINTERS["TILEMAP"])     # set by fd2_load_dat_resource, no malloc
+
+
+class LiveRun(unittest.TestCase):
+    def test_runs_ended(self):
+        for side in ("orig", "rebuild"):
+            meta = LIVE[side]
+            self.assertEqual(meta["ended"], "done", side)
+            self.assertEqual(meta["keys"], 10)
+            self.assertEqual(meta["snapshots"][-1]["keys_read"], 10)
+
+    def test_states_against_save_file(self):
+        plain = crypt(SAV.read_bytes())
+        count = plain[SAVE_COUNT]
+        for side in ("orig", "rebuild"):
+            cps = checkpoints(side)["checkpoints"]
+            self.assertEqual(sorted(cps), ["10", "8", "9"])
+            for k, c in cps.items():
+                self.assertEqual(c["status"], "settled", (side, k))
+            st = state(side, 8)
+            self.assertEqual((st[S.CHAPTER], st[S.TURN], st[S.ACTIVE], st[S.END], st[S.SEED]),
+                             (0, 1, 1, 0, 0x5885), side)
+            self.assertEqual(st[S.COUNT], count)
+            self.assertEqual(st["RUNCHAR"], plain[SAVE_RUNCHAR:SAVE_RUNCHAR + count * 0x50], side)
+            self.assertEqual(st["ROSTER"], plain[SAVE_ROSTER:SAVE_ROSTER + 0xA00], side)
+            self.assertEqual(st["CONSUMED"], plain[SAVE_CONSUMED:SAVE_CONSUMED + 0x20], side)
+            tileevt = fdfield_entry(0 * 3 + 1)
+            self.assertEqual(len(st["TILEEVT"]), len(tileevt), side)
+            self.assertEqual(st["TILEEVT"], plain[SAVE_TILEEVT:SAVE_TILEEVT + len(tileevt)], side)
+            tmap = fdfield_entry(0 * 3)
+            self.assertEqual(st["TILEMAP"][:4], tmap[:4], side)
+            self.assertEqual(len(st["TILEMAP"]), 4 + tmap[0] * tmap[2] * 4, side)
+
+    def test_original_against_const_anchor_reader(self):
+        """extract_state.py finds DGROUP by a CONST string and reads fixed vaddrs."""
+        rep = side_dir("orig") / "snap" / "k00008.sav"
+        mem = zipfile.ZipFile(rep).read("Memory")
+        _, vals = extract_state.extract(rep)
+        vals = dict(vals)
+        st = state("orig", 8)
+        for mine, theirs in ((S.CHAPTER, "chapter_current_chapter_id"),
+                             (S.END, "chapter_event_or_battle_end_code"), (S.TURN, "battle_turn_counter"),
+                             (S.COUNT, "battle_party_member_count"),
+                             ("data_fd2_shared_party_total_gold", "shared_party_total_gold")):
+            self.assertEqual(st[mine], vals[theirs], mine)
+        blocks = extract_state.heap_blocks(mem, extract_state.find_dgroup_base(mem))
+        for b in ("RUNCHAR", "ROSTER", "CONSUMED", "TILEMAP"):
+            self.assertEqual(st[b], blocks[b], b)
+        self.assertEqual(st["TILEEVT"], blocks["TILEEVT"][:len(st["TILEEVT"])])
+
+    def test_retention_after_run(self):
+        for side in ("orig", "rebuild"):
+            files = sorted(p.name for p in (TEST / "pristine" / side / "snap").iterdir())
+            self.assertEqual(files, ["k00008.sav", "k00009.sav", "k00010.sav", "last.sav"], side)
+            self.assertFalse((TEST / "pristine" / side / "save").exists())
+
+    def test_injector_log(self):
+        """Every key read once, in order; a key is typed `delay` ticks (counting the tick that
+        saw the previous key read as the first) after that read, a discarded key on that tick."""
+        sched = keyinj.parse(SCHED)
+        for side in ("orig", "rebuild"):
+            meta = json.loads((TEST / "pristine" / side / "run.json").read_text(encoding="utf-8"))
+            kl = meta["keylog"]
+            self.assertLess(kl["log_count"], keyinj.LOGMAX)
+            dl = keyinj.deliveries((TEST / "pristine" / side / "keylog.bin").read_bytes(),
+                                   kl["buf_lo"], kl["buf_hi"])
+            reads = [d for d in dl if d[1] == "read"]
+            self.assertEqual(len(reads), kl["keys_read"], side)
+            self.assertNotIn(None, [d[1] for d in dl[:-1]])
+            k, prev, retype = 0, 0, False      # the install zeroes the tick
+            for typed, fate, at in dl:
+                if retype:
+                    expect = prev
+                else:   # the first key counts from the install, whose tick is 0
+                    expect = prev + max(sched.keys[k][0], 1) - (0 if k == 0 else 1)
+                self.assertEqual(typed, expect, (side, k, retype))
+                retype = fate == "discarded"
+                prev = at
+                k += fate == "read"
+            self.assertEqual(k, len(sched.keys))
+
+    def test_run_original(self):
+        meta = LIVE["run_original"]
+        self.assertEqual(meta["ended"], "done")
+        snaps = [s for s in meta["snapshots"] if "error" not in s]
+        self.assertEqual(snaps[-1]["keys_read"], 10)
+        for s in snaps:
+            png = Path(meta["run_dir"]) / "snap" / s["snap"]
+            self.assertTrue(png.exists() and png.with_suffix(".png").exists(), s["snap"])
+        self.assertEqual(json.loads((Path(meta["run_dir"]) / "run.json").read_text(encoding="utf-8"))
+                         ["keys"], 10)
+        last = Path(meta["run_dir"]) / "snap" / snaps[-1]["snap"]
+        self.assertEqual(decode_png(last.with_suffix(".png")), (320, 200, S.screen(last)))
+        # the battle screen is drawn: many distinct palette indices, not a blank frame
+        self.assertGreater(len(set(S.screen(last))), 16)
+
+
+class Compare(unittest.TestCase):
+    def setUp(self):
+        self.case = "cmp_" + self._testMethodName
+        shutil.rmtree(TEST / self.case, ignore_errors=True)
+        for side in ("orig", "rebuild"):
+            shutil.copytree(TEST / "pristine" / side, TEST / self.case / side)
+
+    def edit(self, side, k, fn):
+        p = TEST / self.case / side / "checkpoints.json"
+        d = json.loads(p.read_text(encoding="utf-8"))
+        fn(d["checkpoints"][str(k)])
+        p.write_text(json.dumps(d), encoding="utf-8")
+
+    def compare(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc = wgd.compare(self.case, "orig", "rebuild")
+        res = json.loads((TEST / self.case / "compare_orig_rebuild.json").read_text(encoding="utf-8"))
+        return rc, res, out.getvalue()
+
+    def snaps(self, side):
+        return sorted(p.name for p in (TEST / self.case / side / "snap").iterdir())
+
+    def test_all_match_prunes_everything(self):
+        rc, res, _ = self.compare()
+        self.assertEqual((rc, res["judged"], res["first_inconsistency"]), (0, 3, None))
+        self.assertEqual(self.snaps("orig") + self.snaps("rebuild"), [])
+
+    def test_scalar_difference(self):
+        def bump(c):
+            c["state"][S.SEED] ^= 1
+        self.edit("rebuild", 10, bump)
+        rc, res, out = self.compare()
+        self.assertEqual(rc, 1)
+        self.assertEqual(res["first_inconsistency"]["k"], 10)
+        self.assertEqual(res["first_inconsistency"]["fields"],
+                         ["%s %d / %d" % (S.SEED, 0x5885, 0x5884)])
+        self.assertEqual(res["last_agreeing"], 9)
+        self.assertEqual(self.snaps("orig"), ["k00009.sav", "k00010.sav"])
+        self.assertEqual(self.snaps("rebuild"), ["k00009.sav", "k00010.sav"])
+
+    def test_block_difference_stops_at_first(self):
+        def poke(c):
+            b = bytearray.fromhex(c["state"]["RUNCHAR"])
+            b[2 * 0x50 + 0x40] ^= 0xFF
+            c["state"]["RUNCHAR"] = b.hex()
+        self.edit("orig", 9, poke)
+        self.edit("orig", 10, poke)
+        rc, res, out = self.compare()
+        self.assertEqual(rc, 1)
+        self.assertEqual(res["first_inconsistency"]["k"], 9)
+        self.assertEqual(res["first_inconsistency"]["fields"],
+                         ["RUNCHAR length 960 / 960, 1 bytes differ, first at +0xE0 (unit 2 +0x40)"])
+        self.assertEqual(self.snaps("orig"), ["k00008.sav", "k00009.sav"])
+
+    def test_length_difference(self):
+        def cut(c):
+            c["state"]["TILEMAP"] = c["state"]["TILEMAP"][:-8]
+        self.edit("rebuild", 8, cut)
+        rc, res, _ = self.compare()
+        self.assertEqual(res["first_inconsistency"]["k"], 8)
+        n = len(state("orig", 8)["TILEMAP"])
+        self.assertEqual(res["first_inconsistency"]["fields"],
+                         ["TILEMAP length %d / %d, 0 bytes differ, first at +0x%X" % (n, n - 4, n - 4)])
+        self.assertIsNone(res["last_agreeing"])
+        self.assertEqual(self.snaps("orig"), ["k00008.sav"])
+
+    def test_unsettled_not_judged(self):
+        def unsettle(c):
+            c["status"], c["settled_snaps"] = "unsettled", 1
+            c["state"][S.SEED] ^= 1
+        self.edit("orig", 9, unsettle)
+        rc, res, out = self.compare()
+        self.assertEqual((rc, res["judged"], res["one_sided"]), (0, 2, 1))
+        self.assertIn("k=    9  not judged: orig unsettled (1/", out)
+        self.assertIn("runs ended: orig done, rebuild done", out)
+
+    def test_missing_checkpoint(self):
+        self.edit("rebuild", 10, lambda c: (c.clear(), c.update(status="missing")))
+        (TEST / self.case / "rebuild" / "snap" / "k00010.sav").unlink()  # never reached: no snapshot
+        rc, res, _ = self.compare()
+        self.assertEqual(rc, 1)
+        self.assertEqual(res["first_inconsistency"], {
+            "k": 10, "fields": ["checkpoint not available: orig settled, rebuild missing"]})
+        # the side without a snapshot of k=10 keeps its last one
+        self.assertEqual(self.snaps("rebuild"), ["k00009.sav", "last.sav"])
+        self.assertEqual(self.snaps("orig"), ["k00009.sav", "k00010.sav"])
+
+    def test_undecoded_checkpoint(self):
+        self.edit("orig", 8, lambda c: (c.clear(), c.update(status="undecoded")))
+        (TEST / self.case / "orig" / "snap" / "k00008.sav").unlink()
+        rc, res, _ = self.compare()
+        self.assertEqual(rc, 1)
+        self.assertEqual(res["first_inconsistency"]["fields"],
+                         ["checkpoint not available: orig undecoded, rebuild settled"])
+        self.assertEqual(self.snaps("orig"), ["last.sav"])
+        self.assertEqual(self.snaps("rebuild"), ["k00008.sav"])
+
+    def test_other_schedule_refused(self):
+        p = TEST / self.case / "rebuild" / "checkpoints.json"
+        d = json.loads(p.read_text(encoding="utf-8"))
+        d["schedule"] = "0" * 12
+        p.write_text(json.dumps(d), encoding="utf-8")
+        with self.assertRaises(SystemExit):
+            wgd.compare(self.case, "orig", "rebuild")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
