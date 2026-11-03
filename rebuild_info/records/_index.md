@@ -165,7 +165,7 @@ UTF-8、tab 分隔，第一行是欄名 `key class target basis judge note range
 | RUNCHAR | `RUNCHAR_ALLOC=0xA0` |
 ```
 
-區塊是 `tools/wgd/snapshot.py` 的區塊名稱（`BLOCKS`）；條件是以空白分隔的 `欄位=值`，欄位是該檔的純量（`SCALARS`）或衍生欄位（`DERIVED`）。兩邊的狀態都符合全部條件的檢查點不比對該區塊，比對結果會列出套用了哪一份紀錄。
+區塊是 `tools/wgd/snapshot.py` 的區塊名稱（`BLOCKS`），整塊不比對；寫成 `名稱[0xS:0xL-0xH]` 時只有每 S byte 一筆的第 L～H byte 不比對（例如 `ROSTER[0x50:0x00-0x04]` 是名單每筆的 +0～+4）。條件是以空白分隔的 `欄位=值`，欄位是該檔的純量（`SCALARS`）或衍生欄位（`DERIVED`），或 `CASE`（值是案例名稱，用在無法以遊戲狀態區分、只在特定路徑成立的例外）。兩邊的狀態都符合全部條件的檢查點套用該列，比對結果會列出套用了哪一份紀錄。
 
 組語逐條比對的例外不在這裡，維持在 `tests/asm_align/flow_exceptions.tsv`。
 

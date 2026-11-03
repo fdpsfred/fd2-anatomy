@@ -37,6 +37,7 @@ import argparse
 import concurrent.futures
 import hashlib
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -191,10 +192,29 @@ EXCEPTIONS = REPO / "rebuild_info" / "records" / "exceptions"
 EXCEPTION_SECTION = "## 整局差分"
 
 
+PART = re.compile(r"^([A-Z]+)\[(0x[0-9A-Fa-f]+):(0x[0-9A-Fa-f]+)-(0x[0-9A-Fa-f]+)\]$")
+CASE_FIELD = "CASE"
+
+
+def parse_block(cell: str):
+    """`NAME` (the whole block) or `NAME[0xS:0xL-0xH]` (bytes L..H of every S-byte record) ->
+    (block, None or (S, L, H)); None for a cell that is neither."""
+    if cell in S.BLOCKS:
+        return cell, None
+    m = PART.match(cell)
+    if not m or m.group(1) not in S.BLOCKS:
+        return None
+    stride, lo, hi = (int(g, 16) for g in m.groups()[1:])
+    if not 0 <= lo <= hi < stride:
+        return None
+    return m.group(1), (stride, lo, hi)
+
+
 def load_exceptions(directory: Path = EXCEPTIONS) -> list[tuple]:
-    """(block, {field: value}, source file name) for every row of the '## 整局差分' table of an
-    exception record (rebuild_info/records/_index.md): the block is not compared at a checkpoint
-    where both states have every field equal to its value."""
+    """(block, part, {field: value}, source file name) for every row of the '## 整局差分' table of
+    an exception record (rebuild_info/records/_index.md): at a checkpoint where both states have
+    every field equal to its value, the block (part None) or the bytes `part` = (stride, lo, hi)
+    of each of its records are not compared. The field CASE matches the case name."""
     out = []
     for p in sorted(directory.glob("*.md")):
         section = False
@@ -207,40 +227,64 @@ def load_exceptions(directory: Path = EXCEPTIONS) -> list[tuple]:
             cells = [c.strip().strip("`") for c in line.strip().strip("|").split("|")]
             if cells[0] in ("區塊", "") or set(cells[0]) <= set("-: "):
                 continue
-            if len(cells) != 2 or cells[0] not in S.BLOCKS:
+            parsed = parse_block(cells[0]) if len(cells) == 2 else None
+            if parsed is None:
                 raise ValueError("%s: bad row %r" % (p.name, line))
             cond = {}
             for term in cells[1].replace("`", "").split():
                 field, _, value = term.partition("=")
+                if field == CASE_FIELD and value:
+                    cond[field] = value
+                    continue
                 if field not in S.SCALARS + S.DERIVED or not value:
                     raise ValueError("%s: bad condition %r" % (p.name, term))
                 cond[field] = int(value, 0)
             if not cond:
                 raise ValueError("%s: row without a condition %r" % (p.name, line))
-            out.append((cells[0], cond, p.name))
+            out.append((parsed[0], parsed[1], cond, p.name))
     return out
 
 
-def excepted_blocks(a: dict, b: dict, exceptions: list[tuple]) -> dict:
-    """block -> source of the first exception whose condition both states meet."""
+def excepted_blocks(a: dict, b: dict, exceptions: list[tuple], case: str = "") -> dict:
+    """block -> [(part, source)] of every exception whose condition both states (and the case
+    name, for CASE) meet."""
     out = {}
-    for block, cond, src in exceptions:
-        if block not in out and all(a[f] == v and b[f] == v for f, v in cond.items()):
-            out[block] = src
+    for block, part, cond, src in exceptions:
+        if all(case == v if f == CASE_FIELD else a[f] == v and b[f] == v
+               for f, v in cond.items()):
+            out.setdefault(block, []).append((part, src))
     return out
 
 
-def field_diff(a: dict, b: dict, skip=()) -> list[str]:
+def whole(rows) -> bool:
+    return any(part is None for part, _ in rows)
+
+
+def masked(data: bytes, rows) -> bytes:
+    """`data` with the bytes of every part in `rows` zeroed."""
+    out = bytearray(data)
+    for part, _ in rows:
+        stride, lo, hi = part
+        for base in range(0, len(out), stride):
+            for i in range(base + lo, min(base + hi + 1, len(out))):
+                out[i] = 0
+    return bytes(out)
+
+
+def field_diff(a: dict, b: dict, excepted=None) -> list[str]:
     """Every differing field, scalars first; blocks by first differing offset (runtime_char also
-    by unit and field offset) and length. Blocks in `skip` are not compared."""
+    by unit and field offset) and length. `excepted` (excepted_blocks) leaves out whole blocks
+    and the excepted bytes of the others."""
+    excepted = excepted or {}
     out = []
     for f in S.SCALARS + S.DERIVED:
         if a[f] != b[f]:
             out.append("%s %d / %d" % (f, a[f], b[f]))
     for f in S.BLOCKS:
-        if f in skip:
+        rows = excepted.get(f, [])
+        if whole(rows):
             continue
-        x, y = a[f], b[f]
+        x, y = masked(a[f], rows), masked(b[f], rows)
         if x == y:
             continue
         i = next((i for i in range(min(len(x), len(y))) if x[i] != y[i]), min(len(x), len(y)))
@@ -278,17 +322,19 @@ def compare(case: str, a_tag: str, b_tag: str, prune: bool = True) -> int:
             continue
         judged += 1
         sa, sb = from_json(x["state"]), from_json(y["state"])
-        skip = excepted_blocks(sa, sb, exceptions)
+        rows = excepted_blocks(sa, sb, exceptions, case)
+        skip = {blk: ", ".join(sorted({src for _, src in r})) for blk, r in rows.items()}
         if skip:
             excepted[k] = skip
-        diff = field_diff(sa, sb, skip)
+        diff = field_diff(sa, sb, rows)
         if diff:
             bad = (k, diff)
             break
         agreed = k
         lines.append("k=%5d  match  chapter %d turn %d active %d seed %04x  %s%s" % (
             k, sa[S.CHAPTER], sa[S.TURN], sa[S.ACTIVE], sa[S.SEED],
-            " ".join("%s=%d" % (f, len(sa[f])) for f in S.BLOCKS if f not in skip),
+            " ".join("%s=%d" % (f, len(sa[f])) for f in S.BLOCKS
+                     if not whole(rows.get(f, []))),
             "".join("  %s excepted (%s)" % kv for kv in sorted(skip.items()))))
     print("\n".join(lines))
     if bad:

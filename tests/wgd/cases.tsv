@@ -2,6 +2,7 @@
 ch01_end_turn	tests/saves/battle/ch01.sav	tests/wgd/end_turn/ch01.sched
 ch01_macro_1	tests/saves/battle/ch01.sav	tests/wgd/battle_macro_1.sched
 ch01_macro_2	tests/saves/battle/ch01.sav	tests/wgd/battle_macro_2.sched
+ch01_new_game	tests/saves/battle/ch01.sav	tests/wgd/ch01_new_game.sched
 ch02_end_turn	tests/saves/battle/ch02.sav	tests/wgd/end_turn/ch02.sched
 ch02_macro_1	tests/saves/battle/ch02.sav	tests/wgd/battle_macro_1.sched
 ch02_macro_2	tests/saves/battle/ch02.sav	tests/wgd/battle_macro_2.sched

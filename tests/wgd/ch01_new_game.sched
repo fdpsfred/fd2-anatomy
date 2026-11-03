@@ -1,0 +1,5 @@
+# CH01 new game: title main menu, START, 117 Enters through the prologue, battlefield (tools/wgd/newgame.py)
+gap=1 rest=500
++60 esc*6 +500 enter
++18 enter*117
++500 g

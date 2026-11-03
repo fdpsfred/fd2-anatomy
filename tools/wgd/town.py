@@ -216,22 +216,13 @@ def arrival(snapshots: list[dict], after: int):
     return None
 
 
-def probe(plan: Plan, enters: int, cycles: str) -> int:
-    """Run the original once and print how the run ended, then per keys-read group the chapter,
-    play-active flag, runtime_char allocation, battle party count and seed, then the arrival and
-    K."""
-    case = "town_probe_ch%02d" % plan.chapter
-    sched = wgd.WORK / case / "probe.sched"
-    sched.parent.mkdir(parents=True, exist_ok=True)
-    sched.write_text(generate_probe(plan, enters), encoding="utf-8")
-    wgd.run_side(case, "orig", plan.town, sched, wgd.dosrun.ORIGINAL_EXE, None, cycles, True,
-                 timeout=PROBE_TIMEOUT_BASE + enters * PROBE_TIMEOUT_PER_ENTER)
-    meta = json.loads((wgd.WORK / case / "orig" / "run.json").read_text(encoding="utf-8"))
+def report_probe(meta: dict, prefix_keys: int, total_keys: int):
+    """Print how a probe run ended, then per keys-read group the chapter, play-active flag,
+    runtime_char allocation, battle party count and seed; return the arrival (see arrival)."""
     snaps = meta["snapshots"]
-    n = prefix_len(plan)
     print("run ended %s, %d snapshots, %d unreadable, keys read %s of %d" % (
         meta["ended"], len(snaps), sum(1 for e in snaps if "error" in e or "state_error" in e),
-        max((e["keys_read"] for e in snaps if "error" not in e), default=None), n + enters))
+        max((e["keys_read"] for e in snaps if "error" not in e), default=None), total_keys))
     seen = {}
     for e in snaps:
         if not decoded(e):
@@ -243,7 +234,20 @@ def probe(plan: Plan, enters: int, cycles: str) -> int:
     for k in sorted(seen):
         print("read=%4d  %s" % (k, "  ".join(
             "ch %d act %d runchar_alloc 0x%X units %d seed %04x" % s for s in seen[k])))
-    k = arrival(snaps, n)
+    return arrival(snaps, prefix_keys)
+
+
+def probe(plan: Plan, enters: int, cycles: str) -> int:
+    """Run the original once, print report_probe's table, then the arrival and K."""
+    case = "town_probe_ch%02d" % plan.chapter
+    sched = wgd.WORK / case / "probe.sched"
+    sched.parent.mkdir(parents=True, exist_ok=True)
+    sched.write_text(generate_probe(plan, enters), encoding="utf-8")
+    wgd.run_side(case, "orig", plan.town, sched, wgd.dosrun.ORIGINAL_EXE, None, cycles, True,
+                 timeout=PROBE_TIMEOUT_BASE + enters * PROBE_TIMEOUT_PER_ENTER)
+    meta = json.loads((wgd.WORK / case / "orig" / "run.json").read_text(encoding="utf-8"))
+    n = prefix_len(plan)
+    k = report_probe(meta, n, n + enters)
     if k is None:
         print("CH%02d: no arrival within %d Enters" % (plan.chapter, enters))
         return 1

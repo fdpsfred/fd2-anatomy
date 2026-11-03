@@ -112,14 +112,11 @@ runtime_char）。決定論靠虛擬時鐘（replay 下 `BIOS_TICK_*` 改成每�
   （`fd2_wait_input_with_recruitment_repaint` 只輪詢鍵盤並每 tick 重繪）也不抽亂數，「要進入戰場嗎」與戰鬥章的
   「存檔嗎」是／否對話和章節開場的對話都會抽，所以城鎮到戰場的檢查點只有地點選單、編成畫面與戰場待命。新遊戲路徑上，標題主選單直接以
   INT 16h 等鍵、不抽亂數，可當檢查點；序章全程是會抽亂數的對話，檢查點只能設在抵達戰場之後。堆積區塊在
-  這些檢查點上有兩塊不是遊戲狀態：事件已觸發旗標區塊在城鎮階段尚未寫入（原版引用它指標的函式中，城鎮流程
+  這些檢查點上有幾處不是遊戲狀態：事件已觸發旗標區塊在城鎮階段尚未寫入（原版引用它指標的函式中，城鎮流程
   只執行 `main`，而 `main` 只配置；每次進入戰場都先整塊寫過才讀，依例外紀錄
-  `rebuild_info/records/exceptions/town-consumed-flags.md` 在地點選單與編成畫面上不比對）；名單區塊每筆的 +0～+4 由 `fd2_init_runtime_char_from_base_growth`
-  留給呼叫端填；新遊戲路徑上執行到、會讀名單指標的函式（`main`、`fd2_main_menu_dispatcher`、
-  `fd2_find_char_by_id_or_template`、`fd2_init_runtime_char_from_base_growth`、
-  `fd2_recompute_runtime_char_total_stats`、`fd2_load_chapter_battle_data`）在原版 asm 裡都不寫這段，
-  CH01 戰場上 4 筆的這 5 個 byte 與按 START 前完全相同，是堆積殘值（`fd2_load_chapter_battle_data` 把整筆
-  複製進 runtime_char 後，這段在 runtime_char 那邊會被覆寫）。
+  `rebuild_info/records/exceptions/town-consumed-flags.md` 在地點選單與編成畫面上不比對）；開機後第一次的標題
+  主選單上，名單與事件已觸發旗標兩塊都還沒被任何流程寫過（`boot-title-heap-residue.md`）；新遊戲路徑上名單
+  每筆的 +0～+4 一直是 `main` 配置時的殘值，到章末才被寫回（`new-game-roster-position-bytes.md`）。
 - **戰敗後的標題主選單**：`fd2_title_attract_and_main_menu` 把 runtime_char 指標換成自己的 `malloc(0xA0)`
   （0x1FA78），之後不寫入，戰場人數與回合數、play-active 旗標也保留戰敗前的值。所以 runtime_char 區塊要以
   堆積區塊的可用長度為上限讀取（Watcom CLIB3S `__MemAllocator` 寫在區塊前 4 byte 的大小欄位，兩邊連結同一個

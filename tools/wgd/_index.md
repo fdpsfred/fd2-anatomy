@@ -12,10 +12,11 @@
 | `macro.py` | 戰場隨機選單巨集：固定種子、不看狀態，產生排程文字（見「戰場案例」） |
 | `endturn.py` | 「只按結束回合」排程：`write` 依 `tests/wgd/end_turn.tsv` 寫出 `tests/wgd/end_turn/chNN.sched`；`probe` 以原版跑一次並列出每個檢查點的回合、play-active、章節、結束碼與種子，供決定該章的角落與回合數 |
 | `town.py` | 城鎮到戰場排程（CH02～CH30）：`info` 列出各章的城鎮存檔欄位、劇情章或戰鬥章與出戰編成的成員排列，`probe` 以原版跑一次並報告抵達戰場時的已讀鍵數與開場的 Enter 數 K，`write` 依 `tests/wgd/town.tsv` 寫出 `tests/wgd/town/chNN.sched`（見「城鎮到戰場案例」） |
+| `newgame.py` | CH01 新遊戲排程：`probe` 以原版或重建版跑一次並報告抵達戰場時的已讀鍵數與序章的 Enter 數 K，`write --enters K` 寫出 `tests/wgd/ch01_new_game.sched`（見「CH01 新遊戲案例」） |
 | `covbuild.py` | 涵蓋率版建置：`tools/fd2_build/build_fd2.py` 的同一套建置加上 wcc386 `-ep` 與 `fd2cov.obj`（`tools/fd2_diff/make_pro_obj.py`），附 map，輸出 `workspace/wgd/covexe/out/`；src/ 不改 |
 | `covread.py` | 從一張快照讀出涵蓋率版到當時為止進入過的函式（見「涵蓋率」） |
 | `cases.py` | 案例集：`list`、`run`（原版對重建版，`--cov` 再加涵蓋率版並寫涵蓋名單）、`select`（挑出涵蓋全部指定函式、總長度最短的案例集合，`--run` 接著執行） |
-| `test_wgd.py`、`test_cases.py`、`test_town.py` | 測試（見下） |
+| `test_wgd.py`、`test_cases.py`、`test_town.py`、`test_newgame.py` | 測試（見下） |
 
 `tools/fd2_diff/run_original.py` 也用 `dosrun.py` 與送鍵 TSR 跑原版，但保留全部快照與畫面，供 `verify_battle_saves.py` 讀取。
 
@@ -67,6 +68,22 @@ enter*K                                             勾選成員、翻過章節�
 - 是否出現編成畫面、J、K 由判斷者寫進 `town.tsv`，依據與各章的值見 `tests/wgd/_index.md`「城鎮到戰場」。
 - K 必須剛好：多送的 Enter 會在戰場待命時打開選單，停在依時間抽亂數的對話裡。`probe` 用同樣的前段，之後每 150 tick 送一個 Enter（遠長於任何對話的打字時間），找出第一張「已讀鍵數超過前段、play-active 旗標為 1、runtime_char 指標指向已配置區塊」的快照（判斷條件同 replay harness 的 `at_battlefield`，`tests/play/replay.c`），它的已讀鍵數減去前段鍵數就是 K。標題畫面上 play-active 也是 1，所以只看前段之後的快照。探測期間每鍵等很久，對話會多抽亂數，探測結果只用來定 K，不拿來比對；K 只在原版探測一次；同一份排程在重建版上是否也剛好抵達，由整局差分本身檢查：戰場檢查點兩邊都要穩定在戰場待命（play-active 1、回合 1）且逐欄一致。
 - 城鎮地點選單與編成畫面上的事件已觸發旗標區塊是堆積殘值，依例外紀錄 `rebuild_info/records/exceptions/town-consumed-flags.md` 不比對。
+
+## CH01 新遊戲案例
+
+案例 `ch01_new_game` 從開機走標題 START 的新遊戲路徑到 CH01 戰場，排程是 `tests/wgd/ch01_new_game.sched`，由 `newgame.py write` 產生。路徑依 `fd2_main_menu_dispatcher` 的新遊戲分支：
+
+```
++60 esc*6          跳過片頭（標題主選單不理會 Esc）
++500 enter         標題主選單（檢查點），游標起始就在 START
++18 enter*K        翻過序章（第 1 章的 init 與它的對話）
++500 g             戰場第一次等待指令（檢查點）
+```
+
+- 標題主選單直接以 INT 16h 等鍵、不抽亂數，可以靜置；序章的對話依時間抽亂數，START 到戰場之間沒有檢查點。檢查點因此是標題主選單、抵達戰場與戰場靜置後三個。
+- 新遊戲路徑不讀 `FD2.SAV`，案例仍帶固定的 `tests/saves/battle/ch01.sav`，讓標題畫面每次看到同一個檔案。
+- K 由 `probe` 決定：前段之後每 150 tick 送一個 Enter，找出第一張已讀鍵數超過前段、play-active 為 1、runtime_char 指標指向已配置區塊的快照（同 `town.py` 的抵達點判斷）。標題上 play-active 是 1、序章中是 0，序章途中戰場陣列也已配置，所以兩個條件缺一不可。K 的值與探測結果見 `tests/wgd/_index.md`「CH01 新遊戲」。
+- 堆積殘值依兩份例外紀錄不比對：開機後的標題主選單上名單與事件已觸發旗標整塊（`rebuild_info/records/exceptions/boot-title-heap-residue.md`），以及這個案例全部檢查點上名單每筆的 +0～+4（`new-game-roster-position-bytes.md`）。
 
 ## 涵蓋率
 
@@ -124,7 +141,7 @@ python tools/wgd/wgd.py compare --case C --a T1 --b T2 [--keep-snapshots]
 
 快照依已讀鍵數分組。同一模擬時刻被複製兩次的快照（BIOS tick 相同）只算一張。檢查點 k 的穩定狀態是組內結尾連續相同的狀態；至少兩張才算 `settled`。比對只判定兩邊都 `settled` 的檢查點，其他的列為「不判定」（例如敵方回合跨過靜置窗口、窗口短到只拍到一張或一張都沒拍到），只在一邊穩定的另計筆數；某一邊 `missing` 或 `undecoded` 的檢查點算不一致。靜置窗口要夠長才拍得到兩張（理由見 `rebuild_info/verification.md`「靜置窗口的長度」），戰場案例用 500 tick。比對先印出兩次執行各自的結束方式。比對依檢查點順序進行，遇到第一個不一致就列出該檢查點所有不同的欄位後停止：純量列兩邊的值，區塊列兩邊長度、不同的 byte 數與第一個不同的位移（runtime_char 另列第幾個單位的哪個位移）。
 
-哪些區塊在哪個檢查點不算遊戲狀態，由判斷者依 asm 決定並寫進例外紀錄（`rebuild_info/records/exceptions/`）。紀錄的「整局差分」表每列是一個區塊與一組條件（純量或衍生欄位等於某值，格式見 `rebuild_info/records/_index.md`）；兩邊的狀態都符合條件的檢查點不比對該區塊，條件只有一邊符合時那個欄位本身就不同，照樣算不一致。
+哪些區塊在哪個檢查點不算遊戲狀態，由判斷者依 asm 決定並寫進例外紀錄（`rebuild_info/records/exceptions/`）。紀錄的「整局差分」表每列是一個區塊（或區塊中每筆固定位置的一段 byte）與一組條件（純量或衍生欄位等於某值，或案例名稱，格式見 `rebuild_info/records/_index.md`）；兩邊的狀態都符合條件的檢查點不比對該區塊或那段 byte，條件只有一邊符合時那個欄位本身就不同，照樣算不一致。
 
 ## 快照保存
 
@@ -170,3 +187,13 @@ python tools/wgd/test_cases.py
 - 檢查點狀態：拿掉某個檢查點的快照重新解碼時，之後還有讀了更多鍵的快照就是 `unsampled`，沒有就是 `missing`。
 - 挑選：60 組隨機的小案例集與目標，結果的長度總和等於暴力搜尋的最小值，且涵蓋全部可涵蓋的目標、正確列出沒有案例進入的目標；涵蓋名單寫出再讀回相同，缺少長度的名單被拒。
 - 案例表：30 章各三個案例、存檔與排程都存在且排程合法；每份涵蓋名單都屬於某個案例、函式都是遊戲函式，記錄的排程摘要與鍵數等於案例目前的排程。
+
+```
+python tools/wgd/test_newgame.py
+```
+
+同樣需要 DOSBox-X、Watcom 與 LLVM。每次先以 `build_fd2.py --map` 建置重建版，在清空的 `workspace/wgd/test_newgame/` 以原版與重建版各探測一次新遊戲路徑，並把 `ch01_new_game` 在兩邊各跑一次。約 4 分鐘。
+
+- 排程：每個鍵與延遲等於測試裡依路徑手寫的序列，檢查點正好是標題主選單、抵達戰場與結尾；K 至少 1、`--exe` 與 `--map` 要一起給；探測排程的 Enter 都隔 150 tick，檢查點只有標題主選單與結尾；`tests/wgd/ch01_new_game.sched` 等於產生器的輸出，案例表的存檔與排程正確。
+- 例外紀錄的格式：區塊中每筆一段 byte 的寫法與 `CASE` 條件讀得出，範圍顛倒、超出每筆長度、區塊名稱不存在、寫法不對與空的 `CASE` 被拒；`CASE` 只在案例名稱相同時成立，其他條件要兩邊都符合；部分不比對時，範圍內的差異被忽略、範圍外（含最後一筆不完整的尾端）照樣回報，長度不同照樣回報。
+- 實跑：兩邊探測報告的抵達點都等於前段鍵數加排程的 K；兩邊都讀完全部按鍵、執行後沒有留下遊戲目錄；每個檢查點都判定且一致。標題主選單是 runtime_char 可用長度 0xA0、回合 0、選單隊伍人數 0，套用兩份新紀錄與標題 attract 的紀錄；兩個戰場檢查點的 play-active 1、章節 0、回合 1，戰場人數與選單隊伍人數等於 CH01 戰場起點存檔（測試自己解密），只套用名單 +0～+4 的紀錄。兩邊的名單在戰場上只有隊員每筆的 +0～+4 可能不同，而且每邊這段從標題到戰場都沒變。

@@ -267,7 +267,8 @@ class HeapAndExceptions(unittest.TestCase):
 
     def test_exception_records(self):
         rows = wgd.load_exceptions()
-        self.assertIn(("RUNCHAR", {S.RUNCHAR_ALLOC: 0xA0}, "title-attract-runtime-char.md"), rows)
+        self.assertIn(("RUNCHAR", None, {S.RUNCHAR_ALLOC: 0xA0}, "title-attract-runtime-char.md"),
+                      rows)
         d = TEST / "exceptions"
         shutil.rmtree(d, ignore_errors=True)
         d.mkdir()
@@ -275,7 +276,7 @@ class HeapAndExceptions(unittest.TestCase):
             "\n## 其他\n\n| a | b |\n" % (S.CHAPTER, S.TURN)
         (d / "a.md").write_text(good, encoding="utf-8")
         self.assertEqual(wgd.load_exceptions(d),
-                         [("ROSTER", {S.CHAPTER: 3, S.TURN: 16}, "a.md")])
+                         [("ROSTER", None, {S.CHAPTER: 3, S.TURN: 16}, "a.md")])
         for row in ("| BOGUS | `%s=1` |" % S.CHAPTER, "| ROSTER | `nofield=1` |",
                     "| ROSTER | `%s=` |" % S.CHAPTER, "| ROSTER | |"):
             (d / "a.md").write_text("## 整局差分\n\n| 區塊 | 條件 |\n| --- | --- |\n%s\n" % row,

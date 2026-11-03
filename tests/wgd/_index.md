@@ -4,12 +4,13 @@
 
 | 檔案 | 內容 |
 | --- | --- |
-| `cases.tsv` | 案例表（案例名、存檔、排程）：30 章各三個戰場案例，`chNN_end_turn`、`chNN_macro_1`、`chNN_macro_2`，都從 `tests/saves/battle/chNN.sav` 出發；CH02～CH30 各一個城鎮到戰場案例 `chNN_town`，從 `tests/saves/town/` 中持有該章的城鎮存檔出發 |
+| `cases.tsv` | 案例表（案例名、存檔、排程）：30 章各三個戰場案例，`chNN_end_turn`、`chNN_macro_1`、`chNN_macro_2`，都從 `tests/saves/battle/chNN.sav` 出發；CH02～CH30 各一個城鎮到戰場案例 `chNN_town`，從 `tests/saves/town/` 中持有該章的城鎮存檔出發；CH01 新遊戲案例 `ch01_new_game`，帶 `tests/saves/battle/ch01.sav`（新遊戲路徑不讀它） |
 | `battle_macro_1.sched`、`battle_macro_2.sched` | 戰場隨機選單巨集，種子 1 與 2，`tools/wgd/macro.py --seed N --keys 2000` 的輸出（2015 鍵 39 個行動、2047 鍵 40 個行動）；所有章共用 |
 | `end_turn.tsv` | 「只按結束回合」每章的角落與回合數，附理由 |
 | `end_turn/chNN.sched` | `tools/wgd/endturn.py write` 依 `end_turn.tsv` 寫出的 30 份排程 |
 | `town.tsv` | 城鎮到戰場每章是否有出戰編成畫面、編成畫面的右移次數與開場的 Enter 數，附理由 |
 | `town/chNN.sched` | `tools/wgd/town.py write` 依 `town.tsv` 寫出的 29 份排程 |
+| `ch01_new_game.sched` | CH01 新遊戲排程，`tools/wgd/newgame.py write --enters 117` 的輸出（125 鍵） |
 | `coverage/<案例>.txt` | 涵蓋名單：`tools/wgd/cases.py run --cov` 寫出，原版讀完全部鍵、涵蓋率版每個檢查點都與原版一致的案例才有；內容是排程摘要與鍵數、案例長度（原版讀完全部鍵時的 BIOS tick，見 `tools/wgd/_index.md`「輸出」的 `done_tick`），以及涵蓋率版進入過的遊戲函式 |
 
 ## 只按結束回合的回合數
@@ -79,6 +80,16 @@ CH01 的三個案例以 `cases.py run --cov`（`fixed 20000` turbo）跑原版�
 - 每個執行都讀完全部按鍵。地點選單與編成畫面的檢查點上 runtime_char 指標為 0 或指向 roster（可用長度 0xA00），只有事件已觸發旗標區塊依例外紀錄 `rebuild_info/records/exceptions/town-consumed-flags.md` 不比對；兩個戰場檢查點都是 play-active 1、回合 1、章節正確，戰場人數等於 `tests/saves/battle/chNN.sav` 的人數。
 - 29 份涵蓋名單的聯集是 195 個遊戲函式，其中 62 個不在 CH01 三個戰場案例的涵蓋名單裡：讀城鎮欄位（`fd2_save_slot_selector_ui`）、章節轉場（`fd2_chapter_transition_menu`、`fd2_chapter_transition_with_intro`）、出戰編成（`fd2_run_recruitment_or_branch_screen`、`fd2_pin_required_char_to_party_slot1` 等）、29 章各自的 `_init`（CH19～CH21 共用一個），以及開場演出用到的傳送、震動、閃白等動畫。
 
+## CH01 新遊戲
+
+序章的 Enter 數 K = 117 由 `newgame.py probe` 決定：原版與重建版（`fixed 20000` turbo）都讀完 167 鍵、沒有讀不出的快照，都在已讀 124 鍵時第一次出現 play-active 1 且 runtime_char 已配置的快照，前段 7 鍵。抵達點之前的序章快照，章節依序是 0x20、0x1F（序章借用的章節號）與 0，play-active 都是 0，戰場陣列已配置。
+
+`cases.py run ch01_new_game --cov`（`fixed 20000` turbo）的結果：125 鍵、長度 2605 tick，三個檢查點都判定，原版、重建版、涵蓋率版全部欄位一致（依例外紀錄不比對的部分除外），戰場上的種子是 0xF13D。
+
+- 標題主選單上 runtime_char 指向標題 attract 的 0xA0 區塊、回合 0、選單隊伍人數 0。名單第 0 筆與事件已觸發旗標區塊三邊不同，依 `rebuild_info/records/exceptions/boot-title-heap-residue.md` 不比對。
+- 兩個戰場檢查點的 play-active 1、回合 1、戰場人數 12、選單隊伍人數 4，與 CH01 戰場起點存檔相同。名單只有第 0 筆的 +0～+2 三邊不同，依 `new-game-roster-position-bytes.md` 不比對名單每筆的 +0～+4。
+- 涵蓋名單 115 個函式，全部已在其他案例的名單裡：CH01 的戰場案例戰敗回到標題後，剩下的 Enter 會選 START 走進序章。這個案例另外提供開機後標題主選單與序章結束後戰場上判定過的檢查點。
+
 ## 涵蓋名單的現況
 
-CH01 的三個戰場案例與 29 個城鎮到戰場案例有涵蓋名單；其餘戰場案例的名單由 `python tools/wgd/cases.py run --all --cov` 寫出。
+CH01 的三個戰場案例、CH01 新遊戲案例與 29 個城鎮到戰場案例有涵蓋名單；其餘戰場案例的名單由 `python tools/wgd/cases.py run --all --cov` 寫出。
