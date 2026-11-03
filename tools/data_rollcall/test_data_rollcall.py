@@ -1,0 +1,624 @@
+"""Tests for the data roll-call, run against the live Ghidra (Ghidra MCP's HTTP server).
+
+    python tools/data_rollcall/test_data_rollcall.py
+
+Needs Ghidra with FD2.LE open (in the state of the committed ghidra_snapshot/) and serving on
+127.0.0.1:8089. Every run collects afresh into emptied directories under workspace/data_rollcall/test/
+and only reads what it wrote itself.
+
+The real state has no data record yet, so the roll-call fails: that run is checked for its counts
+against data the tool does not use (the committed Ghidra snapshot, the real game file
+fd2_game_files/FD2.LE read by the independent LE parser of tools/coverage/test_coverage.py, the raw
+text of src/). Ghidra is never changed: what the vocabulary design will do to it (delete the
+fix_off32_ closed facts, name the DAT_ addresses, delete a label, split an array, delete a
+reference) is simulated on a copy of the facts. A complete set of test records, generated here from
+the failures (one row or exception per item, judge "test"), must pass on the simulated state; each
+injected error (made on a copy) must be caught by the named check alone.
+"""
+from __future__ import annotations
+
+import bisect
+import collections
+import contextlib
+import copy
+import io
+import re
+import shutil
+import sys
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parents[0] / "coverage"))
+import data_rollcall as D  # noqa: E402
+from test_coverage import parse_le  # noqa: E402
+
+R = D.rollcall
+WORK = D.WORK / "test"
+GAME_LE = D.REPO / "fd2_game_files" / "FD2.LE"
+SNAP = D.REPO / "ghidra_snapshot"
+TABLE = "| 位址 | 標籤 | 處置 | src/ 寫法 | 依據 |\n| --- | --- | --- | --- | --- |\n"
+EXC = "- 判斷者：test\n\n## 資料定義缺陷\n\n| 缺陷 | 依據 |\n| --- | --- |\n"
+
+
+def fresh(name: str) -> Path:
+    d = WORK / name
+    shutil.rmtree(d, ignore_errors=True)
+    return d
+
+
+def files_under(d: Path) -> dict[str, bytes]:
+    return {p.relative_to(d).as_posix(): p.read_bytes() for p in sorted(d.rglob("*")) if p.is_file()}
+
+
+def snapshot_rows(name: str) -> list[list[str]]:
+    return [[c.strip() for c in l.split(" | ")] for l in (SNAP / name).read_text(encoding="utf-8").split("\n")
+            if l and not l.startswith(("#", " "))]
+
+
+def code_spans(text: str) -> list[tuple[int, int]]:
+    """Spans of C code outside comments and string / character literals (a scanner written apart
+    from the tool's regular expressions)."""
+    out, i, start, n = [], 0, 0, len(text)
+    while i < n:
+        two = text[i:i + 2]
+        if two in ("/*", "//") or text[i] in "\"'":
+            out.append((start, i))
+            if two == "/*":
+                j = text.find("*/", i + 2)
+                i = n if j < 0 else j + 2
+            elif two == "//":
+                j = text.find("\n", i)
+                i = n if j < 0 else j
+            else:
+                q, i = text[i], i + 1
+                while i < n and text[i] != q and text[i] != "\n":
+                    i += 2 if text[i] == "\\" else 1
+                i += 1
+            start = i
+        else:
+            i += 1
+    out.append((start, n))
+    return out
+
+
+class Base(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        if hasattr(Base, "_shared"):
+            for k, v in Base._shared.items():
+                setattr(cls, k, v)
+            return
+        a, b = fresh("run_a"), fresh("run_b")
+        c = D.collect_fresh(a)
+        f = D.load(a, c)
+        src_ids, headers = R.code_identifiers(), R.header_identifiers()
+        res = D.data_rollcall(f, D.RECORDS, src_ids, headers)
+        D.write_all(res, f, a)
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc_b = D.main(["--out", str(b)])
+        _objs, le_fix = parse_le(GAME_LE.read_bytes())
+        shared = {"a": a, "f": f, "res": res, "rc_b": rc_b, "files_a": files_under(a), "files_b": files_under(b),
+                  "src_ids": src_ids, "headers": headers, "le_fix": le_fix}
+        shared["sim"] = cls.simulate(f)
+        shared["complete"] = cls.complete_records(f, shared["sim"], res)
+        Base._shared = shared
+        for k, v in shared.items():
+            setattr(cls, k, v)
+
+    # -- the simulated state and the complete records --------------------------------------------
+
+    @staticmethod
+    def simulate(f: D.Facts) -> D.Facts:
+        """The facts as after the vocabulary design: the fix_off32_ closed facts deleted and every
+        DAT_ address named test_named_<address> (a label in undefined bytes)."""
+        df = copy.deepcopy(f.df)
+        df["labels"] = [r for r in df["labels"] if not D.fixup_closed(r)]
+        dats = sorted({r["to"] for r in df["refs"] if "::" not in r["to"] and r["to_dynamic"] == "yes"
+                       and r["to_symbol"].startswith("DAT_") and r["to_where"] != "unmapped"})
+        for a in dats:
+            df["labels"].append({"addr": a, "name": f"test_named_{a}", "namespace": "Global", "source": "USER_DEFINED",
+                                 "primary": "yes", "where": "undef", "item": "", "ioff": "", "fixup": "no"})
+        for r in df["refs"]:
+            if r["to"] in dats:
+                r["to_symbol"], r["to_dynamic"] = f"test_named_{r['to']}", "no"
+        return D.Facts(f.fx, f.dres, df, f.summary)
+
+    @classmethod
+    def complete_records(cls, f: D.Facts, sim: D.Facts, res: D.Result) -> Path:
+        d = fresh("complete")
+        shutil.copytree(D.RECORDS, d)
+        basis = f"{f.fx.order[0]:08x}"
+        rows = []
+        for x in res.dests:
+            if x["destination"] != "none":
+                continue
+            if x["kind"] == "label":
+                rows.append((x["addr"], x["label"], "對應", "test", basis))
+            elif x["kind"] == "dat":
+                rows.append((x["addr"], x["label"], "取名", f"test_named_{x['addr']}", basis))
+                rows.append((x["addr"], f"test_named_{x['addr']}", "對應", "test", basis))
+            else:
+                rows.append((x["addr"], x["label"], "保留引用", "", basis))
+        text = "# _unowned\n\n判斷者：test\n\n## Ghidra 標籤\n\n" + TABLE + "".join(
+            "| " + " | ".join(r) + " |\n" for r in rows)
+        (d / "data" / "_unowned.md").write_text(text, encoding="utf-8", newline="\n")
+        (d / "exceptions" / "test_data_defects.md").write_text(
+            "# test\n\n" + EXC + "".join(f"| {x['defect']} | {basis} |\n" for x in res.defects),
+            encoding="utf-8", newline="\n")
+        need = collections.defaultdict(list)
+        for x in res.fails:
+            m = re.match(r"9\. (M:([0-9a-f]{8}):[RW]) \((\S+)\)", x)
+            if m:
+                need[m.group(3)].append((m.group(1), m.group(2)))
+        for func, keys in need.items():
+            p = d / "classify" / f"{func}.tsv"
+            text = p.read_text(encoding="utf-8") if p.exists() else "\t".join(R.CLASSIFY_COLS) + "\n"
+            text += "".join(f"{k}\tglobal\ttest\t{i}\ttest\ttest\n" for k, i in keys)
+            p.write_text(text, encoding="utf-8", newline="\n")
+        return d
+
+    # -- helpers -----------------------------------------------------------------------------------
+
+    def copy_records(self, name: str) -> Path:
+        d = fresh(name)
+        shutil.copytree(self.complete, d)
+        return d
+
+    def roll(self, rec: Path, f: D.Facts | None = None) -> list[str]:
+        return D.data_rollcall(f or self.sim, rec, self.src_ids, self.headers).fails
+
+    def only(self, fails: list[str], n: str, needle: str) -> None:
+        self.assertTrue(fails, "the injected error was not caught")
+        self.assertTrue(all(x.startswith(f"{n}. ") for x in fails), fails[:5])
+        self.assertTrue(any(needle in x for x in fails), fails[:5])
+
+    def edit_unowned(self, rec: Path, fn) -> None:
+        p = rec / "data" / "_unowned.md"
+        p.write_text(fn(p.read_text(encoding="utf-8")), encoding="utf-8", newline="\n")
+
+    def add_rows(self, rec: Path, rows: list[tuple[str, ...]], name: str = "test_obj.md") -> None:
+        (rec / "data" / name).write_text("# test_obj\n\n判斷者：test\n\n## Ghidra 標籤\n\n" + TABLE + "".join(
+            "| " + " | ".join(r) + " |\n" for r in rows), encoding="utf-8", newline="\n")
+
+    def row_line(self, rec: Path, label: str) -> str:
+        t = (rec / "data" / "_unowned.md").read_text(encoding="utf-8")
+        return next(l for l in t.split("\n") if f"| {label} |" in l)
+
+    def basis(self) -> str:
+        return f"{self.f.fx.order[0]:08x}"
+
+    def label_with(self, pred) -> dict:
+        return next(r for r in self.sim.df["labels"] if r["where"] != "code" and pred(r))
+
+    def without_label(self, r: dict) -> D.Facts:
+        df = copy.deepcopy(self.sim.df)
+        df["labels"] = [x for x in df["labels"] if not (x["addr"] == r["addr"] and x["name"] == r["name"])]
+        return D.Facts(self.sim.fx, self.sim.dres, df, "")
+
+
+class RealState(Base):
+    """The real records on the real (unchanged) Ghidra state: the baseline of the vocabulary design."""
+
+    def test_fails_deterministically(self):
+        self.assertEqual(self.rc_b, 1)
+        self.assertTrue(self.res.fails)
+        self.assertEqual(self.files_a.keys(), self.files_b.keys())
+        for k in self.files_a:
+            self.assertEqual(self.files_a[k], self.files_b[k], k)
+        for k, v in self.files_a.items():
+            v.decode("utf-8")
+            self.assertNotIn(b"\r", v, k)
+            self.assertTrue(v.endswith(b"\n"), k)
+        self.assertEqual((self.a / "failures.txt").read_text(encoding="utf-8").split("\n")[:-1], self.res.fails)
+
+    def test_columns_as_documented(self):
+        doc = (HERE / "_index.md").read_text(encoding="utf-8")
+        for name, cols in (("destinations.tsv", D.DEST_COLS), ("defects.tsv", D.DEFECT_COLS)):
+            self.assertIn(f"| `{name}` | `{' '.join(cols)}` |", doc)
+            self.assertEqual((self.a / name).read_text(encoding="utf-8").split("\n", 1)[0].split("\t"), list(cols))
+
+    def test_only_upstream_free_checks_fail(self):
+        by = {x.split(".")[0] for x in self.res.fails}
+        self.assertNotIn("1", by)
+        self.assertNotIn("2", by)
+        self.assertNotIn("8", by)
+
+    def test_every_data_label_has_one_destination_row(self):
+        labels = [r for r in self.f.df["labels"] if r["where"] != "code"]
+        dests = [x for x in self.res.dests if x["kind"] == "label"]
+        self.assertEqual([(r["addr"], r["name"]) for r in labels], [(x["addr"], x["label"]) for x in dests])
+        none = sum(1 for x in dests if x["destination"] == "none")
+        self.assertEqual(none, sum(1 for x in self.res.fails if x.startswith("3. label")))
+
+    def test_fixup_closed_facts_against_the_game_file(self):
+        sites = {s for s, _t in self.le_fix}
+        want = {(r["addr"], r["name"]) for r in self.f.df["labels"]
+                if re.fullmatch(r"fix_off32_[0-9a-f]{8}", r["name"]) and r["source"] == "ANALYSIS"
+                and int(r["addr"], 16) in sites}
+        got = {(m.group(2), m.group(1)) for x in self.res.fails for m in [re.match(r"6\. (\S+) at (\S+):", x)] if m}
+        self.assertEqual(got, want)
+        counts = dict(l.split(" = ") for l in (SNAP / "program.txt").read_text(encoding="utf-8").split("\n") if " = " in l)
+        self.assertEqual(len(got), int(counts["counts.excluded.loaderFixupLabels"]))
+
+    def test_same_name_destinations_against_the_raw_source(self):
+        code = []
+        for p in sorted(D.REPO.joinpath("src").rglob("*")):
+            if p.suffix in (".c", ".h"):
+                t = p.read_text(encoding="utf-8", errors="replace")
+                code.extend(t[lo:hi] for lo, hi in code_spans(t))
+        words = set(re.findall(r"[A-Za-z_][A-Za-z0-9_]*", "\n".join(code)))
+        for x in self.res.dests:
+            if x["kind"] != "label" or x["destination"] == "closed fact fix_off32_":
+                continue
+            self.assertEqual(x["destination"] == "src/ same name", x["label"] in words, x)
+
+    def test_defects_recomputed_from_the_snapshot(self):
+        ak = D.de.addr_key
+        items = collections.defaultdict(list)
+        for r in snapshot_rows("data.txt"):
+            sp, a = ak(r[0])
+            items[sp].append((a, int(r[1], 16)))
+        for v in items.values():
+            v.sort()
+
+        def item_of(sp, a):
+            v = items.get(sp, [])
+            k = bisect.bisect_right([s_ for s_, _ in v], a) - 1
+            return v[k] if k >= 0 and v[k][0] <= a < v[k][0] + v[k][1] else None
+        # stored symbols: the snapshot's labels and functions, and the loader's fix_off32_ labels
+        # (the snapshot leaves them out) at the LE fixup sites of the game file
+        sites = {s_ for s_, _t in self.le_fix}
+        symbols = {ak(r[0]) for r in snapshot_rows("labels.txt")} | {ak(r[0]) for r in snapshot_rows("functions.txt")}
+        symbols |= {ak(r["addr"]) for r in self.f.df["labels"]
+                    if r["name"].startswith("fix_off32_") and ak(r["addr"])[1] in sites}
+        want = set()
+        for r in D.de.read_tsv(self.a / "rollcall" / "evidence" / "addr_raw.tsv"):
+            if r["kind"] not in ("ABSR", "ABSW"):
+                continue
+            a, n = int(r["addr"], 16), int(r["size"])
+            k = f"M:{r['instr']}:{'R' if r['kind'] == 'ABSR' else 'W'}"
+            it = item_of("", a)
+            if it is None and n > 1:
+                want.add(f"undef:{k}")
+            if it is not None and a + n > it[0] + it[1]:
+                want.add(f"long:{k}")
+            if any(("", a + j) in symbols for j in range(1, n)):
+                want.add(f"cross:{k}")
+        for r in snapshot_rows("labels.txt"):
+            sp, a = ak(r[0])
+            it = item_of(sp, a)
+            if it is not None and it[0] != a:
+                want.add(f"mid:{r[0]}:{r[4].rsplit('::', 1)[-1]}")
+        self.assertEqual({x["defect"] for x in self.res.defects}, want)
+
+    def test_unnamed_addresses_and_unsupported_references(self):
+        refs = [r for r in self.f.df["refs"] if "::" not in r["to"]]
+        dats = {r["to"] for r in refs if r["to_symbol"].startswith("DAT_") and r["to_dynamic"] == "yes"
+                and r["to_where"] != "unmapped"}
+        self.assertEqual({x["addr"] for x in self.res.dests if x["kind"] == "dat"}, dats)
+        self.assertEqual({(x["addr"], x["label"]) for x in self.res.dests if x["kind"] == "ref"},
+                         {(r["to"], f"ref:{r['from']}") for r in refs if r["fixup"] == "no"})
+        # the fixup column of every instruction reference, against the LE fixups of the game file
+        # inside the instruction (its length from RollcallFacts.java's instruction list)
+        stored = collections.defaultdict(set)
+        for s_, t in self.le_fix:
+            stored[s_].add(t)
+        checked = 0
+        for r in refs:
+            if r["from_kind"] != "insn":
+                continue
+            u = int(r["from_unit"], 16)
+            n = int(self.f.fx.instrs[u]["len"])
+            sup = any(int(r["to"], 16) in stored.get(s_, ()) for s_ in range(u, u + n))
+            self.assertEqual(r["fixup"] == "yes", sup, r)
+            checked += 1
+        self.assertGreater(checked, 0)
+
+    def test_missing_classification_records(self):
+        want = {k for k, r in self.f.fx.addr.items() if k.startswith("M:") and r["via"] == "direct"
+                and k not in self.res.rres.closed}
+        got = {m.group(1) for x in self.res.fails for m in [re.match(r"9\. (\S+) ", x)] if m}
+        self.assertEqual(got, want)
+        self.assertEqual(len(want), sum(1 for r in self.f.fx.addr.values() if r["via"] == "direct")
+                         - sum(1 for v in self.res.rres.closed.values() if v == "fact_direct_addr"))
+
+
+class Complete(Base):
+    def test_complete_records_pass_on_the_simulated_state(self):
+        self.assertEqual(self.roll(self.complete), [])
+
+    def test_the_real_state_still_fails_where_ghidra_must_change(self):
+        # unchanged Ghidra: the DAT_ addresses are not named (4), so the rows of their new names are
+        # stale (3), and the fix_off32_ closed facts are still there (6)
+        fails = self.roll(self.complete, self.f)
+        self.assertEqual({x.split(".")[0] for x in fails}, {"3", "4", "6"})
+        self.assertTrue(all("test_named_" in x for x in fails if x.startswith("3.")))
+
+
+class RecordFormat(Base):
+    def test_no_heading(self):
+        rec = self.copy_records("no_heading")
+        self.edit_unowned(rec, lambda t: t.replace("# _unowned\n", "", 1))
+        self.only(self.roll(rec), "2", "first line")
+
+    def test_script_judge(self):
+        rec = self.copy_records("script_judge")
+        self.edit_unowned(rec, lambda t: t.replace("判斷者：test", "判斷者：script", 1))
+        self.only(self.roll(rec), "2", "judge 'script'")
+
+    def test_no_table_section(self):
+        rec = self.copy_records("no_table")
+        self.add_rows(rec, [])
+        p = rec / "data" / "test_obj.md"
+        p.write_text(p.read_text(encoding="utf-8").replace("## Ghidra 標籤", "## 其他"), encoding="utf-8")
+        self.only(self.roll(rec), "2", "no section")
+
+    def test_wrong_columns(self):
+        rec = self.copy_records("wrong_columns")
+        self.edit_unowned(rec, lambda t: t.replace("| 位址 | 標籤 |", "| 地址 | 標籤 |", 1))
+        fails = self.roll(rec)
+        self.assertTrue(any("must hold a table" in x for x in fails))
+
+    def test_bad_address(self):
+        rec = self.copy_records("bad_address")
+        self.add_rows(rec, [("0x1234", "x", "對應", "y", self.basis())])
+        self.only(self.roll(rec), "2", "is not 8 lowercase hex")
+
+    def test_unknown_disposition(self):
+        rec = self.copy_records("unknown_disp")
+        self.add_rows(rec, [("00050000", "x", "改名", "y", self.basis())])
+        self.only(self.roll(rec), "2", "not in")
+
+    def test_disposition_not_applicable(self):
+        rec = self.copy_records("not_applicable")
+        r = self.label_with(lambda r: True)
+        self.add_rows(rec, [(r["addr"], r["name"], "取名", "y", self.basis())])
+        self.only(self.roll(rec), "2", "does not apply")
+
+    def test_dat_address_mismatch(self):
+        rec = self.copy_records("dat_mismatch")
+        self.add_rows(rec, [("00050000", "DAT_00050001", "取名", "y", self.basis())])
+        self.only(self.roll(rec), "2", "is not the address")
+
+    def test_missing_src_cell(self):
+        rec = self.copy_records("missing_src")
+        line = self.row_line(rec, self.label_with(lambda r: r["name"] not in self.src_ids)["name"])
+        cells = line.split(" | ")
+        cells[3] = ""
+        self.edit_unowned(rec, lambda t: t.replace(line, " | ".join(cells), 1))
+        self.only(self.roll(rec), "2", "needs the src/ cell")
+
+    def test_basis_errors(self):
+        for name, b, needle in (("empty_basis", "", "empty basis"), ("block_basis", "00070000", "no memory block"),
+                                ("mid_basis", f"{self.f.fx.order[0] + 1:08x}", "inside the instruction"),
+                                ("desc_basis", f"{self.f.fx.order[1]:08x}-{self.f.fx.order[0]:08x}", "descending")):
+            with self.subTest(name):
+                rec = self.copy_records(name)
+                line = self.row_line(rec, self.label_with(lambda r: r["name"] not in self.src_ids)["name"])
+                cells = line.split(" | ")
+                cells[4] = f"{b} |"
+                self.edit_unowned(rec, lambda t: t.replace(line, " | ".join(cells), 1))
+                self.only(self.roll(rec), "2", needle)
+
+    def test_overlay_basis(self):
+        rec = self.copy_records("overlay_basis")
+        r = self.label_with(lambda r: "::" in r["addr"] and r["name"] not in self.src_ids)
+        line = self.row_line(rec, r["name"])
+        cells = line.split(" | ")
+        cells[4] = f"{r['addr']} |"
+        self.edit_unowned(rec, lambda t: t.replace(line, " | ".join(cells), 1))
+        self.assertEqual(self.roll(rec), [])
+        sp = r["addr"].split("::")[0]
+        self.edit_unowned(rec, lambda t: t.replace(f"| {r['addr']} |\n", f"| {sp}::7fffffff |\n", 1))
+        self.only(self.roll(rec), "2", "is in no memory block")
+
+    def test_duplicate_row(self):
+        rec = self.copy_records("duplicate")
+        line = self.row_line(rec, self.label_with(lambda r: r["name"] not in self.src_ids)["name"])
+        cells = [c.strip(" |") for c in line.split(" | ")]
+        self.add_rows(rec, [tuple(cells)])
+        self.only(self.roll(rec), "2", "already recorded")
+
+
+class Labels(Base):
+    def test_label_without_a_place(self):
+        rec = self.copy_records("no_place")
+        r = self.label_with(lambda r: r["name"] not in self.src_ids)
+        line = self.row_line(rec, r["name"])
+        self.edit_unowned(rec, lambda t: t.replace(line + "\n", "", 1))
+        self.only(self.roll(rec), "3", f"label {r['name']} at {r['addr']}")
+
+    def test_stale_row(self):
+        rec = self.copy_records("stale")
+        self.add_rows(rec, [("00050000", "no_such_label", "對應", "y", self.basis())])
+        self.only(self.roll(rec), "3", "stale row")
+
+    def test_delete_not_yet_done_and_done(self):
+        rec = self.copy_records("delete")
+        r = self.label_with(lambda r: r["name"] not in self.src_ids)
+        line = self.row_line(rec, r["name"])
+        self.edit_unowned(rec, lambda t: t.replace(line, line.replace("| 對應 | test |", "| 刪除 |  |"), 1))
+        self.only(self.roll(rec), "3", "is still in Ghidra")
+        self.assertEqual(self.roll(rec, self.without_label(r)), [])
+
+    def test_same_name_not_in_src(self):
+        rec = self.copy_records("same_name")
+        r = self.label_with(lambda r: r["name"] not in self.src_ids)
+        line = self.row_line(rec, r["name"])
+        self.edit_unowned(rec, lambda t: t.replace(line, line.replace("| 對應 | test |", "| 同名 |  |"), 1))
+        self.only(self.roll(rec), "3", "in no code of src/")
+
+    def test_closed_fact_recorded(self):
+        rec = self.copy_records("closed_recorded")
+        r = next(r for r in self.f.df["labels"] if D.fixup_closed(r) and r["where"] != "code")
+        self.add_rows(rec, [(r["addr"], r["name"], "刪除", "", self.basis())])
+        fails = [x for x in self.roll(rec, self.f_closed_kept(r)) if x != f"6. {r['name']} at {r['addr']}: a fix_off32_ closed fact still in Ghidra"]
+        self.only(fails, "3", "is a fix_off32_ closed fact")
+
+    def f_closed_kept(self, r: dict) -> D.Facts:
+        """The simulated state with this one fix_off32_ closed fact not yet deleted (check 6 for it
+        is expected and dropped by the caller)."""
+        df = copy.deepcopy(self.sim.df)
+        df["labels"].append(r)
+        return D.Facts(self.sim.fx, self.sim.dres, df, "")
+
+    def test_same_name_without_a_row(self):
+        r = self.label_with(lambda r: r["name"] in self.src_ids)
+        self.assertFalse(any(r["name"] in x for x in self.roll(self.complete)))
+
+    def test_split_not_yet_done_and_done(self):
+        rec = self.copy_records("split")
+        r = self.label_with(lambda r: r["where"] == "data" and r["ioff"] != "0x0" and r["name"] not in self.src_ids)
+        line = self.row_line(rec, r["name"])
+        self.edit_unowned(rec, lambda t: t.replace(line, line.replace("| 對應 |", "| 拆開 |"), 1))
+        self.only(self.roll(rec), "3", "still at +")
+        df = copy.deepcopy(self.sim.df)
+        for x in df["labels"]:
+            if x["addr"] == r["addr"] and x["name"] == r["name"]:
+                x["item"], x["ioff"] = x["addr"], "0x0"
+        fails = self.roll(rec, D.Facts(self.sim.fx, self.sim.dres, df, ""))
+        # the split also removes the mid-label defect, so its exception goes stale
+        self.only(fails, "7", f"mid:{r['addr']}:{r['name']} is not a current defect")
+
+
+class UnnamedAndReferences(Base):
+    def dat_addr(self) -> str:
+        return next(x["addr"] for x in self.res.dests if x["kind"] == "dat")
+
+    def test_dat_without_a_row(self):
+        # Ghidra as simulated, except that one DAT_ address is still unnamed; its rows are gone
+        rec = self.copy_records("dat_missing")
+        a = self.dat_addr()
+        for lab in (f"DAT_{a}", f"test_named_{a}"):
+            line = self.row_line(rec, lab)
+            self.edit_unowned(rec, lambda t: t.replace(line + "\n", "", 1))
+        df = copy.deepcopy(self.sim.df)
+        df["labels"] = [r for r in df["labels"] if r["name"] != f"test_named_{a}"]
+        for r in df["refs"]:
+            if r["to"] == a:
+                r["to_symbol"], r["to_dynamic"] = f"DAT_{a}", "yes"
+        self.only(self.roll(rec, D.Facts(self.sim.fx, self.sim.dres, df, "")), "4", f"DAT_{a}")
+
+    def test_dat_named_otherwise(self):
+        rec = self.copy_records("dat_named_otherwise")
+        a = self.dat_addr()
+        self.edit_unowned(rec, lambda t: t.replace(f"| DAT_{a} | 取名 | test_named_{a} |", f"| DAT_{a} | 取名 | other |"))
+        self.only(self.roll(rec), "4", "is to be named 'other'")
+
+    def test_dat_references_to_delete(self):
+        rec = self.copy_records("dat_delete")
+        a = self.dat_addr()
+        self.edit_unowned(rec, lambda t: t.replace(f"| DAT_{a} | 取名 | test_named_{a} |", f"| DAT_{a} | 刪除引用 |  |"))
+        self.only(self.roll(rec), "4", "are to be deleted but")
+
+    def test_reference_without_a_row(self):
+        rec = self.copy_records("ref_missing")
+        x = next(x for x in self.res.dests if x["kind"] == "ref")
+        line = self.row_line(rec, x["label"])
+        self.edit_unowned(rec, lambda t: t.replace(line + "\n", "", 1))
+        self.only(self.roll(rec), "5", f"reference {x['label'][4:]} -> {x['addr']}")
+
+    def test_reference_delete_and_keep(self):
+        rec = self.copy_records("ref_delete")
+        x = next(x for x in self.res.dests if x["kind"] == "ref")
+        line = self.row_line(rec, x["label"])
+        self.edit_unowned(rec, lambda t: t.replace(line, line.replace("| 保留引用 |", "| 刪除引用 |"), 1))
+        self.only(self.roll(rec), "5", "is to be deleted but is still in Ghidra")
+        df = copy.deepcopy(self.sim.df)
+        df["refs"] = [r for r in df["refs"] if not (r["to"] == x["addr"] and f"ref:{r['from']}" == x["label"])]
+        gone = D.Facts(self.sim.fx, self.sim.dres, df, "")
+        self.assertEqual(self.roll(rec, gone), [])
+        self.only(self.roll(self.complete, gone), "5", "stale row")
+
+
+class Defects(Base):
+    def exc_path(self, rec: Path) -> Path:
+        return rec / "exceptions" / "test_data_defects.md"
+
+    def test_defect_without_exception(self):
+        rec = self.copy_records("no_exception")
+        d = self.res.defects[0]["defect"]
+        p = self.exc_path(rec)
+        lines = p.read_text(encoding="utf-8").split("\n")
+        p.write_text("\n".join(l for l in lines if not l.startswith(f"| {d} |")), encoding="utf-8", newline="\n")
+        self.only(self.roll(rec), "7", f"defect {d}")
+
+    def test_stale_and_malformed_and_duplicate_exceptions(self):
+        for name, extra, needle in (("stale_exc", "| long:M:00000000:R |", "not a current defect"),
+                                    ("bad_exc", "| wide:M:00010034:W |", "is not undef|long|cross"),
+                                    ("dup_exc", f"| {self.res.defects[0]['defect']} |", "already excepted"),
+                                    ("overlay_mid", "| mid:.image::00000010:x |", "not a current defect")):
+            with self.subTest(name):
+                rec = self.copy_records(name)
+                (rec / "exceptions" / "extra.md").write_text("# x\n\n" + EXC + f"{extra} {self.basis()} |\n",
+                                                             encoding="utf-8")
+                self.only(self.roll(rec), "7", needle)
+
+    def test_exception_without_judge(self):
+        rec = self.copy_records("exc_no_judge")
+        p = self.exc_path(rec)
+        p.write_text(p.read_text(encoding="utf-8").replace("- 判斷者：test\n", ""), encoding="utf-8")
+        self.only(self.roll(rec), "7", "no '判斷者")
+
+    def test_other_exception_files_are_ignored(self):
+        rec = self.copy_records("other_exc")
+        (rec / "exceptions" / "heap.md").write_text("# heap\n\n- 範圍：x\n", encoding="utf-8")
+        self.assertEqual(self.roll(rec), [])
+
+
+class OverlapAndMissing(Base):
+    def closed_direct(self):
+        k = next(k for k, v in self.res.rres.closed.items() if v == "fact_direct_addr")
+        return k, self.f.fx.keys[k].func, sorted(R.closed_fact_objects(self.f.fx, k))
+
+    def add_classify(self, rec: Path, func: str, key: str, target: str) -> None:
+        p = rec / "classify" / f"{func}.tsv"
+        text = p.read_text(encoding="utf-8") if p.exists() else "\t".join(R.CLASSIFY_COLS) + "\n"
+        p.write_text(text + f"{key}\tglobal\t{target}\t{key[2:10]}\ttest\ttest\n", encoding="utf-8", newline="\n")
+
+    def test_overlap_naming_the_object_passes(self):
+        rec = self.copy_records("overlap_ok")
+        k, func, objs = self.closed_direct()
+        self.add_classify(rec, func, k, f"`{objs[0]}`")
+        res = D.data_rollcall(self.sim, rec, self.src_ids, self.headers)
+        self.assertEqual(res.fails, [])
+        self.assertEqual([(o["key"], o["named"]) for o in res.rres.overlaps], [(k, objs[0])])
+
+    def test_overlap_naming_another_object_fails(self):
+        rec = self.copy_records("overlap_bad")
+        k, func, _objs = self.closed_direct()
+        self.add_classify(rec, func, k, "`runtime_char` +0x3C")
+        self.only(self.roll(rec), "8", "overlaps the closed fact")
+
+    def test_missing_classification_record(self):
+        rec = self.copy_records("classify_missing")
+        p = next((rec / "classify").glob("*.tsv"))
+        lines = p.read_text(encoding="utf-8").split("\n")
+        gone = next(l for l in lines[1:] if l.split("\t")[0] in
+                    {m.group(1) for x in self.res.fails for m in [re.match(r"9\. (\S+) ", x)] if m})
+        p.write_text("\n".join(l for l in lines if l != gone), encoding="utf-8", newline="\n")
+        self.only(self.roll(rec), "9", gone.split("\t")[0])
+
+    def test_closed_fact_that_no_longer_holds(self):
+        # the data fix put a label inside the accessed bytes of a closed direct-address key
+        k, _func, _objs = self.closed_direct()
+        fx = copy.copy(self.f.fx)
+        fx.direct = dict(fx.direct)
+        fx.direct[k] = [dict(r, inner="test_label@+1") for r in fx.direct[k]]
+        sim = D.Facts(fx, self.sim.dres, self.sim.df, "")
+        fails = self.roll(self.complete, sim)
+        self.assertEqual({x.split(".")[0] for x in fails}, {"7", "9"}, fails[:5])
+        self.assertTrue(any(x.startswith(f"9. {k} ") for x in fails))
+        self.assertTrue(any(f"cross:{k}" in x for x in fails))
+
+
+class Guards(unittest.TestCase):
+    def test_output_outside_workspace(self):
+        with self.assertRaises(ValueError):
+            D.collect_fresh(D.REPO / "tools")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -391,6 +391,58 @@ class TrialRecords(Injecting):
                                                           "basis": k.split(":")[1], "judge": "agent"})),
                     "closed fact fact_direct_addr; closed facts are not recorded")
 
+    # -- --overlap: a record of a key that became a direct-address closed fact -------------------
+
+    def overlap(self, name: str, k: str, target: str, overlap: bool = True) -> R.Result:
+        d = fresh(f"case_{name}")
+        shutil.copytree(self.clean, d)
+        func = self.fx.keys[k].func
+        self.add(func, {"key": k, "class": "global", "target": target, "basis": k.split(":")[1], "judge": "agent"})(d)
+        return R.rollcall(self.fx, d, set(), self.headers, overlap=overlap)
+
+    def test_overlap_naming_the_object_passes(self):
+        k = next(k for k, v in self.closed.items() if v == "fact_direct_addr" and self.fx.keys[k].func == INIT)
+        objs = R.closed_fact_objects(self.fx, k)
+        # the objects are the stored labels at the address and the item holding it (evidence columns)
+        rows = self.fx.direct[k]
+        want = {x for r in rows for x in r["labels"].split(",") if x} | {r["item"].split("@")[0] for r in rows if r["item"]}
+        want |= {re.split(r"[\[+.]", d[:-3])[0] for r in rows for d in r["dynamic"].split(",") if d.endswith("@+0")}
+        self.assertEqual(objs, want - {""})
+        name = sorted(objs)[0]
+        res = self.overlap("overlap_ok", k, f"`{name}` 的欄位")
+        self.assertEqual(res.fails, [])
+        self.assertEqual([(o["key"], o["named"]) for o in res.overlaps], [(k, name)])
+
+    def test_overlap_naming_another_object_fails(self):
+        k = next(k for k, v in self.closed.items() if v == "fact_direct_addr" and self.fx.keys[k].func == INIT)
+        res = self.overlap("overlap_bad", k, "`runtime_char` +0x3C")
+        self.caught(res.fails, "overlaps the closed fact fact_direct_addr")
+
+    def test_overlap_without_the_flag_is_a_closed_fact_recorded(self):
+        k = next(k for k, v in self.closed.items() if v == "fact_direct_addr" and self.fx.keys[k].func == INIT)
+        name = sorted(R.closed_fact_objects(self.fx, k))[0]
+        res = self.overlap("overlap_noflag", k, f"`{name}`", overlap=False)
+        self.caught(res.fails, "closed fact fact_direct_addr; closed facts are not recorded")
+        self.assertEqual(res.overlaps, [])
+
+    def test_overlap_does_not_admit_immediate_closed_facts(self):
+        k = next(k for k, v in self.closed.items() if v == "fact_stack_adj" and self.fx.keys[k].func == INIT)
+        res = self.overlap("overlap_imm", k, "`x`")
+        self.caught(res.fails, "closed fact fact_stack_adj; closed facts are not recorded")
+
+    def test_code_identifiers_cover_headers_and_sources(self):
+        allc = R.code_identifiers()
+        self.assertTrue(self.headers <= allc)
+        self.assertEqual(R.code_identifiers(R.SRC, ("*.h",)), self.headers)
+        only_c = allc - self.headers
+        self.assertIn("main", only_c)
+
+    def test_overlap_flag_on_the_command_line(self):
+        out = fresh("overlap_cli")
+        self.assertEqual(run_main(["--out", str(out), "--overlap"]), 0)
+        self.assertIn("records overlapping a direct-address closed fact (--overlap) 0",
+                      (out / "report.txt").read_text(encoding="utf-8"))
+
     def test_range_length_key_may_be_a_closed_fact(self):
         rows = load_tsv(self.clean / "classify" / "fd2_save_block_loop.tsv")
         lk = [r["range"][4:] for r in rows if r["range"]]

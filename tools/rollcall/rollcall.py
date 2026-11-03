@@ -1,6 +1,6 @@
 """Roll-call of the judges' records (rebuild_info/records/): does every item have a judge's record?
 
-    python tools/rollcall/rollcall.py [--records DIR] [--out DIR] [--complete KIND[,KIND]]...
+    python tools/rollcall/rollcall.py [--records DIR] [--out DIR] [--complete KIND[,KIND]]... [--overlap]
 
 Collects afresh (tools/evidence/ into OUT/evidence/ with its own fresh universe, RollcallFacts.java
 into OUT/facts/), computes the closed facts from them on every run, and checks the records: the
@@ -22,7 +22,11 @@ Checks:
   3. every classification record is well formed: a known game function's file, the key in the
      universe and in that function, recorded once, a known class, target / judge / basis filled,
      judge not "script", every basis address an instruction start, ranges ascending, and the key
-     not a closed fact;
+     not a closed fact -- except, with --overlap (after the data definitions are fixed), a key that
+     is a direct-address closed fact: its target must name the object of the closed fact (a label at
+     the address or the defined data item holding it) in backticks. --overlap does not know the state
+     before the fix; that no record was written for a closed fact then is the classification phase's
+     roll-call without --overlap;
   4. every identifier written in backticks in a named_const target exists in a header of src/;
   5. every block range is well formed, its length key in the universe, recorded and decided (or a
      closed fact) and in the same function;
@@ -161,6 +165,11 @@ def load(out: Path, efails: list[str], esummary: str, fsummary: str) -> Facts:
     ef = evidence.read_facts(out / "evidence")
     eres = evidence.join(ef, efails, esummary)
     evidence.write_all(eres, out / "evidence")
+    return facts_from(out, ef, eres, esummary, fsummary)
+
+
+def facts_from(out: Path, ef: dict[str, list[dict]], eres: evidence.Result, esummary: str, fsummary: str) -> Facts:
+    """The roll-call's facts from the evidence facts and their joined result (load above)."""
     raw = ef["raw"]
     keys = universe.build_keys(raw, [])
     direct = collections.defaultdict(list)
@@ -220,8 +229,14 @@ def closed_facts(fx: Facts, fails: list[str]) -> dict[str, str]:
 def header_identifiers(src: Path = SRC) -> set[str]:
     """Every identifier in the code of the headers of src/ (comments, string and character
     literals removed)."""
+    return code_identifiers(src, ("*.h",))
+
+
+def code_identifiers(src: Path = SRC, patterns: tuple[str, ...] = ("*.h", "*.c")) -> set[str]:
+    """Every identifier in the code of the files of src/ matching the patterns (comments, string
+    and character literals removed)."""
     ids: set[str] = set()
-    for h in sorted(src.rglob("*.h")):
+    for h in sorted({f for pat in patterns for f in src.rglob(pat)}):
         t = h.read_text(encoding="utf-8", errors="replace")
         t = re.sub(r"/\*.*?\*/", " ", t, flags=re.S)
         t = re.sub(r"//[^\n]*", " ", t)
@@ -432,6 +447,7 @@ class Result:
     copies: list[dict]                # stackcopy rows + "cited" + "checked"
     tails: list[dict]
     ranges: list[tuple[str, str]]
+    overlaps: list[dict] = field(default_factory=list)   # --overlap: recorded keys that are closed facts
     lines: list[str] = field(default_factory=list)
     fails: list[str] = field(default_factory=list)
 
@@ -519,8 +535,31 @@ def shared_tails(fx: Facts, body: dict[str, list[int]], closed: dict[str, str]) 
     return out
 
 
-def rollcall(fx: Facts, rec_dir: Path, complete: set[str] | None = None, headers: set[str] | None = None) -> Result:
+def closed_fact_objects(fx: Facts, k: str) -> set[str]:
+    """Names of the object a direct-address closed fact points at: every stored label at the
+    address, every dynamic symbol there (its base name, without an element or field suffix) and
+    the defined data item holding it."""
+    names = set()
+    for r in fx.direct.get(k, []):
+        names.update(x for x in r["labels"].split(",") if x)
+        for d in r["dynamic"].split(","):
+            if d.endswith("@+0"):
+                names.add(re.split(r"[\[+.]", d[:-3], maxsplit=1)[0])
+        if r["item"]:
+            names.add(r["item"].split("@", 1)[0])
+    names.discard("")
+    return names
+
+
+def target_identifiers(target: str) -> set[str]:
+    """Identifiers written in backticks in a record's target."""
+    return {i for code in re.findall(r"`([^`]*)`", target) for i in IDENT.findall(NUMBER.sub(" ", code))}
+
+
+def rollcall(fx: Facts, rec_dir: Path, complete: set[str] | None = None, headers: set[str] | None = None,
+             overlap: bool = False) -> Result:
     complete = complete or set()
+    overlaps: list[dict] = []
     headers = header_identifiers() if headers is None else headers
     fails = list(fx.fails)
     body = bodies(fx)
@@ -562,7 +601,15 @@ def rollcall(fx: Facts, rec_dir: Path, complete: set[str] | None = None, headers
                 fails.append(f"{where}: stale, not in the universe")
             elif fx.keys[k].func != func:
                 fails.append(f"{where}: the key is in {fx.keys[k].func}, not {func}")
-            if k in closed:
+            if k in closed and overlap and closed[k] == "fact_direct_addr":
+                objs = closed_fact_objects(fx, k)
+                same = sorted(objs & target_identifiers(r["target"]))
+                overlaps.append({"key": k, "func": func, "objects": ",".join(sorted(objs)),
+                                 "named": ",".join(same), "target": r["target"]})
+                if not same:
+                    fails.append(f"{where}: the record overlaps the closed fact fact_direct_addr, whose object "
+                                 f"{sorted(objs)} its target {r['target']!r} does not name in backticks")
+            elif k in closed:
                 fails.append(f"{where}: closed fact {closed[k]}; closed facts are not recorded")
             c = r["class"]
             if c not in DECIDED + PENDING:
@@ -675,15 +722,15 @@ def rollcall(fx: Facts, rec_dir: Path, complete: set[str] | None = None, headers
 
     tails = shared_tails(fx, body, closed)
     res = Result(closed=closed, recs=recs, funcs_with_classify=funcs_with_classify, judgments=judgments,
-                 reviews=reviews, copies=copies, tails=tails, ranges=ranges, fails=fails)
-    report(res, fx, funcs, rec_dir, complete)
+                 reviews=reviews, copies=copies, tails=tails, ranges=ranges, overlaps=overlaps, fails=fails)
+    report(res, fx, funcs, rec_dir, complete, overlap)
     return res
 
 
 # ---------------------------------------------------------------------------------------------
 # output
 
-def report(res: Result, fx: Facts, funcs: set[str], rec_dir: Path, complete: set[str]) -> None:
+def report(res: Result, fx: Facts, funcs: set[str], rec_dir: Path, complete: set[str], overlap: bool = False) -> None:
     def out(line: str = "") -> None:
         res.lines.append(line)
     out(f"collection: {fx.summary}")
@@ -706,6 +753,9 @@ def report(res: Result, fx: Facts, funcs: set[str], rec_dir: Path, complete: set
     pend = [(k, r["class"]) for k, r in res.recs.items() if r["class"] in PENDING]
     out(f"pending decisions {len(pend)}" + (": " + ", ".join(f"{k} ({c})" for k, c in pend[:8])
                                             + (" ..." if len(pend) > 8 else "") if pend else ""))
+    if overlap:
+        out(f"records overlapping a direct-address closed fact (--overlap) {len(res.overlaps)}, naming its object "
+            f"{sum(1 for o in res.overlaps if o['named'])}")
     out(f"block ranges {len(res.ranges)}")
     for k, t in res.ranges:
         out(f"  {k}: {t}")
@@ -753,6 +803,9 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--out", type=Path, default=WORK, help="output directory inside workspace/ (emptied first)")
     ap.add_argument("--complete", action="append", default=[],
                     help="require a record of these kinds for every function: " + ", ".join(COMPLETE))
+    ap.add_argument("--overlap", action="store_true",
+                    help="after the data definitions are fixed: allow a record of a key that became a "
+                         "direct-address closed fact when its target names the fact's object")
     a = ap.parse_args(argv)
     complete = {x for c in a.complete for x in c.split(",") if x}
     bad = complete - set(COMPLETE)
@@ -760,7 +813,7 @@ def main(argv: list[str]) -> int:
         ap.error(f"unknown --complete kinds {sorted(bad)}; known: {', '.join(COMPLETE)}")
     out = a.out.resolve()
     fx = load(out, *collect_fresh(out))
-    res = rollcall(fx, a.records.resolve(), complete)
+    res = rollcall(fx, a.records.resolve(), complete, overlap=a.overlap)
     write_all(res, fx, out)
     sys.stdout.write("\n".join(res.lines) + "\n")
     print(f"wrote {out / 'report.txt'}, closed_facts.tsv, stack_copies.tsv, shared_tails.tsv")
