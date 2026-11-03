@@ -2,7 +2,8 @@
 """cases.py -- the whole-game differential case set: run cases, keep their coverage lists, and pick
 the shortest set of cases that enters every function of a change.
 
-A case is a save and a key schedule (tests/wgd/cases.tsv). `run` builds the rebuild from the
+A case is a save and a key schedule (tests/wgd/cases.tsv); the save is a real save or one derived
+from it at run time (deadsave.py). `run` builds the rebuild from the
 current src/ (tools/fd2_build/build_fd2.py --map) and runs every case on the original and on the
 rebuild and compares them (wgd.py). With --cov it also builds the coverage build (covbuild.py),
 runs every case on it, compares that run with the original too, and writes the case's coverage
@@ -36,6 +37,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parents[1] / "tools" / "fd2_build"))
 import build_fd2  # noqa: E402
 import covbuild  # noqa: E402
+import deadsave  # noqa: E402
 import dosrun  # noqa: E402
 import keyinj  # noqa: E402
 import wgd  # noqa: E402
@@ -48,12 +50,24 @@ COVERAGE = REPO / "tests" / "wgd" / "coverage"
 @dataclass(frozen=True)
 class Case:
     name: str
-    sav: Path
+    sav: Path                       # the real save (the source of a derived one)
     sched: Path
+    dead: deadsave.Dead | None = None   # a derived save made at run time (deadsave.py)
+
+    def save_cell(self) -> str:
+        return self.dead.cell() if self.dead else self.sav.relative_to(REPO).as_posix()
+
+    def save_for_run(self, work: Path | None = None) -> Path:
+        """The FD2.SAV the case runs on: the real save, or the derived save written now to
+        <work>/<case>/derived.sav (never kept in the repo)."""
+        if self.dead is None:
+            return self.sav
+        return deadsave.write(self.dead, (work or wgd.WORK) / self.name / "derived.sav")
 
 
 def read_cases(path: Path = TABLE) -> dict:
-    """name -> Case, in table order (columns case, save, schedule; paths relative to the repo)."""
+    """name -> Case, in table order (columns case, save, schedule; paths relative to the repo; a
+    save cell PATH#dead=SLOT:M,... names a derived save, deadsave.py)."""
     out = {}
     with open(path, encoding="utf-8", newline="") as f:
         for row in csv.reader((ln for ln in f if not ln.startswith("#")), delimiter="\t"):
@@ -61,7 +75,8 @@ def read_cases(path: Path = TABLE) -> dict:
                 continue
             if len(row) != 3 or row[0] in out:
                 raise ValueError("%s: bad or repeated row %r" % (path, row))
-            out[row[0]] = Case(row[0], REPO / row[1], REPO / row[2])
+            dead = deadsave.parse(row[1])
+            out[row[0]] = Case(row[0], dead.path if dead else REPO / row[1], REPO / row[2], dead)
     return out
 
 
@@ -146,11 +161,12 @@ def run_cases(cases: list[Case], cov: bool, jobs: int, cycles: str = wgd.DEFAULT
     with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
         jobs_ = {}
         for c in cases:
+            sav = c.save_for_run()
             jobs_[(c.name, "orig")] = pool.submit(
-                wgd.run_side, c.name, "orig", c.sav, c.sched, dosrun.ORIGINAL_EXE, None,
+                wgd.run_side, c.name, "orig", sav, c.sched, dosrun.ORIGINAL_EXE, None,
                 cycles, True)
             for tag, e, m in sides:
-                jobs_[(c.name, tag)] = pool.submit(wgd.run_side, c.name, tag, c.sav, c.sched,
+                jobs_[(c.name, tag)] = pool.submit(wgd.run_side, c.name, tag, sav, c.sched,
                                                    e, m, cycles, True)
         meta, errors = {}, {}
         for key, j in jobs_.items():
@@ -228,7 +244,7 @@ def main(argv=None) -> int:
         cov = read_coverage()
         for c in cases.values():
             print("%-20s %-36s %-36s %s" % (
-                c.name, c.sav.relative_to(REPO).as_posix(), c.sched.relative_to(REPO).as_posix(),
+                c.name, c.save_cell(), c.sched.relative_to(REPO).as_posix(),
                 "ticks %d, %d functions" % (cov[c.name][0], len(cov[c.name][1]))
                 if c.name in cov else "no coverage list"))
         return 0

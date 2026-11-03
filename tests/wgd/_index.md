@@ -4,13 +4,14 @@
 
 | 檔案 | 內容 |
 | --- | --- |
-| `cases.tsv` | 案例表（案例名、存檔、排程）：30 章各三個戰場案例，`chNN_end_turn`、`chNN_macro_1`、`chNN_macro_2`，都從 `tests/saves/battle/chNN.sav` 出發；CH02～CH30 各一個城鎮到戰場案例 `chNN_town`，從 `tests/saves/town/` 中持有該章的城鎮存檔出發；CH01 新遊戲案例 `ch01_new_game`，帶 `tests/saves/battle/ch01.sav`（新遊戲路徑不讀它） |
+| `cases.tsv` | 案例表（案例名、存檔、排程）：30 章各三個戰場案例，`chNN_end_turn`、`chNN_macro_1`、`chNN_macro_2`，都從 `tests/saves/battle/chNN.sav` 出發；CH02～CH30 各一個城鎮到戰場案例 `chNN_town`，從 `tests/saves/town/` 中持有該章的城鎮存檔出發；CH01 新遊戲案例 `ch01_new_game`，帶 `tests/saves/battle/ch01.sav`（新遊戲路徑不讀它）；23 個劇情章各一個城鎮選單巨集案例 `chNN_town_menu`，從持有該章的城鎮存檔出發，CH07 改用執行時衍生的陣亡存檔（存檔欄寫 `tests/saves/town/ch06-09.sav#dead=1:3,8`，`tools/wgd/deadsave.py`） |
 | `battle_macro_1.sched`、`battle_macro_2.sched` | 戰場隨機選單巨集，種子 1 與 2，`tools/wgd/macro.py --seed N --keys 2000` 的輸出（2015 鍵 39 個行動、2047 鍵 40 個行動）；所有章共用 |
 | `end_turn.tsv` | 「只按結束回合」每章的角落與回合數，附理由 |
 | `end_turn/chNN.sched` | `tools/wgd/endturn.py write` 依 `end_turn.tsv` 寫出的 30 份排程 |
 | `town.tsv` | 城鎮到戰場每章是否有出戰編成畫面、編成畫面的右移次數與開場的 Enter 數，附理由 |
 | `town/chNN.sched` | `tools/wgd/town.py write` 依 `town.tsv` 寫出的 29 份排程 |
 | `ch01_new_game.sched` | CH01 新遊戲排程，`tools/wgd/newgame.py write --enters 117` 的輸出（125 鍵） |
+| `town_menu/chNN.sched` | `tools/wgd/townmenu.py write` 寫出的 23 份城鎮選單巨集（種子 1，793～808 鍵） |
 | `coverage/<案例>.txt` | 涵蓋名單：`tools/wgd/cases.py run --cov` 寫出，原版讀完全部鍵、涵蓋率版每個檢查點都與原版一致的案例才有；內容是排程摘要與鍵數、案例長度（原版讀完全部鍵時的 BIOS tick，見 `tools/wgd/_index.md`「輸出」的 `done_tick`），以及涵蓋率版進入過的遊戲函式 |
 
 ## 只按結束回合的回合數
@@ -92,4 +93,42 @@ CH01 的三個案例以 `cases.py run --cov`（`fixed 20000` turbo）跑原版�
 
 ## 涵蓋名單的現況
 
-CH01 的三個戰場案例、CH01 新遊戲案例與 29 個城鎮到戰場案例有涵蓋名單；其餘戰場案例的名單由 `python tools/wgd/cases.py run --all --cov` 寫出。
+CH01 的三個戰場案例、CH01 新遊戲案例、29 個城鎮到戰場案例與 23 個城鎮選單巨集案例有涵蓋名單；其餘戰場案例的名單由 `python tools/wgd/cases.py run --all --cov` 寫出。
+
+## 城鎮選單巨集
+
+巨集的組成見 `tools/wgd/_index.md`「城鎮選單巨集案例」。每個劇情章只取種子 1、走一輪：種子只改變順序與隨機鍵，不改變走到哪些服務，涵蓋的函式由章節的隊伍決定。CH07 的城鎮欄位（`ch06-09.sav` 第 1 欄）沒有陣亡者，所以案例改用第 3、8 位（從 0 起算，char_id 0x1E 與 0x0D）陣亡的衍生存檔，讓復活選單有對象；這兩位都不是主角。
+
+### 驗收結果
+
+23 個案例以 `cases.py run --cov`（`fixed 20000` turbo）跑原版、重建版與涵蓋率版，每個執行都讀完全部按鍵，每個檢查點都判定且三邊一致：
+
+| 章 | 存檔 | 鍵數 | 長度（tick） | 檢查點（判定／全部） | 涵蓋名單 |
+| --- | --- | --- | --- | --- | --- |
+| CH02 | — | 794 | 11351 | 20／20 | 124 |
+| CH03 | — | 794 | 11340 | 20／20 | 124 |
+| CH04 | — | 799 | 11321 | 20／20 | 124 |
+| CH05 | — | 804 | 11374 | 20／20 | 124 |
+| CH06 | — | 805 | 11564 | 20／20 | 135 |
+| CH07 | 第 1 欄，第 3、8 位陣亡 | 795 | 11656 | 20／20 | 137 |
+| CH08 | — | 795 | 11517 | 20／20 | 135 |
+| CH09 | — | 800 | 11518 | 20／20 | 135 |
+| CH10 | — | 801 | 11494 | 20／20 | 135 |
+| CH11 | — | 806 | 11474 | 20／20 | 135 |
+| CH12 | — | 796 | 11465 | 20／20 | 135 |
+| CH13 | — | 796 | 11479 | 20／20 | 135 |
+| CH14 | — | 797 | 11463 | 20／20 | 135 |
+| CH15 | — | 802 | 11439 | 20／20 | 135 |
+| CH16 | — | 807 | 11427 | 20／20 | 135 |
+| CH17 | — | 797 | 11411 | 20／20 | 135 |
+| CH18 | — | 793 | 11387 | 20／20 | 124 |
+| CH19 | — | 798 | 11386 | 20／20 | 124 |
+| CH20 | — | 803 | 11391 | 20／20 | 124 |
+| CH21 | — | 808 | 11378 | 20／20 | 124 |
+| CH22 | — | 794 | 11388 | 20／20 | 124 |
+| CH26 | — | 805 | 11392 | 20／20 | 124 |
+| CH27 | — | 795 | 11410 | 20／20 | 124 |
+
+- 每個檢查點都在地點選單上（runtime_char 可用長度 0、play-active 0、章節正確）。兩邊唯一不同的是事件已觸發旗標區塊，920 個比對過的檢查點上這個區塊都不同，依例外紀錄 `rebuild_info/records/exceptions/town-consumed-flags.md` 不比對；種子、金錢、名單等其他欄位逐 byte 相同。
+- CH07：兩位陣亡者被復活（陣亡位元清除、HP 回到最大值），第 0、1、2 位轉職（等級從 38、40、32 重設為 1，頭像 0、9、4 換成 32、59、36），金錢從 15425 變成 11376。
+- 涵蓋名單：CH02～CH05、CH18～CH22、CH26、CH27 是 124 個函式，函式集合完全相同；CH06～CH17 多了實際轉職的 11 個（`fd2_execute_class_promotion_with_dialog`、`fd2_play_class_promotion_cinematic`、`fd2_roll_stat_gain_and_show_message` 等），這 12 章的城鎮欄位都有轉職候選人（`fd2_build_promotion_candidates_with_targets` 的條件：等級 +0x21 ≥ 0x14、頭像 +0x07 < 0x12 且不是 7），其餘 11 章沒有；CH07 再多復活的 `fd2_revive_member_select_loop` 與 `fd2_render_promote_members_grid`，共 137 個。23 份名單的聯集是 137 個函式，其中 41 個是目前有涵蓋名單的其他案例（CH01 的三個戰場案例、CH01 新遊戲、29 個城鎮到戰場案例）都沒走到的：商店的買、賣、裝備、贈送，狀態畫面，酒店存檔，酒店與教會選單，復活與轉職。

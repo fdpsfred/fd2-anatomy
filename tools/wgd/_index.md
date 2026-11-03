@@ -12,11 +12,13 @@
 | `macro.py` | 戰場隨機選單巨集：固定種子、不看狀態，產生排程文字（見「戰場案例」） |
 | `endturn.py` | 「只按結束回合」排程：`write` 依 `tests/wgd/end_turn.tsv` 寫出 `tests/wgd/end_turn/chNN.sched`；`probe` 以原版跑一次並列出每個檢查點的回合、play-active、章節、結束碼與種子，供決定該章的角落與回合數 |
 | `town.py` | 城鎮到戰場排程（CH02～CH30）：`info` 列出各章的城鎮存檔欄位、劇情章或戰鬥章與出戰編成的成員排列，`probe` 以原版跑一次並報告抵達戰場時的已讀鍵數與開場的 Enter 數 K，`write` 依 `tests/wgd/town.tsv` 寫出 `tests/wgd/town/chNN.sched`（見「城鎮到戰場案例」） |
+| `townmenu.py` | 城鎮選單巨集（23 個劇情章）：`list` 列出各章的城鎮存檔欄位與神秘商店熱鍵，`write` 寫出 `tests/wgd/town_menu/chNN.sched`（見「城鎮選單巨集案例」） |
+| `deadsave.py` | 陣亡衍生存檔：從 `tests/saves/town/` 的真實存檔，在執行時產生指定欄位中指定隊員陣亡的存檔；案例表以 `存檔#dead=欄位:隊員,…` 指名（見「城鎮選單巨集案例」） |
 | `newgame.py` | CH01 新遊戲排程：`probe` 以原版或重建版跑一次並報告抵達戰場時的已讀鍵數與序章的 Enter 數 K，`write --enters K` 寫出 `tests/wgd/ch01_new_game.sched`（見「CH01 新遊戲案例」） |
 | `covbuild.py` | 涵蓋率版建置：`tools/fd2_build/build_fd2.py` 的同一套建置加上 wcc386 `-ep` 與 `fd2cov.obj`（`tools/fd2_diff/make_pro_obj.py`），附 map，輸出 `workspace/wgd/covexe/out/`；src/ 不改 |
 | `covread.py` | 從一張快照讀出涵蓋率版到當時為止進入過的函式（見「涵蓋率」） |
 | `cases.py` | 案例集：`list`、`run`（原版對重建版，`--cov` 再加涵蓋率版並寫涵蓋名單）、`select`（挑出涵蓋全部指定函式、總長度最短的案例集合，`--run` 接著執行） |
-| `test_wgd.py`、`test_cases.py`、`test_town.py`、`test_newgame.py` | 測試（見下） |
+| `test_wgd.py`、`test_cases.py`、`test_town.py`、`test_newgame.py`、`test_townmenu.py` | 測試（見下） |
 
 `tools/fd2_diff/run_original.py` 也用 `dosrun.py` 與送鍵 TSR 跑原版，但保留全部快照與畫面，供 `verify_battle_saves.py` 讀取。
 
@@ -84,6 +86,27 @@ enter*K                                             勾選成員、翻過章節�
 - 新遊戲路徑不讀 `FD2.SAV`，案例仍帶固定的 `tests/saves/battle/ch01.sav`，讓標題畫面每次看到同一個檔案。
 - K 由 `probe` 決定：前段之後每 150 tick 送一個 Enter，找出第一張已讀鍵數超過前段、play-active 為 1、runtime_char 指標指向已配置區塊的快照（同 `town.py` 的抵達點判斷）。標題上 play-active 是 1、序章中是 0，序章途中戰場陣列也已配置，所以兩個條件缺一不可。K 的值與探測結果見 `tests/wgd/_index.md`「CH01 新遊戲」。
 - 堆積殘值依兩份例外紀錄不比對：開機後的標題主選單上名單與事件已觸發旗標整塊（`rebuild_info/records/exceptions/boot-title-heap-residue.md`），以及這個案例全部檢查點上名單每筆的 +0～+4（`new-game-roster-position-bytes.md`）。
+
+## 城鎮選單巨集案例
+
+23 個劇情章（CH02～CH22、CH26、CH27；戰鬥章沒有城鎮）各一個案例 `chNN_town_menu`，從持有該章的城鎮存檔欄位出發，排程由 `townmenu.py write` 產生（種子 1）。巨集不看遊戲狀態，只模擬自己送出的鍵，依 src/ 的輸入規則：
+
+- 地點選單（`fd2_chapter_transition_menu`）：Left 讓游標 +1、Right 讓游標 −1，在 0～4 之間循環。0 酒店、1 武器店、2 出口、3 道具店、4 教會。游標等於該章章節開場資料（`data_fd2_chapter_intro_metadata_table`）+1 時，讀到 +2 的掃描碼就把游標設為 5，也就是神秘商店。按 Enter 進入地點；Esc 被忽略；從地點回來時游標保留原值。熱鍵的判斷排在方向鍵之後、Enter 之前，所以熱鍵掃描碼若等於 Esc 或 Enter，模型就不成立，`townmenu.py` 拒絕這種章節（23 章的熱鍵都在 0x54～0x70）。
+- 地點內的四格選單（`fd2_chapter_intro_menu_input_loop`）：每次進入地點都從 0 開始，Left／Right 循環移動，Enter 確定，Esc 離開地點。商店是買、賣、裝備、贈送；教會是狀態、贈送、復活、轉職；酒店是狀態、存檔、讀檔、出發。
+
+```
+讀城鎮欄位 S：   +60 esc*6 +36 down +18 enter +18 down*S enter
+每個動作：       +500 left*n [sc_熱鍵] enter right*j enter 隨機鍵*30 esc*8
+結尾：           +500 esc
+```
+
+- 一個動作：在地點選單上靜置 500 tick（檢查點），只用 Left 把游標走到目標地點（游標在 5 時先按一次 Left 繞回 0），神秘商店再按熱鍵；Enter 進入，Right×j 選服務，Enter；送 30 個隨機鍵；Esc×8 退回地點選單。
+- 「地點 × 服務」共 18 種（酒店只取狀態與存檔，23 章都有神秘商店），每種走一次，順序由種子打亂；隨機鍵也由種子決定。每份排程 793～808 鍵、20 個檢查點。
+- 為什麼不會離開城鎮：永遠不會在出口按 Enter；隨機鍵不含 Esc，而只有 Esc 能離開四格選單，所以隨機鍵到不了地點選單；商店與教會的四個服務都安全，隨機鍵用上下左右加 Enter；酒店的隨機鍵只有上下與 Enter，服務提早返回時四格游標仍停在狀態或存檔，不會選到讀檔或出發。
+- 為什麼 Esc×8 一定退回地點選單：每一層選擇迴圈按 Esc 都取消，確認框收到 Esc 回傳 −1，訊息收到任何鍵都關閉；多出來的 Esc 落在地點選單，被忽略。
+- 檢查點只在地點選單：城鎮裡只有它的等待不抽亂數。確認框 `fd2_text_dialog_typewriter_loop` 的眨眼步進會跨過它吞掉的方向鍵累積 tick，所以隨機鍵中不是 Enter 的鍵最多連續 2 個，第 3 個強制送 Enter（理由見 `rebuild_info/verification.md`「原版 runtime 差分」）。
+- 地點選單上 runtime_char 指標為 0，事件已觸發旗標區塊依例外紀錄 `rebuild_info/records/exceptions/town-consumed-flags.md` 不比對。排程在讀檔之前沒有檢查點。
+- CH07 的案例改用陣亡衍生存檔，讓復活選單有對象：案例表的存檔欄寫 `tests/saves/town/ch06-09.sav#dead=1:3,8`，`cases.py` 在執行前由 `deadsave.py` 把衍生存檔寫到 `workspace/wgd/ch07_town_menu/derived.sav`，repo 不另存一份。衍生的寫法和遊戲把戰場陣亡帶進城鎮的方式相同（`fd2_save_runtime_char_to_template` 只保留旗標 +0x05 的陣亡位元、陣亡者的 HP 維持 0）：指定隊員的旗標設為陣亡、HP 設為 0，再重算檢查碼。遊戲不會把主角的陣亡寫進名單，所以指定主角會被拒絕。CH07 的隊員也有轉職候選人（等級 20 以上的基本職業），同一個案例因此也走到轉職。
 
 ## 涵蓋率
 
@@ -197,3 +220,13 @@ python tools/wgd/test_newgame.py
 - 排程：每個鍵與延遲等於測試裡依路徑手寫的序列，檢查點正好是標題主選單、抵達戰場與結尾；K 至少 1、`--exe` 與 `--map` 要一起給；探測排程的 Enter 都隔 150 tick，檢查點只有標題主選單與結尾；`tests/wgd/ch01_new_game.sched` 等於產生器的輸出，案例表的存檔與排程正確。
 - 例外紀錄的格式：區塊中每筆一段 byte 的寫法與 `CASE` 條件讀得出，範圍顛倒、超出每筆長度、區塊名稱不存在、寫法不對與空的 `CASE` 被拒；`CASE` 只在案例名稱相同時成立，其他條件要兩邊都符合；部分不比對時，範圍內的差異被忽略、範圍外（含最後一筆不完整的尾端）照樣回報，長度不同照樣回報。
 - 實跑：兩邊探測報告的抵達點都等於前段鍵數加排程的 K；兩邊都讀完全部按鍵、執行後沒有留下遊戲目錄；每個檢查點都判定且一致。標題主選單是 runtime_char 可用長度 0xA0、回合 0、選單隊伍人數 0，套用兩份新紀錄與標題 attract 的紀錄；兩個戰場檢查點的 play-active 1、章節 0、回合 1，戰場人數與選單隊伍人數等於 CH01 戰場起點存檔（測試自己解密），只套用名單 +0～+4 的紀錄。兩邊的名單在戰場上只有隊員每筆的 +0～+4 可能不同，而且每邊這段從標題到戰場都沒變。
+
+```
+python tools/wgd/test_townmenu.py
+```
+
+同樣需要 DOSBox-X、Watcom 與 LLVM。每次先以 `build_fd2.py --map` 建置重建版，在清空的 `workspace/wgd/test_townmenu/` 把 `ch02_town_menu`（一般城鎮存檔）與 `ch07_town_menu`（陣亡衍生存檔）在原版與重建版各跑一次。約 3 分鐘。
+
+- 排程：23 份排程逐鍵經測試裡依 src/ 寫的地點選單與四格選單模型重播：讀檔前段正確，地點選單上只有 Left 與在正確游標上的熱鍵，從不在出口按 Enter，四格選單只有 Right，「地點 × 服務」18 種各一次，每個服務 30 個隨機鍵且字母表依地點而定、非 Enter 的鍵最多連續 2 個，以 Esc×8 結尾；每個動作的第一鍵延遲 500、其餘 1，檢查點是動作數加 2。熱鍵等於 `src/table/chtab3.c` 中表格初始值的 +1、+2，各章的欄位等於測試自己解密存檔讀出的章節 byte。新遊戲章、戰鬥章、熱鍵是 Esc／Enter 掃描碼或游標超出 0～4 的章被拒；同種子相同、不同種子不同；`tests/wgd/town_menu/` 的排程等於產生器的輸出；案例表有 23 個 `chNN_town_menu`，只有 CH07 是衍生存檔。故意破壞的排程（熱鍵不在它的游標上、多一個 Left、Esc 只有 7 個、四格選單裡按 Left、結尾多一個鍵）重播會失敗。
+- 衍生存檔：指名寫法的解析與錯誤寫法；從真實存檔衍生後，除了指定隊員的旗標、HP 與檢查碼，其餘每個 byte 不變，且檢查碼正確；主角、超出人數的隊員、超出範圍的欄位被拒；案例的衍生存檔寫進指定的工作目錄，一般案例直接用原檔；命令列輸出相同。
+- 實跑：兩邊都讀完全部按鍵、執行後沒有留下遊戲目錄；每個檢查點都判定且一致，都在地點選單（runtime_char 可用長度 0、play-active 0、章節正確），只套用 `town-consumed-flags.md`。CH02 的金錢有變動。CH07：第一個檢查點的名單等於衍生存檔的欄位；最後一個檢查點上兩位陣亡者的陣亡位元已清除、HP 等於最大值，至少一位原本等級 20 以上的隊員等級變成 1（轉職），金錢有變動。

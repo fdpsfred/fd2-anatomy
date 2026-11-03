@@ -104,13 +104,20 @@ def is_story(chapter: int, categories=None) -> bool:
     return table[chapter - 1] == 0
 
 
+def load(slot: int) -> list[str]:
+    """Skip the title intro, Down = load a town slot, Enter, Down*slot, Enter: the town save's
+    slot is read and the game goes to the chapter's place menu (story) or its save prompt
+    (battle)."""
+    keys = ["+60", "esc*6", "+36", "down", "+%d" % STEP, "enter", "+%d" % STEP]
+    return keys + (["down*%d" % slot] if slot else []) + ["enter"]
+
+
 def prefix(plan: Plan, quiet: int = macro.QUIET) -> list[str]:
     """Every key up to and including the deployment screen's Right run."""
     row = plan.row
     if row.right and not row.deploy:
         raise ValueError("CH%02d: Right presses without a deployment screen" % plan.chapter)
-    keys = ["+60", "esc*6", "+36", "down", "+%d" % STEP, "enter", "+%d" % STEP]
-    keys += (["down*%d" % plan.slot] if plan.slot else []) + ["enter"]
+    keys = load(plan.slot)
     if plan.story:
         keys += ["+%d" % quiet, "left", "+%d" % STEP, "left", "+%d" % STEP, "enter",
                  "+%d" % STEP, "enter"]

@@ -21,3 +21,4 @@ Blocked by: 33
 ## Comments
 
 - 第 11 張交接：戰場 90 個案例的案例表、排程與涵蓋名單工具已備好（`tools/wgd/cases.py`，說明見 `tools/wgd/_index.md`、`tests/wgd/_index.md`）。目前只有 CH01 三個案例有涵蓋名單；這次以 `python tools/wgd/cases.py run --all --cov` 跑完整的戰場案例時，其餘 87 個的涵蓋名單會一併寫出。城鎮到戰場、CH01 新遊戲路徑與城鎮選單巨集的案例由第 12～14 張加進 `tests/wgd/cases.tsv`。
+- 第 14 張交接：23 個城鎮選單巨集案例 `chNN_town_menu` 已加進案例表，涵蓋名單已寫出（每個執行約 4～8 分鐘）。CH07 的案例用執行時衍生的陣亡存檔，`cases.py run` 會自動產生，不必另外準備。

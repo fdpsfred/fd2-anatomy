@@ -18,3 +18,6 @@ Blocked by: 11, 13, 14, 16, 18, 19, 20
 - [ ] 相關 `_index.md` 已更新
 
 依據：[spec](../spec.md)。
+
+## Comments
+- 第 14 張交接：城鎮選單巨集（`tools/wgd/townmenu.py`）與陣亡衍生存檔（`tools/wgd/deadsave.py`）已完成，案例表的存檔欄現在也可以寫 `存檔#dead=欄位:隊員,…`（`tools/wgd/_index.md`「城鎮選單巨集案例」）。
