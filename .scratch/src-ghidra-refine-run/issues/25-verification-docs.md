@@ -21,3 +21,4 @@ Blocked by: 11, 13, 14, 16, 18, 19, 20
 
 ## Comments
 - 第 14 張交接：城鎮選單巨集（`tools/wgd/townmenu.py`）與陣亡衍生存檔（`tools/wgd/deadsave.py`）已完成，案例表的存檔欄現在也可以寫 `存檔#dead=欄位:隊員,…`（`tools/wgd/_index.md`「城鎮選單巨集案例」）。
+- 第 16 張交接：逐次呼叫計數與計時快照的正式工具是 `tools/timing/`（快照狀態檢查、計數方法、REP 計數語意、畫格迴圈證據都在 `tools/timing/_index.md`），等價規則改寫時以它為準。

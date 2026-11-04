@@ -1,0 +1,101 @@
+# timing — 逐次呼叫計數與計時快照
+
+手寫組語函式與時序敏感函式的計數驗收：同一組驅動呼叫在原版與重建版各自的計時快照上執行，逐指令計數，被追蹤函式的每次呼叫都記下輸入指紋與計數；同一函式、同一指紋的呼叫，指令數與字串重複次數都必須等於原版。另提供靜態證據：一個函式在原版的哪些等待 BIOS tick 的畫格迴圈中被呼叫。哪些函式是時序敏感、指紋取哪些輸入，由判斷者依 asm 決定；工具只執行、計數與比對。
+
+| 檔案 | 內容 |
+| --- | --- |
+| `timing.py` | 命令列：`snap` 拍計時快照並檢查狀態，`count` 依規格在兩邊以上執行並比對計數，`loops` 列出畫格迴圈證據 |
+| `CallCount.java` | Ghidra script：計數模擬器，從一份 RAM 依序執行驅動呼叫，逐函式、逐畫格計數並記錄被追蹤函式的每次呼叫，只讀 |
+| `FrameLoops.java` | Ghidra script：在原版 FD2.LE 上找出讀時間的函式、忙等函式與每個函式所在的畫格迴圈，只讀 |
+| `test_timing.py` | 測試（見下） |
+
+## 計時快照
+
+`timing.py snap [--sides orig,rebuild] [--chapters 1-30] [--jobs 4]`
+
+- 每章每邊執行一次：`tests/saves/battle/chNN.sav` 以 `tools/wgd/dosrun.py`（固定 cycles、送鍵 TSR）執行 `tools/wgd/macro.py` 的讀檔序列 `LOAD`，靜置 500 tick，按 `Esc`（選下一個單位）、靜置，按 `Enter`（顯示它的移動範圍）、靜置。取其中兩個檢查點（必須判定穩定）：
+  - `idle`：`LOAD` 之後，戰場第一次等待指令，與 `tools/emu` 的快照是同一個檢查點；涵蓋一般畫格（`fd2_tile_blit_24x24_passthrough`、精靈、游標與調色盤動畫）。
+  - `range`：`Enter` 之後，移動範圍顯示中；另外涵蓋 `fd2_tile_blit_24x24_remap`（`fd2_composite_battle_tile_map` 依每格 byte +3 選繪製函式，`0xFF` 以外是顯示中的移動範圍）。
+- 每張快照以 `tools/emu/layout.py` 驗證重定位後，讀出並檢查狀態：章節（從 0 起算）、第 1 回合、play-active 為 1、已讀鍵數等於該檢查點、戰場地圖與圖塊圖形指標在 RAM 內、地圖中帶 marker（byte +3 不是 `0xFF`）的格數待命時為 0、顯示範圍時大於 0；BIOS tick（`0x46C`）一併記錄。不符就失敗，不寫入快照。
+- 同一檢查會在每次使用前重做（`count` 開快照時），並要求讀出的狀態與拍攝時記錄的完全相同、快照的 EXE SHA-1 等於該邊現在的 EXE。停在錯誤畫面的快照（例如片頭）不會被拿來計數。
+- 邊：`orig`（原版）、`rebuild`（從目前的 src/ 建置，附 map）、`asm`（以 `tools/src_ghidra_refine/proto_asmalign_build.py asm` 從目前的 src/ 產生的手寫組語版）、或 `名稱=EXE,MAP`。EXE 與 map 複製到 `workspace/timing/snap/<邊>/`；同名的邊換了 EXE 再拍時，舊快照整批刪除。
+- 輸出：`workspace/timing/snap/<邊>/<狀態>_chNN.ram.gz`（客體 RAM）與 `.json`（物件配置、重定位檢查、EXE SHA-1、檢查點的 tick、狀態事實）。
+
+## 計數
+
+`timing.py count 規格.md [--sides orig,asm] [--chapters 2]`
+
+- 每張快照每邊執行一次 `CallCount.java`。它在 FD2.LE program 上執行（只用它的語言），整份快照 RAM 先寫進模擬器，名稱由 Python 逐邊解析（原版取自 `tools/emu/EmuSymbols.java`、其他邊取自 map，`tools/emu/symbols.py`）。
+- 驅動呼叫依規格順序執行，狀態從一個呼叫延續到下一個（快照只載入一次）。每個呼叫從快照的堆疊上限下 0x100 開始，參數依 cdecl 放在 `[ESP+4]` 起，暫存器為 0、DF 為 0。
+- 計數：每執行一條指令 `ins` 加 1；REP 字串指令第一步算 `ins`，之後停在同一指令的每一步算 `rep`（前綴從模擬器記憶體中的 bytes 解出）。Ghidra 的 x86 語意每步執行一次反覆並跳回同一指令，`ECX` 為 0 時那一步只結束指令，所以 `ECX = n` 的 `REP MOVSB` 是 1 條加 n 次重複，`rep` 等於反覆次數。每條指令依「入口在它之下最近的函式」歸到函式（原版取 Ghidra 的函式、其他邊取 map 的 code 符號），並依畫格分開。
+- 被追蹤函式的每次呼叫，從進入它的入口到返回呼叫端（PC 等於返回位址且 ESP 已回到呼叫前）為止，計入其間所有指令（含它呼叫的函式）。
+- `marker` 函式（等待 BIOS tick 的函式）與 `stub` 函式不執行：在入口直接返回呼叫端，並依它自己的 `RET n` 彈出參數；`marker` 另外切分畫格。`RET n` 由 `ret_pop` 從快照中的程式碼以 capstone 沿控制流找出（不進入 `CALL`、跟著跳出函式範圍的 `JMP` 走到共用的 epilogue），所有 `RET` 必須一致，碰到間接跳躍就拒絕。
+- `in` 讀回 0、`out` 不做事（次數記錄）；`INT` 無法模擬，驅動呼叫停在那裡（`swi`）。一個驅動呼叫不是 `ok`（`maxsteps`、`swi`、`fault`、`error`）時，之後的驅動呼叫不執行。
+- 比對：每張快照中，以第一邊為基準，每個被追蹤函式、每個兩邊都出現的指紋，兩邊各自的呼叫都必須只有一組（指令數、重複次數），而且相同。只在一邊出現的指紋列出但不判定（兩邊輸入不同，例如 tick 推進的動畫相位）。
+- 結果為通過的條件：每邊每個驅動呼叫都是 `ok` 且都執行到、沒有未返回的被追蹤呼叫、沒有不相等的指紋，而且每個被追蹤函式在全部快照中至少有一個兩邊共同的指紋（什麼都沒比到不算通過）。
+- 輸出在 `workspace/timing/out/<規格檔名>/`：每張快照每邊的工作檔（`.job`）與模擬輸出（`.tsv`），以及 `report.json`：每張快照的狀態事實與 BIOS tick、每邊的驅動呼叫總數與狀態、每個執行到的函式的計數（涵蓋確認的證據）、逐函式比對結果。
+
+## 規格
+
+規格是 markdown 檔中的第一個 ` ```timing ` 區塊。每行一項，`#` 到行尾是註解；數字可寫十進位或 `0x` 十六進位：
+
+| 寫法 | 意思 |
+| --- | --- |
+| `snapshots 狀態 章` | 起始快照，狀態 `idle` 或 `range`，章如 `1-30`、`2,5`；可寫多行 |
+| `call 函式 參數...` | 驅動呼叫；每個參數是一個運算式 |
+| `load bufN 路徑` | 把檔案（相對 repo 根目錄）的 bytes 寫進測試緩衝區 N |
+| `ani 路徑 編號 bufN 函式` | ANI.DAT 第「編號」段動畫的每一格：原始資料寫進緩衝區 N，再呼叫 `函式(解碼區塊數, bufN)`；格式依 `src/anim/anispell.c` 的讀法 |
+| `marker 函式`、`stub 函式` | 不執行的函式；`marker` 切分畫格 |
+| `track 函式 指紋項...` | 記錄這個函式的每次呼叫 |
+| `maxsteps N` | 每個驅動呼叫的指令上限，預設 20000000 |
+
+`call`、`load`、`ani` 依寫的順序執行。測試緩衝區 N 在 RAM 之後 `0x1000000 + N × 0x100000`，初值為 0。
+
+參數運算式是以 `+` 相加的項：數字、`bufN`（緩衝區位址）、`&名稱`（全域的位址）、`*名稱`（全域的 32 位元值）、`[運算式]`（該位址的 32 位元值）。
+
+指紋項：
+
+| 寫法 | 意思 |
+| --- | --- |
+| `argI:v`、`argI:a`、`argI:x` | 第 I 個堆疊參數：取值、取與佈局無關的位址記號（`&名稱+位移`、`&bufN+位移`、其他位址 `lin:`）、不列入 |
+| `argI:hLEN` | 第 I 個參數指向的 LEN bytes 的 FNV-1a 雜湊 |
+| `reg:暫存器:v`、`reg:暫存器:a`、`reg:暫存器:hLEN` | 入口時的暫存器，同上 |
+| `mem:名稱+位移:LEN` | 入口時該全域 LEN bytes 的雜湊 |
+| `seq`、`drv` | 這個函式在本次驅動呼叫中的第幾次呼叫、第幾個驅動呼叫 |
+
+## 畫格迴圈證據
+
+`timing.py loops 函式...`（結果也寫到 `workspace/timing/loops.tsv`）
+
+- 讀時間的函式：有指令從 BIOS tick（`0x46C`）讀取（直接定址，或經由同一段直線程式中載入了這個常數的暫存器，原版的寫法是 `MOV EAX,0x46c; MOVSX EAX,word ptr [EAX]`），或以 `AH = 2Ch` 呼叫 `INT 21h`（DOS 取系統時間，Watcom CRT 的 `delay()` 數的是它）。
+- 忙等函式：讀時間的指令落在迴圈裡。只讀一次的不算等待（例如 `fd2_composite_battle_tile_map` 以 tick 決定動畫相位）。
+- 迴圈是函式基本區塊圖的強連通分量（巢狀迴圈併入最外層）。畫格迴圈是迴圈本身讀時間，或其中有呼叫會（經直接呼叫、跳到其他函式入口的 `JMP`，或呼叫表）走到忙等函式的迴圈。
+- 對每個目標函式列出它所在的每個畫格迴圈：迴圈所屬的函式與位址範圍、從迴圈到目標與到忙等函式的最短呼叫鏈、迴圈中 Ghidra 沒有解析的間接呼叫數。`direct` 表示迴圈中有呼叫不經過其他擁有畫格迴圈的函式就到得了目標，`nested` 表示只能從另一個畫格迴圈裡到達；`direct` 排在前面。
+- 經由呼叫表的間接呼叫（`CALL [暫存器+表]`，指令帶有指向表的資料引用，例如 ANI 分派函式在 0x36CBC 的 `CALL [EBX+0x5276a]`）展開成表中每個函式：從表的位址起依序讀 dword，是函式入口就收，第一個不是就停。這些是候選而不是證明，鏈中經過表的那一步標成 `~>`（迴圈自己的呼叫點是表呼叫時標成 `@位址~`）。其他間接呼叫不追，每個畫格迴圈列出它們的個數；不在任何畫格迴圈的函式附上直接呼叫者數。
+
+## 驗收
+
+`tests/timing/` 的四份規格重現[規劃票 20](../../.scratch/src-ghidra-refine/issues/20-handwritten-asm-alignment-prototype.md)的試做：手寫組語函式在組語版（從目前的 src/ 重新產生）上，相同輸入的每次呼叫計數等於原版。30 章兩邊共 120 張計時快照都通過狀態檢查（待命時 marker 為 0；顯示範圍時每章 19～76 格）。
+
+| 規格 | 比到的呼叫（原版 / 組語版） | 結果 |
+| --- | --- | --- |
+| `composite_battle_frame` | `passthrough` 5742 次（2223 種指紋）、`remap` 888 次（351 種，只在顯示範圍時）、`rle_blit_sprite` 494 次（293 種） | 全部相等 |
+| `ani_decode` | 分派函式 289 格；區塊處理函式 `palette_load_literal` 9、`row_fill_byte` 1、`row_decode_rle` 63、`sparse_set_byte` 155、`sparse_set_run_byte` 162、`sparse_copy_literal` 176 次 | 全部相等 |
+| `save_compute_checksum` | 30 份存檔各 1 次 | 全部相等 |
+| `apply_palette_remap_run` | 30 章 × 10 張表 = 300 次 | 全部相等 |
+
+- `passthrough` 共 6284 次呼叫中有 542 次的指紋只出現在一邊，也就是兩邊傳入的圖塊串流不同。`fd2_composite_battle_tile_map` 依 `data_fd2_graphics_bg_anim_flip_flag` 與 `data_fd2_graphics_chapter_ambient_palette_anim_idx`（隨 tick 推進的動畫狀態）改變帶動畫旗標的圖塊編號；出現這種指紋的 39 張快照，兩邊這兩個值都不同（另有 13 張值不同但指紋全部相同）。兩邊快照停在不同的動畫狀態，不是計數差異。
+- `remap` 的換色表依動畫相位選出、兩邊常常不同；判斷者依原版 asm 確認它的執行路徑只取決於串流與行寬，所以指紋不含換色表（理由寫在規格中）。
+- 16 個手寫組語函式中有 12 個以真實輸入比到計數。其餘 4 個是 ANI 的區塊處理函式（`palette_fill_byte`、`palette_load_rle`、`palette_load_run_pairs`、`row_copy_literal`）：它們只能經由解碼器的分派表進入，解碼器唯一的輸入是 ANI.DAT，而 ANI.DAT 的 289 格在兩邊都沒有用到這 4 種區塊，所以遊戲中不會執行它們、不影響可觀察的時序，也沒有真實輸入可比對（引用鏈的 asm 位址見規格）。
+- 重建版（目前的 src/，手寫組語函式是 C 版）在同樣的快照上，`passthrough` 與 `remap` 的計數與原版不相等，比對會回報不一致（測試確認）。
+
+## 測試
+
+`python tools/timing/test_timing.py`：需要 DOSBox-X、Watcom、LLVM（送鍵 TSR）與開著 FD2.LE 的 Ghidra。每次從 src/ 建置重建版與組語版，在清空的 `workspace/timing/test/` 拍 CH02 三邊的兩種快照，不假設暫存區已有資料。以工具沒用到的資料交叉檢查：
+
+- 計數模擬器：手寫機器碼的已知計數（`ECX` 為 0、1、2、5、300 的 `REP MOVSB`、前綴在 REP 之前、`REP MOVSD`、沒有 REP 的字串指令、`F3 90` 不是字串指令）；追蹤的參數、序號、驅動序號、自己彈出參數的 `RET 4`、`stub` 不執行並切分畫格、逐函式歸屬的總和；三種雜湊與手算的 FNV-1a 相同；`maxsteps`、`INT 21h` 停下且之後的驅動呼叫不執行；未返回的被追蹤呼叫被回報。
+- 規格：`tests/timing/` 的規格都能解析；各種寫錯的規格被拒絕；運算式；ANI 每段動畫逐格走完正好停在檔案目錄表的下一段起點。
+- 快照：三邊兩種狀態的事實與 `tools/wgd` 的狀態讀取（原版依 `globals.h`、建置依 map，另一條路徑讀同一份 RAM）相同；狀態檢查的每條規則；放錯狀態或章節的快照、拍攝後被改過的紀錄、別的 EXE 的快照都被拒絕；排程的兩個檢查點落在 `Esc` 與 `Enter` 前。
+- `ret_pop`：手造的兩條路徑、不一致、沒有 RET、共用 epilogue、間接跳躍、跳出 code 物件；原版每個函式與 Ghidra 的反組譯對照，Ghidra 列出一致 RET 的函式不會給出不同的值。
+- 計數：比對規則（相同、不相等、一邊不唯一、只在一邊）；CH02 四份規格組語版與原版全部一致；重建版的 C 版圖塊函式被比出不相等；逐函式歸屬加總等於總數、被追蹤呼叫不超過總數、同一工作重跑結果相同。
+- 畫格迴圈：`src/` 中每個讀 BIOS tick 的函式都被找到，`__delay` 是 DOS 時間的忙等；`fd2_wait_for_input_v2` 的鍵盤等待迴圈是 `fd2_tile_blit_24x24_passthrough` 的 `direct` 畫格迴圈；ANI 播放迴圈經 `fd2_delay_ms` 的 `JMP` 走到 `__delay`；只經由呼叫表進入的 `fd2_render_summon_aura_sprite_ring` 與 ANI 區塊處理函式經 `~` 標記的表呼叫出現在畫格迴圈中。

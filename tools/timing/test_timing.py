@@ -1,0 +1,475 @@
+"""Tests for the per-call instruction counts: timing.py, CallCount.java, FrameLoops.java.
+
+    python tools/timing/test_timing.py
+
+Needs DOSBox-X, Watcom, LLVM (the key injector) and the live Ghidra with FD2.LE open. Every run
+builds the rebuild from src/ and the hand-assembly build (tools/src_ghidra_refine/
+proto_asmalign_build.py) and snaps the CH02 battle-start save on the original and on both builds
+into an emptied workspace/timing/test/; nothing is assumed to exist there.
+
+What the tools produce is checked against data they do not use: the counting emulator against
+hand-assembled code whose counts are known, the state facts against tools/wgd's state reader
+(globals.h / map, a separate route to the same bytes), ret_pop against Ghidra's disassembly of every
+function, the ANI frame walk against the archive's own offsets, the tick readers against the
+src/ functions that read the tick, and the compare against counts it must reject.
+"""
+from __future__ import annotations
+
+import gzip
+import json
+import re
+import shutil
+import struct
+import sys
+import unittest
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[1]
+sys.path.insert(0, str(HERE))
+import timing as T  # noqa: E402
+
+E, L, Y, snapshot = T.E, T.L, T.Y, T.snapshot
+TEST = REPO / "workspace" / "timing" / "test"
+SNAP = TEST / "snap"
+CH = 2
+SIDES = ["orig", "asm", "rebuild"]
+LIVE = {}
+SPECS = sorted((REPO / "tests" / "timing").glob("*.md"))
+SPECS = [p for p in SPECS if p.name != "_index.md"]
+
+
+def setUpModule():
+    shutil.rmtree(TEST, ignore_errors=True)
+    TEST.mkdir(parents=True)
+    failed = T.snap([CH], SIDES, jobs=3, snap_dir=SNAP)
+    if failed:
+        raise RuntimeError("snap failed: %s" % failed)
+    sides = {s: T.stored_side(s, SNAP) for s in SIDES}
+    LIVE["sides"] = sides
+    LIVE["syms"] = T.side_symbols(sides, TEST)
+
+
+def snap(side: str, state: str) -> T.Snap:
+    return T.Snap(side, state, CH, LIVE["sides"][side][0], LIVE["syms"][side], SNAP)
+
+
+def ghidra_disasm(addr: int) -> str:
+    q = urllib.parse.urlencode({"address": "0x%x" % addr, "program": E.PROGRAM})
+    with urllib.request.urlopen("%s/disassemble_function?%s" % (E.GHIDRA, q), timeout=60) as r:
+        return r.read().decode("utf-8")
+
+
+# --- the counting emulator on hand-assembled code --------------------------------------------
+
+CODE = 0x200000          # where the hand-assembled code goes in a zeroed RAM
+ESP = 0x100000
+
+
+def rel32(at: int, target: int) -> bytes:
+    """E8/E9 operand of an instruction at `at` (5 bytes) jumping to target."""
+    return struct.pack("<i", target - (at + 5))
+
+
+def run_job(name: str, code: dict, calls: list, extra: list = (), maxsteps: int = 1000) -> list:
+    """Run CallCount.java on a zeroed RAM holding `code` ({addr: bytes}); returns its lines."""
+    d = TEST / "synthetic"
+    d.mkdir(parents=True, exist_ok=True)
+    ram = d / "zero.ram.gz"
+    if not ram.exists():
+        with gzip.open(ram, "wb") as f:
+            f.write(bytes(T.RAM_SIZE))
+    out, job = d / (name + ".tsv"), d / (name + ".job")
+    lines = ["ram %s" % ram.as_posix(), "out %s" % out.as_posix(), "esp %x" % ESP,
+             "maxsteps %d" % maxsteps, "code %x %x" % (CODE, CODE + 0x10000)]
+    lines += list(extra)
+    for a, b in sorted(code.items()):
+        lines.append("write %x %s" % (a, b.hex()))
+    lines += calls
+    job.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    console = E.post_script(HERE / "CallCount.java", job.as_posix())
+    assert "CallCount drivers=" in console, console[-500:]
+    return [l.split("\t") for l in out.read_text(encoding="utf-8").splitlines()]
+
+
+class CallCountTest(unittest.TestCase):
+    def rep_movsb(self, ecx: int, prefix: bytes = b"\xF3", op: bytes = b"\xA4"):
+        code = (b"\xB9" + struct.pack("<I", ecx) + b"\xBE" + struct.pack("<I", 0x301000)
+                + b"\xBF" + struct.pack("<I", 0x302000) + prefix + op + b"\xC3")
+        rows = run_job("rep%d_%s" % (ecx, (prefix + op).hex()), {CODE: code},
+                       ["call %x -" % CODE], ["fn %x copy" % CODE])
+        d = [r for r in rows if r[0] == "D"][0]
+        return d[2], int(d[4]), int(d[5])
+
+    def test_rep_iterations(self):
+        # mov, mov, mov, the string instruction once, ret; rep = the iterations (Ghidra steps
+        # ECX + 1 times at the instruction when ECX > 0, the last step only finds ECX = 0)
+        for ecx, rep in ((0, 0), (1, 1), (2, 2), (5, 5), (300, 300)):
+            self.assertEqual(self.rep_movsb(ecx), ("ok", 5, rep), ecx)
+        # prefixes in front of REP, and REP MOVSD
+        self.assertEqual(self.rep_movsb(5, b"\x66\xF3", b"\xA5"), ("ok", 5, 5))
+        self.assertEqual(self.rep_movsb(5, b"\xF3", b"\xA5"), ("ok", 5, 5))
+        # without REP the string instruction runs once; F3 90 (PAUSE) is not a string op
+        self.assertEqual(self.rep_movsb(5, b"", b"\xA4"), ("ok", 5, 0))
+        self.assertEqual(self.rep_movsb(5, b"\xF3", b"\x90"), ("ok", 5, 0))
+
+    def test_tracking_and_stubs(self):
+        a, c, d = CODE, CODE + 0x100, CODE + 0x200
+        main = bytearray(b"\x6A\x07")                       # push 7
+        main += b"\xE8" + rel32(a + len(main), c)           # call c   (callee pops 4)
+        main += b"\xE8" + rel32(a + len(main), d)           # call d   (stubbed)
+        main += b"\x6A\x09"                                 # push 9
+        main += b"\xE8" + rel32(a + len(main), c)           # call c
+        main += b"\xC3"
+        callee = b"\x8B\x44\x24\x04\x90\xC2\x04\x00"         # mov eax,[esp+4]; nop; ret 4
+        spin = b"\xEB\xFE"                                  # jmp $ (never returns if run)
+        rows = run_job("track", {a: bytes(main), c: callee, d: spin},
+                       ["call %x -" % a, "call %x -" % a],
+                       ["fn %x main" % a, "fn %x callee" % c, "fn %x spin" % d,
+                        "track %x callee a0,seq,drv" % c, "stub %x 0 marker spin" % d])
+        calls = [r for r in rows if r[0] == "C"]
+        self.assertEqual([r[1:] for r in calls], [
+            ["0", "0", "callee", "3", "0", "7|0|0"], ["0", "1", "callee", "3", "0", "9|1|0"],
+            ["1", "0", "callee", "3", "0", "7|0|1"], ["1", "1", "callee", "3", "0", "9|1|1"]])
+        drv = [r for r in rows if r[0] == "D"]
+        self.assertEqual([(r[2], r[4], r[8]) for r in drv], [("ok", "12", "2")] * 2)
+        f = {(r[1], r[2], r[3]): int(r[4]) for r in rows if r[0] == "F"}
+        self.assertEqual(f[("0", "0", "main")] + f[("0", "1", "main")], 6)
+        self.assertEqual(f[("0", "0", "callee")] + f[("0", "1", "callee")], 6)
+        self.assertNotIn(("0", "0", "spin"), f)
+        self.assertEqual([r[1:] for r in rows if r[0] == "S"], [["0", "spin", "1"], ["1", "spin", "1"]])
+
+    def test_hash_items(self):
+        a, c, buf = CODE, CODE + 0x100, 0x300000
+        main = b"\x68" + struct.pack("<I", buf) + b"\xE8" + rel32(a + 5, c) + b"\x83\xC4\x04\xC3"
+        data = bytes(range(16))
+        rows = run_job("hash", {a: main, c: b"\xC3", buf: data}, ["call %x -" % a],
+                       ["track %x callee h0:10,m:%x:10,H:ESP:4" % (c, buf)])
+        h = 0xcbf29ce484222325
+        for b in data:
+            h = ((h ^ b) * 0x100000001b3) & 0xFFFFFFFFFFFFFFFF
+        ret = struct.pack("<I", a + 10)
+        h2 = 0xcbf29ce484222325
+        for b in ret:
+            h2 = ((h2 ^ b) * 0x100000001b3) & 0xFFFFFFFFFFFFFFFF
+        c_rows = [r for r in rows if r[0] == "C"]
+        self.assertEqual(c_rows[0][6], "#%016x|#%016x|#%016x" % (h, h, h2))
+
+    def test_not_ok_stops(self):
+        rows = run_job("stop", {CODE: b"\xEB\xFE", CODE + 0x10: b"\xCD\x21\xC3",
+                                CODE + 0x20: b"\xC3"},
+                       ["call %x -" % CODE, "call %x -" % (CODE + 0x20)], maxsteps=50)
+        self.assertEqual([r[2] for r in rows if r[0] == "D"], ["maxsteps@%x" % CODE])
+        rows = run_job("swi", {CODE + 0x10: b"\xCD\x21\xC3"}, ["call %x -" % (CODE + 0x10)])
+        self.assertEqual([r[2] for r in rows if r[0] == "D"], ["swi@%x" % (CODE + 0x10)])
+
+    def test_open_call_reported(self):
+        a, c = CODE, CODE + 0x100
+        main = b"\xE8" + rel32(a, c) + b"\xC3"
+        rows = run_job("open", {a: main, c: b"\xEB\xFE"}, ["call %x -" % a],
+                       ["track %x callee -" % c], maxsteps=40)
+        self.assertEqual([r[1:] for r in rows if r[0] == "O"], [["0", "callee"]])
+
+
+# --- spec, expressions, ANI ------------------------------------------------------------------
+
+class SpecTest(unittest.TestCase):
+    def test_specs_parse(self):
+        self.assertEqual(len(SPECS), 4)
+        for p in SPECS:
+            s = T.parse_spec(p.read_text(encoding="utf-8"), str(p))
+            self.assertTrue(s.tracks, p)
+
+    def test_bad_specs(self):
+        ok = "snapshots idle 2\ncall f 0\ntrack g arg0:v\n"
+        T.parse_spec("```timing\n%s```\n" % ok, "ok")
+        for bad in ("snapshots idle 2\ntrack g arg0:v\n",            # no driver
+                    "snapshots busy 2\ncall f 0\ntrack g arg0:v\n",  # unknown state
+                    "snapshots idle 31\ncall f 0\ntrack g arg0:v\n",
+                    "snapshots idle 2\ncall f 0\n",                   # nothing tracked
+                    "snapshots idle 2\ncall f 0\ntrack g arg0:q\n",
+                    "snapshots idle 2\ncall f 0\ntrack g reg:XYZ:v\n",
+                    "snapshots idle 2\ncall f 0\ntrack g arg0:v\ntrack g arg1:v\n",
+                    "snapshots idle 2\ncall f 0\ntrack g arg0:v\nstub g\n",
+                    "snapshots idle 2\ncall f 0\ntrack g arg0:v\nmarker h\nstub h\n",
+                    "snapshots idle 2\nsnapshots idle 2\ncall f 0\ntrack g arg0:v\n",
+                    "snapshots idle 2\ncall f [1+2\ntrack g arg0:v\n",
+                    "snapshots idle 2\ncall f 0x+1\ntrack g arg0:v\n",
+                    "snapshots idle 2\nload buf 1.sav\ncall f 0\ntrack g arg0:v\n",
+                    "snapshots idle 2\ncall f 0\ntrack g arg0:v\nfoo 1\n"):
+            with self.assertRaises(ValueError, msg=bad):
+                T.parse_spec("```timing\n%s```\n" % bad, "bad")
+
+    def test_expressions(self):
+        lin = {"a": 0x1000, "b": 0x2000}.__getitem__
+        mem = {0x1000: 0x5000, 0x5006: 0x66, 0x2000: 7}
+        dword = mem.__getitem__
+        ev = lambda x: T.eval_expr(x, lin, dword)
+        self.assertEqual(ev("0x10+3"), 0x13)
+        self.assertEqual(ev("&a+4"), 0x1004)
+        self.assertEqual(ev("*a"), 0x5000)
+        self.assertEqual(ev("*a+[*a+6]"), 0x5066)
+        self.assertEqual(ev("buf2+1"), T.RAM_SIZE + 2 * T.BUF_STRIDE + 1)
+        self.assertEqual(ev("[&b]"), 7)
+        self.assertEqual(ev("0xFFFFFFFF+2"), 1)
+
+    def test_ani_frames(self):
+        """Walking every frame of an animation ends exactly where the archive's next entry
+        starts (the LLLLLL offset table; its last offset is the end sentinel)."""
+        p = REPO / "fd2_game_files" / "ANI.DAT"
+        d = p.read_bytes()
+        n = (struct.unpack_from("<I", d, 6)[0] - 6) // 4
+        offs = [struct.unpack_from("<I", d, 6 + 4 * i)[0] for i in range(n)]
+        self.assertEqual(offs[-1], len(d))
+        for i in range(n - 1):
+            frames = T.ani_frames(p, i)
+            self.assertEqual(len(frames), struct.unpack_from("<h", d, offs[i] + 0xA5)[0])
+            end = offs[i] + 0xAD + sum(8 + len(raw) for _, raw in frames)
+            self.assertEqual(end, offs[i + 1], i)
+
+
+# --- snapshots and their state ---------------------------------------------------------------
+
+class StateTest(unittest.TestCase):
+    def test_facts_against_wgd(self):
+        """The facts match tools/wgd's state reader on the same RAM (globals.h for the original,
+        the map for a build) and the decoded checkpoint state recorded at snap time."""
+        for side in SIDES:
+            exe, mp = LIVE["sides"][side]
+            reader = snapshot.reader_for(exe, REPO / "fd2_game_files" / "FDFIELD.DAT", mp)
+            for state in T.STATES:
+                sn = snap(side, state)
+                st = reader.read(sn.ram)
+                self.assertEqual(sn.facts["chapter_id"], st[snapshot.CHAPTER])
+                self.assertEqual(sn.facts["turn"], st[snapshot.TURN])
+                self.assertEqual(sn.facts["play_active"], st[snapshot.ACTIVE])
+                tm = st["TILEMAP"]
+                cells = (len(tm) - 4) // 4
+                self.assertEqual(sn.facts["map_cells"], cells)
+                self.assertEqual(sn.facts["marked"], sum(tm[4 + 4 * i + 3] != 0xFF for i in range(cells)))
+                self.assertEqual(sn.facts["bios_tick"], struct.unpack_from("<I", sn.ram, 0x46C)[0])
+                self.assertEqual(T.check_state(sn.facts, state, CH), [])
+            self.assertEqual(snap(side, "idle").facts["marked"], 0)
+            self.assertGreater(snap(side, "range").facts["marked"], 0)
+
+    def test_check_state_rejects(self):
+        good = snap("orig", "range").facts
+        for k, v in (("chapter_id", 0), ("turn", 2), ("play_active", 0), ("keys_read", 9),
+                     ("tile_map_ptr", 0), ("tile_gfx_ptr", 0), ("marked", 0), ("marked", None)):
+            self.assertTrue(T.check_state(dict(good, **{k: v}), "range", CH), (k, v))
+        self.assertTrue(T.check_state(good, "idle", CH))       # range shown, keys read differ
+        self.assertTrue(T.check_state(good, "range", CH + 1))
+
+    def test_snap_refuses(self):
+        """A snapshot filed under the wrong state or chapter, one changed after snap time and one
+        of another EXE are refused before use."""
+        d = TEST / "refuse"
+        shutil.rmtree(d, ignore_errors=True)
+        (d / "orig").mkdir(parents=True)
+        src = SNAP / "orig"
+        for a, b in (("range_ch02", "idle_ch02"), ("idle_ch02", "range_ch02"),
+                     ("idle_ch02", "idle_ch03")):
+            for ext in (".ram.gz", ".json"):
+                shutil.copyfile(src / (a + ext), d / "orig" / (b + ext))
+        exe = LIVE["sides"]["orig"][0]
+        syms = LIVE["syms"]["orig"]
+        for state, ch in (("idle", 2), ("range", 2), ("idle", 3)):
+            with self.assertRaises(RuntimeError):
+                T.Snap("orig", state, ch, exe, syms, d)
+        # facts recorded at snap time no longer match the RAM
+        info = json.loads((src / "idle_ch02.json").read_text(encoding="utf-8"))
+        info["facts"]["bios_tick"] += 1
+        shutil.copyfile(src / "idle_ch02.ram.gz", d / "orig" / "idle_ch02.ram.gz")
+        (d / "orig" / "idle_ch02.json").write_text(json.dumps(info), encoding="utf-8")
+        with self.assertRaises(RuntimeError):
+            T.Snap("orig", "idle", 2, exe, syms, d)
+        with self.assertRaises(RuntimeError):
+            T.Snap("orig", "idle", 2, LIVE["sides"]["asm"][0], syms, SNAP)
+
+    def test_schedule(self):
+        sched = T.keyinj.parse(T.schedule_text())
+        cps = sched.checkpoints()
+        for k in T.STATE_KEYS.values():
+            self.assertIn(k, cps)
+        self.assertEqual(sched.keys[T.STATE_KEYS["idle"]][1], T.keyinj.KEYS["esc"])
+        self.assertEqual(sched.keys[T.STATE_KEYS["idle"] + 1][1], T.keyinj.KEYS["enter"])
+
+
+class RetPopTest(unittest.TestCase):
+    def test_synthetic(self):
+        ram = bytearray(0x100)
+        ram[0:8] = bytes.fromhex("7503 C20800 C20800")          # jnz +3; ret 8; ret 8
+        self.assertEqual(T.ret_pop(bytes(ram), 0, 0, 0x100, "two"), 8)
+        ram[5:8] = bytes.fromhex("C3 90 90")                    # the other path pops 0
+        with self.assertRaises(ValueError):
+            T.ret_pop(bytes(ram), 0, 0, 0x100, "disagree")
+        ram[0:4] = bytes.fromhex("EBFE 90 90")                  # no RET reachable
+        with self.assertRaises(ValueError):
+            T.ret_pop(bytes(ram), 0, 0, 0x100, "spin")
+        ram[0:5] = bytes.fromhex("E9") + struct.pack("<i", 0x80 - 5)    # to a shared epilogue
+        ram[0x80:0x83] = bytes.fromhex("C20400")
+        self.assertEqual(T.ret_pop(bytes(ram), 0, 0, 0x100, "shared"), 4)
+        ram[0:2] = bytes.fromhex("FFE0")                        # jmp eax
+        with self.assertRaises(ValueError):
+            T.ret_pop(bytes(ram), 0, 0, 0x100, "indirect")
+        ram[0:5] = bytes.fromhex("E9") + struct.pack("<i", 0x200)       # leaves the code object
+        with self.assertRaises(ValueError):
+            T.ret_pop(bytes(ram), 0, 0, 0x100, "outside")
+
+    def test_against_ghidra(self):
+        """Every original function whose body (Ghidra's disassembly) holds RETs that agree:
+        ret_pop gives that value or refuses; never a different one. Bodies with RETs that
+        disagree are refused."""
+        sn = snap("orig", "idle")
+        code = sn.code()
+        lo, hi = code.runtime_base, code.runtime_base + code.size
+        checked = 0
+        for n, a in sorted(sn.syms.functions.items()):
+            if not code.static_base <= a < code.static_base + code.size:
+                continue
+            rets = set()
+            for line in ghidra_disasm(a).splitlines():
+                m = re.match(r"^[0-9a-f]+: RET(?: (0x[0-9a-f]+))?\s*$", line.strip())
+                if m:
+                    rets.add(int(m.group(1) or "0", 16))
+            try:
+                got = T.ret_pop(sn.ram, sn.layout.to_linear(a), lo, hi, n)
+            except ValueError:
+                got = None
+            if len(rets) > 1:
+                self.assertIsNone(got, n)
+            elif len(rets) == 1 and got is not None:
+                self.assertEqual(got, next(iter(rets)), n)
+                checked += 1
+        self.assertGreater(checked, 900)
+
+
+# --- counting on real snapshots --------------------------------------------------------------
+
+class CountTest(unittest.TestCase):
+    def test_compare_rules(self):
+        c = lambda fn, fp, i, r: {"fn": fn, "fp": fp, "ins": i, "rep": r}
+        a = [c("f", "1", 10, 2), c("f", "1", 10, 2), c("f", "2", 5, 0), c("g", "9", 1, 0)]
+        b = [c("f", "1", 10, 2), c("f", "2", 5, 1), c("f", "3", 1, 1), c("g", "8", 1, 0)]
+        r = T.compare_calls(["f", "g"], a, b)
+        self.assertEqual(r["f"]["common"], 2)
+        self.assertEqual(r["f"]["equal"], 1)
+        self.assertEqual([m["fp"] for m in r["f"]["mismatch"]], ["2"])
+        self.assertEqual(r["f"]["only_count"], [0, 1])
+        self.assertEqual(r["g"]["common"], 0)
+        r = T.compare_calls(["f"], [c("f", "1", 10, 2), c("f", "1", 11, 2)], [c("f", "1", 10, 2)])
+        self.assertEqual(len(r["f"]["mismatch"]), 1)            # not one value on side a
+
+    def test_asm_equals_original(self):
+        """CH02: the hand-assembly build counts the same per call as the original in all four
+        specs (the composite frame on both states)."""
+        for p in SPECS:
+            s = T.parse_spec(p.read_text(encoding="utf-8"), str(p))
+            snaps = [x for x in s.snapshots if x[1] == CH] or [(s.snapshots[0][0], CH)]
+            rep = T.count(s, ["orig", "asm"], TEST / "out" / p.stem, SNAP, snaps)
+            self.assertTrue(rep["ok"], p.name)
+            for fn, g in rep["functions"]["asm"].items():
+                self.assertGreater(g["common"], 0, fn)
+
+    def test_rebuild_c_differs(self):
+        """The rebuild's portable C versions do not count like the original: the compare must
+        report mismatches (it sees what it is meant to see)."""
+        p = REPO / "tests" / "timing" / "composite_battle_frame.md"
+        s = T.parse_spec(p.read_text(encoding="utf-8"), str(p))
+        rep = T.count(s, ["orig", "rebuild"], TEST / "out" / "c_differs", SNAP, [("range", CH)])
+        self.assertFalse(rep["ok"])
+        g = rep["functions"]["rebuild"]
+        for fn in ("fd2_tile_blit_24x24_passthrough", "fd2_tile_blit_24x24_remap"):
+            self.assertGreater(g[fn]["mismatch"], 0, fn)
+
+    def test_counts_add_up_and_repeat(self):
+        """Per-function attribution adds up to the driver totals, a tracked call never counts
+        more than its driver, and running the same job again gives the same output."""
+        p = REPO / "tests" / "timing" / "composite_battle_frame.md"
+        s = T.parse_spec(p.read_text(encoding="utf-8"), str(p))
+        sn = snap("orig", "range")
+        outs = []
+        for i in range(2):
+            out, job = TEST / ("repeat%d.tsv" % i), TEST / ("repeat%d.job" % i)
+            n, renders = T.write_job(s, sn, out, job)
+            E.post_script(HERE / "CallCount.java", job.as_posix())
+            outs.append(out.read_text(encoding="utf-8"))
+            log = T.read_output(out, sn, renders)
+            d = log["drivers"][0]
+            self.assertEqual(sum(v[0] for v in log["functions"].values()), d["ins"])
+            self.assertEqual(sum(v[1] for v in log["functions"].values()), d["rep"])
+            self.assertEqual(d["ins"] + d["rep"], d["steps"])
+            for c in log["calls"]:
+                self.assertLessEqual(c["ins"], d["ins"])
+            self.assertTrue(any(c["fn"] == "fd2_tile_blit_24x24_remap" for c in log["calls"]))
+        strip = lambda t: "\n".join("\t".join(l.split("\t")[:-1]) if l.startswith("D") else l
+                                    for l in t.splitlines())     # the D line ends with ms
+        self.assertEqual(strip(outs[0]), strip(outs[1]))
+
+
+# --- frame loops -----------------------------------------------------------------------------
+
+class FrameLoopsTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.res = T.loops(["fd2_tile_blit_24x24_passthrough", "fd2_render_summon_aura_sprite_ring",
+                           "fd2_ani_decoder_decode_frame_bytes",
+                           "fd2_ani_decoder_chunk_palette_fill_byte"], TEST / "loops.tsv")
+
+    def test_readers_match_src(self):
+        """Every src/ function that reads the BIOS tick (BIOS_TICK_COUNT / BIOS_TICK_WORD) is a
+        tick reader, and the CRT's delay() is a DOS-time reader."""
+        readers = {r[0]: r for r in self.res["readers"]}
+        src = set()
+        for p in (REPO / "src").rglob("*.c"):
+            text = p.read_text(encoding="latin-1")
+            for m in re.finditer(r"^[A-Za-z_][\w \*]*?\b(fd2_\w+|main)\s*\([^;{]*\)\s*\{", text, re.M):
+                body = text[m.end():text.find("\n}", m.end())]
+                if "BIOS_TICK_COUNT" in body or "BIOS_TICK_WORD" in body:
+                    src.add(m.group(1))
+        self.assertTrue(src)
+        for n in src:
+            self.assertIn(n, readers, n)
+            self.assertIn("tick", readers[n][1], n)
+        self.assertIn("dostime", readers["__delay"][1])
+        self.assertEqual(readers["__delay"][2], "wait")
+        self.assertEqual(readers["fd2_wait_one_bios_tick"][2], "wait")
+
+    def test_loops(self):
+        t = self.res["targets"]
+        rows = t["fd2_tile_blit_24x24_passthrough"]
+        # src/input/input.c fd2_wait_for_input_v2: the keyboard wait loop redraws the battle
+        # frame on every tick change
+        mine = [r for r in rows if r["loop_function"] == "fd2_wait_for_input_v2"]
+        self.assertEqual(len(mine), 1)
+        self.assertEqual(mine[0]["reach"], "direct")
+        self.assertEqual(mine[0]["via_tick"], "self")
+        self.assertTrue(mine[0]["via_target"].startswith("fd2_composite_battle_frame@"))
+        self.assertTrue(mine[0]["via_target"].endswith(">fd2_tile_blit_24x24_passthrough"))
+        reach = [r["reach"] for r in rows]
+        self.assertEqual(reach, sorted(reach))                # direct rows first
+        # src/gfx/rndscene.c: no direct caller, reached through the spell-cast phase handler
+        # table; the loops holding the table call reach it with a table hop marked "~"
+        aura = t["fd2_render_summon_aura_sprite_ring"]
+        self.assertTrue(aura)
+        self.assertTrue(all("~" in r["via_target"] for r in aura))
+        # the ANI chunk handlers are only entries of the decoder's call table (0x36CBC)
+        fill = [r for r in t["fd2_ani_decoder_chunk_palette_fill_byte"]
+                if r["loop_function"] == "fd2_play_ani_file_animation_sequence"]
+        self.assertEqual(len(fill), 1)
+        self.assertEqual(fill[0]["via_target"].split("@")[0], "fd2_ani_decoder_decode_frame_bytes")
+        self.assertTrue(fill[0]["via_target"].endswith("~>fd2_ani_decoder_chunk_palette_fill_byte"))
+        # src/anim/anispell.c: the frame loop decodes a frame, then fd2_delay_ms, whose body is
+        # a JMP to the CRT's __delay (a tail call, followed as a call edge)
+        ani = [r for r in t["fd2_ani_decoder_decode_frame_bytes"]
+               if r["loop_function"] == "fd2_play_ani_file_animation_sequence"]
+        self.assertEqual(len(ani), 1)
+        self.assertEqual(ani[0]["reach"], "direct")
+        self.assertEqual(ani[0]["via_tick"].split("@")[0], "fd2_delay_ms")
+        self.assertTrue(ani[0]["via_tick"].endswith(">__delay"))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

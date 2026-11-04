@@ -17,3 +17,7 @@ Blocked by: 11, 16, 18, 19, 20
 - [ ] playthrough golden 依關卡表的規則處理（差分通過後才重新凍結，與改動同一個 commit）
 
 依據：[spec](../spec.md)。
+
+## Comments
+
+- 第 16 張交接：`tools/timing/timing.py` 的 `asm` 邊目前呼叫試做的 `tools/src_ghidra_refine/proto_asmalign_build.py asm` 並讀它在 `workspace/src_ghidra_refine/asmalign/build_asm/out/` 的輸出。新巨集讓正式建置預設成為組語版後，要把 `asm` 邊改成正式建置（或以 `rebuild` 邊取代），同步 `tools/timing/_index.md` 與 `test_timing.py`，並以 `tests/timing/` 的四份規格重跑計數關卡。
