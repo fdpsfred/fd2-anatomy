@@ -138,3 +138,4 @@ Ghidra 分析時把下列指令的數值當成位址，建了指向程式碼物�
 - 第 17 張交接：每改一個手寫組語函式，都要在 `tests/asm_align/functions.tsv` 加 `asm` 列，否則建置的點名失敗；版面差異寫進 `tests/asm_align/flow_exceptions.tsv`。ANI RLE 那一對留在 `anim/anidec.c` 時的尾段合併紀錄，寫法可參考 `tools/asm_align/testdata/flow_exceptions_merge.tsv`。
 - 第 20 張交接：手寫組語函式 C 版的「以真實輸入差分」用 `tools/func_io/`：每個函式（ANI 解碼一組）寫一份 ` ```funcio ` 規格，參數處理、回傳值位元數、指標欄位由判斷者依 asm 決定，寫法可參考 `tests/func_io/`。兩種計時快照都沒呼叫到的函式，以 `case` 的檔案或快照資料給真實輸入。
 - 第 21 張交接：每個函式改完 Ghidra 後跑 `tools/ghidra_align/ghidra_align.py --only <函式>` 到零差異。保留的 flow override 寫進 `rebuild_info/records/ghidra/flow_overrides.tsv`（附理由），確定沒有 src/ 定義的片段寫進 `no_src.tsv`。現況基準與各 kind 的筆數記在第 21 張。
+- 第 24 張交接：處理每個函式時，跑 `python tools/proper_noun_occurrences/proper_noun_occurrences.py`，從 `workspace/proper_noun_occurrences/occurrences.tsv` 篩出 `side` 為 src 而位置在該函式內、或 `side` 為 ghidra 而 where 是該函式入口、本體內位址或其變數的列，逐處決定改或不改（同一個字串可能是別的名詞的正確寫法，或根本不是名詞；`ident` 列是對照表的正確識別字）。header 與資料的部分由第 2 階段處理。

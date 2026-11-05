@@ -24,3 +24,8 @@ Blocked by: 41, 47
 - [ ] 使用者已過目三樣東西：被推翻或刪除的說法摘要、刪減與未用條目總表、需要使用者本人判斷的事項
 
 依據：[spec](../spec.md)。
+
+## Comments
+
+- 第 24 張交接：核對每份文件時，從 `tools/proper_noun_occurrences/` 的 `occurrences.tsv` 篩出 `side` 為 kb、位置在該文件的列，逐處決定改或不改並寫進核對紀錄（同一個字串可能是另一列的正確中文名，例如互換的單位名；`ident` 列是對照表的正確識別字；kind 為 `adr` 的是 ADR，歷史不改）。
+- 第 24 張交接：刪除對照表的「既有寫法」欄之前，重跑 `tools/proper_noun_occurrences/proper_noun_occurrences.py`，確認 `occurrences.tsv` 剩下的每一處都有判斷者「不是錯誤寫法」的紀錄（src/ 與 Ghidra 在第 3 階段的對照紀錄，知識庫在第 4 階段的核對紀錄）；欄刪除後這個工具就沒有輸入，一併從 `tools/` 與 `tools/_index.md` 移除。

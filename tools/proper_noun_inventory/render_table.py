@@ -92,7 +92,9 @@ def main():
            "取自遊戲檔 FDTXT.DAT entry 0 名稱表，地名與組織取自對白與結局文字。",
            "- 「識別字」欄只列識別字本體，類別前綴（如 `ITEM_`）與 enum 寫法屬全域詞彙的寫法慣例。",
            "- 「src／知識庫既有寫法」欄記錄與名稱表或本表不一致的既有寫法，"
-           "是 src/ 註解與知識庫的待修正清單。",
+           "是 src/ 註解與知識庫的待修正清單。格式為以「; 」分隔的段落，每段是可省略的「來源: 」、"
+           "以「 / 」分隔的寫法、可省略的「 (位置)」與可省略的「，」開頭附註；"
+           "每種寫法在 src/、Ghidra、知識庫的出現位置由 `tools/proper_noun_occurrences/` 列出。",
            "- 本檔由 `tools/proper_noun_inventory/render_table.py` 產生，"
            "識別字的正本是 `tools/proper_noun_inventory/data/proper_nouns.tsv`。", ""]
     for kind, title in TITLES:
