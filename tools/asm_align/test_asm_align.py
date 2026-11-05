@@ -8,6 +8,8 @@ src/, into an emptied workspace/asm_align/test/:
   prod_bad  the same with a function list missing the not_asm rows (the build must fail)
   replay    tools/fd2_play/build_replay.py build() with the gate (the judge's files)
   replay_asm  build_replay.py on the hand-assembly src copy, gated with the asm build's records
+  static    build_fd2.py on a copy of the hand-assembly src in which the two globals only
+            fd2_rle_blit_sprite's asm version uses become statics of gfx/blitspr.c
 and with tools/src_ghidra_refine/proto_asmalign_build.py (whose outputs are under
 workspace/src_ghidra_refine/asmalign/, rebuilt every run) the hand-assembly build (asm), the same
 with the ANI RLE pair in one source file (asm --merge-rle) and the portable-C build (c).
@@ -19,10 +21,14 @@ record, the merge build without its merge record, every C function a sequence di
 injected errors in patched copies of the asm build (tail merge, rel8 displacement, truncation,
 wrong symbol, moved fixup, an extra tail instruction, reg,reg encoding swap and its broken
 variant, prefix order, a changed byte inside the real merged tail, a recorded JMP to code that
-differs), each with the exact failing functions and where.
+differs), each with the exact failing functions and where. The original's bodies are checked on
+every game function Ghidra has: OrigBodies.java against the HTTP interface, and each body of
+several ranges or whose entry is not its lowest address walked against itself (also with a
+changed byte below the entry, and with the old single range from lowest to highest address).
 """
 from __future__ import annotations
 
+import copy
 import re
 import shutil
 import struct
@@ -54,6 +60,12 @@ REC_ASM = HERE / "testdata" / "flow_exceptions_asm.tsv"
 REC_MERGE = HERE / "testdata" / "flow_exceptions_merge.tsv"
 RD = "fd2_ani_decoder_chunk_row_decode_rle"
 PL = "fd2_ani_decoder_chunk_palette_load_rle"
+# The static build: globals referenced only by fd2_rle_blit_sprite (defined in gfx/blitspr.c,
+# declared in include/globals.h, used nowhere else in src/) made statics of gfx/blitspr.c.
+STATIC_FN = "fd2_rle_blit_sprite"
+STATIC_FILE = "gfx/blitspr.c"
+STATIC_NAMES = ("data_fd2_graphics_rle_blit_cur_width", "data_fd2_graphics_rle_blit_remaining_rows")
+STATIC_LINE = re.compile(r"^[0-9a-fA-F]{4}:[0-9a-fA-F]{8}s.*(?:\r?\n)?", re.M)
 LIVE = {}
 
 
@@ -69,6 +81,26 @@ def write_functions(path: Path, extra_rows=(), drop=()) -> Path:
     lines += ["\t".join(r) for r in extra_rows]
     path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     return path
+
+
+def static_src(dst: Path) -> Path:
+    """A copy of the hand-assembly src with STATIC_NAMES made statics of STATIC_FILE: the
+    definitions get `static`, their extern declarations leave globals.h. Every other use of the
+    names in the copy would break the build, so there must be none."""
+    shutil.copytree(PWS / "src_asm", dst)
+    for n in STATIC_NAMES:
+        users = sorted(p.relative_to(dst).as_posix() for p in dst.rglob("*.[ch]")
+                       if re.search(r"\b%s\b" % n, p.read_text(encoding="latin-1")))
+        assert users == ["gfx/blitspr.c", "include/globals.h"], (n, users)
+    for rel, pat, new in ((STATIC_FILE, r"^(uint16 %s;)", r"static \1"),
+                          ("include/globals.h", r"^extern uint16 %s;.*\n", "")):
+        p = dst / rel
+        t = p.read_text(encoding="latin-1")
+        for n in STATIC_NAMES:
+            t, k = re.subn(pat % n, new, t, flags=re.M)
+            assert k == 1, (rel, n, k)
+        p.write_text(t, encoding="latin-1", newline="\n")
+    return dst
 
 
 def setUpModule():
@@ -115,6 +147,15 @@ def setUpModule():
             rc[name] = build_replay.build(gate=gate)
     finally:
         build_replay.SRC, build_replay.EXE_DIR, build_replay.OUT, build_replay.OBJ = saved
+    # the static build: build_fd2 reads its module SRC, so after the threads, one at a time
+    saved = build_fd2.SRC
+    try:
+        build_fd2.SRC = static_src(TEST / "static_src")
+        rc["static"] = build_fd2.build(TEST / "static", with_map=True, gate=False)
+    finally:
+        build_fd2.SRC = saved
+    if rc["static"] != 0:
+        raise RuntimeError("static build failed")
     LIVE["rc"] = rc
 
 
@@ -212,6 +253,209 @@ class ImageAndMap(unittest.TestCase):
         self.assertTrue(absolute)
         R = A.rebuild_side(TEST / "prod" / "out" / "FD2.EXE", mp)
         self.assertFalse(set(absolute) & R.syms.all_names())
+
+    def test_unknown_map_line_rejected(self):
+        """A segment:offset line of a flag the gate does not know is an unreadable map, not a
+        line to skip."""
+        out = TEST / "prod" / "out"
+        bad = TEST / "unknown_flag.map"
+        bad.write_text(out.joinpath("fd2.map").read_text(encoding="latin-1")
+                       + "0002:00000000x not_a_flag\n", encoding="latin-1")
+        with self.assertRaisesRegex(A.GateError, "unknown symbol line"):
+            A.rebuild_side(out / "FD2.EXE", bad)
+
+    def test_name_at_two_addresses_rejected(self):
+        """A name at two addresses (statics of one name in different modules, code or data)
+        cannot be told apart, neither by the function list nor by a fixup's name: the map is
+        rejected, the gate cannot judge."""
+        out = TEST / "prod" / "out"
+        mt = out.joinpath("fd2.map").read_text(encoding="latin-1")
+        for seg, name in (("0001", "main"),
+                          ("0002", "data_fd2_battle_spell_bit_mask_lookup_table")):
+            line = next(l for l in mt.splitlines()
+                        if re.match(r"^%s:[0-9a-fA-F]{8}[ s] +%s\s*$" % (seg, name), l))
+            bad = TEST / ("duplicate_%s.map" % seg)
+            bad.write_text(mt + "%s:%08xs %s\n" % (seg, int(line[5:13], 16) + 1, name),
+                           encoding="latin-1")
+            with self.subTest(name), self.assertRaisesRegex(A.GateError,
+                                                            "two addresses.*" + name):
+                A.rebuild_side(out / "FD2.EXE", bad)
+
+
+# ---------------------------------------------------------------- static symbols ----------
+def map_symbols(mp: Path, statics: bool) -> list:
+    """(segment, offset, name) of every map line flagged s (statics) or of every other symbol
+    line, read with a pattern of its own."""
+    out = []
+    for line in mp.read_text(encoding="latin-1").splitlines():
+        m = re.match(r"^([0-9a-fA-F]{4}):([0-9a-fA-F]{8})(.)\s*(\S+)\s*$", line)
+        if m and (m.group(3) == "s") == statics:
+            out.append((int(m.group(1), 16), int(m.group(2), 16), m.group(4)))
+    return out
+
+
+class StaticSymbols(unittest.TestCase):
+    """Statics are named by the map (both builds link with `option statics`)."""
+
+    def test_builds_list_statics(self):
+        """The production and replay maps list the statics of src/ (flag s); the gate's symbol
+        table names each static's address with its name."""
+        for mp, exe in ((TEST / "prod" / "out" / "fd2.map", TEST / "prod" / "out" / "FD2.EXE"),
+                        (TEST / "replay" / "out" / "FD2RP.MAP",
+                         TEST / "replay" / "out" / build_replay.EXE_NAME)):
+            st = map_symbols(mp, True)
+            self.assertTrue(st, mp)
+            R = A.rebuild_side(exe, mp)
+            for seg, off, n in st:
+                a = R.img.objs[seg - 1]["base_addr"] + off
+                self.assertIn(n, R.syms.by_addr[a], (mp, n))
+
+    def test_option_statics_adds_only_statics(self):
+        """The static build's map differs from the asm build's only in STATIC_NAMES, which
+        moved from the public lines to the static lines."""
+        new = {n for _, _, n in map_symbols(TEST / "static" / "out" / "fd2.map", True)}
+        old = {n for _, _, n in map_symbols(BUILD["asm"] / "fd2.map", True)}
+        self.assertEqual(new - old, set(STATIC_NAMES))
+        pub_new = {n for _, _, n in map_symbols(TEST / "static" / "out" / "fd2.map", False)}
+        pub_old = {n for _, _, n in map_symbols(BUILD["asm"] / "fd2.map", False)}
+        self.assertEqual(pub_old - pub_new, set(STATIC_NAMES))
+        self.assertEqual(pub_new - pub_old, set())
+
+    def test_static_fixups_walk_equal(self):
+        """fd2_rle_blit_sprite's asm version reads the statics: its fixup fields name them, and
+        the gate passes with the asm build's records, as on the asm build."""
+        out = TEST / "static" / "out"
+        ins = Insns(out)
+        named = {s for x in ins(STATIC_FN) for s, _ in x.fix.values()}
+        self.assertEqual(named & set(STATIC_NAMES), set(STATIC_NAMES))
+        r = gate(out, tag="static")
+        self.assertTrue(r.passed, r.report[-12:])
+        self.assertEqual(set(r.funcs), set(LIVE["funcs"]))
+
+    def test_without_statics_fails(self):
+        """The same build with the map's static lines removed (what a map without `option
+        statics` gives): those fixups become `<neighbour>+<offset>`, so fd2_rle_blit_sprite, and
+        only it, differs in its sequence, each time at an instruction that reads a static (the
+        walk does not go on past a difference, so not every such instruction is reported)."""
+        out = TEST / "static" / "out"
+        cd = TEST / "nostatic"
+        cd.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(out / "FD2.EXE", cd / "FD2.EXE")
+        mt = (out / "fd2.map").read_text(encoding="latin-1")
+        (cd / "fd2.map").write_text(STATIC_LINE.sub("", mt), encoding="latin-1", newline="")
+        self.assertEqual(map_symbols(cd / "fd2.map", True), [])
+        r = gate(cd, tag="nostatic")
+        self.assertEqual(failing(r), {STATIC_FN})
+        hard = r.funcs[STATIC_FN]["hard"]
+        self.assertTrue(hard and all("fixup fields" in h[3] for h in hard), hard[:3])
+        ins = Insns(out)
+        at = {A.soff(x.addr - ins.R.fns[STATIC_FN]) for x in ins(STATIC_FN)
+              if {s for s, _ in x.fix.values()} & set(STATIC_NAMES)}
+        self.assertLessEqual({h[1] for h in hard}, at)
+
+
+# ---------------------------------------------------------------- original bodies ---------
+def hull_gaps(ranges) -> list:
+    """The address ranges between a body's ranges (what a single lowest..highest range adds)."""
+    return [(ranges[i][1], ranges[i + 1][0]) for i in range(len(ranges) - 1)
+            if ranges[i][1] < ranges[i + 1][0]]
+
+
+class OriginalBodies(unittest.TestCase):
+    """Every game function of the original, its body as OrigBodies.java gives it."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.O = A.orig_side(A.GHIDRA)
+        cls.names = sorted(n for n in cls.O.fns if A.is_game_function(n))
+        cls.bodies = A.orig_bodies(A.GHIDRA, cls.O, cls.names)
+        cls.odd = sorted(n for n, b in cls.bodies.items()
+                         if len(b) > 1 or b[0][0] != cls.O.fns[n])
+
+    def test_against_http_interface(self):
+        """Each body's lowest / highest address and entry are what get_function_by_address says
+        (the HTTP interface gives only those), for every game function."""
+        self.assertTrue(self.names)
+        self.assertEqual(sorted(self.bodies), self.names)
+        for i, n in enumerate(self.names, 1):
+            txt = A.http(A.GHIDRA, "get_function_by_address", address="0x%x" % self.O.fns[n])
+            m = re.search(r"^Entry: ([0-9a-f]+)\s*$.*^Body: ([0-9a-f]+) - ([0-9a-f]+)", txt,
+                          re.M | re.S | re.I)
+            self.assertTrue(m, (n, txt[:200]))
+            b = self.bodies[n]
+            self.assertEqual((int(m.group(1), 16), int(m.group(2), 16), int(m.group(3), 16) + 1),
+                             (self.O.fns[n], b[0][0], b[-1][1]), n)
+            self.assertTrue(all(lo < hi for lo, hi in b) and
+                            all(b[k][1] <= b[k + 1][0] for k in range(len(b) - 1)), n)
+        print("\n  bodies checked %d/%d" % (i, len(self.names)))
+
+    def test_unknown_name(self):
+        r = A.orig_bodies(A.GHIDRA, self.O, ["fd2_no_such_function", self.names[0]])
+        self.assertIsInstance(r["fd2_no_such_function"], str)
+        self.assertEqual(r[self.names[0]], self.bodies[self.names[0]])
+
+    def test_odd_bodies_exist(self):
+        """The original has bodies of several ranges and bodies whose entry is not their lowest
+        address (the cases this class is about)."""
+        self.assertTrue(any(len(self.bodies[n]) > 1 for n in self.odd))
+        self.assertTrue(any(self.bodies[n][0][0] < self.O.fns[n] for n in self.odd))
+
+    def walk_self(self, n, ranges, image=None):
+        R = self.O
+        if image is not None:
+            R = copy.copy(self.O)
+            R.img = image
+        return A.walk(n, dict(side=self.O, entry=self.O.fns[n], ranges=self.bodies[n]),
+                      dict(side=R, entry=self.O.fns[n], ranges=ranges))
+
+    def test_self_walk(self):
+        """Each odd body walked against itself: every byte of every range is reached, nothing
+        differs. With one range from the lowest to the highest address instead (on the rebuild
+        side), exactly the gap bytes are reported unreached, offset from the entry."""
+        for i, n in enumerate(self.odd, 1):
+            b, e = self.bodies[n], self.O.fns[n]
+            hard, found, st = self.walk_self(n, b)
+            self.assertEqual((hard, found), ([], {}), n)
+            self.assertGreater(st["pairs"], 0, n)
+            hard, found, _ = self.walk_self(n, [(b[0][0], b[-1][1])])
+            self.assertEqual(hard, [], n)
+            self.assertEqual(sorted(found), sorted(
+                (n, "unreached", "rebuild", A.soff(lo - e), str(hi - lo),
+                 bytes(self.O.img.img[lo:hi]).hex()) for lo, hi in hull_gaps(b)), n)
+            print("\n  self walk %d/%d %s ranges=%s" % (i, len(self.odd), n,
+                                                       ["%x-%x" % r for r in b]), end="")
+
+    def test_gate_on_odd_bodies(self):
+        """The whole gate on the production build with each odd body's function listed as asm
+        (their C versions: roll call COMPILED-C, sequences differ): each is walked, and every
+        unreached byte reported on the original side lies in that function's body ranges."""
+        fl = write_functions(TEST / "functions_odd.tsv",
+                             [(n, "asm", "test: original body of several ranges / entry not "
+                                         "lowest") for n in self.odd])
+        r = gate(TEST / "prod" / "out", A.RECORDS, fl, tag="odd_bodies")
+        self.assertEqual(sorted(r.funcs), self.odd)
+        for n in self.odd:
+            d, e = r.funcs[n], self.O.fns[n]
+            self.assertTrue(d["stats"] is not None, (n, d["hard"][:1]))
+            for k in d["unrec"]:
+                if k[1] == "unreached" and k[2] == "orig":
+                    lo = e + int(k[3], 16)
+                    self.assertTrue(any(a <= lo and lo + int(k[4]) <= b
+                                        for a, b in self.bodies[n]), (n, k))
+
+    def test_changed_byte_below_entry(self):
+        """A body whose entry is not its lowest address, its lowest byte changed on the rebuild
+        side: a sequence difference at that byte's (negative) offset from the entry."""
+        cases = [n for n in self.odd if self.bodies[n][0][0] < self.O.fns[n]]
+        for n in cases:
+            lo, e = self.bodies[n][0][0], self.O.fns[n]
+            self.assertFalse(any(s <= lo < s + 4 for s in self.O.img.fix), n)  # an opcode byte
+            img = copy.copy(self.O.img)
+            img.img = bytearray(self.O.img.img)
+            img.img[lo] ^= 0x01
+            hard, _, _ = self.walk_self(n, self.bodies[n], img)
+            self.assertIn(A.soff(lo - e), [h[0] for h in hard], n)
+            self.assertTrue(A.soff(lo - e).startswith("-"))
 
 
 # ---------------------------------------------------------------- roll call ---------------

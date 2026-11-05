@@ -10,9 +10,12 @@ versions and which layout differences are acceptable are the judge's records (te
 Sides
   original : fd2_game_files/FD2.LE. Function names, entries and bodies, and the label names used to
              symbolize addresses, are read at run time from the running Ghidra (HTTP of the MCP
-             plugin, program FD2.LE). Ghidra's default / loader names are not symbols.
-  rebuild  : the built EXE + its wlink map. Function window = [map symbol, next code map symbol);
-             map segment N = LE object N.
+             plugin, program FD2.LE). Ghidra's default / loader names are not symbols. A body is
+             every address range Ghidra assigns to the function (OrigBodies.java): it may be several
+             ranges, and the entry need not be the lowest address.
+  rebuild  : the built EXE + its wlink map, linked with `option map` and `option statics` (static
+             symbols, flagged s, are in the map like public ones). Function window = [map symbol,
+             next code map symbol); map segment N = LE object N, segment 0 = absolute symbols.
   Both     : the LE object table, page map and fixup table come from the file itself; the image is
              laid out at the objects' link bases with every internal fixup applied.
 
@@ -33,8 +36,8 @@ addresses of the other is a sequence difference. Sequence differences always fai
 differences never pass by themselves:
   tailmerge : an unconditional JMP on one side where the other side has a non-JMP instruction (the
               walk goes on at the JMP target with the other side's instruction);
-  unreached : bytes of a side's function range (rebuild: map window, original: Ghidra body) that no
-              walked instruction covers.
+  unreached : bytes of a side's function range (rebuild: map window, original: every range of the
+              Ghidra body) that no walked instruction covers.
 Each must match one row of the exception file; a row matching no difference is stale and fails.
 
 Function list (tests/asm_align/functions.tsv, the judge's): asm = walked against the original;
@@ -53,6 +56,7 @@ from __future__ import annotations
 
 import argparse
 import bisect
+import json
 import re
 import struct
 import sys
@@ -76,7 +80,11 @@ ORIG_LE = P.LE_FILE
 GHIDRA = "http://127.0.0.1:8089"
 ORIG_PROGRAM = "FD2.LE"
 CHK = "__CHK"
-MAP_RE = re.compile(r"^([0-9a-fA-F]{4}):([0-9a-fA-F]{8})[ +*]\s+(\S+)\s*$")
+# wlink map symbol line: segment:offset, a flag (' ' public, '*' unreferenced, '+' COMDEF / BSS,
+# 's' static), the name. Every line that starts with segment:offset must be one of these.
+MAP_RE = re.compile(r"^([0-9a-fA-F]{4}):([0-9a-fA-F]{8})[ +*s]\s+(\S+)\s*$")
+MAP_ADDR = re.compile(r"^[0-9a-fA-F]{4}:[0-9a-fA-F]{8}")
+BODIES_SCRIPT = HERE / "OrigBodies.java"
 # Names Ghidra or its LE loader invent (not analyst names): never used as symbols.
 AUTO_NAME = re.compile(r"^(LAB_|DAT_|FUN_|SUB_|PTR_|OFF_|UNK_|BYTE_|WORD_|DWORD_|QWORD_|s_|u_|"
                        r"switchD_|caseD_|fix_off32_|LE_PAGE_)")
@@ -175,6 +183,8 @@ def rebuild_side(exe: Path, mapf: Path) -> Side:
     for line in Path(mapf).read_text(encoding="latin-1").splitlines():
         m = MAP_RE.match(line)
         if not m:
+            if MAP_ADDR.match(line):
+                raise GateError("map %s: unknown symbol line %r" % (mapf, line))
             continue
         seg, off, n = int(m.group(1), 16), int(m.group(2), 16), m.group(3)
         if seg == 0:
@@ -190,12 +200,19 @@ def rebuild_side(exe: Path, mapf: Path) -> Side:
             code.append((a, n))
     if not code:
         raise GateError("map %s: no code symbols" % mapf)
+    where = {}
+    for a, n in names:
+        where.setdefault(n, set()).add(a)
+    twice = sorted(n for n, s in where.items() if len(s) > 1)
+    if twice:
+        # statics of one name in different modules: a fixup naming one of them would match the
+        # original's single symbol of that name whichever of them it reaches
+        raise GateError("map %s: symbol at two addresses (statics of one name in different "
+                        "modules cannot be told apart): %s" % (mapf, ", ".join(twice)))
     code.sort()
     fns, win = {}, {}
     end1 = img.objs[0]["base_addr"] + img.objs[0]["virt_size"]
     for i, (a, n) in enumerate(code):
-        if n in fns:
-            raise GateError("map %s: %s twice" % (mapf, n))
         fns[n] = a
         win[n] = (a, next((b for b, _ in code[i + 1:] if b > a), end1))
     return Side(img, Symbols(img, names), fns, win)
@@ -228,16 +245,45 @@ def orig_side(ghidra: str) -> Side:
     return Side(img, Symbols(img, names), fns)
 
 
-def orig_body(ghidra: str, side: Side, name: str):
-    """(lo, hi) of the original function's body, or an error text."""
-    txt = http(ghidra, "get_function_by_address", address="0x%x" % side.fns[name])
-    m = re.search(r"^Body: ([0-9a-fA-F]+) - ([0-9a-fA-F]+)", txt, re.M)
-    if not m:
-        return "Ghidra: no body for %s: %s" % (name, txt[:200])
-    lo, hi = int(m.group(1), 16), int(m.group(2), 16) + 1
-    if lo != side.fns[name]:
-        return "body starts at %x, not at its entry %x (not supported)" % (lo, side.fns[name])
-    return lo, hi
+def orig_bodies(ghidra: str, side: Side, names) -> dict:
+    """{name: [(lo, hi), ...]}: the ranges (hi exclusive, ascending) of each original function's
+    body, read by OrigBodies.java in the running Ghidra; a name Ghidra has no single function of
+    maps to an error text. Each entry must lie in one of its ranges and equal side.fns."""
+    names = sorted(set(names))
+    if not names:
+        return {}
+    body = json.dumps({"script_name": BODIES_SCRIPT.as_posix(),
+                       "args": "%s %s" % (ORIG_PROGRAM, ",".join(names))}).encode("utf-8")
+    url = "%s/run_ghidra_script?%s" % (ghidra, urllib.parse.urlencode({"program": ORIG_PROGRAM}))
+    req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=300) as r:
+            resp = json.loads(r.read().decode("utf-8"))
+    except OSError as e:
+        raise GateError("Ghidra (%s) is needed for the original side: %s" % (ghidra, e))
+    con = resp.get("console_output", resp.get("error", ""))
+    m = re.search(r"^OrigBodies n=(\d+)\s*$", con, re.M)
+    if not resp.get("success") or not m:
+        raise GateError("%s did not complete: %s" % (BODIES_SCRIPT.name, con[-1500:]))
+    out = {}
+    for line in con.splitlines():
+        p = line.rstrip("\r").split("\t")
+        if p[0] == "NOFUNC" and len(p) == 2:
+            out[p[1]] = "not a single function of this name in Ghidra"
+        elif p[0] == "BODY" and len(p) == 4:
+            entry = int(p[2], 16)
+            rs = [(int(lo, 16), int(hi, 16) + 1)
+                  for lo, hi in (r.split("-") for r in p[3].split(","))]
+            if side.fns.get(p[1]) != entry:
+                raise GateError("%s: entry %x disagrees with list_functions" % (p[1], entry))
+            if any(rs[k][1] > rs[k + 1][0] for k in range(len(rs) - 1)):
+                raise GateError("%s: body ranges %s overlap or are not ascending" % (p[1], p[3]))
+            if not any(lo <= entry < hi for lo, hi in rs):
+                raise GateError("%s: body %s does not hold its entry %x" % (p[1], p[3], entry))
+            out[p[1]] = rs
+    if sorted(out) != names or sum(isinstance(v, list) for v in out.values()) != int(m.group(1)):
+        raise GateError("%s answered %s for %s" % (BODIES_SCRIPT.name, sorted(out), names))
+    return out
 
 
 # ---------------------------------------------------------------- decoding ----------------
@@ -382,7 +428,8 @@ def successors(x: Insn):
 
 # ---------------------------------------------------------------- walk --------------------
 def walk(fn: str, O: dict, R: dict):
-    """Lockstep walk from both entries. O / R = dict(side, entry, lo, hi). Returns (sequence
+    """Lockstep walk from both entries. O / R = dict(side, entry, ranges): ranges = [(lo, hi), ...]
+    of the side's function range, hi exclusive. Returns (sequence
     differences [(orig off, rebuild off, reached from, why, orig insn, rebuild insn)], layout
     differences {record key: where}, stats)."""
     hard, found = [], {}
@@ -472,18 +519,19 @@ def walk(fn: str, O: dict, R: dict):
             hard.append((oo(a), ro(b), via, bad, xa, xb))
     for name in ("orig", "rebuild"):
         base = S[name]
-        a = base["lo"]
-        while a < base["hi"]:
-            if a in cov[name]:
-                a += 1
-                continue
-            e = a
-            while e < base["hi"] and e not in cov[name]:
-                e += 1
-            key = (fn, "unreached", name, soff(a - base["entry"]), str(e - a),
-                   bytes(base["side"].img.img[a:e]).hex())
-            found.setdefault(key, "not executed by any walked path")
-            a = e
+        for lo, hi in base["ranges"]:
+            a = lo
+            while a < hi:
+                if a in cov[name]:
+                    a += 1
+                    continue
+                e = a
+                while e < hi and e not in cov[name]:
+                    e += 1
+                key = (fn, "unreached", name, soff(a - base["entry"]), str(e - a),
+                       bytes(base["side"].img.img[a:e]).hex())
+                found.setdefault(key, "not executed by any walked path")
+                a = e
     return hard, found, stats
 
 
@@ -644,17 +692,17 @@ def run_gate(exe, mapf, functions=FUNCTIONS, records=RECORDS, tag="gate", ghidra
     if walked:
         O = orig_side(ghidra)
         O.syms.prefer, R.syms.prefer = R.syms.all_names(), O.syms.all_names()
+        bodies = orig_bodies(ghidra, O, [fn for fn in walked if fn in O.fns])
         for fn in walked:
             det = dict(hard=[], unrec=[], rec=[], entry=R.fns[fn], stats=None)
             res.funcs[fn] = det
-            body = orig_body(ghidra, O, fn) if fn in O.fns else "not a function in Ghidra"
+            body = bodies.get(fn, "not a function in Ghidra")
             if isinstance(body, str):
                 det["hard"].append(("", "", None, body, None, None))
                 rep.append("%-48s FAIL %s" % (fn, body))
                 continue
-            hard, found, st = walk(fn, dict(side=O, entry=O.fns[fn], lo=body[0], hi=body[1]),
-                                   dict(side=R, entry=R.fns[fn], lo=R.win[fn][0],
-                                        hi=R.win[fn][1]))
+            hard, found, st = walk(fn, dict(side=O, entry=O.fns[fn], ranges=body),
+                                   dict(side=R, entry=R.fns[fn], ranges=[R.win[fn]]))
             det.update(hard=hard, stats=st, unrec=[k for k in sorted(found) if k not in recs],
                        rec=sorted(k for k in found if k in recs))
             seen.update(det["rec"])

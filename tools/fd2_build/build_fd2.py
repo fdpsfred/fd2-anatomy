@@ -118,7 +118,9 @@ def src_obj_list():
 def gen_lnk(src_list, with_map=False, extra_objs=()):
     """src-only wlink directive: every src .obj (main first) + ailv3.lib + CRT.
     with_map appends `option map` so wlink also emits a symbol map (BSS/COMDEF
-    layout inspection; emit-pipeline rule E-8b). extra_objs are file names in the
+    layout inspection; emit-pipeline rule E-8b) and `option statics` so the map
+    also lists static symbols (the asm_align gate names fixup targets by them);
+    the EXE is the same with or without either option. extra_objs are file names in the
     root of the output directory (drive E:), linked after the src objects."""
     ordered = sorted(src_list, key=lambda t: t[1] != MAIN_OBJ)
     L = ["system dos4g", r"name E:\out\FD2.EXE"]
@@ -128,6 +130,7 @@ def gen_lnk(src_list, with_map=False, extra_objs=()):
     L += ["library %s" % lib for lib in CRT_LIBS]
     if with_map:
         L.append(r"option map=E:\out\fd2.map")
+        L.append("option statics")  # static symbols in the map too (tools/asm_align)
     return "\n".join(L) + "\n"
 
 

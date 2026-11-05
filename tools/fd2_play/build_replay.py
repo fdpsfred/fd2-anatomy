@@ -106,6 +106,7 @@ def gen_lnk(items, cov=False):
     if cov:
         L.append(r"file E:\fd2cov.obj")
     L.append(r"option map=E:\out\FD2RP.MAP")
+    L.append("option statics")      # static symbols in the map too (tools/asm_align)
     L.append("library %s" % AIL_LIB)
     L += ["library %s" % lib for lib in CRT_LIBS]
     return "\n".join(L) + "\n"

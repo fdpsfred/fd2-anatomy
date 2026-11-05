@@ -5,6 +5,7 @@
 | 檔案 | 內容 |
 | --- | --- |
 | `asm_align.py` | 關卡本體與命令列；`build_gate()` 供兩支建置腳本呼叫 |
+| `OrigBodies.java` | 在開著的 Ghidra 裡讀出原版函式本體的每個位址區段（`asm_align.py` 經 `run_ghidra_script` 執行，唯讀） |
 | `test_asm_align.py` | 測試（見下） |
 | `testdata/flow_exceptions_asm.tsv` | 測試用的例外紀錄：`proto_asmalign_build.py asm` 建置的兩個 ANI RLE 區塊處理函式，各有一個編譯器補上、走不到的 `RET` |
 | `testdata/flow_exceptions_merge.tsv` | 測試用的例外紀錄：`proto_asmalign_build.py asm --merge-rle` 建置（ANI RLE 那一對在同一原始檔）的尾段合併 `JMP` 與一個走不到的 `RET` |
@@ -23,8 +24,8 @@ python tools/asm_align/asm_align.py --exe EXE --map MAP [--functions F] [--recor
 
 ## 兩邊
 
-- **原版**：`fd2_game_files/FD2.LE`。函式名稱、入口、本體範圍，以及把位址符號化用的標籤名，執行時從開著的 Ghidra 讀（MCP 外掛的 HTTP，program `FD2.LE`：`list_functions`、`list_globals`、`get_function_by_address`）；Ghidra 與 LE loader 自動取的名稱（`FUN_`、`LAB_`、`DAT_`、`fix_off32_` 等）不算符號。
-- **重建版**：建置出的 EXE 與 wlink map。函式範圍是 map 符號到下一個 code 符號；map 的 segment N 是 LE 物件 N，segment 0 是絕對符號（`_fltused_`、`__DOSseg__`），不屬於任何物件，略過。
+- **原版**：`fd2_game_files/FD2.LE`。函式名稱、入口與把位址符號化用的標籤名，執行時從開著的 Ghidra 讀（MCP 外掛的 HTTP，program `FD2.LE`：`list_functions`、`list_globals`）；Ghidra 與 LE loader 自動取的名稱（`FUN_`、`LAB_`、`DAT_`、`fix_off32_` 等）不算符號。函式範圍是 Ghidra 本體的每個位址區段，由 `OrigBodies.java` 讀出：本體可以是好幾段，入口也不一定是最低位址（例如 `fd2_load_and_fade_in_cinematic_image` 的入口在 0x1f81e，本體另有一段位址較低的 0x1f503～0x1f524；`fd2_check_battle_end_condition` 本體的第二段在 `fd2_init_battle_state_for_chapter` 之後）。HTTP 的 `get_function_by_address` 只給本體的最低與最高位址，夾在中間的其他函式會被誤算進來，所以不用它。
+- **重建版**：建置出的 EXE 與 wlink map。兩支建置都以 `option map` 加 `option statics` 連結，map 除了公開符號也列出 static 符號（位址後標記 `s`），組語版引用同檔的 static 時，fixup 名稱照樣與原版同名比對。函式範圍是 map 符號到下一個 code 符號；map 的 segment N 是 LE 物件 N，segment 0 是絕對符號（`_fltused_`、`__DOSseg__`），不屬於任何物件，略過。位址開頭、但標記不是空白／`*`／`+`／`s` 的行，以及同一個名稱出現在兩個位址（不同模組的同名 static：函式名單與 fixup 名稱都分不出是哪一個），都使 map 無法判定。重建版的函式範圍只有一段：C 版與組語版都各自編成一個連續區塊，跳到別處的程式碼以尾段合併的 `JMP` 出現。
 - 兩邊的 LE 物件表、page map 與 fixup 表都從檔案本身讀出（`tools/program_analysis/data_audit/parse_le_fixup.py`），映像依各物件的連結基底排好並套用全部內部 fixup。
 
 ## 判定
@@ -46,7 +47,7 @@ python tools/asm_align/asm_align.py --exe EXE --map MAP [--functions F] [--recor
 **版面差異**：序列相同但版面不同的兩種情況，每一筆都必須對上一列例外紀錄，沒記錄的與過期的紀錄都失敗：
 
 - `tailmerge`：一邊是無條件 `JMP`、另一邊不是；走訪在 `JMP` 目標處以另一邊原本的指令繼續配對（連續最多 8 個）。
-- `unreached`：一邊函式範圍內（重建版是 map 範圍、原版是 Ghidra 本體）沒有任何被走到的指令涵蓋的 bytes。
+- `unreached`：一邊函式範圍內（重建版是 map 範圍、原版是 Ghidra 本體的每個區段）沒有任何被走到的指令涵蓋的 bytes；位移從入口算，在入口之前的 bytes 是負的（`-31b`）。
 
 **點名**（重建版的封閉事實，不看判斷內容）：
 
@@ -65,23 +66,23 @@ python tools/asm_align/asm_align.py --exe EXE --map MAP [--functions F] [--recor
 
 ## 已知限制
 
-下列情況目前都只會造成誤判為不同，不會放行：
-
-- 原版本體不連續、或入口不是最低位址的函式，該函式直接判為失敗（「not supported」）；map 沒有的 static 符號以「鄰近符號＋位移」表示。
-- 不會返回的 `CALL`、`INT3`／`HLT`、遠跳躍當成會往下走；原版那一邊的尾段合併沒有實例可測；跳回入口的跳躍要求兩邊同名。
+下列情況目前都只會造成誤判為不同，不會放行：不會返回的 `CALL`、`INT3`／`HLT`、遠跳躍當成會往下走；原版那一邊的尾段合併沒有實例可測；跳回入口的跳躍要求兩邊同名。
 
 ## 測試
 
-`python tools/asm_align/test_asm_align.py`（28 項）。需要 DOSBox-X、Watcom 與開著 FD2.LE 的 Ghidra。每次在清空的 `workspace/asm_align/test/` 從目前的 src/ 建置：
+`python tools/asm_align/test_asm_align.py`（40 項）。需要 DOSBox-X、Watcom 與開著 FD2.LE 的 Ghidra。每次在清空的 `workspace/asm_align/test/` 從目前的 src/ 建置：
 
 - 正式建置（跑關卡）、同一建置但函式名單少了 `not_asm` 列（建置必須失敗）、replay 建置（跑關卡）；
-- 以 `proto_asmalign_build.py` 產生的組語版、ANI RLE 那一對在同一原始檔的組語版、可攜 C 版（輸出在 `workspace/src_ghidra_refine/asmalign/`，每次重建），以及 replay 建置編組語版的 src 複本。
+- 以 `proto_asmalign_build.py` 產生的組語版、ANI RLE 那一對在同一原始檔的組語版、可攜 C 版（輸出在 `workspace/src_ghidra_refine/asmalign/`，每次重建），以及 replay 建置編組語版的 src 複本；
+- static 版：組語版 src 的複本中，把只有 `fd2_rle_blit_sprite` 用到的 `data_fd2_graphics_rle_blit_cur_width`／`remaining_rows` 改成 `gfx/blitspr.c` 的 static（定義加 `static`、`globals.h` 拿掉 extern 宣告；測試先確認 src 中沒有其他檔案用到它們）。
 
 這些建置的函式名單是判斷者名單加上試做建置包裝的每個函式各一列 `asm`。驗收的事實：
 
 - **紀錄檔**：理由空白、表頭不符、種類不合、位移或長度格式錯、重複、欄數不符、沒有表頭都整檔拒絕。
 - **bytes 規則**：方向位元對的正反例（只翻方向位元、記憶體運算元、前綴不同、長度不同、非方向位元家族）。
-- **映像與 map**：`Image` 排出的每個物件與 `tools/wgd/snapshot.le_objects`（另一套表頭讀法）在 fixup 欄位以外逐 byte 相同；map 的絕對符號不進符號表。
+- **映像與 map**：`Image` 排出的每個物件與 `tools/wgd/snapshot.le_objects`（另一套表頭讀法）在 fixup 欄位以外逐 byte 相同；map 的絕對符號不進符號表；標記不認得的位址行、同一名稱在兩個位址（code 與資料各一例）都使 map 被拒。
+- **static 符號**：正式建置與 replay 建置的 map 都列出 src/ 的 static，每個都以自己的名稱進符號表；static 版的 map 與組語版相比只差那兩個名稱從公開行移到 static 行；static 版 `fd2_rle_blit_sprite` 的 fixup 欄位寫的是這兩個 static，關卡（組語版紀錄）通過；同一建置的 map 拿掉 static 行（等於沒有 `option statics`）時，只有 `fd2_rle_blit_sprite` 失敗，差異都是讀 static 的指令上 fixup 名稱成了「鄰近符號＋位移」。
+- **原版本體**：每個原版遊戲函式，`OrigBodies.java` 的入口、最低與最高位址與 `get_function_by_address` 相同，區段由低到高不重疊；不存在的名稱回報錯誤。原版有本體多段的函式，也有入口不是最低位址的函式；每個這樣的函式拿原版對自己走訪，所有區段的每個 byte 都走到、沒有任何差異；重建版那邊改用最低到最高的單一範圍時，報出的走不到 bytes 正好是區段之間的空隙（位移從入口算）；入口不是最低位址的函式，把最低那個 byte 改掉，報出的序列差異位移是負的；正式建置把這些函式列成 `asm` 跑完整關卡，每個都有走訪，原版那邊報出的走不到 bytes 都在它的本體區段內。
 - **點名**：判斷者名單在正式建置上沒有問題；每個被合併成 `PUSH imm; JMP` 的開頭都跳到 `CALL __CHK`；拿掉 `not_asm` 列、把有探測的函式列成 `asm` 或 `not_asm`、列不存在的函式，分別得到 `UNLISTED`、`COMPILED-C`、`STALE`、`MISSING`；沒有 `asm` 函式時 Ghidra 連不上也照樣判定，有 `asm` 函式時則無法判定。
 - **例外紀錄案例**：組語版沒有紀錄時正好點出兩個走不到的 `RET`、加紀錄後通過、位移錯 1 時同時報未記錄與過期、多一筆不存在的紀錄報過期；合併版沒有紀錄時點出合併 `JMP` 與 `RET`、用合併版紀錄通過、用組語版紀錄時合併 `JMP` 未記錄且 `+45` 的 `RET` 過期、合併紀錄位移錯 1 失敗；C 版 16 個函式全部 `COMPILED-C` 且全部序列不同。
 - **注入錯誤**（patch 組語版建置的複本）：rel8 位移、截斷、全域引用指錯符號、fixup 錯位、尾端多一條（另使下一個函式的入口不再是探測而被點名）、reg,reg 只翻方向位元、前綴順序互換（capstone 文字相同）、自造的尾段合併 `JMP`，全部失敗且位置正確；組語版全部 reg,reg 指令換成另一種方向位元編碼（目前 146 條）與未修改的對照組都通過；合併版的共用尾段改一個 byte（有合併紀錄仍失敗，兩個函式都失敗）、有紀錄的 `JMP` 跳到程式碼不同的地方（仍失敗）。

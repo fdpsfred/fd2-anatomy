@@ -21,6 +21,7 @@ library CLIB3S.LIB           # Watcom 9.5a 標準 C runtime（stack-call ABI，�
 library MATH387S.LIB         # x87 數學 + 387 emu init/fini + softfp
 library EMU387.LIB           # x87 FPU emulator
 option map=fd2.map           # symbol map，不影響 EXE；組語逐條比對關卡以它解析符號
+option statics               # map 也列出 static 符號（標記 s），不影響 EXE
 ```
 
 執行（在 DOSBox-X 內跑 Watcom 9.5a `wlink`）：`wlink @fd2.lnk`。
@@ -150,9 +151,10 @@ binding。
 
 ### 其他不下的 directive
 
-- **`option map=`**：無證據可推；map 只是文字輸出，不影響 LE binary（實測：加不加 map，FD2.EXE 與 FD2RP.EXE
-  逐 byte 相同）。重建的 `fd2.lnk` 仍一律下這個 directive：組語逐條比對關卡（`tools/asm_align/`）以 map 解析重建版的
-  符號，map 也供 BSS/COMDEF layout 檢查。
+- **`option map=`、`option statics`**：無證據可推；map 只是文字輸出，不影響 LE binary（實測：加不加 map、加不加
+  `statics`，FD2.EXE 與 FD2RP.EXE 都逐 byte 相同）。重建的 `fd2.lnk` 仍一律下這兩個 directive：組語逐條比對關卡
+  （`tools/asm_align/`）以 map 解析重建版的符號，`statics` 讓 map 也列出 wcc386 寫進 `.obj` 的 static 符號（行首位址後
+  標記 `s`），組語版引用 static 時才能與原版同名比對；map 也供 BSS/COMDEF layout 檢查。
 - **`option dosseg`**：16-bit MSC DOSSEG 相容 directive，對 32-bit flat 模型無意義。
 - **`runtime windows xxx`**：LE 是 DOS protected mode，不是 Windows VxD / NT。
 

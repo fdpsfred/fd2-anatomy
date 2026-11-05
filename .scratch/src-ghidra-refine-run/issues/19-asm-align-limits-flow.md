@@ -22,3 +22,5 @@ Blocked by: 17
 
 ## Comments
 - 第 17 張交接：正式工具是 `tools/asm_align/asm_align.py`，控制流在 `successors()` 與 `walk()`；尾段合併兩邊對稱的邏輯已在 `walk()`，原版那一邊沒有實例。新測試加在 `test_asm_align.py`；修好後更新 `tools/asm_align/_index.md`「已知限制」。
+- 第 18 張交接：原版一邊的走訪範圍現在是 Ghidra 本體的每個區段（`orig_bodies()`）。可用的真實實例：原版 `fd2_load_and_fade_in_cinematic_image` 結尾（0x1f87f 的 `ADD ESP,0xC`）沒有 `RET`，直接落進下一個函式 `fd2_play_palette_fade_to_black` 的入口 0x1f882，再跳進自己本體位址較低的那段迴圈；測試 `OriginalBodies` 已有「原版對原版自己走訪」的做法（`walk_self`），可沿用來做原版那一邊尾段合併與落入別的函式入口的案例。
+
