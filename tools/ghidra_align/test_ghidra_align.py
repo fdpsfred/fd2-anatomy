@@ -10,6 +10,7 @@ record files written by the test.
 """
 from __future__ import annotations
 
+import bisect
 import collections
 import re
 import shutil
@@ -172,9 +173,9 @@ class RealFacts(unittest.TestCase):
     def test_real_report(self):
         res = ga.analyze(self.a)
         self.assertEqual(res.errs, [])
-        kinds = {x.kind for x in res.diffs}
-        self.assertLessEqual(kinds, set(ga.KIND_ORDER))
-        no_src = {x.func for x in res.diffs if x.kind == "no-src"}
+        self.assertLessEqual({x.kind for x in res.diffs if x.scope == "func"}, set(ga.KIND_ORDER))
+        self.assertLessEqual({x.kind for x in res.diffs if x.scope != "func"}, set(ga.TYPE_KIND_ORDER))
+        no_src = {x.name for x in res.diffs if x.kind == "no-src"}
         self.assertEqual(no_src, set(self.funcs) - set(independent_defs(ga.SRC)))
         ov = [x for x in res.diffs if x.kind == "flow-override"]
         self.assertEqual(len(ov), sum(len(g.overrides) for g in self.funcs.values()))
@@ -194,14 +195,16 @@ class RealFacts(unittest.TestCase):
         console = resp.get("console_output", "")
         self.assertTrue(resp.get("success"), console[-800:])
         self.assertRegex(console, r"(?m)^Program: FD2\.LE")
-        got = {r["name"]: r["desc"] for r in ga.read_facts_tsv(d / "types.tsv")}
+        got = {r["name"]: r["desc"] for r in ga.read_facts_tsv(d / "builtin_types.tsv")}
         self.assertEqual(got, {
             "byte": "u1", "sbyte": "s1", "char": "char:1", "uchar": "u1", "schar": "s1",
             "bool": "bool:1", "short": "s2", "ushort": "u2", "word": "u2", "int": "s4", "uint": "u4",
             "dword": "u4", "long": "s4", "ulong": "u4", "undefined1": "undef:1", "undefined4": "undef:4",
             "undefined": "undef:1", "float": "float:4", "double": "float:8", "void": "void",
             "uchar *": "ptr(u1)", "pointer": "ptr(undef:0)", "u8_alias": "td:u8_alias=u1",
-            "byte[10]": "arr(u1,10)"})
+            "byte[10]": "arr(u1,10)", "sig_fn": "fn(s4;u1,ptr(func:inner_fn),...)",
+            "sig_fn *": "ptr(fn(s4;u1,ptr(func:inner_fn),...))", "inner_fn": "fn(void;)",
+            "inner_fn (plain)": "func:inner_fn"})
 
     def test_output_must_be_in_workspace(self):
         with self.assertRaises(ValueError):
@@ -298,7 +301,7 @@ class Injected(unittest.TestCase):
     def kinds(self) -> list[str]:
         res = self.result()
         self.assertEqual(res.errs, [])
-        return sorted(x.kind for x in res.diffs if x.func == F)
+        return sorted(x.kind for x in res.diffs if x.scope == "func" and x.name == F)
 
     def errs(self) -> list[str]:
         return self.result().errs
@@ -318,7 +321,7 @@ class Injected(unittest.TestCase):
     def test_plate_with_wrong_caller_list(self):
         self.edit_entry("plates.tsv", plate=self.sdef.header + "\n\nCallers:\n  fd2_nobody")
         self.assertEqual(self.kinds(), ["plate"])
-        detail = next(x.detail for x in self.result().diffs if x.func == F)
+        detail = next(x.detail for x in self.result().diffs if x.name == F)
         self.assertIn("fd2_nobody", detail)   # points at the wrong caller line
 
     def test_error_bookmark(self):
@@ -327,9 +330,9 @@ class Injected(unittest.TestCase):
                            {"addr": "00000001", "category": "Bad Instruction", "func": "", "comment": "y"}]
         self.edit("error_bookmarks.tsv", f)
         self.assertEqual(self.kinds(), ["error-bookmark"])
-        self.assertIn("-", {x.func for x in self.result().diffs if x.kind == "error-bookmark"})
+        self.assertIn("-", {x.name for x in self.result().diffs if x.kind == "error-bookmark"})
         part = ga.analyze(self.d, self.src_root, self.rec, partial=True)
-        self.assertEqual({x.func for x in part.diffs if x.kind == "error-bookmark"}, {F})
+        self.assertEqual({x.name for x in part.diffs if x.kind == "error-bookmark"}, {F})
 
     def test_plate_differs(self):
         self.edit_entry("plates.tsv", plate=self.sdef.header.replace("team", "Team", 1))
@@ -750,6 +753,609 @@ class SrcParsing(unittest.TestCase):
         self.assertTrue(ga.type_matches(ga.strip_td("ptr(td:pt=ptr(td:b=u1))"), "ptr(ptr(u1))"))
         self.assertFalse(ga.type_matches("char:1", "u1"))
         self.assertFalse(ga.type_matches("bool:1", "u1"))
+        # arrays, signatures and bitfields compare structurally; enums inside them too
+        self.assertTrue(ga.type_matches("arr(td:t=enum:e:1,4)", "arr(u1{e},4)"))
+        self.assertFalse(ga.type_matches("arr(u1,4)", "arr(u1,5)"))
+        self.assertFalse(ga.type_matches("arr(u1,4)", "arr(u1,?)"))
+        self.assertTrue(ga.type_matches("ptr(fn(void;td:u=u4,ptr(u1)))", "ptr(fn(void;u4,ptr(u1)))"))
+        self.assertFalse(ga.type_matches("ptr(fn(void;u4))", "ptr(fn(void;u4,...))"))
+        self.assertFalse(ga.type_matches("ptr(fn(void;u4))", "ptr(fn(s4;u4))"))
+        self.assertFalse(ga.type_matches("ptr(fn(void;u4))", "ptr(fn(void;u4,u4))"))
+        self.assertFalse(ga.type_matches("bits(u1,0,3)", "u1"))
+        self.assertEqual(ga.parse_desc("fn(s4;u1,...)"), ("fn", ("leaf", "s4"), (("leaf", "u1"),), True))
+        self.assertEqual(ga.parse_desc("fn(void;...)"), ("fn", ("leaf", "void"), (), True))
+        self.assertEqual(ga.parse_desc("bits(u1,2,3)"), ("bits", ("leaf", "u1"), "2", "3"))
+        with self.assertRaises(ValueError):
+            ga.parse_desc("ptr(u1")
+
+
+# ---------------------------------------------------------------------------------------------
+# Types, enums, constants and globals
+
+T = "spell_effect"                                # a real src struct (7 bytes)
+G = "data_fd2_battle_runtime_char_array_ptr"      # a real global, typed in Ghidra as in src/
+
+
+def snapshot_types() -> dict[str, dict]:
+    """path -> kind, size, fields (offset, length, name), enum values, from data_types.txt."""
+    out, cur = {}, None
+    for ln in (SNAP / "data_types.txt").read_text(encoding="utf-8").split("\n"):
+        m = re.match(r"(struct|union|enum) (/\S*) \| size=0x([0-9a-f]+)", ln)
+        if m:
+            cur = out[m.group(2)] = {"kind": m.group(1), "size": int(m.group(3), 16), "fields": [],
+                                     "values": {}}
+            continue
+        if re.match(r"\S", ln):
+            cur = None
+            continue
+        if cur is None or not ln.strip():
+            continue
+        m = re.match(r"    \+0x([0-9a-f]+) \| 0x([0-9a-f]+)\s* \| [^|]+? \| ([^|]*?)(?: \| .*)?$", ln)
+        if m and cur["kind"] != "enum":
+            cur["fields"].append((int(m.group(1), 16), int(m.group(2), 16), m.group(3)))
+        elif cur["kind"] == "enum":
+            name, v = ln[4:].rsplit(" = ", 1)
+            cur["values"][name] = int(v, 16)
+    return out
+
+
+def independent_globals(root: Path) -> set[str]:
+    """data_fd2_ names declared at the start of a line by a plain regex over src/."""
+    names = set()
+    for p in root.rglob("*"):
+        if p.suffix in (".c", ".h"):
+            t = p.read_text(encoding="utf-8", errors="replace")
+            for m in re.finditer(r"^(?:extern|static|const|uint|int|void|unsigned|union|char)[^;{}]*?"
+                                 r"\b(data_fd2_\w+)", t, re.M):
+                names.add(m.group(1))
+    return names
+
+
+def ghidra_desc(sdesc: str) -> str:
+    """The Ghidra descriptor a src descriptor asks for: enum comments become sized enums."""
+    return re.sub(r"[su](\d+)\{(\w+)\}", r"enum:\2:\1", sdesc)
+
+
+class RealTypeFacts(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.a = TEST / "types_real"
+        ga.collect(cls.a, [F])   # types and globals are collected whatever the function list
+        cls.gtypes, cls.grows = ga.load_type_facts(cls.a)
+        cls.src = ga.parse_src()
+        cls.st = cls.src.types
+        rec = TEST / "types_real_records"
+        shutil.rmtree(rec, ignore_errors=True)
+        rec.mkdir(parents=True)
+        for name, cols in (("flow_overrides.tsv", ga.OVERRIDE_COLS), ("no_src.tsv", ga.NO_SRC_COLS)):
+            (rec / name).write_text("\t".join(cols) + "\n", encoding="utf-8", newline="\n")
+        cls.res = ga.analyze(cls.a, ga.SRC, rec)
+        cls.tdiffs = [x for x in cls.res.diffs if x.scope != "func"]
+
+    def by_kind(self, kind: str) -> set[str]:
+        return {x.name for x in self.tdiffs if x.kind == kind}
+
+    def test_types_match_snapshot(self):
+        snap = snapshot_types()
+        got = {g.path: g for gs in self.gtypes.values() for g in gs if g.kind in ("struct", "union", "enum")}
+        self.assertEqual(set(got), set(snap))
+        for path, g in got.items():
+            s = snap[path]
+            self.assertEqual((g.kind, g.length), (s["kind"], s["size"]), path)
+            self.assertEqual([(int(f["offset"]), int(f["length"]), f["name"]) for f in g.fields], s["fields"], path)
+            self.assertEqual(g.values, s["values"], path)
+            self.assertEqual(g.category + ("" if g.category == "/" else "/") + g.name, path)
+
+    def test_globals_match_snapshot(self):
+        snap = {}
+        for ln in (SNAP / "labels.txt").read_text(encoding="utf-8").split("\n"):
+            cols = ln.split(" | ")
+            if len(cols) == 5 and cols[4].startswith("data_fd2_"):
+                snap[(cols[0], cols[4])] = cols[3] == "primary"
+        self.assertEqual({(r["addr"], r["name"]): r["primary"] == "1" for r in self.grows}, snap)
+        data = {}
+        for ln in (SNAP / "data.txt").read_text(encoding="utf-8").split("\n"):
+            cols = ln.split(" | ")
+            if len(cols) >= 4 and re.fullmatch(r"[0-9a-f]{8}", cols[0]):
+                data[int(cols[0], 16)] = int(cols[1], 16)
+        starts = sorted(data)
+        for r in self.grows:
+            a = int(r["addr"], 16)
+            k = bisect.bisect_right(starts, a) - 1
+            inside = k >= 0 and a < starts[k] + data[starts[k]]
+            if r["data"] == "top":
+                self.assertEqual(int(r["length"]), data.get(a), r)
+            elif r["data"] == "none":
+                self.assertFalse(inside, r)
+            else:
+                self.assertTrue(inside and starts[k] != a and int(r["data_addr"], 16) == starts[k], r)
+
+    def test_src_globals_independent(self):
+        mine = {n for n in self.st.globals if n.startswith("data_fd2_")}
+        self.assertEqual(mine, independent_globals(ga.SRC))
+        self.assertEqual(self.st.global_errors, [])
+
+    def test_globals_h_addresses_name_ghidra_labels(self):
+        addrs = collections.defaultdict(set)
+        for r in self.grows:
+            addrs[r["name"]].add(int(r["addr"], 16))
+        checked = 0
+        for ln in (ga.SRC / "include" / "globals.h").read_text(encoding="utf-8").split("\n"):
+            m = re.match(r"extern\b[^;]*\b(data_fd2_\w+)\b[^;]*;\s*/\*\s*0x([0-9A-Fa-f]+)\b", ln)
+            if m and m.group(1) in addrs:
+                checked += 1
+                self.assertIn(int(m.group(2), 16), addrs[m.group(1)], ln)
+        self.assertGreater(checked, 300)
+
+    def test_layout_matches_offset_comments(self):
+        checked = 0
+        for name, ts in self.st.types.items():
+            t = ts[0]
+            lines = (ga.REPO / t.path).read_text(encoding="utf-8").split("\n")
+            lay = self.st.layout(name)
+            for (off, _, fname, _), f in zip(lay.fields, self.st.fields(t)):
+                m = re.search(r"/\*\s*\+(0x[0-9A-Fa-f]+|\d+)", lines[f.line - 1])
+                self.assertIsNotNone(m, (name, fname))
+                self.assertEqual(int(m.group(1), 0), off, (name, fname))
+                checked += 1
+            m = re.search(r"\((\d+) bytes", "\n".join(lines[max(0, t.line - 8):t.line]))
+            if m:
+                self.assertEqual(int(m.group(1)), lay.size, name)
+        self.assertGreater(checked, 60)
+
+    def test_layout_matches_ghidra_where_both_exist(self):
+        both = [n for n in self.st.types if n in self.gtypes]
+        self.assertGreaterEqual(len(both), 3)
+        for n in both:
+            g = self.gtypes[n][0]
+            lay = self.st.layout(n)
+            self.assertEqual(g.length, lay.size, n)
+            self.assertEqual([(int(f["offset"]), int(f["length"])) for f in g.fields],
+                             [(o, s) for o, s, _, _ in lay.fields], n)
+
+    def test_default_pack_from_build_flags(self):
+        cf = ga.BUILD_SCRIPT.read_text(encoding="utf-8").split("CF = ")[1].split("\n")[0]
+        self.assertEqual(ga.default_pack(), int(re.search(r" -zp(\d+)\b", cf).group(1)))
+
+    def test_real_report(self):
+        self.assertEqual(self.res.errs, [])
+        self.assertLessEqual({x.kind for x in self.tdiffs}, set(ga.TYPE_KIND_ORDER))
+        gnames = {r["name"] for r in self.grows}
+        src_names = independent_globals(ga.SRC)
+        aliases = {m.name for m in self.st.macro_list if m.name.startswith("data_fd2_")}
+        self.assertEqual(self.by_kind("global-no-src"), gnames - src_names - aliases)
+        self.assertEqual(self.by_kind("global-no-ghidra"), src_names - gnames - aliases)
+        self.assertEqual(self.by_kind("type-missing"), set(self.st.types) - set(self.gtypes))
+        # every #define whose body is one integer literal is reported with its value
+        literal = {}
+        for p in ga.SRC.rglob("*"):
+            if p.suffix in (".c", ".h"):
+                for m in re.finditer(r"^\s*#\s*define\s+(\w+)[ \t]+(0[xX][0-9a-fA-F]+|\d+)[uUlL]*[ \t]*$",
+                                     p.read_text(encoding="utf-8"), re.M):
+                    literal[m.group(1)] = int(m.group(2), 0) if not re.fullmatch(r"0\d+", m.group(2)) else int(m.group(2), 8)
+        self.assertGreater(len(literal), 40)
+        got = {x.name: x.detail for x in self.tdiffs if x.kind == "define-int"}
+        for n, v in literal.items():
+            self.assertTrue(got[n].endswith(f"= {v}"), n)
+
+
+class InjectedTypes(unittest.TestCase):
+    """Copies of the real type and global facts and of src/; each test changes one thing."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.base = TEST / "tinj_base"
+        ga.collect(cls.base, [F])
+
+    def setUp(self):
+        self.d = TEST / f"tinj_{self._testMethodName}"
+        shutil.rmtree(self.d, ignore_errors=True)
+        shutil.copytree(self.base, self.d)
+        self.rec = self.d / "records"
+        self.rec.mkdir()
+        for name, cols in (("flow_overrides.tsv", ga.OVERRIDE_COLS), ("no_src.tsv", ga.NO_SRC_COLS)):
+            (self.rec / name).write_text("\t".join(cols) + "\n", encoding="utf-8", newline="\n")
+        self.src_root = ga.SRC
+
+    # -- helpers
+    def rows(self, name: str) -> list[dict]:
+        return ga.read_facts_tsv(self.d / name)
+
+    def st(self) -> ga.SrcTypes:
+        return ga.parse_src(self.src_root).types
+
+    def diffs(self) -> list:
+        res = ga.analyze(self.d, self.src_root, self.rec)
+        self.assertEqual(res.errs, [])
+        return [x for x in res.diffs if x.scope != "func"]
+
+    def kinds(self, name: str) -> list[str]:
+        return sorted(x.kind for x in self.diffs() if x.name == name)
+
+    def put_type(self, name: str, kind: str, category: str, length: int, fields=(), values=None,
+                 detail: str = "", replace: bool = True) -> None:
+        """Simulated Ghidra change: the type rows of name replaced (or one more added)."""
+        path = ("" if category == "/" else category) + "/" + name
+        old = {r["path"] for r in self.rows("types.tsv") if r["name"] == name} if replace else set()
+        tr = [r for r in self.rows("types.tsv") if r["path"] not in old]
+        tr.append({"path": path, "kind": kind, "name": name, "category": category, "length": str(length),
+                   "detail": detail})
+        save_facts(self.d, "types.tsv", tr)
+        fr = [r for r in self.rows("fields.tsv") if r["path"] not in old]
+        for i, (off, n, fname, t) in enumerate(fields):
+            fr.append({"path": path, "ordinal": str(i), "offset": str(off), "length": str(n), "name": fname,
+                       "type": t})
+        save_facts(self.d, "fields.tsv", fr)
+        er = [r for r in self.rows("enum_values.tsv") if r["path"] not in old]
+        for n, v in (values or {}).items():
+            er.append({"path": path, "name": n, "value": str(v)})
+        save_facts(self.d, "enum_values.tsv", er)
+
+    def drop_type(self, name: str) -> None:
+        old = {r["path"] for r in self.rows("types.tsv") if r["name"] == name}
+        for f in ("types.tsv", "fields.tsv", "enum_values.tsv"):
+            save_facts(self.d, f, [r for r in self.rows(f) if r["path"] not in old])
+
+    def align_struct(self, name: str, category: str = "/fd2/types") -> list:
+        """name in Ghidra exactly as src/ lays it out; the field rows are returned."""
+        lay = self.st().layout(name)
+        fields = [(o, n, f, ghidra_desc(dsc)) for o, n, f, dsc in lay.fields]
+        self.put_type(name, self.st().types[name][0].kind, category, lay.size, fields)
+        return fields
+
+    def copy_src(self) -> None:
+        if self.src_root == ga.SRC:
+            self.src_root = self.d / "src"
+            shutil.copytree(ga.SRC, self.src_root)
+
+    def edit_src(self, rel: str, old: str, new: str) -> None:
+        self.copy_src()
+        p = self.src_root / rel
+        text = p.read_text(encoding="utf-8")
+        self.assertEqual(text.count(old), 1, old)
+        p.write_text(text.replace(old, new), encoding="utf-8", newline="")
+
+    def add_to_types_h(self, text: str) -> None:
+        self.edit_src("include/types.h", "#pragma pack()\n", text + "#pragma pack()\n")
+
+    def edit_global(self, name: str, **kw) -> None:
+        gr = self.rows("globals.tsv")
+        for r in gr:
+            if r["name"] == name:
+                r.update(kw)
+        save_facts(self.d, "globals.tsv", gr)
+
+    # -- structs
+    def test_aligned_struct(self):
+        self.align_struct(T)
+        self.assertEqual(self.kinds(T), [])
+
+    def test_type_category(self):
+        self.align_struct(T, "/")
+        self.assertEqual(self.kinds(T), ["type-category"])
+
+    def test_type_duplicate(self):
+        fields = self.align_struct(T)
+        self.put_type(T, "struct", "/", 7, fields, replace=False)
+        self.assertEqual(self.kinds(T), ["type-duplicate"])
+
+    def test_type_missing(self):
+        self.drop_type(T)
+        self.assertEqual(self.kinds(T), ["type-missing"])
+
+    def test_type_kind(self):
+        self.put_type(T, "union", "/fd2/types", 7)
+        self.assertEqual(self.kinds(T), ["type-kind"])
+
+    def test_struct_size(self):
+        fields = self.align_struct(T)
+        self.put_type(T, "struct", "/fd2/types", 8, fields)
+        self.assertEqual(self.kinds(T), ["struct-size"])
+
+    def test_field_missing_and_extra(self):
+        fields = self.align_struct(T)
+        self.put_type(T, "struct", "/fd2/types", 7, fields[:-1])
+        self.assertEqual(self.kinds(T), ["field-missing"])
+        self.put_type(T, "struct", "/fd2/types", 7, fields + [(7, 1, "x", "u1")])
+        self.assertEqual(self.kinds(T), ["field-extra"])
+
+    def test_field_name(self):
+        fields = self.align_struct(T)
+        fields[1] = fields[1][:2] + ("bHT",) + fields[1][3:]
+        self.put_type(T, "struct", "/fd2/types", 7, fields)
+        self.assertEqual(self.kinds(T), ["field-name"])
+        fields[1] = fields[1][:2] + ("",) + fields[1][3:]
+        self.put_type(T, "struct", "/fd2/types", 7, fields)
+        self.assertEqual(self.kinds(T), ["field-name"])
+
+    def test_field_type_and_length(self):
+        fields = self.align_struct(T)
+        self.put_type(T, "struct", "/fd2/types", 7, [(0, 2, fields[0][2], "s2")] + fields[1:])
+        self.assertEqual(self.kinds(T), ["field-type"])
+        self.put_type(T, "struct", "/fd2/types", 7, [(0, 1, fields[0][2], "u2")] + fields[1:])
+        self.assertEqual(self.kinds(T), ["field-type"])
+        self.put_type(T, "struct", "/fd2/types", 7, [(0, 2, fields[0][2], "td:uint16=u2")] + fields[1:])
+        self.assertEqual(self.kinds(T), [])
+
+    def test_split_header_category(self):
+        text = (ga.SRC / "include" / "types.h").read_text(encoding="utf-8")
+        start = text.index("/* ====", text.index("} item_effect;"))
+        end = text.index("} spell_effect;") + len("} spell_effect;\n")
+        block = text[start:end]
+        self.edit_src("include/types.h", block, "")
+        (self.src_root / "spell" / "spell.h").write_text("#pragma pack(1)\n" + block + "#pragma pack()\n",
+                                                         encoding="utf-8")
+        self.align_struct(T, "/fd2/spell")
+        self.assertEqual(self.kinds(T), [])
+        self.align_struct(T, "/fd2/types")
+        self.assertEqual(self.kinds(T), ["type-category"])
+
+    def test_same_stem_two_files(self):
+        self.copy_src()
+        (self.src_root / "battle" / "types.h").write_text("typedef struct { int a; } other_t;\n", encoding="utf-8")
+        self.assertIn("types", {x.name for x in self.diffs() if x.kind == "src-ambiguous"})
+
+    def test_layout_outside_pack1(self):
+        self.edit_src("include/types.h", "#pragma pack()\n",
+                      "#pragma pack()\ntypedef struct { uint8 a; uint16 b; } loose;\n")
+        self.align_struct(T)
+        self.assertEqual(self.kinds("loose"), ["src-unparsed", "type-missing"])
+
+    def test_bitfield(self):
+        self.add_to_types_h("typedef struct { uint8 a : 3; uint8 b : 5; } bits;\n")
+        self.assertEqual(self.kinds("bits"), ["src-unparsed", "type-missing"])
+
+    def test_ghidra_only_type(self):
+        self.put_type("unknown_thing", "struct", "/fd2/misc", 1, [(0, 1, "a", "u1")])
+        self.put_type("loader_thing", "struct", "/", 1, [(0, 1, "a", "u1")])
+        self.assertEqual(self.kinds("unknown_thing"), ["ghidra-only-type"])
+        self.assertEqual(self.kinds("loader_thing"), [])
+
+    def test_ghidra_typedef(self):
+        self.put_type("uint8", "typedef", "/fd2/types", 1, detail="u1")
+        self.assertEqual(self.kinds("uint8"), [])
+        self.put_type("uint8", "typedef", "/fd2/types", 2, detail="u2")
+        self.assertEqual(self.kinds("uint8"), ["typedef-type"])
+        self.put_type("uint8", "typedef", "/fd2/x", 1, detail="u1")
+        self.assertEqual(self.kinds("uint8"), ["type-category"])
+        self.put_type("handler_fn", "funcdef", "/fd2/types", 1, detail="fn(void;)")
+        self.assertEqual(self.kinds("handler_fn"), ["ghidra-only-type"])
+
+    # -- enums
+    ENUM = "enum unit_team { UT_ENEMY, UT_NPC = 5, UT_PLAYER, UT_NEG = -1, UT_MASK = 1 << 4 };\n"
+    VALUES = {"UT_ENEMY": 0, "UT_NPC": 5, "UT_PLAYER": 6, "UT_NEG": 255, "UT_MASK": 16}
+
+    def enum_setup(self) -> list:
+        self.add_to_types_h(self.ENUM)
+        self.edit_src("include/types.h", "uint8  team;  ", "uint8  team;  /* enum unit_team */")
+        self.put_type("unit_team", "enum", "/fd2/types", 1, values=self.VALUES)
+        return self.align_struct("runtime_char")
+
+    @staticmethod
+    def team(fields: list) -> int:
+        """Index of the team field, the one the enum comment is on."""
+        return next(i for i, f in enumerate(fields) if f[2] == "team")
+
+    def test_enum_aligned(self):
+        fields = self.enum_setup()
+        self.assertEqual(fields[self.team(fields)][1:], (1, "team", "enum:unit_team:1"))
+        self.assertEqual(self.kinds("unit_team"), [])
+        self.assertEqual(self.kinds("runtime_char"), [])
+
+    def test_enum_members(self):
+        self.enum_setup()
+        v = dict(self.VALUES)
+        del v["UT_NPC"]
+        v["UT_EXTRA"] = 9
+        v["UT_PLAYER"] = 7
+        self.put_type("unit_team", "enum", "/fd2/types", 1, values=v)
+        self.assertEqual(self.kinds("unit_team"), ["enum-member-extra", "enum-member-missing", "enum-value"])
+        v = dict(self.VALUES, UT_NEG=-1)          # same value in one byte
+        self.put_type("unit_team", "enum", "/fd2/types", 1, values=v)
+        self.assertEqual(self.kinds("unit_team"), [])
+        self.put_type("unit_team", "enum", "/fd2/types", 2, values=self.VALUES)   # 255 is not -1 in 2 bytes
+        self.assertEqual(self.kinds("unit_team"), ["enum-value"])
+
+    def test_enum_field_size_and_plain_integer(self):
+        fields = self.enum_setup()
+        team = self.team(fields)
+        size = self.st().layout("runtime_char").size
+        for t in ("enum:unit_team:2", "u1", "enum:other:1"):
+            fields[team] = fields[team][:3] + (t,)
+            self.put_type("runtime_char", "struct", "/fd2/types", size, fields)
+            self.assertEqual(self.kinds("runtime_char"), ["field-type"], t)
+
+    def test_enum_member_in_two_enums(self):
+        self.add_to_types_h(self.ENUM + "enum other_team { UT_NPC = 7 };\n")
+        self.assertEqual(self.kinds("UT_NPC"), ["src-ambiguous"])
+
+    def test_enum_undefined(self):
+        self.edit_src("include/globals.h", f"extern runtime_char *{G};", f"extern runtime_char *{G}; /* enum nowhere */")
+        self.assertEqual(self.kinds("nowhere"), ["enum-undefined"])
+
+    def test_enum_global(self):
+        self.add_to_types_h(self.ENUM)
+        n = "data_fd2_battle_party_member_count"
+        self.edit_src("include/globals.h", f"extern uint32 {n};", f"extern uint32 {n}; /* enum unit_team */")
+        self.put_type("unit_team", "enum", "/fd2/types", 4, values=dict(self.VALUES, UT_NEG=0xFFFFFFFF))
+        self.edit_global(n, data="top", type="enum:unit_team:4", length="4")
+        self.assertEqual(self.kinds(n), ["src-ambiguous"])     # the definition has no enum comment yet
+        self.edit_src("life/main.c", f"\nuint32 {n};", f"\nuint32 {n}; /* enum unit_team */")
+        self.assertEqual(self.kinds(n), [])
+        self.edit_global(n, type="u4")
+        self.assertEqual(self.kinds(n), ["global-type"])
+
+    # -- constants
+    def test_define_int(self):
+        self.edit_src("include/consts.h", "#endif /* CONSTS_H */",
+                      "#define T_SHIFT (1 << 3)\n#define T_SIZE sizeof(runtime_char)\n"
+                      "#define T_OFF offsetof(runtime_char, hp_current)\n#define T_CAST ((uint8)0x1FF)\n"
+                      "#define T_CHR 'A'\n#define T_REF (T_SHIFT + T_CHR)\n#define T_FUNC(x) ((x) + 1)\n"
+                      "#define T_STR \"abc\"\n#define T_DEREF (*(uint8 *)0x41A)\n#define T_EMPTY\n"
+                      "#define data_fd2_t_alias (data_fd2_x.h.al)\n#endif /* CONSTS_H */")
+        got = {x.name: x.detail for x in self.diffs() if x.kind == "define-int" and x.name.startswith("T_")}
+        self.assertEqual({n: d.rsplit(" = ", 1)[1] for n, d in got.items()},
+                         {"T_SHIFT": "8", "T_SIZE": "80", "T_OFF": "64", "T_CAST": "255", "T_CHR": "65",
+                          "T_REF": "73"})
+
+    # -- globals
+    def test_global_aligned(self):
+        self.assertEqual(self.kinds(G), [])
+
+    def test_global_type(self):
+        self.edit_global(G, type="ptr(u1)")
+        self.assertEqual(self.kinds(G), ["global-type"])
+        self.edit_global(G, type="td:p=ptr(td:rc=struct:runtime_char)")
+        self.assertEqual(self.kinds(G), [])
+
+    def test_global_undefined_and_mid_data(self):
+        self.edit_global(G, data="none", data_addr="", type="", length="")
+        self.assertEqual(self.kinds(G), ["global-undefined"])
+        self.edit_global(G, data="component", data_addr="00053a40", type="ptr(struct:runtime_char)", length="4")
+        self.assertEqual(self.kinds(G), ["global-mid-data"])
+        self.edit_global(G, data="inside", data_addr="00053a40", type="arr(u1,8)", length="8")
+        self.assertEqual(self.kinds(G), ["global-mid-data"])
+
+    def test_global_duplicate_no_ghidra_no_src(self):
+        gr = self.rows("globals.tsv")
+        row = next(r for r in gr if r["name"] == G)
+        save_facts(self.d, "globals.tsv", gr + [dict(row, addr="00060000"), dict(row, name="data_fd2_zz_new")])
+        self.assertEqual(self.kinds(G), ["global-duplicate"])
+        self.assertEqual(self.kinds("data_fd2_zz_new"), ["global-no-src"])
+        save_facts(self.d, "globals.tsv", [r for r in gr if r["name"] != G])
+        self.assertEqual(self.kinds(G), ["global-no-ghidra"])
+
+    def test_global_alias_macro(self):
+        gr = self.rows("globals.tsv")
+        row = next(r for r in gr if r["name"] == G)
+        save_facts(self.d, "globals.tsv", gr + [dict(row, name="data_fd2_input_last_key_pressed")])
+        names = {x.name for x in self.diffs()}
+        self.assertNotIn("data_fd2_input_last_key_pressed", names)
+        self.assertNotIn("data_fd2_input_key_input_mode", names)
+
+    def test_global_extern_and_definition(self):
+        n = "data_fd2_battle_spell_handler_table"
+        decl = f"extern void (*{n}[28])(uint32, uint32, uint8 *);"
+        self.edit_global(n, type="arr(ptr(fn(void;u4,u4,ptr(u1))),28)")
+        self.assertEqual(self.kinds(n), [])
+        self.edit_src("include/globals.h", decl, decl.replace("[28]", "[]"))
+        self.assertEqual(self.kinds(n), [])                   # an unsized extern takes the definition's size
+        self.edit_src("include/globals.h", decl.replace("[28]", "[]"), decl.replace("[28]", "[29]"))
+        self.assertEqual(self.kinds(n), ["src-ambiguous"])
+
+    def test_partial_run_has_no_type_differences(self):
+        res = ga.analyze(self.d, self.src_root, self.rec, partial=True)
+        self.assertEqual([x for x in res.diffs if x.scope != "func"], [])
+
+
+class TypeParsing(unittest.TestCase):
+    """Types, declarations and constants of small files written into the workspace."""
+
+    def parse(self, text: str) -> ga.SrcTypes:
+        root = TEST / f"t_{self._testMethodName}"
+        shutil.rmtree(root, ignore_errors=True)
+        (root / "include").mkdir(parents=True)
+        (root / "include" / "t.h").write_text(
+            "typedef unsigned char uint8;\ntypedef signed char int8;\ntypedef unsigned short uint16;\n"
+            "typedef unsigned long uint32;\n" + text, encoding="utf-8")
+        return ga.parse_src(root).types
+
+    def glob(self, st: ga.SrcTypes, name: str) -> str:
+        self.assertEqual(len(st.globals[name]), 1, name)
+        return st.globals[name][0].desc
+
+    def test_declarators(self):
+        st = self.parse("extern int *a[3];\nextern int (*b)[3];\nextern void (*const c[30])(void);\n"
+                        "extern int (*d[10])(uint32,\n    uint8 *, ...);\nextern uint8 e, *f, g[2][3];\n"
+                        "static const uint8 h[] = { 1, 2, 3, };\nchar i[] = \"a\\x41\" \"b\";\n"
+                        "uint8 j[20 * 12];\nstruct tagged { int x; } k;\nunion REGS l;\n")
+        self.assertEqual(self.glob(st, "a"), "arr(ptr(s4),3)")
+        self.assertEqual(self.glob(st, "b"), "ptr(arr(s4,3))")
+        self.assertEqual(self.glob(st, "c"), "arr(ptr(fn(void;)),30)")
+        self.assertEqual(self.glob(st, "d"), "arr(ptr(fn(s4;u4,ptr(u1),...)),10)")
+        self.assertEqual([self.glob(st, x) for x in "efg"], ["u1", "ptr(u1)", "arr(arr(u1,3),2)"])
+        self.assertEqual(self.glob(st, "h"), "arr(u1,3)")
+        self.assertEqual(self.glob(st, "i"), "arr(char:1,4)")
+        self.assertEqual(self.glob(st, "j"), "arr(u1,240)")
+        self.assertEqual(self.glob(st, "k"), "struct:tagged")
+        self.assertEqual(self.glob(st, "l"), "union:REGS")
+        self.assertTrue(st.globals["a"][0].extern)
+        self.assertFalse(st.globals["h"][0].extern)
+        self.assertEqual(st.types["tagged"][0].kind, "struct")
+
+    def test_enum_comment_belongs_to_its_line(self):
+        st = self.parse("enum e1 { A1 };\nenum e2 { A2 };\nextern uint8 x; /* enum e1 */\n"
+                        "/* enum e2 */\nextern uint8 y;\nextern uint8 z[4]; /* enum e1 */\n"
+                        "#pragma pack(1)\ntypedef struct {\n    uint8 p; /* enum e1 */\n    uint8 q;\n"
+                        "    uint16 /* enum e2 */ r;\n} s;\n#pragma pack()\n")
+        self.assertEqual(self.glob(st, "x"), "u1{e1}")
+        self.assertEqual(self.glob(st, "y"), "u1")        # a comment on the line before does not count
+        self.assertEqual(self.glob(st, "z"), "arr(u1{e1},4)")
+        self.assertEqual([(f.name, f.desc) for f in st.fields(st.types["s"][0])],
+                         [("p", "u1{e1}"), ("q", "u1"), ("r", "u2{e2}")])
+        self.assertEqual([r[0] for r in st.enum_refs], ["e1", "e2", "e1", "e1", "e2"])
+
+    def test_layout(self):
+        st = self.parse("#pragma pack(push, 1)\ntypedef struct { uint8 a; uint16 b; } inner;\n"
+                        "typedef struct { inner i[2]; uint8 *p; uint32 n, m; uint8 t[3]; } outer;\n"
+                        "typedef union { uint8 a; uint32 b; inner c; } u;\n#pragma pack(pop)\n"
+                        "typedef struct { uint8 a; uint16 b; } loose;\n")
+        self.assertEqual(st.layout("inner"), ga.Layout(3, [(0, 1, "a", "u1"), (1, 2, "b", "u2")]))
+        self.assertEqual([(o, s, n) for o, s, n, _ in st.layout("outer").fields],
+                         [(0, 6, "i"), (6, 4, "p"), (10, 4, "n"), (14, 4, "m"), (18, 3, "t")])
+        self.assertEqual(st.layout("outer").size, 21)
+        self.assertEqual(st.layout("u").size, 4)
+        self.assertEqual({o for o, _, _, _ in st.layout("u").fields}, {0})
+        with self.assertRaises(ga.LayoutError):
+            st.layout("loose")                      # default -zp4, not computed
+
+    def test_unparsed_fields(self):
+        st = self.parse("enum e { A };\n#pragma pack(1)\ntypedef struct { enum e x; } es;\n#pragma pack()\n")
+        with self.assertRaisesRegex(ga.LayoutError, "ADR 0002"):
+            st.layout("es")                         # enum storage type
+        st = self.parse("#pragma pack(1)\ntypedef struct { uint8 a : 3; } b;\n"
+                        "typedef struct { struct { int x; } in; } n;\ntypedef struct { FILE *f; } v;\n"
+                        "typedef struct { void *p; } ok;\n#pragma pack()\n")
+        for name in ("b", "n"):  # bitfield, nested type definition
+            with self.assertRaises(ga.LayoutError):
+                st.layout(name)
+        with self.assertRaises(ga.LayoutError):
+            st.layout("v")                          # a pointer to a type src/ does not define
+        self.assertEqual(st.layout("ok").size, 4)
+
+    def test_enum_values(self):
+        st = self.parse("#define BASE 0x10\nenum e { A, B = BASE + 2, C, D = -1, E = (uint8)-1, F = 'x', G = C * 2,\n"
+                        "  H = sizeof(uint16), I = UNKNOWN, J };\n")
+        self.assertEqual([(m, v) for m, v, _ in st.enum_values("e")],
+                         [("A", 0), ("B", 18), ("C", 19), ("D", -1), ("E", 255), ("F", 120), ("G", 38),
+                          ("H", 2), ("I", None), ("J", None)])
+
+    def test_const_expr(self):
+        st = self.parse("#define M1 (2 + 3 * 4)\n#define M2 (-7 / 2)\n#define M3 (-7 % 2)\n#define M4 (1 << 4 | 1)\n"
+                        "#define M5 (3 > 2 && 2 >= 2 ? 0x10 : 0x20)\n#define M6 ((int8)0x80)\n#define M7 (~0 & 0xFF)\n"
+                        "#define M8 '\\x41'\n#define M9 010\n#define M10 (M1 == 14)\n#define R1 R2\n#define R2 R1\n"
+                        "#define DUP 1\n#define DUP 2\n#define USE_DUP DUP\n")
+        val = {m.name: m for m in st.macro_list}
+        want = {"M1": 14, "M2": -3, "M3": -1, "M4": 17, "M5": 16, "M6": -128, "M7": 255, "M8": 65, "M9": 8, "M10": 1}
+        for n, v in want.items():
+            self.assertEqual(st.macro_value(val[n]), v, n)
+        for n in ("R1", "USE_DUP"):
+            with self.assertRaises(ga.NotConst):
+                st.macro_value(val[n])
+
+    def test_typedef_locations(self):
+        st = self.parse("typedef uint8 byte_alias;\ntypedef void (*handler_fn)(int);\n")
+        self.assertEqual(st.typedef_at["byte_alias"][0][0].split("/")[-1], "t.h")
+        self.assertIn("uint8", st.typedef_at)
+        self.assertIn("handler_fn", st.typedef_at)
+
+    def test_pragma_pack(self):
+        stack: list = []
+        self.assertEqual(ga.pragma_pack("#pragma pack(1)", 4, stack, 4), 1)
+        self.assertEqual(ga.pragma_pack("#pragma pack()", 1, stack, 4), 4)
+        self.assertEqual(ga.pragma_pack("#pragma pack(push, 2)", 1, stack, 4), 2)
+        self.assertEqual(ga.pragma_pack("#pragma pack(pop)", 2, stack, 4), 1)
+        self.assertEqual(ga.pragma_pack("#pragma aux x modify [eax]", 1, stack, 4), 1)
 
 
 if __name__ == "__main__":

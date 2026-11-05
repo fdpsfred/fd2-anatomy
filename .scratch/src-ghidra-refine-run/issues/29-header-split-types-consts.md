@@ -16,3 +16,7 @@ Blocked by: 28
 - [ ] FD2.EXE 完全不變，或只有名稱不同（依關卡跑 `hash_check.py`／`eqcheck.py`）
 
 依據：[spec](../spec.md)。
+
+## Comments
+
+- 第 22 張交接：`tools/ghidra_align/` 以「定義型別的檔名主幹」決定 Ghidra category（`battle.h` 的型別要在 `/fd2/battle`），所以子系統 header 要以子系統資料夾命名，不同位置不能有同名而都定義型別的檔案（報 `src-ambiguous`）；共用 header 的檔名就是它的 category 名。struct 版面只在 `#pragma pack(1)` 之下計算，且不追蹤 include：每個定義 struct 的 header 要自己包 `#pragma pack(1)`／`#pragma pack()`。

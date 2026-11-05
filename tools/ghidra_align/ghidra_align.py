@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import argparse
 import collections
-import csv
 import json
 import re
 import shutil
@@ -37,7 +36,8 @@ GHIDRA = "http://127.0.0.1:8089"
 PROGRAM = "FD2.LE"
 
 FACT_FILES = ("functions.tsv", "params.tsv", "locals.tsv", "decomp.tsv", "plates.tsv",
-              "callers.tsv", "overrides.tsv", "instructions.txt", "error_bookmarks.tsv")
+              "callers.tsv", "overrides.tsv", "instructions.txt", "error_bookmarks.tsv",
+              "types.tsv", "fields.tsv", "enum_values.tsv", "globals.tsv")
 
 OVERRIDE_COLS = ["instr", "func", "override", "reason", "basis", "judge"]
 NO_SRC_COLS = ["func", "reason", "basis", "judge"]
@@ -158,16 +158,113 @@ def strip_td(d: str) -> str:
     return re.sub(r"td:[^=()]*=", "", d)
 
 
-def type_matches(g: str, s: str) -> bool:
-    """g: Ghidra descriptor without typedefs; s: src descriptor. Equality, except that a Ghidra
-    enum:X:N matches a src integer of N bytes annotated with enum X (ADR 0002)."""
-    if g.startswith("ptr(") and s.startswith("ptr("):
-        return type_matches(g[4:-1], s[4:-1])
-    m = re.fullmatch(r"enum:(.+):(\d+)", g)
+def parse_desc(s: str) -> tuple:
+    """A descriptor as a tree: ("ptr", x), ("arr", x, count), ("fn", ret, args, varargs),
+    ("bits", x, offset, size), ("td", name, x) or ("leaf", text). Raises ValueError."""
+    i = 0
+
+    def expect(c: str) -> None:
+        nonlocal i
+        if not s.startswith(c, i):
+            raise ValueError(f"descriptor {s!r}: expected {c!r} at {i}")
+        i += len(c)
+
+    def leaf() -> str:
+        nonlocal i
+        j, depth = i, 0
+        while j < len(s):
+            c = s[j]
+            if c in "({":
+                depth += 1
+            elif c in ")}":
+                if depth == 0:
+                    break
+                depth -= 1
+            elif c in ",;" and depth == 0:
+                break
+            j += 1
+        text, i = s[i:j], j
+        return text
+
+    def node() -> tuple:
+        nonlocal i
+        if s.startswith("ptr(", i):
+            i += 4
+            x = node()
+            expect(")")
+            return ("ptr", x)
+        if s.startswith("arr(", i):
+            i += 4
+            x = node()
+            expect(",")
+            n = leaf()
+            expect(")")
+            return ("arr", x, n)
+        if s.startswith("bits(", i):
+            i += 5
+            x = node()
+            expect(",")
+            off = leaf()
+            expect(",")
+            size = leaf()
+            expect(")")
+            return ("bits", x, off, size)
+        if s.startswith("fn(", i):
+            i += 3
+            ret = node()
+            expect(";")
+            args, varargs = [], False
+            while not s.startswith(")", i):
+                if s.startswith("...", i):
+                    i += 3
+                    varargs = True
+                else:
+                    args.append(node())
+                if s.startswith(",", i):
+                    i += 1
+            expect(")")
+            return ("fn", ret, tuple(args), varargs)
+        if s.startswith("td:", i):
+            j = s.index("=", i)
+            name, i = s[i + 3:j], j + 1
+            return ("td", name, node())
+        return ("leaf", leaf())
+
+    tree = node()
+    if i != len(s):
+        raise ValueError(f"descriptor {s!r}: trailing text at {i}")
+    return tree
+
+
+def tree_matches(g: tuple, s: tuple) -> bool:
+    if g[0] == "td":
+        return tree_matches(g[2], s)
+    if g[0] != s[0]:
+        return False
+    if g[0] == "ptr":
+        return tree_matches(g[1], s[1])
+    if g[0] == "arr":
+        return g[2] == s[2] and tree_matches(g[1], s[1])
+    if g[0] == "bits":
+        return g[2:] == s[2:] and tree_matches(g[1], s[1])
+    if g[0] == "fn":
+        return (g[3] == s[3] and len(g[2]) == len(s[2]) and tree_matches(g[1], s[1])
+                and all(tree_matches(a, b) for a, b in zip(g[2], s[2])))
+    m = re.fullmatch(r"enum:(.+):(\d+)", g[1])
     if m:
-        sm = re.fullmatch(r"[su](\d+)\{(.+)\}", s)
+        sm = re.fullmatch(r"[su](\d+)\{(.+)\}", s[1])
         return bool(sm) and sm.group(1) == m.group(2) and sm.group(2) == m.group(1)
-    return g == s
+    return g[1] == s[1]
+
+
+def type_matches(g: str, s: str) -> bool:
+    """g: Ghidra descriptor; s: src descriptor. Structural equality with Ghidra typedefs
+    removed, except that a Ghidra enum:X:N matches a src integer of N bytes annotated with enum X
+    (ADR 0002), also under pointers, arrays and function signatures."""
+    try:
+        return tree_matches(parse_desc(g), parse_desc(s))
+    except ValueError:
+        return strip_td(g) == s
 
 
 # ---------------------------------------------------------------------------------------------
@@ -209,6 +306,7 @@ class Tok:
     kind: str
     text: str
     line: int
+    body: list | None = None   # a collapsed "{...}" token: the tokens between the braces
 
 
 def tokenize(text: str) -> list[Tok]:
@@ -258,6 +356,26 @@ class Src:
     pragma_aux: dict[str, list[str]]   # function name -> text of each #pragma aux naming it
     proto_cc: dict[str, set]           # function name -> keyword of each prototype (None: none)
     default_cc: str
+    types: "SrcTypes | None" = None    # types, enums, globals and macros
+
+
+@dataclass
+class Decl:
+    """A top-level declaration statement that is not a function prototype or definition."""
+    stmt: list[Tok]
+    path: str
+    line: int
+    pack: int                  # #pragma pack in effect
+    trailing: list[Tok]        # comments after the ";" on the same line
+
+
+@dataclass
+class Macro:
+    name: str
+    func_like: bool
+    body: str
+    path: str
+    line: int
 
 
 @dataclass
@@ -267,6 +385,9 @@ class Scan:
     pragmas: dict = field(default_factory=lambda: collections.defaultdict(list))
     typedef_stmts: list = field(default_factory=list)
     proto_cc: dict = field(default_factory=lambda: collections.defaultdict(set))
+    decls: list = field(default_factory=list)       # Decl, typedefs included
+    macros: list = field(default_factory=list)      # Macro
+    enum_refs: list = field(default_factory=list)   # (enum name, path, line) of every enum comment
 
 
 def code(stmt: list[Tok]) -> list[Tok]:
@@ -331,6 +452,9 @@ def annotate(desc: str, enum_name: str) -> str:
     """Puts an enum annotation on the integer at the bottom of desc."""
     if desc.startswith("ptr("):
         return f"ptr({annotate(desc[4:-1], enum_name)})"
+    if desc.startswith("arr("):
+        elem, count = desc[4:-1].rsplit(",", 1)
+        return f"arr({annotate(elem, enum_name)},{count})"
     if re.fullmatch(r"[su]\d+", desc):
         return f"{desc}{{{enum_name}}}"
     return f"unparsed:enum comment {enum_name} on {desc}"
@@ -391,15 +515,53 @@ def parse_param(part: list[Tok], resolver: TypeResolver) -> SrcParam | str:
     return SrcParam(nonqual[-1].text if named else None, desc)
 
 
-def scan_file(path: Path, resolver: TypeResolver | None, out: Scan) -> None:
+def same_line_comments(toks: list[Tok], i: int, line: int) -> list[Tok]:
+    """The comment tokens from toks[i] on that start on the given line."""
+    out = []
+    while i < len(toks) and toks[i].kind in ("comment", "lcomment") and toks[i].line == line:
+        out.append(toks[i])
+        i += 1
+    return out
+
+
+def pragma_pack(text: str, pack: int, stack: list[int], default: int) -> int:
+    """The packing after a #pragma pack line (pack(n), pack(), pack(push[, n]), pack(pop))."""
+    m = re.match(r"\s*#\s*pragma\s+pack\s*\(([^)]*)\)", text)
+    if not m:
+        return pack
+    args = [a.strip() for a in m.group(1).split(",") if a.strip()]
+    if not args:
+        return default
+    if args[0] == "push":
+        stack.append(pack)
+        return int(args[1]) if len(args) > 1 else pack
+    if args[0] == "pop":
+        return stack.pop() if stack else default
+    return int(args[0])
+
+
+def scan_file(path: Path, resolver: TypeResolver | None, out: Scan, default_pack: int = 0) -> None:
     """Collects the top-level typedef statements, #pragma aux texts, prototype calling
     conventions and, when resolver is given (the typedefs are known), the function definitions
-    of one file into out."""
+    of one file into out. Without a resolver it also collects the other top-level declarations
+    with the #pragma pack in effect (each file starts at default_pack), every #define and every
+    enum comment."""
     defs, pragmas, typedef_stmts, proto_cc = out.defs, out.pragmas, out.typedef_stmts, out.proto_cc
     toks = tokenize(path.read_text(encoding="utf-8", errors="replace"))
     rel = path.relative_to(REPO).as_posix()
+    if resolver is None:
+        for t in toks:
+            if t.kind == "pp":
+                m = re.match(r"\s*#\s*define\s+(\w+)(\()?(.*)", re.sub(r"\\\n", " ", t.text), re.S)
+                if m:
+                    out.macros.append(Macro(m.group(1), bool(m.group(2)), m.group(3).strip(), rel, t.line))
+            elif t.kind == "comment":
+                m = ENUM_COMMENT.fullmatch(t.text)
+                if m:
+                    out.enum_refs.append((m.group(1), rel, t.line))
     stmt: list[Tok] = []
     last_def_end = -1
+    pack, pack_stack = default_pack, []
     i = 0
     while i < len(toks):
         t = toks[i]
@@ -407,20 +569,24 @@ def scan_file(path: Path, resolver: TypeResolver | None, out: Scan) -> None:
             m = re.match(r"\s*#\s*pragma\s+aux\s+(?:\(\s*\w+\s*\)\s*)?(\w+)", t.text)
             if m:
                 pragmas[m.group(1)].append(t.text)
+            pack = pragma_pack(t.text, pack, pack_stack, default_pack)
             i += 1
             continue
         if t.kind == "punct" and t.text == ";":
             c = code(stmt)
+            # comments after the ";" on its line belong to this statement, not the next
+            trailing = same_line_comments(toks, i + 1, t.line)
+            k = None if not c or c[0].text == "typedef" else def_paren(c)
             if c and c[0].text == "typedef":
                 typedef_stmts.append(stmt)
-            else:
+            elif k is not None:
                 # a prototype: its calling convention keyword applies to the definition too
-                k = def_paren(c)
-                if k is not None:
-                    cc = [x.text for x in c[:k - 1] if x.text in CC_WORDS]
-                    proto_cc[c[k - 1].text].add(cc[-1] if cc else None)
+                cc = [x.text for x in c[:k - 1] if x.text in CC_WORDS]
+                proto_cc[c[k - 1].text].add(cc[-1] if cc else None)
+            if c and k is None and resolver is None:
+                out.decls.append(Decl(stmt, rel, c[0].line, pack, trailing))
             stmt = []
-            i += 1
+            i += 1 + len(trailing)
             continue
         if t.kind == "punct" and t.text == "{":
             j = match_close(toks, i, "{", "}")
@@ -434,7 +600,7 @@ def scan_file(path: Path, resolver: TypeResolver | None, out: Scan) -> None:
                 stmt = []
                 i = j + 1
                 continue
-            stmt.append(Tok("punct", "{...}", t.line))
+            stmt.append(Tok("punct", "{...}", t.line, toks[i + 1:j]))
             i = j + 1
             continue
         stmt.append(t)
@@ -550,21 +716,914 @@ def default_cc() -> str:
     return {"s": "__cdecl", "r": "__watcall"}[conv[0][-1]]
 
 
+def default_pack() -> int:
+    """Structure packing of a file without #pragma pack, from the -zp<n> compile flag of
+    tools/fd2_build/build_fd2.py."""
+    text = BUILD_SCRIPT.read_text(encoding="utf-8")
+    m = re.search(r'^CF = r?"([^"]*)"', text, re.M)
+    if not m:
+        raise RuntimeError(f"no CF line in {BUILD_SCRIPT}")
+    zp = [f for f in m.group(1).split() if re.fullmatch(r"-zp\d+", f)]
+    if len(zp) != 1:
+        raise RuntimeError(f"packing flag -zp<n> not found exactly once in CF: {m.group(1)}")
+    return int(zp[0][3:])
+
+
 def parse_src(root: Path = SRC) -> Src:
     files = sorted(p for p in root.rglob("*") if p.suffix in (".c", ".h") and p.is_file())
     resolver = TypeResolver()
-    first = Scan()   # pass 1: typedefs only, so pass 2 can resolve every type
+    pack = default_pack()
+    first = Scan()   # pass 1: typedefs and declarations, so pass 2 can resolve every type
     for p in files:
-        scan_file(p, None, first)
+        scan_file(p, None, first, pack)
     build_typedefs(first.typedef_stmts, resolver)
     scan = Scan()
     for p in files:
-        scan_file(p, resolver, scan)
+        scan_file(p, resolver, scan, pack)
     by_name: dict[str, list[SrcDef]] = collections.defaultdict(list)
     for d in scan.defs:
         if d.name.startswith("fd2_") or d.name == "main":
             by_name[d.name].append(d)
-    return Src(dict(by_name), dict(scan.pragmas), dict(scan.proto_cc), default_cc())
+    return Src(dict(by_name), dict(scan.pragmas), dict(scan.proto_cc), default_cc(),
+               SrcTypes(resolver, first))
+
+
+# ---------------------------------------------------------------------------------------------
+# src/ types, enums, constants and globals
+
+class NotConst(Exception):
+    """The tokens are not an integer constant expression this script evaluates."""
+
+
+class LayoutError(Exception):
+    """The layout of a src/ struct or union is not computed."""
+
+
+TWO_CHAR_OPS = {"<<", ">>", "<=", ">=", "==", "!=", "&&", "||"}
+BIN_LEVELS = [{"||"}, {"&&"}, {"|"}, {"^"}, {"&"}, {"==", "!="}, {"<", ">", "<=", ">="},
+              {"<<", ">>"}, {"+", "-"}, {"*", "/", "%"}]
+INT_LIT = re.compile(r"(0[xX][0-9a-fA-F]+|0[0-7]*|[1-9]\d*)[uUlL]*")
+C_ESC = {"n": 10, "t": 9, "r": 13, "a": 7, "b": 8, "f": 12, "v": 11, "\\": 92, "'": 39, '"': 34, "?": 63}
+INT_DESC = re.compile(r"([su])(\d+)|char:1")
+
+
+def char_values(body: str) -> list[int]:
+    """The bytes of the text between the quotes of a C character or string literal."""
+    out, i = [], 0
+    while i < len(body):
+        c = body[i]
+        if c != "\\":
+            out.extend(c.encode("utf-8"))
+            i += 1
+            continue
+        n = body[i + 1] if i + 1 < len(body) else ""
+        if n in ("x", "X"):
+            m = re.match(r"[0-9a-fA-F]+", body[i + 2:])
+            if not m:
+                raise NotConst(f"bad escape in {body!r}")
+            out.append(int(m.group(), 16) & 0xFF)
+            i += 2 + len(m.group())
+        elif n and n in "01234567":
+            m = re.match(r"[0-7]{1,3}", body[i + 1:])
+            out.append(int(m.group(), 8) & 0xFF)
+            i += 1 + len(m.group())
+        elif n in C_ESC:
+            out.append(C_ESC[n])
+            i += 2
+        else:
+            raise NotConst(f"bad escape in {body!r}")
+    return out
+
+
+def truncate(v: int, desc: str) -> int:
+    """v converted to the integer type of desc (plain char is unsigned in Watcom without -j)."""
+    m = INT_DESC.fullmatch(desc)
+    bits = 8 * (int(m.group(2)) if m.group(2) else 1)
+    v &= (1 << bits) - 1
+    if m.group(1) == "s" and v >= 1 << (bits - 1):
+        v -= 1 << bits
+    return v
+
+
+def c_binop(op: str, a: int, b: int) -> int:
+    if op in ("/", "%"):
+        if b == 0:
+            raise NotConst("division by zero")
+        q = abs(a) // abs(b)
+        q = q if (a >= 0) == (b >= 0) else -q   # C truncates toward zero
+        return q if op == "/" else a - b * q
+    if op in ("<<", ">>") and b < 0:
+        raise NotConst("negative shift")
+    return {"||": lambda: int(bool(a) or bool(b)), "&&": lambda: int(bool(a) and bool(b)),
+            "|": lambda: a | b, "^": lambda: a ^ b, "&": lambda: a & b,
+            "==": lambda: int(a == b), "!=": lambda: int(a != b), "<": lambda: int(a < b),
+            ">": lambda: int(a > b), "<=": lambda: int(a <= b), ">=": lambda: int(a >= b),
+            "<<": lambda: a << b, ">>": lambda: a >> b, "+": lambda: a + b, "-": lambda: a - b,
+            "*": lambda: a * b}[op]()
+
+
+class ConstExpr:
+    """Integer constant expression over code tokens: literals, character constants, enum
+    constants, object-like macros, casts to integer types, sizeof(type), offsetof(type, field),
+    unary, binary and ?: operators. Arbitrary precision; division truncates toward zero."""
+
+    def __init__(self, toks: list[Tok], env: "SrcTypes"):
+        self.t: list[Tok] = []
+        for t in code(toks):
+            if (self.t and t.kind == "punct" and self.t[-1].kind == "punct"
+                    and self.t[-1].text + t.text in TWO_CHAR_OPS):
+                self.t[-1] = Tok("punct", self.t[-1].text + t.text, t.line)
+            else:
+                self.t.append(t)
+        self.env = env
+        self.i = 0
+
+    def value(self) -> int:
+        if not self.t:
+            raise NotConst("empty")
+        v = self.cond()
+        if self.i != len(self.t):
+            raise NotConst(f"unexpected {self.t[self.i].text!r}")
+        return v
+
+    def peek(self) -> str | None:
+        return self.t[self.i].text if self.i < len(self.t) else None
+
+    def take(self, want: str | None = None) -> Tok:
+        if self.i >= len(self.t):
+            raise NotConst("unexpected end")
+        t = self.t[self.i]
+        if want is not None and t.text != want:
+            raise NotConst(f"expected {want!r}, got {t.text!r}")
+        self.i += 1
+        return t
+
+    def close_of(self, i: int) -> int:
+        depth = 0
+        for j in range(i, len(self.t)):
+            if self.t[j].text == "(":
+                depth += 1
+            elif self.t[j].text == ")":
+                depth -= 1
+                if depth == 0:
+                    return j
+        raise NotConst("unbalanced (")
+
+    def cond(self) -> int:
+        c = self.binary(0)
+        if self.peek() == "?":
+            self.take()
+            a = self.cond()
+            self.take(":")
+            b = self.cond()
+            return a if c else b
+        return c
+
+    def binary(self, level: int) -> int:
+        if level == len(BIN_LEVELS):
+            return self.unary()
+        v = self.binary(level + 1)
+        while self.peek() in BIN_LEVELS[level] and self.t[self.i].kind == "punct":
+            op = self.take().text
+            v = c_binop(op, v, self.binary(level + 1))
+        return v
+
+    def unary(self) -> int:
+        x = self.peek()
+        if x in ("-", "+", "~", "!") and self.t[self.i].kind == "punct":
+            self.take()
+            v = self.unary()
+            return {"-": -v, "+": v, "~": ~v, "!": int(not v)}[x]
+        if x in ("sizeof", "offsetof"):
+            self.take()
+            j = self.close_of(self.i)
+            inner = self.t[self.i + 1:j]
+            self.take("(")
+            self.i = j + 1
+            if x == "sizeof":
+                return self.env.sizeof(inner)
+            parts = split_params(inner)
+            if len(parts) != 2 or len(parts[1]) != 1 or parts[1][0].kind != "id":
+                raise NotConst("offsetof(type, field) with a plain field name only")
+            return self.env.offsetof(parts[0], parts[1][0].text)
+        if x == "(":
+            j = self.close_of(self.i)
+            inner = self.t[self.i + 1:j]
+            if inner and all(t.kind == "id" for t in inner):
+                d = self.env.resolver.resolve(inner)
+                if INT_DESC.fullmatch(d):   # a cast
+                    self.i = j + 1
+                    return truncate(self.unary(), d)
+            self.take("(")
+            v = self.cond()
+            self.take(")")
+            return v
+        t = self.take()
+        if t.kind == "num":
+            m = INT_LIT.fullmatch(t.text)
+            if not m:
+                raise NotConst(f"not an integer literal: {t.text}")
+            s = m.group(1)
+            if s[:2] in ("0x", "0X"):
+                return int(s, 16)
+            return int(s, 8) if len(s) > 1 and s[0] == "0" else int(s)
+        if t.kind == "chr":
+            vals = char_values(t.text[1:-1])
+            if len(vals) != 1:
+                raise NotConst(f"multi-character constant {t.text}")
+            return vals[0]
+        if t.kind == "id":
+            return self.env.ident(t.text)
+        raise NotConst(f"unexpected {t.text!r}")
+
+
+def split_top(toks: list[Tok], sep: str = ",") -> list[list[Tok]]:
+    """toks split at sep outside (), [] and {}."""
+    parts, cur, depth = [], [], 0
+    for t in toks:
+        if t.kind == "punct" and t.text in "([{":
+            depth += 1
+        elif t.kind == "punct" and t.text in ")]}":
+            depth -= 1
+        if depth == 0 and t.kind == "punct" and t.text == sep:
+            parts.append(cur)
+            cur = []
+        else:
+            cur.append(t)
+    parts.append(cur)
+    return parts
+
+
+@dataclass
+class SrcType:
+    name: str            # typedef name, or the tag of a struct / union / enum without typedef
+    kind: str            # struct | union | enum
+    path: str
+    line: int
+    pack: int
+    body: list[Tok]
+
+    @property
+    def category(self) -> str:
+        return category_of(self.path)
+
+
+def category_of(path: str) -> str:
+    """The Ghidra category of the types defined in a src/ file: /fd2/<file stem>."""
+    return "/fd2/" + Path(path).stem
+
+
+@dataclass
+class SrcField:
+    name: str | None
+    desc: str            # "unparsed:..." when it cannot be resolved
+    line: int
+
+
+@dataclass
+class Layout:
+    size: int
+    fields: list         # (offset, size, name, desc)
+
+
+@dataclass
+class SrcGlobal:
+    name: str
+    path: str
+    line: int
+    desc: str
+    extern: bool
+
+
+class SrcTypes:
+    """Structs, unions and enums defined at the top level of src/, typedef locations, global
+    variables, object-like macros and enum comments, with constant evaluation and pack(1)
+    struct layout."""
+
+    def __init__(self, resolver: TypeResolver, scan: Scan):
+        self.resolver = resolver
+        self.types: dict[str, list[SrcType]] = collections.defaultdict(list)
+        self.typedef_at: dict[str, list[tuple[str, int]]] = collections.defaultdict(list)
+        self.macros: dict[str, list[Macro]] = collections.defaultdict(list)
+        self.macro_list: list[Macro] = scan.macros
+        self.enum_refs: list[tuple[str, str, int]] = scan.enum_refs
+        self.globals: dict[str, list[SrcGlobal]] = collections.defaultdict(list)
+        self.global_errors: list[tuple[str, str, int, str]] = []   # name, path, line, message
+        self.enum_member_of: dict[str, str] = {}
+        self.enum_member_dups: dict[str, list[str]] = {}   # member -> every enum defining it
+        self._enum_values: dict[str, list] = {}
+        self._enum_partial: dict[str, list] = {}   # enums being evaluated: the members so far
+        self._layouts: dict[str, Layout | str] = {}
+        self._busy: set[str] = set()
+        for m in scan.macros:
+            self.macros[m.name].append(m)
+        for d in scan.decls:
+            self._add_types(d)
+        for name, ts in self.types.items():
+            if ts[0].kind == "enum":
+                for part in split_top(code(ts[0].body)):
+                    if part and part[0].kind == "id":
+                        m = part[0].text
+                        if m in self.enum_member_of:
+                            self.enum_member_dups.setdefault(m, [self.enum_member_of[m]]).append(name)
+                        else:
+                            self.enum_member_of[m] = name
+        for d in scan.decls:
+            if code(d.stmt)[0].text != "typedef":
+                self._add_globals(d)
+
+    # -- registration
+
+    def _add_types(self, d: Decl) -> None:
+        c = code(d.stmt)
+        k = 0
+        while k < len(c) and (c[k].text == "typedef" or c[k].text in STORAGE or c[k].text in QUALIFIERS):
+            k += 1
+        is_typedef = c[0].text == "typedef"
+        texts = [t.text for t in c]
+        if is_typedef and c[-1].kind == "id":
+            self.typedef_at[c[-1].text].append((d.path, d.line))
+        elif is_typedef and "(" in texts and "*" in texts:   # typedef ret (*NAME)(...);
+            star = texts.index("*")
+            if star + 1 < len(c) and c[star + 1].kind == "id":
+                self.typedef_at[c[star + 1].text].append((d.path, d.line))
+        if k >= len(c) or c[k].text not in ("struct", "union", "enum"):
+            return
+        tag = c[k + 1].text if k + 1 < len(c) and c[k + 1].kind == "id" else None
+        b = k + 2 if tag else k + 1
+        if b >= len(c) or c[b].text != "{...}":
+            return
+        if is_typedef:
+            names = [p[0].text for p in split_top(c[b + 1:]) if len(p) == 1 and p[0].kind == "id"]
+            name = names[0] if names else None
+        else:
+            name = tag
+        if name is not None:
+            self.types[name].append(SrcType(name, c[k].text, d.path, c[k].line, d.pack, c[b].body))
+
+    def _add_globals(self, d: Decl) -> None:
+        stmt = d.stmt[next(i for i, t in enumerate(d.stmt) if t.kind not in ("comment", "lcomment")):]
+        c = code(stmt)
+        spec, parts = self.split_decl(c)
+        if not parts:
+            return
+        extern = any(t.text == "extern" for t in spec)
+        base = self.spec_desc(spec)
+        enums = [m.group(1) for t in stmt + d.trailing if t.kind == "comment"
+                 for m in [ENUM_COMMENT.fullmatch(t.text)] if m]
+        for part in parts:
+            try:
+                name, desc, init, bitfield = self.declarator(part, base)
+            except ValueError as e:
+                names = [t.text for t in part if t.kind == "id" and t.text.startswith("data_fd2_")]
+                self.global_errors.append((names[0] if names else "?", d.path, d.line, str(e)))
+                continue
+            if name is None:
+                continue
+            if bitfield:
+                desc = "unparsed:bitfield outside a struct"
+            if desc.startswith("arr(") and desc.endswith(",?)") and init is not None:
+                n = self.init_count(init)
+                if n is not None:
+                    desc = desc[:-2] + f"{n})"
+            if len(enums) > 1:
+                desc = "unparsed:two enum comments"
+            elif enums:
+                desc = annotate(desc, enums[0])
+            self.globals[name].append(SrcGlobal(name, d.path, d.line, desc, extern))
+
+    # -- declarations
+
+    @staticmethod
+    def split_decl(c: list[Tok]) -> tuple[list[Tok], list[list[Tok]]]:
+        """Declaration specifier tokens and the declarator token lists (with initializers)."""
+        spec, i, seen_type = [], 0, False
+        while i < len(c):
+            t = c[i]
+            if t.text in ("struct", "union", "enum"):
+                spec.append(t)
+                i += 1
+                if i < len(c) and c[i].kind == "id":
+                    spec.append(c[i])
+                    i += 1
+                if i < len(c) and c[i].text == "{...}":
+                    spec.append(c[i])
+                    i += 1
+                seen_type = True
+                continue
+            if t.kind != "id":
+                break
+            if t.text == "typedef" or t.text in QUALIFIERS or t.text in STORAGE or t.text in CC_WORDS:
+                spec.append(t)
+            elif t.text in BASE_WORDS or not seen_type:
+                spec.append(t)
+                seen_type = True
+            else:
+                break
+            i += 1
+        rest = c[i:]
+        return spec, ([p for p in split_top(rest)] if rest else [])
+
+    def spec_desc(self, spec: list[Tok]) -> str:
+        texts = [t.text for t in spec]
+        if "{...}" in texts:
+            k = next(i for i, x in enumerate(texts) if x in ("struct", "union", "enum"))
+            tag = texts[k + 1] if texts[k + 1] != "{...}" else None
+            if tag is None:
+                return f"unparsed:anonymous {texts[k]}"
+            return f"{texts[k]}:{self.resolver.tags.get(texts[k] + ' ' + tag, tag)}"
+        return self.resolver.resolve([t for t in spec if t.text != "typedef"])
+
+    def declarator(self, part: list[Tok], base: str) -> tuple[str | None, str, list[Tok] | None, bool]:
+        """Name, descriptor, initializer tokens and whether it is a bitfield. Raises ValueError
+        when the declarator cannot be parsed."""
+        depth, cut, init, bitfield = 0, len(part), None, False
+        for idx, t in enumerate(part):
+            if t.kind == "punct" and t.text in "([":
+                depth += 1
+            elif t.kind == "punct" and t.text in ")]":
+                depth -= 1
+            elif depth == 0 and t.kind == "punct" and t.text in ("=", ":"):
+                cut = idx
+                init = part[idx + 1:] if t.text == "=" else None
+                bitfield = t.text == ":"
+                break
+        d = part[:cut]
+        pos = 0
+
+        def decl():
+            nonlocal pos
+            ptrs = 0
+            while pos < len(d) and (d[pos].text == "*" or d[pos].text in QUALIFIERS or d[pos].text in CC_WORDS):
+                ptrs += d[pos].text == "*"
+                pos += 1
+            name, inner = None, None
+            if (pos + 1 < len(d) and d[pos].text == "("
+                    and (d[pos + 1].text in ("*", "(") or d[pos + 1].text in CC_WORDS)):
+                pos += 1
+                name, inner = decl()
+                if pos >= len(d) or d[pos].text != ")":
+                    raise ValueError("unbalanced declarator")
+                pos += 1
+            elif pos < len(d) and d[pos].kind == "id":
+                name = d[pos].text
+                pos += 1
+            suffixes = []
+            while pos < len(d) and d[pos].text in ("[", "("):
+                close = "]" if d[pos].text == "[" else ")"
+                j = match_close(d, pos, d[pos].text, close)
+                suffixes.append((d[pos].text, d[pos + 1:j]))
+                pos = j + 1
+
+            def build(t: str) -> str:
+                for _ in range(ptrs):
+                    t = f"ptr({t})"
+                for kind, toks in reversed(suffixes):
+                    t = f"arr({t},{self.dim(toks)})" if kind == "[" else self.fn_desc(t, toks)
+                return inner(t) if inner else t
+            return name, build
+
+        name, build = decl()
+        if pos != len(d):
+            raise ValueError(f"cannot parse declarator {' '.join(t.text for t in d)!r}")
+        return name, build(base), init, bitfield
+
+    def dim(self, toks: list[Tok]) -> str:
+        if not code(toks):
+            return "?"
+        try:
+            return str(ConstExpr(toks, self).value())
+        except NotConst:
+            return "unparsed:dimension " + " ".join(t.text for t in code(toks))
+
+    def fn_desc(self, ret: str, toks: list[Tok]) -> str:
+        parts = split_params(toks)
+        args, varargs = [], False
+        if not (len(parts) == 1 and [t.text for t in code(parts[0])] in ([], ["void"])):
+            for part in parts:
+                p = parse_param(part, self.resolver)
+                if p == "...":
+                    varargs = True
+                else:
+                    args.append(p.type)
+        tail = (",..." if args else "...") if varargs else ""
+        return f"fn({ret};{','.join(args)}{tail})"
+
+    def init_count(self, init: list[Tok]) -> int | None:
+        """Element count of an array initializer: a brace list or string literals."""
+        c = code(init)
+        if len(c) == 1 and c[0].text == "{...}":
+            parts = split_top(code(c[0].body))
+            if parts and not parts[-1]:
+                parts.pop()
+            return len(parts)
+        if c and all(t.kind == "str" for t in c):
+            try:
+                return sum(len(char_values(t.text[1:-1])) for t in c) + 1
+            except NotConst:
+                return None
+        return None
+
+    # -- constants
+
+    def ident(self, name: str) -> int:
+        key = "ident " + name
+        if key in self._busy:
+            raise NotConst(f"{name} refers to itself")
+        self._busy.add(key)
+        try:
+            if name in self.enum_member_dups:
+                raise NotConst(f"enum constant {name} is defined in more than one enum")
+            if name in self.enum_member_of:
+                ename = self.enum_member_of[name]
+                # an earlier member of the enum being evaluated, or a member of another enum
+                vals = self._enum_partial.get(ename)
+                if vals is None:
+                    vals = self.enum_values(ename)
+                v = dict((m, v) for m, v, _ in vals).get(name)
+                if v is None:
+                    raise NotConst(f"enum constant {name} not evaluated")
+                return v
+            ms = [m for m in self.macros.get(name, []) if not m.func_like]
+            if not ms:
+                raise NotConst(f"unknown identifier {name}")
+            vals = {self.macro_value(m) for m in ms}
+            if len(vals) != 1:
+                raise NotConst(f"macro {name} has different values")
+            return vals.pop()
+        finally:
+            self._busy.discard(key)
+
+    def macro_value(self, m: Macro) -> int:
+        return ConstExpr(tokenize(m.body), self).value()
+
+    def enum_values(self, name: str) -> list[tuple[str, int | None, int]]:
+        """(member, value or None, line) of the first definition of an enum."""
+        if name in self._enum_values:
+            return self._enum_values[name]
+        key = "enum " + name
+        if key in self._busy:
+            raise NotConst(f"enum {name} refers to itself")
+        self._busy.add(key)
+        out: list = []
+        self._enum_partial[name] = out
+        try:
+            prev = -1
+            for part in split_top(code(self.types[name][0].body)):
+                if not part:
+                    continue
+                member = part[0].text
+                if len(part) > 1 and part[1].text == "=":
+                    try:
+                        v = ConstExpr(part[2:], self).value()
+                    except NotConst:
+                        v = None
+                else:
+                    v = None if prev is None else prev + 1
+                out.append((member, v, part[0].line))
+                prev = v
+        finally:
+            self._busy.discard(key)
+            del self._enum_partial[name]
+        self._enum_values[name] = out
+        return out
+
+    def sizeof(self, toks: list[Tok]) -> int:
+        desc = self.resolver.resolve(code(toks))
+        if "unparsed:" in desc:
+            raise NotConst(f"sizeof({' '.join(t.text for t in toks)}) not resolved")
+        try:
+            return self.size_of(desc)
+        except LayoutError as e:
+            raise NotConst(str(e)) from e
+
+    def offsetof(self, toks: list[Tok], fname: str) -> int:
+        desc = self.resolver.resolve(code(toks))
+        m = re.fullmatch(r"(?:struct|union):(\w+)", desc)
+        if not m:
+            raise NotConst(f"offsetof on {desc}")
+        try:
+            lay = self.layout(m.group(1))
+        except LayoutError as e:
+            raise NotConst(str(e)) from e
+        for off, _, n, _ in lay.fields:
+            if n == fname:
+                return off
+        raise NotConst(f"{m.group(1)} has no field {fname}")
+
+    # -- layout
+
+    def size_of(self, desc: str) -> int:
+        return self._tree_size(parse_desc(desc))
+
+    def _tree_size(self, t: tuple) -> int:
+        if t[0] == "ptr":
+            return 4
+        if t[0] == "arr":
+            if not t[2].isdigit():
+                raise LayoutError(f"array count {t[2]}")
+            return int(t[2]) * self._tree_size(t[1])
+        if t[0] == "leaf":
+            m = re.fullmatch(r"[su](\d+)(?:\{.*\})?|(?:char|float|bool):(\d+)", t[1])
+            if m:
+                return int(m.group(1) or m.group(2))
+            m = re.fullmatch(r"(?:struct|union):(\w+)", t[1])
+            if m:
+                return self.layout(m.group(1)).size
+            if t[1].startswith("enum:"):
+                raise LayoutError(f"storage type {t[1]}: ADR 0002 stores enum values in a "
+                                  "fixed-width integer with an enum comment")
+        raise LayoutError(f"size of {t} unknown")
+
+    def fields(self, t: SrcType) -> list[SrcField]:
+        out: list[SrcField] = []
+        body, stmt, i = t.body, [], 0
+        while i < len(body):
+            tok = body[i]
+            if tok.kind == "punct" and tok.text == ";":
+                trailing = same_line_comments(body, i + 1, tok.line)
+                out.extend(self._field_decl(stmt, trailing))
+                stmt = []
+                i += 1 + len(trailing)
+                continue
+            stmt.append(tok)
+            i += 1
+        if code(stmt):
+            out.append(SrcField(None, "unparsed:text after the last field", stmt[0].line))
+        return out
+
+    def _field_decl(self, stmt: list[Tok], trailing: list[Tok]) -> list[SrcField]:
+        c = code(stmt)
+        if not c:
+            return []
+        stmt = stmt[next(i for i, t in enumerate(stmt) if t.kind not in ("comment", "lcomment")):]
+        if any(t.text in ("{", "}") for t in c):
+            return [SrcField(None, "unparsed:nested type definition in a field", c[0].line)]
+        spec, parts = self.split_decl(c)
+        base = self.spec_desc(spec)
+        enums = [m.group(1) for t in stmt + trailing if t.kind == "comment"
+                 for m in [ENUM_COMMENT.fullmatch(t.text)] if m]
+        out = []
+        for part in parts:
+            try:
+                name, desc, _, bitfield = self.declarator(part, base)
+            except ValueError as e:
+                out.append(SrcField(None, f"unparsed:{e}", c[0].line))
+                continue
+            if bitfield:
+                desc = "unparsed:bitfield"
+            elif len(enums) > 1:
+                desc = "unparsed:two enum comments"
+            elif enums:
+                desc = annotate(desc, enums[0])
+            out.append(SrcField(name, desc, c[0].line))
+        return out
+
+    def layout(self, name: str) -> Layout:
+        """Offsets and sizes of the fields of the first definition of a struct or union; only
+        under #pragma pack(1). Raises LayoutError."""
+        got = self._layouts.get(name)
+        if isinstance(got, Layout):
+            return got
+        if isinstance(got, str):
+            raise LayoutError(got)
+        if name not in self.types or self.types[name][0].kind not in ("struct", "union"):
+            raise LayoutError(f"no struct or union {name} in src/")
+        key = "layout " + name
+        if key in self._busy:
+            raise LayoutError(f"{name} contains itself")
+        self._busy.add(key)
+        try:
+            t = self.types[name][0]
+            if t.pack != 1:
+                raise LayoutError(f"layout outside #pragma pack(1) (pack {t.pack}) not computed")
+            fields, off, size = [], 0, 0
+            for f in self.fields(t):
+                if "unparsed:" in f.desc or f.name is None:
+                    raise LayoutError(f"field at line {f.line}: {f.desc}")
+                n = self.size_of(f.desc)
+                fields.append((off if t.kind == "struct" else 0, n, f.name, f.desc))
+                if t.kind == "struct":
+                    off += n
+                size = off if t.kind == "struct" else max(size, n)
+            lay = Layout(size, fields)
+            self._layouts[name] = lay
+            return lay
+        except LayoutError as e:
+            self._layouts[name] = str(e)
+            raise
+        finally:
+            self._busy.discard(key)
+
+
+# ---------------------------------------------------------------------------------------------
+# Ghidra types and globals, and their comparison with src/
+
+@dataclass
+class GType:
+    path: str
+    kind: str
+    name: str
+    category: str
+    length: int
+    detail: str
+    fields: list = field(default_factory=list)
+    values: dict = field(default_factory=dict)
+
+
+def load_type_facts(d: Path) -> tuple[dict[str, list[GType]], list[dict]]:
+    """Ghidra types by name (every category), and the data_fd2_ label rows."""
+    by_path: dict[str, GType] = {}
+    for r in read_facts_tsv(d / "types.tsv"):
+        by_path[r["path"]] = GType(r["path"], r["kind"], r["name"], r["category"], int(r["length"]),
+                                   r["detail"])
+    for r in read_facts_tsv(d / "fields.tsv"):
+        by_path[r["path"]].fields.append(r)
+    for r in read_facts_tsv(d / "enum_values.tsv"):
+        by_path[r["path"]].values[r["name"]] = int(r["value"])
+    by_name: dict[str, list[GType]] = collections.defaultdict(list)
+    for g in by_path.values():
+        g.fields.sort(key=lambda r: int(r["ordinal"]))
+        by_name[g.name].append(g)
+    return dict(by_name), read_facts_tsv(d / "globals.tsv")
+
+
+def in_fd2(category: str) -> bool:
+    return category == "/fd2" or category.startswith("/fd2/")
+
+
+def compare_types(gtypes: dict[str, list[GType]], st: SrcTypes) -> list["Diff"]:
+    diffs: list[Diff] = []
+
+    def d(name: str, where: str, kind: str, detail: str = "") -> None:
+        diffs.append(Diff(name, where, kind, detail, "type"))
+
+    # one header (file stem) is one Ghidra category
+    stems: dict[str, set[str]] = collections.defaultdict(set)
+    for ts in st.types.values():
+        for t in ts:
+            stems[Path(t.path).stem].add(t.path)
+    for stem, paths in sorted(stems.items()):
+        if len(paths) > 1:
+            d(stem, ", ".join(sorted(paths)), "src-ambiguous",
+              f"types defined in files of the same name map to one category /fd2/{stem}")
+
+    for name in sorted(st.types):
+        ts = st.types[name]
+        t = ts[0]
+        where = f"{t.path}:{t.line}"
+        if len({(x.kind, x.category, x.pack, tuple(y.text for y in code(x.body))) for x in ts}) > 1:
+            d(name, where, "src-ambiguous",
+              "definitions differ: " + ", ".join(f"{x.path}:{x.line}" for x in ts))
+        # the src side first: a layout or enum value that is not computed is reported whatever
+        # Ghidra has
+        lay, vals = None, None
+        try:
+            if t.kind == "enum":
+                vals = st.enum_values(name)
+                for m, v, line in vals:
+                    if v is None:
+                        d(name, f"{t.path}:{line}", "src-unparsed", f"value of {m} not evaluated")
+            else:
+                lay = st.layout(name)
+        except (NotConst, LayoutError) as e:
+            d(name, where, "src-unparsed", str(e))
+        gl = gtypes.get(name, [])
+        if not gl:
+            d(name, where, "type-missing", f"{t.kind} expected in {t.category}")
+            continue
+        if len(gl) > 1:
+            d(name, where, "type-duplicate", ", ".join(sorted(g.path for g in gl)))
+        g = next((x for x in gl if x.category == t.category), gl[0])
+        if g.category != t.category:
+            d(name, where, "type-category", f"Ghidra {g.category}, src {t.category}")
+        if g.kind != t.kind:
+            d(name, where, "type-kind", f"Ghidra {g.kind}, src {t.kind}")
+            continue
+        if t.kind == "enum":
+            if vals is None:
+                continue
+            src_names = {m for m, _, _ in vals}
+            for m, v, line in vals:
+                if m not in g.values:
+                    d(name, f"{t.path}:{line}", "enum-member-missing", m)
+                elif v is not None and (v - g.values[m]) % (1 << (8 * g.length)) != 0:
+                    d(name, f"{t.path}:{line}", "enum-value", f"{m}: Ghidra {g.values[m]}, src {v}")
+            for m in sorted(set(g.values) - src_names):
+                d(name, g.path, "enum-member-extra", f"{m} = {g.values[m]}")
+            continue
+        if lay is None:
+            continue
+        if g.length != lay.size:
+            d(name, where, "struct-size", f"Ghidra {g.length}, src {lay.size}")
+        gfields = list(g.fields)
+        for off, size, fname, fdesc in lay.fields:
+            if t.kind == "union":
+                gf = gfields.pop(0) if gfields else None
+            else:
+                gf = next((x for x in gfields if int(x["offset"]) == off), None)
+                if gf is not None:
+                    gfields.remove(gf)
+            if gf is None:
+                d(name, where, "field-missing", f"+0x{off:x} {fname}")
+                continue
+            if gf["name"] != fname:
+                d(name, where, "field-name", f"+0x{off:x} Ghidra {gf['name'] or '(none)'}, src {fname}")
+            if int(gf["length"]) != size or not type_matches(gf["type"], fdesc):
+                d(name, where, "field-type",
+                  f"+0x{off:x} {fname}: Ghidra {gf['type']} ({gf['length']} bytes), src {fdesc} ({size} bytes)")
+        for gf in gfields:
+            d(name, g.path, "field-extra", f"+0x{int(gf['offset']):x} {gf['name'] or '(none)'} {gf['type']}")
+
+    # Ghidra typedefs and function definitions under /fd2 follow a src typedef of the same name
+    for name in sorted(gtypes):
+        for g in gtypes[name]:
+            if not in_fd2(g.category) or name in st.types:
+                continue
+            if g.kind in ("typedef", "funcdef") and name in st.typedef_at:
+                path, line = st.typedef_at[name][0]
+                want = category_of(path)
+                if g.category != want:
+                    d(name, f"{path}:{line}", "type-category", f"Ghidra {g.category}, src {want}")
+                sd = st.resolver.typedefs.get(name, set())
+                if g.kind == "typedef" and len(sd) == 1:
+                    s = next(iter(sd))
+                    if "unparsed:" not in s and "func:" not in s and not type_matches(g.detail, s):
+                        d(name, f"{path}:{line}", "typedef-type", f"Ghidra {g.detail}, src {s}")
+                continue
+            d(name, g.path, "ghidra-only-type", g.kind)
+
+    # an enum constant name belongs to one enum
+    for m, enames in sorted(st.enum_member_dups.items()):
+        t = st.types[enames[0]][0]
+        d(m, f"{t.path}:{t.line}", "src-ambiguous", "enum constant defined in " + ", ".join(enames))
+
+    # every enum comment names a src enum
+    for ename, path, line in st.enum_refs:
+        if ename not in st.types or st.types[ename][0].kind != "enum":
+            d(ename, f"{path}:{line}", "enum-undefined", "an enum comment names no src/ enum")
+
+    # integer constants are enum constants, not #define (ADR 0002)
+    for m in st.macro_list:
+        if m.func_like or not m.body or m.name.startswith("data_fd2_"):
+            continue
+        try:
+            v = st.macro_value(m)
+        except NotConst:
+            continue
+        d(m.name, f"{m.path}:{m.line}", "define-int", f"{m.body} = {v}")
+    return diffs
+
+
+def compare_globals(grows: list[dict], st: SrcTypes) -> list["Diff"]:
+    diffs: list[Diff] = []
+
+    def d(name: str, where: str, kind: str, detail: str = "") -> None:
+        diffs.append(Diff(name, where, kind, detail, "global"))
+
+    aliases = {n for n in st.macros if n.startswith("data_fd2_")}
+    for name, path, line, msg in st.global_errors:
+        d(name, f"{path}:{line}", "src-unparsed", msg)
+    src = {n: gs for n, gs in st.globals.items() if n.startswith("data_fd2_")}
+    by_name: dict[str, list[dict]] = collections.defaultdict(list)
+    for r in grows:
+        by_name[r["name"]].append(r)
+    for name in sorted(set(src) | set(by_name)):
+        if name in aliases:
+            continue
+        gs, rs = src.get(name), by_name.get(name)
+        if not gs:
+            for r in rs:
+                d(name, r["addr"], "global-no-src")
+            continue
+        s = gs[0]
+        where = f"{s.path}:{s.line}"
+        descs = {x.desc for x in gs}
+        sized = {x for x in descs if not x.endswith(",?)")}
+        unsized_ok = all(any(re.fullmatch(re.escape(u[:-2]) + r"\d+\)", k) for k in sized)
+                         for u in descs - sized)
+        if len(sized) > 1 or (sized and not unsized_ok):
+            d(name, where, "src-ambiguous",
+              "declarations differ: " + ", ".join(f"{x.path}:{x.line} {x.desc}" for x in gs))
+            continue
+        sdesc = next(iter(sized)) if sized else next(iter(descs))
+        if not rs:
+            d(name, where, "global-no-ghidra")
+            continue
+        if len(rs) > 1:
+            d(name, where, "global-duplicate", ", ".join(r["addr"] for r in rs))
+        r = rs[0]
+        if r["data"] == "none":
+            d(name, r["addr"], "global-undefined", f"src {sdesc}")
+            continue
+        if r["data"] != "top":
+            d(name, r["addr"], "global-mid-data", f"{r['data']} of the data at {r['data_addr']}: {r['type']}")
+            continue
+        if "unparsed:" in sdesc:
+            d(name, where, "src-unparsed", sdesc)
+        elif not type_matches(r["type"], sdesc):
+            d(name, r["addr"], "global-type", f"Ghidra {r['type']}, src {sdesc}")
+    return diffs
 
 
 # ---------------------------------------------------------------------------------------------
@@ -667,10 +1726,11 @@ AUTO_PARAM = re.compile(r"param_\d+")
 
 @dataclass
 class Diff:
-    func: str
-    entry: str
+    name: str            # function, type, constant or global
+    where: str           # function entry or label address, or src/ file:line, or Ghidra type path
     kind: str
     detail: str
+    scope: str = "func"  # func | type | global
 
 
 def plate_expected(header: str, callers: set[str]) -> list[str]:
@@ -813,14 +1873,20 @@ KIND_ORDER = ["no-src", "src-ambiguous", "src-unparsed", "pragma-aux", "cc", "cu
               "param-type", "param-auto-name", "param-undefined", "header-missing", "plate",
               "register-live-in", "stack-live-in", "local-auto", "db-local-auto",
               "decompile-error", "flow-override", "error-bookmark"]
+TYPE_KIND_ORDER = ["src-ambiguous", "src-unparsed", "type-missing", "type-duplicate",
+                   "type-category", "type-kind", "struct-size", "field-missing", "field-extra",
+                   "field-name", "field-type", "enum-member-missing", "enum-member-extra",
+                   "enum-value", "typedef-type", "ghidra-only-type", "enum-undefined", "define-int",
+                   "global-no-src", "global-no-ghidra", "global-duplicate", "global-undefined",
+                   "global-mid-data", "global-type"]
 
 
 def write_report(diffs: list[Diff], path: Path) -> None:
     with path.open("w", encoding="utf-8", newline="\n") as f:
-        f.write("func\tentry\tkind\tdetail\n")
+        f.write("scope\tname\twhere\tkind\tdetail\n")
         for x in diffs:
             detail = re.sub(r"[\t\r\n]+", " ", x.detail)
-            f.write(f"{x.func}\t{x.entry}\t{x.kind}\t{detail}\n")
+            f.write(f"{x.scope}\t{x.name}\t{x.where}\t{x.kind}\t{detail}\n")
 
 
 @dataclass
@@ -831,11 +1897,14 @@ class Result:
     no_src: set[str]
     diffs: list[Diff]
     errs: list[str]
+    gtypes: dict = field(default_factory=dict)   # Ghidra types by name (full runs)
+    grows: list = field(default_factory=list)    # Ghidra data_fd2_ labels (full runs)
 
 
 def analyze(facts_dir: Path, src_root: Path = SRC, rec_dir: Path = RECORDS,
             partial: bool = False) -> Result:
-    """Compares the facts in facts_dir with src_root and the records in rec_dir."""
+    """Compares the facts in facts_dir with src_root and the records in rec_dir. A partial run
+    compares functions only."""
     funcs, instrs = load_facts(facts_dir)
     src = parse_src(src_root)
     errs: list[str] = []
@@ -846,7 +1915,12 @@ def analyze(facts_dir: Path, src_root: Path = SRC, rec_dir: Path = RECORDS,
         if b["func"] in funcs or not partial:
             diffs.append(Diff(b["func"] or "-", b["addr"], "error-bookmark",
                               f"{b['category']}: {b['comment']}"))
-    return Result(funcs, src, kept, no_src, diffs, errs)
+    gtypes, grows = {}, []
+    if not partial:
+        gtypes, grows = load_type_facts(facts_dir)
+        diffs += compare_types(gtypes, src.types)
+        diffs += compare_globals(grows, src.types)
+    return Result(funcs, src, kept, no_src, diffs, errs, gtypes, grows)
 
 
 def run(out_dir: Path, only: list[str] | None, show_all: bool) -> int:
@@ -858,7 +1932,8 @@ def run(out_dir: Path, only: list[str] | None, show_all: bool) -> int:
         raise RuntimeError(f"not game functions in Ghidra: {sorted(set(only) - set(funcs))}")
     write_report(diffs, out_dir / "report.tsv")
 
-    counts = collections.Counter(x.kind for x in diffs)
+    fdiffs = [x for x in diffs if x.scope == "func"]
+    counts = collections.Counter(x.kind for x in fdiffs)
     print(f"game functions: {len(funcs)}; with src/ definition: "
           f"{sum(1 for n in funcs if n in src.defs)}; recorded without src/: {len(no_src)}")
     print(f"flow overrides: {sum(len(g.overrides) for g in funcs.values())}; kept with a reason: "
@@ -866,13 +1941,25 @@ def run(out_dir: Path, only: list[str] | None, show_all: bool) -> int:
     src_only = sorted(n for n in src.defs if n not in funcs)
     print(f"src/ definitions with no Ghidra function (not compared): {len(src_only)}"
           + (": " + ", ".join(src_only) if src_only else ""))
-    print(f"functions with a difference: {len({x.func for x in diffs})}")
+    print(f"functions with a difference: {len({x.name for x in fdiffs})}")
     for k in KIND_ORDER + sorted(set(counts) - set(KIND_ORDER)):
         if counts[k]:
-            print(f"  {k:18} {counts[k]:6}  ({len({x.func for x in diffs if x.kind == k})} functions)")
+            print(f"  {k:18} {counts[k]:6}  ({len({x.name for x in fdiffs if x.kind == k})} functions)")
+    if only is None:
+        st, gtypes, grows = src.types, res.gtypes, res.grows
+        n_globals = sum(1 for n in st.globals if n.startswith("data_fd2_"))
+        print(f"src/ types: {len(st.types)}; Ghidra types (outside /_le): "
+              f"{sum(len(v) for v in gtypes.values())}; src/ data_fd2_ globals: {n_globals}; "
+              f"Ghidra data_fd2_ labels: {len(grows)}")
+        tdiffs = [x for x in diffs if x.scope != "func"]
+        tcounts = collections.Counter(x.kind for x in tdiffs)
+        print(f"types, constants and globals with a difference: {len({x.name for x in tdiffs})}")
+        for k in TYPE_KIND_ORDER + sorted(set(tcounts) - set(TYPE_KIND_ORDER)):
+            if tcounts[k]:
+                print(f"  {k:18} {tcounts[k]:6}  ({len({x.name for x in tdiffs if x.kind == k})} names)")
     if show_all:
         for x in diffs:
-            print(f"{x.entry} {x.func} {x.kind} {x.detail}")
+            print(f"{x.scope} {x.where} {x.name} {x.kind} {x.detail}")
     for e in errs:
         print(f"RECORD-ERROR {e}")
     print(f"report: {out_dir / 'report.tsv'}")

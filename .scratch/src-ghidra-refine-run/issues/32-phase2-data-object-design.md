@@ -33,3 +33,4 @@ Blocked by: 31
   - 資料定義缺陷 1051 個：`undef` 932（超出 1 byte 預設單元，即規劃票 24 的 932 筆）、`mid` 107、`cross` 10、`long` 2；每個要修正或寫附 asm 理由的例外。
   - 檢查 9：78 個不是封閉事實的直接位址 key，第 1 階段的逐筆歸類完成後就會有紀錄；資料定義修正後，重疊的紀錄要以反引號寫出封閉事實的對象（`rollcall.py --overlap`）。
   - `fix_off32_` 的刪除腳本尚未建立，屬於本票「符合條件的 `fix_off32_` 標籤由腳本刪除」。刪除條件與資料點名的封閉事實判定相同（`data_rollcall.fixup_closed`：名稱、來源 ANALYSIS、位址恰好是一筆 LE fixup），刪除腳本要逐一檢查、不符合的交判斷者。
+- 來自實作票 22（型別與全域的對齊基準，數字見第 22 張）：Ghidra 型別要放 `/fd2/<header 檔名主幹>`、欄位小寫底線與 src/ 同名；字串全域在 Ghidra 套 `char[N]`（`string` 型別不算相同）；`consts.h` 的 46 個整數 `#define` 要改成 enum 常數；172 個只有 Ghidra 有的 `data_fd2_` 標籤（多為陣列中段與 src/ 合併成一個陣列的部分）由判斷者處置。`ghidra_align` 不計算 bitfield 與 pack(1) 以外的版面（報 `src-unparsed`）：判斷者若依 ADR 0002 的例外決定用 bitfield，要先擴充 `tools/ghidra_align/` 的版面計算與 Ghidra 的 bitfield 對應，再改 src/。
