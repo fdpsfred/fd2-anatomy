@@ -1,7 +1,8 @@
 # 驗證手段
 
 重建 `src/` 的正確性靠四種互補的驗證手段：兩種在 binary 層確認重建碼與 baseline 的關係，兩種在
-runtime 層確認遊戲行為與原版一致。本檔是這四種手段的 KB 級說明；各段指向對應工具實跑。
+runtime 層：playthrough golden 是重建版自己的回歸，原版 runtime 差分以原版為正解確認遊戲行為一致。本檔是這四種
+手段的 KB 級說明，最後是改動 src/ 後依改動性質要過的關卡；各段指向對應工具實跑。
 
 ## eqcheck — rename 功能等價 gate
 
@@ -155,25 +156,124 @@ header 欄位順序是契約。
 失敗。`build_replay.py` 也跑同一關卡。不跑的只有程式碼本來就不是比對對象的建置：涵蓋率版（`-ep` 讓每個函式入口多一個
 `CALL __PRO`）與試做腳本建置的 src 複本（見 `tools/asm_align/_index.md`）。
 
+關卡依改動性質分三級。前兩級證明改動真的只改了註解或只改了名稱；不通過就表示改到了 code 或 data，要改走第三級。
+
 | 改動性質 | 必過關卡 |
 | --- | --- |
-| 只改註解、排版 | `tools/src_refine/hash_check.py`：FD2.EXE sha256 等於 `baseline_hash.txt` |
-| 只改符號名稱 | `tools/src_refine/eqcheck.py` PASS |
-| 改到 code 或 data（修正、改寫） | 下列四項全過 |
+| 只改註解、排版 | `hash_check.py`：FD2.EXE 的 sha256 等於 baseline |
+| 只改符號名稱 | `eqcheck.py`：`PASS[STRICT]` 或 `PASS[RELOC]` |
+| 改到 code 或 data（修正、改寫） | 下列 1～6 項依序全過 |
 
-改到 code 或 data 時：
+### 只改註解、排版
 
-1. 用 host WDISASM（做法見 `build_test/workflow.md`）反組譯受影響的 `.obj`，逐行對照原版 asm，確認指令與 fixup 指向的符號都正確；
-   時序敏感熱迴圈另要比對指令數（`equivalence/rules.md`）。
-2. logic regression net：`python tools/code_emit/build_test.py` 末行 `0 failed`（`tests/_index.md`）。
-3. playthrough 套件：`python tools/fd2_play/run_all.py` 全數 PASS。
-4. 更新 baseline：把新 sha256 寫進 `tools/src_refine/data/baseline_hash.txt`（檔內註明這次差異的位置與原因），
-   再以 `python tools/src_refine/eqcheck.py --gen <新 FD2.EXE>` 重產 `baseline_eq.json`。
+```
+python tools/src_refine/hash_check.py
+```
 
-## 四者如何互補
+印出 `PASS byte-identical-to-baseline`、結束碼 0：建置出的 `FD2.EXE` 與 `tools/src_refine/data/baseline_hash.txt` 第一行的
+sha256 相同。
+
+### 只改符號名稱
+
+```
+python tools/src_refine/eqcheck.py
+```
+
+印出 `PASS[STRICT]` 或 `PASS[RELOC]`、結束碼 0（兩級的意思見上面「eqcheck」）。改名若同時換掉了某個 fixup 指向的符號，
+RELOC 看不出來（見「盲點」），這種改動屬於改到 code 或 data。
+
+### 改到 code 或 data
+
+先列出受影響的函式：程式碼有改動的函式，以及讀寫被改動資料的函式，由改寫者依原版 asm 的引用列出。下列每一項都以
+這份名單為對象。
+
+1. **組語逐條比對**：建置本身就跑（見本節開頭），`python tools/fd2_play/build_replay.py` 也跑。要對某個建置單獨執行時：
+
+   ```
+   python tools/asm_align/asm_align.py --exe <EXE> --map <它的 wlink map>
+   ```
+
+   正式建置的 EXE 與 map 位置見 `tools/fd2_build/_index.md`。結束碼 0 才算通過；判斷者紀錄的格式見 `tests/asm_align/_index.md`。
+
+2. **靜態 review 對照紀錄**（第 1 層）：每個受影響函式的 `rebuild_info/records/review/<函式>.md` 依改動後的 src/ 更新，
+   每段的檢查項目與格式見 `records/_index.md`「review/」一節；確認 fixup 指向的符號時可用 host WDISASM 反組譯 `.obj`
+   （`build_test/workflow.md`）。寫完點名，末行 `failures 0`：
+
+   ```
+   python tools/rollcall/rollcall.py
+   ```
+
+3. **既有回歸測試**：
+
+   ```
+   python tools/code_emit/build_test.py
+   python tools/fd2_play/build_replay.py
+   python tools/fd2_play/run_all.py
+   ```
+
+   `build_test.py` 末行 `0 failed`；`run_all.py` 每個 scenario 都 PASS。重建版自己的 playthrough golden 只證明「和自己以前
+   一樣」：改動讓 golden 不符時，要等第 4、5 項的差分都通過，才以 `python tools/fd2_play/compare.py --scenario <名稱> --bless`
+   重新凍結，並與造成變化的修正放在同一個 commit；差分沒通過就不凍結。
+
+4. **第 2、3 層**：
+   - 第 3 層（整局差分）：挑出能涵蓋全部受影響函式、長度總和最短的案例集合並執行，每個案例的每個檢查點兩邊都一致
+     才通過（只在一邊穩定的檢查點不判定），結束碼 0。輸出的 `entered by no case` 一行列出沒有任何案例進入的函式。
+
+     ```
+     python tools/wgd/cases.py select <函式> ... --run
+     ```
+
+     只有寫了涵蓋名單（`tests/wgd/coverage/`）的案例會被考慮，沒有名單的案例名稱會印出；名單由 `cases.py run --all --cov`
+     寫出。完整案例集（`python tools/wgd/cases.py run --all`）只在里程碑跑。
+   - 第 2 層（函式級模擬差分）：函式層級判斷（`records/functions/<函式>.md`）的「計算類函式」為「是」的函式，即使已被
+     整局差分執行過也要跑。規格是判斷者寫的 `rebuild_info/records/emulation/<函式>.md`；快照只對拍攝時的重建版有效，
+     建置換了 EXE 就要重拍。
+
+     ```
+     python tools/emu/emu.py snap
+     python tools/emu/emu.py run <函式> --spec rebuild_info/records/emulation/<函式>.md
+     ```
+
+   - 案例集沒有走到、也不是計算類函式的函式，只做第 1 層，不另補排程或模擬；這些函式列進「只做靜態 review」清單，
+     理由寫「案例集沒有走到」，交使用者過目。
+
+5. **時序**：
+   - 手寫組語函式（`records/functions/<函式>.md` 的「手寫組語函式」為「是」）：組語版以第 1 項逐條相同，並以
+     `tests/timing/` 中涵蓋它的規格逐次呼叫計數，同一指紋的指令數與字串重複次數都等於原版。C 版（加 `FD2_PORTABLE_C`
+     建置）以 `tests/func_io/` 中涵蓋它的規格做輸入輸出差分。兩份實作任一份改動，兩份都要重跑。
+
+     ```
+     python tools/timing/timing.py snap
+     python tools/timing/timing.py count tests/timing/<規格>.md --sides orig,rebuild
+     python tools/func_io/func_io.py snap --sides orig,c --chapters <規格用到的章>
+     python tools/func_io/func_io.py run tests/func_io/<規格>.md --sides orig,c
+     ```
+
+   - 時序敏感的一般 C 函式（「時序敏感」為「是」、「手寫組語函式」為「否」）：同樣以 `timing.py count --sides orig,rebuild`
+     計數，規格由判斷者寫在 `tests/timing/`，指紋取哪些輸入附 asm 理由。判斷時用的證據是它所在的畫格迴圈：
+     `python tools/timing/timing.py loops <函式>`。
+   - 第 4、5 項的 `cases.py select --run`、`emu.py run`、`timing.py count`、`func_io.py run` 都以結束碼 0 為通過；`snap` 失敗
+     表示快照的狀態檢查不符、不能拿來比對，`loops` 只產生證據。計數、指紋與快照的規則見 `tools/timing/_index.md`，輸入輸出差分的比對規則見
+     `tools/func_io/_index.md`，模擬差分的比對規則見 `tools/emu/_index.md`。
+
+6. **更新 baseline**：把新 sha256 寫進 `tools/src_refine/data/baseline_hash.txt`（檔內註明這次差異的位置與原因），再重產
+   `baseline_eq.json`：
+
+   ```
+   python tools/src_refine/eqcheck.py --gen <新 FD2.EXE>
+   ```
+
+### 發現差異時
+
+1. 差分工具回報第一個不一致的檢查點與欄位後停下。
+2. 判斷者追到造成差異的函式，讀原版 asm 判定；agent 可以自己判定，不必等使用者。
+3. src/ 的錯：修正獨立成一個「行為修正」commit，訊息附原版 asm 位址；修完重跑同一個案例，所有檢查點都一致才算修好。
+4. 不算遊戲狀態的差異：寫進附 asm 理由的例外紀錄（`rebuild_info/records/exceptions/`），隨 commit 留存。
+
+## 各手段的分工
 
 - `hash_check`（byte-identical）與 `eqcheck`（功能等價）在 binary 層把關：前者證明沒改到碼，後者容許
   rename 這種行為中性擾動。
 - FD2_REPLAY 是讓生產碼可被決定論驅動 + 擷取的載體，本身不判對錯，但保證被測 codegen == 出貨版。
-- playthrough golden 是主力回歸網，原版 runtime 差分則把 golden 的期望值背書到「原版正解」，兩者一起
-  才能同時抓「重建版退化」與「golden 本身就抄錯」。
+- 行為一致以原版為正解，由三層證明：第 1 層靜態 review、第 2 層函式級模擬差分、第 3 層整局差分；時序另以組語逐條
+  比對與逐次呼叫計數驗收。playthrough golden 只是重建版對自己過去結果的快速回歸，只在差分通過後重新凍結。

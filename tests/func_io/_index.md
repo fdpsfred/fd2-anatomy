@@ -1,6 +1,8 @@
 # tests/func_io — 手寫組語 C 版輸入輸出差分的驗收規格
 
-`tools/func_io/` 的驗收輸入：重現[規劃票 20](../../.scratch/src-ghidra-refine/issues/20-handwritten-asm-alignment-prototype.md)第 5、7 節的試做，以真實輸入比較手寫組語函式的 C 版、組語版與原版的可觀察結果。C 版與組語版由 `tools/src_ghidra_refine/proto_asmalign_build.py c`／`asm` 從目前的 src/ 產生（C 版就是 src/ 的 C 實作，加上 ADR 0001 的改寫集合宣告）。規格寫法與結果見 `tools/func_io/_index.md`。這些不是逐函式改寫時的判斷者紀錄。
+`tools/func_io/` 的驗收輸入：重現[規劃票 20](../../.scratch/src-ghidra-refine/issues/20-handwritten-asm-alignment-prototype.md)第 5、7 節的試做，以真實輸入比較手寫組語函式的 C 版、組語版與原版的可觀察結果。C 版與組語版由 `tools/src_ghidra_refine/proto_asmalign_build.py c`／`asm` 從目前的 src/ 產生（C 版就是 src/ 的 C 實作，加上 ADR 0001 的改寫集合宣告）。規格寫法與結果見 `tools/func_io/_index.md`。
+
+這裡也是改動 src/ 後手寫組語函式 C 版的關卡規格（`rebuild_info/verification.md`「改動 src/ 後的驗證關卡」第 5 項）。
 
 | 檔案 | 案例 | 函式 |
 | --- | --- | --- |

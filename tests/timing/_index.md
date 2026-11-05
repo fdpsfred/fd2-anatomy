@@ -1,6 +1,8 @@
 # tests/timing — 逐次呼叫計數的驗收規格
 
-`tools/timing/` 的驗收輸入：重現[規劃票 20](../../.scratch/src-ghidra-refine/issues/20-handwritten-asm-alignment-prototype.md)的試做，比較試做的 16 個手寫組語函式在組語版（`tools/src_ghidra_refine/proto_asmalign_build.py asm` 從目前的 src/ 產生）與原版上相同輸入的每次呼叫計數；其中 4 個 ANI 區塊處理函式遊戲中不會執行，沒有真實輸入（見 `ani_decode.md`）。規格寫法與結果見 `tools/timing/_index.md`。這些不是逐函式改寫時的判斷者紀錄。
+`tools/timing/` 的驗收輸入：重現[規劃票 20](../../.scratch/src-ghidra-refine/issues/20-handwritten-asm-alignment-prototype.md)的試做，比較試做的 16 個手寫組語函式在組語版（`tools/src_ghidra_refine/proto_asmalign_build.py asm` 從目前的 src/ 產生）與原版上相同輸入的每次呼叫計數；其中 4 個 ANI 區塊處理函式遊戲中不會執行，沒有真實輸入（見 `ani_decode.md`）。規格寫法與結果見 `tools/timing/_index.md`。
+
+這裡也是改動 src/ 後時序關卡用的規格（`rebuild_info/verification.md`「改動 src/ 後的驗證關卡」第 5 項）；時序敏感的一般 C 函式的規格也寫在這裡，新增的規格加進下表。
 
 | 檔案 | 驅動 | 追蹤的函式 |
 | --- | --- | --- |

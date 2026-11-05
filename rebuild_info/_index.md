@@ -19,7 +19,7 @@ toolchain、vendor lib、連結環境與 ABI 細節，維護 `src/` 時要守住
 
 | Sub-folder | 內容 |
 |---|---|
-| `equivalence/` | 維護 `src/` 的等價鐵則與結構分類：三層等價 invariant、時序熱迴圈與 math intrinsic 例外、fall-through 六模式、絕對位址改 symbol、BSS scalar-as-array、四 pool 分類法、Watcom 32-bit ABI（三種 calling convention / `__CHK` / dispatch 簽名 / shared epilogue fragment）|
+| `equivalence/` | 維護 `src/` 的等價鐵則與結構分類：三層等價 invariant、時序敏感函式與 math intrinsic 例外、fall-through 六模式、絕對位址改 symbol、BSS scalar-as-array、四 pool 分類法、Watcom 32-bit ABI（三種 calling convention / `__CHK` / dispatch 簽名 / shared epilogue fragment）|
 | `link/` | FD2.LE 的 LE binary 靜態 layout（3 object / DGROUP 內部排列 / fixup section 統計 / 入口流程）、object 1 的函式涵蓋、從 binary 反推的 `wlink` 命令與旗標政策、Watcom Easy OMF-386 格式 quirks、DOS/4GW bind stub |
 | `crt/` | Watcom 9.5a CRT 的命名約定、符號 inventory、`crt_equivalent_*` wrapper、Function ID lookup table 與版本判定 |
 | `ail/` | Miles AIL audio library 在 FD2.LE 內的 inventory、抽 `.obj` 邊界、ABI 契約（clobber pragma）、OMF emit 規約、public API 語意 |
@@ -34,7 +34,7 @@ toolchain、vendor lib、連結環境與 ABI 細節，維護 `src/` 時要守住
 |---|---|
 | `quickstart.md` | 從零重現建置＋測試環境的端到端單頁：Watcom 掛載、vendor lib 重生、`build_fd2.py` 建置、golden playtest 驗證，各步指向對應 `tools/*/_index.md` |
 | `src_map.md` | `src/` 15 個模組 ↔ Ghidra 命名體系（`fd2_` / `data_fd2_` / `crt_` / `AIL_`）↔ 對應 program_info 文件的三欄導航總覽，含 8.3 檔名與符號命名規則 |
-| `verification.md` | eqcheck（rename 功能等價 gate）、FD2_REPLAY（gated replay 建置）、playthrough golden、原版 runtime 差分四種驗證手段的 KB 級說明（含驅動原版的按鍵注入：autotype 的限制與依模擬時間送鍵），各段指向對應工具；依改動性質（註解 / 改名 / 改 code）列出改動 src/ 後的必過關卡與 baseline 更新步驟 |
+| `verification.md` | eqcheck（rename 功能等價 gate）、FD2_REPLAY（gated replay 建置）、playthrough golden、原版 runtime 差分四種驗證手段的 KB 級說明（含驅動原版的按鍵注入：autotype 的限制與依模擬時間送鍵），各段指向對應工具；改動 src/ 後依改動性質分三級（只改註解 / 只改名稱 / 改到 code 或 data）的必過關卡與指令：組語逐條比對、靜態 review 對照紀錄、既有回歸測試、第 2／3 層差分、時序計數、golden 重新凍結的時機、baseline 更新 |
 
 ## 實機 playtest 根因
 

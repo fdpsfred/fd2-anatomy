@@ -87,7 +87,7 @@ wcc386 -bt=dos4g          # build target = DOS/4G（LE format）
   對齊 vendor 迴圈的 `#pragma aux` 版本保留在 `#ifdef FD2_ASM_PRIMITIVES` 之下，要重啟就在
   compile 與 replay build 都加 `-DFD2_ASM_PRIMITIVES`（旗標必須一致）。
 
-等價鐵則（Layer 1/2/3、時序熱迴圈、math intrinsic 例外、手寫組語政策）見
+等價鐵則（Layer 1/2/3、時序敏感函式、math intrinsic 例外、手寫組語函式）見
 `../equivalence/rules.md`。
 
 ## 大型遊戲 data table 放進 object 3（FAR_DATA）

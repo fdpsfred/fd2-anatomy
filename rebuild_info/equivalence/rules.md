@@ -47,18 +47,24 @@ vendor lib 直接 link 的自然副產物，不需額外努力。
 以下三類的「功能等價但 codegen 不同」會產生實際可觀察的行為偏差，因此 `src/` 不能為了
 簡潔或簡化而偏離原版。
 
-### 時序敏感的純 CPU 熱迴圈
+### 時序敏感函式
 
 功能等價的 codegen 簡化（例如有號 `/128` 化簡為算術 `>>7`，因 in-bounds guard 保證
-`src >= 0` 時結果相同）會改變指令數。純 CPU 熱迴圈（縮放 / blit，每 frame 數萬像素）的
-牆鐘執行時間隨指令數變動，一旦縮短就破壞遊戲隱性的時序平衡。
+`src >= 0` 時結果相同）會改變指令數。時序敏感函式（定義見 `GLOSSARY.md`，典型是每個畫格都執行、
+每 frame 處理數萬像素的縮放 / blit 迴圈）的牆鐘執行時間隨指令數變動，一旦縮短就破壞遊戲隱性的時序平衡。
+哪些一般 C 函式是時序敏感，由判斷者讀 asm 逐個認定（函式層級判斷的「時序敏感」一節），證據是
+`tools/timing/` 列出的「這個函式在哪些等 BIOS tick 的畫格迴圈中被呼叫」。
 
 實證（商店進入腳步聲被對話音效打斷）：`fd2_blit_scaled_chapter_pose` 的 pose 縮放除法若
 emit 成 `>>7`（2 指令）而非原版 `/128`（6 指令），每像素少約 4 指令，過場從約 0.93 秒縮到
 約 0.80 秒，短於固定 0.9 秒的商店腳步聲 SFX（AIL DMA real-time、不隨 DOSBox cycles），
 導致後續 SFX 的 `AIL_stop_sample` 把腳步聲切掉。`src/gfx/blittile.c` 的
-`fd2_blit_scaled_chapter_pose` 因此保留 `/128` 形式。時序敏感熱迴圈一律以 wdis 逐指令比對
-指令數驗證。詳見 `../build_test/playtest_bugs.md` D 類。
+`fd2_blit_scaled_chapter_pose` 因此保留 `/128` 形式。詳見 `../build_test/playtest_bugs.md` D 類。
+
+時序敏感函式以逐次呼叫計數驗收：同一組驅動呼叫在原版與重建版各自的計時快照上逐指令模擬，同一函式、
+同一輸入指紋的每次呼叫，指令數與字串重複次數都必須分別等於原版；指紋取哪些輸入由判斷者附 asm 理由寫在
+規格中。只在一邊出現的指紋代表兩邊輸入不同，不判定。其他一般 C 函式不要求計數相同。計數方法、REP 的計法與
+快照的狀態檢查見 `tools/timing/_index.md`，關卡指令見 `../verification.md`「改動 src/ 後的驗證關卡」。
 
 ### math intrinsic 呼叫形式
 
@@ -76,22 +82,36 @@ named wrapper 內部本就 `CALL IF@SIN` / `IF@COS`，故那兩個 stub 有 xref
 CRT call form。實作見 `src/anim/anisummn.c`、`src/gfx/rndscene.c`、`src/spell/spellcin.c`。
 旗標設定見 `../link/wlink_settings.md`，根因與診斷見 `../build_test/playtest_bugs.md` F 類。
 
-### 手寫組語函數
+### 手寫組語函式
 
-原版有少數 game-logic 函數不是 wcc386 編譯的 C。辨識特徵＝無 `PUSH n / CALL __CHK`
-stack-probe prologue（wcc386 編譯的 FD2 C 必有），再由判斷者逐一讀 asm 確認不是編譯器產生的；
-多數用字串指令 / 硬體 ROL 慣用法（wcc386 9.5a 從可攜 C 的任何旗標組合都產不出 LODSB/STOSB/LOOP
-形式，恆為 MOVZX/DEC/JNE），但尋路、表格取值等函數沒有這些指令，寫法也不像 wcc386 的產出（推論為手寫組語，由判斷者逐一確認）。全部位於兩個位址
-連續的 cluster：ANI 解碼段，以及從 `0x4DB84` 到程式結尾的最末段（該段每個函數都沒有 `__CHK`）。
+原版有少數遊戲函式不是 wcc386 編譯的 C（定義見 `GLOSSARY.md`）。辨識起點是沒有 `PUSH n / CALL __CHK`
+堆疊探測開頭（wcc386 編譯的 FD2 C 必有），再由判斷者逐一讀 asm 確認不是編譯器產生的，寫在函式層級判斷的
+「手寫組語函式」一節；不要求字串指令等特徵。多數用字串指令 / 硬體 ROL 慣用法（wcc386 9.5a 從可攜 C 的任何
+旗標組合都產不出 LODSB/STOSB/LOOP 形式，恆為 MOVZX/DEC/JNE），但尋路、表格取值等函式沒有這些指令。沒有堆疊
+探測的函式全部位於兩個位址連續的 cluster：ANI 解碼段，以及從 `0x4DB84` 到程式結尾的最末段（該段每個函式都沒有 `__CHK`）。
 
-這些函數（位址連續 cluster：`0x4DB9C` palette remap、`0x4DBB9` save checksum、`0x4DBD8`
-save crypt，以及 RLE blitter 家族）一律以可攜 C emit 維持 Layer-2 功能等價，建置預設走這條
-C 分支。三函數 cluster 另在 `#ifdef FD2_ASM_PRIMITIVES` 下保留與原版迴圈體 byte-for-byte
-相同的 `#pragma aux` inline-asm 分支，僅供 A/B 診斷（預設不定義此 macro，兩支 build script
-的旗標必須同開同關）。實作見 `src/save/save.c`、`src/gfx/blittile.c`、`src/gfx/blitspr.c`、
-`src/gfx/palette.c`。
+規則（`../../docs/adr/0001-handwritten-asm-functions-as-inline-asm.md`）：
 
-**目前的可攜 C 分支不滿足上面「時序敏感熱迴圈」的要求。** 原版以一條 `REP STOSB` / `REP MOVSB`
+- 每個手寫組語函式有兩份實作。預設編譯的是整個本體寫成 `#pragma aux` 的組語版，執行的指令序列與原版逐條相同、
+  沒有 `__CHK` 開頭；加 `FD2_PORTABLE_C` 才編譯的是可攜 C 版，用來閱讀。正式建置與 replay 建置的巨集設定必須相同。
+- 兩份實作共用一份英文標頭與 `protos.h` 中的宣告。原版本體改寫 callee-saved 暫存器而不保存時，宣告以
+  `#pragma aux <函式> modify [eax ecx edx <被改寫的暫存器>]` 讓呼叫端知道，不在本體補 PUSH／POP；`modify` 取代預設的
+  可改寫集合，所以 EAX、ECX、EDX 也要列出（理由見 ADR 0001）。
+- 共用暫存器狀態的一組函式（ANI 解碼的分派函式與處理函式共用 ESI 游標）只能整組改成組語。
+- 不以編譯器內建的 `memset`／`memcpy` 展開替代：展開後的指令數與字串重複次數都不等於原版的單一
+  `REP STOSB`／`REP MOVSB`。
+- 9.5a inline assembler 的限制（aux 區段長度上限、標籤與跳躍、註解寫法、尾段合併）與長本體的寫法見 ADR 0001。
+- 驗收：組語版以組語逐條比對關卡（`tools/asm_align/`，每次建置都跑）證明逐條相同，並以逐次呼叫計數（`tools/timing/`，
+  規格在 `tests/timing/`）證明每次呼叫的指令數與字串重複次數等於原版；C 版以真實輸入的輸入輸出差分（`tools/func_io/`，
+  規格在 `tests/func_io/`）證明可觀察結果與原版相同。關卡指令與「兩份任一份改動，兩份都要重跑」見
+  `../verification.md`「改動 src/ 後的驗證關卡」。
+
+src/ 目前還沒有依這個規則改寫：手寫組語函式（例如圖塊與 RLE 精靈的 blit、ANI 解碼、`fd2_apply_palette_remap_run`、`fd2_save_compute_checksum`、
+`fd2_save_crypt_buffer`）預設編譯的是可攜 C；最後三個另在 `#ifdef FD2_ASM_PRIMITIVES` 下有迴圈體與
+原版相同的 `#pragma aux` 分支，兩支建置腳本都不定義這個巨集。實作見 `src/save/save.c`、`src/gfx/blittile.c`、
+`src/gfx/blitspr.c`、`src/gfx/palette.c`。
+
+**可攜 C 不滿足上面「時序敏感函式」的要求。** 原版以一條 `REP STOSB` / `REP MOVSB`
 處理一整段像素，C 分支逐像素 4～6 條指令，另加 `__CHK` 開頭。以第 0 章戰場起點快照逐指令計數：
 `fd2_composite_battle_frame(0)`（待命時每個 BIOS tick 一次）原版 123722 條指令 + 81346 次字串重複，
 重建版 521149 條 + 14976 次，其中 `fd2_tile_blit_24x24_passthrough` 從 103938 + 63824 變成 484146 + 0，
@@ -101,9 +121,6 @@ C 分支。三函數 cluster 另在 `#ifdef FD2_ASM_PRIMITIVES` 下保留與原�
 片頭 ANI 動畫也較晚結束：解碼函式同樣由手寫組語改成 C（改用 CRT `memcpy`／`memset` 與逐 byte 迴圈），
 以真實 `ANI.DAT` 的片頭 51 格逐格模擬解碼，原版 1,381,903 條指令 + 441,897 次字串重複，C 分支 6,459,514 條
 + 146,667 次，兩者輸出逐格相同。
-
-對齊方式已定案為內嵌組語，見 `../../docs/adr/0001-handwritten-asm-functions-as-inline-asm.md`；
-上述可攜 C 預設分支與 `FD2_ASM_PRIMITIVES` 是 src/ 目前的狀態，尚未依該決定改寫。
 
 ## 字串與位址引用鐵則
 
