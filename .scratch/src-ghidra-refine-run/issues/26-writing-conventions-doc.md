@@ -13,3 +13,7 @@ Blocked by: (none)
 - [ ] 內容只寫最後的結論，與既有文件不重複，相關 `_index.md` 已更新
 
 依據：[spec](../spec.md)。
+
+## Comments
+
+- 第 21 張交接：`tools/ghidra_align/` 辨認函式標頭與 enum 註解的方式要寫進寫法慣例：標頭是上一個定義之後、內文以函式名稱開頭的區塊註解（雙實作函式放在第一份定義前，兩份共用）；參數與回傳值的 `/* enum X */` 寫在該宣告之內（例如 `uint8 /* enum team */ team`）。plate 與標頭的對應規則見 `tools/ghidra_align/_index.md`。

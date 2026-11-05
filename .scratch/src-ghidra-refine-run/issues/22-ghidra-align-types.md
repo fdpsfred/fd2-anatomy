@@ -16,3 +16,7 @@ Blocked by: (none)
 - [ ] 通過自己的測試與嚴格 review，對應的 `_index.md` 與文件已更新
 
 依據：[spec](../spec.md)。
+
+## Comments
+
+- 第 21 張交接：函式層級的比對在 `tools/ghidra_align/`，型別與全域的比對加在同一個資料夾、同一份報告。可沿用的部分：`AlignFacts.java` 的型別描述（typedef 留成 `td:<名>=`、`uchar`／`schar` 歸為整數、enum 帶名稱與大小）、`ghidra_align.py` 的 src/ typedef 展開與 `/* enum X */` 對應規則（`type_matches`）；這些規則與測試寫在 `tools/ghidra_align/_index.md`。
