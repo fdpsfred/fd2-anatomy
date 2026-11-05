@@ -29,16 +29,22 @@ Byte rule (one instruction pair): capstone only cuts instruction boundaries and 
 
 Walk: both sides in lockstep from (original entry, rebuild entry). Jcc / LOOP / JECXZ: both
 successors paired; JMP rel: its target (also into another function); CALL rel: fall-through only,
-the targets must be the same named function; indirect CALL: fall-through; RET and an indirect JMP
-end the path. A branch to a function entry on either side must reach the same named function. A
-pair already walked is not walked again; an address of one side paired with two different
-addresses of the other is a sequence difference. Sequence differences always fail. Layout
-differences never pass by themselves:
+the targets must be the same named function, and a CALL of a function in the judge's no-return
+list ends the path; indirect CALL: fall-through; RET, an indirect JMP, INT3, HLT, UD2
+and a far JMP end the path. A tail call (a branch leaving the walked function's range on both
+sides, to a function entry on either side) must reach the same named function; a branch back into
+the range on either side is decided by the pairing alone. A pair already walked is not walked
+again; an address of one side paired with two different addresses of the other is a sequence
+difference. Sequence differences always fail. Layout differences never pass by themselves:
   tailmerge : an unconditional JMP on one side where the other side has a non-JMP instruction (the
               walk goes on at the JMP target with the other side's instruction);
   unreached : bytes of a side's function range (rebuild: map window, original: every range of the
               Ghidra body) that no walked instruction covers.
 Each must match one row of the exception file; a row matching no difference is stale and fails.
+
+No-return list (tests/asm_align/noreturn.tsv, the judge's): functions that never return to their
+caller, each with the asm reason; every listed function must be in the map (and in the original
+when a function is walked).
 
 Function list (tests/asm_align/functions.tsv, the judge's): asm = walked against the original;
 not_asm = a rebuild game function without a stack probe that is not an asm version (not walked).
@@ -48,8 +54,9 @@ and have no stack probe. Stack probe = PUSH imm, then CALL __CHK, following unco
 compiler merges identical prologues: PUSH imm; JMP <other>+5 where the CALL __CHK is).
 
 Usage
-  python tools/asm_align/asm_align.py --exe EXE --map MAP [--functions F] [--records R] [--tag T]
-  defaults: tests/asm_align/functions.tsv, tests/asm_align/flow_exceptions.tsv
+  python tools/asm_align/asm_align.py --exe EXE --map MAP [--functions F] [--records R]
+                                      [--noreturn N] [--tag T]
+  defaults: tests/asm_align/functions.tsv, flow_exceptions.tsv, noreturn.tsv
   exit 0 = PASS. Report: workspace/asm_align/<tag>/gate.txt
 """
 from __future__ import annotations
@@ -76,6 +83,7 @@ import parse_le_fixup as P  # noqa: E402
 WS = REPO / "workspace" / "asm_align"
 FUNCTIONS = REPO / "tests" / "asm_align" / "functions.tsv"
 RECORDS = REPO / "tests" / "asm_align" / "flow_exceptions.tsv"
+NORETURN = REPO / "tests" / "asm_align" / "noreturn.tsv"
 ORIG_LE = P.LE_FILE
 GHIDRA = "http://127.0.0.1:8089"
 ORIG_PROGRAM = "FD2.LE"
@@ -368,6 +376,9 @@ PREFIXES = (0x66, 0x67, 0xF2, 0xF3, 0x26, 0x2E, 0x36, 0x3E, 0x64, 0x65)
 DIR_FAMILY = set(range(0x00, 0x3C)) - {0x0F, 0x26, 0x2E, 0x36, 0x27, 0x2F, 0x37, 0x3F} \
     | {0x88, 0x89, 0x8A, 0x8B}
 RET_OPS = (0xC3, 0xC2, 0xCB, 0xCA, 0xCF)
+# INT n (CD) is not here: it returns to the next instruction (INT 21h / 4Ch does not, but that
+# depends on AH, not on the bytes).
+END_INS = (cx.X86_INS_INT3, cx.X86_INS_HLT, cx.X86_INS_UD2, cx.X86_INS_LJMP)
 
 
 def strip_prefix(b: bytes) -> int:
@@ -410,13 +421,16 @@ def is_ujmp(x: Insn) -> bool:
 
 
 def successors(x: Insn):
-    """(kind, addresses): 'ret' / 'indirect' (JMP via register or memory) end the path; 'call' /
-    'icall' (direct / indirect CALL) continue at the fall-through only."""
+    """(kind, addresses): 'ret', 'indirect' (JMP via register or memory, near or far) and 'end'
+    (INT3, HLT, UD2, far JMP ptr16:32: execution never goes on to the next byte) end the path;
+    'call' / 'icall' (direct / indirect CALL) continue at the fall-through only."""
     if x.ins is None:
         return "bad", []
     nxt = x.addr + x.len
     if x.bytes[strip_prefix(x.bytes)] in RET_OPS:
         return "ret", []
+    if x.ins.id in END_INS:
+        return "end", []
     if x.ins.id == cx.X86_INS_JMP:
         return ("jmp", [x.target]) if x.rel is not None else ("indirect", [])
     if x.ins.id == cx.X86_INS_CALL:
@@ -427,15 +441,21 @@ def successors(x: Insn):
 
 
 # ---------------------------------------------------------------- walk --------------------
-def walk(fn: str, O: dict, R: dict):
+def inside(S: dict, a: int) -> bool:
+    """a lies in one of the ranges of the walked function on side S (a walk() argument)."""
+    return any(lo <= a < hi for lo, hi in S["ranges"])
+
+
+def walk(fn: str, O: dict, R: dict, noreturn=()):
     """Lockstep walk from both entries. O / R = dict(side, entry, ranges): ranges = [(lo, hi), ...]
-    of the side's function range, hi exclusive. Returns (sequence
+    of the side's function range, hi exclusive; noreturn = names of the functions the judge
+    records as never returning (read_noreturn()). Returns (sequence
     differences [(orig off, rebuild off, reached from, why, orig insn, rebuild insn)], layout
     differences {record key: where}, stats)."""
     hard, found = [], {}
     o2r, r2o = {}, {}
     cov = {"orig": set(), "rebuild": set()}
-    stats = {"pairs": 0, "indirect": [], "calls": 0, "merges": 0}
+    stats = {"pairs": 0, "indirect": [], "calls": 0, "noreturn": 0, "merges": 0}
     S = {"orig": O, "rebuild": R}
     work = [(O["entry"], R["entry"], None)]
 
@@ -501,18 +521,31 @@ def walk(fn: str, O: dict, R: dict):
             elif ka in ("call", "jmp", "jcc"):
                 ta, tb = xa.target, xb.target
                 na, nb = O["side"].syms.name(ta), R["side"].syms.name(tb)
-                # a call target, or a branch to a function entry on either side, must be the same
-                # named function (pairing alone would accept identical code elsewhere); a branch
-                # back to the walked function's own entry is the pair (entry, entry) itself
-                own = ka != "call" and ta == O["entry"] and tb == R["entry"]
-                named = ka == "call" or ta in O["side"].entries or tb in R["side"].entries
-                if named and not own and (na != nb or ta not in O["side"].entries
-                                          or tb not in R["side"].entries):
+                # a call target, and a tail call (a branch that leaves the walked function's range
+                # on both sides, to a function entry on either side), must be the same named
+                # function: the code there is another function's, named on both sides. A branch
+                # into the function's own range on either side is decided by the pairing, even to
+                # an address that is a function entry on the other side: the code reached on the
+                # staying side is the function's own and the walk compares every instruction of
+                # it, wherever the other side lays the same code out (the original's loop back to
+                # its entry where the rebuild's entry is a tail-merge JMP; an entry the original
+                # falls through into and loops back to, held by the rebuild in its own range --
+                # from the branch alone this looks like a tail call on the original's side).
+                named = ka == "call" or (
+                    not inside(O, ta) and not inside(R, tb)
+                    and (ta in O["side"].entries or tb in R["side"].entries))
+                if named and (na != nb or ta not in O["side"].entries
+                              or tb not in R["side"].entries):
                     bad = "%s target %s vs %s" % (ka, na or "?%x" % ta, nb or "?%x" % tb)
             if bad is None:
                 if ka == "indirect":
                     stats["indirect"].append(ro(b))
                 stats["calls"] += ka in ("call", "icall")
+                if ka == "call" and na in noreturn:
+                    # the same named function on both sides, recorded by the judge as never
+                    # returning: what follows the CALL is not executed
+                    stats["noreturn"] += 1
+                    sa = sb = []
                 for sa1, sb1 in reversed(list(zip(sa, sb))):
                     work.append((sa1, sb1, ro(b)))
         if bad is not None:
@@ -540,6 +573,7 @@ REC_KINDS = ("tailmerge", "unreached")
 REC_HEAD = ["func", "kind", "side", "offset", "length", "detail", "reason"]
 FN_KINDS = ("asm", "not_asm")
 FN_HEAD = ["func", "kind", "reason"]
+NR_HEAD = ["func", "reason"]
 
 
 def _rows(path: Path, head: list):
@@ -620,6 +654,24 @@ def read_functions(path: Path) -> dict:
     return out
 
 
+def read_noreturn(path: Path) -> dict:
+    """The judge's no-return list: {function: reason}, the functions that never return to their
+    caller (the reason is the asm that shows it). Any bad row rejects the whole file."""
+    rows, errs = _rows(path, NR_HEAD)
+    out = {}
+    for n, (fn, why) in rows:
+        if not fn.strip():
+            errs.append("line %d: empty function" % n)
+        if not why.strip():
+            errs.append("line %d: empty reason" % n)
+        if fn in out:
+            errs.append("line %d: %s listed twice" % (n, fn))
+        out[fn] = why
+    if errs:
+        raise GateError("no-return list %s rejected:\n  %s" % (path, "\n  ".join(errs)))
+    return out
+
+
 # ---------------------------------------------------------------- roll call ---------------
 def is_game_function(name: str) -> bool:
     return name.startswith("fd2_") or name == "main"
@@ -674,25 +726,28 @@ class Result:
 
 
 def run_gate(exe, mapf, functions=FUNCTIONS, records=RECORDS, tag="gate", ghidra=GHIDRA,
-             quiet=False) -> Result:
+             quiet=False, noreturn=NORETURN) -> Result:
     """The gate on one built EXE + map. Raises GateError on input it cannot judge."""
     t0 = time.time()
     res = Result()
     listed = read_functions(functions)
     recs = read_records(records)
+    nr = read_noreturn(noreturn)
     R = rebuild_side(Path(exe), Path(mapf))
     rep = res.report
     rep += ["rebuild: %s" % exe, "map: %s" % mapf, "functions: %s" % functions,
-            "records: %s (%d)" % (records, len(recs))]
-    res.rollcall = rollcall(R, listed)
-    for fn, why in res.rollcall:
-        rep.append("ROLLCALL %-44s %s" % (fn, why))
+            "records: %s (%d)" % (records, len(recs)), "no-return: %s (%d)" % (noreturn, len(nr))]
+    res.rollcall = rollcall(R, listed) + [
+        (fn, "NORETURN-MISSING: in the no-return list, not in the map")
+        for fn in sorted(nr) if fn not in R.fns]
     walked = [fn for fn, (k, _) in sorted(listed.items()) if k == "asm" and fn in R.fns]
     seen = set()
     if walked:
         O = orig_side(ghidra)
         O.syms.prefer, R.syms.prefer = R.syms.all_names(), O.syms.all_names()
         bodies = orig_bodies(ghidra, O, [fn for fn in walked if fn in O.fns])
+        res.rollcall += [(fn, "NORETURN-MISSING: in the no-return list, not a function of the "
+                              "original") for fn in sorted(nr) if fn not in O.fns]
         for fn in walked:
             det = dict(hard=[], unrec=[], rec=[], entry=R.fns[fn], stats=None)
             res.funcs[fn] = det
@@ -702,14 +757,15 @@ def run_gate(exe, mapf, functions=FUNCTIONS, records=RECORDS, tag="gate", ghidra
                 rep.append("%-48s FAIL %s" % (fn, body))
                 continue
             hard, found, st = walk(fn, dict(side=O, entry=O.fns[fn], ranges=body),
-                                   dict(side=R, entry=R.fns[fn], ranges=[R.win[fn]]))
+                                   dict(side=R, entry=R.fns[fn], ranges=[R.win[fn]]), nr)
             det.update(hard=hard, stats=st, unrec=[k for k in sorted(found) if k not in recs],
                        rec=sorted(k for k in found if k in recs))
             seen.update(det["rec"])
             ok = not hard and not det["unrec"]
-            rep.append("%-48s %-4s pairs=%d calls=%d merge-jmps=%d recorded=%d unrecorded=%d "
-                       "sequence-diffs=%d%s"
-                       % (fn, "PASS" if ok else "FAIL", st["pairs"], st["calls"], st["merges"],
+            rep.append("%-48s %-4s pairs=%d calls=%d noreturn-calls=%d merge-jmps=%d recorded=%d "
+                       "unrecorded=%d sequence-diffs=%d%s"
+                       % (fn, "PASS" if ok else "FAIL", st["pairs"], st["calls"], st["noreturn"],
+                          st["merges"],
                           len(det["rec"]), len(det["unrec"]), len(hard),
                           ("  indirect-jmp path ends at rebuild " + ",".join(st["indirect"]))
                           if st["indirect"] else ""))
@@ -723,6 +779,8 @@ def run_gate(exe, mapf, functions=FUNCTIONS, records=RECORDS, tag="gate", ghidra
                 rep.append("  UNRECORDED %s  (%s)" % ("\t".join(k), found[k]))
             for k in det["rec"]:
                 rep.append("  recorded   %s  -- %s" % (" ".join(k[1:]), recs[k]))
+    for fn, why in res.rollcall:
+        rep.append("ROLLCALL %-44s %s" % (fn, why))
     res.stale = sorted(k for k in recs if k not in seen)
     for k in res.stale:
         rep.append("STALE record (no such difference in this build): %s" % "\t".join(k))
@@ -742,16 +800,18 @@ def run_gate(exe, mapf, functions=FUNCTIONS, records=RECORDS, tag="gate", ghidra
 
 def build_gate(exe, mapf, exe_dir, gate=True) -> int:
     """The gate as a build step of tools/fd2_build/build_fd2.py and tools/fd2_play/build_replay.py:
-    0 = PASS. gate: True = the judge's files in tests/asm_align/; a (functions, records) pair =
-    those files. The report tag is exe_dir's path under workspace/ joined by '_'. Prints the
+    0 = PASS. gate: True = the judge's files in tests/asm_align/; a (functions, records) or
+    (functions, records, no-return list) tuple = those files (the no-return list defaults to the
+    judge's). The report tag is exe_dir's path under workspace/ joined by '_'. Prints the
     report; an input the gate cannot judge is a failure, never a skip."""
-    functions, records = gate if isinstance(gate, tuple) else (FUNCTIONS, RECORDS)
+    functions, records, noreturn = ((tuple(gate) + (NORETURN,))[:3] if isinstance(gate, tuple)
+                                    else (FUNCTIONS, RECORDS, NORETURN))
     ws = REPO / "workspace"
     exe_dir = Path(exe_dir).resolve()
     tag = "_".join(exe_dir.relative_to(ws).parts) if ws in exe_dir.parents else exe_dir.name
     print("\n===== asm_align gate (tools/asm_align) =====")
     try:
-        r = run_gate(exe, mapf, functions, records, tag=tag)
+        r = run_gate(exe, mapf, functions, records, tag=tag, noreturn=noreturn)
     except GateError as e:
         print("asm_align gate: cannot judge: %s\n=> FAIL" % e)
         return 1
@@ -765,13 +825,14 @@ def main() -> int:
     ap.add_argument("--map", required=True)
     ap.add_argument("--functions", default=str(FUNCTIONS))
     ap.add_argument("--records", default=str(RECORDS))
+    ap.add_argument("--noreturn", default=str(NORETURN))
     ap.add_argument("--tag", default="gate")
     ap.add_argument("--ghidra", default=GHIDRA)
     ap.add_argument("--program", default=ORIG_PROGRAM)
     a = ap.parse_args()
     ORIG_PROGRAM = a.program
     try:
-        r = run_gate(a.exe, a.map, a.functions, a.records, a.tag, a.ghidra)
+        r = run_gate(a.exe, a.map, a.functions, a.records, a.tag, a.ghidra, noreturn=a.noreturn)
     except GateError as e:
         print("cannot judge: %s" % e)
         return 2

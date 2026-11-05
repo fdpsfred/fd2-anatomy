@@ -25,6 +25,10 @@ differs), each with the exact failing functions and where. The original's bodies
 every game function Ghidra has: OrigBodies.java against the HTTP interface, and each body of
 several ranges or whose entry is not its lowest address walked against itself (also with a
 changed byte below the entry, and with the old single range from lowest to highest address).
+Control flow: path ends (INT3 / HLT / UD2 / far JMP, a CALL of a no-return function) and branches
+to entries (back into the walked range, tail calls) on hand-made sides, the no-return CALL also on
+the original's own bytes; tail merges on side orig with the merge build as the original side and
+with a rebuild made from the original that holds fd2_play_palette_fade_to_black's loop in place.
 """
 from __future__ import annotations
 
@@ -58,6 +62,7 @@ BUILD = {"asm": PWS / "build_asm" / "out", "merge": PWS / "build_asm_merge" / "o
          "c": PWS / "build_c" / "out"}
 REC_ASM = HERE / "testdata" / "flow_exceptions_asm.tsv"
 REC_MERGE = HERE / "testdata" / "flow_exceptions_merge.tsv"
+NR_CRT = HERE / "testdata" / "noreturn_crt.tsv"
 RD = "fd2_ani_decoder_chunk_row_decode_rle"
 PL = "fd2_ani_decoder_chunk_palette_load_rle"
 # The static build: globals referenced only by fd2_rle_blit_sprite (defined in gfx/blitspr.c,
@@ -189,6 +194,8 @@ class RecordFiles(unittest.TestCase):
         self.assertTrue(fl and all(k in A.FN_KINDS for k, _ in fl.values()))
         self.assertEqual(len(A.read_records(REC_ASM)), 2)
         self.assertEqual(len(A.read_records(REC_MERGE)), 2)
+        self.assertEqual(A.read_noreturn(A.NORETURN), {})
+        self.assertEqual(len(A.read_noreturn(NR_CRT)), 1)
 
     def test_record_rejections(self):
         cases = {"empty reason": self.HEAD + self.ROW % " ",
@@ -204,6 +211,16 @@ class RecordFiles(unittest.TestCase):
             with self.subTest(why), self.assertRaisesRegex(A.GateError, why):
                 self.rec(text)
         self.assertEqual(len(self.rec("# c\n\n" + self.HEAD + self.ROW % "r")), 1)
+
+    def test_noreturn_list_rejections(self):
+        h = "func\treason\n"
+        p = TEST / "nr.tsv"
+        for why, text in {"empty reason": h + "f\t \n", "listed twice": h + "f\ta\nf\tb\n",
+                          "empty function": h + "\ta\n", "header must be": "func\n",
+                          "columns": h + "f\n"}.items():
+            p.write_text(text, encoding="utf-8", newline="\n")
+            with self.subTest(why), self.assertRaisesRegex(A.GateError, why):
+                A.read_noreturn(p)
 
     def test_function_list_rejections(self):
         h = "func\tkind\treason\n"
@@ -355,6 +372,26 @@ class StaticSymbols(unittest.TestCase):
 
 
 # ---------------------------------------------------------------- original bodies ---------
+def linear(side: A.Side, lo: int, hi: int) -> list:
+    """The instructions decoded one after another from lo while below hi."""
+    xs, a = [], lo
+    while a < hi:
+        xs.append(A.decode(side, a))
+        a += xs[-1].len
+    return xs
+
+
+def with_image(side: A.Side, img: bytearray, fix=None) -> A.Side:
+    """A copy of side whose image bytes are img (and fixups fix, if given)."""
+    im = copy.copy(side.img)
+    im.img = img
+    if fix is not None:
+        im.fix = fix
+    s = copy.copy(side)
+    s.img = im
+    return s
+
+
 def hull_gaps(ranges) -> list:
     """The address ranges between a body's ranges (what a single lowest..highest range adds)."""
     return [(ranges[i][1], ranges[i + 1][0]) for i in range(len(ranges) - 1)
@@ -388,6 +425,40 @@ class OriginalBodies(unittest.TestCase):
             self.assertTrue(all(lo < hi for lo, hi in b) and
                             all(b[k][1] <= b[k + 1][0] for k in range(len(b) - 1)), n)
         print("\n  bodies checked %d/%d" % (i, len(self.names)))
+
+    def test_call_to_noreturn_at_body_end(self):
+        """With the test no-return list (testdata/noreturn_crt.tsv), each original function whose
+        single-range body ends with a CALL of a listed function, the byte after the CALL (outside
+        the body) changed on the other side: walked against itself, nothing differs; without the
+        list, the walk goes on past the CALL and differs at that byte."""
+        nr = A.read_noreturn(NR_CRT)
+        self.assertTrue(nr)
+        names = sorted(n for n in self.O.fns if not A.AUTO_NAME.match(n))
+        bodies = A.orig_bodies(A.GHIDRA, self.O, names)
+        cases = []
+        for n in names:
+            b = bodies[n]
+            if not isinstance(b, list) or len(b) != 1:
+                continue
+            xs = linear(self.O, *b[0])
+            x = xs[-1]
+            if (x.addr + x.len == b[0][1] and x.ins is not None
+                    and x.ins.id == A.cx.X86_INS_CALL and self.O.syms.name(x.target) in nr):
+                cases.append((n, b, b[0][1]))
+        self.assertTrue(cases)
+        for i, (n, b, hi) in enumerate(cases, 1):
+            e = self.O.fns[n]
+            # LE fixups here are all 32-bit offsets (fixup_record_fields asserts the type)
+            self.assertFalse(any(s <= hi < s + 4 for s in self.O.img.fix), n)
+            img = bytearray(self.O.img.img)
+            img[hi] ^= 0xFF
+            R = with_image(self.O, img)
+            O, Rd = dict(side=self.O, entry=e, ranges=b), dict(side=R, entry=e, ranges=b)
+            hard, found, st = A.walk(n, O, Rd, nr)
+            self.assertEqual((hard, found, st["noreturn"]), ([], {}, 1), n)
+            hard, _, _ = A.walk(n, O, Rd)
+            self.assertIn(A.soff(hi - e), [h[0] for h in hard], n)
+            print("\n  no-return call at body end %d/%d %s" % (i, len(cases), n), end="")
 
     def test_unknown_name(self):
         r = A.orig_bodies(A.GHIDRA, self.O, ["fd2_no_such_function", self.names[0]])
@@ -458,6 +529,190 @@ class OriginalBodies(unittest.TestCase):
             self.assertTrue(A.soff(lo - e).startswith("-"))
 
 
+# ---------------------------------------------------------------- control flow ------------
+FAKE_BASE, FAKE_END = 0x1000, 0x9000
+
+
+def fake_side(code: dict, fns: dict) -> A.Side:
+    """A side made by hand: one LE object FAKE_BASE..FAKE_END, zero bytes except code
+    {address: hex}, no fixups, symbols = the function names fns {name: entry}."""
+    img = A.Image.__new__(A.Image)
+    img.objs = [dict(idx=1, base_addr=FAKE_BASE, virt_size=FAKE_END - FAKE_BASE)]
+    img.img = bytearray(FAKE_END)
+    img.fix = {}
+    for a, h in code.items():
+        b = bytes.fromhex(h)
+        img.img[a:a + len(b)] = b
+    return A.Side(img, A.Symbols(img, [(a, n) for n, a in fns.items()]), fns)
+
+
+def walk_fake(fn, O, oranges, R, rranges, noreturn=()):
+    return A.walk(fn, dict(side=O, entry=O.fns[fn], ranges=oranges),
+                  dict(side=R, entry=R.fns[fn], ranges=rranges), noreturn)
+
+
+class PathEnds(unittest.TestCase):
+    """Instructions after which execution does not go on to the next byte end the path: the
+    bytes after them are not compared (on hand-made sides whose following bytes differ)."""
+
+    def test_end_instructions(self):
+        for h in ("cc", "f4", "0f0b", "ea785634120800"):          # INT3, HLT, UD2, far JMP
+            n = len(h) // 2
+            O = fake_side({0x1000: h + "90"}, {"f": 0x1000})
+            R = fake_side({0x5000: h + "c3"}, {"f": 0x5000})
+            hard, found, _ = walk_fake("f", O, [(0x1000, 0x1000 + n)], R, [(0x5000, 0x5000 + n)])
+            self.assertEqual((hard, found), ([], {}), h)
+
+    def test_int_n_goes_on(self):
+        """INT n (CD) returns to the next instruction (here CD 03, the two-byte INT 3): the next
+        bytes are compared."""
+        O = fake_side({0x1000: "cd0390"}, {"f": 0x1000})
+        R = fake_side({0x5000: "cd03c3"}, {"f": 0x5000})
+        hard, _, _ = walk_fake("f", O, [(0x1000, 0x1002)], R, [(0x5000, 0x5002)])
+        self.assertEqual([h[:2] for h in hard], [("+2", "+2")])
+
+    def test_call_to_noreturn_function(self):
+        """A CALL of a function in the no-return list ends the path on both sides (the targets
+        are the same named function); a CALL of any other function goes on."""
+        O = fake_side({0x1000: "e8fb0f000090", 0x2000: "c3"}, {"f": 0x1000, "x": 0x2000})
+        R = fake_side({0x5000: "e8fb0f0000c3", 0x6000: "c3"}, {"f": 0x5000, "x": 0x6000})
+        for noreturn, ehard in (({"x": "r"}, []), ({"y": "r"}, [("+5", "+5")])):
+            hard, found, st = walk_fake("f", O, [(0x1000, 0x1005)], R, [(0x5000, 0x5005)],
+                                        noreturn)
+            self.assertEqual(([h[:2] for h in hard], found), (ehard, {}), noreturn)
+            self.assertEqual(st["calls"], 1)
+
+
+class BranchesToEntries(unittest.TestCase):
+    """A branch back into the walked function's own range is decided by the pairing even when
+    its target is a function entry on one side; a branch leaving the function on both sides to a
+    function entry (a tail call) must reach the same named function."""
+
+    def test_back_to_own_entry_paired_elsewhere(self):
+        """The original loops back to its entry; the rebuild's entry is a tail-merge JMP to the
+        loop, so the loop branch there goes to an address that is not an entry."""
+        O = fake_side({0x1000: "4975fdc3"}, {"f": 0x1000})                  # DEC ECX; JNZ f; RET
+        R = fake_side({0x5000: "e9000000004975fdc3"}, {"f": 0x5000})        # JMP f+5; the loop
+        hard, found, _ = walk_fake("f", O, [(0x1000, 0x1004)], R, [(0x5000, 0x5009)])
+        self.assertEqual(hard, [])
+        self.assertEqual(sorted(found), [("f", "tailmerge", "rebuild", "+0", "5", "f+5")])
+
+    def test_back_to_entry_reached_by_fall_through(self):
+        """The original's a falls through into b's entry and b loops back to it; the rebuild's a
+        holds that loop itself."""
+        O = fake_side({0x1000: "90", 0x1001: "4975fdc3"}, {"a": 0x1000, "b": 0x1001})
+        R = fake_side({0x5000: "904975fdc3", 0x6000: "4975fdc3"}, {"a": 0x5000, "b": 0x6000})
+        hard, found, _ = walk_fake("a", O, [(0x1000, 0x1001)], R, [(0x5000, 0x5005)])
+        self.assertEqual((hard, found), ([], {}))
+
+    def test_tail_call(self):
+        """Both sides JMP out of the function to an entry: the same name passes, another name
+        fails at the JMP even though the code there is the same. A tail call on one side to code
+        the other side holds in its own range is decided by the pairing."""
+        O = fake_side({0x1000: "e9fb0f0000", 0x2000: "c3"}, {"f": 0x1000, "x": 0x2000})
+        for name, ehard in (("x", []), ("y", [("+0", "+0")])):
+            R = fake_side({0x5000: "e9fb0f0000", 0x6000: "c3", 0x7000: "c3"},
+                          {"f": 0x5000, name: 0x6000, ("y" if name == "x" else "x"): 0x7000})
+            hard, found, _ = walk_fake("f", O, [(0x1000, 0x1005)], R, [(0x5000, 0x5005)])
+            self.assertEqual(([h[:2] for h in hard], found), (ehard, {}), name)
+            if hard:
+                self.assertEqual(hard[0][3], "jmp target x vs y")
+        R = fake_side({0x5000: "e900000000c3", 0x7000: "c3"}, {"f": 0x5000, "x": 0x7000})
+        hard, found, _ = walk_fake("f", O, [(0x1000, 0x1005)], R, [(0x5000, 0x5006)])
+        self.assertEqual((hard, found), ([], {}))
+
+
+FADE = "fd2_play_palette_fade_to_black"
+
+
+def inline_loop_tail(O: A.Side, fn: str, body):
+    """A rebuild side made from the original for fn, whose single-range body ends with a JMP out
+    of the body to a loop test (CMP; Jcc back to the loop body that falls into the test; the rest
+    up to a RET): the rebuild holds that code in its own range instead, the test and the rest in
+    place of the JMP, then the loop body, then a JMP back to the test. Returns (rebuild side,
+    its range, the original's JMP, the rebuild's JMP back)."""
+    (lo, hi), = body
+    j = linear(O, lo, hi)[-1]
+    assert A.is_ujmp(j) and not lo <= j.target < hi, (fn, j.text)
+    t, test = j.target, []
+    while True:
+        test.append(A.decode(O, t + sum(x.len for x in test)))
+        if test[-1].bytes[0] in A.RET_OPS:
+            break
+    cmp_, jcc = test[0], test[1]
+    assert cmp_.ins.mnemonic == "cmp" and jcc.rel is not None and jcc.len == 2, fn
+    loop = jcc.target
+    assert loop < t
+    body_xs = linear(O, loop, t)
+    assert body_xs[-1].addr + body_xs[-1].len == t, fn
+    new = j.addr + sum(x.len for x in test)              # where the loop body goes
+    end = new + (t - loop) + 5
+    # no fixup field (all 32-bit offsets here) in the moved code or where it is written
+    assert not any(loop - 3 <= s < t or j.addr - 3 <= s < end for s in O.img.fix), fn
+    out = bytearray()
+    for x in test:
+        b = bytearray(x.bytes)
+        if x is jcc:
+            b[1] = (new - (j.addr + len(out) + 2)) & 0xFF
+        out += b
+    for x in body_xs:
+        b = bytearray(x.bytes)
+        if x.rel is not None and not loop <= x.target < t:
+            k, z = x.rel[1]
+            assert z == 4, (fn, x.text)
+            b[k:k + 4] = struct.pack("<i", x.target - (j.addr + len(out) + x.len))
+        out += b
+    back = j.addr + len(out)
+    out += b"\xe9" + struct.pack("<i", j.addr - (back + 5))
+    assert j.addr + len(out) == end
+    img = bytearray(O.img.img)
+    img[j.addr:end] = out
+    return with_image(O, img), (lo, end), j, back
+
+
+class OriginalSideTailMerge(unittest.TestCase):
+    """A JMP on the original's side where the rebuild has the code in place: recorded as a tail
+    merge on side orig, the walk goes on at the JMP target."""
+
+    def test_merge_build_as_original(self):
+        """The --merge-rle build as the original side and the asm build as the rebuild side: the
+        compiler's real tail merge is now on side orig. Each function's layout differences are
+        exactly the merge build's records moved to side orig plus the asm build's records."""
+        rm, ra = A.read_records(REC_MERGE), A.read_records(REC_ASM)
+        M = A.rebuild_side(BUILD["merge"] / "FD2.EXE", BUILD["merge"] / "fd2.map")
+        R = A.rebuild_side(BUILD["asm"] / "FD2.EXE", BUILD["asm"] / "fd2.map")
+        self.assertTrue(any(k[1] == "tailmerge" for k in rm))
+        for i, fn in enumerate(sorted(LIVE["funcs"]), 1):
+            hard, found, _ = A.walk(fn, dict(side=M, entry=M.fns[fn], ranges=[M.win[fn]]),
+                                    dict(side=R, entry=R.fns[fn], ranges=[R.win[fn]]))
+            self.assertEqual(hard, [], fn)
+            self.assertEqual(sorted(found), sorted(
+                {k[:2] + ("orig",) + k[3:] for k in rm if k[0] == fn}
+                | {k for k in ra if k[0] == fn}), fn)
+            print("\n  merge build as original %d/%d %s" % (i, len(LIVE["funcs"]), fn), end="")
+
+    def test_original_jmp_to_loop_test(self):
+        """The original's fd2_play_palette_fade_to_black ends with a JMP out of its body to its
+        loop's test; a rebuild made from the original holds the loop in its own range (test in
+        place of the JMP, loop body after it, a JMP back to the test). One tail merge on each
+        side, nothing else; a changed byte in the moved loop body is a sequence difference."""
+        O = A.orig_side(A.GHIDRA)
+        body = A.orig_bodies(A.GHIDRA, O, [FADE])[FADE]
+        R, rng, j, back = inline_loop_tail(O, FADE, body)
+        e = O.fns[FADE]
+        hard, found, st = A.walk(FADE, dict(side=O, entry=e, ranges=body),
+                                 dict(side=R, entry=e, ranges=[rng]))
+        self.assertEqual(hard, [])
+        self.assertEqual(sorted(found), sorted([
+            (FADE, "tailmerge", "orig", A.soff(j.addr - e), str(j.len), O.syms.name(j.target)),
+            (FADE, "tailmerge", "rebuild", A.soff(back - e), "5", R.syms.name(j.addr))]))
+        self.assertEqual(st["merges"], 2)
+        R.img.img[back - 1] ^= 0x01                      # the moved loop body's last byte
+        hard, _, _ = A.walk(FADE, dict(side=O, entry=e, ranges=body),
+                            dict(side=R, entry=e, ranges=[rng]))
+        self.assertTrue(hard)
+
+
 # ---------------------------------------------------------------- roll call ---------------
 class RollCall(unittest.TestCase):
     @classmethod
@@ -493,6 +748,39 @@ class RollCall(unittest.TestCase):
         self.assertEqual(self.problems(extra_rows=[("main", "not_asm", "t")]), {"main": "STALE"})
         self.assertEqual(self.problems(extra_rows=[("fd2_no_such", "asm", "t")]),
                          {"fd2_no_such": "MISSING"})
+
+    def test_noreturn_missing(self):
+        """A no-return list naming a function the map does not have is a roll-call problem."""
+        p = TEST / "nr_missing.tsv"
+        p.write_text("func\treason\nfd2_no_such\tt\n", encoding="utf-8", newline="\n")
+        r = gate(TEST / "prod" / "out", A.RECORDS, A.FUNCTIONS, "nr_missing", noreturn=p)
+        self.assertFalse(r.passed)
+        self.assertEqual({f: w.split(":")[0] for f, w in r.rollcall},
+                         {"fd2_no_such": "NORETURN-MISSING"})
+
+    def test_noreturn_list_reaches_the_walk(self):
+        """The gate passes the no-return list to the walk: a C game function (so COMPILED-C,
+        walked anyway) whose PUSH imm is the same on both sides, then CALL __CHK on both. With
+        __CHK in the list the walk ends there (2 pairs, 1 no-return call); without it, it goes
+        on."""
+        O, R = A.orig_side(A.GHIDRA), self.R
+        chk = R.fns[A.CHK]
+        f = next(f for f, a in sorted(R.fns.items())
+                 if A.is_game_function(f) and f in O.fns and A.stack_probed(R, a, chk)
+                 and R.img.img[a:a + 5] == O.img.img[O.fns[f]:O.fns[f] + 5]
+                 and O.syms.name(A.decode(O, O.fns[f] + 5).target or 0) == A.CHK
+                 and A.decode(R, a + 5).target == chk)
+        fl = write_functions(TEST / "functions_one.tsv", [(f, "asm", "test: walk a C function")])
+        p = TEST / "nr_chk.tsv"
+        p.write_text("func\treason\n%s\ttest\n" % A.CHK, encoding="utf-8", newline="\n")
+        out = TEST / "prod" / "out"
+        st = gate(out, A.RECORDS, fl, "nr_none").funcs[f]["stats"]
+        self.assertEqual(st["noreturn"], 0)
+        self.assertGreater(st["pairs"], 2)
+        r = gate(out, A.RECORDS, fl, "nr_chk", noreturn=p)
+        self.assertEqual([g for g, _ in r.rollcall], [f])                 # COMPILED-C only
+        self.assertEqual((r.funcs[f]["stats"]["pairs"], r.funcs[f]["stats"]["noreturn"]),
+                         (2, 1))
 
     def test_no_walk_needs_no_ghidra(self):
         r = gate(TEST / "prod" / "out", A.RECORDS, A.FUNCTIONS, "noghidra",
