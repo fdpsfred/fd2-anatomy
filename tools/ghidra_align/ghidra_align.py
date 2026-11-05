@@ -579,7 +579,8 @@ def read_record(path: Path, cols: list[str], errs: list[str]) -> list[dict]:
     if not path.is_file():
         errs.append(f"{name}: missing")
         return []
-    lines = path.read_text(encoding="utf-8").split("\n")
+    # a Windows checkout may give the committed record CRLF line ends
+    lines = path.read_text(encoding="utf-8").replace("\r\n", "\n").split("\n")
     if lines[-1] == "":
         lines.pop()
     if not lines or lines[0].split("\t") != cols:

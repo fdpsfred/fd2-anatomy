@@ -440,6 +440,14 @@ class Injected(unittest.TestCase):
         self.write_records([[i, F, "CALL_RETURN", "kept: shows the tail call", i, "agent"]], [])
         self.assertEqual(self.kinds(), [])
 
+    def test_record_with_crlf_line_ends(self):
+        i = self.add_override()
+        self.write_records([[i, F, "CALL_RETURN", "kept", i, "agent"]], [])
+        for name in ("flow_overrides.tsv", "no_src.tsv"):
+            p = self.rec / name
+            p.write_bytes(p.read_bytes().replace(b"\n", b"\r\n"))
+        self.assertEqual(self.kinds(), [])
+
     def test_record_wrong_override_type(self):
         i = self.add_override()
         self.write_records([[i, F, "BRANCH", "r", i, "agent"]], [])
