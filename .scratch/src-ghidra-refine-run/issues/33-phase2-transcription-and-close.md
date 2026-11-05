@@ -22,3 +22,4 @@ Blocked by: 32
 ## Comments
 
 - 來自實作票 08（`target` 識別字檢查的寫法）：點名腳本把 `target` 中以反引號標出的部分當成 src/ 寫法，只檢查其中的識別字存在於 src/ 的 header（C 關鍵字與 `offsetof` 除外）；反引號外的文字是中性寫法，不檢查。轉錄腳本要把正式名稱寫在反引號內，檢查才會涵蓋；要求整筆都已轉成 src/ 寫法的點名選項列在本票的驗收條件。
+- 第 23 張交接：英文檢查是 `python tools/english_check/english_check.py`（規則與輸出見 `tools/english_check/_index.md`），目前只輸出全 repo 的結果，沒有依範圍篩選。本票的完成條件「英文檢查（header 與資料）零待處理」要先定義範圍：src/ 依 `segments.tsv` 的 `where`（header 檔案與資料定義所在的檔案行）、Ghidra 依 `kind` 與 `where`（型別、欄位、enum、`data_fd2_` 資料位址上的註解與名稱）；需要時在 `tools/english_check/` 加上範圍選項並附測試。

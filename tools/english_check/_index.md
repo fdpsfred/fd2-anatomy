@@ -1,0 +1,97 @@
+# english_check — 英文檢查
+
+英文規定的可執行關卡（[規劃票 10](../../.scratch/src-ghidra-refine/issues/10-execution-orchestration.md) 第 8 節）：src/ 與 Ghidra 一律英文，唯一例外是註解中的遊戲名詞寫中文原名。腳本列出 src/ 與 Ghidra 中每一段 CJK 文字，位在註解中、整段等於 [`assets/proper_nouns.md`](../../assets/proper_nouns.md) 某個中文名的放行，src/ 的字串與字元常數另列，其餘列為待處理，交判斷者改成英文，或提補充請求把漏收的遊戲名詞加進對照表。腳本只列出與比對，不改 src/、Ghidra 或對照表；拼音等用英文字母寫的非英文抓不到，由靜態 review 負責。
+
+| 檔案 | 內容 |
+| --- | --- |
+| `TextFacts.java` | Ghidra script：列出 FD2.LE 中每一筆使用者可編輯的文字（見下表）；只讀不改 |
+| `english_check.py` | 讀對照表、掃描 src/、執行上述 script、切出 CJK 段落並判定，寫出報告；有待處理或讀不了的檔案就以 exit 1 結束 |
+| `test_english_check.py` | 對執行中的 Ghidra 實跑的測試 |
+
+## 執行
+
+需要 Ghidra 開著 FD2.LE，Ghidra MCP 在 127.0.0.1:8089 服務。
+
+```
+python tools/english_check/english_check.py              # 輸出到 workspace/english_check/
+python tools/english_check/english_check.py --list       # 另外印出每一段待處理
+python tools/english_check/english_check.py --out DIR    # 輸出到 workspace/ 底下的其他目錄（相對路徑以 repo 根目錄為準）
+```
+
+每次執行先清空輸出目錄，再讓 Ghidra 重新收集，不沿用暫存區任何既有資料；輸出目錄必須在 `workspace/` 底下，否則拋例外。經 HTTP 呼叫 `run_ghidra_script`，回應的 `Program:` 行不是 FD2.LE、或 script 沒有印出 `texts=` 完成行，都拋例外。印出的摘要是兩邊各自的段落數、放行數、字串常數數、待處理數（與不同文字數），以及待處理依種類的筆數；`--list` 印出的每一行是 `side where kind line segment inner context`。
+
+## 判定規則
+
+- **CJK 文字**：CJK 標點與符號、平假名、片假名、注音、諺文、CJK 部首、CJK 統一表意文字（含擴充 A 與輔助平面）、相容表意文字與相容形式、全形與半形字元。其他非 ASCII 字元（`—`、`→`、`×`、`±` 等）不算。範圍不只中文，是因為日文、韓文同樣違反英文規定，而靜態 review 只負責英文字母寫成的非英文。
+- **段落**：連續的 CJK 字元整段算一段，所以「「北山道」」、「索爾、哈諾」、「武者凱麗」各是一段。
+- **判定**（`status`）：
+
+  | status | 條件 |
+  | --- | --- |
+  | `ok` | 段落在註解中，而且整段完全等於對照表某列的「中文名」欄 |
+  | `literal` | 段落在 src/ 的字串或字元常數中：這是遊戲資料，不在英文規定的範圍（規定的範圍是註解、識別字與型別名），改動會改變程式行為；只列出，不算待處理 |
+  | `pending` | 其他全部 |
+
+- **註解才有例外**：規定只讓註解中的遊戲名詞寫中文原名，識別字中的專有名詞要用對照表的識別字。所以名稱、型別、欄位、標籤等識別字中的中文即使對得到對照表也是待處理，`match` 欄列出對到的列，指出該用哪個識別字。算註解的 kind：src/ 的 `comment`；Ghidra 的 `comment:*`、以 `-comment` 結尾的各種註解、`type-description`、`bookmark`。
+- **夾著標點或連寫**：夾著全形引號、頓號或連寫兩個名詞都不放行，判斷者改成英文標點或在名詞之間加空白。待處理段落以 CJK 標點（CJK 標點與符號、相容形式、全形字元中非英數的部分）切開後，對得到名稱的片段列在 `inner` 欄，讓判斷者分辨「只需要改標點」與「名詞沒有收錄」。
+- **對照表**：讀 `assets/proper_nouns.md` 中每個表頭含「中文名」的 Markdown 表格。依 `GLOSSARY.md`「空槽」，識別字為 `UNUSED_xx` 的列沒有中文名，其「中文名」欄的「（空白）」是標記，不算名稱；「？？？」（職業 0x1A）、「11」「22」（道具 0x7D、0x7E）是名稱頁的實際字串，照收（「11」「22」不是 CJK 文字，不會成為段落）。欄數與表頭不符、中文名空白、找不到任何表格都拋例外。
+
+## src/ 這一邊
+
+掃描 `src/` 底下的每個檔案（不只進版控的，讓改寫中的新檔也受檢查；誤放的備份檔或非 UTF-8 檔也會讓關卡失敗，正是要它移走）。檔案必須是 UTF-8，否則列為錯誤；CRLF 視同 LF。`.c`、`.h` 先依 C 的第 2 轉譯階段接起反斜線加換行，再用簡易 C lexer 標出每段所在的區域：
+
+| kind | 區域 |
+| --- | --- |
+| `comment` | `/* */` 與 `//` 註解（接行之後，`//` 註解可能延續到下一行，`/` 加接行加 `*` 也是註解開頭） |
+| `string`／`char` | 字串與字元常數（處理反斜線跳脫，遇到換行即結束） |
+| `code` | 其他 |
+
+其他副檔名的檔案整份是 `text`。位置寫成原始檔的 `檔案:行:欄`，欄以字元（code point）計、從 1 起算。lexer 不處理前置處理器：`#if 0` 區塊或 `#error` 內文中單獨的引號會被當成字串開頭（這種寫法在 C 中本身就不是合法的 token）。
+
+## Ghidra 這一邊
+
+`TextFacts.java` 寫出 `texts.tsv`（`kind where text`）。`kind` 與收集的範圍：
+
+| kind | where | 內容 |
+| --- | --- | --- |
+| `comment:<類型>` | 位址 | PRE、POST、EOL、PLATE、REPEATABLE 註解 |
+| `symbol:<SymbolType>` | 位址 | 來源不是 DEFAULT 的每個符號名稱（函式、標籤、namespace 等；DEFAULT 名稱由位址產生，參數與區域變數另列） |
+| `param`／`local` | 函式入口與名稱 | 函式資料庫中的參數與區域變數名稱 |
+| `param-comment`／`local-comment` | 同上加變數名 | 變數的註解 |
+| `tag`／`tag-comment` | tag 名稱 | function tag |
+| `category` | 上層 category 路徑 | 資料型別 category 名稱 |
+| `type`／`type-description` | category 路徑／型別路徑 | 指標與陣列以外每個資料型別的名稱與說明（指標、陣列的名稱只是重複被指的型別） |
+| `field`／`field-comment` | 型別路徑加 `+0x位移`（union 為 `#序號`） | struct、union 已定義欄位的名稱與註解 |
+| `enum-member`／`enum-member-comment` | enum 路徑 | enum 成員名稱與註解 |
+| `funcdef-param`／`funcdef-param-comment` | function definition 路徑加 `#序號` | 參數名稱與註解 |
+| `equate` | 值 | equate 名稱 |
+| `bookmark-category`／`bookmark` | 位址與 bookmark 類型 | bookmark 的分類與註解 |
+| `block`／`block-comment` | 起點位址 | memory block 名稱與註解 |
+| `tree` | `-` | program tree 名稱 |
+| `tree-group`／`tree-group-comment` | tree 名稱、`:`、上層 module 的路徑（根為 `/`；註解另加名稱） | 每個 program tree 的每個 module 與 fragment（從不只一條路徑到達的寫多次） |
+
+多行文字逐行切段，`line` 是段落在該筆文字內的行號（從 1 起算）。LE loader 產生的 fixup 標籤、註解與型別一樣收集（內容全是 ASCII，不影響結果）。反編譯結果中的自動名稱不在資料庫，也不會有 CJK 文字，不收集。
+
+## 輸出（`workspace/english_check/`）
+
+全部是 UTF-8、LF、tab 分隔，第一行是欄名，文字欄的 `\`、tab、換行跳脫成 `\\`、`\t`、`\n`、`\r`。同一個 Ghidra 狀態重複執行逐 byte 相同。
+
+| 檔案 | 內容 |
+| --- | --- |
+| `ghidra/texts.tsv` | `TextFacts.java` 的輸出，依 `kind`、`where`、`text` 排序 |
+| `segments.tsv` | 每一段：`side`（`src`／`ghidra`）、`where`、`kind`、`line`（src/ 是檔案行號，Ghidra 是文字內的行號）、`segment`、`status`（`ok`／`literal`／`pending`）、`match`（整段對到的對照表列，如 `章節 0x01; 地名與組織`）、`inner`（只有待處理才有：標點之間對到的名稱，如 `羅德鎮 (章節 0x01; 地名與組織)`，多個以 ` / ` 連接）、`context`（段落所在的整行，去掉前後空白） |
+| `pending.tsv` | `segments.tsv` 中 `status` 為 `pending` 的列 |
+
+## 測試
+
+```
+python tools/english_check/test_english_check.py
+```
+
+需要 Ghidra 開著 FD2.LE。輸出寫到 `workspace/english_check/test/`，每次先清空，只讀自己剛寫入的資料：
+
+- 對照表：讀到的名稱筆數等於各節「共 N 筆」的總和減去 `UNUSED_xx` 列數；已知的名稱與對到的列（含同時是章節副標與地名的「羅德鎮」、「？？？」、「11」）；「（空白）」不算名稱；欄數錯誤、中文名空白、沒有表格會拋例外；CRLF 換行與沒有 id 欄的地名表。
+- 段落切分：名稱之間的英文、全形引號與頓號、片假名、全形英數、諺文、注音、輔助平面字元，以及不算 CJK 的破折號、箭頭、乘號等。
+- src/ 掃描：小檔案上各區域的位置與 kind（多行與單行註解、反斜線延續的 `//` 註解、含跳脫引號與 `/*` 的字串、`'"'` 字元常數、字串中的 `//`、程式碼、`.h` 與其他副檔名）、CRLF 下的行欄號與 context；接行（兩個反斜線加換行時最後一個仍接行、被接行拆開的 `/*`、被接行拆開的字串）；非 UTF-8 檔案列為錯誤。真實 src/：每段的 `檔案:行:欄` 確實指到該段文字，每個檔案的段落與 kind 和另一套以單一正規式寫成的 lexer 逐段相同。
+- Ghidra 收集：同一狀態收集兩次逐 byte 相同、UTF-8、只有 LF、依 UTF-16 順序排序、印出的各 kind 筆數與檔案相同、沒有空文字；`texts.tsv` 的跳脫還原，空檔、表頭錯、欄數錯、單獨的反斜線、未知的跳脫都拋例外（訊息帶行號）；輸出目錄在 `workspace/` 以外會拋例外，相對路徑不論目前目錄都以 repo 為準。每個 program tree 都有根 module，預設 tree 有每個 memory block 同名的 fragment。與 `ghidra_snapshot/` 交叉比對：註解（排除 fixup 註解後）逐筆全文相同，fixup 註解數等於 `program.txt` 的排除筆數；標籤（排除 fixup 標籤後）的位址、種類、名稱逐一相同；函式入口逐一相同；快照列出的具名區域變數都有收集；快照的型別都有收集，快照列出的型別的具名欄位（位移與名稱）與 enum 成員雙向相同，型別說明筆數相同；bookmark 筆數相同；快照全部文字檔中的 CJK 段落與收集結果的段落多重集合相同。
+- 判定與報告：整段對到才放行（連寫的名詞、加了引號、只有部分字都不放行）、多個對到的列以 `; ` 連接、`inner` 列出標點之間的名稱；同一個名稱在每一種註解 kind 放行，在每一種識別字 kind（含 src/ 的程式碼與其他副檔名）待處理但 `match` 仍列出對到的列，在字串與字元常數為 `literal`；Ghidra 多行文字的行號與 context；真實執行的 `pending.tsv` 等於 `segments.tsv` 的待處理列、兩邊段落數等於直接掃描的結果、每一列的 `ok` 都在註解 kind 且有 `match`、`literal` 恰好是 src/ 的字串與字元常數、`inner` 只出現在待處理列、exit 狀態與有無待處理一致；小型輸入上全部放行時 exit 0、有待處理或非 UTF-8 檔案時 exit 1；輸出目錄在 `workspace/` 以外會拋例外。
