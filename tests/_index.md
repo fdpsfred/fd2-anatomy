@@ -25,7 +25,7 @@ framebuffer + 遊戲狀態，對照 golden 與 KB 推導的期望值。這是行
 （`battle/`），是整局差分的起點。詳見 `tests/saves/_index.md`。整局差分（`tools/wgd/`）長期留存的按鍵排程在
 `tests/wgd/`，詳見 `tests/wgd/_index.md`。函式級模擬差分（`tools/emu/`）的驗收規格在 `tests/emu/`，詳見
 `tests/emu/_index.md`。逐次呼叫計數（`tools/timing/`）的驗收規格在 `tests/timing/`，詳見
-`tests/timing/_index.md`。組語逐條比對關卡（`tools/asm_align/`）的判斷者紀錄（函式名單與版面差異例外紀錄）在
+`tests/timing/_index.md`。手寫組語 C 版的輸入輸出差分（`tools/func_io/`）的驗收規格在 `tests/func_io/`，詳見 `tests/func_io/_index.md`。組語逐條比對關卡（`tools/asm_align/`）的判斷者紀錄（函式名單與版面差異例外紀錄）在
 `tests/asm_align/`，詳見 `tests/asm_align/_index.md`。
 
 ## 二、凍結 logic regression net（純計算地基）

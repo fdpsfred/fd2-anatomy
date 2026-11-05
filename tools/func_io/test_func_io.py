@@ -1,0 +1,483 @@
+"""Tests for the input/output differential: func_io.py and FuncIo.java.
+
+    python tools/func_io/test_func_io.py
+
+Needs DOSBox-X, Watcom, LLVM (the key injector) and the live Ghidra with FD2.LE open. Every run
+builds the rebuild from src/ and the hand-assembly and portable-C builds (tools/src_ghidra_refine/
+proto_asmalign_build.py asm / c) and snaps CH02 on the original and on the three builds into an emptied
+workspace/func_io/test/; nothing is assumed to exist there.
+
+What the tools produce is checked against data they do not use: the emulator against
+hand-assembled code whose effects are known (hashes computed here), the copied inputs against the
+emulator's own hash of the bytes behind each logged pointer (CallCount.java), the static names
+against tools/asm_align's map reader, the input checks against the snapshots' own bytes, and the
+compare against records and inputs it must reject.
+"""
+from __future__ import annotations
+
+import gzip
+import shutil
+import struct
+import sys
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[1]
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(REPO / "tools" / "asm_align"))
+import func_io as F  # noqa: E402
+import asm_align  # noqa: E402
+
+T, E = F.T, F.E
+TEST = REPO / "workspace" / "func_io" / "test"
+SNAP = TEST / "snap"
+CH = 2
+SIDES = ["orig", "c", "asm", "rebuild"]
+LIVE = {}
+SPECS = [p for p in sorted((REPO / "tests" / "func_io").glob("*.md")) if p.name != "_index.md"]
+
+
+def setUpModule():
+    shutil.rmtree(TEST, ignore_errors=True)
+    TEST.mkdir(parents=True)
+    failed = T.snap([CH], SIDES, jobs=3, snap_dir=SNAP)
+    if failed:
+        raise RuntimeError("snap failed: %s" % failed)
+    stored = {s: T.stored_side(s, SNAP) for s in SIDES}
+    syms = T.side_symbols(stored, TEST)
+    LIVE["stored"] = stored
+    LIVE["snaps"] = {s: T.Snap(s, "range", CH, stored[s][0], syms[s], SNAP) for s in SIDES}
+
+
+def side(name: str, spec: F.Spec) -> F.Side:
+    st = LIVE["stored"][name]
+    return F.Side(name, LIVE["snaps"][name], F.map_statics(st[1], st[0]), spec)
+
+
+def fnv(data: bytes) -> str:
+    h = 0xcbf29ce484222325
+    for b in data:
+        h = ((h ^ b) * 0x100000001b3) & 0xFFFFFFFFFFFFFFFF
+    return "%016x" % h
+
+
+def content_hash(data: bytes) -> str:
+    """FuncIo.java's buffer hash, computed here from the whole buffer: FNV-1a over (offset LE32,
+    value) of every nonzero byte."""
+    h = 0xcbf29ce484222325
+    for off, b in enumerate(data):
+        if b:
+            for x in struct.pack("<I", off) + bytes([b]):
+                h = ((h ^ x) * 0x100000001b3) & 0xFFFFFFFFFFFFFFFF
+    return "%016x" % h
+
+
+# --- the emulator on hand-assembled code -----------------------------------------------------
+
+CODE = 0x200000
+ESP = 0x100000
+DATA = 0x300000
+BUF0 = F.buf_addr(0)
+BUF1 = F.buf_addr(1)
+
+# copy(src, dst, n): rep movsb, EBX clobbered, returns 0x1234
+COPY = (b"\x8B\x74\x24\x04\x8B\x7C\x24\x08\x8B\x4C\x24\x0C\xF3\xA4"
+        b"\xBB\x55\x00\x00\x00\xB8\x34\x12\x00\x00\xC3")
+# touch(): al = [DATA]; [DATA+0x10] = al; ret 8
+TOUCH = b"\xA0" + struct.pack("<I", DATA) + b"\xA2" + struct.pack("<I", DATA + 0x10) + b"\xC2\x08\x00"
+# readback(): eax = [DATA+0x10]; ret
+READBACK = b"\xA1" + struct.pack("<I", DATA + 0x10) + b"\xC3"
+PUSHER = b"\x6A\x77\x58\xC3"                  # push 0x77; pop eax; ret
+STALE = b"\x8B\x44\x24\xFC\xC3"               # mov eax,[esp-4]; ret
+SWI = b"\xCD\x21\xC3"                         # int 21h
+SPIN = b"\xEB\xFE"                            # jmp $
+FUNCS = {"copy": COPY, "touch": TOUCH, "readback": READBACK, "pusher": PUSHER, "stale": STALE,
+         "swi": SWI, "spin": SPIN}
+
+
+def synth_ram() -> Path:
+    d = TEST / "synthetic"
+    d.mkdir(parents=True, exist_ok=True)
+    p = d / "synth.ram.gz"
+    if not p.exists():
+        ram = bytearray(T.RAM_SIZE)
+        for i, code in enumerate(FUNCS.values()):
+            ram[CODE + 0x100 * i:CODE + 0x100 * i + len(code)] = code
+        ram[DATA] = 0x5A
+        with gzip.open(p, "wb") as f:
+            f.write(bytes(ram))
+    return p
+
+
+def entry(name: str) -> int:
+    return CODE + 0x100 * list(FUNCS).index(name)
+
+
+def run_synth(name: str, cases: list, maxsteps: int = 100000) -> dict:
+    """cases: [(case name, [directive lines])]; returns func_io.read_output of FuncIo.java."""
+    d = TEST / "synthetic"
+    out, job = d / (name + ".tsv"), d / (name + ".job")
+    lines = ["ram %s" % synth_ram().as_posix(), "out %s" % out.as_posix(), "esp %x" % ESP,
+             "maxsteps %d" % maxsteps, "norecord %x %x" % (ESP - 0x1000, ESP + 0x100),
+             "norecord %x %x" % (CODE, CODE + 0x10000)]
+    for cname, body in cases:
+        lines.append("case %s" % cname)
+        lines += body
+    job.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    console = E.post_script(HERE / "FuncIo.java", job.as_posix())
+    assert "FuncIo cases=" in console, console[-500:]
+    return F.read_output(out)
+
+
+class EmulatorTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        src = bytes(range(256)) * 2
+        p = TEST / "synthetic" / "src.bin"
+        synth_ram()
+        p.write_bytes(src)
+        cls.src = src
+        cls.rec = run_synth("main", [
+            ("copy", ["hash %x %x" % (BUF1, F.BUF_STRIDE), "load %x %s" % (BUF0, p.as_posix()),
+                      "call %x %x,%x,%x" % (entry("copy"), BUF0, BUF1, 0x100)]),
+            ("past", ["hash %x %x" % (BUF1, F.BUF_STRIDE), "load %x %s" % (BUF0, p.as_posix()),
+                      "call %x %x,%x,%x" % (entry("copy"), BUF0, BUF1, 0x210)]),
+            ("zeroin", ["input %x %x" % (BUF0, 0x1000),
+                        "call %x %x,%x,%x" % (entry("copy"), BUF0, BUF1, 0x300)]),
+            ("touch", ["call %x 1,2" % entry("touch"), "peek %x 1 out" % (DATA + 0x10),
+                       "call %x -" % entry("readback")]),
+            ("independent", ["call %x -" % entry("readback")]),
+            ("push", ["call %x -" % entry("pusher")]),
+            ("stale", ["call %x -" % entry("stale")]),
+            ("swi", ["call %x -" % entry("swi"), "call %x -" % entry("readback")]),
+            ("spin", ["call %x -" % entry("spin")]),
+        ], maxsteps=1000)
+
+    def test_copy(self):
+        c = self.rec["copy"]["calls"]
+        self.assertEqual(len(c), 1)
+        c = c[0]
+        self.assertEqual((c["status"], c["eax"], c["esp"], c["steps"]), ("ok", 0x1234, 4, 7 + 0x100))
+        # EBX clobbered, ESI / EDI left past the copy, EBP kept
+        self.assertEqual(c["saved"], [0x55, BUF0 + 0x100, BUF1 + 0x100, F.SAVED_IN[3]])
+        self.assertEqual(c["hashes"], [content_hash(self.src[:0x100] + bytes(F.BUF_STRIDE - 0x100))])
+        # the zero bytes of the source (offset 0, 0x100) count only as absent: one byte moved
+        # gives another hash
+        self.assertNotEqual(content_hash(bytes([0, 1])), content_hash(bytes([1, 0])))
+        self.assertEqual(self.rec["copy"]["P"], (0, None))
+        self.assertEqual((self.rec["copy"]["W"], self.rec["copy"]["R"]), ({}, {}))
+
+    def test_reads_past_the_input(self):
+        # 0x200 bytes loaded, 0x210 read: 0x10 not provided, from BUF0 + 0x200
+        self.assertEqual(self.rec["past"]["P"], (0x10, BUF0 + 0x200))
+        # an input range counts as provided
+        self.assertEqual(self.rec["zeroin"]["P"], (0, None))
+
+    def test_ram_reads_writes_and_peek(self):
+        r = self.rec["touch"]
+        self.assertEqual([(c["status"], c["esp"]) for c in r["calls"]], [("ok", 12), ("ok", 4)])
+        # the later call reads 4 bytes: the one the case wrote is no live-in, the other 3 are
+        self.assertEqual(r["R"], {DATA: 0x5A, DATA + 0x11: 0, DATA + 0x12: 0, DATA + 0x13: 0})
+        self.assertEqual(r["W"], {DATA + 0x10: 0x5A})
+        self.assertEqual(r["G"], {"out": "5a"})
+        self.assertEqual(r["calls"][1]["eax"], 0x5A)
+
+    def test_cases_are_independent(self):
+        # the previous case's RAM write and stack write are undone
+        self.assertEqual(self.rec["independent"]["calls"][0]["eax"], 0)
+        self.assertEqual(self.rec["independent"]["R"], {DATA + 0x10 + k: 0 for k in range(4)})
+        self.assertEqual(self.rec["push"]["calls"][0]["eax"], 0x77)
+        self.assertEqual(self.rec["stale"]["calls"][0]["eax"], 0)
+
+    def test_stops(self):
+        s = self.rec["swi"]["calls"]
+        self.assertEqual(len(s), 1)          # the case stops at the first call that is not ok
+        self.assertTrue(s[0]["status"].startswith("swi@"), s[0]["status"])
+        self.assertTrue(self.rec["spin"]["calls"][0]["status"].startswith("maxsteps@"))
+
+
+# --- spec ------------------------------------------------------------------------------------
+
+def spec_text(body: str) -> str:
+    return "```funcio\n%s\n```\n" % body
+
+
+class SpecTest(unittest.TestCase):
+    def test_specs_parse(self):
+        self.assertTrue(SPECS)
+        for p in SPECS:
+            F.parse_spec(p.read_text(encoding="utf-8"), str(p))
+
+    def test_bad_specs(self):
+        ok = "snapshot range 2\ncase a\nbuf 0 zero\ncall f buf0 4"
+        F.parse_spec(spec_text(ok), "ok")
+        bad = [
+            "case a\nbuf 0 zero\ncall f buf0",                      # no snapshot
+            "snapshot busy 2\ncase a\ncall f 1",                    # unknown state
+            "snapshot range 2-3\ncase a\ncall f 1",                 # two chapters
+            "snapshot range 2\nsnapshot idle 2\ncase a\ncall f 1",  # two snapshots
+            "snapshot range 2",                                     # no cases
+            "snapshot range 2\ncase a\nbuf 0 zero",                 # a case that calls nothing
+            "snapshot range 2\ncase a\ncall f buf1",                # undeclared buffer
+            "snapshot range 2\ncase a\ncall f &data_fd2_x",         # a side-specific argument
+            "snapshot range 2\ncase a\ncase a\ncall f 1",           # duplicate case
+            "snapshot range 2\ncase a\nbuf 0 zero\nbuf 0 zero\ncall f buf0",
+            "snapshot range 2\ncase a\nbuf 0 snap 0 &x\ncall f buf0",
+            "snapshot range 2\ncall f 1",                           # call outside a case
+            "snapshot range 2\nlog g 0",                            # log without from
+            "snapshot range 2\nfrom f value",                       # from without log
+            "snapshot range 2\nlog g 0\nfrom f valu",               # bad argument spec
+            "snapshot range 2\nlog g 0\nfrom f copy:0",
+            "snapshot range 2\nlog g 0\nfrom f value\nfrom f value",
+            "snapshot range 2\nlog g 0\nfrom f zero\nvary f 0 1",   # vary a buffer argument
+            "snapshot range 2\nlog g 0\nfrom f value\nvary f 1 1",  # vary past the arguments
+            "snapshot range 2\nlog g 0\nfrom f value\nvary h 0 1",  # vary without from
+            "snapshot range 2\ncase a\ncall f 1\nreturns f 12",
+            "snapshot range 2\ncase a\ncall f 1\nreturns f void\nreturns f value",
+            "snapshot range 2\ncase a\ncall f 1\npointer x",
+            "snapshot range 2\ncase a\ncall f 1\nglobal x 0",
+            "snapshot range 2\ncase a\ncall f 1\nfrobnicate",
+        ]
+        for b in bad:
+            with self.assertRaises(ValueError, msg=b):
+                F.parse_spec(spec_text(b), "bad")
+
+    def test_call_args(self):
+        self.assertEqual(F.call_arg("buf2+0x10"), T.RAM_SIZE + 2 * T.BUF_STRIDE + 0x10)
+        self.assertEqual(F.call_arg("64000"), 64000)
+        s = F.parse_spec(spec_text("snapshot range 2\npointer t+8 3\ncase a\ncall f 1"), "p")
+        self.assertEqual(s.pointers, {("t", 8), ("t", 12), ("t", 16)})
+
+
+# --- cases from the original's frame -----------------------------------------------------------
+
+class CaseTest(unittest.TestCase):
+    def test_copied_inputs_are_the_bytes_behind_the_pointers(self):
+        spec = F.parse_spec((REPO / "tests" / "func_io" / "battle_frame_blits.md").read_text(encoding="utf-8"), "blits")
+        snap = LIVE["snaps"]["orig"]
+        out = TEST / "cases"
+        shutil.rmtree(out, ignore_errors=True)
+        out.mkdir(parents=True)
+        cases = F.build_cases(spec, snap, out)
+        # the emulator's own hash of the 0x400 bytes behind every logged source pointer
+        tspec = T.Spec(snapshots=[spec.snapshot], steps=[("call", fn, a) for fn, a in spec.logs],
+                       tracks={x.fn: ["arg0:h0x400", "arg0:v"] for x in spec.froms})
+        n, renders = T.write_job(tspec, snap, out / "h.tsv", out / "h.job")
+        E.post_script(T.HERE / "CallCount.java", (out / "h.job").as_posix())
+        log = T.read_output(out / "h.tsv", snap, renders)
+        hashes = {}
+        for c in log["calls"]:
+            h, v = c["fp"].split(",")
+            hashes[(c["fn"], int(v, 16))] = h.lstrip("#")
+        logged = F.logged_calls(spec, snap, out)
+        checked = 0
+        for x in spec.froms:
+            self.assertTrue(logged[x.fn], x.fn)
+            for vals in logged[x.fn]:
+                data = F.snap_bytes(snap, vals[0], 0x400, x.fn)
+                self.assertEqual(fnv(data), hashes[(x.fn, vals[0])], x.fn)
+                checked += 1
+        self.assertEqual(checked, len(log["calls"]))
+        # every case's source buffer is the copy behind one logged pointer, and no two cases are alike
+        copies = {fn: {F.snap_bytes(snap, v[0], 0x10000, fn) for v in vs} for fn, vs in logged.items()}
+        by_fn = {}
+        for c in cases:
+            by_fn.setdefault(c.fn, []).append(c)
+            call = c.steps[-1]
+            self.assertEqual(call[0], "call")
+            self.assertEqual(call[2][0], F.buf_addr(0))
+            kind, data = c.bufs[0]
+            self.assertEqual(kind, "data")
+            self.assertIn(data, copies[c.fn])
+        self.assertEqual(len({c.name for c in cases}), len(cases))
+        # each RLE sprite runs in its logged mode and in the two varied ones
+        rle = by_fn["fd2_rle_blit_sprite"]
+        base = [c for c in rle if ":" not in c.name]
+        self.assertEqual(len(rle), 3 * len(base))
+        self.assertEqual({c.steps[-1][2][5] for c in rle} - {v[5] for v in logged["fd2_rle_blit_sprite"]},
+                         {v for _, v in spec.varies["fd2_rle_blit_sprite"]})
+
+    def test_statics_against_asm_align(self):
+        exe, mp = LIVE["stored"]["rebuild"]
+        mine = F.map_statics(mp, exe)
+        names = {n for _, _, n in mine}
+        self.assertIn("g_ani_cursor", names)
+        # tools/asm_align reads every map symbol, statics included; every static found here is
+        # one of its names at the same address
+        syms = asm_align.rebuild_side(exe, mp).syms
+        for a, _, n in mine:
+            self.assertIn(n, syms.by_addr.get(a, set()), n)
+        self.assertGreater(len(mine), 1)
+        s = side("rebuild", F.Spec())
+        a = next(a for a, _, n in mine if n == "g_ani_cursor")
+        lin = s.snap.layout.to_linear(a)
+        self.assertEqual(s.classify(lin), ("other", "static:g_ani_cursor", 0))
+        self.assertEqual(s.classify(lin + 3), ("other", "static:g_ani_cursor", 3))
+
+
+# --- compare rules ---------------------------------------------------------------------------
+
+def rec(**kw) -> dict:
+    call = {"status": "ok", "eax": 0, "saved": list(F.SAVED_IN), "esp": 4, "steps": 10,
+            "hashes": ["aa"]}
+    call.update(kw.pop("call", {}))
+    r = {"calls": [call], "W": {}, "R": {}, "P": (0, None), "G": {}}
+    r.update(kw)
+    return r
+
+
+class CompareTest(unittest.TestCase):
+    def setUp(self):
+        self.spec = F.Spec(returns={"f": 32, "v": 0})
+        self.a, self.b = side("orig", self.spec), side("rebuild", self.spec)
+        self.case = F.Case("x", "f", {0: ("zero", b"")}, [("call", "f", [F.buf_addr(0)])])
+
+    def cmp(self, ra, rb, case=None):
+        return F.compare_case(case or self.case, self.spec, self.a, self.b, ra, rb)
+
+    def glin(self, s, name, off=0):
+        return s.snap.lin(name) + off
+
+    def test_same_and_fields(self):
+        r = self.cmp(rec(), rec(call={"steps": 99}))
+        self.assertTrue(r["same"], r)                   # the instruction count is not compared
+        self.assertEqual(r["steps"], [[10], [99]])
+        r = self.cmp(rec(call={"eax": 1}), rec(call={"eax": 2}))
+        self.assertEqual(r["diffs"], [("call0.eax", "1", "2")])
+        void = F.Case("x", "v", {0: ("zero", b"")}, [("call", "v", [0])])
+        self.assertTrue(self.cmp(rec(call={"eax": 1}), rec(call={"eax": 2}), void)["same"])
+        r = self.cmp(rec(call={"saved": [1] + list(F.SAVED_IN[1:])}), rec())
+        self.assertEqual(r["diffs"], [("call0.EBX", "1", "kept")])
+        r = self.cmp(rec(call={"hashes": ["bb"], "esp": 12}), rec())
+        self.assertEqual([d[0] for d in r["diffs"]], ["call0.buf0", "call0.esp"])
+        r = self.cmp(rec(G={"g": "01"}), rec(G={"g": "02"}))
+        self.assertEqual(r["diffs"], [("global:g", "01", "02")])
+
+    def test_writes_by_name(self):
+        n = "data_fd2_shared_rng_seed"
+        ra = rec(W={self.glin(self.a, n): 7})
+        self.assertTrue(self.cmp(ra, rec(W={self.glin(self.b, n): 7}))["same"])
+        r = self.cmp(ra, rec(W={self.glin(self.b, n): 8}))
+        self.assertEqual(r["diffs"], [("write:%s+0" % n, "07", "08")])
+        r = self.cmp(ra, rec())
+        self.assertEqual(r["diffs"], [("write:%s+0" % n, "07", None)])
+
+    def test_problems(self):
+        r = self.cmp(rec(P=(3, F.buf_addr(0) + 9)), rec())
+        self.assertFalse(r["same"])
+        self.assertIn("did not provide", r["problems"][0])
+        r = self.cmp(rec(call={"status": "fault@1:x"}), rec())
+        self.assertTrue(any("status" in p for p in r["problems"]), r)
+        two = F.Case("x", "f", {}, [("call", "f", []), ("call", "f", [])])
+        self.assertTrue(any("ran 1/2" in p for p in self.cmp(rec(), rec(), two)["problems"]))
+        # RAM no name covers (the real-mode interrupt vectors) is an uncontrolled input
+        r = self.cmp(rec(R={0x500: 0}), rec())
+        self.assertTrue(any("no name covers" in p for p in r["problems"]), r)
+
+    def test_inputs(self):
+        n = "data_fd2_shared_rng_seed"
+        vb = self.b.snap.ram[self.glin(self.b, n)]
+        # both read: the values must agree
+        r = self.cmp(rec(R={self.glin(self.a, n): 1}), rec(R={self.glin(self.b, n): 2}))
+        self.assertEqual(r["problems"], ["input %s+0: 01 | 02" % n])
+        # only one side read: the other side's snapshot value counts
+        self.assertTrue(self.cmp(rec(R={self.glin(self.a, n): vb}), rec())["same"])
+        r = self.cmp(rec(R={self.glin(self.a, n): vb ^ 1}), rec())
+        self.assertEqual(r["problems"], ["input %s+0: %02X | %02X" % (n, vb ^ 1, vb)])
+        # a CRT global is no game input
+        r = self.cmp(rec(R={self.glin(self.a, "stack_low"): 1}), rec())
+        self.assertTrue(r["same"], r)
+
+    def test_dispatch_table_needs_its_pointers(self):
+        # both sides read their own dispatch table: function addresses differ by layout
+        t = "data_fd2_animation_ani_decoder_frame_dispatch_table"
+        reads = []
+        for s in (self.a, self.b):
+            base = self.glin(s, t)
+            reads.append({base + k: s.snap.ram[base + k] for k in range(40)})
+        r = self.cmp(rec(R=reads[0]), rec(R=reads[1]))
+        self.assertFalse(r["same"])
+        self.spec.pointers |= {(t, 4 * i) for i in range(10)}
+        a, b = side("orig", self.spec), side("rebuild", self.spec)
+        r = F.compare_case(self.case, self.spec, a, b, rec(R=reads[0]), rec(R=reads[1]))
+        self.assertTrue(r["same"], r)
+        toks = a.normalise(reads[0])[0]
+        self.assertTrue(all(v.startswith("&fd2_ani_decoder_chunk_") for v in toks.values()), toks)
+
+
+# --- real runs -------------------------------------------------------------------------------
+
+class RunTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.reports = {}
+        for p in SPECS:
+            spec = F.parse_spec(p.read_text(encoding="utf-8"), str(p))
+            cls.reports[p.stem] = F.run(spec, SIDES, TEST / "out" / p.stem, SNAP)
+
+    def test_acceptance(self):
+        # the portable C (with ADR 0001's declarations) and the hand-assembly build match the
+        # original on every case
+        for name, rep in self.reports.items():
+            for o in ("c", "asm"):
+                bad = {k: (r["diffs"], r["problems"]) for k, r in rep["compare"][o].items() if not r["same"]}
+                self.assertEqual(bad, {}, "%s %s" % (name, o))
+                self.assertTrue(rep["compare"][o])
+
+    def test_current_src_keeps_ebx(self):
+        # src/ as it is has no `modify [eax ebx ecx edx]` for fd2_save_compute_checksum yet: its C
+        # version saves EBX, the original leaves the sum in it -- the only field that differs
+        rows = self.reports["save_compute_checksum"]["compare"]["rebuild"]
+        for k, r in rows.items():
+            self.assertEqual([d[0] for d in r["diffs"]], ["call0.EBX"], k)
+            self.assertEqual(r["diffs"][0][2], "kept", k)
+            self.assertEqual(r["problems"], [], k)
+        self.assertFalse(self.reports["save_compute_checksum"]["ok"])
+
+    def test_asm_steps_equal_and_c_steps_differ(self):
+        # printed only, but the hand-assembly build executes the original's instructions
+        # (fd2_ani_decoder_set_target_buffer, each ANI case's first call, is no hand assembly)
+        for name, rep in self.reports.items():
+            skip = 1 if name == "ani_decode" else 0
+            for k, r in rep["compare"]["asm"].items():
+                self.assertEqual(r["steps"][0][skip:], r["steps"][1][skip:], "%s %s" % (name, k))
+        r = self.reports["battle_frame_blits"]["compare"]["rebuild"]
+        self.assertTrue(any(x["steps"][0] != x["steps"][1] for x in r.values()))
+
+    def test_void_eax_is_left_out(self):
+        # the C version leaves another EAX behind in a void function: comparing it would fail
+        out = TEST / "out" / "battle_frame_blits"
+        a, b = F.read_output(out / "orig.tsv"), F.read_output(out / "rebuild.tsv")
+        self.assertTrue(any(a[k]["calls"][0]["eax"] != b[k]["calls"][0]["eax"] for k in a))
+
+    def test_injected_input_is_caught_and_case_alone_is_the_same(self):
+        spec = F.parse_spec((REPO / "tests" / "func_io" / "battle_frame_blits.md").read_text(encoding="utf-8"), "blits")
+        out = TEST / "inject"
+        shutil.rmtree(out, ignore_errors=True)
+        (out / "inputs").mkdir(parents=True)
+        cases = F.build_cases(spec, LIVE["snaps"]["orig"], out)
+        one = [c for c in cases if c.fn == "fd2_tile_blit_24x24_passthrough"][:1]
+        bad = []
+        for c in one:
+            kind, data = c.bufs[0]
+            flip = bytes([data[8] ^ 0xFF]) + data[9:]
+            bad.append(F.Case(c.name, c.fn, c.bufs, [("load", F.buf_addr(0), data[:8] + flip)] + c.steps[1:]))
+        recs = {}
+        for n, cs in (("orig", one), ("rebuild", one), ("bad", bad)):
+            s = side("rebuild" if n == "bad" else n, spec)
+            F.write_job(s, cs, spec, out / "inputs", out / (n + ".tsv"), out / (n + ".job"))
+            E.post_script(HERE / "FuncIo.java", (out / (n + ".job")).as_posix())
+            recs[n] = F.read_output(out / (n + ".tsv"))
+        a, b = side("orig", spec), side("rebuild", spec)
+        k = one[0].name
+        self.assertTrue(F.compare_case(one[0], spec, a, b, recs["orig"][k], recs["rebuild"][k])["same"])
+        r = F.compare_case(one[0], spec, a, b, recs["orig"][k], recs["bad"][k])
+        self.assertIn("call0.buf1", [d[0] for d in r["diffs"]])
+        # run alone, the case gives the record it gave among all the others
+        whole = F.read_output(TEST / "out" / "battle_frame_blits" / "rebuild.tsv")
+        self.assertEqual(recs["rebuild"][k], whole[k])
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

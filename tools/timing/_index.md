@@ -18,7 +18,7 @@
   - `range`：`Enter` 之後，移動範圍顯示中；另外涵蓋 `fd2_tile_blit_24x24_remap`（`fd2_composite_battle_tile_map` 依每格 byte +3 選繪製函式，`0xFF` 以外是顯示中的移動範圍）。
 - 每張快照以 `tools/emu/layout.py` 驗證重定位後，讀出並檢查狀態：章節（從 0 起算）、第 1 回合、play-active 為 1、已讀鍵數等於該檢查點、戰場地圖與圖塊圖形指標在 RAM 內、地圖中帶 marker（byte +3 不是 `0xFF`）的格數待命時為 0、顯示範圍時大於 0；BIOS tick（`0x46C`）一併記錄。不符就失敗，不寫入快照。
 - 同一檢查會在每次使用前重做（`count` 開快照時），並要求讀出的狀態與拍攝時記錄的完全相同、快照的 EXE SHA-1 等於該邊現在的 EXE。停在錯誤畫面的快照（例如片頭）不會被拿來計數。
-- 邊：`orig`（原版）、`rebuild`（從目前的 src/ 建置，附 map）、`asm`（以 `tools/src_ghidra_refine/proto_asmalign_build.py asm` 從目前的 src/ 產生的手寫組語版）、或 `名稱=EXE,MAP`。EXE 與 map 複製到 `workspace/timing/snap/<邊>/`；同名的邊換了 EXE 再拍時，舊快照整批刪除。
+- 邊：`orig`（原版）、`rebuild`（從目前的 src/ 建置，附 map）、`asm` 與 `c`（以 `tools/src_ghidra_refine/proto_asmalign_build.py asm`／`c` 從目前的 src/ 產生的手寫組語版與它加 `-DFD2_PORTABLE_C` 的 C 版）、或 `名稱=EXE,MAP`。EXE 與 map 複製到 `workspace/timing/snap/<邊>/`；同名的邊換了 EXE 再拍時，舊快照整批刪除。
 - 輸出：`workspace/timing/snap/<邊>/<狀態>_chNN.ram.gz`（客體 RAM）與 `.json`（物件配置、重定位檢查、EXE SHA-1、檢查點的 tick、狀態事實）。
 
 ## 計數

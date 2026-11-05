@@ -136,3 +136,4 @@ Ghidra 分析時把下列指令的數值當成位址，建了指向程式碼物�
 
 ## Comments
 - 第 17 張交接：每改一個手寫組語函式，都要在 `tests/asm_align/functions.tsv` 加 `asm` 列，否則建置的點名失敗；版面差異寫進 `tests/asm_align/flow_exceptions.tsv`。ANI RLE 那一對留在 `anim/anidec.c` 時的尾段合併紀錄，寫法可參考 `tools/asm_align/testdata/flow_exceptions_merge.tsv`。
+- 第 20 張交接：手寫組語函式 C 版的「以真實輸入差分」用 `tools/func_io/`：每個函式（ANI 解碼一組）寫一份 ` ```funcio ` 規格，參數處理、回傳值位元數、指標欄位由判斷者依 asm 決定，寫法可參考 `tests/func_io/`。兩種計時快照都沒呼叫到的函式，以 `case` 的檔案或快照資料給真實輸入。
