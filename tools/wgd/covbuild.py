@@ -33,8 +33,11 @@ OBJ_NAME = "fd2cov.obj"
 def build(timeout: int = 300) -> int:
     COV_DIR.mkdir(parents=True, exist_ok=True)
     (COV_DIR / OBJ_NAME).write_bytes(make_pro_obj.build())
+    # No asm_align gate: -ep puts CALL __PRO at the entry of every function, the hand-assembly
+    # ones included, so this build's code is by design not the program compared with the
+    # original; the uninstrumented build of the same src/ is the gated one.
     return build_fd2.build(COV_DIR, extra_cf="-ep", extra_objs=[OBJ_NAME], with_map=True,
-                           timeout=timeout)
+                           timeout=timeout, gate=False)
 
 
 if __name__ == "__main__":

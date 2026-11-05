@@ -408,8 +408,14 @@ def main():
     cf = m.CF + (" -ep -DFD2_COV" if replay else "")
     print("[asmalign] variant=%s CF=%r (%d chars; 'set WCC386=' line %d chars)"
           % (tag, cf, len(cf), len("set WCC386=" + cf)))
-    sys.argv = [sys.argv[0], "--cov" if replay else "--map"]
-    rc = m.main()
+    # The copy's asm versions are not in tests/asm_align/functions.tsv (that list belongs to
+    # src/), so the build runs without the asm_align gate; tools/asm_align/test_asm_align.py
+    # runs the gate on these builds with their own list and records.
+    if replay:
+        sys.argv = [sys.argv[0], "--cov"]
+        rc = m.main()
+    else:
+        rc = b.build(m.EXE_DIR, with_map=True, gate=False)
     if replay:
         out = m.OUT / "build.out"
         txt = out.read_text(encoding="latin-1", errors="replace") if out.exists() else ""

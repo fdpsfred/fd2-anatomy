@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """build_fd2.py -- build the production FD2.EXE from src/ ONLY.
 
-Self-contained: depends on NOTHING under tests/. The test build
+Self-contained: compiling and linking depend on NOTHING under tests/. The test build
 (tools/code_emit/build_test.py) compiles src/ + tests/, links TEST.EXE, runs the
 suite, and wipes tests/OUT each run. This tool instead:
   - scans src/ for *.c and compiles each (no tests/, no testmain/testglob)
@@ -11,6 +11,10 @@ suite, and wipes tests/OUT each run. This tool instead:
   - links a src-only directive (ailv3.lib via F:, no fd2common.lib, + CRT)
   - writes everything to its OWN dir (workspace/fd2_build/exe), so a test build
     can never clobber FD2.EXE and vice versa.
+  - after a clean link, runs the hand-assembly instruction gate
+    (tools/asm_align/asm_align.py) on FD2.EXE + its map, with the judge's records
+    in tests/asm_align/ -- the only thing it reads under tests/. A gate failure
+    fails the build.
 
 Everything the build needs (compiler flags, mount paths, obj naming, the link
 directive) is defined HERE, not borrowed from tests/. The flags below MUST stay
@@ -19,9 +23,10 @@ so the two executables are binary-compatible -- the ONLY intentional difference
 is that production drops `-i=E:\\include` (that path is tests/include, a
 test-fixture override dir the production build must not see) and drops -Dmain.
 
-Output: workspace/fd2_build/exe/out/FD2.EXE  (+ obj/*.obj, build.out; fd2.map with --map)
-Usage : python tools/fd2_build/build_fd2.py [--timeout 300] [--map]
-Exit  : 0 iff FD2.EXE was produced with 0 undefined symbols, else 1.
+Output: workspace/fd2_build/exe/out/FD2.EXE  (+ obj/*.obj, build.out, fd2.map)
+Usage : python tools/fd2_build/build_fd2.py [--timeout 300]
+        (--map is still accepted: the map is always written, the gate reads it)
+Exit  : 0 iff FD2.EXE was produced with 0 undefined symbols and the gate passed, else 1.
 """
 import argparse
 import io
@@ -178,11 +183,17 @@ def parse_undefined(txt):
     return sorted(syms)
 
 
-def build(exe_dir=EXE_DIR, extra_cf="", extra_objs=(), with_map=False, timeout=300):
+def build(exe_dir=EXE_DIR, extra_cf="", extra_objs=(), with_map=False, timeout=300,
+          gate=True):
     """Compile src/ and link exe_dir/out/FD2.EXE; 0 iff it was produced with 0 undefined
-    symbols. The production build is build(EXE_DIR). A variant (tools/wgd/covbuild.py) gets its
-    own exe_dir, extra_cf appended to CF, and extra_objs: .obj files it already placed in the
-    root of exe_dir, linked after the src objects."""
+    symbols and the asm_align gate passed. The production build is build(EXE_DIR). A variant
+    (tools/wgd/covbuild.py) gets its own exe_dir, extra_cf appended to CF, and extra_objs: .obj
+    files it already placed in the root of exe_dir, linked after the src objects.
+    gate: True = the asm_align gate with the judge's files in tests/asm_align/ (forces the map);
+    a (functions, records) pair = the gate with those files; False = no gate, only for a build
+    whose code is by design not the program compared (-ep instrumentation, a modified src copy)."""
+    if gate:
+        with_map = True
     out = exe_dir / "out"
     obj_dir = out / "obj"
     cf = CF + " " + extra_cf if extra_cf else CF
@@ -237,7 +248,13 @@ def build(exe_dir=EXE_DIR, extra_cf="", extra_objs=(), with_map=False, timeout=3
         print("  ... (%d more)" % (len(syms) - 40))
     if with_map:
         print("===== map: %s =====" % (mp if mp.exists() else "NOT PRODUCED"))
-    return 0 if (exe_ok and not syms) else 1
+    if not (exe_ok and not syms):
+        return 1
+    if gate:
+        sys.path.insert(0, str(ROOT / "tools" / "asm_align"))
+        import asm_align
+        return asm_align.build_gate(exe, mp, exe_dir, gate)
+    return 0
 
 
 def main():
@@ -245,10 +262,10 @@ def main():
     ap.add_argument("--timeout", type=int, default=300,
                     help="backstop seconds to wait for build.done")
     ap.add_argument("--map", action="store_true",
-                    help="also emit a wlink symbol map (out/fd2.map) for BSS/COMDEF "
-                         "layout inspection (emit-pipeline rule E-8b)")
+                    help="accepted for older callers; the map (out/fd2.map) is always written "
+                         "because the asm_align gate reads it")
     args = ap.parse_args()
-    return build(EXE_DIR, with_map=args.map, timeout=args.timeout)
+    return build(EXE_DIR, timeout=args.timeout)
 
 
 if __name__ == "__main__":

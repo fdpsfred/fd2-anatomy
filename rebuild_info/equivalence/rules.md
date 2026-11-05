@@ -168,7 +168,7 @@ reader 讀到鄰居 garbage 指標 → 餵 `fd2_rle_blit_sprite` wild read → p
 `src/` 因此把它 emit 成真 array `uint32 data_fd2_battle_special_cinematic_bg_layers[3];`
 （`src/anim/anicine.c`）。同理，28-byte `union REGS` INT scratch 必 emit 成單一 struct，不可
 拆成獨立 `uint8` 全域。Ghidra 端同步成 `dword[N]` / 對應 struct 型別，並用 wlink map
-（`tools/fd2_build/build_fd2.py --map`）驗證實際 layout。詳見 `../build_test/playtest_bugs.md` B 類。
+（`tools/fd2_build/build_fd2.py` 每次建置輸出的 `out/fd2.map`）驗證實際 layout。詳見 `../build_test/playtest_bugs.md` B 類。
 
 ### Boundary-merge 不變式
 

@@ -15,7 +15,7 @@
 | `townmenu.py` | 城鎮選單巨集（23 個劇情章）：`list` 列出各章的城鎮存檔欄位與神秘商店熱鍵，`write` 寫出 `tests/wgd/town_menu/chNN.sched`（見「城鎮選單巨集案例」） |
 | `deadsave.py` | 陣亡衍生存檔：從 `tests/saves/town/` 的真實存檔，在執行時產生指定欄位中指定隊員陣亡的存檔；案例表以 `存檔#dead=欄位:隊員,…` 指名（見「城鎮選單巨集案例」） |
 | `newgame.py` | CH01 新遊戲排程：`probe` 以原版或重建版跑一次並報告抵達戰場時的已讀鍵數與序章的 Enter 數 K，`write --enters K` 寫出 `tests/wgd/ch01_new_game.sched`（見「CH01 新遊戲案例」） |
-| `covbuild.py` | 涵蓋率版建置：`tools/fd2_build/build_fd2.py` 的同一套建置加上 wcc386 `-ep` 與 `fd2cov.obj`（`tools/fd2_diff/make_pro_obj.py`），附 map，輸出 `workspace/wgd/covexe/out/`；src/ 不改 |
+| `covbuild.py` | 涵蓋率版建置：`tools/fd2_build/build_fd2.py` 的同一套建置加上 wcc386 `-ep` 與 `fd2cov.obj`（`tools/fd2_diff/make_pro_obj.py`），附 map，輸出 `workspace/wgd/covexe/out/`；src/ 不改。不跑組語逐條比對關卡（`gate=False`）：`-ep` 讓組語版的入口也多一個 `CALL __PRO`，同一份 src/ 不插樁的正式建置有跑 |
 | `covread.py` | 從一張快照讀出涵蓋率版到當時為止進入過的函式（見「涵蓋率」） |
 | `cases.py` | 案例集：`list`、`run`（原版對重建版，`--cov` 再加涵蓋率版並寫涵蓋名單）、`select`（挑出涵蓋全部指定函式、總長度最短的案例集合，`--run` 接著執行） |
 | `test_wgd.py`、`test_cases.py`、`test_town.py`、`test_newgame.py`、`test_townmenu.py` | 測試（見下） |

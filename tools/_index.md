@@ -16,7 +16,7 @@ import shared lib、不依賴 `legacy/`。CLI 用法看 `python <script> --help`
 | `data_emit/` | 真實 global data 從 FD2.LE 落地 `src/` 的 emit pipeline + `verify_real.py` byte-equality gate |
 | `src_refine/` | `src/` 逐 symbol 解析 + refine（只改名稱/註解）+ 同步 Ghidra：worklist/partition/scout + `src_refine.wf.js` Stage 1 workflow + `hash_check` byte-identical gate + `merge_shards` 產 src_info |
 | `src_ghidra_refine/` | src/ 與 Ghidra 精煉的試做：指令層完整列舉與歸類（raw p-code 全集、high p-code 結構歸屬回溯、涵蓋率檢查、歸類紀錄點名、立即數依使用點分組），函式級模擬差分（重建版匯入 Ghidra、快照轉模擬器輸入、雙邊模擬與比較、函式適用性分類），以及原版按鍵注入試做（autotype 競爭重現、客體內依 BIOS tick 送鍵的 TSR 與 turbo 驗證）（詳 `src_ghidra_refine/_index.md`）|
-| `fd2_build/` | src-only FD2.EXE 正式建置（`build_fd2` 自編 src + link，零 `tests/` 依賴；`analyze_undefined` 把 undefined 分類成「`src/` 還缺什麼」worklist）|
+| `fd2_build/` | src-only FD2.EXE 正式建置（`build_fd2` 自編 src + link，編譯連結零 `tests/` 依賴，連結後跑 `asm_align/` 關卡；`analyze_undefined` 把 undefined 分類成「`src/` 還缺什麼」worklist）|
 | `snd_kbd_diag/` | 實機 playtest 診斷（wlink map / lib dump / SFX 重現 / runtime audio 狀態）|
 | `stkdiag/` | `__CHK` 堆疊探測診斷：產生取代 CLIB3S(stk) 的 STKDIAG.OBJ，Stack Overflow 時先印觸發函數位址與 ESP |
 | `oob_index_audit/` | `src/` 全域表越界索引靜態掃描：抓「編譯器折疊基底被 Ghidra 歸錯到前一個符號」而抄成越界索引的還原陷阱，`UNKNOWN_SIZE` 歸零即代表覆蓋無缺口（詳 `oob_index_audit/_index.md`）|
@@ -38,6 +38,7 @@ import shared lib、不依賴 `legacy/`。CLI 用法看 `python <script> --help`
 | `wgd/` | 整局差分：原版與重建版吃同一個存檔與按鍵排程，在靜置檢查點比對狀態。客體內送鍵 TSR（`keyinj.S`，邏輯按鍵流）與排程文法、DOSBox-X 執行器（silent、固定 cycles）、從跑的那支 EXE 定位 LE 物件並讀出亂數種子、章節、結束碼、狀態純量、全部 runtime_char 與已配置長度的堆積區塊（原版依 `globals.h`、重建版依 wlink map）、以已讀鍵數對齊檢查點並回報第一個不一致的檢查點與欄位、只保留第一個不一致點前後兩張快照、套用例外紀錄的整局差分表；戰場隨機選單巨集與「只按結束回合」排程產生器、涵蓋率版建置與從快照讀出進入過的函式、案例集執行與涵蓋名單、依涵蓋名單挑出總長度最短的案例集合；`test_wgd.py`、`test_cases.py` 實跑原版、重建版與涵蓋率版，以存檔本身、FDFIELD.DAT、Ghidra 快照、獨立 LE 解析器、EXE 原始 byte 與暴力搜尋交叉比對（詳 `wgd/_index.md`）|
 | `emu/` | 函式級模擬差分（第 2 層）：30 章戰場起點存檔兩邊各拍一張快照、以 fixup 投票定出物件基底並把 code 物件重定位後逐 byte 驗證；以符號化的規格在 Ghidra 模擬器中兩邊大量執行同一函式，記錄寫入最終值與 live-in，分成遊戲資料與其他，比對寫入、回傳值與 live-in 一致性，套用例外紀錄的暫存全域表；`test_emu.py` 實跑兩邊，以 `globals.h` 位址、wgd 讀出的種子、快照原值與單獨重跑交叉比對（詳 `emu/_index.md`）|
 | `timing/` | 逐次呼叫計數與計時快照：30 章各拍「讀檔後待命」與「`Esc`、`Enter` 顯示移動範圍」兩種快照，拍攝時與每次使用前檢查章節、回合、play-active、已讀鍵數、地圖與圖塊指標與 marker 數並記錄 BIOS tick；依規格在 Ghidra 模擬器中從快照依序執行驅動呼叫，逐指令計數（REP 反覆另計）、逐函式逐畫格歸屬，記錄被追蹤函式每次呼叫的輸入指紋與計數，比對同一函式同一指紋的計數；在原版上列出函式所在的等待 BIOS tick 或 DOS 時間的畫格迴圈當證據；`test_timing.py` 實跑原版、重建版與組語版，以手寫機器碼的已知計數、wgd 的狀態讀取、Ghidra 反組譯、ANI.DAT 目錄表與 src/ 讀 tick 的函式交叉比對（詳 `timing/_index.md`）|
+| `asm_align/` | 組語逐條比對關卡：正式建置與 replay 建置連結後都跑；src/ 中寫成整個本體內嵌組語的函式，以 capstone 切指令、以 bytes 判定（fixup 欄位比符號、相對跳躍比目標、只容許 reg,reg 方向位元對），從入口沿控制流與原版同步走訪；序列不同一律失敗，尾段合併與走不到的 bytes 必須與 `tests/asm_align/` 的判斷者例外紀錄完全吻合，過期紀錄也失敗；點名確認重建版沒有堆疊探測的遊戲函式都在判斷者名單上；`test_asm_align.py` 以試做組語版、合併版、C 版建置跑例外紀錄案例與注入錯誤，並驗證兩支建置的接線（詳 `asm_align/_index.md`）|
 
 ## 資料儲放慣例
 

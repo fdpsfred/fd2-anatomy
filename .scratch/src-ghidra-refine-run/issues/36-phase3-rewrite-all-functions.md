@@ -133,3 +133,6 @@ Ghidra 分析時把下列指令的數值當成位址，建了指向程式碼物�
 | `fd2_execute_offensive_full_screen_flash_spell` | 0x213B7 | 0x211A3 |
 
 依據：[spec](../spec.md)。
+
+## Comments
+- 第 17 張交接：每改一個手寫組語函式，都要在 `tests/asm_align/functions.tsv` 加 `asm` 列，否則建置的點名失敗；版面差異寫進 `tests/asm_align/flow_exceptions.tsv`。ANI RLE 那一對留在 `anim/anidec.c` 時的尾段合併紀錄，寫法可參考 `tools/asm_align/testdata/flow_exceptions_merge.tsv`。

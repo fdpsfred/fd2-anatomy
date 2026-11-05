@@ -1,0 +1,2 @@
+# 組語逐條比對關卡的版面差異例外紀錄（判斷者的紀錄）。格式與用法見 tests/asm_align/_index.md。
+func	kind	side	offset	length	detail	reason

@@ -19,3 +19,6 @@ Blocked by: 17
 - [ ] 通過自己的測試與嚴格 review，對應的 `_index.md` 與文件已更新
 
 依據：[spec](../spec.md)。
+
+## Comments
+- 第 17 張交接：正式工具是 `tools/asm_align/asm_align.py`，控制流在 `successors()` 與 `walk()`；尾段合併兩邊對稱的邏輯已在 `walk()`，原版那一邊沒有實例。新測試加在 `test_asm_align.py`；修好後更新 `tools/asm_align/_index.md`「已知限制」。

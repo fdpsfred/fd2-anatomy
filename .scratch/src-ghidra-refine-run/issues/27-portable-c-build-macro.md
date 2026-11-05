@@ -21,3 +21,4 @@ Blocked by: 11, 16, 18, 19, 20
 ## Comments
 
 - 第 16 張交接：`tools/timing/timing.py` 的 `asm` 邊目前呼叫試做的 `tools/src_ghidra_refine/proto_asmalign_build.py asm` 並讀它在 `workspace/src_ghidra_refine/asmalign/build_asm/out/` 的輸出。新巨集讓正式建置預設成為組語版後，要把 `asm` 邊改成正式建置（或以 `rebuild` 邊取代），同步 `tools/timing/_index.md` 與 `test_timing.py`，並以 `tests/timing/` 的四份規格重跑計數關卡。
+- 第 17 張交接：三個 aux 函式成為預設編譯後，建置的點名會把它們列為 `UNLISTED`；要在 `tests/asm_align/functions.tsv` 加 `asm` 列（理由寫 src/ 位置），走訪結果若有版面差異，依關卡報告的 `UNRECORDED` 行讀 asm 後寫進 `tests/asm_align/flow_exceptions.tsv`。試做組語版上，`fd2_apply_palette_remap_run` 與 `fd2_save_compute_checksum` 都沒有版面差異。

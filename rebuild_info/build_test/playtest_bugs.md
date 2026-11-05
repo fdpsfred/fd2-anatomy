@@ -85,7 +85,7 @@ union 內 byte 的 macro。
 
 **教訓 / 正典**：凡 reader 把多個 global 當 array 索引（`(&g0)[i]`）或對相鄰全域做 struct punning，
 就必須 emit 成單一的真 array / struct，Ghidra 端同步成 `dword[N]` / 對應 struct 型別，並用
-`build_fd2.py --map` 驗證實際 layout。完整規則見 `../equivalence/rules.md`「相鄰性不變式」段。
+`build_fd2.py` 輸出的 map 驗證實際 layout。完整規則見 `../equivalence/rules.md`「相鄰性不變式」段。
 
 ---
 

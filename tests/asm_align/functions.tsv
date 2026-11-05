@@ -1,0 +1,8 @@
+# 組語逐條比對關卡的函式名單（判斷者的紀錄）。格式與用法見 tests/asm_align/_index.md。
+func	kind	reason
+fd2_dpmi_alloc_dos_memory	not_asm	src/util/dpmi.c 以 C 寫成，檔頭 #pragma off (check_stack) 關掉整檔的堆疊探測：原版的 DPMI 支援單元同樣沒有 PUSH n / CALL __CHK 開頭，且這些函式供 AIL 驅動程式設定路徑使用；不是組語版
+fd2_dpmi_free_dos_memory	not_asm	src/util/dpmi.c 以 C 寫成，檔頭 #pragma off (check_stack) 關掉整檔的堆疊探測：原版的 DPMI 支援單元同樣沒有 PUSH n / CALL __CHK 開頭，且這些函式供 AIL 驅動程式設定路徑使用；不是組語版
+fd2_dpmi_lock_region	not_asm	src/util/dpmi.c 以 C 寫成，檔頭 #pragma off (check_stack) 關掉整檔的堆疊探測：原版的 DPMI 支援單元同樣沒有 PUSH n / CALL __CHK 開頭，且這些函式供 AIL 驅動程式設定路徑使用；不是組語版
+fd2_dpmi_unlock_region	not_asm	src/util/dpmi.c 以 C 寫成，檔頭 #pragma off (check_stack) 關掉整檔的堆疊探測：原版的 DPMI 支援單元同樣沒有 PUSH n / CALL __CHK 開頭，且這些函式供 AIL 驅動程式設定路徑使用；不是組語版
+fd2_dpmi_lock_size	not_asm	src/util/dpmi.c 以 C 寫成，檔頭 #pragma off (check_stack) 關掉整檔的堆疊探測：原版的 DPMI 支援單元同樣沒有 PUSH n / CALL __CHK 開頭，且這些函式供 AIL 驅動程式設定路徑使用；不是組語版
+fd2_dpmi_unlock_size	not_asm	src/util/dpmi.c 以 C 寫成，檔頭 #pragma off (check_stack) 關掉整檔的堆疊探測：原版的 DPMI 支援單元同樣沒有 PUSH n / CALL __CHK 開頭，且這些函式供 AIL 驅動程式設定路徑使用；不是組語版

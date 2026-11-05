@@ -38,7 +38,7 @@ playthrough golden 與傷害 oracle 使用。
 生產版不定義此宏、hook 全不編入。
 
 **判定**：生產 `FD2.EXE` 與未加 harness 的建置 byte-identical（已 hash 驗證），確保 replay 建置測到的
-遊戲 codegen 與出貨版完全相同。
+遊戲 codegen 與出貨版完全相同。replay 建置與正式建置一樣在連結後跑組語逐條比對關卡（見「改動 src/ 後的驗證關卡」）。
 
 **實跑**：`tools/fd2_play/_index.md`（`build_replay.py`）、guest 端與 gated hook 清單見 `tests/play/_index.md`。
 
@@ -149,7 +149,11 @@ header 欄位順序是契約。
 
 ## 改動 src/ 後的驗證關卡
 
-每次改動 `src/` 都先用 `python tools/fd2_build/build_fd2.py` 建置，再依改動性質過關：
+每次改動 `src/` 都先用 `python tools/fd2_build/build_fd2.py` 建置，再依改動性質過關。建置本身帶組語逐條比對關卡
+（`tools/asm_align/`）：src/ 中寫成整個本體內嵌組語的函式，沿控制流執行的指令序列必須與原版逐條相同，編譯器造成的
+版面差異必須與 `tests/asm_align/` 的判斷者紀錄完全吻合，重建版沒有堆疊探測的遊戲函式都要在名單上；不通過就是建置
+失敗。`build_replay.py` 也跑同一關卡。不跑的只有程式碼本來就不是比對對象的建置：涵蓋率版（`-ep` 讓每個函式入口多一個
+`CALL __PRO`）與試做腳本建置的 src 複本（見 `tools/asm_align/_index.md`）。
 
 | 改動性質 | 必過關卡 |
 | --- | --- |

@@ -1,14 +1,15 @@
 # tools/fd2_build/ -- src-only FD2.EXE 正式建置
 
-把 `src/` 自己（加 vendor lib、不含 `tests/`）建置成 `FD2.EXE`。完全與 test 建置分開、**零 `tests/`
+把 `src/` 自己（加 vendor lib、不含 `tests/`）建置成 `FD2.EXE`。完全與 test 建置分開，編譯與連結**零 `tests/`
 依賴**。`build_fd2.py` 自編全部 src + link，產出實機 `FD2.EXE`，並同時報告 undefined symbol（若有，
-就是「fd2.exe 還缺哪些在 src/」的權威 worklist，以 linker 符號引用為準）。
+就是「fd2.exe 還缺哪些在 src/」的權威 worklist，以 linker 符號引用為準）。連結成功後跑組語逐條比對關卡
+（`tools/asm_align/`），關卡失敗就是建置失敗；關卡讀的判斷者紀錄 `tests/asm_align/` 是唯一讀到的 `tests/` 檔。
 
 ## 元件
 
 | 檔案 | 用途 |
 |---|---|
-| `build_fd2.py` | **正式 FD2.EXE 建置（零 `tests/` 依賴，完全自包含）**：自掃 `src/*.c` 編譯（`life/main.c` **不帶** `-Dmain`，進入點保持 `main`）+ link，輸出 `workspace/fd2_build/exe/out/FD2.EXE`。CF、mount、obj 命名規則（leaf stem 去底線取 8；唯一 curated 例外 `life/main.c -> lifemain`）、`fd2.lnk` 格式全部定義在自身，**不讀 `tests/` 任何檔**。CF 比 test build 少 `-i=E:\include`（那是 test fixture override 目錄，正式 build 不該見）。不編/不跑 test、不碰 `tests/OUT`。確定性建置（同設定 byte-identical）。退出碼 0 = EXE 產出且 0 undefined。同一套建置以 `build()` 提供給變體使用：指定輸出目錄、附加到 CF 的編譯旗標、連結在 src 之後的額外 .obj（`tools/wgd/covbuild.py` 的涵蓋率版）。 |
+| `build_fd2.py` | **正式 FD2.EXE 建置（編譯連結零 `tests/` 依賴，完全自包含）**：自掃 `src/*.c` 編譯（`life/main.c` **不帶** `-Dmain`，進入點保持 `main`）+ link，輸出 `workspace/fd2_build/exe/out/FD2.EXE`。CF、mount、obj 命名規則（leaf stem 去底線取 8；唯一 curated 例外 `life/main.c -> lifemain`）、`fd2.lnk` 格式全部定義在自身，編譯連結**不讀 `tests/` 任何檔**。CF 比 test build 少 `-i=E:\include`（那是 test fixture override 目錄，正式 build 不該見）。不編/不跑 test、不碰 `tests/OUT`。確定性建置（同設定 byte-identical）。一律輸出 map `out/fd2.map`（不影響 EXE 內容；`--map` 仍接受，給舊的呼叫端）。退出碼 0 = EXE 產出、0 undefined 且組語逐條比對關卡通過。同一套建置以 `build()` 提供給變體使用：指定輸出目錄、附加到 CF 的編譯旗標、連結在 src 之後的額外 .obj（`tools/wgd/covbuild.py` 的涵蓋率版）、`gate`（預設 `True` 跑關卡；`(函式名單, 例外紀錄)` 改用指定的檔；`False` 只給程式碼本來就不是比對對象的建置，見 `tools/asm_align/_index.md`）。 |
 | `analyze_undefined.py` | 把 `build_fd2.py` 輸出（`workspace/fd2_build/exe/out/build.out`）的 undefined 分類（vendor libc/math、`data_fd2_*`、`fd2_*`、`crt_*/AIL_*`、plain-named）並帶「誰引用」脈絡（home-file 提示）；對帳 `workspace/data_emit/worklist.tsv`，輸出 `workspace/fd2_build/game_worklist.tsv`。0 undefined 時為空。 |
 
 ## 跑法
@@ -18,7 +19,7 @@ python tools/fd2_build/build_fd2.py            # 自編 src + link -> workspace/
 python tools/fd2_build/analyze_undefined.py    # （可選）有 undefined 時分類成 worklist
 ```
 
-`build_fd2.py` 一步到位、完全獨立於 test：不經 `build_test.py`、不碰 `tests/OUT`、不讀 `tests/` 任何檔。
+`build_fd2.py` 一步到位、完全獨立於 test：不經 `build_test.py`、不碰 `tests/OUT`；除了關卡的判斷者紀錄 `tests/asm_align/`，不讀 `tests/` 任何檔。
 
 ## 連結設定（`build_fd2.py` 自產的 fd2.lnk）
 

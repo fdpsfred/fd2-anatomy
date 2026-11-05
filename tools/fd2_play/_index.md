@@ -7,7 +7,7 @@ DOSBox-X silent 跑腳本、在邏輯檢查點擷取輸出、對 golden / 期望
 
 | Script | 用途 |
 | ------ | ---- |
-| `build_replay.py` | 以 `build_fd2.py` 為範本，加 `-DFD2_REPLAY` 並把 `tests/play/*.c` 一起編譯連結，產出 `workspace/fd2_play/exe/out/FD2RP.EXE`。ABI flag 與生產版一致，輸出隔離。`--cov` 另加 `-ep` 與 `tools/fd2_diff/make_pro_obj.py` 的 `__PRO`，replay 結束時寫 `COV.BIN`（參考函式執行時位址 + 函式入口位元圖）並輸出 link map `FD2RP.MAP`。 |
+| `build_replay.py` | 以 `build_fd2.py` 為範本，加 `-DFD2_REPLAY` 並把 `tests/play/*.c` 一起編譯連結，產出 `workspace/fd2_play/exe/out/FD2RP.EXE`。ABI flag 與生產版一致，輸出隔離。`--cov` 另加 `-ep` 與 `tools/fd2_diff/make_pro_obj.py` 的 `__PRO`，replay 結束時寫 `COV.BIN`（參考函式執行時位址 + 函式入口位元圖）。一律輸出 link map `FD2RP.MAP`（不影響 EXE 內容）；非 `--cov` 時連結成功後跑組語逐條比對關卡（`tools/asm_align/`），關卡失敗即建置失敗；`--cov` 不跑（`-ep` 讓每個函式入口多一個 `CALL __PRO`）。程式介面 `build(cov, timeout, gate)` 依模組變數 `SRC`／`EXE_DIR`／`OUT`／`OBJ` 建置。 |
 | `run_play.py` | 跑一個 scenario:把遊戲環境 + `SCRIPT.TXT` + 起始 `FD2.SAV` + `FD2RP.EXE` staging 進 `workspace/fd2_play/run/<out>/`，launch DOSBox-X，以三訊號(DONE.TXT / proc exit / HB.TXT 停滯)判完成，掃 protected-mode fault，收集 `FBnn/STnn` dump，寫 `run.json`。`--out` 可指定 run 目錄名(雙跑做 determinism 用)。`--scenario` 也可給 scenario `.json` 路徑(工具產生的 scenario)。harness 寫出 `FAIL.TXT` 時 `failure_mode` 為 `script_fail`、原因記在 `script_fail`。 |
 | `compare.py` | 比對 dump:framebuffer 走 Hamming distance、state 走 byte-equality。預設比 `tests/play/golden/<scenario>`;`--against DIR` 比另一 run 目錄(determinism);`--bless` 把 run dump 複製成 golden。 |
 | `fb2png.py` | 把 `FBnn.BIN`(調色盤索引)+ `PALnn.BIN`(DAC 256 色)還原成 `PNGnn.png`(自帶 zlib PNG 編碼器,不依賴 PIL)。**編寫/除錯腳本時用來實際看畫面**。 |

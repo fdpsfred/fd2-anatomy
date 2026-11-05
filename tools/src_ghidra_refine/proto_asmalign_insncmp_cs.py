@@ -77,7 +77,7 @@ Subcommands
          exception-file cases on the asm / --merge-rle / C builds (no records, the judge's
          records, one offset off by 1, an extra stale record, an empty reason, the merge
          build without its merge record, every C function a sequence difference).
-         Defaults: proto_asmalign_flow_exceptions_asm.tsv / _merge.tsv next to this script.
+         Defaults: tools/asm_align/testdata/flow_exceptions_asm.tsv / _merge.tsv.
 Output: workspace/src_ghidra_refine/asmalign/insncmp_cs/<tag>/
 """
 import argparse
@@ -1312,8 +1312,8 @@ def judge_flow(cd, funcs, recp, tag, fx):
 
 # The judge's exception files of the two prototype builds (proto_asmalign_build.py asm /
 # asm --merge-rle).
-REC_ASM = HERE / "proto_asmalign_flow_exceptions_asm.tsv"
-REC_MERGE = HERE / "proto_asmalign_flow_exceptions_merge.tsv"
+REC_ASM = ROOT / "tools" / "asm_align" / "testdata" / "flow_exceptions_asm.tsv"
+REC_MERGE = ROOT / "tools" / "asm_align" / "testdata" / "flow_exceptions_merge.tsv"
 
 
 def run_flowtest(tag, rec_asm, merge_build, rec_merge, c_build):

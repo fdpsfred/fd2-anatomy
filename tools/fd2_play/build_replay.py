@@ -10,11 +10,17 @@ so the game codegen under test is identical -- the ONLY differences are:
   - keeps the real `main` entry (no -Dmain): the replay EXE has no testmain.c, so
     src/life/main.c is the C entry just like production.
 
-Output: workspace/fd2_play/exe/out/FD2RP.EXE (+ obj/*.obj, build.out).
+After a clean link (not --cov) it runs the hand-assembly instruction gate
+(tools/asm_align/asm_align.py) on FD2RP.EXE + FD2RP.MAP with the judge's records in
+tests/asm_align/; a gate failure fails the build. The --cov build is not gated: -ep puts
+CALL __PRO at the entry of every function, the hand-assembly ones included.
+
+Output: workspace/fd2_play/exe/out/FD2RP.EXE (+ FD2RP.MAP, obj/*.obj, build.out).
 Isolated dir -- never touches tests/OUT or the production FD2.EXE.
 
-Usage: python tools/fd2_play/build_replay.py [--timeout 300]
-Exit : 0 iff FD2RP.EXE produced with 0 undefined symbols, else 1.
+Usage: python tools/fd2_play/build_replay.py [--timeout 300] [--cov]
+Exit : 0 iff FD2RP.EXE produced with 0 undefined symbols, 0 compile errors and (not --cov)
+       the gate passed, else 1.
 """
 import argparse
 import io
@@ -98,7 +104,8 @@ def gen_lnk(items, cov=False):
     L = ["system dos4g", r"name E:\out\%s" % EXE_NAME]
     L += [r"file E:\out\obj\%s.obj" % obj for _, obj, _ in ordered]
     if cov:
-        L += [r"file E:\fd2cov.obj", r"option map=E:\out\FD2RP.MAP"]
+        L.append(r"file E:\fd2cov.obj")
+    L.append(r"option map=E:\out\FD2RP.MAP")
     L.append("library %s" % AIL_LIB)
     L += ["library %s" % lib for lib in CRT_LIBS]
     return "\n".join(L) + "\n"
@@ -154,32 +161,28 @@ def parse_undefined(txt):
     return sorted(syms)
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--timeout", type=int, default=300)
-    ap.add_argument("--cov", action="store_true",
-                    help="coverage build: -ep + tools/fd2_diff/make_pro_obj.py __PRO, "
-                         "COV.BIN dumped at END, link map FD2RP.MAP")
-    args = ap.parse_args()
-
+def build(cov=False, timeout=300, gate=True):
+    """Build FD2RP.EXE from SRC into EXE_DIR. gate: True = the asm_align gate with the judge's
+    files in tests/asm_align/; a (functions, records) pair = the gate with those files; False =
+    no gate (a modified src copy). The cov build is never gated."""
     if not (LIBS / "ailv3" / "ailv3.lib").is_file():
         raise SystemExit("missing libs/ailv3/ailv3.lib")
     if not PLAY.is_dir():
         raise SystemExit("missing tests/play guest harness dir")
     OBJ.mkdir(parents=True, exist_ok=True)
     items = src_obj_list()
-    if args.cov:
+    if cov:
         subprocess.run([sys.executable, str(ROOT / "tools/fd2_diff/make_pro_obj.py")], check=True)
         (EXE_DIR / "fd2cov.obj").write_bytes(
             (ROOT / "workspace/fd2_diff/fd2cov.obj").read_bytes())
 
-    io.open(EXE_DIR / "fd2rp.lnk", "w", encoding="latin-1", newline="\n").write(gen_lnk(items, args.cov))
+    io.open(EXE_DIR / "fd2rp.lnk", "w", encoding="latin-1", newline="\n").write(gen_lnk(items, cov))
     io.open(EXE_DIR / "build.bat", "w", encoding="latin-1", newline="\r\n").write(gen_build_bat(items))
     conf = EXE_DIR / "fd2rp.conf"
-    io.open(conf, "w", encoding="latin-1", newline="\n").write(gen_conf(CF + " -ep -DFD2_COV" if args.cov else CF))
+    io.open(conf, "w", encoding="latin-1", newline="\n").write(gen_conf(CF + " -ep -DFD2_COV" if cov else CF))
 
     exe, done, bout = OUT / EXE_NAME, OUT / "build.done", OUT / "build.out"
-    for f in (exe, done, bout):
+    for f in (exe, done, bout, OUT / "FD2RP.MAP"):
         if f.exists():
             f.unlink()
     if OBJ.is_dir():
@@ -192,7 +195,7 @@ def main():
           % (len(items) - n_play, n_play, OUT))
     proc = subprocess.Popen([DOSBOX, "-silent", "-conf", str(conf)])
     t0 = time.time()
-    while time.time() - t0 < args.timeout:
+    while time.time() - t0 < timeout:
         if done.exists() or proc.poll() is not None:
             break
         time.sleep(1)
@@ -218,7 +221,23 @@ def main():
     print("===== %d undefined symbols =====" % len(syms))
     for s in syms[:40]:
         print("  ", s)
-    return 0 if (exe_ok and not syms and not errs) else 1
+    if not (exe_ok and not syms and not errs):
+        return 1
+    if gate and not cov:
+        sys.path.insert(0, str(ROOT / "tools" / "asm_align"))
+        import asm_align
+        return asm_align.build_gate(OUT / EXE_NAME, OUT / "FD2RP.MAP", EXE_DIR, gate)
+    return 0
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--timeout", type=int, default=300)
+    ap.add_argument("--cov", action="store_true",
+                    help="coverage build: -ep + tools/fd2_diff/make_pro_obj.py __PRO, "
+                         "COV.BIN dumped at END (not gated)")
+    args = ap.parse_args()
+    return build(cov=args.cov, timeout=args.timeout)
 
 
 if __name__ == "__main__":
