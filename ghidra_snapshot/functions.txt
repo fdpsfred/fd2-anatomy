@@ -2712,7 +2712,7 @@
     var DF:1 | /byte | tmp_byte
     var HASH:23f576ec76d:4 | /uint | tmp_advance
 00036cd0 | 0x7 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl L$1_stk_save_ss(void)
-00036cd7 | 0x10 | __stdcall | USER_DEFINED | 0x4 | - | - | undefined4 __stdcall __CHK(uint param_1, uint param_2, uint param_3, byte * param_4)
+00036cd7 | 0x10 | __stdcall | USER_DEFINED | 0x4 | - | - | void __stdcall __CHK(uint framesize)
 00036ce7 | 0x3 | __stdcall | USER_DEFINED | 0x4 | - | - | void __stdcall __GRO(int arg)
 00036cea | 0x1d | __watcall | USER_DEFINED | 0x0 | - | - | void __watcall __STK(uint framesize)
 00036d07 | 0xf | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl __STKOVERFLOW(void)
