@@ -9,6 +9,7 @@ Label: wayfinder:map
 ## Notes
 
 - 定案的執行規格與實作票在 [src-ghidra-refine-run](../src-ghidra-refine-run/spec.md)。
+- 第 3 階段每個函式的測試策略另由 [第 3 階段的有效率測試策略](../phase3-test-efficiency/map.md) 重新規劃；它定案並改寫實作票 34～38 之前，實作票 34 不開始。
 
 - 領域：FD2 逆向工程。開始前讀 `CLAUDE.md`、`README.md`、`GLOSSARY.md`；用詞依 `GLOSSARY.md`（原版執行檔、重建版、行為一致、差分測試）。
 - 需要時呼叫的 skill：`ghidra-usage`（不熟的 Ghidra MCP 函式呼叫前必讀，尤其 `emulate_function`）、`fd2-knowledge`。
