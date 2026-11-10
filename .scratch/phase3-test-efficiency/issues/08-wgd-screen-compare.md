@@ -21,7 +21,7 @@ Blocked by: (none)
 
 整局差分不比對畫面；畫面比對繼續由 golden 負責，golden 保留畫面比對與 `combat_attack` 的傷害公式 oracle，不退場（使用者決定）。
 
-量測環境：2026-11-10，主線 3dfeea84 的重建版，同時 4 個 DOSBox-X，完整案例集 143 個案例、3533 個檢查點，原版與重建版各跑一次（共 3.2 小時），每張快照的畫面與調色盤都保存下來逐一分析。試做在 `workspace/phase3-test-efficiency/screen/`（`screenrun.py` 執行並保存畫面、`analyze.py`／`criteria.py`／`dense.py`／`densemask.py` 分析、`scr.py`／`view.py`／`pair.py`／`crop.py` 轉圖）。
+量測環境：2026-11-10，主線 3dfeea84 的重建版，同時 4 個 DOSBox-X，完整案例集 143 個案例、3533 個檢查點，原版與重建版各跑一次（共 3.2 小時），每張快照的畫面與調色盤都保存下來逐一分析。試做的腳本與保存的畫面在結案後已刪除。
 
 ### 快照裡讀得到什麼
 
