@@ -86,4 +86,4 @@ Blocked by: (none)
 - **快照占絕大部分**：30 章兩邊的 `emu` 快照與 `timing` 快照合計約 72 分鐘，其中原版各占一半、每次都相同 → [原版結果只產生一次](04-original-result-cache.md)。
 - **重複建置**：`cases.py --run`、`emu.py snap`、`timing.py snap`（重建版）、`func_io.py snap`（c）各自從 src/ 再建置一次，`build_replay.py` 也是一次完整建置；一個函式走完關卡最多建置 5～6 次，每次約 27 秒。
 - **整局差分的涵蓋名單不完整**：`tests/wgd/coverage/` 只有 CH01 的 4 個戰場案例與城鎮案例有名單，CH02～CH30 的 87 個戰場案例沒有，`cases.py select` 不會考慮它們；只在這些章的戰場走到的函式會落到「沒有任何案例進入」。補名單要跑一次 `cases.py run --all --cov`，與票 34 的完整案例集合併處理（見地圖「Not yet specified」）。
-- **Ghidra 記憶體**：Ghidra script 連續執行時 javaw 會長大；第一次量測在約 3 GB 時因系統記憶體不足被中止，重開 Ghidra 後完整跑完，期間最高約 2.6 GB。長時間批次執行需要考慮 → 交 [差分的執行粒度與重建版快照的重拍時機](06-per-function-vs-batch.md)。
+- **Ghidra 記憶體**：Ghidra script 連續執行時 javaw 會長大；第一次量測在約 3 GB 時中止並重開 Ghidra，之後完整跑完，期間最高約 2.6 GB。Java、Windows、Ghidra 的紀錄都沒有記憶體不足，那次 Ghidra 是正常關閉；成長的原因見 [Ghidra 連續執行時的記憶體成長](09-ghidra-memory-growth.md)。長時間批次執行需要考慮 → 交 [差分的執行粒度與重建版快照的重拍時機](06-per-function-vs-batch.md)。

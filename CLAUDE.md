@@ -28,7 +28,7 @@
 
 可用的工具:
 
-- Ghidra: 透過 Ghidra MCP 存取，`get_current_program_info` 應回報已載入 FD2.LE。呼叫 timeout 代表 Ghidra 卡死，自動重啟: 找出命令列含 `ghidra` 的那個 javaw.exe 並結束它（不要結束其他 javaw）→ 啟動 `%USERPROFILE%\Documents\ghidra_12.1.2_PUBLIC\ghidraRun.bat` → 等 127.0.0.1:8089 可連線 → `open_program('/FD2.LE')`。重啟失敗才停下來等我。
+- Ghidra: 透過 Ghidra MCP 存取，`get_current_program_info` 應回報已載入 FD2.LE。呼叫 timeout 代表 Ghidra 卡死，自動重啟: 找出命令列含 `ghidra` 的那個 javaw.exe 並結束它（不要結束其他 javaw）→ 帶著環境變數 `GHIDRA_MAXMEM=1G` 啟動 `%USERPROFILE%\Documents\ghidra_12.1.2_PUBLIC\ghidraRun.bat`（heap 上限 1 GB；使用者環境變數已設同值，但設定前就開著的 shell 不會繼承，所以啟動時要明確帶上）→ 等 127.0.0.1:8089 可連線 → `open_program('/FD2.LE')`。重啟失敗才停下來等我。
 - DOSBox-X 要使用 silent mode 執行 (-silent command-line option)，以達成全自動化開發
 - Watcom C/C++ 9.5a 的執行檔路徑: %USERPROFILE%\Documents\WATCOM_9.5_series\WATCOM_9.5a\BIN(可用 %WATCOM% 環境變數覆寫)，要在 DOSBox-X 裡面執行
 - Python package: 需要而本機沒有的可以自己用 pip 安裝，不必先問
