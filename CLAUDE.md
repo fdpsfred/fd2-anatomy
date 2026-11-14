@@ -25,6 +25,7 @@
 - src/ 與 Ghidra 的識別字用英文；遊戲專有名詞依 `GLOSSARY.md` 的規則與 `assets/proper_nouns.md` 對照表命名。
 - 遊戲 function 一律 `fd2_` 開頭，C 進入點 `main` 是唯一例外。
 - 遊戲 global data 一律 `data_fd2_` 開頭，戰鬥核心表用 `data_fd2_battle_`；Ghidra 與 src/ 同名。vendor / CRT / AIL 不適用。
+- 其他識別字、struct、enum、常數、全域型別與 header 的寫法依 `rebuild_info/src_conventions.md`。
 
 可用的工具:
 
