@@ -1,0 +1,77 @@
+# src/ 寫法慣例
+
+src/ 與 Ghidra 的正式寫作規則：命名、函式標頭與 plate、struct 版面、列舉與常數、欄位選擇器、畫面位址、文字 ID、全域型別、header 組織，以及 Ghidra 中 src/ 沒有直接對應的資料怎麼對上 src/。新寫或改寫的程式碼都要符合本文；src/ 現有的程式碼還有不符合之處，改寫到時一律改成本文的寫法。
+
+本文只規定「怎麼寫」。某個區塊要拆成哪些欄位、某個值屬於哪個 enum、某個全域是什麼型別、某個常數叫什麼名字，都是語意判斷，由判斷者依 asm 逐筆決定（`GLOSSARY.md`「判斷者」），不由規則或腳本推定。struct、欄位、enum 與常數在資料物件紀錄中設計並經審核（`records/_index.md` 標題以 `data/` 開頭的一節）；逐函式改寫時要新增名稱、欄位、enum 值，或發現既有詞彙與 asm 矛盾，寫詞彙補充請求（同檔標題以 `requests/` 開頭的一節），不自行加進 header。
+
+## 真相來源與語言
+
+- 名稱、型別、註解、struct 與 enum 以 src/ 為準，Ghidra 跟隨；兩邊不同時改 Ghidra。兩邊對同一個欄位的語意有衝突時，以 asm 證據裁決後兩邊一起改。行為以原版執行檔為準，src/ 與 asm 不一致時改 src/。Ghidra 是否已對齊由 `tools/ghidra_align/` 比對。
+- src/ 的全部註解、識別字、型別名，以及 Ghidra 的函式名、參數、區域變數、型別、欄位、標籤、plate 與其他註解，一律用英文。唯一例外：註解提到遊戲名詞時寫中文原名，不翻譯；識別字中的專有名詞照 `assets/proper_nouns.md`。檢查工具是 `tools/english_check/`：它列出的中文文字由判斷者改成英文，或是對照表漏收的遊戲名詞時，提補充請求加進對照表；拼音這類用英文字母寫的非英文，腳本抓不到，由靜態 review 的判斷者負責。
+- 知識庫、`GLOSSARY.md`、`README.md` 用繁體中文。
+
+## 命名
+
+- struct 型別、欄位、函式參數、區域變數一律小寫底線，src/ 與 Ghidra 用同一個名稱。不加匈牙利前綴（`bFlags`、`wHP_current` 這類寫法要改），型別名不加 `_t`，陣列欄位不標 `p`。
+- 常數名一律大寫底線。
+- 有 ID 的專有名詞，常數名是「類別前綴 + `assets/proper_nouns.md` 的識別字」：角色 `CHAR_`、敵我軍單位 `UNIT_`、種族 `RACE_`、職業 `JOB_`、道具 `ITEM_`、法術 `SPELL_`，例如 `CHAR_HANNO`。章節直接用 `CH01`–`CH30`（`GLOSSARY.md`「章號」）。enum 成員旁的註解寫該名詞的中文原名。
+- 遊戲函式與全域的前綴（`fd2_`、`data_fd2_`、`main` 的例外）、vendor 與 CRT 的前綴、8.3 檔名見 `src_map.md`「命名規則」。
+
+## 函式標頭與 plate
+
+- 每個遊戲函式的定義前面有一段英文標頭：位在上一個定義結束之後、內文以函式名稱開頭的區塊註解。同一個函式有兩份實作（手寫組語版與可攜 C 版）時，標頭只寫在第一份定義前面，兩份共用。
+- Ghidra 的 plate 與 src/ 標頭是同一份文字，src/ 是正本；plate 可以在標頭之後空一行，附上機械產生的 `Callers:` 呼叫者清單。標頭的辨認方式、內文的正規化與 plate 的比對規則見 `tools/ghidra_align/_index.md`「src/ 這一邊」與「比對項目」。
+
+## struct 版面
+
+- 元素意義各不相同的 byte 區塊（例如 `runtime_char` 的 `status_flags_block[5]`、`combat_aux_block[21]`），拆成各自具名的欄位。藏在 byte 區塊裡的 16 位元欄位直接宣告成 `uint16`；`#pragma pack(1)` 下奇數位移的 word 欄位照宣告順序擺放、以 word 存取（`equivalence/watcom_abi.md`「型別版面與常數的 codegen」）。
+- 元素意義相同、以索引存取的陣列保留成陣列。元素是一筆多欄位記錄時，宣告成記錄 struct 的陣列，不攤平成 byte 陣列；例如 `runtime_char` 的 `inventory_slots[16]` 是 8 筆「旗標、item_id」記錄，要宣告成 8 個記錄 struct 的陣列。
+- 定義 struct 的 header 為每個欄位加「`offsetof` 等於原版位移」的編譯期斷言，並為 struct 加「`sizeof` 等於原版大小」的斷言。斷言寫成陣列大小的形式，例如 `char a[offsetof(s, f) == 6 ? 1 : -1];`。條件成立時 9.5a 能編譯；條件不成立時是否編譯失敗尚未實測（`equivalence/watcom_abi.md` 同一節）。
+
+## 列舉、旗標與常數
+
+依據 [ADR 0002](../docs/adr/0002-enum-names-fixed-width-storage.md)。
+
+- **值的集合與位元旗標**（team、AI 模式、狀態機狀態、遊戲 ID 等）寫成具名 `enum` 的常數。一個 enum 常數名只能屬於一個 enum。
+- **儲存型別**：struct 欄位、全域、函式參數與回傳值一律宣告成固定寬度整數（`uint8`、`int16` 等），不宣告成 enum 型別，並以 `/* enum <名稱> */` 註明取值的 enum。寬度依原版資料版面；號性由判斷者依 asm（`MOVSX`／`MOVZX`、有號或無號的條件跳躍）決定，與 enum 的值域無關。
+- **`/* enum X */` 的位置**：
+  - 參數與回傳值寫在宣告之內，例如 `uint8 /* enum team */ team`。
+  - struct 欄位與全域寫在宣告之內，或寫在分號之後的同一行，例如 `uint8 team; /* enum team */`；寫在前一行的註解不算。
+  - 全域的 `extern` 宣告與定義兩處都要寫。
+  - Ghidra 端把同一個欄位、全域或參數宣告成大小與 src/ 整數相同的 enum 型別 X。
+- **旗標**：用遮罩常數加 `&`、`|`、`&= ~` 表達；多 bit 子欄位用遮罩常數加位移常數。不用 bitfield。唯一例外是時序敏感函式（`GLOSSARY.md`）中、原版指令序列只有 bitfield 產生得出來的存取：判斷者在提出這個寫法的資料物件紀錄或詞彙補充請求中寫明 asm 理由與位址，經審核後才可以用。`tools/ghidra_align/` 不計算含 bitfield 的版面，要用之前得先擴充它的版面計算與 Ghidra 的 bitfield 對應，再改 src/。
+- **整數常數一律是 enum 常數**。`#define` 只用於帶參數的巨集與非整數常數；不用 `const` 變數當常數，因為 9.5a 不把它摺成立即數。值是整數常數運算式的 object-like `#define` 由 `tools/ghidra_align/` 報 `define-int`。
+
+## 欄位選擇器
+
+以欄位位移當參數傳遞的函式（例如 `fd2_apply_item_stat_modifier_with_anim`），函式內部保留「基底 + 位移」的寫法：要存取哪個欄位由呼叫端在執行時決定，目標角色在函式內才取得。呼叫端的位移寫成 `offsetof(runtime_char, <欄位>)`，不另訂位移常數。
+
+## 畫面位址
+
+- 每個畫面緩衝區有具名的基底常數與 pitch 常數。像素位址（基底 + y × pitch + x）寫成 `PIXEL_ADDR(基底, pitch, x, y)`；拆不出 x、y 時寫成「基底 + 具名位移」。
+- 緩衝區大小與 pitch 盡量寫成 `sizeof`，或由寬、高組成的具名常數。
+
+## 文字 ID
+
+FDTXT.DAT 的文字 ID：判斷者能說出內容時，寫成依內容命名的 enum 常數；說不出時保留數字，註解寫明它取自 FDTXT.DAT 的哪一頁、哪一筆。
+
+## 全域的型別
+
+- **指標全域**：所有解參考都符合同一種版面時，宣告成該型別的指標；不同時期指向不同用途的緩衝區時宣告成 `void *`，每個使用處依當時的用途轉型；只有 raw byte 緩衝區宣告成 `uint8 *`。
+- **整數全域**：寬度依原版資料版面，不能改變相鄰全域的排列（`equivalence/rules.md`「資料相鄰性與 layout 鐵則」）；號性由判斷者依 asm 決定。
+
+## header 組織
+
+- 型別、常數、全域與原型依子系統拆分，對應 src/ 的子系統資料夾：每個子系統一份 header，檔名就是子系統資料夾名，放該子系統的型別、常數、全域與原型。基本整數型別與跨子系統共用的型別放在一份共用 header。
+- 總 header `fd2.h` include 全部子系統 header，每個 `.c` 只 include `fd2.h`。
+- Ghidra 的型別放在 `/fd2/<子系統>` category，與 header 一對一對應；category 名稱就是 header 檔名的主幹，共用 header 也一樣。因此不同位置不能有同名而都定義型別的檔案。
+- 定義 struct 的 header 自己以 `#pragma pack(1)`／`#pragma pack()` 包住 struct 定義，不依賴 include 它的檔案設定 packing。
+- 每個型別、全域、函式屬於哪個子系統，由判斷者決定。
+
+## Ghidra 中寫法不同的資料
+
+Ghidra 的資料標籤在 src/ 沒有同名識別字時，依下列規則對上 src/；每個標籤的處置由判斷者寫在資料物件紀錄的「Ghidra 標籤」一節（`records/_index.md` 標題以 `data/` 開頭的一節），由 `tools/data_rollcall/` 點名：
+
+- src/ 有這筆資料、只是寫法不同（例如函式裡的字串字面值、某個腳本陣列的一段）：src/ 不為了對上 Ghidra 而改寫，Ghidra 的名稱依紀錄取。判斷者認為改成具名宣告比較好讀的，在改寫該函式時處理。
+- 只差名稱的（例如缺 `data_fd2_` 前綴）：Ghidra 改名，與 src/ 同名。
+- 外部函式庫（AIL、CRT）、對齊空白與 LE 檔頭：只做英文檢查，不要求 src/ 有對應。是否屬於外部函式庫以連結資訊的事實判定。

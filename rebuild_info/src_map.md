@@ -13,6 +13,7 @@ vaddr，會隨 Ghidra 重分析穩定不變，但若要引用具體數值請即�
 | game-logic 前綴 | 遊戲邏輯 function 一律 `fd2_` 前綴。唯一豁免是 C 進入點 `main`（`src/life/main.c`）—— CRT `cmain386` 契約要求進入點叫 `main`。 |
 | global data 前綴 | 遊戲 global data symbol 一律 `data_fd2_` 前綴（Ghidra 與 C 端 byte-identical）；battle 核心表用 `data_fd2_battle_*`，同檔同類表命名一致。 |
 | vendor / CRT 前綴 | `crt_` / `crt_equivalent_` = Watcom CRT 層；`AIL_` = Miles AIL vendor。這兩類不套用 `fd2_` / `data_fd2_` 慣例。 |
+| 其他識別字 | struct、欄位、參數、區域變數、常數與 enum 的命名，以及型別、常數、header 的寫法見 `src_conventions.md`。 |
 | pool 分類 | 每個 symbol 歸 ail / crt / fd2 / binary_artifact 四 pool 之一（source of truth = `tools/program_analysis/build_call_graph.py` 的 `categorise()`）；分類法與 binary_artifact 的 NOP/padding 事實見 `equivalence/pool_classification.md`。 |
 
 ## 模組對照

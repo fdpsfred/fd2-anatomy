@@ -1,6 +1,6 @@
 # english_check — 英文檢查
 
-英文規定的可執行關卡（[規劃票 10](../../.scratch/src-ghidra-refine/issues/10-execution-orchestration.md) 第 8 節）：src/ 與 Ghidra 一律英文，唯一例外是註解中的遊戲名詞寫中文原名。腳本列出 src/ 與 Ghidra 中每一段 CJK 文字，位在註解中、整段等於 [`assets/proper_nouns.md`](../../assets/proper_nouns.md) 某個中文名的放行，src/ 的字串與字元常數另列，其餘列為待處理，交判斷者改成英文，或提補充請求把漏收的遊戲名詞加進對照表。腳本只列出與比對，不改 src/、Ghidra 或對照表；拼音等用英文字母寫的非英文抓不到，由靜態 review 負責。
+英文規定（[`rebuild_info/src_conventions.md`](../../rebuild_info/src_conventions.md)「真相來源與語言」）的可執行關卡：src/ 與 Ghidra 一律英文，唯一例外是註解中的遊戲名詞寫中文原名。腳本列出 src/ 與 Ghidra 中每一段 CJK 文字，位在註解中、整段等於 [`assets/proper_nouns.md`](../../assets/proper_nouns.md) 某個中文名的放行，src/ 的字串與字元常數另列，其餘列為待處理，交判斷者改成英文，或提補充請求把漏收的遊戲名詞加進對照表。腳本只列出與比對，不改 src/、Ghidra 或對照表；拼音等用英文字母寫的非英文抓不到，由靜態 review 負責。
 
 | 檔案 | 內容 |
 | --- | --- |

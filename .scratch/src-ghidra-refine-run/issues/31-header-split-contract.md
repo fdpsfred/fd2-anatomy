@@ -16,3 +16,7 @@ Blocked by: 30
 - [ ] FD2.EXE 完全不變，或只有名稱不同
 
 依據：[spec](../spec.md)。
+
+## Comments
+
+- 第 26 張交接：寫法規則在 `rebuild_info/src_conventions.md`。斷言的寫法（陣列大小形式 `char a[offsetof(s, f) == 6 ? 1 : -1];`）只實測過「條件成立時能編譯、不產生程式碼」，還沒實測「條件不成立時 9.5a 會編譯失敗」；本張加斷言時要故意寫一個錯的位移與一個錯的大小，以正式旗標編譯確認兩者都失敗，再把 `rebuild_info/equivalence/watcom_abi.md`「型別版面與常數的 codegen」與 `rebuild_info/src_conventions.md`「struct 版面」中「條件不成立時是否編譯失敗尚未實測」改成實測結果。

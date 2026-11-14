@@ -14,6 +14,7 @@ toolchain、vendor lib、連結環境與 ABI 細節，維護 `src/` 時要守住
 - 想從零重現建置＋測試環境：`quickstart.md`
 - 想把某個 `src/` 模組對回 Ghidra 符號與對應 program_info 文件：`src_map.md`
 - 想理解 eqcheck / FD2_REPLAY / playthrough golden / 原版差分四種驗證手段，或改動 src/ 後要過哪些關卡：`verification.md`
+- 想知道 src/ 與 Ghidra 的識別字、struct、enum、常數、全域與 header 該怎麼寫：`src_conventions.md`
 
 ## 子資料夾
 
@@ -33,6 +34,7 @@ toolchain、vendor lib、連結環境與 ABI 細節，維護 `src/` 時要守住
 | 檔案 | 內容 |
 |---|---|
 | `quickstart.md` | 從零重現建置＋測試環境的端到端單頁：Watcom 掛載、vendor lib 重生、`build_fd2.py` 建置、golden playtest 驗證，各步指向對應 `tools/*/_index.md` |
+| `src_conventions.md` | src/ 與 Ghidra 的正式寫作規則：真相來源與英文規定、命名（小寫底線、專有名詞常數的類別前綴）、函式標頭與 plate、struct 版面與 `offsetof`／`sizeof` 斷言、enum 常數搭配固定寬度整數與 `/* enum X */` 註解、遮罩旗標與 bitfield 的例外、`#define` 的用途、欄位選擇器、畫面位址、文字 ID、全域的型別、依子系統拆分的 header 與 Ghidra category、Ghidra 中寫法不同的資料怎麼對上 src/ |
 | `src_map.md` | `src/` 15 個模組 ↔ Ghidra 命名體系（`fd2_` / `data_fd2_` / `crt_` / `AIL_`）↔ 對應 program_info 文件的三欄導航總覽，含 8.3 檔名與符號命名規則 |
 | `verification.md` | eqcheck（rename 功能等價 gate）、FD2_REPLAY（gated replay 建置）、playthrough golden、原版 runtime 差分四種驗證手段的 KB 級說明（含驅動原版的按鍵注入：autotype 的限制與依模擬時間送鍵），各段指向對應工具；改動 src/ 後依改動性質分三級（只改註解 / 只改名稱 / 改到 code 或 data）的必過關卡與指令：組語逐條比對、靜態 review 對照紀錄、既有回歸測試、第 2／3 層差分、時序計數、golden 重新凍結的時機、baseline 更新 |
 

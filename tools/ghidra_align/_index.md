@@ -1,6 +1,6 @@
 # ghidra_align — Ghidra 對齊比對
 
-機械比對 Ghidra 與 src/ 的兩個層級：每個遊戲函式（名稱以 `fd2_` 開頭的函式與 `main`）的簽章、呼叫慣例、plate、區域變數名稱、未宣告的輸入、flow override；以及 struct、union、enum、整數常數與 `data_fd2_` 全域的名稱、欄位、型別與 category（[規劃票 08](../../.scratch/src-ghidra-refine/issues/08-vocabulary-conventions.md) 第 3、5 節、[ADR 0002](../../docs/adr/0002-enum-names-fixed-width-storage.md)）。名稱、型別與標頭以 src/ 為準，Ghidra 跟隨；腳本只比對與點名，不做任何決定，也不改 Ghidra 或 src/。
+機械比對 Ghidra 與 src/ 的兩個層級：每個遊戲函式（名稱以 `fd2_` 開頭的函式與 `main`）的簽章、呼叫慣例、plate、區域變數名稱、未宣告的輸入、flow override；以及 struct、union、enum、整數常數與 `data_fd2_` 全域的名稱、欄位、型別與 category（寫法規則見 [`rebuild_info/src_conventions.md`](../../rebuild_info/src_conventions.md)、[ADR 0002](../../docs/adr/0002-enum-names-fixed-width-storage.md)）。名稱、型別與標頭以 src/ 為準，Ghidra 跟隨；腳本只比對與點名，不做任何決定，也不改 Ghidra 或 src/。
 
 | 檔案 | 內容 |
 | --- | --- |
