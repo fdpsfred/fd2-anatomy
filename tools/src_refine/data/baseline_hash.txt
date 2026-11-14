@@ -1,5 +1,27 @@
-5f5b63b8fee72e36c69e6248c96158ec0eaf089b636a8f0761d8ceef912f1532
+2c8e0dffabda9d80996ca8f926b0ffd7af66084f7297ef7c44bc0f0729c24639
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
+# ADVANCED 2026-11-15: the three hand-assembly functions compile as their asm versions.
+#   FD2_ASM_PRIMITIVES is gone; without FD2_PORTABLE_C (neither build script defines it)
+#   fd2_apply_palette_remap_run (src/gfx/palette.c), fd2_save_compute_checksum and
+#   fd2_save_crypt_buffer (src/save/save.c) are whole-body #pragma aux bodies with no stack
+#   probe, executing the original's instructions one for one (ADR 0001), and protos.h
+#   declares fd2_save_compute_checksum modify [eax ebx ecx edx]. Code that changes (map and
+#   capstone comparison against the prior baseline build): the three bodies (39 / 39 / 62
+#   bytes -> 29 / 31 / 36), and the register allocation of the three checksum callers that
+#   kept a value in EBX across the call (fd2_title_attract_and_main_menu,
+#   fd2_field_menu_status_save_load_quit_dispatch, fd2_save_current_state_to_slot, the last
+#   2 bytes shorter). Every other function only moves (10 to 48 bytes down; jump tables
+#   inside the code follow); FD2.EXE stays 336669 bytes.
+#   Verified (rebuild_info/verification.md, change to code): asm_align gate PASS on the
+#   production and replay builds (3 functions, no layout differences); build_test 29/29;
+#   playthrough suite 5/5 with unchanged goldens; tools/wgd cases.py select --run on the
+#   three functions and the three changed callers (ch01_macro_2, ch04_town_menu, ch28_town)
+#   every judged checkpoint agrees; per-call counts equal to the original
+#   (tests/timing/save_compute_checksum, save_crypt_buffer, apply_palette_remap_run on
+#   orig,rebuild); the -DFD2_PORTABLE_C build matches the original on every case of the
+#   three tests/func_io specs.
+# Prior baseline: 5f5b63b8fee72e36c69e6248c96158ec0eaf089b636a8f0761d8ceef912f1532
+#   (the 2026-07-19 entry below).
 # ADVANCED 2026-07-19: church-revive price folded-base fix.
 #   Delta vs the prior baseline = 4 bytes, in 2 places, both the same value:
 #     the disp32 of the revive-price load in fd2_run_revive_menu_main, plus the

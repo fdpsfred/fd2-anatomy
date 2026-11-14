@@ -18,17 +18,16 @@ turn 1, play-active, keys read, the tile map and tile graphics pointers, and the
 cells (0 when idle, more than 0 with the range shown); the BIOS tick is recorded. A snapshot that
 does not hold its state fails; it is never counted on.
 
-Sides: orig (the original), rebuild (built from src/), asm and c (the hand-assembly build and its
--DFD2_PORTABLE_C variant, regenerated from src/ by tools/src_ghidra_refine/proto_asmalign_build.py),
-or NAME=EXE,MAP. A side's
-snapshots belong to the EXE copied next to them (workspace/timing/snap/<side>/); snapping another
+Sides: orig (the original), rebuild (the production build of src/: the hand-assembly functions'
+asm versions), c (the same build with -DFD2_PORTABLE_C: their portable C versions), or NAME=EXE,MAP.
+A side's snapshots belong to the EXE copied next to them (workspace/timing/snap/<side>/); snapping another
 EXE under the same name discards them.
 
 Spec: the first ```timing block of a markdown file (format in tools/timing/_index.md).
 
 Usage:
   python tools/timing/timing.py snap [--sides orig,rebuild] [--chapters 1-30] [--jobs 4]
-  python tools/timing/timing.py count SPEC.md [--sides orig,asm] [--chapters 2]
+  python tools/timing/timing.py count SPEC.md [--sides orig,rebuild] [--chapters 2]
   python tools/timing/timing.py loops FUNCTION [FUNCTION ...]
 """
 from __future__ import annotations
@@ -41,7 +40,6 @@ import json
 import re
 import shutil
 import struct
-import subprocess
 import sys
 from collections import defaultdict
 from dataclasses import dataclass, field
@@ -66,13 +64,8 @@ import wgd  # noqa: E402
 WORK = REPO / "workspace" / "timing"
 SNAP = WORK / "snap"
 SAVES = REPO / "tests" / "saves" / "battle"
-ASM_BUILD = REPO / "tools" / "src_ghidra_refine" / "proto_asmalign_build.py"
-
-
-def proto_out(variant: str) -> Path:
-    """Output folder of a prototype variant built by ASM_BUILD (asm: hand-assembly bodies; c: the
-    same copy built with -DFD2_PORTABLE_C, the portable C with the asm build's declarations)."""
-    return REPO / "workspace" / "src_ghidra_refine" / "asmalign" / ("build_" + variant) / "out"
+# compile flag of the c side: selects the portable C version of every hand-assembly function
+PORTABLE_C = "-DFD2_PORTABLE_C"
 
 
 STATES = ("idle", "range")
@@ -96,21 +89,19 @@ def sha1(p: Path) -> str:
 
 
 def build_side(name: str, snap_dir: Path) -> tuple:
-    """(EXE, map) of a side that is built here: rebuild from src/, asm and c with the prototype
-    script."""
+    """(EXE, map) of a side that is built here from src/: rebuild is the production build (with
+    the asm_align gate), c the same build with PORTABLE_C (not gated: its hand-assembly functions
+    are by design not the original's instructions)."""
+    import build_fd2
     if name == "rebuild":
-        import build_fd2
-        build = snap_dir / "build"
-        if build_fd2.build(build, with_map=True) != 0:
-            raise RuntimeError("rebuild build failed")
-        return build / "out" / "FD2.EXE", build / "out" / "fd2.map"
-    if name in ("asm", "c"):
-        r = subprocess.run([sys.executable, str(ASM_BUILD), name], capture_output=True, text=True)
-        if r.returncode:
-            raise RuntimeError("%s build failed: %s" % (name, (r.stdout + r.stderr)[-1500:]))
-        out = proto_out(name)
-        return out / "FD2.EXE", out / "FD2.MAP"
-    raise ValueError("unknown side %r (orig, rebuild, asm, c or NAME=EXE,MAP)" % name)
+        build, kw = snap_dir / "build", {}
+    elif name == "c":
+        build, kw = snap_dir / "build_c", {"extra_cf": PORTABLE_C, "gate": False}
+    else:
+        raise ValueError("unknown side %r (orig, rebuild, c or NAME=EXE,MAP)" % name)
+    if build_fd2.build(build, with_map=True, **kw) != 0:
+        raise RuntimeError("%s build failed" % name)
+    return build / "out" / "FD2.EXE", build / "out" / "fd2.map"
 
 
 def side_name(text: str) -> str:
@@ -784,7 +775,7 @@ def main(argv=None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("snap")
     p.add_argument("--sides", default="orig,rebuild",
-                   help="orig, rebuild, asm, c, or NAME=EXE,MAP (';'-separated when a path has a comma)")
+                   help="orig, rebuild, c, or NAME=EXE,MAP (';'-separated when a path has a comma)")
     p.add_argument("--chapters", default="1-30")
     p.add_argument("--jobs", type=int, default=4)
     p = sub.add_parser("count")

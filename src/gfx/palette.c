@@ -251,38 +251,18 @@ void fd2_tick_chapter_palette_animation(void)
  * (data_fd2_large_game_state_buffer + 0x8088 + row*0x1C8 + left_clip),
  * so this recolors the pixels under a circular spell/warp effect.
  *
- * This is one of a three-function hand-assembly cluster in the original
- * (0x4DB9C remap, 0x4DBB9 checksum @ save.c, 0x4DBD8 crypt @ save.c):
- * standalone leaf functions with NO __CHK stack probe and a
- * LODSB / table-lookup / STOSB / LOOP body. wcc386 9.5a cannot emit that
- * string-instruction form from portable C under any optimization flag
- * (it always produces MOVZX/DEC/JNE), so with FD2_ASM_PRIMITIVES the body
- * is a #pragma aux inline-asm loop matching the original byte-for-byte;
- * the loop counter lives in ECX with a single hardware LOOP, exactly as
- * the vendor wrote it. The portable-C reference is kept below for clarity
- * and is selected when FD2_ASM_PRIMITIVES is not defined.
+ * Hand-written assembly in the original (no __CHK stack probe), one of
+ * a three-function cluster with fd2_save_compute_checksum and
+ * fd2_save_crypt_buffer @ save/save.c. wcc386 9.5a cannot produce its
+ * LODSB / table lookup / STOSB / LOOP body from portable C (it always
+ * emits MOVZX/DEC/JNE, several times the instructions per pixel), and
+ * the instruction count is part of the spell effect's timing. So the
+ * default build keeps the whole body as #pragma aux inline assembly
+ * that executes the original's instructions one for one, with no stack
+ * probe; the portable C version, compiled only with FD2_PORTABLE_C, is
+ * the readable form of the same body.
  * ---------------------------------------------------------------- */
-#ifdef FD2_ASM_PRIMITIVES
-extern void fd2_palette_remap_asm_loop(uint32 remap_table,
-                                       uint32 byte_count, uint8 *buf);
-#pragma aux fd2_palette_remap_asm_loop = \
-    "mov edi,esi"        \
-    "xor eax,eax"        \
-    "L0: lodsb"          \
-    "mov al,[eax+edx]"   \
-    "stosb"              \
-    "loop L0"            \
-    parm [edx] [ecx] [esi] \
-    modify [eax ecx esi edi];
-
-#pragma off (check_stack)
-void fd2_apply_palette_remap_run(uint32 remap_table,
-                                  uint32 byte_count, uint8 *buf)
-{
-    fd2_palette_remap_asm_loop(remap_table, byte_count, buf);
-}
-#pragma on (check_stack)
-#else   /* portable-C reference (compiles to MOVZX/DEC/JNE, not the LOOP form) */
+#ifdef FD2_PORTABLE_C
 void fd2_apply_palette_remap_run(uint32 remap_table,
                                   uint32 byte_count, uint8 *buf)
 {
@@ -292,6 +272,34 @@ void fd2_apply_palette_remap_run(uint32 remap_table,
         byte_count--;
     } while (byte_count != 0);
 }
+#else
+extern void fd2_apply_palette_remap_run_body(void);
+#pragma aux fd2_apply_palette_remap_run_body = \
+    "push ebp" \
+    "mov ebp,esp" \
+    "push esi" \
+    "push edi" \
+    "mov edx,[ebp+8]" \
+    "mov ecx,[ebp+0ch]" \
+    "mov esi,[ebp+10h]" \
+    "mov edi,esi" \
+    "xor eax,eax" \
+    "K0: lodsb" \
+    "mov al,[eax+edx]" \
+    "stosb" \
+    "loop K0" \
+    "pop edi" \
+    "pop esi" \
+    "pop ebp" \
+    modify [eax ecx edx];
+
+#pragma off (check_stack)
+void fd2_apply_palette_remap_run(uint32 remap_table,
+                                  uint32 byte_count, uint8 *buf)
+{
+    fd2_apply_palette_remap_run_body();
+}
+#pragma on (check_stack)
 #endif
 
 /* ----------------------------------------------------------------

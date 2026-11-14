@@ -3,9 +3,11 @@
     python tools/timing/test_timing.py
 
 Needs DOSBox-X, Watcom, LLVM (the key injector) and the live Ghidra with FD2.LE open. Every run
-builds the rebuild from src/ and the hand-assembly build (tools/src_ghidra_refine/
-proto_asmalign_build.py) and snaps the CH02 battle-start save on the original and on both builds
-into an emptied workspace/timing/test/; nothing is assumed to exist there.
+builds the rebuild from src/ (whose hand-assembly functions are their asm versions) and the
+prototype hand-assembly build (tools/src_ghidra_refine/proto_asmalign_build.py asm: an asm version of
+every function tests/timing/ tracks, given to the tool as side asm=EXE,MAP) and snaps the CH02
+battle-start save on the original and on both builds into an emptied workspace/timing/test/; nothing
+is assumed to exist there.
 
 What the tools produce is checked against data they do not use: the counting emulator against
 hand-assembled code whose counts are known, the state facts against tools/wgd's state reader
@@ -20,6 +22,7 @@ import json
 import re
 import shutil
 import struct
+import subprocess
 import sys
 import unittest
 import urllib.parse
@@ -39,12 +42,26 @@ SIDES = ["orig", "asm", "rebuild"]
 LIVE = {}
 SPECS = sorted((REPO / "tests" / "timing").glob("*.md"))
 SPECS = [p for p in SPECS if p.name != "_index.md"]
+PROTO = REPO / "tools" / "src_ghidra_refine" / "proto_asmalign_build.py"
+sys.path.insert(0, str(PROTO.parent))
+sys.path.insert(0, str(REPO / "tools" / "asm_align"))
+import proto_asmalign_build as pb  # noqa: E402
+import asm_align  # noqa: E402
+
+
+def proto_side() -> str:
+    """Build the prototype hand-assembly copy of src/; its side text for the tool."""
+    r = subprocess.run([sys.executable, str(PROTO), "asm"], capture_output=True, text=True)
+    if r.returncode:
+        raise RuntimeError("prototype build failed: %s" % (r.stdout + r.stderr)[-1500:])
+    return pb.side_text("asm")
 
 
 def setUpModule():
     shutil.rmtree(TEST, ignore_errors=True)
     TEST.mkdir(parents=True)
-    failed = T.snap([CH], SIDES, jobs=3, snap_dir=SNAP)
+    texts = [proto_side() if s == "asm" else s for s in SIDES]
+    failed = T.snap([CH], texts, jobs=3, snap_dir=SNAP)
     if failed:
         raise RuntimeError("snap failed: %s" % failed)
     sides = {s: T.stored_side(s, SNAP) for s in SIDES}
@@ -177,7 +194,10 @@ class CallCountTest(unittest.TestCase):
 
 class SpecTest(unittest.TestCase):
     def test_specs_parse(self):
-        self.assertEqual(len(SPECS), 4)
+        # every spec file is listed in the table of tests/timing/_index.md and the other way round
+        idx = (REPO / "tests" / "timing" / "_index.md").read_text(encoding="utf-8")
+        listed = set(re.findall(r"^\| `([^`]+\.md)` \|", idx, re.M))
+        self.assertEqual({p.name for p in SPECS}, listed)
         for p in SPECS:
             s = T.parse_spec(p.read_text(encoding="utf-8"), str(p))
             self.assertTrue(s.tracks, p)
@@ -372,6 +392,22 @@ class CountTest(unittest.TestCase):
             self.assertTrue(rep["ok"], p.name)
             for fn, g in rep["functions"]["asm"].items():
                 self.assertGreater(g["common"], 0, fn)
+
+    def test_rebuild_equals_original_where_src_has_asm(self):
+        """CH02: the production build counts the same per call as the original in every spec
+        whose tracked functions all have an asm version in src/ (the judge's asm rows)."""
+        asm, done = set(asm_align.asm_functions()), []
+        for p in SPECS:
+            s = T.parse_spec(p.read_text(encoding="utf-8"), str(p))
+            if not set(s.tracks) <= asm:
+                continue
+            snaps = [x for x in s.snapshots if x[1] == CH] or [(s.snapshots[0][0], CH)]
+            rep = T.count(s, ["orig", "rebuild"], TEST / "out_rebuild" / p.stem, SNAP, snaps)
+            self.assertTrue(rep["ok"], p.name)
+            for fn, g in rep["functions"]["rebuild"].items():
+                self.assertGreater(g["common"], 0, fn)
+            done.append(p.name)
+        self.assertTrue(done)
 
     def test_rebuild_c_differs(self):
         """The rebuild's portable C versions do not count like the original: the compare must

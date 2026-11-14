@@ -60,14 +60,12 @@ DOSBOX = "dosbox-x"
 # DGROUP stack whose bottom sits right above game globals, an unprobed
 # overflow silently corrupts state instead of halting cleanly like the
 # original, so stack checking stays ON to match vendor behavior.
-# FD2_ASM_PRIMITIVES deliberately NOT defined: the three original hand-assembly
-# primitives (fd2_apply_palette_remap_run @ palette.c, fd2_save_compute_checksum
-# + fd2_save_crypt_buffer @ save.c) compile as their portable-C reference
-# branches (Layer-2 functionally exact, same policy as the other hand-asm
-# leaves e.g. the RLE blitters). The #pragma aux bodies that match the vendor
-# loops byte-for-byte stay in-source behind #ifdef FD2_ASM_PRIMITIVES; add
-# -DFD2_ASM_PRIMITIVES here AND in build_replay.py (flags must stay identical)
-# to re-enable them.
+# FD2_PORTABLE_C deliberately NOT defined: a hand-assembly function with two
+# versions in src/ compiles as its whole-body #pragma aux version, which executes
+# the original's instructions one for one (ADR 0001; checked by the asm_align
+# gate below). -DFD2_PORTABLE_C selects the portable C versions instead (the
+# C-version build of tools/timing and tools/func_io, never gated); this script
+# and tools/fd2_play/build_replay.py must define it together or not at all.
 # NOTE: sqrt/sin/cos must compile as real CRT calls, never IF@D* intrinsics
 # (the original never executes those); enforced in-source via __NO_MATH_OPS
 # before <math.h> (rndscene.c / spellcin.c / anisummn.c), not by a CF flag.

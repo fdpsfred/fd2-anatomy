@@ -53,8 +53,8 @@ difference is stale; any unrecorded difference, stale row or sequence difference
 
 Subcommands
   cmp    [--rebuild-exe EXE --rebuild-map MAP] [--funcs a;b;..] [--tag T]
-         default rebuild = asmalign/build_asm/out, default funcs = the functions
-         proto_asmalign_build.py wraps. Exit 1 if any function differs.
+         default rebuild = asmalign/build_asm/out, default funcs = the functions with an asm
+         version in that build (proto_asmalign_build.asm_funcs()). Exit 1 if any function differs.
   xcheck --dump GHIDRA.tsv --exe FILE [--names a;b] [--candidates] [--tag T]
          compare capstone with Ghidra's own disassembly (proto_asmalign_insncmp_cs_dump.java
          output of the same file's program) instruction by instruction: image bytes, length,
@@ -450,7 +450,7 @@ def compare(fn, oa, ob, out):
 
 def default_funcs():
     import proto_asmalign_build as pb
-    return [fn for items in pb.build_edits().values() for fn, _, _ in items]
+    return pb.asm_funcs()
 
 
 def run_cmp(exe, mapf, funcs, tag, quiet=False):

@@ -66,9 +66,8 @@ wcc386 -bt=dos4g          # build target = DOS/4G（LE format）
   `src/util/dpmi.c` 用整檔 `#pragma off (check_stack)` 對齊。這是 load-bearing --
   `crt_equivalent_get_eflags_thunk` 會被 AIL timer / audio-mix ISR 在 AIL 私有 DGROUP 堆疊
   （低於 `_STACKLOW`、SS 同 flat selector）上呼叫，帶探測必誤發 "Stack Overflow!" 終止
-  （CLIB3S 的 SS 逃生門在 flat model 下永不生效）。`src/gfx/palette.c` 與 `src/save/save.c`
-  另有以 `#pragma off/on (check_stack)` 包住的手寫組語 primitive wrapper，但那些 wrapper 在
-  `#ifdef FD2_ASM_PRIMITIVES` 之下，預設不編（見下）。
+  （CLIB3S 的 SS 逃生門在 flat model 下永不生效）。手寫組語函式的組語版也以
+  `#pragma off/on (check_stack)` 包住、沒有探測（見下）。
 - **math intrinsic 必須停用**。`math.h` 預設 `#pragma intrinsic` 標記 sqrt/sin/cos 等，
   wcc386（`-fpi` 與 `-fpi87` 皆然）會對它們 emit `IF@D*` helper call、把引數留在 ST(0) 跨
   call 邊界。原版遊戲碼一律呼叫 CRT `sqrt` / `sin` / `cos` named 真函數（引數走堆疊、double 以
@@ -81,11 +80,12 @@ wcc386 -bt=dos4g          # build target = DOS/4G（LE format）
   上會誤執行（sqrt 回傳 0.0 -> 白光柱 remap count 變 0 -> runaway page fault，見
   `../build_test/playtest_bugs.md` F 類）。重建以在 `#include <math.h>` 前定義
   `__NO_MATH_OPS` 對齊（`src/gfx/rndscene.c`、`src/spell/spellcin.c`、`src/anim/anisummn.c`）。
-- **`FD2_ASM_PRIMITIVES` 預設不定義**。原版三個手寫組語 primitive（`fd2_apply_palette_remap_run`
-  @ palette.c、`fd2_save_compute_checksum` + `fd2_save_crypt_buffer` @ save.c）預設編成其
-  portable-C reference 分支（Layer-2 功能等價，與其他手寫組語葉子同政策）。byte-for-byte
-  對齊 vendor 迴圈的 `#pragma aux` 版本保留在 `#ifdef FD2_ASM_PRIMITIVES` 之下，要重啟就在
-  compile 與 replay build 都加 `-DFD2_ASM_PRIMITIVES`（旗標必須一致）。
+- **`FD2_PORTABLE_C` 預設不定義**。src/ 中有兩份實作的手寫組語函式預設編成整個本體寫成
+  `#pragma aux` 的組語版，執行的指令與原版逐條相同、沒有 `__CHK` 探測（ADR 0001，建置時由
+  組語逐條比對關卡檢查）；加 `-DFD2_PORTABLE_C` 改編可攜 C 版，只用在不跑關卡的 C 版建置
+  （`tools/timing/`、`tools/func_io/` 的 `c` 邊，與 `tools/src_ghidra_refine/proto_asmalign_build.py c`）。正式建置
+  （`tools/fd2_build/build_fd2.py`）與 replay 建置（`tools/fd2_play/build_replay.py`）必須
+  同時定義或同時不定義。
 
 等價鐵則（Layer 1/2/3、時序敏感函式、math intrinsic 例外、手寫組語函式）見
 `../equivalence/rules.md`。

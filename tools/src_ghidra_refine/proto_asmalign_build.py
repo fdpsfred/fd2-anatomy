@@ -2,7 +2,8 @@
 """proto_asmalign_build.py -- PROTOTYPE (src-ghidra-refine 20): build a rebuild FD2.EXE in
 which the target hand-assembly functions have two implementations -- whole-body
 #pragma aux inline assembly by default, the existing portable C with -DFD2_PORTABLE_C --
-WITHOUT touching src/.
+WITHOUT touching src/. Functions src/ already has in both versions (kind asm in
+tests/asm_align/functions.tsv) are not wrapped again; the copy keeps src/'s versions of them.
 
   1. src/ is copied to workspace/src_ghidra_refine/asmalign/src_<variant>/;
   2. in the copy, each target definition (the existing C) is wrapped as
@@ -18,6 +19,8 @@ assumed here.
 
 Output: workspace/src_ghidra_refine/asmalign/build_<variant>/out/{FD2.EXE,FD2.LE,fd2.map}
 Usage : python tools/src_ghidra_refine/proto_asmalign_build.py asm|c [--replay-flags] [--merge-rle]
+        (asm_funcs() lists every function with an asm version in the asm build: the wrapped ones
+        and src/'s own.)
         --replay-flags: build with tools/fd2_play/build_replay.py's CF (+ -ep -DFD2_COV, the
         longest flag set) instead, to check the switch fits that build's command line too.
         --merge-rle: keep row_decode_rle's asm version in anim/anidec.c next to
@@ -102,13 +105,6 @@ REMAP2 = [
     "Mend: add edi,edx", "dec bl",
     "db 75h,94h",                       # JNZ Mrow     @4DD4B -> 4DCE1
     "pop ebx", "pop esi", "pop edi", "pop ebp",
-]
-
-# ---- fd2_apply_palette_remap_run @ 0x4DB9C (added to attribute the remaining timing keys) --
-PALREMAP = [
-    "push ebp", "mov ebp,esp", "push esi", "push edi", "mov edx,[ebp+8]", "mov ecx,[ebp+0ch]",
-    "mov esi,[ebp+10h]", "mov edi,esi", "xor eax,eax",
-    "K0: lodsb", "mov al,[eax+edx]", "stosb", "loop K0", "pop edi", "pop esi", "pop ebp",
 ]
 
 # ---- fd2_rle_blit_sprite @ 0x4E63D -------------------------------------------------------
@@ -204,13 +200,6 @@ RLE_TINT2 = [
     "pop ebx", "pop esi", "pop edi", "pop ebp",
 ]
 
-# ---- fd2_save_compute_checksum @ 0x4DBB9 (clobbers EBX, does not save it) ----------------
-CHK = [
-    "push ebp", "mov ebp,esp", "push esi", "push edi", "mov esi,[ebp+8]", "mov edi,esi",
-    "mov ecx,[ebp+0ch]", "sub ecx,4", "xor ebx,ebx", "xor eax,eax",
-    "C1: lodsb", "add ebx,eax", "loop C1", "mov eax,ebx", "pop edi", "pop esi", "pop ebp",
-]
-
 # ---- ANI decoder cluster @ 0x36AE7..0x36CCE: the dispatcher keeps the stream cursor in ESI
 # and every chunk handler reads / advances that ESI, so the cluster is one unit. -----------
 TW = "data_fd2_animation_ani_decoder_target_width"
@@ -304,16 +293,6 @@ def build_edits():
                 "                         uint32 dst_buf, int32 stride, uint32 palette_op)",
                 ["rle_blit_body", "rle_blit_pass", "rle_blit_sil", "rle_blit_sil2",
                  "rle_blit_tint", "rle_blit_tint2"]), "")]
-    if "--no-palremap" not in sys.argv:
-        e["gfx/palette.c"] = [("fd2_apply_palette_remap_run",
-            aux("pal_remap_body", PALREMAP, "eax ecx edx") + "\n" +
-            asm_def("void fd2_apply_palette_remap_run(uint32 remap_table,\n"
-                    "                                  uint32 byte_count, uint8 *buf)",
-                    "pal_remap_body"), "")]
-    e["save/save.c"] = [("fd2_save_compute_checksum",
-        aux("save_checksum_body", CHK, "eax ebx ecx edx", value="eax") + "\n" +
-        asm_def("uint32 fd2_save_compute_checksum(uint32 buf, uint32 size)",
-                "save_checksum_body", ret=True), "")]
     ani = []
     pre = "\n".join("#pragma aux %s modify [%s];" % (n, ANI_MOD) for n in ANI)
     pre = "#ifndef FD2_PORTABLE_C\n%s\n#endif\n" % pre
@@ -345,23 +324,42 @@ OWN_FILE = {"fd2_ani_decoder_chunk_row_decode_rle": "anim/anidecr.c"}
 NEW_FILES = {}
 
 
-# Declaration-side convention of the EBX-clobbering checksum (all callers see protos.h).
-PROTO_ANCHOR = "uint32 fd2_save_compute_checksum(uint32 buf, uint32 size);"
-PROTO_ADD = PROTO_ANCHOR + "\n#pragma aux fd2_save_compute_checksum modify [eax ebx ecx edx];"
+def src_asm_funcs() -> list:
+    """The functions src/ itself has as asm versions (the judge's list, kind asm)."""
+    sys.path.insert(0, str(ROOT / "tools" / "asm_align"))
+    import asm_align
+    return asm_align.asm_functions()
 
 
-def wrap(text, fn, asm, pre):
-    """Wrap the one definition of fn (signature at column 0 .. first '}' at column 0)."""
+def asm_funcs() -> list:
+    """Every function with an asm version in the asm build: the wrapped ones, then src/'s."""
+    wrapped = [fn for items in build_edits().values() for fn, _, _ in items]
+    return wrapped + [f for f in src_asm_funcs() if f not in wrapped]
+
+
+def out_dir(variant: str) -> Path:
+    """Output folder of a build of this script (variant as in the usage: asm, c, ...)."""
+    return WS / ("build_" + variant) / "out"
+
+
+def side_text(variant: str = "asm") -> str:
+    """The build as a side of tools/timing and tools/func_io: NAME=EXE,MAP."""
+    o = out_dir(variant)
+    return "%s=%s,%s" % (variant, o / "FD2.EXE", o / "FD2.MAP")
+
+
+def wrap(text, fn, asm, pre, src_asm):
+    """Wrap the one definition of fn (signature at column 0 .. first '}' at column 0); src_asm =
+    the functions src/ already has as asm versions (never wrapped again)."""
     lines = text.split("\n")
     starts = [i for i, l in enumerate(lines)
               if re.match(r"^(void|uint32) %s\(" % re.escape(fn), l)
               and not l.rstrip().endswith(";")]
-    # save.c / palette.c also carry the old FD2_ASM_PRIMITIVES branch (never defined) in
-    # front of the portable-C definition: the C one is the last.
-    allowed = 2 if fn in ("fd2_save_compute_checksum", "fd2_apply_palette_remap_run") else 1
-    if len(starts) != allowed:
+    if fn in src_asm:
+        raise SystemExit("%s: src/ already has its asm version" % fn)
+    if len(starts) != 1:
         raise SystemExit("%s: %d definition starts" % (fn, len(starts)))
-    s = starts[-1]
+    s = starts[0]
     e = next(i for i in range(s, len(lines)) if lines[i] == "}")
     if "{" not in "".join(lines[s:s + 3]):
         raise SystemExit("%s: no body brace" % fn)
@@ -374,24 +372,20 @@ def main():
     variant = sys.argv[1]
     replay = "--replay-flags" in sys.argv
     assert variant in ("asm", "c")
-    tag = variant + ("_nopal" if "--no-palremap" in sys.argv else "") +         ("_merge" if "--merge-rle" in sys.argv else "") + ("_replay" if replay else "")
+    tag = variant + ("_merge" if "--merge-rle" in sys.argv else "") + ("_replay" if replay else "")
     src = WS / ("src_" + tag)
     if src.exists():
         shutil.rmtree(src)
     shutil.copytree(b.SRC, src)
+    src_asm = set(src_asm_funcs())
     for rel, items in build_edits().items():
         p = src / rel
         t = p.read_text(encoding="latin-1")
         for fn, asm, pre in items:
-            t = wrap(t, fn, asm, pre)
+            t = wrap(t, fn, asm, pre, src_asm)
         p.write_text(t, encoding="latin-1", newline="\n")
     for rel, t in NEW_FILES.items():
         (src / rel).write_text(t, encoding="latin-1", newline="\n")
-    ph = src / "include" / "protos.h"
-    t = ph.read_text(encoding="latin-1")
-    if t.count(PROTO_ANCHOR) != 1:
-        raise SystemExit("protos.h anchor not unique")
-    ph.write_text(t.replace(PROTO_ANCHOR, PROTO_ADD), encoding="latin-1", newline="\n")
 
     # --replay-flags: tools/fd2_play/build_replay.py itself builds the copy (its own link set:
     # tests/play harness + coverage object), with --cov = its longest flag set.

@@ -27170,7 +27170,7 @@ Body (LODSB / table-lookup / STOSB / LOOP):
 Stack frame: minimal (PUSH EBP/ESI/EDI only).
 Verified callers (2 fns): fd2_render_circle_anim_row @ 0x219AD and fd2_render_filled_circle_band_anim @ 0x22046 -- the filled-circle / AoE band animators. They pass remap_table = a palette-remap source row pointer, byte_count = the clamped horizontal run width, and buf = a horizontal pixel run inside the off-screen render buffer (_large_game_state_buffer + 0x8088 + row*0x1C8 + left_clip). So this recolors the pixels under a circular spell / warp-teleport effect.
 NOTE: do-while loop means byte_count==0 at call will underflow ECX and run 2^32 iterations; callers must pass count >= 1.
-Classification: HAND-WRITTEN ASSEMBLY, not wcc386-compiled C. Evidence: no PUSH n / CALL __CHK stack-probe prologue (every wcc386-compiled FD2 C function has one), and the LODSB/STOSB/LOOP string-instruction idiom, which wcc386 9.5a cannot emit from portable C under any optimization flag (it always yields MOVZX/DEC/JNE). First member of the address-contiguous hand-asm cluster 0x4DB9C (palette remap) / 0x4DBB9 (save checksum) / 0x4DBD8 (save crypt). Rebuild: src/gfx/palette.c reproduces the loop body byte-for-byte via #pragma aux under FD2_ASM_PRIMITIVES (portable-C reference kept in the #else branch).
+Classification: HAND-WRITTEN ASSEMBLY, not wcc386-compiled C. Evidence: no PUSH n / CALL __CHK stack-probe prologue (every wcc386-compiled FD2 C function has one), and the LODSB/STOSB/LOOP string-instruction idiom, which wcc386 9.5a cannot emit from portable C under any optimization flag (it always yields MOVZX/DEC/JNE). First member of the address-contiguous hand-asm cluster 0x4DB9C (palette remap) / 0x4DBB9 (save checksum) / 0x4DBD8 (save crypt). Rebuild: src/gfx/palette.c compiles the whole body as #pragma aux inline assembly that executes these instructions one for one, with no stack probe; the portable C version is compiled only with FD2_PORTABLE_C.
 
 === 0004dbb9 [PLATE]
 Sums all bytes in buf[0..len-5] as a u32 (excludes last 4 bytes which hold the checksum itself).
@@ -27187,7 +27187,7 @@ Body:
 NOTE: do-while means len <= 4 underflows; callers must pass len > 4.
 Used to validate FD2.SAV integrity: file is len bytes, last 4 bytes are the checksum field at offset +0x59C7 (for save files of size 0x59CB).
 Callers: fd2_field_menu_status_save_load_quit_dispatch, fd2_load_save_and_init_engine, fd2_play_ending_and_record_clear, fd2_save_current_state_to_slot.
-Classification: HAND-WRITTEN ASSEMBLY, not wcc386-compiled C. Evidence: no PUSH n / CALL __CHK stack-probe prologue (every wcc386-compiled FD2 C function has one), and the LODSB/ADD/LOOP string-instruction idiom, which wcc386 9.5a cannot emit from portable C under any optimization flag. Second member of the address-contiguous hand-asm cluster 0x4DB9C (palette remap) / 0x4DBB9 (save checksum) / 0x4DBD8 (save crypt). Rebuild: src/save/save.c reproduces the loop body byte-for-byte via #pragma aux under FD2_ASM_PRIMITIVES (portable-C reference kept in the #else branch).
+Classification: HAND-WRITTEN ASSEMBLY, not wcc386-compiled C. Evidence: no PUSH n / CALL __CHK stack-probe prologue (every wcc386-compiled FD2 C function has one), and the LODSB/ADD/LOOP string-instruction idiom, which wcc386 9.5a cannot emit from portable C under any optimization flag. Second member of the address-contiguous hand-asm cluster 0x4DB9C (palette remap) / 0x4DBB9 (save checksum) / 0x4DBD8 (save crypt). Rebuild: src/save/save.c compiles the whole body as #pragma aux inline assembly that executes these instructions one for one, with no stack probe; the portable C version is compiled only with FD2_PORTABLE_C. The body accumulates in EBX without restoring it, so the declaration in src/include/protos.h is #pragma aux fd2_save_compute_checksum modify [eax ebx ecx edx].
 
 === 0004dbd8 [PLATE]
 In-place XOR cipher for FD2.SAV: applied identically on write (encrypt) and read (decrypt) - involution.
@@ -27202,10 +27202,10 @@ Body (LODSB / ADD / ROL / XOR / STOSB / LOOP, DX = 16-bit scramble state):
   return.
 NOTE: do-while means len==0 underflows; callers must pass len >= 1.
 Used by save/load pipeline:
-  - Write path: scramble before checksum; FD2.SAV stored encrypted.
+  - Write path: the checksum is computed on the plaintext and stored at +0x59C7, then the buffer is scrambled and written; FD2.SAV is stored encrypted.
   - Read path: identical scramble decrypts (XOR is self-inverse + state is deterministic from constant seed).
 Callers: fd2_field_menu_status_save_load_quit_dispatch, fd2_load_save_and_init_engine, fd2_play_ending_and_record_clear, fd2_main_menu_continue_dispatcher, fd2_save_current_state_to_slot, fd2_load_state_from_selected_slot.
-Classification: HAND-WRITTEN ASSEMBLY, not wcc386-compiled C. Evidence: no PUSH n / CALL __CHK stack-probe prologue (every wcc386-compiled FD2 C function has one), hardware ROL instruction, and the LODSB/STOSB/LOOP string-instruction idiom, which wcc386 9.5a cannot emit from portable C under any optimization flag. Third member of the address-contiguous hand-asm cluster 0x4DB9C (palette remap) / 0x4DBB9 (save checksum) / 0x4DBD8 (save crypt). Rebuild: src/save/save.c reproduces the loop body byte-for-byte via #pragma aux under FD2_ASM_PRIMITIVES (portable-C reference kept in the #else branch).
+Classification: HAND-WRITTEN ASSEMBLY, not wcc386-compiled C. Evidence: no PUSH n / CALL __CHK stack-probe prologue (every wcc386-compiled FD2 C function has one), hardware ROL instruction, and the LODSB/STOSB/LOOP string-instruction idiom, which wcc386 9.5a cannot emit from portable C under any optimization flag. Third member of the address-contiguous hand-asm cluster 0x4DB9C (palette remap) / 0x4DBB9 (save checksum) / 0x4DBD8 (save crypt). Rebuild: src/save/save.c compiles the whole body as #pragma aux inline assembly that executes these instructions one for one, with no stack probe; the portable C version is compiled only with FD2_PORTABLE_C.
 
 === 0004dbfc [PLATE]
 In-place per-tile field clamp/reset over a battle tile-map buffer (the live battle_tile_map @ DAT_00053A51, passed by callers as data_fd2_battle_tile_map_ptr).

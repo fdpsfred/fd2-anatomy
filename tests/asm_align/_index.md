@@ -16,7 +16,7 @@
 - `reason` 必填：`asm` 寫組語版在 src/ 的位置；`not_asm` 寫重建版為什麼不帶探測。
 - 同一函式只能出現一次。
 
-目前 src/ 還沒有預設編譯的組語版，名單只有 `src/util/dpmi.c` 的 6 個 `not_asm` 函式（整檔 `#pragma off (check_stack)`，與原版 DPMI 支援單元一樣沒有探測）。
+名單的 `not_asm` 列是 `src/util/dpmi.c` 的 6 個函式（整檔 `#pragma off (check_stack)`，與原版 DPMI 支援單元一樣沒有探測）；`asm` 列是 src/ 中預設編譯組語版的函式。
 
 ## flow_exceptions.tsv
 

@@ -14,8 +14,9 @@ and with tools/src_ghidra_refine/proto_asmalign_build.py (whose outputs are unde
 workspace/src_ghidra_refine/asmalign/, rebuilt every run) the hand-assembly build (asm), the same
 with the ANI RLE pair in one source file (asm --merge-rle) and the portable-C build (c).
 
-The function list of those builds is the judge's list plus one asm row per function the
-prototype build wraps; their exception records are testdata/flow_exceptions_asm.tsv and _merge.tsv.
+The function list of those builds is the judge's list (which already has src/'s own asm versions)
+plus one asm row per function the prototype build wraps; their exception records are
+testdata/flow_exceptions_asm.tsv and _merge.tsv.
 Cases: the exception-file cases (no records, the judge's records, one offset off by 1, a stale
 record, the merge build without its merge record, every C function a sequence difference) and
 injected errors in patched copies of the asm build (tail merge, rel8 displacement, truncation,
@@ -74,9 +75,10 @@ STATIC_LINE = re.compile(r"^[0-9a-fA-F]{4}:[0-9a-fA-F]{8}s.*(?:\r?\n)?", re.M)
 LIVE = {}
 
 
-def proto_funcs() -> list:
+def proto_funcs() -> tuple:
+    """(the functions the prototype build wraps, every function with an asm version in it)."""
     import proto_asmalign_build as pb
-    return [fn for items in pb.build_edits().values() for fn, _, _ in items]
+    return [fn for items in pb.build_edits().values() for fn, _, _ in items], pb.asm_funcs()
 
 
 def write_functions(path: Path, extra_rows=(), drop=()) -> Path:
@@ -111,10 +113,10 @@ def static_src(dst: Path) -> Path:
 def setUpModule():
     shutil.rmtree(TEST, ignore_errors=True)
     TEST.mkdir(parents=True)
-    LIVE["funcs"] = proto_funcs()
+    LIVE["wrapped"], LIVE["funcs"] = proto_funcs()
     LIVE["fnlist"] = write_functions(TEST / "functions_proto.tsv",
                                      [(f, "asm", "test: wrapped by proto_asmalign_build.py")
-                                      for f in LIVE["funcs"]])
+                                      for f in LIVE["wrapped"]])
     bad = write_functions(TEST / "functions_no_not_asm.tsv",
                           drop=[f for f, (k, _) in A.read_functions(A.FUNCTIONS).items()
                                 if k == "not_asm"])
@@ -171,6 +173,11 @@ def gate(build_dir: Path, records=REC_ASM, functions=None, tag="x", **kw) -> A.R
 
 def failing(r: A.Result) -> set:
     return {f for f, d in r.funcs.items() if d["hard"] or d["unrec"]}
+
+
+def failing_one(r: A.Result, f: str) -> bool:
+    d = r.funcs[f]
+    return bool(d["hard"] or d["unrec"])
 
 
 # ---------------------------------------------------------------- record files -------------
@@ -498,13 +505,16 @@ class OriginalBodies(unittest.TestCase):
 
     def test_gate_on_odd_bodies(self):
         """The whole gate on the production build with each odd body's function listed as asm
-        (their C versions: roll call COMPILED-C, sequences differ): each is walked, and every
-        unreached byte reported on the original side lies in that function's body ranges."""
+        (their C versions: roll call COMPILED-C, sequences differ) next to the judge's asm rows:
+        each is walked, and every unreached byte reported on the original side lies in that
+        function's body ranges."""
         fl = write_functions(TEST / "functions_odd.tsv",
                              [(n, "asm", "test: original body of several ranges / entry not "
                                          "lowest") for n in self.odd])
+        judge = set(A.asm_functions())
         r = gate(TEST / "prod" / "out", A.RECORDS, fl, tag="odd_bodies")
-        self.assertEqual(sorted(r.funcs), self.odd)
+        self.assertEqual(set(r.funcs), set(self.odd) | judge)
+        self.assertEqual({f for f in judge if failing_one(r, f)}, set())
         for n in self.odd:
             d, e = r.funcs[n], self.O.fns[n]
             self.assertTrue(d["stats"] is not None, (n, d["hard"][:1]))
@@ -783,7 +793,12 @@ class RollCall(unittest.TestCase):
                          (2, 1))
 
     def test_no_walk_needs_no_ghidra(self):
-        r = gate(TEST / "prod" / "out", A.RECORDS, A.FUNCTIONS, "noghidra",
+        """The production build with its asm versions listed as not_asm: nothing to walk, so the
+        gate passes without Ghidra; with them walked it needs Ghidra."""
+        asm = A.asm_functions()
+        fl = write_functions(TEST / "functions_no_walk.tsv", [(f, "not_asm", "test") for f in asm],
+                             drop=asm)
+        r = gate(TEST / "prod" / "out", A.RECORDS, fl, "noghidra",
                  ghidra="http://127.0.0.1:9")
         self.assertTrue(r.passed)
         self.assertEqual(r.funcs, {})
@@ -1035,16 +1050,20 @@ class InjectedErrors(unittest.TestCase):
 
     def test_extra_tail(self):
         """The map moves the next symbol by the length of its first instruction, so the window of
-        fd2_save_compute_checksum takes it in. The moved function's entry now starts after its
-        PUSH imm, so the roll call sees a game function without a stack probe."""
+        fd2_save_compute_checksum takes it in. The moved function's entry now starts one
+        instruction late: an asm version that is walked fails from its entry; any other game
+        function starts after its PUSH imm, so the roll call sees one without a stack probe."""
         sc = "fd2_save_compute_checksum"
         R = self.ins.R
         lo, hi = R.win[sc]
         nx = A.decode(R, hi)
         nxt = next(f for f, a in R.fns.items() if a == hi)
         r = self.run_case("extra_tail", mapshift=(hi, hi + nx.len))
-        self.expect(r, {sc: [("unrec", "+%x" % (hi - lo))]},
-                    rollcall=[nxt] if A.is_game_function(nxt) else [])
+        walked = nxt in LIVE["funcs"]
+        fx = {sc: [("unrec", "+%x" % (hi - lo))]}
+        if walked:
+            fx[nxt] = []
+        self.expect(r, fx, rollcall=[nxt] if A.is_game_function(nxt) and not walked else [])
 
     def test_regreg_swap(self):
         """Every reg,reg instruction of the direction family re-encoded the other way: still the
@@ -1132,10 +1151,16 @@ class BuildWiring(unittest.TestCase):
         self.assertEqual(len(re.findall(r"^\S+\s+PASS pairs=", txt, re.M)), len(LIVE["funcs"]))
 
     def test_variants_without_gate(self):
-        """The prototype builds ran with gate=False: their asm versions are not in the judge's
-        list, so a gated build of them would have failed the roll call."""
+        """The prototype builds ran with gate=False: the asm versions they add are not in the
+        judge's list, so a gated build of them would have failed the roll call."""
         r = gate(BUILD["asm"], A.RECORDS, A.FUNCTIONS, tag="variant")
-        self.assertEqual({f for f, _ in r.rollcall}, set(LIVE["funcs"]))
+        self.assertEqual({f for f, _ in r.rollcall}, set(LIVE["wrapped"]))
+
+    def test_production_build_walks_src_asm(self):
+        """The production build walks exactly the judge's asm rows, each equal to the original."""
+        asm = set(A.asm_functions())
+        txt = report("asm_align_test_prod")
+        self.assertEqual(set(re.findall(r"^(\S+)\s+PASS pairs=", txt, re.M)), asm)
 
 
 if __name__ == "__main__":

@@ -581,6 +581,9 @@ void fd2_rle_blit_sprite(uint32 rle_stream, int32 dst_x, int32 dst_y,
                          uint32 dst_buf, int32 stride, uint32 palette_op);
 void fd2_scroll_text_screen_up_by_lines(uint32 lines);
 uint32 fd2_save_compute_checksum(uint32 buf, uint32 size);
+/* The original body leaves the sum in EBX without restoring it: callers must not keep a value
+   there (ADR 0001; both versions in save/save.c). */
+#pragma aux fd2_save_compute_checksum modify [eax ebx ecx edx];
 int  fd2_load_portrait_to_cache(uint32 portrait_id, uint32 fp);
 
 /* ---- chapter / battle init ---- */

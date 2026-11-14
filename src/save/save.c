@@ -76,34 +76,19 @@ void fd2_save_runtime_char_to_template(void)
  * returning the sum in EAX. do-while means len <= 4 underflows; callers
  * must pass len > 4 (FD2.SAV uses len = 0x59CB, checksum field at +0x59C7).
  *
- * One of the original's three-function hand-assembly cluster (see the
- * fd2_apply_palette_remap_run note @ gfx/palette.c). With FD2_ASM_PRIMITIVES
- * the body is a #pragma aux inline-asm loop matching the vendor's LODSB/LOOP
- * form (ECX counter, hardware LOOP); the portable-C reference below is kept
- * for clarity and selected when FD2_ASM_PRIMITIVES is not defined.
+ * Hand-written assembly in the original (no __CHK stack probe), one of
+ * a three-function cluster with fd2_apply_palette_remap_run @
+ * gfx/palette.c and fd2_save_crypt_buffer below. wcc386 9.5a cannot
+ * produce the LODSB / LOOP body from portable C, and the instruction
+ * count is part of the load and save timing. So the default build keeps
+ * the whole body as #pragma aux inline assembly that executes the
+ * original's instructions one for one, with no stack probe; the portable
+ * C version, compiled only with FD2_PORTABLE_C, is the readable form of
+ * the same body. The original accumulates in EBX and does not restore
+ * it; neither version saves it either, and the declaration in protos.h
+ * (#pragma aux ... modify [eax ebx ecx edx]) tells every caller so.
  * ---------------------------------------------------------------- */
-#ifdef FD2_ASM_PRIMITIVES
-extern uint32 fd2_save_checksum_asm_loop(uint32 buf, uint32 len);
-#pragma aux fd2_save_checksum_asm_loop = \
-    "mov edi,esi"        \
-    "sub ecx,4"          \
-    "xor ebx,ebx"        \
-    "xor eax,eax"        \
-    "L1: lodsb"          \
-    "add ebx,eax"        \
-    "loop L1"            \
-    "mov eax,ebx"        \
-    parm [esi] [ecx]     \
-    value [eax]          \
-    modify [eax ebx ecx esi edi];
-
-#pragma off (check_stack)
-uint32 fd2_save_compute_checksum(uint32 buf, uint32 size)
-{
-    return fd2_save_checksum_asm_loop(buf, size);
-}
-#pragma on (check_stack)
-#else   /* portable-C reference */
+#ifdef FD2_PORTABLE_C
 uint32 fd2_save_compute_checksum(uint32 buf, uint32 size)
 {
     uint8 *pBuf;
@@ -120,6 +105,35 @@ uint32 fd2_save_compute_checksum(uint32 buf, uint32 size)
     } while (remaining != 0);
     return checksum;
 }
+#else
+extern uint32 fd2_save_compute_checksum_body(void);
+#pragma aux fd2_save_compute_checksum_body = \
+    "push ebp" \
+    "mov ebp,esp" \
+    "push esi" \
+    "push edi" \
+    "mov esi,[ebp+8]" \
+    "mov edi,esi" \
+    "mov ecx,[ebp+0ch]" \
+    "sub ecx,4" \
+    "xor ebx,ebx" \
+    "xor eax,eax" \
+    "C1: lodsb" \
+    "add ebx,eax" \
+    "loop C1" \
+    "mov eax,ebx" \
+    "pop edi" \
+    "pop esi" \
+    "pop ebp" \
+    value [eax] \
+    modify [eax ebx ecx edx];
+
+#pragma off (check_stack)
+uint32 fd2_save_compute_checksum(uint32 buf, uint32 size)
+{
+    return fd2_save_compute_checksum_body();
+}
+#pragma on (check_stack)
 #endif
 
 /* ----------------------------------------------------------------
@@ -130,45 +144,28 @@ uint32 fd2_save_compute_checksum(uint32 buf, uint32 size)
  * buf = byte buffer, size = length (must be > 0). void return.
  *
  * scramble_state starts at 0xA5; each iteration advances it via
- * ROL16(state + 0x9014, 3) (16-bit add then a hardware ROL DX,3 in
- * the original hand-asm; the portable-C branch expresses the rotate
- * as shift+OR) and XORs the low byte of
- * the new state into the current buffer byte. Because XOR is
- * self-inverse and the keystream is deterministic from the constant
+ * ROL16(state + 0x9014, 3) (16-bit add then a hardware ROL DX,3; the
+ * portable C version expresses the rotate as shift+OR) and XORs the
+ * low byte of the new state into the current buffer byte. Because XOR
+ * is self-inverse and the keystream is deterministic from the constant
  * seed, the same routine encrypts (write path) and decrypts (read
  * path).
  *
  * NOTE: do-while means size == 0 underflows; callers must pass
  * size >= 1.
  *
- * One of the original's three-function hand-assembly cluster (see the
- * fd2_apply_palette_remap_run note @ gfx/palette.c). The original body is
- * MOV DX,0A5 / LODSB / ADD DX,9014 / ROL DX,3 / XOR AL,DL / STOSB / LOOP
- * (16-bit DX keystream, ECX counter). With FD2_ASM_PRIMITIVES the body is a
- * #pragma aux inline-asm loop matching that form; the portable-C reference
- * below is kept for clarity and selected when FD2_ASM_PRIMITIVES is off.
+ * Hand-written assembly in the original (no __CHK stack probe), the
+ * third of the cluster with fd2_apply_palette_remap_run @ gfx/palette.c
+ * and fd2_save_compute_checksum above: MOV DX,0A5 / LODSB / ADD DX,9014
+ * / ROL DX,3 / XOR AL,DL / STOSB / LOOP (16-bit DX keystream, ECX
+ * counter). wcc386 9.5a cannot produce that body from portable C, and
+ * the instruction count is part of the load and save timing. So the
+ * default build keeps the whole body as #pragma aux inline assembly
+ * that executes the original's instructions one for one, with no stack
+ * probe; the portable C version, compiled only with FD2_PORTABLE_C, is
+ * the readable form of the same body.
  * ---------------------------------------------------------------- */
-#ifdef FD2_ASM_PRIMITIVES
-extern void fd2_save_crypt_asm_loop(uint32 buf, uint32 size);
-#pragma aux fd2_save_crypt_asm_loop = \
-    "mov edi,esi"        \
-    "mov dx,0a5H"        \
-    "L2: lodsb"          \
-    "add dx,9014H"       \
-    "rol dx,3"           \
-    "xor al,dl"          \
-    "stosb"              \
-    "loop L2"            \
-    parm [esi] [ecx]     \
-    modify [eax ecx edx esi edi];
-
-#pragma off (check_stack)
-void fd2_save_crypt_buffer(uint32 buf, uint32 size)
-{
-    fd2_save_crypt_asm_loop(buf, size);
-}
-#pragma on (check_stack)
-#else   /* portable-C reference */
+#ifdef FD2_PORTABLE_C
 void fd2_save_crypt_buffer(uint32 buf, uint32 size)
 {
     uint16 scramble_state;
@@ -184,6 +181,34 @@ void fd2_save_crypt_buffer(uint32 buf, uint32 size)
         pBuf = pBuf + 1;
     } while (size != 0);
 }
+#else
+extern void fd2_save_crypt_buffer_body(void);
+#pragma aux fd2_save_crypt_buffer_body = \
+    "push ebp" \
+    "mov ebp,esp" \
+    "push esi" \
+    "push edi" \
+    "mov esi,[ebp+8]" \
+    "mov edi,esi" \
+    "mov ecx,[ebp+0ch]" \
+    "mov dx,0a5h" \
+    "S1: lodsb" \
+    "add dx,9014h" \
+    "rol dx,3" \
+    "xor al,dl" \
+    "stosb" \
+    "loop S1" \
+    "pop edi" \
+    "pop esi" \
+    "pop ebp" \
+    modify [eax ecx edx];
+
+#pragma off (check_stack)
+void fd2_save_crypt_buffer(uint32 buf, uint32 size)
+{
+    fd2_save_crypt_buffer_body();
+}
+#pragma on (check_stack)
 #endif
 
 /* ----------------------------------------------------------------

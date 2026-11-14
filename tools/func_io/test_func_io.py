@@ -3,9 +3,11 @@
     python tools/func_io/test_func_io.py
 
 Needs DOSBox-X, Watcom, LLVM (the key injector) and the live Ghidra with FD2.LE open. Every run
-builds the rebuild from src/ and the hand-assembly and portable-C builds (tools/src_ghidra_refine/
-proto_asmalign_build.py asm / c) and snaps CH02 on the original and on the three builds into an emptied
-workspace/func_io/test/; nothing is assumed to exist there.
+builds from src/ the rebuild (the hand-assembly functions' asm versions) and its -DFD2_PORTABLE_C
+build (side c: their portable C versions), and the prototype hand-assembly build
+(tools/src_ghidra_refine/proto_asmalign_build.py asm: an asm version of every function tests/func_io/
+calls, given to the tool as side asm=EXE,MAP), and snaps CH02 on the original and on the three
+builds into an emptied workspace/func_io/test/; nothing is assumed to exist there.
 
 What the tools produce is checked against data they do not use: the emulator against
 hand-assembled code whose effects are known (hashes computed here), the copied inputs against the
@@ -18,6 +20,7 @@ from __future__ import annotations
 import gzip
 import shutil
 import struct
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -25,9 +28,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE))
-sys.path.insert(0, str(REPO / "tools" / "asm_align"))
 import func_io as F  # noqa: E402
-import asm_align  # noqa: E402
 
 T, E = F.T, F.E
 TEST = REPO / "workspace" / "func_io" / "test"
@@ -36,12 +37,31 @@ CH = 2
 SIDES = ["orig", "c", "asm", "rebuild"]
 LIVE = {}
 SPECS = [p for p in sorted((REPO / "tests" / "func_io").glob("*.md")) if p.name != "_index.md"]
+PROTO = REPO / "tools" / "src_ghidra_refine" / "proto_asmalign_build.py"
+sys.path.insert(0, str(PROTO.parent))
+sys.path.insert(0, str(REPO / "tools" / "asm_align"))
+import proto_asmalign_build as pb  # noqa: E402
+import asm_align  # noqa: E402
+
+
+def proto_side() -> str:
+    """Build the prototype hand-assembly copy of src/; its side text for the tool."""
+    r = subprocess.run([sys.executable, str(PROTO), "asm"], capture_output=True, text=True)
+    if r.returncode:
+        raise RuntimeError("prototype build failed: %s" % (r.stdout + r.stderr)[-1500:])
+    return pb.side_text("asm")
+
+
+def called(spec: F.Spec) -> set:
+    """The functions a spec's cases call."""
+    return {s[1] if s[0] == "call" else s[4] for c in spec.cases for s in c.steps}
 
 
 def setUpModule():
     shutil.rmtree(TEST, ignore_errors=True)
     TEST.mkdir(parents=True)
-    failed = T.snap([CH], SIDES, jobs=3, snap_dir=SNAP)
+    texts = [proto_side() if s == "asm" else s for s in SIDES]
+    failed = T.snap([CH], texts, jobs=3, snap_dir=SNAP)
     if failed:
         raise RuntimeError("snap failed: %s" % failed)
     stored = {s: T.stored_side(s, SNAP) for s in SIDES}
@@ -411,29 +431,32 @@ class CompareTest(unittest.TestCase):
 class RunTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.reports = {}
+        cls.reports, cls.called = {}, {}
         for p in SPECS:
             spec = F.parse_spec(p.read_text(encoding="utf-8"), str(p))
             cls.reports[p.stem] = F.run(spec, SIDES, TEST / "out" / p.stem, SNAP)
+            cls.called[p.stem] = called(spec)
 
     def test_acceptance(self):
-        # the portable C (with ADR 0001's declarations) and the hand-assembly build match the
-        # original on every case
+        # src/'s portable C versions (with ADR 0001's declarations) and the hand-assembly build
+        # match the original on every case
         for name, rep in self.reports.items():
             for o in ("c", "asm"):
                 bad = {k: (r["diffs"], r["problems"]) for k, r in rep["compare"][o].items() if not r["same"]}
                 self.assertEqual(bad, {}, "%s %s" % (name, o))
                 self.assertTrue(rep["compare"][o])
 
-    def test_current_src_keeps_ebx(self):
-        # src/ as it is has no `modify [eax ebx ecx edx]` for fd2_save_compute_checksum yet: its C
-        # version saves EBX, the original leaves the sum in it -- the only field that differs
-        rows = self.reports["save_compute_checksum"]["compare"]["rebuild"]
-        for k, r in rows.items():
-            self.assertEqual([d[0] for d in r["diffs"]], ["call0.EBX"], k)
-            self.assertEqual(r["diffs"][0][2], "kept", k)
-            self.assertEqual(r["problems"], [], k)
-        self.assertFalse(self.reports["save_compute_checksum"]["ok"])
+    def test_rebuild_matches_where_src_has_asm(self):
+        # every spec that calls only functions with an asm version in src/ (the judge's asm rows):
+        # the production build matches the original on every case, EBX of the checksum included
+        asm = set(asm_align.asm_functions())
+        done = [n for n in self.reports if self.called[n] <= asm]
+        self.assertIn("save_compute_checksum", done)
+        for name in done:
+            rows = self.reports[name]["compare"]["rebuild"]
+            bad = {k: (r["diffs"], r["problems"]) for k, r in rows.items() if not r["same"]}
+            self.assertEqual(bad, {}, name)
+            self.assertTrue(rows, name)
 
     def test_asm_steps_equal_and_c_steps_differ(self):
         # printed only, but the hand-assembly build executes the original's instructions

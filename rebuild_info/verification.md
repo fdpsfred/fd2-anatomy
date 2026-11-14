@@ -154,7 +154,7 @@ header 欄位順序是契約。
 （`tools/asm_align/`）：src/ 中寫成整個本體內嵌組語的函式，沿控制流執行的指令序列必須與原版逐條相同，編譯器造成的
 版面差異必須與 `tests/asm_align/` 的判斷者紀錄完全吻合，重建版沒有堆疊探測的遊戲函式都要在名單上；不通過就是建置
 失敗。`build_replay.py` 也跑同一關卡。不跑的只有程式碼本來就不是比對對象的建置：涵蓋率版（`-ep` 讓每個函式入口多一個
-`CALL __PRO`）與試做腳本建置的 src 複本（見 `tools/asm_align/_index.md`）。
+`CALL __PRO`）、加 `-DFD2_PORTABLE_C` 的 C 版建置與試做腳本建置的 src 複本（見 `tools/asm_align/_index.md`）。
 
 關卡依改動性質分三級。前兩級證明改動真的只改了註解或只改了名稱；不通過就表示改到了 code 或 data，要改走第三級。
 

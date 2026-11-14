@@ -634,6 +634,11 @@ def read_records(path: Path) -> dict:
     return recs
 
 
+def asm_functions(path: Path = None) -> list:
+    """The functions src/ has as asm versions: the judge's list rows of kind asm."""
+    return sorted(f for f, (k, _) in read_functions(path or FUNCTIONS).items() if k == "asm")
+
+
 def read_functions(path: Path) -> dict:
     """The judge's function list: {function: (kind, reason)}; kind asm | not_asm. Any bad row
     rejects the whole file."""

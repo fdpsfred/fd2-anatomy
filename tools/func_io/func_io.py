@@ -613,7 +613,7 @@ def main(argv=None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("snap")
     p.add_argument("--sides", default="orig,rebuild",
-                   help="orig, rebuild, asm, c, or NAME=EXE,MAP (';'-separated when a path has a comma)")
+                   help="orig, rebuild, c, or NAME=EXE,MAP (';'-separated when a path has a comma)")
     p.add_argument("--chapters", default="2")
     p.add_argument("--jobs", type=int, default=3)
     p = sub.add_parser("run")

@@ -10,7 +10,7 @@
 
 ## 快照
 
-`func_io.py snap [--sides orig,rebuild] [--chapters 2] [--jobs 3]` 就是 `tools/timing` 的計時快照（兩種狀態、拍攝時與每次使用前的狀態檢查，見 `tools/timing/_index.md`），存在 `workspace/func_io/snap/`。邊與 `tools/timing` 相同：`orig`、`rebuild`（目前的 src/）、`asm` 與 `c`（`tools/src_ghidra_refine/proto_asmalign_build.py` 從目前的 src/ 產生的組語版與 `-DFD2_PORTABLE_C` 版）、`名稱=EXE,MAP`。
+`func_io.py snap [--sides orig,rebuild] [--chapters 2] [--jobs 3]` 就是 `tools/timing` 的計時快照（兩種狀態、拍攝時與每次使用前的狀態檢查，見 `tools/timing/_index.md`），存在 `workspace/func_io/snap/`。邊與 `tools/timing` 相同：`orig`、`rebuild`（目前 src/ 的正式建置，手寫組語函式是組語版）、`c`（同一份 src/ 加 `-DFD2_PORTABLE_C`，手寫組語函式是可攜 C 版）、`名稱=EXE,MAP`。
 
 ## 執行
 
@@ -69,26 +69,27 @@
 
 ## 驗收
 
-`tests/func_io/` 的四份規格重現[規劃票 20](../../.scratch/src-ghidra-refine/issues/20-handwritten-asm-alignment-prototype.md)第 5、7 節的試做。C 版與組語版由 `proto_asmalign_build.py c`／`asm` 從目前的 src/ 產生，都從 CH02 顯示移動範圍的快照執行。
+`tests/func_io/` 的五份規格涵蓋[規劃票 20](../../.scratch/src-ghidra-refine/issues/20-handwritten-asm-alignment-prototype.md)第 5、7 節試做的手寫組語函式與存檔加解密。C 版是 `c` 邊（src/ 的可攜 C 版與 `protos.h` 的改寫集合宣告），組語版是 `tools/src_ghidra_refine/proto_asmalign_build.py asm` 從目前的 src/ 產生的試做組語版（以 `proto_asmalign_build.side_text("asm")` 給出的 `asm=EXE,MAP` 邊傳入），都從 CH02 顯示移動範圍的快照執行。
 
 | 規格 | 案例 | C 版、組語版對原版 |
 | --- | --- | --- |
 | `battle_frame_blits` | 原版這一格呼叫 `passthrough` 98 次（65 種不同）、`remap` 20 次（16 種）、`rle_blit_sprite` 10 次（5 種，模式都是原樣複製），精靈另跑剪影與半透明，共 96 個 | 全部相同 |
 | `ani_decode` | 9 段動畫，每段一個案例，共 289 格，每格比對畫面、調色盤與畫格緩衝區 | 全部相同 |
 | `save_compute_checksum` | 31 份真實存檔 | 全部相同，回傳值與改寫後的 EBX 都相同 |
+| `save_crypt_buffer` | 31 份真實存檔，各解密一次、再加密解出的明文一次 | 全部相同 |
 | `apply_palette_remap_run` | 10 張換色表 | 全部相同 |
 
 - 組語版每個手寫組語呼叫的指令數都等於原版（`fd2_ani_decoder_set_target_buffer` 是一般 C 函式，每次多 9 步）；C 版每個案例是原版的 1.5～3.9 倍。C 版在戰場繪圖的 `void` 函式結束時留下的 EAX 與原版不同，`returns void` 不比。
 - C 版唯一的「其他」讀取是 `__CHK` 讀 `_STACKLOW`；ANI 的 C 版以 static `g_ani_cursor` 當串流游標，歸為「其他」的寫入。
-- 目前 src/ 的建置（`rebuild`）在戰場繪圖、ANI、換色全部相同；存檔校驗 31 案都只差在 EBX：src/ 沒有 ADR 0001 的 `modify [eax ebx ecx edx]` 宣告，C 版保存了 EBX，原版則把總和留在 EBX。原版的呼叫端在呼叫後第一次碰 EBX 都是寫入，所以這不影響遊戲行為。
+- 正式建置（`rebuild`）五份規格全部相同；存檔校驗的組語版與原版一樣把總和留在 EBX，`protos.h` 以 `modify [eax ebx ecx edx]` 讓呼叫端知道，C 版也因這個宣告不保存 EBX。
 
 ## 測試
 
-`python tools/func_io/test_func_io.py`：需要 DOSBox-X、Watcom、LLVM（送鍵 TSR）與開著 FD2.LE 的 Ghidra。每次從 src/ 建置重建版、組語版與 C 版，在清空的 `workspace/func_io/test/` 拍 CH02 原版與這三邊的快照，不假設暫存區已有資料。以工具沒用到的資料交叉檢查：
+`python tools/func_io/test_func_io.py`：需要 DOSBox-X、Watcom、LLVM（送鍵 TSR）與開著 FD2.LE 的 Ghidra。每次從 src/ 建置重建版與 C 版，並以 `proto_asmalign_build.py asm` 建置試做組語版（以 `asm=EXE,MAP` 邊傳入），在清空的 `workspace/func_io/test/` 拍 CH02 原版與這三邊的快照，不假設暫存區已有資料。以工具沒用到的資料交叉檢查：
 
 - 模擬器：手寫機器碼在零 RAM 上的已知結果：`REP MOVSB` 複製後緩衝區的雜湊（測試自己由整塊內容算）、EAX、被改寫的 EBX／ESI／EDI 與保留的 EBP、`RET` 與 `RET 8` 的 ESP 變化、步數；讀過複製內容的 byte 數與第一個位址、清零輸入不算；RAM 的 live-in 與寫入、同一案例後一次呼叫看得到前一次的寫入、指定全域；前一個案例寫過的 RAM 與堆疊被還原；`INT 21h` 停下且同一案例後面的呼叫不執行、`maxsteps`。
 - 規格：`tests/func_io/` 的規格都能解析；25 種寫錯的規格被拒絕；呼叫參數與指標宣告。
 - 案例：原版一格中每個記下的指標，複製的前 0x400 bytes 與計數模擬器在模擬中自己對同一指標算的雜湊相同；每個案例的來源緩衝區是某個指標背後的複本、名稱不重複、每個精靈正好有三種模式。
 - static 命名：從 map 讀到的每個 static 都是 `tools/asm_align` 讀 map 時同一位址的名稱之一，`g_ani_cursor` 在快照中歸為「其他」。
 - 比對規則：指令數不比、各欄位不同時列出的欄位、`void`、遊戲資料寫入依名稱、狀態不是 ok、少執行呼叫、讀到未提供的 byte、無名 RAM；遊戲資料 live-in 兩邊都讀時要相等、只有一邊讀時與另一邊快照比，CRT 全域不算；兩邊讀各自的 ANI 分派表時，沒宣告指標就不一致、宣告後換成相同的函式記號。
-- 實跑：四份規格 C 版與組語版對原版全部相同；組語版手寫組語呼叫的步數等於原版、C 版在戰場繪圖中不等；C 版在 `void` 函式留下的 EAX 確實與原版不同；目前 src/ 的存檔校驗只差在 EBX；把一個圖塊串流改掉一個 byte 時被比出輸出緩衝區不同；單獨跑一個案例與在整批中跑的紀錄相同。
+- 實跑：每份規格 C 版與組語版對原版全部相同；只呼叫 src/ 已有組語版函式的規格（存檔校驗、加解密、換色），重建版對原版全部相同，EBX 也相同；組語版手寫組語呼叫的步數等於原版、C 版在戰場繪圖中不等；C 版在 `void` 函式留下的 EAX 確實與原版不同；把一個圖塊串流改掉一個 byte 時被比出輸出緩衝區不同；單獨跑一個案例與在整批中跑的紀錄相同。
