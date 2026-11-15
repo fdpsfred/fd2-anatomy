@@ -1,0 +1,28 @@
+key	class	target	basis	judge	note	range
+S:000361d0:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：輸出指標，指向接收所配置區塊之 real-mode far pointer（段在高 16 bit、位移 0）的 uint32	000361cc,000361cd,000361d0,00036209,00036235	agent	PUSH ESI 與 SUB ESP,0x38 後 ESP 為入口 −0x3C，[ESP+0x48] 即入口 +0xC；載入 EBX 後在 0x36209 寫入段值左移 16 的結果，0x36235 讀回求鎖定區域的起點	
+I:000361d4:1	named_const	DPMI 功能號 0x0100（配置 DOS 記憶體區塊），寫進 INT 31h 的 AX；src/ 寫成字面值 0x100，沒有具名常數	000361d4,000361e8-000361ef	agent	寫進輸入暫存器區塊 +0x0（eax 槽），區塊位址以第 2 個參數傳給 int386(0x31, …)，成為 DPMI 呼叫的功能號，屬系統服務編號	
+S:000361d4:W	local_array_elem	框架 −0x3C 起 0x1C byte 的輸入暫存器區塊（Watcom union REGS）+0x0（eax：DPMI 功能號 0x100）	000361cd,000361d4,000361e8,000361ec,000361ef	agent	此時 ESP 為入口 −0x3C，[ESP] 即框架 −0x3C；區塊位址在 0x361E8 以第 2 個參數傳給 int386	
+S:000361db:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：要配置的 DOS 記憶體大小，以 16 byte 的 paragraph 為單位	000361db,000361df,0003623a,0003623e-00036243	agent	[ESP+0x40] 即入口 +4；寫進輸入區塊 ebx 槽，即 DPMI 0x100 的 BX（paragraph 數）；0x3623A 再讀一次，×16 換成 byte 數求鎖定區域的終點	
+S:000361df:W	local_array_elem	框架 −0x3C 起輸入暫存器區塊 +0x4（ebx：要配置的 paragraph 數）	000361db,000361df,000361e8,000361ef	agent	[ESP+4] 即框架 −0x38 = 區塊 +0x4（x.ebx）；值是第 1 個參數	
+D:000361e3:1	local_array_elem	框架 −0x20 起 0x1C byte 的輸出暫存器區塊（Watcom union REGS）的位址	000361e3,000361e7,000361ef	agent	指令時 ESP 為入口 −0x3C，+0x1C 得 −0x20；位址最先推入，成為 int386 的第 3 個參數（輸出暫存器）	
+D:000361e8:1	local_array_elem	框架 −0x3C 起 0x1C byte 的輸入暫存器區塊的位址	000361e7,000361e8,000361ec,000361ef	agent	0x361E7 推入一個值後 ESP 為入口 −0x40，+4 得 −0x3C；位址成為 int386 的第 2 個參數（輸入暫存器）	
+I:000361ed:0	named_const	中斷號 0x31（DPMI 服務 INT 31h），int386 的第 1 個參數；src/ 寫成字面值 0x31，沒有具名常數	000361ed,000361ef,000361f4	agent	最後推入，成為 int386（0x36D98）的 int_no；呼叫後 ADD ESP,0xC 清除 3 個參數；屬系統中斷編號	
+I:000361f7:1	plain_value	與 0 比較：輸出暫存器區塊的進位旗標是否為 0	000361f7,000361fc,000361fe,00036202	agent	0 的比較；cflag 是 int386 回填的 CF，非 0（失敗）時 ESI 清為 0 跳到結尾，為 0（成功）時寫出三個輸出值	
+S:000361f7:R	local_array_elem	框架 −0x20 起輸出暫存器區塊 +0x18（cflag：DPMI 呼叫回傳的進位旗標）	000361f4,000361f7	agent	ADD ESP,0xC 後 ESP 回到入口 −0x3C，[ESP+0x34] 即 −0x8 = 輸出區塊 +0x18（x.cflag）	
+S:00036202:R	local_array_elem	框架 −0x20 起輸出暫存器區塊 +0x0（eax：DPMI 0x100 回傳的 AX，所配置區塊的 real-mode 段值）	00036202,00036206,00036209	agent	[ESP+0x1C] 即 −0x20 = 輸出區塊 +0x0（x.eax）；左移 16 寫到第 3 個參數指向處	
+I:00036206:1	plain_value	移位數 0x10：把段值移到高 16 bit，組成位移為 0 的 real-mode far pointer（段:位移）	00036202,00036206,00036209	agent	SHL 16 同時捨棄 EAX 高 16 bit，結果只保留 AX；far pointer 的段在高半字是格式換算，不需要名稱	
+M:00036209:W	struct_field	參數 3 指向的區塊 +0（uint32，所配置區塊的 real-mode far pointer：段值在高 16 bit、位移 0）	000361d0,00036206,00036209	agent	EBX 是 0x361D0 載入的第 3 個參數；只在 cflag 為 0 的成功路徑寫入	
+S:0003620b:R	local_array_elem	框架 −0x20 起輸出暫存器區塊 +0x0（eax：所配置區塊的 real-mode 段值）	0003620b,0003620f,00036214,0003621b	agent	[ESP+0x1C] 即 −0x20 = 輸出區塊 +0x0（x.eax）；取低 16 bit 左移 4 得線性位址	
+I:0003620f:1	named_const	低 16 bit 遮罩 0xFFFF：取 AX 的段值；src/ 寫成字面值 0xFFFF，沒有具名常數	0003620b,0003620f,00036214	agent	AND 的立即數本身就是遮罩；DPMI 0x100 只以 AX 回傳段值	
+I:00036214:1	plain_value	移位數 4：段值 ×16 換成線性位址（paragraph 換成 byte）	0003620f,00036214,0003621b	agent	real-mode 段值乘 16 是區塊起點的線性位址，單位換算係數	
+S:00036217:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：輸出指標，指向接收所配置區塊線性位址的 uint32	00036217,0003621b	agent	[ESP+0x44] 即入口 +8；只在成功路徑讀取並寫入	
+M:0003621b:W	struct_field	參數 2 指向的區塊 +0（uint32，所配置區塊的線性位址＝段值 ×16）	00036214,00036217,0003621b	agent	EDX 是 0x36217 載入的第 2 個參數；只在成功路徑寫入	
+S:0003621d:R	local_array_elem	框架 −0x20 起輸出暫存器區塊 +0xC（edx：DPMI 0x100 回傳的 DX，所配置區塊的 selector）	0003621d,00036221,0003622a	agent	[ESP+0x28] 即 −0x14 = 輸出區塊 +0xC（x.edx）	
+I:00036221:1	named_const	低 16 bit 遮罩 0xFFFF：取 DX 的 selector；src/ 寫成字面值 0xFFFF，沒有具名常數	0003621d,00036221,0003622a	agent	AND 的立即數本身就是遮罩；selector 只有 16 bit	
+S:00036226:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：輸出指標，指向接收所配置區塊 selector 的 uint32	00036226,0003622a	agent	[ESP+0x4C] 即入口 +0x10；只在成功路徑讀取並寫入	
+M:0003622a:W	struct_field	參數 4 指向的區塊 +0（uint32，所配置區塊的 protected-mode selector，低 16 bit）	00036221,00036226,0003622a	agent	EDX 是 0x36226 載入的第 4 個參數；只在成功路徑寫入；selector 可再傳給 fd2_dpmi_free_dos_memory 釋放	
+I:0003622c:1	flag_value	回傳值「真」1：DPMI 配置成功	0003622c,00036231,00036233,0003624e	agent	ESI 是回傳值，失敗路徑 0x361FE 清為 0；0x36231 以 TEST 決定是否鎖定，0x3624E 搬到 EAX 回傳	
+M:00036235:R	struct_field	參數 3 指向的區塊 +0（uint32，0x36209 剛寫入的 real-mode far pointer）	00036209,00036235,00036237	agent	EBX 仍是第 3 個參數；讀回剛寫的值求鎖定區域起點	
+I:00036237:1	plain_value	移位數 0xC：far pointer（段 <<16）右移 12 得段值 ×16，即區塊起點的線性位址	00036235,00036237,00036245,00036246	agent	(seg<<16)>>12 = seg<<4，與 0x3621B 寫出的線性位址相同；推入後成為 fd2_dpmi_lock_region 的第 1 個參數（區域一端，含）	
+S:0003623a:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：要配置的 paragraph 數	0003623a,0003623e,00036241,00036243	agent	[ESP+0x40] 即入口 +4（此時 ESP 仍為入口 −0x3C）；×16 加起點再減 1 得區域終點	
+I:0003623e:1	plain_value	移位數 4：paragraph 數 ×16 換成 byte 數	0003623a,0003623e,00036241,00036243,00036244,00036246	agent	起點 + byte 數 − 1 是區塊最後一個 byte 的線性位址，推入後成為 fd2_dpmi_lock_region 的第 2 個參數（區域另一端，含），與其紀錄一致；單位換算係數	
