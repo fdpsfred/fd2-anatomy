@@ -1,0 +1,5 @@
+key	class	target	basis	judge	note	range
+S:00015e7c:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目的每列的列距（byte）	00015e76,00015e7b,00015e7c,00015e88	agent	__CHK 以 RET 4 清掉 PUSH 0x14，PUSH EBX 後 ESP 為入口 −4，[ESP+0x10] 即入口 +0xC；原樣推入成為 fd2_restore_screen_block_from_buffer 的第 3 個參數，依其紀錄是目的每列的列距	
+S:00015e80:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目的像素區的基底線性位址	00015e7c,00015e80,00015e88	agent	前一個 PUSH 後 ESP 為入口 −8，[ESP+0x10] 即入口 +8；原樣推入成為 fd2_restore_screen_block_from_buffer 的第 2 個參數，依其紀錄是目的像素區的基底線性位址	
+S:00015e84:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：備份緩衝區的基底位址（8 byte 檔頭後接寬度×高度 byte 像素）	00015e80,00015e84,00015e88	agent	前兩個 PUSH 後 ESP 為入口 −0xC，[ESP+0x10] 即入口 +4；原樣推入成為 fd2_restore_screen_block_from_buffer 的第 1 個參數，依其紀錄是備份緩衝區基底	
+S:00015e90:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：備份緩衝區的基底位址，還原後交給 free 釋放	00015e8d,00015e90,00015e94,00015e99	agent	ADD ESP,0xC 清掉三個參數後 ESP 回到入口 −4，[ESP+8] 即入口 +4；推入後成為 CRT free（0x37416）的唯一參數；0x15E94 的 CALL 另有 fd2_open_char_status_screen（0x17D6A）與 fd2_play_game_over_sequence（0x22EF1）以 JMP 跳入，這筆 key 在跳入點之前，不在共用尾段上	
