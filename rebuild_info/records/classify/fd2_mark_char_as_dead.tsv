@@ -1,0 +1,6 @@
+key	class	target	basis	judge	note	range
+S:0003297f:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：角色索引（`runtime_char` 陣列的元素編號）	00032975,0003297a,0003297f-00032993	agent	PUSH 0x4／CALL __CHK 後 ESP 回到入口，[ESP+0x4] 即入口 +4；值乘 0x50 後當 `data_fd2_battle_runtime_char_array_ptr` 陣列的位移；呼叫者以 PUSH 傳入並 ADD ESP,0x4 清除（例如 0x32690-0x32697 推入常數 2，0x13D8C 推入 ESI）	
+I:00032985:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 2 把索引乘 4，再加回索引得 ×5	00032983-00032988	agent	與 0x3298A 的 SHL 4 合起來是 idx×0x50（`RUNTIME_CHAR_SIZE`）	
+I:0003298a:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 4 把 idx×5 再乘 16 得 idx×0x50	00032988-00032993	agent	接在 0x32985／0x32988 的 ×5 之後，乘積加上 0x3298D 讀到的 `data_fd2_battle_runtime_char_array_ptr` 指標值成為元素位址	
+M:00032993:W	struct_field	`runtime_char` +0x05 `flags`（uint8 旗標位元組），陣列元素由參數索引	0003297f-00032993	agent	EDX 是 0x3298D 讀到的 `data_fd2_battle_runtime_char_array_ptr` 指標值，EAX=idx×0x50，+0x5 落在第 idx 個元素的 +0x05 byte；以 byte MOV 整個覆寫，不是 OR	
+I:00032993:1	named_const	`runtime_char` +0x05 `flags` 的值 1（位元 0）：死亡旗標，src/ 寫成 `CHARFLAG_DEAD`	00032993	agent	直接寫入 1 取代整個旗標位元組，位元 0（死亡）設上、其餘位元（包括位元 2 無法行動、位元 7 已行動）同時清為 0；值與 `fd2_check_char_is_dead` 測試的位元 0 相同	
