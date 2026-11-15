@@ -1,0 +1,16 @@
+key	class	target	basis	judge	note	range
+I:0002e0c8:0	named_const	malloc 的第 1 個參數（配置 byte 數）：320×200 一個畫面緩衝區的 byte 數，值 0xFA00；src/ 寫成字面值 64000	0002e0c8,0002e0cd,0002e0d5	agent	回傳指標存入 `data_fd2_ui_slide_anim_accumulator_buf_ptr`，之後以第 2 個參數傳給 fd2_slide_panel_down_step 當 0xFA00 byte 畫面工作區；與 callee 0x19762 的 0xFA00 是同一個畫面大小	
+I:0002e0da:0	named_const	malloc 的第 1 個參數（配置 byte 數）：320×200 一個畫面緩衝區的 byte 數，值 0xFA00；src/ 寫成字面值 64000	0002e0da,0002e0df,0002e0e7	agent	回傳指標存入 `data_fd2_ui_slide_bg_snapshot_buf_ptr`，隨即以 memmove 從 VGA 複製整個畫面進去	
+I:0002e0ec:0	named_const	malloc 的第 1 個參數（配置 byte 數）：320×200 一個畫面緩衝區的 byte 數，值 0xFA00；src/ 寫成字面值 64000	0002e0ec,0002e0f1,0002e0f9	agent	回傳指標存入 `data_fd2_ui_slide_composed_target_buf_ptr`，之後當面板合成畫面	
+I:0002e0fe:0	named_const	memmove 的第 3 個參數（複製 byte 數）：320×200 一個畫面緩衝區的 byte 數，值 0xFA00；src/ 寫成字面值 64000	0002e0fe,0002e10e	agent	最先推入成為第 3 個參數；把整個 VGA 畫面複製到背景快照緩衝區	
+I:0002e103:0	named_const	memmove 的第 2 個參數（來源）：mode 13h VGA 顯示記憶體位址，值 0xA0000；src/ 寫成字面值 0xa0000	0002e103,0002e108,0002e10e	agent	第 1 個參數是 0x2E108 推入的 `data_fd2_ui_slide_bg_snapshot_buf_ptr`，即把目前畫面存成背景快照	
+I:0002e116:0	named_const	memmove 的第 3 個參數（複製 byte 數）：320×200 一個畫面緩衝區的 byte 數，值 0xFA00；src/ 寫成字面值 64000	0002e116,0002e11b,0002e121,0002e127	agent	來源是背景快照（0x2E11B）、目的是合成緩衝區（0x2E121），合成畫面以目前畫面為底	
+M:0002e134:R	array_elem	`data_fd2_ui_menu_screen_sprite_atlas_buf_ptr` 指向的選單精靈圖集 +6 起的位移表第 0x10 項（+0x46，從圖集起點到商店面板底圖精靈資料的 byte 位移）	0002e12f,0002e134,0002e13c,0002e148	agent	+0x46 = 6 + 0x10×4，與其他函式對同一位移表的存取一致；ADD 把位移加回 0x2E12F 讀出的圖集起點，以 PUSH EAX 成為 fd2_dialog_sprite_blit_normal 的第 2 個參數（精靈資料指標）	
+I:0002e137:0	named_const	fd2_dialog_sprite_blit_normal 的第 3 個參數（目的列距）：畫面寬度 320 byte，值 0x140；src/ 寫成字面值 0x140	0002e137,0002e148	agent	目的緩衝區是 320×200 的合成緩衝區，列距等於畫面寬度	
+I:0002e142:1	named_const	合成緩衝區中面板左上角的位移，值 0x8C05 = 0x70×0x140 + 5（第 0x70 列、第 5 欄）；src/ 寫成字面值 0x8c05	0002e13d,0002e142,0002e147,0002e148	agent	加到 0x2E13D 讀出的 `data_fd2_ui_slide_composed_target_buf_ptr` 上，成為 fd2_dialog_sprite_blit_normal 的第 1 個參數（目的位址）；與 fd2_slide_panel_down_step 0x197A2 取面板來源的位移 0x8C05 相同	
+S:0002e150:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：賣出模式旗標，只取低 8 位元	0002e0c7,0002e150,0002e155,0002e16a	agent	PUSH EBX 後 ESP 為入口 −4，[ESP+0x10] 即入口 +0xC；MOVZX 取 byte 後最先推入，成為 fd2_render_shop_item_grid 的第 5 個參數（非 0 時價格 ×3/4）	
+S:0002e162:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：道具編號的 byte 陣列	0002e155,0002e156,0002e15c,0002e162,0002e16a	agent	此前推入 3 個 dword，ESP 為入口 −0x10，[ESP+0x18] 即入口 +8；成為 fd2_render_shop_item_grid 的第 2 個參數	
+S:0002e166:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：道具清單的道具數	0002e162,0002e166,0002e16a	agent	前一條 PUSH 後 ESP 為入口 −0x14，[ESP+0x18] 即入口 +4；成為 fd2_render_shop_item_grid 的第 1 個參數。第 3、4 個參數是 `data_fd2_ui_menu_cursor_idx`（0x2E15C）與 `data_fd2_ui_slide_composed_target_buf_ptr`（0x2E156）	
+I:0002e172:1	plain_value	滑動畫格計數 EBX 的初值 5（畫格 5 到 0 共 6 格）	0002e172,0002e177,0002e194-0002e197	agent	迴圈以 DEC EBX、TEST EBX,EBX、JGE 從 5 遞減到 0；是不等於陣列長度的計數	
+I:0002e185:2	plain_value	每畫格面板起始列的位移量，值 0xD（13 列）	0002e185,0002e188,0002e18b,0002e18c	agent	畫格計數 ×0xD + 0x70 成為 fd2_slide_panel_down_step 的第 1 個參數（面板起始列 y），依序為 0xB1、0xA4、0x97、0x8A、0x7D、0x70；是公式中的比例係數	
+I:0002e188:1	named_const	面板最終停留的起始列，值 0x70（與合成緩衝區面板位移 0x8C05 的第 0x70 列相同）；src/ 寫成字面值 0x70	0002e185,0002e188,0002e18b,0002e18c	agent	最後一格（EBX=0）的 y 正好是 0x70，面板滑到它在合成畫面中的位置；畫面幾何	
