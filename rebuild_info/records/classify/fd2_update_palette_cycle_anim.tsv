@@ -1,0 +1,11 @@
+key	class	target	basis	judge	note	range
+I:0004dfda:1	named_const	色盤循環動畫的 tick 間隔門檻 2：目前 tick 減上次更新 tick 的 16 bit 差值小於 2 就不前進，src/ 寫作字面 2	0004dfce,0004dfd3,0004dfda,0004dfde	agent	SUB AX,[0x60000] 以 16 bit 無號相減後 CMP AX,2 加 JC 跳到 0x4E02E 的 POPAD 直接返回，所以差值至少 2 個 BIOS tick（約 110 ms）才更新一格；是決定動畫速度的規則數值	
+I:0004dfe6:1	named_const	色盤循環動畫的畫格數 16：畫格索引 `data_fd2_animation_palette_cycle_frame_idx` 遞增後等於 16 就繞回 0，src/ 寫作字面 0x10	0004dfe0,0004dfe6,0004dfed,0004dfef	agent	INC byte ptr [0x60002] 後 CMP 0x10，不等就跳過歸零；索引範圍 0～15，乘 3 後選 RGB 表中的起點，16 個畫格加上每格讀 16 組 RGB，正好用完 93 byte 的 `data_fd2_animation_palette_cycle_rgb_table`（15×3+48=93）	
+I:0004dfef:1	plain_value	0：畫格索引 `data_fd2_animation_palette_cycle_frame_idx` 繞回的起始值	0004dfe6,0004dfed,0004dfef	agent	只在遞增後等於 16 時執行，把 byte 寫回 0	
+I:0004dffd:1	stride_part	RGB 表每個畫格起點的間距 3 byte（一組 R、G、B）：畫格索引乘 3	0004dff6,0004dff8,0004dffd,0004dfff,0004e001,0004e007	agent	XOR EAX,EAX 後 AL 載入畫格索引、AH=3，MUL AH 得 AX=索引×3（最大 45，EAX 高位為 0），再加到 0x60003 的表基底成為 ESI；畫格之間只錯開一組 RGB，讀取視窗彼此重疊	
+I:0004e009:1	named_const	每次更新寫入的色盤項目數 16（色盤索引 0xE0～0xEF 共 16 項），作為 LOOP 次數，src/ 寫作字面 16	0004e009,0004e01f,0004e021	agent	ECX=0x10 由 0x4E021 的 LOOP 遞減，迴圈每次寫一個 DAC 項目的索引與三個分量；等於循環色盤區段的長度，也是每格從 RGB 表讀取的組數	
+I:0004e00e:1	named_const	循環色盤區段的第一個色盤索引 0xE0，src/ 寫作字面 0xE0	0004e00e,0004e014,0004e016,0004e01f	agent	AH 從 0xE0 起，每次迴圈 MOV AL,AH 後 OUT 到 DAC 寫入索引埠，再以 INC AH 前進，共寫 0xE0～0xEF；是畫面色盤配置中保留給循環動畫的區段起點	
+I:0004e010:1	named_const	VGA DAC 寫入索引埠 0x3C8，src/ 寫作字面 0x3C8	0004e010,0004e014,0004e016,0004e017,0004e021	agent	LOOP 回到 0x4E010，每次迴圈重設 DX=0x3C8 後 OUT 寫入色盤索引，再 INC DX 成為 0x3C9（DAC 資料埠）輸出三個分量；硬體埠位址	
+M:0004e019:R	array_elem	`data_fd2_animation_palette_cycle_rgb_table`（0x60003）中第（畫格索引×3＋迴圈次數×3）byte：該色盤項目的 R 分量	0004e001,0004e007,0004e019,0004e01a	agent	ESI 由 0x60003 加畫格索引×3 起算，三次 LODSB 每次前進 1，16 次迴圈連續讀 48 byte；這個 byte 立即以 OUT DX,AL 寫到 0x3C9，是 DAC 每項三個分量中的第 1 個（R），每個 byte 有各自的分量意義，不是整段搬移	
+M:0004e01b:R	array_elem	`data_fd2_animation_palette_cycle_rgb_table`（0x60003）中第（畫格索引×3＋迴圈次數×3＋1）byte：該色盤項目的 G 分量	0004e019,0004e01b,0004e01c	agent	緊接前一個 LODSB，ESI 已前進 1；讀到的 byte 立即 OUT 到 0x3C9，是 DAC 該項的第 2 個分量（G）	
+M:0004e01d:R	array_elem	`data_fd2_animation_palette_cycle_rgb_table`（0x60003）中第（畫格索引×3＋迴圈次數×3＋2）byte：該色盤項目的 B 分量	0004e01b,0004e01d,0004e01e	agent	緊接前一個 LODSB，ESI 已前進 2；讀到的 byte 立即 OUT 到 0x3C9，是 DAC 該項的第 3 個分量（B），之後 ESI 指向下一項的 R	
