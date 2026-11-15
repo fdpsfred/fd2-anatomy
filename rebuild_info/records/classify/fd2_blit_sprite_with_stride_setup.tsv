@@ -1,0 +1,4 @@
+key	class	target	basis	judge	note	range
+S:0004e9e8:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：目的區第 0 列的起點位址	0004e9e4,0004e9e5,0004e9e8,0004e9f7	agent	PUSH EBP 後 MOV EBP,ESP，EBP 為入口 −4，[EBP+0x8] 即入口 +4（0x4E9E7 的 PUSHAD 在 MOV EBP,ESP 之後，不影響 EBP 定址）；載入 EDI 後 CALL fd2_blit_sprite_with_stride_loop，依該函式的紀錄 EDI 是目的區第 0 列起點，每列畫完加上列距	
+S:0004e9eb:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：精靈資料的起點位址（+0 uint16 寬度、+2 uint16 高度、+4 起逐列像素，0 為透明）	0004e9e5,0004e9eb,0004e9f7	agent	[EBP+0xC] 即入口 +8；載入 ESI 後 CALL fd2_blit_sprite_with_stride_loop，依該函式的紀錄 ESI 是精靈資料起點，以兩次 LODSW 讀寬度與高度後逐 byte 讀像素	
+S:0004e9ee:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目的區每列的間隔 byte 數（只用低 16 位元）	0004e9e5,0004e9ee,0004e9f1,0004e9f7	agent	[EBP+0x10] 即入口 +0xC；以 32 位元載入 EAX，但只把 AX 寫進 `data_fd2_graphics_glyph_blit_state` +0（0x627A3）的 uint16，高 16 位元捨去；fd2_blit_sprite_with_stride_loop 每次被呼叫時從這個欄位讀回列距。EAX 被 PUSHAD／POPAD 還原，不當回傳值	
