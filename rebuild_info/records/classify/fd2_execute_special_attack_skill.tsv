@@ -207,7 +207,7 @@ S:00027cd4:R	local_var	框架 −0x28 的 dword 區域變數：施法者必殺�
 M:00027cdb:R	array_elem	施法者必殺技姿勢精靈表 +0x8 起的 int32 位移表第 j 項：從精靈表起點到第 j 個姿勢精靈資料塊的 byte 位移	00027cca-00027cdb	agent	fd2_blit_indexed_sprite 紀錄：+0x8 起每項 4 byte 的位移表
 M:00027cde:R	struct_field	姿勢精靈資料塊 +0x5（uint8，姿勢音效索引，0 表示沒有）	00027cdb,00027cde,00027ce2	agent	fd2_play_figani_animation_loop 紀錄：資料塊 +0x5 是姿勢音效索引
 I:00027cde:1	plain_value	與 0 比較：姿勢沒有音效	00027cde,00027ce2	agent	為 0 時跳過 fd2_play_sfx_with_handle
-I:00027ce4:0	plain_value	傳給 fd2_play_sfx_with_handle 的第 3 個參數（播放次數），值 1	00027ce4,00027cf1	agent	callee 紀錄：原樣當 AIL_set_sample_loop_count 的第 2 個參數
+I:00027ce4:0	plain_value	傳給 fd2_play_sfx_with_handle 的第 3 個參數（播放次數），值 1	00027ce4,00027cf1	agent	依推入順序是第 3 個參數（0x27CE4 最先推入，之後 0x27CEA、0x27CEB 推第 2、第 1 個）；callee 紀錄：原樣當 AIL_set_sample_loop_count 的第 2 個參數（第 2 個指的是 AIL 函式的參數）
 M:00027ce6:R	struct_field	姿勢精靈資料塊 +0x5（uint8，姿勢音效索引）	00027ce6,00027cea,00027cf1	agent	推入成為 fd2_play_sfx_with_handle 第 2 個參數；第 1 個是 `data_fd2_audio_figani_sfx_bank_buf_ptr`
 M:00027cf9:R	struct_field	姿勢精靈資料塊 +0x4（uint8，姿勢種類，1 是命中畫格）	00027cf9,00027cfd,00027d00	agent	等於 1 時進入扣血、晃動與剪影閃光
 I:00027cfd:1	named_const	姿勢種類值 1：命中畫格；src/ 寫成字面值 1，沒有具名常數	00027cfd,00027d00	agent	與 fd2_play_figani_animation_loop 0x2B740 的同一值
@@ -273,7 +273,7 @@ M:00027ee8:R	array_elem	`data_fd2_battle_special_cinematic_bg_layers` 第 1 項�
 M:00027ef6:R	array_elem	`data_fd2_battle_special_cinematic_bg_layers` 第 2 項（0x54113）：背景圖層 2 的緩衝區指標	00027ef6,00027efc	agent	推入 free
 S:00027f04:R	local_var	框架 −0x50 的 dword 區域變數：施法者 FIGANI 頭像×3 筆姿勢精靈表緩衝區指標	00027f04,00027f0b	agent	ESP 為入口 −0xDC，+0x8C 得 −0x50；推入 free
 S:00027f13:R	local_var	框架 −0x28 的 dword 區域變數：施法者必殺技姿勢精靈表指標	00027f13,00027f1a	agent	ESP 為入口 −0xDC，+0xB4 得 −0x28；推入 free
-I:00027f22:0	plain_value	傳給 fd2_play_sfx_with_handle 的第 3 個參數（播放次數），值 1	00027f22,00027f2c	agent	callee 紀錄：原樣當 AIL_set_sample_loop_count 的第 2 個參數
+I:00027f22:0	plain_value	傳給 fd2_play_sfx_with_handle 的第 3 個參數（播放次數），值 1	00027f22,00027f2c	agent	依推入順序是第 3 個參數（0x27F22 最先推入）；callee 紀錄：原樣當 AIL_set_sample_loop_count 的第 2 個參數。這次的音效索引是 −1（0x27F24），callee 在 0x25AD5 比對 −1 後直接跳到 0x25B40，不會讀到這個值
 I:00027f24:0	named_const	音效索引哨兵 −1（只停止樣本 0、不啟動新樣本）；src/ 寫成字面值 0xffffffff，沒有具名常數	00027f24,00027f26,00027f2c	agent	fd2_play_sfx_with_handle 的第 2 個參數；第 1 個是 0x27F26 推入的 `data_fd2_audio_figani_sfx_bank_buf_ptr`
 I:00027f34:1	plain_value	與 0 比較：`data_fd2_audio_figani_sfx_bank_buf_ptr` 非空時才釋放	00027f34,00027f3b	agent	空指標比較
 I:00027f4b:0	named_const	戰場工作區的總 byte 數 0x25680（列距 0x1C8 × 0x150 列）；src/ 寫成字面值 0x25680，沒有具名常數	00027f4b,00027f50,00027f58	agent	malloc 的唯一參數，回傳寫回 0x53A49（入口 0x27763 釋放的同一個緩衝區）
