@@ -17,13 +17,13 @@ M:0002e3ed:R	array_elem	`data_fd2_ui_menu_screen_sprite_atlas_buf_ptr` 指向的
 I:0002e3f2:0	named_const	fd2_dialog_sprite_blit_normal 第 3 個參數（目的列距）：0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	0002e3f2,0002e3fd	agent	畫面幾何；目的是 VGA 畫面	
 I:0002e3f8:0	named_const	VGA 畫面上金錢面板左上角的線性位址 0xA76C5（0xA0000 + 0x5F 列 × 0x140 + 第 5 欄）；src/ 寫成字面值 0xa76c5，沒有具名常數	0002e3f8,0002e3fd	agent	fd2_dialog_sprite_blit_normal 第 1 個參數（精靈第一列左上角的線性位址）；硬體位址加畫面座標，與 0x2E42C 背景快照中的位移 0x76C5 相同	
 I:0002e405:0	named_const	金錢顯示的位數 8；src/ 寫成字面值 8，沒有具名常數	0002e405,0002e419	agent	fd2_render_decimal_number_to_buffer 第 5 個參數（顯示的位數）	
-I:0002e407:0	named_const	fd2_render_decimal_number_to_buffer 第 4 個參數的數字圖示基底索引 0x1F：UI 精靈表中數字 0 的圖示；src/ 寫成字面值 0x1f，沒有具名常數	0002e407,0002e419	agent	依 callee 紀錄是數字 0 圖示在 UI 精靈表中的基底索引；第 3 個參數是 0x2E409 推入的 `data_fd2_shared_party_total_gold`	
+I:0002e407:0	named_const	fd2_render_decimal_number_to_buffer 第 4 個參數的數字圖示基底索引 0x1F：UI 精靈表中數字 0 的圖示；src/ 寫成字面值 0x1f，沒有具名常數	0002e407,0002e419	agent	依 callee 紀錄是數字 0 圖示在 UI 精靈表中的基底索引；五次推入中第二個推入（0x2E405 推入的 8 是第 5 個參數），即第 4 個參數；之後 0x2E409 推入的 `data_fd2_shared_party_total_gold` 是第 3 個參數	
 I:0002e40f:0	named_const	fd2_render_decimal_number_to_buffer 第 2 個參數（目的緩衝區列距）：0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	0002e40f,0002e419	agent	畫面幾何	
 I:0002e414:0	named_const	VGA 畫面上金錢數字第 0 位左上角的線性位址 0xA7BD0（0xA0000 + 0x63 列 × 0x140 + 第 0x10 欄）；src/ 寫成字面值 0xa7bd0，沒有具名常數	0002e414,0002e419	agent	fd2_render_decimal_number_to_buffer 第 1 個參數（顯示起點）；硬體位址加畫面座標	
 I:0002e421:0	named_const	fd2_dialog_sprite_blit_normal 第 3 個參數（目的列距）：0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	0002e421,0002e432	agent	畫面幾何；目的是 `data_fd2_ui_slide_bg_snapshot_buf_ptr` 的 320 byte 列距畫面快照	
 I:0002e42c:1	named_const	背景快照中金錢面板左上角的 byte 位移 0x76C5（第 0x5F 列 × 0x140 + 第 5 欄）；src/ 寫成字面值 0x76c5，沒有具名常數	0002e427,0002e42c,0002e431,0002e432	agent	畫面幾何：加到 0x2E427 讀出的 `data_fd2_ui_slide_bg_snapshot_buf_ptr` 上，成為 fd2_dialog_sprite_blit_normal 的第 1 個參數；之後 fd2_close_intro_dialog_with_slide_out 以快照還原畫面時金錢面板仍在	
 I:0002e43a:0	named_const	金錢顯示的位數 8；src/ 寫成字面值 8，沒有具名常數	0002e43a,0002e454	agent	fd2_render_decimal_number_to_buffer 第 5 個參數（顯示的位數）	
-I:0002e43c:0	named_const	fd2_render_decimal_number_to_buffer 第 4 個參數的數字圖示基底索引 0x1F：UI 精靈表中數字 0 的圖示；src/ 寫成字面值 0x1f，沒有具名常數	0002e43c,0002e454	agent	依 callee 紀錄是數字 0 圖示的基底索引；第 3 個參數是 0x2E43E 推入的 `data_fd2_shared_party_total_gold`	
+I:0002e43c:0	named_const	fd2_render_decimal_number_to_buffer 第 4 個參數的數字圖示基底索引 0x1F：UI 精靈表中數字 0 的圖示；src/ 寫成字面值 0x1f，沒有具名常數	0002e43c,0002e454	agent	依 callee 紀錄是數字 0 圖示的基底索引；五次推入中第二個推入（0x2E43A 推入的 8 是第 5 個參數），即第 4 個參數；之後 0x2E43E 推入的 `data_fd2_shared_party_total_gold` 是第 3 個參數	
 I:0002e444:0	named_const	fd2_render_decimal_number_to_buffer 第 2 個參數（目的緩衝區列距）：0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	0002e444,0002e454	agent	畫面幾何；目的是背景快照	
 I:0002e44e:1	named_const	背景快照中金錢數字第 0 位左上角的 byte 位移 0x7BD0（第 0x63 列 × 0x140 + 第 0x10 欄）；src/ 寫成字面值 0x7bd0，沒有具名常數	0002e449,0002e44e,0002e453,0002e454	agent	畫面幾何：加到 0x2E449 讀出的 `data_fd2_ui_slide_bg_snapshot_buf_ptr` 上，成為 fd2_render_decimal_number_to_buffer 的第 1 個參數（顯示起點）	
 I:0002e45c:1	named_const	開場選單狀態值 1（`data_fd2_chapter_intro_menu_cursor_state`），選問候頁 0x1F5；src/ 寫成字面值 1，沒有具名常數	0002e45c,0002e463,0002e465,0002e46c	agent	相等時頁編號 0x1F5，否則 0x1B8；列舉值	
@@ -61,7 +61,7 @@ I:0002e584:0	named_const	下方對話框文字起點的 VGA 位址 0xA94CC（0xA
 I:0002e598:0	plain_value	fd2_paint_portrait_to_dialog_area 第 1 個參數：肖像畫格編號 0	0002e598,0002e59a	agent	依 callee 紀錄是肖像精靈畫格位移表的索引；0 是預設畫格	
 S:0002e5a2:R	local_var	框架 −0x18 的區域變數（uint8）：本輪選單結果碼低 byte	0002e4ca,0002e5a2,0002e5a7,0002e5aa	agent	迴圈條件：等於 1 時 JZ 回 0x2E4B5 再跑一輪	
 I:0002e5a7:1	named_const	fd2_chapter_intro_menu_input_loop 的結果碼 1（確認）；src/ 寫成字面值 1，沒有具名常數	0002e5a2,0002e5a7,0002e5aa	agent	確認就繼續選單迴圈，取消（低 byte 0xFF）離開	
-I:0002e5b0:0	named_const	fd2_blit_indexed_sprite_rle 第 4 個參數（精靈索引）0：背景圖集中的全畫面背景圖；src/ 寫成字面值 0，沒有具名常數	0002e5b0,0002e5b2,0002e5c2	agent	最先推入；第 3 個參數是 0x2E5B2 推入的 `data_fd2_ui_menu_screen_sprite_atlas_buf_ptr`，離開前重畫背景蓋掉對話框	
+I:0002e5b0:0	named_const	fd2_blit_indexed_sprite_rle 第 4 個參數（精靈索引）0：背景圖集中的全畫面背景圖；src/ 寫成字面值 0，沒有具名常數	0002e5b0,0002e5b2,0002e5c2	agent	四次推入中最先推入，即第 4 個參數；之後 0x2E5B2 推入的 `data_fd2_ui_menu_screen_sprite_atlas_buf_ptr` 是第 3 個參數，離開前重畫背景蓋掉對話框	
 I:0002e5b8:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0002e5b8,0002e5c2	agent	fd2_blit_indexed_sprite_rle 第 2 個參數（目的緩衝區列距）；畫面幾何	
 I:0002e5bd:0	named_const	mode 13h VGA 顯示記憶體位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	0002e5bd,0002e5c2	agent	fd2_blit_indexed_sprite_rle 第 1 個參數（目的緩衝區基底）；硬體位址	
 I:0002e5ca:0	plain_value	fd2_delay_ms 第 1 個參數：等待的毫秒數，值 0xC8（200）	0002e5ca,0002e5cf	agent	重畫背景後、fd2_play_palette_fade_to_black 之前等待	
