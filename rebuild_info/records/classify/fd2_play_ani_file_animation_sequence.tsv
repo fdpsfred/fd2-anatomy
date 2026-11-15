@@ -6,7 +6,7 @@ S:0002043f:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：ANI.DAT 動�
 I:00020446:0	named_const	FDOTHER.DAT 資源編號 0x4E（開場動畫用的音效庫）	00020446,0002044a,0002044f	agent	fd2_load_dat_resource 第 3 個參數（資源編號），檔名 0x51A4D	
 I:00020448:0	plain_value	沒有要先釋放的舊緩衝區（0）	00020448,0002044f	agent	fd2_load_dat_resource 第 2 個參數	
 S:00020457:W	local_var	框架 −0x18：開場音效庫的堆積緩衝區指標	0002044f,00020454,00020457	agent	ESP 為入口 −0x24，+0xC 得 −0x18；fd2_load_dat_resource 的回傳值	
-I:0002045b:0	named_const	256 色調色盤的 byte 數 0x300（256×3）	0002045b,00020460,0002047f,0002048a	agent	malloc 大小；緩衝區以第 3 個參數交給 fd2_ani_decoder_set_target_buffer 當調色盤資料緩衝區	
+I:0002045b:0	named_const	256 色調色盤的 byte 數 0x300（256×3）	0002045b,00020460,0002047f,0002048a	agent	malloc 的第 1 個參數（配置大小）；0x20465 把回傳的緩衝區存進 EBX，0x2047F 最先推入，成為 fd2_ani_decoder_set_target_buffer 的第 3 個參數（調色盤資料緩衝區）	
 S:0002046a:W	local_var	框架 −0x1C：0x300 byte 調色盤緩衝區指標	00020465,0002046a,00020571	agent	ESP 為入口 −0x24，+8 得 −0x1C；結尾以 free 釋放	
 I:0002046e:0	named_const	320×200 畫面的 byte 數 0xFA00	0002046e,00020473,0002047d	agent	malloc 大小，配置的緩衝區（EBP／ESI）當讀檔與畫格資料緩衝區	
 I:00020480:0	named_const	VGA 模式 13h 畫面記憶體線性位址 0xA0000	00020480,0002048a	agent	fd2_ani_decoder_set_target_buffer 第 2 個參數（解碼輸出目的緩衝區）	

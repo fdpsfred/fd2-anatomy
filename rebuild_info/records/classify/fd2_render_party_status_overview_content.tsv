@@ -54,4 +54,4 @@ I:0001b5ca:0	plain_value	字形背景色 0（不填背景）	0001b5ca,0001b5e5	a
 I:0001b5cc:0	named_const	遊戲文字的陰影色盤索引 0x4C	0001b5cc,0001b5e5	agent	fd2_display_dialog_scene 第 6 個參數	
 I:0001b5ce:0	named_const	遊戲文字的字形色盤索引 0xCD	0001b5ce,0001b5e5	agent	fd2_display_dialog_scene 第 5 個參數	
 I:0001b5d4:2	plain_value	章節副標的目的列號 0x74	0001b5d4,0001b5da	agent	列號 × 列距	
-I:0001b5d7:1	plain_value	章節副標的目的 x 0x50	0001b5d7,0001b5da,0001b5dc	agent	fd2_display_dialog_scene 第 3 個參數	
+I:0001b5d7:1	plain_value	章節副標的目的 x 0x50	0001b5d7,0001b5da,0001b5dc	agent	加到本函式第 1 個參數（ESI，目的緩衝區基底）上，再加列位移 0x74 × 列距；0x1B5DC 推入的和是 fd2_display_dialog_scene 的第 3 個參數（起始輸出位址）	

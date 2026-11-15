@@ -16,10 +16,10 @@ S:00017f59:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：狀態面板
 M:00017f72:R	array_elem	`data_fd2_ui_anim_sprite_sheet_ptr` 精靈表 +0x06 起位移表的第 0x14 項（+0x56）：精靈 0x14 相對精靈表起點的位移	00017f6c,00017f72,00017f7a	agent	加上精靈表起點得精靈 0x14 的標頭	
 I:00017f75:0	named_const	面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	00017f75,00017f85	agent	fd2_dialog_sprite_blit_normal 第 3 個參數	
 S:00017f7b:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：狀態面板的目的緩衝區基底位址	00017f7b,00017f7f,00017f84	agent	兩個 PUSH 後 ESP 為入口 −0xC，+0x14 得 +8	
-I:00017f7f:1	plain_value	面板內精靈 0x14 的位移 0x91C（第 7 列、第 92 欄）	00017f7f,00017f84,00017f85	agent	fd2_dialog_sprite_blit_normal 第 1 個參數	
+I:00017f7f:1	plain_value	面板內精靈 0x14 的位移 0x91C（第 7 列、第 92 欄）	00017f7f,00017f84,00017f85	agent	加到本函式第 2 個參數（入口 +8，面板緩衝區基底）上，列距 0x140 下 7×0x140+0x5C；0x17F84 最後推入，成為 fd2_dialog_sprite_blit_normal 的第 1 個參數（目的位址）	
 M:00017f93:R	array_elem	`data_fd2_ui_anim_sprite_sheet_ptr` 精靈表 +0x06 起位移表的第 0x15 項（+0x5A）：精靈 0x15 相對精靈表起點的位移	00017f8d,00017f93,00017f9b	agent	加上精靈表起點得精靈 0x15 的標頭	
 I:00017f96:0	named_const	面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	00017f96,00017fa6	agent	fd2_dialog_sprite_blit_normal 第 3 個參數	
 S:00017f9c:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：狀態面板的目的緩衝區基底位址	00017f9c,00017fa0,00017fa5	agent	兩個 PUSH 後 ESP 為入口 −0xC，+0x14 得 +8	
-I:00017fa0:1	plain_value	面板內精靈 0x15 的位移 0x7585（第 94 列、第 5 欄）	00017fa0,00017fa5,00017fa6	agent	fd2_dialog_sprite_blit_normal 第 1 個參數	
+I:00017fa0:1	plain_value	面板內精靈 0x15 的位移 0x7585（第 94 列、第 5 欄）	00017fa0,00017fa5,00017fa6	agent	加到本函式第 2 個參數（入口 +8，面板緩衝區基底）上，列距 0x140 下 0x5E×0x140+5；0x17FA5 最後推入，成為 fd2_dialog_sprite_blit_normal 的第 1 個參數（目的位址）	
 S:00017fae:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：狀態面板的目的緩衝區基底位址	00017fae,00017fb6	agent	ESP 為入口 −4，+0xC 得 +8；fd2_render_full_char_stat_panel 第 2 個參數	
 S:00017fb2:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：戰場 `runtime_char` 陣列索引	00017fb2,00017fb6	agent	前一個 PUSH 後 ESP 為入口 −8，+0xC 得 +4；fd2_render_full_char_stat_panel 第 1 個參數	
