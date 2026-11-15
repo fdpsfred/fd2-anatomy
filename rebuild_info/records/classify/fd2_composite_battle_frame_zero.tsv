@@ -1,0 +1,2 @@
+key	class	target	basis	judge	note	range
+I:00022bb7:0	flag_value	fd2_composite_battle_frame 的第 1 個參數：布林旗標假（0），要推進調色盤循環動畫	00022bb7,00022bb9	agent	依 callee 紀錄第 1 個參數是當布林用的旗標，為 0 時呼叫 fd2_update_palette_cycle_anim；本片段沒有自己的入口序言，由 fd2_cast_status_cure_spell 0x22B49 的 JGE 與 fd2_play_chapter_21_hidden_stage_unlock_cinematic 0x244B1 的 JMP 進入，兩條路徑的 ESP 都是各自入口 −0x10（四個保存暫存器），推入後 0x22BBE 的 ADD ESP,4 清除	
