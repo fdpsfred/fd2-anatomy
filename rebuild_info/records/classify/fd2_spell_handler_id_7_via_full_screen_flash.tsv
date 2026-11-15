@@ -1,0 +1,4 @@
+key	class	target	basis	judge	note	range
+S:00021485:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標角色 runtime_char 索引 byte 陣列的位址	0002147b,00021480,00021485,0002148f,000213ae	agent	__CHK 以 RET 4 清掉 PUSH 0x14 後 ESP 回到入口，[ESP+0xC] 即入口 +0xC；最先推入，JMP 進 fd2_spell_handler_id_4_via_full_screen_flash 的共用尾段後成為 fd2_execute_offensive_full_screen_flash_spell 的第 4 個參數（依其紀錄是目標索引 byte 陣列位址）	
+S:00021489:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目標數	00021485,00021489,0002148f,000213ae	agent	前一次推入後 ESP 為入口 −4，+0xC 得入口 +8；成為 fd2_execute_offensive_full_screen_flash_spell 的第 3 個參數（依其紀錄是目標數）	
+I:0002148d:0	named_const	法術編號 7（神雷術，識別字 DIVINE_THUNDER 的法術編號）	0002148d,0002148f,000213ae	agent	推入後 JMP 進 0x213AA，成為 fd2_execute_offensive_full_screen_flash_spell 的第 2 個參數，依其紀錄是法術編號；遊戲法術 ID	
