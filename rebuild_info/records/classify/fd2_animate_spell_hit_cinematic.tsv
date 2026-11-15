@@ -1,0 +1,108 @@
+key	class	target	basis	judge	note	range
+S:0002ba33:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：列距 0x280 的合成工作區基底位址	0002ba30,0002ba33,0002ba4f	agent	SUB 後 ESP 為入口 −0x1C，+0x30 得 +0x14；載入 EBX 後加 0x49C0，EBX 此後全程不變，是處理表函式、fd2_blit_indexed_sprite 的目的位址、背景複製的目的位址與推到 VGA 的來源位址	
+S:0002ba37:R	stack_param	第 8 個堆疊參數（入口 ESP +0x20）：法術 ID，同時是 0x523B9 處理表的索引	0002ba37,0002ba87,0002ba99,0002bb27,0002bb2c,0002bc37,0002bc3c	agent	ESP 為入口 −0x1C，+0x3C 得 +0x20；存在 EDI 全程不變，每畫格在 0x2BA87／0x2BB94 複製到 EBP 當表的索引，並與 7、3 比較決定背景是否抖動；唯一呼叫者 fd2_play_spell_cast_sequence 在 0x2B02C 最先推入 EBP（0x2A6D1 由它的入口 +8 載入）	
+I:0002ba3b:1	plain_value	滑動方向符號的初值 −1（0xFFFFFFFF）	0002ba3b	agent	±1 的方向值，施法者 team 不為 0 時保持 −1；之後在 0x2BAC5／0x2BBD2 乘到 畫格×0x23 上	
+S:0002ba3b:W	local_var	框架 −0x18（int32）：滑動方向符號，施法者 team 為 0 時 +1、否則 −1	0002ba3b,0002ba75,0002bac5,0002bbd2	agent	ESP 為入口 −0x1C，+4 得 −0x18；先寫 −1，team 為 0 時在 0x2BA75 改成 1，兩段每畫格讀出相乘	
+I:0002ba43:1	plain_value	抖動切換值的初值 0	0002ba43	agent	0 的初始化；之後每畫格 XOR 1 交替	
+S:0002ba43:W	local_var	框架 −0x14（uint8）：背景上下抖動的切換值（0 或 1），兩段共用	0002ba43,0002bb57,0002bb74,0002bc67,0002bc84	agent	ESP 為入口 −0x1C，+8 得 −0x14，byte 寫入；只在法術 ID 為 7 或 3 時 XOR 1，第二段沿用第一段結束時的值	
+S:0002ba48:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：法術精靈表的起點位址（+0x00 byte 是精靈數）	0002ba48,0002ba4c,0002baaf,0002bbbc	agent	ESP 為入口 −0x1C，+0x28 得 +0xC；當指標讀 +0 byte，並原樣以第 1 個參數傳給 fd2_blit_indexed_sprite（0x2BAB3、0x2BBC0）	
+M:0002ba4c:R	struct_field	第 3 個參數指向的精靈表 +0x00（uint8，精靈數）	0002ba48,0002ba4c,0002ba55,0002ba56	agent	以 EAX（第 3 個參數）為指標固定位移 0 讀 byte，減 1 後存到框架 −0x1C，當 fd2_blit_indexed_sprite 的精靈索引（最後一張）；fd2_blit_indexed_sprite 的紀錄中精靈表 +0x8 起才是位移表	
+I:0002ba4f:1	named_const	合成工作區內的繪製基準位移 0x49C0（列距 0x280 下第 0x1D 列、x=0x140，即右半邊）；src/ 寫成字面值 0x49C0，沒有具名常數	0002ba4f	agent	畫面幾何：0x1D×0x280+0x140=0x49C0，加到第 5 個參數上成為本函式全部繪製的基準位址 EBX	
+S:0002ba56:W	local_var	框架 −0x1C（int32）：法術精靈表的精靈數 −1，即最後一張精靈的索引	0002ba56,0002baab,0002bbb8	agent	ESP 為入口 −0x1C，[ESP] 即 −0x1C；寫入 精靈數−1（dword），兩段每畫格以第 2 個參數傳給 fd2_blit_indexed_sprite	
+S:0002ba59:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者在 `data_fd2_battle_runtime_char_array_ptr` 指向的 `runtime_char` 陣列中的索引	0002ba59,0002ba5d,0002ba62,0002ba6c,0002ba95,0002bae7,0002bba2,0002bbf4	agent	ESP 為入口 −0x1C，+0x20 得 +4；乘 0x50 讀 team，並在每畫格原樣以第 1 個參數傳給處理表函式（各處理表函式的紀錄都是施法者的 runtime_char 索引）	
+I:0002ba5f:1	stride_part	`RUNTIME_CHAR_SIZE` 0x50 的乘法分解：SHL 2 把索引乘 4，再加回索引得 5 倍	0002ba5d,0002ba5f,0002ba62	agent	0x2BA62 ADD ESI,EAX 得 5×索引	
+I:0002ba64:1	stride_part	`RUNTIME_CHAR_SIZE` 0x50 的乘法分解：SHL 4 把 5 倍再乘 16 得 0x50 倍	0002ba62,0002ba64,0002ba6c	agent	結果當 0x2BA6C 的基底位移，SIB 倍率 1	
+M:0002ba6c:R	struct_field	`data_fd2_battle_runtime_char_array_ptr` 指向的 `runtime_char` 陣列中第 1 個參數索引那一個元素的 +0x06 `team`（uint8 隊伍編號）	0002ba67,0002ba6c,0002ba71,0002ba73	agent	ESI 是索引×0x50、EAX 是陣列起點，加固定位移 6；MOVZX 後 TEST/JNZ：等於 0（`TEAM_ENEMY`）時把方向符號改成 +1	
+I:0002ba75:1	plain_value	滑動方向符號 +1	0002ba75	agent	±1 的方向值，只在施法者 team 為 0 時寫入	
+S:0002ba75:W	local_var	框架 −0x18（int32）：滑動方向符號，施法者 team 為 0 時 +1、否則 −1	0002ba71,0002ba73,0002ba75	agent	ESP 為入口 −0x1C，+4 得 −0x18；team 為 0 時覆寫 0x2BA3B 的初值	
+I:0002ba7d:1	plain_value	第一段畫格計數的起點 1	0002ba7d,0002bb21,0002bb22	agent	第一段 ESI 從 1 遞增到 4（0x2BB22 與 5 比較），ESI 乘 0x23 是滑動位移	
+I:0002ba89:0	named_const	`data_fd2_battle_spell_cast_cinematic_phase_handler_table` 處理函式的動畫階段代碼 4（繪製滑動精靈之前那一層）；src/ 寫成字面值 4，沒有具名常數	0002ba89,0002ba99	agent	最先推入，成為處理表函式的第 5 個參數；各處理表函式的紀錄中 4 是繪製其中一層的階段	
+I:0002ba8b:0	named_const	合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	0002ba8b,0002ba99	agent	畫面幾何：成為處理表函式的第 4 個參數（目的緩衝區列距），目的是 EBX 指向的合成工作區	
+S:0002ba91:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：處理表函式使用的精靈表起點位址	0002ba89-0002ba90,0002ba91,0002ba99,0002bae3,0002bb9e,0002bbf0	agent	三次 PUSH 後 ESP 為入口 −0x28，+0x30 得 +8；原樣以第 2 個參數傳給處理表函式（各處理表函式的紀錄是精靈表起點位址），本函式不另外使用	
+S:0002ba95:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者在 `data_fd2_battle_runtime_char_array_ptr` 指向的 `runtime_char` 陣列中的索引	0002ba95,0002ba99	agent	四次 PUSH 後 ESP 為入口 −0x2C，+0x30 得 +4；最後推入，成為處理表函式的第 1 個參數	
+M:0002ba99:R	array_elem	`data_fd2_battle_spell_cast_cinematic_phase_handler_table`（0x523B9，10 項函式指標）中以 EBP（第 8 個參數，法術 ID）為索引的那一項	0002ba87,0002ba99,0002baa0	agent	CALL 間接讀表中第 EBP 項的函式指標，五個參數由呼叫者以 ADD ESP,0x14 清除；回傳的 EAX 之後沒有讀取	
+I:0002baa3:0	named_const	fd2_blit_indexed_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1，沒有具名常數	0002baa3,0002bab3	agent	最先推入，成為 fd2_blit_indexed_sprite 的第 5 個參數	
+I:0002baa5:0	named_const	合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	0002baa5,0002bab3	agent	畫面幾何：成為 fd2_blit_indexed_sprite 的第 4 個參數（目的緩衝區列距）	
+S:0002baab:R	local_var	框架 −0x1C（int32）：法術精靈表的精靈數 −1，即最後一張精靈的索引	0002baab,0002bab3	agent	三次 PUSH 後 ESP 為入口 −0x28，+0xC 得 −0x1C；成為 fd2_blit_indexed_sprite 的第 2 個參數（精靈索引）	
+S:0002baaf:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：法術精靈表的起點位址（+0x00 byte 是精靈數）	0002baaf,0002bab3	agent	四次 PUSH 後 ESP 為入口 −0x2C，+0x38 得 +0xC；成為 fd2_blit_indexed_sprite 的第 1 個參數（精靈表起點），畫法術精靈表的最後一張	
+I:0002babb:0	named_const	fd2_blit_indexed_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1，沒有具名常數	0002babb,0002bad3	agent	最先推入，成為 fd2_blit_indexed_sprite 的第 5 個參數	
+I:0002babd:0	named_const	合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	0002babd,0002bad3	agent	畫面幾何：成為 fd2_blit_indexed_sprite 的第 4 個參數（目的緩衝區列距）	
+I:0002bac2:2	plain_value	每畫格的水平滑動量 0x23 byte	0002bac2,0002bac5,0002baca	agent	畫格計數 ESI×0x23×方向符號＋EBX 成為 fd2_blit_indexed_sprite 的目的位址，是畫面座標的比例係數	
+S:0002bac5:R	local_var	框架 −0x18（int32）：滑動方向符號，施法者 team 為 0 時 +1、否則 −1	0002bac5	agent	兩次 PUSH 後 ESP 為入口 −0x24，+0xC 得 −0x18；乘到 畫格×0x23 上決定滑動方向	
+I:0002bacd:0	plain_value	精靈表中的精靈索引 0	0002bacd,0002bad3	agent	成為 fd2_blit_indexed_sprite 的第 2 個參數，畫第一段滑動精靈表的第 0 張	
+S:0002bacf:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：第一段滑動繪製的精靈表起點位址	0002bacf,0002bad3	agent	四次 PUSH 後 ESP 為入口 −0x2C，+0x3C 得 +0x10；成為 fd2_blit_indexed_sprite 的第 1 個參數；呼叫者在 0x2B040 推入它框架陣列中目前目標的那一項	
+I:0002badb:0	named_const	`data_fd2_battle_spell_cast_cinematic_phase_handler_table` 處理函式的動畫階段代碼 5（繪製滑動精靈之後那一層）；src/ 寫成字面值 5，沒有具名常數	0002badb,0002baeb	agent	最先推入，成為處理表函式的第 5 個參數	
+I:0002badd:0	named_const	合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	0002badd,0002baeb	agent	畫面幾何：成為處理表函式的第 4 個參數（目的緩衝區列距）	
+S:0002bae3:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：處理表函式使用的精靈表起點位址	0002bae3,0002baeb	agent	三次 PUSH 後 ESP 為入口 −0x28，+0x30 得 +8；成為處理表函式的第 2 個參數	
+S:0002bae7:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者在 `data_fd2_battle_runtime_char_array_ptr` 指向的 `runtime_char` 陣列中的索引	0002bae7,0002baeb	agent	四次 PUSH 後 ESP 為入口 −0x2C，+0x30 得 +4；成為處理表函式的第 1 個參數	
+M:0002baeb:R	array_elem	`data_fd2_battle_spell_cast_cinematic_phase_handler_table`（0x523B9，10 項函式指標）中以 EBP（第 8 個參數，法術 ID）為索引的那一項	0002ba87,0002baeb,0002baf2	agent	與 0x2BA99 同一項（EBP 之間沒有改變），以階段 5 呼叫；回傳的 EAX 之後沒有讀取	
+I:0002baf5:0	named_const	複製的列數 0xC8（200 列，mode 13h 畫面高度）；src/ 寫成字面值 0xC8，沒有具名常數	0002baf5,0002bb0f	agent	最先推入，成為 fd2_blit_rectangle 的第 6 個參數（列數），把工作區的 320×200 視窗推到畫面	
+I:0002bafa:0	named_const	每列複製的 byte 數 0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	0002bafa,0002bb0f	agent	成為 fd2_blit_rectangle 的第 5 個參數（每列 byte 數）	
+I:0002baff:0	named_const	合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	0002baff,0002bb0f	agent	畫面幾何：成為 fd2_blit_rectangle 的第 4 個參數（來源列距），來源是 EBX	
+I:0002bb05:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0002bb05,0002bb0f	agent	成為 fd2_blit_rectangle 的第 2 個參數（目的地列距），目的是 VGA 畫面	
+I:0002bb0a:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	0002bb0a,0002bb0f	agent	硬體位址：最後推入，成為 fd2_blit_rectangle 的第 1 個參數（目的地矩形左上角）	
+I:0002bb17:0	plain_value	fd2_wait_n_bios_ticks 的第 1 個參數：等待 1 個 BIOS tick	0002bb17,0002bb19	agent	每畫格結尾等待 1 tick	
+I:0002bb22:1	plain_value	第一段畫格計數的結束值 5（不含）	0002bb22,0002bb25	agent	ESI ≥ 5 時跳到 0x2BB8A 進入第二段，第一段共 4 個畫格（1～4）	
+I:0002bb27:1	named_const	法術 ID 7（神雷術，識別字 DIVINE_THUNDER）；src/ 寫成字面值 7，沒有具名常數	0002bb27,0002bb2a	agent	遊戲 ID：等於 7 時跳到 0x2BB57 切換抖動值，背景以上移 0 或 1 列複製	
+I:0002bb2c:1	named_const	法術 ID 3（天火術，識別字 SKYFIRE）；src/ 寫成字面值 3，沒有具名常數	0002bb2c,0002bb2f	agent	遊戲 ID：等於 3 時與 7 走同一條抖動路徑	
+I:0002bb31:0	named_const	複製的列數 0xC8（200 列，mode 13h 畫面高度）；src/ 寫成字面值 0xC8，沒有具名常數	0002bb31,0002bb4a	agent	最先推入，成為 fd2_blit_rectangle 的第 6 個參數（列數），把背景複製進工作區	
+I:0002bb36:0	named_const	每列複製的 byte 數 0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	0002bb36,0002bb4a	agent	成為 fd2_blit_rectangle 的第 5 個參數（每列 byte 數）	
+I:0002bb3b:0	named_const	320×200 背景緩衝區的列距 0x140（320 byte，與 mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	0002bb3b,0002bb4a	agent	成為 fd2_blit_rectangle 的第 4 個參數（來源列距），來源是第 6 個參數的背景緩衝區	
+S:0002bb40:R	stack_param	第 6 個堆疊參數（入口 ESP +0x18）：列距 0x140 的 320×200 背景緩衝區位址	0002bb40,0002bb4a	agent	三次 PUSH 後 ESP 為入口 −0x28，+0x40 得 +0x18；成為 fd2_blit_rectangle 的第 3 個參數（來源）；不抖動的路徑	
+I:0002bb44:0	named_const	合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	0002bb44,0002bb4a	agent	畫面幾何：成為 fd2_blit_rectangle 的第 2 個參數（目的地列距），目的是 0x2BB49 推入的 EBX	
+I:0002bb57:1	plain_value	抖動切換值的 XOR 1（在 0 與 1 間交替）	0002bb57	agent	切換後的值在 0x2BB74 讀出乘 0x280，是背景目的位址上移的列數	
+S:0002bb57:R	local_var	框架 −0x14（uint8）：背景上下抖動的切換值（0 或 1），兩段共用	0002bb57	agent	ESP 為入口 −0x1C，+8 得 −0x14；byte 讀改寫	
+S:0002bb57:W	local_var	框架 −0x14（uint8）：背景上下抖動的切換值（0 或 1），兩段共用	0002bb57,0002bb74	agent	同一指令寫回切換後的值	
+I:0002bb5c:0	named_const	複製的列數 0xC8（200 列，mode 13h 畫面高度）；src/ 寫成字面值 0xC8，沒有具名常數	0002bb5c,0002bb4a	agent	最先推入，成為 fd2_blit_rectangle 的第 6 個參數（列數）；抖動路徑跳回 0x2BB4A 的 CALL	
+I:0002bb61:0	named_const	每列複製的 byte 數 0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	0002bb61,0002bb4a	agent	成為 fd2_blit_rectangle 的第 5 個參數（每列 byte 數）	
+I:0002bb66:0	named_const	320×200 背景緩衝區的列距 0x140（320 byte，與 mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	0002bb66,0002bb4a	agent	成為 fd2_blit_rectangle 的第 4 個參數（來源列距）	
+S:0002bb6b:R	stack_param	第 6 個堆疊參數（入口 ESP +0x18）：列距 0x140 的 320×200 背景緩衝區位址	0002bb6b,0002bb4a	agent	三次 PUSH 後 ESP 為入口 −0x28，+0x40 得 +0x18；成為 fd2_blit_rectangle 的第 3 個參數（來源）；抖動路徑	
+I:0002bb6f:0	named_const	合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	0002bb6f,0002bb4a	agent	畫面幾何：成為 fd2_blit_rectangle 的第 2 個參數（目的地列距）	
+S:0002bb74:R	local_var	框架 −0x14（uint8）：背景上下抖動的切換值（0 或 1），兩段共用	0002bb74,0002bb79-0002bb87	agent	五次 PUSH 後 ESP 為入口 −0x30，+0x1C 得 −0x14；MOVZX 後乘 0x280，EBX 減去它當 fd2_blit_rectangle 的第 1 個參數（目的地），即上移 0 或 1 列	
+I:0002bb7b:1	stride_part	合成工作區列距 0x280 的乘法分解：SHL 2 把切換值乘 4，再加回得 5 倍	0002bb79,0002bb7b,0002bb7e	agent	0x2BB7E ADD EAX,EBP 得 5×切換值	
+I:0002bb80:1	stride_part	合成工作區列距 0x280 的乘法分解：SHL 7 把 5 倍再乘 0x80 得 0x280 倍	0002bb7e,0002bb80,0002bb85	agent	結果從 EBX 減去，得上移切換值列的目的位址	
+I:0002bb8a:1	plain_value	第二段畫格計數的起點 4	0002bb8a,0002bc2e,0002bc2f,0002bc31	agent	第二段 ESI 從 4 遞減到 0，小於 0 時經 0x2BC31 離開；第二段共 5 個畫格	
+I:0002bb96:0	named_const	`data_fd2_battle_spell_cast_cinematic_phase_handler_table` 處理函式的動畫階段代碼 4（繪製滑動精靈之前那一層）；src/ 寫成字面值 4，沒有具名常數	0002bb96,0002bba6	agent	最先推入，成為處理表函式的第 5 個參數	
+I:0002bb98:0	named_const	合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	0002bb98,0002bba6	agent	畫面幾何：成為處理表函式的第 4 個參數（目的緩衝區列距）	
+S:0002bb9e:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：處理表函式使用的精靈表起點位址	0002bb9e,0002bba6	agent	三次 PUSH 後 ESP 為入口 −0x28，+0x30 得 +8；成為處理表函式的第 2 個參數	
+S:0002bba2:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者在 `data_fd2_battle_runtime_char_array_ptr` 指向的 `runtime_char` 陣列中的索引	0002bba2,0002bba6	agent	四次 PUSH 後 ESP 為入口 −0x2C，+0x30 得 +4；成為處理表函式的第 1 個參數	
+M:0002bba6:R	array_elem	`data_fd2_battle_spell_cast_cinematic_phase_handler_table`（0x523B9，10 項函式指標）中以 EBP（第 8 個參數，法術 ID）為索引的那一項	0002bb94,0002bba6,0002bbad	agent	第二段每畫格在 0x2BB94 重新把 EDI 複製到 EBP；回傳的 EAX 之後沒有讀取	
+I:0002bbb0:0	named_const	fd2_blit_indexed_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1，沒有具名常數	0002bbb0,0002bbc0	agent	最先推入，成為 fd2_blit_indexed_sprite 的第 5 個參數	
+I:0002bbb2:0	named_const	合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	0002bbb2,0002bbc0	agent	畫面幾何：成為 fd2_blit_indexed_sprite 的第 4 個參數（目的緩衝區列距）	
+S:0002bbb8:R	local_var	框架 −0x1C（int32）：法術精靈表的精靈數 −1，即最後一張精靈的索引	0002bbb8,0002bbc0	agent	三次 PUSH 後 ESP 為入口 −0x28，+0xC 得 −0x1C；成為 fd2_blit_indexed_sprite 的第 2 個參數（精靈索引）	
+S:0002bbbc:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：法術精靈表的起點位址（+0x00 byte 是精靈數）	0002bbbc,0002bbc0	agent	四次 PUSH 後 ESP 為入口 −0x2C，+0x38 得 +0xC；成為 fd2_blit_indexed_sprite 的第 1 個參數	
+I:0002bbc8:0	named_const	fd2_blit_indexed_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1，沒有具名常數	0002bbc8,0002bbe0	agent	最先推入，成為 fd2_blit_indexed_sprite 的第 5 個參數	
+I:0002bbca:0	named_const	合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	0002bbca,0002bbe0	agent	畫面幾何：成為 fd2_blit_indexed_sprite 的第 4 個參數（目的緩衝區列距）	
+I:0002bbcf:2	plain_value	每畫格的水平滑動量 0x23 byte	0002bbcf,0002bbd2,0002bbd7	agent	畫格計數 ESI×0x23×方向符號＋EBX 成為 fd2_blit_indexed_sprite 的目的位址；第二段 ESI 遞減，精靈往回滑	
+S:0002bbd2:R	local_var	框架 −0x18（int32）：滑動方向符號，施法者 team 為 0 時 +1、否則 −1	0002bbd2	agent	兩次 PUSH 後 ESP 為入口 −0x24，+0xC 得 −0x18	
+I:0002bbda:0	plain_value	精靈表中的精靈索引 0	0002bbda,0002bbe0	agent	成為 fd2_blit_indexed_sprite 的第 2 個參數，畫第二段滑動精靈表的第 0 張	
+S:0002bbdc:R	stack_param	第 7 個堆疊參數（入口 ESP +0x1C）：第二段滑動繪製的精靈表起點位址	0002bbdc,0002bbe0	agent	四次 PUSH 後 ESP 為入口 −0x2C，+0x48 得 +0x1C；成為 fd2_blit_indexed_sprite 的第 1 個參數；呼叫者在 0x2B034 推入它框架陣列中下一個目標的那一項	
+I:0002bbe8:0	named_const	`data_fd2_battle_spell_cast_cinematic_phase_handler_table` 處理函式的動畫階段代碼 5（繪製滑動精靈之後那一層）；src/ 寫成字面值 5，沒有具名常數	0002bbe8,0002bbf8	agent	最先推入，成為處理表函式的第 5 個參數	
+I:0002bbea:0	named_const	合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	0002bbea,0002bbf8	agent	畫面幾何：成為處理表函式的第 4 個參數（目的緩衝區列距）	
+S:0002bbf0:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：處理表函式使用的精靈表起點位址	0002bbf0,0002bbf8	agent	三次 PUSH 後 ESP 為入口 −0x28，+0x30 得 +8；成為處理表函式的第 2 個參數	
+S:0002bbf4:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者在 `data_fd2_battle_runtime_char_array_ptr` 指向的 `runtime_char` 陣列中的索引	0002bbf4,0002bbf8	agent	四次 PUSH 後 ESP 為入口 −0x2C，+0x30 得 +4；成為處理表函式的第 1 個參數	
+M:0002bbf8:R	array_elem	`data_fd2_battle_spell_cast_cinematic_phase_handler_table`（0x523B9，10 項函式指標）中以 EBP（第 8 個參數，法術 ID）為索引的那一項	0002bb94,0002bbf8,0002bbff	agent	與 0x2BBA6 同一項，以階段 5 呼叫；回傳的 EAX 之後沒有讀取	
+I:0002bc02:0	named_const	複製的列數 0xC8（200 列，mode 13h 畫面高度）；src/ 寫成字面值 0xC8，沒有具名常數	0002bc02,0002bc1c	agent	最先推入，成為 fd2_blit_rectangle 的第 6 個參數（列數），把工作區的 320×200 視窗推到畫面	
+I:0002bc07:0	named_const	每列複製的 byte 數 0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	0002bc07,0002bc1c	agent	成為 fd2_blit_rectangle 的第 5 個參數（每列 byte 數）	
+I:0002bc0c:0	named_const	合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	0002bc0c,0002bc1c	agent	畫面幾何：成為 fd2_blit_rectangle 的第 4 個參數（來源列距），來源是 EBX	
+I:0002bc12:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0002bc12,0002bc1c	agent	成為 fd2_blit_rectangle 的第 2 個參數（目的地列距），目的是 VGA 畫面	
+I:0002bc17:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	0002bc17,0002bc1c	agent	硬體位址：最後推入，成為 fd2_blit_rectangle 的第 1 個參數（目的地矩形左上角）	
+I:0002bc24:0	plain_value	fd2_wait_n_bios_ticks 的第 1 個參數：等待 1 個 BIOS tick	0002bc24,0002bc26	agent	每畫格結尾等待 1 tick	
+I:0002bc37:1	named_const	法術 ID 7（神雷術，識別字 DIVINE_THUNDER）；src/ 寫成字面值 7，沒有具名常數	0002bc37,0002bc3a	agent	遊戲 ID：等於 7 時跳到 0x2BC67 切換抖動值	
+I:0002bc3c:1	named_const	法術 ID 3（天火術，識別字 SKYFIRE）；src/ 寫成字面值 3，沒有具名常數	0002bc3c,0002bc3f	agent	遊戲 ID：等於 3 時與 7 走同一條抖動路徑	
+I:0002bc41:0	named_const	複製的列數 0xC8（200 列，mode 13h 畫面高度）；src/ 寫成字面值 0xC8，沒有具名常數	0002bc41,0002bc5a	agent	最先推入，成為 fd2_blit_rectangle 的第 6 個參數（列數），把背景複製進工作區	
+I:0002bc46:0	named_const	每列複製的 byte 數 0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	0002bc46,0002bc5a	agent	成為 fd2_blit_rectangle 的第 5 個參數（每列 byte 數）	
+I:0002bc4b:0	named_const	320×200 背景緩衝區的列距 0x140（320 byte，與 mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	0002bc4b,0002bc5a	agent	成為 fd2_blit_rectangle 的第 4 個參數（來源列距）	
+S:0002bc50:R	stack_param	第 6 個堆疊參數（入口 ESP +0x18）：列距 0x140 的 320×200 背景緩衝區位址	0002bc50,0002bc5a	agent	三次 PUSH 後 ESP 為入口 −0x28，+0x40 得 +0x18；成為 fd2_blit_rectangle 的第 3 個參數（來源）；不抖動的路徑	
+I:0002bc54:0	named_const	合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	0002bc54,0002bc5a	agent	畫面幾何：成為 fd2_blit_rectangle 的第 2 個參數（目的地列距），目的是 0x2BC59 推入的 EBX	
+I:0002bc67:1	plain_value	抖動切換值的 XOR 1（在 0 與 1 間交替）	0002bc67	agent	切換後的值在 0x2BC84 讀出乘 0x280	
+S:0002bc67:R	local_var	框架 −0x14（uint8）：背景上下抖動的切換值（0 或 1），兩段共用	0002bc67	agent	ESP 為入口 −0x1C，+8 得 −0x14；byte 讀改寫，延續第一段的值	
+S:0002bc67:W	local_var	框架 −0x14（uint8）：背景上下抖動的切換值（0 或 1），兩段共用	0002bc67,0002bc84	agent	同一指令寫回切換後的值	
+I:0002bc6c:0	named_const	複製的列數 0xC8（200 列，mode 13h 畫面高度）；src/ 寫成字面值 0xC8，沒有具名常數	0002bc6c,0002bc5a	agent	最先推入，成為 fd2_blit_rectangle 的第 6 個參數（列數）；抖動路徑跳回 0x2BC5A 的 CALL	
+I:0002bc71:0	named_const	每列複製的 byte 數 0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	0002bc71,0002bc5a	agent	成為 fd2_blit_rectangle 的第 5 個參數（每列 byte 數）	
+I:0002bc76:0	named_const	320×200 背景緩衝區的列距 0x140（320 byte，與 mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	0002bc76,0002bc5a	agent	成為 fd2_blit_rectangle 的第 4 個參數（來源列距）	
+S:0002bc7b:R	stack_param	第 6 個堆疊參數（入口 ESP +0x18）：列距 0x140 的 320×200 背景緩衝區位址	0002bc7b,0002bc5a	agent	三次 PUSH 後 ESP 為入口 −0x28，+0x40 得 +0x18；成為 fd2_blit_rectangle 的第 3 個參數（來源）；抖動路徑	
+I:0002bc7f:0	named_const	合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	0002bc7f,0002bc5a	agent	畫面幾何：成為 fd2_blit_rectangle 的第 2 個參數（目的地列距）	
+S:0002bc84:R	local_var	框架 −0x14（uint8）：背景上下抖動的切換值（0 或 1），兩段共用	0002bc84,0002bc89-0002bc97	agent	五次 PUSH 後 ESP 為入口 −0x30，+0x1C 得 −0x14；MOVZX 後乘 0x280，EBX 減去它當 fd2_blit_rectangle 的第 1 個參數	
+I:0002bc8b:1	stride_part	合成工作區列距 0x280 的乘法分解：SHL 2 把切換值乘 4，再加回得 5 倍	0002bc89,0002bc8b,0002bc8e	agent	0x2BC8E ADD EAX,EBP 得 5×切換值	
+I:0002bc90:1	stride_part	合成工作區列距 0x280 的乘法分解：SHL 7 把 5 倍再乘 0x80 得 0x280 倍	0002bc8e,0002bc90,0002bc95	agent	結果從 EBX 減去，得上移切換值列的目的位址	
