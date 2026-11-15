@@ -1,0 +1,135 @@
+key	class	target	basis	judge	note	range
+I:0002001b:1	named_const	總覽畫面中每格圖塊的像素邊長 4（地圖高 0x28 格以下）；src/ 寫成字面值 4，沒有具名常數	0002001b,00020055-0002005e,00020261,00020293	agent	畫面幾何：EBP 乘單位格座標加畫面中心得方塊位置，也以第 4 個參數傳給 fd2_fill_screen_rect_with_byte（依其紀錄實際填 (值−1)×(值−1) 的方塊，即 3×3）；與 0x2002A 的 0x280 配對：最後一格步長 0x280+0x80=0x300，24 像素圖塊縮成 24×0x80/0x300 = 4 像素	
+M:00020027:R	array_elem	`data_fd2_ui_tactical_overview_team_colors_table`（0x5208A）第 0 項 int32：隊伍 0 的調色盤基底色	00020020,00020022,00020027	agent	ESI=0x5208A 後單條 MOVSD 讀第 0 個 dword；三條 MOVSD 各複製一項，元素以 runtime_char +0x06 隊伍編號索引（0x20254）	
+M:00020027:W	array_elem	框架 −0x4C 起 int32[3] 的隊伍色基底表副本第 0 項（隊伍 0）	00020018,00020020,00020027	agent	SUB ESP,0x3c 後 ESP 為入口 −0x4C，0x20020 MOV EDI,ESP 讓 EDI 即框架 −0x4C；之後在 0x20254 以隊伍編號×4 讀取	
+M:00020028:R	array_elem	`data_fd2_ui_tactical_overview_team_colors_table` 第 1 項 int32：隊伍 1 的調色盤基底色	00020027,00020028	agent	前一條 MOVSD 讓 ESI 前進 4	
+M:00020028:W	array_elem	框架 −0x4C 起 int32[3] 的隊伍色基底表副本第 1 項（隊伍 1）	00020027,00020028	agent	EDI 已前進 4，即框架 −0x48	
+M:00020029:R	array_elem	`data_fd2_ui_tactical_overview_team_colors_table` 第 2 項 int32：隊伍 2 的調色盤基底色	00020028,00020029	agent	ESI 再前進 4，讀完整個 12 byte 表	
+M:00020029:W	array_elem	框架 −0x4C 起 int32[3] 的隊伍色基底表副本第 2 項（隊伍 2）	00020028,00020029	agent	EDI 即框架 −0x44	
+I:0002002a:1	named_const	縮放動畫步長增量 0x280（地圖高 0x28 格以下）：最後一格步長 0x280+0x80 = 0x300，對應每格 4 像素；src/ 寫成字面值 0x280，沒有具名常數	0002002a,0002014e-00020161,0002030d-00020320	agent	畫面幾何：與 EBP=4 配對決定總覽的縮放比例；第 k 格步長 = 0x280×k/7 + 0x80	
+S:0002002a:W	local_var	框架 −0x2C 的 int32：縮放動畫的步長增量（0x280 或 0x380，第 k 格步長 = 它×k/7 + 0x80）	0002002a	agent	[ESP+0x20] 即入口 −0x2C；先寫預設值 0x280，地圖較高時在 0x20063 改為 0x380	
+I:00020032:1	named_const	色彩循環相位的最大值 7（相位在 0～7 之間來回）；src/ 寫成字面值 7，沒有具名常數	00020032,000202c3,000202c8	agent	初值等於 0x202C3 的上界，相位加到隊伍色基底（0x20258）與游標色基底 0x18（0x2028A）得調色盤索引，範圍是調色盤上 8 個色階	
+S:00020032:W	local_var	框架 −0x14 的 int32：色彩循環相位（0～7，加到隊伍色基底與游標色基底）	00020032	agent	[ESP+0x38] 即入口 −0x14；初值 7	
+I:0002003a:1	plain_value	相位增量初值 −1：相位從 7 往下走	0002003a,000202b4,000202b8	agent	±1 的步進值，越界時 0x202CA NEG 反向	
+S:0002003a:W	local_var	框架 −0x28 的 int32：色彩循環相位每次重畫的增量（±1，越界時反向）	0002003a	agent	[ESP+0x24] 即入口 −0x28	
+S:00020047:W	local_var	框架 −0x38 的 int32：進入時 `data_fd2_battle_scene_tile_gfx_ptr` 的原值	00020042,00020047	agent	[ESP+0x14] 即入口 −0x38；0x2004B 呼叫 fd2_convert_battle_tiles_to_24px 後全域被換成 24 像素圖塊庫，結束時 0x203A2 讀回並寫回全域	
+I:00020055:1	named_const	地圖高度門檻 0x28 格：超過時改用每格 3 像素的縮放；src/ 寫成字面值 0x28，沒有具名常數	00020055,0002005c	agent	畫面幾何：有號 JLE，高 0x28 以下保持 EBP=4、0x280；0x28×4 = 160 列仍在 200 列畫面內，更高的地圖用 3 像素	
+I:0002005e:1	named_const	總覽畫面中每格圖塊的像素邊長 3（地圖高超過 0x28 格）；src/ 寫成字面值 3，沒有具名常數	0002005e,000201f9,00020202,0002024f	agent	畫面幾何：與 0x20063 的 0x380 配對：最後一格步長 0x380+0x80 = 0x400，24 像素圖塊縮成 3 像素	
+I:00020063:1	named_const	縮放動畫步長增量 0x380（地圖高超過 0x28 格）：最後一格步長 0x400，對應每格 3 像素；src/ 寫成字面值 0x380，沒有具名常數	00020063,0002014e-00020161,0002030d-00020320	agent	畫面幾何：與 EBP=3 配對	
+S:00020063:W	local_var	框架 −0x2C 的 int32：縮放動畫的步長增量（0x280 或 0x380，第 k 格步長 = 它×k/7 + 0x80）	00020063	agent	[ESP+0x20] 即入口 −0x2C；地圖高超過 0x28 格時改寫	
+I:00020073:1	compiler_idiom	`data_fd2_battle_view_window_origin_x` ×0xC00 的乘法分解：SHL 2 後減原值得 ×3	0002006b-00020076	agent	原始碼是視窗原點格數乘一格定點長度 0xC00；移位數 2 沒有原始碼數值對應	
+I:00020078:1	compiler_idiom	`data_fd2_battle_view_window_origin_x` ×0xC00 的乘法分解：SHL 0xA 把 ×3 乘 1024 得 ×0xC00	00020076,00020078	agent	接在 0x20076 的 ×3 之後；移位數 0xA 沒有原始碼數值對應	
+I:00020083:1	compiler_idiom	`data_fd2_battle_view_window_max_x` ×0x600 的乘法分解：SHL 2 後減原值得 ×3	0002007b-00020086	agent	原始碼是視窗寬格數乘半格定點長度 0x600，得視窗中心相對原點的定點 x；移位數 2 沒有原始碼數值對應	
+I:00020088:1	compiler_idiom	`data_fd2_battle_view_window_max_x` ×0x600 的乘法分解：SHL 9 把 ×3 乘 512 得 ×0x600	00020086,00020088,0002008b	agent	接在 0x20086 的 ×3 之後；移位數 9 沒有原始碼數值對應	
+S:0002008d:W	local_var	框架 −0x20 的 int32：目前戰場視窗中心的來源 x 定點座標（origin_x×0xC00 + 視窗寬格數×0x600）	0002006b-0002008d	agent	[ESP+0x2c] 即入口 −0x20；縮放動畫插值的起點 x	
+I:00020099:1	compiler_idiom	`data_fd2_battle_view_window_origin_y` ×0xC00 的乘法分解：SHL 2 後減原值得 ×3	00020091-0002009c	agent	移位數 2 沒有原始碼數值對應	
+I:0002009e:1	compiler_idiom	`data_fd2_battle_view_window_origin_y` ×0xC00 的乘法分解：SHL 0xA 把 ×3 乘 1024 得 ×0xC00	0002009c,0002009e	agent	移位數 0xA 沒有原始碼數值對應	
+I:000200a9:1	compiler_idiom	`data_fd2_battle_view_window_max_y` ×0x600 的乘法分解：SHL 2 後減原值得 ×3	000200a1-000200ac	agent	移位數 2 沒有原始碼數值對應	
+I:000200ae:1	compiler_idiom	`data_fd2_battle_view_window_max_y` ×0x600 的乘法分解：SHL 9 把 ×3 乘 512 得 ×0x600	000200ac,000200ae,000200b1	agent	移位數 9 沒有原始碼數值對應	
+S:000200b3:W	local_var	框架 −0x24 的 int32：目前戰場視窗中心的來源 y 定點座標（origin_y×0xC00 + 視窗高格數×0x600）	00020091-000200b3	agent	[ESP+0x28] 即入口 −0x24；縮放動畫插值的起點 y	
+I:000200bf:1	compiler_idiom	`data_fd2_battle_map_width_tiles` ×0x600 的乘法分解：SHL 2 後減原值得 ×3	000200b7-000200c2	agent	原始碼是地圖寬格數乘半格定點長度 0x600，得地圖中心的定點 x；移位數 2 沒有原始碼數值對應	
+I:000200c4:1	compiler_idiom	`data_fd2_battle_map_width_tiles` ×0x600 的乘法分解：SHL 9 把 ×3 乘 512 得 ×0x600	000200c2,000200c4	agent	移位數 9 沒有原始碼數值對應	
+S:000200c7:W	local_var	框架 −0x30 的 int32：整張地圖中心的來源 x 定點座標（地圖寬格數×0x600）	000200b7-000200c7	agent	[ESP+0x1c] 即入口 −0x30；縮放動畫插值的終點 x	
+I:000200d3:1	compiler_idiom	`data_fd2_battle_map_height_tiles` ×0x600 的乘法分解：SHL 2 後減原值得 ×3	000200cb-000200d6	agent	移位數 2 沒有原始碼數值對應	
+I:000200d8:1	compiler_idiom	`data_fd2_battle_map_height_tiles` ×0x600 的乘法分解：SHL 9 把 ×3 乘 512 得 ×0x600	000200d6,000200d8	agent	移位數 9 沒有原始碼數值對應	
+S:000200db:W	local_var	框架 −0x34 的 int32：整張地圖中心的來源 y 定點座標（地圖高格數×0x600）	000200cb-000200db	agent	[ESP+0x18] 即入口 −0x34；縮放動畫插值的終點 y	
+I:000200df:0	named_const	圖塊指標表的長度 0x4000 byte（0x40 列 × 0x40 欄 × 4 byte 指標）；src/ 寫成 malloc 的字面值 0x4000，沒有具名常數	000200df,000200e4,00020118-00020127	agent	等於表格長度的數：malloc 的唯一參數；表以 iy×0x40+ix 索引、每項 4 byte（0x2011F、0x20124），fd2_blit_scaled_tile_map_view 的第 4 個參數也以每列 0x40 項讀它；回傳值沒有檢查 NULL	
+S:000200ec:W	local_var	框架 −0x18 的 int32：malloc(0x4000) 配置的圖塊指標表位址	000200e4,000200ec	agent	[ESP+0x34] 即入口 −0x18；malloc 的回傳值	
+D:000200f4:1	local_array_elem	框架 −0x40 起 8 byte 輸出區塊的位址（fd2_read_tile_attribute_at_pos 的第 3 個參數）	000200f4,000200f8,000200fb	agent	ESP 為入口 −0x4C，+0xC 得 −0x40；最後推入前先推，成為第 3 個參數，callee 在 +0 word 寫圖塊編號、+2 word 寫格事件編號、+4～+7 寫屬性複本	
+S:00020103:R	local_array_elem	框架 −0x40 起 8 byte 輸出區塊的 +0 word：該格的圖塊編號	000200fb,00020100,00020103	agent	callee 返回、ADD ESP,0xc 後 ESP 回到入口 −0x4C，[ESP+0xc] 即 −0x40；依 fd2_read_tile_attribute_at_pos 的紀錄 +0 是圖塊編號（格 +0 word & 0x3FF），之後乘 0x240 成圖塊庫內位移；+2～+7 沒有被讀	
+I:00020110:1	stride_part	圖塊大小 0x240（24×24 byte）乘法分解的 SHL 3：圖塊編號 ×8 再加原值得 ×9	00020103,0002010e-00020113	agent	24 像素圖塊庫每個圖塊 0x240 byte（fd2_convert_battle_tiles_to_24px 的紀錄），×9 再 SHL 6 得 ×0x240	
+I:00020115:1	stride_part	圖塊大小 0x240 乘法分解的 SHL 6：×9 乘 64 得 ×0x240	00020113,00020115,0002011b	agent	接在 0x20113 的 ×9 之後，結果加到圖塊庫資料起點	
+D:00020118:1	field_offset	24 像素圖塊庫緩衝區的 6 byte 檔頭長度：+6 為第 0 個圖塊像素資料的起點	00020108,00020118,0002011b	agent	ECX 是 `data_fd2_battle_scene_tile_gfx_ptr`（已換成 fd2_convert_battle_tiles_to_24px 的回傳值）；callee 紀錄說檔頭是寬、高、圖塊數共 6 byte，之後每個圖塊 0x240 byte	
+I:0002011f:1	stride_part	圖塊指標表的列距 0x40 項：iy SHL 6	0002011d,0002011f,00020122	agent	iy×0x40 + ix 是表格索引，與 fd2_blit_scaled_tile_map_view 讀表時的每列 0x40 項一致	
+I:00020124:1	stride_part	圖塊指標表每項 4 byte：索引 SHL 2	00020122,00020124,00020127	agent	把 iy×0x40+ix 換成 byte 位移，加到表格基底	
+S:00020127:R	local_var	框架 −0x18 的 int32：malloc(0x4000) 配置的圖塊指標表位址	00020127	agent	[ESP+0x34] 即入口 −0x18；表格基底	
+M:0002012b:W	array_elem	圖塊指標表（malloc 配置，位址存在框架 −0x18）第 iy×0x40+ix 項 uint32：該格 24 像素圖塊像素資料的起點指標	00020103-0002012b	agent	EAX = 表格基底 + (ESI×0x40 + EBX)×4，ESI 是列 iy、EBX 是欄 ix；寫入圖塊庫 +6 + 圖塊編號×0x240；整張地圖格都填，地圖外的項不寫	
+I:00020143:1	plain_value	縮放動畫第一格 1（迴圈計數 EBX 起值）	00020143,000201c2	agent	迴圈 EBX = 1～7，EBX 同時是步長的分子（×k/7）	
+S:0002014a:R	local_var	框架 −0x18 的 int32：malloc(0x4000) 配置的圖塊指標表位址	0002014a,000201a2	agent	[ESP+0x34] 即入口 −0x18；最先推入，成為 fd2_blit_scaled_tile_map_view 的第 4 個參數（圖塊指標表）	
+S:0002014e:R	local_var	框架 −0x2C 的 int32：縮放動畫的步長增量（0x280 或 0x380，第 k 格步長 = 它×k/7 + 0x80）	0002014a,0002014e,00020152	agent	推入一個參數後 ESP 為入口 −0x50，[ESP+0x24] 即 −0x2C；乘 EBX 除以 7 加 0x80 得步長	
+I:00020155:1	plain_value	除數 7：步長增量 ×k/7 的分母	00020155,0002015f	agent	IDIV ECX，有號、向零截斷；k=7 時得完整增量，配合 0x201C2 的 8 是 7 格動畫	
+I:0002015c:1	compiler_idiom	IDIV 前的 SAR 31 符號擴展	0002015a-0002015f	agent	把 EDX 設為 EAX 的符號位以組成 EDX:EAX 被除數	
+I:00020161:1	named_const	定點步長 0x80（1:1，每輸出像素前進一個來源像素）：步長的基底；src/ 寫成字面值 0x80，沒有具名常數	00020161,00020166,000201a2	agent	fd2_blit_scaled_tile_map_view 的紀錄：第 3 個參數 0x80 為 1:1；這裡是第 3 個參數的基底值，增量越大縮得越小	
+S:00020167:R	local_var	框架 −0x34 的 int32：整張地圖中心的來源 y 定點座標（地圖高格數×0x600）	00020166,00020167	agent	推入兩個參數後 ESP 為入口 −0x54，[ESP+0x20] 即 −0x34	
+S:0002016b:R	local_var	框架 −0x24 的 int32：目前戰場視窗中心的來源 y 定點座標（origin_y×0xC00 + 視窗高格數×0x600）	0002016b	agent	[ESP+0x30] 即 −0x24；終點減起點	
+I:00020175:1	compiler_idiom	有號除以 8 的捨入修正之一：SAR EDX,0x1F 取符號	00020173-0002017d	agent	SAR 31、SHL 3、SBB、SAR 3 是編譯器對 int / 8 的編碼（負數加 7 後右移，向零截斷），沒有原始碼數值	
+I:00020178:1	compiler_idiom	有號除以 8 的捨入修正之二：SHL EDX,3 配合 SBB 在負數時加 7	00020175-0002017d	agent	EDX 為 −1 時 SHL 3 得 −8 且 CF=1，SBB EAX,EDX 得 EAX+7；為 0 時不變；移位數 3 沒有原始碼數值對應	
+I:0002017d:1	plain_value	除數 8：插值比例 (k+1)/8 的分母（SAR 3）	0002016f,00020170,0002017d,00020180	agent	EBX 已 INC 成 k+1，(終點−起點)×(k+1)/8 + 起點，k=7 時到達終點；公式中的比例	
+S:00020180:R	local_var	框架 −0x24 的 int32：目前戰場視窗中心的來源 y 定點座標（origin_y×0xC00 + 視窗高格數×0x600）	00020180,00020184,000201a2	agent	[ESP+0x30] 即 −0x24；加回起點，結果推入成為 fd2_blit_scaled_tile_map_view 的第 2 個參數（中心 y）	
+S:00020185:R	local_var	框架 −0x30 的 int32：整張地圖中心的來源 x 定點座標（地圖寬格數×0x600）	00020184,00020185	agent	推入三個參數後 ESP 為入口 −0x58，[ESP+0x28] 即 −0x30	
+S:00020189:R	local_var	框架 −0x20 的 int32：目前戰場視窗中心的來源 x 定點座標（origin_x×0xC00 + 視窗寬格數×0x600）	00020189	agent	[ESP+0x38] 即 −0x20；終點減起點	
+I:00020192:1	compiler_idiom	有號除以 8 的捨入修正之一：SAR EDX,0x1F 取符號	00020190-0002019a	agent	int / 8 的編碼，沒有原始碼數值	
+I:00020195:1	compiler_idiom	有號除以 8 的捨入修正之二：SHL EDX,3 配合 SBB 在負數時加 7	00020192-0002019a	agent	移位數 3 沒有原始碼數值對應	
+I:0002019a:1	plain_value	除數 8：插值比例 (k+1)/8 的分母（SAR 3）	0002018d,0002019a,0002019d	agent	公式中的比例，與 0x2017D 相同	
+S:0002019d:R	local_var	框架 −0x20 的 int32：目前戰場視窗中心的來源 x 定點座標（origin_x×0xC00 + 視窗寬格數×0x600）	0002019d,000201a1,000201a2	agent	[ESP+0x38] 即 −0x20；加回起點，結果最後推入成為第 1 個參數（中心 x）	
+I:000201aa:0	named_const	VGA 模式 13h 畫面大小 0xFA00 byte（320×200）；src/ 寫成 memmove 的字面值 64000，沒有具名常數	000201aa,000201ba	agent	最先推入，成為 memmove 的第 3 個參數（長度），整個工作畫面複製到 VGA	
+I:000201b5:0	named_const	VGA 畫面緩衝區的線性位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	000201b5,000201ba	agent	硬體位址：最後推入，成為 memmove 的第 1 個參數（目的）；來源是 `data_fd2_large_game_state_buffer_ptr`（0x201AF）	
+I:000201c2:1	plain_value	縮放動畫迴圈上界 8：k < 8，共 7 格	000201c2,000201c5	agent	迴圈次數，有號 JL；EBX 在 0x2016F 已 INC	
+I:000201d9:1	named_const	BIOS 資料區計時器 tick 計數的線性位址 0x46C，src/ 以 `BIOS_TICK_WORD` 讀同一位址的 word	000201d9,000201de	agent	硬體位址：載入 EAX 後由 0x201DE 的 MOVSX 以 word 讀取	
+M:000201de:R	global	BIOS 資料區 0x46C 計時器 tick 計數的低 16 bit word（以 MOVSX 有號延伸成 int32）	000201d9,000201de,000201e1	agent	位址是硬體固定的全域位置，經 EAX 間接取得但不經任何指標或索引；減去上次重畫的 tick	
+S:000201e1:R	local_var	框架 −0x1C 的 int32：上次重畫時的 BIOS tick（word 有號延伸）	000201e1,000201e5-000201ec	agent	[ESP+0x30] 即入口 −0x1C；第一次進入等鍵迴圈時框架 −0x1C 還沒寫過（第一次寫在 0x202DE），讀到的是堆疊上的殘值	
+I:000201e5:1	named_const	重畫間隔 2 個 BIOS tick：差值 ≥2 或為負時重畫；src/ 寫成字面值（> 1），沒有具名常數	000201e5,000201e8,000201ea,000201ec	agent	時序值：有號 JGE 2 跳去重畫，否則差值 ≥0 時回到 0x201CC 繼續等鍵；決定色彩循環的動畫速度	
+I:00020207:1	compiler_idiom	有號除以 2 的捨入修正：SAR EDX,0x1F 取符號，SUB EAX,EDX 讓負數向零截斷	00020205-0002020c	agent	SAR 31 加 SUB 再 SAR 1 是編譯器對 int / 2 的編碼，沒有原始碼數值	
+I:0002020c:1	plain_value	除數 2：地圖寬像素數取一半（SAR 1）	000201f3,000201f9,0002020c,0002020e	agent	地圖寬格數×每格像素數 / 2 得半寬（ECX），從畫面中心 x 減去使地圖置中	
+I:00020214:1	compiler_idiom	有號除以 2 的捨入修正：SAR EDX,0x1F 取符號，SUB EAX,EDX 讓負數向零截斷	00020210-00020219	agent	int / 2 的編碼，沒有原始碼數值	
+I:00020219:1	plain_value	除數 2：地圖高像素數取一半（SAR 1）	000201fc,00020202,00020219,0002021b	agent	地圖高格數×每格像素數 / 2 得半高（EBX），從畫面中心 y 減去使地圖置中	
+I:00020227:1	stride_part	`runtime_char` 大小 0x50 乘法分解的 SHL 2：索引 ×4 再加原值得 ×5	00020225-0002022a	agent	×5 再 SHL 4 得 ×0x50，加到 `data_fd2_battle_runtime_char_array_ptr`（0x2022F）	
+I:0002022c:1	stride_part	`runtime_char` 大小 0x50 乘法分解的 SHL 4：×5 乘 16 得 ×0x50	0002022a,0002022c,00020235	agent	接在 0x2022A 的 ×5 之後	
+M:00020237:R	struct_field	`runtime_char` +0x05（uint8，`flags`），元素為迴圈索引 ESI 所指的單位	0002022f-0002023b	agent	EAX = `data_fd2_battle_runtime_char_array_ptr` + ESI×0x50；TEST 位元 0	
+I:00020237:1	named_const	`runtime_char` +0x05 `flags` 的位元 0（0x01）：死亡旗標，src/ 寫成 `CHARFLAG_DEAD`	00020237,0002023b	agent	位元遮罩：TEST 後 JNZ 回 0x201F2 跳過已死亡的單位；src/ 這裡寫成字面 1	
+M:0002023d:R	struct_field	`runtime_char` +0x07（uint8，`portrait_id`），元素為迴圈索引 ESI 所指的單位	0002023d,00020241,00020244	agent	同一個元素指標 EAX，MOVZX 讀 byte 後與 0x79 比較	
+I:00020241:1	named_const	`runtime_char` +0x07 `portrait_id` 的值 0x79：總覽中不畫出的特殊編號（src/ 寫成字面值 0x79，沒有具名常數）	0002023d,00020241,00020244	agent	相等時 JZ 回 0x201F2 跳過；src/ 的 menu.c、input.c、rndstat.c 也以同一個值排除角色，是遊戲 ID 類的值	
+M:00020246:R	struct_field	`runtime_char` +0x1F（uint8，`archetype_flag`，值域是種族編號 race_id），元素為迴圈索引 ESI 所指的單位	00020246,0002024a,0002024d	agent	同一個元素指標 EAX，MOVZX 讀 byte 後與 0x0A 比較	
+I:0002024a:1	named_const	種族編號（race_id）0x0A，龍（assets/proper_nouns.md 種族表 DRAGON，src/ 尚無對應常數）	00020246,0002024a,0002024d	agent	相等時 JZ 回 0x201F2 跳過不畫；+0x1F 的值域是 race_id（assets/races.md）；src/ 以 `archetype_flag` 寫成字面值 0x0a	
+M:00020250:R	struct_field	`runtime_char` +0x06（uint8，`team`），元素為迴圈索引 ESI 所指的單位	00020250,00020254	agent	讀出的隊伍編號（0～2）當隊伍色基底表副本的索引	
+S:00020254:R	local_array_elem	框架 −0x4C 起 int32[3] 的隊伍色基底表副本中第 `team` 項（索引是單位的 +0x06 隊伍編號）	0002024f,00020250,00020254	agent	PUSH EBP 後 ESP 為入口 −0x50，[ESP+EDX×4+4] 即 −0x4C + team×4；值為該隊的調色盤基底色	
+S:00020258:R	local_var	框架 −0x14 的 int32：色彩循環相位（0～7，加到隊伍色基底與游標色基底）	0002024f,00020258,0002025c,00020278	agent	[ESP+0x3c] 即 −0x14；基底色 + 相位推入，成為 fd2_fill_screen_rect_with_byte 的第 3 個參數（填入色）	
+M:0002025d:R	struct_field	`runtime_char` +0x01（uint8，`pos_y`），元素為迴圈索引 ESI 所指的單位	0002025d,00020261,00020264,00020267,00020269	agent	乘每格像素數加畫面中心 y 減半高，推入成為 fd2_fill_screen_rect_with_byte 的第 2 個參數	
+I:00020264:1	named_const	畫面中心的 y 座標 100（0x64，320×200 畫面高的一半）；src/ 寫成字面值 100，沒有具名常數	00020261,00020264,00020267	agent	畫面幾何：pos_y×每格像素數 + 100 − 半高，使地圖在畫面垂直置中	
+M:0002026a:R	struct_field	`runtime_char` +0x00（uint8，`pos_x`），元素為迴圈索引 ESI 所指的單位	0002026a,0002026d,00020270,00020275,00020277	agent	乘每格像素數加畫面中心 x 減半寬，推入成為 fd2_fill_screen_rect_with_byte 的第 1 個參數	
+I:00020270:1	named_const	畫面中心的 x 座標 0xA0（160，320×200 畫面寬的一半）；src/ 寫成字面值 0xa0，沒有具名常數	0002026d,00020270,00020275	agent	畫面幾何：pos_x×每格像素數 + 0xA0 − 半寬，使地圖在畫面水平置中	
+S:00020286:R	local_var	框架 −0x14 的 int32：色彩循環相位（0～7，加到隊伍色基底與游標色基底）	00020285,00020286,0002028a,0002028d,000202ac	agent	PUSH EBP 後 ESP 為入口 −0x50，[ESP+0x3c] 即 −0x14；相位 + 0x18 推入，成為游標方塊的填入色	
+I:0002028a:1	named_const	游標方塊的調色盤基底色 0x18（加上相位 0～7）；src/ 寫成字面值 0x18，沒有具名常數	0002028a,0002028d	agent	調色盤索引；與隊伍色基底表的 0x20、0x50、0x48 同一用法	
+I:00020296:1	named_const	畫面中心的 y 座標 100（0x64）；src/ 寫成字面值 100，沒有具名常數	0002028e,00020293,00020296,00020299,0002029b	agent	畫面幾何：`data_fd2_battle_cursor_world_y`×每格像素數 + 100 − 半高，成為游標方塊的第 2 個參數	
+I:000202a4:1	named_const	畫面中心的 x 座標 0xA0（160）；src/ 寫成字面值 0xa0，沒有具名常數	0002029c,000202a1,000202a4,000202a9,000202ab	agent	畫面幾何：`data_fd2_battle_cursor_world_x`×每格像素數 + 0xA0 − 半寬，成為游標方塊的第 1 個參數	
+S:000202b4:R	local_var	框架 −0x28 的 int32：色彩循環相位每次重畫的增量（±1，越界時反向）	000202b4	agent	[ESP+0x24] 即入口 −0x28（ADD ESP,0x10 後 ESP 回到 −0x4C）	
+S:000202b8:R	local_var	框架 −0x14 的 int32：色彩循環相位（0～7，加到隊伍色基底與游標色基底）	000202b8	agent	[ESP+0x38] 即 −0x14；ADD 的讀取端	
+S:000202b8:W	local_var	框架 −0x14 的 int32：色彩循環相位（0～7，加到隊伍色基底與游標色基底）	000202b8	agent	相位 += 增量	
+I:000202bc:1	plain_value	與 0 比較：相位是否低於下界	000202bc,000202c1	agent	0 的比較，有號 JL 跳去反向	
+S:000202bc:R	local_var	框架 −0x14 的 int32：色彩循環相位（0～7，加到隊伍色基底與游標色基底）	000202bc	agent	[ESP+0x38] 即 −0x14	
+I:000202c3:1	named_const	色彩循環相位的最大值 7；src/ 寫成字面值 7，沒有具名常數	000202c3,000202c8	agent	有號 JLE 7 時不反向；與 0x20032 的初值同一個值	
+S:000202c3:R	local_var	框架 −0x14 的 int32：色彩循環相位（0～7，加到隊伍色基底與游標色基底）	000202c3	agent	[ESP+0x38] 即 −0x14	
+S:000202ca:R	local_var	框架 −0x28 的 int32：色彩循環相位每次重畫的增量（±1，越界時反向）	000202ca	agent	[ESP+0x24] 即 −0x28；NEG 的讀取端	
+S:000202ca:W	local_var	框架 −0x28 的 int32：色彩循環相位每次重畫的增量（±1，越界時反向）	000202ca	agent	越界時增量反號	
+S:000202ce:R	local_var	框架 −0x28 的 int32：色彩循環相位每次重畫的增量（±1，越界時反向）	000202ce	agent	[ESP+0x24] 即 −0x28；反號後的增量	
+S:000202d2:R	local_var	框架 −0x14 的 int32：色彩循環相位（0～7，加到隊伍色基底與游標色基底）	000202d2	agent	[ESP+0x38] 即 −0x14；ADD 的讀取端	
+S:000202d2:W	local_var	框架 −0x14 的 int32：色彩循環相位（0～7，加到隊伍色基底與游標色基底）	000202d2	agent	以反號後的增量再加一次，相位回到 0～7 範圍內	
+I:000202d6:1	named_const	BIOS 資料區計時器 tick 計數的線性位址 0x46C，src/ 以 `BIOS_TICK_WORD` 讀同一位址的 word	000202d6,000202db	agent	硬體位址：載入 EAX 後由 0x202DB 的 MOVSX 以 word 讀取	
+M:000202db:R	global	BIOS 資料區 0x46C 計時器 tick 計數的低 16 bit word（以 MOVSX 有號延伸成 int32）	000202d6,000202db,000202de	agent	位址是硬體固定的全域位置，經 EAX 間接取得；記為這次重畫的 tick	
+S:000202de:W	local_var	框架 −0x1C 的 int32：上次重畫時的 BIOS tick（word 有號延伸）	000202db,000202de	agent	[ESP+0x30] 即入口 −0x1C；寫完 JMP 回 0x201CC 等鍵	
+I:000202e7:1	named_const	INT 16h 功能號 0x10（讀取延伸鍵盤按鍵），寫進 `data_fd2_input_key_input_mode`（`data_fd2_input_int16_regs` 的 AH）；src/ 寫成字面值 0x10，沒有具名常數	000202e7,000202ee-000202fa	agent	寫進 0x53A8E（REGS 0x53A8D 的 AH），隨即以 int386(0x16, 0x53A8D, 0x53A8D) 讀掉按下的鍵	
+I:000202f8:0	named_const	中斷號 0x16（BIOS 鍵盤服務 INT 16h），int386 的第 1 個參數；src/ 寫成字面值 0x16，沒有具名常數	000202f8,000202fa	agent	最後推入，成為 int386 的 int_no；屬系統中斷編號	
+I:00020302:1	plain_value	縮小動畫第一格 6（迴圈計數 EBX 起值）	00020302,00020383-00020386	agent	迴圈 EBX = 6～1（DEC 後 TEST/JG），共 6 格	
+S:00020309:R	local_var	框架 −0x18 的 int32：malloc(0x4000) 配置的圖塊指標表位址	00020309,00020363	agent	[ESP+0x34] 即入口 −0x18；最先推入，成為 fd2_blit_scaled_tile_map_view 的第 4 個參數	
+S:0002030d:R	local_var	框架 −0x2C 的 int32：縮放動畫的步長增量（0x280 或 0x380，第 k 格步長 = 它×k/7 + 0x80）	00020309,0002030d,00020311	agent	推入一個參數後 ESP 為入口 −0x50，[ESP+0x24] 即 −0x2C	
+I:00020314:1	plain_value	除數 7：步長增量 ×k/7 的分母	00020314,0002031e	agent	IDIV ECX，有號、向零截斷	
+I:0002031b:1	compiler_idiom	IDIV 前的 SAR 31 符號擴展	00020319-0002031e	agent	把 EDX 設為 EAX 的符號位以組成 EDX:EAX 被除數	
+I:00020320:1	named_const	定點步長 0x80（1:1）：步長的基底；src/ 寫成字面值 0x80，沒有具名常數	00020320,00020325,00020363	agent	fd2_blit_scaled_tile_map_view 的第 3 個參數的基底值，與 0x20161 相同	
+S:00020326:R	local_var	框架 −0x34 的 int32：整張地圖中心的來源 y 定點座標（地圖高格數×0x600）	00020325,00020326	agent	推入兩個參數後 ESP 為入口 −0x54，[ESP+0x20] 即 −0x34	
+S:0002032a:R	local_var	框架 −0x24 的 int32：目前戰場視窗中心的來源 y 定點座標（origin_y×0xC00 + 視窗高格數×0x600）	0002032a	agent	[ESP+0x30] 即 −0x24；終點減起點	
+D:0002032e:1	plain_value	插值比例的分子 k+1（LEA ECX,[EBX+1]）	0002032e,00020331,0002034e	agent	+1 的位移：比例 (k+1)/8，k=6 時 7/8，k=1 時 2/8；EBX 本身不變，迴圈尾 0x20383 才 DEC	
+I:00020336:1	compiler_idiom	有號除以 8 的捨入修正之一：SAR EDX,0x1F 取符號	00020334-0002033e	agent	int / 8 的編碼，沒有原始碼數值	
+I:00020339:1	compiler_idiom	有號除以 8 的捨入修正之二：SHL EDX,3 配合 SBB 在負數時加 7	00020336-0002033e	agent	移位數 3 沒有原始碼數值對應	
+I:0002033e:1	plain_value	除數 8：插值比例 (k+1)/8 的分母（SAR 3）	00020331,0002033e,00020341	agent	公式中的比例	
+S:00020341:R	local_var	框架 −0x24 的 int32：目前戰場視窗中心的來源 y 定點座標（origin_y×0xC00 + 視窗高格數×0x600）	00020341,00020345,00020363	agent	[ESP+0x30] 即 −0x24；加回起點，推入成為第 2 個參數（中心 y）	
+S:00020346:R	local_var	框架 −0x30 的 int32：整張地圖中心的來源 x 定點座標（地圖寬格數×0x600）	00020345,00020346	agent	推入三個參數後 ESP 為入口 −0x58，[ESP+0x28] 即 −0x30	
+S:0002034a:R	local_var	框架 −0x20 的 int32：目前戰場視窗中心的來源 x 定點座標（origin_x×0xC00 + 視窗寬格數×0x600）	0002034a	agent	[ESP+0x38] 即 −0x20；終點減起點	
+I:00020353:1	compiler_idiom	有號除以 8 的捨入修正之一：SAR EDX,0x1F 取符號	00020351-0002035b	agent	int / 8 的編碼，沒有原始碼數值	
+I:00020356:1	compiler_idiom	有號除以 8 的捨入修正之二：SHL EDX,3 配合 SBB 在負數時加 7	00020353-0002035b	agent	移位數 3 沒有原始碼數值對應	
+I:0002035b:1	plain_value	除數 8：插值比例 (k+1)/8 的分母（SAR 3）	0002034e,0002035b,0002035e	agent	公式中的比例	
+S:0002035e:R	local_var	框架 −0x20 的 int32：目前戰場視窗中心的來源 x 定點座標（origin_x×0xC00 + 視窗寬格數×0x600）	0002035e,00020362,00020363	agent	[ESP+0x38] 即 −0x20；加回起點，最後推入成為第 1 個參數（中心 x）	
+I:0002036b:0	named_const	VGA 模式 13h 畫面大小 0xFA00 byte（320×200）；src/ 寫成 memmove 的字面值 64000，沒有具名常數	0002036b,0002037b	agent	memmove 的第 3 個參數（長度）	
+I:00020376:0	named_const	VGA 畫面緩衝區的線性位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	00020376,0002037b	agent	硬體位址：memmove 的第 1 個參數（目的）	
+S:00020388:R	local_var	框架 −0x18 的 int32：malloc(0x4000) 配置的圖塊指標表位址	00020388,0002038c	agent	[ESP+0x34] 即入口 −0x18；推入成為 free 的參數，釋放圖塊指標表	
+S:000203a2:R	local_var	框架 −0x38 的 int32：進入時 `data_fd2_battle_scene_tile_gfx_ptr` 的原值	00020394,0002039a,000203a2,000203a6	agent	[ESP+0x14] 即入口 −0x38；0x2039A 先 free 掉 24 像素圖塊庫，再把原值寫回 `data_fd2_battle_scene_tile_gfx_ptr`	
+I:000203ab:0	flag_value	fd2_composite_battle_frame 的旗標參數 0（假）：要推進調色盤循環動畫	000203ab,000203ad	agent	依 fd2_composite_battle_frame 的紀錄，第 1 個參數為 0 時呼叫 fd2_update_palette_cycle_anim，是當布林用的旗標	
