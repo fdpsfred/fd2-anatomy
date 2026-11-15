@@ -1,0 +1,2 @@
+key	class	target	basis	judge	note	range
+I:000353cc:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0x190（400）	000353cc,000353d1,000353d6	agent	以 PUSH 作為第 1 個堆疊參數傳給 fd2_delay_ms、呼叫後 ADD ESP,0x4 清除；依 fd2_delay_ms 的紀錄是等待的毫秒數（轉交 CRT __delay），是呼叫延遲函式時的字面數值。從 0x34A09（PUSH 0x64）與 0x34BDD（PUSH 0xC8）跳進 0x353D1 的路徑不經過這條指令，各自推入自己的值	
