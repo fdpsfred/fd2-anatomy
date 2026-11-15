@@ -1,0 +1,30 @@
+key	class	target	basis	judge	note	range
+I:0001d8d7:1	plain_value	寫入 `data_fd2_battle_anim_phase` 的值 0（第 1 輪每個角色處理前重設）	0001d8d7	agent	第 1 輪迴圈每次迭代開頭把動畫相位清成 0，是 0 的初始化字面；第 2 輪迴圈（0x1D999 起）沒有這個寫入	
+I:0001d8e8:1	stride_part	角色索引乘 `RUNTIME_CHAR_SIZE`（0x50）分解中的 SHL 2（×4）	0001d8e6,0001d8e8,0001d8eb,0001d8ee,0001d8f1,0001d8f6	agent	ESI×4 後 LEA 加回 ESI 得 ×5，再 SHL 4 成 ×0x50，加上 `data_fd2_battle_runtime_char_array_ptr` 得到第 ESI 個 `runtime_char`	
+D:0001d8eb:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：LEA EDX,[ESI+EAX*1] 把 idx 與 idx*4 相加得 idx*5	0001d8e8,0001d8eb,0001d8ee	agent	倍率 1、位移 0 的 LEA 做加法，結果再 SHL 4 成為 idx*0x50	
+I:0001d8ee:1	stride_part	角色索引乘 `RUNTIME_CHAR_SIZE`（0x50）分解中的 SHL 4（×16）	0001d8eb,0001d8ee,0001d8f1,0001d8f6	agent	接在 SHL 2／LEA 的 ×5 之後，合成 ×0x50 的 `runtime_char` 元素大小	
+I:0001d8f8:1	named_const	寫入 `data_fd2_battle_ai_post_action_consequence_idx` 的哨兵值 0xFF（沒有待處理的事件）	0001d8f8,0001d94a,0001d954	agent	第 1 輪行動前設成 0xFF，行動後與 0xFF 比較，不相等才以它為索引呼叫 0x51B91 表，是「無事件」哨兵	
+M:0001d902:R	struct_field	`runtime_char` +0x06 `team`（uint8，隊伍編號）	0001d8f1,0001d8f6,0001d902,0001d906,0001d908	agent	EAX 是第 ESI 個 runtime_char 的位址，MOVZX 讀 +6 byte 後以 TEST EDX,EDX 判斷是否為 0（`TEAM_ENEMY`），非 0 就跳過行動；為 0 時 EDX 在 0x1D918 推給 fd2_ai_score_offensive_spell 當第 2 個參數（施法者陣營值）	
+M:0001d90a:R	struct_field	`runtime_char` +0x05 `flags`（uint8，角色狀態旗標）	0001d90a,0001d90e	agent	TEST 該 byte 與 0x81，任一位元成立就跳過行動	
+I:0001d90a:1	named_const	旗標遮罩 `CHARFLAG_DEAD` | `CHARFLAG_ACTED`（0x81）	0001d90a,0001d90e	agent	TEST 的立即數是遮罩：bit0 死亡、bit7 本回合已行動，任一成立都不做評分與行動分派	
+M:0001d910:R	struct_field	`runtime_char` +0x26 `status_paralysis_flag`（uint8，麻痺旗標）	0001d910,0001d914,0001d916	agent	MOVZX 讀 +0x26，非 0 就跳過行動	
+I:0001d922:0	named_const	fd2_ai_score_item_use 第 2 個參數的隊伍值 0（`TEAM_ENEMY`，行動方是敵方）	0001d922,0001d924,0001d925,0001d92a	agent	callee 的紀錄把第 2 個參數記為隊伍篩選的取法旗標：為 0 時把道具 `target_side` 反轉；它的另一個呼叫者 fd2_attack_action_dispatch 原樣轉傳自己的隊伍參數，此處推的 0 與 0x1D918 推給法術評分的 `team`（已確認為 0）是同一個隊伍值；src/ 寫成字面 0	
+I:0001d92d:1	named_const	AI 行動採用分數門檻 6（法術分數）：`data_fd2_battle_ai_best_spell_score` 有號 ≥6 就立刻分派行動；src/ 寫成字面 6，沒有具名常數	0001d92d,0001d934,0001d93f	agent	遊戲規則值，與 fd2_enemy_turn_action_dispatcher（0x13E11）、fd2_attack_action_dispatch（0x14F6B）的門檻相同；JGE 有號比較	
+I:0001d936:1	named_const	AI 行動採用分數門檻 6（道具分數）：`data_fd2_battle_ai_best_item_score` 有號 ≥6 就立刻分派行動；src/ 寫成字面 6，沒有具名常數	0001d936,0001d93d,0001d93f	agent	法術分數未達門檻時才比較；JL 有號小於 6 就跳過本輪行動，與 fd2_attack_action_dispatch（0x14F74）的道具門檻相同	
+I:0001d93f:0	named_const	fd2_enemy_turn_action_dispatcher 第 2 個參數的隊伍值 0（`TEAM_ENEMY`，行動方是敵方）	0001d93f,0001d941,0001d942,0001d947	agent	callee 的紀錄把第 2 個參數記為行動方的隊伍選擇旗標，原樣轉給評分、移動與執行 callee；第 2 輪在 0x1D9D0 推入已確認為 0 的 `team`（EDX），fd2_npc_turn_phase_team1 在同位置推 `TEAM_NPC`，此處的 0 是敵方隊伍編號；src/ 寫成字面 0	
+I:0001d94a:1	named_const	`data_fd2_battle_ai_post_action_consequence_idx` 的哨兵值 0xFF（沒有待處理的事件）	0001d8f8,0001d94a,0001d954	agent	與 0x1D8F8 寫入的同一個哨兵比較，等於 0xFF 時跳過事件處理表呼叫	
+M:0001d95c:R	array_elem	`data_fd2_battle_ai_post_action_consequence_table`（0x51B91，章節事件處理函式指標表，每項 4 byte）第 `data_fd2_battle_ai_post_action_consequence_idx` 項：要呼叫的章節事件處理函式	0001d956,0001d95b,0001d95c,0001d963	agent	EAX 是 0x1D956 讀出的事件索引（已確認不等於 0xFF），讀函式指標後間接呼叫，唯一參數是 0x1D95B 推入的角色索引 ESI，0x1D963 ADD ESP,4 清除；候選函式的紀錄都把第 1 個堆疊參數記為事件參數	
+M:0001d96c:R	array_elem	`data_fd2_chapter_post_action_handler_table`（0x51B19，章節行動後處理函式指標表，每項 4 byte）第 `data_fd2_chapter_current_chapter_id` 項：目前章節的行動後處理函式	0001d966,0001d96b,0001d96c,0001d973	agent	EAX 是 0x1D966 讀出的章節編號，讀函式指標後間接呼叫，唯一參數是 0x1D96B 推入的角色索引 ESI，0x1D973 ADD ESP,4 清除；不論角色是否行動都會呼叫	
+I:0001d976:1	plain_value	與 `data_fd2_chapter_event_or_battle_end_code` 比較的 0	0001d976,0001d97d,0001d983	agent	結束碼非 0 就跳到 0x1DA13 直接返回（不進第 2 輪），等於 0 才回到 0x1D8CA 處理下一個角色；是 0 比較	
+I:0001d9a0:1	stride_part	角色索引乘 `RUNTIME_CHAR_SIZE`（0x50）分解中的 SHL 2（×4）	0001d99e,0001d9a0,0001d9a3,0001d9a6,0001d9a9,0001d9ae	agent	第 2 輪：ESI×4 後 LEA 加回 ESI 得 ×5，再 SHL 4 成 ×0x50，加上 `data_fd2_battle_runtime_char_array_ptr` 得到第 ESI 個 `runtime_char`	
+D:0001d9a3:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：LEA EDX,[ESI+EAX*1] 把 idx 與 idx*4 相加得 idx*5	0001d9a0,0001d9a3,0001d9a6	agent	倍率 1、位移 0 的 LEA 做加法，結果再 SHL 4 成為 idx*0x50	
+I:0001d9a6:1	stride_part	角色索引乘 `RUNTIME_CHAR_SIZE`（0x50）分解中的 SHL 4（×16）	0001d9a3,0001d9a6,0001d9a9,0001d9ae	agent	接在 SHL 2／LEA 的 ×5 之後，合成 ×0x50 的 `runtime_char` 元素大小	
+I:0001d9b0:1	named_const	寫入 `data_fd2_battle_ai_post_action_consequence_idx` 的哨兵值 0xFF（沒有待處理的事件）	0001d9b0,0001d9da,0001d9e4	agent	第 2 輪行動前設成 0xFF，行動後與 0xFF 比較，不相等才以它為索引呼叫 0x51B91 表，是「無事件」哨兵	
+M:0001d9ba:R	struct_field	`runtime_char` +0x06 `team`（uint8，隊伍編號）	0001d9a9,0001d9ae,0001d9ba,0001d9be,0001d9c0,0001d9d0	agent	EAX 是第 ESI 個 runtime_char 的位址，MOVZX 讀 +6 byte 後以 TEST EDX,EDX 判斷是否為 0（`TEAM_ENEMY`），非 0 就跳過行動；為 0 時 EDX 在 0x1D9D0 推給 fd2_enemy_turn_action_dispatcher 當第 2 個參數（行動方的隊伍選擇旗標）	
+M:0001d9c2:R	struct_field	`runtime_char` +0x05 `flags`（uint8，角色狀態旗標）	0001d9c2,0001d9c6	agent	TEST 該 byte 與 0x81，任一位元成立就跳過行動；第 1 輪已行動的角色在此被 bit7 擋下	
+I:0001d9c2:1	named_const	旗標遮罩 `CHARFLAG_DEAD` | `CHARFLAG_ACTED`（0x81）	0001d9c2,0001d9c6	agent	TEST 的立即數是遮罩：bit0 死亡、bit7 本回合已行動，任一成立都不呼叫行動分派	
+M:0001d9c8:R	struct_field	`runtime_char` +0x26 `status_paralysis_flag`（uint8，麻痺旗標）	0001d9c8,0001d9cc,0001d9ce	agent	MOVZX 讀 +0x26，非 0 就跳過行動	
+I:0001d9da:1	named_const	`data_fd2_battle_ai_post_action_consequence_idx` 的哨兵值 0xFF（沒有待處理的事件）	0001d9b0,0001d9da,0001d9e4	agent	與 0x1D9B0 寫入的同一個哨兵比較，等於 0xFF 時跳過事件處理表呼叫	
+M:0001d9ec:R	array_elem	`data_fd2_battle_ai_post_action_consequence_table`（0x51B91，章節事件處理函式指標表，每項 4 byte）第 `data_fd2_battle_ai_post_action_consequence_idx` 項：要呼叫的章節事件處理函式	0001d9e6,0001d9eb,0001d9ec,0001d9f3	agent	EAX 是 0x1D9E6 讀出的事件索引（已確認不等於 0xFF），讀函式指標後間接呼叫，唯一參數是 0x1D9EB 推入的角色索引 ESI，0x1D9F3 ADD ESP,4 清除；候選函式的紀錄都把第 1 個堆疊參數記為事件參數	
+M:0001d9fc:R	array_elem	`data_fd2_chapter_post_action_handler_table`（0x51B19，章節行動後處理函式指標表，每項 4 byte）第 `data_fd2_chapter_current_chapter_id` 項：目前章節的行動後處理函式	0001d9f6,0001d9fb,0001d9fc,0001da03	agent	EAX 是 0x1D9F6 讀出的章節編號，讀函式指標後間接呼叫，唯一參數是 0x1D9FB 推入的角色索引 ESI，0x1DA03 ADD ESP,4 清除；不論角色是否行動都會呼叫	
+I:0001da06:1	plain_value	與 `data_fd2_chapter_event_or_battle_end_code` 比較的 0	0001da06,0001da0d	agent	結束碼等於 0 才回到 0x1D98C 處理下一個角色，非 0 就落到 0x1DA13 返回；是 0 比較	
