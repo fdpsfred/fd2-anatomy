@@ -1,0 +1,66 @@
+key	class	target	basis	judge	note	range
+I:00016c68:1	flag_value	旗標值 0：框架 −20 的 byte 旗標（肖像目前顯示閉眼畫格 3）設為假	00016c68,00016d56-00016d5d	agent	初始化為「沒有顯示閉眼畫格」；0x16D56 以 MOVZX／TEST 讀回當真假值，非 0 時畫回畫格 0 並重抽倒數，為 0 時倒數	
+S:00016c68:W	local_var	框架 −20 的 byte 區域變數：肖像目前是否顯示閉眼畫格 3 的旗標	00016c65,00016c68,00016d56,00016d7d,00016d95	agent	PUSH 4 個暫存器加 SUB ESP,0x10 後 ESP 為入口 −32，+0xC 得 −20；寫入值只有 0 與 1，0x16D56 以 byte 讀回測試	
+I:00016c6d:1	named_const	UI 動畫精靈表的精靈索引 0x12（游標動畫的第一格），存進 ESI；src/ 寫成字面值 0x12，沒有具名常數	00016c6d,00016d29-00016d34,00016d4e	agent	ESI 是目前游標動畫格的精靈索引，每 3 次步進加 1，到 0x14 改回 0x12，故在 0x12、0x13 之間循環；0x16D34 以第 4 個參數傳給 fd2_blit_sheet_sprite_at_offset（依 callee 紀錄是精靈表中的精靈索引）	
+I:00016c74:1	named_const	游標在對話文字區內的位移 0x47A0（57×0x140 + 96：第 57 列第 96 欄），`data_fd2_battle_tile_map_ptr` 不是 0 時使用；src/ 寫成字面值 0x47A0，沒有具名常數	00016c74,00016c7c-00016c85,00016cdd-00016ce5,00016dc3	agent	畫面幾何：存進框架 −28，畫游標時與框架 −32 的文字區 VGA 位址相加；src/ 把這個值放在名為 blink_period 的區域變數，名稱與用途不符	
+S:00016c74:W	local_var	框架 −28 的 dword 區域變數：游標在對話文字區內的位移（0x47A0 或 0x4770）	00016c74,00016c85,00016ce1,00016d44,00016dc3	agent	ESP 為入口 −32，+4 得 −28；之後三處以 [ESP+0x10]（三次 PUSH 後）讀回加到文字區位址上	
+I:00016c7c:1	plain_value	與 0 比較：`data_fd2_battle_tile_map_ptr` 是否為空指標	00016c7c,00016c83,00016c85	agent	0 的比較；不是 0 時 JNZ 跳過，保留 0x47A0，是 0 時改用 0x4770	
+I:00016c85:1	named_const	游標在對話文字區內的位移 0x4770（57×0x140 + 48：第 57 列第 48 欄），`data_fd2_battle_tile_map_ptr` 為 0 時使用；src/ 寫成字面值 0x4770，沒有具名常數	00016c7c-00016c85,00016cdd-00016ce5	agent	畫面幾何：比 0x47A0 左移 48 byte，覆寫框架 −28	
+S:00016c85:W	local_var	框架 −28 的 dword 區域變數：游標在對話文字區內的位移（0x4770）	00016c85,00016ce1	agent	ESP 為入口 −32，+4 得 −28，與 0x16C74 寫同一個槽	
+I:00016c8d:1	named_const	BIOS 資料區計時器 tick 計數的線性位址 0x46C，src/ 以 `BIOS_TICK_WORD` 讀同一位址的 word	00016c8d,00016c92	agent	硬體位址：載入 EAX 後以 word 讀取，取得進入等待迴圈前的 tick	
+M:00016c92:R	global	BIOS 資料區 0x46C 計時器 tick 計數的低 16 bit word	00016c8d,00016c92,00016c95	agent	MOV AX 只改低 16 bit，EAX 高 16 bit 仍是 0x46C 的 0，整個 EAX 存進框架 −24	
+S:00016c95:W	local_var	框架 −24 的區域變數：上次步進時的 BIOS tick（只有低 16 bit 有意義）	00016c95,00016d0e,00016da2	agent	ESP 為入口 −32，+8 得 −24；寫入整個 EAX，讀回時在 0x16D0E 以 MOVSX word 只取低 16 bit 有號延伸	
+I:00016ca0:1	named_const	眨眼倒數亂數範圍 30（0x1E）：fd2_advance_rng_state 的回傳值對 30 取餘數；src/ 寫成字面值 30，沒有具名常數	00016c99-00016caa	agent	規則數值：IDIV EBP 取 EDX 餘數，依 callee 紀錄回傳值是 0～0xFFFF 的種子，餘數 0～29；與 +2 合起來決定眨眼間隔的步進數，值決定動畫節奏	
+I:00016ca5:1	compiler_idiom	IDIV 前以 SAR EDX,0x1F 把被除數有號延伸到 EDX	00016c9e-00016ca8	agent	MOV EDX,EAX 後 SAR 31 是 Watcom 有號除法的符號延伸，沒有原始碼數值對應	
+D:00016caa:1	named_const	眨眼倒數的最小值 2：倒數 = 亂數 % 30 + 2；src/ 寫成字面值 2，沒有具名常數	00016ca8,00016caa,00016d84-00016d89	agent	規則數值：LEA EBP,[EDX+2] 把餘數加 2 存進 EBP 當倒數，0x16D84 每次步進先取舊值再遞減，舊值為 0 才畫閉眼畫格	
+I:00016cad:1	named_const	肖像槽位移 0x728（5×0x140 + 232：第 5 列第 232 欄），與 `data_fd2_dialog_active_portrait_blit_offset` 比較；src/ 寫成字面值 0x728，沒有具名常數	00016cad,00016cb7,00016cb9,00016cc2	agent	相等時文字區位址取 0xA0B4F，否則取 0xA951F；與 fd2_scroll_portrait_dialog_text_up_one_line 的同一比較相同	
+I:00016cb9:1	named_const	槽位移 0x728 時對話文字區的 VGA 畫面位址 0xA0B4F（0xA0000 + 9×0x140 + 15：第 9 列第 15 欄）；src/ 寫成字面值 0xA0B4F，沒有具名常數	00016cb9,00016cdd-00016ce5,00016dbf-00016dc7	agent	硬體位址：存進框架 −32，畫游標時加上框架 −28 的位移；src/ 把這個值放在名為 pos_offset 的區域變數	
+S:00016cb9:W	local_var	框架 −32 的 dword 區域變數：對話文字區的 VGA 畫面位址（0xA0B4F 或 0xA951F）	00016cb9,00016cdd,00016d40,00016dbf	agent	SUB ESP,0x10 後 [ESP] 即入口 −32；之後三處以 [ESP+0xC]（三次 PUSH 後）讀回	
+I:00016cc2:1	named_const	槽位移不是 0x728 時對話文字區的 VGA 畫面位址 0xA951F（0xA0000 + 119×0x140 + 95：第 119 列第 95 欄）；src/ 寫成字面值 0xA951F，沒有具名常數	00016cb7,00016cc2,00016cdd-00016ce5	agent	硬體位址：寫入框架 −32，用法同 0xA0B4F	
+S:00016cc2:W	local_var	框架 −32 的 dword 區域變數：對話文字區的 VGA 畫面位址（0xA951F）	00016cc2,00016cdd	agent	[ESP] 即入口 −32，與 0x16CB9 寫同一個槽	
+I:00016cc9:1	flag_value	與真值 1 比較：第 1 個參數是否要求畫動畫游標	00016cc9,00016cce	agent	呼叫者只傳 0 或 1（例如 0x16032 PUSH 1、0x2C3EF PUSH 0）；等於 1 才在進入迴圈前畫游標第一格	
+S:00016cc9:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：是否畫動畫游標的旗標	00016c65,00016cc9	agent	ESP 為入口 −32，+0x24 得入口 +4；呼叫者以 PUSH 後 ADD ESP,4 清除（cdecl）	
+I:00016cd0:0	named_const	UI 動畫精靈表的精靈索引 0x12（游標動畫的第一格），當 fd2_blit_sheet_sprite_at_offset 的第 4 個參數；src/ 寫成字面值 0x12，沒有具名常數	00016cd0,00016ceb	agent	最先推入，依 cdecl 是第 4 個參數；依 callee 紀錄是精靈表中的精靈索引	
+I:00016cd8:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte），當 fd2_blit_sheet_sprite_at_offset 的第 2 個參數；src/ 寫成字面值 0x140，沒有具名常數	00016cd8,00016ceb	agent	第 3 個推入，依 cdecl 是第 2 個參數；依 callee 紀錄是目的區每列的間隔 byte 數	
+S:00016cdd:R	local_var	框架 −32 的 dword 區域變數：對話文字區的 VGA 畫面位址	00016cd0-00016cd8,00016cdd	agent	三次 PUSH 後 ESP 為入口 −44，+0xC 得 −32	
+S:00016ce1:R	local_var	框架 −28 的 dword 區域變數：游標在對話文字區內的位移	00016cd0-00016cd8,00016ce1	agent	三次 PUSH 後 ESP 為入口 −44，+0x10 得 −28	
+I:00016ce5:1	named_const	動畫游標比按鍵後的精靈位置下移 5 列的位移 0x640（5×0x140）；src/ 寫成字面值 0x640，沒有具名常數	00016cdd-00016cea,00016dbf-00016dc7	agent	畫面幾何：文字區位址＋游標位移＋0x640 推入成為 fd2_blit_sheet_sprite_at_offset 的第 1 個參數（目的區起點）；按鍵後 0x16DC7 畫精靈 0xD 時不加這個位移	
+I:00016d05:1	named_const	BIOS 資料區計時器 tick 計數的線性位址 0x46C，src/ 以 `BIOS_TICK_WORD` 讀同一位址的 word	00016d05,00016d0a	agent	硬體位址：每次輪詢讀目前 tick 與框架 −24 比較	
+M:00016d0a:R	global	BIOS 資料區 0x46C 計時器 tick 計數的低 16 bit word（以 CWDE 有號延伸成 int32）	00016d0a,00016d0d,00016d13	agent	讀出後 CWDE，減去框架 −24 的有號 16 bit 值得 tick 差	
+S:00016d0e:R	local_var	框架 −24 的區域變數：上次步進時的 BIOS tick 低 16 bit（以 MOVSX 有號延伸）	00016d0e,00016d13	agent	迴圈內 ESP 為入口 −32，+8 得 −24	
+I:00016d15:1	named_const	步進的 tick 間隔門檻 2：目前 tick 減上次步進 tick 的 16 bit 有號差值小於 2 就繼續輪詢；src/ 寫成字面值 2，沒有具名常數	00016d13-00016d18	agent	規則數值：差值至少 2 才進行一次游標與眨眼步進，決定動畫速度	
+I:00016d1a:1	flag_value	與真值 1 比較：第 1 個參數是否要求畫動畫游標	00016d1a,00016d1f	agent	不等於 1 時跳過游標動畫，直接進入眨眼處理	
+S:00016d1a:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：是否畫動畫游標的旗標	00016d1a	agent	迴圈內 ESP 為入口 −32，+0x24 得入口 +4	
+I:00016d22:1	named_const	游標動畫的分頻週期 3：EDI 每次步進加 1，等於 3 才換下一格；src/ 寫成字面值 3，沒有具名常數	00016c72,00016d21-00016d27	agent	規則數值：EDI 初值 0，到 3 歸 0 並推進 ESI，游標每 3 次步進換一格	
+I:00016d2a:1	named_const	游標動畫格的結束值 0x14：ESI 加 1 後等於 0x14 就改回 0x12；src/ 寫成字面值 0x14，沒有具名常數	00016d29-00016d2f	agent	精靈索引的循環上界（不含），游標在精靈 0x12、0x13 之間交替	
+I:00016d2f:1	named_const	UI 動畫精靈表的精靈索引 0x12（游標動畫的第一格），存回 ESI；src/ 寫成字面值 0x12，沒有具名常數	00016d2f,00016d34	agent	ESI 達 0x14 時重設；0x16D34 PUSH ESI 成為 fd2_blit_sheet_sprite_at_offset 的第 4 個參數	
+I:00016d3b:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte），當 fd2_blit_sheet_sprite_at_offset 的第 2 個參數；src/ 寫成字面值 0x140，沒有具名常數	00016d3b,00016d4e	agent	第 3 個推入，依 cdecl 是第 2 個參數	
+S:00016d40:R	local_var	框架 −32 的 dword 區域變數：對話文字區的 VGA 畫面位址	00016d34-00016d3b,00016d40	agent	三次 PUSH 後 ESP 為入口 −44，+0xC 得 −32	
+S:00016d44:R	local_var	框架 −28 的 dword 區域變數：游標在對話文字區內的位移	00016d34-00016d3b,00016d44	agent	三次 PUSH 後 ESP 為入口 −44，+0x10 得 −28	
+I:00016d48:1	named_const	動畫游標比按鍵後的精靈位置下移 5 列的位移 0x640（5×0x140）；src/ 寫成字面值 0x640，沒有具名常數	00016d40-00016d4d	agent	畫面幾何：與 0x16CE5 相同，推入成為 fd2_blit_sheet_sprite_at_offset 的第 1 個參數	
+S:00016d56:R	local_var	框架 −20 的 byte 區域變數：肖像目前是否顯示閉眼畫格 3 的旗標	00016d56,00016d5b,00016d5d	agent	ESP 為入口 −32，+0xC 得 −20；MOVZX byte 後 TEST，為 0 跳到 0x16D84 倒數	
+I:00016d5f:0	named_const	肖像精靈畫格編號 0，當 fd2_paint_portrait_to_dialog_area 的第 1 個參數；src/ 寫成字面值 0，沒有具名常數	00016d5f,00016d61	agent	旗標為真時畫回畫格 0；依 callee 紀錄參數是肖像精靈畫格位移表的索引	
+I:00016d70:1	named_const	眨眼倒數亂數範圍 30（0x1E）：fd2_advance_rng_state 的回傳值對 30 取餘數；src/ 寫成字面值 30，沒有具名常數	00016d69-00016d7a	agent	規則數值：畫回畫格 0 後重抽倒數，與 0x16CA0 相同	
+I:00016d75:1	compiler_idiom	IDIV 前以 SAR EDX,0x1F 把被除數有號延伸到 EDX	00016d6e-00016d78	agent	Watcom 有號除法的符號延伸，沒有原始碼數值對應	
+D:00016d7a:1	named_const	眨眼倒數的最小值 2：倒數 = 亂數 % 30 + 2；src/ 寫成字面值 2，沒有具名常數	00016d78,00016d7a	agent	規則數值：與 0x16CAA 相同，結果存進 EBP	
+I:00016d7d:1	flag_value	旗標值 0：框架 −20 的閉眼畫格旗標設為假	00016d7d	agent	已畫回畫格 0，清除旗標	
+S:00016d7d:W	local_var	框架 −20 的 byte 區域變數：肖像目前是否顯示閉眼畫格 3 的旗標	00016d7d	agent	ESP 為入口 −32，+0xC 得 −20	
+I:00016d8b:0	named_const	肖像精靈畫格編號 3（閉眼畫格），當 fd2_paint_portrait_to_dialog_area 的第 1 個參數；src/ 寫成字面值 3，沒有具名常數	00016d84-00016d8d	agent	倒數舊值為 0 時畫畫格 3；依 callee 紀錄參數是肖像精靈畫格位移表的索引	
+I:00016d95:1	flag_value	旗標值 1：框架 −20 的閉眼畫格旗標設為真	00016d95	agent	畫出畫格 3 後設旗標，下一次步進畫回畫格 0	
+S:00016d95:W	local_var	框架 −20 的 byte 區域變數：肖像目前是否顯示閉眼畫格 3 的旗標	00016d95	agent	ESP 為入口 −32，+0xC 得 −20	
+I:00016d9a:1	named_const	BIOS 資料區計時器 tick 計數的線性位址 0x46C，src/ 以 `BIOS_TICK_WORD` 讀同一位址的 word	00016d9a,00016d9f	agent	硬體位址：每次步進結束記下目前 tick	
+M:00016d9f:R	global	BIOS 資料區 0x46C 計時器 tick 計數的低 16 bit word	00016d9f,00016da2	agent	MOV AX 只改低 16 bit，EAX 高 16 bit 是前一段留下的值，整個 EAX 存進框架 −24，但讀回只取低 16 bit	
+S:00016da2:W	local_var	框架 −24 的區域變數：上次步進時的 BIOS tick（只有低 16 bit 有意義）	00016d0e,00016da2	agent	ESP 為入口 −32，+8 得 −24	
+I:00016dab:1	flag_value	與真值 1 比較：第 1 個參數是否要求畫動畫游標	00016dab,00016db0	agent	有按鍵離開迴圈後，等於 1 才在原位置畫精靈 0xD	
+S:00016dab:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：是否畫動畫游標的旗標	00016dab	agent	ESP 為入口 −32，+0x24 得入口 +4	
+I:00016db2:0	named_const	UI 動畫精靈表的精靈索引 0xD（按鍵後畫在游標區的精靈），當 fd2_blit_sheet_sprite_at_offset 的第 4 個參數；src/ 寫成字面值 0x0D，沒有具名常數	00016db2,00016dc8	agent	最先推入，依 cdecl 是第 4 個參數；目的位址是文字區位址＋游標位移，不加 0x640	
+I:00016dba:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte），當 fd2_blit_sheet_sprite_at_offset 的第 2 個參數；src/ 寫成字面值 0x140，沒有具名常數	00016dba,00016dc8	agent	第 3 個推入，依 cdecl 是第 2 個參數	
+S:00016dbf:R	local_var	框架 −32 的 dword 區域變數：對話文字區的 VGA 畫面位址	00016db2-00016dba,00016dbf	agent	三次 PUSH 後 ESP 為入口 −44，+0xC 得 −32	
+S:00016dc3:R	local_var	框架 −28 的 dword 區域變數：游標在對話文字區內的位移	00016db2-00016dba,00016dc3	agent	三次 PUSH 後 ESP 為入口 −44，+0x10 得 −28	
+I:00016dd0:1	named_const	INT 16h 功能號 0x10（讀取延伸鍵盤按鍵），寫進 `data_fd2_input_key_input_mode`（`data_fd2_input_int16_regs` 的 AH）；src/ 寫成字面值 0x10，沒有具名常數	00016dd0,00016dd7-00016de3	agent	系統服務編號：寫進 REGS 的 AH 後以 int386(0x16, …) 呼叫，返回時 AH 被改寫成按鍵掃描碼	
+I:00016de1:0	named_const	中斷號 0x16（BIOS 鍵盤服務 INT 16h），int386 的第 1 個參數；src/ 寫成字面值 0x16，沒有具名常數	00016de1,00016de3	agent	最後推入，成為 int386 的 int_no；另兩個參數都是 `data_fd2_input_int16_regs`（0x53A8D）	
+I:00016df2:1	named_const	INT 16h AH=10h 回傳的 AH 值 0xE0（延伸鍵區的鍵，例如數字鍵盤的 Enter）；src/ 寫成字面值 0xE0，沒有具名常數	00016deb-00016dfe	agent	掃描碼：等於 0xE0 時改成 0x1C	
+I:00016df9:1	named_const	Insert 鍵的掃描碼 0x52；src/ 寫成字面值 0x52，沒有具名常數	00016df9-00016dfe	agent	掃描碼：等於 0x52 時也改成 0x1C	
+I:00016dfe:1	named_const	Enter 鍵的掃描碼 0x1C，寫進 `data_fd2_input_key_input_mode`；src/ 寫成字面值 0x1C，沒有具名常數	00016dfe,00016e18	agent	掃描碼：0xE0 與 0x52 都改寫成 Enter，讓這些鍵當確認鍵	
+I:00016e0c:1	named_const	Delete 鍵的掃描碼 0x53；src/ 寫成字面值 0x53，沒有具名常數	00016e05-00016e11	agent	掃描碼：等於 0x53 時改成 0x01	
+I:00016e11:1	named_const	Esc 鍵的掃描碼 0x01，寫進 `data_fd2_input_key_input_mode`；src/ 寫成字面值 0x01，沒有具名常數	00016e11,00016e18	agent	掃描碼：Delete 改寫成 Esc，讓 Delete 當取消鍵；0x16E18 讀回當回傳值	
