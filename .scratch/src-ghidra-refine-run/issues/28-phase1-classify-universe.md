@@ -22,3 +22,13 @@ Blocked by: 01, 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 
 ## Comments
 
 - 來自實作票 08（點名與共用結尾）：紀錄寫在 `rebuild_info/records/classify/<函式>.tsv` 與 `functions/<函式>.md`，格式見 `rebuild_info/records/_index.md`；完成條件是 `python tools/rollcall/rollcall.py --complete classify,functions` 零失敗（含堆疊位址複製都被引用；依據要以單一位址寫出該指令，範圍不算）。每個單位完成時可以不帶 `--complete` 跑一次，只檢查已寫的紀錄。共用結尾 0x10B46、0x1317D 經點名確認只有封閉事實，依規劃票 10 第 2 節自成一單位，不併組。點名報告另列出全部被其他函式跳進中段的位置（實作票 08 時是 119 個，其中 40 個有待判斷的 key，例如 `fd2_walk_step_right` 跳進 `fd2_walk_step_left` 的 0x1314F）。使用者決定這些位置照同一規則併組：派工前跑一次點名，`shared_tails.tsv` 中 `only_closed_facts` 為 `no` 的每一列，把擁有者與全部進入者以一個 `--group` 傳給 `tools/worklist/worklist.py`。實作票 08 時的量測：加上這 40 組後 worklist 全部檢查通過，處理單位 588 → 517、層數仍是 24，但 0x10056（`fd2_load_save_and_init_engine` 的致命錯誤出口，底層載入函式跳進來，有待判斷的 `I:0001005e:0`）把上層與底層函式連成一個環，形成 32 個函式的單位（第 8 層），由一個 agent 處理時要預留足夠的工作量。
+- 進度（實作中）：
+  - 派工工具在 `tools/classify_run/`（`plan.py` 產生單位與已完成清單、`classify.wf.js` 排程派工、`unit.py` 給判斷者的 todo／check／commit／done），做法與測試見它的 `_index.md`。`plan.py` 依點名結果把 40 處有待判斷 key 的共用尾段併組，單位 517 個、24 層。
+  - 已 commit 7 個單位：`fd2_debug_print_ans_and_length`（實作票 08 的紀錄，以空 commit 加 `Classify-Unit` trailer 列為完成）與試跑的 6 個葉單位 `fd2_check_char_is_dead`、`fd2_check_char_status_immunity`、`fd2_blit_sprite_raw_with_header`、`fd2_tile_blit_24x24_passthrough`、`fd2_tile_blit_24x24_with_remap_table`、`fd2_rle_blit_sprite`（119 筆紀錄、待決 0）。
+  - 試跑量測：判斷者每筆紀錄的輸出約 1.3k token（含思考），每個單位另有約 14 萬 token 的 cache 寫入；外推全集輸出約 2,000～2,600 萬 token、牆鐘 9～15 小時。使用者決定照這個做法全面展開。
+  - 試跑發現不同判斷者對同類的值用了不同類別（24×24 圖塊的 0x18 一個歸 `named_const`、一個歸 `plain_value`；測試 bit 的 `SHL 1` 一個歸 `plain_value`、一個歸 `flag_value`），原因是類別沒有書面定義。使用者決定依規劃票 02、12、14、16 與試做紀錄的用法，把每個類別的定義寫進 `rebuild_info/records/_index.md`（布林歸 `flag_value`、等於陣列或結構長度的數歸 `named_const`、沒有元素意義的整段搬移歸 `block_range`），判斷者提示已指向定義。
+  - 接續步驟：
+    1. 試跑的 6 個單位由判斷者依定義重看並修正紀錄。它們已有 `Classify-Unit` trailer，`plan.py` 會列為已完成、`unit.py commit` 也會拒絕；要先讓工具支援重看（例如 `classify.wf.js` 的 `redo` 參數讓這些單位以「已有紀錄，依定義逐筆重看」的提示重派，`unit.py commit` 對重看的單位允許再 commit 一次，訊息標明是重看），測試後再執行。
+    2. 重跑 `plan.py`，以 `{"plan": "<repo>/workspace/classify_run/plan/units.wf.js", "concurrency": 6}` 啟動 `classify.wf.js` 全面展開，task ID 記在 `workspace/classify_run/runs.txt`。
+    3. 全部完成後跑 `python tools/rollcall/rollcall.py --complete classify,functions` 到零失敗，重新匯出 Ghidra 快照並確認與基準逐 byte 相同；判斷者記在 note 的待決與其他後續事項整理到對應的票。
+

@@ -84,7 +84,7 @@ function prompt(u, attempt) {
 
 ## 先讀
 
-1. rebuild_info/records/_index.md 的「共通規則」與「classify/<函式>.tsv」「functions/<函式>.md」兩節：欄位、封閉的類別清單、函式層級判斷的固定格式。
+1. rebuild_info/records/_index.md 的「共通規則」與「classify/<函式>.tsv」「functions/<函式>.md」兩節：欄位、封閉的類別清單與每個類別的定義（依定義決定每筆的類別）、函式層級判斷的固定格式。
 2. GLOSSARY.md「判斷與紀錄」，以及「手寫組語函式」「時序敏感函式」的定義；「計算類函式」的定義在 records/_index.md。
 3. 寫法範例：rebuild_info/records/classify/fd2_debug_print_ans_and_length.tsv 與 rebuild_info/records/functions/fd2_debug_print_ans_and_length.md。紀錄內容用繁體中文、中性寫法，識別字照原文。
 4. 證據工作清單 ${WL}/units/${u.unit}.tsv（單位的每個 key 一列：指令、框架位移、立即數使用點、位址來源；欄位意義見 tools/worklist/_index.md「輸出」，需要時查 tools/frame/_index.md「輸出」與 tools/evidence/_index.md「立即數」「位址來源」）與上下文 ${WL}/units/${u.unit}.txt（呼叫邊、間接呼叫候選、片段的進入者與 ESP、離開本體與跳進本體的邊、立即數主體的延伸路徑）。這些只是證據：延伸路徑沒有以 asm 驗證，每一步都要自己看 asm。

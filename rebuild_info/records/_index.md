@@ -42,7 +42,46 @@ UTF-8、tab 分隔，第一行是欄名 `key class target basis judge note range
 類別：
 
 - 決定：`struct_field` `array_elem` `field_selector` `global` `local_var` `stack_param` `local_array_elem` `spill` `named_const` `plain_value` `flag_value` `field_offset` `stride_part` `compiler_idiom` `block_range`
-- 待決：`needs_callee`（要等 callee 的參數意義）、`needs_review`
+- 待決：`needs_callee`、`needs_review`
+
+每個類別的意義如下。定義只說明標籤的意思；一筆 key 屬於哪個類別，由判斷者讀過它的 asm 後決定。
+
+記憶體存取（`M:`）：
+
+| 類別 | 意義 |
+| --- | --- |
+| `struct_field` | 以固定位移存取的 struct 欄位 |
+| `array_elem` | 陣列、表格、緩衝區或資料串流中由索引或游標決定位置的元素；每個元素有各自的意義 |
+| `field_selector` | 欄位位移由參數或索引決定的存取：呼叫者選擇要讀寫哪個欄位 |
+| `global` | 全域變數本身（不是經它指向的物件） |
+| `block_range` | 一次搬移或填入一段連續 byte、其中個別 byte 沒有各自意義的區塊操作（例如整段複製像素列的 `REP MOVSB`）；長度寫在 `range` |
+
+堆疊存取（`S:` 與堆疊 `D:`）：
+
+| 類別 | 意義 |
+| --- | --- |
+| `stack_param` | 傳入參數槽 |
+| `local_var` | 區域變數 |
+| `spill` | src/ 沒有對應變數的編譯器暫存 |
+| `local_array_elem` | 堆疊上陣列或 struct 實體的元素，或實體的位址 |
+
+立即數與 `LEA` 位移（`I:` 與非堆疊 `D:`）：
+
+| 類別 | 意義 |
+| --- | --- |
+| `named_const` | 具名常數候選：原始碼應以名稱表示的值，例如遊戲 ID、列舉值、位元遮罩、哨兵值、等於陣列或結構長度的數、遊戲規則數值、畫面幾何、硬體位址與埠。最後是否具名、叫什麼在詞彙設計時決定；`target` 寫它在 src/ 的寫法 |
+| `plain_value` | 單純數值：原始碼本來就寫成字面、不需要名稱的數，例如 0 的初始化與比較、±1、公式中的比例與單位換算係數、畫面座標；不等於陣列或結構長度的長度與計數 |
+| `flag_value` | 旗標值：當布林用的真假值，寫進旗標、當布林參數或回傳值 |
+| `field_offset` | 位址運算中加到 struct 指標上的欄位位移，或以值傳給欄位選擇器的位移 |
+| `stride_part` | 組成陣列元素大小或列距的移位量、乘數或 `LEA` 倍率 |
+| `compiler_idiom` | 沒有原始碼數值對應的編碼產物，例如除法前的 `SAR 31` 符號擴展、SIB 倍率 1 |
+
+待決：
+
+| 類別 | 意義 |
+| --- | --- |
+| `needs_callee` | 要等 callee 的參數意義才能決定 |
+| `needs_review` | 讀完 asm 仍缺證據；`note` 寫缺的是什麼 |
 
 不另開常數種類欄：常數的種類就寫在 `named_const` 的 `target`。封閉事實（fixup、堆疊調整、`__CHK` 堆疊大小、`RET n`、符合三個條件的直接位址，條件見 `tools/rollcall/_index.md`）不寫進紀錄，其餘每個 key 都要有一列；一個函式寫了紀錄就要寫完整。
 
