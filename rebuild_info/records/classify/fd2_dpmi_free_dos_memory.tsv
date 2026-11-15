@@ -1,0 +1,9 @@
+key	class	target	basis	judge	note	range
+I:00036258:1	named_const	DPMI 功能號 0x0101（釋放 DOS 記憶體區塊），寫進 INT 31h 的 AX；src/ 寫成字面值 0x101，沒有具名常數	00036258,00036271-00036278	agent	寫進輸入暫存器區塊 +0x0（eax 槽）後，區塊位址以第 2 個參數傳給 int386(0x31, …)，成為 DPMI 呼叫的功能號，屬系統服務編號	
+S:00036258:W	local_array_elem	框架 −0x38 起 0x1C byte 的輸入暫存器區塊（Watcom union REGS）+0x0（eax：DPMI 功能號 0x101）	00036255,00036258,00036271,00036275	agent	SUB ESP,0x38 後 [ESP] 即框架 −0x38；區塊位址由 0x36271 傳給 int386	
+S:0003625f:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：要釋放的 DOS 記憶體區塊的 selector	00036255,0003625f,00036263,00036268	agent	SUB ESP,0x38 後 [ESP+0x44] 即入口 +0xC；取低 16 bit 寫進輸入區塊的 edx 槽，即 DPMI 0x101 的 DX（selector）；呼叫者如 0x3F8A2-0x3F8AD 推入 3 個參數	
+I:00036263:1	named_const	16 bit 遮罩 0xFFFF，取 selector 的低 16 bit；src/ 寫成字面值 0xFFFF，沒有具名常數	00036263,00036268	agent	AND 的立即數本身就是遮罩；DPMI 0x101 的 selector 只用 DX 16 bit	
+S:00036268:W	local_array_elem	框架 −0x38 起 0x1C byte 的輸入暫存器區塊（Watcom union REGS）+0xC（edx：selector 的低 16 bit）	00036263,00036268,00036271,00036275	agent	此時 ESP 為入口 −0x38，[ESP+0xC] 即框架 −0x2C，是區塊 +0xC 的 edx 槽	
+D:0003626c:1	local_array_elem	框架 −0x1C 起 0x1C byte 的輸出暫存器區塊（Watcom union REGS）的位址	0003626c,00036270,00036278	agent	指令前 ESP 為入口 −0x38，+0x1C 得 −0x1C；推入後成為 int386 的第 3 個參數（輸出暫存器），返回後沒有讀取	
+D:00036271:1	local_array_elem	框架 −0x38 起 0x1C byte 的輸入暫存器區塊（Watcom union REGS）的位址	00036270,00036271,00036275,00036278	agent	PUSH EAX 後 ESP 為入口 −0x3C，+4 得 −0x38；推入後成為 int386 的第 2 個參數（輸入暫存器）	
+I:00036276:0	named_const	中斷號 0x31（DPMI 服務 INT 31h），int386 的第 1 個參數；src/ 寫成字面值 0x31，沒有具名常數	00036270,00036275,00036276,00036278,0003627d	agent	最後推入，成為 int386（0x36D98）的 int_no；呼叫後 ADD ESP,0xC 清除 3 個參數	
