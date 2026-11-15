@@ -1,0 +1,10 @@
+key	class	target	basis	judge	note	range
+S:0004e973:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：備份緩衝區的基底位址（接收 8 byte 檔頭與寬度×高度 byte 像素）	0004e96f,0004e970,0004e973,0004e97f	agent	PUSH EBP 後 MOV EBP,ESP，EBP 為入口 −4，[EBP+8] 即入口 +4；載入 EDI 後以 STOSW/STOSW/STOSD 寫檔頭；呼叫者傳入 malloc 回傳值（0x15EEC PUSH EAX）或對話框圖層備份指標 0x53A18 等（0x1670C）	
+S:0004e976:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：區塊寬度（每列複製的 byte 數），只用低 16 位元	0004e970,0004e976,0004e979,0004e97f	agent	[EBP+0xC] 即入口 +8；AX 同時寫入寬度全域 0x627B4（fd2_save_block_loop 以它當每列 REP MOVSB 的 CX）與檔頭 +0；對話框呼叫者傳 0x136（0x16707）	
+M:0004e97f:W	struct_field	參數 1 指向的備份緩衝區檔頭 +0（uint16，區塊寬度）	0004e973,0004e976,0004e97f	agent	EDI 為參數 1 原值，STOSW 寫 AX=寬度並把 EDI 前進 2；固定位移的檔頭欄位，還原函式 0x4E92C 以第一個 LODSW 讀回同一欄寫入寬度全域（0x4E933、0x4E935）	
+S:0004e981:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：區塊高度（列數），只用低 16 位元	0004e970,0004e981,0004e984,0004e98a	agent	[EBP+0x10] 即入口 +0xC；AX 同時寫入高度全域 0x627B6（fd2_save_block_loop 以它當列計數 DX）與檔頭 +2；對話框呼叫者傳 0x56（0x16705）	
+M:0004e98a:W	struct_field	參數 1 指向的備份緩衝區檔頭 +2（uint16，區塊高度）	0004e97f,0004e981,0004e98a	agent	第一個 STOSW 之後 EDI 為參數 1 +2，STOSW 寫 AX=高度並前進到 +4；還原函式 0x4E92C 以第二個 LODSW 讀回同一欄寫入高度全域（0x4E93B、0x4E93D）	
+S:0004e98c:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：來源像素區的基底線性位址（例如畫面 0xA0000）	0004e970,0004e98c,0004e993	agent	[EBP+0x14] 即入口 +0x10；載入 ESI 後加上第 5 個參數得到區塊左上角，作為 fd2_save_block_loop 的 ESI（來源像素區第 0 列第 0 欄）；對話框呼叫者傳 0xA0000（0x16700）	
+S:0004e98f:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：區塊左上角相對來源基底的位移（byte）	0004e970,0004e98f,0004e992,0004e993	agent	[EBP+0x18] 即入口 +0x14；EAX 以 STOSD 存進檔頭 +4，再 ADD ESI,EAX 加到來源基底；呼叫者以 列×列距+欄 算出（0x15EBD-0x15EC6、0x166EE-0x166FC）	
+M:0004e992:W	struct_field	參數 1 指向的備份緩衝區檔頭 +4（uint32，區塊左上角相對基底的位移）	0004e98a,0004e98f,0004e992	agent	兩次 STOSW 之後 EDI 為參數 1 +4，STOSD 寫 EAX=第 5 個參數並前進到 +8，之後 EDI=緩衝區 +8 直接作為 fd2_save_block_loop 的目的位址；還原函式 0x4E92C 以 LODSD 讀回並加到還原目的基底（0x4E946、0x4E947）	
+S:0004e995:R	stack_param	第 6 個堆疊參數（入口 ESP +0x18）：來源每列的列距（byte）	0004e970,0004e995,0004e998	agent	[EBP+0x1C] 即入口 +0x18；載入 EBP（覆蓋框架指標）後呼叫 fd2_save_block_loop，依其紀錄 EBP 是每列結束時加到 ESI 的來源列距；POPAD 前不再以 EBP 定址；對話框呼叫者傳 0x140（0x166E9）	
