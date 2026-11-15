@@ -1,0 +1,8 @@
+key	class	target	basis	judge	note	range
+S:0004e9bf:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：目的區第 0 列的起點位址	0004e9bb,0004e9bc,0004e9bf,0004e9d4,0004e9da,0004e9db	agent	PUSH EBP 後 MOV EBP,ESP，EBP 為入口 −4，[EBP+0x8] 即入口 +4；載入 EDI 當 REP MOVSB 的目的指標，每列開始前 PUSH 保存、複製後 POP 還原再加 EBX（第 3 個參數）跳到下一列	
+S:0004e9c2:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：精靈資料的起點位址（+0 寬度、+2 高度、+4 起像素）	0004e9bc,0004e9c2,0004e9c8,0004e9cd,0004e9d8	agent	[EBP+0xC] 即入口 +8；載入 ESI 後以兩次 LODSW 讀出寬度與高度，ESI 停在 +4 接著當 REP MOVSB 的來源指標，跨列連續前進	
+S:0004e9c5:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目的區每列的間隔 byte 數	0004e9bc,0004e9c5,0004e9db	agent	[EBP+0x10] 即入口 +0xC；載入 EBX，只在每列複製完後加到 EDI，作為目的區的列距	
+M:0004e9c8:R	struct_field	參數 2 指向的精靈資料 +0x0（uint16，寬度：每列像素 byte 數）	0004e9c2,0004e9c8,0004e9ca,0004e9d2,0004e9d5,0004e9d8	agent	LODSW 讀 [ESI]=參數 2 +0 的 16 位元值，經 MOV BP,AX 暫存在 BP（EBP 高 16 位元仍是框架位址，不再使用），每列以 MOV CX,BP 放進已清零的 ECX，成為 REP MOVSB 的次數；寬度 0 時每列不複製	
+M:0004e9cd:R	struct_field	參數 2 指向的精靈資料 +0x2（uint16，高度：列數）	0004e9c8,0004e9cd,0004e9cf,0004e9dd,0004e9df	agent	第一次 LODSW 後 ESI 為參數 2 +2，第二次 LODSW 讀出 16 位元值放進 DX 當列數計數；迴圈尾 DEC DX、JNZ 是後測迴圈，高度 0 時 DEC 使 DX 變 0xFFFF，共複製 65536 列	
+M:0004e9d8:R	array_elem	參數 2 指向的精靈資料 +0x4 起、寬度×高度 byte 的像素陣列（逐列連續存放），每次讀一整列（寬度 byte）	0004e9cd,0004e9d5,0004e9d8	agent	兩次 LODSW 後 ESI 為參數 2 +4；REP MOVSB 每次從 ESI 讀 CX=寬度 byte，ESI 不重設，所以第 r 列從 +4+r×寬度 開始；所有像素（含 0）原樣讀取	len=M:0004e9c8:R
+M:0004e9d8:W	array_elem	目的像素區：第 1 個參數起、列距為第 3 個參數的第 r 列，每次寫一整列（寬度 byte）	0004e9bf,0004e9d4,0004e9d5,0004e9d8,0004e9da,0004e9db	agent	REP MOVSB 寫 ES:EDI 共 CX=寬度 byte；每列前 PUSH EDI、後 POP EDI 再加列距，所以第 r 列從 參數 1 +r×參數 3 開始；不檢查 0 值，所有像素都覆寫	len=M:0004e9c8:R
