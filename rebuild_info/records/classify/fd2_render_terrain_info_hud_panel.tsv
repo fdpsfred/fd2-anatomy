@@ -1,0 +1,49 @@
+key	class	target	basis	judge	note	range
+S:0001ad04:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：目的緩衝區中繪製原點的線性位址（面板位置以它為基準）	0001acfd-0001ad01,0001ad04,0001ad6a,0001ad6c	agent	__CHK 清掉 PUSH 0x38 後 PUSH 4 個暫存器、SUB ESP,0xC，ESP 為入口 −0x1C，[ESP+0x20] 即入口 +4；讀入 EBP 後加上列距×0x9D 與面板 x 位移，成為面板左上角位址
+S:0001ad08:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目的緩衝區的列距（byte）	0001ad08,0001ad64,0001ad7f,0001adb5,0001add8,0001adf8,0001ae74,0001ae9a	agent	ESP 為入口 −0x1C，[ESP+0x24] 即入口 +8；讀入 EDI，乘以列號算出各元件的列位移，並原樣作為每個 callee 的列距參數推入
+I:0001ad2a:1	named_const	面板位置判斷的游標視窗列門檻 5：游標在視窗第 6 列（0 起算）以下時才可能移動面板；src/ 寫成字面值 5，沒有具名常數	0001ad2a,0001ad31	agent	CMP [data_fd2_battle_cursor_screen_y],5 後 JLE（有號）跳過；面板頂端在第 0x9D=157 像素列，157/24 落在視窗第 6 列，門檻是面板覆蓋的格列範圍，屬畫面幾何
+I:0001ad33:1	named_const	面板位置判斷的游標視窗欄門檻 3：游標在第 0～2 欄時把面板移到右側；src/ 寫成字面值 3，沒有具名常數	0001ad33,0001ad3a,0001ad3c	agent	CMP [data_fd2_battle_cursor_screen_x],3 後 JGE（有號）跳過；小於 3 時寫 0xF2，左側面板（x 位移 1）覆蓋第 0～2 欄，屬畫面幾何
+I:0001ad3c:1	named_const	面板在右側時的 x 位移 0xF2（242 byte）；寫入 `data_fd2_ui_terrain_hud_panel_offset`；src/ 寫成字面值 0xf2，沒有具名常數	0001ad3c,0001ad6c	agent	游標在下方左側時寫入，0x1AD6C 加到面板左上角位址；242/24 約為第 10 欄起，與 0x1AD51 的欄門檻 9 對應，是面板在畫面上的固定位置
+I:0001ad48:1	named_const	面板位置判斷的游標視窗列門檻 5（第二個條件）；src/ 寫成字面值 5，沒有具名常數	0001ad48,0001ad4f	agent	第一個條件不成立時重新 CMP [data_fd2_battle_cursor_screen_y],5，JLE 跳過；與 0x1AD2A 同一門檻，屬畫面幾何
+I:0001ad51:1	named_const	面板位置判斷的游標視窗欄門檻 9：游標在第 10 欄以後時把面板移到左側；src/ 寫成字面值 9，沒有具名常數	0001ad51,0001ad58,0001ad5a	agent	CMP [data_fd2_battle_cursor_screen_x],9 後 JLE（有號）跳過；大於 9 時寫 1，右側面板（x 位移 0xF2）覆蓋第 10 欄以後，屬畫面幾何；兩個條件都不成立時保留原值
+I:0001ad5a:1	named_const	面板在左側時的 x 位移 1（byte）；寫入 `data_fd2_ui_terrain_hud_panel_offset`；src/ 寫成字面值 1，沒有具名常數	0001ad5a,0001ad6c	agent	游標在下方右側時寫入，0x1AD6C 加到面板左上角位址；與 0xF2 成對的面板固定位置（src/ 中全域初值也是 1），是畫面幾何而不是 ±1 運算
+I:0001ad64:2	named_const	面板頂端的列號 0x9D（第 157 條像素列）；src/ 寫成 stride * 0x9d，沒有具名常數	0001ad64,0001ad6a	agent	IMUL EAX,EDI,0x9D 以列距乘 0x9D 加到原點位址，面板左上角在第 157 列；與列門檻 5 對應的面板固定位置，屬畫面幾何
+M:0001ad77:R	array_elem	`data_fd2_ui_anim_sprite_sheet_ptr` 指向的精靈表 +0x6 起每項 4 byte 的位移表中第 0x82 項（32 位元，從精靈表起點到面板底圖 RLE 圖像的 byte 位移）	0001ad72,0001ad77,0001ad85,0001ad86	agent	讀 [EAX+0x20E]，EAX 是精靈表起點；0x20E = 6 + 0x82×4，與 fd2_render_signed_modifier_with_icon 以 [表+EAX*4+6] 取第 0x83／0x84 項的是同一張位移表；讀出值加回起點後以 PUSH EAX 成為 fd2_rle_blit_sprite 的第 1 個參數（RLE 圖像位址）；src/ 寫成 sheet + 0x20e，沒有寫出索引 0x82
+I:0001ad7d:0	named_const	fd2_rle_blit_sprite 第 6 個參數的繪製模式值 0xFFFFFFFF：原色複製（src/ 寫成字面值 0xffffffff，沒有具名常數）	0001ad7d,0001ad86	agent	PUSH -0x1 是 6 個推入中的第 1 個，成為 fd2_rle_blit_sprite 的第 6 個參數；該函式紀錄中 0xFFFFFFFF 是原色複製模式，屬列舉值
+I:0001ad81:0	plain_value	fd2_rle_blit_sprite 第 3 個參數：目的 y（列號）0	0001ad81,0001ad86	agent	6 個推入中的第 4 個，成為 fd2_rle_blit_sprite 的第 3 個參數；值 0 表示底圖畫在面板左上角所在的列，是畫面座標
+I:0001ad83:0	plain_value	fd2_rle_blit_sprite 第 2 個參數：目的 x 位移 0（byte）	0001ad83,0001ad86	agent	6 個推入中的第 5 個，成為 fd2_rle_blit_sprite 的第 2 個參數；值 0 表示底圖從面板左上角開始，是畫面座標
+S:0001ada5:R	local_array_elem	框架 −0x1C 起 8 byte 格資訊區塊的 +0 word：游標格的圖塊編號	0001ad8e,0001ad9d,0001ada2,0001ada5	agent	ADD ESP,0xC 後 ESP 回到入口 −0x1C，[ESP] 即區塊起點；fd2_read_tile_attribute_at_pos 紀錄中輸出區塊 +0 word 是圖塊編號；讀出後當圖塊圖像位移表的索引
+M:0001adaf:R	array_elem	`data_fd2_battle_scene_tile_gfx_ptr` 指向的 24×24 圖塊表 +6 起每項 4 byte 的位移表中第「圖塊編號」項（32 位元，從表起點到圖塊 RLE 串流的 byte 位移）	0001ada5,0001ada9,0001adaf,0001adb3,0001adc3,0001adc4	agent	讀 [EDX+EAX*4+6]，EDX 是圖塊表起點、EAX 是游標格的圖塊編號（沒有環境調色盤階段的調整）；加回起點後以 PUSH EAX 成為 fd2_tile_blit_24x24_passthrough 的第 1 個參數（RLE 來源串流）
+I:0001adb8:1	compiler_idiom	列距 ×5 的乘法分解：SHL 2 得列距×4，再加列距得列距×5	0001adb6,0001adb8,0001adbb,0001adbd	agent	原始碼是 stride * 5（地形圖示畫在面板第 5 列，畫面座標），2 與 4 沒有原始碼數值對應，是編譯器把乘 5 改寫成移位加法的產物
+I:0001adbf:1	plain_value	地形圖示在面板內的 x 位移 6（byte）	0001adbd,0001adbf,0001adc2,0001adc4	agent	面板左上角 + 列距×5 + 6 以 PUSH ESI 成為 fd2_tile_blit_24x24_passthrough 的第 2 個參數（圖塊左上角位址）；是面板內的畫面座標
+S:0001adcc:R	local_array_elem	框架 −0x1C 起 8 byte 格資訊區塊的 +5 byte：圖塊屬性項 +1 byte 的複本（地形類別）	0001adc9,0001adcc,0001add1	agent	ADD ESP,0xC 後 ESP 為入口 −0x1C，[ESP+5] 即區塊 +5；fd2_read_tile_attribute_at_pos 紀錄中 +5 是圖塊屬性項 +1 byte 的複本；當兩張 6 項修正值表的索引
+M:0001add1:R	array_elem	`data_fd2_battle_tile_attr_mv_modifier_table`（6 項 int32）第「地形類別」項：要顯示的有號修正值	0001adcc,0001add1,0001ade4	agent	PUSH [EAX*4+0x51A12] 是 3 個推入中的第 1 個，成為 fd2_render_signed_modifier_with_icon 的第 3 個參數（有號修正值）；索引來自框架區塊 +5，沒有範圍檢查
+I:0001addb:1	plain_value	MV 修正值顯示在面板內的列號 8：SHL 3 即列距×8	0001add9,0001addb,0001adde	agent	原始碼是 stride * 8，編譯器以 SHL 3 表示乘 8；列號 8 是面板內的畫面座標
+I:0001ade0:1	plain_value	MV 修正值顯示在面板內的 x 位移 0x2B（byte）	0001adde,0001ade0,0001ade3,0001ade4	agent	面板左上角 + 列距×8 + 0x2B 以 PUSH EAX 成為 fd2_render_signed_modifier_with_icon 的第 1 個參數（顯示起點）；是面板內的畫面座標
+S:0001adec:R	local_array_elem	框架 −0x1C 起 8 byte 格資訊區塊的 +5 byte：圖塊屬性項 +1 byte 的複本（地形類別）	0001ade9,0001adec,0001adf1	agent	ADD ESP,0xC 後 ESP 為入口 −0x1C，[ESP+5] 即區塊 +5；同一個 byte 重讀一次，當 DEF 修正值表的索引
+M:0001adf1:R	array_elem	`data_fd2_battle_tile_attr_def_modifier_table`（6 項 int32）第「地形類別」項：要顯示的有號修正值	0001adec,0001adf1,0001ae02	agent	PUSH [EAX*4+0x51A2A] 是 3 個推入中的第 1 個，成為 fd2_render_signed_modifier_with_icon 的第 3 個參數（有號修正值）；索引來自框架區塊 +5，沒有範圍檢查
+I:0001adf9:2	plain_value	DEF 修正值顯示在面板內的列號 0x13（第 19 列）	0001adf9,0001adfc	agent	IMUL EAX,EDI,0x13 以列距乘 0x13；是面板內的畫面座標
+I:0001adfe:1	plain_value	DEF 修正值顯示在面板內的 x 位移 0x2B（byte）	0001adfc,0001adfe,0001ae01,0001ae02	agent	面板左上角 + 列距×0x13 + 0x2B 以 PUSH EAX 成為 fd2_render_signed_modifier_with_icon 的第 1 個參數（顯示起點）；與 MV 同一欄，是面板內的畫面座標
+I:0001ae0f:1	named_const	fd2_find_char_at_cursor_pos 回傳「游標格沒有角色」的哨兵值 -1；src/ 寫成字面值 -1，沒有具名常數	0001ae0a,0001ae0f,0001ae12	agent	該函式紀錄中沒有符合的角色時回傳 -1；相等時 JZ 到共用尾段 0x1317D 返回，不畫角色 sprite 與 HP
+I:0001ae1a:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：索引 ×4（SHL 2）	0001ae18,0001ae1a,0001ae1d	agent	ESI=索引左移 2 後加回 EAX 得索引×5，再由 0x1AE1F SHL 4 得索引×0x50；0x50 即 `RUNTIME_CHAR_SIZE`
+I:0001ae1f:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：索引×5 ×16（SHL 4）	0001ae1d,0001ae1f,0001ae22,0001ae28	agent	索引×5 左移 4 得索引×0x50，加上 `data_fd2_battle_runtime_char_array_ptr` 讀出的陣列基底得該角色的 runtime_char 位址
+M:0001ae2a:R	struct_field	`runtime_char` +0x07（uint8，`portrait_id`），元素為游標格上的角色	0001ae22,0001ae28,0001ae2a,0001ae2e	agent	ESI 是 fd2_find_char_at_cursor_pos 回傳索引所指的 runtime_char；讀出後與 0x79 比較
+I:0001ae2e:1	named_const	`runtime_char` +0x07 `portrait_id` 的值 0x79：不顯示角色 sprite 與 HP 的特殊編號（src/ 寫成字面值 0x79，沒有具名常數）	0001ae2a,0001ae2e,0001ae31	agent	相等時 JZ 到共用尾段返回；src/ 的 menu.c、input.c、btl_turn.c 也以同一個值排除角色，是遊戲 ID 類的值
+M:0001ae37:R	struct_field	`runtime_char` +0x1F（uint8，`archetype_flag`，由種族 race_id 複製而來），元素為游標格上的角色	0001ae37,0001ae3b	agent	讀出後與 0xA 比較，不相等時跳過隊伍檢查直接畫角色 sprite
+I:0001ae3b:1	named_const	種族編號（race_id）0x0A，龍（assets/proper_nouns.md 種族表 DRAGON，src/ 尚無對應常數）	0001ae37,0001ae3b,0001ae3e	agent	CMP 後 JNZ；值 0xA 時才再檢查 +0x06 隊伍，與隊伍 1 同時成立時不畫角色 sprite 與 HP
+M:0001ae40:R	struct_field	`runtime_char` +0x06（uint8，`team`），元素為游標格上的角色	0001ae40,0001ae44	agent	只在種族為 0xA 時讀；與 1 比較
+I:0001ae44:1	named_const	隊伍編號 1，`TEAM_NPC`	0001ae40,0001ae44,0001ae47	agent	相等時 JZ 到共用尾段返回；src/include/consts.h 的 `TEAM_NPC` 是 1；src/ 的函式註解把這個條件寫成「archetype-10 enemy」，與 header 的隊伍值意義不符
+M:0001ae4d:R	struct_field	`runtime_char` +0x02 `sprite_state`[0]（uint8）：角色在 sprite 快取中的圖像編號	0001ae4d,0001ae51	agent	讀進 EDX 後乘 0xC，加上畫格索引成為 sprite 快取位移表的索引
+I:0001ae51:2	stride_part	sprite 位移表每個圖像 0xC 項（4 面向 × 3 畫格）	0001ae4d,0001ae51,0001ae63	agent	IMUL EDX,EDX,0xC 把圖像編號乘 0xC 後加到索引；沒有加面向×3，取的是面向 0 的畫格
+I:0001ae59:1	named_const	畫格計數值 3（每個面向的 sprite 畫格數，0～3 循環計數的折返點）；src/ 寫成字面值 3，沒有具名常數	0001ae54,0001ae59,0001ae5c	agent	`data_fd2_graphics_chapter_ambient_palette_anim_idx` 在 0～3 循環；值 3 超出每面向 3 項的範圍，折返成 1，形成 0、1、2、1 的畫格循環，與 fd2_paint_char_sprite_at_world_pos 的同一判斷相同
+I:0001ae5e:1	plain_value	1：計數值 3 折返後使用的畫格索引	0001ae5c,0001ae5e,0001ae63	agent	0、1、2、1 來回循環中的中間畫格；MOV EAX,1 後加上圖像編號×0xC
+M:0001ae6b:R	array_elem	`data_fd2_portrait_sprite_cache` 指向的 sprite 快取開頭的位移表（每項 4 byte，從快取起點到該 sprite RLE 串流的 byte 位移），第「圖像編號×0xC + 畫格」項	0001ae63,0001ae65,0001ae6b,0001ae6e,0001ae70	agent	讀 [EDX+EAX*4]，EDX 是快取起點；加回起點得 RLE 串流位址，存到框架 −0x14，之後以第 1 個參數傳給 fd2_tile_blit_24x24_passthrough
+S:0001ae70:W	local_var	框架 −0x14：角色 sprite 的 RLE 串流位址	0001ae6e,0001ae70	agent	ESP 為入口 −0x1C，[ESP+8] 即框架 −0x14（SUB ESP,0xC 配置的區域中格資訊區塊之後的 4 byte）；對應 src/ 的 portrait_src 變數，在算目的位址之後才讀回推入
+I:0001ae77:1	compiler_idiom	列距 ×5 的乘法分解：SHL 2 得列距×4，再加列距得列距×5	0001ae75,0001ae77,0001ae7a,0001ae7c	agent	原始碼是 stride * 5（角色 sprite 畫在與地形圖示相同的面板第 5 列，畫面座標），2 與 4 沒有原始碼數值對應，是編譯器把乘 5 改寫成移位加法的產物
+I:0001ae7e:1	plain_value	角色 sprite 在面板內的 x 位移 6（byte）	0001ae7c,0001ae7e,0001ae81,0001ae86	agent	面板左上角 + 列距×5 + 6 以 PUSH EAX 成為 fd2_tile_blit_24x24_passthrough 的第 2 個參數，覆蓋先前畫的地形圖示；是面板內的畫面座標
+S:0001ae82:R	local_var	框架 −0x14：角色 sprite 的 RLE 串流位址	0001ae74,0001ae81,0001ae82,0001ae86	agent	推入 2 個後 ESP 為入口 −0x24，[ESP+0x10] 即框架 −0x14；推入成為 fd2_tile_blit_24x24_passthrough 的第 1 個參數（RLE 來源串流）
+M:0001ae8e:R	struct_field	`runtime_char` +0x40（uint16，`hp_current`），元素為游標格上的角色	0001ae8e,0001ae99,0001aea4	agent	ESI 在 0x1AE86 的呼叫後仍是 runtime_char 位址（callee 保存 ESI）；讀進 EAX 後推入成為 fd2_render_number_red_when_full 的第 3 個參數（要顯示的整數值）
+M:0001ae92:R	struct_field	`runtime_char` +0x42（uint16，`hp_max`），元素為游標格上的角色	0001ae92,0001ae98,0001aea4	agent	讀進 EDX 後推入成為 fd2_render_number_red_when_full 的第 4 個參數（上限值，與目前值相等時改用另一組數字圖示）
+I:0001ae96:0	plain_value	fd2_render_number_red_when_full 第 5 個參數：顯示位數 3	0001ae96,0001aea4	agent	5 個推入中的第 1 個，成為第 5 個參數（顯示位數）；是位數計數，src/ 寫成字面 3
+I:0001ae9b:2	plain_value	HP 顯示在面板內的列號 0x15（第 21 列）	0001ae9b,0001ae9e	agent	IMUL EDI,EDI,0x15 以列距乘 0x15 加到面板左上角；是面板內的畫面座標
+I:0001aea0:1	plain_value	HP 顯示在面板內的 x 位移 9（byte）	0001ae9e,0001aea0,0001aea3,0001aea4	agent	面板左上角 + 列距×0x15 + 9 以 PUSH EBP 成為 fd2_render_number_red_when_full 的第 1 個參數（顯示起點）；是面板內的畫面座標
