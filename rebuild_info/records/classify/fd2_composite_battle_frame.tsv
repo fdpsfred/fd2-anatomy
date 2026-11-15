@@ -1,0 +1,15 @@
+key	class	target	basis	judge	note	range
+I:00011cbc:1	plain_value	與參數 1 比較的 0：參數 1 為 0 時才呼叫 fd2_update_palette_cycle_anim	00011cbc,00011cc1,00011cc3	agent	CMP [ESP+8],0 後 JNZ 跳過 0x11CC3 的呼叫；0 是一般的零比較，參數當布林用	
+S:00011cbc:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：不為 0 時略過本畫格的調色盤循環動畫	00011cb6,00011cbc,00011cc1,00011cc3	agent	__CHK 以 RET 4 取走 PUSH 0x20 的參數，PUSH EBX 後 ESP 為入口 −4，[ESP+8] 即入口 +4；只在這裡與 0 比較，為 0 時呼叫 fd2_update_palette_cycle_anim（該函式紀錄中沒有參數）	
+I:00011cd4:0	named_const	要繪製的圖塊列數 8（戰場視窗高 8 格）；src/ 寫成字面值 8，沒有具名常數	00011cd4,00011ce8	agent	畫面幾何：第 3 個推入、成為 fd2_composite_battle_tile_map 的第 4 個參數（該函式紀錄中為要繪製的圖塊列數）；8×24 = 0xC0 與 0x11D12 複製的列數一致	
+I:00011cd6:0	named_const	每列要繪製的圖塊欄數 0xD（戰場視窗寬 13 格）；src/ 寫成字面值 0xd，沒有具名常數	00011cd6,00011ce8	agent	畫面幾何：成為 fd2_composite_battle_tile_map 的第 3 個參數（該函式紀錄中為每列要繪製的圖塊欄數）；13×24 = 0x138 與 0x11D17 每列複製的 byte 數一致	
+I:00011cd8:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數	00011cd8,00011ce8	agent	畫面幾何：成為 fd2_composite_battle_tile_map 的第 2 個參數（該函式紀錄中為目的緩衝區的列距）	
+I:00011ce2:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	00011cdd,00011ce2,00011ce7,00011ce8	agent	畫面幾何：EAX = [0x53A49]（`data_fd2_large_game_state_buffer_ptr`）+ 0x8088，推入成為 fd2_composite_battle_tile_map 的第 1 個參數（該函式紀錄中為目的緩衝區中戰場視窗左上角的位址）；0x48×0x1C8 + 0x48 = 0x8088	
+I:00011cfa:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數	00011cfa,00011d0a	agent	畫面幾何：成為 fd2_render_terrain_info_hud_panel 的第 2 個參數（該函式紀錄中為目的緩衝區的列距）	
+I:00011d04:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088；src/ 寫成字面值 0x8088，沒有具名常數	00011cff,00011d04,00011d09,00011d0a	agent	畫面幾何：EAX = [0x53A49] + 0x8088，推入成為 fd2_render_terrain_info_hud_panel 的第 1 個參數（該函式紀錄中為目的緩衝區中繪製原點的線性位址）	
+I:00011d12:0	named_const	複製到畫面的列數 0xC0（192 列，戰場視窗 8 格 × 24）；src/ 寫成字面值 0xc0，沒有具名常數	00011d12,00011d36	agent	畫面幾何：最先推入、成為 fd2_blit_rectangle 的第 6 個參數（該函式紀錄中為列數）	
+I:00011d17:0	named_const	每列複製到畫面的 byte 數 0x138（312，戰場視窗 13 格 × 24）；src/ 寫成字面值 0x138，沒有具名常數	00011d17,00011d36	agent	畫面幾何：成為 fd2_blit_rectangle 的第 5 個參數（該函式紀錄中為每列複製的 byte 數）	
+I:00011d1c:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數	00011d1c,00011d36	agent	畫面幾何：成為 fd2_blit_rectangle 的第 4 個參數（該函式紀錄中為來源列距）	
+I:00011d26:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088；src/ 寫成字面值 0x8088，沒有具名常數	00011d21,00011d26,00011d2b,00011d36	agent	畫面幾何：EAX = [0x53A49] + 0x8088，推入成為 fd2_blit_rectangle 的第 3 個參數（該函式紀錄中為來源矩形左上角的線性位址）	
+I:00011d2c:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	00011d2c,00011d36	agent	畫面幾何：成為 fd2_blit_rectangle 的第 2 個參數（目的地列距）。0x11D2C 是共用尾段起點：本函式從 0x11D2B 落入，fd2_render_combat_combatant_panels 在 0x1E734 以 JMP 進入，兩條路徑此時 ESP 都是入口 −0x14、堆疊上已推入相同的 0xC0、0x138、0x1C8 與 [0x53A49]+0x8088，因此對兩者意義相同	
+I:00011d31:0	named_const	VGA 畫面 0xA0000 往下 4 列、往右 4 byte 的位址 0xA0504（4×0x140 + 4 = 0x504）；src/ 寫成字面值 0xa0504，沒有具名常數	00011d31,00011d36	agent	硬體位址：最後推入、成為 fd2_blit_rectangle 的第 1 個參數（目的地矩形左上角的線性位址），工作區的戰場視窗複製到畫面 (4,4) 起的 312×192 區域；共用尾段上，fd2_render_combat_combatant_panels 從 0x1E734 進入時意義相同	
