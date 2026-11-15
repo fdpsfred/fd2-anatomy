@@ -1,0 +1,5 @@
+key	class	target	basis	judge	note	range
+I:00011bb3:1	named_const	游標在視窗內往下捲動的列門檻 5：游標視窗列大於 5 時改捲動視窗；src/ 寫成與字面值 6 的 < 比較，沒有具名常數	00011bb3,00011bba	agent	CMP [data_fd2_battle_cursor_screen_y],5 後 JLE（有號）跳到 0x11BDA 在視窗內下移一列；大於 5 且視窗原點列不等於地圖高度 − 8 時改把視窗原點列加 1；8 列視窗下緣保留第 6、7 兩列，與 fd2_cursor_move_up 上緣門檻 2 對稱，屬畫面幾何（src/ 以 < 6 表示同一條件）	
+I:00011bc1:1	named_const	戰場視窗的可見格列數 8：地圖高度 − 8 是視窗原點列的最大值；src/ 寫成字面值 8，沒有具名常數	00011bbc,00011bc1,00011bc4,00011bca	agent	EAX = data_fd2_battle_map_height_tiles − 8 後與 data_fd2_battle_view_window_origin_y 比較，相等（視窗已捲到地圖最下方）時 JZ 到 0x11BDA 改在視窗內下移一列；8 是視窗高度的格列數，屬畫面幾何（與 0x51A8B 的 data_fd2_battle_view_window_max_y 值 8 相同，但此處是立即數）	
+I:00011be6:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	00011be6,00011bed	agent	只在視窗內下移一列的路徑上比較：等於 0 時 JZ 到 0x11BF9 直接返回、不重繪；不為 0（顯示範圍疊圖的模式 1～6，見 fd2_paint_cursor_overlay_pattern 的紀錄）時落到 0x11BEF 重繪；0 是模式列舉中「無疊圖」的值	
+I:00011bef:0	flag_value	fd2_composite_battle_frame 的第 1 個參數（略過調色盤循環動畫的旗標），值 0：要推進調色盤循環動畫	00011bef,00011bf1	agent	依 fd2_composite_battle_frame 的紀錄，第 1 個堆疊參數為 0 時呼叫 fd2_update_palette_cycle_anim、不為 0 時略過，是當布林用的旗標；三條路徑（已在最下列 0x11BB1、捲動 0x11BD8、有疊圖時的視窗內下移）都到這裡	
