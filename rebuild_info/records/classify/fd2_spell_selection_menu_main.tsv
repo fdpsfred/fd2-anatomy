@@ -1,5 +1,5 @@
 key	class	target	basis	judge	note	range
-I:0001d004:0	named_const	320×200 畫面緩衝區的 byte 數 0xFA00；src/ 寫成字面值 64000，沒有具名常數	0001d004,0001d009,0001d011	agent	malloc 的唯一參數，配置的區塊位址存進 0x53C5B（`data_fd2_ui_slide_anim_accumulator_buf_ptr`），之後當 fd2_render_status_screen_slide_frame 第 2 個參數的 0xFA00 byte 工作緩衝區	
+I:0001d004:0	named_const	320×200 畫面緩衝區的 byte 數 0xFA00；src/ 寫成字面值 64000，沒有具名常數	0001d004,0001d009,0001d011,0001d0aa,0001d0ed	agent	本身是 malloc 的唯一參數（第 1 個參數）；配置的區塊位址存進 0x53C5B（`data_fd2_ui_slide_anim_accumulator_buf_ptr`），之後在 0x1D0AA、0x1D0ED 於 EBX 之前推入，成為 fd2_render_status_screen_slide_frame 的第 2 個參數，即其 0xFA00 byte 工作緩衝區；「第 2 個參數」指這個緩衝區指標的位置，不是 0xFA00 本身	
 I:0001d016:0	named_const	320×200 畫面緩衝區的 byte 數 0xFA00；src/ 寫成字面值 64000，沒有具名常數	0001d016,0001d01b,0001d023	agent	malloc 的唯一參數，區塊位址存進 0x53C5F（`data_fd2_ui_slide_bg_snapshot_buf_ptr`），接著當背景快照緩衝區	
 I:0001d028:0	named_const	320×200 畫面緩衝區的 byte 數 0xFA00；src/ 寫成字面值 64000，沒有具名常數	0001d028,0001d02d,0001d035	agent	malloc 的唯一參數，區塊位址存進 0x53C63（`data_fd2_ui_slide_composed_target_buf_ptr`），之後畫狀態版面與法術清單	
 I:0001d03a:0	named_const	320×200 畫面緩衝區的 byte 數 0xFA00；src/ 寫成字面值 64000，沒有具名常數	0001d03a,0001d04a	agent	最先推入，成為 memmove 的第 3 個參數（長度）：把整個 VGA 畫面複製到背景快照 [0x53C5F]	
