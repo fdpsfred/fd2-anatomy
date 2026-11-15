@@ -1,5 +1,5 @@
 key	class	target	basis	judge	note	range
-I:0002c416:1	plain_value	空指標 0：框架 −0x1C 的 FIGANI 姿勢步驟表緩衝區指標初值	0002c416,0002c636,0002c63f	agent	第一次進入角色迴圈時由 0x2C636 推入當 fd2_load_dat_resource 第 2 個參數（要先釋放的舊緩衝區），0 表示不釋放	
+I:0002c416:1	plain_value	空指標 0：框架 −0x1C 的 FIGANI 姿勢步驟表緩衝區指標初值	0002c416,0002c5f1,0002c636,0002c63f,0002c9c6,0002c9ca	agent	第一次進入角色迴圈時由 0x2C636 推入（前面已推入 EAX，所以 [ESP+0x1C] 即框架 −0x1C），是 fd2_load_dat_resource 的第 2 個參數（要先釋放的舊緩衝區），0 表示不釋放；若 0x2C5F1 判定角色迴圈一次都不執行，這個 0 直接由 0x2C9C6 推入當 free 的第 1 個（唯一）參數，free(0) 不做事	
 S:0002c416:W	local_var	框架 −0x1C 的 dword 區域變數：FIGANI.DAT 第 肖像編號×3+1 筆資源（姿勢步驟精靈表）的緩衝區指標	0002c413,0002c416	agent	四次 PUSH 加 SUB ESP,0x24 後 ESP 為入口 −0x34，+0x18 得 −0x1C；寫入初值 0	
 I:0002c41e:1	plain_value	空指標 0：框架 −0x30 的 TAI.DAT 圖像緩衝區指標初值	0002c41e,0002c586,0002c58f	agent	0x2C586 推入當 fd2_load_dat_resource 第 2 個參數，0 表示不釋放舊緩衝區；src/ 在那次呼叫直接寫字面值 0，行為相同	
 S:0002c41e:W	local_var	框架 −0x30 的 dword 區域變數：TAI.DAT 第 3 筆資源（RLE 圖像）的緩衝區指標	0002c413,0002c41e	agent	ESP 為入口 −0x34，+0x4 得 −0x30；寫入初值 0	
