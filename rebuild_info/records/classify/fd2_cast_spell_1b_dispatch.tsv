@@ -1,0 +1,5 @@
+key	class	target	basis	judge	note	range
+I:00022e4b:0	field_offset	`runtime_char` +0x26（`status_paralysis_flag`，麻痺狀態 byte）的位移，值 0x26	00022e4b,00022e57,00022bfb	agent	第一個推入，經 0x22E57 JMP 進 fd2_cast_spell_16_dispatch 的 0x22BF7 尾段後，0x22BFB CALL 時位於 [ESP+0x10]，成為 fd2_cast_status_inflict_spell_wrapper 的第 5 個參數；依 callee 紀錄是要附加的狀態在 `runtime_char` 內的 byte 位移，以值傳給欄位選擇器；與法術 0x1B（麻庳術）對應。src/ 的註解把它寫成效果／圖像編號，與 callee 紀錄不符	
+S:00022e4d:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標的 `runtime_char` 索引 byte 陣列位址	00022e41,00022e46,00022e4b,00022e4d,00022bfb	agent	__CHK 自行彈出參數，PUSH 0x26 後 ESP 為入口 −4，+0x10 得入口 +0xC；成為 fd2_cast_status_inflict_spell_wrapper 的第 4 個參數（目標索引 byte 陣列位址）	
+S:00022e51:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目標數	00022e4d,00022e51,00022bfb	agent	兩個 PUSH 後 ESP 為入口 −8，+0x10 得入口 +8；成為 fd2_cast_status_inflict_spell_wrapper 的第 3 個參數（目標數）	
+I:00022e55:0	named_const	法術編號 0x1B（麻庳術）；src/ 寫成字面值 0x1b，沒有具名常數	00022e55,00022e57,00022bfb	agent	成為 fd2_cast_status_inflict_spell_wrapper 的第 2 個參數，依 callee 紀錄是法術編號；遊戲 ID。第 1 個參數（入口 +4 的施法者索引）由 fd2_cast_spell_16_dispatch 尾段 0x22BF7 推入，屬於該函式的紀錄	
