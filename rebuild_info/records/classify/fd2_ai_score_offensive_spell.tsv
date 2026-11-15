@@ -55,5 +55,5 @@ S:00015b3c:W	local_var	框架 −0x1C：目前候選格 y 座標	00015b3c,00015a
 I:00015b40:1	plain_value	第 2 個參數與 0 比較	00015b40,00015b45	agent	非 0 時把 `target_side` 原值當隊伍篩選值，為 0 時改用反轉後的 0／1
 S:00015b40:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：施法者陣營值，決定 fd2_compute_aoe_targets 隊伍篩選值的算法	00015a91,00015b40,00015b45,00015b4b-00015b5c	agent	ESP 為入口 −0x68，+0x70 得 +8；非 0 時篩選值取 `target_side` 原值，為 0 時取 `target_side` 為 0 則 1、否則 0
 M:00015b4b:R	struct_field	`spell_effect` +6（`target_side`，uint8）	00015a8d,00015a95,00015b4b-00015b5c	agent	第 2 個參數為 0 時走這裡：非 0 就以 0（0x15A8D XOR）、為 0 就以 1 當 fd2_compute_aoe_targets 的第 6 個參數
-I:00015b57:1	named_const	fd2_compute_aoe_targets 的隊伍篩選值 1（選 `team` 非 0 的單位）	00015a95,00015aaa,00015b4b-00015b5c	agent	第 2 個參數為 0 且 `target_side` 為 0 時的篩選值；依 callee 紀錄 1 選 `team` 非 0 的單位，是 callee 的列舉選擇值。另一分支 0x15A8D 以 XOR 得 0（選 `team` 為 0），組合起來等於 `target_side` 的邏輯反轉
+I:00015b57:1	named_const	fd2_compute_aoe_targets 第 6 個參數（隊伍篩選值）1（選 `team` 非 0 的單位）	00015a95,00015aaa,00015b40,00015b4b-00015b5c	agent	本函式第 2 個堆疊參數（0x15B40 讀 [ESP+0x70]，此時 ESP 為入口 −0x68，即入口 +8）為 0 且 `target_side` 為 0 時的篩選值；依 callee 紀錄 1 選 `team` 非 0 的單位，是 callee 的列舉選擇值。另一分支 0x15A8D 以 XOR 得 0（選 `team` 為 0），組合起來等於 `target_side` 的邏輯反轉；0x15A95 第一個推入，是 fd2_compute_aoe_targets 的第 6 個參數
 S:00015b61:R	local_var	框架 −0x24：格座標緩衝區位址	00015b61,00015b65	agent	法術迴圈結束時 ESP 為入口 −0x68，+0x44 得 −0x24；推成 free 的參數釋放緩衝區
