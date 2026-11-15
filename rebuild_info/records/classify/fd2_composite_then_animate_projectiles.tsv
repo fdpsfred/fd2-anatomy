@@ -1,0 +1,2 @@
+key	class	target	basis	judge	note	range
+I:00021190:0	flag_value	fd2_composite_battle_frame 的第 1 個參數（略過調色盤循環動畫的旗標），值 0：要推進調色盤循環動畫	00021190,00021192	agent	依 fd2_composite_battle_frame 的紀錄，第 1 個堆疊參數為 0 時呼叫 fd2_update_palette_cycle_anim、不為 0 時略過，是當布林用的旗標；六個進入者都在目標迴圈結束後跳到這裡重新合成戰場畫面	

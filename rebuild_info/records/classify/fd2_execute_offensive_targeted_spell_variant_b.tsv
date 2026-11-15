@@ -1,0 +1,14 @@
+key	class	target	basis	judge	note	range
+S:000212c7:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：法術編號	000212c3-000212c6,000212c7,000212de,000212f0,000212fd,00021326	agent	PUSH 四個暫存器後 ESP 為入口 −0x10，+0x18 即入口 +8；載入 EDI 後推為 fd2_animate_spell_impact_per_target 與 fd2_animate_spell_overlay_blink 的第 2 個參數、fd2_deduct_caster_mp 與 fd2_calc_magic_damage 的第 2 個參數，callee 紀錄都是法術編號	
+S:000212cb:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標數	000212cb,000212dd,000212ef,0002131e,00021320	agent	ESP 為入口 −0x10，+0x1C 即入口 +0xC；載入 EBP 後推為兩個動畫函式的第 3 個參數（目標數），也是 CMP ESI,EBP／JGE 的有號迴圈上限	
+I:000212cf:1	plain_value	寫進 0x53EC4（`data_fd2_battle_spell_aoe_count_and_fx_queue_idx`）的 0：清空效果佇列長度	000212cf	agent	0 的初始化；fd2_show_miss_indicator 每次把它加 4、fd2_animate_spell_projectile_paths 為 0 時直接返回，所以施法前先歸 0	
+S:000212d9:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目標角色的 runtime_char 索引 byte 陣列位址	000212d9,000212e3	agent	ESP 為入口 −0x10，+0x20 即入口 +0x10；成為 fd2_animate_spell_impact_per_target 的第 4 個參數（目標索引清單位址）	
+S:000212df:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的 runtime_char 索引	000212d9-000212de,000212df,000212e3	agent	推入三個值後 ESP 為入口 −0x1C，+0x20 即入口 +4；成為 fd2_animate_spell_impact_per_target 的第 1 個參數，依 callee 紀錄該參數本體不讀	
+S:000212eb:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目標角色的 runtime_char 索引 byte 陣列位址	000212e8,000212eb,000212f5	agent	前一呼叫 ADD ESP,0x10 後 ESP 回到入口 −0x10，+0x20 即入口 +0x10；成為 fd2_animate_spell_overlay_blink 的第 4 個參數（目標索引清單位址）	
+S:000212f1:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的 runtime_char 索引	000212eb-000212f0,000212f1,000212f5	agent	ESP 為入口 −0x1C，+0x20 即入口 +4；成為 fd2_animate_spell_overlay_blink 的第 1 個參數，依 callee 紀錄該參數不讀	
+S:000212fe:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的 runtime_char 索引	000212fa,000212fd,000212fe,00021302	agent	ADD ESP,0x10 後為入口 −0x10，PUSH EDI 後為 −0x14，+0x18 即入口 +4；成為 fd2_deduct_caster_mp 的第 1 個參數，依 callee 紀錄是扣 MP 的施法者索引	
+M:0002130e:R	array_elem	第 4 個參數指向的目標索引 byte 陣列的第 ESI 項：目標角色的 runtime_char 索引	0002130e,00021311,00021314,00021315,00021327,0002132b,0002133b	agent	EBX 是 0x21327／0x2132B 算出的 清單基底+ESI，fd2_calc_magic_damage 回傳非 0 時重讀該項，推為 fd2_show_damage_number 的第 3 個參數（目標索引）；EAX 是 calc 回傳的傷害，推為第 1 個參數	
+I:00021312:0	named_const	fd2_show_damage_number 的第 2 個參數：數字 0 圖示在精靈表中的編號，值 0x5E（傷害數字用的圖示組）	00021312,00021315	agent	依 callee 紀錄，每個顯示格的精靈編號是此值加該位數字；治療數字用的是另一組 0x69，是畫面資源的編號，應以名稱表示	
+S:00021327:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目標角色的 runtime_char 索引 byte 陣列位址	00021326,00021327,0002132b	agent	迴圈中 PUSH EDI 後 ESP 為入口 −0x14，+0x24 即入口 +0x10；每輪重新載入 EBX 再加上索引 ESI 得到第 ESI 項的位址	
+M:0002132d:R	array_elem	第 4 個參數指向的目標索引 byte 陣列的第 ESI 項：目標角色的 runtime_char 索引	0002132b,0002132d,00021330,00021331	agent	零擴展後推為 fd2_calc_magic_damage 的第 1 個參數（目標索引），EDI 的法術編號在 0x21326 推為第 2 個參數	
+M:0002133d:R	array_elem	第 4 個參數指向的目標索引 byte 陣列的第 ESI 項：目標角色的 runtime_char 索引	00021339,0002133b,0002133d,00021340,00021341	agent	fd2_calc_magic_damage 回傳 0（免疫或未命中）時重讀該項，推為 fd2_show_miss_indicator 的第 1 個參數；EBX 是 callee 保存的暫存器所以仍指向該項	
