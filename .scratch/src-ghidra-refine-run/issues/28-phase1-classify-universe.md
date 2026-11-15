@@ -27,8 +27,8 @@ Blocked by: 01, 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 
   - 已 commit 7 個單位：`fd2_debug_print_ans_and_length`（實作票 08 的紀錄，以空 commit 加 `Classify-Unit` trailer 列為完成）與試跑的 6 個葉單位 `fd2_check_char_is_dead`、`fd2_check_char_status_immunity`、`fd2_blit_sprite_raw_with_header`、`fd2_tile_blit_24x24_passthrough`、`fd2_tile_blit_24x24_with_remap_table`、`fd2_rle_blit_sprite`（119 筆紀錄、待決 0）。
   - 試跑量測：判斷者每筆紀錄的輸出約 1.3k token（含思考），每個單位另有約 14 萬 token 的 cache 寫入；外推全集輸出約 2,000～2,600 萬 token、牆鐘 9～15 小時。使用者決定照這個做法全面展開。
   - 試跑發現不同判斷者對同類的值用了不同類別（24×24 圖塊的 0x18 一個歸 `named_const`、一個歸 `plain_value`；測試 bit 的 `SHL 1` 一個歸 `plain_value`、一個歸 `flag_value`），原因是類別沒有書面定義。使用者決定依規劃票 02、12、14、16 與試做紀錄的用法，把每個類別的定義寫進 `rebuild_info/records/_index.md`（布林歸 `flag_value`、等於陣列或結構長度的數歸 `named_const`、沒有元素意義的整段搬移歸 `block_range`），判斷者提示已指向定義。
+  - 已 commit 的 7 個單位（含 `fd2_debug_print_ans_and_length`）以 `classify.wf.js` 的 `redo` 依類別定義重看完成。重看時三個同族 RLE 單位對「以移位測試位元或取出欄位的移位數」與「由命令 byte 算出的區塊長度」仍各寫各的，於是把兩者寫進定義（移位數歸 `plain_value`、遮罩意義寫在 note；長度不是 `len=` 的兩種形式時 `range` 留空、note 寫算式），`fd2_tile_blit_24x24_passthrough` 依新定義再重看一次，三個單位的同類 key 歸類一致。判斷者回報的 src/ 問題已交給第 36 張。
   - 接續步驟：
-    1. 試跑的 6 個單位由判斷者依定義重看並修正紀錄。它們已有 `Classify-Unit` trailer，`plan.py` 會列為已完成、`unit.py commit` 也會拒絕；要先讓工具支援重看（例如 `classify.wf.js` 的 `redo` 參數讓這些單位以「已有紀錄，依定義逐筆重看」的提示重派，`unit.py commit` 對重看的單位允許再 commit 一次，訊息標明是重看），測試後再執行。
-    2. 重跑 `plan.py`，以 `{"plan": "<repo>/workspace/classify_run/plan/units.wf.js", "concurrency": 6}` 啟動 `classify.wf.js` 全面展開，task ID 記在 `workspace/classify_run/runs.txt`。
-    3. 全部完成後跑 `python tools/rollcall/rollcall.py --complete classify,functions` 到零失敗，重新匯出 Ghidra 快照並確認與基準逐 byte 相同；判斷者記在 note 的待決與其他後續事項整理到對應的票。
+    1. 重跑 `plan.py`，以 `{"plan": "<repo>/workspace/classify_run/plan/units.wf.js", "concurrency": 6}` 啟動 `classify.wf.js` 全面展開，task ID 記在 `workspace/classify_run/runs.txt`。
+    2. 全部完成後跑 `python tools/rollcall/rollcall.py --complete classify,functions` 到零失敗，重新匯出 Ghidra 快照並確認與基準逐 byte 相同；判斷者記在 note 的待決與其他後續事項整理到對應的票。
 
