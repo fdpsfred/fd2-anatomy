@@ -1,0 +1,123 @@
+key	class	target	basis	judge	note	range
+S:0002f0c1:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：商店道具編號的 byte 陣列指標	0002f0be,0002f0c1,0002f117,0002f1c6,0002f1d5	agent	四次 PUSH 與 SUB ESP,0x58 後 ESP 為入口 −0x68，+0x70 得入口 +8；存進 EBP，之後以 [saved_cursor_idx+EBP] 讀道具編號，並以第 2 個參數傳給 fd2_open_shop_dialog_panel 與 fd2_shop_menu_input_loop（其紀錄：道具編號的 byte 陣列）
+D:0002f0c5:1	local_array_elem	框架 −0x3C 起 0xC byte 的 int16[6]「為誰購買」文字頁表複本第 0 項的位址	0002f0c5,0002f0ce,0002f282	agent	ESP 為入口 −0x68，+0x2C 得 −0x3C；EDI 當接著三個 MOVSD 的目的位址，0x2F282 以商店種類索引讀回
+M:0002f0ce:R	array_elem	`data_fd2_dialog_shop_buy_for_dialog_text_id_table` 第 0、1 項（int16×2，表的 +0 dword）	0002f0c9,0002f0ce	agent	ESI = 0x526FA（表起點），第一個 MOVSD 讀 +0 的 dword，含商店種類 0、1 的文字頁編號
+M:0002f0ce:W	local_array_elem	框架 −0x3C 起「為誰購買」文字頁表複本第 0、1 項（−0x3C）	0002f0c5,0002f0ce,0002f282	agent	EDI 為入口 −0x3C，MOVSD 寫入 +0；0x2F282 以 [ESP+cursor_state*2+0x48] 讀回 int16
+M:0002f0cf:R	array_elem	`data_fd2_dialog_shop_buy_for_dialog_text_id_table` 第 2、3 項（表的 +4 dword）	0002f0ce,0002f0cf	agent	第一個 MOVSD 後 ESI = 0x526FE
+M:0002f0cf:W	local_array_elem	框架「為誰購買」文字頁表複本第 2、3 項（−0x38）	0002f0ce,0002f0cf,0002f282	agent	第一個 MOVSD 後 EDI 為入口 −0x38
+M:0002f0d0:R	array_elem	`data_fd2_dialog_shop_buy_for_dialog_text_id_table` 第 4、5 項（表的 +8 dword）	0002f0cf,0002f0d0	agent	第二個 MOVSD 後 ESI = 0x52702；三個 MOVSD 共複製整張 12 byte 表
+M:0002f0d0:W	local_array_elem	框架「為誰購買」文字頁表複本第 4、5 項（−0x34）	0002f0cf,0002f0d0,0002f282	agent	第二個 MOVSD 後 EDI 為入口 −0x34
+D:0002f0d1:1	local_array_elem	框架 −0x24 起 0xC byte 的 int16[6]「金錢不足」文字頁表複本第 0 項的位址	0002f0d1,0002f0da,0002f2ef	agent	ESP 為入口 −0x68，+0x44 得 −0x24；EDI 當接著三個 MOVSD 的目的位址，0x2F2EF 以商店種類索引讀回
+M:0002f0da:R	array_elem	`data_fd2_dialog_shop_no_money_dialog_text_id_table` 第 0、1 項（int16×2，表的 +0 dword）	0002f0d5,0002f0da	agent	ESI = 0x52706（表起點），MOVSD 讀 +0 的 dword
+M:0002f0da:W	local_array_elem	框架 −0x24 起「金錢不足」文字頁表複本第 0、1 項（−0x24）	0002f0d1,0002f0da,0002f2ef	agent	EDI 為入口 −0x24，MOVSD 寫入 +0；0x2F2EF 以 [ESP+cursor_state*2+0x60] 讀回 int16
+M:0002f0db:R	array_elem	`data_fd2_dialog_shop_no_money_dialog_text_id_table` 第 2、3 項（表的 +4 dword）	0002f0da,0002f0db	agent	前一個 MOVSD 後 ESI = 0x5270A
+M:0002f0db:W	local_array_elem	框架「金錢不足」文字頁表複本第 2、3 項（−0x20）	0002f0da,0002f0db,0002f2ef	agent	前一個 MOVSD 後 EDI 為入口 −0x20
+M:0002f0dc:R	array_elem	`data_fd2_dialog_shop_no_money_dialog_text_id_table` 第 4、5 項（表的 +8 dword）	0002f0db,0002f0dc	agent	前一個 MOVSD 後 ESI = 0x5270E；三個 MOVSD 共複製整張 12 byte 表
+M:0002f0dc:W	local_array_elem	框架「金錢不足」文字頁表複本第 4、5 項（−0x1C）	0002f0db,0002f0dc,0002f2ef	agent	前一個 MOVSD 後 EDI 為入口 −0x1C
+D:0002f0dd:1	local_array_elem	框架 −0x48 起 0xC byte 的 int16[6]「沒有人能裝備」文字頁表複本第 0 項的位址	0002f0dd,0002f0e6,0002f184	agent	ESP 為入口 −0x68，+0x20 得 −0x48；EDI 當接著三個 MOVSD 的目的位址，0x2F184 以商店種類索引讀回
+M:0002f0e6:R	array_elem	`data_fd2_dialog_shop_no_equip_dialog_text_id_table` 第 0、1 項（int16×2，表的 +0 dword）	0002f0e1,0002f0e6	agent	ESI = 0x52712（表起點），MOVSD 讀 +0 的 dword
+M:0002f0e6:W	local_array_elem	框架 −0x48 起「沒有人能裝備」文字頁表複本第 0、1 項（−0x48）	0002f0dd,0002f0e6,0002f184	agent	EDI 為入口 −0x48，MOVSD 寫入 +0；0x2F184 以 [ESP+cursor_state*2+0x3C] 讀回 int16
+M:0002f0e7:R	array_elem	`data_fd2_dialog_shop_no_equip_dialog_text_id_table` 第 2、3 項（表的 +4 dword）	0002f0e6,0002f0e7	agent	前一個 MOVSD 後 ESI = 0x52716
+M:0002f0e7:W	local_array_elem	框架「沒有人能裝備」文字頁表複本第 2、3 項（−0x44）	0002f0e6,0002f0e7,0002f184	agent	前一個 MOVSD 後 EDI 為入口 −0x44
+M:0002f0e8:R	array_elem	`data_fd2_dialog_shop_no_equip_dialog_text_id_table` 第 4、5 項（表的 +8 dword）	0002f0e7,0002f0e8	agent	前一個 MOVSD 後 ESI = 0x5271A；三個 MOVSD 共複製整張 12 byte 表
+M:0002f0e8:W	local_array_elem	框架「沒有人能裝備」文字頁表複本第 4、5 項（−0x40）	0002f0e7,0002f0e8,0002f184	agent	前一個 MOVSD 後 EDI 為入口 −0x40
+D:0002f0e9:1	local_array_elem	框架 −0x30 起 0xC byte 的 int16[6]「是否立即裝備」文字頁表複本第 0 項的位址	0002f0e9,0002f0f2,0002f441	agent	ESP 為入口 −0x68，+0x38 得 −0x30；EDI 當接著三個 MOVSD 的目的位址，0x2F441 以商店種類索引讀回
+M:0002f0f2:R	array_elem	`data_fd2_dialog_shop_auto_equip_dialog_text_id_table` 第 0、1 項（int16×2，表的 +0 dword）	0002f0ed,0002f0f2	agent	ESI = 0x5271E（表起點），MOVSD 讀 +0 的 dword
+M:0002f0f2:W	local_array_elem	框架 −0x30 起「是否立即裝備」文字頁表複本第 0、1 項（−0x30）	0002f0e9,0002f0f2,0002f441	agent	EDI 為入口 −0x30，MOVSD 寫入 +0；0x2F441 以 [ESP+cursor_state*2+0x54] 讀回 int16
+M:0002f0f3:R	array_elem	`data_fd2_dialog_shop_auto_equip_dialog_text_id_table` 第 2、3 項（表的 +4 dword）	0002f0f2,0002f0f3	agent	前一個 MOVSD 後 ESI = 0x52722
+M:0002f0f3:W	local_array_elem	框架「是否立即裝備」文字頁表複本第 2、3 項（−0x2C）	0002f0f2,0002f0f3,0002f441	agent	前一個 MOVSD 後 EDI 為入口 −0x2C
+M:0002f0f4:R	array_elem	`data_fd2_dialog_shop_auto_equip_dialog_text_id_table` 第 4、5 項（表的 +8 dword）	0002f0f3,0002f0f4	agent	前一個 MOVSD 後 ESI = 0x52726；三個 MOVSD 共複製整張 12 byte 表
+M:0002f0f4:W	local_array_elem	框架「是否立即裝備」文字頁表複本第 4、5 項（−0x28）	0002f0f3,0002f0f4,0002f441	agent	前一個 MOVSD 後 EDI 為入口 −0x28
+S:0002f0fa:R	local_var	框架 −0x14（int32）：掃描隊伍成員的迴圈索引（`runtime_char` 陣列索引）	0002f0fa,0002f0fe,0002f102	agent	ESP 為入口 −0x68，+0x54 得 −0x14；INC 遞增後與 `data_fd2_shared_menu_party_member_count` 有號比較
+S:0002f0fa:W	local_var	框架 −0x14（int32）：掃描隊伍成員的迴圈索引	0002f0fa,0002f13d	agent	同一條 INC 的寫入端；0x2F13D 與條件不成立的路徑都回到這裡
+S:0002f0fe:R	local_var	框架 −0x14（int32）：掃描隊伍成員的迴圈索引	0002f0fe,0002f102,0002f108	agent	與 0x53BFB `data_fd2_shared_menu_party_member_count` 比較，JGE 結束掃描；0x2F239 從 0 進入這裡
+M:0002f10a:R	struct_field	`item_effect` +0x01 `type`（道具類別）	0002f10a,0002f10d,0002f220,0002f228	agent	EBX 是 fd2_get_item_effect_entry 的回傳值（其紀錄：回傳該筆 +1 `type` 欄的位址），[EBX] 即 `type`；小於 0x20 時才檢查職業能否裝備
+I:0002f10d:1	named_const	道具類別 0x20（`ITEM_TYPE_CONSUMABLE`）：類別小於它的是裝備	0002f10a,0002f10d,0002f110	agent	列舉值界限：`type` ≥ 0x20 時 JGE 跳過職業檢查，直接列為候選
+M:0002f117:R	array_elem	商店道具編號陣列（參數 2）第 `data_fd2_ui_menu_saved_cursor_idx` 項（byte）：選中的道具編號	0002f0c1,0002f112,0002f117,0002f11b	agent	EAX = 0x5414B 的游標，EBP 是參數 2；以第 2 個參數傳給 fd2_check_job_can_equip_item（其紀錄：道具編號）
+S:0002f11c:R	local_var	框架 −0x14（int32）：掃描隊伍成員的迴圈索引	0002f11b,0002f11c,0002f120	agent	PUSH EAX 後 ESP 為入口 −0x6C，+0x58 得 −0x14；以第 1 個參數傳給 fd2_check_job_can_equip_item（其紀錄：`runtime_char` 陣列的單位索引）
+I:0002f128:1	flag_value	fd2_check_job_can_equip_item 的回傳值 1（能裝備）	0002f120,0002f128,0002f12b	agent	其紀錄：能裝備時回傳 1、否則 0；等於 1 時 JZ 到 0x2F135 把索引加進候選陣列
+M:0002f12d:R	struct_field	`item_effect` +0x01 `type`（道具類別）	0002f12d,0002f130	agent	同一個 EBX；職業檢查不通過的路徑重讀一次，類別小於 0x20 時 JL 回迴圈頂，不加入候選
+I:0002f130:1	named_const	道具類別 0x20（`ITEM_TYPE_CONSUMABLE`）：類別小於它的是裝備	0002f12d,0002f130,0002f133	agent	列舉值界限：裝備且職業不能裝備時跳過；只有在 0x2F12B 未跳時走到，這時類別必小於 0x20，條件恆成立
+S:0002f135:R	local_var	框架 −0x14（int32）的低 byte：掃描中的隊伍成員索引	0002f135,0002f139	agent	ESP 為入口 −0x68，+0x54 得 −0x14；取低 8 bit 寫進候選陣列
+S:0002f139:W	local_array_elem	框架 −0x68 起 0x20 byte 的候選角色索引陣列第 ESI 項（byte）	0002f135,0002f139,0002f13c,0002f233	agent	ESP 為入口 −0x68，[ESP+ESI] 以候選人數 ESI 為索引寫入隊伍成員索引，之後 ESI 加 1；ESI 在 0x2F233 歸 0；沒有上限檢查，次數受 `data_fd2_shared_menu_party_member_count` 限制
+M:0002f13f:R	struct_field	`item_effect` +0x01 `type`（道具類別）	0002f13f,0002f142,0002f145	agent	掃描結束後再讀一次；裝備且沒有候選時顯示「沒有人能裝備」
+I:0002f142:1	named_const	道具類別 0x20（`ITEM_TYPE_CONSUMABLE`）：類別小於它的是裝備	0002f13f,0002f142,0002f145	agent	列舉值界限；類別 ≥ 0x20 或有候選（0x2F14D）時 JGE／JNZ 到 0x2F23E 進入購買確認
+M:0002f158:R	array_elem	`data_fd2_chapter_intro_menu_speaker_portrait_id_table` 第 `data_fd2_chapter_intro_menu_cursor_state` 項（byte）：本商店說話者的肖像編號	0002f153,0002f158,0002f15f,0002f160	agent	EAX = 0x5412B 的商店種類，加表基底 0x52659；以第 1 個參數傳給 fd2_dialog_open_speaker_portrait（其紀錄：DATO.DAT 肖像編號）
+I:0002f168:0	flag_value	fd2_display_dialog_scene 第 9 個參數：肖像眨眼旗標 1（真）	0002f168,0002f190	agent	第一個 PUSH 是第 9 個參數；輸出字元時執行肖像眨眼
+I:0002f16a:0	named_const	遊戲文字的行高 0x13 列	0002f16a,0002f190	agent	fd2_display_dialog_scene 第 8 個參數
+I:0002f16c:0	named_const	遊戲文字的背景色盤索引 0x4A	0002f16c,0002f190	agent	fd2_display_dialog_scene 第 7 個參數
+I:0002f16e:0	named_const	遊戲文字的陰影色盤索引 0x4C	0002f16e,0002f190	agent	fd2_display_dialog_scene 第 6 個參數
+I:0002f170:0	named_const	遊戲文字的字形色盤索引 0xCD	0002f170,0002f190	agent	fd2_display_dialog_scene 第 5 個參數
+I:0002f175:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0002f175,0002f190	agent	fd2_display_dialog_scene 第 4 個參數
+I:0002f17a:0	named_const	下方對話框文字起點的 VGA 位址 0xA94CC（0xA0000 + 0x77×0x140 + 0xC）；src/ 寫成字面值 0xa94cc	0002f17a,0002f190	agent	fd2_display_dialog_scene 第 3 個參數
+S:0002f184:R	local_array_elem	框架 −0x48 起「沒有人能裝備」文字頁表複本第 `data_fd2_chapter_intro_menu_cursor_state` 項（int16）	0002f17f,0002f184,0002f189,0002f190	agent	七次 PUSH 後 ESP 為入口 −0x84，+0x3C 得 −0x48，再加商店種類×2；MOVSX 後以第 2 個參數（頁編號）傳給 fd2_display_dialog_scene，第 1 個參數是 0x53A7D `data_fd2_all_game_text_ptr`
+I:0002f1a1:0	flag_value	等待按鍵時畫動畫游標的旗標 1（真）	0002f1a1,0002f1a3	agent	fd2_wait_for_input_dialog_with_blink 第 1 個參數；「金錢不足」路徑從 0x2F305 跳到 0x2F199 後也經過這裡，「背包已滿」路徑在 0x2F3E2 以 PUSH ESI（值 1）另外推入後跳到 0x2F1A3；回傳的掃描碼沒有被使用
+I:0002f1c4:0	flag_value	fd2_open_shop_dialog_panel 第 3 個參數：賣出模式旗標 0（假，購買模式）	0002f1c4,0002f1cb	agent	其紀錄：賣出模式旗標，只取低 8 位元轉交 fd2_render_shop_item_grid
+S:0002f1c7:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：商店道具清單的道具數	0002f1c4,0002f1c6,0002f1c7,0002f1cb	agent	兩次 PUSH 後 ESP 為入口 −0x70，+0x74 得入口 +4；以第 1 個參數傳給 fd2_open_shop_dialog_panel（其紀錄：道具清單的道具數）
+I:0002f1d3:0	flag_value	fd2_shop_menu_input_loop 第 3 個參數：賣出模式旗標 0（假，購買模式）	0002f1d3,0002f1da	agent	其紀錄：賣出模式旗標，只取低 8 位元傳給 fd2_render_shop_item_grid
+S:0002f1d6:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：商店道具清單的道具數	0002f1d3,0002f1d5,0002f1d6,0002f1da	agent	兩次 PUSH 後 ESP 為入口 −0x70，+0x74 得入口 +4；以第 1 個參數傳給 fd2_shop_menu_input_loop（其紀錄：道具清單的道具數）
+I:0002f1fd:1	named_const	fd2_shop_menu_input_loop 的結果碼 −1（以 Esc 取消）；src/ 寫成字面值 -1，沒有具名常數	0002f1da,0002f1df,0002f1fd,0002f200	agent	其紀錄：回傳 1 確定、−1 取消；EBX 跨過 fd2_close_intro_dialog_with_slide_out 保持，等於 −1 時 JZ 到 0x2F4BE 結束函式
+M:0002f20b:R	array_elem	商店道具編號陣列（參數 2）第 `data_fd2_ui_menu_saved_cursor_idx` 項（byte）：選中的道具編號	0002f1e4,0002f1e9,0002f206,0002f20b	agent	0x2F1E9 把游標存回 0x5414B，0x2F206 讀出當索引；EBP 是參數 2；取出後加 0xB5
+I:0002f20f:1	named_const	遊戲文字中道具名稱的起始頁 0xB5（道具 ID + 0xB5 = 該道具名稱的文字頁）；src/ 寫成字面值 0xb5，沒有具名常數	0002f20b,0002f20f,0002f215	agent	遊戲 ID 基底：加到道具編號後寫進 0x53AD9 `data_fd2_dialog_last_action_text_id_param`，供之後對白引用道具名稱
+M:0002f21b:R	array_elem	商店道具編號陣列（參數 2）第 `data_fd2_ui_menu_saved_cursor_idx` 項（byte）：選中的道具編號	0002f206,0002f21b,0002f21f,0002f220	agent	同一個索引再讀一次，以第 1 個參數傳給 fd2_get_item_effect_entry（其紀錄：道具編號）
+M:0002f22a:R	struct_field	`item_effect` +0x14 `price`（uint16，道具售價）	0002f220,0002f22a,0002f22e	agent	fd2_get_item_effect_entry 回傳 +1 `type` 欄的位址（其紀錄），所以 [EAX+0x13] 是 +0x14；MOVZX 後寫進 0x53AE1 `data_fd2_dialog_last_action_value_param`，之後與隊伍金錢比較並當扣款金額
+S:0002f235:W	local_var	框架 −0x14（int32）：掃描隊伍成員的迴圈索引，初值 0	0002f233,0002f235,0002f239	agent	ESP 為入口 −0x68，+0x54 得 −0x14；ESI 由 XOR 歸 0，同時是候選人數的初值；JMP 到 0x2F0FE 開始掃描
+M:0002f256:R	array_elem	`data_fd2_chapter_intro_menu_speaker_portrait_id_table` 第 `data_fd2_chapter_intro_menu_cursor_state` 項（byte）：本商店說話者的肖像編號	0002f251,0002f256,0002f25d,0002f25e	agent	以第 1 個參數傳給 fd2_dialog_open_speaker_portrait（其紀錄：DATO.DAT 肖像編號）
+I:0002f266:0	flag_value	fd2_display_dialog_scene 第 9 個參數：肖像眨眼旗標 1（真）	0002f266,0002f28e	agent	第一個 PUSH 是第 9 個參數
+I:0002f268:0	named_const	遊戲文字的行高 0x13 列	0002f268,0002f28e	agent	fd2_display_dialog_scene 第 8 個參數
+I:0002f26a:0	named_const	遊戲文字的背景色盤索引 0x4A	0002f26a,0002f28e	agent	fd2_display_dialog_scene 第 7 個參數
+I:0002f26c:0	named_const	遊戲文字的陰影色盤索引 0x4C	0002f26c,0002f28e	agent	fd2_display_dialog_scene 第 6 個參數
+I:0002f26e:0	named_const	遊戲文字的字形色盤索引 0xCD	0002f26e,0002f28e	agent	fd2_display_dialog_scene 第 5 個參數
+I:0002f273:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0002f273,0002f28e	agent	fd2_display_dialog_scene 第 4 個參數
+I:0002f278:0	named_const	下方對話框文字起點的 VGA 位址 0xA94CC（0xA0000 + 0x77×0x140 + 0xC）；src/ 寫成字面值 0xa94cc	0002f278,0002f28e	agent	fd2_display_dialog_scene 第 3 個參數
+S:0002f282:R	local_array_elem	框架 −0x3C 起「為誰購買」文字頁表複本第 `data_fd2_chapter_intro_menu_cursor_state` 項（int16）	0002f27d,0002f282,0002f287,0002f28e	agent	七次 PUSH 後 ESP 為入口 −0x84，+0x48 得 −0x3C，再加商店種類×2；MOVSX 後以第 2 個參數（頁編號）傳給 fd2_display_dialog_scene，第 1 個參數是 0x53A7D `data_fd2_all_game_text_ptr`
+I:0002f296:0	plain_value	肖像畫格編號 0	0002f296,0002f298	agent	fd2_paint_portrait_to_dialog_area 第 1 個參數（畫格編號），畫出第 0 格
+S:0002f2a5:W	local_var	框架 −0x18（int32）：「為誰購買」是／否對話的結果碼	0002f2a0,0002f2a5	agent	ESP 為入口 −0x68，+0x50 得 −0x18；存 fd2_text_dialog_typewriter_loop 的回傳值（其紀錄：1 確認、−1 取消），跨過 fd2_animate_dialog_page_advance_collapse 保存
+I:0002f2ae:1	named_const	fd2_text_dialog_typewriter_loop 的結果碼 −1（取消）；src/ 寫成字面值 -1，沒有具名常數	0002f2a5,0002f2ae,0002f2b3	agent	等於 −1 時 JZ 到 0x2F1AB 關閉對話框、回到選單迴圈
+S:0002f2ae:R	local_var	框架 −0x18（int32）：「為誰購買」是／否對話的結果碼	0002f2a5,0002f2ae,0002f2b3	agent	ESP 為入口 −0x68，+0x50 得 −0x18；與 −1 比較
+I:0002f2b9:1	named_const	是／否對話框的選擇索引 1（右框，否）；src/ 寫成字面值 1，沒有具名常數	0002f2b9,0002f2c0	agent	fd2_text_dialog_typewriter_loop 把選中的框留在 0x53C57 `data_fd2_ui_menu_cursor_idx`（其紀錄：0 左框、1 右框）；等於 1 時 JZ 到 0x2F1AB 放棄購買
+I:0002f2d3:0	flag_value	fd2_display_dialog_scene 第 9 個參數：肖像眨眼旗標 1（真）	0002f2d3,0002f2fb	agent	第一個 PUSH 是第 9 個參數
+I:0002f2d5:0	named_const	遊戲文字的行高 0x13 列	0002f2d5,0002f2fb	agent	fd2_display_dialog_scene 第 8 個參數
+I:0002f2d7:0	named_const	遊戲文字的背景色盤索引 0x4A	0002f2d7,0002f2fb	agent	fd2_display_dialog_scene 第 7 個參數
+I:0002f2d9:0	named_const	遊戲文字的陰影色盤索引 0x4C	0002f2d9,0002f2fb	agent	fd2_display_dialog_scene 第 6 個參數
+I:0002f2db:0	named_const	遊戲文字的字形色盤索引 0xCD	0002f2db,0002f2fb	agent	fd2_display_dialog_scene 第 5 個參數
+I:0002f2e0:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0002f2e0,0002f2fb	agent	fd2_display_dialog_scene 第 4 個參數
+I:0002f2e5:0	named_const	下方對話框第 3 行文字起點的 VGA 位址 0xAC44C（0xA0000 + 0x9D×0x140 + 0xC，比 0xA94CC 低 2×0x13 列）；src/ 寫成字面值 0xac44c	0002f2e5,0002f2fb	agent	fd2_display_dialog_scene 第 3 個參數；這條路徑不重開肖像，「金錢不足」接在同一個對話框中「為誰購買」兩行之下
+S:0002f2ef:R	local_array_elem	框架 −0x24 起「金錢不足」文字頁表複本第 `data_fd2_chapter_intro_menu_cursor_state` 項（int16）	0002f2c6,0002f2cb,0002f2d1,0002f2ea,0002f2ef,0002f2f4,0002f2fb	agent	0x53BF3 `data_fd2_shared_party_total_gold` 有號小於售價 0x53AE1 時才到這裡；七次 PUSH 後 ESP 為入口 −0x84，+0x60 得 −0x24，再加商店種類×2；以第 2 個參數（頁編號）傳給 fd2_display_dialog_scene
+I:0002f303:0	plain_value	肖像畫格編號 0	0002f199,0002f303,0002f305	agent	推入後 JMP 到 0x2F199 呼叫 fd2_paint_portrait_to_dialog_area，是它的第 1 個參數（畫格編號）
+M:0002f30f:R	struct_field	`item_effect` +0x01 `type`（道具類別）	0002f30a,0002f30f,0002f312	agent	EBX 仍是 fd2_get_item_effect_entry 的回傳值（callee 保存 EBX）；決定用帶裝備預覽的名單還是一般名單選擇收件人
+I:0002f312:1	named_const	道具類別 0x20（`ITEM_TYPE_CONSUMABLE`）：類別小於它的是裝備	0002f30f,0002f312,0002f315	agent	列舉值界限；≥ 0x20 時 JGE 到 0x2F331 改用 fd2_party_roster_single_select_loop
+M:0002f31c:R	array_elem	商店道具編號陣列（參數 2）第 `data_fd2_ui_menu_saved_cursor_idx` 項（byte）：選中的道具編號	0002f317,0002f31c,0002f320,0002f327	agent	以第 3 個參數傳給 fd2_party_roster_class_select_loop（其紀錄：預覽道具的道具編號）
+D:0002f321:1	local_array_elem	框架 −0x68 起 0x20 byte 的候選角色索引陣列第 0 項的位址	0002f320,0002f321,0002f325,0002f327	agent	PUSH EAX 後 ESP 為入口 −0x6C，+4 得 −0x68；以第 2 個參數傳給 fd2_party_roster_class_select_loop（其紀錄：候選角色索引 byte 陣列的位址）；第 1 個參數是候選人數 ESI
+I:0002f34d:1	named_const	名單選擇的結果碼 1（確認）；src/ 寫成字面值 1，沒有具名常數	0002f327,0002f33b,0002f340,0002f34d,0002f350	agent	ESI 是 fd2_party_roster_class_select_loop 或 fd2_party_roster_single_select_loop 的回傳值（兩者紀錄：1 確認、−1 取消）；不等於 1 時 JNZ 回選單迴圈；以下路徑 ESI 恆為 1
+S:0002f35b:R	local_array_elem	框架 −0x68 起候選角色索引陣列第 `data_fd2_ui_menu_cursor_idx` 項（byte）：收件人的 `runtime_char` 陣列索引	0002f356,0002f35b,0002f35f,0002f360	agent	ESP 為入口 −0x68，[ESP+EAX] 以名單選擇留下的游標為索引；以第 1 個參數傳給 fd2_count_usable_inventory_slots（其紀錄：角色索引）；消耗品路徑的候選陣列是全隊 0～n−1，名單槽與陣列索引一致
+I:0002f368:1	named_const	背包格數 8（`INVENTORY_SLOT_COUNT`）：非空格數等於它表示背包已滿	0002f360,0002f368,0002f36b	agent	其紀錄：回傳 8 格中非空格數；不等於 8 時 JNZ 到 0x2F3E8 放入道具
+S:0002f372:R	local_array_elem	框架 −0x68 起候選角色索引陣列第 `data_fd2_ui_menu_cursor_idx` 項（byte）：收件人的 `runtime_char` 陣列索引	0002f36d,0002f372,0002f376	agent	同一格再讀一次，接著乘 0x50
+I:0002f378:1	stride_part	`runtime_char` 索引 ×0x50（`RUNTIME_CHAR_SIZE`）的一部分：SHL 2 後加原值得 ×5	0002f376,0002f378,0002f37b	agent	EAX = EBX = 索引，SHL 2 + 原值 = ×5
+I:0002f37d:1	stride_part	`runtime_char` 索引 ×0x50（`RUNTIME_CHAR_SIZE`）的一部分：×5 之後 SHL 4 得 ×0x50	0002f37d,0002f385	agent	EBX = 索引 ×0x50，加 0x53A45 `data_fd2_battle_runtime_char_array_ptr` 讀出的基底
+M:0002f385:R	struct_field	`runtime_char` +0x07 `portrait_id`（收件人）	0002f380,0002f385,0002f38a,0002f38c	agent	基底是 0x53A45 讀出的陣列指標，EBX 是索引 ×0x50；加 ESI（此路徑恆為 1）後寫進 0x53AD9 `data_fd2_dialog_last_action_text_id_param`，供「背包已滿」對白引用角色名稱
+M:0002f396:R	array_elem	`data_fd2_chapter_intro_menu_speaker_portrait_id_table` 第 `data_fd2_chapter_intro_menu_cursor_state` 項（byte）：本商店說話者的肖像編號	0002f391,0002f396,0002f39d,0002f39e	agent	以第 1 個參數傳給 fd2_dialog_open_speaker_portrait（其紀錄：DATO.DAT 肖像編號）
+I:0002f3a7:0	named_const	遊戲文字的行高 0x13 列	0002f3a7,0002f3d0	agent	fd2_display_dialog_scene 第 8 個參數；第 9 個參數由 0x2F3A6 的 PUSH ESI（值 1）推入
+I:0002f3a9:0	named_const	遊戲文字的背景色盤索引 0x4A	0002f3a9,0002f3d0	agent	fd2_display_dialog_scene 第 7 個參數
+I:0002f3ab:0	named_const	遊戲文字的陰影色盤索引 0x4C	0002f3ab,0002f3d0	agent	fd2_display_dialog_scene 第 6 個參數
+I:0002f3ad:0	named_const	遊戲文字的字形色盤索引 0xCD	0002f3ad,0002f3d0	agent	fd2_display_dialog_scene 第 5 個參數
+I:0002f3b2:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0002f3b2,0002f3d0	agent	fd2_display_dialog_scene 第 4 個參數
+I:0002f3b7:0	named_const	下方對話框文字起點的 VGA 位址 0xA94CC（0xA0000 + 0x77×0x140 + 0xC）；src/ 寫成字面值 0xa94cc	0002f3b7,0002f3d0	agent	fd2_display_dialog_scene 第 3 個參數
+M:0002f3c1:R	array_elem	`data_fd2_dialog_shop_inventory_full_dialog_text_id_table` 第 `data_fd2_chapter_intro_menu_cursor_state` 項（int16）：「背包已滿」文字頁編號	0002f3bc,0002f3c1,0002f3c9,0002f3d0	agent	直接讀全域表（不經堆疊複本），基底 0x5265F、索引為商店種類×2；MOVSX 後以第 2 個參數（頁編號）傳給 fd2_display_dialog_scene
+I:0002f3d8:0	plain_value	肖像畫格編號 0	0002f3d8,0002f3da	agent	fd2_paint_portrait_to_dialog_area 第 1 個參數（畫格編號）
+M:0002f3ed:R	array_elem	商店道具編號陣列（參數 2）第 `data_fd2_ui_menu_saved_cursor_idx` 項（byte）：選中的道具編號	0002f3e8,0002f3ed,0002f3f1,0002f3fd	agent	以第 2 個參數傳給 fd2_add_item_to_inventory（其紀錄：要放進背包的道具 ID）
+S:0002f3f7:R	local_array_elem	框架 −0x68 起候選角色索引陣列第 `data_fd2_ui_menu_cursor_idx` 項（byte）：收件人的 `runtime_char` 陣列索引	0002f3f2,0002f3f7,0002f3fc,0002f3fd	agent	PUSH EAX 後 ESP 為入口 −0x6C，+4 得 −0x68；以第 1 個參數傳給 fd2_add_item_to_inventory（其紀錄：角色索引）；回傳值沒有被檢查（前面已確認非空格數不是 8）
+M:0002f405:R	struct_field	`item_effect` +0x01 `type`（道具類別）	0002f405,0002f408,0002f40b	agent	EBX 仍是 fd2_get_item_effect_entry 的回傳值；裝備才詢問是否立即裝備
+I:0002f408:1	named_const	道具類別 0x20（`ITEM_TYPE_CONSUMABLE`）：類別小於它的是裝備	0002f405,0002f408,0002f40b	agent	列舉值界限；≥ 0x20 時 JGE 到 0x2F4A6 直接播放交易動畫
+M:0002f416:R	array_elem	`data_fd2_chapter_intro_menu_speaker_portrait_id_table` 第 `data_fd2_chapter_intro_menu_cursor_state` 項（byte）：本商店說話者的肖像編號	0002f411,0002f416,0002f41d,0002f41e	agent	以第 1 個參數傳給 fd2_dialog_open_speaker_portrait（其紀錄：DATO.DAT 肖像編號）
+I:0002f427:0	named_const	遊戲文字的行高 0x13 列	0002f427,0002f44d	agent	fd2_display_dialog_scene 第 8 個參數；第 9 個參數由 0x2F426 的 PUSH ESI（值 1）推入
+I:0002f429:0	named_const	遊戲文字的背景色盤索引 0x4A	0002f429,0002f44d	agent	fd2_display_dialog_scene 第 7 個參數
+I:0002f42b:0	named_const	遊戲文字的陰影色盤索引 0x4C	0002f42b,0002f44d	agent	fd2_display_dialog_scene 第 6 個參數
+I:0002f42d:0	named_const	遊戲文字的字形色盤索引 0xCD	0002f42d,0002f44d	agent	fd2_display_dialog_scene 第 5 個參數
+I:0002f432:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0002f432,0002f44d	agent	fd2_display_dialog_scene 第 4 個參數
+I:0002f437:0	named_const	下方對話框文字起點的 VGA 位址 0xA94CC（0xA0000 + 0x77×0x140 + 0xC）；src/ 寫成字面值 0xa94cc	0002f437,0002f44d	agent	fd2_display_dialog_scene 第 3 個參數
+S:0002f441:R	local_array_elem	框架 −0x30 起「是否立即裝備」文字頁表複本第 `data_fd2_chapter_intro_menu_cursor_state` 項（int16）	0002f43c,0002f441,0002f446,0002f44d	agent	七次 PUSH 後 ESP 為入口 −0x84，+0x54 得 −0x30，再加商店種類×2；MOVSX 後以第 2 個參數（頁編號）傳給 fd2_display_dialog_scene
+I:0002f455:0	plain_value	肖像畫格編號 0	0002f455,0002f457	agent	fd2_paint_portrait_to_dialog_area 第 1 個參數（畫格編號）
+S:0002f465:R	local_array_elem	框架 −0x68 起候選角色索引陣列第 `data_fd2_ui_menu_cursor_idx` 項（byte）：收件人的 `runtime_char` 陣列索引	0002f45f,0002f465,0002f483,0002f48f,0002f498	agent	ESP 為入口 −0x68；在是／否對話改動游標之前讀出存進 EDI，之後以第 1 個參數傳給 fd2_count_usable_inventory_slots、fd2_equip_item_in_slot、fd2_recalculate_combat_stats（其紀錄：角色索引）
+I:0002f475:1	named_const	fd2_text_dialog_typewriter_loop 的結果碼 −1（取消）；src/ 寫成字面值 -1，沒有具名常數	0002f469,0002f46e,0002f475,0002f478	agent	EBX 存回傳值，跨過 fd2_animate_dialog_page_advance_collapse 保持；等於 −1 時 JZ 到 0x2F4A1 不裝備
+I:0002f47a:1	named_const	是／否對話框的選擇索引 0（左框，是）；src/ 寫成字面值 0，沒有具名常數	0002f47a,0002f481	agent	0x53C57 `data_fd2_ui_menu_cursor_idx` 是對話留下的選擇（fd2_text_dialog_typewriter_loop 紀錄：0 左框、1 右框）；不等於 0 時 JNZ 到 0x2F4A1 不裝備
