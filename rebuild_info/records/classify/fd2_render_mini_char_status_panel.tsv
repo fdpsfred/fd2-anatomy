@@ -14,7 +14,7 @@ M:00018cb8:R	array_elem	`data_fd2_ui_anim_sprite_sheet_ptr` 指向的精靈表 +
 S:00018cbd:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：面板左上角在目的緩衝區的線性位址	00018cbb-00018cc1	agent	推入 EDI、EAX 後 ESP 為入口 −0x24，[ESP+0x28] 即入口 +4；成為 fd2_dialog_sprite_blit_normal 的第 1 個參數（目的區第一列左上角），底圖畫在面板原點；兩個呼叫者分別傳 [0x53A49]+0x8088+EDI（0x18C07-0x18C13）與 0xC080 加上自己的參數（0x2A2CC-0x2A2DE）	
 S:00018cc9:R	local_var	框架 −0x14 的區域變數：HP 上限	00018cc9,00018cde	agent	ADD ESP,0xC 後 ESP 為入口 −0x1C，[ESP+0x8] 即 −0x14；五個推入中的第 1 個，成為 fd2_render_hp_or_mp_bar_proportional 的第 5 個參數（最大值）	
 I:00018cce:0	named_const	HP 橫條填滿精靈的起始索引 0x17	00018cce,00018cde	agent	fd2_render_hp_or_mp_bar_proportional 第 3 個參數；依其紀錄 0x17 是 HP 條	
-I:00018cd1:2	plain_value	HP 橫條在面板內的列號 0x16（列距×0x16）	00018cd1,00018cdb,00018cdd	agent	IMUL EAX,EDI,0x16 以列距乘 0x16，加上 EBX（面板原點 +0x15）後以 PUSH EAX 成為 fd2_render_hp_or_mp_bar_proportional 的第 1 個參數；是面板內的畫面座標	
+I:00018cd1:2	plain_value	HP 橫條在面板內的列號 0x16（列距×0x16）	00018cd1,00018cdb,00018cdd	agent	IMUL EAX,EDI,0x16 以 EDI（本函式第 2 個堆疊參數、入口 +8 的列距）乘 0x16，加上 EBX（本函式第 1 個堆疊參數的面板原點 +0x15）後以 PUSH EAX 成為 fd2_render_hp_or_mp_bar_proportional 的第 1 個參數（橫條起點）；是面板內的畫面座標	
 S:00018cd4:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：面板左上角在目的緩衝區的線性位址	00018cd4,00018cd8,00018cdb,00018cf7	agent	四個推入後 ESP 為入口 −0x2C，[ESP+0x30] 即入口 +4；載入 EBX 後加 0x15，同時用於 HP 條與 MP 條的起點	
 I:00018cd8:1	plain_value	HP／MP 橫條在面板內的 x 位移 0x15（byte）	00018cd8,00018cdb,00018cdd,00018cf7,00018cf9	agent	EBX = 面板原點 + 0x15，分別加上列距×0x16 與列距×0x1F，成為兩次 fd2_render_hp_or_mp_bar_proportional 的第 1 個參數；是面板內的畫面座標	
 S:00018ce6:R	local_var	框架 −0x1C 的區域變數：MP 上限	00018ce6,00018cfa	agent	ADD ESP,0x14 後 ESP 為入口 −0x1C，[ESP] 即 −0x1C；五個推入中的第 1 個，成為 fd2_render_hp_or_mp_bar_proportional 的第 5 個參數（最大值）	
@@ -29,18 +29,18 @@ S:00018d11:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：面板左上
 I:00018d15:1	plain_value	等級數字在面板內的 x 位移 0x84（byte）	00018d15,00018d1a,00018d1c	agent	面板原點 + 0x84 + 列距×4 成為 fd2_render_decimal_number_to_buffer 的第 1 個參數；是面板內的畫面座標	
 I:00018d25:0	plain_value	顯示位數 3	00018d25,00018d3a	agent	fd2_render_number_red_when_full 第 5 個參數	
 S:00018d27:R	local_var	框架 −0x14 的區域變數：HP 上限	00018d27,00018d3a	agent	前一個推入後 ESP 為入口 −0x20，[ESP+0xC] 即 −0x14；成為 fd2_render_number_red_when_full 的第 4 個參數（上限值）	
-I:00018d2d:2	plain_value	HP 數字在面板內的列號 0x15（列距×0x15）	00018d2d,00018d37,00018d39	agent	IMUL EAX,EDI,0x15 以列距乘 0x15，加上 EBP（面板原點 +0x7E）後以 PUSH EAX 成為 fd2_render_number_red_when_full 的第 1 個參數；是面板內的畫面座標	
+I:00018d2d:2	plain_value	HP 數字在面板內的列號 0x15（列距×0x15）	00018d2d,00018d37,00018d39	agent	IMUL EAX,EDI,0x15 以 EDI（本函式第 2 個堆疊參數、入口 +8 的列距）乘 0x15，加上 EBP（本函式第 1 個堆疊參數的面板原點 +0x7E）後以 PUSH EAX 成為 fd2_render_number_red_when_full 的第 1 個參數（顯示起點）；是面板內的畫面座標	
 S:00018d30:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：面板左上角在目的緩衝區的線性位址	00018d30,00018d34,00018d37,00018d50	agent	四個推入後 ESP 為入口 −0x2C，[ESP+0x30] 即入口 +4；載入 EBP（覆寫先前的 HP 目前值）後加 0x7E，同時用於 HP 與 MP 數字的起點	
 I:00018d34:1	plain_value	HP／MP 數字在面板內的 x 位移 0x7E（byte）	00018d34,00018d37,00018d39,00018d50,00018d52	agent	EBP = 面板原點 + 0x7E，分別加上列距×0x15 與列距×0x1E，成為兩次 fd2_render_number_red_when_full 的第 1 個參數；是面板內的畫面座標	
 I:00018d42:0	plain_value	顯示位數 3	00018d42,00018d53	agent	fd2_render_number_red_when_full 第 5 個參數	
 S:00018d44:R	local_var	框架 −0x1C 的區域變數：MP 上限	00018d44,00018d53	agent	前一個推入後 ESP 為入口 −0x20，[ESP+0x4] 即 −0x1C；成為 fd2_render_number_red_when_full 的第 4 個參數（上限值）	
 S:00018d48:R	local_var	框架 −0x18 的區域變數：MP 目前值	00018d48,00018d53	agent	前兩個推入後 ESP 為入口 −0x24，[ESP+0xC] 即 −0x18；成為 fd2_render_number_red_when_full 的第 3 個參數（要顯示的整數）	
-I:00018d4d:2	plain_value	MP 數字在面板內的列號 0x1E（列距×0x1E）	00018d4d,00018d50,00018d52	agent	IMUL EAX,EDI,0x1E 以列距乘 0x1E，加上 EBP（面板原點 +0x7E）後以 PUSH EAX 成為 fd2_render_number_red_when_full 的第 1 個參數；是面板內的畫面座標	
+I:00018d4d:2	plain_value	MP 數字在面板內的列號 0x1E（列距×0x1E）	00018d4d,00018d50,00018d52	agent	IMUL EAX,EDI,0x1E 以 EDI（本函式第 2 個堆疊參數、入口 +8 的列距）乘 0x1E，加上 EBP（本函式第 1 個堆疊參數的面板原點 +0x7E）後以 PUSH EAX 成為 fd2_render_number_red_when_full 的第 1 個參數（顯示起點）；是面板內的畫面座標	
 I:00018d5b:0	flag_value	眨眼旗標 0（假）	00018d5b,00018d7f	agent	fd2_display_dialog_scene 第 9 個參數	
 I:00018d5d:0	plain_value	行高 0（單行文字，不換行）	00018d5d,00018d7f	agent	fd2_display_dialog_scene 第 8 個參數	
 I:00018d5f:0	plain_value	字形背景色 0（不填背景）	00018d5f,00018d7f	agent	fd2_display_dialog_scene 第 7 個參數	
 I:00018d61:0	named_const	遊戲文字的陰影色盤索引 0x4C	00018d61,00018d7f	agent	fd2_display_dialog_scene 第 6 個參數	
 I:00018d63:0	named_const	遊戲文字的字形色盤索引 0xCD	00018d63,00018d7f	agent	fd2_display_dialog_scene 第 5 個參數	
 S:00018d69:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：面板左上角在目的緩衝區的線性位址	00018d69,00018d6d,00018d70,00018d72	agent	六個推入後 ESP 為入口 −0x34，[ESP+0x38] 即入口 +4；加 5 與列距×4（EBX）後成為 fd2_display_dialog_scene 的第 3 個參數（起始輸出位址）	
-I:00018d6d:1	plain_value	角色名稱在面板內的 x 位移 5（byte）	00018d6d,00018d70,00018d72	agent	面板原點 + 5 + 列距×4 成為 fd2_display_dialog_scene 的第 3 個參數；是面板內的畫面座標	
+I:00018d6d:1	plain_value	角色名稱在面板內的 x 位移 5（byte）	00018d6d,00018d70,00018d72	agent	0x18D69 讀入的本函式第 1 個堆疊參數（入口 +4 的面板原點）加 5，再加 EBX（列距×4）後在 0x18D72 推入，其後再推入角色頁編號與 [0x53A7D]，成為 fd2_display_dialog_scene 的第 3 個參數（起始輸出位址）；是面板內的畫面座標	
 M:00018d73:R	struct_field	`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 3）筆 `runtime_char` +0x08 `char_id`	00018d73,00018d77,00018d78,00018d7f	agent	MOVZX 讀 byte 後 INC，以第 2 個參數傳給 fd2_display_dialog_scene，當 0x53A7D 遊戲文字的頁編號（角色名稱）	
