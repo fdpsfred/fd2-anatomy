@@ -1,0 +1,4 @@
+key	class	target	basis	judge	note	range
+I:0003368d:0	plain_value	fd2_pan_cursor_and_window 第 2 個參數：視窗原點要平移到的目標 Y 座標 0x1C（tile 單位）	0003368d,00033691,00033696	agent	先推入，0x33691 CALL 時依 cdecl 成為入口 +8 的第 2 個參數，0x33696 ADD ESP,8 清除；依 callee 紀錄是目標 Y，與 data_fd2_battle_view_window_origin_y 有號比較（0x13631）。戰場座標，src/ 以字面值寫出
+I:0003368f:0	plain_value	fd2_pan_cursor_and_window 第 1 個參數：視窗原點要平移到的目標 X 座標 0x10（tile 單位）	0003368f,00033691	agent	後推入，CALL 時成為入口 +4 的第 1 個參數；依 callee 紀錄是目標 X，與 data_fd2_battle_view_window_origin_x 有號比較（0x135FC）。戰場座標，src/ 以字面值寫出
+I:00033699:0	named_const	過場事件編號 0x43（fd2_get_cutscene_event_script 指標表的索引）；src/ 寫成字面值 0x43，沒有具名常數	00033699,0003369b,00033440,00033445	agent	遊戲 ID：推入後 0x3369B JMP 到 fd2_chapter_12_init 本體的 0x33440（ESP 為入口 −4），在那裡 CALL fd2_cutscene_event_trigger 成為唯一參數（入口 +4），0x33445 ADD ESP,4 清除；依 callee 紀錄是過場事件編號
