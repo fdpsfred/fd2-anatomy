@@ -1,5 +1,5 @@
 key	class	target	basis	judge	note	range
-I:00028a7d:1	plain_value	空指標 0：框架 −0x24 的攻擊方 FIGANI 姿勢串流緩衝區指標初值	00028a7d,00028c9b,00028ca4	agent	0x28C9B 推入當 fd2_load_dat_resource 第 2 個參數（要先釋放的舊緩衝區），依 callee 紀錄 0 時不釋放	
+I:00028a7d:1	plain_value	空指標 0：框架 −0x24 的攻擊方 FIGANI 姿勢串流緩衝區指標初值	00028a7d,00028c9b,00028ca4,00028cac,00028e3e	agent	0x28C9B 在 0x28C9A 推入 EBX 之後以 [ESP+0x20] 推入框架 −0x24，是 fd2_load_dat_resource 的第 2 個參數（要先釋放的舊緩衝區），依 callee 紀錄 0 時不釋放；0x28CAC 無條件以回傳值覆寫此槽，0x28E3E 傳給 fd2_load_figani_sfx_bank 第 1 個參數的是載入後的緩衝區指標，不是這個 0	
 S:00028a7d:W	local_var	框架 −0x24 的 dword 區域變數：攻擊方 FIGANI.DAT 第 頭像編號×3+1 筆資源（姿勢串流）的緩衝區指標	00028a76-00028a7a,00028a7d	agent	__CHK 以 RET 4 取走 PUSH 0x64，PUSH EBX/ESI/EDI/EBP 與 SUB ESP,0x30 後 ESP 為入口 −0x40，+0x1C 得 −0x24；寫入初值 0	
 I:00028a85:1	plain_value	空指標 0：框架 −0x20 的防守方 FIGANI 姿勢串流緩衝區指標初值	00028a85,00028d1a,00028e4f,00029018	agent	0x28D1A 推入當 fd2_load_dat_resource 的舊緩衝區（0 不釋放）；不能反擊而且非腳本模式時不載入、保持 0，0x28E4F 以 0 傳給 fd2_load_figani_sfx_bank（callee 紀錄：參數可為 0，回傳 0），0x29018 推入 free	
 S:00028a85:W	local_var	框架 −0x20 的 dword 區域變數：防守方 FIGANI.DAT 第 頭像編號×3+1 筆資源（姿勢串流）的緩衝區指標	00028a85	agent	ESP 為入口 −0x40，+0x20 得 −0x20；寫入初值 0	
