@@ -1,0 +1,5 @@
+key	class	target	basis	judge	note	range
+M:0004e91d:R	array_elem	呼叫者以 ESI 保存的編碼像素串流游標所指的下一個 byte（命令 byte：0x00～0xC0 是直接像素值，0xC1～0xFF 是連續段標記）	0004e916-0004e91d,0004e91e,0004e920	agent	只在 AH（連續段剩餘次數）為 0 時讀取；LODSB 讀入 AL 並使 ESI 前進 1，游標跨呼叫保留在 ESI。三個呼叫者都在 0x4E862/0x4E8B6/0x4E8E8 以第 2 個堆疊參數（精靈標頭）載入 ESI、讀掉兩個 16-bit 寬高後才開始呼叫本函式	
+I:0004e91e:1	named_const	編碼串流格式中直接像素值的上限 0xC0：命令 byte 不大於它是直接像素，大於它是連續段標記；src/ 寫成字面 0xC0	0004e91e,0004e920,0004e922,0004e925	agent	CMP AL,0xC0 後接無號 JA：AL ≤ 0xC0 時 AH 清 0 直接回傳 AL 為像素；AL > 0xC0 進入連續段分支。0xC0 本身屬於直接像素值，與 0xC1 一起界定串流格式的兩種 byte	
+I:0004e927:1	named_const	編碼串流格式中第一個連續段標記值 0xC1：標記 byte 減去它得到這次回傳之後還要重複的次數（0～0x3E）；src/ 寫成字面 0xC1	0004e925,0004e927,0004e92a,0004e916-0004e91c	agent	MOV AH,AL 後 SUB AH,0xC1，AH 成為剩餘重複次數；之後每次呼叫在 0x4E916-0x4E91C 先把 AH 減 1 並沿用 AL，因此一個標記畫出 (標記 − 0xC1) + 1 個像素。0xC1 等於上限 0xC0 加 1，即第一個標記值	
+M:0004e92a:R	array_elem	呼叫者以 ESI 保存的編碼像素串流中，緊接在連續段標記之後的 byte：該連續段要重複的像素值	0004e925-0004e92a,0004e92b	agent	LODSB 讀入 AL 作為這次回傳的像素，ESI 再前進 1；後續呼叫在 AH 不為 0 時不讀串流、直接回傳同一個 AL	
