@@ -1,0 +1,23 @@
+key	class	target	basis	judge	note	range
+S:0001d6d4:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：法術編號，當 0x51AAD 閃光色表三個分量平面的索引	0001d6d2,0001d6d3,0001d6d4,0001d700	agent	兩個 PUSH 後 ESP 為入口 −8，+0xC 得入口 +4；存進 EBX 後在 0x1D700、0x1D715、0x1D72A 當表格索引，函式內不再改寫 EBX	
+I:0001d6d8:0	plain_value	fd2_play_sfx_with_handle 的第 3 個參數：播放次數 1	0001d6d8,0001d6e2	agent	最先推入；依 callee 紀錄第 3 個參數原樣當 AIL_set_sample_loop_count 的次數	
+I:0001d6da:0	named_const	0x53B13（`data_fd2_audio_status_effect_sfx_handle_ptr`）音效庫中的音效索引 0（狀態類法術施放音效）；src/ 寫成字面值 0，沒有具名常數	0001d6da,0001d6dc,0001d6e2	agent	遊戲 ID：fd2_play_sfx_with_handle 的第 2 個參數，依 callee 紀錄是音效庫內的樣本索引；第 1 個參數是 0x53B13 的音效庫指標	
+I:0001d6f1:0	named_const	VGA DAC 色盤索引 0（閃光改色的色盤項目）；src/ 寫成字面值 0，沒有具名常數	0001d6f1,0001d6f3,0001d6f8	agent	outp 的第 2 個參數，寫到 0x3C8 寫入索引埠，選定接下來 0x3C9 三次寫入的色盤項目	
+I:0001d6f3:0	named_const	VGA DAC 寫入索引埠 0x3C8，src/ 寫作字面 0x3C8	0001d6f3,0001d6f8	agent	硬體埠：outp 的第 1 個參數	
+M:0001d700:R	array_elem	`data_fd2_animation_spell_palette_flash_table`（0x51AAD）+0x00 起 R 分量平面的第（法術編號）byte：閃光色 R 分量	0001d700,0001d707,0001d70d	agent	EBX 是法術編號參數；MOVZX 零延伸後以第 2 個參數寫到 0x3C9	
+I:0001d708:0	named_const	VGA DAC 資料埠 0x3C9（這次寫入項目的 R 分量），src/ 寫作字面 0x3C9	0001d708,0001d70d	agent	硬體埠：outp 的第 1 個參數	
+M:0001d715:R	array_elem	`data_fd2_animation_spell_palette_flash_table`（0x51AAD）+0x24 起 G 分量平面的第（法術編號）byte：閃光色 G 分量	0001d715,0001d71c,0001d722	agent	位移 0x51AD1 = 0x51AAD + 0x24；EBX 是法術編號參數，零延伸後以第 2 個參數寫到 0x3C9	
+I:0001d71d:0	named_const	VGA DAC 資料埠 0x3C9（這次寫入項目的 G 分量），src/ 寫作字面 0x3C9	0001d71d,0001d722	agent	硬體埠：outp 的第 1 個參數	
+M:0001d72a:R	array_elem	`data_fd2_animation_spell_palette_flash_table`（0x51AAD）+0x48 起 B 分量平面的第（法術編號）byte：閃光色 B 分量	0001d72a,0001d731,0001d737	agent	位移 0x51AF5 = 0x51AAD + 0x48；EBX 是法術編號參數，零延伸後以第 2 個參數寫到 0x3C9	
+I:0001d732:0	named_const	VGA DAC 資料埠 0x3C9（這次寫入項目的 B 分量），src/ 寫作字面 0x3C9	0001d732,0001d737	agent	硬體埠：outp 的第 1 個參數	
+I:0001d73f:0	plain_value	fd2_wait_n_bios_ticks 的第 1 個參數：等待 1 個 BIOS tick	0001d73f,0001d741	agent	閃光色顯示的時間	
+I:0001d749:0	named_const	VGA DAC 色盤索引 0（恢復成黑色的色盤項目）；src/ 寫成字面值 0，沒有具名常數	0001d749,0001d74b,0001d750	agent	outp 的第 2 個參數，寫到 0x3C8 寫入索引埠	
+I:0001d74b:0	named_const	VGA DAC 寫入索引埠 0x3C8，src/ 寫作字面 0x3C8	0001d74b,0001d750	agent	硬體埠：outp 的第 1 個參數	
+I:0001d758:0	plain_value	色盤項目 0 恢復色的 R 分量 0（黑色）	0001d758,0001d75f	agent	outp 的第 2 個參數，寫到 0x3C9	
+I:0001d75a:0	named_const	VGA DAC 資料埠 0x3C9（這次寫入項目的 R 分量），src/ 寫作字面 0x3C9	0001d75a,0001d75f	agent	硬體埠：outp 的第 1 個參數	
+I:0001d767:0	plain_value	色盤項目 0 恢復色的 G 分量 0（黑色）	0001d767,0001d76e	agent	outp 的第 2 個參數，寫到 0x3C9	
+I:0001d769:0	named_const	VGA DAC 資料埠 0x3C9（這次寫入項目的 G 分量），src/ 寫作字面 0x3C9	0001d769,0001d76e	agent	硬體埠：outp 的第 1 個參數	
+I:0001d776:0	plain_value	色盤項目 0 恢復色的 B 分量 0（黑色）	0001d776,0001d77d	agent	outp 的第 2 個參數，寫到 0x3C9	
+I:0001d778:0	named_const	VGA DAC 資料埠 0x3C9（這次寫入項目的 B 分量），src/ 寫作字面 0x3C9	0001d778,0001d77d	agent	硬體埠：outp 的第 1 個參數	
+I:0001d785:0	plain_value	fd2_wait_n_bios_ticks 的第 1 個參數：等待 1 個 BIOS tick	0001d785,0001d787	agent	恢復黑色後的間隔時間	
+I:0001d790:1	named_const	閃光次數 4；src/ 寫成字面值 4，沒有具名常數	0001d6ea,0001d78f,0001d790,0001d793	agent	迴圈計數 ESI 從 0 起、每輪 INC，有號 JL 小於 4 時回到 0x1D6F1；決定閃光效果的總次數，屬遊戲表現規則數值	
