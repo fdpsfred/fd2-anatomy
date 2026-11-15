@@ -1,0 +1,8 @@
+key	class	target	basis	judge	note	range
+S:00033f82:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標格的 y 座標	00033f78,00033f7d,00033f82,00033f8a	agent	__CHK 以 RET 4 清掉 PUSH 0x18，指令前 ESP 為入口，+0xC 即第 3 個參數；先推入，成為 fd2_pan_cursor_to_tile_animated 的第 2 個參數（目標格 world Y）	
+S:00033f86:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目標格的 x 座標	00033f82,00033f86,00033f8a	agent	指令前 ESP 為入口 −4，+0xC 得入口 +8；後推入，成為 fd2_pan_cursor_to_tile_animated 的第 1 個參數（目標格 world X）	
+S:00033f92:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標格的 y 座標	00033f8f,00033f92,00033fa6	agent	ADD ESP,8 後 ESP 回到入口，+0xC 即第 3 個參數；第一個推入，成為 fd2_animate_warp_teleport_char 的第 5 個參數（動畫所在格 y）	
+S:00033f96:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目標格的 x 座標	00033f92,00033f96,00033fa6	agent	指令前 ESP 為入口 −4，+0xC 得入口 +8；成為 fd2_animate_warp_teleport_char 的第 4 個參數（動畫所在格 x）	
+S:00033f9a:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標格的 y 座標	00033f96,00033f9a,00033fa6	agent	指令前 ESP 為入口 −8，+0x14 得入口 +0xC；成為 fd2_animate_warp_teleport_char 的第 3 個參數（寫入 runtime_char +0x01 pos_y 的新 y），與第 5 個參數同值	
+S:00033f9e:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目標格的 x 座標	00033f9a,00033f9e,00033fa6	agent	指令前 ESP 為入口 −0xC，+0x14 得入口 +8；成為 fd2_animate_warp_teleport_char 的第 2 個參數（寫入 runtime_char +0x00 pos_x 的新 x），與第 4 個參數同值	
+S:00033fa2:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：要傳送的角色在 runtime_char 陣列中的索引	00033f9e,00033fa2,00033fa6	agent	指令前 ESP 為入口 −0x10，+0x14 得入口 +4；最後推入，成為 fd2_animate_warp_teleport_char 的第 1 個參數（runtime_char 陣列索引，×0x50 取得角色）	
