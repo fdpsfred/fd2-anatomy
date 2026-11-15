@@ -1,0 +1,2 @@
+key	class	target	basis	judge	note	range
+I:0001a7fb:1	plain_value	與 0 比較的 byte 旗標 `data_fd2_ui_game_speed_flag`（遊戲速度，0 為慢速、非 0 為快速），值 0	0001a7fb,0001a802	agent	旗標為 0 時 JZ 跳到 RET，不釋放；非 0 時把 `data_fd2_audio_speed_mode_attack_sfx_bank_buf_ptr` 推入並呼叫 free。0 是布林旗標的零比較，原始碼寫成 `!= 0`	
