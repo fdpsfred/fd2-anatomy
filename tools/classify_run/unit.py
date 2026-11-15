@@ -2,7 +2,7 @@
 
     python tools/classify_run/unit.py todo   --unit U --members F1,F2,...
     python tools/classify_run/unit.py check  --unit U --members F1,F2,...
-    python tools/classify_run/unit.py commit --unit U --members F1,F2,... --n n --total N --summary TEXT
+    python tools/classify_run/unit.py commit --unit U --members F1,F2,... --n n --total N --summary TEXT [--redo]
     python tools/classify_run/unit.py done
 
 The workflow of stage 1 hands one unit (a function or a group, tools/worklist/) to one judge. This
@@ -16,7 +16,9 @@ changes a record:
   of other units in the working tree never take part), plus completeness of the unit: every member
   has its function-level judgment, and a classification record when it has a key to judge;
 - commit: check, then commit exactly the members' record files under a lock shared by every judge
-  (several judges commit into one working tree), with the trailer "Classify-Unit: <unit>";
+  (several judges commit into one working tree), with the trailer "Classify-Unit: <unit>"; --redo
+  commits a unit already committed once more after its records were reviewed (no commit when the
+  review kept every record);
 - done: the units already committed (their trailers in the history of HEAD).
 
 Each run of todo / check empties workspace/classify_run/<unit>/ and collects afresh through
@@ -208,7 +210,9 @@ def commit_lock(path: Path, wait: float = LOCK_WAIT):
 
 
 def cmd_commit(unit: str, members: list[str], n: int, total: int, summary: str, repo: Path, work: Path,
-               fx=None) -> int:
+               fx=None, redo: bool = False) -> int:
+    """redo: the unit is already committed and its records were reviewed against the class
+    definitions; commit them again (a review that keeps every record makes no commit)."""
     records = repo / RECORDS_REL
     if not summary.strip() or "\n" in summary:
         raise SystemExit("--summary must be one non-empty line")
@@ -221,14 +225,21 @@ def cmd_commit(unit: str, members: list[str], n: int, total: int, summary: str, 
         print("not committed: the check failed")
         return 1
     paths = [p.relative_to(repo).as_posix() for f in members for p in member_files(records, f) if p.is_file()]
-    msg = (f"rebuild_info/records: 第 1 階段全集逐筆歸類 {n}/{total}——{unit}"
+    msg = (f"rebuild_info/records: 第 1 階段全集逐筆歸類 {n}/{total}{'（依類別定義重看）' if redo else ''}——{unit}"
            f"（{len(members)} 個函式、{counts['records']} 筆紀錄、待決 {counts['pending']} 筆）：{summary.strip()}\n\n"
            f"{TRAILER}: {unit}\n{ATTRIBUTION}\n")
     with commit_lock(work / "commit.lock"):
-        if unit in committed_units(repo):
+        if redo and unit not in committed_units(repo):
+            print(f"{unit} is not committed yet: --redo is only for a committed unit")
+            return 1
+        if not redo and unit in committed_units(repo):
             print(f"{unit} is already committed")
             return 1
         git(repo, "add", "--", *paths)
+        if redo and not git(repo, "status", "--porcelain", "--", *paths).stdout.strip():
+            head = git(repo, "rev-parse", "--short", "HEAD").stdout.strip()
+            print(f"unchanged: the review of {unit} kept every record, nothing to commit (HEAD {head})")
+            return 0
         r = subprocess.run(["git", "-C", str(repo), "commit", "-q", "-F", "-", "--", *paths], input=msg,
                            capture_output=True, text=True, encoding="utf-8")
         if r.returncode:
@@ -264,6 +275,7 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--n", type=int)
     ap.add_argument("--total", type=int)
     ap.add_argument("--summary", default="")
+    ap.add_argument("--redo", action="store_true", help="commit a reviewed unit that is already committed")
     ap.add_argument("--repo", type=Path, default=REPO, help="repository holding rebuild_info/records/ (tests)")
     ap.add_argument("--work", type=Path, default=WORK, help="working directory inside workspace/ (tests)")
     a = ap.parse_args(argv)
@@ -284,7 +296,7 @@ def main(argv: list[str]) -> int:
         return cmd_check(a.unit, members, records, work)[0]
     if a.n is None or a.total is None:
         ap.error("commit needs --n and --total")
-    return cmd_commit(a.unit, members, a.n, a.total, a.summary, repo, work)
+    return cmd_commit(a.unit, members, a.n, a.total, a.summary, repo, work, redo=a.redo)
 
 
 if __name__ == "__main__":

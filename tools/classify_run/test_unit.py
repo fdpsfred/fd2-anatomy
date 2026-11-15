@@ -212,6 +212,68 @@ class UnitTest(unittest.TestCase):
         self.assertIn("already committed", out)
         self.assertEqual(git(repo, "rev-parse", "HEAD"), head)
 
+    def edit_note(self, repo: Path):
+        """Changes the note of the first record of the leaf (what a judge does on a review)."""
+        p = repo / U.RECORDS_REL / "classify" / f"{LEAF}.tsv"
+        lines = p.read_text(encoding="utf-8").split("\n")
+        cols = lines[1].split("\t")
+        cols[U.rollcall.CLASSIFY_COLS.index("note")] += "（重看）"
+        lines[1] = "\t".join(cols)
+        p.write_text("\n".join(lines), encoding="utf-8")
+
+    def test_redo_commit(self):
+        """A committed unit is committed again with --redo: the message says it is a review, the trailer
+        is the same and the unit is listed once."""
+        repo = self.scratch_repo("repo_redo")
+        rc, out = quiet(U.cmd_commit, LEAF, [LEAF], 3, 517, "第一次", repo, WORK, self.fx)
+        self.assertEqual(rc, 0, out)
+        first = git(repo, "rev-parse", "HEAD")
+        self.edit_note(repo)
+        rc, out = quiet(U.cmd_commit, LEAF, [LEAF], 3, 517, "重看摘要", repo, WORK, self.fx, redo=True)
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(git(repo, "rev-parse", "HEAD~1"), first)
+        files = git(repo, "show", "--name-only", "--format=", "HEAD").split()
+        self.assertEqual(files, [f"rebuild_info/records/classify/{LEAF}.tsv"])
+        msg = git(repo, "log", "-1", "--format=%B")
+        self.assertIn(f"第 1 階段全集逐筆歸類 3/517（依類別定義重看）——{LEAF}（1 個函式、3 筆紀錄、待決 0 筆）：重看摘要", msg)
+        self.assertIn(f"\n{U.TRAILER}: {LEAF}\n", msg)
+        self.assertEqual(U.committed_units(repo), [LEAF])
+        self.assertEqual(git(repo, "status", "--porcelain", "--", "rebuild_info"), "")
+
+    def test_redo_unchanged_is_not_a_failure(self):
+        """A review that keeps every record ends normally without a commit (through the command line)."""
+        repo = self.scratch_repo("repo_redo_same")
+        rc, out = quiet(U.cmd_commit, LEAF, [LEAF], 1, 2, "第一次", repo, WORK, self.fx)
+        self.assertEqual(rc, 0, out)
+        head = git(repo, "rev-parse", "HEAD")
+        r = subprocess.run([sys.executable, str(HERE / "unit.py"), "commit", "--redo", "--unit", LEAF,
+                            "--members", LEAF, "--n", "1", "--total", "2", "--summary", "全部維持",
+                            "--repo", str(repo), "--work", str(WORK / "redo_same")],
+                           capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("unchanged", r.stdout)
+        self.assertEqual(git(repo, "rev-parse", "HEAD"), head)
+
+    def test_redo_of_an_uncommitted_unit_is_refused(self):
+        repo = self.scratch_repo("repo_redo_new")
+        head = git(repo, "rev-parse", "HEAD")
+        rc, out = quiet(U.cmd_commit, LEAF, [LEAF], 1, 2, "x", repo, WORK, self.fx, redo=True)
+        self.assertEqual(rc, 1)
+        self.assertIn("not committed yet", out)
+        self.assertEqual(git(repo, "rev-parse", "HEAD"), head)
+        self.assertEqual(U.committed_units(repo), [])
+
+    def test_redo_refused_when_check_fails(self):
+        repo = self.scratch_repo("repo_redo_fail")
+        rc, out = quiet(U.cmd_commit, LEAF, [LEAF], 1, 2, "第一次", repo, WORK, self.fx)
+        self.assertEqual(rc, 0, out)
+        head = git(repo, "rev-parse", "HEAD")
+        (repo / U.RECORDS_REL / "functions" / f"{LEAF}.md").unlink()
+        rc, out = quiet(U.cmd_commit, LEAF, [LEAF], 1, 2, "x", repo, WORK, self.fx, redo=True)
+        self.assertEqual(rc, 1)
+        self.assertIn("not committed", out)
+        self.assertEqual(git(repo, "rev-parse", "HEAD"), head)
+
     def test_commit_refused_when_check_fails(self):
         repo = self.scratch_repo("repo_fail")
         (repo / U.RECORDS_REL / "functions" / f"{LEAF}.md").unlink()

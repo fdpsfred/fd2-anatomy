@@ -9,6 +9,8 @@ export const meta = {
 }
 
 // args: { plan: 'workspace/classify_run/plan/units.wf.js', concurrency: 6, limit: <units to dispatch this run, optional>,
+//         redo: <optional committed units to review against the class definitions: dispatched first, again, with
+//                the review prompt; a unit waits until every redo unit among its callees has been reviewed>,
 //         dry: <optional test mode, no agent is spawned: { ghidra_down: [unit], partial: [unit], fail: [unit] } make
 //               those units answer ghidra_down / partial once, or failed always; every other unit answers done> }
 const data = await workflow({ scriptPath: args.plan })
@@ -18,6 +20,13 @@ const LIMIT = args.limit || Infinity
 const WL = data.worklist
 const units = data.units
 const done = new Set(data.done)
+const REDO = new Set(args.redo || [])
+for (const r of REDO) {
+  if (!units.some(u => u.unit === r)) throw new Error(`redo: ${r} is not a unit of the plan`)
+  if (!done.has(r)) throw new Error(`redo: ${r} is not committed yet`)
+}
+const redoPending = new Set(REDO)
+const dispatchOrder = []
 const failed = new Map()
 const started = new Set()
 const running = new Map()
@@ -49,8 +58,10 @@ const SCHEMA = {
     records: { type: 'integer', description: '單位的逐筆歸類筆數' },
     pending: { type: 'integer', description: '待決（needs_callee、needs_review）筆數' },
     message: { type: 'string', description: '一段繁中說明：做了什麼、待決的原因、或失敗／中斷的原因' },
+    followups: { type: 'array', items: { type: 'string' },
+      description: '要交給後續階段的發現，每項一句繁中並寫明函式與 asm 位址（例如 src/ 的註解、命名或寫法與 asm 不符，callee 的紀錄與 asm 矛盾）；沒有就空陣列' },
   },
-  required: ['status', 'commit', 'members_done', 'records', 'pending', 'message'],
+  required: ['status', 'commit', 'members_done', 'records', 'pending', 'message', 'followups'],
 }
 
 const RESTART_SCHEMA = {
@@ -66,12 +77,15 @@ const RESTART_PROMPT = `FD2 逆向工程專案的全集逐筆歸類 workflow 中
 3. 不要修改 Ghidra 的任何東西、不要存檔、不要動 repo 的任何檔案、不要執行 git。
 4. 回傳 ok（Ghidra 是否已能服務 FD2.LE）、restarted（是否真的重啟了）與一句繁中說明。重啟失敗就回傳 ok=false 並說明卡在哪一步。`
 
-function prompt(u, attempt) {
+function prompt(u, attempt, redo) {
   const csv = u.members.join(',')
   const deps = u.deps.length ? u.deps.map(d => '`' + d + '`').join('、') : '（無）'
+  const task = redo
+    ? `\n\n**這次是重看**：這個單位已經 commit 過，成員的紀錄檔都已存在，但寫在目前的類別定義之前。你的工作是依 rebuild_info/records/_index.md 的類別定義，逐筆對照 asm 重看成員的每一筆逐筆歸類（class、target、basis、note、range）與函式層級判斷，不符合定義或與 asm 不符的就修正，正確的照原樣保留；不要只為了換說法而改動內容正確的紀錄。下面「做法」的規則同樣適用於修正後的內容。`
+    : ''
   return `你是 FD2 逆向工程專案第 1 階段「全集逐筆歸類」的判斷者（定義見 GLOSSARY.md「判斷與紀錄」），負責處理單位 \`${u.unit}\`（處理順序 ${u.n}/${N}，層級 ${u.level}，第 ${attempt + 1} 次派工）。
 成員 ${u.members.length} 個函式：${u.members.map(m => '`' + m + '`').join('、')}。
-這個單位等待的 callee 單位（全部已 commit）：${deps}。
+這個單位等待的 callee 單位（全部已 commit）：${deps}。${task}
 
 ## 規則
 
@@ -86,7 +100,7 @@ function prompt(u, attempt) {
 
 1. rebuild_info/records/_index.md 的「共通規則」與「classify/<函式>.tsv」「functions/<函式>.md」兩節：欄位、封閉的類別清單與每個類別的定義（依定義決定每筆的類別）、函式層級判斷的固定格式。
 2. GLOSSARY.md「判斷與紀錄」，以及「手寫組語函式」「時序敏感函式」的定義；「計算類函式」的定義在 records/_index.md。
-3. 寫法範例：rebuild_info/records/classify/fd2_debug_print_ans_and_length.tsv 與 rebuild_info/records/functions/fd2_debug_print_ans_and_length.md。紀錄內容用繁體中文、中性寫法，識別字照原文。
+3. 寫法範例：rebuild_info/records/classify/fd2_debug_print_ans_and_length.tsv 與 rebuild_info/records/functions/fd2_debug_print_ans_and_length.md（類別一律以第 1 點的定義為準）。紀錄內容用繁體中文、中性寫法，識別字照原文。
 4. 證據工作清單 ${WL}/units/${u.unit}.tsv（單位的每個 key 一列：指令、框架位移、立即數使用點、位址來源；欄位意義見 tools/worklist/_index.md「輸出」，需要時查 tools/frame/_index.md「輸出」與 tools/evidence/_index.md「立即數」「位址來源」）與上下文 ${WL}/units/${u.unit}.txt（呼叫邊、間接呼叫候選、片段的進入者與 ESP、離開本體與跳進本體的邊、立即數主體的延伸路徑）。這些只是證據：延伸路徑沒有以 asm 驗證，每一步都要自己看 asm。
 5. 執行 \`python tools/classify_run/unit.py todo --unit ${u.unit} --members ${csv}\`（約 30 秒）：workspace/classify_run/${u.unit}/todo.tsv 是需要紀錄的每個 key（工作清單中其餘的 key 是封閉事實，絕對不能寫進紀錄），copies.tsv 是每條必須被引用的堆疊位址複製。
 6. 每個被成員呼叫的遊戲函式（直接呼叫、間接呼叫的候選）的 rebuild_info/records/functions/<callee>.md，取得參數與回傳值的意義；需要時讀它的 classify/<callee>.tsv。src/ 中成員的對應程式碼可以參考（以函式名 grep），但每筆依據都必須是 asm 指令位址。
@@ -108,9 +122,14 @@ function prompt(u, attempt) {
 
 ## 完成
 
-- 全部成員寫完、check 零失敗後執行：
+${redo
+  ? `- 全部成員重看完、check 零失敗後執行：
+  \`python tools/classify_run/unit.py commit --redo --unit ${u.unit} --members ${csv} --n ${u.n} --total ${N} --summary "<一行繁中摘要：依定義修正了哪些歸類，或全部維持>"\`
+- 成功就回傳 status=done、commit hash、紀錄筆數與待決筆數；紀錄全部維持時 unit.py 印出 unchanged、不產生 commit，這也是完成，回傳 status=done、commit 為空字串，並在 message 說明逐筆重看的結論。`
+  : `- 全部成員寫完、check 零失敗後執行：
   \`python tools/classify_run/unit.py commit --unit ${u.unit} --members ${csv} --n ${u.n} --total ${N} --summary "<一行繁中摘要：這個單位在做什麼、值得注意的歸類或待決>"\`
-- 成功就回傳 status=done、commit hash、紀錄筆數與待決筆數。
+- 成功就回傳 status=done、commit hash、紀錄筆數與待決筆數。`}
+- 工作中發現要交給後續階段的事（例如 src/ 的註解、命名或寫法與 asm 不符，callee 的紀錄與 asm 矛盾）列在 followups，每項寫明函式與 asm 位址；沒有就空陣列。
 - 工作量太大、必須在完成前停止時：保留已寫的檔，回傳 status=partial 並在 members_done 列出已完成的成員。其他無法解決的問題回傳 status=failed 並說明。`
 }
 
@@ -140,16 +159,17 @@ async function dryJudge(u) {
   const k = (dryCalls.get(u.unit) || 0) + 1
   dryCalls.set(u.unit, k)
   await Promise.resolve()                          // let the other running units interleave
-  const base = { commit: '', members_done: [], records: 0, pending: 0, message: 'dry' }
+  const base = { commit: '', members_done: [], records: 0, pending: 0, message: 'dry', followups: [] }
   if ((DRY.fail || []).includes(u.unit)) return { ...base, status: 'failed' }
   if ((DRY.ghidra_down || []).includes(u.unit) && k === 1) return { ...base, status: 'ghidra_down' }
   if ((DRY.partial || []).includes(u.unit) && k === 1) return { ...base, status: 'partial' }
-  for (const d of u.deps) if (!done.has(d)) throw new Error(`dry: ${u.unit} ran before its callee unit ${d}`)
+  for (const d of u.deps) if (!calleeDone(d)) throw new Error(`dry: ${u.unit} ran before its callee unit ${d}`)
   dryOrder.push(u.unit)
   return { ...base, status: 'done', commit: 'dry', members_done: u.members }
 }
 
 async function runUnit(u) {
+  const redo = redoPending.has(u.unit)
   let attempt = 0, failures = 0, ghidraDowns = 0, partials = 0
   while (true) {
     if (stopAll) return
@@ -159,14 +179,20 @@ async function runUnit(u) {
     let r = null
     try {
       r = DRY ? await dryJudge(u)
-        : await agent(prompt(u, attempt), { label: `${u.n}/${N} ${u.unit}`, phase: 'Classify', schema: SCHEMA })
+        : await agent(prompt(u, attempt, redo), { label: `${redo ? '重看 ' : ''}${u.n}/${N} ${u.unit}`, phase: 'Classify', schema: SCHEMA })
     } catch (e) { r = null }
     attempt++
     if (r && r.status === 'done') {
-      done.add(u.unit)
-      completed++
-      results.push({ n: u.n, unit: u.unit, commit: r.commit, records: r.records, pending: r.pending, message: r.message })
-      log(`${completed}/${N} ${u.unit} 已 commit ${r.commit}（${r.records} 筆，待決 ${r.pending}）`)
+      results.push({ n: u.n, unit: u.unit, redo, commit: r.commit, records: r.records, pending: r.pending,
+        message: r.message, followups: r.followups || [] })
+      if (redo) {
+        redoPending.delete(u.unit)
+        log(`重看 ${u.unit} 完成：${r.commit ? '已 commit ' + r.commit : '紀錄全部維持，沒有 commit'}（${r.records} 筆，待決 ${r.pending}）`)
+      } else {
+        done.add(u.unit)
+        completed++
+        log(`${completed}/${N} ${u.unit} 已 commit ${r.commit}（${r.records} 筆，待決 ${r.pending}）`)
+      }
       return
     }
     if (r && r.status === 'ghidra_down') {
@@ -186,18 +212,26 @@ async function runUnit(u) {
   log(`${u.unit} 放棄：${failed.get(u.unit)}`)
 }
 
+// a callee unit is finished when it is committed and, if it is to be reviewed, the review is done
+function calleeDone(d) {
+  return done.has(d) && !redoPending.has(d)
+}
+
 function ready(u) {
-  return !done.has(u.unit) && !failed.has(u.unit) && !started.has(u.unit) && u.deps.every(d => done.has(d))
+  return (!done.has(u.unit) || redoPending.has(u.unit)) && !failed.has(u.unit) && !started.has(u.unit)
+    && u.deps.every(calleeDone)
 }
 
 phase('Classify')
-log(`單位 ${N} 個，已 commit ${done.size} 個；同時 ${CAP} 個判斷者${LIMIT === Infinity ? '' : `，這次最多派 ${LIMIT} 個單位`}`)
+log(`單位 ${N} 個，已 commit ${done.size} 個；同時 ${CAP} 個判斷者${REDO.size ? `；重看 ${REDO.size} 個已 commit 的單位` : ''}${LIMIT === Infinity ? '' : `，這次最多派 ${LIMIT} 個單位`}`)
 while (true) {
   if (!stopAll) {
-    const cand = units.filter(ready).sort((a, b) => height.get(b.unit) - height.get(a.unit) || a.n - b.n)
+    const cand = units.filter(ready).sort((a, b) => redoPending.has(b.unit) - redoPending.has(a.unit)
+      || height.get(b.unit) - height.get(a.unit) || a.n - b.n)
     for (const u of cand) {
       if (running.size >= CAP || dispatched >= LIMIT) break
       started.add(u.unit)
+      dispatchOrder.push(u.unit)
       dispatched++
       running.set(u.unit, runUnit(u).finally(() => running.delete(u.unit)))
       maxRunning = Math.max(maxRunning, running.size)
@@ -208,19 +242,25 @@ while (true) {
 }
 
 const blocked = units.filter(u => !done.has(u.unit) && !failed.has(u.unit)).map(u => u.unit)
-log(`結束：已 commit ${completed}/${N}，這次完成 ${results.length}，放棄 ${failed.size}，未派 ${blocked.length}${stopAll ? '；' + stopAll : ''}`)
+const redoLeft = [...redoPending].filter(x => !failed.has(x))
+const redone = results.filter(r => r.redo).map(r => r.unit)
+log(`結束：已 commit ${completed}/${N}，這次完成 ${results.length - redone.length}${REDO.size ? `，重看完成 ${redone.length}/${REDO.size}` : ''}，放棄 ${failed.size}，未派 ${blocked.length}${redoLeft.length ? `，未重看 ${redoLeft.length}` : ''}${stopAll ? '；' + stopAll : ''}`)
 if (DRY) {
   const pos = new Map(dryOrder.map((x, i) => [x, i]))
   const violations = units.filter(u => pos.has(u.unit))
-    .flatMap(u => u.deps.filter(d => !data.done.includes(d) && !(pos.get(d) < pos.get(u.unit))).map(d => `${u.unit} before ${d}`))
-  return { dry: true, completed, total: N, maxRunning, dispatched, order: dryOrder.length, violations,
+    .flatMap(u => u.deps.filter(d => !(data.done.includes(d) && !REDO.has(d)) && !(pos.get(d) < pos.get(u.unit)))
+      .map(d => `${u.unit} before ${d}`))
+  return { dry: true, completed, total: N, maxRunning, dispatched, order: dryOrder.length, violations, restarts: restartGen,
+    dispatch_head: dispatchOrder.slice(0, REDO.size), redone, redo_not_done: redoLeft,
     calls: Object.fromEntries([...dryCalls].filter(([, k]) => k > 1)),
     failed: [...failed].map(([unit, why]) => ({ unit, why })),
-    not_started: units.filter(u => !done.has(u.unit) && !failed.has(u.unit)).map(u => u.unit) }
+    not_started: blocked }
 }
 return {
   completed, total: N, stopped: stopAll,
   results,
+  followups: results.flatMap(r => r.followups.map(f => ({ unit: r.unit, followup: f }))),
   failed: [...failed].map(([unit, why]) => ({ unit, why })),
   not_started: blocked,
+  redo_not_done: redoLeft,
 }
