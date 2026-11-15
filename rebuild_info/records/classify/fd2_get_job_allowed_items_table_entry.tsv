@@ -1,0 +1,3 @@
+key	class	target	basis	judge	note	range
+S:0004e541:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：職業編號（`runtime_char` +0x20 `job_id`），`data_fd2_battle_job_allowed_items_table` 的列索引	0004e53e,0004e53f,0004e541	agent	PUSH EBP、MOV EBP,ESP 後 [EBP+8] 即入口 +4；唯一呼叫者 fd2_check_job_can_equip_item 在 0001c1e2 以 MOVZX 讀 `runtime_char` +0x20 後 0001c1e7 PUSH、0001c1e8 CALL、0001c1ed ADD ESP,4 清除；讀入 EAX 後乘 7	
+I:0004e544:1	stride_part	可裝備道具類別表每列 7 byte 的乘數（`data_fd2_battle_job_allowed_items_table` 的列寬）	0004e544,0004e549,0004e54b,0004e551	agent	MOV EDX,0x7 後 MUL EDX 把職業編號換成 byte 位移，再加上表起點 0x6188A（`data_fd2_battle_job_allowed_items_table`）得到該列位址；MUL 是無號乘法，只用 EAX 低 32 bit，EDX 的高位結果被隨後的 LEA 覆寫	
