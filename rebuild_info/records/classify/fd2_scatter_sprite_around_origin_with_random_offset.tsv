@@ -1,0 +1,40 @@
+key	class	target	basis	judge	note	range
+I:00021dc8:1	plain_value	取亂數百分比的解析度 64：亂數 % 0x40 得 0～63，乘半徑上限後再除以 0x40，src/ 寫成字面值 0x40	00021dc1,00021dc6,00021dc8,00021dd0,00021dd2,00021ddc,00021dde	agent	EBX=0x40 同時當 0x21DD0 取餘數與 0x21DDC 除法的除數，半徑 = (rng%64)*參數1/64 − 1；是公式中的比例係數，不等於陣列或結構長度	
+I:00021dcd:1	compiler_idiom	IDIV 前的 SAR EDX,31 符號擴展	00021dc6,00021dcd,00021dd0	agent	EDX 由 EAX 複製後右移 31 得到 EDX:EAX 的高位，供 0x21DD0 的 IDIV EBX	
+S:00021dd2:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：散布半徑上限	00021dbc-00021dbe,00021dd2,00021dd7,00021ddc,00021dde	agent	兩次 PUSH 與 SUB ESP,0x24 後 ESP 為入口 −0x2C（__CHK 已彈出 0x38），+0x30 得 +4；乘上 rng%64 再除以 64 減 1 得散布半徑	
+I:00021dd9:1	compiler_idiom	IDIV 前的 SAR EDX,31 符號擴展	00021dd7,00021dd9,00021ddc	agent	EAX 是 (rng%64)*參數1 的乘積，EDX 右移 31 得高位，供 0x21DDC 的 IDIV EBX（除數 0x40）	
+S:00021ddf:W	local_var	框架 −0x14（int）：散布半徑 (rng%64)*上限/64 − 1	00021ddc,00021dde,00021ddf,00021e21	agent	ESP 為入口 −0x2C，+0x18 得 −0x14；0x21E21 時 ESP 同為 −0x2C，FILD [ESP+0x18] 讀回同一槽轉成浮點，對應 src/ 的 radius	
+I:00021dea:1	plain_value	整圈角度 360（度）：亂數 % 0x168 得 0～359 度，src/ 寫成字面值 0x168	00021de3,00021de8,00021dea,00021df2,00021df4	agent	EBX=0x168 當 0x21DF2 IDIV 的除數，只用餘數 EDX 當角度（度），之後乘 0x501F8 的度轉弧度係數；是單位換算的整圈度數	
+I:00021def:1	compiler_idiom	IDIV 前的 SAR EDX,31 符號擴展	00021de8,00021def,00021df2	agent	EDX 由第 2 次亂數 EAX 複製後右移 31，供 0x21DF2 的 IDIV EBX	
+S:00021df4:W	local_var	框架 −0x10（int）：散布角度（度，0～359）	00021df2,00021df4,00021df8	agent	ESP 為入口 −0x2C，+0x1C 得 −0x10；寫入 rng%360 後立即 FILD 讀回轉成浮點，對應 src/ 的 angle_deg	
+S:00021df8:R	local_var	框架 −0x10（int）：散布角度（度，0～359）	00021df4,00021df8,00021dfc	agent	FILD 讀回 0x21DF4 寫入的角度，乘 0x501F8 的度轉弧度係數 0.0174532	
+S:00021e02:W	local_var	框架 −0x2C 起 8 byte（double）：散布角度的弧度值	00021df8,00021dfc,00021e02,00021e05,00021e09,00021e4f,00021e53	agent	ESP 為入口 −0x2C，FSTP double [ESP] 寫入 −0x2C～−0x25；之後兩次各以兩條 PUSH 推入當 cos 與 sin 的 double 參數，對應 src/ 的 angle_rad	
+S:00021e05:R	local_var	框架 −0x2C 起 8 byte（double）角度弧度值的高 4 byte（框架 −0x28）	00021e02,00021e05,00021e09,00021e0d	agent	ESP 為入口 −0x2C，+4 得 −0x28；先推高 4 byte 再推低 4 byte，組成 cos（0x3C885）的 double 參數	
+S:00021e09:R	local_var	框架 −0x2C 起 8 byte（double）角度弧度值的低 4 byte（框架 −0x2C）	00021e05,00021e09,00021e0d	agent	第一個 PUSH 後 ESP 為入口 −0x30，+4 得 −0x2C；推入後 ESP 為 −0x34，cos 的參數佔 −0x34～−0x2D	
+S:00021e12:W	spill	框架 −0x1C（cos 回傳 double 的低 4 byte，EAX）	00021e0d,00021e12,00021e16,00021e1a	agent	CALL 後 ESP 為入口 −0x34，+0x18 得 −0x1C；cos 以 EDX:EAX 回傳 double，先寫到堆疊再 FLD 載入 FPU，src/ 沒有對應變數	
+S:00021e16:W	spill	框架 −0x18（cos 回傳 double 的高 4 byte，EDX）	00021e0d,00021e16,00021e1a	agent	ESP 為入口 −0x34，+0x1C 得 −0x18；與 0x21E12 合成 −0x1C 起的 double	
+S:00021e1a:R	spill	框架 −0x1C 起 8 byte（double）：cos 回傳值	00021e12,00021e16,00021e1a	agent	ESP 為入口 −0x34，+0x18 得 −0x1C；FLD 把 cos 結果載入 FPU，接著 0x21E1E 清掉 cos 的 8 byte 參數	
+S:00021e21:R	local_var	框架 −0x14（int）：散布半徑	00021ddf,00021e1e,00021e21,00021e25	agent	ADD ESP,8 後 ESP 為入口 −0x2C，+0x18 得 −0x14；FILD 讀 0x21DDF 寫入的半徑轉成浮點	
+S:00021e25:W	spill	框架 −0x24 起 8 byte（double）：散布半徑的浮點值	00021e21,00021e25,00021e29,00021e6b	agent	ESP 為入口 −0x2C，+8 得 −0x24；(double)半徑存到堆疊後在 0x21E29（乘 cos）與 0x21E6B（乘 sin）兩次讀回，src/ 只有轉型、沒有對應變數	
+S:00021e29:R	spill	框架 −0x24 起 8 byte（double）：散布半徑的浮點值	00021e25,00021e29	agent	ESP 為入口 −0x2C，+8 得 −0x24；FMUL 算 cos(角度)×半徑	
+S:00021e2d:R	stack_param	第 6 個堆疊參數（入口 ESP +0x18）：散布中心 X	00021e2d,00021e31,00021e33,00021e38	agent	ESP 為入口 −0x2C，+0x44 得 +0x18；FILD 後 FADDP 加上 cos×半徑，經 __CHP 截斷成整數當精靈 X	
+S:00021e38:W	spill	框架 −0xC（int）：截斷後的精靈 X	00021e33,00021e38,00021e3c	agent	ESP 為入口 −0x2C，+0x20 得 −0xC；__CHP 設截斷模式後 FISTP 存整數，立即讀回 EAX，src/ 沒有對應變數	
+S:00021e3c:R	spill	框架 −0xC（int）：截斷後的精靈 X	00021e38,00021e3c,00021e4b	agent	讀回 0x21E38 的整數，低 16 bit 寫進 X 陣列	
+S:00021e40:R	stack_param	第 2 個堆疊參數（入口 ESP +8）的低 byte：要寫入的精靈槽索引	00021e40,00021e45,00021e4b,00021e8c,00021ea8	agent	ESP 為入口 −0x2C，+0x34 得 +8；MOVZX 只取低 byte，ESI 與複製出的 EBX 分別當三個陣列的索引（EBX 在 0x21E97 被除數覆寫前用於 X、Y 陣列）	
+S:00021e47:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：精靈 X 座標陣列（int16）的位址	00021e47,00021e4b	agent	ESP 為入口 −0x2C，+0x38 得 +0xC；當 0x21E4B 寫入的基底	
+M:00021e4b:W	array_elem	參數 3 指向的 int16 精靈 X 座標陣列的第 index 項（index 為參數 2 低 byte）	00021e3c,00021e40-00021e4b	agent	[EDX+EBX*2]，EDX=參數 3、EBX=參數 2 低 byte，寫入截斷後 X 的低 16 bit；呼叫者以框架內 50 項 short 陣列的位址傳入	
+S:00021e4f:R	local_var	框架 −0x2C 起 8 byte（double）角度弧度值的高 4 byte（框架 −0x28）	00021e02,00021e4f,00021e53,00021e57	agent	ESP 為入口 −0x2C，+4 得 −0x28；與 0x21E53 組成 sin（0x3C898）的 double 參數	
+S:00021e53:R	local_var	框架 −0x2C 起 8 byte（double）角度弧度值的低 4 byte（框架 −0x2C）	00021e4f,00021e53,00021e57	agent	第一個 PUSH 後 ESP 為入口 −0x30，+4 得 −0x2C	
+S:00021e5c:W	spill	框架 −0x1C（sin 回傳 double 的低 4 byte，EAX）	00021e57,00021e5c,00021e64	agent	CALL 後 ESP 為入口 −0x34，+0x18 得 −0x1C；sin 以 EDX:EAX 回傳，存到堆疊再 FLD，src/ 沒有對應變數	
+S:00021e60:W	spill	框架 −0x18（sin 回傳 double 的高 4 byte，EDX）	00021e57,00021e60,00021e64	agent	ESP 為入口 −0x34，+0x1C 得 −0x18	
+S:00021e64:R	spill	框架 −0x1C 起 8 byte（double）：sin 回傳值	00021e5c,00021e60,00021e64	agent	ESP 為入口 −0x34，+0x18 得 −0x1C；FLD 載入後 0x21E68 清掉 sin 的參數	
+S:00021e6b:R	spill	框架 −0x24 起 8 byte（double）：散布半徑的浮點值	00021e25,00021e68,00021e6b	agent	ADD ESP,8 後 ESP 為入口 −0x2C，+8 得 −0x24；FMUL 算 sin(角度)×半徑	
+S:00021e6f:R	stack_param	第 7 個堆疊參數（入口 ESP +0x1C）：散布中心 Y	00021e6f,00021e73,00021e75,00021e7b,00021e80	agent	ESP 為入口 −0x2C，+0x48 得 +0x1C；加 sin×半徑再加 0x50200 的 −8.0，經 __CHP 截斷成整數當精靈 Y	
+S:00021e80:W	spill	框架 −0xC（int）：截斷後的精靈 Y	00021e7b,00021e80,00021e84	agent	ESP 為入口 −0x2C，+0x20 得 −0xC；FISTP 後立即讀回 EAX，src/ 沒有對應變數	
+S:00021e84:R	spill	框架 −0xC（int）：截斷後的精靈 Y	00021e80,00021e84,00021e8c	agent	讀回 0x21E80 的整數，低 16 bit 寫進 Y 陣列	
+S:00021e88:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：精靈 Y 座標陣列（int16）的位址	00021e88,00021e8c	agent	ESP 為入口 −0x2C，+0x3C 得 +0x10；當 0x21E8C 寫入的基底	
+M:00021e8c:W	array_elem	參數 4 指向的 int16 精靈 Y 座標陣列的第 index 項（index 為參數 2 低 byte）	00021e45,00021e84,00021e88,00021e8c	agent	[EDX+EBX*2]，EBX 是 0x21E45 由 ESI 複製的索引，經 cos、sin、__CHP 呼叫保留（Watcom 慣例 EBX 由被呼叫者保存）；寫入截斷後 Y 的低 16 bit	
+I:00021e97:1	named_const	精靈上升速度的種類數 8：亂數 % 8 + 1 得每格上升 1～8 像素；src/ 寫成字面值 8，沒有具名常數	00021e90,00021e95,00021e97,00021e9f,00021ea1,00021ea8	agent	EBX=8 當 IDIV 除數，餘數加 1 存成類型陣列的 byte；呼叫者 fd2_execute_aoe_spell_with_caster_portrait_radial_scatter 每格把 Y 減掉這個值，是動畫規則數值	
+I:00021e9c:1	compiler_idiom	IDIV 前的 SAR EDX,31 符號擴展	00021e95,00021e9c,00021e9f	agent	EDX 由第 3 次亂數 EAX 複製後右移 31，供 0x21E9F 的 IDIV EBX	
+S:00021ea4:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：精靈上升速度陣列（byte）的位址	00021ea4,00021ea8	agent	ESP 為入口 −0x2C，+0x40 得 +0x14；當 0x21EA8 寫入的基底	
+M:00021ea8:W	array_elem	參數 5 指向的 byte 精靈上升速度陣列的第 index 項（index 為參數 2 低 byte）	00021e40,00021e9f-00021ea8	agent	[EDX+ESI]，ESI=參數 2 低 byte；寫入 rng%8+1（1～8）	
