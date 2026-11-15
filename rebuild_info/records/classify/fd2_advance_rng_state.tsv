@@ -1,0 +1,5 @@
+key	class	target	basis	judge	note	range
+I:0004e89b:1	named_const	亂數種子更新的加數 0x9014（src/ 目前寫成字面 0x9014u）	0004e895,0004e89b,0004e8a8	agent	ADD AX,0x9014 把全域種子 0x627B8（uint16）加上 0x9014，16 位元自然溢位；此值與其後的左旋 3 位共同決定全遊戲的亂數序列，屬於應以名稱表示的亂數演算法參數	
+I:0004e89f:1	plain_value	左旋 3 位的第 1 步（每步 1 位）	0004e89b,0004e89f,0004e8a5	agent	三條連續的 ROL AX,0x1（0x4E89F、0x4E8A2、0x4E8A5）合起來是 16 位元左旋 3 位，src/ 寫成 (seed << 3) | (seed >> 13)；旋轉位數是公式中的字面數，不需名稱	
+I:0004e8a2:1	plain_value	左旋 3 位的第 2 步（每步 1 位）	0004e89f,0004e8a2,0004e8a5	agent	與 0x4E89F、0x4E8A5 的 ROL AX,0x1 合起來是 16 位元左旋 3 位；旋轉位數是公式中的字面數	
+I:0004e8a5:1	plain_value	左旋 3 位的第 3 步（每步 1 位）	0004e89f,0004e8a2,0004e8a5,0004e8a8	agent	與 0x4E89F、0x4E8A2 的 ROL AX,0x1 合起來是 16 位元左旋 3 位，結果隨即寫回 0x627B8；旋轉位數是公式中的字面數	
