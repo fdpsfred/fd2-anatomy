@@ -1,0 +1,28 @@
+key	class	target	basis	judge	note	range
+S:0004e589:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：RLE 圖像的位址，圖像 +0x0 是 uint16 每列像素數、+0x2 是 uint16 列數、+0x4 起是命令 byte 串流	0004e583,0004e584,0004e589,0004e58c,0004e594,0004e5c8	agent	PUSH EBP 與 MOV EBP,ESP 後 EBP 為入口 −4，[EBP+0x8] 即入口 +4；載入 ESI 後以 LODSW 讀兩個 word，再以 LODSB 讀命令串流	
+M:0004e58c:R	struct_field	參數 1 指向的 RLE 圖像 +0x0（uint16，每列像素數）	0004e58c,0004e58e,0004e5b1,0004e5b8,0004e5c1	agent	LODSW 讀入 AX 後存進 0x627B4，之後零擴展用來算換列跳躍量（列距減寬度），每列開頭也從 0x627B4 重載進 BX 當本列剩餘寬度	
+M:0004e594:R	struct_field	參數 1 指向的 RLE 圖像 +0x2（uint16，列數）	0004e594,0004e596,0004e62f,0004e636	agent	LODSW 讀入 AX 後存進 0x627B6，每畫完一列以 DEC word 遞減，減到 0 結束；ESI 此後指向圖像 +0x4 的命令串流	
+S:0004e59c:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目的 x 位移（以 byte 計，直接加到起點位址）	0004e59c,0004e5ad	agent	[EBP+0xC] 即入口 +8；載入 ECX 後直接加到 EDI	
+S:0004e59f:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目的 y（列號，乘以列距）	0004e59f,0004e5a9,0004e5ab	agent	[EBP+0x10] 即入口 +0xC；載入 EAX 後以 MUL EDX 乘第 5 個參數，積加到 EDI	
+S:0004e5a2:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目的緩衝區的基底線性位址	0004e5a2,0004e5ab,0004e5ad	agent	[EBP+0x14] 即入口 +0x10；起點 EDI = 參數 4 + 參數 3 × 參數 5 + 參數 2，之後由 STOSB／REP STOSB 寫入	
+S:0004e5a5:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：目的緩衝區的列距（byte）	0004e5a5,0004e5a8,0004e5a9,0004e5b7,0004e5b8,0004e62d	agent	[EBP+0x18] 即入口 +0x14；乘 y 定起點，並以列距減寬度（EDX）作為每列結束時加到 EDI 的跳躍量；MUL 會改寫 EDX，所以先 PUSH 再 POP 回來	
+S:0004e5bc:R	stack_param	第 6 個堆疊參數（入口 ESP +0x18）：256 byte 調色盤轉換表的位址，以來源像素值為索引	0004e5bc,0004e5dc,0004e5f4,0004e60f,0004e63b	agent	[EBP+0x1C] 即入口 +0x18；這條指令以參數 6 覆寫 EBP 本身，之後 EBP 不再是堆疊位址，到 0x4E63B 的 POP EBP 才還原；三處 MOV AL,[EAX+EBP*1] 以它為表基底	
+M:0004e5c8:R	array_elem	參數 1 指向的 RLE 圖像 +0x4 起命令串流中的命令 byte（bit 7～6 選操作，bit 5～0 為長度減 1）	0004e5c8,0004e5c9,0004e5cb,0004e5cd,0004e5cf	agent	命令 byte 複製到 CL 後以左移把 bit 7、bit 6 依序移入 CF 分派四種操作；ESI 是在串流中前進的游標	
+I:0004e5cb:1	plain_value	命令 byte 解碼的移位量 1：把 bit 7 移入 CF	0004e5c9,0004e5cb,0004e5cd	agent	bit 7 為 1 時跳到 0x4E602（逐像素轉換或跳過）	
+I:0004e5cf:1	plain_value	命令 byte 解碼的移位量 1：把原 bit 6 移入 CF	0004e5cf,0004e5d1	agent	bit 7 為 0；bit 6 為 1 時跳到 0x4E5E8 隔點填色，否則是連續填色	
+I:0004e5d3:1	plain_value	移位量 2：已左移 2 bit 的命令 byte 右移 2，取回原 bit 5～0（長度減 1）	0004e5d3,0004e5d6,0004e5d8	agent	連續填色（0b00）；遮罩意義是命令 byte & 0x3F；INC CL 得長度 len，自本列剩餘寬度 BX 減去	
+M:0004e5db:R	array_elem	命令串流中緊接命令 byte 的來源像素值 byte（連續填色 0b00）	0004e5db,0004e5dc	agent	讀進 AL 後當調色盤轉換表的索引	
+S:0004e5dc:R	array_elem	參數 6 指向的 256 byte 調色盤轉換表中，以來源像素值為索引的元素（連續填色）	0004e5bc,0004e5bf,0004e5db,0004e5dc,0004e5df	agent	EBP 在 0x4E5BC 已改成參數 6，[EAX+EBP*1] 不是堆疊存取；EAX 在 0x4E5BF 清零後只有 AL 被 LODSB 與 MOV AL 寫入，所以索引是 0～0xFF 的無號像素值；取出的轉換後顏色由 REP STOSB 填入	
+M:0004e5df:W	block_range	目的緩衝區目前位置起連續 len 個像素 byte，填入同一個轉換後顏色（len = 命令 byte bit 5～0 加 1）	0004e5d3,0004e5d6,0004e5dc,0004e5df	agent	連續填色；REP STOSB 以 ECX=len（XOR ECX,ECX 後只設 CL）把 AL 填入整段，個別 byte 沒有各自意義，寫完 EDI 前進 len；長度是命令 byte 取低 6 bit 再加 1，不是單一 key 的值，range 格式無法表示，所以 range 留空	
+I:0004e5e8:1	plain_value	移位量 2：已左移 2 bit 的命令 byte 右移 2，取回原 bit 5～0（長度減 1）	0004e5e8,0004e5eb,0004e5ed,0004e5f0	agent	隔點填色（0b01）；遮罩意義是命令 byte & 0x3F；INC CL 得 len，本列剩餘寬度 BX 減兩次 len	
+M:0004e5f3:R	array_elem	命令串流中緊接命令 byte 的來源像素值 byte（隔點填色 0b01）	0004e5f3,0004e5f4	agent	只讀一次，轉換後的 AL 在 LOOP 迴圈內重複寫入	
+S:0004e5f4:R	array_elem	參數 6 指向的 256 byte 調色盤轉換表中，以來源像素值為索引的元素（隔點填色）	0004e5bc,0004e5bf,0004e5f3,0004e5f4	agent	同 0x4E5DC：EBP 是參數 6，EAX 只有 AL 非零	
+M:0004e5f8:W	array_elem	目的緩衝區的像素 byte，每次先跳過 1 個再寫 1 個，共 len 次（涵蓋 2×len 個像素），寫轉換後顏色	0004e5f7,0004e5f8,0004e5f9	agent	隔點填色；INC EDI 後 STOSB，LOOP 以 ECX=len 計數，被跳過的像素保持原值	
+I:0004e602:1	plain_value	命令 byte 解碼的移位量 1：把原 bit 6 移入 CF	0004e602,0004e604	agent	bit 7 為 1；bit 6 為 1 時跳到 0x4E61E 跳過，否則是逐像素轉換	
+I:0004e606:1	plain_value	移位量 2：已左移 2 bit 的命令 byte 右移 2，取回原 bit 5～0（長度減 1）	0004e606,0004e609,0004e60b	agent	逐像素轉換（0b10）；遮罩意義是命令 byte & 0x3F；INC CL 得 len，自 BX 減去	
+M:0004e60e:R	array_elem	命令串流中緊接命令 byte 的 len 個來源像素 byte 之一（逐像素轉換 0b10）	0004e60e,0004e60f,0004e613	agent	LOOP 迴圈每次以 LODSB 讀 1 個像素當轉換表索引，共 len 次，串流前進 len	
+S:0004e60f:R	array_elem	參數 6 指向的 256 byte 調色盤轉換表中，以來源像素值為索引的元素（逐像素轉換）	0004e5bc,0004e5bf,0004e60e,0004e60f	agent	同 0x4E5DC：EBP 是參數 6，EAX 只有 AL 非零	
+M:0004e612:W	array_elem	目的緩衝區的像素 byte，逐個寫入對應來源像素的轉換後顏色，共 len 次	0004e612,0004e613	agent	逐像素轉換；STOSB 後 EDI 前進 1，每個 byte 的值各自來自串流中的一個像素	
+M:0004e615:R	block_range	命令串流目前位置起 0 byte（REP MOVSB 執行時 ECX 恆為 0，不讀任何 byte）	0004e613,0004e615	agent	0x4E613 的 LOOP 只在 ECX 減到 0 時才落到 0x4E615，所以這條 REP MOVSB 一次都不搬，ESI、EDI 不變；長度恆為 0	len=0x0
+M:0004e615:W	block_range	目的緩衝區目前位置起 0 byte（同一條 REP MOVSB 的寫入端，ECX 恆為 0）	0004e613,0004e615	agent	同讀取端：LOOP 結束時 ECX 為 0，不寫任何 byte	len=0x0
+I:0004e61e:1	plain_value	移位量 2：已左移 2 bit 的命令 byte 右移 2，取回原 bit 5～0（長度減 1）	0004e61e,0004e621,0004e623,0004e625	agent	跳過（0b11）；遮罩意義是命令 byte & 0x3F；INC CL 得 len，EDI 加 len、不寫像素、不讀串流	
