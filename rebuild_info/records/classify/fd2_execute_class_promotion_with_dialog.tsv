@@ -1,0 +1,57 @@
+key	class	target	basis	judge	note	range
+S:0003160f:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：要完成轉職的角色的 `runtime_char` 陣列索引	00031602-00031607,0003160c-0003160f,00031613-00031623	agent	__CHK 以 RET 4 清掉 0x34，三個 PUSH 後 ESP 為入口 −0xC，[ESP+0x10] 即入口 +4；乘 0x50 加上 `data_fd2_battle_runtime_char_array_ptr` 得角色紀錄 ESI，整個函式沿用 ESI	
+I:00031615:1	stride_part	`runtime_char` 每筆 0x50 byte 的元素大小分解第 1 步：SHL 2	00031613-00031623	agent	MOV EAX,ESI；SHL 2；ADD ESI；SHL 4 得 (idx×4+idx)×16 = idx×0x50，加到陣列基底	
+I:0003161a:1	stride_part	`runtime_char` 每筆 0x50 byte 的元素大小分解第 2 步：SHL 4	00031613-00031623	agent	同 0x31615 的乘法分解（5×idx 再 ×16）	
+M:00031625:R	struct_field	`runtime_char` +0x07 `portrait_id`（uint8），元素為第 1 個參數所指的角色：轉職後的類別編號	00031625,00031629,0003162a,0003162f	agent	呼叫者 0x31576-0x3157A 在呼叫前把轉職目標類別編號（0x20 起）寫進 +0x07；MOVZX 後以第 1 個參數傳給 fd2_get_char_growth_entry（其紀錄：角色（頭像）編號，成長表索引），回傳的 `character_growth` 項目位址存進 EDI	
+M:00031639:R	struct_field	`runtime_char` +0x07 `portrait_id`（uint8）：轉職後的類別編號	00031639,0003163d,0003163e	agent	ESI 跨 fd2_clear_keyboard_buffer 保留（callee 紀錄 PUSH／POP ESI）；MOVZX 後以第 1 個參數傳給 fd2_dialog_open_speaker_portrait（其紀錄：DATO.DAT 肖像編號），以轉職後的肖像開啟對話框	
+M:00031646:R	struct_field	`runtime_char` +0x20 `job_id`（uint8，職業編號）：轉職後的職業	00031646,0003164a,0003164f	agent	呼叫者 0x31571-0x31573 在呼叫前把轉職結果表項目的 byte 0 寫進 +0x20；MOVZX 後加 0x96 寫進 `data_fd2_dialog_last_action_text_id_param`，供頁 0x253「職業轉成〈職業名〉！」插入職業名稱	
+I:0003164a:1	named_const	遊戲文字中職業名稱的起始頁 0x96（職業編號 + 0x96 = 該職業名稱的文字頁）；src/ 寫成字面值 0x96，沒有具名常數	0003164a,0003164f	agent	遊戲 ID 基底：結果寫進 `data_fd2_dialog_last_action_text_id_param`，接著 0x31676 顯示的頁 0x253 以它插入職業名稱；與 0x310B9、0x3112B 的同一用法一致	
+I:00031654:0	flag_value	真（1）：輸出字元時執行肖像眨眼動畫	00031654,00031676	agent	fd2_display_dialog_scene 第 9 個參數（其紀錄：輸出字元時是否執行肖像眨眼動畫的旗標）	
+I:00031656:0	named_const	對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	00031656,00031676	agent	fd2_display_dialog_scene 第 8 個參數（每行文字的高度）；與 0x31729 算行位址用的 0x17C0 = 0x13 × 0x140 一致；畫面幾何	
+I:00031658:0	named_const	對話文字的背景填色調色盤索引 0x4A；src/ 寫成字面值 0x4a，沒有具名常數	00031658,00031676	agent	fd2_display_dialog_scene 第 7 個參數（字形背景的色盤索引）	
+I:0003165a:0	named_const	對話文字字形陰影的調色盤索引 0x4C；src/ 寫成字面值 0x4c，沒有具名常數	0003165a,00031676	agent	fd2_display_dialog_scene 第 6 個參數（字形陰影的色盤索引）	
+I:0003165c:0	named_const	對話文字字形本體的調色盤索引 0xCD；src/ 寫成字面值 0xcd，沒有具名常數	0003165c,00031676	agent	fd2_display_dialog_scene 第 5 個參數（字形本體的色盤索引）	
+I:00031661:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	00031661,00031676	agent	fd2_display_dialog_scene 第 4 個參數（輸出區的列距）；輸出目的是 VGA 畫面 0xA951F 起；畫面幾何	
+I:00031666:0	named_const	右側肖像對話框文字區第 0 行的 VGA 畫面位址 0xA951F（0xA0000 + 第 119 列 × 0x140 + 第 95 欄）；src/ 寫成字面值 0xa951f，沒有具名常數	00031666,00031676	agent	fd2_display_dialog_scene 第 3 個參數（起始輸出位址）；0x951F = 119 × 0x140 + 0x5F；硬體畫面位址	
+I:0003166b:0	named_const	遊戲文字頁 0x253（「職業轉成〈職業名〉！」，職業名稱取自 `data_fd2_dialog_last_action_text_id_param`）；src/ 寫成字面值 0x253，沒有具名常數	0003166b,00031670,00031676	agent	遊戲 ID：fd2_display_dialog_scene 第 2 個參數（頁編號），第 1 個參數是 0x31670 推入的 `data_fd2_all_game_text_ptr`；文字內容見 assets/text/global_text.md Page 595；呼叫前 0x3164F 寫入職業名稱頁	
+I:0003167e:0	plain_value	肖像畫格編號 0	0003167e,00031680	agent	fd2_paint_portrait_to_dialog_area 第 1 個參數（其紀錄：畫格位移表的索引，呼叫者傳 0 或 3）；對話顯示後把肖像畫成第 0 格	
+I:0003168d:0	plain_value	對話框第 1 行（0 起算）：第一則成長訊息的行號	0003168d,00031699	agent	fd2_roll_stat_gain_and_show_message 第 4 個參數（其紀錄：訊息寫在對話框第幾行）；第 0 行已由頁 0x253 的轉職訊息佔用	
+I:0003168f:0	named_const	遊戲文字頁 0x1EA（「力量上升〈數字〉點！」，AP 成長訊息）；src/ 寫成字面值 0x1ea，沒有具名常數	0003168f,00031699	agent	遊戲 ID：fd2_roll_stat_gain_and_show_message 第 3 個參數（成長訊息的文字頁編號），配合 +0x37 AP 基值與成長配對 +0；文字內容見 assets/text/global_text.md Page 490	
+D:00031695:1	field_offset	`runtime_char` +0x37（int16，`combat_aux_block`[0x10..0x11]）：未含裝備的 AP 基值的欄位位址	00031695,00031698,00031699	agent	ESI+0x37 以第 1 個參數（要加上成長量的 int16 能力值指標）傳給 fd2_roll_stat_gain_and_show_message；第 2 個參數是 0x31694 推入的 EDI（`character_growth` 項目 +0，AP 成長配對）	
+I:000316a2:0	named_const	遊戲文字頁 0x1EB（「耐力上升〈數字〉點！」，DP 成長訊息）；src/ 寫成字面值 0x1eb，沒有具名常數	000316a2,000316af	agent	遊戲 ID：fd2_roll_stat_gain_and_show_message 第 3 個參數，配合 +0x39 DP 基值與成長配對 +2；第 4 個參數是 0x316A1 推入的上一次回傳行號；文字內容見 assets/text/global_text.md Page 491	
+D:000316a7:1	field_offset	`character_growth` +2：第 2 項能力（DP）的成長值配對位移	000316a7,000316aa,000316af	agent	EDI 是 0x3162F 存下的成長表項目位址；LEA EDI+2 後以第 2 個參數（成長值配對指標）傳給 fd2_roll_stat_gain_and_show_message	
+D:000316ab:1	field_offset	`runtime_char` +0x39（int16，`combat_aux_block`[0x12..0x13]）：未含裝備的 DP 基值的欄位位址	000316ab,000316ae,000316af	agent	ESI+0x39 以第 1 個參數（int16 能力值指標）傳給 fd2_roll_stat_gain_and_show_message	
+I:000316b8:0	named_const	遊戲文字頁 0x1EC（「速度上升〈數字〉點！」，DX 成長訊息）；src/ 寫成字面值 0x1ec，沒有具名常數	000316b8,000316c5	agent	遊戲 ID：fd2_roll_stat_gain_and_show_message 第 3 個參數，配合 +0x3E DX 基值與成長配對 +4；第 4 個參數是 0x316B7 推入的上一次回傳行號；文字內容見 assets/text/global_text.md Page 492	
+D:000316bd:1	field_offset	`character_growth` +4：第 3 項能力（DX）的成長值配對位移	000316bd,000316c0,000316c5	agent	EDI 仍是成長表項目位址（callee 保存 EDI）；LEA EDI+4 後以第 2 個參數傳給 fd2_roll_stat_gain_and_show_message	
+D:000316c1:1	field_offset	`runtime_char` +0x3E（int16，`ai_target_and_dx_block`[1..2]）：未含裝備的 DX 基值的欄位位址	000316c1,000316c4,000316c5	agent	ESI+0x3E 以第 1 個參數（int16 能力值指標）傳給 fd2_roll_stat_gain_and_show_message	
+I:000316ce:0	named_const	遊戲文字頁 0x1ED（「MHP上升〈數字〉點！」，HP 上限成長訊息）；src/ 寫成字面值 0x1ed，沒有具名常數	000316ce,000316db	agent	遊戲 ID：fd2_roll_stat_gain_and_show_message 第 3 個參數，配合 +0x42 `hp_max` 與成長配對 +6；文字內容見 assets/text/global_text.md Page 493	
+D:000316d3:1	field_offset	`character_growth` +6：第 4 項能力（HP 上限）的成長值配對位移	000316d3,000316d6,000316db	agent	LEA EDI+6 後以第 2 個參數（成長值配對指標）傳給 fd2_roll_stat_gain_and_show_message	
+D:000316d7:1	field_offset	`runtime_char` +0x42 `hp_max`（uint16，HP 上限）的欄位位址	000316d7,000316da,000316db	agent	ESI+0x42 以第 1 個參數（int16 能力值指標）傳給 fd2_roll_stat_gain_and_show_message；只加上限，目前 HP 在 0x3177A-0x3177E 才補滿	
+I:000316e4:0	named_const	遊戲文字頁 0x1EE（「MMP上升〈數字〉點！」，MP 上限成長訊息）；src/ 寫成字面值 0x1ee，沒有具名常數	000316e4,000316f1	agent	遊戲 ID：fd2_roll_stat_gain_and_show_message 第 3 個參數，配合 +0x46 `mp_max` 與成長配對 +8；文字內容見 assets/text/global_text.md Page 494	
+I:000316e9:1	field_offset	`character_growth` +8：第 5 項能力（MP 上限）的成長值配對位移	000316e9,000316ec,000316f1	agent	ADD EDI,8 直接改寫 EDI（成長表項目位址之後不再使用），推入成為 fd2_roll_stat_gain_and_show_message 的第 2 個參數；0x316F6 再以回傳行號覆寫 EDI	
+D:000316ed:1	field_offset	`runtime_char` +0x46 `mp_max`（uint16，MP 上限）的欄位位址	000316ed,000316f0,000316f1	agent	ESI+0x46 以第 1 個參數（int16 能力值指標）傳給 fd2_roll_stat_gain_and_show_message；回傳的下一行行號在 0x316F6 存進 EDI	
+M:000316fb:R	struct_field	`runtime_char` +0x07 `portrait_id`（uint8）：轉職後的類別編號	000316fb,000316ff,00031700	agent	MOVZX 後以第 1 個參數傳給 fd2_get_class_promotion_data_entry（其紀錄：轉職目標類別編號，範圍從 0x20 起）	
+M:00031708:R	struct_field	`data_fd2_battle_class_promotion_data_table` 中 2 byte 項目的 +1 byte（轉職時的移動力加成，0 表示沒有）	00031700,00031708,0003170c,0003170e,00031710	agent	EAX 是 fd2_get_class_promotion_data_entry 的回傳值（其紀錄：項目位址，呼叫者讀第 1 byte 在 0x31708），ADD ESP 不改 EAX；零擴展後為 0 時跳到 0x31761 略過加成，否則寫進 `data_fd2_dialog_last_action_value_param`，在頁 0x254「移動力增加〈數字〉點！」顯示並加到 +0x3B 移動力	
+I:00031715:0	flag_value	真（1）：輸出字元時執行肖像眨眼動畫	00031715,00031747	agent	fd2_display_dialog_scene 第 9 個參數（肖像眨眼動畫旗標）	
+I:00031717:0	named_const	對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	00031717,00031747	agent	fd2_display_dialog_scene 第 8 個參數（每行文字的高度）；畫面幾何	
+I:00031719:0	named_const	對話文字的背景填色調色盤索引 0x4A；src/ 寫成字面值 0x4a，沒有具名常數	00031719,00031747	agent	fd2_display_dialog_scene 第 7 個參數（字形背景的色盤索引）	
+I:0003171b:0	named_const	對話文字字形陰影的調色盤索引 0x4C；src/ 寫成字面值 0x4c，沒有具名常數	0003171b,00031747	agent	fd2_display_dialog_scene 第 6 個參數（字形陰影的色盤索引）	
+I:0003171d:0	named_const	對話文字字形本體的調色盤索引 0xCD；src/ 寫成字面值 0xcd，沒有具名常數	0003171d,00031747	agent	fd2_display_dialog_scene 第 5 個參數（字形本體的色盤索引）	
+I:00031722:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	00031722,00031747	agent	fd2_display_dialog_scene 第 4 個參數（輸出區的列距）；畫面幾何	
+I:00031729:1	stride_part	行號乘每行 0x17C0 byte（0x13 列 × 0x140）的第 1 步：SHL 2	00031727-00031736	agent	MOV EAX,EDI；SHL 2；SUB EDI；SHL 5；SUB EDI；SHL 6 得 ((E×4−E)×32−E)×64 = E×0x17C0，E 是第 5 次成長訊息回傳的下一行行號	
+I:0003172e:1	stride_part	行號乘每行 0x17C0 byte 的第 2 步：SHL 5	00031727-00031736	agent	同 0x31729 的乘法分解（3E×32−E = 95E）	
+I:00031733:1	stride_part	行號乘每行 0x17C0 byte 的第 3 步：SHL 6	00031727-00031736	agent	同 0x31729 的乘法分解（95E×64 = 0x17C0×E）	
+I:00031736:1	named_const	右側肖像對話框文字區第 0 行的 VGA 畫面位址 0xA951F（0xA0000 + 第 119 列 × 0x140 + 第 95 欄）；src/ 寫成字面值 0xa951f，沒有具名常數	00031736,0003173b,00031747	agent	加上行號 × 0x17C0 後以第 3 個參數（起始輸出位址）傳給 fd2_display_dialog_scene，移動力訊息接在成長訊息的下一行；硬體畫面位址	
+I:0003173c:0	named_const	遊戲文字頁 0x254（「移動力增加〈數字〉點！」，數字取自 `data_fd2_dialog_last_action_value_param`）；src/ 寫成字面值 0x254，沒有具名常數	0003173c,00031741,00031747	agent	遊戲 ID：fd2_display_dialog_scene 第 2 個參數（頁編號），第 1 個參數是 0x31741 推入的 `data_fd2_all_game_text_ptr`；呼叫前 0x31710 寫入加成值；文字內容見 assets/text/global_text.md Page 596	
+I:0003174f:0	flag_value	等待按鍵時畫動畫游標的旗標 0（假）	0003174f,00031751	agent	fd2_wait_for_input_dialog_with_blink 第 1 個參數（其紀錄：等於 1 才畫游標，呼叫者只傳 0 或 1）；回傳的掃描碼沒有被讀	
+M:0003175e:R	struct_field	`runtime_char` +0x3B（uint8，`combat_aux_block`[0x14]）：移動力	00031759,0003175e	agent	ADD byte ptr [ESI+0x3B],AL 的讀取；AL 是 0x31759 讀回的 `data_fd2_dialog_last_action_value_param` 低 byte（0x31710 寫入的移動力加成）	
+M:0003175e:W	struct_field	`runtime_char` +0x3B（uint8，`combat_aux_block`[0x14]）：移動力	00031759,0003175e	agent	ADD 的寫回：移動力加上轉職加成，只在 0x3170E 沒有跳走（加成非 0）時執行	
+S:00031761:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：要完成轉職的角色的 `runtime_char` 陣列索引	0003170e,00031756,00031761,00031765	agent	兩條路徑（0x3170E 跳來、0x31756 落下）到這裡 ESP 都是入口 −0xC，[ESP+0x10] 即入口 +4；推入成為 fd2_recalculate_combat_stats 的第 1 個參數（其紀錄：`runtime_char` 陣列索引）	
+M:00031772:W	struct_field	`runtime_char` +0x21 `status_flags_block`[0]（uint8，等級）	0003176d,00031772	agent	ESI 跨 fd2_close_intro_dialog_with_slide_out 保留；轉職後等級重設為 1；src/ types.h 註解 [0]=level	
+I:00031772:1	plain_value	等級 1：轉職後重新從 1 級開始	00031772	agent	以 byte 寫入 +0x21 等級；src/ 寫成字面值 1	
+M:00031776:W	struct_field	`runtime_char` +0x3C `exp_carry`（uint8，累積到下一級的剩餘經驗值）	00031776	agent	轉職後剩餘經驗值清為 0	
+I:00031776:1	plain_value	0：剩餘經驗值歸零	00031776	agent	以 byte 寫入 +0x3C `exp_carry`	
+M:0003177a:R	struct_field	`runtime_char` +0x42 `hp_max`（uint16，HP 上限）	0003177a,0003177e	agent	讀出已加上成長量的 HP 上限，寫到 +0x40 補滿目前 HP	
+M:0003177e:W	struct_field	`runtime_char` +0x40 `hp_current`（uint16，目前 HP）	0003177a,0003177e	agent	寫入 HP 上限：轉職後 HP 全滿	
+M:00031782:R	struct_field	`runtime_char` +0x46 `mp_max`（uint16，MP 上限）	00031782,00031786	agent	讀出已加上成長量的 MP 上限，寫到 +0x44 補滿目前 MP	
+M:00031786:W	struct_field	`runtime_char` +0x44 `mp_current`（uint16，目前 MP）	00031782,00031786	agent	寫入 MP 上限：轉職後 MP 全滿	
