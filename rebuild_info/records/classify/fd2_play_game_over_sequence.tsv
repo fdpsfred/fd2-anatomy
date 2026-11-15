@@ -1,0 +1,19 @@
+key	class	target	basis	judge	note	range
+I:00022e67:0	plain_value	fd2_set_bgm_track_with_fade 第 2 個參數：樂曲的播放次數 1（樂曲編號是 −1，停止時不使用）	00022e67,00022e6b,00025a82	agent	在 PUSH -1 之前推入，成為第 2 個參數；callee 在參數為 −1 時於 0x259A1 走淡出停止分支並在 0x259B9 返回，不讀第 2 個參數，所以這個 1 沒有作用	
+I:00022e69:0	named_const	樂曲編號哨兵值 −1（以淡出停止 BGM）；src/ 寫成字面值 0xFFFFFFFF，沒有具名常數	00022e69,00022e6b,0002599c,000259a3	agent	最後推入，成為 fd2_set_bgm_track_with_fade 的第 1 個參數；callee 在 0x2599C 與 −1 比較後以 0xFA0 毫秒淡出停止樂曲，是哨兵值	
+I:00022e73:0	plain_value	fd2_wait_n_bios_ticks 的第 1 個參數：等待 1 個 BIOS tick	00022e73,00022e75	agent	單獨推入後呼叫 fd2_wait_n_bios_ticks，讓樂曲淡出開始後再進入畫面淡出	
+I:00022e82:0	named_const	FDOTHER.DAT 資源編號 0x4F（遊戲結束畫面的精靈表）；src/ 寫成字面值 0x4F，沒有具名常數	00022e82,00022e8b,00022e90,00022eb7,00022edd	agent	最先推入，成為 fd2_load_dat_resource 的第 3 個參數（資源編號）；檔名是 0x51A4D 的 FDOTHER.DAT 字串，回傳的緩衝區存進 EBX 後兩次當 fd2_blit_indexed_sprite 的精靈表	
+I:00022e84:0	plain_value	fd2_load_dat_resource 的第 2 個參數：要先釋放的舊緩衝區指標 0（沒有舊緩衝區）	00022e84,00022e8b	agent	第二個推入，成為第 2 個參數；callee 在值為 0 時不呼叫 free	
+I:00022e95:0	named_const	320×200 一個畫面的 byte 數 0xFA00（64000）；src/ 寫成字面值 64000，沒有具名常數	00022e95,00022ea1	agent	最先推入，成為 memset 的第 3 個參數（長度），等於從 0xA0000 起的整個 mode 13h 畫面	
+I:00022e9a:0	plain_value	memset 的第 2 個參數：填入值 0（清成調色盤第 0 色）	00022e9a,00022ea1	agent	第二個推入，成為 memset 的填入 byte，把畫面清空	
+I:00022e9c:0	named_const	VGA mode 13h 畫面記憶體的線性位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	00022e9c,00022ea1	agent	最後推入，成為 memset 的第 1 個參數（目的位址），是硬體畫面位址	
+I:00022ea9:0	named_const	fd2_blit_indexed_sprite 第 5 個參數：繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1，沒有具名常數	00022ea9,00022eb8	agent	最先推入，成為第 5 個參數；依 callee 紀錄，0xFFFFFFFF 是原色複製模式，與疊色、剪影模式區分的模式值	
+I:00022eab:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	00022eab,00022eb8	agent	第二個推入，成為 fd2_blit_indexed_sprite 的第 4 個參數（目的列距），目的是 0xA0000 的畫面	
+I:00022eb0:0	named_const	VGA mode 13h 畫面記憶體的線性位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	00022eb0,00022eb8	agent	第三個推入，成為 fd2_blit_indexed_sprite 的第 3 個參數（目的緩衝區基底），直接畫到畫面上	
+I:00022eb5:0	plain_value	精靈表中的精靈索引 0	00022eb5,00022eb7,00022eb8	agent	第四個推入，成為 fd2_blit_indexed_sprite 的第 2 個參數，畫遊戲結束精靈表的第 0 張；第 1 個參數是 EBX（0x22E90 存下的精靈表）	
+I:00022ec5:0	plain_value	fd2_wait_n_bios_ticks 第 1 個參數（要等待的 BIOS tick 數），值 9	00022ec5,00022ec7	agent	淡入完成後停留 9 個 BIOS tick 再畫第 1 張	
+I:00022ecf:0	named_const	fd2_blit_indexed_sprite 第 5 個參數：繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1，沒有具名常數	00022ecf,00022ede	agent	最先推入，成為第 5 個參數；與 0x22EA9 同為原色複製模式	
+I:00022ed1:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	00022ed1,00022ede	agent	第二個推入，成為 fd2_blit_indexed_sprite 的第 4 個參數（目的列距）	
+I:00022ed6:0	named_const	VGA mode 13h 畫面記憶體的線性位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	00022ed6,00022ede	agent	第三個推入，成為 fd2_blit_indexed_sprite 的第 3 個參數（目的緩衝區基底）	
+I:00022edb:0	plain_value	精靈表中的精靈索引 1	00022edb,00022edd,00022ede	agent	第四個推入，成為 fd2_blit_indexed_sprite 的第 2 個參數，畫遊戲結束精靈表的第 1 張，疊在第 0 張之上（中間沒有清畫面）	
+I:00022ee6:0	plain_value	fd2_wait_n_bios_ticks 第 1 個參數（要等待的 BIOS tick 數），值 0x24（36）	00022ee6,00022ee8	agent	畫完第 1 張後停留 36 個 BIOS tick，接著釋放精靈表返回	
