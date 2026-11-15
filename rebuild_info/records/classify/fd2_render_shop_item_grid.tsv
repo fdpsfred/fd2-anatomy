@@ -1,0 +1,134 @@
+key	class	target	basis	judge	note	range
+S:0002dc66:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：道具清單的道具數	0002dc5f-0002dc63,0002dc66,0002dc6e	agent	四個 PUSH 加 SUB ESP,0x1C 後 ESP 為入口 −0x2C，+0x30 得入口 +4；讀出後當顯示數的初值並與 6 有號比較
+S:0002dc6a:W	local_var	框架 −0x24（int32）：本次要畫的格數（迴圈上限）	0002dc6a,0002df02	agent	ESP 為入口 −0x2C，+8 得 −0x24；初值是道具數，0x2DF02 每輪以 ESI 比較
+I:0002dc6e:1	named_const	一頁可見的道具格數 6	0002dc6e,0002dc71,0002dc73	agent	道具數大於 6 才把顯示數截成 6；6 是 2 欄 ×3 列的格子總數（畫面幾何）
+I:0002dc73:1	named_const	一頁可見的道具格數 6	0002dc73	agent	道具數大於 6 時把顯示數設成 6，與 0x2DC6E 同一個常數
+S:0002dc73:W	local_var	框架 −0x24（int32）：本次要畫的格數	0002dc73	agent	同 0x2DC6A 的區域變數，截成 6
+I:0002dc80:1	named_const	一頁可見的道具格數 6	0002dc7b-0002dc87	agent	捲動位移 `data_fd2_ui_menu_scroll_offset` 加一頁格數 6 後與道具數比較，超過時顯示數改為 5
+S:0002dc83:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：道具清單的道具數	0002dc83,0002dc87	agent	ESP 為入口 −0x2C，+0x30 得入口 +4；有號比較：捲動位移 +6 大於道具數時才改成 5
+I:0002dc89:1	plain_value	顯示格數 5	0002dc89	agent	捲動位移 +6 超過道具數時把顯示數設成 5，是由 6 少畫一格的計數，不等於任何陣列長度
+S:0002dc89:W	local_var	框架 −0x24（int32）：本次要畫的格數	0002dc89	agent	同 0x2DC6A 的區域變數，改成 5
+I:0002dc98:1	named_const	道具類型 0x20（`ITEM_TYPE_CONSUMABLE`），類別圖示的分界	0002df4d-0002df53,0002dc98-0002dca4	agent	EAX 是 0x2DF4D 讀出的 `item_effect` +1 `type`；不小於 0x15 而小於 0x20 時用圖示 0x3C，否則 0x3D
+I:0002dc9d:1	named_const	UI 精靈表中的類別圖示索引 0x3C（類型 0x15～0x1F 的圖示）	0002dc9d,0002dca9,0002dcc8	agent	以第 4 個參數（精靈索引）傳給 fd2_blit_sheet_sprite_at_offset
+I:0002dca4:1	named_const	UI 精靈表中的類別圖示索引 0x3D（類型 0x20 以上的圖示）	0002dca4,0002dca9,0002dcc8	agent	以第 4 個參數（精靈索引）傳給 fd2_blit_sheet_sprite_at_offset
+I:0002dcb0:0	named_const	畫面列距 0x140（320 byte）	0002dcb0,0002dcc8	agent	以第 2 個參數（目的區列距）傳給 fd2_blit_sheet_sprite_at_offset
+S:0002dcb5:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：繪製目的表面的基底位址	0002dcb5-0002dcc8	agent	三次 PUSH 後 ESP 為入口 −0x38，+0x48 得入口 +0x10；加欄 x（EBP）與 (列 y)×0x140 當類別圖示的目的位址；呼叫者傳 0xA0000 或合成緩衝區指標
+I:0002dcbd:1	stride_part	畫面列距 0x140 = (y×4+y)×0x40 的移位 2	0002dcbb-0002dcc5	agent	EDI（列 y）×5×0x40 = ×0x140
+I:0002dcc2:1	stride_part	畫面列距 0x140 = (y×4+y)×0x40 的移位 6	0002dcbb-0002dcc5	agent	同 0x2DCBD 的列距乘法
+I:0002dcd0:1	named_const	道具名稱字形本體的調色盤索引 0xCD（未選中）	0002dcd0,0002dcf0,0002dd27	agent	以第 5 個參數（字形本體色盤索引）傳給 fd2_display_dialog_scene；選中格改為 0xC9
+S:0002dcdd:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：要高亮的道具在清單中的索引	0002dcd5-0002dce3	agent	ESP 為入口 −0x2C，+0x38 得入口 +0xC；捲動位移 + 格索引等於它時名稱改用色盤 0xC9；呼叫者傳 `data_fd2_ui_menu_cursor_idx`
+I:0002dce3:1	named_const	道具名稱字形本體的調色盤索引 0xC9（選中）	0002dce3,0002dcf0,0002dd27	agent	高亮格的名稱顏色，以第 5 個參數傳給 fd2_display_dialog_scene
+I:0002dce8:0	flag_value	假：輸出字元時不執行肖像眨眼動畫	0002dce8,0002dd27	agent	以第 9 個參數（眨眼旗標）傳給 fd2_display_dialog_scene
+I:0002dcea:0	plain_value	每行文字高度 0	0002dcea,0002dd27	agent	以第 8 個參數（行高）傳給 fd2_display_dialog_scene；道具名稱只有一行，不換行
+I:0002dcec:0	named_const	背景調色盤索引 0（哨兵：不填背景）	0002dcec,0002dd27	agent	以第 7 個參數（背景色盤索引）傳給 fd2_display_dialog_scene，再傳給 fd2_blit_glyph_1bpp_with_outline，其紀錄說 0 時不填 16×16 背景
+I:0002dcee:0	named_const	道具名稱字形陰影的調色盤索引 0x4C	0002dcee,0002dd27	agent	以第 6 個參數（陰影色盤索引）傳給 fd2_display_dialog_scene
+I:0002dcf1:0	named_const	畫面列距 0x140（320 byte）	0002dcf1,0002dd27	agent	以第 4 個參數（輸出區列距）傳給 fd2_display_dialog_scene
+S:0002dcf6:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：繪製目的表面的基底位址	0002dcf6-0002dcfc	agent	六次 PUSH 後 ESP 為入口 −0x44，+0x54 得入口 +0x10；加欄 x（EBP）存進框架 −0x2C
+S:0002dcfc:W	local_var	框架 −0x2C（int32）：本格左緣的目的位址（表面基底 + 欄 x）	0002dcfc,0002dd0d,0002dd35,0002dd3f	agent	ESP 為入口 −0x44，+0x18 得 −0x2C；名稱、主屬性圖示與數字的目的位址都由它加位移算出
+D:0002dd00:1	plain_value	名稱列相對格頂的 y 位移 3	0002dd00-0002dd16	agent	(列 y +3)×0x140 加到名稱的目的位址；畫面座標
+I:0002dd05:1	stride_part	畫面列距 0x140 = (y×4+y)×0x40 的移位 2	0002dd03-0002dd0a	agent	(EDI+3)×5×0x40 = ×0x140
+I:0002dd0a:1	stride_part	畫面列距 0x140 = (y×4+y)×0x40 的移位 6	0002dd03-0002dd0a	agent	同 0x2DD05 的列距乘法
+S:0002dd0d:R	local_var	框架 −0x2C（int32）：本格左緣的目的位址	0002dd0d-0002dd16	agent	ESP 為入口 −0x44，+0x18 得 −0x2C；加 0x1C 與列位移當第 3 個參數（起始輸出位址）傳給 fd2_display_dialog_scene
+I:0002dd11:1	plain_value	名稱相對格左緣的 x 位移 0x1C	0002dd11,0002dd16	agent	類別圖示右側開始寫名稱；畫面座標
+S:0002dd17:R	local_var	框架 −0x18（int32）：本格的道具編號	0002dd17-0002dd20,0002df16	agent	七次 PUSH 後 ESP 為入口 −0x48，+0x30 得 −0x18；加 0xB5 當第 2 個參數（頁編號）傳給 fd2_display_dialog_scene
+I:0002dd1b:1	named_const	遊戲文字資源中道具名稱頁的起點 0xB5	0002dd1b,0002dd20,0002dd21,0002dd27	agent	頁編號 = 道具編號 + 0xB5，文字資源是 `data_fd2_all_game_text_ptr`
+M:0002dd2f:R	struct_field	`item_effect` +1 `type`（uint8，道具類型）	0002df1b,0002df25,0002dd2f,0002dd65,0002dd9f	agent	EBX 是 fd2_get_item_effect_entry 回傳的該筆 +1 位址；依類型選主屬性圖示與數值
+D:0002dd32:1	plain_value	主屬性列相對格頂的 y 位移 2	0002dd32,0002dd49-0002dd61	agent	(列 y +2)×0x140 加到主屬性圖示與數字的目的位址；畫面座標
+S:0002dd35:R	local_var	框架 −0x2C（int32）：本格左緣的目的位址	0002dd35-0002dd3b	agent	ADD ESP,0x24 後 ESP 為入口 −0x2C；加 0x76 得數字的 x
+I:0002dd38:1	plain_value	主屬性數字相對格左緣的 x 位移 0x76	0002dd38,0002dd3b	agent	畫面座標
+S:0002dd3b:W	spill	框架 −0x1C（int32）：格左緣 +0x76 的中間值	0002dd3b,0002dd57	agent	ESP 為入口 −0x2C，+0x10 得 −0x1C；只在 0x2DD57 讀回加列位移，src 直接寫在運算式中
+S:0002dd3f:R	local_var	框架 −0x2C（int32）：本格左緣的目的位址	0002dd3f-0002dd45	agent	加 0x5F 得主屬性圖示的 x
+I:0002dd42:1	plain_value	主屬性圖示相對格左緣的 x 位移 0x5F	0002dd42,0002dd45	agent	畫面座標
+S:0002dd45:W	spill	框架 −0x20（int32）：格左緣 +0x5F 的中間值	0002dd45,0002dd61	agent	ESP 為入口 −0x2C，+0xC 得 −0x20；只在 0x2DD61 讀回加列位移
+S:0002dd49:W	spill	框架 −0x28（int32）：列 y +2 的乘法中間值	0002dd49,0002dd50	agent	ESP 為入口 −0x2C，+4 得 −0x28；為了算 ×5 暫存，0x2DD50 讀回
+I:0002dd4d:1	stride_part	畫面列距 0x140 = (y×4+y)×0x40 的移位 2	0002dd4d-0002dd54	agent	(EDI+2)×5×0x40 = ×0x140
+S:0002dd50:R	spill	框架 −0x28（int32）：列 y +2 的乘法中間值	0002dd50	agent	同 0x2DD49 的暫存
+I:0002dd54:1	stride_part	畫面列距 0x140 = (y×4+y)×0x40 的移位 6	0002dd4d-0002dd54	agent	同 0x2DD4D 的列距乘法
+S:0002dd57:R	spill	框架 −0x1C（int32）：格左緣 +0x76 的中間值	0002dd57-0002dd5d	agent	ESP 為入口 −0x2C，+0x10 得 −0x1C；加列位移後存進 −0x14
+S:0002dd5d:W	local_var	框架 −0x14（int32）：主屬性數字的目的位址	0002dd5d,0002dd8e	agent	ESP 為入口 −0x2C，+0x18 得 −0x14；AP、DP 與 HP 分支在 0x2DD8E 以第 1 個參數傳給 fd2_render_decimal_number_to_buffer
+S:0002dd61:R	spill	框架 −0x20（int32）：格左緣 +0x5F 的中間值	0002dd61	agent	加列位移後 EAX 是主屬性圖示的目的位址
+I:0002dd65:1	named_const	道具類型分界 0x15：以下顯示 AP 圖示與 AP 值	0002dd65,0002dd68	agent	`type` 小於 0x15 畫圖示 0x40 與 +2 的 AP；與 0x2DF50 選類別圖示的分界相同
+I:0002dd6a:0	named_const	UI 精靈表中的 AP 圖示索引 0x40	0002dd6a,0002dd78	agent	以第 4 個參數傳給 fd2_blit_sheet_sprite_at_offset
+I:0002dd72:0	named_const	畫面列距 0x140（320 byte）	0002dd72,0002dd78	agent	以第 2 個參數傳給 fd2_blit_sheet_sprite_at_offset
+I:0002dd80:0	plain_value	顯示位數 3	0002dd80,0002dd92	agent	以第 5 個參數（位數）傳給 fd2_render_decimal_number_to_buffer
+I:0002dd82:0	named_const	UI 精靈表中數字 0 圖示的基底索引 0x2A	0002dd82,0002dd92	agent	以第 4 個參數（數字圖示基底索引）傳給 fd2_render_decimal_number_to_buffer
+M:0002dd84:R	struct_field	`item_effect` +2 `ap`（int16 讀出，攻擊加成）	0002dd84,0002dd88,0002dd92	agent	EBX 指向該筆 +1，+1 得 +2；有號擴展後以第 3 個參數傳給 fd2_render_decimal_number_to_buffer
+I:0002dd89:0	named_const	畫面列距 0x140（320 byte）	0002dd89,0002dd92	agent	以第 2 個參數傳給 fd2_render_decimal_number_to_buffer；0x2DDBE、0x2DDE9 的路徑也跳到 0x2DD88 共用這條
+S:0002dd8e:R	local_var	框架 −0x14（int32）：主屬性數字的目的位址	0002dd8e,0002dd92	agent	四次 PUSH 後 ESP 為入口 −0x3C，+0x28 得 −0x14；以第 1 個參數傳給 fd2_render_decimal_number_to_buffer
+I:0002dd9f:1	named_const	道具類型 0x20（`ITEM_TYPE_CONSUMABLE`）：以下顯示 DP	0002dd9f,0002dda2,0002ddc4	agent	`type` 小於 0x20 畫 DP；等於 0x20 時 0x2DDC4 再看使用效果碼；大於 0x20 落到 0x2DDEF 再比對一次後畫 0x29
+I:0002dda4:0	named_const	UI 精靈表中的 DP 圖示索引 0x41	0002dda4,0002ddb2	agent	以第 4 個參數傳給 fd2_blit_sheet_sprite_at_offset
+I:0002ddac:0	named_const	畫面列距 0x140（320 byte）	0002ddac,0002ddb2	agent	以第 2 個參數傳給 fd2_blit_sheet_sprite_at_offset
+I:0002ddba:0	plain_value	顯示位數 3	0002ddba,0002ddc2,0002dd92	agent	以第 5 個參數傳給 fd2_render_decimal_number_to_buffer（跳到 0x2DD88 共用後段）
+I:0002ddbc:0	named_const	UI 精靈表中數字 0 圖示的基底索引 0x2A	0002ddbc,0002dd92	agent	以第 4 個參數傳給 fd2_render_decimal_number_to_buffer
+M:0002ddbe:R	struct_field	`item_effect` +6 `dp`（int16 讀出，防禦加成）	0002ddbe,0002ddc2,0002dd88,0002dd92	agent	EBX 指向該筆 +1，+5 得 +6；有號擴展後以第 3 個參數傳出
+M:0002ddc6:R	struct_field	`item_effect` +0xE `use_effect`（uint8，使用效果碼）	0002ddc6,0002ddca	agent	EBX 指向該筆 +1，+0xD 得 +0xE；只在類型等於 0x20 時讀
+I:0002ddca:1	named_const	使用效果碼 5（顯示 HP 圖示 0x42 與效果數值）	0002ddca,0002ddcd,0002ddcf	agent	src 註解說是 HP 回復；等於 5 畫圖示 0x42
+I:0002ddcf:0	named_const	UI 精靈表中的 HP 圖示索引 0x42	0002ddcf,0002dddd	agent	以第 4 個參數傳給 fd2_blit_sheet_sprite_at_offset
+I:0002ddd7:0	named_const	畫面列距 0x140（320 byte）	0002ddd7,0002dddd	agent	以第 2 個參數傳給 fd2_blit_sheet_sprite_at_offset
+I:0002dde5:0	plain_value	顯示位數 3	0002dde5,0002dded,0002dd92	agent	以第 5 個參數傳給 fd2_render_decimal_number_to_buffer
+I:0002dde7:0	named_const	UI 精靈表中數字 0 圖示的基底索引 0x2A	0002dde7,0002dd92	agent	以第 4 個參數傳給 fd2_render_decimal_number_to_buffer
+M:0002dde9:R	struct_field	`item_effect` +0xF（`use_param_lo` 與 `use_param_hi` 合讀的 int16，使用效果數值）	0002dde9,0002dded,0002dd88,0002dd92	agent	EBX 指向該筆 +1，+0xE 得 +0xF；以 word 有號讀出當第 3 個參數傳出
+M:0002ddef:R	struct_field	`item_effect` +1 `type`（uint8，道具類型）	0002ddef,0002ddf2	agent	類型大於 0x20 或使用效果碼不是 5 時重讀類型
+I:0002ddf2:1	named_const	道具類型 0x20（`ITEM_TYPE_CONSUMABLE`）	0002ddf2,0002ddf5	agent	不是 0x20 就畫佔位圖 0x29
+M:0002ddf7:R	struct_field	`item_effect` +0xE `use_effect`（uint8，使用效果碼）	0002ddf7,0002ddfb	agent	EBX+0xD 得 +0xE
+I:0002ddfb:1	named_const	使用效果碼 0xB（顯示 MP 圖示 0x43 與效果數值）	0002ddfb,0002ddfe,0002de00	agent	src 註解說是 MP 回復；不是 0xB 就畫佔位圖 0x29
+I:0002de00:0	named_const	UI 精靈表中的 MP 圖示索引 0x43	0002de00,0002de34	agent	以第 4 個參數傳給 fd2_blit_sheet_sprite_at_offset
+I:0002de08:0	named_const	畫面列距 0x140（320 byte）	0002de08,0002de34	agent	以第 2 個參數傳給 fd2_blit_sheet_sprite_at_offset
+S:0002de0d:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：繪製目的表面的基底位址	0002de0d-0002de13	agent	三次 PUSH 後 ESP 為入口 −0x38，+0x48 得入口 +0x10；加欄 x 重算格左緣
+S:0002de13:W	local_var	框架 −0x2C（int32）：本格左緣的目的位址	0002de13,0002de28,0002de4a	agent	ESP 為入口 −0x38，+0xC 得 −0x2C；寫入與 0x2DCFC 相同的值
+D:0002de17:1	plain_value	主屬性列相對格頂的 y 位移 2	0002de17-0002de24	agent	MP 分支自己重算 (列 y +2)×0x140；畫面座標
+I:0002de1c:1	stride_part	畫面列距 0x140 = (y×4+y)×0x40 的移位 2	0002de1a-0002de21	agent	(EDI+2)×5×0x40
+I:0002de21:1	stride_part	畫面列距 0x140 = (y×4+y)×0x40 的移位 6	0002de1a-0002de21	agent	同 0x2DE1C 的列距乘法
+S:0002de24:W	spill	框架 −0x28（int32）：(列 y +2)×0x140 的列位移	0002de24,0002de2f,0002de51	agent	ESP 為入口 −0x38，+0x10 得 −0x28；在 0x2DE2F 與 0x2DE51 讀回
+S:0002de28:R	local_var	框架 −0x2C（int32）：本格左緣的目的位址	0002de28-0002de33	agent	+0xC 得 −0x2C；加 0x5F 與列位移得 MP 圖示目的位址
+I:0002de2c:1	plain_value	主屬性圖示相對格左緣的 x 位移 0x5F	0002de2c,0002de33	agent	畫面座標
+S:0002de2f:R	spill	框架 −0x28（int32）：(列 y +2)×0x140 的列位移	0002de2f	agent	同 0x2DE24 的暫存
+I:0002de3c:0	plain_value	顯示位數 3	0002de3c,0002dd92	agent	以第 5 個參數傳給 fd2_render_decimal_number_to_buffer（0x2DE56 跳到呼叫處）
+I:0002de3e:0	named_const	UI 精靈表中數字 0 圖示的基底索引 0x2A	0002de3e,0002dd92	agent	以第 4 個參數傳給 fd2_render_decimal_number_to_buffer
+M:0002de40:R	struct_field	`item_effect` +0xF（`use_param_lo` 與 `use_param_hi` 合讀的 int16，使用效果數值）	0002de40,0002de44,0002dd92	agent	EBX+0xE 得 +0xF；以第 3 個參數傳出
+I:0002de45:0	named_const	畫面列距 0x140（320 byte）	0002de45,0002dd92	agent	以第 2 個參數傳給 fd2_render_decimal_number_to_buffer
+S:0002de4a:R	local_var	框架 −0x2C（int32）：本格左緣的目的位址	0002de4a-0002de55	agent	四次 PUSH 後 ESP 為入口 −0x3C，+0x10 得 −0x2C；加 0x76 與列位移當第 1 個參數
+I:0002de4e:1	plain_value	主屬性數字相對格左緣的 x 位移 0x76	0002de4e,0002de55	agent	畫面座標
+S:0002de51:R	spill	框架 −0x28（int32）：(列 y +2)×0x140 的列位移	0002de51	agent	+0x14 得 −0x28
+I:0002de5b:0	named_const	UI 精靈表中的佔位圖索引 0x29（沒有主屬性的道具）	0002de5b,0002de81	agent	以第 4 個參數傳給 fd2_blit_indexed_sprite_rle
+I:0002de63:0	named_const	畫面列距 0x140（320 byte）	0002de63,0002de81	agent	以第 2 個參數傳給 fd2_blit_indexed_sprite_rle
+S:0002de68:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：繪製目的表面的基底位址	0002de68-0002de80	agent	三次 PUSH 後 +0x48 得入口 +0x10
+D:0002de6e:1	plain_value	佔位圖相對格頂的 y 位移 4	0002de6e-0002de7e	agent	(列 y +4)×0x140；畫面座標
+I:0002de73:1	stride_part	畫面列距 0x140 = (y×4+y)×0x40 的移位 2	0002de71-0002de78	agent	(EDI+4)×5×0x40
+I:0002de78:1	stride_part	畫面列距 0x140 = (y×4+y)×0x40 的移位 6	0002de71-0002de78	agent	同 0x2DE73
+I:0002de7b:1	plain_value	佔位圖相對格左緣的 x 位移 0x5F	0002de7b,0002de7e	agent	畫面座標
+I:0002de89:0	named_const	選單畫面精靈圖集中的金幣圖示索引 0xF	0002de89,0002de8b,0002deaf	agent	以第 4 個參數傳給 fd2_blit_sheet_sprite_at_offset，精靈表是 `data_fd2_ui_menu_screen_sprite_atlas_buf_ptr`
+I:0002de91:0	named_const	畫面列距 0x140（320 byte）	0002de91,0002deaf	agent	以第 2 個參數傳給 fd2_blit_sheet_sprite_at_offset
+S:0002de96:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：繪製目的表面的基底位址	0002de96-0002deae	agent	三次 PUSH 後 +0x48 得入口 +0x10
+D:0002de9c:1	plain_value	價格列相對格頂的 y 位移 0xC	0002de9c-0002deac	agent	(列 y +0xC)×0x140；畫面座標
+I:0002dea1:1	stride_part	畫面列距 0x140 = (y×4+y)×0x40 的移位 2	0002de9f-0002dea6	agent	(EDI+0xC)×5×0x40
+I:0002dea6:1	stride_part	畫面列距 0x140 = (y×4+y)×0x40 的移位 6	0002de9f-0002dea6	agent	同 0x2DEA1
+I:0002dea9:1	plain_value	金幣圖示相對格左緣的 x 位移 0x5F	0002dea9,0002deac	agent	畫面座標
+M:0002deb7:R	struct_field	`item_effect` +0x14 `price`（uint16，價格）	0002deb7,0002dedc,0002def9	agent	EBX+0x13 得 +0x14；零擴展後（賣出時乘 3/4）以第 3 個參數傳給 fd2_render_decimal_number_to_buffer
+S:0002debb:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：賣出模式旗標（只用低 8 位元）	0002debb-0002dec2	agent	ESP 為入口 −0x2C，+0x40 得入口 +0x14；非 0 時價格乘 3/4
+I:0002dec6:1	plain_value	價格 ×3 的係數（x×4−x）的移位 2	0002dec4-0002dec9	agent	賣出價 = 價格 ×3/4 的分子 3
+I:0002decd:1	compiler_idiom	有號除以 4 前的 SAR 31 符號擴展	0002decb-0002ded5	agent	取符號作為捨入修正
+I:0002ded0:1	compiler_idiom	有號除以 4 的捨入修正（符號 ×4 搭配 SBB 加 3）	0002decd-0002ded5	agent	負值時加 3 讓 SAR 向 0 取整；價格是 uint16×3，實際不會為負
+I:0002ded5:1	plain_value	價格 ×3/4 的除數 4（移位 2）	0002ded5	agent	賣出價為原價的 3/4
+I:0002ded8:0	plain_value	顯示位數 5	0002ded8,0002def9	agent	以第 5 個參數傳給 fd2_render_decimal_number_to_buffer
+I:0002deda:0	named_const	UI 精靈表中價格數字 0 圖示的基底索引 0x77	0002deda,0002def9	agent	以第 4 個參數傳給 fd2_render_decimal_number_to_buffer
+I:0002dedd:0	named_const	畫面列距 0x140（320 byte）	0002dedd,0002def9	agent	以第 2 個參數傳給 fd2_render_decimal_number_to_buffer
+S:0002dee2:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：繪製目的表面的基底位址	0002dee2,0002def3-0002def8	agent	四次 PUSH 後 ESP 為入口 −0x3C，+0x4C 得入口 +0x10；加到 EBP（欄 x）
+D:0002dee6:1	plain_value	價格列相對格頂的 y 位移 0xC	0002dee6-0002def6	agent	(列 y +0xC)×0x140；畫面座標
+I:0002deeb:1	stride_part	畫面列距 0x140 = (y×4+y)×0x40 的移位 2	0002dee9-0002def0	agent	(EDI+0xC)×5×0x40
+I:0002def0:1	stride_part	畫面列距 0x140 = (y×4+y)×0x40 的移位 6	0002dee9-0002def0	agent	同 0x2DEEB
+D:0002def3:1	plain_value	價格數字相對格左緣的 x 位移 0x68	0002def3-0002def8	agent	EBP 已是表面基底 + 欄 x；畫面座標
+S:0002df02:R	local_var	框架 −0x24（int32）：本次要畫的格數	0002df01-0002df06	agent	ESP 為入口 −0x2C，+8 得 −0x24；ESI（格索引）有號比較，達到就結束
+S:0002df0f:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：道具編號的 byte 陣列	0002df08-0002df13	agent	ESP 為入口 −0x2C，+0x34 得入口 +8；以捲動位移 + 格索引當索引
+M:0002df13:R	array_elem	參數 2 的道具編號陣列第（`data_fd2_ui_menu_scroll_offset` + 格索引）項（uint8，道具編號）	0002df08-0002df1b	agent	讀出後存進 −0x18 並以第 1 個參數（道具編號）傳給 fd2_get_item_effect_entry
+S:0002df16:W	local_var	框架 −0x18（int32）：本格的道具編號	0002df16,0002dd17	agent	ESP 為入口 −0x2C，+0x14 得 −0x18；0x2DD17 讀回算名稱頁編號
+I:0002df27:1	named_const	格子欄數 2	0002df27-0002df47	agent	格索引 IDIV 2：餘數是欄、商是列（畫面幾何）
+I:0002df30:1	compiler_idiom	IDIV 前的 SAR 31 符號擴展	0002df2e-0002df33	agent	EDX:EAX 的有號擴展
+I:0002df35:2	plain_value	欄間距 0x94	0002df35,0002df3b	agent	欄 x = 餘數 ×0x94 + 0xA；畫面座標
+D:0002df3b:1	plain_value	第 0 欄的 x 0xA	0002df3b	agent	EBP = 欄 x；畫面座標
+I:0002df42:1	compiler_idiom	IDIV 前的 SAR 31 符號擴展	0002df40-0002df45	agent	EDX:EAX 的有號擴展
+I:0002df47:2	plain_value	列間距 0x1A	0002df47,0002df4a	agent	列 y = 商 ×0x1A + 0x77；畫面座標
+D:0002df4a:1	plain_value	第 0 列的 y 0x77	0002df4a	agent	EDI = 列 y；畫面座標
+M:0002df4d:R	struct_field	`item_effect` +1 `type`（uint8，道具類型）	0002df1b,0002df20,0002df4d,0002df50	agent	ECX 是 fd2_get_item_effect_entry 回傳的該筆 +1 位址；選類別圖示
+I:0002df50:1	named_const	道具類型分界 0x15：以下用類別圖示 0x3B	0002df50,0002df53	agent	與 0x2DD65 的 AP 分界相同
+I:0002df59:1	named_const	UI 精靈表中的類別圖示索引 0x3B（類型小於 0x15 的圖示）	0002df59,0002df5e,0002dca9,0002dcc8	agent	以第 4 個參數傳給 fd2_blit_sheet_sprite_at_offset
