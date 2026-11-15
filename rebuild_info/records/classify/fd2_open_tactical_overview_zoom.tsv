@@ -33,7 +33,7 @@ S:000200c7:W	local_var	框架 −0x30 的 int32：整張地圖中心的來源 x 
 I:000200d3:1	compiler_idiom	`data_fd2_battle_map_height_tiles` ×0x600 的乘法分解：SHL 2 後減原值得 ×3	000200cb-000200d6	agent	移位數 2 沒有原始碼數值對應	
 I:000200d8:1	compiler_idiom	`data_fd2_battle_map_height_tiles` ×0x600 的乘法分解：SHL 9 把 ×3 乘 512 得 ×0x600	000200d6,000200d8	agent	移位數 9 沒有原始碼數值對應	
 S:000200db:W	local_var	框架 −0x34 的 int32：整張地圖中心的來源 y 定點座標（地圖高格數×0x600）	000200cb-000200db	agent	[ESP+0x18] 即入口 −0x34；縮放動畫插值的終點 y	
-I:000200df:0	named_const	圖塊指標表的長度 0x4000 byte（0x40 列 × 0x40 欄 × 4 byte 指標）；src/ 寫成 malloc 的字面值 0x4000，沒有具名常數	000200df,000200e4,00020118-00020127	agent	等於表格長度的數：malloc 的唯一參數；表以 iy×0x40+ix 索引、每項 4 byte（0x2011F、0x20124），fd2_blit_scaled_tile_map_view 的第 4 個參數也以每列 0x40 項讀它；回傳值沒有檢查 NULL	
+I:000200df:0	named_const	圖塊指標表的長度 0x4000 byte（0x40 列 × 0x40 欄 × 4 byte 指標）；src/ 寫成 malloc 的字面值 0x4000，沒有具名常數	000200df,000200e4,00020118-00020127,0002014a,00020309	agent	等於表格長度的數：0x200DF 推入的 0x4000 是 malloc 的唯一參數（第 1 個參數）；表以 iy×0x40+ix 索引、每項 4 byte（0x2011F、0x20124）；「第 4 個參數」指的是表的位址：0x2014A、0x20309 在四次推入中最先推入框架 −0x18 存的表位址，是 fd2_blit_scaled_tile_map_view 的第 4 個參數，callee 也以每列 0x40 項讀它；回傳值沒有檢查 NULL	
 S:000200ec:W	local_var	框架 −0x18 的 int32：malloc(0x4000) 配置的圖塊指標表位址	000200e4,000200ec	agent	[ESP+0x34] 即入口 −0x18；malloc 的回傳值	
 D:000200f4:1	local_array_elem	框架 −0x40 起 8 byte 輸出區塊的位址（fd2_read_tile_attribute_at_pos 的第 3 個參數）	000200f4,000200f8,000200fb	agent	ESP 為入口 −0x4C，+0xC 得 −0x40；最後推入前先推，成為第 3 個參數，callee 在 +0 word 寫圖塊編號、+2 word 寫格事件編號、+4～+7 寫屬性複本	
 S:00020103:R	local_array_elem	框架 −0x40 起 8 byte 輸出區塊的 +0 word：該格的圖塊編號	000200fb,00020100,00020103	agent	callee 返回、ADD ESP,0xc 後 ESP 回到入口 −0x4C，[ESP+0xc] 即 −0x40；依 fd2_read_tile_attribute_at_pos 的紀錄 +0 是圖塊編號（格 +0 word & 0x3FF），之後乘 0x240 成圖塊庫內位移；+2～+7 沒有被讀	
