@@ -1,0 +1,29 @@
+key	class	target	basis	judge	note	range
+S:000178a5:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：每個角落的精靈組編號 int32[4] 的指標，原樣轉交 fd2_repaint_settings_dialog_borders	000178a2-000178a5,00017948,00017949	agent	__CHK 序言後 PUSH EBX／ESI／EDI 三次，[ESP+0x10] 即入口 +4；存進 EDI，0x17948 最後推入成為 fd2_repaint_settings_dialog_borders 的第 1 個參數（該函式紀錄中為每個角落的精靈組編號 int32[4] 指標），本函式不另外使用	
+S:000178a9:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：每個角落的停用旗標 int32[4] 的指標，原樣轉交 fd2_repaint_settings_dialog_borders	000178a9,00017947,00017949	agent	[ESP+0x14] 即入口 +8；存進 ESI，0x17947 先推入成為 fd2_repaint_settings_dialog_borders 的第 2 個參數（該函式紀錄中為每個角落的停用旗標 int32[4] 指標），本函式不另外使用	
+I:000178bf:1	named_const	BIOS 資料區計時器 tick 計數的線性位址 0x46C，src/ 以 `BIOS_TICK_WORD` 讀同一位址的 word	000178bf,000178c4	agent	硬體位址：載入 EAX 後由 0x178C4 以 word 讀取目前 tick	
+M:000178c4:R	global	BIOS 資料區 0x46C 計時器 tick 計數的低 16 bit word（以 CWDE 有號延伸成 int32）	000178bf,000178c4,000178c7,000178c8	agent	MOV AX 讀 word 後 CWDE，減去 `data_fd2_dialog_blink_phase_oscillator_tick_latch`（0x53C17）得 tick 差；位址是硬體固定位置，經 EAX 取得但不經指標或索引	
+I:000178ce:1	named_const	閃爍振盪器前進的 tick 間隔門檻 3：tick 差大於 3 才前進；src/ 寫成字面值 3，沒有具名常數	000178c8-000178d5	agent	規則數值（動畫速度）：有號比較，差 > 3 或差 < 0（tick 回繞）時跳到 0x178D7 前進振盪器並重新記下 tick，0～3 時跳過到 0x178FD	
+I:000178dd:1	named_const	閃爍相位振盪器的週期 2：`data_fd2_dialog_blink_phase_oscillator` 加 1 後等於 2 就歸 0；src/ 寫成字面值 2，沒有具名常數	000178d7,000178dd,000178e4,000178e6	agent	規則數值：振盪器在 0、1 之間交替；fd2_repaint_settings_dialog_borders 在 0x17A85 把它加到目前選中角落的精靈編號，選出兩個閃爍畫格之一	
+I:000178e6:1	plain_value	振盪器歸 0	000178dd-000178e6	agent	等於 2 時把 `data_fd2_dialog_blink_phase_oscillator` 寫回 0	
+I:000178f0:1	named_const	BIOS 資料區計時器 tick 計數的線性位址 0x46C，src/ 以 `BIOS_TICK_WORD` 讀同一位址的 word	000178f0,000178f5	agent	硬體位址：振盪器前進後再載入一次，由 0x178F5 以 word 讀取	
+M:000178f5:R	global	BIOS 資料區 0x46C 計時器 tick 計數的低 16 bit word（以 MOVSX 有號延伸成 int32）	000178f0,000178f5,000178f8	agent	第二次讀取 tick，寫入 `data_fd2_dialog_blink_phase_oscillator_tick_latch`；asm 重新讀取而不是沿用 0x178C4 的值，src/ 也寫成再讀一次 `BIOS_TICK_WORD`	
+I:0001790e:0	named_const	要繪製的圖塊列數 8（戰場視窗高 8 格）；src/ 寫成字面值 8，沒有具名常數	0001790e,00017922	agent	畫面幾何：成為 fd2_composite_battle_tile_map 的第 4 個參數（該函式紀錄中為要繪製的圖塊列數）；8×24 = 0xC0 與 0x17951 複製的列數一致	
+I:00017910:0	named_const	每列要繪製的圖塊欄數 0xD（戰場視窗寬 13 格）；src/ 寫成字面值 0xD，沒有具名常數	00017910,00017922	agent	畫面幾何：成為 fd2_composite_battle_tile_map 的第 3 個參數（該函式紀錄中為每列要繪製的圖塊欄數）；13×24 = 0x138 與 0x17956 每列複製的 byte 數一致	
+I:00017912:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1C8，沒有具名常數	00017912,00017922	agent	畫面幾何：成為 fd2_composite_battle_tile_map 的第 2 個參數（該函式紀錄中為目的緩衝區的列距）	
+I:0001791c:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	00017917,0001791c,00017921,00017922	agent	畫面幾何：EAX = [0x53A49]（`data_fd2_large_game_state_buffer_ptr`）+ 0x8088，推入成為 fd2_composite_battle_tile_map 的第 1 個參數（該函式紀錄中為目的緩衝區中戰場視窗左上角的位址）；0x48×0x1C8 + 0x48 = 0x8088	
+I:0001792f:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1C8，沒有具名常數	0001792f,0001793f	agent	畫面幾何：成為 fd2_render_terrain_info_hud_panel 的第 2 個參數（該函式紀錄中為目的緩衝區的列距）	
+I:00017939:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088；src/ 寫成字面值 0x8088，沒有具名常數	00017934,00017939,0001793e,0001793f	agent	畫面幾何：EAX = [0x53A49] + 0x8088，推入成為 fd2_render_terrain_info_hud_panel 的第 1 個參數（該函式紀錄中為目的緩衝區中繪製原點的線性位址）	
+I:00017951:0	named_const	複製到畫面的列數 0xC0（192 列，戰場視窗 8 格 × 24）；src/ 寫成字面值 0xC0，沒有具名常數	00017951,00017975	agent	畫面幾何：最先推入、成為 fd2_blit_rectangle 的第 6 個參數（該函式紀錄中為列數）	
+I:00017956:0	named_const	每列複製到畫面的 byte 數 0x138（312，戰場視窗 13 格 × 24）；src/ 寫成字面值 0x138，沒有具名常數	00017956,00017975	agent	畫面幾何：成為 fd2_blit_rectangle 的第 5 個參數（該函式紀錄中為每列複製的 byte 數）	
+I:0001795b:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1C8，沒有具名常數	0001795b,00017975	agent	畫面幾何：成為 fd2_blit_rectangle 的第 4 個參數（該函式紀錄中為來源列距）	
+I:00017965:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088；src/ 寫成字面值 0x8088，沒有具名常數	00017960,00017965,0001796a,00017975	agent	畫面幾何：EAX = [0x53A49] + 0x8088，推入成為 fd2_blit_rectangle 的第 3 個參數（該函式紀錄中為來源矩形左上角的線性位址）	
+I:0001796b:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001796b,00017975	agent	畫面幾何：成為 fd2_blit_rectangle 的第 2 個參數（目的地列距）	
+I:00017970:0	named_const	VGA 畫面 0xA0000 往下 4 列、往右 4 byte 的位址 0xA0504（4×0x140 + 4）；src/ 寫成字面值 0xA0504，沒有具名常數	00017970,00017975	agent	硬體位址：最後推入、成為 fd2_blit_rectangle 的第 1 個參數（目的地矩形左上角的線性位址），工作區的戰場視窗複製到畫面 (4,4) 起的 312×192 區域	
+I:00017982:1	named_const	INT 16h 功能號 0x10（讀取延伸鍵盤按鍵），寫進 `data_fd2_input_key_input_mode`（`data_fd2_input_int16_regs` 的 AH）；src/ 寫成字面值 0x10，沒有具名常數	00017982,00017989-00017995	agent	系統服務編號：鍵盤緩衝區非空（0x178B4 跳來）後寫進 REGS 的 AH，以 int386(0x16, …) 呼叫，返回時 AH 被改寫成按鍵掃描碼	
+I:00017993:0	named_const	中斷號 0x16（BIOS 鍵盤服務 INT 16h），int386 的第 1 個參數；src/ 寫成字面值 0x16，沒有具名常數	00017993,00017995	agent	最後推入，成為 int386 的 int_no；另兩個參數都是 `data_fd2_input_int16_regs`（0x53A8D）	
+I:000179a4:1	named_const	INT 16h AH=10h 回傳的 AH 值 0xE0（延伸鍵區的鍵，例如數字鍵盤的 Enter）；src/ 寫成字面值 0xE0，沒有具名常數	0001799d,000179a4,000179a9,000179b0	agent	掃描碼：MOVZX 讀 AH 後比較，等於 0xE0 時改成 0x1C	
+I:000179ab:1	named_const	Insert 鍵的掃描碼 0x52；src/ 寫成字面值 0x52，沒有具名常數	000179ab,000179ae,000179b0	agent	掃描碼：等於 0x52 時也改成 0x1C	
+I:000179b0:1	named_const	Enter 鍵的掃描碼 0x1C，寫進 `data_fd2_input_key_input_mode`；src/ 寫成字面值 0x1C，沒有具名常數	000179b0,000179ca	agent	掃描碼：0xE0 與 0x52 都改寫成 Enter，讓這些鍵當確認鍵；呼叫者 fd2_settings_menu_input_step 把 0x1C 當確認	
+I:000179be:1	named_const	Delete 鍵的掃描碼 0x53；src/ 寫成字面值 0x53，沒有具名常數	000179b7,000179be,000179c1,000179c3	agent	掃描碼：等於 0x53 時改成 0x01	
+I:000179c3:1	named_const	Esc 鍵的掃描碼 0x01，寫進 `data_fd2_input_key_input_mode`；src/ 寫成字面值 0x01，沒有具名常數	000179c3,000179ca	agent	掃描碼：Delete 改寫成 Esc，讓 Delete 當取消鍵；0x179CA 讀回零擴展成回傳值，呼叫者把 0x01 當取消	
