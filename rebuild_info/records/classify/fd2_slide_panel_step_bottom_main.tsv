@@ -1,0 +1,21 @@
+key	class	target	basis	judge	note	range
+S:0001b0bb:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：0xFA00 byte、列距 0x140 的來源面板緩衝區，面板在其中第 0x9B 列、第 0x4B 欄起 0x10 列 × 0xAA byte	0001b0b7-0001b0ba,0001b0bb,0001b112,0001b124,0001b135	agent	__CHK 取走自己的參數後 4 個 PUSH 使 ESP 為入口 −0x10，[ESP+0x14] 即入口 +4；載入 EDI 後加 0xC20B 得面板第 0 列的來源位址，每列推入成為 memmove 的第 2 個參數（來源），再加 0x140 到下一列；兩個呼叫點（0x1B2BD、0x1B3BE）都推入 ESI，即 0x1B288 由 fd2_render_party_status_overview_content 畫入內容的 malloc 緩衝區
+S:0001b0bf:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：滑動動畫的畫格索引（有號）	0001b0b7-0001b0ba,0001b0bf,0001b0c8,0001b0cb,0001b0d1,0001b0d4,0001b0dd	agent	4 個 PUSH 後 ESP 為入口 −0x10，[ESP+0x18] 即入口 +8；載入 EAX 後以有號比較（JL、JLE）與 5、9 比較，畫格 5～9 時減 5 算位移；呼叫者推入 EBX，滑入時 0 遞增到 0xB（0x1B2BC），滑出時 0xB 遞減到 0（0x1B3BD）
+I:0001b0c3:1	named_const	滑動面板的高度（列數），值 0x10 = 16；src/ 寫成字面值 0x10，沒有具名常數	0001b0c3,0001b142,0001b144	agent	EBP 是列迴圈上限，列計數 EBX 從 0 有號比較 EBP，JL 時再複製一列；面板超出畫面下緣時才改寫 EBP（0x1B102）；畫面幾何常數
+I:0001b0c8:1	named_const	本面板開始出現的畫格索引，值 5（畫格 0～4 不畫）；src/ 寫成字面值 5，沒有具名常數	0001b0c8,0001b0cb	agent	有號比較第 2 個參數與 5，小於（JL）時直接跳到 0x1B146 的結尾返回、不複製任何列；與 0x1B0DD 減去的 5 是同一個動畫常數
+I:0001b0d1:1	named_const	面板抵達靜止位置的畫格索引，值 9（= 5 + 4）；src/ 寫成字面值 9，沒有具名常數	0001b0d1,0001b0d4,0001b0d6	agent	有號比較第 2 個參數與 9，大於（JLE 不成立）時面板固定在第 0x9B 列；畫格 9 本身經位移計算得位移 0，同樣落在第 0x9B 列；動畫常數
+I:0001b0d6:1	named_const	面板靜止時的頂列（目的 y），值 0x9B = 155；src/ 寫成字面值 0x9B，沒有具名常數	0001b0d6,0001b0db,0001b108-0001b118	agent	畫格索引大於 9 時的目的列；在 0x1B108 起乘 0x140 再加 0x4B 成為目的位移；與 0x1B0EE 的 0x9B 同義；畫面幾何常數
+I:0001b0dd:1	named_const	本面板開始出現的畫格索引，值 5；src/ 寫成字面值 5，沒有具名常數	0001b0dd,0001b0e0-0001b0e5	agent	EAX = 畫格索引 − 5，是從面板開始滑動起算的畫格數，再由 4 減去；與 0x1B0C8 的比較值是同一個常數
+I:0001b0e0:1	named_const	位移歸零前剩餘畫格數的基準，值 4 = 9 − 5（滑動畫格 5～9 中最後一格的相對索引）；src/ 寫成字面值 4，沒有具名常數	0001b0e0,0001b0e5,0001b0e7	agent	EBX = 4 −（畫格索引 − 5），即距離抵達靜止位置還剩的畫格數，再乘 9 得垂直位移；畫格 9 時為 0；與 0x1B0C8 的 5、0x1B0D1 的 9 成組的動畫常數
+I:0001b0e9:1	compiler_idiom	乘 9 編成 x + x×8 的 SHL 3	0001b0e7-0001b0ec	agent	EAX = EBX 左移 3 再加回 EBX 得 EBX×9；3 只是乘 9 的編碼，原始碼的係數是 9，即面板每畫格往上移動的列數（src/ 寫成 * 9）
+D:0001b0ee:1	named_const	面板靜止時的頂列（目的 y），值 0x9B = 155；src/ 寫成字面值 0x9B，沒有具名常數	0001b0ee,0001b108-0001b118	agent	LEA EAX,[EBX+0x9B]：目的列 = 垂直位移 + 0x9B；畫格 5～9 依序為 0xBF、0xB6、0xAD、0xA4、0x9B；與 0x1B0D6 的 0x9B 同義；畫面幾何常數
+I:0001b0f4:1	named_const	面板靜止時的底緣（不含）列，值 0xAB = 0x9B + 0x10；src/ 寫成目的列 + 0x10，沒有具名常數	0001b0f4,0001b0fa,0001b100	agent	EBX = 垂直位移 + 0xAB 即目前畫格面板底列的下一列，用來判斷面板是否超出畫面下緣；編譯器把 src/ 的 dst_y + 0x10 併成位移 + 0xAB；畫面幾何常數
+I:0001b0fa:1	named_const	畫面高度（列數），值 0xC8 = 200；src/ 寫成字面值 200，沒有具名常數	0001b0fa,0001b100	agent	有號比較面板底緣與 200，大於（JLE 不成立）時改寫列數；畫面幾何常數
+D:0001b102:1	named_const	畫面高度（列數），值 0xC8 = 200（LEA 位移 0xFFFFFF38 = −0xC8）；src/ 寫成字面值 200，沒有具名常數	0001b102	agent	LEA EBP,[EAX−0xC8]：列數 = 目的列 − 200；只有畫格 5（目的列 0xBF，底緣 0xCF）會走到這裡，得 −9，0x1B142 的有號比較使迴圈一列都不複製；畫面幾何常數
+I:0001b10a:1	stride_part	列距 0x140 的乘法分解：SHL 2 把目的列乘 4	0001b108-0001b10d	agent	EBX = 目的列，EAX 左移 2 後加 EBX 得 5×目的列
+I:0001b10f:1	stride_part	列距 0x140 的乘法分解：SHL 6 把 5×目的列乘 64 得目的列×0x140	0001b10f,0001b118	agent	結果是目的頂列的 byte 位移，0x1B118 再加 0x4B 欄得目的位移 ESI
+I:0001b112:1	named_const	來源緩衝區中面板左上角的 byte 位移，值 0xC20B = 第 0x9B 列 × 列距 0x140 + 第 0x4B 欄；src/ 寫成字面值 0xC20B，沒有具名常數	0001b112,0001b124	agent	加到第 1 個參數上得面板第 0 列的來源位址；與畫格無關，來源永遠從面板頂列開始（下緣裁切只減少列數）；面板在來源中的位置正好等於它在目的中的靜止位置；畫面幾何常數
+D:0001b118:1	named_const	面板左緣的欄位置（目的 x），值 0x4B = 75；src/ 寫成字面值 0x4B，沒有具名常數	0001b118,0001b125-0001b12c	agent	LEA ESI,[EAX+0x4B]：目的位移 = 目的列×0x140 + 0x4B，每列再加 [0x53A49]（`data_fd2_large_game_state_buffer_ptr`）成為 memmove 的第 1 個參數（目的）；與 0xC20B 內含的第 0x4B 欄相同；畫面幾何常數
+I:0001b11f:0	named_const	滑動面板的寬度（每列複製的 byte 數），值 0xAA = 170；src/ 寫成字面值 0xAA，沒有具名常數	0001b11f,0001b12d	agent	最先推入，成為迴圈內 memmove 的第 3 個參數（長度）；畫面幾何常數
+I:0001b135:1	named_const	來源緩衝區列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001b135	agent	畫面幾何：每列 memmove 後來源指標 EDI 前進 0x140 到下一列，是來源緩衝區每列的 byte 數
+I:0001b13b:1	named_const	目的緩衝區列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001b13b	agent	畫面幾何：每列 memmove 後目的位移 ESI 前進 0x140 到下一列，是 `data_fd2_large_game_state_buffer_ptr` 指向的工作區每列的 byte 數
