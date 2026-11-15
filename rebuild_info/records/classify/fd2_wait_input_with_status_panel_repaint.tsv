@@ -1,0 +1,23 @@
+key	class	target	basis	judge	note	range
+S:00018b92:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：單位編號	00018b8e-00018b91,00018b92,00018c01,00018c14	agent	四個 PUSH 後 [ESP+0x14] 即入口 +4；存進 EBP，整個迴圈不變，在 0x18C01 推入成 fd2_render_mini_char_status_panel 的第 3 個參數（依 callee 紀錄乘 0x50 取 `runtime_char`）	
+I:00018b96:1	named_const	游標畫面欄的分界 7：戰場視窗 13 欄中，游標在第 0～6 欄時面板放右側，第 7 欄起放左側；src/ 寫成字面值 7，沒有具名常數	00018b96,00018b9d,00018b9f,00018ba6	agent	畫面幾何：與 `data_fd2_battle_cursor_screen_x` 做有號比較，JGE 選 0x8ED（第 5 欄起，左側），否則 0x984（第 156 欄起，右側），讓面板不蓋住游標	
+I:00018b9f:1	named_const	面板在工作區戰場視窗內的 byte 位移 0x984（第 5 列 × 列距 0x1C8 + 第 0x9C 欄，即視窗右側）；src/ 寫成字面值 0x984，沒有具名常數	00018b9f,00018c07-00018c14	agent	畫面幾何：游標畫面欄 < 7 時存進 EDI，在 0x18C11 加到 [0x53A49]+0x8088 上，成為 fd2_render_mini_char_status_panel 的第 1 個參數（面板左上角）	
+I:00018ba6:1	named_const	面板在工作區戰場視窗內的 byte 位移 0x8ED（第 5 列 × 列距 0x1C8 + 第 5 欄，即視窗左側）；src/ 寫成字面值 0x8ed，沒有具名常數	00018ba6,00018c07-00018c14	agent	畫面幾何：游標畫面欄 ≥ 7 時存進 EDI，在 0x18C11 加到 [0x53A49]+0x8088 上，成為 fd2_render_mini_char_status_panel 的第 1 個參數	
+I:00018bb9:1	named_const	BIOS 資料區計時器 tick 計數的線性位址 0x46C，src/ 以 `BIOS_TICK_WORD` 讀同一位址的 word	00018bb9,00018bbe	agent	硬體位址：載入 EAX 後由 0x18BBE 的 MOVSX 以 word 讀取	
+M:00018bbe:R	global	BIOS 資料區 0x46C 計時器 tick 計數的低 16 bit word（以 MOVSX 有號延伸成 int32）	00018bb9,00018bbe,00018bc1,00018bc3	agent	位址是硬體固定的全域位置，經 EAX 間接取得；與 ESI（上次重畫時的 tick）比較，相等時跳回 0x18BAB 繼續等，不相等才重畫。第一次比較時 ESI 尚未被本函式寫入，是呼叫者 fd2_player_action_menu_loop 留下的值（0x188D7 起的 `runtime_char` 指標），src/ 對應未初始化的 last_tick	
+I:00018bdb:0	named_const	戰場視窗的圖塊列數 8；src/ 寫成字面值 8，沒有具名常數	00018bdb,00018bef	agent	畫面幾何：fd2_composite_battle_tile_map 的第 4 個參數（要繪製的圖塊列數）	
+I:00018bdd:0	named_const	戰場視窗的圖塊欄數 0xD（13）；src/ 寫成字面值 0xD，沒有具名常數	00018bdd,00018bef	agent	畫面幾何：fd2_composite_battle_tile_map 的第 3 個參數（每列圖塊欄數）	
+I:00018bdf:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1C8，沒有具名常數	00018bdf,00018bef	agent	畫面幾何：fd2_composite_battle_tile_map 的第 2 個參數（目的緩衝區列距）	
+I:00018be9:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	00018be4,00018be9,00018bee,00018bef	agent	畫面幾何：EAX = [0x53A49]（`data_fd2_large_game_state_buffer_ptr`）+ 0x8088，推入成 fd2_composite_battle_tile_map 的第 1 個參數（目的緩衝區中戰場視窗左上角）	
+I:00018c02:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1C8，沒有具名常數	00018c02,00018c14	agent	畫面幾何：fd2_render_mini_char_status_panel 的第 2 個參數（目的緩衝區列距）	
+I:00018c0c:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088；src/ 寫成字面值 0x8088，沒有具名常數	00018c07,00018c0c,00018c11,00018c13,00018c14	agent	畫面幾何：EAX = [0x53A49] + 0x8088 + EDI（面板位移 0x984 或 0x8ED），推入成 fd2_render_mini_char_status_panel 的第 1 個參數	
+I:00018c1c:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1C8，沒有具名常數	00018c1c,00018c2c	agent	畫面幾何：fd2_render_terrain_info_hud_panel 的第 2 個參數（目的緩衝區列距）	
+I:00018c26:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088；src/ 寫成字面值 0x8088，沒有具名常數	00018c21,00018c26,00018c2b,00018c2c	agent	畫面幾何：EAX = [0x53A49] + 0x8088，推入成 fd2_render_terrain_info_hud_panel 的第 1 個參數（繪製原點）	
+I:00018c34:0	named_const	複製的列數 0xC0（192，戰場視窗 8 格 × 24）；src/ 寫成字面值 0xC0，沒有具名常數	00018c34,00018c58	agent	畫面幾何：fd2_blit_rectangle 的第 6 個參數（列數）	
+I:00018c39:0	named_const	每列複製到畫面的 byte 數 0x138（312，戰場視窗 13 格 × 24）；src/ 寫成字面值 0x138，沒有具名常數	00018c39,00018c58	agent	畫面幾何：fd2_blit_rectangle 的第 5 個參數（每列 byte 數）	
+I:00018c3e:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1C8，沒有具名常數	00018c3e,00018c58	agent	畫面幾何：fd2_blit_rectangle 的第 4 個參數（來源列距）	
+I:00018c48:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088；src/ 寫成字面值 0x8088，沒有具名常數	00018c43,00018c48,00018c4d,00018c58	agent	畫面幾何：EAX = [0x53A49] + 0x8088，推入成 fd2_blit_rectangle 的第 3 個參數（來源矩形左上角）	
+I:00018c4e:0	named_const	VGA 畫面列距 0x140（320 byte，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	00018c4e,00018c58	agent	畫面幾何：fd2_blit_rectangle 的第 2 個參數（目的地列距）	
+I:00018c53:0	named_const	VGA 畫面 0xA0000 往下 4 列、往右 4 byte 的位址 0xA0504（4×0x140 + 4）；src/ 寫成字面值 0xA0504，沒有具名常數	00018c53,00018c58	agent	硬體位址：最後推入，fd2_blit_rectangle 的第 1 個參數（目的地矩形左上角），把工作區戰場視窗推到畫面 (4,4) 起的 312×192 區域	
+I:00018c60:1	named_const	BIOS 資料區計時器 tick 計數的線性位址 0x46C，src/ 以 `BIOS_TICK_WORD` 讀同一位址的 word	00018c60,00018c65	agent	硬體位址：載入 EAX 後由 0x18C65 的 MOVSX 以 word 讀取	
+M:00018c65:R	global	BIOS 資料區 0x46C 計時器 tick 計數的低 16 bit word（以 MOVSX 有號延伸成 int32）	00018c60,00018c65,00018c68,00018bc1	agent	重畫完成後讀 tick 存進 ESI 當作上次重畫的 tick，跳回 0x18BAB；下一圈在 0x18BC1 與新讀的 tick 比較。asm 重新讀了一次 tick，不是沿用 0x18BBE 讀到的值	
