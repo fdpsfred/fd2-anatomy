@@ -8,46 +8,46 @@ S:0004e65c:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目的緩
 S:0004e65f:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：目的緩衝區的列距（byte）	0004e65f,0004e662,0004e663,0004e671,0004e672,0004e6eb	agent	[EBP+0x18] 即入口 +0x14；乘 y 定起點，並以列距減寬度（EDX）作為每列結束時加到 EDI 的跳躍量；MUL 會改寫 EDX，所以先 PUSH 再 POP 回來	
 S:0004e676:R	stack_param	第 6 個堆疊參數（入口 ESP +0x18）：繪製模式，0xFFFFFFFF 為原色複製；否則看低 16 bit，大於 0xFF 為疊色（bit 0～7 色階基底、bit 8～15 旋轉量），不大於 0xFF 為單色剪影（bit 0～7 為填色）	0004e676,0004e679,0004e67e,0004e688,0004e772,0004e790,0004e794	agent	[EBP+0x1C] 即入口 +0x18；單色模式以 MOV AH,AL 保存填色，疊色模式以 MOV BX,AX 取 BL、BH	
 I:0004e679:1	named_const	第 6 個參數的模式值 0xFFFFFFFF：原色複製（src/ 寫成字面值 0xFFFFFFFF，沒有具名常數）	0004e679,0004e67c	agent	相等時跳到 0x4E68C 的原色複製迴圈，來源 byte 原樣寫入	
-I:0004e67e:1	plain_value	模式門檻 0xFF：第 6 個參數低 16 bit（無號）大於 0xFF 時走疊色，否則走單色剪影	0004e67e,0004e682,0004e688	agent	16 bit 比較加 JA（無號）；大於即 bit 8～15 不為 0，跳到 0x4E772 疊色迴圈，否則 MOV AH,AL 後跳到 0x4E6FB 單色迴圈	
+I:0004e67e:1	named_const	第 6 個參數模式判別的門檻 0xFF：低 16 bit（無號）大於 0xFF 為疊色，否則為單色剪影（src/ 寫成字面值 0xFF）	0004e67e,0004e682,0004e688	agent	16 bit 比較加 JA（無號）；大於即 bit 8～15 不為 0，跳到 0x4E772 疊色迴圈，否則 MOV AH,AL 後跳到 0x4E6FB 單色迴圈；這個值是第 6 個參數編碼格式的模式分界	
 M:0004e693:R	array_elem	參數 1 指向的 RLE 圖像 +0x4 起命令串流中的命令 byte（bit 7～6 選操作，bit 5～0 為長度減 1）	0004e693,0004e694,0004e696,0004e698,0004e69a	agent	原色複製模式；命令 byte 複製到 CL 後以左移把 bit 7、bit 6 依序移入 CF 分派四種操作	
 I:0004e696:1	plain_value	命令 byte 解碼的移位量 1：把 bit 7 移入 CF	0004e694,0004e696,0004e698	agent	原色複製模式；bit 7 為 1 時跳到 0x4E6C7（直接複製或跳過）	
 I:0004e69a:1	plain_value	命令 byte 解碼的移位量 1：把原 bit 6 移入 CF	0004e69a,0004e69c	agent	原色複製模式、bit 7 為 0；bit 6 為 1 時跳到 0x4E6B0 隔點填色，否則是連續填色	
 I:0004e69e:1	plain_value	移位量 2：已左移 2 bit 的命令 byte 右移 2，取回原 bit 5～0（長度減 1）	0004e69e,0004e6a1,0004e6a3	agent	原色複製模式的連續填色（0b00）；INC CL 得長度 len，自本列剩餘寬度減去	
 M:0004e6a6:R	array_elem	命令串流中緊接命令 byte 的填色值 byte（連續填色 0b00）	0004e6a6,0004e6a7	agent	原色複製模式；讀進 AL 後以 REP STOSB 原樣寫 len 個	
-M:0004e6a7:W	array_elem	目的緩衝區目前位置起連續 len 個像素 byte，寫同一個填色值	0004e6a3,0004e6a7	agent	原色複製模式的連續填色；ECX 為 len（XOR ECX,ECX 後只設 CL），寫完 EDI 前進 len	
+M:0004e6a7:W	block_range	目的緩衝區目前位置起連續 len 個像素 byte，填入同一個填色值（len = 命令 byte bit 5～0 加 1）	0004e69e,0004e6a1,0004e6a3,0004e6a7	agent	原色複製模式的連續填色；REP STOSB 以 ECX=len（XOR ECX,ECX 後只設 CL）把 AL 填入整段，個別 byte 沒有各自意義，寫完 EDI 前進 len；長度是命令 byte 取低 6 bit 再加 1，不是單一 key 的值，range 格式無法表示，所以 range 留空	
 I:0004e6b0:1	plain_value	移位量 2：已左移 2 bit 的命令 byte 右移 2，取回原 bit 5～0（長度減 1）	0004e6b0,0004e6b3,0004e6b5,0004e6b8	agent	原色複製模式的隔點填色（0b01）；INC CL 得 len，本列剩餘寬度減兩次 len	
 M:0004e6bb:R	array_elem	命令串流中緊接命令 byte 的填色值 byte（隔點填色 0b01）	0004e6bb,0004e6bd	agent	原色複製模式；只讀一次，LOOP 迴圈內重複寫同一個 AL	
 M:0004e6bd:W	array_elem	目的緩衝區的像素 byte，每次先跳過 1 個再寫 1 個，共 len 次（涵蓋 2×len 個像素）	0004e6bc,0004e6bd,0004e6be	agent	原色複製模式的隔點填色；INC EDI 後 STOSB，LOOP 以 ECX=len 計數，被跳過的像素保持原值	
 I:0004e6c7:1	plain_value	命令 byte 解碼的移位量 1：把原 bit 6 移入 CF	0004e6c7,0004e6c9	agent	原色複製模式、bit 7 為 1；bit 6 為 1 時跳到 0x4E6DC 跳過，否則是直接複製	
 I:0004e6cb:1	plain_value	移位量 2：已左移 2 bit 的命令 byte 右移 2，取回原 bit 5～0（長度減 1）	0004e6cb,0004e6ce,0004e6d0	agent	原色複製模式的直接複製（0b10）；INC CL 得 len	
-M:0004e6d3:R	array_elem	命令串流中緊接命令 byte 的 len 個原樣像素 byte（直接複製 0b10）	0004e6d3	agent	REP MOVSB 以 ECX=len 從 ESI 讀，串流前進 len	
-M:0004e6d3:W	array_elem	目的緩衝區目前位置起連續 len 個像素 byte，逐一寫入串流中的像素	0004e6d3	agent	同一條 REP MOVSB 的寫入端，EDI 前進 len	
+M:0004e6d3:R	block_range	參數 1 指向的 RLE 圖像命令串流中緊接命令 byte 的 len 個原樣像素 byte（直接複製 0b10，len = 命令 byte bit 5～0 加 1）	0004e6cb,0004e6ce,0004e6d3	agent	REP MOVSB 以 ECX=len 從 ESI 整段讀出，串流前進 len；長度是命令 byte 取低 6 bit 再加 1，range 格式無法表示，所以 range 留空	
+M:0004e6d3:W	block_range	目的緩衝區目前位置起連續 len 個像素 byte，整段寫入串流中的像素（len = 命令 byte bit 5～0 加 1）	0004e6cb,0004e6ce,0004e6d3	agent	同一條 REP MOVSB 的寫入端，EDI 前進 len；長度同讀取端，range 留空	
 I:0004e6dc:1	plain_value	移位量 2：已左移 2 bit 的命令 byte 右移 2，取回原 bit 5～0（長度減 1）	0004e6dc,0004e6df,0004e6e1,0004e6e3	agent	原色複製模式的跳過（0b11）；INC CL 得 len，EDI 加 len、不寫像素、不讀串流	
 M:0004e702:R	array_elem	參數 1 指向的 RLE 圖像 +0x4 起命令串流中的命令 byte（bit 7～6 選操作，bit 5～0 為長度減 1）	0004e702,0004e703,0004e705,0004e707,0004e709	agent	單色剪影模式；LODSB 蓋掉 AL，所以各分支寫入前以 MOV AL,AH 取回填色	
 I:0004e705:1	plain_value	命令 byte 解碼的移位量 1：把 bit 7 移入 CF	0004e703,0004e705,0004e707	agent	單色剪影模式；bit 7 為 1 時跳到 0x4E73A	
 I:0004e709:1	plain_value	命令 byte 解碼的移位量 1：把原 bit 6 移入 CF	0004e709,0004e70b	agent	單色剪影模式、bit 7 為 0；bit 6 為 1 時跳到 0x4E721 隔點填色	
 I:0004e70d:1	plain_value	移位量 2：已左移 2 bit 的命令 byte 右移 2，取回原 bit 5～0（長度減 1）	0004e70d,0004e710,0004e712	agent	單色剪影模式的連續填色（0b00）；INC CL 得 len	
-M:0004e718:W	array_elem	目的緩衝區目前位置起連續 len 個像素 byte，寫第 6 個參數的填色	0004e715,0004e716,0004e718	agent	單色剪影模式的連續填色；INC ESI 跳過串流中的填色值 byte，AL 取回 AH 的填色後 REP STOSB	
+M:0004e718:W	block_range	目的緩衝區目前位置起連續 len 個像素 byte，填入第 6 個參數的填色（len = 命令 byte bit 5～0 加 1）	0004e70d,0004e710,0004e715,0004e716,0004e718	agent	單色剪影模式的連續填色；INC ESI 跳過串流中的填色值 byte，AL 取回 AH 的填色後 REP STOSB 填入整段；長度是命令 byte 取低 6 bit 再加 1，range 格式無法表示，所以 range 留空	
 I:0004e721:1	plain_value	移位量 2：已左移 2 bit 的命令 byte 右移 2，取回原 bit 5～0（長度減 1）	0004e721,0004e724,0004e726,0004e729	agent	單色剪影模式的隔點填色（0b01）；本列剩餘寬度減兩次 len	
 M:0004e730:W	array_elem	目的緩衝區的像素 byte，每次先跳過 1 個再寫 1 個，共 len 次，寫第 6 個參數的填色	0004e72c,0004e72d,0004e72f,0004e730,0004e731	agent	單色剪影模式的隔點填色；INC ESI 跳過串流中的填色值 byte	
 I:0004e73a:1	plain_value	命令 byte 解碼的移位量 1：把原 bit 6 移入 CF	0004e73a,0004e73c	agent	單色剪影模式、bit 7 為 1；bit 6 為 1 時跳到 0x4E753 跳過	
 I:0004e73e:1	plain_value	移位量 2：已左移 2 bit 的命令 byte 右移 2，取回原 bit 5～0（長度減 1）	0004e73e,0004e741,0004e743	agent	單色剪影模式的直接複製（0b10）；INC CL 得 len	
-M:0004e74a:W	array_elem	目的緩衝區目前位置起連續 len 個像素 byte，寫第 6 個參數的填色（取代串流中的 len 個像素）	0004e746,0004e748,0004e74a	agent	單色剪影模式的直接複製；ADD ESI,ECX 跳過串流中的 len 個像素 byte，不讀它們	
+M:0004e74a:W	block_range	目的緩衝區目前位置起連續 len 個像素 byte，填入第 6 個參數的填色，取代串流中的 len 個像素（len = 命令 byte bit 5～0 加 1）	0004e73e,0004e741,0004e746,0004e748,0004e74a	agent	單色剪影模式的直接複製；ADD ESI,ECX 跳過串流中的 len 個像素 byte、不讀它們，再 REP STOSB 填入整段；長度是命令 byte 取低 6 bit 再加 1，range 格式無法表示，所以 range 留空	
 I:0004e753:1	plain_value	移位量 2：已左移 2 bit 的命令 byte 右移 2，取回原 bit 5～0（長度減 1）	0004e753,0004e756,0004e758,0004e75a	agent	單色剪影模式的跳過（0b11）；EDI 加 len	
 M:0004e77c:R	array_elem	參數 1 指向的 RLE 圖像 +0x4 起命令串流中的命令 byte（bit 7～6 選操作，bit 5～0 為長度減 1）	0004e77c,0004e77d,0004e77f,0004e781,0004e783	agent	疊色模式；本列剩餘寬度改用 BP 計數，因為 BX 存著模式參數	
 I:0004e77f:1	plain_value	命令 byte 解碼的移位量 1：把 bit 7 移入 CF	0004e77d,0004e77f,0004e781	agent	疊色模式；bit 7 為 1 時跳到 0x4E7BC	
 I:0004e783:1	plain_value	命令 byte 解碼的移位量 1：把原 bit 6 移入 CF	0004e783,0004e785	agent	疊色模式、bit 7 為 0；bit 6 為 1 時跳到 0x4E79F 隔點填色	
 I:0004e787:1	plain_value	移位量 2：已左移 2 bit 的命令 byte 右移 2，取回原 bit 5～0（長度減 1）	0004e787,0004e78a,0004e78c	agent	疊色模式的連續填色（0b00）；INC CL 得 len，自 BP 減去	
 M:0004e78f:R	array_elem	命令串流中緊接命令 byte 的來源色 byte（連續填色 0b00）	0004e78f,0004e790,0004e792,0004e794,0004e796	agent	疊色模式；只轉換一次，(byte + BH) & 7 + BL 後以 REP STOSB 寫 len 個	
-I:0004e792:1	plain_value	疊色的色階遮罩 7：(來源 byte + 第 6 個參數 bit 8～15) 只取低 3 bit，再加第 6 個參數 bit 0～7	0004e790,0004e792,0004e794	agent	疊色模式連續填色的色階換算，結果落在基底起 8 個色號內	
-M:0004e796:W	array_elem	目的緩衝區目前位置起連續 len 個像素 byte，寫換算後的色號	0004e796	agent	疊色模式的連續填色，ECX=len	
+I:0004e792:1	named_const	疊色色階的位元遮罩 7：(來源 byte + 第 6 個參數 bit 8～15) 只取低 3 bit，再加第 6 個參數 bit 0～7，結果落在基底起 8 個色號內（src/ 寫成字面值 7）	0004e790,0004e792,0004e794	agent	疊色模式連續填色的色階換算；遮罩決定色階長度為 8	
+M:0004e796:W	block_range	目的緩衝區目前位置起連續 len 個像素 byte，填入換算後的同一個色號（len = 命令 byte bit 5～0 加 1）	0004e787,0004e78a,0004e796	agent	疊色模式的連續填色；換算只做一次，REP STOSB 以 ECX=len 填入整段；長度是命令 byte 取低 6 bit 再加 1，range 格式無法表示，所以 range 留空	
 I:0004e79f:1	plain_value	移位量 2：已左移 2 bit 的命令 byte 右移 2，取回原 bit 5～0（長度減 1）	0004e79f,0004e7a2,0004e7a4,0004e7a7	agent	疊色模式的隔點填色（0b01）；BP 減兩次 len	
 M:0004e7aa:R	array_elem	命令串流中緊接命令 byte 的來源色 byte（隔點填色 0b01）	0004e7aa,0004e7ab,0004e7ad,0004e7af	agent	疊色模式；只讀一次並轉換一次，LOOP 內重複寫同一個 AL	
-I:0004e7ad:1	plain_value	疊色的色階遮罩 7：(來源 byte + 第 6 個參數 bit 8～15) 只取低 3 bit，再加第 6 個參數 bit 0～7	0004e7ab,0004e7ad,0004e7af	agent	疊色模式隔點填色的色階換算	
+I:0004e7ad:1	named_const	疊色色階的位元遮罩 7：(來源 byte + 第 6 個參數 bit 8～15) 只取低 3 bit，再加第 6 個參數 bit 0～7，結果落在基底起 8 個色號內（src/ 寫成字面值 7）	0004e7ab,0004e7ad,0004e7af	agent	疊色模式隔點填色的色階換算；遮罩決定色階長度為 8	
 M:0004e7b2:W	array_elem	目的緩衝區的像素 byte，每次先跳過 1 個再寫 1 個，共 len 次，寫換算後的色號	0004e7b1,0004e7b2,0004e7b3	agent	疊色模式的隔點填色；INC EDI 後 STOSB，LOOP 以 ECX=len 計數	
 I:0004e7bc:1	plain_value	命令 byte 解碼的移位量 1：把原 bit 6 移入 CF	0004e7bc,0004e7be	agent	疊色模式、bit 7 為 1；bit 6 為 1 時跳到 0x4E7D9 跳過	
 I:0004e7c0:1	plain_value	移位量 2：已左移 2 bit 的命令 byte 右移 2，取回原 bit 5～0（長度減 1）	0004e7c0,0004e7c3,0004e7c5	agent	疊色模式的直接複製（0b10）；INC CL 得 len	
 M:0004e7c8:R	array_elem	命令串流中緊接命令 byte 的 len 個來源色 byte，逐一讀取（直接複製 0b10）	0004e7c8,0004e7d0	agent	疊色模式；LOOP 迴圈每次 LODSB 一個並各自換算	
-I:0004e7cb:1	plain_value	疊色的色階遮罩 7：(來源 byte + 第 6 個參數 bit 8～15) 只取低 3 bit，再加第 6 個參數 bit 0～7	0004e7c9,0004e7cb,0004e7cd	agent	疊色模式直接複製的逐像素色階換算	
+I:0004e7cb:1	named_const	疊色色階的位元遮罩 7：(來源 byte + 第 6 個參數 bit 8～15) 只取低 3 bit，再加第 6 個參數 bit 0～7，結果落在基底起 8 個色號內（src/ 寫成字面值 7）	0004e7c9,0004e7cb,0004e7cd	agent	疊色模式直接複製的逐像素色階換算；遮罩決定色階長度為 8	
 M:0004e7cf:W	array_elem	目的緩衝區目前位置起連續 len 個像素 byte，逐一寫換算後的色號	0004e7cf,0004e7d0	agent	疊色模式的直接複製；STOSB 與 LOOP 每次一個	
 I:0004e7d9:1	plain_value	移位量 2：已左移 2 bit 的命令 byte 右移 2，取回原 bit 5～0（長度減 1）	0004e7d9,0004e7dc,0004e7de,0004e7e0	agent	疊色模式的跳過（0b11）；EDI 加 len，BP 減 len	
