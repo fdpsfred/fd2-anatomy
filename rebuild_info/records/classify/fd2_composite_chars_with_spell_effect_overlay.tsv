@@ -1,0 +1,49 @@
+key	class	target	basis	judge	note	range
+S:0001cba5:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目標角色索引清單的項數（byte 數）	0001cba2,0001cba5,0001cbec,0001cbee	agent	四次 PUSH 加 SUB ESP,0xC 後 ESP 為入口 −0x1C，[ESP+0x24] 即入口 +8；載入 EBP 後整個函式保存，只當內層掃描索引 EAX 的有號比較上限（0x1CBEC CMP EAX,EBP 後 JGE）；呼叫者 0x1CAD9、0x1CB00 推入自己的第 3 個參數
+S:0001cba9:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標角色索引清單（每項 1 byte）的位址	0001cba2,0001cba9,0001cbf0	agent	ESP 為入口 −0x1C，[ESP+0x28] 即入口 +0xC；載入 EDI 後整個函式保存，只在 0x1CBF0 以 [EDI+EAX] 逐 byte 讀出與角色索引比較；呼叫者 0x1CAD5、0x1CAFC 推入自己的第 4 個參數
+I:0001cbb9:0	named_const	要繪製的圖塊列數 8（戰場視窗高 8 格）；src/ 寫成字面值 8，沒有具名常數	0001cbb9,0001cbcc	agent	畫面幾何：以第 4 個參數傳給 fd2_composite_battle_tile_map（該函式紀錄中為要繪製的圖塊列數），與 fd2_composite_battle_frame 0x11CD4 傳的值相同
+I:0001cbbb:0	named_const	每列要繪製的圖塊欄數 0xD（戰場視窗寬 13 格）；src/ 寫成字面值 0xd，沒有具名常數	0001cbbb,0001cbcc	agent	畫面幾何：以第 3 個參數傳給 fd2_composite_battle_tile_map（該函式紀錄中為每列要繪製的圖塊欄數），與 fd2_composite_battle_frame 0x11CD6 傳的值相同
+I:0001cbbd:0	named_const	目的緩衝區列距 0x1C8（456 byte）；以第 2 個參數傳給 fd2_composite_battle_tile_map；src/ 寫成字面值 0x1c8，沒有具名常數	0001cbbd,0001cbcc	agent	畫面幾何：該函式紀錄中第 2 個參數是目的緩衝區的列距
+S:0001cbc2:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：目的工作區緩衝區的起點（與 `data_fd2_large_game_state_buffer_ptr` 同版面、列距 0x1C8）	0001cbad-0001cbc2,0001cbc6,0001cbcb,0001cbcc	agent	SUB 後 ESP 為入口 −0x1C，再五次 PUSH 為入口 −0x30，[ESP+0x34] 即入口 +4；加 0x8088 後以第 1 個參數傳給 fd2_composite_battle_tile_map（該函式紀錄中為目的緩衝區中戰場視窗左上角的位址）；呼叫者 0x1CADD 推入 [0x53A49]，0x1CB04 推入 malloc(0x25680) 的回傳值
+I:0001cbc6:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	0001cbc2-0001cbcc	agent	畫面幾何：第 1 個參數 + 0x8088 以 PUSH EAX 成為 fd2_composite_battle_tile_map 的第 1 個參數
+S:0001cbda:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：法術效果精靈在 `data_fd2_resource_portrait_sheet_ptr` 精靈表位移表中的項次（呼叫者傳 0x4A 或 0x4B）	0001cbd1,0001cbda,0001cbde	agent	0x1CBD1 ADD ESP,0x18 後 ESP 回到入口 −0x1C，[ESP+0x2C] 即入口 +0x10；只在 0x1CBDE 當位移表索引；呼叫者 0x1CAD3 推 0x4A、0x1CAFA 推 0x4B
+M:0001cbde:R	array_elem	`data_fd2_resource_portrait_sheet_ptr` 指向的精靈表 +6 起每項 4 byte 位移表的第「第 4 個參數」項（從精靈表起點到該精靈資料的 byte 位移）	0001cbd4-0001cbe4,0001cc0c,0001cc14	agent	讀 [EDX+EAX*4+0x6]，EDX 是 [0x53AD1] 的精靈表起點、EAX 是第 4 個參數；0x1CBE2 加回起點得精靈位址存到框架 −0x1C，命中時以第 2 個參數傳給 fd2_blit_sprite_with_decoded_pixels（該函式紀錄中為精靈資料指標）
+S:0001cbe4:W	local_var	框架 −0x1C：法術效果精靈資料的位址（精靈表起點 + 位移表第「第 4 個參數」項）	0001cbde-0001cbe4,0001cc0c	agent	ESP 為入口 −0x1C，[ESP] 即框架 −0x1C；迴圈前寫一次，每個命中角色在 0x1CC0C 讀回傳給繪圖函式；對應 src/ 的 fx_sprite_addr
+M:0001cbf0:R	array_elem	第 3 個參數指向的目標角色索引清單的第 EAX 項（uint8）：一個目標角色在 runtime_char 陣列中的索引	0001cbec-0001cbf8	agent	MOVZX EDX,[EDI+EAX]，EDI 是第 3 個參數、EAX 是 0..第 2 個參數−1 的掃描索引；與目前的角色索引 ESI 相等時把命中旗標 CL 設為 1，不提前結束掃描
+I:0001cbf8:1	flag_value	命中旗標 CL 的真值 1：角色索引出現在目標清單中	0001cbf8,0001cbfc-0001cc01,0001ccd8	agent	每個角色掃描前 0x1CCD8 以 XOR CL,CL 清為 0；掃描後 0x1CBFC MOVZX、TEST，非 0 時繪法術效果精靈，0 時跳到 0x1CCE1 繪一般角色圖像；對應 src/ 的 hit
+I:0001cc07:0	named_const	目的緩衝區列距 0x1C8（456 byte）；以第 3 個參數傳給 fd2_blit_sprite_with_decoded_pixels；src/ 寫成字面值 0x1c8，沒有具名常數	0001cc07,0001cc14	agent	畫面幾何：該函式紀錄中第 3 個參數是目的緩衝區的列距
+S:0001cc0c:R	local_var	框架 −0x1C：法術效果精靈資料的位址	0001cbe4,0001cc07,0001cc0c,0001cc14	agent	PUSH 0x1C8 後 ESP 為入口 −0x20，[ESP+0x4] 即框架 −0x1C；推入成為 fd2_blit_sprite_with_decoded_pixels 的第 2 個參數（該函式紀錄中為精靈資料指標）
+S:0001cc10:R	local_var	框架 −0x18：角色在目的緩衝區中的繪製位址	0001cc0c,0001cc10,0001cc14,0001ccd4	agent	再一次 PUSH 後 ESP 為入口 −0x24，[ESP+0xC] 即框架 −0x18；推入成為 fd2_blit_sprite_with_decoded_pixels 的第 1 個參數（該函式紀錄中為目的緩衝區中精靈第一列左上角的線性位址）
+I:0001cc2b:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 2 得 idx×4	0001cc29-0001cc2e	agent	EAX = ESI = 角色索引，左移 2 後在 0x1CC2E 與 ESI 相加得 idx×5
+D:0001cc2e:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：LEA EDX,[ESI+EAX*1] 把 idx 與 idx×4 相加得 idx×5	0001cc29-0001cc31	agent	ESI = idx、EAX = idx×4，倍率 1、位移 0 的 LEA 做加法，結果再經 0x1CC31 SHL 4 成為 idx×0x50（`RUNTIME_CHAR_SIZE`）
+I:0001cc31:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 4 把 idx×5 乘 16 得 idx×0x50	0001cc2e-0001cc39	agent	結果加到 [0x53A45]（`data_fd2_battle_runtime_char_array_ptr`）得第 idx 個 runtime_char 的位址
+M:0001cc3b:R	struct_field	`runtime_char` +0x05 `flags`（uint8），陣列元素由角色索引決定：角色旗標	0001cc34-0001cc3f	agent	EAX = runtime_char 陣列起點 + idx×0x50；只以 TEST 0x1 測試死亡位元
+I:0001cc3b:1	named_const	`runtime_char` +0x05 `flags` 的位元 0（0x01）：死亡旗標，成立時略過該角色；header 有 `CHARFLAG_DEAD`，src/ 此處寫成字面值 1	0001cc3b,0001cc3f	agent	位元遮罩：TEST 後 JNZ 0x1CC1C 直接進入下一個角色
+M:0001cc41:R	struct_field	`runtime_char` +0x00 `pos_x`（uint8），陣列元素由角色索引決定：角色的戰場 x 座標（格）	0001cc41,0001cc4c-0001cc6e,0001cc95,0001cc9b	agent	讀進 EDX 後與視窗原點 x−1 及原點 x + 視窗最大 x 做有號比較，在範圍外略過；之後減原點 x 乘 0x18 得欄位移
+M:0001cc44:R	struct_field	`runtime_char` +0x01 `pos_y`（uint8），陣列元素由角色索引決定：角色的戰場 y 座標（格）	0001cc44,0001cc70-0001cc93,0001ccad-0001cccb	agent	讀進 ECX 後與視窗原點 y−1 及原點 y + 視窗最大 y + 1 做有號比較，在範圍外略過；之後減原點 y 乘 0x2AC0 得列位移
+M:0001cc48:R	struct_field	`runtime_char` +0x02 `sprite_state`[0]（uint8），陣列元素由角色索引決定：角色在 sprite 快取中的圖像編號	0001cc48,0001cce1,0001ccf8-0001cd00	agent	讀進 EBX，只在沒有命中時於 0x1CCE1 乘 0xC 當 sprite 位移表的索引基底；EBX 在視窗檢查與掃描中未被改寫
+S:0001cc5b:W	spill	框架 −0x14：視窗右界暫存（`data_fd2_battle_view_window_origin_x` + `data_fd2_battle_view_window_max_x`）	0001cc56-0001cc6e	agent	ESP 為入口 −0x1C，[ESP+0x8] 即框架 −0x14；寫入原點 x、0x1CC64 加上最大 x、0x1CC68 讀回比較，之後被 0x1CC7F 覆寫；src/ 把這個和直接寫在比較式中，沒有對應變數
+S:0001cc64:R	spill	框架 −0x14：視窗右界暫存，讀出原點 x 以加上最大 x	0001cc5b,0001cc5f,0001cc64	agent	ADD [ESP+0x8],EAX 的讀取半；EAX 是 [0x51A87]
+S:0001cc64:W	spill	框架 −0x14：視窗右界暫存，寫回原點 x + 最大 x	0001cc64,0001cc68	agent	ADD [ESP+0x8],EAX 的寫入半，0x1CC68 讀回
+S:0001cc68:R	spill	框架 −0x14：視窗右界暫存（原點 x + 最大 x）	0001cc64,0001cc68,0001cc6c,0001cc6e	agent	讀進 EAX 後 CMP EDX,EAX，pos_x 有號大於它時 JG 略過該角色
+S:0001cc7f:W	spill	框架 −0x14：視窗下界暫存（`data_fd2_battle_view_window_origin_y` + `data_fd2_battle_view_window_max_y`）	0001cc7a-0001cc93	agent	寫入原點 y、0x1CC88 加上最大 y、0x1CC8C 讀回後加 1 比較，之後被 0x1CCA9 覆寫；src/ 把這個和直接寫在比較式中，沒有對應變數
+S:0001cc88:R	spill	框架 −0x14：視窗下界暫存，讀出原點 y 以加上最大 y	0001cc7f,0001cc83,0001cc88	agent	ADD [ESP+0x8],EAX 的讀取半；EAX 是 [0x51A8B]
+S:0001cc88:W	spill	框架 −0x14：視窗下界暫存，寫回原點 y + 最大 y	0001cc88,0001cc8c	agent	ADD [ESP+0x8],EAX 的寫入半，0x1CC8C 讀回
+S:0001cc8c:R	spill	框架 −0x14：視窗下界暫存（原點 y + 最大 y）	0001cc88,0001cc8c,0001cc90,0001cc91,0001cc93	agent	讀進 EAX 後 INC，CMP ECX,EAX，pos_y 有號大於它時 JG 略過該角色
+I:0001cc9b:2	stride_part	視窗內圖塊欄距 0x18：每格圖塊寬 24 像素（byte）	0001cc95-0001cca7	agent	EDX = pos_x − 原點 x，乘 0x18 得欄的 byte 位移，加到第 1 個參數 + 0x8088 上
+S:0001cc9e:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：目的工作區緩衝區的起點	0001cc9e,0001cca2,0001cca7,0001cca9	agent	ESP 為入口 −0x1C，[ESP+0x20] 即入口 +4；加 0x8088 與欄位移後存進框架 −0x14
+I:0001cca2:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 與 0x1CCCF 的 0xAB0 合併寫成字面值 0x75d8，沒有具名常數	0001cc9e-0001cca9,0001cccb,0001cccf	agent	畫面幾何：第 1 個參數 + 0x8088 + 欄位移 + 列位移 − 0xAB0 是角色圖像的繪製位址；0x8088 − 0xAB0 = 0x75D8 與 fd2_paint_char_sprite_at_world_pos 0x12937 的位移相同
+S:0001cca9:W	spill	框架 −0x14：第 1 個參數 + 0x8088 + 欄位移的部分和	0001cca7,0001cca9,0001cccb	agent	ESP 為入口 −0x1C，[ESP+0x8] 即框架 −0x14；只在 0x1CCCB 讀回加上列位移；src/ 以單一算式寫 char_screen_addr，沒有對應變數
+I:0001ccb7:1	stride_part	視窗內圖塊列距 0x2AC0（24 條像素列 × 列距 0x1C8）的乘法分解：SHL 2 得 d×4，加回 d 得 5d	0001ccad-0001ccba	agent	EDX = EAX = pos_y − 原點 y
+I:0001ccbc:1	stride_part	圖塊列距 0x2AC0 的乘法分解：SHL 2 把 5d 乘 4 得 20d，減 d 得 19d	0001ccba-0001ccbf	agent	SHL 後 SUB EAX,EDX
+I:0001ccc1:1	stride_part	圖塊列距 0x2AC0 的乘法分解：SHL 6 把 19d 乘 64 得 0x4C0×d	0001ccbf-0001ccc4	agent	結果同時存進 EDX
+I:0001ccc6:1	stride_part	圖塊列距 0x2AC0 的乘法分解：SHL 3 把 0x4C0×d 乘 8，再加回 0x4C0×d 得 0x2AC0×d	0001ccc4-0001ccc9	agent	0x4C0 × 9 = 0x2AC0
+S:0001cccb:R	spill	框架 −0x14：第 1 個參數 + 0x8088 + 欄位移的部分和	0001cca9,0001cccb,0001cccf,0001ccd4	agent	加到列位移上，減 0xAB0 後存進框架 −0x18
+I:0001cccf:1	named_const	角色圖像相對圖塊左上角往上 6 條像素列的位移 0xAB0（6 × 列距 0x1C8）；src/ 與 0x1CCA2 的 0x8088 合併寫成字面值 0x75d8，沒有具名常數	0001cccb-0001ccd4	agent	畫面幾何：0xAB0 = 6 × 0x1C8；0x8088 − 0xAB0 = 0x75D8（第 66 列 × 列距 0x1C8 + 第 72 欄），與 fd2_paint_char_sprite_at_world_pos 0x12937 的角色 sprite 位移相同
+S:0001ccd4:W	local_var	框架 −0x18：角色在目的緩衝區中的繪製位址	0001cc10,0001cccf,0001ccd4,0001cd08	agent	ESP 為入口 −0x1C，[ESP+0x4] 即框架 −0x18；命中時 0x1CC10、否則 0x1CD08 讀回傳給繪圖函式；對應 src/ 的 char_screen_addr
+I:0001cce1:2	stride_part	sprite 位移表每個圖像 0xC 項（4 面向 × 3 畫格）	0001cce1,0001ccf8,0001cd00	agent	EBX 是 runtime_char +0x02 的圖像編號，乘 0xC 後加上畫格索引當位移表索引；沒有加面向項，固定取每個圖像的第 0 個面向
+I:0001cce4:1	named_const	畫格計數值 3（`data_fd2_graphics_chapter_ambient_palette_anim_idx` 循環 0～3 中超出每面向 3 項範圍的值）；src/ 寫成字面值 3，沒有具名常數	0001cce4,0001cceb,0001cced,0001ccf2	agent	等於陣列長度：每個面向 3 項；值 3 時改加 2，否則加計數本身，形成 0、1、2、2 的畫格循環（fd2_paint_char_sprite_at_world_pos 0x1290A 同一判斷折返成 1）
+I:0001cced:1	plain_value	2：計數值 3 時使用的畫格索引	0001cced,0001ccf0,0001ccf8	agent	加到圖像編號×0xC 上當 sprite 位移表索引
+M:0001cd00:R	array_elem	`data_fd2_portrait_sprite_cache` 指向的 sprite 快取開頭的位移表（每項 4 byte，從快取起點到該 sprite RLE 串流的 byte 位移），第「圖像編號×0xC + 畫格」項	0001ccf8-0001cd00,0001cd0c,0001cd0d	agent	讀 [EDX+EAX*4]，EDX 是 [0x53A61] 的快取起點；加回起點得 RLE 串流位址，以 PUSH EDX 成為 fd2_tile_blit_24x24_passthrough 的第 1 個參數（該函式紀錄中為 24×24 RLE 圖塊來源串流的起始位址）
+I:0001cd03:0	named_const	目的緩衝區列距 0x1C8（456 byte）；以第 3 個參數傳給 fd2_tile_blit_24x24_passthrough；src/ 寫成字面值 0x1c8，沒有具名常數	0001cd03,0001cd0d	agent	畫面幾何：該函式紀錄中第 3 個參數是目的緩衝區的列距
+S:0001cd08:R	local_var	框架 −0x18：角色在目的緩衝區中的繪製位址	0001ccd4,0001cd03,0001cd08,0001cd0d	agent	PUSH 0x1C8 後 ESP 為入口 −0x20，[ESP+0x8] 即框架 −0x18；推入成為 fd2_tile_blit_24x24_passthrough 的第 2 個參數（該函式紀錄中為目的緩衝區中圖塊左上角的線性位址）
