@@ -1,0 +1,2 @@
+key	class	target	basis	judge	note	range
+I:000335a0:0	compiler_idiom	__CHK 的框架大小參數 0x28（編譯器插入的堆疊探測，src/ 沒有對應數值）	000335a0,000335a5,00033470	agent	PUSH 0x28 後 JMP 0x33470，由 fd2_chapter_13_init 共用尾段的 CALL __CHK（0x36CD7，void __stdcall __CHK(uint framesize)，以 RET 4 取走參數）消耗；與 fd2_chapter_13_init 入口 0x3346B 的 PUSH 0x28 同值。因 CALL 不在本函式內而沒有成為封閉事實，性質仍是 __CHK 堆疊大小	
