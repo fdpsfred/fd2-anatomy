@@ -1,0 +1,19 @@
+key	class	target	basis	judge	note	range
+S:000286cb:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：混合程度，載入 EDI，0x28 時寫出原調色盤、0 時寫出目標色	000286c7-000286ca,000286cb,00028704,0002872f,0002875a	agent	四個 PUSH 後 ESP 為入口 −0x10，[ESP+0x1C] 即入口 +0xC；三個分量各以 IMUL EDX,EDI 乘上它再以 IDIV 除以 0x28，整個函式不改 EDI；呼叫者傳 0x28−4×i（0x2840B）或 0x28 遞減到 0（0x1FC66、0x1FC8D）等值	
+S:000286cf:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：第一個要寫入的色盤索引，載入 EBX 作為迴圈索引	000286c7-000286ca,000286cf,000286dd,000286eb-000286f0,00028774,00028775	agent	[ESP+0x14] 即入口 +4；每項以 outp 把 EBX 寫到 DAC 索引埠，也以 EBX×3 定位調色盤項目，0x28774 INC EBX 後與第 2 個參數做有號比較	
+I:000286d3:1	named_const	混合程度的滿刻度 0x28（除數），src/ 寫作字面 0x28	000286d3,0002870c,00028737,00028762	agent	載入 EBP 後三個分量都以 IDIV EBP 除以它，(原分量−目標分量)×混合程度/0x28＋目標分量；混合程度等於 0x28 時結果就是原分量，呼叫者也以 0x28 作為混合程度的起點或終點（0x1FC66、0x2840B），是與呼叫者共用的刻度值	
+I:000286de:0	named_const	VGA DAC 寫入索引埠 0x3C8，src/ 寫作字面 0x3C8	000286dd,000286de,000286e3	agent	以第 1 個參數（port）傳給 outp（0x37795），第 2 個參數是色盤索引 EBX；硬體埠位址	
+I:000286ed:1	stride_part	色盤項目大小 3 byte（R、G、B）的組成部分：移位量 2 得索引×4，再減索引得索引×3	000286eb,000286ed,000286f0,000286f7	agent	MOV ESI,EBX；SHL ESI,2；SUB ESI,EBX 得 EBX×3，作為三次讀取的位移（ESI 在 0x28753 前不變）	
+M:000286f7:R	array_elem	`data_fd2_vga_palette_data_ptr` 指向的基底調色盤（每項 3 byte）中第 EBX 項的 +0 byte：R 分量	000286eb-000286f2,000286f7,00028700-00028710	agent	EAX 在 0x286F2 從全域載入，ESI=EBX×3；byte 零延伸後減目標 R、乘混合程度、有號除以 0x28、加回目標 R，以 outp 寫到 0x3C9；只讀不寫	
+S:000286fb:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目標色的 R 分量，只用最低 byte	000286e8,000286fb,00028702,0002870e	agent	outp 呼叫後 ADD ESP,8，ESP 回到入口 −0x10，[ESP+0x20] 即入口 +0x10；MOVZX byte 只取最低 byte，作為減數與加回的基準	
+I:00028709:1	compiler_idiom	有號除法前的符號擴展 SAR EDX,31	00028707,00028709,0002870c	agent	MOV EAX,EDX；SAR EDX,0x1F 把被除數擴展到 EDX:EAX 後 IDIV EBP，沒有原始碼數值對應	
+I:00028711:0	named_const	VGA DAC 資料埠 0x3C9（這次寫入項目的 R 分量），src/ 寫作字面 0x3C9	00028710,00028711,00028716	agent	以第 1 個參數傳給 outp，第 2 個參數是 R 分量的內插結果；寫索引埠後第 1 次寫資料埠，DAC 依序收 R、G、B；硬體埠位址	
+M:00028723:R	array_elem	`data_fd2_vga_palette_data_ptr` 指向的基底調色盤（每項 3 byte）中第 EBX 項的 +1 byte：G 分量	0002871e,00028723,0002872d-0002873b	agent	EAX 在 0x2871E 從全域重新載入，位移 ESI＋1＝EBX×3+1；byte 零延伸後以同一公式與目標 G 內插，以 outp 寫到 0x3C9	
+S:00028728:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：目標色的 G 分量，只用最低 byte	0002871b,00028728,0002872d,00028739	agent	ADD ESP,8 後 ESP 為入口 −0x10，[ESP+0x24] 即入口 +0x14；MOVZX byte 只取最低 byte	
+I:00028734:1	compiler_idiom	有號除法前的符號擴展 SAR EDX,31	00028732,00028734,00028737	agent	MOV EAX,EDX；SAR EDX,0x1F 後 IDIV EBP，沒有原始碼數值對應	
+I:0002873c:0	named_const	VGA DAC 資料埠 0x3C9（這次寫入項目的 G 分量），src/ 寫作字面 0x3C9	0002873b,0002873c,00028741	agent	以第 1 個參數傳給 outp，第 2 個參數是 G 分量的內插結果；第 2 次寫資料埠；硬體埠位址	
+M:0002874e:R	array_elem	`data_fd2_vga_palette_data_ptr` 指向的基底調色盤（每項 3 byte）中第 EBX 項的 +2 byte：B 分量	00028749,0002874e,00028758-00028766	agent	EAX 在 0x28749 從全域重新載入，位移 ESI＋2＝EBX×3+2；byte 零延伸後以同一公式與目標 B 內插，以 outp 寫到 0x3C9	
+S:00028753:R	stack_param	第 6 個堆疊參數（入口 ESP +0x18）：目標色的 B 分量，只用最低 byte	00028746,00028753,00028758,00028764	agent	ADD ESP,8 後 ESP 為入口 −0x10，[ESP+0x28] 即入口 +0x18；載入 ESI（覆蓋 EBX×3，之後下一項在 0x286EB 重新計算）	
+I:0002875f:1	compiler_idiom	有號除法前的符號擴展 SAR EDX,31	0002875d,0002875f,00028762	agent	MOV EAX,EDX；SAR EDX,0x1F 後 IDIV EBP，沒有原始碼數值對應	
+I:00028767:0	named_const	VGA DAC 資料埠 0x3C9（這次寫入項目的 B 分量），src/ 寫作字面 0x3C9	00028766,00028767,0002876c	agent	以第 1 個參數傳給 outp，第 2 個參數是 B 分量的內插結果；第 3 次寫資料埠，之後 INC EBX 進入下一項；硬體埠位址	
+S:00028775:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：迴圈上限索引（不包含）	000286d8,00028771,00028775,00028779	agent	迴圈判斷時 ESP 為入口 −0x10，[ESP+0x18] 即入口 +8；有號 CMP EBX 加 JL，EBX 小於它才繼續，所以範圍不含這個索引；起點等於或大於它時一項也不寫（0x286D8 直接跳到判斷）	
