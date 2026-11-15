@@ -1,0 +1,7 @@
+key	class	target	basis	judge	note	range
+S:0004e8b3:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：目的緩衝區中精靈第一列左上角的線性位址	0004e8af,0004e8b0,0004e8b3,0004e8cb,0004e8d4,0004e8d7,0004e8d8	agent	PUSH EBP 後 MOV EBP,ESP，EBP 為入口 −4，[EBP+8] 即入口 +4；載入 EDI 當列起點，每列先 PUSH 保存、以 STOSB 逐像素寫入並遞增，列尾 POP 後加上列距；呼叫者 0x19BCC-0x19BD7 推入 0x53C63 的緩衝區位址加 0x53C67 的肖像位移	
+S:0004e8b6:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：精靈資料指標，開頭是兩個 uint16（每列像素數、列數），其後是編碼像素串流	0004e8b0,0004e8b6,0004e8bc,0004e8c1,0004e8cf	agent	[EBP+0xC] 即入口 +8；載入 ESI 後以兩次 LODSW 讀出標頭，ESI 停在 +4 交給 fd2_decode_dialog_pixel_byte 當串流游標（callee 紀錄的 ESI 參數）	
+S:0004e8b9:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目的緩衝區的列距（byte）	0004e8b0,0004e8b9,0004e8d8	agent	[EBP+0x10] 即入口 +0xC；載入 EBX，只在每列結束時 ADD EDI,EBX 推進到下一列；呼叫者 0x1658A 與 0x19BC6 推入 0x140	
+M:0004e8bc:R	struct_field	參數 2 指向的精靈標頭 +0（uint16，每列像素數）	0004e8bc,0004e8be,0004e8c6,0004e8cc,0004e8d5	agent	LODSW 從 ESI（剛由 [EBP+0xC] 載入）讀 16 bit，存入 BP；每列開頭 MOV CX,BP 設定內層 LOOP 次數，ECX 在 0x4E8C6 先清 0 所以高半為 0；LOOP 沒有位址大小前綴，以 32 位元 ECX 計數	
+M:0004e8c1:R	struct_field	參數 2 指向的精靈標頭 +2（uint16，列數）	0004e8c1,0004e8c3,0004e8da,0004e8dc	agent	第二個 LODSW 緊接在 +0 之後讀 16 bit，存入 DX；每列結束 DEC DX，不為 0 就回到 0x4E8CB 畫下一列	
+M:0004e8d4:W	array_elem	目的緩衝區中目前像素位置的 byte（列起點加列內欄位，EDI 游標）	0004e8cf,0004e8d4,0004e8d5	agent	STOSB 寫入 fd2_decode_dialog_pixel_byte 回傳的 AL（這次要寫到目的的像素值）並使 EDI 前進 1；不檢查 AL，0 也照寫，沒有透明像素	
