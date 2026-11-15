@@ -1,0 +1,27 @@
+key	class	target	basis	judge	note	range
+I:0002e1ab:0	named_const	商店對話框捲動區每列寬度 0x11C（284 byte，第 10～293 欄）；src/ 寫成字面值 0x11C，沒有具名常數	0002e1ab,0002e1c7	agent	畫面幾何：最先推入，成為第 1 段 memmove 的第 3 個參數 n（每列搬移的 byte 數）	
+I:0002e1b2:1	stride_part	畫面列距 0x140 的乘法組成：×4（SHL 2）	0002e1b0-0002e1b7	agent	列×4 + 列 得 ×5，再 SHL 6 得 ×0x140（320 byte 列距），計算第 1 段 memmove 的列位移；EBX 是列索引	
+I:0002e1b7:1	stride_part	畫面列距 0x140 的乘法組成：×64（SHL 6）	0002e1b2-0002e1ba	agent	接在 ×5 之後，合計 ×0x140；同一個 EAX 同時用於來源（0x2E1BA）與目的（0x2E1C1）	
+D:0002e1ba:1	named_const	第 1 段 memmove 來源的 VGA 畫面位址 0xA974A（0xA0000 + 121×0x140 + 10：第 121 列第 10 欄，即捲動區基底 0xA8FCA 下方 6 列）；src/ 寫成字面值 0xA974A，沒有具名常數	0002e1ba,0002e1c0,0002e1c7	agent	硬體位址：LEA EDX,[EAX+0xA974A] 後第二個推入，成為 memmove 的第 2 個參數 src；與目的相差 0x780 = 6×0x140，所以每趟內容上移 6 列	
+I:0002e1c1:1	named_const	商店對話框捲動區基底的 VGA 畫面位址 0xA8FCA（0xA0000 + 115×0x140 + 10：第 115 列第 10 欄）；src/ 寫成字面值 0xA8FCA，沒有具名常數	0002e1c1,0002e1c6,0002e1c7	agent	硬體位址：ADD EAX,0xA8FCA 後最後推入，成為 memmove 的第 1 個參數 dst（列×0x140 + 基底）	
+I:0002e1d0:1	named_const	第 1 段每趟搬移的列數 0x4A（74 列 = 捲動區 80 列 − 6 列）；src/ 寫成字面值 0x4A，沒有具名常數	0002e1cf-0002e1d3,0002e20e,0002e210	agent	畫面幾何：EBX 從 0（0x2E20E）數到 0x49，每列 memmove 一次；0xAEC4A − 0xA8FCA = 0x4A×0x140 是緊接其後的那一列	
+I:0002e1d9:0	named_const	商店對話框捲動區每列寬度 0x11C（284 byte）；src/ 寫成字面值 0x11C，沒有具名常數	0002e1d9,0002e1f0	agent	畫面幾何：最先推入，成為第 1 段 memset 的第 3 個參數 n	
+I:0002e1de:0	named_const	商店對話框底色的調色盤索引 0x49；src/ 寫成字面值 0x49，沒有具名常數	0002e1de,0002e1f0	agent	第二個推入，成為 memset 的第 2 個參數（填入值），把搬移後空出的最下方 6 列清成底色	
+I:0002e1e2:1	stride_part	畫面列距 0x140 的乘法組成：×4（SHL 2）	0002e1e0-0002e1e7	agent	列×4 + 列 得 ×5，再 SHL 6 得 ×0x140，計算第 1 段 memset 的列位移	
+I:0002e1e7:1	stride_part	畫面列距 0x140 的乘法組成：×64（SHL 6）	0002e1e2-0002e1ea	agent	接在 ×5 之後，合計 ×0x140，加 0xAEC4A 後成為 memset 的目的	
+I:0002e1ea:1	named_const	第 1 段清除區的 VGA 畫面位址 0xAEC4A（0xA0000 + 189×0x140 + 10：捲動區第 0x4A 列第 10 欄）；src/ 寫成字面值 0xAEC4A，沒有具名常數	0002e1ea,0002e1ef,0002e1f0	agent	硬體位址：ADD EAX,0xAEC4A 後推入，成為 memset 的第 1 個參數 dst	
+I:0002e1f9:1	named_const	第 1 段每趟清除的列數 6（等於每趟上移的列數）；src/ 寫成字面值 6，沒有具名常數	0002e1d5,0002e1d7,0002e1f8-0002e1fc	agent	畫面幾何：EBX 從 0 數到 5，每列 memset 一次，清除捲動區第 0x4A～0x4F 列；與 memmove 來源的 6 列偏移（0x780）相同	
+I:0002e1fe:0	plain_value	每趟之間的等待毫秒數 10	0002e1fe,0002e200	agent	推入後成為 fd2_delay_ms 的第 1 個堆疊參數（等待毫秒數，依 fd2_delay_ms 的紀錄）；呼叫後 0x2E205 ADD ESP,4 清除	
+I:0002e209:1	plain_value	第 1 段的趟數 3（每趟上移 6 列）	0002e1a7,0002e1a9,0002e208-0002e20c	agent	ESI 從 0 數到 2，每趟執行 0x4A 列 memmove、6 列 memset 與 10 毫秒等待；3×6 列加上第 2 段 8 列，共上移 26 列	
+I:0002e216:0	named_const	商店對話框捲動區每列寬度 0x11C（284 byte）；src/ 寫成字面值 0x11C，沒有具名常數	0002e216,0002e232	agent	畫面幾何：最先推入，成為第 2 段 memmove 的第 3 個參數 n	
+I:0002e21d:1	stride_part	畫面列距 0x140 的乘法組成：×4（SHL 2）	0002e21b-0002e222	agent	列×4 + 列 得 ×5，再 SHL 6 得 ×0x140，計算第 2 段 memmove 的列位移	
+I:0002e222:1	stride_part	畫面列距 0x140 的乘法組成：×64（SHL 6）	0002e21d-0002e225	agent	接在 ×5 之後，合計 ×0x140；同一個 EAX 同時用於來源（0x2E225）與目的（0x2E22C）	
+D:0002e225:1	named_const	第 2 段 memmove 來源的 VGA 畫面位址 0xA99CA（0xA0000 + 123×0x140 + 10：捲動區基底 0xA8FCA 下方 8 列）；src/ 寫成字面值 0xA99CA，沒有具名常數	0002e225,0002e22b,0002e232	agent	硬體位址：LEA EDX,[EAX+0xA99CA] 後第二個推入，成為 memmove 的第 2 個參數 src；與目的相差 0xA00 = 8×0x140，所以內容上移 8 列	
+I:0002e22c:1	named_const	商店對話框捲動區基底的 VGA 畫面位址 0xA8FCA（第 115 列第 10 欄）；src/ 寫成字面值 0xA8FCA，沒有具名常數	0002e22c,0002e231,0002e232	agent	硬體位址：ADD EAX,0xA8FCA 後最後推入，成為第 2 段 memmove 的第 1 個參數 dst	
+I:0002e23b:1	named_const	第 2 段搬移的列數 0x48（72 列 = 捲動區 80 列 − 8 列）；src/ 寫成字面值 0x48，沒有具名常數	0002e212,0002e214,0002e23a-0002e23e	agent	畫面幾何：EBX 從 0 數到 0x47，每列 memmove 一次；0xAE9CA − 0xA8FCA = 0x48×0x140 是緊接其後的那一列	
+I:0002e244:0	named_const	商店對話框捲動區每列寬度 0x11C（284 byte）；src/ 寫成字面值 0x11C，沒有具名常數	0002e244,0002e25b	agent	畫面幾何：最先推入，成為第 2 段 memset 的第 3 個參數 n	
+I:0002e249:0	named_const	商店對話框底色的調色盤索引 0x49；src/ 寫成字面值 0x49，沒有具名常數	0002e249,0002e25b	agent	第二個推入，成為 memset 的第 2 個參數（填入值），把最後空出的 8 列清成底色	
+I:0002e24d:1	stride_part	畫面列距 0x140 的乘法組成：×4（SHL 2）	0002e24b-0002e252	agent	列×4 + 列 得 ×5，再 SHL 6 得 ×0x140，計算第 2 段 memset 的列位移	
+I:0002e252:1	stride_part	畫面列距 0x140 的乘法組成：×64（SHL 6）	0002e24d-0002e255	agent	接在 ×5 之後，合計 ×0x140，加 0xAE9CA 後成為 memset 的目的	
+I:0002e255:1	named_const	第 2 段清除區的 VGA 畫面位址 0xAE9CA（0xA0000 + 187×0x140 + 10：捲動區第 0x48 列第 10 欄）；src/ 寫成字面值 0xAE9CA，沒有具名常數	0002e255,0002e25a,0002e25b	agent	硬體位址：ADD EAX,0xAE9CA 後推入，成為 memset 的第 1 個參數 dst	
+I:0002e264:1	named_const	第 2 段清除的列數 8（等於最後一次上移的列數）；src/ 寫成字面值 8，沒有具名常數	0002e240,0002e242,0002e263-0002e267	agent	畫面幾何：EBX 從 0 數到 7，每列 memset 一次，清除捲動區第 0x48～0x4F 列；與 memmove 來源的 8 列偏移（0xA00）相同	
