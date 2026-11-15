@@ -1,0 +1,31 @@
+key	class	target	basis	judge	note	range
+S:00014753:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：隊伍篩選值，0 只選敵方、1 選非敵方、2 只選 NPC、3 只選我方	00014750,00014753,000147bc,000147c8,000147d5,000147e3	agent	4 個 PUSH 與 SUB ESP,0x8 後 ESP 為入口 −0x18，[ESP+0x2C] 即入口 +0x14；值放 ESI 整個迴圈與 0～3 比較	
+S:00014759:W	local_var	框架 −0x14 的 int32 迴圈索引 i（角色索引），初值 0	00014757,00014759	agent	ESP 為入口 −0x18，[ESP+4] 即 −0x14；EDI 剛清為 0，同時是計數初值	
+S:0001475f:R	local_var	框架 −0x14 的迴圈索引 i（遞增前讀取）	0001475f	agent	INC 的讀取部分，迴圈繼續點	
+S:0001475f:W	local_var	框架 −0x14 的迴圈索引 i（遞增後寫回）	0001475f	agent	INC 的寫入部分，各個跳過分支都回到這裡	
+S:00014763:R	local_var	框架 −0x14 的迴圈索引 i（與角色數比較、算元素位移）	00014763,00014767,0001476d,00014773	agent	與 `data_fd2_battle_party_member_count` 有號比較，≥ 時離開迴圈；再乘 0x50 當 runtime_char 陣列位移	
+I:00014775:1	stride_part	i×0x50 的第一個移位 SHL 2（i×4 再加 i 得 ×5）	00014773-0001477a	agent	與 0x1477A 的 SHL 4 組成 ×0x50，即 `RUNTIME_CHAR_SIZE`	
+I:0001477a:1	stride_part	i×0x50 的第二個移位 SHL 4（×5 再 ×16）	00014773-0001477a	agent	合計 ×0x50＝`RUNTIME_CHAR_SIZE`，加到 `data_fd2_battle_runtime_char_array_ptr` 上	
+M:00014785:R	struct_field	`runtime_char` +0x00 `pos_x`（uint8，角色 x 座標）	0001477d-00014785,0001478f	agent	EBX＝陣列指標＋i×0x50；減去參數中心 x 後交給 abs	
+M:00014788:R	struct_field	`runtime_char` +0x01 `pos_y`（uint8，角色 y 座標）	00014788,0001478c	agent	先存到框架 −0x18，abs 呼叫後讀回減去參數中心 y	
+S:0001478c:W	spill	框架 −0x18 的 int32 暫存：`pos_y` 值，跨過第一次 abs 呼叫保留	00014788,0001478c	agent	ESP 為入口 −0x18，[ESP] 即 −0x18；src/ 直接讀 pChar[1]，沒有對應變數	
+S:0001478f:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：中心 x 座標	0001478f,00014793,00014794	agent	ESP 為入口 −0x18，[ESP+0x1C] 即入口 +4；`pos_x` − 中心 x 推入 abs（0x375E2）	
+S:0001479e:R	spill	框架 −0x18 的暫存讀回：`pos_y` 值	0001479b,0001479e	agent	ADD ESP,4 後 ESP 回到入口 −0x18，[ESP] 即 −0x18	
+S:000147a1:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：中心 y 座標	000147a1,000147a5,000147a6	agent	ESP 為入口 −0x18，[ESP+0x20] 即入口 +8；`pos_y` − 中心 y 推入 abs，結果加上 |dx| 得曼哈頓距離	
+M:000147b0:R	struct_field	`runtime_char` +0x05 `flags`（uint8，狀態旗標）	000147b0,000147b4	agent	EBX 仍是該角色的元素指標；位元 0 為 1 時跳過	
+I:000147b0:1	named_const	`runtime_char` +0x05 `flags` 的位元 0（0x01）：死亡旗標，src/ 寫成 `CHARFLAG_DEAD`	000147b0,000147b4	agent	位元遮罩：TEST 後 JNZ 回到遞增點，跳過已死亡的角色	
+S:000147b6:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：距離上限（不含）	000147b6,000147ba	agent	ESP 為入口 −0x18，[ESP+0x24] 即入口 +0xC；曼哈頓距離有號 ≥ 此值就跳過	
+M:000147c0:R	struct_field	`runtime_char` +0x06 `team`（uint8，陣營：0 敵方、1 NPC、2 我方）	000147bc-000147c6	agent	篩選值 0 時走這裡：`team` 為 0（`TEAM_ENEMY`）才算符合	
+I:000147c8:1	named_const	隊伍篩選值 1：選 `team` 不是 `TEAM_ENEMY` 的單位；src/ 寫成字面 1，沒有具名常數	000147c8,000147cb	agent	與第 5 個參數 ESI 比較；值是篩選模式的列舉值	
+M:000147cd:R	struct_field	`runtime_char` +0x06 `team`（uint8，陣營）	000147cd-000147d3	agent	篩選值 1 時走這裡：`team` 非 0 才算符合	
+I:000147d5:1	named_const	隊伍篩選值 2：只選 `team` 為 `TEAM_NPC` 的單位；src/ 寫成字面 2，沒有具名常數	000147d5,000147d8	agent	與第 5 個參數 ESI 比較；篩選模式的列舉值	
+M:000147da:R	struct_field	`runtime_char` +0x06 `team`（uint8，陣營）	000147da-000147e1	agent	篩選值 2 時走這裡，與 1 比較	
+I:000147de:1	named_const	`team` 值 1：`TEAM_NPC`（src/ 這裡寫成字面 1）	000147de,000147e1	agent	與 `runtime_char` +0x06 比較，相等才算符合	
+I:000147e3:1	named_const	隊伍篩選值 3：只選 `team` 為 `TEAM_PLAYER` 的單位；src/ 寫成字面 3，沒有具名常數	000147e3,000147e6	agent	與第 5 個參數 ESI 比較；不等於 0～3 任一值時一律不符合，回到遞增點	
+M:000147ec:R	struct_field	`runtime_char` +0x06 `team`（uint8，陣營）	000147ec-000147f3	agent	篩選值 3 時走這裡，與 2 比較	
+I:000147f0:1	named_const	`team` 值 2：`TEAM_PLAYER`（src/ 這裡寫成字面 2）	000147f0,000147f3	agent	與 `runtime_char` +0x06 比較，不等就跳過	
+I:000147f9:1	plain_value	與 0 比較：輸出緩衝區指標是否為空	000147f9,000147fe	agent	為 0 時不寫緩衝區，只累加計數	
+S:000147f9:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：輸出緩衝區指標（uint8 陣列，可為 0）	000147f9,000147fe	agent	ESP 為入口 −0x18，[ESP+0x28] 即入口 +0x10；非 0 時把符合的角色索引逐 byte 寫入	
+S:00014800:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：輸出緩衝區指標	00014800,00014808	agent	載入 EBX 當緩衝區基底，以計數 EDI 為索引寫入	
+S:00014804:R	local_var	框架 −0x14 的迴圈索引 i 的低 byte	00014804,00014808	agent	以 byte 讀取 [ESP+4]（−0x14），即 (uint8)i，寫進輸出緩衝區	
+M:00014808:W	array_elem	第 4 個參數指向的 uint8 陣列的第 count 個元素：符合條件的角色索引	00014800-00014808,0001480b	agent	EDI 是目前符合筆數，寫入後 INC EDI；每個元素是一個角色索引	
