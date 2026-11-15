@@ -1,0 +1,29 @@
+key	class	target	basis	judge	note	range
+S:000187e7:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目的緩衝區的列距（byte）	000187db,000187e0-000187e4,000187e7,0001881d,00018870	agent	__CHK 以 RET 4 取走 PUSH 0x40 的參數，再 4 次 PUSH 與 SUB ESP,0x1c 後 ESP 為入口 −0x2C，[ESP+0x34] 即入口 +8；載入 EBP 後全程不變，兩處 PUSH EBP 都成為 fd2_blit_indexed_sprite_rle 的第 2 個參數（該函式紀錄中為目的緩衝區列距）	
+S:000187eb:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：要顯示的整數值	000187e4,000187eb,000187fb-000187ff,00018808,00018833,00018847	agent	ESP 為入口 −0x2C，[ESP+0x38] 即入口 +0xC；載入 EAX 後 TEST／JGE 以有號判斷，負值清為 0；之後與 999、99 做有號比較，正常路徑以 PUSH EAX 成為 sprintf 的第 3 個參數	
+D:000187ef:1	local_array_elem	框架 −0x18 起 8 byte 格式字串緩衝區的第 0 byte（緩衝區位址）	000187e4,000187ef,000187f8,000187f9	agent	指令前 ESP 為入口 −0x2C，+0x14 得 −0x18；EDI 當 MOVSD／MOVSW 的目的指標，把 6 byte 格式範本複製進這個緩衝區（框架 −0x18～−0x11，−0x12、−0x11 兩 byte 沒有讀寫）	
+M:000187f8:R	block_range	`data_fd2_string_ui_render_decimal_format_template`（0x51EBF 的 6 byte 字串 "%0.5d"）+0x0 起整段 6 byte 的前 4 byte	000187f3,000187f8,000187f9	agent	MOV ESI,0x51ebf 後 MOVSD 讀 4 byte、緊接 MOVSW 讀 +4～+5 的 2 byte，兩條合起來整段複製 6 byte 範本（含結尾 0）；這是區域字元陣列初始化的整段搬移，搬移本身不區分個別 byte（之後 0x18843 才改寫其中的 byte 3）	len=0x6
+M:000187f8:W	block_range	框架 −0x18 起格式字串緩衝區的 6 byte 複製目的區的前 4 byte	000187ef,000187f8,000187f9	agent	同一條 MOVSD 的寫入端，ES:EDI 從框架 −0x18 開始寫 4 byte，接著 MOVSW 寫 −0x14～−0x13；兩條合起來是 6 byte 的整段複製	len=0x6
+M:000187f9:R	block_range	`data_fd2_string_ui_render_decimal_format_template` 6 byte 整段複製的 +0x4～+0x5（'d' 與結尾 0）	000187f8,000187f9	agent	MOVSD 後 ESI 為 0x51EC3；MOVSW 讀出最後 2 byte，是起點在 0x187F8 的同一個 6 byte 區塊的後段，range 寫在起點那筆	
+M:000187f9:W	block_range	框架 −0x18 起格式字串緩衝區 6 byte 複製目的區的 +0x4～+0x5	000187f8,000187f9	agent	MOVSD 後 EDI 為框架 −0x14；MOVSW 寫入最後 2 byte，是起點在 0x187F8 的同一個 6 byte 區塊的後段，range 寫在起點那筆	
+I:00018801:1	plain_value	位數 3：與第 5 個參數（顯示位數）比較	00018801,00018806,00018808,0001880d	agent	CMP [入口 +0x14],3 後 JNZ；位數等於 3 且值大於 999 時改畫單一溢位圖示；是位數計數的比較，src 寫成字面 3	
+S:00018801:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：顯示的位數	000187e4,00018801,00018806	agent	ESP 為入口 −0x2C，[ESP+0x40] 即入口 +0x14；與 3 做相等比較，選擇 3 位數溢位的分支	
+I:00018808:1	plain_value	值 999（0x3E7）：3 位數能顯示的最大值	00018801,00018808,0001880d	agent	CMP EAX,0x3e7 後 JLE（有號），值大於 999 才走溢位分支；999 是 10^3−1，由位數 3 直接決定的上限，src 寫成字面 999	
+S:0001880f:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：數字圖示在精靈表中的基底索引（數字 0 的圖示）	000187e4,0001880f,00018813,00018816	agent	ESP 為入口 −0x2C，[ESP+0x3c] 即入口 +0x10；加 0xA 後以 PUSH EAX 成為 fd2_blit_indexed_sprite_rle 的第 4 個參數（精靈索引）	
+I:00018813:1	named_const	精靈表版面：數字 0 圖示到溢位圖示的索引距離 10（src/ 寫成字面 sprite_base_idx + 10）	0001880f,00018813,00018816,00018822	agent	第 4 個參數加 10 後成為 fd2_blit_indexed_sprite_rle 的精靈索引；精靈表中基底索引起 10 個是 '0'～'9'，第 10 個是 3 位數的溢位圖示，這個數是精靈表的版面，等於數字圖示的個數	
+S:0001881e:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：目的緩衝區中顯示起點的線性位址	00018816,00018817,0001881d,0001881e,00018822,00018838,0001883a	agent	直落路徑 PUSH EAX、PUSH [0x53a81]、PUSH EBP 後 ESP 為入口 −0x38；從 0x18838 PUSH 0x5d 再 JMP 0x18817 進來時同樣推了 3 個值，ESP 也是入口 −0x38；[ESP+0x3c] 即入口 +4，成為 fd2_blit_indexed_sprite_rle 的第 1 個參數（目的緩衝區基底線性位址）	
+I:0001882c:1	plain_value	位數 2：與第 5 個參數（顯示位數）比較	0001882c,00018831,00018833,00018836	agent	CMP [入口 +0x14],2 後 JNZ；位數等於 2 且值大於 99 時改畫固定的溢位圖示；是位數計數的比較，src 寫成字面 2	
+S:0001882c:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：顯示的位數	000187e4,0001882c,00018831	agent	此處 ESP 仍為入口 −0x2C（0x18806、0x1880d 跳來時都沒有推入），[ESP+0x40] 即入口 +0x14；與 2 做相等比較	
+I:00018833:1	plain_value	值 99（0x63）：2 位數能顯示的最大值	0001882c,00018833,00018836	agent	CMP EAX,0x63 後 JLE（有號），值大於 99 才走溢位分支；99 是 10^2−1，由位數 2 直接決定的上限，src 寫成字面（>= 100）	
+I:00018838:0	named_const	fd2_blit_indexed_sprite_rle 第 4 個參數的精靈索引 0x5D：UI 精靈表中 2 位數的溢位圖示（src/ 寫成字面 0x5d）	00018838,0001883a,00018817,0001881d,0001881e,00018822	agent	PUSH 0x5d 後跳到 0x18817 推入精靈表、列距、目的位址，所以它是第 4 個參數（該函式紀錄中為精靈表中的精靈索引）；與 3 位數分支不同，這裡不加第 4 個參數的基底索引，是固定的精靈 ID	
+S:0001883c:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）的低 byte：顯示的位數	000187e4,0001883c,00018840,00018843	agent	ESP 為入口 −0x2C，[ESP+0x40] 即入口 +0x14；只讀低 byte 進 BL，加 '0' 後寫進格式字串的精確度位置	
+I:00018840:1	named_const	ASCII 字元 '0'（0x30）：把位數轉成格式字串中的精確度數字字元	0001883c,00018840,00018843	agent	ADD BL,0x30 把位數變成 '0'+位數，覆寫範本 "%0.5d" 的 '5'，得到 "%0.Nd"；值是字元碼，src 寫成字元字面 '0'	
+S:00018843:W	local_array_elem	框架 −0x18 起格式字串緩衝區的 byte 3（範本 "%0.5d" 中精確度 '5' 的位置）	000187e4,000187ef,00018840,00018843	agent	ESP 為入口 −0x2C，+0x17 得 −0x15，即緩衝區（−0x18 起）的 byte 3；寫入 '0'+位數，讓 sprintf 以位數為精確度補零	
+D:00018848:1	local_array_elem	框架 −0x18 起 8 byte 格式字串緩衝區的第 0 byte（緩衝區位址）	00018847,00018848,0001884c,00018852	agent	PUSH EAX 後 ESP 為入口 −0x30，+0x18 得 −0x18；PUSH 後成為 sprintf 的第 2 個參數（格式字串）	
+D:0001884d:1	local_array_elem	框架 −0x2C 起 0x14 byte 數字字元緩衝區的第 0 byte（緩衝區位址）	00018847,0001884c,0001884d,00018851,00018852	agent	兩次 PUSH 後 ESP 為入口 −0x34，+8 得 −0x2C；PUSH 後成為 sprintf 的第 1 個參數，緩衝區收格式化後的數字字串	
+S:0001885e:R	local_array_elem	框架 −0x2C 起數字字元緩衝區的第 EBX byte：第 i 位的 ASCII 數字	00018857,0001885a,0001885e,0001887e,00018881,00018882	agent	ADD ESP,0xc 後 ESP 回到入口 −0x2C，迴圈內推入 4 個值後 ADD ESP,0x10 還原，所以每次讀時 ESP 都是入口 −0x2C；[ESP+EBX] 是緩衝區第 EBX byte，EBX 從 0 數到位數−1，MOVZX 零擴展	
+S:00018862:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：數字圖示在精靈表中的基底索引（數字 0 的圖示）	0001885e,00018862,00018866,00018869,00018879	agent	ESP 為入口 −0x2C，[ESP+0x3c] 即入口 +0x10；加上數字字元再減 '0'，成為 fd2_blit_indexed_sprite_rle 的第 4 個參數（精靈索引）	
+I:00018866:1	named_const	ASCII 字元 '0'（0x30）：把數字字元轉成 0～9 的值	0001885e,00018862,00018866,00018869	agent	基底索引加上數字字元後 SUB EAX,0x30，得到基底索引加該位數字；值是字元碼，src 寫成 - 0x30	
+I:00018871:2	named_const	畫面幾何：每個數字圖示的水平間距 6 pixel（src/ 寫成字面 i * 6）	00018871,00018874,00018878,00018879	agent	IMUL EAX,EBX,6 後加目的起點，成為 fd2_blit_indexed_sprite_rle 的第 1 個參數；目的是線性位址，第 i 位往右移 6 byte＝6 pixel，是數字字型的字寬	
+S:00018874:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：目的緩衝區中顯示起點的線性位址	00018869,0001886a,00018870,00018874,00018878,00018879	agent	迴圈內推入 3 個值後 ESP 為入口 −0x38，[ESP+0x3c] 即入口 +4；加上 i×6 後成為 fd2_blit_indexed_sprite_rle 的第 1 個參數（目的緩衝區基底線性位址）	
+S:00018882:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：顯示的位數（迴圈次數）	00018857,0001885c,0001887e,00018882,00018886	agent	ESP 為入口 −0x2C，[ESP+0x40] 即入口 +0x14；CMP EBX 後 JL（有號），EBX 小於位數時繼續畫下一位，位數 ≤0 時一位都不畫	
