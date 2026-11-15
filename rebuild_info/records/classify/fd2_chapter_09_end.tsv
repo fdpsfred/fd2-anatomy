@@ -1,0 +1,8 @@
+key	class	target	basis	judge	note	range
+I:000235cb:1	named_const	`runtime_char` 陣列第 0xB 個元素的位移 0x370（角色槽編號 0xB × `RUNTIME_CHAR_SIZE` 0x50，編譯器把常數索引與元素大小折成一個數）；src/ 寫成 `data_fd2_battle_runtime_char_array_ptr`[0xb]	000235c6,000235cb,000235d0	agent	EAX 是 0x235C6 讀出的 `data_fd2_battle_runtime_char_array_ptr` 指標值，加 0x370 後指向第 0xB 個元素，0x235D0 以它為基底寫 +5；0xB 是第 9 章劇情指定的角色槽編號，0x50 是結構長度	
+M:000235d0:W	struct_field	`runtime_char` 第 0xB 個元素 +0x05 `flags`（uint8 旗標位元組）	000235cb,000235d0	agent	EAX 為第 0xB 個元素位址，以 byte 寫入立即數，整個 byte 被覆蓋	
+I:000235d0:1	plain_value	寫進 `runtime_char` +0x05 `flags` 的 0：清掉全部旗標位元（含 bit0 死亡旗標，使角色不再是死亡狀態）	000235d0	agent	0 的整 byte 寫入，不是遮罩運算；src/ 寫成 flags = 0	
+I:000235d4:0	plain_value	fd2_pan_cursor_and_window 第 2 個參數：視窗原點要平移到的目標 Y 座標 1（tile 單位）	000235d4,000235d8,000235dd	agent	先推入，0x235D8 CALL 時成為入口 +8 的第 2 個參數，0x235DD ADD ESP,8 清除；依 callee 紀錄是目標 Y，與 data_fd2_battle_view_window_origin_y 有號比較（0x13631）。戰場座標，src/ 以字面值寫出	
+I:000235d6:0	plain_value	fd2_pan_cursor_and_window 第 1 個參數：視窗原點要平移到的目標 X 座標 6（tile 單位）	000235d6,000235d8	agent	後推入，CALL 時成為入口 +4 的第 1 個參數；依 callee 紀錄是目標 X，與 data_fd2_battle_view_window_origin_x 有號比較（0x135FC）。戰場座標，src/ 以字面值寫出	
+I:000235e0:0	named_const	出場群組值 4（fd2_load_chapter_portraits_and_dump_tmp 篩選出場紀錄 +0x15 byte 的值）；src/ 寫成字面值 4，沒有具名常數	000235e0,000235e2,000235e7	agent	fd2_load_chapter_portraits_and_dump_tmp 的唯一參數（入口 +4），0x235E7 ADD ESP,4 清除；依該函式紀錄，出場紀錄 +0x15 byte 等於它時以該紀錄建立戰場角色，群組值是章節資料的識別碼	
+I:000235ea:0	named_const	過場事件編號 0x24（fd2_get_cutscene_event_script 指標表的索引）；src/ 寫成字面值 0x24，沒有具名常數	000235ea,000235ec,000235f1,0001367b	agent	遊戲 ID：推入後 0x235EC CALL fd2_cutscene_event_trigger 成為唯一參數（入口 +4），0x235F1 ADD ESP,4 清除；依 callee 紀錄是過場事件編號，callee 在 0x1367B 原樣轉給 fd2_get_cutscene_event_script	
