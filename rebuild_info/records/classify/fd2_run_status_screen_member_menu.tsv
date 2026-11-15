@@ -1,0 +1,3 @@
+key	class	target	basis	judge	note	range
+I:0002ffd0:1	named_const	選單結果碼 −1（0xFFFFFFFF，以 Esc 取消），與 fd2_party_roster_single_select_loop 回傳值比較；src/ 寫成字面值 -1，沒有具名常數	0002ffbc,0002ffc1,0002ffd0,0002ffd3	agent	EBX 是 fd2_party_roster_single_select_loop 的回傳值（依其紀錄 1 為確定、−1 為 Esc 取消）；等於 −1 時跳到 0x30009 跳過狀態畫面與重新載入肖像	
+I:00030009:1	named_const	選單結果碼 −1（0xFFFFFFFF，以 Esc 取消），與保存在 ESI 的同一個選擇回傳值比較；src/ 寫成字面值 -1，沒有具名常數	0002ffc3,00030009,0003000c	agent	ESI 在 0x2FFC3 由同一個回傳值複製而來，迴圈尾以 JNZ 回到 0x2FFBC；不等於 −1 才繼續，−1 時落到 POP/RET 結束	
