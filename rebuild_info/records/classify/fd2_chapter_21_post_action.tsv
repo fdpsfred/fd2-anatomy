@@ -1,0 +1,4 @@
+key	class	target	basis	judge	note	range
+I:00020a60:0	named_const	`runtime_char` 陣列索引（角色編號）0x10：第 21 章必須存活的兩個角色之一，src/ 寫成字面 0x10	00020a60-00020a67,00020a6c	agent	以第 1 個參數傳給 `fd2_check_char_is_dead`（其紀錄：參數是 `runtime_char` 陣列索引），0x20A67 `ADD ESP,0x4` 清除；回傳非 0（死亡）時 0x20A6C JNZ 直接跳到 0x20A7C 寫結束碼 1，屬遊戲劇情指定的角色編號	
+I:00020a6e:0	named_const	`runtime_char` 陣列索引（角色編號）0x11：第 21 章必須存活的兩個角色之二，src/ 寫成字面 0x11	00020a6e-00020a75,00020a7a	agent	只在角色 0x10 存活（0x20A6C 不跳）時執行；以第 1 個參數傳給 `fd2_check_char_is_dead`，0x20A75 `ADD ESP,0x4` 清除；回傳 0（存活）時 0x20A7A JZ 跳到 0x20A86 RET，非 0 時落到 0x20A7C 寫結束碼 1，屬遊戲劇情指定的角色編號	
+I:00020a7c:1	named_const	`data_fd2_chapter_event_or_battle_end_code` 的戰鬥結束碼 1：遊戲結束（敗北），src/ 寫成字面 1	00020a6c,00020a7a,00020a7c	agent	角色 0x10 或 0x11 任一死亡時寫入（0x20A6C JNZ 或 0x20A7A JZ 不跳兩條路徑都到這裡），覆蓋 0x20A5B `fd2_check_battle_end_condition` 寫入的結束碼；與該函式在 0x206B9 寫的主角死亡結束碼 1 是同一個值、同一組結束碼列舉值（0、1、2）	
