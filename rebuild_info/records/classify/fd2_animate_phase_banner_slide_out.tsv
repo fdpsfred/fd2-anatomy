@@ -1,0 +1,26 @@
+key	class	target	basis	judge	note	range
+I:0001f318:1	plain_value	馬賽克方塊邊長的起始值 0x11（17），每畫格減 1、最後一畫格為 1	0001f318,0001f34d,0001f34e,0001f3ce	agent	EBP 設為 0x11，每輪推入成為 fd2_scroll_buffer_block_with_wrap 的第 1 個參數（該函式紀錄中為馬賽克方塊邊長 n），0x1F3CE DEC EBP 每輪遞減；迴圈 17 輪，邊長 17→1 由粗到清楚，是動畫參數，不等於表格長度	
+I:0001f31d:0	named_const	畫面緩衝區大小 0xFA00（64000 byte，320×200 的 VGA mode 13h 畫面）；src/ 寫成字面值 64000，沒有具名常數	0001f31d,0001f322	agent	最先推入，成為 malloc 的第 1 個參數；配置的區塊當作整張畫面的暫存畫格，長度等於畫面緩衝區大小	
+I:0001f32c:0	named_const	畫面緩衝區大小 0xFA00（64000 byte）；src/ 寫成字面值 64000，沒有具名常數	0001f32c,0001f334	agent	最先推入，成為 memset 的第 3 個參數（長度），把 malloc 得到的暫存畫格整張清除	
+I:0001f331:0	plain_value	memset 的填入值 0（把暫存畫格清成色盤索引 0）	0001f331,0001f334	agent	推入成為 memset 的第 2 個參數，0 的初始化	
+I:0001f33c:1	plain_value	色盤亮度減量的起始值 0x10（16），每畫格減 1、迴圈在小於 0 時結束	0001f33c,0001f3a1,0001f3a9,0001f3cf,0001f3d0,0001f3d2	agent	EDI 設為 0x10，每輪推入成為 fd2_set_vga_palette_range 的第 3 個參數（該函式紀錄中為從基底調色盤每個分量減去的亮度量），0x1F3CF DEC EDI 後以 TEST/JGE 判斷，共 17 輪（16…0），減量遞減代表色盤由暗回到基底亮度；不是 DAC 級數 0x40，是動畫參數	
+S:0001f356:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：旗幟精靈在 `data_fd2_ui_anim_sprite_sheet_ptr` 精靈集中的索引	0001f314-0001f317,0001f356,0001f36a	agent	入口保存 4 個暫存器後 ESP 為入口 −0x10，迴圈內每次呼叫都以 ADD ESP 清除，[ESP+0x14] 即入口 +4；最先推入，成為 fd2_alloc_and_blit_indexed_sprite_chunk 的第 6 個參數（精靈在精靈集位移表中的索引）；呼叫者 0x1A539、0x1A5E6 分別推入 0x52 與 0x50	
+I:0001f35a:0	plain_value	第一個精靈在暫存畫格中的目的列索引 0x56（第 86 列）	0001f35a,0001f36a	agent	推入成為 fd2_alloc_and_blit_indexed_sprite_chunk 的第 5 個參數（目的位置的列索引）；畫面座標，等於 fd2_render_phase_banner_frame 在工作區戰場視窗內所用的第 0x52 列加上視窗在畫面上的 4 列位移	
+I:0001f35c:0	plain_value	第一個精靈在暫存畫格中的目的欄位移 0x59（第 89 欄）	0001f35c,0001f36a	agent	推入成為 fd2_alloc_and_blit_indexed_sprite_chunk 的第 4 個參數（列內的欄位移）；畫面座標，等於 fd2_render_phase_banner_frame 位移 0 時的 0x55 加上視窗的 4 欄位移	
+I:0001f35e:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001f35e,0001f36a	agent	推入成為 fd2_alloc_and_blit_indexed_sprite_chunk 的第 3 個參數（目的緩衝區的列距）；目的是 320×200 的暫存畫格（第 2 個參數 ESI）	
+I:0001f37b:0	named_const	`data_fd2_ui_anim_sprite_sheet_ptr` 精靈集中的精靈索引 0x51：第二個精靈；src/ 寫成字面值 0x51，沒有具名常數	0001f37b,0001f390	agent	精靈 ID：最先推入，成為 fd2_alloc_and_blit_indexed_sprite_chunk 的第 6 個參數（精靈索引），固定值，與 fd2_render_phase_banner_frame 0x1F46B 的第二個精靈相同	
+I:0001f37d:0	plain_value	第二個精靈在暫存畫格中的目的列索引 0x56（第 86 列，與第一個精靈同列）	0001f37d,0001f390	agent	推入成為 fd2_alloc_and_blit_indexed_sprite_chunk 的第 5 個參數（目的位置的列索引）；畫面座標	
+I:0001f37f:0	plain_value	第二個精靈在暫存畫格中的目的欄位移 0xA9（第 169 欄）	0001f37f,0001f390	agent	推入成為 fd2_alloc_and_blit_indexed_sprite_chunk 的第 4 個參數（列內的欄位移）；畫面座標，等於 fd2_render_phase_banner_frame 位移 0 時的 0xA5 加上視窗的 4 欄位移	
+I:0001f384:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001f384,0001f390	agent	推入成為 fd2_alloc_and_blit_indexed_sprite_chunk 的第 3 個參數（目的緩衝區的列距）	
+I:0001f3a2:0	named_const	色盤最後一個索引 0xFF（256 色色盤的最大索引）	0001f3a2,0001f3a9	agent	推入成為 fd2_set_vga_palette_range 的第 2 個參數（最後一個要寫入的色盤索引，包含）	
+I:0001f3a7:0	named_const	色盤調整範圍的第一個索引 0x10（16）：索引 0～15 的色盤項目不隨淡入改變	0001f3a7,0001f3a9	agent	最後推入，成為 fd2_set_vga_palette_range 的第 1 個參數（第一個要寫入的色盤索引）；與 fd2_play_palette_fade_in 從 0 開始不同，這裡刻意保留前 16 色，是色盤分區的界線	
+I:0001f3b1:0	named_const	畫面緩衝區大小 0xFA00（64000 byte）；src/ 寫成字面值 64000，沒有具名常數	0001f3b1,0001f3bc	agent	最先推入，成為 memmove 的第 3 個參數（長度），把整張暫存畫格複製到 VGA 畫面	
+I:0001f3b7:0	named_const	VGA mode 13h 畫面記憶體位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	0001f3b7,0001f3bc	agent	硬體位址：最後推入，成為 memmove 的第 1 個參數（目的地），來源是暫存畫格 ESI；回傳值不使用	
+I:0001f3c4:0	plain_value	fd2_wait_n_bios_ticks 的第 1 個參數：等待 1 個 BIOS tick	0001f3c4,0001f3c6	agent	每畫格推到畫面後等待 1 個 BIOS tick，控制動畫步調	
+I:0001f3ed:0	named_const	要繪製的圖塊列數 8（戰場視窗高 8 格）；src/ 寫成字面值 8，沒有具名常數	0001f3ed,0001f401	agent	推入成為 fd2_composite_battle_tile_map 的第 4 個參數（要繪製的圖塊列數），與 fd2_composite_battle_frame 0x11CD4 相同	
+I:0001f3ef:0	named_const	每列要繪製的圖塊欄數 0xD（戰場視窗寬 13 格）；src/ 寫成字面值 0xd，沒有具名常數	0001f3ef,0001f401	agent	推入成為 fd2_composite_battle_tile_map 的第 3 個參數（每列要繪製的圖塊欄數）	
+I:0001f3f1:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數	0001f3f1,0001f401	agent	畫面幾何：推入成為 fd2_composite_battle_tile_map 的第 2 個參數（目的緩衝區的列距）	
+I:0001f3fb:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	0001f3f6,0001f3fb,0001f400,0001f401	agent	畫面幾何：EAX = [0x53A49]（`data_fd2_large_game_state_buffer_ptr`）+ 0x8088，最後推入成為 fd2_composite_battle_tile_map 的第 1 個參數（目的緩衝區中戰場視窗左上角的位址）	
+S:0001f412:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：旗幟精靈在 `data_fd2_ui_anim_sprite_sheet_ptr` 精靈集中的索引	0001f314-0001f317,0001f406,0001f412,0001f41a,0001f41f	agent	此時 ESP 為入口 −0x10（0x1F406、0x1F41F 的 ADD ESP 清除後），[ESP+0x14] 即入口 +4；最先推入，成為 fd2_render_phase_banner_frame 的第 2 個參數（第一個精靈在精靈集中的索引）	
+I:0001f416:2	plain_value	每畫格兩個精靈水平位移的增量 0x19（25 byte）：位移 = 畫格索引 × 0x19	0001f40e,0001f416,0001f419,0001f41a,0001f422	agent	ESI 從 0 起每輪加 1，EAX = ESI × 0x19 推入成為 fd2_render_phase_banner_frame 的第 1 個參數（兩個精靈離基準欄的水平位移），得 0、0x19、0x32、0x4B、0x64；公式中的比例係數	
+I:0001f423:1	plain_value	旗幟分離畫格迴圈的最後索引 4（ESI 為 0～4，共 5 畫格）	0001f40e,0001f410,0001f422,0001f423,0001f426	agent	CMP ESI,4 後 JLE 回到 0x1F412，有號比較；畫格數，不等於表格長度	
