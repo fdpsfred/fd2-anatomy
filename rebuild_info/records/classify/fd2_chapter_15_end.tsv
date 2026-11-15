@@ -1,0 +1,12 @@
+key	class	target	basis	judge	note	range
+I:000239c7:0	named_const	角色編號 0xC（凱麗，專有名詞對照表的 KELLY）；src/ 寫成字面值 0xc，header 沒有具名常數	000239c7,000239c9,000239ce	agent	以第 1 個參數傳給 fd2_check_party_has_char_id（其紀錄：要尋找的角色編號，與名冊每筆 runtime_char +0x08 char_id 比較，回傳 1 表示找到、0 表示沒有），是遊戲角色 ID；0x239CE 的 ADD ESP,4 清除它	
+I:000239d1:1	flag_value	布林反轉的真值 1：把 fd2_check_party_has_char_id 的回傳（1 找到、0 沒有）反轉成 0／1	000239c9,000239d1,000239d3,000239ec	agent	AL 是 0x239C9 呼叫的回傳值（依 callee 紀錄只有 0 或 1），XOR 1 後凱麗在隊中得 0、不在得 1，再在 0x239D3 加上段落基底；src/ 寫成 `^ 1`，相當於邏輯 NOT	
+I:000239d3:1	named_const	章節文字中的對話段落編號基底 0xC；凱麗在隊中時顯示段落 0xC、不在時顯示段落 0xD；src/ 寫成字面值 0xc，沒有具名常數	000239d1,000239d3,000239ec,000239ef,000239f6	agent	加上 0x239D1 反轉後的旗標，經 0x239EC MOVZX 與 0x239EF PUSH EAX 成為 fd2_display_dialog_scene 第 2 個參數（頁編號，當章節文字資源開頭 int16 位移表的索引）；段落編號是劇情資料的識別碼，與 0x239C7 的角色編號 0xC 同值只是巧合	
+I:000239d5:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字輸出時呼叫 fd2_portrait_blink_animation_step 的肖像眨眼旗標），值 1（真）	000239d5,000239f6	agent	9 次 PUSH 中最先推入，呼叫時位於入口 ESP +0x24；依 fd2_display_dialog_scene 的紀錄是布林旗標。工作清單的 #8 是由 0 起算的參數序號	
+I:000239d7:0	named_const	對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	000239d7,000239f6	agent	fd2_display_dialog_scene 第 8 個參數（每行文字的高度，換行位移 = 列距 × 行高 × 行數），畫面幾何，與其他章節結束對話呼叫相同	
+I:000239d9:0	named_const	對話文字的背景填色調色盤索引 0x4A；src/ 寫成字面值 0x4A，沒有具名常數	000239d9,000239f6	agent	fd2_display_dialog_scene 第 7 個參數（字形背景的色盤索引，原樣傳給 fd2_blit_glyph_1bpp_with_outline 第 7 個參數）	
+I:000239db:0	named_const	對話文字字形陰影的調色盤索引 0x4C；src/ 寫成字面值 0x4C，沒有具名常數	000239db,000239f6	agent	fd2_display_dialog_scene 第 6 個參數（字形陰影的色盤索引）	
+I:000239dd:0	named_const	對話文字字形本體的調色盤索引 0xCD；src/ 寫成字面值 0xCD，沒有具名常數	000239dd,000239f6	agent	fd2_display_dialog_scene 第 5 個參數（字形本體的色盤索引）	
+I:000239e2:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	000239e2,000239e7,000239f6	agent	fd2_display_dialog_scene 第 4 個參數（輸出區的列距）；輸出目的是 VGA 畫面 0xA0000（0x239E7），所以列距是畫面寬度	
+I:000239e7:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	000239e7,000239f6	agent	硬體位址：fd2_display_dialog_scene 第 3 個參數（起始輸出位址），文字直接畫到畫面記憶體；0x239F0 推入的 [0x53A79]（`data_fd2_current_chapter_text_ptr`）是第 1 個參數	
+I:00023a03:0	named_const	角色編號 0xF（塞可邦勒，專有名詞對照表的 SECOBANLE）；src/ 寫成字面值 0xf，header 沒有具名常數	00023a03,00023a05,000237c8,000237cd	agent	0x23A05 JMP 進 fd2_chapter_11_end 本體 0x237C8 的共用尾段，在那裡以第 1 個參數傳給 fd2_init_runtime_char_from_base_growth（其紀錄：角色編號，傳給 fd2_get_char_base_entry／fd2_get_char_growth_entry 並寫入新名冊紀錄的 portrait_id 與 char_id），是遊戲角色 ID；0x237CD 的 ADD ESP,4 清除它	
