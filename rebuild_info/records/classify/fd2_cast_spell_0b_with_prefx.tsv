@@ -1,0 +1,9 @@
+key	class	target	basis	judge	note	range
+I:00021869:0	plain_value	播放次數 1	00021869,00021873	agent	fd2_play_sfx_with_handle 第 3 個參數（依其紀錄是播放次數）	
+I:0002186b:0	named_const	0x53B13 音效庫中的音效索引 2	0002186b,0002186d,00021873	agent	fd2_play_sfx_with_handle 第 2 個參數（音效索引），第 1 個參數是 0x53B13 的音效庫指標	
+I:0002187b:0	plain_value	每畫格的圓半徑增量 0xA	0002187b,00021883	agent	fd2_play_rising_pre_cast_effect 第 3 個參數（依其紀錄是每畫格加到半徑上的增量）；本法術專用的動畫尺寸字面值	
+I:0002187d:0	plain_value	第 0 畫格的圓半徑 0xF	0002187d,00021883	agent	fd2_play_rising_pre_cast_effect 第 2 個參數（依其紀錄是第 0 畫格的圓半徑）；本法術專用的動畫尺寸字面值	
+S:0002187f:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的角色索引	0002185f,00021864,0002187b,0002187d,0002187f,00021883	agent	__CHK 以 RET 4 清掉 PUSH 0x14 後 ESP 回到入口；兩次推入後 ESP 為入口 −8，+0xC 得入口 +4；成為 fd2_play_rising_pre_cast_effect 的第 1 個參數（依其紀錄是施法者的戰場 runtime_char 索引）	
+S:0002188b:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標角色 runtime_char 索引 byte 陣列的位址	00021888,0002188b,00021895,0002153f	agent	ADD ESP,0xC 後 ESP 回到入口，[ESP+0xC] 即入口 +0xC；最先推入，JMP 進 fd2_cast_spell_0a_basic 的 0x2153B 後成為 fd2_cast_earthquake_spell_with_screen_shake 的第 4 個參數（目標索引陣列位址）	
+S:0002188f:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目標數	0002188b,0002188f,00021895,0002153f	agent	前一次推入後 ESP 為入口 −4，+0xC 得入口 +8；成為 fd2_cast_earthquake_spell_with_screen_shake 的第 3 個參數（目標數）	
+I:00021893:0	named_const	法術編號 0xB（地震術，識別字 EARTHQUAKE 的法術編號）	00021893,00021895,0002153f	agent	推入後 JMP 進 0x2153B，成為 fd2_cast_earthquake_spell_with_screen_shake 的第 2 個參數（法術編號）；遊戲法術 ID	
