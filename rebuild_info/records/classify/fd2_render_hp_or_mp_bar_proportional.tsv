@@ -1,0 +1,12 @@
+key	class	target	basis	judge	note	range
+I:0001879f:1	plain_value	0 的比較：最大值為 0 時不畫橫條	0001879f,000187a4,000187d5	agent	CMP 第 5 個參數與 0，等於 0 時 JZ 直接到 RET，略過除法與呼叫，作為除以 0 的防護
+S:0001879f:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：數值的最大值（HP 或 MP 上限，有號）	00018795,0001879a,0001879f,000187a4	agent	__CHK 以 RET 4 清掉 PUSH 0x14，指令時 ESP 等於入口 ESP，[ESP+0x14] 即入口 +0x14；呼叫者推入 runtime_char +0x42（HP 上限，0x17FF3、0x18C9C）或 +0x46（MP 上限，0x17FFE、0x18CAC）的 MOVSX 值
+I:000187a6:1	plain_value	0 的比較：目前值為 0 時段數取 0	000187a6,000187ab,000187be	agent	CMP 第 4 個參數與 0，等於 0 時跳到 0x187BE 以 XOR EAX,EAX 得段數 0，callee 依此畫空條
+S:000187a6:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：數值的目前值（目前 HP 或 MP，有號）	000187a6,000187ab	agent	指令時 ESP 等於入口 ESP；呼叫者推入 runtime_char +0x40（目前 HP，0x17FEB、0x18C98）或 +0x44（目前 MP，0x17FF7、0x18CA4）的 MOVSX 值
+I:000187ad:2	named_const	HP／MP 條比例換算的乘數 0x65：橫條可填的段欄數（callee 的第 1～0x65 欄），目前值等於最大值時商為 0x65、加 1 後右端段落在第 0x66 欄	000187ad,000187b2-000187bb	agent	段數＝目前值×0x65／最大值＋1；與 callee fd2_render_horizontal_bar_segments 的 0x65（最後一個空段欄，0x17DDB）、0x66（右端蓋欄，0x17DD2）是同一組橫條幾何，屬畫面幾何常數
+S:000187ad:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：數值的目前值，乘以 0x65	000187ad	agent	指令時 ESP 等於入口 ESP；IMUL 三運算元形式是有號乘法
+I:000187b4:1	compiler_idiom	IDIV 前的符號擴展 SAR EDX,0x1F	000187b2,000187b4,000187b7	agent	MOV EAX,EDX 後 SAR EDX,0x1F 把乘積符號擴展成 EDX:EAX 的 64 位元被除數，沒有原始碼數值對應
+S:000187b7:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：數值的最大值，作為有號除法的除數	000187b7,000187bb	agent	指令時 ESP 等於入口 ESP；商在 EAX，0x187BB INC EAX 加 1 得段數
+S:000187c0:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：橫條三個填滿精靈在 UI／動畫精靈表的起始索引，原樣以第 4 個參數傳給 fd2_render_horizontal_bar_segments	000187c0,000187cd	agent	指令時 ESP 等於入口 ESP，[ESP+0xC] 即入口 +0xC；呼叫者傳 0x17（HP，0x18007、0x18CCE）或 0x1A（MP，0x18022、0x18CED），與 callee 第 4 個參數的紀錄一致
+S:000187c5:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目的區每列的間隔 byte 數，原樣以第 2 個參數傳給 fd2_render_horizontal_bar_segments	000187c0,000187c4,000187c5,000187cd	agent	前面兩次 PUSH 後 ESP 為入口 −8，[ESP+0x10] 即入口 +8；呼叫者傳 0x140（0x18009、0x18024）或 EDI 中的列距（0x18CD0、0x18CEF）
+S:000187c9:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：橫條第 0 欄在目的區的位址，原樣以第 1 個參數傳給 fd2_render_horizontal_bar_segments	000187c0-000187c5,000187c9,000187cd	agent	前面三次 PUSH 後 ESP 為入口 −0xC，[ESP+0x10] 即入口 +4；呼叫者傳緩衝區位址加位移（0x1800E、0x18029、0x18CD1-0x18CDB、0x18CF0-0x18CF7）
