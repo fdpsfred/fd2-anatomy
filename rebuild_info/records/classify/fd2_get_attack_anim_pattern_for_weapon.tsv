@@ -1,0 +1,4 @@
+key	class	target	basis	judge	note	range
+S:0004e530:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：攻擊者所裝備武器的道具種類（`item_effect` +1 `type`），`data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21` 的索引	0004e52d,0004e52e,0004e530,0001e9c5,0001e9c8,0001e9ce	agent	PUSH EBP、MOV EBP,ESP 後 [EBP+8] 即入口 +4；唯一呼叫者 fd2_animate_attack_hit_sequence 以 fd2_get_item_effect_entry 回傳的位址（該筆道具 +1 的 type 欄）在 0x1E9C5 以 MOVZX 讀 1 byte 後 PUSH，CALL 後 ADD ESP,4 清除；讀入 EBX 後左移 2 位，不檢查範圍	
+I:0004e533:1	stride_part	指標表每項 4 byte（近指標大小）的移位量，SHL 2 即乘 4	0004e533,0004e536	agent	把道具種類換成指標表內的 byte 位移，再於 0x4E536 加上表起點 0x61955 讀出該項	
+M:0004e536:R	array_elem	`data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21` 第（道具種類）項：4 byte 指標，指向 0x619A9 起的攻擊動畫腳本池中的一筆紀錄	0004e530,0004e533,0004e536	agent	位址是 0x61955 + 4×參數，讀出的 dword 放進 EAX 回傳；表的 21 個 dword 都是 0x619A9～0x619F2 之間的位址（腳本池 `data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b` 內的紀錄起點），呼叫者在 0x1E9D1、0x1E9D3 把回傳值存入 EDI 並讀第 0 byte 當步數	
