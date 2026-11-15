@@ -1,0 +1,350 @@
+key	class	target	basis	judge	note	range
+S:000293b1:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：攻擊方的 FIGANI 姿勢串流（fd2_blit_indexed_sprite 格式的精靈表）位址	000293a7-000293ab,000293b1	agent	4 個 PUSH 加 SUB ESP,0x8C 後 ESP 為入口 −0x9C，+0xA8 得入口 +0xC；載入 EBP 後全程保存，當作攻擊方姿勢串流的基底	
+I:000293b8:1	plain_value	防守方姿勢內子畫格計數（框架 −0x14 byte）的初始化 0	000293b8	agent	計數從 0 開始，0x299E1 起每個子畫格加 1	
+S:000293b8:W	local_var	框架 −0x14（uint8）：防守方目前姿勢已播放的子畫格數	000293b8,000299e1,000299e8,000299f0,000299f4	agent	ESP 為入口 −0x9C，+0x88 得 −0x14；每個子畫格加 1，等於防守方姿勢資料塊 +6 時歸 0 並換下一個姿勢	
+I:000293c0:1	plain_value	防守方姿勢索引（框架 −0x1C byte）的初始化 0	000293c0	agent	從防守方精靈表的第 0 個姿勢開始	
+S:000293c0:W	local_var	框架 −0x1C（uint8）：防守方精靈表中目前的姿勢索引	000293c0,000299c1,000299fc,00029a03,00029a19	agent	+0x80 得 −0x1C；以第 2 個參數傳給 fd2_blit_indexed_sprite 畫防守方，到達精靈表 +0 的姿勢數時繞回 0	
+I:000293c8:1	named_const	橫向震動位移表 `data_fd2_battle_combat_hit_shake_x_offset_table` 的元素數 6（REP MOVSD 的 dword 數）；src/ 寫成迴圈上界字面值 6，沒有具名常數	000293c8,000293d4	agent	ECX 是 REP MOVSD 的 dword 數，等於表的元素數	
+M:000293d4:R	block_range	`data_fd2_battle_combat_hit_shake_x_offset_table`（0x5255F）整個 6 個 int32（0x18 byte）	000293c8,000293cf,000293d4	agent	ESI = 0x5255F，REP MOVSD 整段複製到框架；複製本身不區分元素	len=I:000293c8:1*4
+M:000293d4:W	block_range	框架 −0x9C 起橫向震動位移表複本整段 0x18 byte	000293c8,000293cd,000293d4	agent	EDI 由 0x293CD `MOV EDI,ESP` 指向框架 −0x9C（SUB ESP,0x8C 後的 ESP），同一條 REP MOVSD 的寫入端	len=I:000293c8:1*4
+I:000293d6:1	named_const	縱向震動位移表 `data_fd2_battle_combat_hit_shake_y_offset_table` 的元素數 6（REP MOVSD 的 dword 數）；src/ 寫成迴圈上界字面值 6，沒有具名常數	000293d6,000293e4	agent	ECX 是 REP MOVSD 的 dword 數，等於表的元素數	
+D:000293db:1	local_array_elem	框架 −0x6C 起 6 個 int32 縱向震動位移表複本的起點（位址）	000293db,000293e4	agent	ESP 為入口 −0x9C，+0x30 得 −0x6C；位址只交給 EDI 當 REP MOVSD 的目的地	
+M:000293e4:R	block_range	`data_fd2_battle_combat_hit_shake_y_offset_table`（0x52577）整個 6 個 int32（0x18 byte）	000293d6,000293df,000293e4	agent	ESI = 0x52577，REP MOVSD 整段複製到框架	len=I:000293d6:1*4
+M:000293e4:W	block_range	框架 −0x6C 起縱向震動位移表複本整段 0x18 byte	000293d6,000293db,000293e4	agent	EDI 由 0x293DB `LEA EDI,[ESP+0x30]` 指向框架 −0x6C	len=I:000293d6:1*4
+I:000293e8:1	named_const	fd2_blit_indexed_sprite 的繪製模式 0xFFFFFFFF（原色複製），防守方繪製模式的初始值；src/ 寫成字面值 0xFFFFFFFF	000293e8,000297f3	agent	依 fd2_blit_indexed_sprite 紀錄，第 5 個參數 0xFFFFFFFF 是原色複製	
+S:000293e8:W	local_var	框架 −0x28（int32）：防守方精靈的繪製模式，以第 5 個參數傳給 fd2_blit_indexed_sprite	000293e8,00029789,000297f3,00029ac7,00029a26	agent	+0x74 得 −0x28；命中時設為 0x21，每個子畫格結束時恢復 0xFFFFFFFF	
+I:000293f0:1	plain_value	剩餘攻擊次數的初始值 1（攻擊一次）	000293f0	agent	0x29488 每輪先讀再減 1，讀到 0 就返回	
+S:000293f0:W	local_var	框架 −0x50（int32）：剩餘攻擊次數	000293f0,00029480,00029488,0002948c,000294e9,00029b53,00029b5b	agent	+0x4C 得 −0x50；每輪開頭讀出後遞減，為 0 時返回	
+S:000293f8:W	local_var	框架 −0x3C（int32）：攻擊方 FIGANI 中命中姿勢（姿勢資料塊 +4 非 0）的總數，初始 0	000293e6,000293f8,00029420,00029426,0002942d	agent	+0x60 得 −0x3C；ESI 由 0x293E6 清 0 後寫入；之後當 HP 漸減的除數	
+I:000293fc:1	flag_value	連擊已用旗標的初始值 0（假）	000293fc	agent	byte 旗標，0x294E1 寫 1	
+S:000293fc:W	local_var	框架 −0x18（uint8）：連擊已用旗標，命中結果的連擊旗標只在它為假時增加一次攻擊	000293fc,000294d0,000294e1	agent	+0x84 得 −0x18	
+M:00029409:R	struct_field	參數 3 指向的攻擊方 FIGANI 姿勢串流 +0x0（uint8，姿勢總數）	00029409,0002940d	agent	EBP 是參數 3；當計數命中姿勢迴圈的上界	
+M:00029413:R	array_elem	參數 3 FIGANI 串流 +0x8 起每項 4 byte 位移表的第 EDI 項（int32，串流起點到該姿勢資料塊的 byte 位移）	00029411,00029413	agent	以迴圈計數 EDI 為索引、倍率 4	
+M:00029417:R	struct_field	攻擊方姿勢資料塊 +0x4（uint8，命中類型；非 0 是命中姿勢）	00029413,00029417,0002941c,0002941e	agent	EBX 是位移、EBP 是串流起點，[EBX+EBP+4] 即資料塊 +4；非 0 時命中姿勢總數加 1	
+S:00029420:R	local_var	框架 −0x3C（int32）：命中姿勢總數	00029420	agent	INC 的讀取端	
+S:00029420:W	local_var	框架 −0x3C（int32）：命中姿勢總數	00029420	agent	INC 的寫入端	
+I:00029426:1	plain_value	與 0 比較：沒有任何命中姿勢	00029426,0002942b	agent	為 0 時改成 1	
+S:00029426:R	local_var	框架 −0x3C（int32）：命中姿勢總數	00029426	agent	+0x60 得 −0x3C	
+I:0002942d:1	plain_value	命中姿勢總數的下限 1，避免 0x29738 的除數為 0	0002942d,00029738	agent	沒有命中姿勢時改為 1	
+S:0002942d:W	local_var	框架 −0x3C（int32）：命中姿勢總數	0002942d	agent	+0x60 得 −0x3C	
+S:00029435:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：攻擊方在 `runtime_char` 陣列中的索引	00029435,0002943e,00029441,00029443,0002944c	agent	+0xA0 得入口 +4；乘 0x50 加上陣列基底得攻擊方紀錄位址	
+I:0002943e:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 2 後加回原值得索引×5	0002943c-00029441	agent	與 0x29443 的 SHL 4 合成 ×0x50	
+I:00029443:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：索引×5 再 SHL 4 得索引×0x50	00029443,0002944c	agent	結果加上 0x53A45 所存的陣列基底	
+D:0002944c:1	compiler_idiom	LEA [EDX+EAX*1] 的倍率 1 與位移 0	00029446,0002944c	agent	只是陣列基底（0x53A45 所存位址）加上索引×0x50	
+S:0002944f:W	local_var	框架 −0x40：攻擊方 `runtime_char` 紀錄位址	0002944c,0002944f,00029532,00029a99,00029b89	agent	+0x5C 得 −0x40；之後只用來讀 +0x06 隊伍	
+S:00029453:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：防守方在 `runtime_char` 陣列中的索引	00029453,0002945c,0002945f,00029461,00029464	agent	+0xA4 得入口 +8；乘 0x50 加上陣列基底得防守方紀錄位址	
+I:0002945c:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 2 後加回原值得索引×5	0002945a-0002945f	agent	與 0x29461 的 SHL 4 合成 ×0x50	
+I:00029461:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：索引×5 再 SHL 4 得索引×0x50	00029461,00029464	agent	結果加到 EDX 中的陣列基底	
+S:00029466:W	local_var	框架 −0x48：防守方 `runtime_char` 紀錄位址	00029464,00029466,000294a9,00029756	agent	+0x54 得 −0x48；讀寫防守方 +0x40 HP	
+I:00029471:1	plain_value	除數 100：亂數取 0～99 的餘數	0002946a,0002946f,00029471,00029479	agent	EDX:EAX 是 fd2_advance_rng_state 的回傳值（依其紀錄是新種子），IDIV 後 EDX 為餘數	
+I:00029476:1	compiler_idiom	有號除法前的符號擴展：SAR EDX,0x1F	00029476	agent	IDIV 前把 EAX 的符號擴展到 EDX	
+I:0002947b:1	named_const	額外攻擊的機率門檻 3（亂數 %100 小於 3，即 3%）；src/ 寫成字面值 3，沒有具名常數	0002947b,0002947e	agent	遊戲規則數值：成立時剩餘攻擊次數設為 2	
+I:00029480:1	plain_value	剩餘攻擊次數設為 2（攻擊兩次）	00029480	agent	額外攻擊判定成立時的次數	
+S:00029480:W	local_var	框架 −0x50（int32）：剩餘攻擊次數	00029480	agent	+0x4C 得 −0x50	
+S:00029488:R	local_var	框架 −0x50（int32）：剩餘攻擊次數	00029488,00029490,00029492	agent	遞減前的值為 0 時跳到 0x29C81 返回	
+S:0002948c:R	local_var	框架 −0x50（int32）：剩餘攻擊次數	0002948c	agent	DEC 的讀取端	
+S:0002948c:W	local_var	框架 −0x50（int32）：剩餘攻擊次數	0002948c	agent	DEC 的寫入端	
+I:00029498:1	plain_value	本輪已出現命中姿勢數的歸零	00029498	agent	每輪攻擊開頭重新計數	
+S:00029498:W	local_var	框架 −0x38（int32）：本輪攻擊已播放的命中姿勢數	00029498,00029726,0002972a,0002988f,00029b34	agent	+0x64 得 −0x38；乘傷害值後除以命中姿勢總數得已扣的 HP	
+I:000294a0:1	plain_value	與 0 比較：`data_fd2_battle_scripted_cinematic_mode_or_terrain_idx` 為 0（一般戰鬥）時才讀防守方 HP 並計算命中結果	000294a0,000294a7	agent	非 0 時跳過 0x294A9-0x294E9	
+S:000294a9:R	local_var	框架 −0x48：防守方 `runtime_char` 紀錄位址	000294a9	agent	+0x54 得 −0x48	
+M:000294ad:R	struct_field	`runtime_char` +0x40 `hp_current`（uint16）：防守方本輪攻擊前的 HP	000294a9,000294ad,000294b1	agent	EAX 是防守方紀錄位址，零延伸後存到框架 −0x4C	
+S:000294b1:W	local_var	框架 −0x4C（int32）：防守方本輪攻擊前的 HP	000294b1,0002973c	agent	+0x50 得 −0x4C；每個命中姿勢從它減去已扣的量	
+D:000294b5:1	local_array_elem	框架 −0x84 起 6 個 dword（0x18 byte）命中結果區塊的起點（區塊位址）	000294b5,000294b9,000294c8	agent	ESP 為入口 −0x9C，+0x18 得 −0x84；位址以第 3 個參數傳給 fd2_calculate_combat_hit_outcome，依其紀錄區塊為未命中、暴擊、中毒、保留、連擊旗標與傷害值	
+S:000294ba:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：防守方索引，原樣成為 fd2_calculate_combat_hit_outcome 的第 2 個參數	000294b9,000294ba,000294c8	agent	已 PUSH 1 個 dword，+0xA8 − 4 得入口 +8	
+S:000294c1:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：攻擊方索引，原樣成為 fd2_calculate_combat_hit_outcome 的第 1 個參數	000294ba,000294c1,000294c8	agent	已 PUSH 2 個 dword，+0xA8 − 8 得入口 +4	
+I:000294d0:1	plain_value	與 0 比較：連擊已用旗標為假	000294d0,000294d8	agent	已用過時不再增加攻擊次數	
+S:000294d0:R	local_var	框架 −0x18（uint8）：連擊已用旗標	000294d0	agent	ADD ESP,0xC 後 +0x84 得 −0x18	
+I:000294da:1	plain_value	與 0 比較：命中結果的連擊旗標	000294da,000294df	agent	非 0 時設已用旗標並增加一次攻擊	
+S:000294da:R	local_array_elem	命中結果區塊 +0x10（框架 −0x74，dword）：連擊旗標	000294da	agent	+0x28 得 −0x74，即區塊 −0x84 起第 5 個 dword；依 fd2_calculate_combat_hit_outcome 紀錄是連擊旗標	
+I:000294e1:1	flag_value	連擊已用旗標設為 1（真）	000294e1	agent	byte 旗標	
+S:000294e1:W	local_var	框架 −0x18（uint8）：連擊已用旗標	000294e1	agent	+0x84 得 −0x18	
+S:000294e9:R	local_var	框架 −0x50（int32）：剩餘攻擊次數	000294e9	agent	連擊成立時加 1 的讀取端	
+S:000294e9:W	local_var	框架 −0x50（int32）：剩餘攻擊次數	000294e9	agent	INC 的寫入端	
+I:000294ef:1	plain_value	與 0 比較：`data_fd2_battle_scripted_cinematic_mode_or_terrain_idx` 非 0 時把命中結果區塊全部清 0	000294ef,000294f6	agent	為 0 時跳過清除	
+S:000294f8:W	local_array_elem	命中結果區塊 +0x0（框架 −0x84，dword）：未命中旗標，寫 0	000294ed,000294f8	agent	EDI 由 0x294ED 清 0；+0x18 得 −0x84	
+S:000294fc:W	local_array_elem	命中結果區塊 +0x4（框架 −0x80，dword）：暴擊旗標，寫 0	000294ed,000294fc	agent	+0x1C 得 −0x80	
+S:00029500:W	local_array_elem	命中結果區塊 +0x8（框架 −0x7C，dword）：中毒成立旗標，寫 0	000294ed,00029500	agent	+0x20 得 −0x7C	
+S:00029504:W	local_array_elem	命中結果區塊 +0xC（框架 −0x78，dword）：保留欄，寫 0	000294ed,00029504	agent	+0x24 得 −0x78；本函式不讀這一欄	
+S:00029508:W	local_array_elem	命中結果區塊 +0x10（框架 −0x74，dword）：連擊旗標，寫 0	000294ed,00029508	agent	+0x28 得 −0x74	
+S:0002950c:W	local_array_elem	命中結果區塊 +0x14（框架 −0x70，dword）：傷害值，寫 0	000294ed,0002950c	agent	+0x2C 得 −0x70	
+M:00029510:R	struct_field	參數 3 指向的攻擊方 FIGANI 串流 +0x1（uint8：非 0 時先播接近段姿勢與背景轉場）	00029510,00029514,00029516	agent	EBP 是參數 3；為 0 時直接跳到 0x29708 的姿勢迴圈	
+I:0002951c:0	named_const	合成工作區的總 byte 數 0x1F400（列距 0x280 × 0xC8 列）；src/ 寫成字面值 0x1F400，沒有具名常數	0002951c,0002952a	agent	memset 的第 3 個參數（長度）	
+I:00029521:0	plain_value	memset 的填入值 0	00029521,0002952a	agent	把工作區清成 0	
+S:00029523:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：列距 0x280、0x1F400 byte 的合成工作區位址	00029521,00029523,0002952a	agent	已 PUSH 2 個 dword，+0xB8 − 8 得入口 +0x14；以第 1 個參數傳給 memset 清空	
+S:00029532:R	local_var	框架 −0x40：攻擊方 `runtime_char` 紀錄位址	00029532	agent	ADD ESP,0xC 後 +0x5C 得 −0x40	
+M:00029536:R	struct_field	`runtime_char` +0x06 `team`（uint8）：攻擊方隊伍；0（敵方）時接近段畫在工作區左半邊並接 fd2_animate_bg_zoom_transition_out，否則畫在右半邊並接 fd2_animate_bg_zoom_transition_in	00029532,00029536,0002953a,0002953c,00029542	agent	EAX 是攻擊方紀錄位址	
+I:00029547:0	named_const	複製的列數 0xC8（200 列，mode 13h 畫面高度）；src/ 寫成字面值 0xC8，沒有具名常數	00029547,00029573	agent	fd2_blit_rectangle 的第 6 個參數（列數）	
+I:0002954c:0	named_const	每列複製的 byte 數 0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	0002954c,00029573	agent	fd2_blit_rectangle 的第 5 個參數	
+I:00029551:0	named_const	320×200 畫面複本的列距 0x140（320 byte，與 mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	00029551,00029573	agent	fd2_blit_rectangle 的第 4 個參數（來源列距）	
+S:00029556:R	stack_param	第 6 個堆疊參數（入口 ESP +0x18）：列距 0x140 的 320×200 畫面複本（合成緩衝區）位址	00029551,00029556,00029573	agent	已 PUSH 3 個 dword，+0xC0 − 0xC 得入口 +0x18；以第 3 個參數（來源）傳給 fd2_blit_rectangle，把畫面還原到工作區	
+I:0002955d:0	named_const	合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	0002955d,00029573	agent	fd2_blit_rectangle 的第 2 個參數（目的地列距）	
+S:00029562:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：合成工作區位址	0002955d,00029562,00029569,00029572	agent	已 PUSH 5 個 dword，+0xC4 − 0x14 得入口 +0x14；加 0x140 後成為 fd2_blit_rectangle 的目的地	
+I:00029569:1	named_const	工作區右半邊的起點欄位移 0x140（320 byte，等於 mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	00029569,00029572	agent	列距 0x280 的工作區中第 0x140 欄起是右半邊	
+S:0002956e:W	local_var	框架 −0x54：工作區右半邊位址（工作區 + 0x140）	0002956e,00029582,0002959f	agent	已 PUSH 5 個 dword，+0x5C − 0x14 = +0x48 得 −0x54；同一個畫格內再當精靈與畫面推送的位址	
+I:0002957b:0	named_const	fd2_blit_indexed_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1	0002957b,00029588	agent	第 5 個參數	
+I:0002957d:0	named_const	合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	0002957d,00029588	agent	fd2_blit_indexed_sprite 的第 4 個參數（目的緩衝區列距）	
+S:00029582:R	local_var	框架 −0x54：工作區右半邊位址	00029582,00029588	agent	已 PUSH 2 個 dword，+0x50 − 8 = +0x48 得 −0x54；以第 3 個參數傳給 fd2_blit_indexed_sprite，EDI 是姿勢索引、EBP 是攻擊方串流	
+I:00029590:0	named_const	複製的列數 0xC8（200 列，mode 13h 畫面高度）；src/ 寫成字面值 0xC8，沒有具名常數	00029590,000295ad	agent	fd2_blit_rectangle 的第 6 個參數	
+I:00029595:0	named_const	每列複製的 byte 數 0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	00029595,000295ad	agent	fd2_blit_rectangle 的第 5 個參數	
+I:0002959a:0	named_const	合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	0002959a,000295ad	agent	fd2_blit_rectangle 的第 4 個參數（來源列距）	
+S:0002959f:R	local_var	框架 −0x54：工作區右半邊位址	0002959f,000295ad	agent	已 PUSH 3 個 dword，+0x54 − 0xC = +0x48 得 −0x54；以第 3 個參數（來源）推到 VGA	
+I:000295a3:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	000295a3,000295ad	agent	fd2_blit_rectangle 的第 2 個參數（目的地列距）	
+I:000295a8:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	000295a8,000295ad	agent	硬體位址：fd2_blit_rectangle 的第 1 個參數（目的地）	
+M:000295b5:R	struct_field	攻擊方姿勢資料塊 +0x6（uint8，該姿勢持續的長度）	000295b5,000295b9,000295ba	agent	EBX 是 0x295D1 算出的資料塊位址；接近段把它當 fd2_wait_n_bios_ticks 的 tick 數	
+M:000295c3:R	struct_field	參數 3 指向的攻擊方 FIGANI 串流 +0x2（uint8，接近段的姿勢數）	000295c3,000295c7,000295c9	agent	EBP 是參數 3；EDI 從 0 數到它為止播接近段	
+M:000295cd:R	array_elem	參數 3 FIGANI 串流 +0x8 起每項 4 byte 位移表的第 EDI 項（int32，到姿勢資料塊的 byte 位移）	000295cb,000295cd,000295d1	agent	加上 EBP 得資料塊位址	
+M:000295d3:R	struct_field	攻擊方姿勢資料塊 +0x5（uint8，音效索引；0 表示沒有音效）	000295d1,000295d3,000295d7	agent	EBX 是資料塊位址	
+I:000295d3:1	plain_value	與 0 比較：姿勢沒有音效	000295d3,000295d7	agent	為 0 時跳過 fd2_play_sfx_with_handle	
+I:000295dd:0	plain_value	fd2_play_sfx_with_handle 的播放次數 1	000295dd,000295eb	agent	第 3 個參數，依其紀錄原樣當 AIL 循環次數；播一次	
+M:000295df:R	struct_field	攻擊方姿勢資料塊 +0x5（uint8，音效索引）	000295df,000295e3,000295eb	agent	以第 2 個參數傳給 fd2_play_sfx_with_handle	
+S:000295e4:R	stack_param	第 8 個堆疊參數（入口 ESP +0x20）：攻擊方 FIGANI 的音效庫位址	000295e3,000295e4,000295eb	agent	已 PUSH 2 個 dword，+0xC4 − 8 得入口 +0x20；以第 1 個參數傳給 fd2_play_sfx_with_handle	
+S:000295fe:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：合成工作區位址	000295f8,000295fe,0002961a	agent	已 PUSH 1 個 dword，+0xB4 − 4 得入口 +0x14；成為 fd2_animate_bg_zoom_transition_in 的第 4 個參數	
+S:00029605:R	stack_param	第 6 個堆疊參數（入口 ESP +0x18）：320×200 畫面複本位址	00029605,0002961a	agent	已 PUSH 2 個 dword，+0xBC − 8 得入口 +0x18；成為 fd2_animate_bg_zoom_transition_in 的第 3 個參數	
+S:0002960c:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：防守方的姿勢精靈表位址	0002960c,0002961a	agent	已 PUSH 3 個 dword，+0xB8 − 0xC 得入口 +0x10；成為 fd2_animate_bg_zoom_transition_in 的第 2 個參數	
+S:00029613:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：防守方索引	00029613,0002961a	agent	已 PUSH 4 個 dword，+0xB4 − 0x10 得入口 +8；成為 fd2_animate_bg_zoom_transition_in 的第 1 個參數（單位編號）	
+I:00029627:0	named_const	複製的列數 0xC8（200 列，mode 13h 畫面高度）；src/ 寫成字面值 0xC8，沒有具名常數	00029627,00029649	agent	fd2_blit_rectangle 的第 6 個參數	
+I:0002962c:0	named_const	每列複製的 byte 數 0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	0002962c,00029649	agent	fd2_blit_rectangle 的第 5 個參數	
+I:00029631:0	named_const	320×200 畫面複本的列距 0x140（320 byte，與 mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	00029631,00029649	agent	fd2_blit_rectangle 的第 4 個參數（來源列距）	
+S:00029636:R	stack_param	第 6 個堆疊參數（入口 ESP +0x18）：320×200 畫面複本位址	00029636,00029649	agent	已 PUSH 3 個 dword，+0xC0 − 0xC 得入口 +0x18；fd2_blit_rectangle 的來源	
+I:0002963d:0	named_const	合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	0002963d,00029649	agent	fd2_blit_rectangle 的第 2 個參數	
+S:00029642:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：合成工作區位址（左半邊起點）	00029642,00029649	agent	已 PUSH 5 個 dword，+0xC4 − 0x14 得入口 +0x14；fd2_blit_rectangle 的目的地	
+I:00029651:0	named_const	fd2_blit_indexed_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1	00029651,00029661	agent	第 5 個參數	
+I:00029653:0	named_const	合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	00029653,00029661	agent	fd2_blit_indexed_sprite 的第 4 個參數	
+S:00029658:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：合成工作區位址	00029658,00029661	agent	已 PUSH 2 個 dword，+0xB8 − 8 得入口 +0x14；以第 3 個參數傳給 fd2_blit_indexed_sprite	
+I:00029669:0	named_const	複製的列數 0xC8（200 列，mode 13h 畫面高度）；src/ 寫成字面值 0xC8，沒有具名常數	00029669,00029689	agent	fd2_blit_rectangle 的第 6 個參數	
+I:0002966e:0	named_const	每列複製的 byte 數 0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	0002966e,00029689	agent	fd2_blit_rectangle 的第 5 個參數	
+I:00029673:0	named_const	合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	00029673,00029689	agent	fd2_blit_rectangle 的第 4 個參數（來源列距）	
+S:00029678:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：合成工作區位址	00029678,00029689	agent	已 PUSH 3 個 dword，+0xBC − 0xC 得入口 +0x14；fd2_blit_rectangle 的來源	
+I:0002967f:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0002967f,00029689	agent	fd2_blit_rectangle 的第 2 個參數	
+I:00029684:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	00029684,00029689	agent	硬體位址：fd2_blit_rectangle 的第 1 個參數	
+M:00029691:R	struct_field	攻擊方姿勢資料塊 +0x6（uint8，該姿勢持續的長度）	00029691,00029695,00029696	agent	EBX 是 0x296AD 算出的資料塊位址；當 fd2_wait_n_bios_ticks 的 tick 數	
+M:0002969f:R	struct_field	參數 3 指向的攻擊方 FIGANI 串流 +0x2（uint8，接近段的姿勢數）	0002969f,000296a3,000296a5	agent	EBP 是參數 3	
+M:000296a9:R	array_elem	參數 3 FIGANI 串流 +0x8 起每項 4 byte 位移表的第 EDI 項（int32，到姿勢資料塊的 byte 位移）	000296a7,000296a9,000296ad	agent	加上 EBP 得資料塊位址	
+M:000296af:R	struct_field	攻擊方姿勢資料塊 +0x5（uint8，音效索引；0 表示沒有音效）	000296ad,000296af,000296b3	agent	EBX 是資料塊位址	
+I:000296af:1	plain_value	與 0 比較：姿勢沒有音效	000296af,000296b3	agent	為 0 時跳過 fd2_play_sfx_with_handle	
+I:000296b9:0	plain_value	fd2_play_sfx_with_handle 的播放次數 1	000296b9,000296c7	agent	第 3 個參數	
+M:000296bb:R	struct_field	攻擊方姿勢資料塊 +0x5（uint8，音效索引）	000296bb,000296bf,000296c7	agent	以第 2 個參數傳給 fd2_play_sfx_with_handle	
+S:000296c0:R	stack_param	第 8 個堆疊參數（入口 ESP +0x20）：音效庫位址	000296c0,000296c7	agent	已 PUSH 2 個 dword，+0xC4 − 8 得入口 +0x20；fd2_play_sfx_with_handle 的第 1 個參數	
+S:000296da:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：合成工作區位址	000296d4,000296da,000296fd	agent	已 PUSH 1 個 dword，+0xB4 − 4 得入口 +0x14；成為 fd2_animate_bg_zoom_transition_out 的第 5 個參數	
+S:000296e1:R	stack_param	第 6 個堆疊參數（入口 ESP +0x18）：320×200 畫面複本位址	000296e1,000296fd	agent	已 PUSH 2 個 dword，+0xBC − 8 得入口 +0x18；成為 fd2_animate_bg_zoom_transition_out 的第 4 個參數	
+S:000296e8:R	stack_param	第 7 個堆疊參數（入口 ESP +0x1C）：RLE 圖像位址，交給背景轉場畫在合成緩衝區的 (0xA4, 0x9D)	000296e8,000296fd	agent	已 PUSH 3 個 dword，+0xC4 − 0xC 得入口 +0x1C；成為 fd2_animate_bg_zoom_transition_out 的第 3 個參數	
+S:000296ef:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：防守方的姿勢精靈表位址	000296ef,000296fd	agent	已 PUSH 4 個 dword，+0xBC − 0x10 得入口 +0x10；成為 fd2_animate_bg_zoom_transition_out 的第 2 個參數	
+S:000296f6:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：防守方索引	000296f6,000296fd	agent	已 PUSH 5 個 dword，+0xB8 − 0x14 得入口 +8；成為 fd2_animate_bg_zoom_transition_out 的第 1 個參數（單位編號）	
+M:00029708:R	struct_field	參數 3 指向的攻擊方 FIGANI 串流 +0x0（uint8，姿勢總數）	00029708,0002970c,0002970e	agent	EDI 從接近段之後的姿勢數到它為止跑主姿勢迴圈	
+M:00029716:R	array_elem	參數 3 FIGANI 串流 +0x8 起每項 4 byte 位移表的第 EDI 項（int32，到姿勢資料塊的 byte 位移）	00029714,00029716,0002971a	agent	加上 EBP 得資料塊位址 EBX	
+M:0002971c:R	struct_field	攻擊方姿勢資料塊 +0x4（uint8，命中類型；非 0 是命中姿勢）	0002971a,0002971c,00029720	agent	為 0 時只處理音效	
+I:0002971c:1	plain_value	與 0 比較：不是命中姿勢	0002971c,00029720	agent	為 0 時跳到 0x297AC	
+S:00029726:R	local_var	框架 −0x38（int32）：本輪已播放的命中姿勢數	00029726	agent	INC 的讀取端	
+S:00029726:W	local_var	框架 −0x38（int32）：本輪已播放的命中姿勢數	00029726	agent	INC 的寫入端	
+S:0002972a:R	local_var	框架 −0x38（int32）：本輪已播放的命中姿勢數	0002972a,0002972e	agent	乘上傷害值	
+S:0002972e:R	local_array_elem	命中結果區塊 +0x14（框架 −0x70，dword）：傷害值	0002972e,00029733,00029738	agent	+0x2C 得 −0x70；已播命中姿勢數 × 傷害值 ÷ 命中姿勢總數得已扣 HP	
+I:00029735:1	compiler_idiom	有號除法前的符號擴展：SAR EDX,0x1F	00029735	agent	IDIV 前的符號擴展	
+S:00029738:R	local_var	框架 −0x3C（int32）：命中姿勢總數	00029738	agent	有號除法的除數	
+S:0002973c:R	local_var	框架 −0x4C（int32）：防守方本輪攻擊前的 HP	0002973c,00029740	agent	減去已扣 HP	
+S:00029742:W	local_var	框架 −0x44（int32）：防守方 HP 的計算值，也是回傳值	00029740,00029742,00029746,00029752,00029b4c,00029c81	agent	+0x58 得 −0x44；負值截為 0 後寫回 `runtime_char` +0x40	
+I:0002974a:1	plain_value	HP 計算值的下限 0（為負時截為 0）	00029746,00029748,0002974a	agent	JGE 不成立時寫 0	
+S:0002974a:W	local_var	框架 −0x44（int32）：防守方 HP 的計算值	0002974a	agent	截 0 的寫入	
+S:00029752:R	local_var	框架 −0x44（int32）：防守方 HP 的計算值	00029752,0002975a	agent	低 16 bit 寫回防守方紀錄	
+S:00029756:R	local_var	框架 −0x48：防守方 `runtime_char` 紀錄位址	00029756,0002975a	agent	+0x54 得 −0x48	
+M:0002975a:W	struct_field	`runtime_char` +0x40 `hp_current`（uint16）：防守方目前 HP，寫入計算值的低 16 bit	00029752,00029756,0002975a	agent	EDX 是防守方紀錄位址	
+I:0002975e:1	plain_value	與 0 比較：`data_fd2_battle_scripted_cinematic_mode_or_terrain_idx` 為 0 時才呼叫 fd2_flash_char_hit_sprite	0002975e,00029765	agent	非 0 時跳過	
+S:00029767:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：防守方索引	00029767,00029775	agent	+0xA4 得入口 +8；成為 fd2_flash_char_hit_sprite 的第 2 個參數（單位編號）	
+S:0002976e:R	stack_param	第 6 個堆疊參數（入口 ESP +0x18）：320×200 畫面複本位址	0002976e,00029775	agent	已 PUSH 1 個 dword，+0xB8 − 4 得入口 +0x18；成為 fd2_flash_char_hit_sprite 的第 1 個參數（列距 0x140 的目的緩衝區）	
+I:0002977d:1	plain_value	與 0 比較：未命中旗標為假（命中）	0002977d,00029782	agent	命中時設定震動與命中色	
+S:0002977d:R	local_array_elem	命中結果區塊 +0x0（框架 −0x84，dword）：未命中旗標	0002977d	agent	+0x18 得 −0x84	
+I:00029784:1	named_const	震動索引的起始值 5：震動位移表（6 項）的最後一個索引；src/ 寫成字面值 5，沒有具名常數	00029784,0002980f,00029a4a,00029a21-00029a25	agent	ESI 當震動表索引，每個子畫格減 1 到 0；值等於表元素數 6 減 1	
+I:00029789:1	named_const	fd2_blit_indexed_sprite 的繪製模式 0x21：低 16 bit 不大於 0xFF，依其紀錄是以色盤索引 0x21 畫單色剪影；src/ 寫成字面值 0x21，沒有具名常數	00029789,000297f3,00029ac7	agent	命中後第一個子畫格把防守方畫成單色	
+S:00029789:W	local_var	框架 −0x28（int32）：防守方精靈的繪製模式	00029789	agent	+0x74 得 −0x28	
+M:00029791:R	struct_field	攻擊方姿勢資料塊 +0x5（uint8，音效索引；0 表示沒有音效）	00029791,00029795	agent	命中路徑	
+I:00029791:1	plain_value	與 0 比較：姿勢沒有音效	00029791,00029795	agent	為 0 時跳過音效	
+I:00029797:0	plain_value	fd2_play_sfx_with_handle 的播放次數 1	00029797,000297c0	agent	第 3 個參數	
+M:00029799:R	struct_field	攻擊方姿勢資料塊 +0x5（uint8，音效索引）	00029799,0002979d,000297c0	agent	命中時播放姿勢自己的音效，以第 2 個參數傳出	
+M:000297a0:R	struct_field	攻擊方姿勢資料塊 +0x5（uint8，音效索引；0 表示沒有音效）	000297a0,000297a4	agent	未命中路徑：非 0 時改播第 0 個音效	
+I:000297a0:1	plain_value	與 0 比較：姿勢沒有音效	000297a0,000297a4	agent	為 0 時跳過音效	
+I:000297a6:0	plain_value	fd2_play_sfx_with_handle 的播放次數 1	000297a6,000297c0	agent	第 3 個參數	
+I:000297a8:0	named_const	音效庫中的第 0 個音效：未命中時取代姿勢自己的音效；src/ 寫成字面值 0，沒有具名常數	000297a8,000297c0	agent	fd2_play_sfx_with_handle 的第 2 個參數（音效索引）	
+M:000297ac:R	struct_field	攻擊方姿勢資料塊 +0x5（uint8，音效索引；0 表示沒有音效）	000297ac,000297b0	agent	非命中姿勢路徑	
+I:000297ac:1	plain_value	與 0 比較：姿勢沒有音效	000297ac,000297b0	agent	為 0 時跳過音效	
+I:000297b2:0	plain_value	fd2_play_sfx_with_handle 的播放次數 1	000297b2,000297c0	agent	第 3 個參數	
+M:000297b4:R	struct_field	攻擊方姿勢資料塊 +0x5（uint8，音效索引）	000297b4,000297b8,000297c0	agent	以第 2 個參數傳給 fd2_play_sfx_with_handle	
+S:000297b9:R	stack_param	第 8 個堆疊參數（入口 ESP +0x20）：音效庫位址	0002979d,000297a8,000297b8,000297b9,000297c0	agent	三條路徑都先 PUSH 2 個 dword 再到這裡，+0xC4 − 8 得入口 +0x20；fd2_play_sfx_with_handle 的第 1 個參數	
+I:000297c8:1	plain_value	子畫格計數的歸零	000297c8	agent	每個攻擊方姿勢從第 0 個子畫格開始	
+S:000297c8:W	local_var	框架 −0x2C（int32）：攻擊方目前姿勢的子畫格計數	000297c8,00029a38,00029a40	agent	+0x70 得 −0x2C；數到姿勢資料塊 +6 為止	
+M:000297d5:R	struct_field	攻擊方姿勢資料塊 +0x7（uint8，bit 0：攻擊方與防守方的繪製先後）	000297d5,000297d9	agent	攻擊方隊伍為 0 的路徑：bit 0 為 0 時先畫攻擊方再畫防守方	
+I:000297d5:1	named_const	姿勢資料塊 +0x7 的位元 0（0x01）：繪製順序位元；src/ 寫成字面值 & 1，沒有具名常數	000297d5,000297d9	agent	TEST 的遮罩	
+I:000297db:0	named_const	fd2_blit_indexed_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1	000297db,000297eb	agent	第 5 個參數	
+I:000297dd:0	named_const	震動合成工作區列距 0x190（400 byte：320 寬加左右各 0x28 的邊界）；src/ 寫成字面值 0x190，沒有具名常數	000297dd,000297eb	agent	fd2_blit_indexed_sprite 的第 4 個參數（目的緩衝區列距）	
+S:000297e2:R	local_var	框架 −0x20：工作區 + 0x3EA8 的位址（列距 0x190 的合成區中可見視窗的左上角）	000297e2,000297eb	agent	已 PUSH 2 個 dword，+0x84 − 8 = +0x7C 得 −0x20；以第 3 個參數傳給 fd2_blit_indexed_sprite 畫攻擊方（EDI 姿勢、EBP 串流）	
+S:000297f3:R	local_var	框架 −0x28（int32）：防守方精靈的繪製模式	000297f3,00029831	agent	+0x74 得 −0x28；fd2_blit_indexed_sprite 的第 5 個參數	
+I:000297f7:0	named_const	震動合成工作區列距 0x190（400 byte）；src/ 寫成字面值 0x190 或 400，沒有具名常數	000297f7,00029831	agent	fd2_blit_indexed_sprite 的第 4 個參數	
+S:000297fc:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：合成工作區位址	000297fc,00029803	agent	已 PUSH 2 個 dword，+0xB8 − 8 得入口 +0x14；加 0x3EA8 得可見視窗左上角	
+I:00029803:1	named_const	列距 0x190 的工作區中可見視窗左上角的 byte 位移 0x3EA8（第 0x28 列 × 0x190 + 第 0x28 欄）；src/ 寫成字面值 0x3EA8，沒有具名常數	00029803,00029809	agent	畫面幾何：震動合成時四周各留 0x28 的邊界	
+S:00029809:W	spill	框架 −0x34：工作區 + 0x3EA8 位址的暫存	00029809,00029846	agent	已 PUSH 2 個 dword，+0x70 − 8 = +0x68 得 −0x34；同一個值在框架 −0x20 已存過，這是編譯器另存的複本，只在 0x29846 讀回	
+S:0002980f:R	local_array_elem	框架 −0x9C 起橫向震動位移表複本的第 ESI 項（int32）	0002980f	agent	已 PUSH 2 個 dword，[ESP+ESI*4+8] 得框架 −0x9C + ESI×4；加到防守方繪製位址（攻擊方隊伍為 0 時向右）	
+I:00029813:2	stride_part	震動合成工作區列距 0x190：縱向位移乘列距換成 byte 位移	00029813,0002981e	agent	IMUL 的乘數，結果加到防守方繪製位址	
+S:00029813:R	local_var	框架 −0x24（int32）：防守方的縱向震動位移（列數）	00029813	agent	已 PUSH 2 個 dword，+0x80 − 8 = +0x78 得 −0x24	
+S:00029821:R	local_var	框架 −0x1C（uint8）：防守方姿勢索引	00029821,00029829,00029831	agent	已 PUSH 3 個 dword，+0x8C − 0xC = +0x80 得 −0x1C；fd2_blit_indexed_sprite 的第 2 個參數	
+S:0002982a:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：防守方的姿勢精靈表位址	0002982a,00029831	agent	已 PUSH 4 個 dword，+0xBC − 0x10 得入口 +0x10；fd2_blit_indexed_sprite 的第 1 個參數	
+M:00029839:R	struct_field	攻擊方姿勢資料塊 +0x7（uint8，bit 0：繪製先後）	00029839,0002983d	agent	bit 0 為 1 時在防守方之後畫攻擊方	
+I:00029839:1	named_const	姿勢資料塊 +0x7 的位元 0（0x01）：繪製順序位元；src/ 寫成字面值 & 1，沒有具名常數	00029839,0002983d	agent	TEST 的遮罩	
+I:0002983f:0	named_const	fd2_blit_indexed_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1	0002983f,0002984c	agent	第 5 個參數	
+I:00029841:0	named_const	震動合成工作區列距 0x190（400 byte）；src/ 寫成字面值 0x190，沒有具名常數	00029841,0002984c	agent	fd2_blit_indexed_sprite 的第 4 個參數	
+S:00029846:R	spill	框架 −0x34：工作區 + 0x3EA8 位址的暫存	00029846,0002984c	agent	已 PUSH 2 個 dword，+0x70 − 8 = +0x68 得 −0x34；以第 3 個參數傳給 fd2_blit_indexed_sprite 畫攻擊方	
+I:00029854:0	named_const	複製的列數 0xC8（200 列，mode 13h 畫面高度）；src/ 寫成字面值 0xC8，沒有具名常數	00029854,0002987a	agent	fd2_blit_rectangle 的第 6 個參數	
+I:00029859:0	named_const	每列複製的 byte 數 0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	00029859,0002987a	agent	fd2_blit_rectangle 的第 5 個參數	
+I:0002985e:0	named_const	震動合成工作區列距 0x190（400 byte）；src/ 寫成字面值 0x190，沒有具名常數	0002985e,0002987a	agent	fd2_blit_rectangle 的第 4 個參數（來源列距）	
+S:00029863:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：合成工作區位址	00029863,0002986a,0002986f	agent	已 PUSH 3 個 dword，+0xBC − 0xC 得入口 +0x14；加 0x3EA8 後當來源推到 VGA	
+I:0002986a:1	named_const	列距 0x190 的工作區中可見視窗左上角的 byte 位移 0x3EA8（第 0x28 列 × 0x190 + 第 0x28 欄）；src/ 寫成字面值 0x3EA8，沒有具名常數	0002986a,0002986f	agent	fd2_blit_rectangle 的來源位址	
+I:00029870:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	00029870,0002987a	agent	fd2_blit_rectangle 的第 2 個參數	
+I:00029875:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	00029875,0002987a	agent	硬體位址：fd2_blit_rectangle 的第 1 個參數，每個子畫格把合成結果推到畫面	
+M:00029882:R	struct_field	攻擊方姿勢資料塊 +0x4（uint8，命中類型）	00029882,00029886,00029889	agent	等於 1 而且是本輪最後一個命中姿勢時才做色盤閃光	
+I:00029886:1	named_const	姿勢資料塊 +0x4 的命中類型值 1；src/ 寫成字面值 1，沒有具名常數	00029886,00029889	agent	其他非 0 值也算命中姿勢，但只有 1 會觸發中毒／暴擊閃光	
+S:0002988f:R	local_var	框架 −0x38（int32）：本輪已播放的命中姿勢數	0002988f,00029893	agent	+0x64 得 −0x38	
+S:00029893:R	local_var	框架 −0x3C（int32）：命中姿勢總數	00029893,00029897	agent	相等表示最後一個命中姿勢	
+I:0002989d:1	plain_value	與 0 比較：中毒成立旗標	0002989d,000298a2	agent	非 0 時做中毒閃光	
+S:0002989d:R	local_array_elem	命中結果區塊 +0x8（框架 −0x7C，dword）：中毒成立旗標	0002989d	agent	+0x20 得 −0x7C	
+I:000298a8:0	named_const	VGA DAC 色盤索引 0（要改色的色盤項目）；src/ 寫成字面值 0，沒有具名常數	000298a8,000298af	agent	outp 的第 2 個參數，寫到 0x3C8 選定色盤項目 0	
+I:000298aa:0	named_const	VGA DAC 寫入索引埠 0x3C8，src/ 寫作字面 0x3C8	000298aa,000298af	agent	以第 1 個參數（port）傳給 outp；硬體埠位址	
+I:000298b7:0	plain_value	中毒閃光色的 R 分量 1	000298b7,000298be	agent	outp 寫到 0x3C9 的第 1 個分量；閃光色是 (1, 0x20, 0) 的綠色	
+I:000298b9:0	named_const	VGA DAC 資料埠 0x3C9（這次寫入項目的 R 分量），src/ 寫作字面 0x3C9	000298b9,000298be	agent	硬體埠位址	
+I:000298c6:0	plain_value	中毒閃光色的 G 分量 0x20	000298c6,000298cd	agent	outp 寫到 0x3C9 的第 2 個分量	
+I:000298c8:0	named_const	VGA DAC 資料埠 0x3C9（這次寫入項目的 G 分量），src/ 寫作字面 0x3C9	000298c8,000298cd	agent	硬體埠位址	
+I:000298d5:0	plain_value	中毒閃光色的 B 分量 0	000298d5,000298dc	agent	outp 寫到 0x3C9 的第 3 個分量	
+I:000298d7:0	named_const	VGA DAC 資料埠 0x3C9（這次寫入項目的 B 分量），src/ 寫作字面 0x3C9	000298d7,000298dc	agent	硬體埠位址	
+I:000298e4:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0x14（20）	000298e4,000298e6	agent	閃光色維持的時間	
+I:000298ee:0	named_const	VGA DAC 色盤索引 0（要改色的色盤項目）；src/ 寫成字面值 0，沒有具名常數	000298ee,000298f5	agent	outp 的第 2 個參數，再次選定色盤項目 0 以恢復	
+I:000298f0:0	named_const	VGA DAC 寫入索引埠 0x3C8，src/ 寫作字面 0x3C8	000298f0,000298f5	agent	硬體埠位址	
+I:000298fd:0	plain_value	恢復色的 R 分量 0（黑）	000298fd,00029904	agent	outp 寫到 0x3C9	
+I:000298ff:0	named_const	VGA DAC 資料埠 0x3C9（這次寫入項目的 R 分量），src/ 寫作字面 0x3C9	000298ff,00029904	agent	硬體埠位址	
+I:0002990c:0	plain_value	恢復色的 G 分量 0（黑）	0002990c,00029913	agent	outp 寫到 0x3C9	
+I:0002990e:0	named_const	VGA DAC 資料埠 0x3C9（這次寫入項目的 G 分量），src/ 寫作字面 0x3C9	0002990e,00029913	agent	硬體埠位址	
+I:0002991b:0	plain_value	恢復色的 B 分量 0（黑）	0002991b,00029922	agent	outp 寫到 0x3C9	
+I:0002991d:0	named_const	VGA DAC 資料埠 0x3C9（這次寫入項目的 B 分量），src/ 寫作字面 0x3C9	0002991d,00029922	agent	硬體埠位址	
+I:0002992a:1	plain_value	與 0 比較：暴擊旗標	0002992a,0002992f	agent	非 0 時做暴擊閃光	
+S:0002992a:R	local_array_elem	命中結果區塊 +0x4（框架 −0x80，dword）：暴擊旗標	0002992a	agent	+0x1C 得 −0x80	
+I:00029935:0	named_const	VGA DAC 色盤索引 0（要改色的色盤項目）；src/ 寫成字面值 0，沒有具名常數	00029935,0002993c	agent	outp 的第 2 個參數，寫到 0x3C8	
+I:00029937:0	named_const	VGA DAC 寫入索引埠 0x3C8，src/ 寫作字面 0x3C8	00029937,0002993c	agent	硬體埠位址	
+I:00029944:0	named_const	VGA DAC 6 bit 分量的最大值 0x3F（暴擊閃光的 R 分量，全白），src/ 寫作字面 0x3F	00029944,0002994b	agent	outp 寫到 0x3C9	
+I:00029946:0	named_const	VGA DAC 資料埠 0x3C9（這次寫入項目的 R 分量），src/ 寫作字面 0x3C9	00029946,0002994b	agent	硬體埠位址	
+I:00029953:0	named_const	VGA DAC 6 bit 分量的最大值 0x3F（暴擊閃光的 G 分量），src/ 寫作字面 0x3F	00029953,0002995a	agent	outp 寫到 0x3C9	
+I:00029955:0	named_const	VGA DAC 資料埠 0x3C9（這次寫入項目的 G 分量），src/ 寫作字面 0x3C9	00029955,0002995a	agent	硬體埠位址	
+I:00029962:0	named_const	VGA DAC 6 bit 分量的最大值 0x3F（暴擊閃光的 B 分量），src/ 寫作字面 0x3F	00029962,00029969	agent	outp 寫到 0x3C9	
+I:00029964:0	named_const	VGA DAC 資料埠 0x3C9（這次寫入項目的 B 分量），src/ 寫作字面 0x3C9	00029964,00029969	agent	硬體埠位址	
+I:00029971:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0x14（20）	00029971,00029973	agent	白色閃光維持的時間	
+I:0002997b:0	named_const	VGA DAC 色盤索引 0（要改色的色盤項目）；src/ 寫成字面值 0，沒有具名常數	0002997b,00029982	agent	outp 的第 2 個參數，選定色盤項目 0 以恢復	
+I:0002997d:0	named_const	VGA DAC 寫入索引埠 0x3C8，src/ 寫作字面 0x3C8	0002997d,00029982	agent	硬體埠位址	
+I:0002998a:0	plain_value	恢復色的 R 分量 0（黑）	0002998a,00029991	agent	outp 寫到 0x3C9	
+I:0002998c:0	named_const	VGA DAC 資料埠 0x3C9（這次寫入項目的 R 分量），src/ 寫作字面 0x3C9	0002998c,00029991	agent	硬體埠位址	
+I:00029999:0	plain_value	恢復色的 G 分量 0（黑）	00029999,000299a0	agent	outp 寫到 0x3C9	
+I:0002999b:0	named_const	VGA DAC 資料埠 0x3C9（這次寫入項目的 G 分量），src/ 寫作字面 0x3C9	0002999b,000299a0	agent	硬體埠位址	
+I:000299a8:0	plain_value	恢復色的 B 分量 0（黑）	000299a8,000299af	agent	outp 寫到 0x3C9	
+I:000299aa:0	named_const	VGA DAC 資料埠 0x3C9（這次寫入項目的 B 分量），src/ 寫作字面 0x3C9	000299aa,000299af	agent	硬體埠位址	
+I:000299b7:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0x28（40）	000299b7,000299b9	agent	暴擊閃光恢復後的停頓	
+S:000299c1:R	local_var	框架 −0x1C（uint8）：防守方姿勢索引	000299c1,000299c9	agent	+0x80 得 −0x1C；乘 4 索引防守方精靈表的位移表	
+I:000299c9:1	stride_part	位移表每項 4 byte：SHL 2 把姿勢索引乘 4	000299c9,000299da	agent	與 +0x8 合成防守方精靈表位移表的元素位址	
+S:000299cc:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：防守方的姿勢精靈表位址	000299cc,000299da	agent	+0xAC 得入口 +0x10；加上索引×4 定位位移表項	
+S:000299d3:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：防守方的姿勢精靈表位址	000299d3,000299da	agent	加上位移表項得防守方姿勢資料塊位址	
+M:000299da:R	array_elem	參數 4 防守方精靈表 +0x8 起每項 4 byte 位移表的第（防守方姿勢索引）項（int32，到姿勢資料塊的 byte 位移）	000299c9,000299cc,000299da	agent	EAX = 精靈表 + 索引×4，再取 +8	
+M:000299dd:R	struct_field	防守方姿勢資料塊 +0x6（uint8，該姿勢持續的子畫格數）	000299da,000299dd,000299f0	agent	防守方子畫格計數等於它時換下一個姿勢	
+S:000299e1:R	local_var	框架 −0x14（uint8）：防守方姿勢內子畫格計數	000299e1	agent	INC 的讀取端	
+S:000299e1:W	local_var	框架 −0x14（uint8）：防守方姿勢內子畫格計數	000299e1	agent	INC 的寫入端	
+S:000299e8:R	local_var	框架 −0x14（uint8）：防守方姿勢內子畫格計數	000299e8,000299f0	agent	與防守方姿勢資料塊 +6 比較	
+I:000299f4:1	plain_value	防守方子畫格計數的歸零	000299f4	agent	換姿勢時重新計數	
+S:000299f4:W	local_var	框架 −0x14（uint8）：防守方姿勢內子畫格計數	000299f4	agent	+0x88 得 −0x14	
+S:000299fc:R	local_var	框架 −0x1C（uint8）：防守方姿勢索引	000299fc	agent	INC 的讀取端	
+S:000299fc:W	local_var	框架 −0x1C（uint8）：防守方姿勢索引	000299fc	agent	INC 的寫入端	
+S:00029a03:R	local_var	框架 −0x1C（uint8）：防守方姿勢索引	00029a03,00029a15	agent	與防守方精靈表 +0 的姿勢數比較	
+S:00029a0b:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：防守方的姿勢精靈表位址	00029a0b,00029a12	agent	+0xAC 得入口 +0x10	
+M:00029a12:R	struct_field	參數 4 指向的防守方精靈表 +0x0（uint8，姿勢總數）	00029a0b,00029a12,00029a15	agent	防守方姿勢索引到達它時繞回 0	
+I:00029a19:1	plain_value	防守方姿勢索引繞回 0	00029a19	agent	循環播放防守方姿勢	
+S:00029a19:W	local_var	框架 −0x1C（uint8）：防守方姿勢索引	00029a19	agent	+0x80 得 −0x1C	
+I:00029a26:1	named_const	fd2_blit_indexed_sprite 的繪製模式 0xFFFFFFFF（原色複製）：子畫格結束時恢復；src/ 寫成字面值 0xFFFFFFFF	00029a26,000297f3,00029ac7	agent	單色剪影只維持命中後的一個子畫格	
+S:00029a26:W	local_var	框架 −0x28（int32）：防守方精靈的繪製模式	00029a26	agent	+0x74 得 −0x28	
+I:00029a2e:0	plain_value	fd2_wait_n_bios_ticks 的第 1 個參數：等待 1 個 BIOS tick	00029a2e,00029a30	agent	每個子畫格等一個 tick	
+S:00029a38:R	local_var	框架 −0x2C（int32）：攻擊方姿勢的子畫格計數	00029a38	agent	INC 的讀取端	
+S:00029a38:W	local_var	框架 −0x2C（int32）：攻擊方姿勢的子畫格計數	00029a38	agent	INC 的寫入端	
+M:00029a3c:R	struct_field	攻擊方姿勢資料塊 +0x6（uint8，該姿勢持續的子畫格數）	00029a3c,00029a40,00029a44	agent	EBX 是 0x2971A 算出的資料塊位址；子畫格計數小於它時繼續	
+S:00029a40:R	local_var	框架 −0x2C（int32）：攻擊方姿勢的子畫格計數	00029a40,00029a44	agent	+0x70 得 −0x2C	
+S:00029a4a:R	local_array_elem	框架 −0x6C 起縱向震動位移表複本的第 ESI 項（int32）	00029a4a,00029a4e	agent	+0x30 得 −0x6C，再加 ESI×4	
+S:00029a4e:W	local_var	框架 −0x24（int32）：防守方的縱向震動位移（列數）	00029a4e,00029a5a,00029813,00029ae7	agent	+0x78 得 −0x24；乘 0x190 換成 byte 位移	
+M:00029a52:R	struct_field	參數 3 指向的攻擊方 FIGANI 串流 +0x1（uint8：有接近段）	00029a52,00029a56,00029a58	agent	非 0 時不做縱向震動	
+I:00029a5a:1	plain_value	縱向震動位移設為 0	00029a5a	agent	有接近段時防守方只做橫向震動	
+S:00029a5a:W	local_var	框架 −0x24（int32）：防守方的縱向震動位移	00029a5a	agent	+0x78 得 −0x24	
+I:00029a62:0	named_const	複製的列數 0xC8（200 列，mode 13h 畫面高度）；src/ 寫成字面值 0xC8，沒有具名常數	00029a62,00029a91	agent	fd2_blit_rectangle 的第 6 個參數	
+I:00029a67:0	named_const	每列複製的 byte 數 0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	00029a67,00029a91	agent	fd2_blit_rectangle 的第 5 個參數	
+I:00029a6c:0	named_const	320×200 畫面複本的列距 0x140（320 byte，與 mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	00029a6c,00029a91	agent	fd2_blit_rectangle 的第 4 個參數（來源列距）	
+S:00029a71:R	stack_param	第 6 個堆疊參數（入口 ESP +0x18）：320×200 畫面複本位址	00029a71,00029a91	agent	已 PUSH 3 個 dword，+0xC0 − 0xC 得入口 +0x18；每個子畫格先把畫面複本還原到震動合成區	
+I:00029a78:0	named_const	震動合成工作區列距 0x190（400 byte）；src/ 寫成字面值 400，沒有具名常數	00029a78,00029a91	agent	fd2_blit_rectangle 的第 2 個參數（目的地列距）	
+S:00029a7d:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：合成工作區位址	00029a7d,00029a84	agent	已 PUSH 5 個 dword，+0xC4 − 0x14 得入口 +0x14	
+I:00029a84:1	named_const	列距 0x190 的工作區中可見視窗左上角的 byte 位移 0x3EA8（第 0x28 列 × 0x190 + 第 0x28 欄）；src/ 寫成字面值 0x3EA8，沒有具名常數	00029a84,00029a90	agent	fd2_blit_rectangle 的目的地	
+S:00029a89:W	local_var	框架 −0x20：工作區 + 0x3EA8 的位址（列距 0x190 的合成區中可見視窗的左上角）	00029a89,00029a90,000297e2,00029ab6	agent	已 PUSH 5 個 dword，+0x90 − 0x14 = +0x7C 得 −0x20；同時 PUSH 成 fd2_blit_rectangle 的第 1 個參數	
+S:00029a99:R	local_var	框架 −0x40：攻擊方 `runtime_char` 紀錄位址	00029a99	agent	+0x5C 得 −0x40	
+M:00029a9d:R	struct_field	`runtime_char` +0x06 `team`（uint8）：攻擊方隊伍；0 時防守方向右／下震動，否則向左／上	00029a99,00029a9d,00029aa1,00029aa3	agent	為 0 跳到 0x297D5，否則走 0x29AA9	
+M:00029aa9:R	struct_field	攻擊方姿勢資料塊 +0x7（uint8，bit 0：繪製先後）	00029aa9,00029aad	agent	攻擊方隊伍非 0 的路徑：bit 0 為 1 時先畫攻擊方	
+I:00029aa9:1	named_const	姿勢資料塊 +0x7 的位元 0（0x01）：繪製順序位元；src/ 寫成字面值 & 1，沒有具名常數	00029aa9,00029aad	agent	TEST 的遮罩	
+I:00029aaf:0	named_const	fd2_blit_indexed_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1	00029aaf,00029abf	agent	第 5 個參數	
+I:00029ab1:0	named_const	震動合成工作區列距 0x190（400 byte）；src/ 寫成字面值 400，沒有具名常數	00029ab1,00029abf	agent	fd2_blit_indexed_sprite 的第 4 個參數	
+S:00029ab6:R	local_var	框架 −0x20：工作區 + 0x3EA8 的位址	00029ab6,00029abf	agent	已 PUSH 2 個 dword，+0x84 − 8 = +0x7C 得 −0x20；fd2_blit_indexed_sprite 的第 3 個參數	
+S:00029ac7:R	local_var	框架 −0x28（int32）：防守方精靈的繪製模式	00029ac7,00029b05	agent	+0x74 得 −0x28；fd2_blit_indexed_sprite 的第 5 個參數	
+I:00029acb:0	named_const	震動合成工作區列距 0x190（400 byte）；src/ 寫成字面值 400，沒有具名常數	00029acb,00029b05	agent	fd2_blit_indexed_sprite 的第 4 個參數	
+S:00029ad0:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：合成工作區位址	00029ad0,00029ad7	agent	已 PUSH 2 個 dword，+0xB8 − 8 得入口 +0x14	
+I:00029ad7:1	named_const	列距 0x190 的工作區中可見視窗左上角的 byte 位移 0x3EA8（第 0x28 列 × 0x190 + 第 0x28 欄）；src/ 寫成字面值 0x3EA8，沒有具名常數	00029ad7,00029add	agent	防守方繪製位址的基準	
+S:00029add:W	spill	框架 −0x30：工作區 + 0x3EA8 位址的暫存	00029add,00029b1e	agent	已 PUSH 2 個 dword，+0x74 − 8 = +0x6C 得 −0x30；同一個值在框架 −0x20 已存過，這是編譯器另存的複本，只在 0x29B1E 讀回	
+S:00029ae3:R	local_array_elem	框架 −0x9C 起橫向震動位移表複本的第 ESI 項（int32）	00029ae3	agent	已 PUSH 2 個 dword，[ESP+ESI*4+8] 得框架 −0x9C + ESI×4；從防守方繪製位址減去（向左）	
+I:00029ae7:2	stride_part	震動合成工作區列距 0x190：縱向位移乘列距換成 byte 位移	00029ae7,00029af2	agent	IMUL 的乘數，結果從防守方繪製位址減去	
+S:00029ae7:R	local_var	框架 −0x24（int32）：防守方的縱向震動位移（列數）	00029ae7	agent	已 PUSH 2 個 dword，+0x80 − 8 = +0x78 得 −0x24	
+S:00029af5:R	local_var	框架 −0x1C（uint8）：防守方姿勢索引	00029af5,00029afd,00029b05	agent	已 PUSH 3 個 dword，+0x8C − 0xC = +0x80 得 −0x1C；fd2_blit_indexed_sprite 的第 2 個參數	
+S:00029afe:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：防守方的姿勢精靈表位址	00029afe,00029b05	agent	已 PUSH 4 個 dword，+0xBC − 0x10 得入口 +0x10；fd2_blit_indexed_sprite 的第 1 個參數	
+M:00029b0d:R	struct_field	攻擊方姿勢資料塊 +0x7（uint8，bit 0：繪製先後）	00029b0d,00029b11	agent	bit 0 為 0 時在防守方之後畫攻擊方	
+I:00029b0d:1	named_const	姿勢資料塊 +0x7 的位元 0（0x01）：繪製順序位元；src/ 寫成字面值 & 1，沒有具名常數	00029b0d,00029b11	agent	TEST 的遮罩	
+I:00029b17:0	named_const	fd2_blit_indexed_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1	00029b17,0002984c	agent	第 5 個參數；JMP 0x2984A 接上共用的 PUSH EDI、PUSH EBP、CALL	
+I:00029b19:0	named_const	震動合成工作區列距 0x190（400 byte）；src/ 寫成字面值 400，沒有具名常數	00029b19,0002984c	agent	fd2_blit_indexed_sprite 的第 4 個參數	
+S:00029b1e:R	spill	框架 −0x30：工作區 + 0x3EA8 位址的暫存	00029b1e,00029b22,0002984a,0002984c	agent	已 PUSH 2 個 dword，+0x74 − 8 = +0x6C 得 −0x30；經 0x29B22 JMP 到 0x2984A 成為 fd2_blit_indexed_sprite 的第 3 個參數	
+I:00029b27:1	named_const	`data_fd2_battle_scripted_cinematic_mode_or_terrain_idx` 的值 1：呼叫者在腳本模式鎖定後寫入的值；src/ 寫成字面值 1，沒有具名常數	00029b27,00029b2e	agent	等於 1 而且已播完最後一個命中姿勢時提早返回 1	
+S:00029b34:R	local_var	框架 −0x38（int32）：本輪已播放的命中姿勢數	00029b34,00029b38	agent	+0x64 得 −0x38	
+S:00029b38:R	local_var	框架 −0x3C（int32）：命中姿勢總數	00029b38,00029b3c	agent	+0x60 得 −0x3C	
+I:00029b42:1	flag_value	回傳值 1（真）：腳本模式下最後一個命中姿勢後提早返回	00029b42,00029b47,00028ea2	agent	呼叫者 0x28E9A 呼叫後以 TEST EAX,EAX 只判斷非 0；0x28F17 呼叫後不讀 EAX	
+I:00029b4c:1	plain_value	與 0 比較：防守方 HP 計算值為 0	00029b4c,00029b51	agent	為 0 時不再攻擊	
+S:00029b4c:R	local_var	框架 −0x44（int32）：防守方 HP 的計算值	00029b4c	agent	+0x58 得 −0x44	
+I:00029b53:1	plain_value	剩餘攻擊次數設為 0	00029b53	agent	防守方 HP 為 0 時結束	
+S:00029b53:W	local_var	框架 −0x50（int32）：剩餘攻擊次數	00029b53	agent	+0x4C 得 −0x50	
+I:00029b5b:1	plain_value	與 0 比較：沒有剩餘攻擊	00029b5b,00029b60	agent	為 0 時回到 0x29488 結束	
+S:00029b5b:R	local_var	框架 −0x50（int32）：剩餘攻擊次數	00029b5b	agent	+0x4C 得 −0x50	
+M:00029b66:R	struct_field	參數 3 指向的攻擊方 FIGANI 串流 +0x1（uint8：有接近段）	00029b66,00029b6a,00029b6d	agent	等於 1 時在下一輪之前重播反向的背景轉場	
+I:00029b6a:1	named_const	攻擊方 FIGANI 串流 +0x1 的值 1；src/ 寫成字面值 1，沒有具名常數	00029b6a,00029b6d	agent	0x29510、0x29A52 只看它是否非 0，這裡要求等於 1	
+I:00029b73:0	named_const	合成工作區的總 byte 數 0x1F400（列距 0x280 × 0xC8 列）；src/ 寫成字面值 0x1F400，沒有具名常數	00029b73,00029b81	agent	memset 的第 3 個參數	
+I:00029b78:0	plain_value	memset 的填入值 0	00029b78,00029b81	agent	把工作區清成 0	
+S:00029b7a:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：合成工作區位址	00029b7a,00029b81	agent	已 PUSH 2 個 dword，+0xB8 − 8 得入口 +0x14；memset 的第 1 個參數	
+S:00029b89:R	local_var	框架 −0x40：攻擊方 `runtime_char` 紀錄位址	00029b89	agent	ADD ESP,0xC 後 +0x5C 得 −0x40	
+M:00029b8d:R	struct_field	`runtime_char` +0x06 `team`（uint8）：攻擊方隊伍；0 時畫在右半邊並接 fd2_animate_bg_zoom_transition_in，否則畫在左半邊並接 fd2_animate_bg_zoom_transition_out	00029b89,00029b8d,00029b91,00029b93	agent	為 0 跳到 0x29C0E	
+I:00029b95:0	named_const	複製的列數 0xC8（200 列，mode 13h 畫面高度）；src/ 寫成字面值 0xC8，沒有具名常數	00029b95,00029bb7	agent	fd2_blit_rectangle 的第 6 個參數	
+I:00029b9a:0	named_const	每列複製的 byte 數 0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	00029b9a,00029bb7	agent	fd2_blit_rectangle 的第 5 個參數	
+I:00029b9f:0	named_const	320×200 畫面複本的列距 0x140（320 byte，與 mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	00029b9f,00029bb7	agent	fd2_blit_rectangle 的第 4 個參數（來源列距）	
+S:00029ba4:R	stack_param	第 6 個堆疊參數（入口 ESP +0x18）：320×200 畫面複本位址	00029ba4,00029bb7	agent	已 PUSH 3 個 dword，+0xC0 − 0xC 得入口 +0x18；fd2_blit_rectangle 的來源	
+I:00029bab:0	named_const	合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	00029bab,00029bb7	agent	fd2_blit_rectangle 的第 2 個參數	
+S:00029bb0:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：合成工作區位址（左半邊起點）	00029bb0,00029bb7	agent	已 PUSH 5 個 dword，+0xC4 − 0x14 得入口 +0x14；fd2_blit_rectangle 的目的地	
+I:00029bbf:0	named_const	fd2_blit_indexed_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1	00029bbf,00029bd6	agent	第 5 個參數	
+I:00029bc1:0	named_const	合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	00029bc1,00029bd6	agent	fd2_blit_indexed_sprite 的第 4 個參數	
+S:00029bc6:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：合成工作區位址	00029bc6,00029bd6	agent	已 PUSH 2 個 dword，+0xB8 − 8 得入口 +0x14；fd2_blit_indexed_sprite 的第 3 個參數	
+I:00029bcd:0	plain_value	精靈表中的精靈索引 0	00029bcd,00029bd6	agent	fd2_blit_indexed_sprite 的第 2 個參數：防守方的第 0 個姿勢	
+S:00029bcf:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：防守方的姿勢精靈表位址	00029bcf,00029bd6	agent	已 PUSH 4 個 dword，+0xBC − 0x10 得入口 +0x10；fd2_blit_indexed_sprite 的第 1 個參數	
+S:00029be4:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：合成工作區位址	00029bde,00029be4,00029c01	agent	已 PUSH 1 個 dword，+0xB4 − 4 得入口 +0x14；fd2_animate_bg_zoom_transition_out 的第 5 個參數	
+S:00029beb:R	stack_param	第 6 個堆疊參數（入口 ESP +0x18）：320×200 畫面複本位址	00029beb,00029c01	agent	已 PUSH 2 個 dword，+0xBC − 8 得入口 +0x18；fd2_animate_bg_zoom_transition_out 的第 4 個參數	
+S:00029bf2:R	stack_param	第 7 個堆疊參數（入口 ESP +0x1C）：RLE 圖像位址	00029bf2,00029c01	agent	已 PUSH 3 個 dword，+0xC4 − 0xC 得入口 +0x1C；fd2_animate_bg_zoom_transition_out 的第 3 個參數（畫在 (0xA4, 0x9D)）	
+S:00029bfa:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：攻擊方索引	00029bf9,00029bfa,00029c01	agent	已 PUSH 5 個 dword（第 5 個是 0x29BF9 的 EBP，攻擊方串流當第 2 個參數），+0xB4 − 0x14 得入口 +4；fd2_animate_bg_zoom_transition_out 的第 1 個參數	
+I:00029c0e:0	named_const	複製的列數 0xC8（200 列，mode 13h 畫面高度）；src/ 寫成字面值 0xC8，沒有具名常數	00029c0e,00029c37	agent	fd2_blit_rectangle 的第 6 個參數	
+I:00029c13:0	named_const	每列複製的 byte 數 0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	00029c13,00029c37	agent	fd2_blit_rectangle 的第 5 個參數	
+I:00029c18:0	named_const	320×200 畫面複本的列距 0x140（320 byte，與 mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	00029c18,00029c37	agent	fd2_blit_rectangle 的第 4 個參數（來源列距）	
+S:00029c1d:R	stack_param	第 6 個堆疊參數（入口 ESP +0x18）：320×200 畫面複本位址	00029c1d,00029c37	agent	已 PUSH 3 個 dword，+0xC0 − 0xC 得入口 +0x18；fd2_blit_rectangle 的來源	
+I:00029c24:0	named_const	合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	00029c24,00029c37	agent	fd2_blit_rectangle 的第 2 個參數	
+S:00029c29:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：合成工作區位址	00029c29,00029c30,00029c36	agent	已 PUSH 5 個 dword，+0xC4 − 0x14 得入口 +0x14；加 0x140 得右半邊起點，存在 EBX	
+I:00029c30:1	named_const	工作區右半邊的起點欄位移 0x140（320 byte，等於 mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	00029c30,00029c36,00029c46	agent	EBX 同時當 fd2_blit_rectangle 的目的地與 fd2_blit_indexed_sprite 的目的緩衝區	
+I:00029c3f:0	named_const	fd2_blit_indexed_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1	00029c3f,00029c50	agent	第 5 個參數	
+I:00029c41:0	named_const	合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	00029c41,00029c50	agent	fd2_blit_indexed_sprite 的第 4 個參數	
+I:00029c47:0	plain_value	精靈表中的精靈索引 0	00029c47,00029c50	agent	fd2_blit_indexed_sprite 的第 2 個參數：防守方的第 0 個姿勢	
+S:00029c49:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：防守方的姿勢精靈表位址	00029c49,00029c50	agent	已 PUSH 4 個 dword，+0xBC − 0x10 得入口 +0x10；fd2_blit_indexed_sprite 的第 1 個參數	
+S:00029c5e:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：合成工作區位址	00029c58,00029c5e,00029c74	agent	已 PUSH 1 個 dword，+0xB4 − 4 得入口 +0x14；fd2_animate_bg_zoom_transition_in 的第 4 個參數	
+S:00029c65:R	stack_param	第 6 個堆疊參數（入口 ESP +0x18）：320×200 畫面複本位址	00029c65,00029c74	agent	已 PUSH 2 個 dword，+0xBC − 8 得入口 +0x18；fd2_animate_bg_zoom_transition_in 的第 3 個參數	
+S:00029c6d:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：攻擊方索引	00029c6c,00029c6d,00029c74	agent	已 PUSH 4 個 dword（第 4 個是 0x29C6C 的 EBP，攻擊方串流當第 2 個參數），+0xB0 − 0x10 得入口 +4；fd2_animate_bg_zoom_transition_in 的第 1 個參數	
+S:00029c81:R	local_var	框架 −0x44（int32）：防守方 HP 的計算值，載入 EAX 當回傳值	00029c81,00029c85-00029c8f	agent	+0x58 得 −0x44；剩餘攻擊次數為 0 時由 0x29492 跳到這裡	
