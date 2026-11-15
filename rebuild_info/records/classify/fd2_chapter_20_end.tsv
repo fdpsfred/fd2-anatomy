@@ -1,0 +1,111 @@
+key	class	target	basis	judge	note	range
+I:00023e84:1	compiler_idiom	整段複製 16 byte 第 1 景 X 座標表的 REP MOVSD dword 數 4（4×4 byte）	00023e84,00023e89,00023e8b,00023e90	agent	src/ 以 16 次的逐 byte 迴圈複製 `data_fd2_chapter_ch20_end_scene1_char_pos_x_table`（16 byte），編譯器編成 ECX=4 的 REP MOVSD；4 是編譯器把 16 byte 拆成 dword 的產物，沒有原始碼數值對應	
+M:00023e90:R	block_range	`data_fd2_chapter_ch20_end_scene1_char_pos_x_table`（0x521F6 的 16 byte 表）+0x0 起整段 16 byte	00023e84,00023e8b,00023e90	agent	MOV ESI,0x521F6 後 REP MOVSD 以 ECX=4 讀 4 個 dword；區域陣列初始化的整段搬移，個別 byte 在搬移中沒有各自意義（之後第 1 個擺放迴圈以角色索引取元素）	len=I:00023e84:1*4
+M:00023e90:W	block_range	框架 −0x44 起 16 byte 第 1 景 X 座標陣列副本（−0x44～−0x35）	00023e7e-00023e81,00023e84,00023e89,00023e90	agent	PUSH EBX、ESI、EDI 與 SUB ESP,0x38 後 ESP 為入口 −0x44，0x23E89 MOV EDI,ESP 使 EDI 指向框架 −0x44；同一條 REP MOVSD 的寫入端寫 16 byte	len=I:00023e84:1*4
+I:00023e92:1	compiler_idiom	整段複製 16 byte 第 1 景 Y 座標表的 REP MOVSD dword 數 4（4×4 byte）	00023e92,00023e97,00023e9b,00023ea0	agent	src/ 以 16 次的逐 byte 迴圈複製 `data_fd2_chapter_ch20_end_scene1_char_pos_y_table`（16 byte），編譯器編成 ECX=4 的 REP MOVSD；4 是拆成 dword 的產物	
+D:00023e97:1	local_array_elem	框架 −0x34 起 16 byte 第 1 景 Y 座標陣列（−0x34～−0x25）的起點位址，當複製目的	00023e81,00023e97,00023ea0	agent	ESP 為入口 −0x44，ESP+0x10 即框架 −0x34；EDI 是 0x23EA0 REP MOVSD 的寫入端	
+M:00023ea0:R	block_range	`data_fd2_chapter_ch20_end_scene1_char_pos_y_table`（0x52206 的 16 byte 表）+0x0 起整段 16 byte	00023e92,00023e9b,00023ea0	agent	MOV ESI,0x52206 後 REP MOVSD 以 ECX=4 讀 4 個 dword；區域陣列初始化的整段搬移，個別 byte 沒有各自意義	len=I:00023e92:1*4
+M:00023ea0:W	block_range	框架 −0x34 起 16 byte 第 1 景 Y 座標陣列副本（−0x34～−0x25）	00023e92,00023e97,00023ea0	agent	同一條 REP MOVSD 的寫入端，ES:EDI 從框架 −0x34 開始寫 16 byte	len=I:00023e92:1*4
+D:00023ea2:1	local_array_elem	框架 −0x24 起 9 byte 第 2 景 X 座標陣列（−0x24～−0x1C）的起點位址，當複製目的	00023e81,00023ea2,00023eab	agent	ESP 為入口 −0x44，ESP+0x20 即框架 −0x24；EDI 是 0x23EAB 起 MOVSD×2、MOVSB 的寫入端	
+M:00023eab:R	block_range	`data_fd2_chapter_ch20_end_scene2_char_pos_x_table`（0x52216 的 9 byte 表）+0x0 起整段 9 byte 的前 4 byte	00023ea6,00023eab,00023eac,00023ead	agent	MOV ESI,0x52216 後 MOVSD 兩次各讀 4 byte、MOVSB 讀最後 1 byte，合起來整段複製 9 byte；區域陣列初始化的整段搬移，個別 byte 在搬移中沒有各自意義（之後第 2 個擺放迴圈以索引取元素）	len=0x9
+M:00023eab:W	block_range	框架 −0x24 起 9 byte 第 2 景 X 座標陣列副本的前 4 byte（−0x24～−0x21）	00023ea2,00023eab,00023eac,00023ead	agent	同一條 MOVSD 的寫入端，ES:EDI 從框架 −0x24 開始；三條合起來寫 −0x24～−0x1C	len=0x9
+M:00023eac:R	block_range	`data_fd2_chapter_ch20_end_scene2_char_pos_x_table` 9 byte 整段複製的 +0x4～+0x7	00023eab,00023eac	agent	前一條 MOVSD 後 ESI 為 0x5221A；起點在 0x23EAB 的同一個 9 byte 區塊的中段，range 寫在起點那筆	
+M:00023eac:W	block_range	框架 −0x24 起第 2 景 X 座標陣列副本的 +0x4～+0x7（−0x20～−0x1D）	00023eab,00023eac	agent	前一條 MOVSD 後 EDI 為框架 −0x20；同一個 9 byte 區塊的中段，range 寫在起點那筆	
+M:00023ead:R	block_range	`data_fd2_chapter_ch20_end_scene2_char_pos_x_table` 9 byte 整段複製的 +0x8	00023eab,00023ead	agent	兩條 MOVSD 後 ESI 為 0x5221E；MOVSB 讀最後 1 byte，同一個 9 byte 區塊的末端，range 寫在起點那筆	
+M:00023ead:W	block_range	框架 −0x24 起第 2 景 X 座標陣列副本的 +0x8（−0x1C）	00023eab,00023ead	agent	兩條 MOVSD 後 EDI 為框架 −0x1C；MOVSB 寫最後 1 byte，range 寫在起點那筆	
+D:00023eae:1	local_array_elem	框架 −0x18 起 9 byte 第 2 景 Y 座標陣列（−0x18～−0x10）的起點位址，當複製目的	00023e81,00023eae,00023eb7	agent	ESP 為入口 −0x44，ESP+0x2C 即框架 −0x18；EDI 是 0x23EB7 起 MOVSD×2、MOVSB 的寫入端	
+M:00023eb7:R	block_range	`data_fd2_chapter_ch20_end_scene2_char_pos_y_table`（0x5221F 的 9 byte 表）+0x0 起整段 9 byte 的前 4 byte	00023eb2,00023eb7,00023eb8,00023eb9	agent	MOV ESI,0x5221F 後 MOVSD 兩次、MOVSB 一次，合起來整段複製 9 byte；區域陣列初始化的整段搬移，個別 byte 在搬移中沒有各自意義	len=0x9
+M:00023eb7:W	block_range	框架 −0x18 起 9 byte 第 2 景 Y 座標陣列副本的前 4 byte（−0x18～−0x15）	00023eae,00023eb7,00023eb8,00023eb9	agent	同一條 MOVSD 的寫入端，ES:EDI 從框架 −0x18 開始；三條合起來寫 −0x18～−0x10	len=0x9
+M:00023eb8:R	block_range	`data_fd2_chapter_ch20_end_scene2_char_pos_y_table` 9 byte 整段複製的 +0x4～+0x7	00023eb7,00023eb8	agent	前一條 MOVSD 後 ESI 為 0x52223；同一個 9 byte 區塊的中段，range 寫在起點那筆	
+M:00023eb8:W	block_range	框架 −0x18 起第 2 景 Y 座標陣列副本的 +0x4～+0x7（−0x14～−0x11）	00023eb7,00023eb8	agent	前一條 MOVSD 後 EDI 為框架 −0x14；同一個 9 byte 區塊的中段，range 寫在起點那筆	
+M:00023eb9:R	block_range	`data_fd2_chapter_ch20_end_scene2_char_pos_y_table` 9 byte 整段複製的 +0x8	00023eb7,00023eb9	agent	兩條 MOVSD 後 ESI 為 0x52227；MOVSB 讀最後 1 byte，range 寫在起點那筆	
+M:00023eb9:W	block_range	框架 −0x18 起第 2 景 Y 座標陣列副本的 +0x8（−0x10）	00023eb7,00023eb9	agent	兩條 MOVSD 後 EDI 為框架 −0x10；MOVSB 寫最後 1 byte，range 寫在起點那筆	
+I:00023eca:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：索引 ×4（SHL 2）	00023ec8-00023ed0	agent	EAX=迴圈索引，0x23EC8 複製到 EDX 後 SHL 2 得 idx*4，0x23ECD 與 idx 相加得 idx*5，再由 0x23ED0 SHL 4 得 idx*0x50；0x50 即 `RUNTIME_CHAR_SIZE`	
+D:00023ecd:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：LEA EBX,[EAX+EDX*1] 把 idx 與 idx*4 相加得 idx*5	00023eca,00023ecd,00023ed0	agent	倍率 1、位移 0 的 LEA 做加法，結果再 SHL 4 成為 idx*0x50	
+I:00023ed0:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：idx×5 再 ×16（SHL 4）	00023ecd,00023ed0,00023ed3,00023ed9	agent	0x23ECD 後 EBX=idx*5，SHL 4 得 idx*0x50，0x23ED9 加到 `data_fd2_battle_runtime_char_array_ptr` 讀出的陣列基底；0x50 即 `RUNTIME_CHAR_SIZE`	
+S:00023edb:R	local_array_elem	框架 −0x44 起 16 byte 第 1 景 X 座標陣列的第 idx 元素（idx 為迴圈索引 EAX）	00023e81,00023edb,00023ede	agent	迴圈中 ESP 為入口 −0x44，[ESP+EAX] 即框架 −0x44+idx；讀到的 byte 寫進第 idx 個角色的 `runtime_char` +0x00	
+M:00023ede:W	struct_field	`runtime_char` +0x00 `pos_x`（uint8），第 idx 個角色（idx 0～0xF）	00023ed3,00023ed9,00023edb,00023ede	agent	EDX = 陣列基底 + idx*0x50 是角色紀錄位址，直接寫 +0；值來自第 1 景 X 座標陣列	
+S:00023ee0:R	local_array_elem	框架 −0x34 起 16 byte 第 1 景 Y 座標陣列的第 idx 元素	00023e81,00023ee0,00023ee4	agent	[ESP+EAX+0x10]，ESP 為入口 −0x44，即框架 −0x34+idx；讀到的 byte 寫進 `runtime_char` +0x01	
+M:00023ee4:W	struct_field	`runtime_char` +0x01 `pos_y`（uint8），第 idx 個角色（idx 0～0xF）	00023ed9,00023ee0,00023ee4	agent	同一個角色紀錄位址 EDX +1；值來自第 1 景 Y 座標陣列	
+M:00023ee7:W	struct_field	`runtime_char` +0x03（`sprite_state[1]`，uint8：面向），第 idx 個角色（idx 0～0xF）	00023ed9,00023ee7	agent	同一個角色紀錄位址 EDX +3，以立即數 1 寫入；src/ 寫成 pChar->sprite_state[1]	
+I:00023ee7:1	named_const	面向值 1（寫進 `runtime_char` +0x03 的方向列舉值）；src/ 寫成字面值 1，沒有具名常數	00023ee7	agent	第 1 景的 16 個角色一律設成面向 1；面向是 0～3 的方向列舉值（fd2_setup_chars_and_camera_for_intro 的紀錄以小於 4 區分面向值與面向陣列位址）	
+I:00023eec:1	named_const	第 1 個擺放迴圈的次數 0x10：等於第 1 景兩個座標陣列（與其來源表）的長度 16，也就是 `runtime_char` 索引 0～0xF；src/ 寫成 i < 16，沒有具名常數	00023ec4,00023eec,00023eef	agent	EAX 從 0（0x23EC4）起，CMP EAX,0x10 後 JL 繼續；以索引直接存取兩個 16 byte 區域陣列與角色 0～0xF，數值等於陣列長度	
+D:00023ef5:1	named_const	第 2 景角色群組的第一個 `runtime_char` 陣列索引 0x34；src/ 寫成 i + 0x34，沒有具名常數	00023ef5,00023ef8-00023f08	agent	LEA EBX,[EAX+0x34] 把迴圈索引轉成角色索引，再乘 0x50 加陣列基底得角色紀錄位址；不是 struct 欄位位移，是劇情指定的角色槽起點（槽 0x34～0x3C）	
+I:00023efa:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：角色索引 ×4（SHL 2）	00023ef5-00023eff	agent	EBX=i+0x34，0x23EF8 複製到 EDX 後 SHL 2 得 ×4，0x23EFD ADD EBX,EDX 得 ×5，再由 0x23EFF SHL 4 得 ×0x50；0x50 即 `RUNTIME_CHAR_SIZE`	
+I:00023eff:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：×5 再 ×16（SHL 4）	00023efd,00023eff,00023f02,00023f08	agent	0x23EFD 後 EBX=(i+0x34)*5，SHL 4 得 ×0x50，0x23F08 加到陣列基底；0x50 即 `RUNTIME_CHAR_SIZE`	
+S:00023f0a:R	local_array_elem	框架 −0x24 起 9 byte 第 2 景 X 座標陣列的第 i 元素（i 為迴圈索引 EAX）	00023e81,00023f0a,00023f0e	agent	[ESP+EAX+0x20]，ESP 為入口 −0x44，即框架 −0x24+i；讀到的 byte 寫進 `runtime_char` +0x00	
+M:00023f0e:W	struct_field	`runtime_char` +0x00 `pos_x`（uint8），第 i+0x34 個角色（索引 0x34～0x3C）	00023f02,00023f08,00023f0a,00023f0e	agent	EDX = 陣列基底 + (i+0x34)*0x50，直接寫 +0；值來自第 2 景 X 座標陣列	
+S:00023f10:R	local_array_elem	框架 −0x18 起 9 byte 第 2 景 Y 座標陣列的第 i 元素	00023e81,00023f10,00023f14	agent	[ESP+EAX+0x2C]，ESP 為入口 −0x44，即框架 −0x18+i；讀到的 byte 寫進 `runtime_char` +0x01	
+M:00023f14:W	struct_field	`runtime_char` +0x01 `pos_y`（uint8），第 i+0x34 個角色	00023f08,00023f10,00023f14	agent	同一個角色紀錄位址 EDX +1；值來自第 2 景 Y 座標陣列	
+M:00023f17:W	struct_field	`runtime_char` +0x03（`sprite_state[1]`，uint8：面向），第 i+0x34 個角色	00023f08,00023f17	agent	同一個角色紀錄位址 EDX +3，以立即數 3 寫入；src/ 寫成 pChar->sprite_state[1]	
+I:00023f17:1	named_const	面向值 3（寫進 `runtime_char` +0x03 的方向列舉值）；src/ 寫成字面值 3，沒有具名常數	00023f17	agent	第 2 景的 9 個角色一律設成面向 3；面向是 0～3 的方向列舉值	
+I:00023f1c:1	named_const	第 2 個擺放迴圈的次數 9：等於第 2 景兩個座標陣列（與其來源表）的長度 9，也就是 `runtime_char` 索引 0x34～0x3C；src/ 寫成 i < 9，沒有具名常數	00023ef1,00023f1c,00023f1f	agent	EAX 從 0（0x23EF1）起，CMP EAX,0x9 後 JL 繼續；以索引直接存取兩個 9 byte 區域陣列，數值等於陣列長度	
+I:00023f21:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	00023f21,00023f69	agent	擺好角色後、0x23F69 重畫戰場畫面前直接寫入游標疊圖模式全域；與 fd2_chapter_16_end 0x23AE4 的紀錄相同，屬模式列舉中「無疊圖」的值	
+I:00023f2b:1	plain_value	`data_fd2_battle_view_window_origin_x` 寫 0x1A（視窗原點 X，tile 單位）	00023f2b	agent	直接把鏡頭視窗原點 X 設成 0x1A；戰場座標，src/ 以字面值寫出	
+I:00023f35:1	plain_value	`data_fd2_battle_view_window_origin_y` 寫 0x1F（視窗原點 Y，tile 單位）	00023f35	agent	直接把鏡頭視窗原點 Y 設成 0x1F；戰場座標，src/ 以字面值寫出	
+I:00023f3f:1	plain_value	`data_fd2_battle_cursor_world_x` 寫 0x1A（游標世界 X，tile 單位）	00023f3f	agent	與視窗原點 X 相同，游標放在視窗左上角；戰場座標，src/ 以字面值寫出	
+I:00023f49:1	plain_value	`data_fd2_battle_cursor_world_y` 寫 0x1F（游標世界 Y，tile 單位）	00023f49	agent	與視窗原點 Y 相同；戰場座標，src/ 以字面值寫出	
+I:00023f53:1	plain_value	`data_fd2_battle_cursor_screen_x` 寫 0（游標在視窗內的欄）	00023f2b,00023f3f,00023f53	agent	游標世界 X 等於視窗原點 X，所以視窗內的欄是 0；畫面座標，src/ 以字面值寫出	
+I:00023f5d:1	plain_value	`data_fd2_battle_cursor_screen_y` 寫 0（游標在視窗內的列）	00023f35,00023f49,00023f5d	agent	游標世界 Y 等於視窗原點 Y，所以視窗內的列是 0；畫面座標，src/ 以字面值寫出	
+I:00023f67:0	flag_value	fd2_composite_battle_frame 第 1 個參數：略過調色盤循環動畫的旗標，值 1（真）	00023f67,00023f69,00023f6e	agent	0x23F69 CALL 的唯一參數（入口 +4），0x23F6E ADD ESP,4 清除；依 callee 紀錄是布林旗標，不為 0 時不推進調色盤循環動畫	
+I:00023f76:0	plain_value	fd2_delay_ms 第 1 個參數：等待的毫秒數，值 0xC8（200）	00023f76,00023f7b,00023f80	agent	0x23F7B CALL fd2_delay_ms 的唯一參數，0x23F80 ADD ESP,4 清除；依 callee 紀錄是等待的毫秒數，淡入後停頓 200 毫秒再顯示第一段對話	
+I:00023f83:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字輸出時執行肖像眨眼動畫的旗標），值 1（真）	00023f83,00023fa2,00023fa7	agent	9 次 PUSH 中最先推入，0x23FA2 CALL 時位於入口 +0x24，0x23FA7 ADD ESP,0x24 清除；依 callee 紀錄是布林旗標	
+I:00023f85:0	named_const	對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	00023f85,00023fa2	agent	0x23FA2 CALL fd2_display_dialog_scene 的第 8 個參數（入口 +0x20，每行文字的高度），畫面幾何	
+I:00023f87:0	named_const	對話文字的背景填色調色盤索引 0x4A；src/ 寫成字面值 0x4a，沒有具名常數	00023f87,00023fa2	agent	0x23FA2 CALL fd2_display_dialog_scene 的第 7 個參數（入口 +0x1C，字形背景的色盤索引）	
+I:00023f89:0	named_const	對話文字字形陰影的調色盤索引 0x4C；src/ 寫成字面值 0x4c，沒有具名常數	00023f89,00023fa2	agent	0x23FA2 CALL fd2_display_dialog_scene 的第 6 個參數（入口 +0x18，字形陰影的色盤索引）	
+I:00023f8b:0	named_const	對話文字字形本體的調色盤索引 0xCD；src/ 寫成字面值 0xcd，沒有具名常數	00023f8b,00023fa2	agent	0x23FA2 CALL fd2_display_dialog_scene 的第 5 個參數（入口 +0x14，字形本體的色盤索引）	
+I:00023f90:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	00023f90,00023f95,00023fa2	agent	0x23FA2 CALL fd2_display_dialog_scene 的第 4 個參數（入口 +0x10，輸出區的列距）；輸出目的是 VGA 畫面 0xA0000（0x23F95），列距即畫面寬度	
+I:00023f95:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	00023f95,00023fa2	agent	硬體位址：0x23FA2 CALL fd2_display_dialog_scene 的第 3 個參數（入口 +0xC，起始輸出位址），文字直接畫到畫面記憶體	
+I:00023f9a:0	named_const	章節文字中的對話段落編號 0xB（淡入後的第一段對話）；src/ 寫成字面值 0xB，沒有具名常數	00023f9a,00023f9c,00023fa2	agent	0x23FA2 CALL fd2_display_dialog_scene 的第 2 個參數（入口 +8，頁編號）；0x23F9C 推入的 [0x53A79]（`data_fd2_current_chapter_text_ptr`）是第 1 個參數；段落編號是劇情資料的識別碼	
+I:00023faa:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	00023faa,00023fb6	agent	第 0xB 段對話後、觸發過場事件 0x3B 前直接寫入游標疊圖模式全域；屬模式列舉中「無疊圖」的值	
+I:00023fb4:0	named_const	過場事件編號 0x3B（fd2_get_cutscene_event_script 指標表的索引）；src/ 寫成字面值 0x3B，沒有具名常數	00023fb4,00023fb6,00023fbb	agent	遊戲 ID：推入後 0x23FB6 CALL fd2_cutscene_event_trigger 成為唯一參數（入口 +4），0x23FBB ADD ESP,4 清除；依 callee 紀錄是過場事件編號	
+I:00023fbe:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字輸出時執行肖像眨眼動畫的旗標），值 1（真）	00023fbe,00023fdd,00023fe2	agent	9 次 PUSH 中最先推入，0x23FDD CALL 時位於入口 +0x24，0x23FE2 ADD ESP,0x24 清除；依 callee 紀錄是布林旗標	
+I:00023fc0:0	named_const	對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	00023fc0,00023fdd	agent	0x23FDD CALL fd2_display_dialog_scene 的第 8 個參數（入口 +0x20，每行文字的高度），畫面幾何	
+I:00023fc2:0	named_const	對話文字的背景填色調色盤索引 0x4A；src/ 寫成字面值 0x4a，沒有具名常數	00023fc2,00023fdd	agent	0x23FDD CALL fd2_display_dialog_scene 的第 7 個參數（入口 +0x1C，字形背景的色盤索引）	
+I:00023fc4:0	named_const	對話文字字形陰影的調色盤索引 0x4C；src/ 寫成字面值 0x4c，沒有具名常數	00023fc4,00023fdd	agent	0x23FDD CALL fd2_display_dialog_scene 的第 6 個參數（入口 +0x18，字形陰影的色盤索引）	
+I:00023fc6:0	named_const	對話文字字形本體的調色盤索引 0xCD；src/ 寫成字面值 0xcd，沒有具名常數	00023fc6,00023fdd	agent	0x23FDD CALL fd2_display_dialog_scene 的第 5 個參數（入口 +0x14，字形本體的色盤索引）	
+I:00023fcb:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	00023fcb,00023fd0,00023fdd	agent	0x23FDD CALL fd2_display_dialog_scene 的第 4 個參數（入口 +0x10，輸出區的列距）；輸出目的是 VGA 畫面 0xA0000（0x23FD0），列距即畫面寬度	
+I:00023fd0:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	00023fd0,00023fdd	agent	硬體位址：0x23FDD CALL fd2_display_dialog_scene 的第 3 個參數（入口 +0xC，起始輸出位址），文字直接畫到畫面記憶體	
+I:00023fd5:0	named_const	章節文字中的對話段落編號 0xC（過場事件 0x3B 後、招募謝多前的對話）；src/ 寫成字面值 0xC，沒有具名常數	00023fd5,00023fd7,00023fdd	agent	0x23FDD CALL fd2_display_dialog_scene 的第 2 個參數（入口 +8，頁編號）；0x23FD7 推入的 [0x53A79]（`data_fd2_current_chapter_text_ptr`）是第 1 個參數；段落編號是劇情資料的識別碼	
+I:00023fe5:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	00023fe5	agent	第 0xC 段對話後、招募角色 0x19 前直接寫入游標疊圖模式全域；屬模式列舉中「無疊圖」的值	
+I:00023fef:0	named_const	角色編號 0x19（謝多，專有名詞對照表的 SHEDO）；src/ 寫成字面值 0x19，沒有具名常數	00023fef,00023ff1,00023ff6	agent	以第 1 個參數傳給 fd2_init_runtime_char_from_base_growth（其紀錄：角色編號，傳給 fd2_get_char_base_entry／fd2_get_char_growth_entry 並寫入新名冊紀錄的 portrait_id 與 char_id），是遊戲角色 ID；不論回合數都會招募	
+I:00023ffe:1	named_const	招募達克塞路徑的回合門檻 0xF：`data_fd2_battle_turn_counter` 大於 0xF 時跳過；src/ 寫成 (int32)`data_fd2_battle_turn_counter` < 0x10，沒有具名常數	00023ffe,00024005	agent	CMP dword [0x53BEF],0xF 後 JG（有號）跳到 0x240C6，略過第 0xE～0x10 段對話與招募角色 0x1C；劇情指定的回合數（遊戲規則數值）。src/ 以有號小於 0x10 比較，與 asm 的有號大於 0xF 等價	
+I:0002400b:0	named_const	出場群組值 1（fd2_load_chapter_portraits_and_dump_tmp 篩選出場紀錄 +0x15 byte 的值）；src/ 寫成字面值 1，沒有具名常數	0002400b,0002400d,00024012,00010be4,00010be8	agent	推入後 0x2400D CALL fd2_load_chapter_portraits_and_dump_tmp 成為唯一參數（入口 +4），0x24012 ADD ESP,4 清除；依 callee 紀錄，每筆出場紀錄 +0x15 byte 等於它時以該紀錄建立戰場角色，是劇情資料中的群組識別碼	
+I:00024015:0	named_const	過場事件編號 0x3C（fd2_get_cutscene_event_script 指標表的索引）；src/ 寫成字面值 0x3C，沒有具名常數	00024015,00024017,0002401c	agent	遊戲 ID：推入後 0x24017 CALL fd2_cutscene_event_trigger 成為唯一參數（入口 +4），0x2401C ADD ESP,4 清除；依 callee 紀錄是過場事件編號	
+I:0002401f:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字輸出時執行肖像眨眼動畫的旗標），值 1（真）	0002401f,0002403e,00024043	agent	9 次 PUSH 中最先推入，0x2403E CALL 時位於入口 +0x24，0x24043 ADD ESP,0x24 清除；依 callee 紀錄是布林旗標	
+I:00024021:0	named_const	對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	00024021,0002403e	agent	0x2403E CALL fd2_display_dialog_scene 的第 8 個參數（入口 +0x20，每行文字的高度），畫面幾何	
+I:00024023:0	named_const	對話文字的背景填色調色盤索引 0x4A；src/ 寫成字面值 0x4a，沒有具名常數	00024023,0002403e	agent	0x2403E CALL fd2_display_dialog_scene 的第 7 個參數（入口 +0x1C，字形背景的色盤索引）	
+I:00024025:0	named_const	對話文字字形陰影的調色盤索引 0x4C；src/ 寫成字面值 0x4c，沒有具名常數	00024025,0002403e	agent	0x2403E CALL fd2_display_dialog_scene 的第 6 個參數（入口 +0x18，字形陰影的色盤索引）	
+I:00024027:0	named_const	對話文字字形本體的調色盤索引 0xCD；src/ 寫成字面值 0xcd，沒有具名常數	00024027,0002403e	agent	0x2403E CALL fd2_display_dialog_scene 的第 5 個參數（入口 +0x14，字形本體的色盤索引）	
+I:0002402c:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0002402c,00024031,0002403e	agent	0x2403E CALL fd2_display_dialog_scene 的第 4 個參數（入口 +0x10，輸出區的列距）；輸出目的是 VGA 畫面 0xA0000（0x24031），列距即畫面寬度	
+I:00024031:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	00024031,0002403e	agent	硬體位址：0x2403E CALL fd2_display_dialog_scene 的第 3 個參數（入口 +0xC，起始輸出位址），文字直接畫到畫面記憶體	
+I:00024036:0	named_const	章節文字中的對話段落編號 0xE（回合數不超過 0xF 時過場事件 0x3C 後的對話）；src/ 寫成字面值 0xE，沒有具名常數	00024036,00024038,0002403e	agent	0x2403E CALL fd2_display_dialog_scene 的第 2 個參數（入口 +8，頁編號）；0x24038 推入的 [0x53A79]（`data_fd2_current_chapter_text_ptr`）是第 1 個參數；段落編號是劇情資料的識別碼	
+I:00024046:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	00024046,00024052	agent	第 0xE 段對話後、觸發過場事件 0x3D 前直接寫入游標疊圖模式全域；屬模式列舉中「無疊圖」的值	
+I:00024050:0	named_const	過場事件編號 0x3D（fd2_get_cutscene_event_script 指標表的索引）；src/ 寫成字面值 0x3D，沒有具名常數	00024050,00024052,00024057	agent	遊戲 ID：推入後 0x24052 CALL fd2_cutscene_event_trigger 成為唯一參數（入口 +4），0x24057 ADD ESP,4 清除；依 callee 紀錄是過場事件編號	
+I:0002405a:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字輸出時執行肖像眨眼動畫的旗標），值 1（真）	0002405a,00024079,0002407e	agent	9 次 PUSH 中最先推入，0x24079 CALL 時位於入口 +0x24，0x2407E ADD ESP,0x24 清除；依 callee 紀錄是布林旗標	
+I:0002405c:0	named_const	對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	0002405c,00024079	agent	0x24079 CALL fd2_display_dialog_scene 的第 8 個參數（入口 +0x20，每行文字的高度），畫面幾何	
+I:0002405e:0	named_const	對話文字的背景填色調色盤索引 0x4A；src/ 寫成字面值 0x4a，沒有具名常數	0002405e,00024079	agent	0x24079 CALL fd2_display_dialog_scene 的第 7 個參數（入口 +0x1C，字形背景的色盤索引）	
+I:00024060:0	named_const	對話文字字形陰影的調色盤索引 0x4C；src/ 寫成字面值 0x4c，沒有具名常數	00024060,00024079	agent	0x24079 CALL fd2_display_dialog_scene 的第 6 個參數（入口 +0x18，字形陰影的色盤索引）	
+I:00024062:0	named_const	對話文字字形本體的調色盤索引 0xCD；src/ 寫成字面值 0xcd，沒有具名常數	00024062,00024079	agent	0x24079 CALL fd2_display_dialog_scene 的第 5 個參數（入口 +0x14，字形本體的色盤索引）	
+I:00024067:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	00024067,0002406c,00024079	agent	0x24079 CALL fd2_display_dialog_scene 的第 4 個參數（入口 +0x10，輸出區的列距）；輸出目的是 VGA 畫面 0xA0000（0x2406C），列距即畫面寬度	
+I:0002406c:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	0002406c,00024079	agent	硬體位址：0x24079 CALL fd2_display_dialog_scene 的第 3 個參數（入口 +0xC，起始輸出位址），文字直接畫到畫面記憶體	
+I:00024071:0	named_const	章節文字中的對話段落編號 0xF（過場事件 0x3D 後的對話）；src/ 寫成字面值 0xF，沒有具名常數	00024071,00024073,00024079	agent	0x24079 CALL fd2_display_dialog_scene 的第 2 個參數（入口 +8，頁編號）；0x24073 推入的 [0x53A79]（`data_fd2_current_chapter_text_ptr`）是第 1 個參數；段落編號是劇情資料的識別碼	
+I:00024081:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	00024081,0002408d	agent	第 0xF 段對話後、觸發過場事件 0x3E 前直接寫入游標疊圖模式全域；屬模式列舉中「無疊圖」的值	
+I:0002408b:0	named_const	過場事件編號 0x3E（fd2_get_cutscene_event_script 指標表的索引）；src/ 寫成字面值 0x3E，沒有具名常數	0002408b,0002408d,00024092	agent	遊戲 ID：推入後 0x2408D CALL fd2_cutscene_event_trigger 成為唯一參數（入口 +4），0x24092 ADD ESP,4 清除；依 callee 紀錄是過場事件編號	
+I:00024095:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字輸出時執行肖像眨眼動畫的旗標），值 1（真）	00024095,000240b4,000240b9	agent	9 次 PUSH 中最先推入，0x240B4 CALL 時位於入口 +0x24，0x240B9 ADD ESP,0x24 清除；依 callee 紀錄是布林旗標	
+I:00024097:0	named_const	對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	00024097,000240b4	agent	0x240B4 CALL fd2_display_dialog_scene 的第 8 個參數（入口 +0x20，每行文字的高度），畫面幾何	
+I:00024099:0	named_const	對話文字的背景填色調色盤索引 0x4A；src/ 寫成字面值 0x4a，沒有具名常數	00024099,000240b4	agent	0x240B4 CALL fd2_display_dialog_scene 的第 7 個參數（入口 +0x1C，字形背景的色盤索引）	
+I:0002409b:0	named_const	對話文字字形陰影的調色盤索引 0x4C；src/ 寫成字面值 0x4c，沒有具名常數	0002409b,000240b4	agent	0x240B4 CALL fd2_display_dialog_scene 的第 6 個參數（入口 +0x18，字形陰影的色盤索引）	
+I:0002409d:0	named_const	對話文字字形本體的調色盤索引 0xCD；src/ 寫成字面值 0xcd，沒有具名常數	0002409d,000240b4	agent	0x240B4 CALL fd2_display_dialog_scene 的第 5 個參數（入口 +0x14，字形本體的色盤索引）	
+I:000240a2:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	000240a2,000240a7,000240b4	agent	0x240B4 CALL fd2_display_dialog_scene 的第 4 個參數（入口 +0x10，輸出區的列距）；輸出目的是 VGA 畫面 0xA0000（0x240A7），列距即畫面寬度	
+I:000240a7:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	000240a7,000240b4	agent	硬體位址：0x240B4 CALL fd2_display_dialog_scene 的第 3 個參數（入口 +0xC，起始輸出位址），文字直接畫到畫面記憶體	
+I:000240ac:0	named_const	章節文字中的對話段落編號 0x10（招募達克塞前的對話）；src/ 寫成字面值 0x10，沒有具名常數	000240ac,000240ae,000240b4	agent	0x240B4 CALL fd2_display_dialog_scene 的第 2 個參數（入口 +8，頁編號）；0x240AE 推入的 [0x53A79]（`data_fd2_current_chapter_text_ptr`）是第 1 個參數；段落編號是劇情資料的識別碼	
+I:000240bc:0	named_const	角色編號 0x1C（達克塞，專有名詞對照表的 DAKSE）；src/ 寫成字面值 0x1C，沒有具名常數	000240bc,000240be,000240c3	agent	以第 1 個參數傳給 fd2_init_runtime_char_from_base_growth（其紀錄：角色編號，寫入新名冊紀錄的 portrait_id 與 char_id），是遊戲角色 ID；只在回合數不超過 0xF 時走到	
+I:000240c6:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字輸出時執行肖像眨眼動畫的旗標），值 1（真）	000240c6,000240e5,000240ea	agent	9 次 PUSH 中最先推入，0x240E5 CALL 時位於入口 +0x24，0x240EA ADD ESP,0x24 清除；依 callee 紀錄是布林旗標	
+I:000240c8:0	named_const	對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	000240c8,000240e5	agent	0x240E5 CALL fd2_display_dialog_scene 的第 8 個參數（入口 +0x20，每行文字的高度），畫面幾何	
+I:000240ca:0	named_const	對話文字的背景填色調色盤索引 0x4A；src/ 寫成字面值 0x4a，沒有具名常數	000240ca,000240e5	agent	0x240E5 CALL fd2_display_dialog_scene 的第 7 個參數（入口 +0x1C，字形背景的色盤索引）	
+I:000240cc:0	named_const	對話文字字形陰影的調色盤索引 0x4C；src/ 寫成字面值 0x4c，沒有具名常數	000240cc,000240e5	agent	0x240E5 CALL fd2_display_dialog_scene 的第 6 個參數（入口 +0x18，字形陰影的色盤索引）	
+I:000240ce:0	named_const	對話文字字形本體的調色盤索引 0xCD；src/ 寫成字面值 0xcd，沒有具名常數	000240ce,000240e5	agent	0x240E5 CALL fd2_display_dialog_scene 的第 5 個參數（入口 +0x14，字形本體的色盤索引）	
+I:000240d3:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	000240d3,000240d8,000240e5	agent	0x240E5 CALL fd2_display_dialog_scene 的第 4 個參數（入口 +0x10，輸出區的列距）；輸出目的是 VGA 畫面 0xA0000（0x240D8），列距即畫面寬度	
+I:000240d8:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	000240d8,000240e5	agent	硬體位址：0x240E5 CALL fd2_display_dialog_scene 的第 3 個參數（入口 +0xC，起始輸出位址），文字直接畫到畫面記憶體	
+I:000240dd:0	named_const	章節文字中的對話段落編號 0xD（兩條路徑會合後的最後一段對話，0x24005 JG 的目標）；src/ 寫成字面值 0xD，沒有具名常數	000240dd,000240df,000240e5	agent	0x240E5 CALL fd2_display_dialog_scene 的第 2 個參數（入口 +8，頁編號）；0x240DF 推入的 [0x53A79]（`data_fd2_current_chapter_text_ptr`）是第 1 個參數；段落編號是劇情資料的識別碼	
