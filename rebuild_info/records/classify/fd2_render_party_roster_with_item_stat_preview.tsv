@@ -1,0 +1,143 @@
+key	class	target	basis	judge	note	range
+S:0002ebf6:W	local_var	框架 −0x28 的區域變數：肖像眨眼畫格索引（0～2）	0002ebf1,0002ebf6,0002ec99,0002ec9d	agent	SUB ESP,0x38 後 ESP 為入口 −0x48，+0x20 即 −0x28；存入 `data_fd2_chapter_intro_dialog_subframe_anim_counter` 的值，0x2EC99 讀回當肖像位移表每槽內的項目索引	
+I:0002ebfa:1	plain_value	眨眼計數值 3（0,1,2,3 往返序列的第 4 步）	0002ebf1,0002ebfa,0002ebfd,0002ebff	agent	計數 0～3 對應畫格 0,1,2,1，等於 3 時改用畫格 1；與 fd2_render_party_roster_grid 0x2EAA9 相同的序列，是動畫序列中的單純數值	
+I:0002ebff:1	plain_value	眨眼畫格索引 1（計數 3 改用的畫格）	0002ebff,0002ec99,0002ec9d	agent	往返序列第 4 步回到畫格 1，寫進框架 −0x28 後當位移表索引	
+S:0002ebff:W	local_var	框架 −0x28 的區域變數：肖像眨眼畫格索引	0002ebff,0002ec99	agent	同 0x2EBF6 的區域變數，計數等於 3 時改寫成 1	
+S:0002ec07:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：候選角色的人數	0002ec07,0002ec0b,0002ec0f,0002e98c,0002ea1d	agent	ESP 為入口 −0x48，+0x4C 即入口 +4；截成最多 3 後當迴圈上限；呼叫者 0x2E98C、0x2EA1D 推入自己的第 1 個參數 EDI	
+S:0002ec0b:W	local_var	框架 −0x2C 的區域變數：本次要畫的列數	0002ec07,0002ec0b,0002ec21	agent	ESP 為入口 −0x48，+0x1C 即 −0x2C；初值是候選人數，0x2EC21 當迴圈上限	
+I:0002ec0f:1	named_const	名單一頁可見的列數 3；src/ 寫成字面值 3，沒有具名常數	0002ec0f,0002ec12,0002ec14,0002e9fd	agent	候選人數大於 3（有號 JLE）時把要畫的列數截成 3；呼叫者 0x2E9FD 以游標 − 捲動位移 ≥ 3 捲動，是同一個一頁列數	
+I:0002ec14:1	named_const	名單一頁可見的列數 3；src/ 寫成字面值 3，沒有具名常數	0002ec14,0002ec21	agent	寫進框架 −0x2C 當迴圈上限	
+S:0002ec14:W	local_var	框架 −0x2C 的區域變數：本次要畫的列數	0002ec14,0002ec21	agent	同 0x2EC0B 的區域變數，截成一頁的 3 列	
+S:0002ec21:R	local_var	框架 −0x2C 的區域變數：本次要畫的列數	0002ec21,0002ec25	agent	ESP 為入口 −0x48，+0x1C 即 −0x2C；EBP（列索引）達到它時（有號 JGE）跳到 0x2EF87 結束	
+S:0002ec33:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：候選角色索引 byte 陣列的位址	0002ec2b-0002ec37	agent	ESP 為入口 −0x48，+0x50 即入口 +8；加上 `data_fd2_ui_menu_scroll_offset` 與列索引後讀 byte	
+M:0002ec37:R	array_elem	第 2 個參數指向的候選角色索引 byte 陣列，第「`data_fd2_ui_menu_scroll_offset` + 列索引」項：角色索引（uint8）	0002ec2b-0002ec37,0002ec41,0002ec4a-0002ec5a,0002ec86-0002ec9d	agent	零擴展到 EDI，以第 1 個參數傳給 fd2_compute_equipped_stats_with_item_preview（該函式紀錄中為角色索引），再乘 0x50 取 `runtime_char` 紀錄、乘 0x30 取肖像快取槽	
+S:0002ec3d:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：預覽道具的道具編號	0002ec3c,0002ec3d,0002ec42	agent	PUSH EAX 後 ESP 為入口 −0x4C，+0x58 即入口 +0xC；推入後成為 fd2_compute_equipped_stats_with_item_preview 第 2 個參數（該函式紀錄中為預覽道具的道具編號）	
+I:0002ec4c:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 2 加回原值得 ×5	0002ec4a,0002ec4c,0002ec4f	agent	(索引×4 + 索引) 再 SHL 4	
+I:0002ec51:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：×5 後 SHL 4 得 ×0x50	0002ec4f,0002ec51,0002ec54,0002ec5a	agent	加上 `data_fd2_battle_runtime_char_array_ptr` 得該角色紀錄位址 ESI	
+M:0002ec5c:R	struct_field	`runtime_char` +0x48 `ap`（uint16）	0002ec54,0002ec5a,0002ec5c,0002ec60	agent	ESI 是 `data_fd2_battle_runtime_char_array_ptr` + 角色索引 × 0x50；零擴展後存進框架 −0x20（目前攻擊力）	
+S:0002ec60:W	local_var	框架 −0x20 的區域變數：目前攻擊力（`runtime_char` +0x48）	0002ec5c,0002ec60,0002ed22,0002ed64	agent	ESP 為入口 −0x48，+0x28 即 −0x20；0x2ED22 讀回當比色第 1 個參數、0x2ED64 讀回當數字顯示值	
+M:0002ec64:R	struct_field	`runtime_char` +0x4A `dp`（uint16）	0002ec5a,0002ec64,0002ec68	agent	同一個 ESI 紀錄；零擴展後存進框架 −0x24（目前防禦力）	
+S:0002ec68:W	local_var	框架 −0x24 的區域變數：目前防禦力（`runtime_char` +0x4A）	0002ec64,0002ec68,0002edbb,0002ee02	agent	ESP 為入口 −0x48，+0x24 即 −0x24；0x2EDBB 讀回當比色第 1 個參數、0x2EE02 讀回當數字顯示值	
+M:0002ec6c:R	struct_field	`runtime_char` +0x4C `dx_current`（uint16，命中）	0002ec5a,0002ec6c,0002ec70	agent	同一個 ESI 紀錄；零擴展後存進框架 −0x18	
+S:0002ec70:W	local_var	框架 −0x18 的區域變數：目前命中（`runtime_char` +0x4C）	0002ec6c,0002ec70,0002ee74,0002eea7	agent	ESP 為入口 −0x48，+0x30 即 −0x18；0x2EE74 讀回當比色第 1 個參數、0x2EEA7 讀回當數字顯示值	
+M:0002ec74:R	struct_field	`runtime_char` +0x4E `stat4_current`（uint16，閃避）	0002ec5a,0002ec74,0002ec78	agent	同一個 ESI 紀錄；零擴展後存進框架 −0x1C	
+S:0002ec78:W	local_var	框架 −0x1C 的區域變數：目前閃避（`runtime_char` +0x4E）	0002ec74,0002ec78,0002ef01,0002ef2f	agent	ESP 為入口 −0x48，+0x2C 即 −0x1C；0x2EF01 讀回當比色第 1 個參數、0x2EF2F 讀回當數字顯示值	
+I:0002ec7c:2	named_const	名單每列的列高 0x1A（26 像素）；src/ 寫成字面值 0x1a，沒有具名常數	0002ec7c,0002ec7f,0002ec82	agent	畫面幾何：列索引 EBP × 0x1A 得該列的列偏移，與 fd2_render_party_roster_grid 0x2EB6C 的列高相同	
+I:0002ec7f:1	plain_value	第 0 列肖像的畫面列 0x75（117）	0002ec7f,0002ec82	agent	畫面座標：肖像列 = 0x75 + 列偏移，存進框架 −0x14	
+S:0002ec82:W	local_var	框架 −0x14 的區域變數：本列肖像左上角的畫面列（0x75 + 列索引 × 0x1A）	0002ec82,0002eca7,0002ecec,0002ed3e,0002edd9,0002ee28	agent	ESP 為入口 −0x48，+0x34 即 −0x14；之後讀回加 0、4、3、0xC、0xD 列後乘 0x140	
+I:0002ec88:1	stride_part	肖像快取位移表每槽 0x30 byte（12 項 × 4 byte）的乘法分解：SHL 2 減回原值得 ×3	0002ec86,0002ec88,0002ec8b	agent	(索引×4 − 索引) 再 SHL 4 得索引 × 0x30	
+I:0002ec8d:1	stride_part	肖像快取位移表每槽 0x30 byte 的乘法分解：×3 後 SHL 4 得 ×0x30	0002ec8b,0002ec8d,0002ec96	agent	加上 `data_fd2_portrait_sprite_cache` 的快取起點得該槽位移表的位址	
+D:0002ec96:1	compiler_idiom	LEA [EDX+EAX*1] 的倍率 1 與位移 0	0002ec96	agent	只是快取起點與槽位移兩個暫存器相加	
+S:0002ec99:R	local_var	框架 −0x28 的區域變數：肖像眨眼畫格索引	0002ec99,0002ec9d	agent	ESP 為入口 −0x48，+0x20 即 −0x28；當槽內位移表的項目索引	
+M:0002ec9d:R	array_elem	`data_fd2_portrait_sprite_cache` 指向的快取開頭位移表（每項 4 byte，從快取起點到該 sprite RLE 串流的 byte 位移），第「角色索引 × 0xC + 眨眼畫格」項	0002ec90,0002ec96,0002ec99,0002ec9d,0002eca0,0002ecbd,0002ecbe	agent	EDI = 快取起點 + 角色索引 × 0x30，EAX = 畫格索引；讀出後加回起點 EDX 得 RLE 串流位址，以 PUSH EDI 成為 fd2_tile_blit_24x24_with_dialog_bg_fill 第 1 個參數（24×24 RLE 圖塊來源串流）；快取槽以候選陣列取出的角色索引索引	
+I:0002eca2:0	named_const	fd2_tile_blit_24x24_with_dialog_bg_fill 第 3 個參數（目的列距）：0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	0002eca2,0002ecbe	agent	畫面幾何：每列畫完 24 欄後前進 0x140 − 24	
+S:0002eca7:R	local_var	框架 −0x14 的區域變數：本列肖像左上角的畫面列	0002eca7,0002ecab-0002ecb2	agent	1 次推入後 ESP 為入口 −0x4C，+0x38 即 −0x14；乘 0x140 得肖像列在畫面中的 byte 位移	
+I:0002ecad:1	stride_part	畫面列距 0x140 的乘法分解：SHL 2 加回原值得 ×5	0002ecab,0002ecad,0002ecb0	agent	(y×4 + y) 再 SHL 6 得 y×0x140	
+I:0002ecb2:1	stride_part	畫面列距 0x140 的乘法分解：×5 後 SHL 6 得 ×0x140	0002ecb0,0002ecb2	agent	肖像列 × 320	
+S:0002ecb5:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：目的畫面或工作區的基底位址	0002ecb5,0002ecbc,0002e97b,0002ea0d	agent	1 次推入後 ESP 為入口 −0x4C，+0x60 即入口 +0x14；加上列位移與欄 0xE 後成為 fd2_tile_blit_24x24_with_dialog_bg_fill 第 2 個參數（圖塊左上角位址）；呼叫者傳工作區 [0x53C63] 或 0xA0000	
+I:0002ecb9:1	plain_value	肖像的欄位移 0xE（14 像素）	0002ecb9,0002ecbc	agent	畫面座標：肖像左上角在欄 0xE	
+I:0002ecc6:1	named_const	fd2_display_dialog_scene 第 5 個參數（字形本體色盤索引）：0xCD，非選取列的名稱顏色；src/ 寫成字面值 0xcd，沒有具名常數	0002ecc6,0002ecd7,0002ece6,0002ed17	agent	名單槽不等於第 4 個參數時保持 0xCD，0x2ECE6 以 PUSH EAX 推入；與 fd2_render_party_roster_grid 0x2EBB7 相同的顏色	
+S:0002ecd3:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：要以選取色顯示的名單槽（呼叫者傳選單游標 [0x53C57]）	0002eccb-0002ecd7,0002e981,0002ea12	agent	ESP 為入口 −0x48，+0x58 即入口 +0x10；與 `data_fd2_ui_menu_scroll_offset` + 列索引比較，相等時名稱改用 0xC9	
+I:0002ecd9:1	named_const	fd2_display_dialog_scene 第 5 個參數（字形本體色盤索引）：0xC9，選取列的名稱顏色；src/ 寫成字面值 0xc9，沒有具名常數	0002ecd9,0002ece6,0002ed17	agent	名單槽等於第 4 個參數時改成 0xC9 後推入	
+I:0002ecde:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字肖像眨眼旗標）：0 不眨眼	0002ecde,0002ed17	agent	9 次推入中第 1 個推入即第 9 個參數；依 fd2_display_dialog_scene 紀錄，旗標為真時每輸出一字執行肖像眨眼動畫	
+I:0002ece0:0	plain_value	fd2_display_dialog_scene 第 8 個參數（每行文字高度）：0	0002ece0,0002ed17	agent	依 fd2_display_dialog_scene 紀錄，換行位移 = 列距 × 行高 × 行數；名稱只有一行，傳 0	
+I:0002ece2:0	named_const	fd2_display_dialog_scene 第 7 個參數（字形背景色盤索引）：0，不填背景的哨兵；src/ 寫成字面值 0，沒有具名常數	0002ece2,0002ed17	agent	原樣傳給 fd2_blit_glyph_1bpp_with_outline 第 7 個參數，背景色 0 時不填背景，與 fd2_render_party_roster_grid 0x2EAEB 相同	
+I:0002ece4:0	named_const	fd2_display_dialog_scene 第 6 個參數（字形陰影色盤索引）：0x4C；src/ 寫成字面值 0x4c，沒有具名常數	0002ece4,0002ed17	agent	色盤索引是遊戲畫面的顏色 ID，原樣傳給 fd2_blit_glyph_1bpp_with_outline 第 6 個參數	
+I:0002ece7:0	named_const	fd2_display_dialog_scene 第 4 個參數（輸出區列距）：0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	0002ece7,0002ed17	agent	畫面幾何：目的是 VGA 0xA0000 或同版面的工作區	
+S:0002ecec:R	local_var	框架 −0x14 的區域變數：本列肖像左上角的畫面列	0002ecec,0002ecf0-0002ecfa	agent	6 次推入後 ESP 為入口 −0x60，+0x4C 即 −0x14；+4 得名稱文字與箭頭圖示的列	
+I:0002ecf0:1	plain_value	名稱文字相對肖像的列位移 4	0002ecf0,0002ecf3-0002ecfa	agent	畫面座標：肖像列 + 4，結果同時存進框架 −0x38 供預覽箭頭圖示使用	
+I:0002ecf5:1	stride_part	畫面列距 0x140 的乘法分解：SHL 2 加回原值得 ×5	0002ecf3,0002ecf5,0002ecf8	agent	(y×4 + y) 再 SHL 6 得 y×0x140	
+I:0002ecfa:1	stride_part	畫面列距 0x140 的乘法分解：×5 後 SHL 6 得 ×0x140	0002ecf8,0002ecfa,0002ed01	agent	列 × 320	
+S:0002ecfd:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：目的畫面或工作區的基底位址	0002ecfd,0002ed01,0002ed03	agent	6 次推入後 ESP 為入口 −0x60，+0x74 即入口 +0x14；加上 (列 + 4) × 0x140 存進框架 −0x38	
+S:0002ed03:W	local_var	框架 −0x38 的區域變數：目的基底 + (肖像列 + 4) × 0x140 的列基底位址	0002ed01,0002ed03,0002ed07,0002ed8a,0002eecd	agent	6 次推入後 ESP 為入口 −0x60，+0x28 即 −0x38；+0x28 成為名稱的輸出位址，0x2ED8A、0x2EECD 讀回加 0x9D、0xEA 成為預覽箭頭圖示的目的位址	
+D:0002ed07:1	plain_value	名稱文字的欄位移 0x28（40 像素）	0002ed07,0002ed0a,0002ed17	agent	畫面座標：成為 fd2_display_dialog_scene 第 3 個參數（起始輸出位址）	
+M:0002ed0b:R	struct_field	`runtime_char` +0x08 `char_id`（uint8）	0002ec5a,0002ed0b,0002ed0f,0002ed10,0002ed17,0004df50,0004dfbc	agent	ESI 是 0x2EC5A 算出的角色紀錄，跨過 fd2_tile_blit_24x24_with_dialog_bg_fill（以 PUSH／POP ESI 保存）；加 1 成為 fd2_display_dialog_scene 第 2 個參數（文字頁編號），即角色名稱頁	
+S:0002ed1f:R	local_array_elem	框架 −0x48 起 0x10 byte 預覽能力值區塊的 +0（int32，裝上預覽道具後的攻擊力）	0002ed1c,0002ed1f,0002ed26,0002ec3a	agent	ADD ESP,0x24 後 ESP 為入口 −0x48，[ESP] 即 −0x48；依 fd2_compute_equipped_stats_with_item_preview 紀錄，輸出區塊 +0 是 AP；推入成為 fd2_pick_stat_compare_color 第 2 個參數	
+S:0002ed22:R	local_var	框架 −0x20 的區域變數：目前攻擊力	0002ed22,0002ed26	agent	1 次推入後 ESP 為入口 −0x4C，+0x2C 即 −0x20；成為 fd2_pick_stat_compare_color 第 1 個參數（目前的能力值）	
+M:0002ed35:R	array_elem	`data_fd2_ui_menu_screen_sprite_atlas_buf_ptr` 指向的選單精靈圖集 +6 起的位移表第 0x12 項（+0x4E，攻擊力標籤精靈）	0002ed30,0002ed35,0002ed3d,0002ed59	agent	+0x4E = 6 + 0x12×4；加回圖集起點成為 fd2_dialog_sprite_blit_normal 第 2 個參數（精靈資料指標）	
+I:0002ed38:0	named_const	fd2_dialog_sprite_blit_normal 第 3 個參數（目的列距）：0x140；src/ 寫成字面值 0x140，沒有具名常數	0002ed38,0002ed59	agent	畫面幾何：mode 13h 畫面寬度	
+S:0002ed3e:R	local_var	框架 −0x14 的區域變數：本列肖像左上角的畫面列	0002ed3e,0002ed42-0002ed4c	agent	2 次推入後 ESP 為入口 −0x50，+0x3C 即 −0x14；+3 得攻擊力與命中數值的列	
+I:0002ed42:1	plain_value	攻擊力、命中一行相對肖像的列位移 3	0002ed42,0002ed45-0002ed53	agent	畫面座標：ESI = 目的基底 + (列 + 3) × 0x140，之後加欄位移畫攻擊力與命中	
+I:0002ed47:1	stride_part	畫面列距 0x140 的乘法分解：SHL 2 加回原值得 ×5	0002ed45,0002ed47,0002ed4a	agent	(y×4 + y) 再 SHL 6 得 y×0x140	
+I:0002ed4c:1	stride_part	畫面列距 0x140 的乘法分解：×5 後 SHL 6 得 ×0x140	0002ed4a,0002ed4c,0002ed53	agent	列 × 320	
+S:0002ed4f:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：目的畫面或工作區的基底位址	0002ed4f,0002ed53	agent	2 次推入後 ESP 為入口 −0x50，+0x64 即入口 +0x14；加上列位移得 ESI	
+D:0002ed55:1	plain_value	攻擊力標籤精靈的欄位移 0x7A（122 像素）	0002ed55,0002ed58,0002ed59	agent	畫面座標：成為 fd2_dialog_sprite_blit_normal 第 1 個參數（目的位址）	
+I:0002ed61:0	plain_value	fd2_render_decimal_number_to_buffer 第 5 個參數（顯示位數）：3	0002ed61,0002ed74	agent	5 次推入中第 1 個推入即第 5 個參數；不等於陣列或結構長度的位數	
+S:0002ed64:R	local_var	框架 −0x20 的區域變數：目前攻擊力	0002ed64,0002ed74	agent	2 次推入後 ESP 為入口 −0x50，+0x30 即 −0x20；成為 fd2_render_decimal_number_to_buffer 第 3 個參數（顯示值），第 4 個參數是 0x2ED2B 比色結果 EDI	
+I:0002ed68:0	named_const	fd2_render_decimal_number_to_buffer 第 2 個參數（目的列距）：0x140；src/ 寫成字面值 0x140，沒有具名常數	0002ed68,0002ed74	agent	畫面幾何：mode 13h 畫面寬度	
+D:0002ed6d:1	plain_value	目前攻擊力數字的欄位移 0x89（137 像素）	0002ed6d,0002ed73,0002ed74	agent	畫面座標：ESI（列 + 3 的列基底）+ 0x89 成為 fd2_render_decimal_number_to_buffer 第 1 個參數	
+M:0002ed81:R	array_elem	`data_fd2_ui_menu_screen_sprite_atlas_buf_ptr` 指向的選單精靈圖集 +6 起的位移表第 0x16 項（+0x5E，目前值與預覽值之間的箭頭精靈）	0002ed7c,0002ed81,0002ed89,0002ed94	agent	+0x5E = 6 + 0x16×4；加回圖集起點成為 fd2_dialog_sprite_blit_normal 第 2 個參數；四組能力值都用這一項	
+I:0002ed84:0	named_const	fd2_dialog_sprite_blit_normal 第 3 個參數（目的列距）：0x140；src/ 寫成字面值 0x140，沒有具名常數	0002ed84,0002ed94	agent	畫面幾何：mode 13h 畫面寬度	
+S:0002ed8a:R	local_var	框架 −0x38 的區域變數：列 + 4 的列基底位址	0002ed8a,0002ed8e,0002ed93	agent	2 次推入後 ESP 為入口 −0x50，+0x18 即 −0x38	
+I:0002ed8e:1	plain_value	攻擊力箭頭精靈的欄位移 0x9D（157 像素）	0002ed8e,0002ed93,0002ed94	agent	畫面座標：成為 fd2_dialog_sprite_blit_normal 第 1 個參數	
+I:0002ed9c:0	plain_value	fd2_render_decimal_number_to_buffer 第 5 個參數（顯示位數）：3	0002ed9c,0002edaf	agent	不等於陣列或結構長度的位數	
+S:0002ed9f:R	local_array_elem	框架 −0x48 起 0x10 byte 預覽能力值區塊的 +0（int32，預覽攻擊力）	0002ed9f,0002edaf	agent	2 次推入後 ESP 為入口 −0x50，+8 即 −0x48；成為 fd2_render_decimal_number_to_buffer 第 3 個參數，第 4 個參數同為比色結果 EDI	
+I:0002eda3:0	named_const	fd2_render_decimal_number_to_buffer 第 2 個參數（目的列距）：0x140；src/ 寫成字面值 0x140，沒有具名常數	0002eda3,0002edaf	agent	畫面幾何：mode 13h 畫面寬度	
+D:0002eda8:1	plain_value	預覽攻擊力數字的欄位移 0xA5（165 像素）	0002eda8,0002edae,0002edaf	agent	畫面座標：ESI（列 + 3 的列基底）+ 0xA5	
+S:0002edb7:R	local_array_elem	框架 −0x48 起 0x10 byte 預覽能力值區塊的 +4（int32，預覽防禦力）	0002edb7,0002edbf	agent	ESP 為入口 −0x48，+4 即 −0x44；推入成為 fd2_pick_stat_compare_color 第 2 個參數	
+S:0002edbb:R	local_var	框架 −0x24 的區域變數：目前防禦力	0002edbb,0002edbf	agent	1 次推入後 ESP 為入口 −0x4C，+0x28 即 −0x24；成為 fd2_pick_stat_compare_color 第 1 個參數	
+S:0002edc4:W	local_var	框架 −0x30 的區域變數：比色結果（數字圖示基底索引）	0002edbf,0002edc4,0002edfe,0002ee54	agent	呼叫後 ESP 為入口 −0x50，+0x20 即 −0x30；存 fd2_pick_stat_compare_color 回傳值，防禦力兩個數字以第 4 個參數讀回	
+M:0002edd0:R	array_elem	`data_fd2_ui_menu_screen_sprite_atlas_buf_ptr` 指向的選單精靈圖集 +6 起的位移表第 0x13 項（+0x52，防禦力標籤精靈）	0002edcb,0002edd0,0002edd8,0002edf4	agent	+0x52 = 6 + 0x13×4；加回圖集起點成為 fd2_dialog_sprite_blit_normal 第 2 個參數	
+I:0002edd3:0	named_const	fd2_dialog_sprite_blit_normal 第 3 個參數（目的列距）：0x140；src/ 寫成字面值 0x140，沒有具名常數	0002edd3,0002edf4	agent	畫面幾何：mode 13h 畫面寬度	
+S:0002edd9:R	local_var	框架 −0x14 的區域變數：本列肖像左上角的畫面列	0002edd9,0002eddd-0002ede7	agent	2 次推入後 ESP 為入口 −0x50，+0x3C 即 −0x14；+0xC 得防禦力與閃避數值的列	
+I:0002eddd:1	plain_value	防禦力、閃避一行相對肖像的列位移 0xC	0002eddd,0002ede0-0002edee	agent	畫面座標：EDI = 目的基底 + (列 + 0xC) × 0x140	
+I:0002ede2:1	stride_part	畫面列距 0x140 的乘法分解：SHL 2 加回原值得 ×5	0002ede0,0002ede2,0002ede5	agent	(y×4 + y) 再 SHL 6 得 y×0x140	
+I:0002ede7:1	stride_part	畫面列距 0x140 的乘法分解：×5 後 SHL 6 得 ×0x140	0002ede5,0002ede7,0002edee	agent	列 × 320	
+S:0002edea:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：目的畫面或工作區的基底位址	0002edea,0002edee	agent	2 次推入後 ESP 為入口 −0x50，+0x64 即入口 +0x14；加上列位移得 EDI	
+D:0002edf0:1	plain_value	防禦力標籤精靈的欄位移 0x7A	0002edf0,0002edf3,0002edf4	agent	畫面座標：與攻擊力標籤同欄，成為 fd2_dialog_sprite_blit_normal 第 1 個參數	
+I:0002edfc:0	plain_value	fd2_render_decimal_number_to_buffer 第 5 個參數（顯示位數）：3	0002edfc,0002ee12	agent	不等於陣列或結構長度的位數	
+S:0002edfe:R	local_var	框架 −0x30 的區域變數：比色結果	0002edfe,0002ee12	agent	1 次推入後 ESP 為入口 −0x4C，+0x1C 即 −0x30；成為 fd2_render_decimal_number_to_buffer 第 4 個參數（數字圖示基底索引）	
+S:0002ee02:R	local_var	框架 −0x24 的區域變數：目前防禦力	0002ee02,0002ee12	agent	2 次推入後 ESP 為入口 −0x50，+0x2C 即 −0x24；成為 fd2_render_decimal_number_to_buffer 第 3 個參數	
+I:0002ee06:0	named_const	fd2_render_decimal_number_to_buffer 第 2 個參數（目的列距）：0x140；src/ 寫成字面值 0x140，沒有具名常數	0002ee06,0002ee12	agent	畫面幾何：mode 13h 畫面寬度	
+D:0002ee0b:1	plain_value	目前防禦力數字的欄位移 0x89	0002ee0b,0002ee11,0002ee12	agent	畫面座標：EDI（列 + 0xC 的列基底）+ 0x89	
+M:0002ee1f:R	array_elem	`data_fd2_ui_menu_screen_sprite_atlas_buf_ptr` 指向的選單精靈圖集 +6 起的位移表第 0x16 項（+0x5E，箭頭精靈）	0002ee1a,0002ee1f,0002ee27,0002ee4a	agent	+0x5E = 6 + 0x16×4；加回圖集起點成為 fd2_dialog_sprite_blit_normal 第 2 個參數	
+I:0002ee22:0	named_const	fd2_dialog_sprite_blit_normal 第 3 個參數（目的列距）：0x140；src/ 寫成字面值 0x140，沒有具名常數	0002ee22,0002ee4a	agent	畫面幾何：mode 13h 畫面寬度	
+S:0002ee28:R	local_var	框架 −0x14 的區域變數：本列肖像左上角的畫面列	0002ee28,0002ee2c-0002ee36	agent	2 次推入後 ESP 為入口 −0x50，+0x3C 即 −0x14；+0xD 得防禦力、閃避箭頭的列	
+I:0002ee2c:1	plain_value	防禦力、閃避箭頭相對肖像的列位移 0xD	0002ee2c,0002ee2f-0002ee3d	agent	畫面座標：比數值列多 1 列，與攻擊力一行的 3／4 對應	
+I:0002ee31:1	stride_part	畫面列距 0x140 的乘法分解：SHL 2 加回原值得 ×5	0002ee2f,0002ee31,0002ee34	agent	(y×4 + y) 再 SHL 6 得 y×0x140	
+I:0002ee36:1	stride_part	畫面列距 0x140 的乘法分解：×5 後 SHL 6 得 ×0x140	0002ee34,0002ee36,0002ee3d	agent	列 × 320	
+S:0002ee39:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：目的畫面或工作區的基底位址	0002ee39,0002ee3d	agent	2 次推入後 ESP 為入口 −0x50，+0x64 即入口 +0x14	
+S:0002ee3f:W	local_var	框架 −0x34 的區域變數：目的基底 + (肖像列 + 0xD) × 0x140 的列基底位址	0002ee3d,0002ee3f,0002ee43,0002ef55	agent	2 次推入後 ESP 為入口 −0x50，+0x1C 即 −0x34；+0x9D 成為防禦力箭頭目的位址，0x2EF55 讀回加 0xEA 成為閃避箭頭目的位址	
+D:0002ee43:1	plain_value	防禦力箭頭精靈的欄位移 0x9D	0002ee43,0002ee49,0002ee4a	agent	畫面座標：與攻擊力箭頭同欄	
+I:0002ee52:0	plain_value	fd2_render_decimal_number_to_buffer 第 5 個參數（顯示位數）：3	0002ee52,0002ee68	agent	不等於陣列或結構長度的位數	
+S:0002ee54:R	local_var	框架 −0x30 的區域變數：比色結果	0002ee54,0002ee68	agent	1 次推入後 ESP 為入口 −0x4C，+0x1C 即 −0x30；成為第 4 個參數	
+S:0002ee58:R	local_array_elem	框架 −0x48 起 0x10 byte 預覽能力值區塊的 +4（int32，預覽防禦力）	0002ee58,0002ee68	agent	2 次推入後 ESP 為入口 −0x50，+0xC 即 −0x44；成為 fd2_render_decimal_number_to_buffer 第 3 個參數	
+I:0002ee5c:0	named_const	fd2_render_decimal_number_to_buffer 第 2 個參數（目的列距）：0x140；src/ 寫成字面值 0x140，沒有具名常數	0002ee5c,0002ee68	agent	畫面幾何：mode 13h 畫面寬度	
+D:0002ee61:1	plain_value	預覽防禦力數字的欄位移 0xA5	0002ee61,0002ee67,0002ee68	agent	畫面座標：EDI（列 + 0xC 的列基底）+ 0xA5	
+S:0002ee70:R	local_array_elem	框架 −0x48 起 0x10 byte 預覽能力值區塊的 +8（int32，預覽命中）	0002ee70,0002ee78	agent	ESP 為入口 −0x48，+8 即 −0x40；推入成為 fd2_pick_stat_compare_color 第 2 個參數	
+S:0002ee74:R	local_var	框架 −0x18 的區域變數：目前命中	0002ee74,0002ee78	agent	1 次推入後 ESP 為入口 −0x4C，+0x34 即 −0x18；成為 fd2_pick_stat_compare_color 第 1 個參數	
+S:0002ee7d:W	local_var	框架 −0x30 的區域變數：比色結果（數字圖示基底索引）	0002ee78,0002ee7d,0002eea3,0002eee1	agent	呼叫後 ESP 為入口 −0x50，+0x20 即 −0x30；命中兩個數字以第 4 個參數讀回	
+M:0002ee89:R	array_elem	`data_fd2_ui_menu_screen_sprite_atlas_buf_ptr` 指向的選單精靈圖集 +6 起的位移表第 0x14 項（+0x56，命中標籤精靈）	0002ee84,0002ee89,0002ee91,0002ee99	agent	+0x56 = 6 + 0x14×4；加回圖集起點成為 fd2_dialog_sprite_blit_normal 第 2 個參數	
+I:0002ee8c:0	named_const	fd2_dialog_sprite_blit_normal 第 3 個參數（目的列距）：0x140；src/ 寫成字面值 0x140，沒有具名常數	0002ee8c,0002ee99	agent	畫面幾何：mode 13h 畫面寬度	
+D:0002ee92:1	plain_value	命中標籤精靈的欄位移 0xC4（196 像素）	0002ed53,0002ee92,0002ee98,0002ee99	agent	畫面座標：ESI 仍是 0x2ED53 的列 + 3 列基底（callee 保存 ESI），+0xC4 成為 fd2_dialog_sprite_blit_normal 第 1 個參數	
+I:0002eea1:0	plain_value	fd2_render_decimal_number_to_buffer 第 5 個參數（顯示位數）：3	0002eea1,0002eeb7	agent	不等於陣列或結構長度的位數	
+S:0002eea3:R	local_var	框架 −0x30 的區域變數：比色結果	0002eea3,0002eeb7	agent	1 次推入後 ESP 為入口 −0x4C，+0x1C 即 −0x30；成為第 4 個參數	
+S:0002eea7:R	local_var	框架 −0x18 的區域變數：目前命中	0002eea7,0002eeb7	agent	2 次推入後 ESP 為入口 −0x50，+0x38 即 −0x18；成為第 3 個參數（顯示值）	
+I:0002eeab:0	named_const	fd2_render_decimal_number_to_buffer 第 2 個參數（目的列距）：0x140；src/ 寫成字面值 0x140，沒有具名常數	0002eeab,0002eeb7	agent	畫面幾何：mode 13h 畫面寬度	
+D:0002eeb0:1	plain_value	目前命中數字的欄位移 0xD6（214 像素）	0002eeb0,0002eeb6,0002eeb7	agent	畫面座標：ESI（列 + 3 的列基底）+ 0xD6	
+M:0002eec4:R	array_elem	`data_fd2_ui_menu_screen_sprite_atlas_buf_ptr` 指向的選單精靈圖集 +6 起的位移表第 0x16 項（+0x5E，箭頭精靈）	0002eebf,0002eec4,0002eecc,0002eed7	agent	+0x5E = 6 + 0x16×4；加回圖集起點成為 fd2_dialog_sprite_blit_normal 第 2 個參數	
+I:0002eec7:0	named_const	fd2_dialog_sprite_blit_normal 第 3 個參數（目的列距）：0x140；src/ 寫成字面值 0x140，沒有具名常數	0002eec7,0002eed7	agent	畫面幾何：mode 13h 畫面寬度	
+S:0002eecd:R	local_var	框架 −0x38 的區域變數：列 + 4 的列基底位址	0002eecd,0002eed1,0002eed6	agent	2 次推入後 ESP 為入口 −0x50，+0x18 即 −0x38	
+I:0002eed1:1	plain_value	命中箭頭精靈的欄位移 0xEA（234 像素）	0002eed1,0002eed6,0002eed7	agent	畫面座標：成為 fd2_dialog_sprite_blit_normal 第 1 個參數	
+I:0002eedf:0	plain_value	fd2_render_decimal_number_to_buffer 第 5 個參數（顯示位數）：3	0002eedf,0002eef5	agent	不等於陣列或結構長度的位數	
+S:0002eee1:R	local_var	框架 −0x30 的區域變數：比色結果	0002eee1,0002eef5	agent	1 次推入後 ESP 為入口 −0x4C，+0x1C 即 −0x30；成為第 4 個參數	
+S:0002eee5:R	local_array_elem	框架 −0x48 起 0x10 byte 預覽能力值區塊的 +8（int32，預覽命中）	0002eee5,0002eef5	agent	2 次推入後 ESP 為入口 −0x50，+0x10 即 −0x40；成為第 3 個參數	
+I:0002eee9:0	named_const	fd2_render_decimal_number_to_buffer 第 2 個參數（目的列距）：0x140；src/ 寫成字面值 0x140，沒有具名常數	0002eee9,0002eef5	agent	畫面幾何：mode 13h 畫面寬度	
+I:0002eeee:1	plain_value	預覽命中數字的欄位移 0xF2（242 像素）	0002eeee,0002eef4,0002eef5	agent	畫面座標：ADD ESI 把列 + 3 的列基底移到欄 0xF2，以 PUSH ESI 成為第 1 個參數；ESI 之後在 0x2EF0A 被比色結果覆寫	
+S:0002eefd:R	local_array_elem	框架 −0x48 起 0x10 byte 預覽能力值區塊的 +0xC（int32，預覽閃避）	0002eefd,0002ef05	agent	ESP 為入口 −0x48，+0xC 即 −0x3C；推入成為 fd2_pick_stat_compare_color 第 2 個參數	
+S:0002ef01:R	local_var	框架 −0x1C 的區域變數：目前閃避	0002ef01,0002ef05	agent	1 次推入後 ESP 為入口 −0x4C，+0x30 即 −0x1C；成為 fd2_pick_stat_compare_color 第 1 個參數	
+M:0002ef14:R	array_elem	`data_fd2_ui_menu_screen_sprite_atlas_buf_ptr` 指向的選單精靈圖集 +6 起的位移表第 0x15 項（+0x5A，閃避標籤精靈）	0002ef0f,0002ef14,0002ef1c,0002ef24	agent	+0x5A = 6 + 0x15×4；加回圖集起點成為 fd2_dialog_sprite_blit_normal 第 2 個參數	
+I:0002ef17:0	named_const	fd2_dialog_sprite_blit_normal 第 3 個參數（目的列距）：0x140；src/ 寫成字面值 0x140，沒有具名常數	0002ef17,0002ef24	agent	畫面幾何：mode 13h 畫面寬度	
+D:0002ef1d:1	plain_value	閃避標籤精靈的欄位移 0xC4	0002edee,0002ef1d,0002ef23,0002ef24	agent	畫面座標：EDI 仍是 0x2EDEE 的列 + 0xC 列基底，+0xC4 成為第 1 個參數	
+I:0002ef2c:0	plain_value	fd2_render_decimal_number_to_buffer 第 5 個參數（顯示位數）：3	0002ef2c,0002ef3f	agent	不等於陣列或結構長度的位數	
+S:0002ef2f:R	local_var	框架 −0x1C 的區域變數：目前閃避	0002ef2f,0002ef3f	agent	2 次推入後 ESP 為入口 −0x50，+0x34 即 −0x1C；成為第 3 個參數，第 4 個參數是 0x2EF0A 比色結果 ESI	
+I:0002ef33:0	named_const	fd2_render_decimal_number_to_buffer 第 2 個參數（目的列距）：0x140；src/ 寫成字面值 0x140，沒有具名常數	0002ef33,0002ef3f	agent	畫面幾何：mode 13h 畫面寬度	
+D:0002ef38:1	plain_value	目前閃避數字的欄位移 0xD6	0002ef38,0002ef3e,0002ef3f	agent	畫面座標：EDI（列 + 0xC 的列基底）+ 0xD6	
+M:0002ef4c:R	array_elem	`data_fd2_ui_menu_screen_sprite_atlas_buf_ptr` 指向的選單精靈圖集 +6 起的位移表第 0x16 項（+0x5E，箭頭精靈）	0002ef47,0002ef4c,0002ef54,0002ef5f	agent	+0x5E = 6 + 0x16×4；加回圖集起點成為 fd2_dialog_sprite_blit_normal 第 2 個參數	
+I:0002ef4f:0	named_const	fd2_dialog_sprite_blit_normal 第 3 個參數（目的列距）：0x140；src/ 寫成字面值 0x140，沒有具名常數	0002ef4f,0002ef5f	agent	畫面幾何：mode 13h 畫面寬度	
+S:0002ef55:R	local_var	框架 −0x34 的區域變數：列 + 0xD 的列基底位址	0002ef55,0002ef59,0002ef5e	agent	2 次推入後 ESP 為入口 −0x50，+0x1C 即 −0x34	
+I:0002ef59:1	plain_value	閃避箭頭精靈的欄位移 0xEA	0002ef59,0002ef5e,0002ef5f	agent	畫面座標：與命中箭頭同欄	
+I:0002ef67:0	plain_value	fd2_render_decimal_number_to_buffer 第 5 個參數（顯示位數）：3	0002ef67,0002ef7a	agent	不等於陣列或結構長度的位數	
+S:0002ef6a:R	local_array_elem	框架 −0x48 起 0x10 byte 預覽能力值區塊的 +0xC（int32，預覽閃避）	0002ef6a,0002ef7a	agent	2 次推入後 ESP 為入口 −0x50，+0x14 即 −0x3C；成為第 3 個參數	
+I:0002ef6e:0	named_const	fd2_render_decimal_number_to_buffer 第 2 個參數（目的列距）：0x140；src/ 寫成字面值 0x140，沒有具名常數	0002ef6e,0002ef7a	agent	畫面幾何：mode 13h 畫面寬度	
+I:0002ef73:1	plain_value	預覽閃避數字的欄位移 0xF2	0002ef73,0002ef79,0002ef7a	agent	畫面座標：ADD EDI 把列 + 0xC 的列基底移到欄 0xF2，以 PUSH EDI 成為第 1 個參數	
