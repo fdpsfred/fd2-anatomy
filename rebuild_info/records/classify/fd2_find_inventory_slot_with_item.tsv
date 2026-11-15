@@ -1,0 +1,4 @@
+key	class	target	basis	judge	note	range
+S:0003186e:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：角色索引（`runtime_char` 陣列索引）	0003186a-0003186d,0003186e,00031876,00031877,0003188f,00031890	agent	序言推入 EBX/ESI/EDI/EBP 共 0x10 byte 後 [ESP+0x14] 即入口 +4；載入 EDI 後以第 1 個參數傳給 fd2_count_usable_inventory_slots（角色索引），並在迴圈中以第 1 個參數傳給 fd2_get_inventory_slot_item_id（`runtime_char` 陣列索引）	
+S:00031872:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：要找的道具 ID	0003186a-0003186d,00031872,00031890,00031898,0003189a	agent	[ESP+0x18] 即入口 +8；載入 EBP 後與 fd2_get_inventory_slot_item_id 的回傳值（背包格第 1 byte 道具 ID，MOVZX 零延伸）以 CMP EAX,EBP 比對，相等時回傳格索引	
+I:000318a3:1	named_const	fd2_find_inventory_slot_with_item 回傳「背包中找不到該道具」的哨兵值 −1；src/ 寫成字面 -1，沒有具名常數	00031883,0003188c,000318a3,000318ac	agent	非空格數為 0（0x31883 JZ）或走完前 count 格都沒有相符道具（0x3188C JGE）時以 MOV EAX,0xffffffff 回傳；找到時回傳的是格索引 0～7，−1 是與有效索引區分的哨兵值	
