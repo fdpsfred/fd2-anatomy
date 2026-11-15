@@ -1,0 +1,9 @@
+key	class	target	basis	judge	note	range
+S:00017ab3:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：要等待的 BIOS tick 數	00017aa9,00017ab3,00017adb,00017add	agent	PUSH 0x4／CALL __CHK 不改變返回後的 ESP，[ESP+4] 即入口 +4；載入 EDX 後在迴圈中以 CMP EAX,EDX／JL 做有號比較，經過的 tick 數小於它就繼續等；呼叫者以 PUSH 傳入並自行 ADD ESP,4 清除（例如 0x105AF-0x105B6）	
+I:00017ab7:1	named_const	BIOS 資料區計時器 tick 計數的線性位址 0x46C，src/ 以 `BIOS_TICK_WORD` 讀同一位址的 word	00017ab7,00017abc	agent	硬體位址：載入 EAX 後由 0x17ABC 的 MOVSX 以 word 讀取；平面模式下即 BIOS 資料區 0040:006C 的 tick 計數	
+M:00017abc:R	global	BIOS 資料區 0x46C 計時器 tick 計數的低 16 bit word（以 MOVSX 有號延伸成 int32）	00017ab7,00017abc,00017abf	agent	位址是硬體固定的全域位置，經 EAX 間接取得但不經任何指標或索引；進入時的起點快照，有號延伸後的 int32 原樣寫入 `data_fd2_engine_wait_n_bios_ticks_last_seen`（0x53A2C）	
+I:00017ac4:1	named_const	BIOS 資料區計時器 tick 計數的線性位址 0x46C，src/ 以 `BIOS_TICK_WORD` 讀同一位址的 word	00017ac4,00017ac9	agent	硬體位址：忙等迴圈每一輪（0x17ADD JL 跳回 0x17AC4）都重新載入 EAX，由 0x17AC9 的 MOVSX 以 word 讀取	
+M:00017ac9:R	global	BIOS 資料區 0x46C 計時器 tick 計數的低 16 bit word（以 MOVSX 有號延伸成 int32）	00017ac4,00017ac9,00017acc,00017ad2,00017ad4,00017ad6,00017adb,00017add	agent	迴圈內的目前 tick：有號延伸後以 32 位元 SUB 減去 `data_fd2_engine_wait_n_bios_ticks_last_seen`（同樣是有號延伸的 int32），差為負時加 0x10000 修正繞回，再與參數做有號比較；src/ 寫成兩個 uint16 相減再轉 int16、負時加 0x10000，對兩個 int16 輸入得到的 elapsed 與 asm 相同	
+I:00017ad6:1	plain_value	16 bit tick 計數繞回修正量 0x10000（2 的 16 次方）	00017acc,00017ad2,00017ad4,00017ad6	agent	SUB 的差 TEST 為負（JGE 不成立）時加上 0x10000，把跨過 16 bit 繞回點的經過量修正成正數；它是 16 bit 值域大小，原始碼寫成字面（src/ 為 `elapsed + 0x10000`），不是遊戲規則或硬體位址	
+I:00017adf:1	named_const	BIOS 資料區計時器 tick 計數的線性位址 0x46C，src/ 以 `BIOS_TICK_WORD` 讀同一位址的 word	00017adf,00017ae4	agent	硬體位址：離開忙等迴圈後再載入一次，由 0x17AE4 的 MOVSX 以 word 讀取	
+M:00017ae4:R	global	BIOS 資料區 0x46C 計時器 tick 計數的低 16 bit word（以 MOVSX 有號延伸成 int32）	00017adf,00017ae4,00017ae7	agent	離開迴圈後第三次讀取 tick，有號延伸後的 int32 原樣寫入 `data_fd2_engine_wait_n_bios_ticks_last_seen`（0x53A2C）；asm 重讀而不是沿用迴圈最後一次讀到的值（src/ 同樣再讀一次 `BIOS_TICK_WORD`）	
