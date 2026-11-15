@@ -1,0 +1,2 @@
+key	class	target	basis	judge	note	range
+I:00035c18:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 1（只在游標格畫 sprite 0）；src/ 寫成字面值 1	00035c18,00035c22	agent	MOV dword ptr [0x51A83],0x1 直接寫入游標疊圖模式全域，其後 0x35C22 RET；其他函式的紀錄把同一個全域的值 1 歸為「只在游標格畫 sprite 0」的模式列舉值，不是布林。這條指令同時是 fd2_chapter_event_handler_17（0x348F7 JMP）與 fd2_chapter_event_handler_25（0x34D63 JMP）以入口 ESP 0 跳進的共用尾段起點，也是 fd2_chapter_event_handler_48（0x35C10 CALL 返回後順序落入）與 fd2_chapter_event_handler_52（0x36073、0x36083 JMP）經 0x35C15 ADD ESP,0xC 後到達之處；每條路徑寫的都是同一個值	
