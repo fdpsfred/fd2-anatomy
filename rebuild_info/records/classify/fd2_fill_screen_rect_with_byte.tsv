@@ -1,6 +1,6 @@
 key	class	target	basis	judge	note	range
 S:0001f6fd:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：填入的 byte 值（調色盤索引）	0001f6f9-0001f6fc,0001f6fd,0001f722,0001f724	agent	PUSH 0x20／CALL __CHK 後再 PUSH 4 個暫存器，[ESP+0x1C] 即入口 +0xC；存入 EDI，每列以第 2 個參數傳給 memset（0x375C0）當填入值；呼叫者 fd2_open_tactical_overview_zoom 在此位置推入隊伍色或游標色加動畫相位（0x20278、0x202AC 前的第 2 個 PUSH）	
-S:0001f701:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：方塊邊長加 1（列數與每列 byte 數都是此值 − 1）	0001f701,0001f733-0001f738,0001f721,0001f724	agent	[ESP+0x20] 即入口 +0x10，存入 EBP；0x1F733 LEA EAX,[EBP−1] 同時當迴圈上限（有號 CMP／JL）與 memset 的第 3 個參數（byte 數）；呼叫者 fd2_open_tactical_overview_zoom 在 0x202AC 的呼叫以 0x20285 的 PUSH EBP 推入縮放倍率（2 或 3），所以實際填出 1×1 或 2×2 的方塊	
+S:0001f701:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：方塊邊長加 1（列數與每列 byte 數都是此值 − 1）	0001f701,0001f733-0001f738,0001f721,0001f724	agent	[ESP+0x20] 即入口 +0x10，存入 EBP；0x1F733 LEA EAX,[EBP−1] 同時當迴圈上限（有號 CMP／JL）與 memset 的第 3 個參數（byte 數）；呼叫者 fd2_open_tactical_overview_zoom 的兩個呼叫點都以 PUSH EBP 推入縮放倍率（0x2024F、0x20285；EBP 在 0x2001B 設 4，地圖高度大於 0x28 時在 0x2005E 改為 3），所以實際填出 3×3 或 2×2 的方塊	
 S:0001f705:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：方塊左上角的畫面 y 座標（列）	0001f705-0001f713	agent	[ESP+0x18] 即入口 +8；乘 320（×5 再 <<6）後加上 VGA 位址 0xA0000，得該列起點	
 I:0001f70b:1	stride_part	y×320 的分解：先 y<<2 再加 y 得 y×5	0001f709,0001f70b,0001f70e,0001f710	agent	SHL 2 加原值得 ×5，與 0x1F710 的 SHL 6 合成 ×320（VGA mode 13h 列距 0x140）；src/ 寫成 y * 0x140	
 I:0001f710:1	stride_part	y×320 的分解：(y×5)<<6	0001f70e,0001f710,0001f713	agent	與 0x1F70B 合成列距 320 byte 的乘數；src/ 寫成 y * 0x140	
