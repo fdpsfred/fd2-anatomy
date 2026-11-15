@@ -52,7 +52,7 @@ I:00018f41:0	named_const	候選目標緩衝區的大小 0x64 byte（每項 1 byt
 I:00018f4d:0	named_const	fd2_compute_aoe_targets 第 6 個參數的隊伍篩選值 0（選 `team` 為 0，即 `TEAM_ENEMY` 的單位）；src/ 寫成字面 0	00018f4d,00018f6a	agent	依 callee 紀錄 0 選 team 為 0 的單位；收集武器範圍內的敵人當候選目標	
 S:00018f4f:R	local_var	框架 −0x14：武器的 `range_min`（內圈排除半徑）	00018f4d,00018f4f,00018f6a	agent	一次 PUSH 後 ESP 為入口 −0x98，+0x84 得 −0x14；成為 fd2_compute_aoe_targets 的第 5 個參數	
 S:00018f56:R	local_var	框架 −0x18：武器的 `range_max`（範圍代碼）	00018f4f,00018f56,00018f6a	agent	兩次 PUSH 後 ESP 為入口 −0x9C，+0x84 得 −0x18；成為 fd2_compute_aoe_targets 的第 4 個參數	
-I:00018f74:0	named_const	fd2_wait_for_action_target_input 第 1 個參數的目標選取模式 0（隊伍篩選值 0，選 `team` 為 0 的單位）；src/ 寫成字面值 0，沒有具名常數	00018f72-00018f76	agent	依 callee 紀錄 0～3 原樣當隊伍篩選值；第 2 個參數是 fd2_compute_aoe_targets 回傳的候選數，第 3 個參數是 ESI 的候選緩衝區	
+I:00018f74:0	named_const	fd2_wait_for_action_target_input 第 1 個參數的目標選取模式 0（隊伍篩選值 0，選 `team` 為 0 的單位）；src/ 寫成字面值 0，沒有具名常數	00018f72-00018f76	agent	0x18F74 是 CALL 前最後推入的值，即第 1 個參數；依 callee 紀錄 0～3 原樣當隊伍篩選值；另外兩個參數依推入順序是 0x18F73 推入的 EAX（fd2_compute_aoe_targets 回傳的候選數，第 2 個參數）與 0x18F72 推入的 ESI（候選緩衝區，第 3 個參數）	
 I:00018f97:1	named_const	fd2_wait_for_action_target_input 的結果碼 −1（按 Esc 取消）；src/ 寫成字面 -1，沒有具名常數	00018f76,00018f7b,00018f97-00018fae	agent	EDI 是選目標的結果；−1 時把游標平移回保存的格並回傳 0（重開選單）	
 S:00018f9c:R	local_var	框架 −0x20：保存的游標 world Y	00018f9c,00018fa4	agent	ESP 為入口 −0x94，+0x74 得 −0x20；先推入，成為 fd2_pan_cursor_to_tile_animated 的第 2 個參數	
 S:00018fa0:R	local_var	框架 −0x1C：保存的游標 world X	00018f9c,00018fa0,00018fa4	agent	一次 PUSH 後 ESP 為入口 −0x98，+0x7C 得 −0x1C；成為 fd2_pan_cursor_to_tile_animated 的第 1 個參數	
