@@ -83,7 +83,7 @@ I:0002b819:0	named_const	fd2_blit_rectangle 的第 6 個參數：列數 0xC8（2
 I:0002b81e:0	named_const	fd2_blit_rectangle 的第 5 個參數：每列複製 0x140 byte（mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	0002b81e, 0002b833	agent		
 I:0002b823:0	named_const	fd2_blit_rectangle 的第 4 個參數：來源（合成工作區）列距 0x140；src/ 寫成字面值 0x140，沒有具名常數	0002b823, 0002b833	agent		
 I:0002b829:0	named_const	fd2_blit_rectangle 的第 2 個參數：VGA mode 13h 畫面列距 0x140；src/ 寫成字面值 0x140，沒有具名常數	0002b829, 0002b833	agent		
-I:0002b82e:0	named_const	fd2_blit_rectangle 的第 1 個參數：VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	0002b82e, 0002b833	agent	EBP（合成工作區）是第 3 個參數	
+I:0002b82e:0	named_const	fd2_blit_rectangle 的第 1 個參數：VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	0002b82e, 0002b833	agent	0002b82e 是呼叫前最後一個 PUSH，落在 fd2_blit_rectangle 入口 ESP +4，即第 1 個參數（目的地起點）；0002b828 推入的 EBP（合成工作區）是第 3 個參數（來源起點）	
 I:0002b83b:1	plain_value	與 0 比較：色盤閃光已結束	0002b83b, 0002b840	agent		
 S:0002b83b:R	local_var	框架 −0x1C 的 int32 區域變數：色盤閃光剩餘子畫格數	0002b83b, 0002b840	agent		
 I:0002b846:0	named_const	VGA DAC 色盤索引 0（要改色的色盤項目）；src/ 寫成字面值 0，沒有具名常數	0002b846, 0002b84d	agent	outp 的第 2 個參數	
