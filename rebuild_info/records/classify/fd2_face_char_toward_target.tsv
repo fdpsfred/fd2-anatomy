@@ -1,0 +1,23 @@
+key	class	target	basis	judge	note	range
+S:0001f057:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：面向者的角色索引（runtime_char 陣列索引）	0001f054-0001f057,0001f05b-0001f06a	agent	三個 PUSH 後 ESP 為入口 −0xC，[ESP+0x10] 即入口 +4；乘 0x50 加陣列基底得面向者紀錄指標 EBX，後續朝向寫入 EBX+3	
+I:0001f05d:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：索引 ×4（SHL 2）	0001f05b-0001f062	agent	EBX=索引，SHL 2 得 idx*4，0x1F060 ADD EBX,EAX 得 idx*5；與 0x1F062 的 SHL 4 合成 ×0x50（`RUNTIME_CHAR_SIZE`）	
+I:0001f062:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：idx×5 再 ×16（SHL 4）	0001f060,0001f062,0001f06a	agent	SHL 4 得 idx*0x50，0x1F06A 加上 `data_fd2_battle_runtime_char_array_ptr` 得面向者紀錄位址	
+S:0001f06c:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目標的角色索引（runtime_char 陣列索引）	0001f06c-0001f07a	agent	ESP 仍為入口 −0xC，[ESP+0x14] 即入口 +8；乘 0x50 加陣列基底得目標紀錄指標 ESI，只讀它的座標	
+I:0001f072:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：索引 ×4（SHL 2）	0001f070-0001f077	agent	ESI=索引，SHL 2 後 0x1F075 ADD ESI,EDX 得 idx*5；與 0x1F077 的 SHL 4 合成 ×0x50（`RUNTIME_CHAR_SIZE`）	
+I:0001f077:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：idx×5 再 ×16（SHL 4）	0001f075,0001f077,0001f07a	agent	SHL 4 得 idx*0x50，0x1F07A 加上 EAX（0x1F065 讀入的陣列基底）得目標紀錄位址	
+M:0001f07c:R	struct_field	`runtime_char` +0x00 `pos_x`（uint8，面向者的格欄座標）	0001f07c,0001f082,0001f084	agent	EBX 是面向者紀錄；減去目標 pos_x 後推給 abs 求 |dx|	
+M:0001f07f:R	struct_field	`runtime_char` +0x00 `pos_x`（uint8，目標的格欄座標）	0001f07f,0001f082	agent	ESI 是目標紀錄；作為 dx 的減數	
+M:0001f08f:R	struct_field	`runtime_char` +0x01 `pos_y`（uint8，面向者的格列座標）	0001f08f,0001f097,0001f099	agent	EBX 在 abs 呼叫後仍為面向者紀錄（callee 保存）；減去目標 pos_y 後推給 abs 求 |dy|	
+M:0001f093:R	struct_field	`runtime_char` +0x01 `pos_y`（uint8，目標的格列座標）	0001f093,0001f097	agent	ESI 是目標紀錄；作為 dy 的減數	
+M:0001f0a6:R	struct_field	`runtime_char` +0x00 `pos_x`（uint8，面向者的格欄座標）	0001f0a2-0001f0ae	agent	|dx| > |dy|（0x1F0A4 JLE 未成立）的水平路徑：與目標 pos_x 做無號擴展後的有號比較	
+M:0001f0a9:R	struct_field	`runtime_char` +0x00 `pos_x`（uint8，目標的格欄座標）	0001f0a9-0001f0ae	agent	水平路徑的比較對象	
+M:0001f0b0:W	struct_field	`runtime_char` +0x03 `sprite_state`[1]（uint8，朝向）	0001f0ac-0001f0b0	agent	面向者 pos_x > 目標 pos_x 時寫入，之後直接返回	
+I:0001f0b0:1	named_const	`runtime_char` +0x03 朝向值 1（朝左）；src/ 寫成字面值，沒有具名常數	0001f0ac-0001f0b0	agent	目標在左側（面向者 x 較大）時寫 1，與走步函式的方向碼 1（左）一致；方向列舉值	
+M:0001f0b8:W	struct_field	`runtime_char` +0x03 `sprite_state`[1]（uint8，朝向）	0001f0ae,0001f0b8	agent	面向者 pos_x ≤ 目標 pos_x 時（0x1F0AE JLE 跳來）寫入	
+I:0001f0b8:1	named_const	`runtime_char` +0x03 朝向值 3（朝右）；src/ 寫成字面值，沒有具名常數	0001f0ae,0001f0b8	agent	目標在右側或同欄時寫 3；方向列舉值	
+M:0001f0c0:R	struct_field	`runtime_char` +0x01 `pos_y`（uint8，面向者的格列座標）	0001f0a4,0001f0c0,0001f0c8	agent	|dx| ≤ |dy|（0x1F0A4 JLE 跳來）的垂直路徑；dx、dy 相等時也走這裡	
+M:0001f0c4:R	struct_field	`runtime_char` +0x01 `pos_y`（uint8，目標的格列座標）	0001f0c4,0001f0c8	agent	垂直路徑的比較對象	
+M:0001f0cc:W	struct_field	`runtime_char` +0x03 `sprite_state`[1]（uint8，朝向）	0001f0c8-0001f0cc	agent	面向者 pos_y > 目標 pos_y 時寫入	
+I:0001f0cc:1	named_const	`runtime_char` +0x03 朝向值 2（朝上）；src/ 寫成字面值，沒有具名常數	0001f0c8-0001f0cc	agent	目標在上方（面向者 y 較大）時寫 2；方向列舉值	
+M:0001f0d4:W	struct_field	`runtime_char` +0x03 `sprite_state`[1]（uint8，朝向）	0001f0ca,0001f0d4	agent	面向者 pos_y ≤ 目標 pos_y 時（0x1F0CA JLE 跳來）寫入	
+I:0001f0d4:1	named_const	`runtime_char` +0x03 朝向值 0（朝下）；src/ 寫成字面值，沒有具名常數	0001f0ca,0001f0d4	agent	目標在下方或同格時寫 0；方向列舉值，與走步函式的方向碼 0（下）一致	
