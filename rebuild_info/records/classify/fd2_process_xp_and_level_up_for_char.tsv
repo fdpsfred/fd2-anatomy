@@ -1,0 +1,97 @@
+key	class	target	basis	judge	note	range
+I:0001e2a3:1	plain_value	成長訊息起始行號 2（對話框第 2 行，0 起算）	0001e2a3,0001e451,0001e4cf	agent	EBP 初值 2，0x1E451 以第 4 個參數（訊息行號）傳給第一次 fd2_roll_stat_gain_and_show_message，之後以各次回傳值更新；第 0 行是 0x1E8 頁、第 1 行是 0x1E9 頁的文字；也在 0x1E3B4 乘 0x17C0 算學會法術訊息的輸出位址
+S:0001e2a8:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：戰場 `runtime_char` 陣列索引	0001e29c-0001e2a0,0001e2a8,0001e2ac-0001e2bc	agent	四個 PUSH 加 SUB ESP,0xC 後 ESP 為入口 −0x1C，[ESP+0x20] 即入口 +4；乘 0x50 加上 `data_fd2_battle_runtime_char_array_ptr` 得角色紀錄 ESI
+I:0001e2ae:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 2 把 idx 乘 4	0001e2ac-0001e2bc	agent	MOV EAX,EDX；SHL 2；ADD EDX；SHL 4 得 idx×5×16 = idx×0x50
+I:0001e2b3:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 4 把 idx×5 再乘 16	0001e2ac-0001e2bc	agent	同 0x1E2AE 的乘法分解
+M:0001e2be:R	struct_field	`runtime_char` +0x21（uint8，`status_flags_block`[0]，等級），元素為參數 1 所指的單位	0001e2be,0001e2ea,0001e2ef	agent	MOVZX 零擴展到 EAX，與等級上限 0x63（頭像 0x1E／0x1F）或 0x28 比較，等於上限時不處理
+M:0001e2c2:R	struct_field	`runtime_char` +0x07 `portrait_id`（uint8，頭像編號）	0001e2c2,0001e2c6,0001e2e0,0001e2e5	agent	MOVZX 到 EDX，與 0x1E、0x1F 比較選等級上限，並存到框架 −0x1C 供迴圈後段再比較
+S:0001e2c6:W	local_var	框架 −0x1C（int32）：單位的頭像編號（`portrait_id` 零擴展）	0001e2c6,0001e3f3,0001e3f9	agent	[ESP] 此時是入口 −0x1C；每次升級後在 0x1E3F3、0x1E3F9 讀回判斷是否為頭像 0x1E／0x1F
+I:0001e2c9:1	plain_value	與 0 比較：待給經驗值 `data_fd2_battle_pending_xp_credit` 是否為 0	0001e2c9,0001e2d0	agent	為 0 時經 0x1317D 的共用尾段（ADD ESP,0xC、POP 四個暫存器、RET）直接返回
+M:0001e2d6:R	struct_field	`runtime_char` +0x05 `flags`（uint8，單位旗標）	0001e2d6,0001e2da	agent	TEST 位元 0，已設定時經共用尾段 0x1317D 返回
+I:0001e2d6:1	named_const	`CHARFLAG_DEAD`（0x01，單位已陣亡）	0001e2d6,0001e2da	agent	TEST 的立即數本身是遮罩，與 src/ consts.h 的 `CHARFLAG_DEAD` 同值同義；設定時不處理經驗值
+I:0001e2e0:1	named_const	頭像編號 0x1E（等級上限 99 的角色之一）；src/ 寫成字面值 0x1E，沒有具名常數	0001e2e0,0001e2e3,0001e2ea	agent	頭像 0x1E 或 0x1F 時以 0x63 為等級上限，其他頭像以 0x28；遊戲 ID
+I:0001e2e5:1	named_const	頭像編號 0x1F（等級上限 99 的角色之一）；src/ 寫成字面值 0x1F，沒有具名常數	0001e2e5,0001e2e8,0001e2ea	agent	同 0x1E2E0；不等於 0x1F 時跳到 0x1E2EF 用 0x28；遊戲 ID
+I:0001e2ea:1	named_const	頭像 0x1E／0x1F 的等級上限 0x63（99）；src/ 寫成字面值 99，沒有具名常數	0001e2ea,0001e2ed,0001e2f2	agent	等級等於 99 時經 0x1317D 返回；遊戲規則數值
+I:0001e2ef:1	named_const	其他頭像的等級上限 0x28（40）；src/ 寫成字面值 0x28，沒有具名常數	0001e2ef,0001e2f2	agent	等級等於 0x28 時經 0x1317D 返回；本函式內的升級迴圈在等級 0x1E 就把剩餘經驗值歸零（0x1E4F6）；遊戲規則數值
+M:0001e2f8:R	struct_field	`runtime_char` +0x07 `portrait_id`（uint8，頭像編號）	0001e2f8,0001e2fc,0001e2fd	agent	MOVZX 後以第 1 個參數傳給 fd2_get_char_growth_entry（角色（頭像）編號，成長表索引）
+S:0001e305:W	local_var	框架 −0x14（指標）：該單位的 `character_growth` 成長表項目位址	0001e2fd,0001e305,0001e457,0001e46d,0001e487,0001e4a1,0001e4bb,0001e4d1	agent	ADD ESP,4 後 ESP 回到入口 −0x1C，[ESP+8] 即 −0x14；存 fd2_get_char_growth_entry 的回傳值，之後當五次能力成長的成長值配對基底與 +0xA 法術學習索引的基底
+M:0001e309:R	struct_field	`runtime_char` +0x3C `exp_carry`（uint8，累積到下一級的剩餘經驗值）	0001e309,0001e30d,0001e313,0001e315	agent	MOVZX 零擴展後加上 `data_fd2_battle_pending_xp_credit` 得本次可用經驗值總量
+S:0001e315:W	local_var	框架 −0x18（int32）：剩餘經驗值（待給經驗值 + `exp_carry`，每升一級減 100）	0001e315,0001e3ee,0001e40c,0001e414,0001e513	agent	[ESP+4] 此時是入口 −0x18；迴圈條件以有號 JL 與 100 比較，最後低 8 位元寫回 `exp_carry`
+M:0001e328:R	struct_field	`runtime_char` +0x07 `portrait_id`（uint8，頭像編號）	0001e328,0001e32c,0001e32d	agent	MOVZX 後以第 1 個參數傳給 fd2_dialog_open_speaker_portrait（DATO.DAT 肖像編號）
+I:0001e335:0	flag_value	真（1）：輸出字元時執行肖像眨眼動畫	0001e335,0001e357	agent	fd2_display_dialog_scene 第 9 個參數（肖像眨眼動畫旗標）
+I:0001e337:0	named_const	對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	0001e337,0001e357	agent	fd2_display_dialog_scene 第 8 個參數（每行文字的高度）；與 0x17C0 = 0x13 × 0x140 的行距一致
+I:0001e339:0	named_const	對話文字的背景填色調色盤索引 0x4A；src/ 寫成字面值 0x4A，沒有具名常數	0001e339,0001e357	agent	fd2_display_dialog_scene 第 7 個參數（字形背景的色盤索引）
+I:0001e33b:0	named_const	對話文字字形陰影的調色盤索引 0x4C；src/ 寫成字面值 0x4C，沒有具名常數	0001e33b,0001e357	agent	fd2_display_dialog_scene 第 6 個參數（字形陰影的色盤索引）
+I:0001e33d:0	named_const	對話文字字形本體的調色盤索引 0xCD；src/ 寫成字面值 0xCD，沒有具名常數	0001e33d,0001e357	agent	fd2_display_dialog_scene 第 5 個參數（字形本體的色盤索引）
+I:0001e342:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001e342,0001e357	agent	fd2_display_dialog_scene 第 4 個參數（輸出區的列距）；輸出目的是 VGA 畫面 0xA951F 起
+I:0001e347:0	named_const	右側肖像對話框文字區第 0 行的 VGA 畫面位址 0xA951F（0xA0000 + 第 119 列 × 0x140 + 第 95 欄）；src/ 寫成字面值 0xA951F，沒有具名常數	0001e347,0001e357	agent	fd2_display_dialog_scene 第 3 個參數（起始輸出位址）；0x951F = 119 × 0x140 + 0x5F；硬體畫面位址
+I:0001e34c:0	named_const	遊戲文字頁 0x1E8（獲得經驗值的訊息，數值取自 `data_fd2_dialog_last_action_value_param`）；src/ 寫成字面值 0x1E8，沒有具名常數	0001e319,0001e31e,0001e34c,0001e357	agent	fd2_display_dialog_scene 第 2 個參數（頁編號）；呼叫前 0x1E31E 把待給經驗值寫進 `data_fd2_dialog_last_action_value_param`
+I:0001e35f:0	plain_value	肖像畫格編號 0	0001e35f,0001e361	agent	fd2_paint_portrait_to_dialog_area 第 1 個參數（畫格編號），畫出第 0 格
+I:0001e36f:1	named_const	一筆法術學習表項目的（等級, 法術編號）配對數 6（項目 0xC byte ÷ 2）；src/ 寫成字面值 6，沒有具名常數	0001e36e,0001e36f,0001e372,0001e4ef,0001e4f1	agent	EBX 從 0 起逐一比對配對，到 6 時離開迴圈到 0x1E3DE；等於陣列長度的數
+M:0001e376:R	array_elem	fd2_get_spell_learning_entry 回傳的法術學習表項目中第 EBX 個配對的 +0（uint8，學會該法術的等級）	0001e4e5,0001e4ed,0001e374,0001e376,0001e37a,0001e37e,0001e380	agent	EDI 是法術學習表項目位址，[EDI+EBX*2] 是第 EBX 個 2 byte 配對的第 0 byte；與單位等級相等時授予該配對的法術
+M:0001e37a:R	struct_field	`runtime_char` +0x21（uint8，`status_flags_block`[0]，等級），元素為參數 1 所指的單位	0001e37a,0001e37e	agent	MOVZX 後與配對的等級比較；此時等級已在 0x1E440 加 1
+M:0001e384:R	array_elem	fd2_get_spell_learning_entry 回傳的法術學習表項目中第 EBX 個配對的 +1（uint8，該等級學會的法術編號）	0001e382,0001e384,0001e389,0001e395,0001e39a	agent	[EDI+EBX*2+1] 是配對的第 1 byte；以第 2 個參數（法術編號）傳給 fd2_grant_spell_to_char，並加 0x1B9 得法術名稱文字頁
+D:0001e389:1	named_const	遊戲文字中法術名稱的起始頁 0x1B9（法術編號 + 0x1B9 = 該法術名稱的文字頁）；src/ 寫成字面值 0x1B9，沒有具名常數	0001e389,0001e38f	agent	LEA 的位移不是欄位位移而是文字頁基底；結果寫入 `data_fd2_dialog_last_action_text_id_param`，供 0x1E3D4 顯示的 0x24B 頁訊息經控制碼 −4 插入法術名稱
+S:0001e396:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：戰場 `runtime_char` 陣列索引	0001e395,0001e396,0001e39a	agent	PUSH EAX 後 ESP 為入口 −0x20，[ESP+0x24] 即入口 +4；以第 1 個參數傳給 fd2_grant_spell_to_char（runtime_char 陣列索引）
+I:0001e3a2:0	flag_value	真（1）：輸出字元時執行肖像眨眼動畫	0001e3a2,0001e3d4	agent	fd2_display_dialog_scene 第 9 個參數（肖像眨眼動畫旗標）
+I:0001e3a4:0	named_const	對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	0001e3a4,0001e3d4	agent	fd2_display_dialog_scene 第 8 個參數（每行文字的高度）
+I:0001e3a6:0	named_const	對話文字的背景填色調色盤索引 0x4A；src/ 寫成字面值 0x4A，沒有具名常數	0001e3a6,0001e3d4	agent	fd2_display_dialog_scene 第 7 個參數（字形背景的色盤索引）
+I:0001e3a8:0	named_const	對話文字字形陰影的調色盤索引 0x4C；src/ 寫成字面值 0x4C，沒有具名常數	0001e3a8,0001e3d4	agent	fd2_display_dialog_scene 第 6 個參數（字形陰影的色盤索引）
+I:0001e3aa:0	named_const	對話文字字形本體的調色盤索引 0xCD；src/ 寫成字面值 0xCD，沒有具名常數	0001e3aa,0001e3d4	agent	fd2_display_dialog_scene 第 5 個參數（字形本體的色盤索引）
+I:0001e3af:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001e3af,0001e3d4	agent	fd2_display_dialog_scene 第 4 個參數（輸出區的列距）
+I:0001e3b6:1	stride_part	行號乘每行 0x17C0 byte（0x13 列 × 0x140）的第 1 步：SHL 2	0001e3b4-0001e3c3	agent	MOV EAX,EBP；SHL 2；SUB EBP；SHL 5；SUB EBP；SHL 6 得 ((E×4−E)×32−E)×64 = E×0x17C0，是一行文字的位元組距離；EBP 是目前的訊息行號
+I:0001e3bb:1	stride_part	行號乘每行 0x17C0 byte 的第 2 步：SHL 5	0001e3b4-0001e3c3	agent	同 0x1E3B6 的乘法分解（3E×32−E = 95E）
+I:0001e3c0:1	stride_part	行號乘每行 0x17C0 byte 的第 3 步：SHL 6	0001e3b4-0001e3c3	agent	同 0x1E3B6 的乘法分解（95E×64 = 0x17C0×E）
+I:0001e3c3:1	named_const	右側肖像對話框文字區第 0 行的 VGA 畫面位址 0xA951F（0xA0000 + 第 119 列 × 0x140 + 第 95 欄）；src/ 寫成字面值 0xA951F，沒有具名常數	0001e3c3,0001e3c8,0001e3d4	agent	加上行號 × 0x17C0 後以第 3 個參數（起始輸出位址）傳給 fd2_display_dialog_scene；硬體畫面位址
+I:0001e3c9:0	named_const	遊戲文字頁 0x24B（學會法術的訊息，法術名稱取自 `data_fd2_dialog_last_action_text_id_param`）；src/ 寫成字面值 0x24B，沒有具名常數	0001e38f,0001e3c9,0001e3d4	agent	fd2_display_dialog_scene 第 2 個參數（頁編號）；顯示後行號 EBP 不變
+S:0001e3de:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：戰場 `runtime_char` 陣列索引	0001e3de,0001e3e2	agent	此處 ESP 為入口 −0x1C（0x1E3D9 ADD ESP,0x24 清除後；從 0x1E372、0x1E4DE 進入時亦同），[ESP+0x20] 即入口 +4；以第 1 個參數傳給 fd2_recalculate_combat_stats
+M:0001e3ea:R	struct_field	`runtime_char` +0x21（uint8，`status_flags_block`[0]，等級），元素為參數 1 所指的單位	0001e3ea,0001e403,0001e4f6	agent	重算能力後讀升級後的等級，頭像 0x1E／0x1F 時與 0x63 比較，否則與 0x1E 比較，相等時剩餘經驗值歸零
+I:0001e3ee:1	named_const	每升一級所需的經驗值 0x64（100）；src/ 寫成字面值 100，沒有具名常數	0001e3ee,0001e414,0001e419	agent	剩餘經驗值減 100；與 0x1E414 的升級門檻同值；遊戲規則數值
+S:0001e3ee:R	local_var	框架 −0x18（int32）：剩餘經驗值	0001e3e7,0001e3ee	agent	ADD ESP,4 後 ESP 為入口 −0x1C，[ESP+4] 即 −0x18；SUB 的讀取
+S:0001e3ee:W	local_var	框架 −0x18（int32）：剩餘經驗值	0001e3ee	agent	SUB 的寫回：剩餘經驗值 −= 100
+I:0001e3f3:1	named_const	頭像編號 0x1E（等級上限 99 的角色之一）；src/ 寫成字面值 0x1E，沒有具名常數	0001e3f3,0001e3f7,0001e403	agent	頭像 0x1E 或 0x1F 時以等級 99 判斷是否歸零剩餘經驗值；遊戲 ID
+S:0001e3f3:R	local_var	框架 −0x1C（int32）：單位的頭像編號	0001e3f3	agent	[ESP] 此時是入口 −0x1C，讀 0x1E2C6 存的頭像編號
+I:0001e3f9:1	named_const	頭像編號 0x1F（等級上限 99 的角色之一）；src/ 寫成字面值 0x1F，沒有具名常數	0001e3f9,0001e3fd	agent	不等於 0x1F 時跳到 0x1E4F6 以等級 0x1E 判斷；遊戲 ID
+S:0001e3f9:R	local_var	框架 −0x1C（int32）：單位的頭像編號	0001e3f9	agent	同 0x1E3F3
+I:0001e403:1	named_const	頭像 0x1E／0x1F 的等級上限 0x63（99）；src/ 寫成字面值 99，沒有具名常數	0001e403,0001e406,0001e40c	agent	升級後等級等於 99 時剩餘經驗值歸零；不等於 99 時跳到 0x1E4F6，同樣以等級 0x1E 判斷；遊戲規則數值
+I:0001e40c:1	plain_value	0：剩餘經驗值歸零	0001e40c	agent	到達等級 99（頭像 0x1E／0x1F）或等級 0x1E 時丟棄剩餘經驗值，迴圈結束後 `exp_carry` 寫成 0
+S:0001e40c:W	local_var	框架 −0x18（int32）：剩餘經驗值	0001e40c	agent	[ESP+4] 此時是入口 −0x18；從 0x1E406 下方與 0x1E4FF 兩處進入，ESP 都是入口 −0x1C
+I:0001e414:1	named_const	每升一級所需的經驗值 0x64（100）；src/ 寫成字面值 100，沒有具名常數	0001e414,0001e419	agent	剩餘經驗值有號小於 100 時跳到 0x1E504 結束；遊戲規則數值
+S:0001e414:R	local_var	框架 −0x18（int32）：剩餘經驗值	0001e369,0001e414,0001e4f9	agent	從 0x1E369、0x1E40C 下方與 0x1E4F9 進入，ESP 都是入口 −0x1C，[ESP+4] 即 −0x18
+I:0001e424:0	flag_value	真（1）：輸出字元時執行肖像眨眼動畫	0001e424,0001e449	agent	fd2_display_dialog_scene 第 9 個參數（肖像眨眼動畫旗標）
+I:0001e426:0	named_const	對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	0001e426,0001e449	agent	fd2_display_dialog_scene 第 8 個參數（每行文字的高度）
+I:0001e428:0	named_const	對話文字的背景填色調色盤索引 0x4A；src/ 寫成字面值 0x4A，沒有具名常數	0001e428,0001e449	agent	fd2_display_dialog_scene 第 7 個參數（字形背景的色盤索引）
+I:0001e42a:0	named_const	對話文字字形陰影的調色盤索引 0x4C；src/ 寫成字面值 0x4C，沒有具名常數	0001e42a,0001e449	agent	fd2_display_dialog_scene 第 6 個參數（字形陰影的色盤索引）
+I:0001e42c:0	named_const	對話文字字形本體的調色盤索引 0xCD；src/ 寫成字面值 0xCD，沒有具名常數	0001e42c,0001e449	agent	fd2_display_dialog_scene 第 5 個參數（字形本體的色盤索引）
+I:0001e431:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001e431,0001e449	agent	fd2_display_dialog_scene 第 4 個參數（輸出區的列距）
+I:0001e436:0	named_const	右側肖像對話框文字區第 1 行的 VGA 畫面位址 0xAACDF（0xA951F + 0x17C0）；src/ 寫成字面值 0xAACDF，沒有具名常數	0001e436,0001e449	agent	fd2_display_dialog_scene 第 3 個參數（起始輸出位址）；比第 0 行多一行的 0x17C0；硬體畫面位址
+I:0001e43b:0	named_const	遊戲文字頁 0x1E9（升級訊息）；src/ 寫成字面值 0x1E9，沒有具名常數	0001e43b,0001e449	agent	fd2_display_dialog_scene 第 2 個參數（頁編號）；每升一級顯示一次
+M:0001e440:R	struct_field	`runtime_char` +0x21（uint8，`status_flags_block`[0]，等級），元素為參數 1 所指的單位	0001e440	agent	INC byte 的讀取，夾在 fd2_display_dialog_scene 的參數 PUSH 之間
+M:0001e440:W	struct_field	`runtime_char` +0x21（uint8，`status_flags_block`[0]，等級），元素為參數 1 所指的單位	0001e440	agent	INC byte 的寫回：等級加 1（8 位元，不檢查溢位）
+I:0001e452:0	named_const	遊戲文字頁 0x1EA（AP 成長訊息）；src/ 寫成字面值 0x1EA，沒有具名常數	0001e452,0001e45f	agent	fd2_roll_stat_gain_and_show_message 第 3 個參數（成長訊息的文字頁編號），配合 +0x37 AP 基值與成長配對 +0
+S:0001e457:R	local_var	框架 −0x14（指標）：`character_growth` 成長表項目位址	0001e451,0001e452,0001e457,0001e45f	agent	PUSH EBP、PUSH 0x1EA 後 ESP 為入口 −0x24，[ESP+0x10] 即 −0x14；原樣以第 2 個參數（成長值配對指標，`character_growth` +0）傳給 fd2_roll_stat_gain_and_show_message
+D:0001e45b:1	field_offset	`runtime_char` +0x37（int16，`combat_aux_block`[0x10]）：未含裝備的 AP 基值的欄位位址	0001e45b,0001e45e,0001e45f	agent	ESI+0x37 以第 1 個參數（要加上成長量的 int16 能力值指標）傳給 fd2_roll_stat_gain_and_show_message
+I:0001e468:0	named_const	遊戲文字頁 0x1EB（DP 成長訊息）；src/ 寫成字面值 0x1EB，沒有具名常數	0001e468,0001e479	agent	fd2_roll_stat_gain_and_show_message 第 3 個參數（成長訊息的文字頁編號），配合 +0x39 DP 基值與成長配對 +2
+S:0001e46d:R	local_var	框架 −0x14（指標）：`character_growth` 成長表項目位址	0001e467,0001e468,0001e46d	agent	PUSH EAX、PUSH 0x1EB 後 ESP 為入口 −0x24，[ESP+0x10] 即 −0x14
+I:0001e471:1	field_offset	`character_growth` +2：第 2 項能力（DP）的成長值配對位移	0001e46d,0001e471,0001e474,0001e479	agent	成長表項目位址加 2 後以第 2 個參數（成長值配對指標）傳給 fd2_roll_stat_gain_and_show_message
+D:0001e475:1	field_offset	`runtime_char` +0x39（int16，`combat_aux_block`[0x12]）：未含裝備的 DP 基值的欄位位址	0001e475,0001e478,0001e479	agent	ESI+0x39 以第 1 個參數（int16 能力值指標）傳給 fd2_roll_stat_gain_and_show_message
+I:0001e482:0	named_const	遊戲文字頁 0x1EC（DX 成長訊息）；src/ 寫成字面值 0x1EC，沒有具名常數	0001e482,0001e493	agent	fd2_roll_stat_gain_and_show_message 第 3 個參數（成長訊息的文字頁編號），配合 +0x3E DX 基值與成長配對 +4
+S:0001e487:R	local_var	框架 −0x14（指標）：`character_growth` 成長表項目位址	0001e481,0001e482,0001e487	agent	PUSH EAX、PUSH 0x1EC 後 ESP 為入口 −0x24，[ESP+0x10] 即 −0x14
+I:0001e48b:1	field_offset	`character_growth` +4：第 3 項能力（DX）的成長值配對位移	0001e487,0001e48b,0001e48e,0001e493	agent	成長表項目位址加 4 後以第 2 個參數（成長值配對指標）傳給 fd2_roll_stat_gain_and_show_message
+D:0001e48f:1	field_offset	`runtime_char` +0x3E（int16，`ai_target_and_dx_block`[1..2]）：未含裝備的 DX 基值的欄位位址	0001e48f,0001e492,0001e493	agent	ESI+0x3E 以第 1 個參數（int16 能力值指標）傳給 fd2_roll_stat_gain_and_show_message
+I:0001e49c:0	named_const	遊戲文字頁 0x1ED（HP 成長訊息）；src/ 寫成字面值 0x1ED，沒有具名常數	0001e49c,0001e4ad	agent	fd2_roll_stat_gain_and_show_message 第 3 個參數（成長訊息的文字頁編號），配合 +0x42 `hp_max` 與成長配對 +6
+S:0001e4a1:R	local_var	框架 −0x14（指標）：`character_growth` 成長表項目位址	0001e49b,0001e49c,0001e4a1	agent	PUSH EAX、PUSH 0x1ED 後 ESP 為入口 −0x24，[ESP+0x10] 即 −0x14
+I:0001e4a5:1	field_offset	`character_growth` +6：第 4 項能力（HP 上限）的成長值配對位移	0001e4a1,0001e4a5,0001e4a8,0001e4ad	agent	成長表項目位址加 6 後以第 2 個參數（成長值配對指標）傳給 fd2_roll_stat_gain_and_show_message
+D:0001e4a9:1	field_offset	`runtime_char` +0x42 `hp_max`（uint16，HP 上限）的欄位位址	0001e4a9,0001e4ac,0001e4ad	agent	ESI+0x42 以第 1 個參數（int16 能力值指標）傳給 fd2_roll_stat_gain_and_show_message；只加上限，`hp_current` 不變
+I:0001e4b6:0	named_const	遊戲文字頁 0x1EE（MP 成長訊息）；src/ 寫成字面值 0x1EE，沒有具名常數	0001e4b6,0001e4c7	agent	fd2_roll_stat_gain_and_show_message 第 3 個參數（成長訊息的文字頁編號），配合 +0x46 `mp_max` 與成長配對 +8
+S:0001e4bb:R	local_var	框架 −0x14（指標）：`character_growth` 成長表項目位址	0001e4b5,0001e4b6,0001e4bb	agent	PUSH EAX、PUSH 0x1EE 後 ESP 為入口 −0x24，[ESP+0x10] 即 −0x14
+I:0001e4bf:1	field_offset	`character_growth` +8：第 5 項能力（MP 上限）的成長值配對位移	0001e4bb,0001e4bf,0001e4c2,0001e4c7	agent	成長表項目位址加 8 後以第 2 個參數（成長值配對指標）傳給 fd2_roll_stat_gain_and_show_message
+D:0001e4c3:1	field_offset	`runtime_char` +0x46 `mp_max`（uint16，MP 上限）的欄位位址	0001e4c3,0001e4c6,0001e4c7	agent	ESI+0x46 以第 1 個參數（int16 能力值指標）傳給 fd2_roll_stat_gain_and_show_message；回傳的行號在 0x1E4CF 存回 EBP
+S:0001e4d1:R	local_var	框架 −0x14（指標）：`character_growth` 成長表項目位址	0001e4cc,0001e4d1,0001e4d5	agent	ADD ESP,0x10 後 ESP 為入口 −0x1C，[ESP+8] 即 −0x14；當 +0xA 的基底
+M:0001e4d5:R	struct_field	`character_growth` +0xA `spell_learning_idx`（uint8，法術學習表索引，0xFF 表示沒有）	0001e4d5,0001e4d9,0001e4de,0001e4e4,0001e4e5	agent	等於 0xFF 時跳到 0x1E3DE 不學法術；否則以第 1 個參數傳給 fd2_get_spell_learning_entry
+I:0001e4d9:1	named_const	`spell_learning_idx` 的哨兵值 0xFF（沒有可學的法術）；src/ 寫成字面值 0xFF，沒有具名常數	0001e4d9,0001e4de	agent	哨兵值；與 types.h `character_growth` 的欄位註解「0xFF=none」一致
+I:0001e4f6:1	named_const	本函式一次處理的等級上限 0x1E（30）：升級後等級等於 30 時丟棄剩餘經驗值；src/ 寫成字面值 0x1E，沒有具名常數	0001e3fd,0001e406,0001e4f6,0001e4f9,0001e4ff	agent	不論頭像（頭像 0x1E／0x1F 而等級不是 99 時也從 0x1E406 到這裡），等級等於 0x1E 就跳到 0x1E40C 把剩餘經驗值歸零；遊戲規則數值
+I:0001e504:0	plain_value	等待的最多 BIOS tick 數，值 0xB（11）	0001e504,0001e506	agent	fd2_wait_ticks_or_keypress_with_palette 第 1 個參數（最多等待的 BIOS tick 數）；訊息顯示完畢後的停留時間
+S:0001e513:R	local_var	框架 −0x18（int32）：剩餘經驗值	0001e50b,0001e513,0001e517	agent	ADD ESP,4 後 ESP 為入口 −0x1C，[ESP+4] 即 −0x18；MOV AL 取低 8 位元
+M:0001e517:W	struct_field	`runtime_char` +0x3C `exp_carry`（uint8，累積到下一級的剩餘經驗值）	0001e513,0001e517	agent	寫入剩餘經驗值的低 8 位元（升級迴圈結束時小於 100，或歸零後的 0）
+I:0001e51a:1	plain_value	0：清除待給經驗值 `data_fd2_battle_pending_xp_credit`	0001e51a,0001e524	agent	處理完畢後歸零，再經 0x1317D 的共用尾段返回
