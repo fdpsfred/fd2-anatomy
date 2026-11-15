@@ -83,7 +83,7 @@ I:0001a5d9:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，
 I:0001a5e6:0	named_const	UI 精靈表中我方回合旗幟的精靈索引 0x50；src/ 寫成字面值 0x50，沒有具名常數	0001a5e6,0001a5e8	agent	fd2_animate_phase_banner_slide_out 第 1 個參數	
 I:0001a5f0:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	0001a5f0	agent	回合數動畫期間關閉游標疊圖，0x1A79F 再設回 1	
 I:0001a5ff:0	flag_value	fd2_composite_battle_frame 的第 1 個參數：布林旗標假（0），要推進調色盤循環動畫	0001a5ff,0001a601	agent	同 0x1A4BB	
-I:0001a609:0	named_const	fd2_set_bgm_track_with_fade 第 2 個參數：AIL 樂曲播放次數 0（無限循環）；src/ 寫成字面值 0，沒有具名常數	0001a609,0001a618	agent	第 1 個參數是本章我方回合樂曲	
+I:0001a609:0	named_const	fd2_set_bgm_track_with_fade 第 2 個參數：AIL 樂曲播放次數 0（無限循環）；src/ 寫成字面值 0，沒有具名常數	0001a609,0001a617,0001a618	agent	本值在 0x1A609 先推入，是第 2 個參數；第 1 個參數是 0x1A617 後推入的本章我方回合樂曲	
 M:0001a610:R	array_elem	`data_fd2_audio_per_chapter_player_turn_bgm_track`（0x51E63）第 `data_fd2_chapter_current_chapter_id` 項：我方回合的 BGM 樂曲編號	0001a60b-0001a618	agent	零延伸後當 fd2_set_bgm_track_with_fade 第 1 個參數	
 I:0001a624:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001a624,0001a62f	agent	fd2_cleanup_dialog_sprite_buffer 第 3 個參數；第 1 個參數是 EBX，即 0x1A65D 保存的 fd2_alloc_and_blit_indexed_sprite_chunk 回傳的備份緩衝區	
 I:0001a629:0	named_const	VGA 模式 13h 畫面記憶體線性位址 0xA0000	0001a629,0001a62f	agent	fd2_cleanup_dialog_sprite_buffer 第 2 個參數	
