@@ -1,0 +1,6 @@
+key	class	target	basis	judge	note	range
+S:00016867:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：精靈表的起點位址	00016861,00016866,00016867,0001686f,00016877	agent	__CHK 以 RET 4 取走 PUSH 0x14 的參數、PUSH EBX 後 ESP 為入口 −4，[ESP+0x10] 即入口 +0xC；載入 EDX 後當位移表的基底，再加上讀出的位移成為精靈位址	
+S:0001686b:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：精靈表中的精靈索引	00016866,0001686b,0001686f	agent	ESP 為入口 −4，[ESP+0x14] 即入口 +0x10；載入 EAX 後以倍率 4 當精靈表 +0x6 起位移表的索引	
+M:0001686f:R	array_elem	參數 3 指向的精靈表 +0x6 起每項 4 byte 的位移表中第「參數 4」項（32 位元，從精靈表起點到該精靈表頭的 byte 位移）	00016867,0001686b,0001686f,00016877,0001687c	agent	讀 [EDX+EAX*4+0x6]：EDX 是精靈表起點、EAX 是索引，每項 4 byte；讀出的值以 ADD 加回精靈表起點，得到的精靈位址以第 2 個參數傳給 fd2_blit_sprite_raw_with_header（該函式紀錄中第 2 個參數是精靈資料起點，+0 寬度、+2 高度、+4 起像素）；不檢查索引範圍	
+S:00016873:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目的區每列的間隔 byte 數	00016866,00016873,0001687c	agent	ESP 為入口 −4，[ESP+0xC] 即入口 +8；原樣推入成為 fd2_blit_sprite_raw_with_header 的第 3 個參數（該函式紀錄中為目的區列距）	
+S:00016878:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：目的區第 0 列的起點位址	00016866,00016873,00016877,00016878,0001687c	agent	PUSH EBX 與兩次 PUSH 後 ESP 為入口 −0xC，[ESP+0x10] 即入口 +4；原樣推入成為 fd2_blit_sprite_raw_with_header 的第 1 個參數（該函式紀錄中為目的區第 0 列起點）	
