@@ -1,0 +1,9 @@
+key	class	target	basis	judge	note	range
+I:00021ae3:0	plain_value	播放次數 1	00021ae3,00021aed	agent	最先推入，成為 fd2_play_sfx_with_handle 的第 3 個參數（依其紀錄是播放次數，原樣交給 AIL_set_sample_loop_count）
+I:00021ae5:0	named_const	0x53B13 音效庫中的音效索引 0xB	00021ae5,00021ae7,00021aed	agent	成為 fd2_play_sfx_with_handle 的第 2 個參數（音效索引），第 1 個參數是 0x53B13 的音效庫指標；指定音效庫中哪一個樣本的遊戲資源編號
+I:00021af5:0	plain_value	每畫格的圓半徑增量 2	00021af5,00021af9	agent	先推入，成為 fd2_play_variant_b_slide_pre_effect 的第 2 個參數（依其紀錄是第一階段每畫格加到半徑上的增量）；本法術專用的動畫尺寸字面值
+I:00021af7:0	plain_value	第 0 畫格的圓半徑 1	00021af7,00021af9	agent	後推入，成為 fd2_play_variant_b_slide_pre_effect 的第 1 個參數（依其紀錄是第一階段第 0 畫格的圓半徑）；本法術專用的動畫尺寸字面值
+S:00021b01:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標角色 runtime_char 索引 byte 陣列的位址	00021ad9,00021ade,00021afe,00021b01,00021b0f	agent	__CHK 以 RET 4 清掉 PUSH 0x14、ADD ESP,0x8 清掉前一次呼叫的參數後 ESP 回到入口，[ESP+0xC] 即入口 +0xC；最先推入，成為 fd2_execute_variant_b_heal_cast 的第 4 個參數（依其紀錄是被治療角色 runtime_char 索引 byte 陣列的位址）
+S:00021b05:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目標數	00021b01,00021b05,00021b0f	agent	前一次推入後 ESP 為入口 −4，+0xC 得入口 +8；成為 fd2_execute_variant_b_heal_cast 的第 3 個參數（目標數）
+I:00021b09:0	named_const	法術編號 0xD（治療術，識別字 HEAL 的法術編號）	00021b09,00021b0f	agent	成為 fd2_execute_variant_b_heal_cast 的第 2 個參數（法術編號）；遊戲法術 ID
+S:00021b0b:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的角色索引	00021b01,00021b05,00021b09,00021b0b,00021b0f,00021bcb,0002214e,00022185	agent	三次推入後 ESP 為入口 −0xC，+0x10 得入口 +4；成為 fd2_execute_variant_b_heal_cast 的第 1 個參數（施法者的 runtime_char 索引）。這條指令也是 fd2_cast_spell_0e/0f/10_variant_b 的共用尾段，三者都在推入三個值、ESP 為各自入口 −0xC 時 JMP 進來，讀到的同樣是各自入口 +4 的施法者索引
