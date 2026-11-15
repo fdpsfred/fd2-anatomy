@@ -1,0 +1,29 @@
+key	class	target	basis	judge	note	range
+S:00019576:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：DATO.DAT 肖像編號	00019575,00019576	agent	PUSH EBX 後 [ESP+8] 即入口 +4；存 EBX	
+I:0001957a:0	named_const	320×200 畫面的 byte 數 0xFA00	0001957a,0001957f,00019587	agent	malloc 大小，結果寫入 0x53C5B（滑入動畫的工作區）	
+I:0001958c:0	named_const	320×200 畫面的 byte 數 0xFA00	0001958c,00019591,00019599	agent	malloc 大小，結果寫入 0x53C5F（背景快照）	
+I:0001959e:0	named_const	320×200 畫面的 byte 數 0xFA00	0001959e,000195a3,000195ab	agent	malloc 大小，結果寫入 0x53C63（合成目標）	
+I:000195b0:0	named_const	320×200 畫面的 byte 數 0xFA00	000195b0,000195c0	agent	memmove(0x373C4) 第 3 個參數：把整個畫面複製到背景快照	
+I:000195b5:0	named_const	VGA 模式 13h 畫面記憶體線性位址 0xA0000	000195b5,000195c0	agent	memmove 第 2 個參數（來源）	
+I:000195c8:0	named_const	320×200 畫面的 byte 數 0xFA00	000195c8,000195d9	agent	memmove 第 3 個參數：背景快照再複製到合成目標	
+I:000195e1:0	named_const	對話框外框的完整高度 5 格	000195e1,000195f4	agent	fd2_assemble_dialog_frame_layered 第 6 個參數	
+I:000195e3:0	named_const	對話框外框的完整寬度 0x13 格	000195e3,000195f4	agent	fd2_assemble_dialog_frame_layered 第 5 個參數	
+I:000195e5:0	named_const	下方對話框的外框列號 0x70	000195e5,000195f4	agent	fd2_assemble_dialog_frame_layered 第 4 個參數	
+I:000195e7:0	plain_value	對話框外框左上角的畫面 x 5	000195e7,000195f4	agent	fd2_assemble_dialog_frame_layered 第 3 個參數	
+I:000195e9:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	000195e9,000195f4	agent	fd2_assemble_dialog_frame_layered 第 2 個參數；第 1 個參數是 0x53C63 的合成目標	
+I:000195fc:1	named_const	DATO.DAT 肖像編號 0x80（固定位置的特殊肖像之一）	000195fc,00019602,00019604	agent	遊戲資源 ID；選用肖像位置 0x10BB	
+I:00019604:1	named_const	`data_fd2_dialog_active_portrait_blit_offset` 的肖像位置值（相對畫面左上角的 byte 位移） 0x10BB（肖像 0x80 的位置）	00019604	agent	寫入 0x53C67	
+I:00019610:1	named_const	DATO.DAT 肖像編號 0x81	00019610,00019616,00019618	agent	選用肖像位置 0x6AB	
+I:00019618:1	named_const	`data_fd2_dialog_active_portrait_blit_offset` 的肖像位置值（相對畫面左上角的 byte 位移） 0x6AB（肖像 0x81 的位置）	00019618	agent	寫入 0x53C67	
+I:00019624:1	named_const	DATO.DAT 肖像編號 0x82	00019624,0001962a,0001962c	agent	選用肖像位置 0xF63	
+I:0001962c:1	named_const	`data_fd2_dialog_active_portrait_blit_offset` 的肖像位置值（相對畫面左上角的 byte 位移） 0xF63（肖像 0x82 的位置）	0001962c	agent	寫入 0x53C67	
+I:00019638:1	named_const	DATO.DAT 肖像編號 0x83	00019638,0001963e,00019640	agent	選用肖像位置 0x576	
+I:00019640:1	named_const	`data_fd2_dialog_active_portrait_blit_offset` 的肖像位置值（相對畫面左上角的 byte 位移） 0x576（肖像 0x83 的位置）	00019640	agent	寫入 0x53C67	
+I:0001964c:1	named_const	DATO.DAT 肖像編號 0x84	0001964c,00019652,00019654	agent	選用肖像位置 0xE3C	
+I:00019654:1	named_const	`data_fd2_dialog_active_portrait_blit_offset` 的肖像位置值（相對畫面左上角的 byte 位移） 0xE3C（肖像 0x84 的位置）	00019654	agent	寫入 0x53C67	
+I:00019660:1	named_const	`data_fd2_dialog_active_portrait_blit_offset` 的肖像位置值（相對畫面左上角的 byte 位移） 0x9017（畫面下方的肖像，其他肖像編號的預設）	00019660	agent	與 fd2_display_dialog_scene 的下方肖像位置相同	
+M:00019683:R	struct_field	`data_fd2_portrait_sprite_buf_ptr` 肖像資源 +0x00 byte：肖像精靈相對資源起點的位移	00019676,0001967e,00019683,00019686,0001968d	agent	加上資源起點得精靈標頭，當 fd2_dialog_sprite_blit_mirrored 第 2 個參數	
+I:00019688:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	00019688,0001969a	agent	fd2_dialog_sprite_blit_mirrored 第 3 個參數；第 1 個參數是合成目標 + 肖像位置	
+I:000196a2:1	plain_value	滑入動畫的起始畫格 5（共 6 格，倒數到 0）	000196a2,000196c4,000196c5,000196c7	agent	EBX 從 5 遞減到 0	
+I:000196b5:2	plain_value	每畫格面板位移 0xD 列	000196b5,000196b8,000196bb	agent	面板起始列 = 畫格 × 0xD + 0x70	
+I:000196b8:1	named_const	下方對話框的外框列號 0x70（面板最終停駐列）	000196b8,000196bb,000196bc	agent	fd2_slide_panel_down_step 第 1 個參數；第 2、3 個參數是 0x53C5B 與 0x53C63	

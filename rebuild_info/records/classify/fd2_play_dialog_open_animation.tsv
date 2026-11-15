@@ -1,0 +1,98 @@
+key	class	target	basis	judge	note	range
+I:000165b9:1	plain_value	與 0 比較（對話框起始列為 0 表示依目前肖像位置決定）	000165b9,000165be	agent	0 時跳到 0x166A1 依 0x53C67 選預設列	
+S:000165b9:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：對話框外框的目的列號，0 表示依肖像位置選預設	000165b6-000165b9	agent	三個 PUSH 後 ESP 為入口 −0xC，+0x18 得 +0xC	
+I:000165c4:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	000165c4,000165d6	agent	移動游標期間關閉游標疊圖	
+S:000165ce:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：說話者所在格的 world Y	000165ce,000165d6	agent	ESP 為入口 −0xC，+0x14 得 +8；成為 fd2_pan_cursor_to_tile_animated 的第 2 個參數	
+S:000165d2:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：說話者所在格的 world X	000165d2,000165d6	agent	前一個 PUSH 後 ESP 為入口 −0x10，+0x14 得 +4；成為 fd2_pan_cursor_to_tile_animated 的第 1 個參數	
+I:000165de:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 1（只在游標格畫 sprite 0）；src/ 寫成字面值 1	000165de	agent	移動完游標後恢復	
+I:000165e8:2	named_const	戰場圖塊邊長 0x18（24 像素）：把游標的視窗欄換成像素；src/ 寫成字面值 0x18，沒有具名常數	000165e8,000165ef	agent	0x53AB9 游標畫面欄 ×0x18	
+I:000165ef:1	named_const	戰場視窗在畫面上的 4 像素偏移（視窗起點 0xA0504 的第 4 欄）	000165ef,000165f2	agent	得游標在畫面上的像素 x	
+S:000165f2:W	stack_param	第 1 個堆疊參數槽（入口 ESP +4）重用為游標的畫面像素 x（src/ 的 cursor_x_pixel）	000165f2	agent	ESP 為入口 −0xC，+0x10 得 +4；參數 1 在 0x165D2 用完後覆寫	
+I:000165f6:2	named_const	戰場圖塊邊長 0x18（24 像素）：把游標的視窗列換成像素；src/ 寫成字面值 0x18，沒有具名常數	000165f6,000165fd	agent	0x53ABD 游標畫面列 ×0x18	
+I:000165fd:1	named_const	戰場視窗在畫面上的 4 像素偏移（視窗起點 0xA0504 的第 4 列）	000165fd,00016600	agent	得游標在畫面上的像素 y	
+S:00016600:W	stack_param	第 2 個堆疊參數槽（入口 ESP +8）重用為游標的畫面像素 y（src/ 的 cursor_y_pixel）	00016600	agent	ESP 為入口 −0xC，+0x14 得 +8；參數 2 在 0x165CE 用完後覆寫	
+S:0001661a:R	stack_param	參數 1 槽（入口 ESP +4）：游標的畫面像素 x	0001661a,0001661e	agent	ESP 為入口 −0xC，+0x10 得 +4	
+I:0001661e:1	plain_value	對話框外框左上角的畫面 x 5	0001661e,00016621,00016629	agent	精靈從游標 x 線性移向 x=5：x = 游標x −（游標x − 5）× 步 ÷ 步數	
+I:00016626:1	compiler_idiom	IDIV 前的 SAR 31 符號擴展	00016624-00016629	agent	CDQ 的等價寫法	
+S:0001662b:R	stack_param	參數 1 槽（入口 ESP +4）：游標的畫面像素 x	0001662b,0001662f	agent	ESP 為入口 −0xC，+0x10 得 +4；減去位移得本步的 x（EBX）	
+S:00016631:R	stack_param	參數 2 槽（入口 ESP +8）：游標的畫面像素 y	00016631,00016635	agent	ESP 為入口 −0xC，+0x14 得 +8	
+S:00016635:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：對話框外框的目的列號	00016635,00016639,00016641	agent	ESP 為入口 −0xC，+0x18 得 +0xC；y = 游標y −（游標y − 列號）× 步 ÷ 步數	
+I:0001663e:1	compiler_idiom	IDIV 前的 SAR 31 符號擴展	0001663c-00016641	agent	CDQ 的等價寫法	
+S:00016643:R	stack_param	參數 2 槽（入口 ESP +8）：游標的畫面像素 y	00016643,00016647	agent	ESP 為入口 −0xC，+0x14 得 +8；減去位移得本步的 y（ECX）	
+M:0001664f:R	array_elem	`data_fd2_ui_anim_sprite_sheet_ptr` 精靈表 +0x06 起位移表的第 0 項（以 int16 讀取）：精靈 0 相對精靈表起點的位移	00016649,0001664f,00016653,00016661	agent	加上精靈表起點得精靈 0 的位址，當 fd2_blit_indexed_sprite_with_alloc 第 1 個參數	
+I:00016657:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	00016657,00016662	agent	fd2_blit_indexed_sprite_with_alloc 第 3 個參數；第 4、5 個參數是本步的 x、y	
+I:0001665c:0	named_const	VGA 模式 13h 畫面記憶體線性位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	0001665c,00016662	agent	fd2_blit_indexed_sprite_with_alloc 第 2 個參數	
+I:0001666f:0	plain_value	每步等待 10 毫秒	0001666f,00016671	agent	fd2_delay_ms 的毫秒數	
+I:0001667e:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001667e,0001668e	agent	fd2_cleanup_dialog_sprite_buffer 第 3 個參數	
+I:00016683:0	named_const	VGA 模式 13h 畫面記憶體線性位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	00016683,0001668e	agent	fd2_cleanup_dialog_sprite_buffer 第 2 個參數；第 1 個參數是 0x53A18 暫存的備份緩衝區	
+I:000166a1:1	named_const	`data_fd2_dialog_active_portrait_blit_offset` 的肖像位置值 0x728（畫面上方的肖像）	000166a1,000166ab,000166ad	agent	等於時對話框列號預設 2	
+I:000166ad:1	named_const	上方對話框的外框列號 2	000166ad	agent	對應 0x728 的肖像位置	
+S:000166ad:W	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：對話框外框的目的列號	000166ad	agent	ESP 為入口 −0xC，+0x18 得 +0xC；在參數槽寫入預設值	
+I:000166b7:1	named_const	`data_fd2_dialog_active_portrait_blit_offset` 的肖像位置值 0x9017（畫面下方的肖像）	000166b7,000166c1,000166c3	agent	等於時對話框列號預設 0x70；兩者都不是時參數維持 0	
+I:000166c3:1	named_const	下方對話框的外框列號 0x70	000166c3	agent	對應 0x9017 的肖像位置	
+S:000166c3:W	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：對話框外框的目的列號	000166c3	agent	ESP 為入口 −0xC，+0x18 得 +0xC	
+I:000166cf:0	named_const	對話框背景備份緩衝區的 byte 數 0x682C（8 byte 檔頭 + 0x136 × 0x56）	000166cf,000166d4,000166dc	agent	malloc 大小；fd2_save_screen_block_to_buffer 寫 8 byte 檔頭與寬×高像素	
+M:000166dc:W	array_elem	`data_fd2_dialog_frame_layer_save_buffer_ptrs`（0x53A18，5 個指標）[ESI]：第 ESI 個背景備份緩衝區	000166d9,000166dc,000166e3	agent	ESI 從 0 到 4	
+I:000166e4:1	named_const	背景備份緩衝區的個數 5（`data_fd2_dialog_frame_layer_save_buffer_ptrs` 的長度）	000166cb,000166e3,000166e4,000166e7	agent	等於陣列長度	
+I:000166e9:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	000166e9,00016712	agent	fd2_save_screen_block_to_buffer 第 6 個參數（來源列距）	
+S:000166ee:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：對話框外框的目的列號	000166e9,000166ee,000166f2	agent	PUSH 後 ESP 為入口 −0x10，+0x1C 得 +0xC	
+I:000166f4:1	stride_part	畫面列距 0x140 的乘法組成：SHL 2 後加回原值得 ×5	000166f2-000166f7	agent	列號 ×5	
+I:000166f9:1	stride_part	畫面列距 0x140 的乘法組成：×5 後 SHL 6 得 ×0x140	000166f9	agent	列號 ×0x140	
+D:000166fc:1	plain_value	對話框外框左上角的畫面 x 5	000166fc,000166ff,00016745,0001678b,000167d1,00016817	agent	ESI = 列號×0x140 + 5，五次都以第 5 個參數（位移）傳給 fd2_save_screen_block_to_buffer	
+I:00016700:0	named_const	VGA 模式 13h 畫面記憶體線性位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	00016700,00016712	agent	fd2_save_screen_block_to_buffer 第 4 個參數（來源基底）	
+I:00016705:0	named_const	對話框外框的像素高度 0x56（5 格 ×16 + 6）	00016705,00016712	agent	fd2_save_screen_block_to_buffer 第 3 個參數（高度）	
+I:00016707:0	named_const	對話框外框的像素寬度 0x136（0x13 格 ×16 + 6）	00016707,00016712	agent	fd2_save_screen_block_to_buffer 第 2 個參數（寬度）；第 1 個參數是第 0 個備份緩衝區 0x53A18	
+I:0001671a:0	plain_value	第 1 階段外框高度 2 格	0001671a,0001672e	agent	fd2_assemble_dialog_frame_layered 第 6 個參數；開框動畫的中間尺寸	
+I:0001671c:0	plain_value	第 1 階段外框寬度 4 格	0001671c,0001672e	agent	fd2_assemble_dialog_frame_layered 第 5 個參數	
+S:0001671e:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：對話框外框的目的列號	0001671e,0001672e	agent	兩個 PUSH 後 ESP 為入口 −0x14，+0x20 得 +0xC；fd2_assemble_dialog_frame_layered 第 4 個參數	
+I:00016722:0	plain_value	對話框外框左上角的畫面 x 5	00016722,0001672e	agent	fd2_assemble_dialog_frame_layered 第 3 個參數	
+I:00016724:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	00016724,0001672e	agent	fd2_assemble_dialog_frame_layered 第 2 個參數	
+I:00016729:0	named_const	VGA 模式 13h 畫面記憶體線性位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	00016729,0001672e	agent	fd2_assemble_dialog_frame_layered 第 1 個參數	
+I:00016736:0	plain_value	每階段等待 10 毫秒	00016736,00016738	agent	fd2_delay_ms 的毫秒數	
+I:00016740:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	00016740,00016758	agent	fd2_save_screen_block_to_buffer 第 6 個參數	
+I:00016746:0	named_const	VGA 模式 13h 畫面記憶體線性位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	00016746,00016758	agent	fd2_save_screen_block_to_buffer 第 4 個參數	
+I:0001674b:0	named_const	對話框外框的像素高度 0x56（5 格 ×16 + 6）	0001674b,00016758	agent	fd2_save_screen_block_to_buffer 第 3 個參數	
+I:0001674d:0	named_const	對話框外框的像素寬度 0x136（0x13 格 ×16 + 6）	0001674d,00016758	agent	fd2_save_screen_block_to_buffer 第 2 個參數	
+M:00016752:R	array_elem	`data_fd2_dialog_frame_layer_save_buffer_ptrs` [1]：第 1 個背景備份緩衝區	00016752,00016758	agent	fd2_save_screen_block_to_buffer 第 1 個參數；位址上的標籤是 dialog_frame_layer_extra_a，位於陣列 +4	
+I:00016760:0	plain_value	第 2 階段外框高度 3 格	00016760,00016774	agent	fd2_assemble_dialog_frame_layered 第 6 個參數	
+I:00016762:0	plain_value	第 2 階段外框寬度 8 格	00016762,00016774	agent	fd2_assemble_dialog_frame_layered 第 5 個參數	
+S:00016764:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：對話框外框的目的列號	00016764,00016774	agent	兩個 PUSH 後 ESP 為入口 −0x14，+0x20 得 +0xC	
+I:00016768:0	plain_value	對話框外框左上角的畫面 x 5	00016768,00016774	agent	fd2_assemble_dialog_frame_layered 第 3 個參數	
+I:0001676a:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001676a,00016774	agent	fd2_assemble_dialog_frame_layered 第 2 個參數	
+I:0001676f:0	named_const	VGA 模式 13h 畫面記憶體線性位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	0001676f,00016774	agent	fd2_assemble_dialog_frame_layered 第 1 個參數	
+I:0001677c:0	plain_value	每階段等待 10 毫秒	0001677c,0001677e	agent	fd2_delay_ms 的毫秒數	
+I:00016786:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	00016786,0001679e	agent	fd2_save_screen_block_to_buffer 第 6 個參數	
+I:0001678c:0	named_const	VGA 模式 13h 畫面記憶體線性位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	0001678c,0001679e	agent	fd2_save_screen_block_to_buffer 第 4 個參數	
+I:00016791:0	named_const	對話框外框的像素高度 0x56（5 格 ×16 + 6）	00016791,0001679e	agent	fd2_save_screen_block_to_buffer 第 3 個參數	
+I:00016793:0	named_const	對話框外框的像素寬度 0x136（0x13 格 ×16 + 6）	00016793,0001679e	agent	fd2_save_screen_block_to_buffer 第 2 個參數	
+M:00016798:R	array_elem	`data_fd2_dialog_frame_layer_save_buffer_ptrs` [2]：第 2 個背景備份緩衝區	00016798,0001679e	agent	fd2_save_screen_block_to_buffer 第 1 個參數；位址上的標籤是 dialog_open_anim_state，位於陣列 +8	
+I:000167a6:0	plain_value	第 3 階段外框高度 4 格	000167a6,000167ba	agent	fd2_assemble_dialog_frame_layered 第 6 個參數	
+I:000167a8:0	plain_value	第 3 階段外框寬度 0xC 格	000167a8,000167ba	agent	fd2_assemble_dialog_frame_layered 第 5 個參數	
+S:000167aa:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：對話框外框的目的列號	000167aa,000167ba	agent	兩個 PUSH 後 ESP 為入口 −0x14，+0x20 得 +0xC	
+I:000167ae:0	plain_value	對話框外框左上角的畫面 x 5	000167ae,000167ba	agent	fd2_assemble_dialog_frame_layered 第 3 個參數	
+I:000167b0:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	000167b0,000167ba	agent	fd2_assemble_dialog_frame_layered 第 2 個參數	
+I:000167b5:0	named_const	VGA 模式 13h 畫面記憶體線性位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	000167b5,000167ba	agent	fd2_assemble_dialog_frame_layered 第 1 個參數	
+I:000167c2:0	plain_value	每階段等待 10 毫秒	000167c2,000167c4	agent	fd2_delay_ms 的毫秒數	
+I:000167cc:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	000167cc,000167e4	agent	fd2_save_screen_block_to_buffer 第 6 個參數	
+I:000167d2:0	named_const	VGA 模式 13h 畫面記憶體線性位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	000167d2,000167e4	agent	fd2_save_screen_block_to_buffer 第 4 個參數	
+I:000167d7:0	named_const	對話框外框的像素高度 0x56（5 格 ×16 + 6）	000167d7,000167e4	agent	fd2_save_screen_block_to_buffer 第 3 個參數	
+I:000167d9:0	named_const	對話框外框的像素寬度 0x136（0x13 格 ×16 + 6）	000167d9,000167e4	agent	fd2_save_screen_block_to_buffer 第 2 個參數	
+M:000167de:R	array_elem	`data_fd2_dialog_frame_layer_save_buffer_ptrs` [3]：第 3 個背景備份緩衝區	000167de,000167e4	agent	fd2_save_screen_block_to_buffer 第 1 個參數；位址上的標籤是 dialog_open_anim_state_b，位於陣列 +0xC	
+I:000167ec:0	plain_value	第 4 階段外框高度 5 格	000167ec,00016800	agent	fd2_assemble_dialog_frame_layered 第 6 個參數	
+I:000167ee:0	plain_value	第 4 階段外框寬度 0x10 格	000167ee,00016800	agent	fd2_assemble_dialog_frame_layered 第 5 個參數	
+S:000167f0:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：對話框外框的目的列號	000167f0,00016800	agent	兩個 PUSH 後 ESP 為入口 −0x14，+0x20 得 +0xC	
+I:000167f4:0	plain_value	對話框外框左上角的畫面 x 5	000167f4,00016800	agent	fd2_assemble_dialog_frame_layered 第 3 個參數	
+I:000167f6:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	000167f6,00016800	agent	fd2_assemble_dialog_frame_layered 第 2 個參數	
+I:000167fb:0	named_const	VGA 模式 13h 畫面記憶體線性位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	000167fb,00016800	agent	fd2_assemble_dialog_frame_layered 第 1 個參數	
+I:00016808:0	plain_value	每階段等待 10 毫秒	00016808,0001680a	agent	fd2_delay_ms 的毫秒數	
+I:00016812:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	00016812,0001682a	agent	fd2_save_screen_block_to_buffer 第 6 個參數	
+I:00016818:0	named_const	VGA 模式 13h 畫面記憶體線性位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	00016818,0001682a	agent	fd2_save_screen_block_to_buffer 第 4 個參數	
+I:0001681d:0	named_const	對話框外框的像素高度 0x56（5 格 ×16 + 6）	0001681d,0001682a	agent	fd2_save_screen_block_to_buffer 第 3 個參數	
+I:0001681f:0	named_const	對話框外框的像素寬度 0x136（0x13 格 ×16 + 6）	0001681f,0001682a	agent	fd2_save_screen_block_to_buffer 第 2 個參數	
+M:00016824:R	array_elem	`data_fd2_dialog_frame_layer_save_buffer_ptrs` [4]：第 4 個背景備份緩衝區	00016824,0001682a	agent	fd2_save_screen_block_to_buffer 第 1 個參數；位址上的標籤是 dialog_open_anim_state_c，位於陣列 +0x10	
+I:00016832:0	named_const	對話框外框的完整高度 5 格	00016832,00016846	agent	fd2_assemble_dialog_frame_layered 第 6 個參數；最後階段的尺寸，對應備份高度 0x56	
+I:00016834:0	named_const	對話框外框的完整寬度 0x13 格	00016834,00016846	agent	fd2_assemble_dialog_frame_layered 第 5 個參數；最後階段的尺寸，對應備份寬度 0x136	
+S:00016836:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：對話框外框的目的列號	00016836,00016846	agent	兩個 PUSH 後 ESP 為入口 −0x14，+0x20 得 +0xC	
+I:0001683a:0	plain_value	對話框外框左上角的畫面 x 5	0001683a,00016846	agent	fd2_assemble_dialog_frame_layered 第 3 個參數	
+I:0001683c:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001683c,00016846	agent	fd2_assemble_dialog_frame_layered 第 2 個參數	
+I:00016841:0	named_const	VGA 模式 13h 畫面記憶體線性位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	00016841,00016846	agent	fd2_assemble_dialog_frame_layered 第 1 個參數	

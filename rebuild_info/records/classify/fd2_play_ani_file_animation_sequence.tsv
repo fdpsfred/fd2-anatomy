@@ -1,0 +1,46 @@
+key	class	target	basis	judge	note	range
+I:00020432:1	plain_value	音效庫指標的初值 0（尚未載入）	00020432,00020586	agent	0 的初始化；結尾以是否為 0 決定要不要停止並釋放	
+S:00020432:W	local_var	框架 −0x18：開場音效庫的堆積緩衝區指標（uint32，0 表示沒有）	0002042f,00020432	agent	SUB ESP,0x14 後 ESP 為入口 −0x24，+0xC 得 −0x18	
+I:0002043f:1	named_const	ANI.DAT 動畫編號 1（開場動畫，額外載入並播放提示音）	0002043f,00020444,00020446	agent	只有這個動畫編號會載入 FDOTHER.DAT 0x4E 的音效庫，是遊戲資源 ID	
+S:0002043f:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：ANI.DAT 動畫編號	0002042f,0002043f	agent	ESP 為入口 −0x24，+0x28 得 +4	
+I:00020446:0	named_const	FDOTHER.DAT 資源編號 0x4E（開場動畫用的音效庫）	00020446,0002044a,0002044f	agent	fd2_load_dat_resource 第 3 個參數（資源編號），檔名 0x51A4D	
+I:00020448:0	plain_value	沒有要先釋放的舊緩衝區（0）	00020448,0002044f	agent	fd2_load_dat_resource 第 2 個參數	
+S:00020457:W	local_var	框架 −0x18：開場音效庫的堆積緩衝區指標	0002044f,00020454,00020457	agent	ESP 為入口 −0x24，+0xC 得 −0x18；fd2_load_dat_resource 的回傳值	
+I:0002045b:0	named_const	256 色調色盤的 byte 數 0x300（256×3）	0002045b,00020460,0002047f,0002048a	agent	malloc 大小；緩衝區以第 3 個參數交給 fd2_ani_decoder_set_target_buffer 當調色盤資料緩衝區	
+S:0002046a:W	local_var	框架 −0x1C：0x300 byte 調色盤緩衝區指標	00020465,0002046a,00020571	agent	ESP 為入口 −0x24，+8 得 −0x1C；結尾以 free 釋放	
+I:0002046e:0	named_const	320×200 畫面的 byte 數 0xFA00	0002046e,00020473,0002047d	agent	malloc 大小，配置的緩衝區（EBP／ESI）當讀檔與畫格資料緩衝區	
+I:00020480:0	named_const	VGA 模式 13h 畫面記憶體線性位址 0xA0000	00020480,0002048a	agent	fd2_ani_decoder_set_target_buffer 第 2 個參數（解碼輸出目的緩衝區）	
+I:00020485:0	named_const	320×200 畫面的 byte 數 0xFA00	00020485,0002048a	agent	fd2_ani_decoder_set_target_buffer 第 1 個參數（解碼輸出寬度）	
+I:000204a8:0	named_const	fseek 的起點模式 SEEK_SET（0，stdio.h）	000204a8,000204b6	agent	移到 TOC 項	
+S:000204aa:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：ANI.DAT 動畫編號	000204a8,000204aa,000204ae,000204b1	agent	PUSH 0 後 ESP 為入口 −0x28，+0x2C 得 +4；乘 4 加 6 得 TOC 項位移	
+I:000204ae:1	stride_part	TOC 項大小 4 byte 的移位量	000204aa,000204ae	agent	動畫編號左移 2	
+I:000204b1:1	named_const	ANI.DAT 檔頭 6 byte 前綴的長度，TOC 從檔案位移 6 開始	000204b1,000204b4,000204b6	agent	與 DAT 封裝檔相同的格式位置	
+I:000204bf:0	named_const	TOC 兩項的 byte 數 8（fread 的個數）	000204bf,000204c4	agent	讀進畫格資料緩衝區，只用第 0 項	
+I:000204c1:0	plain_value	fread 的元素大小 1	000204c1,000204c4	agent	以 byte 為單位	
+I:000204cc:0	named_const	fseek 的起點模式 SEEK_SET（0，stdio.h）	000204cc,000204d1	agent	移到動畫串流起點	
+M:000204ce:R	array_elem	ANI.DAT TOC 第 動畫編號 項（動畫串流的絕對檔案位移，uint32），讀進 0xFA00 byte 堆積緩衝區的 +0	000204c4,000204ce,000204d1	agent	ESI 是 malloc(0xFA00) 的緩衝區；值當 fseek 的位移	
+I:000204da:0	named_const	ANI 動畫串流檔頭長度 0xAD	000204da,000204e2	agent	fread 個數；讀完後檔案位置停在第一個畫格	
+I:000204df:0	plain_value	fread 的元素大小 1	000204df,000204e2	agent	以 byte 為單位	
+M:000204ea:R	struct_field	ANI 動畫串流檔頭 +0xA5（int16，畫格數），位於讀檔緩衝區	000204e2,000204ea,000204f1	agent	存進框架 −0x14 當迴圈上限	
+S:000204f1:W	local_var	框架 −0x14：畫格數（int16，以 32 bit 寫入、讀回時只取低 16 bit）	000204ea,000204f1	agent	ESP 為入口 −0x24，+0x10 得 −0x14	
+S:000204ff:R	local_var	框架 −0x14：畫格數（int16）	000204ff,00020504,00020506	agent	MOVSX 讀回與畫格計數 ESI 有號比較	
+I:00020509:0	named_const	ANI 畫格檔頭長度 8	00020509,00020512	agent	fread 個數，讀進框架 −0x24 的 8 byte 畫格檔頭	
+I:0002050b:0	plain_value	fread 的元素大小 1	0002050b,00020512	agent	以 byte 為單位	
+D:0002050d:1	local_array_elem	框架 −0x24 起 8 byte 畫格檔頭緩衝區的第 0 byte（緩衝區位址）	00020508-0002050d,00020511,00020512	agent	三個 PUSH 後 ESP 為入口 −0x30，+0xC 得 −0x24；以第 1 個參數傳給 fread	
+S:0002051b:R	local_array_elem	框架 −0x24 畫格檔頭 +0（uint16，本畫格原始資料的 byte 數）	0002051a,0002051b,00020520,00020524	agent	PUSH EDI 後 ESP 為入口 −0x28，+4 得 −0x24；當 fread 個數讀入畫格資料	
+I:00020521:0	plain_value	fread 的元素大小 1	00020521,00020524	agent	以 byte 為單位	
+S:0002052d:R	local_array_elem	框架 −0x24 畫格檔頭 +2（uint16，本畫格的 chunk 數）	0002052c,0002052d,00020532,00020533	agent	PUSH EBP 後 ESP 為入口 −0x28，+6 得 −0x22；當 fd2_ani_decoder_decode_frame_bytes 第 1 個參數	
+I:0002053b:1	named_const	ANI.DAT 動畫編號 1（開場動畫）	0002053b,00020540,00020542,00020546	agent	開場動畫在第 0 畫格播放提示音	
+S:0002053b:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：ANI.DAT 動畫編號	0002053b	agent	ESP 為入口 −0x24，+0x28 得 +4	
+I:00020546:0	plain_value	播放次數 1	00020546,0002054d	agent	fd2_play_sfx_with_handle 第 3 個參數；第 2 個參數是 ESI（畫格計數，此時為 0，即樣本 0）	
+S:00020549:R	local_var	框架 −0x18：開場音效庫指標	00020546,00020548,00020549,0002054d	agent	兩個 PUSH 後 ESP 為入口 −0x2C，+0x14 得 −0x18；fd2_play_sfx_with_handle 第 1 個參數	
+S:00020555:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：每畫格等待的毫秒數	00020555,00020559	agent	ESP 為入口 −0x24，+0x2C 得 +8；原樣傳給 fd2_delay_ms（0x375B2），單位是毫秒	
+I:00020561:1	plain_value	與 0 比較（按鍵中止旗標為假）	00020561,00020566	agent	旗標為 0 時不檢查鍵盤緩衝區	
+S:00020561:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：非 0 時有按鍵就提前結束	00020561,00020566,00020568,0002056f	agent	ESP 為入口 −0x24，+0x30 得 +0xC	
+S:00020571:R	local_var	框架 −0x1C：0x300 byte 調色盤緩衝區指標	00020571,00020575	agent	ESP 為入口 −0x24，+8 得 −0x1C；以 free 釋放	
+I:00020586:1	plain_value	與 0 比較（沒有載入音效庫）	00020586,0002058b	agent	0 的比較	
+S:00020586:R	local_var	框架 −0x18：開場音效庫指標	00020586,0002058b	agent	ESP 為入口 −0x24，+0xC 得 −0x18	
+I:0002058d:0	plain_value	播放次數 1	0002058d,00020595	agent	fd2_play_sfx_with_handle 第 3 個參數，停止模式下不使用	
+I:0002058f:0	named_const	音效索引哨兵 −1（只停止樣本 0、不啟動新樣本）	0002058f,00020595	agent	fd2_play_sfx_with_handle 第 2 個參數的哨兵值	
+S:00020591:R	local_var	框架 −0x18：開場音效庫指標	0002058d,0002058f,00020591,00020595	agent	兩個 PUSH 後 ESP 為入口 −0x2C，+0x14 得 −0x18	
+S:0002059d:R	local_var	框架 −0x18：開場音效庫指標	0002059d,000205a1	agent	ESP 為入口 −0x24，+0xC 得 −0x18；以 free 釋放	

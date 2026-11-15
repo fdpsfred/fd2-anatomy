@@ -1,0 +1,57 @@
+key	class	target	basis	judge	note	range
+S:0001b42a:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：目的緩衝區的基底位址	0001b427-0001b42a	agent	三個 PUSH 後 [ESP+0x10] 即入口 +4；存 ESI	
+S:0001b42e:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目的緩衝區的列距	0001b42e	agent	ESP 為入口 −0xC，+0x14 得 +8；存 EBX，乘各欄位的列號	
+I:0001b432:0	named_const	UI 精靈表（`data_fd2_ui_anim_sprite_sheet_ptr`）的精靈索引 0x85（總覽畫面的標籤圖示）	0001b432,0001b447	agent	fd2_blit_indexed_sprite_rle 第 4 個參數	
+I:0001b43e:2	plain_value	圖示 0x85 的目的列號 0x13	0001b43e,0001b444	agent	列號 × 列距	
+D:0001b441:1	plain_value	圖示 0x85 的目的 x 0x6D	0001b441,0001b444,0001b446	agent	基底 + x + 列位移，當 fd2_blit_indexed_sprite_rle 第 1 個參數	
+I:0001b44f:0	named_const	UI 精靈表（`data_fd2_ui_anim_sprite_sheet_ptr`）的精靈索引 0x86（總覽畫面的標籤圖示）	0001b44f,0001b464	agent	fd2_blit_indexed_sprite_rle 第 4 個參數	
+I:0001b45b:2	plain_value	圖示 0x86 的目的列號 0x25	0001b45b,0001b461	agent	列號 × 列距	
+D:0001b45e:1	plain_value	圖示 0x86、0x87 的目的 x 0x4B	0001b45e,0001b461,0001b486	agent	EDI = 基底 + 0x4B，兩個圖示共用	
+I:0001b46c:0	named_const	UI 精靈表（`data_fd2_ui_anim_sprite_sheet_ptr`）的精靈索引 0x87（總覽畫面的標籤圖示）	0001b46c,0001b489	agent	fd2_blit_indexed_sprite_rle 第 4 個參數	
+I:0001b47a:1	stride_part	列號 0x9B 與列距相乘的分解：SHL 2 後加回原值得 ×5	0001b478-0001b47d	agent	列距 ×5	
+I:0001b481:1	stride_part	列號 0x9B 與列距相乘的分解：×5 後 SHL 5 再減回得 ×0x9B	0001b47f-0001b484	agent	圖示 0x87 的列位移（列 155）	
+I:0001b491:0	named_const	UI 精靈表（`data_fd2_ui_anim_sprite_sheet_ptr`）的精靈索引 0x88（總覽畫面的標籤圖示）	0001b491,0001b4ac	agent	fd2_blit_indexed_sprite_rle 第 4 個參數	
+I:0001b49d:2	plain_value	圖示 0x88 的目的列號 0xAC	0001b49d,0001b4a9	agent	列號 × 列距	
+D:0001b4a3:1	plain_value	圖示 0x88 的目的 x 0x81	0001b4a3,0001b4a9,0001b4ab	agent	fd2_blit_indexed_sprite_rle 第 1 個參數	
+I:0001b4b4:0	plain_value	顯示位數 2	0001b4b4,0001b4cc	agent	fd2_render_decimal_number_to_buffer 第 5 個參數	
+I:0001b4b6:0	named_const	數字圖示在 UI 精靈表中的基底索引 0x2A（一般顏色的數字）	0001b4b6,0001b4cc	agent	fd2_render_decimal_number_to_buffer 第 4 個參數；第 3 個參數是章號 0x53C03 加 1	
+I:0001b4c0:2	plain_value	章號與回合數的目的列號 0x18	0001b4c0,0001b4c9,0001b4e5	agent	EDI = 列號 × 列距，兩個數字共用	
+D:0001b4c3:1	plain_value	章號數字的目的 x 0x8F	0001b4c3,0001b4c9,0001b4cb	agent	fd2_render_decimal_number_to_buffer 第 1 個參數	
+I:0001b4d4:0	plain_value	顯示位數 3	0001b4d4,0001b4e8	agent	fd2_render_decimal_number_to_buffer 第 5 個參數	
+I:0001b4d6:0	named_const	數字圖示在 UI 精靈表中的基底索引 0x2A（一般顏色的數字）	0001b4d6,0001b4e8	agent	fd2_render_decimal_number_to_buffer 第 4 個參數；第 3 個參數是 0x53BEF 的回合數	
+D:0001b4df:1	plain_value	回合數字的目的 x 0xBC	0001b4df,0001b4e5,0001b4e7	agent	fd2_render_decimal_number_to_buffer 第 1 個參數	
+I:0001b4f0:0	plain_value	顯示位數 8	0001b4f0,0001b50a	agent	fd2_render_decimal_number_to_buffer 第 5 個參數	
+I:0001b4f2:0	named_const	數字圖示在 UI 精靈表中的基底索引 0x1F（另一種顏色的數字，與 fd2_render_number_red_when_full 的「等於上限」圖示相同）	0001b4f2,0001b50a	agent	fd2_render_decimal_number_to_buffer 第 4 個參數；第 3 個參數是 0x53BF3 的金錢	
+I:0001b4fb:2	plain_value	金錢數字的目的列號 0xB0	0001b4fb,0001b507	agent	列號 × 列距	
+D:0001b501:1	plain_value	金錢數字的目的 x 0x8C	0001b501,0001b507,0001b509	agent	fd2_render_decimal_number_to_buffer 第 1 個參數	
+I:0001b512:0	plain_value	顯示位數 2	0001b512,0001b52e	agent	fd2_render_decimal_number_to_buffer 第 5 個參數	
+I:0001b514:0	named_const	數字圖示在 UI 精靈表中的基底索引 0x2A（一般顏色的數字）	0001b514,0001b52e	agent	fd2_render_decimal_number_to_buffer 第 4 個參數	
+I:0001b516:0	named_const	隊伍編號 0：敵方（src/ 寫成字面 0，對應 `TEAM_ENEMY`）	0001b516,0001b518,0001b520	agent	fd2_count_active_chars_for_team_filter 第 1 個參數，回傳的存活數當 fd2_render_decimal_number_to_buffer 第 3 個參數	
+I:0001b522:2	plain_value	三個隊伍存活數的目的列號 0x9F	0001b522,0001b52b,0001b54c,0001b56d	agent	EDI = 列號 × 列距，三個數字共用	
+D:0001b528:1	plain_value	敵方存活數的目的 x 0x78	0001b528,0001b52b,0001b52d	agent	fd2_render_decimal_number_to_buffer 第 1 個參數	
+I:0001b536:0	plain_value	顯示位數 2	0001b536,0001b54f	agent	fd2_render_decimal_number_to_buffer 第 5 個參數	
+I:0001b538:0	named_const	數字圖示在 UI 精靈表中的基底索引 0x2A（一般顏色的數字）	0001b538,0001b54f	agent	fd2_render_decimal_number_to_buffer 第 4 個參數	
+I:0001b53a:0	named_const	隊伍編號 2：玩家方（src/ 寫成字面 2，對應 `TEAM_PLAYER`）	0001b53a,0001b53c,0001b544	agent	fd2_count_active_chars_for_team_filter 第 1 個參數	
+D:0001b546:1	plain_value	玩家方存活數的目的 x 0xB6	0001b546,0001b54c,0001b54e	agent	fd2_render_decimal_number_to_buffer 第 1 個參數	
+I:0001b557:0	plain_value	顯示位數 2	0001b557,0001b570	agent	fd2_render_decimal_number_to_buffer 第 5 個參數	
+I:0001b559:0	named_const	數字圖示在 UI 精靈表中的基底索引 0x2A（一般顏色的數字）	0001b559,0001b570	agent	fd2_render_decimal_number_to_buffer 第 4 個參數	
+I:0001b55b:0	named_const	隊伍編號 1：NPC 方（src/ 寫成字面 1，對應 `TEAM_NPC`）	0001b55b,0001b55d,0001b565	agent	fd2_count_active_chars_for_team_filter 第 1 個參數	
+D:0001b567:1	plain_value	NPC 方存活數的目的 x 0xE4	0001b567,0001b56d,0001b56f	agent	fd2_render_decimal_number_to_buffer 第 1 個參數	
+I:0001b580:1	named_const	遊戲文字中章節標題的起始頁 0x255（每章 2 頁：標題、副標）	0001b578-0001b580,0001b59d	agent	章號 ×2 + 0x255 當 fd2_display_dialog_scene 第 2 個參數，加 1 是副標	
+I:0001b586:0	flag_value	眨眼旗標 0（假）	0001b586,0001b5a4	agent	fd2_display_dialog_scene 第 9 個參數	
+I:0001b588:0	named_const	遊戲文字的行高 0x13 列	0001b588,0001b5a4	agent	fd2_display_dialog_scene 第 8 個參數	
+I:0001b58a:0	plain_value	字形背景色 0（不填背景）	0001b58a,0001b5a4	agent	fd2_display_dialog_scene 第 7 個參數	
+I:0001b58c:0	named_const	遊戲文字的陰影色盤索引 0x4C	0001b58c,0001b5a4	agent	fd2_display_dialog_scene 第 6 個參數	
+I:0001b58e:0	named_const	遊戲文字的字形色盤索引 0xCD	0001b58e,0001b5a4	agent	fd2_display_dialog_scene 第 5 個參數；第 4 個參數是列距 EBX	
+I:0001b594:2	plain_value	章節標題的目的列號 0x3D	0001b594,0001b59a	agent	列號 × 列距	
+D:0001b597:1	plain_value	章節標題與副標的目的 x 0x50	0001b597,0001b59a,0001b59c	agent	fd2_display_dialog_scene 第 3 個參數	
+I:0001b5ac:1	named_const	章號 0x10（`data_fd2_chapter_current_chapter_id`）	0001b5ac,0001b5b3,0001b5b5	agent	這一章的副標依名冊中有沒有角色 0x12 決定	
+I:0001b5b5:0	named_const	角色編號 0x12	0001b5b5,0001b5b7,0001b5bf,0001b5c1,0001b5c3	agent	fd2_check_party_has_char_id 第 1 個參數；名冊中沒有時副標改用前一章那一頁	
+I:0001b5c3:1	plain_value	頁編號減 2：改用前一章的副標頁	0001b5c3,0001b5dd,0001b5de	agent	每章 2 頁，減 2 後再加 1 是前一章的副標	
+I:0001b5c6:0	flag_value	眨眼旗標 0（假）	0001b5c6,0001b5e5	agent	fd2_display_dialog_scene 第 9 個參數	
+I:0001b5c8:0	named_const	遊戲文字的行高 0x13 列	0001b5c8,0001b5e5	agent	fd2_display_dialog_scene 第 8 個參數	
+I:0001b5ca:0	plain_value	字形背景色 0（不填背景）	0001b5ca,0001b5e5	agent	fd2_display_dialog_scene 第 7 個參數	
+I:0001b5cc:0	named_const	遊戲文字的陰影色盤索引 0x4C	0001b5cc,0001b5e5	agent	fd2_display_dialog_scene 第 6 個參數	
+I:0001b5ce:0	named_const	遊戲文字的字形色盤索引 0xCD	0001b5ce,0001b5e5	agent	fd2_display_dialog_scene 第 5 個參數	
+I:0001b5d4:2	plain_value	章節副標的目的列號 0x74	0001b5d4,0001b5da	agent	列號 × 列距	
+I:0001b5d7:1	plain_value	章節副標的目的 x 0x50	0001b5d7,0001b5da,0001b5dc	agent	fd2_display_dialog_scene 第 3 個參數	

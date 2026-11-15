@@ -1,0 +1,13 @@
+key	class	target	basis	judge	note	range
+S:0001c00b:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：戰場 `runtime_char` 陣列索引	0001c008-0001c00b	agent	三個 PUSH 後 [ESP+0x10] 即入口 +4；存 EBX，傳給每個 callee 的第 1 個參數	
+I:0001c018:1	plain_value	0：背包游標從第一格開始	0001c018	agent	寫入 0x53C57	
+I:0001c022:0	flag_value	確認時不檢查道具 `use_effect` 的旗標 0（假）	0001c022,0001c025	agent	fd2_inventory_grid_input_step 第 2 個參數；回傳 0 時重複呼叫	
+I:0001c044:1	named_const	fd2_inventory_grid_input_step 的取消回傳值 −1	0001c044,0001c047	agent	取消時跳到 0x1C0D9 播放滑出動畫並結束	
+I:0001c084:0	named_const	320×200 畫面的 byte 數 0xFA00	0001c084,0001c094	agent	memmove(0x373C4) 第 3 個參數：把畫面備份到 0x53A49 的緩衝區	
+I:0001c089:0	named_const	VGA 模式 13h 畫面記憶體線性位址 0xA0000	0001c089,0001c094	agent	memmove 第 2 個參數（來源）	
+I:0001c0b1:0	named_const	不醒目顯示任何背包格的哨兵 −1	0001c0b1,0001c0b4	agent	fd2_render_inventory_item_grid 第 2 個參數；第 3 個參數是 0x53A49 的緩衝區	
+I:0001c0bc:0	named_const	320×200 畫面的 byte 數 0xFA00	0001c0bc,0001c0cc	agent	memmove 第 3 個參數：把重畫好的緩衝區複製回畫面	
+I:0001c0c7:0	named_const	VGA 模式 13h 畫面記憶體線性位址 0xA0000	0001c0c7,0001c0cc	agent	memmove 第 1 個參數（目的）	
+I:0001c0f9:1	named_const	狀態畫面滑動動畫的最後畫格 0xB（滑出時從 0 數到 0xB）	0001c0d9,0001c0f8,0001c0f9,0001c0fc	agent	fd2_render_status_screen_slide_frame 接受 0～0xB；與 fd2_open_status_screen_with_slide_in 的倒數方向相反	
+I:0001c0fe:0	named_const	320×200 畫面的 byte 數 0xFA00	0001c0fe,0001c10e	agent	memmove 第 3 個參數：以 0x53C5F 的背景快照還原畫面	
+I:0001c109:0	named_const	VGA 模式 13h 畫面記憶體線性位址 0xA0000	0001c109,0001c10e	agent	memmove 第 1 個參數（目的）	

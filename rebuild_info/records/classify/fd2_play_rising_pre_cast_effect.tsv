@@ -1,0 +1,34 @@
+key	class	target	basis	judge	note	range
+S:000218ab:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：第 0 畫格的圓半徑	000218a8,000218ab,0002194c	agent	SUB ESP,8 後 ESP 為入口 −0x18，+0x20 得 +8；存 ESI，當 fd2_render_circle_anim_row 第 3 個參數	
+S:000218af:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的戰場 `runtime_char` 陣列索引	000218af,000218b3	agent	ESP 為入口 −0x18，+0x1C 得 +4	
+I:000218b5:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：SHL 2 後加回原值得 ×5	000218b3-000218b8	agent	索引 ×5	
+I:000218ba:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：×5 後 SHL 4 得 ×0x50	000218ba,000218bd,000218c2	agent	加上 0x53A45 得角色紀錄	
+M:000218c4:R	struct_field	`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x00 `pos_x`	000218c4,000218c7	agent	減去視窗原點 x（0x53AA9）	
+I:000218cd:2	named_const	戰場圖塊邊長 0x18（24 像素）：把視窗內欄號換成像素；src/ 寫成字面值 0x18，沒有具名常數	000218cd,000218d0	agent	欄號 ×0x18	
+I:000218d0:1	plain_value	圓心在格內的水平偏移 0xC（格寬的一半）	000218d0,000218d3	agent	圓心 x = 欄號 ×24 + 0xC	
+S:000218d3:W	local_var	框架 −0x18：圓心的欄座標（src/ 的 caster_screen_x）	000218d3	agent	ESP 為入口 −0x18，+0 即 −0x18	
+M:000218d6:R	struct_field	`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x01 `pos_y`	000218d6,000218da	agent	減去視窗原點 y（0x53AAD）	
+I:000218e0:2	named_const	戰場圖塊邊長 0x18（24 像素）：把視窗內列號換成像素；src/ 寫成字面值 0x18，沒有具名常數	000218e0,000218e3	agent	列號 ×0x18	
+I:000218e3:1	plain_value	圓心在格內的垂直偏移 0x12	000218e3,000218e6	agent	圓心 y = 列號 ×24 + 0x12	
+S:000218e6:W	local_var	框架 −0x14：圓心的列座標（src/ 的 caster_screen_y）	000218e6	agent	ESP 為入口 −0x18，+4 得 −0x14	
+I:000218ea:0	named_const	戰場工作區的總 byte 數 0x25680（列距 0x1C8 × 0x150 列）；src/ 寫成字面值 0x25680，沒有具名常數	000218ea,000218ef,000218f7	agent	malloc 大小；結果存 EBP 當背景快照	
+I:00021905:0	named_const	戰場視窗的圖塊列數 8	00021905,00021914	agent	fd2_composite_battle_tile_map 第 4 個參數	
+I:00021907:0	named_const	戰場視窗的圖塊欄數 0xD	00021907,00021914	agent	fd2_composite_battle_tile_map 第 3 個參數	
+I:00021909:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數	00021909,00021914	agent	fd2_composite_battle_tile_map 第 2 個參數	
+I:0002190e:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	0002190e,00021913,00021914	agent	背景快照 + 0x8088 當 fd2_composite_battle_tile_map 第 1 個參數	
+M:00021928:R	array_elem	`data_fd2_tile_anim_table_base`（0x53A6D）資料 +0x06 起每項 4 byte 的位移表第 EBX 項：第 EBX 畫格的色彩重對應表相對資料起點的位移	00021920-00021928,0002192c,00021942	agent	加上資料起點當 fd2_render_circle_anim_row 第 7 個參數	
+I:0002192e:0	named_const	戰場工作區的總 byte 數 0x25680（列距 0x1C8 × 0x150 列）；src/ 寫成字面值 0x25680，沒有具名常數	0002192e,0002193a	agent	memmove 第 3 個參數：每格先以背景快照覆蓋 0x53A49 的工作區	
+I:00021943:0	named_const	戰場視窗的像素高度 0xC0（8 格 × 24）	00021943,00021955	agent	fd2_render_circle_anim_row 第 6 個參數（結束列）	
+I:00021948:0	plain_value	起始列 0	00021948,00021955	agent	fd2_render_circle_anim_row 第 5 個參數	
+I:0002194a:0	plain_value	半寬的比例分子 0xC（半寬 ×12 ÷ 10，水平拉寬）	0002194a,00021955	agent	fd2_render_circle_anim_row 第 4 個參數	
+S:0002194d:R	local_var	框架 −0x14：圓心的列座標	0002194d,00021955	agent	五個 PUSH 後 ESP 為入口 −0x2C，+0x18 得 −0x14；fd2_render_circle_anim_row 第 2 個參數	
+S:00021951:R	local_var	框架 −0x18：圓心的欄座標	00021951,00021955	agent	六個 PUSH 後 ESP 為入口 −0x30，+0x18 得 −0x18；fd2_render_circle_anim_row 第 1 個參數	
+I:00021962:0	named_const	複製到畫面的列數 0xC0（192 列，戰場視窗 8 格 × 24）；src/ 寫成字面值 0xc0，沒有具名常數	00021962,00021986	agent	fd2_blit_rectangle 第 6 個參數	
+I:00021967:0	named_const	每列複製到畫面的 byte 數 0x138（312，戰場視窗 13 格 × 24）；src/ 寫成字面值 0x138，沒有具名常數	00021967,00021986	agent	fd2_blit_rectangle 第 5 個參數	
+I:0002196c:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數	0002196c,00021986	agent	fd2_blit_rectangle 第 4 個參數	
+I:00021976:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	00021971,00021976,0002197b,00021986	agent	fd2_blit_rectangle 第 3 個參數	
+I:0002197c:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0002197c,00021986	agent	fd2_blit_rectangle 第 2 個參數	
+I:00021981:0	named_const	VGA 畫面中戰場視窗左上角的線性位址 0xA0504（0xA0000 + 第 4 列 × 0x140 + 第 4 欄）；src/ 寫成字面值 0xa0504，沒有具名常數	00021981,00021986	agent	fd2_blit_rectangle 第 1 個參數	
+S:0002198e:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：每畫格半徑的增量	0002198e	agent	ESP 為入口 −0x18，+0x24 得 +0xC；加到 ESI	
+I:00021993:1	plain_value	畫格數 10	0002191c,00021992,00021993,00021996	agent	EBX 從 0 到 9，也是位移表的索引	
+I:000219a1:0	flag_value	不略過調色盤循環動畫的旗標 0（假）	000219a1,000219a3	agent	fd2_composite_battle_frame 第 1 個參數；之後 JMP 到共用尾段 0x10B43 清掉這個參數	
