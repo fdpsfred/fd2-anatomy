@@ -1,0 +1,4 @@
+key	class	target	basis	judge	note	range
+S:000320d9:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：每名成員一個 byte 的選取狀態陣列的位址	000320d8,000320d9	agent	PUSH EBX 後 [ESP+8] 即入口 +4；載入 ECX 後在 0x320F3 以 [ECX+EAX] 逐 byte 讀取，迴圈中不再寫回	
+M:000320f3:R	array_elem	參數 1 指向的選取狀態陣列第 EAX 個 byte（非 0 表示該成員已選取）	000320d9,000320df,000320e3-000320f9	agent	索引 EAX 從 0 遞增到 data_fd2_shared_menu_party_member_count−1（不含），每個元素是一名成員的選取旗標，非 0 時 EBX 計數加 1	
+I:000320f3:1	plain_value	與 0 比較：選取狀態 byte 是否為 0	000320f3,000320f7	agent	0 的比較，JZ 跳過計數；被比較的 byte 本身是旗標，0 是未選取	
