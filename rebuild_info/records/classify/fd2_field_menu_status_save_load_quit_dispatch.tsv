@@ -1,0 +1,144 @@
+key	class	target	basis	judge	note	range
+I:00019e07:1	named_const	`data_fd2_ui_field_status_save_load_quit_menu_template` 的元素數 4（REP MOVSD 的 dword 個數）；src/ 沒有具名常數	00019e07,00019e15	agent	等於陣列長度的數：ECX=4 讓 0x19E15 的 REP MOVSD 複製 4 個 int32，即整個 16 byte 範本；工作清單把它連到 input_or_text_id 是誤配，這個 ECX 只當 REP 次數	
+D:00019e0c:1	local_array_elem	框架 −0x1C 起 16 byte 的 int32[4] 角落精靈組編號陣列（0 上、1 左、2 右、3 下）的第 0 項位址	00019e04,00019e0c,00019e15	agent	PUSH 3 個暫存器加 SUB ESP,0x20 後 ESP 為入口 −0x2C，+0x10 得 −0x1C；EDI 當 0x19E15 REP MOVSD 的目的，把範本複製進這個陣列	
+M:00019e15:R	block_range	0x51EF5（`data_fd2_ui_field_status_save_load_quit_menu_template`）起整段 16 byte：4 個 int32 角落精靈組編號（值 0xC、0xD、0xE、0xF）	00019e07,00019e10,00019e15	agent	REP MOVSD 以 ESI=0x51EF5 讀 4 個 dword 整段複製到框架；複製本身不區分個別元素，元素意義在 callee 讀框架副本時決定	len=I:00019e07:1*4
+M:00019e15:W	block_range	框架 −0x1C 起 16 byte 的 int32[4] 角落精靈組編號陣列，整段寫入	00019e07,00019e0c,00019e15	agent	同一條 REP MOVSD 的寫入端；本函式之後不再寫這個陣列，只把位址以第 1 個參數傳給三個 callee	len=I:00019e07:1*4
+I:00019e17:1	named_const	`data_fd2_ui_save_load_menu_state_template` 的元素數 4（REP MOVSD 的 dword 個數）；src/ 沒有具名常數	00019e17,00019e23	agent	等於陣列長度的數：ECX=4 讓 0x19E23 的 REP MOVSD 複製 4 個 int32，即整個 16 byte 範本；工作清單把它連到 iVar4 是誤配，這個 ECX 只當 REP 次數	
+M:00019e23:R	block_range	0x53F22（`data_fd2_ui_save_load_menu_state_template`）起整段 16 byte：4 個 int32 方向槽停用旗標（全部為 0）	00019e17,00019e1e,00019e23	agent	REP MOVSD 以 ESI=0x53F22 讀 4 個 dword 整段複製到框架；複製本身不區分個別元素	len=I:00019e17:1*4
+M:00019e23:W	block_range	框架 −0x2C 起 16 byte 的 int32[4] 方向槽停用旗標陣列（0 上、1 左、2 右、3 下；0 表示可選），整段寫入	00019e17,00019e1c,00019e23	agent	同一條 REP MOVSD 的寫入端；0x19E1C MOV EDI,ESP 時 ESP 為入口 −0x2C，EDI 即框架 −0x2C；之後 0x19E71 與 0x19EA4 只改寫第 2、第 1 項	len=I:00019e17:1*4
+I:00019e3d:0	named_const	FD2.SAV 存檔的 byte 數 0x59CB（含尾端 4 byte 檢查碼）；src/ 寫成字面值 0x59cb，沒有具名常數	00019e3d,00019e42	agent	malloc 大小，結果存 ESI；FD2.SAV 以 "rb" 開啟成功時才走到這裡	
+I:00019e4d:0	named_const	FD2.SAV 存檔的 byte 數 0x59CB（含尾端 4 byte 檢查碼）；src/ 寫成字面值 0x59cb，沒有具名常數	00019e4d,00019e55	agent	fread(0x37072) 第 3 個參數（個數）：把整個存檔讀進剛配置的緩衝區	
+I:00019e52:0	plain_value	fread 的元素大小 1	00019e52,00019e55	agent	fread 第 2 個參數，以 byte 為單位讀取	
+S:00019e71:W	local_array_elem	框架 −0x2C 起 int32[4] 方向槽停用旗標陣列的第 2 項（右槽：讀取）	00019e36,00019e3b,00019e71	agent	0x19E36 ADD ESP,8 後 ESP 為入口 −0x2C，[ESP+8] 即 −0x24；FD2.SAV 以 "rb" 開啟失敗（0x19E3B JZ）時寫入	
+I:00019e71:1	flag_value	方向槽停用旗標的真值 1（停用讀取）	00019e71	agent	依 fd2_settings_menu_input_step 紀錄 0 表示可選，非 0 停用；沒有存檔時不能讀取	
+I:00019e88:1	stride_part	角色索引乘 `RUNTIME_CHAR_SIZE`（0x50）分解中的 SHL 2（×4）	00019e86-00019e96	agent	EAX=EDX（迴圈索引），SHL 2 後 0x19E8B LEA 加回 EDX 得 ×5，再 SHL 4 成 ×0x50，加上 `data_fd2_battle_runtime_char_array_ptr` 得第 EDX 個 `runtime_char`	
+D:00019e8b:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：LEA EBX,[EDX+EAX*1] 把 i 與 i×4 相加得 i×5	00019e88,00019e8b,00019e8e	agent	倍率 1、位移 0 的 LEA 做加法，結果再 SHL 4 成為 i×0x50	
+I:00019e8e:1	stride_part	角色索引乘 `RUNTIME_CHAR_SIZE`（0x50）分解中的 SHL 4（×16）	00019e8b,00019e8e,00019e96	agent	接在 ×5 之後合成 ×0x50 的元素大小，加到陣列基底；工作清單把它連到 `data_fd2_battle_party_member_count` 是誤配	
+M:00019e98:R	struct_field	`runtime_char` +0x05 `flags`（uint8，角色狀態旗標）	00019e91-00019e98,00019e9c	agent	EAX 是第 EDX 個 runtime_char 的位址；TEST bit0，成立（死亡）就跳回迴圈遞增	
+I:00019e98:1	named_const	旗標遮罩 `CHARFLAG_DEAD`（0x01）	00019e98,00019e9c	agent	TEST 的立即數是遮罩：死亡角色不影響存檔選項	
+M:00019e9e:R	struct_field	`runtime_char` +0x05 `flags`（uint8，角色狀態旗標）	00019e9e,00019ea2	agent	同一個角色的旗標 byte 再讀一次，TEST bit7，不成立就跳回迴圈遞增	
+I:00019e9e:1	named_const	旗標遮罩 `CHARFLAG_ACTED`（0x80）	00019e9e,00019ea2,00019ea4	agent	TEST 的立即數是遮罩：只要有一個活著的角色本回合已行動（不分隊伍），就停用存檔選項	
+S:00019ea4:W	local_array_elem	框架 −0x2C 起 int32[4] 方向槽停用旗標陣列的第 1 項（左槽：存檔）	00019e79,00019ea4	agent	迴圈中 ESP 維持入口 −0x2C，[ESP+4] 即 −0x28；有活著且已行動的角色時寫入	
+I:00019ea4:1	flag_value	方向槽停用旗標的真值 1（停用存檔）	00019ea4	agent	依 fd2_settings_menu_input_step 紀錄 0 表示可選，非 0 停用	
+D:00019eb1:1	local_array_elem	框架 −0x1C 起 int32[4] 角落精靈組編號陣列的位址	00019eae,00019eb0,00019eb1,00019eb5,00019eb6	agent	0x19EAE MOV EAX,ESP（入口 −0x2C，停用旗標陣列）推入成為第 2 個參數後 ESP 為入口 −0x30，+0x14 得 −0x1C；推入成為 fd2_open_settings_dialog_with_slide 的第 1 個參數（依其紀錄：每個角落的精靈組編號陣列）	
+D:00019ec1:1	local_array_elem	框架 −0x1C 起 int32[4] 角落精靈組編號陣列的位址	00019ebe,00019ec0,00019ec1,00019ec5,00019ec6	agent	0x19EBE MOV EAX,ESP（入口 −0x2C，停用旗標陣列）推入後 ESP 為入口 −0x30，+0x14 得 −0x1C；推入成為 fd2_settings_menu_input_step 的第 1 個參數（依其紀錄：原樣轉給 fd2_wait_input_with_dialog_repaint 的精靈組陣列）	
+D:00019ed7:1	local_array_elem	框架 −0x1C 起 int32[4] 角落精靈組編號陣列的位址	00019ed4,00019ed6,00019ed7,00019edb,00019edc	agent	0x19ED4 MOV EAX,ESP（入口 −0x2C，停用旗標陣列）推入後 ESP 為入口 −0x30，+0x14 得 −0x1C；推入成為 fd2_close_settings_dialog_with_slide 的第 1 個參數（依其紀錄：每個角落的精靈組編號陣列）	
+I:00019ee4:0	flag_value	fd2_composite_battle_frame 第 1 個參數：略過調色盤循環的旗標 0（假，推進調色盤循環動畫）	00019ee4,00019ee6	agent	依 callee 紀錄為 0 時呼叫 fd2_update_palette_cycle_anim，當布林使用	
+I:00019eee:1	named_const	fd2_settings_menu_input_step 的取消結果碼 −1（Esc）；src/ 寫成字面值 -1，沒有具名常數	00019ec6,00019ecb,00019ed2,00019eee,00019ef1,00019ef3,00019ef5	agent	EBX 保存 input step 的回傳值（依其紀錄：Esc −1、確認 1、其他 0），0x19ED2 迴圈到非 0 為止；等於 −1 時 XOR EAX,EAX 後 JMP 0x16FDD 回傳 0，讓 fd2_field_command_menu_loop 也回傳 0、由 fd2_game_main_loop 重新開啟上層選單	
+I:00019efa:1	named_const	`data_fd2_ui_menu_cursor_idx` 的選項編號 0（上槽：狀態）；src/ 寫成字面 0，沒有具名常數	00019efa,00019f01,00019f03,00019f08	agent	為 0 時呼叫 fd2_open_party_status_overview_screen 後 JMP 0x16FD8 回傳 1，否則 JNZ 0x19F0D	
+I:00019f0d:1	named_const	`data_fd2_ui_menu_cursor_idx` 的選項編號 1（左槽：存檔）；src/ 寫成字面 1，沒有具名常數	00019f0d,00019f14	agent	為 1 時走 0x19F1A 的「要記錄戰況嗎？」流程，否則 JNZ 0x1A19D	
+I:00019f1a:0	named_const	DATO.DAT 肖像編號 0x4B（系統詢問對話框使用的肖像）；src/ 寫成字面值 0x4b，沒有具名常數	00019f1a,00019f1c	agent	fd2_dialog_open_speaker_portrait 第 1 個參數（肖像編號，也當 DAT 資源編號）	
+I:00019f24:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字輸出時執行肖像眨眼動畫的旗標），值 1（真）	00019f24,00019f46,00019f4b	agent	9 次 PUSH 中最先推入，0x19F46 CALL 時位於入口 +0x24，0x19F4B ADD ESP,0x24 清除；依 callee 紀錄只當真假值使用	
+I:00019f26:0	named_const	遊戲文字的行高 0x13 列；src/ 寫成字面值 0x13，沒有具名常數	00019f26,00019f46	agent	fd2_display_dialog_scene 第 8 個參數（入口 +0x20，每行文字的高度）	
+I:00019f28:0	named_const	遊戲文字的背景色盤索引 0x4A；src/ 寫成字面值 0x4a，沒有具名常數	00019f28,00019f46	agent	fd2_display_dialog_scene 第 7 個參數（入口 +0x1C，字形背景色盤索引）	
+I:00019f2a:0	named_const	遊戲文字的陰影色盤索引 0x4C；src/ 寫成字面值 0x4c，沒有具名常數	00019f2a,00019f46	agent	fd2_display_dialog_scene 第 6 個參數（入口 +0x18，字形陰影色盤索引）	
+I:00019f2c:0	named_const	遊戲文字的字形色盤索引 0xCD；src/ 寫成字面值 0xcd，沒有具名常數	00019f2c,00019f46	agent	fd2_display_dialog_scene 第 5 個參數（入口 +0x14，字形本體色盤索引）	
+I:00019f31:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	00019f31,00019f46	agent	畫面幾何：fd2_display_dialog_scene 第 4 個參數（入口 +0x10，輸出區列距）	
+I:00019f36:0	named_const	肖像對話框文字起點的 VGA 位址 0xA9F23（0xA0000 + 0x7F×0x140 + 0x63）；src/ 寫成字面值 0xa9f23，沒有具名常數	00019f1c,00019f36,00019f46	agent	硬體位址：fd2_display_dialog_scene 第 3 個參數（入口 +0xC，起始輸出位址）；0x19F1C 剛開啟肖像對話框，從第一行開始	
+I:00019f3b:0	named_const	遊戲文字頁 0x19A（「要記錄戰況嗎？」）；src/ 寫成字面值 0x19a，沒有具名常數	00019f3b,00019f40,00019f46	agent	遊戲 ID：fd2_display_dialog_scene 第 2 個參數（入口 +8，頁編號），第 1 個參數是 0x19F40 推入的 `data_fd2_all_game_text_ptr`；文字見 assets/text/global_text.md Page 410	
+I:00019f4e:0	plain_value	肖像畫格編號 0	00019f4e,00019f50	agent	fd2_paint_portrait_to_dialog_area 第 1 個參數（畫格位移表索引）	
+I:00019f64:1	named_const	fd2_text_dialog_typewriter_loop 的確認回傳值 1；src/ 寫成字面值 1，沒有具名常數	00019f58,00019f5d,00019f64,00019f67	agent	依 callee 紀錄確認鍵回傳 1、取消鍵回傳 −1；EBX 跨過 fd2_animate_dialog_page_advance_collapse 保存回傳值，不等於 1 時 JNZ 0x1A157 顯示取消訊息	
+I:00019f6d:1	named_const	是／否框的選項值 0（左框「是」）；src/ 寫成字面值 0，沒有具名常數	00019f6d,00019f74	agent	依 fd2_text_dialog_typewriter_loop 紀錄選中的框留在 `data_fd2_ui_menu_cursor_idx`（0 左框、1 右框）；非 0 時 JNZ 0x1A157 顯示取消訊息	
+I:00019f7a:0	named_const	FD2.SAV 存檔的 byte 數 0x59CB（含尾端 4 byte 檢查碼）；src/ 寫成字面值 0x59cb，沒有具名常數	00019f7a,00019f7f,00019f84,00019f89	agent	malloc 大小，結果同時存 EBX 與 ESI，當存檔緩衝區	
+I:00019fa4:0	named_const	FD2.SAV 存檔的 byte 數 0x59CB（含尾端 4 byte 檢查碼）；src/ 寫成字面值 0x59cb，沒有具名常數	00019fa4,00019fac	agent	fread(0x37072) 第 3 個參數（個數）：把既有存檔整個讀進緩衝區，保留 4 個存檔欄位等本函式不覆寫的部分	
+I:00019fa9:0	plain_value	fread 的元素大小 1	00019fa9,00019fac	agent	fread 第 2 個參數，以 byte 為單位讀取	
+I:00019fb4:0	named_const	FD2.SAV 存檔的 byte 數 0x59CB（含尾端 4 byte 檢查碼）；src/ 寫成字面值 0x59cb，沒有具名常數	00019fb4,00019fba	agent	fd2_save_crypt_buffer 第 2 個參數（處理 byte 數）：把剛讀入的存檔就地解密	
+M:00019fcd:W	struct_field	存檔緩衝區（malloc 0x59CB byte，FD2.SAV 的內容） +0x3B2B（uint8，存檔欄位 0（+0x312B 起，每欄 0xA28 byte）+0xA00 的章號）	00019f84,00019fa1,00019fcd	agent	EBX 是 malloc 回傳的緩衝區；FD2.SAV 以 "rb" 開啟失敗（0x19FA1 JZ）時才寫入，緩衝區其餘內容沒有初始化	
+I:00019fcd:1	named_const	存檔欄位章號 byte 的空欄位哨兵值 0xFF；src/ 寫成字面值 0xFF，沒有具名常數	00019fcd	agent	哨兵值：沒有既有存檔時把 4 個存檔欄位都標成空的	
+M:00019fd4:W	struct_field	存檔緩衝區（malloc 0x59CB byte，FD2.SAV 的內容） +0x4553（uint8，存檔欄位 1 +0xA00 的章號）	00019fa1,00019fd4	agent	0x312B + 0xA28 + 0xA00；同樣只在沒有既有存檔時寫入	
+I:00019fd4:1	named_const	存檔欄位章號 byte 的空欄位哨兵值 0xFF；src/ 寫成字面值 0xFF，沒有具名常數	00019fd4	agent	哨兵值：與 0x19FCD 相同	
+M:00019fdb:W	struct_field	存檔緩衝區（malloc 0x59CB byte，FD2.SAV 的內容） +0x4F7B（uint8，存檔欄位 2 +0xA00 的章號）	00019fa1,00019fdb	agent	0x312B + 2×0xA28 + 0xA00；同樣只在沒有既有存檔時寫入	
+I:00019fdb:1	named_const	存檔欄位章號 byte 的空欄位哨兵值 0xFF；src/ 寫成字面值 0xFF，沒有具名常數	00019fdb	agent	哨兵值：與 0x19FCD 相同	
+M:00019fe2:W	struct_field	存檔緩衝區（malloc 0x59CB byte，FD2.SAV 的內容） +0x59A3（uint8，存檔欄位 3 +0xA00 的章號）	00019fa1,00019fe2	agent	0x312B + 3×0xA28 + 0xA00；同樣只在沒有既有存檔時寫入	
+I:00019fe2:1	named_const	存檔欄位章號 byte 的空欄位哨兵值 0xFF；src/ 寫成字面值 0xFF，沒有具名常數	00019fe2	agent	哨兵值：與 0x19FCD 相同	
+I:00019fe9:0	named_const	戰場資料區塊的 byte 數 0x8A3（存檔開頭的區塊）；src/ 寫成字面值 0x8a3，沒有具名常數	00019fe9,00019fee,00019ff4,00019ff5	agent	memmove(0x373C4) 第 3 個參數：`data_fd2_tile_event_data_table_ptr` 指向的區塊複製到存檔 +0；fd2_load_save_and_init_engine 以同一長度載回	
+I:00019ffd:0	named_const	名冊區塊的 byte 數 0xA00（0x20 筆 × `RUNTIME_CHAR_SIZE`）；src/ 寫成字面值 0xa00，沒有具名常數	00019ffd,0001a002,0001a00e,0001a00f	agent	memmove 第 3 個參數：`data_fd2_shared_menu_party_roster_buffer_ptr` 指向的名冊複製到存檔 +0x8A3	
+D:0001a008:1	field_offset	存檔緩衝區（malloc 0x59CB byte，FD2.SAV 的內容） 中名冊區塊的位移 0x8A3	0001a008,0001a00e,0001a00f	agent	EAX = 緩衝區 ESI + 0x8A3，成為 memmove 第 1 個參數（目的）	
+I:0001a01f:1	stride_part	戰場角色數乘 `RUNTIME_CHAR_SIZE`（0x50）分解中的 SHL 2（×4）	0001a017-0001a024	agent	EAX=EDX=`data_fd2_battle_party_member_count`，SHL 2 後加回 EDX 得 ×5，再 SHL 4 成 ×0x50	
+I:0001a024:1	stride_part	戰場角色數乘 `RUNTIME_CHAR_SIZE`（0x50）分解中的 SHL 4（×16）	0001a022,0001a024,0001a027,0001a035	agent	合成 ×0x50 後推入成為 memmove 第 3 個參數（複製的 byte 數）	
+D:0001a02e:1	field_offset	存檔緩衝區（malloc 0x59CB byte，FD2.SAV 的內容） 中戰場 runtime_char 區塊的位移 0x12A3	0001a02e,0001a034,0001a035	agent	EAX = 緩衝區 ESI + 0x12A3，成為 memmove 第 1 個參數；來源是 `data_fd2_battle_runtime_char_array_ptr`	
+I:0001a03d:0	named_const	`data_fd2_field_map_tile_event_consumed_flags_ptr` 指向的已觸發事件旗標緩衝區長度 0x20 byte；src/ 寫成字面值 0x20，沒有具名常數	0001a03d,0001a03f,0001a04b,0001a04c	agent	memmove 第 3 個參數；fd2_load_save_and_init_engine 以同一長度載回	
+D:0001a045:1	field_offset	存檔緩衝區（malloc 0x59CB byte，FD2.SAV 的內容） 中已觸發事件旗標的位移 0x30A3	0001a045,0001a04b,0001a04c	agent	EAX = 緩衝區 ESI + 0x30A3，成為 memmove 第 1 個參數	
+D:0001a054:1	field_offset	存檔緩衝區（malloc 0x59CB byte，FD2.SAV 的內容） 中狀態區的位移 0x30C3	0001a054,0001a060-0001a0dd	agent	EAX = 緩衝區 ESI + 0x30C3，之後以 EAX +k 寫各個狀態欄	
+M:0001a060:W	struct_field	存檔緩衝區（malloc 0x59CB byte，FD2.SAV 的內容） +0x30C3 起的狀態區（EAX）+0x00 byte：回合數	0001a05a,0001a060	agent	寫入 `data_fd2_battle_turn_counter`（0x53BEF）的低 byte；fd2_load_save_and_init_engine 從同一欄載回	
+M:0001a068:W	struct_field	存檔緩衝區（malloc 0x59CB byte，FD2.SAV 的內容） +0x30C3 起的狀態區 +0x01 byte：戰場角色數	0001a062,0001a068	agent	寫入 `data_fd2_battle_party_member_count`（0x53BEB）的低 byte	
+M:0001a071:W	struct_field	存檔緩衝區（malloc 0x59CB byte，FD2.SAV 的內容） +0x30C3 起的狀態區 +0x02 byte：章號	0001a06b,0001a071	agent	寫入 `data_fd2_chapter_current_chapter_id`（0x53C03）的低 byte	
+M:0001a07a:W	struct_field	存檔緩衝區（malloc 0x59CB byte，FD2.SAV 的內容） +0x30C3 起的狀態區 +0x03 byte：視窗原點 x	0001a074,0001a07a	agent	寫入 `data_fd2_battle_view_window_origin_x`（0x53AA9）的低 byte	
+M:0001a083:W	struct_field	存檔緩衝區（malloc 0x59CB byte，FD2.SAV 的內容） +0x30C3 起的狀態區 +0x04 byte：視窗原點 y	0001a07d,0001a083	agent	寫入 `data_fd2_battle_view_window_origin_y`（0x53AAD）的低 byte	
+M:0001a08c:W	struct_field	存檔緩衝區（malloc 0x59CB byte，FD2.SAV 的內容） +0x30C3 起的狀態區 +0x05 byte：游標世界 x	0001a086,0001a08c	agent	寫入 `data_fd2_battle_cursor_world_x`（0x53AB1）的低 byte	
+M:0001a095:W	struct_field	存檔緩衝區（malloc 0x59CB byte，FD2.SAV 的內容） +0x30C3 起的狀態區 +0x06 byte：游標世界 y	0001a08f,0001a095	agent	寫入 `data_fd2_battle_cursor_world_y`（0x53AB5）的低 byte	
+M:0001a09e:W	struct_field	存檔緩衝區（malloc 0x59CB byte，FD2.SAV 的內容） +0x30C3 起的狀態區 +0x07 byte：游標畫面 x	0001a098,0001a09e	agent	寫入 `data_fd2_battle_cursor_screen_x`（0x53AB9）的低 byte	
+M:0001a0a7:W	struct_field	存檔緩衝區（malloc 0x59CB byte，FD2.SAV 的內容） +0x30C3 起的狀態區 +0x08 byte：游標畫面 y	0001a0a1,0001a0a7	agent	寫入 `data_fd2_battle_cursor_screen_y`（0x53ABD）的低 byte	
+M:0001a0b0:W	struct_field	存檔緩衝區（malloc 0x59CB byte，FD2.SAV 的內容） +0x30C3 起的狀態區 +0x09 byte：名冊人數	0001a0aa,0001a0b0	agent	寫入 `data_fd2_shared_menu_party_member_count`（0x53BFB）的低 byte	
+M:0001a0b9:W	struct_field	存檔緩衝區（malloc 0x59CB byte，FD2.SAV 的內容） +0x30C3 起的狀態區 +0x0A（uint32）：隊伍金錢	0001a0b3,0001a0b9	agent	寫入 `data_fd2_shared_party_total_gold`（0x53BF3）的整個 dword	
+M:0001a0c2:W	struct_field	存檔緩衝區（malloc 0x59CB byte，FD2.SAV 的內容） +0x30C3 起的狀態區 +0x0E byte：遊戲速度設定	0001a0bc,0001a0c2	agent	寫入 `data_fd2_ui_game_speed_flag`（0x53AF9）	
+M:0001a0cb:W	struct_field	存檔緩衝區（malloc 0x59CB byte，FD2.SAV 的內容） +0x30C3 起的狀態區 +0x0F byte：地形資訊顯示設定	0001a0c5,0001a0cb	agent	寫入 `data_fd2_ui_terrain_hud_user_enabled`（0x51AAB）	
+M:0001a0d4:W	struct_field	存檔緩衝區（malloc 0x59CB byte，FD2.SAV 的內容） +0x30C3 起的狀態區 +0x10 byte：背景音樂開關	0001a0ce,0001a0d4	agent	寫入 `data_fd2_audio_bgm_enabled_flag`（0x51E61）	
+M:0001a0dd:W	struct_field	存檔緩衝區（malloc 0x59CB byte，FD2.SAV 的內容） +0x30C3 起的狀態區 +0x11 byte：音效開關	0001a0d7,0001a0dd	agent	寫入 `data_fd2_audio_sfx_enabled_flag`（0x51E62）	
+I:0001a0f4:0	named_const	FD2.SAV 存檔的 byte 數 0x59CB（含尾端 4 byte 檢查碼）；src/ 寫成字面值 0x59cb，沒有具名常數	0001a0f4,0001a0fa	agent	fd2_save_compute_checksum 第 2 個參數（含檢查碼欄位的總長度）	
+M:0001a102:W	struct_field	存檔緩衝區（malloc 0x59CB byte，FD2.SAV 的內容） +0x59C7（uint32，存檔檢查碼）	0001a0fa,0001a102	agent	寫入 fd2_save_compute_checksum 的回傳值（前 0x59C7 byte 的總和），之後才加密	
+I:0001a108:0	named_const	FD2.SAV 存檔的 byte 數 0x59CB（含尾端 4 byte 檢查碼）；src/ 寫成字面值 0x59cb，沒有具名常數	0001a108,0001a10e	agent	fd2_save_crypt_buffer 第 2 個參數（處理 byte 數）：寫檔前就地加密	
+I:0001a117:0	named_const	FD2.SAV 存檔的 byte 數 0x59CB（含尾端 4 byte 檢查碼）；src/ 寫成字面值 0x59cb，沒有具名常數	0001a117,0001a11f	agent	fwrite(0x3744B) 第 3 個參數（個數）：寫出整個存檔；檔案是 0x1A0EA 以 "wb" 開啟的 EDI	
+I:0001a11c:0	plain_value	fwrite 的元素大小 1	0001a11c,0001a11f	agent	fwrite 第 2 個參數，以 byte 為單位寫出	
+I:0001a139:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字輸出時執行肖像眨眼動畫的旗標），值 1（真）	0001a139,0001a155,0001a179,0001a17e	agent	9 次 PUSH 中最先推入，前 8 個推入後 0x1A155 JMP 到 0x1A173 推入第 1 個參數，0x1A179 CALL 時位於入口 +0x24；依 callee 紀錄只當真假值使用	
+I:0001a13b:0	named_const	遊戲文字的行高 0x13 列；src/ 寫成字面值 0x13，沒有具名常數	0001a13b,0001a155,0001a179	agent	fd2_display_dialog_scene 第 8 個參數（入口 +0x20）	
+I:0001a13d:0	named_const	遊戲文字的背景色盤索引 0x4A；src/ 寫成字面值 0x4a，沒有具名常數	0001a13d,0001a155,0001a179	agent	fd2_display_dialog_scene 第 7 個參數（入口 +0x1C）	
+I:0001a13f:0	named_const	遊戲文字的陰影色盤索引 0x4C；src/ 寫成字面值 0x4c，沒有具名常數	0001a13f,0001a155,0001a179	agent	fd2_display_dialog_scene 第 6 個參數（入口 +0x18）	
+I:0001a141:0	named_const	遊戲文字的字形色盤索引 0xCD；src/ 寫成字面值 0xcd，沒有具名常數	0001a141,0001a155,0001a179	agent	fd2_display_dialog_scene 第 5 個參數（入口 +0x14）	
+I:0001a146:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001a146,0001a155,0001a179	agent	畫面幾何：fd2_display_dialog_scene 第 4 個參數（入口 +0x10）	
+I:0001a14b:0	named_const	肖像對話框第二行文字起點的 VGA 位址 0xAB6E3（0xA0000 + 0x92×0x140 + 0x63，比 0xA9F23 低一個行高 0x13 列）；src/ 寫成字面值 0xab6e3，沒有具名常數	0001a14b,0001a155,0001a179	agent	硬體位址：fd2_display_dialog_scene 第 3 個參數（入口 +0xC）；回應句接在詢問句的下一行	
+I:0001a150:0	named_const	遊戲文字頁 0x19B（「戰況已被記錄了！」）；src/ 寫成字面值 0x19b，沒有具名常數	0001a150,0001a155,0001a173,0001a179	agent	遊戲 ID：fd2_display_dialog_scene 第 2 個參數（入口 +8，頁編號），第 1 個參數是 0x1A173 推入的 `data_fd2_all_game_text_ptr`；文字見 assets/text/global_text.md Page 411	
+I:0001a157:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字輸出時執行肖像眨眼動畫的旗標），值 1（真）	0001a157,0001a179,0001a17e	agent	本函式內的取消訊息區塊，進入者是存檔詢問取消（0x19F67、0x19F74）與讀取詢問取消（0x1A1F7、0x1A204）；9 次 PUSH 中最先推入，0x1A179 CALL 時位於入口 +0x24；依 callee 紀錄只當真假值使用	
+I:0001a159:0	named_const	遊戲文字的行高 0x13 列；src/ 寫成字面值 0x13，沒有具名常數	0001a159,0001a179	agent	fd2_display_dialog_scene 第 8 個參數（入口 +0x20）	
+I:0001a15b:0	named_const	遊戲文字的背景色盤索引 0x4A；src/ 寫成字面值 0x4a，沒有具名常數	0001a15b,0001a179	agent	fd2_display_dialog_scene 第 7 個參數（入口 +0x1C）	
+I:0001a15d:0	named_const	遊戲文字的陰影色盤索引 0x4C；src/ 寫成字面值 0x4c，沒有具名常數	0001a15d,0001a179	agent	fd2_display_dialog_scene 第 6 個參數（入口 +0x18）	
+I:0001a15f:0	named_const	遊戲文字的字形色盤索引 0xCD；src/ 寫成字面值 0xcd，沒有具名常數	0001a15f,0001a179	agent	fd2_display_dialog_scene 第 5 個參數（入口 +0x14）	
+I:0001a164:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001a164,0001a179	agent	畫面幾何：fd2_display_dialog_scene 第 4 個參數（入口 +0x10）	
+I:0001a169:0	named_const	肖像對話框第二行文字起點的 VGA 位址 0xAB6E3（0xA0000 + 0x92×0x140 + 0x63）；src/ 寫成字面值 0xab6e3，沒有具名常數	0001a169,0001a179	agent	硬體位址：fd2_display_dialog_scene 第 3 個參數（入口 +0xC）；兩條進入路徑都是在詢問句之後、沒有重新開啟對話框	
+I:0001a16e:0	named_const	遊戲文字頁 0x19C（「是嗎？那麼就不要了」）；src/ 寫成字面值 0x19c，沒有具名常數	0001a16e,0001a173,0001a179	agent	遊戲 ID：fd2_display_dialog_scene 第 2 個參數（入口 +8，頁編號），第 1 個參數是 0x1A173 推入的 `data_fd2_all_game_text_ptr`；文字見 assets/text/global_text.md Page 412	
+I:0001a181:0	plain_value	關閉對話框前等待 200 毫秒	0001a181,0001a186	agent	fd2_delay_ms 的毫秒數；存檔完成與兩種取消共用，之後清除鍵盤緩衝區並 JMP 0x16FD8 回傳 1	
+I:0001a19d:1	named_const	`data_fd2_ui_menu_cursor_idx` 的選項編號 2（右槽：讀取）；src/ 寫成字面 2，沒有具名常數	0001a19d,0001a1a4	agent	為 2 時走 0x1A1AA 的「要讀取戰況嗎？」流程，否則 JNZ 0x1A25B 走離開戰場（下槽）	
+I:0001a1aa:0	named_const	DATO.DAT 肖像編號 0x4B（系統詢問對話框使用的肖像）；src/ 寫成字面值 0x4b，沒有具名常數	0001a1aa,0001a1ac	agent	fd2_dialog_open_speaker_portrait 第 1 個參數（肖像編號，也當 DAT 資源編號）	
+I:0001a1b4:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字輸出時執行肖像眨眼動畫的旗標），值 1（真）	0001a1b4,0001a1d6,0001a1db	agent	9 次 PUSH 中最先推入，0x1A1D6 CALL 時位於入口 +0x24，0x1A1DB ADD ESP,0x24 清除；依 callee 紀錄只當真假值使用	
+I:0001a1b6:0	named_const	遊戲文字的行高 0x13 列；src/ 寫成字面值 0x13，沒有具名常數	0001a1b6,0001a1d6	agent	fd2_display_dialog_scene 第 8 個參數（入口 +0x20）	
+I:0001a1b8:0	named_const	遊戲文字的背景色盤索引 0x4A；src/ 寫成字面值 0x4a，沒有具名常數	0001a1b8,0001a1d6	agent	fd2_display_dialog_scene 第 7 個參數（入口 +0x1C）	
+I:0001a1ba:0	named_const	遊戲文字的陰影色盤索引 0x4C；src/ 寫成字面值 0x4c，沒有具名常數	0001a1ba,0001a1d6	agent	fd2_display_dialog_scene 第 6 個參數（入口 +0x18）	
+I:0001a1bc:0	named_const	遊戲文字的字形色盤索引 0xCD；src/ 寫成字面值 0xcd，沒有具名常數	0001a1bc,0001a1d6	agent	fd2_display_dialog_scene 第 5 個參數（入口 +0x14）	
+I:0001a1c1:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001a1c1,0001a1d6	agent	畫面幾何：fd2_display_dialog_scene 第 4 個參數（入口 +0x10）	
+I:0001a1c6:0	named_const	肖像對話框文字起點的 VGA 位址 0xA9F23（0xA0000 + 0x7F×0x140 + 0x63）；src/ 寫成字面值 0xa9f23，沒有具名常數	0001a1ac,0001a1c6,0001a1d6	agent	硬體位址：fd2_display_dialog_scene 第 3 個參數（入口 +0xC）；0x1A1AC 剛開啟肖像對話框，從第一行開始	
+I:0001a1cb:0	named_const	遊戲文字頁 0x19D（「要讀取戰況嗎？」）；src/ 寫成字面值 0x19d，沒有具名常數	0001a1cb,0001a1d0,0001a1d6	agent	遊戲 ID：fd2_display_dialog_scene 第 2 個參數（入口 +8，頁編號），第 1 個參數是 0x1A1D0 推入的 `data_fd2_all_game_text_ptr`；文字見 assets/text/global_text.md Page 413	
+I:0001a1de:0	plain_value	肖像畫格編號 0	0001a1de,0001a1e0	agent	fd2_paint_portrait_to_dialog_area 第 1 個參數（畫格位移表索引）	
+I:0001a1f4:1	named_const	fd2_text_dialog_typewriter_loop 的確認回傳值 1；src/ 寫成字面值 1，沒有具名常數	0001a1e8,0001a1ed,0001a1f4,0001a1f7	agent	依 callee 紀錄確認鍵回傳 1、取消鍵回傳 −1；不等於 1 時 JNZ 0x1A157 顯示取消訊息	
+I:0001a1fd:1	named_const	是／否框的選項值 0（左框「是」）；src/ 寫成字面值 0，沒有具名常數	0001a1fd,0001a204	agent	依 fd2_text_dialog_typewriter_loop 紀錄選中的框留在 `data_fd2_ui_menu_cursor_idx`（0 左框、1 右框）；非 0 時 JNZ 0x1A157 顯示取消訊息	
+I:0001a20b:0	named_const	遊戲文字的行高 0x13 列；src/ 寫成字面值 0x13，沒有具名常數	0001a20b,0001a22b	agent	fd2_display_dialog_scene 第 8 個參數（入口 +0x20）；第 9 個參數是 0x1A20A 推入的 EBX（此時已確認為 1）	
+I:0001a20d:0	named_const	遊戲文字的背景色盤索引 0x4A；src/ 寫成字面值 0x4a，沒有具名常數	0001a20d,0001a22b	agent	fd2_display_dialog_scene 第 7 個參數（入口 +0x1C）	
+I:0001a20f:0	named_const	遊戲文字的陰影色盤索引 0x4C；src/ 寫成字面值 0x4c，沒有具名常數	0001a20f,0001a22b	agent	fd2_display_dialog_scene 第 6 個參數（入口 +0x18）	
+I:0001a211:0	named_const	遊戲文字的字形色盤索引 0xCD；src/ 寫成字面值 0xcd，沒有具名常數	0001a211,0001a22b	agent	fd2_display_dialog_scene 第 5 個參數（入口 +0x14）	
+I:0001a216:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001a216,0001a22b	agent	畫面幾何：fd2_display_dialog_scene 第 4 個參數（入口 +0x10）	
+I:0001a21b:0	named_const	肖像對話框第二行文字起點的 VGA 位址 0xAB6E3（0xA0000 + 0x92×0x140 + 0x63）；src/ 寫成字面值 0xab6e3，沒有具名常數	0001a21b,0001a22b	agent	硬體位址：fd2_display_dialog_scene 第 3 個參數（入口 +0xC）；回應句接在詢問句的下一行	
+I:0001a220:0	named_const	遊戲文字頁 0x19E（「那麼請稍等！」）；src/ 寫成字面值 0x19e，沒有具名常數	0001a220,0001a225,0001a22b	agent	遊戲 ID：fd2_display_dialog_scene 第 2 個參數（入口 +8，頁編號），第 1 個參數是 0x1A225 推入的 `data_fd2_all_game_text_ptr`；文字見 assets/text/global_text.md Page 414	
+I:0001a233:0	plain_value	關閉對話框前等待 200 毫秒	0001a233,0001a238	agent	fd2_delay_ms 的毫秒數	
+I:0001a245:0	plain_value	fd2_set_bgm_track_with_fade 第 2 個參數：樂曲的播放次數 0（樂曲編號是 −1，停止時不使用）	0001a245,0001a249,0001a24e	agent	先推入，0x1A249 CALL 時位於入口 +8，0x1A24E ADD ESP,0x8 清除；依 callee 紀錄樂曲編號 −1 時以淡出停止，播放次數只傳給 AIL_set_sequence_loop_count	
+I:0001a247:0	named_const	樂曲編號哨兵值 −1（以淡出停止 BGM）；src/ 寫成字面值 0xFFFFFFFF，沒有具名常數	0001a247,0001a249	agent	fd2_set_bgm_track_with_fade 第 1 個參數（入口 +4），依 callee 紀錄 −1 表示以 4000 毫秒淡出停止；之後 0x1A251 呼叫 fd2_load_save_and_init_engine 重新載入存檔	
+I:0001a25b:0	named_const	DATO.DAT 肖像編號 0x4B（系統詢問對話框使用的肖像）；src/ 寫成字面值 0x4b，沒有具名常數	0001a25b,0001a25d	agent	fd2_dialog_open_speaker_portrait 第 1 個參數；游標不是 0、1、2 時（下槽：離開戰場）落到這裡	
+I:0001a265:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字輸出時執行肖像眨眼動畫的旗標），值 1（真）	0001a265,0001a287,0001a28c	agent	9 次 PUSH 中最先推入，0x1A287 CALL 時位於入口 +0x24，0x1A28C ADD ESP,0x24 清除；依 callee 紀錄只當真假值使用	
+I:0001a267:0	named_const	遊戲文字的行高 0x13 列；src/ 寫成字面值 0x13，沒有具名常數	0001a267,0001a287	agent	fd2_display_dialog_scene 第 8 個參數（入口 +0x20）	
+I:0001a269:0	named_const	遊戲文字的背景色盤索引 0x4A；src/ 寫成字面值 0x4a，沒有具名常數	0001a269,0001a287	agent	fd2_display_dialog_scene 第 7 個參數（入口 +0x1C）	
+I:0001a26b:0	named_const	遊戲文字的陰影色盤索引 0x4C；src/ 寫成字面值 0x4c，沒有具名常數	0001a26b,0001a287	agent	fd2_display_dialog_scene 第 6 個參數（入口 +0x18）	
+I:0001a26d:0	named_const	遊戲文字的字形色盤索引 0xCD；src/ 寫成字面值 0xcd，沒有具名常數	0001a26d,0001a287	agent	fd2_display_dialog_scene 第 5 個參數（入口 +0x14）	
+I:0001a272:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001a272,0001a287	agent	畫面幾何：fd2_display_dialog_scene 第 4 個參數（入口 +0x10）	
+I:0001a277:0	named_const	肖像對話框文字起點的 VGA 位址 0xA9F23（0xA0000 + 0x7F×0x140 + 0x63）；src/ 寫成字面值 0xa9f23，沒有具名常數	0001a25d,0001a277,0001a287	agent	硬體位址：fd2_display_dialog_scene 第 3 個參數（入口 +0xC）；0x1A25D 剛開啟肖像對話框，從第一行開始	
+I:0001a27c:0	named_const	遊戲文字頁 0x19F（「要離開戰場嗎？」）；src/ 寫成字面值 0x19f，沒有具名常數	0001a27c,0001a281,0001a287	agent	遊戲 ID：fd2_display_dialog_scene 第 2 個參數（入口 +8，頁編號），第 1 個參數是 0x1A281 推入的 `data_fd2_all_game_text_ptr`；文字見 assets/text/global_text.md Page 415	
+I:0001a28f:0	plain_value	肖像畫格編號 0	0001a28f,0001a291	agent	fd2_paint_portrait_to_dialog_area 第 1 個參數（畫格位移表索引）	
+I:0001a2a5:1	named_const	fd2_text_dialog_typewriter_loop 的確認回傳值 1；src/ 寫成字面值 1，沒有具名常數	0001a299,0001a29e,0001a2a5,0001a2a8	agent	依 callee 紀錄確認鍵回傳 1、取消鍵回傳 −1；不等於 1 時 JNZ 0x1716F，跳進 fd2_field_command_menu_loop 的取消訊息區塊（ESP 為入口 −0x2C，與該函式框架形狀相同）	
+I:0001a2ae:1	named_const	是／否框的選項值 0（左框「是」）；src/ 寫成字面值 0，沒有具名常數	0001a2ae,0001a2b5	agent	依 fd2_text_dialog_typewriter_loop 紀錄選中的框留在 `data_fd2_ui_menu_cursor_idx`（0 左框、1 右框）；非 0 時 JNZ 0x1716F 顯示取消訊息	
+I:0001a2bc:0	named_const	遊戲文字的行高 0x13 列；src/ 寫成字面值 0x13，沒有具名常數	0001a2bc,0001a2dc	agent	fd2_display_dialog_scene 第 8 個參數（入口 +0x20）；第 9 個參數是 0x1A2BB 推入的 EBX（此時已確認為 1）	
+I:0001a2be:0	named_const	遊戲文字的背景色盤索引 0x4A；src/ 寫成字面值 0x4a，沒有具名常數	0001a2be,0001a2dc	agent	fd2_display_dialog_scene 第 7 個參數（入口 +0x1C）	
+I:0001a2c0:0	named_const	遊戲文字的陰影色盤索引 0x4C；src/ 寫成字面值 0x4c，沒有具名常數	0001a2c0,0001a2dc	agent	fd2_display_dialog_scene 第 6 個參數（入口 +0x18）	
+I:0001a2c2:0	named_const	遊戲文字的字形色盤索引 0xCD；src/ 寫成字面值 0xcd，沒有具名常數	0001a2c2,0001a2dc	agent	fd2_display_dialog_scene 第 5 個參數（入口 +0x14）	
+I:0001a2c7:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001a2c7,0001a2dc	agent	畫面幾何：fd2_display_dialog_scene 第 4 個參數（入口 +0x10）	
+I:0001a2cc:0	named_const	肖像對話框第二行文字起點的 VGA 位址 0xAB6E3（0xA0000 + 0x92×0x140 + 0x63）；src/ 寫成字面值 0xab6e3，沒有具名常數	0001a2cc,0001a2dc	agent	硬體位址：fd2_display_dialog_scene 第 3 個參數（入口 +0xC）；回應句接在詢問句的下一行	
+I:0001a2d1:0	named_const	遊戲文字頁 0x1A0（「那麼請休息吧！」）；src/ 寫成字面值 0x1a0，沒有具名常數	0001a2d1,0001a2d6,0001a2dc	agent	遊戲 ID：fd2_display_dialog_scene 第 2 個參數（入口 +8，頁編號），第 1 個參數是 0x1A2D6 推入的 `data_fd2_all_game_text_ptr`；文字見 assets/text/global_text.md Page 416	
+I:0001a2e5:0	named_const	樂曲編號哨兵值 −1（以淡出停止 BGM）；src/ 寫成字面值 0xFFFFFFFF，沒有具名常數	0001a2e4,0001a2e5,0001a2e7	agent	fd2_set_bgm_track_with_fade 第 1 個參數（入口 +4），依 callee 紀錄 −1 表示以 4000 毫秒淡出停止；第 2 個參數是 0x1A2E4 推入的 EBX（已確認為 1）	
+I:0001a2ef:0	plain_value	關閉對話框前等待 200 毫秒	0001a2ef,0001a2f4	agent	fd2_delay_ms 的毫秒數	
+I:0001a301:1	named_const	本函式的選單結果碼 −1（離開戰場）；src/ 寫成字面值 -1，沒有具名常數	000118c6-000118d5,00016ff2,0001a301,0001a306	agent	JMP 0x16FDD 以 −1 返回到 fd2_field_command_menu_loop 的 0x16FF2，該函式再原樣回傳；fd2_game_main_loop 在 0x118CE 只把 1 改成 0，−1 原樣傳出給上層	
