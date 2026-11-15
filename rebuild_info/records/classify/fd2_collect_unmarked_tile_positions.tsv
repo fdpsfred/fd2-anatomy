@@ -1,0 +1,14 @@
+key	class	target	basis	judge	note	range
+S:00014b25:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：呼叫者提供的輸出緩衝區位址，每項 2 byte（+0 x、+1 y）	00014b16-00014b22,00014b25,00014b62,00014b67,00014b6a	agent	__CHK 以 RET 4 取走 PUSH 0x10 的參數，PUSH EBX、PUSH ESI 與 SUB ESP,0x4 後 ESP 為入口 −0xC，[ESP+0x10] 即入口 +4；載入 EAX 後當寫入游標，每寫一項 ADD EAX,0x2；呼叫者 0x14D95、0x1435C、0x15762、0x15A68 都以 PUSH dword ptr [ESP+n] 推入自己保存的緩衝區位址，並在 ADD ESP,0x4 後把 EAX（項數）存回框架	
+I:00014b31:1	field_offset	tile map 開頭 4 byte header 之後格陣列的起始位移 4 加上格內 +3 byte 的位移，合成 7	00014b2b,00014b31,00014b57	agent	EDX = `data_fd2_battle_tile_map_ptr` + 7，即格陣列第 0 格的 +3 byte（移動範圍標記）；之後每格 ADD EDX,0x4，0x14B57 以 EDX 讀標記；與 fd2_mark_char_occupant_tiles_for_team 0x1471E 的 ADD 7 指向同一個格內 byte	
+S:00014b34:W	local_var	框架 −0xC（SUB ESP,0x4 配置的唯一區域槽）：外層迴圈的 y 座標（列索引），初值 0	00014b22,00014b29,00014b34	agent	ESP 為入口 −0xC，[ESP] 即框架 −0xC；寫入剛清為 0 的 ESI；src/ 的 y 迴圈變數	
+S:00014b39:R	local_var	框架 −0xC：外層迴圈的 y 座標（列索引）	00014b39,00014b55	agent	內層迴圈 x 到達 `data_fd2_battle_map_width_tiles` 時由 0x14B55 JGE 跳來，INC 讀出 y	
+S:00014b39:W	local_var	框架 −0xC：外層迴圈的 y 座標（列索引），加 1	00014b39,00014b55	agent	INC dword ptr [ESP] 寫回 y+1，換下一列；格指標 EDX 不重設，繼續指向下一列第 0 格	
+S:00014b3c:R	local_var	框架 −0xC：外層迴圈的 y 座標（列索引）	00014b37,00014b3c-00014b45	agent	載入 EBX 與 `data_fd2_battle_map_height_tiles` 做有號比較，y 不小於地圖高度時 JGE 到 0x14B70 結束	
+I:00014b4b:1	named_const	tile map 格大小 4 byte，格指標前進一格；src/ 寫成字面值 4，沒有具名常數	00014b4b,00014b4e,00014b57	agent	等於結構長度：每輪 ADD EDX,0x4 並與 INC EBX（x）同步，使 EDX 依序指向下一格的 +3 byte；與 fd2_read_tile_attribute_at_pos 0x12E59、fd2_mark_char_occupant_tiles_for_team 0x14713 的 SHL 2 每格 4 byte 一致	
+M:00014b57:R	array_elem	`data_fd2_battle_tile_map_ptr` 指向的 tile map 格陣列（4 byte header 後每格 4 byte）第 (y × 地圖寬 + x) 格的 +3 byte：移動範圍標記	00014b2b,00014b31,00014b4b,00014b57,00014b5a,00014b60	agent	EDX 從格陣列第 0 格 +3 開始逐格加 4，列與列之間不跳格，所以第 y 列第 x 格的位置是 y×寬度 + x；MOVZX 讀 byte 後與 0xFF 比較，等於 0xFF 時 JZ 跳過該格；這個 byte 由 fd2_mark_char_occupant_tiles_for_team 在 0x14733 對角色佔據的格寫入 0xFF	
+I:00014b5a:1	named_const	tile map 格 +3 byte 的哨兵值 0xFF（沒有移動範圍標記）；src/ 寫成字面值 0xFF，沒有具名常數	00014b57,00014b5a,00014b60	agent	哨兵值：等於 0xFF 的格跳過，其餘格收進輸出；與 fd2_mark_char_occupant_tiles_for_team 0x14733 寫入的 0xFF 意義相同	
+M:00014b62:W	array_elem	參數 1 指向的輸出緩衝區（每項 2 byte）第 count 項的 +0 byte：格的 x 座標（EBX 的低 byte）	00014b25,00014b62,00014b6a,00014b6d	agent	EAX 是寫入游標，第 count 項（count 為 ESI，寫完後 INC）；寫入內層迴圈索引 EBX 的 BL；呼叫者以 pTileBuf + i×2 讀回 x（src/battle/btl_aisc.c）；寫入項數由執行時符合條件的格數決定，沒有上限檢查	
+S:00014b64:R	local_var	框架 −0xC：外層迴圈的 y 座標（列索引），只取低 byte	00014b64,00014b67	agent	MOV CL,byte ptr [ESP] 讀 y 的低 8 位元，接著寫到輸出項 +1	
+M:00014b67:W	array_elem	參數 1 指向的輸出緩衝區（每項 2 byte）第 count 項的 +1 byte：格的 y 座標	00014b25,00014b64,00014b67	agent	寫入 0x14B64 讀出的 y 低 byte；呼叫者以 pTileBuf + i×2 + 1 讀回 y	
+I:00014b6a:1	named_const	輸出項大小 2 byte（x、y 各 1 byte），寫入游標前進一項；src/ 寫成字面值 2，沒有具名常數	00014b62,00014b67,00014b6a	agent	等於結構長度：寫完 +0、+1 後 ADD EAX,0x2 指向下一項；呼叫者以 tile_j*2 索引同一個緩衝區	
