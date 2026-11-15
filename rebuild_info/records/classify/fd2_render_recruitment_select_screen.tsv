@@ -1,0 +1,47 @@
+key	class	target	basis	judge	note	range
+S:00031e8e:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：每名成員一個 byte 的選取狀態陣列位址	00031e8a-00031e8e,00031ec9,00031ed2,00031fcc	agent	4 個 PUSH 後 ESP 為入口 −0x10，[ESP+0x1C] 即入口 +0xC；存進 EBP 後全程不變，兩次以第 1 個參數傳給 fd2_count_selected_chars（該函式紀錄中為選取狀態陣列位址），0x31FCC 以 [ESI+EBP] 逐 byte 讀取
+I:00031e92:0	named_const	320×200 畫面緩衝區的 byte 數 0xFA00；src/ 寫成字面值 64000，沒有具名常數	00031e92,00031ea1	agent	最先推入，成為 memmove（0x373C4）的第 3 個參數（長度），把整個底圖面板複製到 `data_fd2_ui_slide_composed_target_buf_ptr` 指向的工作區
+S:00031e97:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：預先畫好底圖的 64000 byte 面板緩衝區位址	00031e92,00031e97,00031ea1	agent	PUSH 0xFA00 後 ESP 為入口 −0x14，[ESP+0x18] 即入口 +4；推入後成為 memmove 的第 2 個參數（來源），每次呼叫先以它覆蓋工作區
+I:00031ea9:0	plain_value	fd2_render_decimal_number_to_buffer 第 5 個參數（顯示位數），值 2	00031ea9,00031ec1	agent	最先推入成為第 5 個參數；依 callee 紀錄位數 2 時大於 99 改畫溢位圖示
+I:00031eab:0	named_const	UI 精靈表中數字 '0' 圖示的基底索引 0x1F；src/ 寫成字面值 0x1f，沒有具名常數	00031eab,00031ec1	agent	fd2_render_decimal_number_to_buffer 第 4 個參數（數字圖示基底索引）；上限數字用這組圖示，剩餘人數用 0x2A 那組
+S:00031ead:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：可選人數上限	00031ea9-00031ead,00031ec1	agent	PUSH 0x2、PUSH 0x1F 後 ESP 為入口 −0x18，[ESP+0x20] 即入口 +8；推入後成為 fd2_render_decimal_number_to_buffer 的第 3 個參數（要顯示的整數值）
+I:00031eb1:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	00031eb1,00031ec1	agent	fd2_render_decimal_number_to_buffer 第 2 個參數（目的緩衝區列距）；工作區是 320×200 的畫面緩衝區
+I:00031ebb:1	named_const	工作區中上限數字的位移 0x2BFD（第 0x23 列 ×0x140 + 第 0x3D 欄）	00031eb6-00031ec1	agent	加到 `data_fd2_ui_slide_composed_target_buf_ptr` 的值上，以第 1 個參數傳給 fd2_render_decimal_number_to_buffer（顯示起點的線性位址）；畫面幾何
+S:00031edb:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：可選人數上限	00031ed3,00031ed8,00031edb,00031edf,00031ee5,00031ef6	agent	ADD ESP,0x4 後 ESP 回到入口 −0x10，[ESP+0x18] 即入口 +8；減去 0x31ED3 第二次 fd2_count_selected_chars 的回傳值（已選人數），差值以第 3 個參數傳給 fd2_render_decimal_number_to_buffer，顯示剩餘可選人數
+I:00031ee1:0	plain_value	fd2_render_decimal_number_to_buffer 第 5 個參數（顯示位數），值 2	00031ee1,00031ef6	agent	最先推入成為第 5 個參數
+I:00031ee3:0	named_const	UI 精靈表中數字 '0' 圖示的基底索引 0x2A；src/ 寫成字面值 0x2a，沒有具名常數	00031ee3,00031ef6	agent	fd2_render_decimal_number_to_buffer 第 4 個參數（數字圖示基底索引）
+I:00031ee6:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	00031ee6,00031ef6	agent	fd2_render_decimal_number_to_buffer 第 2 個參數（目的緩衝區列距）
+I:00031ef0:1	named_const	工作區中剩餘人數數字的位移 0x5B7D（第 0x49 列 ×0x140 + 第 0x3D 欄）	00031eeb-00031ef6	agent	加到 `data_fd2_ui_slide_composed_target_buf_ptr` 的值上，以第 1 個參數傳給 fd2_render_decimal_number_to_buffer；與上限數字同欄、下移 0x26 列；畫面幾何
+I:00031f09:1	named_const	畫格計數值 3（`data_fd2_graphics_chapter_ambient_palette_anim_idx` 循環 0～3 中超出每面向 3 項範圍的值）；src/ 寫成字面值 3，沒有具名常數	00031efe,00031f03,00031f09,00031f0c,00031fbe	agent	fd2_tick_chapter_palette_animation 推進後讀出階段值；等於陣列長度：每個面向 3 個畫格，值 3 時改用 1，形成 0、1、2、1 的畫格循環，EDI 在 0x31FBE 加到位移表索引
+I:00031f0e:1	plain_value	1：畫格計數值 3 折返後使用的畫格索引	00031f0e,00031fbe	agent	0、1、2、1 來回循環中的中間畫格
+S:00031f19:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：游標所在的格位索引	00031f13,00031f19,00031f1d,00031f1e,00031f1f	agent	PUSH [0x53C63] 後 ESP 為入口 −0x14，[ESP+0x24] 即入口 +0x10；加 1 後以第 1 個參數傳給 fd2_render_full_char_stat_panel（該函式紀錄中為戰場 `runtime_char` 陣列索引），第 2 個參數是工作區位址
+M:00031f2d:R	array_elem	`data_fd2_cursor_highlight_sprite_sheet_ptr` 指向的游標 sprite 表 +6 起每項 4 byte 的位移表第 0 項（32 位元，從表起點到第 0 個 sprite 24×24 RLE 串流的 byte 位移）	00031f27,00031f2d,00031f70,00031f71	agent	EBX 為表起點，ADD EBX,[EBX+0x6] 加回起點得 RLE 串流位址，以第 1 個參數傳給 fd2_tile_blit_24x24_passthrough（該函式紀錄中為 24×24 RLE 來源串流）；與 0x12783 讀同一張位移表，這裡索引固定為 0
+I:00031f30:1	named_const	格狀版面每列的格數 10（以格位索引除以 10 得列、餘數得欄）；src/ 寫成字面值 10，沒有具名常數	00031f30,00031f3e,00031f59	agent	ECX 是兩次 IDIV 的除數：0x31F3E 取商（列）、0x31F59 取餘數（欄）；畫面幾何
+S:00031f35:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：游標所在的格位索引	00031f24,00031f35,00031f3e	agent	ADD ESP,0x8 後 ESP 回到入口 −0x10，[ESP+0x20] 即入口 +0x10；有號除以 10 取商為游標所在列
+I:00031f3b:1	compiler_idiom	有號除法前以 SAR 31 取得的符號擴展	00031f39-00031f3e	agent	EDX = 被除數的符號位元，組成 IDIV 的 EDX:EAX
+I:00031f40:2	named_const	格狀版面的列高 0x1E（30 像素）；src/ 寫成字面值 0x1e，沒有具名常數	00031f3e,00031f40,00031f43	agent	列號乘 0x1E 得像素列位移；畫面幾何
+D:00031f43:1	plain_value	游標框所在列的 y 基底 0x68（104）	00031f40,00031f43,00031f46	agent	列號 ×0x1E 再加 0x68 得游標框左上角的像素 y；與肖像的 y 基底 0x64 相差 4；畫面座標
+I:00031f48:1	stride_part	×0x140 列距分解的移位量 2（SHL 2 加回原值得 ×5）	00031f46-00031f4d	agent	y×4+y = y×5，再 SHL 6 得 y×0x140
+I:00031f4d:1	stride_part	×0x140 列距分解的移位量 6（×5 後再 ×64）	00031f46-00031f4d,00031f61	agent	完成 y×0x140，作為游標框左上角的列位移
+S:00031f50:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：游標所在的格位索引	00031f50,00031f59	agent	ESP 仍為入口 −0x10，[ESP+0x20] 即入口 +0x10；有號除以 10 取餘數為游標所在欄
+I:00031f56:1	compiler_idiom	有號除法前以 SAR 31 取得的符號擴展	00031f54-00031f59	agent	EDX = 被除數的符號位元，組成 IDIV 的 EDX:EAX
+I:00031f5b:2	named_const	格狀版面的欄寬 0x1C（28 像素）；src/ 寫成字面值 0x1c，沒有具名常數	00031f59,00031f5b	agent	欄號乘 0x1C 得像素欄位移；畫面幾何
+I:00031f5e:1	plain_value	格狀版面第 0 欄的 x 基底 0x17（23）	00031f5e,00031f61,00031f6d,00031f6f	agent	欄號 ×0x1C 加 0x17 得游標框左上角的像素 x；與列位移、工作區位址相加後以第 2 個參數傳給 fd2_tile_blit_24x24_passthrough；畫面座標
+I:00031f63:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	00031f63,00031f71	agent	fd2_tile_blit_24x24_passthrough 第 3 個參數（目的緩衝區列距）
+I:00031f8c:1	named_const	格狀版面每列的格數 10（以格位索引除以 10 得列、餘數得欄）；src/ 寫成字面值 10，沒有具名常數	00031f8c,00031f98,00031fb1	agent	EBX 是兩次 IDIV 的除數：0x31F98 取商（列）、0x31FB1 取餘數（欄）；被除數 ESI 是迴圈的格位索引
+I:00031f95:1	compiler_idiom	有號除法前以 SAR 31 取得的符號擴展	00031f93-00031f98	agent	EDX = 格位索引的符號位元，組成 IDIV 的 EDX:EAX
+I:00031f9a:2	named_const	格狀版面的列高 0x1E（30 像素）；src/ 寫成字面值 0x1e，沒有具名常數	00031f98,00031f9a,00031f9d	agent	列號乘 0x1E 得像素列位移；畫面幾何
+D:00031f9d:1	plain_value	肖像格所在列的 y 基底 0x64（100）	00031f9a,00031f9d,00031fa0	agent	列號 ×0x1E 再加 0x64 得肖像左上角的像素 y；畫面座標
+I:00031fa2:1	stride_part	×0x140 列距分解的移位量 2（SHL 2 加回原值得 ×5）	00031fa0-00031fa7	agent	y×4+y = y×5，再 SHL 6 得 y×0x140
+I:00031fa7:1	stride_part	×0x140 列距分解的移位量 6（×5 後再 ×64）	00031fa0-00031fa7,00031fb9	agent	完成 y×0x140，作為肖像左上角的列位移
+I:00031fae:1	compiler_idiom	有號除法前以 SAR 31 取得的符號擴展	00031fac-00031fb1	agent	EDX = 格位索引的符號位元，組成 IDIV 的 EDX:EAX
+I:00031fb3:2	named_const	格狀版面的欄寬 0x1C（28 像素）；src/ 寫成字面值 0x1c，沒有具名常數	00031fb1,00031fb3	agent	欄號乘 0x1C 得像素欄位移；畫面幾何
+I:00031fb6:1	plain_value	格狀版面第 0 欄的 x 基底 0x17（23）	00031fb6,00031fb9,00031fdc,00031ff9	agent	欄號 ×0x1C 加 0x17 再加列位移得肖像格位移 EDX，兩個分支都加到工作區位址上；畫面座標
+I:00031fbb:2	stride_part	sprite 位移表中每個圖像編號的項數 0xC（乘數）	00031fbb-00031fc9	agent	格位索引 ×0xC，加畫格 EDI 與 0xC 得位移表索引；與其他函式「圖像編號×0xC + 畫格」的索引同一張表
+I:00031fc0:1	named_const	sprite 位移表中每個圖像編號的項數 0xC，加上後跳過圖像編號 0 的項目（格位 i 用圖像編號 i+1）；src/ 寫成字面值 0xc，沒有具名常數	00031fbb-00031fc9	agent	等於每個圖像編號的項數；索引 = (格位+1)×0xC + 畫格，與 0x31F1D 把游標格位加 1 當 `runtime_char` 索引的對應一致
+M:00031fc9:R	array_elem	`data_fd2_portrait_sprite_cache` 指向的 sprite 快取開頭的位移表（每項 4 byte，從快取起點到該 sprite RLE 串流的 byte 位移），第「(格位+1)×0xC + 畫格」項	00031fbb-00031fc9,00031fe4,00031ffc	agent	EBX 是 [0x53A61] 的快取起點，ADD EBX,[EBX+EAX*4] 加回起點得 RLE 串流位址，以第 1 個參數傳給 fd2_tile_blit_24x24_passthrough 或 fd2_tile_blit_24x24_dimmed_grayscale（兩者紀錄中第 1 個參數都是 24×24 RLE 來源串流）；畫格用面向 0
+M:00031fcc:R	array_elem	參數 3 指向的選取狀態陣列第 ESI 個 byte（第 ESI 格位成員的選取旗標，非 0 表示已選取）	00031e8e,00031f79,00031f7d-00031f86,00031fcc,00031fd0	agent	ESI 是 0 起遞增、到 data_fd2_shared_menu_party_member_count−1（不含）的格位索引；非 0 時畫原色肖像並下移 3 列，0 時畫暗灰肖像
+I:00031fcc:1	plain_value	與 0 比較：選取狀態 byte 是否為 0	00031fcc,00031fd0	agent	0 的比較，JZ 跳到 0x31FEF 的暗灰繪製；被比較的 byte 本身是旗標
+I:00031fd2:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	00031fd2,00031fe5	agent	fd2_tile_blit_24x24_passthrough 第 3 個參數（目的緩衝區列距）
+I:00031fde:1	plain_value	已選取肖像往下 3 列的位移 0x3C0（3×0x140）	00031fd7-00031fe5	agent	工作區位址加肖像格位移再加 0x3C0，以第 2 個參數傳給 fd2_tile_blit_24x24_passthrough；未選取的暗灰肖像不加此位移；畫面座標
+I:00031fef:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	00031fef,00031ffd	agent	fd2_tile_blit_24x24_dimmed_grayscale 第 3 個參數（目的緩衝區列距）
