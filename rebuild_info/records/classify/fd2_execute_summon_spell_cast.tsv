@@ -1,0 +1,228 @@
+key	class	target	basis	judge	note	range
+S:00027fdf:W	local_array_elem	框架 −0x38 起 4 byte 陣列（目標色 R 分量表的複本）整體寫入	00027fda,00027fdf	agent	SUB 後 ESP 為入口 −0x48，+0x10 得 −0x38；以 dword 從 `data_fd2_battle_summon_spell_palette_r_table`（0x5254F，{3F,33,35,35}）複製，之後在 0x283F9、0x284E0、0x2852A 以召喚索引取 byte 當 fd2_interpolate_palette_range_toward_color 的第 4 個參數（R）	
+S:00027fe8:W	local_array_elem	框架 −0x3C 起 4 byte 陣列（目標色 G 分量表的複本）整體寫入	00027fe3,00027fe8	agent	ESP 為入口 −0x48，+0xC 得 −0x3C；以 dword 從 `data_fd2_battle_summon_spell_palette_g_table`（0x52553，{3F,39,00,3A}）複製，之後在 0x283F3、0x284DA、0x28524 以召喚索引取 byte 當第 5 個參數（G）	
+S:00027ff1:W	local_array_elem	框架 −0x40 起 4 byte 陣列（目標色 B 分量表的複本）整體寫入	00027fec,00027ff1	agent	ESP 為入口 −0x48，+8 得 −0x40；以 dword 從 `data_fd2_battle_summon_spell_palette_b_table`（0x52557，{3F,3F,00,09}）複製，之後在 0x283ED、0x284D4、0x2851E 以召喚索引取 byte 當第 6 個參數（B）	
+S:00027ffa:W	local_array_elem	框架 −0x34 起 4 byte 陣列（各召喚法術音效庫的 FDOTHER.DAT 資源編號表的複本）整體寫入	00027ff5,00027ffa	agent	ESP 為入口 −0x48，+0x14 得 −0x34；以 dword 從 `data_fd2_battle_summon_spell_sfx_bank_index_table`（0x5255B，{5B,5C,5D,5E}）複製，只在 0x28141 以 法術編號−0x20 取 byte	
+I:0002801a:1	plain_value	寫進 `data_fd2_battle_scene_tile_gfx_ptr` 的空指標 0	0002800c,00028012,0002801a,000284b7	agent	0 的初始化：0x28012 剛以 free 釋放它，清成 0；0x284B7 再把它當 fd2_load_dat_resource 的第 2 個參數（舊緩衝區，0 時不釋放）	
+S:00028024:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者在 `data_fd2_battle_runtime_char_array_ptr` 指向的 `runtime_char` 陣列中的索引	00028024-00028038	agent	SUB 後 ESP 為入口 −0x48，+0x4C 得 +4；乘 0x50 加 `data_fd2_battle_runtime_char_array_ptr` 得施法者紀錄 EDI	
+I:0002802a:1	stride_part	`RUNTIME_CHAR_SIZE` 0x50 的乘法分解：SHL 2 把索引乘 4，再加回索引得 5 倍	0002802a,0002802d	agent	0x2802D ADD EAX,EDX 得 5×索引	
+I:0002802f:1	stride_part	`RUNTIME_CHAR_SIZE` 0x50 的乘法分解：SHL 4 把 5 倍再乘 16 得 0x50 倍	0002802f,00028038	agent	結果在 0x28038 加到陣列起點得施法者紀錄	
+M:0002803d:R	struct_field	施法者 `runtime_char` +0x01（uint8，`pos_y`）	0002803d,00028041,00028046	agent	EDI 是施法者紀錄，固定位移 1；推入後成為 fd2_read_tile_attribute_at_pos 的第 2 個參數（y 座標）	
+M:00028042:R	struct_field	施法者 `runtime_char` +0x00（uint8，`pos_x`）	00028042,00028045,00028046	agent	EDI 是施法者紀錄，固定位移 0；最後推入，成為 fd2_read_tile_attribute_at_pos 的第 1 個參數（x 座標）	
+S:0002804e:R	local_array_elem	框架 −0x48 起 8 byte 輸出區塊的 +6 byte：施法者所在格圖塊屬性項 4 byte 複本的第 2 byte	0002803a,00028046,0002804e,00028052,0002806d	agent	ESP 為入口 −0x48，+6 得 −0x42；區塊位址在 0x2803A 以 MOV EAX,ESP 取得、當 fd2_read_tile_attribute_at_pos 的第 3 個參數，該函式的紀錄中 +4～+7 是圖塊屬性項的複本；存進 BL 後當 TAI.DAT 與 BG.DAT 的資源編號	
+I:00028056:0	plain_value	空指標 0：不釋放舊緩衝區（fd2_load_dat_resource 的第 2 個參數）	00028056,0002805d	agent	載入 TAI.DAT（0x52393）第 BL 項	
+S:00028062:W	local_var	框架 −0x20（指標）：TAI.DAT 施法背景圖像緩衝區指標（同一回傳值的兩份複本之一）	0002805d,00028062	agent	呼叫後 ADD ESP 前 ESP 為入口 −0x54，+0x34 得 −0x20；同一個回傳值在 0x28069 又存到 −0x2C；本份在 0x2815B、0x28175 讀出當動畫函式的 RLE 圖像參數；src/ 只有一個變數 pTai_resource	
+S:00028069:W	local_var	框架 −0x2C（指標）：TAI.DAT 施法背景圖像緩衝區指標（同一回傳值的兩份複本之一）	00028066,00028069	agent	ADD ESP 後 ESP 為入口 −0x48，+0x1C 得 −0x2C；本份只在 0x28463 讀出交給 free	
+I:00028071:0	plain_value	空指標 0：不釋放舊緩衝區（fd2_load_dat_resource 的第 2 個參數）	00028071,00028078	agent	載入 BG.DAT（0x52381）第 BL 項	
+S:0002807d:W	local_var	框架 −0x1C（指標）：BG.DAT 戰鬥背景圖像緩衝區指標（同一回傳值的兩份複本之一）	00028078,0002807d	agent	呼叫後 ADD ESP 前 ESP 為入口 −0x54，+0x38 得 −0x1C；同一個回傳值在 0x28084 又存到 −0x24；本份在 0x280C2、0x28179 讀出；src/ 只有一個變數 pBg_layer	
+S:00028084:W	local_var	框架 −0x24（指標）：BG.DAT 戰鬥背景圖像緩衝區指標（同一回傳值的兩份複本之一）	00028081,00028084	agent	ADD ESP 後 ESP 為入口 −0x48，+0x24 得 −0x24；本份只在 0x28457 讀出交給 free	
+I:00028088:0	named_const	320×200 畫面緩衝區的總 byte 數 0xFA00（64000）；src/ 寫成字面值 64000，沒有具名常數	00028088,0002808d,00028095	agent	malloc 的大小，回傳值存進 EBP 當 320×200 背景緩衝區	
+I:00028097:0	named_const	合成工作區的總 byte 數 0x1F400（列距 0x280 × 0xC8 列，640×200）；src/ 寫成字面值 0x1f400，沒有具名常數	00028097,0002809c,000280a4	agent	malloc 的大小，回傳值存進 ESI 當合成工作區	
+I:000280a6:0	named_const	320×200 畫面緩衝區的總 byte 數 0xFA00（64000）；src/ 寫成字面值 64000，沒有具名常數	000280a6,000280ae	agent	memset 的長度，清空 EBP 背景緩衝區	
+I:000280ab:0	plain_value	memset 的填入值 0	000280ab,000280ae	agent	把背景緩衝區清成色號 0	
+I:000280b6:0	named_const	fd2_rle_blit_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 0xffffffff，沒有具名常數	000280b6,000280c6	agent	最先推入，成為 fd2_rle_blit_sprite 的第 6 個參數	
+I:000280b8:0	named_const	320×200 背景緩衝區的列距 0x140（320 byte，與 mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	000280b8,000280c6	agent	成為 fd2_rle_blit_sprite 的第 5 個參數（目的列距），目的是 EBP 背景緩衝區	
+I:000280be:0	plain_value	目的 y 座標 0x32（第 50 列）	000280be,000280c6	agent	畫面座標：成為 fd2_rle_blit_sprite 的第 3 個參數，BG.DAT 圖像畫在背景緩衝區 (0, 0x32)	
+I:000280c0:0	plain_value	目的 x 位移 0	000280c0,000280c6	agent	畫面座標：成為 fd2_rle_blit_sprite 的第 2 個參數	
+S:000280c2:R	local_var	框架 −0x1C（指標）：BG.DAT 戰鬥背景圖像緩衝區指標	000280c2,000280c6	agent	五次 PUSH 後 ESP 為入口 −0x5C，+0x40 得 −0x1C；成為 fd2_rle_blit_sprite 的第 1 個參數（RLE 圖像）	
+S:000280ce:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者在 `data_fd2_battle_runtime_char_array_ptr` 指向的 `runtime_char` 陣列中的索引	000280ce,000280d3	agent	ESP 為入口 −0x48，+0x4C 得 +4；成為 fd2_flash_char_hit_sprite 的第 2 個參數（單位編號），第 1 個參數是 EBP 背景緩衝區	
+M:000280e0:R	struct_field	施法者 `runtime_char` +0x07（uint8，`portrait_id`）	000280e0-000280e9	agent	EDI 仍是施法者紀錄；乘 3 後當 FIGANI.DAT 的資源編號（0x280EB 與 0x28103 加 1 後的 0x28104）	
+I:000280e6:1	stride_part	FIGANI.DAT 中每個 portrait_id 佔 3 個資源編號的乘法分解：SHL 2 得 4 倍，0x280E9 再減回 1 倍得 3 倍	000280e4-000280e9	agent	portrait_id×3 與 ×3+1 是同一個頭像的兩個精靈表資源	
+I:000280ec:0	plain_value	空指標 0：不釋放舊緩衝區（fd2_load_dat_resource 的第 2 個參數）	000280ec,000280f3	agent	載入 FIGANI.DAT（0x52388）第 portrait_id×3 項	
+S:000280f8:W	local_var	框架 −0x30（指標）：FIGANI.DAT 第 portrait_id×3 項精靈表指標（同一回傳值的兩份複本之一）	000280f3,000280f8	agent	呼叫後 ADD ESP 前 ESP 為入口 −0x54，+0x24 得 −0x30；同一個回傳值在 0x280FF 又存到 −0x18；本份只在 0x28163 讀出；src/ 只有一個變數 pCaster_figani_a	
+S:000280ff:W	local_var	框架 −0x18（指標）：FIGANI.DAT 第 portrait_id×3 項精靈表指標（同一回傳值的兩份複本之一）	000280fc,000280ff	agent	ADD ESP 後 ESP 為入口 −0x48，+0x30 得 −0x18；本份在 0x281CC 當滑入繪製的精靈表、0x28481 交給 free	
+I:00028105:0	plain_value	空指標 0：不釋放舊緩衝區（fd2_load_dat_resource 的第 2 個參數）	00028105,0002810c	agent	載入 FIGANI.DAT 第 portrait_id×3+1 項	
+S:00028116:W	local_var	框架 −0x28（指標）：FIGANI.DAT 第 portrait_id×3+1 項精靈表指標	0002810c,00028111,00028116	agent	ADD ESP 後 ESP 為入口 −0x48，+0x20 得 −0x28；同值也在 EBX，EBX 在 0x2817F、0x28180 推入；本槽只在 0x2848D 讀出交給 free	
+S:0002811a:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：法術編號（0x20～0x23 的召喚法術）	0002811a,0002811e	agent	ESP 為入口 −0x48，+0x50 得 +8；加 0x21 當 FDOTHER.DAT 的資源編號	
+I:0002811e:1	named_const	FDOTHER.DAT 召喚精靈表資源編號與法術編號的差 0x21（法術 0x20～0x23 → 資源 0x41～0x44）；src/ 寫成 spell_id + 0x21，沒有具名常數	0002811e,00028121,00028129,00028131	agent	遊戲資源編號的對應：結果是 fd2_load_dat_resource 的第 3 個參數，回傳的召喚精靈表存進 EDI	
+I:00028122:0	plain_value	空指標 0：不釋放舊緩衝區（fd2_load_dat_resource 的第 2 個參數）	00028122,00028129	agent	載入 FDOTHER.DAT（0x51A4D）第 法術編號+0x21 項	
+I:00028133:1	plain_value	寫進 `data_fd2_audio_summon_spell_sfx_bank_buf_ptr` 的空指標 0	00028133,00028156	agent	0 的初始化；0x28156 載入後直接覆寫，其間沒有讀取	
+S:0002813d:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：法術編號（0x20～0x23 的召喚法術）	0002813d,00028141	agent	ESP 為入口 −0x48，+0x50 得 +8；直接當 0x28141 框架表的 byte 索引	
+S:00028141:R	local_array_elem	框架 −0x34 起 4 byte 陣列（音效庫資源編號表的複本）中第 法術編號−0x20 byte	0002813d,00028141,00028146,0002814e,00028156	agent	ESP 為入口 −0x48，位移 −0xC 加上法術編號 0x20～0x23 得 −0x34～−0x31；值成為 fd2_load_dat_resource 的第 3 個參數（FDOTHER.DAT 0x5B～0x5E），回傳的音效庫存進 0x5411F	
+I:00028147:0	plain_value	空指標 0：不釋放舊緩衝區（fd2_load_dat_resource 的第 2 個參數）	00028147,0002814e	agent	載入 FDOTHER.DAT 的音效庫	
+S:0002815b:R	local_var	框架 −0x20（指標）：TAI.DAT 施法背景圖像緩衝區指標	0002815b,0002816d	agent	ESP 為入口 −0x48，+0x28 得 −0x20；最先推入，成為 fd2_play_char_intro_zoom_anim 的第 7 個參數（RLE 圖像）	
+I:00028161:0	plain_value	空指標 0：fd2_play_char_intro_zoom_anim 的第 4 個參數（固定精靈層的精靈表）	00028161,00028167,0002816d	agent	第 2 個參數為 1（非 0），callee 的紀錄中此時不畫固定精靈層，所以傳 0	
+S:00028163:R	local_var	框架 −0x30（指標）：FIGANI.DAT 第 portrait_id×3 項精靈表指標	00028163,0002816d	agent	四次 PUSH 後 ESP 為入口 −0x58，+0x28 得 −0x30；成為 fd2_play_char_intro_zoom_anim 的第 3 個參數（滑動精靈層的精靈表）	
+I:00028167:0	flag_value	fd2_play_char_intro_zoom_anim 的第 2 個參數：圖層旗標 1（真）	00028167,0002816d	agent	callee 只把它與 0 比較，非 0 時略過固定精靈層與預先畫進背景的 RLE 圖像	
+S:00028169:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者在 `data_fd2_battle_runtime_char_array_ptr` 指向的 `runtime_char` 陣列中的索引	00028169,0002816d	agent	六次 PUSH 後 ESP 為入口 −0x60，+0x64 得 +4；成為 fd2_play_char_intro_zoom_anim 的第 1 個參數；第 5、6 個參數是 ESI 合成工作區與 EBP 背景緩衝區	
+S:00028175:R	local_var	框架 −0x20（指標）：TAI.DAT 施法背景圖像緩衝區指標	00028175,00028189	agent	ESP 為入口 −0x48，+0x28 得 −0x20；最先推入，成為 fd2_play_figani_animation_loop 的第 8 個參數（第二張施法背景 RLE 圖像）	
+S:00028179:R	local_var	框架 −0x1C（指標）：BG.DAT 戰鬥背景圖像緩衝區指標	00028179,00028189	agent	一次 PUSH 後 ESP 為入口 −0x4C，+0x30 得 −0x1C；成為 fd2_play_figani_animation_loop 的第 7 個參數（第一張施法背景 RLE 圖像）	
+S:00028181:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：法術編號（0x20～0x23 的召喚法術）	0002817f-00028189	agent	六次 PUSH 後 ESP 為入口 −0x60，+0x68 得 +8；成為 fd2_play_figani_animation_loop 的第 2 個參數（法術編號）；第 3、4 個參數都是 EBX（FIGANI.DAT 第 portrait_id×3+1 項）	
+S:00028185:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者在 `data_fd2_battle_runtime_char_array_ptr` 指向的 `runtime_char` 陣列中的索引	00028185,00028189	agent	七次 PUSH 後 ESP 為入口 −0x64，+0x68 得 +4；成為 fd2_play_figani_animation_loop 的第 1 個參數	
+I:00028191:0	plain_value	fd2_wait_n_bios_ticks 的第 1 個參數：等待 6 個 BIOS tick	00028191,00028193	agent	施法動作後的停頓	
+I:0002819f:0	named_const	複製的列數 0xC8（200 列，mode 13h 畫面高度）；src/ 寫成字面值 0xC8，沒有具名常數	0002819f,000281b5	agent	最先推入，成為 fd2_blit_rectangle 的第 6 個參數（列數），把背景緩衝區複製進工作區	
+I:000281a4:0	named_const	每列複製的 byte 數 0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	000281a4,000281b5	agent	成為 fd2_blit_rectangle 的第 5 個參數（每列 byte 數）	
+I:000281a9:0	named_const	320×200 背景緩衝區的列距 0x140（320 byte，與 mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	000281a9,000281ae,000281b5	agent	成為 fd2_blit_rectangle 的第 4 個參數（來源列距），來源是 EBP 背景緩衝區	
+I:000281af:0	named_const	合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	000281af,000281b4,000281b5	agent	畫面幾何：成為 fd2_blit_rectangle 的第 2 個參數（目的地列距），目的是 ESI 合成工作區	
+I:000281bd:0	named_const	fd2_blit_indexed_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1，沒有具名常數	000281bd,000281d0	agent	最先推入，成為 fd2_blit_indexed_sprite 的第 5 個參數	
+I:000281bf:0	named_const	合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	000281bf,000281d0	agent	畫面幾何：成為 fd2_blit_indexed_sprite 的第 4 個參數（目的緩衝區列距）	
+I:000281c4:2	plain_value	每畫格的水平滑入量 0x14 byte	000281c4-000281c9	agent	畫格計數 EBX×0x14＋ESI 成為 fd2_blit_indexed_sprite 的第 3 個參數（目的位址），是畫面座標的比例係數	
+I:000281ca:0	plain_value	精靈表中的精靈索引 0	000281ca,000281d0	agent	成為 fd2_blit_indexed_sprite 的第 2 個參數，畫 FIGANI.DAT 第 portrait_id×3 項的第 0 張	
+S:000281cc:R	local_var	框架 −0x18（指標）：FIGANI.DAT 第 portrait_id×3 項精靈表指標	000281cc,000281d0	agent	四次 PUSH 後 ESP 為入口 −0x58，+0x40 得 −0x18；成為 fd2_blit_indexed_sprite 的第 1 個參數	
+I:000281d8:0	named_const	複製的列數 0xC8（200 列，mode 13h 畫面高度）；src/ 寫成字面值 0xC8，沒有具名常數	000281d8,000281f2	agent	最先推入，成為 fd2_blit_rectangle 的第 6 個參數，把工作區左半 320×200 推到畫面	
+I:000281dd:0	named_const	每列複製的 byte 數 0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	000281dd,000281f2	agent	成為 fd2_blit_rectangle 的第 5 個參數	
+I:000281e2:0	named_const	合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	000281e2,000281e7,000281f2	agent	畫面幾何：成為 fd2_blit_rectangle 的第 4 個參數（來源列距），來源是 ESI	
+I:000281e8:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	000281e8,000281f2	agent	成為 fd2_blit_rectangle 的第 2 個參數（目的地列距）	
+I:000281ed:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	000281ed,000281f2	agent	硬體位址：最後推入，成為 fd2_blit_rectangle 的第 1 個參數	
+I:000281fa:0	plain_value	fd2_wait_n_bios_ticks 的第 1 個參數：等待 1 個 BIOS tick	000281fa,000281fc	agent	每畫格結尾等待 1 tick	
+I:00028205:1	plain_value	滑入段畫格計數的結束值 8（不含）	0002819b,00028204,00028205,00028208	agent	EBX 從 0 遞增，小於 8 時回到 0x2819F，共 8 個畫格	
+I:0002820a:1	plain_value	滑出段畫格計數的起點 8	0002820a,00028273-00028276	agent	EBX 從 8 遞減到 0（JGE），共 9 個畫格	
+I:00028211:0	named_const	複製的列數 0xC8（200 列，mode 13h 畫面高度）；src/ 寫成字面值 0xC8，沒有具名常數	00028211,00028227	agent	最先推入，成為 fd2_blit_rectangle 的第 6 個參數，把背景緩衝區複製進工作區	
+I:00028216:0	named_const	每列複製的 byte 數 0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	00028216,00028227	agent	成為 fd2_blit_rectangle 的第 5 個參數	
+I:0002821b:0	named_const	320×200 背景緩衝區的列距 0x140（320 byte，與 mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	0002821b,00028220,00028227	agent	成為 fd2_blit_rectangle 的第 4 個參數（來源列距），來源是 EBP	
+I:00028221:0	named_const	合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	00028221,00028226,00028227	agent	畫面幾何：成為 fd2_blit_rectangle 的第 2 個參數（目的地列距），目的是 ESI	
+I:0002822f:0	named_const	fd2_blit_indexed_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1，沒有具名常數	0002822f,0002823f	agent	最先推入，成為 fd2_blit_indexed_sprite 的第 5 個參數	
+I:00028231:0	named_const	合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	00028231,0002823f	agent	畫面幾何：成為 fd2_blit_indexed_sprite 的第 4 個參數	
+I:00028236:2	plain_value	每畫格的水平位移量 0x1E byte	00028236-0002823b	agent	畫格計數 EBX×0x1E＋ESI 成為 fd2_blit_indexed_sprite 的目的位址，是畫面座標的比例係數	
+I:0002823c:0	plain_value	精靈表中的精靈索引 0	0002823c,0002823e,0002823f	agent	成為 fd2_blit_indexed_sprite 的第 2 個參數，畫 EDI 召喚精靈表的第 0 張	
+I:00028247:0	named_const	複製的列數 0xC8（200 列，mode 13h 畫面高度）；src/ 寫成字面值 0xC8，沒有具名常數	00028247,00028261	agent	最先推入，成為 fd2_blit_rectangle 的第 6 個參數，把工作區左半推到畫面	
+I:0002824c:0	named_const	每列複製的 byte 數 0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	0002824c,00028261	agent	成為 fd2_blit_rectangle 的第 5 個參數	
+I:00028251:0	named_const	合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	00028251,00028256,00028261	agent	畫面幾何：成為 fd2_blit_rectangle 的第 4 個參數（來源列距）	
+I:00028257:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	00028257,00028261	agent	成為 fd2_blit_rectangle 的第 2 個參數	
+I:0002825c:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	0002825c,00028261	agent	硬體位址：最後推入，成為 fd2_blit_rectangle 的第 1 個參數	
+I:00028269:0	plain_value	fd2_wait_n_bios_ticks 的第 1 個參數：等待 1 個 BIOS tick	00028269,0002826b	agent	每畫格結尾等待 1 tick	
+I:00028278:1	named_const	法術 ID 0x21（風妖精，識別字 SYLPH）；src/ 寫成字面值 0x21，沒有具名常數	00028278,0002827d	agent	遊戲 ID：等於 0x21 時跳到 0x28286，把召喚精靈表第 0 張畫進背景緩衝區	
+S:00028278:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：法術編號（0x20～0x23 的召喚法術）	00028278	agent	ESP 為入口 −0x48，+0x50 得 +8	
+I:0002827f:1	named_const	法術 ID 0x22（破壞神，識別字 DESTROYER）；src/ 寫成字面值 0x22，沒有具名常數	0002827f,00028284	agent	遊戲 ID：與 0x21 同走 0x28286，其他法術跳到 0x28299	
+S:0002827f:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：法術編號（0x20～0x23 的召喚法術）	0002827f	agent	ESP 為入口 −0x48，+0x50 得 +8	
+I:00028286:0	named_const	fd2_blit_indexed_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1，沒有具名常數	00028286,00028291	agent	最先推入，成為 fd2_blit_indexed_sprite 的第 5 個參數	
+I:00028288:0	named_const	320×200 背景緩衝區的列距 0x140（320 byte，與 mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	00028288,0002828d,00028291	agent	成為 fd2_blit_indexed_sprite 的第 4 個參數（目的列距），目的是 EBP 背景緩衝區	
+I:0002828e:0	plain_value	精靈表中的精靈索引 0	0002828e,00028290,00028291	agent	成為 fd2_blit_indexed_sprite 的第 2 個參數，畫 EDI 召喚精靈表的第 0 張	
+I:00028299:1	plain_value	召喚動畫畫格計數的起點 1	00028299,000282cf-000282d5	agent	EBX 從 1 遞增，小於召喚精靈表的精靈數時繼續；第 0 張已在滑出段畫過	
+I:000282a0:1	named_const	法術 ID 0x23（暗邪鬼，識別字 DARK_WRAITH）；src/ 寫成字面值 0x23，沒有具名常數	000282a0,000282a5	agent	遊戲 ID：等於 0x23 且畫格為 1 時以 fd2_play_sfx_sample_from_bank 播音效	
+S:000282a0:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：法術編號（0x20～0x23 的召喚法術）	000282a0	agent	ESP 為入口 −0x48，+0x50 得 +8	
+I:000282ab:1	plain_value	播放音效的畫格編號 1	000282ab,000282ae	agent	暗邪鬼在第 1 畫格播音效	
+I:000282b5:0	named_const	`data_fd2_audio_summon_spell_sfx_bank_buf_ptr` 音效庫中的音效索引 2；src/ 寫成字面值 2，沒有具名常數	000282b4-000282bd	agent	成為 fd2_play_sfx_sample_from_bank 的第 2 個參數；第 3 個參數（播放次數）是 EBX，此路徑上 EBX 一定是 1	
+I:000282c5:0	plain_value	fd2_wait_n_bios_ticks 的第 1 個參數：等待 2 個 BIOS tick	000282c5,000282c7	agent	召喚動畫每畫格結尾等待 2 tick；音效分支都經 0x282C2 落到這裡	
+M:000282d0:R	struct_field	EDI（FDOTHER.DAT 召喚精靈表）+0x00（uint8，精靈數）	000282d0-000282d5	agent	EDI 是 0x28131 存入的召喚精靈表；畫格計數不小於它時離開召喚動畫迴圈	
+I:000282db:0	named_const	320×200 畫面緩衝區的總 byte 數 0xFA00（64000）；src/ 寫成字面值 64000，沒有具名常數	000282db,000282e2	agent	memmove 的長度，把 EBP 背景緩衝區整個複製到 ESI 工作區	
+I:000282ea:0	named_const	fd2_blit_indexed_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1，沒有具名常數	000282ea,000282f4	agent	最先推入，成為 fd2_blit_indexed_sprite 的第 5 個參數	
+I:000282ec:0	named_const	以 320 寬使用的合成工作區列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	000282ec,000282f4	agent	成為 fd2_blit_indexed_sprite 的第 4 個參數；此段工作區以 memmove 整段複製 320×200 背景，當 320 寬使用	
+I:000282fc:0	named_const	複製的列數 0xC8（200 列，mode 13h 畫面高度）；src/ 寫成字面值 0xC8，沒有具名常數	000282fc,00028316	agent	最先推入，成為 fd2_blit_rectangle 的第 6 個參數	
+I:00028301:0	named_const	每列複製的 byte 數 0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	00028301,00028316	agent	成為 fd2_blit_rectangle 的第 5 個參數	
+I:00028306:0	named_const	以 320 寬使用的合成工作區列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	00028306,0002830b,00028316	agent	成為 fd2_blit_rectangle 的第 4 個參數（來源列距），來源是 ESI	
+I:0002830c:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0002830c,00028316	agent	成為 fd2_blit_rectangle 的第 2 個參數	
+I:00028311:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	00028311,00028316	agent	硬體位址：最後推入，成為 fd2_blit_rectangle 的第 1 個參數	
+I:0002831e:1	named_const	法術 ID 0x22（破壞神，識別字 DESTROYER）；src/ 寫成字面值 0x22，沒有具名常數	0002831e,00028323	agent	遊戲 ID：等於 0x22 且畫格為 2 時播音效	
+S:0002831e:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：法術編號（0x20～0x23 的召喚法術）	0002831e	agent	ESP 為入口 −0x48，+0x50 得 +8	
+I:00028329:1	plain_value	播放音效的畫格編號 2	00028329,0002832c	agent	破壞神在第 2 畫格播音效	
+I:00028332:0	plain_value	fd2_play_sfx_with_handle 的第 3 個參數：播放次數 1	00028332,0002833c	agent	最先推入；風妖精（0x2834D）與破壞神（0x28329）兩條路共用	
+I:00028334:0	named_const	`data_fd2_audio_summon_spell_sfx_bank_buf_ptr` 音效庫中的音效索引 1；src/ 寫成字面值 1，沒有具名常數	00028334,0002833c	agent	成為 fd2_play_sfx_with_handle 的第 2 個參數	
+I:00028346:1	named_const	法術 ID 0x21（風妖精，識別字 SYLPH）；src/ 寫成字面值 0x21，沒有具名常數	00028346,0002834b	agent	遊戲 ID：等於 0x21 且畫格為 6 時播音效	
+S:00028346:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：法術編號（0x20～0x23 的召喚法術）	00028346	agent	ESP 為入口 −0x48，+0x50 得 +8	
+I:0002834d:1	plain_value	播放音效的畫格編號 6	0002834d,00028350	agent	風妖精在第 6 畫格播音效	
+I:00028352:1	named_const	法術 ID 0x20（熾天使，識別字 SERAPH）；src/ 寫成字面值 0x20，沒有具名常數	00028352,00028357	agent	遊戲 ID：等於 0x20 且畫格為 1 時跳到 0x282B4 播音效	
+S:00028352:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：法術編號（0x20～0x23 的召喚法術）	00028352	agent	ESP 為入口 −0x48，+0x50 得 +8	
+I:0002835d:1	plain_value	播放音效的畫格編號 1	0002835d,00028360,00028366	agent	熾天使在第 1 畫格播音效	
+S:0002836b:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：法術編號（0x20～0x23 的召喚法術）	0002836b,0002836f	agent	ESP 為入口 −0x48，+0x50 得 +8；只讀低 byte 減 0x20	
+I:0002836f:1	named_const	第一個召喚法術的法術 ID 0x20（熾天使，識別字 SERAPH），當召喚索引的基準；src/ 寫成 spell_id - 0x20，沒有具名常數	0002836f,00028371	agent	遊戲 ID：法術編號減它得 0～3 的召喚索引，索引四個 4 byte 框架表	
+S:00028371:W	local_var	框架 −0x14（uint8）：召喚索引 法術編號−0x20（0～3）	00028371	agent	ESP 為入口 −0x48，+0x34 得 −0x14，byte 寫入；0x283E8、0x284CF、0x28519 讀出當框架色彩表的索引	
+I:00028375:1	named_const	法術 ID 0x20（熾天使，識別字 SERAPH）；src/ 寫成字面值 0x20，沒有具名常數	00028375,0002837a	agent	遊戲 ID：等於 0x20 時進入閃爍段	
+S:00028375:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：法術編號（0x20～0x23 的召喚法術）	00028375	agent	ESP 為入口 −0x48，+0x50 得 +8	
+I:0002837c:1	named_const	法術 ID 0x23（暗邪鬼，識別字 DARK_WRAITH）；src/ 寫成字面值 0x23，沒有具名常數	0002837c,00028381	agent	遊戲 ID：等於 0x23 時也進入閃爍段，其他法術跳到 0x2844E	
+S:0002837c:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：法術編號（0x20～0x23 的召喚法術）	0002837c	agent	ESP 為入口 −0x48，+0x50 得 +8	
+I:0002838e:0	named_const	320×200 畫面緩衝區的總 byte 數 0xFA00（64000）；src/ 寫成字面值 64000，沒有具名常數	0002838e,00028395	agent	memmove 的長度，把背景緩衝區整個複製到工作區	
+I:0002839d:0	named_const	fd2_blit_indexed_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1，沒有具名常數	0002839d,000283b4	agent	最先推入，成為 fd2_blit_indexed_sprite 的第 5 個參數	
+I:0002839f:0	named_const	以 320 寬使用的合成工作區列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0002839f,000283b4	agent	成為 fd2_blit_indexed_sprite 的第 4 個參數	
+M:000283a5:R	struct_field	EDI（FDOTHER.DAT 召喚精靈表）+0x00（uint8，精靈數）	000283a5-000283b4	agent	精靈數−2＋（計數&1）成為 fd2_blit_indexed_sprite 的第 2 個參數，在最後兩張之間交替	
+I:000283aa:1	named_const	最低位遮罩 1：取閃爍計數的奇偶；src/ 寫成字面值 & 1，沒有具名常數	000283a8-000283b2	agent	位元遮罩：結果 0 或 1 加到 精靈數−2 上	
+I:000283ad:1	plain_value	精靈數減 2：倒數第二張精靈的索引	000283ad,000283b0	agent	與計數奇偶相加後得倒數第二或最後一張	
+I:000283bc:0	named_const	複製的列數 0xC8（200 列，mode 13h 畫面高度）；src/ 寫成字面值 0xC8，沒有具名常數	000283bc,000283d6	agent	最先推入，成為 fd2_blit_rectangle 的第 6 個參數	
+I:000283c1:0	named_const	每列複製的 byte 數 0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	000283c1,000283d6	agent	成為 fd2_blit_rectangle 的第 5 個參數	
+I:000283c6:0	named_const	以 320 寬使用的合成工作區列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	000283c6,000283cb,000283d6	agent	成為 fd2_blit_rectangle 的第 4 個參數（來源列距）	
+I:000283cc:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	000283cc,000283d6	agent	成為 fd2_blit_rectangle 的第 2 個參數	
+I:000283d1:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	000283d1,000283d6	agent	硬體位址：最後推入，成為 fd2_blit_rectangle 的第 1 個參數	
+I:000283de:0	plain_value	fd2_wait_n_bios_ticks 的第 1 個參數：等待 2 個 BIOS tick	000283de,000283e0	agent	閃爍每畫格等待 2 tick 後才改色盤	
+S:000283e8:R	local_var	框架 −0x14（uint8）：召喚索引 法術編號−0x20（0～3）	000283e8	agent	ESP 為入口 −0x48，+0x34 得 −0x14；當 0x283ED～0x283F9 三個框架表的索引	
+S:000283ed:R	local_array_elem	框架 −0x40 起 4 byte 陣列（目標色 B 分量表的複本）中第 召喚索引 byte	000283ed,000283f2,00028413	agent	ESP 為入口 −0x48，+8＋索引得 −0x40＋索引；最先推入，成為 fd2_interpolate_palette_range_toward_color 的第 6 個參數（B）	
+S:000283f3:R	local_array_elem	框架 −0x3C 起 4 byte 陣列（目標色 G 分量表的複本）中第 召喚索引 byte	000283f3,000283f8,00028413	agent	一次 PUSH 後 ESP 為入口 −0x4C，+0x10＋索引得 −0x3C＋索引；成為第 5 個參數（G）	
+S:000283f9:R	local_array_elem	框架 −0x38 起 4 byte 陣列（目標色 R 分量表的複本）中第 召喚索引 byte	000283f9,000283fe,00028413	agent	兩次 PUSH 後 ESP 為入口 −0x50，+0x18＋索引得 −0x38＋索引；成為第 4 個參數（R）	
+I:00028401:1	plain_value	移位數 2：閃爍計數乘 4，是每畫格混合程度的減量	000283ff-00028409	agent	0x28−計數×4 成為混合程度，從 0x28 每畫格減 4	
+I:00028404:1	named_const	fd2_interpolate_palette_range_toward_color 混合程度的上限 0x28（寫出原調色盤）；src/ 寫成字面值 0x28，沒有具名常數	00028404,00028409,0002840b,00028413	agent	callee 的紀錄中以 /0x28 計算、0x28 寫出原色；第 3 個參數 = 0x28−計數×4	
+I:0002840c:0	named_const	fd2_interpolate_palette_range_toward_color 的第 2 個參數：色盤索引上限 0xFF（不包含）；src/ 寫成字面值 0xff，沒有具名常數	0002840c,00028413	agent	成為第 2 個參數，迴圈改寫索引 0～0xFE	
+I:00028411:0	plain_value	fd2_interpolate_palette_range_toward_color 的第 1 個參數：第一個色盤索引 0	00028411,00028413	agent	最後推入	
+I:0002841c:1	plain_value	閃爍段計數的最後值 0xA	00028387,0002841b-0002841f	agent	EBX 從 0 起，大於 0xA 時離開，共 11 個畫格	
+I:00028421:1	plain_value	除數 2：以餘數判斷閃爍計數的奇偶	00028421-00028431	agent	餘數為 0（偶數畫格）時先播音效再繪製	
+I:0002842a:1	compiler_idiom	有號除法前的符號擴展 SAR EDX,31	0002842a,0002842d	agent	IDIV 的被除數高位	
+I:00028437:0	plain_value	fd2_play_sfx_with_handle 的第 3 個參數：播放次數 1	00028437,00028441	agent	最先推入	
+I:00028439:0	named_const	`data_fd2_audio_summon_spell_sfx_bank_buf_ptr` 音效庫中的音效索引 1；src/ 寫成字面值 1，沒有具名常數	00028439,00028441	agent	成為 fd2_play_sfx_with_handle 的第 2 個參數，偶數畫格播放	
+S:00028457:R	local_var	框架 −0x24（指標）：BG.DAT 戰鬥背景圖像緩衝區指標	00028457,0002845b	agent	ESP 為入口 −0x48，+0x24 得 −0x24；交給 free	
+S:00028463:R	local_var	框架 −0x2C（指標）：TAI.DAT 施法背景圖像緩衝區指標	00028463,00028467	agent	ESP 為入口 −0x48，+0x1C 得 −0x2C；交給 free	
+S:00028481:R	local_var	框架 −0x18（指標）：FIGANI.DAT 第 portrait_id×3 項精靈表指標	00028481,00028485	agent	ESP 為入口 −0x48，+0x30 得 −0x18；交給 free	
+S:0002848d:R	local_var	框架 −0x28（指標）：FIGANI.DAT 第 portrait_id×3+1 項精靈表指標	0002848d,00028491	agent	ESP 為入口 −0x48，+0x20 得 −0x28；交給 free	
+I:00028499:0	named_const	戰場工作區的總 byte 數 0x25680（列距 0x1C8 × 0x150 列）；src/ 寫成字面值 0x25680，沒有具名常數	00028499,0002849e,000284a6	agent	malloc 的大小，回傳值寫回 `data_fd2_large_game_state_buffer_ptr`（0x2800C 起先釋放的那一塊）	
+M:000284b1:R	struct_field	`data_fd2_tile_event_data_table_ptr` 指向的戰場資料區塊 +0x00 byte：戰場圖塊組編號	000284ab-000284c2	agent	以 EBX 為指標固定位移 0 讀 byte，乘 2 當 FDSHAP.DAT（0x51A65）的資源編號，載入結果寫回 `data_fd2_battle_scene_tile_gfx_ptr`	
+S:000284cf:R	local_var	框架 −0x14（uint8）：召喚索引 法術編號−0x20（0～3）	000284cf	agent	ESP 為入口 −0x48，+0x34 得 −0x14；當三個框架表的索引	
+S:000284d4:R	local_array_elem	框架 −0x40 起 4 byte 陣列（目標色 B 分量表的複本）中第 召喚索引 byte	000284d4,000284d9,000284ef	agent	ESP 為入口 −0x48，+8＋索引得 −0x40＋索引；成為第 6 個參數（B）	
+S:000284da:R	local_array_elem	框架 −0x3C 起 4 byte 陣列（目標色 G 分量表的複本）中第 召喚索引 byte	000284da,000284df,000284ef	agent	一次 PUSH 後 ESP 為入口 −0x4C，+0x10＋索引得 −0x3C＋索引；成為第 5 個參數（G）	
+S:000284e0:R	local_array_elem	框架 −0x38 起 4 byte 陣列（目標色 R 分量表的複本）中第 召喚索引 byte	000284e0,000284e5,000284ef	agent	兩次 PUSH 後 ESP 為入口 −0x50，+0x18＋索引得 −0x38＋索引；成為第 4 個參數（R）	
+I:000284e6:0	plain_value	fd2_interpolate_palette_range_toward_color 的第 3 個參數：混合程度 0（全部寫成目標色）	000284e6,000284ef	agent	比例端點 0：callee 的紀錄中 0 寫出目標色，畫面清空前先把色盤設成召喚色	
+I:000284e8:0	named_const	fd2_interpolate_palette_range_toward_color 的第 2 個參數：色盤索引上限 0xFF（不包含）；src/ 寫成字面值 0xff，沒有具名常數	000284e8,000284ef	agent	成為第 2 個參數	
+I:000284ed:0	plain_value	fd2_interpolate_palette_range_toward_color 的第 1 個參數：第一個色盤索引 0	000284ed,000284ef	agent	最後推入	
+I:000284f7:0	named_const	VGA mode 13h 整個畫面的 byte 數 0xFA00（320×200 = 64000）；src/ 寫成字面值 64000，沒有具名常數	000284f7,00028503	agent	memset 的長度，清空 VGA 畫面	
+I:000284fc:0	plain_value	memset 的填入值 0	000284fc,00028503	agent	把畫面清成色號 0	
+I:000284fe:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	000284fe,00028503	agent	硬體位址：memset 的第 1 個參數	
+I:0002850b:0	flag_value	fd2_composite_battle_frame 的第 1 個參數：旗標 1（真）	0002850b,0002850d	agent	callee 的紀錄中不為 0 時略過調色盤循環動畫的推進	
+S:00028519:R	local_var	框架 −0x14（uint8）：召喚索引 法術編號−0x20（0～3）	00028519	agent	ESP 為入口 −0x48，+0x34 得 −0x14；淡入迴圈每步當三個框架表的索引	
+S:0002851e:R	local_array_elem	框架 −0x40 起 4 byte 陣列（目標色 B 分量表的複本）中第 召喚索引 byte	0002851e,00028523,00028538	agent	ESP 為入口 −0x48，+8＋索引得 −0x40＋索引；成為第 6 個參數（B）	
+S:00028524:R	local_array_elem	框架 −0x3C 起 4 byte 陣列（目標色 G 分量表的複本）中第 召喚索引 byte	00028524,00028529,00028538	agent	一次 PUSH 後 ESP 為入口 −0x4C，+0x10＋索引得 −0x3C＋索引；成為第 5 個參數（G）	
+S:0002852a:R	local_array_elem	框架 −0x38 起 4 byte 陣列（目標色 R 分量表的複本）中第 召喚索引 byte	0002852a,0002852f,00028538	agent	兩次 PUSH 後 ESP 為入口 −0x50，+0x18＋索引得 −0x38＋索引；成為第 4 個參數（R）	
+I:00028531:0	named_const	fd2_interpolate_palette_range_toward_color 的第 2 個參數：色盤索引上限 0xFF（不包含）；src/ 寫成字面值 0xff，沒有具名常數	00028531,00028538	agent	成為第 2 個參數	
+I:00028536:0	plain_value	fd2_interpolate_palette_range_toward_color 的第 1 個參數：第一個色盤索引 0	00028536,00028538	agent	最後推入；第 3 個參數是迴圈計數 EBX（0x28530）	
+I:00028540:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數 6	00028540,00028542	agent	淡入每一步後等待	
+I:0002854b:1	named_const	fd2_interpolate_palette_range_toward_color 混合程度的上限 0x28（寫出原調色盤），迴圈包含它；src/ 寫成 < 0x29，沒有具名常數	00028515,0002854a-0002854e	agent	EBX 從 0 遞增到 0x28（JLE），色盤從召喚色漸回原調色盤，共 0x29 步	
+I:00028550:0	plain_value	fd2_play_sfx_with_handle 的第 3 個參數：播放次數 1	00028550,0002855a	agent	最先推入	
+I:00028552:0	named_const	傳給 fd2_play_sfx_with_handle 的第 2 個參數（音效索引）的哨兵值 0xFFFFFFFF（−1）：只停止樣本 0、不啟動新樣本；src/ 寫成字面值 0xffffffff，沒有具名常數	00028552,0002855a	agent	哨兵值：停止召喚音效後，0x28568 以 free 釋放音效庫	
+I:00028570:1	plain_value	寫進 0x53EC4（`data_fd2_battle_spell_aoe_count_and_fx_queue_idx`）的 0：清空效果佇列長度	00028570,00028594,000285ed	agent	0 的初始化：之後的法術效果函式把佇列長度往上加	
+I:0002857f:1	named_const	法術 ID 0x20（熾天使，識別字 SERAPH）；src/ 寫成字面值 0x20，沒有具名常數	0002857f,00028584	agent	遊戲 ID：等於 0x20 時以攻擊法術傷害處理	
+S:0002857f:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：法術編號（0x20～0x23 的召喚法術）	0002857f	agent	ESP 為入口 −0x48，+0x50 得 +8	
+I:00028586:0	named_const	法術 ID 0x20（熾天使，識別字 SERAPH），以 fd2_apply_attack_spell_damage 的第 4 個參數（法術編號）傳出；src/ 寫成字面值 0x20，沒有具名常數	00028586,00028594	agent	遊戲 ID：callee 的紀錄中第 4 個參數轉給動畫函式與 fd2_calc_magic_damage	
+S:00028588:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目標角色 `runtime_char` 索引 byte 陣列的位址	00028588,00028594	agent	一次 PUSH 後 ESP 為入口 −0x4C，+0x5C 得 +0x10；成為 fd2_apply_attack_spell_damage 的第 3 個參數	
+S:0002858c:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標數	0002858c,00028594	agent	兩次 PUSH 後 ESP 為入口 −0x50，+0x5C 得 +0xC；成為 fd2_apply_attack_spell_damage 的第 2 個參數	
+S:00028590:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者在 `data_fd2_battle_runtime_char_array_ptr` 指向的 `runtime_char` 陣列中的索引	00028590,00028594	agent	三次 PUSH 後 ESP 為入口 −0x54，+0x58 得 +4；成為 fd2_apply_attack_spell_damage 的第 1 個參數	
+I:000285a1:1	named_const	法術 ID 0x21（風妖精，識別字 SYLPH）；src/ 寫成字面值 0x21，沒有具名常數	000285a1,000285a6	agent	遊戲 ID：等於 0x21 時清除目標的三個狀態 byte 後群體治療	
+S:000285a1:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：法術編號（0x20～0x23 的召喚法術）	000285a1	agent	ESP 為入口 −0x48，+0x50 得 +8	
+S:000285ac:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目標角色 `runtime_char` 索引 byte 陣列的位址	000285ac,000285b0	agent	ESP 為入口 −0x48，+0x58 得 +0x10；當 byte 陣列基底，以 EBX 為索引讀目標索引	
+M:000285b0:R	array_elem	第 4 個參數指向的目標索引 byte 陣列中第 EBX 項（目標的 `runtime_char` 索引）	000285a8,000285b0,000285d5-000285da	agent	EBX 從 0 遞增到目標數；讀出的索引乘 0x50 取目標紀錄	
+I:000285b6:1	stride_part	`RUNTIME_CHAR_SIZE` 0x50 的乘法分解：SHL 2 把索引乘 4，再加回索引得 5 倍	000285b4-000285b9	agent	0x285B9 ADD EDX,ESI 得 5×索引	
+I:000285bb:1	stride_part	`RUNTIME_CHAR_SIZE` 0x50 的乘法分解：SHL 4 把 5 倍再乘 16 得 0x50 倍	000285bb,000285c3	agent	加到陣列起點得目標紀錄	
+I:000285c5:0	plain_value	memset 的長度 3：目標 `runtime_char` +0x25～+0x27 的三個狀態 byte	000285c5,000285cd	agent	長度 3 不是 src/ 任何陣列或結構的長度（三個 byte 分屬 status_flags_block[4]、`status_paralysis_flag`、combat_aux_block[0]）	
+I:000285c7:0	plain_value	memset 的填入值 0	000285c7,000285cd	agent	狀態 byte 清成 0（解除）	
+I:000285c9:1	field_offset	`runtime_char` +0x25 的欄位位移（status_flags_block[4]，毒），memset 的起點	000285be-000285cd	agent	加到目標紀錄指標上成為 memset 的目的位址，連續清除 +0x25 毒、+0x26 `status_paralysis_flag`、+0x27 封咒三個狀態	
+S:000285d6:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標數	000285d6,000285da	agent	ESP 為入口 −0x48，+0x54 得 +0xC；目標迴圈的有號上限	
+I:000285dc:0	named_const	風妖精群體治療的基礎治療量 0x320（800）；src/ 寫成字面值 0x320，沒有具名常數	000285dc,000285ed	agent	遊戲規則數值：成為 fd2_cast_group_hp_heal_spell 的第 4 個參數（基礎治療量）	
+S:000285e1:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目標角色 `runtime_char` 索引 byte 陣列的位址	000285e1,000285ed	agent	一次 PUSH 後 ESP 為入口 −0x4C，+0x5C 得 +0x10；成為 fd2_cast_group_hp_heal_spell 的第 3 個參數	
+S:000285e5:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標數	000285e5,000285ed	agent	兩次 PUSH 後 ESP 為入口 −0x50，+0x5C 得 +0xC；成為第 2 個參數	
+S:000285e9:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者在 `data_fd2_battle_runtime_char_array_ptr` 指向的 `runtime_char` 陣列中的索引	000285e9,000285ed	agent	三次 PUSH 後 ESP 為入口 −0x54，+0x58 得 +4；成為第 1 個參數；之後 JMP 到 0x28599 共用 ADD ESP,0x10	
+I:000285f4:1	named_const	法術 ID 0x22（破壞神，識別字 DESTROYER）；src/ 寫成字面值 0x22，沒有具名常數	000285f4,000285f9	agent	遊戲 ID：等於 0x22 時依序施加攻擊力、防禦力、速度提升	
+S:000285f4:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：法術編號（0x20～0x23 的召喚法術）	000285f4	agent	ESP 為入口 −0x48，+0x50 得 +8	
+S:000285fb:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目標角色 `runtime_char` 索引 byte 陣列的位址	000285fb,00028607	agent	ESP 為入口 −0x48，+0x58 得 +0x10；成為 fd2_cast_ap_boost_spell 的第 3 個參數	
+S:000285ff:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標數	000285ff,00028607	agent	一次 PUSH 後 ESP 為入口 −0x4C，+0x58 得 +0xC；成為第 2 個參數	
+S:00028603:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者在 `data_fd2_battle_runtime_char_array_ptr` 指向的 `runtime_char` 陣列中的索引	00028603,00028607	agent	兩次 PUSH 後 ESP 為入口 −0x50，+0x54 得 +4；成為第 1 個參數	
+I:0002860f:1	plain_value	寫進 0x53EC4（`data_fd2_battle_spell_aoe_count_and_fx_queue_idx`）的 0：清空效果佇列長度	0002860f,00028625	agent	0 的初始化：攻擊力提升後、防禦力提升前歸 0	
+S:00028619:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目標角色 `runtime_char` 索引 byte 陣列的位址	00028619,00028625	agent	ESP 為入口 −0x48，+0x58 得 +0x10；成為 fd2_cast_dp_boost_spell 的第 3 個參數	
+S:0002861d:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標數	0002861d,00028625	agent	一次 PUSH 後 ESP 為入口 −0x4C，+0x58 得 +0xC；成為第 2 個參數	
+S:00028621:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者在 `data_fd2_battle_runtime_char_array_ptr` 指向的 `runtime_char` 陣列中的索引	00028621,00028625	agent	兩次 PUSH 後 ESP 為入口 −0x50，+0x54 得 +4；成為第 1 個參數	
+I:0002862d:1	plain_value	寫進 0x53EC4（`data_fd2_battle_spell_aoe_count_and_fx_queue_idx`）的 0：清空效果佇列長度	0002862d,00028643	agent	0 的初始化：防禦力提升後、速度提升前歸 0	
+S:00028637:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目標角色 `runtime_char` 索引 byte 陣列的位址	00028637,00028643	agent	ESP 為入口 −0x48，+0x58 得 +0x10；成為 fd2_cast_speed_boost_spell 的第 3 個參數	
+S:0002863b:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標數	0002863b,00028643	agent	一次 PUSH 後 ESP 為入口 −0x4C，+0x58 得 +0xC；成為第 2 個參數	
+S:0002863f:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者在 `data_fd2_battle_runtime_char_array_ptr` 指向的 `runtime_char` 陣列中的索引	0002863f,00028643	agent	兩次 PUSH 後 ESP 為入口 −0x50，+0x54 得 +4；成為第 1 個參數	
+I:0002864d:1	named_const	法術 ID 0x23（暗邪鬼，識別字 DARK_WRAITH）；src/ 寫成字面值 0x23，沒有具名常數	0002864d,00028652	agent	遊戲 ID：等於 0x23 時依序附加三種狀態；都不符合時跳到 0x286B0	
+S:0002864d:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：法術編號（0x20～0x23 的召喚法術）	0002864d	agent	ESP 為入口 −0x48，+0x50 得 +8	
+I:00028654:0	field_offset	`runtime_char` +0x25 的欄位位移（status_flags_block[4]，毒），以值傳給 fd2_cast_status_inflict_spell 的第 5 個參數	00028654,00028664	agent	callee 的紀錄中第 5 個參數是要附加的狀態在 `runtime_char` 內的 byte 位移，由 callee 選擇欄位	
+S:00028656:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目標角色 `runtime_char` 索引 byte 陣列的位址	00028656,00028664	agent	一次 PUSH 後 ESP 為入口 −0x4C，+0x5C 得 +0x10；成為 fd2_cast_status_inflict_spell 的第 4 個參數	
+S:0002865a:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標數	0002865a,00028664	agent	兩次 PUSH 後 ESP 為入口 −0x50，+0x5C 得 +0xC；成為第 3 個參數	
+I:0002865e:0	named_const	法術 ID 0x1A（毒擊術，識別字 POISON_STRIKE）；src/ 寫成字面值 0x1a，沒有具名常數	0002865e,00028664	agent	遊戲 ID：成為 fd2_cast_status_inflict_spell 的第 2 個參數（法術編號，轉給動畫函式）	
+S:00028660:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者在 `data_fd2_battle_runtime_char_array_ptr` 指向的 `runtime_char` 陣列中的索引	00028660,00028664	agent	四次 PUSH 後 ESP 為入口 −0x58，+0x5C 得 +4；成為第 1 個參數	
+I:0002866c:1	plain_value	寫進 0x53EC4（`data_fd2_battle_spell_aoe_count_and_fx_queue_idx`）的 0：清空效果佇列長度	0002866c,00028686	agent	0 的初始化：第一次附加狀態後歸 0	
+I:00028676:0	field_offset	`runtime_char` +0x27 的欄位位移（combat_aux_block[0]，封咒），以值傳給 fd2_cast_status_inflict_spell 的第 5 個參數	00028676,00028686	agent	callee 依此位移讀寫目標的狀態 byte	
+S:00028678:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目標角色 `runtime_char` 索引 byte 陣列的位址	00028678,00028686	agent	一次 PUSH 後 ESP 為入口 −0x4C，+0x5C 得 +0x10；成為第 4 個參數	
+S:0002867c:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標數	0002867c,00028686	agent	兩次 PUSH 後 ESP 為入口 −0x50，+0x5C 得 +0xC；成為第 3 個參數	
+I:00028680:0	named_const	法術 ID 0x16（封咒術，識別字 SILENCE）；src/ 寫成字面值 0x16，沒有具名常數	00028680,00028686	agent	遊戲 ID：成為 fd2_cast_status_inflict_spell 的第 2 個參數	
+S:00028682:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者在 `data_fd2_battle_runtime_char_array_ptr` 指向的 `runtime_char` 陣列中的索引	00028682,00028686	agent	四次 PUSH 後 ESP 為入口 −0x58，+0x5C 得 +4；成為第 1 個參數	
+I:0002868e:1	plain_value	寫進 0x53EC4（`data_fd2_battle_spell_aoe_count_and_fx_queue_idx`）的 0：清空效果佇列長度	0002868e,000286a8	agent	0 的初始化：第二次附加狀態後歸 0	
+I:00028698:0	field_offset	`runtime_char` +0x26 `status_paralysis_flag` 的欄位位移（麻痺），以值傳給 fd2_cast_status_inflict_spell 的第 5 個參數	00028698,000286a8	agent	callee 依此位移讀寫目標的狀態 byte	
+S:0002869a:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目標角色 `runtime_char` 索引 byte 陣列的位址	0002869a,000286a8	agent	一次 PUSH 後 ESP 為入口 −0x4C，+0x5C 得 +0x10；成為第 4 個參數	
+S:0002869e:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標數	0002869e,000286a8	agent	兩次 PUSH 後 ESP 為入口 −0x50，+0x5C 得 +0xC；成為第 3 個參數	
+I:000286a2:0	named_const	法術 ID 0x1B（麻庳術，識別字 PARALYZE）；src/ 寫成字面值 0x1b，沒有具名常數	000286a2,000286a8	agent	遊戲 ID：成為 fd2_cast_status_inflict_spell 的第 2 個參數	
+S:000286a4:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者在 `data_fd2_battle_runtime_char_array_ptr` 指向的 `runtime_char` 陣列中的索引	000286a4,000286a8	agent	四次 PUSH 後 ESP 為入口 −0x58，+0x5C 得 +4；成為第 1 個參數	
