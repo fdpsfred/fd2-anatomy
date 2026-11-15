@@ -1,0 +1,2 @@
+key	class	target	basis	judge	note	range
+I:00034c6c:0	compiler_idiom	__CHK 的堆疊檢查大小 0x28（框架檢查的 byte 數），編譯器序言的參數，src/ 沒有對應數值	00034c6c,00034c71,00034901,00036cd7,00036ce4,00034906-0003491f,00034c0f-00034c1d	agent	PUSH 0x28 後 JMP 到 fd2_chapter_event_handler_18__ch7_captain_defeat 的 CALL __CHK（0x34901），不是緊接的 CALL，所以不算封閉事實；__CHK 以 XCHG 取出這個值檢查堆疊並以 RET 4 清掉它，與 0x348FC 該處理函式自己的 PUSH 0x28 序言相同；0x28 等於借用本體推給 fd2_display_dialog_scene 的 9 個參數 0x24 byte 加返回位址 4 byte，是編譯器算出的框架用量	
