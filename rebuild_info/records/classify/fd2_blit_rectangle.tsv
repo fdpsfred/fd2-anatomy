@@ -1,0 +1,7 @@
+key	class	target	basis	judge	note	range
+S:00011ebe:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：目的地矩形左上角的線性位址	00011eba-00011ebd,00011ebe,00011ed3,00011edc	agent	四個 PUSH 後 ESP 為入口 −0x10，[ESP+0x14] 即入口 +4；讀進 ESI 後每列以第 1 個參數（dst）傳給 memmove，並在每列後加上目的地列距；呼叫者以 0xA0000、0xA0504（VGA 畫面）或工作區位址傳入	
+S:00011ec2:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目的地每列前進的 byte 數（列距）	00011ec2,00011edc	agent	[ESP+0x18] 即入口 +8；讀進 EBP 後每列執行 ADD ESI,EBP，只用來推進目的地指標；呼叫者傳入 0x140 等畫面寬度	
+S:00011ec6:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：來源矩形左上角的線性位址	00011ec6,00011ed2,00011ede	agent	[ESP+0x1C] 即入口 +0xC；讀進 EDI 後每列以第 2 個參數（src）傳給 memmove，並在每列後加上來源列距	
+S:00011ece:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：每列複製的 byte 數（矩形寬度）	00011ece,00011ed4,00011ed9	agent	迴圈頂 ESP 為入口 −0x10（每次呼叫後 ADD ESP,0xC 恢復），[ESP+0x24] 即入口 +0x14；最先推入，成為 memmove 的第 3 個參數 n	
+S:00011ede:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：來源每列前進的 byte 數（列距）	00011ed9,00011ede	agent	ADD ESP,0xC 後 ESP 為入口 −0x10，[ESP+0x20] 即入口 +0x10；只用來每列推進來源指標 EDI	
+S:00011ee3:R	stack_param	第 6 個堆疊參數（入口 ESP +0x18）：要複製的列數（矩形高度）	00011eca,00011ecc,00011ee2,00011ee3,00011ee7	agent	[ESP+0x28] 即入口 +0x18；列計數 EBX 從 0 起、每列 INC，以 JL 做有號比較，高度 ≤ 0 時一列都不複製	
