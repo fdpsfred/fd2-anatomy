@@ -1,0 +1,14 @@
+key	class	target	basis	judge	note	range
+S:0002a293:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：單位編號，`data_fd2_battle_runtime_char_array_ptr` 陣列的索引	0002a289,0002a28e,0002a293,0002a297	agent	PUSH 0x10 加 CALL __CHK 返回後 ESP 回到入口，[ESP+0x8] 即入口 +8；讀進 EDX 後複製到 EAX 乘 0x50 當 `runtime_char` 陣列索引	
+I:0002a299:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 2 後加回原值得索引×5	0002a297-0002a29e	agent	與 0x2A29E 的 SHL 4 合起來是索引×0x50（`RUNTIME_CHAR_SIZE`），編譯器把乘 0x50 改寫成移位加法	
+I:0002a29e:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：索引×5 再 SHL 4 得索引×0x50	0002a299-0002a2a7	agent	與 0x2A299 的 SHL 2 合起來是索引×0x50；結果在 0x2A2A7 當 SIB 索引（倍率 1）加到 [0x53A45] 的陣列起點	
+M:0002a2a7:R	struct_field	`data_fd2_battle_runtime_char_array_ptr` 指向的 `runtime_char` 陣列中第 2 個參數那一個元素的 +0x06 `team`（uint8 隊伍編號）	0002a293-0002a2ae	agent	EDX 是 [0x53A45] 的陣列起點、EAX 是索引×0x50，加固定位移 6；MOVZX 讀出後 TEST EAX,EAX／JNZ：等於 0（`TEAM_ENEMY`）時取 0xC080，不等於 0 時跳到 0x2A2B7 取 0x5AB	
+I:0002a2b0:1	named_const	面板在列距 0x140 的目的緩衝區中的 byte 位移 0xC080（第 154 列 × 0x140 + 第 0 欄），敵方單位的面板位置；src/ 寫成字面值 0xC080，沒有具名常數	0002a2ac-0002a2b5,0002a2bc,0002a2da,0002a2df	agent	畫面幾何：隊伍為 0 時存進 EAX 當位移，之後在 0x2A2DA 加上第 1 個參數成為 fd2_render_mini_char_status_panel 的第 1 個參數（面板左上角線性位址）；0xC080 = 154×320，正好整除	
+I:0002a2b7:1	named_const	面板在列距 0x140 的目的緩衝區中的 byte 位移 0x5AB（第 4 列 × 0x140 + 第 0xAB 欄），非敵方單位的面板位置；src/ 寫成字面值 0x05AB，沒有具名常數	0002a2ae,0002a2b7,0002a2da,0002a2df	agent	畫面幾何：隊伍不為 0 時由 0x2A2AE 跳來存進 EAX，之後在 0x2A2DA 加上第 1 個參數成為 fd2_render_mini_char_status_panel 的第 1 個參數；0x5AB = 4×320 + 171	
+I:0002a2bc:1	named_const	0 起算的章節索引 0x18（第 25 章）；src/ 寫成字面值 0x18，沒有具名常數	0002a2bc,0002a2c3	agent	遊戲 ID：與 `data_fd2_chapter_current_chapter_id` 比較，不相等時 JNZ 到 0x2A2D1 保留依隊伍選出的位移；相等才再檢查單位編號	
+I:0002a2c5:1	named_const	單位編號 0x11（`runtime_char` 陣列第 0x11 個元素）；src/ 寫成字面值 0x11，沒有具名常數	0002a2c5-0002a2cc	agent	遊戲 ID：與第 2 個參數比較，第 25 章且單位編號為 0x11 時不論隊伍都把位移改成 0xC080（敵方的面板位置）；不相等時 JNZ 到 0x2A2D1	
+S:0002a2c5:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：單位編號	0002a2bc-0002a2ca	agent	此時 ESP 仍是入口，[ESP+0x8] 即入口 +8；與 0x11 比較，只在章節索引為 0x18 時執行	
+I:0002a2cc:1	named_const	面板在列距 0x140 的目的緩衝區中的 byte 位移 0xC080（第 154 列 × 0x140 + 第 0 欄），敵方單位的面板位置；src/ 寫成字面值 0xC080，沒有具名常數	0002a2c5-0002a2cc,0002a2da,0002a2df	agent	畫面幾何：第 25 章單位編號 0x11 的例外，覆蓋依隊伍選出的位移，與 0x2A2B0 是同一個值；落入 0x2A2D1 後加上第 1 個參數傳給 fd2_render_mini_char_status_panel	
+S:0002a2d1:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：單位編號，原樣傳給 fd2_render_mini_char_status_panel	0002a2d1,0002a2df	agent	推入前 ESP 是入口，[ESP+0x8] 即入口 +8；最先推入，成為 fd2_render_mini_char_status_panel 的第 3 個參數（單位編號，乘 0x50 當 `runtime_char` 陣列索引）	
+I:0002a2d5:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0002a2d5,0002a2df	agent	畫面幾何：第二個推入，成為 fd2_render_mini_char_status_panel 的第 2 個參數（目的緩衝區的列距）；0xC080、0x5AB 兩個位移也以這個列距計算	
+S:0002a2da:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：目的緩衝區的基底線性位址	0002a2d1,0002a2d5,0002a2da-0002a2df	agent	兩次推入後 ESP 是入口 −8，[ESP+0xC] 即入口 +4；加上 EAX 的面板位移後推入，成為 fd2_render_mini_char_status_panel 的第 1 個參數（面板左上角線性位址）	
