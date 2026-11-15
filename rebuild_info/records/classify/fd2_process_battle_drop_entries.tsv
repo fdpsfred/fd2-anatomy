@@ -1,0 +1,87 @@
+key	class	target	basis	judge	note	range
+S:0001aa2e:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：掉落接收者在 `runtime_char` 陣列中的索引	0001aa22-0001aa2b,0001aa2e,0001aa3d-0001aa4d,0001ac19,0001accb	agent	PUSH 0x3C／CALL __CHK 後 ESP 回到入口，PUSH 四個暫存器與 SUB ESP,4 後為入口 −0x14，[ESP+0x18] 即入口 +4；載入 EDI 後乘 0x50 選出接收者紀錄 ESI，並當 fd2_add_item_to_inventory 等 callee 的角色索引與章節事件處理函式的參數	
+I:0001aa32:1	plain_value	第 2 個參數（掉落紀錄筆數）與 0 比較	0001aa32,0001aa37,00022bbe	agent	0 的比較：筆數為 0 時 JZ 到共用尾段 0x22BBE（ADD ESP,4、POP 四個暫存器、RET）直接返回	
+S:0001aa32:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：掉落紀錄筆數（有號比較的迴圈上限）	0001aa32,0001aa37,0001ac52,0001ac56	agent	ESP 為入口 −0x14，[ESP+0x1C] 即入口 +8；為 0 時直接返回，迴圈中以 JGE 有號比較當上限	
+I:0001aa3f:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 2 把索引乘 4，再加回索引得 ×5	0001aa3d,0001aa3f,0001aa42	agent	0x1AA44 再 SHL 4 得 ×0x50，加到 0x1AA47 讀出的 `data_fd2_battle_runtime_char_array_ptr`	
+I:0001aa44:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 4 把 ×5 的結果再乘 16 得 ×0x50	0001aa42,0001aa44,0001aa47,0001aa4d	agent	結果加到陣列基底指標得接收者紀錄 ESI	
+I:0001aa56:0	plain_value	fd2_paint_portrait_to_dialog_area 的第 1 個參數：肖像畫格編號 0	0001aa56,0001aa58,0001aa5d	agent	背包已滿（0x1ACD7 JZ）路徑的第一步，在「得到道具」對話後重畫肖像畫格 0；依 callee 紀錄是畫格位移表的索引	
+I:0001aa60:0	flag_value	fd2_wait_for_input_dialog_with_blink 的第 1 個參數（是否畫動畫游標），值 0（假）	0001aa60,0001aa62,0001aa67	agent	依 callee 紀錄只有等於 1 時才畫游標，呼叫者只傳 0 或 1	
+I:0001aa6f:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0x64（100）	0001aa6f,0001aa71,0001aa76	agent	關閉對話框後等待，再開啟「道具滿了」的對話框	
+M:0001aa79:R	struct_field	接收者的 `runtime_char` 紀錄（第「參數 1」個元素） +0x07 `portrait_id`（uint8）	0001aa47,0001aa4d,0001aa79,0001aa7d,0001aa7e	agent	ESI 是 0x1AA4D 算出的接收者紀錄；MOVZX 後推入，成為 fd2_dialog_open_speaker_portrait 的第 1 個參數（其紀錄：DATO.DAT 肖像編號）	
+I:0001aa86:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字顯示時執行肖像眨眼動畫的旗標），值 1（真）	0001aa86,0001aaa8,0001648f,00016497	agent	最先推入，0x1AAA8 CALL 時成為第 9 個參數（callee 入口 +0x24）；依 callee 紀錄只當真假值使用	
+I:0001aa88:0	named_const	對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	0001aa88,0001aaa8,0001634e	agent	畫面幾何：fd2_display_dialog_scene 的第 8 個參數（callee 入口 +0x20，行高）	
+I:0001aa8a:0	named_const	對話文字的背景填色調色盤索引 0x4A；src/ 寫成字面值 0x4A，沒有具名常數	0001aa8a,0001aaa8,0001645f	agent	fd2_display_dialog_scene 的第 7 個參數（callee 入口 +0x1C，字形背景的色盤索引）	
+I:0001aa8c:0	named_const	對話文字字形陰影的調色盤索引 0x4C；src/ 寫成字面值 0x4C，沒有具名常數	0001aa8c,0001aaa8,00016463	agent	fd2_display_dialog_scene 的第 6 個參數（callee 入口 +0x18，字形陰影的色盤索引）	
+I:0001aa8e:0	named_const	對話文字字形本體的調色盤索引 0xCD；src/ 寫成字面值 0xCD，沒有具名常數	0001aa8e,0001aaa8,00016467	agent	fd2_display_dialog_scene 的第 5 個參數（callee 入口 +0x14，字形本體的色盤索引）	
+I:0001aa93:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001aa93,0001aaa8,0001634a,0001646b	agent	畫面幾何：fd2_display_dialog_scene 的第 4 個參數（callee 入口 +0x10，輸出區列距）	
+I:0001aa98:0	named_const	肖像對話框文字起點的 VGA 位址 0xA9F23（0xA0000 + 0x7F×0x140 + 0x63）；src/ 寫成字面值 0xA9F23，沒有具名常數	0001aa98,0001aaa8,00015fb1	agent	硬體位址：fd2_display_dialog_scene 的第 3 個參數（callee 入口 +0xC，起始輸出位址）；對話框由 0x1AA7E 的 fd2_dialog_open_speaker_portrait 開啟	
+I:0001aa9d:0	named_const	遊戲文字頁 0x1B1（「道具滿了，要丟棄嗎？」）；src/ 寫成字面值 0x1B1，沒有具名常數	0001aa9d,0001aaa2,0001aaa8,00015fb5,00015fb9	agent	遊戲 ID：之後 0x1AAA2 推入的 [0x53A7D] 全域遊戲文字基底成為第 1 個參數，這個值成為 fd2_display_dialog_scene 的第 2 個參數（頁編號）；文字內容見 assets/text/global_text.md Page 433	
+I:0001aab0:0	plain_value	fd2_paint_portrait_to_dialog_area 的第 1 個參數：肖像畫格編號 0	0001aab0,0001aab2,0001aab7	agent	顯示「道具滿了」後重畫肖像畫格 0，接著進入 fd2_text_dialog_typewriter_loop 的二選一	
+S:0001aabf:W	local_var	框架 −0x14 的 int32 區域變數：fd2_text_dialog_typewriter_loop 的回傳值（1 確認、−1 取消）	0001aa2b,0001aaba,0001aabf,0001aac2,0001aac7	agent	SUB ESP,4 配置的唯一區域，ESP 為入口 −0x14，[ESP] 即 −0x14；暫存回傳值，跨過 0x1AAC2 的 fd2_animate_dialog_page_advance_collapse 呼叫後在 0x1AAC7 讀回	
+I:0001aac7:1	named_const	fd2_text_dialog_typewriter_loop 的確認回傳值 1（取消為 −1）；src/ 寫成字面值 1，沒有具名常數	0001aac7,0001aacb	agent	依 callee 紀錄回傳 1 表示按確認鍵、−1 表示按取消鍵；不等於 1 時 JNZ 0x1AB77 直接顯示「放棄」訊息	
+S:0001aac7:R	local_var	框架 −0x14 的 int32 區域變數：fd2_text_dialog_typewriter_loop 的回傳值	0001aabf,0001aac7,0001aacb	agent	0x1AABF 寫入的同一個槽，ESP 仍為入口 −0x14	
+I:0001aad1:1	plain_value	`data_fd2_ui_menu_cursor_idx` 與 0 比較（選中左框，「要丟棄」）	0001aad1,0001aad8,0001aade	agent	依 fd2_text_dialog_typewriter_loop 紀錄，選中的框留在 `data_fd2_ui_menu_cursor_idx`（0 左框、1 右框）；不為 0 時 JNZ 0x1AB77 顯示「放棄」訊息，為 0 時關閉對話框並開背包選要丟棄的道具	
+I:0001aae3:0	flag_value	fd2_inventory_selection_modal_dispatch 的第 2 個參數，值 0（假）：不要求道具有使用效果	0001aae3,0001aae5,0001aae6,0001aaeb	agent	依 callee 紀錄這是原樣傳給 fd2_inventory_grid_input_step 的旗標，非 0 時 `use_effect` 為 0 的道具不能確認；第 1 個參數是接收者索引 EDI	
+I:0001ab1f:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0x64（100）	0001ab1f,0001ab21,0001ab26	agent	背包選擇按 Esc 取消（0x1AAF0 JZ）後等待，再重新開啟肖像對話框	
+M:0001ab29:R	struct_field	接收者的 `runtime_char` 紀錄（第「參數 1」個元素） +0x07 `portrait_id`（uint8）	0001aa4d,0001ab29,0001ab2d,0001ab2e	agent	ESI 是接收者紀錄；推入後成為 fd2_dialog_open_speaker_portrait 的第 1 個參數（DATO.DAT 肖像編號）	
+I:0001ab36:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字顯示時執行肖像眨眼動畫的旗標），值 1（真）	0001ab36,0001ab4d,0001ab52,0001ab58,0001648f,00016497	agent	最先推入，接著 6 個 PUSH 後到 0x1AB4D 推頁編號與 0x1AB52 推文字基底，0x1AB58 CALL 時成為第 9 個參數（callee 入口 +0x24）	
+I:0001ab38:0	named_const	對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	0001ab38,0001ab58,0001634e	agent	畫面幾何：fd2_display_dialog_scene 的第 8 個參數（callee 入口 +0x20，行高）	
+I:0001ab3a:0	named_const	對話文字的背景填色調色盤索引 0x4A；src/ 寫成字面值 0x4A，沒有具名常數	0001ab3a,0001ab58,0001645f	agent	fd2_display_dialog_scene 的第 7 個參數（callee 入口 +0x1C，字形背景的色盤索引）	
+I:0001ab3c:0	named_const	對話文字字形陰影的調色盤索引 0x4C；src/ 寫成字面值 0x4C，沒有具名常數	0001ab3c,0001ab58,00016463	agent	fd2_display_dialog_scene 的第 6 個參數（callee 入口 +0x18，字形陰影的色盤索引）	
+I:0001ab3e:0	named_const	對話文字字形本體的調色盤索引 0xCD；src/ 寫成字面值 0xCD，沒有具名常數	0001ab3e,0001ab58,00016467	agent	fd2_display_dialog_scene 的第 5 個參數（callee 入口 +0x14，字形本體的色盤索引）	
+I:0001ab43:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001ab43,0001ab58,0001634a,0001646b	agent	畫面幾何：fd2_display_dialog_scene 的第 4 個參數（callee 入口 +0x10，輸出區列距）	
+I:0001ab48:0	named_const	肖像對話框文字起點的 VGA 位址 0xA9F23（0xA0000 + 0x7F×0x140 + 0x63）；src/ 寫成字面值 0xA9F23，沒有具名常數	0001ab48,0001ab58,00015fb1	agent	硬體位址：fd2_display_dialog_scene 的第 3 個參數（callee 入口 +0xC，起始輸出位址）；對話框由 0x1AB2E 重新開啟	
+I:0001ab4d:0	named_const	遊戲文字頁 0x1B2（「那麼就放棄〈道具〉吧！」）；src/ 寫成字面值 0x1B2，沒有具名常數	0001ab4d,0001ab52,0001ab58,0001ab8e,00015fb5,00015fb9	agent	遊戲 ID：兩條路徑共用——背包選擇取消後從 0x1AB48 落入，二選一沒有選「要丟棄」時由 0x1AB8E JMP 進來（起始位址改為 0xAB6E3）；之後 0x1AB52 推入的 [0x53A7D] 成為第 1 個參數，這個值成為 fd2_display_dialog_scene 的第 2 個參數（頁編號）；文字內容見 assets/text/global_text.md Page 434，道具名稱取自 0x1AC8E 寫入的 `data_fd2_dialog_last_action_text_id_param`	
+I:0001ab60:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0xC8（200）	0001ab60,0001ab65,0001ab6a	agent	「放棄」訊息後等待，接著 0x1AB6D 關閉對話框；0x1ACEE 的路徑也 JMP 到 0x1AB6A 共用後段但不經過這個 PUSH	
+I:0001ab77:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字顯示時執行肖像眨眼動畫的旗標），值 1（真）	0001ab77,0001ab8e,0001ab4d,0001ab52,0001ab58,0001648f,00016497	agent	二選一沒有選「要丟棄」的路徑：推 7 個參數後 0x1AB8E JMP 到 0x1AB4D 推頁編號與文字基底，0x1AB58 CALL 時成為第 9 個參數（callee 入口 +0x24）	
+I:0001ab79:0	named_const	對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	0001ab79,0001ab8e,0001ab58,0001634e	agent	畫面幾何：經 0x1AB8E JMP 後成為 fd2_display_dialog_scene 的第 8 個參數（callee 入口 +0x20，行高）	
+I:0001ab7b:0	named_const	對話文字的背景填色調色盤索引 0x4A；src/ 寫成字面值 0x4A，沒有具名常數	0001ab7b,0001ab8e,0001ab58,0001645f	agent	經 0x1AB8E JMP 後成為 fd2_display_dialog_scene 的第 7 個參數（callee 入口 +0x1C，字形背景的色盤索引）	
+I:0001ab7d:0	named_const	對話文字字形陰影的調色盤索引 0x4C；src/ 寫成字面值 0x4C，沒有具名常數	0001ab7d,0001ab8e,0001ab58,00016463	agent	經 0x1AB8E JMP 後成為 fd2_display_dialog_scene 的第 6 個參數（callee 入口 +0x18，字形陰影的色盤索引）	
+I:0001ab7f:0	named_const	對話文字字形本體的調色盤索引 0xCD；src/ 寫成字面值 0xCD，沒有具名常數	0001ab7f,0001ab8e,0001ab58,00016467	agent	經 0x1AB8E JMP 後成為 fd2_display_dialog_scene 的第 5 個參數（callee 入口 +0x14，字形本體的色盤索引）	
+I:0001ab84:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001ab84,0001ab8e,0001ab58,0001634a,0001646b	agent	畫面幾何：經 0x1AB8E JMP 後成為 fd2_display_dialog_scene 的第 4 個參數（callee 入口 +0x10，輸出區列距）	
+I:0001ab89:0	named_const	肖像對話框第二行文字起點的 VGA 位址 0xAB6E3（0xA0000 + 0x92×0x140 + 0x63，比 0xA9F23 低一個行高 0x13 列）；src/ 寫成字面值 0xAB6E3，沒有具名常數	0001ab89,0001ab8e,0001ab58,00015fb1	agent	硬體位址：經 0x1AB8E JMP 後成為 fd2_display_dialog_scene 的第 3 個參數（callee 入口 +0xC，起始輸出位址）；這條路徑沒有重新開啟對話框，「放棄」訊息接在「道具滿了」對話框的下一行	
+I:0001ab90:1	named_const	掉落紀錄種類 1（金錢）；src/ 寫成字面值 1，沒有具名常數	0001ac70,0001ac73,0001ac75,0001ab90,0001ab93	agent	遊戲 ID（列舉值）：EAX 是 0x1AC70 讀出的種類 byte，0x1AC73 TEST 已排除種類 0（道具）；等於 1 時以紀錄的值加金錢並顯示 0x1B3 訊息，否則 JNZ 0x1AC05 測下一個種類	
+M:0001ab95:R	struct_field	接收者的 `runtime_char` 紀錄（第「參數 1」個元素） +0x06 `team`（uint8）	0001aa4d,0001ab95,0001ab99,0001ab9c	agent	ESI 是接收者紀錄；MOVZX 後與 2 比較，不是玩家隊伍時 JNZ 到共用尾段 0x22BBE 直接返回（剩下的紀錄都不處理）	
+I:0001ab99:1	named_const	隊伍編號 2（玩家），`TEAM_PLAYER`；src/ 目前寫成 `.team != 2` 的字面 2	0001ab95,0001ab99,0001ab9c	agent	遊戲 ID：金錢紀錄只對玩家隊伍的接收者生效，否則整個函式返回	
+M:0001aba2:R	struct_field	接收者的 `runtime_char` 紀錄（第「參數 1」個元素） +0x07 `portrait_id`（uint8）	0001aa4d,0001aba2,0001aba6,0001aba7	agent	推入後成為 fd2_dialog_open_speaker_portrait 的第 1 個參數（DATO.DAT 肖像編號）	
+I:0001abb5:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字顯示時執行肖像眨眼動畫的旗標），值 1（真）	0001abb5,0001abd7,0001648f,00016497	agent	最先推入，0x1ABD7 CALL 時成為第 9 個參數（callee 入口 +0x24）	
+I:0001abb7:0	named_const	對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	0001abb7,0001abd7,0001634e	agent	畫面幾何：fd2_display_dialog_scene 的第 8 個參數（callee 入口 +0x20，行高）	
+I:0001abb9:0	named_const	對話文字的背景填色調色盤索引 0x4A；src/ 寫成字面值 0x4A，沒有具名常數	0001abb9,0001abd7,0001645f	agent	fd2_display_dialog_scene 的第 7 個參數（callee 入口 +0x1C，字形背景的色盤索引）	
+I:0001abbb:0	named_const	對話文字字形陰影的調色盤索引 0x4C；src/ 寫成字面值 0x4C，沒有具名常數	0001abbb,0001abd7,00016463	agent	fd2_display_dialog_scene 的第 6 個參數（callee 入口 +0x18，字形陰影的色盤索引）	
+I:0001abbd:0	named_const	對話文字字形本體的調色盤索引 0xCD；src/ 寫成字面值 0xCD，沒有具名常數	0001abbd,0001abd7,00016467	agent	fd2_display_dialog_scene 的第 5 個參數（callee 入口 +0x14，字形本體的色盤索引）	
+I:0001abc2:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001abc2,0001abd7,0001634a,0001646b	agent	畫面幾何：fd2_display_dialog_scene 的第 4 個參數（callee 入口 +0x10，輸出區列距）	
+I:0001abc7:0	named_const	肖像對話框文字起點的 VGA 位址 0xA9F23（0xA0000 + 0x7F×0x140 + 0x63）；src/ 寫成字面值 0xA9F23，沒有具名常數	0001abc7,0001abd7,00015fb1	agent	硬體位址：fd2_display_dialog_scene 的第 3 個參數（callee 入口 +0xC，起始輸出位址）；對話框由 0x1ABA7 開啟	
+I:0001abcc:0	named_const	遊戲文字頁 0x1B3（「從敵人身上，得到〈數字〉元！」）；src/ 寫成字面值 0x1B3，沒有具名常數	0001abaf,0001abcc,0001abd1,0001abd7,00015fb5,00015fb9	agent	遊戲 ID：之後 0x1ABD1 推入的 [0x53A7D] 成為第 1 個參數，這個值成為 fd2_display_dialog_scene 的第 2 個參數（頁編號）；數字取自 0x1ABAF 寫入 `data_fd2_dialog_last_action_value_param` 的紀錄值；文字內容見 assets/text/global_text.md Page 435	
+I:0001abdf:0	plain_value	fd2_paint_portrait_to_dialog_area 的第 1 個參數：肖像畫格編號 0	0001abdf,0001abe1,0001abe6	agent	金錢訊息顯示完後重畫肖像畫格 0	
+I:0001abe9:0	flag_value	fd2_wait_for_input_dialog_with_blink 的第 1 個參數（是否畫動畫游標），值 0（假）	0001abe9,0001abeb,0001abf0	agent	依 callee 紀錄只有等於 1 時才畫游標	
+I:0001ac05:1	named_const	掉落紀錄種類 2（呼叫章節事件處理函式）；src/ 寫成字面值 2，沒有具名常數	0001ab93,0001ac05,0001ac08	agent	遊戲 ID（列舉值）：EAX 仍是種類 byte；等於 2 時以紀錄的值當 0x51B91 處理表的索引間接呼叫，否則 JNZ 0x1AC26 測下一個種類	
+I:0001ac0a:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0xC8（200）	0001ac0a,0001ac0f,0001ac14	agent	呼叫章節事件處理函式前等待	
+M:0001ac1a:R	array_elem	`data_fd2_battle_ai_post_action_consequence_table`（0x51B91，章節事件處理函式指標表，每項 4 byte）第「紀錄值」項	0001ac6c,0001ac17,0001ac19,0001ac1a,0001ac21	agent	EAX = EBX，是 0x1AC6C 讀出的 uint16 紀錄值；CALL [EAX*4+0x51B91] 讀出函式指標並呼叫，0x1AC19 推入的接收者索引 EDI 成為它的第 1 個參數，0x1AC21 ADD ESP,4 清除；工作清單列出的候選含 fd2_chapter_event_handler_27/29/33/37 等，候選的紀錄都以第 1 個參數為處理表統一傳入的參數；src/ 的宣告長度是 90 項，asm 不檢查索引範圍	
+I:0001ac26:1	named_const	掉落紀錄種類 3（顯示章節對話）；src/ 寫成字面值 3，沒有具名常數	0001ac08,0001ac26,0001ac29	agent	遊戲 ID（列舉值）：EAX 仍是種類 byte；等於 3 時以紀錄的值當章節文字頁編號顯示對話，否則 JNZ 0x1AC51 略過這筆紀錄	
+I:0001ac2b:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字顯示時執行肖像眨眼動畫的旗標），值 1（真）	0001ac2b,0001ac49,0001648f,00016497	agent	最先推入，0x1AC49 CALL 時成為第 9 個參數（callee 入口 +0x24）	
+I:0001ac2d:0	named_const	對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	0001ac2d,0001ac49,0001634e	agent	畫面幾何：fd2_display_dialog_scene 的第 8 個參數（callee 入口 +0x20，行高）	
+I:0001ac2f:0	named_const	對話文字的背景填色調色盤索引 0x4A；src/ 寫成字面值 0x4A，沒有具名常數	0001ac2f,0001ac49,0001645f	agent	fd2_display_dialog_scene 的第 7 個參數（callee 入口 +0x1C，字形背景的色盤索引）	
+I:0001ac31:0	named_const	對話文字字形陰影的調色盤索引 0x4C；src/ 寫成字面值 0x4C，沒有具名常數	0001ac31,0001ac49,00016463	agent	fd2_display_dialog_scene 的第 6 個參數（callee 入口 +0x18，字形陰影的色盤索引）	
+I:0001ac33:0	named_const	對話文字字形本體的調色盤索引 0xCD；src/ 寫成字面值 0xCD，沒有具名常數	0001ac33,0001ac49,00016467	agent	fd2_display_dialog_scene 的第 5 個參數（callee 入口 +0x14，字形本體的色盤索引）	
+I:0001ac38:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001ac38,0001ac49,0001634a,0001646b	agent	畫面幾何：fd2_display_dialog_scene 的第 4 個參數（callee 入口 +0x10，輸出區列距）	
+I:0001ac3d:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	0001ac3d,0001ac49,00015fb1	agent	硬體位址：fd2_display_dialog_scene 的第 3 個參數（callee 入口 +0xC，起始輸出位址）；頁編號是 0x1AC42 推入的紀錄值 EBX，文字基底是 0x1AC43 推入的 [0x53A79] 章節文字	
+S:0001ac52:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：掉落紀錄筆數，迴圈上限	0001aa4f,0001aa51,0001ac51,0001ac52,0001ac56	agent	每筆處理完的路徑都回到 0x1AC51，ESP 為入口 −0x14，[ESP+0x1C] 即入口 +8；EBP 是 0x1AA4F 歸零的迴圈索引，JGE 有號比較，達到筆數時跳到共用尾段 0x22BBE 返回	
+I:0001ac63:1	stride_part	掉落紀錄每筆 3 byte 的乘法分解：SHL 2 把索引乘 4，再減去索引得 ×3	0001ac61,0001ac63,0001ac66,0001ac68	agent	結果加上第 3 個參數得第 i 筆紀錄的位址	
+S:0001ac68:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：掉落紀錄陣列的起點位址（每筆 3 byte：種類 byte＋uint16 值）	0001ac5c,0001ac68,0001ac6c,0001ac70	agent	0x1AC5C 的呼叫不改 ESP，ESP 為入口 −0x14，[ESP+0x20] 即入口 +0xC；加上 索引×3 後讀第 i 筆紀錄；呼叫者都傳自己框架內的區塊（例如 0x15648 `MOV EAX,ESP`、0x34F8D `MOV EAX,ESP`）	
+M:0001ac6c:R	array_elem	參數 3 指向的區塊 + i×3 + 1：第 i 筆掉落紀錄的 uint16 值（道具 ID、金錢數、處理表索引或章節對話頁，依種類而定）	0001ac61-0001ac68,0001ac6c,0001ab10,0001abaf,0001ac17,0001ac42,0001ac88	agent	EAX 是第 i 筆紀錄的位址；MOVZX 讀 word 到 EBX，之後依種類當道具 ID（0x1ACCB、0x1AB10）、金錢（0x1ABAF）、處理表索引（0x1AC17）或頁編號（0x1AC42）	
+M:0001ac70:R	array_elem	參數 3 指向的區塊 + i×3 + 0：第 i 筆掉落紀錄的種類 byte（0 道具、1 金錢、2 章節事件、3 章節對話，其他值略過）	0001ac61-0001ac68,0001ac70,0001ac73,0001ac75,0001ab90,0001ac05,0001ac26	agent	MOVZX 讀 byte；0 時落到 0x1AC7B 的道具處理，非 0 時 JNZ 0x1AB90 依序比 1、2、3	
+M:0001ac7b:R	struct_field	接收者的 `runtime_char` 紀錄（第「參數 1」個元素） +0x06 `team`（uint8）	0001aa4d,0001ac7b,0001ac7f,0001ac82	agent	ESI 是接收者紀錄；與 2 比較，不是玩家隊伍時 JNZ 到共用尾段 0x22BBE 直接返回（剩下的紀錄都不處理）	
+I:0001ac7f:1	named_const	隊伍編號 2（玩家），`TEAM_PLAYER`；src/ 目前寫成 `.team != 2` 的字面 2	0001ac7b,0001ac7f,0001ac82	agent	遊戲 ID：道具紀錄只對玩家隊伍的接收者生效，否則整個函式返回	
+D:0001ac88:1	named_const	遊戲文字中道具名稱的起始頁 0xB5（道具 ID + 0xB5 = 該道具名稱的文字頁）；src/ 寫成字面值 0xB5，沒有具名常數	0001ac6c,0001ac88,0001ac8e	agent	LEA EAX,[EBX+0xB5] 以紀錄值（道具 ID）加 0xB5，寫進 `data_fd2_dialog_last_action_text_id_param`，供 0x1B0／0x1B2 訊息中的道具名稱使用；與其他函式以同一值換算道具名稱頁相同	
+M:0001ac93:R	struct_field	接收者的 `runtime_char` 紀錄（第「參數 1」個元素） +0x07 `portrait_id`（uint8）	0001aa4d,0001ac93,0001ac97,0001ac98	agent	推入後成為 fd2_dialog_open_speaker_portrait 的第 1 個參數（DATO.DAT 肖像編號）	
+I:0001aca0:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字顯示時執行肖像眨眼動畫的旗標），值 1（真）	0001aca0,0001acc2,0001648f,00016497	agent	最先推入，0x1ACC2 CALL 時成為第 9 個參數（callee 入口 +0x24）	
+I:0001aca2:0	named_const	對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	0001aca2,0001acc2,0001634e	agent	畫面幾何：fd2_display_dialog_scene 的第 8 個參數（callee 入口 +0x20，行高）	
+I:0001aca4:0	named_const	對話文字的背景填色調色盤索引 0x4A；src/ 寫成字面值 0x4A，沒有具名常數	0001aca4,0001acc2,0001645f	agent	fd2_display_dialog_scene 的第 7 個參數（callee 入口 +0x1C，字形背景的色盤索引）	
+I:0001aca6:0	named_const	對話文字字形陰影的調色盤索引 0x4C；src/ 寫成字面值 0x4C，沒有具名常數	0001aca6,0001acc2,00016463	agent	fd2_display_dialog_scene 的第 6 個參數（callee 入口 +0x18，字形陰影的色盤索引）	
+I:0001aca8:0	named_const	對話文字字形本體的調色盤索引 0xCD；src/ 寫成字面值 0xCD，沒有具名常數	0001aca8,0001acc2,00016467	agent	fd2_display_dialog_scene 的第 5 個參數（callee 入口 +0x14，字形本體的色盤索引）	
+I:0001acad:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001acad,0001acc2,0001634a,0001646b	agent	畫面幾何：fd2_display_dialog_scene 的第 4 個參數（callee 入口 +0x10，輸出區列距）	
+I:0001acb2:0	named_const	肖像對話框文字起點的 VGA 位址 0xA9F23（0xA0000 + 0x7F×0x140 + 0x63）；src/ 寫成字面值 0xA9F23，沒有具名常數	0001acb2,0001acc2,00015fb1	agent	硬體位址：fd2_display_dialog_scene 的第 3 個參數（callee 入口 +0xC，起始輸出位址）；對話框由 0x1AC98 開啟	
+I:0001acb7:0	named_const	遊戲文字頁 0x1B0（「從敵人身上，得到〈道具〉！」）；src/ 寫成字面值 0x1B0，沒有具名常數	0001acb7,0001acbc,0001acc2,00015fb5,00015fb9	agent	遊戲 ID：之後 0x1ACBC 推入的 [0x53A7D] 成為第 1 個參數，這個值成為 fd2_display_dialog_scene 的第 2 個參數（頁編號）；道具名稱取自 0x1AC8E 寫入的 `data_fd2_dialog_last_action_text_id_param`；文字內容見 assets/text/global_text.md Page 432	
+I:0001acd4:1	named_const	fd2_add_item_to_inventory 的背包已滿回傳值 −1；src/ 寫成字面值 -1，沒有具名常數	0001accc,0001acd4,0001acd7	agent	哨兵值：依 callee 紀錄 8 格都不是空格時回傳 −1、放入時回傳 1；等於 −1 時 JZ 0x1AA56 進入「道具滿了」流程	
+I:0001acdd:0	plain_value	fd2_paint_portrait_to_dialog_area 的第 1 個參數：肖像畫格編號 0	0001acdd,0001acdf,0001ace4	agent	道具放入背包成功後重畫肖像畫格 0	
+I:0001ace7:0	flag_value	fd2_wait_for_input_dialog_with_blink 的第 1 個參數（是否畫動畫游標），值 0（假）	0001ace7,0001ace9,0001acee,0001ab6a	agent	0x1ACE9 CALL 後 JMP 到 0x1AB6A，由那裡的 ADD ESP,4 清除這個參數，再關閉對話框	
