@@ -1,0 +1,10 @@
+key	class	target	basis	judge	note	range
+S:00030a0e:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：輸出緩衝區指標，逐 byte 寫入死亡角色的索引	00030a09-00030a0b,00030a0e,00030a35	agent	PUSH EBX、PUSH ESI、SUB ESP,0x4 後 ESP 為入口 −0xC，[ESP+0x10] 即入口 +4；載入 ESI 後只作為 0x30A35 寫入的基底；唯一呼叫者在 0x30DD2-0x30DD5 傳入自己框架 0x20 byte 區塊的位址	
+I:00030a12:1	plain_value	死亡角色計數的初值 0	00030a12	agent	計數歸零的初始化，之後由 0x30A38 遞增、0x30A3D 讀出作為回傳值	
+S:00030a12:W	local_var	框架 −0xC 的 1 byte 區域變數：已找到的死亡角色計數	00030a0b,00030a12	agent	SUB ESP,0x4 後 [ESP] 為入口 −0xC；以 byte 寫入 0，src/ 的 `count`（uint8）	
+I:00030a2c:1	flag_value	fd2_check_char_is_dead 回傳的真值 1（角色已死亡）	00030a24,00030a2c,00030a2f	agent	callee 回傳 `flags` 位元 0（0 或 1），與 1 比較、不等就跳到下一個索引，當布林真值使用	
+S:00030a31:R	local_var	框架 −0xC 的 1 byte 區域變數：已找到的死亡角色計數，作為寫入緩衝區的索引	00030a31,00030a35	agent	MOVZX 讀出計數放進 EAX，作為 0x30A35 寫入位置的索引	
+M:00030a35:W	array_elem	參數 1 指向的緩衝區第 count 個 byte：死亡角色的索引	00030a0e,00030a31,00030a35	agent	基底 ESI 是參數 1，索引 EAX 是框架 −0xC 的計數，寫入的 BL 是迴圈索引 EBX（角色編號）的低 byte；每個元素是一個死亡角色的編號	
+S:00030a38:R	local_var	框架 −0xC 的 1 byte 區域變數：已找到的死亡角色計數	00030a38	agent	寫入緩衝區後以 byte 遞增計數的讀取部分	
+S:00030a38:W	local_var	框架 −0xC 的 1 byte 區域變數：已找到的死亡角色計數	00030a38	agent	寫入緩衝區後以 byte 遞增計數的寫回部分（8 位元回繞）	
+S:00030a3d:R	local_var	框架 −0xC 的 1 byte 區域變數：已找到的死亡角色計數，零擴展後作為回傳值	00030a21,00030a3d,00030a46	agent	迴圈結束（EBX ≥ 隊伍人數）後 MOVZX 讀到 EAX 回傳	
