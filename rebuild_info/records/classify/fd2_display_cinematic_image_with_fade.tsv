@@ -1,0 +1,24 @@
+key	class	target	basis	judge	note	range
+I:0001f74f:0	named_const	VGA mode 13h 整個畫面的 byte 數 0xFA00（320×200 = 64000）；src/ 寫成字面值 64000，沒有具名常數	0001f74f,0001f75b	agent	畫面幾何：第一個推入、成為 memset 的第 3 個參數（長度），等於 0xA0000 畫面緩衝區的大小，把整個畫面清成 0
+I:0001f754:0	plain_value	填入值 0	0001f754,0001f75b	agent	成為 memset 的第 2 個參數（填入的 byte 值），把畫面清成調色盤第 0 色
+I:0001f756:0	named_const	VGA mode 13h 畫面緩衝區的線性位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	0001f756,0001f75b	agent	硬體位址：最後推入、成為 memset 的第 1 個參數（目的地）
+S:0001f763:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：第一段要載入的 FDOTHER.DAT 調色盤資源編號	0001f749,0001f763,0001f772	agent	PUSH EBX 後 ESP 為入口 −4，[ESP+0xC] 即入口 +8；第一個推入，成為 fd2_load_dat_resource 的第 3 個參數（資源編號），回傳的緩衝區在 0x1F77A 寫回 data_fd2_vga_palette_data_ptr，舊的調色盤緩衝區由第 2 個參數（0x1F767 推入的舊指標）先釋放
+S:0001f77f:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：第一段要載入並全畫面繪出的 FDOTHER.DAT RLE 圖像資源編號	0001f777,0001f77f,0001f78a,0001f7a2,0001f7a3	agent	0x1F777 ADD ESP,0xC 後 ESP 回到入口 −4，[ESP+8] 即入口 +4；第一個推入，成為 fd2_load_dat_resource 的第 3 個參數，回傳的圖像緩衝區以 PUSH EAX 成為 fd2_rle_blit_sprite 的第 1 個參數
+I:0001f783:0	plain_value	空指標 0：不釋放舊緩衝區	0001f783,0001f78a	agent	成為 fd2_load_dat_resource 的第 2 個參數（要先 free 的舊緩衝區），依 callee 紀錄 0 時不釋放（0x111C7-0x111D0）；圖像緩衝區每次新配置
+I:0001f792:0	named_const	fd2_rle_blit_sprite 的繪製模式哨兵值 0xFFFFFFFF（−1）：原色複製；src/ 寫成字面值 0xFFFFFFFF，沒有具名常數	0001f792,0001f7a3	agent	第一個推入、成為 fd2_rle_blit_sprite 的第 6 個參數（繪製模式），依 callee 紀錄 0xFFFFFFFF 選原色複製（0x4E676-0x4E682）
+I:0001f794:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001f794,0001f7a3	agent	畫面幾何：成為 fd2_rle_blit_sprite 的第 5 個參數（目的緩衝區列距）
+I:0001f799:0	named_const	VGA mode 13h 畫面緩衝區的線性位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	0001f799,0001f7a3	agent	硬體位址：成為 fd2_rle_blit_sprite 的第 4 個參數（目的緩衝區基底）
+I:0001f79e:0	plain_value	畫面座標 y = 0	0001f79e,0001f7a3	agent	成為 fd2_rle_blit_sprite 的第 3 個參數（目的列號），圖像從畫面頂端開始繪製
+I:0001f7a0:0	plain_value	畫面座標 x = 0	0001f7a0,0001f7a3	agent	成為 fd2_rle_blit_sprite 的第 2 個參數（目的 x 位移），圖像從畫面左緣開始繪製
+I:0001f7b0:0	plain_value	等待的 BIOS tick 數 1	0001f7b0,0001f7b2	agent	fd2_wait_n_bios_ticks 的第 1 個參數；淡入後先等 1 tick，接著 0x1F7BA 再等 6 tick，第一段圖像共停留 7 tick
+I:0001f7ba:0	plain_value	等待的 BIOS tick 數 6	0001f7ba,0001f7bc	agent	fd2_wait_n_bios_ticks 的第 1 個參數；之後 0x1F7C4 呼叫 fd2_play_palette_fade_to_black 淡出
+I:0001f7c9:0	named_const	FDOTHER.DAT 資源編號 0x65（第二段使用的調色盤）；src/ 寫成字面值 0x65，沒有具名常數	0001f7c9,0001f7d6,0001f7de	agent	遊戲資源 ID：第一個推入、成為 fd2_load_dat_resource 的第 3 個參數，回傳的調色盤緩衝區寫回 data_fd2_vga_palette_data_ptr，之後 0x1F817 的 fd2_play_palette_fade_in 以它淡入
+I:0001f7e3:0	named_const	VGA mode 13h 畫面列數 0xC8（200 列）；src/ 寫成字面值 0xC8，沒有具名常數	0001f7e3,0001f80f	agent	畫面幾何：第一個推入、成為 fd2_blit_rectangle 的第 6 個參數（列數），複製一整個畫面高
+I:0001f7e8:0	named_const	VGA mode 13h 畫面寬 0x140（每列 320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001f7e8,0001f80f	agent	畫面幾何：成為 fd2_blit_rectangle 的第 5 個參數（每列複製的 byte 數），複製一整個畫面寬
+I:0001f7ed:0	named_const	來源緩衝區列距 0x140（320 byte，與 VGA mode 13h 畫面列距相同）；src/ 寫成字面值 0x140，沒有具名常數	0001f7ed,0001f80f	agent	畫面幾何：成為 fd2_blit_rectangle 的第 4 個參數（來源列距）；同一個列距也是 0x1F7F8／0x1F7FD 乘列號用的 320
+S:0001f7f2:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：第二段來源緩衝區的起始列號	0001f7e3-0001f7ed,0001f7f2,0001f7f6-0001f7fd,0001f800	agent	三次 PUSH 後 ESP 為入口 −0x10，[ESP+0x20] 即入口 +0x10；乘以 320 後加上第 3 個參數，得到來源矩形左上角位址；唯一呼叫者 0x1FBA9／0x1FB9C 推入 ESI（0xA 或 0x1C2）
+I:0001f7f8:1	stride_part	列號 ×320 的乘數組成：SHL 2（×4）	0001f7f6-0001f7fd	agent	EAX = 列號；SHL 2 後 ADD EDX 得 ×5，再 SHL 6 得 ×320，320 是 0x1F7ED 推入的來源列距
+I:0001f7fd:1	stride_part	列號 ×320 的乘數組成：SHL 6（×64）	0001f7f6-0001f7fd	agent	接在 0x1F7F8 SHL 2 與 0x1F7FB ADD EAX,EDX（×5）之後，×64 得 ×320，即來源列距
+S:0001f800:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：第二段來源緩衝區的基底位址	0001f7e3-0001f7ed,0001f800,0001f804,0001f80f	agent	ESP 仍為入口 −0x10，[ESP+0x1C] 即入口 +0xC；加上列號×320 後以 PUSH EAX 成為 fd2_blit_rectangle 的第 3 個參數（來源左上角位址）；唯一呼叫者 0x1FBAA／0x1FB9D 推入 EDI（捲動面板緩衝區）
+I:0001f805:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001f805,0001f80f	agent	畫面幾何：成為 fd2_blit_rectangle 的第 2 個參數（目的地列距）
+I:0001f80a:0	named_const	VGA mode 13h 畫面緩衝區的線性位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	0001f80a,0001f80f	agent	硬體位址：最後推入、成為 fd2_blit_rectangle 的第 1 個參數（目的地左上角）
