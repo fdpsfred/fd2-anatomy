@@ -1,0 +1,19 @@
+key	class	target	basis	judge	note	range
+I:0001aebc:1	named_const	UI 精靈表中正號圖示的精靈索引 0x83（src/ 寫成字面 0x83）	0001aebc,0001aec6,0001aee3,0001aee5	agent	EBX 預設 0x83，第 3 個參數不小於 0 時保留到 0x1AEE3 MOV EAX,EBX，成為精靈表位移表的索引；是精靈表版面上的固定 ID	
+I:0001aec1:1	plain_value	0：判斷第 3 個參數（修正值）是否為負的比較值	0001aec1,0001aec6	agent	CMP [入口 +0xC],0 後 JGE（有號），不小於 0 跳過取絕對值與換圖示，是有號正負判斷的 0	
+S:0001aec1:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：要顯示的有號修正值	0001aebb,0001aec1,0001aec6	agent	__CHK 清掉 PUSH 0x20、PUSH EBX 後 ESP 為入口 −4，[ESP+0x10] 即入口 +0xC；與 0 做有號比較決定正負號圖示	
+S:0001aec8:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：要顯示的有號修正值	0001aec8,0001aed1	agent	ESP 為入口 −4，[ESP+0x10] 即入口 +0xC；只在值為負時推入，成為 abs 的唯一參數	
+I:0001aecc:1	named_const	UI 精靈表中負號圖示的精靈索引 0x84（src/ 寫成字面 0x84）	0001aec6,0001aecc,0001aee3,0001aee5	agent	值為負時 EBX 改為 0x84，於 0x1AEE3 成為精靈表位移表的索引；與 0x83 相鄰，是精靈表版面上的固定 ID	
+S:0001aed9:W	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：寫回取絕對值後的修正值	0001aed1,0001aed6,0001aed9	agent	abs 回傳的 EAX 在 ADD ESP,4 後（ESP 入口 −4）寫入 [ESP+0x10]，即覆寫入口 +0xC 的參數槽；之後 0x1AF04 讀出的就是絕對值，對應 src 的 modifier = abs(modifier)	
+M:0001aee5:R	array_elem	`data_fd2_ui_anim_sprite_sheet_ptr` 指向的精靈表 +0x6 起每項 4 byte 的位移表中第 0x83 或 0x84 項（32 位元，從精靈表起點到該精靈 RLE 圖像的 byte 位移）	0001aedd,0001aee3,0001aee5,0001aef7,0001aef8	agent	讀 [EDX+EAX*4+0x6]：EDX 是精靈表起點、EAX 是正負號圖示索引（EBX），每項 4 byte；讀出的值以 ADD 加回精靈表起點，得到的位址以 PUSH EDX 成為 fd2_rle_blit_sprite 的第 1 個參數（該函式紀錄中為 RLE 圖像位址）	
+I:0001aee9:0	named_const	fd2_rle_blit_sprite 第 6 個參數的繪製模式值 0xFFFFFFFF：原色複製（src/ 寫成字面值 0xFFFFFFFF，沒有具名常數）	0001aee9,0001aef8	agent	PUSH -0x1 是 6 個推入中的第 1 個，成為 fd2_rle_blit_sprite 的第 6 個參數；該函式紀錄中 0xFFFFFFFF 是原色複製模式，屬列舉值	
+S:0001aeeb:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目的緩衝區的列距（byte）	0001aee9,0001aeeb,0001aef8	agent	PUSH -0x1 後 ESP 為入口 −8，[ESP+0x10] 即入口 +8；原樣推入成為 fd2_rle_blit_sprite 的第 5 個參數（該函式紀錄中為目的緩衝區列距）	
+S:0001aeef:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：目的緩衝區中顯示起點的線性位址	0001aeeb,0001aeef,0001aef8	agent	再推一個後 ESP 為入口 −0xC，[ESP+0x10] 即入口 +4；原樣推入成為 fd2_rle_blit_sprite 的第 4 個參數（該函式紀錄中為目的緩衝區基底線性位址），正負號圖示畫在起點	
+I:0001aef3:0	plain_value	fd2_rle_blit_sprite 第 3 個參數：目的 y（列號）0	0001aef3,0001aef8	agent	6 個推入中的第 4 個，成為 fd2_rle_blit_sprite 的第 3 個參數（目的列號，乘列距加到起點）；值 0 表示圖示畫在第 1 個參數所指的列，是畫面座標	
+I:0001aef5:0	plain_value	fd2_rle_blit_sprite 第 2 個參數：目的 x 位移 0（byte）	0001aef5,0001aef8	agent	6 個推入中的第 5 個，成為 fd2_rle_blit_sprite 的第 2 個參數（目的 x 位移）；值 0 表示圖示從起點位址開始，是畫面座標	
+I:0001af00:0	plain_value	fd2_render_decimal_number_to_buffer 第 5 個參數：顯示位數 2	0001af00,0001af14	agent	5 個推入中的第 1 個，成為 fd2_render_decimal_number_to_buffer 的第 5 個參數（顯示位數，值 2 時大於 99 改畫溢位圖示）；是位數計數，src 寫成字面 2	
+I:0001af02:0	named_const	fd2_render_decimal_number_to_buffer 第 4 個參數的數字圖示基底索引 0x1F：UI 精靈表中 0x1F～0x29 那組數字圖示（數字 0 的圖示；src/ 寫成字面 0x1f）	0001af02,0001af14	agent	5 個推入中的第 2 個，成為 fd2_render_decimal_number_to_buffer 的第 4 個參數（該函式紀錄中為數字圖示在精靈表中的基底索引）；與 fd2_render_number_red_when_full 在值等於上限時使用的基底相同，是精靈表版面上的固定 ID；src 註解把它寫成顏色 0x1F，與 callee 紀錄的意義不符	
+S:0001af04:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：修正值（為負時已在 0x1AED9 換成絕對值）	0001aefd,0001af00,0001af02,0001af04,0001af14	agent	ADD ESP,0x18 後 ESP 回到入口 −4，再推 2 個後為入口 −0xC，[ESP+0x18] 即入口 +0xC；推入成為 fd2_render_decimal_number_to_buffer 的第 3 個參數（要顯示的整數值）	
+S:0001af08:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目的緩衝區的列距（byte）	0001af04,0001af08,0001af14	agent	ESP 為入口 −0x10，[ESP+0x18] 即入口 +8；原樣推入成為 fd2_render_decimal_number_to_buffer 的第 2 個參數（列距）	
+S:0001af0c:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：目的緩衝區中顯示起點的線性位址	0001af08,0001af0c,0001af10,0001af13,0001af14	agent	ESP 為入口 −0x14，[ESP+0x18] 即入口 +4；讀入 EAX 加 8 後推入，成為 fd2_render_decimal_number_to_buffer 的第 1 個參數（顯示起點）	
+I:0001af10:1	plain_value	數字顯示相對於正負號圖示的水平位移 8（byte）	0001af0c,0001af10,0001af13,0001af14	agent	起點位址加 8 後成為 fd2_render_decimal_number_to_buffer 的第 1 個參數，數字畫在正負號圖示右邊 8 個像素處；是畫面座標	
