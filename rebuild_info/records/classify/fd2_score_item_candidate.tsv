@@ -1,0 +1,37 @@
+key	class	target	basis	judge	note	range
+S:00015893:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：道具編號	00015880-0001588e,00015893,00015897	agent	__CHK 以 RET 4 取走 PUSH 0x1c，再 4 次 PUSH 與 SUB ESP,0x4 後 ESP 為入口 −0x14，[ESP+0x18] 即入口 +4；推入後成為 fd2_get_item_effect_entry 的第 1 個參數（該函式紀錄中為道具編號）
+M:0001589f:R	struct_field	`item_effect` +0xF `use_param_lo`／`use_param_hi` 合成的 uint16 使用參數（`data_fd2_battle_item_effect_table` 中參數 1 那筆）	00015897,0001589f,00015938,00015941-00015946	agent	fd2_get_item_effect_entry 回傳的是該筆 +1（0x4E579 LEA EDX,[0x602ad]）的位址，[EAX+0xE] 即表中該筆 +0xF；值放在 EBP，使用效果碼 0x14／0x15／0x18 時以第 1 個參數（法術編號）傳給 fd2_get_spell_effect_entry，效果碼 0x18 時直接當第二段迴圈的 HP 門檻
+M:000158a3:R	struct_field	`item_effect` +0xE `use_effect`（使用效果碼 byte）	00015897,000158a3,000158a7,000158ac,00015929,0001592e,00015933,00015941	agent	回傳指標是該筆 +1，[EAX+0xD] 即表中該筆 +0xE；MOVZX 放進 ESI 後依序與 5、0xD、0x14、0x15、0x18 比較來分派計分方式
+I:000158a7:1	named_const	道具使用效果碼（`item_effect` `use_effect`）值 5：群體回復 HP 的效果碼	000158a3,000158a7,000158aa	agent	ESI 是 use_effect；等於 5 時走第一段迴圈（依目標 HP 比例計分）。src/spell/spelleff.c 的 fd2_apply_use_effect_dispatch 對 5 與 0xD 都呼叫 fd2_cast_group_hp_heal_spell
+I:000158ac:1	named_const	道具使用效果碼（`item_effect` `use_effect`）值 0xD：群體回復 HP 的效果碼	000158ac,000158af	agent	與 5 共用第一段迴圈；不等於 0xD 時跳到 0x15929 比較法術類效果碼。src/spell/spelleff.c 的 fd2_apply_use_effect_dispatch 對 0xD 呼叫 fd2_cast_group_hp_heal_spell（不消耗道具）
+I:000158bd:1	compiler_idiom	有號除以 2 前取被除數符號的 SAR 31	000158b9-000158c2	agent	EDX=ECX（hp_max）算術右移 31 得 0 或 −1，EAX 減去後再 SAR 1，是 Watcom 把有號 /2 編成向零取整移位的寫法，沒有原始碼數值對應
+I:000158c2:1	plain_value	移位量 1：最大 HP ÷2 的門檻（hp_max/2）	000158b9-000158c6	agent	SAR EAX,1 把 hp_max 除以 2，0x158C4 以有號比較目前 HP 是否大於它；2 是公式中的比例
+I:000158c8:1	named_const	AI 道具計分權重 3：目標目前 HP 大於最大 HP/3、但不大於最大 HP/2 時的單一目標分數	000158c4-000158c8,000158d1-000158de	agent	0x158C6 JG 不成立（hp ≤ hp_max/2）時 EAX=3，之後可能 ×3，再加進 EDI 的總分；是 AI 計分規則的數值
+M:000158d1:R	struct_field	`runtime_char` +0x34（`combat_aux_block`[0xD]，AI 行為類別與旗標 byte），第 i 個目標那筆	000158fd-00015903,000158d1	agent	EBX 是 0x15903 算出的 data_fd2_battle_runtime_char_array_ptr + 目標編號×0x50，0x158B9 到 0x158D1 之間沒有改動 EBX；+0x34 即 combat_aux_block（+0x27）的第 0xD byte
+I:000158d1:1	named_const	`runtime_char` +0x34（`combat_aux_block`[0xD]）的位元 0x80 遮罩：成立時該目標的分數乘 3	000158d1,000158d5-000158de	agent	TEST 的立即數本身就是遮罩；位元成立時 0x158D7-0x158DC 把單一目標分數乘 3 再加進總分
+I:000158d9:1	compiler_idiom	乘 3 編成 x×4−x 的 SHL 2	000158d7-000158dc	agent	EBX=EAX、EAX 左移 2 再減 EBX 得 EAX×3；2 只是乘 3 的編碼，原始碼的係數是 3
+S:000158e1:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目標數	000158b5,000158e0,000158e1,000158e5	agent	此處 ESP 為入口 −0x14，[ESP+0x1c] 即入口 +8；與迴圈索引 ESI 以有號 JGE 比較，達到時跳到共用尾段回傳總分
+S:000158eb:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標單位編號陣列（uint8）的位址	000158eb,000158ef	agent	此處 ESP 為入口 −0x14，[ESP+0x20] 即入口 +0xC；作為 0x158EF 讀取目標編號的基底
+M:000158ef:R	array_elem	參數 3 指向的區塊 +i：目標單位編號陣列（uint8，`runtime_char` 陣列索引）的第 i 項	000158eb,000158ef,000158f3-00015903	agent	ESI 是迴圈索引 i（0 起到參數 2−1），讀出的 byte 乘 0x50 加上陣列基底得到該目標的 runtime_char；呼叫者 fd2_ai_score_item_use 在 0x157F0 以 MOV EAX,ESP 傳入自己框架內的緩衝區
+I:000158f5:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：目標編號 ×4（SHL 2）	000158f3-000158f8	agent	EAX=EBX=目標編號，SHL 2 後 ADD EBX 得 ×5，接著 0x158FA SHL 4 得 ×0x50（`RUNTIME_CHAR_SIZE`）
+I:000158fa:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：×5 再 ×16（SHL 4）	000158f8-00015903	agent	目標編號×5 左移 4 得 ×0x50，0x15903 加上 0x158FD 讀出的陣列基底指標
+M:00015905:R	struct_field	`runtime_char` +0x40 `hp_current`（uint16），第 i 個目標那筆	000158fd-00015905,0001591e,000158c4	agent	EBX 是陣列基底 + 目標編號×0x50；EBP 是目前 HP，先與 hp_max/3 比較（0x1591E），大於時再與 hp_max/2 比較（0x158C4）
+M:00015909:R	struct_field	`runtime_char` +0x42 `hp_max`（uint16），第 i 個目標那筆	00015909,00015914-0001591b,000158b9-000158c2	agent	ECX 是最大 HP，先以 IDIV 除以 3，必要時在 0x158B9 起除以 2，作為兩個 HP 門檻
+I:0001590d:1	plain_value	除數 3：最大 HP ÷3 的門檻（hp_max/3）	0001590d,0001591b,0001591e	agent	常數 3 先寫進框架暫存槽，再由 IDIV dword ptr [ESP] 當除數；3 是公式中的比例
+S:0001590d:W	spill	框架 −0x14 的 4 byte 暫存槽：IDIV 的除數 3	0001588e,0001590d,0001591b	agent	SUB ESP,0x4 配置的唯一區域槽，此處 ESP 為入口 −0x14，[ESP] 即 −0x14；只用來讓 IDIV 以記憶體運算元除以常數 3，src/ 沒有對應變數
+I:00015918:1	compiler_idiom	IDIV 前把被除數符號擴展到 EDX 的 SAR 31	00015914-0001591b	agent	EDX=ECX 算術右移 31 等同 CDQ，是有號除法的編碼，沒有原始碼數值對應
+S:0001591b:R	spill	框架 −0x14 的 4 byte 暫存槽：IDIV 的除數 3	0001590d,0001591b	agent	讀回 0x1590D 剛寫入的常數 3 當除數，商 EAX=hp_max/3；src/ 沒有對應變數
+I:00015922:1	named_const	AI 道具計分權重 8：目標目前 HP 不大於最大 HP/3 時的單一目標分數	0001591e-00015927,000158d1-000158de	agent	0x15920 JG 不成立（hp ≤ hp_max/3）時 EAX=8，之後跳到 0x158D1 判斷是否 ×3 再加進總分；是 AI 計分規則的數值
+I:00015929:1	named_const	道具使用效果碼（`item_effect` `use_effect`）值 0x14：以使用參數為法術編號的攻擊法術效果碼	00015929,0001592c,00015938	agent	等於 0x14 時以使用參數查法術表並走第二段迴圈。src/spell/spelleff.c 的 fd2_apply_use_effect_dispatch 對 0x14 以使用參數當法術編號呼叫 fd2_calc_magic_damage
+I:0001592e:1	named_const	道具使用效果碼（`item_effect` `use_effect`）值 0x15：以使用參數為法術編號的攻擊法術效果碼	0001592e,00015931,00015938	agent	等於 0x15 時走與 0x14 相同的第二段迴圈。src/spell/spelleff.c 的 fd2_apply_use_effect_dispatch 對 0x15 呼叫 fd2_apply_attack_spell_damage
+I:00015933:1	named_const	道具使用效果碼（`item_effect` `use_effect`）值 0x18：以使用參數為法術編號的攻擊法術效果碼	00015933,00015936,00015938	agent	三個法術類效果碼都不符時跳到共用尾段回傳 0（EDI 只在 0x15891 清 0）。src/spell/spelleff.c 的 fd2_apply_use_effect_dispatch 對 0x18 走與 0x14 相同的分支
+I:00015941:1	named_const	道具使用效果碼（`item_effect` `use_effect`）值 0x18：決定門檻取法術傷害或使用參數本身	00015941,00015944,00015946	agent	ESI 仍是 use_effect；等於 0x18 時跳過 0x15946，門檻 EBP 保留使用參數本身，不等於時改為法術表該筆的 damage
+M:00015946:R	struct_field	`spell_effect` +0 `damage`（uint16，`data_fd2_battle_spell_effect_table` 中以道具使用參數為法術編號的那筆）	00015938,00015939,00015946,00015978	agent	fd2_get_spell_effect_entry 回傳該筆的位址（該函式紀錄），[EAX] 即 +0；值覆蓋 EBP，成為第二段迴圈與目標 HP 比較的門檻
+I:0001594d:1	named_const	AI 道具計分權重 0x12：門檻不小於目標目前 HP 時的單一目標分數	00015978,0001597a,0001594d,00015952	agent	0x1597A JGE（門檻 ≥ hp_current，有號比較）成立時 EAX=0x12 加進總分；是 AI 計分規則的數值
+S:00015955:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目標數	0001593e,00015949,00015954,00015955,00015959	agent	PUSH EBP、CALL 後 ADD ESP,0x4 使 ESP 回到入口 −0x14，[ESP+0x1c] 即入口 +8；與迴圈索引 ESI 以有號 JGE 比較，達到時跳到共用尾段回傳總分
+S:0001595b:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標單位編號陣列（uint8）的位址	0001595b,0001595f	agent	此處 ESP 為入口 −0x14，[ESP+0x20] 即入口 +0xC；作為 0x1595F 讀取目標編號的基底
+M:0001595f:R	array_elem	參數 3 指向的區塊 +i：目標單位編號陣列（uint8，`runtime_char` 陣列索引）的第 i 項	0001595b,0001595f,00015963-00015973	agent	ESI 是迴圈索引 i（0 起到參數 2−1），讀出的 byte 乘 0x50 後在 0x15973 與陣列基底相加存取該目標的 runtime_char
+I:00015965:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：目標編號 ×4（SHL 2）	00015963-00015968	agent	EAX=EBX=目標編號，SHL 2 後 ADD EBX 得 ×5，接著 0x1596A SHL 4 得 ×0x50（`RUNTIME_CHAR_SIZE`）
+I:0001596a:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：×5 再 ×16（SHL 4）	00015968-0001596a,00015973	agent	目標編號×5 左移 4 得 ×0x50，0x15973 以 [EBX+EAX*1+0x40] 加上陣列基底
+M:00015973:R	struct_field	`runtime_char` +0x40 `hp_current`（uint16），第 i 個目標那筆	0001596d,00015973,00015978	agent	EBX 是 0x1596D 讀出的 data_fd2_battle_runtime_char_array_ptr 指標值，EAX=目標編號×0x50；讀出的目前 HP 與門檻 EBP 有號比較
+I:0001597c:1	named_const	AI 道具計分權重 8：門檻小於目標目前 HP 時的單一目標分數	00015978-0001597c,00015981,00015952	agent	0x1597A JGE 不成立（門檻 < hp_current）時 EAX=8，跳到 0x15952 加進總分；是 AI 計分規則的數值
