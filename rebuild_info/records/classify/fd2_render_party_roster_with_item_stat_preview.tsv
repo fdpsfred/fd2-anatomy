@@ -36,9 +36,9 @@ I:0002ecad:1	stride_part	畫面列距 0x140 的乘法分解：SHL 2 加回原值
 I:0002ecb2:1	stride_part	畫面列距 0x140 的乘法分解：×5 後 SHL 6 得 ×0x140	0002ecb0,0002ecb2	agent	肖像列 × 320	
 S:0002ecb5:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：目的畫面或工作區的基底位址	0002ecb5,0002ecbc,0002e97b,0002ea0d	agent	1 次推入後 ESP 為入口 −0x4C，+0x60 即入口 +0x14；加上列位移與欄 0xE 後成為 fd2_tile_blit_24x24_with_dialog_bg_fill 第 2 個參數（圖塊左上角位址）；呼叫者傳工作區 [0x53C63] 或 0xA0000	
 I:0002ecb9:1	plain_value	肖像的欄位移 0xE（14 像素）	0002ecb9,0002ecbc	agent	畫面座標：肖像左上角在欄 0xE	
-I:0002ecc6:1	named_const	fd2_display_dialog_scene 第 5 個參數（字形本體色盤索引）：0xCD，非選取列的名稱顏色；src/ 寫成字面值 0xcd，沒有具名常數	0002ecc6,0002ecd7,0002ece6,0002ed17	agent	名單槽不等於第 4 個參數時保持 0xCD，0x2ECE6 以 PUSH EAX 推入；與 fd2_render_party_roster_grid 0x2EBB7 相同的顏色	
+I:0002ecc6:1	named_const	fd2_display_dialog_scene 第 5 個參數（字形本體色盤索引）：0xCD，非選取列的名稱顏色；src/ 寫成字面值 0xcd，沒有具名常數	0002ecc6,0002ecd7,0002ece6,0002ed17	agent	名單槽不等於本函式第 4 個堆疊參數（0x2ECD3 比較的入口 ESP +0x10）時保持 0xCD，0x2ECE6 以 PUSH EAX 推入；0x2ECDE 起 9 次推入中 EAX 是第 5 個推入、即 fd2_display_dialog_scene 的第 5 個參數；與 fd2_render_party_roster_grid 0x2EBB7 相同的顏色	
 S:0002ecd3:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：要以選取色顯示的名單槽（呼叫者傳選單游標 [0x53C57]）	0002eccb-0002ecd7,0002e981,0002ea12	agent	ESP 為入口 −0x48，+0x58 即入口 +0x10；與 `data_fd2_ui_menu_scroll_offset` + 列索引比較，相等時名稱改用 0xC9	
-I:0002ecd9:1	named_const	fd2_display_dialog_scene 第 5 個參數（字形本體色盤索引）：0xC9，選取列的名稱顏色；src/ 寫成字面值 0xc9，沒有具名常數	0002ecd9,0002ece6,0002ed17	agent	名單槽等於第 4 個參數時改成 0xC9 後推入	
+I:0002ecd9:1	named_const	fd2_display_dialog_scene 第 5 個參數（字形本體色盤索引）：0xC9，選取列的名稱顏色；src/ 寫成字面值 0xc9，沒有具名常數	0002ecd9,0002ece6,0002ed17	agent	名單槽等於本函式第 4 個堆疊參數（0x2ECD3 比較的入口 ESP +0x10）時改成 0xC9，0x2ECE6 以 PUSH EAX 推入成為 fd2_display_dialog_scene 的第 5 個參數（9 次推入中第 5 個）	
 I:0002ecde:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字肖像眨眼旗標）：0 不眨眼	0002ecde,0002ed17	agent	9 次推入中第 1 個推入即第 9 個參數；依 fd2_display_dialog_scene 紀錄，旗標為真時每輸出一字執行肖像眨眼動畫	
 I:0002ece0:0	plain_value	fd2_display_dialog_scene 第 8 個參數（每行文字高度）：0	0002ece0,0002ed17	agent	依 fd2_display_dialog_scene 紀錄，換行位移 = 列距 × 行高 × 行數；名稱只有一行，傳 0	
 I:0002ece2:0	named_const	fd2_display_dialog_scene 第 7 個參數（字形背景色盤索引）：0，不填背景的哨兵；src/ 寫成字面值 0，沒有具名常數	0002ece2,0002ed17	agent	原樣傳給 fd2_blit_glyph_1bpp_with_outline 第 7 個參數，背景色 0 時不填背景，與 fd2_render_party_roster_grid 0x2EAEB 相同	
