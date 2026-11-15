@@ -1,0 +1,15 @@
+key	class	target	basis	judge	note	range
+I:00013570:1	flag_value	「全部我方都已結束」旗標的初值 1（真）	00013570,000135ab,000135af	agent	ECX 先設 1，迴圈中找到仍可行動的我方角色就 XOR ECX,ECX 清 0；迴圈後與 1 比較決定是否進入回合轉換	
+I:00013584:1	stride_part	角色索引乘 `RUNTIME_CHAR_SIZE`（0x50）分解中的 SHL 2（×4）	00013582-0001358a	agent	EAX=EDX 後 SHL 2，再由 LEA 加回 EDX 得 ×5，SHL 4 成 ×0x50	
+D:00013587:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：LEA EBX,[EDX+EAX*1] 把 idx*4 與 idx 相加得 idx*5	00013584,00013587,0001358a	agent	倍率 1、位移 0 的 LEA 做加法，結果再 SHL 4 成為 idx*0x50	
+I:0001358a:1	stride_part	角色索引乘 `RUNTIME_CHAR_SIZE`（0x50）分解中的 SHL 4（×16）	0001358a,0001358d,00013592	agent	接在 ×5 之後合成 ×0x50，加上 `data_fd2_battle_runtime_char_array_ptr` 得第 EDX 個 `runtime_char`	
+M:00013594:R	struct_field	`runtime_char` +0x05 `flags`（uint8，角色狀態旗標）	00013592,00013594,00013598	agent	TEST 該 byte 與 0x81，任一位元成立就跳過這個角色	
+I:00013594:1	named_const	旗標遮罩 `CHARFLAG_DEAD` OR `CHARFLAG_ACTED`（0x81）	00013594,00013598	agent	TEST 的立即數是遮罩：bit0 死亡、bit7 本回合已行動；已死亡或已行動的角色不算仍可行動	
+M:0001359a:R	struct_field	`runtime_char` +0x06 `team`（uint8，隊伍編號）	0001359a,0001359e,000135a1	agent	MOVZX 讀 +6 後與 2 比較，不是我方就跳過	
+I:0001359e:1	named_const	隊伍編號 `TEAM_PLAYER`（值 2）	0001359e,000135a1	agent	只檢查我方角色	
+M:000135a3:R	struct_field	`runtime_char` +0x26 `status_paralysis_flag`（uint8，麻痺旗標）	000135a3,000135a7,000135a9	agent	MOVZX 讀 +0x26，非 0（麻痺）就跳過；活著、未行動、我方且未麻痺的角色才把 ECX 清 0	
+I:000135af:1	flag_value	「全部我方都已結束」旗標的真值 1	000135af,000135b2	agent	ECX 不等於 1 就直接返回；等於 1 才進入回合轉換	
+I:000135b4:1	flag_value	`data_fd2_ui_play_active_flag` 的假值 0	000135b4	agent	呼叫 fd2_run_full_turn_cycle 前關閉，0x135D4 再設回 1	
+I:000135bb:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	000135bb,000135c5	agent	回合轉換期間關閉游標疊圖；與 fd2_run_full_turn_cycle 紀錄中 0x1A5F0 寫入的同一模式值	
+I:000135ca:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 1（只在游標格畫 sprite 0）；src/ 寫成字面值 1	000135c5,000135ca	agent	fd2_run_full_turn_cycle 返回後恢復游標疊圖；與 callee 紀錄中 0x1A79F 寫入的同一模式值	
+I:000135d4:1	flag_value	`data_fd2_ui_play_active_flag` 的真值 1	000135d4	agent	回合轉換結束後重新開啟	
