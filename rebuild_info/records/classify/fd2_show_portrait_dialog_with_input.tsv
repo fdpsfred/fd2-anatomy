@@ -1,0 +1,12 @@
+key	class	target	basis	judge	note	range
+S:0002c3ab:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：DATO.DAT 肖像編號	0002c3a5,0002c3ab,0002c3af	agent	PUSH EBX 後 ESP 為入口 −4，[ESP+8] 即入口 +4；推入後以唯一參數傳給 fd2_dialog_open_speaker_portrait，依 callee 紀錄是 DATO.DAT 肖像編號（0x80～0x84 有固定肖像位置）；0x2C3B4 `ADD ESP,0x4` 清除
+I:0002c3bc:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字輸出時呼叫 fd2_portrait_blink_animation_step 的肖像眨眼旗標），值 1（真）	0002c3bc,0002c3dd	agent	0x2C3DD CALL 前共推 9 個值，這是第一個推入的值，所以是第 9 個參數；0x2C3E2 `ADD ESP,0x24` 清除 9 個參數；callee 紀錄寫明此參數是眨眼動畫旗標
+I:0002c3be:0	named_const	對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	0002c3be,0002c3dd	agent	fd2_display_dialog_scene 第 8 個參數（每行文字的高度，換行位移 = 列距 × 行高 × 行數）；畫面幾何，與其他對話呼叫（例如 0x207B0）相同
+I:0002c3c0:0	named_const	對話文字的背景填色調色盤索引 0x4A；src/ 寫成字面值 0x4a，沒有具名常數	0002c3c0,0002c3dd	agent	fd2_display_dialog_scene 第 7 個參數（字形背景的色盤索引，原樣傳給 fd2_blit_glyph_1bpp_with_outline 第 7 個參數）
+I:0002c3c2:0	named_const	對話文字字形陰影的調色盤索引 0x4C；src/ 寫成字面值 0x4c，沒有具名常數	0002c3c2,0002c3dd	agent	fd2_display_dialog_scene 第 6 個參數（字形陰影的色盤索引，原樣傳給 fd2_blit_glyph_1bpp_with_outline 第 6 個參數）
+I:0002c3c4:0	named_const	對話文字字形本體的調色盤索引 0xCD；src/ 寫成字面值 0xcd，沒有具名常數	0002c3c4,0002c3dd	agent	fd2_display_dialog_scene 第 5 個參數（字形本體的色盤索引，原樣傳給 fd2_blit_glyph_1bpp_with_outline 第 5 個參數）
+I:0002c3c9:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0002c3c9,0002c3ce,0002c3dd	agent	fd2_display_dialog_scene 第 4 個參數（輸出區的列距）；起始輸出位址 0xA9514（0x2C3CE）在 VGA 畫面記憶體內，所以列距是畫面寬度
+I:0002c3ce:0	named_const	對話文字在 VGA 畫面的起始輸出位址 0xA9514（0xA0000 + 第 119 列 × 0x140 + 第 84 欄）；src/ 寫成字面值 0xa9514，沒有具名常數	0002c3ce,0002c3dd	agent	硬體位址加畫面幾何：fd2_display_dialog_scene 第 3 個參數（起始輸出位址，第一個字格在目的緩衝區的位址），文字直接畫到畫面記憶體 0xA0000 起的區域；0x9514 = 119 × 320 + 84
+S:0002c3d3:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：章節文字中的對話段落編號（頁編號）	0002c3a5,0002c3b4,0002c3bc-0002c3ce,0002c3d3,0002c3dd	agent	0x2C3B4 清除後 ESP 為入口 −4，再推 7 個 dword 為入口 −0x20，[ESP+0x28] 即入口 +8；推入後成為 fd2_display_dialog_scene 第 2 個參數（頁編號，章節文字資源開頭 int16 位移表的索引），0x2C3D7 推 `data_fd2_current_chapter_text_ptr` 當第 1 個參數
+I:0002c3e5:0	plain_value	肖像畫格編號 0	0002c3e5,0002c3e7	agent	fd2_paint_portrait_to_dialog_area 第 1 個參數（畫格位移表的索引），文字輸出完後畫回畫格 0；0x2C3EC `ADD ESP,0x4` 清除
+I:0002c3ef:0	flag_value	等待按鍵時畫動畫游標的旗標 0（假）	0002c3ef,0002c3f1	agent	fd2_wait_for_input_dialog_with_blink 第 1 個參數；依 callee 紀錄只有等於 1 時畫游標，0 表示不畫；回傳的掃描碼沒有被使用（0x2C3F6 之後未讀 EAX）
