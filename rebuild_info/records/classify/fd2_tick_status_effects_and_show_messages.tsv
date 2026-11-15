@@ -1,0 +1,50 @@
+key	class	target	basis	judge	note	range
+I:0001a887:1	stride_part	`runtime_char` 陣列索引乘元素大小 0x50（`RUNTIME_CHAR_SIZE`）的第一步：SHL 2 加回自身得 ×5	0001a885,0001a887,0001a88a,0001a88c,0001a88f,0001a895	agent	第一輪迴圈（中毒扣血）：EBP 是角色索引，(EBP<<2)+EBP 再 <<4 得 EBP×0x50，加到 [0x53A45] `data_fd2_battle_runtime_char_array_ptr` 得到角色紀錄 ESI	
+I:0001a88c:1	stride_part	`runtime_char` 陣列索引乘元素大小 0x50（`RUNTIME_CHAR_SIZE`）的第二步：×5 後 SHL 4 得 ×0x50	0001a885,0001a887,0001a88a,0001a88c,0001a88f,0001a895	agent	與 0x1A887 的 SHL 2、0x1A88A 的 ADD 合成 ×0x50，結果加到角色陣列基底	
+M:0001a897:R	struct_field	`runtime_char` +0x25 `status_flags_block`[4]（uint8，中毒剩餘回合，非 0 表示中毒中）	0001a88f,0001a895,0001a897,0001a89b,0001a89d	agent	ESI 是第 EBP 個角色紀錄；值為 0 時 JZ 回 0x1A878 換下一個角色，非 0 才繼續檢查陣營與死亡並扣毒傷；第二輪同一欄位是計時槽 3，遞減到 0 時顯示頁 0x1E4「身上的毒性消退了！」	
+M:0001a89f:R	struct_field	`runtime_char` +0x06 `team`（uint8，陣營：0 敵方、1 NPC、2 我方）	0001a89f,0001a8a3,0001a8a7	agent	零擴展後與第 1 個參數（要處理的陣營）比較，不同時 JNZ 跳過這個角色	
+S:0001a8a3:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：要處理的陣營編號，與 `runtime_char` +0x06 `team` 比較	0001a870-0001a873,0001a89f,0001a8a3,0001a8a7	agent	入口推入 EBX、ESI、EDI、EBP 四個暫存器後 ESP 為入口 −0x10，[ESP+0x14] 即入口 +4；呼叫者 fd2_run_full_turn_cycle 0x1A4D1、0x1A55E、0x1A797 分別傳陣營值	
+M:0001a8a9:R	struct_field	`runtime_char` +0x05 `flags`（uint8，狀態旗標）	0001a8a9,0001a8ad	agent	測位元 0 死亡旗標，成立時 JNZ 跳過這個角色	
+I:0001a8a9:1	named_const	`runtime_char` +0x05 `flags` 的位元 0（0x01）：死亡旗標，header 有 `CHARFLAG_DEAD`，src/ 此處寫成字面值 0x01	0001a8a9,0001a8ad	agent	TEST 的遮罩；成立時略過已死亡的角色	
+M:0001a8af:R	struct_field	`runtime_char` +0x40 `hp_current`（uint16，目前 HP）	0001a8af,0001a8c8,0001a8ca,0001a8cc,0001a8ce,0001a8d0	agent	零擴展到 EDI，減去毒傷後若為負就清為 0，0x1A8D0 寫回同一欄位	
+M:0001a8b3:R	struct_field	`runtime_char` +0x42 `hp_max`（uint16，HP 上限）	0001a8b3,0001a8b7,0001a8bc,0001a8be,0001a8c1,0001a8c3	agent	零擴展後以 IDIV 除以 10 得毒傷，商存進 [0x53AE1] `data_fd2_dialog_last_action_value_param`（對話中的 [NUMBER]）並從目前 HP 扣除	
+I:0001a8b7:1	named_const	中毒每回合傷害的除數 10（毒傷 = HP 上限 / 10）；src/ 寫成字面值 10，沒有具名常數	0001a8b3,0001a8b7,0001a8bc,0001a8be,0001a8c1,0001a8c3,0001a8c8	agent	遊戲規則數值：決定中毒每回合扣多少 HP 的比例，不是單位換算；商同時是對話頁 0x1E7「HP減少[NUMBER]點」顯示的數字	
+I:0001a8be:1	compiler_idiom	IDIV 前 SAR EDX,0x1F 的符號擴展移位數	0001a8bc,0001a8be,0001a8c1	agent	EDX 原本是零擴展的 HP 上限，複製到 EAX 後 SAR 31 把 EDX 變成符號延伸（這裡恆為 0），是有號除法的編碼產物	
+M:0001a8d0:W	struct_field	`runtime_char` +0x40 `hp_current`（uint16，目前 HP）	0001a8c8,0001a8ca,0001a8cc,0001a8ce,0001a8d0	agent	寫回扣除毒傷並夾到不小於 0 的 HP；HP 歸 0 的角色由迴圈後 0x1A941 的 fd2_play_death_animation_and_mark_dead 處理	
+I:0001a8d4:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	0001a8d4,0001a8de,0001a8df	agent	MOV dword ptr [0x51A83],0x0 在把鏡頭平移到中毒角色（fd2_pan_cursor_to_char）之前直接寫入游標疊圖模式全域；屬模式列舉中「無疊圖」的值，不是計數的歸零	
+I:0001a8e7:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 1（只在游標格畫 sprite 0）；src/ 寫成字面值 1	0001a8df,0001a8e7	agent	鏡頭平移結束後恢復游標疊圖模式；其他函式的紀錄把同一個全域的值 1 歸為「只在游標格畫 sprite 0」的模式列舉值，不是布林	
+M:0001a8f1:R	struct_field	`runtime_char` +0x07 `portrait_id`（uint8，肖像編號）	0001a8f1,0001a8f5,0001a8f6	agent	零擴展後以第 1 個參數傳給 fd2_dialog_open_speaker_portrait，依 callee 紀錄是 DATO.DAT 肖像編號	
+I:0001a8fe:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字顯示時執行肖像眨眼動畫的旗標），值 1（真）	0001a8fe,0001a920,0001648f,00016497	agent	最先推入，0x1A920 CALL 時成為第 9 個參數（callee 入口 +0x24）；依 callee 紀錄只當真假值使用	
+I:0001a900:0	named_const	對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	0001a900,0001a920,0001634e	agent	畫面幾何：fd2_display_dialog_scene 的第 8 個參數（callee 入口 +0x20，行高）	
+I:0001a902:0	named_const	對話文字的背景填色調色盤索引 0x4A；src/ 寫成字面值 0x4A，沒有具名常數	0001a902,0001a920,0001645f	agent	fd2_display_dialog_scene 的第 7 個參數（callee 入口 +0x1C，字形背景的色盤索引）	
+I:0001a904:0	named_const	對話文字字形陰影的調色盤索引 0x4C；src/ 寫成字面值 0x4C，沒有具名常數	0001a904,0001a920,00016463	agent	fd2_display_dialog_scene 的第 6 個參數（callee 入口 +0x18，字形陰影的色盤索引）	
+I:0001a906:0	named_const	對話文字字形本體的調色盤索引 0xCD；src/ 寫成字面值 0xCD，沒有具名常數	0001a906,0001a920,00016467	agent	fd2_display_dialog_scene 的第 5 個參數（callee 入口 +0x14，字形本體的色盤索引）	
+I:0001a90b:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001a90b,0001a920,0001634a,0001646b	agent	畫面幾何：fd2_display_dialog_scene 的第 4 個參數（callee 入口 +0x10，輸出區列距）	
+I:0001a910:0	named_const	肖像對話框文字起點的 VGA 位址 0xA9F23（0xA0000 + 0x7F×0x140 + 0x63）；src/ 寫成字面值 0xA9F23，沒有具名常數	0001a910,0001a920,00015fb1	agent	硬體位址：fd2_display_dialog_scene 的第 3 個參數（callee 入口 +0xC，起始輸出位址）；對話框由 0x1A8F6 的 fd2_dialog_open_speaker_portrait 開啟	
+I:0001a915:0	named_const	遊戲文字頁 0x1E7（「毒性發作，」換頁「HP減少[NUMBER]點！」）；src/ 寫成字面值 0x1E7，沒有具名常數	0001a915,0001a91a,0001a920,00015fb5,00015fb9	agent	遊戲 ID：之後 0x1A91A 推入的 [0x53A7D] 全域遊戲文字基底成為第 1 個參數，這個值成為 fd2_display_dialog_scene 的第 2 個參數（頁編號）；[NUMBER] 是 0x1A8C3 存進 [0x53AE1] 的毒傷；文字內容見 assets/text/global_text.md Page 487	
+I:0001a92d:0	plain_value	等待的最多 BIOS tick 數，值 0xA（10）	0001a92d,0001a92f,0001a934	agent	fd2_wait_ticks_or_keypress_with_palette 的第 1 個參數；依 callee 紀錄是等待上限的 tick 數，是計數，不是識別值	
+I:0001a94b:0	plain_value	章節行動後處理函式的第 1 個參數，值 0（本呼叫點沒有要傳的值）	0001a94b,0001a94d,0001a954	agent	依表 0x51B19 全部 30 項候選（fd2_check_battle_end_default_handler 與各章 post_action）的紀錄，函式本體都沒有讀取這個參數；其他呼叫點 0x1197A、0x1D89F 推入 ESI，這裡只推入 0 佔位	
+M:0001a94d:R	array_elem	`data_fd2_chapter_post_action_handler_table`（函式指標[30]，0x51B19）第 `data_fd2_chapter_current_chapter_id` 項：目前章節的行動後處理函式	0001a946,0001a94b,0001a94d,0001a954	agent	EAX 是 0x1A946 讀出的 [0x53C03] 目前章節 ID，乘 4 當表索引後間接呼叫；表的 30 項（0x51B19～0x51B8D）是 fd2_check_battle_end_default_handler 與各章 post_action；候選中 0x51B91 起的章節事件處理函式屬於緊接其後的另一張表，章節 ID 0～29 取不到	
+I:0001a96a:1	stride_part	`runtime_char` 陣列索引乘元素大小 0x50（`RUNTIME_CHAR_SIZE`）的第一步：SHL 2 加回自身得 ×5	0001a968,0001a96a,0001a96d,0001a96f,0001a972,0001a978	agent	第二輪迴圈（狀態計時遞減）：EBP 是角色索引，(EBP<<2)+EBP 再 <<4 得 EBP×0x50，加到 [0x53A45] 得到角色紀錄 ESI	
+I:0001a96f:1	stride_part	`runtime_char` 陣列索引乘元素大小 0x50（`RUNTIME_CHAR_SIZE`）的第二步：×5 後 SHL 4 得 ×0x50	0001a968,0001a96a,0001a96d,0001a96f,0001a972,0001a978	agent	與 0x1A96A 的 SHL 2、0x1A96D 的 ADD 合成 ×0x50	
+I:0001a97f:1	plain_value	每個角色的狀態計時槽數 6（`runtime_char` +0x22～+0x27）	0001a97a,0001a97c,0001a97e,0001a97f,0001a982,0001a997	agent	內層迴圈 EDI 從 0 數到 5，每次取 +0x22+EDI；6 個槽跨越 `status_flags_block`[1..4]、`status_paralysis_flag` 與 `combat_aux_block`[0] 三個 src/ 成員，不等於任何陣列宣告的長度；與其他紀錄中清除 +0x22～+0x27 的 memset 長度 6 同屬計數	
+M:0001a984:R	struct_field	`runtime_char` +0x06 `team`（uint8，陣營）	0001a984,0001a988,0001a98c	agent	零擴展後與第 1 個參數比較，不同時 JNZ 0x1A97E 換下一個計時槽（陣營檢查在內層迴圈裡，每個槽都重做一次）	
+S:0001a988:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：要處理的陣營編號，與 `runtime_char` +0x06 `team` 比較	0001a870,0001a871,0001a872,0001a873,0001a94d,0001a954,0001a984,0001a988,0001a98c	agent	ESP 仍為入口 −0x10（0x1A94D 間接呼叫的參數已由 0x1A954 ADD ESP,4 清除，迴圈內其他呼叫也各自清除），[ESP+0x14] 即入口 +4	
+M:0001a98e:R	struct_field	`runtime_char` +0x05 `flags`（uint8，狀態旗標）	0001a98e,0001a992	agent	測位元 0 死亡旗標，成立時 JNZ 0x1A97E 跳過這個槽；中毒扣血後死亡的角色已由 0x1A941 標成死亡，不再遞減計時	
+I:0001a98e:1	named_const	`runtime_char` +0x05 `flags` 的位元 0（0x01）：死亡旗標，header 有 `CHARFLAG_DEAD`，src/ 此處寫成字面值 0x01	0001a98e,0001a992	agent	TEST 的遮罩；成立時略過已死亡的角色	
+D:0001a994:1	compiler_idiom	LEA [ESI+EDI*1] 的倍率 1 與位移 0	0001a994,0001a997	agent	只是角色紀錄基底加計時槽索引兩個暫存器相加，欄位位移 0x22 寫在之後的記憶體運算元上	
+M:0001a997:R	field_selector	`runtime_char` +0x22＋計時槽索引 EDI（0～5）的 uint8 狀態剩餘回合：+0x22～+0x24 AP／DP／DX 增益、+0x25 中毒、+0x26 麻痺、+0x27 封咒	0001a994,0001a997,0001a99b,0001a99d	agent	EAX = ESI+EDI，[EAX+0x22] 由迴圈索引選擇六個不同意義的計時欄位之一；值為 0 時 JZ 跳過。各槽意義依歸 0 時顯示的文字頁 0x1E1+EDI（Page 481～486：攻擊力、防禦力、速度增益消失，毒性、痲痺消退，封咒消失）	
+M:0001a99f:R	field_selector	`runtime_char` +0x22＋計時槽索引 EDI（0～5）的 uint8 狀態剩餘回合	0001a994,0001a99f,0001a9a2	agent	DEC byte ptr [EAX+0x22] 的讀取：讀出同一個由迴圈索引選擇的計時欄位	
+M:0001a99f:W	field_selector	`runtime_char` +0x22＋計時槽索引 EDI（0～5）的 uint8 狀態剩餘回合	0001a994,0001a99f,0001a9a2	agent	DEC byte ptr [EAX+0x22] 的寫回：剩餘回合減 1	
+M:0001a9a2:R	field_selector	`runtime_char` +0x22＋計時槽索引 EDI（0～5）的 uint8 狀態剩餘回合	0001a99f,0001a9a2,0001a9a6,0001a9a8,0001a9aa	agent	遞減後重讀同一欄位，非 0 時 JNZ 0x1A97E；為 0（效果結束）才顯示解除訊息，這個 0 也經 0x1A9AA 寫進 [0x51A83] 當游標疊圖模式 0	
+I:0001a9b8:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 1（只在游標格畫 sprite 0）；src/ 寫成字面值 1	0001a9aa,0001a9b0,0001a9b8	agent	0x1A9AA 以 EAX（此時為 0）寫入模式 0 後平移鏡頭，平移結束恢復成模式 1；值 1 是模式列舉值，不是布林	
+M:0001a9c2:R	struct_field	`runtime_char` +0x07 `portrait_id`（uint8，肖像編號）	0001a9c2,0001a9c6,0001a9c7	agent	零擴展後以第 1 個參數傳給 fd2_dialog_open_speaker_portrait，依 callee 紀錄是 DATO.DAT 肖像編號	
+I:0001a9cf:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字顯示時執行肖像眨眼動畫的旗標），值 1（真）	0001a9cf,0001a9f3,0001648f,00016497	agent	最先推入，0x1A9F3 CALL 時成為第 9 個參數（callee 入口 +0x24）；依 callee 紀錄只當真假值使用	
+I:0001a9d1:0	named_const	對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	0001a9d1,0001a9f3,0001634e	agent	畫面幾何：fd2_display_dialog_scene 的第 8 個參數（callee 入口 +0x20，行高）	
+I:0001a9d3:0	named_const	對話文字的背景填色調色盤索引 0x4A；src/ 寫成字面值 0x4A，沒有具名常數	0001a9d3,0001a9f3,0001645f	agent	fd2_display_dialog_scene 的第 7 個參數（callee 入口 +0x1C，字形背景的色盤索引）	
+I:0001a9d5:0	named_const	對話文字字形陰影的調色盤索引 0x4C；src/ 寫成字面值 0x4C，沒有具名常數	0001a9d5,0001a9f3,00016463	agent	fd2_display_dialog_scene 的第 6 個參數（callee 入口 +0x18，字形陰影的色盤索引）	
+I:0001a9d7:0	named_const	對話文字字形本體的調色盤索引 0xCD；src/ 寫成字面值 0xCD，沒有具名常數	0001a9d7,0001a9f3,00016467	agent	fd2_display_dialog_scene 的第 5 個參數（callee 入口 +0x14，字形本體的色盤索引）	
+I:0001a9dc:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001a9dc,0001a9f3,0001634a,0001646b	agent	畫面幾何：fd2_display_dialog_scene 的第 4 個參數（callee 入口 +0x10，輸出區列距）	
+I:0001a9e1:0	named_const	肖像對話框文字起點的 VGA 位址 0xA9F23（0xA0000 + 0x7F×0x140 + 0x63）；src/ 寫成字面值 0xA9F23，沒有具名常數	0001a9e1,0001a9f3,00015fb1	agent	硬體位址：fd2_display_dialog_scene 的第 3 個參數（callee 入口 +0xC，起始輸出位址）；對話框由 0x1A9C7 的 fd2_dialog_open_speaker_portrait 開啟	
+D:0001a9e6:1	named_const	狀態解除訊息的遊戲文字頁基底 0x1E1（頁編號 = 計時槽索引 + 0x1E1，Page 481～486）；src/ 寫成字面值 0x1E1，沒有具名常數	0001a9e6,0001a9ec,0001a9ed,0001a9f3,00015fb5,00015fb9	agent	遊戲 ID：LEA EAX,[EDI+0x1E1] 把計時槽索引換成頁編號後推入，之後 0x1A9ED 推入的 [0x53A7D] 成為第 1 個參數，這個值成為 fd2_display_dialog_scene 的第 2 個參數（頁編號）；0x1E1 是「增加攻擊力的效果消失了！」，見 assets/text/global_text.md Page 481	
+I:0001aa00:0	plain_value	等待的最多 BIOS tick 數，值 0xA（10）	0001aa00,0001aa02,0001aa07	agent	fd2_wait_ticks_or_keypress_with_palette 的第 1 個參數；依 callee 紀錄是等待上限的 tick 數，是計數，不是識別值	
