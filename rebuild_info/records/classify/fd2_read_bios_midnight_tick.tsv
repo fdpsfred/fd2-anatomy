@@ -1,0 +1,3 @@
+key	class	target	basis	judge	note	range
+I:0004dfc3:1	named_const	BIOS 資料區計時器 tick 計數（午夜起算的 dword）的線性位址 0x46C，src/ 寫作 `BIOS_TICK_COUNT`	0004dfc3,0004dfc8	agent	載入 ESI 後由下一條 LODSW 以 DS:ESI 讀取；平面模式下即 BIOS 資料區 0040:006C 的 tick 計數。asm 只讀低 16 bit word，src/ 另有 `BIOS_TICK_WORD` 以 word 讀同一位址，src/ 目前以 `BIOS_TICK_COUNT` 截成 uint16，結果相同	
+M:0004dfc8:R	global	BIOS 資料區 0x46C 的計時器 tick 計數（uint32，約 18.2 Hz 遞增）的低 16 bit word	0004dfc1,0004dfc3,0004dfc8,0004dfcb	agent	位址是硬體固定的全域位置，以 ESI 間接取得但不經任何指標或索引；LODSW 把 word 讀進 AX，因先前 XOR EAX,EAX，EAX 是零延伸的 16 bit 值並作為回傳值	
