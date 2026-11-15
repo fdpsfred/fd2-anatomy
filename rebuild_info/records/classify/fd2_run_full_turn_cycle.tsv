@@ -1,0 +1,134 @@
+key	class	target	basis	judge	note	range
+I:0001a31c:1	plain_value	框架 −0x18（int32）區域變數的初始值 0	0001a31c	agent	這個槽之後不再被寫入，只在 0x1A3E7、0x1A4B0 以 PUSH [ESP] 讀出當 fd2_wait_n_bios_ticks 的 tick 數；是 0 的初始化字面	
+S:0001a31c:W	local_var	框架 −0x18（int32）：值固定為 0 的 tick 數，當 fd2_wait_n_bios_ticks 的參數	0001a315-0001a31c,0001a3e7,0001a4b0	agent	四個 PUSH 加 SUB ESP,8 後 [ESP] 為入口 −0x18；全函式只在這裡寫入 0，之後兩次以 PUSH dword ptr [ESP] 原樣傳給 fd2_wait_n_bios_ticks（等待 0 個 tick）；src/ 在這兩處直接寫字面 0，沒有對應變數	
+I:0001a323:1	flag_value	框架 −0x14（uint8）「有角色要休息回復」旗標的初始值 0（假）	0001a323	agent	迴圈中找到符合條件的角色時在 0x1A39B 設 1，0x1A3CE 依它決定是否播放音效；寫入布林旗標的假值	
+S:0001a323:W	local_var	框架 −0x14（uint8）：是否有角色要休息回復的布林旗標	0001a319,0001a323,0001a39b,0001a3ce	agent	SUB ESP,8 後 [ESP+4] 為入口 −0x14；先清 0，第一輪掃描對符合條件的角色畫剪影後設 1，掃描結束後非 0 才呼叫 fd2_play_sfx_with_handle；對應 src/ 的 any_to_heal	
+I:0001a328:0	plain_value	fd2_wait_n_bios_ticks 的第 1 個參數：等待 1 個 BIOS tick	0001a328,0001a32a	agent	PUSH 1 後呼叫，ADD ESP,4 清除	
+I:0001a341:1	stride_part	角色索引乘 `RUNTIME_CHAR_SIZE`（0x50）分解中的 SHL 2（×4）	0001a33f-0001a34e	agent	EBX=ESI，SHL 2 後加 ESI 得 ×5，再 SHL 4 成 ×0x50，加上 `data_fd2_battle_runtime_char_array_ptr` 得第 ESI 個 `runtime_char`	
+I:0001a346:1	stride_part	角色索引乘 `RUNTIME_CHAR_SIZE`（0x50）分解中的 SHL 4（×16）	0001a33f-0001a34e	agent	接在 SHL 2／ADD ESI 的 ×5 之後，合成 ×0x50 的元素大小	
+M:0001a350:R	struct_field	`runtime_char` +0x40 `hp_current`（uint16，目前 HP）	0001a34e,0001a350,0001a377	agent	EBX 是第 ESI 個 runtime_char 的位址；MOVZX 讀到 EDI，與最大 HP 比較，相等（已滿）就跳過	
+M:0001a354:R	struct_field	`runtime_char` +0x42 `hp_max`（uint16，最大 HP）	0001a354,0001a377	agent	讀到 ECX，與目前 HP 比較，不相等才畫回復剪影	
+M:0001a358:R	struct_field	`runtime_char` +0x06 `team`（uint8，隊伍編號）	0001a358,0001a35c,0001a35f	agent	MOVZX 讀 +6 後與 2 比較，不是我方就跳過	
+I:0001a35c:1	named_const	隊伍編號 `TEAM_PLAYER`（值 2）	0001a35c,0001a35f	agent	只有我方角色才休息回復	
+M:0001a361:R	struct_field	`runtime_char` +0x05 `flags`（uint8，角色狀態旗標）	0001a361,0001a365	agent	TEST 該 byte 與 0x81，任一位元成立就跳過	
+I:0001a361:1	named_const	旗標遮罩 `CHARFLAG_DEAD` OR `CHARFLAG_ACTED`（0x81）	0001a361,0001a365	agent	TEST 的立即數是遮罩：bit0 死亡、bit7 本回合已行動；只有活著且本回合沒有行動的角色才休息回復	
+M:0001a367:R	struct_field	`runtime_char` +0x25（`status_flags_block`[4]，uint8，中毒狀態 byte）	0001a367-0001a36d	agent	MOVZX 讀 +0x25，非 0（中毒中）就跳過回復	
+M:0001a36f:R	struct_field	`runtime_char` +0x26 `status_paralysis_flag`（uint8，麻痺旗標）	0001a36f-0001a375	agent	MOVZX 讀 +0x26，非 0 就跳過回復	
+I:0001a37b:0	plain_value	fd2_paint_char_sprite_at_world_with_mode 的第 5 個參數，值 0xFD	0001a37b,0001a393	agent	依 callee 紀錄，第 5 個參數只在模式 2 原樣轉傳給 fd2_tile_blit_24x24_solid_color 的第 4 個參數，而該函式從不讀取；剪影的填色來自第 2 個參數（列距 0x1C8）的低 byte，這個值沒有效果	
+I:0001a380:0	named_const	fd2_paint_char_sprite_at_world_with_mode 的繪製模式 2：單色剪影；src/ 寫成字面值 2，沒有具名常數	0001a380,0001a393	agent	第 4 個參數；把要回復的角色畫成單色剪影當提示	
+I:0001a383:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1C8，沒有具名常數	0001a383,0001a393	agent	fd2_paint_char_sprite_at_world_with_mode 第 2 個參數；第 3 個參數是角色索引 ESI	
+I:0001a38d:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	0001a388-0001a392	agent	`data_fd2_large_game_state_buffer_ptr` + 0x8088 當 fd2_paint_char_sprite_at_world_with_mode 第 1 個參數	
+I:0001a39b:1	flag_value	框架 −0x14 旗標的真值 1：至少有一個角色要休息回復	0001a39b,0001a3ce	agent	寫入布林旗標，之後決定是否播放回復音效	
+S:0001a39b:W	local_var	框架 −0x14（uint8）：是否有角色要休息回復的布林旗標	0001a39b	agent	同 0x1A323 的槽；畫完剪影後設真	
+I:0001a3a2:0	named_const	複製到畫面的列數 0xC0（192 列，戰場視窗 8 格 × 24）；src/ 寫成字面值 0xC0，沒有具名常數	0001a3a2,0001a3c6	agent	fd2_blit_rectangle 第 6 個參數	
+I:0001a3a7:0	named_const	每列複製到畫面的 byte 數 0x138（312，戰場視窗 13 格 × 24）；src/ 寫成字面值 0x138，沒有具名常數	0001a3a7,0001a3c6	agent	fd2_blit_rectangle 第 5 個參數	
+I:0001a3ac:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1C8，沒有具名常數	0001a3ac,0001a3c6	agent	fd2_blit_rectangle 第 4 個參數（來源列距）	
+I:0001a3b6:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	0001a3b1-0001a3bb	agent	工作區 + 0x8088 當 fd2_blit_rectangle 第 3 個參數（來源）	
+I:0001a3bc:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001a3bc,0001a3c6	agent	fd2_blit_rectangle 第 2 個參數（目的列距）	
+I:0001a3c1:0	named_const	VGA 畫面中戰場視窗左上角的線性位址 0xA0504（0xA0000 + 第 4 列 × 0x140 + 第 4 欄）；src/ 寫成字面值 0xA0504，沒有具名常數	0001a3c1,0001a3c6	agent	fd2_blit_rectangle 第 1 個參數（目的）	
+I:0001a3ce:1	plain_value	與框架 −0x14 旗標比較的 0	0001a3ce,0001a3d3	agent	旗標為 0 時跳過音效；是 0 比較	
+S:0001a3ce:R	local_var	框架 −0x14（uint8）：是否有角色要休息回復的布林旗標	0001a3ce	agent	ESP 回到入口 −0x18，[ESP+4] 為 −0x14	
+I:0001a3d5:0	plain_value	fd2_play_sfx_with_handle 的第 3 個參數：播放次數 1	0001a3d5,0001a3df	agent	原樣傳給 AIL_set_sample_loop_count	
+I:0001a3d7:0	named_const	0x53EEC（`data_fd2_audio_fdother_sfx_bank_buf_ptr`）音效庫中的音效索引 4（休息回復時播放的音效）；src/ 寫成字面值 4，沒有具名常數	0001a3d7-0001a3df	agent	fd2_play_sfx_with_handle 第 2 個參數；第 1 個參數是 0x53EEC 的音效庫	
+S:0001a3e7:R	local_var	框架 −0x18（int32）：值固定為 0 的 tick 數	0001a3e7,0001a3ea	agent	ESP 為入口 −0x18，PUSH dword ptr [ESP] 推入 0x1A31C 寫入的 0，當 fd2_wait_n_bios_ticks 的第 1 個參數	
+I:0001a3f4:1	plain_value	休息回復量公式的除數 5：回復最大 HP 的 1/5	0001a3f4,0001a444-0001a44d	agent	EBP=5，以 IDIV EBP 算 hp_max/5 後加到目前 HP；是公式中的比例	
+I:0001a40a:1	stride_part	角色索引乘 `RUNTIME_CHAR_SIZE`（0x50）分解中的 SHL 2（×4）	0001a408-0001a417	agent	與第一輪相同的 ×5 再 ×16 分解	
+I:0001a40f:1	stride_part	角色索引乘 `RUNTIME_CHAR_SIZE`（0x50）分解中的 SHL 4（×16）	0001a408-0001a417	agent	合成 ×0x50 的元素大小	
+M:0001a419:R	struct_field	`runtime_char` +0x40 `hp_current`（uint16，目前 HP）	0001a417,0001a419,0001a440,0001a44d	agent	讀到 EDI，與最大 HP 比較，不等才加上回復量	
+M:0001a41d:R	struct_field	`runtime_char` +0x42 `hp_max`（uint16，最大 HP）	0001a41d,0001a440,0001a444-0001a453	agent	讀到 ECX，當除法的被除數與上限	
+M:0001a421:R	struct_field	`runtime_char` +0x06 `team`（uint8，隊伍編號）	0001a421-0001a428	agent	與 2 比較，不是我方就跳過	
+I:0001a425:1	named_const	隊伍編號 `TEAM_PLAYER`（值 2）	0001a425,0001a428	agent	只有我方角色才休息回復	
+M:0001a42a:R	struct_field	`runtime_char` +0x05 `flags`（uint8，角色狀態旗標）	0001a42a,0001a42e	agent	TEST 與 0x81	
+I:0001a42a:1	named_const	旗標遮罩 `CHARFLAG_DEAD` OR `CHARFLAG_ACTED`（0x81）	0001a42a,0001a42e	agent	與第一輪相同的條件：活著且本回合沒有行動	
+M:0001a430:R	struct_field	`runtime_char` +0x25（`status_flags_block`[4]，uint8，中毒狀態 byte）	0001a430-0001a436	agent	非 0 就跳過	
+M:0001a438:R	struct_field	`runtime_char` +0x26 `status_paralysis_flag`（uint8，麻痺旗標）	0001a438-0001a43e	agent	非 0 就跳過	
+I:0001a448:1	compiler_idiom	有號除法前的符號擴展 SAR EDX,0x1F	0001a446,0001a448,0001a44b	agent	EDX=ECX 後 SAR 31 組成 IDIV 的被除數 EDX:EAX；hp_max 是零延伸的 uint16，結果與無號除法相同	
+M:0001a455:W	struct_field	`runtime_char` +0x40 `hp_current`（uint16，目前 HP）	0001a44d-0001a455	agent	寫入目前 HP + hp_max/5，超過最大 HP 時夾到最大 HP	
+I:0001a459:0	plain_value	fd2_paint_char_sprite_at_world_with_mode 的第 5 個參數，值 0	0001a459,0001a46e	agent	模式 0 時 callee 不使用第 5 個參數	
+I:0001a45b:0	named_const	fd2_paint_char_sprite_at_world_with_mode 的繪製模式 0：照原色繪製；src/ 寫成字面值 0，沒有具名常數	0001a45b,0001a46e	agent	第 4 個參數；回復後把角色畫回原色	
+I:0001a45e:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1C8，沒有具名常數	0001a45e,0001a46e	agent	fd2_paint_char_sprite_at_world_with_mode 第 2 個參數	
+I:0001a468:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	0001a463-0001a46d	agent	fd2_paint_char_sprite_at_world_with_mode 第 1 個參數	
+I:0001a484:0	named_const	複製到畫面的列數 0xC0（192 列，戰場視窗 8 格 × 24）；src/ 寫成字面值 0xC0，沒有具名常數	0001a484,0001a4a8	agent	fd2_blit_rectangle 第 6 個參數	
+I:0001a489:0	named_const	每列複製到畫面的 byte 數 0x138（312，戰場視窗 13 格 × 24）；src/ 寫成字面值 0x138，沒有具名常數	0001a489,0001a4a8	agent	fd2_blit_rectangle 第 5 個參數	
+I:0001a48e:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1C8，沒有具名常數	0001a48e,0001a4a8	agent	fd2_blit_rectangle 第 4 個參數	
+I:0001a498:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	0001a493-0001a49d	agent	fd2_blit_rectangle 第 3 個參數	
+I:0001a49e:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001a49e,0001a4a8	agent	fd2_blit_rectangle 第 2 個參數	
+I:0001a4a3:0	named_const	VGA 畫面中戰場視窗左上角的線性位址 0xA0504（0xA0000 + 第 4 列 × 0x140 + 第 4 欄）；src/ 寫成字面值 0xA0504，沒有具名常數	0001a4a3,0001a4a8	agent	fd2_blit_rectangle 第 1 個參數	
+S:0001a4b0:R	local_var	框架 −0x18（int32）：值固定為 0 的 tick 數	0001a4b0,0001a4b3	agent	ESP 為入口 −0x18，PUSH dword ptr [ESP] 推入 0，當 fd2_wait_n_bios_ticks 的第 1 個參數	
+I:0001a4bb:0	flag_value	fd2_composite_battle_frame 的第 1 個參數：布林旗標假（0），要推進調色盤循環動畫	0001a4bb,0001a4bd	agent	callee 在旗標為 0 時呼叫 fd2_update_palette_cycle_anim	
+I:0001a4c5:0	named_const	回合事件階段值 1（我方回合結束、NPC 回合開始前；與隊伍編號 `TEAM_NPC` 同值）；src/ 寫成字面值 1	0001a4c5,0001a4c7	agent	fd2_fire_chapter_turn_events_for_phase 第 1 個參數，與回合事件表每項 +2 byte 比較；三處呼叫依序推 1、0、2，分別在 NPC、敵方、我方回合開始前	
+I:0001a4cf:0	named_const	隊伍編號 `TEAM_NPC`（值 1）	0001a4cf,0001a4d1	agent	fd2_tick_status_effects_and_show_messages 第 1 個參數：處理 NPC 陣營的狀態效果，接著是 NPC 回合	
+I:0001a4d9:1	plain_value	與 `data_fd2_chapter_event_or_battle_end_code` 比較的 0	0001a4d9,0001a4e0	agent	非 0 就跳到共用結尾 0x10B46 返回；是 0 比較	
+I:0001a4f5:1	plain_value	與 `data_fd2_chapter_event_or_battle_end_code` 比較的 0	0001a4f5,0001a4fc	agent	NPC 回合後檢查，非 0 就返回	
+M:0001a507:R	array_elem	`data_fd2_audio_per_chapter_player_turn_bgm_track`（0x51E63，每章 1 byte）第 `data_fd2_chapter_current_chapter_id` 項：我方回合的 BGM 樂曲編號	0001a502,0001a507,0001a515	agent	EAX 是章節編號；與同章的敵方回合樂曲比較，不同才先淡出停止	
+M:0001a50e:R	array_elem	`data_fd2_audio_per_chapter_enemy_turn_bgm_track`（0x51E81，每章 1 byte）第 `data_fd2_chapter_current_chapter_id` 項：敵方回合的 BGM 樂曲編號	0001a50e,0001a515,0001a517	agent	與我方回合樂曲比較	
+I:0001a519:0	plain_value	fd2_set_bgm_track_with_fade 第 2 個參數：樂曲的播放次數 0（樂曲編號是 −1，停止時不使用）	0001a519,0001a51d	agent	callee 在編號 −1 時於 0x259A3-0x259B9 淡出後直接返回，不讀第 2 個參數	
+I:0001a51b:0	named_const	樂曲編號哨兵值 −1（以淡出停止 BGM）；src/ 寫成字面值 0xFFFFFFFF，沒有具名常數	0001a51b,0001a51d	agent	fd2_set_bgm_track_with_fade 第 1 個參數	
+I:0001a525:0	named_const	UI 精靈表中敵方回合旗幟的精靈索引 0x52；src/ 寫成字面值 0x52，沒有具名常數	0001a525,0001a527	agent	fd2_animate_phase_banner_slide_in 第 1 個參數；在敵方回合前播放	
+I:0001a52f:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0x14（20）	0001a52f,0001a531	agent	旗幟滑入與滑出之間的停頓	
+I:0001a539:0	named_const	UI 精靈表中敵方回合旗幟的精靈索引 0x52；src/ 寫成字面值 0x52，沒有具名常數	0001a539,0001a53b	agent	fd2_animate_phase_banner_slide_out 第 1 個參數，與滑入相同	
+I:0001a548:0	flag_value	fd2_composite_battle_frame 的第 1 個參數：布林旗標假（0），要推進調色盤循環動畫	0001a548,0001a54a	agent	同 0x1A4BB	
+I:0001a552:0	named_const	回合事件階段值 0（敵方回合開始前；與隊伍編號 `TEAM_ENEMY` 同值）；src/ 寫成字面值 0	0001a552,0001a554	agent	fd2_fire_chapter_turn_events_for_phase 第 1 個參數	
+I:0001a55c:0	named_const	隊伍編號 `TEAM_ENEMY`（值 0）	0001a55c,0001a55e	agent	fd2_tick_status_effects_and_show_messages 第 1 個參數：處理敵方陣營的狀態效果	
+I:0001a566:1	plain_value	與 `data_fd2_chapter_event_or_battle_end_code` 比較的 0	0001a566,0001a56d	agent	非 0 就返回	
+I:0001a573:0	named_const	fd2_set_bgm_track_with_fade 第 2 個參數：AIL 樂曲播放次數 0（無限循環）；src/ 寫成字面值 0，沒有具名常數	0001a573,0001a582	agent	編號是實際樂曲，callee 在 0x25A82 原樣傳給 AIL_set_sequence_loop_count	
+M:0001a57a:R	array_elem	`data_fd2_audio_per_chapter_enemy_turn_bgm_track`（0x51E81，每章 1 byte）第 `data_fd2_chapter_current_chapter_id` 項：敵方回合的 BGM 樂曲編號	0001a575-0001a582	agent	零延伸後當 fd2_set_bgm_track_with_fade 第 1 個參數	
+I:0001a599:1	plain_value	與 `data_fd2_chapter_event_or_battle_end_code` 比較的 0	0001a599,0001a5a0	agent	敵方回合後檢查，非 0 就返回	
+M:0001a5ab:R	array_elem	`data_fd2_audio_per_chapter_player_turn_bgm_track`（0x51E63）第 `data_fd2_chapter_current_chapter_id` 項：我方回合的 BGM 樂曲編號	0001a5a6,0001a5ab,0001a5bf	agent	與敵方回合樂曲比較，不同才先淡出停止	
+M:0001a5b2:R	array_elem	`data_fd2_audio_per_chapter_enemy_turn_bgm_track`（0x51E81）第 `data_fd2_chapter_current_chapter_id` 項：敵方回合的 BGM 樂曲編號	0001a5b2,0001a5bf,0001a5c1	agent	與我方回合樂曲比較	
+I:0001a5c3:0	plain_value	fd2_set_bgm_track_with_fade 第 2 個參數：樂曲的播放次數 0（樂曲編號是 −1，停止時不使用）	0001a5c3,0001a5c7	agent	callee 在編號 −1 時淡出後返回	
+I:0001a5c5:0	named_const	樂曲編號哨兵值 −1（以淡出停止 BGM）；src/ 寫成字面值 0xFFFFFFFF，沒有具名常數	0001a5c5,0001a5c7	agent	fd2_set_bgm_track_with_fade 第 1 個參數	
+I:0001a5cf:0	named_const	UI 精靈表中我方回合旗幟的精靈索引 0x50；src/ 寫成字面值 0x50，沒有具名常數	0001a5cf,0001a5d1	agent	fd2_animate_phase_banner_slide_in 第 1 個參數；在新的我方回合開始時播放	
+I:0001a5d9:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0x96（150）	0001a5d9,0001a5de	agent	旗幟滑入與滑出之間的停頓	
+I:0001a5e6:0	named_const	UI 精靈表中我方回合旗幟的精靈索引 0x50；src/ 寫成字面值 0x50，沒有具名常數	0001a5e6,0001a5e8	agent	fd2_animate_phase_banner_slide_out 第 1 個參數	
+I:0001a5f0:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	0001a5f0	agent	回合數動畫期間關閉游標疊圖，0x1A79F 再設回 1	
+I:0001a5ff:0	flag_value	fd2_composite_battle_frame 的第 1 個參數：布林旗標假（0），要推進調色盤循環動畫	0001a5ff,0001a601	agent	同 0x1A4BB	
+I:0001a609:0	named_const	fd2_set_bgm_track_with_fade 第 2 個參數：AIL 樂曲播放次數 0（無限循環）；src/ 寫成字面值 0，沒有具名常數	0001a609,0001a618	agent	第 1 個參數是本章我方回合樂曲	
+M:0001a610:R	array_elem	`data_fd2_audio_per_chapter_player_turn_bgm_track`（0x51E63）第 `data_fd2_chapter_current_chapter_id` 項：我方回合的 BGM 樂曲編號	0001a60b-0001a618	agent	零延伸後當 fd2_set_bgm_track_with_fade 第 1 個參數	
+I:0001a624:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001a624,0001a62f	agent	fd2_cleanup_dialog_sprite_buffer 第 3 個參數；第 1 個參數是 EBX，即 0x1A65D 保存的 fd2_alloc_and_blit_indexed_sprite_chunk 回傳的備份緩衝區	
+I:0001a629:0	named_const	VGA 模式 13h 畫面記憶體線性位址 0xA0000	0001a629,0001a62f	agent	fd2_cleanup_dialog_sprite_buffer 第 2 個參數	
+I:0001a638:1	plain_value	第一段回合數動畫的畫格數 9	0001a620,0001a638,0001a63b	agent	ESI 從 0 到 8；每格本體結尾跳到 0x1A624 還原並釋放後 INC	
+D:0001a63d:1	named_const	UI 精靈表中回合數動畫第一個精靈的索引 0x53	0001a63d,0001a640,0001a655	agent	第 ESI 畫格畫精靈 0x53+ESI，fd2_alloc_and_blit_indexed_sprite_chunk 第 6 個參數	
+I:0001a641:0	plain_value	精靈的目的列 0x54	0001a641,0001a655	agent	fd2_alloc_and_blit_indexed_sprite_chunk 第 5 個參數	
+I:0001a643:0	plain_value	精靈的目的 x 0x78	0001a643,0001a655	agent	fd2_alloc_and_blit_indexed_sprite_chunk 第 4 個參數	
+I:0001a645:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001a645,0001a655	agent	fd2_alloc_and_blit_indexed_sprite_chunk 第 3 個參數	
+I:0001a64a:0	named_const	VGA 模式 13h 畫面記憶體線性位址 0xA0000	0001a64a,0001a655	agent	fd2_alloc_and_blit_indexed_sprite_chunk 第 2 個參數；第 1 個參數是 0x53A81 精靈表	
+I:0001a65f:1	plain_value	畫格 6：之後的畫格才疊上回合數	0001a65f,0001a662	agent	ESI 大於 6 時呼叫 fd2_render_decimal_number_to_buffer	
+I:0001a664:0	plain_value	顯示位數 3	0001a664,0001a678	agent	fd2_render_decimal_number_to_buffer 第 5 個參數	
+I:0001a666:0	named_const	數字圖示在 UI 精靈表中的基底索引 0x2A（一般顏色的數字）	0001a666,0001a678	agent	fd2_render_decimal_number_to_buffer 第 4 個參數；第 3 個參數是 0x53BEF 的回合數	
+I:0001a66e:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001a66e,0001a678	agent	fd2_render_decimal_number_to_buffer 第 2 個參數	
+I:0001a673:0	named_const	回合數字的 VGA 位址 0xA726B（0xA0000 + 0x5B×0x140 + 0xAB）	0001a673,0001a678	agent	fd2_render_decimal_number_to_buffer 第 1 個參數	
+I:0001a680:0	plain_value	每畫格等待 0x46（70）毫秒	0001a680,0001a682	agent	fd2_delay_ms 的毫秒數	
+I:0001a68a:1	plain_value	最後一個畫格 8	0001a68a,0001a68d	agent	最後一格多等 500 毫秒	
+I:0001a68f:0	plain_value	最後一格額外等待 500 毫秒	0001a68f,0001a694	agent	fd2_delay_ms 的毫秒數	
+I:0001a69e:1	plain_value	第二段動畫的起始步 2	0001a69e,0001a752-0001a765	agent	ESI 依序為 2、3、4、9（等於 5 時改成 9）	
+I:0001a6ad:0	named_const	UI 精靈表索引 0x5B（第一段最後一格的精靈）	0001a6ad,0001a6cb	agent	fd2_alloc_and_blit_indexed_sprite_chunk 第 6 個參數；0x53 + 8 = 0x5B	
+D:0001a6af:1	plain_value	精靈的目的列基準 0x54（加上步數平方）	0001a6a8-0001a6b2,0001a6cb	agent	EDI = ESI²，目的列 = ESI² + 0x54，fd2_alloc_and_blit_indexed_sprite_chunk 第 5 個參數	
+I:0001a6b3:0	plain_value	精靈的目的 x 0x74	0001a6b3,0001a6cb	agent	fd2_alloc_and_blit_indexed_sprite_chunk 第 4 個參數	
+I:0001a6b5:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1C8，沒有具名常數	0001a6b5,0001a6cb	agent	fd2_alloc_and_blit_indexed_sprite_chunk 第 3 個參數	
+I:0001a6bf:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	0001a6ba-0001a6c4,0001a6cb	agent	工作區 + 0x8088 當 fd2_alloc_and_blit_indexed_sprite_chunk 第 2 個參數	
+I:0001a6d5:0	plain_value	顯示位數 3	0001a6d5,0001a6fa	agent	fd2_render_decimal_number_to_buffer 第 5 個參數	
+I:0001a6d7:0	named_const	數字圖示在 UI 精靈表中的基底索引 0x2A（一般顏色的數字）	0001a6d7,0001a6fa	agent	fd2_render_decimal_number_to_buffer 第 4 個參數；第 3 個參數是 0x53BEF 的回合數	
+I:0001a6df:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1C8，沒有具名常數	0001a6df,0001a6fa	agent	fd2_render_decimal_number_to_buffer 第 2 個參數	
+I:0001a6e4:1	plain_value	回合數字的目的列基準 0x5A（加上步數平方）	0001a6e4,0001a6e7	agent	EDI 仍是 ESI²；（ESI² + 0x5A）× 列距	
+I:0001a6e7:2	stride_part	工作區列距 0x1C8 的乘數：列號換成 byte 位移	0001a6e7,0001a6f7	agent	IMUL EDI,EDI,0x1C8 後加到數字目的位址	
+I:0001a6f2:1	named_const	工作區中戰場視窗原點往右 0xA7 的位移 0x812F（0x8088 + 0xA7）	0001a6ed-0001a6f9	agent	工作區 + 0x812F + 列位移當 fd2_render_decimal_number_to_buffer 第 1 個參數	
+I:0001a702:0	named_const	複製到畫面的列數 0xC0（192 列，戰場視窗 8 格 × 24）；src/ 寫成字面值 0xC0，沒有具名常數	0001a702,0001a726	agent	fd2_blit_rectangle 第 6 個參數	
+I:0001a707:0	named_const	每列複製到畫面的 byte 數 0x138（312，戰場視窗 13 格 × 24）；src/ 寫成字面值 0x138，沒有具名常數	0001a707,0001a726	agent	fd2_blit_rectangle 第 5 個參數	
+I:0001a70c:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1C8，沒有具名常數	0001a70c,0001a726	agent	fd2_blit_rectangle 第 4 個參數	
+I:0001a716:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	0001a711-0001a71b	agent	fd2_blit_rectangle 第 3 個參數	
+I:0001a71c:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001a71c,0001a726	agent	fd2_blit_rectangle 第 2 個參數	
+I:0001a721:0	named_const	VGA 畫面中戰場視窗左上角的線性位址 0xA0504（0xA0000 + 第 4 列 × 0x140 + 第 4 欄）；src/ 寫成字面值 0xA0504，沒有具名常數	0001a721,0001a726	agent	fd2_blit_rectangle 第 1 個參數	
+I:0001a72e:0	plain_value	每步等待 1 個 BIOS tick	0001a72e,0001a730	agent	fd2_wait_n_bios_ticks 的 tick 數	
+I:0001a738:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1C8，沒有具名常數	0001a738,0001a749	agent	fd2_cleanup_dialog_sprite_buffer 第 3 個參數；第 1 個參數是 EBX，即 0x1A6D0 保存的備份緩衝區	
+I:0001a742:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	0001a73d-0001a747	agent	fd2_cleanup_dialog_sprite_buffer 第 2 個參數	
+I:0001a752:1	plain_value	第二段動畫的步數上限 6（不含）	0001a752,0001a755	agent	ESI 達到 6 時結束	
+I:0001a757:1	plain_value	步數 5：跳到最後一步	0001a757,0001a75a	agent	等於 5 時改成 9	
+I:0001a760:1	plain_value	最後一步 9（目的列 0x54 + 81）	0001a751,0001a760,0001a765	agent	畫完後 INC 成 10，大於 6 而結束	
+I:0001a76a:0	flag_value	fd2_composite_battle_frame 的第 1 個參數：布林旗標假（0），要推進調色盤循環動畫	0001a76a,0001a76c	agent	同 0x1A4BB	
+I:0001a774:0	plain_value	結束前等待 200 毫秒	0001a774,0001a779	agent	fd2_delay_ms 的毫秒數 0xC8	
+I:0001a781:1	named_const	角色索引 0（主角，`runtime_char` 陣列第 0 個角色槽）；src/ 寫成字面值 0，沒有具名常數	0001a781	agent	寫入 `data_fd2_battle_current_active_char_idx`：新的我方回合從第 0 個角色開始	
+I:0001a78b:0	named_const	回合事件階段值 2（我方回合開始前；與隊伍編號 `TEAM_PLAYER` 同值）；src/ 寫成字面值 2	0001a78b,0001a78d	agent	fd2_fire_chapter_turn_events_for_phase 第 1 個參數	
+I:0001a795:0	named_const	隊伍編號 `TEAM_PLAYER`（值 2）	0001a795,0001a797	agent	fd2_tick_status_effects_and_show_messages 第 1 個參數：處理我方陣營的狀態效果	
+I:0001a79f:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 1（只在游標格畫 sprite 0）；src/ 寫成字面值 1	0001a79f	agent	我方回合恢復游標疊圖	
+I:0001a7a9:0	named_const	角色索引 0（主角，`runtime_char` 陣列第 0 個角色槽）；src/ 寫成字面值 0，沒有具名常數	0001a7a9,0001a7ab	agent	fd2_pan_cursor_to_char 第 1 個參數：游標平移到第 0 個角色	
