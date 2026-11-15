@@ -11,6 +11,8 @@ export const meta = {
 // args: { plan: 'workspace/classify_run/plan/units.wf.js', concurrency: 6, limit: <units to dispatch this run, optional>,
 //         redo: <optional committed units to review against the class definitions: dispatched first, again, with
 //                the review prompt; a unit waits until every redo unit among its callees has been reviewed>,
+//         focus: <optional absolute path of a workflow data script returning {unit: text}: a redo unit listed
+//                 there reviews only the matters in its text instead of every record; every unit must be in redo>,
 //         dry: <optional test mode, no agent is spawned: { ghidra_down: [unit], partial: [unit], fail: [unit] } make
 //               those units answer ghidra_down / partial once, or failed always; every other unit answers done> }
 const data = await workflow({ scriptPath: args.plan })
@@ -24,6 +26,11 @@ const REDO = new Set(args.redo || [])
 for (const r of REDO) {
   if (!units.some(u => u.unit === r)) throw new Error(`redo: ${r} is not a unit of the plan`)
   if (!done.has(r)) throw new Error(`redo: ${r} is not committed yet`)
+}
+const FOCUS = args.focus ? await workflow({ scriptPath: args.focus }) : {}
+for (const f of Object.keys(FOCUS)) {
+  if (!REDO.has(f)) throw new Error(`focus: ${f} is not in redo`)
+  if (typeof FOCUS[f] !== 'string' || !FOCUS[f].trim()) throw new Error(`focus: ${f} has no text`)
 }
 const redoPending = new Set(REDO)
 const dispatchOrder = []
@@ -80,9 +87,11 @@ const RESTART_PROMPT = `FD2 逆向工程專案的全集逐筆歸類 workflow 中
 function prompt(u, attempt, redo) {
   const csv = u.members.join(',')
   const deps = u.deps.length ? u.deps.map(d => '`' + d + '`').join('、') : '（無）'
-  const task = redo
-    ? `\n\n**這次是重看**：這個單位已經 commit 過，成員的紀錄檔都已存在，但寫在目前的類別定義之前。你的工作是依 rebuild_info/records/_index.md 的類別定義，逐筆對照 asm 重看成員的每一筆逐筆歸類（class、target、basis、note、range）與函式層級判斷，不符合定義或與 asm 不符的就修正，正確的照原樣保留；不要只為了換說法而改動內容正確的紀錄。下面「做法」的規則同樣適用於修正後的內容。`
-    : ''
+  const focus = FOCUS[u.unit]
+  const task = !redo ? ''
+    : focus
+      ? `\n\n**這次是重看**：這個單位已經 commit 過，成員的紀錄檔都已存在。這次只重看下列事項，每一項都讀 asm 決定是否要改、怎麼改（事項只是待查的線索，不是結論；查過確定原紀錄正確就保留）；其他紀錄不必逐筆重看，但讀 asm 時看到明顯不符的也要修正。下面「做法」的規則同樣適用於修正後的內容。\n\n${focus}`
+      : `\n\n**這次是重看**：這個單位已經 commit 過，成員的紀錄檔都已存在，但寫在目前的類別定義之前。你的工作是依 rebuild_info/records/_index.md 的類別定義，逐筆對照 asm 重看成員的每一筆逐筆歸類（class、target、basis、note、range）與函式層級判斷，不符合定義或與 asm 不符的就修正，正確的照原樣保留；不要只為了換說法而改動內容正確的紀錄。下面「做法」的規則同樣適用於修正後的內容。`
   return `你是 FD2 逆向工程專案第 1 階段「全集逐筆歸類」的判斷者（定義見 GLOSSARY.md「判斷與紀錄」），負責處理單位 \`${u.unit}\`（處理順序 ${u.n}/${N}，層級 ${u.level}，第 ${attempt + 1} 次派工）。
 成員 ${u.members.length} 個函式：${u.members.map(m => '`' + m + '`').join('、')}。
 這個單位等待的 callee 單位（全部已 commit）：${deps}。${task}
@@ -93,6 +102,7 @@ function prompt(u, attempt, redo) {
 - 不改 src/ 與任何其他檔案；只寫成員的 rebuild_info/records/classify/<函式>.tsv 與 rebuild_info/records/functions/<函式>.md。不要改其他單位（包括 callee）的紀錄。
 - 不要直接執行任何 git 指令：另外最多有 ${CAP - 1} 個判斷者同時在同一個工作目錄工作，git stash、checkout、reset、restore、add、commit 都會破壞他們的工作。commit 只透過下面的 unit.py commit。
 - 不讀 legacy/。workspace/ 只讀下面指名的檔案。
+- 自己的暫存檔（例如整理列用的文字檔）只能放在 workspace/classify_run/tmp/${u.unit}/，不要寫到 scratchpad 或其他共用位置：多個判斷者同時工作，共用的檔名會互相覆寫。
 - 每一筆語意判斷（類別、歸到哪裡、參數意義、是否手寫組語／時序敏感／計算類）都由你讀過該筆的 asm 後逐筆決定。不准寫腳本依樣式、名稱、欄位或位移批次產生或套用歸類；腳本只能做純格式工作（例如把你已逐筆寫好的內容存成 TSV、檢查欄數）。
 - Ghidra MCP 呼叫逾時、連不上，或 unit.py 因連不上 Ghidra 而失敗：不要自己重啟 Ghidra。已寫的檔案保留，立刻結束並回傳 status=ghidra_down。
 
@@ -101,7 +111,7 @@ function prompt(u, attempt, redo) {
 1. rebuild_info/records/_index.md 的「共通規則」與「classify/<函式>.tsv」「functions/<函式>.md」兩節：欄位、封閉的類別清單與每個類別的定義（依定義決定每筆的類別）、函式層級判斷的固定格式。
 2. GLOSSARY.md「判斷與紀錄」，以及「手寫組語函式」「時序敏感函式」的定義；「計算類函式」的定義在 records/_index.md。
 3. 寫法範例：rebuild_info/records/classify/fd2_debug_print_ans_and_length.tsv 與 rebuild_info/records/functions/fd2_debug_print_ans_and_length.md（類別一律以第 1 點的定義為準）。紀錄內容用繁體中文、中性寫法，識別字照原文。
-4. 證據工作清單 ${WL}/units/${u.unit}.tsv（單位的每個 key 一列：指令、框架位移、立即數使用點、位址來源；欄位意義見 tools/worklist/_index.md「輸出」，需要時查 tools/frame/_index.md「輸出」與 tools/evidence/_index.md「立即數」「位址來源」）與上下文 ${WL}/units/${u.unit}.txt（呼叫邊、間接呼叫候選、片段的進入者與 ESP、離開本體與跳進本體的邊、立即數主體的延伸路徑）。這些只是證據：延伸路徑沒有以 asm 驗證，每一步都要自己看 asm。
+4. 證據工作清單 ${WL}/units/${u.unit}.tsv（單位的每個 key 一列：指令、框架位移、立即數使用點、位址來源；欄位意義見 tools/worklist/_index.md「輸出」，需要時查 tools/frame/_index.md「輸出」與 tools/evidence/_index.md「立即數」「位址來源」）與上下文 ${WL}/units/${u.unit}.txt（呼叫邊、間接呼叫候選、片段的進入者與 ESP、離開本體與跳進本體的邊、立即數主體的延伸路徑）。這些只是證據：延伸路徑沒有以 asm 驗證，每一步都要自己看 asm。subject 欄的 param:<函式>#<位置> 從 0 起算（#0 是第 1 個參數），跳進別人尾段時尾段推入的 dword 也已算在內。
 5. 執行 \`python tools/classify_run/unit.py todo --unit ${u.unit} --members ${csv}\`（約 30 秒）：workspace/classify_run/${u.unit}/todo.tsv 是需要紀錄的每個 key（工作清單中其餘的 key 是封閉事實，絕對不能寫進紀錄），copies.tsv 是每條必須被引用的堆疊位址複製。
 6. 每個被成員呼叫的遊戲函式（直接呼叫、間接呼叫的候選）的 rebuild_info/records/functions/<callee>.md，取得參數與回傳值的意義；需要時讀它的 classify/<callee>.tsv。src/ 中成員的對應程式碼可以參考（以函式名 grep），但每筆依據都必須是 asm 指令位址。
 

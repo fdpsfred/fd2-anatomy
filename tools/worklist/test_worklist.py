@@ -115,6 +115,7 @@ class Collection(unittest.TestCase):
         cls.ukeys = W.evidence.read_tsv(cls.a / "evidence" / "universe" / "universe.tsv")
         cls.ffuncs = W.evidence.read_tsv(cls.a / "frame" / "funcs.tsv")
         cls.exits = W.evidence.read_tsv(cls.a / "frame" / "exits.tsv")
+        cls.fcalls = W.evidence.read_tsv(cls.a / "frame" / "calls.tsv")
         game = {r["func"] for r in cls.ffuncs}
         cls.tables = [t for t in W.evidence.read_tsv(cls.a / "frame" / "tables.tsv") if t["host"] in game]
         cls.fixup_purge = W.evidence.read_tsv(cls.a / "frame" / "fixup_purge.tsv")
@@ -262,6 +263,44 @@ class Collection(unittest.TestCase):
         into = {(r["walker"], r["to_host"]) for r in self.exits}
         for x in ours["flow-to-entry"] - own:
             self.assertIn((x[0], body[int(x[2], 16)]), into, x)
+        # a direct CALL in another function's body that the caller's walk entered (a shared tail):
+        # the CALL is in that body by the game file, and every such CALL of every walk is an edge.
+        # exits.tsv lists the step out of the walker's own body; from an entered body the walk goes on
+        # where that body's own walk goes, so the bodies a walk enters are the closure of the steps
+        reach = collections.defaultdict(set)
+        for w, h in into:
+            reach[w].add(h)
+        grown = True
+        while grown:
+            grown = False
+            for w in list(reach):
+                more = set().union(*(reach.get(h, set()) for h in reach[w])) - reach[w] - {w}
+                if more:
+                    reach[w] |= more
+                    grown = True
+        for caller, callee, instr in ours["entered-call"]:
+            host = body[int(instr, 16)]
+            self.assertNotEqual(host, caller)
+            self.assertIn((host, callee, instr), calls)
+            self.assertIn(host, reach[caller], (caller, callee, instr))
+        walked = {(r["walker"], r["callee"], r["instr"]) for r in self.fcalls
+                  if r["kind"] == "direct" and r["walker"] != r["host"] and r["callee"] in entry}
+        self.assertEqual(ours["entered-call"], walked)
+        self.assertTrue(walked)
+        # the same for an indirect CALL in an entered body: the caller waits for every candidate
+        ent = {int(r["entry"], 16): r["func"] for r in self.ffuncs}
+        want_ind = set()
+        for r in self.fcalls:
+            if r["kind"] == "indirect" and r["walker"] != r["host"] and r["walker"] in entry and r["host"] in entry:
+                self.assertIn((body[int(r["instr"], 16)], r["instr"]), indirect)
+                for x in self.res.plan.candidates[r["instr"]]:
+                    if int(x["target"], 16) in ent:
+                        want_ind.add((r["walker"], ent[int(x["target"], 16)], r["instr"]))
+        self.assertEqual(ours["entered-indirect"], want_ind)
+        # fd2_show_chapter_intro_text_dialog_mode_3 jumps into the tail of
+        # fd2_show_chapter_dialog_with_portrait_set_1, which calls fd2_display_dialog_scene at 0x34C15
+        self.assertIn(("fd2_show_chapter_intro_text_dialog_mode_3", "fd2_display_dialog_scene", "00034c15"),
+                      ours["entered-call"])
 
     def test_indirect_candidates_agree_with_the_game_file(self):
         _, fixups = parse_le(GAME_LE.read_bytes())

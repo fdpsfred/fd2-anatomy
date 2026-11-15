@@ -189,7 +189,9 @@ def ordering_edges(ff: dict[str, list[dict]], funcs: dict[str, str],
                    cands: dict[str, list[dict]]) -> list[dict]:
     """caller -> callee edges between game functions: a direct CALL (the function whose body holds
     it is the caller), every candidate of an indirect CALL, and a jump or fall-through into another function's entry.
-    A jump into the middle of another function (a shared tail) is no call and orders nothing."""
+    A jump into the middle of another function (a shared tail) is no call and orders nothing by
+    itself, but the CALLs the walk reaches in that body are the walker's calls too: the walker waits
+    for their callees (entered-call, entered-indirect)."""
     by_entry = {e: f for f, e in funcs.items()}
     seen, edges = set(), []
 
@@ -206,6 +208,15 @@ def ordering_edges(ff: dict[str, list[dict]], funcs: dict[str, str],
         for x in cs:
             if x["tentry"] == "1":
                 add(tables[instr]["host"], x["tfunc"], "indirect", instr)
+    for r in ff["calls"]:
+        if r["walker"] == r["host"]:
+            continue
+        if r["kind"] == "direct" and r["target"] in by_entry:
+            add(r["walker"], by_entry[r["target"]], "entered-call", r["instr"])
+        elif r["kind"] == "indirect" and r["instr"] in cands:
+            for x in cands[r["instr"]]:
+                if x["tentry"] == "1":
+                    add(r["walker"], x["tfunc"], "entered-indirect", r["instr"])
     for r in ff["exits"]:
         if r["to_is_entry"] == "1" and r["to_host"] != r["walker"]:
             add(r["walker"], r["to_host"], "flow-to-entry", r["from"])
