@@ -1,0 +1,41 @@
+key	class	target	basis	judge	note	range
+S:00013fe1:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：角色在 `runtime_char` 陣列中的索引	00013fde-00013fe0,00013fe1,00013fe5-00013ff4	agent	三個 PUSH 後 ESP 為入口 −0xC，[ESP+0x10] 即入口 +4；乘 0x50 加上 [0x53A45] 得角色紀錄位址 EBX	
+I:00013fe7:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 2 後加回原值得 ×5	00013fe5,00013fe7,00013fea	agent	EBX = 索引 ×5	
+I:00013fec:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：×5 後 SHL 4 得 ×0x50	00013fec,00013ff4	agent	EBX = 索引 ×0x50，加上 `data_fd2_battle_runtime_char_array_ptr` 得角色紀錄位址	
+M:00013ff6:R	struct_field	`runtime_char` +0x40 `hp_current`（uint16，目前 HP）	00013ff4,00013ff6,00013ffe,00014102,0001410a	agent	零擴展到 EDI，與最大 HP 比較，回復時加上回復量後寫回同一欄位	
+M:00013ffa:R	struct_field	`runtime_char` +0x42 `hp_max`（uint16，最大 HP）	00013ffa,00013ffe,000140f9-00014100,00014104,00014108	agent	零擴展到 ESI；等於目前 HP 時不休息回復，並當回復量（÷5）的被除數與回復後的上限	
+M:00014002:R	struct_field	`runtime_char` +0x25（`status_flags_block`[4]，中毒狀態 byte）	00014002,00014006,00014008	agent	非 0 時跳到 0x14012 回傳 0、不回復；src/ 的 types.h 註解記 [4]=poison	
+M:0001400a:R	struct_field	`runtime_char` +0x26 `status_paralysis_flag`（麻痺狀態 byte）	0001400a,0001400e,00014010,00014018	agent	非 0 時回傳 0 不回復；為 0 時 EAX 仍是這個 0，在 0x14018 寫進 `data_fd2_battle_anim_phase`（疊圖模式 0）	
+S:0001401d:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：角色索引	0001401d,00014021,00014026	agent	ESP 為入口 −0xC，[ESP+0x10] 即入口 +4；推入成 fd2_pan_cursor_to_char 的第 1 個參數（依 callee 紀錄為 `runtime_char` 陣列索引，鏡頭平移到該角色）	
+I:00014029:0	plain_value	fd2_wait_n_bios_ticks 的第 1 個參數：等待 1 個 BIOS tick	00014029,0001402b,00014030	agent	依 callee 紀錄第 1 個參數是要等待的 tick 數；鏡頭平移後等待 1 tick	
+I:00014033:0	plain_value	fd2_play_sfx_with_handle 的第 3 個參數：播放次數 1	00014033,0001403d	agent	最先推入；依 callee 紀錄第 3 個參數原樣當 AIL_set_sample_loop_count 的次數	
+I:00014035:0	named_const	0x53EEC（`data_fd2_audio_fdother_sfx_bank_buf_ptr`）音效庫中的音效索引 4（休息回復時播放的音效）；src/ 寫成字面值 4，沒有具名常數	00014035,00014037,0001403d	agent	遊戲 ID：fd2_play_sfx_with_handle 的第 2 個參數，依 callee 紀錄是音效庫內的樣本索引	
+I:00014045:0	plain_value	fd2_paint_char_sprite_at_world_with_mode 的第 5 個參數，值 0xFD	00014045,00014060	agent	依 callee 紀錄第 5 個參數只在模式 2 原樣傳給 fd2_tile_blit_24x24_solid_color 的第 4 個參數，而該函式從不讀取；值本身沒有作用	
+I:0001404a:0	named_const	fd2_paint_char_sprite_at_world_with_mode 的繪製模式 2：單色剪影；src/ 寫成字面值 2，沒有具名常數	0001404a,00014060	agent	第 4 個參數；依 callee 紀錄模式 2 呼叫 fd2_tile_blit_24x24_solid_color，填色取第 2 個參數（列距 0x1C8）的低 byte	
+S:0001404c:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：角色索引	00014045,0001404a,0001404c,00014060	agent	兩個 PUSH 後 ESP 為入口 −0x14，[ESP+0x18] 即入口 +4；成為 fd2_paint_char_sprite_at_world_with_mode 的第 3 個參數（要繪製的角色索引）	
+I:00014050:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數	00014050,00014060	agent	畫面幾何：fd2_paint_char_sprite_at_world_with_mode 的第 2 個參數（目的緩衝區列距）	
+I:0001405a:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	00014055,0001405a,0001405f,00014060	agent	畫面幾何：EAX = [0x53A49]（`data_fd2_large_game_state_buffer_ptr`）+ 0x8088，推入成 fd2_paint_char_sprite_at_world_with_mode 的第 1 個參數（目的緩衝區中戰場視窗原點格的位址）	
+I:00014068:0	named_const	複製的列數 0xC0（192，戰場視窗 8 格 × 24）；src/ 寫成字面值 0xc0，沒有具名常數	00014068,0001408c	agent	畫面幾何：最先推入，fd2_blit_rectangle 的第 6 個參數（列數）	
+I:0001406d:0	named_const	每列複製到畫面的 byte 數 0x138（312，戰場視窗 13 格 × 24）；src/ 寫成字面值 0x138，沒有具名常數	0001406d,0001408c	agent	畫面幾何：fd2_blit_rectangle 的第 5 個參數（每列 byte 數）	
+I:00014072:0	named_const	工作區列距 0x1C8；src/ 寫成字面值 0x1c8，沒有具名常數	00014072,0001408c	agent	畫面幾何：fd2_blit_rectangle 的第 4 個參數（來源列距）	
+I:0001407c:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088；src/ 寫成字面值 0x8088，沒有具名常數	00014077,0001407c,00014081,0001408c	agent	畫面幾何：EAX = [0x53A49] + 0x8088，推入成 fd2_blit_rectangle 的第 3 個參數（來源矩形左上角位址）	
+I:00014082:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	00014082,0001408c	agent	畫面幾何：fd2_blit_rectangle 的第 2 個參數（目的地列距）	
+I:00014087:0	named_const	VGA 畫面 0xA0000 往下 4 列、往右 4 byte 的位址 0xA0504（4×0x140 + 4）；src/ 寫成字面值 0xa0504，沒有具名常數	00014087,0001408c	agent	硬體位址：最後推入，fd2_blit_rectangle 的第 1 個參數（目的地矩形左上角），把工作區戰場視窗推到畫面 (4,4) 起的 312×192 區域	
+I:00014094:0	plain_value	fd2_wait_n_bios_ticks 的第 1 個參數：等待 1 個 BIOS tick	00014094,00014096,0001409b	agent	剪影畫格推到畫面後等待 1 tick	
+I:0001409e:0	plain_value	fd2_paint_char_sprite_at_world_with_mode 的第 5 個參數，值 0	0001409e,000140b6	agent	依 callee 紀錄第 5 個參數只在模式 2 使用；這裡是模式 0，值沒有作用	
+I:000140a0:0	named_const	fd2_paint_char_sprite_at_world_with_mode 的繪製模式 0：照原色繪製；src/ 寫成字面值 0，沒有具名常數	000140a0,000140b6	agent	第 4 個參數；依 callee 紀錄模式 0 呼叫 fd2_tile_blit_24x24_passthrough，把剪影換回原本的角色圖	
+S:000140a2:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：角色索引	0001409e,000140a0,000140a2,000140b6	agent	兩個 PUSH 後 ESP 為入口 −0x14，[ESP+0x18] 即入口 +4；成為 fd2_paint_char_sprite_at_world_with_mode 的第 3 個參數	
+I:000140a6:0	named_const	工作區列距 0x1C8；src/ 寫成字面值 0x1c8，沒有具名常數	000140a6,000140b6	agent	畫面幾何：fd2_paint_char_sprite_at_world_with_mode 的第 2 個參數	
+I:000140b0:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088；src/ 寫成字面值 0x8088，沒有具名常數	000140ab,000140b0,000140b5,000140b6	agent	畫面幾何：EAX = [0x53A49] + 0x8088，fd2_paint_char_sprite_at_world_with_mode 的第 1 個參數	
+I:000140be:0	named_const	複製的列數 0xC0（192，戰場視窗 8 格 × 24）；src/ 寫成字面值 0xc0，沒有具名常數	000140be,000140e2	agent	畫面幾何：fd2_blit_rectangle 的第 6 個參數	
+I:000140c3:0	named_const	每列複製到畫面的 byte 數 0x138（312，戰場視窗 13 格 × 24）；src/ 寫成字面值 0x138，沒有具名常數	000140c3,000140e2	agent	畫面幾何：fd2_blit_rectangle 的第 5 個參數	
+I:000140c8:0	named_const	工作區列距 0x1C8；src/ 寫成字面值 0x1c8，沒有具名常數	000140c8,000140e2	agent	畫面幾何：fd2_blit_rectangle 的第 4 個參數（來源列距）	
+I:000140d2:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088；src/ 寫成字面值 0x8088，沒有具名常數	000140cd,000140d2,000140d7,000140e2	agent	畫面幾何：EAX = [0x53A49] + 0x8088，fd2_blit_rectangle 的第 3 個參數（來源矩形左上角位址）	
+I:000140d8:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	000140d8,000140e2	agent	畫面幾何：fd2_blit_rectangle 的第 2 個參數（目的地列距）	
+I:000140dd:0	named_const	VGA 畫面 0xA0000 往下 4 列、往右 4 byte 的位址 0xA0504（4×0x140 + 4）；src/ 寫成字面值 0xa0504，沒有具名常數	000140dd,000140e2	agent	硬體位址：fd2_blit_rectangle 的第 1 個參數（目的地矩形左上角）	
+I:000140ea:0	plain_value	fd2_wait_n_bios_ticks 的第 1 個參數：等待 1 個 BIOS tick	000140ea,000140ec,000140f1	agent	原色畫格推到畫面後等待 1 tick	
+I:000140f4:1	plain_value	回復量公式的除數 5：回復最大 HP 的 1/5	000140f4,000140f9-00014100,00014102	agent	公式中的比例：EAX = hp_max ÷ 5（IDIV 有號除法，被除數是零擴展的 uint16，非負），加到目前 HP	
+I:000140fd:1	compiler_idiom	IDIV 前把被除數 EDX:EAX 做符號擴展的 SAR 31	000140fb,000140fd,00014100	agent	EDX = ESI 的符號位；ESI 是零擴展的 hp_max，結果恆為 0	
+M:0001410a:W	struct_field	`runtime_char` +0x40 `hp_current`（uint16，目前 HP）	000140f4-00014108,0001410a	agent	EBX 仍是 0x13FF4 算出的角色紀錄位址（0x13FE5 後沒有改寫，callee 依 Watcom 慣例保存 EBX）；寫入 min(目前 HP + 最大 HP/5, 最大 HP) 的低 16 bit	
+I:0001410e:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 1（只在游標格畫 sprite 0）；src/ 寫成字面值 1	0001410e	agent	MOV dword ptr [0x51A83],0x1 在回復動畫結束後恢復游標疊圖模式；0x14018 開始時寫 0（不畫疊圖），其他函式的紀錄把值 1 歸為模式列舉值，不是布林	
+I:00014118:1	flag_value	回傳值 1：已休息回復	00014118,0001411d-00014120	agent	回復路徑回傳 1；不回復的路徑在 0x14012 以 XOR EAX,EAX 回傳 0	
