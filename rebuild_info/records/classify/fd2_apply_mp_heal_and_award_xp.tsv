@@ -1,0 +1,25 @@
+key	class	target	basis	judge	note	range
+S:0001c9ee:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：被回復 MP 的單位在 `runtime_char` 陣列中的索引	0001c9eb,0001c9ee-0001ca02	agent	入口保存 EBX/ESI/EDI/EBP 並 SUB ESP,0x4 後 ESP 為入口 −0x14，[ESP+0x18] 即入口 +4；EAX = idx×5×16 = idx×0x50，加上 data_fd2_battle_runtime_char_array_ptr 得到該單位的元素位址 ESI	
+I:0001c9f4:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 2 把索引乘 4，再加回索引得 ×5	0001c9f2-0001c9f7	agent	與 0x1C9F9 的 SHL 4 合起來是 idx×0x50，即 `runtime_char` 陣列的元素大小	
+I:0001c9f9:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 4 把 idx×5 再乘 16 得 idx×0x50	0001c9f7-0001ca02	agent	接在 0x1C9F4 的 ×5 之後，0x1CA02 把 0x1C9FC 讀到的陣列基底加上乘積成為元素位址 ESI	
+M:0001ca04:R	struct_field	`runtime_char` +0x44（uint16，`mp_current`），元素為參數 1 所指的單位：回復前的 MP	0001ca02,0001ca04,0001ca4c,0001ca4e	agent	MOVZX 讀 word [ESI+0x44] 進 EDI，之後加上 9 成基礎回復量與浮動量，成為回復後 MP 的候選值	
+M:0001ca08:R	struct_field	`runtime_char` +0x46（uint16，`mp_max`），元素為參數 1 所指的單位	0001ca08,0001ca0c	agent	MOVZX 讀 word [ESI+0x46] 後存進框架 −0x14 的區域槽，作為 MP 上限與經驗值比例的分母	
+S:0001ca0c:W	local_var	框架 −0x14 的 int32 區域變數：目標的最大 MP（src/ 的 mp_max，零擴充成 32 位元）	0001c9eb,0001ca08,0001ca0c	agent	SUB ESP,0x4 配置的唯一槽，此處 ESP 為入口 −0x14，[ESP] 即 −0x14；在 0x1CA50、0x1CA55 當上限比較與截斷值，在 HP 版擁有的共用尾段 0x1C9CC 當經驗值比例的除數	
+S:0001ca0f:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：基礎回復量	0001ca0f-0001ca26	agent	ESP 為入口 −0x14，[ESP+0x1C] 即入口 +8；乘 9 後有號除以 10 得到基礎回復量的 9 成，放進 EBP	
+I:0001ca15:1	plain_value	乘數 9 的乘法分解：SHL 3 把基礎回復量乘 8，再加回自己得 ×9（基礎回復量 9/10 的分子）	0001ca13-0001ca18	agent	與 0x1CA1A 的除數 10 合起來是公式中的比例 9/10，不是陣列元素大小；src/ 寫成 base_heal * 9	
+I:0001ca1a:1	plain_value	除數 10：基礎回復量 ×9/10 的分母	0001ca1a-0001ca26	agent	MOV EBX,0xA 後 IDIV EBX，商 EAX 即 base×9/10（有號、向零截斷），移到 EBP；10 是公式中的比例	
+I:0001ca21:1	compiler_idiom	有號除法前的符號擴展：SAR EDX,0x1F 把 base×9 的符號位填滿 EDX	0001ca1f-0001ca24	agent	EAX 取得 base×9 後 EDX 算術右移 31，組成 EDX:EAX 給 0x1CA24 的 IDIV EBX	
+I:0001ca2f:1	plain_value	除數 100：亂數取 0～99 的餘數	0001ca28,0001ca2d-0001ca37	agent	fd2_advance_rng_state 的回傳值（依 callee 紀錄是高 16 位元為 0 的新種子 0～0xFFFF）以 MOV EBX,0x64、IDIV EBX 有號除以 100，取 EDX 餘數 0～99；與 0x1CA3E 的 1000 合起來讓浮動部分為基礎回復量的 0～9.9%，是公式中的比例	
+I:0001ca34:1	compiler_idiom	有號除法前的符號擴展：SAR EDX,0x1F 把亂數值的符號位填滿 EDX	0001ca2d,0001ca34,0001ca37	agent	EDX 先複製回傳值 EAX 再算術右移 31，組成 EDX:EAX 給 0x1CA37 的 IDIV	
+S:0001ca39:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：基礎回復量	0001ca37,0001ca39	agent	ESP 仍為入口 −0x14，[ESP+0x1C] 即入口 +8；餘數 EDX 乘基礎回復量，得到浮動部分的分子	
+I:0001ca3e:1	plain_value	除數 1000：(亂數 mod 100)×基礎回復量 ÷1000 的分母	0001ca3e-0001ca4a	agent	MOV EBX,0x3E8 後 IDIV EBX，商 EAX 移到 EBX 成為浮動回復量，0x1CA4E 加到 MP；1000 是公式中的單位換算係數（百分比再除以 10）	
+I:0001ca45:1	compiler_idiom	有號除法前的符號擴展：SAR EDX,0x1F 把乘積的符號位填滿 EDX	0001ca39,0001ca43,0001ca45,0001ca48	agent	乘積移到 EAX、EDX 算術右移 31，組成 EDX:EAX 給 0x1CA48 的 IDIV	
+S:0001ca50:R	local_var	框架 −0x14 的 int32 區域變數：目標的最大 MP（src/ 的 mp_max）	0001ca0c,0001ca4c-0001ca53	agent	EDI = 回復前 MP + 9 成基礎量 + 浮動量，與最大 MP 有號比較（JLE），不大於時保留 EDI	
+S:0001ca55:R	local_var	框架 −0x14 的 int32 區域變數：目標的最大 MP（src/ 的 mp_max）	0001ca50,0001ca53,0001ca55	agent	有號大於最大 MP 時以 MOV EDI,[ESP] 把回復後 MP 截成最大 MP	
+M:0001ca58:R	struct_field	`runtime_char` +0x44（uint16，`mp_current`），元素為參數 1 所指的單位：再讀一次回復前的 MP	0001ca58-0001ca60	agent	ESI 跨過 0x1CA28 的呼叫保持不變；EDX = 截斷後 MP − 這次讀到的 MP，即實際回復量，供經驗值計算	
+M:0001ca62:W	struct_field	`runtime_char` +0x44（uint16，`mp_current`），元素為參數 1 所指的單位：寫回回復後的 MP	0001ca55,0001ca58,0001ca62	agent	以 word 寫入截斷到最大 MP 的 EDI 低 16 位元	
+M:0001ca66:R	struct_field	`runtime_char` +0x07（uint8，`portrait_id`），元素為參數 1 所指的單位	0001ca66,0001ca6a,0001ca6d	agent	MOVZX 讀 byte [ESI+0x7] 後與 0x4B 有號比較，不小於時跳到 HP 版的 0x1C9D5 跳過經驗值累加直接返回	
+I:0001ca6a:1	named_const	`runtime_char` +0x07 `portrait_id` 的分界 0x4B：被回復單位的編號小於它才累加經驗值；src/ 寫成 `< 0x4b` 的字面值，沒有具名常數	0001ca66,0001ca6a,0001ca6d	agent	CMP EAX,0x4B 後 JGE 跳到 0x1C9D5；遊戲 ID 類的分界，與 HP 版 0x1C9B5 是同一個值	
+M:0001ca73:R	struct_field	`runtime_char` +0x21（uint8，`status_flags_block`[0]，等級），元素為參數 1 所指的單位	0001ca6d,0001ca73-0001ca7e	agent	只在編號小於 0x4B 時讀取；MOVZX 讀 byte [ESI+0x21] 進 EAX 後乘 40 作為經驗值係數；與 HP 版不同，沒有讀職業、沒有進階職業的 +0x1E 加成；讀完後 ESI 被覆寫成等級×4	
+I:0001ca79:1	plain_value	經驗值係數 40（0x28）的乘法分解：SHL 2 把等級乘 4，再加回等級得 ×5	0001ca77-0001ca7c	agent	與 0x1CA7E 的 SHL 3 合起來是等級×40；完全回復時經驗值 = 等級×40，是公式中的比例；移位數 2 本身沒有對應的原始碼數值，src/ 寫成 0x28	
+I:0001ca7e:1	plain_value	經驗值係數 40（0x28）的乘法分解：SHL 3 把等級×5 再乘 8 得 ×40	0001ca7c-0001ca84	agent	接在 0x1CA79 的 ×5 之後，IMUL EDX,EAX 乘上實際回復量，再跳到 HP 版的共用尾段 0x1C9C7 除以最大 MP 並累加；移位數 3 本身沒有對應的原始碼數值	
