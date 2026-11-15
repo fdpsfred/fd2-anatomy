@@ -1,0 +1,124 @@
+key	class	target	basis	judge	note	range
+I:00014248:1	plain_value	最佳同級分數（框架 −0x24）的初始值 0	00014248,000144cf,000144d3	agent	0 的初始化；之後只在同級比較 0x144CF 以有號 JLE 與候選分數比較	
+S:00014248:W	local_var	框架 −0x24 的 int：目前最佳候選在同一分數等級內的比較分數（傷害估計值）	00014245,00014248	agent	SUB ESP,0x54 後 ESP 為入口 −0x64，+0x40 得 −0x24；0x144D5 在找到更好的候選時寫入 ESI	
+I:00014250:1	named_const	fd2_compute_aoe_targets 第 6 個參數的隊伍篩選值 0（選 `team` 為 0，即 `TEAM_ENEMY` 的單位）；src/ 寫成字面 0	00014250,00014316-0001431d,00014430,00014448	agent	框架 −0x48 先設 0，第 2 個參數非 0 時保持 0；在 0x14430 推入成為 fd2_compute_aoe_targets 的第 6 個參數，依其紀錄 0 選 team 為 0 的單位	
+S:00014250:W	local_var	框架 −0x48 的 int：傳給 fd2_compute_aoe_targets 的隊伍篩選值（第 2 個參數為 0 時 1，否則 0）	00014250,0001431d,00014430	agent	ESP 為入口 −0x64，+0x1C 得 −0x48	
+S:00014258:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：行動角色的 `runtime_char` 陣列索引	00014258-0001426c	agent	ESP 為入口 −0x64，+0x68 得入口 +4；乘 0x50 加上 0x53A45 的陣列基底指標得行動角色紀錄（ESI），並以 EDX 當第 1 個參數傳給 fd2_find_equipped_item_by_kind（0x1428A）	
+I:0001425e:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：索引 ×4（SHL 2）	0001425c-00014263	agent	EAX=idx，SHL 2 得 idx*4，ADD EDX 得 idx*5，再 SHL 4 得 idx*0x50；0x50 即 `RUNTIME_CHAR_SIZE`	
+I:00014263:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：idx*5 ×16（SHL 4）	0001425e-0001426c	agent	接在 SHL 2、ADD EDX 之後得 idx*0x50，隨後加上 0x53A45 讀出的陣列基底指標	
+M:0001426e:R	struct_field	`runtime_char` +0x48（uint16，`ap`），元素為第 1 個參數（行動角色）：攻擊力	0001426c,0001426e,00014272	agent	MOVZX 讀 word 後存進框架 −0x40	
+S:00014272:W	local_var	框架 −0x40：行動角色的攻擊力（`runtime_char` +0x48）	0001426e,00014272	agent	ESP 為入口 −0x64，+0x24 得 −0x40；每個候選格開始時複製到框架 −0x28 當有效攻擊力	
+M:00014276:R	struct_field	`runtime_char` +0x4A（uint16，`dp`），元素為第 1 個參數（行動角色）：防禦力	00014276,0001427a	agent	MOVZX 讀 word 後存進框架 −0x3C	
+S:0001427a:W	local_var	框架 −0x3C：行動角色的防禦力（`runtime_char` +0x4A）	00014276,0001427a	agent	ESP 為入口 −0x64，+0x28 得 −0x3C；每個候選格開始時複製到框架 −0x2C 當有效防禦力	
+I:0001427e:1	plain_value	`data_fd2_battle_ai_best_physical_score` 的重設值 0	0001427e,000144c5	agent	進入函式就把最佳分數等級清為 0（在找不到武器而提早返回之前）；之後以有號 JG 與候選的分數等級比較	
+I:00014288:0	named_const	fd2_find_equipped_item_by_kind 第 2 個參數的裝備類別 0：找道具 ID 小於 0x80 的已裝備格（武器）；src/ 寫成字面 0	00014288,0001428a,0001428b	agent	最先推入，成為第 2 個參數；依 callee 紀錄只看是否為 0，0 時找 ID 小於 0x80 的已裝備格	
+I:00014293:1	named_const	fd2_find_equipped_item_by_kind 回傳「找不到符合的已裝備格」的哨兵值 −1；src/ 寫成字面 0xFFFFFFFF	00014290,00014293,00014296	agent	等於 −1（沒有裝備武器）時跳 0x145C3 回傳 0，不配置緩衝區	
+S:0001429d:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：行動角色的 `runtime_char` 陣列索引	0001429c,0001429d,000142a1	agent	PUSH EAX 後 ESP 為入口 −0x68，+0x6C 得入口 +4；後推入成為 fd2_get_inventory_slot_item_id 的第 1 個參數，先推入的 EAX（已裝備格索引）是第 2 個參數	
+M:000142b2:R	struct_field	`item_effect` +0x0C（uint8，`range_min`），元素為裝備武器的道具編號：武器最小射程	000142a9-000142b6	agent	fd2_get_item_effect_entry 回傳該筆 +1 的位址，+0xB 即 +0x0C；存進框架 −0x54	
+S:000142b6:W	local_var	框架 −0x54：武器最小射程（`item_effect` +0x0C `range_min`）	000142b2,000142b6,00014434	agent	ESP 為入口 −0x64，+0x10 得 −0x54；在 0x14434 推入成為 fd2_compute_aoe_targets 的第 5 個參數（內圈排除半徑）	
+M:000142ba:R	struct_field	`item_effect` +0x0D（uint8，`range_max`），元素為裝備武器的道具編號：武器最大射程	000142a9,000142ba,000142be	agent	回傳的位址是該筆 +1，+0xC 即 +0x0D；存進框架 −0x50	
+S:000142be:W	local_var	框架 −0x50：武器最大射程（`item_effect` +0x0D `range_max`）	000142ba,000142be,00014438	agent	ESP 為入口 −0x64，+0x14 得 −0x50；在 0x14438 推入成為 fd2_compute_aoe_targets 的第 4 個參數（範圍代碼）	
+M:000142c2:R	struct_field	`runtime_char` +0x3B（uint8，`combat_aux_block` [0x14]），元素為第 1 個參數（行動角色）：移動力	000142c2,0001433d,00014344	agent	存進 EDI，在 0x1433D 推入成為 fd2_init_movement_range_floodfill 的第 4 個參數（移動步數上限）	
+M:000142c6:R	struct_field	`runtime_char` +0x00（uint8，`pos_x`），元素為第 1 個參數（行動角色）	000142c6,00014342,00014344	agent	存進 EBP，在 0x14342 推入成為 fd2_init_movement_range_floodfill 的第 2 個參數（起點 x）	
+M:000142c9:R	struct_field	`runtime_char` +0x01（uint8，`pos_y`），元素為第 1 個參數（行動角色）	000142c9,000142cd	agent	存進框架 −0x5C	
+S:000142cd:W	local_var	框架 −0x5C：行動角色的 y 座標（`runtime_char` +0x01）	000142c9,000142cd,0001433e	agent	ESP 為入口 −0x64，+0x8 得 −0x5C；只在 0x1433E 讀出當洪水填充的起點 y	
+S:000142d1:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：行動角色的 `runtime_char` 陣列索引	000142d1,000142d5	agent	ESP 為入口 −0x64，+0x68 得入口 +4；推入成為 fd2_check_char_status_immunity 的第 1 個參數	
+I:000142e1:1	named_const	職業編號 0x13（龍騎士，assets/proper_nouns.md 識別字 DRAGON_KNIGHT）：改用它的移動消耗列；src/ 寫成字面 0x13，沒有具名常數	000142dd-000142ed	agent	fd2_check_char_status_immunity 回傳非 0 時 EAX 改成 0x13，否則讀 `job_id`，再推入成為 fd2_get_movement_cost_table_for_job 的第 1 個參數（職業編號）	
+M:000142e8:R	struct_field	`runtime_char` +0x20（uint8，`job_id`），元素為第 1 個參數（行動角色）	000142df,000142e8,000142ec,000142ed	agent	fd2_check_char_status_immunity 回傳 0 時讀出，推入成為 fd2_get_movement_cost_table_for_job 的第 1 個參數	
+I:000142f7:0	named_const	未使用緩衝區的大小 0x20 byte；src/ 寫成字面 0x20，沒有具名常數	000142f7,000142f9,00014301	agent	以第 1 個參數傳給 malloc，位址存進框架 −0x58；大小與 0x14BE9 配置的路徑方向緩衝區相同，但本函式除了 0x145AB 的 free 之外沒有使用它	
+S:00014301:W	local_var	框架 −0x58：malloc(0x20) 配置的緩衝區位址	000142f9,00014301,000145ab	agent	ESP 為入口 −0x64，+0xC 得 −0x58；唯一的讀取是 0x145AB 推入給 free	
+I:00014305:0	named_const	候選格座標緩衝區的大小 0x800 byte（每項 2 byte）；src/ 寫成字面 0x800，沒有具名常數	00014305,0001430a,00014312	agent	以第 1 個參數傳給 malloc；緩衝區交給 fd2_collect_unmarked_tile_positions 寫入	
+S:00014312:W	local_var	框架 −0x44：候選格座標緩衝區的位址（malloc(0x800)）	0001430a,00014312,0001435c,000143a6,000145b7	agent	ESP 為入口 −0x64，+0x20 得 −0x44	
+I:00014316:1	plain_value	第 2 個參數與 0 比較	00014316,0001431b	agent	為 0 時把隊伍篩選值設為 1	
+S:00014316:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：行動方的隊伍選擇旗標，只判斷是否為 0	00014316,0001431b,0001431d	agent	ESP 為入口 −0x64，+0x6C 得入口 +8；為 0 時框架 −0x48 設為 1	
+I:0001431d:1	named_const	fd2_compute_aoe_targets 第 6 個參數的隊伍篩選值 1（選 `team` 不為 0 的單位）；src/ 寫成字面 1	0001431b,0001431d,00014430,00014448	agent	第 2 個參數為 0 時寫進框架 −0x48，在 0x14430 推入成為 fd2_compute_aoe_targets 的第 6 個參數；依其紀錄 1 選 team 非 0 的單位，是 0～3 的篩選代碼之一，不是布林	
+S:0001431d:W	local_var	框架 −0x48 的 int：傳給 fd2_compute_aoe_targets 的隊伍篩選值	0001431d,00014430	agent	ESP 為入口 −0x64，+0x1C 得 −0x48	
+S:00014325:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：行動方的隊伍選擇旗標	00014325,00014329	agent	ESP 為入口 −0x64，+0x6C 得入口 +8；推入成為 fd2_paint_threat_overlay_for_team 的第 1 個參數（隊伍選擇旗標，只看是否為 0）	
+S:0001433e:R	local_var	框架 −0x5C：行動角色的 y 座標（`runtime_char` +0x01）	00014331-0001433e,00014344	agent	三次 PUSH 後 ESP 為入口 −0x70，+0x14 得 −0x5C；第 3 個推入，成為 fd2_init_movement_range_floodfill 的第 3 個參數（起點 y）	
+S:0001434c:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：行動方的隊伍選擇旗標	00014349,0001434c,00014354	agent	ADD ESP,0x18 後 ESP 為入口 −0x64，+0x6C 得入口 +8；先推入，成為 fd2_mark_char_occupant_tiles_for_team 的第 2 個參數（隊伍選擇）	
+S:00014350:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：行動角色的 `runtime_char` 陣列索引	0001434c,00014350,00014354	agent	一次 PUSH 後 ESP 為入口 −0x68，+0x6C 得入口 +4；後推入，成為 fd2_mark_char_occupant_tiles_for_team 的第 1 個參數（要排除的角色索引）	
+S:0001435c:R	local_var	框架 −0x44：候選格座標緩衝區的位址	00014359,0001435c,00014360	agent	ADD ESP,8 後 ESP 為入口 −0x64，+0x20 得 −0x44；推入成為 fd2_collect_unmarked_tile_positions 的第 1 個參數（輸出緩衝區）	
+S:00014368:W	local_var	框架 −0x4C 的 int：候選格數（fd2_collect_unmarked_tile_positions 的回傳值）	00014360-00014368,0001439a	agent	ESP 為入口 −0x64，+0x18 得 −0x4C；外層迴圈的上限	
+I:0001437a:0	named_const	目標單位索引緩衝區的大小 0x64 byte（每項 1 byte 的 `runtime_char` 索引）；src/ 寫成字面 100，沒有具名常數	0001437a,0001437c,00014384	agent	以第 1 個參數傳給 malloc；緩衝區交給 fd2_compute_aoe_targets 當第 3 個參數寫入目標索引	
+S:00014384:W	local_var	框架 −0x30：目標單位索引緩衝區的位址（malloc(0x64)）	0001437c,00014384,0001443c,0001450c,0001459f	agent	ESP 為入口 −0x64，+0x34 得 −0x30	
+I:00014388:1	plain_value	外層候選格迴圈索引的初始值 0	00014388,00014390	agent	0 的初始化	
+S:00014388:W	local_var	框架 −0x38 的 int：外層候選格迴圈索引	00014388,00014392,00014396	agent	ESP 為入口 −0x64，+0x2C 得 −0x38	
+S:00014392:R	local_var	框架 −0x38 的 int：外層候選格迴圈索引	00014392	agent	INC 讀寫；由 0x14466（目標數為 0）與 0x14506（內層迴圈結束）跳入	
+S:00014392:W	local_var	框架 −0x38 的 int：外層候選格迴圈索引	00014392	agent	INC 讀寫	
+S:00014396:R	local_var	框架 −0x38 的 int：外層候選格迴圈索引	00014396,0001439a,0001439e,000143a4	agent	ESP 為入口 −0x64，+0x2C 得 −0x38；與候選格數以有號 JGE 比較，再 ×2 當緩衝區位移	
+S:0001439a:R	local_var	框架 −0x4C 的 int：候選格數	0001439a,0001439e	agent	+0x18 得 −0x4C；索引大於等於它時跳 0x1459F 釋放緩衝區	
+S:000143a6:R	local_var	框架 −0x44：候選格座標緩衝區的位址	000143a4,000143a6,000143aa	agent	+0x20 得 −0x44；加上索引×2 得該項位址	
+M:000143aa:R	array_elem	候選格座標緩衝區（每項 2 byte）第「外層迴圈索引」項的 +0：候選格 x 座標	000143a4-000143ad	agent	fd2_collect_unmarked_tile_positions 寫入的每項 +0 x、+1 y；存進框架 −0x20	
+S:000143ad:W	local_var	框架 −0x20：候選格 x 座標	000143aa,000143ad	agent	ESP 為入口 −0x64，+0x44 得 −0x20	
+M:000143b1:R	array_elem	候選格座標緩衝區（每項 2 byte）第「外層迴圈索引」項的 +1：候選格 y 座標	000143a4,000143b1,000143b5	agent	存進框架 −0x1C	
+S:000143b5:W	local_var	框架 −0x1C：候選格 y 座標	000143b1,000143b5	agent	ESP 為入口 −0x64，+0x48 得 −0x1C	
+S:000143b9:R	local_var	框架 −0x40：行動角色的攻擊力	000143b9,000143bd	agent	+0x24 得 −0x40；複製到有效攻擊力	
+S:000143bd:W	local_var	框架 −0x28：行動角色在候選格上的有效攻擊力	000143b9,000143bd	agent	+0x3C 得 −0x28；預設等於攻擊力，免疫判斷成立時在 0x1440F 改成加上地形修正後的值	
+S:000143c1:R	local_var	框架 −0x3C：行動角色的防禦力	000143c1,000143c5	agent	+0x28 得 −0x3C；複製到有效防禦力	
+S:000143c5:W	local_var	框架 −0x2C：行動角色在候選格上的有效防禦力	000143c1,000143c5	agent	+0x38 得 −0x2C；預設等於防禦力，免疫判斷成立時在 0x1442C 改成加上地形修正後的值	
+S:000143c9:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：行動角色的 `runtime_char` 陣列索引	000143c9,000143cd	agent	ESP 為入口 −0x64，+0x68 得入口 +4；推入成為 fd2_check_char_status_immunity 的第 1 個參數；回傳 0 時跳過地形修正	
+S:000143dc:R	local_var	框架 −0x1C：候選格 y 座標	000143d9,000143db,000143dc,000143e4	agent	PUSH EAX 後 ESP 為入口 −0x68，+0x4C 得 −0x1C；第 2 個推入，成為 fd2_read_tile_attribute_at_pos 的第 2 個參數（y）	
+S:000143e0:R	local_var	框架 −0x20：候選格 x 座標	000143e0,000143e4	agent	兩次 PUSH 後 ESP 為入口 −0x6C，+0x4C 得 −0x20；最後推入，成為 fd2_read_tile_attribute_at_pos 的第 1 個參數（x）	
+S:000143ec:R	local_array_elem	框架 −0x64 起 8 byte 圖塊資訊區塊 +5（byte）：候選格圖塊屬性項 +1 byte（地形類別）的複本	000143d9,000143e9,000143ec	agent	ADD ESP,0xC 後 ESP 為入口 −0x64，+5 得 −0x5F；區塊由 fd2_read_tile_attribute_at_pos 依第 3 個參數寫入，+5 當地形修正表的索引	
+M:000143f1:R	array_elem	`data_fd2_battle_tile_attr_mv_modifier_table`（int32[6]）第「候選格地形類別」項：攻擊力的地形修正百分比	000143ec,000143f1,000143f8-0001440f	agent	索引是區塊 +5 的 byte，以 ×4 讀 dword；乘攻擊力後有號除以 100 加回攻擊力，沒有範圍檢查	
+S:000143f8:R	local_var	框架 −0x40：行動角色的攻擊力	000143f8,000143fd-00014407	agent	+0x24 得 −0x40；IMUL 乘修正百分比後除以 100	
+I:000143fd:1	plain_value	百分比換算的除數 100	000143f8-00014407,00014424	agent	修正值 × 攻擊力 / 100；ECX 在 0x14424 也用作防禦力修正的除數	
+I:00014404:1	compiler_idiom	IDIV 前的符號延伸：SAR EDX,0x1F	00014402-00014407	agent	EDX:EAX 有號被除數的高半部，沒有原始碼數值	
+S:00014409:R	local_var	框架 −0x40：行動角色的攻擊力	00014409,0001440d	agent	+0x24 得 −0x40；加上修正量	
+S:0001440f:W	local_var	框架 −0x28：行動角色在候選格上的有效攻擊力	0001440d,0001440f	agent	+0x3C 得 −0x28；攻擊力 + 攻擊力 × 修正% / 100	
+M:00014413:R	array_elem	`data_fd2_battle_tile_attr_def_modifier_table`（int32[6]）第「候選格地形類別」項：防禦力的地形修正百分比	000143ec,00014413,0001441a-0001442c	agent	索引同 0x143F1（EBX = 區塊 +5 的 byte），以 ×4 讀 dword；乘防禦力後有號除以 100 加回防禦力	
+S:0001441a:R	local_var	框架 −0x3C：行動角色的防禦力	0001441a,0001441f-00014424	agent	+0x28 得 −0x3C；IMUL 乘修正百分比後除以 100	
+I:00014421:1	compiler_idiom	IDIV 前的符號延伸：SAR EDX,0x1F	0001441f-00014424	agent	沒有原始碼數值	
+S:00014426:R	local_var	框架 −0x3C：行動角色的防禦力	00014426,0001442a	agent	+0x28 得 −0x3C；加上修正量	
+S:0001442c:W	local_var	框架 −0x2C：行動角色在候選格上的有效防禦力	0001442a,0001442c	agent	+0x38 得 −0x2C；防禦力 + 防禦力 × 修正% / 100	
+S:00014430:R	local_var	框架 −0x48 的 int：隊伍篩選值	00014430,00014448	agent	ESP 為入口 −0x64，+0x1C 得 −0x48；最先推入，成為 fd2_compute_aoe_targets 的第 6 個參數	
+S:00014434:R	local_var	框架 −0x54：武器最小射程	00014434,00014448	agent	一次 PUSH 後 ESP 為入口 −0x68，+0x14 得 −0x54；成為第 5 個參數（內圈排除半徑）	
+S:00014438:R	local_var	框架 −0x50：武器最大射程	00014438,00014448	agent	兩次 PUSH 後 ESP 為入口 −0x6C，+0x1C 得 −0x50；成為第 4 個參數（範圍代碼：小於 0x10 時是洪水填充步數上限）	
+S:0001443c:R	local_var	框架 −0x30：目標單位索引緩衝區的位址	0001443c,00014448	agent	三次 PUSH 後 ESP 為入口 −0x70，+0x40 得 −0x30；成為第 3 個參數（輸出緩衝區）	
+S:00014440:R	local_var	框架 −0x1C：候選格 y 座標	00014440,00014448	agent	四次 PUSH 後 ESP 為入口 −0x74，+0x58 得 −0x1C；成為第 2 個參數（中心 y）	
+S:00014444:R	local_var	框架 −0x20：候選格 x 座標	00014444,00014448	agent	五次 PUSH 後 ESP 為入口 −0x78，+0x58 得 −0x20；最後推入，成為第 1 個參數（中心 x）	
+S:00014452:W	local_var	框架 −0x34 的 int：本候選格的目標數（fd2_compute_aoe_targets 的回傳值）	00014448-00014452,00014502	agent	ADD ESP,0x18 後 ESP 為入口 −0x64，+0x30 得 −0x34；ESI 也保存同值，0x14464 為 0 時跳回外層	
+I:0001446c:1	plain_value	內層目標迴圈索引的初始值 0	0001446c,00014474	agent	0 的初始化	
+S:0001446c:W	local_var	框架 −0x18 的 int：內層目標迴圈索引	0001446c,000144fa,000144fe	agent	ESP 為入口 −0x64，+0x4C 得 −0x18	
+M:0001447b:R	struct_field	`runtime_char` +0x40（uint16，`hp_current`），元素為目標單位	0001447b,0001447f,00014481	agent	估計傷害 ESI 以有號 JLE 比較，大於目前 HP 時傷害加倍、分數等級設為 0x12；由 0x14479（等級 0）與 0x1459A（等級 8）兩條路徑進入	
+I:00014485:1	named_const	AI 物理攻擊的分數等級 0x12：估計傷害超過目標目前 HP（可擊倒）；src/ 寫成字面 0x12，沒有具名常數	00014481-00014485,000144c5,000144f4	agent	同時把估計傷害加倍；等級寫進 `data_fd2_battle_ai_best_physical_score`，三個等級 0、8、0x12 是遊戲規則數值	
+S:0001448a:R	local_var	框架 −0x1C：候選格 y 座標	0001448a,00014496	agent	ESP 為入口 −0x64，+0x48 得 −0x1C；最先推入，成為 fd2_check_can_default_attack_target 的第 3 個參數（目標格 Y）	
+S:0001448e:R	local_var	框架 −0x20：候選格 x 座標	0001448e,00014496	agent	一次 PUSH 後 ESP 為入口 −0x68，+0x48 得 −0x20；成為第 2 個參數（目標格 X）	
+S:00014492:R	local_var	框架 −0x14：目標單位的 `runtime_char` 陣列索引	00014492,00014496	agent	兩次 PUSH 後 ESP 為入口 −0x6C，+0x58 得 −0x14；成為第 1 個參數（要判斷能否反擊的角色）	
+I:0001449e:1	flag_value	fd2_check_can_default_attack_target 回傳的真值 1（目標能從所在位置近身反擊候選格）	0001449b,0001449e,000144a1	agent	依 callee 紀錄成立時回傳 1、否則 −1；等於 1 時把行動角色有效防禦力減目標攻擊力加進估計值	
+S:000144a3:R	local_var	框架 −0x2C：行動角色在候選格上的有效防禦力	000144a3-000144a9	agent	ESP 為入口 −0x64，+0x38 得 −0x2C；減去目標有效攻擊力（EBP）後加進估計值 ESI	
+M:000144ab:R	struct_field	`runtime_char` +0x08（uint8，`char_id`），元素為目標單位	000144ab-000144c3	agent	為 0（角色編號 0 索爾）時估計值 ×3/2	
+I:000144b5:1	plain_value	估計值 ×3 的移位：SHL 2 後減回原值	000144b3-000144b8	agent	公式 估計值×3/2 的乘 3 部分，比例係數	
+I:000144bc:1	compiler_idiom	有號除以 2 的捨入修正：SAR EDX,0x1F 取符號，SUB EAX,EDX 讓負數向零截斷	000144ba-000144c1	agent	SAR 31 加 SUB 再 SAR 1 是編譯器對 int / 2 的編碼，沒有原始碼數值	
+I:000144c1:1	plain_value	除以 2 的移位數 1：估計值 ×3/2 的除 2 部分	000144bf,000144c1,000144c3	agent	配合 0x144BC 的符號修正完成有號除以 2；除數 2 是公式中的比例	
+S:000144cf:R	local_var	框架 −0x24 的 int：目前最佳的同級比較分數	000144c5-000144d3	agent	ESP 為入口 −0x64，+0x40 得 −0x24；分數等級與最佳相等時，估計值以有號 JLE 比較，大於才更新	
+S:000144d5:W	local_var	框架 −0x24 的 int：目前最佳的同級比較分數	000144cb,000144d3,000144d5	agent	等級較高（0x144CB JG）或同級且估計值較大時寫入 ESI	
+S:000144d9:R	local_var	框架 −0x20：候選格 x 座標	000144d9,000144dd	agent	+0x44 得 −0x20；寫進 `data_fd2_battle_ai_best_physical_target_x`	
+S:000144e2:R	local_var	框架 −0x1C：候選格 y 座標	000144e2,000144e6	agent	+0x48 得 −0x1C；寫進 `data_fd2_battle_ai_best_physical_target_y`	
+S:000144eb:R	local_var	框架 −0x14：目標單位的 `runtime_char` 陣列索引	000144eb,000144ef	agent	+0x50 得 −0x14；寫進 `data_fd2_battle_ai_best_physical_target_idx`	
+S:000144fa:R	local_var	框架 −0x18 的 int：內層目標迴圈索引	000144fa	agent	INC 讀寫	
+S:000144fa:W	local_var	框架 −0x18 的 int：內層目標迴圈索引	000144fa	agent	INC 讀寫	
+S:000144fe:R	local_var	框架 −0x18 的 int：內層目標迴圈索引	000144fe,00014502,00014506,00014510	agent	ESP 為入口 −0x64，+0x4C 得 −0x18；與目標數以有號 JGE 比較，再當目標緩衝區位移	
+S:00014502:R	local_var	框架 −0x34 的 int：本候選格的目標數	00014502,00014506	agent	+0x30 得 −0x34；索引大於等於它時跳回 0x14392	
+S:0001450c:R	local_var	框架 −0x30：目標單位索引緩衝區的位址	0001450c,00014510,00014512	agent	+0x34 得 −0x30；加上內層索引	
+M:00014512:R	array_elem	目標單位索引緩衝區（每項 1 byte）第「內層迴圈索引」項：目標單位的 `runtime_char` 陣列索引	00014510-00014528	agent	fd2_compute_aoe_targets 寫入的索引；存進框架 −0x14，並乘 0x50 加陣列基底得目標紀錄 EBX	
+S:00014515:W	local_var	框架 −0x14：目標單位的 `runtime_char` 陣列索引	00014512,00014515	agent	ESP 為入口 −0x64，+0x50 得 −0x14	
+I:0001451b:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：索引 ×4（SHL 2）	00014519-00014520	agent	EBX=idx，SHL 2、ADD EAX 得 idx*5，再 SHL 4 得 idx*0x50；0x50 即 `RUNTIME_CHAR_SIZE`	
+I:00014520:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：idx*5 ×16（SHL 4）	0001451b-00014528	agent	得 idx*0x50 後加上 0x53A45 讀出的陣列基底指標	
+M:0001452a:R	struct_field	`runtime_char` +0x48（uint16，`ap`），元素為目標單位：攻擊力	0001452a,00014571,000144a7	agent	存進 EBP，免疫判斷成立時加上地形修正；在 0x144A7 從行動角色有效防禦力中減去	
+M:0001452e:R	struct_field	`runtime_char` +0x4A（uint16，`dp`），元素為目標單位：防禦力	0001452e,00014584,0001458a	agent	存進 EDI，免疫判斷成立時加上地形修正；在 0x1458A 從行動角色有效攻擊力中減去	
+S:00014532:R	local_var	框架 −0x14：目標單位的 `runtime_char` 陣列索引	00014532,00014536	agent	ESP 為入口 −0x64，+0x50 得 −0x14；推入成為 fd2_check_char_status_immunity 的第 1 個參數	
+M:00014545:R	struct_field	`runtime_char` +0x01（uint8，`pos_y`），元素為目標單位	00014542-0001454e	agent	第 2 個推入，成為 fd2_read_tile_attribute_at_pos 的第 2 個參數（y）	
+M:0001454a:R	struct_field	`runtime_char` +0x00（uint8，`pos_x`），元素為目標單位	0001454a-0001454e	agent	最後推入，成為 fd2_read_tile_attribute_at_pos 的第 1 個參數（x）	
+S:00014556:R	local_array_elem	框架 −0x64 起 8 byte 圖塊資訊區塊 +5（byte）：目標所在格圖塊屬性項 +1 byte（地形類別）的複本	00014542,00014553,00014556	agent	ADD ESP,0xC 後 ESP 為入口 −0x64，+5 得 −0x5F；區塊由 fd2_read_tile_attribute_at_pos 依第 3 個參數寫入	
+M:0001455b:R	array_elem	`data_fd2_battle_tile_attr_mv_modifier_table`（int32[6]）第「目標所在格地形類別」項：攻擊力的地形修正百分比	00014556,0001455b,00014562-00014571	agent	以 ×4 讀 dword；乘目標攻擊力後有號除以 100 加回，沒有範圍檢查	
+I:00014565:1	plain_value	百分比換算的除數 100	00014562-0001456f,00014582	agent	修正值 × 攻擊力 / 100；ECX 在 0x14582 也用作防禦力修正的除數	
+I:0001456c:1	compiler_idiom	IDIV 前的符號延伸：SAR EDX,0x1F	0001456a-0001456f	agent	沒有原始碼數值	
+M:00014573:R	array_elem	`data_fd2_battle_tile_attr_def_modifier_table`（int32[6]）第「目標所在格地形類別」項：防禦力的地形修正百分比	00014556,00014573,0001457a-00014584	agent	以 ×4 讀 dword；乘目標防禦力後有號除以 100 加回	
+I:0001457f:1	compiler_idiom	IDIV 前的符號延伸：SAR EDX,0x1F	0001457d-00014582	agent	沒有原始碼數值	
+S:00014586:R	local_var	框架 −0x28：行動角色在候選格上的有效攻擊力	00014586,0001458a	agent	ESP 為入口 −0x64，+0x3C 得 −0x28；減目標有效防禦力得估計傷害 ESI	
+I:0001458c:1	named_const	估計傷害門檻 2：不超過 2 時分數等級為 0（傷害可忽略）的遊戲規則數值；src/ 寫成字面 2，沒有具名常數	0001458a-00014595	agent	有號 JLE 跳 0x14479 設等級 0，否則設等級 8	
+I:00014595:1	named_const	AI 物理攻擊的分數等級 8：估計傷害大於 2 的一般命中；src/ 寫成字面 8，沒有具名常數	0001458f,00014595,0001459a	agent	寫進 EDI 後跳 0x1447B 進入 HP 比較；與 0、0x12 同為分數等級	
+S:0001459f:R	local_var	框架 −0x30：目標單位索引緩衝區的位址	0001459f,000145a3	agent	ESP 為入口 −0x64，+0x34 得 −0x30；推入給 free	
+S:000145ab:R	local_var	框架 −0x58：malloc(0x20) 配置的緩衝區位址	000145a8,000145ab,000145af	agent	ADD ESP,4 後 ESP 為入口 −0x64，+0xC 得 −0x58；推入給 free	
+S:000145b7:R	local_var	框架 −0x44：候選格座標緩衝區的位址	000145b4,000145b7,000145bb	agent	+0x20 得 −0x44；推入給 free	
