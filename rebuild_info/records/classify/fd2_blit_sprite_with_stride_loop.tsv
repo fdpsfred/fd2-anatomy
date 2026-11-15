@@ -1,0 +1,5 @@
+key	class	target	basis	judge	note	range
+M:0004e9ff:R	struct_field	ESI 參數指向的精靈資料 +0x0（uint16，寬度：每列像素 byte 數）	0004e9eb,0004e9f7,0004e9ff,0004ea01,0004ea09,0004ea15,0004ea20	agent	入口的 ESI 由唯一的呼叫者在 0x4E9EB 從第 2 個堆疊參數（精靈資料起點）載入；LODSW 讀 [ESI]=+0 的 16 位元值，經 MOV BP,AX 暫存在 BP，每列以 MOV CX,BP 放進 0x4EA09 清零過的 ECX，成為內層 LOOP 的次數。寬度 0 時第一列的 LOOP 把 ECX 從 0 減成 0xFFFFFFFF，不是 0 次	
+M:0004ea04:R	struct_field	ESI 參數指向的精靈資料 +0x2（uint16，高度：列數）	0004e9ff,0004ea04,0004ea06,0004ea25,0004ea27	agent	第一次 LODSW 後 ESI 為 +2，第二次 LODSW 讀出 16 位元值放進 DX 當列數計數；迴圈尾 DEC DX、JNZ 是後測迴圈，高度 0 時 DEC 使 DX 變 0xFFFF，共畫 65536 列	
+M:0004ea18:R	array_elem	ESI 參數指向的精靈資料 +0x4 起逐列連續存放的像素中目前游標位置的 byte（調色盤索引，0 為透明）	0004ea04,0004ea18,0004ea19,0004ea1b,0004ea20	agent	兩次 LODSW 後 ESI 為 +4；每次 LODSB 讀一個像素並使 ESI 前進 1，OR AL,AL／JZ 逐 byte 檢查是否為 0，所以每個 byte 個別處理而不是整段搬移；ESI 跨列不重設，像素緊密存放（列距等於寬度）	
+M:0004ea1d:W	array_elem	目的像素區中目前像素位置的 byte（第 r 列起點 EDI 參數 + r×列距，加列內欄位）	0004e9e8,0004ea14,0004ea18,0004ea1b,0004ea1d,0004ea1f,0004ea22,0004ea23	agent	只在 0x4EA18 讀到的像素不為 0 時寫入 AL，0 的像素跳過、保留目的原值（透明）；不論是否寫入都 INC EDI。每列前 PUSH EDI、列尾 POP EDI 後加 EBX，EBX 是 0x4EA0D 讀入的 `data_fd2_graphics_glyph_blit_state` +0 列距（呼叫者在 0x4E9F1 剛寫入第 3 個堆疊參數的低 16 位元）	
