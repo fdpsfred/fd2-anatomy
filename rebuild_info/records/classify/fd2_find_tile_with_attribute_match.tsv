@@ -1,0 +1,17 @@
+key	class	target	basis	judge	note	range
+S:00015e03:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：要找的格事件編號	00015dfd-00015e00,00015e03,00015e53	agent	SUB ESP,0xc 與 3 個 PUSH 後 ESP 為入口 −0x18，[ESP+0x1c] 即入口 +4；載入 ESI 後只在 0x15E53 與輸出區塊 +2 的格事件編號（0x15E42 MOVZX 的 word）做 32 位元相等比較；唯一呼叫者 0x13C58 推入 EBP，EBP 同時是 0x13C47 讀 data_fd2_field_map_tile_event_consumed_flags_ptr 的索引	
+S:00015e07:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：呼叫者提供的 2 byte 輸出區塊位址（+0 x、+1 y）	00015e07,00015e57,00015e5d	agent	ESP 為入口 −0x18，[ESP+0x20] 即入口 +8；載入 EDI 後全程不變，找到時 0x15E57、0x15E5D 經 EDI 寫出；唯一呼叫者以 0x13C53 LEA EAX,[ESP+0x8] 取自己框架內的位址推入	
+I:00015e0b:1	plain_value	y 迴圈計數的初值 0	00015e0b	agent	MOV dword ptr [ESP+0x8],0x0 把 y 從第 0 列開始；0 的初始化	
+S:00015e0b:W	local_var	框架 −0x10：y 座標迴圈計數（外層迴圈，列）	00015e00,00015e0b	agent	ESP 為入口 −0x18，[ESP+0x8] 即框架 −0x10；初值 0，0x15E15 遞增，0x15E19 與 data_fd2_battle_map_height_tiles 比較，對應 src/ 的 y	
+S:00015e15:R	local_var	框架 −0x10：y 座標迴圈計數	00015e15	agent	INC dword ptr [ESP+0x8]，ESP 為入口 −0x18；內層 x 迴圈到地圖寬度（0x15E30 JGE）時跳來遞增 y	
+S:00015e15:W	local_var	框架 −0x10：y 座標迴圈計數	00015e15	agent	同一條 INC 的寫回	
+S:00015e19:R	local_var	框架 −0x10：y 座標迴圈計數	00015e19,00015e1d,00015e23	agent	讀到 EAX 後與 data_fd2_battle_map_height_tiles 做有號比較（JGE），y ≥ 高度時跳到 0x15E67 回傳 −1	
+S:00015e35:R	local_var	框架 −0x10：y 座標迴圈計數，以第 2 個參數傳給 fd2_read_tile_attribute_at_pos	00015e34,00015e35,00015e39,00015e3a	agent	PUSH EAX 後 ESP 為入口 −0x1C，[ESP+0xc] 即框架 −0x10；推入順序為區塊位址、y、x（EBX），依 fd2_read_tile_attribute_at_pos 的紀錄第 2 個參數是 y 座標	
+S:00015e42:R	local_array_elem	框架 −0x18 起 8 byte 格資訊輸出區塊 +2（word）：格事件編號	00015e32,00015e3f,00015e42,00015e53	agent	ADD ESP,0xc 後 ESP 回到入口 −0x18，[ESP+0x2] 即框架 −0x16；區塊位址在 0x15E32 MOV EAX,ESP 取得並以第 3 個參數傳給 fd2_read_tile_attribute_at_pos，依它的紀錄 +2 word 是格事件編號（格 +2 byte & 0x1F）；MOVZX 到 EAX 後在 0x15E53 與參數 1 比較；src/ 註解稱它為 terrain_class，與 callee 紀錄不符	
+S:00015e47:R	local_array_elem	框架 −0x18 起 8 byte 格資訊輸出區塊 +4（byte）：圖塊屬性項 +0 byte 的複本	00015e47,00015e4b,00015e4e	agent	ESP 為入口 −0x18，[ESP+0x4] 即框架 −0x14；依 fd2_read_tile_attribute_at_pos 的紀錄 +4 是圖塊屬性項 +0 byte；讀到 DL 後以 0x60 遮罩、與 0x20 比較	
+I:00015e4b:1	named_const	圖塊屬性 +0 byte 的事件格種類位元遮罩 0x60（bit 5～6）；src/ 寫成字面值 0x60，沒有具名常數	00015e47,00015e4b	agent	位元遮罩：AND DL,0x60 取出屬性 byte 的 bit 5～6；同一遮罩也用在 0x1229E、0x13A64、0x190DD 的事件格判斷	
+I:00015e4e:1	named_const	事件格種類欄（屬性 byte & 0x60）的值 0x20；src/ 寫成字面值 0x20，沒有具名常數	00015e4b,00015e4e,00015e51	agent	CMP DL,0x20 後 JNZ 跳回內層迴圈；只有種類欄等於 0x20 的格才再比較格事件編號；是列舉值而非單純數值	
+M:00015e57:W	struct_field	參數 2 指向的 2 byte 輸出區塊 +0（byte）：找到的格的 x 座標	00015e07,00015e57	agent	EDI 是參數 2；寫入 BL，即內層迴圈計數 x（0x15E25 XOR EBX,EBX、0x15E29 INC EBX）的低 byte；唯一呼叫者在 0x13C71 以 MOVZX byte 讀回並推給 fd2_ai_walk_to_target_tile	
+S:00015e59:R	local_var	框架 −0x10：y 座標迴圈計數（只取低 byte）	00015e59,00015e5d	agent	ESP 為入口 −0x18，[ESP+0x8] 即框架 −0x10；讀 byte 到 AL 後寫到輸出區塊 +1	
+M:00015e5d:W	struct_field	參數 2 指向的 2 byte 輸出區塊 +1（byte）：找到的格的 y 座標	00015e07,00015e59,00015e5d	agent	寫入 y 計數的低 byte；唯一呼叫者在 0x13C6B 以 MOVZX byte 讀回	
+I:00015e67:1	plain_value	回傳值 −1：整張地圖都沒有符合的格	00015e23,00015e67,00015e6c	agent	外層 y 迴圈結束（0x15E23 JGE）時 MOV EAX,0xffffffff 後跳到共用尾段；找到時回傳 0（0x15E60 XOR EAX,EAX）；唯一呼叫者在 0x13C61 只以 TEST EAX,EAX／JNZ 判斷非 0，−1 只當失敗回傳值，src/ 寫成字面值 -1	
