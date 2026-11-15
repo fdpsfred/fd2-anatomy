@@ -1,0 +1,3 @@
+key	class	target	basis	judge	note	range
+S:0004e56f:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：道具編號，`data_fd2_battle_item_effect_table` 的索引	0004e56c,0004e56d,0004e56f	agent	PUSH EBP、MOV EBP,ESP 後 [EBP+8] 即入口 +4；呼叫者以 PUSH 傳入、CALL 後 ADD ESP,4 清除（例如 000114b6/000114bc，推入的是持有道具格 +1 的道具編號 byte）；讀入 EAX 後乘 0x17	
+I:0004e572:1	stride_part	道具效果表每筆 0x17 byte 的乘數（等於 `item_effect` 的大小）	0004e572,0004e577,0004e579,0004e57f	agent	MOV EDX,0x17 後 MUL EDX 把道具編號換成 byte 位移，再加上 0x602AD（`data_fd2_battle_item_effect_table` 第 0 筆的 +1 `type` 欄）得到該筆 +1 的位址；MUL 是無號乘法，只用 EAX 低 32 bit，EDX 的高位結果被隨後的 LEA 覆寫	
