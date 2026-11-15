@@ -1,0 +1,5 @@
+key	class	target	basis	judge	note	range
+I:000349e3:0	plain_value	視窗原點平移的目標 Y 座標 2（tile 單位）	000349e3,000349e7,000349ec	agent	先推入、成為 fd2_pan_cursor_and_window 的第 2 個堆疊參數（其紀錄：視窗原點要平移到的目標 Y，tile 單位），0x349EC ADD ESP,0x8 清除；是劇情鏡頭的地圖座標字面值	
+I:000349e5:0	plain_value	視窗原點平移的目標 X 座標 8（tile 單位）	000349e5,000349e7,000349ec	agent	後推入、成為 fd2_pan_cursor_and_window 的第 1 個堆疊參數（其紀錄：視窗原點要平移到的目標 X，tile 單位）；是劇情鏡頭的地圖座標字面值	
+I:000349ef:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0x64（100）	000349ef,000349f1,000349f6	agent	以 PUSH 作為第 1 個堆疊參數傳給 fd2_delay_ms、呼叫後 ADD ESP,0x4 清除；依 fd2_delay_ms 的紀錄是等待的毫秒數，呼叫延遲函式時的字面數值	
+I:00034a07:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0x64（100）	00034a07,00034a09,000353d1,000353d6,000353d9	agent	推入後 JMP 到 fd2_delay_400ms 中段 0x353D1 的 CALL fd2_delay_ms，跳過該函式自己的 PUSH 0x190，所以傳入的是這裡的 100 毫秒；借用尾段的 0x353D6 ADD ESP,0x4 清除、0x353D9 RET 返回本函式的呼叫者	
