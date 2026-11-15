@@ -1,0 +1,104 @@
+"""Plan one run of the stage-1 workflow: the units, their order and which are already committed.
+
+    python tools/classify_run/plan.py [--out DIR]
+
+Run before every launch (and every relaunch) of tools/classify_run/classify.wf.js, with Ghidra open
+(FD2.LE, Ghidra MCP on 127.0.0.1:8089). Into the emptied output directory (default
+workspace/classify_run/plan/, must be inside workspace/):
+
+1. the roll-call of rebuild_info/records/ (tools/rollcall/, collected afresh into rollcall/); any
+   failure stops the plan;
+2. the shared tails the roll-call lists with keys to judge (only_closed_facts "no"): the owner and
+   every entrant of each become one --group (implementation ticket 08's decision);
+3. tools/worklist/ with those groups into worklist/ (its checks must pass);
+4. units.wf.js: a workflow script that returns the units of worklist/units.tsv in processing order
+   (n, unit, level, members, deps), the units already committed (unit.py done), the worklist
+   directory and the total. classify.wf.js loads it with workflow({scriptPath}).
+
+A committed unit that is not a unit of this worklist stops the plan: the units changed under
+committed work. Nothing here classifies anything.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import unit as U  # noqa: E402
+
+R = U.rollcall
+REPO = U.REPO
+WORK = U.WORK / "plan"
+
+
+def shared_tail_groups(res) -> list[list[str]]:
+    groups = []
+    for t in res.tails:
+        if t["only_closed_facts"] == "no":
+            ents = [e for e in t["entrants"].split(",") if e]
+            groups.append([t["owner"], *[e for e in ents if e != t["owner"]]])
+    return groups
+
+
+def read_units(path: Path) -> list[dict]:
+    out = []
+    for r in R.universe.read_tsv(path):
+        out.append({"n": int(r["n"]), "unit": r["unit"], "level": int(r["level"]),
+                    "members": [m for m in r["members"].split(",") if m],
+                    "deps": [d for d in r["deps"].split(",") if d]})
+    return out
+
+
+def plan(out: Path) -> dict:
+    out = out.resolve()
+    if not out.is_relative_to(REPO / "workspace"):
+        raise SystemExit(f"--out must be inside {REPO / 'workspace'}: {out}")
+    shutil.rmtree(out, ignore_errors=True)
+    rc_out = out / "rollcall"
+    fx = R.load(rc_out, *R.collect_fresh(rc_out))
+    res = R.rollcall(fx, R.RECORDS, set())
+    R.write_all(res, fx, rc_out)
+    if res.fails:
+        raise SystemExit("the roll-call of rebuild_info/records/ fails:\n" + "\n".join(res.fails))
+    groups = shared_tail_groups(res)
+    wl = out / "worklist"
+    cmd = [sys.executable, str(REPO / "tools" / "worklist" / "worklist.py"), "--out", str(wl)]
+    for g in groups:
+        cmd += ["--group", ",".join(g)]
+    r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8")
+    (out / "worklist.log").write_text(r.stdout + r.stderr, encoding="utf-8", newline="\n")
+    if r.returncode:
+        raise SystemExit(f"tools/worklist/ failed (exit {r.returncode}); see {out / 'worklist.log'}")
+    units = read_units(wl / "units.tsv")
+    names = {u["unit"] for u in units}
+    done = U.committed_units(REPO)
+    stray = [d for d in done if d not in names]
+    if stray:
+        raise SystemExit(f"committed units that are not units of this worklist: {stray}")
+    data = {"total": len(units), "worklist": wl.relative_to(REPO).as_posix(), "done": done, "units": units}
+    js = ("export const meta = { name: 'classify-run-plan', description: "
+          "'Units of the stage-1 classification (written by tools/classify_run/plan.py)' }\n"
+          f"return {json.dumps(data, ensure_ascii=False)}\n")
+    (out / "units.wf.js").write_text(js, encoding="utf-8", newline="\n")
+    return {"groups": groups, **data}
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--out", type=Path, default=WORK)
+    a = ap.parse_args(argv)
+    d = plan(a.out)
+    left = [u for u in d["units"] if u["unit"] not in set(d["done"])]
+    print(f"shared-tail groups {len(d['groups'])}; units {d['total']}, levels {max(u['level'] for u in d['units']) + 1}; "
+          f"committed {len(d['done'])}, to do {len(left)} ({sum(len(u['members']) for u in left)} functions)")
+    print(f"wrote {(a.out.resolve() / 'units.wf.js')}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))
