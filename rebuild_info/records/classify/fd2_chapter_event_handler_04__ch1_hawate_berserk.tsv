@@ -1,0 +1,12 @@
+key	class	target	basis	judge	note	range
+I:000343f1:1	named_const	`runtime_char` 陣列第 0xD 個元素的位移 0x410（角色槽編號 0xD × `RUNTIME_CHAR_SIZE` 0x50，編譯器把常數索引與元素大小折成一個數）；src/ 寫成 `data_fd2_battle_runtime_char_array_ptr`[0xD]	000343ec,000343f1,000343f6	agent	EAX 是 0x343EC 讀出的 `data_fd2_battle_runtime_char_array_ptr` 指標值，加 0x410 後指向第 0xD 個元素，0x343F6 以它為基底寫 +6；0xD 是第 1 章劇情指定的角色槽編號，0x50 是結構長度	
+M:000343f6:W	struct_field	`runtime_char` 第 0xD 個元素 +0x06 `team`（uint8，隊伍編號）	000343ec,000343f1,000343f6	agent	EAX = 陣列起點 + 0x410，加固定位移 6，以 byte 寫入立即數 1	
+I:000343f6:1	named_const	隊伍編號 1（NPC／友軍），`TEAM_NPC`；src/ 寫成字面 1	000343f6	agent	寫進 `team` 的列舉值，對應 consts.h 的 `TEAM_NPC`；角色槽 0xD 由此從我方改成由電腦控制的友軍方	
+I:000343fa:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字輸出時執行肖像眨眼動畫的旗標），值 1（真）	000343fa,00034419,0001603c,00034711	agent	9 個 PUSH 中第一個推入，0x34419 CALL 時位於 [ESP+0x20]，即入口 ESP +0x24 的第 9 個參數；0x343FA 起是共用尾段，本函式落入，fd2_chapter_event_handler_11 在 0x34711 以 ESP 入口 0 JMP 進來，兩條路徑推入的值相同	
+I:000343fc:0	named_const	對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面 0x13，沒有具名常數	000343fc,00034419,00015ff9,0001634e	agent	fd2_display_dialog_scene 第 8 個參數（每行文字的高度，換行位移 = 列距 × 行高 × 行數），畫面幾何；共用尾段，fd2_chapter_event_handler_11 經 0x34711 也走這裡	
+I:000343fe:0	named_const	對話文字的背景填色調色盤索引 0x4A；src/ 寫成字面 0x4A，沒有具名常數	000343fe,00034419,000160f5	agent	fd2_display_dialog_scene 第 7 個參數（字形背景的色盤索引，原樣傳給 fd2_blit_glyph_1bpp_with_outline 第 7 個參數）；共用尾段	
+I:00034400:0	named_const	對話文字字形陰影的調色盤索引 0x4C；src/ 寫成字面 0x4C，沒有具名常數	00034400,00034419,000160f9	agent	fd2_display_dialog_scene 第 6 個參數（字形陰影的色盤索引）；共用尾段	
+I:00034402:0	named_const	對話文字字形本體的調色盤索引 0xCD；src/ 寫成字面 0xCD，沒有具名常數	00034402,00034419,000160fd	agent	fd2_display_dialog_scene 第 5 個參數（字形本體的色盤索引）；共用尾段	
+I:00034407:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面 0x140，沒有具名常數	00034407,00034419,00015ff5	agent	fd2_display_dialog_scene 第 4 個參數（輸出區的列距）；輸出目的是 VGA 畫面 0xA0000，所以列距是畫面寬度；共用尾段	
+I:0003440c:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面 0xA0000，沒有具名常數	0003440c,00034419,00015fb1	agent	硬體位址：fd2_display_dialog_scene 第 3 個參數（起始輸出位址），文字直接畫到畫面記憶體；共用尾段	
+I:00034411:0	named_const	章節文字中的對話段落編號 7；src/ 寫成字面 7，沒有具名常數	00034411,00034413,00034419,00015fb5,00015fb9	agent	fd2_display_dialog_scene 第 2 個參數（頁編號，當章節文字資源開頭 int16 位移表的索引）；之後 0x34413 推 `data_fd2_current_chapter_text_ptr` 當第 1 個參數；段落編號是劇情資料的識別碼；共用尾段，第 1 章（本函式）與第 5 章（fd2_chapter_event_handler_11 經 0x34711）都顯示各自章節文字的段落 7	

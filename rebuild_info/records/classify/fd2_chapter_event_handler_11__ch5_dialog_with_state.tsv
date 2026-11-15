@@ -1,0 +1,13 @@
+key	class	target	basis	judge	note	range
+I:000346d2:0	named_const	要寫進 `runtime_char` +0x34（`combat_aux_block`[0xD]）低 4 bit 的 AI 行為類別值 7；src/ 寫成字面 7，沒有具名常數	000346d2,000346d8,000341ac,000341ce	agent	第 1 個 PUSH，CALL 0x346D8 時位於 [ESP+8]，即 fd2_set_combat_aux_block_byte_d_low4_for_char_range 的第 3 個參數；依 callee 紀錄是 AI 行為類別的列舉值，OR 進範圍內每個角色 +0x34 的低 4 bit	
+I:000346d4:0	named_const	角色槽編號 0x33（要改寫 AI 行為類別的範圍結束索引，含）；src/ 寫成字面 0x33，沒有具名常數	000346d4,000346d8,000341a8,000341d6	agent	第 2 個 PUSH，CALL 時位於 [ESP+4]，即 callee 第 2 個參數，callee 以有號比較當迴圈上限；第 5 章劇情指定的 `runtime_char` 陣列索引	
+I:000346d6:0	named_const	角色槽編號 0x30（要改寫 AI 行為類別的範圍起始索引）；src/ 寫成字面 0x30，沒有具名常數	000346d6,000346d8,000341b0,000341b6	agent	最後推入，CALL 時位於 [ESP]，即 callee 第 1 個參數與迴圈計數器初值；0x346DD ADD ESP,0xC 清除三個參數；第 5 章劇情指定的 `runtime_char` 陣列索引	
+I:000346e0:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字輸出時執行肖像眨眼動畫的旗標），值 1（真）	000346e0,000346ff,0001603c	agent	9 個 PUSH 中第一個推入，0x346FF CALL 時位於 [ESP+0x20]，即入口 ESP +0x24 的第 9 個參數	
+I:000346e2:0	named_const	對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面 0x13，沒有具名常數	000346e2,000346ff,00015ff9,0001634e	agent	fd2_display_dialog_scene 第 8 個參數（每行文字的高度，換行位移 = 列距 × 行高 × 行數），畫面幾何	
+I:000346e4:0	named_const	對話文字的背景填色調色盤索引 0x4A；src/ 寫成字面 0x4A，沒有具名常數	000346e4,000346ff,000160f5	agent	fd2_display_dialog_scene 第 7 個參數（字形背景的色盤索引，原樣傳給 fd2_blit_glyph_1bpp_with_outline 第 7 個參數）	
+I:000346e6:0	named_const	對話文字字形陰影的調色盤索引 0x4C；src/ 寫成字面 0x4C，沒有具名常數	000346e6,000346ff,000160f9	agent	fd2_display_dialog_scene 第 6 個參數（字形陰影的色盤索引）	
+I:000346e8:0	named_const	對話文字字形本體的調色盤索引 0xCD；src/ 寫成字面 0xCD，沒有具名常數	000346e8,000346ff,000160fd	agent	fd2_display_dialog_scene 第 5 個參數（字形本體的色盤索引）	
+I:000346ed:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面 0x140，沒有具名常數	000346ed,000346ff,00015ff5	agent	fd2_display_dialog_scene 第 4 個參數（輸出區的列距）；輸出目的是 VGA 畫面 0xA0000，所以列距是畫面寬度	
+I:000346f2:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面 0xA0000，沒有具名常數	000346f2,000346ff,00015fb1	agent	硬體位址：fd2_display_dialog_scene 第 3 個參數（起始輸出位址），文字直接畫到畫面記憶體	
+I:000346f7:0	named_const	章節文字中的對話段落編號 6；src/ 寫成字面 6，沒有具名常數	000346f7,000346f9,000346ff,00015fb5,00015fb9	agent	fd2_display_dialog_scene 第 2 個參數（頁編號，當章節文字資源開頭 int16 位移表的索引）；之後 0x346F9 推 `data_fd2_current_chapter_text_ptr` 當第 1 個參數；0x34704 ADD ESP,0x24 清除	
+I:00034707:0	named_const	過場事件編號 0x18（fd2_get_cutscene_event_script 指標表的索引）；src/ 寫成字面 0x18，沒有具名常數	00034707,00034709,0003470e,0001367b	agent	遊戲 ID：推入後 0x34709 CALL fd2_cutscene_event_trigger 成為唯一參數（入口 +4），0x3470E ADD ESP,4 清除；依 callee 紀錄是過場事件編號，callee 在 0x1367B 原樣轉給 fd2_get_cutscene_event_script	
