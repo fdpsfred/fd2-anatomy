@@ -1,0 +1,18 @@
+key	class	target	basis	judge	note	range
+I:00025aa4:1	plain_value	與 0 比較：`data_fd2_audio_sfx_driver_available_flag`（音效驅動可用旗標）為 0 時不播放	00025aa4,00025aab	agent	CMP byte ptr [0x53EF1],0x0 後 JZ 0x25B40 直接收尾返回；0 是旗標的假值，與 0 比較屬單純數值	
+I:00025ab1:1	plain_value	與 0 比較：`data_fd2_audio_sfx_enabled_flag`（音效開關旗標）為 0 時不播放	00025ab1,00025ab8	agent	CMP byte ptr [0x51E62],0x0 後 JZ 0x25B40 直接收尾返回；與 0 比較屬單純數值	
+I:00025abe:1	plain_value	與 0 比較：`data_fd2_battle_scripted_cinematic_mode_or_terrain_idx` 不為 0 時不播放	00025abe,00025ac5	agent	CMP dword ptr [0x540FF],0x0 後 JNZ 0x25B40 直接收尾返回；只區分 0 與非 0，與 0 比較屬單純數值	
+I:00025ad5:1	named_const	第 2 個參數（音效索引）的哨兵值 0xFFFFFFFF（−1）：只停止播放、不啟動新樣本；src/ 寫成字面值 -1，沒有具名常數	00025ac7-00025ada	agent	0x25AC7-0x25AD2 先無條件 AIL_stop_sample 停掉樣本 0，再 CMP [ESP+0x14],-0x1，相等時 JZ 0x25B40 返回；呼叫者（例如 fd2_stop_and_free_status_effect_sfx 在 0x1D50A 的呼叫）以 -1 表示只停止，屬哨兵值	
+S:00025ad5:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：音效索引，−1 表示只停止	00025aa0,00025aa1,00025ad5	agent	PUSH EBX 與 SUB ESP,0x8 後 ESP 為入口 −0xC，[ESP+0x14] 即入口 +8；與 −1 比較決定是否只停止	
+S:00025adc:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：音效索引	00025adc,00025ae0	agent	ESP 為入口 −0xC，[ESP+0x14] 即入口 +8；讀入 EAX 後 SHL 2 乘 4 作為位移表的 byte 位移	
+I:00025ae0:1	stride_part	音效庫 +6 起位移表每項 4 byte 的步距：SHL 2 把音效索引乘 4	00025adc-00025ae3	agent	EAX = 索引 << 2，加上第 1 個參數（音效庫起點）後以 [EAX+0x6]、[EAX+0xA] 讀第 i、i+1 項	
+S:00025ae3:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：音效庫（已載入記憶體的音效資料）起點位址	00025ae3	agent	ESP 為入口 −0xC，[ESP+0x10] 即入口 +4；加到 索引×4 上得位移表項目的基準	
+S:00025ae7:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：音效庫起點位址	00025ae7,00025aeb	agent	ESP 為入口 −0xC，[ESP+0x10] 即入口 +4；讀入 EDX 後加上第 i 項位移，得樣本起點位址	
+M:00025aeb:R	array_elem	第 1 個參數指向的音效庫 +6 起每項 4 byte 的位移表第「音效索引」項：第 i 個樣本從音效庫起點算起的 byte 位移	00025adc-00025aeb	agent	EAX = 音效庫起點 + 索引×4，讀 [EAX+0x6]；EDX = 起點 + 位移即樣本資料位址，存到框架 −8	
+S:00025aee:W	local_var	框架 −8（入口 ESP −8）的區域變數：樣本資料起點位址（音效庫起點 + 第 i 項位移）	00025aeb,00025aee,00025b0e	agent	ESP 為入口 −0xC，[ESP+0x4] 即入口 −8；在 AIL_init_sample 呼叫前算好並存起，呼叫後由 0x25B0E 讀回當 AIL_set_sample_address 的第 2 個參數；src/ 的變數是 sample_offset 而在呼叫後才相加，值相同	
+M:00025af2:R	array_elem	第 1 個參數指向的音效庫 +6 起位移表第「音效索引」項：第 i 個樣本的起點位移	00025af2,00025af8	agent	與 0x25AEB 讀同一項；讀入 EDX 作為長度計算的減數	
+M:00025af5:R	array_elem	第 1 個參數指向的音效庫 +6 起位移表第「音效索引 + 1」項：下一個樣本的起點位移，即第 i 個樣本的結束位移	00025af5,00025af8	agent	讀 [EAX+0xA]，比第 i 項多 4 byte；SUB EAX,EDX 得樣本長度（byte）	
+S:00025afa:W	local_var	框架 −0xC（入口 ESP −0xC）的區域變數：樣本長度（第 i+1 項位移 − 第 i 項位移，byte）	00025af8,00025afa,00025b0b	agent	ESP 為入口 −0xC，[ESP] 即入口 −0xC；在 AIL_init_sample 呼叫前算好並存起，呼叫後由 0x25B0B 讀回當 AIL_set_sample_address 的第 3 個參數；src/ 的變數是 sample_end 而在呼叫後才相減，值相同	
+S:00025b0b:R	local_var	框架 −0xC 的區域變數：樣本長度	00025b0b,00025b18	agent	ADD ESP,0x4 後 ESP 為入口 −0xC，[ESP] 即入口 −0xC；三個推入中的第 1 個，成為 AIL_set_sample_address 的第 3 個參數（長度）	
+S:00025b0e:R	local_var	框架 −8 的區域變數：樣本資料起點位址	00025b0b,00025b0e,00025b18	agent	前一個 PUSH 後 ESP 為入口 −0x10，[ESP+0x8] 即入口 −8；三個推入中的第 2 個，成為 AIL_set_sample_address 的第 2 個參數（起點位址）；第 1 個參數是樣本控制代碼 data_fd2_audio_sfx_sample_handle_0	
+S:00025b20:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：播放次數，原樣傳給 AIL_set_sample_loop_count	00025b1d,00025b20,00025b2a	agent	ADD ESP,0xc 後 ESP 為入口 −0xC，[ESP+0x18] 即入口 +0xC；成為 AIL_set_sample_loop_count 的第 2 個參數（第 1 個是樣本控制代碼）	
