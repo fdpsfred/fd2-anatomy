@@ -1,0 +1,5 @@
+key	class	target	basis	judge	note	range
+I:0001a7c7:1	plain_value	與 0 比較的 byte 旗標 `data_fd2_ui_game_speed_flag`（遊戲速度，0 為慢速、非 0 為快速），值 0	0001a7c7,0001a7ce	agent	旗標為 0 時 JZ 跳到 RET，不載入；非 0 時才載入音效庫。布林旗標的零比較，原始碼寫成 `!= 0`	
+I:0001a7d0:1	plain_value	空指標 0：寫入 `data_fd2_audio_speed_mode_attack_sfx_bank_buf_ptr`	0001a7d0,0001a7eb	agent	先把快速模式攻擊音效庫指標清為 0；中間沒有讀它（fd2_load_dat_resource 的第 2 個參數是 0x1A7DC 推入的立即數 0，不是這個全域），0x1A7EB 立刻以回傳值覆寫。指標的 0 初始化，原始碼寫成字面 0	
+I:0001a7da:0	named_const	FDOTHER.DAT 資源編號 0x40（快速模式的攻擊命中音效庫）；src/ 寫成字面值 0x40，沒有具名常數	0001a7da,0001a7e3,0001a7eb	agent	最先推入，CALL 0x1A7E3 時是入口 +0xC 的第 3 個參數，依 fd2_load_dat_resource 紀錄為資源編號；第 1 個參數 0x51A4D 是 FDOTHER.DAT 檔名。回傳的緩衝區存入 0x53B0F，該指標另由 fd2_animate_attack_hit_sequence（0x1EA1A）讀取，由 fd2_maybe_free_speed_mode_sfx_bank 釋放。資源編號是遊戲資源 ID	
+I:0001a7dc:0	plain_value	空指標 0：不釋放舊緩衝區	0001a7dc,0001a7e3	agent	fd2_load_dat_resource 第 2 個參數（入口 +8，要先 free 的舊緩衝區，0 時不釋放）	
