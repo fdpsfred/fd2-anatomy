@@ -1,0 +1,3 @@
+key	class	target	basis	judge	note	range
+M:0004e965:R	block_range	ESI 入口值（備份緩衝區的像素區，唯一呼叫者傳入時是緩衝區 +8）起連續存放的第 r 列寬度 byte 區塊（從 ESI 入口值 +r×寬度 開始）	0004e954,0004e95d,0004e965,0004e96a,0004e96c	agent	REP MOVSB 從 DS:ESI 整段讀 CX=寬度 byte，個別 byte 沒有各自意義；XOR ECX,ECX 清掉 ECX 高 16 位元後每列跳回 0x4E95D 以 MOV CX 重新載入全域寬度 0x627B4；ESI 不保存也不重設，跨列連續前進，所以各列在備份緩衝區中緊密排列成寬度×高度 byte；唯一呼叫者 0x4E94C 在 LODSW、LODSW、LODSD 讀完 8 byte 檔頭後進入，ESI 指向緩衝區 +8	len=M:0004e95d:R
+M:0004e965:W	block_range	EDI 入口值（目的像素區，例如畫面）起第 r 列的寬度 byte 區塊（從 EDI 入口值 +r×EBP 開始）	0004e95d,0004e964,0004e965,0004e967,0004e968,0004e96a,0004e96c	agent	同一條 REP MOVSB 的寫入端，整段寫 ES:EDI 共 CX=寬度 byte，個別 byte 沒有各自意義；每列前 PUSH EDI、後 POP EDI 再 ADD EDI,EBP 前進一個目的列距，共 DX=全域高度 0x627B6 列；唯一呼叫者以 EDI=目的基底+檔頭 +4 的區塊位移進入	len=M:0004e95d:R
