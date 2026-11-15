@@ -1,0 +1,7 @@
+key	class	target	basis	judge	note	range
+S:0001b72c:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：`runtime_char` 陣列索引（要讀哪個角色）	0001b722-0001b72c,0001b737,0001b73f	agent	PUSH 0x4／CALL __CHK 返回後 ESP 回到入口，[ESP+0x4] 即入口 +4；值乘 0x50 後加到 0x53A45 讀出的 `runtime_char` 陣列基底指標	
+I:0001b732:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：索引 ×4（SHL 2）	0001b730-0001b737	agent	EAX=索引，SHL 2 得 idx*4，0x1B735 ADD EDX,EAX 得 idx*5，再由 0x1B737 SHL 4 得 idx*0x50；0x50 即 `RUNTIME_CHAR_SIZE`	
+I:0001b737:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：idx*5 ×16（SHL 4）	0001b735-0001b73f	agent	EDX=idx*5 左移 4 得 idx*0x50，0x1B73F 加上 0x53A45 讀出的陣列基底指標得角色紀錄位址	
+S:0001b741:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：背包格索引（`inventory_slots` 每格 2 byte 中的第幾格）	0001b741-0001b749	agent	[ESP+0x8] 即入口 +8；ADD EAX,EAX 乘 2（每格 2 byte）後加到角色紀錄位址，再加 0xB 讀出該格第 1 byte	
+I:0001b749:1	field_offset	`runtime_char` +0x0B：`inventory_slots`（+0x0A）每格 2 byte 中第 1 byte（道具 ID）的位移，0x0A + 1	0001b73f,0001b745-0001b74c	agent	加到角色紀錄位址 + 格索引*2 上，0x1B74C 以 byte 讀出；即 `inventory_slots[slot*2 + 1]` 的 +0x0A 欄位起點加格內位移 1	
+M:0001b74c:R	array_elem	`runtime_char` +0x0A 起 `inventory_slots`（8 格 × 2 byte）第 slot 格的第 1 byte：該格的道具 ID	0001b72c-0001b74f	agent	位址 = 基底指標 + 0x50*char_idx + 2*slot + 0xB，MOVZX 零延伸為回傳值 EAX；元素由參數 2 的格索引決定，故為陣列元素	
