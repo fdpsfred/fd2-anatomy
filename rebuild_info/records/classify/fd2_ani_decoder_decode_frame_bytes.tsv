@@ -1,0 +1,9 @@
+key	class	target	basis	judge	note	range
+I:00036ca4:1	plain_value	0：chunk 數為 0 的比較	00036ca4,00036ca9	agent	CMP word [EBP+8],0 為 0 時 JZ 直接跳到結尾 0x36CC8，不讀串流也不呼叫任何 chunk 處理函式
+S:00036ca4:R	stack_param	第 1 個堆疊參數（入口 ESP +4，只讀低 16 bit）：本畫格的 chunk 數	00036c9e,00036c9f,00036ca4,00036ca9	agent	PUSH EBP 後 MOV EBP,ESP，EBP 為入口 −4，[EBP+8] 即入口 +4；唯一呼叫者 0x2052D 以 MOVZX 取 word 後 PUSH EAX（0x20532）作為最後推入的參數
+S:00036caf:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：本畫格 chunk 串流的起始位址	00036c9f,00036caf,00036cb2	agent	[EBP+0xC] 即入口 +8；載入 ESI 後只在迴圈前讀一次，之後由本函式的 LODSB 與各 chunk 處理函式共同推進同一個 ESI；唯一呼叫者在 0x2052C 推入 EBP（緊接在前的 0x20524 呼叫 0x37072 也以同一個 EBP 為第 1 個參數）
+M:00036cb2:R	array_elem	參數 2 指向的 chunk 串流中 ESI 目前位置的 byte：chunk 類型（dispatch table 的索引 0～9）	00036cb2,00036cb3,00036cb5,00036cb9,00036cbc	agent	LODSB 讀入 AL、ESI 加 1，清 AH 後 ×4 成 table 的 byte 位移；沒有檢查是否小於 table 的 10 項
+I:00036cb5:1	stride_part	dispatch table 每項 4 byte（函式指標）的移位量 2	00036cb3,00036cb5,00036cb9,00036cbc	agent	組成陣列元素大小：SHL AX,2 把 chunk 類型乘 4，MOVZX 到 EBX 後當 [EBX+0x5276A] 的位移
+M:00036cbc:R	array_elem	`data_fd2_animation_ani_decoder_frame_dispatch_table`（0x5276A，10 項函式指標）第 chunk 類型 項：本 chunk 的處理函式	00036cb5,00036cb9,00036cbc	agent	CALL dword [EBX+0x5276A] 讀出並間接呼叫；10 項依序是 fd2_ani_decoder_chunk_palette_fill_byte 到 fd2_ani_decoder_chunk_sparse_copy_literal，處理函式都以 ESI 接收並傳回串流位置，沒有其他參數與回傳值
+S:00036cc2:R	stack_param	第 1 個堆疊參數槽（入口 ESP +4，word）：剩餘 chunk 數，當迴圈計數讀出	00036c9f,00036cc2,00036cc6	agent	DEC word [EBP+8] 直接在參數槽上遞減，不為 0 時 JNZ 回 0x36CB2 讀下一個 chunk；處理函式不動 EBP，所以 EBP 在整個迴圈中仍是入口 −4
+S:00036cc2:W	stack_param	第 1 個堆疊參數槽（入口 ESP +4，word）：寫回遞減後的剩餘 chunk 數	00036c9f,00036cc2,00036cc6	agent	同一條 DEC word [EBP+8] 的寫入端；參數槽本身就是迴圈計數，呼叫者在 0x20538 以 ADD ESP,8 清除，不讀回

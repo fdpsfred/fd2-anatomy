@@ -1,0 +1,12 @@
+key	class	target	basis	judge	note	range
+I:00036b14:1	named_const	色盤緩衝區長度 0x300 byte（256 色 × 3 byte RGB）：RLE 解碼輸出的總 byte 數；src/ 寫成字面值 0x300，沒有具名常數	00036b0f,00036b14,00036b1e,00036b21,00036b3a,00036b4c	agent	等於色盤緩衝區長度：DX=0x300 是迴圈結束值，BX 是已寫入的 byte 數，每個 run 加 run 長度、每個字面 byte 加 1；比較是 16 bit 相等（CMP BX,DX／JZ），不是小於
+M:00036b27:R	array_elem	ESI 指向的 ANI 畫格 chunk 串流中 ESI 目前位置的 byte：RLE 命令 byte（高 2 bit 都是 1 時是 run 標頭、低 6 bit 為 run 長度，否則本身就是要寫入的字面 byte）	00036b27,00036b28,00036b2a,00036b2d,00036b30,00036b36,00036b4b	agent	LODSB 讀入 AL、ESI 加 1；AH 複製後以 AND/CMP 0xC0 判斷種類；run 時 AND AL,0x3F 取長度，字面時 0x36B4B 以 STOSB 原樣寫出
+I:00036b2a:1	named_const	RLE 命令 byte 的 run 標頭位元遮罩 0xC0（bit 7、bit 6）；src/ 寫成字面值 0xC0，沒有具名常數	00036b28,00036b2a,00036b2d,00036b30	agent	位元遮罩：AND 的運算元本身就是遮罩，取出命令 byte 的高 2 bit 供下一條 CMP 判斷
+I:00036b2d:1	named_const	RLE run 標頭的判斷值 0xC0（高 2 bit 都是 1）；src/ 寫成字面值 0xC0，沒有具名常數	00036b2a,00036b2d,00036b30	agent	遮罩後等於 0xC0 才是 run 標頭，不等時 JNZ 跳到 0x36B4B 當字面 byte；與 0x36B2A 的遮罩同值，意義是比較值
+I:00036b36:1	named_const	RLE run 標頭的長度欄遮罩 0x3F（低 6 bit）；src/ 寫成字面值 0x3F，沒有具名常數	00036b36,00036b38,00036b3a	agent	位元遮罩：AND AL,0x3F 取出 run 長度（0～0x3F），放進 CL（ECX 高位在 0x36B12 清 0）並加到 BX 的已寫入數
+M:00036b3d:R	array_elem	ESI 指向的 ANI 畫格 chunk 串流中 run 標頭之後的 1 byte：run 的填色值	00036b3d,00036b3e,00036b42,00036b47	agent	LODSB 讀入 AL、ESI 加 1，MOV AH,AL 組成兩個相同 byte 供 REP STOSW 與 REP STOSB 寫入
+I:00036b40:1	compiler_idiom	移位數 1：SHR ECX,1 把 run 長度換成 word 次數，最低位移入 CF 留給 0x36B45	00036b40,00036b42,00036b45,00036b47	agent	手寫組語以 REP STOSW 加 REP STOSB 寫 run 的編碼產物（長度 / 2 個 word，再補 CF 的 0 或 1 個 byte）；src/ 以 memset 的長度 run_len 表示，原始碼沒有對應的 1
+M:00036b42:W	block_range	0x52766（`data_fd2_animation_ani_decoder_src_buf`）所存位址指向的色盤緩衝區中 EDI 起連續 (cmd & 0x3F) / 2 個 word：run 的前段（偶數部分）	00036b18,00036b36,00036b38,00036b40,00036b42	agent	REP STOSW 寫 ECX 個相同 word，EDI 前進同數；整段填同一值，個別 byte 沒有各自意義；與 0x36B47 的 0 或 1 byte 合起來是 (cmd & 0x3F) byte 的 run；長度是命令 byte（M:00036b27:R）低 6 bit 的計算結果，不等於任何單一 key 的值，所以 range 無法以 len= 格式寫出而留空
+I:00036b45:1	compiler_idiom	RCL ECX,1 的移位數 1：REP STOSW 後 ECX 為 0，把 0x36B40 留在 CF 的 run 長度最低位轉回 ECX（0 或 1）	00036b40,00036b42,00036b45,00036b47	agent	REP STOSW 不改旗標，RCL 得到剩下的奇數 byte 數；手寫組語拆分 run 的編碼產物，src/ 沒有對應數值
+M:00036b47:W	block_range	色盤緩衝區中 0x36B42 寫完後 EDI 位置起 0 或 1 byte：run 長度為奇數時的最後 1 byte	00036b42,00036b45,00036b47	agent	REP STOSB 寫 ECX=run 長度最低位個 byte，是同一個 run 的尾端，個別 byte 沒有各自意義；長度是計算結果，range 留空
+M:00036b4b:W	array_elem	色盤緩衝區中 EDI 目前位置的 byte：命令 byte 高 2 bit 不全為 1 時原樣寫入的字面 byte	00036b30,00036b4b,00036b4c	agent	由 0x36B30 的 JNZ 跳來，AL 仍是 0x36B27 讀到的命令 byte；STOSB 寫 1 byte、EDI 加 1，BX 加 1

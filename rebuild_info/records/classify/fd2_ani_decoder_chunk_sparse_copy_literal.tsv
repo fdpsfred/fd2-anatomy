@@ -1,0 +1,10 @@
+key	class	target	basis	judge	note	range
+M:00036c56:R	array_elem	ESI 指向的 ANI 畫格 chunk 串流中 chunk 類型 byte 之後的 word：字面段記錄的筆數	00036c56,00036c60,00036c79,00036c7a	agent	LODSW 讀入 AX、ESI 加 2，MOVZX 到 EDX 當迴圈計數，每筆結束 DEC EDX／JNZ；計數在本體之後才檢查，值 0 不會跳過迴圈（DEC 後為 0xFFFFFFFF）
+M:00036c67:R	array_elem	字面段記錄的 +0 word（ESI 目前位置）：輸出區內的起始 byte 位移	00036c63,00036c65,00036c67,00036c69	agent	LODSW 讀入 AX（EAX 高 16 bit 在 0x36C63 清 0，之後只改 AX）、ESI 加 2，加到 EDI；EDI 每筆開始前都重設為輸出區起點（0x36C65、0x36C77），所以是從輸出區起點算的絕對位移
+M:00036c6b:R	array_elem	字面段記錄的 +2 byte：本段字面像素的 byte 長度	00036c5e,00036c6b,00036c6c,00036c6e	agent	LODSB 讀入 AL 後放進 CL（ECX 在 0x36C5E 清 0，每筆的 REP 結束後也是 0），作為 REP MOVSW／REP MOVSB 的總 byte 數
+I:00036c6e:1	compiler_idiom	移位數 1：SHR ECX,1 把本段長度換成 word 次數，最低位移入 CF 留給 0x36C73	00036c6e,00036c70,00036c73,00036c75	agent	手寫組語以 REP MOVSW 加 REP MOVSB 複製的編碼產物；src/ 以 memcpy 的長度 length 表示，原始碼沒有對應的 1
+M:00036c70:R	block_range	字面段記錄 +3 起的字面像素：ESI 起連續 長度 byte（REP MOVSW 讀前段 word，0x36C75 讀奇數尾端）	00036c6b,00036c6c,00036c6e,00036c70,00036c75	agent	整段複製，個別 byte 在這裡沒有各自意義；ESI 前進 長度 byte 後到下一筆記錄	len=M:00036c6b:R
+M:00036c70:W	block_range	0x52762（`data_fd2_animation_ani_decoder_dst_buf`）所存位址起的輸出區中 位移 起連續 長度 byte（REP MOVSW 寫前段 word，0x36C75 寫奇數尾端）	00036c58,00036c65,00036c69,00036c70,00036c75	agent	同一段複製的寫入端，原樣寫入串流的字面像素	len=M:00036c6b:R
+I:00036c73:1	compiler_idiom	RCL ECX,1 的移位數 1：REP MOVSW 後 ECX 為 0，把 0x36C6E 留在 CF 的長度最低位轉回 ECX（0 或 1）	00036c6e,00036c70,00036c73,00036c75	agent	REP MOVSW 不改旗標，RCL 得到剩下的奇數 byte 數；手寫組語拆分複製長度的編碼產物，src/ 沒有對應數值
+M:00036c75:R	block_range	本段字面像素的最後 0 或 1 byte（長度為奇數時的尾端）	00036c70,00036c73,00036c75	agent	REP MOVSB 讀 ECX=長度最低位個 byte，是 0x36C70 同一段複製的尾端；長度是計算結果，range 只寫在 0x36C70
+M:00036c75:W	block_range	輸出區中本段的最後 0 或 1 byte（長度為奇數時的尾端）	00036c70,00036c73,00036c75	agent	同一條 REP MOVSB 的寫入端，接在 0x36C70 寫完的位置；長度是計算結果，range 只寫在 0x36C70

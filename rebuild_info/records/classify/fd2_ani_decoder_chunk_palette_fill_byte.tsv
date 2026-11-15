@@ -1,0 +1,5 @@
+key	class	target	basis	judge	note	range
+M:00036ae7:R	array_elem	ESI 指向的 ANI 畫格 chunk 串流中 ESI 目前位置的 byte（chunk 類型 byte 之後的第 1 byte）：填入整個色盤緩衝區的值	00036ae7,00036ae8,00036aea,00036aed,00036af0	agent	LODSB 讀入 AL、ESI 加 1；複製到 AH 再經 BX 與 SHL EAX,0x10 組成 4 個相同 byte 的 EAX，供 0x36AFE 的 REP STOSD 寫入；ESI 由 fd2_ani_decoder_decode_frame_bytes 讀過 chunk 類型 byte 後傳入
+I:00036aed:1	compiler_idiom	移位數 0x10：把 AX 的兩個相同 byte 移到 EAX 高 16 bit，組成 4 byte 填色樣式	00036ae8,00036aea,00036aed,00036af0,00036afe	agent	手寫組語以 REP STOSD 一次寫 4 byte 時展開填色 byte 的編碼產物；src/ 以 memset 的填色值表示，原始碼沒有對應的 0x10
+I:00036af3:1	named_const	色盤緩衝區長度 0x300 byte（256 色 × 3 byte RGB）以 dword 計的次數 0xC0；src/ 寫成 memset 的長度字面值 768，沒有具名常數	00036af3,00036afe	agent	等於色盤緩衝區長度：ECX 是 REP STOSD 的次數，0xC0 × 4 = 0x300 byte；fd2_ani_decoder_set_target_buffer 的唯一呼叫者以 0x300 byte 配置這個緩衝區（見其紀錄的第 3 個參數）
+M:00036afe:W	block_range	0x52766（`data_fd2_animation_ani_decoder_src_buf`）所存位址指向的色盤緩衝區整段 0x300 byte，全部填入同一個 byte	00036af3,00036af8,00036afe	agent	REP STOSD 從 EDI=色盤緩衝區起寫 ECX=0xC0 個 dword，個別 byte 沒有各自意義；EDI 由 0x36AF8 讀全域取得	len=I:00036af3:1*4

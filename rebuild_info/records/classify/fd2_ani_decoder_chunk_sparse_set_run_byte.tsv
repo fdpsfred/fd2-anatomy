@@ -1,0 +1,9 @@
+key	class	target	basis	judge	note	range
+M:00036c2c:R	array_elem	ESI 指向的 ANI 畫格 chunk 串流中 chunk 類型 byte 之後的 word：填色段記錄的筆數	00036c2c,00036c36,00036c52,00036c53	agent	LODSW 讀入 AX、ESI 加 2，MOVZX 到 EDX 當迴圈計數，每筆結束 DEC EDX／JNZ；計數在本體之後才檢查，值 0 不會跳過迴圈（DEC 後為 0xFFFFFFFF）
+M:00036c3d:R	array_elem	填色段記錄的 +0 word（ESI 目前位置）：輸出區內的起始 byte 位移	00036c39,00036c3b,00036c3d,00036c3f	agent	LODSW 讀入 AX（EAX 高 16 bit 在 0x36C39 清 0，之後只改 AX）、ESI 加 2，加到 EDI；EDI 每筆開始前都重設為輸出區起點（0x36C3B、0x36C50），所以是從輸出區起點算的絕對位移
+M:00036c41:R	array_elem	填色段記錄的 +2 byte：本段的 byte 長度	00036c34,00036c41,00036c42,00036c47	agent	LODSB 讀入 AL 後放進 CL（ECX 在 0x36C34 清 0，每筆的 REP 結束後也是 0），作為 REP STOSW／REP STOSB 的總 byte 數
+M:00036c44:R	array_elem	填色段記錄的 +3 byte：本段的填色值	00036c44,00036c45,00036c49,00036c4e	agent	LODSB 讀入 AL，MOV AH,AL 組成兩個相同 byte 供 REP STOSW 與 REP STOSB 寫入
+I:00036c47:1	compiler_idiom	移位數 1：SHR ECX,1 把本段長度換成 word 次數，最低位移入 CF 留給 0x36C4C	00036c47,00036c49,00036c4c,00036c4e	agent	手寫組語以 REP STOSW 加 REP STOSB 填入的編碼產物；src/ 以 memset 的長度 length 表示，原始碼沒有對應的 1
+M:00036c49:W	block_range	0x52762（`data_fd2_animation_ani_decoder_dst_buf`）所存位址起的輸出區中 位移 起連續 長度 byte，全部填入同一個 byte（REP STOSW 寫前段 word，0x36C4E 寫奇數尾端）	00036c2e,00036c3b,00036c3f,00036c42,00036c47,00036c49,00036c4e	agent	整段填同一值，個別 byte 沒有各自意義；REP STOSW 寫 長度/2 個 word，與 0x36C4E 的 0 或 1 byte 合起來正好是記錄 +2 的長度	len=M:00036c41:R
+I:00036c4c:1	compiler_idiom	RCL ECX,1 的移位數 1：REP STOSW 後 ECX 為 0，把 0x36C47 留在 CF 的長度最低位轉回 ECX（0 或 1）	00036c47,00036c49,00036c4c,00036c4e	agent	REP STOSW 不改旗標，RCL 得到剩下的奇數 byte 數；手寫組語拆分填入長度的編碼產物，src/ 沒有對應數值
+M:00036c4e:W	block_range	輸出區中 0x36C49 寫完後 EDI 位置起 0 或 1 byte：長度為奇數時的最後 1 byte	00036c49,00036c4c,00036c4e	agent	REP STOSB 寫 ECX=長度最低位個 byte，是同一段填入的尾端，個別 byte 沒有各自意義；長度是計算結果，range 只寫在 0x36C49

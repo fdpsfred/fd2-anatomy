@@ -1,0 +1,5 @@
+key	class	target	basis	judge	note	range
+M:00036c13:R	array_elem	ESI 指向的 ANI 畫格 chunk 串流中 chunk 類型 byte 之後的 word：單點記錄的筆數	00036c13,00036c1b,00036c29	agent	LODSW 讀入 AX、ESI 加 2，MOVZX 到 ECX 當 LOOP 計數；LOOP 在本體之後才遞減與檢查，值 0 不會跳過迴圈（遞減後為 0xFFFFFFFF）
+M:00036c22:R	array_elem	單點記錄的 +0 word（ESI 目前位置）：輸出區內的 byte 位移	00036c1e,00036c20,00036c22,00036c24	agent	LODSW 讀入 AX（EAX 高 16 bit 在 0x36C1E 清 0）、ESI 加 2，加到 EDI；EDI 每筆開始前都重設為輸出區起點（0x36C20、0x36C27），所以是從輸出區起點算的絕對位移
+M:00036c26:R	array_elem	單點記錄的 +2 byte：要寫到該位移的像素值	00036c22,00036c26	agent	MOVSB 從 ESI 讀 1 byte 直接寫到 EDI，ESI 前進到下一筆記錄
+M:00036c26:W	array_elem	0x52762（`data_fd2_animation_ani_decoder_dst_buf`）所存位址起的輸出區第 位移 byte：單點像素	00036c15,00036c20,00036c24,00036c26	agent	EDI = 輸出區起點 + 記錄 +0 word 的位移，MOVSB 寫入 1 byte；每筆各寫一個位置
