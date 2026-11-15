@@ -1,0 +1,9 @@
+key	class	target	basis	judge	note	range
+I:0002546e:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字輸出時呼叫 fd2_portrait_blink_animation_step 的肖像眨眼旗標），值 1（真）	0002546e,000231df,000231e5	agent	9 次 PUSH 中最先推入（本體 8 次、0x231DF 共用尾段再推 1 次），呼叫時是入口 ESP +0x24 的第 9 個參數；依 fd2_display_dialog_scene 的紀錄是布林旗標。工作清單把它標成第 8 個參數，是因為沒有算進尾段 0x231DF 的 PUSH	
+I:00025470:0	named_const	對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	00025470,000231df,000231e5	agent	fd2_display_dialog_scene 第 8 個參數（每行文字的高度，換行位移 = 列距 × 行高 × 行數）；畫面幾何，與其他對話呼叫相同	
+I:00025472:0	named_const	對話文字的背景填色調色盤索引 0x4A；src/ 寫成字面值 0x4A，沒有具名常數	00025472,000231df,000231e5	agent	fd2_display_dialog_scene 第 7 個參數（字形背景的色盤索引，原樣傳給 fd2_blit_glyph_1bpp_with_outline 第 7 個參數）	
+I:00025474:0	named_const	對話文字字形陰影的調色盤索引 0x4C；src/ 寫成字面值 0x4C，沒有具名常數	00025474,000231df,000231e5	agent	fd2_display_dialog_scene 第 6 個參數（字形陰影的色盤索引）	
+I:00025476:0	named_const	對話文字字形本體的調色盤索引 0xCD；src/ 寫成字面值 0xCD，沒有具名常數	00025476,000231df,000231e5	agent	fd2_display_dialog_scene 第 5 個參數（字形本體的色盤索引）	
+I:0002547b:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0002547b,00025480,000231df,000231e5	agent	fd2_display_dialog_scene 第 4 個參數（輸出區的列距）；輸出目的是 VGA 畫面 0xA0000（0x25480），所以列距是畫面寬度	
+I:00025480:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	00025480,000231df,000231e5	agent	硬體位址：fd2_display_dialog_scene 第 3 個參數（起始輸出位址），文字直接畫到畫面記憶體	
+I:00025485:0	named_const	章節文字中的對話段落編號 7；src/ 寫成字面值 7，沒有具名常數	00025485,00025487,000231df,000231e5	agent	fd2_display_dialog_scene 第 2 個參數（頁編號，當章節文字資源開頭 int16 位移表的索引）；0x25487 JMP 到 fd2_chapter_04_end 的共用尾段，0x231DF 再推 [0x53A79]（`data_fd2_current_chapter_text_ptr`）當第 1 個參數；段落編號是劇情資料的識別碼	
