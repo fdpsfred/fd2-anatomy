@@ -1,0 +1,60 @@
+key	class	target	basis	judge	note	range
+S:000115c7:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：目標選取模式；0～3 是傳給 fd2_scan_chars_within_manhattan_range 的隊伍篩選值，4 只檢查範圍標記，5 確認鍵不成立，6 選傳送目的格	000115b6-000115c4,000115c7,000115d1,00011637,00011719,00011747,0001174c	agent	__CHK 以 RET 4 取走 PUSH 0x3c，四個 PUSH 與 SUB ESP,0x14 後 ESP 為入口 −0x24，[ESP+0x28] 即入口 +4；載入 EDI 後全程不變，與 6、5、4 比較，其餘值在 0x1174C 原樣當第 5 個參數（隊伍篩選）推給 fd2_scan_chars_within_manhattan_range	
+S:000115cb:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：候選目標數（參數 3 陣列的項數，0 表示沒有候選）；模式 6 時改為要傳送的單位在 `runtime_char` 陣列中的索引	000115cb,000115d1-000115da,000115ee,00011775,0001177a	agent	ESP 為入口 −0x24，[ESP+0x2c] 即入口 +8；載入 EBP；模式 6 時存到框架 −0x18 後 EBP 清 0；EBP 為 0 時跳過第一次平移與 Z／5 鍵的候選切換，非 0 時當候選索引的循環上限	
+I:000115d1:1	named_const	目標選取模式值 6（選傳送目的格）；src/ 寫成字面值 6，沒有具名常數	000115d1,000115d4,000115d6	agent	模式值：相等時把參數 2 改當單位索引存到框架 −0x18、候選數清 0；呼叫者 spellsel.c 在法術 0x17 選完被傳送者後以模式 6 呼叫	
+S:000115d6:W	local_var	框架 −0x18：模式 6 時要傳送的單位索引（參數 2 的複本）	000115d6	agent	ESP 為入口 −0x24，+0xC 得 −0x18；只在模式 6 寫入，也只在 0x11637 確認是模式 6 後的路徑讀回（0x11664、0x116A2、0x116C6）	
+S:000115e1:W	local_var	框架 −0x1C：曼哈頓掃描距離上限（`data_fd2_battle_anim_phase` 的值，大於 1 時減 1）	000115dc,000115e1	agent	ESP 為入口 −0x24，+8 得 −0x1C；讀 data_fd2_battle_anim_phase 後存入，0x115EA 視情況減 1，0x1174F 推給 fd2_scan_chars_within_manhattan_range 當第 3 個參數（距離上限）	
+I:000115e5:1	plain_value	比較值 1：`data_fd2_battle_anim_phase` 大於 1 才減 1	000115e5,000115e8,000115ea	agent	有號比較 JLE 跳過減法；是距離換算公式的界線（0、1 不變，2 以上減 1），不是單獨的 ID	
+S:000115ea:R	local_var	框架 −0x1C：曼哈頓掃描距離上限	000115ea	agent	ESP 為入口 −0x24，+8 得 −0x1C；DEC 的讀取部分	
+S:000115ea:W	local_var	框架 −0x1C：曼哈頓掃描距離上限（減 1 後）	000115ea	agent	ESP 為入口 −0x24，+8 得 −0x1C；DEC 的寫回部分	
+S:000115f6:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：候選目標陣列的位址，每項 1 byte，是 `runtime_char` 陣列索引	000115f6,000115fa,00011780,00011784	agent	ESP 為入口 −0x24，[ESP+0x30] 即入口 +0xC；只在候選數非 0 時讀，取第 0 項；模式 6 與候選數 0 的呼叫者傳 0 也不會被解參考	
+M:000115fa:R	array_elem	參數 3 指向的候選目標陣列第 0 項：第一個候選目標的 `runtime_char` 索引	000115f6,000115fa,000115fd	agent	EBX 是參數 3；MOVZX 讀 1 byte 後當 runtime_char 索引乘 0x50，並在 0x1161B 推給 fd2_pan_cursor_to_char	
+I:000115ff:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 2 得 idx×4	000115fd-00011604	agent	EAX = idx<<2，加 idx 得 idx×5，再 SHL 4 成為 idx×0x50	
+I:00011604:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 4 把 idx×5 變成 idx×0x50	00011602,00011604,0001160d	agent	結果加上 data_fd2_battle_runtime_char_array_ptr 得元素位址	
+M:0001160d:R	struct_field	`runtime_char` +0x07（uint8，`portrait_id`），元素為目前候選目標	00011607,0001160d,00011612	agent	EDX 是陣列基底，EAX = idx×0x50，+0x7 即 `portrait_id`；與 0x79 比較	
+I:00011612:1	named_const	`runtime_char` +0x07 `portrait_id` 的值 0x79：不平移游標的特殊編號（src/ 寫成字面值 0x79，沒有具名常數）	0001160d,00011612,00011615,0001161b,0001161c	agent	相等時直接等待按鍵，否則呼叫 fd2_pan_cursor_to_char 把游標移到該候選目標；與 fd2_render_terrain_info_hud_panel 等處排除的 0x79 是同一個值	
+I:00011629:1	named_const	INT 16h 掃描碼 0x39（空白鍵）	000117a9,00011629,0001162c	agent	遊戲按鍵：與 0x1C 同樣是確認；值來自 fd2_wait_for_input_v2 的回傳值（0x117A9）	
+I:0001162e:1	named_const	INT 16h 掃描碼 0x1C（Enter）	0001162e,00011631	agent	遊戲按鍵：確認；fd2_wait_for_input_v2 也把 0xE0、0x52 改成 0x1C	
+I:00011637:1	named_const	目標選取模式值 6（選傳送目的格）	00011637,0001163a	agent	確認鍵時再次以參數 1 判斷；模式 6 走 0x11640 起的佔位與地形檢查，其餘到 0x11719	
+I:00011640:1	flag_value	旗標 0（假）：游標格上還沒找到其他存活單位	00011640	agent	寫入框架 −0x14 的 byte 旗標，迴圈中找到就改成 1	
+S:00011640:W	local_var	框架 −0x14（byte）：游標格上有其他存活單位的旗標	00011640	agent	ESP 為入口 −0x24，+0x10 得 −0x14；清 0	
+I:00011654:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 2 得 i×4	00011652,00011654,00011657	agent	迴圈索引 EBX 乘 4，下一條 LEA 加回 EBX 得 i×5	
+D:00011657:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：LEA EDX,[EBX+EAX*1] 把 i 與 i×4 相加得 i×5	00011657,0001165a	agent	倍率 1、位移 0 的 LEA 做加法，結果再 SHL 4 成為 i×0x50	
+I:0001165a:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 4 把 i×5 變成 i×0x50	0001165a-00011662	agent	EDX 加上陣列基底得第 i 個元素位址放 EAX	
+S:00011664:R	local_var	框架 −0x18：要傳送的單位索引	00011664,00011668	agent	ESP 為入口 −0x24，+0xC 得 −0x18；迴圈索引等於它時跳過（不把被傳送者自己算成佔位者）	
+M:0001166a:R	struct_field	`runtime_char` +0x00（uint8，`pos_x`），元素為迴圈索引 EBX 所指的單位	0001165d-00011662,0001166a,0001166d	agent	EAX 是元素位址，讀 +0 與 data_fd2_battle_cursor_world_x 比較	
+M:00011675:R	struct_field	`runtime_char` +0x01（uint8，`pos_y`），元素為迴圈索引 EBX 所指的單位	00011675,00011679	agent	同一個元素位址 EAX，讀 +1 與 data_fd2_battle_cursor_world_y 比較	
+I:0001168e:1	flag_value	旗標 1（真）：游標格上有其他存活單位	00011681-0001168e	agent	座標相同而且 fd2_check_char_is_dead 回 0（未死亡）時寫入	
+S:0001168e:W	local_var	框架 −0x14（byte）：游標格上有其他存活單位的旗標	0001168e	agent	ESP 為入口 −0x24（ADD ESP,4 後），+0x10 得 −0x14；寫 1 後繼續迴圈	
+S:00011695:R	local_var	框架 −0x14（byte）：游標格上有其他存活單位的旗標	00011695,0001169a,0001169c	agent	ESP 為入口 −0x24，+0x10 得 −0x14；非 0 時回到等待按鍵（不能傳送到有人的格）	
+S:000116a2:R	local_var	框架 −0x18：要傳送的單位索引	000116a2,000116a6	agent	ESP 為入口 −0x24，+0xC 得 −0x18；乘 0x50 取該單位的 `job_id` 與 `portrait_id`	
+I:000116a8:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 2 得 idx×4	000116a6-000116ab	agent	加 idx 得 idx×5，再 SHL 4	
+I:000116ad:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 4 把 idx×5 變成 idx×0x50	000116ab,000116ad,000116b6	agent	以 [EDX+EAX*1+off] 加上陣列基底	
+M:000116b6:R	struct_field	`runtime_char` +0x20（uint8，`job_id`），元素為要傳送的單位	000116b0,000116b6,000116d8,000116db	agent	讀到 BL 當移動消耗表的職業編號，之後可能被 1 或 0x13 覆蓋，再推給 fd2_get_movement_cost_table_for_job	
+M:000116ba:R	struct_field	`runtime_char` +0x07（uint8，`portrait_id`），元素為要傳送的單位	000116ba,000116bf	agent	同一個元素，讀 +0x7 與 0x1C 比較	
+I:000116bf:1	named_const	`runtime_char` +0x07 `portrait_id` 的值 0x1C（src/ 寫成字面值 0x1c，沒有具名常數）	000116ba,000116bf,000116c2,000116c4	agent	相等時把移動消耗表的職業編號改成 1；與 fd2_check_char_status_immunity 0x1F1A7 比較的 0x1C 是同一個值	
+I:000116c4:1	named_const	職業編號 1（劍士）：改用它的移動消耗列；src/ 寫成字面值 1，沒有具名常數	000116c4,000116d8,000116db,000116dc	agent	依 fd2_get_movement_cost_table_for_job 紀錄第 1 個參數是職業編號；`portrait_id` 為 0x1C 時採用，但下一步 fd2_check_char_status_immunity 回非 0 時仍會被 0x13 覆蓋	
+S:000116c6:R	local_var	框架 −0x18：要傳送的單位索引	000116c6,000116ca	agent	ESP 為入口 −0x24，PUSH 以推入前的 ESP 計算位址，+0xC 得 −0x18；以第 1 個參數（runtime_char 索引）傳給 fd2_check_char_status_immunity	
+I:000116d6:1	named_const	職業編號 0x13（龍騎士，assets/proper_nouns.md 識別字 DRAGON_KNIGHT）：改用它的移動消耗列；src/ 寫成字面值 0x13，沒有具名常數	000116ca-000116dc	agent	fd2_check_char_status_immunity 回傳非 0 時 BL 改成 0x13，再以第 1 個參數傳給 fd2_get_movement_cost_table_for_job	
+S:000116fd:R	local_array_elem	框架 −0x24 起 8 byte 圖塊資訊區塊的 +5 byte：圖塊屬性項 +1 byte（地形類別）	000116e6,000116e8,000116f5,000116fa,000116fd,00011702	agent	0x116E6 MOV EAX,ESP 時 ESP 為入口 −0x24，以第 3 個參數傳給 fd2_read_tile_attribute_at_pos；ADD ESP,0xc 後 ESP 回到入口 −0x24，+5 得 −0x1F；依 callee 紀錄 +5 是游標格圖塊屬性項 +1 byte，這裡當移動消耗列的索引	
+M:00011702:R	array_elem	fd2_get_movement_cost_table_for_job 回傳的移動消耗列（`data_fd2_battle_movement_cost_table` 的一列，每個地形類別 1 byte）第「地形類別」項	000116dc,000116e1,000116fd,00011702,00011706	agent	EBX 是 callee 回傳的列位址，EAX 是圖塊資訊區塊 +5；讀出的消耗值與 0x14 比較	
+I:00011706:1	named_const	移動消耗值 0x14（20，不可進入）；src/ 寫成字面值 0x14，沒有具名常數	00011702,00011706,00011709	agent	`data_fd2_battle_movement_cost_table` 中不能進入的地形填 20；相等時回到等待按鍵，否則落到 0x1170F 回傳 1；0x11769 的 JMP 也接到 0x11709，以 fd2_scan_chars_within_manhattan_range 回傳值的 TEST 結果判斷	
+I:0001170f:1	named_const	回傳碼 1：已確認目標（游標停在選定的格）；src/ 寫成字面值 1	0001170f,00011714	agent	經 0x1951B 共用尾段（ADD ESP,0x14、四個 POP、RET）返回；另一個回傳值是 −1（取消），呼叫者以是否等於 −1 判斷，所以是狀態碼而不是布林	
+I:00011719:1	named_const	目標選取模式值 5（沒有目標可選，確認鍵不成立）	00011719,0001171c	agent	相等時直接回到等待按鍵；spellsel.c 在單體法術沒有目標時傳 5	
+M:0001173a:R	array_elem	`data_fd2_battle_tile_map_ptr` 指向的 tile map 格陣列（4 byte header 後每格 4 byte）中游標格的 +3 byte：移動範圍標記（0xFF 為沒有標記）	00011722-0001173a,0001173f	agent	EAX = cursor_y×data_fd2_battle_map_width_tiles + cursor_x，[EBX+EAX*4+7] = 表起點 + 4 header + 格×4 + 3	
+I:0001173f:1	named_const	tile map 格 +3 byte 的哨兵值 0xFF（沒有移動範圍標記）；src/ 寫成字面值 0xff，沒有具名常數	0001173a,0001173f,00011745	agent	哨兵值：游標格不在標記範圍內時回到等待按鍵；與 fd2_battle_reset_tile_transient_state 寫入的 0xFF 意義相同	
+I:00011747:1	named_const	目標選取模式值 4（只要求游標格在範圍內）	00011747,0001174a	agent	相等時跳到 0x1170F 回傳 1，不做角色掃描	
+I:0001174d:0	plain_value	空指標 0：不輸出符合的角色索引、只計數	0001174d,0001175f	agent	fd2_scan_chars_within_manhattan_range 的第 4 個參數（輸出緩衝區指標），依 callee 紀錄為 0 時只計數	
+S:0001174f:R	local_var	框架 −0x1C：曼哈頓掃描距離上限	0001174c,0001174d,0001174f,0001175f	agent	兩個 PUSH 後 ESP 為入口 −0x2C，+0x10 得 −0x1C；以第 3 個參數（距離上限）傳給 fd2_scan_chars_within_manhattan_range	
+I:0001176b:1	named_const	INT 16h 掃描碼 0x2C（Z 鍵）	0001176b,0001176e	agent	遊戲按鍵：與 0x4C 同樣切到下一個候選目標（候選數非 0 時）	
+I:00011770:1	named_const	INT 16h 掃描碼 0x4C（數字鍵盤 5）	00011770,00011773,00011775	agent	遊戲按鍵：切到下一個候選目標；候選數 0 時落到方向鍵判斷	
+S:00011780:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：候選目標陣列的位址	00011780,00011784	agent	ESP 為入口 −0x24，[ESP+0x30] 即入口 +0xC	
+M:00011784:R	array_elem	參數 3 指向的候選目標陣列第 ESI 項：下一個候選目標的 `runtime_char` 索引	00011779-00011788	agent	ESI 是候選索引，先加 1，等於候選數時 XOR ESI,EBP 歸 0（循環）；讀出的 byte 放 EBX 後跳回 0x115FD 做 `portrait_id` 檢查與平移	
+I:0001178d:1	named_const	INT 16h 掃描碼 0x48（↑）	0001178d,00011790,00011792	agent	遊戲按鍵：呼叫 fd2_cursor_move_up	
+I:00011797:0	plain_value	播放次數 1	00011797,000117a1	agent	fd2_play_sfx_with_handle 的第 3 個參數，依 callee 紀錄是播放次數	
+I:00011799:0	named_const	音效索引 0（`data_fd2_audio_fdother_sfx_bank_buf_ptr` 音效庫中的游標移動音效）	00011799,0001179b,000117a1	agent	fd2_play_sfx_with_handle 的第 2 個參數，依 callee 紀錄是音效索引；方向鍵四條路徑都接到 0x11797 播放	
+I:000117b0:1	named_const	INT 16h 掃描碼 0x01（Esc）	000117a9-000117b3	agent	遊戲按鍵：取消；fd2_wait_for_input_v2 也把 0x53 改成 0x01；相等時回傳 −1	
+I:000117b9:1	named_const	回傳碼 −1（0xFFFFFFFF）：取消；src/ 寫成字面值 -1	000117b9,000117be	agent	哨兵值：呼叫者以等於 −1 判斷取消；經 0x1951B 共用尾段返回	
+I:000117c3:1	named_const	INT 16h 掃描碼 0x50（↓）	000117c3,000117c6,000117c8	agent	遊戲按鍵：呼叫 fd2_cursor_move_down	
+I:000117cf:1	named_const	INT 16h 掃描碼 0x4B（←）	000117cf,000117d2,000117d4	agent	遊戲按鍵：呼叫 fd2_cursor_move_left	
+I:000117db:1	named_const	INT 16h 掃描碼 0x4D（→）	000117db,000117de,000117e0	agent	遊戲按鍵：呼叫 fd2_cursor_move_right；都不符合時回到等待按鍵	
