@@ -1,0 +1,51 @@
+key	class	target	basis	judge	note	range
+I:00025ed6:1	named_const	0 起算的章節索引 0（第 1 章，新遊戲的起始章）；src/ 寫成字面值 0，沒有具名常數	00025ed6,00025f0b,00025f10,00025f19,00025f1e	agent	遊戲 ID：選單結果 0（新遊戲）分支直接寫入 `data_fd2_chapter_current_chapter_id`（0x53C03），隨後以它索引 0x51D71 的章節初始化表與 0x51E63 的每章 BGM 表
+I:00025ee0:0	named_const	FDOTHER.DAT 資源編號 0（調色盤）；src/ 寫成字面值 0，沒有具名常數	00025ee0,00025ee2,00025ee8,00025eed,00025ef5	agent	遊戲 ID：最先推入，成為 fd2_load_dat_resource 的第 3 個參數（資源編號）；第 1 個參數 0x51A4D 是 FDOTHER.DAT 檔名，第 2 個參數是 `data_fd2_vga_palette_data_ptr`（0x53A65）的舊值，回傳寫回同一全域
+I:00025efa:1	plain_value	`data_fd2_shared_menu_party_member_count`（0x53BFB）歸 0：新遊戲開始時名冊人數為 0	00025efa	agent	0 的初始化，src/ 以字面值寫出；之後由章節初始化加入角色
+I:00025f04:1	flag_value	`data_fd2_ui_play_active_flag`（0x51AAC）的假值 0	00025f04,00025f10,00025f2e	agent	呼叫章節初始化與設定 BGM 前關閉，0x25F2E 再設回 1
+M:00025f10:R	array_elem	`data_fd2_chapter_init_handler_table`（0x51D71 起，每章 4 byte 函式指標）第 `data_fd2_chapter_current_chapter_id` 項：章節初始化函式	00025ed6,00025f0b,00025f10	agent	EAX 是 0x25ED6 剛寫入的章節索引 0，以 ×4 索引後間接呼叫，所以這裡實際只會呼叫 0x51D71 的 fd2_chapter_01_init；依候選的紀錄章節初始化函式都不讀參數（EAX 不被使用）、沒有回傳值的用途。工作清單候選中 0x51D71 之前的法術處理表與 0x51DE9 之後的章節結束表不可能由這裡呼叫
+I:00025f17:0	named_const	fd2_set_bgm_track_with_fade 第 2 個參數：AIL 樂曲播放次數 0（無限循環）；src/ 寫成字面值 0，沒有具名常數	00025f17,00025f26,00025f2b	agent	先推入，0x25F26 CALL 時位於入口 +8，0x25F2B ADD ESP,0x8 清除；依 callee 紀錄原樣傳給 AIL_set_sequence_loop_count，AIL 的迴圈次數 0 表示無限循環，是哨兵值
+M:00025f1e:R	array_elem	`data_fd2_audio_per_chapter_player_turn_bgm_track`（0x51E63，每章 1 byte）第 `data_fd2_chapter_current_chapter_id` 項：本章我方回合的 BGM 樂曲編號	00025f19,00025f1e,00025f25,00025f26	agent	EAX 是章節索引（這條路徑為 0）；零延伸後推入，成為 fd2_set_bgm_track_with_fade 的第 1 個參數（樂曲編號）
+I:00025f2e:1	flag_value	`data_fd2_ui_play_active_flag`（0x51AAC）的真值 1	00025f2e	agent	章節初始化與 BGM 設定完成後重新開啟
+I:00025f3f:1	named_const	主選單選取結果 1（從存檔 slot 選擇畫面讀取存檔）；src/ 寫成字面值 1，沒有具名常數	00025ec8,00025ecd,00025ecf,00025f3f,00025f42	agent	列舉值：EAX 是 fd2_title_attract_and_main_menu 的回傳值（依其紀錄為選取的項目索引），0 已在 0x25ECD 以 TEST 分出新遊戲；等於 1 時往下走存檔 slot 選擇，其他值 JNZ 到 0x26124 呼叫 fd2_load_save_and_init_engine
+I:00025f48:0	named_const	FDOTHER.DAT 資源編號 0xD（存檔畫面用的選單精靈圖集）；src/ 寫成字面值 0xD，沒有具名常數	00025f48,00025f4a,00025f50,00025f55,00025f5d	agent	遊戲 ID：最先推入，成為 fd2_load_dat_resource 的第 3 個參數；第 2 個參數是 `data_fd2_ui_menu_screen_sprite_atlas_buf_ptr`（0x54147）的舊值，回傳寫回同一全域，0x260C7 釋放
+I:00025f67:0	named_const	FDOTHER.DAT 資源編號 0（調色盤）；src/ 寫成字面值 0，沒有具名常數	00025f67,00025f69,00025f6f,00025f74,00025f7c	agent	遊戲 ID：最先推入，成為 fd2_load_dat_resource 的第 3 個參數；第 2 個參數與回傳的寫回位置都是 `data_fd2_vga_palette_data_ptr`（0x53A65）
+I:00025f81:0	named_const	320×200 一個畫面緩衝區的 byte 數 0xFA00（mode 13h 畫面大小）；src/ 寫成字面值 64000，沒有具名常數	00025f81,00025f8d,00025f92	agent	最先推入，成為 memset（0x375C0）的第 3 個參數（長度），清除整個 VGA 畫面；等於畫面緩衝區長度
+I:00025f86:0	plain_value	memset 的填入值 0（色盤索引 0）	00025f86,00025f8d	agent	第 2 個參數：把畫面清成索引 0 的顏色；0 的初始化
+I:00025f88:0	named_const	mode 13h VGA 顯示記憶體位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	00025f88,00025f8d	agent	硬體位址：最後推入，成為 memset 的第 1 個參數（目的）
+I:00025f95:0	plain_value	fd2_set_vga_palette_range 第 3 個參數：亮度減量 0（原色）	00025f95,00025f9e,00025fa3	agent	最先推入，0x25F9E CALL 時位於入口 +0xC；依 callee 紀錄是從基底調色盤每個分量減去的量，0 表示以剛載入的調色盤原色寫入，恢復 fd2_play_palette_fade_to_black 淡出後的色盤
+I:00025f97:0	named_const	色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面值 0xFF，沒有具名常數	00025f97,00025f9e	agent	第 2 個參數，依 callee 紀錄是最後一個要寫入的色盤索引（包含）；與第 1 個參數 0 合起來寫整個色盤
+I:00025f9c:0	plain_value	色盤第一個索引 0	00025f9c,00025f9e	agent	最後推入，成為 fd2_set_vga_palette_range 的第 1 個參數（迴圈起點）；從索引 0 寫整個色盤
+I:00025fa6:0	named_const	FD2.SAV 存檔的 byte 數 0x59CB（含尾端 4 byte 檢查碼）；src/ 寫成字面值 0x59CB，沒有具名常數	00025fa6,00025fab,00025fb0,00025fb5	agent	malloc（0x36D16）的唯一參數；回傳的存檔緩衝區同時存在 EBX 與 EDI
+I:00025fd0:0	named_const	FD2.SAV 存檔的 byte 數 0x59CB；src/ 寫成字面值 0x59CB，沒有具名常數	00025fcf,00025fd0,00025fd5,00025fd7,00025fd8	agent	fread（0x37072）的第 3 個參數（元素個數，元素大小是 0x25FD5 推入的 1）：讀整個存檔到 EBX 的緩衝區；第 4 個參數是 0x25FCF 推入的檔案指標 ESI
+I:00025fd5:0	plain_value	fread 的元素大小 1（以 byte 為單位讀取）	00025fd5,00025fd8	agent	fread 第 2 個參數；長度全部放在第 3 個參數的元素個數
+I:00025fe0:0	named_const	FD2.SAV 存檔的 byte 數 0x59CB；src/ 寫成字面值 0x59CB，沒有具名常數	00025fe0,00025fe5,00025fe6,00025feb	agent	fd2_save_crypt_buffer 的第 2 個參數（處理 byte 數），第 1 個參數是 EBX 的存檔緩衝區；依 callee 紀錄就地解密整個緩衝區
+I:00025ff9:0	named_const	FD2.SAV 存檔的 byte 數 0x59CB；src/ 寫成字面值 0x59CB，沒有具名常數	00025fcd,00025ff9,00026004,00026009	agent	fopen 回傳 0（沒有 FD2.SAV）的路徑：最先推入，成為 memset 的第 3 個參數（長度），填滿整個存檔緩衝區
+I:00025ffe:0	named_const	空存檔 slot 的哨兵值 0xFF（以 memset 填滿整個存檔緩衝區）；src/ 寫成字面值 0xFF，沒有具名常數	00025ffe,00026003,00026004	agent	memset 第 2 個參數；每個 slot 紀錄 +0xA00 的章節 ID 因此是 0xFF，fd2_render_save_slot_grid 顯示為空 slot，本函式 0x2609D 也以 0xFF 判斷空 slot
+I:0002600c:1	plain_value	`data_fd2_ui_menu_cursor_idx`（0x53C57）歸 0：slot 選擇游標從第 0 個 slot 開始	0002600c,00026019,0002602c	agent	0 的初始化；依 fd2_save_slot_selector_ui 紀錄選定的 slot 留在這個全域，本函式在 0x2602C 讀回來計算 slot 紀錄位址；位於重選迴圈 0x26016 之前，只初始化一次
+I:00026016:0	flag_value	fd2_save_slot_selector_ui 第 2 個參數：讀鍵方式旗標的假值 0（直接以 INT 16h 讀鍵）	00026016,00026018,00026019,0002601e	agent	先推入，0x26019 CALL 時位於入口 +8；依 callee 紀錄 0 時本身以 int386 呼叫 INT 16h 讀鍵，非 0 時改呼叫 fd2_wait_for_input_dialog_with_blink；第 1 個參數是 EDI 的存檔緩衝區
+I:00026023:1	named_const	fd2_save_slot_selector_ui 的回傳值哨兵 −1（以 Esc 取消）；src/ 寫成字面值 −1，沒有具名常數	00026021,00026023,00026026	agent	哨兵值：依 callee 紀錄回傳 1 為確定、−1 為取消；等於 −1 時跳過 slot 讀取直接到 0x260AB，回傳值留在 ESI
+I:00026033:1	stride_part	slot 索引 ×0xA28 的一部分：SHL 2 後加原值得 ×5	0002602c-00026036	agent	EAX=EBX=`data_fd2_ui_menu_cursor_idx`，SHL 2 + 原值 = ×5
+I:00026038:1	stride_part	slot 索引 ×0xA28 的一部分：×5 之後 SHL 3 得 ×0x28	00026038,0002603b	agent	×0x28 的結果另存 EAX
+I:0002603d:1	stride_part	slot 索引 ×0xA28 的一部分：×0x28 之後 SHL 6 得 ×0xA00	0002603d,00026040	agent	×0xA00 + ×0x28 = ×0xA28（每筆存檔 slot 紀錄的長度）
+D:00026042:1	field_offset	存檔緩衝區中存檔 slot 區的起始位移 0x312B	00026042,00026048	agent	EDI 是 malloc 的存檔緩衝區；EBX = EDI + 0x312B + slot 索引 ×0xA28 是選定 slot 紀錄的起點，前面 0x312B byte 是目前狀態的序列化區
+I:0002604a:0	named_const	名冊區塊的 byte 數 0xA00（0x20 筆 × `RUNTIME_CHAR_SIZE`）；src/ 寫成字面值 0xA00，沒有具名常數	0002604a,0002604f,00026050,00026056	agent	memmove（0x373C4）的第 3 個參數：把 slot 紀錄 +0 起的名冊複製到 0x53BF7（`data_fd2_shared_menu_party_roster_buffer_ptr`）指向的名冊緩衝區；等於名冊緩衝區長度（main 在 0x25D54 以 malloc(0xA00) 配置）
+I:0002605e:1	field_offset	存檔 slot 紀錄中純量欄位區的起始位移 0xA00（緊接 0xA00 byte 的名冊區塊之後）	0002605e,00026064	agent	EBX 在 memmove 前後不變（callee 保存 EBX），加 0xA00 後以 [EBX+k] 讀 slot 紀錄 +0xA00～+0xA09
+M:00026064:R	struct_field	存檔 slot 紀錄（每筆 0xA28 byte）+0xA00 的 u8：該 slot 存的章節 ID，0xFF 表示空 slot	00026042,0002605e,00026064,00026067	agent	零延伸後寫入 `data_fd2_chapter_current_chapter_id`（0x53C03），0x2609D 與 0xFF 比較
+M:0002606c:R	struct_field	存檔 slot 紀錄 +0xA01 的 u8：隊伍成員數	0002606c,00026070	agent	零延伸後寫入 `data_fd2_shared_menu_party_member_count`（0x53BFB）
+M:00026075:R	struct_field	存檔 slot 紀錄 +0xA02 的 u32：隊伍持有金錢	00026075,00026078	agent	寫入 `data_fd2_shared_party_total_gold`（0x53BF3）
+M:0002607d:R	struct_field	存檔 slot 紀錄 +0xA06 的 u8：地形資訊 HUD 的使用者開關	0002607d,00026080	agent	寫入 `data_fd2_ui_terrain_hud_user_enabled`（0x51AAB）
+M:00026085:R	struct_field	存檔 slot 紀錄 +0xA07 的 u8：遊戲速度旗標	00026085,00026088	agent	寫入 `data_fd2_ui_game_speed_flag`（0x53AF9）
+M:0002608d:R	struct_field	存檔 slot 紀錄 +0xA08 的 u8：背景音樂開關	0002608d,00026090	agent	寫入 `data_fd2_audio_bgm_enabled_flag`（0x51E61）
+M:00026095:R	struct_field	存檔 slot 紀錄 +0xA09 的 u8：音效開關	00026095,00026098	agent	寫入 `data_fd2_audio_sfx_enabled_flag`（0x51E62）
+I:0002609d:1	named_const	空存檔 slot 的章節 ID 哨兵 0xFF；src/ 寫成字面值 0xFF，沒有具名常數	0002609d,000260a7,000260a9,000260b2	agent	哨兵值：剛從 slot +0xA00 載入的 `data_fd2_chapter_current_chapter_id` 等於 0xFF 時把 ESI 清 0，0x260B2 因此跳回 0x26016 重新選 slot；與 0x25FFE 的填入值相同
+I:000260cf:1	plain_value	`data_fd2_ui_menu_screen_sprite_atlas_buf_ptr`（0x54147）歸 0：free 後清成空指標	000260c1,000260c7,000260cf	agent	0 的初始化；下次 fd2_load_dat_resource 以它為第 2 個參數時，依 callee 紀錄 0 不釋放
+I:000260d9:1	named_const	fd2_save_slot_selector_ui 的回傳值 1（以 Enter／空白鍵確定）；src/ 寫成字面值 1，沒有具名常數	00026021,000260d9,000260dc	agent	列舉值：ESI 是 slot 選擇的結果（離開重選迴圈時非 0，只會是 1 或 −1）；不等於 1（取消）時跳到 0x26119，以 −1 回傳
+I:000260de:1	flag_value	`data_fd2_ui_play_active_flag`（0x51AAC）的假值 0	000260de,00026112	agent	呼叫 fd2_chapter_transition_menu 與章節初始化前關閉，0x26112 再設回 1
+M:000260f5:R	array_elem	`data_fd2_chapter_init_handler_table`（0x51D71 起，每章 4 byte 函式指標）第 `data_fd2_chapter_current_chapter_id` 項：章節初始化函式	00026064,00026067,000260f0,000260f5	agent	EAX 是 0x26067 從 slot 紀錄 +0xA00 載入的章節 ID（0xFF 已在 0x2609D 排除，其餘值沒有範圍檢查），以 ×4 索引後間接呼叫；只在 fd2_chapter_transition_menu 回傳 0 時走到；依候選紀錄章節初始化函式都不讀參數、沒有回傳值的用途。工作清單候選中 0x51D71 之前的法術處理表只有負的索引才會選到，章節 ID 是零延伸的 byte，不可能；0x51DE9 之後的章節結束表只有存檔 slot 的章節 ID 不小於 0x1E 時才會選到
+M:00026102:R	array_elem	`data_fd2_audio_per_chapter_player_turn_bgm_track`（0x51E63，每章 1 byte）第 `data_fd2_chapter_current_chapter_id` 項：本章我方回合的 BGM 樂曲編號	000260fc,000260fd,00026102,00026109,0002610a	agent	零延伸後推入，成為 fd2_set_bgm_track_with_fade 的第 1 個參數；第 2 個參數是 0x260FC 推入的 ESI，這時 ESI 是 fd2_chapter_transition_menu 的回傳值 0（0x260EC TEST 後才走到），即播放次數 0（無限循環）
+I:00026112:1	flag_value	`data_fd2_ui_play_active_flag`（0x51AAC）的真值 1	000260ee,00026112	agent	章節轉換選單（與章節初始化）結束後重新開啟；fd2_chapter_transition_menu 回傳非 0 時也直接跳到這裡
+I:00026124:0	plain_value	fd2_set_bgm_track_with_fade 第 2 個參數：樂曲的播放次數 0（樂曲編號是 −1，停止時不使用）	00026124,00026128,0002612d	agent	先推入，0x26128 CALL 時位於入口 +8；依 callee 紀錄樂曲編號 −1 時以淡出停止後返回，播放次數只在開始播放時傳給 AIL_set_sequence_loop_count，這裡沒有作用
+I:00026126:0	named_const	樂曲編號哨兵值 −1（以淡出停止 BGM）；src/ 寫成字面值 0xFFFFFFFF，沒有具名常數	00026126,00026128	agent	fd2_set_bgm_track_with_fade 第 1 個參數（入口 +4），依 callee 紀錄 −1 表示以 4000 毫秒淡出停止；主選單結果不是 0 也不是 1 的路徑，之後呼叫 fd2_load_save_and_init_engine
+I:00026135:0	named_const	fd2_set_bgm_track_with_fade 第 2 個參數：AIL 樂曲播放次數 0（無限循環）；src/ 寫成字面值 0，沒有具名常數	00026135,00026144,00026149	agent	先推入，0x26144 CALL 時位於入口 +8；依 callee 紀錄原樣傳給 AIL_set_sequence_loop_count，0 表示無限循環
+M:0002613c:R	array_elem	`data_fd2_audio_per_chapter_player_turn_bgm_track`（0x51E63，每章 1 byte）第 `data_fd2_chapter_current_chapter_id` 項：本章我方回合的 BGM 樂曲編號	00026130,00026137,0002613c,00026143,00026144	agent	EAX 是 fd2_load_save_and_init_engine 從 FD2.SAV 恢復後的章節 ID；零延伸後推入，成為 fd2_set_bgm_track_with_fade 的第 1 個參數
