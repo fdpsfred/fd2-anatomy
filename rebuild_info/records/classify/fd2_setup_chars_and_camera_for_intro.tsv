@@ -1,0 +1,38 @@
+key	class	target	basis	judge	note	range
+S:000233d4:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：每角色 X 座標 byte 陣列的基底位址	000233d0-000233d3,000233d4,00023407	agent	序言 PUSH EBX、ESI、EDI、EBP 後 ESP 為入口 −0x10，[ESP+0x14] 即入口 +4；存進 EDI，迴圈中以 [EDX+EDI] 依角色索引讀 X 座標
+S:000233d8:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：每角色 Y 座標 byte 陣列的基底位址	000233d8,0002340c	agent	[ESP+0x18] 即入口 +8；存進 EBP，迴圈中以 [EDX+EBP] 依角色索引讀 Y 座標
+S:000233dc:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：要擺放的 `runtime_char` 索引範圍終點（含）	000233dc,000233f1,000233f3	agent	[ESP+0x24] 即入口 +0x14；存進 ESI，CMP EDX,ESI 後 JG（有號）在索引大於它時離開迴圈
+S:000233ea:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：要擺放的 `runtime_char` 索引範圍起點	000233ea,000233ee,000233f0,000233f1	agent	[ESP+0x20] 即入口 +0x10（兩次 CALL 不改變 ESP）；作為迴圈索引 EDX 的初值，每輪 INC EDX
+I:000233f7:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL EAX,2 得 idx*4	000233f5,000233f7,000233fa,000233fd	agent	idx*4 與 idx 相加得 idx*5，再 SHL 4 成為 idx*0x50，加到 `data_fd2_battle_runtime_char_array_ptr` 上
+D:000233fa:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：LEA EBX,[EDX+EAX*1] 把 idx 與 idx*4 相加得 idx*5	000233fa,000233fd	agent	倍率 1、位移 0 的 LEA 做加法，結果再 SHL 4 成為 idx*0x50
+I:000233fd:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL EBX,4 把 idx*5 乘 16 得 idx*0x50	000233fd,00023400,00023405	agent	結果加上 [0x53A45] 的陣列基底得第 idx 個 `runtime_char` 的位址
+M:00023407:R	array_elem	第 1 個參數指向的 byte 陣列的第 idx 元素（idx 為迴圈中的角色索引）：該角色的 X 座標	00023407,0002340a	agent	MOV BL,[EDX+EDI]，EDX 是角色索引、EDI 是第 1 個參數；讀到的 byte 寫進 `runtime_char` +0x00 `pos_x`。呼叫者傳的是自己框架內由資料表複製來的區塊位址（例如 fd2_chapter_03_end 0x2317D 推入 LEA EAX,[ESP+0x38]）
+M:0002340a:W	struct_field	`runtime_char` +0x00（`pos_x`，uint8：地圖 X 座標）	00023400,00023405,0002340a	agent	EAX 是 `data_fd2_battle_runtime_char_array_ptr` 加 idx*0x50，寫入第 1 個參數陣列的對應 byte
+M:0002340c:R	array_elem	第 2 個參數指向的 byte 陣列的第 idx 元素（idx 為迴圈中的角色索引）：該角色的 Y 座標	0002340c,0002340f	agent	MOV BL,[EDX+EBP]，EBP 是第 2 個參數；讀到的 byte 寫進 `runtime_char` +0x01 `pos_y`
+M:0002340f:W	struct_field	`runtime_char` +0x01（`pos_y`，uint8：地圖 Y 座標）	0002340f	agent	同一個 `runtime_char` 位址 EAX +1，寫入第 2 個參數陣列的對應 byte
+I:00023412:1	named_const	面向值的個數 4：第 3 個參數小於 4 時當作所有角色共用的面向值（0～3），否則當作每角色面向 byte 陣列的位址；src/ 寫成字面值 4，沒有具名常數	00023412,00023417,00023419,00023422	agent	CMP [ESP+0x1C],4 後 JNC（無號）在大於等於 4 時改走 0x23422 把參數當指標索引；4 是面向方向數，也是區分「面向值」與「陣列位址」的邊界（有效位址必定大於等於 4），屬遊戲規則數值
+S:00023412:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：共用面向值（小於 4 時）或每角色面向 byte 陣列的位址	00023412,00023417	agent	[ESP+0x1C] 即入口 +0xC；以無號比較與 4 比較決定用法
+S:00023419:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）的低 byte：共用面向值	00023419,0002341d	agent	參數小於 4 的路徑，取低 byte 直接寫進 `runtime_char` +0x03
+M:0002341d:W	struct_field	`runtime_char` +0x03（`sprite_state[1]`，uint8：面向）	00023419,0002341d,00023426,00023429	agent	兩條路徑在此會合：0x23419 的共用面向值，或 0x23426 從面向陣列讀出、經 0x23429 JMP 回來的 byte；寫完 JMP 0x233F0 進下一輪
+S:00023422:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：每角色面向 byte 陣列的位址	00023422,00023426	agent	參數大於等於 4 的路徑，載入 EBX 作為陣列基底（EBX 原本的元素位移值已不再需要）
+M:00023426:R	array_elem	第 3 個參數指向的 byte 陣列的第 idx 元素（idx 為迴圈中的角色索引）：該角色的面向	00023426,00023429,0002341d	agent	MOV BL,[EDX+EBX]，EBX 是第 3 個參數；讀到的 byte 跳回 0x2341D 寫進 `runtime_char` +0x03
+I:0002342b:1	plain_value	與 0 比較：第 6 個參數不為 0 時才擺放額外角色	0002342b,00023430	agent	CMP [ESP+0x28],0 後 JZ 0x2345B 略過額外角色；0 同時是角色索引 0，所以索引 0 的角色不能用這個參數擺放。src/ 寫成 `extra_char_idx != 0`
+S:0002342b:R	stack_param	第 6 個堆疊參數（入口 ESP +0x18）：額外擺放的 `runtime_char` 索引，0 表示沒有	0002342b,00023430	agent	[ESP+0x28] 即入口 +0x18（迴圈不改變 ESP）
+S:00023432:R	stack_param	第 6 個堆疊參數（入口 ESP +0x18）：額外擺放的 `runtime_char` 索引	00023432,00023436-00023445	agent	載入 EDX 後乘 0x50 加陣列基底，得該角色的 `runtime_char` 位址
+I:00023438:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL EAX,2 得 idx*4	00023436,00023438,0002343b	agent	ADD EDX,EAX 得 idx*5，再 SHL 4 成為 idx*0x50
+I:0002343d:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL EDX,4 把 idx*5 乘 16 得 idx*0x50	0002343d,00023440,00023445	agent	結果加上 [0x53A45] 的陣列基底
+S:00023447:R	stack_param	第 7 個堆疊參數（入口 ESP +0x1C）的低 byte：額外角色的 X 座標	00023447,0002344b	agent	[ESP+0x2C] 即入口 +0x1C；只用低 byte
+M:0002344b:W	struct_field	`runtime_char` +0x00（`pos_x`，uint8：地圖 X 座標），額外角色	00023440,00023445,0002344b	agent	EAX 是 `data_fd2_battle_runtime_char_array_ptr` 加第 6 個參數 ×0x50
+S:0002344d:R	stack_param	第 8 個堆疊參數（入口 ESP +0x20）的低 byte：額外角色的 Y 座標	0002344d,00023451	agent	[ESP+0x30] 即入口 +0x20；只用低 byte
+M:00023451:W	struct_field	`runtime_char` +0x01（`pos_y`，uint8：地圖 Y 座標），額外角色	00023451	agent	同一個額外角色的 `runtime_char` 位址 +1
+S:00023454:R	stack_param	第 9 個堆疊參數（入口 ESP +0x24）的低 byte：額外角色的面向	00023454,00023458	agent	[ESP+0x34] 即入口 +0x24；只用低 byte
+M:00023458:W	struct_field	`runtime_char` +0x03（`sprite_state[1]`，uint8：面向），額外角色	00023458	agent	同一個額外角色的 `runtime_char` 位址 +3
+I:0002345b:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	0002345b	agent	MOV dword ptr [0x51A83],0x0 直接寫入游標疊圖模式全域，與其他函式紀錄對同一全域值 0 的歸類一致（0 時不重繪疊圖）；在重新合成畫面前關閉游標疊圖
+S:00023465:R	stack_param	第 10 個堆疊參數（入口 ESP +0x28）：鏡頭與游標的世界原點 X	00023465,00023469	agent	[ESP+0x38] 即入口 +0x28；寫進 `data_fd2_battle_view_window_origin_x`
+S:0002346e:R	stack_param	第 11 個堆疊參數（入口 ESP +0x2C）：鏡頭與游標的世界原點 Y	0002346e,00023472	agent	[ESP+0x3C] 即入口 +0x2C；寫進 `data_fd2_battle_view_window_origin_y`
+S:00023477:R	stack_param	第 10 個堆疊參數（入口 ESP +0x28）：鏡頭與游標的世界原點 X	00023477,0002347b	agent	再讀一次同一個參數，寫進 `data_fd2_battle_cursor_world_x`
+S:00023480:R	stack_param	第 11 個堆疊參數（入口 ESP +0x2C）：鏡頭與游標的世界原點 Y	00023480,00023484	agent	再讀一次同一個參數，寫進 `data_fd2_battle_cursor_world_y`
+I:00023489:1	plain_value	`data_fd2_battle_cursor_screen_x` 的初始化值 0	00023489	agent	游標在視窗內的畫面位移歸零，與鏡頭原點同步；是 0 的初始化
+I:00023493:1	plain_value	`data_fd2_battle_cursor_screen_y` 的初始化值 0	00023493	agent	游標在視窗內的畫面位移歸零；是 0 的初始化
+I:0002349d:0	flag_value	fd2_composite_battle_frame 的旗標參數，值 1（略過調色盤循環動畫）	0002349d,0002349f,000234a4	agent	成為 fd2_composite_battle_frame 的第 1 個參數，該函式紀錄中為當布林用的旗標，不為 0 時不呼叫 fd2_update_palette_cycle_anim；畫面此時已淡出全黑，合成一次新排列後再淡入
+I:000234ac:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0xC8（200）	000234ac,000234b1	agent	淡入完成後停留的時間；這個推入由 0x22BBE 共用尾段的 ADD ESP,4 清除
