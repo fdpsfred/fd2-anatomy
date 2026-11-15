@@ -37,9 +37,9 @@ I:0002f733:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解�
 I:0002f738:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：idx×5 再 ×16（SHL 4）	0002f736,0002f738,0002f73b,0002f741	agent	SHL 4 得 idx*0x50，0x2F741 加到 `data_fd2_battle_runtime_char_array_ptr` 得賣方角色紀錄位址 ESI
 I:0002f74c:1	plain_value	`data_fd2_ui_menu_cursor_idx` 初始化為 0	0002f68c,0002f74c	agent	有可賣道具時（EBX ≠ 0）開道具選單前把游標設回第 0 項
 I:0002f756:1	plain_value	`data_fd2_ui_menu_scroll_offset` 初始化為 0	0002f756	agent	開道具選單前把捲動位移設回 0
-I:0002f760:0	flag_value	fd2_open_shop_dialog_panel 第 3 個參數：賣出模式旗標 1（真）	0002f760,0002f768	agent	callee 只取低 8 位元轉交 fd2_render_shop_item_grid 的第 5 個參數
+I:0002f760:0	flag_value	fd2_open_shop_dialog_panel 第 3 個參數：賣出模式旗標 1（真）	0002f760,0002f768	agent	0x2F760 在三次推入中第一個推入（之後推 EAX、EBX），是 fd2_open_shop_dialog_panel 的第 3 個參數；「第 5 個參數」指 callee 只取低 8 位元再轉交 fd2_render_shop_item_grid 時的參數位置
 D:0002f762:1	local_array_elem	框架 −0x14 起 uint8[8] 可賣道具 ID 陣列的位址（第 0 項）	0002f760,0002f762,0002f766,0002f768	agent	PUSH 1 後 ESP 為入口 −0x30，+0x1C 得 −0x14；以第 2 個參數（道具編號 byte 陣列）傳給 fd2_open_shop_dialog_panel，第 1 個參數是道具數 EBX
-I:0002f776:0	flag_value	fd2_shop_menu_input_loop 第 3 個參數：賣出模式旗標 1（真）	0002f776,0002f77e	agent	callee 只取低 8 位元以第 5 個參數傳給 fd2_render_shop_item_grid
+I:0002f776:0	flag_value	fd2_shop_menu_input_loop 第 3 個參數：賣出模式旗標 1（真）	0002f776,0002f77e	agent	0x2F776 在三次推入中第一個推入（之後推 EAX、EBX），是 fd2_shop_menu_input_loop 的第 3 個參數；「第 5 個參數」指 callee 只取低 8 位元再傳給 fd2_render_shop_item_grid 時的參數位置
 D:0002f778:1	local_array_elem	框架 −0x14 起 uint8[8] 可賣道具 ID 陣列的位址（第 0 項）	0002f776,0002f778,0002f77c,0002f77e	agent	PUSH 1 後 ESP 為入口 −0x30，+0x1C 得 −0x14；以第 2 個參數傳給 fd2_shop_menu_input_loop，第 1 個參數是道具數 EBX
 I:0002f786:1	named_const	fd2_shop_menu_input_loop 的結果碼 −1（以 Esc 取消）；src/ 寫成字面值 -1，沒有具名常數	0002f77e,0002f786,0002f789	agent	等於 −1 時 JZ 到 0x2F705 關閉對話框後回到選人
 D:0002f7a9:1	named_const	遊戲文字中道具名稱的起始頁 0xB5（道具 ID + 0xB5 = 該道具名稱的文字頁）；src/ 寫成字面值 0xb5，沒有具名常數	0002f7a1,0002f7a9,0002f7af	agent	LEA EDX,[EAX+0xB5] 以 fd2_get_inventory_slot_item_id 回傳的道具 ID 加 0xB5，寫進 `data_fd2_dialog_last_action_text_id_param`，供確認對話引用道具名稱
