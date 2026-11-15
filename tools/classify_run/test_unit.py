@@ -231,6 +231,7 @@ class UnitTest(unittest.TestCase):
         self.edit_note(repo)
         rc, out = quiet(U.cmd_commit, LEAF, [LEAF], 3, 517, "重看摘要", repo, WORK, self.fx, redo=True)
         self.assertEqual(rc, 0, out)
+        self.assertIn("1 changed files", out)          # the files in the commit, not the member files
         self.assertEqual(git(repo, "rev-parse", "HEAD~1"), first)
         files = git(repo, "show", "--name-only", "--format=", "HEAD").split()
         self.assertEqual(files, [f"rebuild_info/records/classify/{LEAF}.tsv"])

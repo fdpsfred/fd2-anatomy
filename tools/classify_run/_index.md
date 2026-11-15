@@ -36,7 +36,7 @@ python tools/classify_run/unit.py done
 - `--unit` 是單位名稱（成員中入口位址最低的函式，`tools/worklist/` 的 `units.tsv`），`--members` 是單位的全部成員。
 - `todo`：以 `tools/rollcall/` 即時算出封閉事實，寫出成員中不是封閉事實的每個 key（每個都要有一筆逐筆歸類）到 `todo.tsv`（`func key kind instr text`，依成員、再依全集順序），以及成員的每條堆疊位址複製（每條都要被引用）到 `copies.tsv`（`func instr regs text`），並印出每個成員的筆數。
 - `check`：把成員的紀錄檔（只有成員的）複製到 `records/`，對這份複本跑點名（不加 `--complete`），所以工作目錄中其他單位寫到一半的紀錄不會參與。另加單位的完整性：每個成員都有 `functions/<函式>.md`；有待判斷 key 的成員有 `classify/<函式>.tsv`，沒有的成員沒有這個檔；成員都是遊戲函式。印出每個成員的紀錄數與待決（`needs_callee`、`needs_review`）數；點名或完整性有任何失敗就以 exit 1 結束。
-- `commit`：先做 `check`，失敗就不 commit。通過後取得 `workspace/classify_run/commit.lock` 上的作業系統檔案鎖（持有者結束時一定釋放，判斷者中途死掉也不會留下過期的鎖），確認這個單位還沒 commit 過，再只把成員的紀錄檔 add 並以 pathspec commit；別人已 stage 的檔案留在 index、不進這個 commit。訊息是「`rebuild_info/records: 第 1 階段全集逐筆歸類 n/N——<單位>（k 個函式、x 筆紀錄、待決 y 筆）：<摘要>`」，結尾有 `Classify-Unit: <單位>` trailer 與共同作者行。`n` 是單位在 `units.tsv` 的處理順序編號。`--redo` 用在重看過的單位：反過來要求單位已經 commit 過（沒有就拒絕），訊息的「n/N」後加「（依類別定義重看）」，trailer 相同（`done` 只列一次）；成員的紀錄檔與 HEAD 完全相同（重看後全部維持）時印出 `unchanged`、不 commit，以 exit 0 結束。
+- `commit`：先做 `check`，失敗就不 commit。通過後取得 `workspace/classify_run/commit.lock` 上的作業系統檔案鎖（持有者結束時一定釋放，判斷者中途死掉也不會留下過期的鎖），確認這個單位還沒 commit 過，再只把成員的紀錄檔 add 並以 pathspec commit；別人已 stage 的檔案留在 index、不進這個 commit。訊息是「`rebuild_info/records: 第 1 階段全集逐筆歸類 n/N——<單位>（k 個函式、x 筆紀錄、待決 y 筆）：<摘要>`」，結尾有 `Classify-Unit: <單位>` trailer 與共同作者行。`n` 是單位在 `units.tsv` 的處理順序編號。成功時印出 commit hash 與這個 commit 實際含的檔案。`--redo` 用在重看過的單位：反過來要求單位已經 commit 過（沒有就拒絕），訊息的「n/N」後加「（依類別定義重看）」，trailer 相同（`done` 只列一次）；成員的紀錄檔與 HEAD 完全相同（重看後全部維持）時印出 `unchanged`、不 commit，以 exit 0 結束。
 - `done`：列出 HEAD 歷史中帶 `Classify-Unit` trailer 的單位，給編排者在續跑時跳過。
 - 輸出寫到 `workspace/classify_run/<單位>/`，每次先清空：`rollcall/`（這次的點名輸出與重新收集的證據）、`records/`（成員紀錄的複本）、`todo.tsv`、`copies.tsv`。`--work` 可改到 `workspace/` 底下的其他目錄，`--repo` 可改用其他 repository（測試用）。
 
@@ -64,6 +64,6 @@ python tools/classify_run/test_unit.py
 - 真實的葉函式紀錄（`fd2_debug_print_ans_and_length`）通過，紀錄 3 筆、待決 0 筆；沒有任何 key 要判斷的成員只要有函式層級判斷就通過。
 - 每種失敗都被擋下：缺函式層級判斷、有待判斷 key 卻缺逐筆歸類、沒有待判斷 key 卻有逐筆歸類、紀錄少一列（點名檢查 6）、成員不是遊戲函式；同一棵紀錄樹中其他函式的壞紀錄不影響這個單位，複本只含成員的檔案。
 - `commit`：commit 只含成員的兩個檔案，訊息與 trailer 正確，別人已 stage 與未追蹤的檔案原樣留著；同一單位第二次 commit 被拒且 HEAD 不變；`check` 失敗時不 commit；`n` 超出範圍、空摘要、多行摘要、單位不在成員中都被拒。
-- `commit --redo`：改過一筆紀錄後再 commit 一次，新 commit 只含改過的檔案、訊息標明重看、trailer 相同、`done` 只列一次；紀錄全部維持時（從命令列執行）印出 `unchanged`、exit 0、HEAD 不變；還沒 commit 過的單位與 `check` 失敗時都不 commit。
+- `commit --redo`：改過一筆紀錄後再 commit 一次，新 commit 只含改過的檔案（印出的檔案數也是 1）、訊息標明重看、trailer 相同、`done` 只列一次；紀錄全部維持時（從命令列執行）印出 `unchanged`、exit 0、HEAD 不變；還沒 commit 過的單位與 `check` 失敗時都不 commit。
 - 兩個行程同時對同一個工作目錄 commit 不同單位：兩筆都成功，各自只含自己的檔案，`done` 列出兩者。
 - 不合法的成員清單、單位名稱與不在 `workspace/` 底下的 `--work` 都被拒。

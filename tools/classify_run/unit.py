@@ -246,11 +246,12 @@ def cmd_commit(unit: str, members: list[str], n: int, total: int, summary: str, 
             print(r.stdout + r.stderr)
             return 1
         head = git(repo, "rev-parse", "--short", "HEAD").stdout.strip()
+        changed = git(repo, "show", "--name-only", "--format=", "HEAD").stdout.split()
         left = git(repo, "status", "--porcelain", "--", *paths).stdout.strip()
     if left:
         print(f"committed {head} but these paths still differ from HEAD:\n{left}")
         return 1
-    print(f"committed {head}: {unit} {n}/{total}, {len(paths)} files")
+    print(f"committed {head}: {unit} {n}/{total}, {len(changed)} changed files: {' '.join(changed)}")
     return 0
 
 
