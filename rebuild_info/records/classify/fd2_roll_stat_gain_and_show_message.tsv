@@ -14,7 +14,7 @@ I:0001e57f:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ �
 I:0001e586:1	stride_part	行號乘每行 0x17C0 byte（0x13 列 × 0x140）的第 1 步：SHL 2	0001e584-0001e590	agent	MOV EAX,EDI；SHL 2；SUB EDI；SHL 5；SUB EDI；SHL 6 得 ((E×4−E)×32−E)×64 = E×0x17C0，是一行文字的位元組距離	
 I:0001e58b:1	stride_part	行號乘每行 0x17C0 byte 的第 2 步：SHL 5	0001e584-0001e590	agent	同 0x1E586 的乘法分解（3E×32−E = 95E）	
 I:0001e590:1	stride_part	行號乘每行 0x17C0 byte 的第 3 步：SHL 6	0001e584-0001e590	agent	同 0x1E586 的乘法分解（95E×64 = 0x17C0×E）	
-I:0001e593:1	named_const	右側肖像對話框文字區第 0 行的 VGA 畫面位址 0xA951F（0xA0000 + 第 119 列 × 0x140 + 第 159 欄）；src/ 寫成字面值 0xA951F，沒有具名常數	0001e593,0001e598,0001e5a3	agent	加上行號 × 0x17C0 後以第 3 個參數（起始輸出位址）傳給 fd2_display_dialog_scene；與 fd2_display_dialog_scene 開啟肖像對話框時改寫的 0xA951F 是同一個位址；硬體畫面位址	
+I:0001e593:1	named_const	右側肖像對話框文字區第 0 行的 VGA 畫面位址 0xA951F（0xA0000 + 第 119 列 × 0x140 + 第 95 欄）；src/ 寫成字面值 0xA951F，沒有具名常數	0001e593,0001e598,0001e5a3	agent	0x951F = 119 × 0x140 + 0x5F；加在本函式第 4 個堆疊參數（行號，EDI）× 0x17C0 的結果上，0x1E598 推入後成為 fd2_display_dialog_scene 的第 3 個參數（起始輸出位址；0x1E59D 推入的是第 1 個、0x1E599 是第 2 個）；與 fd2_display_dialog_scene 開啟肖像對話框時改寫的 0xA951F 是同一個位址；硬體畫面位址	
 S:0001e599:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：要顯示的成長訊息的對話文字頁編號	0001e599,0001e5a3	agent	七個 PUSH 加四個保存暫存器後 [ESP+0x38] 即入口 +0xC；原樣以第 2 個參數（頁編號）傳給 fd2_display_dialog_scene；呼叫者傳 0x1EA～0x1EE	
 S:0001e5b1:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：指向要加上成長量的 int16 能力值	0001e5a8,0001e5b1,0001e5b5	agent	ADD ESP,0x24 清除後 ESP 回到四個 PUSH 之後，[ESP+0x14] 即入口 +4；只當 0x1E5B5 的基底；呼叫者傳 runtime_char 的 +0x37、+0x39、+0x3E、+0x42、+0x46 位址	
 M:0001e5b5:R	struct_field	參數 1 指向的 int16 能力值 +0（`runtime_char` 的 +0x37／+0x39／+0x3E／+0x42 `hp_max`／+0x46 `mp_max`）	0001e5ab,0001e5b1,0001e5b5	agent	ADD word ptr [EDX],AX 的讀取：加上 `data_fd2_dialog_last_action_value_param` 低 16 位元的成長量	
