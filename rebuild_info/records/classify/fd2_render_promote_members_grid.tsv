@@ -12,7 +12,7 @@ I:00030a88:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字肖像�
 I:00030a8a:0	plain_value	fd2_display_dialog_scene 第 8 個參數（每行文字高度）：0	00030a8a,00030abd	agent	依 callee 紀錄換行位移 = 列距 × 行高 × 行數；角色名稱只有一行，傳 0	
 I:00030a8c:0	named_const	fd2_display_dialog_scene 第 7 個參數（字形背景色盤索引）：0，不填背景的哨兵；src/ 寫成字面值 0，沒有具名常數	00030a8c,00030abd	agent	原樣傳給 fd2_blit_glyph_1bpp_with_outline 第 7 個參數，背景色 0 時不填背景，是哨兵值	
 I:00030a8e:0	named_const	fd2_display_dialog_scene 第 6 個參數（字形陰影色盤索引）：0x4C；src/ 寫成字面值 0x4c，沒有具名常數	00030a8e,00030abd	agent	色盤索引是遊戲畫面的顏色 ID，原樣傳給 fd2_blit_glyph_1bpp_with_outline 第 6 個參數	
-I:00030a91:0	named_const	fd2_display_dialog_scene 第 4 個參數（輸出區列距）：0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	00030a91,00030abd	agent	畫面幾何：目的是 VGA 0xA0000 或同版面的工作區，列距 320 byte；0x30A90 PUSH EBX 是第 5 個參數（字形本體色）	
+I:00030a91:0	named_const	fd2_display_dialog_scene 第 4 個參數（輸出區列距）：0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	00030a91,00030abd	agent	畫面幾何：目的是 VGA 0xA0000 或同版面的工作區，列距 320 byte；推入順序為 0x30AB7（第 1 個）、0x30AB6（第 2 個）、0x30AB0（第 3 個）、本指令（第 4 個），note 的「第 5 個參數」指 0x30A90 PUSH EBX（字形本體色）	
 S:00030a96:R	local_var	框架 −0x14 的區域變數：本格肖像左上角的畫面列（0x75 + 格索引 × 0x1A）	00030a88-00030a91,00030a96,00030a9a	agent	6 次推入後 ESP 為入口 −0x3C，+0x28 即 −0x14；讀回後 +4 得文字列，再乘 0x140	
 I:00030a9a:1	plain_value	文字相對肖像的列位移 4	00030a9a	agent	畫面座標：文字列 = 肖像列 + 4，src/ 合寫成 row_off + 0x79	
 I:00030a9f:1	stride_part	畫面列距 0x140 的乘法分解：SHL 2 加回原值得 ×5	00030a9d,00030a9f,00030aa2	agent	(y×4 + y) 再 SHL 6 得 y×0x140	
@@ -24,7 +24,7 @@ I:00030ac5:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字肖像�
 I:00030ac7:0	plain_value	fd2_display_dialog_scene 第 8 個參數（每行文字高度）：0	00030ac7,00030aea	agent	類型名稱只有一行，傳 0	
 I:00030ac9:0	named_const	fd2_display_dialog_scene 第 7 個參數（字形背景色盤索引）：0，不填背景的哨兵；src/ 寫成字面值 0，沒有具名常數	00030ac9,00030aea	agent	同 0x30A8C	
 I:00030acb:0	named_const	fd2_display_dialog_scene 第 6 個參數（字形陰影色盤索引）：0x4C；src/ 寫成字面值 0x4c，沒有具名常數	00030acb,00030aea	agent	同 0x30A8E	
-I:00030ace:0	named_const	fd2_display_dialog_scene 第 4 個參數（輸出區列距）：0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	00030ace,00030aea	agent	畫面幾何；0x30ACD PUSH EBX 是第 5 個參數	
+I:00030ace:0	named_const	fd2_display_dialog_scene 第 4 個參數（輸出區列距）：0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	00030ace,00030aea	agent	畫面幾何；推入順序為 0x30AE4（第 1 個）、0x30AE3（第 2 個）、0x30AD9（第 3 個）、本指令（第 4 個），「第 5 個參數」指 0x30ACD PUSH EBX	
 D:00030ad3:1	plain_value	類型名稱文字的欄位移 0x82（130 像素）	00030ad3,00030ad9,00030aea	agent	EBP 仍是 0x30AAB 算出的本格文字列起點（fd2_display_dialog_scene 保存 EBP）；畫面座標，LEA 結果以第 3 個參數傳給 fd2_display_dialog_scene	
 M:00030ada:R	struct_field	`runtime_char` +0x1F `archetype_flag`（uint8）	00030ada,00030ade,00030ae3,00030aea	agent	ESI 同 0x30AB1，跨過 fd2_display_dialog_scene（編譯器函式保存 ESI）；加 0x8C 成為 fd2_display_dialog_scene 第 2 個參數（文字頁編號）	
 I:00030ade:1	named_const	類型名稱文字頁的基底頁編號 0x8C（頁 = `archetype_flag` + 0x8C）；src/ 寫成字面值 0x8c，沒有具名常數	00030ade,00030ae3,00030aea	agent	`data_fd2_all_game_text_ptr` 文字資源中的頁編號基底，加上欄位值成為第 2 個參數	
@@ -32,7 +32,7 @@ I:00030af2:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字肖像�
 I:00030af4:0	plain_value	fd2_display_dialog_scene 第 8 個參數（每行文字高度）：0	00030af4,00030b17	agent	職業名稱只有一行，傳 0	
 I:00030af6:0	named_const	fd2_display_dialog_scene 第 7 個參數（字形背景色盤索引）：0，不填背景的哨兵；src/ 寫成字面值 0，沒有具名常數	00030af6,00030b17	agent	同 0x30A8C	
 I:00030af8:0	named_const	fd2_display_dialog_scene 第 6 個參數（字形陰影色盤索引）：0x4C；src/ 寫成字面值 0x4c，沒有具名常數	00030af8,00030b17	agent	同 0x30A8E	
-I:00030afb:0	named_const	fd2_display_dialog_scene 第 4 個參數（輸出區列距）：0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	00030afb,00030b17	agent	畫面幾何；0x30AFA PUSH EBX 是第 5 個參數	
+I:00030afb:0	named_const	fd2_display_dialog_scene 第 4 個參數（輸出區列距）：0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	00030afb,00030b17	agent	畫面幾何；推入順序為 0x30B11（第 1 個）、0x30B10（第 2 個）、0x30B06（第 3 個）、本指令（第 4 個），「第 5 個參數」指 0x30AFA PUSH EBX	
 I:00030b00:1	plain_value	職業名稱文字的欄位移 0xAF（175 像素）	00030b00,00030b06,00030b17	agent	EBP 仍是本格文字列起點；畫面座標，結果以第 3 個參數傳給 fd2_display_dialog_scene	
 M:00030b07:R	struct_field	`runtime_char` +0x20 `job_id`（uint8）	00030b07,00030b0b,00030b10,00030b17	agent	ESI 同 0x30AB1；加 0x96 成為 fd2_display_dialog_scene 第 2 個參數（文字頁編號），即職業名稱頁	
 I:00030b0b:1	named_const	職業名稱文字頁的基底頁編號 0x96（頁 = `job_id` + 0x96）；src/ 寫成字面值 0x96，沒有具名常數	00030b0b,00030b10,00030b17	agent	`data_fd2_all_game_text_ptr` 文字資源中的頁編號基底	
@@ -74,6 +74,6 @@ I:00030be9:1	stride_part	畫面列距 0x140 的乘法分解：SHL 2 加回原值
 I:00030bee:1	stride_part	畫面列距 0x140 的乘法分解：×5 後 SHL 6 得 ×0x140	00030bee,00030bf1	agent	肖像列 × 320	
 S:00030bf1:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目的畫面或工作區的基底位址	00030bf1,00030bf5,00030bf8	agent	1 次推入後 ESP 為入口 −0x28，+0x30 即入口 +8；加上列位移與欄位移後以第 2 個參數（圖塊左上角位址）傳給 fd2_tile_blit_24x24_with_dialog_bg_fill	
 I:00030bf5:1	plain_value	肖像的欄位移 0xE（14 像素）	00030bf5,00030bf8	agent	畫面座標	
-I:00030c02:1	named_const	fd2_display_dialog_scene 第 5 個參數（字形本體色盤索引）：0xCD，非選取格的文字顏色；src/ 寫成字面值 0xcd，沒有具名常數	00030c02,00030c12,00030a90,00030acd,00030afa	agent	格的清單位置不等於第 3 個參數時保持 0xCD，跳回 0x30A88 後三次以 PUSH EBX 推入；src/ 把這個值的變數命名為 border_glyph，但依 callee 紀錄它是字形本體色盤索引	
+I:00030c02:1	named_const	fd2_display_dialog_scene 第 5 個參數（字形本體色盤索引）：0xCD，非選取格的文字顏色；src/ 寫成字面值 0xcd，沒有具名常數	00030c02,00030c0e,00030c12,00030a90,00030acd,00030afa	agent	格的清單位置不等於本函式第 3 個堆疊參數（0x30C0E 的 [ESP+0x30]，此時 ESP 為入口 −0x24，即入口 +0xC）時保持 0xCD，跳回 0x30A88 後三次以 PUSH EBX 推入；src/ 把這個值的變數命名為 border_glyph，但依 callee 紀錄它是字形本體色盤索引	
 S:00030c0e:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：以選取色顯示的清單位置（呼叫者傳選單游標 [0x53C57]）	00030c07-00030c0e,00030c12,00030cdb	agent	ESP 為入口 −0x24，+0x30 即入口 +0xC；與 `data_fd2_ui_menu_scroll_offset` + 格索引比較，相等時文字改用 0xC9	
-I:00030c18:1	named_const	fd2_display_dialog_scene 第 5 個參數（字形本體色盤索引）：0xC9，選取格的文字顏色；src/ 寫成字面值 0xc9，沒有具名常數	00030c18,00030c1d,00030a90	agent	清單位置等於第 3 個參數時改成 0xC9，跳回 0x30A88 後推入	
+I:00030c18:1	named_const	fd2_display_dialog_scene 第 5 個參數（字形本體色盤索引）：0xC9，選取格的文字顏色；src/ 寫成字面值 0xc9，沒有具名常數	00030c0e,00030c18,00030c1d,00030a90	agent	清單位置等於本函式第 3 個堆疊參數（0x30C0E 的 [ESP+0x30]，入口 +0xC）時改成 0xC9，跳回 0x30A88 後以 0x30A90 PUSH EBX 推入，位於 0x140（第 4 個）之前，是 fd2_display_dialog_scene 的第 5 個參數	
