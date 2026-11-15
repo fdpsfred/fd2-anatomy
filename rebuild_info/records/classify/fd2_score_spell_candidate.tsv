@@ -55,7 +55,7 @@ I:00015cb0:1	named_const	法術編號 0x14（解毒術 CURE_POISON）：增益�
 S:00015cb0:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：法術編號	00015cb0,00015cb5	agent	此處 ESP 為入口 −0x20，[ESP+0x24] 即入口 +4
 I:00015cb7:0	named_const	AI 法術計分權重 3：增益法術對每個尚未有該增益的目標所加的分數	00015cb7,00015d89,00015d8e	agent	第 1 個 PUSH，CALL 0x15DA2 時位於 [ESP+0xC]，即 fd2_tally_chars_with_zero_at_field 的第 4 個參數（該函式紀錄中為每個欄位為 0 的角色所加的分數）；是 AI 計分規則的數值
 S:00015cb9:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：法術編號	00015cb7,00015cb9,00015cbd,00015cc0	agent	PUSH 0x3 後 ESP 為入口 −0x24，[ESP+0x28] 即入口 +4；加 0x11 後推入當欄位位移
-I:00015cbd:1	field_offset	`runtime_char` 欄位位移的基準 0x11：法術編號 0x11～0x13 加 0x11 得 +0x22～+0x24（`status_flags_block`[1..3]，AP／DP／DX 增益）	00015cbd,00015cc0,00015d89,00015d8e	agent	和推入後成為 fd2_tally_chars_with_zero_at_field 的第 3 個參數（該函式紀錄中為 runtime_char 內要檢查的 byte 欄位位移），是以值傳給欄位選擇器的位移
+I:00015cbd:1	field_offset	`runtime_char` 欄位位移的基準 0x11：法術編號 0x11～0x13 加 0x11 得 +0x22～+0x24（`status_flags_block`[1..3]，AP／DP／DX 增益）	00015cb9,00015cbd,00015cc0,00015d89,00015d8e	agent	0x11 加在 0x15CB9 讀出的本函式第 1 個堆疊參數（入口 ESP +4，法術編號）上；和在 0x15CC0 以第 2 個 PUSH 推入（前有 0x15CB7 PUSH 3，後有 0x15D89 PUSH EBP 與 0x15D8A 推入目標數），CALL 0x15DA2 時位於 [ESP+0x8]，即 fd2_tally_chars_with_zero_at_field 的第 3 個參數（該函式紀錄中為 runtime_char 內要檢查的 byte 欄位位移），是以值傳給欄位選擇器的位移
 S:00015ccd:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目標數	00015ccd,00015cd1	agent	此處 ESP 為入口 −0x20，[ESP+0x28] 即入口 +8；與迴圈索引 ESI 以有號 JGE 比較，達到時跳到 0x15D98 回傳總分
 M:00015cd7:R	array_elem	第 3 個堆疊參數指向的 uint8 陣列第 ESI 項：目標單位編號	00015b88,00015cd7-00015ceb	agent	乘 0x50 後以 [EBX+EAX*1+0x25] 加上陣列基底指標讀目標的中毒欄
 I:00015cdd:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：目標編號 ×4（SHL 2）	00015cdb-00015ce2	agent	EBX=EAX=目標編號，EBX SHL 2 後 ADD EAX,EBX 得 ×5，接著 0x15CE2 SHL 4 得 ×0x50（`RUNTIME_CHAR_SIZE`）
