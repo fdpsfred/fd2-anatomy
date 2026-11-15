@@ -1,0 +1,10 @@
+key	class	target	basis	judge	note	range
+S:00012cf7:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：目標格的 world X 座標（int）	00012cf4-00012cf7,00012d09,00012d11	agent	PUSH EBX/ESI/EDI 三次後 [ESP+0x10] 即入口 +4；載入 ESI 後在 0x12D09 與 `data_fd2_battle_cursor_world_x` 比較，相等時結束 X 迴圈，有號大於等於（JGE）時呼叫 fd2_cursor_move_right，否則 fd2_cursor_move_left	
+S:00012cfb:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目標格的 world Y 座標（int）	00012cf4-00012cf6,00012cfb,00012d42,00012d4a	agent	三次 PUSH 後 [ESP+0x14] 即入口 +8；載入 EDI 後在 0x12D42 與 `data_fd2_battle_cursor_world_y` 比較，相等時跳到共用尾段 0x12CE6 返回，有號大於等於時呼叫 fd2_cursor_move_down，否則 fd2_cursor_move_up	
+I:00012cff:0	flag_value	fd2_composite_battle_frame 的第 1 個參數：布林旗標假（0），要推進調色盤循環動畫	00012cff,00012d01	agent	依 fd2_composite_battle_frame 的紀錄，第 1 個參數為 0 時呼叫 fd2_update_palette_cycle_anim、不為 0 時略過，是當布林用的旗標；平移開始前先合成一次畫面	
+I:00012d1f:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	00012d1f,00012d26	agent	X 迴圈每步移動後比較：等於 0 時 JZ 到 0x12D3B 略過每步 1 tick 的等待；0 是游標疊圖模式列舉中「無疊圖」的值（與 fd2_cursor_move_* 和 fd2_paint_cursor_overlay_pattern 的紀錄一致）	
+I:00012d28:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 6（清除游標格 tile map 旗標）；src/ 寫成字面值 6	00012d28,00012d2f	agent	X 迴圈中模式不為 0 時再比較：等於 6 時 JZ 到 0x12D3B 同樣略過等待；6 是 fd2_paint_cursor_overlay_pattern 紀錄中清除游標格 tile map 格 +3 byte 的模式值	
+I:00012d31:0	plain_value	fd2_wait_n_bios_ticks 的第 1 個參數：等待 1 個 BIOS tick	00012d31,00012d33	agent	依 fd2_wait_n_bios_ticks 的紀錄第 1 個參數是要等待的 tick 數；X 迴圈每移動一格等 1 tick，是單純的等待次數	
+I:00012d58:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	00012d58,00012d5f	agent	Y 迴圈每步移動後比較：等於 0 時 JZ 到 0x12D74 略過每步 1 tick 的等待；與 X 迴圈 0x12D1F 相同的模式列舉值	
+I:00012d61:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 6（清除游標格 tile map 旗標）；src/ 寫成字面值 6	00012d61,00012d68	agent	Y 迴圈中模式不為 0 時再比較：等於 6 時 JZ 到 0x12D74 略過等待；與 X 迴圈 0x12D28 相同的模式列舉值	
+I:00012d6a:0	plain_value	fd2_wait_n_bios_ticks 的第 1 個參數：等待 1 個 BIOS tick	00012d6a,00012d6c	agent	依 fd2_wait_n_bios_ticks 的紀錄第 1 個參數是要等待的 tick 數；Y 迴圈每移動一格等 1 tick，是單純的等待次數	
