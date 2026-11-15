@@ -1,0 +1,5 @@
+key	class	target	basis	judge	note	range
+I:0004e3e2:1	named_const	前一個方向碼的初始哨兵值 0xFF（框架方向碼只有 0～3，不會與 0xFF 相等）	0004e3e2,0004e3e7,0004e3e9	agent	BH 保存上一個框架的方向碼，迴圈前設為 0xFF，使第一個框架必定計為一次變化；方向碼由 fd2_pathfind_recursive_with_direction 在 0x4E27C、0x4E2B5、0x4E2DA、0x4E302 寫成 3、1、0、2	
+M:0004e3e4:R	array_elem	`data_fd2_battle_pathfind_step_stack` 中游標 ESI 所指第 i 個 8 byte 框架的 +3 byte（uint8）：該步的方向碼 0～3	0004e3da,0004e3e4,0004e3e7-0004e3ed,0004e3ef,0004e3f2,0004e3f4	agent	ESI 從 0x60079 起每圈加 8，圈數是 `data_fd2_battle_pathfind_current_depth`（0x4E3D4 讀入 AH，DEC AH/JNZ 的 do-while，深度 0 時會跑 256 圈；兩個呼叫路徑都在 0x4E28B 遞增深度之後才進來，深度至少 1）；與 BH 不同時計數加 1 並更新 BH。框架 +3 是 0x4E281 `MOV word ptr [EDI+0x2],CX` 的 CH 與 0x4E2B7 等 `MOV byte ptr [EDI-0x5],CH` 寫入的方向碼	
+I:0004e3ef:1	named_const	8（路徑搜尋步驟堆疊每個框架的 byte 數）	0004e3ef	agent	游標前進一個框架；框架大小 8 與寫入者 0x4E288 `ADD EDI,0x8`、0x4E31B `SUB DI,0x8` 一致，框架內 +0 是 x,y、+2 是 CL、+3 是方向碼、+4 是圖塊位址	
+I:0004e3fb:1	plain_value	回傳前把方向變化次數左移 2 位（等於 ×4）	0004e3f9,0004e3fb	agent	左移 2 使計數落在 byte 的 bit 2～7：呼叫者在 0x4E36C 以 `AND AH,0xFC` 取出 [EBX-2] 的舊權重比較，在 0x4E37D 以 `AND AH,0x3` 保留低 2 bit 後 OR 入 AL 寫回 0x4E382；對應遮罩是 0xFC	
