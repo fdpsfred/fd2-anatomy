@@ -1,0 +1,32 @@
+key	class	target	basis	judge	note	range
+S:000321d7:R	stack_param	第 1 個堆疊參數（入口 ESP +4）的低 byte：要釘到名冊第 1 格的角色編號（char_id）	000321d4,000321d7,00032209,0003220c	agent	PUSH EBX、PUSH ESI、SUB ESP,0x8 後 [ESP+0x14] 即入口 +4；CL 在 0x32209 零擴展後與戰場陣列每筆的 +0x08 `char_id` 比較	
+I:000321db:1	plain_value	框架 −0x10 的相符索引初值 0	000321db,00032241,0003226f,00032273	agent	找不到相符者時維持 0，0x3223C 以它取快照的第 0 筆（主角）複製到第 1 格，第二個迴圈也只略過索引 0（迴圈本來就從 1 開始）	
+S:000321db:W	local_var	框架 −0x10（uint8）：相符的名冊索引，初值 0	000321d4,000321db	agent	SUB ESP,0x8 後 ESP 為入口 −0x10，[ESP] 即 −0x10	
+I:000321df:1	plain_value	框架 −0x0C 的輸出格初值 2：第 0 格（主角）與第 1 格（釘選角色）之後的第一格	000321df,00032286-00032292,000322a5	agent	其餘角色依序打包到第 2 格起；每複製一筆 0x322A5 加 1	
+S:000321df:W	local_var	框架 −0x0C（uint8）：下一個輸出格的名冊索引，初值 2	000321d4,000321df	agent	[ESP+0x4] 於 ESP＝入口 −0x10 時即 −0x0C	
+I:000321e4:1	plain_value	搜尋迴圈起始索引 1：略過第 0 格（主角）	000321e4,000321eb,000321ec,000321f2	agent	EBX 從 1 到 `data_fd2_shared_menu_party_member_count`−1	
+I:000321f6:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：索引 SHL 2 後加回原值得 ×5	000321f4-000321fb	agent	與 0x321FB 的 SHL 4 合成 ×0x50（`RUNTIME_CHAR_SIZE`），作為 `data_fd2_battle_runtime_char_array_ptr` 的元素位移	
+I:000321fb:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：×5 後 SHL 4 得 ×0x50	000321f9,000321fb,00032204	agent	EAX＝EBX×0x50，0x32204 加到陣列基底 EDX；0x50 即 `RUNTIME_CHAR_SIZE`	
+M:00032204:R	struct_field	`runtime_char` +0x08（uint8，`char_id`），元素為 `data_fd2_battle_runtime_char_array_ptr` 第 EBX 筆	000321fe,00032204,00032209,0003220c,0003220e,00032210	agent	EDX 是戰場陣列指標，EAX＝EBX×0x50，+0x8 即 `char_id`；與參數比較相等時把 EBX 存進框架 −0x10，不中斷迴圈（0x32213 JMP 回 0x321EB），所以最後一筆相符者勝出	
+S:00032210:W	local_var	框架 −0x10（uint8）：相符的名冊索引，寫入 EBX 的低 byte	00032210	agent	ESP 仍為入口 −0x10	
+I:00032215:0	named_const	整個名冊緩衝區的長度 0xA00（0x20 格 × 0x50 byte）；src/ 寫成字面值 0xA00，沒有具名常數	00032215,0003221a	agent	malloc 的參數：配置名冊快照用的暫存區，回傳值存在 EBX 與 ESI	
+I:00032226:0	named_const	整個名冊緩衝區的長度 0xA00（0x20 格 × 0x50 byte）；src/ 寫成字面值 0xA00，沒有具名常數	00032226,0003222b,00032231,00032232	agent	memmove 的第 3 個參數（長度）：把 `data_fd2_shared_menu_party_roster_buffer_ptr` 所指名冊整段複製到暫存快照（第 1 個參數 EAX＝暫存區）	
+I:0003223a:0	named_const	`runtime_char` 紀錄大小 0x50（src/ 寫成字面 0x50，對應 `RUNTIME_CHAR_SIZE`）	0003223a,00032257	agent	memmove 的第 3 個參數：複製一整筆名冊紀錄（快照第相符索引筆 → 名冊第 1 格）	
+S:0003223c:R	local_var	框架 −0x10（uint8）：相符的名冊索引	0003223a,0003223c	agent	PUSH 0x50 後 ESP 為入口 −0x14，[ESP+0x4] 即 −0x10；乘 0x50 加到快照位址 EBX，作為 memmove 的來源	
+I:00032243:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：索引 SHL 2 後加回原值得 ×5	00032241-00032248	agent	與 0x32248 的 SHL 4 合成 ×0x50（`RUNTIME_CHAR_SIZE`）	
+I:00032248:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：×5 後 SHL 4 得 ×0x50	00032246,00032248,0003224b,0003224d	agent	EAX＝相符索引×0x50，加到快照位址 EBX 後推入成 memmove 的第 2 個參數（來源）	
+I:00032253:1	named_const	`runtime_char` 紀錄大小 0x50：名冊緩衝區第 1 格的位移（1 × `RUNTIME_CHAR_SIZE`）	0003224e,00032253,00032256,00032257	agent	名冊指標加 0x50 得第 1 格位址，推入成 memmove 的第 1 個參數（目的）；src/ 寫成 `data_fd2_shared_menu_party_roster_buffer_ptr + 0x50`	
+I:0003225f:1	plain_value	打包迴圈起始索引 1：略過第 0 格（主角）	0003225f,00032266,00032267,0003226d	agent	EBX 從 1 到 `data_fd2_shared_menu_party_member_count`−1，等於相符索引時跳過（0x32275）	
+S:0003226f:R	local_var	框架 −0x10（uint8）：相符的名冊索引	0003226f,00032273,00032275	agent	ESP 為入口 −0x10；與 EBX 相等時跳過這一筆，不複製	
+I:00032277:0	named_const	`runtime_char` 紀錄大小 0x50（src/ 寫成字面 0x50，對應 `RUNTIME_CHAR_SIZE`）	00032277,0003229d	agent	memmove 的第 3 個參數：複製一整筆名冊紀錄（快照第 EBX 筆 → 名冊第輸出格）	
+I:0003227b:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：索引 SHL 2 後加回原值得 ×5	00032279-00032280	agent	與 0x32280 的 SHL 4 合成 ×0x50（`RUNTIME_CHAR_SIZE`）	
+I:00032280:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：×5 後 SHL 4 得 ×0x50	0003227e,00032280,00032283,00032285	agent	EAX＝EBX×0x50，加到快照位址 ESI 後推入成 memmove 的第 2 個參數（來源）	
+S:00032286:R	local_var	框架 −0x0C（uint8）：下一個輸出格的名冊索引	00032277,00032285,00032286	agent	兩次 PUSH 後 ESP 為入口 −0x18，[ESP+0xc] 即 −0x0C；乘 0x50 加到名冊指標，作為 memmove 的目的	
+I:0003228d:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：索引 SHL 2 後加回原值得 ×5	0003228b-00032292	agent	與 0x32292 的 SHL 4 合成 ×0x50（`RUNTIME_CHAR_SIZE`）	
+I:00032292:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：×5 後 SHL 4 得 ×0x50	00032290,00032292,00032295,0003229a,0003229c	agent	EDX＝輸出格×0x50，加到 `data_fd2_shared_menu_party_roster_buffer_ptr` 後推入成 memmove 的第 1 個參數（目的）	
+S:000322a5:R	local_var	框架 −0x0C（uint8）：下一個輸出格的名冊索引，讀出加 1	000322a2,000322a5	agent	ADD ESP,0xc 後 ESP 回到入口 −0x10，[ESP+0x4] 即 −0x0C	
+S:000322a5:W	local_var	框架 −0x0C（uint8）：下一個輸出格的名冊索引，寫回加 1 後的值	000322a5	agent	每複製一筆其餘角色就前進一格	
+I:000322d6:1	plain_value	肖像快取數重設為 0	000322d6	agent	`data_fd2_resource_portrait_cache_count` 清為 0，接著依名冊順序逐筆呼叫 fd2_load_portrait_to_cache 重建快取（該函式回傳新增前的快取數並累加）	
+I:000322ed:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：索引 SHL 2 後加回原值得 ×5	000322eb-000322f2	agent	與 0x322F2 的 SHL 4 合成 ×0x50（`RUNTIME_CHAR_SIZE`）	
+I:000322f2:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：×5 後 SHL 4 得 ×0x50	000322f0,000322f2,000322f5	agent	EAX＝EBX×0x50，0x322F5 加到名冊基底 ECX	
+M:000322f5:R	struct_field	`runtime_char` +0x07（uint8，`portrait_id`），元素為 `data_fd2_shared_menu_party_roster_buffer_ptr` 名冊緩衝區第 EBX 筆	000322e4,000322e5,000322f5,000322fa,000322fb	agent	ECX 是名冊指標，EAX＝EBX×0x50，+0x7 即 `portrait_id`；零擴展後推入成 fd2_load_portrait_to_cache 的第 1 個參數（肖像編號），第 2 個參數是 0x322E4 推入的 ESI（0x322CC fopen 開啟的 FDICON.B24）	
