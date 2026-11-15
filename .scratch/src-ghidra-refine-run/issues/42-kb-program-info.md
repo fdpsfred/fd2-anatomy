@@ -18,3 +18,7 @@ Blocked by: 39
 - [ ] 第 3 階段標明的原版 bug 都已寫進已知 bug 文件，與 src/ 註解一致
 
 依據：[spec](../spec.md)。
+
+## Comments
+
+- 第 28 張交接：第 1 階段判斷者回報的後續事項列在 [`phase1_followups.tsv`](../phase1_followups.tsv)（`n unit tickets text`），`tickets` 含 42 的 33 則由本票處理。每則都是判斷者讀 asm 時的線索，處理前要依 asm 核對。疑似原版 bug 或怪異行為要先以 runtime 確認再寫進機制文件；確認後若改寫也必須保留，與第 36 張的同一則一起看。

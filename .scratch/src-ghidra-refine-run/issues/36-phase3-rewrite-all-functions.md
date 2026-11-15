@@ -148,3 +148,4 @@ Ghidra 分析時把下列指令的數值當成位址，建了指向程式碼物�
   - `fd2_blit_sprite_raw_with_header`：`src/gfx/blitspr.c` 以 `memmove` 對應 0x4E9D8 的 `REP MOVSB`。來源與目的區重疊時，原版是由前往後逐 byte 複製，與 `memmove` 的語意不同；要確認呼叫端不會重疊，否則改成與 `REP MOVSB` 一致的前向複製。
   - `fd2_tile_blit_24x24_with_remap_table`（0x4DD52）：`src/gfx/blittile.c` 的註解說它用於屬性色調與狀態效果疊色，唯一呼叫者是游標疊加路徑。但唯一呼叫點 0x12C00（`fd2_blit_animated_tile_at_pos`）在 0x12B80～0x12B98 取的轉換表，是 [0x53A6D] 表中以 byte [[0x53C1F]+0x51A97] 為索引的項目，條件是 0x12BD6 讀到的地圖格 +7 byte 不是 0xFF。
   - `fd2_check_char_status_immunity`：`src/battle/battle.c` 的註解說回傳「對狀態效果或地形加成免疫」，但 0x1F183～0x1F1CB 只檢查頭像 +0x07 不是 0x1C，以及職業 +0x20 是 0x13 或種族 +0x1F 是 4／5。17 個呼叫者中也有 0x2CA0E（`fd2_tick_walk_step_footstep_sfx`）與 0x2A8CC（`fd2_play_spell_cast_sequence`），函式名稱與註解要依呼叫者的用途核對。
+- 第 28 張交接：第 1 階段判斷者回報的後續事項列在 [`phase1_followups.tsv`](../phase1_followups.tsv)（`n unit tickets text`），`tickets` 含 36 的 485 則由本票處理。每則都是判斷者讀 asm 時的線索，處理前要依 asm 核對。依函式逐一處理（`unit` 欄是回報的單位，內容寫明涉及的函式與 asm 位址）；同一處重複回報的（例如第 100 與 181 則）合併處理。

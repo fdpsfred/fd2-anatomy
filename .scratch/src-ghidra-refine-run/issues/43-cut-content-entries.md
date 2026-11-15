@@ -22,3 +22,7 @@ Blocked by: 42
 - [ ] 重複內容只留正本，其餘改成一句話加連結；專有名詞錯誤寫法與以 0 起算的章號逐處改正
 
 依據：[spec](../spec.md)。
+
+## Comments
+
+- 第 28 張交接：第 1 階段判斷者回報的後續事項列在 [`phase1_followups.tsv`](../phase1_followups.tsv)（`n unit tickets text`），`tickets` 含 43 的 29 則由本票處理。每則都是判斷者讀 asm 時的線索，處理前要依 asm 核對。包括沒有呼叫者的函式、走不到的分支、寫了沒人讀的欄位與未釋放的緩衝區。

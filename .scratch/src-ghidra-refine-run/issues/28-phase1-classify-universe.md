@@ -28,7 +28,14 @@ Blocked by: 01, 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 
   - 試跑量測：判斷者每筆紀錄的輸出約 1.3k token（含思考），每個單位另有約 14 萬 token 的 cache 寫入；外推全集輸出約 2,000～2,600 萬 token、牆鐘 9～15 小時。使用者決定照這個做法全面展開。
   - 試跑發現不同判斷者對同類的值用了不同類別（24×24 圖塊的 0x18 一個歸 `named_const`、一個歸 `plain_value`；測試 bit 的 `SHL 1` 一個歸 `plain_value`、一個歸 `flag_value`），原因是類別沒有書面定義。使用者決定依規劃票 02、12、14、16 與試做紀錄的用法，把每個類別的定義寫進 `rebuild_info/records/_index.md`（布林歸 `flag_value`、等於陣列或結構長度的數歸 `named_const`、沒有元素意義的整段搬移歸 `block_range`），判斷者提示已指向定義。
   - 已 commit 的 7 個單位（含 `fd2_debug_print_ans_and_length`）以 `classify.wf.js` 的 `redo` 依類別定義重看完成。重看時三個同族 RLE 單位對「以移位測試位元或取出欄位的移位數」與「由命令 byte 算出的區塊長度」仍各寫各的，於是把兩者寫進定義（移位數歸 `plain_value`、遮罩意義寫在 note；長度不是 `len=` 的兩種形式時 `range` 留空、note 寫算式），`fd2_tile_blit_24x24_passthrough` 依新定義再重看一次，三個單位的同類 key 歸類一致。判斷者回報的 src/ 問題已交給第 36 張。
-  - 接續步驟：
-    1. 重跑 `plan.py`，以 `{"plan": "<repo>/workspace/classify_run/plan/units.wf.js", "concurrency": 6}` 啟動 `classify.wf.js` 全面展開，task ID 記在 `workspace/classify_run/runs.txt`。
-    2. 全部完成後跑 `python tools/rollcall/rollcall.py --complete classify,functions` 到零失敗，重新匯出 Ghidra 快照並確認與基準逐 byte 相同；判斷者記在 note 的待決與其他後續事項整理到對應的票。
+  - 全面展開完成：517 個單位都已 commit，19,897 筆紀錄、待決 0 筆，沒有放棄或未派的單位，Ghidra 沒有重啟；`rollcall.py --complete classify,functions` 零失敗；重新匯出的 Ghidra 快照與 HEAD 逐 byte 相同（以不經 git 換行過濾的 hash 逐檔比對）。
+  - 判斷者回報 588 則後續事項，逐則分派：572 則交給其他票，列在 [`phase1_followups.tsv`](../phase1_followups.tsv)，各票的 Comments 已註明（29：1、32：92、36：485、39：8、42：33、43：29、47：1）；其餘屬於本票，處理如下。
+  - 本票的處置：
+    - 相依缺口：`tools/worklist/` 只以 `CALL` 所在本體的函式當 caller，走訪跳進別人共用尾段後遇到的 `CALL` 不成為走訪者的相依，`fd2_show_chapter_intro_text_dialog_mode_3`、`fd2_chapter_event_handler_14__ch6_dialog`、`fd2_chapter_event_handler_22__ch10_boss_defeat` 因此比 callee `fd2_display_dialog_scene` 所在的單位先 commit。已加上 `entered-call`／`entered-indirect` 邊（162 條，單位組成不變），以新的相依對照實際 commit 順序，違反的正好是這 3 個單位，重看它們。
+    - 參數編號：`param:<函式>#<位置>` 從 0 起算，跳進尾段時尾段的 PUSH 也已算在內，工具沒有錯；判斷者回報的「少算 1」都是把它當成從 1 起算。已寫進 `tools/evidence/_index.md` 與判斷者提示。紀錄中 note 寫的參數序號與證據不符的有 124 筆（68 個函式），交給判斷者逐筆依 asm 核對。
+    - 手寫組語：原版帶堆疊探測的函式中 32 位元暫存器間的 `MOV` 全部編成 `89`（1,262 次）、`ADD` 全部編成 `01`（977 次），`8B`／`03` 形式只出現在沒有堆疊探測的函式；已寫進 `GLOSSARY.md`「手寫組語函式」。用了這種編碼卻判為「否」的 11 個表格存取函式依定義重判。
+    - 跨紀錄不一致與單筆錯誤，交給判斷者依 asm 重看：傳送光圈半徑 0xB（`fd2_animate_warp_in_expand`）、`data_fd2_battle_anim_phase` 寫 0（`fd2_chapter_24_end`）、`fd2_animate_status_effect_overlay_flicker` 第 2 個參數的意義、`data_fd2_chapter_current_chapter_id` 的起算（`fd2_run_recruitment_or_branch_screen`）、角色 0xE 的名稱（`fd2_chapter_12_post_action`）、0xA951F 的欄號（`fd2_roll_stat_gain_and_show_message`）、`fd2_fill_screen_rect_with_byte` 時序敏感的依據、`fd2_chapter_event_handler_0e__ch5_dialog_with_state` 的參數序號 note。
+    - 不需修改：`fd2_animate_warp_portal_open_at`、`fd2_display_dialog_scene`、`fd2_composite_battle_frame_zero` 的函式層級判斷都存在（回報時對方單位還沒 commit）；立即數主體的 `near` 與延伸路徑本來就是文件註明的近似證據，相關紀錄已依 asm 寫對；同一段 fixup 裡相鄰兩張表互為間接呼叫候選是 `tools/worklist/_index.md` 註明的保守證據；判斷者共用暫存檔的問題，點名保證每個 key 屬於自己的函式、恰好一筆，所以混入的列不會通過，提示已改成每個單位用自己的 `workspace/classify_run/tmp/<單位>/`。
+    - `classify.wf.js` 加 `focus` 參數，讓重看單位只看指定事項。上述 84 個單位以 `redo` 加 `focus` 重看。
+  - 接續步驟：重看完成後再跑一次 `rollcall.py --complete classify,functions` 到零失敗、重新匯出 Ghidra 快照確認逐 byte 相同，重看回報的後續事項依同樣方式分派，然後勾選驗收條件。
 

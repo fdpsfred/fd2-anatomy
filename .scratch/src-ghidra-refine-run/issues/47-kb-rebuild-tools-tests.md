@@ -19,3 +19,7 @@ Blocked by: 46
 - [ ] 跑不起來的由判斷者決定修腳本或修文件
 
 依據：[spec](../spec.md)。
+
+## Comments
+
+- 第 28 張交接：第 1 階段判斷者回報的後續事項列在 [`phase1_followups.tsv`](../phase1_followups.tsv)（`n unit tickets text`），`tickets` 含 47 的 1 則由本票處理。每則都是判斷者讀 asm 時的線索，處理前要依 asm 核對。
