@@ -1,0 +1,6 @@
+key	class	target	basis	judge	note	range
+S:000173f1:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：指向 4 個 int32 選項停用旗標陣列（非 0 表示該選項不可選）的指標	000173e7-000173ec,000173f1,00017415	agent	__CHK 序言不改 ESP，[ESP+0x4] 即入口 +4；載入 EDX 後只在 0x17415 以 [EDX+EAX*4] 讀元素。呼叫者 fd2_player_inline_action_menu_dispatch 在無法執行該選項時把對應元素寫成 1（例如 0x18de5、0x18e38、0x18e83、0x18ea0），再傳入本函式	
+I:000173f5:1	plain_value	`data_fd2_ui_menu_cursor_idx` 的初始值 0（迴圈從第 0 個選項開始）	000173f5	agent	for 迴圈的起始值 0，寫入全域索引後跳到條件檢查	
+I:00017407:1	named_const	選單選項數 4（選項停用旗標陣列的元素數），src/ 寫成字面 4	00017407,0001740e	agent	CMP 全域索引與 4、JGE 結束迴圈；4 等於參數陣列的長度，即選單的選項總數，達到時索引停在 4	
+M:00017415:R	array_elem	參數指向的 int32 選項停用旗標陣列的第 `data_fd2_ui_menu_cursor_idx` 個元素	00017410,00017415,00017419	agent	EAX 取自全域索引，元素大小 4（SIB 倍率 4）；值非 0（停用）時 JNZ 回到 0x17401 遞增索引，為 0 時結束，使索引停在第一個可選的選項	
+I:00017415:1	plain_value	與旗標元素比較的 0（0 表示選項可選）	00017415,00017419	agent	旗標的真假判斷：比較 0 後以 JNZ 分支，是與 0 的比較而非具名值	
