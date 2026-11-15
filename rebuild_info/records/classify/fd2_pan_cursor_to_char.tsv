@@ -1,0 +1,6 @@
+key	class	target	basis	judge	note	range
+S:00012d85:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：角色在 `runtime_char` 陣列中的索引	00012d85,00012d89-00012d98	agent	__CHK 呼叫已返回、PUSH 0xc 已被 __CHK 清除，[ESP+4] 即入口 +4；值經 ×0x50 後加到陣列基底，選出角色紀錄	
+I:00012d8b:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：索引 SHL 2 後加回原值得 ×5	00012d89-00012d8e	agent	與 0x12D90 的 SHL 4 合成 ×0x50（`RUNTIME_CHAR_SIZE`）	
+I:00012d90:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：×5 後 SHL 4 得 ×0x50	00012d8e,00012d90,00012d98	agent	0x12D98 加上 `data_fd2_battle_runtime_char_array_ptr` 得 EAX = 角色紀錄位址；0x50 即 `RUNTIME_CHAR_SIZE`	
+M:00012d9a:R	struct_field	`runtime_char` +0x00 `pos_x`（uint8，角色所在格的 world X）	00012d93-00012d9a,00012da2,00012da3	agent	零擴展後以第 1 個堆疊參數（目標 world X）傳給 fd2_pan_cursor_to_tile_animated	
+M:00012d9d:R	struct_field	`runtime_char` +0x01 `pos_y`（uint8，角色所在格的 world Y）	00012d93-00012d98,00012d9d,00012da1,00012da3	agent	零擴展後以第 2 個堆疊參數（目標 world Y）傳給 fd2_pan_cursor_to_tile_animated	
