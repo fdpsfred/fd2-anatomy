@@ -1,0 +1,7 @@
+key	class	target	basis	judge	note	range
+S:0004dba1:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：以 byte 值為索引的色彩重對應表位址	0004db9c,0004db9d,0004dba1,0004dbaf	agent	PUSH EBP 後 MOV EBP,ESP，EBP 為入口 −4，[EBP+8] 即入口 +4；載入 EDX 後在迴圈內當 [EAX+EDX] 的基底，EAX 只有 AL 是讀到的像素值（0x4DBAC 已清零高位）；呼叫者 0x21A0C 推入的是它自己的第 7 個參數	
+S:0004dba4:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：要重對應的 byte 數	0004db9d,0004dba4,0004dbb3	agent	[EBP+0xC] 即入口 +8，載入 ECX 當 LOOP 的次數；迴圈先執行一次再遞減判斷，沒有 0 的檢查；呼叫者 0x21A08 推入裁切後的列寬	
+S:0004dba7:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：要就地重對應的像素列緩衝區位址	0004db9d,0004dba7,0004dbaa	agent	[EBP+0x10] 即入口 +0xC，同時當 LODSB 的來源 ESI 與 STOSB 的目的 EDI（0x4DBAA），因此是就地改寫；呼叫者 0x21A07 推入 render 工作區內某列的起點	
+M:0004dbae:R	array_elem	參數 3 指向的像素列緩衝區中游標 ESI 所指的 byte（原像素色號）	0004dbaa,0004dbae	agent	LODSB 讀入 AL 並使 ESI 前進 1；讀到的色號隨即當重對應表的索引，每個 byte 是一個像素	
+M:0004dbaf:R	array_elem	參數 1 指向的色彩重對應表中以原像素色號為索引的元素（新色號）	0004dbac,0004dbae,0004dbaf	agent	EAX 高 24 bit 在 0x4DBAC 清零，迴圈內只改 AL，因此 [EAX+EDX] 是表基底 EDX 加 0..0xFF 的索引；SIB 倍率 1 即 byte 元素	
+M:0004dbb2:W	array_elem	參數 3 指向的像素列緩衝區中游標 EDI 所指的 byte（寫回新色號）	0004dbaa,0004dbb2,0004dbb3	agent	EDI 與 ESI 從同一起點出發、每次各前進 1，所以寫回的是剛讀出的同一個像素	
