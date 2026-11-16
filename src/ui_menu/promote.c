@@ -361,9 +361,9 @@ void fd2_execute_class_promotion_with_dialog(uint32 char_idx)
     runtime_char *rt_chars;
 
     rt_chars = data_fd2_battle_runtime_char_array_ptr;
-    growth = fd2_get_char_growth_entry((int)rt_chars[char_idx].portrait_id);
+    growth = fd2_get_char_growth_entry((int)rt_chars[char_idx].form_id);
     fd2_clear_keyboard_buffer();
-    fd2_dialog_open_speaker_portrait((uint32)rt_chars[char_idx].portrait_id);
+    fd2_dialog_open_speaker_portrait((uint32)rt_chars[char_idx].form_id);
     data_fd2_dialog_last_action_text_id_param =
         (uint32)rt_chars[char_idx].job_id + 0x96;
     fd2_display_dialog_scene(data_fd2_all_game_text_ptr, 0x253, 0xa951f,
@@ -372,13 +372,13 @@ void fd2_execute_class_promotion_with_dialog(uint32 char_idx)
     fd2_clear_keyboard_buffer();
 
     row = fd2_roll_stat_gain_and_show_message(
-        (short *)(rt_chars[char_idx].combat_aux_block + 0x10),
+        &rt_chars[char_idx].base_ap,
         growth, 0x1ea, 1);
     row = fd2_roll_stat_gain_and_show_message(
-        (short *)(rt_chars[char_idx].combat_aux_block + 0x12),
+        &rt_chars[char_idx].base_dp,
         growth + 2, 0x1eb, row);
     row = fd2_roll_stat_gain_and_show_message(
-        (short *)(rt_chars[char_idx].ai_target_and_dx_block + 1),
+        &rt_chars[char_idx].base_dx,
         growth + 4, 0x1ec, row);
     row = fd2_roll_stat_gain_and_show_message(
         (short *)&rt_chars[char_idx].hp_max, growth + 6, 0x1ed, row);
@@ -386,21 +386,21 @@ void fd2_execute_class_promotion_with_dialog(uint32 char_idx)
         (short *)&rt_chars[char_idx].mp_max, growth + 8, 0x1ee, row);
 
     promo_entry = fd2_get_class_promotion_data_entry(
-        (int)rt_chars[char_idx].portrait_id);
+        (int)rt_chars[char_idx].form_id);
     if (promo_entry[1] != 0) {
         data_fd2_dialog_last_action_value_param = (uint32)promo_entry[1];
         fd2_display_dialog_scene(data_fd2_all_game_text_ptr, 0x254,
             (uint32)(row * 0x17c0 + 0xa951f), 0x140, 0xcd, 0x4c, 0x4a, 0x13, 1);
         fd2_wait_for_input_dialog_with_blink(0);
-        rt_chars[char_idx].combat_aux_block[0x14] = (uint8)
-            (rt_chars[char_idx].combat_aux_block[0x14] +
+        rt_chars[char_idx].move_range = (uint8)
+            (rt_chars[char_idx].move_range +
              (int8)data_fd2_dialog_last_action_value_param);
     }
 
     fd2_recalculate_combat_stats(char_idx);
     fd2_close_intro_dialog_with_slide_out();
-    rt_chars[char_idx].status_flags_block[0] = 1;
-    rt_chars[char_idx].exp_carry = 0;
+    rt_chars[char_idx].level = 1;
+    rt_chars[char_idx].exp = 0;
     rt_chars[char_idx].hp_current = rt_chars[char_idx].hp_max;
     rt_chars[char_idx].mp_current = rt_chars[char_idx].mp_max;
     fd2_clear_keyboard_buffer();
@@ -457,8 +457,8 @@ uint8 fd2_build_promotion_candidates_with_targets(uint8 *out_chars,
     count = 0;
     for (char_idx = 0; (int)char_idx < (int)data_fd2_shared_menu_party_member_count;
          char_idx++) {
-        portrait_id = rt_chars[char_idx].portrait_id;
-        if (rt_chars[char_idx].status_flags_block[0] >= 0x14 &&
+        portrait_id = rt_chars[char_idx].form_id;
+        if (rt_chars[char_idx].level >= 0x14 &&
             (uint32)portrait_id < 0x12 && portrait_id != 7) {
             out_chars[count] = (uint8)char_idx;
             out_targets[count] = portrait_id + 0x20;
@@ -587,7 +587,7 @@ void fd2_run_class_promotion_menu_main(void)
             char_idx = (uint32)candidate_chars[data_fd2_ui_menu_cursor_idx];
             class_id = (uint32)target_classes[data_fd2_ui_menu_cursor_idx];
             data_fd2_dialog_last_action_text_id_param =
-                (uint32)rt_chars[char_idx].portrait_id + 1;
+                (uint32)rt_chars[char_idx].form_id + 1;
 
             fd2_display_dialog_scene(data_fd2_all_game_text_ptr, 0x252,
                 0xa94cc, 0x140, 0xcd, 0x4c, 0x4a, 0x13, 1);
@@ -605,7 +605,7 @@ void fd2_run_class_promotion_menu_main(void)
         }
         else if (class_id > 0x31) {
             item_id = (uint32)data_fd2_ui_per_basic_portrait_class_change_key_item_id_table
-                [rt_chars[char_idx].portrait_id];
+                [rt_chars[char_idx].form_id];
             do_consume = 1;
         }
         if (do_consume) {
@@ -619,7 +619,7 @@ void fd2_run_class_promotion_menu_main(void)
 
         promo_entry = fd2_get_class_promotion_data_entry((int)class_id);
         rt_chars[char_idx].job_id = *promo_entry;
-        rt_chars[char_idx].portrait_id = (uint8)class_id;
+        rt_chars[char_idx].form_id = (uint8)class_id;
 
         if (data_fd2_portrait_sprite_cache != 0) {
             free((void *)data_fd2_portrait_sprite_cache);
@@ -1014,7 +1014,7 @@ void fd2_run_revive_menu_main(void)
         data_fd2_dialog_last_action_text_id_param =
             (uint32)rc[chosen_idx].char_id + 1;
         data_fd2_dialog_last_action_value_param =
-            (uint32)rc[chosen_idx].status_flags_block[0] *
+            (uint32)rc[chosen_idx].level *
             (int32)data_fd2_ui_per_job_revive_or_promote_cost_table
                 [rc[chosen_idx].job_id - 1];
 

@@ -347,7 +347,7 @@ void fd2_load_chapter_battle_data(uint32 chapter_id)
     if (data_fd2_battle_runtime_char_array_ptr != NULL)
         free(data_fd2_battle_runtime_char_array_ptr);
 
-    dst = (runtime_char *)malloc(0x1E00);
+    dst = (runtime_char *)malloc(BATTLE_CHAR_CAPACITY * RUNTIME_CHAR_SIZE);
     data_fd2_battle_runtime_char_array_ptr = dst;
     if (dst == NULL) {
         *(uint16 *)&data_fd2_input_last_key_pressed = 3;
@@ -378,25 +378,25 @@ void fd2_load_chapter_battle_data(uint32 chapter_id)
              && template_ptr[8] != 2)
             || (int)data_fd2_shared_menu_party_member_count
                    <= (int)active_count) {
-            memset(dst, 0, 0x50);
-            dst->flags = 1;
+            memset(dst, 0, RUNTIME_CHAR_SIZE);
+            dst->flags = CHARFLAG_DEAD;
         } else {
             int slot;
 
-            memmove(dst, template_ptr, 0x50);
+            memmove(dst, template_ptr, RUNTIME_CHAR_SIZE);
             dst->pos_x = field_pos[0];
             dst->pos_y = field_pos[2];
             field_pos += 6;
-            slot = fd2_load_portrait_to_cache((uint32)dst->portrait_id,
+            slot = fd2_load_portrait_to_cache((uint32)dst->form_id,
                                               (uint32)fp);
-            dst->sprite_state[0] = (uint8)slot;
-            dst->sprite_state[1] = 0;
-            dst->sprite_state[2] = 0;
-            dst->team = 2;
-            dst->combat_aux_block[10] = 0xff;
-            memset(dst->status_flags_block + 1, 0, 6);
+            dst->sprite_slot = (uint8)slot;
+            dst->facing = 0;
+            dst->walk_phase = 0;
+            dst->team = TEAM_PLAYER;
+            dst->drop.kind = DROP_NONE;
+            memset(dst->status_turns, 0, 6);
             fd2_recalculate_combat_stats(char_iter);
-            template_ptr += 0x50;
+            template_ptr += RUNTIME_CHAR_SIZE;
             active_count++;
         }
         dst++;

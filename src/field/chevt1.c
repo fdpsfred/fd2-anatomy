@@ -317,7 +317,7 @@ void fd2_chapter_event_handler_04__ch1_hawate_berserk(uint32 event_arg)
 {
     (void)event_arg;
 
-    data_fd2_battle_runtime_char_array_ptr[0xD].team = 1;
+    data_fd2_battle_runtime_char_array_ptr[0xD].team = TEAM_NPC;
     fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 7, 0xA0000, 0x140,
                              0xCD, 0x4C, 0x4A, 0x13, 1);
 }
@@ -359,8 +359,8 @@ void fd2_chapter_event_handler_06__ch2_reinforcement(uint32 event_arg)
                              0xCD, 0x4C, 0x4A, 0x13, 1);
 
     for (i = 5; i < 0xB; i++) {
-        data_fd2_battle_runtime_char_array_ptr[i].combat_aux_block[0xE] = 0x1A;
-        data_fd2_battle_runtime_char_array_ptr[i].combat_aux_block[0xF] = 0x0F;
+        data_fd2_battle_runtime_char_array_ptr[i].ai_param1 = 0x1A;
+        data_fd2_battle_runtime_char_array_ptr[i].ai_param2 = 0x0F;
     }
 }
 
@@ -553,7 +553,7 @@ void fd2_chapter_event_handler_0c__ch4_orc_flee(uint32 event_arg)
     (void)event_arg;
 
     if (*(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10) == 0) {
-        fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x18, 0x1B, 7);
+        fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x18, 0x1B, AI_CLASS_ESCAPE_AT_TILE);
         fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 3, 0xA0000, 0x140,
                                  0xCD, 0x4C, 0x4A, 0x13, 1);
         *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10) = 1;
@@ -591,10 +591,10 @@ void fd2_chapter_event_handler_0d__ch15_dialog_with_state(uint32 event_arg)
                              0xCD, 0x4C, 0x4A, 0x13, 1);
 
     for (i = 0x40; i < 0x4A; i++) {
-        data_fd2_battle_runtime_char_array_ptr[i].combat_aux_block[0xE] = 0;
+        data_fd2_battle_runtime_char_array_ptr[i].ai_param1 = 0;
     }
-    fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x40, 0x49, 3);
-    fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x23, 0x31, 0);
+    fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x40, 0x49, AI_CLASS_ATTACK_CHASE_CHAR);
+    fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x23, 0x31, AI_CLASS_ATTACK_SEEK_ADVANCE);
 }
 
 /* ----------------------------------------------------------------
@@ -624,8 +624,8 @@ void fd2_chapter_event_handler_0e__ch5_dialog_with_state(uint32 event_arg)
 {
     (void)event_arg;
 
-    fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x25, 0x28, 0);
-    fd2_set_combat_aux_block_byte_d_low4_for_char_range(0xD, 0x18, 0);
+    fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x25, 0x28, AI_CLASS_ATTACK_SEEK_ADVANCE);
+    fd2_set_combat_aux_block_byte_d_low4_for_char_range(0xD, 0x18, AI_CLASS_ATTACK_SEEK_ADVANCE);
     fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 3, 0xA0000, 0x140,
                              0xCD, 0x4C, 0x4A, 0x13, 1);
 }
@@ -669,8 +669,8 @@ void fd2_chapter_event_handler_0f__ch5_dialog_with_state(uint32 event_arg)
     fd2_pan_cursor_and_window(0xE, 0);
     fd2_cutscene_event_trigger(0x17);
     fd2_clear_all_chars_facing();
-    fd2_set_combat_aux_block_byte_d_low4_for_char_range(7, 0xC, 0);
-    fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x21, 0x23, 0);
+    fd2_set_combat_aux_block_byte_d_low4_for_char_range(7, 0xC, AI_CLASS_ATTACK_SEEK_ADVANCE);
+    fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x21, 0x23, AI_CLASS_ATTACK_SEEK_ADVANCE);
     fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 4, 0xA0000, 0x140,
                              0xCD, 0x4C, 0x4A, 0x13, 1);
 }
@@ -733,7 +733,7 @@ void fd2_chapter_event_handler_11__ch5_dialog_with_state(uint32 event_arg)
 {
     (void)event_arg;
 
-    fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x30, 0x33, 7);
+    fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x30, 0x33, AI_CLASS_ESCAPE_AT_TILE);
     fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 6, 0xA0000, 0x140,
                              0xCD, 0x4C, 0x4A, 0x13, 1);
     fd2_cutscene_event_trigger(0x18);
@@ -776,7 +776,7 @@ void fd2_chapter_event_handler_12__ch15_dialog_with_state(uint32 event_arg)
 
     fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 8, 0xA0000, 0x140,
                              0xCD, 0x4C, 0x4A, 0x13, 1);
-    fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x10, 0x22, 0);
+    fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x10, 0x22, AI_CLASS_ATTACK_SEEK_ADVANCE);
 }
 
 /* ----------------------------------------------------------------
@@ -821,7 +821,7 @@ void fd2_chapter_event_handler_13__ch5_boss_defeat(uint32 event_arg)
     (void)event_arg;
 
     any_alive = 0;
-    fd2_set_combat_aux_block_byte_d_low4_for_char_range(7, 0x24, 7);
+    fd2_set_combat_aux_block_byte_d_low4_for_char_range(7, 0x24, AI_CLASS_ESCAPE_AT_TILE);
     fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 8, 0xA0000, 0x140,
                              0xCD, 0x4C, 0x4A, 0x13, 1);
     for (i = 7; (int32)i < 0x25; i++) {
@@ -983,7 +983,7 @@ void fd2_chapter_event_handler_17__ch6_captain_defeat(uint32 event_arg)
 {
     (void)event_arg;
 
-    fd2_set_combat_aux_block_byte_d_low4_for_char_range(8, 0x1C, 0);
+    fd2_set_combat_aux_block_byte_d_low4_for_char_range(8, 0x1C, AI_CLASS_ATTACK_SEEK_ADVANCE);
     fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 4, 0xA0000, 0x140,
                              0xCD, 0x4C, 0x4A, 0x13, 1);
     if ((int32)data_fd2_battle_turn_counter < 0xF) {
@@ -1144,7 +1144,7 @@ void fd2_chapter_event_handler_19__ch7_first_time(uint32 event_arg)
 void fd2_chapter_event_handler_1a__ch7_char_cond(uint32 stepping_char_id)
 {
     if (data_fd2_battle_runtime_char_array_ptr[stepping_char_id].team != 0) {
-        fd2_set_combat_aux_block_byte_d_low4_for_char_range(9, 0x1B, 0);
+        fd2_set_combat_aux_block_byte_d_low4_for_char_range(9, 0x1B, AI_CLASS_ATTACK_SEEK_ADVANCE);
         *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10) = 1;
     }
 }
@@ -1224,8 +1224,8 @@ void fd2_chapter_event_handler_1c__ch8_ai_ctrl(uint32 event_arg)
     (void)event_arg;
 
     for (i = 0; i < 0x12; i++) {
-        data_fd2_battle_runtime_char_array_ptr[i + 10].combat_aux_block[0xD] &=
-            0x80;
+        data_fd2_battle_runtime_char_array_ptr[i + 10].ai_class &=
+            AI_FLAG_HEAL_ITEM_PRIORITY;
     }
 }
 
@@ -1309,7 +1309,7 @@ void fd2_chapter_event_handler_1e__ch9_laiting_defeat(uint32 event_arg)
     (void)event_arg;
 
     for (i = 0xC; i < 0x22; i++) {
-        data_fd2_battle_runtime_char_array_ptr[i].combat_aux_block[0xD] = 0;
+        data_fd2_battle_runtime_char_array_ptr[i].ai_class = AI_CLASS_ATTACK_SEEK_ADVANCE;
     }
 
     *((uint8 *)data_fd2_tile_event_data_table_ptr + 3) =
@@ -1319,11 +1319,11 @@ void fd2_chapter_event_handler_1e__ch9_laiting_defeat(uint32 event_arg)
 
     p = data_fd2_battle_runtime_char_array_ptr;
     p[0xB].flags = 0;
-    p[0xB].team = 1;
-    p[0xB].portrait_id = 6;
+    p[0xB].team = TEAM_NPC;
+    p[0xB].form_id = 6;
     p[0xB].char_id = 6;
-    p[0xB].combat_aux_block[0x0A] = 0xFF;
-    p[0xB].combat_aux_block[0x0D] = 0x80;
+    p[0xB].drop.kind = DROP_NONE;
+    p[0xB].ai_class = AI_FLAG_HEAL_ITEM_PRIORITY | AI_CLASS_ATTACK_SEEK_ADVANCE;
     p[0xB].hp_current = 1;
 
     fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 2, 0xA0000, 0x140,
@@ -1542,8 +1542,8 @@ void fd2_chapter_event_handler_21__ch10_dialog_with_state(uint32 event_arg)
 
     fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 2, 0xA0000, 0x140,
                              0xCD, 0x4C, 0x4A, 0x13, 1);
-    data_fd2_battle_runtime_char_array_ptr[0xC].combat_aux_block[0xD] = 0;
-    data_fd2_battle_runtime_char_array_ptr[0xD].combat_aux_block[0xD] = 0;
+    data_fd2_battle_runtime_char_array_ptr[0xC].ai_class = AI_CLASS_ATTACK_SEEK_ADVANCE;
+    data_fd2_battle_runtime_char_array_ptr[0xD].ai_class = AI_CLASS_ATTACK_SEEK_ADVANCE;
 }
 
 /* ----------------------------------------------------------------
@@ -1643,7 +1643,7 @@ void fd2_chapter_event_handler_24__ch12_ai_ctrl(uint32 event_arg)
 {
     (void)event_arg;
 
-    data_fd2_battle_runtime_char_array_ptr[0xE].combat_aux_block[0xD] = 0x83;
+    data_fd2_battle_runtime_char_array_ptr[0xE].ai_class = AI_FLAG_HEAL_ITEM_PRIORITY | AI_CLASS_ATTACK_CHASE_CHAR;
 }
 
 /* ----------------------------------------------------------------
@@ -2037,7 +2037,7 @@ void fd2_chapter_event_handler_2b__ch18_ai_ctrl(uint32 event_arg)
 {
     (void)event_arg;
 
-    fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x10, 0x10, 3);
+    fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x10, 0x10, AI_CLASS_ATTACK_CHASE_CHAR);
 }
 
 /* ----------------------------------------------------------------
@@ -2072,7 +2072,7 @@ void fd2_chapter_event_handler_2c__ch19_ai_ctrl(uint32 event_arg)
 {
     (void)event_arg;
 
-    fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x1D, 0x3B, 3);
+    fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x1D, 0x3B, AI_CLASS_ATTACK_CHASE_CHAR);
 }
 
 /* ----------------------------------------------------------------
@@ -2107,7 +2107,7 @@ void fd2_chapter_event_handler_2d__ch19_ai_ctrl(uint32 event_arg)
 {
     (void)event_arg;
 
-    fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x10, 0x1F, 3);
+    fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x10, 0x1F, AI_CLASS_ATTACK_CHASE_CHAR);
 }
 
 /* ----------------------------------------------------------------

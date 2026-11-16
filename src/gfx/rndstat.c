@@ -138,7 +138,7 @@ void fd2_render_status_screen_static_layout(uint32 char_idx, uint32 overlay_buff
         (uint8 *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_dato_dat,
             (uint32)data_fd2_portrait_sprite_buf_ptr,
-            (uint32)data_fd2_battle_runtime_char_array_ptr[char_idx].portrait_id);
+            (uint32)data_fd2_battle_runtime_char_array_ptr[char_idx].form_id);
 
     portrait_pixels = (uint32)*data_fd2_portrait_sprite_buf_ptr
                       + (uint32)data_fd2_portrait_sprite_buf_ptr;
@@ -247,34 +247,34 @@ void fd2_render_full_char_stat_panel(uint32 char_idx, uint32 overlay_buffer)
 
     /* level / EX carry / MV movement (white, 2-digit) */
     fd2_render_decimal_number_to_buffer(overlay_buffer + 0x29dd, 0x140,
-                                        rc->status_flags_block[0], 0x2a, 2);
+                                        rc->level, 0x2a, 2);
     fd2_render_decimal_number_to_buffer(overlay_buffer + 0x379d, 0x140,
-                                        rc->exp_carry, 0x2a, 2);
+                                        rc->exp, 0x2a, 2);
     fd2_render_decimal_number_to_buffer(overlay_buffer + 0x455d, 0x140,
-                                        rc->combat_aux_block[0x14], 0x2a, 2);
+                                        rc->move_range, 0x2a, 2);
 
     /* AP (red if boosted) */
-    color = (rc->status_flags_block[1] != 0) ? 0x77 : 0x2a;
+    color = (rc->status_turns[STATUS_AP_UP] != 0) ? 0x77 : 0x2a;
     fd2_render_decimal_number_to_buffer(overlay_buffer + 0x545d, 0x140,
                                         (uint32)(int32)(int16)rc->ap, color, 3);
 
     /* DP (red if boosted) */
-    color = (rc->status_flags_block[2] != 0) ? 0x77 : 0x2a;
+    color = (rc->status_turns[STATUS_DP_UP] != 0) ? 0x77 : 0x2a;
     fd2_render_decimal_number_to_buffer(overlay_buffer + 0x635d, 0x140,
                                         (uint32)(int32)(int16)rc->dp, color, 3);
 
-    /* DX base (always white) -- word at ai_target_and_dx_block[1] */
+    /* DX base (always white) -- word at base_dx */
     fd2_render_decimal_number_to_buffer(
         overlay_buffer + 0x4535, 0x140,
-        (uint32)(int32)*(int16 *)(rc->ai_target_and_dx_block + 1), 0x2a, 3);
+        (uint32)(int32)rc->base_dx, 0x2a, 3);
 
     /* DX current and evade share one color flag (status_flags_block[3]) */
-    dx_color = (rc->status_flags_block[3] != 0) ? 0x77 : 0x2a;
+    dx_color = (rc->status_turns[STATUS_DX_UP] != 0) ? 0x77 : 0x2a;
     fd2_render_decimal_number_to_buffer(overlay_buffer + 0x5435, 0x140,
-                                        (uint32)(int32)(int16)rc->dx_current,
+                                        (uint32)(int32)(int16)rc->hit,
                                         dx_color, 3);
     fd2_render_decimal_number_to_buffer(overlay_buffer + 0x6335, 0x140,
-                                        (uint32)(int32)(int16)rc->stat4_current,
+                                        (uint32)(int32)(int16)rc->evade,
                                         dx_color, 3);
 
     /* text labels: name / archetype / job */
@@ -282,7 +282,7 @@ void fd2_render_full_char_stat_panel(uint32 char_idx, uint32 overlay_buffer)
                              (uint32)rc->char_id + 1, overlay_buffer + 0x10a3,
                              0x140, 0xcd, 0x4c, 0, 0, 0);
     fd2_display_dialog_scene(data_fd2_all_game_text_ptr,
-                             (uint32)rc->archetype_flag + 0x8c,
+                             (uint32)rc->race_id + 0x8c,
                              overlay_buffer + 0x1113, 0x140, 0xcd, 0x4c,
                              0, 0, 0);
     fd2_display_dialog_scene(data_fd2_all_game_text_ptr,
@@ -296,7 +296,7 @@ void fd2_render_full_char_stat_panel(uint32 char_idx, uint32 overlay_buffer)
 
     /* up to three status-effect icons; raw-byte walk from struct offset 0x25 */
     flag_cursor = (uint8 *)rc + 0x25;
-    for (i = 0; i < 3; i++) {
+    for (i = 0; i < STATUS_SLOT_COUNT - STATUS_POISON; i++) {
         if (flag_cursor[i] != 0) {
             fd2_blit_sheet_sprite_at_offset(
                 overlay_buffer + 0x55c2 + i * 0x23, 0x140,
@@ -464,7 +464,7 @@ void fd2_render_inventory_item_grid(uint32 char_idx, int highlight_slot,
     active_slot_count = 0;
 
     for (slot_iter = 0; (int32)slot_iter < 8; slot_iter = slot_iter + 1) {
-        slot = &rc->inventory_slots[slot_iter * 2];
+        slot = &rc->inventory[slot_iter].flags;
         slot_flag = slot[0];
         if ((slot_flag & 0x80) != 0) {
             continue;
@@ -731,7 +731,7 @@ void fd2_render_mini_char_status_panel(uint32 buf, uint32 stride, uint32 char_id
                                          (uint32)mp_cur, (uint32)mp_max);
 
     fd2_render_decimal_number_to_buffer(buf + 0x84 + stride * 4, stride,
-                                        rc->status_flags_block[0], 0x1f, 2);
+                                        rc->level, 0x1f, 2);
 
     fd2_render_number_red_when_full(stride * 0x15 + buf + 0x7e, stride,
                                     (uint32)hp_cur, (uint32)hp_max, 3);
@@ -844,10 +844,10 @@ void fd2_render_terrain_info_hud_panel(uint32 buf, uint32 stride)
         return;
     }
     rc = &data_fd2_battle_runtime_char_array_ptr[char_idx];
-    if (rc->portrait_id == 0x79) {
+    if (rc->form_id == 0x79) {
         return;
     }
-    if (rc->archetype_flag == 10 && rc->team == 1) {
+    if (rc->race_id == 10 && rc->team == TEAM_NPC) {
         return;
     }
 
@@ -857,7 +857,7 @@ void fd2_render_terrain_info_hud_panel(uint32 buf, uint32 stride)
     }
     portrait_src = data_fd2_portrait_sprite_cache
                  + *(int32 *)(data_fd2_portrait_sprite_cache
-                              + (frame_mod + (uint32)rc->sprite_state[0] * 0xc)
+                              + (frame_mod + (uint32)rc->sprite_slot * 0xc)
                                 * 4);
     fd2_tile_blit_24x24_passthrough(portrait_src, panel_base + stride * 5 + 6,
                                     stride);

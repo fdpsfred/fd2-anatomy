@@ -528,8 +528,8 @@ void fd2_render_party_roster_with_item_stat_preview(uint32 candidate_count,
         rt_chars = data_fd2_battle_runtime_char_array_ptr;
         cur_ap    = (uint32)rt_chars[char_idx].ap;
         cur_dp    = (uint32)rt_chars[char_idx].dp;
-        cur_dx    = (uint32)rt_chars[char_idx].dx_current;
-        cur_stat4 = (uint32)rt_chars[char_idx].stat4_current;
+        cur_dx    = (uint32)rt_chars[char_idx].hit;
+        cur_stat4 = (uint32)rt_chars[char_idx].evade;
         row_y = iter * 0x1a + 0x75;
 
         portrait_src = *(int32 *)(data_fd2_portrait_sprite_cache
@@ -769,7 +769,7 @@ void fd2_render_promote_members_grid(uint32 candidate_count,
         char_idx = (uint32)candidate_idx_list[data_fd2_ui_menu_scroll_offset
                                               + iter];
         job_id = rt_chars[char_idx].job_id;
-        level  = rt_chars[char_idx].status_flags_block[0];
+        level  = rt_chars[char_idx].level;
         row_off = iter * 0x1a;
 
         portrait_src = *(int32 *)(data_fd2_portrait_sprite_cache
@@ -792,7 +792,7 @@ void fd2_render_promote_members_grid(uint32 candidate_count,
             text_col + 0x28, 0x140, border_glyph, 0x4c, 0, 0, 0);
         fd2_display_dialog_scene(
             data_fd2_all_game_text_ptr,
-            rt_chars[char_idx].archetype_flag + 0x8c,
+            rt_chars[char_idx].race_id + 0x8c,
             text_col + 0x82, 0x140, border_glyph, 0x4c, 0, 0, 0);
         fd2_display_dialog_scene(
             data_fd2_all_game_text_ptr,

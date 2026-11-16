@@ -179,7 +179,7 @@ uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx,
             portrait_flip = (found == -1) ? 0 : 2;
             if (portrait_target != 0x27) {
                 speaker_global = (runtime_char *)data_fd2_dialog_current_speaker_char_ptr;
-                portrait_target = (uint32)speaker_global->portrait_id;
+                portrait_target = (uint32)speaker_global->form_id;
                 pSpeaker = speaker_global;
             }
             data_fd2_portrait_sprite_buf_ptr =
@@ -219,7 +219,7 @@ uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx,
                 (uint8 *)fd2_load_dat_resource(
                                       (uint32)data_fd2_string_resource_filename_dato_dat,
                                       (uint32)data_fd2_portrait_sprite_buf_ptr,
-                                      (uint32)pAlly->portrait_id);
+                                      (uint32)pAlly->form_id);
             portrait_anim = fd2_play_dialog_open_animation(
                                 (uint32)pAlly->pos_x,
                                 (uint32)pAlly->pos_y, portrait_flip);
@@ -247,7 +247,7 @@ uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx,
             pSpeaker = data_fd2_battle_runtime_char_array_ptr
                        + *(uint16 *)(cur_op + 2);
             portrait_flip   = 2;
-            portrait_target = (uint32)pSpeaker->portrait_id;
+            portrait_target = (uint32)pSpeaker->form_id;
             data_fd2_portrait_sprite_buf_ptr =
                 (uint8 *)fd2_load_dat_resource(
                                       (uint32)data_fd2_string_resource_filename_dato_dat,
@@ -284,7 +284,7 @@ uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx,
                 (uint8 *)fd2_load_dat_resource(
                                       (uint32)data_fd2_string_resource_filename_dato_dat,
                                       (uint32)data_fd2_portrait_sprite_buf_ptr,
-                                      (uint32)pAlly->portrait_id);
+                                      (uint32)pAlly->form_id);
             portrait_anim = fd2_play_dialog_open_animation(
                                 (uint32)pAlly->pos_x,
                                 (uint32)pAlly->pos_y, portrait_flip);

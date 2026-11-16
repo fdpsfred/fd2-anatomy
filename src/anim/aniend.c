@@ -129,7 +129,7 @@ int fd2_title_attract_and_main_menu(void)
     if (data_fd2_battle_runtime_char_array_ptr != (runtime_char *)0) {
         free(data_fd2_battle_runtime_char_array_ptr);
     }
-    data_fd2_battle_runtime_char_array_ptr = (runtime_char *)malloc(0xA0);
+    data_fd2_battle_runtime_char_array_ptr = (runtime_char *)malloc(2 * RUNTIME_CHAR_SIZE);
 
     /* Phase 5 -- scrolling-credit countdown */
     for (iVar4 = 0x217; iVar4 >= 0; iVar4--) {
@@ -669,18 +669,18 @@ void fd2_play_game_ending_cinematic(void)
         data_fd2_vga_palette_data_ptr = saved_palette_ptr;
 
         if (top_tbl[v] < 0x4C) {
-            data_fd2_battle_runtime_char_array_ptr->team = 2;
+            data_fd2_battle_runtime_char_array_ptr->team = TEAM_PLAYER;
         } else {
-            data_fd2_battle_runtime_char_array_ptr->team = 0;
+            data_fd2_battle_runtime_char_array_ptr->team = TEAM_ENEMY;
         }
-        data_fd2_battle_runtime_char_array_ptr->portrait_id = top_tbl[v];
+        data_fd2_battle_runtime_char_array_ptr->form_id = top_tbl[v];
 
         if (bottom_tbl[v] < 0x4C) {
-            data_fd2_battle_runtime_char_array_ptr[1].team = 2;
+            data_fd2_battle_runtime_char_array_ptr[1].team = TEAM_PLAYER;
         } else {
-            data_fd2_battle_runtime_char_array_ptr[1].team = 0;
+            data_fd2_battle_runtime_char_array_ptr[1].team = TEAM_ENEMY;
         }
-        data_fd2_battle_runtime_char_array_ptr[1].portrait_id = bottom_tbl[v];
+        data_fd2_battle_runtime_char_array_ptr[1].form_id = bottom_tbl[v];
 
         data_fd2_battle_scripted_cinematic_mode_or_terrain_idx = scripted_tbl[v];
         fd2_play_full_combat_cinematic(0, 1);
@@ -831,7 +831,7 @@ void fd2_play_final_chapter_30_ending(void)
             swap_idx = (uint8)char_idx;
         }
 
-        portrait_id = data_fd2_battle_runtime_char_array_ptr[swap_idx].portrait_id;
+        portrait_id = data_fd2_battle_runtime_char_array_ptr[swap_idx].form_id;
         figani_idx = (uint32)portrait_id * 3;
 
         pose_data = (uint8 *)fd2_load_dat_resource(

@@ -720,7 +720,7 @@ void fd2_animate_party_addition_with_appear_effect(uint32 target_race_id)
                     (void *)backup, 0x25680);
             for (char_iter = 0; (int32)char_iter < (int32)old_char_count;
                  char_iter++) {
-                if ((data_fd2_battle_runtime_char_array_ptr[char_iter].flags & 1)
+                if ((data_fd2_battle_runtime_char_array_ptr[char_iter].flags & CHARFLAG_DEAD)
                         == 0) {
                     fd2_paint_char_sprite_at_world_pos(char_iter);
                 }
@@ -728,7 +728,7 @@ void fd2_animate_party_addition_with_appear_effect(uint32 target_race_id)
             data_fd2_large_game_state_buffer_ptr -= 0xE40;
             for (; (int32)char_iter < (int32)data_fd2_battle_party_member_count;
                  char_iter++) {
-                if ((data_fd2_battle_runtime_char_array_ptr[char_iter].flags & 1)
+                if ((data_fd2_battle_runtime_char_array_ptr[char_iter].flags & CHARFLAG_DEAD)
                         == 0) {
                     fd2_paint_char_sprite_at_world_pos(char_iter);
                 }
@@ -744,7 +744,7 @@ void fd2_animate_party_addition_with_appear_effect(uint32 target_race_id)
                 data_fd2_battle_view_window_origin_y);
             for (char_iter = 0; (int32)char_iter < (int32)old_char_count;
                  char_iter++) {
-                if ((data_fd2_battle_runtime_char_array_ptr[char_iter].flags & 1)
+                if ((data_fd2_battle_runtime_char_array_ptr[char_iter].flags & CHARFLAG_DEAD)
                         == 0) {
                     fd2_paint_char_sprite_at_world_pos(char_iter);
                 }
@@ -752,7 +752,7 @@ void fd2_animate_party_addition_with_appear_effect(uint32 target_race_id)
             data_fd2_large_game_state_buffer_ptr -= 0x8E8;
             for (; (int32)char_iter < (int32)data_fd2_battle_party_member_count;
                  char_iter++) {
-                if ((data_fd2_battle_runtime_char_array_ptr[char_iter].flags & 1)
+                if ((data_fd2_battle_runtime_char_array_ptr[char_iter].flags & CHARFLAG_DEAD)
                         == 0) {
                     fd2_paint_char_sprite_at_world_pos(char_iter);
                 }

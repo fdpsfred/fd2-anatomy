@@ -68,8 +68,8 @@ void fd2_cutscene_event_trigger(uint32 event_id)
                     for (step_iter = 0; step_iter < step_count; step_iter++) {
                         pChar = data_fd2_battle_runtime_char_array_ptr +
                                 step_chars[step_iter];
-                        pChar->sprite_state[1] = step_dirs[step_iter];
-                        pChar->sprite_state[2] = frame_iter;
+                        pChar->facing = step_dirs[step_iter];
+                        pChar->walk_phase = frame_iter;
                     }
                     if (data_fd2_chapter_cutscene_event_state == 0 ||
                         data_fd2_chapter_cutscene_event_state == 0x40) {
@@ -96,7 +96,7 @@ void fd2_cutscene_event_trigger(uint32 event_id)
                     } else {
                         pChar->pos_y--;
                     }
-                    pChar->sprite_state[2] = 0;
+                    pChar->walk_phase = 0;
                 }
             }
         } else if ((walk_count_or_flags & 0x7F) == 0) {
@@ -116,10 +116,10 @@ void fd2_cutscene_event_trigger(uint32 event_id)
                     if ((uint32)member_iter == step_chars[step_iter]) {
                         data_fd2_large_game_state_buffer_ptr =
                             (uint32)(saved_buf - 0x1560);
-                        pChar->sprite_state[1] = step_dirs[step_iter];
+                        pChar->facing = step_dirs[step_iter];
                     }
                 }
-                if ((pChar->flags & 1) == 0) {
+                if ((pChar->flags & CHARFLAG_DEAD) == 0) {
                     fd2_paint_char_sprite_at_world_pos((uint32)member_iter);
                 }
                 data_fd2_large_game_state_buffer_ptr = (uint32)saved_buf;
@@ -134,7 +134,7 @@ void fd2_cutscene_event_trigger(uint32 event_id)
         } else {
             for (step_iter = 0; step_iter < step_count; step_iter++) {
                 data_fd2_battle_runtime_char_array_ptr[step_chars[step_iter]]
-                    .sprite_state[1] = step_dirs[step_iter];
+                    .facing = step_dirs[step_iter];
             }
             for (step_iter = 0; step_iter < (walk_count_or_flags & 0x7F);
                  step_iter++) {
@@ -204,14 +204,14 @@ void fd2_setup_chars_and_camera_for_intro(uint32 pX_byte_array,
         } else {
             facing = *(uint8 *)(char_idx + sprite_facing_fixed_or_array);
         }
-        pChar->sprite_state[1] = facing;
+        pChar->facing = facing;
     }
 
     if (extra_char_idx != 0) {
         pChar = data_fd2_battle_runtime_char_array_ptr + extra_char_idx;
         pChar->pos_x = (uint8)extra_x;
         pChar->pos_y = (uint8)extra_y;
-        pChar->sprite_state[1] = (uint8)extra_facing;
+        pChar->facing = (uint8)extra_facing;
     }
 
     data_fd2_battle_anim_phase = 0;
@@ -323,7 +323,7 @@ int fd2_chapter_transition_menu(void)
     for (i = 0; i < (int)data_fd2_shared_menu_party_member_count; i++) {
         fd2_load_portrait_to_cache(
             (uint32)((runtime_char *)data_fd2_shared_menu_party_roster_buffer_ptr)[i]
-                .portrait_id,
+                .form_id,
             (uint32)fp);
     }
     fclose(fp);

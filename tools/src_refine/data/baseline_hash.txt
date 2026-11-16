@@ -1,5 +1,23 @@
-c2c06c690d2d1471e6fea1556da903de0958f9213da9fd9550a90f8a64e9aeed
+a17f8dc20d67ac7824bf82176a0a4f90f562c5fafe8326f862f8cbb7e1d8b03e
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
+# ADVANCED 2026-11-17: runtime_char (src/include/common.h) gets its final layout:
+#   sprite_state/inventory_slots/status_flags_block/combat_aux_block/ai_target_and_dx_block
+#   are split into named fields (sprite_slot, facing, walk_phase, inventory_slot[8],
+#   level, status_turns[6], reserved_28, drop_record drop, ai_class, ai_param1/2,
+#   base_ap/dp/dx, move_range, ai_tile_event); portrait_id/archetype_flag/exp_carry/
+#   dx_current/stat4_current become form_id/race_id/exp/hit/evade; the #define constants
+#   become enums (runtime_char_const, facing, char_flag, team, inventory_slot_flag,
+#   status_slot, drop_kind, ai_class) and keyed literals in src/ use them. Every access
+#   keeps its address, width and signedness. The new header identifiers moved 53
+#   COMDEF/BSS globals within their own modules (anim/anicine.c, anim/anisummn.c,
+#   battle/btl_aisc.c, dialog/dialog.c, gfx/blitspr.c, gfx/rndscene.c, life/main.c,
+#   ui_menu/menu.c). Of the 28 address-taking or casting uses, 24 cast the pointer value
+#   a global holds (free, memset, memmove, sprite pointers) or index
+#   data_fd2_battle_special_cinematic_bg_layers[0..2] of its 3 elements; the other 4 pass
+#   the two one-byte summon globals to fd2_tick_sprite_animation_step, which dereferences
+#   one byte each. tools/oob_index_audit finds 0 out-of-bounds subscripts. eqcheck
+#   PASS[RELOC]; FD2.EXE stays 336669 bytes; build_test 29/29.
+# Prior baseline: c2c06c690d2d1471e6fea1556da903de0958f9213da9fd9550a90f8a64e9aeed
 # ADVANCED 2026-11-17: data_fd2_battle_spell_bit_mask_lookup_table (src/spell/spellsel.c)
 #   drops `static` and gains an extern const uint8[8] declaration in src/include/spell.h;
 #   its initialiser and definition position are unchanged. The new header declaration

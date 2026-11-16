@@ -42,7 +42,7 @@ void fd2_tick_status_effects_and_show_messages(uint32 team)
               + i * RUNTIME_CHAR_SIZE;
         if (pChar[0x25] != 0 &&
             (uint32)pChar[6] == team &&
-            (pChar[5] & 0x01) == 0) {
+            (pChar[5] & CHARFLAG_DEAD) == 0) {
             hp_current = (uint32)*(uint16 *)(pChar + 0x40);
             damage = (uint32)*(uint16 *)(pChar + 0x42) / 10;
             data_fd2_dialog_last_action_value_param = damage;
@@ -71,7 +71,7 @@ void fd2_tick_status_effects_and_show_messages(uint32 team)
               + i * RUNTIME_CHAR_SIZE;
         for (timer_slot = 0; timer_slot < 6; timer_slot++) {
             if ((uint32)pChar[6] == team &&
-                (pChar[5] & 0x01) == 0) {
+                (pChar[5] & CHARFLAG_DEAD) == 0) {
                 timer_val = pChar[0x22 + timer_slot];
                 if (timer_val != 0) {
                     pChar[0x22 + timer_slot] = timer_val - 1;
@@ -207,7 +207,7 @@ void fd2_check_all_player_acted_or_incapacitated(void)
          char_iter++) {
         pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
               + char_iter * RUNTIME_CHAR_SIZE;
-        if ((pChar[5] & 0x81) == 0 &&
+        if ((pChar[5] & (CHARFLAG_DEAD | CHARFLAG_ACTED)) == 0 &&
             pChar[6] == TEAM_PLAYER &&
             pChar[0x26] == 0) {
             all_done = 0;
@@ -306,7 +306,7 @@ void fd2_set_combat_aux_block_byte_d_low4_for_char_range(
     for (i = start_idx; (int)i <= (int)end_idx; i++) {
         pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
               + i * RUNTIME_CHAR_SIZE;
-        pChar[0x34] = (pChar[0x34] & 0xF0) | (uint8)new_val;
+        pChar[0x34] = (pChar[0x34] & ~AI_CLASS_MASK) | (uint8)new_val;
     }
 }
 
@@ -375,10 +375,10 @@ int fd2_collect_dead_char_drops(uint32 out_buffer)
         pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
               + i * RUNTIME_CHAR_SIZE;
         if ((pChar[5] & CHARFLAG_DEAD) == 0 &&
-            pChar[0x31] == 3 &&
+            pChar[0x31] == DROP_DIALOG &&
             *(uint16 *)(pChar + 0x40) == 0) {
             memmove((void *)(out_buffer + drop_count * 3),
-                    pChar + 0x31, 3);
+                    pChar + offsetof(runtime_char, drop), 3);
             drop_count++;
         }
     }
@@ -402,10 +402,10 @@ int fd2_collect_pending_death_drops(uint32 out_buffer)
         pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
               + i * RUNTIME_CHAR_SIZE;
         if ((pChar[5] & CHARFLAG_DEAD) == 0 &&
-            pChar[0x31] != 0xFF &&
+            pChar[0x31] != DROP_NONE &&
             *(uint16 *)(pChar + 0x40) == 0) {
             memmove((void *)(out_buffer + drop_count * 3),
-                    pChar + 0x31, 3);
+                    pChar + offsetof(runtime_char, drop), 3);
             drop_count++;
         }
     }
@@ -463,10 +463,10 @@ void fd2_run_full_turn_cycle(void)
     for (i = 0; i < (int)data_fd2_battle_party_member_count; i++) {
         pc = &data_fd2_battle_runtime_char_array_ptr[i];
         hp_max = (uint32)pc->hp_max;
-        if (pc->team == 2 &&
-            (pc->flags & 0x81) == 0 &&
-            pc->status_flags_block[4] == 0 &&
-            pc->status_paralysis_flag == 0 &&
+        if (pc->team == TEAM_PLAYER &&
+            (pc->flags & (CHARFLAG_DEAD | CHARFLAG_ACTED)) == 0 &&
+            pc->status_turns[STATUS_POISON] == 0 &&
+            pc->status_turns[STATUS_PARALYSIS] == 0 &&
             (uint32)pc->hp_current != hp_max) {
             fd2_paint_char_sprite_at_world_with_mode(
                 data_fd2_large_game_state_buffer_ptr + 0x8088,
@@ -487,10 +487,10 @@ void fd2_run_full_turn_cycle(void)
     for (i = 0; i < (int)data_fd2_battle_party_member_count; i++) {
         pc = &data_fd2_battle_runtime_char_array_ptr[i];
         hp_max = (uint32)pc->hp_max;
-        if (pc->team == 2 &&
-            (pc->flags & 0x81) == 0 &&
-            pc->status_flags_block[4] == 0 &&
-            pc->status_paralysis_flag == 0 &&
+        if (pc->team == TEAM_PLAYER &&
+            (pc->flags & (CHARFLAG_DEAD | CHARFLAG_ACTED)) == 0 &&
+            pc->status_turns[STATUS_POISON] == 0 &&
+            pc->status_turns[STATUS_PARALYSIS] == 0 &&
             (uint32)pc->hp_current != hp_max) {
             hp_after = (uint32)pc->hp_current + hp_max / 5;
             if (hp_max < hp_after) {
@@ -710,13 +710,13 @@ void fd2_process_battle_drop_entries(uint32 recipient_idx,
         entry_type = pEntry[0];
 
         if (entry_type == 0) {
-            if (pCharArray[recipient_idx].team != 2) {
+            if (pCharArray[recipient_idx].team != TEAM_PLAYER) {
                 return;
             }
             data_fd2_dialog_last_action_text_id_param =
                 entry_value + 0xB5;
             fd2_dialog_open_speaker_portrait(
-                (uint32)pCharArray[recipient_idx].portrait_id);
+                (uint32)pCharArray[recipient_idx].form_id);
             fd2_display_dialog_scene(
                 data_fd2_all_game_text_ptr, 0x1B0, 0xA9F23,
                 0x140, 0xCD, 0x4C, 0x4A, 0x13, 1);
@@ -728,7 +728,7 @@ void fd2_process_battle_drop_entries(uint32 recipient_idx,
                 fd2_close_status_screen_with_slide_out();
                 fd2_delay_ms(100);
                 fd2_dialog_open_speaker_portrait(
-                    (uint32)pCharArray[recipient_idx].portrait_id);
+                    (uint32)pCharArray[recipient_idx].form_id);
                 fd2_display_dialog_scene(
                     data_fd2_all_game_text_ptr, 0x1B1, 0xA9F23,
                     0x140, 0xCD, 0x4C, 0x4A, 0x13, 1);
@@ -752,7 +752,7 @@ void fd2_process_battle_drop_entries(uint32 recipient_idx,
                     }
                     fd2_delay_ms(100);
                     fd2_dialog_open_speaker_portrait(
-                        (uint32)pCharArray[recipient_idx].portrait_id);
+                        (uint32)pCharArray[recipient_idx].form_id);
                     swap_dialog_text = 0xA9F23;
                 } else {
                     swap_dialog_text = 0xAB6E3;
@@ -768,11 +768,11 @@ void fd2_process_battle_drop_entries(uint32 recipient_idx,
             }
             fd2_close_status_screen_with_slide_out();
         } else if (entry_type == 1) {
-            if (pCharArray[recipient_idx].team != 2) {
+            if (pCharArray[recipient_idx].team != TEAM_PLAYER) {
                 return;
             }
             fd2_dialog_open_speaker_portrait(
-                (uint32)pCharArray[recipient_idx].portrait_id);
+                (uint32)pCharArray[recipient_idx].form_id);
             data_fd2_dialog_last_action_value_param = entry_value;
             fd2_display_dialog_scene(
                 data_fd2_all_game_text_ptr, 0x1B3, 0xA9F23,
@@ -813,8 +813,8 @@ int fd2_count_active_chars_for_team_filter(uint32 team)
     for (i = 0; i < (int)data_fd2_battle_party_member_count; i++) {
         pc = &data_fd2_battle_runtime_char_array_ptr[i];
         if (pc->team == team &&
-            pc->portrait_id != 0x79 &&
-            pc->archetype_flag != 10) {
+            pc->form_id != 0x79 &&
+            pc->race_id != 10) {
             if (!fd2_check_char_is_dead((uint32)i)) {
                 count++;
             }
@@ -913,28 +913,28 @@ void fd2_process_xp_and_level_up_for_char(uint32 char_idx)
 
     pCharArray = data_fd2_battle_runtime_char_array_ptr;
     row = 2;
-    portrait_id = pCharArray[char_idx].portrait_id;
+    portrait_id = pCharArray[char_idx].form_id;
 
     if (data_fd2_battle_pending_xp_credit == 0 ||
-        (pCharArray[char_idx].flags & 1) != 0) {
+        (pCharArray[char_idx].flags & CHARFLAG_DEAD) != 0) {
         return;
     }
 
     if (portrait_id == 0x1E || portrait_id == 0x1F) {
-        at_level_cap = (pCharArray[char_idx].status_flags_block[0] == 99);
+        at_level_cap = (pCharArray[char_idx].level == 99);
     } else {
-        at_level_cap = (pCharArray[char_idx].status_flags_block[0] == 0x28);
+        at_level_cap = (pCharArray[char_idx].level == 0x28);
     }
     if (at_level_cap) {
         return;
     }
 
-    pGrowth = fd2_get_char_growth_entry((int)pCharArray[char_idx].portrait_id);
+    pGrowth = fd2_get_char_growth_entry((int)pCharArray[char_idx].form_id);
     remaining_xp = (int)(data_fd2_battle_pending_xp_credit
-                       + (uint32)pCharArray[char_idx].exp_carry);
+                       + (uint32)pCharArray[char_idx].exp);
     data_fd2_dialog_last_action_value_param = data_fd2_battle_pending_xp_credit;
     fd2_clear_keyboard_buffer();
-    fd2_dialog_open_speaker_portrait((uint32)pCharArray[char_idx].portrait_id);
+    fd2_dialog_open_speaker_portrait((uint32)pCharArray[char_idx].form_id);
     fd2_display_dialog_scene(
         data_fd2_all_game_text_ptr, 0x1E8, 0xA951F,
         0x140, 0xCD, 0x4C, 0x4A, 0x13, 1);
@@ -942,17 +942,17 @@ void fd2_process_xp_and_level_up_for_char(uint32 char_idx)
 
     while (remaining_xp > 99) {
         fd2_clear_keyboard_buffer();
-        pCharArray[char_idx].status_flags_block[0] =
-            (uint8)(pCharArray[char_idx].status_flags_block[0] + 1);
+        pCharArray[char_idx].level =
+            (uint8)(pCharArray[char_idx].level + 1);
         fd2_display_dialog_scene(
             data_fd2_all_game_text_ptr, 0x1E9, 0xAACDF,
             0x140, 0xCD, 0x4C, 0x4A, 0x13, 1);
         row = fd2_roll_stat_gain_and_show_message(
-            (short *)(pCharArray[char_idx].combat_aux_block + 0x10), pGrowth, 0x1EA, row);
+            &pCharArray[char_idx].base_ap, pGrowth, 0x1EA, row);
         row = fd2_roll_stat_gain_and_show_message(
-            (short *)(pCharArray[char_idx].combat_aux_block + 0x12), pGrowth + 2, 0x1EB, row);
+            &pCharArray[char_idx].base_dp, pGrowth + 2, 0x1EB, row);
         row = fd2_roll_stat_gain_and_show_message(
-            (short *)(pCharArray[char_idx].ai_target_and_dx_block + 1), pGrowth + 4, 0x1EC, row);
+            &pCharArray[char_idx].base_dx, pGrowth + 4, 0x1EC, row);
         row = fd2_roll_stat_gain_and_show_message(
             (short *)&pCharArray[char_idx].hp_max, pGrowth + 6, 0x1ED, row);
         row = fd2_roll_stat_gain_and_show_message(
@@ -962,7 +962,7 @@ void fd2_process_xp_and_level_up_for_char(uint32 char_idx)
             pSpellLearn = fd2_get_spell_learning_entry((int)pGrowth[10]);
             for (spell_pair_iter = 0; (int)spell_pair_iter < 6;
                  spell_pair_iter++) {
-                if ((uint32)pCharArray[char_idx].status_flags_block[0] ==
+                if ((uint32)pCharArray[char_idx].level ==
                     pSpellLearn[spell_pair_iter * 2]) {
                     spell_id = pSpellLearn[spell_pair_iter * 2 + 1];
                     data_fd2_dialog_last_action_text_id_param =
@@ -979,15 +979,15 @@ void fd2_process_xp_and_level_up_for_char(uint32 char_idx)
         fd2_recalculate_combat_stats(char_idx);
         remaining_xp = remaining_xp - 100;
         if (((portrait_id == 0x1E || portrait_id == 0x1F) &&
-             pCharArray[char_idx].status_flags_block[0] == 99) ||
-            pCharArray[char_idx].status_flags_block[0] == 0x1E) {
+             pCharArray[char_idx].level == 99) ||
+            pCharArray[char_idx].level == 0x1E) {
             remaining_xp = 0;
         }
     }
 
     fd2_wait_ticks_or_keypress_with_palette(0xB);
     fd2_close_status_screen_with_slide_out();
-    pCharArray[char_idx].exp_carry = (uint8)remaining_xp;
+    pCharArray[char_idx].exp = (uint8)remaining_xp;
     data_fd2_battle_pending_xp_credit = 0;
 }
 

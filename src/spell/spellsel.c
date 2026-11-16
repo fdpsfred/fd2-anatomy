@@ -41,7 +41,7 @@ int fd2_build_usable_spell_list(uint32 char_idx, uint32 out_buf)
     pCharArray = data_fd2_battle_runtime_char_array_ptr;
     spell_count = 0;
 
-    for (byte_iter = 0; (int)byte_iter < 5; byte_iter++) {
+    for (byte_iter = 0; (int)byte_iter < SPELLS_KNOWN_BITMAP_SIZE; byte_iter++) {
         bitmap_byte = pCharArray[char_idx].spells_known_bitmap[byte_iter];
         for (bit_iter = 0; (int)bit_iter < 8; bit_iter++) {
             if (((bitmap_byte >> bit_iter) & 1) != 0) {

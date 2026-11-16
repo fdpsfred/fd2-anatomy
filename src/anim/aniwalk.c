@@ -70,7 +70,7 @@ void fd2_walk_step_down(uint32 char_idx)
     pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
           + char_idx * RUNTIME_CHAR_SIZE;
     saved_pos_y = (uint32)pChar[1];
-    pChar[3] = 0;
+    pChar[3] = FACING_DOWN;
     blit_offset = 0x8088;
     data_fd2_battle_walk_anim_y_scroll_rows = 0;
 
@@ -140,7 +140,7 @@ void fd2_walk_step_left(uint32 char_idx)
     pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
           + char_idx * RUNTIME_CHAR_SIZE;
     saved_pos_x = (uint32)pChar[0];
-    pChar[3] = 1;
+    pChar[3] = FACING_LEFT;
     blit_offset = 0x8088;
     data_fd2_battle_walk_anim_x_scroll_offset = 6;
 
@@ -208,7 +208,7 @@ void fd2_walk_step_up(uint32 char_idx)
     pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
           + char_idx * RUNTIME_CHAR_SIZE;
     saved_pos_y = (uint32)pChar[1];
-    pChar[3] = 2;
+    pChar[3] = FACING_UP;
     blit_offset = 0x8088;
 
     if (data_fd2_battle_view_window_origin_y != 0) {
@@ -291,7 +291,7 @@ void fd2_walk_step_right(uint32 char_idx)
     pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
           + char_idx * RUNTIME_CHAR_SIZE;
     saved_pos_x = (uint32)pChar[0];
-    pChar[3] = 3;
+    pChar[3] = FACING_RIGHT;
     blit_offset = 0x8088;
     data_fd2_battle_walk_anim_x_scroll_offset = 0;
 

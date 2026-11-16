@@ -89,13 +89,13 @@ void fd2_chapter_20_end(void)
         pChar = data_fd2_battle_runtime_char_array_ptr + i;
         pChar->pos_x = scene1_x[i];
         pChar->pos_y = scene1_y[i];
-        pChar->sprite_state[1] = 1;
+        pChar->facing = FACING_LEFT;
     }
     for (i = 0; i < 9; i++) {
         pChar = data_fd2_battle_runtime_char_array_ptr + i + 0x34;
         pChar->pos_x = scene2_x[i];
         pChar->pos_y = scene2_y[i];
-        pChar->sprite_state[1] = 3;
+        pChar->facing = FACING_RIGHT;
     }
 
     data_fd2_battle_anim_phase = 0;
@@ -621,7 +621,7 @@ void fd2_chapter_26_end(void)
 
     for (i = 0x10; (uint32)i < data_fd2_battle_party_member_count; i++) {
         pChar = data_fd2_battle_runtime_char_array_ptr + i;
-        if (pChar->portrait_id == 0x1F) {
+        if (pChar->form_id == 0x1F) {
             pChar->pos_x = 0x10;
             pChar->pos_y = 6;
         }
@@ -863,7 +863,7 @@ void fd2_chapter_29_end(void)
     fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 10, 0xA0000, 0x140,
                              0xCD, 0x4C, 0x4A, 0x13, 1);
     fd2_kill_runtime_chars_from_index_to_end(0x14);
-    data_fd2_battle_runtime_char_array_ptr[0x14].portrait_id = 0x7E;
+    data_fd2_battle_runtime_char_array_ptr[0x14].form_id = 0x7E;
     data_fd2_battle_runtime_char_array_ptr[0x14].char_id = 0x7E;
     fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 0xB, 0xA0000, 0x140,
                              0xCD, 0x4C, 0x4A, 0x13, 1);

@@ -84,11 +84,11 @@ int fd2_apply_hp_heal_and_award_xp(uint32 target_idx, uint32 base_heal)
     }
     hp_gained = hp_after - (uint32)rc[target_idx].hp_current;
     rc[target_idx].hp_current = (uint16)hp_after;
-    level_mod = (uint32)rc[target_idx].status_flags_block[0];
+    level_mod = (uint32)rc[target_idx].level;
     if ((8 < rc[target_idx].job_id) && (rc[target_idx].job_id < 0x19)) {
         level_mod = level_mod + 0x1e;
     }
-    if (rc[target_idx].portrait_id < 0x4b) {
+    if (rc[target_idx].form_id < 0x4b) {
         data_fd2_battle_pending_xp_credit =
             data_fd2_battle_pending_xp_credit +
             (int)(level_mod * 0x28 * hp_gained) / (int)hp_max;
@@ -149,11 +149,11 @@ int fd2_apply_damage_and_award_xp(uint32 target_idx, uint32 base_damage)
         hp_after = 0;
     }
     rc[target_idx].hp_current = (uint16)hp_after;
-    if (rc[target_idx].portrait_id > 0x43) {
+    if (rc[target_idx].form_id > 0x43) {
         enemy_entry = fd2_get_enemy_data_entry(
-            rc[target_idx].portrait_id - 0x44);
+            rc[target_idx].form_id - 0x44);
         xp_value = (uint32)enemy_entry[9]
-                 * (uint32)rc[target_idx].status_flags_block[0];
+                 * (uint32)rc[target_idx].level;
         if (hp_after != 0) {
             xp_value = (int)(xp_value * (uint32)actual_damage)
                      / (int)(uint32)hp_max;
@@ -223,11 +223,11 @@ void fd2_face_char_toward_target(uint32 actor_idx, uint32 target_idx)
     abs_dy = abs((int)(uint32)actor->pos_y
                - (int)(uint32)target->pos_y);
     if (abs_dx <= abs_dy) {
-        actor->sprite_state[1] =
-            (target->pos_y < actor->pos_y) ? 2 : 0;
+        actor->facing =
+            (target->pos_y < actor->pos_y) ? FACING_UP : FACING_DOWN;
     } else {
-        actor->sprite_state[1] =
-            (target->pos_x < actor->pos_x) ? 1 : 3;
+        actor->facing =
+            (target->pos_x < actor->pos_x) ? FACING_LEFT : FACING_RIGHT;
     }
 }
 
@@ -241,10 +241,10 @@ int fd2_check_char_status_immunity(uint32 char_idx)
 {
     runtime_char *rc;
     rc = &data_fd2_battle_runtime_char_array_ptr[char_idx];
-    if (rc->portrait_id != 0x1C
+    if (rc->form_id != 0x1C
         && (rc->job_id == 0x13
-            || rc->archetype_flag == 4
-            || rc->archetype_flag == 5)) {
+            || rc->race_id == 4
+            || rc->race_id == 5)) {
         return 1;
     }
     return 0;
@@ -473,7 +473,7 @@ void fd2_compute_combat_bubble_screen_pos(uint32 out_xy_ptr,
         ((int)(uint32)rc->pos_y
          - (int)data_fd2_battle_view_window_origin_y) * 0x18;
 
-    if (rc->sprite_state[1] < 2) {
+    if (rc->facing < 2) {
         new_y = *(int32 *)(out_xy_ptr + 4) - 0x12;
         if (new_y < 0) {
             *(int32 *)(out_xy_ptr + 4) += 5;
@@ -536,10 +536,10 @@ int fd2_apply_mp_heal_and_award_xp(uint32 target_idx, uint32 base_heal)
     }
     mp_gained = mp_after - (uint32)rc[target_idx].mp_current;
     rc[target_idx].mp_current = (uint16)mp_after;
-    if (rc[target_idx].portrait_id < 0x4b) {
+    if (rc[target_idx].form_id < 0x4b) {
         data_fd2_battle_pending_xp_credit =
             data_fd2_battle_pending_xp_credit +
-            (int)((uint32)rc[target_idx].status_flags_block[0]
+            (int)((uint32)rc[target_idx].level
                   * 0x28 * mp_gained) / (int)mp_max;
     }
     return (int)(extra_heal + base_heal_90);
@@ -558,7 +558,7 @@ int fd2_apply_mp_heal_and_award_xp(uint32 target_idx, uint32 base_heal)
 uint8 fd2_get_inventory_slot_item_id(uint32 char_idx, uint32 slot_idx)
 {
     return data_fd2_battle_runtime_char_array_ptr[char_idx]
-               .inventory_slots[slot_idx * 2 + 1];
+               .inventory[slot_idx].item_id;
 }
 
 /* ----------------------------------------------------------------
@@ -632,7 +632,7 @@ void fd2_recompute_runtime_char_total_stats(uint32 slot_idx)
     stat4_total = dx_total;
     for (slot_iter = 0; (int)slot_iter < 8; slot_iter = slot_iter + 1) {
         inv_slot_addr = slot_iter * 2 + slot_addr;
-        if ((*(uint8 *)(inv_slot_addr + 10) & 0x40) != 0) {
+        if ((*(uint8 *)(inv_slot_addr + offsetof(runtime_char, inventory)) & 0x40) != 0) {
             item_entry = fd2_get_item_effect_entry(
                 (uint32)*(uint8 *)(inv_slot_addr + 0xb));
             ap_total = ap_total + (int)*(int16 *)(item_entry + 1);
@@ -665,33 +665,33 @@ void fd2_recalculate_combat_stats(uint32 char_idx)
     int stat4_total;
 
     rc = data_fd2_battle_runtime_char_array_ptr;
-    ap_total = (int)*(int16 *)(rc[char_idx].combat_aux_block + 0x10);
-    dp_total = (int)*(int16 *)(rc[char_idx].combat_aux_block + 0x12);
-    dx_total = (int)*(int16 *)(rc[char_idx].ai_target_and_dx_block + 1);
-    if (rc[char_idx].status_flags_block[3] != 0) {
+    ap_total = (int)rc[char_idx].base_ap;
+    dp_total = (int)rc[char_idx].base_dp;
+    dx_total = (int)rc[char_idx].base_dx;
+    if (rc[char_idx].status_turns[STATUS_DX_UP] != 0) {
         dx_total = dx_total + 0xf;
     }
     stat4_total = dx_total;
     for (slot_iter = 0; (int)slot_iter < 8; slot_iter = slot_iter + 1) {
-        if ((rc[char_idx].inventory_slots[slot_iter * 2] & 0x40) != 0) {
+        if ((rc[char_idx].inventory[slot_iter].flags & 0x40) != 0) {
             item_entry = fd2_get_item_effect_entry(
-                (uint32)rc[char_idx].inventory_slots[slot_iter * 2 + 1]);
+                (uint32)rc[char_idx].inventory[slot_iter].item_id);
             ap_total = ap_total + (int)*(int16 *)(item_entry + 1);
             dp_total = dp_total + (int)*(int16 *)(item_entry + 5);
             dx_total = dx_total + (int)*(int16 *)(item_entry + 3);
             stat4_total = stat4_total + (int)*(int16 *)(item_entry + 7);
         }
     }
-    if (rc[char_idx].status_flags_block[1] != 0) {
+    if (rc[char_idx].status_turns[STATUS_AP_UP] != 0) {
         ap_total = (int)((double)ap_total * 1.15);
     }
-    if (rc[char_idx].status_flags_block[2] != 0) {
+    if (rc[char_idx].status_turns[STATUS_DP_UP] != 0) {
         dp_total = (int)((double)dp_total * 1.15);
     }
     rc[char_idx].ap = (uint16)ap_total;
     rc[char_idx].dp = (uint16)dp_total;
-    rc[char_idx].dx_current = (uint16)dx_total;
-    rc[char_idx].stat4_current = (uint16)stat4_total;
+    rc[char_idx].hit = (uint16)dx_total;
+    rc[char_idx].evade = (uint16)stat4_total;
 }
 
 /* ----------------------------------------------------------------
@@ -723,7 +723,7 @@ int fd2_check_can_counter_attack(uint32 attacker_idx, uint32 defender_idx)
 
     attacker = &data_fd2_battle_runtime_char_array_ptr[attacker_idx];
     defender = &data_fd2_battle_runtime_char_array_ptr[defender_idx];
-    if (defender->status_paralysis_flag != 0) {
+    if (defender->status_turns[STATUS_PARALYSIS] != 0) {
         return -1;
     }
     dx_dist = abs((int)(uint32)attacker->pos_x
@@ -771,7 +771,7 @@ int fd2_check_can_default_attack_target(uint32 char_idx,
     uint8 *weapon_entry;
 
     rc = &data_fd2_battle_runtime_char_array_ptr[char_idx];
-    if (rc->status_paralysis_flag != 0) {
+    if (rc->status_turns[STATUS_PARALYSIS] != 0) {
         return -1;
     }
     dx_dist = abs((int)tile_x - (int)(uint32)rc->pos_x);
@@ -1002,11 +1002,11 @@ uint32 fd2_find_equipped_item_by_kind(uint32 char_idx, uint32 kind)
 
     rc = data_fd2_battle_runtime_char_array_ptr;
     for (slot_iter = 0; (int)slot_iter < 8; slot_iter = slot_iter + 1) {
-        if ((rc[char_idx].inventory_slots[slot_iter * 2] & 0x40) != 0
+        if ((rc[char_idx].inventory[slot_iter].flags & 0x40) != 0
             && ((kind == 0
-                 && rc[char_idx].inventory_slots[slot_iter * 2 + 1] < 0x80)
+                 && rc[char_idx].inventory[slot_iter].item_id < 0x80)
                 || (kind != 0
-                 && 0x7f < rc[char_idx].inventory_slots[slot_iter * 2 + 1]))) {
+                 && 0x7f < rc[char_idx].inventory[slot_iter].item_id))) {
             return slot_iter;
         }
     }

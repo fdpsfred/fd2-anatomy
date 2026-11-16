@@ -201,6 +201,100 @@ enum /fd2/audio/bgm_track | size=0x4
     BGM_TRACK_TITLE = 0x12
     BGM_TRACK_TOWN = 0xb
     # FDMUS.DAT background-music track ids (track_id of fd2_set_bgm_track_with_fade)
+enum /fd2/common/ai_class | size=0x1
+    AI_CLASS_ATTACK_CHASE_CHAR = 0x3
+    AI_CLASS_ATTACK_LOOT_TILE = 0x5
+    AI_CLASS_ATTACK_MOVE_TO_TILE = 0xa
+    AI_CLASS_ATTACK_ONLY = 0x2
+    AI_CLASS_ATTACK_SEEK = 0x1
+    AI_CLASS_ATTACK_SEEK_ADVANCE = 0x0
+    AI_CLASS_END_TURN = 0x6
+    AI_CLASS_ESCAPE_AT_TILE = 0x7
+    AI_CLASS_FOLLOW_CHAR = 0x9
+    AI_CLASS_MASK = 0xf
+    AI_CLASS_MOVE_TO_TILE = 0x4
+    AI_CLASS_SCORED_ACTION = 0xb
+    AI_CLASS_SKIP_TURN = 0x8
+    AI_FLAG_HEAL_ITEM_PRIORITY = 0x80
+    AI_FLAG_PREFER_PHYSICAL = 0x40
+enum /fd2/common/char_flag | size=0x1
+    CHARFLAG_ACTED = 0x80
+    CHARFLAG_CANNOT_ACT = 0x4
+    CHARFLAG_DEAD = 0x1
+enum /fd2/common/drop_kind | size=0x1
+    DROP_DIALOG = 0x3
+    DROP_EVENT = 0x2
+    DROP_GOLD = 0x1
+    DROP_ITEM = 0x0
+    DROP_NONE = 0xff
+struct /fd2/common/drop_record | size=0x3 | align=0x1 | packing=disabled
+    +0x000 | 0x1    | /fd2/common/drop_kind | kind
+    +0x001 | 0x2    | /ushort | param | item_id, gold, event index or text page
+enum /fd2/common/facing | size=0x1
+    FACING_DOWN = 0x0
+    FACING_LEFT = 0x1
+    FACING_RIGHT = 0x3
+    FACING_UP = 0x2
+struct /fd2/common/inventory_slot | size=0x2 | align=0x1 | packing=disabled
+    +0x000 | 0x1    | /fd2/common/inventory_slot_flag | flags
+    +0x001 | 0x1    | /uchar | item_id
+enum /fd2/common/inventory_slot_flag | size=0x1
+    SLOT_EMPTY = 0x80
+    SLOT_EQUIPPED = 0x40
+struct /fd2/common/runtime_char | size=0x50 | align=0x1 | packing=disabled
+    +0x000 | 0x1    | /uchar | pos_x | map tile x
+    +0x001 | 0x1    | /uchar | pos_y | map tile y
+    +0x002 | 0x1    | /uchar | sprite_slot | portrait cache slot
+    +0x003 | 0x1    | /fd2/common/facing | facing
+    +0x004 | 0x1    | /uchar | walk_phase | walk animation phase
+    +0x005 | 0x1    | /fd2/common/char_flag | flags
+    +0x006 | 0x1    | /fd2/common/team | team
+    +0x007 | 0x1    | /uchar | form_id | char_id of the current form (changes on class change)
+    +0x008 | 0x1    | /uchar | char_id | character identity (name page = char_id + 1)
+    +0x009 | 0x1    | /uchar | reserved_09 | written 0 by the init functions, never read
+    +0x00a | 0x10   | /fd2/common/inventory_slot[8] | inventory
+    +0x01a | 0x5    | /uchar[5] | spells_known_bitmap
+    +0x01f | 0x1    | /uchar | race_id
+    +0x020 | 0x1    | /uchar | job_id
+    +0x021 | 0x1    | /uchar | level
+    +0x022 | 0x6    | /uchar[6] | status_turns | indexed by enum status_slot
+    +0x028 | 0x9    | /uchar[9] | reserved_28 | only copied with the whole record
+    +0x031 | 0x3    | /fd2/common/drop_record | drop | dropped on death
+    +0x034 | 0x1    | /fd2/common/ai_class | ai_class
+    +0x035 | 0x1    | /uchar | ai_param1 | target char_id (AI class 3, 9) or destination x (4, 7, 10)
+    +0x036 | 0x1    | /uchar | ai_param2 | destination y (AI class 4, 7, 10)
+    +0x037 | 0x2    | /short | base_ap | AP without equipment and buffs
+    +0x039 | 0x2    | /short | base_dp | DP without equipment and buffs
+    +0x03b | 0x1    | /uchar | move_range
+    +0x03c | 0x1    | /uchar | exp | EXP toward the next level; 0xFF for non-player units
+    +0x03d | 0x1    | /uchar | ai_tile_event | tile event looted by AI class 5
+    +0x03e | 0x2    | /short | base_dx | DX without equipment and buffs
+    +0x040 | 0x2    | /ushort | hp_current
+    +0x042 | 0x2    | /ushort | hp_max
+    +0x044 | 0x2    | /ushort | mp_current
+    +0x046 | 0x2    | /ushort | mp_max
+    +0x048 | 0x2    | /ushort | ap | with equipment and buffs
+    +0x04a | 0x2    | /ushort | dp | with equipment and buffs
+    +0x04c | 0x2    | /ushort | hit | base_dx + equipment HT
+    +0x04e | 0x2    | /ushort | evade | base_dx + equipment EV
+enum /fd2/common/runtime_char_const | size=0x1
+    BATTLE_CHAR_CAPACITY = 0x60
+    INVENTORY_SLOT_COUNT = 0x8
+    ROSTER_CHAR_CAPACITY = 0x20
+    RUNTIME_CHAR_SIZE = 0x50
+    SPELLS_KNOWN_BITMAP_SIZE = 0x5
+enum /fd2/common/status_slot | size=0x1
+    STATUS_AP_UP = 0x0
+    STATUS_DP_UP = 0x1
+    STATUS_DX_UP = 0x2
+    STATUS_PARALYSIS = 0x4
+    STATUS_POISON = 0x3
+    STATUS_SILENCE = 0x5
+    STATUS_SLOT_COUNT = 0x6
+enum /fd2/common/team | size=0x1
+    TEAM_ENEMY = 0x0
+    TEAM_NPC = 0x1
+    TEAM_PLAYER = 0x2
 enum /flags | size=0x1
     ADDITIVE = 0x4
     ADDITIVE_32 = 0x20
@@ -220,9 +314,6 @@ struct /glyph_blit_state | size=0x11 | align=0x1 | packing=disabled
     +0x005 | 0x4    | /byte * | pDst_buf
     +0x009 | 0x4    | /byte * | pFont_data
     +0x00d | 0x4    | /int | nGlyph_idx
-struct /inventory_slot | size=0x2 | align=0x1 | packing=disabled
-    +0x000 | 0x1    | /byte | bSlot_flag
-    +0x001 | 0x1    | /byte | bItem_id
 struct /item_entry | size=0x17 | align=0x1 | packing=disabled
     +0x000 | 0x1    | /byte | bUnknown_00
     +0x001 | 0x1    | /byte | bTY
@@ -266,32 +357,6 @@ enum /os_type | size=0x2
 struct /page_entry | size=0x4 | align=0x1 | packing=disabled
     +0x000 | 0x3    | /byte[3] | index | Page index into data pages
     +0x003 | 0x1    | /byte | flags | Page flags
-struct /runtime_char | size=0x50 | align=0x1 | packing=disabled
-    +0x000 | 0x1    | /byte | bPos_x
-    +0x001 | 0x1    | /byte | bPos_y
-    +0x002 | 0x3    | /byte[3] | pSprite_state
-    +0x005 | 0x1    | /byte | bFlags
-    +0x006 | 0x1    | /byte | bTeam
-    +0x007 | 0x1    | /byte | bPortrait_id
-    +0x008 | 0x1    | /byte | bChar_id
-    +0x009 | 0x1    | /byte | bReserved_padding_09
-    +0x00a | 0x10   | /inventory_slot[8] | pInventory_slots
-    +0x01a | 0x5    | /byte[5] | pSpells_known_bitmap
-    +0x01f | 0x1    | /byte | bArchetype_flag
-    +0x020 | 0x1    | /byte | bJob_id
-    +0x021 | 0x5    | /byte[5] | pStatus_flags_block
-    +0x026 | 0x1    | /byte | bStatus_paralysis_flag
-    +0x027 | 0x15   | /byte[21] | pCombat_aux_block
-    +0x03c | 0x1    | /byte | bMovement_order
-    +0x03d | 0x3    | /byte[3] | pAi_target_and_DX_block
-    +0x040 | 0x2    | /ushort | wHP_current
-    +0x042 | 0x2    | /ushort | wHP_max
-    +0x044 | 0x2    | /ushort | wMP_current
-    +0x046 | 0x2    | /ushort | wMP_max
-    +0x048 | 0x2    | /ushort | wAP
-    +0x04a | 0x2    | /ushort | wDP
-    +0x04c | 0x2    | /ushort | wDX_current
-    +0x04e | 0x2    | /ushort | wEvade
 struct /spell_effect | size=0x7 | align=0x1 | packing=disabled
     +0x000 | 0x2    | /ushort | wDA
     +0x002 | 0x1    | /byte | bHT

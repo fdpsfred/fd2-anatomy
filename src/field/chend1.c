@@ -52,7 +52,7 @@ void fd2_chapter_02_end(void)
 
     villager_dead = 0;
     for (i = 5; i < 0xb; i = i + 1) {
-        if ((data_fd2_battle_runtime_char_array_ptr[i].flags & 1) != 0) {
+        if ((data_fd2_battle_runtime_char_array_ptr[i].flags & CHARFLAG_DEAD) != 0) {
             villager_dead = 1;
         }
     }
@@ -454,15 +454,15 @@ void fd2_chapter_10_end(void)
         party = data_fd2_battle_runtime_char_array_ptr + i;
         party->pos_x = scene_block_x[i];
         party->pos_y = scene_block_y[i];
-        party->sprite_state[1] = 2;
+        party->facing = FACING_UP;
     }
 
     data_fd2_battle_runtime_char_array_ptr[0x32].pos_x = 0xf;
     data_fd2_battle_runtime_char_array_ptr[0x32].pos_y = 0x23;
-    data_fd2_battle_runtime_char_array_ptr[0x32].status_paralysis_flag = 0;
+    data_fd2_battle_runtime_char_array_ptr[0x32].status_turns[STATUS_PARALYSIS] = 0;
     data_fd2_battle_runtime_char_array_ptr[0x33].pos_x = 0xe;
     data_fd2_battle_runtime_char_array_ptr[0x33].pos_y = 0x23;
-    data_fd2_battle_runtime_char_array_ptr[0x33].status_paralysis_flag = 0;
+    data_fd2_battle_runtime_char_array_ptr[0x33].status_turns[STATUS_PARALYSIS] = 0;
     data_fd2_battle_runtime_char_array_ptr[0x34].pos_x = 0x10;
     data_fd2_battle_runtime_char_array_ptr[0x34].pos_y = 0x23;
     data_fd2_battle_runtime_char_array_ptr[0x34].flags = 0;

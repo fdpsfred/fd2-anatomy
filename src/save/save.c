@@ -48,8 +48,8 @@ void fd2_save_runtime_char_to_template(void)
                         continue;
                     }
                 }
-                memmove((void *)tmpl, (void *)rt_char, 0x50);
-                memset((void *)(tmpl + 0x22), 0, 6);
+                memmove((void *)tmpl, (void *)rt_char, RUNTIME_CHAR_SIZE);
+                memset((void *)(tmpl + offsetof(runtime_char, status_turns)), 0, 6);
                 tmpl[5] = (uint8)(tmpl[5] & 1);
                 if (tmpl[5] != 1) {
                     *(uint16 *)(tmpl + 0x40) = *(uint16 *)(tmpl + 0x42);
@@ -315,7 +315,7 @@ void fd2_save_current_state_to_slot(uint32 prompt_flag)
             slot_base = pBuf + data_fd2_ui_menu_cursor_idx * 0xa28 + 0x312b;
             memmove((void *)slot_base,
                     (void *)data_fd2_shared_menu_party_roster_buffer_ptr,
-                    0xa00);
+                    ROSTER_CHAR_CAPACITY * RUNTIME_CHAR_SIZE);
             slot_base[0xa00] = (uint8)data_fd2_chapter_current_chapter_id;
             slot_base[0xa01] = (uint8)data_fd2_shared_menu_party_member_count;
             *(uint32 *)(slot_base + 0xa02) = data_fd2_shared_party_total_gold;
@@ -413,7 +413,7 @@ void fd2_load_state_from_selected_slot(void)
                 if (data_fd2_chapter_per_chapter_category_table
                         [slot_base[0xa00]] == 0) {
                     memmove((void *)data_fd2_shared_menu_party_roster_buffer_ptr,
-                            (void *)slot_base, 0xa00);
+                            (void *)slot_base, ROSTER_CHAR_CAPACITY * RUNTIME_CHAR_SIZE);
                     data_fd2_chapter_current_chapter_id = slot_base[0xa00];
                     data_fd2_shared_menu_party_member_count = slot_base[0xa01];
                     data_fd2_shared_party_total_gold =

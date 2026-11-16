@@ -37,7 +37,7 @@ void fd2_apply_use_effect_dispatch(uint32 caster_idx, uint32 inv_slot,
         if (effect_code == 0x05) goto consume_item;
     } else if (effect_code == 0x06) {
         fd2_cast_status_cure_spell(
-            caster_idx, 0x14, target_count, p_target_array, 0x25);
+            caster_idx, 0x14, target_count, p_target_array, offsetof(runtime_char, status_turns[STATUS_POISON]));
         if (data_fd2_battle_spell_aoe_count_and_fx_queue_idx != 0) {
             fd2_animate_spell_projectile_paths();
         }
@@ -45,22 +45,22 @@ consume_item:
         fd2_remove_inventory_slot_at(caster_idx, inv_slot);
     } else if (effect_code == 0x07) {
         fd2_cast_status_cure_spell(
-            caster_idx, 0x15, target_count, p_target_array, 0x26);
+            caster_idx, 0x15, target_count, p_target_array, offsetof(runtime_char, status_turns[STATUS_PARALYSIS]));
         if (data_fd2_battle_spell_aoe_count_and_fx_queue_idx != 0) {
             fd2_animate_spell_projectile_paths();
         }
         goto consume_item;
     } else if (effect_code == 0x08) {
         fd2_apply_item_stat_modifier_with_anim(
-            caster_idx, effect_param, 0x37, inv_slot,
+            caster_idx, effect_param, offsetof(runtime_char, base_ap), inv_slot,
             target_count, p_target_array, 0x11);
     } else if (effect_code == 0x09) {
         fd2_apply_item_stat_modifier_with_anim(
-            caster_idx, effect_param, 0x39, inv_slot,
+            caster_idx, effect_param, offsetof(runtime_char, base_dp), inv_slot,
             target_count, p_target_array, 0x12);
     } else if (effect_code == 0x0A) {
         fd2_apply_item_stat_modifier_with_anim(
-            caster_idx, effect_param, 0x3E, inv_slot,
+            caster_idx, effect_param, offsetof(runtime_char, base_dx), inv_slot,
             target_count, p_target_array, 0x13);
     } else if (effect_code == 0x0B) {
         uint32 i;
@@ -90,7 +90,7 @@ consume_item:
             caster_idx, target_count, p_target_array);
     } else if (effect_code == 0x0E) {
         fd2_cast_status_inflict_spell(
-            caster_idx, 0x1B, target_count, p_target_array, 0x26);
+            caster_idx, 0x1B, target_count, p_target_array, offsetof(runtime_char, status_turns[STATUS_PARALYSIS]));
     } else if (effect_code == 0x0F) {
         fd2_cast_dp_boost_spell(
             caster_idx, target_count, p_target_array);
@@ -99,11 +99,11 @@ consume_item:
             caster_idx, target_count, (uint8 *)p_target_array);
     } else if (effect_code == 0x11) {
         fd2_apply_item_stat_modifier_with_anim(
-            caster_idx, effect_param, 0x42, inv_slot,
+            caster_idx, effect_param, offsetof(runtime_char, hp_max), inv_slot,
             target_count, p_target_array, 0x0D);
     } else if (effect_code == 0x12) {
         fd2_apply_item_stat_modifier_with_anim(
-            caster_idx, effect_param, 0x46, inv_slot,
+            caster_idx, effect_param, offsetof(runtime_char, mp_max), inv_slot,
             target_count, p_target_array, 0x0D);
     } else if (effect_code == 0x13) {
         target_id = *(uint8 *)p_target_array;
@@ -111,12 +111,12 @@ consume_item:
          * 16-bit ADD at +0x3B, which also touches +0x3C (exp_carry), so
          * snapshot and restore exp_carry to keep the XP carry intact. */
         saved_exp_carry = data_fd2_battle_runtime_char_array_ptr[
-                       (uint32)target_id].exp_carry;
+                       (uint32)target_id].exp;
         fd2_apply_item_stat_modifier_with_anim(
-            caster_idx, effect_param, 0x3B, inv_slot,
+            caster_idx, effect_param, offsetof(runtime_char, move_range), inv_slot,
             target_count, p_target_array, 0x13);
         data_fd2_battle_runtime_char_array_ptr[
-            (uint32)target_id].exp_carry = saved_exp_carry;
+            (uint32)target_id].exp = saved_exp_carry;
     } else if (effect_code == 0x14 || effect_code == 0x18) {
         uint32 j;
         fd2_animate_spell_impact_per_target(
@@ -142,7 +142,7 @@ consume_item:
             caster_idx, target_count, p_target_array, effect_param);
     } else if (effect_code == 0x16) {
         fd2_cast_status_inflict_spell(
-            caster_idx, 0x16, target_count, p_target_array, 0x27);
+            caster_idx, 0x16, target_count, p_target_array, offsetof(runtime_char, status_turns[STATUS_SILENCE]));
     } else if (effect_code == 0x17) {
         fd2_cast_spell_17_teleport(
             caster_idx, target_count, p_target_array);
@@ -376,7 +376,7 @@ void fd2_cast_status_cure_spell(uint32 caster, uint32 spell_id,
         target_id = ((uint8 *)p_targets)[iter];
         target_rc = &data_fd2_battle_runtime_char_array_ptr[
                         (uint32)target_id];
-        level_mod = (uint32)target_rc->status_flags_block[0];
+        level_mod = (uint32)target_rc->level;
         if (target_rc->job_id > 8 && target_rc->job_id < 0x19) {
             level_mod = level_mod + 0x1e;
         }
@@ -413,7 +413,7 @@ void fd2_cast_spell_17_teleport(uint32 caster, uint32 target_count,
     fd2_deduct_caster_mp(caster, 0x17);
 
     target_rc = &data_fd2_battle_runtime_char_array_ptr[target_id];
-    base_dmg = (uint32)target_rc->status_flags_block[0];
+    base_dmg = (uint32)target_rc->level;
     if (target_rc->job_id > 8 && target_rc->job_id < 0x19) {
         base_dmg = base_dmg + 0x1e;
     }
@@ -710,13 +710,13 @@ void fd2_cast_ap_boost_spell(int caster_unit_id, int num_targets,
         target_id = target_id_array[iter];
         target_rc = &data_fd2_battle_runtime_char_array_ptr[
                         (uint32)target_id];
-        level_mod = (uint32)target_rc->status_flags_block[0];
+        level_mod = (uint32)target_rc->level;
         if (target_rc->job_id > 8 && target_rc->job_id < 0x19) {
             level_mod = level_mod + 0x1e;
         }
-        if (target_rc->status_flags_block[1] == 0) {
+        if (target_rc->status_turns[STATUS_AP_UP] == 0) {
             int delta;
-            target_rc->status_flags_block[1] =
+            target_rc->status_turns[STATUS_AP_UP] =
                 (uint8)((int)fd2_advance_rng_state() % 4 + 2);
             delta = (int)(1.0 + (double)target_rc->ap *
                           data_fd2_battle_spell_ap_boost_factor_015);
@@ -805,13 +805,13 @@ void fd2_cast_dp_boost_spell(int caster_unit_id, int num_targets,
         target_id = ((uint8 *)target_id_array)[iter];
         target_rc = &data_fd2_battle_runtime_char_array_ptr[
                         (uint32)target_id];
-        level_mod = (uint32)target_rc->status_flags_block[0];
+        level_mod = (uint32)target_rc->level;
         if (target_rc->job_id > 8 && target_rc->job_id < 0x19) {
             level_mod = level_mod + 0x1e;
         }
-        if (target_rc->status_flags_block[2] == 0) {
+        if (target_rc->status_turns[STATUS_DP_UP] == 0) {
             int delta;
-            target_rc->status_flags_block[2] =
+            target_rc->status_turns[STATUS_DP_UP] =
                 (uint8)((int)fd2_advance_rng_state() % 4 + 2);
             delta = (int)(1.0 + (double)target_rc->dp *
                           data_fd2_battle_spell_dp_boost_factor_015);
@@ -900,16 +900,16 @@ void fd2_cast_speed_boost_spell(uint32 caster_unit_id, uint32 num_targets,
         target_id = ((uint8 *)target_id_array)[iter];
         target_rc = &data_fd2_battle_runtime_char_array_ptr[
                         (uint32)target_id];
-        level_mod = (uint32)target_rc->status_flags_block[0];
+        level_mod = (uint32)target_rc->level;
         if (target_rc->job_id > 8 && target_rc->job_id < 0x19) {
             level_mod = level_mod + 0x1e;
         }
-        if (target_rc->status_flags_block[3] == 0) {
-            target_rc->status_flags_block[3] =
+        if (target_rc->status_turns[STATUS_DX_UP] == 0) {
+            target_rc->status_turns[STATUS_DX_UP] =
                 (uint8)((int)fd2_advance_rng_state() % 4 + 2);
-            target_rc->dx_current = (uint16)(target_rc->dx_current + 0xf);
-            target_rc->stat4_current =
-                (uint16)(target_rc->stat4_current + 0xf);
+            target_rc->hit = (uint16)(target_rc->hit + 0xf);
+            target_rc->evade =
+                (uint16)(target_rc->evade + 0xf);
             fd2_show_damage_number(0xf, 0x69, (uint32)target_id);
             data_fd2_battle_pending_xp_credit =
                 data_fd2_battle_pending_xp_credit + level_mod * 2;
@@ -976,11 +976,11 @@ void fd2_execute_reactivate_spell_id_25(int caster_unit_id,
         target_id = target_id_array[iter];
         target_rc = &data_fd2_battle_runtime_char_array_ptr[
                         (uint32)target_id];
-        if ((target_rc->flags & 0x80) == 0) {
+        if ((target_rc->flags & CHARFLAG_ACTED) == 0) {
             fd2_show_miss_indicator((uint32)target_id);
         } else {
-            target_rc->flags = (uint8)(target_rc->flags & 0x7f);
-            status_value = (uint32)target_rc->status_flags_block[0];
+            target_rc->flags = (uint8)(target_rc->flags & ~CHARFLAG_ACTED);
+            status_value = (uint32)target_rc->level;
             if (target_rc->job_id > 8 && target_rc->job_id < 0x19) {
                 status_value = status_value + 0x1e;
             }
@@ -1108,7 +1108,7 @@ void fd2_cast_status_inflict_spell(uint32 caster_unit_id, uint32 spell_id,
                 (uint8)((int)fd2_advance_rng_state() % 4 + 2);
             data_fd2_battle_pending_xp_credit =
                 data_fd2_battle_pending_xp_credit +
-                target_rc->status_flags_block[0] * 8;
+                target_rc->level * 8;
         } else {
             fd2_show_miss_indicator((uint32)target_id);
         }

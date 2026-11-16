@@ -303,7 +303,7 @@ void fd2_play_class_promotion_cinematic(uint32 promoting_char_idx, uint32 target
     work = malloc(0x1f400);
     caster_figani = (void *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_figani_dat, 0,
-        (uint32)data_fd2_battle_runtime_char_array_ptr[promoting_char_idx].portrait_id * 3);
+        (uint32)data_fd2_battle_runtime_char_array_ptr[promoting_char_idx].form_id * 3);
     target_figani = (void *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_figani_dat, 0,
         target_class_id * 3);
@@ -598,7 +598,7 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
 
     caster = data_fd2_battle_runtime_char_array_ptr;
     caster_anim_base =
-        (uint32)data_fd2_battle_runtime_char_array_ptr[caster_idx].portrait_id * 3;
+        (uint32)data_fd2_battle_runtime_char_array_ptr[caster_idx].form_id * 3;
     caster_figani_a = fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_figani_dat, 0, caster_anim_base);
     caster_figani_b = fd2_load_dat_resource(
@@ -620,7 +620,7 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
     for (i = 0; i < (int)target_count; i++) {
         figani_buf[i] = fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_figani_dat, figani_buf[i],
-            (uint32)data_fd2_battle_runtime_char_array_ptr[target_ids[i]].portrait_id * 3);
+            (uint32)data_fd2_battle_runtime_char_array_ptr[target_ids[i]].form_id * 3);
     }
 
     if (caster[caster_idx].team == 0) {

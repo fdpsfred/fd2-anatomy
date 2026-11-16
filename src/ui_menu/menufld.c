@@ -57,7 +57,7 @@ void fd2_handle_tile_event_interaction(uint32 char_idx)
 
     fd2_clear_keyboard_buffer();
     fd2_dialog_open_speaker_portrait(
-        (uint32)data_fd2_battle_runtime_char_array_ptr[char_idx].portrait_id);
+        (uint32)data_fd2_battle_runtime_char_array_ptr[char_idx].form_id);
 
     if ((tile_attr & 0x20) == 0)
         dialog_text_id = 0x1ac;
@@ -105,7 +105,7 @@ void fd2_handle_tile_event_interaction(uint32 char_idx)
             fd2_close_status_screen_with_slide_out();
             fd2_delay_ms(100);
             fd2_dialog_open_speaker_portrait((uint32)
-                data_fd2_battle_runtime_char_array_ptr[char_idx].portrait_id);
+                data_fd2_battle_runtime_char_array_ptr[char_idx].form_id);
             fd2_display_dialog_scene(data_fd2_all_game_text_ptr, 0x1a7,
                 0xa9f23, 0x140, 0xcd, 0x4c, 0x4a, 0x13, 1);
             fd2_paint_portrait_to_dialog_area(0);
@@ -126,7 +126,7 @@ void fd2_handle_tile_event_interaction(uint32 char_idx)
                     fd2_delay_ms(100);
                     fd2_dialog_open_speaker_portrait((uint32)
                         data_fd2_battle_runtime_char_array_ptr[char_idx]
-                            .portrait_id);
+                            .form_id);
                     data_fd2_dialog_drop_swap_text_id_param =
                         (uint32)swapped_out_id + 0xb5;
                     fd2_display_dialog_scene(data_fd2_all_game_text_ptr, 0x1a9,
@@ -139,7 +139,7 @@ void fd2_handle_tile_event_interaction(uint32 char_idx)
                 fd2_delay_ms(100);
                 fd2_dialog_open_speaker_portrait((uint32)
                     data_fd2_battle_runtime_char_array_ptr[char_idx]
-                        .portrait_id);
+                        .form_id);
                 fd2_display_dialog_scene(data_fd2_all_game_text_ptr, 0x1a8,
                     0xa9f23, 0x140, 0xcd, 0x4c, 0x4a, 0x13, 1);
             } else {
@@ -268,8 +268,8 @@ int fd2_field_menu_status_save_load_quit_dispatch(void)
     }
 
     for (i = 0; i < (int)data_fd2_battle_party_member_count; i++) {
-        if ((data_fd2_battle_runtime_char_array_ptr[i].flags & 1) == 0 &&
-            (data_fd2_battle_runtime_char_array_ptr[i].flags & 0x80) != 0) {
+        if ((data_fd2_battle_runtime_char_array_ptr[i].flags & CHARFLAG_DEAD) == 0 &&
+            (data_fd2_battle_runtime_char_array_ptr[i].flags & CHARFLAG_ACTED) != 0) {
             menu_state[1] = 1;              /* turn mid-flight -> gray Save */
         }
     }
@@ -318,7 +318,7 @@ int fd2_field_menu_status_save_load_quit_dispatch(void)
             memmove(save_buf,
                 (void *)data_fd2_tile_event_data_table_ptr, 0x8A3);
             memmove(save_buf + 0x8A3,
-                (void *)data_fd2_shared_menu_party_roster_buffer_ptr, 0xA00);
+                (void *)data_fd2_shared_menu_party_roster_buffer_ptr, ROSTER_CHAR_CAPACITY * RUNTIME_CHAR_SIZE);
             memmove(save_buf + 0x12A3,
                 (void *)data_fd2_battle_runtime_char_array_ptr,
                 data_fd2_battle_party_member_count * 0x50);
@@ -525,8 +525,8 @@ void fd2_open_tactical_overview_zoom(void)
             half_h = (int)(data_fd2_battle_map_height_tiles * zoom_level) / 2;
             for (i = 0; i < (int)data_fd2_battle_party_member_count; i++) {
                 rt = &data_fd2_battle_runtime_char_array_ptr[i];
-                if ((rt->flags & 1) == 0 && rt->portrait_id != 0x79 &&
-                    rt->archetype_flag != 0x0a) {
+                if ((rt->flags & CHARFLAG_DEAD) == 0 && rt->form_id != 0x79 &&
+                    rt->race_id != 0x0a) {
                     fd2_fill_screen_rect_with_byte(
                         (rt->pos_x * zoom_level + 0xa0) - half_w,
                         (rt->pos_y * zoom_level + 100) - half_h,

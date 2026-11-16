@@ -381,7 +381,7 @@ void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array)
         recipient = eligible_chars[data_fd2_ui_menu_cursor_idx];
         if (fd2_count_usable_inventory_slots(recipient) == 8) {
             data_fd2_dialog_last_action_text_id_param =
-                data_fd2_battle_runtime_char_array_ptr[recipient].portrait_id
+                data_fd2_battle_runtime_char_array_ptr[recipient].form_id
                 + 1;
             fd2_dialog_open_speaker_portrait(
                 data_fd2_chapter_intro_menu_speaker_portrait_id_table[
@@ -510,17 +510,17 @@ void fd2_run_sell_item_menu(void)
         inv_count = 0;
         for (slot_iter = 0; slot_iter < 8; slot_iter++) {
             if ((data_fd2_battle_runtime_char_array_ptr[seller]
-                     .inventory_slots[slot_iter * 2] & 0x80) == 0) {
+                     .inventory[slot_iter].flags & 0x80) == 0) {
                 char_inventory[inv_count] =
                     data_fd2_battle_runtime_char_array_ptr[seller]
-                        .inventory_slots[slot_iter * 2 + 1];
+                        .inventory[slot_iter].item_id;
                 inv_count++;
             }
         }
 
         if (inv_count == 0) {
             data_fd2_dialog_last_action_text_id_param =
-                data_fd2_battle_runtime_char_array_ptr[seller].portrait_id + 1;
+                data_fd2_battle_runtime_char_array_ptr[seller].form_id + 1;
             fd2_dialog_open_speaker_portrait(
                 data_fd2_chapter_intro_menu_speaker_portrait_id_table[
                     data_fd2_chapter_intro_menu_cursor_state]);
@@ -729,10 +729,10 @@ void fd2_run_give_item_menu(void)
         inv_count = 0;
         for (slot_iter = 0; slot_iter < 8; slot_iter++) {
             if ((data_fd2_battle_runtime_char_array_ptr[source]
-                     .inventory_slots[slot_iter * 2] & 0x80) == 0) {
+                     .inventory[slot_iter].flags & 0x80) == 0) {
                 inv_list[inv_count] =
                     data_fd2_battle_runtime_char_array_ptr[source]
-                        .inventory_slots[slot_iter * 2 + 1];
+                        .inventory[slot_iter].item_id;
                 inv_count++;
             }
         }

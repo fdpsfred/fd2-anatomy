@@ -39,19 +39,19 @@ void fd2_compute_equipped_stats_with_item_preview(uint32 char_idx,
     preview_cat = (uint32)item_entry[0];
 
     rc = data_fd2_battle_runtime_char_array_ptr;
-    ap = (int)*(int16 *)(rc[char_idx].combat_aux_block + 0x10)
+    ap = (int)rc[char_idx].base_ap
        + (int)*(int16 *)(item_entry + 1);
-    dp = (int)*(int16 *)(rc[char_idx].combat_aux_block + 0x12)
+    dp = (int)rc[char_idx].base_dp
        + (int)*(int16 *)(item_entry + 5);
-    dx = (int)*(int16 *)(rc[char_idx].ai_target_and_dx_block + 1)
+    dx = (int)rc[char_idx].base_dx
        + (int)*(int16 *)(item_entry + 3);
-    stat4 = (int)*(int16 *)(rc[char_idx].ai_target_and_dx_block + 1)
+    stat4 = (int)rc[char_idx].base_dx
           + (int)*(int16 *)(item_entry + 7);
 
     for (slot_iter = 0; (int)slot_iter < 8; slot_iter++) {
         cur_entry = fd2_get_item_effect_entry(
-            (uint32)rc[char_idx].inventory_slots[slot_iter * 2 + 1]);
-        if ((rc[char_idx].inventory_slots[slot_iter * 2] & 0x40) != 0
+            (uint32)rc[char_idx].inventory[slot_iter].item_id);
+        if ((rc[char_idx].inventory[slot_iter].flags & 0x40) != 0
             && ((preview_cat <= 0x14
                  && (uint32)cur_entry[0] > 0x14)
                 || (preview_cat > 0x14
@@ -130,7 +130,7 @@ int fd2_count_usable_inventory_slots(uint32 char_idx)
     rc = data_fd2_battle_runtime_char_array_ptr;
     active_count = 0;
     for (slot_iter = 0; (int)slot_iter < 8; slot_iter++) {
-        if ((rc[char_idx].inventory_slots[slot_iter * 2] & 0x80) == 0) {
+        if ((rc[char_idx].inventory[slot_iter].flags & 0x80) == 0) {
             active_count++;
         }
     }
@@ -165,9 +165,9 @@ int fd2_add_item_to_inventory(uint32 char_idx, uint32 item_id)
 
     rc = data_fd2_battle_runtime_char_array_ptr;
     for (slot_iter = 0; (int)slot_iter < 8; slot_iter++) {
-        if ((rc[char_idx].inventory_slots[slot_iter * 2] & 0x80) != 0) {
-            rc[char_idx].inventory_slots[slot_iter * 2] = 0;
-            rc[char_idx].inventory_slots[slot_iter * 2 + 1] = (uint8)item_id;
+        if ((rc[char_idx].inventory[slot_iter].flags & 0x80) != 0) {
+            rc[char_idx].inventory[slot_iter].flags = 0;
+            rc[char_idx].inventory[slot_iter].item_id = (uint8)item_id;
             return 1;
         }
     }
@@ -538,10 +538,10 @@ void fd2_remove_inventory_slot_at(uint32 char_idx, uint32 slot)
     runtime_char *rc;
 
     rc = data_fd2_battle_runtime_char_array_ptr;
-    memmove(rc[char_idx].inventory_slots + slot * 2,
-            rc[char_idx].inventory_slots + slot * 2 + 2,
+    memmove(&rc[char_idx].inventory[slot],
+            &rc[char_idx].inventory[slot] + 1,
             (7 - slot) * 2);
-    rc[char_idx].inventory_slots[14] = 0x80;
+    rc[char_idx].inventory[7].flags = 0x80;
 }
 
 /* ----------------------------------------------------------------
@@ -868,7 +868,7 @@ int fd2_inventory_grid_input_step(uint32 char_idx, uint32 gate_flag)
 
     rc = data_fd2_battle_runtime_char_array_ptr;
     for (slot_iter = 0; (int)slot_iter < 8; slot_iter++) {
-        if ((rc[char_idx].inventory_slots[slot_iter * 2] & 0x80) == 0) {
+        if ((rc[char_idx].inventory[slot_iter].flags & 0x80) == 0) {
             active_count++;
         }
     }
@@ -912,8 +912,7 @@ int fd2_inventory_grid_input_step(uint32 char_idx, uint32 gate_flag)
         if (scancode == 0x1c || scancode == 0x39) {
             if (gate_flag != 0) {
                 item_entry = fd2_get_item_effect_entry(
-                    (int)rc[char_idx].inventory_slots[
-                        data_fd2_ui_menu_cursor_idx * 2 + 1]);
+                    (int)rc[char_idx].inventory[data_fd2_ui_menu_cursor_idx].item_id);
                 if (item_entry[0xd] == 0) {
                     return 0;
                 }
@@ -1061,16 +1060,16 @@ void fd2_equip_item_in_slot(uint32 char_idx, uint32 slot_idx)
     item_id = fd2_get_inventory_slot_item_id(char_idx, slot_idx);
 
     for (scan_iter = 0; (int)scan_iter < 8; scan_iter++) {
-        if ((rc[char_idx].inventory_slots[scan_iter * 2] & 0x40) != 0
+        if ((rc[char_idx].inventory[scan_iter].flags & 0x40) != 0
             && ((item_id < 0x80
-                 && rc[char_idx].inventory_slots[scan_iter * 2 + 1] < 0x80)
+                 && rc[char_idx].inventory[scan_iter].item_id < 0x80)
                 || (item_id >= 0x80
-                    && rc[char_idx].inventory_slots[scan_iter * 2 + 1] >= 0x80))) {
-            rc[char_idx].inventory_slots[scan_iter * 2] = 0;
+                    && rc[char_idx].inventory[scan_iter].item_id >= 0x80))) {
+            rc[char_idx].inventory[scan_iter].flags = 0;
         }
     }
 
-    rc[char_idx].inventory_slots[slot_idx * 2] = 0x40;
+    rc[char_idx].inventory[slot_idx].flags = 0x40;
 }
 
 /* ----------------------------------------------------------------
@@ -1104,7 +1103,7 @@ void fd2_give_item_to_first_player_char(uint32 item_id)
     for (char_idx = 0;
          (int)char_idx < (int)data_fd2_battle_party_member_count;
          char_idx++) {
-        if (rc[char_idx].team == 2
+        if (rc[char_idx].team == TEAM_PLAYER
             && fd2_add_item_to_inventory(char_idx, item_id) != -1) {
             return;
         }

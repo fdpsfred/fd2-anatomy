@@ -112,7 +112,7 @@ void fd2_cast_earthquake_spell_with_screen_shake(
             data_fd2_large_game_state_buffer_ptr + 0x504, 0x140, 0x138, 0xc0);
         data_fd2_large_game_state_buffer_ptr = buf_table[i];
         for (chr = 0; chr < (int)data_fd2_battle_party_member_count; chr++) {
-            if ((data_fd2_battle_runtime_char_array_ptr[chr].flags & 1) == 0) {
+            if ((data_fd2_battle_runtime_char_array_ptr[chr].flags & CHARFLAG_DEAD) == 0) {
                 fd2_paint_char_sprite_at_world_pos((uint32)chr);
             }
         }
@@ -1153,7 +1153,7 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
         fd2_rle_blit_sprite(pBg_layer, 0, 0x32, pAnimWorkBuf1, 0x140, 0xffffffff);
     }
 
-    portrait_x3 = (uint32)caster_char->portrait_id * 3;
+    portrait_x3 = (uint32)caster_char->form_id * 3;
     pCaster_figani_a = fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_figani_dat,
         pCaster_figani_a, portrait_x3);
@@ -1170,7 +1170,7 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
             (uint32)data_fd2_string_resource_filename_figani_dat,
             target_figani_arr[i],
             (uint32)data_fd2_battle_runtime_char_array_ptr[target_idx_buf[i]]
-                .portrait_id * 3);
+                .form_id * 3);
     }
 
     fd2_play_char_intro_zoom_anim(caster_idx, (uint32)(spell_id != 0x1c),
@@ -1415,7 +1415,7 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
     fd2_flash_char_hit_sprite(pCaster_figani, caster_idx);
     fd2_play_palette_fade_to_black();
 
-    figani_idx_x3 = (uint32)caster_char->portrait_id * 3;
+    figani_idx_x3 = (uint32)caster_char->form_id * 3;
     pCaster_figani_a = (uint32)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_figani_dat, 0,
         figani_idx_x3);
@@ -1557,7 +1557,7 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
     } else if (spell_id == 0x21) {
         for (target_idx = 0; target_idx < (int)n_targets; target_idx++) {
             memset(&data_fd2_battle_runtime_char_array_ptr[
-                ((uint8 *)target_id_array)[target_idx]].status_flags_block[4],
+                ((uint8 *)target_id_array)[target_idx]].status_turns[STATUS_POISON],
                 0, 3);
         }
         fd2_cast_group_hp_heal_spell(caster_idx, n_targets,
@@ -1573,13 +1573,13 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
             (uint32)target_id_array);
     } else if (spell_id == 0x23) {
         fd2_cast_status_inflict_spell(caster_idx, 0x1a, n_targets,
-            (uint32)target_id_array, 0x25);
+            (uint32)target_id_array, offsetof(runtime_char, status_turns[STATUS_POISON]));
         data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
         fd2_cast_status_inflict_spell(caster_idx, 0x16, n_targets,
-            (uint32)target_id_array, 0x27);
+            (uint32)target_id_array, offsetof(runtime_char, status_turns[STATUS_SILENCE]));
         data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
         fd2_cast_status_inflict_spell(caster_idx, 0x1b, n_targets,
-            (uint32)target_id_array, 0x26);
+            (uint32)target_id_array, offsetof(runtime_char, status_turns[STATUS_PARALYSIS]));
     }
 
     fd2_stop_and_free_status_effect_sfx();

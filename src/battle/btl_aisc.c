@@ -79,7 +79,7 @@ int fd2_score_spell_candidate(uint32 spell_id, uint32 n_targets,
     } else if ((int)spell_id < 0x14) {
         total_score = fd2_tally_chars_with_zero_at_field(
             (int)n_targets, target_array_ptr,
-            (int)spell_id + 0x11, 3);
+            (int)spell_id + (offsetof(runtime_char, status_turns) - 0x11), 3);
     } else if (spell_id == 0x14) {
         for (i = 0; i < (int)n_targets; i++) {
             pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
@@ -111,10 +111,10 @@ int fd2_score_spell_candidate(uint32 spell_id, uint32 n_targets,
         }
     } else if (spell_id == 0x1a) {
         total_score = fd2_tally_chars_with_zero_at_field(
-            (int)n_targets, target_array_ptr, 0x25, 4);
+            (int)n_targets, target_array_ptr, offsetof(runtime_char, status_turns[STATUS_POISON]), 4);
     } else if (spell_id == 0x1b) {
         total_score = fd2_tally_chars_with_zero_at_field(
-            (int)n_targets, target_array_ptr, 0x26, 4);
+            (int)n_targets, target_array_ptr, offsetof(runtime_char, status_turns[STATUS_PARALYSIS]), 4);
     }
     return total_score;
 }
@@ -174,7 +174,7 @@ int fd2_score_item_candidate(uint32 item_id, uint32 n_targets,
             } else {
                 per_score = 3;
             }
-            if (pChar[0x34] & 0x80) {
+            if (pChar[0x34] & AI_FLAG_HEAL_ITEM_PRIORITY) {
                 per_score = per_score * 3;
             }
             total += per_score;

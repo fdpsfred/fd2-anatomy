@@ -961,7 +961,7 @@ int fd2_tick_summon_spell_main_animation_state(
 
     pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
           + caster_unit_id * RUNTIME_CHAR_SIZE;
-    if (pChar[6] == 0) {
+    if (pChar[6] == TEAM_ENEMY) {
         for (i = 0; i < 12; i++)
             y_offsets[i] += 0x14;
     }
@@ -1304,7 +1304,7 @@ int fd2_tick_summon_anim_variant_c_5slot_radial(
                       * data_fd2_animation_summon_radial_y_amplitude_scale
                       + data_fd2_animation_summon_radial_y_offset_30);
 
-            if (team == 0) {
+            if (team == TEAM_ENEMY) {
                 if (state_code == 2 || state_code == 8) {
                     coord = data_fd2_battle_summon_anim_variant_c_5slot_y_coord_array[i]
                             * (int)row_stride + (int)origin_y
@@ -1343,7 +1343,7 @@ int fd2_tick_summon_anim_variant_c_5slot_radial(
                 data_fd2_battle_summon_anim_variant_c_5slot_blit_counter_array[i]
                     = 5;
 
-            if (team == 0) {
+            if (team == TEAM_ENEMY) {
                 if (state_code != 5)
                     continue;
             } else if (!(((state_code == 4) && i < 2) ||

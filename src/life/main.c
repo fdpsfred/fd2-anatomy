@@ -254,7 +254,7 @@ int fd2_main_menu_dispatcher(void)
                     + 0x312B;
                 memmove(
                     (void *)data_fd2_shared_menu_party_roster_buffer_ptr,
-                    src, 0xA00);
+                    src, ROSTER_CHAR_CAPACITY * RUNTIME_CHAR_SIZE);
                 data_fd2_chapter_current_chapter_id =
                     (uint32)src[0xA00];
                 data_fd2_shared_menu_party_member_count =
@@ -351,7 +351,7 @@ void fd2_load_save_and_init_engine(void)
 
     fd2_play_palette_fade_to_black();
     memmove((void *)data_fd2_shared_menu_party_roster_buffer_ptr,
-            pBuf + 0x8A3, 0xA00);
+            pBuf + 0x8A3, ROSTER_CHAR_CAPACITY * RUNTIME_CHAR_SIZE);
     data_fd2_vga_palette_data_ptr =
         fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat,
@@ -410,7 +410,7 @@ void fd2_load_save_and_init_engine(void)
     if (data_fd2_battle_runtime_char_array_ptr != NULL)
         free(data_fd2_battle_runtime_char_array_ptr);
     data_fd2_battle_runtime_char_array_ptr =
-        (runtime_char *)malloc(0x1E00);
+        (runtime_char *)malloc(BATTLE_CHAR_CAPACITY * RUNTIME_CHAR_SIZE);
     if (data_fd2_battle_runtime_char_array_ptr == NULL) {
         *(uint16 *)&data_fd2_input_last_key_pressed = 3;
         int386(0x10, (union REGS *)&data_fd2_input_last_key_pressed,
@@ -432,9 +432,9 @@ void fd2_load_save_and_init_engine(void)
     for (i = 0; i < (int)data_fd2_battle_party_member_count; i++) {
         int slot;
         slot = fd2_load_portrait_to_cache(
-            (uint32)data_fd2_battle_runtime_char_array_ptr[i].portrait_id,
+            (uint32)data_fd2_battle_runtime_char_array_ptr[i].form_id,
             (uint32)fp);
-        data_fd2_battle_runtime_char_array_ptr[i].sprite_state[0] =
+        data_fd2_battle_runtime_char_array_ptr[i].sprite_slot =
             (uint8)slot;
     }
     fclose(fp);

@@ -273,8 +273,8 @@ int fd2_scan_chars_along_line_with_team_filter(
             if (char_idx != -1) {
                 pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
                       + char_idx * RUNTIME_CHAR_SIZE;
-                if ((team_filter == 0 && pChar[6] != 0) ||
-                    (team_filter != 0 && pChar[6] == 0)) {
+                if ((team_filter == 0 && pChar[6] != TEAM_ENEMY) ||
+                    (team_filter != 0 && pChar[6] == TEAM_ENEMY)) {
                     *(uint8 *)(out_buf + hit_count) =
                         (uint8)char_idx;
                     hit_count++;
@@ -631,7 +631,7 @@ int fd2_compute_aoe_targets(uint32 center_x, uint32 center_y,
          ci < (int)data_fd2_battle_party_member_count; ci++) {
         pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
               + ci * RUNTIME_CHAR_SIZE;
-        if (pChar[5] & 1) continue;
+        if (pChar[5] & CHARFLAG_DEAD) continue;
         tile_off = ((uint32)pChar[0] +
             (uint32)pChar[1] *
             data_fd2_battle_map_width_tiles) * 4 + 7;
@@ -641,8 +641,8 @@ int fd2_compute_aoe_targets(uint32 center_x, uint32 center_y,
         matches = 0;
         if (team_filter == 0 && pChar[6] == 0) matches = 1;
         if (team_filter == 1 && pChar[6] != 0) matches = 1;
-        if (team_filter == 2 && pChar[6] == 1) matches = 1;
-        if (team_filter == 3 && pChar[6] == 2) matches = 1;
+        if (team_filter == 2 && pChar[6] == TEAM_NPC) matches = 1;
+        if (team_filter == 3 && pChar[6] == TEAM_PLAYER) matches = 1;
         if (!matches) continue;
         if (out_buf != 0)
             *(uint8 *)(out_buf + count) = (uint8)ci;

@@ -280,7 +280,7 @@ void fd2_paint_char_sprite_at_world_pos(uint32 char_idx)
     pchar = &data_fd2_battle_runtime_char_array_ptr[char_idx];
     pos_x = pchar->pos_x;
     pos_y = pchar->pos_y;
-    facing = pchar->sprite_state[1];
+    facing = pchar->facing;
 
     if (!((int32)(data_fd2_battle_view_window_origin_x - 1) <= pos_x &&
           pos_x <= (int32)(data_fd2_battle_view_window_origin_x +
@@ -301,15 +301,15 @@ void fd2_paint_char_sprite_at_world_pos(uint32 char_idx)
         pitch_delta = 4;
     }
 
-    blit_offset = (int32)pchar->sprite_state[2] * pitch_delta +
+    blit_offset = (int32)pchar->walk_phase * pitch_delta +
                   (pos_y - (int32)data_fd2_battle_view_window_origin_y) * 0x2ac0 +
                   (pos_x - (int32)data_fd2_battle_view_window_origin_x) * 0x18;
 
-    if (pchar->status_paralysis_flag != 0) {
+    if (pchar->status_turns[STATUS_PARALYSIS] != 0) {
         blit_offset += data_fd2_graphics_char_sprite_shake_jitter_bit;
     }
 
-    if (pchar->sprite_state[2] == 0) {
+    if (pchar->walk_phase == 0) {
         palette_idx = data_fd2_graphics_chapter_ambient_palette_anim_idx;
     } else {
         palette_idx = data_fd2_graphics_chapter_walk_anim_alt_palette_idx;
@@ -317,11 +317,11 @@ void fd2_paint_char_sprite_at_world_pos(uint32 char_idx)
     if (palette_idx == 3) {
         palette_idx = 1;
     }
-    if (pchar->status_paralysis_flag != 0) {
+    if (pchar->status_turns[STATUS_PARALYSIS] != 0) {
         palette_idx = 0;
     }
 
-    sprite_idx = facing * 3 + (uint32)pchar->sprite_state[0] * 0xc + palette_idx;
+    sprite_idx = facing * 3 + (uint32)pchar->sprite_slot * 0xc + palette_idx;
     cache_base = data_fd2_portrait_sprite_cache;
     sprite_ptr = cache_base + (uint32)*(int32 *)(cache_base + sprite_idx * 4);
 
@@ -379,8 +379,8 @@ void fd2_redraw_terrain_tiles_under_chars(void)
         pchar = &data_fd2_battle_runtime_char_array_ptr[i];
         pos_x = (int32)pchar->pos_x;
         pos_y = (int32)pchar->pos_y;
-        facing = pchar->sprite_state[1];
-        walk_phase = pchar->sprite_state[2];
+        facing = pchar->facing;
+        walk_phase = pchar->walk_phase;
 
         fd2_blit_animated_tile_at_pos(data_fd2_large_game_state_buffer_ptr,
                                       pos_x, pos_y);
@@ -505,13 +505,13 @@ void fd2_composite_chars_with_spell_effect_overlay(uint32 dst_buf, uint32 n_targ
     for (char_idx = 0; (int32)char_idx < (int32)data_fd2_battle_party_member_count;
          char_idx++) {
         pchar = &data_fd2_battle_runtime_char_array_ptr[char_idx];
-        if ((pchar->flags & 1) != 0) {
+        if ((pchar->flags & CHARFLAG_DEAD) != 0) {
             continue;
         }
 
         pos_x = (int32)pchar->pos_x;
         pos_y = (int32)pchar->pos_y;
-        cache_idx = (uint32)pchar->sprite_state[0];
+        cache_idx = (uint32)pchar->sprite_slot;
 
         if (pos_x < (int32)(data_fd2_battle_view_window_origin_x - 1) ||
             pos_x > (int32)(data_fd2_battle_view_window_origin_x +
@@ -625,7 +625,7 @@ void fd2_paint_char_sprite_at_world_with_mode(uint32 dst_buf, uint32 dst_stride,
     pchar = &data_fd2_battle_runtime_char_array_ptr[char_idx];
     pos_x = (int32)pchar->pos_x;
     pos_y = (int32)pchar->pos_y;
-    facing = (uint32)pchar->sprite_state[1];
+    facing = (uint32)pchar->facing;
 
     if (pos_x < (int32)(data_fd2_battle_view_window_origin_x - 1)) {
         return;
@@ -652,7 +652,7 @@ void fd2_paint_char_sprite_at_world_with_mode(uint32 dst_buf, uint32 dst_stride,
         x_offset = 4;
     }
 
-    walk_phase = (uint32)pchar->sprite_state[2];
+    walk_phase = (uint32)pchar->walk_phase;
     if (walk_phase == 0) {
         frame = data_fd2_graphics_chapter_ambient_palette_anim_idx;
     } else {
@@ -662,7 +662,7 @@ void fd2_paint_char_sprite_at_world_with_mode(uint32 dst_buf, uint32 dst_stride,
         frame = 1;
     }
 
-    sprite_idx = facing * 3 + (uint32)pchar->sprite_state[0] * 0xc + frame;
+    sprite_idx = facing * 3 + (uint32)pchar->sprite_slot * 0xc + frame;
     rle_stream = data_fd2_portrait_sprite_cache +
                  (uint32)*(int32 *)(data_fd2_portrait_sprite_cache + sprite_idx * 4);
 

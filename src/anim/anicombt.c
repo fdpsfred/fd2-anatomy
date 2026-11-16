@@ -71,7 +71,7 @@ void fd2_animate_status_effect_overlay_flicker(uint32 caster_idx, uint32 status_
             continue;
         }
 
-        frame_off = (uint32)rt_char->sprite_state[0] * 0xc;
+        frame_off = (uint32)rt_char->sprite_slot * 0xc;
         if (data_fd2_graphics_chapter_ambient_palette_anim_idx == 3) {
             frame_idx = frame_off + 2;
         } else {
@@ -363,7 +363,7 @@ void fd2_animate_spell_overlay_blink(uint32 caster_idx, uint32 spell_id,
                 ((int)pos_y >= (int)(data_fd2_battle_view_window_origin_y - 1)) &&
                 ((int)pos_y <= (int)(data_fd2_battle_view_window_origin_y +
                                      data_fd2_battle_view_window_max_y + 1))) {
-                frame_off = (uint32)rt_char->sprite_state[0] * 0xc;
+                frame_off = (uint32)rt_char->sprite_slot * 0xc;
                 if (data_fd2_graphics_chapter_ambient_palette_anim_idx == 3) {
                     frame_idx = frame_off + 2;
                 } else {
@@ -453,7 +453,7 @@ void fd2_play_death_animation_and_mark_dead(void)
         pos_x = rt_char->pos_x;
         pos_y = rt_char->pos_y;
 
-        if (((rt_char->flags & 1) == 0) && (rt_char->hp_current == 0) &&
+        if (((rt_char->flags & CHARFLAG_DEAD) == 0) && (rt_char->hp_current == 0) &&
             ((int)(data_fd2_battle_view_window_origin_x - 1) <= (int)pos_x) &&
             ((int)pos_x <= (int)(data_fd2_battle_view_window_origin_x +
                                  data_fd2_battle_view_window_max_x)) &&
@@ -474,7 +474,7 @@ void fd2_play_death_animation_and_mark_dead(void)
         for (char_iter = 0; char_iter < (int)data_fd2_battle_party_member_count;
              char_iter++) {
             if (data_fd2_battle_runtime_char_array_ptr[char_iter].hp_current == 0) {
-                data_fd2_battle_runtime_char_array_ptr[char_iter].flags = 1;
+                data_fd2_battle_runtime_char_array_ptr[char_iter].flags = CHARFLAG_DEAD;
             }
         }
         return;
@@ -489,9 +489,9 @@ void fd2_play_death_animation_and_mark_dead(void)
 
         for (char_iter = 0; char_iter < (int)data_fd2_battle_party_member_count;
              char_iter++) {
-            if ((data_fd2_battle_runtime_char_array_ptr[char_iter].flags & 1) == 0) {
+            if ((data_fd2_battle_runtime_char_array_ptr[char_iter].flags & CHARFLAG_DEAD) == 0) {
                 if (data_fd2_battle_runtime_char_array_ptr[char_iter].hp_current == 0) {
-                    data_fd2_battle_runtime_char_array_ptr[char_iter].sprite_state[1] =
+                    data_fd2_battle_runtime_char_array_ptr[char_iter].facing =
                         (uint8)(frame_iter % 4);
                 }
                 fd2_paint_char_sprite_at_world_pos((uint32)char_iter);
@@ -509,7 +509,7 @@ void fd2_play_death_animation_and_mark_dead(void)
     for (char_iter = 0; char_iter < (int)data_fd2_battle_party_member_count;
          char_iter++) {
         if (data_fd2_battle_runtime_char_array_ptr[char_iter].hp_current == 0) {
-            data_fd2_battle_runtime_char_array_ptr[char_iter].flags = 1;
+            data_fd2_battle_runtime_char_array_ptr[char_iter].flags = CHARFLAG_DEAD;
         }
     }
 

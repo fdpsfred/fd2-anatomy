@@ -191,8 +191,8 @@ void fd2_init_runtime_char_for_battle(uint32 char_field_idx, uint32 fdicon_fp)
         pSlot[slot_iter * 2 + 0xf] = pRec[7 + slot_iter];
     }
 
-    memset(pSlot + 0x22, 0, 6);
-    memmove(pSlot + 0x1a, pRec + 0xd, 4);
+    memset(pSlot + offsetof(runtime_char, status_turns), 0, 6);
+    memmove(pSlot + offsetof(runtime_char, spells_known_bitmap), pRec + 0xd, 4);
     pSlot[0x1e] = 0;
     pSlot[0x21] = record_level;
     pSlot[0x31] = pRec[0x16];
@@ -282,12 +282,12 @@ void fd2_init_runtime_char_from_base_growth(uint32 char_id)
 
     pSlot[0x16] = 0x80;
     pSlot[0x18] = 0x80;
-    memmove(pSlot + 0x1a, pBase + 8, 4);
+    memmove(pSlot + offsetof(runtime_char, spells_known_bitmap), pBase + 8, 4);
     pSlot[0x1e] = 0;
     pSlot[0x1f] = pBase[0];
     pSlot[0x20] = pBase[1];
     pSlot[0x21] = level;
-    memset(pSlot + 0x22, 0, 6);
+    memset(pSlot + offsetof(runtime_char, status_turns), 0, 6);
     pSlot[0x31] = 0xff;
     *(uint16 *)(pSlot + 0x37) =
         (uint16)(base_AP + (uint16)pGrowth[0] * (uint16)level);
@@ -365,7 +365,7 @@ void fd2_clear_all_chars_facing(void)
     for (char_idx = 0;
          char_idx < (int)data_fd2_battle_party_member_count;
          char_idx = char_idx + 1) {
-        pSlot[3] = 0;
+        pSlot[3] = FACING_DOWN;
         pSlot = pSlot + RUNTIME_CHAR_SIZE;
     }
     fd2_delay_ms(0x14);
@@ -391,7 +391,7 @@ void fd2_clear_all_chars_acted_flag(void)
          char_iter = char_iter + 1) {
         data_fd2_battle_runtime_char_array_ptr[char_iter].flags =
             (uint8)(data_fd2_battle_runtime_char_array_ptr[char_iter].flags
-                    & 0x7f);
+                    & ~CHARFLAG_ACTED);
     }
 }
 

@@ -301,7 +301,7 @@ void fd2_reorder_party_by_selection(uint32 sel_state)
             memmove((void *)((uint32)out_slot * 0x50 +
                              data_fd2_shared_menu_party_roster_buffer_ptr),
                     (void *)((uint32)(iter + 1) * 0x50 + (uint32)snapshot),
-                    0x50);
+                    RUNTIME_CHAR_SIZE);
             out_slot++;
         }
     }
@@ -313,7 +313,7 @@ void fd2_reorder_party_by_selection(uint32 sel_state)
             memmove((void *)((uint32)out_slot * 0x50 +
                              data_fd2_shared_menu_party_roster_buffer_ptr),
                     (void *)((uint32)(iter + 1) * 0x50 + (uint32)snapshot),
-                    0x50);
+                    RUNTIME_CHAR_SIZE);
             out_slot++;
         }
     }
@@ -380,15 +380,15 @@ void fd2_pin_required_char_to_party_slot1(uint32 char_id)
     snapshot = malloc(0xA00);
     memmove(snapshot,
             (void *)data_fd2_shared_menu_party_roster_buffer_ptr, 0xA00);
-    memmove((void *)(data_fd2_shared_menu_party_roster_buffer_ptr + 0x50),
-            (void *)((uint32)match_idx * 0x50 + (uint32)snapshot), 0x50);
+    memmove((void *)(data_fd2_shared_menu_party_roster_buffer_ptr + RUNTIME_CHAR_SIZE),
+            (void *)((uint32)match_idx * 0x50 + (uint32)snapshot), RUNTIME_CHAR_SIZE);
 
     for (iter = 1; iter < (int32)data_fd2_shared_menu_party_member_count;
          iter++) {
         if ((uint32)iter != match_idx) {
             memmove((void *)((uint32)out_slot * 0x50 +
                              data_fd2_shared_menu_party_roster_buffer_ptr),
-                    (void *)((uint32)iter * 0x50 + (uint32)snapshot), 0x50);
+                    (void *)((uint32)iter * 0x50 + (uint32)snapshot), RUNTIME_CHAR_SIZE);
             out_slot++;
         }
     }

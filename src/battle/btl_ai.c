@@ -42,8 +42,8 @@ void fd2_npc_turn_phase_team1(void)
         pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
               + i * RUNTIME_CHAR_SIZE;
         data_fd2_battle_ai_post_action_consequence_idx = 0xFF;
-        if (pChar[6] == 1 &&
-            (pChar[5] & 0x81) == 0 &&
+        if (pChar[6] == TEAM_NPC &&
+            (pChar[5] & (CHARFLAG_DEAD | CHARFLAG_ACTED)) == 0 &&
             pChar[0x26] == 0) {
             fd2_enemy_turn_action_dispatcher(i, 1);
         }
@@ -92,7 +92,7 @@ void fd2_enemy_turn_phase_team0(void)
               + i * RUNTIME_CHAR_SIZE;
         data_fd2_battle_ai_post_action_consequence_idx = 0xFF;
         if (pChar[6] == TEAM_ENEMY &&
-            (pChar[5] & 0x81) == 0 &&
+            (pChar[5] & (CHARFLAG_DEAD | CHARFLAG_ACTED)) == 0 &&
             pChar[0x26] == 0) {
             fd2_ai_score_offensive_spell(i, 0);
             fd2_ai_score_item_use(i, 0);
@@ -116,7 +116,7 @@ void fd2_enemy_turn_phase_team0(void)
               + i * RUNTIME_CHAR_SIZE;
         data_fd2_battle_ai_post_action_consequence_idx = 0xFF;
         if (pChar[6] == TEAM_ENEMY &&
-            (pChar[5] & 0x81) == 0 &&
+            (pChar[5] & (CHARFLAG_DEAD | CHARFLAG_ACTED)) == 0 &&
             pChar[0x26] == 0) {
             fd2_enemy_turn_action_dispatcher(i, 0);
         }
@@ -474,7 +474,7 @@ int fd2_attack_action_dispatch(uint32 caster_idx, uint32 ctx_flag)
     pTarget = (uint8 *)data_fd2_battle_runtime_char_array_ptr
             + data_fd2_battle_ai_best_physical_target_idx
               * RUNTIME_CHAR_SIZE;
-    tie_break = (uint32)(pCaster[0x34] & 0x40);
+    tie_break = (uint32)(pCaster[0x34] & AI_FLAG_PREFER_PHYSICAL);
     shared_raw = (int)(uint32)*(uint16 *)(pCaster + 0x48)
                - (int)(uint32)*(uint16 *)(pTarget + 0x4A);
 
@@ -563,30 +563,30 @@ void fd2_enemy_turn_action_dispatcher(uint32 char_idx, uint32 team)
     result = 0;
     pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
           + char_idx * RUNTIME_CHAR_SIZE;
-    if (pChar[5] & 0x05) return;
+    if (pChar[5] & (CHARFLAG_DEAD | CHARFLAG_CANNOT_ACT)) return;
 
-    ai_class = pChar[0x34] & 0x0F;
+    ai_class = pChar[0x34] & AI_CLASS_MASK;
     ai_aux_byte = (uint32)pChar[0x35];
     target_pos = (uint32)pChar[0x36];
     ai_target_id = (uint32)pChar[0x3d];
 
     if (ai_class == 0) goto case_0_attack;
 
-    if (ai_class == 1) {
+    if (ai_class == AI_CLASS_ATTACK_SEEK) {
         if (fd2_attack_action_dispatch(char_idx, team) != 0)
             goto postlude;
         result = fd2_ai_seek_optimal_position(char_idx, team);
         goto check_pass;
     }
 
-    if (ai_class == 2) {
+    if (ai_class == AI_CLASS_ATTACK_ONLY) {
         if (fd2_attack_action_dispatch(char_idx, team) != 0)
             goto postlude;
         result = fd2_ai_score_physical_attack(char_idx, team);
         goto check_pass;
     }
 
-    if (ai_class == 3) {
+    if (ai_class == AI_CLASS_ATTACK_CHASE_CHAR) {
         if (fd2_attack_action_dispatch(char_idx, team) != 0)
             goto postlude;
         found = fd2_find_char_by_id_or_template(ai_aux_byte);
@@ -603,12 +603,12 @@ void fd2_enemy_turn_action_dispatcher(uint32 char_idx, uint32 team)
         goto postlude;
     }
 
-    if (ai_class == 4) {
+    if (ai_class == AI_CLASS_MOVE_TO_TILE) {
         data_fd2_battle_anim_phase = 0;
         goto pan_walk;
     }
 
-    if (ai_class == 5) {
+    if (ai_class == AI_CLASS_ATTACK_LOOT_TILE) {
         if (fd2_attack_action_dispatch(char_idx, team) != 0)
             goto postlude;
         data_fd2_battle_anim_phase = 0;
@@ -644,12 +644,12 @@ void fd2_enemy_turn_action_dispatcher(uint32 char_idx, uint32 team)
             fd2_play_sfx_sample_from_bank(
                 data_fd2_audio_fdother_sfx_bank_buf_ptr, 0xc, 1);
             fd2_tick_tile_event_animations();
-            pChar[0x34] = 7;
+            pChar[0x34] = AI_CLASS_ESCAPE_AT_TILE;
         }
         goto postlude;
     }
 
-    if (ai_class == 7) {
+    if (ai_class == AI_CLASS_ESCAPE_AT_TILE) {
         data_fd2_battle_anim_phase = 0;
         fd2_pan_cursor_to_char(char_idx);
         result = fd2_ai_walk_to_target_tile(
@@ -665,9 +665,9 @@ void fd2_enemy_turn_action_dispatcher(uint32 char_idx, uint32 team)
         goto postlude;
     }
 
-    if (ai_class == 8) return;
+    if (ai_class == AI_CLASS_SKIP_TURN) return;
 
-    if (ai_class == 9) {
+    if (ai_class == AI_CLASS_FOLLOW_CHAR) {
         found = fd2_find_char_by_id_or_template(ai_aux_byte);
         if (found == -1) goto case_0_attack;
         pTarget = (uint8 *)data_fd2_battle_runtime_char_array_ptr
@@ -678,14 +678,14 @@ void fd2_enemy_turn_action_dispatcher(uint32 char_idx, uint32 team)
         goto walk_check;
     }
 
-    if (ai_class == 10) {
+    if (ai_class == AI_CLASS_ATTACK_MOVE_TO_TILE) {
         if (fd2_attack_action_dispatch(char_idx, team) != 0)
             goto postlude;
         data_fd2_battle_anim_phase = 0;
         goto pan_walk;
     }
 
-    if (ai_class == 11) {
+    if (ai_class == AI_CLASS_SCORED_ACTION) {
         fd2_ai_score_offensive_spell(char_idx, team);
         if ((int)data_fd2_battle_ai_best_spell_score >= 6)
             fd2_execute_ai_offensive_spell(char_idx, team);

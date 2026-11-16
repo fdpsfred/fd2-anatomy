@@ -589,7 +589,7 @@ void fd2_chapter_09_init(void)
 
     fd2_init_battle_state_for_chapter();
     for (i = 0; i < 0xb; i++) {
-        data_fd2_battle_runtime_char_array_ptr[i].sprite_state[1] = 2;
+        data_fd2_battle_runtime_char_array_ptr[i].facing = FACING_UP;
     }
     fd2_pan_cursor_and_window(6, 0);
     fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 0, 0xa0000, 0x140,
@@ -647,8 +647,8 @@ void fd2_chapter_10_init(void)
 {
     fd2_init_battle_state_for_chapter();
     fd2_pan_cursor_and_window(0xa, 0);
-    data_fd2_battle_runtime_char_array_ptr[0x32].status_paralysis_flag = 100;
-    data_fd2_battle_runtime_char_array_ptr[0x33].status_paralysis_flag = 100;
+    data_fd2_battle_runtime_char_array_ptr[0x32].status_turns[STATUS_PARALYSIS] = 100;
+    data_fd2_battle_runtime_char_array_ptr[0x33].status_turns[STATUS_PARALYSIS] = 100;
     fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 0, 0xa0000, 0x140,
                              0xcd, 0x4c, 0x4a, 0x13, 1);
     fd2_pan_cursor_to_char(0);
@@ -1260,7 +1260,7 @@ void fd2_chapter_23_init(void)
     for (i = 0; i < 0x10; i++) {
         if (data_fd2_battle_runtime_char_array_ptr[i].hp_current != 0) {
             data_fd2_battle_runtime_char_array_ptr[i].flags = 0;
-            data_fd2_battle_runtime_char_array_ptr[i].sprite_state[1] = 2;
+            data_fd2_battle_runtime_char_array_ptr[i].facing = FACING_UP;
         }
     }
     fd2_composite_battle_frame(0);
@@ -1287,8 +1287,8 @@ void fd2_chapter_23_init(void)
     fd2_composite_battle_frame(0);
     fd2_set_vga_palette_range_with_add(0, 0xff, 0);
     fd2_delay_ms(500);
-    data_fd2_battle_runtime_char_array_ptr[0x10].sprite_state[1] = 2;
-    data_fd2_battle_runtime_char_array_ptr[0x11].sprite_state[1] = 2;
+    data_fd2_battle_runtime_char_array_ptr[0x10].facing = FACING_UP;
+    data_fd2_battle_runtime_char_array_ptr[0x11].facing = FACING_UP;
     fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 4, 0xa0000, 0x140,
                              0xcd, 0x4c, 0x4a, 0x13, 1);
     fd2_clear_all_chars_facing();
