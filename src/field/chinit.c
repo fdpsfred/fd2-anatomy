@@ -3,10 +3,7 @@
  *            (data_fd2_chapter_init_handler_table entries)
  */
 
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 
 /* ----------------------------------------------------------------
  * fd2_chapter_01_init @ 0x3231B  (dispatched, 0 direct callers)

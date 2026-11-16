@@ -7,8 +7,7 @@
  * Addresses: 0x4E48D..0x4E7F8 (.object1 tail cluster)
  */
 
-#include "types.h"
-#include "globals.h"
+#include "fd2.h"
 
 /* ----------------------------------------------------------------
  * fd2_get_item_effect_entry @ 0x4E56C  (23 callers)

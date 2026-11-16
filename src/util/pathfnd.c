@@ -2,10 +2,7 @@
  * pathfnd.c — Movement range flood fill + pathfinding.
  */
 
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 
 /* ----------------------------------------------------------------
  * fd2_pathfind_count_unique_directions @ 0x4E3CF (1 caller: the cost-tie

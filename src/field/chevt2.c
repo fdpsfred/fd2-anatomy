@@ -2,10 +2,7 @@
  * chevt2.c — chapter event handlers (per-event dispatch table @ 0x51B91)
  */
 
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 #include <stdlib.h>     /* free (FDOTHER.DAT cinematic sprite teardown) */
 
 /* ----------------------------------------------------------------

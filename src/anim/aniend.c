@@ -8,10 +8,7 @@
  * menu loop and returns the chosen index.
  */
 
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 #include <dos.h>
 #include <string.h>
 #include <stdlib.h>

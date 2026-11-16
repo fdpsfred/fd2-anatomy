@@ -2,10 +2,7 @@
  * aniui.c — UI animations: money / tutorial / shop-scroll / party-add / misc
  */
 
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>

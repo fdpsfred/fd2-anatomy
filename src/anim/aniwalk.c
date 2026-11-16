@@ -2,10 +2,7 @@
  * aniwalk.c — field walk-step + status/menu panel slide-step animations
  */
 
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 #include <string.h>
 
 /* ----------------------------------------------------------------

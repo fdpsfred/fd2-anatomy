@@ -2,10 +2,7 @@
  * menucfg.c — Game options / settings menu loop
  */
 
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 
 /* ----------------------------------------------------------------
  * fd2_game_options_menu_loop @ 0x1728C  (1 caller: fd2_field_command_menu_loop)

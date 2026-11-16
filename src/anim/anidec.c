@@ -8,10 +8,7 @@
  * C version uses file-scope static g_ani_cursor instead.
  */
 
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 #include <string.h>
 
 static uint8 *g_ani_cursor;

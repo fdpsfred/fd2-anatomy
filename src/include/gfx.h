@@ -19,6 +19,15 @@ typedef struct {
     int32  nGlyph_idx;      /* +13 glyph index into the font sheet */
 } glyph_blit_state;
 
+ASSERT_OFFSET(glyph_blit_state, wPitch,         0);
+ASSERT_OFFSET(glyph_blit_state, bFill_color,    2);
+ASSERT_OFFSET(glyph_blit_state, bBg_color,      3);
+ASSERT_OFFSET(glyph_blit_state, bOutline_color, 4);
+ASSERT_OFFSET(glyph_blit_state, pDst_buf,       5);
+ASSERT_OFFSET(glyph_blit_state, pFont_data,     9);
+ASSERT_OFFSET(glyph_blit_state, nGlyph_idx,     13);
+ASSERT_SIZE(glyph_blit_state, 17);
+
 #pragma pack()
 
 /* ---- globals ---- */

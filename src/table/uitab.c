@@ -6,8 +6,7 @@
  * menu-open time, then handed to the settings-dialog renderer.
  */
 
-#include "types.h"
-#include "globals.h"
+#include "fd2.h"
 
 /* ----------------------------------------------------------------
  * data_fd2_ui_field_command_menu_options_template @ 0x51E9F  (16 bytes)

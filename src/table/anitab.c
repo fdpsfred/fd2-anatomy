@@ -2,9 +2,7 @@
  * anitab.c -- animation read-only constants and tables (.object2)
  */
 
-#include "types.h"
-#include "globals.h"
-#include "protos.h"   /* ANI-decoder chunk handler prototypes (dispatch table below) */
+#include "fd2.h"
 
 /* ----------------------------------------------------------------
  * data_fd2_animation_summon_radial_y_amplitude_scale @ 0x5022B  (8 bytes, double)

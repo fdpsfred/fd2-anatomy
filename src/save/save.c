@@ -2,10 +2,7 @@
  * save.c — FD2 chapter-end persistence of battle-runtime char state.
  */
 
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -85,7 +82,7 @@ void fd2_save_runtime_char_to_template(void)
  * original's instructions one for one, with no stack probe; the portable
  * C version, compiled only with FD2_PORTABLE_C, is the readable form of
  * the same body. The original accumulates in EBX and does not restore
- * it; neither version saves it either, and the declaration in protos.h
+ * it; neither version saves it either, and the declaration in save.h
  * (#pragma aux ... modify [eax ebx ecx edx]) tells every caller so.
  * ---------------------------------------------------------------- */
 #ifdef FD2_PORTABLE_C

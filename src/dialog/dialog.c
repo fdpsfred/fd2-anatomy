@@ -2,10 +2,7 @@
  * dialog.c — FD2 dialog-box sprite/overlay helpers.
  */
 
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>

@@ -6,8 +6,7 @@
  * dispatch from chapter-script code). Bytes preserved verbatim from FD2.LE.
  */
 
-#include "types.h"
-#include "globals.h"
+#include "fd2.h"
 
 /* ----------------------------------------------------------------
  * data_fd2_orphan_packed3_table @ 0x60181  (299 bytes)

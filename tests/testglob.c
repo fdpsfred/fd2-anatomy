@@ -1,8 +1,7 @@
 /*
  * testglob.c — Fake global definitions for all test suites
  */
-#include "types.h"
-#include "globals.h"
+#include "fd2.h"
 #include "blitprob.h"
 #include <stdlib.h>
 #include <stdio.h>
@@ -912,7 +911,6 @@ int fd2_run_recruitment_or_branch_screen(void)
 {
     return g_run_recruitment_return;
 }
-void fd2_save_current_state_to_slot(int slot) { (void)slot; }
 
 /* ---- fd2_load_save_and_init_engine leaf helper fakes ----
  * (the real fd2_load_save_and_init_engine now lives in src/life/main.c) */

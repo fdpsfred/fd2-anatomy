@@ -9,10 +9,7 @@
  * to ensure the RNG return value is correctly used.
  */
 
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 #include <stdlib.h>
 
 /* ----------------------------------------------------------------

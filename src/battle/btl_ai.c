@@ -2,10 +2,7 @@
  * btl_ai.c — Battle AI: enemy-turn dispatch + attack/item/spell execution
  */
 
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 #include <stdlib.h>
 #include <dos.h>
 

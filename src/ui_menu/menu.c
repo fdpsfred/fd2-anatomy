@@ -3,10 +3,7 @@
  */
 
 #include <stdlib.h>
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 
 /* ----------------------------------------------------------------
  * fd2_game_main_loop @ 0x117E7  (1 caller: main)

@@ -7,8 +7,7 @@
  * before any TICK-state read; no static initializer in the original binary.
  */
 
-#include "types.h"
-#include "globals.h"
+#include "fd2.h"
 
 /* ----------------------------------------------------------------
  * data_fd2_battle_summon_anim_variant_a_6slot_color_idx_array @ 0x53FFC  (24 bytes)

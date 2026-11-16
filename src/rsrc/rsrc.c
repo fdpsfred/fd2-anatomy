@@ -2,10 +2,7 @@
  * rsrc.c — chapter resource loading (background layers, battle data)
  */
 
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>

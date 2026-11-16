@@ -14,10 +14,7 @@
  *   fd2_run_chapter_intro_menu_typeC)
  */
 
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 #include <stdlib.h>
 #include <string.h>
 

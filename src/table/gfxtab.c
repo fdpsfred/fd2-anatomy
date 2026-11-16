@@ -4,8 +4,7 @@
  * Fixed numeric constants used by the graphics rendering primitives.
  */
 
-#include "types.h"
-#include "globals.h"
+#include "fd2.h"
 
 /* ----------------------------------------------------------------
  * data_fd2_graphics_circle_anim_div_10 @ 0x501F0  (8 bytes, double)

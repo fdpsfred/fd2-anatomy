@@ -2,10 +2,7 @@
  * status.c — Status screen and item stat preview helpers
  */
 
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 #include <stdlib.h>
 #include <string.h>
 

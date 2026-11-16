@@ -4,10 +4,7 @@
 
 #include <string.h>
 #include "testharn.h"
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 #include <stdio.h>
 
 #define USE_ITEM_ID 10

@@ -16,10 +16,7 @@
  *   id 0x17:      complex teleport spell
  */
 
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 
 /* === Targeted blink family (id 0-3, 8) === */
 

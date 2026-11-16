@@ -10,10 +10,7 @@
 
 #include <stdio.h>
 #include <conio.h>
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 #include "playharn.h"
 
 /* VGA mode-13h visible framebuffer: 320x200 = 64000 bytes at 0xA0000.

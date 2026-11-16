@@ -3,10 +3,7 @@
  */
 
 #include <string.h>
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 
 /* ----------------------------------------------------------------
  * fd2_blit_24x24_at_window_relative_pos @ 0x126F7 (1 caller)

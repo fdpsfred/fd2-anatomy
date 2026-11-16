@@ -7,10 +7,7 @@
  * modified frame before restoring the snapshot.
  */
 
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>

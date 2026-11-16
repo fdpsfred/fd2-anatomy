@@ -177,7 +177,10 @@ punning，一律 emit 成單一的真 array / struct，不可拆成多個 scalar
 在 Watcom 是 tentative definition（編成 COMDEF/COMMON record 交給 linker 合併），linker
 **不保證這些 tentative scalar 的擺放順序與相鄰關係** —— 實測甚至是**反序**（wlink map 證實）。
 擺放順序也跟翻譯單元中宣告出現的順序有關：只調整 header 裡 extern 宣告的先後、不改任何名稱與定義，
-同一模組內未初始化全域的相對位置就會改變（同一個 header 內的宣告實測為反序擺放）。
+同一模組內未初始化全域的相對位置就會改變（同一個 header 內的宣告實測為反序擺放）。擺放也受翻譯單元中有哪些
+識別字影響：宣告順序完全不變、只在共用 header 多宣告一個無關的 typedef，實測就有 11 個未初始化全域在各自模組內換位；
+提早 include `<stddef.h>`（它宣告 `__threadid` 與幾個 `#pragma aux` 呼叫慣例）也一樣。所以 header 只要新增任何
+識別字（型別、struct 斷言、enum 常數），FD2.EXE 就不會逐 byte 不變，這類改動的關卡是 eqcheck（`../verification.md` 關卡表）。
 拆成獨立 scalar 後，reader 的 `[1]` / `[2]` 會讀到鄰居 global 的 garbage 指標。
 
 實證（炙焰刀施法平移 crash）：`fd2_animate_bg_zoom_transition_in` 用 `bg_layer[idx % 3]` 把

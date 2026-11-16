@@ -6,8 +6,7 @@
  * tables are emitted into this file as those symbols are individually processed.
  */
 
-#include "types.h"
-#include "globals.h"
+#include "fd2.h"
 
 /* ----------------------------------------------------------------
  * data_fd2_battle_summon_aura_ring_8slot_row_multiplier_table @ 0x52440

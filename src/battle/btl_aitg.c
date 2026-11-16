@@ -2,10 +2,7 @@
  * btl_aitg.c — Battle AI: target & tile scanning, AoE tile marking, movement planning
  */
 
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 #include <stdlib.h>
 #include <dos.h>
 

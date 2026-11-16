@@ -5,8 +5,7 @@
  * animation primitives. Read-only; no writers.
  */
 
-#include "types.h"
-#include "globals.h"
+#include "fd2.h"
 
 /* ----------------------------------------------------------------
  * data_fd2_dialog_advance_collapse_template @ 0x51EE5  (16 bytes, int32[4])

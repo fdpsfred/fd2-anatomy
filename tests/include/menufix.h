@@ -19,7 +19,7 @@
 #ifndef MENUFIX_H
 #define MENUFIX_H
 
-#include "types.h"
+#include "fd2.h"
 
 #define MFIX_SC_ESC    0x01
 #define MFIX_SC_ENTER  0x1C

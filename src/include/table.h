@@ -32,6 +32,26 @@ typedef struct {
     uint8  trailing_22;         /* +22 */
 } item_effect;
 
+ASSERT_OFFSET(item_effect, unknown_00,       0);
+ASSERT_OFFSET(item_effect, type,             1);
+ASSERT_OFFSET(item_effect, ap,               2);
+ASSERT_OFFSET(item_effect, ht,               4);
+ASSERT_OFFSET(item_effect, dp,               6);
+ASSERT_OFFSET(item_effect, ev,               8);
+ASSERT_OFFSET(item_effect, special_type,     10);
+ASSERT_OFFSET(item_effect, special_chance,   11);
+ASSERT_OFFSET(item_effect, range_min,        12);
+ASSERT_OFFSET(item_effect, range_max,        13);
+ASSERT_OFFSET(item_effect, use_effect,       14);
+ASSERT_OFFSET(item_effect, use_param_lo,     15);
+ASSERT_OFFSET(item_effect, use_param_hi,     16);
+ASSERT_OFFSET(item_effect, cast_range_flags, 17);
+ASSERT_OFFSET(item_effect, target_side,      18);
+ASSERT_OFFSET(item_effect, area,             19);
+ASSERT_OFFSET(item_effect, price,            20);
+ASSERT_OFFSET(item_effect, trailing_22,      22);
+ASSERT_SIZE(item_effect, 23);
+
 /* ========================================================================
  * spell_effect  (7 bytes)
  *
@@ -46,6 +66,14 @@ typedef struct {
     uint8  mp_cost;             /* +5 */
     uint8  target_side;         /* +6  0=enemy 1=self */
 } spell_effect;
+
+ASSERT_OFFSET(spell_effect, damage,           0);
+ASSERT_OFFSET(spell_effect, hit_rate,         2);
+ASSERT_OFFSET(spell_effect, cast_range_flags, 3);
+ASSERT_OFFSET(spell_effect, area,             4);
+ASSERT_OFFSET(spell_effect, mp_cost,          5);
+ASSERT_OFFSET(spell_effect, target_side,      6);
+ASSERT_SIZE(spell_effect, 7);
 
 /* ========================================================================
  * enemy_data  (10 bytes)
@@ -64,6 +92,17 @@ typedef struct {
     uint8  mv;                  /* +8 */
     uint8  exp_reward;          /* +9 */
 } enemy_data;
+
+ASSERT_OFFSET(enemy_data, race_id,    0);
+ASSERT_OFFSET(enemy_data, class_id,   1);
+ASSERT_OFFSET(enemy_data, hp,         2);
+ASSERT_OFFSET(enemy_data, mp,         4);
+ASSERT_OFFSET(enemy_data, ap,         5);
+ASSERT_OFFSET(enemy_data, dp,         6);
+ASSERT_OFFSET(enemy_data, dx,         7);
+ASSERT_OFFSET(enemy_data, mv,         8);
+ASSERT_OFFSET(enemy_data, exp_reward, 9);
+ASSERT_SIZE(enemy_data, 10);
 
 /* ========================================================================
  * character_base  (24 bytes)
@@ -85,6 +124,19 @@ typedef struct {
     uint16 dx;                  /* +22 base evasion */
 } character_base;
 
+ASSERT_OFFSET(character_base, race_id,        0);
+ASSERT_OFFSET(character_base, class_id,       1);
+ASSERT_OFFSET(character_base, level,          2);
+ASSERT_OFFSET(character_base, hp,             3);
+ASSERT_OFFSET(character_base, mp,             5);
+ASSERT_OFFSET(character_base, mv,             7);
+ASSERT_OFFSET(character_base, initial_spells, 8);
+ASSERT_OFFSET(character_base, initial_items,  12);
+ASSERT_OFFSET(character_base, ap,             18);
+ASSERT_OFFSET(character_base, dp,             20);
+ASSERT_OFFSET(character_base, dx,             22);
+ASSERT_SIZE(character_base, 24);
+
 /* ========================================================================
  * character_growth  (11 bytes)
  *
@@ -104,6 +156,19 @@ typedef struct {
     uint8  mp_max;              /* +9  */
     uint8  spell_learning_idx;  /* +10 index into spell_learning_table; 0xFF=none */
 } character_growth;
+
+ASSERT_OFFSET(character_growth, ap_min,             0);
+ASSERT_OFFSET(character_growth, ap_max,             1);
+ASSERT_OFFSET(character_growth, dp_min,             2);
+ASSERT_OFFSET(character_growth, dp_max,             3);
+ASSERT_OFFSET(character_growth, dx_min,             4);
+ASSERT_OFFSET(character_growth, dx_max,             5);
+ASSERT_OFFSET(character_growth, hp_min,             6);
+ASSERT_OFFSET(character_growth, hp_max,             7);
+ASSERT_OFFSET(character_growth, mp_min,             8);
+ASSERT_OFFSET(character_growth, mp_max,             9);
+ASSERT_OFFSET(character_growth, spell_learning_idx, 10);
+ASSERT_SIZE(character_growth, 11);
 
 #pragma pack()
 

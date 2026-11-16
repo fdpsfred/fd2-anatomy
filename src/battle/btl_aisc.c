@@ -2,10 +2,7 @@
  * btl_aisc.c — Battle AI: action scoring (physical attack / item use / spell)
  */
 
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 #include <stdlib.h>
 #include <dos.h>
 

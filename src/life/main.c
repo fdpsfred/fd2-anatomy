@@ -2,10 +2,7 @@
  * main.c -- FD2 game entry point and main-menu dispatcher.
  */
 
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -693,7 +690,7 @@ uint32 data_fd2_battle_party_member_count;
  *   fd2_render_decimal_number_to_buffer(..., data_fd2_battle_turn_counter, 0x2A, 3).
  * Zero in the image; the first use on every path is the chapter/load-time write, so
  * this is a zero-init (BSS) scalar. Storage width is uint32; signed vs unsigned is
- * a per-callsite cast (matches globals.h extern).
+ * a per-callsite cast (matches the battle.h extern).
  */
 uint32 data_fd2_battle_turn_counter;
 
@@ -1178,7 +1175,7 @@ uint32 data_fd2_menu_dialog_box_sprite_sheet_ptr;
  * every int386() INT 10h/16h call reuses (video-mode set, keyboard read). Its
  * two byte aliases data_fd2_input_last_key_pressed (byte 0 = AL / ascii) and
  * data_fd2_input_key_input_mode (byte 1 = AH / scancode) are macros over this
- * union in globals.h, which preserves the vendor union-REGS overlap the original
+ * union in input.h, which preserves the vendor union-REGS overlap the original
  * relies on (see that comment). zero-init (BSS).
  */
 union REGS data_fd2_input_int16_regs;

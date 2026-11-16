@@ -3,10 +3,7 @@
  *            (data_fd2_chapter_post_action_handler_table entries)
  */
 
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 
 /* ----------------------------------------------------------------
  * fd2_chapter_02_post_action @ 0x206C5  (dispatched, 0 direct callers)

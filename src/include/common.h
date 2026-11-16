@@ -11,6 +11,18 @@ typedef signed short    int16;
 typedef unsigned long   uint32;
 typedef signed long     int32;
 
+#include <stddef.h>     /* offsetof, for the layout assertions below */
+
+/* Compile-time layout assertions: every struct asserts each field's offset and
+ * its total size against the original layout. A false condition makes the array
+ * size -1 and the compile fails. They are typedefs because a file-scope array
+ * declaration in a header would be a tentative definition, allocating one byte
+ * of storage in every module; a typedef reserves no storage and emits no code. */
+#define ASSERT_OFFSET(type, field, offset) \
+    typedef char type##_##field##_offset_check[offsetof(type, field) == (offset) ? 1 : -1]
+#define ASSERT_SIZE(type, size) \
+    typedef char type##_size_check[sizeof(type) == (size) ? 1 : -1]
+
 #pragma pack(1)
 
 /* ========================================================================
@@ -46,6 +58,33 @@ typedef struct {
     uint16 dx_current;                  /* +0x4C  physical accuracy (hit %) */
     uint16 stat4_current;               /* +0x4E  physical evasion (dodge %) */
 } runtime_char;
+
+ASSERT_OFFSET(runtime_char, pos_x,                  0x00);
+ASSERT_OFFSET(runtime_char, pos_y,                  0x01);
+ASSERT_OFFSET(runtime_char, sprite_state,           0x02);
+ASSERT_OFFSET(runtime_char, flags,                  0x05);
+ASSERT_OFFSET(runtime_char, team,                   0x06);
+ASSERT_OFFSET(runtime_char, portrait_id,            0x07);
+ASSERT_OFFSET(runtime_char, char_id,                0x08);
+ASSERT_OFFSET(runtime_char, reserved_09,            0x09);
+ASSERT_OFFSET(runtime_char, inventory_slots,        0x0A);
+ASSERT_OFFSET(runtime_char, spells_known_bitmap,    0x1A);
+ASSERT_OFFSET(runtime_char, archetype_flag,         0x1F);
+ASSERT_OFFSET(runtime_char, job_id,                 0x20);
+ASSERT_OFFSET(runtime_char, status_flags_block,     0x21);
+ASSERT_OFFSET(runtime_char, status_paralysis_flag,  0x26);
+ASSERT_OFFSET(runtime_char, combat_aux_block,       0x27);
+ASSERT_OFFSET(runtime_char, exp_carry,              0x3C);
+ASSERT_OFFSET(runtime_char, ai_target_and_dx_block, 0x3D);
+ASSERT_OFFSET(runtime_char, hp_current,             0x40);
+ASSERT_OFFSET(runtime_char, hp_max,                 0x42);
+ASSERT_OFFSET(runtime_char, mp_current,             0x44);
+ASSERT_OFFSET(runtime_char, mp_max,                 0x46);
+ASSERT_OFFSET(runtime_char, ap,                     0x48);
+ASSERT_OFFSET(runtime_char, dp,                     0x4A);
+ASSERT_OFFSET(runtime_char, dx_current,             0x4C);
+ASSERT_OFFSET(runtime_char, stat4_current,          0x4E);
+ASSERT_SIZE(runtime_char, 0x50);
 
 #pragma pack()
 

@@ -26,7 +26,7 @@ src/ 與 Ghidra 的正式寫作規則：命名、函式標頭與 plate、struct 
 
 - 元素意義各不相同的 byte 區塊（例如 `runtime_char` 的 `status_flags_block[5]`、`combat_aux_block[21]`），拆成各自具名的欄位。藏在 byte 區塊裡的 16 位元欄位直接宣告成 `uint16`；`#pragma pack(1)` 下奇數位移的 word 欄位照宣告順序擺放、以 word 存取（`equivalence/watcom_abi.md`「型別版面與常數的 codegen」）。
 - 元素意義相同、以索引存取的陣列保留成陣列。元素是一筆多欄位記錄時，宣告成記錄 struct 的陣列，不攤平成 byte 陣列；例如 `runtime_char` 的 `inventory_slots[16]` 是 8 筆「旗標、item_id」記錄，要宣告成 8 個記錄 struct 的陣列。
-- 定義 struct 的 header 為每個欄位加「`offsetof` 等於原版位移」的編譯期斷言，並為 struct 加「`sizeof` 等於原版大小」的斷言。斷言寫成陣列大小的形式，例如 `char a[offsetof(s, f) == 6 ? 1 : -1];`。條件成立時 9.5a 能編譯；條件不成立時是否編譯失敗尚未實測（`equivalence/watcom_abi.md` 同一節）。
+- 定義 struct 的 header 緊接在 struct 定義之後，為每個欄位寫 `ASSERT_OFFSET(型別, 欄位, 原版位移);`，並為 struct 寫 `ASSERT_SIZE(型別, 原版大小);`。兩個巨集定義在 `common.h`，展開成陣列大小形式的 `typedef`，不符時編譯失敗；不要改寫成檔案範圍的陣列宣告（原因與實測見 `equivalence/watcom_abi.md`「型別版面與常數的 codegen」）。位移與大小的值取自原版的版面（Ghidra 的 struct、知識庫的表格文件、asm 的存取位移），不從 src/ 的宣告抄。
 
 ## 列舉、旗標與常數
 

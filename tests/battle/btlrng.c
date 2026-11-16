@@ -11,9 +11,7 @@
  * diverge, so this pins it directly.
  */
 #include "testharn.h"
-#include "types.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 
 /* ---- Test: advancing the LFSR yields non-zero, changing values ---- */
 static void test_rng_advance(void)

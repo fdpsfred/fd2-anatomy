@@ -2,9 +2,7 @@
  * noop.c — No-op linker-artifact stub
  */
 
-#include "types.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 
 /* ----------------------------------------------------------------
  * fd2_noop_ret_pad @ 0x4E915  (0 callers, verified 0 xref)

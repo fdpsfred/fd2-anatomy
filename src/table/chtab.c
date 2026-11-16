@@ -3,12 +3,10 @@
  *
  * Per-chapter handler jump tables indexed by chapter id (index 0 = chapter 1
  * .. index 29 = chapter 30). The pointed-to handler functions live in
- * src/field/chpost.c (post-action handlers); their prototypes are in protos.h.
+ * src/field/chpost.c (post-action handlers); their prototypes are in field.h.
  */
 
-#include "types.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 
 /* ----------------------------------------------------------------
  * data_fd2_chapter_post_action_handler_table @ 0x51B19  (30 entries, 4-byte ptrs)
@@ -119,7 +117,7 @@ void (*const data_fd2_chapter_init_handler_table[30])(void) = {
  * (game_event_flag == 2: chapter-switch branch of the main loop). Indexed by
  * current_chapter_id (index 0 = chapter 1 .. index 29 = chapter 30).
  * Read-only const table in .object2. The pointed-to handlers live in
- * src/field/chend1.c / chend2.c; prototypes are in protos.h.
+ * src/field/chend1.c / chend2.c; prototypes are in field.h.
  *
  * Caller (main @ 0x25BF4, chapter-switch branch @ 0x25E23):
  *     MOV  EAX,[0x53C03]                 ; current_chapter_id

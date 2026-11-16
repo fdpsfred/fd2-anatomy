@@ -2,10 +2,7 @@
  * chtrans.c — per-chapter cutscene walk-animation script interpreter
  */
 
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
@@ -266,7 +263,9 @@ void fd2_setup_chars_and_camera_for_intro(uint32 pX_byte_array,
  * here as a direct lut[category] read over the 3 copied bytes; for the
  * in-range categories (0..2) this is byte-identical to the original access.
  *
- * Globals first defined here (see globals.h):
+ * Globals used here (externs in field.h, the cursor state in ui_menu.h; the
+ * three scalars are defined later in this file, the two tables in
+ * src/table/chtab3.c):
  *   data_fd2_chapter_intro_menu_cursor_state            (0x5412B) radio 0..5
  *   data_fd2_chapter_intro_active_metadata_entry_ptr    (0x54137)
  *   data_fd2_chapter_intro_menu_overlay_buf_ptr         (0x5413B)

@@ -21,7 +21,7 @@ emit configs + KB docs。但 `tests/` 是改名前生成的，當時未一起改
 
 | 區塊 | 內容 | tests 用途 |
 |---|---|---|
-| `symbols` (78) | **全名** old→new（function + global） | **主要用這個**——tests `.c`/`.h` 引用的是 `globals.h`/`protos.h` 的真實全名 |
+| `symbols` (78) | **全名** old→new（function + global） | **主要用這個**——tests `.c`/`.h` 引用的是 `src/include/` 子系統 header 宣告的真實全名 |
 | `prefixless_functions` (39) | 去掉 `fd2_` 前綴的函數名 | 備用——若 tests 註解裡有無前綴的函數名才需要 |
 | `kb_prose_shorthands` (5) | KB 散文的任意簡寫 | tests 一般用不到 |
 

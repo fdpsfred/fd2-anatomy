@@ -158,12 +158,12 @@ header 欄位順序是契約。
 失敗。`build_replay.py` 也跑同一關卡。不跑的只有程式碼本來就不是比對對象的建置：涵蓋率版（`-ep` 讓每個函式入口多一個
 `CALL __PRO`）、加 `-DFD2_PORTABLE_C` 的 C 版建置與試做腳本建置的 src 複本（見 `tools/asm_align/_index.md`）。
 
-關卡依改動性質分三級。前兩級證明改動真的只改了註解，或只改了名稱與宣告的位置；不通過就表示改到了 code 或 data，要改走第三級。
+關卡依改動性質分三級。前兩級證明改動真的只改了註解，或只改了名稱、宣告的位置與不配置儲存的宣告；不通過就表示改到了 code 或 data，要改走第三級。
 
 | 改動性質 | 必過關卡 |
 | --- | --- |
 | 只改註解、排版 | `hash_check.py`：FD2.EXE 的 sha256 等於 baseline |
-| 只改符號名稱，或只搬移、重排 header 中的宣告 | `eqcheck.py`：`PASS[STRICT]` 或 `PASS[RELOC]` |
+| 只改符號名稱、只搬移或重排 header 中的宣告，或只在 header 新增不配置儲存的宣告（typedef、struct 斷言、enum 常數、巨集、原型） | `eqcheck.py`：`PASS[STRICT]` 或 `PASS[RELOC]` |
 | 改到 code 或 data（修正、改寫） | 下列 1～6 項依序全過 |
 
 ### 只改註解、排版
@@ -175,7 +175,7 @@ python tools/src_refine/hash_check.py
 印出 `PASS byte-identical-to-baseline`、結束碼 0：建置出的 `FD2.EXE` 與 `tools/src_refine/data/baseline_hash.txt` 第一行的
 sha256 相同。
 
-### 只改符號名稱，或只搬移、重排宣告
+### 只改符號名稱、搬移或重排宣告、新增不配置儲存的宣告
 
 ```
 python tools/src_refine/eqcheck.py

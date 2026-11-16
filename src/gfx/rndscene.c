@@ -2,10 +2,7 @@
  * rndscene.c — battle scene frame compositor / finalizer
  */
 
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 #include <stdlib.h>
 /* __NO_MATH_OPS: math.h must not mark sqrt/sin/cos as compiler intrinsics.
    The original binary always calls the CRT functions (its linked-in IF@*

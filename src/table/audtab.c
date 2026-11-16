@@ -6,8 +6,7 @@
  * [base + chapter_id] and pass the value to fd2_set_bgm_track_with_fade.
  */
 
-#include "types.h"
-#include "globals.h"
+#include "fd2.h"
 
 /* ----------------------------------------------------------------
  * data_fd2_audio_per_chapter_player_turn_bgm_track @ 0x51E63  (30 bytes)

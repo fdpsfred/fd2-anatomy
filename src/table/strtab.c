@@ -1,8 +1,7 @@
 /* strtab.c -- read-only string tables / message string constants for FD2.
  * Each symbol is a NUL-terminated ASCII C string stored as an explicit byte
  * list (byte-exact with FD2.LE); the decoded text appears in the comment. */
-#include "types.h"
-#include "globals.h"
+#include "fd2.h"
 
 /* 0x50004  " Out of Memory !!!\n" + NUL (20 bytes).
  * Message printed by fd2_load_save_and_init_engine on the save-buffer

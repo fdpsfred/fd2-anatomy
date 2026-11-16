@@ -4,10 +4,7 @@
 
 #include <string.h>
 #include <stdlib.h>
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 
 /* ----------------------------------------------------------------
  * blit-state globals: graphics scratch state, all game-writable

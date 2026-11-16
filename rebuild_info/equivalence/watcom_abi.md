@@ -280,7 +280,7 @@ subroutine 見 `../crt/symbol_inventory.md`。
 - **`enum` 的大小隨值域變動**：取能容納全部列舉值的最小整數型別，沒有負值時是無號型別。值都在 0–255 是 1 byte 無號（讀取用 `MOVZX`）；有負值而都在 -128–127 是 1 byte 有號（`MOVSX`）；同時有負值與大於 127 的值、或最大值到 0xFFFF 是 2 byte；超過 0xFFFF 是 4 byte。`-ei` 會把全部 enum 強制成 `int`，正式旗標沒有它。值域剛好是 `unsigned char` 的 enum 欄位，讀、寫、比較、`switch`、索引的指令與 `uint8` 欄位逐條相同；`uint8` 欄位與 enum 常數或 `#define` 常數比較，指令也逐條相同。
 - **bitfield**：`#pragma pack(1)` 下 `unsigned char` 基底的 bitfield 可用，從最低位元開始配置；`unsigned int` 基底的 bitfield 單位佔 4 byte。設定、清除、測試單一 bit 的指令與遮罩寫法相同；把 bit 0 以外的 bit 讀成 0／1 值時，bitfield 產生 byte 暫存器上的 `SHL`／`SHR`，遮罩寫法產生 `MOVZX` 加 `SAR`（加 `AND`）；寫入變數值時，bitfield 在記憶體上做 `AND`／`OR`，遮罩寫法先載入暫存器再存回。
 - **`#pragma pack(1)` 下奇數位移的 `uint16`／`uint32` 欄位**照宣告順序擺放、沒有填充，讀寫就是對該位移直接做 word／dword 存取。
-- **`offsetof`**（`<stddef.h>`）用在 pack(1) 結構上是常數運算式：當回傳值、函式引數、`case` 標籤、`static const` 初值都只產生立即數，也可以寫在陣列大小裡（`char a[offsetof(s, f) == 6 ? 1 : -1]`，條件成立時能編譯、不產生程式碼）；條件不成立時是否編譯失敗尚未實測。
+- **`offsetof`**（`<stddef.h>`）用在 pack(1) 結構上是常數運算式：當回傳值、函式引數、`case` 標籤、`static const` 初值都只產生立即數，也可以寫在陣列大小裡：`typedef char a[offsetof(s, f) == 6 ? 1 : -1];` 條件成立時能編譯，`.obj` 沒有任何段落（不產生程式碼、不佔資料）；條件不成立時陣列大小是 -1，編譯以 `E1020: Dimension cannot be 0 or negative` 失敗、不產生 `.obj`（實測工具 `tools/header_split/assert_probe.py`，對 `src/include/` 的實際斷言把位移與大小各改錯 1）。同樣的條件寫成檔案範圍的 `char a[...];` 是暫定定義，會配置 1 byte 的全域，放在 header 裡每個模組都會多一個。
 - **匿名 union 與匿名 struct** 在 C 模式下可以編譯，沒有警告。
 - **`const` 全域不會被摺成立即數**：`const int` 全域放在 CONST2 段，讀取是記憶體存取（`MOV EAX,g_limit`）。要編成立即數的常數只能寫成 `enum` 常數或 `#define`。
 

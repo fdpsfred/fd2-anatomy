@@ -6,10 +6,7 @@
  * window origin, map dimensions).
  */
 
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 
 /* ----------------------------------------------------------------
  * fd2_cursor_move_up @ 0x11B48  (3 callers)

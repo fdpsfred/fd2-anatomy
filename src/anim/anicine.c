@@ -2,16 +2,13 @@
  * anicine.c — FD2 cinematic full-screen image display (chapter-ending flow).
  */
 
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 #include <string.h>
 #include <stdlib.h>
 #include <conio.h>
 
 /* ----------------------------------------------------------------
- * Owned global data (definition; extern in globals.h).
+ * Owned global data (definition; extern in anim.h).
  *
  * data_fd2_battle_scripted_cinematic_mode_or_terrain_idx @ 0x540FF
  *   Dual-purpose scripted-cinematic mode flag / forced terrain-index

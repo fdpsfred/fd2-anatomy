@@ -10,10 +10,7 @@
  *   fd2_play_spell_palette_flash_with_sfx @ 0x1d6c8 (1 caller)
  */
 
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 #include <stdlib.h>
 #include <string.h>
 #include <conio.h>

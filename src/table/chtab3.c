@@ -1,6 +1,5 @@
 /* chtab3.c -- chapter intro/transition menu read-only data tables (.object2). */
-#include "types.h"
-#include "globals.h"
+#include "fd2.h"
 
 /* Greeting-speaker DATO.DAT portrait-sprite id for each chapter-intro menu
  * variant. Indexed by chapter_intro_menu_cursor_state (0..5, @ 0x5412B); the

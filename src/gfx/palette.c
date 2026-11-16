@@ -2,10 +2,7 @@
  * palette.c — VGA DAC palette manipulation primitives
  */
 
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 #include <conio.h>
 #include <dos.h>
 

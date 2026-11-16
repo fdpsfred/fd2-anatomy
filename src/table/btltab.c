@@ -4,9 +4,7 @@
  * Constant scoring/weight values consumed by the enemy-turn battle AI.
  */
 
-#include "types.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 
 /* ----------------------------------------------------------------
  * data_fd2_battle_ai_enemy_spell_score_multiplier_15 @ 0x50144  (8 bytes, double)
@@ -190,7 +188,7 @@ const uint32 data_fd2_battle_view_window_max_y = 8;
  *                                                   "battle event")
  *
  * Read-only at runtime: no writers (all xrefs are reads/calls). The matching
- * extern in globals.h declares it non-const (void (*[90])(uint32)); kept
+ * extern in field.h declares it non-const (void (*[90])(uint32)); kept
  * non-const here to match that contract (Layer-2 places the table via the
  * linker, no byte-exact layout needed). Targets span 0x341DB..0x360FE, the
  * contiguous block of chapter-event handlers. Several "unref_*" slots are
@@ -322,7 +320,7 @@ void (*data_fd2_battle_ai_post_action_consequence_table[90])(uint32) = {
  * fd2_cast_spell_10_variant_b @ 0x22153 (spell 0x18 reuses the 0x10 worker).
  *
  * Read-only at runtime: no writers (both xrefs are CALLs through the table).
- * Kept non-const to match the void (*[28])(...) extern in globals.h (Layer-2
+ * Kept non-const to match the void (*[28])(...) extern in spell.h (Layer-2
  * places the table via the linker; no byte-exact layout needed). Sibling
  * dispatch tables in the same .object2 cluster:
  *   data_fd2_chapter_post_action_handler_table  @ 0x51B19 (30 entries)

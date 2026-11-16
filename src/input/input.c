@@ -5,10 +5,7 @@
  * 0x41A = keyboard buffer head, 0x41C = tail, 0x46C = tick counter.
  */
 
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 #include <dos.h>
 #include <string.h>
 
@@ -736,7 +733,7 @@ uint32 data_fd2_engine_wait_n_bios_ticks_last_seen;
 
 /* data_fd2_input_key_input_mode (orig 0x53A8E) is byte 1 (AH / scancode) of the
  * shared union REGS data_fd2_input_int16_regs (home life/main.c); it is a macro
- * over that union in globals.h, NOT a standalone global -- see the globals.h
+ * over that union in input.h, NOT a standalone global -- see the input.h
  * comment for why the two byte aliases must share one REGS scratch (the linker
  * is free to separate two independent uint8 globals, which breaks the vendor
  * union-REGS overlap and silently kills both SFX and keyboard input).

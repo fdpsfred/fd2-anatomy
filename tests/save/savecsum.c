@@ -14,8 +14,7 @@
 #include <string.h>
 #include <stdio.h>
 #include "testharn.h"
-#include "types.h"
-#include "protos.h"
+#include "fd2.h"
 
 /* ================================================================
  * fd2_save_compute_checksum -- sums buf[0 .. len-5] as a u32 (the last 4

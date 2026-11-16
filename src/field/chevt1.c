@@ -139,10 +139,7 @@
  */
 
 #include <string.h>
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_00__ch1_dialog_with_state @ 0x341DB

@@ -26,10 +26,7 @@
  */
 
 #include <string.h>
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 
 /* ----------------------------------------------------------------
  * Chapter-20 end-scene character position tables (FD2.LE data @

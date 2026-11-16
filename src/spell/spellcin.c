@@ -17,10 +17,7 @@
  *   fd2_execute_summon_spell_cast @ 0x27fc9 (1 caller)
  */
 
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>

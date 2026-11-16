@@ -2,10 +2,7 @@
  * anisummn.c — summon-spell animation tick state machines
  */
 
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 #include <string.h>
 /* __NO_MATH_OPS: force sin/cos to compile as real CRT calls, matching the
    original codegen; the IF@D* intrinsic helpers are never executed by the

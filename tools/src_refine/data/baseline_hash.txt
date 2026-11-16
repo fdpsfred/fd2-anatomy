@@ -1,5 +1,23 @@
-20890fe32a2e22a09afb37e86a1230d45b0d607f1c2e2c59a57d2784f189d547
+f4fa90996c0b60a56994d2c59164e87ad0c7dacf344a8ec655955232809785a6
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
+# ADVANCED 2026-11-16: every .c includes only fd2.h; types.h, consts.h, globals.h and
+#   protos.h are deleted; common.h includes <stddef.h> and every struct in src/include/
+#   carries ASSERT_OFFSET / ASSERT_SIZE typedef assertions (no code, no data). No name,
+#   type or definition changed. The new include order changes the order declarations
+#   first appear in each module, so 80 COMDEF/BSS globals moved within their own modules
+#   (life/main.c, anim/anisummn.c, gfx/rndscene.c, rsrc/rsrc.c, anim/anicine.c,
+#   gfx/blitspr.c, battle/btl_aisc.c, field/chtrans.c, table/btltab2.c, dialog/dialog.c).
+#   No moved global is read past its own extent: tools/oob_index_audit finds 0
+#   out-of-bounds subscripts; the moved globals whose own address is taken are the two
+#   summon bytes passed to fd2_tick_sprite_animation_step (one byte each) and
+#   &data_fd2_battle_combat_speech_bubble_pos_pairs[2], whose callee
+#   fd2_compute_combat_bubble_screen_pos writes elements [2] and [3] of the 4-element
+#   array. eqcheck PASS[RELOC]; FD2.EXE stays 336669 bytes. Verified: asm_align gate
+#   PASS on the production and replay builds; build_test 29/29; playthrough suite 5/5
+#   with unchanged goldens; tools/wgd test_wgd 23/23 and test_townmenu 13/13;
+#   test_asm_align 53/53; test_ghidra_align 130/130.
+# Prior baseline: 20890fe32a2e22a09afb37e86a1230d45b0d607f1c2e2c59a57d2784f189d547
+#   (the 2026-11-16 entry below).
 # ADVANCED 2026-11-16: globals and prototypes moved from globals.h / protos.h into the
 #   subsystem headers (src/include/<subsystem>.h); no name, type or definition changed.
 #   Watcom places a module's uninitialised globals by the order their declarations first

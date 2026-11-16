@@ -7,8 +7,7 @@
  * battle-tile coordinates, facing entries are sprite directions (0..3).
  */
 
-#include "types.h"
-#include "globals.h"
+#include "fd2.h"
 
 /* ----------------------------------------------------------------
  * data_fd2_chapter_ch12_end_scene_char_pos_y_table @ 0x52137  (14 bytes)

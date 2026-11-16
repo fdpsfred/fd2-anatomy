@@ -4,10 +4,7 @@
 
 #include <stdlib.h>
 #include <string.h>
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 
 /* ----------------------------------------------------------------
  * fd2_chapter_intro_menu_input_loop @ 0x2D7BD  (3 callers:

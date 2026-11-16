@@ -51,7 +51,7 @@ void probe_memcpy(unsigned char *d, const unsigned char *s, unsigned n)
 # (frame, saves, stack-arg loads, loop, restores); the C function contributes
 # only its own RET. check_stack off so no __CHK prologue is emitted.
 WHOLE_REMAP = r"""
-#include "types.h"
+#include "common.h"
 extern void remap_body(void);
 #pragma aux remap_body = \
     "push ebp"            \
@@ -82,7 +82,7 @@ void fd2_apply_palette_remap_run(uint32 remap_table, uint32 byte_count, uint8 *b
 # register convention whose parms equal the aux parms (changes the CALLER
 # ABI; probed only to measure the body).
 REGMATCH_REMAP = r"""
-#include "types.h"
+#include "common.h"
 extern void remap_loop(uint32 t, uint32 n, uint8 *b);
 #pragma aux remap_loop = \
     "mov edi,esi"         \
@@ -105,7 +105,7 @@ void regmatch_remap(uint32 t, uint32 n, uint8 *b)
 # Whole-body aux of fd2_tile_blit_24x24_passthrough @ 0x4DEDA, transcribed
 # from the original disassembly (labels at every branch target).
 WHOLE_TILE = r"""
-#include "types.h"
+#include "common.h"
 extern void tile_body(void);
 #pragma aux tile_body = \
     "push ebp"            \
@@ -179,7 +179,7 @@ void fd2_tile_blit_24x24_passthrough(uint32 src, uint32 dst, uint32 stride)
 # modify would make wcc386 add PUSH EBX/POP EBX, so this probe leaves it out
 # (the compiler is then unaware EBX changes -- probe only).
 WHOLE_CHK = r"""
-#include "types.h"
+#include "common.h"
 extern uint32 chk_body(void);
 #pragma aux chk_body = \
     "push ebp"            \
@@ -209,7 +209,7 @@ uint32 fd2_save_compute_checksum(uint32 buf, uint32 size)
 """
 
 WHOLE_CRYPT = r"""
-#include "types.h"
+#include "common.h"
 extern void crypt_body(void);
 #pragma aux crypt_body = \
     "push ebp"            \
@@ -241,7 +241,7 @@ void fd2_save_crypt_buffer(uint32 buf, uint32 size)
 # and the ANI decoder cluster use on their globals (word store/reload/DEC,
 # dword load, MOVZX word, indirect CALL through a table indexed by EBX).
 SYMREF = r"""
-#include "types.h"
+#include "common.h"
 uint16 g_w16;
 uint16 g_h16;
 uint32 g_d32;
@@ -268,7 +268,7 @@ void symref_probe(void)
 # that clobbers EBX, plus a caller that keeps values live across the call so
 # the listing shows whether wcc386 still relies on EBX (or ECX/EDX) after it.
 CHKMOD = r"""
-#include "types.h"
+#include "common.h"
 uint32 fd2_save_compute_checksum(uint32 buf, uint32 size);
 %(decl)s
 extern uint32 chk_body(void);
@@ -310,7 +310,7 @@ uint32 chk_caller(uint32 *p, uint32 n)
 # Indirect CALL through a global table indexed by a register: one syntax per
 # case, so each error / encoding is attributable.
 TBLCALL = r"""
-#include "types.h"
+#include "common.h"
 void (*g_tbl[4])(void);
 extern void tbl_body(void);
 #pragma aux tbl_body =     "%(ins)s"                 modify [eax ebx ecx edx];
@@ -324,7 +324,7 @@ void tbl_probe(void)
 # Forward conditional jump farther than a short displacement (the RLE blit's JA to its
 # translucent path, 0xF0 bytes ahead): one syntax per case. %(pad)s = 130 NOPs.
 NEARJCC = r"""
-#include "types.h"
+#include "common.h"
 extern void nj_body(void);
 #pragma aux nj_body = \
     "%(ins)s"             \
@@ -341,7 +341,7 @@ NJPAD = "\n".join(['    "nop"                 \\'] * 130)
 
 # Code-byte limit of one #pragma aux burst: N one-byte NOPs.
 NOPS = r"""
-#include "types.h"
+#include "common.h"
 extern void nops_body(void);
 #pragma aux nops_body = \
 %(pad)s

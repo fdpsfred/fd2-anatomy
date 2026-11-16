@@ -2,9 +2,7 @@
  * misc.c — Miscellaneous utility functions
  */
 
-#include "types.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

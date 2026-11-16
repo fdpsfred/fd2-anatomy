@@ -22,9 +22,7 @@
  * game flow (AIL driver setup), where the live DPMI host is present.
  */
 
-#include "types.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 #include <dos.h>
 #include <string.h>
 

@@ -2,7 +2,7 @@
 #define BLITPROB_H
 /* Shared probe-sprite support for testing callers of the real
  * fd2_tile_blit_24x24_passthrough (src/gfx/blittile.c). Include AFTER the common
- * preamble (needs types.h for uint8/uint32).
+ * preamble (needs fd2.h for uint8/uint32).
  *
  * The passthrough blitter has no recording stub: it paints pixels for real. To
  * verify a caller's resolved (src, dst, stride) the tests install "probe"

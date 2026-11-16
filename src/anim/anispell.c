@@ -9,10 +9,7 @@
  * fd2_cycle_sprite_anim_with_bg_frames    @ 0x2A5D0 (1 caller)
  */
 
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>

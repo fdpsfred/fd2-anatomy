@@ -17,10 +17,7 @@
  *   crt_equivalent_matherr_default_return_zero @ 0x4d8ea (0 callers)
  */
 
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 #include <string.h>     /* memcpy, strcmp */
 #include <io.h>         /* open, close, lseek, read, SEEK_SET */
 #include <fcntl.h>      /* O_* flags for open() */

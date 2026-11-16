@@ -306,8 +306,7 @@ def build_edits():
             asm_def("void %s(void)" % n, "ani_body_%d" % i)
         if n in OWN_FILE and "--merge-rle" not in sys.argv:
             NEW_FILES[OWN_FILE[n]] = (
-                '#include "types.h"\n#include "consts.h"\n#include "globals.h"\n'
-                '#include "protos.h"\n#ifndef FD2_PORTABLE_C\n'
+                '#include "fd2.h"\n#ifndef FD2_PORTABLE_C\n'
                 "#pragma aux %s modify [%s];\n%s\n#endif\n" % (n, ANI_MOD, text))
             text = "/* asm version: %s (prototype) */" % OWN_FILE[n]
         ani.append((n, text, ""))

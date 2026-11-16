@@ -48,7 +48,7 @@ import proto_le_flatten as lf  # noqa: E402  (flatten: original LE as loaded)
 
 WS = ROOT / "workspace" / "src_ghidra_refine" / "asmalign" / "auxsyntax"
 ORIG_EXE = ROOT / "fd2_game_files" / "FD2.EXE"
-HEADER = '#include "types.h"\nuint32 g;\nvoid f2(void);\n'
+HEADER = '#include "common.h"\nuint32 g;\nvoid f2(void);\n'
 MOD = "eax ecx edx"
 
 

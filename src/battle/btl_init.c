@@ -2,10 +2,7 @@
  * btl_init.c — Battle setup: runtime-char init, battle-state init, clear / restore / convert
  */
 
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>

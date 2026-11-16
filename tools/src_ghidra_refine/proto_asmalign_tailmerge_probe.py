@@ -44,7 +44,7 @@ import proto_asmalign_build as pab  # noqa: E402  (ANI decoder bodies, rle_chunk
 WS = ROOT / "workspace" / "src_ghidra_refine" / "asmalign" / "tailmerge"
 WDISASM = build_fd2.WATCOM / "BINNT" / "WDISASM.EXE"
 
-HEADER = '#include "types.h"\n'
+HEADER = '#include "common.h"\n'
 MOD = "eax ecx edx"
 PUSHES = ["push ebp", "mov ebp,esp", "push edi", "push esi", "push ebx"]
 POPS = ["pop ebx", "pop esi", "pop edi", "pop ebp"]

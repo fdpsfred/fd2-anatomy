@@ -32,10 +32,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 #include "playharn.h"
 
 #define SCRIPT_NAME  "SCRIPT.TXT"

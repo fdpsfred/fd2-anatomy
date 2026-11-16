@@ -2,10 +2,7 @@
  * chend1.c — Chapter end handlers (chapters 1-19)
  */
 
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 
 /* ----------------------------------------------------------------
  * fd2_chapter_01_end @ 0x22EF6  (0 direct callers; dispatched via the

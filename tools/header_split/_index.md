@@ -1,6 +1,7 @@
-# tools/header_split/ -- 把 globals.h／protos.h 的宣告搬進子系統 header
+# tools/header_split/ -- 子系統 header 的拆分與版面斷言實測
 
-`hsplit.py` 把舊的 `src/include/globals.h` 與 `protos.h` 中每個宣告搬到判斷者指定的子系統 header，搬完後兩個舊檔只 include 新檔。腳本只產生證據與執行搬移，每個宣告歸屬哪個 header 由判斷者決定（判斷紀錄在 `.scratch/src-ghidra-refine-run/header_split_decisions.tsv`，歸屬規則見 `rebuild_info/src_conventions.md`「header 組織」）。
+- `hsplit.py` 把 `src/include/globals.h` 與 `protos.h` 中每個宣告搬到判斷者指定的子系統 header（src/ 已沒有這兩個檔，`evidence`、`apply` 只能用在仍有它們的版本）。腳本只產生證據與執行搬移，每個宣告歸屬哪個 header 由判斷者決定（判斷紀錄在 `.scratch/src-ghidra-refine-run/header_split_decisions.tsv`，歸屬規則見 `rebuild_info/src_conventions.md`「header 組織」）。
+- `assert_probe.py` 實測 struct 版面斷言（`ASSERT_OFFSET`／`ASSERT_SIZE`，定義在 `src/include/common.h`）在位移或大小與原版不符時確實讓編譯失敗。
 
 ## 單位
 
@@ -18,7 +19,22 @@ python tools/header_split/hsplit.py check REV         # 驗證搬移結果
 - `apply DECISIONS`：判斷紀錄每列 `unit<TAB>header<TAB>group[<TAB>basis]`。`header` 是 `src/include/` 的子系統 header 檔名，或 `-`（只有獨立註解可以丟棄）；`group` 是 `include`（放在該 header 的 `#include "common.h"` 之後）、`globals`，或定義那些函式的檔案（如 `src/anim/anicine.c`）。每個 header 在既有內容之後加一段 `/* ---- globals ---- */`，再依 group 排序每個定義檔一段，單位維持原本的順序（全域保留原本的空行分組）。有單位沒有判斷、判斷指到不存在的單位或 header、或舊檔已經搬過時拒絕執行。
 - `check REV`：git 版本 `REV` 的 globals.h／protos.h 中每個宣告敘述與前置處理指令，在現在的 `src/include/` 中出現的次數完全相同（空白正規化後逐字比對），而且沒有宣告同時出現在兩個 header。`REV` 要指定拆分前的版本。
 
-`evidence` 與 `apply` 只適用於拆分前、宣告還在 globals.h／protos.h 的版本。
+`evidence` 與 `apply` 只適用於宣告還在 globals.h／protos.h 的版本；`check` 讀指定的 git 版本，任何時候都能執行。
+
+## assert_probe.py
+
+```bash
+python tools/header_split/assert_probe.py   # 結束碼 0 = 全部符合預期
+```
+
+需要 DOSBox-X 與 Watcom。每個案例複製一份 `src/include/`，寫一個只 include `fd2.h` 的 `CASE.C`，全部在同一個 DOSBox-X（silent）裡以 `build_fd2.py` 的正式旗標用 wcc386 編譯，再用 host WDISASM 反組譯：
+
+- `probe`：編譯回傳 `offsetof(runtime_char, hp_current)` 與 `sizeof(runtime_char)` 的兩個函式，從反組譯讀出立即數，作為下面錯誤值的基準（腳本不寫死任何版面數值）。
+- `ok`：header 不改，必須編譯成功，而且 `.obj` 沒有任何段落（斷言不產生程式碼、不佔資料）。
+- `badoff`：複本中 `ASSERT_OFFSET(runtime_char, hp_current, …)` 那一行的值改成實際位移 + 1，必須以 E1020 失敗、不產生 `.obj`。
+- `badsize`：複本中 `ASSERT_SIZE(runtime_char, …)` 那一行的值改成實際大小 + 1，同上。
+
+輸出在 `workspace/header_split/assert_probe/<案例>/`：header 複本、`CASE.C`、`CASE.OBJ`、`out.txt`（wcc386 輸出）、`case.asm`（反組譯）。
 
 ## 驗證
 

@@ -7,10 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <dos.h>
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 
 /* ----------------------------------------------------------------
  * fd2_handle_tile_event_interaction @ 0x190AC  (1 caller: fd2_player_inline_action_menu_dispatch)

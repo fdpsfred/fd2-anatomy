@@ -2,10 +2,7 @@
  * btl_turn.c — Battle turn cycle: turn loop, XP/level-up, drops, status tick, queries
  */
 
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 #include <string.h>
 
 /* ----------------------------------------------------------------

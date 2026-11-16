@@ -2,10 +2,7 @@
  * spelleff.c — Spell/item effect appliers: use-effect dispatch, stat/status, targeted casts
  */
 
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 
 /* ----------------------------------------------------------------
  * fd2_apply_use_effect_dispatch @ 0x20C6F  (2 callers)

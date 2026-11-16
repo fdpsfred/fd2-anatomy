@@ -5,10 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "types.h"
-#include "consts.h"
-#include "globals.h"
-#include "protos.h"
+#include "fd2.h"
 
 /* ----------------------------------------------------------------
  * fd2_set_bgm_track_with_fade @ 0x25977
