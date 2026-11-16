@@ -46,7 +46,7 @@ import gen_scenario as gs  # noqa: E402
 TEST = REPO / "workspace" / "wgd" / "test_townmenu"
 LIVE_CASES = ("ch02_town_menu", "ch07_town_menu")
 TOWN_SAVES = REPO / "tests" / "saves" / "town"
-# runtime_char offsets (src/include/types.h): flags, char_id, level, hp_current, hp_max
+# runtime_char offsets (src/include/common.h): flags, char_id, level, hp_current, hp_max
 FLAGS, CHAR_ID, LEVEL, HP, HP_MAX = 0x05, 0x08, 0x21, 0x40, 0x42
 GOLD = "data_fd2_shared_party_total_gold"
 MENU_COUNT = "data_fd2_shared_menu_party_member_count"

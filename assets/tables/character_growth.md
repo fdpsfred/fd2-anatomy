@@ -4,13 +4,13 @@
 entry 0 前 4 byte `06 08 04 06` 可當定位 anchor。位址空間換算見 `assets/tables/_index.md`。
 
 Ghidra type `char_growth_entry[68]`；C struct `character_growth` 定義在
-`src/include/types.h`。
+`src/include/table.h`。
 
 ## struct layout（11 B）
 
 每個屬性佔 2 byte：`_min` = 每級最小成長，`_max` = **exclusive 上界（= 最大成長 + 1）**。
 
-| offset | size | types.h 欄名 | 意義 |
+| offset | size | table.h 欄名 | 意義 |
 |---|---|---|---|
 | +0  | 1 | ap_min | 每級 AP 最小成長 |
 | +1  | 1 | ap_max | AP exclusive 上界（最大成長 = ap_max − 1）|

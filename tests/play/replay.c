@@ -87,7 +87,7 @@ static void log_param_change(void)
 }
 
 /*
- * Deterministic virtual clock (see consts.h BIOS_TICK_* under FD2_REPLAY).
+ * Deterministic virtual clock (see common.h BIOS_TICK_* under FD2_REPLAY).
  * Monotonic, advances one step per read. Replaces the wall-clock BDA tick so
  * animation phases and frame-pacing are reproducible run to run.
  */

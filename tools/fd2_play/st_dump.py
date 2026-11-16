@@ -3,7 +3,7 @@
 
 The capture format (tests/play/capture.c): 16 little-endian int32 key globals,
 then party_count x 0x50-byte runtime_char records. This tool prints the header
-and a per-unit table (offsets from src/include/types.h runtime_char).
+and a per-unit table (offsets from src/include/common.h runtime_char).
 
 Usage:
   python tools/fd2_play/st_dump.py <path/to/STnn.BIN> [--raw IDX]

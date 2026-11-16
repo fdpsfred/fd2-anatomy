@@ -3,5 +3,5 @@ S:0001c22c:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：要給予的
 I:0001c23f:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：索引 ×4（SHL 2）	0001c23d-0001c244	agent	EAX=角色索引 EBX，SHL 2 得 idx*4，0x1C242 ADD EAX,EBX 得 idx*5，再由 0x1C244 SHL 4 得 idx*0x50；0x50 即 `RUNTIME_CHAR_SIZE`	
 I:0001c244:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：idx×5 再 ×16（SHL 4）	0001c242,0001c244,0001c24d	agent	0x1C242 後 EAX=idx*5，SHL 4 得 idx*0x50，0x1C24D 當索引加到陣列基底指標 EDX；0x50 即 `RUNTIME_CHAR_SIZE`	
 M:0001c24d:R	struct_field	`runtime_char` +0x06 `team`（uint8，隊伍編號）	0001c247,0001c24d,0001c252,0001c255	agent	EDX 是 0x53A45 讀出的 `runtime_char` 陣列基底，EAX 是 idx*0x50，位移 0x6 固定，即第 idx 個角色紀錄的 `team` 欄位；以 MOVZX byte 讀出後與 2 比較	
-I:0001c252:1	named_const	`TEAM_PLAYER`（隊伍編號，值 2：我方）	0001c24d,0001c252,0001c255	agent	與 `runtime_char` +0x06 `team` 比較，不等於 2 時 JNZ 跳回 0x1C234 換下一個角色；2 是 consts.h 的 `TEAM_PLAYER` 列舉值（src/ 目前寫成字面值 2）	
+I:0001c252:1	named_const	`TEAM_PLAYER`（隊伍編號，值 2：我方）	0001c24d,0001c252,0001c255	agent	與 `runtime_char` +0x06 `team` 比較，不等於 2 時 JNZ 跳回 0x1C234 換下一個角色；2 是 common.h 的 `TEAM_PLAYER` 列舉值（src/ 目前寫成字面值 2）	
 I:0001c261:1	named_const	fd2_add_item_to_inventory 的背包已滿回傳值 −1（0xFFFFFFFF，哨兵值）；src/ 寫成字面值 -1，沒有具名常數	0001c259,0001c261,0001c264,0001c266	agent	依 fd2_add_item_to_inventory 的紀錄，回傳 −1 表示 8 格都不是空格；等於 −1 時 JZ 跳回 0x1C234 試下一個角色，否則落到 0x1C266 返回	

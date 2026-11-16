@@ -120,7 +120,7 @@ per-call 的停止門檻（一般角色 30 級）與真正的等級上限（40 �
 
 ### 驗證對象
 - src：`battle/btl_turn.c`（`fd2_process_xp_and_level_up_for_char`：升級迴圈末端 `status_flags_block[0] == 0x1E`
-  時 `remaining_xp = 0`；進入判斷 `== 0x28` 才是真正上限）、`include/types.h`（`runtime_char`：
+  時 `remaining_xp = 0`；進入判斷 `== 0x28` 才是真正上限）、`include/common.h`（`runtime_char`：
   `status_flags_block[0]` ＝等級 `@+0x21`、`exp_carry` ＝剩餘經驗 `@+0x3C`）。
 - Ghidra：`fd2_process_xp_and_level_up_for_char @0x1E292`（per-call cap 判斷；top gate `== 0x28` 40 vs
   迴圈 `== 0x1E` 30）。
@@ -189,7 +189,7 @@ portrait ≥ 0x44 沒有成長表資料卻仍被拿去查表」的越界後果�
   兩條 early-return 未清 `pending_xp_credit`；回合循環 Phase A→C 無重設）、`battle/battle.c`
   （`fd2_execute_attack_damage_calculation` 的 XP 累進判斷 `attacker.team == TEAM_PLAYER && defender.portrait_id > 0x43`）、
   `table/table.c`（`fd2_get_char_growth_entry` 無邊界檢查）、`battle/btl_init.c`（`record_char_id < 0x44` 守門）、
-  `include/consts.h`（`TEAM_ENEMY 0 / TEAM_NPC 1 / TEAM_PLAYER 2`）、`include/globals.h`
+  `include/common.h`（`TEAM_ENEMY 0 / TEAM_NPC 1 / TEAM_PLAYER 2`）、`include/globals.h`
   （`data_fd2_battle_character_growth_table[68] @0x620A1`）。
 - Ghidra：`fd2_execute_ai_physical_attack @0x1548E`、`fd2_process_xp_and_level_up_for_char @0x1E292`、
   `fd2_npc_turn_phase_team1 @0x1D80B`、`fd2_get_char_growth_entry @0x4E4D1`、成長表 `@0x620A1`（68 × 11）。

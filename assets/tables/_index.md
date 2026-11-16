@@ -1,6 +1,6 @@
 # assets/tables/
 
-binary 內主要 data table 的橋接層：把 **binary 位址** ↔ **`src/include/types.h` 的
+binary 內主要 data table 的橋接層：把 **binary 位址** ↔ **`src/include/table.h` 的
 struct 欄名** ↔ **攻略本縮寫** 對齊起來。本資料夾只放 **struct 定義、位址、邊界、
 存取端語意**；每張表的 readable 數值內容（角色 / 敵人 / 道具 / 法術 / 職業）唯一正典在
 `assets/{characters,enemies,items,spells,jobs}.md`，本資料夾一律單向引用之。
@@ -34,15 +34,15 @@ job_crit Ghidra VA `0x5239B` → 獨立 FD2.LE `0x4F8E3` → `fd2_game_files/FD2
 魔抗 / 暴擊 / 章節分類等小表在 `0x5xxxx`（`.object2`）；道具 / 敵人 / 角色 / 法術 / 章節
 intro 等大表在 `0x6xxxx`（`.object3`）。
 
-## 攻略縮寫 ↔ types.h 正式欄名
+## 攻略縮寫 ↔ table.h 正式欄名
 
-各表沿用漢堂攻略本的兩字母欄碼，權威欄名以 `src/include/types.h` 的 struct 定義為準。
+各表沿用漢堂攻略本的兩字母欄碼，權威欄名以 `src/include/table.h` 的 struct 定義為準。
 對照如下（同一縮寫在不同表可能指不同欄，故依表分組）：
 
-| 表 | 縮寫 → types.h 欄名 |
+| 表 | 縮寫 → table.h 欄名 |
 |---|---|
 | character_base | RA→race_id, CL→class_id, LV→level, HP→hp, MP→mp, MV→mv, MG→initial_spells[4], IT→initial_items[6], AP→ap, DP→dp, DX→dx |
-| character_growth | 直接用 types.h 欄名 ap_min / ap_max / dp_min / dp_max / dx_min / dx_max / hp_min / hp_max / mp_min / mp_max / spell_learning_idx |
+| character_growth | 直接用 table.h 欄名 ap_min / ap_max / dp_min / dp_max / dx_min / dx_max / hp_min / hp_max / mp_min / mp_max / spell_learning_idx |
 | enemy_data | RA→race_id, CL→class_id, HP→hp, MP→mp, AP→ap, DP→dp, DX→dx, MV→mv, EX→exp_reward |
 | item_effect | TY→type, AP→ap, HT→ht, DP→dp, EV→ev, S1→special_type, S2→special_chance, R1→range_min, R2→range_max, K1→use_effect, K2→use_param_lo, K3→use_param_hi, K4→cast_range_flags, K5→target_side, K6→area, MM→price |
 | spell_effect | DA→damage, HT→hit_rate, DS→cast_range_flags, RN→area, MP→mp_cost, WH→target_side |

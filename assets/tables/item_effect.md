@@ -3,12 +3,12 @@
 `.object3 @ 0x602AC`，215 entries × 23 bytes = 4945 bytes。entry 0（短劍）前 6 byte
 `0B 01 0A 00 5F 00` 可當定位 anchor。位址空間換算見 `assets/tables/_index.md`。
 
-Ghidra type `item_entry[215]`；C struct `item_effect` 定義在 `src/include/types.h`。
+Ghidra type `item_entry[215]`；C struct `item_effect` 定義在 `src/include/table.h`。
 Accessor `fd2_get_item_effect_entry(item_id)` 回傳 entry 指標。
 
 ## struct layout（23 B）
 
-| offset | size | types.h 欄名 | 攻略縮寫 | 意義 |
+| offset | size | table.h 欄名 | 攻略縮寫 | 意義 |
 |---|---|---|---|---|
 | +0  | 1 | unknown_00 | — | prefix byte；entry 0 = 0x0B，其餘 entry = 0x00 |
 | +1  | 1 | type | TY | 物品類型（裝備類 / 消耗品分類；見 `assets/items.md`）|

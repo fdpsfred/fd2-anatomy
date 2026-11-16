@@ -34,11 +34,11 @@ REPO = HERE.parents[1]
 sys.path.insert(0, str(REPO / "tools" / "fd2_play"))
 import gen_scenario as gs  # noqa: E402  (cipher, checksum, slot layout)
 
-RUNTIME_CHAR_SIZE = 0x50        # sizeof(runtime_char), src/include/types.h
+RUNTIME_CHAR_SIZE = 0x50        # sizeof(runtime_char), src/include/common.h
 OFF_FLAGS = 0x05                # runtime_char.flags
 OFF_CHAR_ID = 0x08              # runtime_char.char_id
 OFF_HP = 0x40                   # runtime_char.hp_current
-CHARFLAG_DEAD = 0x01            # src/include/consts.h
+CHARFLAG_DEAD = 0x01            # src/include/common.h
 SLOTS = 4                       # town-save slots (resource_info/save_format.md)
 SPEC = re.compile(r"^(?P<path>[^#]+)#dead=(?P<slot>\d+):(?P<members>\d+(?:,\d+)*)$")
 

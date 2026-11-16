@@ -4,13 +4,13 @@
 `01 01 01 2A` 可當定位 anchor。位址空間換算見 `assets/tables/_index.md`。
 
 Ghidra type `char_base_entry[32]`；C struct `character_base` 定義在
-`src/include/types.h`。玩家角色（char_id < 0x44）出場時由
+`src/include/table.h`。玩家角色（char_id < 0x44）出場時由
 `fd2_init_runtime_char_for_battle @ 0x10C50` 讀本表建立 runtime 單位；敵 / 友軍 NPC
 （char_id ≥ 0x44）改讀 `enemy_data`（見 `enemy_data.md`）。
 
 ## struct layout（24 B）
 
-| offset | size | types.h 欄名 | 攻略縮寫 | 意義 |
+| offset | size | table.h 欄名 | 攻略縮寫 | 意義 |
 |---|---|---|---|---|
 | +0  | 1 | race_id | RA | 種族 ID（見 `assets/races.md`）|
 | +1  | 1 | class_id | CL | 職業 ID |

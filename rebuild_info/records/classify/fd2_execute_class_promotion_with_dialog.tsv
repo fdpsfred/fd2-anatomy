@@ -47,7 +47,7 @@ I:0003174f:0	flag_value	等待按鍵時畫動畫游標的旗標 0（假）	00031
 M:0003175e:R	struct_field	`runtime_char` +0x3B（uint8，`combat_aux_block`[0x14]）：移動力	00031759,0003175e	agent	ADD byte ptr [ESI+0x3B],AL 的讀取；AL 是 0x31759 讀回的 `data_fd2_dialog_last_action_value_param` 低 byte（0x31710 寫入的移動力加成）	
 M:0003175e:W	struct_field	`runtime_char` +0x3B（uint8，`combat_aux_block`[0x14]）：移動力	00031759,0003175e	agent	ADD 的寫回：移動力加上轉職加成，只在 0x3170E 沒有跳走（加成非 0）時執行	
 S:00031761:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：要完成轉職的角色的 `runtime_char` 陣列索引	0003170e,00031756,00031761,00031765	agent	兩條路徑（0x3170E 跳來、0x31756 落下）到這裡 ESP 都是入口 −0xC，[ESP+0x10] 即入口 +4；推入成為 fd2_recalculate_combat_stats 的第 1 個參數（其紀錄：`runtime_char` 陣列索引）	
-M:00031772:W	struct_field	`runtime_char` +0x21 `status_flags_block`[0]（uint8，等級）	0003176d,00031772	agent	ESI 跨 fd2_close_intro_dialog_with_slide_out 保留；轉職後等級重設為 1；src/ types.h 註解 [0]=level	
+M:00031772:W	struct_field	`runtime_char` +0x21 `status_flags_block`[0]（uint8，等級）	0003176d,00031772	agent	ESI 跨 fd2_close_intro_dialog_with_slide_out 保留；轉職後等級重設為 1；src/ common.h 註解 [0]=level	
 I:00031772:1	plain_value	等級 1：轉職後重新從 1 級開始	00031772	agent	以 byte 寫入 +0x21 等級；src/ 寫成字面值 1	
 M:00031776:W	struct_field	`runtime_char` +0x3C `exp_carry`（uint8，累積到下一級的剩餘經驗值）	00031776	agent	轉職後剩餘經驗值清為 0	
 I:00031776:1	plain_value	0：剩餘經驗值歸零	00031776	agent	以 byte 寫入 +0x3C `exp_carry`	

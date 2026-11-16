@@ -3,14 +3,14 @@
 `.object3 @ 0x619FD`，36 entries × 7 bytes = 252 bytes。entry 0（火炎術）前 4 byte
 `32 00 5A 05` 可當定位 anchor。位址空間換算見 `assets/tables/_index.md`。
 
-Ghidra type `spell_effect[36]`；C struct `spell_effect` 定義在 `src/include/types.h`。
+Ghidra type `spell_effect[36]`；C struct `spell_effect` 定義在 `src/include/table.h`。
 Accessor `fd2_get_spell_effect_entry(spell_id)` 回傳 entry 指標；消費端
 `fd2_calc_magic_damage @ 0x1C75E` 讀 `damage` 與 `hit_rate`（傷害再乘 per-job 魔抗係數 / 10，
 見 `job_magic_resist.md`）。
 
 ## struct layout（7 B）
 
-| offset | size | types.h 欄名 | 攻略縮寫 | 意義 |
+| offset | size | table.h 欄名 | 攻略縮寫 | 意義 |
 |---|---|---|---|---|
 | +0 | 2 | damage | DA | 最大傷害 / 恢復力（u16 LE）|
 | +2 | 1 | hit_rate | HT | 命中率 % |

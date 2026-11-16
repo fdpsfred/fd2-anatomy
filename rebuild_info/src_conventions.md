@@ -62,7 +62,7 @@ FDTXT.DAT 的文字 ID：判斷者能說出內容時，寫成依內容命名的 
 
 ## header 組織
 
-- 型別、常數、全域與原型依子系統拆分，對應 src/ 的子系統資料夾：每個子系統一份 header，檔名就是子系統資料夾名，放該子系統的型別、常數、全域與原型。基本整數型別與跨子系統共用的型別放在一份共用 header。
+- 型別、常數、全域與原型依子系統拆分，對應 src/ 的子系統資料夾：每個子系統一份 header，檔名就是子系統資料夾名，放該子系統的型別、常數、全域與原型。基本整數型別與跨子系統共用的型別放在共用 header `common.h`。所有 header 都放在建置的 include 目錄 `src/include/`。
 - 總 header `fd2.h` include 全部子系統 header，每個 `.c` 只 include `fd2.h`。
 - Ghidra 的型別放在 `/fd2/<子系統>` category，與 header 一對一對應；category 名稱就是 header 檔名的主幹，共用 header 也一樣。因此不同位置不能有同名而都定義型別的檔案。
 - 定義 struct 的 header 自己以 `#pragma pack(1)`／`#pragma pack()` 包住 struct 定義，不依賴 include 它的檔案設定 packing。

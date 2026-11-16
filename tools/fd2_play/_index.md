@@ -36,7 +36,7 @@ scenario 定義與 guest harness 在 `tests/play/`。中間/輸出產物在 `wor
 
 ## 決定論關鍵(實作要點)
 
-- **虛擬時鐘**:replay 下 `BIOS_TICK_*`(consts.h,gated)改成每讀遞增的計數器,讓
+- **虛擬時鐘**:replay 下 `BIOS_TICK_*`(common.h,gated)改成每讀遞增的計數器,讓
   palette/blink/typewriter 等 tick 推導的動畫相位變決定論(否則 framebuffer 隨 wall-clock 飄)。
 - **選單/對話確認鍵看 ASCII**:送 `KEY 1C 0D`(Enter)或 `KEY 39 20`(Space);只送 scancode 無效。
 - **每次 run pristine 起始**:`run_play.py` 清掉遊戲生成的 FD2.TMP/AUDDBG.TXT 並一律覆寫 FD2.SAV,

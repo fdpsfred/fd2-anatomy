@@ -773,6 +773,8 @@ class SrcParsing(unittest.TestCase):
 # Types, enums, constants and globals
 
 T = "spell_effect"                                # a real src struct (7 bytes)
+T_CAT = "/fd2/table"                              # its category: defined in src/include/table.h
+COMMON_CAT = "/fd2/common"                        # src/include/common.h: uint8, runtime_char
 G = "data_fd2_battle_runtime_char_array_ptr"      # a real global, typed in Ghidra as in src/
 
 
@@ -996,8 +998,11 @@ class InjectedTypes(unittest.TestCase):
         for f in ("types.tsv", "fields.tsv", "enum_values.tsv"):
             save_facts(self.d, f, [r for r in self.rows(f) if r["path"] not in old])
 
-    def align_struct(self, name: str, category: str = "/fd2/types") -> list:
-        """name in Ghidra exactly as src/ lays it out; the field rows are returned."""
+    def align_struct(self, name: str, category: str | None = None) -> list:
+        """name in Ghidra exactly as src/ lays it out, by default in the category of the file that
+        defines it; the field rows are returned."""
+        if category is None:
+            category = ga.category_of(self.st().types[name][0].path)
         lay = self.st().layout(name)
         fields = [(o, n, f, ghidra_desc(dsc)) for o, n, f, dsc in lay.fields]
         self.put_type(name, self.st().types[name][0].kind, category, lay.size, fields)
@@ -1015,8 +1020,8 @@ class InjectedTypes(unittest.TestCase):
         self.assertEqual(text.count(old), 1, old)
         p.write_text(text.replace(old, new), encoding="utf-8", newline="")
 
-    def add_to_types_h(self, text: str) -> None:
-        self.edit_src("include/types.h", "#pragma pack()\n", text + "#pragma pack()\n")
+    def add_to_common_h(self, text: str) -> None:
+        self.edit_src("include/common.h", "#pragma pack()\n", text + "#pragma pack()\n")
 
     def edit_global(self, name: str, **kw) -> None:
         gr = self.rows("globals.tsv")
@@ -1044,65 +1049,65 @@ class InjectedTypes(unittest.TestCase):
         self.assertEqual(self.kinds(T), ["type-missing"])
 
     def test_type_kind(self):
-        self.put_type(T, "union", "/fd2/types", 7)
+        self.put_type(T, "union", T_CAT, 7)
         self.assertEqual(self.kinds(T), ["type-kind"])
 
     def test_struct_size(self):
         fields = self.align_struct(T)
-        self.put_type(T, "struct", "/fd2/types", 8, fields)
+        self.put_type(T, "struct", T_CAT, 8, fields)
         self.assertEqual(self.kinds(T), ["struct-size"])
 
     def test_field_missing_and_extra(self):
         fields = self.align_struct(T)
-        self.put_type(T, "struct", "/fd2/types", 7, fields[:-1])
+        self.put_type(T, "struct", T_CAT, 7, fields[:-1])
         self.assertEqual(self.kinds(T), ["field-missing"])
-        self.put_type(T, "struct", "/fd2/types", 7, fields + [(7, 1, "x", "u1")])
+        self.put_type(T, "struct", T_CAT, 7, fields + [(7, 1, "x", "u1")])
         self.assertEqual(self.kinds(T), ["field-extra"])
 
     def test_field_name(self):
         fields = self.align_struct(T)
         fields[1] = fields[1][:2] + ("bHT",) + fields[1][3:]
-        self.put_type(T, "struct", "/fd2/types", 7, fields)
+        self.put_type(T, "struct", T_CAT, 7, fields)
         self.assertEqual(self.kinds(T), ["field-name"])
         fields[1] = fields[1][:2] + ("",) + fields[1][3:]
-        self.put_type(T, "struct", "/fd2/types", 7, fields)
+        self.put_type(T, "struct", T_CAT, 7, fields)
         self.assertEqual(self.kinds(T), ["field-name"])
 
     def test_field_type_and_length(self):
         fields = self.align_struct(T)
-        self.put_type(T, "struct", "/fd2/types", 7, [(0, 2, fields[0][2], "s2")] + fields[1:])
+        self.put_type(T, "struct", T_CAT, 7, [(0, 2, fields[0][2], "s2")] + fields[1:])
         self.assertEqual(self.kinds(T), ["field-type"])
-        self.put_type(T, "struct", "/fd2/types", 7, [(0, 1, fields[0][2], "u2")] + fields[1:])
+        self.put_type(T, "struct", T_CAT, 7, [(0, 1, fields[0][2], "u2")] + fields[1:])
         self.assertEqual(self.kinds(T), ["field-type"])
-        self.put_type(T, "struct", "/fd2/types", 7, [(0, 2, fields[0][2], "td:uint16=u2")] + fields[1:])
+        self.put_type(T, "struct", T_CAT, 7, [(0, 2, fields[0][2], "td:uint16=u2")] + fields[1:])
         self.assertEqual(self.kinds(T), [])
 
     def test_split_header_category(self):
-        text = (ga.SRC / "include" / "types.h").read_text(encoding="utf-8")
+        text = (ga.SRC / "include" / "table.h").read_text(encoding="utf-8")
         start = text.index("/* ====", text.index("} item_effect;"))
         end = text.index("} spell_effect;") + len("} spell_effect;\n")
         block = text[start:end]
-        self.edit_src("include/types.h", block, "")
-        (self.src_root / "spell" / "spell.h").write_text("#pragma pack(1)\n" + block + "#pragma pack()\n",
-                                                         encoding="utf-8")
+        self.edit_src("include/table.h", block, "")
+        self.edit_src("include/spell.h", "#endif /* SPELL_H */",
+                      "#pragma pack(1)\n" + block + "#pragma pack()\n#endif /* SPELL_H */")
         self.align_struct(T, "/fd2/spell")
         self.assertEqual(self.kinds(T), [])
-        self.align_struct(T, "/fd2/types")
+        self.align_struct(T, T_CAT)
         self.assertEqual(self.kinds(T), ["type-category"])
 
     def test_same_stem_two_files(self):
         self.copy_src()
-        (self.src_root / "battle" / "types.h").write_text("typedef struct { int a; } other_t;\n", encoding="utf-8")
-        self.assertIn("types", {x.name for x in self.diffs() if x.kind == "src-ambiguous"})
+        (self.src_root / "battle" / "common.h").write_text("typedef struct { int a; } other_t;\n", encoding="utf-8")
+        self.assertIn("common", {x.name for x in self.diffs() if x.kind == "src-ambiguous"})
 
     def test_layout_outside_pack1(self):
-        self.edit_src("include/types.h", "#pragma pack()\n",
+        self.edit_src("include/common.h", "#pragma pack()\n",
                       "#pragma pack()\ntypedef struct { uint8 a; uint16 b; } loose;\n")
         self.align_struct(T)
         self.assertEqual(self.kinds("loose"), ["src-unparsed", "type-missing"])
 
     def test_bitfield(self):
-        self.add_to_types_h("typedef struct { uint8 a : 3; uint8 b : 5; } bits;\n")
+        self.add_to_common_h("typedef struct { uint8 a : 3; uint8 b : 5; } bits;\n")
         self.assertEqual(self.kinds("bits"), ["src-unparsed", "type-missing"])
 
     def test_ghidra_only_type(self):
@@ -1112,13 +1117,13 @@ class InjectedTypes(unittest.TestCase):
         self.assertEqual(self.kinds("loader_thing"), [])
 
     def test_ghidra_typedef(self):
-        self.put_type("uint8", "typedef", "/fd2/types", 1, detail="u1")
+        self.put_type("uint8", "typedef", COMMON_CAT, 1, detail="u1")
         self.assertEqual(self.kinds("uint8"), [])
-        self.put_type("uint8", "typedef", "/fd2/types", 2, detail="u2")
+        self.put_type("uint8", "typedef", COMMON_CAT, 2, detail="u2")
         self.assertEqual(self.kinds("uint8"), ["typedef-type"])
         self.put_type("uint8", "typedef", "/fd2/x", 1, detail="u1")
         self.assertEqual(self.kinds("uint8"), ["type-category"])
-        self.put_type("handler_fn", "funcdef", "/fd2/types", 1, detail="fn(void;)")
+        self.put_type("handler_fn", "funcdef", COMMON_CAT, 1, detail="fn(void;)")
         self.assertEqual(self.kinds("handler_fn"), ["ghidra-only-type"])
 
     # -- enums
@@ -1126,9 +1131,9 @@ class InjectedTypes(unittest.TestCase):
     VALUES = {"UT_ENEMY": 0, "UT_NPC": 5, "UT_PLAYER": 6, "UT_NEG": 255, "UT_MASK": 16}
 
     def enum_setup(self) -> list:
-        self.add_to_types_h(self.ENUM)
-        self.edit_src("include/types.h", "uint8  team;  ", "uint8  team;  /* enum unit_team */")
-        self.put_type("unit_team", "enum", "/fd2/types", 1, values=self.VALUES)
+        self.add_to_common_h(self.ENUM)
+        self.edit_src("include/common.h", "uint8  team;  ", "uint8  team;  /* enum unit_team */")
+        self.put_type("unit_team", "enum", COMMON_CAT, 1, values=self.VALUES)
         return self.align_struct("runtime_char")
 
     @staticmethod
@@ -1148,12 +1153,12 @@ class InjectedTypes(unittest.TestCase):
         del v["UT_NPC"]
         v["UT_EXTRA"] = 9
         v["UT_PLAYER"] = 7
-        self.put_type("unit_team", "enum", "/fd2/types", 1, values=v)
+        self.put_type("unit_team", "enum", COMMON_CAT, 1, values=v)
         self.assertEqual(self.kinds("unit_team"), ["enum-member-extra", "enum-member-missing", "enum-value"])
         v = dict(self.VALUES, UT_NEG=-1)          # same value in one byte
-        self.put_type("unit_team", "enum", "/fd2/types", 1, values=v)
+        self.put_type("unit_team", "enum", COMMON_CAT, 1, values=v)
         self.assertEqual(self.kinds("unit_team"), [])
-        self.put_type("unit_team", "enum", "/fd2/types", 2, values=self.VALUES)   # 255 is not -1 in 2 bytes
+        self.put_type("unit_team", "enum", COMMON_CAT, 2, values=self.VALUES)   # 255 is not -1 in 2 bytes
         self.assertEqual(self.kinds("unit_team"), ["enum-value"])
 
     def test_enum_field_size_and_plain_integer(self):
@@ -1162,11 +1167,11 @@ class InjectedTypes(unittest.TestCase):
         size = self.st().layout("runtime_char").size
         for t in ("enum:unit_team:2", "u1", "enum:other:1"):
             fields[team] = fields[team][:3] + (t,)
-            self.put_type("runtime_char", "struct", "/fd2/types", size, fields)
+            self.put_type("runtime_char", "struct", COMMON_CAT, size, fields)
             self.assertEqual(self.kinds("runtime_char"), ["field-type"], t)
 
     def test_enum_member_in_two_enums(self):
-        self.add_to_types_h(self.ENUM + "enum other_team { UT_NPC = 7 };\n")
+        self.add_to_common_h(self.ENUM + "enum other_team { UT_NPC = 7 };\n")
         self.assertEqual(self.kinds("UT_NPC"), ["src-ambiguous"])
 
     def test_enum_undefined(self):
@@ -1174,10 +1179,10 @@ class InjectedTypes(unittest.TestCase):
         self.assertEqual(self.kinds("nowhere"), ["enum-undefined"])
 
     def test_enum_global(self):
-        self.add_to_types_h(self.ENUM)
+        self.add_to_common_h(self.ENUM)
         n = "data_fd2_battle_party_member_count"
         self.edit_src("include/globals.h", f"extern uint32 {n};", f"extern uint32 {n}; /* enum unit_team */")
-        self.put_type("unit_team", "enum", "/fd2/types", 4, values=dict(self.VALUES, UT_NEG=0xFFFFFFFF))
+        self.put_type("unit_team", "enum", COMMON_CAT, 4, values=dict(self.VALUES, UT_NEG=0xFFFFFFFF))
         self.edit_global(n, data="top", type="enum:unit_team:4", length="4")
         self.assertEqual(self.kinds(n), ["src-ambiguous"])     # the definition has no enum comment yet
         self.edit_src("life/main.c", f"\nuint32 {n};", f"\nuint32 {n}; /* enum unit_team */")
@@ -1187,12 +1192,12 @@ class InjectedTypes(unittest.TestCase):
 
     # -- constants
     def test_define_int(self):
-        self.edit_src("include/consts.h", "#endif /* CONSTS_H */",
+        self.edit_src("include/common.h", "#endif /* COMMON_H */",
                       "#define T_SHIFT (1 << 3)\n#define T_SIZE sizeof(runtime_char)\n"
                       "#define T_OFF offsetof(runtime_char, hp_current)\n#define T_CAST ((uint8)0x1FF)\n"
                       "#define T_CHR 'A'\n#define T_REF (T_SHIFT + T_CHR)\n#define T_FUNC(x) ((x) + 1)\n"
                       "#define T_STR \"abc\"\n#define T_DEREF (*(uint8 *)0x41A)\n#define T_EMPTY\n"
-                      "#define data_fd2_t_alias (data_fd2_x.h.al)\n#endif /* CONSTS_H */")
+                      "#define data_fd2_t_alias (data_fd2_x.h.al)\n#endif /* COMMON_H */")
         got = {x.name: x.detail for x in self.diffs() if x.kind == "define-int" and x.name.startswith("T_")}
         self.assertEqual({n: d.rsplit(" = ", 1)[1] for n, d in got.items()},
                          {"T_SHIFT": "8", "T_SIZE": "80", "T_OFF": "64", "T_CAST": "255", "T_CHR": "65",

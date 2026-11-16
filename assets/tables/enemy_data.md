@@ -3,13 +3,13 @@
 `.object3 @ 0x61AF9`，68 entries × 10 bytes = 680 bytes。entry 0 前 6 byte
 `01 02 12 00 00 05` 可當定位 anchor。位址空間換算見 `assets/tables/_index.md`。
 
-Ghidra type `enemy_entry[68]`；C struct `enemy_data` 定義在 `src/include/types.h`。
+Ghidra type `enemy_entry[68]`；C struct `enemy_data` 定義在 `src/include/table.h`。
 
 ## struct layout（10 B）
 
 HP / MP / AP / DP / DX / EX 六欄都是**每等級係數**（per-level 值），不是最終數值。
 
-| offset | size | types.h 欄名 | 攻略縮寫 | 意義 |
+| offset | size | table.h 欄名 | 攻略縮寫 | 意義 |
 |---|---|---|---|---|
 | +0 | 1 | race_id | RA | 種族 ID（見 `assets/races.md`）；生成時直接複製 |
 | +1 | 1 | class_id | CL | 職業 ID；直接複製 |

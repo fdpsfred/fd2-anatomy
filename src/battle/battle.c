@@ -37,7 +37,7 @@ uint32 fd2_advance_rng_state(void)
  * Subtract a spell's MP cost from the caster's current MP. Called on
  * every successful cast path after the effect resolves.
  *   rc[caster_idx].mp_current -= spell_entry[5]   (entry +5 = MP cost)
- * spell_entry is the 7-byte spell_effect_table row (see types.h /
+ * spell_entry is the 7-byte spell_effect_table row (see table.h /
  * KB spell_entry: +5 = MP cost). No clamp; MP is assumed sufficient
  * (callers gate on affordability before casting).
  * ---------------------------------------------------------------- */

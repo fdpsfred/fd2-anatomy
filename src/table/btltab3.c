@@ -136,7 +136,7 @@ uint8 data_fd2_battle_pathfind_step_stack[256];
  *   0x20C6F). u16 fields (ap/ht/dp/ev/price) are read with word moves. No
  *   writer exists; const data table.
  *
- * Field order (pack(1), little-endian) per struct item_effect in types.h:
+ * Field order (pack(1), little-endian) per struct item_effect in table.h:
  *   unknown_00, type, ap, ht, dp, ev, special_type, special_chance,
  *   range_min, range_max, use_effect, use_param_lo, use_param_hi,
  *   cast_range_flags, target_side, area, price, trailing_22.
@@ -616,7 +616,7 @@ const uint8 *data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21[21] = {
  *              fd2_draw_spell_selection_list (0x1CF7F)
  * No writer exists; const data table.
  *
- * Field order (pack(1), little-endian) per struct spell_effect in types.h:
+ * Field order (pack(1), little-endian) per struct spell_effect in table.h:
  *   damage(u16), hit_rate, cast_range_flags, area, mp_cost, target_side.
  * Bytes are byte-exact from FD2.LE .object3 @ 0x619FD.
  */

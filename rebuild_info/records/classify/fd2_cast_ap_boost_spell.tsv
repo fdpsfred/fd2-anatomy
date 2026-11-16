@@ -13,7 +13,7 @@ S:00022779:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標索�
 M:0002277d:R	array_elem	第 3 個參數指向的目標索引 byte 陣列第 EBP 項（目前目標的 `runtime_char` 索引）	00022779,0002277d,00022781-00022791	agent	零擴展的 byte 乘 0x50 加到 [0x53A45] 的 `runtime_char` 陣列基底得目標紀錄 ESI
 I:00022783:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 2 把索引乘 4，再加回索引得 ×5	00022781-00022786	agent	與 0x22788 的 SHL 4 合起來是 ×0x50，結果加到 0x53A45 的陣列基底
 I:00022788:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 4 把 ×5 再乘 16 得 ×0x50	00022786,00022788,0002278b,00022791	agent	接在 0x22783 的 ×5 之後
-M:00022793:R	struct_field	`runtime_char` +0x21 `status_flags_block`[0]（uint8，等級）	00022791,00022793,00022797	agent	ESI 是目標紀錄；零擴展後存到框架 −0x14 當經驗值用的等級；src/ types.h 註解 [0]=level
+M:00022793:R	struct_field	`runtime_char` +0x21 `status_flags_block`[0]（uint8，等級）	00022791,00022793,00022797	agent	ESI 是目標紀錄；零擴展後存到框架 −0x14 當經驗值用的等級；src/ common.h 註解 [0]=level
 S:00022797:W	local_var	框架 −0x14（dword）：經驗值用的等級（等級，進階職業再加 30）	0002272f,00022797	agent	ESP 為入口 −0x1C，+8 得 −0x14；src/ 的 level_mod
 M:0002279b:R	struct_field	`runtime_char` +0x20 `job_id`（uint8，職業編號）	0002279b,0002279f,000227a4	agent	零擴展後與 8、0x19 有號比較，決定等級是否加 30
 I:0002279f:1	named_const	職業編號的下界 8：大於它（9 起，劍聖）才是等級加 0x1E 的進階職業；src/ 寫成 `> 8` 的字面值，沒有具名常數	0002279f,000227a2	agent	CMP EAX,0x8 後 JLE 跳過加成；與 fd2_apply_hp_heal_and_award_xp 用同一組範圍邊界；遊戲 ID 範圍邊界
@@ -21,7 +21,7 @@ I:000227a4:1	named_const	職業編號的上界 0x19：小於它（到 0x18，武
 I:000227a9:1	named_const	進階職業的等級加成 0x1E（30）：職業 9～0x18 的單位以等級 +30 計算經驗值；src/ 寫成字面值 0x1e，沒有具名常數	000227a9	agent	ADD [ESP+8],0x1E 加到框架 −0x14 的等級上；遊戲規則數值，與 fd2_apply_hp_heal_and_award_xp 的同一個加成相同
 S:000227a9:R	local_var	框架 −0x14（dword）：經驗值用的等級	000227a9	agent	ESP 為入口 −0x1C，+8 得 −0x14；讀出加 30
 S:000227a9:W	local_var	框架 −0x14（dword）：經驗值用的等級	000227a9	agent	加 30 後寫回同一位置
-M:000227ae:R	struct_field	`runtime_char` +0x22 `status_flags_block`[1]（uint8，攻擊力增益剩餘回合）	000227ae,000227b8,000227ba	agent	零擴展後 TEST；不為 0 時 JNZ 到 0x22762 顯示未命中圖示、不疊加；為 0 時往下設定計時與加攻擊力；src/ types.h 註解 [1]=ap_buff
+M:000227ae:R	struct_field	`runtime_char` +0x22 `status_flags_block`[1]（uint8，攻擊力增益剩餘回合）	000227ae,000227b8,000227ba	agent	零擴展後 TEST；不為 0 時 JNZ 到 0x22762 顯示未命中圖示、不疊加；為 0 時往下設定計時與加攻擊力；src/ common.h 註解 [1]=ap_buff
 S:000227b2:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標索引 byte 陣列位址	000227b2,000227b6	agent	ESP 為入口 −0x1C，+0x28 得入口 +0xC；加上 EBP 得目前目標索引 byte 的位址 EDI，兩條分支都由 [EDI] 讀目標索引
 I:000227c3:1	plain_value	除數 4：亂數取 0～3 的餘數，計時回合數 = 餘數 +2	000227bc-000227cb	agent	fd2_advance_rng_state 的回傳值（依 callee 紀錄是高 16 位元為 0 的新種子）以 MOV EBX,4、IDIV EBX 有號除以 4，取 EDX 餘數 0～3；公式中的範圍寬度，src/ 寫成 % 4
 I:000227c8:1	compiler_idiom	有號除法前的符號擴展 SAR 31	000227c1,000227c8,000227cb	agent	EDX = EAX 後 SAR 31 構成 EDX:EAX，供 IDIV 使用；沒有原始碼數值對應

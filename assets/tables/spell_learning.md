@@ -38,7 +38,7 @@ pair 5: 空
 ## 邊界
 
 表結束於 `0x626B3 + 240 = 0x627A3`；其後 `0x627A3` 起是 `glyph_blit_state`（1bpp glyph
-blitter 的共用 scratch render-state，17 B，見 `src/include/types.h`），與本表無關。
+blitter 的共用 scratch render-state，17 B，見 `src/include/gfx.h`），與本表無關。
 
 ## 全 20 entries
 

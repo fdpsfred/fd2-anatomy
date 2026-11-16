@@ -61,7 +61,7 @@ FD2_LE = ROOT / "fd2_game_files" / "FD2.LE"
 OFF_TURN = 0x30C3
 OFF_UNITS = 0x30C4
 OFF_CHAPTER = gs.OFF_CHAPTER
-RUNTIME_CHAR_SIZE = 0x50                 # src/include/types.h runtime_char
+RUNTIME_CHAR_SIZE = 0x50                 # src/include/common.h runtime_char
 OFF_CHAR_ID = 0x08                       # runtime_char.char_id
 MAX_ATTEMPTS = 3
 

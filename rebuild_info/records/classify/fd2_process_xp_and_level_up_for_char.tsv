@@ -8,7 +8,7 @@ M:0001e2c2:R	struct_field	`runtime_char` +0x07 `portrait_id`（uint8，頭像編
 S:0001e2c6:W	local_var	框架 −0x1C（int32）：單位的頭像編號（`portrait_id` 零擴展）	0001e2c6,0001e3f3,0001e3f9	agent	[ESP] 此時是入口 −0x1C；每次升級後在 0x1E3F3、0x1E3F9 讀回判斷是否為頭像 0x1E／0x1F
 I:0001e2c9:1	plain_value	與 0 比較：待給經驗值 `data_fd2_battle_pending_xp_credit` 是否為 0	0001e2c9,0001e2d0	agent	為 0 時經 0x1317D 的共用尾段（ADD ESP,0xC、POP 四個暫存器、RET）直接返回
 M:0001e2d6:R	struct_field	`runtime_char` +0x05 `flags`（uint8，單位旗標）	0001e2d6,0001e2da	agent	TEST 位元 0，已設定時經共用尾段 0x1317D 返回
-I:0001e2d6:1	named_const	`CHARFLAG_DEAD`（0x01，單位已陣亡）	0001e2d6,0001e2da	agent	TEST 的立即數本身是遮罩，與 src/ consts.h 的 `CHARFLAG_DEAD` 同值同義；設定時不處理經驗值
+I:0001e2d6:1	named_const	`CHARFLAG_DEAD`（0x01，單位已陣亡）	0001e2d6,0001e2da	agent	TEST 的立即數本身是遮罩，與 src/ common.h 的 `CHARFLAG_DEAD` 同值同義；設定時不處理經驗值
 I:0001e2e0:1	named_const	頭像編號 0x1E（等級上限 99 的角色之一）；src/ 寫成字面值 0x1E，沒有具名常數	0001e2e0,0001e2e3,0001e2ea	agent	頭像 0x1E 或 0x1F 時以 0x63 為等級上限，其他頭像以 0x28；遊戲 ID
 I:0001e2e5:1	named_const	頭像編號 0x1F（等級上限 99 的角色之一）；src/ 寫成字面值 0x1F，沒有具名常數	0001e2e5,0001e2e8,0001e2ea	agent	同 0x1E2E0；不等於 0x1F 時跳到 0x1E2EF 用 0x28；遊戲 ID
 I:0001e2ea:1	named_const	頭像 0x1E／0x1F 的等級上限 0x63（99）；src/ 寫成字面值 99，沒有具名常數	0001e2ea,0001e2ed,0001e2f2	agent	等級等於 99 時經 0x1317D 返回；遊戲規則數值
@@ -89,7 +89,7 @@ I:0001e4bf:1	field_offset	`character_growth` +8：第 5 項能力（MP 上限）
 D:0001e4c3:1	field_offset	`runtime_char` +0x46 `mp_max`（uint16，MP 上限）的欄位位址	0001e4c3,0001e4c6,0001e4c7	agent	ESI+0x46 以第 1 個參數（int16 能力值指標）傳給 fd2_roll_stat_gain_and_show_message；回傳的行號在 0x1E4CF 存回 EBP
 S:0001e4d1:R	local_var	框架 −0x14（指標）：`character_growth` 成長表項目位址	0001e4cc,0001e4d1,0001e4d5	agent	ADD ESP,0x10 後 ESP 為入口 −0x1C，[ESP+8] 即 −0x14；當 +0xA 的基底
 M:0001e4d5:R	struct_field	`character_growth` +0xA `spell_learning_idx`（uint8，法術學習表索引，0xFF 表示沒有）	0001e4d5,0001e4d9,0001e4de,0001e4e4,0001e4e5	agent	等於 0xFF 時跳到 0x1E3DE 不學法術；否則以第 1 個參數傳給 fd2_get_spell_learning_entry
-I:0001e4d9:1	named_const	`spell_learning_idx` 的哨兵值 0xFF（沒有可學的法術）；src/ 寫成字面值 0xFF，沒有具名常數	0001e4d9,0001e4de	agent	哨兵值；與 types.h `character_growth` 的欄位註解「0xFF=none」一致
+I:0001e4d9:1	named_const	`spell_learning_idx` 的哨兵值 0xFF（沒有可學的法術）；src/ 寫成字面值 0xFF，沒有具名常數	0001e4d9,0001e4de	agent	哨兵值；與 table.h `character_growth` 的欄位註解「0xFF=none」一致
 I:0001e4f6:1	named_const	本函式一次處理的等級上限 0x1E（30）：升級後等級等於 30 時丟棄剩餘經驗值；src/ 寫成字面值 0x1E，沒有具名常數	0001e3fd,0001e406,0001e4f6,0001e4f9,0001e4ff	agent	不論頭像（頭像 0x1E／0x1F 而等級不是 99 時也從 0x1E406 到這裡），等級等於 0x1E 就跳到 0x1E40C 把剩餘經驗值歸零；遊戲規則數值
 I:0001e504:0	plain_value	等待的最多 BIOS tick 數，值 0xB（11）	0001e504,0001e506	agent	fd2_wait_ticks_or_keypress_with_palette 第 1 個參數（最多等待的 BIOS tick 數）；訊息顯示完畢後的停留時間
 S:0001e513:R	local_var	框架 −0x18（int32）：剩餘經驗值	0001e50b,0001e513,0001e517	agent	ADD ESP,4 後 ESP 為入口 −0x1C，[ESP+4] 即 −0x18；MOV AL 取低 8 位元

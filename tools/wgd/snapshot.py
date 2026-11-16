@@ -251,7 +251,7 @@ NAMES = SCALARS + list(POINTERS.values())
 RUNCHAR_ALLOC = "RUNCHAR_ALLOC"
 DERIVED = [RUNCHAR_ALLOC]
 
-RUNTIME_CHAR_SIZE = 0x50        # sizeof(runtime_char), src/include/types.h
+RUNTIME_CHAR_SIZE = 0x50        # sizeof(runtime_char), src/include/common.h
 
 
 def malloc_len(pointer: str, src: Path = SRC) -> int:

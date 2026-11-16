@@ -4,7 +4,7 @@ I:00013fe7:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 
 I:00013fec:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：×5 後 SHL 4 得 ×0x50	00013fec,00013ff4	agent	EBX = 索引 ×0x50，加上 `data_fd2_battle_runtime_char_array_ptr` 得角色紀錄位址	
 M:00013ff6:R	struct_field	`runtime_char` +0x40 `hp_current`（uint16，目前 HP）	00013ff4,00013ff6,00013ffe,00014102,0001410a	agent	零擴展到 EDI，與最大 HP 比較，回復時加上回復量後寫回同一欄位	
 M:00013ffa:R	struct_field	`runtime_char` +0x42 `hp_max`（uint16，最大 HP）	00013ffa,00013ffe,000140f9-00014100,00014104,00014108	agent	零擴展到 ESI；等於目前 HP 時不休息回復，並當回復量（÷5）的被除數與回復後的上限	
-M:00014002:R	struct_field	`runtime_char` +0x25（`status_flags_block`[4]，中毒狀態 byte）	00014002,00014006,00014008	agent	非 0 時跳到 0x14012 回傳 0、不回復；src/ 的 types.h 註解記 [4]=poison	
+M:00014002:R	struct_field	`runtime_char` +0x25（`status_flags_block`[4]，中毒狀態 byte）	00014002,00014006,00014008	agent	非 0 時跳到 0x14012 回傳 0、不回復；src/ 的 common.h 註解記 [4]=poison	
 M:0001400a:R	struct_field	`runtime_char` +0x26 `status_paralysis_flag`（麻痺狀態 byte）	0001400a,0001400e,00014010,00014018	agent	非 0 時回傳 0 不回復；為 0 時 EAX 仍是這個 0，在 0x14018 寫進 `data_fd2_battle_anim_phase`（疊圖模式 0）	
 S:0001401d:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：角色索引	0001401d,00014021,00014026	agent	ESP 為入口 −0xC，[ESP+0x10] 即入口 +4；推入成 fd2_pan_cursor_to_char 的第 1 個參數（依 callee 紀錄為 `runtime_char` 陣列索引，鏡頭平移到該角色）	
 I:00014029:0	plain_value	fd2_wait_n_bios_ticks 的第 1 個參數：等待 1 個 BIOS tick	00014029,0001402b,00014030	agent	依 callee 紀錄第 1 個參數是要等待的 tick 數；鏡頭平移後等待 1 tick	

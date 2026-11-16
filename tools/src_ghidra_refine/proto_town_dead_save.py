@@ -24,9 +24,9 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "fd2_play"))
 import gen_scenario as gs            # noqa: E402
 
-RUNTIME_CHAR_SIZE = 0x50             # src/include/types.h runtime_char
+RUNTIME_CHAR_SIZE = 0x50             # src/include/common.h runtime_char
 OFF_FLAGS, OFF_CHAR_ID, OFF_HP = 0x05, 0x08, 0x40
-CHARFLAG_DEAD = 0x01                 # src/include/consts.h
+CHARFLAG_DEAD = 0x01                 # src/include/common.h
 
 
 def main():

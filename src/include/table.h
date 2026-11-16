@@ -1,0 +1,156 @@
+#ifndef TABLE_H
+#define TABLE_H
+
+#include "common.h"
+
+#pragma pack(1)
+
+/* ========================================================================
+ * item_effect  (23 bytes)
+ *
+ * .object3 table @ 0x602AC, 215 entries.
+ * Layout from assets/tables/item_effect.md.
+ * ======================================================================== */
+typedef struct {
+    uint8  unknown_00;          /* +0  prefix byte */
+    uint8  type;                /* +1  item type (01=sword..20h=consumable) */
+    uint16 ap;                  /* +2  attack bonus */
+    uint16 ht;                  /* +4  hit rate bonus */
+    uint16 dp;                  /* +6  defense bonus */
+    uint16 ev;                  /* +8  evasion bonus */
+    uint8  special_type;        /* +10 02=poison 03=double 04=crit */
+    uint8  special_chance;      /* +11 % */
+    uint8  range_min;           /* +12 */
+    uint8  range_max;           /* +13 */
+    uint8  use_effect;          /* +14 */
+    uint8  use_param_lo;        /* +15 */
+    uint8  use_param_hi;        /* +16 */
+    uint8  cast_range_flags;    /* +17 bit4=line, low4=distance */
+    uint8  target_side;         /* +18 0=enemy 1=self */
+    uint8  area;                /* +19 max 3 */
+    uint16 price;               /* +20 */
+    uint8  trailing_22;         /* +22 */
+} item_effect;
+
+/* ========================================================================
+ * spell_effect  (7 bytes)
+ *
+ * .object3 table @ 0x619FD, 36 entries.
+ * Layout from assets/tables/spell_effect.md.
+ * ======================================================================== */
+typedef struct {
+    uint16 damage;              /* +0  max damage / heal power */
+    uint8  hit_rate;            /* +2  % */
+    uint8  cast_range_flags;    /* +3  bit4=line, low4=distance */
+    uint8  area;                /* +4  max 3 */
+    uint8  mp_cost;             /* +5 */
+    uint8  target_side;         /* +6  0=enemy 1=self */
+} spell_effect;
+
+/* ========================================================================
+ * enemy_data  (10 bytes)
+ *
+ * .object3 table @ 0x61AF9, 68 entries.
+ * Layout from assets/tables/enemy_data.md.
+ * ======================================================================== */
+typedef struct {
+    uint8  race_id;             /* +0 */
+    uint8  class_id;            /* +1 */
+    uint16 hp;                  /* +2 */
+    uint8  mp;                  /* +4 */
+    uint8  ap;                  /* +5 */
+    uint8  dp;                  /* +6 */
+    uint8  dx;                  /* +7 */
+    uint8  mv;                  /* +8 */
+    uint8  exp_reward;          /* +9 */
+} enemy_data;
+
+/* ========================================================================
+ * character_base  (24 bytes)
+ *
+ * .object3 table @ 0x61DA1, 32 entries.
+ * Layout from assets/tables/character_base.md.
+ * ======================================================================== */
+typedef struct {
+    uint8  race_id;             /* +0  */
+    uint8  class_id;            /* +1  */
+    uint8  level;               /* +2  starting level */
+    uint16 hp;                  /* +3  base HP */
+    uint16 mp;                  /* +5  base MP */
+    uint8  mv;                  /* +7  movement */
+    uint8  initial_spells[4];   /* +8  spell IDs (0=none) */
+    uint8  initial_items[6];    /* +12 item IDs (0xFF=empty) */
+    uint16 ap;                  /* +18 base attack */
+    uint16 dp;                  /* +20 base defense */
+    uint16 dx;                  /* +22 base evasion */
+} character_base;
+
+/* ========================================================================
+ * character_growth  (11 bytes)
+ *
+ * .object3 table @ 0x620A1, 68 entries.
+ * Layout from assets/tables/character_growth.md.
+ * ======================================================================== */
+typedef struct {
+    uint8  ap_min;              /* +0  per-level AP growth min */
+    uint8  ap_max;              /* +1  exclusive upper bound */
+    uint8  dp_min;              /* +2  */
+    uint8  dp_max;              /* +3  */
+    uint8  dx_min;              /* +4  */
+    uint8  dx_max;              /* +5  */
+    uint8  hp_min;              /* +6  */
+    uint8  hp_max;              /* +7  */
+    uint8  mp_min;              /* +8  */
+    uint8  mp_max;              /* +9  */
+    uint8  spell_learning_idx;  /* +10 index into spell_learning_table; 0xFF=none */
+} character_growth;
+
+#pragma pack()
+
+/* Item type codes (item_effect.type) */
+#define ITEM_TYPE_SWORD         0x01
+#define ITEM_TYPE_BLADE         0x02
+#define ITEM_TYPE_SPEAR         0x03
+#define ITEM_TYPE_AXE           0x04
+#define ITEM_TYPE_BOW           0x05
+#define ITEM_TYPE_STAFF         0x06
+#define ITEM_TYPE_CLAW          0x07
+#define ITEM_TYPE_MECH_ARM      0x08
+#define ITEM_TYPE_ARMOR         0x10
+#define ITEM_TYPE_ACCESSORY     0x18
+#define ITEM_TYPE_CONSUMABLE    0x20
+
+/* Item count */
+#define ITEM_COUNT              215
+#define ITEM_ID_MAX             0xD6
+
+/* Spell count */
+#define SPELL_COUNT             36
+#define SPELL_ID_MAX            0x23
+
+/* Character tables */
+#define CHARACTER_BASE_COUNT    32
+#define CHARACTER_GROWTH_COUNT  68
+#define ENEMY_DATA_COUNT        68
+#define SPELL_LEARNING_COUNT    20
+
+/* Chapter intro metadata table entry count */
+#define CHAPTER_INTRO_COUNT     26
+
+/* .object3 table addresses (LE runtime) */
+#define ADDR_ITEM_EFFECT_TABLE          0x602ACuL
+#define ADDR_SPELL_EFFECT_TABLE         0x619FDuL
+#define ADDR_ENEMY_DATA_TABLE           0x61AF9uL
+#define ADDR_CHARACTER_BASE_TABLE       0x61DA1uL
+#define ADDR_CHARACTER_GROWTH_TABLE     0x620A1uL
+#define ADDR_CHAPTER_INTRO_TABLE        0x6238DuL
+#define ADDR_SPELL_LEARNING_TABLE       0x626B3uL
+
+/* Dispatch table sizes */
+#define CHAPTER_INIT_HANDLER_SLOTS      28
+#define CHAPTER_END_HANDLER_SLOTS       30
+#define CHAPTER_POST_ACTION_SLOTS       30
+#define CHAPTER_EVENT_HANDLER_SLOTS     90
+#define SPELL_DISPATCH_SLOTS            36
+
+#endif /* TABLE_H */

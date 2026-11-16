@@ -2,8 +2,8 @@
 
 ## 你的任務
 
-`tests/` 約 40+ 個 `.c`/`.h` 仍引用 src_refine 改名前的**舊 symbol 名**，對現行
-`src/include/globals.h`/`protos.h`/`types.h` 已不存在 → 編譯不過。把這些舊名換成新名，
+`tests/` 約 40+ 個 `.c`/`.h` 仍引用 src_refine 改名前的**舊 symbol 名**，在現行
+`src/include/` 的 header 中已不存在 → 編譯不過。把這些舊名換成新名，
 讓 `tests/` 能對現行 `src/include/` 編譯通過。這是 src_refine closeout 的 **item-1 餘項**
 （emit configs + KB docs 已同步、唯獨 tests/ 刻意延後）。
 
@@ -78,7 +78,7 @@ for root, _, files in os.walk("tests"):
 ## 驗證（必做）
 
 - 套用後 `tests/` 必須對現行 `src/include/` 編譯通過（走 test build gate）。
-- 新名的**權威來源 = live Ghidra（依位址查）+ `src/include/globals.h`/`protos.h`/`types.h`**。
+- 新名的**權威來源 = live Ghidra（依位址查）+ `src/include/` 的 header**。
   有疑慮時以這些為準，不要只信本快照。
 - **不要碰** `tools/src_refine/data/shards/` 與 `src_info*.json`（凍結的歷史檔）。
 

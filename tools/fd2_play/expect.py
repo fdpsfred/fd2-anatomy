@@ -46,20 +46,20 @@ LE_FILE = ROOT / "fd2_game_files" / "FD2.LE"
 
 # --- FD2.LE table virtual addresses + runtime_char field offsets ---------
 # These are FD2.LE layout facts taken from Ghidra / src/include (globals.h,
-# types.h) and verified against the binary below. Only ADDRESSES live here;
+# common.h, table.h) and verified against the binary below. Only ADDRESSES live here;
 # every VALUE is read live from FD2.LE / the captures.
 ADDR_ITEM_TABLE = 0x602AC   # item_effect[215], 23 bytes/entry (globals.h)
 ADDR_CRIT_TABLE = 0x5239B   # job_crit_rate_table[28], 1 byte/entry
 ADDR_TILE_AP_MOD = 0x51A12  # tile_attr_mv_modifier_table[6], int32 (AP %)
 ADDR_TILE_DP_MOD = 0x51A2A  # tile_attr_def_modifier_table[6], int32 (DP %)
 ITEM_STRIDE = 23
-# item_effect field offsets (types.h). battle.c reads these as weapon_entry[9]
+# item_effect field offsets (table.h). battle.c reads these as weapon_entry[9]
 # / weapon_entry[10] because fd2_get_item_effect_entry returns &entry.type
 # (table_base + id*23 + 1), so entry[9] == struct offset +10 etc.
 ITEM_SPECIAL_TYPE = 10      # 02=poison 03=double 04=crit (weapon_class)
 ITEM_SPECIAL_CHANCE = 11
 
-# runtime_char field offsets (types.h)
+# runtime_char field offsets (common.h)
 OFF_TEAM = 0x06
 OFF_PORTRAIT = 0x07
 OFF_CHAR_ID = 0x08

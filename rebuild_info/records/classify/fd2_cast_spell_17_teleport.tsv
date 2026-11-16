@@ -6,7 +6,7 @@ S:000221a7:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的
 M:000221b3:R	array_elem	第 3 個參數指向的目標索引 byte 陣列第 0 項（被傳送角色的 `runtime_char` 索引）	000221b3-000221c6	agent	EBX 仍是第 3 個參數；零擴展後乘 0x50 加到 [0x53A45] 的陣列基底，EAX 成為被傳送角色的紀錄	
 I:000221b8:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 2 把索引乘 4，再加回索引得 ×5	000221b6-000221bb	agent	與 0x221BD 的 SHL 4 合起來是 idx×0x50	
 I:000221bd:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 4 把 ×5 再乘 16 得 ×0x50	000221bb,000221bd,000221c6	agent	乘積在 0x221C6 加到 data_fd2_battle_runtime_char_array_ptr 讀出的基底上	
-M:000221c8:R	struct_field	`runtime_char` +0x21 `status_flags_block`[0]（uint8，等級），元素為被傳送角色	000221c6,000221c8,000221da,000221dd,000221e0	agent	零擴展到 EDX 當經驗值用的等級；進階職業加 0x1E 後乘 10 累加到 data_fd2_battle_pending_xp_credit；src/ types.h 註解 [0]=level	
+M:000221c8:R	struct_field	`runtime_char` +0x21 `status_flags_block`[0]（uint8，等級），元素為被傳送角色	000221c6,000221c8,000221da,000221dd,000221e0	agent	零擴展到 EDX 當經驗值用的等級；進階職業加 0x1E 後乘 10 累加到 data_fd2_battle_pending_xp_credit；src/ common.h 註解 [0]=level	
 M:000221cc:R	struct_field	`runtime_char` +0x20 `job_id`（uint8，職業編號），元素為被傳送角色	000221cc,000221d0-000221d8	agent	零擴展到 ECX 後與 8、0x19 有號比較，決定等級是否加 30	
 I:000221d0:1	named_const	職業編號的下界 8：大於它（9 起，劍聖）才是等級加 0x1E 的進階職業；src/ 寫成 `> 8` 的字面值，沒有具名常數	000221d0,000221d3	agent	CMP ECX,0x8 後 JLE 跳到 0x221DD 略過加成；與 fd2_cast_ap_boost_spell 等法術用同一組範圍邊界；遊戲 ID 範圍邊界	
 I:000221d5:1	named_const	職業編號的上界 0x19：小於它（到 0x18，武聖）才是等級加 0x1E 的進階職業；src/ 寫成 `< 0x19` 的字面值，沒有具名常數	000221d5,000221d8	agent	CMP ECX,0x19 後 JGE 跳到 0x221DD 略過加成；與 0x221D0 的 8 是同一組範圍邊界	

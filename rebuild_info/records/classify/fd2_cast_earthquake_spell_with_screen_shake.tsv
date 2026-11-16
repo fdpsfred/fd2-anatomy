@@ -64,7 +64,7 @@ S:00021709:R	local_array_elem	工作區指標陣列第 ESI 項（0～2）：本�
 I:00021724:1	stride_part	runtime_char 元素大小 0x50 的乘數組成：SHL 2 得索引 ×4，加回原值得 ×5	00021722-00021727	agent	組成陣列元素大小：`runtime_char` 每筆 0x50 byte，0x21729 再 SHL 4 得 ×0x50	
 I:00021729:1	stride_part	runtime_char 元素大小 0x50 的乘數組成：SHL 4 把 ×5 乘 16 得 ×0x50	00021727,00021729,00021732	agent	接在 0x21727 的 ×5 之後，加上 `data_fd2_battle_runtime_char_array_ptr` 得第 EBX 個角色	
 M:00021732:R	struct_field	`runtime_char` +0x05 `flags`（uint8）	0002172c,00021732,00021737	agent	EDX = [0x53A45]（`data_fd2_battle_runtime_char_array_ptr`），EAX = 角色索引 ×0x50；測 bit 0，設定時跳過，不設定時呼叫 fd2_paint_char_sprite_at_world_pos 畫該角色	
-I:00021732:1	named_const	`runtime_char` +0x05 flags 的 bit 0（死亡）遮罩 1；src/ 寫成 (flags & 1)，沒有具名常數	00021732,00021737,00021739,0002173a	agent	位元遮罩：types.h 的 flags 註解為 bit0=dead；已死亡的角色不重畫	
+I:00021732:1	named_const	`runtime_char` +0x05 flags 的 bit 0（死亡）遮罩 1；src/ 寫成 (flags & 1)，沒有具名常數	00021732,00021737,00021739,0002173a	agent	位元遮罩：common.h 的 flags 註解為 bit0=dead；已死亡的角色不重畫	
 I:00021748:0	named_const	複製的列數 0xC0（192 列，戰場視窗 8 格 × 24）；src/ 寫成字面值 0xC0，沒有具名常數	00021748,00021779	agent	畫面幾何：最先推入、成為 fd2_blit_rectangle 的第 6 個參數（列數）	
 I:0002174d:0	named_const	每列複製的 byte 數 0x138（312，戰場視窗 13 格 × 24）；src/ 寫成字面值 0x138，沒有具名常數	0002174d,00021779	agent	畫面幾何：成為 fd2_blit_rectangle 的第 5 個參數（每列 byte 數）	
 I:00021752:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1C8，沒有具名常數	00021752,00021779	agent	畫面幾何：成為 fd2_blit_rectangle 的第 4 個參數（來源列距）	
