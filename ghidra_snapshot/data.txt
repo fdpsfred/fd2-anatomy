@@ -39,22 +39,22 @@
 00049d95 | 0x3 | /byte[3] | data_align_49d95 | USER_DEFINED
 0004a8f5 | 0x25 | /byte[37] | data_crt_emu387_int7_inline_dispatch_table_8ptrs_at_4a8f5 | USER_DEFINED
 0004aa34 | 0x4 | /undefined * | data_crt_emu387_int7_inline_dispatch_table_8ptrs_at_4aa34 | USER_DEFINED
-0004aa38 | 0x4 | /undefined * | fix_off32_0004aa38 | ANALYSIS
-0004aa3c | 0x4 | /undefined * | fix_off32_0004aa3c | ANALYSIS
-0004aa40 | 0x4 | /undefined * | fix_off32_0004aa40 | ANALYSIS
-0004aa44 | 0x4 | /undefined * | fix_off32_0004aa44 | ANALYSIS
-0004aa48 | 0x4 | /undefined * | fix_off32_0004aa48 | ANALYSIS
-0004aa4c | 0x4 | /undefined * | fix_off32_0004aa4c | ANALYSIS
-0004aa50 | 0x4 | /undefined * | fix_off32_0004aa50 | ANALYSIS
+0004aa38 | 0x4 | /undefined * | - | -
+0004aa3c | 0x4 | /undefined * | - | -
+0004aa40 | 0x4 | /undefined * | - | -
+0004aa44 | 0x4 | /undefined * | - | -
+0004aa48 | 0x4 | /undefined * | - | -
+0004aa4c | 0x4 | /undefined * | - | -
+0004aa50 | 0x4 | /undefined * | - | -
 0004aab5 | 0x213 | /byte[531] | data_crt_emu387_int7_inline_dispatch_table_8ptrs_at_4aab5 | USER_DEFINED
 0004acd0 | 0x4 | /undefined * | data_crt_emu387_int7_inline_dispatch_table_8ptrs_at_4acd0 | USER_DEFINED
-0004acd4 | 0x4 | /undefined * | fix_off32_0004acd4 | ANALYSIS
-0004acd8 | 0x4 | /undefined * | fix_off32_0004acd8 | ANALYSIS
-0004acdc | 0x4 | /undefined * | fix_off32_0004acdc | ANALYSIS
-0004ace0 | 0x4 | /undefined * | fix_off32_0004ace0 | ANALYSIS
-0004ace4 | 0x4 | /undefined * | fix_off32_0004ace4 | ANALYSIS
-0004ace8 | 0x4 | /undefined * | fix_off32_0004ace8 | ANALYSIS
-0004acec | 0x4 | /undefined * | fix_off32_0004acec | ANALYSIS
+0004acd4 | 0x4 | /undefined * | - | -
+0004acd8 | 0x4 | /undefined * | - | -
+0004acdc | 0x4 | /undefined * | - | -
+0004ace0 | 0x4 | /undefined * | - | -
+0004ace4 | 0x4 | /undefined * | - | -
+0004ace8 | 0x4 | /undefined * | - | -
+0004acec | 0x4 | /undefined * | - | -
 0004adda | 0x110 | /byte[272] | data_crt_emu387_int7_inline_dispatch_table_8ptrs_at_4adda | USER_DEFINED
 0004aef2 | 0x81 | /byte[129] | data_crt_emu387_int7_inline_dispatch_table_8ptrs_at_4aef2 | USER_DEFINED
 0004b1a3 | 0x1 | /byte | data_crt_emu387_int7_inline_dispatch_table_4b184_entry7_high_byte_at_4b1a3 | USER_DEFINED

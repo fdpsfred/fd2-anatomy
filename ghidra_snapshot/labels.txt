@@ -10,7 +10,7 @@
 00010000 | Label | USER_DEFINED | primary | data_crt_obj1_head_int3_trap_nop_pad
 00010056 | Label | USER_DEFINED | primary | L_load_save_and_init_engine_alt_46
 0001005e | Label | USER_DEFINED | primary | L_load_save_and_init_engine_alt_4e
-00010548 | Label | USER_DEFINED | - | LE_PAGE_3
+00010548 | Label | USER_DEFINED | primary | LE_PAGE_3
 00010b46 | Label | USER_DEFINED | primary | L_noop_stub_b43_alt_3
 000111b2 | Label | USER_DEFINED | primary | L_load_portrait_to_cache_alt_199
 00011455 | Label | USER_DEFINED | primary | L_noop_stub_1452_alt_3
@@ -1406,7 +1406,7 @@
 00053921 | Label | USER_DEFINED | primary | data_crt_387_emulator_dos4g_hook_active
 00053922 | Label | USER_DEFINED | primary | data_align_53922
 00053924 | Label | USER_DEFINED | primary | data_crt_387_emulator_state_struct
-000539a0 | Label | USER_DEFINED | - | data_crt_init_chain_header_4ptrs_xi_yi_matherr
+000539a0 | Label | USER_DEFINED | primary | data_crt_init_chain_header_4ptrs_xi_yi_matherr
 000539a8 | Label | USER_DEFINED | primary | data_crt_matherr_user_handler_fnptr
 000539ac | Label | USER_DEFINED | primary | data_crt_ftos_max_precision
 000539b0 | Label | USER_DEFINED | primary | data_crt_xi_init_table
