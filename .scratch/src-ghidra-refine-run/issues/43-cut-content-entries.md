@@ -26,3 +26,4 @@ Blocked by: 42
 ## Comments
 
 - 第 28 張交接：第 1 階段判斷者回報的後續事項列在 [`phase1_followups.tsv`](../phase1_followups.tsv)（`n unit tickets text`），`tickets` 含 43 的 29 則由本票處理。每則都是判斷者讀 asm 時的線索，處理前要依 asm 核對。包括沒有呼叫者的函式、走不到的分支、寫了沒人讀的欄位與未釋放的緩衝區。
+- 第 32 張交接（痕跡候選）：`runtime_char.flags` 的位元 2（`CHARFLAG_CANNOT_ACT`）在 0x11832、0x13ACA、0x170E4 被測試，但沒有任何指令設定它，只可能來自存檔或整筆複製。

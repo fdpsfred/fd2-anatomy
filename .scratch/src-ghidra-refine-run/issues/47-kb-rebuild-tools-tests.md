@@ -23,3 +23,4 @@ Blocked by: 46
 ## Comments
 
 - 第 28 張交接：第 1 階段判斷者回報的後續事項列在 [`phase1_followups.tsv`](../phase1_followups.tsv)（`n unit tickets text`），`tickets` 含 47 的 1 則由本票處理。每則都是判斷者讀 asm 時的線索，處理前要依 asm 核對。
+- 第 32 張交接（`runtime_char` 設計）：工具與測試的註解仍用舊欄位名：`tools/fd2_play/expect.py`（`dx_current`、`stat4_current`，+0x4C／+0x4E 現在是 `hit`、`evade`）、`tools/growth_table/gen_growth.py`、`tools/program_analysis/realfile_groundtruth/dump_real.py`（`portrait_id`，+0x07 現在是 `form_id`）、`tests/include/minipfix.h`（`status_flags_block`）、`tests/testglob.c`（`sprite_state`）。核對這些文件時一併改成現名。

@@ -24,3 +24,4 @@ Blocked by: 37, 38
 
 - 第 24 張交接：核對每份文件時，從 `tools/proper_noun_occurrences/` 的 `occurrences.tsv` 篩出 `side` 為 kb、位置在該文件的列，逐處決定改或不改並寫進核對紀錄（同一個字串可能是另一列的正確中文名，例如互換的單位名；`ident` 列是對照表的正確識別字；kind 為 `adr` 的是 ADR，歷史不改）。
 - 第 28 張交接：第 1 階段判斷者回報的後續事項列在 [`phase1_followups.tsv`](../phase1_followups.tsv)（`n unit tickets text`），`tickets` 含 39 的 8 則由本票處理。每則都是判斷者讀 asm 時的線索，處理前要依 asm 核對。
+- 第 32 張交接（`runtime_char` 設計）：`resource_info/fdfield.md` 出場紀錄 +0x12／+0x13 的 AI 參數說法與 asm 不符：AI 類別 3／9 是目標角色編號（0x13B7D、0x13DA5），類別 4／7／10 是目的格（0x13BF6、0x13D43）。

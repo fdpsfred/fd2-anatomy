@@ -22,3 +22,4 @@ Blocked by: 39
 ## Comments
 
 - 第 28 張交接：第 1 階段判斷者回報的後續事項列在 [`phase1_followups.tsv`](../phase1_followups.tsv)（`n unit tickets text`），`tickets` 含 42 的 33 則由本票處理。每則都是判斷者讀 asm 時的線索，處理前要依 asm 核對。疑似原版 bug 或怪異行為要先以 runtime 確認再寫進機制文件；確認後若改寫也必須保留，與第 36 張的同一則一起看。
+- 第 32 張交接（`runtime_char` 設計）：`program_info/overview.md` 的 runtime_char 版面要依 `rebuild_info/records/data/runtime_char.md` 重寫，包括 +0x07 目前形態編號、+0x1F 種族、+0x22 六項狀態剩餘回合、+0x31 掉落紀錄、+0x34 AI 類別、+0x3C 經驗值、+0x3D 格事件編號。
