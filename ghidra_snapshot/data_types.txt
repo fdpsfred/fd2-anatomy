@@ -189,6 +189,18 @@ struct /enemy_entry | size=0xa | align=0x1 | packing=disabled
     +0x007 | 0x1    | /byte | bDX
     +0x008 | 0x1    | /byte | bMV
     +0x009 | 0x1    | /byte | bEX
+enum /fd2/audio/bgm_track | size=0x4
+    BGM_TRACK_BATTLE_PREP = 0xd
+    BGM_TRACK_CHAPTER_INTRO = 0xa
+    BGM_TRACK_FINAL_ENDING = 0x4
+    BGM_TRACK_ITEM_SHOP = 0xf
+    BGM_TRACK_PROMOTION = 0x10
+    BGM_TRACK_REVIVE = 0x11
+    BGM_TRACK_SHOP = 0xe
+    BGM_TRACK_STOP = 0xffffffffffffffff
+    BGM_TRACK_TITLE = 0x12
+    BGM_TRACK_TOWN = 0xb
+    # FDMUS.DAT background-music track ids (track_id of fd2_set_bgm_track_with_fade)
 enum /flags | size=0x1
     ADDITIVE = 0x4
     ADDITIVE_32 = 0x20

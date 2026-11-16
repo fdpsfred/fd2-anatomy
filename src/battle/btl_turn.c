@@ -529,7 +529,7 @@ void fd2_run_full_turn_cycle(void)
             [data_fd2_chapter_current_chapter_id] !=
         data_fd2_audio_per_chapter_enemy_turn_bgm_track
             [data_fd2_chapter_current_chapter_id]) {
-        fd2_set_bgm_track_with_fade(0xFFFFFFFF, 0);
+        fd2_set_bgm_track_with_fade(BGM_TRACK_STOP, 0);
     }
     fd2_animate_phase_banner_slide_in(0x52);
     fd2_delay_ms(0x14);
@@ -559,7 +559,7 @@ void fd2_run_full_turn_cycle(void)
             [data_fd2_chapter_current_chapter_id] !=
         data_fd2_audio_per_chapter_enemy_turn_bgm_track
             [data_fd2_chapter_current_chapter_id]) {
-        fd2_set_bgm_track_with_fade(0xFFFFFFFF, 0);
+        fd2_set_bgm_track_with_fade(BGM_TRACK_STOP, 0);
     }
     fd2_animate_phase_banner_slide_in(0x50);
     fd2_delay_ms(0x96);

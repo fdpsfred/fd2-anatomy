@@ -613,9 +613,9 @@ void fd2_run_class_promotion_menu_main(void)
             fd2_remove_inventory_slot_at(char_idx, slot);
         }
 
-        fd2_set_bgm_track_with_fade(0x10, 1);
+        fd2_set_bgm_track_with_fade(BGM_TRACK_PROMOTION, 1);
         fd2_play_class_promotion_cinematic(char_idx, class_id);
-        fd2_set_bgm_track_with_fade(0xb, 0);
+        fd2_set_bgm_track_with_fade(BGM_TRACK_TOWN, 0);
 
         promo_entry = fd2_get_class_promotion_data_entry((int)class_id);
         rt_chars[char_idx].job_id = *promo_entry;
@@ -1040,9 +1040,9 @@ void fd2_run_revive_menu_main(void)
                     data_fd2_ui_slide_bg_snapshot_buf_ptr + 0x7bd0, 0x140,
                     data_fd2_shared_party_total_gold, 0x1f, 8);
                 fd2_close_intro_dialog_with_slide_out();
-                fd2_set_bgm_track_with_fade(0x11, 1);
+                fd2_set_bgm_track_with_fade(BGM_TRACK_REVIVE, 1);
                 fd2_animate_shop_transaction_feedback();
-                fd2_set_bgm_track_with_fade(0xb, 1);
+                fd2_set_bgm_track_with_fade(BGM_TRACK_TOWN, 1);
                 continue;
             }
             fd2_display_dialog_scene(data_fd2_all_game_text_ptr, 0x1f8,

@@ -352,7 +352,7 @@ void fd2_play_game_over_sequence(void)
 {
     uint32 gameover_sprite;
 
-    fd2_set_bgm_track_with_fade(0xFFFFFFFF, 1);
+    fd2_set_bgm_track_with_fade(BGM_TRACK_STOP, 1);
     fd2_wait_n_bios_ticks(1);
     fd2_play_palette_fade_to_black();
     gameover_sprite = fd2_load_dat_resource(
@@ -645,13 +645,13 @@ void fd2_play_game_ending_cinematic(void)
     fd2_play_final_chapter_30_ending();
 
     memset((void *)0xA0000, 0, 64000);
-    fd2_set_bgm_track_with_fade(0xFFFFFFFF, 1);
+    fd2_set_bgm_track_with_fade(BGM_TRACK_STOP, 1);
     fd2_wait_n_bios_ticks(0x32);
     res_3c = fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdother_dat, 0, 0x3C);
     fd2_rle_blit_sprite(res_3c, 0, 0, 0xA0000, 0x140, 0xFFFFFFFF);
     fd2_play_palette_fade_in();
-    fd2_set_bgm_track_with_fade(0x12, 0);
+    fd2_set_bgm_track_with_fade(BGM_TRACK_TITLE, 0);
     fd2_wait_n_bios_ticks(0x50);
     fd2_play_palette_fade_to_black();
     memset((void *)0xA0000, 0, 64000);
@@ -815,7 +815,7 @@ void fd2_play_final_chapter_30_ending(void)
         (uint32)data_fd2_string_resource_filename_fdother_dat, 0, 0x38);
     fd2_rle_blit_sprite(rle_stream, 0, 0, (uint32)bg_buf, 0x140, 0xFFFFFFFF);
     free((void *)rle_stream);
-    fd2_set_bgm_track_with_fade(4, 0);
+    fd2_set_bgm_track_with_fade(BGM_TRACK_FINAL_ENDING, 0);
 
     /* reverse-iterate menu party (most-recently-recruited first) */
     for (char_idx = (int)data_fd2_shared_menu_party_member_count - 1;

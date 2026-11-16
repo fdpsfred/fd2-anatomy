@@ -13,7 +13,7 @@
  * BGM track manager. No-op if track_id already matches the cached
  * last-set id (data_fd2_audio_bgm_last_set_track_id); otherwise
  * caches the new id and acts:
- *   - track_id == 0xFFFFFFFF: stop with a 4s fade-out
+ *   - track_id == BGM_TRACK_STOP: stop with a 4s fade-out
  *     (AIL_set_sequence_volume vol=0, 4000ms) and return.
  *   - else, only if the MDI driver is present
  *     (data_fd2_audio_bgm_driver_available_flag != 0): stop any
@@ -21,7 +21,7 @@
  *     fd2_load_dat_resource, DPMI-lock it, then init + start.
  *     Initial volume/fade:
  *       BGM disabled        -> vol 0,    fade 0   (muted)
- *       track 0x10 or 0x11  -> vol 0x7F, fade 0   (instant cues)
+ *       PROMOTION / REVIVE -> vol 0x7F, fade 0   (instant cues)
  *       other tracks        -> vol 0x7F, fade 2000ms (anchored
  *                              by a prior vol 0, fade 0)
  *     Finally set the AIL loop count to loop_count.
@@ -29,7 +29,7 @@
  * loop_count is passed straight to AIL_set_sequence_loop_count
  * (0 = loop indefinitely per AIL convention).
  * ---------------------------------------------------------------- */
-void fd2_set_bgm_track_with_fade(uint32 track_id,
+void fd2_set_bgm_track_with_fade(uint32 /* enum bgm_track */ track_id,
                                   uint32 loop_count)
 {
     if ((uint32)data_fd2_audio_bgm_last_set_track_id == track_id)
@@ -37,7 +37,7 @@ void fd2_set_bgm_track_with_fade(uint32 track_id,
 
     data_fd2_audio_bgm_last_set_track_id = (uint8)track_id;
 
-    if (track_id == 0xFFFFFFFF) {
+    if (track_id == BGM_TRACK_STOP) {
         AIL_set_sequence_volume(
             data_fd2_audio_bgm_sequence_handle, 0, 4000);
         return;
@@ -67,7 +67,7 @@ void fd2_set_bgm_track_with_fade(uint32 track_id,
     if (data_fd2_audio_bgm_enabled_flag == 0) {
         AIL_set_sequence_volume(
             data_fd2_audio_bgm_sequence_handle, 0, 0);
-    } else if (track_id == 0x10 || track_id == 0x11) {
+    } else if (track_id == BGM_TRACK_PROMOTION || track_id == BGM_TRACK_REVIVE) {
         AIL_set_sequence_volume(
             data_fd2_audio_bgm_sequence_handle, 0x7F, 0);
     } else {

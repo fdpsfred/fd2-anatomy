@@ -364,7 +364,7 @@ int fd2_field_menu_status_save_load_quit_dispatch(void)
                 0xAB6E3, 0x140, 0xCD, 0x4C, 0x4A, 0x13, 1);
             fd2_delay_ms(200);
             fd2_close_status_screen_with_slide_out();
-            fd2_set_bgm_track_with_fade(0xFFFFFFFF, 0);
+            fd2_set_bgm_track_with_fade(BGM_TRACK_STOP, 0);
             fd2_load_save_and_init_engine();
             fd2_clear_keyboard_buffer();
             return 1;
@@ -382,7 +382,7 @@ int fd2_field_menu_status_save_load_quit_dispatch(void)
         if (typewriter_result == 1 && data_fd2_ui_menu_cursor_idx == 0) {
             fd2_display_dialog_scene(data_fd2_all_game_text_ptr, 0x1A0,
                 0xAB6E3, 0x140, 0xCD, 0x4C, 0x4A, 0x13, 1);
-            fd2_set_bgm_track_with_fade(0xFFFFFFFF, 1);
+            fd2_set_bgm_track_with_fade(BGM_TRACK_STOP, 1);
             fd2_delay_ms(200);
             fd2_close_status_screen_with_slide_out();
             return -1;

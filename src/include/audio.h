@@ -13,6 +13,24 @@
 
 /* Types, constants, globals and prototypes of the src/audio/ subsystem. */
 
+/* FDMUS.DAT background-music track ids: the track_id argument of
+ * fd2_set_bgm_track_with_fade, which loads FDMUS.DAT[track_id] directly.
+ * Only the ids the code passes or compares as literals are named; the
+ * per-chapter turn tables (data_fd2_audio_per_chapter_*_bgm_track) hold
+ * further ids as data. */
+enum bgm_track {
+    BGM_TRACK_STOP          = -1,   /* not a track: fade the current one out over 4000 ms */
+    BGM_TRACK_FINAL_ENDING  = 0x04, /* chapter-30 ending party roll call; also a battle track in the per-chapter tables */
+    BGM_TRACK_CHAPTER_INTRO = 0x0A, /* between-chapter intro menu, and after every service menu */
+    BGM_TRACK_TOWN          = 0x0B, /* town services menu (typeC), chapter-1 prologue town scene, after promotion / revive */
+    BGM_TRACK_BATTLE_PREP   = 0x0D, /* intro menu typeB: status / save / load / begin battle */
+    BGM_TRACK_SHOP          = 0x0E, /* shop menu for intro states 1 (weapons) and 5 */
+    BGM_TRACK_ITEM_SHOP     = 0x0F, /* shop menu for intro state 3 (items) */
+    BGM_TRACK_PROMOTION     = 0x10, /* class-promotion fanfare; starts at full volume, no fade-in */
+    BGM_TRACK_REVIVE        = 0x11, /* church revive jingle; starts at full volume, no fade-in */
+    BGM_TRACK_TITLE         = 0x12  /* main menu and post-ending title screen */
+};
+
 /* ---- globals ---- */
 extern uint8  data_fd2_audio_bgm_last_set_track_id;                     /* 0x51A11 */
 extern uint8  data_fd2_audio_bgm_enabled_flag;                          /* 0x51E61 */
@@ -35,6 +53,6 @@ void fd2_stop_and_free_status_effect_sfx(void);
 void fd2_play_sfx_with_handle(uint32, int, int);
 uint32 fd2_load_figani_sfx_bank(uint32 figani_data);
 void fd2_play_sfx_sample_from_bank(uint32 bank_ptr, uint32 sfx_id, uint32 loop_count);
-void fd2_set_bgm_track_with_fade(uint32 track_id, uint32 loop_count);
+void fd2_set_bgm_track_with_fade(uint32 /* enum bgm_track */ track_id, uint32 loop_count);
 
 #endif /* AUDIO_H */

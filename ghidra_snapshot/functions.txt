@@ -1745,7 +1745,7 @@
 00025757 | 0x220 | __cdecl | USER_DEFINED | 0x7fffffff | - | - | void __cdecl fd2_chapter_30_end(void)
     var Stack[-0x20]:4 | /uint | var_20
     var Stack[-0x34]:4 | /uint | var_34
-00025977 | 0x11f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_set_bgm_track_with_fade(uint param_1, uint param_2)
+00025977 | 0x11f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_set_bgm_track_with_fade(bgm_track track_id, uint loop_count)
     var EAX:4 | /uint | ail_state
     var HASH:3f0dced50a:4 | /uint | fade_ms
     var HASH:3fefe1c6da:4 | /uint | vol

@@ -128,7 +128,7 @@ void main(void)
     fd2_replay_init();
 #endif
     do {
-        fd2_set_bgm_track_with_fade(0x12, 0);
+        fd2_set_bgm_track_with_fade(BGM_TRACK_TITLE, 0);
         menu_result = fd2_main_menu_dispatcher();
         if (menu_result == 0) {
             do {
@@ -141,7 +141,7 @@ void main(void)
                     game_loop_result = 1;
                 } else if (data_fd2_chapter_event_or_battle_end_code == 2) {
                     data_fd2_ui_play_active_flag = 0;
-                    fd2_set_bgm_track_with_fade(0xFFFFFFFF, 1);
+                    fd2_set_bgm_track_with_fade(BGM_TRACK_STOP, 1);
                     data_fd2_chapter_end_handler_table
                         [data_fd2_chapter_current_chapter_id]();
                     exit_inner_loop = fd2_chapter_transition_menu();
@@ -294,7 +294,7 @@ int fd2_main_menu_dispatcher(void)
         return slot_result;
     }
 
-    fd2_set_bgm_track_with_fade(0xFFFFFFFF, 0);
+    fd2_set_bgm_track_with_fade(BGM_TRACK_STOP, 0);
     fd2_load_save_and_init_engine();
     fd2_set_bgm_track_with_fade(
         (uint32)data_fd2_audio_per_chapter_player_turn_bgm_track

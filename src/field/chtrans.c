@@ -338,7 +338,7 @@ int fd2_chapter_transition_menu(void)
         category = metadata[0];
         data_fd2_chapter_intro_active_metadata_entry_ptr = (uint32)metadata;
         fd2_play_palette_fade_to_black();
-        fd2_set_bgm_track_with_fade(10, 0);
+        fd2_set_bgm_track_with_fade(BGM_TRACK_CHAPTER_INTRO, 0);
         data_fd2_chapter_intro_menu_cursor_state = 0;
 
         intro_rle = (void *)fd2_load_dat_resource(
@@ -494,7 +494,7 @@ int fd2_chapter_transition_with_intro(void)
     chapter_meta = fd2_get_chapter_intro_metadata_entry(
         (int)data_fd2_chapter_current_chapter_id);
     chapter_meta_byte = chapter_meta[0];
-    fd2_set_bgm_track_with_fade(0xffffffff, 0);
+    fd2_set_bgm_track_with_fade(BGM_TRACK_STOP, 0);
 
     if (data_fd2_chapter_intro_menu_cursor_state == 2) {
         fd2_dialog_open_speaker_portrait(0x4b);
@@ -551,22 +551,22 @@ int fd2_chapter_transition_with_intro(void)
     memset((void *)0xa0000, 0, 64000);
 
     if (data_fd2_chapter_intro_menu_cursor_state == 0) {
-        fd2_set_bgm_track_with_fade(0xd, 0);
+        fd2_set_bgm_track_with_fade(BGM_TRACK_BATTLE_PREP, 0);
         result_code = fd2_run_chapter_intro_menu_typeB(pose_bitmap);
     } else if (data_fd2_chapter_intro_menu_cursor_state == 4) {
-        fd2_set_bgm_track_with_fade(0xb, 0);
+        fd2_set_bgm_track_with_fade(BGM_TRACK_TOWN, 0);
         result_code = fd2_run_chapter_intro_menu_typeC(pose_bitmap);
     } else if (data_fd2_chapter_intro_menu_cursor_state == 2) {
         goto cleanup;
     } else {
         if (data_fd2_chapter_intro_menu_cursor_state == 3) {
-            fd2_set_bgm_track_with_fade(0xf, 0);
+            fd2_set_bgm_track_with_fade(BGM_TRACK_ITEM_SHOP, 0);
         } else {
-            fd2_set_bgm_track_with_fade(0xe, 0);
+            fd2_set_bgm_track_with_fade(BGM_TRACK_SHOP, 0);
         }
         result_code = fd2_run_chapter_intro_menu_main(pose_bitmap);
     }
-    fd2_set_bgm_track_with_fade(10, 0);
+    fd2_set_bgm_track_with_fade(BGM_TRACK_CHAPTER_INTRO, 0);
 
 cleanup:
     free((void *)pose_bitmap);
