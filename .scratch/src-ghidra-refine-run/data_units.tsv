@@ -1,0 +1,4 @@
+unit	seeds	followups	note
+runtime_char	struct:runtime_char,name:RUNTIME_CHAR_SIZE	223,224,225,267,280,283,284,314,339,370	戰場角色紀錄（0x50 byte）；含 +0x3C／+0x4E 欄位爭議、+0x34 AI 行為類別、+0x26 睡眠或麻痺
+data_fd2_battle_spell_bit_mask_lookup_table	name:data_fd2_battle_spell_bit_mask_lookup_table,range:00052024-0005202c	325	法術位元遮罩表（8 byte）與除數 8 的具名方式
+consts_bgm_track	param:fd2_set_bgm_track_with_fade#0		傳給 fd2_set_bgm_track_with_fade 第 1 個參數的樂曲編號

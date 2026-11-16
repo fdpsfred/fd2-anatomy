@@ -1,6 +1,6 @@
 """Data roll-call: does every data label of Ghidra have a place, and are the data definitions sound?
 
-    python tools/data_rollcall/data_rollcall.py [--records DIR] [--out DIR]
+    python tools/data_rollcall/data_rollcall.py [--records DIR] [--out DIR] [--complete]
 
 Collects afresh into the emptied output directory (default workspace/data_rollcall/): the roll-call
 facts of tools/rollcall/ (into DIR/rollcall/, with tools/evidence/ and the universe under it) and
@@ -37,7 +37,14 @@ Checks:
      inside a defined data item; every exception names a current defect;
   8. a classification record of a key that is a direct-address closed fact names the fact's object
      (tools/rollcall/ check 3 with --overlap);
-  9. every direct-address key that is not a closed fact has a classification record.
+  9. every direct-address key that is not a closed fact has a classification record;
+ 10. the record claims of the data records ('## 紀錄對應'): each row names a classification key and
+     gives the src/ writing of the key (its identifiers in the headers of src/) or releases it
+     ('-', saying which object owns it); a key is claimed by one data record at most; with
+     --complete every key of the vocabulary classes is claimed.
+
+A data record is reviewed: the lines '審核者：<reviewer>' (not the judge, not "script") and
+'審核結果：通過' follow the judge (reviewed=False skips this while a design is being written).
 """
 from __future__ import annotations
 
@@ -63,6 +70,14 @@ RECORDS = REPO / "rebuild_info" / "records"
 
 TABLE_HEAD = "Ghidra 標籤"
 TABLE_COLS = ("位址", "標籤", "處置", "src/ 寫法", "依據")
+CLAIM_HEAD = "紀錄對應"
+CLAIM_COLS = ("key", "src/ 寫法", "說明")
+RELEASE = "-"                       # the src/ cell of a key the object does not own
+# the classes whose every key must be claimed by a data object (--complete): their targets name
+# vocabulary that the transcription of stage 2 rewrites into the src/ writing of the claim
+VOCAB_CLASSES = ("named_const", "struct_field", "field_selector", "field_offset", "global")
+REVIEWER = re.compile(r"^審核者：(.*)$")
+REVIEW_RESULT = re.compile(r"^審核結果：(.*)$")
 EXC_HEAD = "資料定義缺陷"
 EXC_COLS = ("缺陷", "依據")
 # disposition -> (kind of label cell, the src/ cell is required)
@@ -194,7 +209,49 @@ def basis_errors(s: str, fx: rollcall.Facts, blocks) -> list[str]:
     return errs
 
 
-def read_data_records(rec_dir: Path, fx: rollcall.Facts, blocks, fails: list[str]) -> list[Row]:
+@dataclass
+class Claim:
+    file: str
+    line: int
+    key: str
+    src: str
+    note: str
+
+
+def check_review(nonblank: list[tuple[int, str]], where: str, fails: list[str]) -> None:
+    """The reviewer and the result of the review: the two lines right after the judge."""
+    m = JUDGE.match(nonblank[1][1].strip())
+    judge = m.group(1).strip() if m else ""
+    head = [l.strip() for _, l in nonblank[2:4]]
+    rv = REVIEWER.match(head[0]) if head else None
+    rr = REVIEW_RESULT.match(head[1]) if len(head) > 1 else None
+    if not rv or not rr:
+        fails.append(f"{where}: the third and fourth lines must be '審核者：<reviewer>' and '審核結果：通過'")
+        return
+    who = rv.group(1).strip()
+    if not who or who == "script":
+        fails.append(f"{where}: reviewer {who!r} (a script is never a reviewer)")
+    elif who == judge:
+        fails.append(f"{where}: the reviewer {who!r} is the judge; another agent reviews a design")
+    if rr.group(1).strip() != "通過":
+        fails.append(f"{where}: review result {rr.group(1).strip()!r}, not 通過")
+
+
+def read_claims(rec_dir: Path, fails: list[str]) -> list[Claim]:
+    """The '## 紀錄對應' rows of every data record (the table format only; check 10 does the rest)."""
+    out: list[Claim] = []
+    d = rec_dir / "data"
+    files = sorted(p for p in d.glob("*.md") if p.is_file() and p.name != "_index.md") if d.is_dir() else []
+    for p in files:
+        lines = [(n, l.rstrip("\r")) for n, l in enumerate(p.read_text(encoding="utf-8").split("\n"), 1)]
+        table = table_rows(lines, CLAIM_HEAD, CLAIM_COLS, f"10. data/{p.name}", fails)
+        for n, (key, src, note) in table or []:
+            out.append(Claim(f"data/{p.name}", n, key, src, note))
+    return out
+
+
+def read_data_records(rec_dir: Path, fx: rollcall.Facts, blocks, fails: list[str],
+                      reviewed: bool = True) -> list[Row]:
     rows: list[Row] = []
     d = rec_dir / "data"
     files = sorted(p for p in d.glob("*.md") if p.is_file() and p.name != "_index.md") if d.is_dir() else []
@@ -209,6 +266,8 @@ def read_data_records(rec_dir: Path, fx: rollcall.Facts, blocks, fails: list[str
             fails.append(f"{where0}: the second line must be '判斷者：<judge>'")
         else:
             check_judge(nonblank[1:2], where0, fails)
+            if reviewed:
+                check_review(nonblank, where0, fails)
         table = table_rows(lines, TABLE_HEAD, TABLE_COLS, where0, fails)
         if table is None:
             fails.append(f"{where0}: no section '## {TABLE_HEAD}'")
@@ -281,6 +340,9 @@ class Result:
     dests: list[dict] = field(default_factory=list)
     defects: list[dict] = field(default_factory=list)
     rres: rollcall.Result | None = None
+    claims: dict = field(default_factory=dict)
+    vocab: int = 0
+    vocab_claimed: int = 0
     fails: list[str] = field(default_factory=list)
     lines: list[str] = field(default_factory=list)
 
@@ -325,8 +387,51 @@ def defects_of(f: Facts) -> list[dict]:
     return out
 
 
+def check_claims(claims: list[Claim], recs: dict[str, dict], headers: set[str], complete: bool,
+                 fails: list[str]) -> dict[str, Claim]:
+    """Check 10. Returns key -> the claim that owns it."""
+    owner: dict[str, Claim] = {}
+    seen: dict[tuple[str, str], int] = {}
+    for c in claims:
+        where = f"10. {c.file} line {c.line}"
+        if (c.file, c.key) in seen:
+            fails.append(f"{where}: {c.key} already listed on line {seen[(c.file, c.key)]}")
+            continue
+        seen[(c.file, c.key)] = c.line
+        if c.key not in recs:
+            fails.append(f"{where}: {c.key} is not the key of a classification record")
+            continue
+        if not c.src:
+            fails.append(f"{where}: {c.key} has no src/ writing (write '{RELEASE}' when the object does not own it)")
+            continue
+        if c.src == RELEASE:
+            if not c.note:
+                fails.append(f"{where}: {c.key} is released without saying which object owns it")
+            continue
+        if "`" in c.src:
+            fails.append(f"{where}: the src/ writing of {c.key} holds a backtick; write the code alone")
+            continue
+        missing = sorted(i for i in rollcall.target_identifiers(f"`{c.src}`")
+                         if i not in headers and i not in rollcall.C_WORDS)
+        if missing:
+            fails.append(f"{where}: {c.key}: {', '.join(missing)} not in the headers of src/")
+        if c.key in owner:
+            o = owner[c.key]
+            fails.append(f"{where}: {c.key} is also claimed by {o.file} line {o.line}")
+            continue
+        owner[c.key] = c
+    if complete:
+        for k, r in sorted(recs.items(), key=lambda kv: (kv[1]["_func"], kv[0])):
+            if r["class"] in VOCAB_CLASSES and k not in owner:
+                fails.append(f"10. {k} ({r['_func']}, {r['class']}): claimed by no data record")
+    return owner
+
+
 def data_rollcall(f: Facts, rec_dir: Path, src_ids: set[str] | None = None,
-                  headers: set[str] | None = None) -> Result:
+                  headers: set[str] | None = None, complete: bool = False,
+                  reviewed: bool = True) -> Result:
+    """complete: check 10 requires every key of the vocabulary classes to be claimed; reviewed:
+    every data record carries its review (False while designs are being written)."""
     res = Result()
     fails = res.fails
     fx, df = f.fx, f.df
@@ -340,7 +445,7 @@ def data_rollcall(f: Facts, rec_dir: Path, src_ids: set[str] | None = None,
     fails.extend(f"1. tools/rollcall/ check {x}" for x in rres.fails if x.startswith(("1.", "2.")))
 
     # 2: records
-    rows = read_data_records(rec_dir, fx, blocks, fails)
+    rows = read_data_records(rec_dir, fx, blocks, fails, reviewed)
     by_key = {(r.addr, r.label): r for r in rows}
 
     # 3: labels
@@ -454,6 +559,12 @@ def data_rollcall(f: Facts, rec_dir: Path, src_ids: set[str] | None = None,
             fails.append(f"9. {k} ({r['func']}): a direct address that is not a closed fact, with no "
                          f"classification record")
 
+    # 10: record claims
+    hdr = rollcall.header_identifiers() if headers is None else headers
+    res.claims = check_claims(read_claims(rec_dir, fails), rres.recs, hdr, complete, fails)
+    res.vocab = sum(1 for r in rres.recs.values() if r["class"] in VOCAB_CLASSES)
+    res.vocab_claimed = sum(1 for k, r in rres.recs.items() if r["class"] in VOCAB_CLASSES and k in res.claims)
+
     report(res, f, rec_dir)
     return res
 
@@ -482,6 +593,8 @@ def report(res: Result, f: Facts, rec_dir: Path) -> None:
     ov = res.rres.overlaps if res.rres else []
     out(f"classification records overlapping a direct-address closed fact {len(ov)}, naming its object "
         f"{sum(1 for o in ov if o['named'])}")
+    out(f"claimed classification records {len(res.claims)}; vocabulary-class records {res.vocab}, "
+        f"claimed {res.vocab_claimed}")
     out()
     by = collections.Counter(x.split(".")[0] for x in res.fails)
     out(f"failures {len(res.fails)}" + (" (by check: " + ", ".join(f"{k} {v}" for k, v in sorted(by.items(), key=lambda kv: int(kv[0]))) + "; all in failures.txt)" if res.fails else ""))
@@ -510,10 +623,12 @@ def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--records", type=Path, default=RECORDS, help="records directory (default rebuild_info/records)")
     ap.add_argument("--out", type=Path, default=WORK, help="output directory inside workspace/ (emptied first)")
+    ap.add_argument("--complete", action="store_true",
+                    help="check 10: every key of the vocabulary classes is claimed by a data record")
     a = ap.parse_args(argv)
     out = de.inside_workspace(a.out)
     f = load(out, collect_fresh(out))
-    res = data_rollcall(f, a.records.resolve())
+    res = data_rollcall(f, a.records.resolve(), complete=a.complete)
     write_all(res, f, out)
     sys.stdout.write("\n".join(res.lines) + "\n")
     print(f"wrote {out / 'report.txt'}, failures.txt, destinations.tsv, defects.tsv, data_evidence/")

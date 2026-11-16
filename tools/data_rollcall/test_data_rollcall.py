@@ -39,6 +39,8 @@ WORK = D.WORK / "test"
 GAME_LE = D.REPO / "fd2_game_files" / "FD2.LE"
 SNAP = D.REPO / "ghidra_snapshot"
 TABLE = "| 位址 | 標籤 | 處置 | src/ 寫法 | 依據 |\n| --- | --- | --- | --- | --- |\n"
+REVIEW = "審核者：test-review\n審核結果：通過\n"
+CLAIMS = "\n## 紀錄對應\n\n| key | src/ 寫法 | 說明 |\n| --- | --- | --- |\n"
 EXC = "- 判斷者：test\n\n## 資料定義缺陷\n\n| 缺陷 | 依據 |\n| --- | --- |\n"
 
 
@@ -141,7 +143,7 @@ class Base(unittest.TestCase):
                 rows.append((x["addr"], f"test_named_{x['addr']}", "對應", "test", basis))
             else:
                 rows.append((x["addr"], x["label"], "保留引用", "", basis))
-        text = "# _unowned\n\n判斷者：test\n\n## Ghidra 標籤\n\n" + TABLE + "".join(
+        text = "# _unowned\n\n判斷者：test\n" + REVIEW + "\n## Ghidra 標籤\n\n" + TABLE + "".join(
             "| " + " | ".join(r) + " |\n" for r in rows)
         (d / "data" / "_unowned.md").write_text(text, encoding="utf-8", newline="\n")
         (d / "exceptions" / "test_data_defects.md").write_text(
@@ -178,9 +180,9 @@ class Base(unittest.TestCase):
         p = rec / "data" / "_unowned.md"
         p.write_text(fn(p.read_text(encoding="utf-8")), encoding="utf-8", newline="\n")
 
-    def add_rows(self, rec: Path, rows: list[tuple[str, ...]], name: str = "test_obj.md") -> None:
-        (rec / "data" / name).write_text("# test_obj\n\n判斷者：test\n\n## Ghidra 標籤\n\n" + TABLE + "".join(
-            "| " + " | ".join(r) + " |\n" for r in rows), encoding="utf-8", newline="\n")
+    def add_rows(self, rec: Path, rows: list[tuple[str, ...]], name: str = "test_obj.md", extra: str = "") -> None:
+        (rec / "data" / name).write_text("# test_obj\n\n判斷者：test\n" + REVIEW + "\n## Ghidra 標籤\n\n" + TABLE + "".join(
+            "| " + " | ".join(r) + " |\n" for r in rows) + extra, encoding="utf-8", newline="\n")
 
     def row_line(self, rec: Path, label: str) -> str:
         t = (rec / "data" / "_unowned.md").read_text(encoding="utf-8")
@@ -317,12 +319,13 @@ class RealState(Base):
         self.assertGreater(checked, 0)
 
     def test_missing_classification_records(self):
-        want = {k for k, r in self.f.fx.addr.items() if k.startswith("M:") and r["via"] == "direct"
-                and k not in self.res.rres.closed}
+        direct = {k for k, r in self.f.fx.addr.items() if k.startswith("M:") and r["via"] == "direct"}
+        want = {k for k in direct if k not in self.res.rres.closed and k not in self.res.rres.recs}
         got = {m.group(1) for x in self.res.fails for m in [re.match(r"9\. (\S+) ", x)] if m}
         self.assertEqual(got, want)
-        self.assertEqual(len(want), sum(1 for r in self.f.fx.addr.values() if r["via"] == "direct")
-                         - sum(1 for v in self.res.rres.closed.values() if v == "fact_direct_addr"))
+        self.assertEqual(len(want), len(direct)
+                         - sum(1 for v in self.res.rres.closed.values() if v == "fact_direct_addr")
+                         - sum(1 for k in direct if k in self.res.rres.recs and k not in self.res.rres.closed))
 
 
 class Complete(Base):
@@ -330,10 +333,11 @@ class Complete(Base):
         self.assertEqual(self.roll(self.complete), [])
 
     def test_the_real_state_still_fails_where_ghidra_must_change(self):
-        # unchanged Ghidra: the DAT_ addresses are not named (4), so the rows of their new names are
-        # stale (3), and the fix_off32_ closed facts are still there (6)
+        # the real Ghidra: the DAT_ addresses are not named (4), so the rows of their new names are
+        # stale (3), and the fix_off32_ closed facts fail while they are not yet deleted (6)
         fails = self.roll(self.complete, self.f)
-        self.assertEqual({x.split(".")[0] for x in fails}, {"3", "4", "6"})
+        left = {"6"} if any(D.fixup_closed(r) for r in self.f.df["labels"]) else set()
+        self.assertEqual({x.split(".")[0] for x in fails}, {"3", "4"} | left)
         self.assertTrue(all("test_named_" in x for x in fails if x.startswith("3.")))
 
 
@@ -594,10 +598,13 @@ class OverlapAndMissing(Base):
 
     def test_missing_classification_record(self):
         rec = self.copy_records("classify_missing")
-        p = next((rec / "classify").glob("*.tsv"))
+        # a direct-address key that is not a closed fact, and the classification file recording it
+        open_direct = {k for k, r in self.f.fx.addr.items() if k.startswith("M:") and r["via"] == "direct"
+                       and k not in self.res.rres.closed}
+        p = next(q for q in sorted((rec / "classify").glob("*.tsv"))
+                 if any(l.split("\t")[0] in open_direct for l in q.read_text(encoding="utf-8").split("\n")[1:]))
         lines = p.read_text(encoding="utf-8").split("\n")
-        gone = next(l for l in lines[1:] if l.split("\t")[0] in
-                    {m.group(1) for x in self.res.fails for m in [re.match(r"9\. (\S+) ", x)] if m})
+        gone = next(l for l in lines[1:] if l.split("\t")[0] in open_direct)
         p.write_text("\n".join(l for l in lines if l != gone), encoding="utf-8", newline="\n")
         self.only(self.roll(rec), "9", gone.split("\t")[0])
 
@@ -612,6 +619,86 @@ class OverlapAndMissing(Base):
         self.assertEqual({x.split(".")[0] for x in fails}, {"7", "9"}, fails[:5])
         self.assertTrue(any(x.startswith(f"9. {k} ") for x in fails))
         self.assertTrue(any(f"cross:{k}" in x for x in fails))
+
+
+class Review(Base):
+    def test_review_lines(self):
+        for name, new, needle in (
+                ("no_review", "", "third and fourth lines"),
+                ("script_reviewer", "審核者：script\n審核結果：通過\n", "a script is never a reviewer"),
+                ("judge_reviews", "審核者：test\n審核結果：通過\n", "is the judge"),
+                ("not_passed", "審核者：test-review\n審核結果：退回\n", "not 通過"),
+                ("swapped", "審核結果：通過\n審核者：test-review\n", "third and fourth lines")):
+            with self.subTest(name):
+                rec = self.copy_records(name)
+                self.edit_unowned(rec, lambda t: t.replace(REVIEW, new, 1))
+                self.only(self.roll(rec), "2", needle)
+                # a design still being written is checked without its review
+                self.assertEqual(D.data_rollcall(self.sim, rec, self.src_ids, self.headers, reviewed=False).fails, [])
+
+
+class Claims(Base):
+    """Check 10: the '## 紀錄對應' rows."""
+
+    def keys_of(self, cls: str, n: int) -> list[str]:
+        return sorted(k for k, r in self.res.rres.recs.items() if r["class"] == cls)[:n]
+
+    def claim(self, rec: Path, rows: list[tuple[str, str, str]], name: str = "test_obj.md") -> None:
+        self.add_rows(rec, [], name, CLAIMS + "".join(f"| {k} | {s} | {n} |\n" for k, s, n in rows))
+
+    def ident(self) -> str:
+        return "runtime_char"
+
+    def test_claims_pass_and_are_counted(self):
+        rec = self.copy_records("claims_ok")
+        k1, k2 = self.keys_of("named_const", 2)
+        k3 = self.keys_of("struct_field", 1)[0]
+        self.claim(rec, [(k1, "sizeof(runtime_char)", ""), (k2, "0x13", "kept literal"),
+                         (k3, "offsetof(runtime_char, team)", ""), (self.keys_of("local_var", 1)[0], "-", "a local")])
+        res = D.data_rollcall(self.sim, rec, self.src_ids, self.headers)
+        self.assertEqual(res.fails, [])
+        self.assertEqual(sorted(res.claims), sorted([k1, k2, k3]))
+        self.assertEqual(res.vocab_claimed, 3)
+
+    def test_claim_errors(self):
+        k = self.keys_of("named_const", 1)[0]
+        for name, rows, needle in (
+                ("unknown_key", [("I:00000000:0", "x", "")], "not the key of a classification record"),
+                ("empty_src", [(k, "", "")], "has no src/ writing"),
+                ("release_no_note", [(k, "-", "")], "without saying which object"),
+                ("backtick", [(k, "`runtime_char`", "")], "holds a backtick"),
+                ("unknown_ident", [(k, "NO_SUCH_NAME_XYZ", "")], "NO_SUCH_NAME_XYZ not in the headers"),
+                ("twice_in_file", [(k, "0x1", ""), (k, "0x1", "")], "already listed on line")):
+            with self.subTest(name):
+                rec = self.copy_records(name)
+                self.claim(rec, rows)
+                self.only(self.roll(rec), "10", needle)
+
+    def test_claimed_by_two_records(self):
+        rec = self.copy_records("claims_twice")
+        k = self.keys_of("named_const", 1)[0]
+        self.claim(rec, [(k, "0x1", "")], "a.md")
+        self.claim(rec, [(k, "0x1", "")], "b.md")
+        self.only(self.roll(rec), "10", "is also claimed by data/a.md")
+        # a release does not claim
+        self.claim(rec, [(k, "-", "owned by a")], "b.md")
+        self.assertEqual(self.roll(rec), [])
+
+    def test_wrong_columns(self):
+        rec = self.copy_records("claims_columns")
+        self.add_rows(rec, [], extra=CLAIMS.replace("| key |", "| 鍵 |"))
+        self.only(self.roll(rec), "10", "must hold a table")
+
+    def test_complete_lists_every_unclaimed_vocabulary_key(self):
+        rec = self.copy_records("claims_complete")
+        k = self.keys_of("struct_field", 1)[0]
+        self.claim(rec, [(k, "0x1", "")])
+        fails = D.data_rollcall(self.sim, rec, self.src_ids, self.headers, complete=True).fails
+        self.assertTrue(all(x.startswith("10. ") for x in fails), fails[:3])
+        got = {x.split(" ")[1] for x in fails}
+        want = {kk for kk, r in self.res.rres.recs.items() if r["class"] in D.VOCAB_CLASSES} - {k}
+        self.assertEqual(got, want)
+        self.assertEqual(len(fails), len(want))
 
 
 class Guards(unittest.TestCase):
