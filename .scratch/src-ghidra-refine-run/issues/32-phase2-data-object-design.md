@@ -48,6 +48,12 @@ Blocked by: 31
   - 試跑 3 個單位全部 commit：`runtime_char`（bc79f2c7，eqcheck PASS[RELOC]）、`data_fd2_battle_spell_bit_mask_lookup_table`（cabf1299，PASS[RELOC]，第 325 則：表改為外部連結並宣告在 `spell.h`，除數 8 保留字面）、`consts_bgm_track`（9934f909，identical）。三個都在第一輪審核通過。第 223～225、267、280、283、284、314、339、370 則已在 `runtime_char` 紀錄中下結論；+0x3C 是經驗值、+0x4E 是迴避。
   - 試跑量測：9 個 agent、約 43 分鐘；workflow 回報子 agent 合計約 160 萬 token。輸出 token：`runtime_char` 設計 27 萬、審核 4.2 萬、套用 11.3 萬；位元遮罩表合計約 4 萬；樂曲編號合計約 8.1 萬。套用排單一佇列，每個單位至少建置兩次加點名與快照，是全面開跑時的瓶頸。
   - 全面開跑前要做：排出完整的單位清單；把第 32 張其餘 82 則後續事項分派到單位；試跑回報要建單位的事項：(1) `runtime_char` 退回的 104 筆需要的常數群組：角色編號（含 0x20～0x43 轉職形態）、種族、職業、FDTXT 文字頁基底、經驗與等級規則、狀態效果規則、轉職資料、道具使用效果代碼、必殺技傷害倍率、目標候選緩衝區大小 100、HP 條幾何、FIGANI 資源編號、第 16 章 hp_max 門檻、傳送術 MP 消耗（位址見各列的說明）；(2) `data_fd2_shared_menu_party_roster_buffer_ptr`（0x53BF7）與 `data_fd2_dialog_current_speaker_char_ptr`（0x53C1B）的解參考都是 `runtime_char` 版面，所在單位要依 asm 決定是否改成 `runtime_char *`；(3) 0x53A55 指向的格事件表每筆 3 byte、格式與 `runtime_char.drop` 相同（0x13CC5～0x13CD6、0x13A7F～0x13A83），設計時考慮共用 `drop_record`。
+- 工具 review 已完成並修正（Standards 與 Spec 兩軸，修正後再由獨立 reviewer 檢查一次）。決定與結論：
+  - Ghidra 經 MCP 的修改沒有 undo 可用，`close_program` 會跳出擋住 GUI 的對話框，所以 Ghidra 無法自動還原。套用者放棄時逐項改回，`apply.py begin`／`reset` 以快照加上 reference／equate 指紋（`GhidraState.java`，快照不含這兩者）驗證 Ghidra 等於 HEAD；不等時 workflow 停下，交編排者處理。
+  - 驗收條件「125 個 `uint32` 全域」以資料點名檢查 11 點名。封閉清單是第 2 階段工具之前（`1c1b8713`）`src/*.c` 中檔案範圍的 `uint32` 物件，共 118 個（另 2 個是 AIL 的 vendor 全域）。125 是規劃當時的數字；設計紀錄以「## 全域型別」表記錄每個全域的型別。
+  - 退回（`-`）的紀錄由編排者逐筆指派給應屬的單位，寫成 `.scratch/src-ghidra-refine-run/data_unit_keys/<單位>.tsv`；`consistency.py` 點名每筆最後由被指派的單位認領。
+  - 重大翻案與交出的事項寫在設計紀錄的「## 重大翻案」「## 交出的事項」兩節，不只放在 workflow 的回傳值；workflow 中斷時不會遺失。
+  - 套用遇到無法避免的程式碼或資料差異時，workflow 不放棄該單位，而是列在 `full_gate`，由編排者照一般改動過完整關卡。
 - review 與一致性檢查（使用者決定）：
   - 全面開跑前先以 code-review 檢查工具（`tools/data_design/` 與資料點名檢查 10，1c1b8713..2f7a7d1c），修正後才開跑；工具一旦有錯會擴散到全部單位。票完成時不再對整張票的 diff 做通用 code-review：逐單位已有讀 asm 的獨立審核與機械關卡，通用 review 無法重新判斷欄位意義。
   - 每批結束做一次跨單位一致性檢查，分兩層，避免單一 agent 讀全部紀錄：第一層由腳本抽出詞彙索引（名稱、值、enum、header、單位）並列出可疑項目（同名重複定義、同值不同名、退回 `-` 的紀錄沒被它指名的物件認領、命名格式不合規範），只產證據，其中「退回的紀錄被指名物件認領」是封閉的事實比對，做成點名檢查；第二層每個可疑群組派一個判斷者，只讀該組紀錄與 asm 裁決，需要改的回到該單位重看。每批只比對新增的詞彙與已 commit 的索引；收尾時最後一次檢查零待處理。

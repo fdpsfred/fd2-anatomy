@@ -63,6 +63,13 @@ CANDIDATE = dr.VOCAB_CLASSES + ("array_elem", "block_range", "local_array_elem",
 REC_COLS = ("key", "func", "class", "required", "target", "note", "basis", "why", "also")
 GH_COLS = ("kind", "addr", "label", "place", "detail")
 FIELD_COLS = ("offset", "count", "classes", "keys")
+KEYS_DIR = "data_unit_keys"
+KEY_COLS = ("key", "from", "note")
+UNCOVERED_REC_COLS = ("key", "func", "class", "target", "subject")
+UNCOVERED_GH_COLS = ("kind", "addr", "label", "place", "detail")
+REVIEW_PASSED = re.compile(r"^審核結果：通過\s*$", re.M)
+OPEN_ITEMS = "open_items.tsv"
+OPEN_COLS = ("kind", "addr", "label")
 
 
 def read_units(path: Path) -> list[dict]:
@@ -77,10 +84,48 @@ def read_units(path: Path) -> list[dict]:
         seen.add(u)
         seeds = [s for s in r["seeds"].split(",") if s]
         for s in seeds:
-            if not SEED.match(s):
+            m = SEED.match(s)
+            if not m:
                 raise SystemExit(f"{path}: unit {u}: bad seed {s!r}")
-        fu = [int(x) for x in r["followups"].split(",") if x]
+            if m.group(3) and int(m.group(3), 16) >= int(m.group(4), 16):
+                raise SystemExit(f"{path}: unit {u}: empty range {s!r} (the end is exclusive)")
+        fu = []
+        for x in r["followups"].split(","):
+            if x:
+                if not x.isdigit():
+                    raise SystemExit(f"{path}: unit {u}: follow-up {x!r} is not a number")
+                fu.append(int(x))
         out.append({"n": len(out) + 1, "unit": u, "seeds": seeds, "followups": fu, "note": r["note"]})
+    return out
+
+
+def read_key_lists(units_file: Path, units: list[dict], recs: dict[str, dict]) -> dict[str, dict[str, str]]:
+    """unit -> {key: where it came from}: the orchestrator's key lists data_unit_keys/<unit>.tsv
+    next to the unit list (columns key from note: a key released by a committed record, or one a
+    follow-up names, assigned to this unit). A list for no unit, an unknown key or a key in two
+    lists stops the plan."""
+    d = units_file.parent / KEYS_DIR
+    names = {u["unit"] for u in units}
+    out: dict[str, dict[str, str]] = {}
+    owner: dict[str, str] = {}
+    for p in sorted(d.glob("*.tsv")) if d.is_dir() else []:
+        u = p.stem
+        if u not in names:
+            raise SystemExit(f"{p}: {u} is not a unit of {units_file}")
+        head, rows = R.read_tsv_exact(p)
+        if tuple(head) != KEY_COLS:
+            raise SystemExit(f"{p}: columns {head}, not {list(KEY_COLS)}")
+        out[u] = {}
+        for r in rows:
+            k = r["key"]
+            if k not in recs:
+                raise SystemExit(f"{p}: {k} is not the key of a classification record")
+            if k in owner:
+                raise SystemExit(f"{p}: {k} is also listed for {owner[k]}")
+            if not r["from"]:
+                raise SystemExit(f"{p}: {k} has no 'from'")
+            owner[k] = u
+            out[u][k] = r["from"]
     return out
 
 
@@ -132,41 +177,47 @@ def ranges_of(u: dict) -> list[tuple[int, int]]:
     return out
 
 
-def ghidra_rows(f: dr.Facts, res: dr.Result, u: dict, keys: set[str]) -> list[dict]:
-    rs = ranges_of(u)
-
-    def inside(a: str) -> bool:
-        if "::" in a:
-            return False
-        v = int(a, 16)
-        return any(lo <= v < hi for lo, hi in rs)
-    rows = []
+def ghidra_items(res: dr.Result) -> list[dict]:
+    """Every Ghidra item of the data roll-call but the fix_off32_ closed facts, as ghidra.tsv rows,
+    with where it lies: 'at' (an address in the default space, None in an overlay) and 'key' (the
+    classification key of a defect that is not a mid-item label)."""
+    out = []
     for d in res.dests:
-        if d["destination"] == "closed fact fix_off32_" or not inside(d["addr"]):
+        if d["destination"] == "closed fact fix_off32_":
             continue
-        rows.append({"kind": d["kind"], "addr": d["addr"], "label": d["label"], "place": d["place"],
-                     "detail": f"destination now: {d['destination']}"})
+        out.append({"kind": d["kind"], "addr": d["addr"], "label": d["label"], "place": d["place"],
+                    "detail": f"destination now: {d['destination']}", "_open": d["destination"] == "none",
+                    "_at": None if "::" in d["addr"] else int(d["addr"], 16), "_key": None})
     for d in res.defects:
-        k = d["defect"].split(":", 1)[1]
-        mid = d["defect"].startswith("mid:")
-        if (not mid and k in keys) or (mid and inside(d["defect"].split(":")[1])):
-            rows.append({"kind": "defect", "addr": "", "label": d["defect"], "place": d["func"], "detail": d["detail"]})
-    return rows
+        m = dr.DEFECT.match(d["defect"])
+        if not m:
+            raise SystemExit(f"defect {d['defect']!r} has no known form")
+        at = m.group(3)                                # a mid-item label: [overlay::]address
+        out.append({"kind": "defect", "addr": "", "label": d["defect"], "place": d["func"], "detail": d["detail"],
+                    "_open": not d["exception"], "_at": None if at is None or "::" in at else int(at, 16),
+                    "_key": m.group(2)})
+    return out
+
+
+def ghidra_rows(items: list[dict], u: dict, keys: set[str]) -> list[dict]:
+    """The items in the unit's ranges, and the defects on its candidate keys."""
+    rs = ranges_of(u)
+    return [x for x in items
+            if (x["_at"] is not None and any(lo <= x["_at"] < hi for lo, hi in rs)) or (x["_key"] in keys)]
 
 
 def struct_fields(recs: dict[str, dict], keys: list[str], types: list[str]) -> list[dict]:
     rows = []
     for t in types:
-        pat = re.compile(r"`?" + re.escape(t) + r"`?[^+\n]{0,12}\+\s*0x([0-9A-Fa-f]+)")
+        pat = re.compile(r"(?<![\w])`?" + re.escape(t) + r"\b`?[^+\n]{0,12}\+\s*0x([0-9A-Fa-f]+)")
         agg = collections.defaultdict(lambda: {"count": 0, "classes": collections.Counter(), "keys": []})
         for k in keys:
-            for m in pat.finditer(recs[k]["target"]):
-                a = agg[int(m.group(1), 16)]
+            for off in sorted({int(m.group(1), 16) for m in pat.finditer(recs[k]["target"])}):
+                a = agg[off]
                 a["count"] += 1
                 a["classes"][recs[k]["class"]] += 1
                 if len(a["keys"]) < 8:
                     a["keys"].append(k)
-                break
         for off in sorted(agg):
             a = agg[off]
             rows.append({"offset": f"{t}+0x{off:02x}", "count": str(a["count"]),
@@ -187,19 +238,26 @@ def plan(units_file: Path, out: Path, only: list[str] | None = None) -> dict:
     if stray:
         raise SystemExit(f"committed units that are not in {units_file}: {stray}")
     shutil.rmtree(out, ignore_errors=True)
-    f = dr.load(out / "facts", dr.collect_fresh(out / "facts"))
-    res = dr.data_rollcall(f, dr.RECORDS, reviewed=False)
+    f = U.facts_for(out / "facts")
+    # the committed records only (as unit.py checks): half-written designs of other units take no part
+    res = dr.data_rollcall(f, U.records_copy("_plan", out), reviewed=False)
+    dr.write_all(res, f, out / "facts")               # the data evidence the judges read (facts/data_evidence/)
     recs = res.rres.recs
+    key_lists = read_key_lists(units_file, units, recs)
     fu_rows = {int(r["n"]): r for r in R.universe.read_tsv(FOLLOWUPS)}
     mine = {n for n, r in fu_rows.items() if "32" in r["tickets"].split(",")}
     assigned = set()
     found = {}
     for u in units:
         found[u["unit"]] = candidates(f, recs, u)
+        for k, src in key_lists.get(u["unit"], {}).items():
+            found[u["unit"]][k].add(f"keys:{src}")
     listed = collections.defaultdict(list)
     for name, c in found.items():
         for k in c:
             listed[k].append(name)
+    items = ghidra_items(res)
+    covered_items = set()
     for u in units:
         d = out / "units" / u["unit"]
         d.mkdir(parents=True)
@@ -211,7 +269,9 @@ def plan(units_file: Path, out: Path, only: list[str] | None = None) -> dict:
                  "why": ",".join(sorted(c[k])), "also": ",".join(x for x in listed[k] if x != u["unit"])}
                 for k in keys]
         R.write_tsv(rows, REC_COLS, d / "records.tsv")
-        R.write_tsv(ghidra_rows(f, res, u, set(keys)), GH_COLS, d / "ghidra.tsv")
+        gh = ghidra_rows(items, u, set(keys))
+        covered_items.update(id(x) for x in gh)
+        R.write_tsv(gh, GH_COLS, d / "ghidra.tsv")
         types = [s.split(":", 1)[1] for s in u["seeds"] if s.startswith("struct:")]
         if types:
             R.write_tsv(struct_fields(recs, keys, types), FIELD_COLS, d / "fields.tsv")
@@ -224,17 +284,45 @@ def plan(units_file: Path, out: Path, only: list[str] | None = None) -> dict:
         R.write_tsv([{"n": str(n), "text": fu_rows[n]["text"]} for n in u["followups"]], ("n", "text"),
                     d / "followups.tsv")
         u["counts"] = {"records": len(rows), "required": sum(1 for r in rows if r["required"] == "yes"),
-                       "ghidra": sum(1 for _ in R.universe.read_tsv(d / "ghidra.tsv")),
-                       "followups": len(u["followups"])}
+                       "ghidra": len(gh), "followups": len(u["followups"])}
+        u["stage"] = stage_of(u["unit"])
     unassigned = sorted(mine - assigned)
+    # what no unit covers yet: the orchestrator gives each a unit (or a key list)
+    unc_rec = [{"key": k, "func": r["_func"], "class": r["class"], "target": r["target"],
+                "subject": f.fx.imm.get(k, {}).get("subject", "")}
+               for k, r in sorted(recs.items(), key=lambda kv: (kv[1]["_func"], kv[0]))
+               if r["class"] in dr.VOCAB_CLASSES and k not in res.claims and k not in listed]
+    R.write_tsv(unc_rec, UNCOVERED_REC_COLS, out / "uncovered_records.tsv")
+    unc_gh = [x for x in items if x["_open"] and id(x) not in covered_items]
+    R.write_tsv(unc_gh, UNCOVERED_GH_COLS, out / "uncovered_ghidra.tsv")
+    # every item without a place now: unit.py's final check fails on any other (an apply made it)
+    R.write_tsv([x for x in items if x["_open"]], OPEN_COLS, out / OPEN_ITEMS)
+    names = {s.split(":", 1)[1] for u in units for s in u["seeds"] if s.startswith("name:")}
+    spans = [r for u in units for r in ranges_of(u)]
+    typed = set(res.gtypes)
+    unc_g = [{"name": n, "addr": a} for n, a in dr.uint32_base()
+             if a not in typed and n not in names and not any(lo <= int(a, 16) < hi for lo, hi in spans)]
+    R.write_tsv(unc_g, ("name", "addr"), out / "uncovered_uint32.tsv")
     pick = [u for u in units if not only or u["unit"] in only]
     data = {"total": len(units), "dir": (out / "units").relative_to(REPO).as_posix(), "done": done,
-            "units": [{k: u[k] for k in ("n", "unit", "seeds", "counts", "note")} for u in pick]}
+            "done_commits": U.committed(),
+            "units": [{k: u[k] for k in ("n", "unit", "seeds", "counts", "note", "stage")} for u in pick]}
     js = ("export const meta = { name: 'data-design-plan', description: "
           "'Units of the stage-2 data-object design (written by tools/data_design/plan.py)' }\n"
           f"return {json.dumps(data, ensure_ascii=False)}\n")
     (out / "units.wf.js").write_text(js, encoding="utf-8", newline="\n")
-    return {**data, "unassigned_followups": unassigned, "units_all": units}
+    return {**data, "unassigned_followups": unassigned, "units_all": units,
+            "uncovered": {"records": len(unc_rec), "ghidra": len(unc_gh), "uint32": len(unc_g)}}
+
+
+def stage_of(unit: str) -> str:
+    """Where the unit's record in the working tree stands: reviewed (it carries '審核結果：通過'; the
+    workflow sends it straight to the applier), started (a designer wrote part of it; the next one
+    continues it) or new."""
+    p = dr.RECORDS / "data" / f"{unit}.md"
+    if not p.is_file():
+        return "new"
+    return "reviewed" if REVIEW_PASSED.search(p.read_text(encoding="utf-8")) else "started"
 
 
 def main(argv: list[str]) -> int:
@@ -252,6 +340,9 @@ def main(argv: list[str]) -> int:
     if d["unassigned_followups"]:
         print(f"follow-ups of ticket 32 no unit lists ({len(d['unassigned_followups'])}): "
               + ",".join(map(str, d["unassigned_followups"])))
+    c = d["uncovered"]
+    print(f"not covered by any unit: required records {c['records']} (uncovered_records.tsv), "
+          f"open Ghidra items {c['ghidra']} (uncovered_ghidra.tsv), uint32 globals {c['uint32']} (uncovered_uint32.tsv)")
     print(f"wrote {(a.out.resolve() / 'units.wf.js')}")
     return 0
 

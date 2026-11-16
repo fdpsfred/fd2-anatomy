@@ -41,7 +41,12 @@ Checks:
  10. the record claims of the data records ('## 紀錄對應'): each row names a classification key and
      gives the src/ writing of the key (its identifiers in the headers of src/) or releases it
      ('-', saying which object owns it); a key is claimed by one data record at most; with
-     --complete every key of the vocabulary classes is claimed.
+     --complete every key of the vocabulary classes is claimed;
+ 11. the global types of the data records ('## 全域型別'): each row gives a global's address, its
+     src/ name, its C type and the asm basis; an address is typed once over all records; for a
+     reviewed record the name is in the code of src/ and is a label of Ghidra at that address; with
+     --complete every file-scope uint32 object that src/*.c defined at UINT32_BASE is typed (the
+     closed list; its address is the label of that name in that commit's Ghidra snapshot).
 
 A data record is reviewed: the lines '審核者：<reviewer>' (not the judge, not "script") and
 '審核結果：通過' follow the judge (reviewed=False skips this while a design is being written).
@@ -53,6 +58,7 @@ import bisect
 import collections
 import re
 import shutil
+import subprocess
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -72,6 +78,12 @@ TABLE_HEAD = "Ghidra 標籤"
 TABLE_COLS = ("位址", "標籤", "處置", "src/ 寫法", "依據")
 CLAIM_HEAD = "紀錄對應"
 CLAIM_COLS = ("key", "src/ 寫法", "說明")
+GTYPE_HEAD = "全域型別"
+GTYPE_COLS = ("位址", "全域", "型別", "依據")
+# check 11's closed list: the file-scope uint32 objects that src/*.c defined at this commit, the
+# last before the stage-2 tools (ticket 32); planning ticket 08 asked for each of them to be decided
+UINT32_BASE = "1c1b8713"
+UINT32_DEF = re.compile(r"^(?:(?:static|const|volatile)\s+)*uint32\s+([A-Za-z_]\w*)\s*(?:\[[^\]]*\])?\s*[;=]", re.M)
 RELEASE = "-"                       # the src/ cell of a key the object does not own
 # the classes whose every key must be claimed by a data object (--complete): their targets name
 # vocabulary that the transcription of stage 2 rewrites into the src/ writing of the claim
@@ -250,6 +262,71 @@ def read_claims(rec_dir: Path, fails: list[str]) -> list[Claim]:
     return out
 
 
+def uint32_base(repo: Path = REPO, rev: str = UINT32_BASE) -> list[tuple[str, str]]:
+    """Check 11's closed list: (name, address) of every file-scope uint32 object src/*.c defined at
+    rev, the address being the label of that name in rev's Ghidra snapshot (labels.txt, default
+    space); '' when rev's snapshot has no such label."""
+    def git(*a: str) -> str:
+        r = subprocess.run(["git", "-C", str(repo), *a], capture_output=True, text=True, encoding="utf-8")
+        if r.returncode:
+            raise RuntimeError(f"git {' '.join(a)}: {r.stderr.strip()}")
+        return r.stdout
+    names = []
+    for path in git("ls-tree", "-r", "--name-only", rev, "src").split():
+        if path.endswith(".c"):
+            t = git("show", f"{rev}:{path}")
+            t = re.sub(r"/\*.*?\*/", " ", t, flags=re.S)
+            t = re.sub(r"//[^\n]*", " ", t)
+            names.extend(UINT32_DEF.findall(t))
+    where = {}
+    for ln in git("show", f"{rev}:ghidra_snapshot/labels.txt").split("\n"):
+        cells = [c.strip() for c in ln.split("|")]
+        if ln.startswith("#") or len(cells) < 5 or "::" in cells[0]:
+            continue
+        where.setdefault(cells[4].split("::")[-1], cells[0])
+    return sorted(((n, where.get(n, "")) for n in set(names)), key=lambda x: (x[1], x[0]))
+
+
+def check_global_types(rec_dir: Path, fx: rollcall.Facts, blocks, labels: list[dict], src_ids: set[str],
+                       reviewed: bool, complete: bool, repo: Path, fails: list[str]) -> dict[str, str]:
+    """Check 11. The '## 全域型別' rows of the data records: the type a judge decided for a global
+    (address, src/ name, C type, asm basis). Returns address -> the record row holding it."""
+    out: dict[str, str] = {}
+    d = rec_dir / "data"
+    files = sorted(p for p in d.glob("*.md") if p.is_file() and p.name != "_index.md") if d.is_dir() else []
+    names_at = collections.defaultdict(set)
+    for r in labels:
+        names_at[r["addr"]].add(r["name"])
+    for p in files:
+        lines = [(n, l.rstrip("\r")) for n, l in enumerate(p.read_text(encoding="utf-8").split("\n"), 1)]
+        table = table_rows(lines, GTYPE_HEAD, GTYPE_COLS, f"11. data/{p.name}", fails)
+        for n, (addr, name, ctype, basis) in table or []:
+            where = f"11. data/{p.name} line {n}"
+            if not re.fullmatch(r"[0-9a-f]{8}", addr):
+                fails.append(f"{where}: address {addr!r} is not 8 lowercase hex digits")
+                continue
+            if not re.fullmatch(r"[A-Za-z_]\w*", name) or not ctype:
+                fails.append(f"{where}: needs the global's src/ name and its C type")
+                continue
+            fails.extend(f"{where}: {e}" for e in basis_errors(basis, fx, blocks))
+            if addr in out:
+                fails.append(f"{where}: the global at {addr} is already typed in {out[addr]}")
+                continue
+            out[addr] = f"data/{p.name} line {n}"
+            if reviewed:
+                if name not in src_ids:
+                    fails.append(f"{where}: {name} not in the code of src/")
+                if name not in names_at.get(addr, set()):
+                    fails.append(f"{where}: Ghidra has no label {name} at {addr} (labels {sorted(names_at.get(addr, []))})")
+    if complete:
+        for name, addr in uint32_base(repo):
+            if not addr:
+                fails.append(f"11. uint32 global {name} of {UINT32_BASE}: no label of that name in its Ghidra snapshot")
+            elif addr not in out:
+                fails.append(f"11. uint32 global {name} at {addr} (of {UINT32_BASE}): its type is decided in no data record")
+    return out
+
+
 def read_data_records(rec_dir: Path, fx: rollcall.Facts, blocks, fails: list[str],
                       reviewed: bool = True) -> list[Row]:
     rows: list[Row] = []
@@ -343,6 +420,7 @@ class Result:
     claims: dict = field(default_factory=dict)
     vocab: int = 0
     vocab_claimed: int = 0
+    gtypes: dict = field(default_factory=dict)
     fails: list[str] = field(default_factory=list)
     lines: list[str] = field(default_factory=list)
 
@@ -429,9 +507,11 @@ def check_claims(claims: list[Claim], recs: dict[str, dict], headers: set[str], 
 
 def data_rollcall(f: Facts, rec_dir: Path, src_ids: set[str] | None = None,
                   headers: set[str] | None = None, complete: bool = False,
-                  reviewed: bool = True) -> Result:
-    """complete: check 10 requires every key of the vocabulary classes to be claimed; reviewed:
-    every data record carries its review (False while designs are being written)."""
+                  reviewed: bool = True, repo: Path = REPO) -> Result:
+    """complete: check 10 requires every key of the vocabulary classes to be claimed and check 11
+    every uint32 global of the closed list to be typed; reviewed: every data record carries its
+    review and its typed globals are applied (False while designs are being written); repo: the
+    git repository holding check 11's base commit."""
     res = Result()
     fails = res.fails
     fx, df = f.fx, f.df
@@ -565,6 +645,9 @@ def data_rollcall(f: Facts, rec_dir: Path, src_ids: set[str] | None = None,
     res.vocab = sum(1 for r in rres.recs.values() if r["class"] in VOCAB_CLASSES)
     res.vocab_claimed = sum(1 for k, r in rres.recs.items() if r["class"] in VOCAB_CLASSES and k in res.claims)
 
+    # 11: global types
+    res.gtypes = check_global_types(rec_dir, fx, blocks, df["labels"], src_ids, reviewed, complete, repo, fails)
+
     report(res, f, rec_dir)
     return res
 
@@ -595,6 +678,7 @@ def report(res: Result, f: Facts, rec_dir: Path) -> None:
         f"{sum(1 for o in ov if o['named'])}")
     out(f"claimed classification records {len(res.claims)}; vocabulary-class records {res.vocab}, "
         f"claimed {res.vocab_claimed}")
+    out(f"globals with a decided type {len(res.gtypes)}")
     out()
     by = collections.Counter(x.split(".")[0] for x in res.fails)
     out(f"failures {len(res.fails)}" + (" (by check: " + ", ".join(f"{k} {v}" for k, v in sorted(by.items(), key=lambda kv: int(kv[0]))) + "; all in failures.txt)" if res.fails else ""))
@@ -624,7 +708,8 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--records", type=Path, default=RECORDS, help="records directory (default rebuild_info/records)")
     ap.add_argument("--out", type=Path, default=WORK, help="output directory inside workspace/ (emptied first)")
     ap.add_argument("--complete", action="store_true",
-                    help="check 10: every key of the vocabulary classes is claimed by a data record")
+                    help="check 10: every key of the vocabulary classes is claimed by a data record; "
+                         "check 11: every uint32 global of the closed list is typed")
     a = ap.parse_args(argv)
     out = de.inside_workspace(a.out)
     f = load(out, collect_fresh(out))

@@ -151,6 +151,8 @@ UTF-8、tab 分隔，第一行是欄名 `key class target basis judge note range
 
 - 設計：struct、陣列或一組常數的版面與名稱，以及裁決的欄位爭議與依據；
 - 型別、長度、邊界與 asm 依據；
+- `## 重大翻案` 一節：推翻既有說法（知識庫、src/ 註解、第 1 階段紀錄）的結論，每項一句白話與 asm 位址；沒有就寫「無」。編排者每批結束時讀它，給使用者摘要；
+- `## 交出的事項` 一節：要交給其他票或其他資料物件的發現，每項寫位置與 asm 位址；沒有就寫「無」。編排者每批結束時把每項分派到議題或資料物件；
 - 套用：設計落實到 src/ 與 Ghidra 的每一項修改；
 - `## Ghidra 標籤` 一節：屬於它的每個標籤、沒有名稱的位址與沒有 fixup 支持的引用各一列，點名逐列檢查（`tools/data_rollcall/`）：
 
@@ -201,7 +203,26 @@ UTF-8、tab 分隔，第一行是欄名 `key class target basis judge note range
 | `src/ 寫法` | 不加反引號的 src/ 寫法（欄位、`offsetof`、常數名，或決定保留字面時的字面值）；其中的識別字必須存在於 src/ 的 header。寫 `-` 表示這筆不屬於本物件（例如派工時列為候選、判斷者確認屬於別的物件），不算認領 |
 | `說明` | 補充；`src/ 寫法` 是 `-` 時必填，寫它屬於哪個物件與理由 |
 
-一筆紀錄最多被一個資料物件認領。類別是 `named_const`、`struct_field`、`field_selector`、`field_offset`、`global` 的紀錄，`target` 寫的都是詞彙，詞彙設計結束時每一筆都必須被認領（`data_rollcall.py --complete`）；其他類別在設計改了它 `target` 引用的名稱時才認領。
+退回（`-`）的紀錄由編排者依說明指派給某個資料物件（`tools/data_design/plan.py` 的 key 清單），最後必須被該物件認領（`tools/data_design/consistency.py` 點名）。一筆紀錄最多被一個資料物件認領。類別是 `named_const`、`struct_field`、`field_selector`、`field_offset`、`global` 的紀錄，`target` 寫的都是詞彙，詞彙設計結束時每一筆都必須被認領（`data_rollcall.py --complete`）；其他類別在設計改了它 `target` 引用的名稱時才認領。
+
+- `## 全域型別` 一節（資料物件有全域時）：判斷者為每個全域決定的型別，每個全域一列，點名逐列檢查（`tools/data_rollcall/` 檢查 11）：
+
+```
+## 全域型別
+
+| 位址 | 全域 | 型別 | 依據 |
+| --- | --- | --- | --- |
+| 00051a83 | data_fd2_battle_anim_phase | uint8 | 00012345, 00012350 |
+```
+
+| 欄 | 內容 |
+| --- | --- |
+| `位址` | 全域的位址，8 位小寫十六進位（預設空間） |
+| `全域` | 套用後的 src/ 名稱，也是 Ghidra 在該位址的標籤名 |
+| `型別` | 套用後的 C 型別（固定寬度整數與號性、指標指向的型別、陣列） |
+| `依據` | 決定寬度、號性或指向版面的 asm 位址 |
+
+同一個全域在全部紀錄中只寫一次。第 2 階段開始前 src/ 的每個 `uint32` 全域都必須寫在某份紀錄中（`data_rollcall.py --complete`）。
 
 資料物件的資料定義缺陷例外寫在 `exceptions/data_<資料物件>.md`（格式見下一節）。
 

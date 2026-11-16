@@ -15,16 +15,21 @@ commits what the judges wrote:
   its review and without requiring the identifiers of its src/ writings in the headers (applying the
   design adds them), while it is designed and reviewed; --stage final (the default) also requires the
   review, that every required candidate key of the unit (plan's records.tsv) is claimed or released
-  in the record, and that no failure remains on the unit's Ghidra rows (plan's ghidra.tsv: the
-  labels, unnamed addresses, unsupported references and defects in its ranges).
-- commit: the final check; then, under a lock shared by every agent of the workflow, save FD2.LE
-  (Ghidra MCP save_program), export the Ghidra snapshot into ghidra_snapshot/
-  (tools/ghidra_snapshot/), and commit the unit's record files, src/, tests/, ghidra_snapshot/ and
-  tools/src_refine/data/ with the trailer "Data-Object: <unit>".
-- done: the units already committed (their trailers in the history of HEAD).
+  in the record, and that no item of the unit's Ghidra rows (plan's ghidra.tsv: the labels, unnamed
+  addresses, unsupported references and defects in its ranges or on its keys) is still without a
+  place (the data roll-call's destinations and defects, not its messages).
+- commit: when the unit is already committed (a retried applier), prints its commit and commits
+  nothing (exit 0). Otherwise the final check; then, under a lock shared by every agent of the
+  workflow, save FD2.LE (Ghidra MCP save_program), export the Ghidra snapshot into
+  ghidra_snapshot/ (tools/ghidra_snapshot/), refuse when the snapshot holds an error bookmark, and
+  commit the unit's record files, src/, tests/, ghidra_snapshot/ and tools/src_refine/data/ with
+  the trailer "Data-Object: <unit>"; prints "committed <hash>".
+- done: the units already committed and their commits (the trailers in the history of HEAD).
 
-Ghidra with FD2.LE open, Ghidra MCP on 127.0.0.1:8089. Each check collects afresh (about a minute)
-into workspace/data_design/<unit>/, emptied first. Exit 1 when the check fails.
+Ghidra with FD2.LE open, Ghidra MCP on 127.0.0.1:8089. The facts of a check are collected under a
+lock shared by every check (one collection at a time, about a minute) and reused while Ghidra's
+state (GhidraState.java: the saved file, or the open program's modification number) is unchanged;
+each check copies them into workspace/data_design/<unit>/, emptied first. Exit 1 when the check fails.
 """
 from __future__ import annotations
 
@@ -57,6 +62,11 @@ TRAILER_LINE = re.compile(rf"^{TRAILER}: (\S+)\s*$", re.M)
 UNIT_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 COMMIT_PATHS = ("src", "tests", "ghidra_snapshot", "tools/src_refine/data")
 SNAPSHOT_SCRIPT = REPO / "tools" / "ghidra_snapshot" / "ExportGhidraSnapshot.java"
+STATE_SCRIPT = Path(__file__).resolve().parent / "GhidraState.java"
+STATE_LINE = re.compile(r"^state changed=(true|false) mod=(\d+) saved=(\d+) ident=(\d+-\d+)", re.M)
+DIGEST_LINE = re.compile(r"^digest ([0-9a-f]{64}) refs=(\d+) equates=(\d+)", re.M)
+STATE_FILE = WORK / "ghidra_state.txt"   # HEAD and the digest of Ghidra's references and equates there
+COLLECT_WAIT = 3600      # seconds a check waits for another check's collection
 ATTRIBUTION = classify_unit.ATTRIBUTION
 
 
@@ -94,21 +104,113 @@ def mentions(x: str, unit: str) -> bool:
     return f"data/{unit}.md" in x or f"exceptions/data_{unit}.md" in x
 
 
-def ghidra_fail(x: str, rows: list[dict]) -> bool:
+def ghidra_failing(res: "dr.Result", rows: list[dict]) -> list[str]:
+    """The unit's Ghidra rows (plan's ghidra.tsv) that still have no place: a label, unnamed address
+    or unsupported reference whose destination is none, or a defect without an exception. A row
+    whose item is gone (a deleted label or reference, a fixed defect) no longer fails."""
+    none = {(d["kind"], d["addr"], d["label"]) for d in res.dests if d["destination"] == "none"}
+    open_defects = {d["defect"] for d in res.defects if not d["exception"]}
+    out = []
     for r in rows:
-        if r["kind"] == "defect":
-            if f"defect {r['label']}:" in x or f"defect {r['label']} " in x:
-                return True
-        elif r["kind"] == "label":
-            if f"label {r['label']} at {r['addr']} " in x:
-                return True
-        elif r["kind"] == "dat":
-            if x.startswith(f"4. {r['label']}:"):
-                return True
-        elif r["kind"] == "ref":
-            if x.startswith(f"5. reference {r['label'][4:]} -> {r['addr']} "):
-                return True
-    return False
+        bad = r["label"] in open_defects if r["kind"] == "defect" else (r["kind"], r["addr"], r["label"]) in none
+        if bad:
+            out.append(f"{r['kind']} {r['label']}" + (f" at {r['addr']}" if r["addr"] else ""))
+    return out
+
+
+def new_open_items(res: "dr.Result", plan: Path) -> list[str]:
+    """The items without a place (a label, unnamed address or reference whose destination is none, a
+    defect without an exception) that plan.py's open_items.tsv does not list: a label renamed to a
+    name no record or src/ has, a reference added, a defect made. Units committed since the plan
+    gave their own items a place, so what is left is the current apply's."""
+    p = plan / "open_items.tsv"
+    if not p.is_file():
+        raise SystemExit(f"{p} is missing: run tools/data_design/plan.py")
+    base = {(r["kind"], r["addr"], r["label"]) for r in dr.rollcall.universe.read_tsv(p)}
+    now = [(d["kind"], d["addr"], d["label"]) for d in res.dests if d["destination"] == "none"]
+    now += [("defect", "", d["defect"]) for d in res.defects if not d["exception"]]
+    return [f"{k} {lab}" + (f" at {a}" if a else "") for k, a, lab in now if (k, a, lab) not in base]
+
+
+def ghidra_state(digest: bool = False) -> dict:
+    """GhidraState.java on the open FD2.LE: unsaved changes, modification number, the saved file's
+    time and the identity of the open program object; with digest, the SHA-256 of its references
+    and equates (what the text snapshot leaves out)."""
+    body = {"script_name": STATE_SCRIPT.as_posix()}
+    if digest:
+        body["args"] = "digest"
+    r = post("run_ghidra_script", body, timeout=600)
+    console = r.get("console_output", r.get("error", "")).replace("\r", "")
+    ran_on = re.search(r"^Program: (\S+)", console, re.M)
+    m = STATE_LINE.search(console)
+    if not r.get("success") or not m or not ran_on or ran_on.group(1) != dr.rollcall.universe.PROGRAM:
+        raise SystemExit(f"GhidraState.java did not report the state of {dr.rollcall.universe.PROGRAM}: {console[-800:]}")
+    out = {"changed": m.group(1) == "true", "mod": int(m.group(2)), "saved": int(m.group(3)), "ident": m.group(4)}
+    if digest:
+        d = DIGEST_LINE.search(console)
+        if not d:
+            raise SystemExit(f"GhidraState.java printed no digest: {console[-800:]}")
+        out.update(digest=d.group(1), refs=int(d.group(2)), equates=int(d.group(3)))
+    return out
+
+
+def head_commit(repo: Path = REPO) -> str:
+    return git("rev-parse", "HEAD", repo=repo).stdout.strip()
+
+
+def recorded_state(path: Path = None) -> tuple[str, str] | None:
+    """(HEAD, digest) last recorded: the digest of Ghidra's references and equates in the state that
+    commit describes (written by unit.py commit after it committed, and by apply.py begin after it
+    found Ghidra equal to HEAD's snapshot)."""
+    path = path or STATE_FILE
+    if not path.is_file():
+        return None
+    parts = path.read_text(encoding="utf-8").split()
+    return (parts[0], parts[1]) if len(parts) == 2 else None
+
+
+def record_state(head: str, digest: str, path: Path = None) -> None:
+    path = path or STATE_FILE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(f"{head} {digest}\n", encoding="utf-8")
+
+
+def state_key(s: dict) -> str:
+    """Equal keys mean equal analysis state: the saved file when nothing is unsaved, otherwise this
+    open program object at this modification number."""
+    return f"saved-{s['saved']}" if not s["changed"] else f"live-{s['ident']}-{s['mod']}"
+
+
+def facts_for(dst: Path, work: Path = WORK) -> "dr.Facts":
+    """The data roll-call facts of Ghidra's current state, copied into dst and loaded there (loading
+    writes evidence files next to the facts, so every check loads its own copy). The collection runs
+    under a lock shared by every check of the workflow (one collection at a time keeps Ghidra's heap
+    in bounds) and is reused while Ghidra's state key stays the same; a collection during which the
+    state changed is thrown away and repeated."""
+    cache = work / "facts_cache"
+    with classify_unit.commit_lock(work / "collect.lock", wait=COLLECT_WAIT):
+        key = state_key(ghidra_state())
+        meta = cache / "key.json"
+        c = None
+        if meta.is_file():
+            m = json.loads(meta.read_text(encoding="utf-8"))
+            if m.get("key") == key:
+                c = m["collected"]
+        tries = 0
+        while c is None:
+            tries += 1
+            if tries > 3:
+                raise SystemExit("Ghidra's state changed during three collections in a row; check again later")
+            shutil.rmtree(cache, ignore_errors=True)
+            got = dr.collect_fresh(cache / "facts")
+            after = state_key(ghidra_state())
+            if after == key:
+                c = got
+                meta.write_text(json.dumps({"key": key, "collected": c}, ensure_ascii=False), encoding="utf-8")
+            key = after
+        shutil.rmtree(dst, ignore_errors=True)
+        shutil.copytree(cache / "facts", dst)
+    return dr.load(dst, c)
 
 
 def cmd_check(unit: str, stage: str, plan: Path, work: Path = WORK, repo: Path = REPO,
@@ -126,7 +228,7 @@ def cmd_check(unit: str, stage: str, plan: Path, work: Path = WORK, repo: Path =
         print(f"FAIL no record data/{unit}.md")
         return 1, {}
     if f is None:
-        f = dr.load(d / "facts", dr.collect_fresh(d / "facts"))
+        f = facts_for(d / "facts", work)
     res = dr.data_rollcall(f, rec, reviewed=(stage == "final"))
     (d / "rollcall").mkdir(parents=True, exist_ok=True)
     (d / "rollcall" / "report.txt").write_text("\n".join(res.lines) + "\n", encoding="utf-8", newline="\n")
@@ -143,12 +245,15 @@ def cmd_check(unit: str, stage: str, plan: Path, work: Path = WORK, repo: Path =
             listed.add(c.key)
     cand = dr.rollcall.universe.read_tsv(pdir / "records.tsv")
     ghidra = dr.rollcall.universe.read_tsv(pdir / "ghidra.tsv")
+    still = ghidra_failing(res, ghidra)
     if stage == "final":
         for r in cand:
             if r["required"] == "yes" and r["key"] not in listed:
                 fails.append(f"candidate {r['key']} ({r['class']}, {r['func']}) is neither claimed nor released")
-        fails.extend(f"ghidra row still failing: {x}" for x in res.fails if ghidra_fail(x, ghidra))
-    left = sum(1 for x in res.fails if ghidra_fail(x, ghidra))
+        fails.extend(f"ghidra row still failing: {x}" for x in still)
+        fails.extend(f"Ghidra item without a place that was not there at planning (made by this apply?): {x}"
+                     for x in new_open_items(res, plan))
+    left = len(still)
     stats = {"claimed": len(mine), "listed": len(listed), "candidates": len(cand),
              "required": sum(1 for r in cand if r["required"] == "yes"), "ghidra_rows": len(ghidra),
              "ghidra_failing": left}
@@ -169,64 +274,112 @@ def post(path: str, body: dict, timeout: int = 1800) -> dict:
         return json.loads(r.read().decode("utf-8"))
 
 
+def export_snapshot(dst: Path) -> None:
+    """tools/ghidra_snapshot/ExportGhidraSnapshot.java of the open FD2.LE into dst."""
+    r = post("run_ghidra_script", {"script_name": SNAPSHOT_SCRIPT.as_posix(), "args": dst.as_posix()})
+    console = r.get("console_output", r.get("error", "")).replace("\r", "")
+    ran_on = re.search(r"^Program: (\S+)", console, re.M)
+    if (not r.get("success") or "SCRIPT COMPLETED SUCCESSFULLY" not in console or not ran_on
+            or ran_on.group(1) != dr.rollcall.universe.PROGRAM):
+        raise SystemExit(f"snapshot export failed: {console[-1500:]}")
+
+
+def error_bookmarks(snapshot: Path) -> list[str]:
+    """The error bookmarks (type Error) of a snapshot's bookmarks.txt."""
+    out = []
+    for ln in (snapshot / "bookmarks.txt").read_text(encoding="utf-8").split("\n"):
+        cells = [c.strip() for c in ln.split("|")]
+        if not ln.startswith("#") and len(cells) >= 3 and cells[1] == "Error":
+            out.append(ln)
+    return out
+
+
 def save_and_export(repo: Path = REPO) -> None:
     r = post("save_program", {})
     if not r.get("success"):
         raise SystemExit(f"save_program failed: {r}")
-    r = post("run_ghidra_script", {"script_name": SNAPSHOT_SCRIPT.as_posix(),
-                                   "args": (repo / "ghidra_snapshot").as_posix()})
-    console = r.get("console_output", r.get("error", "")).replace("\r", "")
-    if not r.get("success") or "SCRIPT COMPLETED SUCCESSFULLY" not in console:
-        raise SystemExit(f"snapshot export failed: {console[-1500:]}")
+    export_snapshot(repo / "ghidra_snapshot")
+    bad = error_bookmarks(repo / "ghidra_snapshot")
+    if bad:
+        raise SystemExit("error bookmarks in Ghidra (fix them and remove the bookmarks, then commit again):\n"
+                         + "\n".join(bad))
 
 
-def committed_units(repo: Path = REPO) -> list[str]:
+def committed(repo: Path = REPO) -> dict[str, str]:
+    """unit -> the short hash of the commit carrying its trailer, in history order (newest first)."""
     if git("rev-parse", "--verify", "-q", "HEAD", check=False, repo=repo).returncode:
-        return []
-    log = git("log", "--format=%B%x00", "HEAD", repo=repo).stdout
-    seen, out = set(), []
-    for body in log.split("\x00"):
+        return {}
+    log = git("log", "--format=%h%x01%B%x00", "HEAD", repo=repo).stdout
+    out: dict[str, str] = {}
+    for entry in log.split("\x00"):
+        if "\x01" not in entry:
+            continue
+        h, body = entry.split("\x01", 1)
         for u in TRAILER_LINE.findall(body):
-            if u not in seen:
-                seen.add(u)
-                out.append(u)
+            out.setdefault(u, h.strip())
     return out
 
 
+def committed_units(repo: Path = REPO) -> list[str]:
+    return list(committed(repo))
+
+
 def cmd_commit(unit: str, n: int, total: int, summary: str, plan: Path, work: Path = WORK,
-               repo: Path = REPO, export: bool = True, f: "dr.Facts | None" = None) -> int:
-    """export: save FD2.LE and export the snapshot (False in tests); f: as for cmd_check."""
+               repo: Path = REPO, export: bool = True, f: "dr.Facts | None" = None, redo: str = "") -> int:
+    """export: save FD2.LE, export the snapshot and record the state (False in tests); f: as for
+    cmd_check; redo: the unit's commit that a revision after a consistency judge's verdict starts
+    from (the unit is committed again; once its latest commit is another one, the revision is
+    committed and a retry reports it)."""
     if not summary.strip() or "\n" in summary:
         raise SystemExit("--summary must be one non-empty line")
     if not (1 <= n <= total):
         raise SystemExit(f"--n {n} outside 1..{total}")
+    done = committed(repo)
+    if redo and unit not in done:
+        raise SystemExit(f"--redo: {unit} is not committed yet")
+    if redo and not (done[unit].startswith(redo) or redo.startswith(done[unit])):
+        # a retried applier of a revision whose commit went through
+        print(f"{unit} was revised in {done[unit]} (after {redo})")
+        print(f"committed {done[unit]}: {unit} (earlier)")
+        return 0
+    if unit in done and not redo:
+        # a retried applier whose earlier commit went through: report it, commit nothing
+        print(f"{unit} is already committed in {done[unit]}")
+        print(f"committed {done[unit]}: {unit} (earlier)")
+        return 0
     rc, st = cmd_check(unit, "final", plan, work, repo, f)
     if rc:
         print("not committed: the check failed")
         return 1
     with classify_unit.commit_lock(work / "commit.lock"):
-        if unit in committed_units(repo):
-            print(f"{unit} is already committed")
+        if committed(repo).get(unit) != done.get(unit):
+            print(f"{unit} was committed while it was checked")
             return 1
         if export:
             save_and_export(repo)
         paths = [p.relative_to(repo).as_posix() for p in unit_files(repo / RECORDS_REL, unit) if p.is_file()]
         paths += [p for p in COMMIT_PATHS if (repo / p).exists()]
         git("add", "-A", "--", *paths, repo=repo)
-        msg = (f"rebuild_info/records: 第 2 階段資料物件設計 {n}/{total}——{unit}（認領 {st['claimed']} 筆紀錄、"
+        kind = "重看" if redo else f"{n}/{total}"
+        msg = (f"rebuild_info/records: 第 2 階段資料物件設計 {kind}——{unit}（認領 {st['claimed']} 筆紀錄、"
                f"Ghidra 項目 {st['ghidra_rows']} 個）：{summary.strip()}\n\n{TRAILER}: {unit}\n{ATTRIBUTION}\n")
         r = subprocess.run(["git", "-C", str(repo), "commit", "-q", "-F", "-", "--", *paths], input=msg,
                            capture_output=True, text=True, encoding="utf-8")
         if r.returncode:
             print(r.stdout + r.stderr)
+            if redo and "nothing" in (r.stdout + r.stderr):
+                print("not committed: the revision changed nothing")
             return 1
         head = git("rev-parse", "--short", "HEAD", repo=repo).stdout.strip()
         changed = git("show", "--name-only", "--format=", "HEAD", repo=repo).stdout.split()
         left = git("status", "--porcelain", "--", *paths, repo=repo).stdout.strip()
-    if left:
-        print(f"committed {head} but these paths still differ from HEAD:\n{left}")
-        return 1
+        if export:
+            # the references and equates of the state this commit describes (apply.py begin checks them)
+            record_state(head_commit(repo), ghidra_state(digest=True)["digest"])
     print(f"committed {head}: {unit} {n}/{total}, {len(changed)} changed files")
+    if left:
+        # the commit went through; what still differs was written during it (it is not this unit's)
+        print(f"WARNING these paths changed during the commit and still differ from HEAD:\n{left}")
     return 0
 
 
@@ -238,11 +391,14 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--n", type=int)
     ap.add_argument("--total", type=int)
     ap.add_argument("--summary", default="")
+    ap.add_argument("--redo", default="", metavar="COMMIT",
+                    help="commit: the unit was revised after a consistency judge's verdict, starting from its "
+                         "commit COMMIT (the unit's commit in the plan)")
     ap.add_argument("--plan", type=Path, default=PLAN, help="plan.py's output directory")
     a = ap.parse_args(argv)
     if a.cmd == "done":
-        for u in committed_units():
-            print(u)
+        for u, h in committed().items():
+            print(f"{u}\t{h}")
         return 0
     if not a.unit:
         ap.error(f"{a.cmd} needs --unit")
@@ -250,7 +406,7 @@ def main(argv: list[str]) -> int:
         return cmd_check(a.unit, a.stage, a.plan.resolve())[0]
     if a.n is None or a.total is None:
         ap.error("commit needs --n and --total")
-    return cmd_commit(a.unit, a.n, a.total, a.summary, a.plan.resolve())
+    return cmd_commit(a.unit, a.n, a.total, a.summary, a.plan.resolve(), redo=a.redo)
 
 
 if __name__ == "__main__":

@@ -24,6 +24,7 @@ import copy
 import io
 import re
 import shutil
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -252,8 +253,8 @@ class RealState(Base):
                 code.extend(t[lo:hi] for lo, hi in code_spans(t))
         words = set(re.findall(r"[A-Za-z_][A-Za-z0-9_]*", "\n".join(code)))
         for x in self.res.dests:
-            if x["kind"] != "label" or x["destination"] == "closed fact fix_off32_":
-                continue
+            if x["kind"] != "label" or x["destination"] == "closed fact fix_off32_" or x["record"]:
+                continue                               # a label with a record row has the row's place
             self.assertEqual(x["destination"] == "src/ same name", x["label"] in words, x)
 
     def test_defects_recomputed_from_the_snapshot(self):
@@ -456,7 +457,12 @@ class Labels(Base):
 
     def test_closed_fact_recorded(self):
         rec = self.copy_records("closed_recorded")
-        r = next(r for r in self.f.df["labels"] if D.fixup_closed(r) and r["where"] != "code")
+        # the closed facts are deleted from Ghidra: one is rebuilt at a real LE fixup site in the data
+        taken = {x["addr"] for x in self.f.df["labels"]}
+        fx = next(x for x in self.f.df["fixups"] if x["where"] == "data" and x["site"] not in taken)
+        r = {"addr": fx["site"], "name": f"fix_off32_{fx['site']}", "namespace": "Global", "source": "ANALYSIS",
+             "primary": "yes", "where": "data", "item": fx["item"], "ioff": fx["ioff"], "fixup": "yes"}
+        self.assertTrue(D.fixup_closed(r))
         self.add_rows(rec, [(r["addr"], r["name"], "刪除", "", self.basis())])
         fails = [x for x in self.roll(rec, self.f_closed_kept(r)) if x != f"6. {r['name']} at {r['addr']}: a fix_off32_ closed fact still in Ghidra"]
         self.only(fails, "3", "is a fix_off32_ closed fact")
@@ -640,8 +646,14 @@ class Review(Base):
 class Claims(Base):
     """Check 10: the '## 紀錄對應' rows."""
 
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        # the keys the committed data records already claim (the injected claims avoid them)
+        cls.base_claims = set(D.data_rollcall(cls.sim, cls.complete, cls.src_ids, cls.headers).claims)
+
     def keys_of(self, cls: str, n: int) -> list[str]:
-        return sorted(k for k, r in self.res.rres.recs.items() if r["class"] == cls)[:n]
+        return sorted(k for k, r in self.res.rres.recs.items() if r["class"] == cls and k not in self.base_claims)[:n]
 
     def claim(self, rec: Path, rows: list[tuple[str, str, str]], name: str = "test_obj.md") -> None:
         self.add_rows(rec, [], name, CLAIMS + "".join(f"| {k} | {s} | {n} |\n" for k, s, n in rows))
@@ -657,8 +669,9 @@ class Claims(Base):
                          (k3, "offsetof(runtime_char, team)", ""), (self.keys_of("local_var", 1)[0], "-", "a local")])
         res = D.data_rollcall(self.sim, rec, self.src_ids, self.headers)
         self.assertEqual(res.fails, [])
-        self.assertEqual(sorted(res.claims), sorted([k1, k2, k3]))
-        self.assertEqual(res.vocab_claimed, 3)
+        self.assertEqual(sorted(set(res.claims) - self.base_claims), sorted([k1, k2, k3]))
+        vocab_base = sum(1 for k in self.base_claims if self.res.rres.recs[k]["class"] in D.VOCAB_CLASSES)
+        self.assertEqual(res.vocab_claimed, vocab_base + 3)
 
     def test_claim_errors(self):
         k = self.keys_of("named_const", 1)[0]
@@ -693,12 +706,92 @@ class Claims(Base):
         rec = self.copy_records("claims_complete")
         k = self.keys_of("struct_field", 1)[0]
         self.claim(rec, [(k, "0x1", "")])
-        fails = D.data_rollcall(self.sim, rec, self.src_ids, self.headers, complete=True).fails
-        self.assertTrue(all(x.startswith("10. ") for x in fails), fails[:3])
+        res = D.data_rollcall(self.sim, rec, self.src_ids, self.headers, complete=True)
+        # --complete also asks check 11 for every uint32 global of the closed list not yet typed
+        other = [x for x in res.fails if not x.startswith("10. ")]
+        self.assertTrue(all(x.startswith("11. uint32 global ") for x in other), other[:3])
+        self.assertEqual(len(other), len(D.uint32_base()) - len(res.gtypes))
+        fails = [x for x in res.fails if x.startswith("10. ")]
         got = {x.split(" ")[1] for x in fails}
-        want = {kk for kk, r in self.res.rres.recs.items() if r["class"] in D.VOCAB_CLASSES} - {k}
+        want = {kk for kk, r in self.res.rres.recs.items() if r["class"] in D.VOCAB_CLASSES} - {k} - self.base_claims
         self.assertEqual(got, want)
         self.assertEqual(len(fails), len(want))
+
+
+GTYPES = "\n## 全域型別\n\n| 位址 | 全域 | 型別 | 依據 |\n| --- | --- | --- | --- |\n"
+
+
+class GlobalTypes(Base):
+    """Check 11: the '## 全域型別' rows and the closed list of uint32 globals."""
+
+    def test_closed_list_against_git_grep(self):
+        base = D.uint32_base()
+        # an independent reading, without the tool's pattern: every line of src/*.c at the base commit
+        # that starts at column 0 outside comments, is no function (no parenthesis) and whose first
+        # word after the qualifiers is uint32 declares the next word
+        names = set()
+        files = subprocess.run(["git", "ls-tree", "-r", "--name-only", D.UINT32_BASE, "src"], capture_output=True,
+                               text=True, cwd=D.REPO).stdout.split()
+        for path in (x for x in files if x.endswith(".c")):
+            t = subprocess.run(["git", "show", f"{D.UINT32_BASE}:{path}"], capture_output=True, text=True,
+                               encoding="utf-8", cwd=D.REPO).stdout
+            in_comment = False
+            for ln in t.split("\n"):
+                was = in_comment
+                if "/*" in ln and "*/" not in ln.split("/*", 1)[1]:
+                    in_comment = True
+                if "*/" in ln:
+                    in_comment = False
+                if was or not ln or ln[0] in " \t#/*" or "(" in ln:
+                    continue
+                words = ln.replace(";", " ; ").replace("=", " = ").replace("[", " [ ").split()
+                while words and words[0] in ("static", "const", "volatile"):
+                    words.pop(0)
+                if len(words) > 2 and words[0] == "uint32" and words[2] in (";", "=", "["):
+                    names.add(words[1])
+        self.assertEqual({n for n, _ in base}, names)
+        # every address is the label of that name in the base commit's snapshot
+        snap = subprocess.run(["git", "show", f"{D.UINT32_BASE}:ghidra_snapshot/labels.txt"], capture_output=True,
+                              text=True, encoding="utf-8", cwd=D.REPO).stdout
+        for n, a in base:
+            self.assertIn(f"{a} | Label | ", snap)
+            self.assertTrue(re.search(rf"^{a} \| Label \| \w+ \| \w+ \| (?:\w+::)?{n}$", snap, re.M), (n, a))
+
+    def gtype_row(self, addr: str, name: str, ctype: str = "uint8") -> str:
+        return f"| {addr} | {name} | {ctype} | {self.basis()} |\n"
+
+    def test_rows(self):
+        # a global of the closed list whose current name is in src/ and is Ghidra's label at its
+        # address (designs may rename some: any one that still holds will do)
+        at = collections.defaultdict(set)
+        for r in self.sim.df["labels"]:
+            at[r["addr"]].add(r["name"])
+        name, addr = next((n, a) for n, a in D.uint32_base() if n in self.src_ids and n in at[a])
+        rec = self.copy_records("gtypes_ok")
+        self.add_rows(rec, [], extra=GTYPES + self.gtype_row(addr, name))
+        res = D.data_rollcall(self.sim, rec, self.src_ids, self.headers)
+        self.assertEqual(res.fails, [])
+        self.assertIn(addr, res.gtypes)
+        res = D.data_rollcall(self.sim, rec, self.src_ids, self.headers, complete=True)
+        self.assertFalse([x for x in res.fails if f"uint32 global {name} " in x])
+        self.assertEqual(len([x for x in res.fails if x.startswith("11. ")]), len(D.uint32_base()) - len(res.gtypes))
+        for case, extra, needle in (
+                ("bad_addr", self.gtype_row("51a0c", name), "not 8 lowercase hex digits"),
+                ("no_type", self.gtype_row(addr, name, ""), "needs the global's src/ name and its C type"),
+                ("unknown_name", self.gtype_row(addr, "no_such_global_xyz"), "no_such_global_xyz not in the code of src/"),
+                ("not_the_label", self.gtype_row(addr, "fd2_load_save_and_init_engine"), "Ghidra has no label")):
+            with self.subTest(case):
+                rec = self.copy_records(case)
+                self.add_rows(rec, [], extra=GTYPES + extra)
+                self.only(self.roll(rec), "11", needle)
+        # the same address twice over two records; a design being written skips the src/ and label checks
+        rec = self.copy_records("gtypes_twice")
+        self.add_rows(rec, [], "a.md", GTYPES + self.gtype_row(addr, name))
+        self.add_rows(rec, [], "b.md", GTYPES + self.gtype_row(addr, name))
+        self.only(self.roll(rec), "11", "already typed in data/a.md")
+        rec = self.copy_records("gtypes_design")
+        self.add_rows(rec, [], extra=GTYPES + self.gtype_row(addr, "renamed_later"))
+        self.assertEqual(D.data_rollcall(self.sim, rec, self.src_ids, self.headers, reviewed=False).fails, [])
 
 
 class Guards(unittest.TestCase):
