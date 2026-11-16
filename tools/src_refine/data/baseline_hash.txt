@@ -1,5 +1,16 @@
-f4fa90996c0b60a56994d2c59164e87ad0c7dacf344a8ec655955232809785a6
+c2c06c690d2d1471e6fea1556da903de0958f9213da9fd9550a90f8a64e9aeed
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
+# ADVANCED 2026-11-17: data_fd2_battle_spell_bit_mask_lookup_table (src/spell/spellsel.c)
+#   drops `static` and gains an extern const uint8[8] declaration in src/include/spell.h;
+#   its initialiser and definition position are unchanged. The new header declaration
+#   moved 4 COMDEF/BSS globals within life/main.c (data_fd2_audio_sfx_enabled_flag,
+#   data_fd2_shared_menu_party_roster_buffer_ptr, data_fd2_shared_menu_party_member_count,
+#   data_fd2_shared_party_total_gold). None has its address taken; the 15 casting uses
+#   all cast the pointer value held in data_fd2_shared_menu_party_roster_buffer_ptr, not
+#   its own storage, so every access stays within each global's own extent;
+#   tools/oob_index_audit finds 0 out-of-bounds subscripts. eqcheck PASS[RELOC];
+#   FD2.EXE stays 336669 bytes.
+# Prior baseline: f4fa90996c0b60a56994d2c59164e87ad0c7dacf344a8ec655955232809785a6
 # ADVANCED 2026-11-16: every .c includes only fd2.h; types.h, consts.h, globals.h and
 #   protos.h are deleted; common.h includes <stddef.h> and every struct in src/include/
 #   carries ASSERT_OFFSET / ASSERT_SIZE typedef assertions (no code, no data). No name,

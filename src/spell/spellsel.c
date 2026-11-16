@@ -60,8 +60,9 @@ int fd2_build_usable_spell_list(uint32 char_idx, uint32 out_buf)
 /* Single-bit mask per bit index: data_fd2_battle_spell_bit_mask_lookup_table
  * @ 0x52024, eight bytes {1,2,4,8,0x10,0x20,0x40,0x80} = 1 << n. Only
  * fd2_grant_spell_to_char reads it (it copies the table to a local before the
- * indexed read, mirroring the machine code's MOVSD-to-stack). */
-static const uint8 data_fd2_battle_spell_bit_mask_lookup_table[8] = {
+ * indexed read, mirroring the machine code's MOVSD-to-stack). The index is
+ * spell_id % 8: the bit position inside one byte of spells_known_bitmap. */
+const uint8 data_fd2_battle_spell_bit_mask_lookup_table[8] = {
     1, 2, 4, 8, 0x10, 0x20, 0x40, 0x80
 };
 
