@@ -9,7 +9,7 @@
  * production FD2.EXE. ASCII-only; all emitted host files use DOS 8.3 names.
  *
  * The src/ hooks (fd2_replay_init / fd2_replay_pump) are declared in
- * src/include/protos.h under #ifdef FD2_REPLAY; this header carries the
+ * src/include/life.h under #ifdef FD2_REPLAY; this header carries the
  * harness-internal decls shared between replay.c and capture.c.
  */
 

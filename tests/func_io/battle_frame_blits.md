@@ -2,7 +2,7 @@
 
 從 CH02 顯示移動範圍的計時快照，在原版上呼叫一次 `fd2_composite_battle_frame(0)`（`src/gfx/rndscene.c`），記錄其中三個手寫組語函式每次呼叫的全部參數；每個不同的呼叫變成一個案例。顯示範圍的快照讓 `fd2_composite_battle_tile_map` 對範圍內的格子改走 `fd2_tile_blit_24x24_remap`，所以一格就涵蓋三個函式。
 
-參數的處理依各函式的參數決定（`src/include/protos.h`）：
+參數的處理依各函式的參數決定（`src/include/` 的原型）：
 
 | 函式 | 參數 | 案例中的處理 |
 | --- | --- | --- |

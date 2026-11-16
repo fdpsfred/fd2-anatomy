@@ -15,7 +15,7 @@ Per chapter: proto_keyinj_run.py -> last readable snapshot -> proto_snapmap.py
 chapter id, play-active flag, keys read, BIOS tick (0x46C), battle tile map pointer, map
 size, and how many map cells carry a movement-range marker (cell byte +3 != 0xFF; the
 cell layout is the one src/save/save.c fd2_battle_reset_tile_transient_state resets).
-Global addresses come from src/include/globals.h at run time. Reports facts only.
+Global addresses come from the src/include/ declarations at run time. Reports facts only.
 
 Output: workspace/src_ghidra_refine/t23/<state>_sweep.json (+ the .ram/.layout.json pairs)
 Usage:  python tools/src_ghidra_refine/proto_range_snap.py --state range [--ch 1-30] [--par 5]
@@ -37,7 +37,12 @@ import proto_keyinj_run as kr   # noqa: E402  (guest_ram, PROGRESS)
 OUT = ROOT / "workspace" / "src_ghidra_refine" / "t23"
 STALL = ROOT / "workspace" / "src_ghidra_refine" / "stall"
 EXE = ROOT / "fd2_game_files" / "FD2.EXE"
-GLOBALS_H = ROOT / "src" / "include" / "globals.h"
+INCLUDE = ROOT / "src" / "include"
+
+
+def header_text():
+    """Text of every src/include/*.h; the subsystem headers hold the global declarations."""
+    return "\n".join(p.read_text(encoding="utf-8") for p in sorted(INCLUDE.glob("*.h")))
 LOAD = "+60 esc*6 +36 up +18 enter"
 SCHED = {"idle": LOAD + " +600 g",
          "range": LOAD + " +300 esc +100 enter +600 g"}
@@ -45,9 +50,9 @@ SCHED = {"idle": LOAD + " +600 g",
 
 def gaddr(sym):
     m = re.search(r"\b%s\b[^\n]*?/\*\s*(0x[0-9A-Fa-f]+)" % re.escape(sym),
-                  GLOBALS_H.read_text(encoding="utf-8"))
+                  header_text())
     if not m:
-        raise SystemExit("address of %s not in globals.h" % sym)
+        raise SystemExit("address of %s not in src/include/" % sym)
     return int(m.group(1), 16)
 
 

@@ -29,16 +29,21 @@ sys.path.insert(0, str(ROOT / "tools" / "fd2_play"))
 import extract_state as es      # noqa: E402
 from expect import LEImage      # noqa: E402
 
-GLOBALS_H = ROOT / "src" / "include" / "globals.h"
+INCLUDE = ROOT / "src" / "include"
+
+
+def header_text():
+    """Text of every src/include/*.h; the subsystem headers hold the global declarations."""
+    return "\n".join(p.read_text(encoding="utf-8") for p in sorted(INCLUDE.glob("*.h")))
 LE = ROOT / "fd2_game_files" / "FD2.LE"
 OUT = ROOT / "workspace" / "src_ghidra_refine" / "wgd"
 
 
 def gaddr(sym):
     m = re.search(r"\b%s\b[^\n]*?/\*\s*(0x[0-9A-Fa-f]+)" % re.escape(sym),
-                  GLOBALS_H.read_text(encoding="utf-8"))
+                  header_text())
     if not m:
-        raise SystemExit("address of %s not in globals.h" % sym)
+        raise SystemExit("address of %s not in src/include/" % sym)
     return int(m.group(1), 16)
 
 

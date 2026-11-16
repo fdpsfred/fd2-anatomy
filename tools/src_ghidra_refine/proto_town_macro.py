@@ -48,7 +48,7 @@ keys it swallows and a long run of them makes the draw count depend on per-key p
 Hence a random run of non-Enter keys is cut at MAX_RUN by a forced Enter.
 
 Story chapters (data_fd2_chapter_per_chapter_category_table == 0), the town-save slot and the
-metadata hotkey are read from the real files at run time (FD2.LE via the globals.h address
+metadata hotkey are read from the real files at run time (FD2.LE via the src/include/ address
 comments, tests/saves/town/*.sav via each slot's chapter byte).
 
 Usage:
@@ -81,9 +81,9 @@ def metadata(chapter):
     """(hotkey state, hotkey scancode) of the chapter's intro metadata entry; the accessor
     fd2_get_chapter_intro_metadata_entry indexes the table by chapter_id - 1."""
     m = re.search(r"data_fd2_chapter_intro_metadata_table\b[^\n]*?/\*\s*(0x[0-9A-Fa-f]+)",
-                  gbs.GLOBALS_H.read_text(encoding="utf-8"))
+                  gbs.header_text())
     if not m:
-        raise SystemExit("metadata table address not found in globals.h")
+        raise SystemExit("metadata table address not found in src/include/")
     e = LEImage(gbs.FD2_LE).read(int(m.group(1), 16) + (chapter - 1) * META_STRIDE, 3)
     return e[1], e[2]
 

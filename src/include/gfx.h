@@ -21,4 +21,176 @@ typedef struct {
 
 #pragma pack()
 
+/* ---- globals ---- */
+extern uint32 data_fd2_cursor_highlight_sprite_sheet_ptr;                        /* 0x53A4D */
+
+extern uint32 data_fd2_battle_tile_map_anim_frame_counter;              /* 0x53C1F */
+
+extern uint32 data_fd2_battle_scene_tile_gfx_ptr;                                    /* 0x53A5D */
+
+extern uint32 data_fd2_ui_terrain_hud_panel_offset;               /* 0x51A0C */
+
+extern uint32 data_fd2_graphics_forced_tile_anim_frame;                 /* 0x51A93 */
+extern const uint8 data_fd2_graphics_tile_anim_palette_phase_lookup[20]; /* 0x51A97 */
+extern uint32 data_fd2_graphics_bg_animation_frame_idx;                 /* 0x539FC */
+/* per-frame BIOS-tick latches owned by fd2_composite_battle_tile_map (mutable) */
+extern uint32 data_fd2_battle_tile_anim_last_advance_tick;              /* 0x539F4 */
+extern uint32 data_fd2_battle_bg_anim_last_advance_tick;                /* 0x539F8 */
+extern uint32 data_fd2_graphics_battle_compose_flip_tick_latch;         /* 0x53A00 */
+extern uint32 data_fd2_graphics_bg_anim_flip_flag;                      /* 0x53A40 */
+extern uint8  data_fd2_graphics_char_sprite_shake_jitter_bit;          /* 0x53A04 */
+extern int32  data_fd2_graphics_char_sprite_paint_jitter_tick_latch;    /* 0x53A08 */
+extern uint32 data_fd2_graphics_chapter_walk_anim_alt_palette_idx;      /* 0x53C07 */
+extern int32  data_fd2_graphics_chapter_ambient_palette_anim_idx;       /* 0x53C0B  signed: reader@0x121CF SAR/2 idiom */
+extern uint32 data_fd2_graphics_chapter_ambient_palette_anim_tick_latch; /* 0x53C0F */
+/* blit scratch state (verified game-side WRITE xrefs -> mutable, zero-init) */
+extern glyph_blit_state data_fd2_graphics_glyph_blit_state;             /* 0x627A3 */
+extern uint16 data_fd2_graphics_sprite_mask_blit_width;                 /* 0x6017B */
+extern uint16 data_fd2_graphics_rle_blit_cur_width;                     /* 0x627B4 */
+extern uint16 data_fd2_graphics_rle_blit_remaining_rows;                /* 0x627B6 */
+extern uint8  data_fd2_graphics_sprite_blit_scaler_loop_state[6];       /* 0x627BA */
+extern uint16 data_fd2_graphics_sprite_blit_src_width;                  /* 0x627C0 */
+extern uint16 data_fd2_graphics_sprite_blit_src_height;                 /* 0x627C2 */
+extern uint16 data_fd2_graphics_sprite_blit_scale_num;                  /* 0x627C4 */
+extern uint16 data_fd2_graphics_sprite_blit_scale_den;                  /* 0x627C6 */
+/* Per-row x displacement table for the background shimmer / heat-haze blit
+ * (fd2_blit_buffer_with_per_row_offset); a smooth 0..4..0..1 up/down ramp
+ * cycled by row. Two readers, no writers -> read-only const.
+ * {2,3,3,4,4,4,3,3,2,1,1,0,0,0,1,1} */
+extern const uint8 data_fd2_graphics_shimmer_offset_table_16b[16];      /* 0x627C8 */
+extern const double data_fd2_graphics_circle_anim_div_10;               /* 0x501F0  const 10.0 */
+extern const double data_fd2_graphics_circle_band_radius_scale_16;      /* 0x50208  const 1.6 */
+
+extern uint32 data_fd2_chapter_intro_dialog_anim_frame_idx;             /* 0x54133 */
+extern uint32 data_fd2_chapter_intro_dialog_subframe_anim_counter;      /* 0x54153 */
+
+extern uint32 data_fd2_vga_palette_data_ptr;                            /* 0x53A65 */
+
+extern uint16 data_fd2_animation_palette_cycle_last_tick;               /* 0x60000 */
+extern uint8  data_fd2_animation_palette_cycle_frame_idx;               /* 0x60002 */
+extern const uint8 data_fd2_animation_palette_cycle_rgb_table[93];      /* 0x60003  93B */
+
+extern uint32 data_fd2_large_game_state_buffer_ptr;                     /* 0x53A49 */
+
+extern uint32 data_fd2_ui_anim_sprite_sheet_ptr;                        /* 0x53A81 */
+
+extern uint32 data_fd2_tile_anim_table_base;                            /* 0x53A6D */
+
+extern const char data_fd2_string_ui_render_decimal_format_template[6]; /* 0x51EBF  "%0.5d" */
+
+extern uint32 data_fd2_resource_portrait_sheet_ptr;                     /* 0x53AD1 */
+
+extern const int32 data_fd2_battle_summon_aura_ring_8slot_x_offset_table[8];     /* 0x52420 */
+extern const int32 data_fd2_battle_summon_aura_ring_8slot_row_multiplier_table[8];    /* 0x52440 */
+
+/* ---- src/gfx/blitspr.c ---- */
+void fd2_blit_palette_remap_with_sprite_mask(uint8 *dst, uint16 *sprite_mask, uint32 stride, uint32 remap_table);
+void fd2_blit_indexed_sprite(uint32 sheet_ptr, uint32 sprite_idx, uint32 dst_buf,
+                             int32 dst_stride, uint32 palette_op);
+void fd2_scroll_buffer_block_with_wrap(uint32 wrap_param, void *dst_buf, void *src_buf);
+void fd2_rle_blit_sprite(uint32 rle_stream, int32 dst_x, int32 dst_y,
+                         uint32 dst_buf, int32 stride, uint32 palette_op);
+void fd2_blit_glyph_1bpp_with_outline(uint32 font_data, uint32 glyph_idx, uint32 dst_buf, uint32 pitch, uint32 fill_color, uint32 outline_color, uint16 bg_color);
+void fd2_dialog_sprite_blit_normal(uint32 dst, uint32 sprite_hdr, uint32 stride);
+void fd2_dialog_sprite_blit_mirrored(uint32 dst, uint32 sprite_hdr, uint32 stride);
+void fd2_blit_sprite_raw_with_header(uint32 dst, uint32 sprite_hdr, uint32 stride);
+void fd2_blit_sheet_sprite_at_offset(uint32 dst, uint32 dst_pitch, uint32 sheet, uint32 sprite_idx);
+void fd2_blit_indexed_sprite_rle(uint32 dst, uint32 dst_pitch, uint32 sheet, uint32 sprite_idx);
+void fd2_fill_screen_rect_with_byte(uint32 x, uint32 y, uint32 color, uint32 size);
+void fd2_rle_blit_with_palette_remap(uint16 *rle_stream, int32 dst_x, int32 dst_y,
+                                     int32 dst_buf, int32 stride, int32 palette_remap);
+void fd2_blit_rectangle(uint32 dst, uint32 dstride, uint32 src, uint32 sstride, uint32 w, uint32 h);
+void fd2_blit_money_digit_sprite(uint32 dst_buf, uint32 dst_stride, uint32 sprite_idx);
+uint32 fd2_alloc_and_blit_indexed_sprite_chunk(uint32 sheet_base, uint32 dst, uint32 surface_pitch, uint32 col_offset, uint32 row_idx, uint32 sprite_idx);
+void fd2_restore_screen_block_from_buffer(uint32 saved_block, uint32 dst, uint32 stride);
+void fd2_restore_block_loop(uint32 dst, uint32 src, uint32 stride);
+void fd2_save_block_loop(uint32 src, uint32 dst, uint32 stride);
+void fd2_blit_sprite_with_stride_setup(uint32 dst, uint32 sprite_hdr, uint32 stride);
+void fd2_blit_sprite_with_stride_loop(uint32 dst_buf, uint32 sprite_hdr);
+void fd2_blit_sprite_scaled_with_skip(uint32 sprite_hdr, uint32 dst_buf, uint32 stride, uint32 scale_num, uint32 scale_den);
+void fd2_blit_buffer_with_per_row_offset(uint32 src_buf, uint32 *dst_buf, uint32 offset_idx);
+void fd2_blit_sprite_with_decoded_pixels(uint32 dst, uint32 sprite_hdr, uint32 stride);
+uint16 fd2_decode_dialog_pixel_byte(uint16 state, uint8 **stream);
+void fd2_save_screen_block_to_buffer(uint32 out_buf, uint32 width, uint32 height,
+                                     uint32 src_base, uint32 src_offset, uint32 stride);
+void *fd2_blit_indexed_sprite_with_alloc(uint32 sprite_hdr, uint32 dst,
+                                         uint32 dst_pitch, uint32 sheet_base,
+                                         uint32 sprite_idx);
+
+/* ---- src/gfx/blittile.c ---- */
+void fd2_blit_24x24_at_window_relative_pos(uint32 world_x, uint32 world_y, uint32 sprite_idx);
+void fd2_tile_blit_24x24_passthrough(uint32 src, uint32 dst, uint32 stride);
+void fd2_tile_blit_24x24_dimmed_grayscale(uint32 src, uint32 dst, uint32 stride);
+void fd2_tile_blit_24x24_with_remap_table(uint32 src, uint32 dst, uint32 stride, uint32 remap_table);
+void fd2_tile_blit_24x24_solid_color(uint32 src, uint32 dst, uint32 color_or_stride, uint32 unused_color);
+void fd2_tile_blit_24x24_with_tint_offset(uint32 rle_stream, uint32 dst_buf, uint32 stride, uint32 color_base, uint32 tint_offset);
+void fd2_tile_blit_24x24_remap(uint32 rle_stream, uint32 dst_buf, uint32 stride, uint32 palette_remap);
+void fd2_tile_blit_24x24_with_dialog_bg_fill(uint32 rle_stream, uint32 dst_buf, uint32 stride);
+void fd2_blit_animated_tile_at_pos(uint32 buf, int32 tile_x, int32 tile_y);
+void fd2_blit_scaled_tile_map_view(uint32 src_cx_fp, uint32 src_cy_fp, uint32 scale, uint32 tile_data_table);
+void fd2_blit_scaled_chapter_pose(uint32 src_cx, uint32 src_cy, uint32 src_bitmap, int32 scale_fp_step);
+void fd2_blit_24x24_tile_to_battle_grid_position(uint32 atlas_base, uint32 tile_index, uint32 dst_buffer, uint32 dst_row_stride, uint32 dst_x, uint32 dst_y);
+
+/* ---- src/gfx/palette.c ---- */
+void fd2_set_vga_palette_range(uint32 start_idx, uint32 end_idx, uint32 brightness_subtract);
+void fd2_set_vga_palette_range_with_add(uint32 start_idx, uint32 end_idx, uint32 brightness_add);
+void fd2_set_full_vga_palette_to_color(uint32 r, uint32 g, uint32 b);
+void fd2_palette_overbright_settle_step_loop(uint32 start_intensity, uint32 step_delay_ms);
+void fd2_interpolate_palette_range_toward_color(uint32 start_idx, uint32 end_idx, uint32 blend, uint32 target_r, uint32 target_g, uint32 target_b);
+void fd2_apply_palette_remap_run(uint32 remap_table, uint32 byte_count, uint8 *buf);
+void fd2_fill_palette_blink_pattern_6byte(int input_index, uint32 output_buffer_addr);
+void fd2_tick_chapter_palette_animation(void);
+void fd2_update_palette_cycle_anim(void);
+void fd2_play_palette_fade_in(void);
+void fd2_play_palette_fade_to_black(void);
+
+/* ---- src/gfx/rndmenu.c ---- */
+void fd2_render_save_slot_grid(uint32 highlight_slot, uint32 surface_offset, uint8 *sav_decrypted_buf);
+void fd2_render_chapter_intro_overlay(void);
+void fd2_render_chapter_intro_dialog_panels(uint32 corner_offs_ptr, uint32 mode);
+void fd2_render_shop_item_grid(uint32 item_count, uint8 *item_id_array, uint32 highlight_slot, int32 surface_offset, int32 sell_mode_flag);
+void fd2_render_party_roster_grid(uint32 highlight_idx, uint32 surface_offset);
+void fd2_render_party_roster_with_item_stat_preview(uint32 candidate_count, uint32 candidate_array_ptr, uint32 item_id, int32 highlight_idx, int32 surface_offset);
+void fd2_render_promote_members_grid(uint32 candidate_count, uint32 surface_offset, uint32 highlight_idx, uint8 *candidate_idx_list);
+void fd2_render_promote_candidates_grid(uint32 candidate_count, uint32 surface_offset, uint32 highlight_idx, uint8 *candidate_idx_list, uint8 *promotion_target_list);
+void fd2_render_recruitment_select_screen(uint32 a, uint32 b, uint32 c, uint32 d);
+void fd2_render_battle_scene_with_portrait_grid_layout(uint32 tile_atlas_base, uint32 src_framebuffer, uint32 chapter_id, uint8 *player_char_id_array, int32 enemy_count, uint8 *enemy_id_array, int32 reserved_char_pos);
+
+/* ---- src/gfx/rndscene.c ---- */
+void fd2_composite_then_animate_projectiles(void);
+void fd2_composite_battle_frame(int skip_palette_cycle);
+void fd2_composite_battle_frame_zero(void);
+int fd2_render_summon_aura_sprite_ring(int caster_unit_id, int sprite_handle, int dst_buf_base, int row_stride, char state_code);
+void fd2_render_circle_anim_row(int cx, int cy, int r, int scale_num, int start_row, int end_row, uint8 *palette_remap_src);
+void fd2_render_filled_circle_band_anim(uint32 col_center, uint32 bottom_row, uint32 radius_factor, int top_row, int row_loop_end, int palette_remap_src);
+void fd2_render_combatant_hp_bar_proportional(uint32 d, uint32 s, uint32 ci, uint32 st);
+void fd2_render_combat_hp_bar_segments(uint32 dst_addr, uint32 stride, uint32 filled_count);
+void fd2_render_combat_combatant_panels(uint32 xy_array_ptr, uint32 defender_idx, uint32 attacker_idx);
+void fd2_paint_char_sprite_at_world_with_mode(uint32 ws, uint32 stride, uint32 ci, uint32 mode, uint32 color);
+void fd2_paint_threat_overlay_for_team(uint32 team_selector);
+void fd2_render_phase_banner_frame(uint32 x_offset, uint32 banner_sprite_id);
+void fd2_composite_battle_tile_map(uint32 dst_buf, uint32 dst_stride, uint32 n_cols, uint32 n_rows, uint32 win_origin_x, uint32 win_origin_y);
+void fd2_composite_chars_with_spell_effect_overlay(uint32 dst_buf, uint32 n_targets, uint32 target_array, int fx_sprite_idx);
+void fd2_paint_cursor_overlay_pattern(void);
+void fd2_composite_all_chars_overlay(void);
+void fd2_paint_char_sprite_at_world_pos(uint32 char_idx);
+void fd2_redraw_terrain_tiles_under_chars(void);
+
+/* ---- src/gfx/rndstat.c ---- */
+void fd2_render_mini_char_status_panel(uint32 buf, uint32 stride, uint32 char_idx);
+void fd2_render_party_status_overview_content(uint32 dst_surface, uint32 stride);
+void fd2_paint_status_panel_layer_left(uint32 x_offset, uint32 dst_workspace, uint32 src_buffer);
+void fd2_paint_status_panel_layer_right(uint32 y_offset, uint32 dst_workspace, uint32 src_buffer);
+void fd2_render_status_screen_static_layout(uint32 char_idx, uint32 overlay_buffer);
+void fd2_render_full_char_stat_panel(uint32 char_idx, uint32 overlay_buffer);
+void fd2_render_inventory_item_grid(uint32 char_idx, int highlight_slot, uint32 dst_buf);
+void fd2_paint_portrait_to_dialog_area(uint32 frame);
+void fd2_render_horizontal_bar_segments(uint32 dst_offset, uint32 dst_pitch, uint32 filled_count, uint32 sprite_base);
+void fd2_render_chapter_status_panel_segments(uint32 sheet, uint32 active_idx, uint32 segment_count);
+void fd2_render_terrain_info_hud_panel(uint32 buf, uint32 stride);
+void fd2_render_decimal_number_to_buffer(uint32 dst, uint32 stride, uint32 value, uint32 x, uint32 digits);
+void fd2_render_hp_or_mp_bar_proportional(uint32 dst_off, uint32 pitch, uint32 sprite_base, uint32 current, uint32 max);
+void fd2_render_number_red_when_full(uint32 dst_off, uint32 pitch, uint32 current, uint32 max, uint32 digits);
+void fd2_render_signed_modifier_with_icon(uint32 dst, uint32 stride, int32 modifier);
+
 #endif /* GFX_H */

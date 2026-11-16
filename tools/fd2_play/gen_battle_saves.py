@@ -25,7 +25,7 @@ the slot's own chapter byte, never assumed from the file name.
 The per-chapter dispatch (story chapter with a town radio menu vs battle
 chapter with a save prompt + deployment screen) is read live from the original
 binary's data_fd2_chapter_per_chapter_category_table (located through the
-symbol's address comment in src/include/globals.h, read from
+symbol's address comment in its src/include/ declaration, read from
 fd2_game_files/FD2.LE).
 
 Outputs (workspace/fd2_play/battle_saves/):
@@ -53,8 +53,13 @@ TOWN_DIR = ROOT / "tests" / "saves" / "town"
 OUT_DIR = ROOT / "workspace" / "fd2_play" / "battle_saves"
 SCEN_DIR = OUT_DIR / "scenarios"
 RUN_BASE = ROOT / "workspace" / "fd2_play" / "run"
-GLOBALS_H = ROOT / "src" / "include" / "globals.h"
 FD2_LE = ROOT / "fd2_game_files" / "FD2.LE"
+INCLUDE = ROOT / "src" / "include"
+
+
+def header_text():
+    """Text of every src/include/*.h; the subsystem headers hold the global declarations."""
+    return "\n".join(p.read_text(encoding="utf-8") for p in sorted(INCLUDE.glob("*.h")))
 
 # live-state header fields written by the field-menu save
 # (fd2_field_menu_status_save_load_quit_dispatch, src/ui_menu/menufld.c)
@@ -97,9 +102,9 @@ TOWN_TO_EXIT = [LEFT] * 3
 def chapter_category_table():
     """30-byte per-chapter category table read from the original binary."""
     m = re.search(r"data_fd2_chapter_per_chapter_category_table\b[^\n]*?/\*\s*(0x[0-9A-Fa-f]+)",
-                  GLOBALS_H.read_text(encoding="utf-8"))
+                  header_text())
     if not m:
-        raise SystemExit("category table address not found in globals.h")
+        raise SystemExit("category table address not found in src/include/")
     return list(LEImage(FD2_LE).read(int(m.group(1), 16), 30))
 
 

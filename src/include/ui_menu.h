@@ -5,4 +5,158 @@
 
 /* Types, constants, globals and prototypes of the src/ui_menu/ subsystem. */
 
+/* ---- globals ---- */
+extern uint32 data_fd2_battle_current_active_char_idx;                  /* 0x53AE9 */
+
+extern uint32 data_fd2_battle_player_action_result_code;                /* 0x53C53 */
+extern uint32 data_fd2_audio_speed_mode_attack_sfx_bank_buf_ptr;               /* 0x53B0F */
+
+extern uint32 data_fd2_battle_view_window_origin_x;                     /* 0x53AA9 */
+extern uint32 data_fd2_battle_view_window_origin_y;                     /* 0x53AAD */
+extern uint32 data_fd2_battle_cursor_world_x;                           /* 0x53AB1 */
+extern uint32 data_fd2_battle_cursor_world_y;                           /* 0x53AB5 */
+extern int    data_fd2_battle_cursor_screen_x;                          /* 0x53AB9 -- signed: move handlers compare JGE/JLE; goes negative scrolling to map left edge */
+extern int    data_fd2_battle_cursor_screen_y;                          /* 0x53ABD -- signed: move handlers compare JGE/JLE; goes negative scrolling to map top edge */
+
+extern uint8  data_fd2_ui_click_debounce_skip_count;                    /* 0x51A42 */
+extern uint8  data_fd2_ui_terrain_hud_user_enabled;                     /* 0x51AAB */
+extern uint8  data_fd2_ui_game_speed_flag;                              /* 0x53AF9 */
+extern uint32 data_fd2_ui_menu_cursor_idx;                              /* 0x53C57 */
+extern uint32 data_fd2_ui_menu_scroll_offset;                           /* 0x5412F */
+extern uint32 data_fd2_ui_menu_visible_item_count;                      /* 0x5413F */
+extern uint32 data_fd2_ui_menu_saved_cursor_idx;                        /* 0x5414B */
+extern uint32 data_fd2_ui_menu_saved_scroll_offset;                     /* 0x5414F */
+extern const int32  data_fd2_ui_field_command_menu_options_template[4]; /* 0x51E9F */
+extern const int32 data_fd2_ui_field_command_menu_state_template[4];    /* 0x53EF2 (zero game-write -> const) */
+extern const int32 data_fd2_ui_player_action_menu_state_template[4];    /* 0x53F12 (zero game-write -> const) */
+extern const int32 data_fd2_ui_inline_action_menu_template[4];          /* 0x51ED5 */
+extern const int32 data_fd2_ui_game_options_menu_slots_template[4];     /* 0x51EAF */
+extern const int32 data_fd2_ui_game_options_menu_state_template[4];     /* 0x53F02 (zero game-write -> const) */
+extern const int32 data_fd2_ui_field_status_save_load_quit_menu_template[4];      /* 0x51EF5 */
+extern const int32 data_fd2_ui_save_load_menu_state_template[4];        /* 0x53F22 (zero game-write -> const) */
+extern const int32 data_fd2_ui_tactical_overview_team_colors_table[3];  /* 0x5208a  3 x 4B per-team color base */
+extern const int32 data_fd2_ui_item_command_menu_template[4];          /* 0x51F05  const {8,9,10,11} */
+extern const int32 data_fd2_ui_item_command_menu_state_template[4];     /* 0x53F32 (zero game-write -> const) */
+extern uint32 data_fd2_ui_slide_anim_accumulator_buf_ptr;               /* 0x53C5B */
+extern uint32 data_fd2_ui_slide_bg_snapshot_buf_ptr;                    /* 0x53C5F */
+extern uint32 data_fd2_ui_slide_composed_target_buf_ptr;                /* 0x53C63 */
+
+extern const uint32 data_fd2_battle_view_window_max_x;                        /* 0x51A87 */
+extern const uint32 data_fd2_battle_view_window_max_y;                        /* 0x51A8B */
+
+extern const uint8 data_fd2_chapter_intro_menu_speaker_portrait_id_table[6];  /* 0x52659 */
+
+/* Per-chapter shop "inventory full" FDTXT dialog-id table (int16, indexed
+ * by chapter cursor state in the buy/sell menus). The church-revive menu
+ * aliases the same bytes as a per-job revive-price multiplier table,
+ * accessed as [bJob_id + 5]. (vendor data overlap) */
+extern const int16 data_fd2_dialog_shop_inventory_full_dialog_text_id_table[6]; /* 0x5265F */
+
+/* Per-basic-class required key-item id for class change, indexed directly by
+ * runtime_char.portrait_id (basic classes 0..0x11). 18 bytes. (= 0x5266B+0x3C) */
+extern const uint8 data_fd2_ui_per_basic_portrait_class_change_key_item_id_table[18]; /* 0x526A7 */
+
+/* chapter-intro pose target position tables, indexed by
+ * (transition_state + metadata_category*6). The "y_row" table feeds the
+ * blit's X arg (-0x96, *0x80, +0x5000); the "x_column" table feeds the Y
+ * arg (-0x64, *0x80, +0x3200) -- the column/row naming is the world-grid
+ * axis the byte selects, not the screen axis it scales into. */
+extern const uint8 data_fd2_chapter_intro_portrait_pose_x_column_table[18];     /* 0x52635 */
+extern const uint8 data_fd2_chapter_intro_portrait_pose_y_row_table[18];  /* 0x52647 */
+
+extern uint32 data_fd2_chapter_intro_menu_cursor_state;                 /* 0x5412B  selects intro BG idx / portrait / roster layout / return flag */
+extern uint32 data_fd2_ui_menu_screen_sprite_atlas_buf_ptr;             /* 0x54147 */
+extern uint8 *data_fd2_ui_menu_candidate_array_ptr;                     /* 0x54143 */
+/* per-job revive/promote price multiplier (signed int16), indexed by
+ * job_id-1; promote/revive grid price = char.level * table[job_id-1]. */
+extern const int16 data_fd2_ui_per_job_revive_or_promote_cost_table[30]; /* 0x5266B  int16 per job */
+
+/* per-shop-tier dialog text-id tables (short[6], indexed by
+ * data_fd2_chapter_intro_menu_cursor_state) */
+extern const int16 data_fd2_dialog_shop_buy_for_dialog_text_id_table[6];        /* 0x526FA */
+extern const int16 data_fd2_dialog_shop_no_money_dialog_text_id_table[6];       /* 0x52706 */
+extern const int16 data_fd2_dialog_shop_no_equip_dialog_text_id_table[6];       /* 0x52712 */
+extern const int16 data_fd2_dialog_shop_auto_equip_dialog_text_id_table[6];     /* 0x5271E */
+extern const int16 data_fd2_dialog_shop_sell_for_dialog_text_id_table[6];       /* 0x5272A */
+extern const int16 data_fd2_dialog_shop_sell_nothing_to_sell_text_id_table[6];  /* 0x52736 */
+
+extern int32  data_fd2_shared_party_total_gold;                         /* 0x53BF3 */
+
+/* ---- src/ui_menu/chintro.c ---- */
+int  fd2_party_roster_class_select_loop(uint32 candidate_count, uint32 candidate_array_ptr, uint32 item_id);
+int  fd2_party_roster_single_select_loop(void);
+int fd2_chapter_intro_menu_input_loop(void);
+uint32 fd2_run_chapter_intro_menu_main(uint32 pose_bitmap);
+uint32 fd2_run_chapter_intro_menu_typeB(uint32 snapshot_buf);
+uint32 fd2_run_chapter_intro_menu_typeC(uint32 pose_bitmap);
+
+/* ---- src/ui_menu/cursor.c ---- */
+void fd2_cursor_move_up(void);
+void fd2_cursor_move_down(void);
+void fd2_cursor_move_right(void);
+void fd2_cursor_move_left(void);
+void fd2_pan_cursor_to_tile_animated(int target_x, int target_y);
+void fd2_pan_cursor_to_char(uint32 char_idx);
+void fd2_pan_cursor_and_window(uint32 target_ox, uint32 target_oy);
+
+/* ---- src/ui_menu/menu.c ---- */
+int fd2_game_main_loop(void);
+int fd2_field_command_menu_loop(void);
+int fd2_player_action_menu_loop(uint32 char_idx);
+int fd2_player_inline_action_menu_dispatch(int char_idx,
+    int32 *pSlot_disable_arr, int have_moved);
+
+/* ---- src/ui_menu/menucfg.c ---- */
+void fd2_open_settings_dialog_with_slide(int32 *menu_options, int32 *menu_state);
+int fd2_settings_menu_input_step(int32 *menu_options, int32 *menu_state);
+void fd2_close_settings_dialog_with_slide(int32 *menu_options, int32 *menu_state);
+void fd2_game_options_menu_loop(void);
+void fd2_count_active_menu_items_until_zero(int32 *menu_def);
+void fd2_maybe_load_speed_mode_sfx_bank(void);
+void fd2_maybe_free_speed_mode_sfx_bank(void);
+void fd2_repaint_settings_dialog_borders(uint32 menu_options, uint32 menu_state);
+
+/* ---- src/ui_menu/menufld.c ---- */
+int fd2_field_menu_status_save_load_quit_dispatch(void);
+void fd2_handle_tile_event_interaction(uint32 char_idx);
+void fd2_open_tactical_overview_zoom(void);
+
+/* ---- src/ui_menu/promote.c ---- */
+void fd2_run_revive_menu_main(void);
+void fd2_run_class_promotion_menu_main(void);
+int  fd2_run_recruitment_or_branch_screen(void);
+uint8 fd2_build_promotion_candidates_with_targets(uint8 *out_chars, uint8 *out_targets);
+void fd2_execute_class_promotion_with_dialog(uint32 char_idx);
+int fd2_build_dead_chars_list_for_revive(uint8 *out_list_buf);
+int fd2_revive_member_select_loop(uint32 candidate_count, uint8 *candidate_idx_list);
+int fd2_promote_member_select_loop(int char_count, void *char_list_ptr, void *target_class_list_ptr);
+
+/* ---- src/ui_menu/shop.c ---- */
+void fd2_open_shop_dialog_panel(uint32 item_count, uint8 *item_id_array, uint32 sell_mode_flag);
+int  fd2_shop_menu_input_loop(uint32 item_count, uint8 *item_id_array, uint32 sell_mode_flag);
+uint32 fd2_pick_stat_compare_color(int current_stat, int preview_stat);
+void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array);
+void fd2_run_sell_item_menu(void);
+void fd2_run_equip_member_menu(void);
+void fd2_run_give_item_menu(void);
+
+/* ---- src/ui_menu/status.c ---- */
+int fd2_item_command_menu_dispatch(uint32 char_idx);
+void fd2_open_char_status_screen(uint32 char_idx);
+int fd2_check_job_can_equip_item(uint32 char_idx, uint32 item_id);
+void fd2_equip_item_in_slot(uint32 char_idx, uint32 slot_idx);
+void fd2_give_item_to_first_player_char(uint32 item_id);
+int fd2_inventory_selection_modal_dispatch(uint32 char_idx, uint32 mode);
+int fd2_inventory_grid_input_step(uint32 char_idx, uint32 gate_flag);
+void fd2_remove_inventory_slot_at(uint32 char_idx, uint32 slot);
+void fd2_equip_unequip_inventory_menu(uint32 char_idx);
+void fd2_compute_equipped_stats_with_item_preview(uint32 char_idx, uint32 item_id, uint32 stats_out_ptr);
+void fd2_open_party_status_overview_screen(void);
+void fd2_open_status_screen_with_slide_in(uint32 char_idx);
+int fd2_count_usable_inventory_slots(uint32 char_idx);
+int fd2_add_item_to_inventory(uint32 char_idx, uint32 item_id);
+void fd2_close_status_screen_with_slide_out(void);
+void fd2_run_status_screen_member_menu(void);
+int fd2_find_inventory_slot_with_item(uint32 char_idx, uint32 item_id);
+
 #endif /* UI_MENU_H */

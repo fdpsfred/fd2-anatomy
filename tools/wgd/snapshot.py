@@ -11,7 +11,7 @@ physical one. Each LE object is found in RAM per run by 64-byte signatures of th
 initial bytes read from the very EXE that ran (only file-backed, non-repetitive stretches;
 stretches the game has changed, or that carry fixups, simply miss); the signatures must vote
 for one placement. A symbol is (object, offset): for the original from the link vaddr in its
-src/include/globals.h declaration, for a rebuild from its wlink map. Heap blocks are read
+src/include/ declaration, for a rebuild from its wlink map. Heap blocks are read
 through pointer globals; a pointer's value is the block's physical address.
 """
 from __future__ import annotations
@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-GLOBALS_H = REPO / "src" / "include" / "globals.h"
+INCLUDE = REPO / "src" / "include"
 SRC = REPO / "src"
 MEMSIZE_MB = 16                 # [dosbox] memsize written by dosrun.py
 VRAM_SIZE = 2 << 20             # DOSBox-X default vmemsize (2 MB), the tail of the 'Vga' component
@@ -158,10 +158,12 @@ DECL = re.compile(r"^extern\s+(?:const\s+)?([A-Za-z_]\w*(?:\s+[A-Za-z_]\w*)*?)\s
                   r"([A-Za-z_]\w*)\s*;\s*/\*\s*(0x[0-9A-Fa-f]+)", re.M)
 
 
-def declarations(globals_h: Path = GLOBALS_H) -> dict:
-    """name -> (width, link vaddr) of every scalar or pointer global declared in globals.h."""
+def declarations(include: Path = INCLUDE) -> dict:
+    """name -> (width, link vaddr) of every scalar or pointer global declared in the headers of
+    include (src/include/)."""
     out = {}
-    for m in DECL.finditer(globals_h.read_text(encoding="utf-8")):
+    text = "\n".join(p.read_text(encoding="utf-8") for p in sorted(include.glob("*.h")))
+    for m in DECL.finditer(text):
         typ, star, name, addr = m.groups()
         if star:
             out[name] = (4, int(addr, 16))
@@ -177,12 +179,12 @@ class Symbol:
     width: int
 
 
-def layout_original(objects: list[LEObject], names, globals_h: Path = GLOBALS_H) -> dict:
-    decl = declarations(globals_h)
+def layout_original(objects: list[LEObject], names, include: Path = INCLUDE) -> dict:
+    decl = declarations(include)
     out = {}
     for n in names:
         if n not in decl:
-            raise KeyError("%s has no scalar or pointer declaration in globals.h" % n)
+            raise KeyError("%s has no scalar or pointer declaration in src/include/" % n)
         width, va = decl[n]
         owner = [o for o in objects if o.base <= va < o.base + o.size]
         if len(owner) != 1:
@@ -196,9 +198,9 @@ MAP_GROUP = re.compile(r"^(\w+)\s+([0-9a-f]{4}):([0-9a-f]{8})\s+([0-9a-f]{8})\s*
 
 
 def layout_rebuild(objects: list[LEObject], map_text: str, names,
-                   globals_h: Path = GLOBALS_H) -> dict:
+                   include: Path = INCLUDE) -> dict:
     """Symbols from a wlink map (segment number = LE object number). Widths come from
-    globals.h, which the rebuild was compiled with. The map must belong to this EXE: every
+    src/include/, which the rebuild was compiled with. The map must belong to this EXE: every
     group's size must equal its object's size."""
     by_obj = {o.number: o for o in objects}
     groups = 0
@@ -213,13 +215,13 @@ def layout_rebuild(objects: list[LEObject], map_text: str, names,
         raise ValueError("no group table in the map")
     syms = {m.group(3): (int(m.group(1), 16), int(m.group(2), 16))
             for m in MAP_SYM.finditer(map_text)}
-    decl = declarations(globals_h)
+    decl = declarations(include)
     out = {}
     for n in names:
         if n not in syms:
             raise KeyError("%s not in the map" % n)
         if n not in decl:
-            raise KeyError("%s has no scalar or pointer declaration in globals.h" % n)
+            raise KeyError("%s has no scalar or pointer declaration in src/include/" % n)
         out[n] = Symbol(syms[n][0], syms[n][1], decl[n][0])
     return out
 
@@ -347,7 +349,7 @@ class StateReader:
 
 
 def reader_for(exe: Path, fdfield: Path, map_path: Path | None = None) -> StateReader:
-    """The original is decoded from globals.h, a rebuild from its map."""
+    """The original is decoded from the src/include/ declarations, a rebuild from its map."""
     objects = le_objects(exe)
     if map_path is None:
         layout = layout_original(objects, NAMES)

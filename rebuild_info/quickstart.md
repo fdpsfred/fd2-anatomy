@@ -30,7 +30,7 @@ Miles AIL audio library 從 FD2.LE 抽出、重建成 `ailv3.lib` + `ailv3.h`，
 驗證）與跑法見 `tools/ail_extract/_index.md`。
 
 `ailv3.h` 內每個 public AIL 宣告帶 clobber `#pragma aux ... "*" modify [eax ebx ecx edx]`，由
-`src/include/protos.h` `#include`；缺這個 pragma 會使 SFX 全靜音（根因見 playtest_bugs A 類）。
+`src/include/audio.h` `#include`；缺這個 pragma 會使 SFX 全靜音（根因見 playtest_bugs A 類）。
 
 ## Step 3 — 建置 FD2.EXE
 

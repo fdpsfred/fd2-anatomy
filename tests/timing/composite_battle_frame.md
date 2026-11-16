@@ -5,7 +5,7 @@
 - 待命快照涵蓋 `fd2_tile_blit_24x24_passthrough`（一般圖塊）與 `fd2_rle_blit_sprite`（角色精靈、游標）。
 - 移動範圍快照另外涵蓋 `fd2_tile_blit_24x24_remap`：`fd2_composite_battle_tile_map` 依每格 byte +3 選繪製函式，不是 `0xFF` 的格子（顯示中的移動範圍）走 `remap`。
 
-輸入指紋依各函式的參數決定（`src/include/protos.h`）：
+輸入指紋依各函式的參數決定（`src/include/` 的原型）：
 
 | 函式 | 參數 | 指紋 |
 | --- | --- | --- |

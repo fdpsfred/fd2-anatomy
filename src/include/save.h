@@ -5,4 +5,16 @@
 
 /* Types, constants, globals and prototypes of the src/save/ subsystem. */
 
+/* ---- src/save/save.c ---- */
+void fd2_battle_reset_tile_transient_state(uint32 tile_map);
+uint32 fd2_save_compute_checksum(uint32 buf, uint32 size);
+/* The original body leaves the sum in EBX without restoring it: callers must not keep a value
+   there (ADR 0001; both versions in save/save.c). */
+#pragma aux fd2_save_compute_checksum modify [eax ebx ecx edx];
+void fd2_save_runtime_char_to_template(void);
+void fd2_save_crypt_buffer(uint32 buf, uint32 size);
+int fd2_save_slot_selector_ui(uint32 buf, uint32 mode);
+void fd2_save_current_state_to_slot(uint32 prompt_flag);
+void fd2_load_state_from_selected_slot(void);
+
 #endif /* SAVE_H */

@@ -76,6 +76,14 @@ def extract(sav_path):
     return dbase, vals
 
 
+INCLUDE = Path(__file__).resolve().parents[2] / "src" / "include"
+
+
+def header_text():
+    """Text of every src/include/*.h; the subsystem headers hold the global declarations."""
+    return "\n".join(p.read_text(encoding="utf-8") for p in sorted(INCLUDE.glob("*.h")))
+
+
 # --- heap blocks ---------------------------------------------------------
 # The battle load (fd2_load_save_and_init_engine) restores state into malloc'd
 # heap blocks reached through DGROUP pointer globals. The original runs flat
@@ -83,7 +91,6 @@ def extract(sav_path):
 # component prepends a fixed header, whose length is the page offset of the
 # DGROUP physical base (DGROUP is loaded page-aligned). The block set and
 # lengths mirror tests/play/replay.c DUMPMEM so MEM.BIN compares 1:1.
-GLOBALS_H = Path(__file__).resolve().parents[2] / "src" / "include" / "globals.h"
 PTR_GLOBALS = {
     "TILEEVT": "data_fd2_tile_event_data_table_ptr",
     "ROSTER": "data_fd2_shared_menu_party_roster_buffer_ptr",
@@ -96,14 +103,14 @@ RUNTIME_CHAR_SIZE = 0x50
 
 
 def global_vaddrs(names):
-    """Link vaddr of each global, from its address comment in globals.h."""
+    """Link vaddr of each global, from its address comment in its src/include/ declaration."""
     import re
-    text = GLOBALS_H.read_text(encoding="utf-8")
+    text = header_text()
     out = {}
     for key, sym in names.items():
         m = re.search(r"\b%s\b[^\n]*?/\*\s*(0x[0-9A-Fa-f]+)" % re.escape(sym), text)
         if not m:
-            raise SystemExit("address of %s not found in globals.h" % sym)
+            raise SystemExit("address of %s not found in src/include/" % sym)
         out[key] = int(m.group(1), 16)
     return out
 

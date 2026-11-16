@@ -8,7 +8,7 @@ builds the rebuild from src/ and snaps the CH02 battle-start save on both sides 
 workspace/emu/test/; nothing is assumed to exist there.
 
 What the tools produce is checked against data they do not use: the link addresses in the
-globals.h comments, the RNG seed tools/wgd read from the same snapshot, the snapshot's own bytes
+src/include/ address comments, the RNG seed tools/wgd read from the same snapshot, the snapshot's own bytes
 (every live-in byte must be what the RAM held), and a run repeated alone (runs are independent).
 """
 from __future__ import annotations

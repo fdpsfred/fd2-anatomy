@@ -600,7 +600,7 @@ class Injected(unittest.TestCase):
     def edit_protos(self, old: str, new: str) -> None:
         if self.src_root == ga.SRC:
             self.copy_src()
-        p = self.src_root / "include" / "protos.h"
+        p = self.src_root / "include" / "battle.h"    # F is defined in src/battle/
         text = p.read_text(encoding="utf-8")
         self.assertEqual(text.count(old), 1)
         p.write_text(text.replace(old, new), encoding="utf-8", newline="")
@@ -877,12 +877,14 @@ class RealTypeFacts(unittest.TestCase):
         self.assertEqual(mine, independent_globals(ga.SRC))
         self.assertEqual(self.st.global_errors, [])
 
-    def test_globals_h_addresses_name_ghidra_labels(self):
+    def test_header_addresses_name_ghidra_labels(self):
         addrs = collections.defaultdict(set)
         for r in self.grows:
             addrs[r["name"]].add(int(r["addr"], 16))
         checked = 0
-        for ln in (ga.SRC / "include" / "globals.h").read_text(encoding="utf-8").split("\n"):
+        lines = [ln for h in sorted((ga.SRC / "include").glob("*.h"))
+                 for ln in h.read_text(encoding="utf-8").split("\n")]
+        for ln in lines:
             m = re.match(r"extern\b[^;]*\b(data_fd2_\w+)\b[^;]*;\s*/\*\s*0x([0-9A-Fa-f]+)\b", ln)
             if m and m.group(1) in addrs:
                 checked += 1
@@ -1175,13 +1177,13 @@ class InjectedTypes(unittest.TestCase):
         self.assertEqual(self.kinds("UT_NPC"), ["src-ambiguous"])
 
     def test_enum_undefined(self):
-        self.edit_src("include/globals.h", f"extern runtime_char *{G};", f"extern runtime_char *{G}; /* enum nowhere */")
+        self.edit_src("include/battle.h", f"extern runtime_char *{G};", f"extern runtime_char *{G}; /* enum nowhere */")
         self.assertEqual(self.kinds("nowhere"), ["enum-undefined"])
 
     def test_enum_global(self):
         self.add_to_common_h(self.ENUM)
         n = "data_fd2_battle_party_member_count"
-        self.edit_src("include/globals.h", f"extern uint32 {n};", f"extern uint32 {n}; /* enum unit_team */")
+        self.edit_src("include/battle.h", f"extern uint32 {n};", f"extern uint32 {n}; /* enum unit_team */")
         self.put_type("unit_team", "enum", COMMON_CAT, 4, values=dict(self.VALUES, UT_NEG=0xFFFFFFFF))
         self.edit_global(n, data="top", type="enum:unit_team:4", length="4")
         self.assertEqual(self.kinds(n), ["src-ambiguous"])     # the definition has no enum comment yet
@@ -1243,9 +1245,9 @@ class InjectedTypes(unittest.TestCase):
         decl = f"extern void (*{n}[28])(uint32, uint32, uint8 *);"
         self.edit_global(n, type="arr(ptr(fn(void;u4,u4,ptr(u1))),28)")
         self.assertEqual(self.kinds(n), [])
-        self.edit_src("include/globals.h", decl, decl.replace("[28]", "[]"))
+        self.edit_src("include/spell.h", decl, decl.replace("[28]", "[]"))
         self.assertEqual(self.kinds(n), [])                   # an unsized extern takes the definition's size
-        self.edit_src("include/globals.h", decl.replace("[28]", "[]"), decl.replace("[28]", "[29]"))
+        self.edit_src("include/spell.h", decl.replace("[28]", "[]"), decl.replace("[28]", "[29]"))
         self.assertEqual(self.kinds(n), ["src-ambiguous"])
 
     def test_partial_run_has_no_type_differences(self):

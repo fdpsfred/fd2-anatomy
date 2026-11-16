@@ -5,4 +5,92 @@
 
 /* Types, constants, globals and prototypes of the src/spell/ subsystem. */
 
+/* ---- globals ---- */
+extern uint32 data_fd2_battle_teleport_dest_world_x;                    /* 0x51CF9 */
+extern uint32 data_fd2_battle_teleport_dest_world_y;                    /* 0x51CFD */
+extern uint32 data_fd2_battle_spell_aoe_count_and_fx_queue_idx;         /* 0x53EC4 */
+
+extern const double data_fd2_battle_spell_ap_boost_factor_015;          /* 0x50210  const 0.15 */
+extern const double data_fd2_battle_spell_dp_boost_factor_015;          /* 0x50218  const 0.15 */
+
+extern const double data_fd2_graphics_radian_per_degree_const;          /* 0x501F8  const 0.0174532 (deg->rad) */
+extern const double data_fd2_graphics_scatter_y_offset_neg8;            /* 0x50200  const -8.0 (AoE scatter Y skew) */
+
+extern const int32 data_fd2_animation_earthquake_screen_shake_params_table[9]; /* 0x52096  3 X-off + 3 Y-off + 3 scale */
+extern const uint8 data_fd2_battle_special_attack_shake_x_offset_table[6];   /* 0x52549  per-sub-frame X-offset cache */
+extern const uint32 data_fd2_battle_summon_spell_palette_r_table;       /* 0x5254F = {3F,33,35,35} LE-packed; byte-indexed by summon_idx in caller's local dword copy */
+extern const uint32 data_fd2_battle_summon_spell_palette_g_table;       /* 0x52553 */
+extern const uint32 data_fd2_battle_summon_spell_palette_b_table;       /* 0x52557 = {3F,3F,00,09} LE-packed = 0x09003F3F; byte-indexed by summon_idx in caller's local dword copy */
+extern const uint32 data_fd2_battle_summon_spell_sfx_bank_index_table;  /* 0x5255B = {5B,5C,5D,5E} LE-packed; byte-indexed by summon_idx in caller's local dword copy */
+
+extern void (*data_fd2_battle_spell_handler_table[28])(uint32, uint32, uint8 *); /* 0x51D01 */
+
+/* ---- src/spell/spell.c ---- */
+void fd2_spell_handler_id_0_via_targeted_blink(int, int, uint8 *);
+void fd2_spell_handler_id_1_via_targeted_blink(int, int, uint8 *);
+void fd2_spell_handler_id_2_via_targeted_blink(int, int, uint8 *);
+void fd2_spell_handler_id_3_via_targeted_blink(int, int, uint8 *);
+void fd2_spell_handler_id_4_via_full_screen_flash(int, int, uint8 *);
+void fd2_spell_handler_id_5_via_full_screen_flash(int, int, uint8 *);
+void fd2_spell_handler_id_6_via_full_screen_flash(int, int, uint8 *);
+void fd2_spell_handler_id_7_via_full_screen_flash(int, int, uint8 *);
+void fd2_spell_handler_id_8_via_targeted_blink(int, int, uint8 *);
+void fd2_cast_spell_0a_basic(int, int, uint8 *);
+void fd2_cast_spell_0b_with_prefx(int, int, uint8 *);
+void fd2_cast_spell_0c_with_prefx(int, int, uint8 *);
+void fd2_cast_spell_0d_variant_b(int, int, uint8 *);
+void fd2_cast_spell_0e_variant_b(int, int, uint8 *);
+void fd2_cast_spell_0f_variant_b(uint32, uint32, uint8 *);
+void fd2_cast_spell_10_variant_b(uint32, uint32, uint8 *);
+void fd2_cast_spell_11_ap_boost(int, int, uint8 *);
+void fd2_cast_spell_12_dp_boost(int, int, uint8 *);
+void fd2_cast_spell_13_speed_boost(uint32, uint32, uint8 *);
+void fd2_cast_spell_14_dispatch(int, int, uint8 *);
+void fd2_cast_spell_15_dispatch(int, int, uint8 *);
+void fd2_cast_spell_16_dispatch(int, int, uint8 *);
+void fd2_cast_spell_1a_dispatch(int, int, int);
+void fd2_cast_spell_1b_dispatch(int, int, int);
+
+/* ---- src/spell/spellcin.c ---- */
+void fd2_cast_earthquake_spell_with_screen_shake(uint32, uint32, uint32, uint8 *);
+void fd2_execute_variant_b_heal_cast(int, int, int, int);
+void fd2_cast_screen_wide_spell_with_fade(uint32 epicenter_tile_x, uint32 epicenter_tile_y, uint32 starting_radius, int radius_increment);
+void fd2_play_rising_pre_cast_effect(int, int, int);
+void fd2_play_variant_b_slide_pre_effect(int, int);
+void fd2_execute_aoe_spell_with_caster_portrait_radial_scatter(int, int, int, int, int, int, uint32 *);
+void fd2_scatter_sprite_around_origin_with_random_offset(int scatter_range_max, int sprite_array_index, uint32 sprite_x_array_addr, uint32 sprite_y_array_addr, uint32 sprite_type_array_addr, int origin_x, int origin_y);
+void fd2_animate_warp_teleport_char(uint32, uint32, uint32, uint32, uint32);
+void fd2_animate_warp_portal_open_at(uint32, uint32, uint32);
+int  fd2_animate_warp_out_collapse(int, int, void *, uint32, uint32, int);
+void fd2_animate_warp_in_expand(uint32, uint32, uint32, uint32, uint32, uint32 *, int);
+void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id, int n_targets, uint8 *target_idx_buf);
+void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id, uint32 n_targets, int target_id_array);
+
+/* ---- src/spell/spelleff.c ---- */
+void fd2_cast_spell_17_teleport(uint32, uint32, uint32);
+void fd2_execute_offensive_targeted_spell(int, int, int, int);
+void fd2_execute_offensive_targeted_spell_variant_b(int, int, int, int);
+void fd2_execute_offensive_full_screen_flash_spell(int, int, int, int);
+void fd2_execute_offensive_single_target_spell_id_9(int, int, uint8 *);
+void fd2_apply_status_effect_with_anim(int, int, int, int, int);
+void fd2_cast_status_inflict_spell_wrapper(int, int, int, int, int);
+void fd2_cast_ap_boost_spell(int, int, uint8 *);
+void fd2_cast_dp_boost_spell(int, int, uint32);
+void fd2_cast_speed_boost_spell(uint32, uint32, uint32);
+void fd2_execute_reactivate_spell_id_25(int, int, uint8 *);
+void fd2_apply_item_stat_modifier_with_anim(uint32, uint32, uint32, uint32, uint32, uint32, uint32);
+void fd2_apply_attack_spell_damage(uint32, uint32, uint32, uint32);
+void fd2_cast_group_hp_heal_spell(uint32, uint32, uint32, uint32);
+void fd2_cast_status_cure_spell(uint32, uint32, uint32, uint32, uint32);
+void fd2_cast_status_inflict_spell(uint32, uint32, uint32, uint32, uint32);
+void fd2_apply_use_effect_dispatch(uint32 ci, uint32 sl, uint32 n, uint32 buf);
+
+/* ---- src/spell/spellsel.c ---- */
+int fd2_spell_selection_menu_main(uint32 caster_idx);
+int fd2_spell_select_input_loop(uint32 caster_idx);
+void fd2_draw_spell_selection_list(uint32 char_idx, uint32 spell_idx, uint32 overlay_buffer);
+void fd2_play_spell_palette_flash_with_sfx(int spell_id);
+void fd2_grant_spell_to_char(uint32 char_idx, uint32 spell_id);
+int fd2_build_usable_spell_list(uint32 char_idx, uint32 out_buf);
+
 #endif /* SPELL_H */

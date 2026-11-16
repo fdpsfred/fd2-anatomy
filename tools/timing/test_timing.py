@@ -11,7 +11,7 @@ is assumed to exist there.
 
 What the tools produce is checked against data they do not use: the counting emulator against
 hand-assembled code whose counts are known, the state facts against tools/wgd's state reader
-(globals.h / map, a separate route to the same bytes), ret_pop against Ghidra's disassembly of every
+(src/include/ / map, a separate route to the same bytes), ret_pop against Ghidra's disassembly of every
 function, the ANI frame walk against the archive's own offsets, the tick readers against the
 src/ functions that read the tick, and the compare against counts it must reject.
 """
@@ -254,7 +254,7 @@ class SpecTest(unittest.TestCase):
 
 class StateTest(unittest.TestCase):
     def test_facts_against_wgd(self):
-        """The facts match tools/wgd's state reader on the same RAM (globals.h for the original,
+        """The facts match tools/wgd's state reader on the same RAM (src/include/ declarations for the original,
         the map for a build) and the decoded checkpoint state recorded at snap time."""
         for side in SIDES:
             exe, mp = LIVE["sides"][side]

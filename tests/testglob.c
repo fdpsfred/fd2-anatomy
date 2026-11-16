@@ -37,7 +37,7 @@ void fd2_cast_speed_boost_spell(uint32 a, uint32 b, uint32 c) { }
 /* fd2_cast_earthquake_spell_with_screen_shake / fd2_cast_screen_wide_spell_with_fade /
  * fd2_cinematic_chapter_portrait_dump_with_white_flash / fd2_execute_variant_b_heal_cast:
  * no-op stubs retained here; the real bodies (where emitted) supersede them at link. */
-void fd2_cast_earthquake_spell_with_screen_shake(int a, int b, int c, uint8 *d) { }
+void fd2_cast_earthquake_spell_with_screen_shake(uint32 a, uint32 b, uint32 c, uint8 *d) { }
 void fd2_cast_screen_wide_spell_with_fade(uint32 a, uint32 b, uint32 c, int d) { }
 void fd2_cinematic_chapter_portrait_dump_with_white_flash(uint32 a, uint32 b, uint32 c) { }
 void fd2_execute_variant_b_heal_cast(int a, int b, int c, int d) { }
@@ -94,25 +94,25 @@ int g_ail_stop_sample_calls = 0;
 int g_ail_init_sample_calls = 0;
 int g_ail_set_sample_addr_calls = 0;
 int g_ail_start_sample_calls = 0;
-void AIL_stop_sample(uint32 sample)
+void __cdecl AIL_stop_sample(HSAMPLE sample)
 {
     g_ail_stop_sample_calls++;
     /* Route the per-invocation counter to the right player by the handle the
      * real function passed: slot 1 (handle_1) is fd2_play_sfx_sample_from_bank;
      * everything else (slot 0 / handle_0) is fd2_play_sfx_with_handle, which the
      * dialog typewriter and most callers drive. */
-    if (sample == (uint32)data_fd2_audio_sfx_sample_handle_1) {
+    if (sample == data_fd2_audio_sfx_sample_handle_1) {
         g_play_sfx_sample_from_bank_calls++;
     } else {
         g_play_sfx_with_handle_calls++;
         g_dlg_blink_calls++;
     }
 }
-void AIL_init_sample(uint32 sample) { (void)sample; g_ail_init_sample_calls++; }
-void AIL_set_sample_address(uint32 sample, uint32 start, uint32 len)
+void __cdecl AIL_init_sample(HSAMPLE sample) { (void)sample; g_ail_init_sample_calls++; }
+void __cdecl AIL_set_sample_address(HSAMPLE sample, unsigned int start, unsigned int len)
 {
     g_ail_set_sample_addr_calls++;
-    g_sfx_last_handle = sample;   /* slot/handle programmed     */
+    g_sfx_last_handle = (uint32)sample;   /* slot/handle programmed     */
     g_sfx_last_arg_a = start;     /* bank base (entry off==0)  */
     g_sfx_last_id = (int)len;     /* sfx id    (entry end==id) */
     if (g_sfx_id_count < 64) {
@@ -120,12 +120,12 @@ void AIL_set_sample_address(uint32 sample, uint32 start, uint32 len)
     }
     g_sfx_id_count++;
 }
-void AIL_set_sample_loop_count(uint32 sample, int count)
+void __cdecl AIL_set_sample_loop_count(HSAMPLE sample, unsigned int count)
 {
     (void)sample;
-    g_sfx_last_arg_c = count;
+    g_sfx_last_arg_c = (int)count;
 }
-void AIL_start_sample(uint32 sample) { (void)sample; g_ail_start_sample_calls++; }
+void __cdecl AIL_start_sample(HSAMPLE sample) { (void)sample; g_ail_start_sample_calls++; }
 /* Chapter 10 end scene char placement tables (data segment @ 0x52113 /
  * 0x5211E). Real binary bytes until the data segment is emitted;
  * fd2_chapter_10_end copies each 11-byte table into an on-stack placement block
@@ -409,7 +409,7 @@ int32  g_pick_color_last_current = 0;
 int32  g_pick_color_last_preview = 0;
 int32  g_pick_color_cur_log[16];
 int32  g_pick_color_prev_log[16];
-uint32 fd2_pick_stat_compare_color(int32 current_stat, int32 preview_stat) {
+uint32 fd2_pick_stat_compare_color(int current_stat, int preview_stat) {
     if (g_pick_color_calls < 16) {
         g_pick_color_cur_log[g_pick_color_calls] = current_stat;
         g_pick_color_prev_log[g_pick_color_calls] = preview_stat;
@@ -577,7 +577,6 @@ uint32 g_blittint_team_offset[64];
  * the idle-loop break seam (g_repaint_settings_calls / g_repaint_flip_buffer_after)
  * moved up into the fd2_composite_battle_tile_map stub, which also runs once per
  * idle-loop body. */
-void fd2_render_recruitment_party_screen(void) { }
 /* Shop / roster menu shared state (BSS) — real FD2.LE globals.
  *   visible_item_count @ 0x5413F  rows the renderer paints
  *   candidate_array_ptr @ 0x54143  -> the equip-eligible char-id byte array
@@ -646,15 +645,15 @@ uint32 g_shop_grid_last_sell = 0;
  * inventory list built by fd2_run_sell_item_menu, live during this call. */
 int    g_shop_grid_capture_list = 0;
 uint8  g_shop_grid_list[32];
-void fd2_render_shop_item_grid(uint32 item_count, uint32 item_id_array,
-                               uint32 cursor, uint32 dst_buf,
-                               uint32 sell_mode_flag)
+void fd2_render_shop_item_grid(uint32 item_count, uint8 *item_id_array,
+                               uint32 cursor, int32 dst_buf,
+                               int32 sell_mode_flag)
 {
     uint32 i;
     uint32 n;
     g_shop_grid_render_calls++;
     g_shop_grid_last_count = item_count;
-    g_shop_grid_last_array = item_id_array;
+    g_shop_grid_last_array = (uint32)item_id_array;
     g_shop_grid_last_cursor = cursor;
     g_shop_grid_last_dst = dst_buf;
     g_shop_grid_last_sell = sell_mode_flag;
@@ -664,7 +663,7 @@ void fd2_render_shop_item_grid(uint32 item_count, uint32 item_id_array,
             n = sizeof(g_shop_grid_list);
         }
         for (i = 0; i < n; i++) {
-            g_shop_grid_list[i] = ((const uint8 *)item_id_array)[i];
+            g_shop_grid_list[i] = item_id_array[i];
         }
     }
 }
@@ -706,7 +705,6 @@ void fd2_run_revive_menu_main(void) { }
 void fd2_run_class_promotion_menu_main(void) { }
 void fd2_blit_scaled_chapter_pose(uint32 cx, uint32 cy, uint32 bmp, int32 s)
 { (void)cx; (void)cy; (void)bmp; (void)s; }
-void fd2_render_chapter_dialog_borders(void) { }
 /* fd2_render_chapter_intro_dialog_panels now has a real body in
  * src/gfx/rndmenu.c (driven by the mode-0/1/2/3 tests in tests/gfx/rndmenu.c);
  * its former no-op stub was removed. */
@@ -764,7 +762,6 @@ uint32 g_blitraw_log_sprite[512];
  * (src/anim/anicombt.c); its former no-op stub here was removed. */
 /* fd2_show_miss_indicator is now a real emitted function
  * (src/anim/anicombt.c); its former no-op stub here was removed. */
-void fd2_show_status_effect_overlay(uint32 t, uint32 s) { }
 /* fd2_animate_spell_projectile_paths is emitted for real in src/anim/anicombt.c
  * (p4); the no-op stub below is the test-build fallback (superseded at link).
  * fd2_composite_then_animate_projectiles: shared spell-finale + epilogue helper
@@ -894,17 +891,17 @@ void fd2_close_intro_dialog_with_slide_out(void) { }
  * scaled-pose blit, and the two pose target tables) are stubbed/faked below so
  * TEST.EXE links; the menu commit results default nonzero. */
 int g_chapter_intro_menu_return = 1;
-int fd2_run_chapter_intro_menu_typeB(uint32 pose_bitmap)
+uint32 fd2_run_chapter_intro_menu_typeB(uint32 pose_bitmap)
 {
     (void)pose_bitmap;
     return g_chapter_intro_menu_return;
 }
-int fd2_run_chapter_intro_menu_typeC(uint32 pose_bitmap)
+uint32 fd2_run_chapter_intro_menu_typeC(uint32 pose_bitmap)
 {
     (void)pose_bitmap;
     return g_chapter_intro_menu_return;
 }
-int fd2_run_chapter_intro_menu_main(uint32 pose_bitmap)
+uint32 fd2_run_chapter_intro_menu_main(uint32 pose_bitmap)
 {
     (void)pose_bitmap;
     return g_chapter_intro_menu_return;
@@ -1114,11 +1111,11 @@ uint32 g_setup_intro_camera_x = 0xFFFFFFFFuL;
 uint32 g_setup_intro_camera_y = 0xFFFFFFFFuL;
 void fd2_setup_chars_and_camera_for_intro(uint32 px_table, uint32 py_table,
                                           uint32 facing_table_or_fixed,
-                                          int32 char_start, int32 char_end,
-                                          uint32 extra_char_idx, int32 extra_pos_x,
-                                          int32 extra_pos_y, int32 extra_facing,
-                                          uint32 camera_origin_x,
-                                          uint32 camera_origin_y)
+                                          int char_start, int char_end,
+                                          uint32 extra_char_idx, int extra_pos_x,
+                                          int extra_pos_y, int extra_facing,
+                                          int camera_origin_x,
+                                          int camera_origin_y)
 {
     int i;
     int count;
@@ -1173,23 +1170,23 @@ void fd2_setup_chars_and_camera_for_intro(uint32 px_table, uint32 py_table,
 int g_ail_vol_calls = 0;
 int g_ail_last_vol = 0;
 int g_ail_last_ramp = 0;
-void AIL_set_sequence_volume(uint32 s, int t, int r) { g_ail_vol_calls++; g_ail_last_vol = t; g_ail_last_ramp = r; (void)s; }
-void AIL_stop_sequence(uint32 s) { (void)s; }
-int  AIL_init_sequence(uint32 s, uint32 d, int i) { (void)s; (void)d; (void)i; return 0; }
-void AIL_start_sequence(uint32 s) { (void)s; }
-void AIL_set_sequence_loop_count(uint32 s, uint32 c) { (void)s; (void)c; }
+void __cdecl AIL_set_sequence_volume(HSEQUENCE s, int t, int r) { g_ail_vol_calls++; g_ail_last_vol = t; g_ail_last_ramp = r; (void)s; }
+void __cdecl AIL_stop_sequence(HSEQUENCE s) { (void)s; }
+int  __cdecl AIL_init_sequence(HSEQUENCE s, unsigned int d, int i) { (void)s; (void)d; (void)i; return 0; }
+void __cdecl AIL_start_sequence(HSEQUENCE s) { (void)s; }
+void __cdecl AIL_set_sequence_loop_count(HSEQUENCE s, unsigned int c) { (void)s; (void)c; }
 /* AIL sound-system lifecycle stubs. Referenced only by main (whose own
  * behavioral test is deferred to Phase 9 integration -- it issues INT 10h via
  * the real linked int386, which has no deterministic seam in the DOS/4GW
  * harness; see tools/code_emit/data/emit_issues.json @00025bf4). These exist purely to satisfy
  * the link; returning NULL handles keeps main's "driver installed?" arms
  * un-taken if it were ever driven. */
-void  AIL_startup(void) {}
-void  AIL_shutdown(void) {}
-int   AIL_install_MDI_INI(void) { return 0; }
-int   AIL_install_DIG_INI(void) { return 0; }
-void *AIL_allocate_sequence_handle(void *mdi_driver) { (void)mdi_driver; return (void *)0; }
-void *AIL_allocate_sample_handle(void *dig_driver) { (void)dig_driver; return (void *)0; }
+void  __cdecl AIL_startup(void) {}
+void  __cdecl AIL_shutdown(void) {}
+HMDIDRIVER __cdecl AIL_install_MDI_INI(void) { return (HMDIDRIVER)0; }
+HDIGDRIVER __cdecl AIL_install_DIG_INI(void) { return (HDIGDRIVER)0; }
+HSEQUENCE __cdecl AIL_allocate_sequence_handle(HMDIDRIVER mdi_driver) { (void)mdi_driver; return (HSEQUENCE)0; }
+HSAMPLE __cdecl AIL_allocate_sample_handle(HDIGDRIVER dig_driver) { (void)dig_driver; return (HSAMPLE)0; }
 /* fd2_play_game_over_sequence: game-over sprite sequence on protagonist death;
  * emitted in src/anim/aniend.c. */
 void fd2_play_game_over_sequence(void) {}
@@ -1741,12 +1738,12 @@ int    g_promote_grid_last_list = 0;
 int    g_promote_scroll_down_calls = 0;
 int    g_promote_scroll_up_calls = 0;
 void fd2_render_promote_members_grid(uint32 candidate_count, uint32 dst_buffer,
-                                     uint32 cursor_idx, int candidate_idx_list) {
+                                     uint32 cursor_idx, uint8 *candidate_idx_list) {
     g_promote_grid_calls++;
     g_promote_grid_last_count = candidate_count;
     g_promote_grid_last_dst = dst_buffer;
     g_promote_grid_last_cursor = cursor_idx;
-    g_promote_grid_last_list = candidate_idx_list;
+    g_promote_grid_last_list = (int)candidate_idx_list;
 }
 /* CLASS-PROMOTION candidate-grid renderer (5-arg, distinct from the revive
  * members grid above) — recording no-op spy driving the singular select loop
@@ -1759,14 +1756,14 @@ uint32 g_promote_cand_grid_last_cursor = 0;
 int    g_promote_cand_grid_last_list = 0;
 int    g_promote_cand_grid_last_aux = 0;
 void fd2_render_promote_candidates_grid(uint32 char_count, uint32 dst_surface,
-                                        uint32 cursor_idx, int char_list_ptr,
-                                        int price_aux_list_ptr) {
+                                        uint32 cursor_idx, uint8 *char_list_ptr,
+                                        uint8 *price_aux_list_ptr) {
     g_promote_cand_grid_calls++;
     g_promote_cand_grid_last_count = char_count;
     g_promote_cand_grid_last_dst = dst_surface;
     g_promote_cand_grid_last_cursor = cursor_idx;
-    g_promote_cand_grid_last_list = char_list_ptr;
-    g_promote_cand_grid_last_aux = price_aux_list_ptr;
+    g_promote_cand_grid_last_list = (int)char_list_ptr;
+    g_promote_cand_grid_last_aux = (int)price_aux_list_ptr;
 }
 void fd2_animate_scroll_down_in_shop_dialog(void) { g_promote_scroll_down_calls++; g_scroll_down_in_shop_calls++; }
 void fd2_animate_scroll_up_in_shop_dialog(void)   { g_promote_scroll_up_calls++; g_scroll_up_in_shop_calls++; }
@@ -1881,7 +1878,7 @@ void fd2_animate_shop_transaction_feedback(void) { g_shop_txn_feedback_calls++; 
 int g_ce_find_have_d6 = 0;
 int g_ce_find_have_item100 = 0;
 int g_ce_find_calls = 0;
-int fd2_find_inventory_slot_with_item(int char_idx, int item_id) {
+int fd2_find_inventory_slot_with_item(uint32 char_idx, uint32 item_id) {
     g_ce_find_calls++;
     if (item_id >= 0xD1 && item_id <= 0xD6 && char_idx == (item_id - 0xD1)) {
         if (item_id == 0xD6 && !g_ce_find_have_d6) {
@@ -1966,8 +1963,8 @@ void fd2_kill_runtime_chars_from_index_to_end(uint32 start_char_idx) {
  * stubs. That worker is a monolithic VGA/VRAM cinematic deferred to Phase 9
  * integration (no unit test drives it), so these are plain no-op linker stubs.
  * Each is replaced when its real definition is emitted. Signatures match
- * src/include/protos.h. */
-uint8 fd2_resolve_terrain_for_aoe_targets(int n_chars, uint32 target_byte_array)
+ * the prototypes in src/include/. */
+char fd2_resolve_terrain_for_aoe_targets(int n_chars, uint8 *target_byte_array)
     { return 0; }
 /* fd2_load_figani_sfx_bank: now emitted for real in src/audio/audio.c
  * (its former no-op linker stub was removed). */
@@ -1979,15 +1976,15 @@ void fd2_play_char_intro_zoom_anim(uint32 caster_idx, uint32 mode_flag,
     uint32 caster_figani_a, uint32 target_figani0, uint32 workbuf2,
     uint32 workbuf1, uint32 tai_resource) { }
 void fd2_play_figani_animation_loop(uint32 caster_idx, uint32 spell_id,
-    uint32 caster_figani_b, uint32 target_figani0, uint32 workbuf2,
+    uint8 *caster_figani_b, uint8 *target_figani0, uint32 workbuf2,
     uint32 workbuf1, uint32 bg_layer_saved, uint32 tai_resource) { }
 /* fd2_play_spell_cast_sequence (src/anim/anispell.c @ 0x2A6BD) callee stubs.
  * That orchestrator is a real-file + VGA cinematic deferred to Phase 9 (no unit
  * test drives it), so these are plain no-op linker stubs. Replaced when their
- * real definitions are emitted. Signatures match src/include/protos.h. */
+ * real definitions are emitted. Signatures match the prototypes in src/include/. */
 void fd2_animate_spell_hit_cinematic(uint32 caster_idx, uint32 caster_sprite,
-    uint32 caster_figani_b, uint32 target_figani_cur, uint32 work_buf,
-    uint32 backbuf, uint32 target_figani_next, uint32 spell_id) { }
+    uint32 caster_figani_b, int target_figani_cur, uint32 work_buf,
+    uint32 backbuf, int target_figani_next, int spell_id) { }
 /* Fake for the remaining unemitted party-wide item-query callee of the
  * chapter-init handlers (fd2_any_char_has_item -> src/util/misc.c; consumed by
  * fd2_chapter_27_init's Sky-Key bonus-page gate). Returns 1 if any char carries
@@ -1996,7 +1993,7 @@ void fd2_animate_spell_hit_cinematic(uint32 caster_idx, uint32 caster_sprite,
 int    g_any_has_item_fake = -1;
 uint32 g_any_has_item_last_arg = 0;
 int    g_any_has_item_calls = 0;
-int fd2_any_char_has_item(uint32 item_id) {
+int fd2_any_char_has_item(int item_id) {
     g_any_has_item_calls++;
     g_any_has_item_last_arg = item_id;
     return g_any_has_item_fake;
@@ -2029,7 +2026,7 @@ void fd2_grant_spell_to_char(uint32 char_idx, uint32 spell_id)
  * aniend unit tests exercise the isolable Phase-8 save decision directly. */
 int    g_display_cinematic_calls = 0;
 void fd2_display_cinematic_image_with_fade(uint32 stage1_img_idx, uint32 stage1_palette_idx,
-                                           uint32 stage2_src_x, int stage2_src_row)
+                                           uint32 stage2_src_x, int32 stage2_src_row)
 {
     g_display_cinematic_calls++;
     (void)stage1_img_idx; (void)stage1_palette_idx;

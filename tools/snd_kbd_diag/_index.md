@@ -12,6 +12,6 @@ scene）的診斷腳本。中間檔一律寫 `workspace/snd_kbd_diag/`。BSS/COM
 
 ## 已得結論
 
-- 鍵盤失效 + sfx_driver_flag 被清零 = union REGS scratch 被拆散 → 已修（`globals.h`/`main.c`/`input.c`）。
+- 鍵盤失效 + sfx_driver_flag 被清零 = union REGS scratch 被拆散 → 已修（`input.h`/`main.c`/`input.c`）。
 - "File not found" 開場退出 = 9 處 `fd2_load_dat_resource` 用 hardcoded 字串位址 → 已修（改 symbol）。
 - 音效全靜音（SFX 啞、BGM 正常）根因 = 跨 vendor 呼叫的暫存器 clobber：AIL 宣告缺 clobber pragma，`-3s` 下 `AIL_init_sample` 破壞 EBX → `AIL_set_sample_address` 拿到垃圾 bank 位址 → 全 SFX 靜音；已修（commit `e8dc10e`，詳 `rebuild_info/build_test/playtest_bugs.md` A 條）。另 DOSBox-X 需 `BLASTER` env 的 `I` 匹配 `[sblaster] irq`，否則 PCM silent fail（`rebuild_info/ail/build_quirks.md`）。

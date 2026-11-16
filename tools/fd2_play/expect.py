@@ -45,10 +45,10 @@ GOLDEN_DIR = ROOT / "tests" / "play" / "golden"
 LE_FILE = ROOT / "fd2_game_files" / "FD2.LE"
 
 # --- FD2.LE table virtual addresses + runtime_char field offsets ---------
-# These are FD2.LE layout facts taken from Ghidra / src/include (globals.h,
-# common.h, table.h) and verified against the binary below. Only ADDRESSES live here;
+# These are FD2.LE layout facts taken from Ghidra / src/include (common.h,
+# table.h, battle.h) and verified against the binary below. Only ADDRESSES live here;
 # every VALUE is read live from FD2.LE / the captures.
-ADDR_ITEM_TABLE = 0x602AC   # item_effect[215], 23 bytes/entry (globals.h)
+ADDR_ITEM_TABLE = 0x602AC   # item_effect[215], 23 bytes/entry (table.h)
 ADDR_CRIT_TABLE = 0x5239B   # job_crit_rate_table[28], 1 byte/entry
 ADDR_TILE_AP_MOD = 0x51A12  # tile_attr_mv_modifier_table[6], int32 (AP %)
 ADDR_TILE_DP_MOD = 0x51A2A  # tile_attr_def_modifier_table[6], int32 (DP %)

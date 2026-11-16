@@ -6,7 +6,7 @@
 | --- | --- |
 | `keyinj.S` | 客體內送鍵 TSR（16 位元 .COM）：安裝時把 BIOS tick 歸零、掛 INT 1Ch；一次只管一個鍵，緩衝區空了才送、被遊戲讀走才換下一鍵、被 `fd2_clear_keyboard_buffer` 丟掉就在下一個 tick 重送；已讀鍵數、TSR 的段與緩衝區紀錄筆數寫在 BDA 0040:00F0／F2／F4，看到最後一次讀鍵的那個 tick（32 位元）寫在 0040:00F6，緩衝區每次變化與每次送鍵記在程式尾端的紀錄（最多 6000 筆） |
 | `keyinj.py` | 排程文字的解析與檢查點、以 LLVM `clang`／`ld.lld` 組譯 `keyinj.S` 並接上排程產生 `KEYINJ.COM`、把緩衝區紀錄解成每次送鍵的去向（讀走或丟掉）與時刻 |
-| `snapshot.py` | 讀 DOSBox-X 快照：客體 RAM、BDA、mode 13h 畫面（另附不依賴外部套件的灰階 PNG 寫出）；從跑的那支 EXE 解析 LE 物件，以物件初始內容的 64 byte 簽章投票定位每個物件在 RAM 的位置；符號位置原版取自 `src/include/globals.h` 的位址註解、重建版取自它的 wlink map（map 的群組大小必須等於 EXE 的物件大小）；讀出比對用的狀態 |
+| `snapshot.py` | 讀 DOSBox-X 快照：客體 RAM、BDA、mode 13h 畫面（另附不依賴外部套件的灰階 PNG 寫出）；從跑的那支 EXE 解析 LE 物件，以物件初始內容的 64 byte 簽章投票定位每個物件在 RAM 的位置；符號位置原版取自 `src/include/` 各 header 中全域宣告的位址註解、重建版取自它的 wlink map（map 的群組大小必須等於 EXE 的物件大小）；讀出比對用的狀態 |
 | `dosrun.py` | 準備遊戲目錄（`fd2_game_files/` 的真實檔案、指定的 FD2.EXE 與 FD2.SAV、`KEYINJ.COM`）、寫 DOSBox-X 設定、執行並逐張複製 autosave 快照；全部鍵讀完且 BIOS tick 再過 `tail`（預設 500）後停止，DOSBox-X 自己結束或超過牆鐘時間也停止 |
 | `wgd.py` | 命令列：`run` 跑一邊並解碼、`compare` 比對兩次執行、`diff` 同時跑原版與重建版再比對；比對時套用例外紀錄的「整局差分」表 |
 | `macro.py` | 戰場隨機選單巨集：固定種子、不看狀態，產生排程文字（見「戰場案例」） |
@@ -158,7 +158,7 @@ python tools/wgd/wgd.py compare --case C --a T1 --b T2 [--keep-snapshots]
 
 每張快照讀出的狀態：
 
-- 純量：亂數種子、章節、結束碼、回合、play-active 旗標，讀城鎮存檔欄位時寫入的選單隊伍人數、金錢、地形 HUD／速度／BGM／音效旗標，以及戰場人數。寬度依 `globals.h` 的宣告。
+- 純量：亂數種子、章節、結束碼、回合、play-active 旗標，讀城鎮存檔欄位時寫入的選單隊伍人數、金錢、地形 HUD／速度／BGM／音效旗標，以及戰場人數。寬度依 `src/include/` 的宣告。
 - 衍生欄位 `RUNCHAR_ALLOC`：runtime_char 指標指向的堆積區塊的可用長度，依 Watcom CLIB3S `__MemAllocator`（0x3D270）寫在區塊前 4 byte 的大小欄位（請求長度加 7 後取 4 的倍數、至少 12，含這 4 byte，使用中時位元 0 為 1）；指標為 0 時是 0。與純量一起比對。為什麼需要它見 `rebuild_info/verification.md`「戰敗後的標題主選單」。
 - 堆積區塊（經指標全域，只取已配置的長度）：全部 runtime_char（戰場人數 × 0x50，但不超過 `RUNCHAR_ALLOC`：標題 attract 把指標換成自己的 `malloc(0xA0)` 時不改戰場人數）、隊伍 roster 與事件已觸發旗標（長度取自 `src/` 中配置它們的那一個 `malloc`）、地圖事件表（FDFIELD.DAT 第「chapter_id × 3 + 1」筆資源的長度）、地圖格資料（4 byte 標頭的寬 × 高 × 4 + 4）。指標為 0 的區塊是空的。
 

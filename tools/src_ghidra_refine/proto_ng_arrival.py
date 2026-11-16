@@ -3,7 +3,7 @@
 battlefield.
 
 A probe run (proto_keyinj_run.py --stream, one Enter every N ticks) is decoded snapshot by
-snapshot with proto_t2b_state's readers (original: globals.h vaddrs; rebuild: its wlink map).
+snapshot with proto_t2b_state's readers (original: src/include/ vaddrs; rebuild: its wlink map).
 Per keys-read group it prints chapter, play-active flag, runtime_char block length and seed;
 the arrival point is the first group whose snapshot has play_active == 1 and a non-empty
 runtime_char block -- the replay harness's at_battlefield test (play_active alone is also 1 on

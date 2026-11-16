@@ -153,4 +153,38 @@ typedef struct {
 #define CHAPTER_EVENT_HANDLER_SLOTS     90
 #define SPELL_DISPATCH_SLOTS            36
 
+/* ---- globals ---- */
+extern const item_effect data_fd2_battle_item_effect_table[215];        /* 0x602AC */
+extern const spell_effect data_fd2_battle_spell_effect_table[36];       /* 0x619FD */
+extern const enemy_data  data_fd2_battle_enemy_data_table[68];          /* 0x61AF9 */
+extern const character_base data_fd2_battle_character_base_table[32];   /* 0x61DA1 */
+extern const character_growth  data_fd2_battle_character_growth_table[68];    /* 0x620A1 */
+
+extern const uint8 data_fd2_battle_class_promotion_data_table[72];             /* 0x615FE  2B per entry */
+extern const uint8 data_fd2_battle_movement_cost_table[580];                   /* 0x61646  20B per job, 29 rows */
+extern const uint8 data_fd2_battle_job_allowed_items_table[29 * 7];            /* 0x6188A  7B per job, 29 rows (27 logical jobs + 2 reserved) */
+
+extern const uint8 data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[84]; /* 0x619A9 */
+extern const uint8 *data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21[21]; /* 0x61955 */
+extern const uint8 *data_fd2_chapter_cutscene_event_script_ptr_table_106[106];   /* 0x627D8 */
+
+extern const uint8 data_fd2_chapter_intro_metadata_table[26 * 31];      /* 0x6238D  31B per ch */
+extern const uint8 data_fd2_battle_spell_learning_table[20 * 12];              /* 0x626B3  12B per entry */
+extern const uint8 data_fd2_orphan_packed3_table[299];                   /* 0x60181  3B per entry (orphan) */
+
+/* ---- src/table/table.c ---- */
+uint8 *fd2_get_item_effect_entry(int item_id);
+uint8 *fd2_get_spell_effect_entry(int spell_id);
+uint8 *fd2_get_enemy_data_entry(int idx);
+uint8 *fd2_get_char_base_entry(uint32 idx);
+uint8 *fd2_get_char_growth_entry(int idx);
+uint8 *fd2_get_chapter_intro_metadata_entry(int chapter_id);
+uint8 *fd2_get_spell_learning_entry(int idx);
+uint8 *fd2_get_class_promotion_data_entry(int class_id);
+uint8 *fd2_get_attack_anim_pattern_for_weapon(int weapon_type);
+uint8 *fd2_get_job_allowed_items_table_entry(int job_id);
+uint8 *fd2_get_movement_cost_table_for_job(int job_id);
+uint8 *fd2_get_cutscene_event_script(int event_id);
+uint8 *fd2_get_orphan_packed3_table_entry(int idx);
+
 #endif /* TABLE_H */

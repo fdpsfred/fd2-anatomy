@@ -47,7 +47,7 @@ across them, so a long run of keys it swallows makes the number of draws depend 
 processing time; a run of non-Enter random keys is therefore cut at MAX_RUN by a forced Enter.
 
 Story chapters (category 0 in data_fd2_chapter_per_chapter_category_table), each chapter's town
-slot and its hotkey are read at run time from FD2.LE (via the globals.h address comments) and the
+slot and its hotkey are read at run time from FD2.LE (via the src/include/ address comments) and the
 town saves (each slot's own chapter byte).
 
 Usage:
@@ -67,7 +67,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(REPO / "tools" / "fd2_play"))
-import gen_battle_saves as gbs  # noqa: E402  (category table, globals.h, FD2.LE)
+import gen_battle_saves as gbs  # noqa: E402  (category table, src/include/, FD2.LE)
 from expect import LEImage  # noqa: E402
 import keyinj  # noqa: E402
 import macro  # noqa: E402
@@ -104,10 +104,10 @@ class Town:
 def hotkey(chapter: int) -> tuple[int, int]:
     """(+1 cursor, +2 scan code) of the chapter's intro metadata entry. The table is indexed by
     chapter_id - 1 (fd2_get_chapter_intro_metadata_entry); its entry count, stride and address
-    come from the globals.h declaration."""
-    m = METADATA.search(gbs.GLOBALS_H.read_text(encoding="utf-8"))
+    come from its src/include/ declaration."""
+    m = METADATA.search(gbs.header_text())
     if not m:
-        raise SystemExit("data_fd2_chapter_intro_metadata_table not found in globals.h")
+        raise SystemExit("data_fd2_chapter_intro_metadata_table not found in src/include/")
     entries, stride, base = int(m.group(1)), int(m.group(2)), int(m.group(3), 16)
     index = chapter - 2
     if not 0 <= index < entries:

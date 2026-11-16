@@ -1,5 +1,20 @@
-2c8e0dffabda9d80996ca8f926b0ffd7af66084f7297ef7c44bc0f0729c24639
+20890fe32a2e22a09afb37e86a1230d45b0d607f1c2e2c59a57d2784f189d547
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
+# ADVANCED 2026-11-16: globals and prototypes moved from globals.h / protos.h into the
+#   subsystem headers (src/include/<subsystem>.h); no name, type or definition changed.
+#   Watcom places a module's uninitialised globals by the order their declarations first
+#   appear, so 78 COMDEF/BSS globals moved within their own modules (life/main.c,
+#   anim/anicine.c, anim/anisummn.c, field/chtrans.c, gfx/rndscene.c, input/input.c,
+#   rsrc/rsrc.c, ui_menu/menu.c, ui_menu/shop.c). No moved global is read past its own
+#   extent: tools/oob_index_audit finds 0 out-of-bounds subscripts, address-of casts
+#   occur only inside the unmoved scaler-state array and union REGS, and the two moved
+#   bytes passed by address are read/written one byte by fd2_tick_sprite_animation_step. eqcheck PASS[RELOC]; FD2.EXE stays 336669
+#   bytes. Verified: asm_align gate PASS on the production and replay builds; build_test
+#   29/29; playthrough suite 5/5 with unchanged goldens; tools/wgd test_wgd and
+#   test_townmenu (original vs rebuild town-menu cases, every checkpoint judged and agreeing);
+#   test_ghidra_align 130/130.
+# Prior baseline: 2c8e0dffabda9d80996ca8f926b0ffd7af66084f7297ef7c44bc0f0729c24639
+#   (the 2026-11-15 entry below).
 # ADVANCED 2026-11-15: the three hand-assembly functions compile as their asm versions.
 #   FD2_ASM_PRIMITIVES is gone; without FD2_PORTABLE_C (neither build script defines it)
 #   fd2_apply_palette_remap_run (src/gfx/palette.c), fd2_save_compute_checksum and

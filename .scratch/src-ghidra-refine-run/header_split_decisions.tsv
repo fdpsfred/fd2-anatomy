@@ -1,0 +1,1033 @@
+# unit	header	group	basis（第 30 張：逐筆依證據決定；函式依定義所在資料夾，全域依意義與使用者）
+include:i86.h	input.h	include	union REGS 給 input.h 的 data_fd2_input_int16_regs
+comment:globals.h:7	-	-	globals.h 檔頭說明，拆分後不適用
+data_fd2_cursor_highlight_sprite_sheet_ptr	gfx.h	globals	被 gfx 的 blittile／rndmenu 繪製，life 只負責載入
+data_fd2_chapter_init_done_flag	battle.h	globals	battle/btl_init 的 fd2_set_chapter_init_done_flag 設定，ui_menu 只讀
+data_fd2_battle_runtime_char_array_ptr	battle.h	globals	戰鬥單位陣列與其數量，由戰鬥初始化建立；16／13 個子系統讀取，依規劃票全域不放共用 header
+data_fd2_battle_party_member_count	battle.h	globals	戰鬥單位陣列與其數量，由戰鬥初始化建立；16／13 個子系統讀取，依規劃票全域不放共用 header
+data_fd2_battle_current_active_char_idx	ui_menu.h	globals	目前行動角色，主要由 ui_menu/menu.c 的行動選單讀寫
+data_fd2_chapter_current_chapter_id	field.h	globals	章節進度由 field 的章節初始化、結束、轉場維護
+data_fd2_chapter_event_or_battle_end_code	field.h	globals	field/chpost 讀寫 27 次，battle／life 讀結束碼
+data_fd2_chapter_cutscene_event_state	field.h	globals	只有 field 使用
+data_fd2_chapter_ch20_end_scene1_char_pos_x_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_chapter_ch20_end_scene1_char_pos_y_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_chapter_ch20_end_scene2_char_pos_x_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_chapter_ch20_end_scene2_char_pos_y_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_chapter_ch21_end_scene_char_pos_x_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_chapter_ch21_end_scene_char_pos_y_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_chapter_ch21_end_scene_char_facing_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_chapter_ch22_end_scene_char_pos_x_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_chapter_ch22_end_scene_char_pos_y_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_chapter_ch22_end_scene_char_facing_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_chapter_ch23_end_scene_char_pos_x_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_chapter_ch23_end_scene_char_pos_y_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_chapter_ch23_end_scene_char_facing_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_chapter_ch26_end_scene_char_pos_x_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_chapter_ch26_end_scene_char_pos_y_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_chapter_ch26_end_scene_char_facing_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_chapter_ch27_end_scene_char_pos_x_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_chapter_ch27_end_scene_char_pos_y_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_chapter_ch27_end_scene_bad_path_status_flicker_char_idx	field.h	globals	章節結束場景的暫存 byte，只有 field/chend2 使用
+data_fd2_chapter_ch30_end_scene_char_pos_x_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_chapter_ch30_end_scene_char_pos_y_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_chapter_ch30_end_scene_char_facing_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_chapter_combat_cinematic_mode_per_chapter	anim.h	globals	戰鬥過場模式，anim 的 anicine／anispell 使用 3 次、battle 1 次
+data_fd2_chapter_ending_music_trigger_frames	anim.h	globals	結局動畫的表，只有 anim/aniend 使用
+data_fd2_chapter_ending_credit_roll_top_portrait_id_table	anim.h	globals	結局動畫的表，只有 anim/aniend 使用
+data_fd2_chapter_ending_credit_roll_bottom_portrait_id_table	anim.h	globals	結局動畫的表，只有 anim/aniend 使用
+data_fd2_chapter_ending_credit_roll_scripted_outcome_table	anim.h	globals	結局動畫的表，只有 anim/aniend 使用
+data_fd2_chapter_ch03_end_scene_char_pos_x_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_chapter_ch03_end_scene_char_pos_y_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_chapter_ch03_end_scene_char_facing_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_chapter_ch05_end_scene_char_pos_x_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_chapter_ch05_end_scene_char_pos_y_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_chapter_ch05_end_scene_char_facing_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_chapter_ch07_end_scene_char_pos_x_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_chapter_ch07_end_scene_char_pos_y_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_chapter_ch07_end_scene_char_facing_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_chapter_ch08_end_scene_char_pos_x_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_chapter_ch08_end_scene_char_pos_y_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_chapter_ch10_end_scene_char_pos_x_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_chapter_ch10_end_scene_char_pos_y_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_chapter_ch12_end_scene_char_pos_x_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_chapter_ch12_end_scene_char_pos_y_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_chapter_ch12_end_scene_char_facing_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_chapter_ch14_end_scene_char_pos_x_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_chapter_ch14_end_scene_char_pos_y_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_chapter_ch14_end_scene_char_facing_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_chapter_ch16_end_scene_char_pos_x_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_chapter_ch16_end_scene_char_pos_y_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_chapter_ch17_end_scene_char_pos_x_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_chapter_ch17_end_scene_char_pos_y_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_chapter_ch18_end_scene_char_pos_x_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_chapter_ch18_end_scene_char_pos_y_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_chapter_ch18_end_scene_char_facing_table	field.h	globals	章節結束場景的角色擺位表，只有 field 的 chend1／chend2 使用
+data_fd2_battle_anim_phase	battle.h	globals	戰鬥階段狀態，battle 與 field 的章節事件讀寫
+data_fd2_battle_ai_post_action_consequence_idx	battle.h	globals	battle/btl_ai 使用 9 次、ui_menu 8 次的戰鬥後果索引
+data_fd2_battle_teleport_dest_world_x	spell.h	globals	傳送法術的目的地，spell 使用 4 次、ui_menu 2 次
+data_fd2_battle_teleport_dest_world_y	spell.h	globals	傳送法術的目的地，spell 使用 4 次、ui_menu 2 次
+data_fd2_battle_player_action_result_code	ui_menu.h	globals	只有 ui_menu 的行動選單使用
+data_fd2_battle_last_hit_or_miss_flag	battle.h	globals	battle/battle 的命中判定寫入，anim 讀取
+data_fd2_battle_pending_xp_credit	battle.h	globals	戰鬥經驗值暫存，battle 使用 18 次
+data_fd2_battle_tile_map_anim_frame_counter	gfx.h	globals	地圖動畫影格，gfx 使用 7 次、battle 2 次
+data_fd2_battle_spell_aoe_count_and_fx_queue_idx	spell.h	globals	法術範圍與特效佇列索引，spell 使用 24 次、anim 12 次
+data_fd2_battle_damage_number_format_buffer	anim.h	globals	只有 anim 使用
+data_fd2_battle_miss_indicator_sprite_ids	anim.h	globals	只有 anim 使用
+data_fd2_battle_floating_damage_sprite_id_queue	anim.h	globals	只有 anim 使用
+data_fd2_battle_floating_damage_x_offset_queue	anim.h	globals	只有 anim 使用
+data_fd2_battle_floating_damage_target_char_idx_queue	anim.h	globals	只有 anim 使用
+data_fd2_battle_scripted_cinematic_mode_or_terrain_idx	anim.h	globals	戰鬥過場狀態，anim 使用 19 次、audio 2 次
+data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr	anim.h	globals	只有 anim 使用
+data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr	anim.h	globals	只有 anim 使用
+data_fd2_battle_special_cinematic_bg_layers	anim.h	globals	過場背景圖層，anim 使用 31 次、spell 11 次
+data_fd2_audio_speed_mode_attack_sfx_bank_buf_ptr	ui_menu.h	globals	由 ui_menu/menucfg 的 fd2_maybe_load／free_speed_mode_sfx_bank 載入與釋放，anim 只讀 1 次
+data_fd2_battle_combat_hit_shake_x_offset_table	anim.h	globals	只有 anim 使用
+data_fd2_battle_combat_hit_shake_y_offset_table	anim.h	globals	只有 anim 使用
+data_fd2_battle_spell_ap_boost_factor_015	spell.h	globals	只有 spell 使用
+data_fd2_battle_spell_dp_boost_factor_015	spell.h	globals	只有 spell 使用
+data_fd2_battle_combat_speech_bubble_pos_pairs	anim.h	globals	只有 anim 使用
+data_fd2_battle_ai_enemy_spell_score_multiplier_15	battle.h	globals	只有 battle 使用（AI 評分）
+data_fd2_battle_ai_best_spell_score	battle.h	globals	只有 battle 使用（AI 評分）
+data_fd2_battle_ai_best_spell_target_x	battle.h	globals	只有 battle 使用（AI 評分）
+data_fd2_battle_ai_best_spell_target_y	battle.h	globals	只有 battle 使用（AI 評分）
+data_fd2_battle_ai_best_spell_id	battle.h	globals	只有 battle 使用（AI 評分）
+data_fd2_battle_ai_best_item_score	battle.h	globals	只有 battle 使用（AI 評分）
+data_fd2_battle_ai_best_item_target_x	battle.h	globals	只有 battle 使用（AI 評分）
+data_fd2_battle_ai_best_item_target_y	battle.h	globals	只有 battle 使用（AI 評分）
+data_fd2_battle_ai_best_item_slot	battle.h	globals	只有 battle 使用（AI 評分）
+data_fd2_battle_ai_best_physical_target_x	battle.h	globals	只有 battle 使用（AI 評分）
+data_fd2_battle_ai_best_physical_target_y	battle.h	globals	只有 battle 使用（AI 評分）
+data_fd2_battle_ai_best_physical_target_idx	battle.h	globals	只有 battle 使用（AI 評分）
+data_fd2_battle_ai_best_physical_score	battle.h	globals	只有 battle 使用（AI 評分）
+data_fd2_battle_tile_map_ptr	battle.h	globals	戰場地圖與其寬高，battle 使用最多（地圖 41 次、寬 19 次）
+data_fd2_tile_event_data_table_ptr	field.h	globals	章節的地形事件資料，field 使用 16 次
+data_fd2_chapter_char_spawn_pos_table	rsrc.h	globals	由 rsrc 從資源檔載入（10 次），life／battle 讀取
+data_fd2_battle_scene_tile_gfx_ptr	gfx.h	globals	地形圖塊圖像，由 gfx 的圖塊與場景繪製使用
+data_fd2_tile_attribute_flags_buffer_ptr	battle.h	globals	地形屬性緩衝區，battle 使用 10 次
+data_fd2_current_chapter_text_ptr	field.h	globals	章節文字，field 使用 243 次
+data_fd2_battle_view_window_origin_x	ui_menu.h	globals	游標與視窗由 ui_menu/cursor 的移動與平移維護
+data_fd2_battle_view_window_origin_y	ui_menu.h	globals	游標與視窗由 ui_menu/cursor 的移動與平移維護
+data_fd2_battle_cursor_world_x	ui_menu.h	globals	游標與視窗由 ui_menu/cursor 的移動與平移維護
+data_fd2_battle_cursor_world_y	ui_menu.h	globals	游標與視窗由 ui_menu/cursor 的移動與平移維護
+data_fd2_battle_cursor_screen_x	ui_menu.h	globals	游標與視窗由 ui_menu/cursor 的移動與平移維護
+data_fd2_battle_cursor_screen_y	ui_menu.h	globals	游標與視窗由 ui_menu/cursor 的移動與平移維護
+data_fd2_battle_map_width_tiles	battle.h	globals	戰場地圖與其寬高，battle 使用最多（地圖 41 次、寬 19 次）
+data_fd2_battle_map_height_tiles	battle.h	globals	戰場地圖與其寬高，battle 使用最多（地圖 41 次、寬 19 次）
+data_fd2_chapter_init_phase_flag	field.h	globals	field 的章節初始化階段旗標：field 使用 23 次，battle/btl_init 讀 1 次
+data_fd2_ui_click_debounce_skip_count	ui_menu.h	globals	只有 ui_menu 使用
+data_fd2_ui_terrain_hud_user_enabled	ui_menu.h	globals	設定選單的選項，ui_menu/menucfg 切換，存檔與 gfx 讀取
+data_fd2_ui_play_active_flag	life.h	globals	主迴圈旗標，life/main 使用 9 次
+data_fd2_ui_terrain_hud_panel_offset	gfx.h	globals	只有 gfx 使用
+data_fd2_ui_game_speed_flag	ui_menu.h	globals	設定選單的選項，ui_menu/menucfg 切換，存檔與 gfx 讀取
+data_fd2_ui_menu_cursor_idx	ui_menu.h	globals	選單游標與捲動狀態，ui_menu 使用最多
+data_fd2_ui_menu_scroll_offset	ui_menu.h	globals	選單游標與捲動狀態，ui_menu 使用最多
+data_fd2_ui_menu_visible_item_count	ui_menu.h	globals	選單游標與捲動狀態，ui_menu 使用最多
+data_fd2_ui_menu_saved_cursor_idx	ui_menu.h	globals	只有 ui_menu 使用
+data_fd2_ui_menu_saved_scroll_offset	ui_menu.h	globals	只有 ui_menu 使用
+data_fd2_ui_field_command_menu_options_template	ui_menu.h	globals	只有 ui_menu 使用
+data_fd2_ui_field_command_menu_state_template	ui_menu.h	globals	只有 ui_menu 使用
+data_fd2_ui_player_action_menu_state_template	ui_menu.h	globals	只有 ui_menu 使用
+data_fd2_ui_inline_action_menu_template	ui_menu.h	globals	只有 ui_menu 使用
+data_fd2_ui_game_options_menu_slots_template	ui_menu.h	globals	只有 ui_menu 使用
+data_fd2_ui_game_options_menu_state_template	ui_menu.h	globals	只有 ui_menu 使用
+data_fd2_dialog_advance_collapse_template	dialog.h	globals	只有 dialog 使用
+data_fd2_ui_field_status_save_load_quit_menu_template	ui_menu.h	globals	只有 ui_menu 使用
+data_fd2_ui_save_load_menu_state_template	ui_menu.h	globals	只有 ui_menu 使用
+data_fd2_ui_tactical_overview_team_colors_table	ui_menu.h	globals	只有 ui_menu 使用
+data_fd2_ui_item_command_menu_template	ui_menu.h	globals	只有 ui_menu 使用
+data_fd2_ui_item_command_menu_state_template	ui_menu.h	globals	只有 ui_menu 使用
+data_fd2_ui_slide_anim_accumulator_buf_ptr	ui_menu.h	globals	選單游標與捲動狀態，ui_menu 使用最多
+data_fd2_ui_slide_bg_snapshot_buf_ptr	ui_menu.h	globals	選單游標與捲動狀態，ui_menu 使用最多
+data_fd2_ui_slide_composed_target_buf_ptr	ui_menu.h	globals	選單游標與捲動狀態，ui_menu 使用最多
+data_fd2_graphics_text_scroll_pending_line_count	dialog.h	globals	只有 dialog 使用
+data_fd2_battle_view_window_max_x	ui_menu.h	globals	視窗原點的上限，與視窗原點同屬游標與視窗狀態
+data_fd2_battle_view_window_max_y	ui_menu.h	globals	視窗原點的上限，與視窗原點同屬游標與視窗狀態
+data_fd2_graphics_forced_tile_anim_frame	gfx.h	globals	只有 gfx 使用
+data_fd2_graphics_tile_anim_palette_phase_lookup	gfx.h	globals	只有 gfx 使用
+data_fd2_graphics_bg_animation_frame_idx	gfx.h	globals	只有 gfx 使用
+data_fd2_battle_tile_anim_last_advance_tick	gfx.h	globals	只有 gfx 使用
+data_fd2_battle_bg_anim_last_advance_tick	gfx.h	globals	只有 gfx 使用
+data_fd2_graphics_battle_compose_flip_tick_latch	gfx.h	globals	只有 gfx 使用
+data_fd2_graphics_bg_anim_flip_flag	gfx.h	globals	只有 gfx 使用
+data_fd2_battle_compose_left_edge_clip_offset	anim.h	globals	畫面合成的捲動位移，由 anim/aniwalk 的行走動畫寫入、gfx 讀取
+data_fd2_battle_compose_parallax_scroll_y_rows	anim.h	globals	畫面合成的捲動位移，由 anim/aniwalk 的行走動畫寫入、gfx 讀取
+data_fd2_battle_compose_walk_step_sub_pixel_offset	anim.h	globals	畫面合成的捲動位移，由 anim/aniwalk 的行走動畫寫入、gfx 讀取
+data_fd2_graphics_static_bg_buffer_ptr	rsrc.h	globals	背景緩衝區由 rsrc 載入（11／17 次）
+data_fd2_graphics_animated_bg_buffer_ptr	rsrc.h	globals	背景緩衝區由 rsrc 載入（11／17 次）
+data_fd2_battle_walk_anim_x_scroll_offset	anim.h	globals	畫面合成的捲動位移，由 anim/aniwalk 的行走動畫寫入、gfx 讀取
+data_fd2_battle_walk_anim_y_scroll_rows	anim.h	globals	畫面合成的捲動位移，由 anim/aniwalk 的行走動畫寫入、gfx 讀取
+data_fd2_graphics_char_sprite_shake_jitter_bit	gfx.h	globals	只有 gfx 使用
+data_fd2_graphics_char_sprite_paint_jitter_tick_latch	gfx.h	globals	只有 gfx 使用
+data_fd2_graphics_chapter_walk_anim_alt_palette_idx	gfx.h	globals	只有 gfx 使用
+data_fd2_graphics_chapter_ambient_palette_anim_idx	gfx.h	globals	調色盤動畫狀態，gfx/palette 讀寫
+data_fd2_graphics_chapter_ambient_palette_anim_tick_latch	gfx.h	globals	調色盤動畫狀態，gfx/palette 讀寫
+data_fd2_graphics_glyph_blit_state	gfx.h	globals	只有 gfx 使用
+data_fd2_graphics_sprite_mask_blit_width	gfx.h	globals	只有 gfx 使用
+data_fd2_graphics_rle_blit_cur_width	gfx.h	globals	只有 gfx 使用
+data_fd2_graphics_rle_blit_remaining_rows	gfx.h	globals	只有 gfx 使用
+data_fd2_graphics_sprite_blit_scaler_loop_state	gfx.h	globals	只有 gfx 使用
+data_fd2_graphics_sprite_blit_src_width	gfx.h	globals	只有 gfx 使用
+data_fd2_graphics_sprite_blit_src_height	gfx.h	globals	只有 gfx 使用
+data_fd2_graphics_sprite_blit_scale_num	gfx.h	globals	只有 gfx 使用
+data_fd2_graphics_sprite_blit_scale_den	gfx.h	globals	只有 gfx 使用
+data_fd2_graphics_shimmer_offset_table_16b	gfx.h	globals	只有 gfx 使用
+data_fd2_graphics_radian_per_degree_const	spell.h	globals	只有 spell 使用
+data_fd2_graphics_scatter_y_offset_neg8	spell.h	globals	只有 spell 使用
+data_fd2_graphics_circle_anim_div_10	gfx.h	globals	只有 gfx 使用
+data_fd2_graphics_circle_band_radius_scale_16	gfx.h	globals	只有 gfx 使用
+data_fd2_ui_chapter_intro_dialog_corner_offset_table_a	anim.h	globals	章節開場對話框兩翼的角落位移；a 表由 anim/aniui 的翼展動畫使用，b 表是同一組角落的加法位移（input 重繪時用），兩表同組
+data_fd2_ui_chapter_intro_dialog_corner_offset_table_b	anim.h	globals	章節開場對話框兩翼的角落位移；a 表由 anim/aniui 的翼展動畫使用，b 表是同一組角落的加法位移（input 重繪時用），兩表同組
+data_fd2_chapter_intro_menu_speaker_portrait_id_table	ui_menu.h	globals	選單游標與捲動狀態，ui_menu 使用最多
+data_fd2_dialog_shop_inventory_full_dialog_text_id_table	ui_menu.h	globals	只有 ui_menu 使用
+data_fd2_ui_per_basic_portrait_class_change_key_item_id_table	ui_menu.h	globals	只有 ui_menu 使用
+data_fd2_chapter_per_chapter_category_table	field.h	globals	章節轉場的表與狀態，field/chtrans 使用
+data_fd2_chapter_intro_panel_resource_idx_per_metadata_category_table	field.h	globals	章節轉場的表與狀態，field/chtrans 使用
+data_fd2_chapter_intro_portrait_pose_x_column_table	ui_menu.h	globals	章節開場選單的姿勢位置，ui_menu/chintro 使用 3 次
+data_fd2_chapter_intro_portrait_pose_y_row_table	ui_menu.h	globals	章節開場選單的姿勢位置，ui_menu/chintro 使用 3 次
+data_fd2_ui_recruitment_screen_repaint_tick_latch	input.h	globals	只有 input 使用
+data_fd2_chapter_intro_menu_cursor_state	ui_menu.h	globals	章節開場選單的游標，ui_menu 的 chintro／shop 使用 29 次
+data_fd2_chapter_intro_menu_overlay_buf_ptr	field.h	globals	章節轉場的表與狀態，field/chtrans 使用
+data_fd2_chapter_intro_dialog_anim_frame_idx	gfx.h	globals	章節開場對話框動畫影格，gfx/rndmenu 使用 8 次
+data_fd2_chapter_intro_active_metadata_entry_ptr	field.h	globals	章節轉場的表與狀態，field/chtrans 使用
+data_fd2_chapter_intro_dialog_subframe_anim_counter	gfx.h	globals	只有 gfx 使用
+data_fd2_ui_menu_screen_sprite_atlas_buf_ptr	ui_menu.h	globals	選單游標與捲動狀態，ui_menu 使用最多
+data_fd2_ui_menu_candidate_array_ptr	ui_menu.h	globals	選單游標與捲動狀態，ui_menu 使用最多
+data_fd2_ui_per_job_revive_or_promote_cost_table	ui_menu.h	globals	選單游標與捲動狀態，ui_menu 使用最多
+data_fd2_chapter_event_handler_27_drop_entry_inline	field.h	globals	只有 field 使用
+data_fd2_chapter_event_handler_29_drop_entry_inline	field.h	globals	只有 field 使用
+data_fd2_all_game_text_ptr	dialog.h	globals	對話與文字資源，dialog 是其概念所屬
+data_fd2_dialog_current_speaker_char_ptr	dialog.h	globals	對話與文字資源，dialog 是其概念所屬
+data_fd2_dialog_last_action_text_id_param	dialog.h	globals	對話與文字資源，dialog 是其概念所屬
+data_fd2_dialog_drop_swap_text_id_param	dialog.h	globals	對話與文字資源，dialog 是其概念所屬
+data_fd2_dialog_last_action_value_param	dialog.h	globals	對話與文字資源，dialog 是其概念所屬
+data_fd2_dialog_active_portrait_blit_offset	dialog.h	globals	對話與文字資源，dialog 是其概念所屬
+data_fd2_dialog_shop_buy_for_dialog_text_id_table	ui_menu.h	globals	只有 ui_menu 使用
+data_fd2_dialog_shop_no_money_dialog_text_id_table	ui_menu.h	globals	只有 ui_menu 使用
+data_fd2_dialog_shop_no_equip_dialog_text_id_table	ui_menu.h	globals	只有 ui_menu 使用
+data_fd2_dialog_shop_auto_equip_dialog_text_id_table	ui_menu.h	globals	只有 ui_menu 使用
+data_fd2_dialog_shop_sell_for_dialog_text_id_table	ui_menu.h	globals	只有 ui_menu 使用
+data_fd2_dialog_shop_sell_nothing_to_sell_text_id_table	ui_menu.h	globals	只有 ui_menu 使用
+data_fd2_dialog_frame_layer_save_buffer_ptrs	dialog.h	globals	只有 dialog 使用
+data_fd2_dialog_portrait_blink_frame_idx	dialog.h	globals	只有 dialog 使用
+data_fd2_dialog_portrait_blink_subtick_counter	dialog.h	globals	只有 dialog 使用
+data_fd2_dialog_area_backup_buffer	dialog.h	globals	只有 dialog 使用
+data_fd2_vga_palette_data_ptr	gfx.h	globals	調色盤、工作緩衝區與圖像資源，主要由繪製程式使用
+data_fd2_animation_palette_cycle_last_tick	gfx.h	globals	只有 gfx 使用
+data_fd2_animation_palette_cycle_frame_idx	gfx.h	globals	只有 gfx 使用
+data_fd2_animation_palette_cycle_rgb_table	gfx.h	globals	只有 gfx 使用
+data_fd2_large_game_state_buffer_ptr	gfx.h	globals	調色盤、工作緩衝區與圖像資源，主要由繪製程式使用
+data_fd2_dialog_blink_phase_oscillator	dialog.h	globals	對話與文字資源，dialog 是其概念所屬
+data_fd2_dialog_blink_phase_oscillator_tick_latch	dialog.h	globals	對話與文字資源，dialog 是其概念所屬
+data_fd2_ui_anim_sprite_sheet_ptr	gfx.h	globals	調色盤、工作緩衝區與圖像資源，主要由繪製程式使用
+data_fd2_portrait_sprite_buf_ptr	dialog.h	globals	對話與文字資源，dialog 是其概念所屬
+data_fd2_menu_dialog_box_sprite_sheet_ptr	dialog.h	globals	對話與文字資源，dialog 是其概念所屬
+data_fd2_tile_anim_table_base	gfx.h	globals	調色盤、工作緩衝區與圖像資源，主要由繪製程式使用
+data_fd2_chinese_font_sheet	dialog.h	globals	對話與文字資源，dialog 是其概念所屬
+data_fd2_string_resource_filename_fdtxt_dat	rsrc.h	globals	資源檔名一組放在 rsrc；各檔名的使用者是開檔的子系統（life、anim、spell、audio 等）
+data_fd2_string_resource_filename_fdother_dat	rsrc.h	globals	資源檔名一組放在 rsrc；各檔名的使用者是開檔的子系統（life、anim、spell、audio 等）
+data_fd2_string_resource_filename_fdfield_dat	rsrc.h	globals	資源檔名一組放在 rsrc；各檔名的使用者是開檔的子系統（life、anim、spell、audio 等）
+data_fd2_string_resource_filename_fdshap_dat	rsrc.h	globals	資源檔名一組放在 rsrc；各檔名的使用者是開檔的子系統（life、anim、spell、audio 等）
+data_fd2_string_resource_filename_dato_dat	rsrc.h	globals	資源檔名一組放在 rsrc；各檔名的使用者是開檔的子系統（life、anim、spell、audio 等）
+data_fd2_string_resource_filename_bg_dat	rsrc.h	globals	資源檔名一組放在 rsrc；各檔名的使用者是開檔的子系統（life、anim、spell、audio 等）
+data_fd2_string_resource_filename_figani_dat	rsrc.h	globals	資源檔名一組放在 rsrc；各檔名的使用者是開檔的子系統（life、anim、spell、audio 等）
+data_fd2_string_resource_filename_tai_dat	rsrc.h	globals	資源檔名一組放在 rsrc；各檔名的使用者是開檔的子系統（life、anim、spell、audio 等）
+data_fd2_string_ui_render_decimal_format_template	gfx.h	globals	只有 gfx 使用
+data_fd2_string_save_load_oom_msg_load_pbuf	life.h	globals	只有 life/main 使用
+data_fd2_string_save_load_oom_msg_tile_event	life.h	globals	只有 life/main 使用
+data_fd2_string_save_load_oom_msg_runtime_char	life.h	globals	只有 life/main 使用
+data_fd2_string_chapter_battle_oom_msg_runtime_char	rsrc.h	globals	只有 rsrc 使用
+data_fd2_string_field_map_fdicon_not_found_err	rsrc.h	globals	只有 rsrc 使用
+data_fd2_resource_portrait_cache_buffer_used	rsrc.h	globals	只有 rsrc 使用
+data_fd2_resource_portrait_sheet_ptr	gfx.h	globals	頭像圖集緩衝區：life/main 載入，spell／anim／gfx 繪製時讀取，src/rsrc 沒有使用；與其他圖像資源指標同放
+data_fd2_resource_portrait_cache_count	rsrc.h	globals	頭像快取與資源大小，由 rsrc 管理
+data_fd2_resource_field_char_record_count	rsrc.h	globals	頭像快取與資源大小，由 rsrc 管理
+data_fd2_resource_portrait_cache_total_size	rsrc.h	globals	頭像快取與資源大小，由 rsrc 管理
+data_fd2_portrait_sprite_cache	rsrc.h	globals	頭像快取與資源大小，由 rsrc 管理
+data_fd2_resource_portrait_cache_id_list_base	rsrc.h	globals	只有 rsrc 使用
+data_fd2_resource_last_loaded_resource_size	rsrc.h	globals	頭像快取與資源大小，由 rsrc 管理
+data_fd2_field_map_tile_event_consumed_flags_ptr	field.h	globals	地形事件已觸發旗標，field 使用 59 次
+data_fd2_battle_turn_counter	battle.h	globals	回合數
+data_fd2_shared_party_total_gold	ui_menu.h	globals	隊伍金錢，ui_menu 的商店與選單使用最多
+data_fd2_shared_menu_party_roster_buffer_ptr	util.h	globals	隊伍名冊，util/misc 的名冊函式使用最多
+data_fd2_shared_menu_party_member_count	util.h	globals	隊伍名冊，util/misc 的名冊函式使用最多
+data_ail_alloc_fnptr	util.h	globals	AIL 記憶體配置函式指標，由 util/misc 的 fd2_ail_set_*_fnptr 設定
+data_ail_free_fnptr	util.h	globals	AIL 記憶體配置函式指標，由 util/misc 的 fd2_ail_set_*_fnptr 設定
+data_fd2_audio_bgm_last_set_track_id	audio.h	globals	音效驅動、序列、取樣的狀態與音效庫：audio 的播放函式使用；兩個 driver handle 只有 life/main 的 AIL 初始化讀寫、fdother 音效庫由各子系統傳給 audio 的播放函式，都屬音效狀態
+data_fd2_audio_bgm_enabled_flag	audio.h	globals	音效驅動、序列、取樣的狀態與音效庫：audio 的播放函式使用；兩個 driver handle 只有 life/main 的 AIL 初始化讀寫、fdother 音效庫由各子系統傳給 audio 的播放函式，都屬音效狀態
+data_fd2_audio_sfx_enabled_flag	audio.h	globals	音效驅動、序列、取樣的狀態與音效庫：audio 的播放函式使用；兩個 driver handle 只有 life/main 的 AIL 初始化讀寫、fdother 音效庫由各子系統傳給 audio 的播放函式，都屬音效狀態
+data_fd2_audio_per_chapter_player_turn_bgm_track	battle.h	globals	每章敵我回合的 BGM，由 battle/btl_turn 的回合切換使用
+data_fd2_audio_per_chapter_enemy_turn_bgm_track	battle.h	globals	每章敵我回合的 BGM，由 battle/btl_turn 的回合切換使用
+data_fd2_audio_bgm_sequence_handle	audio.h	globals	音效驅動、序列、取樣的狀態與音效庫：audio 的播放函式使用；兩個 driver handle 只有 life/main 的 AIL 初始化讀寫、fdother 音效庫由各子系統傳給 audio 的播放函式，都屬音效狀態
+data_fd2_audio_bgm_driver_handle	audio.h	globals	音效驅動、序列、取樣的狀態與音效庫：audio 的播放函式使用；兩個 driver handle 只有 life/main 的 AIL 初始化讀寫、fdother 音效庫由各子系統傳給 audio 的播放函式，都屬音效狀態
+data_fd2_audio_bgm_sequence_data_buf_ptr	audio.h	globals	音效驅動、序列、取樣的狀態與音效庫：audio 的播放函式使用；兩個 driver handle 只有 life/main 的 AIL 初始化讀寫、fdother 音效庫由各子系統傳給 audio 的播放函式，都屬音效狀態
+data_fd2_audio_sfx_dig_driver_handle	audio.h	globals	音效驅動、序列、取樣的狀態與音效庫：audio 的播放函式使用；兩個 driver handle 只有 life/main 的 AIL 初始化讀寫、fdother 音效庫由各子系統傳給 audio 的播放函式，都屬音效狀態
+data_fd2_audio_bgm_driver_available_flag	audio.h	globals	音效驅動、序列、取樣的狀態與音效庫：audio 的播放函式使用；兩個 driver handle 只有 life/main 的 AIL 初始化讀寫、fdother 音效庫由各子系統傳給 audio 的播放函式，都屬音效狀態
+data_fd2_audio_sfx_driver_available_flag	audio.h	globals	音效驅動、序列、取樣的狀態與音效庫：audio 的播放函式使用；兩個 driver handle 只有 life/main 的 AIL 初始化讀寫、fdother 音效庫由各子系統傳給 audio 的播放函式，都屬音效狀態
+data_fd2_audio_sfx_sample_handle_0	audio.h	globals	音效驅動、序列、取樣的狀態與音效庫：audio 的播放函式使用；兩個 driver handle 只有 life/main 的 AIL 初始化讀寫、fdother 音效庫由各子系統傳給 audio 的播放函式，都屬音效狀態
+data_fd2_audio_sfx_sample_handle_1	audio.h	globals	音效驅動、序列、取樣的狀態與音效庫：audio 的播放函式使用；兩個 driver handle 只有 life/main 的 AIL 初始化讀寫、fdother 音效庫由各子系統傳給 audio 的播放函式，都屬音效狀態
+data_fd2_audio_fdother_sfx_bank_buf_ptr	audio.h	globals	音效驅動、序列、取樣的狀態與音效庫：audio 的播放函式使用；兩個 driver handle 只有 life/main 的 AIL 初始化讀寫、fdother 音效庫由各子系統傳給 audio 的播放函式，都屬音效狀態
+data_fd2_audio_status_effect_sfx_handle_ptr	audio.h	globals	音效驅動、序列、取樣的狀態與音效庫：audio 的播放函式使用；兩個 driver handle 只有 life/main 的 AIL 初始化讀寫、fdother 音效庫由各子系統傳給 audio 的播放函式，都屬音效狀態
+data_fd2_audio_figani_sfx_bank_buf_ptr	anim.h	globals	由 anim 的過場程式載入與使用的音效庫
+data_fd2_audio_figani_sfx_bank_fdother_index_lut	audio.h	globals	音效驅動、序列、取樣的狀態與音效庫：audio 的播放函式使用；兩個 driver handle 只有 life/main 的 AIL 初始化讀寫、fdother 音效庫由各子系統傳給 audio 的播放函式，都屬音效狀態
+data_fd2_audio_walk_step_sfx_cadence_counter	anim.h	globals	只有 anim 使用（動畫狀態與表）
+data_fd2_audio_figani_sfx_bank_defender_buf_ptr	anim.h	globals	由 anim 的過場程式載入與使用的音效庫
+data_fd2_string_resource_filename_fdmus_dat	rsrc.h	globals	資源檔名一組放在 rsrc；各檔名的使用者是開檔的子系統（life、anim、spell、audio 等）
+data_fd2_audio_footstep_sfx_per_job_cadence_class_table	anim.h	globals	只有 anim 使用（動畫狀態與表）
+data_fd2_animation_earthquake_screen_shake_params_table	spell.h	globals	只有 spell 使用
+data_fd2_battle_special_attack_shake_x_offset_table	spell.h	globals	只有 spell 使用
+data_fd2_animation_status_overlay_flicker_color_template	anim.h	globals	只有 anim 使用（動畫狀態與表）
+data_fd2_animation_spell_palette_flash_table	anim.h	globals	法術調色盤閃光表：anim/anicine 與 spell/spellsel 各讀 3 次，屬動畫資料（與同組的 animation_spell_* 表同放）
+data_fd2_animation_spell_sprite_offset_table	anim.h	globals	只有 anim 使用（動畫狀態與表）
+data_fd2_animation_spell_frame_count_table	anim.h	globals	只有 anim 使用（動畫狀態與表）
+data_fd2_animation_spell_sfx_id_table	anim.h	globals	只有 anim 使用（動畫狀態與表）
+data_fd2_animation_spell_overlay_blink_mask_table	anim.h	globals	只有 anim 使用（動畫狀態與表）
+data_fd2_animation_spell_projectile_y_offset_table	anim.h	globals	只有 anim 使用（動畫狀態與表）
+data_fd2_battle_summon_minor_anim_state5_frame_counter	anim.h	globals	只有 anim 使用（動畫狀態與表）
+data_fd2_battle_summon_minor_anim_alternating_blit_toggle	anim.h	globals	只有 anim 使用（動畫狀態與表）
+data_fd2_graphics_figani_pose_anim_subframe_idx	anim.h	globals	只有 anim 使用（動畫狀態與表）
+data_fd2_graphics_figani_pose_anim_pose_idx	anim.h	globals	只有 anim 使用（動畫狀態與表）
+data_fd2_audio_summon_spell_sfx_bank_buf_ptr	anim.h	globals	由 anim 的過場程式載入與使用的音效庫
+data_fd2_battle_summon_spell_shared_15slot_frame_counter_array	anim.h	globals	召喚動畫共用的影格計數：anim/anisummn 寫入（11 次），gfx/rndscene 的光環繪製讀取（16 次），屬召喚動畫狀態
+data_fd2_battle_summon_spell_8slot_visibility_table	anim.h	globals	只有 anim 使用（動畫狀態與表）
+data_fd2_battle_summon_spell_8slot_y_offset_table	anim.h	globals	只有 anim 使用（動畫狀態與表）
+data_fd2_battle_summon_spell_8slot_row_multiplier_table	anim.h	globals	只有 anim 使用（動畫狀態與表）
+data_fd2_battle_summon_aura_ring_8slot_x_offset_table	gfx.h	globals	只有 gfx 使用
+data_fd2_battle_summon_aura_ring_8slot_row_multiplier_table	gfx.h	globals	只有 gfx 使用
+data_fd2_battle_summon_main_anim_12slot_frame_counter_array	anim.h	globals	召喚動畫狀態與表，只有 anim/anisummn 使用
+data_fd2_battle_summon_main_anim_12slot_color_idx_array	anim.h	globals	召喚動畫狀態與表，只有 anim/anisummn 使用
+data_fd2_battle_summon_main_anim_color_rotation_counter	anim.h	globals	召喚動畫狀態與表，只有 anim/anisummn 使用
+data_fd2_battle_summon_main_anim_terminate_flag	anim.h	globals	召喚動畫狀態與表，只有 anim/anisummn 使用
+data_fd2_battle_summon_main_anim_odd_even_frame_toggle	anim.h	globals	召喚動畫狀態與表，只有 anim/anisummn 使用
+data_fd2_battle_summon_main_anim_12slot_y_offset_table	anim.h	globals	召喚動畫狀態與表，只有 anim/anisummn 使用
+data_fd2_battle_summon_main_anim_12color_v_offset_table	anim.h	globals	召喚動畫狀態與表，只有 anim/anisummn 使用
+data_fd2_battle_summon_main_anim_12color_sprite_offset_table	anim.h	globals	召喚動畫狀態與表，只有 anim/anisummn 使用
+data_fd2_battle_summon_spell_anim_phase_byte	anim.h	globals	召喚動畫狀態與表，只有 anim/anisummn 使用
+data_fd2_battle_summon_spell_anim_aux_state_byte_unread	anim.h	globals	召喚動畫狀態與表，只有 anim/anisummn 使用
+data_fd2_battle_summon_spell_sprite_anim_tick_counter	anim.h	globals	召喚動畫狀態與表，只有 anim/anisummn 使用
+data_fd2_battle_summon_anim_variant_a_6slot_frame_counter_array	anim.h	globals	召喚動畫狀態與表，只有 anim/anisummn 使用
+data_fd2_battle_summon_anim_variant_a_6slot_color_idx_array	anim.h	globals	召喚動畫狀態與表，只有 anim/anisummn 使用
+data_fd2_battle_summon_anim_variant_a_6slot_jitter_byte_array	anim.h	globals	召喚動畫狀態與表，只有 anim/anisummn 使用
+data_fd2_battle_summon_anim_variant_a_color_rotation_counter	anim.h	globals	召喚動畫狀態與表，只有 anim/anisummn 使用
+data_fd2_battle_summon_anim_variant_a_terminate_flag	anim.h	globals	召喚動畫狀態與表，只有 anim/anisummn 使用
+data_fd2_battle_summon_anim_variant_a_10color_y_offset_table	anim.h	globals	召喚動畫狀態與表，只有 anim/anisummn 使用
+data_fd2_battle_summon_anim_variant_b_6slot_frame_counter_array	anim.h	globals	召喚動畫狀態與表，只有 anim/anisummn 使用
+data_fd2_battle_summon_anim_variant_b_6slot_color_idx_array	anim.h	globals	召喚動畫狀態與表，只有 anim/anisummn 使用
+data_fd2_battle_summon_anim_variant_b_6slot_jitter_byte_array	anim.h	globals	召喚動畫狀態與表，只有 anim/anisummn 使用
+data_fd2_battle_summon_anim_variant_b_color_rotation_counter	anim.h	globals	召喚動畫狀態與表，只有 anim/anisummn 使用
+data_fd2_battle_summon_anim_variant_b_terminate_flag	anim.h	globals	召喚動畫狀態與表，只有 anim/anisummn 使用
+data_fd2_battle_summon_anim_variant_b_10color_y_offset_table	anim.h	globals	召喚動畫狀態與表，只有 anim/anisummn 使用
+data_fd2_battle_summon_anim_variant_d_4slot_frame_counter_array	anim.h	globals	召喚動畫狀態與表，只有 anim/anisummn 使用
+data_fd2_battle_summon_anim_variant_d_4slot_color_idx_array	anim.h	globals	召喚動畫狀態與表，只有 anim/anisummn 使用
+data_fd2_battle_summon_anim_variant_d_color_rotation_counter	anim.h	globals	召喚動畫狀態與表，只有 anim/anisummn 使用
+data_fd2_battle_summon_anim_variant_d_terminate_flag	anim.h	globals	召喚動畫狀態與表，只有 anim/anisummn 使用
+data_fd2_battle_summon_anim_variant_d_odd_even_frame_toggle	anim.h	globals	召喚動畫狀態與表，只有 anim/anisummn 使用
+data_fd2_animation_summon_variant_d_3slot_color_row_offsets	anim.h	globals	召喚動畫的表，只有 anim/anisummn 使用
+data_fd2_animation_summon_variant_e_16slot_sprite_base_table	anim.h	globals	召喚動畫的表，只有 anim/anisummn 使用
+data_fd2_battle_summon_anim_variant_e_16slot_frame_counter_array	anim.h	globals	召喚動畫狀態與表，只有 anim/anisummn 使用
+data_fd2_battle_summon_anim_variant_c_5slot_x_coord_array	anim.h	globals	召喚動畫狀態與表，只有 anim/anisummn 使用
+data_fd2_battle_summon_anim_variant_c_5slot_y_coord_array	anim.h	globals	召喚動畫狀態與表，只有 anim/anisummn 使用
+data_fd2_battle_summon_anim_variant_c_5slot_frame_counter_array	anim.h	globals	召喚動畫狀態與表，只有 anim/anisummn 使用
+data_fd2_battle_summon_anim_variant_c_5slot_blit_counter_array	anim.h	globals	召喚動畫狀態與表，只有 anim/anisummn 使用
+data_fd2_battle_summon_anim_variant_c_angle_accumulator	anim.h	globals	召喚動畫狀態與表，只有 anim/anisummn 使用
+data_fd2_battle_summon_anim_variant_c_swap_done_latch	anim.h	globals	召喚動畫狀態與表，只有 anim/anisummn 使用
+data_fd2_animation_summon_variant_c_radial_5slot_offsets	anim.h	globals	召喚動畫的表，只有 anim/anisummn 使用
+data_fd2_animation_summon_variant_c_radial_5slot_byte_offsets	anim.h	globals	召喚動畫的表，只有 anim/anisummn 使用
+data_fd2_animation_summon_radial_y_amplitude_scale	anim.h	globals	召喚動畫的表，只有 anim/anisummn 使用
+data_fd2_animation_summon_radial_y_offset_30	anim.h	globals	召喚動畫的表，只有 anim/anisummn 使用
+data_fd2_battle_summon_spell_palette_r_table	spell.h	globals	只有 spell 使用
+data_fd2_battle_summon_spell_palette_g_table	spell.h	globals	只有 spell 使用
+data_fd2_battle_summon_spell_palette_b_table	spell.h	globals	只有 spell 使用
+data_fd2_battle_summon_spell_sfx_bank_index_table	spell.h	globals	只有 spell 使用
+data_fd2_chapter_init_handler_table	field.h	globals	分派表跟著所分派的 field 章節處理函式
+data_fd2_chapter_end_handler_table	field.h	globals	分派表跟著所分派的 field 章節處理函式
+data_fd2_chapter_post_action_handler_table	field.h	globals	分派表跟著所分派的 field 章節處理函式
+data_fd2_battle_ai_post_action_consequence_table	field.h	globals	分派表跟著所分派的 field 章節處理函式
+data_fd2_battle_spell_handler_table	spell.h	globals	分派表跟著所分派的 spell 法術處理函式
+data_fd2_battle_spell_cast_cinematic_phase_handler_table	anim.h	globals	分派表跟著所分派的 anim 召喚動畫函式
+data_fd2_animation_ani_decoder_target_width	anim.h	globals	只有 anim 使用（動畫狀態與表）
+data_fd2_animation_ani_decoder_dst_buf	anim.h	globals	只有 anim 使用（動畫狀態與表）
+data_fd2_animation_ani_decoder_src_buf	anim.h	globals	只有 anim 使用（動畫狀態與表）
+data_fd2_animation_ani_decoder_frame_dispatch_table	anim.h	globals	分派表跟著所分派的 anim/anidec 解碼函式
+data_fd2_battle_item_effect_table	table.h	globals	只有 src/table 的表定義與 fd2_get_* 存取函式使用
+data_fd2_battle_spell_effect_table	table.h	globals	只有 src/table 的表定義與 fd2_get_* 存取函式使用
+data_fd2_battle_enemy_data_table	table.h	globals	只有 src/table 的表定義與 fd2_get_* 存取函式使用
+data_fd2_battle_character_base_table	table.h	globals	只有 src/table 的表定義與 fd2_get_* 存取函式使用
+data_fd2_battle_character_growth_table	table.h	globals	只有 src/table 的表定義與 fd2_get_* 存取函式使用
+data_fd2_input_idle_current_bios_tick_word	input.h	globals	只有 input 使用
+data_fd2_input_idle_last_rendered_tick_word	input.h	globals	只有 input 使用
+data_fd2_input_int16_regs	input.h	globals	INT 16h 鍵盤讀取的暫存區，定義在 life/main；input 經由同一單位的兩個巨集 data_fd2_input_last_key_pressed／key_input_mode 使用
+data_fd2_engine_wait_one_bios_tick_last_seen	input.h	globals	只有 input 使用
+data_fd2_engine_wait_n_bios_ticks_last_seen	input.h	globals	只有 input 使用
+data_fd2_battle_tile_attr_mv_modifier_table	battle.h	globals	戰鬥計算用的表與亂數種子，battle 使用
+data_fd2_battle_tile_attr_def_modifier_table	battle.h	globals	戰鬥計算用的表與亂數種子，battle 使用
+data_fd2_shared_rng_seed	battle.h	globals	戰鬥計算用的表與亂數種子，battle 使用
+data_fd2_battle_job_magic_resist_table	battle.h	globals	戰鬥計算用的表與亂數種子，battle 使用
+data_fd2_battle_job_crit_rate_table	battle.h	globals	戰鬥計算用的表與亂數種子，battle 使用
+data_fd2_battle_pathfind_tile_cost_table_ptr	util.h	globals	尋路狀態，只有 util/pathfnd 使用
+data_fd2_battle_pathfind_battle_tile_map_ptr	util.h	globals	尋路狀態，只有 util/pathfnd 使用
+data_fd2_battle_pathfind_map_width	util.h	globals	尋路狀態，只有 util/pathfnd 使用
+data_fd2_battle_pathfind_map_height	util.h	globals	尋路狀態，只有 util/pathfnd 使用
+data_fd2_battle_pathfind_move_cost_table_ptr	util.h	globals	尋路狀態，只有 util/pathfnd 使用
+data_fd2_battle_pathfind_floodfill_seed_x	util.h	globals	尋路狀態，只有 util/pathfnd 使用
+data_fd2_battle_pathfind_floodfill_seed_y	util.h	globals	尋路狀態，只有 util/pathfnd 使用
+data_fd2_battle_pathfind_floodfill_max_steps	util.h	globals	尋路狀態，只有 util/pathfnd 使用
+data_fd2_battle_pathfind_dst_x	util.h	globals	尋路狀態，只有 util/pathfnd 使用
+data_fd2_battle_pathfind_dst_y	util.h	globals	尋路狀態，只有 util/pathfnd 使用
+data_fd2_battle_pathfind_path_output_buffer_ptr	util.h	globals	尋路狀態，只有 util/pathfnd 使用
+data_fd2_battle_pathfind_current_depth	util.h	globals	尋路狀態，只有 util/pathfnd 使用
+data_fd2_battle_pathfind_best_path_length	util.h	globals	尋路狀態，只有 util/pathfnd 使用
+data_fd2_battle_pathfind_step_stack	util.h	globals	尋路狀態，只有 util/pathfnd 使用
+data_fd2_battle_pathfind_mode_flags	util.h	globals	尋路狀態，只有 util/pathfnd 使用
+data_fd2_battle_class_promotion_data_table	table.h	globals	只有 src/table 的表定義與 fd2_get_* 存取函式使用
+data_fd2_battle_movement_cost_table	table.h	globals	只有 src/table 的表定義與 fd2_get_* 存取函式使用
+data_fd2_battle_job_allowed_items_table	table.h	globals	只有 src/table 的表定義與 fd2_get_* 存取函式使用
+data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b	table.h	globals	只有 src/table 的表定義與 fd2_get_* 存取函式使用
+data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21	table.h	globals	只有 src/table 的表定義與 fd2_get_* 存取函式使用
+data_fd2_chapter_cutscene_event_script_ptr_table_106	table.h	globals	只有 src/table 的表定義與 fd2_get_* 存取函式使用
+data_fd2_chapter_intro_metadata_table	table.h	globals	只有 src/table 的表定義與 fd2_get_* 存取函式使用
+data_fd2_battle_spell_learning_table	table.h	globals	只有 src/table 的表定義與 fd2_get_* 存取函式使用
+data_fd2_orphan_packed3_table	table.h	globals	只有 src/table 的表定義與 fd2_get_* 存取函式使用
+comment:protos.h:6	-	-	protos.h 檔頭說明，拆分後不適用
+block:fd2_replay_init	life.h	tests/play	replay 測試掛鉤（tests/play 定義），由 main 初始化、在 anim／input／save 的等待點呼叫，屬程式層級
+comment:protos.h:22	life.h	src/life/main.c	C 進入點 main 的說明，main 定義在 life/main.c
+fd2_get_item_effect_entry	table.h	src/table/table.c	定義在 table/table.c
+fd2_get_spell_effect_entry	table.h	src/table/table.c	定義在 table/table.c
+fd2_get_enemy_data_entry	table.h	src/table/table.c	定義在 table/table.c
+fd2_get_char_base_entry	table.h	src/table/table.c	定義在 table/table.c
+fd2_get_char_growth_entry	table.h	src/table/table.c	定義在 table/table.c
+fd2_get_chapter_intro_metadata_entry	table.h	src/table/table.c	定義在 table/table.c
+fd2_get_spell_learning_entry	table.h	src/table/table.c	定義在 table/table.c
+fd2_get_class_promotion_data_entry	table.h	src/table/table.c	定義在 table/table.c
+fd2_get_attack_anim_pattern_for_weapon	table.h	src/table/table.c	定義在 table/table.c
+fd2_get_job_allowed_items_table_entry	table.h	src/table/table.c	定義在 table/table.c
+fd2_get_movement_cost_table_for_job	table.h	src/table/table.c	定義在 table/table.c
+fd2_get_cutscene_event_script	table.h	src/table/table.c	定義在 table/table.c
+fd2_get_orphan_packed3_table_entry	table.h	src/table/table.c	定義在 table/table.c
+fd2_advance_rng_state	battle.h	src/battle/battle.c	定義在 battle/battle.c
+fd2_deduct_caster_mp	battle.h	src/battle/battle.c	定義在 battle/battle.c
+fd2_apply_hp_heal_and_award_xp	battle.h	src/battle/battle.c	定義在 battle/battle.c
+fd2_apply_heal_spell_to_target	battle.h	src/battle/battle.c	定義在 battle/battle.c
+fd2_apply_damage_and_award_xp	battle.h	src/battle/battle.c	定義在 battle/battle.c
+fd2_apply_mp_heal_and_award_xp	battle.h	src/battle/battle.c	定義在 battle/battle.c
+fd2_compute_combat_bubble_screen_pos	battle.h	src/battle/battle.c	定義在 battle/battle.c
+fd2_calculate_combat_hit_outcome	battle.h	src/battle/battle.c	定義在 battle/battle.c
+fd2_flash_char_hit_sprite	battle.h	src/battle/battle.c	定義在 battle/battle.c
+fd2_render_mini_char_status_panel	gfx.h	src/gfx/rndstat.c	定義在 gfx/rndstat.c
+fd2_calc_magic_damage	battle.h	src/battle/battle.c	定義在 battle/battle.c
+fd2_recompute_runtime_char_total_stats	battle.h	src/battle/battle.c	定義在 battle/battle.c
+fd2_recalculate_combat_stats	battle.h	src/battle/battle.c	定義在 battle/battle.c
+fd2_check_can_counter_attack	battle.h	src/battle/battle.c	定義在 battle/battle.c
+fd2_check_can_default_attack_target	battle.h	src/battle/battle.c	定義在 battle/battle.c
+fd2_execute_attack_damage_calculation	battle.h	src/battle/battle.c	定義在 battle/battle.c
+fd2_read_tile_attribute_at_pos	battle.h	src/battle/battle.c	定義在 battle/battle.c
+fd2_face_char_toward_target	battle.h	src/battle/battle.c	定義在 battle/battle.c
+fd2_check_char_status_immunity	battle.h	src/battle/battle.c	定義在 battle/battle.c
+fd2_resolve_terrain_for_aoe_targets	battle.h	src/battle/btl_aitg.c	定義在 battle/btl_aitg.c
+fd2_find_char_at_cursor_pos	battle.h	src/battle/btl_turn.c	定義在 battle/btl_turn.c
+fd2_find_char_by_id_or_template	battle.h	src/battle/btl_turn.c	定義在 battle/btl_turn.c
+fd2_game_main_loop	ui_menu.h	src/ui_menu/menu.c	定義在 ui_menu/menu.c
+fd2_field_command_menu_loop	ui_menu.h	src/ui_menu/menu.c	定義在 ui_menu/menu.c
+fd2_open_settings_dialog_with_slide	ui_menu.h	src/ui_menu/menucfg.c	定義在 ui_menu/menucfg.c
+fd2_settings_menu_input_step	ui_menu.h	src/ui_menu/menucfg.c	定義在 ui_menu/menucfg.c
+fd2_close_settings_dialog_with_slide	ui_menu.h	src/ui_menu/menucfg.c	定義在 ui_menu/menucfg.c
+fd2_field_menu_status_save_load_quit_dispatch	ui_menu.h	src/ui_menu/menufld.c	定義在 ui_menu/menufld.c
+fd2_text_dialog_typewriter_loop	dialog.h	src/dialog/dialog.c	定義在 dialog/dialog.c
+fd2_animate_dialog_page_advance_collapse	dialog.h	src/dialog/dialog.c	定義在 dialog/dialog.c
+fd2_game_options_menu_loop	ui_menu.h	src/ui_menu/menucfg.c	定義在 ui_menu/menucfg.c
+fd2_count_active_menu_items_until_zero	ui_menu.h	src/ui_menu/menucfg.c	定義在 ui_menu/menucfg.c
+fd2_player_action_menu_loop	ui_menu.h	src/ui_menu/menu.c	定義在 ui_menu/menu.c
+fd2_player_inline_action_menu_dispatch	ui_menu.h	src/ui_menu/menu.c	定義在 ui_menu/menu.c
+fd2_spell_selection_menu_main	spell.h	src/spell/spellsel.c	定義在 spell/spellsel.c
+fd2_spell_select_input_loop	spell.h	src/spell/spellsel.c	定義在 spell/spellsel.c
+fd2_item_command_menu_dispatch	ui_menu.h	src/ui_menu/status.c	定義在 ui_menu/status.c
+fd2_handle_tile_event_interaction	ui_menu.h	src/ui_menu/menufld.c	定義在 ui_menu/menufld.c
+fd2_open_char_status_screen	ui_menu.h	src/ui_menu/status.c	定義在 ui_menu/status.c
+fd2_open_tactical_overview_zoom	ui_menu.h	src/ui_menu/menufld.c	定義在 ui_menu/menufld.c
+fd2_mark_char_acted_this_turn	battle.h	src/battle/btl_turn.c	定義在 battle/btl_turn.c
+fd2_check_all_player_acted_or_incapacitated	battle.h	src/battle/btl_turn.c	定義在 battle/btl_turn.c
+fd2_check_tile_event_post_action	battle.h	src/battle/btl_turn.c	定義在 battle/btl_turn.c
+fd2_mark_char_as_dead	battle.h	src/battle/btl_turn.c	定義在 battle/btl_turn.c
+fd2_kill_runtime_chars_from_index_to_end	battle.h	src/battle/btl_turn.c	定義在 battle/btl_turn.c
+fd2_set_chapter_init_done_flag	battle.h	src/battle/btl_init.c	定義在 battle/btl_init.c
+fd2_set_battle_anim_phase_to_1	battle.h	src/battle/btl_init.c	定義在 battle/btl_init.c
+fd2_set_combat_aux_block_byte_d_low4_for_char_range	battle.h	src/battle/btl_turn.c	定義在 battle/btl_turn.c
+fd2_check_battle_end_condition	battle.h	src/battle/btl_turn.c	定義在 battle/btl_turn.c
+fd2_check_battle_end_default_handler	battle.h	src/battle/btl_turn.c	定義在 battle/btl_turn.c
+fd2_collect_dead_char_drops	battle.h	src/battle/btl_turn.c	定義在 battle/btl_turn.c
+fd2_find_equipped_item_by_kind	battle.h	src/battle/battle.c	定義在 battle/battle.c
+fd2_get_inventory_slot_item_id	battle.h	src/battle/battle.c	定義在 battle/battle.c
+fd2_check_job_can_equip_item	ui_menu.h	src/ui_menu/status.c	定義在 ui_menu/status.c
+fd2_equip_item_in_slot	ui_menu.h	src/ui_menu/status.c	定義在 ui_menu/status.c
+fd2_give_item_to_first_player_char	ui_menu.h	src/ui_menu/status.c	定義在 ui_menu/status.c
+fd2_inventory_selection_modal_dispatch	ui_menu.h	src/ui_menu/status.c	定義在 ui_menu/status.c
+fd2_inventory_grid_input_step	ui_menu.h	src/ui_menu/status.c	定義在 ui_menu/status.c
+fd2_run_full_turn_cycle	battle.h	src/battle/btl_turn.c	定義在 battle/btl_turn.c
+fd2_spell_handler_id_0_via_targeted_blink	spell.h	src/spell/spell.c	定義在 spell/spell.c
+fd2_spell_handler_id_1_via_targeted_blink	spell.h	src/spell/spell.c	定義在 spell/spell.c
+fd2_spell_handler_id_2_via_targeted_blink	spell.h	src/spell/spell.c	定義在 spell/spell.c
+fd2_spell_handler_id_3_via_targeted_blink	spell.h	src/spell/spell.c	定義在 spell/spell.c
+fd2_spell_handler_id_4_via_full_screen_flash	spell.h	src/spell/spell.c	定義在 spell/spell.c
+fd2_spell_handler_id_5_via_full_screen_flash	spell.h	src/spell/spell.c	定義在 spell/spell.c
+fd2_spell_handler_id_6_via_full_screen_flash	spell.h	src/spell/spell.c	定義在 spell/spell.c
+fd2_spell_handler_id_7_via_full_screen_flash	spell.h	src/spell/spell.c	定義在 spell/spell.c
+fd2_spell_handler_id_8_via_targeted_blink	spell.h	src/spell/spell.c	定義在 spell/spell.c
+fd2_cast_spell_0a_basic	spell.h	src/spell/spell.c	定義在 spell/spell.c
+fd2_cast_spell_0b_with_prefx	spell.h	src/spell/spell.c	定義在 spell/spell.c
+fd2_cast_spell_0c_with_prefx	spell.h	src/spell/spell.c	定義在 spell/spell.c
+fd2_cast_spell_0d_variant_b	spell.h	src/spell/spell.c	定義在 spell/spell.c
+fd2_cast_spell_0e_variant_b	spell.h	src/spell/spell.c	定義在 spell/spell.c
+fd2_cast_spell_0f_variant_b	spell.h	src/spell/spell.c	定義在 spell/spell.c
+fd2_cast_spell_10_variant_b	spell.h	src/spell/spell.c	定義在 spell/spell.c
+fd2_cast_spell_11_ap_boost	spell.h	src/spell/spell.c	定義在 spell/spell.c
+fd2_cast_spell_12_dp_boost	spell.h	src/spell/spell.c	定義在 spell/spell.c
+fd2_cast_spell_13_speed_boost	spell.h	src/spell/spell.c	定義在 spell/spell.c
+fd2_cast_spell_14_dispatch	spell.h	src/spell/spell.c	定義在 spell/spell.c
+fd2_cast_spell_15_dispatch	spell.h	src/spell/spell.c	定義在 spell/spell.c
+fd2_cast_spell_16_dispatch	spell.h	src/spell/spell.c	定義在 spell/spell.c
+fd2_cast_spell_1a_dispatch	spell.h	src/spell/spell.c	定義在 spell/spell.c
+fd2_cast_spell_1b_dispatch	spell.h	src/spell/spell.c	定義在 spell/spell.c
+fd2_cast_spell_17_teleport	spell.h	src/spell/spelleff.c	定義在 spell/spelleff.c
+fd2_execute_offensive_targeted_spell	spell.h	src/spell/spelleff.c	定義在 spell/spelleff.c
+fd2_execute_offensive_targeted_spell_variant_b	spell.h	src/spell/spelleff.c	定義在 spell/spelleff.c
+fd2_execute_offensive_full_screen_flash_spell	spell.h	src/spell/spelleff.c	定義在 spell/spelleff.c
+fd2_execute_offensive_single_target_spell_id_9	spell.h	src/spell/spelleff.c	定義在 spell/spelleff.c
+fd2_cast_earthquake_spell_with_screen_shake	spell.h	src/spell/spellcin.c	定義在 spell/spellcin.c
+fd2_execute_variant_b_heal_cast	spell.h	src/spell/spellcin.c	定義在 spell/spellcin.c
+fd2_apply_status_effect_with_anim	spell.h	src/spell/spelleff.c	定義在 spell/spelleff.c
+fd2_cast_status_inflict_spell_wrapper	spell.h	src/spell/spelleff.c	定義在 spell/spelleff.c
+fd2_cast_ap_boost_spell	spell.h	src/spell/spelleff.c	定義在 spell/spelleff.c
+fd2_cast_dp_boost_spell	spell.h	src/spell/spelleff.c	定義在 spell/spelleff.c
+fd2_cast_speed_boost_spell	spell.h	src/spell/spelleff.c	定義在 spell/spelleff.c
+fd2_execute_reactivate_spell_id_25	spell.h	src/spell/spelleff.c	定義在 spell/spelleff.c
+fd2_animate_spell_impact_per_target	anim.h	src/anim/anicombt.c	定義在 anim/anicombt.c
+fd2_animate_status_effect_overlay_flicker	anim.h	src/anim/anicombt.c	定義在 anim/anicombt.c
+fd2_animate_spell_full_screen_flash	anim.h	src/anim/anicombt.c	定義在 anim/anicombt.c
+fd2_animate_palette_flash_pulse_white	anim.h	src/anim/aniui.c	定義在 anim/aniui.c
+fd2_cast_screen_wide_spell_with_fade	spell.h	src/spell/spellcin.c	定義在 spell/spellcin.c
+fd2_animate_spell_overlay_blink	anim.h	src/anim/anicombt.c	定義在 anim/anicombt.c
+fd2_show_damage_number	anim.h	src/anim/anicombt.c	定義在 anim/anicombt.c
+fd2_show_miss_indicator	anim.h	src/anim/anicombt.c	定義在 anim/anicombt.c
+fd2_animate_spell_projectile_paths	anim.h	src/anim/anicombt.c	定義在 anim/anicombt.c
+fd2_composite_then_animate_projectiles	gfx.h	src/gfx/rndscene.c	定義在 gfx/rndscene.c
+fd2_remove_inventory_slot_at	ui_menu.h	src/ui_menu/status.c	定義在 ui_menu/status.c
+fd2_apply_item_stat_modifier_with_anim	spell.h	src/spell/spelleff.c	定義在 spell/spelleff.c
+fd2_apply_attack_spell_damage	spell.h	src/spell/spelleff.c	定義在 spell/spelleff.c
+fd2_load_status_effect_sfx	audio.h	src/audio/audio.c	定義在 audio/audio.c
+fd2_stop_and_free_status_effect_sfx	audio.h	src/audio/audio.c	定義在 audio/audio.c
+fd2_collect_pending_death_drops	battle.h	src/battle/btl_turn.c	定義在 battle/btl_turn.c
+fd2_play_death_animation_and_mark_dead	anim.h	src/anim/anicombt.c	定義在 anim/anicombt.c
+fd2_process_battle_drop_entries	battle.h	src/battle/btl_turn.c	定義在 battle/btl_turn.c
+fd2_cast_group_hp_heal_spell	spell.h	src/spell/spelleff.c	定義在 spell/spelleff.c
+fd2_cast_status_cure_spell	spell.h	src/spell/spelleff.c	定義在 spell/spelleff.c
+fd2_cast_status_inflict_spell	spell.h	src/spell/spelleff.c	定義在 spell/spelleff.c
+fd2_play_sfx_with_handle	audio.h	src/audio/audio.c	定義在 audio/audio.c
+fd2_play_rising_pre_cast_effect	spell.h	src/spell/spellcin.c	定義在 spell/spellcin.c
+fd2_play_variant_b_slide_pre_effect	spell.h	src/spell/spellcin.c	定義在 spell/spellcin.c
+fd2_execute_aoe_spell_with_caster_portrait_radial_scatter	spell.h	src/spell/spellcin.c	定義在 spell/spellcin.c
+fd2_scatter_sprite_around_origin_with_random_offset	spell.h	src/spell/spellcin.c	定義在 spell/spellcin.c
+fd2_blit_palette_remap_with_sprite_mask	gfx.h	src/gfx/blitspr.c	定義在 gfx/blitspr.c
+fd2_animate_warp_teleport_char	spell.h	src/spell/spellcin.c	定義在 spell/spellcin.c
+fd2_animate_warp_portal_open_at	spell.h	src/spell/spellcin.c	定義在 spell/spellcin.c
+fd2_animate_warp_out_collapse	spell.h	src/spell/spellcin.c	定義在 spell/spellcin.c
+fd2_animate_warp_in_expand	spell.h	src/spell/spellcin.c	定義在 spell/spellcin.c
+fd2_execute_special_attack_skill	spell.h	src/spell/spellcin.c	定義在 spell/spellcin.c
+fd2_execute_summon_spell_cast	spell.h	src/spell/spellcin.c	定義在 spell/spellcin.c
+fd2_load_figani_sfx_bank	audio.h	src/audio/audio.c	定義在 audio/audio.c
+fd2_animate_bg_zoom_transition_in	anim.h	src/anim/anispell.c	定義在 anim/anispell.c
+fd2_animate_bg_zoom_transition_out	anim.h	src/anim/anispell.c	定義在 anim/anispell.c
+fd2_play_class_promotion_cinematic	anim.h	src/anim/anispell.c	定義在 anim/anispell.c
+fd2_cycle_sprite_anim_with_bg_frames	anim.h	src/anim/anispell.c	定義在 anim/anispell.c
+fd2_play_char_intro_zoom_anim	anim.h	src/anim/anicine.c	定義在 anim/anicine.c
+fd2_restore_portrait_cache_from_tmp	rsrc.h	src/rsrc/rsrc.c	定義在 rsrc/rsrc.c
+fd2_cinematic_warp_char_to_tile	anim.h	src/anim/aniui.c	定義在 anim/aniui.c
+fd2_cursor_move_up	ui_menu.h	src/ui_menu/cursor.c	定義在 ui_menu/cursor.c
+fd2_cursor_move_down	ui_menu.h	src/ui_menu/cursor.c	定義在 ui_menu/cursor.c
+fd2_cursor_move_right	ui_menu.h	src/ui_menu/cursor.c	定義在 ui_menu/cursor.c
+fd2_cursor_move_left	ui_menu.h	src/ui_menu/cursor.c	定義在 ui_menu/cursor.c
+fd2_pan_cursor_to_tile_animated	ui_menu.h	src/ui_menu/cursor.c	定義在 ui_menu/cursor.c
+fd2_pan_cursor_to_char	ui_menu.h	src/ui_menu/cursor.c	定義在 ui_menu/cursor.c
+fd2_pan_cursor_and_window	ui_menu.h	src/ui_menu/cursor.c	定義在 ui_menu/cursor.c
+fd2_composite_battle_frame	gfx.h	src/gfx/rndscene.c	定義在 gfx/rndscene.c
+fd2_composite_battle_frame_zero	gfx.h	src/gfx/rndscene.c	定義在 gfx/rndscene.c
+fd2_render_summon_aura_sprite_ring	gfx.h	src/gfx/rndscene.c	定義在 gfx/rndscene.c
+fd2_set_vga_palette_range	gfx.h	src/gfx/palette.c	定義在 gfx/palette.c
+fd2_set_vga_palette_range_with_add	gfx.h	src/gfx/palette.c	定義在 gfx/palette.c
+fd2_set_full_vga_palette_to_color	gfx.h	src/gfx/palette.c	定義在 gfx/palette.c
+fd2_palette_overbright_settle_step_loop	gfx.h	src/gfx/palette.c	定義在 gfx/palette.c
+fd2_interpolate_palette_range_toward_color	gfx.h	src/gfx/palette.c	定義在 gfx/palette.c
+fd2_apply_palette_remap_run	gfx.h	src/gfx/palette.c	定義在 gfx/palette.c
+fd2_fill_palette_blink_pattern_6byte	gfx.h	src/gfx/palette.c	定義在 gfx/palette.c
+fd2_render_circle_anim_row	gfx.h	src/gfx/rndscene.c	定義在 gfx/rndscene.c
+fd2_render_filled_circle_band_anim	gfx.h	src/gfx/rndscene.c	定義在 gfx/rndscene.c
+fd2_tick_chapter_palette_animation	gfx.h	src/gfx/palette.c	定義在 gfx/palette.c
+fd2_update_palette_cycle_anim	gfx.h	src/gfx/palette.c	定義在 gfx/palette.c
+fd2_open_shop_dialog_panel	ui_menu.h	src/ui_menu/shop.c	定義在 ui_menu/shop.c
+fd2_shop_menu_input_loop	ui_menu.h	src/ui_menu/shop.c	定義在 ui_menu/shop.c
+fd2_pick_stat_compare_color	ui_menu.h	src/ui_menu/shop.c	定義在 ui_menu/shop.c
+fd2_run_buy_item_menu	ui_menu.h	src/ui_menu/shop.c	定義在 ui_menu/shop.c
+fd2_run_sell_item_menu	ui_menu.h	src/ui_menu/shop.c	定義在 ui_menu/shop.c
+fd2_run_equip_member_menu	ui_menu.h	src/ui_menu/shop.c	定義在 ui_menu/shop.c
+fd2_run_give_item_menu	ui_menu.h	src/ui_menu/shop.c	定義在 ui_menu/shop.c
+fd2_party_roster_class_select_loop	ui_menu.h	src/ui_menu/chintro.c	定義在 ui_menu/chintro.c
+fd2_party_roster_single_select_loop	ui_menu.h	src/ui_menu/chintro.c	定義在 ui_menu/chintro.c
+fd2_animate_shop_transaction_feedback	anim.h	src/anim/aniui.c	定義在 anim/aniui.c
+fd2_animate_scroll_up_in_shop_dialog	anim.h	src/anim/aniui.c	定義在 anim/aniui.c
+fd2_animate_scroll_down_in_shop_dialog	anim.h	src/anim/aniui.c	定義在 anim/aniui.c
+fd2_equip_unequip_inventory_menu	ui_menu.h	src/ui_menu/status.c	定義在 ui_menu/status.c
+fd2_compute_equipped_stats_with_item_preview	ui_menu.h	src/ui_menu/status.c	定義在 ui_menu/status.c
+fd2_open_party_status_overview_screen	ui_menu.h	src/ui_menu/status.c	定義在 ui_menu/status.c
+fd2_render_party_status_overview_content	gfx.h	src/gfx/rndstat.c	定義在 gfx/rndstat.c
+fd2_count_active_chars_for_team_filter	battle.h	src/battle/btl_turn.c	定義在 battle/btl_turn.c
+fd2_check_party_has_char_id	util.h	src/util/misc.c	定義在 util/misc.c
+fd2_cutscene_event_trigger	field.h	src/field/chtrans.c	定義在 field/chtrans.c
+fd2_setup_chars_and_camera_for_intro	field.h	src/field/chtrans.c	定義在 field/chtrans.c
+fd2_chapter_02_post_action	field.h	src/field/chpost.c	定義在 field/chpost.c
+fd2_chapter_10_post_action	field.h	src/field/chpost.c	定義在 field/chpost.c
+fd2_chapter_12_post_action	field.h	src/field/chpost.c	定義在 field/chpost.c
+fd2_chapter_13_post_action	field.h	src/field/chpost.c	定義在 field/chpost.c
+fd2_chapter_15_post_action	field.h	src/field/chpost.c	定義在 field/chpost.c
+fd2_chapter_16_post_action	field.h	src/field/chpost.c	定義在 field/chpost.c
+fd2_chapter_17_post_action	field.h	src/field/chpost.c	定義在 field/chpost.c
+fd2_chapter_18_post_action	field.h	src/field/chpost.c	定義在 field/chpost.c
+fd2_chapter_19_post_action	field.h	src/field/chpost.c	定義在 field/chpost.c
+fd2_chapter_20_post_action	field.h	src/field/chpost.c	定義在 field/chpost.c
+fd2_chapter_21_post_action	field.h	src/field/chpost.c	定義在 field/chpost.c
+fd2_chapter_22_27_28_post_action_shared	field.h	src/field/chpost.c	定義在 field/chpost.c
+fd2_chapter_23_post_action	field.h	src/field/chpost.c	定義在 field/chpost.c
+fd2_chapter_25_post_action	field.h	src/field/chpost.c	定義在 field/chpost.c
+fd2_chapter_26_post_action	field.h	src/field/chpost.c	定義在 field/chpost.c
+fd2_chapter_29_post_action	field.h	src/field/chpost.c	定義在 field/chpost.c
+fd2_chapter_30_post_action	field.h	src/field/chpost.c	定義在 field/chpost.c
+fd2_chapter_01_init	field.h	src/field/chinit.c	定義在 field/chinit.c
+fd2_chapter_02_init	field.h	src/field/chinit.c	定義在 field/chinit.c
+fd2_chapter_03_init	field.h	src/field/chinit.c	定義在 field/chinit.c
+fd2_chapter_04_init	field.h	src/field/chinit.c	定義在 field/chinit.c
+fd2_chapter_05_init	field.h	src/field/chinit.c	定義在 field/chinit.c
+fd2_chapter_06_init	field.h	src/field/chinit.c	定義在 field/chinit.c
+fd2_chapter_07_init	field.h	src/field/chinit.c	定義在 field/chinit.c
+fd2_chapter_08_init	field.h	src/field/chinit.c	定義在 field/chinit.c
+fd2_chapter_09_init	field.h	src/field/chinit.c	定義在 field/chinit.c
+fd2_chapter_10_init	field.h	src/field/chinit.c	定義在 field/chinit.c
+fd2_chapter_11_init	field.h	src/field/chinit.c	定義在 field/chinit.c
+fd2_chapter_12_init	field.h	src/field/chinit.c	定義在 field/chinit.c
+fd2_chapter_13_init	field.h	src/field/chinit.c	定義在 field/chinit.c
+fd2_chapter_14_init	field.h	src/field/chinit.c	定義在 field/chinit.c
+fd2_chapter_15_init	field.h	src/field/chinit.c	定義在 field/chinit.c
+fd2_chapter_16_init	field.h	src/field/chinit.c	定義在 field/chinit.c
+fd2_chapter_17_init	field.h	src/field/chinit.c	定義在 field/chinit.c
+fd2_chapter_18_init	field.h	src/field/chinit.c	定義在 field/chinit.c
+fd2_chapter_19_20_21_init_shared	field.h	src/field/chinit.c	定義在 field/chinit.c
+fd2_chapter_22_init	field.h	src/field/chinit.c	定義在 field/chinit.c
+fd2_chapter_23_init	field.h	src/field/chinit.c	定義在 field/chinit.c
+fd2_chapter_24_init	field.h	src/field/chinit.c	定義在 field/chinit.c
+fd2_chapter_25_init	field.h	src/field/chinit.c	定義在 field/chinit.c
+fd2_chapter_26_init	field.h	src/field/chinit.c	定義在 field/chinit.c
+fd2_chapter_27_init	field.h	src/field/chinit.c	定義在 field/chinit.c
+fd2_chapter_28_init	field.h	src/field/chinit.c	定義在 field/chinit.c
+fd2_chapter_29_init	field.h	src/field/chinit.c	定義在 field/chinit.c
+fd2_chapter_30_init	field.h	src/field/chinit.c	定義在 field/chinit.c
+fd2_chapter_20_end	field.h	src/field/chend2.c	定義在 field/chend2.c
+fd2_chapter_21_end	field.h	src/field/chend2.c	定義在 field/chend2.c
+fd2_chapter_22_end	field.h	src/field/chend2.c	定義在 field/chend2.c
+fd2_chapter_23_end	field.h	src/field/chend2.c	定義在 field/chend2.c
+fd2_chapter_24_end	field.h	src/field/chend2.c	定義在 field/chend2.c
+fd2_chapter_25_end	field.h	src/field/chend2.c	定義在 field/chend2.c
+fd2_chapter_26_end	field.h	src/field/chend2.c	定義在 field/chend2.c
+fd2_chapter_27_end	field.h	src/field/chend2.c	定義在 field/chend2.c
+fd2_chapter_28_end	field.h	src/field/chend2.c	定義在 field/chend2.c
+fd2_chapter_29_end	field.h	src/field/chend2.c	定義在 field/chend2.c
+fd2_chapter_30_end	field.h	src/field/chend2.c	定義在 field/chend2.c
+fd2_chapter_event_handler_00__ch1_dialog_with_state	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_chapter_event_handler_01__ch1_dialog_with_state	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_chapter_event_handler_02__ch1_dialog_with_state	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_chapter_event_handler_03__ch1_dialog_with_state	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_chapter_event_handler_04__ch1_hawate_berserk	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_chapter_event_handler_06__ch2_reinforcement	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_chapter_event_handler_07__ch13_dialog_with_state	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_chapter_event_handler_08__ch13_first_time	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_chapter_event_handler_09__ch3_char_cond	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_chapter_event_handler_0a__ch14_first_time	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_chapter_event_handler_0b__ch4_dialog	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_chapter_event_handler_0c__ch4_orc_flee	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_chapter_event_handler_0d__ch15_dialog_with_state	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_chapter_event_handler_0e__ch5_dialog_with_state	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_chapter_event_handler_0f__ch5_dialog_with_state	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_chapter_event_handler_10__ch5_dialog	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_chapter_event_handler_11__ch5_dialog_with_state	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_chapter_event_handler_12__ch15_dialog_with_state	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_chapter_event_handler_13__ch5_boss_defeat	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_chapter_event_handler_14__ch6_dialog	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_chapter_event_handler_15__ch6_char_cond	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_chapter_event_handler_16__ch6_char_cond	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_chapter_event_handler_17__ch6_captain_defeat	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_chapter_event_handler_18__ch7_captain_defeat	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_show_chapter_intro_text_dialog_mode_3	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_chapter_event_handler_19__ch7_first_time	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_chapter_event_handler_1a__ch7_char_cond	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_chapter_event_handler_1b__ch8_cinematic	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_chapter_event_handler_1c__ch8_ai_ctrl	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_chapter_event_handler_1d__ch8_captain_defeat	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_chapter_event_handler_1e__ch9_laiting_defeat	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_chapter_event_handler_1f__ch9_reinforcement	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_chapter_event_handler_20__ch10_dialog	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_chapter_event_handler_21__ch10_dialog_with_state	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_show_chapter_dialog_with_portrait_set_1	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_chapter_event_handler_05__ch13_thunk	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_chapter_event_handler_22__ch10_boss_defeat	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_chapter_event_handler_23__ch12_cinematic	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_chapter_event_handler_24__ch12_ai_ctrl	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_chapter_event_handler_25__ch12_orc_leader_defeat	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_chapter_event_handler_26__ch15_dialog	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_chapter_event_handler_27__ch15_eye_gem_drop	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_chapter_event_handler_28__ch17_dialog_with_state	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_chapter_event_handler_29__ch17_eye_gem_drop	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_chapter_event_handler_2a__ch18_dialog	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_chapter_event_handler_2b__ch18_ai_ctrl	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_chapter_event_handler_2c__ch19_ai_ctrl	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_chapter_event_handler_2d__ch19_ai_ctrl	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_chapter_event_handler_2e__ch19_reinforcement	field.h	src/field/chevt1.c	定義在 field/chevt1.c
+fd2_play_chapter_21_hidden_stage_unlock_cinematic	anim.h	src/anim/aniend.c	定義在 anim/aniend.c
+fd2_play_game_ending_cinematic	anim.h	src/anim/aniend.c	定義在 anim/aniend.c
+fd2_any_char_has_item	util.h	src/util/misc.c	定義在 util/misc.c
+fd2_find_template_char_by_id	util.h	src/util/misc.c	定義在 util/misc.c
+fd2_require_char_id_in_active_party	util.h	src/util/misc.c	定義在 util/misc.c
+fd2_chapter_event_handler_2f__ch21_turn_gated	field.h	src/field/chevt2.c	定義在 field/chevt2.c
+fd2_chapter_event_handler_30__ch21_ai_ctrl	field.h	src/field/chevt2.c	定義在 field/chevt2.c
+fd2_chapter_event_handler_31__ch22_turn_gated	field.h	src/field/chevt2.c	定義在 field/chevt2.c
+fd2_chapter_event_handler_32__ch22_sara_recruit	field.h	src/field/chevt2.c	定義在 field/chevt2.c
+fd2_chapter_event_handler_33__ch22_teleport_staff_drop	field.h	src/field/chevt2.c	定義在 field/chevt2.c
+fd2_chapter_event_handler_34__ch23_portrait_cutscene	field.h	src/field/chevt2.c	定義在 field/chevt2.c
+fd2_chapter_event_handler_35__ch23_mech_boss_defeat	field.h	src/field/chevt2.c	定義在 field/chevt2.c
+fd2_chapter_event_handler_36__ch24_cinematic	field.h	src/field/chevt2.c	定義在 field/chevt2.c
+fd2_chapter_event_handler_37__ch25_first_time	field.h	src/field/chevt2.c	定義在 field/chevt2.c
+fd2_chapter_event_handler_38__ch25_dialog_with_state	field.h	src/field/chevt2.c	定義在 field/chevt2.c
+fd2_chapter_event_handler_39__ch26_cinematic	field.h	src/field/chevt2.c	定義在 field/chevt2.c
+fd2_chapter_event_handler_3a__ch26_pickup	field.h	src/field/chevt2.c	定義在 field/chevt2.c
+fd2_chapter_event_handler_3b__ch26_ai_ctrl	field.h	src/field/chevt2.c	定義在 field/chevt2.c
+fd2_chapter_event_handler_3c__ch26_ai_ctrl	field.h	src/field/chevt2.c	定義在 field/chevt2.c
+fd2_chapter_event_handler_3d__ch26_wode_recruit	field.h	src/field/chevt2.c	定義在 field/chevt2.c
+fd2_chapter_event_handler_3e__ch27_dyn_turn_event	field.h	src/field/chevt2.c	定義在 field/chevt2.c
+fd2_chapter_event_handler_3f__ch27_portrait_cutscene	field.h	src/field/chevt2.c	定義在 field/chevt2.c
+fd2_chapter_event_handler_40__ch27_mech_defeat_seq	field.h	src/field/chevt2.c	定義在 field/chevt2.c
+fd2_chapter_event_handler_41__ch28_dyn_turn_event	field.h	src/field/chevt2.c	定義在 field/chevt2.c
+fd2_chapter_event_handler_42__ch28_dialog_only	field.h	src/field/chevt2.c	定義在 field/chevt2.c
+fd2_chapter_event_handler_43__ch28_arm_turn_event	field.h	src/field/chevt2.c	定義在 field/chevt2.c
+fd2_chapter_event_handler_44__ch28_dialog_with_state	field.h	src/field/chevt2.c	定義在 field/chevt2.c
+fd2_chapter_event_handler_45__ch28_dyn_turn_event	field.h	src/field/chevt2.c	定義在 field/chevt2.c
+fd2_chapter_event_handler_46__ch28_dialog_with_state	field.h	src/field/chevt2.c	定義在 field/chevt2.c
+fd2_chapter_event_handler_47__ch28_mech_defeat_seq	field.h	src/field/chevt2.c	定義在 field/chevt2.c
+fd2_chapter_event_handler_48__ch29_portrait_cutscene	field.h	src/field/chevt2.c	定義在 field/chevt2.c
+fd2_chapter_event_handler_49__ch29_dragon_down_1	field.h	src/field/chevt2.c	定義在 field/chevt2.c
+fd2_chapter_event_handler_4a__ch29_dyn_turn_event	field.h	src/field/chevt2.c	定義在 field/chevt2.c
+fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger	field.h	src/field/chevt2.c	定義在 field/chevt2.c
+fd2_chapter_event_handler_4c__ch29_major_cinematic	field.h	src/field/chevt2.c	定義在 field/chevt2.c
+fd2_chapter_event_handler_4d__ch29_dragon_down_2	field.h	src/field/chevt2.c	定義在 field/chevt2.c
+fd2_chapter_event_handler_4e__ch29_dragon_down_3	field.h	src/field/chevt2.c	定義在 field/chevt2.c
+fd2_chapter_event_handler_4f__ch29_dyn_turn_event	field.h	src/field/chevt2.c	定義在 field/chevt2.c
+fd2_chapter_event_handler_50__ch30_ai_ctrl	field.h	src/field/chevt2.c	定義在 field/chevt2.c
+fd2_chapter_event_handler_51__ch30_boss_defeat_pump	field.h	src/field/chevt2.c	定義在 field/chevt2.c
+fd2_chapter_event_handler_52__ch30_major_cinematic	field.h	src/field/chevt2.c	定義在 field/chevt2.c
+fd2_chapter_event_handler_53__ch30_final_boss_defeat	field.h	src/field/chevt2.c	定義在 field/chevt2.c
+fd2_chapter_event_handler_54__ch27_ai_ctrl	field.h	src/field/chevt2.c	定義在 field/chevt2.c
+fd2_chapter_event_handler_55__unref_sentinel	field.h	src/field/chevt2.c	定義在 field/chevt2.c
+fd2_chapter_event_handler_56__unref_sentinel	field.h	src/field/chevt2.c	定義在 field/chevt2.c
+fd2_chapter_event_handler_57__unref_sentinel	field.h	src/field/chevt2.c	定義在 field/chevt2.c
+fd2_chapter_event_handler_58__unref_sentinel	field.h	src/field/chevt2.c	定義在 field/chevt2.c
+fd2_chapter_event_handler_59__unref_sentinel	field.h	src/field/chevt2.c	定義在 field/chevt2.c
+fd2_cinematic_chapter_portrait_dump_with_white_flash	field.h	src/field/chevt2.c	定義在 field/chevt2.c
+fd2_wrap_cinematic_chapter_portrait_dump_with_white_flash	field.h	src/field/chevt2.c	定義在 field/chevt2.c
+fd2_play_ani_file_animation_sequence	anim.h	src/anim/anispell.c	定義在 anim/anispell.c
+fd2_tick_tile_event_animations	anim.h	src/anim/aniwalk.c	定義在 anim/aniwalk.c
+fd2_walk_step_down	anim.h	src/anim/aniwalk.c	定義在 anim/aniwalk.c
+fd2_walk_step_left	anim.h	src/anim/aniwalk.c	定義在 anim/aniwalk.c
+fd2_walk_step_up	anim.h	src/anim/aniwalk.c	定義在 anim/aniwalk.c
+fd2_walk_step_right	anim.h	src/anim/aniwalk.c	定義在 anim/aniwalk.c
+fd2_walk_path_animation_loop	anim.h	src/anim/aniwalk.c	定義在 anim/aniwalk.c
+fd2_tick_walk_step_footstep_sfx	anim.h	src/anim/aniui.c	定義在 anim/aniui.c
+fd2_animate_screen_shake	anim.h	src/anim/aniui.c	定義在 anim/aniui.c
+fd2_animate_money_increment	anim.h	src/anim/aniui.c	定義在 anim/aniui.c
+fd2_animate_money_decrement	anim.h	src/anim/aniui.c	定義在 anim/aniui.c
+fd2_animate_chapter_intro_dialog_wings	anim.h	src/anim/aniui.c	定義在 anim/aniui.c
+fd2_animate_party_addition_with_appear_effect	anim.h	src/anim/aniui.c	定義在 anim/aniui.c
+fd2_slide_panel_step_left_main	anim.h	src/anim/aniwalk.c	定義在 anim/aniwalk.c
+fd2_slide_panel_step_right_main	anim.h	src/anim/aniwalk.c	定義在 anim/aniwalk.c
+fd2_slide_panel_step_top_small	anim.h	src/anim/aniwalk.c	定義在 anim/aniwalk.c
+fd2_slide_panel_step_bottom_main	anim.h	src/anim/aniwalk.c	定義在 anim/aniwalk.c
+fd2_slide_panel_step_bottom_small	anim.h	src/anim/aniwalk.c	定義在 anim/aniwalk.c
+fd2_slide_panel_up_partial_step	anim.h	src/anim/aniwalk.c	定義在 anim/aniwalk.c
+fd2_slide_panel_down_step	anim.h	src/anim/aniwalk.c	定義在 anim/aniwalk.c
+fd2_open_status_screen_with_slide_in	ui_menu.h	src/ui_menu/status.c	定義在 ui_menu/status.c
+fd2_paint_status_panel_layer_left	gfx.h	src/gfx/rndstat.c	定義在 gfx/rndstat.c
+fd2_paint_status_panel_layer_right	gfx.h	src/gfx/rndstat.c	定義在 gfx/rndstat.c
+fd2_render_status_screen_slide_frame	anim.h	src/anim/aniwalk.c	定義在 anim/aniwalk.c
+fd2_render_status_screen_static_layout	gfx.h	src/gfx/rndstat.c	定義在 gfx/rndstat.c
+fd2_render_full_char_stat_panel	gfx.h	src/gfx/rndstat.c	定義在 gfx/rndstat.c
+fd2_render_inventory_item_grid	gfx.h	src/gfx/rndstat.c	定義在 gfx/rndstat.c
+fd2_draw_spell_selection_list	spell.h	src/spell/spellsel.c	定義在 spell/spellsel.c
+fd2_display_cinematic_image_with_fade	anim.h	src/anim/anicine.c	定義在 anim/anicine.c
+fd2_tick_sprite_animation_step	anim.h	src/anim/anisummn.c	定義在 anim/anisummn.c
+fd2_blit_indexed_sprite	gfx.h	src/gfx/blitspr.c	定義在 gfx/blitspr.c
+fd2_ani_decoder_set_target_buffer	anim.h	src/anim/anidec.c	定義在 anim/anidec.c
+fd2_tally_chars_with_zero_at_field	battle.h	src/battle/btl_aitg.c	定義在 battle/btl_aitg.c
+fd2_find_tile_with_attribute_match	battle.h	src/battle/btl_aitg.c	定義在 battle/btl_aitg.c
+fd2_collect_unmarked_tile_positions	battle.h	src/battle/btl_aitg.c	定義在 battle/btl_aitg.c
+fd2_pathfind_count_unique_directions	util.h	src/util/pathfnd.c	定義在 util/pathfnd.c
+fd2_flood_fill_movement_range_recursive	util.h	src/util/pathfnd.c	定義在 util/pathfnd.c
+fd2_flood_fill_neighbor_step	util.h	src/util/pathfnd.c	定義在 util/pathfnd.c
+fd2_pathfind_recursive_with_direction	util.h	src/util/pathfnd.c	定義在 util/pathfnd.c
+fd2_pathfind_neighbor_step_with_tiebreak	util.h	src/util/pathfnd.c	定義在 util/pathfnd.c
+fd2_pathfind_record_destination_xy	util.h	src/util/pathfnd.c	定義在 util/pathfnd.c
+fd2_pathfind_check_destination_save_path	util.h	src/util/pathfnd.c	定義在 util/pathfnd.c
+fd2_mark_char_occupant_tiles_for_team	battle.h	src/battle/btl_aitg.c	定義在 battle/btl_aitg.c
+fd2_set_tile_overlay_bit_80	battle.h	src/battle/btl_aitg.c	定義在 battle/btl_aitg.c
+fd2_mark_aoe_plus_pattern_at	battle.h	src/battle/btl_aitg.c	定義在 battle/btl_aitg.c
+fd2_enemy_turn_action_dispatcher	battle.h	src/battle/btl_ai.c	定義在 battle/btl_ai.c
+fd2_ai_score_offensive_spell	battle.h	src/battle/btl_aisc.c	定義在 battle/btl_aisc.c
+fd2_ai_score_item_use	battle.h	src/battle/btl_aisc.c	定義在 battle/btl_aisc.c
+fd2_score_item_candidate	battle.h	src/battle/btl_aisc.c	定義在 battle/btl_aisc.c
+fd2_npc_turn_phase_team1	battle.h	src/battle/btl_ai.c	定義在 battle/btl_ai.c
+fd2_enemy_turn_phase_team0	battle.h	src/battle/btl_ai.c	定義在 battle/btl_ai.c
+fd2_scan_chars_along_line_with_team_filter	battle.h	src/battle/btl_aitg.c	定義在 battle/btl_aitg.c
+fd2_attack_action_dispatch	battle.h	src/battle/btl_ai.c	定義在 battle/btl_ai.c
+fd2_ai_seek_optimal_position	battle.h	src/battle/btl_aitg.c	定義在 battle/btl_aitg.c
+fd2_ai_advance_to_nearest_team_target	battle.h	src/battle/btl_aitg.c	定義在 battle/btl_aitg.c
+fd2_ai_pass_turn_with_heal	battle.h	src/battle/btl_aitg.c	定義在 battle/btl_aitg.c
+fd2_ai_walk_to_target_tile	battle.h	src/battle/btl_aitg.c	定義在 battle/btl_aitg.c
+fd2_ai_score_physical_attack	battle.h	src/battle/btl_aisc.c	定義在 battle/btl_aisc.c
+fd2_execute_ai_offensive_spell	battle.h	src/battle/btl_ai.c	定義在 battle/btl_ai.c
+fd2_play_spell_cast_sequence	anim.h	src/anim/anispell.c	定義在 anim/anispell.c
+fd2_play_spell_palette_flash_with_sfx	spell.h	src/spell/spellsel.c	定義在 spell/spellsel.c
+fd2_execute_ai_physical_attack	battle.h	src/battle/btl_ai.c	定義在 battle/btl_ai.c
+fd2_animate_combat_speech_bubbles	anim.h	src/anim/anicombt.c	定義在 anim/anicombt.c
+fd2_render_combatant_hp_bar_proportional	gfx.h	src/gfx/rndscene.c	定義在 gfx/rndscene.c
+fd2_render_combat_hp_bar_segments	gfx.h	src/gfx/rndscene.c	定義在 gfx/rndscene.c
+fd2_animate_combat_hit_with_hp_drain	anim.h	src/anim/anicombt.c	定義在 anim/anicombt.c
+fd2_animate_attack_hit_sequence	anim.h	src/anim/anicombt.c	定義在 anim/anicombt.c
+fd2_render_combat_combatant_panels	gfx.h	src/gfx/rndscene.c	定義在 gfx/rndscene.c
+fd2_play_full_combat_cinematic	anim.h	src/anim/anicine.c	定義在 anim/anicine.c
+fd2_execute_combat_hit_cinematic	anim.h	src/anim/anicine.c	定義在 anim/anicine.c
+fd2_process_xp_and_level_up_for_char	battle.h	src/battle/btl_turn.c	定義在 battle/btl_turn.c
+fd2_roll_stat_gain_and_show_message	battle.h	src/battle/btl_turn.c	定義在 battle/btl_turn.c
+fd2_grant_spell_to_char	spell.h	src/spell/spellsel.c	定義在 spell/spellsel.c
+fd2_count_usable_inventory_slots	ui_menu.h	src/ui_menu/status.c	定義在 ui_menu/status.c
+fd2_build_usable_spell_list	spell.h	src/spell/spellsel.c	定義在 spell/spellsel.c
+fd2_score_spell_candidate	battle.h	src/battle/btl_aisc.c	定義在 battle/btl_aisc.c
+fd2_execute_ai_item_use	battle.h	src/battle/btl_ai.c	定義在 battle/btl_ai.c
+fd2_play_figani_char_intro_animation	anim.h	src/anim/anicine.c	定義在 anim/anicine.c
+fd2_play_figani_animation_loop	anim.h	src/anim/anicine.c	定義在 anim/anicine.c
+fd2_step_figani_pose_animation	anim.h	src/anim/anicine.c	定義在 anim/anicine.c
+fd2_animate_spell_hit_cinematic	anim.h	src/anim/anicine.c	定義在 anim/anicine.c
+fd2_apply_use_effect_dispatch	spell.h	src/spell/spelleff.c	定義在 spell/spelleff.c
+fd2_clear_all_chars_facing	battle.h	src/battle/btl_init.c	定義在 battle/btl_init.c
+fd2_clear_all_chars_acted_flag	battle.h	src/battle/btl_init.c	定義在 battle/btl_init.c
+fd2_add_item_to_inventory	ui_menu.h	src/ui_menu/status.c	定義在 ui_menu/status.c
+fd2_play_sfx_sample_from_bank	audio.h	src/audio/audio.c	定義在 audio/audio.c
+fd2_paint_char_sprite_at_world_with_mode	gfx.h	src/gfx/rndscene.c	定義在 gfx/rndscene.c
+fd2_paint_threat_overlay_for_team	gfx.h	src/gfx/rndscene.c	定義在 gfx/rndscene.c
+fd2_pathfind_to_destination	util.h	src/util/pathfnd.c	定義在 util/pathfnd.c
+fd2_battle_reset_tile_transient_state	save.h	src/save/save.c	定義在 save/save.c
+fd2_init_movement_range_floodfill	util.h	src/util/pathfnd.c	定義在 util/pathfnd.c
+fd2_compute_aoe_targets	battle.h	src/battle/btl_aitg.c	定義在 battle/btl_aitg.c
+fd2_tick_status_effects_and_show_messages	battle.h	src/battle/btl_turn.c	定義在 battle/btl_turn.c
+fd2_fire_chapter_turn_events_for_phase	battle.h	src/battle/btl_turn.c	定義在 battle/btl_turn.c
+fd2_maybe_load_speed_mode_sfx_bank	ui_menu.h	src/ui_menu/menucfg.c	定義在 ui_menu/menucfg.c
+fd2_maybe_free_speed_mode_sfx_bank	ui_menu.h	src/ui_menu/menucfg.c	定義在 ui_menu/menucfg.c
+fd2_animate_phase_banner_slide_in	anim.h	src/anim/anicombt.c	定義在 anim/anicombt.c
+fd2_animate_phase_banner_slide_out	anim.h	src/anim/anicombt.c	定義在 anim/anicombt.c
+fd2_render_phase_banner_frame	gfx.h	src/gfx/rndscene.c	定義在 gfx/rndscene.c
+fd2_scroll_buffer_block_with_wrap	gfx.h	src/gfx/blitspr.c	定義在 gfx/blitspr.c
+fd2_tick_summon_spell_minor_animation_state	anim.h	src/anim/anisummn.c	定義在 anim/anisummn.c
+fd2_tick_summon_anim_variant_d_3slot	anim.h	src/anim/anisummn.c	定義在 anim/anisummn.c
+fd2_tick_summon_anim_variant_e_16slot	anim.h	src/anim/anisummn.c	定義在 anim/anisummn.c
+fd2_tick_summon_anim_variant_a_6slot	anim.h	src/anim/anisummn.c	定義在 anim/anisummn.c
+fd2_tick_summon_anim_variant_b_6slot	anim.h	src/anim/anisummn.c	定義在 anim/anisummn.c
+fd2_tick_summon_spell_animation_state	anim.h	src/anim/anisummn.c	定義在 anim/anisummn.c
+fd2_tick_summon_spell_main_animation_state	anim.h	src/anim/anisummn.c	定義在 anim/anisummn.c
+fd2_tick_summon_spell_setup_pre_animation_8slot	anim.h	src/anim/anisummn.c	定義在 anim/anisummn.c
+fd2_tick_summon_anim_variant_c_5slot_radial	anim.h	src/anim/anisummn.c	定義在 anim/anisummn.c
+fd2_ani_decoder_decode_frame_bytes	anim.h	src/anim/anidec.c	定義在 anim/anidec.c
+fd2_ani_decoder_chunk_palette_fill_byte	anim.h	src/anim/anidec.c	定義在 anim/anidec.c
+fd2_ani_decoder_chunk_palette_load_literal	anim.h	src/anim/anidec.c	定義在 anim/anidec.c
+fd2_ani_decoder_chunk_palette_load_rle	anim.h	src/anim/anidec.c	定義在 anim/anidec.c
+fd2_ani_decoder_chunk_palette_load_run_pairs	anim.h	src/anim/anidec.c	定義在 anim/anidec.c
+fd2_ani_decoder_chunk_row_fill_byte	anim.h	src/anim/anidec.c	定義在 anim/anidec.c
+fd2_ani_decoder_chunk_row_copy_literal	anim.h	src/anim/anidec.c	定義在 anim/anidec.c
+fd2_ani_decoder_chunk_row_decode_rle	anim.h	src/anim/anidec.c	定義在 anim/anidec.c
+fd2_ani_decoder_chunk_sparse_set_byte	anim.h	src/anim/anidec.c	定義在 anim/anidec.c
+fd2_ani_decoder_chunk_sparse_set_run_byte	anim.h	src/anim/anidec.c	定義在 anim/anidec.c
+fd2_ani_decoder_chunk_sparse_copy_literal	anim.h	src/anim/anidec.c	定義在 anim/anidec.c
+fd2_set_bgm_track_with_fade	audio.h	src/audio/audio.c	定義在 audio/audio.c
+include:ailv3.h	audio.h	include	AIL 音效驅動的 vendor 宣告
+fd2_play_game_over_sequence	anim.h	src/anim/aniend.c	定義在 anim/aniend.c
+fd2_load_dat_resource	rsrc.h	src/rsrc/rsrc.c	定義在 rsrc/rsrc.c
+fd2_rle_blit_sprite	gfx.h	src/gfx/blitspr.c	定義在 gfx/blitspr.c
+fd2_scroll_text_screen_up_by_lines	dialog.h	src/dialog/dialog.c	定義在 dialog/dialog.c
+fd2_save_compute_checksum	save.h	src/save/save.c	定義在 save/save.c
+fd2_load_portrait_to_cache	rsrc.h	src/rsrc/rsrc.c	定義在 rsrc/rsrc.c
+fd2_load_chapter_battle_data	rsrc.h	src/rsrc/rsrc.c	定義在 rsrc/rsrc.c
+fd2_load_chapter_portraits_and_dump_tmp	rsrc.h	src/rsrc/rsrc.c	定義在 rsrc/rsrc.c
+fd2_load_chapter_shop_item_ids	rsrc.h	src/rsrc/rsrc.c	定義在 rsrc/rsrc.c
+fd2_init_runtime_char_for_battle	battle.h	src/battle/btl_init.c	定義在 battle/btl_init.c
+fd2_init_runtime_char_from_base_growth	battle.h	src/battle/btl_init.c	定義在 battle/btl_init.c
+fd2_load_chapter_background_layers	rsrc.h	src/rsrc/rsrc.c	定義在 rsrc/rsrc.c
+fd2_play_palette_fade_in	gfx.h	src/gfx/palette.c	定義在 gfx/palette.c
+fd2_play_palette_fade_to_black	gfx.h	src/gfx/palette.c	定義在 gfx/palette.c
+fd2_load_and_fade_in_cinematic_image	rsrc.h	src/rsrc/rsrc.c	定義在 rsrc/rsrc.c
+fd2_init_battle_state_for_chapter	battle.h	src/battle/btl_init.c	定義在 battle/btl_init.c
+fd2_save_runtime_char_to_template	save.h	src/save/save.c	定義在 save/save.c
+fd2_restore_all_chars_full_hp_mp	battle.h	src/battle/btl_init.c	定義在 battle/btl_init.c
+fd2_chapter_01_end	field.h	src/field/chend1.c	定義在 field/chend1.c
+fd2_chapter_02_end	field.h	src/field/chend1.c	定義在 field/chend1.c
+fd2_chapter_03_end	field.h	src/field/chend1.c	定義在 field/chend1.c
+fd2_chapter_04_end	field.h	src/field/chend1.c	定義在 field/chend1.c
+fd2_chapter_05_end	field.h	src/field/chend1.c	定義在 field/chend1.c
+fd2_chapter_06_end	field.h	src/field/chend1.c	定義在 field/chend1.c
+fd2_chapter_07_end	field.h	src/field/chend1.c	定義在 field/chend1.c
+fd2_chapter_08_end	field.h	src/field/chend1.c	定義在 field/chend1.c
+fd2_chapter_09_end	field.h	src/field/chend1.c	定義在 field/chend1.c
+fd2_chapter_10_end	field.h	src/field/chend1.c	定義在 field/chend1.c
+fd2_chapter_11_end	field.h	src/field/chend1.c	定義在 field/chend1.c
+fd2_chapter_12_end	field.h	src/field/chend1.c	定義在 field/chend1.c
+fd2_chapter_13_end	field.h	src/field/chend1.c	定義在 field/chend1.c
+fd2_chapter_14_end	field.h	src/field/chend1.c	定義在 field/chend1.c
+fd2_chapter_15_end	field.h	src/field/chend1.c	定義在 field/chend1.c
+fd2_chapter_16_end	field.h	src/field/chend1.c	定義在 field/chend1.c
+fd2_chapter_17_end	field.h	src/field/chend1.c	定義在 field/chend1.c
+fd2_chapter_18_end	field.h	src/field/chend1.c	定義在 field/chend1.c
+fd2_chapter_19_end	field.h	src/field/chend1.c	定義在 field/chend1.c
+fd2_title_attract_and_main_menu	anim.h	src/anim/aniend.c	定義在 anim/aniend.c
+fd2_play_final_chapter_30_ending	anim.h	src/anim/aniend.c	定義在 anim/aniend.c
+fd2_main_menu_dispatcher	life.h	src/life/main.c	定義在 life/main.c
+fd2_save_crypt_buffer	save.h	src/save/save.c	定義在 save/save.c
+fd2_save_slot_selector_ui	save.h	src/save/save.c	定義在 save/save.c
+fd2_render_save_slot_grid	gfx.h	src/gfx/rndmenu.c	定義在 gfx/rndmenu.c
+fd2_close_intro_dialog_with_slide_out	dialog.h	src/dialog/dialog.c	定義在 dialog/dialog.c
+fd2_chapter_transition_menu	field.h	src/field/chtrans.c	定義在 field/chtrans.c
+fd2_chapter_transition_with_intro	field.h	src/field/chtrans.c	定義在 field/chtrans.c
+fd2_render_chapter_intro_overlay	gfx.h	src/gfx/rndmenu.c	定義在 gfx/rndmenu.c
+fd2_load_save_and_init_engine	life.h	src/life/main.c	定義在 life/main.c
+fd2_display_dialog_scene	dialog.h	src/dialog/dialog.c	定義在 dialog/dialog.c
+fd2_blit_glyph_1bpp_with_outline	gfx.h	src/gfx/blitspr.c	定義在 gfx/blitspr.c
+fd2_play_dialog_open_animation	dialog.h	src/dialog/dialog.c	定義在 dialog/dialog.c
+fd2_assemble_dialog_frame_layered	dialog.h	src/dialog/dialog.c	定義在 dialog/dialog.c
+fd2_scroll_portrait_dialog_text_up_one_line	dialog.h	src/dialog/dialog.c	定義在 dialog/dialog.c
+fd2_dialog_sprite_blit_normal	gfx.h	src/gfx/blitspr.c	定義在 gfx/blitspr.c
+fd2_dialog_sprite_blit_mirrored	gfx.h	src/gfx/blitspr.c	定義在 gfx/blitspr.c
+fd2_close_dialog_panels_then_slide_out_to_cursor	dialog.h	src/dialog/dialog.c	定義在 dialog/dialog.c
+fd2_portrait_blink_animation_step	dialog.h	src/dialog/dialog.c	定義在 dialog/dialog.c
+fd2_dialog_open_speaker_portrait	rsrc.h	src/rsrc/rsrc.c	定義在 rsrc/rsrc.c
+fd2_close_status_screen_with_slide_out	ui_menu.h	src/ui_menu/status.c	定義在 ui_menu/status.c
+fd2_show_portrait_dialog_with_input	dialog.h	src/dialog/dialog.c	定義在 dialog/dialog.c
+fd2_run_status_screen_member_menu	ui_menu.h	src/ui_menu/status.c	定義在 ui_menu/status.c
+fd2_check_keyboard_buffer_nonempty	input.h	src/input/input.c	定義在 input/input.c
+fd2_clear_keyboard_buffer	input.h	src/input/input.c	定義在 input/input.c
+fd2_read_bios_midnight_tick	input.h	src/input/input.c	定義在 input/input.c
+fd2_wait_one_bios_tick	input.h	src/input/input.c	定義在 input/input.c
+fd2_wait_n_bios_ticks	input.h	src/input/input.c	定義在 input/input.c
+fd2_wait_for_input_with_idle	input.h	src/input/input.c	定義在 input/input.c
+fd2_wait_for_input_dialog_with_blink	input.h	src/input/input.c	定義在 input/input.c
+fd2_wait_ticks_or_keypress_with_palette	input.h	src/input/input.c	定義在 input/input.c
+fd2_wait_for_input_v2	input.h	src/input/input.c	定義在 input/input.c
+fd2_wait_for_action_target_input	input.h	src/input/input.c	定義在 input/input.c
+fd2_blit_sprite_raw_with_header	gfx.h	src/gfx/blitspr.c	定義在 gfx/blitspr.c
+fd2_blit_sheet_sprite_at_offset	gfx.h	src/gfx/blitspr.c	定義在 gfx/blitspr.c
+fd2_blit_indexed_sprite_rle	gfx.h	src/gfx/blitspr.c	定義在 gfx/blitspr.c
+fd2_fill_screen_rect_with_byte	gfx.h	src/gfx/blitspr.c	定義在 gfx/blitspr.c
+fd2_paint_portrait_to_dialog_area	gfx.h	src/gfx/rndstat.c	定義在 gfx/rndstat.c
+fd2_render_horizontal_bar_segments	gfx.h	src/gfx/rndstat.c	定義在 gfx/rndstat.c
+fd2_render_chapter_status_panel_segments	gfx.h	src/gfx/rndstat.c	定義在 gfx/rndstat.c
+fd2_composite_battle_tile_map	gfx.h	src/gfx/rndscene.c	定義在 gfx/rndscene.c
+fd2_composite_chars_with_spell_effect_overlay	gfx.h	src/gfx/rndscene.c	定義在 gfx/rndscene.c
+fd2_paint_cursor_overlay_pattern	gfx.h	src/gfx/rndscene.c	定義在 gfx/rndscene.c
+fd2_blit_24x24_at_window_relative_pos	gfx.h	src/gfx/blittile.c	定義在 gfx/blittile.c
+fd2_tile_blit_24x24_passthrough	gfx.h	src/gfx/blittile.c	定義在 gfx/blittile.c
+fd2_convert_battle_tiles_to_24px	battle.h	src/battle/btl_init.c	定義在 battle/btl_init.c
+fd2_tile_blit_24x24_dimmed_grayscale	gfx.h	src/gfx/blittile.c	定義在 gfx/blittile.c
+fd2_tile_blit_24x24_with_remap_table	gfx.h	src/gfx/blittile.c	定義在 gfx/blittile.c
+fd2_rle_blit_with_palette_remap	gfx.h	src/gfx/blitspr.c	定義在 gfx/blitspr.c
+fd2_tile_blit_24x24_solid_color	gfx.h	src/gfx/blittile.c	定義在 gfx/blittile.c
+fd2_tile_blit_24x24_with_tint_offset	gfx.h	src/gfx/blittile.c	定義在 gfx/blittile.c
+fd2_tile_blit_24x24_remap	gfx.h	src/gfx/blittile.c	定義在 gfx/blittile.c
+fd2_tile_blit_24x24_with_dialog_bg_fill	gfx.h	src/gfx/blittile.c	定義在 gfx/blittile.c
+fd2_composite_all_chars_overlay	gfx.h	src/gfx/rndscene.c	定義在 gfx/rndscene.c
+fd2_paint_char_sprite_at_world_pos	gfx.h	src/gfx/rndscene.c	定義在 gfx/rndscene.c
+fd2_redraw_terrain_tiles_under_chars	gfx.h	src/gfx/rndscene.c	定義在 gfx/rndscene.c
+fd2_blit_animated_tile_at_pos	gfx.h	src/gfx/blittile.c	定義在 gfx/blittile.c
+fd2_blit_scaled_tile_map_view	gfx.h	src/gfx/blittile.c	定義在 gfx/blittile.c
+fd2_blit_scaled_chapter_pose	gfx.h	src/gfx/blittile.c	定義在 gfx/blittile.c
+fd2_blit_24x24_tile_to_battle_grid_position	gfx.h	src/gfx/blittile.c	定義在 gfx/blittile.c
+fd2_render_terrain_info_hud_panel	gfx.h	src/gfx/rndstat.c	定義在 gfx/rndstat.c
+fd2_blit_rectangle	gfx.h	src/gfx/blitspr.c	定義在 gfx/blitspr.c
+fd2_blit_money_digit_sprite	gfx.h	src/gfx/blitspr.c	定義在 gfx/blitspr.c
+fd2_alloc_and_blit_indexed_sprite_chunk	gfx.h	src/gfx/blitspr.c	定義在 gfx/blitspr.c
+fd2_render_decimal_number_to_buffer	gfx.h	src/gfx/rndstat.c	定義在 gfx/rndstat.c
+fd2_render_hp_or_mp_bar_proportional	gfx.h	src/gfx/rndstat.c	定義在 gfx/rndstat.c
+fd2_render_number_red_when_full	gfx.h	src/gfx/rndstat.c	定義在 gfx/rndstat.c
+fd2_render_signed_modifier_with_icon	gfx.h	src/gfx/rndstat.c	定義在 gfx/rndstat.c
+fd2_cleanup_dialog_sprite_buffer	dialog.h	src/dialog/dialog.c	定義在 dialog/dialog.c
+fd2_restore_screen_block_from_buffer	gfx.h	src/gfx/blitspr.c	定義在 gfx/blitspr.c
+fd2_restore_block_loop	gfx.h	src/gfx/blitspr.c	定義在 gfx/blitspr.c
+fd2_save_block_loop	gfx.h	src/gfx/blitspr.c	定義在 gfx/blitspr.c
+fd2_repaint_settings_dialog_borders	ui_menu.h	src/ui_menu/menucfg.c	定義在 ui_menu/menucfg.c
+fd2_wait_input_with_dialog_repaint	input.h	src/input/input.c	定義在 input/input.c
+fd2_wait_input_with_status_panel_repaint	input.h	src/input/input.c	定義在 input/input.c
+fd2_render_chapter_intro_dialog_panels	gfx.h	src/gfx/rndmenu.c	定義在 gfx/rndmenu.c
+fd2_render_shop_item_grid	gfx.h	src/gfx/rndmenu.c	定義在 gfx/rndmenu.c
+fd2_render_party_roster_grid	gfx.h	src/gfx/rndmenu.c	定義在 gfx/rndmenu.c
+fd2_render_party_roster_with_item_stat_preview	gfx.h	src/gfx/rndmenu.c	定義在 gfx/rndmenu.c
+fd2_render_promote_members_grid	gfx.h	src/gfx/rndmenu.c	定義在 gfx/rndmenu.c
+fd2_render_promote_candidates_grid	gfx.h	src/gfx/rndmenu.c	定義在 gfx/rndmenu.c
+fd2_blit_sprite_with_stride_setup	gfx.h	src/gfx/blitspr.c	定義在 gfx/blitspr.c
+fd2_blit_sprite_with_stride_loop	gfx.h	src/gfx/blitspr.c	定義在 gfx/blitspr.c
+fd2_blit_sprite_scaled_with_skip	gfx.h	src/gfx/blitspr.c	定義在 gfx/blitspr.c
+fd2_blit_buffer_with_per_row_offset	gfx.h	src/gfx/blitspr.c	定義在 gfx/blitspr.c
+fd2_backup_dialog_area_to_buffer	dialog.h	src/dialog/dialog.c	定義在 dialog/dialog.c
+fd2_restore_dialog_area_from_buffer	dialog.h	src/dialog/dialog.c	定義在 dialog/dialog.c
+fd2_blit_sprite_with_decoded_pixels	gfx.h	src/gfx/blitspr.c	定義在 gfx/blitspr.c
+fd2_decode_dialog_pixel_byte	gfx.h	src/gfx/blitspr.c	定義在 gfx/blitspr.c
+fd2_save_screen_block_to_buffer	gfx.h	src/gfx/blitspr.c	定義在 gfx/blitspr.c
+fd2_blit_indexed_sprite_with_alloc	gfx.h	src/gfx/blitspr.c	定義在 gfx/blitspr.c
+fd2_wait_input_with_chapter_dialog_blink	input.h	src/input/input.c	定義在 input/input.c
+fd2_chapter_intro_menu_input_loop	ui_menu.h	src/ui_menu/chintro.c	定義在 ui_menu/chintro.c
+fd2_run_chapter_intro_menu_main	ui_menu.h	src/ui_menu/chintro.c	定義在 ui_menu/chintro.c
+fd2_run_chapter_intro_menu_typeB	ui_menu.h	src/ui_menu/chintro.c	定義在 ui_menu/chintro.c
+fd2_run_chapter_intro_menu_typeC	ui_menu.h	src/ui_menu/chintro.c	定義在 ui_menu/chintro.c
+fd2_run_revive_menu_main	ui_menu.h	src/ui_menu/promote.c	定義在 ui_menu/promote.c
+fd2_run_class_promotion_menu_main	ui_menu.h	src/ui_menu/promote.c	定義在 ui_menu/promote.c
+fd2_save_current_state_to_slot	save.h	src/save/save.c	定義在 save/save.c
+fd2_load_state_from_selected_slot	save.h	src/save/save.c	定義在 save/save.c
+fd2_wait_input_with_recruitment_repaint	input.h	src/input/input.c	定義在 input/input.c
+fd2_count_selected_chars	util.h	src/util/misc.c	定義在 util/misc.c
+fd2_reorder_party_by_selection	util.h	src/util/misc.c	定義在 util/misc.c
+fd2_pin_required_char_to_party_slot1	util.h	src/util/misc.c	定義在 util/misc.c
+fd2_render_recruitment_select_screen	gfx.h	src/gfx/rndmenu.c	定義在 gfx/rndmenu.c
+fd2_render_battle_scene_with_portrait_grid_layout	gfx.h	src/gfx/rndmenu.c	定義在 gfx/rndmenu.c
+fd2_check_char_is_dead	battle.h	src/battle/battle.c	定義在 battle/battle.c
+fd2_scan_chars_within_manhattan_range	battle.h	src/battle/btl_aitg.c	定義在 battle/btl_aitg.c
+fd2_run_recruitment_or_branch_screen	ui_menu.h	src/ui_menu/promote.c	定義在 ui_menu/promote.c
+fd2_build_promotion_candidates_with_targets	ui_menu.h	src/ui_menu/promote.c	定義在 ui_menu/promote.c
+fd2_find_inventory_slot_with_item	ui_menu.h	src/ui_menu/status.c	定義在 ui_menu/status.c
+fd2_execute_class_promotion_with_dialog	ui_menu.h	src/ui_menu/promote.c	定義在 ui_menu/promote.c
+fd2_build_dead_chars_list_for_revive	ui_menu.h	src/ui_menu/promote.c	定義在 ui_menu/promote.c
+fd2_revive_member_select_loop	ui_menu.h	src/ui_menu/promote.c	定義在 ui_menu/promote.c
+fd2_promote_member_select_loop	ui_menu.h	src/ui_menu/promote.c	定義在 ui_menu/promote.c
+fd2_debug_print_ans_and_length	util.h	src/util/misc.c	定義在 util/misc.c
+fd2_ail_set_alloc_fnptr	util.h	src/util/misc.c	定義在 util/misc.c
+fd2_ail_set_free_fnptr	util.h	src/util/misc.c	定義在 util/misc.c
+fd2_noop_ret_pad	util.h	src/util/noop.c	定義在 util/noop.c
+fd2_delay_400ms	util.h	src/util/misc.c	定義在 util/misc.c
+fd2_delay_ms	util.h	src/util/misc.c	定義在 util/misc.c
+crt_equivalent_lx_chunk_read	crt.h	src/crt/crt.c	定義在 crt/crt.c
+crt_equivalent_lx_header_reader	crt.h	src/crt/crt.c	定義在 crt/crt.c
+crt_equivalent_lx_module_loader	crt.h	src/crt/crt.c	定義在 crt/crt.c
+crt_equivalent_atexit_default_stub	crt.h	src/crt/crt.c	定義在 crt/crt.c
+crt_equivalent_get_eflags	crt.h	src/crt/crt.c	定義在 crt/crt.c
+crt_equivalent_get_eflags_thunk	crt.h	src/crt/crt.c	定義在 crt/crt.c
+crt_equivalent_fpe_default_handler	crt.h	src/crt/crt.c	定義在 crt/crt.c
+crt_equivalent_matherr_default_thunk	crt.h	src/crt/crt.c	定義在 crt/crt.c
+fd2_dpmi_alloc_dos_memory	util.h	src/util/dpmi.c	定義在 util/dpmi.c
+fd2_dpmi_free_dos_memory	util.h	src/util/dpmi.c	定義在 util/dpmi.c
+fd2_dpmi_lock_region	util.h	src/util/dpmi.c	定義在 util/dpmi.c
+fd2_dpmi_unlock_region	util.h	src/util/dpmi.c	定義在 util/dpmi.c
+fd2_dpmi_lock_size	util.h	src/util/dpmi.c	定義在 util/dpmi.c
+fd2_dpmi_unlock_size	util.h	src/util/dpmi.c	定義在 util/dpmi.c

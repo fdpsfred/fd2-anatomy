@@ -16,8 +16,8 @@ ticks), field by field:
            the next heap block). Differences are listed per field, never filtered: whether a
            differing block is unwritten memory is for the judge to decide
 
-Scalar widths come from each symbol's declaration in src/include/globals.h. Original:
-globals.h vaddrs on the located DGROUP, seed from FD2.LE object3 (proto_wgd_orig). Rebuild:
+Scalar widths come from each symbol's declaration in src/include/. Original:
+the declared vaddrs on the located DGROUP, seed from FD2.LE object3 (proto_wgd_orig). Rebuild:
 its wlink map offsets on its own DGROUP (proto_wgd_sym.dgroup_base). A group whose state
 moves inside one side is reported, not judged.
 
@@ -47,11 +47,11 @@ TOWN = ["data_fd2_shared_menu_party_member_count", "data_fd2_shared_party_total_
         "data_fd2_audio_bgm_enabled_flag", "data_fd2_audio_sfx_enabled_flag",
         "data_fd2_battle_party_member_count"]
 WIDTH = {"uint8": 1, "int8": 1, "uint16": 2, "int16": 2, "uint32": 4, "int32": 4}
-GLOBALS_TEXT = es.GLOBALS_H.read_text(encoding="utf-8")
+GLOBALS_TEXT = es.header_text()
 
 
 def decl(name, pointer=False):
-    """(width, vaddr) from the symbol's extern declaration in globals.h; a pointer read
+    """(width, vaddr) from the symbol's extern declaration in src/include/; a pointer read
     (pointer=True) takes any declared type and is 4 bytes wide."""
     m = re.search(r"^extern\s+([\w ]+?)\s*(\*?)\s*%s\s*;\s*/\*\s*(0x[0-9A-Fa-f]+)" % name,
                   GLOBALS_TEXT, re.M)

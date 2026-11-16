@@ -5,4 +5,330 @@
 
 /* Types, constants, globals and prototypes of the src/field/ subsystem. */
 
+/* ---- globals ---- */
+extern uint32 data_fd2_chapter_current_chapter_id;                      /* 0x53C03 */
+extern uint32 data_fd2_chapter_event_or_battle_end_code;                /* 0x53ECC */
+extern uint32 data_fd2_chapter_cutscene_event_state;                    /* 0x53AFB */
+
+/* ch20 end-scene char position tables (private to fd2_chapter_20_end) */
+extern const uint8 data_fd2_chapter_ch20_end_scene1_char_pos_x_table[16];  /* 0x521F6 */
+extern const uint8 data_fd2_chapter_ch20_end_scene1_char_pos_y_table[16];  /* 0x52206 */
+extern const uint8 data_fd2_chapter_ch20_end_scene2_char_pos_x_table[9];   /* 0x52216 */
+extern const uint8 data_fd2_chapter_ch20_end_scene2_char_pos_y_table[9];   /* 0x5221F */
+
+/* ch21 end-scene char tables (private to fd2_chapter_21_end); 7 chars x 4B
+ * minus 1B = 25-byte stride, copied onto stack before the camera/intro setup */
+extern const uint8 data_fd2_chapter_ch21_end_scene_char_pos_x_table[25];   /* 0x52228 */
+extern const uint8 data_fd2_chapter_ch21_end_scene_char_pos_y_table[25];   /* 0x52241 */
+extern const uint8 data_fd2_chapter_ch21_end_scene_char_facing_table[25];  /* 0x5225A */
+
+/* ch22 end-scene char tables (private to fd2_chapter_22_end); 16-byte tables
+ * (one byte per char slot, 4 chars placed), copied onto stack as 4 dwords
+ * before fd2_setup_chars_and_camera_for_intro indexes them by char slot */
+extern const uint8 data_fd2_chapter_ch22_end_scene_char_pos_x_table[16];   /* 0x52273 */
+extern const uint8 data_fd2_chapter_ch22_end_scene_char_pos_y_table[16];   /* 0x52283 */
+extern const uint8 data_fd2_chapter_ch22_end_scene_char_facing_table[16];  /* 0x52293 */
+
+/* ch23 end-scene char tables (private to fd2_chapter_23_end); 17-byte extent
+ * (one byte per char slot, 5 chars placed), copied onto stack as 4 dwords + 1
+ * byte before fd2_setup_chars_and_camera_for_intro indexes them by char slot */
+extern const uint8 data_fd2_chapter_ch23_end_scene_char_pos_x_table[17];   /* 0x522A3 */
+extern const uint8 data_fd2_chapter_ch23_end_scene_char_pos_y_table[17];   /* 0x522B4 */
+extern const uint8 data_fd2_chapter_ch23_end_scene_char_facing_table[17];  /* 0x522C5 */
+
+/* ch26 end-scene char tables (private to fd2_chapter_26_end); 16-byte tables
+ * (one byte per char slot), copied onto stack as 4 dwords before
+ * fd2_setup_chars_and_camera_for_intro indexes them by char slot */
+extern const uint8 data_fd2_chapter_ch26_end_scene_char_pos_x_table[16];   /* 0x522D6 */
+extern const uint8 data_fd2_chapter_ch26_end_scene_char_pos_y_table[16];   /* 0x522E6 */
+extern const uint8 data_fd2_chapter_ch26_end_scene_char_facing_table[16];  /* 0x522F6 */
+
+/* ch27 end-scene char tables (private to fd2_chapter_27_end); two 16-byte
+ * tables (one byte per char slot, slots 0..15), copied onto stack as 4 dwords
+ * before fd2_setup_chars_and_camera_for_intro indexes them by char slot. The
+ * trailing byte is a vestigial 1-byte scratch handed by-address to
+ * fd2_animate_status_effect_overlay_flicker (pointee ignored). */
+extern const uint8 data_fd2_chapter_ch27_end_scene_char_pos_x_table[16];   /* 0x52306 */
+extern const uint8 data_fd2_chapter_ch27_end_scene_char_pos_y_table[16];   /* 0x52316 */
+extern const uint8 data_fd2_chapter_ch27_end_scene_bad_path_status_flicker_char_idx;         /* 0x52326 */
+
+/* ch30 end-scene char tables (private to fd2_chapter_30_end); three 20-byte
+ * tables (one byte per char slot, slots 0..0x13), copied onto stack as 5 dwords
+ * each before fd2_setup_chars_and_camera_for_intro indexes them by char slot */
+extern const uint8 data_fd2_chapter_ch30_end_scene_char_pos_x_table[20];   /* 0x52327 */
+extern const uint8 data_fd2_chapter_ch30_end_scene_char_pos_y_table[20];   /* 0x5233B */
+extern const uint8 data_fd2_chapter_ch30_end_scene_char_facing_table[20];  /* 0x5234F */
+
+/* chapter 3 end recruit-scene char placement tables */
+extern const uint8 data_fd2_chapter_ch03_end_scene_char_pos_x_table[7];      /* 0x520BA  7 chars X */
+extern const uint8 data_fd2_chapter_ch03_end_scene_char_pos_y_table[7];   /* 0x520C1  7 chars Y */
+extern const uint8 data_fd2_chapter_ch03_end_scene_char_facing_table[7];     /* 0x520C8  7 chars facing */
+
+/* chapter 5 end recruit-scene char placement tables */
+extern const uint8 data_fd2_chapter_ch05_end_scene_char_pos_x_table[7]; /* 0x520CF  7 chars X */
+extern const uint8 data_fd2_chapter_ch05_end_scene_char_pos_y_table[7]; /* 0x520D6  7 chars Y */
+extern const uint8 data_fd2_chapter_ch05_end_scene_char_facing_table[7]; /* 0x520DD  7 chars facing */
+
+/* chapter 7 end recruit-scene char placement tables */
+extern const uint8 data_fd2_chapter_ch07_end_scene_char_pos_x_table[9];      /* 0x520E4  9 chars X */
+extern const uint8 data_fd2_chapter_ch07_end_scene_char_pos_y_table[9];      /* 0x520ED  9 chars Y */
+extern const uint8 data_fd2_chapter_ch07_end_scene_char_facing_table[9]; /* 0x520F6  9 chars facing */
+
+/* chapter 8 end recruit-scene char placement tables; facing is an inline
+ * fixed value (2), so there is no facing table */
+extern const uint8 data_fd2_chapter_ch08_end_scene_char_pos_x_table[10]; /* 0x520FF  10 chars X */
+extern const uint8 data_fd2_chapter_ch08_end_scene_char_pos_y_table[10];   /* 0x52109  10 chars Y */
+
+/* chapter 10 end scene char placement tables; facing is an inline fixed
+ * value (2), so there is no facing table */
+extern const uint8 data_fd2_chapter_ch10_end_scene_char_pos_x_table[11]; /* 0x52113  11 chars X */
+extern const uint8 data_fd2_chapter_ch10_end_scene_char_pos_y_table[11]; /* 0x5211E  11 chars Y */
+
+/* chapter 12 end scene char placement tables */
+extern const uint8 data_fd2_chapter_ch12_end_scene_char_pos_x_table[14];  /* 0x52129  14 chars X */
+extern const uint8 data_fd2_chapter_ch12_end_scene_char_pos_y_table[14];  /* 0x52137  14 chars Y */
+extern const uint8 data_fd2_chapter_ch12_end_scene_char_facing_table[14]; /* 0x52145  14 chars facing */
+
+/* chapter 14 end scene char placement tables */
+extern const uint8 data_fd2_chapter_ch14_end_scene_char_pos_x_table[16];     /* 0x52153  16 chars X */
+extern const uint8 data_fd2_chapter_ch14_end_scene_char_pos_y_table[16];     /* 0x52163  16 chars Y */
+extern const uint8 data_fd2_chapter_ch14_end_scene_char_facing_table[16];    /* 0x52173  16 chars facing */
+
+/* chapter 16 end scene char placement tables */
+extern const uint8 data_fd2_chapter_ch16_end_scene_char_pos_x_table[16];     /* 0x52183  16 chars X */
+extern const uint8 data_fd2_chapter_ch16_end_scene_char_pos_y_table[16];     /* 0x52193  16 chars Y */
+
+/* chapter 17 end scene char placement tables */
+extern const uint8 data_fd2_chapter_ch17_end_scene_char_pos_x_table[16];     /* 0x521A3  16 chars X */
+extern const uint8 data_fd2_chapter_ch17_end_scene_char_pos_y_table[16];     /* 0x521B3  16 chars Y */
+
+/* chapter 18 end scene char placement tables */
+extern const uint8 data_fd2_chapter_ch18_end_scene_char_pos_x_table[17];     /* 0x521C3  17 chars X */
+extern const uint8 data_fd2_chapter_ch18_end_scene_char_pos_y_table[17];     /* 0x521D4  17 chars Y */
+extern const uint8 data_fd2_chapter_ch18_end_scene_char_facing_table[17];    /* 0x521E5  17 chars facing */
+
+extern uint32 data_fd2_tile_event_data_table_ptr;                       /* 0x53A55 */
+extern uint32 data_fd2_current_chapter_text_ptr;                                     /* 0x53A79 */
+
+extern uint8  data_fd2_chapter_init_phase_flag;                         /* 0x53AFA */
+
+/* per-chapter transition tables. category: 0 = story (intro panel + radio menu), nonzero = battle (save
+ * prompt + recruitment). intro panel resource idx is selected by the
+ * chapter-intro category byte (metadata[0]). */
+extern const uint8 data_fd2_chapter_per_chapter_category_table[30];                  /* 0x526B9 */
+extern const uint8  data_fd2_chapter_intro_panel_resource_idx_per_metadata_category_table[3]; /* 0x526D7 */
+
+extern uint32 data_fd2_chapter_intro_menu_overlay_buf_ptr;              /* 0x5413B */
+extern uint32 data_fd2_chapter_intro_active_metadata_entry_ptr;         /* 0x54137  cached chapter-intro metadata entry pointer (weapons/items/mystery byte slices) */
+
+/* inline 3-byte battle-drop entry blob for chapter-event handler 0x27
+ * (type byte + LE uint16 value); read only by
+ * fd2_chapter_event_handler_27__ch15_eye_gem_drop. */
+extern const uint8 data_fd2_chapter_event_handler_27_drop_entry_inline[3]; /* 0x52742 */
+/* inline 3-byte battle-drop entry blob for chapter-event handler 0x29
+ * (type byte + LE uint16 value); read only by
+ * fd2_chapter_event_handler_29__ch17_eye_gem_drop. */
+extern const uint8 data_fd2_chapter_event_handler_29_drop_entry_inline[3]; /* 0x52745 */
+
+extern uint32 data_fd2_field_map_tile_event_consumed_flags_ptr;         /* 0x53AD5 */
+
+extern void (*const data_fd2_chapter_init_handler_table[30])(void);     /* 0x51D71 */
+extern void (*const data_fd2_chapter_end_handler_table[30])(void);      /* 0x51DE9 */
+extern void (*const data_fd2_chapter_post_action_handler_table[30])(uint32);  /* 0x51B19 */
+extern void (*data_fd2_battle_ai_post_action_consequence_table[90])(uint32); /* 0x51B91 */
+
+/* ---- src/field/chend1.c ---- */
+void fd2_chapter_01_end(void);
+void fd2_chapter_02_end(void);
+void fd2_chapter_03_end(void);
+void fd2_chapter_04_end(void);
+void fd2_chapter_05_end(void);
+void fd2_chapter_06_end(void);
+void fd2_chapter_07_end(void);
+void fd2_chapter_08_end(void);
+void fd2_chapter_09_end(void);
+void fd2_chapter_10_end(void);
+void fd2_chapter_11_end(void);
+void fd2_chapter_12_end(void);
+void fd2_chapter_13_end(void);
+void fd2_chapter_14_end(void);
+void fd2_chapter_15_end(void);
+void fd2_chapter_16_end(void);
+void fd2_chapter_17_end(void);
+void fd2_chapter_18_end(void);
+void fd2_chapter_19_end(void);
+
+/* ---- src/field/chend2.c ---- */
+void fd2_chapter_20_end(void);
+void fd2_chapter_21_end(void);
+void fd2_chapter_22_end(void);
+void fd2_chapter_23_end(void);
+void fd2_chapter_24_end(void);
+void fd2_chapter_25_end(void);
+void fd2_chapter_26_end(void);
+void fd2_chapter_27_end(void);
+void fd2_chapter_28_end(void);
+void fd2_chapter_29_end(void);
+void fd2_chapter_30_end(void);
+
+/* ---- src/field/chevt1.c ---- */
+void fd2_chapter_event_handler_00__ch1_dialog_with_state(uint32 event_arg);
+void fd2_chapter_event_handler_01__ch1_dialog_with_state(uint32 event_arg);
+void fd2_chapter_event_handler_02__ch1_dialog_with_state(uint32 event_arg);
+void fd2_chapter_event_handler_03__ch1_dialog_with_state(uint32 event_arg);
+void fd2_chapter_event_handler_04__ch1_hawate_berserk(uint32 event_arg);
+void fd2_chapter_event_handler_06__ch2_reinforcement(uint32 event_arg);
+void fd2_chapter_event_handler_07__ch13_dialog_with_state(uint32 event_arg);
+void fd2_chapter_event_handler_08__ch13_first_time(uint32 stepping_char_id);
+void fd2_chapter_event_handler_09__ch3_char_cond(uint32 event_arg);
+void fd2_chapter_event_handler_0a__ch14_first_time(uint32 event_arg);
+void fd2_chapter_event_handler_0b__ch4_dialog(uint32 event_arg);
+void fd2_chapter_event_handler_0c__ch4_orc_flee(uint32 event_arg);
+void fd2_chapter_event_handler_0d__ch15_dialog_with_state(uint32 event_arg);
+void fd2_chapter_event_handler_0e__ch5_dialog_with_state(uint32 event_arg);
+void fd2_chapter_event_handler_0f__ch5_dialog_with_state(uint32 event_arg);
+void fd2_chapter_event_handler_10__ch5_dialog(uint32 event_arg);
+void fd2_chapter_event_handler_11__ch5_dialog_with_state(uint32 event_arg);
+void fd2_chapter_event_handler_12__ch15_dialog_with_state(uint32 event_arg);
+void fd2_chapter_event_handler_13__ch5_boss_defeat(uint32 event_arg);
+void fd2_chapter_event_handler_14__ch6_dialog(uint32 event_arg);
+void fd2_chapter_event_handler_15__ch6_char_cond(uint32 event_arg);
+void fd2_chapter_event_handler_16__ch6_char_cond(uint32 event_arg);
+void fd2_chapter_event_handler_17__ch6_captain_defeat(uint32 event_arg);
+void fd2_chapter_event_handler_18__ch7_captain_defeat(uint32 event_arg);
+void fd2_show_chapter_intro_text_dialog_mode_3(void);
+void fd2_chapter_event_handler_19__ch7_first_time(uint32 event_arg);
+void fd2_chapter_event_handler_1a__ch7_char_cond(uint32 stepping_char_id);
+void fd2_chapter_event_handler_1b__ch8_cinematic(uint32 event_arg);
+void fd2_chapter_event_handler_1c__ch8_ai_ctrl(uint32 event_arg);
+void fd2_chapter_event_handler_1d__ch8_captain_defeat(uint32 event_arg);
+void fd2_chapter_event_handler_1e__ch9_laiting_defeat(uint32 event_arg);
+void fd2_chapter_event_handler_1f__ch9_reinforcement(uint32 event_arg);
+void fd2_chapter_event_handler_20__ch10_dialog(uint32 event_arg);
+void fd2_chapter_event_handler_21__ch10_dialog_with_state(uint32 event_arg);
+void fd2_show_chapter_dialog_with_portrait_set_1(void);
+void fd2_chapter_event_handler_05__ch13_thunk(uint32 event_arg);
+void fd2_chapter_event_handler_22__ch10_boss_defeat(uint32 event_arg);
+void fd2_chapter_event_handler_23__ch12_cinematic(uint32 event_arg);
+void fd2_chapter_event_handler_24__ch12_ai_ctrl(uint32 event_arg);
+void fd2_chapter_event_handler_25__ch12_orc_leader_defeat(uint32 event_arg);
+void fd2_chapter_event_handler_26__ch15_dialog(uint32 event_arg);
+void fd2_chapter_event_handler_27__ch15_eye_gem_drop(uint32 stepping_char_id);
+void fd2_chapter_event_handler_28__ch17_dialog_with_state(uint32 event_arg);
+void fd2_chapter_event_handler_29__ch17_eye_gem_drop(uint32 stepping_char_id);
+void fd2_chapter_event_handler_2a__ch18_dialog(uint32 event_arg);
+void fd2_chapter_event_handler_2b__ch18_ai_ctrl(uint32 event_arg);
+void fd2_chapter_event_handler_2c__ch19_ai_ctrl(uint32 event_arg);
+void fd2_chapter_event_handler_2d__ch19_ai_ctrl(uint32 event_arg);
+void fd2_chapter_event_handler_2e__ch19_reinforcement(uint32 event_arg);
+
+/* ---- src/field/chevt2.c ---- */
+void fd2_chapter_event_handler_2f__ch21_turn_gated(uint32 event_arg);
+void fd2_chapter_event_handler_30__ch21_ai_ctrl(uint32 event_arg);
+void fd2_chapter_event_handler_31__ch22_turn_gated(uint32 event_arg);
+void fd2_chapter_event_handler_32__ch22_sara_recruit(uint32 event_arg);
+void fd2_chapter_event_handler_33__ch22_teleport_staff_drop(uint32 stepping_char_id);
+void fd2_chapter_event_handler_34__ch23_portrait_cutscene(uint32 event_arg);
+void fd2_chapter_event_handler_35__ch23_mech_boss_defeat(uint32 event_arg);
+void fd2_chapter_event_handler_36__ch24_cinematic(uint32 event_arg);
+void fd2_chapter_event_handler_37__ch25_first_time(uint32 event_arg);
+void fd2_chapter_event_handler_38__ch25_dialog_with_state(uint32 event_arg);
+void fd2_chapter_event_handler_39__ch26_cinematic(uint32 event_arg);
+void fd2_chapter_event_handler_3a__ch26_pickup(uint32 stepping_char_id);
+void fd2_chapter_event_handler_3b__ch26_ai_ctrl(uint32 stepping_char_id);
+void fd2_chapter_event_handler_3c__ch26_ai_ctrl(uint32 stepping_char_id);
+void fd2_chapter_event_handler_3d__ch26_wode_recruit(uint32 stepping_char_id);
+void fd2_chapter_event_handler_3e__ch27_dyn_turn_event(uint32 event_arg);
+void fd2_chapter_event_handler_3f__ch27_portrait_cutscene(uint32 event_arg);
+void fd2_chapter_event_handler_40__ch27_mech_defeat_seq(uint32 event_arg);
+void fd2_chapter_event_handler_41__ch28_dyn_turn_event(uint32 event_arg);
+void fd2_chapter_event_handler_42__ch28_dialog_only(uint32 event_arg);
+void fd2_chapter_event_handler_43__ch28_arm_turn_event(uint32 event_arg);
+void fd2_chapter_event_handler_44__ch28_dialog_with_state(uint32 event_arg);
+void fd2_chapter_event_handler_45__ch28_dyn_turn_event(uint32 stepping_char_id);
+void fd2_chapter_event_handler_46__ch28_dialog_with_state(uint32 event_arg);
+void fd2_chapter_event_handler_47__ch28_mech_defeat_seq(uint32 event_arg);
+void fd2_chapter_event_handler_48__ch29_portrait_cutscene(uint32 event_arg);
+void fd2_chapter_event_handler_49__ch29_dragon_down_1(uint32 event_arg);
+void fd2_chapter_event_handler_4a__ch29_dyn_turn_event(uint32 event_arg);
+void fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger(uint32 stepping_char_id);
+void fd2_chapter_event_handler_4c__ch29_major_cinematic(uint32 event_arg);
+void fd2_chapter_event_handler_4d__ch29_dragon_down_2(uint32 event_arg);
+void fd2_chapter_event_handler_4e__ch29_dragon_down_3(uint32 event_arg);
+void fd2_chapter_event_handler_4f__ch29_dyn_turn_event(uint32 event_arg);
+void fd2_chapter_event_handler_50__ch30_ai_ctrl(uint32 event_arg);
+void fd2_chapter_event_handler_51__ch30_boss_defeat_pump(uint32 event_arg);
+void fd2_chapter_event_handler_52__ch30_major_cinematic(uint32 event_arg);
+void fd2_chapter_event_handler_53__ch30_final_boss_defeat(uint32 event_arg);
+void fd2_chapter_event_handler_54__ch27_ai_ctrl(uint32 event_arg);
+void fd2_chapter_event_handler_55__unref_sentinel(uint32 event_arg);
+void fd2_chapter_event_handler_56__unref_sentinel(uint32 event_arg);
+void fd2_chapter_event_handler_57__unref_sentinel(uint32 event_arg);
+void fd2_chapter_event_handler_58__unref_sentinel(uint32 event_arg);
+void fd2_chapter_event_handler_59__unref_sentinel(uint32 event_arg);
+void fd2_cinematic_chapter_portrait_dump_with_white_flash(uint32 target_tile_x, uint32 target_tile_y, uint32 portrait_set_id);
+void fd2_wrap_cinematic_chapter_portrait_dump_with_white_flash(uint32 target_tile_x, uint32 target_tile_y, uint32 chapter_id);
+
+/* ---- src/field/chinit.c ---- */
+void fd2_chapter_01_init(void);
+void fd2_chapter_02_init(void);
+void fd2_chapter_03_init(void);
+void fd2_chapter_04_init(void);
+void fd2_chapter_05_init(void);
+void fd2_chapter_06_init(void);
+void fd2_chapter_07_init(void);
+void fd2_chapter_08_init(void);
+void fd2_chapter_09_init(void);
+void fd2_chapter_10_init(void);
+void fd2_chapter_11_init(void);
+void fd2_chapter_12_init(void);
+void fd2_chapter_13_init(void);
+void fd2_chapter_14_init(void);
+void fd2_chapter_15_init(void);
+void fd2_chapter_16_init(void);
+void fd2_chapter_17_init(void);
+void fd2_chapter_18_init(void);
+void fd2_chapter_19_20_21_init_shared(void);
+void fd2_chapter_22_init(void);
+void fd2_chapter_23_init(void);
+void fd2_chapter_24_init(void);
+void fd2_chapter_25_init(void);
+void fd2_chapter_26_init(void);
+void fd2_chapter_27_init(void);
+void fd2_chapter_28_init(void);
+void fd2_chapter_29_init(void);
+void fd2_chapter_30_init(void);
+
+/* ---- src/field/chpost.c ---- */
+void fd2_chapter_02_post_action(uint32 event_arg);
+void fd2_chapter_10_post_action(uint32 event_arg);
+void fd2_chapter_12_post_action(uint32 event_arg);
+void fd2_chapter_13_post_action(uint32 event_arg);
+void fd2_chapter_15_post_action(uint32 event_arg);
+void fd2_chapter_16_post_action(uint32 event_arg);
+void fd2_chapter_17_post_action(uint32 event_arg);
+void fd2_chapter_18_post_action(uint32 event_arg);
+void fd2_chapter_19_post_action(uint32 event_arg);
+void fd2_chapter_20_post_action(uint32 event_arg);
+void fd2_chapter_21_post_action(uint32 event_arg);
+void fd2_chapter_22_27_28_post_action_shared(uint32 event_arg);
+void fd2_chapter_23_post_action(uint32 event_arg);
+void fd2_chapter_25_post_action(uint32 event_arg);
+void fd2_chapter_26_post_action(uint32 event_arg);
+void fd2_chapter_29_post_action(uint32 event_arg);
+void fd2_chapter_30_post_action(uint32 event_arg);
+
+/* ---- src/field/chtrans.c ---- */
+void fd2_cutscene_event_trigger(uint32 event_id);
+void fd2_setup_chars_and_camera_for_intro(uint32 pX_byte_array,
+                                          uint32 pY_byte_array,
+                                          uint32 sprite_facing_fixed_or_array,
+                                          int char_start, int char_end,
+                                          uint32 extra_char_idx,
+                                          int extra_x, int extra_y,
+                                          int extra_facing,
+                                          int origin_x, int origin_y);
+int fd2_chapter_transition_menu(void);
+int fd2_chapter_transition_with_intro(void);
+
 #endif /* FIELD_H */

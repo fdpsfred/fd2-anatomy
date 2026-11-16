@@ -47,7 +47,7 @@ extern <ret> __cdecl AIL_<fn>(<args>);
 - cc keyword 的選擇依前節 `__watcall` / `__cdecl` 區分（`__watcall` fn 不 emit
   keyword，用 Watcom register-cc 預設），`modify` clobber list 則不分 cc 一律套用
 
-FD2 遊戲端的 `src/include/protos.h` 直接 `#include "ailv3.h"`，所以這份 clobber
+FD2 遊戲端的 `src/include/audio.h` 直接 `#include "ailv3.h"`，所以這份 clobber
 資訊對遊戲所有 AIL 呼叫生效（`fd2_play_sfx_with_handle` 把 sample offset 跨
 `AIL_init_sample` 存活，正是靠它才不被破壞、避免 SFX 靜音）。
 

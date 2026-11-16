@@ -63,6 +63,8 @@ FDTXT.DAT 的文字 ID：判斷者能說出內容時，寫成依內容命名的 
 ## header 組織
 
 - 型別、常數、全域與原型依子系統拆分，對應 src/ 的子系統資料夾：每個子系統一份 header，檔名就是子系統資料夾名，放該子系統的型別、常數、全域與原型。基本整數型別與跨子系統共用的型別放在共用 header `common.h`。所有 header 都放在建置的 include 目錄 `src/include/`。
+- 函式原型放在函式定義所在資料夾的 header。全域依「它是什麼資料、哪個子系統的程式在讀寫它」決定歸屬，不看定義所在的檔案：全域的定義常為了重現原版的資料版面而放在別的子系統（例如許多未初始化全域定義在 `life/main.c`、資料表定義在 `src/table/`）。分派表跟著它所分派的函式所在的子系統。共用 header 不放全域與原型。
+- 子系統 header 依序放：子系統用到的外部 header（如 `ailv3.h`、`<i86.h>`）、型別與常數、`/* ---- globals ---- */` 一段全域，再依定義檔分段放原型，每段以 `/* ---- src/<子系統>/<檔名>.c ---- */` 開頭。每個 header 只用自己與 `common.h` 定義的型別；用到其他子系統 header 的型別時，要自己 include 那個 header。
 - 總 header `fd2.h` include 全部子系統 header，每個 `.c` 只 include `fd2.h`。
 - Ghidra 的型別放在 `/fd2/<子系統>` category，與 header 一對一對應；category 名稱就是 header 檔名的主幹，共用 header 也一樣。因此不同位置不能有同名而都定義型別的檔案。
 - 定義 struct 的 header 自己以 `#pragma pack(1)`／`#pragma pack()` 包住 struct 定義，不依賴 include 它的檔案設定 packing。

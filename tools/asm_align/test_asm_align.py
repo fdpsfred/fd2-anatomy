@@ -67,7 +67,7 @@ NR_CRT = HERE / "testdata" / "noreturn_crt.tsv"
 RD = "fd2_ani_decoder_chunk_row_decode_rle"
 PL = "fd2_ani_decoder_chunk_palette_load_rle"
 # The static build: globals referenced only by fd2_rle_blit_sprite (defined in gfx/blitspr.c,
-# declared in include/globals.h, used nowhere else in src/) made statics of gfx/blitspr.c.
+# declared in include/gfx.h, used nowhere else in src/) made statics of gfx/blitspr.c.
 STATIC_FN = "fd2_rle_blit_sprite"
 STATIC_FILE = "gfx/blitspr.c"
 STATIC_NAMES = ("data_fd2_graphics_rle_blit_cur_width", "data_fd2_graphics_rle_blit_remaining_rows")
@@ -92,15 +92,15 @@ def write_functions(path: Path, extra_rows=(), drop=()) -> Path:
 
 def static_src(dst: Path) -> Path:
     """A copy of the hand-assembly src with STATIC_NAMES made statics of STATIC_FILE: the
-    definitions get `static`, their extern declarations leave globals.h. Every other use of the
+    definitions get `static`, their extern declarations leave gfx.h. Every other use of the
     names in the copy would break the build, so there must be none."""
     shutil.copytree(PWS / "src_asm", dst)
     for n in STATIC_NAMES:
         users = sorted(p.relative_to(dst).as_posix() for p in dst.rglob("*.[ch]")
                        if re.search(r"\b%s\b" % n, p.read_text(encoding="latin-1")))
-        assert users == ["gfx/blitspr.c", "include/globals.h"], (n, users)
+        assert users == ["gfx/blitspr.c", "include/gfx.h"], (n, users)
     for rel, pat, new in ((STATIC_FILE, r"^(uint16 %s;)", r"static \1"),
-                          ("include/globals.h", r"^extern uint16 %s;.*\n", "")):
+                          ("include/gfx.h", r"^extern uint16 %s;.*\n", "")):
         p = dst / rel
         t = p.read_text(encoding="latin-1")
         for n in STATIC_NAMES:

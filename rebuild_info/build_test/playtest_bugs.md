@@ -41,12 +41,12 @@
 
 **症狀**：所有 SFX 啞掉，BGM 正常。
 
-**根因（一句）**：`src/include/protos.h` 的 AIL 宣告缺 clobber pragma，Watcom `-3s` 把 EBX 當
+**根因（一句）**：遊戲端的 AIL 宣告缺 clobber pragma，Watcom `-3s` 把 EBX 當
 callee-saved、於是把 sample offset 留在 EBX 跨過 `AIL_init_sample` 呼叫；但該 vendor function 內部
 實際會 clobber EBX，`AIL_set_sample_address` 拿到被破壞的垃圾 bank 位址，全部 SFX 靜音。
 
 **修法**（commit `e8dc10e`）：`gen_ailv3_h.py` 產生的每個 public AIL 宣告加上
-`#pragma aux AIL_<fn> "*" modify [eax ebx ecx edx];`，`protos.h` 改 `#include "ailv3.h"`。
+`#pragma aux AIL_<fn> "*" modify [eax ebx ecx edx];`，遊戲端由 `src/include/audio.h` `#include "ailv3.h"`。
 
 **教訓**：vendor library function 的 clobber 行為是 ABI 契約的一部分。凡 client 跨 vendor 呼叫存活
 某個值，宣告就必須完整列出 vendor 真正破壞的全部 caller-saved 暫存器；在 `-3s` 的「精確集合」語意下
@@ -103,7 +103,7 @@ union 內 byte 的 macro。
 誤取 `origin_y++` 的 scroll 分支，把畫面捲到地圖底（症狀就是「對話框跳出瞬間畫面跳回底部」）。fade 後
 `fd2_init_battle_state_for_chapter` 把 cursor_screen_y 歸零，後續 scene 又正常。
 
-**修法**（commit `a9b772e`）：`globals.h` + `cursor.c` 把這兩個 global 型別由 `uint32` 改回 `int`。
+**修法**（commit `a9b772e`）：`src/include/ui_menu.h` 的 extern 宣告 + `cursor.c` 把這兩個 global 型別由 `uint32` 改回 `int`。
 其餘用點全是 `++` / `--` / `×` / `+` 算術，int 與 uint32 位元表示相同、不受影響。WDISASM 確認四個
 比較從 JAE/JB 變回 JGE/JLE（與原版一致），Ghidra 端 0x53AB9 / 0x53ABD 型別改 `int`。
 

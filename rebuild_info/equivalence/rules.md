@@ -94,7 +94,7 @@ CRT call form。實作見 `src/anim/anisummn.c`、`src/gfx/rndscene.c`、`src/sp
 
 - 每個手寫組語函式有兩份實作。預設編譯的是整個本體寫成 `#pragma aux` 的組語版，執行的指令序列與原版逐條相同、
   沒有 `__CHK` 開頭；加 `FD2_PORTABLE_C` 才編譯的是可攜 C 版，用來閱讀。正式建置與 replay 建置的巨集設定必須相同。
-- 兩份實作共用一份英文標頭與 `protos.h` 中的宣告。原版本體改寫 callee-saved 暫存器而不保存時，宣告以
+- 兩份實作共用一份英文標頭與所屬子系統 header 中的原型宣告。原版本體改寫 callee-saved 暫存器而不保存時，宣告以
   `#pragma aux <函式> modify [eax ecx edx <被改寫的暫存器>]` 讓呼叫端知道，不在本體補 PUSH／POP；`modify` 取代預設的
   可改寫集合，所以 EAX、ECX、EDX 也要列出（理由見 ADR 0001）。
 - 共用暫存器狀態的一組函式（ANI 解碼的分派函式與處理函式共用 ESI 游標）只能整組改成組語。
@@ -176,6 +176,8 @@ bit-cast 或 wlink ORDER。
 punning，一律 emit 成單一的真 array / struct，不可拆成多個 scalar。** 原因：未初始化的 global
 在 Watcom 是 tentative definition（編成 COMDEF/COMMON record 交給 linker 合併），linker
 **不保證這些 tentative scalar 的擺放順序與相鄰關係** —— 實測甚至是**反序**（wlink map 證實）。
+擺放順序也跟翻譯單元中宣告出現的順序有關：只調整 header 裡 extern 宣告的先後、不改任何名稱與定義，
+同一模組內未初始化全域的相對位置就會改變（同一個 header 內的宣告實測為反序擺放）。
 拆成獨立 scalar 後，reader 的 `[1]` / `[2]` 會讀到鄰居 global 的 garbage 指標。
 
 實證（炙焰刀施法平移 crash）：`fd2_animate_bg_zoom_transition_in` 用 `bg_layer[idx % 3]` 把

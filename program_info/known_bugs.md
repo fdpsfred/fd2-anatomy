@@ -189,7 +189,7 @@ portrait ≥ 0x44 沒有成長表資料卻仍被拿去查表」的越界後果�
   兩條 early-return 未清 `pending_xp_credit`；回合循環 Phase A→C 無重設）、`battle/battle.c`
   （`fd2_execute_attack_damage_calculation` 的 XP 累進判斷 `attacker.team == TEAM_PLAYER && defender.portrait_id > 0x43`）、
   `table/table.c`（`fd2_get_char_growth_entry` 無邊界檢查）、`battle/btl_init.c`（`record_char_id < 0x44` 守門）、
-  `include/common.h`（`TEAM_ENEMY 0 / TEAM_NPC 1 / TEAM_PLAYER 2`）、`include/globals.h`
+  `include/common.h`（`TEAM_ENEMY 0 / TEAM_NPC 1 / TEAM_PLAYER 2`）、`include/table.h`
   （`data_fd2_battle_character_growth_table[68] @0x620A1`）。
 - Ghidra：`fd2_execute_ai_physical_attack @0x1548E`、`fd2_process_xp_and_level_up_for_char @0x1E292`、
   `fd2_npc_turn_phase_team1 @0x1D80B`、`fd2_get_char_growth_entry @0x4E4D1`、成長表 `@0x620A1`（68 × 11）。

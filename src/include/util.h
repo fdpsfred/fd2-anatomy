@@ -5,4 +5,75 @@
 
 /* Types, constants, globals and prototypes of the src/util/ subsystem. */
 
+/* ---- globals ---- */
+extern uint32 data_fd2_shared_menu_party_roster_buffer_ptr;             /* 0x53BF7 */
+extern uint32 data_fd2_shared_menu_party_member_count;                  /* 0x53BFB */
+
+extern uint32 data_ail_alloc_fnptr;                                     /* 0x52758 */
+extern uint32 data_ail_free_fnptr;                                      /* 0x5275C */
+
+extern uint32 data_fd2_battle_pathfind_tile_cost_table_ptr;               /* 0x60060 */
+extern uint32 data_fd2_battle_pathfind_battle_tile_map_ptr;              /* 0x60064 */
+extern uint8  data_fd2_battle_pathfind_map_width;                        /* 0x60068 */
+extern uint8  data_fd2_battle_pathfind_map_height;                       /* 0x60069 */
+extern uint32 data_fd2_battle_pathfind_move_cost_table_ptr;                   /* 0x6006A */
+extern uint8  data_fd2_battle_pathfind_floodfill_seed_x;                 /* 0x6006E */
+extern uint8  data_fd2_battle_pathfind_floodfill_seed_y;                 /* 0x6006F */
+extern uint8  data_fd2_battle_pathfind_floodfill_max_steps;              /* 0x60070 */
+extern uint8  data_fd2_battle_pathfind_dst_x;                            /* 0x60071 */
+extern uint8  data_fd2_battle_pathfind_dst_y;                            /* 0x60072 */
+extern uint32 data_fd2_battle_pathfind_path_output_buffer_ptr;           /* 0x60073 */
+extern uint8  data_fd2_battle_pathfind_current_depth;                    /* 0x60077 */
+extern uint8  data_fd2_battle_pathfind_best_path_length;                 /* 0x60078 */
+extern uint8  data_fd2_battle_pathfind_step_stack[256];                  /* 0x60079 scratch recursion step-stack, 8B(path)/7B(floodfill) frames */
+extern uint8  data_fd2_battle_pathfind_mode_flags;                       /* 0x6017A  0/1/2 tiebreak/dst-record mode */
+
+/* ---- src/util/dpmi.c ---- */
+int fd2_dpmi_alloc_dos_memory(uint32 paragraphs, uint32 *out_linear, uint32 *out_segment, uint32 *out_selector);
+void fd2_dpmi_free_dos_memory(uint32 linear_unused, uint32 segment_unused, uint32 selector);
+int fd2_dpmi_lock_region(uint32 region_start, uint32 region_end);
+int fd2_dpmi_unlock_region(uint32 page_start, uint32 page_end);
+int fd2_dpmi_lock_size(uint32 base, uint32 size);
+int fd2_dpmi_unlock_size(uint32 base, uint32 size);
+
+/* ---- src/util/misc.c ---- */
+uint32 fd2_check_party_has_char_id(uint32 char_id);
+int fd2_any_char_has_item(int item_id);
+int fd2_find_template_char_by_id(uint32 char_id);
+char fd2_require_char_id_in_active_party(uint32 max_chars, uint32 req_char_id);
+int fd2_count_selected_chars(uint32 sel_state);
+void fd2_reorder_party_by_selection(uint32 sel_state);
+void fd2_pin_required_char_to_party_slot1(uint32 char_id);
+void fd2_debug_print_ans_and_length(int value);
+uint32 fd2_ail_set_alloc_fnptr(uint32 new_fnptr);
+uint32 fd2_ail_set_free_fnptr(uint32 new_free_fnptr);
+void fd2_delay_400ms(void);
+void fd2_delay_ms(uint32 ticks);
+
+/* ---- src/util/noop.c ---- */
+void fd2_noop_ret_pad(void);
+
+/* ---- src/util/pathfnd.c ---- */
+uint8 fd2_pathfind_count_unique_directions(void);
+void fd2_flood_fill_movement_range_recursive(uint8 x, uint8 y, uint8 cost, uint8 *btm_ptr);
+/* returns non-zero (binary: carry clear) iff the neighbour improved and the
+ * caller should recurse; on non-zero, *new_cost_out = residual cost - tile cost */
+int fd2_flood_fill_neighbor_step(uint8 remaining_cost, uint8 *btm_attr_ptr, uint8 *new_cost_out);
+void fd2_pathfind_recursive_with_direction(uint8 x, uint8 y, uint8 cost, uint8 *btm_ptr);
+/* x/y = neighbour coords (seen by the destination helpers as DL/DH); returns
+ * non-zero (binary: carry clear) iff the neighbour improved and the caller should
+ * recurse, with *new_cost_out = the reduced residual to recurse with. */
+int fd2_pathfind_neighbor_step_with_tiebreak(uint8 x, uint8 y, uint8 remaining_cost,
+    uint8 *btm_attr_ptr, uint8 *new_cost_out);
+/* fd2_pathfind_record_destination_xy @ 0x4E3B3, fd2_pathfind_check_destination_save_path
+ * @ 0x4E401: mode-2 / mode-0&1 destination helpers called by
+ * fd2_pathfind_neighbor_step_with_tiebreak (both real-emitted in src/util/pathfnd.c).
+ * x/y = neighbour coords (binary DL/DH). */
+void fd2_pathfind_record_destination_xy(uint8 x, uint8 y, uint8 *btm_attr_ptr);
+void fd2_pathfind_check_destination_save_path(uint8 x, uint8 y);
+uint8 fd2_pathfind_to_destination(uint32 ct, uint32 sx, uint32 sy, uint32 ms,
+    uint32 db, uint32 f1, uint32 f2, uint32 md, uint32 tm, uint32 af);
+void fd2_init_movement_range_floodfill(uint32 ct, uint32 x, uint32 y,
+    uint32 rng, uint32 tm, uint32 af);
+
 #endif /* UTIL_H */

@@ -14,6 +14,8 @@ symbol rename 會合法擾動 binary，byte-identical 會誤判，改用 eqcheck
 emit LE fixup record，改名讓 Fixup Record Table 的 byte 重排（multiset 不變）；(2) **COMDEF 重定位**：
 未初始化全域是 Watcom COMDEF tentative，wlink 依名排序擺放，改一個名可能讓它與鄰居位移幾個 byte，
 連帶改變每個指向被移動 symbol 的 fixup site 值與對應 record 的 target 欄。兩者對載入後的映像都無影響。
+只搬移或重排 header 中的 extern 宣告也會造成效果 2：同一模組內未初始化全域的擺放順序跟宣告出現的
+順序有關（`equivalence/rules.md`「相鄰性不變式」）。
 
 **判定**：eqcheck 兩級通過即算功能等價——STRICT：Fixup Record Table 以外全部 byte-identical 且該表
 byte multiset 相同（只發生效果 1，無 COMDEF 移動）；RELOC（STRICT 失敗時的 fallback）：把 candidate
@@ -129,7 +131,7 @@ runtime_char）。決定論靠虛擬時鐘（replay 下 `BIOS_TICK_*` 改成每�
 - **兩邊快照的讀法**：重建版沒有獨立的 FAR_DATA（亂數種子在 DGROUP 內），CONST 字串排列也與原版不同，
   原版的 DGROUP 錨點不能用。整局差分對兩邊用同一種讀法：以跑的那支 EXE 的每個 LE 物件初始內容取多組
   64 byte 簽章，在 RAM 中投票定出物件位置（被改寫或含 fixup 的段落自然落選）；符號位置原版依
-  `src/include/globals.h` 的位址註解、重建版依它自己的 wlink map。正式建置加 `-ep` 與 `tools/fd2_diff/make_pro_obj.py` 的 `fd2cov.obj` 即可量測涵蓋率，
+  `src/include/` 各 header 中全域宣告的位址註解、重建版依它自己的 wlink map。正式建置加 `-ep` 與 `tools/fd2_diff/make_pro_obj.py` 的 `fd2cov.obj` 即可量測涵蓋率，
   位元圖在執行中的映像裡，任一張快照都能讀出到當時為止進入過的函式。
 
 **判定**：原版擷取的狀態欄位對重建版 golden 逐欄比對；相符即證明該段流程的重建與原版行為一致（如
@@ -156,12 +158,12 @@ header 欄位順序是契約。
 失敗。`build_replay.py` 也跑同一關卡。不跑的只有程式碼本來就不是比對對象的建置：涵蓋率版（`-ep` 讓每個函式入口多一個
 `CALL __PRO`）、加 `-DFD2_PORTABLE_C` 的 C 版建置與試做腳本建置的 src 複本（見 `tools/asm_align/_index.md`）。
 
-關卡依改動性質分三級。前兩級證明改動真的只改了註解或只改了名稱；不通過就表示改到了 code 或 data，要改走第三級。
+關卡依改動性質分三級。前兩級證明改動真的只改了註解，或只改了名稱與宣告的位置；不通過就表示改到了 code 或 data，要改走第三級。
 
 | 改動性質 | 必過關卡 |
 | --- | --- |
 | 只改註解、排版 | `hash_check.py`：FD2.EXE 的 sha256 等於 baseline |
-| 只改符號名稱 | `eqcheck.py`：`PASS[STRICT]` 或 `PASS[RELOC]` |
+| 只改符號名稱，或只搬移、重排 header 中的宣告 | `eqcheck.py`：`PASS[STRICT]` 或 `PASS[RELOC]` |
 | 改到 code 或 data（修正、改寫） | 下列 1～6 項依序全過 |
 
 ### 只改註解、排版
@@ -173,7 +175,7 @@ python tools/src_refine/hash_check.py
 印出 `PASS byte-identical-to-baseline`、結束碼 0：建置出的 `FD2.EXE` 與 `tools/src_refine/data/baseline_hash.txt` 第一行的
 sha256 相同。
 
-### 只改符號名稱
+### 只改符號名稱，或只搬移、重排宣告
 
 ```
 python tools/src_refine/eqcheck.py

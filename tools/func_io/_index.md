@@ -69,7 +69,7 @@
 
 ## 驗收
 
-`tests/func_io/` 的五份規格涵蓋[規劃票 20](../../.scratch/src-ghidra-refine/issues/20-handwritten-asm-alignment-prototype.md)第 5、7 節試做的手寫組語函式與存檔加解密。C 版是 `c` 邊（src/ 的可攜 C 版與 `protos.h` 的改寫集合宣告），組語版是 `tools/src_ghidra_refine/proto_asmalign_build.py asm` 從目前的 src/ 產生的試做組語版（以 `proto_asmalign_build.side_text("asm")` 給出的 `asm=EXE,MAP` 邊傳入），都從 CH02 顯示移動範圍的快照執行。
+`tests/func_io/` 的五份規格涵蓋[規劃票 20](../../.scratch/src-ghidra-refine/issues/20-handwritten-asm-alignment-prototype.md)第 5、7 節試做的手寫組語函式與存檔加解密。C 版是 `c` 邊（src/ 的可攜 C 版與原型的改寫集合宣告），組語版是 `tools/src_ghidra_refine/proto_asmalign_build.py asm` 從目前的 src/ 產生的試做組語版（以 `proto_asmalign_build.side_text("asm")` 給出的 `asm=EXE,MAP` 邊傳入），都從 CH02 顯示移動範圍的快照執行。
 
 | 規格 | 案例 | C 版、組語版對原版 |
 | --- | --- | --- |
@@ -81,7 +81,7 @@
 
 - 組語版每個手寫組語呼叫的指令數都等於原版（`fd2_ani_decoder_set_target_buffer` 是一般 C 函式，每次多 9 步）；C 版每個案例是原版的 1.5～3.9 倍。C 版在戰場繪圖的 `void` 函式結束時留下的 EAX 與原版不同，`returns void` 不比。
 - C 版唯一的「其他」讀取是 `__CHK` 讀 `_STACKLOW`；ANI 的 C 版以 static `g_ani_cursor` 當串流游標，歸為「其他」的寫入。
-- 正式建置（`rebuild`）五份規格全部相同；存檔校驗的組語版與原版一樣把總和留在 EBX，`protos.h` 以 `modify [eax ebx ecx edx]` 讓呼叫端知道，C 版也因這個宣告不保存 EBX。
+- 正式建置（`rebuild`）五份規格全部相同；存檔校驗的組語版與原版一樣把總和留在 EBX，`save.h` 的原型以 `modify [eax ebx ecx edx]` 讓呼叫端知道，C 版也因這個宣告不保存 EBX。
 
 ## 測試
 

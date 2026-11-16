@@ -48,7 +48,7 @@ DOSBOX = "dosbox-x"
 # Compile flags -- ABI-identical to the original FD2 settings. -3s = 386
 # stack-call cdecl (matches CLIB3S + the extracted AIL lib); -ms small model;
 # -zp4 pack. -i=include is C:\include = src/include
-# (protos.h/types.h); -i=F:\ailv3 is the vendor header.
+# (the project headers); -i=F:\ailv3 is the vendor header.
 # -fp5 -fpi87: original FD2 FP model (inline raw 387 x87 instructions, no
 # emulator fixup records; matches the original codegen). NOTE -fpi87 does NOT
 # decide how sqrt()/sin()/cos() are CALLED: math.h marks them intrinsic and

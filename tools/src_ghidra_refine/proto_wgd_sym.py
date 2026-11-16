@@ -5,7 +5,7 @@ The original FD2.EXE and a rebuild FD2.EXE both ran the same in-guest key-inject
 (proto_keyinj_run.py, --guest orig / --guest exe:PATH). This reads both runs' autosave
 snapshots and compares the state at every turn's player-input wait.
 
-Original snapshots: decoded by proto_wgd_orig.read_snapshot (globals.h vaddrs + FD2.LE
+Original snapshots: decoded by proto_wgd_orig.read_snapshot (src/include/ vaddrs + FD2.LE
 object3 signature). Rebuild snapshots: its link map (build_fd2.py --map) gives each
 symbol's DGROUP offset; DGROUP's physical base is found by 64-byte signatures of the
 rebuild's own read-only CONST/CONST2 bytes (read from its LE image, spans from the map),

@@ -18,7 +18,7 @@
 （`fd2_blit_indexed_sprite` dispatcher + `fd2_rle_blit_sprite` leaf）住在所有分支共用的 `tests/testglob.c`，被約
 325 處引用、橫跨約 8 個套件且跨分支。emit 真 body 會與同名 spy 形成 Watcom W1027 redefinition，刪 spy 又會弄壞
 依賴它的跨分支套件。需在所有並行分支合併成單一樹後，把整個 blit 子系統當一個 coordinated unit 落地（emit 19 個真
-body + 刪 2 個 spy-mock + 把約 325 處斷言改成真實像素輸出驗證 + 修 `src/include/protos.h` 的參數名）。逐 function
+body + 刪 2 個 spy-mock + 把約 325 處斷言改成真實像素輸出驗證 + 修 `src/include/` 子系統 header 中原型的參數名）。逐 function
 disasm / 分類證據見 `tools/code_emit/data/emit_issues.json` 的 `0002935b` 條目。
 
 **#33 util/pathfnd.c pathfind entry coordinated landing** — 6 個 bottom-up helper 已 emit（done），剩 2 個 entry

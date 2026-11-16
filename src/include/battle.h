@@ -5,4 +5,139 @@
 
 /* Types, constants, globals and prototypes of the src/battle/ subsystem. */
 
+/* ---- globals ---- */
+extern uint8  data_fd2_chapter_init_done_flag;                  /* 0x53A44 */
+extern runtime_char *data_fd2_battle_runtime_char_array_ptr;            /* 0x53A45 */
+extern uint32 data_fd2_battle_party_member_count;                       /* 0x53BEB */
+
+extern uint32 data_fd2_battle_anim_phase;                               /* 0x51A83 */
+extern uint32 data_fd2_battle_ai_post_action_consequence_idx;           /* 0x51A8F */
+extern uint8  data_fd2_battle_last_hit_or_miss_flag;                    /* 0x53C6B */
+extern uint32 data_fd2_battle_pending_xp_credit;                       /* 0x53EC8 */
+
+extern const double data_fd2_battle_ai_enemy_spell_score_multiplier_15; /* 0x50144  const 1.5 */
+extern int32 data_fd2_battle_ai_best_spell_score;                       /* 0x53C23  signed max accumulator (writer @0x15AE8 uses JG) */
+extern uint32 data_fd2_battle_ai_best_spell_target_x;                   /* 0x53C27 */
+extern uint32 data_fd2_battle_ai_best_spell_target_y;                   /* 0x53C2B */
+extern uint32 data_fd2_battle_ai_best_spell_id;                         /* 0x53C2F */
+extern int32 data_fd2_battle_ai_best_item_score;                        /* 0x53C33 */
+extern uint32 data_fd2_battle_ai_best_item_target_x;                    /* 0x53C37 */
+extern uint32 data_fd2_battle_ai_best_item_target_y;                    /* 0x53C3B */
+extern uint32 data_fd2_battle_ai_best_item_slot;                        /* 0x53C3F */
+extern uint32 data_fd2_battle_ai_best_physical_target_x;                /* 0x53C43 */
+extern uint32 data_fd2_battle_ai_best_physical_target_y;                /* 0x53C47 */
+extern uint32 data_fd2_battle_ai_best_physical_target_idx;              /* 0x53C4B */
+extern int32 data_fd2_battle_ai_best_physical_score;                    /* 0x53C4F */
+
+extern uint32 data_fd2_battle_tile_map_ptr;                             /* 0x53A51 */
+extern uint32 data_fd2_tile_attribute_flags_buffer_ptr;                 /* 0x53A69 */
+
+extern uint32 data_fd2_battle_map_width_tiles;                          /* 0x53AC1 */
+extern uint32 data_fd2_battle_map_height_tiles;                         /* 0x53AC5 */
+
+/* battle turn counter, serialized to FD2.SAV header +0x30C3 */
+extern uint32 data_fd2_battle_turn_counter;                             /* 0x53BEF */
+
+extern const uint8  data_fd2_audio_per_chapter_player_turn_bgm_track[30];     /* 0x51E63 */
+extern const uint8  data_fd2_audio_per_chapter_enemy_turn_bgm_track[30];      /* 0x51E81 */
+
+extern const int32  data_fd2_battle_tile_attr_mv_modifier_table[6];           /* 0x51A12 */
+extern const int32  data_fd2_battle_tile_attr_def_modifier_table[6];          /* 0x51A2A */
+
+extern uint16 data_fd2_shared_rng_seed;                                 /* 0x627B8 (.object3) */
+
+extern const uint32 data_fd2_battle_job_magic_resist_table[28];               /* 0x51F96 */
+extern const uint8  data_fd2_battle_job_crit_rate_table[28];                  /* 0x5239B */
+
+/* ---- src/battle/battle.c ---- */
+uint32 fd2_advance_rng_state(void);
+void fd2_deduct_caster_mp(uint32 caster_idx, uint32 spell_id);
+int fd2_apply_hp_heal_and_award_xp(uint32 target_idx, uint32 base_heal);
+int fd2_apply_heal_spell_to_target(uint32 target_idx, uint32 spell_id);
+int fd2_apply_damage_and_award_xp(uint32 target_idx, uint32 base_damage);
+int fd2_apply_mp_heal_and_award_xp(uint32 target_idx, uint32 base_heal);
+void fd2_compute_combat_bubble_screen_pos(uint32 out_xy_ptr, uint32 char_idx);
+void fd2_calculate_combat_hit_outcome(uint32 attacker_idx, uint32 defender_idx, uint32 *outcome_out_ptr);
+void fd2_flash_char_hit_sprite(uint32 workspace_buf, uint32 char_unit_id);
+int fd2_calc_magic_damage(uint32 target_idx, uint32 spell_id);
+void fd2_recompute_runtime_char_total_stats(uint32 slot_idx);
+void fd2_recalculate_combat_stats(uint32 char_idx);
+int fd2_check_can_counter_attack(uint32 attacker_idx, uint32 defender_idx);
+int fd2_check_can_default_attack_target(uint32 char_idx, uint32 tile_x, uint32 tile_y);
+int fd2_execute_attack_damage_calculation(int attacker_idx, int defender_idx);
+void fd2_read_tile_attribute_at_pos(uint32 x, uint32 y, uint32 buf_ptr);
+void fd2_face_char_toward_target(uint32 actor_idx, uint32 target_idx);
+int fd2_check_char_status_immunity(uint32 char_idx);
+uint32 fd2_find_equipped_item_by_kind(uint32 char_idx, uint32 kind);
+uint8 fd2_get_inventory_slot_item_id(uint32 char_idx, uint32 slot);
+int fd2_check_char_is_dead(uint32 char_idx);
+
+/* ---- src/battle/btl_ai.c ---- */
+void fd2_enemy_turn_action_dispatcher(uint32 char_idx, uint32 team);
+void fd2_npc_turn_phase_team1(void);
+void fd2_enemy_turn_phase_team0(void);
+int fd2_attack_action_dispatch(uint32 char_idx, uint32 team);
+int fd2_execute_ai_offensive_spell(uint32 char_idx, uint32 team);
+int fd2_execute_ai_physical_attack(uint32 char_idx, uint32 team);
+void fd2_execute_ai_item_use(uint32 char_idx, uint32 ctx);
+
+/* ---- src/battle/btl_aisc.c ---- */
+void fd2_ai_score_offensive_spell(uint32 char_idx, uint32 mode);
+void fd2_ai_score_item_use(uint32 char_idx, uint32 mode);
+int fd2_score_item_candidate(uint32 item_id, uint32 n_targets, uint32 target_array_ptr);
+int fd2_ai_score_physical_attack(uint32 char_idx, uint32 team);
+int fd2_score_spell_candidate(uint32 si, uint32 nt, uint32 tb);
+
+/* ---- src/battle/btl_aitg.c ---- */
+char fd2_resolve_terrain_for_aoe_targets(int n_chars, uint8 *target_idx_array);
+int fd2_tally_chars_with_zero_at_field(int len, uint32 char_idx_arr, int field_offset, int weight);
+int fd2_find_tile_with_attribute_match(uint32 target_tag, uint32 out_pos);
+int fd2_collect_unmarked_tile_positions(uint32 out_buf);
+void fd2_mark_char_occupant_tiles_for_team(uint32 exclude_idx, uint32 team_selector);
+void fd2_set_tile_overlay_bit_80(uint32 x, uint32 y);
+void fd2_mark_aoe_plus_pattern_at(uint32 x, uint32 y);
+int fd2_scan_chars_along_line_with_team_filter(
+    uint32 target_x, uint32 target_y, uint32 out_buf,
+    uint32 start_x, uint32 start_y, uint32 step_count,
+    uint32 team_filter);
+int fd2_ai_seek_optimal_position(uint32 char_idx, uint32 team);
+int fd2_ai_advance_to_nearest_team_target(uint32 char_idx, uint32 team);
+int fd2_ai_pass_turn_with_heal(uint32 char_idx);
+int fd2_ai_walk_to_target_tile(uint32 tx, uint32 ty, uint32 ci, uint32 team);
+int fd2_compute_aoe_targets(uint32 cx, uint32 cy, uint32 buf,
+    uint32 range, uint32 aoe_r, uint32 team_f);
+int fd2_scan_chars_within_manhattan_range(uint32 x, uint32 y, uint32 range, uint32 flag, int mode);
+
+/* ---- src/battle/btl_init.c ---- */
+void fd2_set_chapter_init_done_flag(void);
+void fd2_set_battle_anim_phase_to_1(void);
+void fd2_clear_all_chars_facing(void);
+void fd2_clear_all_chars_acted_flag(void);
+void fd2_init_runtime_char_for_battle(uint32 char_field_idx, uint32 fdicon_fp);
+void fd2_init_runtime_char_from_base_growth(uint32 char_id);
+void fd2_init_battle_state_for_chapter(void);
+void fd2_restore_all_chars_full_hp_mp(void);
+void *fd2_convert_battle_tiles_to_24px(void);
+
+/* ---- src/battle/btl_turn.c ---- */
+int fd2_find_char_at_cursor_pos(void);
+int fd2_find_char_by_id_or_template(uint32 char_id);
+void fd2_mark_char_acted_this_turn(uint32 char_idx);
+void fd2_check_all_player_acted_or_incapacitated(void);
+void fd2_check_tile_event_post_action(uint32 x, uint32 y, uint32 arg);
+void fd2_mark_char_as_dead(uint32 char_idx);
+void fd2_kill_runtime_chars_from_index_to_end(uint32 start_char_idx);
+void fd2_set_combat_aux_block_byte_d_low4_for_char_range(uint32 start_idx, uint32 end_idx, uint32 new_val);
+void fd2_check_battle_end_condition(void);
+void fd2_check_battle_end_default_handler(uint32 event_arg);
+int fd2_collect_dead_char_drops(uint32 out_buffer);
+void fd2_run_full_turn_cycle(void);
+int fd2_collect_pending_death_drops(uint32 out_buffer);
+void fd2_process_battle_drop_entries(uint32, uint32, uint32);
+int fd2_count_active_chars_for_team_filter(uint32 team);
+void fd2_process_xp_and_level_up_for_char(uint32 char_idx);
+int fd2_roll_stat_gain_and_show_message(short *stat_ptr, uint8 *growth_pair, uint32 dialog_text_id, int row_idx);
+void fd2_tick_status_effects_and_show_messages(uint32 team);
+void fd2_fire_chapter_turn_events_for_phase(uint32 phase);
+
 #endif /* BATTLE_H */

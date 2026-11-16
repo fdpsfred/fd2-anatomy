@@ -88,7 +88,7 @@ Ghidra plate／PRE 註解（快照 `ghidra_snapshot/comments.txt`）：
 
 ### 4. 0x51B91 多餘的標籤
 
-`data_fd2_battle_ai_post_action_consequence_table`（0x51B91，`src/include/globals.h` 宣告、`/pointer[90]`）在 Ghidra 除了 primary 名稱，還有一個非 primary 的 USER_DEFINED 標籤 `ai_post_action_consequence_table`，要刪掉。另外 `src/battle/btl_turn.c` 的 `fd2_fire_chapter_turn_events_for_phase`（0x1A813）的 plate 以 `fix_off32_00051b91` 稱呼這張表；`fix_off32_` 標籤由腳本刪除後，這段 plate 要改用 primary 名稱。
+`data_fd2_battle_ai_post_action_consequence_table`（0x51B91，`src/include/field.h` 宣告、`/pointer[90]`）在 Ghidra 除了 primary 名稱，還有一個非 primary 的 USER_DEFINED 標籤 `ai_post_action_consequence_table`，要刪掉。另外 `src/battle/btl_turn.c` 的 `fd2_fire_chapter_turn_events_for_phase`（0x1A813）的 plate 以 `fix_off32_00051b91` 稱呼這張表；`fix_off32_` 標籤由腳本刪除後，這段 plate 要改用 primary 名稱。
 
 ### 5. 沒有 fixup 的誤建參考
 
