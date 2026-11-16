@@ -16,7 +16,7 @@ Blocked by: 31
 - [ ] header 與 Ghidra 端的 struct、常數、全域註解改成英文；Ghidra 建子系統 category、欄位改小寫底線、套用指定大小的 enum 型別
 - [ ] 符合條件的 `fix_off32_` 標籤由腳本刪除；陣列中段標籤、資料定義、沒有名稱的 `DAT_` 由判斷者處置
 - [ ] Ghidra 修改排成佇列，同一時間只有一個 agent 改 Ghidra，每次存檔、匯出快照、commit 後才換下一個；沒有 error bookmark
-- [ ] 拆 struct 連帶的程式修改讓 FD2.EXE 出現名稱以外的差異時，由判斷者看 asm 找原因，調整寫法回到不變；確實無法避免才照一般改動過完整關卡並跑完整案例集
+- [ ] 拆 struct 連帶的程式修改讓 FD2.EXE 出現名稱以外的差異時，由判斷者看 asm 找原因，調整寫法回到不變；只有未初始化全域在各自模組內換位、eqcheck `PASS[RELOC]` 的差異屬於 eqcheck 關卡，以 map 列出換位的全域並確認沒有跨符號存取即可；其他確實無法避免的差異才照一般改動過完整關卡並跑完整案例集
 - [ ] src/ 現有 125 個 `uint32` 全域逐一由判斷者依 asm 決定寬度與號性；指標全域依解參考的版面決定型別
 - [ ] 中斷續跑時快照與 HEAD 不同就重新匯出，不還原
 - [ ] 資料點名零缺漏
@@ -41,4 +41,4 @@ Blocked by: 31
 - 第 29 張交接：`consts.h` 原有的常數中，下列在 src/ 沒有任何使用者，數值也有和現行表長不符的，搬到新 header 時照原樣保留，由本張依資料物件決定保留、改值或刪除：`ITEM_TYPE_*`、`ITEM_COUNT`、`ITEM_ID_MAX`、`SPELL_COUNT`、`SPELL_ID_MAX`、`JOB_COUNT`、`JOB_ID_MAX`、`CHARACTER_BASE_COUNT`、`CHARACTER_GROWTH_COUNT`、`ENEMY_DATA_COUNT`、`SPELL_LEARNING_COUNT`、`CHAPTER_COUNT`、`CHAPTER_INTRO_COUNT`、`INVENTORY_SLOT_COUNT`、`CHARFLAG_CANNOT_ACT`、`TEAM_NPC`、`SLOT_EQUIPPED`、`SLOT_EMPTY`、`PORTRAIT_ID_MAX`、`ADDR_*`（7 個）、`*_HANDLER_SLOTS`／`*_ACTION_SLOTS`／`SPELL_DISPATCH_SLOTS`（5 個）。其中 `CHAPTER_INIT_HANDLER_SLOTS` 是 28，而 `data_fd2_chapter_init_handler_table` 宣告 30 項；`SPELL_DISPATCH_SLOTS` 是 36，而 `data_fd2_battle_spell_handler_table` 宣告 28 項。
 - 第 30 張交接（第 325 則的 header 歸屬）：`data_fd2_battle_spell_bit_mask_lookup_table`（0x52024）維持 `src/spell/spellsel.c` 的 `static const`，不宣告在 `spell.h`。依據：Ghidra 引用只有 `fd2_grant_spell_to_char` 的 0x1D7B2（取址）與 0x1D7B7（讀），都在同一檔；宣告到 header 就要拿掉 `static`、改變連結屬性，卻沒有跨檔使用者。因此 `I:0001d7e4:1` 等紀錄的 `named_const` target 不能以反引號引用這張表（點名只承認 header 中的識別字），本張設計具名方式時要考慮這點。
 - 第 31 張交接：每個 struct 定義後面都有 `ASSERT_OFFSET`／`ASSERT_SIZE`（巨集在 `common.h`，寫法見 `rebuild_info/src_conventions.md`「struct 版面」）。拆 byte 區塊、改欄位名或新增 struct 時，斷言要跟著改，每個新欄位一行，數值取原版版面（Ghidra 的 struct、表格文件、asm 的存取位移），不從 src/ 的宣告抄；改完正式建置即會檢查。`tools/header_split/assert_probe.py` 可重測斷言機制本身。
-- 第 31 張交接：header 只要新增識別字（型別、斷言、enum 常數），同一模組內的未初始化全域就可能換位（實測多一個無關 typedef 就換位 11 個），FD2.EXE 不可能逐 byte 不變。本張驗收條件「出現名稱以外的差異時調整寫法回到不變」適用於 code 與已初始化資料；只有未初始化全域換位、eqcheck `PASS[RELOC]` 的差異屬於 `rebuild_info/verification.md` 關卡表的 eqcheck 一級，不必追成逐 byte 相同，但要像第 30、31 張一樣用 map 列出換位的全域並確認沒有跨符號存取（`rebuild_info/equivalence/rules.md`「相鄰性不變式」）。
+- 第 31 張交接：header 只要新增識別字（型別、斷言、enum 常數），同一模組內的未初始化全域就可能換位（實測多一個無關 typedef 就換位 11 個），FD2.EXE 不可能逐 byte 不變，所以驗收條件把這類差異歸到 eqcheck 關卡（`rebuild_info/verification.md` 關卡表）。確認方式同第 30、31 張：比對改動前後的 wlink map 列出換位的全域，跑 `tools/oob_index_audit`，逐一檢查換位全域中被取址或轉型存取的地方都在該全域自己的範圍內（`rebuild_info/equivalence/rules.md`「相鄰性不變式」）。
