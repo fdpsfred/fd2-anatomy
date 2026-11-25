@@ -1092,6 +1092,10 @@ class DesignWorkflowDry(unittest.TestCase):
         self.assertEqual(next(r for r in o["results"] if r["unit"] == "u2")["rounds"], 0)
         with self.assertRaises(AssertionError):
             run_wf("design.wf.js", data, {"plan": "x", "dry": {}, "redo": {"u4": ["x"]}})
+        # only: [] takes no unfinished unit: the run revises the redo units alone
+        o = run_wf("design.wf.js", data, {"plan": "x", "only": [], "dry": {}, "redo": {"u1": ["fix it"]}})["r"]
+        self.assertEqual([(r["unit"], r["redo"]) for r in o["results"]], [("u1", True)])
+        self.assertEqual(o["not_finished"], [])
 
 
     def test_base_vocabulary_first_and_only(self):

@@ -98,7 +98,7 @@ python tools/data_design/plan.py --units UNITS.tsv [--only U1,U2] [--out DIR]
 - 套用者只照「套用」一節做：`apply.py begin` → 改 src/ → `apply.py gate` → `ghidra_apply.py`（再以 MCP 做紀錄「### 手動」小節的項目）→ `apply.py ghidra` → `unit.py check` → `unit.py commit`。放棄套用前把已成功套用的 Ghidra 修改改回（腳本失敗時自己回滾）並以 `apply.py reset` 確認恢復；回傳 `blocked`（清單有錯）、`changed`（FD2.EXE 有無法避免的程式碼或資料差異，交編排者走完整關卡）或 `state`（src/ 或 Ghidra 無法恢復成 HEAD，workflow 停下）。回傳 `done` 時 commit 必須是十六進位 hash，否則算失敗重派（`unit.py commit` 對已 commit 的單位直接回報先前的 commit，重派不會重複 commit）。
 - 任何 agent 回報 Ghidra 不能服務時，由一個 agent 檢查、確實不能服務才依 CLAUDE.md 的程序重啟；同一個世代的回報只觸發一次。重啟前先等正在執行的套用者結束，套用者的未存修改不會在套用途中被重啟丟掉。
 - `limit`：這次只取未完成單位中編號最小的幾個（一批）。`redo`：`{單位: [意見]}`，已 commit 的單位依一致性判斷者的意見重看（設計者刪掉審核兩行後修改，審核後由套用者以 `unit.py commit --redo <計畫中該單位的 commit>` 再 commit 一次）。workflow 停下時還沒做完的單位列在 `not_finished`，不算放棄。
-- `only`：這次只做指名的未完成單位（試批）。
+- `only`：這次只做指名的未完成單位（試批）；給空陣列時不做任何未完成的單位，只重看 `redo` 指名的單位。
 - 每個 agent 只回傳摘要，細節寫在紀錄檔。結果列出每個單位的 commit 與關卡等級、交完整關卡的單位、放棄的單位與原因、沒做完的單位、workflow 是否停下，以及量測（`measures`：每次 agent 呼叫的單位、角色、agent 自己量的起訖時刻、呼叫前後整個 session 已用的輸出 token 數與當時同時執行的呼叫數、套用者手動的 Ghidra 項數；token 數只有在沒有其他呼叫同時執行時才是該呼叫自己的）。
 - `dry`：不派任何 agent，假設計者／審核者／套用者依參數回答（`ghidra_down`、`partial`、`revise`、`blocked`、`changed`、`state`、`apply_down`），後面的單位設計得比較久、套用者最久，好讓重啟與套用交錯；結果另外列出同時執行的設計與審核最大數、同時套用的最大數、重啟次數、重啟開始時有套用者在跑的次數與被重派的呼叫。
 
