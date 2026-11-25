@@ -1,6 +1,6 @@
 """The Ghidra side of one applied data-object design, from closed facts, in one transaction.
 
-    python tools/data_design/ghidra_apply.py --unit U [--base REV] [--dry]
+    python tools/data_design/ghidra_apply.py --unit U [--base REV] [--dry] [--hand-done]
 
 The applier edits src/ only. This tool turns the unit's design record
 (rebuild_info/records/data/U.md) and the headers of src/ into an operation list and has
@@ -33,12 +33,16 @@ Every operation compares before it changes, so a second run changes nothing. The
 of GhidraApply.java: a trial that executes everything, reports what would change and every
 operation that fails, and is always rolled back; then, unless --dry or nothing would change, the
 real one. '### 手動' under '## 套用' of the record lists what the applier does by hand; its item
-count is printed (counted, not read).
+count is printed (counted, not read). Once the applier has done by hand what this tool cannot
+express and listed it there, --hand-done lets the rest be applied: the inexpressible items are
+still all printed, then skipped, provided the record lists at least as many manual items as are
+skipped (else exit 2). The notes of a run say what the applier has to put back by hand (the
+comment of a renamed member).
 
 Ghidra with FD2.LE open, Ghidra MCP on 127.0.0.1:8089. Output in
 workspace/data_design/ghidra_apply/<unit>/ (emptied first): ops.json, the src/ of REV, the result
 files. Exit 0 applied or nothing to do; 1 the real run failed and was rolled back; 2 problems,
-nothing done.
+nothing done; 3 applied, but the real run's changes are not the trial's (someone has to look).
 """
 from __future__ import annotations
 
@@ -419,8 +423,10 @@ def record_ops(text: str, work: ga.Src, plan: Plan, where: str = "record") -> No
             refs.append({"op": "refs_delete_to", "source": at, "addr": addr})
         elif disp == "刪除引用":
             refs.append({"op": "ref_delete", "source": at, "from": mr.group(1), "to": addr})
-        else:   # 拆開
+        elif disp == "拆開":
             splits.append((at, addr, label, src))
+        else:
+            plan.problems.append(f"{at}: this tool has no operation for the disposition {disp}")
 
     for at, addr, label, src in splits:
         if addr in data:
@@ -570,16 +576,20 @@ def run_ops(doc: dict, d: Path, dry: bool) -> tuple[int, Outcome]:
         i, op, detail = real.problems[0]
         print(f"FAILED at operation [{i}] {op}: {detail}\neverything is rolled back; Ghidra is as before the run")
         return 1, real
-    if real.changes != trial.changes:
-        print("WARNING the real run's changes differ from the trial's (see result_trial.tsv, result_apply.tsv)")
     print(f"{len(real.changes)} changes applied in one transaction (not saved):")
     show(real)
+    if real.changes != trial.changes:
+        print(f"APPLIED BUT NOT AS TRIED: the real run's changes differ from the trial's ({len(trial.changes)} "
+              f"tried; compare {d / 'result_trial.tsv'} with {d / 'result_apply.tsv'}). Ghidra changed between "
+              "the two runs; check what was applied before going on")
+        return 3, real
     return 0, real
 
 
 def run_unit(unit: str, base_rev: str, dry: bool, work: Path = WORK, repo: Path = REPO,
-             record: Path | None = None) -> tuple[int, Plan, Outcome | None]:
-    """record: the record file to read in place of the unit's own (tests)."""
+             record: Path | None = None, hand_done: bool = False) -> tuple[int, Plan, Outcome | None]:
+    """record: the record file to read in place of the unit's own (tests). hand_done: the items
+    that cannot be expressed are skipped when the record lists at least as many manual items."""
     if not U.UNIT_NAME.match(unit):
         raise SystemExit(f"malformed unit name {unit!r}")
     rec = record or repo / U.RECORDS_REL / "data" / f"{unit}.md"
@@ -602,11 +612,19 @@ def run_unit(unit: str, base_rev: str, dry: bool, work: Path = WORK, repo: Path 
     for x in plan.notes:
         print(f"  note: {x}")
     if plan.problems:
-        print(f"{len(plan.problems)} items cannot be expressed (nothing is done; do them by hand through MCP and "
-              f"list them under '### {MANUAL_HEAD}', or correct the record or src/):")
+        covered = hand_done and plan.manual >= len(plan.problems)
+        print(f"{len(plan.problems)} items cannot be expressed"
+              + (":" if covered else " (nothing is done; do them by hand through MCP and list them under "
+                 f"'### {MANUAL_HEAD}', or correct the record or src/; then run again with --hand-done):"))
         for x in plan.problems:
             print(f"  problem: {x}")
-        return 2, plan, None
+        if hand_done and not covered:
+            print(f"--hand-done refused: the record lists {plan.manual} manual items under '### {MANUAL_HEAD}', "
+                  f"fewer than the {len(plan.problems)} items to skip; list each of them there first")
+        if not covered:
+            return 2, plan, None
+        print(f"skipped {len(plan.problems)} items as done by hand (--hand-done; the record lists {plan.manual} "
+              "manual items); the other operations go on")
     rc, outcome = run_ops(plan.document(), d, dry)
     return rc, plan, outcome
 
@@ -617,8 +635,11 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--base", default="HEAD", metavar="REV",
                     help="the commit the working tree's headers and prototypes are compared with (default HEAD)")
     ap.add_argument("--dry", action="store_true", help="report what would change; Ghidra is left as it is")
+    ap.add_argument("--hand-done", action="store_true",
+                    help="the items this tool cannot express are done by hand and listed under '### 手動': "
+                         "print them, skip them and apply the rest")
     a = ap.parse_args(argv)
-    return run_unit(a.unit, a.base, a.dry)[0]
+    return run_unit(a.unit, a.base, a.dry, hand_done=a.hand_done)[0]
 
 
 if __name__ == "__main__":

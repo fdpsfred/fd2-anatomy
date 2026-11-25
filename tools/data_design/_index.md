@@ -34,7 +34,7 @@
 
 **key 清單**：單位清單旁的 `data_unit_keys/<單位>.tsv`（欄位 `key from note`）是逐筆指派給該單位的紀錄：已 commit 紀錄退回（`-`）的 key 由 `assign_releases.py` 依該列寫的去處寫入，後續事項點名的 key 等由編排者寫入。`from` 寫出處（例如 `data/runtime_char.md`）。一個 key 只能在一份清單中；清單的檔名必須是單位清單中的單位。這些 key 是該單位的候選（`why` 寫成 `keys:<出處>`），一致性檢查也以它核對退回的 key 最後被誰認領。
 
-已被其他單位已 commit 的紀錄認領的紀錄不再是候選（退回的仍是）。候選紀錄只取類別 `named_const`、`struct_field`、`field_selector`、`field_offset`、`global`（`required` 為 `yes`：最後都必須被某個資料物件認領）以及 `array_elem`、`block_range`、`local_array_elem`、`stride_part`（`required` 為 `no`：設計改了它引用的名稱時才認領）。
+已被其他單位已 commit 的紀錄認領的紀錄不再是候選（退回的仍是）。已 commit 的紀錄退回的 key 仍列在該單位自己的候選中（它的紀錄列著這筆），但不算被該單位涵蓋：在別的單位列出它之前，它是 `rest:` 的候選，或列為未涵蓋。候選紀錄只取類別 `named_const`、`struct_field`、`field_selector`、`field_offset`、`global`（`required` 為 `yes`：最後都必須被某個資料物件認領）以及 `array_elem`、`block_range`、`local_array_elem`、`stride_part`（`required` 為 `no`：設計改了它引用的名稱時才認領）。
 
 ## 排出單位清單
 
@@ -50,9 +50,9 @@ python tools/data_design/draft_units.py --units UNITS.tsv [--out DIR]
 - **參數**：當參數傳入的常數歸被呼叫的函式。候選 40 筆以上的函式自成單位（每個參數位置的 `param:`），超過 600 筆的每個參數位置一個單位；不到 40 筆的依函式所在的 `.c` 檔合併，src/ 沒有定義的函式（函式庫）合成一個單位。
 - **其餘**：src/ 的每個 `.c` 檔一個 `rest:` 單位。
 
-沒有必要候選也沒有 Ghidra 項目的提案不列入（`empty.tsv`）。腳本最後以「現有清單加草稿」執行一次 `plan.py`（`plan/`），印出還沒被任何單位涵蓋的筆數。
+struct 以外、沒有必要候選也沒有 Ghidra 項目的提案不列入（`empty.tsv`）；struct 沒有候選時仍有版面與欄位名要設計。腳本最後以「現有清單加草稿」執行一次 `plan.py`（`plan/`），印出還沒被任何單位涵蓋的筆數。
 
-**基礎詞彙**：同一個值以同一個意義散在許多單位時，先由一個單位統一定義（`value:` 種子）。`value_candidates.tsv` 列出待認領的必要立即數中筆數 30 以上、出現在 3 個以上用途位置的值（值、筆數、位置數、第 1 階段說明的寫法數），`values/<值>.tsv` 是該值的每一筆紀錄。哪些值列入、分成哪幾個單位由一個判斷者讀過每個值的全部說明後決定並寫下理由，腳本不提議。
+**基礎詞彙**：同一個值以同一個意義散在許多單位時，先由一個單位統一定義（`value:` 種子）。`value_candidates.tsv` 列出待認領的 `named_const` 立即數中筆數 30 以上、出現在 3 個以上用途位置的值（值、筆數、位置數、第 1 階段說明的寫法數），`values/<值>.tsv` 是該值的每一筆紀錄。哪些值列入、分成哪幾個單位由一個判斷者讀過每個值的全部說明後決定並寫下理由，腳本不提議。
 
 ## 每一批的流程
 
@@ -71,7 +71,7 @@ python tools/data_design/draft_units.py --units UNITS.tsv [--out DIR]
 python tools/data_design/assign_releases.py --units UNITS.tsv [--write] [--out DIR]
 ```
 
-讀 HEAD 已 commit 的紀錄中每一列退回（`-`）的去處（說明開頭的 `→ <單位>` 或 `→ new:<名稱>`），算出每個 key 最後的去處：去處又把它退回時沿著走到最後一站；`new:<名稱>` 在編排者把該名稱加進單位清單後等同 `→ <名稱>`，之前列為提議（`proposals.tsv`）。沒寫去處的退回、最後落在兩個不同單位或繞成一圈的 key、已在另一個沒有退回它的單位的 key 清單中的 key 只回報、不處理。不加 `--write` 不改任何檔；加了才把缺的列附加到 `data_unit_keys/<單位>.tsv`（`from` 是退回它的紀錄），並把已被持有者再退回的列搬走。`assign.tsv`（`key released_by destination status note`）寫在 `workspace/data_design/releases/`。還有退回沒有指派到單位時 exit 1。腳本只照抄判斷者寫的去處，自己不指派。
+讀 HEAD 已 commit 的紀錄中每一列退回（`-`）的去處（說明開頭的 `→ <單位>` 或 `→ new:<名稱>`），算出每個 key 最後的去處：去處又把它退回時沿著走到最後一站；`new:<名稱>` 在編排者把該名稱加進單位清單後等同 `→ <名稱>`，之前列為提議（`proposals.tsv`）。沒寫去處的退回、去處不是清單中的單位又沒寫 `new:` 的退回、最後落在兩個不同單位或繞成一圈的 key、已在另一個沒有退回它的單位的 key 清單中的 key 只回報、不處理。不加 `--write` 不改任何檔；加了才把缺的列附加到 `data_unit_keys/<單位>.tsv`（`from` 是退回它的紀錄），並把已被持有者再退回的列搬走。`assign.tsv`（`key released_by destination status note`）寫在 `workspace/data_design/releases/`。還有退回不在去處的 key 清單中時 exit 1（不加 `--write` 時，等著附加的列也算）；`## 紀錄對應` 表格格式錯時停下。腳本只照抄判斷者寫的去處，自己不指派。
 
 ## plan.py
 
@@ -91,7 +91,7 @@ python tools/data_design/plan.py --units UNITS.tsv [--only U1,U2] [--out DIR]
 
 ## design.wf.js
 
-每個單位依序經過設計、審核、套用。設計者與審核者同時最多 `concurrency` 個，套用者一次一個（套用改 src/ 與 Ghidra 並匯出整個程式的快照，必須序列化）。基礎詞彙單位（有 `value:` 種子）排在最前面，一次一個做完設計、審核、套用，其餘單位在它們全部結束後才開始。
+每個單位依序經過設計、審核、套用。設計者與審核者同時最多 `concurrency` 個，套用者一次一個（套用改 src/ 與 Ghidra 並匯出整個程式的快照，必須序列化）。基礎詞彙單位（有 `value:` 種子）不論在清單中的位置都排在最前面（`limit` 也先取它們），一次一個做完設計、審核、套用，這一批的其餘單位在它們全部 commit 後才開始；有基礎詞彙單位沒有 commit 時其餘單位不開始，列在 `not_finished`。
 
 - 設計者只讀 Ghidra、只寫自己的 `data/<單位>.md` 與 `exceptions/data_<單位>.md`，常數以 `groups.tsv` 的組為單位寫進 `## 決定`、其餘寫進 `## 個別決定`，由 `unit.py expand` 展開成 `## 紀錄對應`；寫完以 `unit.py check --stage design` 零失敗為準；紀錄檔已存在就讀過後接續（刪掉審核兩行）。重大翻案與交出的事項寫在紀錄中，不只回傳。
 - 審核者獨立讀 asm 逐項檢查，通過時加上紀錄的審核兩行，退回時列出意見交回設計者（超過 `rounds` 輪就放棄這個單位）。
@@ -114,7 +114,7 @@ python tools/data_design/unit.py done
 ```
 
 - 事實：每次檢查都在 `workspace/data_design/collect.lock` 的作業系統檔案鎖下取得事實，同一時間只有一個收集（約 1 分鐘，6 個設計者同時收集會壓垮 1 GB heap 的 Ghidra）。`GhidraState.java` 回報的狀態鍵（沒有未存修改時是存檔時間，否則是開啟的程式物件與修改序號）與 `workspace/data_design/facts_cache/` 的鍵相同就沿用；收集期間狀態變了就丟掉重收。每個檢查把快取複製到自己的目錄再載入（載入會在事實旁寫證據檔）。
-- `expand`：把單位紀錄的 `## 決定` 與 `## 個別決定`（格式見 `rebuild_info/records/_index.md`）展開成 `## 紀錄對應` 並寫回紀錄檔：`## 決定` 的每一列套到單位候選（`records.tsv`）中用途與值都相同、而且沒有列在 `## 個別決定` 的必要紀錄，每個 key 一列，依指令位址排序。只做格式轉換；同一組有兩列、決定沒有任何成員、同一個 key 列兩次、還有必要候選沒被任何決定涵蓋時列出並 exit 1。
+- `expand`：把單位紀錄的 `## 決定` 與 `## 個別決定`（格式見 `rebuild_info/records/_index.md`）展開成 `## 紀錄對應` 並寫回紀錄檔：`## 決定` 的每一列套到單位候選（`records.tsv`）中用途與值都相同、而且沒有列在 `## 個別決定` 的必要紀錄，每個 key 一列，依指令位址排序。只做格式轉換；同一組有兩列、決定沒有任何成員、決定寫的筆數與該組現在的成員數不同（成員有增減，判斷者要重看）、同一個 key 列兩次、還有必要候選沒被任何決定涵蓋時列出並 exit 1。
 - `check`：把 `rebuild_info/records/` 複製到 `workspace/data_design/<單位>/records/`，其中 `data/` 與 `exceptions/` 只放 HEAD 已 commit 的紀錄加上這個單位自己的檔，跑資料點名，只報告點到單位檔案的失敗。紀錄有決定表時重新展開，`## 紀錄對應` 與展開結果不同、或展開有上述錯誤就失敗（兩個階段都檢查）；退回（`-`）的每一列，說明必須以 `→ <清單中的其他單位>` 或 `→ new:<名稱>` 開頭。`--stage design` 不要求審核兩行，也不要求 src/ 寫法的識別字已在 header、全域型別的名稱已在 src/ 與 Ghidra（套用才會加進去）；`--stage final`（預設）另外要求 `records.tsv` 中 `required` 為 `yes` 的每一筆都在紀錄對應表中（認領或 `-`），而且 `ghidra.tsv` 的每個項目都已有歸宿（依資料點名的歸宿與缺陷清單判定：標籤、`DAT_`、引用的歸宿不是 none，缺陷有例外或已不存在），也沒有 `open_items.tsv` 以外新的無歸宿項目（例如套用者把標籤改成紀錄與 src/ 都沒有的名稱、新增引用、造出新的缺陷），並做轉錄乾跑（`transcribe.py`）。
 - `commit`：單位已 commit（重派的套用者）時印出先前的 commit、不做任何事、exit 0。否則先做 final 的 `check`，失敗就不 commit；通過後在 `workspace/data_design/commit.lock` 的鎖下透過 Ghidra MCP 存檔 FD2.LE、以 `tools/ghidra_snapshot/` 匯出快照，快照有 error bookmark（`bookmarks.txt` 中型別 `Error` 的列）就拒絕，再把單位的紀錄檔與 `src/`、`tests/`、`ghidra_snapshot/`、`tools/src_refine/data/` 加入並以 pathspec commit，印出 `committed <hash>`，最後把新的 HEAD 與 Ghidra 的 reference／equate 指紋寫進 `workspace/data_design/ghidra_state.txt`（`apply.py begin` 以它檢查）。訊息是「`rebuild_info/records: 第 2 階段資料物件設計 n/N——<單位>（認領 x 筆紀錄、Ghidra 項目 y 個）：<摘要>`」，結尾有 `Data-Object: <單位>` trailer 與共同作者行。`--redo COMMIT`（只用於已 commit 的單位，COMMIT 是重看開始時該單位的 commit）把 `n/N` 換成「重看」；該單位最新的 commit 已不是 COMMIT（這次重看已 commit，重派的套用者）時印出它、不做任何事、exit 0。
 - `done`：列出 HEAD 歷史中帶 `Data-Object` trailer 的單位與最新的 commit。
@@ -136,7 +136,7 @@ python tools/data_design/apply.py ghidra
 ## ghidra_apply.py
 
 ```
-python tools/data_design/ghidra_apply.py --unit U [--base REV] [--dry]
+python tools/data_design/ghidra_apply.py --unit U [--base REV] [--dry] [--hand-done]
 ```
 
 套用者改完 src/ 後執行。它由封閉事實算出操作清單，不做任何判斷，依序是：
@@ -144,13 +144,13 @@ python tools/data_design/ghidra_apply.py --unit U [--base REV] [--dry]
 - 型別：`src/include/*.h` 中解析後的定義在 REV（預設 HEAD）與工作目錄間不同的 struct、union、enum，在 `/fd2/<header 主幹>` 建立或就地改成 header 的版面（版面由 `tools/ghidra_align/` 計算；enum 的大小取以 `/* enum X */` 註明的整數寬度，沒被註明的沿用 Ghidra 現有大小，新建時取放得下的最小大小）。
 - 標籤與引用：紀錄 `## Ghidra 標籤` 的 `刪除`、`取名`、`刪除引用`；其他處置不需要動作。
 - 全域：紀錄 `## 全域型別` 每一列套型別並把標籤改成表中的名稱（src/ 有宣告時必須與表中的型別一致）；`拆開` 的列讓該位址的型別切開原本的資料項目，被切開的每個 byte 在清單結束時都要重新有型別。
-- 函式簽章：原型在 REV 與工作目錄間不同、或註明了有變動的 enum 的函式，其 `/* enum X */` 參數與回傳套用該大小的 enum 型別；改完後呼叫慣例或任何 storage 有變就算失敗。
+- 函式簽章：原型在 REV 與工作目錄間不同、或註明了有變動的 enum 的函式，其 `/* enum X */` 參數與回傳套用該大小的 enum 型別；改完後呼叫慣例或任何 storage 有變就算失敗；Ghidra 沒有同名函式時也算失敗。
 
 `GhidraApply.java` 執行兩次：先試跑（全部執行，列出會改變什麼與每個做不到的操作，一律回滾），沒有問題才真正套用；`--dry` 只試跑。每個操作先比對現況，重跑是空操作。真正套用在單一 transaction 內，任何一步失敗就整個回滾並回報是哪一步。不存檔（存檔是 `unit.py commit` 的事）。
 
-腳本不做的：改既有型別的大小而它被以值使用、bitfield 與 pack(1) 以外的版面、建立函式指標型別、同一位址多個標籤時決定哪個改名、參數改成不同大小的型別、刪除或改名 header 已移除的型別、參數名與欄位註解。這些由設計者列在紀錄「## 套用」的「### 手動」小節，套用者以 MCP 執行；腳本印出該小節的項目數（`manual items in the record`）。
+腳本不做的：改既有型別的大小而它被以值使用、bitfield 與 pack(1) 以外的版面、建立函式指標型別、同一位址多個標籤時決定哪個改名、參數改成不同大小的型別、刪除或改名 header 已移除的型別、參數名與欄位註解。這些由設計者列在紀錄「## 套用」的「### 手動」小節，套用者以 MCP 執行；腳本印出該小節的項目數（`manual items in the record`）。手動做完並列進「### 手動」後以 `--hand-done` 重跑：表達不了的項目照樣全部印出、但略過，其餘操作繼續套用；只有在「### 手動」的項目數大於等於被略過的項目數時才允許，否則 exit 2。執行結果的 note 是套用者要處理的事：欄位改名或 enum 成員移除時隨舊名丟掉的註解（列出型別、位移與註解全文，由套用者補回），以及改成較短型別後空出來的 byte。
 
-exit 0 已套用或無事可做；1 真正套用失敗、已回滾；2 有做不到的項目、什麼都沒改。輸出在 `workspace/data_design/ghidra_apply/<單位>/`（操作清單 `ops.json`、REV 的 src/、兩次執行的結果）。
+exit 0 已套用或無事可做；1 真正套用失敗、已回滾；2 有做不到的項目、什麼都沒改；3 已套用，但真正套用的變更與試跑不同（兩次執行之間 Ghidra 被改過），要對照 `result_trial.tsv` 與 `result_apply.tsv` 檢查後才能繼續。輸出在 `workspace/data_design/ghidra_apply/<單位>/`（操作清單 `ops.json`、REV 的 src/、兩次執行的結果）。
 
 ## transcribe.py
 
@@ -209,19 +209,19 @@ workflow 腳本以 pip 套件 `mini-racer`（V8）執行。輸出寫到 `workspa
 - 候選：`param:` 種子的結果與 `tools/evidence/` 的 `imm.tsv` 獨立篩出的相同；`range:` 種子與資料證據的存取列獨立篩出的相同；`struct:` 種子的每一筆都以反引號寫出型別或被解析成該型別的欄位，反過來每筆以反引號寫出型別的候選類別紀錄都被找到；位移彙整遞增並含 +0x3C 與 +0x4E，以型別名開頭的較長識別字不算；`value:` 種子與 `imm.tsv` 獨立篩出的相同；涵蓋整個位址空間的 `range:` 與存取列獨立篩出的相同（不逐位址走）；其他單位已認領的紀錄不是候選、認領它的單位自己仍有、退回的仍是別人的候選；`rest:` 種子的每一筆都是該檔函式的必要紀錄、沒被認領、不在其他單位的候選中，該檔每筆待認領的必要紀錄都在兩者之一，key 清單列走的不再算，檔不存在或被兩個單位指名被拒；每個缺陷都轉成 Ghidra 項目，存取造成的缺陷的位置等於資料證據中該 key 的直接存取位址，而且只以涵蓋該位址的 `range:` 就歸到單位，overlay 的 `mid` 缺陷落在它的 overlay 空間；overlay 區塊的 `range:` 找到全部 overlay 標籤；後續事項的分派建議依文中的資料位址與 `data_fd2_` 名稱（名稱種子與範圍兩種）列出單位，有指令的區塊內的位址不算。
 - `plan.py`：以真實單位清單加一個只有 key 清單的單位執行：`units.wf.js` 只有 meta 與一行 `return`，`--only` 只放列出的單位，`stage` 依紀錄檔判定，`done` 與 HEAD 相同；範圍內的標籤與分派的後續事項寫進證據；`required` 與類別一致；每筆候選的 `value`、`subject` 等於 `imm.tsv`，`groups.tsv` 的筆數合計等於有用途的必要立即數、每組的成員用途與值相同；`units.tsv` 列出全部單位與是否已 commit；`followup_suggestions.tsv` 正好是沒分派的後續事項；key 清單的 key 以 `keys:<出處>` 列入；資料證據的 `access.tsv`、`items.tsv` 存在；`uncovered_records.tsv` 正好是沒被認領也沒被列為候選的詞彙類別紀錄，三份未涵蓋清單的筆數與回傳相同；`--only` 列出不存在的單位、輸出目錄不在 `workspace/` 底下、key 清單的單位不存在、key 不存在、key 在兩份清單、缺出處、欄名錯時被拒。
 - `decisions.py`：以 `runtime_char`、`consts_bgm_track` 已 commit 的逐筆表反推出決定表（每組取最多數的寫法，其餘列入個別決定）再展開，與原表逐列相同（展開依指令位址排序，`runtime_char` 的原表就是這個順序），列數少於原表；改寫紀錄時其他各節不動、`|` 經表格往返不變；去處的三種寫法。
-- `unit.py` 的決定表：還沒展開時檢查失敗，`expand` 後 final 通過、再展開一次逐 byte 不變，手改 `## 紀錄對應` 後失敗；必要候選沒被任何決定涵蓋時 `expand` 與兩個階段的檢查都失敗；同一組兩列、決定沒有成員、成員全在個別決定、同一個 key 列兩次、依據格式錯各自被擋下。退回的去處：沒有箭頭、去處不是清單中的單位、退回給自己都在兩個階段失敗，`→ <單位>`、`→ new:<名稱>` 通過。
-- `assign_releases.py`：去處的六種結果（指派、`new:` 提議、沒寫去處、再退回時走到最後一站、兩個去處、繞圈），提議的名稱加進清單後變成指派；在自建的 git repository 中，不加 `--write` 不改檔，加了只附加缺的列，已列的不重複，另一個沒有退回它的單位清單中的 key 回報衝突而不搬動，再跑一次不改檔。
-- `draft_units.py`：切段的三個純函式；以只含已 commit 單位的清單實跑：加上草稿後未涵蓋的必要紀錄、Ghidra 項目、`uint32` 全域都是 0，預設空間的範圍互不重疊而且每個記憶體區塊的每個位址正好在一個範圍內，header 的每個 struct 有單位或列在 `empty.tsv`，參數規則由 `imm.tsv` 獨立算出的每個 callee 候選數決定（40 以下合併、40 以上自成單位、超過 600 逐位置），`value_candidates.tsv` 每個值的筆數與門檻由 `imm.tsv` 獨立算出。
+- `unit.py` 的決定表：還沒展開時檢查失敗，`expand` 後 final 通過、再展開一次逐 byte 不變，手改 `## 紀錄對應` 後失敗；必要候選沒被任何決定涵蓋時 `expand` 與兩個階段的檢查都失敗；同一組兩列、決定沒有成員、成員全在個別決定、筆數與成員數不同、同一個 key 列兩次、依據格式錯各自被擋下。退回的去處：沒有箭頭、去處不是清單中的單位、退回給自己都在兩個階段失敗，`→ <單位>`、`→ new:<名稱>` 通過。
+- `assign_releases.py`：去處的七種結果（指派、`new:` 提議、不是單位又沒寫 `new:`、沒寫去處、再退回時走到最後一站、兩個去處、繞圈），提議的名稱加進清單後變成指派；在自建的 git repository 中，不加 `--write` 不改檔，加了只附加缺的列，已列的不重複，另一個沒有退回它的單位清單中的 key 回報衝突而不搬動，再跑一次不改檔。
+- `draft_units.py`：切段的三個純函式；以只含已 commit 單位的清單實跑：加上草稿後未涵蓋的必要紀錄、Ghidra 項目、`uint32` 全域都是 0，預設空間的範圍互不重疊而且每個記憶體區塊的每個位址正好在一個範圍內，header 的每個 struct 都有單位（沒有候選的也有），已 commit 紀錄退回的 key 都被另一個單位列為候選，參數規則由 `imm.tsv` 獨立算出的每個 callee 候選數決定（40 以下合併、40 以上自成單位、超過 600 逐位置），`value_candidates.tsv` 每個值的筆數與門檻由 `imm.tsv` 獨立算出。
 - `unit.py`（在自建的 git repository）：完整紀錄的 final 檢查通過；缺審核兩行時 final 失敗、design 通過；`required` 候選沒有列出時 final 失敗、design 通過；識別字不在 header 時 final 失敗、design 通過；單位的 Ghidra 項目沒有歸宿時 final 失敗；工作目錄中其他單位的壞紀錄不影響檢查；從 `open_items.tsv` 拿掉一個無歸宿的標籤（如同套用新造出的）時 final 失敗、design 通過；commit 只含單位的紀錄、帶 trailer、印出 hash，`done` 列出它與 hash；同一單位再 commit 回報先前的 commit 而不新增；`--n` 超出範圍被拒；`--redo <commit>` 以「重看」再 commit 一次，同一次重看重派時回報重看的 commit 而不新增，對沒 commit 的單位被拒。
 - `apply.py`：自建的 map 算出換位與增減的符號；真實建置的 map 中，src/*.c 定義的每個 `data_fd2_` 全域都是定義它的檔案所屬模組的資料符號；取址掃描以 src/ 中已知對陣列元素取址的一行，以及一個自建的原始檔驗證每種形式（宣告、索引、純量讀取與運算不算，陣列退化、轉型、`&`、`#pragma aux` 內的名稱算）；入口有變的函式只列出改了呼叫慣例的那一個；狀態檢查（以測試目錄中的指紋紀錄檔）：沒有為 HEAD 記錄指紋時記下已存檔 Ghidra 的指紋，指紋連續兩次相同，記錄後再檢查通過，`ghidra` 列出零個不同的檔、reference 與 equate 與 HEAD 相同、零個 error bookmark，記錄的指紋不同時拒絕（exit 3）；沒有 `begin` 時 `reset` 被拒；error bookmark 從快照格式讀出。
 - `consistency.py`：自建的認領中，同值同位置不同寫法、同名不同值、同名常數在兩個 enum 各成一組，成員增加時群組編號改變，enum 換行時 `enum_twice` 的編號不變；裁決檔只排除 `consistent` 與 `resolved`，未知的裁決或沒有說明被拒；退回點名的五種狀態（被任何單位認領、被清單以外的單位認領、清單指派等待中、候選等待中、沒有去處）；自建 header 的命名格式問題正好是匈牙利式欄位、小寫常數與 `_t` 型別；以真實單位清單執行，索引的單位都是已 commit 的單位。
-- `design.wf.js`（dry）：8 個單位、同時 3 個時全部 commit，設計與審核同時不超過 3 個、套用同時 1 個；後面的單位在前面的單位套用中回報 Ghidra 不能服務、套用者也回報一次時全部 commit、重啟開始時沒有套用者在跑（拿掉等待套用者的那一行，這個數字會變成 1）；兩個世代的回報各重啟一次；退回一次的單位第 2 輪通過、一直退回的單位 3 輪後放棄、`blocked` 放棄、`changed` 交完整關卡、`partial` 重派接續；`state` 讓 workflow 停下，該單位放棄、其餘單位列為沒做完；基礎詞彙單位（`value:` 種子）依序先 commit，在最後一個套用完之前沒有其他單位的任何呼叫，`only` 只做指名的單位、指名已 commit 的單位被拒；`limit` 只取最前面的單位、`reviewed` 的單位直接套用、`redo` 重看已 commit 的單位且不增加 commit 數，`redo` 指定沒 commit 的單位時拒絕。
+- `design.wf.js`（dry）：8 個單位、同時 3 個時全部 commit，設計與審核同時不超過 3 個、套用同時 1 個；後面的單位在前面的單位套用中回報 Ghidra 不能服務、套用者也回報一次時全部 commit、重啟開始時沒有套用者在跑（拿掉等待套用者的那一行，這個數字會變成 1）；兩個世代的回報各重啟一次；退回一次的單位第 2 輪通過、一直退回的單位 3 輪後放棄、`blocked` 放棄、`changed` 交完整關卡、`partial` 重派接續；`state` 讓 workflow 停下，該單位放棄、其餘單位列為沒做完；基礎詞彙單位（`value:` 種子）依序先 commit，在最後一個套用完之前沒有其他單位的任何呼叫，`limit` 先取基礎詞彙單位，基礎詞彙單位沒有 commit 時其餘單位列為沒做完，`only` 只做指名的單位、指名已 commit 的單位被拒；`limit` 只取最前面的單位、`reviewed` 的單位直接套用、`redo` 重看已 commit 的單位且不增加 commit 數，`redo` 指定沒 commit 的單位時拒絕。
 - `consistency.wf.js`（dry）：裁決 `revise` 的群組把每個單位的意見併進 `redo`；`unable` 的群組不算裁決，列在 `unanswered`。
 - `fix_off32_purge.py` 的 check 模式：檢查的符號正好是事實中全部 `fix_off32_` 標籤、沒有刪除任何東西、判定的封閉事實與資料點名相同，檢查後的事實與檢查前相同。`--apply` 的正確性由工具本身刪除後的三項驗證保證。
 
 `test_ghidra_apply.py`（輸出在 `workspace/data_design/test_ghidra_apply/`；除了回滾測試，所有對 Ghidra 的執行都是試跑）：
 
-- 不需 Ghidra：某個單位的 commit 與其父 commit 之間變動的型別（對照 header 文字的獨立掃描）；在 header 複本上改欄位名、改 enum 值、加註解、移除型別；型別操作的版面等於 header 的 `ASSERT_OFFSET`／`ASSERT_SIZE`、被以值包含的型別排在前面、enum 大小；bitfield、未知型別、同一 enum 兩種寬度被擋下；型別描述與 C 型別字串的對應；已 commit 的紀錄不產生任何標籤操作；改寫真實紀錄的列得到刪除、取名、刪除引用、拆開、全域的操作，寫不出的列各被擋下；簽章操作與 header 原型的 enum 註解一致；手動小節的計數；Java 的型別描述函式與 `tools/ghidra_align/AlignFacts.java` 文字相同。
-- 對 Ghidra：已 commit 的每個單位以其 commit 的父 commit 為基準是空操作；`--dry` 回報改變而 Ghidra 不變；真正套用在最後一步失敗時整個回滾；做不到的操作一次全部列出；紀錄有寫不出的列時不呼叫 Ghidra；零改變的清單走真正套用的分支。每項都比對執行前後的快照、reference 與 equate 指紋、未修改旗標。
+- 不需 Ghidra：某個單位的 commit 與其父 commit 之間變動的型別（對照 header 文字的獨立掃描）；在 header 複本上改欄位名、改 enum 值、加註解、移除型別；型別操作的版面等於 header 的 `ASSERT_OFFSET`／`ASSERT_SIZE`、被以值包含的型別排在前面、enum 大小；bitfield、未知型別、同一 enum 兩種寬度被擋下；型別描述與 C 型別字串的對應；已 commit 的紀錄不產生任何標籤操作；改寫真實紀錄的列得到刪除、取名、刪除引用、拆開、全域的操作，寫不出的列各被擋下；簽章操作與 header 原型的 enum 註解一致；手動小節的計數；Java 的型別描述函式與 `tools/ghidra_align/AlignFacts.java` 文字相同；點名新增而工具不認得的處置列為問題、不被當成拆開；真正套用的變更與試跑不同時 exit 3；Ghidra 有未存修改時測試失敗而不是略過。
+- 對 Ghidra：已 commit 的每個單位以其 commit 的父 commit 為基準是空操作；`--dry` 回報改變而 Ghidra 不變；真正套用在最後一步失敗時整個回滾；做不到的操作一次全部列出；紀錄有寫不出的列時不呼叫 Ghidra；零改變的清單走真正套用的分支；`--hand-done` 的三種情況；改欄位名時被丟掉的註解列在 note、文字與快照相同；不存在的函式的簽章操作列為問題。每項都比對執行前後的快照、reference 與 equate 指紋、未修改旗標。
 
 `test_transcribe.py`（輸出在 `workspace/data_design/test_transcribe/`）：已 commit 的單位乾跑零缺漏；副本與原紀錄只差被認領列的 `target` 欄；乾跑前後 `rebuild_info/records/` 逐 byte 不變；`--transcribed` 對現況每一筆 `named_const` 都失敗、轉錄後只剩沒被認領的失敗；注入的錯誤各自被擋下：識別字不在 header、反引號、tab、中文、空寫法、不存在的 key、重複認領、紀錄行沒有 `target` 欄、重疊紀錄的寫法不含對象名稱、表格欄位錯；輸出目錄不在 workspace/ 時拋例外。

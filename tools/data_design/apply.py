@@ -24,8 +24,9 @@ begin   refuses (exit 2) when src/, tests/ or tools/src_refine/data/ hold any ch
         the EXE as workspace/data_design/apply/before.map / before.exe and the unit in unit.txt.
 reset   after begin: src/, tests/ and tools/src_refine/data/ back to HEAD (tracked files restored,
         untracked files removed; begin made sure there were none before), then the Ghidra check
-        of begin (exit 3 when Ghidra differs from HEAD: the applier reverts its Ghidra edits by
-        hand and runs reset again).
+        of begin (exit 3 when Ghidra differs from HEAD). tools/data_design/ghidra_apply.py rolls
+        its own edits back when it fails; what it applied successfully and what the applier did by
+        hand through MCP the applier reverts item by item, then runs reset again.
 gate    builds again and grades the result:
           identical  FD2.EXE is byte-identical to before.exe
           eqcheck    tools/src_refine/eqcheck.py prints PASS[STRICT] or PASS[RELOC]

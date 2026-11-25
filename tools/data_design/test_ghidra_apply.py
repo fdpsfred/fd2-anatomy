@@ -84,7 +84,7 @@ class Shared:
             text = committed_record(u, c)
             if pred(u, text):
                 return u, c, text
-        raise unittest.SkipTest("no committed unit of the kind this test needs")
+        raise AssertionError("no committed unit of the kind this test needs: the test cannot run")
 
 
 def setUpModule() -> None:
@@ -92,7 +92,7 @@ def setUpModule() -> None:
     TEST.mkdir(parents=True)
     Shared.done = U.committed()
     if not Shared.done:
-        raise unittest.SkipTest("no committed unit")
+        raise AssertionError("no committed unit: these tests take their data from the committed units")
 
 
 def struct_unit():
@@ -392,6 +392,63 @@ class Pure(unittest.TestCase):
         self.assertEqual(G.manual_items(text), 3)
         self.assertEqual(G.manual_items("# x\n\n### 手動\n\n- outside the apply section\n"), 0)
 
+    def test_unknown_disposition_is_a_problem_not_a_split(self):
+        _, _, text = ref_unit()
+        work, _ = Shared.tree("")
+        named = next(r for r in tag_rows(text) if r[2] == "同名")
+        head = f"## {dr.TABLE_HEAD}\n\n| 位址 | 標籤 | 處置 | src/ 寫法 | 依據 |\n| --- | --- | --- | --- | --- |\n"
+        saved = dict(dr.DISPOSITIONS)
+        dr.DISPOSITIONS["搬移"] = ("label", False)      # a disposition the roll-call learnt and this tool did not
+        try:
+            plan = G.Plan()
+            G.record_ops(head + f"| {named[0]} | {named[1]} | 搬移 | {named[1]} | {named[4]} |\n", work, plan, "r")
+        finally:
+            dr.DISPOSITIONS.clear()
+            dr.DISPOSITIONS.update(saved)
+        self.assertEqual(plan.ops, [])
+        self.assertEqual(len(plan.problems), 1)
+        self.assertIn("no operation for the disposition 搬移", plan.problems[0])
+        # every disposition the roll-call knows today is one this tool handles
+        for disp, (kind, _) in saved.items():
+            label = {"label": named[1], "dat": f"DAT_{named[0]}", "ref": "ref:00010000", "any_ref": f"DAT_{named[0]}"}[kind]
+            plan = G.Plan()
+            G.record_ops(head + f"| {named[0]} | {label} | {disp} | {named[1]} | {named[4]} |\n", work, plan, "r")
+            self.assertEqual(plan.problems, [], disp)
+
+    def test_real_run_differing_from_the_trial_is_exit_3(self):
+        d = TEST / "differs"
+        doc = {"program": G.PROGRAM, "categories": {}, "ops": [{"op": "label_create", "source": "test"}]}
+        tried = G.Outcome("trial", False, [(0, "label_create", "created label a")])
+        calls = []
+
+        def fake(real: G.Outcome):
+            def execute(ops_file, mode, result):
+                calls.append(mode)
+                return tried if mode == "trial" else real
+            return execute
+        saved = G.execute
+        try:
+            G.execute = fake(G.Outcome("apply", True, [(0, "label_create", "created label b")]))
+            (rc, outcome), out = quiet(G.run_ops, doc, d, False)
+            self.assertEqual((rc, outcome.mode, outcome.committed), (3, "apply", True), out)
+            self.assertIn("APPLIED BUT NOT AS TRIED", out)
+            G.execute = fake(G.Outcome("apply", True, list(tried.changes)))
+            (rc, outcome), out = quiet(G.run_ops, doc, d, False)
+            self.assertEqual(rc, 0, out)
+            self.assertNotIn("NOT AS TRIED", out)
+        finally:
+            G.execute = saved
+        self.assertEqual(calls, ["trial", "apply", "trial", "apply"])
+
+    def test_unsaved_changes_fail_the_live_tests(self):
+        with self.assertRaises(AssertionError) as e:
+            require_saved({"(changed)": True})
+        self.assertNotIsInstance(e.exception, unittest.SkipTest)
+        self.assertIn("unsaved changes", str(e.exception))
+        require_saved({"(changed)": False})
+        source = Path(__file__).read_text(encoding="utf-8")
+        self.assertNotIn("Skip" + "Test(", source, "a skipped test passes silently")
+
     def test_descriptor_code_equals_align_facts(self):
         def body(p: Path) -> str:
             t = p.read_text(encoding="utf-8")
@@ -405,14 +462,20 @@ def by_func(plan: G.Plan, func: str) -> dict:
     return next(o for o in plan.ops if o.get("func") == func)
 
 
+def require_saved(fp: dict) -> None:
+    """The live tests are not skipped on a Ghidra with unsaved changes: they fail."""
+    if fp["(changed)"]:
+        raise AssertionError("Ghidra has unsaved changes: the live tests compare the unsaved-changes flag before "
+                             "and after and cannot run; save or revert the changes and run again")
+
+
 class Live(unittest.TestCase):
     """Against the running Ghidra, which every test leaves as it found it."""
 
     @classmethod
     def setUpClass(cls):
         cls.before = fingerprint("before")
-        if cls.before["(changed)"]:
-            raise unittest.SkipTest("Ghidra has unsaved changes: these tests compare the unsaved-changes flag")
+        require_saved(cls.before)
 
     def unchanged(self, name: str) -> None:
         self.assertEqual(differing(self.before, fingerprint(name)), [])
@@ -497,6 +560,15 @@ class Live(unittest.TestCase):
         self.assertTrue(any(d.startswith("data at") for d in detail[3]))
         self.assertTrue(any(d.startswith("created label") for d in detail[4]))
         self.assertTrue(any(d.startswith("signature of") for d in detail[5]))
+        # the renamed member's comment is dropped, and said: its text is the snapshot's
+        old = ops[1]["fields"][0]["name"][:-len("_test")]
+        types = self.before["data_types.txt"].decode("utf-8")
+        block = types[types.index(f"struct {ops[1]['category']}/{ops[1]['name']} |"):]
+        comment = re.search(rf"^    \+0x0+ \| \S+\s*\| \S+ \| {old} \| (.+)$", block, re.M).group(1)
+        notes = [d for i, _, d in outcome.notes if i == 1]
+        self.assertEqual(len(notes), 1, text)
+        self.assertIn(f"+0x0 {old}: the member's comment was dropped with its name: {comment}", notes[0])
+        self.assertIn(f"note [1] struct (test): {notes[0]}", text)
         self.unchanged("after_dry")
 
     def test_3_failure_in_the_real_run_rolls_everything_back(self):
@@ -540,6 +612,7 @@ class Live(unittest.TestCase):
                {"op": "data", "source": "test", "addr": addr, "name": "ghidra_apply_test_third", "type": "arr(u1,8)"},
                {"op": "data", "source": "test", "addr": addr, "type": "arr(u1,0)"},
                {"op": "label_delete", "source": "test", "addr": "0000000g", "name": "x"},
+               dict(copy.deepcopy(ops[5]), func="fd2_no_such_function_anywhere"),
                {"op": "fail", "source": "test", "when": "trial"}]
         ops = [ops[0]] + bad + ops[2:3]
         # dry: were a problem missed, the list is still not applied
@@ -548,7 +621,9 @@ class Live(unittest.TestCase):
         self.assertEqual(outcome.mode, "trial")
         why = {i: d for i, _, d in outcome.problems}
         # the second label_create (index 6) succeeds: it is what gives the address several labels
-        self.assertEqual(sorted(why), [1, 2, 3, 4, 5, 7, 8, 9, 10], text)
+        self.assertEqual(sorted(why), [1, 2, 3, 4, 5, 7, 8, 9, 10, 11], text)
+        self.assertIn("Ghidra has no function fd2_no_such_function_anywhere", why[10])
+        self.assertEqual([n for n in outcome.notes if "no function" in n[2]], [])
         self.assertIn("no_such_struct_anywhere", why[1])
         self.assertIn("changes size", why[2])
         self.assertIn("already at", why[3])
@@ -579,6 +654,43 @@ class Live(unittest.TestCase):
         self.assertTrue(any(o["op"] == "ref_delete" for o in plan.ops))
         self.assertFalse((TEST / "bad_unit" / u / "ops.json").exists())
         self.unchanged("after_bad_record")
+
+    def test_7_hand_done_skips_what_the_record_lists_as_manual(self):
+        u, c, text = ref_unit()
+        named = next(r for r in tag_rows(text) if r[2] == "同名")
+        kept = [r for r in tag_rows(text) if r[2] == "保留引用"]
+        line = next(l for l in text.split("\n") if l.startswith(f"| {named[0]} | {named[1]} |"))
+        bad = f"| {named[0]} | no_such_label_anywhere | 拆開 | a piece of it | {named[4]} |"
+        base = text.replace("| 保留引用 |", "| 刪除引用 |").replace(line, line + "\n" + bad)
+        i = base.index("\n## ", base.index("\n## 套用\n") + 1)      # the end of the apply section
+
+        def run(name: str, items: int, hand_done: bool):
+            rec = TEST / "hand_done" / name / f"{u}.md"
+            rec.parent.mkdir(parents=True, exist_ok=True)
+            manual = "\n### 手動\n\n" + "".join(f"- item {k} done through MCP\n" for k in range(items)) if items else ""
+            rec.write_text(base[:i] + "\n" + manual + base[i:], encoding="utf-8")
+            self.assertEqual(G.manual_items(rec.read_text(encoding="utf-8")), items)
+            # always dry: nothing of this test is applied
+            return quiet(G.run_unit, u, "HEAD", True, TEST / "hand_done" / name / "out", REPO, rec, hand_done)
+
+        # listed as manual and --hand-done: the item is printed and skipped, the rest is tried
+        (rc, plan, outcome), out = run("covered", 1, True)
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(len(plan.problems), 1, out)
+        self.assertIn("problem: ", out)
+        self.assertIn("skipped 1 items as done by hand", out)
+        self.assertEqual((outcome.mode, outcome.committed, outcome.problems), ("trial", False, []), out)
+        self.assertEqual([op for _, op, _ in outcome.changes], ["ref_delete"] * len(kept), out)
+        # listed, without the flag: as before, nothing is done
+        (rc, plan, outcome), out = run("no_flag", 1, False)
+        self.assertEqual((rc, outcome), (2, None), out)
+        self.assertNotIn("skipped", out)
+        # the flag, but the record lists fewer manual items than are to be skipped
+        (rc, plan, outcome), out = run("not_listed", 0, True)
+        self.assertEqual((rc, outcome), (2, None), out)
+        self.assertIn("--hand-done refused: the record lists 0 manual items", out)
+        self.assertFalse((TEST / "hand_done" / "not_listed" / "out" / u / "ops.json").exists())
+        self.unchanged("after_hand_done")
 
     def test_6_commit_branch_without_a_change(self):
         """The real run of a list that changes nothing commits its (empty) transaction."""

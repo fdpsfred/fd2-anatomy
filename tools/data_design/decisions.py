@@ -6,9 +6,9 @@ listed in the unit's groups.tsv (tools/data_design/plan.py). The record holds
 
     ## 決定
 
-    | 位置 | 值 | src/ 寫法 | 依據 | 說明 |
-    | --- | --- | --- | --- | --- |
-    | param:fd2_display_dialog_scene#5 | 0x4c | DIALOG_TEXT_SHADOW_COLOR | 00016f15 | |
+    | 位置 | 值 | 筆數 | src/ 寫法 | 依據 | 說明 |
+    | --- | --- | --- | --- | --- | --- |
+    | param:fd2_display_dialog_scene#5 | 0x4c | 330 | DIALOG_TEXT_SHADOW_COLOR | 00016f15 | |
 
     ## 個別決定
 
@@ -16,14 +16,18 @@ listed in the unit's groups.tsv (tools/data_design/plan.py). The record holds
     | --- | --- | --- |
     | I:0001d7e4:1 | 8 | 除數，保留字面 |
 
-'位置' is the subject cell of imm.tsv as written ('|' escaped as '\\|'), '值' the immediate. A row of
+'位置' is the subject cell of imm.tsv as written ('|' escaped as '\\|'), '值' the immediate, '筆數' the
+number of members of the group the judge read (the group's count in groups.tsv): when the group has
+another number of members now -- a key list grew, another unit released a key -- the decision no
+longer stands until a judge has read the new members and corrected the count. A row of
 '## 決定' decides every member of its group that '## 個別決定' does not list; '## 個別決定' holds the
 members a judge decided apart, and every record that has no group (memory accesses, immediates
 without a use). The src/ cell '-' releases (the note then starts with the destination, '→ <unit>').
 
 expand() turns the two tables into the rows of '## 紀錄對應' (one per key, in address order): a
 format conversion that decides no writing. It reports a group decided twice, a decision without a
-member left, a key listed twice, and every required candidate that neither table covers. derive()
+member left, a decision written for another number of members, a key listed twice, and every
+required candidate that neither table covers. derive()
 is the inverse used to test it: the decision tables that give back a per-key table.
 """
 from __future__ import annotations
@@ -39,7 +43,7 @@ for _d in ("universe", "evidence", "rollcall", "data_evidence", "data_rollcall")
 import data_rollcall as dr  # noqa: E402
 
 DECISION_HEAD = "決定"
-DECISION_COLS = ("位置", "值", "src/ 寫法", "依據", "說明")
+DECISION_COLS = ("位置", "值", "筆數", "src/ 寫法", "依據", "說明")
 SINGLE_HEAD = "個別決定"
 SINGLE_COLS = ("key", "src/ 寫法", "說明")
 VALUE_CELL = re.compile(r"^0[xX][0-9a-fA-F]+$")
@@ -95,7 +99,7 @@ def expand(text: str, cand: list[dict], where: str, basis_errors=None) -> tuple[
             members[g].append(r["key"])
     decided: dict[tuple[str, int], int] = {}
     rows: dict[str, tuple[str, str]] = dict(single)
-    for n, (pos, val, src, basis, note) in dec:
+    for n, (pos, val, count, src, basis, note) in dec:
         if not pos or not VALUE_CELL.match(val):
             errs.append(f"{where}: line {n}: a decision needs the use and the value (0x...), not {pos!r} {val!r}")
             continue
@@ -112,6 +116,10 @@ def expand(text: str, cand: list[dict], where: str, basis_errors=None) -> tuple[
             errs.extend(f"{where}: line {n}: {e}" for e in basis_errors(basis))
         if g not in members:
             errs.append(f"{where}: line {n}: no required candidate of the unit has the use {pos} and the value {val}")
+            continue
+        if count != str(len(members[g])):
+            errs.append(f"{where}: line {n}: the group {pos} {val} has {len(members[g])} members, the decision was "
+                        f"written for {count!r}: a judge reads the members (groups.tsv) and corrects the count")
             continue
         left = [k for k in members[g] if k not in single]
         if not left:
@@ -194,14 +202,14 @@ def derive(rows: list[tuple[str, str, str]], cand: list[dict], basis: dict[str, 
             continue
         top = collections.Counter(written[k] for k in ks).most_common(1)[0][0]
         same = sorted((k for k in ks if written[k] == top), key=order)
-        dec.append((g[0], f"{g[1]:#x}", top[0], basis[same[0]], top[1]))
+        dec.append((g[0], f"{g[1]:#x}", str(len(ks)), top[0], basis[same[0]], top[1]))
         used.update(same)
     one = [(k, s, n) for k, s, n in rows if k not in used]
     return dec, one
 
 
 def render_tables(dec: list[tuple], one: list[tuple]) -> str:
-    out = [f"## {DECISION_HEAD}", "", "| " + " | ".join(DECISION_COLS) + " |", "| --- | --- | --- | --- | --- |"]
+    out = [f"## {DECISION_HEAD}", "", "| " + " | ".join(DECISION_COLS) + " |", "|" + " --- |" * len(DECISION_COLS)]
     out += ["| " + " | ".join(cell(c) for c in d) + " |" for d in dec]
     out += ["", f"## {SINGLE_HEAD}", "", "| " + " | ".join(SINGLE_COLS) + " |", "| --- | --- | --- |"]
     out += ["| " + " | ".join(cell(c) for c in o) + " |" for o in one]

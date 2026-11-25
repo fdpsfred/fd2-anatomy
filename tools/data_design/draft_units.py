@@ -26,13 +26,14 @@ rules (ticket 32):
   rest        every .c file of src/: rest:<path>, the required records of its functions that
               nothing else lists
 
-A unit that would have no required candidate and no Ghidra item is not proposed (empty.tsv lists
-them). Written into the emptied DIR (default workspace/data_design/draft/, inside workspace/):
+A unit other than a struct's that would have no required candidate and no Ghidra item is not
+proposed (empty.tsv lists them); a struct without candidates still has its layout and field names
+to design. Written into the emptied DIR (default workspace/data_design/draft/, inside workspace/):
 
   draft_units.tsv       unit seeds followups note -- the rows to append; note holds the counts
   empty.tsv             unit seeds -- the proposals left out as empty
   value_candidates.tsv  value count positions writings top_positions top_targets -- every value
-                        that VALUE_COUNT or more required immediates still to be claimed have, at
+                        that VALUE_COUNT or more named_const immediates still to be claimed have, at
                         VALUE_POSITIONS or more uses: what the judge of the base vocabulary reads
                         to decide the value: units (the script proposes none)
   values/<value>.tsv    key func subject target note -- every such record of a listed value
@@ -219,9 +220,10 @@ def data_units(f, src, existing: list[dict], w: Weights) -> list[dict]:
     if any(a == 0xFFFFFFFF for a, _ in w.items):
         raise SystemExit("a Ghidra item at ffffffff: no range: seed can hold it")
     below = [g for g in gaps if g[0] == 0 and plain]
-    for a, b in below:
-        for x, y in cut_out(a, b, taken):
-            unit("_unowned_below_image", x, y, [], "映像以下的位址上的標籤與引用")
+    pieces = [(x, y) for a, b in below for x, y in cut_out(a, b, taken)]
+    if pieces:
+        out.append({"unit": "_unowned_below_image", "seeds": [f"range:{a:08x}-{b:08x}" for a, b in pieces],
+                    "what": "映像以下的位址上的標籤與引用"})
     rest = [(x, y) for a, b in gaps if (a, b) not in below for x, y in cut_out(a, b, taken)]
     if rest:
         out.append({"unit": "_unowned_outside", "seeds": [f"range:{a:08x}-{b:08x}" for a, b in rest],
@@ -327,13 +329,14 @@ def draft(units_file: Path, out: Path) -> dict:
     units = existing + [{"n": len(existing) + i + 1, "unit": p["unit"], "seeds": p["seeds"], "followups": [],
                          "note": p["what"]} for i, p in enumerate(proposals)]
     key_lists = PL.read_key_lists(units_file, existing, recs)
-    found = PL.find_candidates(f, recs, units, key_lists, res.claims, access)
+    found = PL.find_candidates(f, recs, units, key_lists, res.claims, access,
+                               PL.released_pairs(U.records_copy("_draft", out)))
     rows, empty = [], []
     for u in units[len(existing):]:
         keys = set(found[u["unit"]])
         req = sum(1 for k in keys if recs[k]["class"] in dr.VOCAB_CLASSES)
         gh = sum(1 for x in PL.ghidra_rows(items, u, keys) if x["_open"])
-        if not req and not gh:
+        if not req and not gh and not any(s.startswith("struct:") for s in u["seeds"]):
             empty.append({"unit": u["unit"], "seeds": ",".join(u["seeds"])})
             continue
         over = "；超過上限" if req > PL.MAX_REQUIRED or gh > PL.MAX_GHIDRA else ""
@@ -358,7 +361,7 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--out", type=Path, default=WORK)
     a = ap.parse_args(argv)
     d = draft(a.units.resolve(), a.out)
-    kinds = collections.Counter(re.match(r"^(_unowned|params?|rest|[a-z0-9]+)", r["unit"]).group(1) for r in d["rows"])
+    kinds = collections.Counter(re.split(r"(?<=.)_", r["unit"], maxsplit=1)[0] for r in d["rows"])
     c = d["plan"]["uncovered"]
     over = [r["unit"] for r in d["rows"] if r["note"].endswith("超過上限")]
     print(f"draft units {len(d['rows'])} ({', '.join(f'{k} {v}' for k, v in sorted(kinds.items()))}); "

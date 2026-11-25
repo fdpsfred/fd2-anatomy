@@ -22,6 +22,8 @@ lies; they are facts to search by, never a decision:
                        defined there that no other seed or key list of any unit lists
 
 A record another unit's committed design claims is no candidate of a unit (a released one is).
+A record a committed design released stays in that unit's own candidate list, but the unit no
+longer covers it: until another unit lists it, it is a rest: candidate or uncovered.
 
 Into the emptied output directory (default workspace/data_design/plan/, inside workspace/):
 
@@ -258,12 +260,24 @@ def candidates(f: "dr.Facts", recs: dict[str, dict], u: dict, claims: dict | Non
     return out
 
 
+def holders(found: dict[str, dict[str, set[str]]], released: set[tuple[str, str]]) -> dict[str, list[str]]:
+    """key -> the units listing it as a candidate that have not released it: a key a committed
+    record released ('-') still is a candidate of that unit (its record lists it), but that unit no
+    longer covers it."""
+    out = collections.defaultdict(list)
+    for name, c in found.items():
+        for k in c:
+            if (name, k) not in released:
+                out[k].append(name)
+    return out
+
+
 def rest_candidates(recs: dict[str, dict], units: list[dict], found: dict[str, dict[str, set[str]]],
-                    claims: dict, files: dict[str, str]) -> None:
+                    claims: dict, files: dict[str, str], released: set[tuple[str, str]] = frozenset()) -> None:
     """Adds the candidates of the rest: seeds to found: the required records of the functions
-    defined in the seed's file that no other seed or key list of any unit lists and no other unit's
-    committed record claims. A file no game function is defined in, or one two units name, stops
-    the plan."""
+    defined in the seed's file that no other seed or key list of any unit lists (a unit that
+    released the key does not count) and no other unit's committed record claims. A file no game
+    function is defined in, or one two units name, stops the plan."""
     owner: dict[str, str] = {}
     known = set(files.values())
     for u in units:
@@ -275,7 +289,7 @@ def rest_candidates(recs: dict[str, dict], units: list[dict], found: dict[str, d
                 if path in owner:
                     raise SystemExit(f"unit {u['unit']}: {s}: also a seed of {owner[path]}")
                 owner[path] = u["unit"]
-    listed = {k for c in found.values() for k in c}
+    listed = set(holders(found, released))
     for k, r in recs.items():
         path = files.get(r["_func"])
         if path in owner and r["class"] in dr.VOCAB_CLASSES and k not in listed \
@@ -406,16 +420,23 @@ def struct_fields(recs: dict[str, dict], keys: list[str], types: list[str]) -> l
 
 
 def find_candidates(f: "dr.Facts", recs: dict[str, dict], units: list[dict], key_lists: dict[str, dict[str, str]],
-                    claims: dict, access: Access) -> dict[str, dict[str, set[str]]]:
-    """unit -> {key: the seeds and key lists that found it}, for every unit of the list."""
+                    claims: dict, access: Access, released: set[tuple[str, str]] = frozenset()
+                    ) -> dict[str, dict[str, set[str]]]:
+    """unit -> {key: the seeds and key lists that found it}, for every unit of the list.
+    released: the (unit, key) pairs the committed records released."""
     found = {}
     for u in units:
         found[u["unit"]] = candidates(f, recs, u, claims, access)
         for k, src in key_lists.get(u["unit"], {}).items():
             found[u["unit"]][k].add(f"keys:{src}")
     if any(seed_kind(s) == "rest" for u in units for s in u["seeds"]):
-        rest_candidates(recs, units, found, claims, function_files())
+        rest_candidates(recs, units, found, claims, function_files(), released)
     return found
+
+
+def released_pairs(rec_dir: Path) -> set[tuple[str, str]]:
+    """(unit, key) of every row the data records of rec_dir release ('-')."""
+    return {(c.file[len("data/"):-len(".md")], c.key) for c in dr.read_claims(rec_dir, []) if c.src == dr.RELEASE}
 
 
 def plan(units_file: Path, out: Path, only: list[str] | None = None, keys_dir: Path | None = None) -> dict:
@@ -433,7 +454,9 @@ def plan(units_file: Path, out: Path, only: list[str] | None = None, keys_dir: P
     shutil.rmtree(out, ignore_errors=True)
     f = U.facts_for(out / "facts")
     # the committed records only (as unit.py checks): half-written designs of other units take no part
-    res = dr.data_rollcall(f, U.records_copy("_plan", out), reviewed=False)
+    rec_copy = U.records_copy("_plan", out)
+    res = dr.data_rollcall(f, rec_copy, reviewed=False)
+    released = released_pairs(rec_copy)
     dr.write_all(res, f, out / "facts")               # the data evidence the judges read (facts/data_evidence/)
     recs = res.rres.recs
     key_lists = read_key_lists(units_file, units, recs, keys_dir)
@@ -441,11 +464,12 @@ def plan(units_file: Path, out: Path, only: list[str] | None = None, keys_dir: P
     mine = {n for n, r in fu_rows.items() if "32" in r["tickets"].split(",")}
     assigned = set()
     access = Access(f)
-    found = find_candidates(f, recs, units, key_lists, res.claims, access)
+    found = find_candidates(f, recs, units, key_lists, res.claims, access, released)
     listed = collections.defaultdict(list)
     for name, c in found.items():
         for k in c:
             listed[k].append(name)
+    held = holders(found, released)
     items = ghidra_items(res, access)
     covered_items = set()
     for u in units:
@@ -488,7 +512,7 @@ def plan(units_file: Path, out: Path, only: list[str] | None = None, keys_dir: P
     unc_rec = [{"key": k, "func": r["_func"], "class": r["class"], "target": r["target"],
                 "subject": f.fx.imm.get(k, {}).get("subject", "")}
                for k, r in sorted(recs.items(), key=lambda kv: (kv[1]["_func"], kv[0]))
-               if r["class"] in dr.VOCAB_CLASSES and k not in res.claims and k not in listed]
+               if r["class"] in dr.VOCAB_CLASSES and k not in res.claims and k not in held]
     R.write_tsv(unc_rec, UNCOVERED_REC_COLS, out / "uncovered_records.tsv")
     unc_gh = [x for x in items if x["_open"] and id(x) not in covered_items]
     R.write_tsv(unc_gh, UNCOVERED_GH_COLS, out / "uncovered_ghidra.tsv")

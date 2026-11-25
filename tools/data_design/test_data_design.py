@@ -368,7 +368,11 @@ class Plan(Base):
         # what no unit covers: the key-listed key is covered; uncovered records are unclaimed vocabulary
         unc = R.universe.read_tsv(out / "uncovered_records.tsv")
         self.assertEqual(len(unc), res["uncovered"]["records"])
-        listed = {r["key"] for u in PL.read_units(p) for r in R.universe.read_tsv(out / "units" / u["unit"] / "records.tsv")}
+        # ... by a unit that has not released it: runtime_char's released keys have no other unit here
+        rel = PL.released_pairs(dr.RECORDS)
+        listed = {r["key"] for u in PL.read_units(p) for r in R.universe.read_tsv(out / "units" / u["unit"] / "records.tsv")
+                  if (u["unit"], r["key"]) not in rel}
+        self.assertTrue({k for _, k in rel} & {r["key"] for r in unc})
         want = {k for k, r in self.recs.items() if r["class"] in dr.VOCAB_CLASSES and k not in self.res.claims} - listed
         self.assertEqual({r["key"] for r in unc}, want)
         ug = R.universe.read_tsv(out / "uncovered_ghidra.tsv")
@@ -427,8 +431,13 @@ class UnitCheckAndCommit(Base):
         cls.plan_dir = d / "plan"
         u = cls.plan_dir / "units" / "t_unit"
         u.mkdir(parents=True)
-        nc = sorted(k for k, r in cls.recs.items() if r["class"] == "named_const"
-                    and cls.f.fx.imm.get(k, {}).get("subject"))[:2]
+        seen, nc = set(), []
+        for k in sorted(k for k, r in cls.recs.items() if r["class"] == "named_const"):
+            imm = cls.f.fx.imm.get(k, {})
+            g = (imm.get("subject"), imm.get("value"))
+            if g[0] and g not in seen and len(nc) < 2:           # two groups of one member each
+                seen.add(g)
+                nc.append(k)
         cls.keys = nc
         R.write_tsv([{"key": k, "func": cls.recs[k]["_func"], "class": "named_const", "required": "yes",
                       "target": "", "note": "", "basis": "", "why": "", "also": "",
@@ -531,7 +540,7 @@ class UnitCheckAndCommit(Base):
 
         def tables(dec: list[tuple], one: list[tuple]) -> str:
             return "\n" + DEC.render_tables(dec, one)
-        good = tables([(subj[k0][0], subj[k0][1], "0x1", basis, "")], [(k1, "-", "→ other_unit")])
+        good = tables([(subj[k0][0], subj[k0][1], "1", "0x1", basis, "")], [(k1, "-", "→ other_unit")])
         self.record(claims=[], tables=good)
         rc, out = self.check("design")
         self.assertIn("is not the expansion of the decision tables", out)       # not expanded yet
@@ -548,7 +557,7 @@ class UnitCheckAndCommit(Base):
                              encoding="utf-8", newline="\n")
         self.assertIn("is not the expansion", self.check("design")[1])
         # a member no decision covers fails at both stages (and expand reports it)
-        self.record(claims=[], tables=tables([(subj[k0][0], subj[k0][1], "0x1", basis, "")], []))
+        self.record(claims=[], tables=tables([(subj[k0][0], subj[k0][1], "1", "0x1", basis, "")], []))
         rc, out = quiet(U.cmd_expand, "t_unit", self.plan_dir, self.repo)
         self.assertEqual(rc, 1)
         self.assertIn(f"candidate {k1}", out)
@@ -556,15 +565,17 @@ class UnitCheckAndCommit(Base):
             self.assertIn(f"candidate {k1}", self.check(stage)[1])
         # a group decided twice; a decision of no member; a key listed twice; a bad basis
         for name, dec, one, want in (
-                ("twice", [(subj[k0][0], subj[k0][1], "0x1", basis, ""), (subj[k0][0], subj[k0][1], "0x2", basis, "")],
+                ("twice", [(subj[k0][0], subj[k0][1], "1", "0x1", basis, ""), (subj[k0][0], subj[k0][1], "1", "0x2", basis, "")],
                  [(k1, "0x3", "")], "already decided"),
-                ("no member", [(subj[k0][0], subj[k0][1], "0x1", basis, ""), ("param:no_such_function#0", "0x1", "0x1", basis, "")],
+                ("no member", [(subj[k0][0], subj[k0][1], "1", "0x1", basis, ""), ("param:no_such_function#0", "0x1", "1", "0x1", basis, "")],
                  [(k1, "0x3", "")], "no required candidate"),
-                ("all single", [(subj[k0][0], subj[k0][1], "0x1", basis, "")], [(k0, "0x1", ""), (k1, "0x3", "")],
+                ("all single", [(subj[k0][0], subj[k0][1], "1", "0x1", basis, "")], [(k0, "0x1", ""), (k1, "0x3", "")],
                  "decides nothing"),
-                ("key twice", [(subj[k0][0], subj[k0][1], "0x1", basis, "")], [(k1, "0x3", ""), (k1, "0x4", "")],
+                ("key twice", [(subj[k0][0], subj[k0][1], "1", "0x1", basis, "")], [(k1, "0x3", ""), (k1, "0x4", "")],
                  "listed twice"),
-                ("basis", [(subj[k0][0], subj[k0][1], "0x1", "zz", "")], [(k1, "0x3", "")], "basis token")):
+                ("count", [(subj[k0][0], subj[k0][1], "2", "0x1", basis, "")], [(k1, "0x3", "")],
+                 "has 1 members, the decision was written for '2'"),
+                ("basis", [(subj[k0][0], subj[k0][1], "1", "0x1", "zz", "")], [(k1, "0x3", "")], "basis token")):
             with self.subTest(name):
                 self.record(claims=[], tables=tables(dec, one))
                 quiet(U.cmd_expand, "t_unit", self.plan_dir, self.repo)
@@ -859,6 +870,8 @@ class AssignReleases(Base):
         st = {k: (v["status"], v["destination"], v["released_by"]) for k, v in f.items()}
         self.assertEqual(st["K1"], ("assign", "b", "a"))
         self.assertEqual(st["K2"], ("proposal", "c", "a"))
+        typo = AR.final_destinations([Cl("data/a.md", 1, "K9", "-", "→ nosuchunit")], {"a", "b"})
+        self.assertEqual(typo["K9"]["status"], "unknown unit")       # not a proposal: it lacks 'new:'
         self.assertEqual(st["K3"][0], "no destination")
         self.assertEqual(st["K4"], ("assign", "d", "b"))            # released on: the chain's end
         self.assertEqual(st["K5"][0], "two destinations")
@@ -950,12 +963,25 @@ class DraftUnits(Base):
                 lo, hi = PL.split_addr(b["start"])[1], PL.split_addr(b["end"])[1] + 1
                 inside = [(max(a, lo), min(z, hi)) for a, z, _ in spans if a < hi and z > lo]
                 self.assertEqual(sum(z - a for a, z in inside), hi - lo, b["name"])
-        # every struct of the headers has a unit or was left out as empty
+        # every struct of the headers has a unit, with or without candidates; no empty unit is one
         seeds = {s for u in existing + drafted for s in u["seeds"]}
-        empty = {r["seeds"] for r in R.universe.read_tsv(TEST / "draft" / "empty.tsv")}
-        for n, ts in PL.GA.parse_src().types.types.items():
-            if ts[0].kind in ("struct", "union"):
-                self.assertTrue(f"struct:{n}" in seeds or f"struct:{n}" in empty, n)
+        empty = R.universe.read_tsv(TEST / "draft" / "empty.tsv")
+        self.assertFalse([r for r in empty if "struct:" in r["seeds"]])
+        structs = [n for n, ts in PL.GA.parse_src().types.types.items() if ts[0].kind in ("struct", "union")]
+        self.assertTrue(structs)
+        for n in structs:
+            self.assertIn(f"struct:{n}", seeds)
+        counts = {u["unit"]: u["counts"] for u in d["plan"]["units_all"]}
+        self.assertTrue(any(counts[n]["required"] == 0 for n in structs if n in counts))
+        # the keys a committed record released are covered by another unit (or a rest: unit)
+        rel = PL.released_pairs(dr.RECORDS)
+        self.assertTrue(rel)
+        found = {u["unit"]: {r["key"] for r in R.universe.read_tsv(TEST / "draft" / "plan" / "units" / u["unit"] / "records.tsv")}
+                 for u in existing + drafted}
+        files = PL.function_files()
+        for unit, k in rel:
+            if k not in self.res.claims and self.recs[k]["_func"] in files:
+                self.assertTrue(any(k in ks for n, ks in found.items() if (n, k) not in rel), k)
         # the param rule, from imm.tsv: a callee's candidates decide the shape of its unit
         todo = {k for k, r in self.recs.items() if r["class"] in dr.VOCAB_CLASSES and k not in self.res.claims}
         per = collections.defaultdict(set)
@@ -1083,6 +1109,14 @@ class DesignWorkflowDry(unittest.TestCase):
         last_base = max(i for i, m in enumerate(ms) if m["unit"] in ("u3", "u5"))
         self.assertTrue(all(m["unit"] in ("u3", "u5") for m in ms[:last_base + 1]), ms)
         self.assertEqual({m["role"] for m in ms}, {"design", "review", "apply"})
+        # limit takes the base units first, whatever their place in the list
+        r = run_wf("design.wf.js", data, {"plan": "x", "limit": 2, "dry": {}})["r"]
+        self.assertEqual(sorted(x["unit"] for x in r["results"]), ["u3", "u5"])
+        # a base unit that is not committed holds the other units of the batch back
+        r = run_wf("design.wf.js", data, {"plan": "x", "dry": {"blocked": ["u3"]}})["r"]
+        self.assertEqual([x["unit"] for x in r["results"]], ["u5"])
+        self.assertEqual([x["unit"] for x in r["failed"]], ["u3"])
+        self.assertEqual(sorted(r["not_finished"]), ["u1", "u2", "u4", "u6"])
         # only: exactly the named units
         r = run_wf("design.wf.js", self.data(6), {"plan": "x", "only": ["u4", "u2"], "dry": {}})["r"]
         self.assertEqual(sorted(x["unit"] for x in r["results"]), ["u2", "u4"])

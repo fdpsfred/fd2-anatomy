@@ -28,7 +28,8 @@
 //              defined again when the list ends)
 //   signature  func count ret params[{index,type}]
 //              the listed parameters and return get the type; the size of each must stay, and the
-//              calling convention and every storage must come out unchanged
+//              calling convention and every storage must come out unchanged; a function Ghidra
+//              does not have is a failure
 //   fail       when (trial | apply | always)       fails in that mode (tests of the rollback)
 // Addresses are 8 hex digits (default space) or <space>::<8 hex digits>. Types are descriptors of
 // the grammar of tools/ghidra_align/AlignFacts.java without typedefs; a src/ integer annotated
@@ -38,7 +39,9 @@
 //   change <op index> <op> <detail>      a change made (trial: that would be made)
 //   problem <op index> <op> <message>    an operation that failed (trial: all of them; apply: the
 //                                        first, after which everything is rolled back)
-//   note <op index> <op> <message>
+//   note <op index> <op> <message>       something the applier has to know: a member or enum
+//                                        constant comment that went away with its name (the text
+//                                        is given, to be put back by hand), bytes left undefined
 //   result <mode> <committed | rolled-back> changes=<n> problems=<n>
 //@category FD2
 import com.google.gson.JsonArray;
@@ -369,6 +372,13 @@ public class GhidraApply extends GhidraScript {
 		}
 		if (diffs.isEmpty()) return;
 		if (!isNew && e.getLength() != size) checkResize(e, size);
+		List<String> lost = new ArrayList<>();
+		for (String n : e.getNames()) {
+			String cm = e.getComment(n);
+			if (!want.containsKey(n) && cm != null && !cm.isBlank()) {
+				lost.add("enum " + e.getPathName() + " constant " + n + " is gone and its comment with it: " + cm);
+			}
+		}
 		EnumDataType tmp = new EnumDataType(e.getCategoryPath(), e.getName(), size, dtm);
 		for (Map.Entry<String, Long> m : want.entrySet()) {
 			tmp.add(m.getKey(), m.getValue(), e.contains(m.getKey()) ? e.getComment(m.getKey()) : null);
@@ -379,6 +389,7 @@ public class GhidraApply extends GhidraScript {
 		}
 		Collections.sort(diffs);
 		change("enum " + e.getPathName() + ": " + String.join(", ", diffs));
+		for (String l : lost) note(l);
 	}
 
 	private void fillComposite(JsonObject op, Composite c) throws Exception {
@@ -427,6 +438,7 @@ public class GhidraApply extends GhidraScript {
 		Composite tmp = isStruct ? new StructureDataType(c.getCategoryPath(), c.getName(), size, dtm)
 			: new UnionDataType(c.getCategoryPath(), c.getName(), dtm);
 		tmp.setDescription(c.getDescription());
+		Set<Integer> commentKept = new HashSet<>();
 		for (int i = 0; i < fields.size(); i++) {
 			JsonObject f = fields.get(i).getAsJsonObject();
 			int len = f.get("size").getAsInt();
@@ -439,6 +451,7 @@ public class GhidraApply extends GhidraScript {
 			}
 			DataTypeComponent old = byKey.get(isStruct ? f.get("offset").getAsInt() : i);
 			String comment = old != null && name.equals(old.getFieldName()) ? old.getComment() : null;
+			if (comment != null) commentKept.add(isStruct ? old.getOffset() : old.getOrdinal());
 			if (isStruct) ((Structure) tmp).replaceAtOffset(f.get("offset").getAsInt(), dt, len, name, comment);
 			else tmp.add(dt, len, name, comment);
 		}
@@ -454,6 +467,15 @@ public class GhidraApply extends GhidraScript {
 		}
 		if (!ok) throw new Refused(c.getPathName() + " did not take the layout of src/");
 		change((isStruct ? "struct " : "union ") + c.getPathName() + ": " + String.join("; ", diffs));
+		// a comment stays only with a member of the same name at the same place; the others are told
+		for (DataTypeComponent dc : defined) {
+			String cm = dc.getComment();
+			int key = isStruct ? dc.getOffset() : dc.getOrdinal();
+			if (cm == null || cm.isBlank() || commentKept.contains(key)) continue;
+			note((isStruct ? "struct " : "union ") + c.getPathName() + " "
+				+ (isStruct ? "+0x" + Integer.toHexString(dc.getOffset()) : "#" + dc.getOrdinal()) + " "
+				+ dc.getFieldName() + ": the member's comment was dropped with its name: " + cm);
+		}
 	}
 
 	// ---- descriptors
@@ -761,10 +783,7 @@ public class GhidraApply extends GhidraScript {
 	private void signature(JsonObject op) throws Exception {
 		String name = str(op, "func");
 		List<Function> fs = listing.getGlobalFunctions(name);
-		if (fs.isEmpty()) {
-			note("Ghidra has no function " + name + " (a src/ definition without a Ghidra function)");
-			return;
-		}
+		if (fs.isEmpty()) throw new Refused("Ghidra has no function " + name + ": its enum types are not applied");
 		if (fs.size() > 1) throw new Refused("Ghidra has " + fs.size() + " functions named " + name);
 		Function f = fs.get(0);
 		int count = op.get("count").getAsInt();

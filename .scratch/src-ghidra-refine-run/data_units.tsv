@@ -163,3 +163,4 @@ rest_ui_menu_status	rest:ui_menu/status.c		src/ui_menu/status.c 的函式中沒�
 rest_util_dpmi	rest:util/dpmi.c		src/util/dpmi.c 的函式中沒有其他單位列為候選的紀錄；必要候選 11 筆、未歸宿的 Ghidra 項目 0 個
 rest_util_misc	rest:util/misc.c		src/util/misc.c 的函式中沒有其他單位列為候選的紀錄；必要候選 2 筆、未歸宿的 Ghidra 項目 0 個
 rest_util_pathfnd	rest:util/pathfnd.c		src/util/pathfnd.c 的函式中沒有其他單位列為候選的紀錄；必要候選 29 筆、未歸宿的 Ghidra 項目 0 個
+glyph_blit_state	struct:glyph_blit_state		struct glyph_blit_state（src/include/gfx.h）；沒有候選紀錄，要設計的是版面與欄位名：匈牙利式欄位改成小寫底線（第 26 張交接）

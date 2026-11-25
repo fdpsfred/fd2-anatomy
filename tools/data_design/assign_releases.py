@@ -12,9 +12,9 @@ the judges wrote; it assigns nothing by itself:
 - a key released on to another unit by its destination follows the chain to the last destination;
 - '→ new:<name>' counts as '→ <name>' once the orchestrator has added <name> to UNITS.tsv; until
   then it is a proposal (proposals.tsv: name, the count and the keys);
-- a release without a destination (a record older than the rule), a key whose releases end at two
-  different units or in a circle, and a key already in the list of a unit that did not release it
-  are reported and left alone.
+- a release without a destination (a record older than the rule), one naming a unit that is not
+  in the list without 'new:', a key whose releases end at two different units or in a circle, and
+  a key already in the list of a unit that did not release it are reported and left alone.
 
 Without --write nothing is changed. With --write the missing entries are appended to the key lists
 (columns key from note; from is the releasing record), and an entry of a unit that released the key
@@ -23,7 +23,9 @@ on is moved. Written into the emptied DIR (default workspace/data_design/release
   assign.tsv     key released_by destination status note
   proposals.tsv  name count keys
 
-Exit 1 while any release has no assigned destination (a proposal, a missing destination, a conflict).
+Exit 1 while any release is not in the key list of its destination: a proposal, a missing or
+unknown destination, a conflict, and, without --write, every entry still to add. A malformed
+'## 紀錄對應' table stops the script.
 """
 from __future__ import annotations
 
@@ -58,7 +60,9 @@ def final_destinations(claims: list, units: set[str]) -> dict[str, dict]:
     for c in claims:
         if c.src == dr.RELEASE:
             d = DEC.destination(c.note)
-            per[c.key][unit_of(c.file)] = (d[1] if d else None, c.note)
+            # 'new:' stays in the name until the unit is in the list: '→ <unit>' of no unit is a mistake
+            per[c.key][unit_of(c.file)] = (None if d is None else d[1] if not d[0] or d[1] in units else "new:" + d[1],
+                                           c.note)
     out = {}
     for k, rel in per.items():
         missing = sorted(u for u, (d, _) in rel.items() if d is None)
@@ -75,7 +79,8 @@ def final_destinations(claims: list, units: set[str]) -> dict[str, dict]:
                       "released_by": ",".join(u for _, u in ends), "note": ""}
         else:
             d, by = ends[0]
-            out[k] = {"status": "assign" if d in units else "proposal", "destination": d, "released_by": by,
+            status = "assign" if d in units else "proposal" if d.startswith("new:") else "unknown unit"
+            out[k] = {"status": status, "destination": d[4:] if status == "proposal" else d, "released_by": by,
                       "note": rel[by][1], "_releasers": set(rel)}
     return out
 
@@ -95,7 +100,10 @@ def assign(units_file: Path, out: Path, write: bool, repo: Path = U.REPO) -> dic
     units = {u["unit"] for u in PL.read_units(units_file)}
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
-    claims = dr.read_claims(U.records_copy("_releases", out, repo), [])
+    bad: list[str] = []
+    claims = dr.read_claims(U.records_copy("_releases", out, repo), bad)
+    if bad:
+        raise SystemExit("malformed '## 紀錄對應' tables (their releases cannot be read):\n" + "\n".join(bad))
     final = final_destinations(claims, units)
     keys_dir = units_file.parent / PL.KEYS_DIR
     lists = read_lists(keys_dir)

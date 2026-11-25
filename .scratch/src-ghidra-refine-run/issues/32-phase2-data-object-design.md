@@ -147,4 +147,5 @@ Blocked by: 31
   - Ghidra 套用腳本對三個已 commit 單位是空操作，表示當初手改的結果與依 header 機械算出的相同。開發中的一次測試錯誤曾讓腳本真的刪掉兩筆引用（0x1D7B7、0x1D7B8 → 0x52024），已以 `Program.undo()` 復原並確認快照、指紋與未修改旗標都回到原狀；之後除了回滾測試，所有測試都只試跑。
   - 轉錄乾跑對三個已 commit 單位零缺漏（轉錄 1243 筆、退回 104 筆），已接進 `unit.py check` 的 final 檢查。留給第 33 張的事項寫在該票 Comments。
 - 還沒做（都要執行設計 workflow）：`runtime_char` 退回的 104 筆改寫成 `→ <單位>` 並以重看流程 commit、第 8 節的試批與量測、全量的推算。
+- 工具 review（Standards 與 Spec 兩軸，對 `477b4693`）後的修正：`ghidra_apply.py` 加 `--hand-done`（手動項目列在「### 手動」後略過、其餘照常套用）、找不到函式算失敗、真正套用與試跑不同時 exit 3；決定表加「筆數」欄（一組的成員數之後有變動時，決定要由判斷者重看）；已 commit 單位退回的 key 不再算被該單位涵蓋（落到 `rest:` 單位或列為未涵蓋，直到 key 清單把它指派出去）；沒有候選的 struct 仍成為單位，單位清單補上 `glyph_blit_state`，共 165 個（`drop_record` 已在 `runtime_char` 的紀錄中設計，不另立單位）；基礎詞彙單位沒有 commit 時同一批的其餘單位不開始；`assign_releases.py` 不再略過格式錯的表格，去處不是清單中的單位又沒寫 `new:` 時回報。保留的已知限制：`unit.py expand` 寫回紀錄檔、`assign_releases.py --write` 寫 key 清單，是第 3、4 節明定的做法，屬於「腳本輸出寫 workspace/」的例外；決定表不是強制的（手寫逐筆的 `## 紀錄對應` 仍然有效）；workflow 的 token 量測是整個 session 的累計值，平行時分不到單位，試批要精確數字時一次跑一個。
 
