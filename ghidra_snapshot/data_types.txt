@@ -139,14 +139,7 @@ struct /IMG_LE_DATA | size=0x464d2 | align=0x1 | packing=disabled
     +0x44000 | 0x1000 | /byte[4096] | page_69
     +0x45000 | 0x1000 | /byte[4096] | page_70
     +0x46000 | 0x4d2  | /byte[1234] | page_71
-struct /chapter_intro_metadata_entry | size=0x1f | align=0x1 | packing=disabled
-    +0x000 | 0x1    | /byte | bCategory
-    +0x001 | 0x1    | /byte | bHotkey_state
-    +0x002 | 0x1    | /byte | bHotkey_scancode
-    +0x003 | 0xc    | /byte[12] | bWeapons
-    +0x00f | 0x8    | /byte[8] | bItems
-    +0x017 | 0x8    | /byte[8] | bMystery
-struct /char_base_entry | size=0x18 | align=0x1 | packing=disabled
+struct /character_base | size=0x18 | align=0x1 | packing=disabled
     +0x000 | 0x1    | /byte | bRA
     +0x001 | 0x1    | /byte | bCL
     +0x002 | 0x1    | /byte | bLV
@@ -158,7 +151,7 @@ struct /char_base_entry | size=0x18 | align=0x1 | packing=disabled
     +0x012 | 0x2    | /ushort | wAP
     +0x014 | 0x2    | /ushort | wDP
     +0x016 | 0x2    | /ushort | wDX
-struct /char_growth_entry | size=0xb | align=0x1 | packing=disabled
+struct /character_growth | size=0xb | align=0x1 | packing=disabled
     +0x000 | 0x1    | /byte | bAP_min
     +0x001 | 0x1    | /byte | bAP_max
     +0x002 | 0x1    | /byte | bDP_min
@@ -179,7 +172,7 @@ struct /crt_xi_init_entry | size=0x6 | align=0x1 | packing=disabled
     +0x000 | 0x1    | /byte | bDone_flag
     +0x001 | 0x1    | /byte | bPriority
     +0x002 | 0x4    | /void * | pInit_fnptr
-struct /enemy_entry | size=0xa | align=0x1 | packing=disabled
+struct /enemy_data | size=0xa | align=0x1 | packing=disabled
     +0x000 | 0x1    | /byte | bRA
     +0x001 | 0x1    | /byte | bCL
     +0x002 | 0x2    | /ushort | wHP
@@ -312,10 +305,50 @@ enum /fd2/common/team | size=0x1
     TEAM_ENEMY = 0x0
     TEAM_NPC = 0x1
     TEAM_PLAYER = 0x2
+enum /fd2/gfx/palette_cycle | size=0x1
+    PALETTE_CYCLE_FRAME_COUNT = 0x10
 enum /fd2/gfx/screen_geometry | size=0x2
     SCREEN_HEIGHT = 0xc8
     SCREEN_PITCH = 0x140
     SCREEN_WIDTH = 0x140
+struct /fd2/gfx/sprite_scaler_loop_state | size=0x6 | align=0x1 | packing=disabled
+    +0x000 | 0x4    | /uint | dst_stride
+    +0x004 | 0x2    | /ushort | rows_remaining
+struct /fd2/table/chapter_intro_metadata_entry | size=0x1f | align=0x1 | packing=disabled
+    +0x000 | 0x1    | /byte | category
+    +0x001 | 0x1    | /byte | hotkey_cursor
+    +0x002 | 0x1    | /byte | hotkey_scancode
+    +0x003 | 0xc    | /byte[12] | weapon_shop_items
+    +0x00f | 0x8    | /byte[8] | item_shop_items
+    +0x017 | 0x8    | /byte[8] | mystery_shop_items
+struct /fd2/table/class_promotion_data_entry | size=0x2 | align=0x1 | packing=disabled
+    +0x000 | 0x1    | /uchar | job_id
+    +0x001 | 0x1    | /uchar | mv_bonus
+struct /fd2/table/job_allowed_items_entry | size=0x7 | align=0x1 | packing=disabled
+    +0x000 | 0x6    | /uchar[6] | item_types
+    +0x006 | 0x1    | /uchar | reserved_06
+struct /fd2/table/spell_learning_entry | size=0xc | align=0x1 | packing=disabled
+    +0x000 | 0xc    | /fd2/table/spell_learning_pair[6] | pairs
+struct /fd2/table/spell_learning_pair | size=0x2 | align=0x1 | packing=disabled
+    +0x000 | 0x1    | /uchar | level
+    +0x001 | 0x1    | /uchar | spell_id
+enum /fd2/table/table_record_dim | size=0x1
+    CHAPTER_SHOP_ITEM_SLOTS = 0x8
+    CHAPTER_SHOP_WEAPON_SLOTS = 0xc
+    JOB_ALLOWED_ITEM_TYPE_SLOTS = 0x6
+    SPELL_LEARNING_PAIR_COUNT = 0x6
+enum /fd2/util/pathfind_mode | size=0x1
+    PATHFIND_MODE_LOCATE = 0x2
+    PATHFIND_MODE_PATH = 0x0
+    PATHFIND_MODE_PATH_TIEBREAK = 0x1
+enum /fd2/util/pathfind_result | size=0x1
+    PATHFIND_UNREACHABLE = 0xff
+struct /fd2/util/pathfind_step_frame | size=0x8 | align=0x1 | packing=disabled
+    +0x000 | 0x1    | /uchar | x
+    +0x001 | 0x1    | /uchar | y
+    +0x002 | 0x1    | /uchar | remaining_steps
+    +0x003 | 0x1    | /fd2/common/facing | direction
+    +0x004 | 0x4    | /uchar * | tile_mark_ptr
 enum /flags | size=0x1
     ADDITIVE = 0x4
     ADDITIVE_32 = 0x20
@@ -335,7 +368,7 @@ struct /glyph_blit_state | size=0x11 | align=0x1 | packing=disabled
     +0x005 | 0x4    | /byte * | pDst_buf
     +0x009 | 0x4    | /byte * | pFont_data
     +0x00d | 0x4    | /int | nGlyph_idx
-struct /item_entry | size=0x17 | align=0x1 | packing=disabled
+struct /item_effect | size=0x17 | align=0x1 | packing=disabled
     +0x000 | 0x1    | /byte | bUnknown_00
     +0x001 | 0x1    | /byte | bTY
     +0x002 | 0x2    | /ushort | wAP
@@ -385,11 +418,6 @@ struct /spell_effect | size=0x7 | align=0x1 | packing=disabled
     +0x004 | 0x1    | /byte | bRN
     +0x005 | 0x1    | /byte | bMP
     +0x006 | 0x1    | /byte | bWH
-struct /spell_learn_pair | size=0x2 | align=0x1 | packing=disabled
-    +0x000 | 0x1    | /byte | bLv
-    +0x001 | 0x1    | /byte | bSpell_id
-struct /spell_learning_entry | size=0xc | align=0x1 | packing=disabled
-    +0x000 | 0xc    | /spell_learn_pair[6] | pPairs
 enum /src_type | size=0x1
     FIX_BYTE = 0x0
     FIX_OFFSET16 = 0x5

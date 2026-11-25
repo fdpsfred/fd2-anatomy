@@ -23,18 +23,18 @@ uint8 fd2_pathfind_count_unique_directions(void)
     uint8 remain;
     uint8 unique_count;
     uint8 prev_dir;
-    uint8 *stack_ptr;
+    pathfind_step_frame *stack_ptr;
 
-    stack_ptr = data_fd2_battle_pathfind_step_stack;
+    stack_ptr = (pathfind_step_frame *)data_fd2_battle_pathfind_step_stack;
     unique_count = 0;
     prev_dir = 0xFF;
     remain = data_fd2_battle_pathfind_current_depth;
     do {
-        if (stack_ptr[3] != prev_dir) {
+        if (stack_ptr->direction != prev_dir) {
             unique_count++;
-            prev_dir = stack_ptr[3];
+            prev_dir = stack_ptr->direction;
         }
-        stack_ptr += 8;
+        stack_ptr += 1;
         remain--;
     } while (remain != 0);
     return unique_count << 2;
@@ -172,9 +172,9 @@ int fd2_flood_fill_neighbor_step(uint8 remaining_cost, uint8 *btm_attr_ptr,
     /* low 10 bits of the attribute word, *4, select the primary-table entry;
      * its +1 byte is the index into the secondary cost table (ESI base). */
     attr_word = *(uint16 *)(btm_attr_ptr - 3);
-    cost_idx = *(uint8 *)(data_fd2_battle_pathfind_tile_cost_table_ptr
+    cost_idx = *(uint8 *)((uint32)data_fd2_battle_pathfind_tile_cost_table_ptr
         + (uint16)((attr_word & 0x3FF) << 2) + 1);
-    tile_cost = *(uint8 *)(data_fd2_battle_pathfind_move_cost_table_ptr
+    tile_cost = *(uint8 *)((uint32)data_fd2_battle_pathfind_move_cost_table_ptr
         + (uint32)cost_idx);
 
     new_cost = (uint8)(remaining_cost - tile_cost);
@@ -245,7 +245,7 @@ void fd2_pathfind_recursive_with_direction(uint8 x, uint8 y, uint8 cost,
 {
     uint32 stride;
     uint8 new_cost;
-    uint8 *frame;
+    pathfind_step_frame *frame;
 
     /* Row stride in bytes = map_width tiles * 4 bytes/tile (EBP in the binary,
      * set once by the orchestrator). */
@@ -255,13 +255,13 @@ void fd2_pathfind_recursive_with_direction(uint8 x, uint8 y, uint8 cost,
      * current depth, then advance the depth marker (binary: write 8 bytes at
      * EDI then INC [0x60077]). The direction byte starts at 3 (right) and is
      * rewritten before each subsequent branch; the helpers read it back. */
-    frame = &data_fd2_battle_pathfind_step_stack[
-        (uint32)data_fd2_battle_pathfind_current_depth * 8];
-    frame[0] = x;
-    frame[1] = y;
-    frame[2] = cost;
-    frame[3] = 3;                  /* dir = right */
-    *(uint32 *)(frame + 4) = (uint32)btm_ptr;
+    frame = (pathfind_step_frame *)&data_fd2_battle_pathfind_step_stack[
+        (uint32)data_fd2_battle_pathfind_current_depth * sizeof(pathfind_step_frame)];
+    frame->x = x;
+    frame->y = y;
+    frame->remaining_steps = cost;
+    frame->direction = FACING_RIGHT;
+    frame->tile_mark_ptr = btm_ptr;
     data_fd2_battle_pathfind_current_depth++;
 
     /* right: dir=3 (already set), (x+1) < map_width (unsigned) */
@@ -275,7 +275,7 @@ void fd2_pathfind_recursive_with_direction(uint8 x, uint8 y, uint8 cost,
     }
 
     /* left: dir=1, x != 0 */
-    frame[3] = 1;
+    frame->direction = FACING_LEFT;
     if (x != 0) {
         new_cost = 0;
         if (fd2_pathfind_neighbor_step_with_tiebreak((uint8)(x - 1), y, cost,
@@ -286,7 +286,7 @@ void fd2_pathfind_recursive_with_direction(uint8 x, uint8 y, uint8 cost,
     }
 
     /* down: dir=0, (y+1) < map_height (unsigned) */
-    frame[3] = 0;
+    frame->direction = FACING_DOWN;
     if ((uint8)(y + 1) < data_fd2_battle_pathfind_map_height) {
         new_cost = 0;
         if (fd2_pathfind_neighbor_step_with_tiebreak(x, (uint8)(y + 1), cost,
@@ -297,7 +297,7 @@ void fd2_pathfind_recursive_with_direction(uint8 x, uint8 y, uint8 cost,
     }
 
     /* up: dir=2, y != 0 */
-    frame[3] = 2;
+    frame->direction = FACING_UP;
     if (y != 0) {
         new_cost = 0;
         if (fd2_pathfind_neighbor_step_with_tiebreak(x, (uint8)(y - 1), cost,
@@ -378,9 +378,9 @@ int fd2_pathfind_neighbor_step_with_tiebreak(uint8 x, uint8 y, uint8 remaining_c
     /* low 10 bits of the attribute word, *4, select the primary-table entry; its
      * +1 byte is the index into the secondary cost table (ESI base). */
     attr_word = *(uint16 *)(btm_attr_ptr - 3);
-    cost_idx = *(uint8 *)(data_fd2_battle_pathfind_tile_cost_table_ptr
+    cost_idx = *(uint8 *)((uint32)data_fd2_battle_pathfind_tile_cost_table_ptr
         + (uint16)((attr_word & 0x3FF) << 2) + 1);
-    tile_cost = *(uint8 *)(data_fd2_battle_pathfind_move_cost_table_ptr
+    tile_cost = *(uint8 *)((uint32)data_fd2_battle_pathfind_move_cost_table_ptr
         + (uint32)cost_idx);
 
     /* tile too costly (binary SUB CL,cost -> carry / JC): skip, do not recurse. */
@@ -397,7 +397,7 @@ int fd2_pathfind_neighbor_step_with_tiebreak(uint8 x, uint8 y, uint8 remaining_c
         dir_code = fd2_pathfind_count_unique_directions();
     } else {
         /* tie: only mode 1 attempts the direction-weight tiebreak. */
-        if (data_fd2_battle_pathfind_mode_flags != 1) {
+        if (data_fd2_battle_pathfind_mode_flags != PATHFIND_MODE_PATH_TIEBREAK) {
             return 0;
         }
         dir_code = fd2_pathfind_count_unique_directions();
@@ -412,7 +412,7 @@ int fd2_pathfind_neighbor_step_with_tiebreak(uint8 x, uint8 y, uint8 remaining_c
      * attribute's high 2 bits). */
     *(btm_attr_ptr - 2) = (uint8)(dir_code | (*(btm_attr_ptr - 2) & 0x03));
 
-    if (data_fd2_battle_pathfind_mode_flags == 2) {
+    if (data_fd2_battle_pathfind_mode_flags == PATHFIND_MODE_LOCATE) {
         /* mode 2: write the residual marker, record the destination, recurse. */
         *btm_attr_ptr = new_cost;
         *new_cost_out = new_cost;
@@ -505,7 +505,7 @@ void fd2_pathfind_record_destination_xy(uint8 x, uint8 y, uint8 *btm_attr_ptr)
 void fd2_pathfind_check_destination_save_path(uint8 x, uint8 y)
 {
     uint8 *out_iter;
-    uint8 *stack_iter;
+    pathfind_step_frame *stack_iter;
     uint8  remain;
 
     if (x == data_fd2_battle_pathfind_dst_x
@@ -515,12 +515,12 @@ void fd2_pathfind_check_destination_save_path(uint8 x, uint8 y)
         data_fd2_battle_pathfind_best_path_length =
             data_fd2_battle_pathfind_current_depth;
         if (data_fd2_battle_pathfind_current_depth != 0) {
-            stack_iter = data_fd2_battle_pathfind_step_stack;
+            stack_iter = (pathfind_step_frame *)data_fd2_battle_pathfind_step_stack;
             out_iter = (uint8 *)data_fd2_battle_pathfind_path_output_buffer_ptr;
             remain = data_fd2_battle_pathfind_current_depth;
             do {
-                *out_iter = stack_iter[3];
-                stack_iter += 8;
+                *out_iter = stack_iter->direction;
+                stack_iter += 1;
                 out_iter += 1;
                 remain--;
             } while (remain != 0);
@@ -586,14 +586,14 @@ void fd2_init_movement_range_floodfill(uint32 ct, uint32 x, uint32 y,
 
     /* Spill the six arguments into the pathfind state globals (same order /
      * widths as the binary's MOV stores at 0x4E044..0x4E081). */
-    data_fd2_battle_pathfind_move_cost_table_ptr = ct;
+    data_fd2_battle_pathfind_move_cost_table_ptr = (const uint8 *)ct;
     data_fd2_battle_pathfind_floodfill_seed_x = (uint8)x;
     data_fd2_battle_pathfind_floodfill_seed_y = (uint8)y;
     data_fd2_battle_pathfind_floodfill_max_steps = (uint8)rng;
-    data_fd2_battle_pathfind_battle_tile_map_ptr = tm;
+    data_fd2_battle_pathfind_battle_tile_map_ptr = (uint8 *)tm;
     data_fd2_battle_pathfind_map_width = *(uint8 *)tm;
     data_fd2_battle_pathfind_map_height = *(uint8 *)(tm + 2);
-    data_fd2_battle_pathfind_tile_cost_table_ptr = af;
+    data_fd2_battle_pathfind_tile_cost_table_ptr = (uint8 *)af;
 
     /* Origin tile marker address inside the battle tile map (EBX in the
      * binary): ((map_width * seed_y) + seed_x) * 4 + 7, added to the map base. */
@@ -690,18 +690,18 @@ uint8 fd2_pathfind_to_destination(uint32 ct, uint32 sx, uint32 sy, uint32 ms,
      * (the binary's ESI) is written first, then the seed block, output buffer,
      * destination coords, mode, tile map, and primary cost table -- same order /
      * widths as the binary's MOV stores at 0x4E1AD..0x4E207. */
-    data_fd2_battle_pathfind_move_cost_table_ptr = ct;
+    data_fd2_battle_pathfind_move_cost_table_ptr = (const uint8 *)ct;
     data_fd2_battle_pathfind_floodfill_seed_x = (uint8)sx;
     data_fd2_battle_pathfind_floodfill_seed_y = (uint8)sy;
     data_fd2_battle_pathfind_floodfill_max_steps = (uint8)ms;
-    data_fd2_battle_pathfind_path_output_buffer_ptr = db;
+    data_fd2_battle_pathfind_path_output_buffer_ptr = (uint8 *)db;
     data_fd2_battle_pathfind_dst_x = (uint8)f1;
     data_fd2_battle_pathfind_dst_y = (uint8)f2;
     data_fd2_battle_pathfind_mode_flags = (uint8)md;
-    data_fd2_battle_pathfind_battle_tile_map_ptr = tm;
+    data_fd2_battle_pathfind_battle_tile_map_ptr = (uint8 *)tm;
     data_fd2_battle_pathfind_map_width = *(uint8 *)tm;
     data_fd2_battle_pathfind_map_height = *(uint8 *)(tm + 2);
-    data_fd2_battle_pathfind_tile_cost_table_ptr = af;
+    data_fd2_battle_pathfind_tile_cost_table_ptr = (uint8 *)af;
 
     /* Origin tile marker address inside the battle tile map (EBX in the
      * binary): ((map_width * seed_y) + seed_x) * 4 + 7, added to the map base. */
@@ -717,7 +717,7 @@ uint8 fd2_pathfind_to_destination(uint32 ct, uint32 sx, uint32 sy, uint32 ms,
     /* Reset the search bookkeeping: depth 0, best-path-length sentinel 0xFF
      * (so any first arrival wins). Binary: MOV [0x60077],0 / MOV [0x60078],0xFF. */
     data_fd2_battle_pathfind_current_depth = 0;
-    data_fd2_battle_pathfind_best_path_length = 0xFF;
+    data_fd2_battle_pathfind_best_path_length = PATHFIND_UNREACHABLE;
 
     /* Short-circuit: if the origin already is the destination, record path
      * length 0 (binary CALL 0x4E401 with DL=seed_x, DH=seed_y live). */
@@ -758,7 +758,7 @@ uint8 fd2_pathfind_to_destination(uint32 ct, uint32 sx, uint32 sy, uint32 ms,
  * Written (never read) by the game -> non-const runtime state. Zero at load
  * (BSS); set at runtime by both pathfind orchestrators before any reader runs.
  */
-uint32 data_fd2_battle_pathfind_tile_cost_table_ptr;
+uint8 *data_fd2_battle_pathfind_tile_cost_table_ptr;
 
 /*
  * battle tile map base pointer @ 0x60064.
@@ -769,7 +769,7 @@ uint32 data_fd2_battle_pathfind_tile_cost_table_ptr;
  * and map_height are read from [ptr+0] and [ptr+2]. Zero at load; set at
  * runtime by both pathfind orchestrators.
  */
-uint32 data_fd2_battle_pathfind_battle_tile_map_ptr;
+uint8 *data_fd2_battle_pathfind_battle_tile_map_ptr;
 
 /*
  * battle map width (tiles per row) @ 0x60068.
@@ -811,7 +811,7 @@ uint8 data_fd2_battle_pathfind_map_height;
  * tile_cost = *(uint8 *)(this_ptr + cost_idx). Stored 32-bit (used as an
  * address); zero at load, set at runtime by both pathfind orchestrators.
  */
-uint32 data_fd2_battle_pathfind_move_cost_table_ptr;
+const uint8 *data_fd2_battle_pathfind_move_cost_table_ptr;
 
 /*
  * flood-fill / pathfind origin tile X (source column) @ 0x6006E.
@@ -898,7 +898,7 @@ uint8 data_fd2_battle_pathfind_dst_y;
  * pointer, not a table. Zero at load; set at runtime by the path-aware
  * orchestrator.
  */
-uint32 data_fd2_battle_pathfind_path_output_buffer_ptr;
+uint8 *data_fd2_battle_pathfind_path_output_buffer_ptr;
 
 /*
  * pathfind best-known path length so far @ 0x60078.
@@ -936,7 +936,7 @@ uint8 data_fd2_battle_pathfind_best_path_length;
  * adjacent nonzero bytes belong to separate globals). Zero at load;
  * write-before-read (the orchestrator sets it before any reader runs).
  */
-uint8 data_fd2_battle_pathfind_mode_flags;
+uint8 data_fd2_battle_pathfind_mode_flags; /* enum pathfind_mode */
 
 /*
  * pathfind current recursion depth @ 0x60077.

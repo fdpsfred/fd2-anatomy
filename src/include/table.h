@@ -170,6 +170,87 @@ ASSERT_OFFSET(character_growth, mp_max,             9);
 ASSERT_OFFSET(character_growth, spell_learning_idx, 10);
 ASSERT_SIZE(character_growth, 11);
 
+/* Array lengths inside the table records below. */
+enum table_record_dim {
+    JOB_ALLOWED_ITEM_TYPE_SLOTS = 6,   /* item types one job may equip */
+    SPELL_LEARNING_PAIR_COUNT   = 6,   /* (level, spell) pairs of one spell_learning_entry */
+    CHAPTER_SHOP_WEAPON_SLOTS   = 12,  /* chapter_intro_metadata_entry.weapon_shop_items */
+    CHAPTER_SHOP_ITEM_SLOTS     = 8    /* item_shop_items and mystery_shop_items */
+};
+
+/* ========================================================================
+ * class_promotion_data_entry  (2 bytes)
+ *
+ * .object3 table @ 0x615FE, 36 entries, indexed by (promoted form_id - 0x20).
+ * ======================================================================== */
+typedef struct {
+    uint8  job_id;              /* +0  job after the promotion */
+    uint8  mv_bonus;            /* +1  movement added by the promotion (0 = none) */
+} class_promotion_data_entry;
+
+ASSERT_OFFSET(class_promotion_data_entry, job_id,   0);
+ASSERT_OFFSET(class_promotion_data_entry, mv_bonus, 1);
+ASSERT_SIZE(class_promotion_data_entry, 2);
+
+/* ========================================================================
+ * job_allowed_items_entry  (7 bytes)
+ *
+ * .object3 table @ 0x6188A, 29 entries, indexed by job id.
+ * ======================================================================== */
+typedef struct {
+    uint8  item_types[JOB_ALLOWED_ITEM_TYPE_SLOTS];  /* +0  item_effect type values the job may equip (0xFF = empty) */
+    uint8  reserved_06;         /* +6  0x01 in every row; no code reads it */
+} job_allowed_items_entry;
+
+ASSERT_OFFSET(job_allowed_items_entry, item_types,  0);
+ASSERT_OFFSET(job_allowed_items_entry, reserved_06, 6);
+ASSERT_SIZE(job_allowed_items_entry, 7);
+
+/* ========================================================================
+ * spell_learning_entry  (12 bytes) = 6 x spell_learning_pair (2 bytes)
+ *
+ * .object3 table @ 0x626B3, 20 entries, indexed by
+ * character_growth.spell_learning_idx.
+ * ======================================================================== */
+typedef struct {
+    uint8  level;               /* +0  level at which the spell is learned (0xFF = empty) */
+    uint8  spell_id;            /* +1  spell learned at that level */
+} spell_learning_pair;
+
+ASSERT_OFFSET(spell_learning_pair, level,    0);
+ASSERT_OFFSET(spell_learning_pair, spell_id, 1);
+ASSERT_SIZE(spell_learning_pair, 2);
+
+typedef struct {
+    spell_learning_pair pairs[SPELL_LEARNING_PAIR_COUNT];  /* +0 */
+} spell_learning_entry;
+
+ASSERT_OFFSET(spell_learning_entry, pairs, 0);
+ASSERT_SIZE(spell_learning_entry, 12);
+
+/* ========================================================================
+ * chapter_intro_metadata_entry  (31 bytes)
+ *
+ * .object3 table @ 0x6238D, 26 entries, indexed by (chapter id - 1): entry 0
+ * belongs to chapter id 1, the town before CH02.
+ * ======================================================================== */
+typedef struct {
+    uint8  category;            /* +0x00  town screen appearance variant (0..2) */
+    uint8  hotkey_cursor;       /* +0x01  menu cursor value at which the hidden-option hotkey works */
+    uint8  hotkey_scancode;     /* +0x02  scan code of the hidden-option hotkey */
+    uint8  weapon_shop_items[CHAPTER_SHOP_WEAPON_SLOTS];  /* +0x03  item ids, 0xFF ends the list */
+    uint8  item_shop_items[CHAPTER_SHOP_ITEM_SLOTS];      /* +0x0F  item ids, 0xFF ends the list */
+    uint8  mystery_shop_items[CHAPTER_SHOP_ITEM_SLOTS];   /* +0x17  item ids, 0xFF ends the list */
+} chapter_intro_metadata_entry;
+
+ASSERT_OFFSET(chapter_intro_metadata_entry, category,           0x00);
+ASSERT_OFFSET(chapter_intro_metadata_entry, hotkey_cursor,      0x01);
+ASSERT_OFFSET(chapter_intro_metadata_entry, hotkey_scancode,    0x02);
+ASSERT_OFFSET(chapter_intro_metadata_entry, weapon_shop_items,  0x03);
+ASSERT_OFFSET(chapter_intro_metadata_entry, item_shop_items,    0x0F);
+ASSERT_OFFSET(chapter_intro_metadata_entry, mystery_shop_items, 0x17);
+ASSERT_SIZE(chapter_intro_metadata_entry, 31);
+
 #pragma pack()
 
 /* Item type codes (item_effect.type) */
@@ -225,16 +306,16 @@ extern const enemy_data  data_fd2_battle_enemy_data_table[68];          /* 0x61A
 extern const character_base data_fd2_battle_character_base_table[32];   /* 0x61DA1 */
 extern const character_growth  data_fd2_battle_character_growth_table[68];    /* 0x620A1 */
 
-extern const uint8 data_fd2_battle_class_promotion_data_table[72];             /* 0x615FE  2B per entry */
+extern const class_promotion_data_entry data_fd2_battle_class_promotion_data_table[36];      /* 0x615FE */
 extern const uint8 data_fd2_battle_movement_cost_table[580];                   /* 0x61646  20B per job, 29 rows */
-extern const uint8 data_fd2_battle_job_allowed_items_table[29 * 7];            /* 0x6188A  7B per job, 29 rows (27 logical jobs + 2 reserved) */
+extern const job_allowed_items_entry data_fd2_battle_job_allowed_items_table[29];            /* 0x6188A  29 rows (27 logical jobs + 2 reserved) */
 
 extern const uint8 data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[84]; /* 0x619A9 */
 extern const uint8 *data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21[21]; /* 0x61955 */
 extern const uint8 *data_fd2_chapter_cutscene_event_script_ptr_table_106[106];   /* 0x627D8 */
 
-extern const uint8 data_fd2_chapter_intro_metadata_table[26 * 31];      /* 0x6238D  31B per ch */
-extern const uint8 data_fd2_battle_spell_learning_table[20 * 12];              /* 0x626B3  12B per entry */
+extern const chapter_intro_metadata_entry data_fd2_chapter_intro_metadata_table[26];         /* 0x6238D */
+extern const spell_learning_entry data_fd2_battle_spell_learning_table[20];                  /* 0x626B3 */
 extern const uint8 data_fd2_orphan_packed3_table[299];                   /* 0x60181  3B per entry (orphan) */
 
 /* ---- src/table/table.c ---- */

@@ -188,7 +188,7 @@ void fd2_update_palette_cycle_anim(void)
     }
 
     data_fd2_animation_palette_cycle_frame_idx++;
-    if (data_fd2_animation_palette_cycle_frame_idx == 0x10) {
+    if (data_fd2_animation_palette_cycle_frame_idx == PALETTE_CYCLE_FRAME_COUNT) {
         data_fd2_animation_palette_cycle_frame_idx = 0;
     }
 

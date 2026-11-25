@@ -82,8 +82,8 @@ uint8 *fd2_get_char_growth_entry(int idx)
  * ---------------------------------------------------------------- */
 uint8 *fd2_get_chapter_intro_metadata_entry(int chapter_id)
 {
-    return (uint8 *)(data_fd2_chapter_intro_metadata_table
-         + (chapter_id - 1) * 0x1F);
+    return (uint8 *)data_fd2_chapter_intro_metadata_table
+         + (chapter_id - 1) * 0x1F;
 }
 
 /* ----------------------------------------------------------------
@@ -94,7 +94,7 @@ uint8 *fd2_get_chapter_intro_metadata_entry(int chapter_id)
  * ---------------------------------------------------------------- */
 uint8 *fd2_get_spell_learning_entry(int idx)
 {
-    return (uint8 *)(data_fd2_battle_spell_learning_table + idx * 0xC);
+    return (uint8 *)data_fd2_battle_spell_learning_table + idx * 0xC;
 }
 
 /* ----------------------------------------------------------------
@@ -108,8 +108,8 @@ uint8 *fd2_get_spell_learning_entry(int idx)
  * ---------------------------------------------------------------- */
 uint8 *fd2_get_class_promotion_data_entry(int class_id)
 {
-    return (uint8 *)(data_fd2_battle_class_promotion_data_table
-         + (class_id - 0x20) * 2);
+    return (uint8 *)data_fd2_battle_class_promotion_data_table
+         + (class_id - 0x20) * 2;
 }
 
 /* ----------------------------------------------------------------
@@ -135,7 +135,7 @@ uint8 *fd2_get_attack_anim_pattern_for_weapon(int weapon_type)
  * ---------------------------------------------------------------- */
 uint8 *fd2_get_job_allowed_items_table_entry(int job_id)
 {
-    return (uint8 *)(data_fd2_battle_job_allowed_items_table + job_id * 7);
+    return (uint8 *)data_fd2_battle_job_allowed_items_table + job_id * 7;
 }
 
 /* ----------------------------------------------------------------

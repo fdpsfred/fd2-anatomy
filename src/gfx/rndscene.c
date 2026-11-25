@@ -1467,7 +1467,7 @@ void fd2_composite_battle_tile_map(uint32 dst_buf, uint32 dst_stride,
                 data_fd2_graphics_bg_animation_frame_idx);
             data_fd2_battle_bg_anim_last_advance_tick = (uint32)cur_tick;
             data_fd2_graphics_bg_animation_frame_idx += 1;
-            if (data_fd2_graphics_bg_animation_frame_idx == 0x10) {
+            if (data_fd2_graphics_bg_animation_frame_idx == sizeof(data_fd2_graphics_shimmer_offset_table_16b)) {
                 data_fd2_graphics_bg_animation_frame_idx = 0;
             }
         }

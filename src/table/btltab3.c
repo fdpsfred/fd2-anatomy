@@ -381,7 +381,7 @@ const item_effect data_fd2_battle_item_effect_table[215] = {
  * fd2_execute_class_promotion_with_dialog @ 0x31602,
  * fd2_render_promote_candidates_grid @ 0x31019.
  */
-const uint8 data_fd2_battle_class_promotion_data_table[72] = {
+const class_promotion_data_entry data_fd2_battle_class_promotion_data_table[36] = {
     /* idx  class  job   spell */
     0x09, 0x01,  /*  0  0x20  0x09 SwordMaster   1 */
     0x0A, 0x00,  /*  1  0x21  0x0A Paladin       - */
@@ -486,14 +486,14 @@ const uint8 data_fd2_battle_movement_cost_table[580] = {
  * trailing constant 0x01 row marker at offset 6 (not consumed by the
  * accessor). Item-type IDs are matched against the item_effect "type" field
  * (struct offset +1, the item-category byte that fd2_get_item_effect_entry
- * returns a pointer to) -- e.g. 01=sword, 04=bow, 06=staff, 15=rod, 16=book...
+ * returns a pointer to) -- e.g. 01=sword, 04=axe, 05=bow, 06=staff, 0x15=cloth, 0x16=leather armor...
  *
  * Element type and 7-byte stride are proven by the accessor
  * fd2_get_job_allowed_items_table_entry @ 0x4E53E, which returns
  * &table[job_id*7], and its consumer fd2_check_job_can_equip_item @ 0x1C1C3:
  * it loads the row pointer, then scans offsets 0..5 with a single-byte read
  * "*(char *)(allowed_types + type_iter)" comparing each against the item's
- * category byte (type_iter 0..5, loop bound "5 < type_iter"). Single reader,
+ * category byte (type_iter 0..5, six slots: CMP EAX,6 / JGE). Single reader,
  * no writers -> read-only const.
  *
  * job_id range is 0..0x1A (27 logical jobs, rows 0..26). The physical symbol
@@ -501,7 +501,7 @@ const uint8 data_fd2_battle_movement_cost_table[580] = {
  * data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21 begins; rows 27..28
  * are reserved/extra slots past the accessor range.
  */
-const uint8 data_fd2_battle_job_allowed_items_table[29 * 7] = {
+const job_allowed_items_entry data_fd2_battle_job_allowed_items_table[29] = {
     0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0x01,  /* job  0 */
     0x01,0x15,0x16,0xFF,0xFF,0xFF,0x01,  /* job  1 */
     0x04,0x15,0x16,0x17,0x18,0xFF,0x01,  /* job  2 */
@@ -898,7 +898,7 @@ const character_growth data_fd2_battle_character_growth_table[68] = {
  * (*(byte*)(base + i*2) = level, *(byte*)(base + i*2 + 1) = spell_id), so the
  * table is a flat uint8 array; columns alternate level / spell_id.
  */
-const uint8 data_fd2_battle_spell_learning_table[20 * 12] = {
+const spell_learning_entry data_fd2_battle_spell_learning_table[20] = {
     /* idx  lv0 sp0   lv1 sp1   lv2 sp2   lv3 sp3   lv4 sp4   lv5 sp5 */
     0x05,0x11, 0x09,0x01, 0x0f,0x1a, 0x15,0x02, 0x1a,0x1b, 0xff,0xff,  /*  0 */
     0x07,0x14, 0x0b,0x0e, 0x10,0x12, 0x18,0x16, 0x1e,0x17, 0xff,0xff,  /*  1 */

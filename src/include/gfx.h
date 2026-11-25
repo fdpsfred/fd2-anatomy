@@ -15,6 +15,12 @@ enum screen_geometry {
     SCREEN_PITCH  = SCREEN_WIDTH    /* row stride of the screen and of 320-wide buffers */
 };
 
+/* Palette-cycle animation of fd2_update_palette_cycle_anim: the frame index
+ * data_fd2_animation_palette_cycle_frame_idx wraps to 0 at this count. */
+enum palette_cycle {
+    PALETTE_CYCLE_FRAME_COUNT = 16
+};
+
 #pragma pack(1)
 
 /* glyph_blit_state @ 0x627A3 -- shared scratch render-state for the 1bpp glyph
@@ -39,6 +45,17 @@ ASSERT_OFFSET(glyph_blit_state, pDst_buf,       5);
 ASSERT_OFFSET(glyph_blit_state, pFont_data,     9);
 ASSERT_OFFSET(glyph_blit_state, nGlyph_idx,     13);
 ASSERT_SIZE(glyph_blit_state, 17);
+
+/* data_fd2_graphics_sprite_blit_scaler_loop_state @ 0x627BA -- loop state of
+ * fd2_blit_sprite_scaled_with_skip, kept in memory across output rows. */
+typedef struct {
+    uint32 dst_stride;      /* +0  bytes added to the destination per output row */
+    uint16 rows_remaining;  /* +4  output rows still to draw (counts down to 0) */
+} sprite_scaler_loop_state;
+
+ASSERT_OFFSET(sprite_scaler_loop_state, dst_stride,     0);
+ASSERT_OFFSET(sprite_scaler_loop_state, rows_remaining, 4);
+ASSERT_SIZE(sprite_scaler_loop_state, 6);
 
 #pragma pack()
 
@@ -69,14 +86,14 @@ extern glyph_blit_state data_fd2_graphics_glyph_blit_state;             /* 0x627
 extern uint16 data_fd2_graphics_sprite_mask_blit_width;                 /* 0x6017B */
 extern uint16 data_fd2_graphics_rle_blit_cur_width;                     /* 0x627B4 */
 extern uint16 data_fd2_graphics_rle_blit_remaining_rows;                /* 0x627B6 */
-extern uint8  data_fd2_graphics_sprite_blit_scaler_loop_state[6];       /* 0x627BA */
+extern sprite_scaler_loop_state data_fd2_graphics_sprite_blit_scaler_loop_state; /* 0x627BA */
 extern uint16 data_fd2_graphics_sprite_blit_src_width;                  /* 0x627C0 */
 extern uint16 data_fd2_graphics_sprite_blit_src_height;                 /* 0x627C2 */
 extern uint16 data_fd2_graphics_sprite_blit_scale_num;                  /* 0x627C4 */
 extern uint16 data_fd2_graphics_sprite_blit_scale_den;                  /* 0x627C6 */
 /* Per-row x displacement table for the background shimmer / heat-haze blit
  * (fd2_blit_buffer_with_per_row_offset); a smooth 0..4..0..1 up/down ramp
- * cycled by row. Two readers, no writers -> read-only const.
+ * cycled by row. One reader, no writers -> read-only const.
  * {2,3,3,4,4,4,3,3,2,1,1,0,0,0,1,1} */
 extern const uint8 data_fd2_graphics_shimmer_offset_table_16b[16];      /* 0x627C8 */
 extern const double data_fd2_graphics_circle_anim_div_10;               /* 0x501F0  const 10.0 */

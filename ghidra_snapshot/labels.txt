@@ -1660,11 +1660,6 @@
 00060000 | Label | USER_DEFINED | primary | data_fd2_animation_palette_cycle_last_tick
 00060002 | Label | USER_DEFINED | primary | data_fd2_animation_palette_cycle_frame_idx
 00060003 | Label | USER_DEFINED | primary | data_fd2_animation_palette_cycle_rgb_table
-00060004 | Label | USER_DEFINED | primary | palette_cycle_anim_step_b
-00060005 | Label | USER_DEFINED | primary | palette_cycle_anim_step_c
-00060006 | Label | USER_DEFINED | primary | palette_cycle_anim_step_d
-00060007 | Label | USER_DEFINED | primary | palette_cycle_anim_step_e
-00060008 | Label | USER_DEFINED | primary | palette_cycle_anim_step_f
 00060060 | Label | USER_DEFINED | primary | data_fd2_battle_pathfind_tile_cost_table_ptr
 00060064 | Label | USER_DEFINED | primary | data_fd2_battle_pathfind_battle_tile_map_ptr
 00060068 | Label | USER_DEFINED | primary | data_fd2_battle_pathfind_map_width
@@ -1679,14 +1674,10 @@
 00060077 | Label | USER_DEFINED | primary | data_fd2_battle_pathfind_current_depth
 00060078 | Label | USER_DEFINED | primary | data_fd2_battle_pathfind_best_path_length
 00060079 | Label | USER_DEFINED | primary | data_fd2_battle_pathfind_step_stack
-0006007c | Label | USER_DEFINED | primary | pathfind_unique_dir_state
-00060084 | Label | USER_DEFINED | primary | pathfind_dest_check_state
 0006017a | Label | USER_DEFINED | primary | data_fd2_battle_pathfind_mode_flags
 0006017b | Label | USER_DEFINED | primary | data_fd2_graphics_sprite_mask_blit_width
-0006017d | Label | USER_DEFINED | primary | data_orphan_6017d_303b_4b_prefix_plus_99x3byte_table_final_unreachable_unknown
 00060181 | Label | USER_DEFINED | primary | data_fd2_orphan_packed3_table
 000602ac | Label | USER_DEFINED | primary | data_fd2_battle_item_effect_table
-000615fd | Label | USER_DEFINED | primary | data_orphan_615fd_73b_leading_prefix_unknown
 000615fe | Label | USER_DEFINED | primary | data_fd2_battle_class_promotion_data_table
 00061646 | Label | USER_DEFINED | primary | data_fd2_battle_movement_cost_table
 0006188a | Label | USER_DEFINED | primary | data_fd2_battle_job_allowed_items_table

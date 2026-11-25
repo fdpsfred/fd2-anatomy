@@ -98,7 +98,7 @@ int fd2_check_job_can_equip_item(uint32 char_idx, uint32 item_id)
         (int)data_fd2_battle_runtime_char_array_ptr[char_idx].job_id);
     item_category = fd2_get_item_effect_entry(item_id)[0];
 
-    for (type_iter = 0; (int)type_iter < 6; type_iter++) {
+    for (type_iter = 0; (int)type_iter < (int)JOB_ALLOWED_ITEM_TYPE_SLOTS; type_iter++) {
         if (item_category == allowed_types[type_iter]) {
             return 1;
         }

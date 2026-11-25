@@ -1,5 +1,26 @@
-a17f8dc20d67ac7824bf82176a0a4f90f562c5fafe8326f862f8cbb7e1d8b03e
+3d259355120172613f6162a24bdcb58613c3f23ebf83338c5cfe5a9c1df2e9c1
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
+# ADVANCED 2026-11-25: data unit object3_00060000 (.object3 0x60000-0x6297F). New types:
+#   enum pathfind_mode / pathfind_result and struct pathfind_step_frame (src/include/util.h),
+#   enum palette_cycle and struct sprite_scaler_loop_state (src/include/gfx.h), enum
+#   table_record_dim and structs class_promotion_data_entry, job_allowed_items_entry,
+#   spell_learning_pair/entry, chapter_intro_metadata_entry (src/include/table.h). The four
+#   pathfind pointer globals become byte pointers, data_fd2_graphics_sprite_blit_scaler_loop_state
+#   becomes the struct, and four tables become arrays of their record struct with unchanged
+#   initialisers; keyed literals use the new constants. Every access keeps its address,
+#   width and signedness (the two cost-table reads in src/util/pathfnd.c cast the pointer
+#   globals to uint32 so the emitted address arithmetic stays the same). The new header
+#   identifiers moved 27 COMDEF/BSS globals within their own modules (gfx/blitspr.c,
+#   gfx/rndscene.c, life/main.c, ui_menu/menu.c, util/pathfnd.c). None has its address
+#   taken: of the 86 listed uses, 78 cast the pointer value held in
+#   data_fd2_field_map_tile_event_consumed_flags_ptr, data_fd2_tile_anim_table_base or
+#   data_fd2_cursor_highlight_sprite_sheet_ptr, 7 use
+#   data_fd2_battle_ai_post_action_consequence_idx or
+#   data_fd2_battle_tile_map_anim_frame_counter as the subscript of another table and 1
+#   reads data_fd2_battle_pathfind_current_depth by value, so every access stays within each global's own extent; tools/oob_index_audit
+#   finds 0 out-of-bounds subscripts. eqcheck PASS[RELOC]; FD2.EXE stays 336669 bytes;
+#   build_test 29/29.
+# Prior baseline: a17f8dc20d67ac7824bf82176a0a4f90f562c5fafe8326f862f8cbb7e1d8b03e
 # ADVANCED 2026-11-17: runtime_char (src/include/common.h) gets its final layout:
 #   sprite_state/inventory_slots/status_flags_block/combat_aux_block/ai_target_and_dx_block
 #   are split into named fields (sprite_slot, facing, walk_phase, inventory_slot[8],

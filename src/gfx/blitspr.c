@@ -15,7 +15,7 @@ glyph_blit_state data_fd2_graphics_glyph_blit_state;      /* 0x627A3 */
 uint16 data_fd2_graphics_sprite_mask_blit_width;          /* 0x6017B */
 uint16 data_fd2_graphics_rle_blit_cur_width;              /* 0x627B4 */
 uint16 data_fd2_graphics_rle_blit_remaining_rows;         /* 0x627B6 */
-uint8  data_fd2_graphics_sprite_blit_scaler_loop_state[6]; /* 0x627BA */
+sprite_scaler_loop_state data_fd2_graphics_sprite_blit_scaler_loop_state; /* 0x627BA */
 uint16 data_fd2_graphics_sprite_blit_src_width;           /* 0x627C0 */
 uint16 data_fd2_graphics_sprite_blit_src_height;          /* 0x627C2 */
 uint16 data_fd2_graphics_sprite_blit_scale_num;           /* 0x627C4 */
@@ -1342,7 +1342,7 @@ void fd2_blit_sprite_scaled_with_skip(uint32 sprite_hdr, uint32 dst_buf,
     uint16 col_acc;
     uint16 row_acc;
 
-    *(uint32 *)&data_fd2_graphics_sprite_blit_scaler_loop_state[0] = stride;
+    data_fd2_graphics_sprite_blit_scaler_loop_state.dst_stride = stride;
     data_fd2_graphics_sprite_blit_scale_num = (uint16)scale_num;
     data_fd2_graphics_sprite_blit_scale_den = (uint16)scale_den;
 
@@ -1354,7 +1354,7 @@ void fd2_blit_sprite_scaled_with_skip(uint32 sprite_hdr, uint32 dst_buf,
     /* row accumulator and the output-row down-counter are both seeded
      * from scale_den; they then evolve independently. */
     row_acc = (uint16)scale_den;
-    *(uint16 *)&data_fd2_graphics_sprite_blit_scaler_loop_state[4] =
+    data_fd2_graphics_sprite_blit_scaler_loop_state.rows_remaining =
         (uint16)scale_den;
 
     do {
@@ -1382,10 +1382,10 @@ void fd2_blit_sprite_scaled_with_skip(uint32 sprite_hdr, uint32 dst_buf,
             out_col_remain = out_col_remain - 1;
         } while (out_col_remain != 0);
 
-        dst_buf += *(uint32 *)&data_fd2_graphics_sprite_blit_scaler_loop_state[0];
-        *(uint16 *)&data_fd2_graphics_sprite_blit_scaler_loop_state[4] =
-            *(uint16 *)&data_fd2_graphics_sprite_blit_scaler_loop_state[4] - 1;
-    } while (*(uint16 *)&data_fd2_graphics_sprite_blit_scaler_loop_state[4] != 0);
+        dst_buf += data_fd2_graphics_sprite_blit_scaler_loop_state.dst_stride;
+        data_fd2_graphics_sprite_blit_scaler_loop_state.rows_remaining =
+            data_fd2_graphics_sprite_blit_scaler_loop_state.rows_remaining - 1;
+    } while (data_fd2_graphics_sprite_blit_scaler_loop_state.rows_remaining != 0);
 }
 
 /* ----------------------------------------------------------------
@@ -1444,7 +1444,7 @@ void fd2_blit_buffer_with_per_row_offset(uint32 src_buf, uint32 *dst_buf,
         }
         src_row_base += SCREEN_PITCH;
         offset_idx = offset_idx + 1;
-        if (offset_idx > 0xF) {
+        if (offset_idx > sizeof(data_fd2_graphics_shimmer_offset_table_16b) - 1) {
             offset_idx = 0;
         }
         dst_buf += 2;
