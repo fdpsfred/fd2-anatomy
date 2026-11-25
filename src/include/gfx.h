@@ -60,6 +60,15 @@ enum composite_area_geometry {
     COMPOSITE_AREA_SIZE  = COMPOSITE_AREA_PITCH * SCREEN_HEIGHT /* 0x1F400 = 128000 bytes (200 rows) */
 };
 
+/* Combat panel HP bar. fd2_render_combat_hp_bar_segments draws the bar as
+ * one-pixel-wide segments, one per column. A bar with n filled segments
+ * (n > 0) has its fill in columns 0..n and its right end in column
+ * HP_BAR_FULL_SEGMENTS; the callers scale current HP against maximum HP so
+ * that full HP gives n = HP_BAR_FULL_SEGMENTS. */
+enum hp_bar_geometry {
+    HP_BAR_FULL_SEGMENTS = 0x46 /* 70: filled segment count of a full bar, index of the bar's last column */
+};
+
 /* VGA DAC palette: 256 entries, each with 6-bit R, G and B components. */
 enum vga_dac {
     VGA_DAC_ENTRY_COUNT   = 0x100, /* palette entries (indices 0..0xFF) */

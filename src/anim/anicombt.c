@@ -915,7 +915,7 @@ int fd2_animate_combat_hit_with_hp_drain(uint32 attacker_idx, uint32 defender_id
             return surviving_HP;
         }
         hp_max = defender->hp_max;
-        bar_numerator = (uint32)defender->hp_current * 0x46;
+        bar_numerator = (uint32)defender->hp_current * HP_BAR_FULL_SEGMENTS;
         surviving_HP = fd2_execute_attack_damage_calculation((int)attacker_idx,
                                                              (int)defender_idx);
         fd2_animate_attack_hit_sequence(attacker_idx, defender_idx);

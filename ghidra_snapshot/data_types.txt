@@ -448,6 +448,8 @@ struct /fd2/gfx/glyph_blit_state | size=0x11 | align=0x1 | packing=disabled
     +0x005 | 0x4    | /byte * | dst_buf
     +0x009 | 0x4    | /byte * | font_data
     +0x00d | 0x4    | /uint | glyph_idx
+enum /fd2/gfx/hp_bar_geometry | size=0x1
+    HP_BAR_FULL_SEGMENTS = 0x46
 enum /fd2/gfx/palette_blend | size=0x1
     PALETTE_BLEND_FULL = 0x28
 enum /fd2/gfx/palette_cycle | size=0x1

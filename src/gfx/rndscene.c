@@ -887,7 +887,7 @@ void fd2_render_combatant_hp_bar_proportional(uint32 dst_buf, uint32 stride,
     }
 
     anchor = (int *)anchor_xy_ptr;
-    hp_scaled = (int32)pchar->hp_current * 0x45;
+    hp_scaled = (int32)pchar->hp_current * (HP_BAR_FULL_SEGMENTS - 1);
     segments = hp_scaled / (int32)pchar->hp_max + 1;
 
     bar_addr = (uint32)((anchor[1] + 6) * (int32)stride) + dst_buf +
