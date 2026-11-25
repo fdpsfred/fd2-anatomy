@@ -737,7 +737,7 @@ int fd2_item_command_menu_dispatch(uint32 char_idx)
             if (item_entry[0xd] == 0x17) {
                 rc = data_fd2_battle_runtime_char_array_ptr;
                 if (rc[char_idx].char_id != CHAR_SYLPHA
-                    || rc[char_idx].mp_max < 0x14) {
+                    || rc[char_idx].mp_max < (int)TELEPORT_STAFF_MIN_MP_MAX) {
                     target_result = -1;
                 }
                 if (target_result != -1) {

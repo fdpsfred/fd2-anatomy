@@ -79,6 +79,12 @@ ASSERT_OFFSET(spell_effect, mp_cost,     5);
 ASSERT_OFFSET(spell_effect, target_side, 6);
 ASSERT_SIZE(spell_effect, 7);
 
+/* Requirement that fd2_item_command_menu_dispatch checks before a
+ * USE_EFFECT_TELEPORT item (傳送法杖) is used. */
+enum teleport_staff_rule {
+    TELEPORT_STAFF_MIN_MP_MAX = 0x14 /* 20: the user's runtime_char.mp_max must be at least this; same value as the mp_cost of spell 0x17 (傳送術), which the use then deducts from mp_current */
+};
+
 /* ========================================================================
  * enemy_data  (10 bytes)
  *
