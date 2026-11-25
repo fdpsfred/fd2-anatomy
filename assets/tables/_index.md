@@ -45,7 +45,7 @@ intro 等大表在 `0x6xxxx`（`.object3`）。
 | character_growth | 直接用 table.h 欄名 ap_min / ap_max / dp_min / dp_max / dx_min / dx_max / hp_min / hp_max / mp_min / mp_max / spell_learning_idx |
 | enemy_data | RA→race_id, CL→class_id, HP→hp, MP→mp, AP→ap, DP→dp, DX→dx, MV→mv, EX→exp_reward |
 | item_effect | TY→type, AP→ap, HT→ht, DP→dp, EV→ev, S1→special_type, S2→special_chance, R1→range_min, R2→range_max, K1→use_effect, K2→use_param_lo, K3→use_param_hi, K4→cast_range_flags, K5→target_side, K6→area, MM→price |
-| spell_effect | DA→damage, HT→hit_rate, DS→cast_range_flags, RN→area, MP→mp_cost, WH→target_side |
+| spell_effect | DA→damage, HT→hit_rate, DS→cast_range, RN→area, MP→mp_cost, WH→target_side |
 
 ## 檔案清單
 
