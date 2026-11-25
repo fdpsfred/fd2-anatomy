@@ -814,7 +814,7 @@ int fd2_count_active_chars_for_team_filter(uint32 team)
         pc = &data_fd2_battle_runtime_char_array_ptr[i];
         if (pc->team == team &&
             pc->form_id != UNIT_SWAMP_MONSTER &&
-            pc->race_id != 10) {
+            pc->race_id != RACE_DRAGON) {
             if (!fd2_check_char_is_dead((uint32)i)) {
                 count++;
             }

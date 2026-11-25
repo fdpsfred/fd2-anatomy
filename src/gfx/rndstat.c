@@ -847,7 +847,7 @@ void fd2_render_terrain_info_hud_panel(uint32 buf, uint32 stride)
     if (rc->form_id == UNIT_SWAMP_MONSTER) {
         return;
     }
-    if (rc->race_id == 10 && rc->team == TEAM_NPC) {
+    if (rc->race_id == RACE_DRAGON && rc->team == TEAM_NPC) {
         return;
     }
 

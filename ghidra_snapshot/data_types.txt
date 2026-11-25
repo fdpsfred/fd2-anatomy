@@ -139,18 +139,6 @@ struct /IMG_LE_DATA | size=0x464d2 | align=0x1 | packing=disabled
     +0x44000 | 0x1000 | /byte[4096] | page_69
     +0x45000 | 0x1000 | /byte[4096] | page_70
     +0x46000 | 0x4d2  | /byte[1234] | page_71
-struct /character_base | size=0x18 | align=0x1 | packing=disabled
-    +0x000 | 0x1    | /byte | bRA
-    +0x001 | 0x1    | /byte | bCL
-    +0x002 | 0x1    | /byte | bLV
-    +0x003 | 0x2    | /ushort | wHP
-    +0x005 | 0x2    | /ushort | wMP
-    +0x007 | 0x1    | /byte | bMV
-    +0x008 | 0x4    | /byte[4] | pMG
-    +0x00c | 0x6    | /byte[6] | pIT
-    +0x012 | 0x2    | /ushort | wAP
-    +0x014 | 0x2    | /ushort | wDP
-    +0x016 | 0x2    | /ushort | wDX
 struct /character_growth | size=0xb | align=0x1 | packing=disabled
     +0x000 | 0x1    | /byte | bAP_min
     +0x001 | 0x1    | /byte | bAP_max
@@ -172,16 +160,6 @@ struct /crt_xi_init_entry | size=0x6 | align=0x1 | packing=disabled
     +0x000 | 0x1    | /byte | bDone_flag
     +0x001 | 0x1    | /byte | bPriority
     +0x002 | 0x4    | /void * | pInit_fnptr
-struct /enemy_data | size=0xa | align=0x1 | packing=disabled
-    +0x000 | 0x1    | /byte | bRA
-    +0x001 | 0x1    | /byte | bCL
-    +0x002 | 0x2    | /ushort | wHP
-    +0x004 | 0x1    | /byte | bMP
-    +0x005 | 0x1    | /byte | bAP
-    +0x006 | 0x1    | /byte | bDP
-    +0x007 | 0x1    | /byte | bDX
-    +0x008 | 0x1    | /byte | bMV
-    +0x009 | 0x1    | /byte | bEX
 enum /fd2/audio/bgm_track | size=0x4
     BGM_TRACK_BATTLE_PREP = 0xd
     BGM_TRACK_CHAPTER_INTRO = 0xa
@@ -404,6 +382,17 @@ enum /fd2/common/promotion_rule | size=0x1
     PROMOTED_FORM_BASE = 0x20
     PROMOTED_FORM_KEY_ITEM_BASE = 0x32
     PROMOTION_MIN_LEVEL = 0x14
+enum /fd2/common/race_id | size=0x1
+    RACE_DEMON = 0x5
+    RACE_DRAGON = 0xa
+    RACE_DRAGONKIN = 0x4
+    RACE_ELEMENTAL = 0x7
+    RACE_ELF = 0x2
+    RACE_HUMAN = 0x1
+    RACE_LEOPARDFOLK = 0x3
+    RACE_MACHINE = 0x6
+    RACE_ORC = 0x8
+    RACE_OTHER = 0x9
 struct /fd2/common/runtime_char | size=0x50 | align=0x1 | packing=disabled
     +0x000 | 0x1    | /uchar | pos_x | map tile x
     +0x001 | 0x1    | /uchar | pos_y | map tile y
@@ -417,7 +406,7 @@ struct /fd2/common/runtime_char | size=0x50 | align=0x1 | packing=disabled
     +0x009 | 0x1    | /uchar | reserved_09 | written 0 by the init functions, never read
     +0x00a | 0x10   | /fd2/common/inventory_slot[8] | inventory
     +0x01a | 0x5    | /uchar[5] | spells_known_bitmap
-    +0x01f | 0x1    | /uchar | race_id
+    +0x01f | 0x1    | /fd2/common/race_id | race_id
     +0x020 | 0x1    | /fd2/common/job_id | job_id
     +0x021 | 0x1    | /uchar | level
     +0x022 | 0x6    | /uchar[6] | status_turns | indexed by enum status_slot
@@ -519,9 +508,31 @@ struct /fd2/table/chapter_intro_metadata_entry | size=0x1f | align=0x1 | packing
     +0x003 | 0xc    | /byte[12] | weapon_shop_items
     +0x00f | 0x8    | /byte[8] | item_shop_items
     +0x017 | 0x8    | /byte[8] | mystery_shop_items
+struct /fd2/table/character_base | size=0x18 | align=0x1 | packing=disabled
+    +0x000 | 0x1    | /fd2/common/race_id | race_id
+    +0x001 | 0x1    | /byte | class_id
+    +0x002 | 0x1    | /byte | level
+    +0x003 | 0x2    | /ushort | hp
+    +0x005 | 0x2    | /ushort | mp
+    +0x007 | 0x1    | /byte | mv
+    +0x008 | 0x4    | /byte[4] | initial_spells
+    +0x00c | 0x6    | /byte[6] | initial_items
+    +0x012 | 0x2    | /ushort | ap
+    +0x014 | 0x2    | /ushort | dp
+    +0x016 | 0x2    | /ushort | dx
 struct /fd2/table/class_promotion_data_entry | size=0x2 | align=0x1 | packing=disabled
     +0x000 | 0x1    | /fd2/common/job_id | job_id
     +0x001 | 0x1    | /uchar | mv_bonus
+struct /fd2/table/enemy_data | size=0xa | align=0x1 | packing=disabled
+    +0x000 | 0x1    | /fd2/common/race_id | race_id
+    +0x001 | 0x1    | /byte | class_id
+    +0x002 | 0x2    | /ushort | hp
+    +0x004 | 0x1    | /byte | mp
+    +0x005 | 0x1    | /byte | ap
+    +0x006 | 0x1    | /byte | dp
+    +0x007 | 0x1    | /byte | dx
+    +0x008 | 0x1    | /byte | mv
+    +0x009 | 0x1    | /byte | exp_reward
 struct /fd2/table/job_allowed_items_entry | size=0x7 | align=0x1 | packing=disabled
     +0x000 | 0x6    | /uchar[6] | item_types
     +0x006 | 0x1    | /uchar | reserved_06

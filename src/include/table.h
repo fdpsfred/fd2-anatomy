@@ -92,7 +92,7 @@ enum teleport_staff_rule {
  * Layout from assets/tables/enemy_data.md.
  * ======================================================================== */
 typedef struct {
-    uint8  race_id;             /* +0 */
+    uint8  race_id;             /* +0 */ /* enum race_id */
     uint8  class_id;            /* +1 */
     uint16 hp;                  /* +2 */
     uint8  mp;                  /* +4 */
@@ -121,7 +121,7 @@ ASSERT_SIZE(enemy_data, 10);
  * Layout from assets/tables/character_base.md.
  * ======================================================================== */
 typedef struct {
-    uint8  race_id;             /* +0  */
+    uint8  race_id;             /* +0  */ /* enum race_id */
     uint8  class_id;            /* +1  */
     uint8  level;               /* +2  starting level */
     uint16 hp;                  /* +3  base HP */

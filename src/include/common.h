@@ -275,6 +275,21 @@ enum job_id_range {
     JOB_COUNT        = 27     /* number of job ids (0x00-0x1A) */
 };
 
+/* Race ids: the values of runtime_char.race_id, copied from
+ * character_base.race_id / enemy_data.race_id (race name page = race_id + 0x8C). */
+enum race_id {
+    RACE_HUMAN       = 0x01, /* 人類 */
+    RACE_ELF         = 0x02, /* 精靈 */
+    RACE_LEOPARDFOLK = 0x03, /* 豹人 */
+    RACE_DRAGONKIN   = 0x04, /* 龍人 */
+    RACE_DEMON       = 0x05, /* 魔族 */
+    RACE_MACHINE     = 0x06, /* 機械 */
+    RACE_ELEMENTAL   = 0x07, /* 元素 */
+    RACE_ORC         = 0x08, /* 獸人 */
+    RACE_OTHER       = 0x09, /* 其他 */
+    RACE_DRAGON      = 0x0A  /* 龍 */
+};
+
 #pragma pack(1)
 
 typedef struct {
@@ -308,7 +323,7 @@ typedef struct {
     uint8  reserved_09;         /* +0x09  written 0 by the init functions, never read */
     inventory_slot inventory[INVENTORY_SLOT_COUNT];  /* +0x0A */
     uint8  spells_known_bitmap[SPELLS_KNOWN_BITMAP_SIZE];  /* +0x1A */
-    uint8  race_id;             /* +0x1F */
+    uint8  race_id;             /* +0x1F */ /* enum race_id */
     uint8  job_id;              /* +0x20 */ /* enum job_id */
     uint8  level;               /* +0x21 */
     uint8  status_turns[STATUS_SLOT_COUNT];  /* +0x22  indexed by enum status_slot */

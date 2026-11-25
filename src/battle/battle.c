@@ -243,8 +243,8 @@ int fd2_check_char_status_immunity(uint32 char_idx)
     rc = &data_fd2_battle_runtime_char_array_ptr[char_idx];
     if (rc->form_id != CHAR_DAKSE
         && (rc->job_id == JOB_DRAGON_KNIGHT
-            || rc->race_id == 4
-            || rc->race_id == 5)) {
+            || rc->race_id == RACE_DRAGONKIN
+            || rc->race_id == RACE_DEMON)) {
         return 1;
     }
     return 0;

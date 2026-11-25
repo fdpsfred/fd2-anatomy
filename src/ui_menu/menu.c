@@ -224,7 +224,7 @@ int fd2_game_main_loop(void)
         data_fd2_battle_pending_xp_credit = 0;
         if ((data_fd2_battle_runtime_char_array_ptr[sel].form_id != UNIT_SWAMP_MONSTER)
             && (data_fd2_battle_runtime_char_array_ptr[sel].race_id
-                    != 10)) {
+                    != RACE_DRAGON)) {
             if ((data_fd2_battle_runtime_char_array_ptr[sel].team == TEAM_PLAYER)
                 && ((data_fd2_battle_runtime_char_array_ptr[sel].flags & CHARFLAG_ACTED)
                         == 0)
@@ -272,7 +272,7 @@ int fd2_game_main_loop(void)
         if ((sel != 0xffffffff)
             && (data_fd2_battle_runtime_char_array_ptr[sel].form_id != UNIT_SWAMP_MONSTER)
             && (data_fd2_battle_runtime_char_array_ptr[sel].race_id
-                    != 10)) {
+                    != RACE_DRAGON)) {
             fd2_open_char_status_screen(sel);
         }
         return 0;
