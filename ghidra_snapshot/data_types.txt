@@ -231,6 +231,7 @@ struct /fd2/common/drop_record | size=0x3 | align=0x1 | packing=disabled
     +0x000 | 0x1    | /fd2/common/drop_kind | kind
     +0x001 | 0x2    | /ushort | param | item_id, gold, event index or text page
 enum /fd2/common/facing | size=0x1
+    FACING_COUNT = 0x4
     FACING_DOWN = 0x0
     FACING_LEFT = 0x1
     FACING_RIGHT = 0x3

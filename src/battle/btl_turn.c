@@ -377,8 +377,8 @@ int fd2_collect_dead_char_drops(uint32 out_buffer)
         if ((pChar[5] & CHARFLAG_DEAD) == 0 &&
             pChar[0x31] == DROP_DIALOG &&
             *(uint16 *)(pChar + 0x40) == 0) {
-            memmove((void *)(out_buffer + drop_count * 3),
-                    pChar + offsetof(runtime_char, drop), 3);
+            memmove((void *)(out_buffer + drop_count * (int)sizeof(drop_record)),
+                    pChar + offsetof(runtime_char, drop), sizeof(drop_record));
             drop_count++;
         }
     }
@@ -404,8 +404,8 @@ int fd2_collect_pending_death_drops(uint32 out_buffer)
         if ((pChar[5] & CHARFLAG_DEAD) == 0 &&
             pChar[0x31] != DROP_NONE &&
             *(uint16 *)(pChar + 0x40) == 0) {
-            memmove((void *)(out_buffer + drop_count * 3),
-                    pChar + offsetof(runtime_char, drop), 3);
+            memmove((void *)(out_buffer + drop_count * (int)sizeof(drop_record)),
+                    pChar + offsetof(runtime_char, drop), sizeof(drop_record));
             drop_count++;
         }
     }

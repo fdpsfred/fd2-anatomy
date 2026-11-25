@@ -45,7 +45,8 @@ enum facing {
     FACING_DOWN  = 0,
     FACING_LEFT  = 1,
     FACING_UP    = 2,
-    FACING_RIGHT = 3
+    FACING_RIGHT = 3,
+    FACING_COUNT = 4    /* number of facing values */
 };
 
 /* runtime_char.flags bits */
@@ -92,9 +93,9 @@ enum drop_kind {
  * fd2_enemy_turn_action_dispatcher; bits 6 and 7 are flags. Bit 0 is part of
  * the class value (fd2_score_spell_candidate tests it as such). */
 enum ai_class {
-    AI_CLASS_ATTACK_SEEK_ADVANCE = 0,   /* attack, else reposition, else advance */
+    AI_CLASS_ATTACK_SEEK_ADVANCE = 0,   /* attack, else reposition, else advance, else rest */
     AI_CLASS_ATTACK_SEEK         = 1,   /* attack, else reposition, else rest */
-    AI_CLASS_ATTACK_ONLY         = 2,   /* attack, else rest */
+    AI_CLASS_ATTACK_ONLY         = 2,   /* attack, else physical attack scoring; rest if that returns 0 */
     AI_CLASS_ATTACK_CHASE_CHAR   = 3,   /* attack, else walk to char ai_param1 */
     AI_CLASS_MOVE_TO_TILE        = 4,   /* walk to (ai_param1, ai_param2) */
     AI_CLASS_ATTACK_LOOT_TILE    = 5,   /* attack, else go loot tile event ai_tile_event */
@@ -103,7 +104,7 @@ enum ai_class {
     AI_CLASS_SKIP_TURN           = 8,   /* return at once, no end-of-turn handling */
     AI_CLASS_FOLLOW_CHAR         = 9,   /* walk to char ai_param1 without attacking */
     AI_CLASS_ATTACK_MOVE_TO_TILE = 10,  /* attack, else walk to (ai_param1, ai_param2) */
-    AI_CLASS_SCORED_ACTION       = 11,  /* scored spell / physical attack, else reposition */
+    AI_CLASS_SCORED_ACTION       = 11,  /* cast if spell score >= 6; then attack if physical score >= 6, else reposition, else rest */
     AI_CLASS_MASK                = 0x0F,
     AI_FLAG_PREFER_PHYSICAL      = 0x40,  /* on a tie, attack physically */
     AI_FLAG_HEAL_ITEM_PRIORITY   = 0x80   /* healing-item score x3 for this target */
