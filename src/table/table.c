@@ -26,9 +26,9 @@ uint8 *fd2_get_item_effect_entry(int item_id)
  * Returns pointer to spell_effect_table[spell_id].
  * Assembly: EAX = spell_id * 7 + 0x619FD
  * ---------------------------------------------------------------- */
-uint8 *fd2_get_spell_effect_entry(int spell_id)
+const spell_effect *fd2_get_spell_effect_entry(int spell_id)
 {
-    return (uint8 *)&data_fd2_battle_spell_effect_table[spell_id];
+    return &data_fd2_battle_spell_effect_table[spell_id];
 }
 
 /* ----------------------------------------------------------------

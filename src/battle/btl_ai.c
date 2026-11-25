@@ -246,7 +246,7 @@ int fd2_execute_ai_physical_attack(uint32 caster_idx,
 int fd2_execute_ai_offensive_spell(uint32 caster_idx,
                                     uint32 ctx_flag)
 {
-    uint8 *pSpell;
+    const spell_effect *pSpell;
     uint32 aoe_flag;
     int n_targets;
     uint8 target_buf[32];
@@ -256,9 +256,9 @@ int fd2_execute_ai_offensive_spell(uint32 caster_idx,
     pSpell = fd2_get_spell_effect_entry(
         data_fd2_battle_ai_best_spell_id);
     if (ctx_flag == 0) {
-        aoe_flag = (pSpell[6] == 0) ? 1 : 0;
+        aoe_flag = (pSpell->target_side == 0) ? 1 : 0;
     } else {
-        aoe_flag = (uint32)pSpell[6];
+        aoe_flag = (uint32)pSpell->target_side;
     }
 
     if ((int)data_fd2_battle_ai_best_spell_score < 6)
@@ -268,11 +268,11 @@ int fd2_execute_ai_offensive_spell(uint32 caster_idx,
     n_targets = fd2_compute_aoe_targets(
         data_fd2_battle_ai_best_spell_target_x,
         data_fd2_battle_ai_best_spell_target_y,
-        (uint32)target_buf, (uint32)pSpell[4], 0, aoe_flag);
+        (uint32)target_buf, (uint32)pSpell->area, 0, aoe_flag);
 
     fd2_battle_reset_tile_transient_state(data_fd2_battle_tile_map_ptr);
     delay(200);
-    data_fd2_battle_anim_phase = (uint32)pSpell[4] + 2;
+    data_fd2_battle_anim_phase = (uint32)pSpell->area + 2;
     fd2_pan_cursor_to_tile_animated(
         (int)data_fd2_battle_ai_best_spell_target_x,
         (int)data_fd2_battle_ai_best_spell_target_y);
@@ -461,7 +461,7 @@ int fd2_attack_action_dispatch(uint32 caster_idx, uint32 ctx_flag)
 {
     uint8 *pCaster;
     uint8 *pTarget;
-    uint8 *pSpell;
+    const spell_effect *pSpell;
     uint32 tie_break;
     int shared_raw;
 
@@ -496,7 +496,7 @@ int fd2_attack_action_dispatch(uint32 caster_idx, uint32 ctx_flag)
             data_fd2_battle_ai_best_spell_id);
         if ((int)data_fd2_battle_ai_best_spell_id < 0xB) {
             if (shared_raw <=
-                (int)(uint32)*(uint16 *)pSpell) {
+                (int)(uint32)pSpell->damage) {
                 fd2_execute_ai_offensive_spell(
                     caster_idx, ctx_flag);
             } else {

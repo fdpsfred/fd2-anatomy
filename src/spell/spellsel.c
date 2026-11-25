@@ -152,7 +152,7 @@ void fd2_draw_spell_selection_list(uint32 caster_idx, uint32 highlighted_idx,
     uint32 color;
     uint32 col_addr_offset;
     uint32 row_y;
-    uint8 *pSpell;
+    const spell_effect *pSpell;
 
     spell_count = fd2_build_usable_spell_list(caster_idx, (uint32)spell_id_list);
 
@@ -173,7 +173,7 @@ void fd2_draw_spell_selection_list(uint32 caster_idx, uint32 highlighted_idx,
 
         pSpell = fd2_get_spell_effect_entry((int)spell_id_list[spell_iter]);
         fd2_render_decimal_number_to_buffer(col_addr_offset + 0x49 + row_y,
-                                            SCREEN_PITCH, (uint32)pSpell[5], 0x2a, 2);
+                                            SCREEN_PITCH, (uint32)pSpell->mp_cost, 0x2a, 2);
     }
 }
 
@@ -217,7 +217,7 @@ int fd2_spell_select_input_loop(uint32 caster_idx)
     uint32 spell_count;
     uint32 scancode;
     uint16 caster_MP;
-    uint8 *pSpell;
+    const spell_effect *pSpell;
 
     fd2_draw_spell_selection_list(caster_idx, data_fd2_ui_menu_cursor_idx,
                                   0xa0000);
@@ -266,7 +266,7 @@ int fd2_spell_select_input_loop(uint32 caster_idx)
         caster_MP = pCharArray[caster_idx].mp_current;
         pSpell = fd2_get_spell_effect_entry(
             (int)spell_id_list[data_fd2_ui_menu_cursor_idx]);
-        if (pSpell[5] <= caster_MP) {
+        if (pSpell->mp_cost <= caster_MP) {
             return 1;
         }
     }
@@ -334,7 +334,7 @@ int fd2_spell_select_input_loop(uint32 caster_idx)
  * ---------------------------------------------------------------- */
 int fd2_spell_selection_menu_main(uint32 caster_idx)
 {
-    uint8 *pSpell;
+    const spell_effect *pSpell;
     uint32 aoe_kind;
     uint32 spell_id;
     uint32 aoe_target_count;
@@ -394,22 +394,22 @@ int fd2_spell_selection_menu_main(uint32 caster_idx)
     fd2_build_usable_spell_list(caster_idx, (uint32)spell_id_list);
     pSpell = fd2_get_spell_effect_entry(
         (int)spell_id_list[data_fd2_ui_menu_cursor_idx]);
-    data_fd2_battle_anim_phase = (uint32)pSpell[4] + 2;
-    aoe_kind = (uint32)pSpell[3];
+    data_fd2_battle_anim_phase = (uint32)pSpell->area + 2;
+    aoe_kind = (uint32)pSpell->cast_range;
     spell_id = (uint32)spell_id_list[data_fd2_ui_menu_cursor_idx];
 
     if (aoe_kind != 0 && spell_id == 0x17) {
         /* teleport-class: source range pick, then free destination pick */
         aoe_target_count = fd2_compute_aoe_targets(
             data_fd2_battle_cursor_world_x, data_fd2_battle_cursor_world_y,
-            (uint32)target_buf, aoe_kind, 1, (uint32)pSpell[6]);
+            (uint32)target_buf, aoe_kind, 1, (uint32)pSpell->target_side);
         result_or_aoe = fd2_wait_for_action_target_input(
-            (int)pSpell[6], aoe_target_count, target_buf);
+            (int)pSpell->target_side, aoe_target_count, target_buf);
         fd2_battle_reset_tile_transient_state(data_fd2_battle_tile_map_ptr);
 
         n_targets = fd2_compute_aoe_targets(
             data_fd2_battle_cursor_world_x, data_fd2_battle_cursor_world_y,
-            (uint32)target_buf, (uint32)pSpell[4], 0, (uint32)pSpell[6]);
+            (uint32)target_buf, (uint32)pSpell->area, 0, (uint32)pSpell->target_side);
         fd2_battle_reset_tile_transient_state(data_fd2_battle_tile_map_ptr);
 
         if (result_or_aoe != -1) {
@@ -431,7 +431,7 @@ int fd2_spell_selection_menu_main(uint32 caster_idx)
         data_fd2_battle_anim_phase = 1;
         n_targets = fd2_compute_aoe_targets(
             data_fd2_battle_cursor_world_x, data_fd2_battle_cursor_world_y,
-            (uint32)target_buf, (uint32)pSpell[4], 0, 0);
+            (uint32)target_buf, (uint32)pSpell->area, 0, 0);
         wait_mode = 4;
         if (n_targets == 0) {
             wait_mode = 5;
@@ -443,23 +443,23 @@ int fd2_spell_selection_menu_main(uint32 caster_idx)
         /* AoE (aoe_kind != 0 && spell_id != 0x17) */
         aoe_target_count = fd2_compute_aoe_targets(
             data_fd2_battle_cursor_world_x, data_fd2_battle_cursor_world_y,
-            (uint32)target_buf, aoe_kind, 0, (uint32)pSpell[6]);
+            (uint32)target_buf, aoe_kind, 0, (uint32)pSpell->target_side);
         saved_cursor_x = data_fd2_battle_cursor_world_x;
         saved_cursor_y = data_fd2_battle_cursor_world_y;
         result_or_aoe = fd2_wait_for_action_target_input(
-            (int)pSpell[6], aoe_target_count, target_buf);
+            (int)pSpell->target_side, aoe_target_count, target_buf);
         fd2_battle_reset_tile_transient_state(data_fd2_battle_tile_map_ptr);
 
         if (spell_id == 0x1e) {
             n_targets = fd2_scan_chars_along_line_with_team_filter(
                 data_fd2_battle_cursor_world_x, data_fd2_battle_cursor_world_y,
                 (uint32)target_buf, saved_cursor_x, saved_cursor_y,
-                (uint32)(pSpell[3] - 0x10), 1);
+                (uint32)(pSpell->cast_range - 0x10), 1);
         }
         else {
             n_targets = fd2_compute_aoe_targets(
                 data_fd2_battle_cursor_world_x, data_fd2_battle_cursor_world_y,
-                (uint32)target_buf, (uint32)pSpell[4], 0, (uint32)pSpell[6]);
+                (uint32)target_buf, (uint32)pSpell->area, 0, (uint32)pSpell->target_side);
         }
     }
 

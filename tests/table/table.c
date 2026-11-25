@@ -74,7 +74,7 @@ static void test_item_effect_entry_100(void)
 
 static void test_spell_effect_entry_0(void)
 {
-    uint8 *result = fd2_get_spell_effect_entry(0);
+    const uint8 *result = (const uint8 *)fd2_get_spell_effect_entry(0);
     uint8 *expected = (uint8 *)&data_fd2_battle_spell_effect_table[0];
     ASSERT_EQ((long)result, (long)expected);
 }
@@ -82,7 +82,7 @@ static void test_spell_effect_entry_0(void)
 
 static void test_spell_effect_entry_35(void)
 {
-    uint8 *result = fd2_get_spell_effect_entry(35);
+    const uint8 *result = (const uint8 *)fd2_get_spell_effect_entry(35);
     uint8 *expected = (uint8 *)&data_fd2_battle_spell_effect_table[35];
     ASSERT_EQ((long)result, (long)expected);
 }

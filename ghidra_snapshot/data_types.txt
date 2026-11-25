@@ -335,6 +335,13 @@ struct /fd2/table/class_promotion_data_entry | size=0x2 | align=0x1 | packing=di
 struct /fd2/table/job_allowed_items_entry | size=0x7 | align=0x1 | packing=disabled
     +0x000 | 0x6    | /uchar[6] | item_types
     +0x006 | 0x1    | /uchar | reserved_06
+struct /fd2/table/spell_effect | size=0x7 | align=0x1 | packing=disabled
+    +0x000 | 0x2    | /ushort | damage
+    +0x002 | 0x1    | /byte | hit_rate
+    +0x003 | 0x1    | /byte | cast_range
+    +0x004 | 0x1    | /byte | area
+    +0x005 | 0x1    | /byte | mp_cost
+    +0x006 | 0x1    | /byte | target_side
 struct /fd2/table/spell_learning_entry | size=0xc | align=0x1 | packing=disabled
     +0x000 | 0xc    | /fd2/table/spell_learning_pair[6] | pairs
 struct /fd2/table/spell_learning_pair | size=0x2 | align=0x1 | packing=disabled
@@ -419,13 +426,6 @@ enum /os_type | size=0x2
 struct /page_entry | size=0x4 | align=0x1 | packing=disabled
     +0x000 | 0x3    | /byte[3] | index | Page index into data pages
     +0x003 | 0x1    | /byte | flags | Page flags
-struct /spell_effect | size=0x7 | align=0x1 | packing=disabled
-    +0x000 | 0x2    | /ushort | wDA
-    +0x002 | 0x1    | /byte | bHT
-    +0x003 | 0x1    | /byte | bDS
-    +0x004 | 0x1    | /byte | bRN
-    +0x005 | 0x1    | /byte | bMP
-    +0x006 | 0x1    | /byte | bWH
 enum /src_type | size=0x1
     FIX_BYTE = 0x0
     FIX_OFFSET16 = 0x5

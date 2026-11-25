@@ -21,7 +21,7 @@ int fd2_score_spell_candidate(uint32 spell_id, uint32 n_targets,
                                uint32 target_array_ptr)
 {
     int total_score;
-    uint8 *pSpell;
+    const spell_effect *pSpell;
     uint16 spell_damage;
     int i;
     uint8 target_id;
@@ -32,7 +32,7 @@ int fd2_score_spell_candidate(uint32 spell_id, uint32 n_targets,
 
     total_score = 0;
     pSpell = fd2_get_spell_effect_entry(spell_id);
-    spell_damage = *(uint16 *)pSpell;
+    spell_damage = pSpell->damage;
 
     if ((int)spell_id < 0xd) {
         for (i = 0; i < (int)n_targets; i++) {
@@ -145,7 +145,7 @@ int fd2_score_item_candidate(uint32 item_id, uint32 n_targets,
 {
     int total;
     uint8 *pItem;
-    uint8 *pSpell;
+    const spell_effect *pSpell;
     uint16 spell_or_damage;
     uint8 effect_code;
     int i;
@@ -183,7 +183,7 @@ int fd2_score_item_candidate(uint32 item_id, uint32 n_targets,
                effect_code == 0x18) {
         pSpell = fd2_get_spell_effect_entry(spell_or_damage);
         if (effect_code != 0x18) {
-            spell_or_damage = *(uint16 *)pSpell;
+            spell_or_damage = pSpell->damage;
         }
         for (i = 0; i < (int)n_targets; i++) {
             target_id = *(uint8 *)(target_array_ptr + i);
@@ -247,7 +247,7 @@ void fd2_ai_score_offensive_spell(uint32 caster_idx,
     int spell_i;
     int tile_j;
     uint8 spell_id;
-    uint8 *pSpell;
+    const spell_effect *pSpell;
     int n_reachable;
     uint32 cx;
     uint32 cy;
@@ -274,11 +274,11 @@ void fd2_ai_score_offensive_spell(uint32 caster_idx,
     for (spell_i = 0; spell_i < n_spells; spell_i++) {
         spell_id = spell_list[spell_i];
         pSpell = fd2_get_spell_effect_entry((uint32)spell_id);
-        if ((uint32)pSpell[5] > caster_mp) continue;
+        if ((uint32)pSpell->mp_cost > caster_mp) continue;
 
         fd2_init_movement_range_floodfill(
             (uint32)pCostTbl, caster_x, caster_y,
-            (uint32)pSpell[3],
+            (uint32)pSpell->cast_range,
             data_fd2_battle_tile_map_ptr,
             data_fd2_tile_attribute_flags_buffer_ptr);
         n_reachable = fd2_collect_unmarked_tile_positions(
@@ -291,14 +291,14 @@ void fd2_ai_score_offensive_spell(uint32 caster_idx,
             cy = (uint32)*(uint8 *)(pTileBuf + tile_j * 2 + 1);
 
             if (ctx_flag == 0) {
-                aoe_arg = (pSpell[6] == 0) ? 1 : 0;
+                aoe_arg = (pSpell->target_side == 0) ? 1 : 0;
             } else {
-                aoe_arg = (uint32)pSpell[6];
+                aoe_arg = (uint32)pSpell->target_side;
             }
 
             n_targets = fd2_compute_aoe_targets(
                 cx, cy, (uint32)tgt_buf,
-                (uint32)pSpell[4], 0, aoe_arg);
+                (uint32)pSpell->area, 0, aoe_arg);
             fd2_battle_reset_tile_transient_state(
                 data_fd2_battle_tile_map_ptr);
 
@@ -310,7 +310,7 @@ void fd2_ai_score_offensive_spell(uint32 caster_idx,
                     (int)data_fd2_battle_ai_best_spell_score
                     || (score ==
                     (int)data_fd2_battle_ai_best_spell_score
-                    && (int)(uint32)*(uint16 *)pSpell >
+                    && (int)(uint32)pSpell->damage >
                        (int)best_dmg)) {
                     data_fd2_battle_ai_best_spell_score =
                         (uint32)score;
@@ -321,7 +321,7 @@ void fd2_ai_score_offensive_spell(uint32 caster_idx,
                     data_fd2_battle_ai_best_spell_id =
                         (uint32)spell_id;
                     best_dmg =
-                        (uint32)*(uint16 *)pSpell;
+                        (uint32)pSpell->damage;
                 }
             }
         }

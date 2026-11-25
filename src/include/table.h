@@ -55,24 +55,28 @@ ASSERT_SIZE(item_effect, 23);
 /* ========================================================================
  * spell_effect  (7 bytes)
  *
- * .object3 table @ 0x619FD, 36 entries.
- * Layout from assets/tables/spell_effect.md.
+ * .object3 table @ 0x619FD, 36 entries, indexed by spell id; read only
+ * through fd2_get_spell_effect_entry.
+ *
+ * cast_range and area hold the range code that fd2_compute_aoe_targets takes
+ * as its 4th argument: below 0x10 a flood-fill step limit, 0x10 and above a
+ * cross (centre row and centre column) of half-length (code - 0x10).
  * ======================================================================== */
 typedef struct {
-    uint16 damage;              /* +0  max damage / heal power */
-    uint8  hit_rate;            /* +2  % */
-    uint8  cast_range_flags;    /* +3  bit4=line, low4=distance */
-    uint8  area;                /* +4  max 3 */
-    uint8  mp_cost;             /* +5 */
-    uint8  target_side;         /* +6  0=enemy 1=self */
+    uint16 damage;              /* +0  damage base of an attack spell / heal base of a healing spell; two readers sign-extend it */
+    uint8  hit_rate;            /* +2  hit chance in percent */
+    uint8  cast_range;          /* +3  reach from the caster (range code); 0 = centred on the caster, no target pick */
+    uint8  area;                /* +4  effect area around the chosen tile (range code) */
+    uint8  mp_cost;             /* +5  MP spent by one cast */
+    uint8  target_side;         /* +6  team filter seen from a player caster: 0 = team 0 (enemy) units, 1 = units of any other team, 3 = team 2 (player) units only */
 } spell_effect;
 
-ASSERT_OFFSET(spell_effect, damage,           0);
-ASSERT_OFFSET(spell_effect, hit_rate,         2);
-ASSERT_OFFSET(spell_effect, cast_range_flags, 3);
-ASSERT_OFFSET(spell_effect, area,             4);
-ASSERT_OFFSET(spell_effect, mp_cost,          5);
-ASSERT_OFFSET(spell_effect, target_side,      6);
+ASSERT_OFFSET(spell_effect, damage,      0);
+ASSERT_OFFSET(spell_effect, hit_rate,    2);
+ASSERT_OFFSET(spell_effect, cast_range,  3);
+ASSERT_OFFSET(spell_effect, area,        4);
+ASSERT_OFFSET(spell_effect, mp_cost,     5);
+ASSERT_OFFSET(spell_effect, target_side, 6);
 ASSERT_SIZE(spell_effect, 7);
 
 /* ========================================================================
@@ -320,7 +324,7 @@ extern const uint8 data_fd2_orphan_packed3_table[299];                   /* 0x60
 
 /* ---- src/table/table.c ---- */
 uint8 *fd2_get_item_effect_entry(int item_id);
-uint8 *fd2_get_spell_effect_entry(int spell_id);
+const spell_effect *fd2_get_spell_effect_entry(int spell_id);
 uint8 *fd2_get_enemy_data_entry(int idx);
 uint8 *fd2_get_char_base_entry(uint32 idx);
 uint8 *fd2_get_char_growth_entry(int idx);

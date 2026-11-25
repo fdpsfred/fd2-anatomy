@@ -40,11 +40,11 @@ uint32 fd2_advance_rng_state(void)
  * ---------------------------------------------------------------- */
 void fd2_deduct_caster_mp(uint32 caster_idx, uint32 spell_id)
 {
-    uint8 *spell_entry;
+    const spell_effect *spell_entry;
     spell_entry = fd2_get_spell_effect_entry(spell_id);
     data_fd2_battle_runtime_char_array_ptr[caster_idx].mp_current =
         data_fd2_battle_runtime_char_array_ptr[caster_idx].mp_current
-        - (uint16)spell_entry[5];
+        - (uint16)spell_entry->mp_cost;
 }
 
 /* ----------------------------------------------------------------
@@ -108,10 +108,10 @@ int fd2_apply_hp_heal_and_award_xp(uint32 target_idx, uint32 base_heal)
  * ---------------------------------------------------------------- */
 int fd2_apply_heal_spell_to_target(uint32 target_idx, uint32 spell_id)
 {
-    int16 *spell_entry;
-    spell_entry = (int16 *)fd2_get_spell_effect_entry(spell_id);
+    const spell_effect *spell_entry;
+    spell_entry = fd2_get_spell_effect_entry(spell_id);
     return fd2_apply_hp_heal_and_award_xp(target_idx,
-                                          (uint32)(int)*spell_entry);
+                                          (uint32)(int)*(const int16 *)&spell_entry->damage);
 }
 
 /* ----------------------------------------------------------------
@@ -173,7 +173,7 @@ int fd2_apply_damage_and_award_xp(uint32 target_idx, uint32 base_damage)
 int fd2_calc_magic_damage(uint32 target_idx, uint32 spell_id)
 {
     uint8 job_id;
-    uint8 *spell_entry;
+    const spell_effect *spell_entry;
     int16 base_power;
     uint32 resist;
     int damage;
@@ -183,10 +183,10 @@ int fd2_calc_magic_damage(uint32 target_idx, uint32 spell_id)
 
     job_id = data_fd2_battle_runtime_char_array_ptr[target_idx].job_id;
     spell_entry = fd2_get_spell_effect_entry(spell_id);
-    base_power = *(int16 *)spell_entry;
+    base_power = *(const int16 *)&spell_entry->damage;
     resist = data_fd2_battle_job_magic_resist_table[(uint32)job_id - 1];
     damage = (int)((int)base_power * (int)resist) / 10;
-    chance_pct = (uint32)spell_entry[2];
+    chance_pct = (uint32)spell_entry->hit_rate;
 
     if (((int)spell_id > 9) && ((int)spell_id < 0xd)) {
         immunity = fd2_check_char_status_immunity(target_idx);

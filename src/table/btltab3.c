@@ -616,7 +616,7 @@ const uint8 *data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21[21] = {
  * No writer exists; const data table.
  *
  * Field order (pack(1), little-endian) per struct spell_effect in table.h:
- *   damage(u16), hit_rate, cast_range_flags, area, mp_cost, target_side.
+ *   damage(u16), hit_rate, cast_range, area, mp_cost, target_side.
  * Bytes are byte-exact from FD2.LE .object3 @ 0x619FD.
  */
 const spell_effect data_fd2_battle_spell_effect_table[36] = {
