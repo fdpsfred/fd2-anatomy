@@ -323,7 +323,7 @@ int fd2_title_attract_and_main_menu(void)
     fd2_play_palette_fade_to_black();
     memset((void *)0xA0000, 0, 64000);
     free(ptr_00);
-    fd2_play_sfx_with_handle((uint32)sfx_bank, 0xFFFFFFFF, 1);
+    fd2_play_sfx_with_handle((uint32)sfx_bank, SFX_STOP, 1);
     free(sfx_bank);
     return active_idx_var;
 }

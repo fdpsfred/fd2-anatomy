@@ -126,7 +126,7 @@ void fd2_load_status_effect_sfx(void)
 void fd2_stop_and_free_status_effect_sfx(void)
 {
     fd2_play_sfx_with_handle(
-        data_fd2_audio_status_effect_sfx_handle_ptr, 0xFFFFFFFF, 1);
+        data_fd2_audio_status_effect_sfx_handle_ptr, SFX_STOP, 1);
     free((void *)data_fd2_audio_status_effect_sfx_handle_ptr);
 }
 
@@ -165,7 +165,7 @@ void fd2_play_sfx_with_handle(uint32 sfx_table_base, int sfx_id,
     if (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx != 0) return;
 
     AIL_stop_sample(data_fd2_audio_sfx_sample_handle_0);
-    if (sfx_id == -1) return;
+    if (sfx_id == SFX_STOP) return;
 
     entry = sfx_table_base + (uint32)sfx_id * 4;
     sample_offset = *(uint32 *)(entry + 6);
@@ -221,7 +221,7 @@ void fd2_play_sfx_sample_from_bank(uint32 bank_ptr, uint32 sfx_id,
     if (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx != 0) return;
 
     AIL_stop_sample(data_fd2_audio_sfx_sample_handle_1);
-    if (sfx_id == 0xFFFFFFFF) return;
+    if (sfx_id == (uint32)SFX_STOP) return;
 
     entry = bank_ptr + sfx_id * 4;
     sample_offset = *(uint32 *)(entry + 6);

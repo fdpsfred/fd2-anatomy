@@ -133,7 +133,7 @@ void fd2_open_settings_dialog_with_slide(int32 *menu_options, int32 *menu_state)
     corner_offsets[2] = 0x390;
     corner_offsets[3] = 0x390;
 
-    fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr, 8, 1);
+    fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_SETTINGS_DIALOG, 1);
     fd2_tick_chapter_palette_animation();
 
     fd2_composite_battle_tile_map(
@@ -206,7 +206,7 @@ void fd2_close_settings_dialog_with_slide(int32 *menu_options, int32 *menu_state
     int sprite_id;
     uint32 sprite_addr;
 
-    fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr, 8, 1);
+    fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_SETTINGS_DIALOG, 1);
     saved_char_idx = fd2_find_char_at_cursor_pos();
 
     panel_anchor = data_fd2_large_game_state_buffer_ptr + 0x8088 +

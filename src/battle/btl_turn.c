@@ -479,7 +479,7 @@ void fd2_run_full_turn_cycle(void)
                        0x1C8, 0x138, 0xC0);
     if (any_to_heal) {
         fd2_play_sfx_with_handle(
-            data_fd2_audio_fdother_sfx_bank_buf_ptr, 4, 1);
+            data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_HEAL, 1);
     }
     fd2_wait_n_bios_ticks(0);
 

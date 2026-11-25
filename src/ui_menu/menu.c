@@ -231,7 +231,7 @@ int fd2_game_main_loop(void)
                 && (data_fd2_battle_runtime_char_array_ptr[sel].status_turns[STATUS_PARALYSIS]
                         == 0)) {
                 fd2_play_sfx_with_handle(
-                    data_fd2_audio_fdother_sfx_bank_buf_ptr, 7, 1);
+                    data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_SELECT, 1);
                 while (fd2_player_action_menu_loop(sel) == 0) {
                 }
             }
@@ -279,22 +279,22 @@ int fd2_game_main_loop(void)
     }
 
     if (scancode == 0x48) {
-        fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr, 0, 1);
+        fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
         fd2_cursor_move_up();
         return 0;
     }
     if (scancode == 0x50) {
-        fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr, 0, 1);
+        fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
         fd2_cursor_move_down();
         return 0;
     }
     if (scancode == 0x4b) {
-        fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr, 0, 1);
+        fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
         fd2_cursor_move_left();
         return 0;
     }
     if (scancode == 0x4d) {
-        fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr, 0, 1);
+        fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
         fd2_cursor_move_right();
     }
     return 0;

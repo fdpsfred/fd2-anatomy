@@ -355,7 +355,7 @@ int fd2_ai_pass_turn_with_heal(uint32 char_idx)
     fd2_pan_cursor_to_char(char_idx);
     fd2_wait_n_bios_ticks(1);
     fd2_play_sfx_with_handle(
-        data_fd2_audio_fdother_sfx_bank_buf_ptr, 4, 1);
+        data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_HEAL, 1);
 
     ws_buf = data_fd2_large_game_state_buffer_ptr + 0x8088;
     fd2_paint_char_sprite_at_world_with_mode(

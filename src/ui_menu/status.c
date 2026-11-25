@@ -219,7 +219,7 @@ void fd2_open_status_screen_with_slide_in(uint32 char_idx)
     for (frame_iter = 0xb; frame_iter >= 0; frame_iter--) {
         if (frame_iter == 0xb || frame_iter == 5) {
             fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr,
-                5, 1);
+                COMMON_SFX_PANEL_SLIDE_IN, 1);
         }
         fd2_render_status_screen_slide_frame((uint32)frame_iter,
             data_fd2_ui_slide_anim_accumulator_buf_ptr,
@@ -274,7 +274,7 @@ void fd2_open_char_status_screen(uint32 char_idx)
     fd2_wait_for_input_dialog_with_blink(0);
 
     if (fd2_build_usable_spell_list(char_idx, 0) != 0) {
-        fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr, 6, 1);
+        fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_PANEL_SLIDE_OUT, 1);
 
         for (intro_iter = 0; (int)intro_iter < 7; intro_iter++) {
             memmove((void *)data_fd2_ui_slide_anim_accumulator_buf_ptr,
@@ -310,7 +310,7 @@ void fd2_open_char_status_screen(uint32 char_idx)
             sprite_addr, SCREEN_PITCH);
         fd2_draw_spell_selection_list(char_idx, 0xffffffff,
             data_fd2_ui_slide_composed_target_buf_ptr);
-        fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr, 5, 1);
+        fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_PANEL_SLIDE_IN, 1);
 
         for (outro_back_iter = 6; outro_back_iter >= 0; outro_back_iter--) {
             memmove((void *)data_fd2_ui_slide_anim_accumulator_buf_ptr,
@@ -334,7 +334,7 @@ void fd2_open_char_status_screen(uint32 char_idx)
     for (outro_iter = 0; (int)outro_iter < 0xc; outro_iter++) {
         if (outro_iter == 0 || outro_iter == 7) {
             fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr,
-                6, 1);
+                COMMON_SFX_PANEL_SLIDE_OUT, 1);
         }
         fd2_render_status_screen_slide_frame(outro_iter,
             data_fd2_ui_slide_anim_accumulator_buf_ptr,
@@ -878,25 +878,25 @@ int fd2_inventory_grid_input_step(uint32 char_idx, uint32 gate_flag)
     if (scancode == 0x48) {
         if (data_fd2_ui_menu_cursor_idx != 0) {
             fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr,
-                                     0, 1);
+                                     COMMON_SFX_CURSOR_MOVE, 1);
             data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx - 1;
             return 0;
         }
-        fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr, 0, 1);
+        fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
         data_fd2_ui_menu_cursor_idx = active_count - 1;
     } else if (scancode == 0x50) {
         if (active_count - 1 != data_fd2_ui_menu_cursor_idx) {
             fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr,
-                                     0, 1);
+                                     COMMON_SFX_CURSOR_MOVE, 1);
             data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx + 1;
             return 0;
         }
-        fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr, 0, 1);
+        fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
         data_fd2_ui_menu_cursor_idx = 0;
     } else if (scancode == 0x4b) {
         if (3 < data_fd2_ui_menu_cursor_idx) {
             fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr,
-                                     0, 1);
+                                     COMMON_SFX_CURSOR_MOVE, 1);
             data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx - 4;
             return 0;
         }
@@ -904,7 +904,7 @@ int fd2_inventory_grid_input_step(uint32 char_idx, uint32 gate_flag)
         if (data_fd2_ui_menu_cursor_idx < 4
             && (int)data_fd2_ui_menu_cursor_idx < (int)(active_count - 4)) {
             fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr,
-                                     0, 1);
+                                     COMMON_SFX_CURSOR_MOVE, 1);
             data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx + 4;
             return 0;
         }

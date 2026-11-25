@@ -31,6 +31,36 @@ enum bgm_track {
     BGM_TRACK_TITLE         = 0x12  /* main menu and post-ending title screen */
 };
 
+/* Sample-index sentinel of fd2_play_sfx_with_handle and
+ * fd2_play_sfx_sample_from_bank: both stop their sample slot and return
+ * without starting a sample when the index is SFX_STOP. A real index selects
+ * an entry of the bank passed as the first argument, so its meaning depends
+ * on the bank; only the common bank has named indices (enum common_sfx). */
+enum sfx_index {
+    SFX_STOP = -1
+};
+
+/* Sample indices of the common SFX bank, FDOTHER.DAT[0x1F]
+ * (data_fd2_audio_fdother_sfx_bank_buf_ptr), which main loads once and keeps
+ * for the whole run. Named after where the code plays each sample. Banks that
+ * one sequence loads and frees (spell, summon, title, cinematic banks) keep
+ * literal indices. */
+enum common_sfx {
+    COMMON_SFX_CURSOR_MOVE            = 0x00, /* arrow-key cursor step in the battle map and every menu */
+    COMMON_SFX_CONFIRM                = 0x01, /* confirm in the chapter-transition menu */
+    COMMON_SFX_TEXT_TICK              = 0x02, /* each step of the dialog typewriter */
+    COMMON_SFX_DEATH                  = 0x03, /* start of the death animation */
+    COMMON_SFX_HEAL                   = 0x04, /* resting units recover HP */
+    COMMON_SFX_PANEL_SLIDE_IN         = 0x05, /* a status / save / recruitment panel slides in */
+    COMMON_SFX_PANEL_SLIDE_OUT        = 0x06, /* a status / recruitment panel slides out */
+    COMMON_SFX_SELECT                 = 0x07, /* pick a unit to act, step the save-slot cursor, toggle a recruit */
+    COMMON_SFX_SETTINGS_DIALOG        = 0x08, /* settings dialog slides open or closed */
+    COMMON_SFX_FOOTSTEP               = 0x09, /* walk step, cadence classes 0 and 1 */
+    COMMON_SFX_FOOTSTEP_STATUS_IMMUNE = 0x0A, /* walk step of units fd2_check_char_status_immunity accepts */
+    COMMON_SFX_FOOTSTEP_SLOW          = 0x0B, /* walk step of the remaining cadence classes, every 9 frames */
+    COMMON_SFX_TREASURE               = 0x0C  /* a unit takes a tile-event treasure */
+};
+
 /* ---- globals ---- */
 extern uint8  data_fd2_audio_bgm_last_set_track_id;                     /* 0x51A11 */
 extern uint8  data_fd2_audio_bgm_enabled_flag;                          /* 0x51E61 */

@@ -642,7 +642,7 @@ void fd2_enemy_turn_action_dispatcher(uint32 char_idx, uint32 team)
             *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr
                       + ai_target_id) = 1;
             fd2_play_sfx_sample_from_bank(
-                data_fd2_audio_fdother_sfx_bank_buf_ptr, 0xc, 1);
+                data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_TREASURE, 1);
             fd2_tick_tile_event_animations();
             pChar[0x34] = AI_CLASS_ESCAPE_AT_TILE;
         }

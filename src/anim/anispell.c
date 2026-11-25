@@ -91,7 +91,7 @@ void fd2_play_ani_file_animation_sequence(uint32 anim_idx,
     free(scratch);
     free(backbuf);
     if (sfx_buf != 0) {
-        fd2_play_sfx_with_handle(sfx_buf, -1, 1);
+        fd2_play_sfx_with_handle(sfx_buf, SFX_STOP, 1);
         free((void *)sfx_buf);
     }
     fclose(fp);
@@ -818,7 +818,7 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
                                    (uint32)work, SCREEN_PITCH);
     fd2_blit_rectangle(0xa0000, SCREEN_PITCH, (uint32)work, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
 
-    fd2_play_sfx_with_handle(data_fd2_audio_summon_spell_sfx_bank_buf_ptr, -1, 1);
+    fd2_play_sfx_with_handle(data_fd2_audio_summon_spell_sfx_bank_buf_ptr, SFX_STOP, 1);
     free((void *)data_fd2_audio_summon_spell_sfx_bank_buf_ptr);
     free((void *)team_caster_sprite);
     for (i = 0; i < (int)target_count; i++) {

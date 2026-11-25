@@ -91,7 +91,7 @@ int fd2_shop_menu_input_loop(uint32 item_count, uint8 *item_id_array, uint32 sel
         if (scancode == 0x4d) {
             if (item_count - 1 != data_fd2_ui_menu_cursor_idx) {
                 fd2_play_sfx_with_handle(
-                    data_fd2_audio_fdother_sfx_bank_buf_ptr, 0, 1);
+                    data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
                 data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx + 1;
 LAB_dfb8:
                 delta = data_fd2_ui_menu_cursor_idx
@@ -109,7 +109,7 @@ LAB_dfd4:
         else if (scancode == 0x4b) {
             if (data_fd2_ui_menu_cursor_idx != 0) {
                 fd2_play_sfx_with_handle(
-                    data_fd2_audio_fdother_sfx_bank_buf_ptr, 0, 1);
+                    data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
                 data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx - 1;
 LAB_e01e:
                 if ((int)data_fd2_ui_menu_cursor_idx
@@ -124,7 +124,7 @@ LAB_e01e:
         else if (scancode == 0x48) {
             if (1 < (int)data_fd2_ui_menu_cursor_idx) {
                 fd2_play_sfx_with_handle(
-                    data_fd2_audio_fdother_sfx_bank_buf_ptr, 0, 1);
+                    data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
                 data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx - 2;
                 goto LAB_e01e;
             }
@@ -132,7 +132,7 @@ LAB_e01e:
         else if (scancode == 0x50) {
             if ((int)data_fd2_ui_menu_cursor_idx < (int)(item_count - 2)) {
                 fd2_play_sfx_with_handle(
-                    data_fd2_audio_fdother_sfx_bank_buf_ptr, 0, 1);
+                    data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
                 data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx + 2;
                 goto LAB_dfb8;
             }

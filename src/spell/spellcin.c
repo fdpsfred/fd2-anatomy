@@ -1268,7 +1268,7 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
     free((void *)pCaster_figani_b);
 
     fd2_play_sfx_with_handle(data_fd2_audio_figani_sfx_bank_buf_ptr,
-        0xffffffff, 1);
+        SFX_STOP, 1);
     if (data_fd2_audio_figani_sfx_bank_buf_ptr != 0) {
         free((void *)data_fd2_audio_figani_sfx_bank_buf_ptr);
     }
@@ -1544,7 +1544,7 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
     }
 
     fd2_play_sfx_with_handle(data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
-        0xffffffff, 1);
+        SFX_STOP, 1);
     free((void *)data_fd2_audio_summon_spell_sfx_bank_buf_ptr);
 
     /* Phase 8 — gameplay effect dispatch by spell_id. */

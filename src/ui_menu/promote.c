@@ -785,7 +785,7 @@ int fd2_run_recruitment_or_branch_screen(void)
     for (iter = 0xb; iter >= 0; iter--) {
         if (iter == 0xb || iter == 5) {
             fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr,
-                5, 1);
+                COMMON_SFX_PANEL_SLIDE_IN, 1);
         }
         fd2_render_status_screen_slide_frame((uint32)iter,
             data_fd2_ui_slide_anim_accumulator_buf_ptr,
@@ -802,7 +802,7 @@ int fd2_run_recruitment_or_branch_screen(void)
         }
         if (scancode == 0x1c) {
             fd2_play_sfx_sample_from_bank(
-                data_fd2_audio_fdother_sfx_bank_buf_ptr, 7, 1);
+                data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_SELECT, 1);
             selection_state[cursor_idx] = selection_state[cursor_idx] ^ 1;
             scancode = 0x4d;
             count = fd2_count_selected_chars((uint32)selection_state);
@@ -813,7 +813,7 @@ int fd2_run_recruitment_or_branch_screen(void)
         }
         if (scancode == 0x4b) {
             fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr,
-                0, 1);
+                COMMON_SFX_CURSOR_MOVE, 1);
             cursor_idx--;
             if (cursor_idx == -1) {
                 cursor_idx = (int)data_fd2_shared_menu_party_member_count - 2;
@@ -821,7 +821,7 @@ int fd2_run_recruitment_or_branch_screen(void)
         }
         if (scancode == 0x4d) {
             fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr,
-                0, 1);
+                COMMON_SFX_CURSOR_MOVE, 1);
             cursor_idx++;
             if (cursor_idx ==
                     (int)(data_fd2_shared_menu_party_member_count - 1)) {
@@ -831,13 +831,13 @@ int fd2_run_recruitment_or_branch_screen(void)
         }
         if (scancode == 0x48 && cursor_idx > 9) {
             fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr,
-                0, 1);
+                COMMON_SFX_CURSOR_MOVE, 1);
             cursor_idx -= 10;
         }
         if (scancode == 0x50 &&
             cursor_idx < (int)data_fd2_shared_menu_party_member_count - 0xb) {
             fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr,
-                0, 1);
+                COMMON_SFX_CURSOR_MOVE, 1);
             cursor_idx += 10;
         }
         fd2_render_recruitment_select_screen((uint32)panel_buf,
@@ -849,7 +849,7 @@ int fd2_run_recruitment_or_branch_screen(void)
     for (iter = 0; iter < 0xc; iter++) {
         if (iter == 0 || iter == 7) {
             fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr,
-                6, 1);
+                COMMON_SFX_PANEL_SLIDE_OUT, 1);
         }
         fd2_render_status_screen_slide_frame((uint32)iter,
             data_fd2_ui_slide_anim_accumulator_buf_ptr,

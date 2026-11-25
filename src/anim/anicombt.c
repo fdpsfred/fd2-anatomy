@@ -526,7 +526,7 @@ void fd2_play_death_animation_and_mark_dead(void)
     fd2_composite_all_chars_overlay();
     data_fd2_large_game_state_buffer_ptr = (uint32)saved_lgs;
 
-    fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr, 3, 1);
+    fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_DEATH, 1);
 
     /* frames 0..5: no per-frame restore */
     for (frame_iter = 0; frame_iter < 6; frame_iter++) {

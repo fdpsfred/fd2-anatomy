@@ -672,7 +672,7 @@ wait_input:
             continue;
         }
         fd2_play_sfx_with_handle(
-            data_fd2_audio_fdother_sfx_bank_buf_ptr, 0, 1);
+            data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
     }
 }
 

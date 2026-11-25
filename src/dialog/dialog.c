@@ -349,7 +349,7 @@ void fd2_portrait_blink_animation_step(void)
         fd2_paint_portrait_to_dialog_area(paint_idx);
         data_fd2_dialog_portrait_blink_subtick_counter = 0;
     }
-    fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr, 2, 1);
+    fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_TEXT_TICK, 1);
     fd2_wait_n_bios_ticks(1);
 }
 

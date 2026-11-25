@@ -49,20 +49,20 @@ void fd2_tick_walk_step_footstep_sfx(uint32 walking_char_idx)
 
     if (fd2_check_char_status_immunity(walking_char_idx) != 0) {
         divisor = 6;
-        sfx_id = 10;
+        sfx_id = COMMON_SFX_FOOTSTEP_STATUS_IMMUNE;
     } else {
         pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
               + walking_char_idx * RUNTIME_CHAR_SIZE;
         job_mod = job_tbl[pChar[0x20] - 1];
         if (job_mod == 0) {
             divisor = 6;
-            sfx_id = 9;
+            sfx_id = COMMON_SFX_FOOTSTEP;
         } else if (job_mod == 1) {
             divisor = 4;
-            sfx_id = 9;
+            sfx_id = COMMON_SFX_FOOTSTEP;
         } else {
             divisor = 9;
-            sfx_id = 11;
+            sfx_id = COMMON_SFX_FOOTSTEP_SLOW;
         }
     }
 
