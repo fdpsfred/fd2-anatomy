@@ -123,11 +123,11 @@ class Real(Base):
                 self.assertEqual(T.unit_failures(self.res, u), [])
 
     def test_every_claim_is_transcribed_and_nothing_else_changes(self):
-        want, released = {}, set()
+        want, released = {}, []        # a key may be released by two records, each on its own row
         for p in sorted((self.head / "data").glob("*.md")):
             for key, src in claim_rows(p):
                 if src == "-":
-                    released.add(key)
+                    released.append(key)
                 else:
                     self.assertNotIn(key, want)
                     want[key] = src

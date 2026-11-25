@@ -379,7 +379,8 @@ class Plan(Base):
         self.assertEqual(len(ug), res["uncovered"]["ghidra"])
         self.assertNotIn(bits, {r["label"] for r in ug})
         uu = R.universe.read_tsv(out / "uncovered_uint32.tsv")
-        self.assertEqual(len(uu), len(dr.uint32_base()) - len(dr.data_rollcall(self.f, dr.RECORDS, reviewed=False).gtypes))
+        typed = set(dr.data_rollcall(self.f, dr.RECORDS, reviewed=False).gtypes)    # of any type, by address
+        self.assertEqual(len(uu), sum(1 for _, a in dr.uint32_base() if a not in typed))
 
     def test_plan_rejects(self):
         d = fresh("plan_rejects")
@@ -959,9 +960,15 @@ class DraftUnits(Base):
         d, _ = quiet(DU.draft, units, TEST / "draft")
         rows = R.universe.read_tsv(TEST / "draft" / "draft_units.tsv")
         self.assertEqual([r["unit"] for r in rows], [r["unit"] for r in d["rows"]])
-        # with the draft appended nothing is left without a unit
-        self.assertEqual(d["plan"]["uncovered"], {"records": 0, "ghidra": 0, "uint32": 0})
+        # with the draft appended nothing is left without a unit, but the keys a committed rest: unit
+        # released: their file has its one rest: unit already, and this list has no key lists (the real
+        # list gives them to the units their rows name, tools/data_design/assign_releases.py)
         existing = PL.read_units(units)
+        rest_units = {u["unit"] for u in existing if any(s.startswith("rest:") for s in u["seeds"])}
+        rest_released = {k for unit, k in PL.released_pairs(dr.RECORDS) if unit in rest_units}
+        unc = {r["key"] for r in R.universe.read_tsv(TEST / "draft" / "plan" / "uncovered_records.tsv")}
+        self.assertLessEqual(unc, rest_released)
+        self.assertEqual(d["plan"]["uncovered"], {"records": len(unc), "ghidra": 0, "uint32": 0})
         drafted = PL.read_units(TEST / "draft" / "units_with_draft.tsv")[len(existing):]
         # the ranges of the default space are disjoint, and none overlaps a range a unit already has
         spans = sorted((lo, hi, u["unit"]) for u in existing + drafted for sp, lo, hi in PL.ranges_of(u) if sp == "")
@@ -990,7 +997,7 @@ class DraftUnits(Base):
                  for u in existing + drafted}
         files = PL.function_files()
         for unit, k in rel:
-            if k not in self.res.claims and self.recs[k]["_func"] in files:
+            if k not in self.res.claims and self.recs[k]["_func"] in files and k not in unc:
                 self.assertTrue(any(k in ks for n, ks in found.items() if (n, k) not in rel), k)
         # the param rule, from imm.tsv: a callee's candidates decide the shape of its unit
         todo = {k for k, r in self.recs.items() if r["class"] in dr.VOCAB_CLASSES and k not in self.res.claims}

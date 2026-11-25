@@ -12,6 +12,7 @@ commits are taken from them at run time.
 from __future__ import annotations
 
 import contextlib
+import collections
 import copy
 import io
 import re
@@ -67,6 +68,7 @@ def tag_rows(text: str) -> list[list[str]]:
 class Shared:
     """Parsed src/ trees and the committed units, built once."""
     done: dict[str, str] = {}
+    history: list[tuple[str, str]] = []     # (unit, commit) of every unit commit, oldest first
     trees: dict[str, tuple] = {}
 
     @classmethod
@@ -79,10 +81,11 @@ class Shared:
 
     @classmethod
     def unit_with(cls, pred) -> tuple[str, str, str]:
-        """(unit, commit, record text) of the first committed unit whose record satisfies pred."""
-        for u, c in cls.done.items():
+        """(unit, commit, record text) of the oldest unit commit whose record satisfies pred(unit,
+        text, commit): history only grows, so the unit a test takes its data from stays the same."""
+        for u, c in cls.history:
             text = committed_record(u, c)
-            if pred(u, text):
+            if pred(u, text, c):
                 return u, c, text
         raise AssertionError("no committed unit of the kind this test needs: the test cannot run")
 
@@ -91,14 +94,17 @@ def setUpModule() -> None:
     shutil.rmtree(TEST, ignore_errors=True)
     TEST.mkdir(parents=True)
     Shared.done = U.committed()
+    log = U.git("log", "--reverse", "--format=%h%x01%B%x00", "HEAD").stdout
+    Shared.history = [(u, e.split("\x01", 1)[0].strip()) for e in log.split("\x00") if "\x01" in e
+                      for u in U.TRAILER_LINE.findall(e.split("\x01", 1)[1])]
     if not Shared.done:
         raise AssertionError("no committed unit: these tests take their data from the committed units")
 
 
 def struct_unit():
     """A unit whose commit changed a struct of the headers named like the unit."""
-    def pred(u, _):
-        work, _root = Shared.tree(Shared.done[u])
+    def pred(u, _, c):
+        work, _root = Shared.tree(c)
         t = work.types.types.get(u)
         return bool(t) and t[0].kind == "struct"
     return Shared.unit_with(pred)
@@ -106,8 +112,7 @@ def struct_unit():
 
 def enum_unit():
     """A unit whose commit added an enum annotated on a function parameter."""
-    def pred(u, _):
-        c = Shared.done[u]
+    def pred(u, _, c):
         work, wroot = Shared.tree(c)
         base, broot = Shared.tree(c + "^")
         changed, _ = G.changed_types(work, wroot, base, broot)
@@ -119,7 +124,7 @@ def enum_unit():
 
 def ref_unit():
     """A unit whose record keeps a reference and names a label."""
-    return Shared.unit_with(lambda u, text: any(r[2] == "保留引用" for r in tag_rows(text))
+    return Shared.unit_with(lambda u, text, c: any(r[2] == "保留引用" for r in tag_rows(text))
                             and any(r[2] == "同名" for r in tag_rows(text)))
 
 
@@ -282,11 +287,22 @@ class Pure(unittest.TestCase):
 
     def test_committed_records_need_no_label_operation(self):
         work, _ = Shared.tree("")
+        seen = collections.Counter()
         for u, c in Shared.done.items():
             plan = G.Plan()
-            G.record_ops(committed_record(u, c), work, plan, u)
+            text = committed_record(u, c)
+            G.record_ops(text, work, plan, u)
             self.assertEqual(plan.problems, [], u)
-            self.assertEqual(plan.ops, [], u)
+            # one operation per row whose disposition is carried out in Ghidra, none for the others
+            want = collections.Counter(r[2] for r in tag_rows(text))
+            got = collections.Counter(o["op"] for o in plan.ops)
+            self.assertEqual(got["label_delete"], want["刪除"], u)
+            self.assertEqual(got["ref_delete"], want["刪除引用"], u)
+            if not (want["刪除"] or want["刪除引用"] or want["取名"] or want["拆開"]) and "## 全域型別" not in text:
+                self.assertEqual(plan.ops, [], u)
+                seen["none"] += 1
+            seen["some"] += bool(plan.ops)
+        self.assertTrue(seen["none"], "no committed record without a label operation")
 
     def test_record_rows_become_operations(self):
         u, c, text = ref_unit()
@@ -386,7 +402,8 @@ class Pure(unittest.TestCase):
 
     def test_manual_items_are_counted(self):
         for u, c in Shared.done.items():
-            self.assertEqual(G.manual_items(committed_record(u, c)), 0, u)
+            text = committed_record(u, c)
+            self.assertEqual(G.manual_items(text) > 0, bool(re.search(r"^### 手動\s+- ", text, re.M)), u)
         text = ("# x\n\n## 套用\n\n1. src/ item\n\n### 手動\n\n- first\n  - nested, not counted\n- second\n\n"
                 "```\n- inside a fence\n```\n\n3. third\n\n### Ghidra\n\n- not manual\n\n## Ghidra 標籤\n\n- not there\n")
         self.assertEqual(G.manual_items(text), 3)

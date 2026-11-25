@@ -17,7 +17,7 @@
 | `consistency.py` | 一致性檢查第一層：已 commit 紀錄的詞彙索引、可疑群組、退回紀錄的點名、header 命名格式 |
 | `consistency.wf.js` | 一致性檢查第二層：每個可疑群組派一位判斷者，回傳要重看的單位與意見（`design.wf.js` 的 `redo` 參數） |
 | `fix_off32_purge.py`、`PurgeFixupLabels.java` | 逐一檢查並刪除 `fix_off32_` 封閉事實 |
-| `test_data_design.py`、`test_ghidra_apply.py`、`test_transcribe.py` | 對執行中的 Ghidra 實跑的測試 |
+| `test_data_design.py`、`test_ghidra_apply.py`、`test_transcribe.py` | 對執行中的 Ghidra 實跑的測試；取自已 commit 單位的測試資料固定用符合條件的最早一個單位 commit |
 
 ## 單位清單與 key 清單
 
@@ -211,7 +211,7 @@ workflow 腳本以 pip 套件 `mini-racer`（V8）執行。輸出寫到 `workspa
 - `decisions.py`：以 `runtime_char`、`consts_bgm_track` 已 commit 的逐筆表反推出決定表（每組取最多數的寫法，其餘列入個別決定）再展開，與原表逐列相同（展開依指令位址排序，`runtime_char` 的原表就是這個順序），列數少於原表；改寫紀錄時其他各節不動、`|` 經表格往返不變；去處的三種寫法。
 - `unit.py` 的決定表：還沒展開時檢查失敗，`expand` 後 final 通過、再展開一次逐 byte 不變，手改 `## 紀錄對應` 後失敗；必要候選沒被任何決定涵蓋時 `expand` 與兩個階段的檢查都失敗；同一組兩列、決定沒有成員、成員全在個別決定、筆數與成員數不同、同一個 key 列兩次、依據格式錯各自被擋下。退回的去處：沒有箭頭、去處不是清單中的單位、退回給自己都在兩個階段失敗，`→ <單位>`、`→ new:<名稱>` 通過。
 - `assign_releases.py`：去處的七種結果（指派、`new:` 提議、不是單位又沒寫 `new:`、沒寫去處、再退回時走到最後一站、兩個去處、繞圈），提議的名稱加進清單後變成指派；在自建的 git repository 中，不加 `--write` 不改檔，加了只附加缺的列，已列的不重複，另一個沒有退回它的單位清單中的 key 回報衝突而不搬動，再跑一次不改檔。
-- `draft_units.py`：切段的三個純函式；以只含已 commit 單位的清單實跑：加上草稿後未涵蓋的必要紀錄、Ghidra 項目、`uint32` 全域都是 0，預設空間的範圍互不重疊而且每個記憶體區塊的每個位址正好在一個範圍內，header 的每個 struct 都有單位（沒有候選的也有），已 commit 紀錄退回的 key 都被另一個單位列為候選，參數規則由 `imm.tsv` 獨立算出的每個 callee 候選數決定（40 以下合併、40 以上自成單位、超過 600 逐位置），`value_candidates.tsv` 每個值的筆數與門檻由 `imm.tsv` 獨立算出。
+- `draft_units.py`：切段的三個純函式；以只含已 commit 單位的清單實跑：加上草稿後未涵蓋的必要紀錄、Ghidra 項目、`uint32` 全域都是 0，預設空間的範圍互不重疊而且每個記憶體區塊的每個位址正好在一個範圍內，header 的每個 struct 都有單位（沒有候選的也有），已 commit 紀錄退回的 key 都被另一個單位列為候選（已 commit 的 `rest:` 單位退回的 key 除外：測試用的清單沒有 key 清單，它們是唯一允許未涵蓋的紀錄），參數規則由 `imm.tsv` 獨立算出的每個 callee 候選數決定（40 以下合併、40 以上自成單位、超過 600 逐位置），`value_candidates.tsv` 每個值的筆數與門檻由 `imm.tsv` 獨立算出。
 - `unit.py`（在自建的 git repository）：完整紀錄的 final 檢查通過；缺審核兩行時 final 失敗、design 通過；`required` 候選沒有列出時 final 失敗、design 通過；識別字不在 header 時 final 失敗、design 通過；處置是刪除而標籤還在 Ghidra 時 final 失敗、design 通過，design 略過的每種訊息都是資料點名寫出的訊息；單位的 Ghidra 項目沒有歸宿時 final 失敗；工作目錄中其他單位的壞紀錄不影響檢查；從 `open_items.tsv` 拿掉一個無歸宿的標籤（如同套用新造出的）時 final 失敗、design 通過；commit 只含單位的紀錄、帶 trailer、印出 hash，`done` 列出它與 hash；同一單位再 commit 回報先前的 commit 而不新增；`--n` 超出範圍被拒；`--redo <commit>` 以「重看」再 commit 一次，同一次重看重派時回報重看的 commit 而不新增，對沒 commit 的單位被拒。
 - `apply.py`：自建的 map 算出換位與增減的符號；真實建置的 map 中，src/*.c 定義的每個 `data_fd2_` 全域都是定義它的檔案所屬模組的資料符號；取址掃描以 src/ 中已知對陣列元素取址的一行，以及一個自建的原始檔驗證每種形式（宣告、索引、純量讀取與運算不算，陣列退化、轉型、`&`、`#pragma aux` 內的名稱算）；入口有變的函式只列出改了呼叫慣例的那一個；狀態檢查（以測試目錄中的指紋紀錄檔）：沒有為 HEAD 記錄指紋時記下已存檔 Ghidra 的指紋，指紋連續兩次相同，記錄後再檢查通過，`ghidra` 列出零個不同的檔、reference 與 equate 與 HEAD 相同、零個 error bookmark，記錄的指紋不同時拒絕（exit 3）；沒有 `begin` 時 `reset` 被拒；error bookmark 從快照格式讀出。
 - `consistency.py`：自建的認領中，同值同位置不同寫法、同名不同值、同名常數在兩個 enum 各成一組，成員增加時群組編號改變，enum 換行時 `enum_twice` 的編號不變；裁決檔只排除 `consistent` 與 `resolved`，未知的裁決或沒有說明被拒；退回點名的五種狀態（被任何單位認領、被清單以外的單位認領、清單指派等待中、候選等待中、沒有去處）；自建 header 的命名格式問題正好是匈牙利式欄位、小寫常數與 `_t` 型別；以真實單位清單執行，索引的單位都是已 commit 的單位。
@@ -221,7 +221,7 @@ workflow 腳本以 pip 套件 `mini-racer`（V8）執行。輸出寫到 `workspa
 
 `test_ghidra_apply.py`（輸出在 `workspace/data_design/test_ghidra_apply/`；除了回滾測試，所有對 Ghidra 的執行都是試跑）：
 
-- 不需 Ghidra：某個單位的 commit 與其父 commit 之間變動的型別（對照 header 文字的獨立掃描）；在 header 複本上改欄位名、改 enum 值、加註解、移除型別；型別操作的版面等於 header 的 `ASSERT_OFFSET`／`ASSERT_SIZE`、被以值包含的型別排在前面、enum 大小；bitfield、未知型別、同一 enum 兩種寬度被擋下；型別描述與 C 型別字串的對應；已 commit 的紀錄不產生任何標籤操作；改寫真實紀錄的列得到刪除、取名、刪除引用、拆開、全域的操作，寫不出的列各被擋下；簽章操作與 header 原型的 enum 註解一致；手動小節的計數；Java 的型別描述函式與 `tools/ghidra_align/AlignFacts.java` 文字相同；點名新增而工具不認得的處置列為問題、不被當成拆開；真正套用的變更與試跑不同時 exit 3；Ghidra 有未存修改時測試失敗而不是略過。
+- 不需 Ghidra：某個單位的 commit 與其父 commit 之間變動的型別（對照 header 文字的獨立掃描）；在 header 複本上改欄位名、改 enum 值、加註解、移除型別；型別操作的版面等於 header 的 `ASSERT_OFFSET`／`ASSERT_SIZE`、被以值包含的型別排在前面、enum 大小；bitfield、未知型別、同一 enum 兩種寬度被擋下；型別描述與 C 型別字串的對應；已 commit 的每份紀錄產生的刪除與刪除引用操作數等於該處置的列數，沒有這類處置也沒有全域型別表的紀錄不產生任何操作；改寫真實紀錄的列得到刪除、取名、刪除引用、拆開、全域的操作，寫不出的列各被擋下；簽章操作與 header 原型的 enum 註解一致；手動小節的計數（已 commit 的紀錄有「### 手動」項目時才不是 0）；Java 的型別描述函式與 `tools/ghidra_align/AlignFacts.java` 文字相同；點名新增而工具不認得的處置列為問題、不被當成拆開；真正套用的變更與試跑不同時 exit 3；Ghidra 有未存修改時測試失敗而不是略過。
 - 對 Ghidra：已 commit 的每個單位以其 commit 的父 commit 為基準是空操作；`--dry` 回報改變而 Ghidra 不變；真正套用在最後一步失敗時整個回滾；做不到的操作一次全部列出；紀錄有寫不出的列時不呼叫 Ghidra；零改變的清單走真正套用的分支；`--hand-done` 的三種情況；改欄位名時被丟掉的註解列在 note、文字與快照相同；不存在的函式的簽章操作列為問題。每項都比對執行前後的快照、reference 與 equate 指紋、未修改旗標。
 
 `test_transcribe.py`（輸出在 `workspace/data_design/test_transcribe/`）：已 commit 的單位乾跑零缺漏；副本與原紀錄只差被認領列的 `target` 欄；乾跑前後 `rebuild_info/records/` 逐 byte 不變；`--transcribed` 對現況每一筆 `named_const` 都失敗、轉錄後只剩沒被認領的失敗；注入的錯誤各自被擋下：識別字不在 header、反引號、tab、中文、空寫法、不存在的 key、重複認領、紀錄行沒有 `target` 欄、重疊紀錄的寫法不含對象名稱、表格欄位錯；輸出目錄不在 workspace/ 時拋例外。

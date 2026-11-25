@@ -5,17 +5,12 @@ Blocked by: 31
 
 ## 接續執行（新 session 從這裡開始）
 
-「What to build」第 1～7 節的工具已完成並 commit（`477b4693`、`3458552e`；做法見 `tools/data_design/_index.md`，結果見最後兩則 Comments）。剩下的工作都要執行設計 workflow（`tools/data_design/design.wf.js`）。使用者於 2026-11-25 被問到要不要開跑時回答「你自己決定」；編排者的決定是**兩件都做**，依下列順序。這個決定只涵蓋下面第 2、3 步的 6 個單位；全量（第 60 張）仍要等使用者看過量測與推算後同意。
+工具補強（第 1～7 節）、`runtime_char` 的重看與試批（第 8 節）都已完成並 commit，量測表與全量的推算在最後一則 Comments。剩下兩件事都要使用者決定：
 
-1. **開始前**：確認 Ghidra（FD2.LE）、DOSBox-X、Watcom 可用；`git status` 乾淨；`python tools/data_design/plan.py --units .scratch/src-ghidra-refine-run/data_units.tsv`，預期印出未涵蓋的必要紀錄 0、Ghidra 項目 0、`uint32` 全域 0，超過上限的 4 個單位都已在清單 note 寫了理由。
-2. **重看 `runtime_char`**（第 4 節）：它退回的 104 筆目前都沒寫去處（`assign_releases.py` 回報 `no destination 104`）。以 Workflow 執行 `design.wf.js`，參數 `{"plan": "<repo 絕對路徑>/workspace/data_design/plan/units.wf.js", "concurrency": 1, "only": [], "redo": {"runtime_char": [<意見>]}}`（`only` 給空陣列表示不做任何未完成的單位，只重看 `redo` 指名的單位；已用乾跑確認）。意見寫三項：
-   - 「## 紀錄對應」中退回（`-`）的 104 列，說明改成以 `→ <單位名稱>` 開頭（格式見 `rebuild_info/records/_index.md`）。去處從 `.scratch/src-ghidra-refine-run/data_units.tsv` 選：14 個 `consts_*` 單位就是為這些退回建立的（角色編號 → `consts_char_id`、職業 → `consts_job_id`、種族 → `consts_race_id`、FDTXT 文字頁 → `consts_fdtxt_page`、經驗與等級規則 → `consts_exp_level_rule`、狀態效果規則 → `consts_status_effect_rule`、轉職資料與規則 → `consts_promotion`、道具使用效果代碼 → `consts_item_use_effect`、必殺技傷害倍率 → `consts_special_attack_multiplier`、目標與給予對象候選緩衝區 → `consts_target_candidate_buffer`、HP 條幾何 → `consts_hp_bar_geometry`、FIGANI 資源 → `consts_figani_resource`、第 16 章規則 → `consts_ch16_rule`、法術資料 → `consts_spell_data`）；逐筆依該列的說明與 asm 決定，沒有合適的單位才寫 `→ new:<名稱>`。
-   - 後續事項第 317 則（掉落哨兵 0xFF 與 3 byte 掉落紀錄長度是否具名）與第 527 則（+0x22～+0x27 的六個狀態計時槽，設計中已是 `status_turns[6]`，寫明結論即可）在「## 後續事項」補上結論。
-   - 不改已套用的版面與名稱；這次的「## 套用」只寫這次要改的部分（預期沒有 src/ 與 Ghidra 的修改）。
-   完成後：`python tools/data_design/assign_releases.py --units .scratch/src-ghidra-refine-run/data_units.tsv --write`（預期 104 筆都 `added`，有 `new:` 提議時由編排者把單位加進清單最後再跑一次）→ 重跑 `plan.py` → `python tools/data_design/consistency.py --units .scratch/src-ghidra-refine-run/data_units.tsv`，退回點名不能有 `FAIL`。把 `data_unit_keys/` commit。
-3. **試批**（第 8 節），一次一個單位、依序執行，這樣 workflow 回傳的 token 量測才是該單位自己的（`measures` 的 `spent_before`／`spent_after`；`others_running` 要是 0）：`base_screen_dimensions`（基礎詞彙，874 筆）→ `param_fd2_play_sfx_with_handle`（參數）→ `object3_00060000`（資料區段）→ `rest_gfx_palette`（其餘）→ `spell_effect`（struct，帶後續事項 162、166、443）。每個單位：重跑 `plan.py`（不加 `--only`），再以 `{"plan": ..., "concurrency": 1, "only": ["<單位>"]}` 執行。每個單位結束後照 `tools/data_design/_index.md`「每一批的流程」第 3～5 步處理（`full_gate`、`failed`、重大翻案、交出的事項、`assign_releases.py --write`、`consistency.py`）。workflow 回報基礎詞彙單位還沒 commit 的警告是預期的（試批只跑 6 個基礎詞彙單位中的一個）。
-4. **量測與推算**：每個單位記下設計、審核、套用各自的 token 與牆鐘時間（`measures` 的 `started`／`ended`）、決定數、紀錄數、退回數、手動 Ghidra 項目數（`manual`）、審核輪數（`results` 的 `rounds`）。依決定數與紀錄數外推全量 165 個單位的 token、牆鐘與套用佇列時間，寫進本票 Comments，白話摘要交使用者看；使用者同意後記在第 60 張的 Comments。
-5. **收尾**：逐條核對「Acceptance criteria」並勾選；`python tools/data_design/consistency.py` exit 0、沒有 error bookmark；把 Status 改成 `resolved`。工具若在試批中發現缺陷，修正、補測試、重跑 `python tools/data_design/test_data_design.py`、`test_ghidra_apply.py`、`test_transcribe.py`（三份不要同時跑）。
+1. **使用者看過量測與推算後是否同意全量開跑**（第 60 張）。同意後把同意記在第 60 張的 Comments，勾選下面對應的驗收條件。
+2. **`consistency.py` 的 7 個命名格式問題**：全部是 `gfx.h` 中 `glyph_blit_state` 的匈牙利式欄位，由單位 `glyph_blit_state` 處理。使用者同意全量開跑時它隨第 60 張處理；若要先讓本票的 `consistency.py` exit 0，就以 `{"plan": ..., "concurrency": 1, "only": ["glyph_blit_state"]}` 單獨跑這個單位（開始前照 `tools/data_design/_index.md`「每一批的流程」重跑 `plan.py`）。
+
+兩件都完成後把 Status 改成 `resolved`。
 
 ## What to build
 
@@ -102,17 +97,17 @@ Blocked by: 31
 
 ## Acceptance criteria
 
-- [ ] 單位清單草稿腳本與第 2 節的每項修改都有對執行中 Ghidra 實跑的測試；`python tools/data_design/test_data_design.py` 全過
-- [ ] 以完整單位清單跑 `plan.py`：未涵蓋的必要紀錄 0、`uint32` 全域 0、Ghidra 項目 0；沒有單位的必要候選超過 600 筆、Ghidra 項目超過 150 個（超過的要有編排者寫在清單 note 的理由）
-- [ ] `runtime_char` 退回的 104 筆全部指派到單位，`consistency.py` 的退回點名沒有 `FAIL`
-- [ ] 第 32 張的 93 則後續事項中還沒分派的 82 則（另外 11 則已在試跑的單位中處理）全部分派
-- [ ] 決定表的展開：以 `runtime_char`、`consts_bgm_track` 已 commit 的紀錄回測，由它們的逐筆表反推出的決定表再展開，與原表逐列相同；`check` 擋下「表與兩節不一致」「同一 key 同時符合兩個決定」「成員沒有被任何決定或個別決定涵蓋」
-- [ ] Ghidra 套用腳本：對已 commit 的三個單位執行是空操作（快照與指紋不變）；在測試中故意讓最後一步失敗，Ghidra 回到執行前的狀態（快照、reference 與 equate 指紋、未修改旗標都相同）
-- [ ] 轉錄乾跑對已 commit 的單位零缺漏，並接進 `unit.py check` 的 final 檢查；`rollcall.py` 的新選項有測試（現況 7,735 列 `named_const` 沒有任何一列符合，選項在轉錄後才會通過）
+- [x] 單位清單草稿腳本與第 2 節的每項修改都有對執行中 Ghidra 實跑的測試；`python tools/data_design/test_data_design.py` 全過
+- [x] 以完整單位清單跑 `plan.py`：未涵蓋的必要紀錄 0、`uint32` 全域 0、Ghidra 項目 0；沒有單位的必要候選超過 600 筆、Ghidra 項目超過 150 個（超過的要有編排者寫在清單 note 的理由）
+- [x] `runtime_char` 退回的 104 筆全部指派到單位，`consistency.py` 的退回點名沒有 `FAIL`
+- [x] 第 32 張的 93 則後續事項中還沒分派的 82 則（另外 11 則已在試跑的單位中處理）全部分派
+- [x] 決定表的展開：以 `runtime_char`、`consts_bgm_track` 已 commit 的紀錄回測，由它們的逐筆表反推出的決定表再展開，與原表逐列相同；`check` 擋下「表與兩節不一致」「同一 key 同時符合兩個決定」「成員沒有被任何決定或個別決定涵蓋」
+- [x] Ghidra 套用腳本：對已 commit 的三個單位執行是空操作（快照與指紋不變）；在測試中故意讓最後一步失敗，Ghidra 回到執行前的狀態（快照、reference 與 equate 指紋、未修改旗標都相同）
+- [x] 轉錄乾跑對已 commit 的單位零缺漏，並接進 `unit.py check` 的 final 檢查；`rollcall.py` 的新選項有測試（現況 7,735 列 `named_const` 沒有任何一列符合，選項在轉錄後才會通過）
 - [ ] 試批的每個單位都已 commit，關卡是 identical 或 eqcheck `PASS`，`consistency.py` exit 0，沒有 error bookmark
 - [ ] 試批的量測表與全量的推算（單位數、token、牆鐘、套用佇列時間，依決定數與紀錄數外推）寫進本票 Comments，交使用者看過；使用者的同意記在第 60 張的 Comments
-- [ ] 編排者經手的只有：單位清單草稿的調整（以單位為對象）、`new:` 的退回提議、對到多個單位或對不到單位的後續事項（實測 28 則）；各自的筆數寫進 Comments。紀錄層級的清單都由判斷者 agent 或腳本處理
-- [ ] `tools/data_design/_index.md`、`tools/data_rollcall/_index.md`、`rebuild_info/records/_index.md` 已依修改更新
+- [x] 編排者經手的只有：單位清單草稿的調整（以單位為對象）、`new:` 的退回提議、對到多個單位或對不到單位的後續事項（實測 28 則）；各自的筆數寫進 Comments。紀錄層級的清單都由判斷者 agent 或腳本處理
+- [x] `tools/data_design/_index.md`、`tools/data_rollcall/_index.md`、`rebuild_info/records/_index.md` 已依修改更新
 
 依據：[spec](../spec.md)。
 
@@ -162,4 +157,35 @@ Blocked by: 31
   - 轉錄乾跑對三個已 commit 單位零缺漏（轉錄 1243 筆、退回 104 筆），已接進 `unit.py check` 的 final 檢查。留給第 33 張的事項寫在該票 Comments。
 - 還沒做（都要執行設計 workflow）：`runtime_char` 退回的 104 筆改寫成 `→ <單位>` 並以重看流程 commit、第 8 節的試批與量測、全量的推算。
 - 工具 review（Standards 與 Spec 兩軸，對 `477b4693`）後的修正：`ghidra_apply.py` 加 `--hand-done`（手動項目列在「### 手動」後略過、其餘照常套用）、找不到函式算失敗、真正套用與試跑不同時 exit 3；決定表加「筆數」欄（一組的成員數之後有變動時，決定要由判斷者重看）；已 commit 單位退回的 key 不再算被該單位涵蓋（落到 `rest:` 單位或列為未涵蓋，直到 key 清單把它指派出去）；沒有候選的 struct 仍成為單位，單位清單補上 `glyph_blit_state`，共 165 個（`drop_record` 已在 `runtime_char` 的紀錄中設計，不另立單位）；基礎詞彙單位沒有 commit 時同一批的其餘單位不開始；`assign_releases.py` 不再略過格式錯的表格，去處不是清單中的單位又沒寫 `new:` 時回報。保留的已知限制：`unit.py expand` 寫回紀錄檔、`assign_releases.py --write` 寫 key 清單，是第 3、4 節明定的做法，屬於「腳本輸出寫 workspace/」的例外；決定表不是強制的（手寫逐筆的 `## 紀錄對應` 仍然有效）；workflow 的 token 量測是整個 session 的累計值，平行時分不到單位，試批要精確數字時一次跑一個。
+- 試批完成（2026-11-25）。6 個單位全部 commit，Ghidra 沒有 error bookmark：
+  - `runtime_char` 重看（`e2a21bf1`，identical）：退回的列全部寫上去處（重看後共 106 筆），第 317、527 則補了結論；`enum facing` 加 `FACING_COUNT`，兩處掉落紀錄的 `memmove` 長度寫成 `sizeof(drop_record)`。第一次重看 3 輪審核沒過而放棄，把審核者最後的意見交回後第二次 2 輪通過。
+  - `base_screen_dimensions`（`260ecdb6`，identical）、`param_fd2_play_sfx_with_handle`（`d904097f`，identical）、`object3_00060000`（`4542c603`，eqcheck PASS[RELOC]，27 個未初始化全域換位）、`rest_gfx_palette`（`533f968e`，identical）、`spell_effect`（`a4c44ab3`，identical）。
+  - 量測表。「子 agent token」是 workflow 回報的該次執行全部 agent 的合計（含輸入）；「輸出 token」是 `measures` 的 `spent_after − spent_before`。`measures` 的 `others_running` 在設計與審核的呼叫是 1、套用是 0（`concurrency` 1、一次只跑一個單位），所以每個單位的數字都是它自己的。
 
+    | 單位 | 種類 | 紀錄 | 決定／個別決定 | 退回 | Ghidra 項目 | 審核輪數 | 手動 Ghidra | 輸出 token（設計／審核／套用） | 子 agent token | 牆鐘（設計／審核／套用，秒） |
+    | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+    | `runtime_char` 重看（兩次執行合計） | struct | 1319 | 256／879 | 106 | 0 | 3（放棄）＋2 | 0 | 88.4k／153.2k／3.6k | 226 萬 | 944／1815／184 |
+    | `base_screen_dimensions` | 基礎詞彙 | 883 | 58／10 | 1 | 0 | 2 | 0 | 59.0k／42.5k／21.9k | 98 萬 | 571／469／468 |
+    | `param_fd2_play_sfx_with_handle` | 參數 | 112 | 15／18 | 0 | 0 | 2 | 0 | 55.0k／23.4k／4.6k | 77 萬 | 537／269／198 |
+    | `object3_00060000` | 資料區段 | 63 | 9／54 | 35 | 63 | 2 | 7 | 47.2k／79.7k／26.2k | 127 萬 | 497／870／578 |
+    | `rest_gfx_palette` | 其餘 | 20 | 10／8 | 4 | 0 | 1 | 0 | 31.3k／8.3k／3.4k | 37 萬 | 315／103／180 |
+    | `spell_effect` | struct | 31 | 0／31 | 0 | 0 | 2 | 1 | 38.2k／30.2k／5.8k | 69 萬 | 505／318／256 |
+
+    另外：`object3_00060000` 第一次執行因工具缺陷（見下）在設計階段停下，白花 82 萬子 agent token、28 分鐘（輸出 155.5k），不計入上表。一致性檢查第二層共裁決 14 個可疑群組（3＋1＋10），合計 103 萬子 agent token、每組約 7.4 萬，全部裁決為 `consistent`；其中 10 組來自音效索引（意義取決於另一個參數的音效庫）。
+  - 全量的推算（剩 157 個單位：必要候選 8,087 筆、Ghidra 項目 3,361 個、決定的組 2,309 個）。試批中 token 與紀錄數的關係很弱（20 筆的單位 37 萬、883 筆的單位 98 萬），每個單位有 40～70 萬的固定成本（讀規範、收集事實、建置、關卡、快照），所以依單位大小分三級估計，而不是依紀錄數線性外推：
+    - 「候選加 Ghidra 項目」不到 30 的 73 個 × 約 45 萬、30～150 的 60 個 × 約 80 萬、150 以上的 24 個 × 約 120 萬，設計、審核、套用合計約 1.1 億子 agent token（估計範圍 0.8～1.4 億）。
+    - 審核不過而重派、工具或服務中斷的重做：試批 6 個單位中 2 個發生（`runtime_char` 第一次重看、`object3_00060000` 第一次執行），估計再加 15%～25%。
+    - 一致性檢查第二層：依每單位 1～2.5 個可疑群組估計 150～400 組，約 1,100～3,000 萬。
+    - 合計約 1.4～2.0 億子 agent token。
+    - 牆鐘：套用是單一佇列，試批平均每個單位 5.6 分鐘（180～578 秒），157 個約 15 小時，是下限；設計與審核平均每個單位 16 分鐘，同時 6 個時約 7 小時，不是瓶頸。5 個還沒做的基礎詞彙單位要先逐一做完，約 2 小時。加上每批的 `plan.py`、指派與一致性檢查，估計 workflow 執行時間合計 20～25 小時，要分多個 session。
+    - 手動 Ghidra 項目：試批 5 個新單位共 8 項，集中在資料區段單位（7 項）與 struct 單位（1 項）；全量約 60 個資料區段單位，估計手動項目 300～400 項。
+  - 試批中修正的工具與規範：
+    - `unit.py check --stage design` 把「處置是刪除、拆開的標籤還在 Ghidra」算成失敗，而這些要到套用才會做；`object3_00060000` 是第一個有這類處置的單位，設計者因此無法達到零失敗。改成設計階段略過這類訊息並補測試（`11acef3f`）。
+    - 設計者原本不會讀別的單位「## 交出的事項」中交給自己的項目；設計者的提示加上這一步（`de59ac07`），交給單位的事項不需要編排者轉交。
+    - 9.5a 把沒有負值成員的 enum 的常數當成無號，用在有號比較時要 `(int)` 轉型（`base_screen_dimensions` 套用時 9 處跳躍因此改變）；寫進 `rebuild_info/src_conventions.md`。
+    - `tools/wgd/townmenu.py` 與 `test_townmenu.py` 改成讀 `data_fd2_chapter_intro_metadata_table` 的新宣告（`035d04e2`，13 個測試全過）。
+  - 重大翻案（已向使用者白話說明）：道具表的起點是 0x602AD、每筆道具記錄從道具類型開始（設計者說明有一部分只對照第 1 階段紀錄，動手前要重讀 asm）；`btltab3.c` 的道具類型舉例與 `ITEM_TYPE_ARMOR`、`ITEM_TYPE_ACCESSORY` 與表的內容不符；章節環境色盤動畫是 tick 差值大於 4 或為負時才前進；法術表 +3、+4 是範圍代碼而不是「bit 4 直線旗標加距離」與「最大 3」，+6 是隊伍篩選值（有 0、1、3 三種）。
+  - 交出的事項的去處：會改變 FD2.EXE 資料內容的（道具表起點、兩張唯讀指標表改 const、原版有而 src/ 沒有的 5 個 byte）開成[第 73 張](73-phase2-full-gate-data-changes.md)並排在第 34 張之前；給知識庫的寫進第 39 張；給逐函式改寫的寫進第 36 張；法術表的欄名與意義已更新到 `assets/tables/spell_effect.md`；交給其他單位的留在各紀錄，由該單位的設計者讀取。
+  - 編排者經手的筆數：單位清單草稿的調整見前面「工具補強」一則（165 個單位）；`new:` 的退回提議 0 筆；對到多個單位或對不到單位的後續事項 29 則；試批期間沒有經手任何紀錄層級的清單（退回的 145 筆全部由 `assign_releases.py` 依判斷者寫的去處寫入）。
+  - 試批結束後三份測試重跑：`test_data_design.py` 50 個、`test_ghidra_apply.py` 21 個、`test_transcribe.py` 17 個全過。重跑前有 11 個失敗，全部是測試預設「已 commit 的只有最初 3 個單位」：取測試資料的單位改成固定從最早的單位 commit 取、已 commit 紀錄的標籤操作與手動項目改成依紀錄的處置核對、同一個 key 被兩個單位退回到同一個去處時以列計數、已決定型別的全域不只 `uint32`、不帶 key 清單的草稿清單中已 commit 的 `rest:` 單位退回的 key 沒有去處。工具本身沒有因此修改。
+  - 還沒達成的驗收條件：(1) `consistency.py` 仍 exit 1，唯一原因是 7 個命名格式問題，全部是 `gfx.h` 中 `glyph_blit_state` 的匈牙利式欄位，由 `glyph_blit_state` 單位處理，而它不在試批的 6 個單位內（可疑群組 0、退回點名 `FAIL` 0）；(2) 量測與推算等使用者看過並同意，同意後記在第 60 張的 Comments。
