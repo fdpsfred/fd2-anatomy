@@ -13591,7 +13591,7 @@
       "semantics": "No return value; pure delay side effect plus update of the private last-seen cache."
     },
     "reads_globals": [
-      "BIOS_TICK_WORD/BIOS_TICK_COUNT (linear 0x46C BIOS DOS tick counter; FD2_REPLAY build substitutes fd2_replay_tick())",
+      "BIOS_TICK_WORD (linear 0x46C BIOS DOS tick counter; FD2_REPLAY build substitutes fd2_replay_tick())",
       "data_fd2_engine_wait_n_bios_ticks_last_seen (0x53A2C, private cache read in the elapsed computation)"
     ],
     "writes_globals": [
@@ -13607,7 +13607,7 @@
     "status": "done",
     "ghidra_unreachable": false,
     "ghidra_error_detail": "",
-    "notes": "Verified against disassembly @ 0x17aa9: MOVSX word ptr [0x46C] -> MOV [0x53A2C] (sign-extended 16-bit cache-stores at 0x17abc/0x17ac9 and 0x17ae4/0x17ae7); SUB EAX,[0x53A2C] confirms the Ghidra decompile artifact (_DAT_0000046c - _DAT_0000046c) actually reads the cached last_seen; ADD EAX,0x10000 is the 16-bit wrap fixup; CMP EAX,EDX / JL is the loop condition. consts.h confirms BIOS_TICK_WORD=(volatile uint16*)0x46C and BIOS_TICK_COUNT=(volatile uint32*)0x46C with FD2_REPLAY variants calling fd2_replay_tick(). xref count = exactly 96 call sites across 43 distinct caller functions (animation/cutscene/combat/chapter-event/timing code); source comment's '96 callers' uses the file's call-site convention (cf. line 102 '1 caller'), left unchanged. Ghidra plate is detailed and consistent with the refined source understanding (its em-dashes are allowed in plate text), so plate untouched. Only the two em-dashes in the src comment were changed to '--'; no logic/type/signature touched.",
+    "notes": "Verified against disassembly @ 0x17aa9: MOVSX word ptr [0x46C] -> MOV [0x53A2C] (sign-extended 16-bit cache-stores at 0x17abc/0x17ac9 and 0x17ae4/0x17ae7); SUB EAX,[0x53A2C] confirms the Ghidra decompile artifact (_DAT_0000046c - _DAT_0000046c) actually reads the cached last_seen; ADD EAX,0x10000 is the 16-bit wrap fixup; CMP EAX,EDX / JL is the loop condition. common.h confirms BIOS_TICK_WORD=(volatile uint16*)0x46C with a FD2_REPLAY variant calling fd2_replay_tick(). xref count = exactly 96 call sites across 43 distinct caller functions (animation/cutscene/combat/chapter-event/timing code); source comment's '96 callers' uses the file's call-site convention (cf. line 102 '1 caller'), left unchanged. Ghidra plate is detailed and consistent with the refined source understanding (its em-dashes are allowed in plate text), so plate untouched. Only the two em-dashes in the src comment were changed to '--'; no logic/type/signature touched.",
     "_shard": "src_refine/data/shards/rp2/00017aa9.json"
   },
   "00018890": {
@@ -21053,7 +21053,7 @@
       "semantics": "Low 16 bits of the 32-bit BIOS midnight tick counter at BDA 0x46C; wraps within the day at the 18.2 Hz tick rate (~55 ms per tick)."
     },
     "reads_globals": [
-      "BDA_tick_count@0x46C (BIOS Data Area, via BIOS_TICK_COUNT macro = *(volatile uint32 *)0x46CuL; hardware/BDA address, not a data_fd2_ project global)"
+      "BDA_tick_count@0x46C (BIOS Data Area, via BIOS_TICK_WORD macro = *(volatile uint16 *)0x46CuL; hardware/BDA address, not a data_fd2_ project global)"
     ],
     "writes_globals": [],
     "comment_original_issue": null,
@@ -21066,7 +21066,7 @@
     "status": "done",
     "ghidra_unreachable": false,
     "ghidra_error_detail": "",
-    "notes": "Trivial BDA tick reader. 2 callers, both inside fd2_update_palette_cycle_anim (palette-cycle throttle compare + last-update timestamp). src comment (input.c lines 38-46) is already concise and accurate -> no Edit to input.c. Ghidra plate is detailed and consistent with the src understanding (no contradiction) -> plate left unchanged. BIOS_TICK_COUNT has an #ifdef FD2_REPLAY deterministic-clock alias (consts.h:88) gated out of production; production path matches the binary byte-for-byte. No reads/writes of any data_fd2_ project global; only the fixed BDA hardware address 0x46C.",
+    "notes": "Trivial BDA tick reader. 2 callers, both inside fd2_update_palette_cycle_anim (palette-cycle throttle compare + last-update timestamp). src comment (input.c lines 38-46) is already concise and accurate -> no Edit to input.c. Ghidra plate is detailed and consistent with the src understanding (no contradiction) -> plate left unchanged. BIOS_TICK_WORD has an #ifdef FD2_REPLAY deterministic-clock alias gated out of production; production path matches the binary byte-for-byte. No reads/writes of any data_fd2_ project global; only the fixed BDA hardware address 0x46C.",
     "_shard": "src_refine/data/shards/rp2/0004dfc0.json"
   },
   "0004e031": {

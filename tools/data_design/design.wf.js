@@ -19,6 +19,9 @@ export const meta = {
 //   a time through design, review and apply; the others start after the last of them ended.
 //   Every result carries the agents' own clock readings (seconds) and the output tokens the whole
 //   session had spent when each call began and ended (budget.spent(); exact only while one runs).
+//         carry: <optional { unit: [issue] }: unfinished units a former run gave up after the last
+//               review round; the designer starts from that review's issues (the record file is
+//               in the working tree)>,
 //         redo: <optional { unit: [issue] }: committed units to revise after the consistency judges
 //               (tools/data_design/consistency.wf.js returns this object); plan.py must list them>,
 //         dry: <optional test mode, no agent is spawned: { ghidra_down: [unit], partial: [unit],
@@ -39,6 +42,11 @@ for (const x of Object.keys(REDO)) {
   if (!done.has(x) || !(data.done_commits || {})[x]) throw new Error(`redo: ${x} is not committed`)
   if (!data.units.some(u => u.unit === x)) throw new Error(`redo: ${x} is not in the plan (plan.py --only must list it)`)
 }
+const CARRY = args.carry || {}
+for (const x of Object.keys(CARRY)) {
+  if (done.has(x)) throw new Error(`carry: ${x} is committed (use redo)`)
+  if (!data.units.some(u => u.unit === x)) throw new Error(`carry: ${x} is not in the plan`)
+}
 const todo = data.units.filter(u => !done.has(u.unit)).sort((a, b) => a.n - b.n)
 const ONLY = args.only || null
 for (const x of ONLY || []) if (!todo.some(u => u.unit === x)) throw new Error(`only: ${x} is not an unfinished unit of the plan`)
@@ -57,6 +65,7 @@ let stopAll = null
 let committed = done.size
 let applyRunning = null          // the applier's agent call while it runs: a restart waits for it
 const dryCalls = new Map()
+const carriedSeen = []           // dry: units whose first design prompt carried a former run's issues
 let running = 0, maxRunning = 0, applying = 0, maxApplying = 0, restartDuringApply = 0
 
 const RULES = (u) => `## 共同規則
@@ -84,7 +93,7 @@ function designPrompt(u, round, issues, revisit) {
   const redo = revisit && round === 0
     ? `\n\n**重看已 commit 的設計**：跨單位一致性檢查的判斷者認為這個單位的設計要修改。紀錄檔 rebuild_info/records/data/${u.unit}.md 已 commit；先刪掉第三、四行的審核兩行（修改後要重新審核），逐項讀 asm 處理下列意見：同意就修改設計、紀錄對應與套用清單（套用清單只寫這次相對於已套用狀態要改的部分），不同意就在紀錄中寫明理由與 asm 依據。\n\n${list(issues)}`
     : issues
-      ? `\n\n**這是第 ${round + 1} 輪**：審核者退回了上一輪的設計，紀錄檔 rebuild_info/records/data/${u.unit}.md 已存在。逐項讀 asm 處理下列意見：同意就修改，不同意就在紀錄中寫明理由與 asm 依據。\n\n${list(issues)}`
+      ? `\n\n**${round === 0 ? '接續前一次執行' : `這是第 ${round + 1} 輪`}**：審核者退回了上一輪的設計，紀錄檔 rebuild_info/records/data/${u.unit}.md 已存在。逐項讀 asm 處理下列意見：同意就修改，不同意就在紀錄中寫明理由與 asm 依據。\n\n${list(issues)}`
       : `\n\n紀錄檔 rebuild_info/records/data/${u.unit}.md 若已存在（前一位設計者中斷、或 workflow 中斷後續跑），先讀完再接續，已寫好的部分逐項核對後保留；檔中若有審核兩行（審核者／審核結果）就刪掉，改過的設計要重新審核。`
   return `你是 FD2 逆向工程專案第 2 階段「資料物件設計」的設計者（判斷者，定義見 GLOSSARY.md「判斷與紀錄」），負責單位 \`${u.unit}\`（${u.n}/${N}）。單位說明：${u.note || '（無）'}。種子：${u.seeds.join('、') || '（只有編排者指派的 key）'}。候選紀錄 ${u.counts.records} 筆（必須處理 ${u.counts.required} 筆），Ghidra 項目 ${u.counts.ghidra} 個，後續事項 ${u.counts.followups} 則。${redo}
 
@@ -259,6 +268,7 @@ function dryAnswer(role, u) {
 
 async function runAgent(role, u, prompt, opts) {
   if (!DRY) return agent(prompt, opts)
+  if (role === 'design' && typeof prompt === 'string' && prompt.includes('**接續前一次執行**')) carriedSeen.push(u.unit)
   // let the other running units interleave: later units design longer and an applier takes long, so
   // that later designers report while earlier units are being applied
   for (let i = 0; i < (role === 'apply' ? 40 : 3 + 8 * (u.n - 1)); i++) await Promise.resolve()
@@ -372,7 +382,7 @@ async function runUnit(u, revisit) {
     log(`${u.unit}：紀錄已審核通過（續跑），直接排入套用`)
     return apply(u, 0, false)
   }
-  let issues = revisit || null
+  let issues = revisit || CARRY[u.unit] || null
   for (let round = 0; round < ROUNDS; round++) {
     const d = await slot(() => call('design', u, () => designPrompt(u, round, issues, revisit),
       { label: `設計 ${u.n}/${N} ${u.unit}`, phase: 'Design', schema: DESIGN_SCHEMA },
@@ -413,5 +423,5 @@ const out = {
   note: '重大翻案與交出的事項在各單位紀錄的「## 重大翻案」「## 交出的事項」兩節',
 }
 if (DRY) return { dry: true, ...out, max_running: maxRunning, max_applying: maxApplying, restarts: restartGen,
-  restart_during_apply: restartDuringApply, calls: Object.fromEntries([...dryCalls].filter(([, k]) => k > 1)) }
+  restart_during_apply: restartDuringApply, carried: carriedSeen, calls: Object.fromEntries([...dryCalls].filter(([, k]) => k > 1)) }
 return out

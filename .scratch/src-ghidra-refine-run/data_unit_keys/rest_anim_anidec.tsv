@@ -1,0 +1,7 @@
+key	from	note
+I:00036af3:1	data/base_work_area_geometry.md	→ rest_anim_anidec：色盤緩衝區 0x300 byte 以 dword 計的次數 0xC0（REP STOSD／MOVSD 的 ECX），不是視窗高
+I:00036b07:1	data/base_work_area_geometry.md	→ rest_anim_anidec：色盤緩衝區 0x300 byte 以 dword 計的次數 0xC0（REP STOSD／MOVSD 的 ECX），不是視窗高
+I:00036b2a:1	data/base_work_area_geometry.md	→ rest_anim_anidec：ANI 解碼器 RLE 命令 byte 的 run 標頭遮罩與判斷值 0xC0，是檔案格式常數，不是視窗高
+I:00036b2d:1	data/base_work_area_geometry.md	→ rest_anim_anidec：ANI 解碼器 RLE 命令 byte 的 run 標頭遮罩與判斷值 0xC0，是檔案格式常數，不是視窗高
+I:00036bec:1	data/base_work_area_geometry.md	→ rest_anim_anidec：ANI 解碼器 RLE 命令 byte 的 run 標頭遮罩與判斷值 0xC0，是檔案格式常數，不是視窗高
+I:00036bef:1	data/base_work_area_geometry.md	→ rest_anim_anidec：ANI 解碼器 RLE 命令 byte 的 run 標頭遮罩與判斷值 0xC0，是檔案格式常數，不是視窗高

@@ -455,7 +455,7 @@ class FrameLoopsTest(unittest.TestCase):
                            "fd2_ani_decoder_chunk_palette_fill_byte"], TEST / "loops.tsv")
 
     def test_readers_match_src(self):
-        """Every src/ function that reads the BIOS tick (BIOS_TICK_COUNT / BIOS_TICK_WORD) is a
+        """Every src/ function that reads the BIOS tick (BIOS_TICK_WORD) is a
         tick reader, and the CRT's delay() is a DOS-time reader."""
         readers = {r[0]: r for r in self.res["readers"]}
         src = set()
@@ -463,7 +463,7 @@ class FrameLoopsTest(unittest.TestCase):
             text = p.read_text(encoding="latin-1")
             for m in re.finditer(r"^[A-Za-z_][\w \*]*?\b(fd2_\w+|main)\s*\([^;{]*\)\s*\{", text, re.M):
                 body = text[m.end():text.find("\n}", m.end())]
-                if "BIOS_TICK_COUNT" in body or "BIOS_TICK_WORD" in body:
+                if "BIOS_TICK_WORD" in body:
                     src.add(m.group(1))
         self.assertTrue(src)
         for n in src:

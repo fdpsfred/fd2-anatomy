@@ -36,3 +36,6 @@ I:00034ada:1	data/runtime_char.md	→ consts_char_id：屬於角色編號列舉�
 I:00034ade:1	data/runtime_char.md	→ consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（寫進 char_id 的 6 萊汀）
 I:00034ed9:1	data/runtime_char.md	→ consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（寫進 ai_param1 的目標角色 0 索爾）
 I:00035cb6:1	data/runtime_char.md	→ consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（9 悠妮）
+I:00024310:0	data/base_work_area_geometry.md	→ consts_char_id：角色編號 0x18 希爾法（SYLPHA）
+I:00031ca9:0	data/base_work_area_geometry.md	→ consts_char_id：角色編號 0x18 希爾法（SYLPHA）
+I:00031d1b:0	data/base_work_area_geometry.md	→ consts_char_id：角色編號 0x18 希爾法（SYLPHA）

@@ -1114,6 +1114,18 @@ class DesignWorkflowDry(unittest.TestCase):
         self.assertEqual([(r["unit"], r["redo"]) for r in o["results"]], [("u1", True)])
         self.assertEqual(o["not_finished"], [])
 
+    def test_carry(self):
+        # an unfinished unit a former run gave up: its designer starts from that review's issues
+        data = self.data(3, done=("u1",))
+        o = run_wf("design.wf.js", data, {"plan": "x", "dry": {}, "carry": {"u2": ["swap the two rows"]}})["r"]
+        self.assertEqual(o["carried"], ["u2"])
+        self.assertEqual(sorted(r["unit"] for r in o["results"]), ["u2", "u3"])
+        self.assertFalse(next(r for r in o["results"] if r["unit"] == "u2")["redo"])
+        with self.assertRaises(AssertionError):                 # committed: that is a redo
+            run_wf("design.wf.js", data, {"plan": "x", "dry": {}, "carry": {"u1": ["x"]}})
+        with self.assertRaises(AssertionError):                 # not a unit of the plan
+            run_wf("design.wf.js", data, {"plan": "x", "dry": {}, "carry": {"nope": ["x"]}})
+
 
     def test_base_vocabulary_first_and_only(self):
         data = self.data(6)

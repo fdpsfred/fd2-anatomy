@@ -3,3 +3,6 @@ I:00020d52:1	data/runtime_char.md	→ consts_item_use_effect：屬於道具使�
 I:00020d7f:1	data/runtime_char.md	→ consts_item_use_effect：屬於道具使用效果代碼列舉的資料物件：效果代碼 9
 I:00020d99:1	data/runtime_char.md	→ consts_item_use_effect：屬於道具使用效果代碼列舉的資料物件：效果代碼 0xA
 I:00020f0a:1	data/runtime_char.md	→ consts_item_use_effect：屬於道具使用效果代碼列舉的資料物件：效果代碼 0x13
+I:00015933:1	data/base_work_area_geometry.md	→ consts_item_use_effect：道具使用效果代碼 0x18（item_effect 的 use_effect 與它比較），不是圖塊邊長
+I:00015941:1	data/base_work_area_geometry.md	→ consts_item_use_effect：道具使用效果代碼 0x18（item_effect 的 use_effect 與它比較），不是圖塊邊長
+I:00020f64:1	data/base_work_area_geometry.md	→ consts_item_use_effect：道具使用效果代碼 0x18（item_effect 的 use_effect 與它比較），不是圖塊邊長

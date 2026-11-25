@@ -13,3 +13,5 @@ value_names-351a877a5baf	value_names	consistent	樣本索引的意義取決於�
 value_names-a742b647f880	value_names	consistent	樣本索引的意義取決於第 1 個參數的音效庫：共用庫 [0x53EEC] 的索引寫 COMMON_SFX_ 常數，專用庫（[0x53B13]、[0x5411F]、[0x53B0F]、區域庫）的索引保留字面；判斷者逐筆讀過音效庫引數
 value_names-76d85ce45d35	value_names	consistent	樣本索引的意義取決於第 1 個參數的音效庫：共用庫 [0x53EEC] 的索引寫 COMMON_SFX_ 常數，專用庫（[0x53B13]、[0x5411F]、[0x53B0F]、區域庫）的索引保留字面；判斷者逐筆讀過音效庫引數
 value_names-869c1ad58239	value_names	consistent	樣本索引的意義取決於第 1 個參數的音效庫：共用庫 [0x53EEC] 的索引寫 COMMON_SFX_ 常數，專用庫（[0x53B13]、[0x5411F]、[0x53B0F]、區域庫）的索引保留字面；判斷者逐筆讀過音效庫引數
+value_names-d0f289774dea	value_names	consistent	0x22DB0 是與職業 0x19、0x1A 逐一比較相等（CMP EAX,0x19／JZ、CMP EAX,0x1a／JZ，免疫狀態的兩個職業），寫 JOB_MECH；其餘 7 筆是進階職業範圍的上界（0x1C9A9 CMP EDX,0x19／JGE），寫 JOB_ADVANCED_END；編排者依 asm 與 consts_job_id 紀錄裁決
+value_names-964be258678c	value_names	consistent	0x1E4F6 是升級迴圈比較等級 30（CMP EAX,0x1e／JNZ），寫 LEVEL_XP_DISCARD；其餘 8 筆是進階職業的等級加成（0x1C9AE ADD EAX,0x1e），寫 ADVANCED_JOB_LEVEL_BONUS；編排者依 asm 與 consts_exp_level_rule 紀錄的重大翻案裁決

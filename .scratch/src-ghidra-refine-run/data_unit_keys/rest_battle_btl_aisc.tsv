@@ -1,0 +1,2 @@
+key	from	note
+I:00015c17:1	data/base_work_area_geometry.md	→ rest_battle_btl_aisc：AI 法術計分權重 0x18（法術傷害大於目標 HP 時的分數），是遊戲規則數值；同組的 0x1222B 才是圖塊寬

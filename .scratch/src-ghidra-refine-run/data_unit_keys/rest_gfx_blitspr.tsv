@@ -1,0 +1,2 @@
+key	from	note
+I:0004e91e:1	data/base_work_area_geometry.md	→ rest_gfx_blitspr：對話像素串流格式中直接像素值的上限 0xC0（CMP AL,0xC0 後接無號 JA），是資料格式常數

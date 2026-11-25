@@ -1,0 +1,3 @@
+key	from	note
+I:0002002a:1	data/base_composite_area.md	→ rest_ui_menu_menufld 戰場總覽縮放動畫的步長係數（乘畫格序號、除以 7、加 0x80 後當縮放步長），與 0x20063 的 0x380 是一對，不是合成區列距
+I:0002028a:1	data/base_work_area_geometry.md	→ rest_ui_menu_menufld：游標方塊的調色盤基底色 0x18，是調色盤索引
