@@ -1,0 +1,4 @@
+key	from	note
+I:0001b796:1	data/runtime_char.md	→ consts_status_effect_rule：屬於狀態效果規則數值的資料物件（速度增益狀態對 DX 基值 +15，與風行術 0x22A47／0x22A4C 的 +15 同一個值）：是遊戲規則數值，不是 runtime_char 的版面或欄位列舉
+I:00022a47:1	data/runtime_char.md	→ consts_status_effect_rule：屬於狀態效果規則數值的資料物件（風行術的 DX 增益量 15）：遊戲規則數值，不是 runtime_char 的版面或欄位列舉
+I:00022a4c:1	data/runtime_char.md	→ consts_status_effect_rule：屬於狀態效果規則數值的資料物件（風行術的增益量 15，與 I:00022a47:1 同值）

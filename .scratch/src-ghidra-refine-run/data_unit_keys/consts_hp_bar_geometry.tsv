@@ -1,0 +1,3 @@
+key	from	note
+I:0001e827:2	data/runtime_char.md	→ consts_hp_bar_geometry：屬於戰鬥 HP 條畫面幾何的資料物件（可填滿段數 0x45）：不是 runtime_char 的欄位值
+I:0001e8fb:2	data/runtime_char.md	→ consts_hp_bar_geometry：屬於戰鬥 HP 條畫面幾何的資料物件（滿格段數 0x46）：不是 runtime_char 的欄位值

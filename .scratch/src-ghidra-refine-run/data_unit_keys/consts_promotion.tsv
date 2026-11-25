@@ -1,0 +1,5 @@
+key	from	note
+I:000317e6:1	data/runtime_char.md	→ consts_promotion：屬於轉職規則數值的資料物件（可轉職的最低等級 20）
+I:000317eb:1	data/runtime_char.md	→ consts_promotion：屬於轉職資料（基本形態編號上限 0x12，等於 data_fd2_ui_per_basic_portrait_class_change_key_item_id_table 的長度）的資料物件
+I:00031802:1	data/runtime_char.md	→ consts_promotion：屬於轉職資料（基本形態到預設轉職形態的編號位移 0x20）的資料物件
+I:00031825:1	data/runtime_char.md	→ consts_promotion：屬於轉職資料（基本形態到持道具轉職形態的編號位移 0x32）的資料物件：角色編號空間的算術，不是 runtime_char 的版面

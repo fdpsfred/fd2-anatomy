@@ -1,0 +1,7 @@
+key	from	note
+I:00011909:1	data/runtime_char.md	→ consts_race_id：屬於種族編號列舉（RACE_ 常數）的資料物件：與 race_id 比較的種族值（0xA 龍）
+I:00011a0d:1	data/runtime_char.md	→ consts_race_id：屬於種族編號列舉（RACE_ 常數）的資料物件：與 race_id 比較的種族值（0xA 龍）
+I:0001ae3b:1	data/runtime_char.md	→ consts_race_id：屬於種族編號列舉（RACE_ 常數）的資料物件：與 race_id 比較的種族值（0xA 龍）
+I:0001b638:1	data/runtime_char.md	→ consts_race_id：屬於種族編號列舉（RACE_ 常數）的資料物件：與 race_id 比較的種族值（0xA 龍）
+I:0001f1b9:1	data/runtime_char.md	→ consts_race_id：屬於種族編號列舉（RACE_ 常數）的資料物件：與 race_id 比較的種族值（4 龍人）
+I:0001f1be:1	data/runtime_char.md	→ consts_race_id：屬於種族編號列舉（RACE_ 常數）的資料物件：與 race_id 比較的種族值（5 魔族）

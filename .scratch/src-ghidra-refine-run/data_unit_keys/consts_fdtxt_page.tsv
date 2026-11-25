@@ -1,0 +1,9 @@
+key	from	note
+I:000181ff:1	data/runtime_char.md	→ consts_fdtxt_page：屬於 FDTXT 文字頁編號的資料物件：文字頁基底，不是 runtime_char 的欄位值（種族名稱頁基底 0x8C）
+I:00018230:1	data/runtime_char.md	→ consts_fdtxt_page：屬於 FDTXT 文字頁編號的資料物件：文字頁基底，不是 runtime_char 的欄位值（職業名稱頁基底 0x96）
+I:0002c8d3:1	data/runtime_char.md	→ consts_fdtxt_page：屬於 FDTXT 文字頁編號的資料物件：文字頁基底，不是 runtime_char 的欄位值（職業名稱頁基底 0x96）
+I:0002c8f2:1	data/runtime_char.md	→ consts_fdtxt_page：屬於 FDTXT 文字頁編號的資料物件：文字頁基底，不是 runtime_char 的欄位值（章節文字中角色結局段落的起始頁 0xC）
+I:00030ade:1	data/runtime_char.md	→ consts_fdtxt_page：屬於 FDTXT 文字頁編號的資料物件：文字頁基底，不是 runtime_char 的欄位值（種族名稱頁基底 0x8C）
+I:00030b0b:1	data/runtime_char.md	→ consts_fdtxt_page：屬於 FDTXT 文字頁編號的資料物件：文字頁基底，不是 runtime_char 的欄位值（職業名稱頁基底 0x96）
+I:000310b9:1	data/runtime_char.md	→ consts_fdtxt_page：屬於 FDTXT 文字頁編號的資料物件：文字頁基底，不是 runtime_char 的欄位值（職業名稱頁基底 0x96）
+I:0003164a:1	data/runtime_char.md	→ consts_fdtxt_page：屬於 FDTXT 文字頁編號的資料物件：文字頁基底，不是 runtime_char 的欄位值（職業名稱頁基底 0x96）

@@ -1,0 +1,3 @@
+key	from	note
+I:00023eec:1	data/runtime_char.md	→ object2_000521b3：迴圈上限是區域陣列的長度，不是角色槽的詞彙：0x23EDB／0x23EE0 以 [ESP+EAX]、[ESP+EAX+0x10] 索引第 1 景的 X／Y 座標陣列，兩者是 0x23E90／0x23EA0 從 0x521F6、0x52206 複製來的 16 byte 表（data_fd2_chapter_ch20_end_scene1_char_pos_*_table）；應寫成與該表長度相連的寫法
+I:00023f1c:1	data/runtime_char.md	→ object2_000521b3：迴圈上限是區域陣列的長度，不是角色槽的詞彙：0x23F0A／0x23F10 以 [ESP+EAX+0x20]、[ESP+EAX+0x2C] 索引第 2 景的 X／Y 座標陣列，兩者是 0x23EA6-0x23EB9 從 0x52216、0x5221F 複製來的 9 byte 表（data_fd2_chapter_ch20_end_scene2_char_pos_*_table）；應寫成與該表長度相連的寫法

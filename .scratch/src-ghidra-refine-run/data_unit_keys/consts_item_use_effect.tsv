@@ -1,0 +1,5 @@
+key	from	note
+I:00020d52:1	data/runtime_char.md	→ consts_item_use_effect：屬於道具使用效果代碼列舉（item_effect 的 use_effect）的資料物件：比較的是效果代碼 8
+I:00020d7f:1	data/runtime_char.md	→ consts_item_use_effect：屬於道具使用效果代碼列舉的資料物件：效果代碼 9
+I:00020d99:1	data/runtime_char.md	→ consts_item_use_effect：屬於道具使用效果代碼列舉的資料物件：效果代碼 0xA
+I:00020f0a:1	data/runtime_char.md	→ consts_item_use_effect：屬於道具使用效果代碼列舉的資料物件：效果代碼 0x13

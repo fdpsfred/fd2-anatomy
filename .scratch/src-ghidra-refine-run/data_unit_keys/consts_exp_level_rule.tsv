@@ -1,0 +1,13 @@
+key	from	note
+I:00019036:1	data/runtime_char.md	→ consts_exp_level_rule：屬於經驗值與等級規則數值的資料物件：遊戲規則數值，不是 runtime_char 的版面或欄位列舉（進階職業的等級加成 30）
+I:0001c9ae:1	data/runtime_char.md	→ consts_exp_level_rule：屬於經驗值與等級規則數值的資料物件：遊戲規則數值，不是 runtime_char 的版面或欄位列舉（進階職業的等級加成 30）
+I:0001e2ea:1	data/runtime_char.md	→ consts_exp_level_rule：屬於經驗值與等級規則數值的資料物件：遊戲規則數值，不是 runtime_char 的版面或欄位列舉（形態 0x1E／0x1F 的等級上限 99）
+I:0001e2ef:1	data/runtime_char.md	→ consts_exp_level_rule：屬於經驗值與等級規則數值的資料物件：遊戲規則數值，不是 runtime_char 的版面或欄位列舉（等級上限 40）
+I:0001e403:1	data/runtime_char.md	→ consts_exp_level_rule：屬於經驗值與等級規則數值的資料物件：遊戲規則數值，不是 runtime_char 的版面或欄位列舉（形態 0x1E／0x1F 的等級上限 99）
+I:0001e4f6:1	data/runtime_char.md	→ consts_exp_level_rule：屬於經驗值與等級規則數值的資料物件：遊戲規則數值，不是 runtime_char 的版面或欄位列舉（等級 30）
+I:000221da:1	data/runtime_char.md	→ consts_exp_level_rule：屬於經驗值與等級規則數值的資料物件：遊戲規則數值，不是 runtime_char 的版面或欄位列舉（進階職業的等級加成 30）
+I:000227a9:1	data/runtime_char.md	→ consts_exp_level_rule：屬於經驗值與等級規則數值的資料物件：遊戲規則數值，不是 runtime_char 的版面或欄位列舉（進階職業的等級加成 30）
+I:000228ee:1	data/runtime_char.md	→ consts_exp_level_rule：屬於經驗值與等級規則數值的資料物件：遊戲規則數值，不是 runtime_char 的版面或欄位列舉（進階職業的等級加成 30）
+I:00022a1e:1	data/runtime_char.md	→ consts_exp_level_rule：屬於經驗值與等級規則數值的資料物件：遊戲規則數值，不是 runtime_char 的版面或欄位列舉（進階職業的等級加成 30）
+I:00022b76:1	data/runtime_char.md	→ consts_exp_level_rule：屬於經驗值與等級規則數值的資料物件：遊戲規則數值，不是 runtime_char 的版面或欄位列舉（進階職業的等級加成 30）
+I:00022c95:1	data/runtime_char.md	→ consts_exp_level_rule：屬於經驗值與等級規則數值的資料物件：遊戲規則數值，不是 runtime_char 的版面或欄位列舉（進階職業的等級加成 30）

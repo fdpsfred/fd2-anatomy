@@ -1,0 +1,38 @@
+key	from	note
+I:00011612:1	data/runtime_char.md	→ consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（0x79 沼澤怪物）
+I:000116bf:1	data/runtime_char.md	→ consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（0x1C 達克塞）
+I:000118fc:1	data/runtime_char.md	→ consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（0x79 沼澤怪物）
+I:00011a00:1	data/runtime_char.md	→ consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（0x79 沼澤怪物）
+I:000188fd:1	data/runtime_char.md	→ consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（0x1C）
+I:00018a63:1	data/runtime_char.md	→ consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（0x12）
+I:00018a68:1	data/runtime_char.md	→ consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（0x13）
+I:00018a6d:1	data/runtime_char.md	→ consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（0x22，轉職形態）
+I:0001ae2e:1	data/runtime_char.md	→ consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（0x79 沼澤怪物）
+I:0001b62f:1	data/runtime_char.md	→ consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（0x79 沼澤怪物）
+I:0001bdd0:1	data/runtime_char.md	→ consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（0x18 希爾法）
+I:0001c8a7:1	data/runtime_char.md	→ consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（角色與單位的分界 0x44）
+I:0001c8b0:1	data/runtime_char.md	→ consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（角色與單位的分界 0x44，減去後是 enemy_data 索引）
+I:0001c9b5:1	data/runtime_char.md	→ consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（分界 0x4B）
+I:0001ca6a:1	data/runtime_char.md	→ consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（分界 0x4B）
+I:0001e2e0:1	data/runtime_char.md	→ consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（形態 0x1E）
+I:0001e2e5:1	data/runtime_char.md	→ consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（形態 0x1F）
+I:0001e3f3:1	data/runtime_char.md	→ consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（形態 0x1E）
+I:0001e3f9:1	data/runtime_char.md	→ consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（形態 0x1F）
+I:0001f1a7:1	data/runtime_char.md	→ consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（0x1C）
+I:00020241:1	data/runtime_char.md	→ consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（0x79 沼澤怪物）
+I:00020881:0	data/runtime_char.md	→ consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（0x12 蜜蒂）
+I:00023b91:0	data/runtime_char.md	→ consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（0x12 蜜蒂）
+I:00024836:0	data/runtime_char.md	→ consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（0x12 蜜蒂）
+I:00024ee4:1	data/runtime_char.md	→ consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（0x1F 渥德）
+I:000254d4:1	data/runtime_char.md	→ consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（寫進 form_id 的 0x7E 空魔神）
+I:000254d8:1	data/runtime_char.md	→ consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（寫進 char_id 的 0x7E 空魔神）
+I:00028b94:1	data/runtime_char.md	→ consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（0x1C）
+I:00028bf5:1	data/runtime_char.md	→ consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（0x1C）
+I:00028c27:1	data/runtime_char.md	→ consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（形態 0x1A）
+I:00028c2e:1	data/runtime_char.md	→ consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（形態 0x36）
+I:000317f0:1	data/runtime_char.md	→ consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（7 蘭斯洛特）
+I:00031829:1	data/runtime_char.md	→ consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（9 悠妮）
+I:00034ada:1	data/runtime_char.md	→ consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（寫進 form_id 的 6 萊汀）
+I:00034ade:1	data/runtime_char.md	→ consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（寫進 char_id 的 6 萊汀）
+I:00034ed9:1	data/runtime_char.md	→ consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（寫進 ai_param1 的目標角色 0 索爾）
+I:00035cb6:1	data/runtime_char.md	→ consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（9 悠妮）

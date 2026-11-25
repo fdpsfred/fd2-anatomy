@@ -1,0 +1,4 @@
+key	from	note
+I:0001437a:0	data/runtime_char.md	→ consts_target_candidate_buffer：屬於行動目標候選緩衝區（malloc 100 byte）的常數：緩衝區大小，不是 runtime_char 的版面
+I:00018f41:0	data/runtime_char.md	→ consts_target_candidate_buffer：屬於行動目標候選緩衝區（malloc 100 byte、每項 1 byte 角色索引）的常數：緩衝區大小，不是 runtime_char 的版面
+I:0001beb0:0	data/runtime_char.md	→ consts_target_candidate_buffer：屬於給予對象候選緩衝區（malloc 100 byte）的常數：緩衝區大小，不是 runtime_char 的版面

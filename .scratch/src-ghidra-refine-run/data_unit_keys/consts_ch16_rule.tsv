@@ -1,0 +1,2 @@
+key	from	note
+I:00023ab6:1	data/runtime_char.md	→ consts_ch16_rule：屬於第 16 章劇情規則數值的資料物件（hp_max 門檻 320）：比較的對象是 runtime_char.hp_max，但值是劇情條件，不是欄位列舉

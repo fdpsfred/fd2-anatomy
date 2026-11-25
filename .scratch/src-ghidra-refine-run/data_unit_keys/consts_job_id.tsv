@@ -1,0 +1,19 @@
+key	from	note
+I:00019031:1	data/runtime_char.md	→ consts_job_id：屬於職業編號列舉（JOB_ 常數）的資料物件：與 job_id 比較的職業值或職業範圍邊界，不是 runtime_char 的版面（界線 8）
+I:0001c9a4:1	data/runtime_char.md	→ consts_job_id：屬於職業編號列舉（JOB_ 常數）的資料物件：與 job_id 比較的職業值或職業範圍邊界，不是 runtime_char 的版面（進階職業下界 8）
+I:0001c9a9:1	data/runtime_char.md	→ consts_job_id：屬於職業編號列舉（JOB_ 常數）的資料物件：與 job_id 比較的職業值或職業範圍邊界，不是 runtime_char 的版面（進階職業上界 0x19）
+I:0001f1b0:1	data/runtime_char.md	→ consts_job_id：屬於職業編號列舉（JOB_ 常數）的資料物件：與 job_id 比較的職業值或職業範圍邊界，不是 runtime_char 的版面（0x13 龍騎士）
+I:000221d0:1	data/runtime_char.md	→ consts_job_id：屬於職業編號列舉（JOB_ 常數）的資料物件：與 job_id 比較的職業值或職業範圍邊界，不是 runtime_char 的版面（進階職業下界 8）
+I:000221d5:1	data/runtime_char.md	→ consts_job_id：屬於職業編號列舉（JOB_ 常數）的資料物件：與 job_id 比較的職業值或職業範圍邊界，不是 runtime_char 的版面（進階職業上界 0x19）
+I:0002279f:1	data/runtime_char.md	→ consts_job_id：屬於職業編號列舉（JOB_ 常數）的資料物件：與 job_id 比較的職業值或職業範圍邊界，不是 runtime_char 的版面（進階職業下界 8）
+I:000227a4:1	data/runtime_char.md	→ consts_job_id：屬於職業編號列舉（JOB_ 常數）的資料物件：與 job_id 比較的職業值或職業範圍邊界，不是 runtime_char 的版面（進階職業上界 0x19）
+I:000228e4:1	data/runtime_char.md	→ consts_job_id：屬於職業編號列舉（JOB_ 常數）的資料物件：與 job_id 比較的職業值或職業範圍邊界，不是 runtime_char 的版面（進階職業下界 8）
+I:000228e9:1	data/runtime_char.md	→ consts_job_id：屬於職業編號列舉（JOB_ 常數）的資料物件：與 job_id 比較的職業值或職業範圍邊界，不是 runtime_char 的版面（進階職業上界 0x19）
+I:00022a14:1	data/runtime_char.md	→ consts_job_id：屬於職業編號列舉（JOB_ 常數）的資料物件：與 job_id 比較的職業值或職業範圍邊界，不是 runtime_char 的版面（進階職業下界 8）
+I:00022a19:1	data/runtime_char.md	→ consts_job_id：屬於職業編號列舉（JOB_ 常數）的資料物件：與 job_id 比較的職業值或職業範圍邊界，不是 runtime_char 的版面（進階職業上界 0x19）
+I:00022b6c:1	data/runtime_char.md	→ consts_job_id：屬於職業編號列舉（JOB_ 常數）的資料物件：與 job_id 比較的職業值或職業範圍邊界，不是 runtime_char 的版面（進階職業下界 8）
+I:00022b71:1	data/runtime_char.md	→ consts_job_id：屬於職業編號列舉（JOB_ 常數）的資料物件：與 job_id 比較的職業值或職業範圍邊界，不是 runtime_char 的版面（進階職業上界 0x19）
+I:00022c8b:1	data/runtime_char.md	→ consts_job_id：屬於職業編號列舉（JOB_ 常數）的資料物件：與 job_id 比較的職業值或職業範圍邊界，不是 runtime_char 的版面（進階職業下界 8）
+I:00022c90:1	data/runtime_char.md	→ consts_job_id：屬於職業編號列舉（JOB_ 常數）的資料物件：與 job_id 比較的職業值或職業範圍邊界，不是 runtime_char 的版面（進階職業上界 0x19）
+I:00022db0:1	data/runtime_char.md	→ consts_job_id：屬於職業編號列舉（JOB_ 常數）的資料物件：與 job_id 比較的職業值或職業範圍邊界，不是 runtime_char 的版面（0x19 機兵）
+I:00022db5:1	data/runtime_char.md	→ consts_job_id：屬於職業編號列舉（JOB_ 常數）的資料物件：與 job_id 比較的職業值或職業範圍邊界，不是 runtime_char 的版面（0x1A ？？？）

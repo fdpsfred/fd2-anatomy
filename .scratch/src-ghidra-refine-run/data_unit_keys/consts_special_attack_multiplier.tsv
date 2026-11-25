@@ -1,0 +1,5 @@
+key	from	note
+I:000277bf:1	data/runtime_char.md	→ consts_special_attack_multiplier：屬於必殺技傷害倍率規則數值的資料物件（0xF）
+I:000277d6:1	data/runtime_char.md	→ consts_special_attack_multiplier：屬於必殺技傷害倍率規則數值的資料物件（0x14）
+I:000277ed:1	data/runtime_char.md	→ consts_special_attack_multiplier：屬於必殺技傷害倍率規則數值的資料物件（0xC）
+I:000277fa:1	data/runtime_char.md	→ consts_special_attack_multiplier：屬於必殺技傷害倍率規則數值的資料物件（0x12）
