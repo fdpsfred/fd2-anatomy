@@ -16,7 +16,7 @@
 | `classify/` | 逐筆歸類：每個函式一份 `<函式>.tsv` | 全集逐筆歸類時 | `tools/rollcall/` 檢查 3～6 |
 | `functions/` | 函式層級判斷：每個函式一份 `<函式>.md` | 全集逐筆歸類時 | `tools/rollcall/` 檢查 7、8 |
 | `review/` | 靜態 review 對照紀錄：每個函式一份 `<函式>.md` | 逐函式改寫時 | `tools/rollcall/` 檢查 9 |
-| `data/` | 資料物件設計與 Ghidra 資料標籤的處置：每個資料物件一份 `<資料物件>.md`，零散標籤在 `_unowned.md` | 詞彙設計時 | `tools/data_rollcall/` |
+| `data/` | 資料物件設計與 Ghidra 資料標籤的處置：每個資料物件一份 `<資料物件>.md`，零散標籤在 `_unowned_<範圍>.md` | 詞彙設計時 | `tools/data_rollcall/` |
 | `exceptions/` | 附理由的例外紀錄：每項一份 `<主題>.md` | 需要時 | `tools/data_rollcall/`（只看 `## 資料定義缺陷` 一節） |
 | `requests/` | 詞彙補充請求：每個請求一份 `<編號>-<主題>.md` | 逐函式改寫時 | — |
 | `kb/` | 知識庫核對紀錄：每份文件一份，路徑是 `kb/<文件路徑>.md` | 知識庫翻新時 | 知識庫點名 |
@@ -138,7 +138,7 @@ UTF-8、tab 分隔，第一行是欄名 `key class target basis judge note range
 
 ## data/<資料物件>.md：資料物件
 
-詞彙設計時設計資料物件的判斷者寫、另一個 agent 審核（派工見 `tools/data_design/`）。不屬於任何資料物件的零散標籤（字串、劇情腳本段落、外部函式庫與對齊空白、`DAT_`、沒有 fixup 支持的引用）寫在 `data/_unowned.md`，格式相同。前四行依序是：
+詞彙設計時設計資料物件的判斷者寫、另一個 agent 審核（派工見 `tools/data_design/`）。不屬於任何資料物件的零散標籤（字串、劇情腳本段落、外部函式庫與對齊空白、`DAT_`、沒有 fixup 支持的引用）依所在的範圍分成數份 `data/_unowned_<範圍>.md`（程式碼物件內、映像以下、所有記憶體區塊以外、overlay 空間各一份，範圍由單位清單的 `range:` 種子決定），格式相同。前四行依序是：
 
 ```
 # <資料物件>
@@ -153,7 +153,7 @@ UTF-8、tab 分隔，第一行是欄名 `key class target basis judge note range
 - 型別、長度、邊界與 asm 依據；
 - `## 重大翻案` 一節：推翻既有說法（知識庫、src/ 註解、第 1 階段紀錄）的結論，每項一句白話與 asm 位址；沒有就寫「無」。編排者每批結束時讀它，給使用者摘要；
 - `## 交出的事項` 一節：要交給其他票或其他資料物件的發現，每項寫位置與 asm 位址；沒有就寫「無」。編排者每批結束時把每項分派到議題或資料物件；
-- 套用：設計落實到 src/ 與 Ghidra 的每一項修改；
+- `## 套用` 一節：設計落實到 src/ 的每一項修改。Ghidra 的修改由 `tools/data_design/ghidra_apply.py` 依 src/ header、`## 全域型別` 表與 `## Ghidra 標籤` 表套用，不必重寫；腳本不做的 Ghidra 修改逐項列在底下的 `### 手動` 小節，每項一個列表項目（`- `開頭），由套用者以 MCP 執行；
 - `## Ghidra 標籤` 一節：屬於它的每個標籤、沒有名稱的位址與沒有 fixup 支持的引用各一列，點名逐列檢查（`tools/data_rollcall/`）：
 
 ```
@@ -203,7 +203,27 @@ UTF-8、tab 分隔，第一行是欄名 `key class target basis judge note range
 | `src/ 寫法` | 不加反引號的 src/ 寫法（欄位、`offsetof`、常數名，或決定保留字面時的字面值）；其中的識別字必須存在於 src/ 的 header。寫 `-` 表示這筆不屬於本物件（例如派工時列為候選、判斷者確認屬於別的物件），不算認領 |
 | `說明` | 補充；`src/ 寫法` 是 `-` 時必填，寫它屬於哪個物件與理由 |
 
-退回（`-`）的紀錄由編排者依說明指派給某個資料物件（`tools/data_design/plan.py` 的 key 清單），最後必須被該物件認領（`tools/data_design/consistency.py` 點名）。一筆紀錄最多被一個資料物件認領。類別是 `named_const`、`struct_field`、`field_selector`、`field_offset`、`global` 的紀錄，`target` 寫的都是詞彙，詞彙設計結束時每一筆都必須被認領（`data_rollcall.py --complete`）；其他類別在設計改了它 `target` 引用的名稱時才認領。
+退回（`-`）的列，`說明` 以去處開頭：`→ <資料物件>`（單位清單中已有的單位，不能是自己）或 `→ new:<提議的名稱>`（清單中沒有合適的單位，交編排者決定），後面接理由。`tools/data_design/assign_releases.py` 依去處寫出 key 清單（`tools/data_design/plan.py` 讀它，該筆成為去處的候選），最後必須被該物件認領（`tools/data_design/consistency.py` 點名）。一筆紀錄最多被一個資料物件認領。類別是 `named_const`、`struct_field`、`field_selector`、`field_offset`、`global` 的紀錄，`target` 寫的都是詞彙，詞彙設計結束時每一筆都必須被認領（`data_rollcall.py --complete`）；其他類別在設計改了它 `target` 引用的名稱時才認領。
+
+常數以「決定」為單位設計時，`## 紀錄對應` 不手寫，由 `python tools/data_design/unit.py expand` 從下面兩節展開（每個 key 一列，依指令位址排序），`unit.py check` 重新展開並比對：
+
+```
+## 決定
+
+| 位置 | 值 | src/ 寫法 | 依據 | 說明 |
+| --- | --- | --- | --- | --- |
+| param:fd2_display_dialog_scene#5 | 0x4c | DIALOG_TEXT_SHADOW_COLOR | 00016f15 | |
+
+## 個別決定
+
+| key | src/ 寫法 | 說明 |
+| --- | --- | --- |
+| I:0001d7e4:1 | 8 | 除數，保留字面 |
+```
+
+- `## 決定` 每列決定一組：單位的必要候選中，立即數的用途（`tools/evidence/` `imm.tsv` 的 `subject` 欄原文，`|` 寫成 `\|`）與值都相同的紀錄。用途與值是封閉事實；每一組由判斷者讀過全部成員的第 1 階段說明後決定寫法，說明與多數不同的成員逐筆讀 asm。`依據` 是據以決定的 asm 位址。同一組不能有兩列。
+- `## 個別決定` 每列決定一筆：沒有組的紀錄（記憶體存取類、沒有用途資訊的立即數），以及各組中判斷者另外處理的成員；列在這裡的 key 不受它那一組的決定影響。
+- `src/ 寫法` 與 `說明` 的規則同 `## 紀錄對應`（`-` 是退回）。單位的每筆必要候選都必須被其中一張表涵蓋。展開只做格式轉換，不決定任何寫法。
 
 - `## 全域型別` 一節（資料物件有全域時）：判斷者為每個全域決定的型別，每個全域一列，點名逐列檢查（`tools/data_rollcall/` 檢查 11）：
 

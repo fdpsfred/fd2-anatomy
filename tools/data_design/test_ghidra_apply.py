@@ -1,0 +1,602 @@
+"""Tests of tools/data_design/ghidra_apply.py and GhidraApply.java.
+
+    python tools/data_design/test_ghidra_apply.py
+
+Ghidra with FD2.LE open (Ghidra MCP on 127.0.0.1:8089) and without unsaved changes. Writes only
+into workspace/data_design/test_ghidra_apply/, emptied first. Ghidra is left exactly as it was: every
+run that changes something is one whose transaction is rolled back, and the tests compare the text
+snapshot, the digest of references and equates and the unsaved-changes flag before and after.
+The data are the real headers of src/ and the committed design records; addresses, names and
+commits are taken from them at run time.
+"""
+from __future__ import annotations
+
+import contextlib
+import copy
+import io
+import re
+import shutil
+import sys
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import ghidra_apply as G  # noqa: E402
+import unit as U  # noqa: E402
+
+ga = G.ga
+dr = U.dr
+REPO = U.REPO
+TEST = REPO / "workspace" / "data_design" / "test_ghidra_apply"
+ALIGN_FACTS = REPO / "tools" / "ghidra_align" / "AlignFacts.java"
+
+
+def quiet(fn, *a, **k):
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        r = fn(*a, **k)
+    return r, buf.getvalue()
+
+
+def fingerprint(name: str) -> dict:
+    """The text snapshot, the digest of references and equates, and the unsaved-changes flag."""
+    d = TEST / "snapshots" / name
+    shutil.rmtree(d, ignore_errors=True)
+    d.mkdir(parents=True)
+    U.export_snapshot(d)
+    s = U.ghidra_state(digest=True)
+    out = {p.name: p.read_bytes() for p in sorted(d.glob("*.txt"))}
+    out["(digest)"] = (s["digest"], s["refs"], s["equates"])
+    out["(changed)"] = s["changed"]
+    return out
+
+
+def differing(a: dict, b: dict) -> list[str]:
+    return sorted(k for k in set(a) | set(b) if a.get(k) != b.get(k))
+
+
+def committed_record(unit: str, commit: str) -> str:
+    return U.git("show", f"{commit}:{U.RECORDS_REL.as_posix()}/data/{unit}.md").stdout
+
+
+def tag_rows(text: str) -> list[list[str]]:
+    return [cells for _, cells in dr.table_rows(G.record_lines(text), dr.TABLE_HEAD, dr.TABLE_COLS, "t", [])]
+
+
+class Shared:
+    """Parsed src/ trees and the committed units, built once."""
+    done: dict[str, str] = {}
+    trees: dict[str, tuple] = {}
+
+    @classmethod
+    def tree(cls, rev: str) -> tuple:
+        """(parsed src/, its root) of a revision; "" is the working tree."""
+        if rev not in cls.trees:
+            root = REPO / "src" if not rev else G.src_at(rev, TEST / "trees" / re.sub(r"\W", "_", rev))
+            cls.trees[rev] = (ga.parse_src(root), root)
+        return cls.trees[rev]
+
+    @classmethod
+    def unit_with(cls, pred) -> tuple[str, str, str]:
+        """(unit, commit, record text) of the first committed unit whose record satisfies pred."""
+        for u, c in cls.done.items():
+            text = committed_record(u, c)
+            if pred(u, text):
+                return u, c, text
+        raise unittest.SkipTest("no committed unit of the kind this test needs")
+
+
+def setUpModule() -> None:
+    shutil.rmtree(TEST, ignore_errors=True)
+    TEST.mkdir(parents=True)
+    Shared.done = U.committed()
+    if not Shared.done:
+        raise unittest.SkipTest("no committed unit")
+
+
+def struct_unit():
+    """A unit whose commit changed a struct of the headers named like the unit."""
+    def pred(u, _):
+        work, _root = Shared.tree(Shared.done[u])
+        t = work.types.types.get(u)
+        return bool(t) and t[0].kind == "struct"
+    return Shared.unit_with(pred)
+
+
+def enum_unit():
+    """A unit whose commit added an enum annotated on a function parameter."""
+    def pred(u, _):
+        c = Shared.done[u]
+        work, wroot = Shared.tree(c)
+        base, broot = Shared.tree(c + "^")
+        changed, _ = G.changed_types(work, wroot, base, broot)
+        plan = G.Plan()
+        G.signature_ops(work, base, changed, plan)
+        return bool(plan.ops)
+    return Shared.unit_with(pred)
+
+
+def ref_unit():
+    """A unit whose record keeps a reference and names a label."""
+    return Shared.unit_with(lambda u, text: any(r[2] == "保留引用" for r in tag_rows(text))
+                            and any(r[2] == "同名" for r in tag_rows(text)))
+
+
+class Pure(unittest.TestCase):
+    """Without Ghidra: the operation list from real headers and committed records."""
+
+    def test_changed_types_of_a_commit(self):
+        u, c, _ = struct_unit()
+        work, wroot = Shared.tree(c)
+        base, broot = Shared.tree(c + "^")
+        changed, removed = G.changed_types(work, wroot, base, broot)
+        self.assertIn(u, changed)
+        # independently: the names whose definition text differs between the two header sets
+        def bodies(root: Path) -> dict[str, str]:
+            out = {}
+            for p in sorted((root / "include").glob("*.h")):
+                t = re.sub(r"/\*.*?\*/", " ", p.read_text(encoding="utf-8", errors="replace"), flags=re.S)
+                for m in re.finditer(r"typedef\s+(?:struct|union|enum)\s*\w*\s*\{([^{}]*)\}\s*(\w+)\s*;", t):
+                    out[m.group(2)] = " ".join(m.group(1).split())
+                for m in re.finditer(r"(?<!typedef )\b(?:struct|union|enum)\s+(\w+)\s*\{([^{}]*)\}\s*;", t):
+                    out[m.group(1)] = " ".join(m.group(2).split())
+            return out
+        wb, bb = bodies(wroot), bodies(broot)
+        textual = {n for n in wb if wb[n] != bb.get(n)}
+        self.assertEqual(set(changed) - textual, set(), "a type counted as changed whose text did not change")
+        self.assertEqual(set(removed), set(bb) - set(wb))
+        # a tree against itself has no change
+        self.assertEqual(G.changed_types(work, wroot, work, wroot), ([], []))
+
+    def test_changed_types_on_edited_headers(self):
+        u, c, _ = struct_unit()
+        base, broot = Shared.tree(c)
+        lay = base.types.layout(u)
+        header = Path(base.types.types[u][0].path).name
+        first = lay.fields[0][2]
+        enum = next(n for n, ts in sorted(G.header_types(base, broot).items()) if ts.kind == "enum")
+        member, value, _ = base.types.enum_values(enum)[0]
+        eheader = Path(base.types.types[enum][0].path).name
+
+        def edited(name: str, hdr: str, pattern: str, repl: str) -> tuple:
+            root = TEST / "edited" / name / "src"
+            shutil.rmtree(root.parent, ignore_errors=True)
+            shutil.copytree(broot, root)
+            p = root / "include" / hdr
+            text, n = re.subn(pattern, repl, p.read_text(encoding="utf-8"), count=1)
+            self.assertEqual(n, 1, f"{pattern} not found in {hdr}")
+            p.write_text(text, encoding="utf-8")
+            return G.changed_types(ga.parse_src(root), root, base, broot)
+
+        # a member renamed: only that struct
+        got = edited("rename", header, rf"\b{first}\s*;", f"{first}_renamed;")
+        self.assertEqual(got, ([u], []))
+        # an enum value changed: only that enum
+        got = edited("value", eheader, rf"\b{member}\b(\s*=\s*[^,}}\n]+)?", f"{member} = {value + 1}")
+        self.assertEqual(got, ([enum], []))
+        # a comment added: nothing
+        got = edited("comment", header, rf"\b{first}\s*;", f"{first}; /* a new remark */")
+        self.assertEqual(got, ([], []))
+        # the type's name removed from the headers
+        got = edited("removed", eheader, rf"\benum\s+{enum}\s*\{{", f"enum {enum}_gone {{")
+        self.assertEqual(got[1], [enum])
+        self.assertIn(f"{enum}_gone", got[0])
+
+    def test_type_ops_follow_the_header(self):
+        u, c, _ = struct_unit()
+        work, wroot = Shared.tree(c)
+        base, broot = Shared.tree(c + "^")
+        changed, _ = G.changed_types(work, wroot, base, broot)
+        plan = G.Plan()
+        G.type_ops(work, changed, plan)
+        self.assertEqual(plan.problems, [])
+        self.assertEqual(sorted(o["name"] for o in plan.ops), changed)
+        by = {o["name"]: o for o in plan.ops}
+        order = [o["name"] for o in plan.ops]
+        # the layout is the header's own assertions (ASSERT_OFFSET / ASSERT_SIZE), read independently
+        header = (wroot / "include" / Path(work.types.types[u][0].path).name).read_text(encoding="utf-8")
+        offs = {m.group(1): int(m.group(2), 0)
+                for m in re.finditer(rf"^ASSERT_OFFSET\(\s*{u}\s*,\s*(\w+)\s*,\s*(\w+)\s*\)", header, re.M)}
+        size = re.search(rf"^ASSERT_SIZE\(\s*{u}\s*,\s*(\w+)\s*\)", header, re.M).group(1)
+        size = int(size, 0) if size[0].isdigit() else work.types.ident(size)   # a literal or an enum constant
+        self.assertTrue(offs)
+        self.assertEqual({f["name"]: f["offset"] for f in by[u]["fields"]}, offs)
+        self.assertEqual(by[u]["size"], size)
+        self.assertEqual(by[u]["category"], "/fd2/" + Path(work.types.types[u][0].path).stem)
+        # every type held by value comes before its holder, every enum before every composite
+        for f in by[u]["fields"]:
+            for inner in G.by_value(f["type"]):
+                if inner in by:
+                    self.assertLess(order.index(inner), order.index(u))
+        kinds = [o["op"] for o in plan.ops]
+        self.assertEqual(kinds, sorted(kinds, key=lambda k: k != "enum"))
+        # an annotated enum has the size of the integers annotated with it, and no member is an enum type
+        widths = G.enum_widths(work)
+        for o in plan.ops:
+            if o["op"] == "enum" and o["name"] in widths:
+                self.assertTrue(o["size_fixed"])
+                self.assertEqual({o["size"]}, {n for _, n in widths[o["name"]]})
+            elif o["op"] == "enum":
+                self.assertFalse(o["size_fixed"])
+                self.assertEqual(o["size"], G.minimal_enum_size([m["value"] for m in o["members"]]))
+        enum_fields = [f for f in by[u]["fields"] if f["type"].startswith("enum:")]
+        self.assertTrue(enum_fields)
+        for f in enum_fields:
+            self.assertEqual(int(f["type"].rsplit(":", 1)[1]), f["size"])
+
+    def test_type_problems(self):
+        work, _ = Shared.tree("")
+        root = TEST / "bad_types" / "src"
+        shutil.rmtree(root.parent, ignore_errors=True)
+        shutil.copytree(REPO / "src", root)
+        p = root / "include" / "common.h"
+        p.write_text(p.read_text(encoding="utf-8") + "\n#pragma pack(1)\n"
+                     "typedef struct bad_bits { uint8 a : 3; uint8 b : 5; } bad_bits;\n"
+                     "typedef struct bad_ref { struct nowhere inner; } bad_ref;\n"
+                     "enum two_sizes { TWO_SIZES_A };\n"
+                     "typedef struct holds_two { uint8 x; /* enum two_sizes */ uint16 y; /* enum two_sizes */ } holds_two;\n"
+                     "#pragma pack()\n", encoding="utf-8")
+        bad = ga.parse_src(root)
+        changed, _ = G.changed_types(bad, root, work, REPO / "src")
+        self.assertEqual(changed, ["bad_bits", "bad_ref", "holds_two", "two_sizes"])
+        plan = G.Plan()
+        G.type_ops(bad, changed, plan)
+        self.assertEqual([o["name"] for o in plan.ops], ["holds_two"])
+        self.assertEqual(len(plan.problems), 3)
+        for word in ("bad_bits", "bad_ref", "two_sizes"):
+            self.assertTrue(any(word in x for x in plan.problems), word)
+
+    def test_descriptor_mapping(self):
+        self.assertEqual(G.ghidra_desc("u1{team}"), "enum:team:1")
+        self.assertEqual(G.ghidra_desc("arr(s2{e},4)"), "arr(enum:e:2,4)")
+        self.assertEqual(G.ghidra_desc("ptr(struct:runtime_char)"), "ptr(struct:runtime_char)")
+        self.assertEqual(G.ghidra_desc("ptr(fn(void;u4{e},ptr(char:1),...))"), "ptr(fn(void;enum:e:4,ptr(char:1),...))")
+        for d in ("u4", "s1", "char:1", "void", "float:8", "union:REGS", "ptr(void)", "arr(arr(u1,3),2)"):
+            self.assertEqual(G.ghidra_desc(d), d)
+        for d in ("unparsed:nowhere", "ptr(unparsed:x)", "enum:team", "arr(u1,?)", "arr(u1,0)",
+                  "bits(u1,0,3)"):
+            with self.assertRaises(G.Inexpressible, msg=d):
+                G.ghidra_desc(d)
+        self.assertEqual(G.by_value("arr(struct:a,3)"), {"a"})
+        self.assertEqual(G.by_value("ptr(struct:a)"), set())
+        self.assertEqual([G.minimal_enum_size(v) for v in ([0, 255], [-1, 127], [-1, 128], [0, 65535], [-1, 65535], [])],
+                         [1, 1, 2, 2, 4, 1])
+
+    def test_c_type_strings(self):
+        u, c, _ = struct_unit()
+        work, _root = Shared.tree(c)
+        st = work.types
+        enum = next(n for n, w in sorted(G.enum_widths(work).items()) if w == {("u", 1)})
+        cases = {"uint8": "u1", "int16": "s2", "uint32": "u4", f"{u} *": f"ptr(struct:{u})",
+                 "uint8[30]": "arr(u1,30)", "const uint8[8]": "arr(u1,8)", f"`{u} *[4]`": f"arr(ptr(struct:{u}),4)",
+                 "const char *": "ptr(char:1)", "unsigned short": "u2", "uint8[2][3]": "arr(arr(u1,3),2)",
+                 f"uint8 /* enum {enum} */": f"u1{{{enum}}}", f"uint8[4] /* enum {enum} */": f"arr(u1{{{enum}}},4)",
+                 f"{u} \\*": f"ptr(struct:{u})"}
+        for text, want in cases.items():
+            self.assertEqual(G.ctype_desc(st, text), want, text)
+        for text in ("", "no_such_type", "uint8 x", "uint8, uint16", "uint8 : 3", "uint8[N_UNKNOWN]",
+                     f"{u} /* enum {enum} */"):
+            with self.assertRaises(G.Inexpressible, msg=text):
+                G.ghidra_desc(G.ctype_desc(st, text))
+
+    def test_committed_records_need_no_label_operation(self):
+        work, _ = Shared.tree("")
+        for u, c in Shared.done.items():
+            plan = G.Plan()
+            G.record_ops(committed_record(u, c), work, plan, u)
+            self.assertEqual(plan.problems, [], u)
+            self.assertEqual(plan.ops, [], u)
+
+    def test_record_rows_become_operations(self):
+        u, c, text = ref_unit()
+        work, _ = Shared.tree("")
+        st = work.types
+        rows = tag_rows(text)
+        kept = [r for r in rows if r[2] == "保留引用"]
+        named = next(r for r in rows if r[2] == "同名")
+        addr, label = named[0], named[1]
+        desc = G.global_desc(st, label)
+        self.assertIsNotNone(desc, f"{label} is a global of src/")
+
+        def ops_of(t: str) -> G.Plan:
+            plan = G.Plan()
+            G.record_ops(t, work, plan, "r")
+            return plan
+
+        # 刪除引用 on the kept references, 刪除 on the label
+        plan = ops_of(text.replace("| 保留引用 |", "| 刪除引用 |").replace("| 同名 |", "| 刪除 |"))
+        self.assertEqual(plan.problems, [])
+        self.assertEqual([(o["op"], o.get("addr"), o.get("name")) for o in plan.ops if o["op"] == "label_delete"],
+                         [("label_delete", addr, label)])
+        self.assertEqual([(o["from"], o["to"]) for o in plan.ops if o["op"] == "ref_delete"],
+                         [(r[1][4:], r[0]) for r in kept])
+        self.assertEqual(len(plan.ops), 1 + len(kept))
+        # labels come before references, references before data
+        extra = (f"\n## {dr.GTYPE_HEAD}\n\n| 位址 | 全域 | 型別 | 依據 |\n| --- | --- | --- | --- |\n"
+                 f"| {addr} | {label} | TYPE | {named[4]} |\n")
+        dat = f"| {addr} | DAT_{addr} | 取名 | `{label}_alias` | {named[4]} |\n"
+        head = f"## {dr.TABLE_HEAD}\n\n| 位址 | 標籤 | 處置 | src/ 寫法 | 依據 |\n| --- | --- | --- | --- | --- |\n"
+        ctype = "const uint8[8]" if desc == "arr(u1,8)" else None
+        if ctype is None:
+            self.skipTest(f"{label} is {desc}: this test writes its C type as const uint8[8]")
+        plan = ops_of(head + dat + f"| {addr} | DAT_{addr} | 刪除引用 | | {named[4]} |\n"
+                      + f"| {addr} | {label} | 拆開 | {label} | {named[4]} |\n" + extra.replace("TYPE", ctype))
+        self.assertEqual(plan.problems, [])
+        self.assertEqual([o["op"] for o in plan.ops], ["label_create", "refs_delete_to", "data"])
+        self.assertEqual(plan.ops[0]["name"], f"{label}_alias")
+        self.assertEqual(plan.ops[2], {"op": "data", "source": plan.ops[2]["source"], "addr": addr, "name": label,
+                                       "type": "arr(u1,8)", "split": True})
+        # 拆開 without a row of the global table: the type of the src/ declaration, no name
+        plan = ops_of(head + f"| {addr} | {label} | 拆開 | {label} | {named[4]} |\n")
+        self.assertEqual(plan.problems, [])
+        self.assertEqual([(o["op"], o["type"], o["split"], "name" in o) for o in plan.ops],
+                         [("data", "arr(u1,8)", True, False)])
+
+        # what cannot be expressed is a problem, never an operation
+        bad = {
+            "split without a type": head + f"| {addr} | no_such_label_anywhere | 拆開 | part of the table | {named[4]} |\n",
+            "type differs from src/": head + extra.replace("TYPE", "uint16[8]"),
+            "type not resolved": head + extra.replace("TYPE", "mystery_t *"),
+            "array without a count": head + extra.replace("TYPE", "uint8[]"),
+            "unknown disposition": head + f"| {addr} | {label} | 搬走 | | {named[4]} |\n",
+            "disposition on the wrong kind": head + f"| {addr} | {label} | 取名 | x | {named[4]} |\n",
+            "new name is not an identifier": head + f"| {addr} | DAT_{addr} | 取名 | the table | {named[4]} |\n",
+            "typed twice": head + extra.replace("TYPE", ctype) + f"| {addr} | {label} | {ctype} | {named[4]} |\n",
+            "bad address": head + f"| 5202 | {label} | 刪除 | | {named[4]} |\n",
+        }
+        for why, t in bad.items():
+            plan = ops_of(t)
+            self.assertEqual(len(plan.problems), 1, f"{why}: {plan.problems}")
+            self.assertEqual([o for o in plan.ops if o.get("addr") == addr and o["op"] != "data"], [], why)
+
+    def test_signature_ops(self):
+        u, c, _ = enum_unit()
+        work, wroot = Shared.tree(c)
+        base, broot = Shared.tree(c + "^")
+        changed, _ = G.changed_types(work, wroot, base, broot)
+        plan = G.Plan()
+        G.signature_ops(work, base, changed, plan)
+        self.assertEqual(plan.problems, [])
+        self.assertTrue(plan.ops)
+        for o in plan.ops:
+            d = work.defs[o["func"]][0]
+            self.assertEqual(o["count"], len(d.params))
+            self.assertTrue(o["params"] or o["ret"])
+            for p in o["params"]:
+                sign, n, enum = G.ANNOTATED.search(d.params[p["index"]].type).groups()
+                self.assertEqual(p["type"], f"enum:{enum}:{n}")
+                self.assertEqual(p["name"], d.params[p["index"]].name)
+            # the prototype text in the header names the same enum (independent of the parser)
+            protos = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in (wroot / "include").glob("*.h"))
+            m = re.search(rf"\b{o['func']}\s*\(([^;]*)\)\s*;", protos)
+            self.assertIsNotNone(m, o["func"])
+            self.assertEqual(sorted(re.findall(r"/\*\s*enum\s+(\w+)\s*\*/", m.group(1))),
+                             sorted(p["type"].split(":")[1] for p in o["params"]))
+        funcs = [o["func"] for o in plan.ops]
+        # the same tree as base, no enum changed: nothing; the enum changed: the functions annotated with it
+        plan2 = G.Plan()
+        G.signature_ops(work, work, [], plan2)
+        self.assertEqual(plan2.ops, [])
+        enum = plan.ops[0]["params"][0]["type"].split(":")[1]
+        plan3 = G.Plan()
+        G.signature_ops(work, work, [enum], plan3)
+        self.assertEqual([o["func"] for o in plan3.ops],
+                         [f for f in funcs if any(p["type"].split(":")[1] == enum for p in by_func(plan, f)["params"])])
+
+    def test_manual_items_are_counted(self):
+        for u, c in Shared.done.items():
+            self.assertEqual(G.manual_items(committed_record(u, c)), 0, u)
+        text = ("# x\n\n## 套用\n\n1. src/ item\n\n### 手動\n\n- first\n  - nested, not counted\n- second\n\n"
+                "```\n- inside a fence\n```\n\n3. third\n\n### Ghidra\n\n- not manual\n\n## Ghidra 標籤\n\n- not there\n")
+        self.assertEqual(G.manual_items(text), 3)
+        self.assertEqual(G.manual_items("# x\n\n### 手動\n\n- outside the apply section\n"), 0)
+
+    def test_descriptor_code_equals_align_facts(self):
+        def body(p: Path) -> str:
+            t = p.read_text(encoding="utf-8")
+            i = t.index("static String desc(DataType dt, boolean sig) {")
+            j = t.index('return "other:" + dt.getName() + ":" + dt.getLength();', i)
+            return re.sub(r"\s+", " ", t[i:j])
+        self.assertEqual(body(G.SCRIPT), body(ALIGN_FACTS))
+
+
+def by_func(plan: G.Plan, func: str) -> dict:
+    return next(o for o in plan.ops if o.get("func") == func)
+
+
+class Live(unittest.TestCase):
+    """Against the running Ghidra, which every test leaves as it found it."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.before = fingerprint("before")
+        if cls.before["(changed)"]:
+            raise unittest.SkipTest("Ghidra has unsaved changes: these tests compare the unsaved-changes flag")
+
+    def unchanged(self, name: str) -> None:
+        self.assertEqual(differing(self.before, fingerprint(name)), [])
+
+    def changing_ops(self) -> list[dict]:
+        """Operations that each really change Ghidra, built from the real headers and records:
+        an enum value, a struct member's name, a label's name, a data type, a deleted reference
+        and a parameter type."""
+        work, wroot = Shared.tree("")
+        st = work.types
+        ops: list[dict] = []
+        u, c, _ = struct_unit()
+        plan = G.Plan()
+        G.type_ops(work, [u] + sorted(n for n, w in G.enum_widths(work).items()
+                                      if n in G.header_types(work, wroot))[:1], plan)
+        self.assertEqual(plan.problems, [])
+        enum, struct = copy.deepcopy(plan.ops[0]), copy.deepcopy(plan.ops[-1])
+        self.assertEqual((enum["op"], struct["op"]), ("enum", "struct"))
+        enum["members"][0]["value"] += 1
+        enum["members"].append({"name": "GHIDRA_APPLY_TEST_MEMBER", "value": 0x7e})
+        struct["fields"][0]["name"] += "_test"
+        ops += [enum, struct]
+        _, _, text = ref_unit()
+        rows = tag_rows(text)
+        named = next(r for r in rows if r[2] == "同名")
+        kept = next(r for r in rows if r[2] == "保留引用")
+        addr, label = named[0], named[1]
+        desc = G.ghidra_desc(G.global_desc(st, label))
+        other = re.sub(r"\bu(\d)\b", r"s\1", desc)
+        self.assertNotEqual(other, desc)
+        ops.append({"op": "ref_delete", "source": "test", "from": kept[1][4:], "to": kept[0]})
+        ops.append({"op": "data", "source": "test", "addr": addr, "name": label + "_test", "type": other})
+        ops.append({"op": "label_create", "source": "test", "addr": addr, "name": "ghidra_apply_test_label"})
+        _, c2, _ = enum_unit()
+        w2, r2 = Shared.tree(c2)
+        b2, br2 = Shared.tree(c2 + "^")
+        sig = G.Plan()
+        G.signature_ops(w2, b2, G.changed_types(w2, r2, b2, br2)[0], sig)
+        s = copy.deepcopy(sig.ops[0])
+        p = s["params"][0]
+        p["type"] = "u" + p["type"].rsplit(":", 1)[1]      # the plain integer in place of the enum
+        ops.append(s)
+        for o in ops:
+            o["source"] = "test"
+        return ops
+
+    def doc(self, ops: list[dict]) -> dict:
+        work, _ = Shared.tree("")
+        return {"program": G.PROGRAM, "categories": {n: ts[0].category for n, ts in work.types.types.items()},
+                "ops": ops}
+
+    def test_1_committed_units_are_no_operation(self):
+        for u, c in Shared.done.items():
+            # dry: were a unit not a no-operation, the difference is reported and still not applied
+            (rc, plan, outcome), text = quiet(G.run_unit, u, f"{c}^", True, TEST / "units")
+            self.assertEqual(rc, 0, text)
+            self.assertEqual(plan.problems, [], text)
+            self.assertIsNotNone(outcome)
+            self.assertEqual((outcome.mode, outcome.committed, outcome.changes, outcome.problems),
+                             ("trial", False, [], []), text)
+            self.assertFalse((TEST / "units" / u / "result_apply.tsv").exists())
+            self.assertIn("0 changes", text)
+        self.assertTrue(any(o for u in Shared.done
+                            for o in __import__("json").loads((TEST / "units" / u / "ops.json").read_text(encoding="utf-8"))["ops"]),
+                        "the committed units gave no operation at all: nothing was compared")
+        self.unchanged("after_units")
+
+    def test_2_dry_run_reports_and_changes_nothing(self):
+        ops = self.changing_ops()
+        (rc, outcome), text = quiet(G.run_ops, self.doc(ops), TEST / "dry", True)
+        self.assertEqual(rc, 0, text)
+        self.assertEqual((outcome.mode, outcome.committed, outcome.problems), ("trial", False, []), text)
+        # every operation changes something, in the order of the list
+        self.assertEqual(sorted({i for i, _, _ in outcome.changes}), list(range(len(ops))), text)
+        self.assertIn("dry run, rolled back", text)
+        self.assertFalse((TEST / "dry" / "result_apply.tsv").exists())
+        detail = {i: [d for j, _, d in outcome.changes if j == i] for i in range(len(ops))}
+        self.assertTrue(any("GHIDRA_APPLY_TEST_MEMBER" in d for d in detail[0]))
+        self.assertTrue(any(ops[1]["fields"][0]["name"] in d for d in detail[1]))
+        self.assertTrue(any(d.startswith("deleted reference") for d in detail[2]))
+        self.assertTrue(any(d.startswith("renamed label") for d in detail[3]))
+        self.assertTrue(any(d.startswith("data at") for d in detail[3]))
+        self.assertTrue(any(d.startswith("created label") for d in detail[4]))
+        self.assertTrue(any(d.startswith("signature of") for d in detail[5]))
+        self.unchanged("after_dry")
+
+    def test_3_failure_in_the_real_run_rolls_everything_back(self):
+        ops = self.changing_ops() + [{"op": "fail", "source": "test", "when": "apply"}]
+        (rc, outcome), text = quiet(G.run_ops, self.doc(ops), TEST / "rollback", False)
+        self.assertEqual(rc, 1, text)
+        self.assertEqual((outcome.mode, outcome.committed), ("apply", False), text)
+        # the real run made every change before the failing last operation, and reports that one
+        self.assertEqual(sorted({i for i, _, _ in outcome.changes}), list(range(len(ops) - 1)), text)
+        self.assertEqual([(i, op) for i, op, _ in outcome.problems], [(len(ops) - 1, "fail")], text)
+        self.assertIn(f"FAILED at operation [{len(ops) - 1}] fail", text)
+        trial = (TEST / "rollback" / "result_trial.tsv").read_text(encoding="utf-8")
+        self.assertIn("\tproblems=0", trial)
+        self.unchanged("after_rollback")
+
+    def test_4_problems_are_all_listed_before_anything_is_done(self):
+        ops = self.changing_ops()
+        work, wroot = Shared.tree("")
+        _, _, text = ref_unit()
+        named = next(r for r in tag_rows(text) if r[2] == "同名")
+        addr = named[0]
+        other = f"{int(addr, 16) + 1:08x}"
+        bad_struct = copy.deepcopy(ops[1])
+        bad_struct["fields"][0]["type"] = "struct:no_such_struct_anywhere"
+        # a struct that another struct holds by value, one byte longer
+        inner = sorted(n for f in ops[1]["fields"] for n in G.by_value(f["type"]))[0]
+        plan = G.Plan()
+        G.type_ops(work, [inner], plan)
+        grown = copy.deepcopy(plan.ops[0])
+        grown["fields"].append({"offset": grown["size"], "size": 1, "name": "one_more", "type": "u1"})
+        grown["size"] += 1
+        # a parameter type of another size
+        narrow = copy.deepcopy(ops[5])
+        narrow["params"][0]["type"] = "u1"
+        bad = [bad_struct,
+               grown,
+               {"op": "label_create", "source": "test", "addr": other, "name": named[1]},
+               {"op": "data", "source": "test", "addr": other, "type": "u2"},
+               narrow,
+               {"op": "label_create", "source": "test", "addr": addr, "name": "ghidra_apply_test_second"},
+               {"op": "data", "source": "test", "addr": addr, "name": "ghidra_apply_test_third", "type": "arr(u1,8)"},
+               {"op": "data", "source": "test", "addr": addr, "type": "arr(u1,0)"},
+               {"op": "label_delete", "source": "test", "addr": "0000000g", "name": "x"},
+               {"op": "fail", "source": "test", "when": "trial"}]
+        ops = [ops[0]] + bad + ops[2:3]
+        # dry: were a problem missed, the list is still not applied
+        (rc, outcome), text = quiet(G.run_ops, self.doc(ops), TEST / "problems", True)
+        self.assertEqual(rc, 2, text)
+        self.assertEqual(outcome.mode, "trial")
+        why = {i: d for i, _, d in outcome.problems}
+        # the second label_create (index 6) succeeds: it is what gives the address several labels
+        self.assertEqual(sorted(why), [1, 2, 3, 4, 5, 7, 8, 9, 10], text)
+        self.assertIn("no_such_struct_anywhere", why[1])
+        self.assertIn("changes size", why[2])
+        self.assertIn("already at", why[3])
+        self.assertIn("inside the data item", why[4])
+        self.assertIn("bytes", why[5])
+        self.assertIn("several labels", why[7])
+        self.assertIn("arr(u1,0)", why[8])
+        self.assertIn("bad address", why[9])
+        self.assertIn(f"{len(why)} operations cannot be carried out", text)
+        self.assertFalse((TEST / "problems" / "result_apply.tsv").exists())
+        self.unchanged("after_problems")
+
+    def test_5_record_problem_stops_before_ghidra(self):
+        u, c, text = ref_unit()
+        rec = TEST / "bad_record" / f"{u}.md"
+        rec.parent.mkdir(parents=True, exist_ok=True)
+        named = next(r for r in tag_rows(text) if r[2] == "同名")
+        # one more row inside the label table, right after the label's own row
+        line = next(l for l in text.split("\n") if l.startswith(f"| {named[0]} | {named[1]} |"))
+        bad = f"| {named[0]} | no_such_label_anywhere | 拆開 | a piece of it | {named[4]} |"
+        rec.write_text(text.replace("| 保留引用 |", "| 刪除引用 |").replace(line, line + "\n" + bad), encoding="utf-8")
+        self.assertEqual(len(tag_rows(rec.read_text(encoding="utf-8"))), len(tag_rows(text)) + 1)
+        # dry: this test must not change Ghidra even if the problem were missed
+        (rc, plan, outcome), out = quiet(G.run_unit, u, "HEAD", True, TEST / "bad_unit", REPO, rec)
+        self.assertEqual(rc, 2, out)
+        self.assertIsNone(outcome)
+        self.assertEqual(len(plan.problems), 1, out)
+        self.assertTrue(any(o["op"] == "ref_delete" for o in plan.ops))
+        self.assertFalse((TEST / "bad_unit" / u / "ops.json").exists())
+        self.unchanged("after_bad_record")
+
+    def test_6_commit_branch_without_a_change(self):
+        """The real run of a list that changes nothing commits its (empty) transaction."""
+        u, c, _ = struct_unit()
+        work, wroot = Shared.tree("")
+        plan = G.Plan()
+        G.type_ops(work, [u], plan)
+        d = TEST / "empty"
+        d.mkdir(parents=True, exist_ok=True)
+        f = d / "ops.json"
+        f.write_text(__import__("json").dumps(self.doc(plan.ops)), encoding="utf-8")
+        t = G.execute(f, "trial", d / "result_trial.tsv")
+        self.assertEqual((t.committed, t.changes, t.problems), (False, [], []),
+                         "the list would change Ghidra: the real run is not made")
+        o = G.execute(f, "apply", d / "result_apply.tsv")
+        self.assertEqual((o.committed, o.changes, o.problems), (True, [], []))
+        self.unchanged("after_empty")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

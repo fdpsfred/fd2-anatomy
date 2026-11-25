@@ -443,6 +443,79 @@ class TrialRecords(Injecting):
         self.assertIn("records overlapping a direct-address closed fact (--overlap) 0",
                       (out / "report.txt").read_text(encoding="utf-8"))
 
+    # -- --transcribed: every named_const target is, as a whole, one src/ writing in backticks ------
+
+    WHOLE_FAIL = re.compile(r"^4\. classify/\S+ (\S+): target .* is not, as a whole, one src/ writing in "
+                            r"backticks \(--transcribed\)$", re.S)
+
+    def whole(self, rec: Path, transcribed) -> tuple[R.Result, set[str]]:
+        """The roll-call with the option, and the keys it fails for the rule; the option adds no
+        other failure to the roll-call without it."""
+        res = R.rollcall(self.fx, rec, set(), self.headers, transcribed=transcribed)
+        mine = [f for f in res.fails if "(--transcribed)" in f]
+        self.assertTrue(all(self.WHOLE_FAIL.match(f) for f in mine), mine[:3])
+        self.assertEqual([f for f in res.fails if f not in mine], self.roll(rec).fails)
+        keys = {self.WHOLE_FAIL.match(f).group(1) for f in mine}
+        self.assertEqual(len(keys), len(mine))
+        return res, keys
+
+    def test_transcribed_no_named_const_is_a_whole_writing_today(self):
+        for name, rec in (("real", R.RECORDS), ("trial", self.clean)):
+            with self.subTest(records=name):
+                res, keys = self.whole(rec, True)
+                nc = {k for k, r in res.recs.items() if r["class"] == "named_const"}
+                self.assertTrue(nc)
+                self.assertEqual(keys, nc)
+                self.assertEqual((res.whole_required, res.whole_written), (len(nc), 0))
+                self.assertIn(f"(--transcribed) {len(nc)}, written so 0", "\n".join(res.lines))
+        plain = self.roll(self.clean)
+        self.assertFalse(any("--transcribed" in x for x in plain.lines + plain.fails))
+        self.assertEqual((plain.whole_required, plain.whole_written), (0, 0))
+
+    def test_transcribed_whole_writings_pass(self):
+        d = fresh("case_whole")
+        shutil.copytree(self.clean, d)
+        p = d / "classify" / f"{INIT}.tsv"
+        rows = load_tsv(p)
+        mine = {r["key"] for r in rows if r["class"] == "named_const"}
+        self.assertTrue(mine)
+        for n, r in enumerate(rows):
+            if r["key"] in mine:                                 # a src/ expression, or a literal kept
+                r["target"] = "`sizeof(runtime_char) * 0x10`" if n % 2 else "`8`"
+        save_tsv(p, rows)
+        res, keys = self.whole(d, mine)                          # the rule on these records only
+        self.assertEqual(keys, set())
+        self.assertEqual((res.whole_required, res.whole_written), (len(mine), len(mine)))
+        res, keys = self.whole(d, True)                          # on every record: the others fail
+        nc = {k for k, r in res.recs.items() if r["class"] == "named_const"}
+        self.assertEqual(keys, nc - mine)
+        self.assertEqual((res.whole_required, res.whole_written), (len(nc), len(mine)))
+        # a key of another class in the collection is not held to the rule
+        res, keys = self.whole(d, {self.mem})
+        self.assertEqual((keys, res.whole_required), (set(), 0))
+
+    def test_transcribed_rejects_what_is_not_one_whole_writing(self):
+        k = next(r["key"] for r in load_tsv(self.clean / "classify" / f"{INIT}.tsv") if r["class"] == "named_const")
+        for name, target in (("two", "`1` `2`"), ("tail", "`8` 的值"), ("lead", " `8`"), ("trail", "`8` "),
+                             ("empty", "``"), ("blank", "` `"), ("bare", "8"), ("inner", "`8``")):
+            with self.subTest(target=target):
+                d = fresh(f"case_whole_{name}")
+                shutil.copytree(self.clean, d)
+                self.edit(INIT, k, target=target)(d)
+                res, keys = self.whole(d, {k})
+                self.assertEqual(keys, {k})
+                self.assertEqual((res.whole_required, res.whole_written), (1, 0))
+        for target in ("`8`", "`0x13`", "`TEAM | 2`", "`offsetof(runtime_char, x)`"):
+            self.assertTrue(R.WHOLE_WRITING.fullmatch(target), target)
+
+    def test_transcribed_flag_on_the_command_line(self):
+        out = fresh("transcribed_cli")
+        self.assertEqual(run_main(["--out", str(out), "--transcribed"]), 1)
+        nc = sum(1 for r in self.roll(R.RECORDS).recs.values() if r["class"] == "named_const")
+        self.assertIn(f"named_const targets required to be one src/ writing in backticks (--transcribed) {nc}, "
+                      f"written so 0", (out / "report.txt").read_text(encoding="utf-8"))
+        self.assertNotIn(b"--transcribed", self.files_a["report.txt"])
+
     def test_range_length_key_may_be_a_closed_fact(self):
         rows = load_tsv(self.clean / "classify" / "fd2_save_block_loop.tsv")
         lk = [r["range"][4:] for r in rows if r["range"]]

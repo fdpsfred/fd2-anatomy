@@ -27,7 +27,10 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import apply as A  # noqa: E402
+import assign_releases as AR  # noqa: E402
 import consistency as C  # noqa: E402
+import decisions as DEC  # noqa: E402
+import draft_units as DU  # noqa: E402
 import fix_off32_purge as P  # noqa: E402
 import plan as PL  # noqa: E402
 import unit as U  # noqa: E402
@@ -53,6 +56,18 @@ def fresh(name: str) -> Path:
     rmtree(d)
     d.mkdir(parents=True)
     return d
+
+
+def committed_list(d: Path) -> Path:
+    """A unit list of the committed units only (their rows of the real list, in its order): what
+    the real list was before any unit of the draft was appended."""
+    real = REPO / ".scratch" / "src-ghidra-refine-run" / "data_units.tsv"
+    done = set(U.committed())
+    lines = real.read_text(encoding="utf-8").split("\n")
+    p = d / "committed_units.tsv"
+    p.write_text("\n".join([lines[0]] + [l for l in lines[1:] if l.split("\t")[0] in done]) + "\n",
+                 encoding="utf-8", newline="\n")
+    return p
 
 
 def quiet(fn, *a, **k):
@@ -86,9 +101,12 @@ class UnitList(unittest.TestCase):
 
     def test_good(self):
         p = self.write(HEADER + "a\tstruct:runtime_char,range:00052024-0005202c\t325\tx\n"
-                       "b\tparam:fd2_x#1,name:data_fd2_y\t\t\n")
+                       "b\tparam:fd2_x#1,name:data_fd2_y\t\t\n"
+                       "c\tvalue:0x140,rest:gfx/blitspr.c,range:.image::00000000-00000010\t\t\n")
         us = PL.read_units(p)
-        self.assertEqual([(u["n"], u["unit"], u["followups"]) for u in us], [(1, "a", [325]), (2, "b", [])])
+        self.assertEqual([(u["n"], u["unit"], u["followups"]) for u in us], [(1, "a", [325]), (2, "b", []), (3, "c", [])])
+        self.assertEqual(PL.ranges_of(us[0]), [("", 0x52024, 0x5202C)])
+        self.assertEqual(PL.ranges_of(us[2]), [(".image", 0, 0x10)])
 
     def test_bad(self):
         for name, text in (("cols", "unit\tseeds\tnote\n"),
@@ -96,6 +114,9 @@ class UnitList(unittest.TestCase):
                            ("range", HEADER + "a\trange:52024-5202c\t\t\n"),
                            ("empty range", HEADER + "a\trange:0005202c-00052024\t\t\n"),
                            ("kind", HEADER + "a\tglobal:x\t\t\n"),
+                           ("value without 0x", HEADER + "a\tvalue:140\t\t\n"),
+                           ("rest outside src", HEADER + "a\trest:../x.c\t\t\n"),
+                           ("rest not a .c file", HEADER + "a\trest:gfx/x.h\t\t\n"),
                            ("dup", HEADER + "a\tname:x\t\t\na\tname:y\t\t\n"),
                            ("name", HEADER + "1a\tname:x\t\t\n"),
                            ("follow-up", HEADER + "a\tname:x\t3x\t\n")):
@@ -169,18 +190,130 @@ class Candidates(Base):
                                           ["runtime_char"]), [])
 
     def test_every_defect_has_a_place(self):
-        items = PL.ghidra_items(self.res)
+        access = PL.Access(self.f)
+        items = PL.ghidra_items(self.res, access)
         defects = [x for x in items if x["kind"] == "defect"]
         self.assertEqual(len(defects), len(self.res.defects))
+        # the addresses of the accesses, read independently from the data evidence
+        direct = collections.defaultdict(set)
+        for r in self.f.dres.access:
+            if r["key"] and r["via"] == "direct":
+                direct[r["key"]].add(r["addr"])
         for x in defects:
             if x["label"].startswith("mid:"):
-                self.assertEqual(x["_at"], None if "::" in x["label"] else int(x["label"].split(":")[1], 16), x)
+                a = x["label"].split(":", 1)[1].rsplit(":", 1)[0]
+                self.assertEqual(x["_at"], [PL.split_addr(a)], x)
             else:
                 self.assertEqual(x["_key"], x["label"].split(":", 1)[1])
-        # an overlay mid-item label parses (it used to crash the plan)
+                self.assertTrue(x["_at"], x)                   # every defect of an access has a place
+                self.assertEqual({(sp + "::" if sp else "") + f"{a:08x}" for sp, a in x["_at"]}, direct[x["_key"]])
+                # the unit whose range holds the accessed address gets it, with no record on its key
+                sp, a = x["_at"][0]
+                seed = f"range:{sp + '::' if sp else ''}{a:08x}-{a + 1:08x}"
+                self.assertIn(x, PL.ghidra_rows(items, {"seeds": [seed]}, set()))
+        self.assertTrue(any(not x["label"].startswith("mid:") for x in defects))
+        # an overlay mid-item label lies in its overlay space
         fake = dr.Result(dests=[], defects=[{"defect": "mid:.image::0001abcd:x_y", "func": "", "detail": "",
                                              "exception": ""}])
-        self.assertIsNone(PL.ghidra_items(fake)[0]["_at"])
+        it = PL.ghidra_items(fake)
+        self.assertEqual(it[0]["_at"], [(".image", 0x1ABCD)])
+        self.assertEqual(PL.ghidra_rows(it, {"seeds": ["range:.image::0001abcd-0001abce"]}, set()), it)
+        self.assertEqual(PL.ghidra_rows(it, {"seeds": ["range:0001abcd-0001abce"]}, set()), [])
+
+    def test_overlay_range_holds_the_overlay_labels(self):
+        items = PL.ghidra_items(self.res, PL.Access(self.f))
+        want = [x for x in items if x["kind"] == "label" and "::" in x["addr"]]
+        self.assertTrue(want)
+        blk = next(b for b in self.f.df["blocks"] if b["overlay"] == "yes")
+        sp, lo = PL.split_addr(blk["start"])
+        hi = PL.split_addr(blk["end"])[1] + 1
+        got = PL.ghidra_rows(items, {"seeds": [f"range:{sp}::{lo:08x}-{hi:08x}"]}, set())
+        self.assertEqual([x for x in got if x["kind"] == "label"], want)
+
+    def test_value_seed_against_imm_tsv(self):
+        counts = collections.Counter(int(r["value"], 16) for k, r in self.f.fx.imm.items()
+                                     if k in self.recs and self.recs[k]["class"] in PL.CANDIDATE)
+        v = counts.most_common(1)[0][0]
+        want = set()
+        for r in R.universe.read_tsv(TEST / "facts" / "rollcall" / "evidence" / "imm.tsv"):
+            if r["key"] in self.recs and self.recs[r["key"]]["class"] in PL.CANDIDATE and int(r["value"], 16) == v:
+                want.add(r["key"])
+        self.assertEqual(set(self.cand([f"value:{v:#x}"])), want)
+
+    def test_whole_address_space_range(self):
+        # a range is searched, not walked address by address
+        got = self.cand(["range:00000000-ffffffff"])
+        want = {r["key"] for r in self.f.dres.access if r["key"] and "::" not in r["addr"] and r["key"] in self.recs
+                and self.recs[r["key"]]["class"] in PL.CANDIDATE}
+        self.assertEqual(set(got), want)
+
+    def test_claimed_records_are_no_candidates_of_other_units(self):
+        mine = {k for k, c in self.res.claims.items() if c.file == "data/runtime_char.md"}
+        self.assertTrue(mine)
+        u = {"unit": "another", "seeds": ["struct:runtime_char"]}
+        self.assertFalse(mine & set(PL.candidates(self.f, self.recs, u, self.res.claims)))
+        own = PL.candidates(self.f, self.recs, {"unit": "runtime_char", "seeds": ["struct:runtime_char"]}, self.res.claims)
+        self.assertTrue(mine & set(own))
+        # a released key stays a candidate of the others
+        rel = {c.key for c in dr.read_claims(dr.RECORDS, []) if c.src == dr.RELEASE} - set(self.res.claims)
+        if rel:
+            self.assertTrue(rel & set(PL.candidates(self.f, self.recs, {"unit": "another", "seeds": [
+                f"value:{int(self.f.fx.imm[k]['value'], 16):#x}" for k in sorted(rel) if k in self.f.fx.imm][:1]},
+                self.res.claims)))
+
+    def test_rest_seed(self):
+        files = PL.function_files()
+        path = collections.Counter(files[r["_func"]] for k, r in self.recs.items()
+                                   if r["class"] in dr.VOCAB_CLASSES and k not in self.res.claims
+                                   and r["_func"] in files).most_common(1)[0][0]
+        text = (REPO / "src" / path).read_text(encoding="utf-8", errors="replace")
+        units = [{"unit": "p", "seeds": ["value:0x140"]}, {"unit": "r", "seeds": [f"rest:{path}"]}]
+        found = PL.find_candidates(self.f, self.recs, units, {"p": {}, "r": {}}, self.res.claims, PL.Access(self.f))
+        got = set(found["r"])
+        self.assertTrue(got)
+        for k in got:
+            r = self.recs[k]
+            self.assertIn(r["class"], dr.VOCAB_CLASSES)
+            self.assertNotIn(k, self.res.claims)
+            self.assertNotIn(k, found["p"])
+            self.assertRegex(text, r"\b" + re.escape(r["_func"]) + r"\s*\(")       # its function is in the file
+            self.assertEqual(found["r"][k], {f"rest:{path}"})
+        # every required unclaimed record of the file's functions is in one of the two units
+        for k, r in self.recs.items():
+            if files.get(r["_func"]) == path and r["class"] in dr.VOCAB_CLASSES and k not in self.res.claims:
+                self.assertTrue(k in got or k in found["p"], k)
+        # a key list takes a key out of the rest
+        k0 = sorted(got)[0]
+        found = PL.find_candidates(self.f, self.recs, units, {"p": {k0: "data/x.md"}}, self.res.claims, PL.Access(self.f))
+        self.assertNotIn(k0, found["r"])
+        for bad in ([{"unit": "r", "seeds": ["rest:no/such.c"]}],
+                    [{"unit": "r", "seeds": [f"rest:{path}"]}, {"unit": "s", "seeds": [f"rest:{path}"]}]):
+            with self.assertRaises(SystemExit):
+                PL.find_candidates(self.f, self.recs, bad, {}, self.res.claims, PL.Access(self.f))
+
+    def test_followup_suggestions(self):
+        fu = {int(r["n"]): r for r in R.universe.read_tsv(PL.FOLLOWUPS)}
+        blocks = [(PL.split_addr(b["start"])[1], PL.split_addr(b["end"])[1]) for b in self.f.df["blocks"]
+                  if b["overlay"] == "no"]
+        n, a = next((n, int(m.group(1), 16)) for n, r in sorted(fu.items())
+                    for m in [re.search(r"\b0[xX]([0-9A-Fa-f]{4,8})\b", r["text"])]
+                    if m and any(lo <= int(m.group(1), 16) <= hi for lo, hi in blocks))
+        units = [{"unit": "hit", "seeds": [f"range:{a:08x}-{a + 1:08x}"]}, {"unit": "miss", "seeds": ["value:0x1"]}]
+        rows = PL.followup_suggestions(units, [n], fu, self.f.df["labels"])
+        self.assertEqual([(r["n"], r["units"]) for r in rows], [(str(n), "hit")])
+        self.assertIn(f"0x{a:x}", rows[0]["why"])
+        # an address in a block of instructions is asm the follow-up cites: it suggests nothing
+        code = PL.code_blocks(self.f)
+        self.assertTrue(code and all(any(lo <= x < hi for lo, hi in code) for x in self.f.fx.order))
+        self.assertEqual(PL.followup_suggestions(units, [n], fu, self.f.df["labels"], [(a, a + 1)])[0]["units"], "")
+        # a data_fd2_ name: the unit seeding the name, and the unit whose range holds its label
+        lab = next(r for r in self.f.df["labels"] if r["name"].startswith("data_fd2_") and "::" not in r["addr"])
+        fake = {1: {"text": f"see {lab['name']} here"}}
+        a = int(lab["addr"], 16)
+        units = [{"unit": "byname", "seeds": [f"name:{lab['name']}"]}, {"unit": "byrange", "seeds": [f"range:{a:08x}-{a + 4:08x}"]},
+                 {"unit": "other", "seeds": ["name:data_fd2_other_thing"]}]
+        self.assertEqual(PL.followup_suggestions(units, [1], fake, self.f.df["labels"])[0]["units"], "byname,byrange")
+        self.assertEqual(PL.followup_suggestions(units, [1], {1: {"text": "nothing"}}, self.f.df["labels"])[0]["units"], "")
 
 
 class Plan(Base):
@@ -188,7 +321,7 @@ class Plan(Base):
         d = fresh("plan_units")
         p = d / "units.tsv"
         # the committed units must be listed (the plan stops otherwise), plus a unit of only a key list
-        real = (REPO / ".scratch" / "src-ghidra-refine-run" / "data_units.tsv").read_text(encoding="utf-8")
+        real = committed_list(d).read_text(encoding="utf-8")
         p.write_text(real.rstrip("\n") + "\nkl\t\t\tkey list only\n", encoding="utf-8", newline="\n")
         bits, bgm = "data_fd2_battle_spell_bit_mask_lookup_table", "consts_bgm_track"
         # an orchestrator's key list: a key no seed finds
@@ -210,6 +343,23 @@ class Plan(Base):
         self.assertEqual([r["n"] for r in fu], ["325"])
         recs = R.universe.read_tsv(out / "units" / bgm / "records.tsv")
         self.assertTrue(recs and all(r["required"] == ("yes" if r["class"] in dr.VOCAB_CLASSES else "no") for r in recs))
+        # every candidate carries its immediate's value and use; the groups are those of (use, value)
+        for r in recs:
+            imm = self.f.fx.imm.get(r["key"], {})
+            self.assertEqual((r["value"], r["subject"]), (imm.get("value", ""), imm.get("subject", "")))
+        groups = R.universe.read_tsv(out / "units" / bgm / "groups.tsv")
+        self.assertEqual(sum(int(g["count"]) for g in groups),
+                         sum(1 for r in recs if r["required"] == "yes" and r["subject"] and r["value"]))
+        for g in groups:
+            ks = g["keys"].split(",")
+            self.assertEqual(len(ks), int(g["count"]))
+            for k in ks:
+                self.assertEqual((self.f.fx.imm[k]["subject"], int(self.f.fx.imm[k]["value"], 16)),
+                                 (g["position"], int(g["value"], 16)))
+        self.assertEqual([(r["unit"], r["committed"]) for r in R.universe.read_tsv(out / PL.UNITS_FILE)],
+                         [(u["unit"], "yes" if u["unit"] in res["done"] else "no") for u in PL.read_units(p)])
+        sg = R.universe.read_tsv(out / "followup_suggestions.tsv")
+        self.assertEqual([int(r["n"]) for r in sg], res["unassigned_followups"])
         self.assertEqual([(r["why"], r["key"]) for r in R.universe.read_tsv(out / "units" / "kl" / "records.tsv")],
                          [("keys:data/x.md", key)])
         # the data evidence the judges are told to read
@@ -277,10 +427,12 @@ class UnitCheckAndCommit(Base):
         cls.plan_dir = d / "plan"
         u = cls.plan_dir / "units" / "t_unit"
         u.mkdir(parents=True)
-        nc = sorted(k for k, r in cls.recs.items() if r["class"] == "named_const")[:2]
+        nc = sorted(k for k, r in cls.recs.items() if r["class"] == "named_const"
+                    and cls.f.fx.imm.get(k, {}).get("subject"))[:2]
         cls.keys = nc
         R.write_tsv([{"key": k, "func": cls.recs[k]["_func"], "class": "named_const", "required": "yes",
-                      "target": "", "note": "", "basis": "", "why": "", "also": ""} for k in nc],
+                      "target": "", "note": "", "basis": "", "why": "", "also": "",
+                      "value": cls.f.fx.imm[k]["value"], "subject": cls.f.fx.imm[k]["subject"]} for k in nc],
                     PL.REC_COLS, u / "records.tsv")
         lab = next(x for x in cls.res.dests if x["kind"] == "label" and x["destination"] == "none")
         cls.lab = lab
@@ -288,23 +440,29 @@ class UnitCheckAndCommit(Base):
                     PL.GH_COLS, u / "ghidra.tsv")
         # what had no place at planning: everything open on the real state
         R.write_tsv(cls.open_items(), PL.OPEN_COLS, cls.plan_dir / PL.OPEN_ITEMS)
+        R.write_tsv([{"n": "1", "unit": "t_unit", "committed": "no"}, {"n": "2", "unit": "other_unit", "committed": "no"}],
+                    PL.UNITS_COLS, cls.plan_dir / PL.UNITS_FILE)
         cls.work = d / "work"
 
     @classmethod
     def open_items(cls) -> list[dict]:
         return [x for x in PL.ghidra_items(cls.res) if x["_open"]]
 
-    def record(self, review: bool = True, claims: list[tuple[str, str, str]] | None = None, label: bool = True) -> None:
+    def record(self, review: bool = True, claims: list[tuple[str, str, str]] | None = None, label: bool = True,
+               tables: str = "") -> None:
         basis = f"{self.f.fx.order[0]:08x}"
         text = "# t_unit\n判斷者：agent-design\n" + ("審核者：agent-review\n審核結果：通過\n" if review else "")
         text += "\n## Ghidra 標籤\n\n| 位址 | 標籤 | 處置 | src/ 寫法 | 依據 |\n| --- | --- | --- | --- | --- |\n"
         if label:
             text += f"| {self.lab['addr']} | {self.lab['label']} | 對應 | test | {basis} |\n"
         text += "\n## 紀錄對應\n\n| key | src/ 寫法 | 說明 |\n| --- | --- | --- |\n"
-        rows = claims if claims is not None else [(self.keys[0], "0x1", ""), (self.keys[1], "-", "owned by x")]
+        rows = claims if claims is not None else [(self.keys[0], "0x1", ""), (self.keys[1], "-", "→ other_unit：owned by x")]
         text += "".join(f"| {k} | {s} | {n} |\n" for k, s, n in rows)
-        p = self.repo / "rebuild_info" / "records" / "data" / "t_unit.md"
-        p.write_text(text, encoding="utf-8", newline="\n")
+        self.path.write_text(text + tables, encoding="utf-8", newline="\n")
+
+    @property
+    def path(self) -> Path:
+        return self.repo / "rebuild_info" / "records" / "data" / "t_unit.md"
 
     def check(self, stage: str) -> tuple[int, str]:
         (rc, _), out = quiet(U.cmd_check, "t_unit", stage, self.plan_dir, self.work, self.repo, self.f)
@@ -324,7 +482,7 @@ class UnitCheckAndCommit(Base):
         self.assertIn(f"candidate {self.keys[1]}", out)
         self.assertEqual(self.check("design")[0], 0)
         # identifiers not yet in the headers fail only at the final stage
-        self.record(claims=[(self.keys[0], "NO_SUCH_NAME_XYZ", ""), (self.keys[1], "-", "x")])
+        self.record(claims=[(self.keys[0], "NO_SUCH_NAME_XYZ", ""), (self.keys[1], "-", "→ other_unit")])
         self.assertEqual(self.check("design")[0], 0)
         rc, out = self.check("final")
         self.assertIn("NO_SUCH_NAME_XYZ", out)
@@ -350,6 +508,70 @@ class UnitCheckAndCommit(Base):
         finally:
             R.write_tsv(self.open_items(), PL.OPEN_COLS, self.plan_dir / PL.OPEN_ITEMS)
 
+    def test_1_release_destinations(self):
+        for note, want in (("owned by x", "must begin with"), ("→ nowhere", "is not a unit of the list"),
+                           ("→ t_unit", "released to its own unit")):
+            with self.subTest(note):
+                self.record(claims=[(self.keys[0], "0x1", ""), (self.keys[1], "-", note)])
+                for stage in ("design", "final"):
+                    rc, out = self.check(stage)
+                    self.assertEqual(rc, 1)
+                    self.assertIn(want, out)
+        for note in ("→ other_unit", "→ new:brand_new_unit 理由", "→other_unit：x"):
+            with self.subTest(note):
+                self.record(claims=[(self.keys[0], "0x1", ""), (self.keys[1], "-", note)])
+                self.assertEqual(self.check("final")[0], 0, self.check("final")[1])
+
+    def test_1_decision_tables(self):
+        """A record with decision tables: unit.py expand writes '## 紀錄對應', and the check compares."""
+        basis = f"{self.f.fx.order[0]:08x}"
+        cand = R.universe.read_tsv(self.plan_dir / "units" / "t_unit" / "records.tsv")
+        subj = {r["key"]: (r["subject"], r["value"]) for r in cand}
+        k0, k1 = self.keys
+
+        def tables(dec: list[tuple], one: list[tuple]) -> str:
+            return "\n" + DEC.render_tables(dec, one)
+        good = tables([(subj[k0][0], subj[k0][1], "0x1", basis, "")], [(k1, "-", "→ other_unit")])
+        self.record(claims=[], tables=good)
+        rc, out = self.check("design")
+        self.assertIn("is not the expansion of the decision tables", out)       # not expanded yet
+        self.assertEqual(quiet(U.cmd_expand, "t_unit", self.plan_dir, self.repo)[0], 0)
+        self.assertEqual(DEC.claim_rows(self.path.read_text(encoding="utf-8"), "", []),
+                         sorted([(k0, "0x1", ""), (k1, "-", "→ other_unit")], key=lambda r: DEC.order(r[0])))
+        self.assertEqual(self.check("final")[0], 0, self.check("final")[1])
+        # expanding again changes nothing
+        before = self.path.read_bytes()
+        quiet(U.cmd_expand, "t_unit", self.plan_dir, self.repo)
+        self.assertEqual(self.path.read_bytes(), before)
+        # the table edited by hand no longer is the expansion
+        self.path.write_text(self.path.read_text(encoding="utf-8").replace(f"| {k0} | 0x1 |", f"| {k0} | 0x2 |"),
+                             encoding="utf-8", newline="\n")
+        self.assertIn("is not the expansion", self.check("design")[1])
+        # a member no decision covers fails at both stages (and expand reports it)
+        self.record(claims=[], tables=tables([(subj[k0][0], subj[k0][1], "0x1", basis, "")], []))
+        rc, out = quiet(U.cmd_expand, "t_unit", self.plan_dir, self.repo)
+        self.assertEqual(rc, 1)
+        self.assertIn(f"candidate {k1}", out)
+        for stage in ("design", "final"):
+            self.assertIn(f"candidate {k1}", self.check(stage)[1])
+        # a group decided twice; a decision of no member; a key listed twice; a bad basis
+        for name, dec, one, want in (
+                ("twice", [(subj[k0][0], subj[k0][1], "0x1", basis, ""), (subj[k0][0], subj[k0][1], "0x2", basis, "")],
+                 [(k1, "0x3", "")], "already decided"),
+                ("no member", [(subj[k0][0], subj[k0][1], "0x1", basis, ""), ("param:no_such_function#0", "0x1", "0x1", basis, "")],
+                 [(k1, "0x3", "")], "no required candidate"),
+                ("all single", [(subj[k0][0], subj[k0][1], "0x1", basis, "")], [(k0, "0x1", ""), (k1, "0x3", "")],
+                 "decides nothing"),
+                ("key twice", [(subj[k0][0], subj[k0][1], "0x1", basis, "")], [(k1, "0x3", ""), (k1, "0x4", "")],
+                 "listed twice"),
+                ("basis", [(subj[k0][0], subj[k0][1], "0x1", "zz", "")], [(k1, "0x3", "")], "basis token")):
+            with self.subTest(name):
+                self.record(claims=[], tables=tables(dec, one))
+                quiet(U.cmd_expand, "t_unit", self.plan_dir, self.repo)
+                rc, out = self.check("design")
+                self.assertEqual(rc, 1)
+                self.assertIn(want, out)
+
     def test_2_commit(self):
         self.record()
         rc, out = quiet(U.cmd_commit, "t_unit", 1, 3, "test", self.plan_dir, self.work, self.repo, export=False, f=self.f)
@@ -371,7 +593,7 @@ class UnitCheckAndCommit(Base):
         with self.assertRaises(SystemExit):
             U.cmd_commit("t_unit", 4, 3, "x", self.plan_dir, self.work, self.repo, export=False, f=self.f)
         # a revision after a consistency verdict commits again; --redo of an uncommitted unit is refused
-        self.record(claims=[(self.keys[0], "0x01", ""), (self.keys[1], "-", "owned by x")])
+        self.record(claims=[(self.keys[0], "0x01", ""), (self.keys[1], "-", "→ other_unit：owned by x")])
         rc, out = quiet(U.cmd_commit, "t_unit", 1, 3, "redo", self.plan_dir, self.work, self.repo, export=False,
                         f=self.f, redo=head)
         self.assertEqual(rc, 0, out)
@@ -584,6 +806,186 @@ class Consistency(Base):
         self.assertTrue((d / "out" / "groups.wf.js").read_text(encoding="utf-8").split("\n")[1].startswith("return {"))
 
 
+class Decisions(Base):
+    """decisions.py on the committed per-key tables: derive() then expand() gives them back."""
+
+    def test_round_trip_of_committed_records(self):
+        d = fresh("decisions")
+        quiet(PL.plan, committed_list(d), d / "plan")
+        for unit in ("runtime_char", "consts_bgm_track"):
+            with self.subTest(unit):
+                text = subprocess.run(["git", "-C", str(REPO), "show", f"HEAD:rebuild_info/records/data/{unit}.md"],
+                                      capture_output=True, text=True, encoding="utf-8", check=True).stdout
+                rows = DEC.claim_rows(text, unit, [])
+                cand = R.universe.read_tsv(d / "plan" / "units" / unit / "records.tsv")
+                self.assertTrue({k for k, _, _ in rows} >= {r["key"] for r in cand if r["required"] == "yes"})
+                dec, one = DEC.derive(rows, cand, {k: self.recs[k]["basis"] for k, _, _ in rows})
+                self.assertTrue(dec)
+                self.assertLess(len(dec) + len(one), len(rows))
+                again, errs = DEC.expand(DEC.render_tables(dec, one), cand, unit,
+                                         lambda b: dr.basis_errors(b, self.f.fx, dr.de.blocks_of(self.f.df["blocks"])))
+                self.assertEqual(errs, [])
+                # row for row; the expansion is in address order (as runtime_char's table was written)
+                in_order = sorted(rows, key=lambda r: DEC.order(r[0]))
+                self.assertEqual(again, in_order)
+                if unit == "runtime_char":
+                    self.assertEqual(rows, in_order)
+                # the record rewritten from its tables holds the same table
+                self.assertEqual(DEC.claim_rows(DEC.rewrite(text, again), unit, []), in_order)
+
+    def test_rewrite_keeps_the_other_sections(self):
+        text = "# u\n判斷者：a\n\n## 設計\nx\n\n## 紀錄對應\n\n| key | src/ 寫法 | 說明 |\n| --- | --- | --- |\n| old | 1 | |\n\n## 後面\ny\n"
+        out = DEC.rewrite(text, [("I:00010000:0", "A|B", "n")])
+        self.assertIn("## 設計\nx\n", out)
+        self.assertTrue(out.endswith("## 後面\ny\n"))
+        self.assertNotIn("| old |", out)
+        self.assertEqual(DEC.claim_rows(out, "", []), [("I:00010000:0", "A|B", "n")])      # '|' survives the table
+        out = DEC.rewrite("# u\n判斷者：a\n", [("I:00010000:0", "1", "")])
+        self.assertEqual(DEC.claim_rows(out, "", []), [("I:00010000:0", "1", "")])
+        self.assertEqual(DEC.destination("→ new:abc 理由"), (True, "abc"))
+        self.assertEqual(DEC.destination(" → abc：理由"), (False, "abc"))
+        self.assertIsNone(DEC.destination("屬於 abc"))
+
+
+class AssignReleases(Base):
+    def test_destinations(self):
+        Cl = dr.Claim
+        claims = [Cl("data/a.md", 1, "K1", "-", "→ b"), Cl("data/a.md", 2, "K2", "-", "→ new:c 理由"),
+                  Cl("data/a.md", 3, "K3", "-", "屬於 b"), Cl("data/a.md", 4, "K4", "-", "→ b"),
+                  Cl("data/b.md", 1, "K4", "-", "→ d"), Cl("data/a.md", 5, "K5", "-", "→ b"),
+                  Cl("data/d.md", 1, "K5", "-", "→ e"), Cl("data/a.md", 6, "K6", "-", "→ b"),
+                  Cl("data/b.md", 2, "K6", "-", "→ a"), Cl("data/a.md", 7, "K7", "X", "")]
+        f = AR.final_destinations(claims, {"a", "b", "d", "e"})
+        st = {k: (v["status"], v["destination"], v["released_by"]) for k, v in f.items()}
+        self.assertEqual(st["K1"], ("assign", "b", "a"))
+        self.assertEqual(st["K2"], ("proposal", "c", "a"))
+        self.assertEqual(st["K3"][0], "no destination")
+        self.assertEqual(st["K4"], ("assign", "d", "b"))            # released on: the chain's end
+        self.assertEqual(st["K5"][0], "two destinations")
+        self.assertEqual(st["K6"][0], "circle")
+        self.assertNotIn("K7", st)
+        self.assertEqual(AR.final_destinations(claims[1:2], {"a", "c"})["K2"]["status"], "assign")   # c was added
+
+    def test_write_key_lists(self):
+        """In a repository of its own: the committed record's destinations become key lists."""
+        d = fresh("assign")
+        repo = d / "repo"
+        (repo / "rebuild_info" / "records" / "data").mkdir(parents=True)
+        (repo / "rebuild_info" / "records" / "exceptions").mkdir()
+        ks = sorted(self.recs)[:5]
+        rows = [(ks[0], "-", "→ b：x"), (ks[1], "-", "→ new:c"), (ks[2], "-", "no arrow"), (ks[3], "-", "→ b"),
+                (ks[4], "-", "→ b")]
+        (repo / "rebuild_info" / "records" / "data" / "a.md").write_text(
+            "# a\n判斷者：x\n\n" + "\n".join(DEC.render(rows)) + "\n", encoding="utf-8", newline="\n")
+        for c in (["init", "-q"], ["config", "user.email", "t@t"], ["config", "user.name", "t"], ["add", "-A"],
+                  ["commit", "-q", "-m", "base"]):
+            subprocess.run(["git", "-C", str(repo), *c], check=True, capture_output=True)
+        units = d / "units.tsv"
+        units.write_text(HEADER + "a\t\t\t\nb\t\t\t\nz\t\t\t\n", encoding="utf-8", newline="\n")
+        (d / PL.KEYS_DIR).mkdir()
+        # ks[3] is already listed for b; ks[4] sits in the list of z, which did not release it
+        (d / PL.KEYS_DIR / "b.tsv").write_text(f"key\tfrom\tnote\n{ks[3]}\tdata/a.md\t\n", encoding="utf-8")
+        (d / PL.KEYS_DIR / "z.tsv").write_text(f"key\tfrom\tnote\n{ks[4]}\tfollow-up\t\n", encoding="utf-8")
+        before = (d / PL.KEYS_DIR / "b.tsv").read_bytes()
+        r = AR.assign(units, TEST / "assign_out", False, repo)
+        st = {x["key"]: x["status"] for x in r["rows"]}
+        self.assertEqual(st[ks[0]], "to add")
+        self.assertEqual(st[ks[1]], "proposal")
+        self.assertEqual(st[ks[2]], "no destination")
+        self.assertEqual(st[ks[3]], "listed")
+        self.assertTrue(st[ks[4]].startswith("conflict"))
+        self.assertEqual(r["proposals"], {"c": 1})
+        self.assertEqual((d / PL.KEYS_DIR / "b.tsv").read_bytes(), before)          # nothing written without --write
+        r = AR.assign(units, TEST / "assign_out", True, repo)
+        self.assertEqual({x["key"]: x["status"] for x in r["rows"]}[ks[0]], "added")
+        got = PL.read_key_lists(units, PL.read_units(units), self.recs)
+        self.assertEqual(got["b"], {ks[3]: "data/a.md", ks[0]: "data/a.md"})
+        self.assertEqual(got["z"], {ks[4]: "follow-up"})                           # the conflict is left alone
+        # the second run finds it listed and writes nothing
+        after = (d / PL.KEYS_DIR / "b.tsv").read_bytes()
+        r = AR.assign(units, TEST / "assign_out", True, repo)
+        self.assertEqual({x["key"]: x["status"] for x in r["rows"]}[ks[0]], "listed")
+        self.assertEqual((d / PL.KEYS_DIR / "b.tsv").read_bytes(), after)
+
+
+class DraftUnits(Base):
+    def test_pieces(self):
+        self.assertEqual(DU.cut_out(0, 100, [(10, 20), (90, 200), (300, 400)]), [(0, 10), (20, 90)])
+        self.assertEqual(DU.cut_out(0, 10, [(0, 10)]), [])
+        self.assertEqual(DU.atoms_at([(10, ["a"]), (30, ["b"]), (30, ["c"]), (99, ["out"])], 5, 50),
+                         [(5, 10, []), (10, 30, ["a"]), (30, 50, ["b", "c"])])
+
+        class W:                                           # 3 records and 1 item per atom
+            def keys(self, lo, hi, names):
+                return {(lo, i) for i in range(3)}
+
+            def ghidra(self, lo, hi):
+                return {lo}
+        saved = PL.MAX_REQUIRED, PL.MAX_GHIDRA
+        try:
+            PL.MAX_REQUIRED, PL.MAX_GHIDRA = 7, 100
+            self.assertEqual(DU.runs([(0, 1, ["a"]), (1, 2, ["b"]), (2, 3, ["c"]), (3, 4, [])], W()),
+                             [(0, 2, ["a", "b"]), (2, 4, ["c"])])
+            PL.MAX_REQUIRED, PL.MAX_GHIDRA = 100, 1
+            self.assertEqual(len(DU.runs([(0, 1, []), (1, 2, []), (2, 3, [])], W())), 3)
+        finally:
+            PL.MAX_REQUIRED, PL.MAX_GHIDRA = saved
+
+    def test_real_draft(self):
+        units = committed_list(fresh("draft_list"))
+        d, _ = quiet(DU.draft, units, TEST / "draft")
+        rows = R.universe.read_tsv(TEST / "draft" / "draft_units.tsv")
+        self.assertEqual([r["unit"] for r in rows], [r["unit"] for r in d["rows"]])
+        # with the draft appended nothing is left without a unit
+        self.assertEqual(d["plan"]["uncovered"], {"records": 0, "ghidra": 0, "uint32": 0})
+        existing = PL.read_units(units)
+        drafted = PL.read_units(TEST / "draft" / "units_with_draft.tsv")[len(existing):]
+        # the ranges of the default space are disjoint, and none overlaps a range a unit already has
+        spans = sorted((lo, hi, u["unit"]) for u in existing + drafted for sp, lo, hi in PL.ranges_of(u) if sp == "")
+        for (lo, hi, a), (lo2, hi2, b) in zip(spans, spans[1:]):
+            self.assertLessEqual(hi, lo2, (a, b))
+        # every address of every plain block is in exactly one range
+        for b in self.f.df["blocks"]:
+            if b["overlay"] == "no":
+                lo, hi = PL.split_addr(b["start"])[1], PL.split_addr(b["end"])[1] + 1
+                inside = [(max(a, lo), min(z, hi)) for a, z, _ in spans if a < hi and z > lo]
+                self.assertEqual(sum(z - a for a, z in inside), hi - lo, b["name"])
+        # every struct of the headers has a unit or was left out as empty
+        seeds = {s for u in existing + drafted for s in u["seeds"]}
+        empty = {r["seeds"] for r in R.universe.read_tsv(TEST / "draft" / "empty.tsv")}
+        for n, ts in PL.GA.parse_src().types.types.items():
+            if ts[0].kind in ("struct", "union"):
+                self.assertTrue(f"struct:{n}" in seeds or f"struct:{n}" in empty, n)
+        # the param rule, from imm.tsv: a callee's candidates decide the shape of its unit
+        todo = {k for k, r in self.recs.items() if r["class"] in dr.VOCAB_CLASSES and k not in self.res.claims}
+        per = collections.defaultdict(set)
+        for r in R.universe.read_tsv(TEST / "facts" / "rollcall" / "evidence" / "imm.tsv"):
+            for part in r["subject"].split("|"):
+                m = re.match(r"^param:(\w+)#\d+$", part)
+                if m and r["key"] in todo and part not in {s for u in existing for s in u["seeds"]}:
+                    per[m.group(1)].add(r["key"])
+        names = {u["unit"]: u for u in drafted}
+        self.assertTrue(any(len(v) > PL.MAX_REQUIRED for v in per.values()))
+        for callee, ks in per.items():
+            own = f"param_{callee}" in names
+            split = any(n.startswith(f"param_{callee}_") and n[len(callee) + 7:].isdigit() for n in names)
+            self.assertEqual(own, DU.PARAM_OWN <= len(ks) <= PL.MAX_REQUIRED, callee)
+            self.assertEqual(split, len(ks) > PL.MAX_REQUIRED, callee)
+            holders = [n for n, u in names.items() if any(s.startswith(f"param:{callee}#") for s in u["seeds"])]
+            self.assertTrue(holders, callee)
+            if len(ks) < DU.PARAM_OWN:
+                self.assertTrue(all(n.startswith("params_") for n in holders), (callee, holders))
+        # the values for the base-vocabulary judge: the thresholds, counted from imm.tsv
+        vals = R.universe.read_tsv(TEST / "draft" / "value_candidates.tsv")
+        self.assertTrue(vals)
+        for v in vals:
+            ks = [k for k in todo if k in self.f.fx.imm and self.recs[k]["class"] == "named_const"
+                  and int(self.f.fx.imm[k]["value"], 16) == int(v["value"], 16)]
+            self.assertEqual(len(ks), int(v["count"]))
+            self.assertGreaterEqual(len(ks), DU.VALUE_COUNT)
+            self.assertGreaterEqual(len({self.f.fx.imm[k]["subject"] for k in ks}), DU.VALUE_POSITIONS)
+
+
 def run_wf(script: str, data: dict, args: dict) -> dict:
     """A workflow script in V8 with stand-ins: workflow() returns data, agent() fails the test."""
     from py_mini_racer import MiniRacer
@@ -664,6 +1066,28 @@ class DesignWorkflowDry(unittest.TestCase):
         self.assertEqual(next(r for r in o["results"] if r["unit"] == "u2")["rounds"], 0)
         with self.assertRaises(AssertionError):
             run_wf("design.wf.js", data, {"plan": "x", "dry": {}, "redo": {"u4": ["x"]}})
+
+
+    def test_base_vocabulary_first_and_only(self):
+        data = self.data(6)
+        for u in data["units"]:
+            if u["unit"] in ("u3", "u5"):
+                u["seeds"] = ["value:0x140"]
+        o = run_wf("design.wf.js", data, {"plan": "x", "concurrency": 4, "dry": {}})
+        r = o["r"]
+        self.assertEqual(r["committed"], 6)
+        # the two base units are committed first, in unit order, before any other unit is
+        self.assertEqual([x["unit"] for x in r["results"][:2]], ["u3", "u5"])
+        # ... and nothing else was even designed before the last of them was applied
+        ms = r["measures"]
+        last_base = max(i for i, m in enumerate(ms) if m["unit"] in ("u3", "u5"))
+        self.assertTrue(all(m["unit"] in ("u3", "u5") for m in ms[:last_base + 1]), ms)
+        self.assertEqual({m["role"] for m in ms}, {"design", "review", "apply"})
+        # only: exactly the named units
+        r = run_wf("design.wf.js", self.data(6), {"plan": "x", "only": ["u4", "u2"], "dry": {}})["r"]
+        self.assertEqual(sorted(x["unit"] for x in r["results"]), ["u2", "u4"])
+        with self.assertRaises(AssertionError):
+            run_wf("design.wf.js", self.data(3, done=("u1",)), {"plan": "x", "only": ["u1"], "dry": {}})
 
 
 class ConsistencyWorkflowDry(unittest.TestCase):

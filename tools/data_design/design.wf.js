@@ -3,9 +3,9 @@ export const meta = {
   description: '第 2 階段資料物件設計：每個單位一個設計者、另一個審核者，再由單一套用者改 src/ 與 Ghidra 並 commit',
   whenToUse: '先跑 tools/data_design/plan.py，再以 args {plan, concurrency, limit} 啟動；續跑同樣先重跑 plan.py',
   phases: [
-    { title: 'Design', detail: '每個單位一個設計者，寫 data/<單位>.md' },
+    { title: 'Design', detail: '每個單位一個設計者，寫 data/<單位>.md；基礎詞彙單位（value: 種子）先做、一次一個' },
     { title: 'Review', detail: '另一個 agent 審核，退回時交回設計者修改' },
-    { title: 'Apply', detail: '同一時間只有一個套用者改 src/ 與 Ghidra、存檔、匯出快照、commit' },
+    { title: 'Apply', detail: '同一時間只有一個套用者改 src/、以腳本套用 Ghidra、存檔、匯出快照、commit' },
     { title: 'Ghidra', detail: 'Ghidra 卡死時重啟（一次只有一個，等套用者停下後才重啟）' },
   ],
 }
@@ -14,6 +14,11 @@ export const meta = {
 //         concurrency: 6 (designers and reviewers at once; the applier is always one),
 //         rounds: 3 (design-review rounds before giving up),
 //         limit: <optional, the number of units this run takes, in unit order: one batch>,
+//         only: <optional [unit]: this run takes exactly these units of the plan (a trial batch)>,
+//   Units with a value: seed (base vocabulary: one value defined for every unit) run first, one at
+//   a time through design, review and apply; the others start after the last of them ended.
+//   Every result carries the agents' own clock readings (seconds) and the output tokens the whole
+//   session had spent when each call began and ended (budget.spent(); exact only while one runs).
 //         redo: <optional { unit: [issue] }: committed units to revise after the consistency judges
 //               (tools/data_design/consistency.wf.js returns this object); plan.py must list them>,
 //         dry: <optional test mode, no agent is spawned: { ghidra_down: [unit], partial: [unit],
@@ -35,7 +40,11 @@ for (const x of Object.keys(REDO)) {
   if (!data.units.some(u => u.unit === x)) throw new Error(`redo: ${x} is not in the plan (plan.py --only must list it)`)
 }
 const todo = data.units.filter(u => !done.has(u.unit)).sort((a, b) => a.n - b.n)
-const batch = args.limit ? todo.slice(0, args.limit) : todo
+const ONLY = args.only || null
+for (const x of ONLY || []) if (!todo.some(u => u.unit === x)) throw new Error(`only: ${x} is not an unfinished unit of the plan`)
+const batch = ONLY ? todo.filter(u => ONLY.includes(u.unit)) : args.limit ? todo.slice(0, args.limit) : todo
+const isBase = (u) => u.seeds.some(s => s.startsWith('value:'))
+const measures = []
 const redoUnits = data.units.filter(u => REDO[u.unit])
 const results = []
 const failed = new Map()
@@ -56,13 +65,17 @@ const RULES = (u) => `## 共同規則
 - 推論與確定的結論要分開寫：沒有 asm 證據的推論要明說是推論。
 - Ghidra MCP 呼叫逾時、連不上，或 unit.py 因連不上 Ghidra 而失敗：不要自己重啟 Ghidra，已寫的檔案保留，立刻結束並回傳 ghidra_down。不熟的 Ghidra MCP function 先讀 ghidra-usage skill。`
 
+const CLOCK = `## 計時
+
+開始工作前先執行一次 \`python -c "import time;print(int(time.time()))"\`，結束前再執行一次，把兩個數字原樣回傳（started、ended）。`
+
 const READ = (u) => `## 先讀
 
 1. rebuild_info/records/_index.md：「共通規則」、「classify/<函式>.tsv」（類別定義與中性寫法）、「data/<資料物件>.md」（格式：判斷者、審核兩行、## Ghidra 標籤、## 紀錄對應、## 全域型別、## 重大翻案、## 交出的事項）、「exceptions/」的「資料定義缺陷」。
 2. rebuild_info/src_conventions.md（命名、struct 版面與斷言、enum 與旗標、巨集與常數、欄位選擇器、畫面位址、文字 ID、全域型別、header 組織與 Ghidra category）與 docs/adr/0002-enum-names-fixed-width-storage.md。專有名詞依 GLOSSARY.md 與 assets/proper_nouns.md。
-3. 單位的證據（plan.py 產生，只是證據、不是結論）：${DIR}/${u.unit}/records.tsv（候選紀錄：key func class required target note basis why also；required=yes 的每一筆最後都要被某個資料物件認領；why 是找到它的種子，keys:<來源> 表示編排者把這筆指派給本單位；also 是同樣列出它的其他單位）、ghidra.tsv（單位範圍內的 Ghidra 標籤、沒有名稱的位址、沒有 fixup 支持的引用與資料定義缺陷）、fields.tsv（struct 才有：候選 target 中寫成「型別 +0x..」的位移彙整，只是閱讀輔助）、followups.tsv（第 1 階段判斷者留給本票的線索，每則都要讀 asm 核對後下結論）。
+3. 單位的證據（plan.py 產生，只是證據、不是結論）：${DIR}/${u.unit}/records.tsv（候選紀錄：key func class required target note basis why also value subject；required=yes 的每一筆最後都要被某個資料物件認領；why 是找到它的種子，keys:<來源> 表示編排者把這筆指派給本單位；also 是同樣列出它的其他單位；value 與 subject 是立即數的值與用途）、groups.tsv（position value count targets keys：有用途的必要立即數依「用途加值」分成的組，每組列出第 1 階段說明的每一種寫法與筆數、全部 key；分組用的是封閉事實，不是結論）、ghidra.tsv（單位範圍內的 Ghidra 標籤、沒有名稱的位址、沒有 fixup 支持的引用與資料定義缺陷）、fields.tsv（struct 才有：候選 target 中寫成「型別 +0x..」的位移彙整，只是閱讀輔助）、followups.tsv（第 1 階段判斷者留給本票的線索，每則都要讀 asm 核對後下結論）。
 4. 資料證據：workspace/data_design/plan/facts/data_evidence/items.tsv 與 access.tsv（每個資料項目被哪些指令存取、從第幾 byte、讀寫幾 byte），欄位意義見 tools/data_evidence/_index.md。
-5. src/ 現在的宣告與使用處（src/include/ 的子系統 header 與 .c，以識別字 grep），以及相關函式的 rebuild_info/records/functions/<函式>.md 與 classify/<函式>.tsv。已 commit 的其他設計紀錄在 rebuild_info/records/data/，同一個值或名稱別人已定義過時沿用，不另取一套。`
+5. src/ 現在的宣告與使用處（src/include/ 的子系統 header 與 .c，以識別字 grep），以及相關函式的 rebuild_info/records/functions/<函式>.md 與 classify/<函式>.tsv。已 commit 的其他設計紀錄在 rebuild_info/records/data/，同一個值或名稱別人已定義過時沿用，不另取一套。全部單位的名稱在 workspace/data_design/plan/units.tsv 與 .scratch/src-ghidra-refine-run/data_units.tsv（後者有每個單位的種子與說明）。`
 
 function designPrompt(u, round, issues, revisit) {
   const list = (xs) => xs.map((x, i) => `${i + 1}. ${x}`).join('\n')
@@ -84,17 +97,23 @@ ${READ(u)}
 2. **全域型別**：本單位的每個全域（不論原本是不是 uint32）在「## 全域型別」表各一列：位址、套用後的 src/ 名稱、C 型別、asm 依據。
 3. **後續事項**：followups.tsv 的每一則讀 asm 核對，在「## 後續事項」一節逐則寫結論（編號：結論與 asm 位址）；與本物件無關的寫明應交給哪裡。
 4. **Ghidra 標籤**：ghidra.tsv 的每個標籤、DAT_ 位址、ref: 引用各一列寫進「## Ghidra 標籤」表（處置與欄位規則見 records/_index.md）；資料定義缺陷要嘛在「## 套用」寫出修正資料定義的做法，要嘛在 exceptions/data_${u.unit}.md 寫附 asm 理由的例外。
-5. **紀錄對應**：records.tsv 中 required=yes 的每一筆在「## 紀錄對應」表正好一列：屬於本物件就寫它在套用後的 src/ 寫法（不加反引號，例如 runtime_char 欄位寫 offsetof(runtime_char, hp_current) 或 runtime_char.hp_current、常數寫 CHAR_HANNO、決定保留字面就寫字面值，例如 0x13）；不屬於就寫 - 並在「說明」寫應屬哪個物件與理由。逐筆讀它的 target、note，有疑問就讀 asm。required=no 的候選只在本設計改了它 target 引用的名稱時才寫。不在候選中、但確實屬於本物件的紀錄（例如後續事項點名的 key）也要認領。
+5. **決定與紀錄對應**：records.tsv 中 required=yes 的每一筆都要有決定，寫在兩張表，再由工具展開成「## 紀錄對應」（格式見 tools/data_design/decisions.py 開頭的說明）：
+   - 「## 決定」表（欄位：位置 | 值 | src/ 寫法 | 依據 | 說明）：groups.tsv 的每一組一列。「位置」照抄該組的 position（其中的 | 寫成 \\|），「值」照抄 value。對每一組，你要讀過它全部成員的第 1 階段說明（records.tsv 的 target、note）；說明與多數不同的成員逐筆讀 asm，確認同義就留在本組，不同義就寫進「## 個別決定」。「依據」寫你據以決定的 asm 位址。
+   - 「## 個別決定」表（欄位：key | src/ 寫法 | 說明）：沒有組的必要紀錄（記憶體存取類的 struct_field 等、沒有用途資訊的立即數）每筆一列，以及各組中你判定要另外處理的成員。required=no 的候選只在本設計改了它 target 引用的名稱時才寫；不在候選中、但確實屬於本物件的紀錄（例如後續事項點名的 key）也寫在這裡。
+   - src/ 寫法：屬於本物件就寫它在套用後的 src/ 寫法（不加反引號，例如 runtime_char.hp_current、offsetof(runtime_char, hp_current)、CHAR_HANNO，決定保留字面就寫字面值，例如 0x13）。不屬於本物件就寫 -，「說明」必須以去處開頭：\`→ <單位名稱>\`（單位清單中已有的單位，不能是自己）加理由；清單中沒有合適的單位時寫 \`→ new:<提議的單位名稱>\` 加理由。整組都不屬於本物件時，「## 決定」那一列就寫 -。
+   - 兩張表寫好後執行 \`python tools/data_design/unit.py expand --unit ${u.unit}\`：它把兩張表展開成「## 紀錄對應」（每個 key 一列），並列出還沒有被任何決定涵蓋的必要候選。不要手改「## 紀錄對應」；改決定後重新 expand。
 6. **重大翻案與交出的事項**：推翻既有說法（知識庫、src/ 註解、第 1 階段紀錄）的結論逐項寫進「## 重大翻案」，每項一句給使用者看的白話繁中加 asm 位址；要交給其他票或其他單位的發現逐項寫進「## 交出的事項」（位置與 asm 位址）。沒有就寫「無」。這兩節是編排者每批結束時讀的正式紀錄。
-7. **套用清單**：「## 套用」一節逐項寫出套用者要做的 src/ 修改（header 宣告、斷言、註解、受影響的 .c 與 tests/ 的改名，每項寫清楚檔案與內容）與 Ghidra 修改（建立或修改的型別與 category、套用型別的位址與型別、改名或刪除的標籤、刪除的引用），寫到套用者不必再做任何判斷就能照做的程度。FD2.EXE 只能不變或只有名稱與未初始化全域換位的差異，會改到程式碼或資料的設計不要提。
+7. **套用清單**：「## 套用」一節逐項寫出套用者要做的 src/ 修改（header 宣告、斷言、註解、受影響的 .c 與 tests/ 的改名，每項寫清楚檔案與內容），寫到套用者不必再做任何判斷就能照做的程度。Ghidra 的修改由腳本 tools/data_design/ghidra_apply.py 依 src/ header、「## 全域型別」表與「## Ghidra 標籤」表套用（它做什麼、不做什麼見 tools/data_design/_index.md「ghidra_apply.py」），所以這兩張表與 header 的宣告就是 Ghidra 的套用清單，不必重寫一遍；腳本不做的 Ghidra 修改（例如參數改名、欄位註解、被以值使用的型別改大小）逐項列在「## 套用」底下的「### 手動」小節，每項一個列表項目，寫清楚位址或函式與要做的修改。FD2.EXE 只能不變或只有名稱與未初始化全域換位的差異，會改到程式碼或資料的設計不要提。
 
 ## 紀錄檔
 
-rebuild_info/records/data/${u.unit}.md：第一行 \`# ${u.unit}\`，第二行 \`判斷者：agent-design\`（不要寫審核兩行，審核者會加），接著依序是「## 設計」「## 型別、長度、邊界與依據」「## 全域型別」（沒有全域就省略）「## 後續事項」「## 重大翻案」「## 交出的事項」「## 套用」「## Ghidra 標籤」「## 紀錄對應」。內容用繁體中文，識別字照原文。每寫完一部分就存檔，並執行 \`python tools/data_design/unit.py check --unit ${u.unit} --stage design\`（事實收集排隊共用，可能要等幾分鐘）修正格式錯誤；完成時必須零失敗。工作量太大要中途停止時，保留已寫的內容並回傳 status=partial（下一位設計者會讀你的檔接續）。
+rebuild_info/records/data/${u.unit}.md：第一行 \`# ${u.unit}\`，第二行 \`判斷者：agent-design\`（不要寫審核兩行，審核者會加），接著依序是「## 設計」「## 型別、長度、邊界與依據」「## 全域型別」（沒有全域就省略）「## 後續事項」「## 重大翻案」「## 交出的事項」「## 套用」「## Ghidra 標籤」「## 決定」「## 個別決定」「## 紀錄對應」（最後一節由 unit.py expand 寫）。內容用繁體中文，識別字照原文。每寫完一部分就存檔，並執行 \`python tools/data_design/unit.py check --unit ${u.unit} --stage design\`（事實收集排隊共用，可能要等幾分鐘）修正格式錯誤；完成時必須零失敗。工作量太大要中途停止時，保留已寫的內容並回傳 status=partial（下一位設計者會讀你的檔接續）。
+
+${CLOCK}
 
 ## 回傳
 
-status（done、partial、ghidra_down、failed）、message（一段繁中說明：做了什麼、值得注意的決定；重大翻案與交出的事項已寫在紀錄檔，這裡只要點出數量）。`
+只回傳摘要，細節都寫在紀錄檔：status（done、partial、ghidra_down、failed）、started 與 ended（上面量到的兩個數字）、message（兩三句繁中：決定數、個別決定數、退回數、重大翻案與交出事項的數量）。`
 }
 
 function reviewPrompt(u, round) {
@@ -112,7 +131,8 @@ rebuild_info/records/data/${u.unit}.md（以及存在時的 rebuild_info/records
 - 全域型別：本單位每個全域都有一列，型別與號性有 asm 依據。
 - 後續事項每一則的結論是否與 asm 相符；重大翻案與交出的事項是否完整、有 asm 位址。
 - Ghidra 標籤表是否涵蓋 ghidra.tsv 每一列、處置是否有 asm 依據；缺陷的修正或例外是否成立。
-- 紀錄對應：required=yes 的每一筆都有一列；每一列的 src/ 寫法與該筆紀錄的 target、note（有疑問就讀 asm）一致，退回的列寫了應屬的物件。
+- 決定與紀錄對應：「## 決定」的每一組，獨立讀過 groups.tsv 中該組全部成員的第 1 階段說明，說明與多數不同的成員逐筆讀 asm，確認留在本組的成員確實同義、寫法成立；「## 個別決定」的每一列，src/ 寫法與該筆紀錄的 target、note（有疑問就讀 asm）一致；退回（-）的列，說明以 \`→ <單位>\` 或 \`→ new:<名稱>\` 開頭，而且去處合理（對照 .scratch/src-ghidra-refine-run/data_units.tsv 的單位說明）。「## 紀錄對應」由工具展開，不必逐列看，check 會比對。
+- 套用清單的「### 手動」小節：每項確實是腳本不做的 Ghidra 修改，寫得夠具體。
 - 套用清單是否完整、能不做判斷就照做，而且不會改到 FD2.EXE 的程式碼或資料。
 - 跑一次 \`python tools/data_design/unit.py check --unit ${u.unit} --stage design\`，必須零失敗。
 
@@ -120,19 +140,23 @@ rebuild_info/records/data/${u.unit}.md（以及存在時的 rebuild_info/records
 
 - 全部成立：把紀錄檔第三、四行寫成 \`審核者：agent-review\` 與 \`審核結果：通過\`（插在第二行判斷者之後，其餘內容不動），回傳 verdict=pass。
 - 有任何問題：不改紀錄檔，回傳 verdict=revise，issues 每項寫一個具體問題（位置、asm 位址、為什麼不成立、建議怎麼改）。
-- Ghidra 不能服務：回傳 verdict=ghidra_down。message 是一段繁中說明。`
+- Ghidra 不能服務：回傳 verdict=ghidra_down。
+
+${CLOCK}
+
+只回傳摘要：verdict、issues、started 與 ended（上面量到的兩個數字）、message（一兩句繁中）。`
 }
 
 function applyPrompt(u, revisit) {
   const again = revisit ? ` --redo ${(data.done_commits || {})[u.unit]}` : ''
-  return `你是 FD2 逆向工程專案第 2 階段「資料物件設計」的套用者，負責把已審核通過的單位 \`${u.unit}\`（${u.n}/${N}）套用到 src/ 與 Ghidra 並 commit。${revisit ? '這個單位已經 commit 過，這次是一致性檢查後的重看：只做「## 套用」中這次要改的部分（src/ 與 Ghidra 已是上次套用後的狀態）。' : ''}同一時間只有你在改 src/ 與 Ghidra；其他 agent 只寫自己的紀錄檔。
+  return `你是 FD2 逆向工程專案第 2 階段「資料物件設計」的套用者，負責把已審核通過的單位 \`${u.unit}\`（${u.n}/${N}）套用到 src/ 與 Ghidra 並 commit。${revisit ? '這個單位已經 commit 過，這次是一致性檢查後的重看：只做「## 套用」中這次要改的部分（src/ 與 Ghidra 已是上次套用後的狀態）。' : ''}同一時間只有你在改 src/ 與 Ghidra；其他 agent 只寫自己的紀錄檔。你只手改 src/；Ghidra 由腳本套用。
 
 ## 規則
 
 - 只照 rebuild_info/records/data/${u.unit}.md 的「## 套用」做，不另做設計判斷。
 - 不要執行任何 git 指令；src/ 的恢復只用 \`python tools/data_design/apply.py reset\`，commit 只透過 unit.py commit。不讀 legacy/。
 - Ghidra MCP 逾時或連不上：不要自己重啟，回傳 status=ghidra_down（src/ 的修改不用恢復，下一位套用者會 reset）。呼叫不熟的 Ghidra MCP function 前先讀 ghidra-usage skill。
-- 放棄套用（status=blocked 或 changed）之前要恢復到開始時的狀態：Ghidra 的修改逐項改回，然後 \`python tools/data_design/apply.py reset\` 必須 exit 0（它把 src/ 恢復成 HEAD，並以快照確認 Ghidra 與 HEAD 一致；exit 3 表示 Ghidra 還有沒改回的修改，改回後再跑一次）。改不回來就回傳 status=state。
+- 放棄套用（status=blocked 或 changed）之前要恢復到開始時的狀態：腳本套用的 Ghidra 修改若已成功，連同「### 手動」的修改逐項改回（腳本失敗時自己會整個回滾，不必改回），然後 \`python tools/data_design/apply.py reset\` 必須 exit 0（它把 src/ 恢復成 HEAD，並以快照確認 Ghidra 與 HEAD 一致；exit 3 表示 Ghidra 還有沒改回的修改，改回後再跑一次）。改不回來就回傳 status=state。
 
 ## 步驟
 
@@ -145,19 +169,27 @@ function applyPrompt(u, revisit) {
    - grade eqcheck PASS[...]：逐一檢查 gate.txt 列出的換位全域與每一筆取址使用處，確認都在該全域自己的範圍內（rebuild_info/equivalence/rules.md「相鄰性不變式」），oob_index_audit 沒有越界；然後更新 baseline：tools/src_refine/data/baseline_hash.txt 第一行換成新的 sha256，照檔案中既有的格式在第二行說明之後加一段 \`# ADVANCED <日期>: ...\` 英文說明（改了什麼、換位的全域、檢查結果）與 \`# Prior baseline: <舊 sha>\`，再執行 \`python tools/src_refine/eqcheck.py --gen workspace/fd2_build/exe/out/FD2.EXE\`。日期用 \`python -c "import subprocess;print(subprocess.run(['git','log','-1','--format=%cs'],capture_output=True,text=True).stdout)"\` 印出的日期。
    - grade changed：程式碼或資料變了。讀 asm 與 .obj 反組譯找出原因，調整寫法讓結果回到前兩種；確實無法避免（例如必須改變資料的寫法），就恢復（見規則）並回傳 status=changed，message 寫原因與 asm 位址，由編排者走完整關卡。
    - grade broken：某個檢查工具當掉，沒有判定。回傳 status=failed 附上 gate.txt 的內容。
-4. 照套用清單改 Ghidra（型別放 /fd2/<header 檔名主幹>、欄位小寫底線、指定大小的 enum 型別、套用資料型別、標籤改名或刪除、刪除引用）。改完執行 \`python tools/data_design/apply.py ghidra\`：它列出和 HEAD 不同的快照檔、每個入口有變的函式（逐一對照 rebuild_info/equivalence/watcom_abi.md 檢查呼叫慣例，錯的修正）與 error bookmark（必須是 0，exit 1 表示有：修正後用 delete_bookmark 移除再跑）。
+4. \`python tools/data_design/ghidra_apply.py --unit ${u.unit}\`：依 src/ header（與 HEAD 不同的型別與原型）、紀錄的「## 全域型別」與「## Ghidra 標籤」表，在單一 transaction 內套用 Ghidra，失敗就整個回滾。
+   - exit 0：已套用（或無事可做）。記下它印出的「manual items in the record」數字。
+   - exit 2：有腳本做不到的項目，什麼都沒改。逐項看它列出的原因：是紀錄的「### 手動」小節已列的項目，就照該小節以 MCP 手動執行後重跑；是紀錄或你改的 src/ 有錯，就修正你的套用後重跑；紀錄本身要改才能過（設計問題）就恢復並回傳 status=blocked。
+   - exit 1：真正套用時失敗，Ghidra 已回滾。讀它回報的那一步，原因同上處理。
+   然後照紀錄「## 套用」的「### 手動」小節以 MCP 逐項執行（沒有這個小節就跳過）。全部做完後執行 \`python tools/data_design/apply.py ghidra\`：它列出和 HEAD 不同的快照檔、每個入口有變的函式（逐一對照 rebuild_info/equivalence/watcom_abi.md 檢查呼叫慣例，錯的修正）與 error bookmark（必須是 0，exit 1 表示有：修正後用 delete_bookmark 移除再跑）。
 5. \`python tools/data_design/unit.py check --unit ${u.unit}\`（final：要求審核兩行、required 候選都已處理、單位的 Ghidra 項目都不再失敗、src/ 寫法的識別字都在 header、全域型別的名稱在 src/ 且是 Ghidra 該位址的標籤）必須零失敗；有失敗就修正你的套用（不是改設計）。
 6. \`python tools/data_design/unit.py commit --unit ${u.unit} --n ${u.n} --total ${N}${again} --summary "<一行繁中摘要：設計了什麼、關卡結果>"\`：它會存 Ghidra、匯出快照（有 error bookmark 就拒絕），並 commit 紀錄、src/、tests/、快照與 baseline，最後印出「committed <hash>」。
 
+${CLOCK}
+
 ## 回傳
 
-status（done、blocked、changed、state、ghidra_down、failed）、commit（unit.py commit 印出的 hash；done 以外是空字串）、grade（apply.py gate 的 grade）、message（一段繁中說明：改了哪些檔、Ghidra 改了什麼、關卡結果；blocked 寫清單哪裡有錯）。`
+只回傳摘要：status（done、blocked、changed、state、ghidra_down、failed）、commit（unit.py commit 印出的 hash；done 以外是空字串）、grade（apply.py gate 的 grade）、manual（你以 MCP 手動執行的 Ghidra 修改項數）、started 與 ended（上面量到的兩個數字）、message（兩三句繁中：關卡結果；blocked 寫清單哪裡有錯）。`
 }
 
 const DESIGN_SCHEMA = {
   type: 'object',
   properties: {
     status: { type: 'string', enum: ['done', 'partial', 'ghidra_down', 'failed'] },
+    started: { type: 'number' },
+    ended: { type: 'number' },
     message: { type: 'string' },
   },
   required: ['status', 'message'],
@@ -167,6 +199,8 @@ const REVIEW_SCHEMA = {
   properties: {
     verdict: { type: 'string', enum: ['pass', 'revise', 'ghidra_down'] },
     issues: { type: 'array', items: { type: 'string' } },
+    started: { type: 'number' },
+    ended: { type: 'number' },
     message: { type: 'string' },
   },
   required: ['verdict', 'issues', 'message'],
@@ -177,6 +211,9 @@ const APPLY_SCHEMA = {
     status: { type: 'string', enum: ['done', 'blocked', 'changed', 'state', 'ghidra_down', 'failed'] },
     commit: { type: 'string' },
     grade: { type: 'string' },
+    manual: { type: 'number' },
+    started: { type: 'number' },
+    ended: { type: 'number' },
     message: { type: 'string' },
   },
   required: ['status', 'commit', 'grade', 'message'],
@@ -225,6 +262,10 @@ async function runAgent(role, u, prompt, opts) {
   return dryAnswer(role, u)
 }
 
+function spent() {
+  try { return typeof budget !== 'undefined' && budget ? budget.spent() : 0 } catch (e) { return 0 }
+}
+
 async function restartGhidra(seenGen) {
   if (restartGen !== seenGen) return true
   if (restarting) return restarting
@@ -258,10 +299,14 @@ async function call(role, u, make, opts, isDown, isOk) {
     if (stopAll) return { stopped: true, last }
     const gen = restartGen
     let r = null
+    const spent0 = spent()
     const p = runAgent(role, u, make(), opts).catch(() => null)
     if (role === 'apply') { applyRunning = p; applying++; maxApplying = Math.max(maxApplying, applying) }
     try { r = await p } finally { if (role === 'apply') { applying--; applyRunning = null } }
     last = r
+    measures.push({ unit: u.unit, role, answer: r ? (r.status || r.verdict) : 'none', started: r ? r.started || 0 : 0,
+      ended: r ? r.ended || 0 : 0, spent_before: spent0, spent_after: spent(), others_running: running + applying,
+      manual: r && r.manual !== undefined ? r.manual : null })
     if (r && isDown(r)) {
       if (++downs > 5) return { gaveUp: 'Ghidra 連續 5 次不能服務', last }
       if (!(await restartGhidra(gen))) return { stopped: true, last }
@@ -345,13 +390,17 @@ async function runUnit(u, revisit) {
 
 phase('Design')
 log(`單位 ${N} 個，已 commit ${done.size} 個，未完成 ${todo.length} 個，這次 ${batch.length} 個${redoUnits.length ? `、重看 ${redoUnits.length} 個` : ''}${DRY ? '（dry）' : ''}；設計與審核同時 ${CAP} 個，套用一次一個`)
-await Promise.all([...redoUnits.map(u => runUnit(u, REDO[u.unit])), ...batch.map(u => runUnit(u, null))])
+const base = batch.filter(isBase), others = batch.filter(u => !isBase(u))
+if (base.length) log(`基礎詞彙單位 ${base.length} 個先做、一次一個：${base.map(u => u.unit).join('、')}`)
+for (const u of base) { if (!stopAll) await runUnit(u, null) }
+await Promise.all([...redoUnits.map(u => runUnit(u, REDO[u.unit])), ...others.map(u => runUnit(u, null))])
 log(`結束：已 commit ${committed}/${N}，這次完成 ${results.length}，交完整關卡 ${fullGate.length}，放棄 ${failed.size}${stopAll ? '；' + stopAll : ''}`)
 const out = {
   committed, total: N, stopped: stopAll, results, full_gate: fullGate,
   failed: [...failed].map(([unit, why]) => ({ unit, why })),
   not_finished: [...redoUnits, ...batch].filter(u => !results.some(r => r.unit === u.unit) && !failed.has(u.unit)
     && !fullGate.some(g => g.unit === u.unit)).map(u => u.unit),
+  measures,
   note: '重大翻案與交出的事項在各單位紀錄的「## 重大翻案」「## 交出的事項」兩節',
 }
 if (DRY) return { dry: true, ...out, max_running: maxRunning, max_applying: maxApplying, restarts: restartGen,

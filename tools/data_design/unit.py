@@ -1,21 +1,31 @@
 """One unit of the data-object design (stage 2): its roll-call, its Ghidra snapshot and its commit.
 
+    python tools/data_design/unit.py expand --unit U
     python tools/data_design/unit.py check  --unit U [--stage design|final]
     python tools/data_design/unit.py commit --unit U --n n --total N --summary TEXT
     python tools/data_design/unit.py done
 
 The workflow hands a unit (tools/data_design/plan.py) to a designer, a reviewer and then the single
-applier. This tool never writes or changes a record, a header or Ghidra's analysis; it checks and
-commits what the judges wrote:
+applier. This tool never decides anything of a record, a header or Ghidra's analysis; it converts
+the format of what a judge wrote, checks it and commits it:
 
+- expand: rewrites the '## 紀錄對應' section of the unit's record from its decision tables
+  ('## 決定' and '## 個別決定', tools/data_design/decisions.py) over the unit's candidates (plan's
+  records.tsv): one row per key. A format conversion; prints what the tables leave undecided and
+  exits 1 then.
 - check: the data roll-call (tools/data_rollcall/) on a copy of rebuild_info/records/ whose data/
   and exceptions/ hold the committed records of HEAD plus this unit's own files (data/U.md and, when
   present, exceptions/data_U.md), so the half-written designs of other units never take part.
-  Reported are the failures that name the unit's files. --stage design checks the record without
+  Reported are the failures that name the unit's files. A record with decision tables must hold
+  their expansion as its '## 紀錄對應' section, and they must cover every required candidate. Every
+  released row ('-') must begin its note with its destination: '→ <unit>' (a unit of plan's
+  units.tsv, not this one) or '→ new:<name>' (a unit proposed to the orchestrator).
+  --stage design checks the record without
   its review and without requiring the identifiers of its src/ writings in the headers (applying the
   design adds them), while it is designed and reviewed; --stage final (the default) also requires the
   review, that every required candidate key of the unit (plan's records.tsv) is claimed or released
-  in the record, and that no item of the unit's Ghidra rows (plan's ghidra.tsv: the labels, unnamed
+  in the record, that the src/ writing of every claimed record can replace the record's target
+  (the transcription dry run, tools/data_design/transcribe.py), and that no item of the unit's Ghidra rows (plan's ghidra.tsv: the labels, unnamed
   addresses, unsupported references and defects in its ranges or on its keys) is still without a
   place (the data roll-call's destinations and defects, not its messages).
 - commit: when the unit is already committed (a retried applier), prints its commit and commits
@@ -48,6 +58,10 @@ for _d in ("universe", "evidence", "rollcall", "data_evidence", "data_rollcall")
     sys.path.insert(0, str(REPO / "tools" / _d))
 import importlib.util  # noqa: E402
 import data_rollcall as dr  # noqa: E402
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import decisions as DEC  # noqa: E402
+import transcribe  # noqa: E402
 
 # tools/classify_run/unit.py (same file name as this one): its commit lock and attribution
 _spec = importlib.util.spec_from_file_location("classify_run_unit", REPO / "tools" / "classify_run" / "unit.py")
@@ -130,6 +144,53 @@ def new_open_items(res: "dr.Result", plan: Path) -> list[str]:
     now = [(d["kind"], d["addr"], d["label"]) for d in res.dests if d["destination"] == "none"]
     now += [("defect", "", d["defect"]) for d in res.defects if not d["exception"]]
     return [f"{k} {lab}" + (f" at {a}" if a else "") for k, a, lab in now if (k, a, lab) not in base]
+
+
+def plan_units(plan: Path) -> set[str]:
+    """Every unit of the list the plan was made from (plan.py's units.tsv)."""
+    p = plan / "units.tsv"
+    if not p.is_file():
+        raise SystemExit(f"{p} is missing: run tools/data_design/plan.py")
+    return {r["unit"] for r in dr.rollcall.universe.read_tsv(p)}
+
+
+def release_failures(unit: str, text: str, units: set[str]) -> list[str]:
+    """The released rows of the record whose note does not begin with a destination: '→ <unit>',
+    a unit of the list other than this one, or '→ new:<name>', a unit proposed to the orchestrator."""
+    out = []
+    for k, src, note in DEC.claim_rows(text, f"data/{unit}.md", []):
+        if src != dr.RELEASE:
+            continue
+        d = DEC.destination(note)
+        if d is None:
+            out.append(f"data/{unit}.md: released key {k}: the note must begin with '→ <unit>' or '→ new:<name>'")
+        elif not d[0] and d[1] not in units:
+            out.append(f"data/{unit}.md: released key {k}: {d[1]} is not a unit of the list (write '→ new:{d[1]}' "
+                       f"to propose it)")
+        elif d[1] == unit:
+            out.append(f"data/{unit}.md: released key {k}: released to its own unit")
+    return out
+
+
+def cmd_expand(unit: str, plan: Path, repo: Path = REPO) -> int:
+    """Rewrites '## 紀錄對應' of the unit's record from its decision tables."""
+    if not UNIT_NAME.match(unit):
+        raise SystemExit(f"malformed unit name {unit!r}")
+    rec = repo / RECORDS_REL / "data" / f"{unit}.md"
+    cand_file = plan / "units" / unit / "records.tsv"
+    if not rec.is_file() or not cand_file.is_file():
+        raise SystemExit(f"needs {rec} and {cand_file}")
+    text = rec.read_text(encoding="utf-8")
+    if not DEC.has_tables(text):
+        raise SystemExit(f"{rec} has no '## {DEC.DECISION_HEAD}' or '## {DEC.SINGLE_HEAD}' section")
+    cand = dr.rollcall.universe.read_tsv(cand_file)
+    rows, errs = DEC.expand(text, cand, f"data/{unit}.md")
+    rec.write_text(DEC.rewrite(text, rows), encoding="utf-8", newline="\n")
+    for e in errs:
+        print(f"FAIL {e}")
+    print(f"expanded {len(rows)} rows into '## {dr.CLAIM_HEAD}' of {rec.relative_to(repo).as_posix()}; "
+          f"{sum(1 for _, s, _ in rows if s == dr.RELEASE)} released; errors {len(errs)}")
+    return 1 if errs else 0
 
 
 def ghidra_state(digest: bool = False) -> dict:
@@ -246,11 +307,21 @@ def cmd_check(unit: str, stage: str, plan: Path, work: Path = WORK, repo: Path =
     cand = dr.rollcall.universe.read_tsv(pdir / "records.tsv")
     ghidra = dr.rollcall.universe.read_tsv(pdir / "ghidra.tsv")
     still = ghidra_failing(res, ghidra)
+    text = (rec / "data" / f"{unit}.md").read_text(encoding="utf-8")
+    tables = DEC.has_tables(text)
+    if tables:
+        # the decision tables: their expansion is the record's '## 紀錄對應', and nothing is left out
+        blocks = dr.de.blocks_of(f.df["blocks"])
+        fails.extend(DEC.compare(text, cand, f"data/{unit}.md", lambda b: dr.basis_errors(b, f.fx, blocks)))
+    fails.extend(release_failures(unit, text, plan_units(plan)))
     if stage == "final":
         for r in cand:
-            if r["required"] == "yes" and r["key"] not in listed:
+            if r["required"] == "yes" and r["key"] not in listed and not tables:
                 fails.append(f"candidate {r['key']} ({r['class']}, {r['func']}) is neither claimed nor released")
         fails.extend(f"ghidra row still failing: {x}" for x in still)
+        # the transcription dry run: every claimed record's src/ writing can replace its target
+        tr = transcribe.dry_run(f.fx, rec, d / "transcribe", base=res.rres)
+        fails.extend(transcribe.unit_failures(tr, unit))
         fails.extend(f"Ghidra item without a place that was not there at planning (made by this apply?): {x}"
                      for x in new_open_items(res, plan))
     left = len(still)
@@ -385,7 +456,7 @@ def cmd_commit(unit: str, n: int, total: int, summary: str, plan: Path, work: Pa
 
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("cmd", choices=("check", "commit", "done"))
+    ap.add_argument("cmd", choices=("expand", "check", "commit", "done"))
     ap.add_argument("--unit")
     ap.add_argument("--stage", choices=("design", "final"), default="final")
     ap.add_argument("--n", type=int)
@@ -402,6 +473,8 @@ def main(argv: list[str]) -> int:
         return 0
     if not a.unit:
         ap.error(f"{a.cmd} needs --unit")
+    if a.cmd == "expand":
+        return cmd_expand(a.unit, a.plan.resolve())
     if a.cmd == "check":
         return cmd_check(a.unit, a.stage, a.plan.resolve())[0]
     if a.n is None or a.total is None:

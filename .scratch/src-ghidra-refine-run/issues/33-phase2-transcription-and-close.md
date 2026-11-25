@@ -24,3 +24,10 @@ Blocked by: 60
 
 - 來自實作票 08（`target` 識別字檢查的寫法）：點名腳本把 `target` 中以反引號標出的部分當成 src/ 寫法，只檢查其中的識別字存在於 src/ 的 header（C 關鍵字與 `offsetof` 除外）；反引號外的文字是中性寫法，不檢查。轉錄腳本要把正式名稱寫在反引號內，檢查才會涵蓋；要求整筆都已轉成 src/ 寫法的點名選項列在本票的驗收條件。
 - 第 23 張交接：英文檢查是 `python tools/english_check/english_check.py`（規則與輸出見 `tools/english_check/_index.md`），目前只輸出全 repo 的結果，沒有依範圍篩選。本票的完成條件「英文檢查（header 與資料）零待處理」要先定義範圍：src/ 依 `segments.tsv` 的 `where`（header 檔案與資料定義所在的檔案行）、Ghidra 依 `kind` 與 `where`（型別、欄位、enum、`data_fd2_` 資料位址上的註解與名稱）；需要時在 `tools/english_check/` 加上範圍選項並附測試。
+- 第 32 張交接（轉錄乾跑 `tools/data_design/transcribe.py` 與點名選項 `rollcall.py --transcribed`，做法見 `tools/data_design/_index.md`「transcribe.py」）。乾跑的定義是「無法轉錄的列」加上「轉錄後的副本跑點名比轉錄前多出的失敗」，寫入部分要沿用同一套規則。留給本票決定或處理的事：
+  - 與直接位址封閉事實重疊的紀錄，轉錄後的寫法必須仍含封閉事實的對象名稱，否則乾跑失敗。HEAD 目前沒有重疊紀錄；將來 src/ 不以該名稱書寫時（處置是 `對應` 的字串常值、`static` 名稱），要決定改寫法、改 Ghidra 標籤名，還是調整 `--overlap` 的規則。
+  - 整筆取代會丟掉原本的中性描述（例如「陣列第 EBX 筆」）。要不要把舊 `target` 併入 `note`，在寫入前決定；乾跑輸出的 `transcribed.tsv` 有 `old` 欄可用。
+  - 轉錄後 `struct_field` 等類別 `target` 中的識別字，點名本身不檢查（檢查 4 只看 `named_const`），只靠資料點名檢查 10；要不要讓 `--transcribed` 檢查所有整筆反引號的 `target`。
+  - 乾跑要求寫法只含可列印 ASCII，比資料點名檢查 10 嚴；字串或字元常值目前不能當 `named_const` 的寫法（引號內的字被當成識別字）。需要時檢查 4 與檢查 10 一起改。
+  - HEAD 的點名（`python tools/rollcall/rollcall.py`）目前有 37 筆檢查 4 失敗：`runtime_char` 套用時改了欄位名，還沒被任何單位認領的 `named_const` 紀錄的 `target` 仍以反引號寫著舊名（`combat_aux_block`、`sprite_state`、`dx_current`、`stat4_current`、`archetype_flag`）。這些紀錄被認領並轉錄後才會消失；每個改名的單位 commit 後都可能再增加。本票收尾時點名必須回到零失敗。
+  - `tools/rollcall/test_rollcall.py` 有 60 個測試失敗，原因是上一項（凡是斷言「沒有其他失敗」的測試都連帶失敗），另有兩個測試的前提在第 1 階段完成後已不成立（`test_stack_copy_scope_follows_the_function_judgments`、`test_complete_classify_names_the_missing_functions` 假設還有沒寫完紀錄的函式），要改寫成不依賴現況的寫法。新增的 4 個 `test_transcribed_*` 通過。

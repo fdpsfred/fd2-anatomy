@@ -1,6 +1,7 @@
 """Roll-call of the judges' records (rebuild_info/records/): does every item have a judge's record?
 
     python tools/rollcall/rollcall.py [--records DIR] [--out DIR] [--complete KIND[,KIND]]... [--overlap]
+                                      [--transcribed]
 
 Collects afresh (tools/evidence/ into OUT/evidence/ with its own fresh universe, RollcallFacts.java
 into OUT/facts/), computes the closed facts from them on every run, and checks the records: the
@@ -27,7 +28,10 @@ Checks:
      the address or the defined data item holding it) in backticks. --overlap does not know the state
      before the fix; that no record was written for a closed fact then is the classification phase's
      roll-call without --overlap;
-  4. every identifier written in backticks in a named_const target exists in a header of src/;
+  4. every identifier written in backticks in a named_const target exists in a header of src/; with
+     --transcribed (after the transcription that ends the vocabulary design), every named_const
+     target is, as a whole, one src/ writing in backticks: a backtick at each end, none between,
+     not empty;
   5. every block range is well formed, its length key in the universe, recorded and decided (or a
      closed fact) and in the same function;
   6. a function with any classification record has a record for every key that is not a closed
@@ -48,6 +52,7 @@ from __future__ import annotations
 import argparse
 import bisect
 import collections
+import collections.abc
 import re
 import shutil
 import sys
@@ -92,6 +97,8 @@ IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 NUMBER = re.compile(r"\b(?:0[xX][0-9a-fA-F]+|\d+)[uUlL]*\b")
 DYN_INSIDE = re.compile(r"@\+[1-9][0-9]*$")
 ITEM_START = re.compile(r"\+0x0/")
+# --transcribed: the whole target is one src/ writing in backticks (the cell exactly as written)
+WHOLE_WRITING = re.compile(r"`[^`]*[^`\s][^`]*`")
 
 
 # ---------------------------------------------------------------------------------------------
@@ -448,6 +455,8 @@ class Result:
     tails: list[dict]
     ranges: list[tuple[str, str]]
     overlaps: list[dict] = field(default_factory=list)   # --overlap: recorded keys that are closed facts
+    whole_required: int = 0           # --transcribed: named_const records whose target must be one writing
+    whole_written: int = 0            # ... and is
     lines: list[str] = field(default_factory=list)
     fails: list[str] = field(default_factory=list)
 
@@ -557,8 +566,14 @@ def target_identifiers(target: str) -> set[str]:
 
 
 def rollcall(fx: Facts, rec_dir: Path, complete: set[str] | None = None, headers: set[str] | None = None,
-             overlap: bool = False) -> Result:
+             overlap: bool = False, transcribed: "bool | collections.abc.Collection[str]" = False) -> Result:
+    """transcribed: True requires every named_const target to be, as a whole, one src/ writing in
+    backticks (--transcribed); a collection of keys requires it of the named_const records of those
+    keys only (the dry run of tools/data_design/transcribe.py, on the records it transcribed)."""
     complete = complete or set()
+    whole_all = transcribed is True
+    whole_keys = frozenset() if isinstance(transcribed, bool) else frozenset(transcribed)
+    whole_required = whole_written = 0
     overlaps: list[dict] = []
     headers = header_identifiers() if headers is None else headers
     fails = list(fx.fails)
@@ -633,6 +648,13 @@ def rollcall(fx: Facts, rec_dir: Path, complete: set[str] | None = None, headers
                     for ident in IDENT.findall(NUMBER.sub(" ", code)):
                         if ident not in headers and ident not in C_WORDS:
                             fails.append(f"4. {where0} {k}: identifier {ident} of target {tgt!r} is in no header of src/")
+                if whole_all or k in whole_keys:
+                    whole_required += 1
+                    if WHOLE_WRITING.fullmatch(tgt):
+                        whole_written += 1
+                    else:
+                        fails.append(f"4. {where0} {k}: target {tgt!r} is not, as a whole, one src/ writing in "
+                                     f"backticks (--transcribed)")
 
     # 5: block ranges
     ranges = []
@@ -722,15 +744,17 @@ def rollcall(fx: Facts, rec_dir: Path, complete: set[str] | None = None, headers
 
     tails = shared_tails(fx, body, closed)
     res = Result(closed=closed, recs=recs, funcs_with_classify=funcs_with_classify, judgments=judgments,
-                 reviews=reviews, copies=copies, tails=tails, ranges=ranges, overlaps=overlaps, fails=fails)
-    report(res, fx, funcs, rec_dir, complete, overlap)
+                 reviews=reviews, copies=copies, tails=tails, ranges=ranges, overlaps=overlaps,
+                 whole_required=whole_required, whole_written=whole_written, fails=fails)
+    report(res, fx, funcs, rec_dir, complete, overlap, whole_all or bool(whole_keys))
     return res
 
 
 # ---------------------------------------------------------------------------------------------
 # output
 
-def report(res: Result, fx: Facts, funcs: set[str], rec_dir: Path, complete: set[str], overlap: bool = False) -> None:
+def report(res: Result, fx: Facts, funcs: set[str], rec_dir: Path, complete: set[str], overlap: bool = False,
+           transcribed: bool = False) -> None:
     def out(line: str = "") -> None:
         res.lines.append(line)
     out(f"collection: {fx.summary}")
@@ -756,6 +780,9 @@ def report(res: Result, fx: Facts, funcs: set[str], rec_dir: Path, complete: set
     if overlap:
         out(f"records overlapping a direct-address closed fact (--overlap) {len(res.overlaps)}, naming its object "
             f"{sum(1 for o in res.overlaps if o['named'])}")
+    if transcribed:
+        out(f"named_const targets required to be one src/ writing in backticks (--transcribed) "
+            f"{res.whole_required}, written so {res.whole_written}")
     out(f"block ranges {len(res.ranges)}")
     for k, t in res.ranges:
         out(f"  {k}: {t}")
@@ -806,6 +833,9 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--overlap", action="store_true",
                     help="after the data definitions are fixed: allow a record of a key that became a "
                          "direct-address closed fact when its target names the fact's object")
+    ap.add_argument("--transcribed", action="store_true",
+                    help="after the transcription that ends the vocabulary design: require every named_const "
+                         "target to be, as a whole, one src/ writing in backticks")
     a = ap.parse_args(argv)
     complete = {x for c in a.complete for x in c.split(",") if x}
     bad = complete - set(COMPLETE)
@@ -813,7 +843,7 @@ def main(argv: list[str]) -> int:
         ap.error(f"unknown --complete kinds {sorted(bad)}; known: {', '.join(COMPLETE)}")
     out = a.out.resolve()
     fx = load(out, *collect_fresh(out))
-    res = rollcall(fx, a.records.resolve(), complete, overlap=a.overlap)
+    res = rollcall(fx, a.records.resolve(), complete, overlap=a.overlap, transcribed=a.transcribed)
     write_all(res, fx, out)
     sys.stdout.write("\n".join(res.lines) + "\n")
     print(f"wrote {out / 'report.txt'}, closed_facts.tsv, stack_copies.tsv, shared_tails.tsv")

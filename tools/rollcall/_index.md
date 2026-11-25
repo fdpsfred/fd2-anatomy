@@ -18,6 +18,7 @@ python tools/rollcall/rollcall.py                              # 點名 rebuild_
 python tools/rollcall/rollcall.py --complete classify,functions # 全集逐筆歸類的完成條件：每個函式都要有紀錄
 python tools/rollcall/rollcall.py --complete review             # 逐函式改寫的完成條件：每個函式都要有靜態 review 對照紀錄
 python tools/rollcall/rollcall.py --overlap                     # 詞彙設計修正資料定義之後：允許與直接位址封閉事實重疊的紀錄（見下）
+python tools/rollcall/rollcall.py --transcribed                 # 詞彙設計結束的轉錄之後：`named_const` 的 `target` 整筆都是 src/ 寫法（見下）
 python tools/rollcall/rollcall.py --records DIR --out DIR       # 點名其他紀錄目錄、輸出到 workspace/ 底下的其他目錄
 ```
 
@@ -28,6 +29,10 @@ python tools/rollcall/rollcall.py --records DIR --out DIR       # 點名其他�
 ## 與資料定義修正的重疊（`--overlap`）
 
 詞彙設計修正 Ghidra 的資料定義後，原本交給判斷者的直接位址 key 可能變成 `fact_direct_addr`。加上 `--overlap` 時，這種 key 保留原本的逐筆歸類紀錄，但紀錄的 `target` 要以反引號寫出封閉事實指向的對象，否則失敗（檢查 3）。對象是該 key 每筆存取的位址上存下的標籤、位址上動態符號的名稱（去掉 `[k]`、`+k`、`.欄位`），以及包含它的已定義資料項目的名稱（`tools/evidence/` 的 `labels`、`dynamic`、`item` 欄）。立即數的封閉事實不受資料定義影響，加上 `--overlap` 也不能寫進紀錄。全集逐筆歸類期間 Ghidra 不變，不加 `--overlap`；資料點名（`tools/data_rollcall/`）以 `--overlap` 的規則點名。報告列出重疊的紀錄數與寫出對象的筆數。
+
+## 轉錄之後的 `named_const`（`--transcribed`）
+
+詞彙設計結束時，轉錄把被資料物件認領的紀錄的 `target` 換成 src/ 的正式寫法。加上 `--transcribed` 時，每筆 `named_const` 的 `target` 整筆必須是一段反引號內的 src/ 寫法：開頭與結尾各一個反引號、中間沒有反引號、內容不是空白，前後也沒有其他文字（檢查 4）；決定保留字面值的寫成 `` `8` ``。寫法中的識別字照舊要在 header。轉錄前的紀錄是中性寫法，沒有任何一列符合，所以這個選項在轉錄後才會通過；沒被認領而留著中性寫法的 `named_const` 會在這裡失敗。報告列出受檢查的筆數與符合的筆數。`rollcall()` 的 `transcribed` 參數也可以給一組 key，只檢查這些 key 的 `named_const` 紀錄（`tools/data_design/transcribe.py` 的轉錄乾跑用它檢查被轉錄的列）。
 
 `rollcall.py` 另外提供 `code_identifiers()`：列出 src/ 全部 `.c`、`.h` 程式碼（去掉註解、字串與字元常值）中的識別字，資料點名用它判定標籤在 src/ 有沒有同名識別字。
 
@@ -57,7 +62,7 @@ python tools/rollcall/rollcall.py --records DIR --out DIR       # 點名其他�
 | 1 | `tools/evidence/` 與全集通過自己的檢查；`RollcallFacts.java` 與全集一致：遊戲函式相同、每個函式的入口是自己本體的指令、每個 key 的指令在所屬函式的本體內、每個本體的指令正好是全集運算元普查的指令、每條堆疊位址複製都在所屬函式的本體內；遊戲函式中沒有 computed jump（它的後繼不是指令自己的，`succs` 寫成 `?`） |
 | 2 | 每個 key 的封閉事實都能判定：直接位址 key 的每筆存取（`addr_raw.tsv`）都有列，而且對三個條件的判定一致 |
 | 3 | 逐筆歸類紀錄格式正確：檔名是遊戲函式、欄名完全相同、每列欄數正確（`range` 空白時可以省略最後一欄）、key 在全集內而且屬於該檔的函式、全部檔案中只出現一次、類別在清單內、`target`／`judge`／`basis` 不為空、`judge` 不是 `script`、`basis` 每個位址都是指令起點且範圍遞增、key 不是封閉事實（`--overlap` 時直接位址的封閉事實例外，見「與資料定義修正的重疊」） |
-| 4 | `named_const` 的 `target` 中以反引號標出的每個識別字都出現在 `src/` 的某個 header（去掉註解、字串與字元常值後的程式碼）；C 語言的關鍵字與 `offsetof` 除外；反引號必須成對 |
+| 4 | `named_const` 的 `target` 中以反引號標出的每個識別字都出現在 `src/` 的某個 header（去掉註解、字串與字元常值後的程式碼）；C 語言的關鍵字與 `offsetof` 除外；反引號必須成對。`--transcribed` 時每筆 `named_const` 的 `target` 整筆是一段反引號內的 src/ 寫法（見「轉錄之後的 `named_const`」） |
 | 5 | 區塊範圍格式正確，長度 key 在全集內、與起點在同一個函式、已記錄且不是待決（或本身是封閉事實） |
 | 6 | 有任何逐筆歸類紀錄的函式，每個不是封閉事實的 key 都有紀錄 |
 | 7 | 函式層級判斷格式正確：第一行是函式名、第二行是判斷者（不是 `script`）、六節依序都在、每節至少一項、每項結尾都有依據且每個位址是指令起點；三個是／否節正好一項，以「是：」或「否：」加理由開頭 |
@@ -93,5 +98,6 @@ python tools/rollcall/test_rollcall.py
 - 與工具不使用的資料交叉比對：封閉事實與 `imm.tsv` 的 `fact` 欄相同，直接位址的事實以 `addr_raw.tsv`（每筆存取一列）用另一份寫法重新判定三個條件後相同；以 capstone 反組譯 `fd2_game_files/FD2.LE` 中每個遊戲函式本體（範圍由 `tools/worklist/BodyRanges.java` 讀出），指令位址、所屬函式、長度與 `instrs.tsv` 相同，依運算元重新判定的堆疊位址複製與 `stackcopy.tsv` 相同；`tools/frame/` 走訪到的每個跳進其他遊戲函式中段的目標都在共用尾段清單中，清單的每個目標都在擁有者本體內、不是入口、每個進入者的本體確實有指令流到它。
 - 試做紀錄加真實紀錄原封不動時通過；在複本上注入試做的 19 種錯誤，每種都被擋下且沒有其他失敗（只允許注入必然造成的連帶失敗）：空依據、依據不是指令起點、依據不是位址、範圍遞減、空對象、空判斷者、未知類別、`script` 判斷、過時 key、重複 key、函式缺 key、封閉事實（堆疊調整）寫進紀錄、fixup 寫進紀錄、沒有事實卻用事實類別、事實類別用在記憶體 key、區塊範圍格式錯、長度 key 不在全集、長度 key 待決、長度 key 在別的函式。
 - `--overlap`：重疊的紀錄寫出對象時通過，對象與 `tools/evidence/` 的欄位重新算出的相同；寫別的對象時失敗；不加 `--overlap` 時照舊是封閉事實寫進紀錄；立即數的封閉事實加上 `--overlap` 仍然失敗；命令列的 `--overlap` 寫進報告。`code_identifiers()` 涵蓋全部 header 識別字，只看 header 時與 `header_identifiers()` 相同，並含只出現在 `.c` 的識別字。
+- `--transcribed`：真實紀錄與試做紀錄的每一筆 `named_const` 都不符合（筆數在執行時算出），而且不加選項時的失敗一筆不多一筆不少；把一個函式的 `named_const` 改成整筆反引號寫法（運算式與保留的字面值）後，只檢查這些 key 時通過、檢查全部時只有其餘的失敗，其他類別的 key 不受檢查；兩段反引號、反引號外有文字或空白、空的或只有空白的反引號、沒有反引號、多一個反引號各自失敗；命令列的 `--transcribed` 寫進報告，不加選項的報告沒有這一行。
 - 新增的注入：直接位址的封閉事實寫進紀錄、key 寫在別的函式的檔、檔名不是遊戲函式、欄名錯、欄數錯、`target` 的識別字不在 header、反引號不成對；`target` 的識別字在 header 時通過；長度 key 是封閉事實時通過；`--complete classify` 列出沒有紀錄的函式。函式層級判斷：空判斷者、`script` 判斷者、標題錯、缺一節、節的順序錯、項目沒有依據、依據不是指令起點、是／否節沒有答案、是／否節有兩項、空的節、節中有不是項目的文字、檔名不是遊戲函式、拿掉堆疊位址複製的唯一引用（整段範圍仍蓋過它）、以它為起點的範圍不算引用；只有逐筆歸類的函式不檢查引用，`--complete functions` 時檢查並列出缺判斷的函式。靜態 review（測試自己產生的對照紀錄，只測涵蓋）：完整涵蓋時通過、漏一條指令、段落重疊、起訖不是本體的指令、範圍遞減、空格子、表頭錯、段內有其他函式的指令、`--complete review`。事實面：本體的指令缺漏、上游檢查失敗、堆疊位址複製不在所屬函式、直接位址 key 的多筆存取對三個條件的判定不一致、遊戲函式中出現 computed jump。
 - 輸出目錄不在 `workspace/` 底下時拋例外；沒給參數時 script 不會完成；未知的 `--complete` 種類被拒。
