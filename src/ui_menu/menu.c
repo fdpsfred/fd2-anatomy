@@ -558,7 +558,7 @@ int fd2_player_inline_action_menu_dispatch(int char_idx,
     }
 
     if (data_fd2_ui_menu_cursor_idx == 0) {
-        target_ids_buf = (uint32)malloc(100);
+        target_ids_buf = (uint32)malloc(TARGET_CANDIDATE_BUFFER_SIZE);
         n_targets = fd2_compute_aoe_targets(data_fd2_battle_cursor_world_x,
             data_fd2_battle_cursor_world_y, target_ids_buf, weapon_aoe_y,
             weapon_aoe_x, 0);

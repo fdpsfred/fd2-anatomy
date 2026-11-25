@@ -528,7 +528,7 @@ int fd2_ai_score_physical_attack(uint32 caster_idx, uint32 ctx_flag)
     n_reachable = (uint32)fd2_collect_unmarked_tile_positions(
         pTile_pos_buf);
     fd2_battle_reset_tile_transient_state(data_fd2_battle_tile_map_ptr);
-    pTarget_id_buf = (uint32)malloc(100);
+    pTarget_id_buf = (uint32)malloc(TARGET_CANDIDATE_BUFFER_SIZE);
 
     for (tile_i = 0; tile_i < (int)n_reachable; tile_i++) {
         cand_x = (uint32)*(uint8 *)(pTile_pos_buf + tile_i * 2);

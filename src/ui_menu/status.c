@@ -783,7 +783,7 @@ int fd2_item_command_menu_dispatch(uint32 char_idx)
     }
 
     if (fd2_inventory_selection_modal_dispatch(char_idx, 0) != 0) {
-        give_buf = (uint32)malloc(100);
+        give_buf = (uint32)malloc(TARGET_CANDIDATE_BUFFER_SIZE);
         give_target_result = fd2_wait_for_action_target_input(3,
             (uint32)fd2_compute_aoe_targets(data_fd2_battle_cursor_world_x,
                 data_fd2_battle_cursor_world_y, give_buf, 1, 1, 3),

@@ -5,6 +5,15 @@
 
 /* Types, constants, globals and prototypes of the src/battle/ subsystem. */
 
+/* The heap buffer that receives the candidate targets of an action: the
+ * attack target menu, the give-item recipient menu and the AI physical
+ * attack scoring each malloc one, pass it to fd2_compute_aoe_targets, which
+ * stores one runtime_char array index (1 byte) per unit that qualifies, and
+ * free it afterwards. fd2_compute_aoe_targets does not check the size. */
+enum target_candidate_buffer {
+    TARGET_CANDIDATE_BUFFER_SIZE = 100  /* bytes, one candidate index each */
+};
+
 /* ---- globals ---- */
 extern uint8  data_fd2_chapter_init_done_flag;                  /* 0x53A44 */
 extern runtime_char *data_fd2_battle_runtime_char_array_ptr;            /* 0x53A45 */
