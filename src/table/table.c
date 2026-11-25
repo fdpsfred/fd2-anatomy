@@ -109,7 +109,7 @@ uint8 *fd2_get_spell_learning_entry(int idx)
 uint8 *fd2_get_class_promotion_data_entry(int class_id)
 {
     return (uint8 *)data_fd2_battle_class_promotion_data_table
-         + (class_id - 0x20) * 2;
+         + (class_id - PROMOTED_FORM_BASE) * 2;
 }
 
 /* ----------------------------------------------------------------

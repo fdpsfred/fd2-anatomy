@@ -348,6 +348,17 @@ enum exp_rule {
     ADVANCED_JOB_LEVEL_BONUS = 0x1E /* 30: added to the level of a unit with an advanced job before the level enters an EXP formula */
 };
 
+/* Class-promotion rules. A form is a value of runtime_char.form_id (enum
+ * char_id): forms 0x00-0x11 are the basic forms that can promote, 0x20-0x31
+ * their default promoted forms and 0x32-0x43 the promoted forms reached with a
+ * key item. */
+enum promotion_rule {
+    PROMOTABLE_FORM_COUNT       = 0x12, /* 18 basic forms; entries of data_fd2_ui_per_basic_portrait_class_change_key_item_id_table */
+    PROMOTION_MIN_LEVEL         = 0x14, /* 20: lowest runtime_char.level that can promote */
+    PROMOTED_FORM_BASE          = 0x20, /* first promoted form: basic form + this is the default promotion; index base of data_fd2_battle_class_promotion_data_table */
+    PROMOTED_FORM_KEY_ITEM_BASE = 0x32  /* basic form + this is the promotion of a unit that holds its key item; a promotion to a form from here on consumes the item */
+};
+
 /* Chapter count */
 #define CHAPTER_COUNT           30
 

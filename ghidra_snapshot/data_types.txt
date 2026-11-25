@@ -365,6 +365,11 @@ enum /fd2/common/level_limit | size=0x1
     LEVEL_MAX = 0x28
     LEVEL_MAX_GAIA_WARD = 0x63
     LEVEL_XP_DISCARD = 0x1e
+enum /fd2/common/promotion_rule | size=0x1
+    PROMOTABLE_FORM_COUNT = 0x12
+    PROMOTED_FORM_BASE = 0x20
+    PROMOTED_FORM_KEY_ITEM_BASE = 0x32
+    PROMOTION_MIN_LEVEL = 0x14
 struct /fd2/common/runtime_char | size=0x50 | align=0x1 | packing=disabled
     +0x000 | 0x1    | /uchar | pos_x | map tile x
     +0x001 | 0x1    | /uchar | pos_y | map tile y

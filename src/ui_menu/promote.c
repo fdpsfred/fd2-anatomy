@@ -458,14 +458,14 @@ uint8 fd2_build_promotion_candidates_with_targets(uint8 *out_chars,
     for (char_idx = 0; (int)char_idx < (int)data_fd2_shared_menu_party_member_count;
          char_idx++) {
         portrait_id = rt_chars[char_idx].form_id;
-        if (rt_chars[char_idx].level >= 0x14 &&
-            (uint32)portrait_id < 0x12 && portrait_id != CHAR_LANCELOT) {
+        if (rt_chars[char_idx].level >= (int)PROMOTION_MIN_LEVEL &&
+            (uint32)portrait_id < PROMOTABLE_FORM_COUNT && portrait_id != CHAR_LANCELOT) {
             out_chars[count] = (uint8)char_idx;
-            out_targets[count] = portrait_id + 0x20;
+            out_targets[count] = portrait_id + PROMOTED_FORM_BASE;
             if (fd2_find_inventory_slot_with_item(char_idx,
                     (uint32)data_fd2_ui_per_basic_portrait_class_change_key_item_id_table
                             [portrait_id]) != 0xffffffff) {
-                out_targets[count] = portrait_id + 0x32;
+                out_targets[count] = portrait_id + PROMOTED_FORM_KEY_ITEM_BASE;
             }
             if (portrait_id == CHAR_YUNI) {
                 if (fd2_find_inventory_slot_with_item(char_idx, 0x5a) != -1) {
@@ -603,7 +603,7 @@ void fd2_run_class_promotion_menu_main(void)
             item_id = 0x5a;
             do_consume = 1;
         }
-        else if (class_id > 0x31) {
+        else if (class_id > PROMOTED_FORM_KEY_ITEM_BASE - 1) {
             item_id = (uint32)data_fd2_ui_per_basic_portrait_class_change_key_item_id_table
                 [rt_chars[char_idx].form_id];
             do_consume = 1;
