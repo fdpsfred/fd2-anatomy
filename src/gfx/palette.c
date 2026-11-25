@@ -115,7 +115,7 @@ void fd2_set_full_vga_palette_to_color(uint32 r, uint32 g, uint32 b)
 {
     uint32 idx;
 
-    for (idx = 0; (int)idx < 0x100; idx++) {
+    for (idx = 0; (int)idx < (int)VGA_DAC_ENTRY_COUNT; idx++) {
         outp(0x3C8, idx);
         outp(0x3C9, r);
         outp(0x3C9, g);
@@ -150,17 +150,17 @@ void fd2_set_vga_palette_range_with_add(uint32 start_idx, uint32 end_idx,
 
         val = (int)*(uint8 *)(data_fd2_vga_palette_data_ptr
                               + idx * 3) + (int)brightness_add;
-        if (val > 0x3F) val = 0x3F;
+        if (val > (int)VGA_DAC_COMPONENT_MAX) val = VGA_DAC_COMPONENT_MAX;
         outp(0x3C9, val);
 
         val = (int)*(uint8 *)(data_fd2_vga_palette_data_ptr
                               + idx * 3 + 1) + (int)brightness_add;
-        if (val > 0x3F) val = 0x3F;
+        if (val > (int)VGA_DAC_COMPONENT_MAX) val = VGA_DAC_COMPONENT_MAX;
         outp(0x3C9, val);
 
         val = (int)*(uint8 *)(data_fd2_vga_palette_data_ptr
                               + idx * 3 + 2) + (int)brightness_add;
-        if (val > 0x3F) val = 0x3F;
+        if (val > (int)VGA_DAC_COMPONENT_MAX) val = VGA_DAC_COMPONENT_MAX;
         outp(0x3C9, val);
     }
 }
@@ -195,8 +195,8 @@ void fd2_update_palette_cycle_anim(void)
     offset = (uint32)data_fd2_animation_palette_cycle_frame_idx * 3;
     rgb_ptr = data_fd2_animation_palette_cycle_rgb_table + offset;
 
-    palette_idx = 0xE0;
-    for (i = 0; i < 16; i++) {
+    palette_idx = PALETTE_CYCLE_FIRST_INDEX;
+    for (i = 0; i < (int)PALETTE_CYCLE_ENTRY_COUNT; i++) {
         outp(0x3C8, palette_idx);
         outp(0x3C9, *rgb_ptr++);
         outp(0x3C9, *rgb_ptr++);
@@ -322,17 +322,17 @@ void fd2_interpolate_palette_range_toward_color(
         pal_val = (int)*(uint8 *)(data_fd2_vga_palette_data_ptr
                                   + rgb_off);
         tgt = (int)(uint8)target_r;
-        outp(0x3C9, (pal_val - tgt) * (int)blend / 0x28 + tgt);
+        outp(0x3C9, (pal_val - tgt) * (int)blend / (int)PALETTE_BLEND_FULL + tgt);
 
         pal_val = (int)*(uint8 *)(data_fd2_vga_palette_data_ptr
                                   + rgb_off + 1);
         tgt = (int)(uint8)target_g;
-        outp(0x3C9, (pal_val - tgt) * (int)blend / 0x28 + tgt);
+        outp(0x3C9, (pal_val - tgt) * (int)blend / (int)PALETTE_BLEND_FULL + tgt);
 
         pal_val = (int)*(uint8 *)(data_fd2_vga_palette_data_ptr
                                   + rgb_off + 2);
         tgt = (int)(uint8)target_b;
-        outp(0x3C9, (pal_val - tgt) * (int)blend / 0x28 + tgt);
+        outp(0x3C9, (pal_val - tgt) * (int)blend / (int)PALETTE_BLEND_FULL + tgt);
     }
 }
 
@@ -385,7 +385,7 @@ void fd2_play_palette_fade_in(void)
 {
     int subtract;
 
-    for (subtract = 0x40; subtract >= 0; subtract--) {
+    for (subtract = VGA_DAC_LEVEL_COUNT; subtract >= 0; subtract--) {
         fd2_set_vga_palette_range(0, 0xFF, (uint32)subtract);
         fd2_delay_ms(2);
     }

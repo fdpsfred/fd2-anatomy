@@ -15,10 +15,27 @@ enum screen_geometry {
     SCREEN_PITCH  = SCREEN_WIDTH    /* row stride of the screen and of 320-wide buffers */
 };
 
+/* VGA DAC palette: 256 entries, each with 6-bit R, G and B components. */
+enum vga_dac {
+    VGA_DAC_ENTRY_COUNT   = 0x100, /* palette entries (indices 0..0xFF) */
+    VGA_DAC_COMPONENT_MAX = 0x3F,  /* largest value of a 6-bit component */
+    VGA_DAC_LEVEL_COUNT   = 0x40   /* levels of a component; as a brightness amount it clamps every component (to 0 when subtracted) */
+};
+
+/* Blend scale of fd2_interpolate_palette_range_toward_color: a blend of
+ * PALETTE_BLEND_FULL writes the base palette, a blend of 0 the target colour. */
+enum palette_blend {
+    PALETTE_BLEND_FULL = 0x28
+};
+
 /* Palette-cycle animation of fd2_update_palette_cycle_anim: the frame index
- * data_fd2_animation_palette_cycle_frame_idx wraps to 0 at this count. */
+ * data_fd2_animation_palette_cycle_frame_idx wraps to 0 at
+ * PALETTE_CYCLE_FRAME_COUNT; every frame rewrites the PALETTE_CYCLE_ENTRY_COUNT
+ * palette entries that start at PALETTE_CYCLE_FIRST_INDEX. */
 enum palette_cycle {
-    PALETTE_CYCLE_FRAME_COUNT = 16
+    PALETTE_CYCLE_FRAME_COUNT = 16,
+    PALETTE_CYCLE_FIRST_INDEX = 0xE0, /* first palette index of the cycled range (0xE0..0xEF) */
+    PALETTE_CYCLE_ENTRY_COUNT = 16    /* palette entries written per frame */
 };
 
 #pragma pack(1)

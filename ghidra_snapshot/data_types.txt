@@ -305,7 +305,11 @@ enum /fd2/common/team | size=0x1
     TEAM_ENEMY = 0x0
     TEAM_NPC = 0x1
     TEAM_PLAYER = 0x2
+enum /fd2/gfx/palette_blend | size=0x1
+    PALETTE_BLEND_FULL = 0x28
 enum /fd2/gfx/palette_cycle | size=0x1
+    PALETTE_CYCLE_ENTRY_COUNT = 0x10
+    PALETTE_CYCLE_FIRST_INDEX = 0xe0
     PALETTE_CYCLE_FRAME_COUNT = 0x10
 enum /fd2/gfx/screen_geometry | size=0x2
     SCREEN_HEIGHT = 0xc8
@@ -314,6 +318,10 @@ enum /fd2/gfx/screen_geometry | size=0x2
 struct /fd2/gfx/sprite_scaler_loop_state | size=0x6 | align=0x1 | packing=disabled
     +0x000 | 0x4    | /uint | dst_stride
     +0x004 | 0x2    | /ushort | rows_remaining
+enum /fd2/gfx/vga_dac | size=0x2
+    VGA_DAC_COMPONENT_MAX = 0x3f
+    VGA_DAC_ENTRY_COUNT = 0x100
+    VGA_DAC_LEVEL_COUNT = 0x40
 struct /fd2/table/chapter_intro_metadata_entry | size=0x1f | align=0x1 | packing=disabled
     +0x000 | 0x1    | /byte | category
     +0x001 | 0x1    | /byte | hotkey_cursor
