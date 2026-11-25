@@ -3,3 +3,13 @@ value_names-25cb31bd766f	value_names	consistent	0x13B26 是取出低 4 bit 後�
 value_names-86494e720699	value_names	consistent	TEST／AND 的 0x80 是位元遮罩，只寫旗標名；0x34AE6 的 MOV 是整個 byte 的賦值，寫成旗標加上值為 0 的類別
 value_names-aed0572b2c93	value_names	consistent	五筆是迴圈游標每輪前進一個元素（RUNTIME_CHAR_SIZE），0x25407 是常數索引 1 折成的位移（型別化的陣列索引 [1]）
 value_names-b5ecc65ff90a	value_names	consistent	0x1AFD2 與 0x1AFD9 是 x 座標上的畫面寬度（SCREEN_WIDTH），0x1B008 是列迴圈內緩衝區位移每列前進的列距（SCREEN_PITCH）
+value_names-b35ae238b73b	value_names	consistent	樣本索引的意義取決於第 1 個參數的音效庫：共用庫 [0x53EEC] 的索引寫 COMMON_SFX_ 常數，專用庫（[0x53B13]、[0x5411F]、[0x53B0F]、區域庫）的索引保留字面；判斷者逐筆讀過音效庫引數
+value_names-0d095fd67315	value_names	consistent	樣本索引的意義取決於第 1 個參數的音效庫：共用庫 [0x53EEC] 的索引寫 COMMON_SFX_ 常數，專用庫（[0x53B13]、[0x5411F]、[0x53B0F]、區域庫）的索引保留字面；判斷者逐筆讀過音效庫引數
+value_names-b43a8f260d80	value_names	consistent	樣本索引的意義取決於第 1 個參數的音效庫：共用庫 [0x53EEC] 的索引寫 COMMON_SFX_ 常數，專用庫（[0x53B13]、[0x5411F]、[0x53B0F]、區域庫）的索引保留字面；判斷者逐筆讀過音效庫引數
+value_names-f54719f48152	value_names	consistent	樣本索引的意義取決於第 1 個參數的音效庫：共用庫 [0x53EEC] 的索引寫 COMMON_SFX_ 常數，專用庫（[0x53B13]、[0x5411F]、[0x53B0F]、區域庫）的索引保留字面；判斷者逐筆讀過音效庫引數
+value_names-ade04e7bc905	value_names	consistent	樣本索引的意義取決於第 1 個參數的音效庫：共用庫 [0x53EEC] 的索引寫 COMMON_SFX_ 常數，專用庫（[0x53B13]、[0x5411F]、[0x53B0F]、區域庫）的索引保留字面；判斷者逐筆讀過音效庫引數
+value_names-87072907b774	value_names	consistent	樣本索引的意義取決於第 1 個參數的音效庫：共用庫 [0x53EEC] 的索引寫 COMMON_SFX_ 常數，專用庫（[0x53B13]、[0x5411F]、[0x53B0F]、區域庫）的索引保留字面；判斷者逐筆讀過音效庫引數
+value_names-351a877a5baf	value_names	consistent	樣本索引的意義取決於第 1 個參數的音效庫：共用庫 [0x53EEC] 的索引寫 COMMON_SFX_ 常數，專用庫（[0x53B13]、[0x5411F]、[0x53B0F]、區域庫）的索引保留字面；判斷者逐筆讀過音效庫引數
+value_names-a742b647f880	value_names	consistent	樣本索引的意義取決於第 1 個參數的音效庫：共用庫 [0x53EEC] 的索引寫 COMMON_SFX_ 常數，專用庫（[0x53B13]、[0x5411F]、[0x53B0F]、區域庫）的索引保留字面；判斷者逐筆讀過音效庫引數
+value_names-76d85ce45d35	value_names	consistent	樣本索引的意義取決於第 1 個參數的音效庫：共用庫 [0x53EEC] 的索引寫 COMMON_SFX_ 常數，專用庫（[0x53B13]、[0x5411F]、[0x53B0F]、區域庫）的索引保留字面；判斷者逐筆讀過音效庫引數
+value_names-869c1ad58239	value_names	consistent	樣本索引的意義取決於第 1 個參數的音效庫：共用庫 [0x53EEC] 的索引寫 COMMON_SFX_ 常數，專用庫（[0x53B13]、[0x5411F]、[0x53B0F]、區域庫）的索引保留字面；判斷者逐筆讀過音效庫引數
