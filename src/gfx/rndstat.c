@@ -35,7 +35,7 @@ void fd2_paint_portrait_to_dialog_area(uint32 frame)
 
     if (data_fd2_dialog_active_portrait_blit_offset != 0x9017) {
         fd2_dialog_sprite_blit_normal(
-            data_fd2_dialog_active_portrait_blit_offset + 0xa0000,
+            data_fd2_dialog_active_portrait_blit_offset + SCREEN_BASE,
             sprite_addr, SCREEN_PITCH);
         return;
     }

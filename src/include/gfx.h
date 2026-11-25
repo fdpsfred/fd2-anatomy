@@ -15,6 +15,20 @@ enum screen_geometry {
     SCREEN_PITCH  = SCREEN_WIDTH    /* row stride of the screen and of 320-wide buffers */
 };
 
+/* VGA mode 13h video memory. SCREEN_BASE is the linear address of the visible
+ * screen (pixel 0,0); the game reads and writes it directly. SCREEN_SIZE is
+ * the byte count of one 320x200 screen: the size of every screen-sized
+ * off-screen buffer and the length of every whole-screen copy or fill. */
+enum screen_memory {
+    SCREEN_BASE = 0xA0000,                      /* linear address of the VGA screen */
+    SCREEN_SIZE = SCREEN_WIDTH * SCREEN_HEIGHT  /* 0xFA00 = 64000 bytes */
+};
+
+/* Linear address of the pixel at column x of row y in a buffer that starts at
+ * base and whose rows are pitch bytes apart, e.g.
+ * PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, x, y). */
+#define PIXEL_ADDR(base, pitch, x, y) ((base) + (y) * (pitch) + (x))
+
 /* VGA DAC palette: 256 entries, each with 6-bit R, G and B components. */
 enum vga_dac {
     VGA_DAC_ENTRY_COUNT   = 0x100, /* palette entries (indices 0..0xFF) */

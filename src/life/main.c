@@ -231,7 +231,7 @@ int fd2_main_menu_dispatcher(void)
             fd2_load_dat_resource(
                 (uint32)data_fd2_string_resource_filename_fdother_dat,
                 data_fd2_vga_palette_data_ptr, 0);
-        memset((void *)0xA0000, 0, 64000);
+        memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
         fd2_set_vga_palette_range(0, 0xFF, 0);
 
         pBuf = (uint8 *)malloc(0x59CB);
@@ -473,7 +473,7 @@ void fd2_load_save_and_init_engine(void)
        last 3 overlay the restored turn counter (data_fd2_battle_turn_counter). */
     for (i = 0; i < 9; i++) {
         saved_block = fd2_alloc_and_blit_indexed_sprite_chunk(
-            data_fd2_ui_anim_sprite_sheet_ptr, 0xA0000, SCREEN_PITCH, 0x78,
+            data_fd2_ui_anim_sprite_sheet_ptr, SCREEN_BASE, SCREEN_PITCH, 0x78,
             0x54, (uint32)(i + 0x53));
         if (i > 6) {
             fd2_render_decimal_number_to_buffer(
@@ -482,7 +482,7 @@ void fd2_load_save_and_init_engine(void)
         fd2_delay_ms(0x46);
         if (i == 8)
             fd2_delay_ms(500);
-        fd2_cleanup_dialog_sprite_buffer(saved_block, 0xA0000, SCREEN_PITCH);
+        fd2_cleanup_dialog_sprite_buffer(saved_block, SCREEN_BASE, SCREEN_PITCH);
     }
 
     /* 4-frame zoom-in cinematic into large_game_state_buffer overlay

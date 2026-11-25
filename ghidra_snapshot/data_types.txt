@@ -315,6 +315,9 @@ enum /fd2/gfx/screen_geometry | size=0x2
     SCREEN_HEIGHT = 0xc8
     SCREEN_PITCH = 0x140
     SCREEN_WIDTH = 0x140
+enum /fd2/gfx/screen_memory | size=0x4
+    SCREEN_BASE = 0xa0000
+    SCREEN_SIZE = 0xfa00
 struct /fd2/gfx/sprite_scaler_loop_state | size=0x6 | align=0x1 | packing=disabled
     +0x000 | 0x4    | /uint | dst_stride
     +0x004 | 0x2    | /ushort | rows_remaining

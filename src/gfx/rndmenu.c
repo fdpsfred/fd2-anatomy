@@ -105,7 +105,7 @@ void fd2_render_chapter_intro_dialog_panels(uint32 corner_offs_ptr, uint32 mode)
             SCREEN_PITCH);
     } else if (mode == 1 || mode == 3) {
         if (mode == 3) {
-            fd2_render_party_roster_grid(data_fd2_ui_menu_cursor_idx, 0xA0000);
+            fd2_render_party_roster_grid(data_fd2_ui_menu_cursor_idx, SCREEN_BASE);
         }
 
         /* left panel @ 0xA972A */
@@ -980,7 +980,7 @@ void fd2_render_recruitment_select_screen(uint32 panel_buf,
     uint32 rle_stream;
 
     surface = data_fd2_ui_slide_composed_target_buf_ptr;
-    memmove((void *)surface, (void *)panel_buf, 64000);
+    memmove((void *)surface, (void *)panel_buf, SCREEN_SIZE);
 
     fd2_render_decimal_number_to_buffer(
         surface + 0x2bfd, SCREEN_PITCH, max_chars, 0x1f, 2);
@@ -1065,8 +1065,8 @@ void fd2_render_battle_scene_with_portrait_grid_layout(
     char   digits[4];
     int32  i;
 
-    dst = malloc(64000);
-    memmove(dst, (void *)src_framebuffer, 64000);
+    dst = malloc(SCREEN_SIZE);
+    memmove(dst, (void *)src_framebuffer, SCREEN_SIZE);
 
     sprintf(digits, "%02d", chapter_id);
     digits[0] = (char)(digits[0] - '0');
@@ -1093,7 +1093,7 @@ void fd2_render_battle_scene_with_portrait_grid_layout(
         data_fd2_cursor_highlight_sprite_sheet_ptr, 0, (uint32)dst, SCREEN_PITCH,
         reserved_char_pos * 0x19 + 0x56, 0x84);
 
-    memmove((void *)0xa0000, dst, 64000);
+    memmove((void *)SCREEN_BASE, dst, SCREEN_SIZE);
     free(dst);
 }
 

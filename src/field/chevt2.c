@@ -44,7 +44,7 @@ void fd2_chapter_event_handler_2f__ch21_turn_gated(uint32 event_arg)
     fd2_wait_n_bios_ticks(8);
 
     if (data_fd2_battle_turn_counter == 2) {
-        fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 3, 0xA0000, SCREEN_PITCH,
+        fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 3, SCREEN_BASE, SCREEN_PITCH,
                                  0xCD, 0x4C, 0x4A, 0x13, 1);
     }
 }
@@ -108,7 +108,7 @@ void fd2_chapter_event_handler_31__ch22_turn_gated(uint32 event_arg)
     fd2_wait_n_bios_ticks(8);
 
     if (data_fd2_battle_turn_counter == 3) {
-        fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 1, 0xA0000, SCREEN_PITCH,
+        fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 1, SCREEN_BASE, SCREEN_PITCH,
                                  0xCD, 0x4C, 0x4A, 0x13, 1);
     }
 }
@@ -147,7 +147,7 @@ void fd2_chapter_event_handler_32__ch22_sara_recruit(uint32 event_arg)
     fd2_wait_n_bios_ticks(8);
     fd2_init_runtime_char_from_base_growth(0x14);
 
-    fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 2, 0xA0000, SCREEN_PITCH,
+    fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 2, SCREEN_BASE, SCREEN_PITCH,
                              0xCD, 0x4C, 0x4A, 0x13, 1);
 }
 
@@ -187,7 +187,7 @@ void fd2_chapter_event_handler_33__ch22_teleport_staff_drop(uint32 stepping_char
     drop_entry[2] = data_fd2_chapter_event_handler_33_drop_entry_inline[2];
     fd2_process_battle_drop_entries(stepping_char_id, 1, (uint32)drop_entry);
 
-    fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 3, 0xA0000, SCREEN_PITCH,
+    fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 3, SCREEN_BASE, SCREEN_PITCH,
                              0xCD, 0x4C, 0x4A, 0x13, 1);
 }
 
@@ -331,7 +331,7 @@ void fd2_chapter_event_handler_35__ch23_mech_boss_defeat(uint32 event_arg)
 {
     (void)event_arg;
 
-    fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 5, 0xA0000, SCREEN_PITCH,
+    fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 5, SCREEN_BASE, SCREEN_PITCH,
                              0xCD, 0x4C, 0x4A, 0x13, 1);
     fd2_kill_runtime_chars_from_index_to_end(0x12);
 }
@@ -412,7 +412,7 @@ void fd2_chapter_event_handler_37__ch25_first_time(uint32 event_arg)
 
     if (event_arg == 0 &&
         *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr) == 0) {
-        fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 0, 0xA0000, SCREEN_PITCH,
+        fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 0, SCREEN_BASE, SCREEN_PITCH,
                                  0xCD, 0x4C, 0x4A, 0x13, 1);
         /* second arg is the stepping char id from [ESP+0x10] (= event_arg);
          * inside this branch event_arg is provably 0, so the lord (char 0) is
@@ -457,7 +457,7 @@ void fd2_chapter_event_handler_38__ch25_dialog_with_state(uint32 event_arg)
     fd2_pan_cursor_and_window(6, 0x28);
     fd2_load_chapter_portraits_and_dump_tmp(1);
     fd2_cutscene_event_trigger(0x4A);
-    fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 5, 0xA0000, SCREEN_PITCH,
+    fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 5, SCREEN_BASE, SCREEN_PITCH,
                              0xCD, 0x4C, 0x4A, 0x13, 1);
     fd2_clear_all_chars_facing();
 }
@@ -690,7 +690,7 @@ void fd2_chapter_event_handler_3d__ch26_wode_recruit(uint32 stepping_char_id)
     fd2_tick_tile_event_animations();
     fd2_load_chapter_portraits_and_dump_tmp(1);
     fd2_init_runtime_char_from_base_growth(0x1F);
-    fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 4, 0xA0000, SCREEN_PITCH,
+    fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 4, SCREEN_BASE, SCREEN_PITCH,
                              0xCD, 0x4C, 0x4A, 0x13, 1);
 }
 
@@ -794,14 +794,14 @@ void fd2_chapter_event_handler_40__ch27_mech_defeat_seq(uint32 event_arg)
 
     stage = *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10);
     if (stage == 1) {
-        fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 1, 0xA0000, SCREEN_PITCH,
+        fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 1, SCREEN_BASE, SCREEN_PITCH,
                                  0xCD, 0x4C, 0x4A, 0x13, 1);
         fd2_cinematic_chapter_portrait_dump_with_white_flash(9, 0x2C, 3);
         fd2_cinematic_chapter_portrait_dump_with_white_flash(0, 9, 4);
         fd2_cinematic_chapter_portrait_dump_with_white_flash(0x11, 9, 5);
         data_fd2_battle_anim_phase = 1;
     } else if (stage == 2) {
-        fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 2, 0xA0000, SCREEN_PITCH,
+        fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 2, SCREEN_BASE, SCREEN_PITCH,
                                  0xCD, 0x4C, 0x4A, 0x13, 1);
         fd2_kill_runtime_chars_from_index_to_end(0x10);
     }
@@ -882,10 +882,10 @@ void fd2_chapter_event_handler_42__ch28_dialog_only(uint32 event_arg)
 {
     (void)event_arg;
 
-    fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 3, 0xA0000, SCREEN_PITCH,
+    fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 3, SCREEN_BASE, SCREEN_PITCH,
                              0xCD, 0x4C, 0x4A, 0x13, 1);
     fd2_cinematic_chapter_portrait_dump_with_white_flash(0x11, 0x12, 1);
-    fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 6, 0xA0000, SCREEN_PITCH,
+    fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 6, SCREEN_BASE, SCREEN_PITCH,
                              0xCD, 0x4C, 0x4A, 0x13, 1);
 }
 
@@ -945,10 +945,10 @@ void fd2_chapter_event_handler_44__ch28_dialog_with_state(uint32 event_arg)
 {
     (void)event_arg;
 
-    fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 4, 0xA0000, SCREEN_PITCH,
+    fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 4, SCREEN_BASE, SCREEN_PITCH,
                              0xCD, 0x4C, 0x4A, 0x13, 1);
     fd2_cinematic_chapter_portrait_dump_with_white_flash(0xE, 7, 2);
-    fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 6, 0xA0000, SCREEN_PITCH,
+    fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 6, SCREEN_BASE, SCREEN_PITCH,
                              0xCD, 0x4C, 0x4A, 0x13, 1);
 
     *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x12) = 1;
@@ -1022,12 +1022,12 @@ void fd2_chapter_event_handler_46__ch28_dialog_with_state(uint32 event_arg)
     (void)event_arg;
 
     fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x29, 0x2D, AI_CLASS_ATTACK_SEEK_ADVANCE);
-    fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 5, 0xA0000, SCREEN_PITCH,
+    fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 5, SCREEN_BASE, SCREEN_PITCH,
                              0xCD, 0x4C, 0x4A, 0x13, 1);
     fd2_cinematic_chapter_portrait_dump_with_white_flash(8, 7, 3);
     fd2_cinematic_chapter_portrait_dump_with_white_flash(4, 7, 4);
     fd2_cinematic_chapter_portrait_dump_with_white_flash(0, 7, 5);
-    fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 6, 0xA0000, SCREEN_PITCH,
+    fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 6, SCREEN_BASE, SCREEN_PITCH,
                              0xCD, 0x4C, 0x4A, 0x13, 1);
 }
 
@@ -1061,7 +1061,7 @@ void fd2_chapter_event_handler_47__ch28_mech_defeat_seq(uint32 event_arg)
     (void)event_arg;
 
     if (*(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x13) != 0) {
-        fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 2, 0xA0000, SCREEN_PITCH,
+        fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 2, SCREEN_BASE, SCREEN_PITCH,
                                  0xCD, 0x4C, 0x4A, 0x13, 1);
         fd2_kill_runtime_chars_from_index_to_end(0x14);
     }
@@ -1244,7 +1244,7 @@ void fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger(uint32 stepping_cha
             return;
         }
 
-        fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 1, 0xA0000, SCREEN_PITCH,
+        fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 1, SCREEN_BASE, SCREEN_PITCH,
                                  0xCD, 0x4C, 0x4A, 0x13, 1);
         *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x11) = 1;
         *(uint8 *)(data_fd2_tile_event_data_table_ptr + 6) =
@@ -1304,7 +1304,7 @@ void fd2_chapter_event_handler_4c__ch29_major_cinematic(uint32 event_arg)
         return;
     }
 
-    fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 2, 0xA0000, SCREEN_PITCH,
+    fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 2, SCREEN_BASE, SCREEN_PITCH,
                              0xCD, 0x4C, 0x4A, 0x13, 1);
     fd2_load_chapter_portraits_and_dump_tmp(1);
 
@@ -1320,7 +1320,7 @@ void fd2_chapter_event_handler_4c__ch29_major_cinematic(uint32 event_arg)
 
     for (page = 3; page < 7; page = page + 1) {
         fd2_animate_palette_flash_pulse_white();
-        fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, (uint32)page, 0xA0000,
+        fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, (uint32)page, SCREEN_BASE,
                                  SCREEN_PITCH, 0xCD, 0x4C, 0x4A, 0x13, 1);
     }
 }
@@ -1528,7 +1528,7 @@ void fd2_chapter_event_handler_52__ch30_major_cinematic(uint32 event_arg)
     fd2_display_dialog_scene(
         data_fd2_current_chapter_text_ptr,
         (uint32)(*(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10) + 2),
-        0xA0000, SCREEN_PITCH, 0xCD, 0x4C, 0x4A, 0x13, 1);
+        SCREEN_BASE, SCREEN_PITCH, 0xCD, 0x4C, 0x4A, 0x13, 1);
     data_fd2_battle_anim_phase = 0;
     fd2_pan_cursor_and_window(0x10, 0xE);
     fd2_cinematic_warp_char_to_tile(
@@ -1586,7 +1586,7 @@ void fd2_chapter_event_handler_53__ch30_final_boss_defeat(uint32 event_arg)
 {
     (void)event_arg;
 
-    fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 8, 0xA0000, SCREEN_PITCH,
+    fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 8, SCREEN_BASE, SCREEN_PITCH,
                              0xCD, 0x4C, 0x4A, 0x13, 1);
     fd2_kill_runtime_chars_from_index_to_end(0x14);
 }

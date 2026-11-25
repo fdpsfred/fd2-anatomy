@@ -351,15 +351,15 @@ void fd2_animate_chapter_intro_dialog_wings(uint32 open_or_close)
     corner_offs[2] = data_fd2_ui_chapter_intro_dialog_corner_offset_table_a[2];
     corner_offs[3] = data_fd2_ui_chapter_intro_dialog_corner_offset_table_a[3];
 
-    dst = malloc(64000);
-    memmove(dst, (void *)0xA0000, 64000);
+    dst = malloc(SCREEN_SIZE);
+    memmove(dst, (void *)SCREEN_BASE, SCREEN_SIZE);
     for (row = 0; row < 0x14; row++) {
         memset((void *)((int32)dst + (row + 0xA9) * 0x140 + 0xC9), 0x4A, 0x68);
     }
-    memmove((void *)data_fd2_large_game_state_buffer_ptr, dst, 64000);
+    memmove((void *)data_fd2_large_game_state_buffer_ptr, dst, SCREEN_SIZE);
 
     for (frame = 0; (int32)frame < 4; frame++) {
-        memmove((void *)data_fd2_large_game_state_buffer_ptr, dst, 64000);
+        memmove((void *)data_fd2_large_game_state_buffer_ptr, dst, SCREEN_SIZE);
         for (corner_iter = 0; (int32)corner_iter < 4; corner_iter++) {
             divisor = (open_or_close != 0) ? (int32)(frame + 1)
                                            : (int32)(4 - frame);
@@ -371,12 +371,12 @@ void fd2_animate_chapter_intro_dialog_wings(uint32 open_or_close)
                                  + 6 + (corner_iter * 2 + 3) * 4),
                 SCREEN_PITCH);
         }
-        memmove((void *)0xA0000,
-                (void *)data_fd2_large_game_state_buffer_ptr, 64000);
+        memmove((void *)SCREEN_BASE,
+                (void *)data_fd2_large_game_state_buffer_ptr, SCREEN_SIZE);
     }
 
     if (open_or_close != 0) {
-        memmove((void *)0xA0000, dst, 64000);
+        memmove((void *)SCREEN_BASE, dst, SCREEN_SIZE);
     }
     free(dst);
 }

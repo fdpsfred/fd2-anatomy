@@ -75,7 +75,7 @@ void fd2_cast_earthquake_spell_with_screen_shake(
     data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
     fd2_deduct_caster_mp(caster_unit_id, spell_id);
 
-    buf0 = malloc(64000);
+    buf0 = malloc(SCREEN_SIZE);
     if (buf0 == (void *)0) goto out_of_memory;
     buf_1_alloc = (uint32 *)malloc(0x25680);
     if (buf_1_alloc == (uint32 *)0) goto out_of_memory;
@@ -1142,9 +1142,9 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
         (uint32)data_fd2_string_resource_filename_bg_dat,
         data_fd2_battle_special_cinematic_bg_layers[2], 2);
 
-    pAnimWorkBuf1 = (uint32)malloc(64000);
+    pAnimWorkBuf1 = (uint32)malloc(SCREEN_SIZE);
     pAnimWorkBuf2 = (uint32)malloc(0x1f400);
-    memset((void *)pAnimWorkBuf1, 0, 64000);
+    memset((void *)pAnimWorkBuf1, 0, SCREEN_SIZE);
     fd2_flash_char_hit_sprite(pAnimWorkBuf1, caster_idx);
     if (spell_id == 0x1c) {
         fd2_rle_blit_sprite(pTai_layer, 0, 0x32, pAnimWorkBuf1, SCREEN_PITCH, 0xffffffff);
@@ -1182,7 +1182,7 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
 
     for (i = 0; i < n_targets; i++) {
         memset((void *)pAnimWorkBuf2, 0, 0x1f400);
-        fd2_blit_rectangle(pAnimWorkBuf2 + SCREEN_WIDTH, 0x280, 0xa0000, SCREEN_PITCH,
+        fd2_blit_rectangle(pAnimWorkBuf2 + SCREEN_WIDTH, 0x280, SCREEN_BASE, SCREEN_PITCH,
             SCREEN_WIDTH, SCREEN_HEIGHT);
         if (spell_id != 0x1c) {
             fd2_animate_bg_zoom_transition_in((uint32)target_idx_buf[i],
@@ -1242,7 +1242,7 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
                     0x280);
                 fd2_blit_indexed_sprite(pCaster_figani_b, frame_iter, wrkbuf,
                     0x280, -1);
-                fd2_blit_rectangle(0xa0000, SCREEN_PITCH, wrkbuf, 0x280, SCREEN_WIDTH, SCREEN_HEIGHT);
+                fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, wrkbuf, 0x280, SCREEN_WIDTH, SCREEN_HEIGHT);
                 fd2_wait_n_bios_ticks(1);
                 if (fade_steps != 0) {
                     fade_steps = (uint8)(fade_steps - 1);
@@ -1281,7 +1281,7 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
     fd2_restore_portrait_cache_from_tmp();
     fd2_wait_n_bios_ticks(6);
     fd2_play_palette_fade_to_black();
-    memset((void *)0xa0000, 0, 64000);
+    memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
     fd2_composite_battle_frame(1);
     fd2_play_palette_fade_in();
     return;
@@ -1408,9 +1408,9 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
         (uint32)data_fd2_string_resource_filename_bg_dat, 0,
         (uint32)tile_attr_byte);
 
-    pCaster_figani = (uint32)malloc(64000);
+    pCaster_figani = (uint32)malloc(SCREEN_SIZE);
     pWorkbuf_64k = (uint32)malloc(0x1f400);
-    memset((void *)pCaster_figani, 0, 64000);
+    memset((void *)pCaster_figani, 0, SCREEN_SIZE);
     fd2_rle_blit_sprite(pBg_layer, 0, 0x32, pCaster_figani, SCREEN_PITCH, 0xffffffff);
     fd2_flash_char_hit_sprite(pCaster_figani, caster_idx);
     fd2_play_palette_fade_to_black();
@@ -1445,7 +1445,7 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
             SCREEN_WIDTH, SCREEN_HEIGHT);
         fd2_blit_indexed_sprite(pCaster_figani_a, 0,
             loop_iter * 0x14 + pWorkbuf_64k, 0x280, -1);
-        fd2_blit_rectangle(0xa0000, SCREEN_PITCH, pWorkbuf_64k, 0x280, SCREEN_WIDTH, SCREEN_HEIGHT);
+        fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, pWorkbuf_64k, 0x280, SCREEN_WIDTH, SCREEN_HEIGHT);
         fd2_wait_n_bios_ticks(1);
     }
 
@@ -1455,7 +1455,7 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
             SCREEN_WIDTH, SCREEN_HEIGHT);
         fd2_blit_indexed_sprite(pSummon_sprite, 0,
             iVar2 * 0x1e + pWorkbuf_64k, 0x280, -1);
-        fd2_blit_rectangle(0xa0000, SCREEN_PITCH, pWorkbuf_64k, 0x280, SCREEN_WIDTH, SCREEN_HEIGHT);
+        fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, pWorkbuf_64k, 0x280, SCREEN_WIDTH, SCREEN_HEIGHT);
         fd2_wait_n_bios_ticks(1);
     }
 
@@ -1467,9 +1467,9 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
     /* Phase 5 — per-pose-frame summon animation with per-summon SFX hooks. */
     for (uVar3 = 1; (int32)uVar3 < (int32)(uint32)*(uint8 *)pSummon_sprite;
          uVar3++) {
-        memmove((void *)pWorkbuf_64k, (void *)pCaster_figani, 64000);
+        memmove((void *)pWorkbuf_64k, (void *)pCaster_figani, SCREEN_SIZE);
         fd2_blit_indexed_sprite(pSummon_sprite, uVar3, pWorkbuf_64k, SCREEN_PITCH, -1);
-        fd2_blit_rectangle(0xa0000, SCREEN_PITCH, pWorkbuf_64k, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
+        fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, pWorkbuf_64k, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
         if (spell_id == 0x22 && uVar3 == 2) {
             fd2_play_sfx_with_handle(
                 data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 1, 1);
@@ -1495,11 +1495,11 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
                 fd2_play_sfx_with_handle(
                     data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 1, 1);
             }
-            memmove((void *)pWorkbuf_64k, (void *)pCaster_figani, 64000);
+            memmove((void *)pWorkbuf_64k, (void *)pCaster_figani, SCREEN_SIZE);
             fd2_blit_indexed_sprite(pSummon_sprite,
                 (uint32)(*(uint8 *)pSummon_sprite - 2) + (strobe_iter & 1),
                 pWorkbuf_64k, SCREEN_PITCH, -1);
-            fd2_blit_rectangle(0xa0000, SCREEN_PITCH, pWorkbuf_64k, SCREEN_PITCH, SCREEN_WIDTH,
+            fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, pWorkbuf_64k, SCREEN_PITCH, SCREEN_WIDTH,
                 SCREEN_HEIGHT);
             fd2_wait_n_bios_ticks(2);
             palette_offset = (uint32)summon_idx;
@@ -1531,7 +1531,7 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
         (uint32)((uint8 *)&palette_R)[palette_offset],
         (uint32)((uint8 *)&palette_G)[palette_offset],
         (uint32)((uint8 *)&palette_B)[palette_offset]);
-    memset((void *)0xa0000, 0, 64000);
+    memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
     fd2_composite_battle_frame(1);
 
     for (uVar3 = 0; (int32)uVar3 < 0x29; uVar3++) {

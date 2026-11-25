@@ -197,7 +197,7 @@ void fd2_blit_scaled_tile_map_view(uint32 src_cx_fp, uint32 src_cy_fp,
     }
 
     out_row_ptr = data_fd2_large_game_state_buffer_ptr + 0x504;
-    memset((void *)data_fd2_large_game_state_buffer_ptr, 0, 64000);
+    memset((void *)data_fd2_large_game_state_buffer_ptr, 0, SCREEN_SIZE);
 
     for (out_row = 0; (int)out_row < 0xC0; out_row = out_row + 1) {
         subtile_y_byte = ((int)src_y_fp / 0x80) * 0x18;
@@ -291,7 +291,7 @@ void fd2_blit_scaled_chapter_pose(uint32 src_cx, uint32 src_cy,
     src_x_fp_start = src_cx + scale_fp_step * -0xA0;
     src_y_fp = src_cy + scale_fp_step * -0x64;
     out_row_ptr = data_fd2_large_game_state_buffer_ptr;
-    memset((void *)data_fd2_large_game_state_buffer_ptr, 0, 64000);
+    memset((void *)data_fd2_large_game_state_buffer_ptr, 0, SCREEN_SIZE);
 
     for (out_row = 0; (int)out_row < (int)SCREEN_HEIGHT; out_row = out_row + 1) {
         if ((int)src_y_fp >= 0 && (int)src_y_fp < 0x6400) {

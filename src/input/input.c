@@ -113,9 +113,9 @@ int fd2_wait_input_with_recruitment_repaint(uint32 panel_buf,
                 (uint32)(int16)BIOS_TICK_WORD;
             fd2_render_recruitment_select_screen(
                 panel_buf, max_chars, sel_state, cursor_idx);
-            memmove((void *)0xA0000,
+            memmove((void *)SCREEN_BASE,
                     (void *)data_fd2_ui_slide_composed_target_buf_ptr,
-                    64000);
+                    SCREEN_SIZE);
         }
     }
     data_fd2_input_key_input_mode = 0x10;

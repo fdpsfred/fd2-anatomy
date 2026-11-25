@@ -416,7 +416,7 @@ int fd2_chapter_transition_menu(void)
         }
     } else {
         /* ---- BATTLE CHAPTER: save prompt + recruitment screen ---- */
-        memset((void *)0xa0000, 0, 64000);
+        memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
         fd2_set_vga_palette_range(0, 0xff, 0);
         fd2_dialog_open_speaker_portrait(0x4b);
         fd2_display_dialog_scene(data_fd2_all_game_text_ptr, 0x19a, 0xa9524,
@@ -528,8 +528,8 @@ int fd2_chapter_transition_with_intro(void)
 
     data_fd2_battle_runtime_char_array_ptr =
         (runtime_char *)data_fd2_shared_menu_party_roster_buffer_ptr;
-    pose_bitmap = (uint32)malloc(64000);
-    memmove((void *)pose_bitmap, (void *)0xa0000, 64000);
+    pose_bitmap = (uint32)malloc(SCREEN_SIZE);
+    memmove((void *)pose_bitmap, (void *)SCREEN_BASE, SCREEN_SIZE);
 
     for (iVar2 = 1; iVar2 < 0xb; iVar2++) {
         table_off = data_fd2_chapter_intro_menu_cursor_state
@@ -543,12 +543,12 @@ int fd2_chapter_transition_with_intro(void)
                      + 0x3200),
             pose_bitmap,
             (uint32)(0x80 - iVar2 * 9));
-        memmove((void *)0xa0000,
-                (void *)data_fd2_large_game_state_buffer_ptr, 64000);
+        memmove((void *)SCREEN_BASE,
+                (void *)data_fd2_large_game_state_buffer_ptr, SCREEN_SIZE);
         fd2_set_vga_palette_range(0, 0xff, (uint32)(iVar2 * 4));
     }
     fd2_set_vga_palette_range(0, 0xff, 0x40);
-    memset((void *)0xa0000, 0, 64000);
+    memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
 
     if (data_fd2_chapter_intro_menu_cursor_state == 0) {
         fd2_set_bgm_track_with_fade(BGM_TRACK_BATTLE_PREP, 0);

@@ -287,7 +287,7 @@ void fd2_fill_screen_rect_with_byte(uint32 x, uint32 y, uint32 color,
     uint32 row_ptr;
     uint32 row;
 
-    row_ptr = y * 0x140 + 0xA0000 + x;
+    row_ptr = y * 0x140 + SCREEN_BASE + x;
     for (row = 0; (int32)row < (int32)(size - 1); row = row + 1) {
         memset((void *)row_ptr, color, size - 1);
         row_ptr = row_ptr + SCREEN_PITCH;

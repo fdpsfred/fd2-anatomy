@@ -103,7 +103,7 @@ LAB_dfb8:
                 }
 LAB_dfd4:
                 fd2_render_shop_item_grid(item_count, item_id_array,
-                    data_fd2_ui_menu_cursor_idx, 0xa0000, sell_mode_flag & 0xff);
+                    data_fd2_ui_menu_cursor_idx, SCREEN_BASE, sell_mode_flag & 0xff);
             }
         }
         else if (scancode == 0x4b) {
@@ -184,14 +184,14 @@ void fd2_open_shop_dialog_panel(uint32 item_count, uint8 *item_id_array,
     uint32 frame_iter;
     uint32 panel_y;
 
-    data_fd2_ui_slide_anim_accumulator_buf_ptr = (uint32)malloc(64000);
-    data_fd2_ui_slide_bg_snapshot_buf_ptr = (uint32)malloc(64000);
-    data_fd2_ui_slide_composed_target_buf_ptr = (uint32)malloc(64000);
+    data_fd2_ui_slide_anim_accumulator_buf_ptr = (uint32)malloc(SCREEN_SIZE);
+    data_fd2_ui_slide_bg_snapshot_buf_ptr = (uint32)malloc(SCREEN_SIZE);
+    data_fd2_ui_slide_composed_target_buf_ptr = (uint32)malloc(SCREEN_SIZE);
 
     memmove((void *)data_fd2_ui_slide_bg_snapshot_buf_ptr,
-            (void *)0xa0000, 64000);
+            (void *)SCREEN_BASE, SCREEN_SIZE);
     memmove((void *)data_fd2_ui_slide_composed_target_buf_ptr,
-            (void *)data_fd2_ui_slide_bg_snapshot_buf_ptr, 64000);
+            (void *)data_fd2_ui_slide_bg_snapshot_buf_ptr, SCREEN_SIZE);
 
     fd2_dialog_sprite_blit_normal(
         data_fd2_ui_slide_composed_target_buf_ptr + 0x8c05,

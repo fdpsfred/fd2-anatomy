@@ -577,7 +577,7 @@ void fd2_run_full_turn_cycle(void)
     for (step = 0; step < 9; step++) {
         sprite_idx = (uint32)(step + 0x53);
         save_buf = fd2_alloc_and_blit_indexed_sprite_chunk(
-            data_fd2_ui_anim_sprite_sheet_ptr, 0xA0000, SCREEN_PITCH,
+            data_fd2_ui_anim_sprite_sheet_ptr, SCREEN_BASE, SCREEN_PITCH,
             0x78, 0x54, sprite_idx);
         if (step > 6) {
             fd2_render_decimal_number_to_buffer(
@@ -587,7 +587,7 @@ void fd2_run_full_turn_cycle(void)
         if (step == 8) {
             fd2_delay_ms(500);
         }
-        fd2_cleanup_dialog_sprite_buffer(save_buf, 0xA0000, SCREEN_PITCH);
+        fd2_cleanup_dialog_sprite_buffer(save_buf, SCREEN_BASE, SCREEN_PITCH);
     }
 
     /* 4-step zoom reveal (step = 2,3,4 then jumps to 9) into the
@@ -788,7 +788,7 @@ void fd2_process_battle_drop_entries(uint32 recipient_idx,
                 [entry_value](recipient_idx);
         } else if (entry_type == 3) {
             fd2_display_dialog_scene(
-                data_fd2_current_chapter_text_ptr, entry_value, 0xA0000,
+                data_fd2_current_chapter_text_ptr, entry_value, SCREEN_BASE,
                 SCREEN_PITCH, 0xCD, 0x4C, 0x4A, 0x13, 1);
         }
     }

@@ -220,7 +220,7 @@ int fd2_spell_select_input_loop(uint32 caster_idx)
     const spell_effect *pSpell;
 
     fd2_draw_spell_selection_list(caster_idx, data_fd2_ui_menu_cursor_idx,
-                                  0xa0000);
+                                  SCREEN_BASE);
     pCharArray = data_fd2_battle_runtime_char_array_ptr;
     spell_count = (uint32)fd2_build_usable_spell_list(caster_idx, 0);
     scancode = (uint32)(uint8)fd2_wait_for_input_dialog_with_blink(0);
@@ -350,14 +350,14 @@ int fd2_spell_selection_menu_main(uint32 caster_idx)
     uint8  drops_buf[100];
     uint8  spell_id_list[12];
 
-    data_fd2_ui_slide_anim_accumulator_buf_ptr = (uint32)malloc(64000);
-    data_fd2_ui_slide_bg_snapshot_buf_ptr = (uint32)malloc(64000);
-    data_fd2_ui_slide_composed_target_buf_ptr = (uint32)malloc(64000);
+    data_fd2_ui_slide_anim_accumulator_buf_ptr = (uint32)malloc(SCREEN_SIZE);
+    data_fd2_ui_slide_bg_snapshot_buf_ptr = (uint32)malloc(SCREEN_SIZE);
+    data_fd2_ui_slide_composed_target_buf_ptr = (uint32)malloc(SCREEN_SIZE);
 
     memmove((void *)data_fd2_ui_slide_bg_snapshot_buf_ptr,
-            (void *)0xa0000, 64000);
+            (void *)SCREEN_BASE, SCREEN_SIZE);
     memmove((void *)data_fd2_ui_slide_composed_target_buf_ptr,
-            (void *)data_fd2_ui_slide_bg_snapshot_buf_ptr, 64000);
+            (void *)data_fd2_ui_slide_bg_snapshot_buf_ptr, SCREEN_SIZE);
     fd2_render_status_screen_static_layout(
         caster_idx, data_fd2_ui_slide_composed_target_buf_ptr);
     fd2_draw_spell_selection_list(
@@ -381,8 +381,8 @@ int fd2_spell_selection_menu_main(uint32 caster_idx)
             data_fd2_ui_slide_composed_target_buf_ptr,
             (int)data_fd2_ui_slide_bg_snapshot_buf_ptr);
     }
-    memmove((void *)0xa0000,
-            (void *)data_fd2_ui_slide_bg_snapshot_buf_ptr, 64000);
+    memmove((void *)SCREEN_BASE,
+            (void *)data_fd2_ui_slide_bg_snapshot_buf_ptr, SCREEN_SIZE);
     free((void *)data_fd2_ui_slide_anim_accumulator_buf_ptr);
     free((void *)data_fd2_ui_slide_bg_snapshot_buf_ptr);
     free((void *)data_fd2_ui_slide_composed_target_buf_ptr);

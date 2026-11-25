@@ -202,14 +202,14 @@ void fd2_open_status_screen_with_slide_in(uint32 char_idx)
 {
     int frame_iter;
 
-    data_fd2_ui_slide_anim_accumulator_buf_ptr = (uint32)malloc(64000);
-    data_fd2_ui_slide_bg_snapshot_buf_ptr = (uint32)malloc(64000);
-    data_fd2_ui_slide_composed_target_buf_ptr = (uint32)malloc(64000);
+    data_fd2_ui_slide_anim_accumulator_buf_ptr = (uint32)malloc(SCREEN_SIZE);
+    data_fd2_ui_slide_bg_snapshot_buf_ptr = (uint32)malloc(SCREEN_SIZE);
+    data_fd2_ui_slide_composed_target_buf_ptr = (uint32)malloc(SCREEN_SIZE);
 
     memmove((void *)data_fd2_ui_slide_bg_snapshot_buf_ptr,
-            (void *)0xa0000, 64000);
+            (void *)SCREEN_BASE, SCREEN_SIZE);
     memmove((void *)data_fd2_ui_slide_composed_target_buf_ptr,
-            (void *)data_fd2_ui_slide_bg_snapshot_buf_ptr, 64000);
+            (void *)data_fd2_ui_slide_bg_snapshot_buf_ptr, SCREEN_SIZE);
 
     fd2_render_status_screen_static_layout(char_idx,
         data_fd2_ui_slide_composed_target_buf_ptr);
@@ -278,7 +278,7 @@ void fd2_open_char_status_screen(uint32 char_idx)
 
         for (intro_iter = 0; (int)intro_iter < 7; intro_iter++) {
             memmove((void *)data_fd2_ui_slide_anim_accumulator_buf_ptr,
-                    (void *)data_fd2_ui_slide_bg_snapshot_buf_ptr, 64000);
+                    (void *)data_fd2_ui_slide_bg_snapshot_buf_ptr, SCREEN_SIZE);
             fd2_paint_status_panel_layer_left(5,
                 data_fd2_ui_slide_anim_accumulator_buf_ptr,
                 data_fd2_ui_slide_composed_target_buf_ptr);
@@ -288,20 +288,20 @@ void fd2_open_char_status_screen(uint32 char_idx)
             fd2_slide_panel_up_partial_step(intro_iter * 0x10 + 0x5E,
                 data_fd2_ui_slide_anim_accumulator_buf_ptr,
                 data_fd2_ui_slide_composed_target_buf_ptr);
-            memmove((void *)0xa0000,
-                    (void *)data_fd2_ui_slide_anim_accumulator_buf_ptr, 64000);
+            memmove((void *)SCREEN_BASE,
+                    (void *)data_fd2_ui_slide_anim_accumulator_buf_ptr, SCREEN_SIZE);
         }
 
         memmove((void *)data_fd2_ui_slide_anim_accumulator_buf_ptr,
-                (void *)data_fd2_ui_slide_bg_snapshot_buf_ptr, 64000);
+                (void *)data_fd2_ui_slide_bg_snapshot_buf_ptr, SCREEN_SIZE);
         fd2_paint_status_panel_layer_left(5,
             data_fd2_ui_slide_anim_accumulator_buf_ptr,
             data_fd2_ui_slide_composed_target_buf_ptr);
         fd2_paint_status_panel_layer_right(7,
             data_fd2_ui_slide_anim_accumulator_buf_ptr,
             data_fd2_ui_slide_composed_target_buf_ptr);
-        memmove((void *)0xa0000,
-                (void *)data_fd2_ui_slide_anim_accumulator_buf_ptr, 64000);
+        memmove((void *)SCREEN_BASE,
+                (void *)data_fd2_ui_slide_anim_accumulator_buf_ptr, SCREEN_SIZE);
 
         sprite_addr = data_fd2_ui_anim_sprite_sheet_ptr +
             (uint32)*(int32 *)(data_fd2_ui_anim_sprite_sheet_ptr + 0x5A);
@@ -314,7 +314,7 @@ void fd2_open_char_status_screen(uint32 char_idx)
 
         for (outro_back_iter = 6; outro_back_iter >= 0; outro_back_iter--) {
             memmove((void *)data_fd2_ui_slide_anim_accumulator_buf_ptr,
-                    (void *)data_fd2_ui_slide_bg_snapshot_buf_ptr, 64000);
+                    (void *)data_fd2_ui_slide_bg_snapshot_buf_ptr, SCREEN_SIZE);
             fd2_paint_status_panel_layer_left(5,
                 data_fd2_ui_slide_anim_accumulator_buf_ptr,
                 data_fd2_ui_slide_composed_target_buf_ptr);
@@ -324,8 +324,8 @@ void fd2_open_char_status_screen(uint32 char_idx)
             fd2_slide_panel_up_partial_step(outro_back_iter * 0x10 + 0x5E,
                 data_fd2_ui_slide_anim_accumulator_buf_ptr,
                 data_fd2_ui_slide_composed_target_buf_ptr);
-            memmove((void *)0xa0000,
-                    (void *)data_fd2_ui_slide_anim_accumulator_buf_ptr, 64000);
+            memmove((void *)SCREEN_BASE,
+                    (void *)data_fd2_ui_slide_anim_accumulator_buf_ptr, SCREEN_SIZE);
         }
 
         fd2_wait_for_input_dialog_with_blink(0);
@@ -342,8 +342,8 @@ void fd2_open_char_status_screen(uint32 char_idx)
             (int)data_fd2_ui_slide_bg_snapshot_buf_ptr);
     }
 
-    memmove((void *)0xa0000,
-            (void *)data_fd2_ui_slide_bg_snapshot_buf_ptr, 64000);
+    memmove((void *)SCREEN_BASE,
+            (void *)data_fd2_ui_slide_bg_snapshot_buf_ptr, SCREEN_SIZE);
     free((void *)data_fd2_ui_slide_anim_accumulator_buf_ptr);
     free((void *)data_fd2_ui_slide_bg_snapshot_buf_ptr);
     free((void *)data_fd2_ui_slide_composed_target_buf_ptr);
@@ -383,8 +383,8 @@ void fd2_close_status_screen_with_slide_out(void)
             data_fd2_ui_slide_composed_target_buf_ptr);
     }
 
-    memmove((void *)0xa0000,
-            (void *)data_fd2_ui_slide_bg_snapshot_buf_ptr, 64000);
+    memmove((void *)SCREEN_BASE,
+            (void *)data_fd2_ui_slide_bg_snapshot_buf_ptr, SCREEN_SIZE);
     free((void *)data_fd2_ui_slide_anim_accumulator_buf_ptr);
     free((void *)data_fd2_ui_slide_bg_snapshot_buf_ptr);
     free((void *)data_fd2_ui_slide_composed_target_buf_ptr);
@@ -449,9 +449,9 @@ void fd2_open_party_status_overview_screen(void)
     int32 last_tick;    /* read by the wait-loop gate, never written
                          * (binary: uninitialized caller EBP) */
 
-    snapshot_buf = (uint32)malloc(64000);
-    panel_buf = (uint32)malloc(64000);
-    memset((void *)snapshot_buf, 0, 64000);
+    snapshot_buf = (uint32)malloc(SCREEN_SIZE);
+    panel_buf = (uint32)malloc(SCREEN_SIZE);
+    memset((void *)snapshot_buf, 0, SCREEN_SIZE);
 
     fd2_composite_battle_tile_map(
         data_fd2_large_game_state_buffer_ptr + 0x8088, 0x1c8, 0xd, 8,
@@ -464,13 +464,13 @@ void fd2_open_party_status_overview_screen(void)
 
     for (frame_iter = 0; frame_iter < 0xc; frame_iter++) {
         memmove((void *)data_fd2_large_game_state_buffer_ptr,
-                (void *)snapshot_buf, 64000);
+                (void *)snapshot_buf, SCREEN_SIZE);
         fd2_slide_panel_step_right_main(panel_buf, (uint32)frame_iter);
         fd2_slide_panel_step_top_small(panel_buf, (uint32)frame_iter);
         fd2_slide_panel_step_bottom_main(panel_buf, (uint32)frame_iter);
         fd2_slide_panel_step_bottom_small(panel_buf, (uint32)frame_iter);
-        memmove((void *)0xa0000,
-                (void *)data_fd2_large_game_state_buffer_ptr, 64000);
+        memmove((void *)SCREEN_BASE,
+                (void *)data_fd2_large_game_state_buffer_ptr, SCREEN_SIZE);
     }
 
     do {
@@ -495,16 +495,16 @@ void fd2_open_party_status_overview_screen(void)
 
     for (frame_idx = 0xb; frame_idx >= 0; frame_idx--) {
         memmove((void *)data_fd2_large_game_state_buffer_ptr,
-                (void *)snapshot_buf, 64000);
+                (void *)snapshot_buf, SCREEN_SIZE);
         fd2_slide_panel_step_left_main(panel_buf, (uint32)frame_idx);
         fd2_slide_panel_step_top_small(panel_buf, (uint32)frame_idx);
         fd2_slide_panel_step_bottom_main(panel_buf, (uint32)frame_idx);
         fd2_slide_panel_step_bottom_small(panel_buf, (uint32)frame_idx);
-        memmove((void *)0xa0000,
-                (void *)data_fd2_large_game_state_buffer_ptr, 64000);
+        memmove((void *)SCREEN_BASE,
+                (void *)data_fd2_large_game_state_buffer_ptr, SCREEN_SIZE);
     }
 
-    memmove((void *)0xa0000, (void *)snapshot_buf, 64000);
+    memmove((void *)SCREEN_BASE, (void *)snapshot_buf, SCREEN_SIZE);
     free((void *)snapshot_buf);
     free((void *)panel_buf);
     fd2_clear_keyboard_buffer();
@@ -586,8 +586,8 @@ int fd2_inventory_selection_modal_dispatch(uint32 char_idx, uint32 gate_flag)
             (int)data_fd2_ui_slide_bg_snapshot_buf_ptr);
     }
 
-    memmove((void *)0xa0000,
-            (void *)data_fd2_ui_slide_bg_snapshot_buf_ptr, 64000);
+    memmove((void *)SCREEN_BASE,
+            (void *)data_fd2_ui_slide_bg_snapshot_buf_ptr, SCREEN_SIZE);
     free((void *)data_fd2_ui_slide_anim_accumulator_buf_ptr);
     free((void *)data_fd2_ui_slide_bg_snapshot_buf_ptr);
     free((void *)data_fd2_ui_slide_composed_target_buf_ptr);
@@ -864,7 +864,7 @@ int fd2_inventory_grid_input_step(uint32 char_idx, uint32 gate_flag)
 
     active_count = 0;
     fd2_render_inventory_item_grid(char_idx, (int)data_fd2_ui_menu_cursor_idx,
-                                   0xa0000);
+                                   SCREEN_BASE);
 
     rc = data_fd2_battle_runtime_char_array_ptr;
     for (slot_iter = 0; (int)slot_iter < 8; slot_iter++) {
@@ -994,13 +994,13 @@ void fd2_equip_unequip_inventory_menu(uint32 char_idx)
             fd2_equip_item_in_slot(char_idx, data_fd2_ui_menu_cursor_idx);
             fd2_recalculate_combat_stats(char_idx);
             memmove((void *)data_fd2_large_game_state_buffer_ptr,
-                    (void *)0xa0000, 64000);
+                    (void *)SCREEN_BASE, SCREEN_SIZE);
             fd2_render_status_screen_static_layout(char_idx,
                 data_fd2_large_game_state_buffer_ptr);
             fd2_render_inventory_item_grid(char_idx, -1,
                 data_fd2_large_game_state_buffer_ptr);
-            memmove((void *)0xa0000,
-                    (void *)data_fd2_large_game_state_buffer_ptr, 64000);
+            memmove((void *)SCREEN_BASE,
+                    (void *)data_fd2_large_game_state_buffer_ptr, SCREEN_SIZE);
         }
     }
 
@@ -1012,8 +1012,8 @@ void fd2_equip_unequip_inventory_menu(uint32 char_idx)
             (int)data_fd2_ui_slide_bg_snapshot_buf_ptr);
     }
 
-    memmove((void *)0xa0000,
-            (void *)data_fd2_ui_slide_bg_snapshot_buf_ptr, 64000);
+    memmove((void *)SCREEN_BASE,
+            (void *)data_fd2_ui_slide_bg_snapshot_buf_ptr, SCREEN_SIZE);
     free((void *)data_fd2_ui_slide_anim_accumulator_buf_ptr);
     free((void *)data_fd2_ui_slide_bg_snapshot_buf_ptr);
     free((void *)data_fd2_ui_slide_composed_target_buf_ptr);

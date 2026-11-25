@@ -497,13 +497,13 @@ int fd2_save_slot_selector_ui(uint32 sav_decrypted_buf, uint32 manual_mode)
     int    result;
 
     result = 0;
-    data_fd2_ui_slide_anim_accumulator_buf_ptr = (uint32)malloc(64000);
-    data_fd2_ui_slide_bg_snapshot_buf_ptr = (uint32)malloc(64000);
-    data_fd2_ui_slide_composed_target_buf_ptr = (uint32)malloc(64000);
+    data_fd2_ui_slide_anim_accumulator_buf_ptr = (uint32)malloc(SCREEN_SIZE);
+    data_fd2_ui_slide_bg_snapshot_buf_ptr = (uint32)malloc(SCREEN_SIZE);
+    data_fd2_ui_slide_composed_target_buf_ptr = (uint32)malloc(SCREEN_SIZE);
     memmove((void *)data_fd2_ui_slide_bg_snapshot_buf_ptr,
-            (void *)0xa0000, 64000);
+            (void *)SCREEN_BASE, SCREEN_SIZE);
     memmove((void *)data_fd2_ui_slide_composed_target_buf_ptr,
-            (void *)data_fd2_ui_slide_bg_snapshot_buf_ptr, 64000);
+            (void *)data_fd2_ui_slide_bg_snapshot_buf_ptr, SCREEN_SIZE);
     fd2_dialog_sprite_blit_normal(
         data_fd2_ui_slide_composed_target_buf_ptr + 0x8c05,
         data_fd2_ui_menu_screen_sprite_atlas_buf_ptr +
@@ -543,13 +543,13 @@ int fd2_save_slot_selector_ui(uint32 sav_decrypted_buf, uint32 manual_mode)
             fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr,
                                      COMMON_SFX_SELECT, 1);
             data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx + 1;
-            fd2_render_save_slot_grid(data_fd2_ui_menu_cursor_idx, 0xa0000,
+            fd2_render_save_slot_grid(data_fd2_ui_menu_cursor_idx, SCREEN_BASE,
                                       (uint8 *)sav_decrypted_buf);
         } else if (scancode == 0x48 && data_fd2_ui_menu_cursor_idx != 0) {
             fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr,
                                      COMMON_SFX_SELECT, 1);
             data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx - 1;
-            fd2_render_save_slot_grid(data_fd2_ui_menu_cursor_idx, 0xa0000,
+            fd2_render_save_slot_grid(data_fd2_ui_menu_cursor_idx, SCREEN_BASE,
                                       (uint8 *)sav_decrypted_buf);
         } else if (scancode == 0x1c || scancode == 0x39) {
             result = 1;

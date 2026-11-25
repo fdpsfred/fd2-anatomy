@@ -176,7 +176,7 @@ void fd2_load_chapter_background_layers(void)
     data_fd2_graphics_static_bg_buffer_ptr = fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdother_dat,
         data_fd2_graphics_static_bg_buffer_ptr, fdother_idx);
-    data_fd2_graphics_animated_bg_buffer_ptr = (uint32)malloc(64000);
+    data_fd2_graphics_animated_bg_buffer_ptr = (uint32)malloc(SCREEN_SIZE);
 }
 
 /* ----------------------------------------------------------------
@@ -511,14 +511,14 @@ void fd2_dialog_open_speaker_portrait(uint32 portrait_id)
     uint32 frame_iter;
     uint32 y_offset;
 
-    data_fd2_ui_slide_anim_accumulator_buf_ptr = (uint32)malloc(64000);
-    data_fd2_ui_slide_bg_snapshot_buf_ptr = (uint32)malloc(64000);
-    data_fd2_ui_slide_composed_target_buf_ptr = (uint32)malloc(64000);
+    data_fd2_ui_slide_anim_accumulator_buf_ptr = (uint32)malloc(SCREEN_SIZE);
+    data_fd2_ui_slide_bg_snapshot_buf_ptr = (uint32)malloc(SCREEN_SIZE);
+    data_fd2_ui_slide_composed_target_buf_ptr = (uint32)malloc(SCREEN_SIZE);
 
     memmove((void *)data_fd2_ui_slide_bg_snapshot_buf_ptr,
-            (void *)0xa0000, 64000);
+            (void *)SCREEN_BASE, SCREEN_SIZE);
     memmove((void *)data_fd2_ui_slide_composed_target_buf_ptr,
-            (void *)data_fd2_ui_slide_bg_snapshot_buf_ptr, 64000);
+            (void *)data_fd2_ui_slide_bg_snapshot_buf_ptr, SCREEN_SIZE);
 
     fd2_assemble_dialog_frame_layered(
         data_fd2_ui_slide_composed_target_buf_ptr, SCREEN_PITCH, 5, 0x70, 0x13, 5);
@@ -587,7 +587,7 @@ void fd2_load_and_fade_in_cinematic_image(uint32 anim_idx, uint32 per_frame_dela
                                           uint32 palette_idx)
 {
     if (palette_idx != 0xffffffff) {
-        memset((void *)0xa0000, 0, 64000);
+        memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
         data_fd2_vga_palette_data_ptr = fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat,
             data_fd2_vga_palette_data_ptr, palette_idx);

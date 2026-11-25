@@ -186,12 +186,12 @@ int fd2_execute_ai_physical_attack(uint32 caster_idx,
         desc = fd2_animate_combat_speech_bubbles(
             caster_idx, target_idx);
         fd2_render_combatant_hp_bar_proportional(
-            0xa0000, SCREEN_PITCH, target_idx, desc);
+            SCREEN_BASE, SCREEN_PITCH, target_idx, desc);
 
         if (fd2_check_can_counter_attack(
                 caster_idx, target_idx) == 1)
             fd2_render_combatant_hp_bar_proportional(
-                0xa0000, SCREEN_PITCH, caster_idx, desc + 8);
+                SCREEN_BASE, SCREEN_PITCH, caster_idx, desc + 8);
 
         fd2_clear_all_chars_facing();
         first_hit = fd2_animate_combat_hit_with_hp_drain(
