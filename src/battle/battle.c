@@ -669,7 +669,7 @@ void fd2_recalculate_combat_stats(uint32 char_idx)
     dp_total = (int)rc[char_idx].base_dp;
     dx_total = (int)rc[char_idx].base_dx;
     if (rc[char_idx].status_turns[STATUS_DX_UP] != 0) {
-        dx_total = dx_total + 0xf;
+        dx_total = dx_total + STATUS_DX_UP_BONUS;
     }
     stat4_total = dx_total;
     for (slot_iter = 0; (int)slot_iter < 8; slot_iter = slot_iter + 1) {

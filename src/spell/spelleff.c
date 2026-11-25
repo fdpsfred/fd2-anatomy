@@ -907,10 +907,10 @@ void fd2_cast_speed_boost_spell(uint32 caster_unit_id, uint32 num_targets,
         if (target_rc->status_turns[STATUS_DX_UP] == 0) {
             target_rc->status_turns[STATUS_DX_UP] =
                 (uint8)((int)fd2_advance_rng_state() % 4 + 2);
-            target_rc->hit = (uint16)(target_rc->hit + 0xf);
+            target_rc->hit = (uint16)(target_rc->hit + STATUS_DX_UP_BONUS);
             target_rc->evade =
-                (uint16)(target_rc->evade + 0xf);
-            fd2_show_damage_number(0xf, 0x69, (uint32)target_id);
+                (uint16)(target_rc->evade + STATUS_DX_UP_BONUS);
+            fd2_show_damage_number(STATUS_DX_UP_BONUS, 0x69, (uint32)target_id);
             data_fd2_battle_pending_xp_credit =
                 data_fd2_battle_pending_xp_credit + level_mod * 2;
         } else {

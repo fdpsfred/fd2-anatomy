@@ -80,6 +80,11 @@ enum status_slot {
     STATUS_SLOT_COUNT = 6
 };
 
+/* Status effect values. */
+enum status_effect_rule {
+    STATUS_DX_UP_BONUS = 0xF /* 15: added to both hit and evade while status_turns[STATUS_DX_UP] is not 0 */
+};
+
 /* drop_record.kind: what a unit leaves behind when it dies */
 enum drop_kind {
     DROP_ITEM   = 0,     /* param = item_id */
