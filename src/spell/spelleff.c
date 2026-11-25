@@ -377,7 +377,7 @@ void fd2_cast_status_cure_spell(uint32 caster, uint32 spell_id,
         target_rc = &data_fd2_battle_runtime_char_array_ptr[
                         (uint32)target_id];
         level_mod = (uint32)target_rc->level;
-        if (target_rc->job_id > 8 && target_rc->job_id < 0x19) {
+        if (target_rc->job_id > (int)JOB_BASIC_LAST && target_rc->job_id < (int)JOB_ADVANCED_END) {
             level_mod = level_mod + ADVANCED_JOB_LEVEL_BONUS;
         }
         status_byte = (uint8 *)target_rc + sprite_id;
@@ -414,7 +414,7 @@ void fd2_cast_spell_17_teleport(uint32 caster, uint32 target_count,
 
     target_rc = &data_fd2_battle_runtime_char_array_ptr[target_id];
     base_dmg = (uint32)target_rc->level;
-    if (target_rc->job_id > 8 && target_rc->job_id < 0x19) {
+    if (target_rc->job_id > (int)JOB_BASIC_LAST && target_rc->job_id < (int)JOB_ADVANCED_END) {
         base_dmg = base_dmg + ADVANCED_JOB_LEVEL_BONUS;
     }
     data_fd2_battle_pending_xp_credit =
@@ -711,7 +711,7 @@ void fd2_cast_ap_boost_spell(int caster_unit_id, int num_targets,
         target_rc = &data_fd2_battle_runtime_char_array_ptr[
                         (uint32)target_id];
         level_mod = (uint32)target_rc->level;
-        if (target_rc->job_id > 8 && target_rc->job_id < 0x19) {
+        if (target_rc->job_id > (int)JOB_BASIC_LAST && target_rc->job_id < (int)JOB_ADVANCED_END) {
             level_mod = level_mod + ADVANCED_JOB_LEVEL_BONUS;
         }
         if (target_rc->status_turns[STATUS_AP_UP] == 0) {
@@ -806,7 +806,7 @@ void fd2_cast_dp_boost_spell(int caster_unit_id, int num_targets,
         target_rc = &data_fd2_battle_runtime_char_array_ptr[
                         (uint32)target_id];
         level_mod = (uint32)target_rc->level;
-        if (target_rc->job_id > 8 && target_rc->job_id < 0x19) {
+        if (target_rc->job_id > (int)JOB_BASIC_LAST && target_rc->job_id < (int)JOB_ADVANCED_END) {
             level_mod = level_mod + ADVANCED_JOB_LEVEL_BONUS;
         }
         if (target_rc->status_turns[STATUS_DP_UP] == 0) {
@@ -901,7 +901,7 @@ void fd2_cast_speed_boost_spell(uint32 caster_unit_id, uint32 num_targets,
         target_rc = &data_fd2_battle_runtime_char_array_ptr[
                         (uint32)target_id];
         level_mod = (uint32)target_rc->level;
-        if (target_rc->job_id > 8 && target_rc->job_id < 0x19) {
+        if (target_rc->job_id > (int)JOB_BASIC_LAST && target_rc->job_id < (int)JOB_ADVANCED_END) {
             level_mod = level_mod + ADVANCED_JOB_LEVEL_BONUS;
         }
         if (target_rc->status_turns[STATUS_DX_UP] == 0) {
@@ -981,7 +981,7 @@ void fd2_execute_reactivate_spell_id_25(int caster_unit_id,
         } else {
             target_rc->flags = (uint8)(target_rc->flags & ~CHARFLAG_ACTED);
             status_value = (uint32)target_rc->level;
-            if (target_rc->job_id > 8 && target_rc->job_id < 0x19) {
+            if (target_rc->job_id > (int)JOB_BASIC_LAST && target_rc->job_id < (int)JOB_ADVANCED_END) {
                 status_value = status_value + ADVANCED_JOB_LEVEL_BONUS;
             }
             data_fd2_battle_pending_xp_credit =
@@ -1100,7 +1100,7 @@ void fd2_cast_status_inflict_spell(uint32 caster_unit_id, uint32 spell_id,
         target_rc = &data_fd2_battle_runtime_char_array_ptr[
                         (uint32)target_id];
         if (((uint8 *)target_rc)[status_byte_offset] == 0 &&
-            target_rc->job_id != 0x19 && target_rc->job_id != 0x1a &&
+            target_rc->job_id != JOB_MECH && target_rc->job_id != JOB_UNKNOWN &&
             (int)fd2_advance_rng_state() % 100 < 0x32) {
             damage = fd2_apply_damage_and_award_xp((uint32)target_id, 10);
             fd2_show_damage_number((uint32)damage, 0x5e, (uint32)target_id);

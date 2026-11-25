@@ -194,7 +194,7 @@ enum table_record_dim {
  * .object3 table @ 0x615FE, 36 entries, indexed by (promoted form_id - 0x20).
  * ======================================================================== */
 typedef struct {
-    uint8  job_id;              /* +0  job after the promotion */
+    uint8  job_id;              /* +0  job after the promotion */ /* enum job_id */
     uint8  mv_bonus;            /* +1  movement added by the promotion (0 = none) */
 } class_promotion_data_entry;
 

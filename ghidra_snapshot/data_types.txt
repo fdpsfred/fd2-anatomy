@@ -363,6 +363,38 @@ struct /fd2/common/inventory_slot | size=0x2 | align=0x1 | packing=disabled
 enum /fd2/common/inventory_slot_flag | size=0x1
     SLOT_EMPTY = 0x80
     SLOT_EQUIPPED = 0x40
+enum /fd2/common/job_id | size=0x1
+    JOB_ARCHER = 0x4
+    JOB_ARCHMAGE = 0xd
+    JOB_CLERIC = 0x6
+    JOB_DRAGON = 0x0
+    JOB_DRAGON_KNIGHT = 0x13
+    JOB_DRAGON_SWORDSMAN = 0xf
+    JOB_FIGHTER = 0x8
+    JOB_GLADIATOR = 0x10
+    JOB_HERO = 0x11
+    JOB_HOLY_KNIGHT = 0xb
+    JOB_HOLY_WARRIOR = 0xa
+    JOB_KNIGHT = 0x3
+    JOB_MAGE = 0x5
+    JOB_MAGIC_WARRIOR = 0x12
+    JOB_MECH = 0x19
+    JOB_NINJA = 0x17
+    JOB_PRIEST = 0xe
+    JOB_SAINT = 0x16
+    JOB_SHARPSHOOTER = 0x14
+    JOB_SNIPER = 0xc
+    JOB_SUMMONER = 0x15
+    JOB_SWORDSMAN = 0x1
+    JOB_SWORD_MASTER = 0x9
+    JOB_THIEF = 0x7
+    JOB_UNKNOWN = 0x1a
+    JOB_WARRIOR = 0x2
+    JOB_WAR_SAINT = 0x18
+enum /fd2/common/job_id_range | size=0x1
+    JOB_ADVANCED_END = 0x19
+    JOB_BASIC_LAST = 0x8
+    JOB_COUNT = 0x1b
 enum /fd2/common/level_limit | size=0x1
     LEVEL_MAX = 0x28
     LEVEL_MAX_GAIA_WARD = 0x63
@@ -386,7 +418,7 @@ struct /fd2/common/runtime_char | size=0x50 | align=0x1 | packing=disabled
     +0x00a | 0x10   | /fd2/common/inventory_slot[8] | inventory
     +0x01a | 0x5    | /uchar[5] | spells_known_bitmap
     +0x01f | 0x1    | /uchar | race_id
-    +0x020 | 0x1    | /uchar | job_id
+    +0x020 | 0x1    | /fd2/common/job_id | job_id
     +0x021 | 0x1    | /uchar | level
     +0x022 | 0x6    | /uchar[6] | status_turns | indexed by enum status_slot
     +0x028 | 0x9    | /uchar[9] | reserved_28 | only copied with the whole record
@@ -488,7 +520,7 @@ struct /fd2/table/chapter_intro_metadata_entry | size=0x1f | align=0x1 | packing
     +0x00f | 0x8    | /byte[8] | item_shop_items
     +0x017 | 0x8    | /byte[8] | mystery_shop_items
 struct /fd2/table/class_promotion_data_entry | size=0x2 | align=0x1 | packing=disabled
-    +0x000 | 0x1    | /uchar | job_id
+    +0x000 | 0x1    | /fd2/common/job_id | job_id
     +0x001 | 0x1    | /uchar | mv_bonus
 struct /fd2/table/job_allowed_items_entry | size=0x7 | align=0x1 | packing=disabled
     +0x000 | 0x6    | /uchar[6] | item_types

@@ -85,7 +85,7 @@ int fd2_apply_hp_heal_and_award_xp(uint32 target_idx, uint32 base_heal)
     hp_gained = hp_after - (uint32)rc[target_idx].hp_current;
     rc[target_idx].hp_current = (uint16)hp_after;
     level_mod = (uint32)rc[target_idx].level;
-    if ((8 < rc[target_idx].job_id) && (rc[target_idx].job_id < 0x19)) {
+    if (((int)JOB_BASIC_LAST < rc[target_idx].job_id) && (rc[target_idx].job_id < (int)JOB_ADVANCED_END)) {
         level_mod = level_mod + ADVANCED_JOB_LEVEL_BONUS;
     }
     if (rc[target_idx].form_id < (int)UNIT_ALLY_END) {
@@ -242,7 +242,7 @@ int fd2_check_char_status_immunity(uint32 char_idx)
     runtime_char *rc;
     rc = &data_fd2_battle_runtime_char_array_ptr[char_idx];
     if (rc->form_id != CHAR_DAKSE
-        && (rc->job_id == 0x13
+        && (rc->job_id == JOB_DRAGON_KNIGHT
             || rc->race_id == 4
             || rc->race_id == 5)) {
         return 1;

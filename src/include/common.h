@@ -234,6 +234,47 @@ enum char_id_range {
     UNIT_ALLY_END = 0x4B    /* healing a target whose form_id is below this awards EXP */
 };
 
+/* Job ids: the values of runtime_char.job_id and class_promotion_data_entry.job_id,
+ * also the row index of the per-job tables. */
+enum job_id {
+    JOB_DRAGON           = 0x00, /* 龍 */
+    JOB_SWORDSMAN        = 0x01, /* 劍士 */
+    JOB_WARRIOR          = 0x02, /* 戰士 */
+    JOB_KNIGHT           = 0x03, /* 騎士 */
+    JOB_ARCHER           = 0x04, /* 弓兵 */
+    JOB_MAGE             = 0x05, /* 法師 */
+    JOB_CLERIC           = 0x06, /* 僧侶 */
+    JOB_THIEF            = 0x07, /* 盜賊 */
+    JOB_FIGHTER          = 0x08, /* 武者 */
+    JOB_SWORD_MASTER     = 0x09, /* 劍聖 */
+    JOB_HOLY_WARRIOR     = 0x0A, /* 聖戰士 */
+    JOB_HOLY_KNIGHT      = 0x0B, /* 聖騎士 */
+    JOB_SNIPER           = 0x0C, /* 狙擊手 */
+    JOB_ARCHMAGE         = 0x0D, /* 大法師 */
+    JOB_PRIEST           = 0x0E, /* 祭師 */
+    JOB_DRAGON_SWORDSMAN = 0x0F, /* 龍劍士 */
+    JOB_GLADIATOR        = 0x10, /* 鬥士 */
+    JOB_HERO             = 0x11, /* 英雄 */
+    JOB_MAGIC_WARRIOR    = 0x12, /* 魔戰士 */
+    JOB_DRAGON_KNIGHT    = 0x13, /* 龍騎士 */
+    JOB_SHARPSHOOTER     = 0x14, /* 神射手 */
+    JOB_SUMMONER         = 0x15, /* 召喚師 */
+    JOB_SAINT            = 0x16, /* 聖者 */
+    JOB_NINJA            = 0x17, /* 忍者 */
+    JOB_WAR_SAINT        = 0x18, /* 武聖 */
+    JOB_MECH             = 0x19, /* 機兵 */
+    JOB_UNKNOWN          = 0x1A  /* ？？？ */
+};
+
+/* Boundaries inside the job_id number space. Jobs 0x09-0x18 are the advanced
+ * jobs (the ones a promotion leads to); their level counts 30 higher in the
+ * EXP rules. */
+enum job_id_range {
+    JOB_BASIC_LAST   = 0x08,  /* last basic job; job_id above it starts the advanced jobs */
+    JOB_ADVANCED_END = 0x19,  /* one past the last advanced job */
+    JOB_COUNT        = 27     /* number of job ids (0x00-0x1A) */
+};
+
 #pragma pack(1)
 
 typedef struct {
@@ -268,7 +309,7 @@ typedef struct {
     inventory_slot inventory[INVENTORY_SLOT_COUNT];  /* +0x0A */
     uint8  spells_known_bitmap[SPELLS_KNOWN_BITMAP_SIZE];  /* +0x1A */
     uint8  race_id;             /* +0x1F */
-    uint8  job_id;              /* +0x20 */
+    uint8  job_id;              /* +0x20 */ /* enum job_id */
     uint8  level;               /* +0x21 */
     uint8  status_turns[STATUS_SLOT_COUNT];  /* +0x22  indexed by enum status_slot */
     uint8  reserved_28[9];      /* +0x28  only copied with the whole record */
@@ -330,10 +371,6 @@ ASSERT_OFFSET(runtime_char, evade,               0x4E);
 ASSERT_SIZE(runtime_char, RUNTIME_CHAR_SIZE);
 
 #pragma pack()
-
-/* Job / class count */
-#define JOB_COUNT               27
-#define JOB_ID_MAX              0x1A
 
 /* Levels that fd2_process_xp_and_level_up_for_char compares runtime_char.level
  * with. */
