@@ -520,7 +520,7 @@ void fd2_play_game_ending_cinematic(void)
     off_down = 0x122;
     off_up   = 0x50;
 
-    workspace  = (uint8 *)malloc(0x1F400);
+    workspace  = (uint8 *)malloc(COMPOSITE_AREA_SIZE);
     vga_backup = malloc(SCREEN_SIZE);
     memset(vga_backup, 0, SCREEN_SIZE);
 
@@ -590,12 +590,12 @@ void fd2_play_game_ending_cinematic(void)
 
     /* 0x28-iteration horizontal-scroll duel intro */
     for (i = 0; i < 0x28; i++) {
-        fd2_blit_rectangle((uint32)workspace + 0xA0, 0x280, (uint32)vga_backup,
+        fd2_blit_rectangle((uint32)workspace + 0xA0, COMPOSITE_AREA_PITCH, (uint32)vga_backup,
                            SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
         fd2_blit_indexed_sprite((uint32)sheet, i % 4 + 1,
-                                off_down + (int)workspace, 0x280, -1);
+                                off_down + (int)workspace, COMPOSITE_AREA_PITCH, -1);
         fd2_blit_indexed_sprite((uint32)sheet, i % 4 + 5,
-                                off_up + (int)workspace, 0x280, -1);
+                                off_up + (int)workspace, COMPOSITE_AREA_PITCH, -1);
         off_up = off_up + 2;
         if (i < 0x19) {
             off_down = off_down - 4;
@@ -604,7 +604,7 @@ void fd2_play_game_ending_cinematic(void)
         }
         fd2_delay_ms(0x14);
         fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)workspace + 0xA0,
-                           0x280, SCREEN_WIDTH, SCREEN_HEIGHT);
+                           COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
     }
 
     memmove(workspace, vga_backup, SCREEN_SIZE);
@@ -805,7 +805,7 @@ void fd2_play_final_chapter_30_ending(void)
     }
     free(workspace);
 
-    workspace = malloc(0x1F400);
+    workspace = malloc(COMPOSITE_AREA_SIZE);
     bg_buf  = malloc(SCREEN_SIZE);
     scratch = malloc(SCREEN_SIZE);
 

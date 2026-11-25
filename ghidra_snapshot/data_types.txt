@@ -314,6 +314,9 @@ enum /fd2/gfx/battle_view_geometry | size=0x4
     WORK_AREA_PITCH = 0x1c8
     WORK_AREA_SIZE = 0x25680
     WORK_AREA_VIEW_OFFSET = 0x8088
+enum /fd2/gfx/composite_area_geometry | size=0x4
+    COMPOSITE_AREA_PITCH = 0x280
+    COMPOSITE_AREA_SIZE = 0x1f400
 struct /fd2/gfx/glyph_blit_state | size=0x11 | align=0x1 | packing=disabled
     +0x000 | 0x2    | /ushort | pitch
     +0x002 | 0x1    | /byte | fill_color

@@ -49,6 +49,17 @@ enum battle_view_geometry {
     WORK_AREA_VIEW_OFFSET     = 3 * TILE_SIZE * WORK_AREA_PITCH + 3 * TILE_SIZE /* 0x8088: top left pixel of the view in the work area */
 };
 
+/* Cinematic composite area. The battle, spell, promotion and ending
+ * cinematics compose their frames in an off-screen buffer whose rows are
+ * COMPOSITE_AREA_PITCH bytes apart: two 320-wide screens side by side, the
+ * right one starting SCREEN_WIDTH bytes into each row. Copying a 320x200
+ * window out of it at a moving start column slides one screen into the
+ * other. COMPOSITE_AREA_SIZE is the byte count of the 640x200 buffer. */
+enum composite_area_geometry {
+    COMPOSITE_AREA_PITCH = 2 * SCREEN_WIDTH,                    /* 0x280 = 640 bytes: row stride of the composite area */
+    COMPOSITE_AREA_SIZE  = COMPOSITE_AREA_PITCH * SCREEN_HEIGHT /* 0x1F400 = 128000 bytes (200 rows) */
+};
+
 /* VGA DAC palette: 256 entries, each with 6-bit R, G and B components. */
 enum vga_dac {
     VGA_DAC_ENTRY_COUNT   = 0x100, /* palette entries (indices 0..0xFF) */
