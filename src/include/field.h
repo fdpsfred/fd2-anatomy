@@ -5,6 +5,11 @@
 
 /* Types, constants, globals and prototypes of the src/field/ subsystem. */
 
+/* Conditions fd2_chapter_16_end checks before 蜜蒂 joins the party. */
+enum ch16_mitti_recruit_rule {
+    CH16_MITTI_RECRUIT_MIN_HP_MAX = 0x140 /* 320: runtime_char.hp_max of the first unit of the runtime char array must be at least this */
+};
+
 /* ---- globals ---- */
 extern uint32 data_fd2_chapter_current_chapter_id;                      /* 0x53C03 */
 extern uint32 data_fd2_chapter_event_or_battle_end_code;                /* 0x53ECC */

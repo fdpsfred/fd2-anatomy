@@ -912,7 +912,7 @@ void fd2_chapter_16_end(void)
     fd2_save_runtime_char_to_template();
 
     if ((int32)data_fd2_battle_turn_counter < 0x13 && dead_exceeds_4 != 1 &&
-        data_fd2_battle_runtime_char_array_ptr->hp_max >= 0x140) {
+        data_fd2_battle_runtime_char_array_ptr->hp_max >= (int)CH16_MITTI_RECRUIT_MIN_HP_MAX) {
         fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 4, SCREEN_BASE, SCREEN_PITCH, 0xcd,
                                  0x4c, 0x4a, 0x13, 1);
         fd2_init_runtime_char_from_base_growth(0x12);
