@@ -1233,7 +1233,7 @@ void fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger(uint32 stepping_cha
 {
     if ((data_fd2_battle_runtime_char_array_ptr[stepping_char_id].team != TEAM_ENEMY) &&
         (*(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x11) == 0)) {
-        if (data_fd2_battle_runtime_char_array_ptr[stepping_char_id].char_id != 9) {
+        if (data_fd2_battle_runtime_char_array_ptr[stepping_char_id].char_id != CHAR_YUNI) {
             fd2_dialog_open_speaker_portrait(
                 (uint32)data_fd2_battle_runtime_char_array_ptr[stepping_char_id].form_id);
             fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 0, 0xA951F, SCREEN_PITCH,

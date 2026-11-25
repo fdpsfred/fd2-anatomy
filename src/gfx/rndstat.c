@@ -844,7 +844,7 @@ void fd2_render_terrain_info_hud_panel(uint32 buf, uint32 stride)
         return;
     }
     rc = &data_fd2_battle_runtime_char_array_ptr[char_idx];
-    if (rc->form_id == 0x79) {
+    if (rc->form_id == UNIT_SWAMP_MONSTER) {
         return;
     }
     if (rc->race_id == 10 && rc->team == TEAM_NPC) {

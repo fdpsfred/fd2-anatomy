@@ -222,7 +222,7 @@ int fd2_game_main_loop(void)
         }
 
         data_fd2_battle_pending_xp_credit = 0;
-        if ((data_fd2_battle_runtime_char_array_ptr[sel].form_id != 0x79)
+        if ((data_fd2_battle_runtime_char_array_ptr[sel].form_id != UNIT_SWAMP_MONSTER)
             && (data_fd2_battle_runtime_char_array_ptr[sel].race_id
                     != 10)) {
             if ((data_fd2_battle_runtime_char_array_ptr[sel].team == TEAM_PLAYER)
@@ -270,7 +270,7 @@ int fd2_game_main_loop(void)
     if ((scancode == 0x3c) || (scancode == 0x47)) {
         sel = (uint32)fd2_find_char_at_cursor_pos();
         if ((sel != 0xffffffff)
-            && (data_fd2_battle_runtime_char_array_ptr[sel].form_id != 0x79)
+            && (data_fd2_battle_runtime_char_array_ptr[sel].form_id != UNIT_SWAMP_MONSTER)
             && (data_fd2_battle_runtime_char_array_ptr[sel].race_id
                     != 10)) {
             fd2_open_char_status_screen(sel);
@@ -358,7 +358,7 @@ int fd2_player_action_menu_loop(uint32 char_idx)
     if (fd2_check_char_status_immunity(char_idx) != 0) {
         movement_class = 0x13;
     }
-    else if (pchar->form_id == 0x1c) {
+    else if (pchar->form_id == CHAR_DAKSE) {
         movement_class = 0x10;
     }
     move_cost_table = fd2_get_movement_cost_table_for_job(movement_class);
@@ -416,8 +416,8 @@ int fd2_player_action_menu_loop(uint32 char_idx)
         fd2_walk_path_animation_loop(char_idx, (uint32)alloc_buf,
             path_step_count);
         fd2_clear_all_chars_facing();
-        if ((pchar->form_id != 0x12) && (pchar->form_id != 0x13)
-            && (pchar->form_id != 0x22)) {
+        if ((pchar->form_id != CHAR_MITTI) && (pchar->form_id != CHAR_RODMAN)
+            && (pchar->form_id != CHAR_TINO_SWORD_MASTER)) {
             menu_state[1] = 1;
         }
         do {

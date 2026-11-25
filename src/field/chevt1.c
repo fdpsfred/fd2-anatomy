@@ -591,7 +591,7 @@ void fd2_chapter_event_handler_0d__ch15_dialog_with_state(uint32 event_arg)
                              0xCD, 0x4C, 0x4A, 0x13, 1);
 
     for (i = 0x40; i < 0x4A; i++) {
-        data_fd2_battle_runtime_char_array_ptr[i].ai_param1 = 0;
+        data_fd2_battle_runtime_char_array_ptr[i].ai_param1 = CHAR_SOL;
     }
     fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x40, 0x49, AI_CLASS_ATTACK_CHASE_CHAR);
     fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x23, 0x31, AI_CLASS_ATTACK_SEEK_ADVANCE);
@@ -1320,8 +1320,8 @@ void fd2_chapter_event_handler_1e__ch9_laiting_defeat(uint32 event_arg)
     p = data_fd2_battle_runtime_char_array_ptr;
     p[0xB].flags = 0;
     p[0xB].team = TEAM_NPC;
-    p[0xB].form_id = 6;
-    p[0xB].char_id = 6;
+    p[0xB].form_id = CHAR_LAITEN;
+    p[0xB].char_id = CHAR_LAITEN;
     p[0xB].drop.kind = DROP_NONE;
     p[0xB].ai_class = AI_FLAG_HEAL_ITEM_PRIORITY | AI_CLASS_ATTACK_SEEK_ADVANCE;
     p[0xB].hp_current = 1;

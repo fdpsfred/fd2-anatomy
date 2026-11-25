@@ -525,7 +525,7 @@ void fd2_open_tactical_overview_zoom(void)
             half_h = (int)(data_fd2_battle_map_height_tiles * zoom_level) / 2;
             for (i = 0; i < (int)data_fd2_battle_party_member_count; i++) {
                 rt = &data_fd2_battle_runtime_char_array_ptr[i];
-                if ((rt->flags & CHARFLAG_DEAD) == 0 && rt->form_id != 0x79 &&
+                if ((rt->flags & CHARFLAG_DEAD) == 0 && rt->form_id != UNIT_SWAMP_MONSTER &&
                     rt->race_id != 0x0a) {
                     fd2_fill_screen_rect_with_byte(
                         (rt->pos_x * zoom_level + 0xa0) - half_w,

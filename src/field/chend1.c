@@ -746,7 +746,7 @@ void fd2_chapter_17_end(void)
 
     fd2_save_runtime_char_to_template();
 
-    if (fd2_check_party_has_char_id(0x12) == 0) {
+    if (fd2_check_party_has_char_id(CHAR_MITTI) == 0) {
         fd2_setup_chars_and_camera_for_intro(
             (uint32)scene_block_x, (uint32)scene_block_y, 0, 0, 0xf, 0x34, 0x17,
             0x17, 2, 0x11, 0x11);

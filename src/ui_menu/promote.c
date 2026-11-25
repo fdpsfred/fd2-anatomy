@@ -459,7 +459,7 @@ uint8 fd2_build_promotion_candidates_with_targets(uint8 *out_chars,
          char_idx++) {
         portrait_id = rt_chars[char_idx].form_id;
         if (rt_chars[char_idx].level >= 0x14 &&
-            (uint32)portrait_id < 0x12 && portrait_id != 7) {
+            (uint32)portrait_id < 0x12 && portrait_id != CHAR_LANCELOT) {
             out_chars[count] = (uint8)char_idx;
             out_targets[count] = portrait_id + 0x20;
             if (fd2_find_inventory_slot_with_item(char_idx,
@@ -467,7 +467,7 @@ uint8 fd2_build_promotion_candidates_with_targets(uint8 *out_chars,
                             [portrait_id]) != 0xffffffff) {
                 out_targets[count] = portrait_id + 0x32;
             }
-            if (portrait_id == 9) {
+            if (portrait_id == CHAR_YUNI) {
                 if (fd2_find_inventory_slot_with_item(char_idx, 0x5a) != -1) {
                     out_targets[count] = 0x34;
                 }
@@ -905,7 +905,7 @@ int fd2_run_recruitment_or_branch_screen(void)
         }
         else if (data_fd2_chapter_current_chapter_id == 0x15 ||
                  data_fd2_chapter_current_chapter_id == 0x16) {
-            required_id = 0x18;
+            required_id = CHAR_SYLPHA;
             found = fd2_require_char_id_in_active_party((uint32)max_chars,
                 required_id);
             result_flag = found;
@@ -939,7 +939,7 @@ int fd2_run_recruitment_or_branch_screen(void)
     }
     else if (data_fd2_chapter_current_chapter_id == 0x15 ||
              data_fd2_chapter_current_chapter_id == 0x16) {
-        required_id = 0x18;
+        required_id = CHAR_SYLPHA;
     }
     else {
         if (data_fd2_chapter_current_chapter_id != 0x19) {

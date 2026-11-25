@@ -110,6 +110,125 @@ enum ai_class {
     AI_FLAG_HEAL_ITEM_PRIORITY   = 0x80   /* healing-item score x3 for this target */
 };
 
+/* Character ids: the number space shared by runtime_char.form_id and
+ * runtime_char.char_id. 0x00-0x1F are the characters, 0x20-0x43 their promoted
+ * forms (form_id only: basic form + 0x20, or + 0x32 with the class-change item),
+ * 0x44-0x87 the units built from enemy_data. */
+enum char_id {
+    CHAR_SOL                     = 0x00, /* 索爾 */
+    CHAR_HANNO                   = 0x01, /* 哈諾 */
+    CHAR_TINO                    = 0x02, /* 鐵諾 */
+    CHAR_HAWAT                   = 0x03, /* 哈瓦特 */
+    CHAR_ARES                    = 0x04, /* 亞雷斯 */
+    CHAR_LORNA                   = 0x05, /* 洛娜 */
+    CHAR_LAITEN                  = 0x06, /* 萊汀 */
+    CHAR_LANCELOT                = 0x07, /* 蘭斯洛特 */
+    CHAR_CELIA                   = 0x08, /* 希莉亞 */
+    CHAR_YUNI                    = 0x09, /* 悠妮 */
+    CHAR_MARIN                   = 0x0A, /* 瑪琳 */
+    CHAR_SOPHIA                  = 0x0B, /* 索菲亞 */
+    CHAR_KELLY                   = 0x0C, /* 凱麗 */
+    CHAR_BECKWITH                = 0x0D, /* 貝克威 */
+    CHAR_SHAN                    = 0x0E, /* 珊 */
+    CHAR_SECOBANLE               = 0x0F, /* 塞可邦勒 */
+    CHAR_KAILAS                  = 0x10, /* 凱拉斯 */
+    CHAR_MIASTOD                 = 0x11, /* 米亞斯多德 */
+    CHAR_MITTI                   = 0x12, /* 蜜蒂 */
+    CHAR_RODMAN                  = 0x13, /* 羅德曼 */
+    CHAR_SARA                    = 0x14, /* 莎拉 */
+    CHAR_JONAH                   = 0x15, /* 約拿 */
+    CHAR_KARIS                   = 0x16, /* 卡里斯 */
+    CHAR_ROLAND                  = 0x17, /* 羅蘭 */
+    CHAR_SYLPHA                  = 0x18, /* 希爾法 */
+    CHAR_SHEDO                   = 0x19, /* 謝多 */
+    CHAR_SAINT_KOLAS             = 0x1A, /* 聖寇拉斯 */
+    CHAR_BANAROSIA               = 0x1B, /* 巴拿羅西亞 */
+    CHAR_DAKSE                   = 0x1C, /* 達克塞 */
+    CHAR_AZIMEGI                 = 0x1D, /* 亞齊梅吉 */
+    CHAR_GAIA                    = 0x1E, /* 蓋亞 */
+    CHAR_WARD                    = 0x1F, /* 渥德 */
+    /* promoted forms 0x20-0x43: only the ones the code names by literal */
+    CHAR_TINO_SWORD_MASTER       = 0x22, /* 鐵諾 promoted to 劍聖 */
+    CHAR_YUNI_SUMMONER           = 0x34, /* 悠妮 promoted to 召喚師 */
+    CHAR_ARES_DRAGON_KNIGHT      = 0x36, /* 亞雷斯 promoted to 龍騎士 */
+    CHAR_LORNA_DRAGON_KNIGHT     = 0x37, /* 洛娜 promoted to 龍騎士 */
+    /* units 0x44-0x87 */
+    UNIT_SOLDIER_ALLY            = 0x44, /* 士兵 */
+    UNIT_CAVALRY_ALLY            = 0x45, /* 騎兵 */
+    UNIT_MERCENARY_ALLY          = 0x46, /* 傭兵 */
+    UNIT_LEOPARDFOLK_ALLY        = 0x47, /* 豹人 */
+    UNIT_ELF_ALLY                = 0x48, /* 精靈 */
+    UNIT_DRAGONKIN_ALLY          = 0x49, /* 龍人 */
+    UNIT_DEMON_UNUSED            = 0x4A, /* 惡魔 */
+    UNIT_UNUSED_4B               = 0x4B, /* blank name page */
+    UNIT_SOLDIER                 = 0x4C, /* 士兵 */
+    UNIT_ELITE_WARRIOR           = 0x4D, /* 精英戰士 */
+    UNIT_ARMORED_WARRIOR         = 0x4E, /* 鎧甲武士 */
+    UNIT_MERCENARY               = 0x4F, /* 傭兵 */
+    UNIT_DARK_WARRIOR            = 0x50, /* 黑暗戰士 */
+    UNIT_BERSERKER               = 0x51, /* 狂戰士 */
+    UNIT_CAVALRY                 = 0x52, /* 騎兵 */
+    UNIT_ASSAULT_CAVALRY         = 0x53, /* 突擊騎兵 */
+    UNIT_HELL_KNIGHT             = 0x54, /* 地獄騎士 */
+    UNIT_DARK_KNIGHT             = 0x55, /* 黑暗騎士 */
+    UNIT_DRAGON_KNIGHT           = 0x56, /* 龍騎士 */
+    UNIT_ARCHER                  = 0x57, /* 弓箭手 */
+    UNIT_DARK_ARCHER             = 0x58, /* 黑暗射手 */
+    UNIT_SNIPER                  = 0x59, /* 狙擊手 */
+    UNIT_MAGICIAN                = 0x5A, /* 魔法師 */
+    UNIT_DARK_MAGE               = 0x5B, /* 黑暗法師 */
+    UNIT_SORCERER                = 0x5C, /* 巫師 */
+    UNIT_CLERIC                  = 0x5D, /* 僧侶 */
+    UNIT_DARK_CLERIC             = 0x5E, /* 黑暗僧侶 */
+    UNIT_HIGH_PRIEST             = 0x5F, /* 大祭師 */
+    UNIT_THIEF                   = 0x60, /* 盜賊 */
+    UNIT_THIEF_BOSS              = 0x61, /* 盜賊頭目 */
+    UNIT_SHADOW_NINJA            = 0x62, /* 影之忍者 */
+    UNIT_DARK_ASSASSIN           = 0x63, /* 黑暗殺手 */
+    UNIT_MARTIAL_ARTIST          = 0x64, /* 武術家 */
+    UNIT_DARK_GLADIATOR          = 0x65, /* 黑暗鬥士 */
+    UNIT_ORC                     = 0x66, /* 獸人 */
+    UNIT_ORC_CAPTAIN             = 0x67, /* 獸人隊長 */
+    UNIT_FIRE_DRAGON             = 0x68, /* 火龍 */
+    UNIT_THUNDER_DRAGON          = 0x69, /* 雷龍 */
+    UNIT_DRAGONKIN_WARRIOR       = 0x6A, /* 龍人戰士 */
+    UNIT_DRAGONKIN_MAGE          = 0x6B, /* 龍人法師 */
+    UNIT_DEVIL                   = 0x6C, /* 魔鬼 */
+    UNIT_DEMON                   = 0x6D, /* 惡魔 */
+    UNIT_ARCHDEMON               = 0x6E, /* 大惡魔 */
+    UNIT_MECH_SOLDIER            = 0x6F, /* 機甲兵 */
+    UNIT_MECH_ASSAULT_TROOPER    = 0x70, /* 機甲突擊兵 */
+    UNIT_BEAM_TURRET             = 0x71, /* 光束砲座 */
+    UNIT_MECH_GUNNER             = 0x72, /* 機甲射手 */
+    UNIT_MECH_GUARD              = 0x73, /* 機甲守衛 */
+    UNIT_MECH_CAPTAIN            = 0x74, /* 機甲隊長 */
+    UNIT_KATNA                   = 0x75, /* 卡特那 */
+    UNIT_LAITEN_ENEMY            = 0x76, /* 萊汀 */
+    UNIT_SAKA                    = 0x77, /* 薩卡 */
+    UNIT_MARL                    = 0x78, /* 瑪爾 */
+    UNIT_SWAMP_MONSTER           = 0x79, /* 沼澤怪物 */
+    UNIT_EARTH_FIEND             = 0x7A, /* 地魔神 */
+    UNIT_WATER_FIEND             = 0x7B, /* 水魔神 */
+    UNIT_WIND_FIEND              = 0x7C, /* 風魔神 */
+    UNIT_FIRE_FIEND              = 0x7D, /* 火魔神 */
+    UNIT_SKY_FIEND               = 0x7E, /* 空魔神 */
+    UNIT_DARK_DRAGON             = 0x7F, /* 暗黑龍 */
+    UNIT_UNUSED_80               = 0x80, /* blank name page */
+    UNIT_UNUSED_81               = 0x81, /* blank name page */
+    UNIT_UNUSED_82               = 0x82, /* blank name page */
+    UNIT_UNUSED_83               = 0x83, /* blank name page */
+    UNIT_UNUSED_84               = 0x84, /* blank name page */
+    UNIT_VILLAGER_FEMALE         = 0x85, /* 女村民 */
+    UNIT_VILLAGER_MALE           = 0x86, /* 男村民 */
+    UNIT_CANAAN_III              = 0x87  /* 卡納恩三世 */
+};
+
+/* Boundaries inside the char_id number space. */
+enum char_id_range {
+    UNIT_ID_BASE  = 0x44,   /* first unit id; enemy_data index = id - UNIT_ID_BASE */
+    UNIT_ALLY_END = 0x4B    /* healing a target whose form_id is below this awards EXP */
+};
+
 #pragma pack(1)
 
 typedef struct {
@@ -138,8 +257,8 @@ typedef struct {
     uint8  walk_phase;          /* +0x04  walk animation phase */
     uint8  flags;               /* +0x05 */ /* enum char_flag */
     uint8  team;                /* +0x06 */ /* enum team */
-    uint8  form_id;             /* +0x07  char_id of the current form (changes on class change) */
-    uint8  char_id;             /* +0x08  character identity (name page = char_id + 1) */
+    uint8  form_id;             /* +0x07  char_id of the current form (changes on class change) */ /* enum char_id */
+    uint8  char_id;             /* +0x08  character identity (name page = char_id + 1) */ /* enum char_id */
     uint8  reserved_09;         /* +0x09  written 0 by the init functions, never read */
     inventory_slot inventory[INVENTORY_SLOT_COUNT];  /* +0x0A */
     uint8  spells_known_bitmap[SPELLS_KNOWN_BITMAP_SIZE];  /* +0x1A */

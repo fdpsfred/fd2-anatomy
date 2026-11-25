@@ -813,7 +813,7 @@ int fd2_count_active_chars_for_team_filter(uint32 team)
     for (i = 0; i < (int)data_fd2_battle_party_member_count; i++) {
         pc = &data_fd2_battle_runtime_char_array_ptr[i];
         if (pc->team == team &&
-            pc->form_id != 0x79 &&
+            pc->form_id != UNIT_SWAMP_MONSTER &&
             pc->race_id != 10) {
             if (!fd2_check_char_is_dead((uint32)i)) {
                 count++;
@@ -920,7 +920,7 @@ void fd2_process_xp_and_level_up_for_char(uint32 char_idx)
         return;
     }
 
-    if (portrait_id == 0x1E || portrait_id == 0x1F) {
+    if (portrait_id == CHAR_GAIA || portrait_id == CHAR_WARD) {
         at_level_cap = (pCharArray[char_idx].level == 99);
     } else {
         at_level_cap = (pCharArray[char_idx].level == 0x28);
@@ -978,7 +978,7 @@ void fd2_process_xp_and_level_up_for_char(uint32 char_idx)
 
         fd2_recalculate_combat_stats(char_idx);
         remaining_xp = remaining_xp - 100;
-        if (((portrait_id == 0x1E || portrait_id == 0x1F) &&
+        if (((portrait_id == CHAR_GAIA || portrait_id == CHAR_WARD) &&
              pCharArray[char_idx].level == 99) ||
             pCharArray[char_idx].level == 0x1E) {
             remaining_xp = 0;

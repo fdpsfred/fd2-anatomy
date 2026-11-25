@@ -248,7 +248,7 @@ void fd2_chapter_21_end(void)
 
     fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, final_page, SCREEN_BASE, SCREEN_PITCH,
                              0xCD, 0x4C, 0x4A, 0x13, 1);
-    fd2_init_runtime_char_from_base_growth(0x18);
+    fd2_init_runtime_char_from_base_growth(CHAR_SYLPHA);
     fd2_init_runtime_char_from_base_growth(0x17);
     fd2_save_runtime_char_to_template();
     data_fd2_chapter_current_chapter_id = data_fd2_chapter_current_chapter_id + 1;
@@ -414,7 +414,7 @@ void fd2_chapter_23_end(void)
         fd2_init_runtime_char_from_base_growth(0x16);
     }
 
-    if (fd2_find_template_char_by_id(0x12) != 0) {
+    if (fd2_find_template_char_by_id(CHAR_MITTI) != 0) {
         fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 10, SCREEN_BASE, SCREEN_PITCH,
                                  0xCD, 0x4C, 0x4A, 0x13, 1);
         data_fd2_battle_anim_phase = 0;
@@ -621,7 +621,7 @@ void fd2_chapter_26_end(void)
 
     for (i = 0x10; (uint32)i < data_fd2_battle_party_member_count; i++) {
         pChar = data_fd2_battle_runtime_char_array_ptr + i;
-        if (pChar->form_id == 0x1F) {
+        if (pChar->form_id == CHAR_WARD) {
             pChar->pos_x = 0x10;
             pChar->pos_y = 6;
         }
@@ -863,8 +863,8 @@ void fd2_chapter_29_end(void)
     fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 10, SCREEN_BASE, SCREEN_PITCH,
                              0xCD, 0x4C, 0x4A, 0x13, 1);
     fd2_kill_runtime_chars_from_index_to_end(0x14);
-    data_fd2_battle_runtime_char_array_ptr[0x14].form_id = 0x7E;
-    data_fd2_battle_runtime_char_array_ptr[0x14].char_id = 0x7E;
+    data_fd2_battle_runtime_char_array_ptr[0x14].form_id = UNIT_SKY_FIEND;
+    data_fd2_battle_runtime_char_array_ptr[0x14].char_id = UNIT_SKY_FIEND;
     fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 0xB, SCREEN_BASE, SCREEN_PITCH,
                              0xCD, 0x4C, 0x4A, 0x13, 1);
     fd2_load_chapter_portraits_and_dump_tmp(9);

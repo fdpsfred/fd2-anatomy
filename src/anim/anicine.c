@@ -397,7 +397,7 @@ void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
             [data_fd2_chapter_current_chapter_id];
     if ((((p_spotlight->job_id != 0x13) && (p_spotlight->race_id != 4)) &&
          (p_spotlight->race_id != 5)) ||
-        ((spotlight_terrain == 0) || (p_spotlight->form_id == 0x1C))) {
+        ((spotlight_terrain == 0) || (p_spotlight->form_id == CHAR_DAKSE))) {
         fd2_read_tile_attribute_at_pos(p_spotlight->pos_x, p_spotlight->pos_y,
                                        (uint32)tile_attr);
         spotlight_terrain = tile_attr[6];
@@ -421,7 +421,7 @@ void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
     defender_terrain = banner_term;
     if ((((p_terrain->job_id == 0x13) || (p_terrain->race_id == 4)) ||
          (p_terrain->race_id == 5)) &&
-        (p_terrain->form_id != 0x1C)) {
+        (p_terrain->form_id != CHAR_DAKSE)) {
         if (defender_terrain == 0) {
             defender_terrain = tile_attr[6];
             /* banner_term stays = override(0) here (EAX not reloaded) */
@@ -437,7 +437,7 @@ void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
     if (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx != 0) {
         spotlight_terrain = data_fd2_battle_scripted_cinematic_mode_or_terrain_idx;
         banner_idx = data_fd2_battle_scripted_cinematic_mode_or_terrain_idx;
-        if (((attacker_portrait == 0x1A) || (attacker_portrait == 0x36)) ||
+        if (((attacker_portrait == CHAR_SAINT_KOLAS) || (attacker_portrait == CHAR_ARES_DRAGON_KNIGHT)) ||
             (defender_portrait == 0x37)) {
             banner_idx = 3;
         }

@@ -222,7 +222,7 @@ void fd2_chapter_17_post_action(uint32 event_arg)
 
     fd2_check_battle_end_condition();
 
-    if (fd2_check_party_has_char_id(0x12) == 0) {
+    if (fd2_check_party_has_char_id(CHAR_MITTI) == 0) {
         if (fd2_check_char_is_dead(0x34) != 0) {
             fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 2, SCREEN_BASE, SCREEN_PITCH,
                                      0xCD, 0x4C, 0x4A, 0x13, 1);

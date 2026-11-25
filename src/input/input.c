@@ -579,7 +579,7 @@ int fd2_wait_for_action_target_input(int mode, uint32 n_options,
 
 check_and_pan:
     if (data_fd2_battle_runtime_char_array_ptr[
-            (uint32)current_char_idx].form_id != 0x79) {
+            (uint32)current_char_idx].form_id != UNIT_SWAMP_MONSTER) {
         fd2_pan_cursor_to_char((uint32)current_char_idx);
     }
 
@@ -613,7 +613,7 @@ wait_input:
                 job = data_fd2_battle_runtime_char_array_ptr[
                           self_idx_in_mode6].job_id;
                 if (data_fd2_battle_runtime_char_array_ptr[
-                        self_idx_in_mode6].form_id == 0x1c) {
+                        self_idx_in_mode6].form_id == CHAR_DAKSE) {
                     job = 1;
                 }
                 if (fd2_check_char_status_immunity(
