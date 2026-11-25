@@ -102,8 +102,8 @@ void fd2_cutscene_event_trigger(uint32 event_id)
         } else if ((walk_count_or_flags & 0x7F) == 0) {
             fd2_wait_n_bios_ticks(1);
             fd2_composite_battle_tile_map(
-                data_fd2_large_game_state_buffer_ptr + 0x8088,
-                0x1C8, 0xD, 8,
+                data_fd2_large_game_state_buffer_ptr + WORK_AREA_VIEW_OFFSET,
+                WORK_AREA_PITCH, 0xD, 8,
                 data_fd2_battle_view_window_origin_x,
                 data_fd2_battle_view_window_origin_y);
             saved_buf = (int)data_fd2_large_game_state_buffer_ptr;
@@ -126,8 +126,8 @@ void fd2_cutscene_event_trigger(uint32 event_id)
             }
             fd2_redraw_terrain_tiles_under_chars();
             fd2_blit_rectangle(0xA0504, SCREEN_PITCH,
-                data_fd2_large_game_state_buffer_ptr + 0x8088,
-                0x1C8, 0x138, 0xC0);
+                data_fd2_large_game_state_buffer_ptr + WORK_AREA_VIEW_OFFSET,
+                WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
             fd2_wait_n_bios_ticks(2);
             fd2_composite_battle_frame(0);
             fd2_clear_keyboard_buffer();
@@ -332,7 +332,7 @@ int fd2_chapter_transition_menu(void)
     if (data_fd2_chapter_per_chapter_category_table[
             data_fd2_chapter_current_chapter_id] == 0) {
         /* ---- STORY CHAPTER: intro panel + radio menu ---- */
-        data_fd2_battle_scene_tile_gfx_ptr = (uint32)malloc(0x25680);
+        data_fd2_battle_scene_tile_gfx_ptr = (uint32)malloc(WORK_AREA_SIZE);
         metadata = fd2_get_chapter_intro_metadata_entry(
             (int)data_fd2_chapter_current_chapter_id);
         category = metadata[0];
@@ -344,7 +344,7 @@ int fd2_chapter_transition_menu(void)
         intro_rle = (void *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat, 0, (uint32)intro_panel_idx_lut[category]);
         fd2_rle_blit_sprite((uint32)intro_rle, 0, 0,
-                            data_fd2_battle_scene_tile_gfx_ptr + 0x8088, 0x1c8, 0xffffffff);
+                            data_fd2_battle_scene_tile_gfx_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, 0xffffffff);
         free(intro_rle);
 
         data_fd2_chapter_intro_menu_overlay_buf_ptr = 0;

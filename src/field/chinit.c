@@ -1403,7 +1403,7 @@ void fd2_chapter_25_init(void)
     fd2_pan_cursor_and_window(5, 0);
     fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 1, SCREEN_BASE, SCREEN_PITCH,
                              0xcd, 0x4c, 0x4a, 0x13, 1);
-    memset((void *)data_fd2_large_game_state_buffer_ptr, 0, 0x25680);
+    memset((void *)data_fd2_large_game_state_buffer_ptr, 0, WORK_AREA_SIZE);
 
     fd2_play_sfx_with_handle(data_fd2_audio_status_effect_sfx_handle_ptr,
                              1, 1);

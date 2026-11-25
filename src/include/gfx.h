@@ -29,6 +29,26 @@ enum screen_memory {
  * PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, x, y). */
 #define PIXEL_ADDR(base, pitch, x, y) ((base) + (y) * (pitch) + (x))
 
+/* Battle scene geometry. The battlefield is drawn with square tiles of
+ * TILE_SIZE pixels. The battle view shows 13 x 8 tiles (BATTLE_VIEW_WIDTH x
+ * BATTLE_VIEW_HEIGHT pixels) and sits at column 4 of row 4 of the screen:
+ * BATTLE_VIEW_SCREEN_OFFSET bytes into the screen or a screen-sized buffer.
+ * The scene is composed in the work area, an off-screen buffer of
+ * WORK_AREA_SIZE bytes whose rows are WORK_AREA_PITCH bytes apart; the top
+ * left pixel of the view is WORK_AREA_VIEW_OFFSET bytes into it (row 72,
+ * column 72). Snapshot and backup copies of the work area share its layout
+ * and these constants. */
+enum battle_view_geometry {
+    TILE_SIZE                 = 0x18,                 /* 24 pixels: width and height of a battle tile, row stride of a packed tile image */
+    BATTLE_VIEW_WIDTH         = 13 * TILE_SIZE,       /* 0x138 = 312 pixels, bytes per row */
+    BATTLE_VIEW_HEIGHT        = 8 * TILE_SIZE,        /* 0xC0 = 192 rows */
+    BATTLE_VIEW_PITCH         = BATTLE_VIEW_WIDTH,    /* row stride of a view-sized (312-wide) buffer */
+    BATTLE_VIEW_SCREEN_OFFSET = 4 * SCREEN_PITCH + 4, /* 0x504: top left pixel of the view in a 320-wide buffer */
+    WORK_AREA_PITCH           = 19 * TILE_SIZE,       /* 0x1C8 = 456 bytes: row stride of the work area */
+    WORK_AREA_SIZE            = WORK_AREA_PITCH * 14 * TILE_SIZE, /* 0x25680 = 153216 bytes (336 rows) */
+    WORK_AREA_VIEW_OFFSET     = 3 * TILE_SIZE * WORK_AREA_PITCH + 3 * TILE_SIZE /* 0x8088: top left pixel of the view in the work area */
+};
+
 /* VGA DAC palette: 256 entries, each with 6-bit R, G and B components. */
 enum vga_dac {
     VGA_DAC_ENTRY_COUNT   = 0x100, /* palette entries (indices 0..0xFF) */

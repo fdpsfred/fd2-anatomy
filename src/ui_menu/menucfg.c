@@ -124,8 +124,8 @@ void fd2_open_settings_dialog_with_slide(int32 *menu_options, int32 *menu_state)
 
     saved_char_idx = fd2_find_char_at_cursor_pos();
 
-    panel_anchor = data_fd2_large_game_state_buffer_ptr + 0x8088 +
-                   data_fd2_battle_cursor_screen_x * 0x18 +
+    panel_anchor = data_fd2_large_game_state_buffer_ptr + WORK_AREA_VIEW_OFFSET +
+                   data_fd2_battle_cursor_screen_x * TILE_SIZE +
                    data_fd2_battle_cursor_screen_y * 0x2AC0;
 
     corner_offsets[0] = 0x390;
@@ -137,12 +137,12 @@ void fd2_open_settings_dialog_with_slide(int32 *menu_options, int32 *menu_state)
     fd2_tick_chapter_palette_animation();
 
     fd2_composite_battle_tile_map(
-        data_fd2_large_game_state_buffer_ptr + 0x8088, 0x1C8, 0xD, 8,
+        data_fd2_large_game_state_buffer_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, 0xD, 8,
         data_fd2_battle_view_window_origin_x,
         data_fd2_battle_view_window_origin_y);
     fd2_composite_all_chars_overlay();
     fd2_render_terrain_info_hud_panel(
-        data_fd2_large_game_state_buffer_ptr + 0x8088, 0x1C8);
+        data_fd2_large_game_state_buffer_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH);
     fd2_backup_dialog_area_to_buffer();
 
     for (frame_iter = 0; frame_iter < 4; frame_iter++) {
@@ -159,7 +159,7 @@ void fd2_open_settings_dialog_with_slide(int32 *menu_options, int32 *menu_state)
             sprite_addr = data_fd2_menu_dialog_box_sprite_sheet_ptr +
                 *(int32 *)(data_fd2_menu_dialog_box_sprite_sheet_ptr + sprite_id * 4);
             fd2_blit_sprite_with_stride_setup(
-                panel_anchor + corner_offsets[corner_iter], sprite_addr, 0x1C8);
+                panel_anchor + corner_offsets[corner_iter], sprite_addr, WORK_AREA_PITCH);
         }
 
         if (saved_char_idx != -1) {
@@ -167,7 +167,7 @@ void fd2_open_settings_dialog_with_slide(int32 *menu_options, int32 *menu_state)
         }
 
         fd2_blit_rectangle(0xA0504, SCREEN_PITCH,
-            data_fd2_large_game_state_buffer_ptr + 0x8088, 0x1C8, 0x138, 0xC0);
+            data_fd2_large_game_state_buffer_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
     }
 }
 
@@ -209,8 +209,8 @@ void fd2_close_settings_dialog_with_slide(int32 *menu_options, int32 *menu_state
     fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_SETTINGS_DIALOG, 1);
     saved_char_idx = fd2_find_char_at_cursor_pos();
 
-    panel_anchor = data_fd2_large_game_state_buffer_ptr + 0x8088 +
-                   data_fd2_battle_cursor_screen_x * 0x18 +
+    panel_anchor = data_fd2_large_game_state_buffer_ptr + WORK_AREA_VIEW_OFFSET +
+                   data_fd2_battle_cursor_screen_x * TILE_SIZE +
                    data_fd2_battle_cursor_screen_y * 0x2AC0;
 
     corner_offsets[0] = -0x23A0;
@@ -232,7 +232,7 @@ void fd2_close_settings_dialog_with_slide(int32 *menu_options, int32 *menu_state
             sprite_addr = data_fd2_menu_dialog_box_sprite_sheet_ptr +
                 *(int32 *)(data_fd2_menu_dialog_box_sprite_sheet_ptr + sprite_id * 4);
             fd2_blit_sprite_with_stride_setup(
-                panel_anchor + corner_offsets[corner_iter], sprite_addr, 0x1C8);
+                panel_anchor + corner_offsets[corner_iter], sprite_addr, WORK_AREA_PITCH);
         }
 
         if (saved_char_idx != -1) {
@@ -240,7 +240,7 @@ void fd2_close_settings_dialog_with_slide(int32 *menu_options, int32 *menu_state
         }
 
         fd2_blit_rectangle(0xA0504, SCREEN_PITCH,
-            data_fd2_large_game_state_buffer_ptr + 0x8088, 0x1C8, 0x138, 0xC0);
+            data_fd2_large_game_state_buffer_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
     }
 
     fd2_restore_dialog_area_from_buffer();
@@ -363,8 +363,8 @@ void fd2_repaint_settings_dialog_borders(uint32 menu_options, uint32 menu_state)
 
     saved_char_idx = fd2_find_char_at_cursor_pos();
 
-    panel_anchor = data_fd2_large_game_state_buffer_ptr + 0x8088 +
-                   data_fd2_battle_cursor_screen_x * 0x18 +
+    panel_anchor = data_fd2_large_game_state_buffer_ptr + WORK_AREA_VIEW_OFFSET +
+                   data_fd2_battle_cursor_screen_x * TILE_SIZE +
                    data_fd2_battle_cursor_screen_y * 0x2AC0;
 
     corner_offsets[0] = -0x23A0;
@@ -381,7 +381,7 @@ void fd2_repaint_settings_dialog_borders(uint32 menu_options, uint32 menu_state)
         sprite_addr = data_fd2_menu_dialog_box_sprite_sheet_ptr +
             *(int32 *)(data_fd2_menu_dialog_box_sprite_sheet_ptr + sprite_id * 4);
         fd2_blit_sprite_with_stride_setup(
-            panel_anchor + corner_offsets[corner_iter], sprite_addr, 0x1C8);
+            panel_anchor + corner_offsets[corner_iter], sprite_addr, WORK_AREA_PITCH);
     }
 
     if (saved_char_idx != -1) {

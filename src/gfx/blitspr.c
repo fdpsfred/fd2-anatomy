@@ -693,13 +693,13 @@ void fd2_scroll_buffer_block_with_wrap(uint32 wrap_param, void *dst_buf,
     uint8 col_wrap_iter;
     uint16 col_remain;
 
-    src_row = (uint8 *)src_buf + 0x504;
-    dst_iter = (uint8 *)dst_buf + 0x504;
+    src_row = (uint8 *)src_buf + BATTLE_VIEW_SCREEN_OFFSET;
+    dst_iter = (uint8 *)dst_buf + BATTLE_VIEW_SCREEN_OFFSET;
     row_wrap_advance = (uint16)(SCREEN_PITCH * (uint16)wrap_param);
-    row_remain = 0xC0;
+    row_remain = BATTLE_VIEW_HEIGHT;
     wrap_remain = (uint8)wrap_param;
     do {
-        col_remain = 0x138;
+        col_remain = BATTLE_VIEW_WIDTH;
         src_iter = src_row;
         col_wrap_iter = (uint8)wrap_param;
         do {
@@ -711,7 +711,7 @@ void fd2_scroll_buffer_block_with_wrap(uint32 wrap_param, void *dst_buf,
             }
             col_remain--;
         } while (col_remain != 0);
-        dst_iter += 8;
+        dst_iter += SCREEN_PITCH - BATTLE_VIEW_WIDTH;
         wrap_remain--;
         if (wrap_remain == 0) {
             wrap_remain = (uint8)wrap_param;
@@ -1433,11 +1433,11 @@ void fd2_blit_buffer_with_per_row_offset(uint32 src_buf, uint32 *dst_buf,
     uint16 row_remain;
 
     src_row_base = src_buf + 4;
-    row_remain = 0xC0;
+    row_remain = BATTLE_VIEW_HEIGHT;
     do {
         src_iter = src_row_base
                    + data_fd2_graphics_shimmer_offset_table_16b[offset_idx];
-        for (col_remain = 0x4E; col_remain != 0; col_remain--) {
+        for (col_remain = BATTLE_VIEW_WIDTH / 4; col_remain != 0; col_remain--) {
             *dst_buf = *(uint32 *)src_iter;
             src_iter += 4;
             dst_buf += 1;
@@ -1447,7 +1447,7 @@ void fd2_blit_buffer_with_per_row_offset(uint32 src_buf, uint32 *dst_buf,
         if (offset_idx > sizeof(data_fd2_graphics_shimmer_offset_table_16b) - 1) {
             offset_idx = 0;
         }
-        dst_buf += 2;
+        dst_buf += (SCREEN_PITCH - BATTLE_VIEW_WIDTH) / 4;
         row_remain--;
     } while (row_remain != 0);
 }

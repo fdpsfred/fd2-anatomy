@@ -47,10 +47,10 @@ void fd2_blit_24x24_at_window_relative_pos(uint32 world_x, uint32 world_y,
 
         dst = data_fd2_large_game_state_buffer_ptr +
             (world_y - data_fd2_battle_view_window_origin_y) * 0x2AC0 +
-            (world_x - data_fd2_battle_view_window_origin_x) * 0x18 +
-            0x8088;
+            (world_x - data_fd2_battle_view_window_origin_x) * TILE_SIZE +
+            WORK_AREA_VIEW_OFFSET;
 
-        fd2_tile_blit_24x24_passthrough(sprite_src, dst, 0x1C8);
+        fd2_tile_blit_24x24_passthrough(sprite_src, dst, WORK_AREA_PITCH);
     }
 }
 
@@ -111,18 +111,18 @@ void fd2_blit_animated_tile_at_pos(uint32 buf, int32 tile_x, int32 tile_y)
             sprite_src = data_fd2_battle_scene_tile_gfx_ptr +
                 *(int *)(data_fd2_battle_scene_tile_gfx_ptr + 10 + tile_id * 4);
 
-            dst = buf + 0x8088 +
+            dst = buf + WORK_AREA_VIEW_OFFSET +
                 (tile_y - (int)data_fd2_battle_view_window_origin_y) * 0x2AC0 +
-                (tile_x - (int)data_fd2_battle_view_window_origin_x) * 0x18;
+                (tile_x - (int)data_fd2_battle_view_window_origin_x) * TILE_SIZE;
 
             if (*(int8 *)(tile_meta_addr + 7) == -1) {
-                fd2_tile_blit_24x24_passthrough(sprite_src, dst, 0x1C8);
+                fd2_tile_blit_24x24_passthrough(sprite_src, dst, WORK_AREA_PITCH);
             } else {
                 remap_table = data_fd2_tile_anim_table_base +
                     *(int *)(data_fd2_tile_anim_table_base + 6 +
                              data_fd2_graphics_tile_anim_palette_phase_lookup
                                  [data_fd2_battle_tile_map_anim_frame_counter] * 4);
-                fd2_tile_blit_24x24_with_remap_table(sprite_src, dst, 0x1C8,
+                fd2_tile_blit_24x24_with_remap_table(sprite_src, dst, WORK_AREA_PITCH,
                                                      remap_table);
             }
         }
@@ -196,18 +196,18 @@ void fd2_blit_scaled_tile_map_view(uint32 src_cx_fp, uint32 src_cy_fp,
         tile_x = tile_x - 1;
     }
 
-    out_row_ptr = data_fd2_large_game_state_buffer_ptr + 0x504;
+    out_row_ptr = data_fd2_large_game_state_buffer_ptr + BATTLE_VIEW_SCREEN_OFFSET;
     memset((void *)data_fd2_large_game_state_buffer_ptr, 0, SCREEN_SIZE);
 
-    for (out_row = 0; (int)out_row < 0xC0; out_row = out_row + 1) {
-        subtile_y_byte = ((int)src_y_fp / 0x80) * 0x18;
+    for (out_row = 0; (int)out_row < (int)BATTLE_VIEW_HEIGHT; out_row = out_row + 1) {
+        subtile_y_byte = ((int)src_y_fp / 0x80) * TILE_SIZE;
         if ((int)tile_y >= 0 && (int)tile_y < (int)data_fd2_battle_map_height_tiles) {
             tile_data_base =
                 *(int *)((tile_y * 0x40 + tile_x) * 4 + tile_data_table) +
                 subtile_y_byte;
             src_x_step = sub_tile_x;
             tile_x_step = tile_x;
-            for (out_col = 0; (int)out_col < 0x138; out_col = out_col + 1) {
+            for (out_col = 0; (int)out_col < (int)BATTLE_VIEW_WIDTH; out_col = out_col + 1) {
                 if ((int)tile_x_step >= 0 &&
                     (int)tile_x_step < (int)data_fd2_battle_map_width_tiles) {
                     *(uint8 *)(out_col + out_row_ptr) =
@@ -400,10 +400,10 @@ void fd2_tile_blit_24x24_passthrough(uint32 src, uint32 dst, uint32 stride)
 
     src_p = src;
     dst_p = dst;
-    row_advance = stride - 0x18;
+    row_advance = stride - TILE_SIZE;
 
-    for (row = 0x18; row != 0; row--) {
-        x_remain = 0x18;
+    for (row = (int)TILE_SIZE; row != 0; row--) {
+        x_remain = TILE_SIZE;
         do {
             cmd = *(uint8 *)src_p;
             src_p = src_p + 1;
@@ -516,10 +516,10 @@ void fd2_tile_blit_24x24_with_tint_offset(uint32 rle_stream, uint32 dst_buf,
     base = (uint8)color_base;
     src = rle_stream;
     dst = dst_buf;
-    row_advance = stride - 0x18;
+    row_advance = stride - TILE_SIZE;
 
-    for (row = 0x18; row != 0; row--) {
-        x_remain = 0x18;
+    for (row = (int)TILE_SIZE; row != 0; row--) {
+        x_remain = TILE_SIZE;
         do {
             cmd = *(uint8 *)src;
             src = src + 1;
@@ -632,10 +632,10 @@ void fd2_tile_blit_24x24_remap(uint32 rle_stream, uint32 dst_buf,
 
     src = rle_stream;
     dst = dst_buf;
-    row_advance = stride - 0x18;
+    row_advance = stride - TILE_SIZE;
 
-    for (row = 0x18; row != 0; row--) {
-        x_remain = 0x18;
+    for (row = (int)TILE_SIZE; row != 0; row--) {
+        x_remain = TILE_SIZE;
         do {
             cmd = *(uint8 *)src;
             src = src + 1;
@@ -762,11 +762,11 @@ void fd2_tile_blit_24x24_solid_color(uint32 src, uint32 dst,
     (void)unused_color;
     rle_stream = src;
     dst_buf = dst;
-    row_advance = color_or_stride - 0x18;
+    row_advance = color_or_stride - TILE_SIZE;
     color = (uint8)color_or_stride;
 
-    for (row = 0x18; row != 0; row--) {
-        x_remain = 0x18;
+    for (row = (int)TILE_SIZE; row != 0; row--) {
+        x_remain = TILE_SIZE;
         do {
             cmd = *(uint8 *)rle_stream;
             rle_stream = rle_stream + 1;
@@ -873,10 +873,10 @@ void fd2_tile_blit_24x24_with_dialog_bg_fill(uint32 rle_stream, uint32 dst_buf,
 
     src_p = rle_stream;
     dst_p = dst_buf;
-    row_advance = stride - 0x18;
+    row_advance = stride - TILE_SIZE;
 
-    for (row = 0x18; row != 0; row--) {
-        x_remain = 0x18;
+    for (row = (int)TILE_SIZE; row != 0; row--) {
+        x_remain = TILE_SIZE;
         do {
             cmd = *(uint8 *)src_p;
             src_p = src_p + 1;
@@ -985,10 +985,10 @@ void fd2_tile_blit_24x24_with_remap_table(uint32 src, uint32 dst,
 
     rle_stream = src;
     dst_buf = dst;
-    row_advance = stride - 0x18;
+    row_advance = stride - TILE_SIZE;
 
-    for (row = 0x18; row != 0; row--) {
-        x_remain = 0x18;
+    for (row = (int)TILE_SIZE; row != 0; row--) {
+        x_remain = TILE_SIZE;
         do {
             cmd = *(uint8 *)rle_stream;
             rle_stream = rle_stream + 1;
@@ -1097,10 +1097,10 @@ void fd2_tile_blit_24x24_dimmed_grayscale(uint32 src, uint32 dst, uint32 stride)
 
     rle_stream = src;
     dst_buf = dst;
-    row_advance = stride - 0x18;
+    row_advance = stride - TILE_SIZE;
 
-    for (row = 0x18; row != 0; row--) {
-        x_remain = 0x18;
+    for (row = (int)TILE_SIZE; row != 0; row--) {
+        x_remain = TILE_SIZE;
         do {
             cmd = *(uint8 *)rle_stream;
             rle_stream = rle_stream + 1;

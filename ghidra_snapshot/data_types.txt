@@ -305,6 +305,15 @@ enum /fd2/common/team | size=0x1
     TEAM_ENEMY = 0x0
     TEAM_NPC = 0x1
     TEAM_PLAYER = 0x2
+enum /fd2/gfx/battle_view_geometry | size=0x4
+    BATTLE_VIEW_HEIGHT = 0xc0
+    BATTLE_VIEW_PITCH = 0x138
+    BATTLE_VIEW_SCREEN_OFFSET = 0x504
+    BATTLE_VIEW_WIDTH = 0x138
+    TILE_SIZE = 0x18
+    WORK_AREA_PITCH = 0x1c8
+    WORK_AREA_SIZE = 0x25680
+    WORK_AREA_VIEW_OFFSET = 0x8088
 struct /fd2/gfx/glyph_blit_state | size=0x11 | align=0x1 | packing=disabled
     +0x000 | 0x2    | /ushort | pitch
     +0x002 | 0x1    | /byte | fill_color

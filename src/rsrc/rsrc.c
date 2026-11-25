@@ -159,7 +159,7 @@ void fd2_load_chapter_background_layers(void)
             (uint32)data_fd2_string_resource_filename_fdother_dat,
             data_fd2_graphics_animated_bg_buffer_ptr, 0x2a);
         fd2_rle_blit_sprite(data_fd2_graphics_animated_bg_buffer_ptr, 0, 0,
-            data_fd2_graphics_static_bg_buffer_ptr, 0x138, 0xffffffff);
+            data_fd2_graphics_static_bg_buffer_ptr, BATTLE_VIEW_PITCH, 0xffffffff);
 
         free((void *)data_fd2_graphics_animated_bg_buffer_ptr);
         data_fd2_graphics_animated_bg_buffer_ptr = 0;

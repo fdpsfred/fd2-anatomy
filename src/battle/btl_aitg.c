@@ -357,17 +357,17 @@ int fd2_ai_pass_turn_with_heal(uint32 char_idx)
     fd2_play_sfx_with_handle(
         data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_HEAL, 1);
 
-    ws_buf = data_fd2_large_game_state_buffer_ptr + 0x8088;
+    ws_buf = data_fd2_large_game_state_buffer_ptr + WORK_AREA_VIEW_OFFSET;
     fd2_paint_char_sprite_at_world_with_mode(
-        ws_buf, 0x1c8, char_idx, 2, 0xfd);
+        ws_buf, WORK_AREA_PITCH, char_idx, 2, 0xfd);
     fd2_blit_rectangle(
-        0xa0504, SCREEN_PITCH, ws_buf, 0x1c8, 0x138, 0xc0);
+        0xa0504, SCREEN_PITCH, ws_buf, WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
     fd2_wait_n_bios_ticks(1);
 
     fd2_paint_char_sprite_at_world_with_mode(
-        ws_buf, 0x1c8, char_idx, 0, 0);
+        ws_buf, WORK_AREA_PITCH, char_idx, 0, 0);
     fd2_blit_rectangle(
-        0xa0504, SCREEN_PITCH, ws_buf, 0x1c8, 0x138, 0xc0);
+        0xa0504, SCREEN_PITCH, ws_buf, WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
     fd2_wait_n_bios_ticks(1);
 
     hp_current = hp_current + hp_max / 5;

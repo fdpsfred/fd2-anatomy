@@ -180,16 +180,16 @@ void fd2_render_chapter_intro_overlay(void)
     chapter_meta_byte = *chapter_meta;
 
     memmove((void *)data_fd2_large_game_state_buffer_ptr,
-            (void *)data_fd2_battle_scene_tile_gfx_ptr, 0x25680);
+            (void *)data_fd2_battle_scene_tile_gfx_ptr, WORK_AREA_SIZE);
 
     fd2_dialog_sprite_blit_normal(data_fd2_large_game_state_buffer_ptr + 0x1a20c,
                                   data_fd2_chapter_intro_menu_overlay_buf_ptr,
-                                  0x1c8);
+                                  WORK_AREA_PITCH);
 
     fd2_display_dialog_scene(data_fd2_all_game_text_ptr,
                              data_fd2_chapter_intro_menu_cursor_state + 0x1ef,
                              data_fd2_large_game_state_buffer_ptr + 0x1acc4,
-                             0x1c8, 0xcd, 0x4c, 0x4a, 0x13, 0);
+                             WORK_AREA_PITCH, 0xcd, 0x4c, 0x4a, 0x13, 0);
 
     frame_idx = data_fd2_chapter_intro_dialog_anim_frame_idx;
     if (data_fd2_chapter_intro_dialog_anim_frame_idx == 3) {
@@ -202,13 +202,13 @@ void fd2_render_chapter_intro_overlay(void)
     fd2_tile_blit_24x24_passthrough(
         *(int32 *)(data_fd2_portrait_sprite_cache + frame_idx * 4) + data_fd2_portrait_sprite_cache,
         data_fd2_large_game_state_buffer_ptr
-            + (uint32)data_fd2_chapter_intro_portrait_pose_y_row_table[table_off] * 0x1c8
-            + data_fd2_chapter_intro_portrait_pose_x_column_table[table_off] + 0x8088,
-        0x1c8);
+            + (uint32)data_fd2_chapter_intro_portrait_pose_y_row_table[table_off] * WORK_AREA_PITCH
+            + data_fd2_chapter_intro_portrait_pose_x_column_table[table_off] + WORK_AREA_VIEW_OFFSET,
+        WORK_AREA_PITCH);
 
     fd2_blit_rectangle(0xa0504, SCREEN_PITCH,
-                       data_fd2_large_game_state_buffer_ptr + 0x8088,
-                       0x1c8, 0x138, 0xc0);
+                       data_fd2_large_game_state_buffer_ptr + WORK_AREA_VIEW_OFFSET,
+                       WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
 }
 
 /* ----------------------------------------------------------------

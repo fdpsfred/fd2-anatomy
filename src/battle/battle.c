@@ -468,10 +468,10 @@ void fd2_compute_combat_bubble_screen_pos(uint32 out_xy_ptr,
     rc = &data_fd2_battle_runtime_char_array_ptr[char_idx];
     *(int32 *)out_xy_ptr =
         ((int)(uint32)rc->pos_x
-         - (int)data_fd2_battle_view_window_origin_x) * 0x18 + 4;
+         - (int)data_fd2_battle_view_window_origin_x) * TILE_SIZE + 4;
     *(int32 *)(out_xy_ptr + 4) =
         ((int)(uint32)rc->pos_y
-         - (int)data_fd2_battle_view_window_origin_y) * 0x18;
+         - (int)data_fd2_battle_view_window_origin_y) * TILE_SIZE;
 
     if (rc->facing < 2) {
         new_y = *(int32 *)(out_xy_ptr + 4) - 0x12;

@@ -473,8 +473,8 @@ void *fd2_convert_battle_tiles_to_24px(void)
         exit(1);
     }
 
-    *(uint16 *)(bank + 0) = 0x18;
-    *(uint16 *)(bank + 2) = 0x18;
+    *(uint16 *)(bank + 0) = TILE_SIZE;
+    *(uint16 *)(bank + 2) = TILE_SIZE;
     *(uint16 *)(bank + 4) = tile_count;
     memset(bank + 6, 0, tile_count * 0x240);
 
@@ -483,7 +483,7 @@ void *fd2_convert_battle_tiles_to_24px(void)
             (uint32)(*(int32 *)(data_fd2_battle_scene_tile_gfx_ptr + 6 + i * 4)
                      + data_fd2_battle_scene_tile_gfx_ptr),
             (uint32)(bank + i * 0x240 + 6),
-            0x18);
+            TILE_SIZE);
     }
 
     return bank;
