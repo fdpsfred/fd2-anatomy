@@ -320,13 +320,13 @@ void fd2_render_shop_item_grid(uint32 item_count, uint8 *item_id_array,
             stat_value = *(int16 *)(item_entry + 5);
             fd2_render_decimal_number_to_buffer(
                 (uint32)primary_y_dst, SCREEN_PITCH, stat_value, 0x2a, 3);
-        } else if (kind == 0x20 && item_entry[0xd] == 0x05) {
+        } else if (kind == 0x20 && item_entry[0xd] == USE_EFFECT_HEAL_HP) {
             fd2_blit_sheet_sprite_at_offset(
                 primary_x, SCREEN_PITCH, data_fd2_ui_anim_sprite_sheet_ptr, 0x42);
             stat_value = *(int16 *)(item_entry + 0xe);
             fd2_render_decimal_number_to_buffer(
                 (uint32)primary_y_dst, SCREEN_PITCH, stat_value, 0x2a, 3);
-        } else if (*item_entry == 0x20 && item_entry[0xd] == 0x0b) {
+        } else if (*item_entry == 0x20 && item_entry[0xd] == USE_EFFECT_RESTORE_MP) {
             fd2_blit_sheet_sprite_at_offset(
                 primary_x, SCREEN_PITCH, data_fd2_ui_anim_sprite_sheet_ptr, 0x43);
             stat_value = *(int16 *)(item_entry + 0xe);

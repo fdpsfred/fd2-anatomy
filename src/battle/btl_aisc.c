@@ -160,7 +160,7 @@ int fd2_score_item_candidate(uint32 item_id, uint32 n_targets,
     spell_or_damage = *(uint16 *)(pItem + 0xE);
     effect_code = pItem[0xD];
 
-    if (effect_code == 5 || effect_code == 0xD) {
+    if (effect_code == USE_EFFECT_HEAL_HP || effect_code == USE_EFFECT_HEAL_HP_KEEP_ITEM) {
         for (i = 0; i < (int)n_targets; i++) {
             target_id = *(uint8 *)(target_array_ptr + i);
             pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
@@ -179,10 +179,10 @@ int fd2_score_item_candidate(uint32 item_id, uint32 n_targets,
             }
             total += per_score;
         }
-    } else if (effect_code == 0x14 || effect_code == 0x15 ||
-               effect_code == 0x18) {
+    } else if (effect_code == USE_EFFECT_SPELL_DAMAGE || effect_code == USE_EFFECT_FLASH_SPELL_DAMAGE ||
+               effect_code == USE_EFFECT_BEAM_SPELL_DAMAGE) {
         pSpell = fd2_get_spell_effect_entry(spell_or_damage);
-        if (effect_code != 0x18) {
+        if (effect_code != USE_EFFECT_BEAM_SPELL_DAMAGE) {
             spell_or_damage = pSpell->damage;
         }
         for (i = 0; i < (int)n_targets; i++) {

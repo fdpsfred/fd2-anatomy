@@ -52,6 +52,33 @@ ASSERT_OFFSET(item_effect, price,            20);
 ASSERT_OFFSET(item_effect, trailing_22,      22);
 ASSERT_SIZE(item_effect, 23);
 
+/* Item use-effect codes: the values of item_effect.use_effect, dispatched by
+ * fd2_apply_use_effect_dispatch. "param" is the use parameter of the same
+ * entry (use_param_lo / use_param_hi as one word). 0 means the item cannot be
+ * used; 1-4 are not used by any item. */
+enum item_use_effect {
+    USE_EFFECT_HEAL_HP            = 0x05, /* heal param HP, then remove the item */
+    USE_EFFECT_CURE_POISON        = 0x06, /* clear the poison status, then remove the item */
+    USE_EFFECT_CURE_PARALYSIS     = 0x07, /* clear the paralysis status, then remove the item */
+    USE_EFFECT_RAISE_AP           = 0x08, /* runtime_char.base_ap += param, then remove the item */
+    USE_EFFECT_RAISE_DP           = 0x09, /* runtime_char.base_dp += param, then remove the item */
+    USE_EFFECT_RAISE_DX           = 0x0A, /* runtime_char.base_dx += param, then remove the item */
+    USE_EFFECT_RESTORE_MP         = 0x0B, /* restore param MP, then remove the item */
+    USE_EFFECT_DX_UP              = 0x0C, /* DX boost (STATUS_DX_UP): hit and evade += STATUS_DX_UP_BONUS */
+    USE_EFFECT_HEAL_HP_KEEP_ITEM  = 0x0D, /* heal param HP; the item stays */
+    USE_EFFECT_PARALYZE           = 0x0E, /* inflict paralysis */
+    USE_EFFECT_DP_UP              = 0x0F, /* DP boost (STATUS_DP_UP) */
+    USE_EFFECT_AP_UP              = 0x10, /* AP boost (STATUS_AP_UP) */
+    USE_EFFECT_RAISE_HP_MAX       = 0x11, /* runtime_char.hp_max += param, then remove the item */
+    USE_EFFECT_RAISE_MP_MAX       = 0x12, /* runtime_char.mp_max += param, then remove the item */
+    USE_EFFECT_RAISE_MOVE_RANGE   = 0x13, /* runtime_char.move_range += param, then remove the item */
+    USE_EFFECT_SPELL_DAMAGE       = 0x14, /* magic damage of spell id param; the targets blink in the spell's tint (fd2_animate_spell_overlay_blink) */
+    USE_EFFECT_FLASH_SPELL_DAMAGE = 0x15, /* same damage as USE_EFFECT_SPELL_DAMAGE, with the two-frame flash animation instead (fd2_animate_spell_full_screen_flash) */
+    USE_EFFECT_SILENCE            = 0x16, /* inflict silence */
+    USE_EFFECT_TELEPORT           = 0x17, /* teleport a unit */
+    USE_EFFECT_BEAM_SPELL_DAMAGE  = 0x18  /* same as USE_EFFECT_SPELL_DAMAGE when used; the enemy AI scores it by param itself instead of the spell's damage */
+};
+
 /* ========================================================================
  * spell_effect  (7 bytes)
  *

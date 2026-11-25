@@ -31,11 +31,11 @@ void fd2_apply_use_effect_dispatch(uint32 caster_idx, uint32 inv_slot,
     effect_param = (uint32)*(uint16 *)(item_entry + 0xE);
     effect_code = item_entry[0xD];
 
-    if (effect_code == 0x05 || effect_code == 0x0D) {
+    if (effect_code == USE_EFFECT_HEAL_HP || effect_code == USE_EFFECT_HEAL_HP_KEEP_ITEM) {
         fd2_cast_group_hp_heal_spell(
             caster_idx, target_count, p_target_array, effect_param);
-        if (effect_code == 0x05) goto consume_item;
-    } else if (effect_code == 0x06) {
+        if (effect_code == USE_EFFECT_HEAL_HP) goto consume_item;
+    } else if (effect_code == USE_EFFECT_CURE_POISON) {
         fd2_cast_status_cure_spell(
             caster_idx, 0x14, target_count, p_target_array, offsetof(runtime_char, status_turns[STATUS_POISON]));
         if (data_fd2_battle_spell_aoe_count_and_fx_queue_idx != 0) {
@@ -43,26 +43,26 @@ void fd2_apply_use_effect_dispatch(uint32 caster_idx, uint32 inv_slot,
         }
 consume_item:
         fd2_remove_inventory_slot_at(caster_idx, inv_slot);
-    } else if (effect_code == 0x07) {
+    } else if (effect_code == USE_EFFECT_CURE_PARALYSIS) {
         fd2_cast_status_cure_spell(
             caster_idx, 0x15, target_count, p_target_array, offsetof(runtime_char, status_turns[STATUS_PARALYSIS]));
         if (data_fd2_battle_spell_aoe_count_and_fx_queue_idx != 0) {
             fd2_animate_spell_projectile_paths();
         }
         goto consume_item;
-    } else if (effect_code == 0x08) {
+    } else if (effect_code == USE_EFFECT_RAISE_AP) {
         fd2_apply_item_stat_modifier_with_anim(
             caster_idx, effect_param, offsetof(runtime_char, base_ap), inv_slot,
             target_count, p_target_array, 0x11);
-    } else if (effect_code == 0x09) {
+    } else if (effect_code == USE_EFFECT_RAISE_DP) {
         fd2_apply_item_stat_modifier_with_anim(
             caster_idx, effect_param, offsetof(runtime_char, base_dp), inv_slot,
             target_count, p_target_array, 0x12);
-    } else if (effect_code == 0x0A) {
+    } else if (effect_code == USE_EFFECT_RAISE_DX) {
         fd2_apply_item_stat_modifier_with_anim(
             caster_idx, effect_param, offsetof(runtime_char, base_dx), inv_slot,
             target_count, p_target_array, 0x13);
-    } else if (effect_code == 0x0B) {
+    } else if (effect_code == USE_EFFECT_RESTORE_MP) {
         uint32 i;
         fd2_animate_spell_impact_per_target(
             caster_idx, 0x0D, target_count, p_target_array);
@@ -85,27 +85,27 @@ consume_item:
         fd2_composite_battle_frame(0);
         fd2_animate_spell_projectile_paths();
         goto consume_item;
-    } else if (effect_code == 0x0C) {
+    } else if (effect_code == USE_EFFECT_DX_UP) {
         fd2_cast_speed_boost_spell(
             caster_idx, target_count, p_target_array);
-    } else if (effect_code == 0x0E) {
+    } else if (effect_code == USE_EFFECT_PARALYZE) {
         fd2_cast_status_inflict_spell(
             caster_idx, 0x1B, target_count, p_target_array, offsetof(runtime_char, status_turns[STATUS_PARALYSIS]));
-    } else if (effect_code == 0x0F) {
+    } else if (effect_code == USE_EFFECT_DP_UP) {
         fd2_cast_dp_boost_spell(
             caster_idx, target_count, p_target_array);
-    } else if (effect_code == 0x10) {
+    } else if (effect_code == USE_EFFECT_AP_UP) {
         fd2_cast_ap_boost_spell(
             caster_idx, target_count, (uint8 *)p_target_array);
-    } else if (effect_code == 0x11) {
+    } else if (effect_code == USE_EFFECT_RAISE_HP_MAX) {
         fd2_apply_item_stat_modifier_with_anim(
             caster_idx, effect_param, offsetof(runtime_char, hp_max), inv_slot,
             target_count, p_target_array, 0x0D);
-    } else if (effect_code == 0x12) {
+    } else if (effect_code == USE_EFFECT_RAISE_MP_MAX) {
         fd2_apply_item_stat_modifier_with_anim(
             caster_idx, effect_param, offsetof(runtime_char, mp_max), inv_slot,
             target_count, p_target_array, 0x0D);
-    } else if (effect_code == 0x13) {
+    } else if (effect_code == USE_EFFECT_RAISE_MOVE_RANGE) {
         target_id = *(uint8 *)p_target_array;
         /* Add effect_param to the MV budget (+0x3B). The helper does a
          * 16-bit ADD at +0x3B, which also touches +0x3C (exp_carry), so
@@ -117,7 +117,7 @@ consume_item:
             target_count, p_target_array, 0x13);
         data_fd2_battle_runtime_char_array_ptr[
             (uint32)target_id].exp = saved_exp_carry;
-    } else if (effect_code == 0x14 || effect_code == 0x18) {
+    } else if (effect_code == USE_EFFECT_SPELL_DAMAGE || effect_code == USE_EFFECT_BEAM_SPELL_DAMAGE) {
         uint32 j;
         fd2_animate_spell_impact_per_target(
             caster_idx, effect_param, target_count, p_target_array);
@@ -137,13 +137,13 @@ consume_item:
         }
         fd2_composite_battle_frame(0);
         fd2_animate_spell_projectile_paths();
-    } else if (effect_code == 0x15) {
+    } else if (effect_code == USE_EFFECT_FLASH_SPELL_DAMAGE) {
         fd2_apply_attack_spell_damage(
             caster_idx, target_count, p_target_array, effect_param);
-    } else if (effect_code == 0x16) {
+    } else if (effect_code == USE_EFFECT_SILENCE) {
         fd2_cast_status_inflict_spell(
             caster_idx, 0x16, target_count, p_target_array, offsetof(runtime_char, status_turns[STATUS_SILENCE]));
-    } else if (effect_code == 0x17) {
+    } else if (effect_code == USE_EFFECT_TELEPORT) {
         fd2_cast_spell_17_teleport(
             caster_idx, target_count, p_target_array);
     }

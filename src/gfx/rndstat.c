@@ -516,14 +516,14 @@ void fd2_render_inventory_item_grid(uint32 char_idx, int highlight_slot,
             value = *(int16 *)(item + 5);
             fd2_render_decimal_number_to_buffer(value_blit_addr, SCREEN_PITCH,
                                                 (uint32)value, 0x2a, 3);
-        } else if (item_type == 0x20 && item[0xd] == 0x05) {
+        } else if (item_type == 0x20 && item[0xd] == USE_EFFECT_HEAL_HP) {
             fd2_blit_sheet_sprite_at_offset(label_blit_addr, SCREEN_PITCH,
                                             data_fd2_ui_anim_sprite_sheet_ptr,
                                             0x42);
             value = *(int16 *)(item + 0xe);
             fd2_render_decimal_number_to_buffer(value_blit_addr, SCREEN_PITCH,
                                                 (uint32)value, 0x2a, 3);
-        } else if (item_type == 0x20 && item[0xd] == 0x0b) {
+        } else if (item_type == 0x20 && item[0xd] == USE_EFFECT_RESTORE_MP) {
             fd2_blit_sheet_sprite_at_offset(label_blit_addr, SCREEN_PITCH,
                                             data_fd2_ui_anim_sprite_sheet_ptr,
                                             0x43);

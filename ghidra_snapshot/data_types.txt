@@ -533,6 +533,27 @@ struct /fd2/table/enemy_data | size=0xa | align=0x1 | packing=disabled
     +0x007 | 0x1    | /byte | dx
     +0x008 | 0x1    | /byte | mv
     +0x009 | 0x1    | /byte | exp_reward
+enum /fd2/table/item_use_effect | size=0x1
+    USE_EFFECT_AP_UP = 0x10
+    USE_EFFECT_BEAM_SPELL_DAMAGE = 0x18
+    USE_EFFECT_CURE_PARALYSIS = 0x7
+    USE_EFFECT_CURE_POISON = 0x6
+    USE_EFFECT_DP_UP = 0xf
+    USE_EFFECT_DX_UP = 0xc
+    USE_EFFECT_FLASH_SPELL_DAMAGE = 0x15
+    USE_EFFECT_HEAL_HP = 0x5
+    USE_EFFECT_HEAL_HP_KEEP_ITEM = 0xd
+    USE_EFFECT_PARALYZE = 0xe
+    USE_EFFECT_RAISE_AP = 0x8
+    USE_EFFECT_RAISE_DP = 0x9
+    USE_EFFECT_RAISE_DX = 0xa
+    USE_EFFECT_RAISE_HP_MAX = 0x11
+    USE_EFFECT_RAISE_MOVE_RANGE = 0x13
+    USE_EFFECT_RAISE_MP_MAX = 0x12
+    USE_EFFECT_RESTORE_MP = 0xb
+    USE_EFFECT_SILENCE = 0x16
+    USE_EFFECT_SPELL_DAMAGE = 0x14
+    USE_EFFECT_TELEPORT = 0x17
 struct /fd2/table/job_allowed_items_entry | size=0x7 | align=0x1 | packing=disabled
     +0x000 | 0x6    | /uchar[6] | item_types
     +0x006 | 0x1    | /uchar | reserved_06
