@@ -5,6 +5,15 @@
 
 /* Types, constants, globals and prototypes of the src/spell/ subsystem. */
 
+/* Damage multiplier of a special attack, in tenths: fd2_execute_special_attack_skill
+ * picks one by spell id, base damage = caster ap * multiplier / 10 (signed). */
+enum special_attack_multiplier {
+    SPECIAL_ATTACK_MULTIPLIER_DRAGON_BREAKER       = 0xF,  /* 1.5x: spell 0x18 破龍擊 */
+    SPECIAL_ATTACK_MULTIPLIER_BLEAK_RADIANCE_SLASH = 0x14, /* 2.0x: spell 0x1C 淒煌斬 */
+    SPECIAL_ATTACK_MULTIPLIER_BLAZING_BLADE        = 0xC,  /* 1.2x: spell 0x1D 熾炎刀 */
+    SPECIAL_ATTACK_MULTIPLIER_DEFAULT              = 0x12  /* 1.8x: any other spell id (the caller passes 0x1E 音速刃 and 0x1F) */
+};
+
 /* ---- globals ---- */
 extern uint32 data_fd2_battle_teleport_dest_world_x;                    /* 0x51CF9 */
 extern uint32 data_fd2_battle_teleport_dest_world_y;                    /* 0x51CFD */

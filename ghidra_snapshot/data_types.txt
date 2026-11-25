@@ -469,6 +469,11 @@ enum /fd2/gfx/vga_dac | size=0x2
 enum /fd2/save/save_file_layout | size=0x2
     SAVE_FILE_CHECKSUM_OFFSET = 0x59c7
     SAVE_FILE_SIZE = 0x59cb
+enum /fd2/spell/special_attack_multiplier | size=0x1
+    SPECIAL_ATTACK_MULTIPLIER_BLAZING_BLADE = 0xc
+    SPECIAL_ATTACK_MULTIPLIER_BLEAK_RADIANCE_SLASH = 0x14
+    SPECIAL_ATTACK_MULTIPLIER_DEFAULT = 0x12
+    SPECIAL_ATTACK_MULTIPLIER_DRAGON_BREAKER = 0xf
 struct /fd2/table/chapter_intro_metadata_entry | size=0x1f | align=0x1 | packing=disabled
     +0x000 | 0x1    | /byte | category
     +0x001 | 0x1    | /byte | hotkey_cursor

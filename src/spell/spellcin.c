@@ -1099,13 +1099,13 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
     }
 
     if (spell_id == 0x18) {
-        multiplier = 0xf;
+        multiplier = SPECIAL_ATTACK_MULTIPLIER_DRAGON_BREAKER;
     } else if (spell_id == 0x1c) {
-        multiplier = 0x14;
+        multiplier = SPECIAL_ATTACK_MULTIPLIER_BLEAK_RADIANCE_SLASH;
     } else if (spell_id == 0x1d) {
-        multiplier = 0xc;
+        multiplier = SPECIAL_ATTACK_MULTIPLIER_BLAZING_BLADE;
     } else {
-        multiplier = 0x12;
+        multiplier = SPECIAL_ATTACK_MULTIPLIER_DEFAULT;
     }
 
     caster_char = &data_fd2_battle_runtime_char_array_ptr[caster_idx];
