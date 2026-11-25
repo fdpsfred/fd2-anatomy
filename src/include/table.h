@@ -115,31 +115,40 @@ enum teleport_staff_rule {
 /* ========================================================================
  * enemy_data  (10 bytes)
  *
- * .object3 table @ 0x61AF9, 68 entries.
- * Layout from assets/tables/enemy_data.md.
+ * .object3 table @ 0x61AF9, ENEMY_DATA_COUNT entries, indexed by
+ * (unit id - UNIT_ID_BASE); read only through fd2_get_enemy_data_entry.
+ * fd2_init_runtime_char_for_battle builds a unit from its entry and the
+ * level of its spawn record: the *_per_level fields are multiplied by that
+ * level, the other fields are copied as they are.
  * ======================================================================== */
 typedef struct {
-    uint8  race_id;             /* +0 */ /* enum race_id */
-    uint8  class_id;            /* +1 */
-    uint16 hp;                  /* +2 */
-    uint8  mp;                  /* +4 */
-    uint8  ap;                  /* +5 */
-    uint8  dp;                  /* +6 */
-    uint8  dx;                  /* +7 */
-    uint8  mv;                  /* +8 */
-    uint8  exp_reward;          /* +9 */
+    uint8  race_id;             /* +0  copied to runtime_char.race_id */ /* enum race_id */
+    uint8  job_id;              /* +1  copied to runtime_char.job_id */ /* enum job_id */
+    uint16 hp_per_level;        /* +2  x level = hp_max and the starting hp_current */
+    uint8  mp_per_level;        /* +4  x level = mp_max and the starting mp_current */
+    uint8  ap_per_level;        /* +5  x level = runtime_char.base_ap */
+    uint8  dp_per_level;        /* +6  x level = runtime_char.base_dp */
+    uint8  dx_per_level;        /* +7  x level = runtime_char.base_dx */
+    uint8  move_range;          /* +8  copied to runtime_char.move_range */
+    uint8  exp_per_level;       /* +9  x the unit's level = EXP for defeating it */
 } enemy_data;
 
-ASSERT_OFFSET(enemy_data, race_id,    0);
-ASSERT_OFFSET(enemy_data, class_id,   1);
-ASSERT_OFFSET(enemy_data, hp,         2);
-ASSERT_OFFSET(enemy_data, mp,         4);
-ASSERT_OFFSET(enemy_data, ap,         5);
-ASSERT_OFFSET(enemy_data, dp,         6);
-ASSERT_OFFSET(enemy_data, dx,         7);
-ASSERT_OFFSET(enemy_data, mv,         8);
-ASSERT_OFFSET(enemy_data, exp_reward, 9);
+ASSERT_OFFSET(enemy_data, race_id,       0);
+ASSERT_OFFSET(enemy_data, job_id,        1);
+ASSERT_OFFSET(enemy_data, hp_per_level,  2);
+ASSERT_OFFSET(enemy_data, mp_per_level,  4);
+ASSERT_OFFSET(enemy_data, ap_per_level,  5);
+ASSERT_OFFSET(enemy_data, dp_per_level,  6);
+ASSERT_OFFSET(enemy_data, dx_per_level,  7);
+ASSERT_OFFSET(enemy_data, move_range,    8);
+ASSERT_OFFSET(enemy_data, exp_per_level, 9);
 ASSERT_SIZE(enemy_data, 10);
+
+/* Number of entries of data_fd2_battle_enemy_data_table: one per unit id
+ * 0x44-0x87. */
+enum enemy_data_count {
+    ENEMY_DATA_COUNT = 68
+};
 
 /* ========================================================================
  * character_base  (24 bytes)
@@ -314,7 +323,6 @@ ASSERT_SIZE(chapter_intro_metadata_entry, 31);
 /* Character tables */
 #define CHARACTER_BASE_COUNT    32
 #define CHARACTER_GROWTH_COUNT  68
-#define ENEMY_DATA_COUNT        68
 #define SPELL_LEARNING_COUNT    20
 
 /* Chapter intro metadata table entry count */
@@ -323,7 +331,6 @@ ASSERT_SIZE(chapter_intro_metadata_entry, 31);
 /* .object3 table addresses (LE runtime) */
 #define ADDR_ITEM_EFFECT_TABLE          0x602ACuL
 #define ADDR_SPELL_EFFECT_TABLE         0x619FDuL
-#define ADDR_ENEMY_DATA_TABLE           0x61AF9uL
 #define ADDR_CHARACTER_BASE_TABLE       0x61DA1uL
 #define ADDR_CHARACTER_GROWTH_TABLE     0x620A1uL
 #define ADDR_CHAPTER_INTRO_TABLE        0x6238DuL
@@ -358,7 +365,7 @@ extern const uint8 data_fd2_orphan_packed3_table[299];                   /* 0x60
 /* ---- src/table/table.c ---- */
 uint8 *fd2_get_item_effect_entry(int item_id);
 const spell_effect *fd2_get_spell_effect_entry(int spell_id);
-uint8 *fd2_get_enemy_data_entry(int idx);
+const enemy_data *fd2_get_enemy_data_entry(int idx);
 uint8 *fd2_get_char_base_entry(uint32 idx);
 uint8 *fd2_get_char_growth_entry(int idx);
 uint8 *fd2_get_chapter_intro_metadata_entry(int chapter_id);

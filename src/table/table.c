@@ -40,9 +40,9 @@ const spell_effect *fd2_get_spell_effect_entry(int spell_id)
  * runtime +0x3B), EX(exp reward @+9). On battle spawn HP/MP/AP/DP/DX = field * level.
  * Assembly: EAX = idx * 0xA + 0x61AF9
  * ---------------------------------------------------------------- */
-uint8 *fd2_get_enemy_data_entry(int idx)
+const enemy_data *fd2_get_enemy_data_entry(int idx)
 {
-    return (uint8 *)&data_fd2_battle_enemy_data_table[idx];
+    return &data_fd2_battle_enemy_data_table[idx];
 }
 
 /* ----------------------------------------------------------------

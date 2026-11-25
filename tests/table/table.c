@@ -103,8 +103,8 @@ static void test_spell_effect_entry_35(void)
  * 0x4E50C LEA EDX,[0x61AF9]. */
 static void test_enemy_data_entry(void)
 {
-    uint8 *result = fd2_get_enemy_data_entry(5);
-    uint8 *expected = (uint8 *)data_fd2_battle_enemy_data_table + 5 * 0xA;
+    const uint8 *result = (const uint8 *)fd2_get_enemy_data_entry(5);
+    const uint8 *expected = (const uint8 *)data_fd2_battle_enemy_data_table + 5 * 0xA;
     ASSERT_EQ((long)result, (long)expected);
 }
 

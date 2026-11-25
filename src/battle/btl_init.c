@@ -63,7 +63,7 @@ void fd2_init_runtime_char_for_battle(uint32 char_field_idx, uint32 fdicon_fp)
     uint8  *pRec;
     uint8  *pBase;
     uint8  *pGrowth;
-    uint8  *pEnemy;
+    const enemy_data *pEnemy;
     uint8  *pTile;
     uint8   char_id;
     uint8   level;
@@ -127,7 +127,7 @@ void fd2_init_runtime_char_for_battle(uint32 char_field_idx, uint32 fdicon_fp)
     record_level   = pRec[4];
     level          = record_level;
 
-    if ((uint32)record_char_id < 0x44) {
+    if ((uint32)record_char_id < UNIT_ID_BASE) {
         pBase   = fd2_get_char_base_entry((uint32)record_char_id);
         pGrowth = fd2_get_char_growth_entry((int)(uint32)record_char_id);
         total_HP = (uint16)(*(int16 *)(pBase + 3)
@@ -148,15 +148,15 @@ void fd2_init_runtime_char_for_battle(uint32 char_field_idx, uint32 fdicon_fp)
                      + *(uint16 *)(pBase + 0x16));
     }
     else {
-        pEnemy = fd2_get_enemy_data_entry((int)((uint32)record_char_id - 0x44));
-        total_HP = (uint16)((uint16)level * *(int16 *)(pEnemy + 2));
-        total_MP = (uint16)((uint16)level * (uint16)pEnemy[4]);
-        pSlot[0x1f] = pEnemy[0];
-        pSlot[0x20] = pEnemy[1];
-        *(uint16 *)(pSlot + 0x37) = (uint16)((uint16)level * (uint16)pEnemy[5]);
-        *(uint16 *)(pSlot + 0x39) = (uint16)((uint16)level * (uint16)pEnemy[6]);
-        *(uint16 *)(pSlot + 0x3e) = (uint16)((uint16)level * (uint16)pEnemy[7]);
-        pSlot[0x3b] = pEnemy[8];
+        pEnemy = fd2_get_enemy_data_entry((int)((uint32)record_char_id - UNIT_ID_BASE));
+        total_HP = (uint16)((uint16)level * *(const int16 *)&pEnemy->hp_per_level);
+        total_MP = (uint16)((uint16)level * (uint16)pEnemy->mp_per_level);
+        pSlot[0x1f] = pEnemy->race_id;
+        pSlot[0x20] = pEnemy->job_id;
+        *(uint16 *)(pSlot + 0x37) = (uint16)((uint16)level * (uint16)pEnemy->ap_per_level);
+        *(uint16 *)(pSlot + 0x39) = (uint16)((uint16)level * (uint16)pEnemy->dp_per_level);
+        *(uint16 *)(pSlot + 0x3e) = (uint16)((uint16)level * (uint16)pEnemy->dx_per_level);
+        pSlot[0x3b] = pEnemy->move_range;
     }
 
     pSlot[0] = (uint8)spawn_x;

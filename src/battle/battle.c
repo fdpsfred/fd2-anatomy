@@ -134,7 +134,7 @@ int fd2_apply_damage_and_award_xp(uint32 target_idx, uint32 base_damage)
     uint32 extra_damage;
     int actual_damage;
     uint32 hp_after;
-    uint8 *enemy_entry;
+    const enemy_data *enemy_entry;
     uint32 xp_value;
 
     rc = data_fd2_battle_runtime_char_array_ptr;
@@ -152,7 +152,7 @@ int fd2_apply_damage_and_award_xp(uint32 target_idx, uint32 base_damage)
     if (rc[target_idx].form_id > (int)UNIT_ID_BASE - 1) {
         enemy_entry = fd2_get_enemy_data_entry(
             rc[target_idx].form_id - (int)UNIT_ID_BASE);
-        xp_value = (uint32)enemy_entry[9]
+        xp_value = (uint32)enemy_entry->exp_per_level
                  * (uint32)rc[target_idx].level;
         if (hp_after != 0) {
             xp_value = (int)(xp_value * (uint32)actual_damage)
@@ -298,7 +298,7 @@ void fd2_calculate_combat_hit_outcome(uint32 attacker_idx,
     uint32 rng_val;
     uint8 tile_attr_buf[8];
     uint8 tile_id;
-    uint8 *enemy_entry;
+    const enemy_data *enemy_entry;
 
     damage = 0;
     outcome_out_ptr[0] = 1;
@@ -391,14 +391,14 @@ void fd2_calculate_combat_hit_outcome(uint32 attacker_idx,
         }
     }
 
-    if (pAttacker[6] == TEAM_PLAYER && pDefender[7] > 0x43) {
-        enemy_entry = fd2_get_enemy_data_entry(pDefender[7] - 0x44);
+    if (pAttacker[6] == TEAM_PLAYER && pDefender[7] > (int)UNIT_ID_BASE - 1) {
+        enemy_entry = fd2_get_enemy_data_entry(pDefender[7] - (int)UNIT_ID_BASE);
         if ((pAttacker[0x20] > 8 && pAttacker[0x20] < 0x19)
             || pAttacker[8] == CHAR_DAKSE) {
             atk_level = atk_level + ADVANCED_JOB_LEVEL_BONUS;
         }
         data_fd2_battle_pending_xp_credit =
-            ((uint32)def_level * (uint32)enemy_entry[9])
+            ((uint32)def_level * (uint32)enemy_entry->exp_per_level)
             / (uint32)atk_level;
         if (def_hp_after != 0) {
             data_fd2_battle_pending_xp_credit =
@@ -861,7 +861,7 @@ int fd2_execute_attack_damage_calculation(int attacker_idx, int defender_idx)
     int immunity;
     uint8 tile_attr_buf[8];
     uint8 tile_id;
-    uint8 *enemy_entry;
+    const enemy_data *enemy_entry;
     uint32 rng_val;
 
     damage = 0;
@@ -963,14 +963,14 @@ int fd2_execute_attack_damage_calculation(int attacker_idx, int defender_idx)
 
     *(uint16 *)(pDefender + 0x40) = (uint16)defender_HP_cur;
 
-    if (pAttacker[6] == TEAM_PLAYER && pDefender[7] > 0x43) {
-        enemy_entry = fd2_get_enemy_data_entry(pDefender[7] - 0x44);
+    if (pAttacker[6] == TEAM_PLAYER && pDefender[7] > (int)UNIT_ID_BASE - 1) {
+        enemy_entry = fd2_get_enemy_data_entry(pDefender[7] - (int)UNIT_ID_BASE);
         if ((pAttacker[0x20] > 8 && pAttacker[0x20] < 0x19)
             || pAttacker[8] == 0x1c) {
             attacker_level = attacker_level + ADVANCED_JOB_LEVEL_BONUS;
         }
         data_fd2_battle_pending_xp_credit =
-            ((uint32)enemy_entry[9] * (uint32)defender_level)
+            ((uint32)enemy_entry->exp_per_level * (uint32)defender_level)
             / (uint32)attacker_level;
         if (defender_HP_cur != 0) {
             data_fd2_battle_pending_xp_credit =
