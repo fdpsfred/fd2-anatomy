@@ -217,6 +217,10 @@ ASSERT_SIZE(runtime_char, RUNTIME_CHAR_SIZE);
 /* BIOS Data Area addresses (DOS/4G flat model, real-mode mem mapped linearly) */
 #define BIOS_KBD_HEAD   (*(volatile uint16 *)0x41AuL)
 #define BIOS_KBD_TAIL   (*(volatile uint16 *)0x41CuL)
+/* BIOS_TICK_WORD: low word of the BIOS timer tick count at linear 0x46C
+ * (BDA 0040:006C, incremented about 18.2 times per second by the timer
+ * interrupt). Each use is one 16-bit read. The game never reads the high
+ * word; uses that need the signed value cast the result to int16. */
 #ifdef FD2_REPLAY
 /* Deterministic virtual clock for replay (tests/play/replay.c). Every BIOS-tick
  * READ advances a counter, so animation phases derived from the tick (palette
@@ -226,10 +230,8 @@ ASSERT_SIZE(runtime_char, RUNTIME_CHAR_SIZE);
  * fd2_wait_n_bios_ticks) still terminate because each read advances the counter.
  * Production (no FD2_REPLAY) reads the real BDA tick verbatim. */
 uint32 fd2_replay_tick(void);
-#define BIOS_TICK_COUNT  (fd2_replay_tick())
 #define BIOS_TICK_WORD   ((uint16)fd2_replay_tick())
 #else
-#define BIOS_TICK_COUNT  (*(volatile uint32 *)0x46CuL)
 #define BIOS_TICK_WORD   (*(volatile uint16 *)0x46CuL)
 #endif
 

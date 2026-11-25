@@ -39,7 +39,7 @@ void fd2_clear_keyboard_buffer(void)
  * ---------------------------------------------------------------- */
 uint16 fd2_read_bios_midnight_tick(void)
 {
-    return (uint16)BIOS_TICK_COUNT;
+    return BIOS_TICK_WORD;
 }
 
 /* ----------------------------------------------------------------
@@ -85,7 +85,7 @@ void fd2_wait_n_bios_ticks(uint32 n_ticks)
         (uint32)(int32)(int16)BIOS_TICK_WORD;
     do {
         elapsed = (int)(int16)
-            ((uint16)BIOS_TICK_COUNT
+            (BIOS_TICK_WORD
            - (uint16)data_fd2_engine_wait_n_bios_ticks_last_seen);
         if (elapsed < 0) {
             elapsed = elapsed + 0x10000;
