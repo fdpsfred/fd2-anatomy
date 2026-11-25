@@ -77,7 +77,7 @@ const READ = (u) => `## 先讀
 2. rebuild_info/src_conventions.md（命名、struct 版面與斷言、enum 與旗標、巨集與常數、欄位選擇器、畫面位址、文字 ID、全域型別、header 組織與 Ghidra category）與 docs/adr/0002-enum-names-fixed-width-storage.md。專有名詞依 GLOSSARY.md 與 assets/proper_nouns.md。
 3. 單位的證據（plan.py 產生，只是證據、不是結論）：${DIR}/${u.unit}/records.tsv（候選紀錄：key func class required target note basis why also value subject；required=yes 的每一筆最後都要被某個資料物件認領；why 是找到它的種子，keys:<來源> 表示編排者把這筆指派給本單位；also 是同樣列出它的其他單位；value 與 subject 是立即數的值與用途）、groups.tsv（position value count targets keys：有用途的必要立即數依「用途加值」分成的組，每組列出第 1 階段說明的每一種寫法與筆數、全部 key；分組用的是封閉事實，不是結論）、ghidra.tsv（單位範圍內的 Ghidra 標籤、沒有名稱的位址、沒有 fixup 支持的引用與資料定義缺陷）、fields.tsv（struct 才有：候選 target 中寫成「型別 +0x..」的位移彙整，只是閱讀輔助）、followups.tsv（第 1 階段判斷者留給本票的線索，每則都要讀 asm 核對後下結論）。
 4. 資料證據：workspace/data_design/plan/facts/data_evidence/items.tsv 與 access.tsv（每個資料項目被哪些指令存取、從第幾 byte、讀寫幾 byte），欄位意義見 tools/data_evidence/_index.md。
-5. src/ 現在的宣告與使用處（src/include/ 的子系統 header 與 .c，以識別字 grep），以及相關函式的 rebuild_info/records/functions/<函式>.md 與 classify/<函式>.tsv。已 commit 的其他設計紀錄在 rebuild_info/records/data/，同一個值或名稱別人已定義過時沿用，不另取一套。全部單位的名稱在 workspace/data_design/plan/units.tsv 與 .scratch/src-ghidra-refine-run/data_units.tsv（後者有每個單位的種子與說明）。`
+5. src/ 現在的宣告與使用處（src/include/ 的子系統 header 與 .c，以識別字 grep），以及相關函式的 rebuild_info/records/functions/<函式>.md 與 classify/<函式>.tsv。已 commit 的其他設計紀錄在 rebuild_info/records/data/，同一個值或名稱別人已定義過時沿用，不另取一套。在這些紀錄的「## 交出的事項」中以本單位的名稱 ${u.unit} 與本單位候選的 key、位址搜尋：別的單位交給本單位的每一項都是線索，讀 asm 核對後處理，並在「## 後續事項」寫下結論（來源紀錄與該項的位址）。全部單位的名稱在 workspace/data_design/plan/units.tsv 與 .scratch/src-ghidra-refine-run/data_units.tsv（後者有每個單位的種子與說明）。`
 
 function designPrompt(u, round, issues, revisit) {
   const list = (xs) => xs.map((x, i) => `${i + 1}. ${x}`).join('\n')

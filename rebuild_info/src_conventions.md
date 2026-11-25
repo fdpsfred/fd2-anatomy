@@ -41,6 +41,7 @@ src/ 與 Ghidra 的正式寫作規則：命名、函式標頭與 plate、struct 
   - Ghidra 端把同一個欄位、全域或參數宣告成大小與 src/ 整數相同的 enum 型別 X。
 - **旗標**：用遮罩常數加 `&`、`|`、`&= ~` 表達；多 bit 子欄位用遮罩常數加位移常數。不用 bitfield。唯一例外是時序敏感函式（`GLOSSARY.md`）中、原版指令序列只有 bitfield 產生得出來的存取：判斷者在提出這個寫法的資料物件紀錄或詞彙補充請求中寫明 asm 理由與位址，經審核後才可以用。`tools/ghidra_align/` 不計算含 bitfield 的版面，要用之前得先擴充它的版面計算與 Ghidra 的 bitfield 對應，再改 src/。
 - **整數常數一律是 enum 常數**。`#define` 只用於帶參數的巨集與非整數常數；不用 `const` 變數當常數，因為 9.5a 不把它摺成立即數。值是整數常數運算式的 object-like `#define` 由 `tools/ghidra_align/` 報 `define-int`。
+- **enum 常數用在有號比較時要轉型**。9.5a 把所屬 enum 沒有負值成員的 enum 常數當成無號：它與有號運算元比較時，條件跳躍會變成無號的（`JL`／`JLE` 變成 `JB`／`JBE`）。原版是有號跳躍的比較，常數寫成 `(int)SCREEN_WIDTH` 這樣的轉型；例如 `src/gfx/blittile.c` 中 0x2FC07、0x2FC53 的比較。把字面值換成 enum 常數後一律以關卡確認跳躍的號性沒有變。
 
 ## 欄位選擇器
 

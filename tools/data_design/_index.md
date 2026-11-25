@@ -93,7 +93,7 @@ python tools/data_design/plan.py --units UNITS.tsv [--only U1,U2] [--out DIR]
 
 每個單位依序經過設計、審核、套用。設計者與審核者同時最多 `concurrency` 個，套用者一次一個（套用改 src/ 與 Ghidra 並匯出整個程式的快照，必須序列化）。基礎詞彙單位（有 `value:` 種子）不論在清單中的位置都排在最前面（`limit` 也先取它們），一次一個做完設計、審核、套用，這一批的其餘單位在它們全部 commit 後才開始；有基礎詞彙單位沒有 commit 時其餘單位不開始，列在 `not_finished`。
 
-- 設計者只讀 Ghidra、只寫自己的 `data/<單位>.md` 與 `exceptions/data_<單位>.md`，常數以 `groups.tsv` 的組為單位寫進 `## 決定`、其餘寫進 `## 個別決定`，由 `unit.py expand` 展開成 `## 紀錄對應`；寫完以 `unit.py check --stage design` 零失敗為準；紀錄檔已存在就讀過後接續（刪掉審核兩行）。重大翻案與交出的事項寫在紀錄中，不只回傳。
+- 設計者只讀 Ghidra、只寫自己的 `data/<單位>.md` 與 `exceptions/data_<單位>.md`，常數以 `groups.tsv` 的組為單位寫進 `## 決定`、其餘寫進 `## 個別決定`，由 `unit.py expand` 展開成 `## 紀錄對應`；寫完以 `unit.py check --stage design` 零失敗為準；紀錄檔已存在就讀過後接續（刪掉審核兩行）。重大翻案與交出的事項寫在紀錄中，不只回傳。設計者在已 commit 的其他紀錄的「## 交出的事項」中搜尋自己的單位名稱與候選的 key、位址，別的單位交來的每一項讀 asm 核對後處理；交給單位的事項因此不需要編排者另外轉交，交給其他票的才由編排者寫進該票。
 - 審核者獨立讀 asm 逐項檢查，通過時加上紀錄的審核兩行，退回時列出意見交回設計者（超過 `rounds` 輪就放棄這個單位）。
 - 套用者只照「套用」一節做：`apply.py begin` → 改 src/ → `apply.py gate` → `ghidra_apply.py`（再以 MCP 做紀錄「### 手動」小節的項目）→ `apply.py ghidra` → `unit.py check` → `unit.py commit`。放棄套用前把已成功套用的 Ghidra 修改改回（腳本失敗時自己回滾）並以 `apply.py reset` 確認恢復；回傳 `blocked`（清單有錯）、`changed`（FD2.EXE 有無法避免的程式碼或資料差異，交編排者走完整關卡）或 `state`（src/ 或 Ghidra 無法恢復成 HEAD，workflow 停下）。回傳 `done` 時 commit 必須是十六進位 hash，否則算失敗重派（`unit.py commit` 對已 commit 的單位直接回報先前的 commit，重派不會重複 commit）。
 - 任何 agent 回報 Ghidra 不能服務時，由一個 agent 檢查、確實不能服務才依 CLAUDE.md 的程序重啟；同一個世代的回報只觸發一次。重啟前先等正在執行的套用者結束，套用者的未存修改不會在套用途中被重啟丟掉。
