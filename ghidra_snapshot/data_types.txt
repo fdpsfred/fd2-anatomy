@@ -305,6 +305,14 @@ enum /fd2/common/team | size=0x1
     TEAM_ENEMY = 0x0
     TEAM_NPC = 0x1
     TEAM_PLAYER = 0x2
+struct /fd2/gfx/glyph_blit_state | size=0x11 | align=0x1 | packing=disabled
+    +0x000 | 0x2    | /ushort | pitch
+    +0x002 | 0x1    | /byte | fill_color
+    +0x003 | 0x1    | /byte | bg_color
+    +0x004 | 0x1    | /byte | outline_color
+    +0x005 | 0x4    | /byte * | dst_buf
+    +0x009 | 0x4    | /byte * | font_data
+    +0x00d | 0x4    | /uint | glyph_idx
 enum /fd2/gfx/palette_blend | size=0x1
     PALETTE_BLEND_FULL = 0x28
 enum /fd2/gfx/palette_cycle | size=0x1
@@ -378,14 +386,6 @@ enum /flags | size=0x1
     OBJECT_16 = 0x40
     OFFSET_32 = 0x10
     ORDINAL_8 = 0x80
-struct /glyph_blit_state | size=0x11 | align=0x1 | packing=disabled
-    +0x000 | 0x2    | /ushort | wPitch
-    +0x002 | 0x1    | /byte | bFill_color
-    +0x003 | 0x1    | /byte | bBg_color
-    +0x004 | 0x1    | /byte | bOutline_color
-    +0x005 | 0x4    | /byte * | pDst_buf
-    +0x009 | 0x4    | /byte * | pFont_data
-    +0x00d | 0x4    | /int | nGlyph_idx
 struct /item_effect | size=0x17 | align=0x1 | packing=disabled
     +0x000 | 0x1    | /byte | bUnknown_00
     +0x001 | 0x1    | /byte | bTY

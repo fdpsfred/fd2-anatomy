@@ -941,7 +941,7 @@
 000620a1 | 0x2ec | /character_growth[68] | data_fd2_battle_character_growth_table | USER_DEFINED
 0006238d | 0x326 | /fd2/table/chapter_intro_metadata_entry[26] | data_fd2_chapter_intro_metadata_table | USER_DEFINED
 000626b3 | 0xf0 | /fd2/table/spell_learning_entry[20] | data_fd2_battle_spell_learning_table | USER_DEFINED
-000627a3 | 0x11 | /glyph_blit_state | data_fd2_graphics_glyph_blit_state | USER_DEFINED
+000627a3 | 0x11 | /fd2/gfx/glyph_blit_state | data_fd2_graphics_glyph_blit_state | USER_DEFINED
 000627b4 | 0x2 | /ushort | data_fd2_graphics_rle_blit_cur_width | USER_DEFINED
 000627b6 | 0x2 | /ushort | data_fd2_graphics_rle_blit_remaining_rows | USER_DEFINED
 000627b8 | 0x2 | /ushort | data_fd2_shared_rng_seed | USER_DEFINED

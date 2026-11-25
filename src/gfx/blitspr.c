@@ -1085,7 +1085,7 @@ void fd2_blit_sprite_raw_with_header(uint32 dst, uint32 sprite_hdr,
  *   width      = *(uint16 *)sprite_hdr
  *   src_pixels = sprite_hdr + 4            // skip the 4-byte header
  *   row_remain = *(uint16 *)(sprite_hdr + 2)
- *   stride     = data_fd2_graphics_glyph_blit_state.wPitch   // 0x627A3
+ *   stride     = data_fd2_graphics_glyph_blit_state.pitch    // 0x627A3
  *   for row in 0..height-1:
  *       dst_iter = dst_buf
  *       for col in 0..width-1:
@@ -1102,7 +1102,7 @@ void fd2_blit_sprite_raw_with_header(uint32 dst, uint32 sprite_hdr,
  * In the binary the destination and sprite-header pointers arrive in
  * registers (EDI=dst_buf, ESI=sprite_hdr) seeded by the sole caller
  * fd2_blit_sprite_with_stride_setup @ 0x4E9E4 after it stores the stride
- * into the wPitch global; they are exposed here as explicit parameters to
+ * into the pitch field; they are exposed here as explicit parameters to
  * keep the function portable. Hand-written asm leaf: no __CHK probe, no
  * CALLs; void return.
  *
@@ -1123,7 +1123,7 @@ void fd2_blit_sprite_with_stride_loop(uint32 dst_buf, uint32 sprite_hdr)
     width = *(uint16 *)sprite_hdr;
     src_pixels = sprite_hdr + 4;
     row_remain = *(uint16 *)(sprite_hdr + 2);
-    stride = data_fd2_graphics_glyph_blit_state.wPitch;
+    stride = data_fd2_graphics_glyph_blit_state.pitch;
     do {
         dst_iter = dst_buf;
         col_remain = width;
@@ -1157,7 +1157,7 @@ void fd2_blit_sprite_with_stride_loop(uint32 dst_buf, uint32 sprite_hdr)
  * re-reads them from that struct (matching the binary, which spills the
  * args to the struct and reloads them). The struct also lets later
  * callers update a single field (e.g. fd2_blit_sprite_with_stride_loop
- * reuses just wPitch as its stride).
+ * reuses just pitch as its stride).
  *
  * Pipeline:
  *   1. If bg_color != 0: fill a 16x16 box at dst with bg_color (16 rows
@@ -1216,20 +1216,20 @@ void fd2_blit_glyph_1bpp_with_outline(uint32 font_data, uint32 glyph_idx,
     uint8 fill_byte;
     uint8 outline_byte;
 
-    data_fd2_graphics_glyph_blit_state.pFont_data = (uint8 *)font_data;
-    data_fd2_graphics_glyph_blit_state.nGlyph_idx = (int)glyph_idx;
-    data_fd2_graphics_glyph_blit_state.pDst_buf = (uint8 *)dst_buf;
-    data_fd2_graphics_glyph_blit_state.wPitch = (uint16)pitch;
-    data_fd2_graphics_glyph_blit_state.bFill_color = (uint8)fill_color;
-    data_fd2_graphics_glyph_blit_state.bOutline_color = (uint8)outline_color;
-    data_fd2_graphics_glyph_blit_state.bBg_color = (uint8)bg_color;
+    data_fd2_graphics_glyph_blit_state.font_data = (uint8 *)font_data;
+    data_fd2_graphics_glyph_blit_state.glyph_idx = glyph_idx;
+    data_fd2_graphics_glyph_blit_state.dst_buf = (uint8 *)dst_buf;
+    data_fd2_graphics_glyph_blit_state.pitch = (uint16)pitch;
+    data_fd2_graphics_glyph_blit_state.fill_color = (uint8)fill_color;
+    data_fd2_graphics_glyph_blit_state.outline_color = (uint8)outline_color;
+    data_fd2_graphics_glyph_blit_state.bg_color = (uint8)bg_color;
 
-    pitch_val = data_fd2_graphics_glyph_blit_state.wPitch;
+    pitch_val = data_fd2_graphics_glyph_blit_state.pitch;
 
-    if (data_fd2_graphics_glyph_blit_state.bBg_color != 0) {
-        bg_dword = (uint32)data_fd2_graphics_glyph_blit_state.bBg_color
+    if (data_fd2_graphics_glyph_blit_state.bg_color != 0) {
+        bg_dword = (uint32)data_fd2_graphics_glyph_blit_state.bg_color
                    * 0x01010101;
-        dst_row = (uint32)data_fd2_graphics_glyph_blit_state.pDst_buf;
+        dst_row = (uint32)data_fd2_graphics_glyph_blit_state.dst_buf;
         row_remain = 0x10;
         do {
             dst_pixel = dst_row;
@@ -1242,14 +1242,14 @@ void fd2_blit_glyph_1bpp_with_outline(uint32 font_data, uint32 glyph_idx,
         } while (row_remain != 0);
     }
 
-    fill_byte = data_fd2_graphics_glyph_blit_state.bFill_color;
-    outline_byte = data_fd2_graphics_glyph_blit_state.bOutline_color;
+    fill_byte = data_fd2_graphics_glyph_blit_state.fill_color;
+    outline_byte = data_fd2_graphics_glyph_blit_state.outline_color;
 
-    if (data_fd2_graphics_glyph_blit_state.nGlyph_idx != 10) {
-        glyph_row = (uint32)data_fd2_graphics_glyph_blit_state.pFont_data
-                    + (uint32)data_fd2_graphics_glyph_blit_state.nGlyph_idx
+    if (data_fd2_graphics_glyph_blit_state.glyph_idx != 10) {
+        glyph_row = (uint32)data_fd2_graphics_glyph_blit_state.font_data
+                    + data_fd2_graphics_glyph_blit_state.glyph_idx
                       * 0x20;
-        dst_row = (uint32)data_fd2_graphics_glyph_blit_state.pDst_buf;
+        dst_row = (uint32)data_fd2_graphics_glyph_blit_state.dst_buf;
         row_remain = 0x10;
         do {
             /* byte-swap the little-endian word so the first stream byte
@@ -1837,13 +1837,13 @@ void fd2_save_screen_block_to_buffer(uint32 out_buf, uint32 width,
  * fd2_blit_sprite_with_stride_loop @ 0x4E9FF (which reads the stride back
  * from that global per row):
  *
- *   data_fd2_graphics_glyph_blit_state.wPitch = (uint16)stride
+ *   data_fd2_graphics_glyph_blit_state.pitch = (uint16)stride
  *   fd2_blit_sprite_with_stride_loop(dst, sprite_hdr)
  *
  * The state separation (stride lives in a global rather than a register)
- * lets the inner loop be entered directly when the wPitch field is already
+ * lets the inner loop be entered directly when the pitch field is already
  * set to the desired stride; this wrapper is the entry point used when the
- * caller needs a stride different from whatever was last left in wPitch.
+ * caller needs a stride different from whatever was last left in pitch.
  *
  * In the binary the inner loop's destination and sprite-header pointers
  * arrive in registers (EDI=dst, ESI=sprite_hdr), seeded here right before
@@ -1856,19 +1856,19 @@ void fd2_save_screen_block_to_buffer(uint32 out_buf, uint32 width,
  * callers discard it, so this is a void function. Hand-written asm leaf:
  * no __CHK probe.
  *
- * Only the low 16 bits of stride are stored (the wPitch field is a word);
+ * Only the low 16 bits of stride are stored (the pitch field is a word);
  * dst and sprite_hdr occupy a full dword each on the stack.
  *
  * Args (cdecl, 3x uint32 on stack; void return):
  *   dst        -- destination base linear address (row base)
  *   sprite_hdr -- sprite header pointer (width word 0, height word 2,
  *                 then width*height raw pixel bytes; zero = transparent)
- *   stride     -- bytes to advance dst per row (stored as wPitch word)
+ *   stride     -- bytes to advance dst per row (stored as the pitch word)
  * ---------------------------------------------------------------- */
 void fd2_blit_sprite_with_stride_setup(uint32 dst, uint32 sprite_hdr,
                                        uint32 stride)
 {
-    data_fd2_graphics_glyph_blit_state.wPitch = (uint16)stride;
+    data_fd2_graphics_glyph_blit_state.pitch = (uint16)stride;
     fd2_blit_sprite_with_stride_loop(dst, sprite_hdr);
 }
 

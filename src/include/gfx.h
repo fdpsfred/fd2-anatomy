@@ -54,27 +54,29 @@ enum palette_cycle {
 
 #pragma pack(1)
 
-/* glyph_blit_state @ 0x627A3 -- shared scratch render-state for the 1bpp glyph
- * blitter (fd2_blit_glyph_1bpp_with_outline) and the stride-blit pair
- * (fd2_blit_sprite_with_stride_setup / _loop). Inside the packed region, so it
- * is 17B alignment-1, byte-identical to the Ghidra struct layout. */
+/* glyph_blit_state @ 0x627A3 -- memory operands of the hand-written blitters.
+ * fd2_blit_glyph_1bpp_with_outline stores its seven arguments here on entry
+ * and reads six of them back (every field but bg_color).
+ * fd2_blit_sprite_with_stride_setup stores only pitch, which
+ * fd2_blit_sprite_with_stride_loop reads back as its row stride. Nothing else
+ * touches the struct. */
 typedef struct {
-    uint16 wPitch;          /* +0  destination row stride (bytes) */
-    uint8  bFill_color;     /* +2  glyph body palette index */
-    uint8  bBg_color;       /* +3  background fill palette index (0 = skip) */
-    uint8  bOutline_color;  /* +4  drop-shadow palette index */
-    uint8 *pDst_buf;        /* +5  destination base linear address */
-    uint8 *pFont_data;      /* +9  1bpp font sheet base */
-    int32  nGlyph_idx;      /* +13 glyph index into the font sheet */
+    uint16 pitch;          /* +0  bytes between the starts of two destination rows; shared by the glyph blitter and the stride-blit pair */
+    uint8  fill_color;     /* +2  palette index of the glyph body */
+    uint8  bg_color;       /* +3  palette index of the background fill (0 = no fill); stored only, the original tests the register copy and never reads it back */
+    uint8  outline_color;  /* +4  palette index of the drop shadow */
+    uint8 *dst_buf;        /* +5  top-left pixel of the 16x16 destination cell */
+    uint8 *font_data;      /* +9  1bpp font sheet base (0x20 bytes per glyph) */
+    uint32 glyph_idx;      /* +13 glyph index into the font sheet (10 = blank, draws nothing) */
 } glyph_blit_state;
 
-ASSERT_OFFSET(glyph_blit_state, wPitch,         0);
-ASSERT_OFFSET(glyph_blit_state, bFill_color,    2);
-ASSERT_OFFSET(glyph_blit_state, bBg_color,      3);
-ASSERT_OFFSET(glyph_blit_state, bOutline_color, 4);
-ASSERT_OFFSET(glyph_blit_state, pDst_buf,       5);
-ASSERT_OFFSET(glyph_blit_state, pFont_data,     9);
-ASSERT_OFFSET(glyph_blit_state, nGlyph_idx,     13);
+ASSERT_OFFSET(glyph_blit_state, pitch,         0);
+ASSERT_OFFSET(glyph_blit_state, fill_color,    2);
+ASSERT_OFFSET(glyph_blit_state, bg_color,      3);
+ASSERT_OFFSET(glyph_blit_state, outline_color, 4);
+ASSERT_OFFSET(glyph_blit_state, dst_buf,       5);
+ASSERT_OFFSET(glyph_blit_state, font_data,     9);
+ASSERT_OFFSET(glyph_blit_state, glyph_idx,     13);
 ASSERT_SIZE(glyph_blit_state, 17);
 
 /* data_fd2_graphics_sprite_blit_scaler_loop_state @ 0x627BA -- loop state of

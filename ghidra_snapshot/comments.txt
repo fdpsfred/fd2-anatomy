@@ -42753,23 +42753,17 @@ Access kind: read-only.  caller_pool = fd2.  subsystem = battle.
 emit_action = emit_c_const (.object3 read-only const; preserves byte order; LE FIXUP at 0x4E4AF immediate only).
 
 === 000627a3 [PRE]
-data_fd2_graphics_glyph_blit_state — shared blit-context struct for sprite + glyph blits (glyph_blit_state, 17 B).
-Struct layout (already correct):
-  +0  wPitch          (u16)   row stride of destination buffer in bytes
-  +2  bFill_color     (u8)    foreground fill colour index (palette byte for set pixels)
-  +3  bBg_color       (u8)    background colour index (palette byte for cleared pixels)
-  +4  bOutline_color  (u8)    outline / shadow colour (used by 2bpp glyph blit)
-  +5  pDst_buf        (byte*) destination linear address
-  +9  pFont_data      (byte*) source font / sprite data pointer
-  +13 nGlyph_idx      (int)   current glyph or sprite index being drawn
-Reused across two distinct blit paths (sprite-stride blit + 2bpp glyph blit with outline) — both call patterns write fields at setup and read them inside the inner pixel loop.
+data_fd2_graphics_glyph_blit_state -- memory operands of the hand-written blitters (glyph_blit_state, 17 B).
+  +0  pitch          (u16)   bytes between the starts of two destination rows
+  +2  fill_color     (u8)    palette index of the glyph body
+  +3  bg_color       (u8)    palette index of the background fill (0 = no fill); stored only, never read back
+  +4  outline_color  (u8)    palette index of the drop shadow
+  +5  dst_buf        (byte*) top-left pixel of the 16x16 destination cell
+  +9  font_data      (byte*) 1bpp font sheet base (0x20 bytes per glyph)
+  +13 glyph_idx      (uint)  glyph index into the font sheet (10 = blank, draws nothing)
+fd2_blit_glyph_1bpp_with_outline stores its seven arguments here on entry (0x4EA31-0x4EA62) and reads six of them back.
+fd2_blit_sprite_with_stride_setup stores only pitch (0x4E9F1); fd2_blit_sprite_with_stride_loop reads it back (0x4EA0D).
 Initial value: zeroed (.object3 image).
-Access (4 xrefs):
-  0x4E9F1 [WRITE] fd2_blit_sprite_with_stride_setup
-  0x4EA0D [READ]  fd2_blit_sprite_with_stride_loop
-  0x4EA49 [WRITE] fd2_blit_glyph_2bpp_with_outline
-  0x4EA69 [READ]  fd2_blit_glyph_2bpp_with_outline
-caller_pool = fd2.  subsystem = graphics.  emit_action = emit_c_const (.object3 image initial = 0; runtime mutation is normal).
 
 === 000627b4 [PRE]
 data_fd2_graphics_rle_blit_cur_width — RLE blit / block-save current width counter (ushort, 2 B).
