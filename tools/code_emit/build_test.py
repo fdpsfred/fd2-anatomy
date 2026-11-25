@@ -43,6 +43,14 @@ OUT_DIR = TESTS_DIR / "OUT"
 OBJ_DIR = OUT_DIR / "obj"          # compile intermediates (.obj)
 CONF = TESTS_DIR / "dosbox.conf"
 DRIVE_DIR = REPO_ROOT / "workspace" / "emit_drive"
+# The unit tests run the machine code of the production build, so they compile with its flags:
+# the one definition in tools/fd2_build/build_fd2.py, put where tests/dosbox.conf says
+# @PRODUCTION_CF@ (delivered through the WCC386 environment variable like the production build,
+# because COMMAND.COM truncates long batch lines after %VAR% expansion).
+sys.path.insert(0, str(REPO_ROOT / "tools" / "fd2_build"))
+import build_fd2  # noqa: E402
+
+CF_MARK = "@PRODUCTION_CF@"
 RUN_CONF = DRIVE_DIR / "run.conf"  # per-worktree dosbox conf, regenerated each run
 
 
@@ -154,8 +162,13 @@ def gen_run_conf():
             out.append('mount F "%s"' % libs_mount)
         elif s.startswith("mount d "):
             out.append('mount D "%s"' % str(WATCOM))
+        elif CF_MARK in ln:
+            out.append(ln.replace(CF_MARK, build_fd2.CF))
         else:
             out.append(ln)
+    if not any(build_fd2.CF in ln for ln in out):
+        raise SystemExit("%s has no %s line: the tests would not compile with the production flags"
+                         % (CONF, CF_MARK))
     RUN_CONF.write_text("\n".join(out) + "\n", encoding="latin-1")
     return RUN_CONF
 

@@ -40,7 +40,8 @@ framebuffer + 遊戲狀態，對照 golden 與 KB 推導的期望值。這是行
 | `table/table.c` | `src/table/table.c` | item/spell/enemy/char/job/movement 等表查詢 accessor（含越界邊界） |
 
 - 執行：`python tools/code_emit/build_test.py`（末行應為 `Results: N passed, 0 failed`）。
-- 期望值皆 host 端以同一公式/LFSR 預算或硬算，非寫死常數。
+- 編譯旗標與正式建置相同：`build_test.py` 把 `tools/fd2_build/build_fd2.py` 的 `CF` 填進 `dosbox.conf` 的 `@PRODUCTION_CF@`（經 `WCC386` 環境變數傳給編譯器），測試測到的是正式建置的機器碼。src/ 仍由測試建置自己編譯，不重用正式建置的 .obj：測試建置要以 `-Dmain=fd2_main` 編 `life/main.c`，而且 `testglob.c` 的 stub 要與 src/ 的 .obj 一起連結。
+- 期望值是照原版組語寫出的數值，每個都註明所依據的原版 asm 位址：表查詢以原版的乘數與表基底寫出位址（例如道具效果表 `0x602AD - 0x602AC + i * 0x17`），不寫成 `&table[i]`（那樣筆長或起點在 src/ 改錯時測試會跟著錯）；兩張指標表直接讀原版表中的一筆，比對它指向的位置與內容，不寫入表；亂數釘住從種子 0 出發的 `0x80A4`、`0x85C0`；加解密釘住金鑰串流。`fd2_get_orphan_packed3_table_entry` 在原版沒有呼叫者，它的兩個測試是唯一的執行期檢查，不算關卡的必要條件。
 
 ## 退役：舊 per-function spy 單元測試
 
@@ -59,7 +60,7 @@ scenario 承擔。新文件不引用 `legacy/`。
 | `testmain.c` | 唯一 `main()` 與計分全域，依序呼叫各 logic-net runner（呼叫清單由 `genbuild.py` 自動維護） |
 | `testglob.c` | logic-net 連結所需的共用 fake 全域與 stub（仍含退役套件用的 stub，無害；redefinition 為 W1027 警告，不影響 leaf 測試解析到真函數） |
 | `genbuild.py` / `naming.py` / `where.py` | 掃 `src/` 與 `tests/` 重生 `build.bat` / `test.lnk` / `testmain.c`（嚴禁手改這三個生成檔） |
-| `dosbox.conf` | DOSBox-X 設定：autoexec 只 mount + 設環境，再呼叫 `build.bat` |
+| `dosbox.conf` | DOSBox-X 設定的模板：autoexec 只 mount + 設環境，再呼叫 `build.bat`；`@PRODUCTION_CF@` 由 `build_test.py` 換成正式建置的編譯旗標，不能直接拿來執行 |
 | `dosbox_dbg.conf` | 前者的可視 debug 變體（`output=surface` 非 silent）：mount 後直接跑已建好的 `out/TEST.EXE` 供人工觀察，未被自動化工具引用 |
 
 新建或移除 logic-net 測試檔後，跑 `python tests/genbuild.py --apply` 重接 build，再 `build_test.py` 過 gate。

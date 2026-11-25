@@ -56,10 +56,19 @@ extern int g_repaint_flip_buffer_after;
 
 /* ---- Tests ---- */
 
+/* The accessors below are checked against the address arithmetic of the original:
+ * each expected value is the original's multiplier and table base, written out
+ * as numbers, with the address of the instructions it is read from. A stride or
+ * a base that drifts in src/ (a struct that changes size, an entry that starts
+ * at another field) fails here instead of following the test. */
+
+/* fd2_get_item_effect_entry: 0x4E572 MOV EDX,0x17 / 0x4E577 MUL EDX /
+ * 0x4E579 LEA EDX,[0x602AD] / 0x4E57F ADD EAX,EDX. The table is at 0x602AC, so
+ * the returned pointer is 1 byte into the entry. */
 static void test_item_effect_entry_0(void)
 {
     uint8 *result = fd2_get_item_effect_entry(0);
-    uint8 *expected = (uint8 *)&data_fd2_battle_item_effect_table[0].type;
+    uint8 *expected = (uint8 *)data_fd2_battle_item_effect_table + (0x602AD - 0x602AC);
     ASSERT_EQ((long)result, (long)expected);
 }
 
@@ -67,15 +76,17 @@ static void test_item_effect_entry_0(void)
 static void test_item_effect_entry_100(void)
 {
     uint8 *result = fd2_get_item_effect_entry(100);
-    uint8 *expected = (uint8 *)&data_fd2_battle_item_effect_table[100].type;
+    uint8 *expected = (uint8 *)data_fd2_battle_item_effect_table + (0x602AD - 0x602AC) + 100 * 0x17;
     ASSERT_EQ((long)result, (long)expected);
 }
 
 
+/* fd2_get_spell_effect_entry: 0x4E51C MOV EDX,0x7 / 0x4E521 MUL EDX /
+ * 0x4E523 LEA EDX,[0x619FD] (the table's own address). */
 static void test_spell_effect_entry_0(void)
 {
     const uint8 *result = (const uint8 *)fd2_get_spell_effect_entry(0);
-    uint8 *expected = (uint8 *)&data_fd2_battle_spell_effect_table[0];
+    uint8 *expected = (uint8 *)data_fd2_battle_spell_effect_table;
     ASSERT_EQ((long)result, (long)expected);
 }
 
@@ -83,31 +94,37 @@ static void test_spell_effect_entry_0(void)
 static void test_spell_effect_entry_35(void)
 {
     const uint8 *result = (const uint8 *)fd2_get_spell_effect_entry(35);
-    uint8 *expected = (uint8 *)&data_fd2_battle_spell_effect_table[35];
+    uint8 *expected = (uint8 *)data_fd2_battle_spell_effect_table + 35 * 0x7;
     ASSERT_EQ((long)result, (long)expected);
 }
 
 
+/* fd2_get_enemy_data_entry: 0x4E505 MOV EDX,0xA / 0x4E50A MUL EDX /
+ * 0x4E50C LEA EDX,[0x61AF9]. */
 static void test_enemy_data_entry(void)
 {
     uint8 *result = fd2_get_enemy_data_entry(5);
-    uint8 *expected = (uint8 *)&data_fd2_battle_enemy_data_table[5];
+    uint8 *expected = (uint8 *)data_fd2_battle_enemy_data_table + 5 * 0xA;
     ASSERT_EQ((long)result, (long)expected);
 }
 
 
+/* fd2_get_char_base_entry: 0x4E4EE MOV EDX,0x18 / 0x4E4F3 MUL EDX /
+ * 0x4E4F5 LEA EDX,[0x61DA1]. */
 static void test_char_base_entry(void)
 {
-    uint8 *result = fd2_get_char_base_entry(0);
-    uint8 *expected = (uint8 *)&data_fd2_battle_character_base_table[0];
+    uint8 *result = fd2_get_char_base_entry(3);
+    uint8 *expected = (uint8 *)data_fd2_battle_character_base_table + 3 * 0x18;
     ASSERT_EQ((long)result, (long)expected);
 }
 
 
+/* fd2_get_char_growth_entry: 0x4E4D7 MOV EDX,0xB / 0x4E4DC MUL EDX /
+ * 0x4E4DE LEA EDX,[0x620A1]. */
 static void test_char_growth_entry(void)
 {
     uint8 *result = fd2_get_char_growth_entry(10);
-    uint8 *expected = (uint8 *)&data_fd2_battle_character_growth_table[10];
+    uint8 *expected = (uint8 *)data_fd2_battle_character_growth_table + 10 * 0xB;
     ASSERT_EQ((long)result, (long)expected);
 }
 
@@ -152,15 +169,19 @@ static void test_class_promotion_offset(void)
 }
 
 
+/* fd2_get_attack_anim_pattern_for_weapon: 0x4E533 SHL EBX,0x2 /
+ * 0x4E536 MOV EAX,[EBX + 0x61955]. The original's entry 3 (the dword at 0x61961)
+ * is 0x619B6, 13 bytes into the script pool at 0x619A9, where the record
+ * 06 06 03 07 begins. Read only: the original never writes this table. */
 static void test_weapon_anim_deref(void)
 {
-    uint8 dummy_script[4];
-    uint8 *result;
-    dummy_script[0] = 1; dummy_script[1] = 2;
-    dummy_script[2] = 3; dummy_script[3] = 4;
-    data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21[3] = dummy_script;
-    result = fd2_get_attack_anim_pattern_for_weapon(3);
-    ASSERT_EQ((long)result, (long)dummy_script);
+    uint8 *result = fd2_get_attack_anim_pattern_for_weapon(3);
+    const uint8 *expected = data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b + (0x619B6 - 0x619A9);
+    ASSERT_EQ((long)result, (long)expected);
+    ASSERT_EQ(result[0], 0x06);
+    ASSERT_EQ(result[1], 0x06);
+    ASSERT_EQ(result[2], 0x03);
+    ASSERT_EQ(result[3], 0x07);
 }
 
 
@@ -180,15 +201,19 @@ static void test_movement_cost(void)
 }
 
 
+/* fd2_get_cutscene_event_script: 0x4E7FE SHL EAX,0x2 /
+ * 0x4E801 MOV EAX,[EAX + 0x627D8]. The original's entry 0 (the dword at 0x627D8)
+ * is 0x62980 and its entry 10 (at 0x62800) is 0x62A6E, where the script
+ * 06 01 01 00 begins. Read only: the original never writes this table. */
 static void test_cutscene_script_deref(void)
 {
-    uint8 dummy_script[4];
-    uint8 *result;
-    dummy_script[0] = 0xA; dummy_script[1] = 0xB;
-    dummy_script[2] = 0xC; dummy_script[3] = 0xD;
-    data_fd2_chapter_cutscene_event_script_ptr_table_106[10] = dummy_script;
-    result = fd2_get_cutscene_event_script(10);
-    ASSERT_EQ((long)result, (long)dummy_script);
+    uint8 *first = fd2_get_cutscene_event_script(0);
+    uint8 *result = fd2_get_cutscene_event_script(10);
+    ASSERT_EQ((long)(result - first), (long)(0x62A6E - 0x62980));
+    ASSERT_EQ(result[0], 0x06);
+    ASSERT_EQ(result[1], 0x01);
+    ASSERT_EQ(result[2], 0x01);
+    ASSERT_EQ(result[3], 0x00);
 }
 
 

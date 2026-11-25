@@ -13,28 +13,38 @@
 #include "testharn.h"
 #include "fd2.h"
 
-/* ---- Test: advancing the LFSR yields non-zero, changing values ---- */
+/* The expected values are the original's instructions carried out by hand
+ * (fd2_advance_rng_state @ 0x4E893): 0x4E89B ADD AX,0x9014, then three
+ * ROL AX,1 (0x4E89F, 0x4E8A2, 0x4E8A5), the result stored back at 0x4E8A8 and
+ * returned in EAX (cleared by 0x4E893 XOR EAX,EAX).
+ *   seed 0x0000: 0x0000 + 0x9014 = 0x9014, ROL 3 = 0x80A4
+ *   seed 0x80A4: 0x80A4 + 0x9014 = 0x10B8 (16-bit), ROL 3 = 0x85C0 */
+
+/* ---- Test: the first two values from seed 0 ---- */
 static void test_rng_advance(void)
 {
     uint32 r1;
     uint32 r2;
     data_fd2_shared_rng_seed = 0;
     r1 = fd2_advance_rng_state();
-    ASSERT_NE(r1, 0);
+    ASSERT_EQ(r1, 0x80A4);
+    ASSERT_EQ(data_fd2_shared_rng_seed, 0x80A4);
     r2 = fd2_advance_rng_state();
-    ASSERT_NE(r2, r1);
+    ASSERT_EQ(r2, 0x85C0);
+    ASSERT_EQ(data_fd2_shared_rng_seed, 0x85C0);
 }
 
-/* ---- Test: equal seed -> identical sequence (determinism) ---- */
+/* ---- Test: the value depends on the stored seed only ---- */
 static void test_rng_deterministic(void)
 {
     uint32 r1;
     uint32 r2;
-    data_fd2_shared_rng_seed = 12345;
+    data_fd2_shared_rng_seed = 0x80A4;
     r1 = fd2_advance_rng_state();
-    data_fd2_shared_rng_seed = 12345;
+    data_fd2_shared_rng_seed = 0x80A4;
     r2 = fd2_advance_rng_state();
-    ASSERT_EQ(r1, r2);
+    ASSERT_EQ(r1, 0x85C0);
+    ASSERT_EQ(r2, 0x85C0);
 }
 
 void run_battle_btlrng_tests(void)

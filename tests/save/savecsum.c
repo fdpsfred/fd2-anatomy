@@ -60,8 +60,8 @@ static void test_checksum_u32_accumulator(void)
     ASSERT_EQ(fd2_save_compute_checksum((uint32)buf, 12), 0x7F8);
 }
 
-/* ---- Test: natural u32 wrap on overflow (matches LODSB/ADD EBX) ---- */
-static void test_checksum_u32_wrap(void)
+/* ---- Test: a sum far above 16 bits (0xFF03FC; nowhere near a 32-bit wrap) ---- */
+static void test_checksum_large_sum(void)
 {
     static uint8 buf[0x10008];
     uint32 i;
@@ -162,7 +162,7 @@ void run_save_savecsum_tests(void)
     RUN_TEST(test_checksum_basic_excludes_last4);
     RUN_TEST(test_checksum_trailing_bytes_ignored);
     RUN_TEST(test_checksum_u32_accumulator);
-    RUN_TEST(test_checksum_u32_wrap);
+    RUN_TEST(test_checksum_large_sum);
     RUN_TEST(test_checksum_len5_single_byte);
     RUN_TEST(test_crypt_keystream_on_zero_buffer);
     RUN_TEST(test_crypt_xor_known_data);
