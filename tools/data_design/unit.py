@@ -69,6 +69,16 @@ classify_unit = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(classify_unit)
 
 WORK = REPO / "workspace" / "data_design"
+# data roll-call failures that only say the design is not applied yet (the messages of
+# tools/data_rollcall/data_rollcall.py for an identifier the headers do not have yet and for a
+# disposition Ghidra has not carried out yet); --stage design leaves them out
+PENDING_APPLY = (
+    "not in the headers of src/",
+    "is to be deleted but is still in Ghidra",
+    "is to start its own item after the split but is ",
+    "is to be named ",
+    "are to be deleted but ",
+)
 PLAN = WORK / "plan"
 RECORDS_REL = Path("rebuild_info") / "records"
 TRAILER = "Data-Object"
@@ -297,8 +307,9 @@ def cmd_check(unit: str, stage: str, plan: Path, work: Path = WORK, repo: Path =
                                                  newline="\n")
     fails = [x for x in res.fails if mentions(x, unit)]
     if stage == "design":
-        # the src/ writings of a design name what applying it adds to the headers
-        fails = [x for x in fails if "not in the headers of src/" not in x]
+        # the src/ writings of a design name what applying it adds to the headers, and the dispositions
+        # of its Ghidra rows are carried out by the apply: neither can hold while the design is written
+        fails = [x for x in fails if not any(m in x for m in PENDING_APPLY)]
     mine = {k: c for k, c in res.claims.items() if c.file == f"data/{unit}.md"}
     listed = set()
     for c in dr.read_claims(rec, []):

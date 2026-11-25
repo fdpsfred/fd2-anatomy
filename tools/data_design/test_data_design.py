@@ -458,12 +458,12 @@ class UnitCheckAndCommit(Base):
         return [x for x in PL.ghidra_items(cls.res) if x["_open"]]
 
     def record(self, review: bool = True, claims: list[tuple[str, str, str]] | None = None, label: bool = True,
-               tables: str = "") -> None:
+               tables: str = "", disp: str = "對應") -> None:
         basis = f"{self.f.fx.order[0]:08x}"
         text = "# t_unit\n判斷者：agent-design\n" + ("審核者：agent-review\n審核結果：通過\n" if review else "")
         text += "\n## Ghidra 標籤\n\n| 位址 | 標籤 | 處置 | src/ 寫法 | 依據 |\n| --- | --- | --- | --- | --- |\n"
         if label:
-            text += f"| {self.lab['addr']} | {self.lab['label']} | 對應 | test | {basis} |\n"
+            text += f"| {self.lab['addr']} | {self.lab['label']} | {disp} | test | {basis} |\n"
         text += "\n## 紀錄對應\n\n| key | src/ 寫法 | 說明 |\n| --- | --- | --- |\n"
         rows = claims if claims is not None else [(self.keys[0], "0x1", ""), (self.keys[1], "-", "→ other_unit：owned by x")]
         text += "".join(f"| {k} | {s} | {n} |\n" for k, s, n in rows)
@@ -495,6 +495,16 @@ class UnitCheckAndCommit(Base):
         self.assertEqual(self.check("design")[0], 0)
         rc, out = self.check("final")
         self.assertIn("NO_SUCH_NAME_XYZ", out)
+        # a disposition Ghidra has not carried out yet (the apply deletes the label) fails only at the
+        # final stage; every message unit.py leaves out at the design stage is one data_rollcall.py writes
+        self.record(disp="刪除")
+        self.assertEqual(self.check("design")[0], 0, self.check("design")[1])
+        rc, out = self.check("final")
+        self.assertEqual(rc, 1)
+        self.assertIn(f"{self.lab['label']} at {self.lab['addr']} is to be deleted but is still in Ghidra", out)
+        rollcall_src = (REPO / "tools" / "data_rollcall" / "data_rollcall.py").read_text(encoding="utf-8")
+        for m in U.PENDING_APPLY:
+            self.assertIn(m, rollcall_src)
         # the unit's Ghidra row with no place (judged from the destinations, not from messages)
         self.record(label=False)
         rc, out = self.check("final")
