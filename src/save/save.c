@@ -297,13 +297,13 @@ void fd2_save_current_state_to_slot(uint32 prompt_flag)
     uint8 *slot_base;
     uint32 checksum;
 
-    pBuf = (uint8 *)malloc(0x59cb);
+    pBuf = (uint8 *)malloc(SAVE_FILE_SIZE);
     fp = fopen("FD2.SAV", "rb");
     if (fp == NULL) {
-        memset(pBuf, 0xff, 0x59cb);
+        memset(pBuf, 0xff, SAVE_FILE_SIZE);
     } else {
-        fread(pBuf, 1, 0x59cb, fp);
-        fd2_save_crypt_buffer((uint32)pBuf, 0x59cb);
+        fread(pBuf, 1, SAVE_FILE_SIZE, fp);
+        fd2_save_crypt_buffer((uint32)pBuf, SAVE_FILE_SIZE);
         fclose(fp);
     }
 
@@ -325,12 +325,12 @@ void fd2_save_current_state_to_slot(uint32 prompt_flag)
             slot_base[0xa09] = data_fd2_audio_sfx_enabled_flag;
 
             fp = fopen("FD2.SAV", "wb");
-            checksum = fd2_save_compute_checksum((uint32)pBuf, 0x59cb);
-            *(uint32 *)(pBuf + 0x59c7) = checksum;
-            fd2_save_crypt_buffer((uint32)pBuf, 0x59cb);
-            fwrite(pBuf, 1, 0x59cb, fp);
+            checksum = fd2_save_compute_checksum((uint32)pBuf, SAVE_FILE_SIZE);
+            *(uint32 *)(pBuf + SAVE_FILE_CHECKSUM_OFFSET) = checksum;
+            fd2_save_crypt_buffer((uint32)pBuf, SAVE_FILE_SIZE);
+            fwrite(pBuf, 1, SAVE_FILE_SIZE, fp);
             fclose(fp);
-            fd2_save_crypt_buffer((uint32)pBuf, 0x59cb);
+            fd2_save_crypt_buffer((uint32)pBuf, SAVE_FILE_SIZE);
 
             if (data_fd2_chapter_per_chapter_category_table
                     [data_fd2_chapter_current_chapter_id] == 0) {
@@ -393,13 +393,13 @@ void fd2_load_state_from_selected_slot(void)
     int32  i;
     uint32 text_id;
 
-    pBuf = (uint8 *)malloc(0x59cb);
+    pBuf = (uint8 *)malloc(SAVE_FILE_SIZE);
     fp = fopen("FD2.SAV", "rb");
     if (fp == NULL) {
-        memset(pBuf, 0xff, 0x59cb);
+        memset(pBuf, 0xff, SAVE_FILE_SIZE);
     } else {
-        fread(pBuf, 1, 0x59cb, fp);
-        fd2_save_crypt_buffer((uint32)pBuf, 0x59cb);
+        fread(pBuf, 1, SAVE_FILE_SIZE, fp);
+        fd2_save_crypt_buffer((uint32)pBuf, SAVE_FILE_SIZE);
         fclose(fp);
     }
 

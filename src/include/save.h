@@ -5,6 +5,16 @@
 
 /* Types, constants, globals and prototypes of the src/save/ subsystem. */
 
+/* FD2.SAV, the save file. Every reader and writer allocates a buffer of
+ * SAVE_FILE_SIZE bytes and transfers the whole file in one fread or fwrite;
+ * the file is encrypted on disk by fd2_save_crypt_buffer. Its last four
+ * bytes hold a uint32 checksum, the sum of all the bytes before it
+ * (fd2_save_compute_checksum). */
+enum save_file_layout {
+    SAVE_FILE_SIZE            = 0x59CB,            /* 22987 bytes: size of FD2.SAV and of the save buffer */
+    SAVE_FILE_CHECKSUM_OFFSET = SAVE_FILE_SIZE - 4 /* 0x59C7: offset of the uint32 checksum, the last 4 bytes */
+};
+
 /* ---- src/save/save.c ---- */
 void fd2_battle_reset_tile_transient_state(uint32 tile_map);
 uint32 fd2_save_compute_checksum(uint32 buf, uint32 size);

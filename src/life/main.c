@@ -234,13 +234,13 @@ int fd2_main_menu_dispatcher(void)
         memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
         fd2_set_vga_palette_range(0, 0xFF, 0);
 
-        pBuf = (uint8 *)malloc(0x59CB);
+        pBuf = (uint8 *)malloc(SAVE_FILE_SIZE);
         fp = fopen("FD2.SAV", "rb");
         if (fp == NULL) {
-            memset(pBuf, 0xFF, 0x59CB);
+            memset(pBuf, 0xFF, SAVE_FILE_SIZE);
         } else {
-            fread(pBuf, 1, 0x59CB, fp);
-            fd2_save_crypt_buffer((uint32)pBuf, 0x59CB);
+            fread(pBuf, 1, SAVE_FILE_SIZE, fp);
+            fd2_save_crypt_buffer((uint32)pBuf, SAVE_FILE_SIZE);
             fclose(fp);
         }
 
@@ -325,7 +325,7 @@ void fd2_load_save_and_init_engine(void)
     uint32 saved_block;
     uint32 row_offset;
 
-    pBuf = (uint8 *)malloc(0x59CB);
+    pBuf = (uint8 *)malloc(SAVE_FILE_SIZE);
     if (pBuf == NULL) {
         *(uint16 *)&data_fd2_input_last_key_pressed = 3;
         int386(0x10, (union REGS *)&data_fd2_input_last_key_pressed,
@@ -336,11 +336,11 @@ void fd2_load_save_and_init_engine(void)
     }
 
     fp = fopen("FD2.SAV", "rb");
-    fread(pBuf, 1, 0x59CB, fp);
+    fread(pBuf, 1, SAVE_FILE_SIZE, fp);
     fclose(fp);
-    fd2_save_crypt_buffer((uint32)pBuf, 0x59CB);
-    if (fd2_save_compute_checksum((uint32)pBuf, 0x59CB)
-            != *(uint32 *)(pBuf + 0x59C7)) {
+    fd2_save_crypt_buffer((uint32)pBuf, SAVE_FILE_SIZE);
+    if (fd2_save_compute_checksum((uint32)pBuf, SAVE_FILE_SIZE)
+            != *(uint32 *)(pBuf + SAVE_FILE_CHECKSUM_OFFSET)) {
         fd2_dialog_open_speaker_portrait(0x4B);
         fd2_display_dialog_scene(data_fd2_all_game_text_ptr, 0x1B4,
                                  0xA9F23, SCREEN_PITCH, 0xCD, 0x4C, 0x4A, 0x13, 1);

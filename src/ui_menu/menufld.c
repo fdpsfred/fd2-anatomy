@@ -261,8 +261,8 @@ int fd2_field_menu_status_save_load_quit_dispatch(void)
     if (probe_fp == NULL) {
         menu_state[2] = 1;                  /* no save file -> gray Load */
     } else {
-        probe_buf = malloc(0x59CB);
-        fread(probe_buf, 1, 0x59CB, probe_fp);
+        probe_buf = malloc(SAVE_FILE_SIZE);
+        fread(probe_buf, 1, SAVE_FILE_SIZE, probe_fp);
         fclose(probe_fp);
         free(probe_buf);
     }
@@ -302,7 +302,7 @@ int fd2_field_menu_status_save_load_quit_dispatch(void)
         if (typewriter_result != 1 || data_fd2_ui_menu_cursor_idx != 0) {
             result_text_id = 0x19C;        /* cancelled */
         } else {
-            save_buf = (uint8 *)malloc(0x59CB);
+            save_buf = (uint8 *)malloc(SAVE_FILE_SIZE);
             probe_fp = fopen("FD2.SAV", "rb");
             if (probe_fp == NULL) {
                 save_buf[0x3B2B] = 0xFF;   /* empty-slot markers */
@@ -310,8 +310,8 @@ int fd2_field_menu_status_save_load_quit_dispatch(void)
                 save_buf[0x4F7B] = 0xFF;
                 save_buf[0x59A3] = 0xFF;
             } else {
-                fread(save_buf, 1, 0x59CB, probe_fp);
-                fd2_save_crypt_buffer((uint32)save_buf, 0x59CB);
+                fread(save_buf, 1, SAVE_FILE_SIZE, probe_fp);
+                fd2_save_crypt_buffer((uint32)save_buf, SAVE_FILE_SIZE);
                 fclose(probe_fp);
             }
 
@@ -342,10 +342,10 @@ int fd2_field_menu_status_save_load_quit_dispatch(void)
             save_buf[0x30D4] = data_fd2_audio_sfx_enabled_flag;
 
             save_fp = fopen("FD2.SAV", "wb");
-            checksum = fd2_save_compute_checksum((uint32)save_buf, 0x59CB);
-            *(uint32 *)(save_buf + 0x59C7) = checksum;
-            fd2_save_crypt_buffer((uint32)save_buf, 0x59CB);
-            fwrite(save_buf, 1, 0x59CB, save_fp);
+            checksum = fd2_save_compute_checksum((uint32)save_buf, SAVE_FILE_SIZE);
+            *(uint32 *)(save_buf + SAVE_FILE_CHECKSUM_OFFSET) = checksum;
+            fd2_save_crypt_buffer((uint32)save_buf, SAVE_FILE_SIZE);
+            fwrite(save_buf, 1, SAVE_FILE_SIZE, save_fp);
             fclose(save_fp);
             free(save_buf);
             result_text_id = 0x19B;        /* saved */

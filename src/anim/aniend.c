@@ -260,12 +260,12 @@ int fd2_title_attract_and_main_menu(void)
     if (save_buf != (uint8 *)0) {
         FILE *fp;
         fp = (FILE *)save_buf;
-        save_buf = (uint8 *)malloc(0x59CB);
-        fread(save_buf, 1, 0x59CB, fp);
+        save_buf = (uint8 *)malloc(SAVE_FILE_SIZE);
+        fread(save_buf, 1, SAVE_FILE_SIZE, fp);
         fclose(fp);
-        fd2_save_crypt_buffer((uint32)save_buf, 0x59CB);
-        checksum = fd2_save_compute_checksum((uint32)save_buf, 0x59CB);
-        if (checksum == *(uint32 *)(save_buf + 0x59C7)) {
+        fd2_save_crypt_buffer((uint32)save_buf, SAVE_FILE_SIZE);
+        checksum = fd2_save_compute_checksum((uint32)save_buf, SAVE_FILE_SIZE);
+        if (checksum == *(uint32 *)(save_buf + SAVE_FILE_CHECKSUM_OFFSET)) {
             menu_options = 2;
             if (save_buf[0x30C5] != 0xFF) {
                 menu_options = 3;
