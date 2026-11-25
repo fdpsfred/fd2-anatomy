@@ -5,12 +5,7 @@ Blocked by: 31
 
 ## 接續執行（新 session 從這裡開始）
 
-工具補強（第 1～7 節）、`runtime_char` 的重看與試批（第 8 節）都已完成並 commit，量測表與全量的推算在最後一則 Comments。剩下兩件事都要使用者決定：
-
-1. **使用者看過量測與推算後是否同意全量開跑**（第 60 張）。同意後把同意記在第 60 張的 Comments，勾選下面對應的驗收條件。
-2. **`consistency.py` 的 7 個命名格式問題**：全部是 `gfx.h` 中 `glyph_blit_state` 的匈牙利式欄位，由單位 `glyph_blit_state` 處理。使用者同意全量開跑時它隨第 60 張處理；若要先讓本票的 `consistency.py` exit 0，就以 `{"plan": ..., "concurrency": 1, "only": ["glyph_blit_state"]}` 單獨跑這個單位（開始前照 `tools/data_design/_index.md`「每一批的流程」重跑 `plan.py`）。
-
-兩件都完成後把 Status 改成 `resolved`。
+工具補強、`runtime_char` 的重看、試批與量測都已完成；使用者已同意全量開跑（記在第 60 張的 Comments）。本票只剩一項驗收條件：`consistency.py` exit 0。唯一的原因是 `gfx.h` 中 `glyph_blit_state` 的 7 個匈牙利式欄位，由單位 `glyph_blit_state` 在第 60 張處理；它 commit 後重跑 `python tools/data_design/consistency.py --units .scratch/src-ghidra-refine-run/data_units.tsv`，exit 0 就勾選該條件並把 Status 改成 `resolved`。
 
 ## What to build
 
@@ -105,7 +100,7 @@ Blocked by: 31
 - [x] Ghidra 套用腳本：對已 commit 的三個單位執行是空操作（快照與指紋不變）；在測試中故意讓最後一步失敗，Ghidra 回到執行前的狀態（快照、reference 與 equate 指紋、未修改旗標都相同）
 - [x] 轉錄乾跑對已 commit 的單位零缺漏，並接進 `unit.py check` 的 final 檢查；`rollcall.py` 的新選項有測試（現況 7,735 列 `named_const` 沒有任何一列符合，選項在轉錄後才會通過）
 - [ ] 試批的每個單位都已 commit，關卡是 identical 或 eqcheck `PASS`，`consistency.py` exit 0，沒有 error bookmark
-- [ ] 試批的量測表與全量的推算（單位數、token、牆鐘、套用佇列時間，依決定數與紀錄數外推）寫進本票 Comments，交使用者看過；使用者的同意記在第 60 張的 Comments
+- [x] 試批的量測表與全量的推算（單位數、token、牆鐘、套用佇列時間，依決定數與紀錄數外推）寫進本票 Comments，交使用者看過；使用者的同意記在第 60 張的 Comments
 - [x] 編排者經手的只有：單位清單草稿的調整（以單位為對象）、`new:` 的退回提議、對到多個單位或對不到單位的後續事項（實測 28 則）；各自的筆數寫進 Comments。紀錄層級的清單都由判斷者 agent 或腳本處理
 - [x] `tools/data_design/_index.md`、`tools/data_rollcall/_index.md`、`rebuild_info/records/_index.md` 已依修改更新
 
