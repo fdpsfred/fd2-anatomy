@@ -12,8 +12,8 @@ Blocked by: 39
 ## Acceptance criteria
 
 - [ ] 網頁維持原版數值，重新產生後與改版前的數值相同（差異由判斷者逐筆查證）
-- [ ] `build_page.py --check` 通過
-- [ ] 單元測試以 `fd2-knowledge` 的排名與成長資料當獨立期望值，對不上的交判斷者
+- [ ] 新建 `build_page.py --check`（現在的 `build_page.py` 只有 23 行、沒有這個選項）並通過；現行 `gen_growth.py` 讀 `workspace/growth_table/raw_tables.json`，改成自己從遊戲檔產生，不假設暫存區已有資料
+- [ ] 新建單元測試（repo 中還沒有），以 `fd2-knowledge` 的排名與成長資料當獨立期望值，對不上的交判斷者依原版遊戲檔與 asm 判定
 - [ ] 需要的規則（法術習得、戰場加入者的等級等）已在素材文件查證
 
 依據：[spec](../spec.md)。

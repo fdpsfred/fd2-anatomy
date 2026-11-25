@@ -1,0 +1,38 @@
+# 60: 資料物件設計全量（workflow）
+
+Status: ready-for-agent
+Blocked by: 32, 57
+
+## What to build
+
+以[第 32 張](32-phase2-data-object-design.md)補強後的工具與它定下的單位清單，把全部資料物件設計、審核並套用完（[規劃票 10](../../src-ghidra-refine/issues/10-execution-orchestration.md) 第 6 節、[規劃票 24](../../src-ghidra-refine/issues/24-ghidra-data-without-src.md)、[規劃票 08](../../src-ghidra-refine/issues/08-vocabulary-conventions.md)）。第 32 張的 Comments 是本票的背景（各前置票的交接、試跑結果、工具 review 的決定），開工前先讀。
+
+前置票：[32：第 2 階段工具補強與試批](32-phase2-data-object-design.md)、[57：單元測試對齊原版組語與正式建置](57-unit-tests-original-values-and-flags.md)（它先把寫入兩張指標表的測試改掉，本票才能把那兩張表宣告成 const）
+
+開工條件：第 32 張的試批量測與全量推算已交使用者看過，使用者同意以 workflow 開跑。
+
+做法：
+
+- **批次**：照 `tools/data_design/_index.md`「每一批的流程」。第一批是其餘的基礎詞彙單位與只靠 key 清單的常數群組單位（角色編號、種族、職業等），一次一個；之後每批 20 個單位以內，設計與審核同時最多 6 個。
+- **每批結束**：重大翻案給使用者白話摘要；交出的事項由腳本依單位名稱分派，只有 `new:` 的提議由編排者決定；跑一致性檢查，可疑群組以第二層判斷者裁決；記下這批的 token 與時間。
+- **偏離推算時停下**：某一批的每單位平均 token 或套用時間超過第 32 張推算的 2 倍時，不開下一批，把數字與原因寫進 Comments 交使用者。
+- **編排者不經手逐筆清單**：agent 只回傳摘要，細節在紀錄檔；編排者每批讀的是各紀錄的「重大翻案」「交出的事項」兩節與腳本的報告。
+
+## Acceptance criteria
+
+- [ ] 每個資料物件一份設計紀錄，含型別、長度、邊界與 asm 依據、每個 Ghidra 標籤的處置與審核結果；零散標籤在 `_unowned_*` 紀錄
+- [ ] `runtime_char` +0x3C／+0x4E 等欄位爭議已以完整的歸類紀錄裁決（第 32 張試跑已完成）；全部重大翻案都給過使用者白話摘要
+- [ ] header 與 Ghidra 端的 struct、常數、全域註解改成英文；Ghidra 建子系統 category、欄位改小寫底線、套用指定大小的 enum 型別
+- [ ] 陣列中段標籤、資料定義、沒有名稱的 `DAT_`、沒有 fixup 支持的引用都由判斷者處置
+- [ ] Ghidra 修改排成佇列，同一時間只有一個單位在套用，每次存檔、匯出快照、commit 後才換下一個；沒有 error bookmark
+- [ ] 拆 struct 連帶的程式修改讓 FD2.EXE 出現名稱以外的差異時，由判斷者看 asm 找原因，調整寫法回到不變；只有未初始化全域在各自模組內換位、eqcheck `PASS[RELOC]` 的差異屬於 eqcheck 關卡，以 map 列出換位的全域並確認沒有跨符號存取即可；其他確實無法避免的差異才照一般改動過完整關卡並跑完整案例集
+- [ ] 第 2 階段開始前 src/ 的 118 個 `uint32` 全域逐一由判斷者依 asm 決定寬度與號性（資料點名檢查 11）；指標全域依解參考的版面決定型別
+- [ ] `data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21` 與 `data_fd2_chapter_cutscene_event_script_ptr_table_106` 的表本身宣告成 const
+- [ ] 中斷續跑時快照與 HEAD 不同就重新匯出，不還原
+- [ ] `python tools/data_rollcall/data_rollcall.py --complete` 零失敗；`consistency.py` exit 0
+- [ ] 以第 32 張加的轉錄乾跑（`## 紀錄對應` 能把每筆必要紀錄的 `target` 整筆轉成 src/ 寫法）對全部紀錄檢查，零缺漏；決定保留字面值的寫法被接受
+- [ ] 每批的 token、時間與單位數記在 Comments
+
+依據：[spec](../spec.md)。
+
+## Comments

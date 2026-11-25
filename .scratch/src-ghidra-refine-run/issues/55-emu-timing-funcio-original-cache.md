@@ -12,13 +12,17 @@ Blocked by: 49
 - **`timing` 以位址保存**：`timing` 的工作檔帶有原版每個函式的 Ghidra 名稱（`fn 位址 名稱`），第 3 階段在 Ghidra 改名會讓保存的結果失效。保存時只用位址、讀出時再依目前的 Ghidra 命名，才能跨改名重複使用。`emu` 與 `func_io` 的工作檔本來就只有位址。
 - **重建版那一邊不變**：每次照常以改寫後的建置重拍，只拍規格用到的章（各工具已有 `--chapters`）。
 - 牆鐘毫秒欄不參與比對，也不列入保存鍵。
+- `emu` 與 `timing` 現在各有自己的拍快照程式（`emu.py`、`timing.py` 的 `snap_one`），寫出的欄位不同；共用同一組原版快照前要先統一成一份。
+- 保存鍵另外列入 Ghidra 的版本：輸出是在 Ghidra 的模擬器裡算出來的。
+- 這張票的驗收要連 Ghidra，約 1.5～2 小時；與正在改 Ghidra 的票（第 60 張的套用）同時進行時，原版輸出只在 Ghidra 沒有未存修改時產生。
 
 ## Acceptance criteria
 
 - [ ] 三個工具的 `snap` 原版那一邊改從共用快取取得，缺少或過期時才拍並存入；三個工具共用同一組原版快照
 - [ ] `emu.py run`、`timing.py count`、`func_io.py run` 的原版輸出從快取取得；「兩邊都跑」與「原版取快取」的結果，在 `tests/emu/`、`tests/timing/`、`tests/func_io/` 現有的每份規格上都相同
 - [ ] `timing` 的保存結果在函式名稱改變後仍有效、讀出時顯示新名稱；測試以改過名稱的命名來源驗證，不實際改 Ghidra
-- [ ] 快照、工作檔或 Ghidra script 任一項改變，對應的原版輸出都失效；有測試
+- [ ] 快照、工作檔、Ghidra script 或 Ghidra 版本任一項改變，對應的原版輸出都失效；有測試
+- [ ] `tests/emu/`、`tests/timing/`、`tests/func_io/` 現有的 13 份規格全部量過「原版取快取」後的牆鐘並記在 Comments
 - [ ] `tools/emu/_index.md`、`tools/timing/_index.md`、`tools/func_io/_index.md` 寫明快取的內容、保存鍵與失效處理
 
 依據：[spec](../spec.md)。

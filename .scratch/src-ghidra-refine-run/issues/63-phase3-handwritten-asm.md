@@ -1,0 +1,36 @@
+# 63: 逐函式改寫：手寫組語函式（workflow）
+
+Status: ready-for-agent
+Blocked by: 35
+
+## What to build
+
+手寫組語函式改成「預設內嵌組語、加建置巨集才選 C 版」兩份實作（ADR 0001、[規劃票 19](../../src-ghidra-refine/issues/19-handwritten-asm-timing-alignment.md)、[規劃票 21](../../src-ghidra-refine/issues/21-long-asm-body-encoding.md)）。第 1 階段判為手寫組語的函式有 68 個（規劃時估約 66 個），已改成內嵌組語的只有 3 個（`tests/asm_align/functions.tsv` 的 `asm` 列）；現有的 `tests/timing/`、`tests/func_io/` 規格各 5 份。單位清單、派工與兩條佇列用[第 61 張](61-phase3-dispatch-and-queues.md)的工具，本票處理種類是「手寫組語」的單位。
+
+前置票：[35：逐函式改寫試跑與測試策略試跑](35-phase3-pilot-one-function.md)（它試跑過一個要新寫組語版的函式，並放行全量）
+
+分三步，前一步完成才做下一步：
+
+1. **共同寫法定案**。還沒改寫的 65 個函式各自決定寫法會不一致，所以先由一個判斷者讀過全部手寫組語函式的函式層級判斷與第 35 張試跑的結果，把下列決定寫進 `rebuild_info/src_conventions.md` 與 `rebuild_info/equivalence/rules.md`「手寫組語函式」一節：改寫集合的宣告、長本體的分段與標籤命名、C 版在原版未定義或極端輸入下要不要照原版（例如 ANI 筆數為 0 時跑 2^32 次）、兩份實作共用標頭的寫法、`timing` 與 `func_io` 規格的樣板。
+2. **分族**。把 68 個函式依 asm 的結構分成幾族：先依原始檔分批，每批一個判斷者讀該批函式的 asm 並寫下結構特徵（迴圈形式、用到的字串指令、暫存器的用法），再由一個判斷者只讀這些特徵分族（例如 ANI 解碼、blit、圖塊、表格讀取、尋路；族由判斷者依證據決定，不由名稱決定），每族挑一個先做完整流程，確認樣板可用，再把該族的注意事項寫進工作包。
+3. **全量**。其餘單位以 workflow 進行。已經改成內嵌組語的 3 個函式與第 35 張試跑的那一個，寫法與第 1 步的決定不同時，在這一步依決定重改並重過關卡。
+
+## Acceptance criteria
+
+- [ ] 第 1 步的共同寫法已寫進兩份文件；第 2 步的分族與每族第一個函式的結果記在 Comments
+- [ ] 每個手寫組語函式有兩份實作：組語版逐條相同（建置的組語逐條比對關卡，`tests/asm_align/functions.tsv` 有它的 `asm` 列），C 版以真實輸入差分（`tools/func_io/`）；ANI 解碼 11 個函式算一組；兩份共用一份英文標頭，任一份改動兩份都重跑
+- [ ] 同時是時序敏感的函式（34 個）做逐次呼叫計數；現有快照呼叫不到的以[第 62 張](62-state-snapshot-capture.md)的工具補拍
+- [ ] C 版的邊界行為依第 1 步的決定；個別函式偏離時記下理由
+- [ ] 每個函式走完第 35 張確認過的步驟，行為修正與可讀性改寫分開 commit；關卡依 `rebuild_info/verification.md`「改動 src/ 後的驗證關卡」
+- [ ] 第 36 張列的共同條件同樣適用於本票的單位：屬於本票單位的殘留提醒與後續事項都已處理；發現第 1 階段紀錄錯誤時只影響該函式的在可讀性改寫 commit 修正、影響詞彙的走補充請求；原版本身的 bug 照樣保留並標明；playthrough golden 只在行為修正的差分通過後重新凍結；改變的區塊沒有被執行到的函式寫進「只做靜態 review」清單
+- [ ] 每個函式都有靜態 review 對照紀錄，點名、Ghidra 對齊比對、英文檢查零差異
+- [ ] 全部完成時，刪掉 `rebuild_info/equivalence/rules.md`「手寫組語函式」一節中「src/ 目前還沒有依這個規則改寫」那段現況描述，並把其後量測可攜 C 的段落改寫成「為什麼不能只用可攜 C」的依據
+- [ ] 每個里程碑的 token 與時間記在 Comments；每單位平均超過第 35 張推算的 2 倍時停下交使用者
+
+依據：[spec](../spec.md)。
+
+## Comments
+
+- 第 17 張交接：每改一個手寫組語函式，都要在 `tests/asm_align/functions.tsv` 加 `asm` 列，否則建置的點名失敗；版面差異寫進 `tests/asm_align/flow_exceptions.tsv`。ANI RLE 那一對留在 `anim/anidec.c` 時的尾段合併紀錄，寫法可參考 `tools/asm_align/testdata/flow_exceptions_merge.tsv`。
+- 第 20 張交接：手寫組語函式 C 版的「以真實輸入差分」用 `tools/func_io/`：每個函式（ANI 解碼一組）寫一份 ` ```funcio ` 規格，參數處理、回傳值位元數、指標欄位由判斷者依 asm 決定，寫法可參考 `tests/func_io/`。兩種計時快照都沒呼叫到的函式，以 `case` 的檔案或快照資料給真實輸入。
+- 第 28 張交接（判斷者回報、改寫時依 asm 核對）：`fd2_blit_sprite_raw_with_header` 的迴圈尾是 `DEC DX`／`JNZ` 的後測迴圈，高度 0 時複製 65536 列，`src/gfx/blitspr.c` 的註解寫高度 0 仍畫一列，只有註解要改；它以 `memmove` 對應 0x4E9D8 的 `REP MOVSB`，來源與目的區重疊時原版是由前往後逐 byte 複製，要確認呼叫端不會重疊，否則改成前向複製。`fd2_tile_blit_24x24_with_remap_table`（0x4DD52）的註解與唯一呼叫點 0x12C00 取轉換表的方式不符（見第 36 張 Comments 同一則）。這兩個函式是否屬於本票，以第 61 張的單位種類為準。

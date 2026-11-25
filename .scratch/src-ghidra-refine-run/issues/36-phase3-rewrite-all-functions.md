@@ -1,34 +1,37 @@
-# 36: 逐函式改寫全量（workflow）
+# 36: 逐函式改寫：一般函式（workflow）
 
 Status: ready-for-agent
 Blocked by: 35
 
 ## What to build
 
-依由葉往根的順序把每個遊戲函式改寫完成（[規劃票 10](../../src-ghidra-refine/issues/10-execution-orchestration.md) 第 7 節、[規劃票 19](../../src-ghidra-refine/issues/19-handwritten-asm-timing-alignment.md)、[規劃票 21](../../src-ghidra-refine/issues/21-long-asm-body-encoding.md)）。
+把不是手寫組語、也不是時序敏感的遊戲函式改寫完成（[規劃票 10](../../src-ghidra-refine/issues/10-execution-orchestration.md) 第 7 節）。641 個遊戲函式中，手寫組語 68 個屬於[第 63 張](63-phase3-handwritten-asm.md)，時序敏感的一般 C 函式 79 個屬於[第 64 張](64-phase3-timing-sensitive-c.md)，其餘約 494 個（含計算類）屬於本票；確切的單位清單以[第 61 張](61-phase3-dispatch-and-queues.md)的工具依判斷者紀錄算出的為準。三張票共用同一套派工工具、合併佇列、Ghidra 對齊佇列與里程碑，可以同時進行。
+
+開工條件：[第 35 張](35-phase3-pilot-one-function.md)的推算已交使用者看過，使用者同意以 workflow 開跑。
+
+編排者不經手逐筆清單：每個單位的後續事項、殘留提醒與第 1 階段的 note 由派工工具寫進該單位的工作包，改寫者自己讀；agent 只回傳摘要。
 
 前置票：[35：逐函式改寫試跑與測試策略試跑](35-phase3-pilot-one-function.md)
 
 ## Acceptance criteria
 
-- [ ] 每個函式走完試跑確認過的六個步驟，行為修正與可讀性改寫分開 commit
+- [ ] 每個函式走完第 35 張確認過的步驟，行為修正與可讀性改寫分開 commit
 - [ ] 每個函式依 `rebuild_info/verification.md`「改動 src/ 後的驗證關卡」：機器碼比對全部相同的可讀性改寫走快速通道，其他走完整路徑；整局差分每個函式在自己的 worktree 各跑一次、通過才排隊合併，不做批次；所有 worktree 合起來同時最多 4 個 DOSBox-X
-- [ ] 合併佇列每合併一個函式，就把涵蓋結果寫進涵蓋名單與 golden 函式名單、把主線建置存進共用快取並清掉舊的
+- [ ] 合併佇列每合併一個單位，就把涵蓋結果寫進涵蓋名單與 golden 函式名單、把主線建置存進共用快取並清掉舊的
 - [ ] 「只做靜態 review」的函式隨改寫累積成一份清單，理由「案例集沒有走到」與「原版沒有呼叫者」分開標示，交實作票 37
-- [ ] 手寫組語函式改成兩份實作，組語版逐條相同、C 版以真實輸入差分；ANI 解碼 11 個函式算一組；兩份共用一份英文標頭，任一份改動兩份都重跑
-- [ ] 計算類函式做第 2 層，時序敏感函式做逐次呼叫計數；兩種計時快照都沒呼叫到時，判斷者補拍狀態快照並過狀態檢查
+- [ ] 計算類函式做第 2 層；起始狀態現有快照到不了時，以[第 62 張](62-state-snapshot-capture.md)的工具補拍
 - [ ] review 發現的行為差異一律改成原版行為；原版本身的 bug 照樣保留，只在註解與已知 bug 文件標明；playthrough golden 只在差分通過後重新凍結，並與修正放在同一個 commit
-- [ ] C 版在 ANI 筆數為 0 時是否照原版跑 2^32 次，由判斷者決定並記下理由
 - [ ] 發現第 1 階段紀錄錯誤：只影響該函式內部者在可讀性改寫 commit 修正並註明原因，影響詞彙者走補充請求，修正後重跑點名
-- [ ] 詞彙補充請求排成佇列由單一審核 agent 處理，提出請求的函式先暫停；審核通過後由審核者在主線改 header，改名由腳本轉錄到 src/、Ghidra 與紀錄；意義被推翻時列出受影響且已改寫的函式重看，給使用者摘要
-- [ ] Ghidra 修改併入合併佇列，每個函式改完都存檔、匯出快照、commit；中斷續跑時快照與 HEAD 不同就重新匯出，不還原
-- [ ] 每合併滿 100 個函式（策略試跑若砍到第 3 步則為 200 個）跑一次完整案例集：正式建置只跑重建版、原版取共用快取；golden 與單元測試整套跑，golden 函式名單整份重新產生
+- [ ] 詞彙補充請求排成佇列依序審核（每個請求一個審核 agent），提出請求的單位先暫停；審核通過後由審核者在主線改 header，改名由腳本轉錄到 src/、Ghidra 與紀錄；意義被推翻時列出受影響且已改寫的單位重看，給使用者摘要
+- [ ] Ghidra 修改走 Ghidra 對齊佇列（與合併佇列分開，一次一個單位），每個單位改完都存檔、匯出快照、commit；中斷續跑時快照與 HEAD 不同就重新匯出，不還原
+- [ ] 三張改寫票合計每合併滿 100 個單位（策略試跑若砍到第 3 步則為 200 個）跑一次完整案例集：正式建置只跑重建版、原版取共用快取；golden 與單元測試整套跑，golden 函式名單整份重新產生
 - [ ] 本票「殘留提醒」一節列的每一處都已處理
 - [ ] 每個函式都有靜態 review 對照紀錄，點名、Ghidra 對齊比對、英文檢查零差異
+- [ ] 每個里程碑的 token 與時間記在 Comments；每單位平均超過第 35 張推算的 2 倍時停下交使用者
 
 ## 殘留提醒
 
-由實作票 02、04、05 填入，每處附檔案、函式名與位址；處理該函式時一併處理。
+由實作票 02、04、05 填入，每處附檔案、函式名與位址；處理該函式時一併處理。第 61 張把這一節轉成 `phase3_reminders.tsv` 並分進各單位的工作包；屬於手寫組語或時序敏感函式的項目由第 63、64 張處理，本票的驗收只管屬於本票單位的項目。
 
 ### 1. sleep 註解殘留
 
@@ -138,6 +141,7 @@ Ghidra 分析時把下列指令的數值當成位址，建了指向程式碼物�
 依據：[spec](../spec.md)。
 
 ## Comments
+- 下面第 17、20、25 張的交接中，關於手寫組語函式與計數規格的部分由第 63、64 張處理（那兩張的 Comments 與驗收條件有同樣的內容）。
 - 第 17 張交接：每改一個手寫組語函式，都要在 `tests/asm_align/functions.tsv` 加 `asm` 列，否則建置的點名失敗；版面差異寫進 `tests/asm_align/flow_exceptions.tsv`。ANI RLE 那一對留在 `anim/anidec.c` 時的尾段合併紀錄，寫法可參考 `tools/asm_align/testdata/flow_exceptions_merge.tsv`。
 - 第 20 張交接：手寫組語函式 C 版的「以真實輸入差分」用 `tools/func_io/`：每個函式（ANI 解碼一組）寫一份 ` ```funcio ` 規格，參數處理、回傳值位元數、指標欄位由判斷者依 asm 決定，寫法可參考 `tests/func_io/`。兩種計時快照都沒呼叫到的函式，以 `case` 的檔案或快照資料給真實輸入。
 - 第 21 張交接：每個函式改完 Ghidra 後跑 `tools/ghidra_align/ghidra_align.py --only <函式>` 到零差異。保留的 flow override 寫進 `rebuild_info/records/ghidra/flow_overrides.tsv`（附理由），確定沒有 src/ 定義的片段寫進 `no_src.tsv`。現況基準與各 kind 的筆數記在第 21 張。
