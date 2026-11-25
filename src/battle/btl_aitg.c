@@ -361,13 +361,13 @@ int fd2_ai_pass_turn_with_heal(uint32 char_idx)
     fd2_paint_char_sprite_at_world_with_mode(
         ws_buf, 0x1c8, char_idx, 2, 0xfd);
     fd2_blit_rectangle(
-        0xa0504, 0x140, ws_buf, 0x1c8, 0x138, 0xc0);
+        0xa0504, SCREEN_PITCH, ws_buf, 0x1c8, 0x138, 0xc0);
     fd2_wait_n_bios_ticks(1);
 
     fd2_paint_char_sprite_at_world_with_mode(
         ws_buf, 0x1c8, char_idx, 0, 0);
     fd2_blit_rectangle(
-        0xa0504, 0x140, ws_buf, 0x1c8, 0x138, 0xc0);
+        0xa0504, SCREEN_PITCH, ws_buf, 0x1c8, 0x138, 0xc0);
     fd2_wait_n_bios_ticks(1);
 
     hp_current = hp_current + hp_max / 5;

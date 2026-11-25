@@ -338,7 +338,7 @@ void fd2_save_current_state_to_slot(uint32 prompt_flag)
                 fd2_dialog_open_speaker_portrait(
                     (uint32)data_fd2_chapter_intro_menu_speaker_portrait_id_table[0]);
                 fd2_display_dialog_scene(data_fd2_all_game_text_ptr, 0x294,
-                    0xa94cc, 0x140, 0xcd, 0x4c, 0x4a, 0x13, 1);
+                    0xa94cc, SCREEN_PITCH, 0xcd, 0x4c, 0x4a, 0x13, 1);
                 fd2_paint_portrait_to_dialog_area(0);
                 fd2_wait_for_input_dialog_with_blink(0);
             }
@@ -451,7 +451,7 @@ void fd2_load_state_from_selected_slot(void)
                     text_id = 0x1df;
                 }
                 fd2_display_dialog_scene(data_fd2_all_game_text_ptr, text_id,
-                    0xa94cc, 0x140, 0xcd, 0x4c, 0x4a, 0x13, 1);
+                    0xa94cc, SCREEN_PITCH, 0xcd, 0x4c, 0x4a, 0x13, 1);
                 fd2_paint_portrait_to_dialog_area(0);
                 fd2_wait_for_input_dialog_with_blink(0);
                 fd2_close_intro_dialog_with_slide_out();
@@ -508,7 +508,7 @@ int fd2_save_slot_selector_ui(uint32 sav_decrypted_buf, uint32 manual_mode)
         data_fd2_ui_slide_composed_target_buf_ptr + 0x8c05,
         data_fd2_ui_menu_screen_sprite_atlas_buf_ptr +
             *(uint32 *)(data_fd2_ui_menu_screen_sprite_atlas_buf_ptr + 0x46),
-        0x140);
+        SCREEN_PITCH);
     fd2_render_save_slot_grid(data_fd2_ui_menu_cursor_idx,
                               data_fd2_ui_slide_composed_target_buf_ptr,
                               (uint8 *)sav_decrypted_buf);

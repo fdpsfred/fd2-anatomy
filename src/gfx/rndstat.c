@@ -36,10 +36,10 @@ void fd2_paint_portrait_to_dialog_area(uint32 frame)
     if (data_fd2_dialog_active_portrait_blit_offset != 0x9017) {
         fd2_dialog_sprite_blit_normal(
             data_fd2_dialog_active_portrait_blit_offset + 0xa0000,
-            sprite_addr, 0x140);
+            sprite_addr, SCREEN_PITCH);
         return;
     }
-    fd2_dialog_sprite_blit_mirrored(0xa9017, sprite_addr, 0x140);
+    fd2_dialog_sprite_blit_mirrored(0xa9017, sprite_addr, SCREEN_PITCH);
 }
 
 /* ----------------------------------------------------------------
@@ -143,21 +143,21 @@ void fd2_render_status_screen_static_layout(uint32 char_idx, uint32 overlay_buff
     portrait_pixels = (uint32)*data_fd2_portrait_sprite_buf_ptr
                       + (uint32)data_fd2_portrait_sprite_buf_ptr;
 
-    fd2_assemble_dialog_frame_layered(overlay_buffer, 0x140, 5, 7, 5, 5);
+    fd2_assemble_dialog_frame_layered(overlay_buffer, SCREEN_PITCH, 5, 7, 5, 5);
 
     fd2_dialog_sprite_blit_normal(
         overlay_buffer + data_fd2_dialog_active_portrait_blit_offset,
-        portrait_pixels, 0x140);
+        portrait_pixels, SCREEN_PITCH);
     fd2_dialog_sprite_blit_normal(
         overlay_buffer + 0x91c,
         data_fd2_ui_anim_sprite_sheet_ptr
             + *(int32 *)(data_fd2_ui_anim_sprite_sheet_ptr + 0x56),
-        0x140);
+        SCREEN_PITCH);
     fd2_dialog_sprite_blit_normal(
         overlay_buffer + 0x7585,
         data_fd2_ui_anim_sprite_sheet_ptr
             + *(int32 *)(data_fd2_ui_anim_sprite_sheet_ptr + 0x5a),
-        0x140);
+        SCREEN_PITCH);
 
     fd2_render_full_char_stat_panel(char_idx, overlay_buffer);
 }
@@ -230,67 +230,67 @@ void fd2_render_full_char_stat_panel(uint32 char_idx, uint32 overlay_buffer)
     mp_max = (int32)(int16)rc->mp_max;
 
     /* HP / MP proportional bars */
-    fd2_render_hp_or_mp_bar_proportional(overlay_buffer + 0x2a06, 0x140, 0x17,
+    fd2_render_hp_or_mp_bar_proportional(overlay_buffer + 0x2a06, SCREEN_PITCH, 0x17,
                                          (uint32)hp_cur, (uint32)hp_max);
-    fd2_render_hp_or_mp_bar_proportional(overlay_buffer + 0x41c6, 0x140, 0x1a,
+    fd2_render_hp_or_mp_bar_proportional(overlay_buffer + 0x41c6, SCREEN_PITCH, 0x1a,
                                          (uint32)mp_cur, (uint32)mp_max);
 
     /* HP / MP current+max numbers (red glow when current == max) */
-    fd2_render_number_red_when_full(overlay_buffer + 0x344b, 0x140,
+    fd2_render_number_red_when_full(overlay_buffer + 0x344b, SCREEN_PITCH,
                                     (uint32)hp_cur, (uint32)hp_max, 3);
-    fd2_render_number_red_when_full(overlay_buffer + 0x3465, 0x140,
+    fd2_render_number_red_when_full(overlay_buffer + 0x3465, SCREEN_PITCH,
                                     (uint32)hp_max, (uint32)hp_max, 3);
-    fd2_render_number_red_when_full(overlay_buffer + 0x4acb, 0x140,
+    fd2_render_number_red_when_full(overlay_buffer + 0x4acb, SCREEN_PITCH,
                                     (uint32)mp_cur, (uint32)mp_max, 3);
-    fd2_render_number_red_when_full(overlay_buffer + 0x4ae5, 0x140,
+    fd2_render_number_red_when_full(overlay_buffer + 0x4ae5, SCREEN_PITCH,
                                     (uint32)mp_max, (uint32)mp_max, 3);
 
     /* level / EX carry / MV movement (white, 2-digit) */
-    fd2_render_decimal_number_to_buffer(overlay_buffer + 0x29dd, 0x140,
+    fd2_render_decimal_number_to_buffer(overlay_buffer + 0x29dd, SCREEN_PITCH,
                                         rc->level, 0x2a, 2);
-    fd2_render_decimal_number_to_buffer(overlay_buffer + 0x379d, 0x140,
+    fd2_render_decimal_number_to_buffer(overlay_buffer + 0x379d, SCREEN_PITCH,
                                         rc->exp, 0x2a, 2);
-    fd2_render_decimal_number_to_buffer(overlay_buffer + 0x455d, 0x140,
+    fd2_render_decimal_number_to_buffer(overlay_buffer + 0x455d, SCREEN_PITCH,
                                         rc->move_range, 0x2a, 2);
 
     /* AP (red if boosted) */
     color = (rc->status_turns[STATUS_AP_UP] != 0) ? 0x77 : 0x2a;
-    fd2_render_decimal_number_to_buffer(overlay_buffer + 0x545d, 0x140,
+    fd2_render_decimal_number_to_buffer(overlay_buffer + 0x545d, SCREEN_PITCH,
                                         (uint32)(int32)(int16)rc->ap, color, 3);
 
     /* DP (red if boosted) */
     color = (rc->status_turns[STATUS_DP_UP] != 0) ? 0x77 : 0x2a;
-    fd2_render_decimal_number_to_buffer(overlay_buffer + 0x635d, 0x140,
+    fd2_render_decimal_number_to_buffer(overlay_buffer + 0x635d, SCREEN_PITCH,
                                         (uint32)(int32)(int16)rc->dp, color, 3);
 
     /* DX base (always white) -- word at base_dx */
     fd2_render_decimal_number_to_buffer(
-        overlay_buffer + 0x4535, 0x140,
+        overlay_buffer + 0x4535, SCREEN_PITCH,
         (uint32)(int32)rc->base_dx, 0x2a, 3);
 
     /* DX current and evade share one color flag (status_flags_block[3]) */
     dx_color = (rc->status_turns[STATUS_DX_UP] != 0) ? 0x77 : 0x2a;
-    fd2_render_decimal_number_to_buffer(overlay_buffer + 0x5435, 0x140,
+    fd2_render_decimal_number_to_buffer(overlay_buffer + 0x5435, SCREEN_PITCH,
                                         (uint32)(int32)(int16)rc->hit,
                                         dx_color, 3);
-    fd2_render_decimal_number_to_buffer(overlay_buffer + 0x6335, 0x140,
+    fd2_render_decimal_number_to_buffer(overlay_buffer + 0x6335, SCREEN_PITCH,
                                         (uint32)(int32)(int16)rc->evade,
                                         dx_color, 3);
 
     /* text labels: name / archetype / job */
     fd2_display_dialog_scene(data_fd2_all_game_text_ptr,
                              (uint32)rc->char_id + 1, overlay_buffer + 0x10a3,
-                             0x140, 0xcd, 0x4c, 0, 0, 0);
+                             SCREEN_PITCH, 0xcd, 0x4c, 0, 0, 0);
     fd2_display_dialog_scene(data_fd2_all_game_text_ptr,
                              (uint32)rc->race_id + 0x8c,
-                             overlay_buffer + 0x1113, 0x140, 0xcd, 0x4c,
+                             overlay_buffer + 0x1113, SCREEN_PITCH, 0xcd, 0x4c,
                              0, 0, 0);
     fd2_display_dialog_scene(data_fd2_all_game_text_ptr,
                              (uint32)rc->job_id + 0x96, overlay_buffer + 0x113b,
-                             0x140, 0xcd, 0x4c, 0, 0, 0);
+                             SCREEN_PITCH, 0xcd, 0x4c, 0, 0, 0);
 
     /* team flag icon: enemy (team 0) -> 0x36, player/npc -> 0x35 */
-    fd2_blit_sheet_sprite_at_offset(overlay_buffer + 0x25e5, 0x140,
+    fd2_blit_sheet_sprite_at_offset(overlay_buffer + 0x25e5, SCREEN_PITCH,
                                     data_fd2_ui_anim_sprite_sheet_ptr,
                                     (rc->team == 0) ? 0x36 : 0x35);
 
@@ -299,7 +299,7 @@ void fd2_render_full_char_stat_panel(uint32 char_idx, uint32 overlay_buffer)
     for (i = 0; i < STATUS_SLOT_COUNT - STATUS_POISON; i++) {
         if (flag_cursor[i] != 0) {
             fd2_blit_sheet_sprite_at_offset(
-                overlay_buffer + 0x55c2 + i * 0x23, 0x140,
+                overlay_buffer + 0x55c2 + i * 0x23, SCREEN_PITCH,
                 data_fd2_ui_anim_sprite_sheet_ptr, (uint32)(i + 0x37));
         }
     }
@@ -489,52 +489,52 @@ void fd2_render_inventory_item_grid(uint32 char_idx, int highlight_slot,
             bg_sprite = bg_sprite + 3;
         }
         fd2_blit_sheet_sprite_at_offset(
-            dst_buf + col_x - 0x1d + (row_y + 0x65) * 0x140, 0x140,
+            dst_buf + col_x - 0x1d + (row_y + 0x65) * 0x140, SCREEN_PITCH,
             data_fd2_ui_anim_sprite_sheet_ptr, bg_sprite);
 
         /* item name label, highlighted border if this is the selected slot */
         border_sprite = ((int)slot_iter == highlight_slot) ? 0xc9 : 0xcd;
         fd2_display_dialog_scene(
             data_fd2_all_game_text_ptr, item_id + 0xb5,
-            dst_buf + col_x + (row_y + 0x67) * 0x140, 0x140, border_sprite,
+            dst_buf + col_x + (row_y + 0x67) * 0x140, SCREEN_PITCH, border_sprite,
             0x4c, 0, 0, 0);
 
         value_blit_addr = dst_buf + col_x + 0x5d + (row_y + 0x6b) * 0x140;
         label_blit_addr = dst_buf + col_x + 0x44 + (row_y + 0x6b) * 0x140;
 
         if (item_type < 0x15) {
-            fd2_blit_sheet_sprite_at_offset(label_blit_addr, 0x140,
+            fd2_blit_sheet_sprite_at_offset(label_blit_addr, SCREEN_PITCH,
                                             data_fd2_ui_anim_sprite_sheet_ptr,
                                             0x40);
             value = *(int16 *)(item + 1);
-            fd2_render_decimal_number_to_buffer(value_blit_addr, 0x140,
+            fd2_render_decimal_number_to_buffer(value_blit_addr, SCREEN_PITCH,
                                                 (uint32)value, 0x2a, 3);
         } else if (item_type < 0x20) {
-            fd2_blit_sheet_sprite_at_offset(label_blit_addr, 0x140,
+            fd2_blit_sheet_sprite_at_offset(label_blit_addr, SCREEN_PITCH,
                                             data_fd2_ui_anim_sprite_sheet_ptr,
                                             0x41);
             value = *(int16 *)(item + 5);
-            fd2_render_decimal_number_to_buffer(value_blit_addr, 0x140,
+            fd2_render_decimal_number_to_buffer(value_blit_addr, SCREEN_PITCH,
                                                 (uint32)value, 0x2a, 3);
         } else if (item_type == 0x20 && item[0xd] == 0x05) {
-            fd2_blit_sheet_sprite_at_offset(label_blit_addr, 0x140,
+            fd2_blit_sheet_sprite_at_offset(label_blit_addr, SCREEN_PITCH,
                                             data_fd2_ui_anim_sprite_sheet_ptr,
                                             0x42);
             value = *(int16 *)(item + 0xe);
-            fd2_render_decimal_number_to_buffer(value_blit_addr, 0x140,
+            fd2_render_decimal_number_to_buffer(value_blit_addr, SCREEN_PITCH,
                                                 (uint32)value, 0x2a, 3);
         } else if (item_type == 0x20 && item[0xd] == 0x0b) {
-            fd2_blit_sheet_sprite_at_offset(label_blit_addr, 0x140,
+            fd2_blit_sheet_sprite_at_offset(label_blit_addr, SCREEN_PITCH,
                                             data_fd2_ui_anim_sprite_sheet_ptr,
                                             0x43);
             value = *(int16 *)(item + 0xe);
-            fd2_render_decimal_number_to_buffer(value_blit_addr, 0x140,
+            fd2_render_decimal_number_to_buffer(value_blit_addr, SCREEN_PITCH,
                                                 (uint32)value, 0x2a, 3);
         } else {
             /* unrecognized type: placeholder dot sprite, no number; this
              * slot still counts toward active_slot_count (the binary's
              * INC active_slot_count is reached on this path too). */
-            fd2_blit_indexed_sprite_rle(label_blit_addr, 0x140,
+            fd2_blit_indexed_sprite_rle(label_blit_addr, SCREEN_PITCH,
                                           data_fd2_ui_anim_sprite_sheet_ptr,
                                           0x29);
         }
@@ -1045,14 +1045,14 @@ void fd2_render_chapter_status_panel_segments(uint32 sheet, uint32 active_idx,
     if (active_idx == 0) {
         sprite_idx = 2;
     }
-    fd2_blit_indexed_sprite_rle(0xacd81, 0x140, sheet, sprite_idx);
+    fd2_blit_indexed_sprite_rle(0xacd81, SCREEN_PITCH, sheet, sprite_idx);
 
     if (1 < (int32)segment_count) {
         sprite_idx = 3;
         if (active_idx == 1) {
             sprite_idx = 4;
         }
-        fd2_blit_indexed_sprite_rle(0xad8c1, 0x140, sheet, sprite_idx);
+        fd2_blit_indexed_sprite_rle(0xad8c1, SCREEN_PITCH, sheet, sprite_idx);
     }
 
     if (2 < (int32)segment_count) {
@@ -1060,7 +1060,7 @@ void fd2_render_chapter_status_panel_segments(uint32 sheet, uint32 active_idx,
         if (active_idx == 2) {
             sprite_idx = 6;
         }
-        fd2_blit_indexed_sprite_rle(0xae401, 0x140, sheet, sprite_idx);
+        fd2_blit_indexed_sprite_rle(0xae401, SCREEN_PITCH, sheet, sprite_idx);
     }
 }
 

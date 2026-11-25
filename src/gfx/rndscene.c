@@ -105,7 +105,7 @@ void fd2_composite_battle_frame(int skip_palette_cycle)
     fd2_paint_cursor_overlay_pattern();
     fd2_composite_all_chars_overlay();
     fd2_render_terrain_info_hud_panel(ws, 0x1c8);
-    fd2_blit_rectangle(0xa0504, 0x140, ws, 0x1c8, 0x138, 0xc0);
+    fd2_blit_rectangle(0xa0504, SCREEN_PITCH, ws, 0x1c8, 0x138, 0xc0);
 }
 
 /* ----------------------------------------------------------------
@@ -760,7 +760,7 @@ void fd2_render_combat_combatant_panels(uint32 xy_array_ptr, uint32 defender_idx
             defender_idx, xy_array_ptr + 8);
     }
 
-    fd2_blit_rectangle(0xa0504, 0x140,
+    fd2_blit_rectangle(0xa0504, SCREEN_PITCH,
                        data_fd2_large_game_state_buffer_ptr + 0x8088, 0x1c8,
                        0x138, 0xc0);
 }
@@ -954,7 +954,7 @@ void fd2_render_phase_banner_frame(uint32 x_offset, uint32 banner_sprite_id)
         data_fd2_ui_anim_sprite_sheet_ptr, ws, 0x1c8,
         x_offset + 0xa5, 0x52, 0x51);
 
-    fd2_blit_rectangle(0xa0504, 0x140, ws, 0x1c8, 0x138, 0xc0);
+    fd2_blit_rectangle(0xa0504, SCREEN_PITCH, ws, 0x1c8, 0x138, 0xc0);
     fd2_wait_n_bios_ticks(1);
 
     fd2_cleanup_dialog_sprite_buffer(left_buf, ws, 0x1c8);
@@ -1471,7 +1471,7 @@ void fd2_composite_battle_tile_map(uint32 dst_buf, uint32 dst_stride,
                 data_fd2_graphics_bg_animation_frame_idx = 0;
             }
         }
-        src_stride = 0x140;
+        src_stride = SCREEN_PITCH;
         dst_off = data_fd2_battle_compose_walk_step_sub_pixel_offset +
                   dst_buf + data_fd2_battle_compose_left_edge_clip_offset;
         base_off = data_fd2_battle_compose_parallax_scroll_y_rows * 0x1c8;

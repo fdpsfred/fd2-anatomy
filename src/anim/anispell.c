@@ -141,24 +141,24 @@ void fd2_animate_bg_zoom_transition_in(uint32 char_unit_id,
     for (frame_iter = 9; frame_iter >= 0; frame_iter--) {
         fd2_rle_blit_sprite(data_fd2_battle_special_cinematic_bg_layers[frame_iter % 3], 0, 0x32,
                             workspace, 0x280, 0xffffffff);
-        fd2_blit_rectangle(0xa0000, 0x140, frame_iter * 0x20 + workspace,
-                           0x280, 0x140, 0xc8);
+        fd2_blit_rectangle(0xa0000, SCREEN_PITCH, frame_iter * 0x20 + workspace,
+                           0x280, SCREEN_WIDTH, SCREEN_HEIGHT);
     }
 
     /* Phase 2 — reset buffers + paint attacker silhouette into workspace */
     memset((void *)workspace, 0, 0x1f400);
     memset((void *)clear_buf, 0, 64000);
-    fd2_rle_blit_sprite(terrain_bg, 0, 0x32, clear_buf, 0x140, 0xffffffff);
+    fd2_rle_blit_sprite(terrain_bg, 0, 0x32, clear_buf, SCREEN_PITCH, 0xffffffff);
     fd2_flash_char_hit_sprite(clear_buf, char_unit_id);
-    fd2_blit_rectangle(workspace, 0x280, clear_buf, 0x140, 0x140, 0xc8);
+    fd2_blit_rectangle(workspace, 0x280, clear_buf, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
     fd2_blit_indexed_sprite(char_figani, 0, (int)workspace, 0x280, -1);
 
     /* Phase 3 — ascending scroll with rotated BG cycling (frame_iter = 9..0) */
     for (frame_iter = 9; frame_iter >= 0; frame_iter--) {
         fd2_rle_blit_sprite(data_fd2_battle_special_cinematic_bg_layers[(frame_iter + 2) % 3], 0, 0x32,
-                            workspace + 0x140, 0x280, 0xffffffff);
-        fd2_blit_rectangle(0xa0000, 0x140, frame_iter * 0x20 + workspace,
-                           0x280, 0x140, 0xc8);
+                            workspace + SCREEN_WIDTH, 0x280, 0xffffffff);
+        fd2_blit_rectangle(0xa0000, SCREEN_PITCH, frame_iter * 0x20 + workspace,
+                           0x280, SCREEN_WIDTH, SCREEN_HEIGHT);
     }
 }
 
@@ -211,32 +211,32 @@ void fd2_animate_bg_zoom_transition_out(uint32 char_unit_id,
                                         uint32 workspace,
                                         uint32 terrain_bg)
 {
-    uint32 lower_band = workspace + 0x140;
+    uint32 lower_band = workspace + SCREEN_WIDTH;
     int frame_iter;
 
     /* Phase 1 — outward scroll, BG cycle (frame_iter = 1..9) */
     for (frame_iter = 1; frame_iter < 10; frame_iter++) {
         fd2_rle_blit_sprite(data_fd2_battle_special_cinematic_bg_layers[frame_iter % 3], 0, 0x32,
                             lower_band, 0x280, 0xffffffff);
-        fd2_blit_rectangle(0xa0000, 0x140, frame_iter * 0x20 + workspace,
-                           0x280, 0x140, 0xc8);
+        fd2_blit_rectangle(0xa0000, SCREEN_PITCH, frame_iter * 0x20 + workspace,
+                           0x280, SCREEN_WIDTH, SCREEN_HEIGHT);
     }
 
     /* Phase 2 — reset buffers + paint banner, terrain and defender */
     memset((void *)workspace, 0, 0x1f400);
     memset((void *)clear_buf, 0, 64000);
-    fd2_rle_blit_sprite(terrain_bg, 0, 0x32, clear_buf, 0x140, 0xffffffff);
-    fd2_rle_blit_sprite(name_banner_sprite, 0xa4, 0x9d, clear_buf, 0x140, 0xffffffff);
+    fd2_rle_blit_sprite(terrain_bg, 0, 0x32, clear_buf, SCREEN_PITCH, 0xffffffff);
+    fd2_rle_blit_sprite(name_banner_sprite, 0xa4, 0x9d, clear_buf, SCREEN_PITCH, 0xffffffff);
     fd2_flash_char_hit_sprite(clear_buf, char_unit_id);
-    fd2_blit_rectangle(lower_band, 0x280, clear_buf, 0x140, 0x140, 0xc8);
+    fd2_blit_rectangle(lower_band, 0x280, clear_buf, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
     fd2_blit_indexed_sprite(char_figani, 0, (int)lower_band, 0x280, -1);
 
     /* Phase 3 — outward scroll with rotated BG cycling (frame_iter = 1..10) */
     for (frame_iter = 1; frame_iter <= 10; frame_iter++) {
         fd2_rle_blit_sprite(data_fd2_battle_special_cinematic_bg_layers[(frame_iter + 1) % 3], 0, 0x32,
                             workspace, 0x280, 0xffffffff);
-        fd2_blit_rectangle(0xa0000, 0x140, frame_iter * 0x20 + workspace,
-                           0x280, 0x140, 0xc8);
+        fd2_blit_rectangle(0xa0000, SCREEN_PITCH, frame_iter * 0x20 + workspace,
+                           0x280, SCREEN_WIDTH, SCREEN_HEIGHT);
     }
 }
 
@@ -322,7 +322,7 @@ void fd2_play_class_promotion_cinematic(uint32 promoting_char_idx, uint32 target
                             0xffffffff);
         fd2_blit_indexed_sprite((uint32)caster_figani, 0,
                                 zoom_iter * 10 + (int)work, 0x280, -1);
-        fd2_blit_rectangle(0xa0000, 0x140, (uint32)work, 0x280, 0x140, 0xc8);
+        fd2_blit_rectangle(0xa0000, SCREEN_PITCH, (uint32)work, 0x280, SCREEN_WIDTH, SCREEN_HEIGHT);
         fd2_set_vga_palette_range(0, 0xff, zoom_iter * 6);
     }
 
@@ -341,7 +341,7 @@ void fd2_play_class_promotion_cinematic(uint32 promoting_char_idx, uint32 target
                         0x32, (uint32)work, 0x280, 0xffffffff);
     fd2_blit_indexed_sprite((uint32)target_figani, 0,
                             flash_iter * 10 + (int)work, 0x280, -1);
-    fd2_blit_rectangle(0xa0000, 0x140, (uint32)work, 0x280, 0x140, 0xc8);
+    fd2_blit_rectangle(0xa0000, SCREEN_PITCH, (uint32)work, 0x280, SCREEN_WIDTH, SCREEN_HEIGHT);
     fd2_set_vga_palette_range(0, 0xff, 0);
     fd2_cycle_sprite_anim_with_bg_frames((uint32)target_figani, (uint32)work, 0x18);
 
@@ -407,7 +407,7 @@ void fd2_cycle_sprite_anim_with_bg_frames(uint32 sprite_atlas, uint32 workspace,
         fd2_rle_blit_sprite(data_fd2_battle_special_cinematic_bg_layers[bg_variant_idx], 0, 0x32, workspace, 0x280,
                             0xffffffff);
         fd2_blit_indexed_sprite(sprite_atlas, frame_idx, (int)workspace, 0x280, -1);
-        fd2_blit_rectangle(0xa0000, 0x140, workspace, 0x280, 0x140, 0xc8);
+        fd2_blit_rectangle(0xa0000, SCREEN_PITCH, workspace, 0x280, SCREEN_WIDTH, SCREEN_HEIGHT);
         hold_count = (uint32)*(uint8 *)
             (*(int *)(sprite_atlas + 8 + frame_idx * 4) + 6 + sprite_atlas);
         tick = tick + 1;
@@ -594,7 +594,7 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
     memset(backbuf, 0, 64000);
     fd2_flash_char_hit_sprite((uint32)backbuf, caster_idx);
     fd2_flash_char_hit_sprite((uint32)backbuf, (uint32)target_ids[0]);
-    fd2_rle_blit_sprite(bg_resource, 0, 0x32, (uint32)backbuf, 0x140, 0xffffffff);
+    fd2_rle_blit_sprite(bg_resource, 0, 0x32, (uint32)backbuf, SCREEN_PITCH, 0xffffffff);
 
     caster = data_fd2_battle_runtime_char_array_ptr;
     caster_anim_base =
@@ -642,14 +642,14 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
     /* pre-cast slide-in (spell_id == 9 only) */
     if (spell_id == 9) {
         for (i = 0; i < 0xb; i++) {
-            fd2_blit_rectangle((uint32)work + 0x140, 0x280, (uint32)backbuf,
-                               0x140, 0x140, 0xc8);
+            fd2_blit_rectangle((uint32)work + SCREEN_WIDTH, 0x280, (uint32)backbuf,
+                               SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
             if (i != 10) {
                 fd2_blit_indexed_sprite(caster_figani_a, 0,
-                                        (int)((uint32)work + 0x140) + i * -10, 0x280, -1);
+                                        (int)((uint32)work + SCREEN_WIDTH) + i * -10, 0x280, -1);
             }
-            fd2_blit_indexed_sprite(figani_buf[0], 0, (int)((uint32)work + 0x140), 0x280, -1);
-            fd2_blit_rectangle(0xa0000, 0x140, (uint32)work + 0x140, 0x280, 0x140, 0xc8);
+            fd2_blit_indexed_sprite(figani_buf[0], 0, (int)((uint32)work + SCREEN_WIDTH), 0x280, -1);
+            fd2_blit_rectangle(0xa0000, SCREEN_PITCH, (uint32)work + SCREEN_WIDTH, 0x280, SCREEN_WIDTH, SCREEN_HEIGHT);
         }
         fd2_delay_ms(500);
     }
@@ -658,11 +658,11 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
 
     /* pre-cast animation loop (phase 0 returns the frame count) */
     n_frames = data_fd2_battle_spell_cast_cinematic_phase_handler_table[spell_id](
-                   caster_idx, team_caster_sprite, (uint32)work, 0x140, 0);
+                   caster_idx, team_caster_sprite, (uint32)work, SCREEN_PITCH, 0);
     fd2_step_figani_pose_animation(figani_buf[0], 0, (uint32)work, 0x280);
     for (i = 0; i < n_frames; i++) {
         fd2_blit_rectangle((uint32)work + 0x4ba0, 0x280, (uint32)backbuf,
-                           0x140, 0x140, 0xc8);
+                           SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
         data_fd2_battle_spell_cast_cinematic_phase_handler_table[spell_id](
             caster_idx, team_caster_sprite, (uint32)work + 0x4ba0, 0x280, 1);
         if (spell_id != 9) {
@@ -673,14 +673,14 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
                                        (uint32)work + 0x4ba0, 0x280);
         data_fd2_battle_spell_cast_cinematic_phase_handler_table[spell_id](
             caster_idx, team_caster_sprite, (uint32)work + 0x4ba0, 0x280, 2);
-        fd2_blit_rectangle(0xa0000, 0x140, (uint32)work + 0x4ba0, 0x280, 0x140, 0xc8);
+        fd2_blit_rectangle(0xa0000, SCREEN_PITCH, (uint32)work + 0x4ba0, 0x280, SCREEN_WIDTH, SCREEN_HEIGHT);
         fd2_wait_n_bios_ticks(1);
     }
 
     /* main cast loop, per target */
     for (target_iter = 0; (int)target_iter < (int)target_count; target_iter++) {
         n_frames = data_fd2_battle_spell_cast_cinematic_phase_handler_table[spell_id](
-                       caster_idx, team_caster_sprite, (uint32)work, 0x140, 3);
+                       caster_idx, team_caster_sprite, (uint32)work, SCREEN_PITCH, 3);
         fd2_step_figani_pose_animation(figani_buf[0], 0, (uint32)work, 0x280);
 
         tgt = &data_fd2_battle_runtime_char_array_ptr[target_ids[target_iter]];
@@ -698,7 +698,7 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
             } else {
                 swap_buf = (uint32)work + 0x4ba0;
             }
-            fd2_blit_rectangle(swap_buf, 0x280, (uint32)backbuf, 0x140, 0x140, 0xc8);
+            fd2_blit_rectangle(swap_buf, 0x280, (uint32)backbuf, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
             data_fd2_battle_spell_cast_cinematic_phase_handler_table[spell_id](
                 caster_idx, team_caster_sprite, (uint32)work + 0x4ba0, 0x280, 4);
             if (spell_id != 9) {
@@ -749,7 +749,7 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
                     shake_y_dir = 1 - (int)fd2_advance_rng_state() % 3;
                 }
             }
-            fd2_blit_rectangle(0xa0000, 0x140, (uint32)work + 0x4ba0, 0x280, 0x140, 0xc8);
+            fd2_blit_rectangle(0xa0000, SCREEN_PITCH, (uint32)work + 0x4ba0, 0x280, SCREEN_WIDTH, SCREEN_HEIGHT);
             fd2_wait_n_bios_ticks(1);
         }
 
@@ -765,10 +765,10 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
 
     /* post-cast animation loop (phase 6 returns the frame count) */
     n_frames = data_fd2_battle_spell_cast_cinematic_phase_handler_table[spell_id](
-                   caster_idx, team_caster_sprite, (uint32)work, 0x140, 6);
+                   caster_idx, team_caster_sprite, (uint32)work, SCREEN_PITCH, 6);
     for (i = 0; i < n_frames; i++) {
         fd2_blit_rectangle((uint32)work + 0x4ba0, 0x280, (uint32)backbuf,
-                           0x140, 0x140, 0xc8);
+                           SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
         data_fd2_battle_spell_cast_cinematic_phase_handler_table[spell_id](
             caster_idx, team_caster_sprite, (uint32)work + 0x4ba0, 0x280, 7);
         if (spell_id != 9) {
@@ -779,44 +779,44 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
                                        (uint32)work + 0x4ba0, 0x280);
         data_fd2_battle_spell_cast_cinematic_phase_handler_table[spell_id](
             caster_idx, team_caster_sprite, (uint32)work + 0x4ba0, 0x280, 8);
-        fd2_blit_rectangle(0xa0000, 0x140, (uint32)work + 0x4ba0, 0x280, 0x140, 0xc8);
+        fd2_blit_rectangle(0xa0000, SCREEN_PITCH, (uint32)work + 0x4ba0, 0x280, SCREEN_WIDTH, SCREEN_HEIGHT);
         fd2_wait_n_bios_ticks(1);
     }
 
     /* post-cast slide-out (spell_id == 9 only) */
     if (spell_id == 9) {
         for (i = 7; -1 < i; i--) {
-            uint32 slide_buf = (uint32)work + 0x140;
-            fd2_blit_rectangle(slide_buf, 0x280, (uint32)backbuf, 0x140, 0x140, 0xc8);
+            uint32 slide_buf = (uint32)work + SCREEN_WIDTH;
+            fd2_blit_rectangle(slide_buf, 0x280, (uint32)backbuf, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
             fd2_blit_indexed_sprite(caster_figani_a, 0, (int)slide_buf + i * -10, 0x280, -1);
             fd2_blit_indexed_sprite(figani_buf[0], 0, (int)slide_buf, 0x280, -1);
-            fd2_blit_rectangle(0xa0000, 0x140, slide_buf, 0x280, 0x140, 0xc8);
+            fd2_blit_rectangle(0xa0000, SCREEN_PITCH, slide_buf, 0x280, SCREEN_WIDTH, SCREEN_HEIGHT);
         }
     }
 
     /* final shake / shine lerp (4 frames) */
     for (i = 1; i < 4; i++) {
         int32 shine_remap;
-        fd2_blit_rectangle((uint32)work, 0x140, (uint32)backbuf, 0x140, 0x140, 0xc8);
+        fd2_blit_rectangle((uint32)work, SCREEN_PITCH, (uint32)backbuf, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
         shine_remap = *(int32 *)(data_fd2_tile_anim_table_base + 6 +
                                  (shine_table_offset + i) * 4) +
                       (int32)data_fd2_tile_anim_table_base;
-        fd2_rle_blit_with_palette_remap((uint16 *)bg_resource, 0, 0x32, (uint32)backbuf, 0x140, shine_remap);
-        fd2_rle_blit_with_palette_remap((uint16 *)tai_resource, 0xa4, 0x9d, (uint32)backbuf, 0x140, shine_remap);
-        fd2_blit_indexed_sprite(caster_figani_b, 0, (int)(uint32)work, 0x140, -1);
+        fd2_rle_blit_with_palette_remap((uint16 *)bg_resource, 0, 0x32, (uint32)backbuf, SCREEN_PITCH, shine_remap);
+        fd2_rle_blit_with_palette_remap((uint16 *)tai_resource, 0xa4, 0x9d, (uint32)backbuf, SCREEN_PITCH, shine_remap);
+        fd2_blit_indexed_sprite(caster_figani_b, 0, (int)(uint32)work, SCREEN_PITCH, -1);
         fd2_step_figani_pose_animation(figani_buf[target_count - 1], 0xffffffff,
-                                       (uint32)work, 0x140);
-        fd2_blit_rectangle(0xa0000, 0x140, (uint32)work, 0x140, 0x140, 0xc8);
+                                       (uint32)work, SCREEN_PITCH);
+        fd2_blit_rectangle(0xa0000, SCREEN_PITCH, (uint32)work, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
         fd2_wait_n_bios_ticks(1);
     }
 
-    fd2_blit_rectangle((uint32)work, 0x140, (uint32)backbuf, 0x140, 0x140, 0xc8);
-    fd2_rle_blit_sprite(bg_resource, 0, 0x32, (uint32)backbuf, 0x140, 0xffffffff);
-    fd2_rle_blit_sprite(tai_resource, 0xa4, 0x9d, (uint32)backbuf, 0x140, 0xffffffff);
-    fd2_blit_indexed_sprite(caster_figani_b, 0, (int)(uint32)work, 0x140, -1);
+    fd2_blit_rectangle((uint32)work, SCREEN_PITCH, (uint32)backbuf, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
+    fd2_rle_blit_sprite(bg_resource, 0, 0x32, (uint32)backbuf, SCREEN_PITCH, 0xffffffff);
+    fd2_rle_blit_sprite(tai_resource, 0xa4, 0x9d, (uint32)backbuf, SCREEN_PITCH, 0xffffffff);
+    fd2_blit_indexed_sprite(caster_figani_b, 0, (int)(uint32)work, SCREEN_PITCH, -1);
     fd2_step_figani_pose_animation(figani_buf[target_count - 1], 0xffffffff,
-                                   (uint32)work, 0x140);
-    fd2_blit_rectangle(0xa0000, 0x140, (uint32)work, 0x140, 0x140, 0xc8);
+                                   (uint32)work, SCREEN_PITCH);
+    fd2_blit_rectangle(0xa0000, SCREEN_PITCH, (uint32)work, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
 
     fd2_play_sfx_with_handle(data_fd2_audio_summon_spell_sfx_bank_buf_ptr, -1, 1);
     free((void *)data_fd2_audio_summon_spell_sfx_bank_buf_ptr);

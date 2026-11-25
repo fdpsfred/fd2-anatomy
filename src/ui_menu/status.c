@@ -307,7 +307,7 @@ void fd2_open_char_status_screen(uint32 char_idx)
             (uint32)*(int32 *)(data_fd2_ui_anim_sprite_sheet_ptr + 0x5A);
         fd2_dialog_sprite_blit_normal(
             data_fd2_ui_slide_composed_target_buf_ptr + 0x7585,
-            sprite_addr, 0x140);
+            sprite_addr, SCREEN_PITCH);
         fd2_draw_spell_selection_list(char_idx, 0xffffffff,
             data_fd2_ui_slide_composed_target_buf_ptr);
         fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr, 5, 1);
@@ -458,9 +458,9 @@ void fd2_open_party_status_overview_screen(void)
         data_fd2_battle_view_window_origin_x,
         data_fd2_battle_view_window_origin_y);
     fd2_composite_all_chars_overlay();
-    fd2_blit_rectangle(snapshot_buf + 0x504, 0x140,
+    fd2_blit_rectangle(snapshot_buf + 0x504, SCREEN_PITCH,
         data_fd2_large_game_state_buffer_ptr + 0x8088, 0x1c8, 0x138, 0xc0);
-    fd2_render_party_status_overview_content(panel_buf, 0x140);
+    fd2_render_party_status_overview_content(panel_buf, SCREEN_PITCH);
 
     for (frame_iter = 0; frame_iter < 0xc; frame_iter++) {
         memmove((void *)data_fd2_large_game_state_buffer_ptr,
@@ -485,7 +485,7 @@ void fd2_open_party_status_overview_screen(void)
             fd2_composite_all_chars_overlay();
             fd2_render_party_status_overview_content(
                 data_fd2_large_game_state_buffer_ptr + 0x7964, 0x1c8);
-            fd2_blit_rectangle(0xa0504, 0x140,
+            fd2_blit_rectangle(0xa0504, SCREEN_PITCH,
                 data_fd2_large_game_state_buffer_ptr + 0x8088, 0x1c8,
                 0x138, 0xc0);
         }

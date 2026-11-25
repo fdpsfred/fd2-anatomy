@@ -521,7 +521,7 @@ void fd2_dialog_open_speaker_portrait(uint32 portrait_id)
             (void *)data_fd2_ui_slide_bg_snapshot_buf_ptr, 64000);
 
     fd2_assemble_dialog_frame_layered(
-        data_fd2_ui_slide_composed_target_buf_ptr, 0x140, 5, 0x70, 0x13, 5);
+        data_fd2_ui_slide_composed_target_buf_ptr, SCREEN_PITCH, 5, 0x70, 0x13, 5);
 
     if (portrait_id == 0x80) {
         data_fd2_dialog_active_portrait_blit_offset = 0x10bb;
@@ -546,7 +546,7 @@ void fd2_dialog_open_speaker_portrait(uint32 portrait_id)
             + data_fd2_dialog_active_portrait_blit_offset,
         (uint32)(data_fd2_portrait_sprite_buf_ptr
                  + *data_fd2_portrait_sprite_buf_ptr),
-        0x140);
+        SCREEN_PITCH);
 
     for (frame_iter = 5; -1 < (int)frame_iter; frame_iter--) {
         y_offset = frame_iter * 0xd + 0x70;

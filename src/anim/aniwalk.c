@@ -100,7 +100,7 @@ void fd2_walk_step_down(uint32 char_idx)
             data_fd2_battle_view_window_origin_y);
         fd2_composite_all_chars_overlay();
         blit_offset += scroll_delta_y;
-        fd2_blit_rectangle(0xA0504, 0x140,
+        fd2_blit_rectangle(0xA0504, SCREEN_PITCH,
             data_fd2_large_game_state_buffer_ptr + blit_offset,
             0x1C8, 0x138, 0xC0);
         fd2_wait_one_bios_tick();
@@ -169,7 +169,7 @@ void fd2_walk_step_left(uint32 char_idx)
         data_fd2_battle_compose_left_edge_clip_offset = 0;
         fd2_composite_all_chars_overlay();
         blit_offset += scroll_delta_x;
-        fd2_blit_rectangle(0xA0504, 0x140,
+        fd2_blit_rectangle(0xA0504, SCREEN_PITCH,
             data_fd2_large_game_state_buffer_ptr + blit_offset,
             0x1C8, 0x138, 0xC0);
         fd2_wait_one_bios_tick();
@@ -251,7 +251,7 @@ void fd2_walk_step_up(uint32 char_idx)
 
         fd2_composite_all_chars_overlay();
         blit_offset += scroll_delta_y;
-        fd2_blit_rectangle(0xA0504, 0x140,
+        fd2_blit_rectangle(0xA0504, SCREEN_PITCH,
             data_fd2_large_game_state_buffer_ptr + blit_offset,
             0x1C8, 0x138, 0xC0);
         fd2_wait_one_bios_tick();
@@ -321,7 +321,7 @@ void fd2_walk_step_right(uint32 char_idx)
             data_fd2_battle_view_window_origin_y);
         fd2_composite_all_chars_overlay();
         blit_offset += scroll_delta_x;
-        fd2_blit_rectangle(0xA0504, 0x140,
+        fd2_blit_rectangle(0xA0504, SCREEN_PITCH,
             data_fd2_large_game_state_buffer_ptr + blit_offset,
             0x1C8, 0x138, 0xC0);
         fd2_wait_one_bios_tick();
@@ -412,8 +412,8 @@ void fd2_slide_panel_step_left_main(uint32 src_buffer, uint32 frame_idx)
     for (row = 0; row < 0x75; row++) {
         memmove((void *)(data_fd2_large_game_state_buffer_ptr + dst_off),
                 (void *)src_ptr, (uint32)row_bytes);
-        src_ptr += 0x140;
-        dst_off += 0x140;
+        src_ptr += SCREEN_PITCH;
+        dst_off += SCREEN_PITCH;
     }
 }
 
@@ -451,8 +451,8 @@ void fd2_slide_panel_step_right_main(uint32 src_buffer, uint32 frame_idx)
     } else {
         x_shift = (4 - (int)frame_idx) * 0x32;
         dst_x = x_shift + 0x4B;
-        if (x_shift + 0xF5 > 0x140) {
-            row_bytes = 0x140 - dst_x;
+        if (x_shift + 0xF5 > (int)SCREEN_WIDTH) {
+            row_bytes = SCREEN_WIDTH - dst_x;
         }
     }
 
@@ -462,8 +462,8 @@ void fd2_slide_panel_step_right_main(uint32 src_buffer, uint32 frame_idx)
     for (row = 0; row < 0x75; row++) {
         memmove((void *)(data_fd2_large_game_state_buffer_ptr + dst_off),
                 (void *)src_ptr, (uint32)row_bytes);
-        src_ptr += 0x140;
-        dst_off += 0x140;
+        src_ptr += SCREEN_PITCH;
+        dst_off += SCREEN_PITCH;
     }
 }
 
@@ -511,8 +511,8 @@ void fd2_slide_panel_step_top_small(uint32 src_buffer, uint32 frame_idx)
     for (row = 0; row < row_count; row++) {
         memmove((void *)(data_fd2_large_game_state_buffer_ptr + dst_off),
                 (void *)src_ptr, 0x66);
-        src_ptr += 0x140;
-        dst_off += 0x140;
+        src_ptr += SCREEN_PITCH;
+        dst_off += SCREEN_PITCH;
     }
 }
 
@@ -548,8 +548,8 @@ void fd2_slide_panel_step_bottom_main(uint32 src_buffer, uint32 frame_idx)
     } else {
         y_shift = (4 - ((int)frame_idx - 5)) * 9;
         dst_y = y_shift + 0x9B;
-        if (dst_y + 0x10 > 200) {
-            row_count = dst_y - 200;
+        if (dst_y + 0x10 > (int)SCREEN_HEIGHT) {
+            row_count = dst_y - SCREEN_HEIGHT;
         }
     }
 
@@ -559,8 +559,8 @@ void fd2_slide_panel_step_bottom_main(uint32 src_buffer, uint32 frame_idx)
     for (row = 0; row < row_count; row++) {
         memmove((void *)(data_fd2_large_game_state_buffer_ptr + dst_off),
                 (void *)src_ptr, 0xAA);
-        src_ptr += 0x140;
-        dst_off += 0x140;
+        src_ptr += SCREEN_PITCH;
+        dst_off += SCREEN_PITCH;
     }
 }
 
@@ -596,8 +596,8 @@ void fd2_slide_panel_step_bottom_small(uint32 src_buffer, uint32 frame_idx)
     } else {
         y_shift = (4 - ((int)frame_idx - 8)) * 4;
         dst_y = y_shift + 0xAC;
-        if (dst_y + 0xF > 200) {
-            row_count = dst_y - 200;
+        if (dst_y + 0xF > (int)SCREEN_HEIGHT) {
+            row_count = dst_y - SCREEN_HEIGHT;
         }
     }
 
@@ -607,8 +607,8 @@ void fd2_slide_panel_step_bottom_small(uint32 src_buffer, uint32 frame_idx)
     for (row = 0; row < row_count; row++) {
         memmove((void *)(data_fd2_large_game_state_buffer_ptr + dst_off),
                 (void *)src_ptr, 0x3F);
-        src_ptr += 0x140;
-        dst_off += 0x140;
+        src_ptr += SCREEN_PITCH;
+        dst_off += SCREEN_PITCH;
     }
 }
 
@@ -626,8 +626,8 @@ void fd2_slide_panel_up_partial_step(uint32 y_offset,
     uint32 row_stride;
 
     row_count = 0x66;
-    if ((int)(y_offset + 0x66) >= 200) {
-        row_count = 200 - (int)y_offset;
+    if ((int)(y_offset + 0x66) >= (int)SCREEN_HEIGHT) {
+        row_count = SCREEN_HEIGHT - (int)y_offset;
     }
 
     for (row = 0; row < row_count; row++) {
@@ -667,8 +667,8 @@ void fd2_slide_panel_down_step(uint32 y_offset,
             0xFA00);
 
     row_count = 0x56;
-    if ((int)(y_offset + 0x56) >= 200) {
-        row_count = 200 - (int)y_offset;
+    if ((int)(y_offset + 0x56) >= (int)SCREEN_HEIGHT) {
+        row_count = SCREEN_HEIGHT - (int)y_offset;
     }
 
     for (row = 0; row < row_count; row++) {

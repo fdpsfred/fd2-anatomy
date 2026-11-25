@@ -3,6 +3,18 @@
 
 #include "common.h"
 
+/* VGA mode 13h screen geometry: 320x200, one byte per pixel. Shared by the
+ * screen itself and by every screen-sized (320-wide) off-screen buffer.
+ * SCREEN_WIDTH and SCREEN_HEIGHT count pixels (bytes per row, rows);
+ * SCREEN_PITCH is the distance in bytes between the starts of two
+ * consecutive rows, passed as the row-stride argument of the blitters and
+ * added to a row pointer to step one row down. */
+enum screen_geometry {
+    SCREEN_WIDTH  = 0x140,          /* 320 pixels, bytes per row */
+    SCREEN_HEIGHT = 0xC8,           /* 200 rows */
+    SCREEN_PITCH  = SCREEN_WIDTH    /* row stride of the screen and of 320-wide buffers */
+};
+
 #pragma pack(1)
 
 /* glyph_blit_state @ 0x627A3 -- shared scratch render-state for the 1bpp glyph

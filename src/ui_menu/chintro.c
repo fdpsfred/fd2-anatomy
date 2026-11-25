@@ -136,7 +136,7 @@ uint32 fd2_run_chapter_intro_menu_main(uint32 pose_bitmap)
                 (uint32)data_fd2_string_resource_filename_fdother_dat,
                 data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, fdother_idx);
     data_fd2_ui_menu_screen_sprite_atlas_buf_ptr = atlas;
-    fd2_blit_indexed_sprite_rle(0xa0000, 0x140, atlas, 0);
+    fd2_blit_indexed_sprite_rle(0xa0000, SCREEN_PITCH, atlas, 0);
     fd2_play_palette_fade_in();
     fd2_delay_ms(200);
     fd2_dialog_open_speaker_portrait(
@@ -144,14 +144,14 @@ uint32 fd2_run_chapter_intro_menu_main(uint32 pose_bitmap)
             data_fd2_chapter_intro_menu_cursor_state]);
 
     money_panel_sprite = (uint8 *)(*(int32 *)(atlas + 10) + atlas);
-    fd2_dialog_sprite_blit_normal(0xa76c5, (uint32)money_panel_sprite, 0x140);
-    fd2_render_decimal_number_to_buffer(0xa7bd0, 0x140,
+    fd2_dialog_sprite_blit_normal(0xa76c5, (uint32)money_panel_sprite, SCREEN_PITCH);
+    fd2_render_decimal_number_to_buffer(0xa7bd0, SCREEN_PITCH,
         data_fd2_shared_party_total_gold, 0x1f, 8);
     fd2_dialog_sprite_blit_normal(
         data_fd2_ui_slide_bg_snapshot_buf_ptr + 0x76c5,
-        (uint32)money_panel_sprite, 0x140);
+        (uint32)money_panel_sprite, SCREEN_PITCH);
     fd2_render_decimal_number_to_buffer(
-        data_fd2_ui_slide_bg_snapshot_buf_ptr + 0x7bd0, 0x140,
+        data_fd2_ui_slide_bg_snapshot_buf_ptr + 0x7bd0, SCREEN_PITCH,
         data_fd2_shared_party_total_gold, 0x1f, 8);
 
     if (data_fd2_chapter_intro_menu_cursor_state == 1) {
@@ -160,7 +160,7 @@ uint32 fd2_run_chapter_intro_menu_main(uint32 pose_bitmap)
         greeting_idx = 0x1b8;
     }
     fd2_display_dialog_scene(data_fd2_all_game_text_ptr, greeting_idx,
-        0xa94cc, 0x140, 0xcd, 0x4c, 0x4a, 0x13, 1);
+        0xa94cc, SCREEN_PITCH, 0xcd, 0x4c, 0x4a, 0x13, 1);
     fd2_paint_portrait_to_dialog_area(0);
 
     data_fd2_ui_menu_saved_cursor_idx = 0;
@@ -196,12 +196,12 @@ uint32 fd2_run_chapter_intro_menu_main(uint32 pose_bitmap)
                 greeting_idx = 0x1b8;
             }
             fd2_display_dialog_scene(data_fd2_all_game_text_ptr, greeting_idx,
-                0xa94cc, 0x140, 0xcd, 0x4c, 0x4a, 0x13, 1);
+                0xa94cc, SCREEN_PITCH, 0xcd, 0x4c, 0x4a, 0x13, 1);
             fd2_paint_portrait_to_dialog_area(0);
         }
     } while ((sel & 0xff) == 1);
 
-    fd2_blit_indexed_sprite_rle(0xa0000, 0x140,
+    fd2_blit_indexed_sprite_rle(0xa0000, SCREEN_PITCH,
         data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, 0);
     fd2_delay_ms(200);
     fd2_play_palette_fade_to_black();
@@ -295,12 +295,12 @@ uint32 fd2_run_chapter_intro_menu_typeB(uint32 snapshot_buf)
                 (uint32)data_fd2_string_resource_filename_fdother_dat,
                 data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, 0x0d);
     data_fd2_ui_menu_screen_sprite_atlas_buf_ptr = atlas;
-    fd2_blit_indexed_sprite_rle(0xa0000, 0x140, atlas, 0);
+    fd2_blit_indexed_sprite_rle(0xa0000, SCREEN_PITCH, atlas, 0);
     fd2_play_palette_fade_in();
     fd2_delay_ms(200);
     fd2_dialog_open_speaker_portrait(
         data_fd2_chapter_intro_menu_speaker_portrait_id_table[0]);
-    fd2_display_dialog_scene(data_fd2_all_game_text_ptr, 0x249, 0xa94cc, 0x140,
+    fd2_display_dialog_scene(data_fd2_all_game_text_ptr, 0x249, 0xa94cc, SCREEN_PITCH,
         0xcd, 0x4c, 0x4a, 0x13, 1);
     fd2_paint_portrait_to_dialog_area(0);
 
@@ -325,13 +325,13 @@ uint32 fd2_run_chapter_intro_menu_typeB(uint32 snapshot_buf)
                 fd2_dialog_open_speaker_portrait(
                     data_fd2_chapter_intro_menu_speaker_portrait_id_table[0]);
                 fd2_display_dialog_scene(data_fd2_all_game_text_ptr, 0x19f,
-                    0xa94cc, 0x140, 0xcd, 0x4c, 0x4a, 0x13, 1);
+                    0xa94cc, SCREEN_PITCH, 0xcd, 0x4c, 0x4a, 0x13, 1);
                 fd2_paint_portrait_to_dialog_area(0);
                 typewriter_ret = fd2_text_dialog_typewriter_loop();
                 fd2_animate_dialog_page_advance_collapse();
                 if (typewriter_ret != -1 && data_fd2_ui_menu_cursor_idx == 0) {
                     fd2_display_dialog_scene(data_fd2_all_game_text_ptr, 0x1a0,
-                        0xaac8c, 0x140, 0xcd, 0x4c, 0x4a, 0x13, 1);
+                        0xaac8c, SCREEN_PITCH, 0xcd, 0x4c, 0x4a, 0x13, 1);
                     fd2_delay_ms(200);
                     fd2_close_intro_dialog_with_slide_out();
                     return 1;
@@ -341,12 +341,12 @@ uint32 fd2_run_chapter_intro_menu_typeB(uint32 snapshot_buf)
             fd2_dialog_open_speaker_portrait(
                 data_fd2_chapter_intro_menu_speaker_portrait_id_table[0]);
             fd2_display_dialog_scene(data_fd2_all_game_text_ptr, 0x24a, 0xa94cc,
-                0x140, 0xcd, 0x4c, 0x4a, 0x13, 1);
+                SCREEN_PITCH, 0xcd, 0x4c, 0x4a, 0x13, 1);
             fd2_paint_portrait_to_dialog_area(0);
         }
     } while ((sel & 0xff) == 1);
 
-    fd2_blit_indexed_sprite_rle(0xa0000, 0x140,
+    fd2_blit_indexed_sprite_rle(0xa0000, SCREEN_PITCH,
         data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, 0);
     fd2_delay_ms(200);
     fd2_play_palette_fade_to_black();
@@ -447,24 +447,24 @@ uint32 fd2_run_chapter_intro_menu_typeC(uint32 pose_bitmap)
                 (uint32)data_fd2_string_resource_filename_fdother_dat,
                 data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, 0x0e);
     data_fd2_ui_menu_screen_sprite_atlas_buf_ptr = atlas;
-    fd2_blit_indexed_sprite_rle(0xa0000, 0x140, atlas, 0);
+    fd2_blit_indexed_sprite_rle(0xa0000, SCREEN_PITCH, atlas, 0);
     fd2_play_palette_fade_in();
     fd2_delay_ms(200);
     fd2_dialog_open_speaker_portrait(
         data_fd2_chapter_intro_menu_speaker_portrait_id_table[4]);
 
     money_panel_sprite = (uint8 *)(*(int32 *)(atlas + 10) + atlas);
-    fd2_dialog_sprite_blit_normal(0xa76c5, (uint32)money_panel_sprite, 0x140);
-    fd2_render_decimal_number_to_buffer(0xa7bd0, 0x140,
+    fd2_dialog_sprite_blit_normal(0xa76c5, (uint32)money_panel_sprite, SCREEN_PITCH);
+    fd2_render_decimal_number_to_buffer(0xa7bd0, SCREEN_PITCH,
         data_fd2_shared_party_total_gold, 0x1f, 8);
     fd2_dialog_sprite_blit_normal(
         data_fd2_ui_slide_bg_snapshot_buf_ptr + 0x76c5,
-        (uint32)money_panel_sprite, 0x140);
+        (uint32)money_panel_sprite, SCREEN_PITCH);
     fd2_render_decimal_number_to_buffer(
-        data_fd2_ui_slide_bg_snapshot_buf_ptr + 0x7bd0, 0x140,
+        data_fd2_ui_slide_bg_snapshot_buf_ptr + 0x7bd0, SCREEN_PITCH,
         data_fd2_shared_party_total_gold, 0x1f, 8);
 
-    fd2_display_dialog_scene(data_fd2_all_game_text_ptr, 0x249, 0xa94cc, 0x140,
+    fd2_display_dialog_scene(data_fd2_all_game_text_ptr, 0x249, 0xa94cc, SCREEN_PITCH,
         0xcd, 0x4c, 0x4a, 0x13, 1);
     fd2_paint_portrait_to_dialog_area(0);
 
@@ -491,12 +491,12 @@ uint32 fd2_run_chapter_intro_menu_typeC(uint32 pose_bitmap)
             fd2_dialog_open_speaker_portrait(
                 data_fd2_chapter_intro_menu_speaker_portrait_id_table[4]);
             fd2_display_dialog_scene(data_fd2_all_game_text_ptr, 0x24a, 0xa94cc,
-                0x140, 0xcd, 0x4c, 0x4a, 0x13, 1);
+                SCREEN_PITCH, 0xcd, 0x4c, 0x4a, 0x13, 1);
             fd2_paint_portrait_to_dialog_area(0);
         }
     } while ((sel & 0xff) == 1);
 
-    fd2_blit_indexed_sprite_rle(0xa0000, 0x140,
+    fd2_blit_indexed_sprite_rle(0xa0000, SCREEN_PITCH,
         data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, 0);
     fd2_delay_ms(200);
     fd2_play_palette_fade_to_black();
@@ -577,7 +577,7 @@ int fd2_party_roster_single_select_loop(void)
         data_fd2_ui_slide_composed_target_buf_ptr + 0x8c05,
         data_fd2_ui_menu_screen_sprite_atlas_buf_ptr +
             *(int32 *)(data_fd2_ui_menu_screen_sprite_atlas_buf_ptr + 0x46),
-        0x140);
+        SCREEN_PITCH);
     fd2_render_party_roster_grid(data_fd2_ui_menu_cursor_idx,
                                  data_fd2_ui_slide_composed_target_buf_ptr);
     for (frame_iter = 5; (int)frame_iter >= 0; frame_iter--) {
@@ -718,7 +718,7 @@ int fd2_party_roster_class_select_loop(uint32 candidate_count,
         data_fd2_ui_slide_composed_target_buf_ptr + 0x8c05,
         data_fd2_ui_menu_screen_sprite_atlas_buf_ptr +
             *(int32 *)(data_fd2_ui_menu_screen_sprite_atlas_buf_ptr + 0x46),
-        0x140);
+        SCREEN_PITCH);
     fd2_render_party_roster_with_item_stat_preview(
         candidate_count, candidate_array_ptr, item_id,
         data_fd2_ui_menu_cursor_idx,

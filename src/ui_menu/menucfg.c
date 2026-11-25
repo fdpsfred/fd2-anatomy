@@ -166,7 +166,7 @@ void fd2_open_settings_dialog_with_slide(int32 *menu_options, int32 *menu_state)
             fd2_paint_char_sprite_at_world_pos(saved_char_idx);
         }
 
-        fd2_blit_rectangle(0xA0504, 0x140,
+        fd2_blit_rectangle(0xA0504, SCREEN_PITCH,
             data_fd2_large_game_state_buffer_ptr + 0x8088, 0x1C8, 0x138, 0xC0);
     }
 }
@@ -239,7 +239,7 @@ void fd2_close_settings_dialog_with_slide(int32 *menu_options, int32 *menu_state
             fd2_paint_char_sprite_at_world_pos(saved_char_idx);
         }
 
-        fd2_blit_rectangle(0xA0504, 0x140,
+        fd2_blit_rectangle(0xA0504, SCREEN_PITCH,
             data_fd2_large_game_state_buffer_ptr + 0x8088, 0x1C8, 0x138, 0xC0);
     }
 

@@ -111,7 +111,7 @@ void fd2_animate_screen_shake(uint32 num_frames)
     fd2_composite_battle_frame(0);
 
     for (i = 0; (int32)i < (int32)num_frames; i++) {
-        fd2_blit_rectangle(0xA0504, 0x140,
+        fd2_blit_rectangle(0xA0504, SCREEN_PITCH,
             data_fd2_large_game_state_buffer_ptr + 0x8088 +
                 (i & 1) * 0x1C8,
             0x1C8, 0x138, 0xC0);
@@ -187,7 +187,7 @@ void fd2_animate_money_increment(uint32 delta)
                     anim_phase = (uint32)anim_state[digit_iter];
                     if (anim_phase != 0) {
                         screen_pos = digit_iter * 6 + 0xA7A90;
-                        fd2_blit_money_digit_sprite(screen_pos, 0x140,
+                        fd2_blit_money_digit_sprite(screen_pos, SCREEN_PITCH,
                             (uint32)cur_digits[digit_iter] * 9 + anim_phase);
                         anim_state[digit_iter] = anim_state[digit_iter] + 1;
                         if (anim_state[digit_iter] == 10) {
@@ -279,7 +279,7 @@ void fd2_animate_money_decrement(uint32 delta)
                         sprite_idx = ((uint32)anim_state[digit_iter] +
                             (uint32)cur_digits[digit_iter] * 9) - 1;
                         screen_pos = digit_iter * 6 + 0xA7A90;
-                        fd2_blit_money_digit_sprite(screen_pos, 0x140, sprite_idx);
+                        fd2_blit_money_digit_sprite(screen_pos, SCREEN_PITCH, sprite_idx);
                         anim_state[digit_iter] = anim_state[digit_iter] - 1;
                     }
                 }
@@ -369,7 +369,7 @@ void fd2_animate_chapter_intro_dialog_wings(uint32 open_or_close)
                 data_fd2_ui_menu_screen_sprite_atlas_buf_ptr
                     + *(int32 *)(data_fd2_ui_menu_screen_sprite_atlas_buf_ptr
                                  + 6 + (corner_iter * 2 + 3) * 4),
-                0x140);
+                SCREEN_PITCH);
         }
         memmove((void *)0xA0000,
                 (void *)data_fd2_large_game_state_buffer_ptr, 64000);
@@ -539,7 +539,7 @@ void fd2_animate_shop_transaction_feedback(void)
 
     if (data_fd2_chapter_intro_menu_cursor_state == 1) {
         for (frame = 0; frame < 5; frame++) {
-            fd2_blit_indexed_sprite_rle(0xA38E9, 0x140,
+            fd2_blit_indexed_sprite_rle(0xA38E9, SCREEN_PITCH,
                 data_fd2_ui_menu_screen_sprite_atlas_buf_ptr,
                 (uint32)(frame + 0x17));
             fd2_wait_n_bios_ticks(2);
@@ -547,7 +547,7 @@ void fd2_animate_shop_transaction_feedback(void)
         fd2_paint_portrait_to_dialog_area(0);
     } else if (data_fd2_chapter_intro_menu_cursor_state == 3) {
         fd2_wait_n_bios_ticks(1);
-        fd2_blit_indexed_sprite_rle(0xA3154, 0x140,
+        fd2_blit_indexed_sprite_rle(0xA3154, SCREEN_PITCH,
             data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, 0x17);
         wait_ticks = 8;
         fd2_wait_n_bios_ticks(wait_ticks);
@@ -556,7 +556,7 @@ void fd2_animate_shop_transaction_feedback(void)
         fd2_paint_portrait_to_dialog_area(3);
         fd2_wait_n_bios_ticks(2);
         for (frame = 0; frame < 9; frame++) {
-            fd2_blit_indexed_sprite_rle(0xA2893, 0x140,
+            fd2_blit_indexed_sprite_rle(0xA2893, SCREEN_PITCH,
                 data_fd2_ui_menu_screen_sprite_atlas_buf_ptr,
                 (uint32)(frame + 0x17));
             fd2_wait_n_bios_ticks(2);
@@ -575,7 +575,7 @@ void fd2_animate_shop_transaction_feedback(void)
         fd2_paint_portrait_to_dialog_area(0);
     } else if (data_fd2_chapter_intro_menu_cursor_state == 5) {
         for (frame = 0; frame < 7; frame++) {
-            fd2_blit_indexed_sprite_rle(0xA2383, 0x140,
+            fd2_blit_indexed_sprite_rle(0xA2383, SCREEN_PITCH,
                 data_fd2_ui_menu_screen_sprite_atlas_buf_ptr,
                 (uint32)(frame + 0x17));
             fd2_wait_n_bios_ticks(2);
@@ -712,7 +712,7 @@ void fd2_animate_party_addition_with_appear_effect(uint32 target_race_id)
                     src_ptr, 0x1C8);
             }
         }
-        fd2_blit_rectangle(0xA0504, 0x140,
+        fd2_blit_rectangle(0xA0504, SCREEN_PITCH,
             data_fd2_large_game_state_buffer_ptr + 0x8088, 0x1C8, 0x138, 0xC0);
 
         if (snapshot == 6) {

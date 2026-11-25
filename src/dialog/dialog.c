@@ -194,7 +194,7 @@ uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx,
             sprite = sprite + *sprite;
             fd2_dialog_sprite_blit_normal(
                 data_fd2_dialog_active_portrait_blit_offset + 0xa0000,
-                (uint32)sprite, 0x140);
+                (uint32)sprite, SCREEN_PITCH);
             render_base = 0xa0b4f;
             render_pos  = 0xa0b4f;
             line_count  = 0;
@@ -227,7 +227,7 @@ uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx,
             sprite = sprite + *sprite;
             fd2_dialog_sprite_blit_mirrored(
                 data_fd2_dialog_active_portrait_blit_offset + 0xa0000,
-                (uint32)sprite, 0x140);
+                (uint32)sprite, SCREEN_PITCH);
             render_base = 0xa951f;
             render_pos  = 0xa951f;
             line_count  = 0;
@@ -260,7 +260,7 @@ uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx,
             sprite = sprite + *sprite;
             fd2_dialog_sprite_blit_normal(
                 data_fd2_dialog_active_portrait_blit_offset + 0xa0000,
-                (uint32)sprite, 0x140);
+                (uint32)sprite, SCREEN_PITCH);
             render_base = 0xa0b4f;
             render_pos  = 0xa0b4f;
             line_count  = 0;
@@ -292,7 +292,7 @@ uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx,
             sprite = sprite + *sprite;
             fd2_dialog_sprite_blit_mirrored(
                 data_fd2_dialog_active_portrait_blit_offset + 0xa0000,
-                (uint32)sprite, 0x140);
+                (uint32)sprite, SCREEN_PITCH);
             render_base = 0xa951f;
             render_pos  = 0xa951f;
             line_count  = 0;
@@ -411,13 +411,13 @@ uint32 fd2_play_dialog_open_animation(uint32 pos_x, uint32 pos_y, uint32 dst_ori
                               (uint32)(*(int16 *)(sheet + 6));
                 data_fd2_dialog_frame_layer_save_buffer_ptrs[0] =
                     fd2_blit_indexed_sprite_with_alloc(sprite_addr, 0xa0000,
-                                                       0x140, (uint32)interp_x,
+                                                       SCREEN_PITCH, (uint32)interp_x,
                                                        (uint32)interp_y);
                 fd2_delay_ms(10);
                 fd2_clear_keyboard_buffer();
                 fd2_cleanup_dialog_sprite_buffer(
                     (uint32)data_fd2_dialog_frame_layer_save_buffer_ptrs[0],
-                    0xa0000, 0x140);
+                    0xa0000, SCREEN_PITCH);
             }
         }
     }
@@ -430,32 +430,32 @@ uint32 fd2_play_dialog_open_animation(uint32 pos_x, uint32 pos_y, uint32 dst_ori
 
     fd2_save_screen_block_to_buffer(
         (uint32)data_fd2_dialog_frame_layer_save_buffer_ptrs[0],
-        0x136, 0x56, 0xa0000, width, 0x140);
-    fd2_assemble_dialog_frame_layered(0xa0000, 0x140, 5, dst_origin, 4, 2);
+        0x136, 0x56, 0xa0000, width, SCREEN_PITCH);
+    fd2_assemble_dialog_frame_layered(0xa0000, SCREEN_PITCH, 5, dst_origin, 4, 2);
     fd2_delay_ms(10);
 
     fd2_save_screen_block_to_buffer(
         (uint32)data_fd2_dialog_frame_layer_save_buffer_ptrs[1],
-        0x136, 0x56, 0xa0000, width, 0x140);
-    fd2_assemble_dialog_frame_layered(0xa0000, 0x140, 5, dst_origin, 8, 3);
+        0x136, 0x56, 0xa0000, width, SCREEN_PITCH);
+    fd2_assemble_dialog_frame_layered(0xa0000, SCREEN_PITCH, 5, dst_origin, 8, 3);
     fd2_delay_ms(10);
 
     fd2_save_screen_block_to_buffer(
         (uint32)data_fd2_dialog_frame_layer_save_buffer_ptrs[2],
-        0x136, 0x56, 0xa0000, width, 0x140);
-    fd2_assemble_dialog_frame_layered(0xa0000, 0x140, 5, dst_origin, 0xc, 4);
+        0x136, 0x56, 0xa0000, width, SCREEN_PITCH);
+    fd2_assemble_dialog_frame_layered(0xa0000, SCREEN_PITCH, 5, dst_origin, 0xc, 4);
     fd2_delay_ms(10);
 
     fd2_save_screen_block_to_buffer(
         (uint32)data_fd2_dialog_frame_layer_save_buffer_ptrs[3],
-        0x136, 0x56, 0xa0000, width, 0x140);
-    fd2_assemble_dialog_frame_layered(0xa0000, 0x140, 5, dst_origin, 0x10, 5);
+        0x136, 0x56, 0xa0000, width, SCREEN_PITCH);
+    fd2_assemble_dialog_frame_layered(0xa0000, SCREEN_PITCH, 5, dst_origin, 0x10, 5);
     fd2_delay_ms(10);
 
     fd2_save_screen_block_to_buffer(
         (uint32)data_fd2_dialog_frame_layer_save_buffer_ptrs[4],
-        0x136, 0x56, 0xa0000, width, 0x140);
-    fd2_assemble_dialog_frame_layered(0xa0000, 0x140, 5, dst_origin, 0x13, 5);
+        0x136, 0x56, 0xa0000, width, SCREEN_PITCH);
+    fd2_assemble_dialog_frame_layered(0xa0000, SCREEN_PITCH, 5, dst_origin, 0x13, 5);
 
     fd2_clear_keyboard_buffer();
     return (uint32)data_fd2_dialog_frame_layer_save_buffer_ptrs;
@@ -510,10 +510,10 @@ void fd2_close_dialog_panels_then_slide_out_to_cursor(uint32 anim_handle,
     layer_ptr_array = (uint32 *)anim_handle;
 
     for (slot = 4; slot > 0; slot--) {
-        fd2_cleanup_dialog_sprite_buffer(layer_ptr_array[slot], 0xa0000, 0x140);
+        fd2_cleanup_dialog_sprite_buffer(layer_ptr_array[slot], 0xa0000, SCREEN_PITCH);
         fd2_delay_ms(10);
     }
-    fd2_cleanup_dialog_sprite_buffer(layer_ptr_array[0], 0xa0000, 0x140);
+    fd2_cleanup_dialog_sprite_buffer(layer_ptr_array[0], 0xa0000, SCREEN_PITCH);
 
     if (slot_offset != 0) {
         src_x_px     = (int)(data_fd2_battle_cursor_screen_x * 0x18);
@@ -531,11 +531,11 @@ void fd2_close_dialog_panels_then_slide_out_to_cursor(uint32 anim_handle,
                               (uint32)(*(int16 *)(sheet + 6));
                 layer_ptr_array[0] =
                     (uint32)fd2_blit_indexed_sprite_with_alloc(
-                                sprite_addr, 0xa0000, 0x140,
+                                sprite_addr, 0xa0000, SCREEN_PITCH,
                                 (uint32)interp_y, (uint32)interp_x);
                 fd2_delay_ms(10);
                 fd2_cleanup_dialog_sprite_buffer(layer_ptr_array[0],
-                                                 0xa0000, 0x140);
+                                                 0xa0000, SCREEN_PITCH);
             }
         }
     }
@@ -865,7 +865,7 @@ void fd2_animate_dialog_page_advance_collapse(void)
                 corner_state[i + 2] + yes_no_box_addr, sprite_addr, 0x1C8);
         }
 
-        fd2_blit_rectangle(0xA0504, 0x140,
+        fd2_blit_rectangle(0xA0504, SCREEN_PITCH,
                            data_fd2_large_game_state_buffer_ptr + 0x8088,
                            0x1C8, 0x138, 0xC0);
     }
@@ -948,12 +948,12 @@ int fd2_text_dialog_typewriter_loop(void)
     corner_state[2] = 0;
     corner_state[3] = 0;
 
-    for (row = 0; row < 200; row++) {
+    for (row = 0; row < (int)SCREEN_HEIGHT; row++) {
         memmove((void *)((uint32)(row - 4) * 0x1C8
                          + data_fd2_large_game_state_buffer_ptr + 0x8084),
                 (void *)((uint32)row * 0x140
                          + (uint32)data_fd2_ui_slide_composed_target_buf_ptr),
-                0x140);
+                SCREEN_WIDTH);
     }
 
     if (1 < data_fd2_battle_tile_map_ptr) {
@@ -986,7 +986,7 @@ int fd2_text_dialog_typewriter_loop(void)
                 0x1C8);
         }
 
-        fd2_blit_rectangle(0xA0504, 0x140,
+        fd2_blit_rectangle(0xA0504, SCREEN_PITCH,
                            data_fd2_large_game_state_buffer_ptr + 0x8088,
                            0x1C8, 0x138, 0xC0);
     }
@@ -1023,10 +1023,10 @@ int fd2_text_dialog_typewriter_loop(void)
                 dst = (uint32)data_fd2_ui_slide_composed_target_buf_ptr
                     + data_fd2_dialog_active_portrait_blit_offset;
                 if (data_fd2_battle_tile_map_ptr == 0) {
-                    fd2_dialog_sprite_blit_normal(dst, (uint32)glyph_src, 0x140);
+                    fd2_dialog_sprite_blit_normal(dst, (uint32)glyph_src, SCREEN_PITCH);
                 } else {
                     fd2_dialog_sprite_blit_mirrored(dst, (uint32)glyph_src,
-                                                    0x140);
+                                                    SCREEN_PITCH);
                 }
                 pace_counter = (int)fd2_advance_rng_state() % 0x1E + 10;
                 char_phase = 0;
@@ -1038,10 +1038,10 @@ int fd2_text_dialog_typewriter_loop(void)
                         + data_fd2_dialog_active_portrait_blit_offset;
                     if (data_fd2_battle_tile_map_ptr == 0) {
                         fd2_dialog_sprite_blit_normal(dst, (uint32)glyph_src,
-                                                      0x140);
+                                                      SCREEN_PITCH);
                     } else {
                         fd2_dialog_sprite_blit_mirrored(dst, (uint32)glyph_src,
-                                                        0x140);
+                                                        SCREEN_PITCH);
                     }
                     char_phase = 1;
                 }
@@ -1049,12 +1049,12 @@ int fd2_text_dialog_typewriter_loop(void)
             }
 
             if (data_fd2_battle_tile_map_ptr < 2) {
-                for (i = 0; i < 200; i++) {
+                for (i = 0; i < (int)SCREEN_HEIGHT; i++) {
                     memmove((void *)(data_fd2_large_game_state_buffer_ptr
                                      + 0x8084 + (uint32)(i - 4) * 0x1C8),
                             (void *)((uint32)data_fd2_ui_slide_composed_target_buf_ptr
                                      + (uint32)i * 0x140),
-                            0x140);
+                            SCREEN_WIDTH);
                 }
             } else {
                 for (i = 0; i < 0x56; i++) {
@@ -1079,7 +1079,7 @@ int fd2_text_dialog_typewriter_loop(void)
                     0x1C8);
             }
 
-            fd2_blit_rectangle(0xA0504, 0x140,
+            fd2_blit_rectangle(0xA0504, SCREEN_PITCH,
                                data_fd2_large_game_state_buffer_ptr + 0x8088,
                                0x1C8, 0x138, 0xC0);
         }
@@ -1233,7 +1233,7 @@ void fd2_show_portrait_dialog_with_input(uint32 portrait_id, uint32 text_idx)
     fd2_clear_keyboard_buffer();
     fd2_dialog_open_speaker_portrait(portrait_id);
     fd2_clear_keyboard_buffer();
-    fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, text_idx, 0xa9514, 0x140,
+    fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, text_idx, 0xa9514, SCREEN_PITCH,
                              0xcd, 0x4c, 0x4a, 0x13, 1);
     fd2_paint_portrait_to_dialog_area(0);
     fd2_wait_for_input_dialog_with_blink(0);

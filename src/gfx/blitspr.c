@@ -290,7 +290,7 @@ void fd2_fill_screen_rect_with_byte(uint32 x, uint32 y, uint32 color,
     row_ptr = y * 0x140 + 0xA0000 + x;
     for (row = 0; (int32)row < (int32)(size - 1); row = row + 1) {
         memset((void *)row_ptr, color, size - 1);
-        row_ptr = row_ptr + 0x140;
+        row_ptr = row_ptr + SCREEN_PITCH;
     }
 }
 
@@ -695,7 +695,7 @@ void fd2_scroll_buffer_block_with_wrap(uint32 wrap_param, void *dst_buf,
 
     src_row = (uint8 *)src_buf + 0x504;
     dst_iter = (uint8 *)dst_buf + 0x504;
-    row_wrap_advance = (uint16)(0x140 * (uint16)wrap_param);
+    row_wrap_advance = (uint16)(SCREEN_PITCH * (uint16)wrap_param);
     row_remain = 0xC0;
     wrap_remain = (uint8)wrap_param;
     do {
@@ -1442,7 +1442,7 @@ void fd2_blit_buffer_with_per_row_offset(uint32 src_buf, uint32 *dst_buf,
             src_iter += 4;
             dst_buf += 1;
         }
-        src_row_base += 0x140;
+        src_row_base += SCREEN_PITCH;
         offset_idx = offset_idx + 1;
         if (offset_idx > 0xF) {
             offset_idx = 0;

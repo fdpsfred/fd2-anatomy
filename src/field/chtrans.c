@@ -125,7 +125,7 @@ void fd2_cutscene_event_trigger(uint32 event_id)
                 data_fd2_large_game_state_buffer_ptr = (uint32)saved_buf;
             }
             fd2_redraw_terrain_tiles_under_chars();
-            fd2_blit_rectangle(0xA0504, 0x140,
+            fd2_blit_rectangle(0xA0504, SCREEN_PITCH,
                 data_fd2_large_game_state_buffer_ptr + 0x8088,
                 0x1C8, 0x138, 0xC0);
             fd2_wait_n_bios_ticks(2);
@@ -420,7 +420,7 @@ int fd2_chapter_transition_menu(void)
         fd2_set_vga_palette_range(0, 0xff, 0);
         fd2_dialog_open_speaker_portrait(0x4b);
         fd2_display_dialog_scene(data_fd2_all_game_text_ptr, 0x19a, 0xa9524,
-                                 0x140, 0xcd, 0x4c, 0x4a, 0x13, 1);
+                                 SCREEN_PITCH, 0xcd, 0x4c, 0x4a, 0x13, 1);
         fd2_paint_portrait_to_dialog_area(0);
         data_fd2_battle_tile_map_ptr = 1;
         dialog_result = (int)fd2_text_dialog_typewriter_loop();
@@ -499,7 +499,7 @@ int fd2_chapter_transition_with_intro(void)
     if (data_fd2_chapter_intro_menu_cursor_state == 2) {
         fd2_dialog_open_speaker_portrait(0x4b);
         fd2_display_dialog_scene(data_fd2_all_game_text_ptr, 0x201, 0xa951f,
-                                 0x140, 0xcd, 0x4c, 0x4a, 0x13, 1);
+                                 SCREEN_PITCH, 0xcd, 0x4c, 0x4a, 0x13, 1);
         data_fd2_battle_tile_map_ptr = 1;
         fd2_paint_portrait_to_dialog_area(0);
         typewriter_result = (int)fd2_text_dialog_typewriter_loop();

@@ -175,7 +175,7 @@ int fd2_wait_input_with_chapter_dialog_blink(uint32 mode)
                 data_fd2_ui_menu_screen_sprite_atlas_buf_ptr
                     + *(uint32 *)(data_fd2_ui_menu_screen_sprite_atlas_buf_ptr
                                   + 6 + sprite_idx * 4),
-                0x140);
+                SCREEN_PITCH);
         }
     }
 
@@ -255,7 +255,7 @@ void fd2_wait_input_with_status_panel_repaint(uint32 char_idx)
             fd2_render_terrain_info_hud_panel(
                 data_fd2_large_game_state_buffer_ptr + 0x8088,
                 0x1C8);
-            fd2_blit_rectangle(0xA0504, 0x140,
+            fd2_blit_rectangle(0xA0504, SCREEN_PITCH,
                 data_fd2_large_game_state_buffer_ptr + 0x8088,
                 0x1C8, 0x138, 0xC0);
             last_tick = (int)(int16)BIOS_TICK_WORD;
@@ -304,7 +304,7 @@ int fd2_wait_input_with_dialog_repaint(uint32 menu_state,
             data_fd2_large_game_state_buffer_ptr + 0x8088, 0x1C8);
         fd2_repaint_settings_dialog_borders(
             menu_state, pSlot_disable_arr);
-        fd2_blit_rectangle(0xA0504, 0x140,
+        fd2_blit_rectangle(0xA0504, SCREEN_PITCH,
             data_fd2_large_game_state_buffer_ptr + 0x8088,
             0x1C8, 0x138, 0xC0);
     }
@@ -361,7 +361,7 @@ int fd2_wait_for_input_dialog_with_blink(uint32 animated_cursor_mode)
 
     if (animated_cursor_mode == 1) {
         fd2_blit_sheet_sprite_at_offset(
-            pos_offset + blink_period + 0x640, 0x140,
+            pos_offset + blink_period + 0x640, SCREEN_PITCH,
             data_fd2_ui_anim_sprite_sheet_ptr, 0x12);
     }
 
@@ -380,7 +380,7 @@ int fd2_wait_for_input_dialog_with_blink(uint32 animated_cursor_mode)
                     }
                     fd2_blit_sheet_sprite_at_offset(
                         pos_offset + blink_period + 0x640,
-                        0x140,
+                        SCREEN_PITCH,
                         data_fd2_ui_anim_sprite_sheet_ptr,
                         arrow_sprite_idx);
                 }
@@ -405,7 +405,7 @@ int fd2_wait_for_input_dialog_with_blink(uint32 animated_cursor_mode)
 
     if (animated_cursor_mode == 1) {
         fd2_blit_sheet_sprite_at_offset(
-            pos_offset + blink_period, 0x140,
+            pos_offset + blink_period, SCREEN_PITCH,
             data_fd2_ui_anim_sprite_sheet_ptr, 0x0D);
     }
 

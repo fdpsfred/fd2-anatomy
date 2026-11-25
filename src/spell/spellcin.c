@@ -109,7 +109,7 @@ void fd2_cast_earthquake_spell_with_screen_shake(
                 (uint32)shake_params[i + 3],
             (uint32)shake_params[i + 6], (uint32)tile_table);
         fd2_blit_rectangle(buf_table[i] + 0x8088, 0x1c8,
-            data_fd2_large_game_state_buffer_ptr + 0x504, 0x140, 0x138, 0xc0);
+            data_fd2_large_game_state_buffer_ptr + 0x504, SCREEN_PITCH, 0x138, 0xc0);
         data_fd2_large_game_state_buffer_ptr = buf_table[i];
         for (chr = 0; chr < (int)data_fd2_battle_party_member_count; chr++) {
             if ((data_fd2_battle_runtime_char_array_ptr[chr].flags & CHARFLAG_DEAD) == 0) {
@@ -124,7 +124,7 @@ void fd2_cast_earthquake_spell_with_screen_shake(
             fd2_play_sfx_with_handle(
                 data_fd2_audio_status_effect_sfx_handle_ptr, 0xd, 1);
         }
-        fd2_blit_rectangle(0xa0504, 0x140, buf_table[i % 4] + 0x8088,
+        fd2_blit_rectangle(0xa0504, SCREEN_PITCH, buf_table[i % 4] + 0x8088,
             0x1c8, 0x138, 0xc0);
         fd2_delay_ms(10);
     }
@@ -215,7 +215,7 @@ void fd2_play_rising_pre_cast_effect(int caster_unit_id, int initial_height,
         fd2_render_circle_anim_row(caster_screen_x, caster_screen_y,
             initial_height, 0xc, 0, 0xc0, (uint8 *)sprite_addr);
         fd2_composite_all_chars_overlay();
-        fd2_blit_rectangle(0xa0504, 0x140,
+        fd2_blit_rectangle(0xa0504, SCREEN_PITCH,
             data_fd2_large_game_state_buffer_ptr + 0x8088, 0x1c8, 0x138, 0xc0);
         initial_height += rise_step;
     }
@@ -449,7 +449,7 @@ void fd2_execute_aoe_spell_with_caster_portrait_radial_scatter(
             }
         }
 
-        fd2_blit_rectangle(0xa0504, 0x140,
+        fd2_blit_rectangle(0xa0504, SCREEN_PITCH,
             data_fd2_large_game_state_buffer_ptr + 0x8088, 0x1c8, 0x138, 0xc0);
 
         for (inner_sprite_idx = 0;
@@ -541,7 +541,7 @@ void fd2_play_variant_b_slide_pre_effect(int offset0, int step)
             (void *)snapshot, 0x25680);
         fd2_render_filled_circle_band_anim(cursor_screen_x, cursor_screen_y,
             (uint32)offset0, 0, 0xc0, (int)sprite_addr);
-        fd2_blit_rectangle(0xa0504, 0x140,
+        fd2_blit_rectangle(0xa0504, SCREEN_PITCH,
             data_fd2_large_game_state_buffer_ptr + 0x8088, 0x1c8, 0x138, 0xc0);
         offset0 += step;
         fd2_delay_ms(5);
@@ -558,7 +558,7 @@ void fd2_play_variant_b_slide_pre_effect(int offset0, int step)
             (void *)snapshot, 0x25680);
         fd2_render_filled_circle_band_anim(cursor_screen_x, cursor_screen_y,
             (uint32)(offset0 - step), 0, 0xc0, (int)sprite_addr);
-        fd2_blit_rectangle(0xa0504, 0x140,
+        fd2_blit_rectangle(0xa0504, SCREEN_PITCH,
             data_fd2_large_game_state_buffer_ptr + 0x8088, 0x1c8, 0x138, 0xc0);
         fd2_delay_ms(5);
     }
@@ -702,7 +702,7 @@ void fd2_animate_warp_teleport_char(uint32 char_slot, uint32 new_pos_x,
 
     for (i = 0; i < row_count; i++) {
         memmove((void *)fb_dst_row, (void *)src_row, 0x18);
-        fb_dst_row = fb_dst_row + 0x140;
+        fb_dst_row = fb_dst_row + SCREEN_PITCH;
         src_row = src_row + 0x1c8;
         fd2_delay_ms(10);
     }
@@ -762,7 +762,7 @@ void fd2_animate_warp_portal_open_at(uint32 tile_x, uint32 tile_y,
             (tile_x - data_fd2_battle_view_window_origin_x) * 0x18 + 0x8250;
         fd2_blit_sprite_with_decoded_pixels(target_addr, sprite_addr, 0x1c8);
         fd2_composite_all_chars_overlay();
-        fd2_blit_rectangle(0xa0504, 0x140,
+        fd2_blit_rectangle(0xa0504, SCREEN_PITCH,
             data_fd2_large_game_state_buffer_ptr + 0x8088, 0x1c8, 0x138, 0xc0);
         fd2_wait_n_bios_ticks(1);
     }
@@ -828,7 +828,7 @@ int fd2_animate_warp_out_collapse(int tile_x, int tile_y, void *snapshot,
         top_y_param = ((int)src_y / 5) * frame_iter;
         fd2_render_filled_circle_band_anim(src_x, src_y, 0xb, top_y_param,
             0xc0, sprite_addr);
-        fd2_blit_rectangle(0xa0504, 0x140,
+        fd2_blit_rectangle(0xa0504, SCREEN_PITCH,
             data_fd2_large_game_state_buffer_ptr + 0x8088, 0x1c8, 0x138, 0xc0);
         fd2_delay_ms(10);
     }
@@ -887,7 +887,7 @@ void fd2_animate_warp_in_expand(uint32 dst_tile_x, uint32 dst_tile_y,
             (void *)snapshot, 0x25680);
         fd2_render_filled_circle_band_anim(src_x, src_y, 0xb, 0, 0xc0,
             sprite_addr);
-        fd2_blit_rectangle(0xa0504, 0x140,
+        fd2_blit_rectangle(0xa0504, SCREEN_PITCH,
             data_fd2_large_game_state_buffer_ptr + 0x8088, 0x1c8, 0x138, 0xc0);
         fd2_wait_n_bios_ticks(1);
     }
@@ -988,7 +988,7 @@ void fd2_cast_screen_wide_spell_with_fade(uint32 epicenter_tile_x,
             (void *)snapshot, 0x25680);
         fd2_render_filled_circle_band_anim(epicenter_screen_x,
             epicenter_screen_y, radius, 0, 0xc0, (int)sprite_addr);
-        fd2_blit_rectangle(0xa0504, 0x140,
+        fd2_blit_rectangle(0xa0504, SCREEN_PITCH,
             data_fd2_large_game_state_buffer_ptr + 0x8088, 0x1c8, 0x138, 0xc0);
         radius += radius_increment;
         fd2_delay_ms(5);
@@ -1147,10 +1147,10 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
     memset((void *)pAnimWorkBuf1, 0, 64000);
     fd2_flash_char_hit_sprite(pAnimWorkBuf1, caster_idx);
     if (spell_id == 0x1c) {
-        fd2_rle_blit_sprite(pTai_layer, 0, 0x32, pAnimWorkBuf1, 0x140, 0xffffffff);
+        fd2_rle_blit_sprite(pTai_layer, 0, 0x32, pAnimWorkBuf1, SCREEN_PITCH, 0xffffffff);
         fd2_flash_char_hit_sprite(pAnimWorkBuf1, (uint32)target_idx_buf[0]);
     } else {
-        fd2_rle_blit_sprite(pBg_layer, 0, 0x32, pAnimWorkBuf1, 0x140, 0xffffffff);
+        fd2_rle_blit_sprite(pBg_layer, 0, 0x32, pAnimWorkBuf1, SCREEN_PITCH, 0xffffffff);
     }
 
     portrait_x3 = (uint32)caster_char->form_id * 3;
@@ -1182,15 +1182,15 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
 
     for (i = 0; i < n_targets; i++) {
         memset((void *)pAnimWorkBuf2, 0, 0x1f400);
-        fd2_blit_rectangle(pAnimWorkBuf2 + 0x140, 0x280, 0xa0000, 0x140,
-            0x140, 0xc8);
+        fd2_blit_rectangle(pAnimWorkBuf2 + SCREEN_WIDTH, 0x280, 0xa0000, SCREEN_PITCH,
+            SCREEN_WIDTH, SCREEN_HEIGHT);
         if (spell_id != 0x1c) {
             fd2_animate_bg_zoom_transition_in((uint32)target_idx_buf[i],
                 target_figani_arr[i], pAnimWorkBuf1, pAnimWorkBuf2,
                 pBg_resource);
         }
         fd2_step_figani_pose_animation(target_figani_arr[i], 0,
-            pAnimWorkBuf2, 0x140);
+            pAnimWorkBuf2, SCREEN_PITCH);
 
         target_char =
             &data_fd2_battle_runtime_char_array_ptr[target_idx_buf[i]];
@@ -1232,9 +1232,9 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
             for (sub_iter = 0;
                  sub_iter < (int32)(uint32)*(uint8 *)(frame_entry + 6);
                  sub_iter++) {
-                wrkbuf = pAnimWorkBuf2 + 0x140;
-                fd2_blit_rectangle(wrkbuf, 0x280, pAnimWorkBuf1, 0x140,
-                    0x140, 0xc8);
+                wrkbuf = pAnimWorkBuf2 + SCREEN_WIDTH;
+                fd2_blit_rectangle(wrkbuf, 0x280, pAnimWorkBuf1, SCREEN_PITCH,
+                    SCREEN_WIDTH, SCREEN_HEIGHT);
                 fd2_step_figani_pose_animation(target_figani_arr[i],
                     palette_color_or_neg1,
                     wrkbuf - data_fd2_battle_special_attack_shake_x_offset_table
@@ -1242,7 +1242,7 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
                     0x280);
                 fd2_blit_indexed_sprite(pCaster_figani_b, frame_iter, wrkbuf,
                     0x280, -1);
-                fd2_blit_rectangle(0xa0000, 0x140, wrkbuf, 0x280, 0x140, 0xc8);
+                fd2_blit_rectangle(0xa0000, SCREEN_PITCH, wrkbuf, 0x280, SCREEN_WIDTH, SCREEN_HEIGHT);
                 fd2_wait_n_bios_ticks(1);
                 if (fade_steps != 0) {
                     fade_steps = (uint8)(fade_steps - 1);
@@ -1411,7 +1411,7 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
     pCaster_figani = (uint32)malloc(64000);
     pWorkbuf_64k = (uint32)malloc(0x1f400);
     memset((void *)pCaster_figani, 0, 64000);
-    fd2_rle_blit_sprite(pBg_layer, 0, 0x32, pCaster_figani, 0x140, 0xffffffff);
+    fd2_rle_blit_sprite(pBg_layer, 0, 0x32, pCaster_figani, SCREEN_PITCH, 0xffffffff);
     fd2_flash_char_hit_sprite(pCaster_figani, caster_idx);
     fd2_play_palette_fade_to_black();
 
@@ -1441,35 +1441,35 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
 
     /* Phase 2 — 8-frame slide-in of pose A. */
     for (loop_iter = 0; loop_iter < 8; loop_iter++) {
-        fd2_blit_rectangle(pWorkbuf_64k, 0x280, pCaster_figani, 0x140,
-            0x140, 0xc8);
+        fd2_blit_rectangle(pWorkbuf_64k, 0x280, pCaster_figani, SCREEN_PITCH,
+            SCREEN_WIDTH, SCREEN_HEIGHT);
         fd2_blit_indexed_sprite(pCaster_figani_a, 0,
             loop_iter * 0x14 + pWorkbuf_64k, 0x280, -1);
-        fd2_blit_rectangle(0xa0000, 0x140, pWorkbuf_64k, 0x280, 0x140, 0xc8);
+        fd2_blit_rectangle(0xa0000, SCREEN_PITCH, pWorkbuf_64k, 0x280, SCREEN_WIDTH, SCREEN_HEIGHT);
         fd2_wait_n_bios_ticks(1);
     }
 
     /* Phase 3 — 9-frame slide-out of the summon sprite. */
     for (iVar2 = 8; iVar2 >= 0; iVar2--) {
-        fd2_blit_rectangle(pWorkbuf_64k, 0x280, pCaster_figani, 0x140,
-            0x140, 0xc8);
+        fd2_blit_rectangle(pWorkbuf_64k, 0x280, pCaster_figani, SCREEN_PITCH,
+            SCREEN_WIDTH, SCREEN_HEIGHT);
         fd2_blit_indexed_sprite(pSummon_sprite, 0,
             iVar2 * 0x1e + pWorkbuf_64k, 0x280, -1);
-        fd2_blit_rectangle(0xa0000, 0x140, pWorkbuf_64k, 0x280, 0x140, 0xc8);
+        fd2_blit_rectangle(0xa0000, SCREEN_PITCH, pWorkbuf_64k, 0x280, SCREEN_WIDTH, SCREEN_HEIGHT);
         fd2_wait_n_bios_ticks(1);
     }
 
     /* Phase 4 — single extra summon-sprite blit (0x21 / 0x22 only). */
     if (spell_id == 0x21 || spell_id == 0x22) {
-        fd2_blit_indexed_sprite(pSummon_sprite, 0, pCaster_figani, 0x140, -1);
+        fd2_blit_indexed_sprite(pSummon_sprite, 0, pCaster_figani, SCREEN_PITCH, -1);
     }
 
     /* Phase 5 — per-pose-frame summon animation with per-summon SFX hooks. */
     for (uVar3 = 1; (int32)uVar3 < (int32)(uint32)*(uint8 *)pSummon_sprite;
          uVar3++) {
         memmove((void *)pWorkbuf_64k, (void *)pCaster_figani, 64000);
-        fd2_blit_indexed_sprite(pSummon_sprite, uVar3, pWorkbuf_64k, 0x140, -1);
-        fd2_blit_rectangle(0xa0000, 0x140, pWorkbuf_64k, 0x140, 0x140, 0xc8);
+        fd2_blit_indexed_sprite(pSummon_sprite, uVar3, pWorkbuf_64k, SCREEN_PITCH, -1);
+        fd2_blit_rectangle(0xa0000, SCREEN_PITCH, pWorkbuf_64k, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
         if (spell_id == 0x22 && uVar3 == 2) {
             fd2_play_sfx_with_handle(
                 data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 1, 1);
@@ -1498,9 +1498,9 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
             memmove((void *)pWorkbuf_64k, (void *)pCaster_figani, 64000);
             fd2_blit_indexed_sprite(pSummon_sprite,
                 (uint32)(*(uint8 *)pSummon_sprite - 2) + (strobe_iter & 1),
-                pWorkbuf_64k, 0x140, -1);
-            fd2_blit_rectangle(0xa0000, 0x140, pWorkbuf_64k, 0x140, 0x140,
-                0xc8);
+                pWorkbuf_64k, SCREEN_PITCH, -1);
+            fd2_blit_rectangle(0xa0000, SCREEN_PITCH, pWorkbuf_64k, SCREEN_PITCH, SCREEN_WIDTH,
+                SCREEN_HEIGHT);
             fd2_wait_n_bios_ticks(2);
             palette_offset = (uint32)summon_idx;
             fd2_interpolate_palette_range_toward_color(0, 0xff,

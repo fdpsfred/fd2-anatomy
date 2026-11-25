@@ -229,7 +229,7 @@ void fd2_blit_scaled_tile_map_view(uint32 src_cx_fp, uint32 src_cy_fp,
             tile_y = tile_y + 1;
             src_y_fp = src_y_fp - 0xC00;
         }
-        out_row_ptr = out_row_ptr + 0x140;
+        out_row_ptr = out_row_ptr + SCREEN_PITCH;
     }
 }
 
@@ -293,11 +293,11 @@ void fd2_blit_scaled_chapter_pose(uint32 src_cx, uint32 src_cy,
     out_row_ptr = data_fd2_large_game_state_buffer_ptr;
     memset((void *)data_fd2_large_game_state_buffer_ptr, 0, 64000);
 
-    for (out_row = 0; (int)out_row < 200; out_row = out_row + 1) {
+    for (out_row = 0; (int)out_row < (int)SCREEN_HEIGHT; out_row = out_row + 1) {
         if ((int)src_y_fp >= 0 && (int)src_y_fp < 0x6400) {
             src_x_fp = src_x_fp_start;
             src_row_base = src_bitmap + ((int)src_y_fp / 128) * 0x140;
-            for (out_col = 0; (int)out_col < 0x140; out_col = out_col + 1) {
+            for (out_col = 0; (int)out_col < (int)SCREEN_WIDTH; out_col = out_col + 1) {
                 if ((int)src_x_fp >= 0 && (int)src_x_fp < 0xA000) {
                     *(uint8 *)(out_col + out_row_ptr) =
                         *(uint8 *)(src_row_base + ((int)src_x_fp / 128));
@@ -306,7 +306,7 @@ void fd2_blit_scaled_chapter_pose(uint32 src_cx, uint32 src_cy,
             }
         }
         src_y_fp = src_y_fp + scale_fp_step;
-        out_row_ptr = out_row_ptr + 0x140;
+        out_row_ptr = out_row_ptr + SCREEN_PITCH;
     }
 }
 

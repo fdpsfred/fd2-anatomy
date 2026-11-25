@@ -85,14 +85,14 @@ int fd2_field_command_menu_loop(void)
         fd2_dialog_open_speaker_portrait(
             data_fd2_battle_runtime_char_array_ptr->form_id);
         fd2_display_dialog_scene(data_fd2_all_game_text_ptr, 0x1a1, 0xa9f23,
-            0x140, 0xcd, 0x4c, 0x4a, 0x13, 1);
+            SCREEN_PITCH, 0xcd, 0x4c, 0x4a, 0x13, 1);
         fd2_paint_portrait_to_dialog_area(0);
         dialog_result = fd2_text_dialog_typewriter_loop();
         fd2_animate_dialog_page_advance_collapse();
 
         if ((dialog_result == 1) && (data_fd2_ui_menu_cursor_idx == 0)) {
             fd2_display_dialog_scene(data_fd2_all_game_text_ptr, 0x1a2, 0xab6e3,
-                0x140, 0xcd, 0x4c, 0x4a, 0x13, 1);
+                SCREEN_PITCH, 0xcd, 0x4c, 0x4a, 0x13, 1);
             fd2_delay_ms(200);
             fd2_close_status_screen_with_slide_out();
             cursor_world_x = data_fd2_battle_cursor_world_x;
@@ -136,14 +136,14 @@ int fd2_field_command_menu_loop(void)
         }
         fd2_dialog_open_speaker_portrait(0x4b);
         fd2_display_dialog_scene(data_fd2_all_game_text_ptr, 0x1a3, 0xa9f23,
-            0x140, 0xcd, 0x4c, 0x4a, 0x13, 1);
+            SCREEN_PITCH, 0xcd, 0x4c, 0x4a, 0x13, 1);
         fd2_paint_portrait_to_dialog_area(0);
         dialog_result = fd2_text_dialog_typewriter_loop();
         fd2_animate_dialog_page_advance_collapse();
 
         if ((dialog_result == 1) && (data_fd2_ui_menu_cursor_idx == 0)) {
             fd2_display_dialog_scene(data_fd2_all_game_text_ptr, 0x1a4, 0xab6e3,
-                0x140, 0xcd, 0x4c, 0x4a, 0x13, 1);
+                SCREEN_PITCH, 0xcd, 0x4c, 0x4a, 0x13, 1);
             fd2_delay_ms(200);
             fd2_close_status_screen_with_slide_out();
             data_fd2_ui_play_active_flag = 0;
@@ -153,7 +153,7 @@ int fd2_field_command_menu_loop(void)
         }
     }
 
-    fd2_display_dialog_scene(data_fd2_all_game_text_ptr, 0x19c, 0xab6e3, 0x140,
+    fd2_display_dialog_scene(data_fd2_all_game_text_ptr, 0x19c, 0xab6e3, SCREEN_PITCH,
         0xcd, 0x4c, 0x4a, 0x13, 1);
     fd2_delay_ms(200);
     fd2_close_status_screen_with_slide_out();

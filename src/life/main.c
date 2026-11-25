@@ -343,7 +343,7 @@ void fd2_load_save_and_init_engine(void)
             != *(uint32 *)(pBuf + 0x59C7)) {
         fd2_dialog_open_speaker_portrait(0x4B);
         fd2_display_dialog_scene(data_fd2_all_game_text_ptr, 0x1B4,
-                                 0xA9F23, 0x140, 0xCD, 0x4C, 0x4A, 0x13, 1);
+                                 0xA9F23, SCREEN_PITCH, 0xCD, 0x4C, 0x4A, 0x13, 1);
         fd2_paint_portrait_to_dialog_area(0);
         fd2_wait_for_input_dialog_with_blink(0);
         fd2_close_status_screen_with_slide_out();
@@ -473,16 +473,16 @@ void fd2_load_save_and_init_engine(void)
        last 3 overlay the restored turn counter (data_fd2_battle_turn_counter). */
     for (i = 0; i < 9; i++) {
         saved_block = fd2_alloc_and_blit_indexed_sprite_chunk(
-            data_fd2_ui_anim_sprite_sheet_ptr, 0xA0000, 0x140, 0x78,
+            data_fd2_ui_anim_sprite_sheet_ptr, 0xA0000, SCREEN_PITCH, 0x78,
             0x54, (uint32)(i + 0x53));
         if (i > 6) {
             fd2_render_decimal_number_to_buffer(
-                0xA726B, 0x140, data_fd2_battle_turn_counter, 0x2A, 3);
+                0xA726B, SCREEN_PITCH, data_fd2_battle_turn_counter, 0x2A, 3);
         }
         fd2_delay_ms(0x46);
         if (i == 8)
             fd2_delay_ms(500);
-        fd2_cleanup_dialog_sprite_buffer(saved_block, 0xA0000, 0x140);
+        fd2_cleanup_dialog_sprite_buffer(saved_block, 0xA0000, SCREEN_PITCH);
     }
 
     /* 4-frame zoom-in cinematic into large_game_state_buffer overlay
@@ -499,7 +499,7 @@ void fd2_load_save_and_init_engine(void)
         fd2_render_decimal_number_to_buffer(
             data_fd2_large_game_state_buffer_ptr + 0x812F + row_offset,
             0x1C8, data_fd2_battle_turn_counter, 0x2A, 3);
-        fd2_blit_rectangle(0xA0504, 0x140,
+        fd2_blit_rectangle(0xA0504, SCREEN_PITCH,
             data_fd2_large_game_state_buffer_ptr + 0x8088, 0x1C8,
             0x138, 0xC0);
         fd2_wait_n_bios_ticks(1);

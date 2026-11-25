@@ -135,14 +135,14 @@ void fd2_chapter_13_post_action(uint32 event_arg)
 
     if (some_npc_alive == 0) {
         data_fd2_chapter_event_or_battle_end_code = 1;
-        fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 10, 0xA0000, 0x140,
+        fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 10, 0xA0000, SCREEN_PITCH,
                                  0xCD, 0x4C, 0x4A, 0x13, 1);
     }
 
     if ((int32)data_fd2_battle_turn_counter > 5) {
         if (fd2_check_char_is_dead(0x3B) != 0) {
             data_fd2_chapter_event_or_battle_end_code = 1;
-            fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 2, 0xA0000, 0x140,
+            fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 2, 0xA0000, SCREEN_PITCH,
                                      0xCD, 0x4C, 0x4A, 0x13, 1);
         }
     }
@@ -224,7 +224,7 @@ void fd2_chapter_17_post_action(uint32 event_arg)
 
     if (fd2_check_party_has_char_id(0x12) == 0) {
         if (fd2_check_char_is_dead(0x34) != 0) {
-            fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 2, 0xA0000, 0x140,
+            fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 2, 0xA0000, SCREEN_PITCH,
                                      0xCD, 0x4C, 0x4A, 0x13, 1);
             data_fd2_chapter_event_or_battle_end_code = 1;
         }
@@ -358,7 +358,7 @@ void fd2_chapter_20_post_action(uint32 event_arg)
     }
     if (some_alive == 0) {
         data_fd2_chapter_event_or_battle_end_code = 1;
-        fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 10, 0xA0000, 0x140,
+        fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 10, 0xA0000, SCREEN_PITCH,
                                  0xCD, 0x4C, 0x4A, 0x13, 1);
     }
 
@@ -592,7 +592,7 @@ void fd2_chapter_29_post_action(uint32 event_arg)
     }
 
     if (fd2_check_char_is_dead(1) != 0) {
-        fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 9, 0xA0000, 0x140,
+        fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 9, 0xA0000, SCREEN_PITCH,
                                  0xCD, 0x4C, 0x4A, 0x13, 1);
         data_fd2_chapter_event_or_battle_end_code = 1;
     }
@@ -641,7 +641,7 @@ void fd2_chapter_30_post_action(uint32 event_arg)
     }
 
     if (fd2_check_char_is_dead(1) != 0) {
-        fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 7, 0xA0000, 0x140,
+        fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, 7, 0xA0000, SCREEN_PITCH,
                                  0xCD, 0x4C, 0x4A, 0x13, 1);
         data_fd2_chapter_event_or_battle_end_code = 1;
     }

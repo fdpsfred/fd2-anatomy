@@ -163,17 +163,17 @@ void fd2_draw_spell_selection_list(uint32 caster_idx, uint32 highlighted_idx,
 
         fd2_display_dialog_scene(
             data_fd2_all_game_text_ptr, spell_id_list[spell_iter] + 0x1b9,
-            (row_pixel + 0x67) * 0x140 + col_addr_offset, 0x140, color,
+            (row_pixel + 0x67) * 0x140 + col_addr_offset, SCREEN_PITCH, color,
             0x4c, 0, 0, 0);
 
         row_y = (row_pixel + 0x6c) * 0x140;
-        fd2_blit_sheet_sprite_at_offset(col_addr_offset + 0x32 + row_y, 0x140,
+        fd2_blit_sheet_sprite_at_offset(col_addr_offset + 0x32 + row_y, SCREEN_PITCH,
                                         data_fd2_ui_anim_sprite_sheet_ptr,
                                         0x5c);
 
         pSpell = fd2_get_spell_effect_entry((int)spell_id_list[spell_iter]);
         fd2_render_decimal_number_to_buffer(col_addr_offset + 0x49 + row_y,
-                                            0x140, (uint32)pSpell[5], 0x2a, 2);
+                                            SCREEN_PITCH, (uint32)pSpell[5], 0x2a, 2);
     }
 }
 

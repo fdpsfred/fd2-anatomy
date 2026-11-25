@@ -433,7 +433,7 @@ void fd2_flash_char_hit_sprite(uint32 workspace_buf,
         screen_off = 0xC080;
     }
     fd2_render_mini_char_status_panel(
-        workspace_buf + screen_off, 0x140, char_unit_id);
+        workspace_buf + screen_off, SCREEN_PITCH, char_unit_id);
 }
 
 /* ----------------------------------------------------------------
