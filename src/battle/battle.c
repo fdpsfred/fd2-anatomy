@@ -86,7 +86,7 @@ int fd2_apply_hp_heal_and_award_xp(uint32 target_idx, uint32 base_heal)
     rc[target_idx].hp_current = (uint16)hp_after;
     level_mod = (uint32)rc[target_idx].level;
     if ((8 < rc[target_idx].job_id) && (rc[target_idx].job_id < 0x19)) {
-        level_mod = level_mod + 0x1e;
+        level_mod = level_mod + ADVANCED_JOB_LEVEL_BONUS;
     }
     if (rc[target_idx].form_id < (int)UNIT_ALLY_END) {
         data_fd2_battle_pending_xp_credit =
@@ -395,7 +395,7 @@ void fd2_calculate_combat_hit_outcome(uint32 attacker_idx,
         enemy_entry = fd2_get_enemy_data_entry(pDefender[7] - 0x44);
         if ((pAttacker[0x20] > 8 && pAttacker[0x20] < 0x19)
             || pAttacker[8] == CHAR_DAKSE) {
-            atk_level = atk_level + 0x1E;
+            atk_level = atk_level + ADVANCED_JOB_LEVEL_BONUS;
         }
         data_fd2_battle_pending_xp_credit =
             ((uint32)def_level * (uint32)enemy_entry[9])
@@ -967,7 +967,7 @@ int fd2_execute_attack_damage_calculation(int attacker_idx, int defender_idx)
         enemy_entry = fd2_get_enemy_data_entry(pDefender[7] - 0x44);
         if ((pAttacker[0x20] > 8 && pAttacker[0x20] < 0x19)
             || pAttacker[8] == 0x1c) {
-            attacker_level = attacker_level + 0x1e;
+            attacker_level = attacker_level + ADVANCED_JOB_LEVEL_BONUS;
         }
         data_fd2_battle_pending_xp_credit =
             ((uint32)enemy_entry[9] * (uint32)defender_level)

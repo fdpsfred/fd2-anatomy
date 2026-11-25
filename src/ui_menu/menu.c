@@ -591,7 +591,7 @@ int fd2_player_inline_action_menu_dispatch(int char_idx,
         fd2_mark_char_acted_this_turn(char_idx);
         ap_divisor = pCharArray[char_idx].level;
         if (pCharArray[char_idx].job_id > 8) {
-            ap_divisor = ap_divisor + 0x1e;
+            ap_divisor = ap_divisor + ADVANCED_JOB_LEVEL_BONUS;
         }
         data_fd2_battle_pending_xp_credit =
             (uint32)((int)data_fd2_battle_pending_xp_credit / (int)ap_divisor);

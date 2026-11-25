@@ -378,7 +378,7 @@ void fd2_cast_status_cure_spell(uint32 caster, uint32 spell_id,
                         (uint32)target_id];
         level_mod = (uint32)target_rc->level;
         if (target_rc->job_id > 8 && target_rc->job_id < 0x19) {
-            level_mod = level_mod + 0x1e;
+            level_mod = level_mod + ADVANCED_JOB_LEVEL_BONUS;
         }
         status_byte = (uint8 *)target_rc + sprite_id;
         if (*status_byte == 0) {
@@ -415,7 +415,7 @@ void fd2_cast_spell_17_teleport(uint32 caster, uint32 target_count,
     target_rc = &data_fd2_battle_runtime_char_array_ptr[target_id];
     base_dmg = (uint32)target_rc->level;
     if (target_rc->job_id > 8 && target_rc->job_id < 0x19) {
-        base_dmg = base_dmg + 0x1e;
+        base_dmg = base_dmg + ADVANCED_JOB_LEVEL_BONUS;
     }
     data_fd2_battle_pending_xp_credit =
         data_fd2_battle_pending_xp_credit + base_dmg * 10;
@@ -712,7 +712,7 @@ void fd2_cast_ap_boost_spell(int caster_unit_id, int num_targets,
                         (uint32)target_id];
         level_mod = (uint32)target_rc->level;
         if (target_rc->job_id > 8 && target_rc->job_id < 0x19) {
-            level_mod = level_mod + 0x1e;
+            level_mod = level_mod + ADVANCED_JOB_LEVEL_BONUS;
         }
         if (target_rc->status_turns[STATUS_AP_UP] == 0) {
             int delta;
@@ -807,7 +807,7 @@ void fd2_cast_dp_boost_spell(int caster_unit_id, int num_targets,
                         (uint32)target_id];
         level_mod = (uint32)target_rc->level;
         if (target_rc->job_id > 8 && target_rc->job_id < 0x19) {
-            level_mod = level_mod + 0x1e;
+            level_mod = level_mod + ADVANCED_JOB_LEVEL_BONUS;
         }
         if (target_rc->status_turns[STATUS_DP_UP] == 0) {
             int delta;
@@ -902,7 +902,7 @@ void fd2_cast_speed_boost_spell(uint32 caster_unit_id, uint32 num_targets,
                         (uint32)target_id];
         level_mod = (uint32)target_rc->level;
         if (target_rc->job_id > 8 && target_rc->job_id < 0x19) {
-            level_mod = level_mod + 0x1e;
+            level_mod = level_mod + ADVANCED_JOB_LEVEL_BONUS;
         }
         if (target_rc->status_turns[STATUS_DX_UP] == 0) {
             target_rc->status_turns[STATUS_DX_UP] =
@@ -982,7 +982,7 @@ void fd2_execute_reactivate_spell_id_25(int caster_unit_id,
             target_rc->flags = (uint8)(target_rc->flags & ~CHARFLAG_ACTED);
             status_value = (uint32)target_rc->level;
             if (target_rc->job_id > 8 && target_rc->job_id < 0x19) {
-                status_value = status_value + 0x1e;
+                status_value = status_value + ADVANCED_JOB_LEVEL_BONUS;
             }
             data_fd2_battle_pending_xp_credit =
                 data_fd2_battle_pending_xp_credit + status_value * 8;

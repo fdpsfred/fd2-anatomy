@@ -330,6 +330,19 @@ ASSERT_SIZE(runtime_char, RUNTIME_CHAR_SIZE);
 #define JOB_COUNT               27
 #define JOB_ID_MAX              0x1A
 
+/* Levels that fd2_process_xp_and_level_up_for_char compares runtime_char.level
+ * with. */
+enum level_limit {
+    LEVEL_XP_DISCARD    = 0x1E, /* 30: a level-up that lands on this level drops the EXP left over */
+    LEVEL_MAX           = 0x28, /* 40: a unit at this level gains no more EXP */
+    LEVEL_MAX_GAIA_WARD = 0x63  /* 99: replaces LEVEL_MAX for 蓋亞 and 渥德 */
+};
+
+/* EXP formula values. */
+enum exp_rule {
+    ADVANCED_JOB_LEVEL_BONUS = 0x1E /* 30: added to the level of a unit with an advanced job before the level enters an EXP formula */
+};
+
 /* Chapter count */
 #define CHAPTER_COUNT           30
 

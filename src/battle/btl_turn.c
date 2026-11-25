@@ -921,9 +921,9 @@ void fd2_process_xp_and_level_up_for_char(uint32 char_idx)
     }
 
     if (portrait_id == CHAR_GAIA || portrait_id == CHAR_WARD) {
-        at_level_cap = (pCharArray[char_idx].level == 99);
+        at_level_cap = (pCharArray[char_idx].level == LEVEL_MAX_GAIA_WARD);
     } else {
-        at_level_cap = (pCharArray[char_idx].level == 0x28);
+        at_level_cap = (pCharArray[char_idx].level == LEVEL_MAX);
     }
     if (at_level_cap) {
         return;
@@ -979,8 +979,8 @@ void fd2_process_xp_and_level_up_for_char(uint32 char_idx)
         fd2_recalculate_combat_stats(char_idx);
         remaining_xp = remaining_xp - 100;
         if (((portrait_id == CHAR_GAIA || portrait_id == CHAR_WARD) &&
-             pCharArray[char_idx].level == 99) ||
-            pCharArray[char_idx].level == 0x1E) {
+             pCharArray[char_idx].level == LEVEL_MAX_GAIA_WARD) ||
+            pCharArray[char_idx].level == LEVEL_XP_DISCARD) {
             remaining_xp = 0;
         }
     }
