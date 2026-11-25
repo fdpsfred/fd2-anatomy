@@ -1,0 +1,4 @@
+group	kind	verdict	note
+value_names-25cb31bd766f	value_names	consistent	0x13B26 是取出低 4 bit 後的類別相等比較（AI_CLASS_ATTACK_SEEK），0x15C53 是對整個 byte 的位元 0 遮罩測試（保留字面 0x01）；同值不同義
+value_names-86494e720699	value_names	consistent	TEST／AND 的 0x80 是位元遮罩，只寫旗標名；0x34AE6 的 MOV 是整個 byte 的賦值，寫成旗標加上值為 0 的類別
+value_names-aed0572b2c93	value_names	consistent	五筆是迴圈游標每輪前進一個元素（RUNTIME_CHAR_SIZE），0x25407 是常數索引 1 折成的位移（型別化的陣列索引 [1]）
