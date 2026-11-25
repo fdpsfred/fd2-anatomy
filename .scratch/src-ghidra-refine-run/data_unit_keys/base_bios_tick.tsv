@@ -1,0 +1,4 @@
+key	from	note
+M:0001298c:R	data/rest_gfx_palette.md	→ base_bios_tick 讀 BIOS 資料區 0x46C 的 tick 計數 word，存取的對象屬於該單位
+M:0001299f:R	data/rest_gfx_palette.md	→ base_bios_tick 讀 BIOS 資料區 0x46C 的 tick 計數 word，存取的對象屬於該單位
+M:000129ca:R	data/rest_gfx_palette.md	→ base_bios_tick 讀 BIOS 資料區 0x46C 的 tick 計數 word，存取的對象屬於該單位

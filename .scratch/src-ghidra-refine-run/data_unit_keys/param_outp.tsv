@@ -1,0 +1,2 @@
+key	from	note
+I:0004e010:1	data/rest_gfx_palette.md	→ param_outp VGA DAC 寫入索引埠 0x3C8，src/ 是 outp 的第 1 個引數，埠位址的寫法由該單位統一決定
