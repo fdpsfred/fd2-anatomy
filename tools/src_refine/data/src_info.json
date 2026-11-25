@@ -21963,11 +21963,11 @@
     "name_final": "fd2_blit_sprite_with_stride_setup",
     "name_verdict": "keep",
     "name_proposed": null,
-    "name_reason": "Conforms to fd2_<domain>_<descriptor>; descriptor 'blit_sprite_with_stride_setup' accurately states what the body does: it sets up the destination stride (stores it into the wPitch global) before handing off to the inner blit loop fd2_blit_sprite_with_stride_loop. Cleanly paired with the inner loop's name. No address residue.",
+    "name_reason": "Conforms to fd2_<domain>_<descriptor>; descriptor 'blit_sprite_with_stride_setup' accurately states what the body does: it sets up the destination stride (stores it into the pitch global) before handing off to the inner blit loop fd2_blit_sprite_with_stride_loop. Cleanly paired with the inner loop's name. No address residue.",
     "kind": "function",
     "home": "src/gfx/blitspr.c",
     "purpose": "Outer setter for a transparent-zero sprite blit with a caller-chosen destination stride: stores the stride into the shared glyph/blit render-state global, then calls the inner copy loop.",
-    "logic_summary": "Body (3 lines): data_fd2_graphics_glyph_blit_state.wPitch = (uint16)stride; then fd2_blit_sprite_with_stride_loop(dst, sprite_hdr). The stride lives in a global (wPitch @ 0x627A3) rather than a register so the inner loop can also be entered directly when wPitch is already set; this wrapper is the entry used when a different stride is needed. Disasm confirms: [EBP+8]->EDI(dst), [EBP+0xC]->ESI(sprite_hdr), [EBP+0x10]->AX stored at [0x627A3](stride low16), CALL 0x4E9FF, PUSHAD/POPAD wrap, plain RET (cdecl, callers ADD ESP,0xC). EAX untouched so the decompiler 'return in_EAX' is a passthrough artifact; all 9 callers discard it -> void.",
+    "logic_summary": "Body (3 lines): data_fd2_graphics_glyph_blit_state.pitch = (uint16)stride; then fd2_blit_sprite_with_stride_loop(dst, sprite_hdr). The stride lives in a global (pitch @ 0x627A3) rather than a register so the inner loop can also be entered directly when pitch is already set; this wrapper is the entry used when a different stride is needed. Disasm confirms: [EBP+8]->EDI(dst), [EBP+0xC]->ESI(sprite_hdr), [EBP+0x10]->AX stored at [0x627A3](stride low16), CALL 0x4E9FF, PUSHAD/POPAD wrap, plain RET (cdecl, callers ADD ESP,0xC). EAX untouched so the decompiler 'return in_EAX' is a passthrough artifact; all 9 callers discard it -> void.",
     "signature": "void fd2_blit_sprite_with_stride_setup(uint32 dst, uint32 sprite_hdr, uint32 stride)",
     "params": [
       {
@@ -21989,10 +21989,10 @@
       {
         "name": "stride",
         "type": "uint32",
-        "semantics": "Bytes to advance dst per row; only the low 16 bits are stored into the wPitch field of data_fd2_graphics_glyph_blit_state (word store MOV [0x627A3],AX).",
+        "semantics": "Bytes to advance dst per row; only the low 16 bits are stored into the pitch field of data_fd2_graphics_glyph_blit_state (word store MOV [0x627A3],AX).",
         "verdict": "keep",
         "proposed": null,
-        "reason": "Accurately names the row-stride value; matches the wPitch store and the inner loop's per-row reload."
+        "reason": "Accurately names the row-stride value; matches the pitch store and the inner loop's per-row reload."
       }
     ],
     "returns": {
@@ -22001,7 +22001,7 @@
     },
     "reads_globals": [],
     "writes_globals": [
-      "data_fd2_graphics_glyph_blit_state.wPitch (0x627A3) -- destination row stride for the subsequent inner blit loop"
+      "data_fd2_graphics_glyph_blit_state.pitch (0x627A3) -- destination row stride for the subsequent inner blit loop"
     ],
     "comment_original_issue": null,
     "comment_verdict": "keep",
@@ -22013,7 +22013,7 @@
     "status": "done",
     "ghidra_unreachable": false,
     "ghidra_error_detail": "",
-    "notes": "Disasm at 0x4E9E4 verifies the cdecl stack->register mapping and the word-only wPitch store at 0x627A3, fully consistent with src lines 1871-1876, the src comment (1834-1870), and the Ghidra plate. wPitch global offset 0x627A3 matches data_fd2_graphics_glyph_blit_state declared at 0x627A3 in blitspr.c. src comment and plate already precise and mutually consistent -> no edits to either. No logic touched.",
+    "notes": "Disasm at 0x4E9E4 verifies the cdecl stack->register mapping and the word-only pitch store at 0x627A3, fully consistent with src lines 1871-1876, the src comment (1834-1870), and the Ghidra plate. pitch global offset 0x627A3 matches data_fd2_graphics_glyph_blit_state declared at 0x627A3 in blitspr.c. src comment and plate already precise and mutually consistent -> no edits to either. No logic touched.",
     "_shard": "src_refine/data/shards/rp2/0004e9e4.json"
   },
   "0004e9ff": {
@@ -22022,11 +22022,11 @@
     "name_final": "fd2_blit_sprite_with_stride_loop",
     "name_verdict": "keep",
     "name_proposed": null,
-    "name_reason": "Follows fd2_<domain>_<descriptor> (domain=blit_sprite, descriptor=with_stride_loop). No Ghidra address residue. Accurately reflects the role: the inner sprite-blit loop that copies non-zero (transparent-zero) pixels row by row, taking its destination row stride from the wPitch global. Mirrors fd2_blit_sprite_raw_with_header naming for the opaque variant.",
+    "name_reason": "Follows fd2_<domain>_<descriptor> (domain=blit_sprite, descriptor=with_stride_loop). No Ghidra address residue. Accurately reflects the role: the inner sprite-blit loop that copies non-zero (transparent-zero) pixels row by row, taking its destination row stride from the pitch global. Mirrors fd2_blit_sprite_raw_with_header naming for the opaque variant.",
     "kind": "function",
     "home": "src/gfx/blitspr.c",
-    "purpose": "Inner sprite-blit loop with transparent-zero handling: copies a width x height sprite from a header-prefixed source into dst_buf, skipping zero pixels, advancing the destination by the wPitch stride global per row.",
-    "logic_summary": "Reads width = *(uint16*)sprite_hdr (word 0) and height = *(uint16*)(sprite_hdr+2) (word 2); src_pixels = sprite_hdr + 4 (skip 4-byte header); stride = data_fd2_graphics_glyph_blit_state.wPitch. Outer post-test do/while over rows: per row resets dst_iter = dst_buf and col_remain = width, inner post-test do/while over columns copies *src_pixels to *dst_iter only when non-zero (zero = transparent skip), advancing both src_pixels and dst_iter and decrementing col_remain. After each row dst_buf += stride and row_remain--. src_pixels runs continuously across all rows; dst resets to the row base each row. Both loops are post-test, so height 0 paints one row and width 0 wraps the column counter, matching the binary's LOOP / DEC DX;JNZ tails. void return.",
+    "purpose": "Inner sprite-blit loop with transparent-zero handling: copies a width x height sprite from a header-prefixed source into dst_buf, skipping zero pixels, advancing the destination by the pitch stride global per row.",
+    "logic_summary": "Reads width = *(uint16*)sprite_hdr (word 0) and height = *(uint16*)(sprite_hdr+2) (word 2); src_pixels = sprite_hdr + 4 (skip 4-byte header); stride = data_fd2_graphics_glyph_blit_state.pitch. Outer post-test do/while over rows: per row resets dst_iter = dst_buf and col_remain = width, inner post-test do/while over columns copies *src_pixels to *dst_iter only when non-zero (zero = transparent skip), advancing both src_pixels and dst_iter and decrementing col_remain. After each row dst_buf += stride and row_remain--. src_pixels runs continuously across all rows; dst resets to the row base each row. Both loops are post-test, so height 0 paints one row and width 0 wraps the column counter, matching the binary's LOOP / DEC DX;JNZ tails. void return.",
     "signature": "void fd2_blit_sprite_with_stride_loop(uint32 dst_buf, uint32 sprite_hdr)",
     "params": [
       {
@@ -22051,7 +22051,7 @@
       "semantics": "No return value. Hand-written asm leaf in the binary; void in the source. (The Ghidra register-state view shows it as void __cdecl with no params because the inputs arrive in ESI/EDI.)"
     },
     "reads_globals": [
-      "data_fd2_graphics_glyph_blit_state (wPitch field @ 0x627A3 = destination row stride)"
+      "data_fd2_graphics_glyph_blit_state (pitch field @ 0x627A3 = destination row stride)"
     ],
     "writes_globals": [],
     "comment_original_issue": null,
@@ -22064,7 +22064,7 @@
     "status": "done",
     "ghidra_unreachable": false,
     "ghidra_error_detail": "",
-    "notes": "Comment block in src (lines 1080-1116) is already precise, accurate and ASCII; explains transparency, stride-from-global, caller register seeding (EDI/ESI), post-test do/while semantics, and the contrast with fd2_blit_sprite_raw_with_header. Ghidra plate is consistent (same width/src/height/stride/transparency behavior, same caller, same raw-variant contrast); its register-state framing matches the binary and does not contradict the src param framing, so no plate update. No logic/equivalence concerns: loops, transparency check, and stride handling are faithful to the decompilation and to the caller's wPitch setup.",
+    "notes": "Comment block in src (lines 1080-1116) is already precise, accurate and ASCII; explains transparency, stride-from-global, caller register seeding (EDI/ESI), post-test do/while semantics, and the contrast with fd2_blit_sprite_raw_with_header. Ghidra plate is consistent (same width/src/height/stride/transparency behavior, same caller, same raw-variant contrast); its register-state framing matches the binary and does not contradict the src param framing, so no plate update. No logic/equivalence concerns: loops, transparency check, and stride handling are faithful to the decompilation and to the caller's pitch setup.",
     "_shard": "src_refine/data/shards/rp2/0004e9ff.json"
   },
   "0004ea2a": {
@@ -22142,10 +22142,10 @@
       "semantics": "No meaningful return. The binary preserves entry EAX via PUSHAD/POPAD; the decompiler's 'return in_EAX' is a passthrough artifact and both call sites discard it. Declared void in src."
     },
     "reads_globals": [
-      "data_fd2_graphics_glyph_blit_state (0x627A3; re-reads pFont_data/nGlyph_idx/pDst_buf/wPitch/bFill_color/bOutline_color/bBg_color after spilling args into it)"
+      "data_fd2_graphics_glyph_blit_state (0x627A3; re-reads font_data/glyph_idx/dst_buf/pitch/fill_color/outline_color/bg_color after spilling args into it)"
     ],
     "writes_globals": [
-      "data_fd2_graphics_glyph_blit_state (0x627A3; spills all 7 args into the struct fields at entry: pFont_data 0x627AC, nGlyph_idx 0x627B0, pDst_buf 0x627A8, wPitch 0x627A3, bFill_color 0x627A5, bOutline_color 0x627A7, bBg_color 0x627A6)"
+      "data_fd2_graphics_glyph_blit_state (0x627A3; spills all 7 args into the struct fields at entry: font_data 0x627AC, glyph_idx 0x627B0, dst_buf 0x627A8, pitch 0x627A3, fill_color 0x627A5, outline_color 0x627A7, bg_color 0x627A6)"
     ],
     "comment_original_issue": null,
     "comment_verdict": "keep",

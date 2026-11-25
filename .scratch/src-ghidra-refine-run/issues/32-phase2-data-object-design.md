@@ -1,11 +1,7 @@
 # 32: 第 2 階段工具補強與試批
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 31
-
-## 接續執行（新 session 從這裡開始）
-
-工具補強、`runtime_char` 的重看、試批與量測都已完成；使用者已同意全量開跑（記在第 60 張的 Comments）。本票只剩一項驗收條件：`consistency.py` exit 0。唯一的原因是 `gfx.h` 中 `glyph_blit_state` 的 7 個匈牙利式欄位，由單位 `glyph_blit_state` 在第 60 張處理；它 commit 後重跑 `python tools/data_design/consistency.py --units .scratch/src-ghidra-refine-run/data_units.tsv`，exit 0 就勾選該條件並把 Status 改成 `resolved`。
 
 ## What to build
 
@@ -99,7 +95,7 @@ Blocked by: 31
 - [x] 決定表的展開：以 `runtime_char`、`consts_bgm_track` 已 commit 的紀錄回測，由它們的逐筆表反推出的決定表再展開，與原表逐列相同；`check` 擋下「表與兩節不一致」「同一 key 同時符合兩個決定」「成員沒有被任何決定或個別決定涵蓋」
 - [x] Ghidra 套用腳本：對已 commit 的三個單位執行是空操作（快照與指紋不變）；在測試中故意讓最後一步失敗，Ghidra 回到執行前的狀態（快照、reference 與 equate 指紋、未修改旗標都相同）
 - [x] 轉錄乾跑對已 commit 的單位零缺漏，並接進 `unit.py check` 的 final 檢查；`rollcall.py` 的新選項有測試（現況 7,735 列 `named_const` 沒有任何一列符合，選項在轉錄後才會通過）
-- [ ] 試批的每個單位都已 commit，關卡是 identical 或 eqcheck `PASS`，`consistency.py` exit 0，沒有 error bookmark
+- [x] 試批的每個單位都已 commit，關卡是 identical 或 eqcheck `PASS`，`consistency.py` exit 0，沒有 error bookmark
 - [x] 試批的量測表與全量的推算（單位數、token、牆鐘、套用佇列時間，依決定數與紀錄數外推）寫進本票 Comments，交使用者看過；使用者的同意記在第 60 張的 Comments
 - [x] 編排者經手的只有：單位清單草稿的調整（以單位為對象）、`new:` 的退回提議、對到多個單位或對不到單位的後續事項（實測 28 則）；各自的筆數寫進 Comments。紀錄層級的清單都由判斷者 agent 或腳本處理
 - [x] `tools/data_design/_index.md`、`tools/data_rollcall/_index.md`、`rebuild_info/records/_index.md` 已依修改更新
@@ -184,3 +180,4 @@ Blocked by: 31
   - 編排者經手的筆數：單位清單草稿的調整見前面「工具補強」一則（165 個單位）；`new:` 的退回提議 0 筆；對到多個單位或對不到單位的後續事項 29 則；試批期間沒有經手任何紀錄層級的清單（退回的 145 筆全部由 `assign_releases.py` 依判斷者寫的去處寫入）。
   - 試批結束後三份測試重跑：`test_data_design.py` 50 個、`test_ghidra_apply.py` 21 個、`test_transcribe.py` 17 個全過。重跑前有 11 個失敗，全部是測試預設「已 commit 的只有最初 3 個單位」：取測試資料的單位改成固定從最早的單位 commit 取、已 commit 紀錄的標籤操作與手動項目改成依紀錄的處置核對、同一個 key 被兩個單位退回到同一個去處時以列計數、已決定型別的全域不只 `uint32`、不帶 key 清單的草稿清單中已 commit 的 `rest:` 單位退回的 key 沒有去處。工具本身沒有因此修改。
   - 還沒達成的驗收條件：(1) `consistency.py` 仍 exit 1，唯一原因是 7 個命名格式問題，全部是 `gfx.h` 中 `glyph_blit_state` 的匈牙利式欄位，由 `glyph_blit_state` 單位處理，而它不在試批的 6 個單位內（可疑群組 0、退回點名 `FAIL` 0）；(2) 量測與推算等使用者看過並同意，同意後記在第 60 張的 Comments。
+- 結案（2026-11-25）：使用者同意全量開跑（記在第 60 張）後，依使用者指示在本票再跑 `glyph_blit_state` 一個單位（`1ac3cf21`，identical，一輪審核通過，手動 Ghidra 項目 1 個，子 agent token 34 萬、11 分鐘）；`gfx.h` 的 7 個匈牙利式欄位改成小寫底線後 `consistency.py` exit 0（可疑群組 0、退回點名 `FAIL` 0、命名格式問題 0），Ghidra 沒有 error bookmark。它交出的事項：舊欄位名已從 `program_info/dialog.md` 與 `tools/src_refine/data/src_info.json` 改掉，plate 對齊與函式本體的改寫寫進第 36 張。

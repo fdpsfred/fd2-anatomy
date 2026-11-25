@@ -104,9 +104,10 @@ slot 決定 normal 還是 mirrored blit（見「Speaker 切換」）。每頁 op
 2. 若 glyph_idx != 10（空白跳過）：逐列讀 byte-swap 後的 16 bit，MSB 先出；每個 set bit 寫
    `fill_color`，並在其正下方與左下方各補一個 `outline_color` 像素，形成 1-pixel 立體陰影。
 
-7 個參數進入時先寫進 gfx 端狀態結構 `data_fd2_graphics_glyph_blit_state @ 0x627A3`（wPitch /
-bFill_color / bBg_color / bOutline_color / pDst_buf / pFont_data / nGlyph_idx），供後續只更新單一
-欄位的呼叫端沿用。中文字模來源 `data_fd2_chinese_font_sheet @ 0x53A75`（FDOTHER.DAT[4]）。
+7 個參數進入時先寫進 gfx 端狀態結構 `data_fd2_graphics_glyph_blit_state @ 0x627A3`（pitch /
+fill_color / bg_color / outline_color / dst_buf / font_data / glyph_idx）。其中只有 +0 的 pitch
+另外被 `fd2_blit_sprite_with_stride_setup` 寫入、`fd2_blit_sprite_with_stride_loop` 讀出當列距；其餘 6 個
+欄位只有字形繪製自己讀寫。中文字模來源 `data_fd2_chinese_font_sheet @ 0x53A75`（FDOTHER.DAT[4]）。
 
 ## 對話框組裝（17-tile 9-slice）
 
