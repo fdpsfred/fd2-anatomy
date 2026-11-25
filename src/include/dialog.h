@@ -5,6 +5,21 @@
 
 /* Types, constants, globals and prototypes of the src/dialog/ subsystem. */
 
+/* Page numbers of FDTXT.DAT entry 0, the game-wide text bank at
+ * data_fd2_all_game_text_ptr (page_idx of fd2_display_dialog_scene).
+ * A *_BASE constant is the first page of a name table: page = id + base. */
+enum game_text_page {
+    GAME_TEXT_RACE_NAME_BASE = 0x8C,  /* race name page = race_id + base (0x8D-0x96) */
+    GAME_TEXT_JOB_NAME_BASE  = 0x96,  /* job name page = job_id + base (0x96-0xB0) */
+    GAME_TEXT_PROMOTE_INTO   = 0x251  /* "promotes into" label drawn between the current and the promoted job name */
+};
+
+/* Page numbers of FDTXT.DAT entry 31, the ending text that
+ * fd2_play_final_chapter_30_ending loads into data_fd2_current_chapter_text_ptr. */
+enum ending_text_page {
+    ENDING_TEXT_CHAR_EPILOGUE_BASE = 0x0C  /* a character's epilogue page = char_id + base */
+};
+
 /* ---- globals ---- */
 extern const int32 data_fd2_dialog_advance_collapse_template[4];        /* 0x51EE5 */
 

@@ -365,7 +365,7 @@ void fd2_execute_class_promotion_with_dialog(uint32 char_idx)
     fd2_clear_keyboard_buffer();
     fd2_dialog_open_speaker_portrait((uint32)rt_chars[char_idx].form_id);
     data_fd2_dialog_last_action_text_id_param =
-        (uint32)rt_chars[char_idx].job_id + 0x96;
+        (uint32)rt_chars[char_idx].job_id + GAME_TEXT_JOB_NAME_BASE;
     fd2_display_dialog_scene(data_fd2_all_game_text_ptr, 0x253, 0xa951f,
         SCREEN_PITCH, 0xcd, 0x4c, 0x4a, 0x13, 1);
     fd2_paint_portrait_to_dialog_area(0);

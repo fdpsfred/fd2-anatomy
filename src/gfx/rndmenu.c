@@ -792,11 +792,11 @@ void fd2_render_promote_members_grid(uint32 candidate_count,
             text_col + 0x28, SCREEN_PITCH, border_glyph, 0x4c, 0, 0, 0);
         fd2_display_dialog_scene(
             data_fd2_all_game_text_ptr,
-            rt_chars[char_idx].race_id + 0x8c,
+            rt_chars[char_idx].race_id + GAME_TEXT_RACE_NAME_BASE,
             text_col + 0x82, SCREEN_PITCH, border_glyph, 0x4c, 0, 0, 0);
         fd2_display_dialog_scene(
             data_fd2_all_game_text_ptr,
-            rt_chars[char_idx].job_id + 0x96,
+            rt_chars[char_idx].job_id + GAME_TEXT_JOB_NAME_BASE,
             text_col + 0xaf, SCREEN_PITCH, border_glyph, 0x4c, 0, 0, 0);
 
         price_y = surface_offset + (row_off + 0x7d) * 0x140;
@@ -904,18 +904,18 @@ void fd2_render_promote_candidates_grid(uint32 candidate_count,
             text_col + 0x28, SCREEN_PITCH, border_glyph, 0x4c, 0, 0, 0);
         fd2_display_dialog_scene(
             data_fd2_all_game_text_ptr,
-            rt_chars[char_idx].job_id + 0x96,
+            rt_chars[char_idx].job_id + GAME_TEXT_JOB_NAME_BASE,
             text_col + 0x82, SCREEN_PITCH, border_glyph, 0x4c, 0, 0, 0);
         fd2_display_dialog_scene(
             data_fd2_all_game_text_ptr,
-            0x251,
+            GAME_TEXT_PROMOTE_INTO,
             text_col + 0xaf, SCREEN_PITCH, border_glyph, 0x4c, 0, 0, 0);
 
         promo_entry = fd2_get_class_promotion_data_entry(
             (int)promotion_target_list[data_fd2_ui_menu_scroll_offset + iter]);
         fd2_display_dialog_scene(
             data_fd2_all_game_text_ptr,
-            promo_entry[0] + 0x96,
+            promo_entry[0] + GAME_TEXT_JOB_NAME_BASE,
             text_col + 0xef, SCREEN_PITCH, border_glyph, 0x4c, 0, 0, 0);
     }
 }

@@ -282,11 +282,11 @@ void fd2_render_full_char_stat_panel(uint32 char_idx, uint32 overlay_buffer)
                              (uint32)rc->char_id + 1, overlay_buffer + 0x10a3,
                              SCREEN_PITCH, 0xcd, 0x4c, 0, 0, 0);
     fd2_display_dialog_scene(data_fd2_all_game_text_ptr,
-                             (uint32)rc->race_id + 0x8c,
+                             (uint32)rc->race_id + GAME_TEXT_RACE_NAME_BASE,
                              overlay_buffer + 0x1113, SCREEN_PITCH, 0xcd, 0x4c,
                              0, 0, 0);
     fd2_display_dialog_scene(data_fd2_all_game_text_ptr,
-                             (uint32)rc->job_id + 0x96, overlay_buffer + 0x113b,
+                             (uint32)rc->job_id + GAME_TEXT_JOB_NAME_BASE, overlay_buffer + 0x113b,
                              SCREEN_PITCH, 0xcd, 0x4c, 0, 0, 0);
 
     /* team flag icon: enemy (team 0) -> 0x36, player/npc -> 0x35 */

@@ -918,11 +918,11 @@ void fd2_play_final_chapter_30_ending(void)
                                      (uint32)workspace + 0x2FE9, SCREEN_PITCH, 0xCD,
                                      0x4C, 0, 0, 0);
             fd2_display_dialog_scene(data_fd2_all_game_text_ptr,
-                                     (uint32)(party[swap_idx].job_id + 0x96),
+                                     (uint32)(party[swap_idx].job_id + GAME_TEXT_JOB_NAME_BASE),
                                      (uint32)workspace + 0x301B, SCREEN_PITCH, 0xCD,
                                      0x4C, 0, 0, 0);
             if (t < 0xDC) {
-                i = (uint8)(party[swap_idx].char_id + 0xC);
+                i = (uint8)(party[swap_idx].char_id + ENDING_TEXT_CHAR_EPILOGUE_BASE);
             } else {
                 i = 0x2D;
             }
