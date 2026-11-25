@@ -1,0 +1,26 @@
+# 73: 第 2 階段設計中會改變 FD2.EXE 資料內容的修改
+
+Status: ready-for-agent
+Blocked by: 60
+
+## What to build
+
+第 2 階段的套用只允許 FD2.EXE 不變，或只有名稱與未初始化全域換位的差異（[第 32 張](32-phase2-data-object-design.md)第 6 節、`tools/data_design/_index.md`）。設計者依 asm 得出、但照做會改變 FD2.EXE 資料內容或資料所在區段的結論不在該階段套用，集中在這張票，照一般改動過 `rebuild_info/verification.md`「改動 src/ 後的驗證關卡」的完整關卡後更新 baseline。每一項動手前先依 asm 重新核對；第 60 張進行中交來的同類事項加在下面的清單。
+
+### 清單
+
+1. **道具表的起點**（來源：`rebuild_info/records/data/object3_00060000.md`「重大翻案」「交出的事項」）。道具記錄從道具類型開始，表的起點是 0x602AD，不是 0x602AC；現行 `item_effect` 的 +0 `unknown_00` 屬於前一張表（`data_fd2_orphan_packed3_table`，因此正好 100 筆、每筆 3 byte，共 300 byte），每筆道具記錄的最後 1 byte 才是沒有讀取者的 0，0x615FD 是最後一筆道具的最後 1 byte。依據 0x4E572-0x4E57F、0x4DB8A-0x4DB98、0x4E490-0x4E49E。設計者說明這項結論中「沒有任何存取落在現行 +0」是對照第 1 階段紀錄，沒有逐一重讀全部呼叫者的 asm；動手前要逐一重讀。要改的：`item_effect` 的版面與斷言、`data_fd2_orphan_packed3_table` 改成 300 byte、0x615FD 併入道具表、Ghidra 的資料定義，以及 `assets/tables/item_effect.md` 的說法。
+2. **道具類型常數**。`table.h` 的 `ITEM_TYPE_ARMOR`（0x10）與 `ITEM_TYPE_ACCESSORY`（0x18）與表的內容不符；`src/table/btltab3.c` 對「職業可裝備道具類型表」的類型舉例也不符。表中實際的類型值見同一份紀錄（0x1C1FE 讀的 byte）。常數由 `item_effect` 單位設計，這裡只負責它留下的、會改到 FD2.EXE 的部分。
+3. **兩張唯讀指標表宣告成 const**。`data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21`（0x61955）與 `data_fd2_chapter_cutscene_event_script_ptr_table_106`（0x627D8）沒有任何寫入（0x4E536、0x4E801 只讀），src/ 的陣列本身沒有 const；加上 const 可能改變資料所在的區段。`tests/table/table.c` 的 `test_weapon_anim_deref`、`test_cutscene_script_deref` 會寫入這兩張表，要一起改寫成不寫入（測試不得讓唯讀資料降為可寫）。
+4. **原版有、src/ 沒有定義的 byte**。0x60179（1 byte）與 0x6017D～0x60180（4 byte）在原版是沒有任何引用的 0，src/ 沒有對應的定義。依 `rebuild_info/equivalence/rules.md` 判斷是否需要補上。
+
+## Acceptance criteria
+
+- [ ] 清單每一項都已依 asm 重新核對，結論寫在對應的資料物件紀錄
+- [ ] 每一項的修改都通過 `rebuild_info/verification.md` 依改動性質列出的關卡，baseline 已更新
+- [ ] Ghidra 的資料定義與 src/ 一致，沒有 error bookmark，快照與修改在同一個 commit
+- [ ] 受影響的知識庫文件與 `_index.md` 已更新
+
+依據：[spec](../spec.md)。
+
+## Comments

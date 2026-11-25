@@ -89,8 +89,9 @@ TAVERN_KEYS = ("up", "down", "enter")
 # scan codes of the keys the macro sends on the place menu that the hotkey test could swallow
 # (Esc 0x01, Enter 0x1C; the arrows are tested before the hotkey). Public PC/AT scan codes.
 PLACE_MENU_SCANS = (0x01, 0x1C)
-METADATA = re.compile(r"\bdata_fd2_chapter_intro_metadata_table\[\s*(\d+)\s*\*\s*(\d+)\s*\]"
+METADATA = re.compile(r"\bchapter_intro_metadata_entry\s+data_fd2_chapter_intro_metadata_table\[\s*(\d+)\s*\]"
                       r"[^\n]*?/\*\s*(0x[0-9A-Fa-f]+)")
+METADATA_SIZE = re.compile(r"\bASSERT_SIZE\(\s*chapter_intro_metadata_entry\s*,\s*(\d+)\s*\)")
 
 
 @dataclass(frozen=True)
@@ -103,12 +104,13 @@ class Town:
 
 def hotkey(chapter: int) -> tuple[int, int]:
     """(+1 cursor, +2 scan code) of the chapter's intro metadata entry. The table is indexed by
-    chapter_id - 1 (fd2_get_chapter_intro_metadata_entry); its entry count, stride and address
-    come from its src/include/ declaration."""
-    m = METADATA.search(gbs.header_text())
-    if not m:
-        raise SystemExit("data_fd2_chapter_intro_metadata_table not found in src/include/")
-    entries, stride, base = int(m.group(1)), int(m.group(2)), int(m.group(3), 16)
+    chapter_id - 1 (fd2_get_chapter_intro_metadata_entry); its entry count and address come from
+    its src/include/ declaration, its stride from the ASSERT_SIZE of its entry type."""
+    m, s = METADATA.search(gbs.header_text()), METADATA_SIZE.search(gbs.header_text())
+    if not m or not s:
+        raise SystemExit("data_fd2_chapter_intro_metadata_table or the size of its entry type not "
+                         "found in src/include/")
+    entries, stride, base = int(m.group(1)), int(s.group(1)), int(m.group(2), 16)
     index = chapter - 2
     if not 0 <= index < entries:
         raise ValueError("CH%02d has no intro metadata entry" % chapter)

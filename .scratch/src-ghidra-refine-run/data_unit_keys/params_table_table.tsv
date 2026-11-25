@@ -1,0 +1,2 @@
+key	from	note
+I:000159a5:0	data/object3_00060000.md	→ params_table_table 傳給 fd2_get_movement_cost_table_for_job 的職業編號，與該參數的其他值（0x10、0x13 等）一起由該單位決定

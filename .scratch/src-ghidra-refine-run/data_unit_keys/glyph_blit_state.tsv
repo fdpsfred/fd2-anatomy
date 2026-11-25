@@ -1,0 +1,13 @@
+key	from	note
+M:0004ea31:W	data/object3_00060000.md	→ glyph_blit_state 0x627A3 的 struct 欄位（+0x9），欄位名由該單位設計
+M:0004ea39:W	data/object3_00060000.md	→ glyph_blit_state 0x627A3 的 struct 欄位（+0xD），欄位名由該單位設計
+M:0004ea41:W	data/object3_00060000.md	→ glyph_blit_state 0x627A3 的 struct 欄位（+0x5），欄位名由該單位設計
+M:0004ea52:W	data/object3_00060000.md	→ glyph_blit_state 0x627A3 的 struct 欄位（+0x2），欄位名由該單位設計
+M:0004ea5a:W	data/object3_00060000.md	→ glyph_blit_state 0x627A3 的 struct 欄位（+0x4），欄位名由該單位設計
+M:0004ea62:W	data/object3_00060000.md	→ glyph_blit_state 0x627A3 的 struct 欄位（+0x3），欄位名由該單位設計
+M:0004ea7f:R	data/object3_00060000.md	→ glyph_blit_state 0x627A3 的 struct 欄位（+0x5），欄位名由該單位設計
+M:0004ea96:R	data/object3_00060000.md	→ glyph_blit_state 0x627A3 的 struct 欄位（+0xD），欄位名由該單位設計
+M:0004eaa3:R	data/object3_00060000.md	→ glyph_blit_state 0x627A3 的 struct 欄位（+0x9），欄位名由該單位設計
+M:0004eaab:R	data/object3_00060000.md	→ glyph_blit_state 0x627A3 的 struct 欄位（+0x5），欄位名由該單位設計
+M:0004eab4:R	data/object3_00060000.md	→ glyph_blit_state 0x627A3 的 struct 欄位（+0x2），欄位名由該單位設計
+M:0004eaba:R	data/object3_00060000.md	→ glyph_blit_state 0x627A3 的 struct 欄位（+0x4），欄位名由該單位設計

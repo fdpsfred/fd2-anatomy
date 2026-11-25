@@ -97,10 +97,11 @@ def slot_chapters() -> dict:
 def metadata_from_src() -> list[bytes]:
     """The chapter intro metadata table's entries from its initializer in src/table/chtab3.c."""
     text = (REPO / "src" / "table" / "chtab3.c").read_text(encoding="utf-8")
-    m = re.search(r"data_fd2_chapter_intro_metadata_table\[(\d+) \* (\d+)\] = \{(.*?)\};",
-                  text, re.S)
-    entries, stride = int(m.group(1)), int(m.group(2))
-    body = re.sub(r"/\*.*?\*/", "", m.group(3), flags=re.S)
+    m = re.search(r"data_fd2_chapter_intro_metadata_table\[(\d+)\] = \{(.*?)\};", text, re.S)
+    entries = int(m.group(1))
+    stride = int(re.search(r"ASSERT_SIZE\(chapter_intro_metadata_entry, (\d+)\)",
+                           (REPO / "src" / "include" / "table.h").read_text(encoding="utf-8")).group(1))
+    body = re.sub(r"/\*.*?\*/", "", m.group(2), flags=re.S)
     data = bytes(int(x, 16) for x in re.findall(r"0x([0-9a-fA-F]{2})", body))
     assert len(data) == entries * stride
     return [data[i * stride:(i + 1) * stride] for i in range(entries)]

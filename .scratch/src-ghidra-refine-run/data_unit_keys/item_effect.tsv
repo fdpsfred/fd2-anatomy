@@ -1,0 +1,21 @@
+key	from	note
+M:000114bf:R	data/object3_00060000.md	→ item_effect 道具記錄的攻擊加成欄，欄位由該單位設計
+M:000114c7:R	data/object3_00060000.md	→ item_effect 道具記錄的防禦加成欄，欄位由該單位設計
+M:000114cf:R	data/object3_00060000.md	→ item_effect 道具記錄的命中加成欄，欄位由該單位設計
+M:000114d6:R	data/object3_00060000.md	→ item_effect 道具記錄的閃避加成欄，欄位由該單位設計
+M:0001589f:R	data/object3_00060000.md	→ item_effect 道具記錄的使用參數欄（16 位元），欄位由該單位設計
+M:0001b7c6:R	data/object3_00060000.md	→ item_effect 道具記錄的攻擊加成欄，欄位由該單位設計
+M:0001b7ce:R	data/object3_00060000.md	→ item_effect 道具記錄的防禦加成欄，欄位由該單位設計
+M:0001b7d6:R	data/object3_00060000.md	→ item_effect 道具記錄的命中加成欄，欄位由該單位設計
+M:0001b7dd:R	data/object3_00060000.md	→ item_effect 道具記錄的閃避加成欄，欄位由該單位設計
+M:0002efd4:R	data/object3_00060000.md	→ item_effect 道具記錄的類型欄，欄位由該單位設計
+M:0002eff8:R	data/object3_00060000.md	→ item_effect 道具記錄的攻擊加成欄，欄位由該單位設計
+M:0002f009:R	data/object3_00060000.md	→ item_effect 道具記錄的防禦加成欄，欄位由該單位設計
+M:0002f016:R	data/object3_00060000.md	→ item_effect 道具記錄的命中加成欄，欄位由該單位設計
+M:0002f021:R	data/object3_00060000.md	→ item_effect 道具記錄的閃避加成欄，欄位由該單位設計
+M:0002f059:R	data/object3_00060000.md	→ item_effect 道具記錄的類型欄，欄位由該單位設計
+M:0002f068:R	data/object3_00060000.md	→ item_effect 道具記錄的類型欄，欄位由該單位設計
+M:0002f070:R	data/object3_00060000.md	→ item_effect 道具記錄的攻擊加成欄，欄位由該單位設計
+M:0002f078:R	data/object3_00060000.md	→ item_effect 道具記錄的防禦加成欄，欄位由該單位設計
+M:0002f07e:R	data/object3_00060000.md	→ item_effect 道具記錄的命中加成欄，欄位由該單位設計
+M:0002f086:R	data/object3_00060000.md	→ item_effect 道具記錄的閃避加成欄，欄位由該單位設計
