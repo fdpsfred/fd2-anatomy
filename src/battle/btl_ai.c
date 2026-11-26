@@ -45,7 +45,7 @@ void fd2_npc_turn_phase_team1(void)
         if (pChar[6] == TEAM_NPC &&
             (pChar[5] & (CHARFLAG_DEAD | CHARFLAG_ACTED)) == 0 &&
             pChar[0x26] == 0) {
-            fd2_enemy_turn_action_dispatcher(i, 1);
+            fd2_enemy_turn_action_dispatcher(i, TEAM_NPC);
         }
         if (data_fd2_chapter_pending_event_handler_idx != CHAPTER_EVENT_HANDLER_NONE) {
             data_fd2_chapter_event_handler_table
@@ -98,7 +98,7 @@ void fd2_enemy_turn_phase_team0(void)
             fd2_ai_score_item_use(i, 0);
             if ((int)data_fd2_battle_ai_best_spell_score >= 6 ||
                 (int)data_fd2_battle_ai_best_item_score >= 6) {
-                fd2_enemy_turn_action_dispatcher(i, 0);
+                fd2_enemy_turn_action_dispatcher(i, TEAM_ENEMY);
             }
         }
         if (data_fd2_chapter_pending_event_handler_idx != CHAPTER_EVENT_HANDLER_NONE) {
@@ -118,7 +118,7 @@ void fd2_enemy_turn_phase_team0(void)
         if (pChar[6] == TEAM_ENEMY &&
             (pChar[5] & (CHARFLAG_DEAD | CHARFLAG_ACTED)) == 0 &&
             pChar[0x26] == 0) {
-            fd2_enemy_turn_action_dispatcher(i, 0);
+            fd2_enemy_turn_action_dispatcher(i, TEAM_ENEMY);
         }
         if (data_fd2_chapter_pending_event_handler_idx != CHAPTER_EVENT_HANDLER_NONE) {
             data_fd2_chapter_event_handler_table
