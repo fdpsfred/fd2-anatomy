@@ -169,6 +169,12 @@ struct /fd2/anim/anim_sheet | size=0xc | align=0x1 | packing=disabled
     +0x004 | 0x1    | /uchar | sfx_bank_id
     +0x005 | 0x3    | /uchar[3] | reserved_05
     +0x008 | 0x4    | /int[1] | frame_offsets
+enum /fd2/anim/chapter_intro_wing_band | size=0x1
+    CHAPTER_INTRO_WING_BAND_COLOR = 0x4a
+    CHAPTER_INTRO_WING_BAND_HEIGHT = 0x14
+    CHAPTER_INTRO_WING_BAND_LEFT = 0xc9
+    CHAPTER_INTRO_WING_BAND_TOP = 0xa9
+    CHAPTER_INTRO_WING_BAND_WIDTH = 0x68
 enum /fd2/anim/cinematic_bg_layer | size=0x1
     CINEMATIC_BG_LAYER_COUNT = 0x3
 struct /fd2/anim/combat_bubble_pos | size=0x8 | align=0x1 | packing=disabled
@@ -184,6 +190,8 @@ enum /fd2/anim/footstep_sfx_period | size=0x1
     FOOTSTEP_SFX_PERIOD_CLASS_1 = 0x4
     FOOTSTEP_SFX_PERIOD_OTHER = 0x9
     FOOTSTEP_SFX_PERIOD_STATUS_IMMUNE = 0x6
+enum /fd2/anim/menu_list_scroll_color | size=0x1
+    MENU_LIST_SCROLL_BG_COLOR = 0x49
 enum /fd2/anim/menu_list_scroll_geometry | size=0x2
     MENU_LIST_SCROLL_WIDTH = 0x11c
 enum /fd2/anim/party_overview_panel_geometry | size=0x1
@@ -634,6 +642,8 @@ enum /fd2/field/chapter_battle_setup_const | size=0x1
     CHAPTER_SPAWN_RECORD_CAPACITY = 0x50
     CHAPTER_TILE_EVENT_COUNT = 0x10
     CHAPTER_TURN_EVENT_COUNT = 0x10
+enum /fd2/field/chapter_end_flash | size=0x1
+    CHAPTER_END_FLASH_COLOR = 0xff
 enum /fd2/field/chapter_event_handler_idx | size=0x1
     CHAPTER_EVENT_HANDLER_NONE = 0xff
 struct /fd2/field/chapter_turn_event | size=0x3 | align=0x1 | packing=disabled
@@ -772,6 +782,8 @@ enum /fd2/rsrc/portrait_sprite_cache_layout | size=0x2
 enum /fd2/save/save_file_layout | size=0x2
     SAVE_FILE_CHECKSUM_OFFSET = 0x59c7
     SAVE_FILE_SIZE = 0x59cb
+enum /fd2/save/save_slot_state | size=0x1
+    SAVE_SLOT_EMPTY = 0xff
 enum /fd2/spell/special_attack_multiplier | size=0x1
     SPECIAL_ATTACK_MULTIPLIER_BLAZING_BLADE = 0xc
     SPECIAL_ATTACK_MULTIPLIER_BLEAK_RADIANCE_SLASH = 0x14

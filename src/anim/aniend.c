@@ -117,7 +117,7 @@ int fd2_title_attract_and_main_menu(void)
         (uint32)data_fd2_vga_palette_data_ptr, 0x65);
     fd2_set_vga_palette_range(0, 0xFF, 0x40);
     panel_buf = (uint8 *)malloc(0x396C0);
-    memset(panel_buf, 0, 0x396C0);
+    memset(panel_buf, 0, 5 * 0x93 * SCREEN_PITCH);
     for (iVar4 = 0; iVar4 < 5; iVar4++) {
         scroll_segment_buf = (uint8 *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat,
@@ -783,7 +783,7 @@ void fd2_play_final_chapter_30_ending(void)
     data_fd2_dialog_active_portrait_blit_offset = 0xC88;
 
     workspace = malloc(0x36B00);
-    memset(workspace, 0, 0x36B00);
+    memset(workspace, 0, SCREEN_PITCH * 700);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, ENDING_TEXT_FAREWELL_NARRATION,
                              (uint32)workspace + 0x12C30, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR,
                              DIALOG_TEXT_BG_NONE, ENDING_SCROLL_LINE_HEIGHT, 0);

@@ -15,6 +15,13 @@ enum save_file_layout {
     SAVE_FILE_CHECKSUM_OFFSET = SAVE_FILE_SIZE - 4 /* 0x59C7: offset of the uint32 checksum, the last 4 bytes */
 };
 
+/* Chapter byte (slot record +0xA00) of an empty save slot. Without FD2.SAV
+ * the save and load paths fill the whole save buffer with it, so every slot
+ * reads as empty. */
+enum save_slot_state {
+    SAVE_SLOT_EMPTY = 0xFF
+};
+
 /* ---- src/save/save.c ---- */
 void fd2_battle_reset_tile_transient_state(uint32 tile_map);
 uint32 fd2_save_compute_checksum(uint32 buf, uint32 size);

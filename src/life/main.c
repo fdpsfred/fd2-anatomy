@@ -237,7 +237,7 @@ int fd2_main_menu_dispatcher(void)
         pBuf = (uint8 *)malloc(SAVE_FILE_SIZE);
         fp = fopen("FD2.SAV", "rb");
         if (fp == NULL) {
-            memset(pBuf, 0xFF, SAVE_FILE_SIZE);
+            memset(pBuf, SAVE_SLOT_EMPTY, SAVE_FILE_SIZE);
         } else {
             fread(pBuf, 1, SAVE_FILE_SIZE, fp);
             fd2_save_crypt_buffer((uint32)pBuf, SAVE_FILE_SIZE);

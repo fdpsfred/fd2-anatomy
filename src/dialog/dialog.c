@@ -746,13 +746,15 @@ void fd2_scroll_portrait_dialog_text_up_one_line(void)
                 memmove((void *)(row_iter * 0x140 + fb_offset - 1),
                         (void *)((row_iter + 3) * 0x140 + fb_offset - 1), PORTRAIT_DIALOG_TEXT_WIDTH);
             }
-            memset((void *)(fb_offset + 0x5a00), 0x4a, 0xd0);
+            memset((void *)(fb_offset + 0x5a00),
+                   DIALOG_TEXT_BG_COLOR, PORTRAIT_DIALOG_TEXT_WIDTH);
         }
         for (iVar1 = 0; iVar1 < 0x48; iVar1 = iVar1 + 1) {
             memmove((void *)((uint32)iVar1 * 0x140 + fb_offset - 1),
                     (void *)((uint32)(iVar1 + 4) * 0x140 + fb_offset - 1), PORTRAIT_DIALOG_TEXT_WIDTH);
         }
-        memset((void *)(fb_offset + 0x5a00), 0x4a, 0xd0);
+        memset((void *)(fb_offset + 0x5a00),
+               DIALOG_TEXT_BG_COLOR, PORTRAIT_DIALOG_TEXT_WIDTH);
     }
 }
 

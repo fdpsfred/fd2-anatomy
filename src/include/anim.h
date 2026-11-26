@@ -173,6 +173,22 @@ enum footstep_sfx_period {
     FOOTSTEP_SFX_PERIOD_OTHER         = 9
 };
 
+/* Background of the town menu list scroll area: fd2_animate_scroll_up_in_shop_dialog
+ * and fd2_animate_scroll_down_in_shop_dialog clear the rows they uncover to it. */
+enum menu_list_scroll_color {
+    MENU_LIST_SCROLL_BG_COLOR = 0x49  /* palette index */
+};
+
+/* Band fd2_animate_chapter_intro_dialog_wings paints into its backup of the
+ * screen before drawing the wings over it: rows 0xA9..0xBC, columns 0xC9..0x130. */
+enum chapter_intro_wing_band {
+    CHAPTER_INTRO_WING_BAND_LEFT   = 0xC9,  /* first column */
+    CHAPTER_INTRO_WING_BAND_TOP    = 0xA9,  /* first row */
+    CHAPTER_INTRO_WING_BAND_WIDTH  = 0x68,  /* 104 bytes per row */
+    CHAPTER_INTRO_WING_BAND_HEIGHT = 0x14,  /* 20 rows */
+    CHAPTER_INTRO_WING_BAND_COLOR  = 0x4A   /* palette index */
+};
+
 /* ---- globals ---- */
 /* Default backdrop number of the combat cinematics of each chapter, indexed by
  * chapter_id; used for chars that ignore terrain, 0 = none (use the backdrop of

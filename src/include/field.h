@@ -101,6 +101,12 @@ ASSERT_SIZE(chapter_battle_setup, 0x8A3);
 
 #pragma pack()
 
+/* Palette index fd2_chapter_22_end and fd2_chapter_27_end fill the whole
+ * screen with just before fading the palette to black. */
+enum chapter_end_flash {
+    CHAPTER_END_FLASH_COLOR = 0xFF
+};
+
 /* ---- globals ---- */
 extern uint32 data_fd2_chapter_current_chapter_id;                      /* 0x53C03 */
 extern uint32 data_fd2_chapter_event_or_battle_end_code;                /* 0x53ECC */

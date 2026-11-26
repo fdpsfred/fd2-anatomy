@@ -354,7 +354,8 @@ void fd2_animate_chapter_intro_dialog_wings(uint32 open_or_close)
     dst = malloc(SCREEN_SIZE);
     memmove(dst, (void *)SCREEN_BASE, SCREEN_SIZE);
     for (row = 0; row < 0x14; row++) {
-        memset((void *)((int32)dst + (row + 0xA9) * 0x140 + 0xC9), 0x4A, 0x68);
+        memset((void *)((int32)dst + (row + 0xA9) * 0x140 + 0xC9),
+               CHAPTER_INTRO_WING_BAND_COLOR, CHAPTER_INTRO_WING_BAND_WIDTH);
     }
     memmove((void *)data_fd2_graphics_work_area_ptr, dst, SCREEN_SIZE);
 
@@ -420,7 +421,8 @@ void fd2_animate_scroll_up_in_shop_dialog(void)
                     (void *)(row * 0x140 + 0xA974A), MENU_LIST_SCROLL_WIDTH);
         }
         for (row = 0; row < 6; row++) {
-            memset((void *)(row * 0x140 + 0xAEC4A), 0x49, 0x11C);
+            memset((void *)(row * 0x140 + 0xAEC4A),
+                   MENU_LIST_SCROLL_BG_COLOR, MENU_LIST_SCROLL_WIDTH);
         }
         fd2_delay_ms(10);
     }
@@ -430,7 +432,8 @@ void fd2_animate_scroll_up_in_shop_dialog(void)
                 (void *)(row * 0x140 + 0xA99CA), MENU_LIST_SCROLL_WIDTH);
     }
     for (row = 0; row < 8; row++) {
-        memset((void *)(row * 0x140 + 0xAE9CA), 0x49, 0x11C);
+        memset((void *)(row * 0x140 + 0xAE9CA),
+               MENU_LIST_SCROLL_BG_COLOR, MENU_LIST_SCROLL_WIDTH);
     }
 }
 
@@ -477,7 +480,8 @@ void fd2_animate_scroll_down_in_shop_dialog(void)
                     (void *)(row * 0x140 + 0xA8FCA), MENU_LIST_SCROLL_WIDTH);
         }
         for (row = 0; row < 6; row++) {
-            memset((void *)(row * 0x140 + 0xA8FCA), 0x49, 0x11C);
+            memset((void *)(row * 0x140 + 0xA8FCA),
+                   MENU_LIST_SCROLL_BG_COLOR, MENU_LIST_SCROLL_WIDTH);
         }
         fd2_delay_ms(10);
     }
@@ -487,7 +491,8 @@ void fd2_animate_scroll_down_in_shop_dialog(void)
                 (void *)(row * 0x140 + 0xA8FCA), MENU_LIST_SCROLL_WIDTH);
     }
     for (row = 0; row < 8; row++) {
-        memset((void *)(row * 0x140 + 0xA8FCA), 0x49, 0x11C);
+        memset((void *)(row * 0x140 + 0xA8FCA),
+               MENU_LIST_SCROLL_BG_COLOR, MENU_LIST_SCROLL_WIDTH);
     }
 }
 

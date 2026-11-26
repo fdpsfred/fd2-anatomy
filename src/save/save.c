@@ -300,7 +300,7 @@ void fd2_save_current_state_to_slot(uint32 prompt_flag)
     pBuf = (uint8 *)malloc(SAVE_FILE_SIZE);
     fp = fopen("FD2.SAV", "rb");
     if (fp == NULL) {
-        memset(pBuf, 0xff, SAVE_FILE_SIZE);
+        memset(pBuf, SAVE_SLOT_EMPTY, SAVE_FILE_SIZE);
     } else {
         fread(pBuf, 1, SAVE_FILE_SIZE, fp);
         fd2_save_crypt_buffer((uint32)pBuf, SAVE_FILE_SIZE);
@@ -397,7 +397,7 @@ void fd2_load_state_from_selected_slot(void)
     pBuf = (uint8 *)malloc(SAVE_FILE_SIZE);
     fp = fopen("FD2.SAV", "rb");
     if (fp == NULL) {
-        memset(pBuf, 0xff, SAVE_FILE_SIZE);
+        memset(pBuf, SAVE_SLOT_EMPTY, SAVE_FILE_SIZE);
     } else {
         fread(pBuf, 1, SAVE_FILE_SIZE, fp);
         fd2_save_crypt_buffer((uint32)pBuf, SAVE_FILE_SIZE);

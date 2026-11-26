@@ -323,7 +323,7 @@ void fd2_chapter_22_end(void)
                                          data_fd2_battle_cursor_screen_y + 3,
                                          10, 8);
     fd2_delay_ms(500);
-    memset((void *)SCREEN_BASE, 0xFF, SCREEN_SIZE);
+    memset((void *)SCREEN_BASE, CHAPTER_END_FLASH_COLOR, SCREEN_SIZE);
     fd2_play_palette_fade_to_black();
     memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
 
@@ -772,7 +772,7 @@ void fd2_chapter_27_end(void)
                                              data_fd2_battle_cursor_screen_y - 1,
                                              10, 10);
         fd2_delay_ms(500);
-        memset((void *)SCREEN_BASE, 0xFF, SCREEN_SIZE);
+        memset((void *)SCREEN_BASE, CHAPTER_END_FLASH_COLOR, SCREEN_SIZE);
         fd2_play_palette_fade_to_black();
         memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
         fd2_save_runtime_char_to_template();
