@@ -724,6 +724,9 @@
 00053a61 | 0x4 | /uchar * | data_fd2_portrait_sprite_cache | USER_DEFINED
 00053a65 | 0x4 | /fd2/gfx/vga_dac_color * | data_fd2_vga_palette_data_ptr | USER_DEFINED
 00053a69 | 0x4 | /fd2/battle/tile_attribute * | data_fd2_tile_attribute_flags_buffer_ptr | USER_DEFINED
+00053a6d | 0x4 | /uint | data_fd2_tile_anim_table_base | USER_DEFINED
+00053a71 | 0x4 | /uchar * | data_fd2_dialog_area_backup_buffer | USER_DEFINED
+00053a75 | 0x4 | /uchar * | data_fd2_chinese_font_sheet | USER_DEFINED
 00053a79 | 0x4 | /short * | data_fd2_current_chapter_text_ptr | USER_DEFINED
 00053a7d | 0x4 | /short * | data_fd2_all_game_text_ptr | USER_DEFINED
 00053aa9 | 0x4 | /undefined4 | data_fd2_battle_view_window_origin_x | USER_DEFINED

@@ -529,7 +529,7 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
     shake_idx = 3;
     shake_y_dir = -1;
     palette_op_base = 0x20;
-    shine_table_offset = 0xb;
+    shine_table_offset = PALETTE_REMAP_RED_RAMP;
     swap_toggle = 0;
 
     if ((int)spell_id >= 0x20) {
@@ -546,10 +546,10 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
 
     if (spell_id == 8) {
         palette_op_base = 0xb0;
-        shine_table_offset = 0x13;
+        shine_table_offset = PALETTE_REMAP_WHITE_RAMP;
     } else if (3 < (int)spell_id) {
         palette_op_base = 0xb0;
-        shine_table_offset = 0xf;
+        shine_table_offset = PALETTE_REMAP_BLUE_RAMP;
     }
 
     free((void *)data_fd2_portrait_sprite_cache);

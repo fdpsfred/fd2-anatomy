@@ -49,14 +49,14 @@ extern uint32 data_fd2_dialog_active_portrait_blit_offset;              /* 0x53C
 extern void  *data_fd2_dialog_frame_layer_save_buffer_ptrs[DIALOG_FRAME_LAYER_COUNT];   /* 0x53A18 */
 extern uint32 data_fd2_dialog_portrait_blink_frame_idx;                 /* 0x53A10 */
 extern uint32 data_fd2_dialog_portrait_blink_subtick_counter;           /* 0x53A14 */
-extern void  *data_fd2_dialog_area_backup_buffer;                       /* 0x53A71 */
+extern uint8 *data_fd2_dialog_area_backup_buffer;                       /* 0x53A71  0x48 x 0x48 pixel patch */
 
 extern uint32 data_fd2_dialog_blink_phase_oscillator;                   /* 0x53C13 */
 extern uint32 data_fd2_dialog_blink_phase_oscillator_tick_latch;        /* 0x53C17 */
 
 extern uint8 *data_fd2_portrait_sprite_buf_ptr;                          /* 0x53A85 */
 extern uint32 data_fd2_menu_dialog_box_sprite_sheet_ptr;                        /* 0x53A89 */
-extern uint32 data_fd2_chinese_font_sheet;                              /* 0x53A75 */
+extern uint8 *data_fd2_chinese_font_sheet;                              /* 0x53A75  1bpp glyphs, 32 bytes each */
 
 /* ---- src/dialog/dialog.c ---- */
 int fd2_text_dialog_typewriter_loop(void);

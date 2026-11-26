@@ -87,9 +87,9 @@ void main(void)
             (uint32)data_fd2_string_resource_filename_fdother_dat,
             data_fd2_tile_anim_table_base, 3);
     data_fd2_chinese_font_sheet =
-        fd2_load_dat_resource(
+        (uint8 *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat,
-            data_fd2_chinese_font_sheet, 4);
+            (uint32)data_fd2_chinese_font_sheet, 4);
     data_fd2_ui_anim_sprite_sheet_ptr =
         fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat,
@@ -1061,14 +1061,22 @@ vga_dac_color *data_fd2_vga_palette_data_ptr;
 tile_attribute *data_fd2_tile_attribute_flags_buffer_ptr;
 
 /*
- * data_fd2_tile_anim_table_base @ 0x53A6D -- base pointer of the tile animation
- * table (FDOTHER.DAT resource index 3). uint32 address slot; zero-init (BSS).
+ * data_fd2_tile_anim_table_base @ 0x53A6D -- the palette-remap tables
+ * (FDOTHER.DAT resource 3; layout at enum palette_remap_ramp). Zero-init
+ * (BSS), loaded once at startup in main(). Every reader takes table i as
+ *   base + *(int32 *)(base + 6 + i * 4)
+ * and passes it to a blitter as a 256-byte palette-remap table: the battle
+ * tile animation and the spell-cast animations share it.
+ *
+ * Kept as uint32 although it addresses a byte buffer: declared as a pointer,
+ * the six table lookups in spellcin.c no longer compile to the original
+ * instruction order.
  */
 uint32 data_fd2_tile_anim_table_base;
 
 /*
- * data_fd2_chinese_font_sheet @ 0x53A75 -- base pointer of the Chinese glyph
- * sprite sheet (FDOTHER.DAT resource index 4). uint32 address slot; zero-init
+ * data_fd2_chinese_font_sheet @ 0x53A75 -- the Chinese glyph sheet
+ * (FDOTHER.DAT resource 4: 1bpp 16x16 glyphs, 32 bytes each). Zero-init
  * (BSS), written once at startup in main(). Game-mutable (not const).
  *
  * Passed as the font_data argument to fd2_blit_glyph_1bpp_with_outline, which
@@ -1076,7 +1084,7 @@ uint32 data_fd2_tile_anim_table_base;
  * fd2_display_dialog_scene uses it for both the literal-number path and the
  * general text path).
  */
-uint32 data_fd2_chinese_font_sheet;
+uint8 *data_fd2_chinese_font_sheet;
 
 /*
  * data_fd2_current_chapter_text_ptr @ 0x53A79  (.object2, pointer)

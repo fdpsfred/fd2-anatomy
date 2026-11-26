@@ -1112,11 +1112,11 @@ void fd2_play_figani_animation_loop(uint32 caster_idx, uint32 spell_id,
     subframe_in_target = 0;
     target_pose_idx = 0;
     palette_write_countdown = 0;
-    remap_idx = 0x0B;
+    remap_idx = PALETTE_REMAP_RED_RAMP;
     if ((spell_id == 8) || (spell_id == 0x20) || (spell_id == 0x21)) {
-        remap_idx = 0x13;
+        remap_idx = PALETTE_REMAP_WHITE_RAMP;
     } else if (((int32)spell_id > 3) || (spell_id == 0x23)) {
-        remap_idx = 0x0F;
+        remap_idx = PALETTE_REMAP_BLUE_RAMP;
     }
 
     for (pose_iter = 0;

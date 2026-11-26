@@ -149,7 +149,7 @@ uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx,
             sprintf(digit_buf, "%d", data_fd2_dialog_last_action_value_param);
             digit_len = (int)(strlen(digit_buf) & 0xff);
             for (i = 0; i < digit_len; i++) {
-                fd2_blit_glyph_1bpp_with_outline(data_fd2_chinese_font_sheet,
+                fd2_blit_glyph_1bpp_with_outline((uint32)data_fd2_chinese_font_sheet,
                                                  (uint32)((uint8)digit_buf[i] - 0x30),
                                                  render_pos, render_pitch,
                                                  glyph_fill_color, glyph_outline_color,
@@ -302,7 +302,7 @@ uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx,
         }
 
         /* TEXT glyph (default) */
-        fd2_blit_glyph_1bpp_with_outline(data_fd2_chinese_font_sheet,
+        fd2_blit_glyph_1bpp_with_outline((uint32)data_fd2_chinese_font_sheet,
                                          (uint32)opcode, render_pos,
                                          render_pitch, glyph_fill_color, glyph_outline_color,
                                          (uint16)glyph_bg_color);
@@ -1302,7 +1302,7 @@ void *data_fd2_dialog_frame_layer_save_buffer_ptrs[DIALOG_FRAME_LAYER_COUNT];
 /* ----------------------------------------------------------------
  * data_fd2_dialog_area_backup_buffer @ 0x53A71
  *
- * Single heap pointer (void *) for the dialog "save under" snapshot.
+ * Single heap pointer (uint8 *) for the dialog "save under" snapshot.
  * fd2_backup_dialog_area_to_buffer frees any prior buffer, then sets
  * this to malloc(0x1440) (a 0x48 x 0x48 = 5184-byte pixel patch) and
  * fills it row by row from the working framebuffer at the cursor
@@ -1314,7 +1314,7 @@ void *data_fd2_dialog_frame_layer_save_buffer_ptrs[DIALOG_FRAME_LAYER_COUNT];
  * first use is a write (the malloc store after a NULL check), so it
  * relies on zero-initialization at startup; no static initializer.
  * ---------------------------------------------------------------- */
-void *data_fd2_dialog_area_backup_buffer;
+uint8 *data_fd2_dialog_area_backup_buffer;
 
 /* ----------------------------------------------------------------
  * data_fd2_portrait_sprite_buf_ptr @ 0x53A85

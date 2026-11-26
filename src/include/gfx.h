@@ -125,6 +125,19 @@ enum palette_cycle {
     PALETTE_CYCLE_ENTRY_COUNT = 16    /* palette entries written per frame */
 };
 
+/* Palette-remap tables: FDOTHER.DAT resource 3, pointed to by
+ * data_fd2_tile_anim_table_base. A 6-byte header ("LMI1", uint16 table
+ * count 23) is followed at +6 by 4-byte offsets from the start of the
+ * buffer; entry i locates 256-byte remap table i (palette index to palette
+ * index). Tables 0..0x0A brighten toward white; 0x0B..0x0E tint toward red,
+ * 0x0F..0x12 toward blue and 0x13..0x16 toward white. Each group runs from
+ * strongest to weakest. */
+enum palette_remap_ramp {
+    PALETTE_REMAP_RED_RAMP   = 0x0B, /* first (strongest) of the 4 red-tint tables */
+    PALETTE_REMAP_BLUE_RAMP  = 0x0F, /* first (strongest) of the 4 blue-tint tables */
+    PALETTE_REMAP_WHITE_RAMP = 0x13  /* first (strongest) of the 4 white-tint tables */
+};
+
 /* Sprite indices of the cursor sprite sheet, FDOTHER.DAT[1]
  * (data_fd2_cursor_highlight_sprite_sheet_ptr), which main loads once: 24x24
  * RLE sprites, each a 3-pixel line drawn on the sides or in the corners of
@@ -292,7 +305,7 @@ extern uint8 *data_fd2_graphics_work_area_ptr;                         /* 0x53A4
 
 extern uint32 data_fd2_ui_anim_sprite_sheet_ptr;                        /* 0x53A81 */
 
-extern uint32 data_fd2_tile_anim_table_base;                            /* 0x53A6D */
+extern uint32 data_fd2_tile_anim_table_base;                            /* 0x53A6D  palette-remap tables (enum palette_remap_ramp) */
 
 extern const char data_fd2_string_ui_render_decimal_format_template[6]; /* 0x51EBF  "%0.5d" */
 
