@@ -37,29 +37,28 @@ const double data_fd2_animation_summon_radial_y_amplitude_scale = 1.2;
 const double data_fd2_animation_summon_radial_y_offset_30 = 30.0;
 
 /* ----------------------------------------------------------------
- * data_fd2_animation_spell_palette_flash_table @ 0x51AAD  (108 bytes, uint8[108])
+ * data_fd2_animation_spell_palette_flash_table @ 0x51AAD  (108 bytes, spell_palette_flash_table)
  *
- * Per-spell VGA DAC index-0 flash colour table. Layout is 36 entries x 3
- * components stored as three contiguous 36-byte planes:
- *   R plane @ +0x00 (offset  0..35)
- *   G plane @ +0x24 (offset 36..71)
- *   B plane @ +0x48 (offset 72..107)
- * Indexed by spell_id (0x00..0x23 == 0..35).
+ * Per-spell VGA DAC index-0 flash colour table: three 36-byte planes, one
+ * per colour component, each indexed by spell_id (0x00..0x23 == 0..35):
+ *   r @ +0x00 (offset  0..35)
+ *   g @ +0x24 (offset 36..71)
+ *   b @ +0x48 (offset 72..107)
  *
- * Both readers prove uint8 element / flat 3-plane layout via the same access
- * pattern (no struct field, no stride>1):
+ * The three planes are the r/g/b fields of spell_palette_flash_table; both
+ * readers index every plane with the same spell_id:
  *   fd2_play_spell_palette_flash_with_sfx @ 0x1D700
- *     outp(0x3C9, table[pattern_id]);          // R
- *     outp(0x3C9, table[pattern_id + 0x24]);   // G
- *     outp(0x3C9, table[pattern_id + 0x48]);   // B
+ *     outp(0x3C9, table.r[spell_id]);   // 0x1D700 [EBX+0x51AAD]
+ *     outp(0x3C9, table.g[spell_id]);   // 0x1D715 [EBX+0x51AD1]
+ *     outp(0x3C9, table.b[spell_id]);   // 0x1D72A [EBX+0x51AF5]
  *   fd2_play_figani_animation_loop @ 0x2B855
- *     outp(0x3C9, table[spell_id]);            // R  (same +0/+0x24/+0x48 trio)
+ *     outp(0x3C9, table.r[spell_id]);   // then .g / .b (0x2B855, 0x2B86A, 0x2B87F)
  * Each byte is fed to the 8-bit VGA palette DAC data port (0x3C9); values are
  * 6-bit (max 0x3F), confirming an unsigned byte per component.
  *
  * Read-only (both xrefs are DATA reads; no writers); compiler rodata table.
  */
-const uint8 data_fd2_animation_spell_palette_flash_table[108] = {
+const spell_palette_flash_table data_fd2_animation_spell_palette_flash_table = {
     /* R plane (spell 0x00..0x23) */
     0x3f,0x3f,0x3f,0x3f,0x2b,0x2b,0x2b,0x2b,0x3f,0x23,0x2e,0x2e,
     0x2e,0x3f,0x3f,0x3f,0x3f,0x32,0x32,0x32,0x3f,0x3f,0x23,0x1e,

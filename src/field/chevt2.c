@@ -799,7 +799,7 @@ void fd2_chapter_event_handler_40__ch27_mech_defeat_seq(uint32 event_arg)
         fd2_cinematic_chapter_portrait_dump_with_white_flash(9, 0x2C, 3);
         fd2_cinematic_chapter_portrait_dump_with_white_flash(0, 9, 4);
         fd2_cinematic_chapter_portrait_dump_with_white_flash(0x11, 9, 5);
-        data_fd2_battle_anim_phase = 1;
+        data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
     } else if (stage == 2) {
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 2, SCREEN_BASE, SCREEN_PITCH,
                                  0xCD, 0x4C, 0x4A, 0x13, 1);
@@ -1101,7 +1101,7 @@ void fd2_chapter_event_handler_48__ch29_portrait_cutscene(uint32 event_arg)
 
     fd2_cinematic_chapter_portrait_dump_with_white_flash(4, 0x23, 2);
     fd2_cinematic_chapter_portrait_dump_with_white_flash(0xE, 0x23, 3);
-    data_fd2_battle_anim_phase = 1;
+    data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
 }
 
 /* ----------------------------------------------------------------
@@ -1529,7 +1529,7 @@ void fd2_chapter_event_handler_52__ch30_major_cinematic(uint32 event_arg)
         (uint32)data_fd2_current_chapter_text_ptr,
         (uint32)(*(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10) + 2),
         SCREEN_BASE, SCREEN_PITCH, 0xCD, 0x4C, 0x4A, 0x13, 1);
-    data_fd2_battle_anim_phase = 0;
+    data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     fd2_pan_cursor_and_window(0x10, 0xE);
     fd2_cinematic_warp_char_to_tile(
         0x18 - *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10),

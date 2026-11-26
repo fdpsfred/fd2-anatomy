@@ -177,6 +177,10 @@ enum /fd2/anim/figani_sheet_slot | size=0x1
     FIGANI_SHEET_ATTACK = 0x1
     FIGANI_SHEET_CAST = 0x2
     FIGANI_SHEET_IDLE = 0x0
+struct /fd2/anim/spell_palette_flash_table | size=0x6c | align=0x1 | packing=disabled
+    +0x000 | 0x24   | /uchar[36] | r
+    +0x024 | 0x24   | /uchar[36] | g
+    +0x048 | 0x24   | /uchar[36] | b
 enum /fd2/audio/bgm_track | size=0x4
     BGM_TRACK_BATTLE_PREP = 0xd
     BGM_TRACK_CHAPTER_INTRO = 0xa
@@ -205,6 +209,14 @@ enum /fd2/audio/common_sfx | size=0x1
     COMMON_SFX_TREASURE = 0xc
 enum /fd2/audio/sfx_index | size=0x1
     SFX_STOP = 0xffffffffffffffff
+enum /fd2/battle/cursor_overlay_mode | size=0x4
+    CURSOR_OVERLAY_AREA_0 = 0x2
+    CURSOR_OVERLAY_AREA_1 = 0x3
+    CURSOR_OVERLAY_AREA_2 = 0x4
+    CURSOR_OVERLAY_AREA_3 = 0x5
+    CURSOR_OVERLAY_CLEAR_MARK = 0x6
+    CURSOR_OVERLAY_CURSOR_ONLY = 0x1
+    CURSOR_OVERLAY_NONE = 0x0
 enum /fd2/battle/target_candidate_buffer | size=0x1
     TARGET_CANDIDATE_BUFFER_SIZE = 0x64
 enum /fd2/common/ai_class | size=0x1
@@ -484,6 +496,8 @@ enum /fd2/dialog/portrait_blink_timing | size=0x1
     PORTRAIT_BLINK_PHASE_COUNT = 0x4
 enum /fd2/field/ch16_mitti_recruit_rule | size=0x2
     CH16_MITTI_RECRUIT_MIN_HP_MAX = 0x140
+enum /fd2/field/chapter_event_handler_idx | size=0x1
+    CHAPTER_EVENT_HANDLER_NONE = 0xff
 enum /fd2/gfx/battle_view_geometry | size=0x4
     BATTLE_VIEW_HEIGHT = 0xc0
     BATTLE_VIEW_PITCH = 0x138
@@ -548,6 +562,11 @@ enum /fd2/gfx/screen_memory | size=0x4
 struct /fd2/gfx/sprite_scaler_loop_state | size=0x6 | align=0x1 | packing=disabled
     +0x000 | 0x4    | /uint | dst_stride
     +0x004 | 0x2    | /ushort | rows_remaining
+enum /fd2/gfx/terrain_hud_panel_x | size=0x4
+    TERRAIN_HUD_PANEL_X_LEFT = 0x1
+    TERRAIN_HUD_PANEL_X_RIGHT = 0xf2
+enum /fd2/gfx/tile_anim_frame | size=0x1
+    TILE_ANIM_FRAME_NOT_FORCED = 0xffffffffffffffff
 enum /fd2/gfx/vga_dac | size=0x2
     VGA_DAC_COMPONENT_MAX = 0x3f
     VGA_DAC_ENTRY_COUNT = 0x100

@@ -335,7 +335,7 @@ void fd2_calculate_combat_hit_outcome(uint32 attacker_idx,
             (uint32)tile_attr_buf);
         tile_id = tile_attr_buf[5];
         atk_ap = atk_ap +
-            (int)(data_fd2_battle_tile_attr_mv_modifier_table[tile_id]
+            (int)(data_fd2_battle_tile_attr_ap_modifier_table[tile_id]
                   * atk_ap) / 100;
     }
     if (fd2_check_char_status_immunity(defender_idx) == 0) {
@@ -344,7 +344,7 @@ void fd2_calculate_combat_hit_outcome(uint32 attacker_idx,
             (uint32)tile_attr_buf);
         tile_id = tile_attr_buf[5];
         def_dp = def_dp +
-            (int)(data_fd2_battle_tile_attr_def_modifier_table[tile_id]
+            (int)(data_fd2_battle_tile_attr_dp_modifier_table[tile_id]
                   * def_dp) / 100;
     }
 
@@ -893,7 +893,7 @@ int fd2_execute_attack_damage_calculation(int attacker_idx, int defender_idx)
             (uint32)pAttacker[0], (uint32)pAttacker[1], (uint32)tile_attr_buf);
         tile_id = tile_attr_buf[5];
         attacker_AP = attacker_AP +
-            (int)(data_fd2_battle_tile_attr_mv_modifier_table[tile_id]
+            (int)(data_fd2_battle_tile_attr_ap_modifier_table[tile_id]
                   * attacker_AP) / 100;
     }
     immunity = fd2_check_char_status_immunity(defender_idx);
@@ -902,7 +902,7 @@ int fd2_execute_attack_damage_calculation(int attacker_idx, int defender_idx)
             (uint32)pDefender[0], (uint32)pDefender[1], (uint32)tile_attr_buf);
         tile_id = tile_attr_buf[5];
         defender_DP = defender_DP +
-            (int)(data_fd2_battle_tile_attr_def_modifier_table[tile_id]
+            (int)(data_fd2_battle_tile_attr_dp_modifier_table[tile_id]
                   * defender_DP) / 100;
     }
 

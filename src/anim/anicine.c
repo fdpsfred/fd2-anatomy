@@ -1178,13 +1178,11 @@ void fd2_play_figani_animation_loop(uint32 caster_idx, uint32 spell_id,
             if (palette_write_countdown != 0) {
                 outp(0x3C8, 0);
                 outp(0x3C9,
-                     data_fd2_animation_spell_palette_flash_table[spell_id]);
+                     data_fd2_animation_spell_palette_flash_table.r[spell_id]);
                 outp(0x3C9,
-                     data_fd2_animation_spell_palette_flash_table[spell_id
-                                                                  + 0x24]);
+                     data_fd2_animation_spell_palette_flash_table.g[spell_id]);
                 outp(0x3C9,
-                     data_fd2_animation_spell_palette_flash_table[spell_id
-                                                                  + 0x48]);
+                     data_fd2_animation_spell_palette_flash_table.b[spell_id]);
                 fd2_delay_ms(0x1E);
                 outp(0x3C8, 0);
                 outp(0x3C9, 0);

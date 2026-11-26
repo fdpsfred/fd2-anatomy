@@ -156,6 +156,20 @@ enum cursor_sprite {
     CURSOR_SPRITE_CORNER_BOTTOM_RIGHT = 0x12 /* mark in the bottom-right corner only */
 };
 
+/* Values of data_fd2_ui_terrain_hud_panel_offset: the x offset in pixels of
+ * the terrain-info panel inside the battle view, chosen by
+ * fd2_render_terrain_info_hud_panel so the panel does not cover the cursor. */
+enum terrain_hud_panel_x {
+    TERRAIN_HUD_PANEL_X_LEFT  = 1,
+    TERRAIN_HUD_PANEL_X_RIGHT = 0xF2
+};
+
+/* data_fd2_graphics_forced_tile_anim_frame while no frame is forced: the
+ * tile-animation frame counter then advances with the BIOS tick. */
+enum tile_anim_frame {
+    TILE_ANIM_FRAME_NOT_FORCED = -1
+};
+
 #pragma pack(1)
 
 /* glyph_blit_state @ 0x627A3 -- memory operands of the hand-written blitters.
@@ -203,7 +217,7 @@ extern uint32 data_fd2_battle_tile_map_anim_frame_counter;              /* 0x53C
 
 extern uint32 data_fd2_battle_scene_tile_gfx_ptr;                                    /* 0x53A5D */
 
-extern uint32 data_fd2_ui_terrain_hud_panel_offset;               /* 0x51A0C */
+extern uint32 data_fd2_ui_terrain_hud_panel_offset; /* enum terrain_hud_panel_x */ /* 0x51A0C */
 
 extern uint32 data_fd2_graphics_forced_tile_anim_frame;                 /* 0x51A93 */
 extern const uint8 data_fd2_graphics_tile_anim_palette_phase_lookup[20]; /* 0x51A97 */

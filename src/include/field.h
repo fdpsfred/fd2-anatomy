@@ -10,6 +10,12 @@ enum ch16_mitti_recruit_rule {
     CH16_MITTI_RECRUIT_MIN_HP_MAX = 0x140 /* 320: runtime_char.hp_max of the first unit of the runtime char array must be at least this */
 };
 
+/* data_fd2_chapter_pending_event_handler_idx while no tile event is pending;
+ * otherwise it holds an index into data_fd2_chapter_event_handler_table. */
+enum chapter_event_handler_idx {
+    CHAPTER_EVENT_HANDLER_NONE = 0xFF
+};
+
 /* ---- globals ---- */
 extern uint32 data_fd2_chapter_current_chapter_id;                      /* 0x53C03 */
 extern uint32 data_fd2_chapter_event_or_battle_end_code;                /* 0x53ECC */
@@ -140,7 +146,8 @@ extern uint32 data_fd2_field_map_tile_event_consumed_flags_ptr;         /* 0x53A
 extern void (*const data_fd2_chapter_init_handler_table[30])(void);     /* 0x51D71 */
 extern void (*const data_fd2_chapter_end_handler_table[30])(void);      /* 0x51DE9 */
 extern void (*const data_fd2_chapter_post_action_handler_table[30])(uint32);  /* 0x51B19 */
-extern void (*data_fd2_battle_ai_post_action_consequence_table[90])(uint32); /* 0x51B91 */
+extern void (*data_fd2_chapter_event_handler_table[90])(uint32); /* 0x51B91 */
+extern uint32 data_fd2_chapter_pending_event_handler_idx;        /* 0x51A8F */
 
 /* ---- src/field/chend1.c ---- */
 void fd2_chapter_01_end(void);

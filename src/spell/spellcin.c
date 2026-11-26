@@ -101,10 +101,10 @@ void fd2_cast_earthquake_spell_with_screen_shake(
     for (i = 0; i < 3; i++) {
         data_fd2_graphics_work_area_ptr = (uint8 *)buf0;
         fd2_blit_scaled_tile_map_view(
-            data_fd2_battle_view_window_max_x * 0x600 +
+            data_fd2_battle_view_window_width_tiles * 0x600 +
                 data_fd2_battle_view_window_origin_x * 0xc00 +
                 (uint32)shake_params[i],
-            data_fd2_battle_view_window_max_y * 0x600 +
+            data_fd2_battle_view_window_height_tiles * 0x600 +
                 data_fd2_battle_view_window_origin_y * 0xc00 +
                 (uint32)shake_params[i + 3],
             (uint32)shake_params[i + 6], (uint32)tile_table);

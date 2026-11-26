@@ -15,13 +15,27 @@ enum target_candidate_buffer {
     TARGET_CANDIDATE_BUFFER_SIZE = 100  /* bytes, one candidate index each */
 };
 
+/* What the battle scene draws on the cursor tile, kept in
+ * data_fd2_battle_cursor_overlay_mode and drawn by
+ * fd2_paint_cursor_overlay_pattern. Item and spell targeting store
+ * CURSOR_OVERLAY_AREA_0 + the effect's area value without a range check, so
+ * values above 6 occur (area 5, 7, 9 give 7, 9, 11): they draw nothing. */
+enum cursor_overlay_mode {
+    CURSOR_OVERLAY_NONE        = 0, /* nothing; cursor steps skip the immediate redraw and pans do not wait a tick per tile */
+    CURSOR_OVERLAY_CURSOR_ONLY = 1, /* cursor sprite 0 on the cursor tile */
+    CURSOR_OVERLAY_AREA_0      = 2, /* effect area 0: sprite 1 on the cursor tile; also the base added to an area value */
+    CURSOR_OVERLAY_AREA_1      = 3, /* effect area 1: diamond of radius 1 (5 tiles) */
+    CURSOR_OVERLAY_AREA_2      = 4, /* effect area 2: diamond of radius 2 (13 tiles) */
+    CURSOR_OVERLAY_AREA_3      = 5, /* effect area 3: diamond of radius 3 (21 tiles drawn; the 4 on-axis tiles at distance 1 get no sprite) */
+    CURSOR_OVERLAY_CLEAR_MARK  = 6  /* no sprite; clears the residual-step mark (+3 byte) of the cursor's tile-map cell, and pans do not wait */
+};
+
 /* ---- globals ---- */
 extern uint8  data_fd2_chapter_init_done_flag;                  /* 0x53A44 */
 extern runtime_char *data_fd2_battle_runtime_char_array_ptr;            /* 0x53A45 */
 extern uint32 data_fd2_battle_party_member_count;                       /* 0x53BEB */
 
-extern uint32 data_fd2_battle_anim_phase;                               /* 0x51A83 */
-extern uint32 data_fd2_battle_ai_post_action_consequence_idx;           /* 0x51A8F */
+extern uint32 data_fd2_battle_cursor_overlay_mode; /* enum cursor_overlay_mode */ /* 0x51A83 */
 extern uint8  data_fd2_battle_last_hit_or_miss_flag;                    /* 0x53C6B */
 extern uint32 data_fd2_battle_pending_xp_credit;                       /* 0x53EC8 */
 
@@ -51,8 +65,8 @@ extern uint32 data_fd2_battle_turn_counter;                             /* 0x53B
 extern const uint8  data_fd2_audio_per_chapter_player_turn_bgm_track[30];     /* 0x51E63 */
 extern const uint8  data_fd2_audio_per_chapter_enemy_turn_bgm_track[30];      /* 0x51E81 */
 
-extern const int32  data_fd2_battle_tile_attr_mv_modifier_table[6];           /* 0x51A12 */
-extern const int32  data_fd2_battle_tile_attr_def_modifier_table[6];          /* 0x51A2A */
+extern const int32  data_fd2_battle_tile_attr_ap_modifier_table[6];           /* 0x51A12 */
+extern const int32  data_fd2_battle_tile_attr_dp_modifier_table[6];           /* 0x51A2A */
 
 extern uint16 data_fd2_shared_rng_seed;                                 /* 0x627B8 (.object3) */
 

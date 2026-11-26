@@ -569,7 +569,7 @@ int fd2_wait_for_action_target_input(int mode, uint32 n_options,
         n_options = 0;
     }
 
-    anim_phase_ref = data_fd2_battle_anim_phase;
+    anim_phase_ref = data_fd2_battle_cursor_overlay_mode;
     if ((int)anim_phase_ref > 1) {
         anim_phase_ref = anim_phase_ref - 1;
     }

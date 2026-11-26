@@ -164,7 +164,7 @@ void fd2_handle_tile_event_interaction(uint32 char_idx)
         /* EVENT: chapter-scripted post-action dispatch */
         fd2_delay_ms(200);
         fd2_close_status_screen_with_slide_out();
-        data_fd2_battle_ai_post_action_consequence_table[event_value](char_idx);
+        data_fd2_chapter_event_handler_table[event_value](char_idx);
         return;
     }
 
@@ -484,9 +484,9 @@ void fd2_open_tactical_overview_zoom(void)
     }
 
     src_cx_fp_base = data_fd2_battle_view_window_origin_x * 0xc00 +
-                     data_fd2_battle_view_window_max_x * 0x600;
+                     data_fd2_battle_view_window_width_tiles * 0x600;
     src_cy_fp_base = data_fd2_battle_view_window_origin_y * 0xc00 +
-                     data_fd2_battle_view_window_max_y * 0x600;
+                     data_fd2_battle_view_window_height_tiles * 0x600;
     src_cx_fp_max = (int)(data_fd2_battle_map_width_tiles * 0x600);
     src_cy_fp = (int)(data_fd2_battle_map_height_tiles * 0x600);
 

@@ -97,7 +97,7 @@ int fd2_field_command_menu_loop(void)
             fd2_close_status_screen_with_slide_out();
             cursor_world_x = data_fd2_battle_cursor_world_x;
             cursor_world_y = data_fd2_battle_cursor_world_y;
-            data_fd2_battle_anim_phase = 0;
+            data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
             data_fd2_ui_play_active_flag = 0;
             for (char_idx = 0;
                  (int)char_idx < (int)data_fd2_battle_party_member_count;
@@ -106,13 +106,13 @@ int fd2_field_command_menu_loop(void)
                 if (((pchar->flags & (CHARFLAG_DEAD | CHARFLAG_CANNOT_ACT | CHARFLAG_ACTED)) == 0)
                     && (pchar->team == TEAM_PLAYER)) {
                     fd2_pan_cursor_to_tile_animated(pchar->pos_x, pchar->pos_y);
-                    data_fd2_battle_ai_post_action_consequence_idx = 0xff;
+                    data_fd2_chapter_pending_event_handler_idx = CHAPTER_EVENT_HANDLER_NONE;
                     fd2_ai_walk_to_target_tile(cursor_world_x, cursor_world_y,
                         char_idx, 1);
-                    if (data_fd2_battle_ai_post_action_consequence_idx
-                            != 0xff) {
-                        data_fd2_battle_ai_post_action_consequence_table
-                            [data_fd2_battle_ai_post_action_consequence_idx](
+                    if (data_fd2_chapter_pending_event_handler_idx
+                            != CHAPTER_EVENT_HANDLER_NONE) {
+                        data_fd2_chapter_event_handler_table
+                            [data_fd2_chapter_pending_event_handler_idx](
                             char_idx);
                     }
                     fd2_clear_all_chars_facing();
@@ -121,7 +121,7 @@ int fd2_field_command_menu_loop(void)
             }
             fd2_composite_battle_frame(0);
             fd2_run_full_turn_cycle();
-            data_fd2_battle_anim_phase = 1;
+            data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
             data_fd2_ui_play_active_flag = 1;
             return 1;
         }
@@ -247,11 +247,11 @@ int fd2_game_main_loop(void)
             data_fd2_chapter_post_action_handler_table
                 [data_fd2_chapter_current_chapter_id](sel);
             fd2_check_all_player_acted_or_incapacitated();
-            if (data_fd2_battle_ai_post_action_consequence_idx != 0xff) {
-                data_fd2_battle_ai_post_action_consequence_table
-                    [data_fd2_battle_ai_post_action_consequence_idx](sel);
+            if (data_fd2_chapter_pending_event_handler_idx != CHAPTER_EVENT_HANDLER_NONE) {
+                data_fd2_chapter_event_handler_table
+                    [data_fd2_chapter_pending_event_handler_idx](sel);
             }
-            data_fd2_battle_ai_post_action_consequence_idx = 0xff;
+            data_fd2_chapter_pending_event_handler_idx = CHAPTER_EVENT_HANDLER_NONE;
             fd2_clear_keyboard_buffer();
         }
         return 0;
@@ -350,7 +350,7 @@ int fd2_player_action_menu_loop(uint32 char_idx)
     menu_state[3] = data_fd2_ui_player_action_menu_state_template[3];
 
     data_fd2_battle_player_action_result_code = 0;
-    data_fd2_battle_ai_post_action_consequence_idx = 0xff;
+    data_fd2_chapter_pending_event_handler_idx = CHAPTER_EVENT_HANDLER_NONE;
 
     pchar = data_fd2_battle_runtime_char_array_ptr + char_idx;
     range_remaining = pchar->move_range;
@@ -390,9 +390,9 @@ int fd2_player_action_menu_loop(uint32 char_idx)
         data_fd2_battle_cursor_world_x, data_fd2_battle_cursor_world_y, 0,
         data_fd2_battle_tile_map_ptr, data_fd2_tile_attribute_flags_buffer_ptr);
     fd2_battle_reset_tile_transient_state(data_fd2_battle_tile_map_ptr);
-    data_fd2_battle_anim_phase = 0;
+    data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     fd2_pan_cursor_to_tile_animated(saved_x, saved_y);
-    data_fd2_battle_anim_phase = 1;
+    data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
 
     if ((path_step_count == 0) || (path_step_count == 0xff)) {
         if (path_step_count != 0) {
@@ -628,20 +628,19 @@ int fd2_player_inline_action_menu_dispatch(int char_idx,
 uint8  data_fd2_ui_click_debounce_skip_count = 3;
 
 /*
- * data_fd2_battle_ai_post_action_consequence_idx @ 0x51A8F (.object2), 4 bytes.
- * Pending post-action consequence selector: an index into the 90-entry
- * data_fd2_battle_ai_post_action_consequence_table (whose slots are the
- * fd2_chapter_event_handler_NN__* chapter-event handlers). Set to 0xFF ("none")
- * before each actor finishes its action; fd2_check_tile_event_post_action stores
- * the event record's consequence byte here when the actor lands on a matching
- * event tile. After the action, callers (fd2_game_main_loop,
- * fd2_field_command_menu_loop, the battle AI turn phases, etc.) test it: if
- * != 0xFF they tail-call the indexed handler with the active char_idx, then
- * reset it to 0xFF.
- * Accessed as a full dword (MOV dword ptr [0x51A8F],EDX); the stored value
- * itself is an 8-bit id (MOVZX from a byte). Initial value 0xFF.
+ * data_fd2_chapter_pending_event_handler_idx @ 0x51A8F (.object2), 4 bytes.
+ * Index into data_fd2_chapter_event_handler_table of the tile event the
+ * acting unit has just triggered, or CHAPTER_EVENT_HANDLER_NONE. The action
+ * loops of the player, the NPC and the enemy phases set it to
+ * CHAPTER_EVENT_HANDLER_NONE before a unit acts;
+ * fd2_check_tile_event_post_action stores the handler index of the event
+ * record of the tile the unit stands on when that record names this unit.
+ * After the action the loops call the indexed handler with the unit's index
+ * when the value is not CHAPTER_EVENT_HANDLER_NONE.
+ * Accessed as a full dword; the stored value is an 8-bit index. Initial
+ * value 0xFF.
  */
-uint32 data_fd2_battle_ai_post_action_consequence_idx = 0xFF;
+uint32 data_fd2_chapter_pending_event_handler_idx = CHAPTER_EVENT_HANDLER_NONE;
 
 /*
  * data_fd2_battle_current_active_char_idx @ 0x53AE9 (.object2), 4 bytes.

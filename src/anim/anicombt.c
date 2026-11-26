@@ -64,10 +64,10 @@ void fd2_animate_status_effect_overlay_flicker(uint32 caster_idx, uint32 status_
 
         if (((int)pos_x < (int)(data_fd2_battle_view_window_origin_x - 1)) ||
             ((int)pos_x > (int)(data_fd2_battle_view_window_origin_x +
-                                data_fd2_battle_view_window_max_x)) ||
+                                data_fd2_battle_view_window_width_tiles)) ||
             ((int)pos_y < (int)(data_fd2_battle_view_window_origin_y - 1)) ||
             ((int)pos_y > (int)(data_fd2_battle_view_window_origin_y +
-                                data_fd2_battle_view_window_max_y + 1))) {
+                                data_fd2_battle_view_window_height_tiles + 1))) {
             continue;
         }
 
@@ -186,10 +186,10 @@ void fd2_animate_spell_impact_per_target(uint32 caster_idx, uint32 spell_id,
 
             if (((int)pos_x >= (int)(data_fd2_battle_view_window_origin_x - 1)) &&
                 ((int)pos_x <= (int)(data_fd2_battle_view_window_origin_x +
-                                     data_fd2_battle_view_window_max_x)) &&
+                                     data_fd2_battle_view_window_width_tiles)) &&
                 ((int)pos_y >= (int)(data_fd2_battle_view_window_origin_y - 1)) &&
                 ((int)pos_y <= (int)(data_fd2_battle_view_window_origin_y +
-                                     data_fd2_battle_view_window_max_y + 1))) {
+                                     data_fd2_battle_view_window_height_tiles + 1))) {
                 fd2_blit_sprite_with_decoded_pixels(
                     (uint32)data_fd2_graphics_work_area_ptr +
                         (pos_y - data_fd2_battle_view_window_origin_y) * 0x2ac0 +
@@ -359,10 +359,10 @@ void fd2_animate_spell_overlay_blink(uint32 caster_idx, uint32 spell_id,
 
             if (((int)pos_x >= (int)(data_fd2_battle_view_window_origin_x - 1)) &&
                 ((int)pos_x <= (int)(data_fd2_battle_view_window_origin_x +
-                                     data_fd2_battle_view_window_max_x)) &&
+                                     data_fd2_battle_view_window_width_tiles)) &&
                 ((int)pos_y >= (int)(data_fd2_battle_view_window_origin_y - 1)) &&
                 ((int)pos_y <= (int)(data_fd2_battle_view_window_origin_y +
-                                     data_fd2_battle_view_window_max_y + 1))) {
+                                     data_fd2_battle_view_window_height_tiles + 1))) {
                 frame_off = (uint32)rt_char->sprite_slot * 0xc;
                 if (data_fd2_graphics_chapter_ambient_palette_anim_idx == 3) {
                     frame_idx = frame_off + 2;
@@ -456,10 +456,10 @@ void fd2_play_death_animation_and_mark_dead(void)
         if (((rt_char->flags & CHARFLAG_DEAD) == 0) && (rt_char->hp_current == 0) &&
             ((int)(data_fd2_battle_view_window_origin_x - 1) <= (int)pos_x) &&
             ((int)pos_x <= (int)(data_fd2_battle_view_window_origin_x +
-                                 data_fd2_battle_view_window_max_x)) &&
+                                 data_fd2_battle_view_window_width_tiles)) &&
             ((int)(data_fd2_battle_view_window_origin_y - 1) <= (int)pos_y) &&
             ((int)pos_y <= (int)(data_fd2_battle_view_window_origin_y +
-                                 data_fd2_battle_view_window_max_y + 1))) {
+                                 data_fd2_battle_view_window_height_tiles + 1))) {
             dying_screen_pos[n_dying] =
                 (uint32)data_fd2_graphics_work_area_ptr +
                 ((pos_y - 1) - data_fd2_battle_view_window_origin_y) * 0x2ac0 +
@@ -725,10 +725,10 @@ void fd2_show_damage_number(uint32 amount, uint32 marker_char, uint32 target_idx
     /* viewport cull (see header: asymmetric x<= / y< lower-edge tests) */
     if ((target_x <= (int)data_fd2_battle_view_window_origin_x - 1) ||
         (target_x >= (int)(data_fd2_battle_view_window_origin_x +
-                           data_fd2_battle_view_window_max_x)) ||
+                           data_fd2_battle_view_window_width_tiles)) ||
         (target_y < (int)data_fd2_battle_view_window_origin_y - 1) ||
         (target_y > (int)(data_fd2_battle_view_window_origin_y +
-                          data_fd2_battle_view_window_max_y))) {
+                          data_fd2_battle_view_window_height_tiles))) {
         return;
     }
 
@@ -807,10 +807,10 @@ void fd2_show_miss_indicator(uint32 target_idx)
     /* viewport cull (see header: asymmetric x<= / y< lower-edge tests) */
     if ((target_x <= (int)data_fd2_battle_view_window_origin_x - 1) ||
         (target_x >= (int)(data_fd2_battle_view_window_origin_x +
-                           data_fd2_battle_view_window_max_x)) ||
+                           data_fd2_battle_view_window_width_tiles)) ||
         (target_y < (int)data_fd2_battle_view_window_origin_y - 1) ||
         (target_y > (int)(data_fd2_battle_view_window_origin_y +
-                          data_fd2_battle_view_window_max_y))) {
+                          data_fd2_battle_view_window_height_tiles))) {
         return;
     }
 

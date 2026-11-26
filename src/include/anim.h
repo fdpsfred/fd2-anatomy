@@ -96,6 +96,24 @@ ASSERT_SIZE(combat_bubble_pos, 8);
 
 #pragma pack()
 
+#pragma pack(1)
+
+/* data_fd2_animation_spell_palette_flash_table @ 0x51AAD -- the colour the
+ * VGA DAC entry 0 is flashed to while a spell is cast, one entry per spell id
+ * (36 spells), stored as three planes. */
+typedef struct {
+    uint8 r[36];  /* +0x00  red component, by spell id */
+    uint8 g[36];  /* +0x24  green component, by spell id */
+    uint8 b[36];  /* +0x48  blue component, by spell id */
+} spell_palette_flash_table;
+
+ASSERT_OFFSET(spell_palette_flash_table, r, 0x00);
+ASSERT_OFFSET(spell_palette_flash_table, g, 0x24);
+ASSERT_OFFSET(spell_palette_flash_table, b, 0x48);
+ASSERT_SIZE(spell_palette_flash_table, 108);
+
+#pragma pack()
+
 /* ---- globals ---- */
 /* Per-chapter combat-cinematic terrain override byte for immune (flying/
  * lifted) classes; indexed by chapter id. (.object2 const, byte[30]) */
@@ -148,7 +166,7 @@ extern uint32 data_fd2_audio_figani_sfx_bank_defender_buf_ptr;          /* 0x541
 
 extern const uint8  data_fd2_audio_footstep_sfx_per_job_cadence_class_table[29]; /* 0x52618  29B */
 extern const uint8 data_fd2_animation_status_overlay_flicker_color_template[30]; /* 0x51F15  per spell id; only passed to an argument its callee never reads */
-extern const uint8 data_fd2_animation_spell_palette_flash_table[108];   /* 0x51AAD  36*3 RGB planes R/G/B */
+extern const spell_palette_flash_table data_fd2_animation_spell_palette_flash_table; /* 0x51AAD */
 extern const uint8 data_fd2_animation_spell_sprite_offset_table[33];    /* 0x51F33  per spell id: sprite index of frame 0 of the impact animation */
 extern const uint8 data_fd2_animation_spell_frame_count_table[33];      /* 0x51F54  per spell id: frame count of the impact animation */
 extern const uint8 data_fd2_animation_spell_sfx_id_table[33];        /* 0x51F75  per spell id: sample index in the spell sfx bank played on frame 0, 0 = none */

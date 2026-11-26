@@ -34,7 +34,7 @@ void fd2_cursor_move_up(void)
                 data_fd2_battle_cursor_world_y - 1;
             data_fd2_battle_cursor_screen_y =
                 data_fd2_battle_cursor_screen_y - 1;
-            if (data_fd2_battle_anim_phase == 0) {
+            if (data_fd2_battle_cursor_overlay_mode == CURSOR_OVERLAY_NONE) {
                 return;
             }
         }
@@ -67,7 +67,7 @@ void fd2_cursor_move_down(void)
                 data_fd2_battle_cursor_world_y + 1;
             data_fd2_battle_cursor_screen_y =
                 data_fd2_battle_cursor_screen_y + 1;
-            if (data_fd2_battle_anim_phase == 0) {
+            if (data_fd2_battle_cursor_overlay_mode == CURSOR_OVERLAY_NONE) {
                 return;
             }
         }
@@ -107,7 +107,7 @@ void fd2_cursor_move_right(void)
                 data_fd2_battle_cursor_world_x + 1;
             data_fd2_battle_cursor_screen_x =
                 data_fd2_battle_cursor_screen_x + 1;
-            if (data_fd2_battle_anim_phase == 0) {
+            if (data_fd2_battle_cursor_overlay_mode == CURSOR_OVERLAY_NONE) {
                 return;
             }
         }
@@ -149,7 +149,7 @@ void fd2_cursor_move_left(void)
                 data_fd2_battle_cursor_world_x - 1;
             data_fd2_battle_cursor_screen_x =
                 data_fd2_battle_cursor_screen_x - 1;
-            if (data_fd2_battle_anim_phase == 0) {
+            if (data_fd2_battle_cursor_overlay_mode == CURSOR_OVERLAY_NONE) {
                 return;
             }
         }
@@ -172,8 +172,8 @@ void fd2_pan_cursor_to_tile_animated(int target_x, int target_y)
         else {
             fd2_cursor_move_right();
         }
-        if ((data_fd2_battle_anim_phase != 0)
-            && (data_fd2_battle_anim_phase != 6)) {
+        if ((data_fd2_battle_cursor_overlay_mode != CURSOR_OVERLAY_NONE)
+            && (data_fd2_battle_cursor_overlay_mode != CURSOR_OVERLAY_CLEAR_MARK)) {
             fd2_wait_n_bios_ticks(1);
         }
         fd2_clear_keyboard_buffer();
@@ -185,8 +185,8 @@ void fd2_pan_cursor_to_tile_animated(int target_x, int target_y)
         else {
             fd2_cursor_move_down();
         }
-        if ((data_fd2_battle_anim_phase != 0)
-            && (data_fd2_battle_anim_phase != 6)) {
+        if ((data_fd2_battle_cursor_overlay_mode != CURSOR_OVERLAY_NONE)
+            && (data_fd2_battle_cursor_overlay_mode != CURSOR_OVERLAY_CLEAR_MARK)) {
             fd2_wait_n_bios_ticks(1);
         }
         fd2_clear_keyboard_buffer();
@@ -221,7 +221,7 @@ void fd2_pan_cursor_to_char(uint32 char_idx)
  * ---------------------------------------------------------------- */
 void fd2_pan_cursor_and_window(uint32 target_ox, uint32 target_oy)
 {
-    data_fd2_battle_anim_phase = 0;
+    data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     while (target_ox != data_fd2_battle_view_window_origin_x) {
         if ((int)target_ox
             < (int)data_fd2_battle_view_window_origin_x) {

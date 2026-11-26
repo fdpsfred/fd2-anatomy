@@ -214,7 +214,7 @@ void fd2_setup_chars_and_camera_for_intro(uint32 pX_byte_array,
         pChar->facing = (uint8)extra_facing;
     }
 
-    data_fd2_battle_anim_phase = 0;
+    data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     data_fd2_battle_view_window_origin_x = (uint32)origin_x;
     data_fd2_battle_view_window_origin_y = (uint32)origin_y;
     data_fd2_battle_cursor_world_x = (uint32)origin_x;

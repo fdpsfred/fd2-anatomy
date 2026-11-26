@@ -806,10 +806,10 @@ void fd2_render_terrain_info_hud_panel(uint32 buf, uint32 stride)
 
     if (data_fd2_battle_cursor_screen_y > 5
         && data_fd2_battle_cursor_screen_x < 3) {
-        data_fd2_ui_terrain_hud_panel_offset = 0xf2;
+        data_fd2_ui_terrain_hud_panel_offset = TERRAIN_HUD_PANEL_X_RIGHT;
     } else if (data_fd2_battle_cursor_screen_y > 5
                && data_fd2_battle_cursor_screen_x > 9) {
-        data_fd2_ui_terrain_hud_panel_offset = 1;
+        data_fd2_ui_terrain_hud_panel_offset = TERRAIN_HUD_PANEL_X_LEFT;
     }
 
     panel_base = buf + stride * 0x9d
@@ -834,10 +834,10 @@ void fd2_render_terrain_info_hud_panel(uint32 buf, uint32 stride)
 
     fd2_render_signed_modifier_with_icon(
         panel_base + stride * 8 + 0x2b, stride,
-        (int32)data_fd2_battle_tile_attr_mv_modifier_table[tile_attr2]);
+        (int32)data_fd2_battle_tile_attr_ap_modifier_table[tile_attr2]);
     fd2_render_signed_modifier_with_icon(
         panel_base + stride * 0x13 + 0x2b, stride,
-        (int32)data_fd2_battle_tile_attr_def_modifier_table[tile_attr2]);
+        (int32)data_fd2_battle_tile_attr_dp_modifier_table[tile_attr2]);
 
     char_idx = fd2_find_char_at_cursor_pos();
     if (char_idx == -1) {
@@ -1079,4 +1079,4 @@ void fd2_render_chapter_status_panel_segments(uint32 sheet, uint32 active_idx,
  * .object2 scalar with a non-zero static seed of 1 (the panel
  * defaults to the left position before the first latch write).
  * ---------------------------------------------------------------- */
-uint32 data_fd2_ui_terrain_hud_panel_offset = 1;
+uint32 data_fd2_ui_terrain_hud_panel_offset = TERRAIN_HUD_PANEL_X_LEFT; /* enum terrain_hud_panel_x */

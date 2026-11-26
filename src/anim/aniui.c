@@ -700,10 +700,10 @@ void fd2_animate_party_addition_with_appear_effect(uint32 target_race_id)
             pos_y = data_fd2_battle_runtime_char_array_ptr[char_iter].pos_y;
             if ((int32)data_fd2_battle_view_window_origin_x - 1 <= (int32)pos_x &&
                 (int32)pos_x <= (int32)(data_fd2_battle_view_window_origin_x +
-                                        data_fd2_battle_view_window_max_x) &&
+                                        data_fd2_battle_view_window_width_tiles) &&
                 (int32)data_fd2_battle_view_window_origin_y <= (int32)pos_y &&
                 (int32)pos_y <= (int32)(data_fd2_battle_view_window_origin_y +
-                                        data_fd2_battle_view_window_max_y + 1)) {
+                                        data_fd2_battle_view_window_height_tiles + 1)) {
                 fd2_blit_sprite_with_decoded_pixels(
                     (uint32)data_fd2_graphics_work_area_ptr +
                         (pos_y - data_fd2_battle_view_window_origin_y) * 0x2AC0 +

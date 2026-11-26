@@ -394,7 +394,7 @@ int fd2_spell_selection_menu_main(uint32 caster_idx)
     fd2_build_usable_spell_list(caster_idx, (uint32)spell_id_list);
     pSpell = fd2_get_spell_effect_entry(
         (int)spell_id_list[data_fd2_ui_menu_cursor_idx]);
-    data_fd2_battle_anim_phase = (uint32)pSpell->area + 2;
+    data_fd2_battle_cursor_overlay_mode = (uint32)pSpell->area + CURSOR_OVERLAY_AREA_0;
     aoe_kind = (uint32)pSpell->cast_range;
     spell_id = (uint32)spell_id_list[data_fd2_ui_menu_cursor_idx];
 
@@ -421,14 +421,14 @@ int fd2_spell_selection_menu_main(uint32 caster_idx)
                 data_fd2_battle_cursor_world_x;
             data_fd2_battle_teleport_dest_world_y =
                 data_fd2_battle_cursor_world_y;
-            data_fd2_battle_anim_phase = 0;
+            data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
             fd2_pan_cursor_to_char(caster_idx);
-            data_fd2_battle_anim_phase = 1;
+            data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
         }
     }
     else if (aoe_kind == 0 || spell_id == 0x17) {
         /* single target */
-        data_fd2_battle_anim_phase = 1;
+        data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
         n_targets = fd2_compute_aoe_targets(
             data_fd2_battle_cursor_world_x, data_fd2_battle_cursor_world_y,
             (uint32)target_buf, (uint32)pSpell->area, 0, 0);
@@ -466,13 +466,13 @@ int fd2_spell_selection_menu_main(uint32 caster_idx)
     fd2_battle_reset_tile_transient_state(data_fd2_battle_tile_map_ptr);
 
     if (result_or_aoe == -1) {
-        data_fd2_battle_anim_phase = 0;
+        data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
         fd2_pan_cursor_to_char(caster_idx);
-        data_fd2_battle_anim_phase = 1;
+        data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
         return 0;
     }
 
-    data_fd2_battle_anim_phase = 0;
+    data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     fd2_composite_battle_frame(0);
     spell_id = (uint32)spell_id_list[data_fd2_ui_menu_cursor_idx];
     if (spell_id < 9 || spell_id == 0x18 || spell_id > 0x1b) {
@@ -489,7 +489,7 @@ int fd2_spell_selection_menu_main(uint32 caster_idx)
     drops_count = fd2_collect_pending_death_drops((uint32)drops_buf);
     fd2_play_death_animation_and_mark_dead();
     fd2_process_battle_drop_entries(caster_idx, drops_count, (uint32)drops_buf);
-    data_fd2_battle_anim_phase = 1;
+    data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
     return 1;
 }
 
@@ -521,11 +521,11 @@ void fd2_play_spell_palette_flash_with_sfx(int spell_id)
     for (beep_iter = 0; (int)beep_iter < 4; beep_iter++) {
         outp(0x3C8, 0);
         outp(0x3C9,
-             data_fd2_animation_spell_palette_flash_table[spell_id]);
+             data_fd2_animation_spell_palette_flash_table.r[spell_id]);
         outp(0x3C9,
-             data_fd2_animation_spell_palette_flash_table[spell_id + 0x24]);
+             data_fd2_animation_spell_palette_flash_table.g[spell_id]);
         outp(0x3C9,
-             data_fd2_animation_spell_palette_flash_table[spell_id + 0x48]);
+             data_fd2_animation_spell_palette_flash_table.b[spell_id]);
         fd2_wait_n_bios_ticks(1);
         outp(0x3C8, 0);
         outp(0x3C9, 0);

@@ -62,7 +62,7 @@ uint32 data_fd2_graphics_bg_animation_frame_idx;
  * by fd2_composite_battle_tile_map to pin the tile palette phase. The shipped
  * binary only reads this (no writer), so it stays at the sentinel;
  * initialized to 0xFFFFFFFF. */
-uint32 data_fd2_graphics_forced_tile_anim_frame = 0xffffffff;
+uint32 data_fd2_graphics_forced_tile_anim_frame = (uint32)TILE_ANIM_FRAME_NOT_FORCED;
 
 /* ----------------------------------------------------------------
  * fd2_composite_battle_frame @ 0x11CAC (61 callers)
@@ -139,21 +139,21 @@ void fd2_paint_cursor_overlay_pattern(void)
     x = data_fd2_battle_cursor_world_x;
     y = data_fd2_battle_cursor_world_y;
 
-    switch (data_fd2_battle_anim_phase) {
-    case 1:
+    switch (data_fd2_battle_cursor_overlay_mode) {
+    case CURSOR_OVERLAY_CURSOR_ONLY:
         fd2_blit_24x24_at_window_relative_pos(x, y, CURSOR_SPRITE_BRACKETS);
         return;
-    case 2:
+    case CURSOR_OVERLAY_AREA_0:
         fd2_blit_24x24_at_window_relative_pos(x, y, CURSOR_SPRITE_BOX);
         return;
-    case 3:
+    case CURSOR_OVERLAY_AREA_1:
         fd2_blit_24x24_at_window_relative_pos(x,     y,     CURSOR_SPRITE_CORNERS_ALL);
         fd2_blit_24x24_at_window_relative_pos(x,     y - 1, CURSOR_SPRITE_OPEN_BOTTOM);
         fd2_blit_24x24_at_window_relative_pos(x - 1, y,     CURSOR_SPRITE_OPEN_RIGHT);
         fd2_blit_24x24_at_window_relative_pos(x + 1, y,     CURSOR_SPRITE_OPEN_LEFT);
         fd2_blit_24x24_at_window_relative_pos(x,     y + 1, CURSOR_SPRITE_OPEN_TOP);
         return;
-    case 4:
+    case CURSOR_OVERLAY_AREA_2:
         fd2_blit_24x24_at_window_relative_pos(x,     y,     CURSOR_SPRITE_BOX);
         fd2_blit_24x24_at_window_relative_pos(x,     y - 2, CURSOR_SPRITE_OPEN_BOTTOM);
         fd2_blit_24x24_at_window_relative_pos(x - 2, y,     CURSOR_SPRITE_OPEN_RIGHT);
@@ -168,7 +168,7 @@ void fd2_paint_cursor_overlay_pattern(void)
         fd2_blit_24x24_at_window_relative_pos(x + 1, y,     CURSOR_SPRITE_CORNERS_RIGHT);
         fd2_blit_24x24_at_window_relative_pos(x,     y + 1, CURSOR_SPRITE_CORNERS_BOTTOM);
         return;
-    case 5:
+    case CURSOR_OVERLAY_AREA_3:
         fd2_blit_24x24_at_window_relative_pos(x,     y,     CURSOR_SPRITE_BOX);
         fd2_blit_24x24_at_window_relative_pos(x,     y - 3, CURSOR_SPRITE_OPEN_BOTTOM);
         fd2_blit_24x24_at_window_relative_pos(x - 3, y,     CURSOR_SPRITE_OPEN_RIGHT);
@@ -191,7 +191,7 @@ void fd2_paint_cursor_overlay_pattern(void)
         fd2_blit_24x24_at_window_relative_pos(x - 1, y + 1, CURSOR_SPRITE_CORNER_BOTTOM_LEFT);
         fd2_blit_24x24_at_window_relative_pos(x + 1, y + 1, CURSOR_SPRITE_CORNER_BOTTOM_RIGHT);
         return;
-    case 6:
+    case CURSOR_OVERLAY_CLEAR_MARK:
         *(uint8 *)(data_fd2_battle_tile_map_ptr + 7 +
                    (y * data_fd2_battle_map_width_tiles + x) * 4) = 0;
         return;
@@ -287,10 +287,10 @@ void fd2_paint_char_sprite_at_world_pos(uint32 char_idx)
 
     if (!((int32)(data_fd2_battle_view_window_origin_x - 1) <= pos_x &&
           pos_x <= (int32)(data_fd2_battle_view_window_origin_x +
-                           data_fd2_battle_view_window_max_x) &&
+                           data_fd2_battle_view_window_width_tiles) &&
           (int32)(data_fd2_battle_view_window_origin_y - 1) <= pos_y &&
           pos_y <= (int32)(data_fd2_battle_view_window_origin_y +
-                           data_fd2_battle_view_window_max_y + 1))) {
+                           data_fd2_battle_view_window_height_tiles + 1))) {
         return;
     }
 
@@ -518,10 +518,10 @@ void fd2_composite_chars_with_spell_effect_overlay(uint32 dst_buf, uint32 n_targ
 
         if (pos_x < (int32)(data_fd2_battle_view_window_origin_x - 1) ||
             pos_x > (int32)(data_fd2_battle_view_window_origin_x +
-                            data_fd2_battle_view_window_max_x) ||
+                            data_fd2_battle_view_window_width_tiles) ||
             pos_y < (int32)(data_fd2_battle_view_window_origin_y - 1) ||
             pos_y > (int32)(data_fd2_battle_view_window_origin_y +
-                            data_fd2_battle_view_window_max_y + 1)) {
+                            data_fd2_battle_view_window_height_tiles + 1)) {
             continue;
         }
 
@@ -634,14 +634,14 @@ void fd2_paint_char_sprite_at_world_with_mode(uint32 dst_buf, uint32 dst_stride,
         return;
     }
     if ((int32)(data_fd2_battle_view_window_origin_x +
-                data_fd2_battle_view_window_max_x) < pos_x) {
+                data_fd2_battle_view_window_width_tiles) < pos_x) {
         return;
     }
     if (pos_y < (int32)(data_fd2_battle_view_window_origin_y - 1)) {
         return;
     }
     if ((int32)(data_fd2_battle_view_window_origin_y +
-                data_fd2_battle_view_window_max_y + 1) < pos_y) {
+                data_fd2_battle_view_window_height_tiles + 1) < pos_y) {
         return;
     }
 
@@ -1516,12 +1516,12 @@ void fd2_composite_battle_tile_map(uint32 dst_buf, uint32 dst_stride,
                        BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
 
 tile_pass:
-    if (data_fd2_graphics_forced_tile_anim_frame == 0xffffffff) {
+    if (data_fd2_graphics_forced_tile_anim_frame == (uint32)TILE_ANIM_FRAME_NOT_FORCED) {
         cur_tick = (int32)(int16)BIOS_TICK_WORD;
         if (cur_tick - data_fd2_battle_tile_anim_last_advance_tick > 2 ||
             cur_tick < data_fd2_battle_tile_anim_last_advance_tick) {
             data_fd2_battle_tile_map_anim_frame_counter += 1;
-            if (data_fd2_battle_tile_map_anim_frame_counter == 0x14) {
+            if (data_fd2_battle_tile_map_anim_frame_counter == sizeof(data_fd2_graphics_tile_anim_palette_phase_lookup)) {
                 data_fd2_battle_tile_map_anim_frame_counter = 0;
             }
             data_fd2_battle_tile_anim_last_advance_tick = cur_tick;

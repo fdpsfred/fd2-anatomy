@@ -541,10 +541,10 @@ int fd2_ai_score_physical_attack(uint32 caster_idx, uint32 ctx_flag)
                 cand_x, cand_y, (uint32)tile_buf);
             tile_id = tile_buf[5];
             effective_AP = attacker_AP
-                + (int)data_fd2_battle_tile_attr_mv_modifier_table
+                + (int)data_fd2_battle_tile_attr_ap_modifier_table
                     [tile_id] * (int)attacker_AP / 100;
             effective_DP = attacker_DP
-                + (int)data_fd2_battle_tile_attr_def_modifier_table
+                + (int)data_fd2_battle_tile_attr_dp_modifier_table
                     [tile_id] * (int)attacker_DP / 100;
         }
 
@@ -571,10 +571,10 @@ int fd2_ai_score_physical_attack(uint32 caster_idx, uint32 ctx_flag)
                     (uint32)tile_buf);
                 tile_id = tile_buf[5];
                 target_AP = target_AP
-                    + (int)data_fd2_battle_tile_attr_mv_modifier_table
+                    + (int)data_fd2_battle_tile_attr_ap_modifier_table
                         [tile_id] * (int)target_AP / 100;
                 target_DP = target_DP
-                    + (int)data_fd2_battle_tile_attr_def_modifier_table
+                    + (int)data_fd2_battle_tile_attr_dp_modifier_table
                         [tile_id] * (int)target_DP / 100;
             }
 

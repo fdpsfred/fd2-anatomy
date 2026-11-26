@@ -351,7 +351,7 @@ int fd2_ai_pass_turn_with_heal(uint32 char_idx)
     if (pChar[0x25] != 0) return 0;
     if (pChar[0x26] != 0) return 0;
 
-    data_fd2_battle_anim_phase = 0;
+    data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     fd2_pan_cursor_to_char(char_idx);
     fd2_wait_n_bios_ticks(1);
     fd2_play_sfx_with_handle(
@@ -376,7 +376,7 @@ int fd2_ai_pass_turn_with_heal(uint32 char_idx)
     if (hp_current > hp_max) hp_current = hp_max;
     *(uint16 *)(pChar + 0x40) = (uint16)hp_current;
 
-    data_fd2_battle_anim_phase = 1;
+    data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
     return 1;
 }
 
@@ -713,12 +713,12 @@ int fd2_ai_seek_optimal_position(uint32 char_idx, uint32 ctx)
     dst_y = (uint32)dst_xy[1];
     if (dst_x == src_x && dst_y == src_y) return did_move;
 
-    data_fd2_battle_anim_phase = 0;
+    data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     fd2_pan_cursor_to_char(char_idx);
     walk_result = fd2_ai_walk_to_target_tile(
         dst_x, dst_y, char_idx, ctx);
     if (walk_result != 0) did_move = 1;
-    data_fd2_battle_anim_phase = 1;
+    data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
     return did_move;
 }
 
@@ -770,12 +770,12 @@ int fd2_ai_advance_to_nearest_team_target(uint32 char_idx,
     if (best_x == 0xFFFFFFFF) return 0;
     if (best_x == self_x && best_y == self_y) return moved;
 
-    data_fd2_battle_anim_phase = 0;
+    data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     fd2_pan_cursor_to_char(char_idx);
     walk_result = fd2_ai_walk_to_target_tile(
         best_x, best_y, char_idx, team);
     if (walk_result != 0) moved = 1;
-    data_fd2_battle_anim_phase = 1;
+    data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
     return moved;
 }
 

@@ -37,10 +37,10 @@ void fd2_blit_24x24_at_window_relative_pos(uint32 world_x, uint32 world_y,
 
     if ((int)data_fd2_battle_view_window_origin_x <= (int)world_x &&
         (int)world_x < (int)(data_fd2_battle_view_window_origin_x +
-                             data_fd2_battle_view_window_max_x) &&
+                             data_fd2_battle_view_window_width_tiles) &&
         (int)data_fd2_battle_view_window_origin_y <= (int)world_y &&
         (int)world_y < (int)(data_fd2_battle_view_window_origin_y +
-                             data_fd2_battle_view_window_max_y)) {
+                             data_fd2_battle_view_window_height_tiles)) {
 
         sprite_src = data_fd2_cursor_highlight_sprite_sheet_ptr +
             *(int *)(data_fd2_cursor_highlight_sprite_sheet_ptr + 6 + sprite_idx * 4);
@@ -89,10 +89,10 @@ void fd2_blit_animated_tile_at_pos(uint32 buf, int32 tile_x, int32 tile_y)
 
     if ((int)data_fd2_battle_view_window_origin_x - 1 <= tile_x &&
         tile_x <= (int)(data_fd2_battle_view_window_origin_x +
-                        data_fd2_battle_view_window_max_x) &&
+                        data_fd2_battle_view_window_width_tiles) &&
         (int)data_fd2_battle_view_window_origin_y - 1 <= tile_y &&
         tile_y <= (int)(data_fd2_battle_view_window_origin_y +
-                        data_fd2_battle_view_window_max_y + 1) &&
+                        data_fd2_battle_view_window_height_tiles + 1) &&
         tile_y >= 0) {
 
         tile_meta_addr = data_fd2_battle_tile_map_ptr +

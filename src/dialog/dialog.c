@@ -393,9 +393,9 @@ uint32 fd2_play_dialog_open_animation(uint32 pos_x, uint32 pos_y, uint32 dst_ori
             dst_origin = 0x70;
         }
     } else {
-        data_fd2_battle_anim_phase = 0;
+        data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
         fd2_pan_cursor_to_tile_animated((int)pos_x, (int)pos_y);
-        data_fd2_battle_anim_phase = 1;
+        data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
         cursor_x_pixel = data_fd2_battle_cursor_screen_x * TILE_SIZE + 4;
         cursor_y_pixel = data_fd2_battle_cursor_screen_y * TILE_SIZE + 4;
         total_steps = (int)(data_fd2_battle_cursor_screen_x +
@@ -1149,7 +1149,7 @@ void fd2_scroll_text_screen_up_by_lines(uint32 lines)
                      data_fd2_graphics_static_bg_buffer_ptr),
             (uint32)data_fd2_graphics_text_scroll_pending_line_count * BATTLE_VIEW_PITCH);
 
-    for (i = 0xBF - (int32)(uint32)data_fd2_graphics_text_scroll_pending_line_count; i >= 0; i--) {
+    for (i = (int32)(BATTLE_VIEW_HEIGHT - 1) - (int32)(uint32)data_fd2_graphics_text_scroll_pending_line_count; i >= 0; i--) {
         void *src = (void *)(i * BATTLE_VIEW_PITCH + data_fd2_graphics_static_bg_buffer_ptr);
         memmove((void *)((uint32)src +
                          (uint32)data_fd2_graphics_text_scroll_pending_line_count * BATTLE_VIEW_PITCH),

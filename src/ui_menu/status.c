@@ -715,7 +715,7 @@ int fd2_item_command_menu_dispatch(uint32 char_idx)
             item_id = fd2_get_inventory_slot_item_id(char_idx,
                 data_fd2_ui_menu_cursor_idx);
             item_entry = fd2_get_item_effect_entry((int)item_id);
-            data_fd2_battle_anim_phase = (uint32)item_entry[0x12] + 2;
+            data_fd2_battle_cursor_overlay_mode = (uint32)item_entry[0x12] + CURSOR_OVERLAY_AREA_0;
             target_result = fd2_wait_for_action_target_input(
                 (int)item_entry[0x15],
                 (uint32)fd2_compute_aoe_targets(
@@ -727,7 +727,7 @@ int fd2_item_command_menu_dispatch(uint32 char_idx)
                 target_buf);
             fd2_battle_reset_tile_transient_state(data_fd2_battle_tile_map_ptr);
 
-            data_fd2_battle_anim_phase = 1;
+            data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
             final_aoe = (uint32)fd2_compute_aoe_targets(
                 data_fd2_battle_cursor_world_x,
                 data_fd2_battle_cursor_world_y, (uint32)target_buf,
@@ -749,9 +749,9 @@ int fd2_item_command_menu_dispatch(uint32 char_idx)
                         data_fd2_battle_cursor_world_x;
                     data_fd2_battle_teleport_dest_world_y =
                         data_fd2_battle_cursor_world_y;
-                    data_fd2_battle_anim_phase = 0;
+                    data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
                     fd2_pan_cursor_to_char(char_idx);
-                    data_fd2_battle_anim_phase = 1;
+                    data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
                 }
             }
 
@@ -763,9 +763,9 @@ int fd2_item_command_menu_dispatch(uint32 char_idx)
                 return 1;
             }
 
-            data_fd2_battle_anim_phase = 0;
+            data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
             fd2_pan_cursor_to_char(char_idx);
-            data_fd2_battle_anim_phase = 1;
+            data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
         } while (1);
     }
 

@@ -1,5 +1,25 @@
-b8f58d219c5dbff588f13c271a973eda7892f3cc8f52d8f737c51be9b0fac314
+43fa32a209d2ca82c879a11197eadea6275d1c825bce3097cec93b38d10c2ebb
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
+# ADVANCED 2026-11-26: data unit object2_000514ca. Seven globals are renamed
+#   (data_fd2_battle_anim_phase -> data_fd2_battle_cursor_overlay_mode, view_window_max_x/y
+#   -> view_window_width_tiles/height_tiles, tile_attr_mv/def_modifier_table ->
+#   tile_attr_ap/dp_modifier_table, ai_post_action_consequence_idx/table ->
+#   data_fd2_chapter_pending_event_handler_idx / data_fd2_chapter_event_handler_table);
+#   new enums cursor_overlay_mode, chapter_event_handler_idx, terrain_hud_panel_x and
+#   tile_anim_frame replace literal values; data_fd2_animation_spell_palette_flash_table
+#   becomes struct spell_palette_flash_table (r/g/b planes, same 108 bytes); data
+#   comments are corrected. The renames moved 61 COMDEF/BSS globals within their own
+#   modules (anim/anicine.c, anim/anisummn.c, battle/btl_aisc.c, dialog/dialog.c,
+#   field/chend1.c, gfx/rndscene.c, life/main.c, rsrc/rsrc.c, util/pathfnd.c). All 125
+#   listed address uses read uint32 / pointer-valued globals by value, use
+#   data_fd2_chapter_current_chapter_id or data_fd2_battle_ai_best_spell_id as the subscript
+#   of another table, subscript data_fd2_battle_special_cinematic_bg_layers[0..2], pass the
+#   two summon byte globals by address to fd2_tick_sprite_animation_step (which only
+#   dereferences them), or return the base of data_fd2_dialog_frame_layer_save_buffer_ptrs
+#   (indexed 0..4 by the caller), so every access stays within each global's own extent;
+#   tools/oob_index_audit finds 0 out-of-bounds subscripts.
+#   eqcheck PASS[RELOC]; FD2.EXE stays 336669 bytes.
+# Prior baseline: b8f58d219c5dbff588f13c271a973eda7892f3cc8f52d8f737c51be9b0fac314
 # ADVANCED 2026-11-26: data unit object2_0005202c (redo). The 0x5204E global
 #   data_fd2_chapter_ending_music_trigger_frames is renamed to
 #   data_fd2_animation_title_attract_flash_trigger_rows (type, size and position unchanged);

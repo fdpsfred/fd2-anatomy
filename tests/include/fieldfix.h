@@ -76,7 +76,7 @@ static void ev_install_safe_env(void)
     data_fd2_graphics_work_area_ptr = (uint8 *)g_ev_ws_buffer - 0x8088;
 
     /* anim_phase=0 -> cursor-overlay switch falls through (no blits). */
-    data_fd2_battle_anim_phase = 0;
+    data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
 
     /* HUD panel gated off. */
     data_fd2_ui_terrain_hud_user_enabled = 0;

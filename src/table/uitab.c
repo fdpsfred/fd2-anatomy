@@ -11,7 +11,8 @@
 /* ----------------------------------------------------------------
  * data_fd2_ui_field_command_menu_options_template @ 0x51E9F  (16 bytes)
  *
- * Field command menu option list: 4 x int32 entries { 7, 5, 6, 4 }.
+ * Field command menu corner sprite groups: 4 x int32 entries { 7, 5, 6, 4 },
+ * one per dialog corner (sprite id = group * 3 + corner state * 2).
  * fd2_field_command_menu_loop copies all four 32-bit words into a local
  * menu_options[16] buffer with an int* / stride-4 loop, then passes that
  * buffer to fd2_open_settings_dialog_with_slide to render the modal
@@ -23,12 +24,12 @@ const int32 data_fd2_ui_field_command_menu_options_template[4] = { 7, 5, 6, 4 };
 /* ----------------------------------------------------------------
  * data_fd2_ui_game_options_menu_slots_template @ 0x51EAF  (16 bytes)
  *
- * Game options menu base text-token IDs: 4 x int32 entries
+ * Game options menu base sprite groups, one per dialog corner: 4 x int32 entries
  * { 0x12, 0x14, 0x16, 0x18 } (BGM / SE / Speed / Other).
  * fd2_game_options_menu_loop copies all four 32-bit words into a local
  * menu_slot_0..3 buffer with an int* / stride-4 loop (REP MOVSD, count 4),
  * then adds 0 or 1 to each slot per the current toggle state to pick the
- * ON/OFF (or Slow/Fast) label variant. Read-only; the source array is never
+ * ON/OFF (or Slow/Fast) sprite group. Read-only; the source array is never
  * written -- only the local copies are mutated.
  */
 const int32 data_fd2_ui_game_options_menu_slots_template[4] = { 0x12, 0x14, 0x16, 0x18 };
@@ -36,7 +37,7 @@ const int32 data_fd2_ui_game_options_menu_slots_template[4] = { 0x12, 0x14, 0x16
 /* ----------------------------------------------------------------
  * data_fd2_ui_inline_action_menu_template @ 0x51ED5  (16 bytes)
  *
- * Inline action submenu option list: 4 x int32 entries { 0, 1, 2, 3 }
+ * Inline action submenu corner sprite groups: 4 x int32 entries { 0, 1, 2, 3 }
  * (Attack / Spell / Item / Wait), opened after the player picks a
  * destination tile. fd2_player_inline_action_menu_dispatch copies all four
  * 32-bit words into a local menu_template[16] buffer with an int* / stride-4

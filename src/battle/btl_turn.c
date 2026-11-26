@@ -49,9 +49,9 @@ void fd2_tick_status_effects_and_show_messages(uint32 team)
             hp_after = (int)hp_current - (int)damage;
             if (hp_after < 0) hp_after = 0;
             *(uint16 *)(pChar + 0x40) = (uint16)hp_after;
-            data_fd2_battle_anim_phase = 0;
+            data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
             fd2_pan_cursor_to_char((uint32)i);
-            data_fd2_battle_anim_phase = 1;
+            data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
             fd2_dialog_open_speaker_portrait((uint32)pChar[7]);
             fd2_display_dialog_scene(
                 (uint32)data_fd2_all_game_text_ptr, 0x1E7,
@@ -76,9 +76,9 @@ void fd2_tick_status_effects_and_show_messages(uint32 team)
                 if (timer_val != 0) {
                     pChar[0x22 + timer_slot] = timer_val - 1;
                     if (pChar[0x22 + timer_slot] == 0) {
-                        data_fd2_battle_anim_phase = 0;
+                        data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
                         fd2_pan_cursor_to_char((uint32)i);
-                        data_fd2_battle_anim_phase = 1;
+                        data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
                         fd2_dialog_open_speaker_portrait(
                             (uint32)pChar[7]);
                         fd2_display_dialog_scene(
@@ -215,9 +215,9 @@ void fd2_check_all_player_acted_or_incapacitated(void)
     }
     if (all_done) {
         data_fd2_ui_play_active_flag = 0;
-        data_fd2_battle_anim_phase = 0;
+        data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
         fd2_run_full_turn_cycle();
-        data_fd2_battle_anim_phase = 1;
+        data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
         data_fd2_ui_play_active_flag = 1;
     }
 }
@@ -262,7 +262,7 @@ void fd2_check_tile_event_post_action(uint32 world_x, uint32 world_y,
                 (uint32)*(uint8 *)(rec_addr + 0x34);
             if (consequence_idx != 0xFF &&
                 event_type == expected_event_type) {
-                data_fd2_battle_ai_post_action_consequence_idx =
+                data_fd2_chapter_pending_event_handler_idx =
                     consequence_idx;
             }
         }
@@ -564,7 +564,7 @@ void fd2_run_full_turn_cycle(void)
     fd2_animate_phase_banner_slide_in(0x50);
     fd2_delay_ms(0x96);
     fd2_animate_phase_banner_slide_out(0x50);
-    data_fd2_battle_anim_phase = 0;
+    data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     fd2_clear_all_chars_acted_flag();
     fd2_composite_battle_frame(0);
     fd2_set_bgm_track_with_fade(
@@ -615,7 +615,7 @@ void fd2_run_full_turn_cycle(void)
     data_fd2_battle_current_active_char_idx = 0;
     fd2_fire_chapter_turn_events_for_phase(2);
     fd2_tick_status_effects_and_show_messages(2);
-    data_fd2_battle_anim_phase = 1;
+    data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
     fd2_pan_cursor_to_char(0);
     fd2_clear_keyboard_buffer();
 }
@@ -651,7 +651,7 @@ void fd2_fire_chapter_turn_events_for_phase(uint32 phase)
         entry = (uint8 *)data_fd2_tile_event_data_table_ptr + i * 3;
         if ((uint32)entry[3] == data_fd2_battle_turn_counter &&
             (uint32)entry[5] == phase) {
-            data_fd2_battle_ai_post_action_consequence_table[entry[4]](0);
+            data_fd2_chapter_event_handler_table[entry[4]](0);
         }
     }
 }
@@ -784,7 +784,7 @@ void fd2_process_battle_drop_entries(uint32 recipient_idx,
                 data_fd2_dialog_last_action_value_param;
         } else if (entry_type == 2) {
             fd2_delay_ms(200);
-            data_fd2_battle_ai_post_action_consequence_table
+            data_fd2_chapter_event_handler_table
                 [entry_value](recipient_idx);
         } else if (entry_type == 3) {
             fd2_display_dialog_scene(

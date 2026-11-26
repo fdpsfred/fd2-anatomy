@@ -424,7 +424,7 @@ void fd2_cast_spell_17_teleport(uint32 caster, uint32 target_count,
         (uint32)target_id, 0xff, 0xff,
         (uint32)target_rc->pos_x, (uint32)target_rc->pos_y);
 
-    data_fd2_battle_anim_phase = 0;
+    data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
 
     fd2_pan_cursor_to_tile_animated(
         (int)data_fd2_battle_teleport_dest_world_x,
@@ -437,7 +437,7 @@ void fd2_cast_spell_17_teleport(uint32 caster, uint32 target_count,
         data_fd2_battle_teleport_dest_world_x,
         data_fd2_battle_teleport_dest_world_y);
 
-    data_fd2_battle_anim_phase = 1;
+    data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
 }
 
 /* ----------------------------------------------------------------

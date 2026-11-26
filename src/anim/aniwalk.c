@@ -76,7 +76,7 @@ void fd2_walk_step_down(uint32 char_idx)
 
     if ((int)(saved_pos_y - data_fd2_battle_view_window_origin_y) <= 5 ||
         data_fd2_battle_map_height_tiles -
-            data_fd2_battle_view_window_max_y ==
+            data_fd2_battle_view_window_height_tiles ==
             data_fd2_battle_view_window_origin_y) {
         data_fd2_battle_cursor_screen_y++;
     } else {
@@ -297,7 +297,7 @@ void fd2_walk_step_right(uint32 char_idx)
 
     if ((int)(saved_pos_x - data_fd2_battle_view_window_origin_x) <= 0xA
         || data_fd2_battle_map_width_tiles -
-               data_fd2_battle_view_window_max_x ==
+               data_fd2_battle_view_window_width_tiles ==
                data_fd2_battle_view_window_origin_x) {
         data_fd2_battle_cursor_screen_x++;
     } else {

@@ -42,18 +42,18 @@ const double data_fd2_battle_spell_ap_boost_factor_015 = 0.15;
 const double data_fd2_battle_spell_dp_boost_factor_015 = 0.15;
 
 /* ----------------------------------------------------------------
- * data_fd2_battle_tile_attr_mv_modifier_table @ 0x51A12  (24 bytes, int[6])
+ * data_fd2_battle_tile_attr_ap_modifier_table @ 0x51A12  (24 bytes, int[6])
  *
- * Per-tile-attribute movement/AP percent modifier table. Indexed by the
+ * Per-tile-attribute AP percent modifier table. Indexed by the
  * tile attribute id (0..5) returned via fd2_read_tile_attribute_at_pos.
  * Each element is a SIGNED 32-bit percentage applied to a unit's AP
- * (and to movement cost) when it stands on that terrain, e.g.
+ * when it stands on that terrain, e.g.
  *   effective_AP = AP + (modifier * AP) / 100.
  *
  * Element type is signed int32: callers load it with a dword read at
  * [idx*4 + 0x51A12] and feed it to a signed IDIV (the negative entries
  * 0xFFFFFFFB = -5 must be interpreted as -5%). The sibling DEF/defense
- * table immediately follows at 0x51A2A (data_fd2_battle_tile_attr_def_
+ * table immediately follows at 0x51A2A (data_fd2_battle_tile_attr_dp_
  * modifier_table), which bounds this table at exactly 6 elements.
  *
  * Read-only; no writers. Readers: fd2_execute_attack_damage_calculation,
@@ -65,15 +65,15 @@ const double data_fd2_battle_spell_dp_boost_factor_015 = 0.15;
  *   fb ff ff ff  fb ff ff ff  00 00 00 00
  * = { 5, 0, -5, -5, -5, 0 }
  * ---------------------------------------------------------------- */
-const int32 data_fd2_battle_tile_attr_mv_modifier_table[6] = {
+const int32 data_fd2_battle_tile_attr_ap_modifier_table[6] = {
     5, 0, -5, -5, -5, 0
 };
 
 /* ----------------------------------------------------------------
- * data_fd2_battle_tile_attr_def_modifier_table @ 0x51A2A  (24 bytes, int[6])
+ * data_fd2_battle_tile_attr_dp_modifier_table @ 0x51A2A  (24 bytes, int[6])
  *
  * Per-tile-attribute defense percent modifier table. Sibling of the
- * movement/AP table at 0x51A12; both are int[6] and indexed by the
+ * AP table at 0x51A12; both are int[6] and indexed by the
  * tile attribute id (0..5) returned via fd2_read_tile_attribute_at_pos.
  * Each element is a SIGNED 32-bit percentage applied to a unit's DP
  * (defense) when it stands on that terrain:
@@ -96,17 +96,17 @@ const int32 data_fd2_battle_tile_attr_mv_modifier_table[6] = {
  *   0a 00 00 00  fb ff ff ff  00 00 00 00
  * = { 0, 0, 10, 10, -5, 0 }
  *
- * const: read-only data, zero game-side write xrefs (same as the MV
+ * const: read-only data, zero game-side write xrefs (same as the AP
  * sibling above).
  * ---------------------------------------------------------------- */
-const int32 data_fd2_battle_tile_attr_def_modifier_table[6] = {
+const int32 data_fd2_battle_tile_attr_dp_modifier_table[6] = {
     0, 0, 10, 10, -5, 0
 };
 
 /* ----------------------------------------------------------------
- * data_fd2_battle_view_window_max_x @ 0x51A87  (4 bytes, dword scalar)
+ * data_fd2_battle_view_window_width_tiles @ 0x51A87  (4 bytes, dword scalar)
  *
- * Battle view-window maximum x extent, in map tiles (value 13). This is a
+ * Battle view-window width, in map tiles (value 13). This is a
  * single scalar, NOT a table: the dword at 0x51A87 is read directly with an
  * absolute-address load (e.g. fd2_blit_animated_tile_at_pos @ 0x12AE9:
  *   MOV EAX,[0x53AA9]            ; battle_view_window_origin_x
@@ -115,26 +115,26 @@ const int32 data_fd2_battle_tile_attr_def_modifier_table[6] = {
  *
  * Two uses across 15 readers:
  *   1. Visible-tile cull: a tile/sprite at world (x,y) is drawn only when
- *      origin_x-1 <= x <= origin_x + view_window_max_x (and the y sibling
+ *      origin_x <= x < origin_x + view_window_width_tiles (and the y sibling
  *      bound). Comparisons are signed (JG/JL), and the value is always the
  *      small positive 13, so it acts as a non-negative coordinate extent.
  *   2. Tactical-overview camera (fd2_open_tactical_overview_zoom @ 0x2007B):
- *      src_cx_fp_base = origin_x*0xC00 + view_window_max_x*0x600  (16:6 fixed
+ *      src_cx_fp_base = origin_x*0xC00 + view_window_width_tiles*0x600  (16:6 fixed
  *      point), so it is consumed as a full 32-bit integer in arithmetic.
  *
  * Read-only; no writers (all 15 xrefs are READ). The adjacent dword at
- * 0x51A8B is the sibling y extent (data_fd2_battle_view_window_max_y = 8),
+ * 0x51A8B is the sibling y extent (data_fd2_battle_view_window_height_tiles = 8),
  * which bounds this scalar at exactly 4 bytes.
  *
  * Raw bytes @ 0x51A87 (LE): 0d 00 00 00  = 13.
  * ---------------------------------------------------------------- */
-const uint32 data_fd2_battle_view_window_max_x = 13;
+const uint32 data_fd2_battle_view_window_width_tiles = 13;
 
 /* ----------------------------------------------------------------
- * data_fd2_battle_view_window_max_y @ 0x51A8B  (4 bytes, dword scalar)
+ * data_fd2_battle_view_window_height_tiles @ 0x51A8B  (4 bytes, dword scalar)
  *
- * Battle view-window maximum y extent, in 24x24 map-tile units (value 8).
- * Sibling of data_fd2_battle_view_window_max_x @ 0x51A87, paired 1:1 across
+ * Battle view-window height, in 24x24 map-tile units (value 8).
+ * Sibling of data_fd2_battle_view_window_width_tiles @ 0x51A87, paired 1:1 across
  * all 15 readers. A single scalar, NOT a table: the dword at 0x51A8B is read
  * directly with an absolute-address load (e.g. fd2_blit_24x24_at_window_
  * relative_pos @ 0x12736:
@@ -144,23 +144,23 @@ const uint32 data_fd2_battle_view_window_max_x = 13;
  *
  * Two uses across the 15 readers:
  *   1. Visible-tile cull: a tile/sprite at world (x,y) is drawn only when
- *      origin_y <= y < origin_y + view_window_max_y (and the x sibling
+ *      origin_y <= y < origin_y + view_window_height_tiles (and the x sibling
  *      bound). Comparisons are signed (JL/JLE), and the value is the small
  *      positive 8, so it acts as a non-negative coordinate extent.
  *   2. Tactical-overview camera (fd2_open_tactical_overview_zoom @ 0x200A1):
- *      src_cy_fp_base = origin_y*0xC00 + view_window_max_y*0x600  (16:6 fixed
+ *      src_cy_fp_base = origin_y*0xC00 + view_window_height_tiles*0x600  (16:6 fixed
  *      point), so it is consumed as a full 32-bit integer in arithmetic.
  *
  * Read-only; no writers (all 15 xrefs are READ). The adjacent dword at
- * 0x51A8F (data_fd2_battle_ai_post_action_consequence_idx) bounds this
+ * 0x51A8F (data_fd2_chapter_pending_event_handler_idx) bounds this
  * scalar at exactly 4 bytes.
  *
  * Raw bytes @ 0x51A8B (LE): 08 00 00 00  = 8.
  * ---------------------------------------------------------------- */
-const uint32 data_fd2_battle_view_window_max_y = 8;
+const uint32 data_fd2_battle_view_window_height_tiles = 8;
 
 /* ----------------------------------------------------------------
- * data_fd2_battle_ai_post_action_consequence_table @ 0x51B91
+ * data_fd2_chapter_event_handler_table @ 0x51B91
  *     (360 bytes = 90 x 32-bit function pointers)
  *
  * Chapter-event handler dispatch table. Each slot is the entry address of
@@ -171,13 +171,12 @@ const uint32 data_fd2_battle_view_window_max_y = 8;
  * arg (the active char_idx), CALLs through the table, and cleans the arg with
  * ADD ESP,4. Hence the element type is void (*)(uint32).
  *
- * The symbol is named for its primary battle-system role: the enemy-AI/turn
- * loops (fd2_enemy_turn_phase_team0/1, fd2_run_full_turn_cycle, the player
- * action menus) latch an index into the sibling scalar
- * data_fd2_battle_ai_post_action_consequence_idx @ 0x51A8F, then on the next
- * loop iteration -- if it is != 0xFF -- dispatch table[idx](char_idx) as the
- * post-action consequence (counter / death / status proc after a battle move),
- * resetting the latch to 0xFF. The same table is reused directly (no latch) by
+ * The action loops of the player, the NPC and the enemy phases latch an
+ * index into the sibling scalar data_fd2_chapter_pending_event_handler_idx
+ * @ 0x51A8F (set by fd2_check_tile_event_post_action when the acting unit
+ * steps on a tile event that names it); after the action, if the index is
+ * not CHAPTER_EVENT_HANDLER_NONE, they call table[idx](char_idx) and reset
+ * the latch. The same table is used directly (no latch) by
  * the three FDFIELD/drop event paths that load the table base with a literal
  * [idx*4 + 0x51B91], the form Ghidra reports as the only three xrefs:
  *   fd2_handle_tile_event_interaction   @ 0x19511  (field-map event tile,
@@ -199,7 +198,7 @@ const uint32 data_fd2_battle_view_window_max_y = 8;
  *   data_fd2_chapter_post_action_handler_table @ 0x51B19 (30 entries)
  *   data_fd2_battle_spell_handler_table        @ 0x51D01 (28 entries)
  * ---------------------------------------------------------------- */
-void (*data_fd2_battle_ai_post_action_consequence_table[90])(uint32) = {
+void (*data_fd2_chapter_event_handler_table[90])(uint32) = {
     fd2_chapter_event_handler_00__ch1_dialog_with_state,
     fd2_chapter_event_handler_01__ch1_dialog_with_state,
     fd2_chapter_event_handler_02__ch1_dialog_with_state,
@@ -324,7 +323,7 @@ void (*data_fd2_battle_ai_post_action_consequence_table[90])(uint32) = {
  * places the table via the linker; no byte-exact layout needed). Sibling
  * dispatch tables in the same .object2 cluster:
  *   data_fd2_chapter_post_action_handler_table  @ 0x51B19 (30 entries)
- *   data_fd2_battle_ai_post_action_consequence_table @ 0x51B91 (90 entries)
+ *   data_fd2_chapter_event_handler_table @ 0x51B91 (90 entries)
  *
  * Memory image @ 0x51D01 (28 LE dwords, each an entry-point address):
  *   00021206 0002134B 00021364 0002137D 00021396 00021449 00021462 0002147B

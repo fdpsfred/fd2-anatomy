@@ -464,7 +464,7 @@ void fd2_load_save_and_init_engine(void)
     fd2_set_bgm_track_with_fade(
         (uint32)data_fd2_audio_per_chapter_player_turn_bgm_track
             [data_fd2_chapter_current_chapter_id], 0);
-    data_fd2_battle_anim_phase = 0;
+    data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     fd2_tick_tile_event_animations();
     fd2_composite_battle_frame(1);
     fd2_play_palette_fade_in();
@@ -510,7 +510,7 @@ void fd2_load_save_and_init_engine(void)
     fd2_composite_battle_frame(0);
     fd2_delay_ms(200);
     data_fd2_battle_current_active_char_idx = 0;
-    data_fd2_battle_anim_phase = 1;
+    data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
     fd2_clear_keyboard_buffer();
 }
 
