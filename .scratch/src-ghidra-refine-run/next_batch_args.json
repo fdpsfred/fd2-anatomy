@@ -1,0 +1,32 @@
+{
+ "plan": "C:/Users/fdpsf/Documents/fd2-anatomy/workspace/data_design/plan/units.wf.js",
+ "concurrency": 6,
+ "limit": 20,
+ "carry": {
+  "object2_00053f42": [
+   "「## 套用」的「### 手動」小節不夠具體，也不完整，套用者無法不做判斷就照做。(a) 0x5412B 與 0x54137 在 Ghidra 只有 PRE 註解、沒有 PLATE（見 ghidra_snapshot/comments.txt 第 40446、40526 行），所以兩項寫『plate（若有）』的指示等於不做事。可是這兩段 PRE 仍寫著與本設計結論抵觸的內容：0x5412B 寫『radio-menu cursor state (0..4)』『state 2 = save game』；0x54137 寫 0x2D3E4 是『fd2_load_chapter_party_roster — read metadata for chapter party roster construction』，asm 0x2D3A5-0x2D3E9 顯示那裡讀的是商店道具清單。(b) 本設計推翻了 color／jitter／phase 的說法，但下列 Ghidra 註解仍寫著舊名或舊說法，手動小節完全沒有列：0x53F7E 的 PRE 與 PLATE（phase_byte）；0x53FFC 的 PRE（color index、per_color_row_offset_table）；0x5401A 的 PRE 與 PLATE（color rotation counter）；0x54034 的 PRE 與 PLATE（color index、vertical row-offset、for blit Y）；0x54052 的 PRE；0x540A7 的 PRE；0x540B7 的 PLATE。(c) 0x5412F 的 PLATE 寫『declared uint32 to match the sibling menu-state globals (... visible_item_count ...)』，與本設計改成 int32、改名 list_item_count 抵觸；0x54143 的 PLATE 寫『visible-row count @ 0x5413F (data_fd2_ui_menu_visible_item_count)』，也是舊名。(d) 0x5413F 的 PRE 與 PLATE 都把它說成 visible-item count 或 row count。建議比照 object2_00052539 的手動小節，逐個位址、逐種註解（PRE 或 PLATE）寫出確切動作：刪除哪一段（寫出開頭文字），或把哪一句換成哪一句（寫出全文），不要用『若有』『改成 B 第 8 項的內容』這類需要套用者自己判斷的寫法。",
+   "「## 交出的事項」第 182 行（object2_00053f42.md）少了一個換行：給 rest_gfx_rndmenu（fd2_render_shop_item_grid／fd2_render_party_roster_grid）那一項的結尾，直接接著『- 給 consts_fdtxt_page（`enum game_text_page` 的擁有者）：本單位在該 enum 加了 `GAME_TEXT_TOWN_SIGN_BASE = 0x1EF`…』。結果交給 consts_fdtxt_page 的事項被併進交給 rest_gfx_rndmenu 的項目，編排者按『每項一個列表項目』分派時會漏掉。建議在『由該單位讀 asm 決定。』之後換行，讓給 consts_fdtxt_page 的那一項成為獨立的列表項目。"
+  ],
+  "object2_00053a81": [
+   "套用者回報（關卡 changed，已 reset）：我照清單把 src/ 全部改完後跑 gate，結果是 changed：FD2.EXE 多了 512 byte，共 44 個函式的指令跟原版不同。已用 apply.py reset 恢復（exit 0），Ghidra 完全沒動過，src/ 與 Ghidra 都和 HEAD 一致。\n\n第一個原因：清單假設 15 個指標全域改成指標型別後，讀取處加 (uint32) 不會改變指令，但 Watcom 9.5a 會讓位址運算無法併入定址模式。例如 0x35ECD 原本的 mov byte [eax+0x13],1 會拆成 add eax,0x13 加上 mov byte [eax],1；改用指標運算寫法又會在 0x1DDB2、0x1DE41 併成原版沒有的 SIB 定址。我試過這兩種寫法，各有一批函式跟原版不同，要每個使用處各自挑寫法才可能對上，所以判定這不是「調整寫法」就能避免的。\n\n第二個原因：「關係比較全是有號跳躍」這個前提不成立。0x14AA5、0x14ABB（btl_aitg.c 第 267 行，比較 cursor_world_x 與 map_width_tiles）原版是無號的 JAE，0x19CC1 的 blink oscillator 除以 2 原版是無號的 SHR，改成 int32 後分別變成 JGE 與 SAR，這兩個全域的號性要重訂。",
+   "（編排者補充）第 60 張的驗收條件要求由判斷者看 asm 找原因、調整寫法回到 FD2.EXE 不變；套用者只試了「全部 (uint32)」與「全部指標運算」兩種統一寫法。已 commit 的 object2_00053a4d、object2_00053a5d、object2_00053a6d 的紀錄記下了逐處挑寫法的規則（變數位移寫 `(uint32)`、常數位移寫欄位或 `(uint8 *)`，以及改不回原版指令順序時讓全域維持 `uint32`），請逐個使用處依 asm 決定寫法，必要時讓個別全域維持整數型別並寫明理由；`cursor_world_x`／`map_width_tiles`（0x14AA5、0x14ABB 是無號 JAE）與 blink oscillator（0x19CC1 是無號 SHR）的號性依 asm 重訂。"
+  ]
+ },
+ "redo": {
+  "object2_00050000": [
+   "「## 設計」第 17 行與「## 後續事項」第 31 行的關鍵前提不成立。設計說「### 手動」改名後要改紀錄的標籤欄，而套用者沒有改紀錄檔這一步，所以不能改名。但已 commit、也已審核通過的 rebuild_info/records/data/object2_00052820.md 在「### 手動」第 3 項正是這樣做的：寫明「在 ghidra_apply.py 與上一項做完之後、unit.py check 之前，在本紀錄『## Ghidra 標籤』表加入下面三列」，它的表也確實多了套用後補上的 00052a48 data_crt_52a48 外部列（第 204 行）。所以套用流程可以在「### 手動」中改紀錄的標籤表。另外，design.wf.js 要求套用者「只照『## 套用』做」，並沒有禁止照手動項目改紀錄。建議比照 object2_00052820，在「### 手動」寫兩項：(1) 以 MCP 把 0x50000 的標籤 data_orphan_50000_4b_final_unreachable_unknown 改名為 data_crt_nullarea，設為主要標籤，型別 byte[4] 與 PRE 註解不動；(2) 在 ghidra_apply.py 之後、unit.py check 之前，把本紀錄「## Ghidra 標籤」表 00050000 那一列的標籤欄改成 data_crt_nullarea，處置仍是「外部」。這次就完成改名。0x50000 沒有引用（get_xrefs_to 為空），內容 01 01 01 00（read_memory），Ghidra 中已有 data_crt_ 前綴的 CRT 標籤，新名稱成立。",
+   "「## 交出的事項」第 39 行把「工具缺口：非 src/ 全域的標籤改名」交給一張不存在的票，沒有指名去處（不是任何單位，也不是 .scratch 議題），0x50000 的改名因此沒有明確的落點，違反 deferred 項目必須有去處的規則。照上一條改成在本單位的手動項目中改名後，這一項就不存在，應刪除；第 19 行與「## 套用」第 45 行「這次不做」的說法也要一併改寫。",
+   "與 object2_00050004.md 互相矛盾。該紀錄第 25、88 行說它的 11 個改名採用「與 object2_00050000 的 data_crt_nullarea 做法相同」：手動以 MCP 改名，再改標籤欄。本紀錄卻說這條路不成立，並在交出的事項中說 object2_00050004 也受工具缺口影響。依 object2_00052820 的前例，該做法是可行的，所以應修正本紀錄，讓兩份紀錄的做法一致，並刪除交出的事項中關於 object2_00050004 的那句。"
+  ],
+  "object2_00050004": [
+   "「## 後續事項」第 90 行說「已 commit 的其他設計紀錄的『交出的事項』中，沒有指名本單位或本單位範圍內位址的項目」，這句不成立。已 commit 的 rebuild_info/records/data/_unowned_object1.md「## 交出的事項」第 67 行寫明 `LE_PAGE_67`～`LE_PAGE_71`（0x50548～0x54548）屬於涵蓋這些位址的 object 2 單位，建議刪除；本單位涵蓋其中的 0x50548。object2_00052820.md 第 87 行與 object2_0005430c.md 第 51 行都把這一則當成後續事項處理了。建議改法：在「## 後續事項」補一則，寫明來源（_unowned_object1.md「交出的事項」）、位址 0x50548 與結論：同意刪除，因為 0x50548 是字串 0x50545 的 +3，唯一的引用 0x38206 推入的是 0x50545。同時改寫第 90 行。另外，Ghidra 現在 0x50548 與 0x502C5 都已經沒有標籤，plan 的 ghidra.tsv 只有 161 列；設計第 6 行的「163 個 Ghidra 標籤」與「## 套用」中「依表刪除 0x502C5 與 0x50548 的標籤」的說法，要註明這兩個標籤在 Ghidra 中已不存在，ghidra_apply 對它們不會有動作（labelDelete 找不到符號時直接 return）。",
+   "「## 型別、長度、邊界與依據」第 64 行與「### 手動」第 113 行說，把 0x50254～0x50266 由 `string` 改成 `char[6]` 是為了「與本單位其他字串一致」，這個理由不成立。Ghidra 中本單位許多遊戲字串現在也是 `string` 型別，例如 0x5001B、0x5004E、0x5005C、0x5007B、0x500AC、0x500B7、0x500E1、0x500FC、0x50122、0x50152、0x5016F、0x50195、0x501BC、0x501C7、0x501CF、0x50223、0x50249、0x5029E、0x502AC、0x502BA，以及 0x502C5。所以只改這 4 個並不會讓型別一致。建議改法有兩種，擇一：刪掉這項型別修改；或者改寫理由，並明確列出要統一的範圍與每個位址。"
+  ],
+  "object3_00060000": [
+   "rebuild_info/records/data/object2_00053a4d.md 與 object2_00053a5d.md「## 交出的事項」給 object3_00060000 的兩則：0x60064 `data_fd2_battle_pathfind_battle_tile_map_ptr` 改成 `battle_tile_map *`（依據 0x4E065-0x4E075、0x4E0AE-0x4E0B4、0x4E1EB-0x4E1FB），0x60060 `data_fd2_battle_pathfind_tile_cost_table_ptr` 存的是 `data_fd2_tile_attribute_flags_buffer_ptr`、應改成 `tile_attribute *`，名稱中的 tile_cost_table 也與內容不符（依據 0x4E170-0x4E188、0x14191、0x14C16）；`src/util/pathfnd.c` 以 byte 位移讀的寫法可改成欄位存取。改型別後的讀取寫法照 object2_00053a4d.md「改成指標後的讀取寫法」並建置比對，FD2.EXE 必須不變；做不到的寫明理由。"
+  ],
+  "object2_00052539": [
+   "本紀錄「## 交出的事項」給「擁有 fd2_process_battle_drop_entries 參數版面的單位」的一則：0x52742、0x52745、0x52748、0x5274B 四張表是 3 byte 的掉落紀錄（種類 byte、16 位元的值）的初值（0x34F8D-0x34F96、0x352B3-0x352BC）。這個紀錄的 struct 已經存在：`runtime_char` 設計的 `drop_record`（src/include/common.h，見 runtime_char.md）。編排者決定由本單位重看：依 asm 決定這四張表是否宣告成 `drop_record`（FD2.EXE 必須不變），事件函式中的 `drop_entry[3]` 寫進「交出的事項」給第 36 張。"
+  ]
+ }
+}

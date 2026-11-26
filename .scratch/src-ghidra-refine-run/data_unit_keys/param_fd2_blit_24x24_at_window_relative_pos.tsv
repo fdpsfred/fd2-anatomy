@@ -1,0 +1,2 @@
+key	from	note
+I:000122ef:0	data/object2_00053a4d.md	→ param_fd2_blit_24x24_at_window_relative_pos 傳給該函式第 3 個參數的 sprite 索引，歸該參數的單位

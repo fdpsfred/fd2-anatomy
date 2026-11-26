@@ -3,3 +3,5 @@ I:0001d419:1	data/base_work_area_geometry.md	→ new:consts_spell_id：法術編
 I:000277b5:1	data/base_work_area_geometry.md	→ new:consts_spell_id：法術編號 0x18 破龍擊（DRAGON_BREAKER）；單位清單沒有法術編號列舉的單位
 I:0002a7db:1	data/base_work_area_geometry.md	→ new:consts_spell_id：法術編號 0x18 破龍擊（DRAGON_BREAKER）；單位清單沒有法術編號列舉的單位
 I:0002b70a:1	data/base_work_area_geometry.md	→ new:consts_spell_id：法術編號 0x18 破龍擊（DRAGON_BREAKER）；單位清單沒有法術編號列舉的單位
+I:0001d414:1	data/object2_000514ca.md	→ consts_spell_id 法術編號 0x09，走法術處理表的範圍下界；常數屬於法術編號的列舉
+I:0001d41e:1	data/object2_000514ca.md	→ consts_spell_id 法術編號 0x1B，走法術處理表的範圍上界（也是 28 項表的最後一個索引）；常數屬於法術編號的列舉

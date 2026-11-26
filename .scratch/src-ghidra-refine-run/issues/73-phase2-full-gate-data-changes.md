@@ -25,3 +25,4 @@ Blocked by: 60
 
 ## Comments
 - 第 60 張第二批交接：`rebuild_info/records/data/item_effect.md`「## 交出的事項」第一項是清單第 1 項（道具表起點 0x602AD）的完整做法：`data_fd2_orphan_packed3_table` 改成 300 byte、`item_effect` 去掉 +0 並在最後補 1 個 byte、`fd2_get_item_effect_entry` 回傳 `const item_effect *`、23 個呼叫點改成欄位名；要同時改 `object3_00060000` 紀錄的「全域型別」（0x60181、0x602AC）與「Ghidra 標籤」（0x615FD）。
+- 第 60 張第三批交接（加入清單）：(5) 傳送目的格兩個全域 0x51CF9、0x51CFD 在原版映像的初值是 0x12，src/ 定義成沒有初值；敵方 AI 施放法術 0x17 時會讀到初值（是否會發生是推論），來源 `rebuild_info/records/data/object2_000514ca.md`「## 交出的事項」。(6) 沒有寫入卻沒有 `const` 的表：0x51A93 `data_fd2_graphics_forced_tile_anim_frame`、0x51B91 `data_fd2_chapter_event_handler_table`、0x51D01 `data_fd2_battle_spell_handler_table`（同上）與 0x523B9 `data_fd2_battle_spell_cast_cinematic_phase_handler_table`（`object2_000521b3.md`）。(7) 0x51EC5 起 16 byte 原版有、src/ 沒有定義（`object2_000514ca.md`），與清單第 4 項同類。

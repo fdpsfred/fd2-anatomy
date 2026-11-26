@@ -1,0 +1,5 @@
+key	from	note
+I:00025c7d:0	data/object2_00053a4d.md	→ param_fd2_load_dat_resource FDOTHER.DAT 的資源編號，歸 fd2_load_dat_resource 參數的單位
+I:00025cb1:0	data/object2_00053a6d.md	→ param_fd2_load_dat_resource FDOTHER.DAT 的資源編號，歸 fd2_load_dat_resource 參數的單位（與 object2_00053a4d 退回資源編號 1 相同）
+I:00025ccb:0	data/object2_00053a6d.md	→ param_fd2_load_dat_resource FDOTHER.DAT 的資源編號，歸 fd2_load_dat_resource 參數的單位（與 object2_00053a4d 退回資源編號 1 相同）
+I:00025cff:0	data/object2_00053a7d.md	→ param_fd2_load_dat_resource fd2_load_dat_resource 第 3 個參數的資源編號（FDTXT.DAT entry 0），與 main 載入其他資源的編號同一種常數，由該單位統一設計

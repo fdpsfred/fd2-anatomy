@@ -1,0 +1,19 @@
+key	from	note
+I:000186af:0	data/param_fd2_blit_indexed_sprite_rle.md	→ new:consts_ui_sprite_index：UI 精靈表 [0x53A81] 的佔位圖；精靈表索引應由一個單位為每張精靈表統一命名
+I:00018838:0	data/param_fd2_blit_indexed_sprite_rle.md	→ new:consts_ui_sprite_index：UI 精靈表 [0x53A81] 中 2 位數溢位時固定使用的精靈；精靈表索引應由一個單位為每張精靈表統一命名
+I:0001b432:0	data/param_fd2_blit_indexed_sprite_rle.md	→ new:consts_ui_sprite_index：UI 精靈表 [0x53A81] 的總覽畫面標籤圖；精靈表索引應由一個單位為每張精靈表統一命名
+I:0001b44f:0	data/param_fd2_blit_indexed_sprite_rle.md	→ new:consts_ui_sprite_index：UI 精靈表 [0x53A81] 的總覽畫面標籤圖；精靈表索引應由一個單位為每張精靈表統一命名
+I:0001b46c:0	data/param_fd2_blit_indexed_sprite_rle.md	→ new:consts_ui_sprite_index：UI 精靈表 [0x53A81] 的總覽畫面標籤圖；精靈表索引應由一個單位為每張精靈表統一命名
+I:0001b491:0	data/param_fd2_blit_indexed_sprite_rle.md	→ new:consts_ui_sprite_index：UI 精靈表 [0x53A81] 的總覽畫面標籤圖；精靈表索引應由一個單位為每張精靈表統一命名
+I:0001fd3d:0	data/param_fd2_blit_indexed_sprite_rle.md	→ new:consts_ui_sprite_index：精靈表中的精靈索引（0x1FD3D 是標題選單的區域精靈表、另兩筆是選單畫面圖集 [0x54147]）；同一張精靈表的索引經多個繪製函式與非參數的路徑傳入，應由一個單位為每張精靈表統一命名
+I:0001ff83:1	data/param_fd2_blit_indexed_sprite_rle.md	→ new:consts_ui_sprite_index：呼叫者傳入的面板精靈表中第 0 段未選取的圖（2i+1）；精靈表索引應由一個單位為每張精靈表統一命名
+I:0001ff8f:1	data/param_fd2_blit_indexed_sprite_rle.md	→ new:consts_ui_sprite_index：面板精靈表中第 0 段選取的圖（2i+2）；精靈表索引應由一個單位為每張精靈表統一命名
+I:0001ffb2:1	data/param_fd2_blit_indexed_sprite_rle.md	→ new:consts_ui_sprite_index：面板精靈表中第 1 段未選取的圖；精靈表索引應由一個單位為每張精靈表統一命名
+I:0001ffbe:1	data/param_fd2_blit_indexed_sprite_rle.md	→ new:consts_ui_sprite_index：面板精靈表中第 1 段選取的圖；精靈表索引應由一個單位為每張精靈表統一命名
+I:0001ffe1:1	data/param_fd2_blit_indexed_sprite_rle.md	→ new:consts_ui_sprite_index：面板精靈表中第 2 段未選取的圖；精靈表索引應由一個單位為每張精靈表統一命名
+I:0001ffed:1	data/param_fd2_blit_indexed_sprite_rle.md	→ new:consts_ui_sprite_index：面板精靈表中第 2 段選取的圖；精靈表索引應由一個單位為每張精靈表統一命名
+I:0002de5b:0	data/param_fd2_blit_indexed_sprite_rle.md	→ new:consts_ui_sprite_index：UI 精靈表 [0x53A81] 的佔位圖；精靈表索引應由一個單位為每張精靈表統一命名
+I:0002e3ac:0	data/param_fd2_blit_indexed_sprite_rle.md	→ new:consts_ui_sprite_index：精靈表中的精靈索引（0x1FD3D 是標題選單的區域精靈表、另兩筆是選單畫面圖集 [0x54147]）；同一張精靈表的索引經多個繪製函式與非參數的路徑傳入，應由一個單位為每張精靈表統一命名
+I:0002e5b0:0	data/param_fd2_blit_indexed_sprite_rle.md	→ new:consts_ui_sprite_index：精靈表中的精靈索引（0x1FD3D 是標題選單的區域精靈表、另兩筆是選單畫面圖集 [0x54147]）；同一張精靈表的索引經多個繪製函式與非參數的路徑傳入，應由一個單位為每張精靈表統一命名
+I:0002f51f:0	data/param_fd2_blit_indexed_sprite_rle.md	→ new:consts_ui_sprite_index：選單畫面圖集 [0x54147] 中交易動畫的第一格，與 0x2F4DE 等的 LEA [EBX+0x17] 是同一個起點；精靈表索引應由一個單位為每張精靈表統一命名
+I:0003199f:0	data/param_fd2_blit_indexed_sprite_rle.md	→ new:consts_ui_sprite_index：UI 精靈表 [0x53A81] 的招募畫面精靈；精靈表索引應由一個單位為每張精靈表統一命名
