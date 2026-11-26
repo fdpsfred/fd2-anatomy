@@ -641,7 +641,7 @@ enum /fd2/table/item_use_effect | size=0x1
     USE_EFFECT_SPELL_DAMAGE = 0x14
     USE_EFFECT_TELEPORT = 0x17
 struct /fd2/table/job_allowed_items_entry | size=0x7 | align=0x1 | packing=disabled
-    +0x000 | 0x6    | /uchar[6] | item_types
+    +0x000 | 0x6    | /fd2/table/item_type[6] | item_types
     +0x006 | 0x1    | /uchar | reserved_06
 struct /fd2/table/spell_effect | size=0x7 | align=0x1 | packing=disabled
     +0x000 | 0x2    | /ushort | damage
@@ -660,6 +660,13 @@ struct /fd2/table/spell_learning_pair | size=0x2 | align=0x1 | packing=disabled
 struct /fd2/table/stat_growth_range | size=0x2 | align=0x1 | packing=disabled
     +0x000 | 0x1    | /uchar | min
     +0x001 | 0x1    | /uchar | max
+enum /fd2/table/table_entry_count | size=0x1
+    CHAPTER_INTRO_COUNT = 0x1a
+    CHARACTER_BASE_COUNT = 0x20
+    CHARACTER_GROWTH_COUNT = 0x44
+    ITEM_COUNT = 0xd7
+    SPELL_COUNT = 0x24
+    SPELL_LEARNING_COUNT = 0x14
 enum /fd2/table/table_record_dim | size=0x1
     CHAPTER_SHOP_ITEM_SLOTS = 0x8
     CHAPTER_SHOP_WEAPON_SLOTS = 0xc

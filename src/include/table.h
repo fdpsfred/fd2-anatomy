@@ -314,7 +314,7 @@ ASSERT_SIZE(class_promotion_data_entry, 2);
  * .object3 table @ 0x6188A, 29 entries, indexed by job id.
  * ======================================================================== */
 typedef struct {
-    uint8  item_types[JOB_ALLOWED_ITEM_TYPE_SLOTS];  /* +0  item_effect type values the job may equip (0xFF = empty) */
+    uint8  item_types[JOB_ALLOWED_ITEM_TYPE_SLOTS];  /* +0  item types the job may equip; 0xFF = empty slot, and the type 2 listed for job 7 matches no item */ /* enum item_type */
     uint8  reserved_06;         /* +6  0x01 in every row; no code reads it */
 } job_allowed_items_entry;
 
@@ -369,36 +369,16 @@ ASSERT_SIZE(chapter_intro_metadata_entry, 31);
 
 #pragma pack()
 
-/* Item count */
-#define ITEM_COUNT              215
-#define ITEM_ID_MAX             0xD6
-
-/* Spell count */
-#define SPELL_COUNT             36
-#define SPELL_ID_MAX            0x23
-
-/* Character tables */
-#define CHARACTER_BASE_COUNT    32
-#define CHARACTER_GROWTH_COUNT  68
-#define SPELL_LEARNING_COUNT    20
-
-/* Chapter intro metadata table entry count */
-#define CHAPTER_INTRO_COUNT     26
-
-/* .object3 table addresses (LE runtime) */
-#define ADDR_ITEM_EFFECT_TABLE          0x602ACuL
-#define ADDR_SPELL_EFFECT_TABLE         0x619FDuL
-#define ADDR_CHARACTER_BASE_TABLE       0x61DA1uL
-#define ADDR_CHARACTER_GROWTH_TABLE     0x620A1uL
-#define ADDR_CHAPTER_INTRO_TABLE        0x6238DuL
-#define ADDR_SPELL_LEARNING_TABLE       0x626B3uL
-
-/* Dispatch table sizes */
-#define CHAPTER_INIT_HANDLER_SLOTS      28
-#define CHAPTER_END_HANDLER_SLOTS       30
-#define CHAPTER_POST_ACTION_SLOTS       30
-#define CHAPTER_EVENT_HANDLER_SLOTS     90
-#define SPELL_DISPATCH_SLOTS            36
+/* Entry counts of the .object3 record tables; each equals the length of the
+ * table's declaration below and the distance to the next table. */
+enum table_entry_count {
+    ITEM_COUNT             = 215, /* data_fd2_battle_item_effect_table, item ids 0x00-0xD6 */
+    SPELL_COUNT            = 36,  /* data_fd2_battle_spell_effect_table, spell ids 0x00-0x23 */
+    CHARACTER_BASE_COUNT   = 32,  /* data_fd2_battle_character_base_table */
+    CHARACTER_GROWTH_COUNT = 68,  /* data_fd2_battle_character_growth_table */
+    SPELL_LEARNING_COUNT   = 20,  /* data_fd2_battle_spell_learning_table */
+    CHAPTER_INTRO_COUNT    = 26   /* data_fd2_chapter_intro_metadata_table, chapter ids 1..26 */
+};
 
 /* ---- globals ---- */
 extern const item_effect data_fd2_battle_item_effect_table[215];        /* 0x602AC */
