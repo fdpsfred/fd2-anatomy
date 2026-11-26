@@ -30,7 +30,7 @@
  *   is 0x1C8.
  * ---------------------------------------------------------------- */
 void fd2_blit_24x24_at_window_relative_pos(uint32 world_x, uint32 world_y,
-                                           uint32 sprite_idx)
+                                           uint32 /* enum cursor_sprite */ sprite_idx)
 {
     uint32 sprite_src;
     uint32 dst;

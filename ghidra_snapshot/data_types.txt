@@ -494,6 +494,26 @@ enum /fd2/gfx/battle_view_geometry | size=0x4
 enum /fd2/gfx/composite_area_geometry | size=0x4
     COMPOSITE_AREA_PITCH = 0x280
     COMPOSITE_AREA_SIZE = 0x1f400
+enum /fd2/gfx/cursor_sprite | size=0x4
+    CURSOR_SPRITE_BOX = 0x1
+    CURSOR_SPRITE_BRACKETS = 0x0
+    CURSOR_SPRITE_CORNERS_ALL = 0xe
+    CURSOR_SPRITE_CORNERS_BOTTOM = 0xd
+    CURSOR_SPRITE_CORNERS_LEFT = 0xb
+    CURSOR_SPRITE_CORNERS_RIGHT = 0xc
+    CURSOR_SPRITE_CORNERS_TOP = 0xa
+    CURSOR_SPRITE_CORNER_BOTTOM_LEFT = 0x11
+    CURSOR_SPRITE_CORNER_BOTTOM_RIGHT = 0x12
+    CURSOR_SPRITE_CORNER_TOP_LEFT = 0xf
+    CURSOR_SPRITE_CORNER_TOP_RIGHT = 0x10
+    CURSOR_SPRITE_EDGES_BOTTOM_LEFT = 0x8
+    CURSOR_SPRITE_EDGES_BOTTOM_RIGHT = 0x9
+    CURSOR_SPRITE_EDGES_TOP_LEFT = 0x6
+    CURSOR_SPRITE_EDGES_TOP_RIGHT = 0x7
+    CURSOR_SPRITE_OPEN_BOTTOM = 0x2
+    CURSOR_SPRITE_OPEN_LEFT = 0x4
+    CURSOR_SPRITE_OPEN_RIGHT = 0x3
+    CURSOR_SPRITE_OPEN_TOP = 0x5
 struct /fd2/gfx/glyph_blit_state | size=0x11 | align=0x1 | packing=disabled
     +0x000 | 0x2    | /ushort | pitch
     +0x002 | 0x1    | /byte | fill_color

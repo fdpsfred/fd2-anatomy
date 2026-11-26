@@ -101,6 +101,37 @@ enum palette_cycle {
     PALETTE_CYCLE_ENTRY_COUNT = 16    /* palette entries written per frame */
 };
 
+/* Sprite indices of the cursor sprite sheet, FDOTHER.DAT[1]
+ * (data_fd2_cursor_highlight_sprite_sheet_ptr), which main loads once: 24x24
+ * RLE sprites, each a 3-pixel line drawn on the sides or in the corners of
+ * one tile. fd2_paint_cursor_overlay_pattern outlines an effect area with
+ * them: a tile on the rim of the area gets the sides that face outside
+ * (OPEN_*, EDGES_*), an inner tile gets a 3x3 mark in each corner where the
+ * outline turns (CORNERS_*, CORNER_*). Exception: the centre tile of
+ * CURSOR_OVERLAY_AREA_2 and CURSOR_OVERLAY_AREA_3 gets CURSOR_SPRITE_BOX.
+ * Index 0x13 is blank and unused. */
+enum cursor_sprite {
+    CURSOR_SPRITE_BRACKETS          = 0x00, /* four corner brackets: the plain cursor (CURSOR_OVERLAY_CURSOR_ONLY) */
+    CURSOR_SPRITE_BOX               = 0x01, /* all four sides: CURSOR_OVERLAY_AREA_0, and the centre of areas 2 and 3 */
+    CURSOR_SPRITE_OPEN_BOTTOM       = 0x02, /* top, left and right sides: top tip of a diamond */
+    CURSOR_SPRITE_OPEN_RIGHT        = 0x03, /* top, left and bottom sides: left tip */
+    CURSOR_SPRITE_OPEN_LEFT         = 0x04, /* top, right and bottom sides: right tip */
+    CURSOR_SPRITE_OPEN_TOP          = 0x05, /* left, right and bottom sides: bottom tip */
+    CURSOR_SPRITE_EDGES_TOP_LEFT    = 0x06, /* top and left sides: upper-left rim */
+    CURSOR_SPRITE_EDGES_TOP_RIGHT   = 0x07, /* top and right sides: upper-right rim */
+    CURSOR_SPRITE_EDGES_BOTTOM_LEFT = 0x08, /* left and bottom sides: lower-left rim */
+    CURSOR_SPRITE_EDGES_BOTTOM_RIGHT = 0x09, /* right and bottom sides: lower-right rim */
+    CURSOR_SPRITE_CORNERS_TOP       = 0x0A, /* marks in the top-left and top-right corners */
+    CURSOR_SPRITE_CORNERS_LEFT      = 0x0B, /* marks in the top-left and bottom-left corners */
+    CURSOR_SPRITE_CORNERS_RIGHT     = 0x0C, /* marks in the top-right and bottom-right corners */
+    CURSOR_SPRITE_CORNERS_BOTTOM    = 0x0D, /* marks in the bottom-left and bottom-right corners */
+    CURSOR_SPRITE_CORNERS_ALL       = 0x0E, /* marks in all four corners: centre of CURSOR_OVERLAY_AREA_1 */
+    CURSOR_SPRITE_CORNER_TOP_LEFT   = 0x0F, /* mark in the top-left corner only */
+    CURSOR_SPRITE_CORNER_TOP_RIGHT  = 0x10, /* mark in the top-right corner only */
+    CURSOR_SPRITE_CORNER_BOTTOM_LEFT = 0x11, /* mark in the bottom-left corner only */
+    CURSOR_SPRITE_CORNER_BOTTOM_RIGHT = 0x12 /* mark in the bottom-right corner only */
+};
+
 #pragma pack(1)
 
 /* glyph_blit_state @ 0x627A3 -- memory operands of the hand-written blitters.
@@ -238,7 +269,7 @@ void *fd2_blit_indexed_sprite_with_alloc(uint32 sprite_hdr, uint32 dst,
                                          uint32 sprite_idx);
 
 /* ---- src/gfx/blittile.c ---- */
-void fd2_blit_24x24_at_window_relative_pos(uint32 world_x, uint32 world_y, uint32 sprite_idx);
+void fd2_blit_24x24_at_window_relative_pos(uint32 world_x, uint32 world_y, uint32 /* enum cursor_sprite */ sprite_idx);
 void fd2_tile_blit_24x24_passthrough(uint32 src, uint32 dst, uint32 stride);
 void fd2_tile_blit_24x24_dimmed_grayscale(uint32 src, uint32 dst, uint32 stride);
 void fd2_tile_blit_24x24_with_remap_table(uint32 src, uint32 dst, uint32 stride, uint32 remap_table);

@@ -140,55 +140,55 @@ void fd2_paint_cursor_overlay_pattern(void)
 
     switch (data_fd2_battle_anim_phase) {
     case 1:
-        fd2_blit_24x24_at_window_relative_pos(x, y, 0);
+        fd2_blit_24x24_at_window_relative_pos(x, y, CURSOR_SPRITE_BRACKETS);
         return;
     case 2:
-        fd2_blit_24x24_at_window_relative_pos(x, y, 1);
+        fd2_blit_24x24_at_window_relative_pos(x, y, CURSOR_SPRITE_BOX);
         return;
     case 3:
-        fd2_blit_24x24_at_window_relative_pos(x,     y,     0xe);
-        fd2_blit_24x24_at_window_relative_pos(x,     y - 1, 2);
-        fd2_blit_24x24_at_window_relative_pos(x - 1, y,     3);
-        fd2_blit_24x24_at_window_relative_pos(x + 1, y,     4);
-        fd2_blit_24x24_at_window_relative_pos(x,     y + 1, 5);
+        fd2_blit_24x24_at_window_relative_pos(x,     y,     CURSOR_SPRITE_CORNERS_ALL);
+        fd2_blit_24x24_at_window_relative_pos(x,     y - 1, CURSOR_SPRITE_OPEN_BOTTOM);
+        fd2_blit_24x24_at_window_relative_pos(x - 1, y,     CURSOR_SPRITE_OPEN_RIGHT);
+        fd2_blit_24x24_at_window_relative_pos(x + 1, y,     CURSOR_SPRITE_OPEN_LEFT);
+        fd2_blit_24x24_at_window_relative_pos(x,     y + 1, CURSOR_SPRITE_OPEN_TOP);
         return;
     case 4:
-        fd2_blit_24x24_at_window_relative_pos(x,     y,     1);
-        fd2_blit_24x24_at_window_relative_pos(x,     y - 2, 2);
-        fd2_blit_24x24_at_window_relative_pos(x - 2, y,     3);
-        fd2_blit_24x24_at_window_relative_pos(x + 2, y,     4);
-        fd2_blit_24x24_at_window_relative_pos(x,     y + 2, 5);
-        fd2_blit_24x24_at_window_relative_pos(x - 1, y - 1, 6);
-        fd2_blit_24x24_at_window_relative_pos(x + 1, y - 1, 7);
-        fd2_blit_24x24_at_window_relative_pos(x - 1, y + 1, 8);
-        fd2_blit_24x24_at_window_relative_pos(x + 1, y + 1, 9);
-        fd2_blit_24x24_at_window_relative_pos(x,     y - 1, 0xa);
-        fd2_blit_24x24_at_window_relative_pos(x - 1, y,     0xb);
-        fd2_blit_24x24_at_window_relative_pos(x + 1, y,     0xc);
-        fd2_blit_24x24_at_window_relative_pos(x,     y + 1, 0xd);
+        fd2_blit_24x24_at_window_relative_pos(x,     y,     CURSOR_SPRITE_BOX);
+        fd2_blit_24x24_at_window_relative_pos(x,     y - 2, CURSOR_SPRITE_OPEN_BOTTOM);
+        fd2_blit_24x24_at_window_relative_pos(x - 2, y,     CURSOR_SPRITE_OPEN_RIGHT);
+        fd2_blit_24x24_at_window_relative_pos(x + 2, y,     CURSOR_SPRITE_OPEN_LEFT);
+        fd2_blit_24x24_at_window_relative_pos(x,     y + 2, CURSOR_SPRITE_OPEN_TOP);
+        fd2_blit_24x24_at_window_relative_pos(x - 1, y - 1, CURSOR_SPRITE_EDGES_TOP_LEFT);
+        fd2_blit_24x24_at_window_relative_pos(x + 1, y - 1, CURSOR_SPRITE_EDGES_TOP_RIGHT);
+        fd2_blit_24x24_at_window_relative_pos(x - 1, y + 1, CURSOR_SPRITE_EDGES_BOTTOM_LEFT);
+        fd2_blit_24x24_at_window_relative_pos(x + 1, y + 1, CURSOR_SPRITE_EDGES_BOTTOM_RIGHT);
+        fd2_blit_24x24_at_window_relative_pos(x,     y - 1, CURSOR_SPRITE_CORNERS_TOP);
+        fd2_blit_24x24_at_window_relative_pos(x - 1, y,     CURSOR_SPRITE_CORNERS_LEFT);
+        fd2_blit_24x24_at_window_relative_pos(x + 1, y,     CURSOR_SPRITE_CORNERS_RIGHT);
+        fd2_blit_24x24_at_window_relative_pos(x,     y + 1, CURSOR_SPRITE_CORNERS_BOTTOM);
         return;
     case 5:
-        fd2_blit_24x24_at_window_relative_pos(x,     y,     1);
-        fd2_blit_24x24_at_window_relative_pos(x,     y - 3, 2);
-        fd2_blit_24x24_at_window_relative_pos(x - 3, y,     3);
-        fd2_blit_24x24_at_window_relative_pos(x + 3, y,     4);
-        fd2_blit_24x24_at_window_relative_pos(x,     y + 3, 5);
-        fd2_blit_24x24_at_window_relative_pos(x - 1, y - 2, 6);
-        fd2_blit_24x24_at_window_relative_pos(x - 2, y - 1, 6);
-        fd2_blit_24x24_at_window_relative_pos(x + 1, y - 2, 7);
-        fd2_blit_24x24_at_window_relative_pos(x + 2, y - 1, 7);
-        fd2_blit_24x24_at_window_relative_pos(x - 1, y + 2, 8);
-        fd2_blit_24x24_at_window_relative_pos(x - 2, y + 1, 8);
-        fd2_blit_24x24_at_window_relative_pos(x + 1, y + 2, 9);
-        fd2_blit_24x24_at_window_relative_pos(x + 2, y + 1, 9);
-        fd2_blit_24x24_at_window_relative_pos(x,     y - 2, 0xa);
-        fd2_blit_24x24_at_window_relative_pos(x - 2, y,     0xb);
-        fd2_blit_24x24_at_window_relative_pos(x + 2, y,     0xc);
-        fd2_blit_24x24_at_window_relative_pos(x,     y + 2, 0xd);
-        fd2_blit_24x24_at_window_relative_pos(x - 1, y - 1, 0xf);
-        fd2_blit_24x24_at_window_relative_pos(x + 1, y - 1, 0x10);
-        fd2_blit_24x24_at_window_relative_pos(x - 1, y + 1, 0x11);
-        fd2_blit_24x24_at_window_relative_pos(x + 1, y + 1, 0x12);
+        fd2_blit_24x24_at_window_relative_pos(x,     y,     CURSOR_SPRITE_BOX);
+        fd2_blit_24x24_at_window_relative_pos(x,     y - 3, CURSOR_SPRITE_OPEN_BOTTOM);
+        fd2_blit_24x24_at_window_relative_pos(x - 3, y,     CURSOR_SPRITE_OPEN_RIGHT);
+        fd2_blit_24x24_at_window_relative_pos(x + 3, y,     CURSOR_SPRITE_OPEN_LEFT);
+        fd2_blit_24x24_at_window_relative_pos(x,     y + 3, CURSOR_SPRITE_OPEN_TOP);
+        fd2_blit_24x24_at_window_relative_pos(x - 1, y - 2, CURSOR_SPRITE_EDGES_TOP_LEFT);
+        fd2_blit_24x24_at_window_relative_pos(x - 2, y - 1, CURSOR_SPRITE_EDGES_TOP_LEFT);
+        fd2_blit_24x24_at_window_relative_pos(x + 1, y - 2, CURSOR_SPRITE_EDGES_TOP_RIGHT);
+        fd2_blit_24x24_at_window_relative_pos(x + 2, y - 1, CURSOR_SPRITE_EDGES_TOP_RIGHT);
+        fd2_blit_24x24_at_window_relative_pos(x - 1, y + 2, CURSOR_SPRITE_EDGES_BOTTOM_LEFT);
+        fd2_blit_24x24_at_window_relative_pos(x - 2, y + 1, CURSOR_SPRITE_EDGES_BOTTOM_LEFT);
+        fd2_blit_24x24_at_window_relative_pos(x + 1, y + 2, CURSOR_SPRITE_EDGES_BOTTOM_RIGHT);
+        fd2_blit_24x24_at_window_relative_pos(x + 2, y + 1, CURSOR_SPRITE_EDGES_BOTTOM_RIGHT);
+        fd2_blit_24x24_at_window_relative_pos(x,     y - 2, CURSOR_SPRITE_CORNERS_TOP);
+        fd2_blit_24x24_at_window_relative_pos(x - 2, y,     CURSOR_SPRITE_CORNERS_LEFT);
+        fd2_blit_24x24_at_window_relative_pos(x + 2, y,     CURSOR_SPRITE_CORNERS_RIGHT);
+        fd2_blit_24x24_at_window_relative_pos(x,     y + 2, CURSOR_SPRITE_CORNERS_BOTTOM);
+        fd2_blit_24x24_at_window_relative_pos(x - 1, y - 1, CURSOR_SPRITE_CORNER_TOP_LEFT);
+        fd2_blit_24x24_at_window_relative_pos(x + 1, y - 1, CURSOR_SPRITE_CORNER_TOP_RIGHT);
+        fd2_blit_24x24_at_window_relative_pos(x - 1, y + 1, CURSOR_SPRITE_CORNER_BOTTOM_LEFT);
+        fd2_blit_24x24_at_window_relative_pos(x + 1, y + 1, CURSOR_SPRITE_CORNER_BOTTOM_RIGHT);
         return;
     case 6:
         *(uint8 *)(data_fd2_battle_tile_map_ptr + 7 +
