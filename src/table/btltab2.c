@@ -25,27 +25,27 @@ const int32 data_fd2_battle_summon_aura_ring_8slot_row_multiplier_table[8] =
     { -10, -24, -30, -24, -10, 4, 10, 4 };
 
 /* ----------------------------------------------------------------
- * data_fd2_battle_summon_main_anim_12slot_y_offset_table @ 0x52460 (int32[12])
+ * data_fd2_battle_summon_main_anim_12color_x_offset_table @ 0x52460 (int32[12])
  *
- * Per-color vertical pixel offset added to each of the 12 sprites in the main
- * summon-spell (召喚系) animation. Read-only base offset used by
- * fd2_tick_summon_spell_main_animation_state (@ 0x26795): the slot's screen
- * position is origin_y + y_offset[color] (+0x14 for the enemy team) minus
- * v_offset[color] * row_stride. Whole-dword indexing at a 4-byte stride with
- * signed entries fixes the int32[12] type (matches the Ghidra int[12]).
+ * Horizontal pixel offset of a sprite of
+ * fd2_tick_summon_spell_main_animation_state (@ 0x26795), indexed by the
+ * color index of its slot (0x268C5). The function copies the table to the
+ * stack, adds 0x14 to every entry for the enemy team (0x267F7) and draws at
+ *     dst + x_offset[color] - v_offset[color] * pitch     (0x268CB-0x268DD)
+ * The value is added to the address without scaling. Signed entries.
  * Values (LE) = {30,0,70,40,130,70,-30,30,110,80,-10,30}.
  * ---------------------------------------------------------------- */
-const int32 data_fd2_battle_summon_main_anim_12slot_y_offset_table[12] =
+const int32 data_fd2_battle_summon_main_anim_12color_x_offset_table[12] =
     { 30, 0, 70, 40, 130, 70, -30, 30, 110, 80, -10, 30 };
 
 /* ----------------------------------------------------------------
  * data_fd2_battle_summon_main_anim_12color_v_offset_table @ 0x52490 (uint8[12])
  *
  * Per-color row-stride multiplier (vertical lift) for the 12-sprite main
- * summon-spell (召喚系) animation; sibling of the y-offset table @ 0x52460 and
+ * summon-spell (召喚系) animation; sibling of the x-offset table @ 0x52460 and
  * the sprite-offset table @ 0x5249C. Read-only in
- * fd2_tick_summon_spell_main_animation_state (@ 0x26795): screen y =
- * origin_y + y_offset[color] - v_offset[color] * row_stride; the value is a
+ * fd2_tick_summon_spell_main_animation_state (@ 0x26795): the address is
+ * dst + x_offset[color] - v_offset[color] * pitch; the value is a
  * small unsigned count of framebuffer rows, byte-loaded with stride 1
  * (uint8[12], matches the Ghidra byte[12]). Values = {0,10,0,20,5,20,0,10,0,18,0,10}.
  * ---------------------------------------------------------------- */
@@ -68,40 +68,36 @@ const uint8 data_fd2_battle_summon_main_anim_12color_sprite_offset_table[12] =
     { 0x16, 0, 0, 0, 0, 0, 0x0B, 0, 0x16, 0, 0, 0 };
 
 /* ----------------------------------------------------------------
- * data_fd2_battle_summon_anim_variant_a_10color_y_offset_table @ 0x524A8
+ * data_fd2_battle_summon_anim_variant_a_x_offset_table @ 0x524A8
  * (int32[10])
  *
- * Per-color vertical pixel offset for the variant-A summon-spell (召喚系)
- * animation's 10 color phases. Read-only base offset consumed by
- * fd2_tick_summon_anim_variant_a_6slot (@ 0x269D3): the whole table is copied
- * to a stack-local int[10] (MOV ECX,0xA / MOV ESI,0x524A8 / REP MOVSD), then
- * each slot's screen y is origin_y + y_offset[color]. For the enemy team
- * (runtime_char[caster].bTeam == 0) every local entry is biased by +0x8F
- * before use; the bias lives in the consumer's local copy, so the global stays
- * read-only. Whole-dword indexing at a 4-byte stride fixes the int32[10] type
- * (matches the Ghidra int[10]). Values (LE) = {30,50,70,40,80,100,70,30,60,90}.
+ * Horizontal pixel offset of a sprite of fd2_tick_summon_anim_variant_a_6slot
+ * (@ 0x269D3), indexed by the slot's x-offset index (0x53FFC: the slot number
+ * at first, then a counter that rotates mod 10 each time the slot restarts,
+ * 0x26BA3-0x26BB8). The function copies the table to the stack
+ * (0x269E6-0x269F2), adds 0x8F to every entry for the enemy team (0x26A1A) and
+ * draws at dst + x_offset[idx] (0x26B0C-0x26B1A); the value is added to the
+ * address without scaling.
+ * Values (LE) = {30,50,70,40,80,100,70,30,60,90}.
  * ---------------------------------------------------------------- */
-const int32 data_fd2_battle_summon_anim_variant_a_10color_y_offset_table[10] =
+const int32 data_fd2_battle_summon_anim_variant_a_x_offset_table[10] =
     { 30, 50, 70, 40, 80, 100, 70, 30, 60, 90 };
 
 /* ----------------------------------------------------------------
- * data_fd2_battle_summon_anim_variant_b_10color_y_offset_table @ 0x524D0
+ * data_fd2_battle_summon_anim_variant_b_x_offset_table @ 0x524D0
  * (int32[10])
  *
- * Per-color vertical pixel offset for the variant-B summon-spell (召喚系)
- * animation's 10 color phases; the variant-B counterpart of the variant-A
- * table @ 0x524A8 (the two hold identical data but are distinct symbols; this
- * one is read by fd2_tick_summon_anim_variant_b_6slot @ 0x26BFD, the variant-A
- * table by fd2_tick_summon_anim_variant_a_6slot @ 0x269D3). Read-only: the
- * consumer copies the whole table to a stack-local int[10] (MOV ECX,0xA /
- * REP MOVSD) and a slot's screen y is origin_y + y_offset[color]. For the enemy
- * team (runtime_char[caster].bTeam == 0) every local entry is biased by +0x8F
- * before use; the bias lives in the consumer's local copy, so the global stays
- * read-only. Whole-dword indexing at a 4-byte stride fixes the int32[10] type
- * (matches the Ghidra int[10]).
+ * Horizontal pixel offset of a sprite of fd2_tick_summon_anim_variant_b_6slot
+ * (@ 0x26BFD), indexed by the slot's x-offset index (0x54034: the slot number
+ * at first, then a counter that rotates mod 10 each time the slot restarts,
+ * 0x26D60-0x26D75); same data as the variant-A table @ 0x524A8 but a distinct
+ * object. The function copies the table to the stack (0x26C10-0x26C1C), adds
+ * 0x8F to every entry for the enemy team (0x26C44) and draws at
+ * dst + x_offset[idx] (0x26DD1-0x26DDF); the value is added to the address
+ * without scaling.
  * Values (LE) = {30,50,70,40,80,100,70,30,60,90}.
  * ---------------------------------------------------------------- */
-const int32 data_fd2_battle_summon_anim_variant_b_10color_y_offset_table[10] =
+const int32 data_fd2_battle_summon_anim_variant_b_x_offset_table[10] =
     { 30, 50, 70, 40, 80, 100, 70, 30, 60, 90 };
 
 /* ----------------------------------------------------------------

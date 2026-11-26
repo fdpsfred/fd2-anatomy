@@ -191,13 +191,16 @@ const uint8 data_fd2_chapter_ch18_end_scene_char_pos_y_table[17] = {
  * argument to fd2_setup_chars_and_camera_for_intro. Since the block address
  * is >= 4, that helper indexes it [char_idx] reading one byte per char
  * (bVar2 = *(byte *)(char_idx + facing_base)) and stores it into
- * runtime_char.pSprite_state[1]. Read-only; accessed as a flat uint8[17]
- * (one byte per char, stride 1; values are direction codes 0..3).
+ * runtime_char.facing. Read-only; accessed as a flat uint8[17]
+ * (one byte per char, stride 1; values are enum facing).
  * Immediately follows the pos_y_table at 0x521D4 (the last MOVSD source in
  * the handler), bounding this table at 17 bytes.
  * ---------------------------------------------------------------- */
-const uint8 data_fd2_chapter_ch18_end_scene_char_facing_table[17] = {
-    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 0, 0, 0, 2, 2, 2, 1
+const uint8 /* enum facing */ data_fd2_chapter_ch18_end_scene_char_facing_table[17] = {
+    FACING_RIGHT, FACING_RIGHT, FACING_RIGHT, FACING_RIGHT, FACING_RIGHT,
+    FACING_RIGHT, FACING_RIGHT, FACING_RIGHT, FACING_RIGHT, FACING_RIGHT,
+    FACING_DOWN, FACING_DOWN, FACING_DOWN, FACING_UP, FACING_UP, FACING_UP,
+    FACING_LEFT
 };
 
 /* ----------------------------------------------------------------

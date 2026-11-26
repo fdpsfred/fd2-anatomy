@@ -303,7 +303,7 @@ const uint8 data_fd2_animation_spell_projectile_y_offset_table[25] = {
  * data_fd2_animation_summon_variant_c_radial_5slot_offsets @ 0x524F8
  *   (20 bytes, int32[5])
  *
- * Summon-spell variant-C 5-slot radial animation per-slot x-offset table.
+ * Summon-spell variant-C 5-slot radial animation x-offset table, indexed by the sprite index 0..4 of the frame being drawn.
  * Sole reader fd2_tick_summon_anim_variant_c_5slot_radial (@ 0x26E39) copies
  * the whole table into a local stack buffer at 0x26E5D-0x26E62:
  *   MOV ECX,0x5 ; MOV ESI,0x524F8 ; REP MOVSD  -> 5 dwords (20 bytes)
@@ -331,7 +331,7 @@ const int32 data_fd2_animation_summon_variant_c_radial_5slot_offsets[5] = {
  * data_fd2_animation_summon_variant_c_radial_5slot_byte_offsets @ 0x5250C
  *   (5 bytes, uint8[5])
  *
- * Summon-spell variant-C 5-slot radial animation per-slot byte y-offset table;
+ * Summon-spell variant-C 5-slot radial animation row-offset table (rows, multiplied by the pitch), indexed by the same sprite index;
  * the byte-width companion to the int32 x-offset table at 0x524F8 above.
  * Sole reader fd2_tick_summon_anim_variant_c_5slot_radial (@ 0x26E39) copies
  * all 5 bytes into a local stack buffer at 0x26E68-0x26E6E:
@@ -355,32 +355,20 @@ const uint8 data_fd2_animation_summon_variant_c_radial_5slot_byte_offsets[5] = {
 };
 
 /* ----------------------------------------------------------------
- * data_fd2_animation_summon_variant_d_3slot_color_row_offsets @ 0x52511
+ * data_fd2_animation_summon_variant_d_x_offsets @ 0x52511
  *   (40 bytes, int32[10])
  *
- * Summon-spell variant-D 3-active-slot animation per-color row y-offset table.
- * Sole reader fd2_tick_summon_anim_variant_d_3slot (@ 0x272B8, dispatch entry
- * #7 of the 10-entry summon-tick table) copies all 10 dwords into a local
- * stack buffer at 0x272D2:
- *   MOV ECX,0xA ; MOV ESI,0x52511 ; MOVSD.REP  -> 10 * 4 = 40 bytes
- * REP-MOVSD with ECX=10 proves the table is exactly 10 elements, 4-byte
- * stride. Each element is a signed y-offset: index #1 holds 0xFFFFFFF6 (-10),
- * and the decompiler types the source pointer as int*. The local copy is read
- * with a 4-byte stride and added into a blit y-coordinate:
- *   ADD ECX,dword ptr [ESP + EDX*4 + 0x8]   ; origin_y + local_offsets[color]
- * then passed as the y argument to fd2_blit_indexed_sprite. The signed -10
- * entry and the additive use confirm element type int32 (signed). For the
- * enemy team (runtime_char[caster].bTeam == 0) every entry is shifted +0x82 in
- * the local copy (0x272FA ADD dword ptr [ESP+EBX*4],0x82); the table itself is
- * never written (only the stack copy is mutated).
- *
- * Bytes (LE) 1E 000000 / F6 FFFFFF / 46 000000 / 14 000000 / 64 000000 /
- *            82 000000 / 28 000000 / 50 000000 / 6E 000000 / 3C 000000
- *   = {30, -10, 70, 20, 100, 130, 40, 80, 110, 60}.
- * Read-only (single READ xref + the base-address DATA xref, both the MOVSD
- * copy source; no writers); compiler rodata table.
+ * Horizontal pixel offset of a sprite of fd2_tick_summon_anim_variant_d_3slot
+ * (@ 0x272B8), indexed by the slot's x-offset index (0x540A7: the slot number
+ * at first, then a counter that rotates mod 10 each time the slot restarts,
+ * 0x273F8-0x27415). The function copies the table to the stack
+ * (0x272CB-0x272D7), adds 0x82 to every entry for the enemy team (0x272FA)
+ * and draws at dst + x_offset[idx] (0x2744C-0x2745A),
+ * where dst is its 3rd argument; the value is added to the address without
+ * scaling. Signed (entry 1 is -10). No writers.
+ * Values = {30, -10, 70, 20, 100, 130, 40, 80, 110, 60}.
  */
-const int32 data_fd2_animation_summon_variant_d_3slot_color_row_offsets[10] = {
+const int32 data_fd2_animation_summon_variant_d_x_offsets[10] = {
     30, -10, 70, 20, 100, 130, 40, 80, 110, 60
 };
 

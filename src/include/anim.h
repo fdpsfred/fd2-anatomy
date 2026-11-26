@@ -114,9 +114,29 @@ ASSERT_SIZE(spell_palette_flash_table, 108);
 
 #pragma pack()
 
+/* Phase code passed as the 5th argument to the handlers of
+ * data_fd2_battle_spell_cast_cinematic_phase_handler_table. The cast runs an
+ * opening segment, one hit segment per target and a closing segment; each
+ * segment starts with a BEGIN call, whose return value is the number of frames
+ * of the segment, and then calls the handler twice per frame: BACK before the
+ * caster sprite is drawn (the layer behind it) and FRONT after the sprites (the
+ * layer in front), just before the frame is shown. */
+enum spell_cast_phase {
+    CAST_PHASE_OPEN_BEGIN  = 0,
+    CAST_PHASE_OPEN_BACK   = 1,
+    CAST_PHASE_OPEN_FRONT  = 2,
+    CAST_PHASE_HIT_BEGIN   = 3,
+    CAST_PHASE_HIT_BACK    = 4,
+    CAST_PHASE_HIT_FRONT   = 5,  /* returns 1 on the frames where the damage lands */
+    CAST_PHASE_CLOSE_BEGIN = 6,
+    CAST_PHASE_CLOSE_BACK  = 7,
+    CAST_PHASE_CLOSE_FRONT = 8
+};
+
 /* ---- globals ---- */
-/* Per-chapter combat-cinematic terrain override byte for immune (flying/
- * lifted) classes; indexed by chapter id. (.object2 const, byte[30]) */
+/* Default backdrop number of the combat cinematics of each chapter, indexed by
+ * chapter_id; used for chars that ignore terrain, 0 = none (use the backdrop of
+ * the tile the char stands on). (.object2 const, byte[30]) */
 extern const uint8 data_fd2_chapter_combat_cinematic_mode_per_chapter[30];   /* 0x52363 */
 
 /* title attract scroll: rows at which a sound effect and a palette flash are triggered */
@@ -179,14 +199,14 @@ extern uint8  data_fd2_graphics_figani_pose_anim_pose_idx;               /* 0x54
 extern uint32 data_fd2_audio_summon_spell_sfx_bank_buf_ptr;             /* 0x5411F */
 extern int32  data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[15]; /* 0x53F42 */
 extern const uint8  data_fd2_battle_summon_spell_8slot_visibility_table[7];            /* 0x523E1 */
-extern const uint32 data_fd2_battle_summon_spell_8slot_y_offset_table[7];              /* 0x523E8 */
+extern const uint32 data_fd2_battle_summon_spell_8slot_x_offset_table[7];              /* 0x523E8 */
 extern const int32  data_fd2_battle_summon_spell_8slot_row_multiplier_table[7];        /* 0x52404 */
 extern int32  data_fd2_battle_summon_main_anim_12slot_frame_counter_array[12];    /* 0x53F81 */
 extern int32  data_fd2_battle_summon_main_anim_12slot_color_idx_array[12];       /* 0x53FB1 */
 extern uint8  data_fd2_battle_summon_main_anim_color_rotation_counter;           /* 0x53FE1 */
 extern uint8  data_fd2_battle_summon_main_anim_terminate_flag;                   /* 0x53FE2 */
 extern uint8  data_fd2_battle_summon_main_anim_odd_even_frame_toggle;            /* 0x53FE3 */
-extern const int32 data_fd2_battle_summon_main_anim_12slot_y_offset_table[12];        /* 0x52460 */
+extern const int32 data_fd2_battle_summon_main_anim_12color_x_offset_table[12];        /* 0x52460 */
 extern const uint8 data_fd2_battle_summon_main_anim_12color_v_offset_table[12];       /* 0x52490 */
 extern const uint8 data_fd2_battle_summon_main_anim_12color_sprite_offset_table[12];  /* 0x5249C */
 extern uint8  data_fd2_battle_summon_spell_anim_phase_byte;                      /* 0x53F7E */
@@ -197,19 +217,19 @@ extern int32  data_fd2_battle_summon_anim_variant_a_6slot_color_idx_array[6];   
 extern uint8  data_fd2_battle_summon_anim_variant_a_6slot_jitter_byte_array[6];  /* 0x54014 */
 extern uint8  data_fd2_battle_summon_anim_variant_a_color_rotation_counter;      /* 0x5401A */
 extern uint8  data_fd2_battle_summon_anim_variant_a_terminate_flag;              /* 0x5401B */
-extern const int32 data_fd2_battle_summon_anim_variant_a_10color_y_offset_table[10];  /* 0x524A8 */
+extern const int32 data_fd2_battle_summon_anim_variant_a_x_offset_table[10];  /* 0x524A8 */
 extern int32  data_fd2_battle_summon_anim_variant_b_6slot_frame_counter_array[6]; /* 0x5401C */
 extern int32  data_fd2_battle_summon_anim_variant_b_6slot_color_idx_array[6];    /* 0x54034 */
 extern uint8  data_fd2_battle_summon_anim_variant_b_6slot_jitter_byte_array[6];  /* 0x5404C */
 extern uint8  data_fd2_battle_summon_anim_variant_b_color_rotation_counter;      /* 0x54052 */
 extern uint8  data_fd2_battle_summon_anim_variant_b_terminate_flag;              /* 0x54053 */
-extern const int32 data_fd2_battle_summon_anim_variant_b_10color_y_offset_table[10];  /* 0x524D0 */
+extern const int32 data_fd2_battle_summon_anim_variant_b_x_offset_table[10];  /* 0x524D0 */
 extern int32  data_fd2_battle_summon_anim_variant_d_4slot_frame_counter_array[4]; /* 0x54097 */
 extern int32  data_fd2_battle_summon_anim_variant_d_4slot_color_idx_array[4];    /* 0x540A7 */
 extern uint8  data_fd2_battle_summon_anim_variant_d_color_rotation_counter;      /* 0x540B7 */
 extern uint8  data_fd2_battle_summon_anim_variant_d_terminate_flag;              /* 0x540B8 */
 extern uint8  data_fd2_battle_summon_anim_variant_d_odd_even_frame_toggle;       /* 0x540B9 */
-extern const int32 data_fd2_animation_summon_variant_d_3slot_color_row_offsets[10]; /* 0x52511 */
+extern const int32 data_fd2_animation_summon_variant_d_x_offsets[10]; /* 0x52511 */
 extern const uint8 data_fd2_animation_summon_variant_e_16slot_sprite_base_table[16]; /* 0x52539 */
 extern int32  data_fd2_battle_summon_anim_variant_e_16slot_frame_counter_array[16]; /* 0x540BA */
 extern int32  data_fd2_battle_summon_anim_variant_c_5slot_x_coord_array[5];      /* 0x54054 */
@@ -223,11 +243,13 @@ extern const uint8 data_fd2_animation_summon_variant_c_radial_5slot_byte_offsets
 extern const double data_fd2_animation_summon_radial_y_amplitude_scale;              /* 0x5022B (1.2 y-amplitude) */
 extern const double data_fd2_animation_summon_radial_y_offset_30;                  /* 0x50233 (30.0) */
 
-/* 10-entry summon-spell tick dispatch table. Each entry takes
- * (sprite_handle, sprite_atlas, dst, stride, phase_code) and returns an int
- * frame count (e.g. fd2_tick_summon_spell_minor_animation_state @ 0x275D6,
- * entry #9). Dispatched by spell_type_idx for per-element palette flash /
- * tick advance in the spell-cast cinematic. */
+/* Cast-cinematic handlers of spells 0x00-0x09, indexed by spell id. Only these
+ * ids reach the table: fd2_play_spell_cast_sequence sends 0x18 and 0x1C-0x1F to
+ * fd2_execute_special_attack_skill and 0x20+ to fd2_execute_summon_spell_cast,
+ * and its two callers pass only 0x00-0x09, 0x18 and 0x1C and above. Each entry takes (caster char index, sprite sheet, destination address,
+ * destination pitch, phase code) and returns an int: the frame count of the
+ * segment for the BEGIN phases, 1 on a damage frame for CAST_PHASE_HIT_FRONT.
+ * The 5th argument is an enum spell_cast_phase value. */
 extern int (*data_fd2_battle_spell_cast_cinematic_phase_handler_table[10])(
     uint32, uint32, uint32, uint32, uint32); /* 0x523B9 */
 extern uint16 data_fd2_animation_ani_decoder_target_width;              /* 0x52760 */

@@ -177,6 +177,16 @@ enum /fd2/anim/figani_sheet_slot | size=0x1
     FIGANI_SHEET_ATTACK = 0x1
     FIGANI_SHEET_CAST = 0x2
     FIGANI_SHEET_IDLE = 0x0
+enum /fd2/anim/spell_cast_phase | size=0x1
+    CAST_PHASE_CLOSE_BACK = 0x7
+    CAST_PHASE_CLOSE_BEGIN = 0x6
+    CAST_PHASE_CLOSE_FRONT = 0x8
+    CAST_PHASE_HIT_BACK = 0x4
+    CAST_PHASE_HIT_BEGIN = 0x3
+    CAST_PHASE_HIT_FRONT = 0x5
+    CAST_PHASE_OPEN_BACK = 0x1
+    CAST_PHASE_OPEN_BEGIN = 0x0
+    CAST_PHASE_OPEN_FRONT = 0x2
 struct /fd2/anim/spell_palette_flash_table | size=0x6c | align=0x1 | packing=disabled
     +0x000 | 0x24   | /uchar[36] | r
     +0x024 | 0x24   | /uchar[36] | g

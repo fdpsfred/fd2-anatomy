@@ -27,38 +27,39 @@ extern const uint8 data_fd2_chapter_ch20_end_scene1_char_pos_y_table[16];  /* 0x
 extern const uint8 data_fd2_chapter_ch20_end_scene2_char_pos_x_table[9];   /* 0x52216 */
 extern const uint8 data_fd2_chapter_ch20_end_scene2_char_pos_y_table[9];   /* 0x5221F */
 
-/* ch21 end-scene char tables (private to fd2_chapter_21_end); 7 chars x 4B
- * minus 1B = 25-byte stride, copied onto stack before the camera/intro setup */
+/* ch21 end-scene char tables (private to fd2_chapter_21_end); 25-byte tables
+ * (one byte per char slot, slots 0..0x18), copied onto stack before the camera/intro setup */
 extern const uint8 data_fd2_chapter_ch21_end_scene_char_pos_x_table[25];   /* 0x52228 */
 extern const uint8 data_fd2_chapter_ch21_end_scene_char_pos_y_table[25];   /* 0x52241 */
-extern const uint8 data_fd2_chapter_ch21_end_scene_char_facing_table[25];  /* 0x5225A */
+extern const uint8 data_fd2_chapter_ch21_end_scene_char_facing_table[25];  /* enum facing */ /* 0x5225A */
 
 /* ch22 end-scene char tables (private to fd2_chapter_22_end); 16-byte tables
- * (one byte per char slot, 4 chars placed), copied onto stack as 4 dwords
+ * (one byte per char slot, slots 0..0xF), copied onto stack as 4 dwords
  * before fd2_setup_chars_and_camera_for_intro indexes them by char slot */
 extern const uint8 data_fd2_chapter_ch22_end_scene_char_pos_x_table[16];   /* 0x52273 */
 extern const uint8 data_fd2_chapter_ch22_end_scene_char_pos_y_table[16];   /* 0x52283 */
-extern const uint8 data_fd2_chapter_ch22_end_scene_char_facing_table[16];  /* 0x52293 */
+extern const uint8 data_fd2_chapter_ch22_end_scene_char_facing_table[16];  /* enum facing */ /* 0x52293 */
 
 /* ch23 end-scene char tables (private to fd2_chapter_23_end); 17-byte extent
- * (one byte per char slot, 5 chars placed), copied onto stack as 4 dwords + 1
+ * (one byte per char slot, slots 0..0x10), copied onto stack as 4 dwords + 1
  * byte before fd2_setup_chars_and_camera_for_intro indexes them by char slot */
 extern const uint8 data_fd2_chapter_ch23_end_scene_char_pos_x_table[17];   /* 0x522A3 */
 extern const uint8 data_fd2_chapter_ch23_end_scene_char_pos_y_table[17];   /* 0x522B4 */
-extern const uint8 data_fd2_chapter_ch23_end_scene_char_facing_table[17];  /* 0x522C5 */
+extern const uint8 data_fd2_chapter_ch23_end_scene_char_facing_table[17];  /* enum facing */ /* 0x522C5 */
 
 /* ch26 end-scene char tables (private to fd2_chapter_26_end); 16-byte tables
  * (one byte per char slot), copied onto stack as 4 dwords before
  * fd2_setup_chars_and_camera_for_intro indexes them by char slot */
 extern const uint8 data_fd2_chapter_ch26_end_scene_char_pos_x_table[16];   /* 0x522D6 */
 extern const uint8 data_fd2_chapter_ch26_end_scene_char_pos_y_table[16];   /* 0x522E6 */
-extern const uint8 data_fd2_chapter_ch26_end_scene_char_facing_table[16];  /* 0x522F6 */
+extern const uint8 data_fd2_chapter_ch26_end_scene_char_facing_table[16];  /* enum facing */ /* 0x522F6 */
 
 /* ch27 end-scene char tables (private to fd2_chapter_27_end); two 16-byte
  * tables (one byte per char slot, slots 0..15), copied onto stack as 4 dwords
  * before fd2_setup_chars_and_camera_for_intro indexes them by char slot. The
- * trailing byte is a vestigial 1-byte scratch handed by-address to
- * fd2_animate_status_effect_overlay_flicker (pointee ignored). */
+ * trailing byte is a one-element char index array (value 1) copied to the
+ * stack and handed by address to fd2_animate_status_effect_overlay_flicker,
+ * which uses it to select the runtime_char whose status overlay flickers. */
 extern const uint8 data_fd2_chapter_ch27_end_scene_char_pos_x_table[16];   /* 0x52306 */
 extern const uint8 data_fd2_chapter_ch27_end_scene_char_pos_y_table[16];   /* 0x52316 */
 extern const uint8 data_fd2_chapter_ch27_end_scene_bad_path_status_flicker_char_idx;         /* 0x52326 */
@@ -68,7 +69,7 @@ extern const uint8 data_fd2_chapter_ch27_end_scene_bad_path_status_flicker_char_
  * each before fd2_setup_chars_and_camera_for_intro indexes them by char slot */
 extern const uint8 data_fd2_chapter_ch30_end_scene_char_pos_x_table[20];   /* 0x52327 */
 extern const uint8 data_fd2_chapter_ch30_end_scene_char_pos_y_table[20];   /* 0x5233B */
-extern const uint8 data_fd2_chapter_ch30_end_scene_char_facing_table[20];  /* 0x5234F */
+extern const uint8 data_fd2_chapter_ch30_end_scene_char_facing_table[20];  /* enum facing */ /* 0x5234F */
 
 /* chapter 3 end recruit-scene char placement tables */
 extern const uint8 data_fd2_chapter_ch03_end_scene_char_pos_x_table[7];      /* 0x520BA  7 chars X */
@@ -116,7 +117,7 @@ extern const uint8 data_fd2_chapter_ch17_end_scene_char_pos_y_table[16];     /* 
 /* chapter 18 end scene char placement tables */
 extern const uint8 data_fd2_chapter_ch18_end_scene_char_pos_x_table[17];     /* 0x521C3  17 chars X */
 extern const uint8 data_fd2_chapter_ch18_end_scene_char_pos_y_table[17];     /* 0x521D4  17 chars Y */
-extern const uint8 data_fd2_chapter_ch18_end_scene_char_facing_table[17];    /* 0x521E5  17 chars facing */
+extern const uint8 data_fd2_chapter_ch18_end_scene_char_facing_table[17];    /* enum facing */ /* 0x521E5  17 chars facing */
 
 extern uint32 data_fd2_tile_event_data_table_ptr;                       /* 0x53A55 */
 extern int16 *data_fd2_current_chapter_text_ptr;                                     /* 0x53A79  current chapter's FDTXT.DAT text resource (16-bit words) */

@@ -444,7 +444,7 @@ const uint8 data_fd2_battle_miss_indicator_sprite_ids[4] = {
  *
  * Per-job base critical-hit rate, in percent (read-only). Indexed by job_id,
  * which is 1-based, so the accessor uses (job_id - 1); element 0 is job 0x01.
- * Job 0x00 (the dragon) has no crit entry and is never looked up.
+ * Job 0x00 (JOB_DRAGON) has no entry: its index would be -1.
  *
  * Consumers fd2_execute_attack_damage_calculation @ 0x1EE08 and
  * fd2_calculate_combat_hit_outcome @ 0x2A0E1:
@@ -452,14 +452,12 @@ const uint8 data_fd2_battle_miss_indicator_sprite_ids[4] = {
  *         -> stride 1, element = uint8, zero-extended (unsigned), index =
  *            bJob_id - 1. The value seeds total_crit_pct for the crit roll.
  *
- * Extent is 28 bytes: entries 0..27 map to class_id 0x01..0x1C, parallel to
- * data_fd2_battle_job_magic_resist_table (dword[28], same job domain and
- * table[job_id-1] accessor). Entries 24..27 (jobs 0x19..0x1C) are 0 -- real
- * "never crits" entries, not padding: class_id 0x1C (Dakuse and the shared
- * swamp monster) does physical attacks and reads element 27. The table sits
- * immediately after the "TAI.DAT" string (NUL-terminated @ 0x5239A) and is
- * followed by 2 bytes of alignment padding @ 0x523B7 before the next table
- * @ 0x523B9. No writers.
+ * Extent is 28 bytes, parallel to data_fd2_battle_job_magic_resist_table
+ * (dword[28], same table[job_id - 1] accessor). job_id is 0x00-0x1A (enum
+ * job_id), so entries 0..25 are the ones in use; entries 24..27 are 0. In the
+ * original image the byte before the table is the NUL that ends "TAI.DAT"
+ * (0x5239A), and two more zero bytes (0x523B7-0x523B8) that nothing references
+ * follow the table before the next one @ 0x523B9. No writers.
  * ---------------------------------------------------------------- */
 const uint8 data_fd2_battle_job_crit_rate_table[28] = {
     /* job 0x01 */  5, /* job 0x02 */  3, /* job 0x03 */  3, /* job 0x04 */  5,
@@ -475,31 +473,35 @@ const uint8 data_fd2_battle_job_crit_rate_table[28] = {
  * data_fd2_battle_spell_cast_cinematic_phase_handler_table @ 0x523B9
  *     (40 bytes = 10 x 32-bit function pointers)
  *
- * Summon-spell tick / cinematic-phase dispatch table. NOT a flat byte/const
- * table (the worklist's "const, needs_bytes" classification is wrong): each
- * 4-byte slot is the entry address of one fd2_tick_summon_* (or render)
- * function, and the slot is invoked through the pointer. Confirmed by Ghidra xrefs-from
- * (slot 0 -> fd2_tick_summon_spell_setup_pre_animation_8slot, etc.) and by the
- * call site disassembly.
+ * Cast-cinematic handlers of spells 0x00-0x09, indexed by spell id. NOT a
+ * flat byte/const table: each 4-byte slot is the entry address of one
+ * handler function, and the slot is invoked through the pointer. Only spell
+ * ids 0x00-0x09 reach the table (see the extern in anim.h).
  *
- * Indexed by spell_id and called as a 5-arg cdecl returning an int frame count.
- * Dispatch site fd2_play_spell_cast_sequence @ 0x2AC25:
+ * Called as a 5-arg cdecl returning an int. Dispatch site
+ * fd2_play_spell_cast_sequence @ 0x2AC25:
  *     MOV  EAX,EBP                          ; EBP = spell_id
- *     PUSH 0x0                              ; arg5 phase/state code
- *     PUSH 0x140                            ; arg4 row stride
- *     PUSH ESI                              ; arg3 dst work buffer
- *     PUSH [ESP+0x120]                      ; arg2 caster sprite handle
- *     PUSH [ESP+0x154]                      ; arg1 caster unit id
+ *     PUSH 0x0                              ; arg5 enum spell_cast_phase
+ *     PUSH 0x140                            ; arg4 destination pitch
+ *     PUSH ESI                              ; arg3 destination address
+ *     PUSH [ESP+0x120]                      ; arg2 spell effect sprite sheet
+ *     PUSH [ESP+0x154]                      ; arg1 caster char index
  *     CALL dword ptr [EAX*0x4 + 0x523B9]    ; table[spell_id](...)
  *     ADD  ESP,0x14                         ; cdecl cleanup of 5 dword args
- *     MOV  [ESP+0xF8],EAX                   ; EAX = returned frame count
+ *     MOV  [ESP+0xF8],EAX                   ; frame count of the segment
  * Hence stride is 4 and the element type is int (*)(uint32,uint32,uint32,
- * uint32,uint32). Every entry returns the per-phase frame count that drives
- * the surrounding cinematic blit loop.
+ * uint32,uint32). The sprite sheet in arg2 is the one loaded from
+ * FDOTHER.DAT at 0x2AAD3-0x2AAE8. The return value is used only for the
+ * BEGIN phases, where it is the frame count of the segment and is stored as
+ * the loop bound (0x2AC2F, 0x2B0C2, 0x2B16F), and for CAST_PHASE_HIT_FRONT,
+ * where 1 marks the frame on which the damage lands (0x2AEC0 CMP EAX,1); the
+ * other BACK / FRONT calls ignore it (0x2AC95, 0x2ADC9, 0x2B1BD).
  *
- * Readers: fd2_play_spell_cast_sequence @ 0x2A6BD (10 call sites, one per
- * cinematic phase) and fd2_animate_spell_hit_cinematic @ 0x2BA22 (4 sites).
- * Read-only at runtime: no writers (all xrefs are CALLs through the table).
+ * Readers: fd2_play_spell_cast_sequence @ 0x2A6BD (10 call sites for the 9
+ * phase codes; CAST_PHASE_HIT_FRONT is called at both 0x2AE97 and 0x2AF77)
+ * and fd2_animate_spell_hit_cinematic @ 0x2BA22 (4 sites, phases
+ * CAST_PHASE_HIT_BACK / CAST_PHASE_HIT_FRONT). Read-only at runtime: no
+ * writers (all xrefs are CALLs through the table).
  *
  * The constituent handlers' Ghidra prototypes differ cosmetically (slot 1
  * fd2_render_summon_aura_sprite_ring shows (int,int,int,int,char); the other
@@ -542,7 +544,7 @@ int (*data_fd2_battle_spell_cast_cinematic_phase_handler_table[10])(
  * (MOVZX = zero-extended). No writers.
  *
  * Memory image @ 0x523E1: 00 00 01 00 01 00 00  (slots 2 and 4 are the
- * visible-pass group). Sits immediately before the 7-entry u32 y-offset table
+ * visible-pass group). Sits immediately before the 7-entry u32 x-offset table
  * at 0x523E8.
  *
  * const: read-only in-game (zero game-side write xrefs; the consumer only
@@ -555,34 +557,19 @@ const uint8 data_fd2_battle_summon_spell_8slot_visibility_table[7] = {
 };
 
 /* ----------------------------------------------------------------
- * data_fd2_battle_summon_spell_8slot_y_offset_table @ 0x523E8  (28 bytes, uint32[7])
+ * data_fd2_battle_summon_spell_8slot_x_offset_table @ 0x523E8  (28 bytes, uint32[7])
  *
- * Per-slot baseline vertical (Y) pixel offset for the summon-spell stage-0
- * orbit setup, read-only. Consumed by
- * fd2_tick_summon_spell_setup_pre_animation_8slot @ 0x26152, which copies all
- * 7 dwords into a stack buffer:
- *     MOV ECX,0x7; LEA EDI,[ESP+0x1c]; MOV ESI,0x523E8; REP MOVSD
- *   (REP MOVSD x7 = 7 elements * 4 bytes = 28 bytes; element width = 4)
- * then, for the enemy team (runtime_char[caster].bTeam == 0), biases every
- * slot down by 0x94 px with a dword-stride accumulate:
- *     ADD dword ptr [ESP+EBX*0x4+0x1c],0x94   ; EBX = slot (0..6), stride 4
- * and finally feeds each element into the per-slot blit Y coordinate as
- *     y = row_multiplier[slot]*row_stride + origin_y + y_offset[slot].
- * Element type is uint32 (32-bit copy/accumulate via MOVSD/ADD dword); the
- * values are small positive offsets added into a signed int Y. No writers.
- *
- * Memory image @ 0x523E8 (little-endian dwords):
- *   28 00 00 00  46 00 00 00  78 00 00 00  50 00 00 00
- *   32 00 00 00  64 00 00 00  46 00 00 00
- *   = { 0x28, 0x46, 0x78, 0x50, 0x32, 0x64, 0x46 }
- *   = {   40,   70,  120,   80,   50,  100,   70 }
- * Sits immediately between the 7-byte visibility mask at 0x523E1 and the
- * 7-entry i32 row-multiplier table at 0x52404.
- *
- * const: read-only in-game (zero game-side write xrefs; the consumer only
- * bulk-copies it out, then mutates only its stack-local copy).
+ * Horizontal pixel offset of each of the seven sprites drawn by
+ * fd2_tick_summon_spell_setup_pre_animation_8slot @ 0x26152. The function
+ * copies the table to the stack (0x2617C-0x2618A), adds 0x94 to every entry
+ * when the caster's team is 0 (0x261BB) and draws slot i at
+ *     dst + x_offset[i] + row_multiplier[i] * pitch      (0x2624B-0x2625A)
+ * where dst is its 3rd argument (the address of the drawing origin) and
+ * pitch its 4th. The value is added to the address without scaling, so it
+ * moves the sprite along the row. Only added, never compared. No writers.
+ * Values = { 40, 70, 120, 80, 50, 100, 70 }.
  * ---------------------------------------------------------------- */
-const uint32 data_fd2_battle_summon_spell_8slot_y_offset_table[7] = {
+const uint32 data_fd2_battle_summon_spell_8slot_x_offset_table[7] = {
     /* slot 0 */ 0x28, /* slot 1 */ 0x46, /* slot 2 */ 0x78, /* slot 3 */ 0x50,
     /* slot 4 */ 0x32, /* slot 5 */ 0x64, /* slot 6 */ 0x46
 };
@@ -592,9 +579,9 @@ const uint32 data_fd2_battle_summon_spell_8slot_y_offset_table[7] = {
  *     (28 bytes, int32[7])
  *
  * Per-slot row-stride multiplier for the summon-spell stage-0 orbit setup,
- * read-only. Sibling of the visibility mask @ 0x523E1 and the y-offset table
- * @ 0x523E8; together they drive the per-slot blit Y coordinate:
- *     y = row_multiplier[slot] * row_stride + origin_y + y_offset[slot].
+ * read-only. Sibling of the visibility mask @ 0x523E1 and the x-offset table
+ * @ 0x523E8; together they give the per-slot blit address:
+ *     dst + x_offset[slot] + row_multiplier[slot] * pitch.
  *
  * Consumed by fd2_tick_summon_spell_setup_pre_animation_8slot @ 0x26152,
  * which bulk-copies all 7 dwords into a stack buffer:
@@ -603,7 +590,7 @@ const uint32 data_fd2_battle_summon_spell_8slot_y_offset_table[7] = {
  * then feeds each element into the blit Y math with a SIGNED multiply:
  *     MOV EDX,[ESP + slot*4 + 0x8]   ; row_multiplier[slot] (dword)
  *     IMUL EDX,EBP                    ; * row_stride  (IMUL = signed)
- *     ADD  EDX,ECX                    ; + origin_y + y_offset[slot]
+ *     ADD  EDX,ECX                    ; + dst + x_offset[slot]
  *
  * Element type is signed int32: the values are loaded as 32-bit dwords and
  * IMUL'd (signed) by row_stride; the negative entries (0xFFFFFFF6 = -10,
@@ -618,7 +605,7 @@ const uint32 data_fd2_battle_summon_spell_8slot_y_offset_table[7] = {
  *
  * const: read-only in-game (zero game-side write xrefs; the consumer only
  * bulk-copies it out, then IMULs only its stack-local copy), same as the
- * visibility and y-offset siblings above.
+ * visibility and x-offset siblings above.
  * ---------------------------------------------------------------- */
 const int32 data_fd2_battle_summon_spell_8slot_row_multiplier_table[7] = {
     /* slot 0 */ 0, /* slot 1 */ -10, /* slot 2 */ -20, /* slot 3 */ 0,

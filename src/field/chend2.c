@@ -85,13 +85,13 @@ void fd2_chapter_20_end(void)
     fd2_play_palette_fade_to_black();
     fd2_clear_all_chars_acted_flag();
 
-    for (i = 0; i < 16; i++) {
+    for (i = 0; i < (int)sizeof(data_fd2_chapter_ch20_end_scene1_char_pos_x_table); i++) {
         pChar = data_fd2_battle_runtime_char_array_ptr + i;
         pChar->pos_x = scene1_x[i];
         pChar->pos_y = scene1_y[i];
         pChar->facing = FACING_LEFT;
     }
-    for (i = 0; i < 9; i++) {
+    for (i = 0; i < (int)sizeof(data_fd2_chapter_ch20_end_scene2_char_pos_x_table); i++) {
         pChar = data_fd2_battle_runtime_char_array_ptr + i + 0x34;
         pChar->pos_x = scene2_x[i];
         pChar->pos_y = scene2_y[i];
@@ -163,11 +163,11 @@ const uint8 data_fd2_chapter_ch21_end_scene_char_pos_y_table[25] = {
     0x0B, 0x0B, 0x0B, 0x0B, 0x0C, 0x0D, 0x0E, 0x0C,
     0x0D
 };
-const uint8 data_fd2_chapter_ch21_end_scene_char_facing_table[25] = {
-    0x02, 0x02, 0x01, 0x01, 0x02, 0x02, 0x02, 0x02,
-    0x03, 0x02, 0x02, 0x02, 0x03, 0x02, 0x02, 0x02,
-    0x00, 0x00, 0x00, 0x00, 0x03, 0x03, 0x03, 0x01,
-    0x01
+const uint8 /* enum facing */ data_fd2_chapter_ch21_end_scene_char_facing_table[25] = {
+    FACING_UP, FACING_UP, FACING_LEFT, FACING_LEFT, FACING_UP, FACING_UP, FACING_UP, FACING_UP,
+    FACING_RIGHT, FACING_UP, FACING_UP, FACING_UP, FACING_RIGHT, FACING_UP, FACING_UP, FACING_UP,
+    FACING_DOWN, FACING_DOWN, FACING_DOWN, FACING_DOWN, FACING_RIGHT, FACING_RIGHT, FACING_RIGHT, FACING_LEFT,
+    FACING_LEFT
 };
 
 /* ----------------------------------------------------------------
@@ -259,8 +259,8 @@ void fd2_chapter_21_end(void)
  * 0x52283 / 0x52293). Private read-only tables referenced only by
  * fd2_chapter_22_end; the Watcom prologue copies each 16-byte table onto
  * stack scratch as four dwords before fd2_setup_chars_and_camera_for_intro
- * indexes them by char slot. The facing table is uniform 0x02 except slot 1
- * (希爾法) which faces 0x00.
+ * indexes them by char slot. The facing table is uniform FACING_UP except slot 1
+ * (希爾法) which faces FACING_DOWN.
  * ---------------------------------------------------------------- */
 const uint8 data_fd2_chapter_ch22_end_scene_char_pos_x_table[16] = {
     0x16, 0x16, 0x15, 0x17, 0x14, 0x15, 0x16, 0x17,
@@ -270,9 +270,9 @@ const uint8 data_fd2_chapter_ch22_end_scene_char_pos_y_table[16] = {
     0x16, 0x14, 0x16, 0x16, 0x17, 0x17, 0x17, 0x17,
     0x17, 0x18, 0x18, 0x18, 0x18, 0x18, 0x19, 0x19
 };
-const uint8 data_fd2_chapter_ch22_end_scene_char_facing_table[16] = {
-    0x02, 0x00, 0x02, 0x02, 0x02, 0x02, 0x02, 0x02,
-    0x02, 0x02, 0x02, 0x02, 0x02, 0x02, 0x02, 0x02
+const uint8 /* enum facing */ data_fd2_chapter_ch22_end_scene_char_facing_table[16] = {
+    FACING_UP, FACING_DOWN, FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP,
+    FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP
 };
 
 /* ----------------------------------------------------------------
@@ -339,7 +339,7 @@ void fd2_chapter_22_end(void)
  * extent) before passing pointers into fd2_setup_chars_and_camera_for_intro,
  * which reads the bytes indexed by char slot. pos_x @ 0x522A3 is arg1, pos_y
  * @ 0x522B4 is arg2, facing @ 0x522C5 is arg3. The facing table is uniform
- * 0x00 except the trailing byte (0x02).
+ * FACING_DOWN except the trailing byte (FACING_UP).
  * ---------------------------------------------------------------- */
 const uint8 data_fd2_chapter_ch23_end_scene_char_pos_x_table[17] = {
     0x14, 0x14, 0x12, 0x13, 0x14, 0x15, 0x16, 0x12,
@@ -351,10 +351,10 @@ const uint8 data_fd2_chapter_ch23_end_scene_char_pos_y_table[17] = {
     0x11, 0x10, 0x10, 0x10, 0x10, 0x0F, 0x0F, 0x0F,
     0x15
 };
-const uint8 data_fd2_chapter_ch23_end_scene_char_facing_table[17] = {
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-    0x02
+const uint8 /* enum facing */ data_fd2_chapter_ch23_end_scene_char_facing_table[17] = {
+    FACING_DOWN, FACING_DOWN, FACING_DOWN, FACING_DOWN, FACING_DOWN, FACING_DOWN, FACING_DOWN, FACING_DOWN,
+    FACING_DOWN, FACING_DOWN, FACING_DOWN, FACING_DOWN, FACING_DOWN, FACING_DOWN, FACING_DOWN, FACING_DOWN,
+    FACING_UP
 };
 
 /* ----------------------------------------------------------------
@@ -570,8 +570,8 @@ void fd2_chapter_25_end(void)
  * 0x522E6 / 0x522F6). Private read-only tables referenced only by
  * fd2_chapter_26_end; the Watcom prologue copies each 16-byte table onto
  * stack scratch as four dwords before fd2_setup_chars_and_camera_for_intro
- * indexes them by char slot. The facing table is uniform 0x02 except slots 0
- * and 2 which face 0x00.
+ * indexes them by char slot. The facing table is uniform FACING_UP except slots 0
+ * and 2 which face FACING_DOWN.
  * ---------------------------------------------------------------- */
 const uint8 data_fd2_chapter_ch26_end_scene_char_pos_x_table[16] = {
     0x0E, 0x0F, 0x0F, 0x0E, 0x10, 0x0E, 0x0F, 0x10,
@@ -581,9 +581,9 @@ const uint8 data_fd2_chapter_ch26_end_scene_char_pos_y_table[16] = {
     0x06, 0x09, 0x06, 0x09, 0x09, 0x0A, 0x0A, 0x0A,
     0x0B, 0x0B, 0x0B, 0x0B, 0x0B, 0x0C, 0x0C, 0x0C
 };
-const uint8 data_fd2_chapter_ch26_end_scene_char_facing_table[16] = {
-    0x00, 0x02, 0x00, 0x02, 0x02, 0x02, 0x02, 0x02,
-    0x02, 0x02, 0x02, 0x02, 0x02, 0x02, 0x02, 0x02
+const uint8 /* enum facing */ data_fd2_chapter_ch26_end_scene_char_facing_table[16] = {
+    FACING_DOWN, FACING_UP, FACING_DOWN, FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP,
+    FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP
 };
 
 /* ----------------------------------------------------------------
@@ -930,8 +930,8 @@ void fd2_chapter_29_end(void)
  * fd2_chapter_30_end; three 20-byte tables (one byte per char slot,
  * slots 0..0x13) that the Watcom prologue copies onto stack scratch as
  * five dwords each (MOVSD x5) before fd2_setup_chars_and_camera_for_intro
- * indexes them by char slot. The facing table's slot-1 byte is 0x00
- * (the remaining 19 are 0x02).
+ * indexes them by char slot. The facing table's slot-1 byte is FACING_DOWN
+ * (the remaining 19 are FACING_UP).
  * ---------------------------------------------------------------- */
 const uint8 data_fd2_chapter_ch30_end_scene_char_pos_x_table[20] = {
     0x16, 0x16, 0x14, 0x15, 0x17, 0x18, 0x14, 0x15, 0x17, 0x18,
@@ -941,9 +941,9 @@ const uint8 data_fd2_chapter_ch30_end_scene_char_pos_y_table[20] = {
     0x17, 0x13, 0x16, 0x16, 0x16, 0x16, 0x17, 0x17, 0x17, 0x17,
     0x18, 0x18, 0x18, 0x18, 0x18, 0x19, 0x19, 0x19, 0x19, 0x19
 };
-const uint8 data_fd2_chapter_ch30_end_scene_char_facing_table[20] = {
-    0x02, 0x00, 0x02, 0x02, 0x02, 0x02, 0x02, 0x02, 0x02, 0x02,
-    0x02, 0x02, 0x02, 0x02, 0x02, 0x02, 0x02, 0x02, 0x02, 0x02
+const uint8 /* enum facing */ data_fd2_chapter_ch30_end_scene_char_facing_table[20] = {
+    FACING_UP, FACING_DOWN, FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP,
+    FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP
 };
 
 /* ----------------------------------------------------------------

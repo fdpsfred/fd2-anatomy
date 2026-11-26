@@ -1255,9 +1255,10 @@ int fd2_render_summon_aura_sprite_ring(int caster_unit_id, int sprite_handle,
     uint8 *pCaster;
 
     done_flag = 0;
-    memcpy(x_off, data_fd2_battle_summon_aura_ring_8slot_x_offset_table, 32);
+    memcpy(x_off, data_fd2_battle_summon_aura_ring_8slot_x_offset_table,
+           sizeof(data_fd2_battle_summon_aura_ring_8slot_x_offset_table));
     memcpy(row_mul, data_fd2_battle_summon_aura_ring_8slot_row_multiplier_table,
-           32);
+           sizeof(data_fd2_battle_summon_aura_ring_8slot_row_multiplier_table));
 
     pCaster = (uint8 *)data_fd2_battle_runtime_char_array_ptr
             + caster_unit_id * RUNTIME_CHAR_SIZE;

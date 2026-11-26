@@ -240,8 +240,8 @@ int fd2_tick_summon_anim_variant_d_3slot(
 
     done_flag = 0;
     memcpy(local_offsets,
-           data_fd2_animation_summon_variant_d_3slot_color_row_offsets,
-           40);
+           data_fd2_animation_summon_variant_d_x_offsets,
+           sizeof(data_fd2_animation_summon_variant_d_x_offsets));
 
     pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
           + caster_unit_id * RUNTIME_CHAR_SIZE;
@@ -452,8 +452,8 @@ int fd2_tick_summon_anim_variant_a_6slot(
 
     done_flag = 0;
     memcpy(local_offsets,
-           data_fd2_battle_summon_anim_variant_a_10color_y_offset_table,
-           40);
+           data_fd2_battle_summon_anim_variant_a_x_offset_table,
+           sizeof(data_fd2_battle_summon_anim_variant_a_x_offset_table));
 
     pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
           + caster_unit_id * RUNTIME_CHAR_SIZE;
@@ -588,8 +588,8 @@ int fd2_tick_summon_anim_variant_b_6slot(
 
     done_flag = 0;
     memcpy(local_offsets,
-           data_fd2_battle_summon_anim_variant_b_10color_y_offset_table,
-           40);
+           data_fd2_battle_summon_anim_variant_b_x_offset_table,
+           sizeof(data_fd2_battle_summon_anim_variant_b_x_offset_table));
 
     pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
           + caster_unit_id * RUNTIME_CHAR_SIZE;
@@ -952,12 +952,14 @@ int fd2_tick_summon_spell_main_animation_state(
 
     done_flag = 0;
     memcpy(y_offsets,
-           data_fd2_battle_summon_main_anim_12slot_y_offset_table, 48);
+           data_fd2_battle_summon_main_anim_12color_x_offset_table,
+           sizeof(data_fd2_battle_summon_main_anim_12color_x_offset_table));
     memcpy(v_offsets,
-           data_fd2_battle_summon_main_anim_12color_v_offset_table, 12);
+           data_fd2_battle_summon_main_anim_12color_v_offset_table,
+           sizeof(data_fd2_battle_summon_main_anim_12color_v_offset_table));
     memcpy(spr_offsets,
            data_fd2_battle_summon_main_anim_12color_sprite_offset_table,
-           12);
+           sizeof(data_fd2_battle_summon_main_anim_12color_sprite_offset_table));
 
     pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
           + caster_unit_id * RUNTIME_CHAR_SIZE;
@@ -1089,9 +1091,12 @@ int fd2_tick_summon_spell_setup_pre_animation_8slot(
     uint8 *pChar;
 
     done_flag = 0;
-    memcpy(vis, data_fd2_battle_summon_spell_8slot_visibility_table, 7);
-    memcpy(y_off, data_fd2_battle_summon_spell_8slot_y_offset_table, 28);
-    memcpy(row_mul, data_fd2_battle_summon_spell_8slot_row_multiplier_table, 28);
+    memcpy(vis, data_fd2_battle_summon_spell_8slot_visibility_table,
+           sizeof(data_fd2_battle_summon_spell_8slot_visibility_table));
+    memcpy(y_off, data_fd2_battle_summon_spell_8slot_x_offset_table,
+           sizeof(data_fd2_battle_summon_spell_8slot_x_offset_table));
+    memcpy(row_mul, data_fd2_battle_summon_spell_8slot_row_multiplier_table,
+           sizeof(data_fd2_battle_summon_spell_8slot_row_multiplier_table));
 
     pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
           + caster_unit_id * RUNTIME_CHAR_SIZE;
@@ -1236,9 +1241,11 @@ int fd2_tick_summon_anim_variant_c_5slot_radial(
 
     pi180.u = 0x3c8efa2d;       /* (float) pi/180, exact binary constant */
     done_flag = 0;
-    memcpy(offs, data_fd2_animation_summon_variant_c_radial_5slot_offsets, 20);
+    memcpy(offs, data_fd2_animation_summon_variant_c_radial_5slot_offsets,
+           sizeof(data_fd2_animation_summon_variant_c_radial_5slot_offsets));
     memcpy(byte_offs,
-           data_fd2_animation_summon_variant_c_radial_5slot_byte_offsets, 5);
+           data_fd2_animation_summon_variant_c_radial_5slot_byte_offsets,
+           sizeof(data_fd2_animation_summon_variant_c_radial_5slot_byte_offsets));
     sweep = 0x1e;
 
     team = ((uint8 *)data_fd2_battle_runtime_char_array_ptr
@@ -1394,7 +1401,7 @@ int fd2_tick_summon_anim_variant_c_5slot_radial(
 
                 data_fd2_battle_summon_anim_variant_c_5slot_frame_counter_array[i]++;
                 if (data_fd2_battle_summon_anim_variant_c_5slot_frame_counter_array[i]
-                    == 5)
+                    == sizeof(data_fd2_animation_summon_variant_c_radial_5slot_byte_offsets))
                     data_fd2_battle_summon_anim_variant_c_5slot_frame_counter_array[i]
                         = 0;
                 if (data_fd2_battle_summon_anim_variant_c_5slot_frame_counter_array[i]

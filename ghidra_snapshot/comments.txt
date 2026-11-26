@@ -32322,19 +32322,14 @@ runtime_char[char_idx].bPos_y = pos_y_base[char_idx] (flat uint8[17], one byte p
 stride 1). Read-only. Adjacent to pos_x_table @ 0x521C3 (preceding) and facing_table @ 0x521E5
 (following) -- the three adjacent MOVSD sources bound this table at 17 bytes.
 
-=== 000521e5 [PRE]
-data_fd2_chapter_ch18_end_scene_char_facing_table (17B byte[17], .object2 @ 0x521E5)
-Chapter 18 end-scene char facing. Caller: fd2_chapter_18_end.
-emit_action = emit_c_const
-
 === 000521e5 [PLATE]
 data_fd2_chapter_ch18_end_scene_char_facing_table @ 0x521E5  const uint8[17]
 Per-character sprite facing/direction for the chapter 18 (Distant Shore) end scene.
 fd2_chapter_18_end @ 0x23D0D copies all 17 bytes onto the stack (MOVSD.REP x4 @ 0x23D12
 + MOVSB @ 0x23D14) and passes the block as the param_3 facing arg to
 fd2_setup_chars_and_camera_for_intro. Block addr >= 4 so the helper reads it per-byte
-(bVar2 = *(byte *)(char_idx + facing_base)) into runtime_char.pSprite_state[1].
-Read-only flat uint8[17], stride 1; values are direction codes 0..3. Bounded at 17 bytes
+(bVar2 = *(byte *)(char_idx + facing_base)) into runtime_char.facing (+0x03, 0x2341D).
+Read-only flat uint8[17], stride 1; values are enum facing. Bounded at 17 bytes
 by the copy length (preceding pos_y_table @ 0x521D4 is the prior MOVSD source).
 
 === 000521f6 [PLATE]
@@ -32535,8 +32530,7 @@ arg2 (pos_y) to fd2_setup_chars_and_camera_for_intro, which indexes it by char s
 emit_action = emit_c_const
 
 === 00052326 [PLATE]
-data_fd2_chapter_ch27_end_scene_vestigial_byte (1B byte=1, .object2 @ 0x52326)
-NOTE: name is a MISNOMER (rename pending Stage 2). The byte is NOT vestigial.
+data_fd2_chapter_ch27_end_scene_bad_path_status_flicker_char_idx (const uint8 = 1, .object2 @ 0x52326)
 It is a one-element char-index array for the ch27 bad-ending status flicker.
 fd2_chapter_27_end (read @ 0x250FA, single MOVZX) copies it to a stack scratch
 and passes &scratch with count=1 to fd2_animate_status_effect_overlay_flicker
@@ -32545,7 +32539,6 @@ slot index (byte * 0x50 + runtime_char_array base @ 0x53A45). Value 0x01 selects
 slot 1 = 悠妮, whose on-field status sprite flickers right before she is warped
 off the field on the bad-ending path.
 const (only xref is the READ from fd2_chapter_27_end; no game-side write).
-Proposed rename: data_fd2_chapter_ch27_end_scene_bad_path_status_flicker_char_idx
 emit_action = emit_c_const
 
 === 00052327 [PRE]
@@ -32591,26 +32584,6 @@ onto stack scratch, then passed as the 'facing' arg to
 fd2_setup_chars_and_camera_for_intro @ 0x233c6.
 Sibling tables: _pos_x_table @ 0x52327, _pos_y_table @ 0x5233b.
 
-=== 00052363 [PRE]
-data_fd2_chapter_combat_cinematic_mode_per_chapter (30B byte[30], .object2 @ 0x52363)
-
-Per-chapter combat-cinematic mode flag. Indexed by current_chapter_id
-@ 0x53C03 (0..29). Values:
-  ch01..ch23: 0x03 (cinematic mode A — full animation)
-  ch24..ch26: 0x00 (no cinematic / simplified)
-  ch27:       0x03
-  ch28..ch29: 0x00
-
-Callers (4 sites, all DATA xrefs at base; indexed by chapter):
-  fd2_play_full_combat_cinematic     @ 0x28B67, 0x28BCF
-  fd2_resolve_terrain_for_aoe_targets @ 0x2B5FB
-  fd2_play_spell_cast_sequence       @ 0x2A8BE
-
-Used to switch combat-cinematic rendering style based on chapter
-(e.g., full anim vs. quick-resolve for late-game chapters).
-
-emit_action = emit_c_const  (30-byte read-only chapter mode flags)
-
 === 00052363 [PLATE]
 data_fd2_chapter_combat_cinematic_mode_per_chapter[30] @ 0x52363 (read-only)
 Per-chapter terrain/backdrop override byte for the battle combat-cinematic and
@@ -32623,7 +32596,7 @@ unsigned). 4 reader sites, no writers:
       AoE targets are flying/lifted-immune classes.
   fd2_play_spell_cast_sequence      @ 0x2A8BE -- per-chapter BG.DAT backdrop index
       for the inline spell-cast cinematic.
-Value 3 = default override applies; 0 = fall back to live under-foot tile attribute.
+value = default backdrop number (TAI.DAT / BG.DAT resource index, 0x28C41 / 0x2A90F); 0 = none, use the backdrop of the tile under the char.
 
 === 00052381 [PRE]
 FD2 game resource filename "BG.DAT\0". size=7B (incl NUL). 16 fd2_* callers (play_full_combat_cinematic ×5, play_spell_cast_cinematic ×3, play_spell_cast_sequence, execute_special_attack_skill ×5, play_figani_char_intro_animation, execute_summon_spell_cast) — passed to fd2_load_dat_resource for combat cinematic background sprites + full-screen attack/cast backdrops. caller_pool=fd2 (NOT vendor). data_kind=string (resource_filename). subsystem=resource. emit_action=emit_c_const. See resource_info/bg_dat.md.
@@ -32661,99 +32634,28 @@ stream-load TAI.DAT entries for in-flight cinematic animations.
 
 emit_action = emit_c_const  (8-byte read-only ASCII filename)
 
-=== 0005239b [EOL]
-job_crit_table: byte[27] crit rate % per job. See notes/data/job_crit_table.md
-
-=== 0005239b [PRE]
-data_fd2_battle_job_crit_rate_table (27B byte[27], .object2 @ 0x5239B)
-
-Per-job critical hit rate table. 27 entries indexed by bJob_id (0..26).
-
-Values:
-  job 0..2: 5,3,3        job 3..5: 5,3,3
-  job 6:    0            job 7:    18  (high crit job)
-  job 8:    5            job 9..11: 3,3,12
-  job 12..13: 3,3        job 14:   12  job 15: 10
-  job 16:   6            job 17..19: 3,3,7
-  job 20..21: 3,3        job 22:   30 (highest crit — likely Dragon Knight elite)
-  job 23:   18           job 24..26: 0 (sentinel / unused jobs)
-
-No direct xref at base — accessed via offset from another battle table
-base (likely indexed alongside job_magic_resist_table @ 0x51F96 in a
-combined `get_job_entry` helper).
-
-Referenced in program_info/table_accessor.md as one of the 5 game table
-helpers.
-
-emit_action = emit_c_const  (27-byte read-only crit rate table)
-
 === 0005239b [PLATE]
-data_fd2_battle_job_crit_rate_table @ 0x5239B  (uint8[27])
-
-Per-job base critical-hit rate, in percent. Indexed by job_id, which is
-1-based, so the accessor uses (job_id - 1); element 0 = job 0x01. Job 0x00
-(the dragon) has no crit entry and is never looked up. The byte value seeds
-total_crit_pct for the per-attack crit roll (rng%100 < total_crit_pct).
-
-Readers (both: MOVZX byte ptr [job_id_minus_1 + 0x5239B], stride 1, unsigned):
-  fd2_execute_attack_damage_calculation @ 0x1EE08
-  fd2_calculate_combat_hit_outcome      @ 0x2A0E1
-
-Extent 27 bytes: entries 0..25 = jobs 0x01..0x1A (the 26 defined jobs);
-byte 26 @ 0x523B5 is a trailing 0 pad. Preceded by the "TAI.DAT" string
-(NUL @ 0x5239A); followed by 3 alignment-pad bytes @ 0x523B6 before the next
-table @ 0x523B9. Read-only at runtime: no writers. System=battle.
-
-=== 000523b6 [PRE]
-data_align_3bytes_before_523b9_table (3B byte[3], .object2 @ 0x523B6)
-
-3 zero bytes used as alignment padding between data_fd2_battle_job_crit_rate_table
-(ends 0x523B5) and data_fd2_battle_spell_cast_cinematic_phase_handler_table
-@ 0x523B9. Note the trailing table is NOT 4-byte aligned at 0x523B9
-(0x523B9 % 4 = 1), so this 3B padding does not align it — likely
-compiler-emitted leftover from a different alignment convention.
-
-No xref. Pure padding.
-
-emit_action = emit_align_pad  (3 zero bytes; preserve byte-exact for
-  rebuild)
-
-=== 000523b9 [PRE]
-data_fd2_battle_spell_cast_cinematic_phase_handler_table (40B pointer[10], .object2 @ 0x523B9)
-
-10-entry function pointer table for spell-cast cinematic phase handlers.
-Each entry points to a sub-routine that renders a specific phase of the
-spell-cast animation cinematic.
-
-Entries:
-  [0] 0x26152   [1] 0x262EF   [2] 0x26528   [3] 0x26795   [4] 0x269D3
-  [5] 0x26BFD   [6] 0x26E39   [7] 0x272B8   [8] 0x274B0   [9] 0x275D6
-
-Callers (14 sites — indexed by phase counter):
-  fd2_play_spell_cast_sequence       (10 sites @ 0x2AC25..0x2B23B)
-    — main spell-cast sequencer dispatches each phase via this table
-  fd2_animate_spell_hit_cinematic    (4 sites @ 0x2BA99..0x2BBF8)
-    — hit-impact cinematic uses subset of phase handlers
-
-Boundary correction: previously was a byte[43] at 0x523B6 (which included
-3 leading padding bytes). Split into byte[3] padding @ 0x523B6 + this
-pointer[10] table @ 0x523B9.
-
-emit_action = link_external_function_table  (10 function pointers, each
-  with LE fixup; relocations resolved at link time)
+data_fd2_battle_job_crit_rate_table (const uint8[28]). Base critical-hit rate of each job in percent, indexed by job_id - 1 (0x1ED38-0x1ED3D, 0x1EE08-0x1EE0C; 0x2A00F-0x2A014, 0x2A0E1-0x2A0E5), zero-extended. job_id is 0x00-0x1A, so entries 0..25 are the ones in use; entries 24..27 are 0. The byte before the table is the NUL that ends "TAI.DAT" (0x5239A); two unreferenced zero bytes (0x523B7-0x523B8) follow it. No writers.
 
 === 000523b9 [PLATE]
 data_fd2_battle_spell_cast_cinematic_phase_handler_table @ 0x523B9
-10 x 32-bit function pointers (40 bytes). Summon-spell tick / cinematic-
-phase dispatch table. Each slot is the entry of one fd2_tick_summon_* (or
-render) function; invoked through the pointer, indexed by spell_id, as a
-5-arg cdecl: int (*)(caster_unit_id, caster_sprite_handle, dst_workbuf,
-row_stride, phase_code). The handler branches internally on phase_code and
-returns the per-phase frame count that drives the surrounding blit loop.
+10 x 32-bit function pointers (40 bytes). Cast-cinematic handlers of spells
+0x00-0x09, indexed by spell id; only these ids reach the table (0x18 and
+0x1C-0x1F go to fd2_execute_special_attack_skill and 0x20+ to
+fd2_execute_summon_spell_cast before the dispatch, 0x2A7B3-0x2A7FB).
+Invoked through the pointer as a 5-arg cdecl: int (*)(caster char index,
+spell effect sprite sheet, dst_workbuf, row_stride, enum spell_cast_phase).
+The sprite sheet is the one loaded from FDOTHER.DAT at 0x2AAD3-0x2AAE8.
+The return value is used only for the BEGIN phases, where it is the frame
+count of the segment and becomes the loop bound (0x2AC2F, 0x2B0C2,
+0x2B16F), and for CAST_PHASE_HIT_FRONT, where 1 marks the frame on which
+the damage lands (0x2AEC0); the other BACK / FRONT calls ignore it.
 Dispatch: CALL dword ptr [EAX*4 + 0x523B9] ; ADD ESP,0x14 (5 dword args).
-Readers: fd2_play_spell_cast_sequence (10 sites) and
-fd2_animate_spell_hit_cinematic (4 sites). Read-only at runtime (all xrefs
-are CALLs through the table; no writers).
+Readers: fd2_play_spell_cast_sequence (10 sites for 9 phase codes; phase
+CAST_PHASE_HIT_FRONT at both 0x2AE97 and 0x2AF77) and
+fd2_animate_spell_hit_cinematic (4 sites, CAST_PHASE_HIT_BACK /
+CAST_PHASE_HIT_FRONT). Read-only at runtime (all xrefs are CALLs through
+the table; no writers).
 Slots: 0=fd2_tick_summon_spell_setup_pre_animation_8slot,
 1=fd2_render_summon_aura_sprite_ring, 2=fd2_tick_summon_spell_animation_state,
 3=fd2_tick_summon_spell_main_animation_state, 4=fd2_tick_summon_anim_variant_a_6slot,
@@ -32791,33 +32693,8 @@ pass); mask==0 is the opposite.
 Image: 00 00 01 00 01 00 00  (slots 2 and 4 visible-pass). Read-only; no game
 writers. Sits just before the u32 y-offset table @ 0x523E8.
 
-=== 000523e8 [PRE]
-data_fd2_battle_summon_spell_8slot_y_offset_table — dword[7] array.
-Per-slot vertical (Y) pixel offset for summon-spell 8-slot orbit pre-animation.
-
-Content: { 0x28, 0x46, 0x78, 0x50, 0x32, 0x64, 0x46 }
-       = { 40,  70, 120,  80,  50, 100,  70 }
-
-Caller fd2_tick_summon_spell_setup_pre_animation_8slot @0x26185 (state 4/5): used in y-coord computation:
-  y = local_54[i] * row_stride + origin_y + y_offset_table[i]
-
-Boundary fix: Ghidra mis-split this 28-byte block as undefined4(0x523e8) + DAT_000523ec; consolidated to dword[7] via apply_data_type(clear_existing). Sibling 0x523ec absorbed.
-
-When caller is enemy (bTeam == 0), each entry has +0x94 added at runtime (baseline shift for enemy-side orbit position).
-
-caller_pool=fd2  subsystem=battle  data_kind=array  emit_action=emit_c_const
-
 === 000523e8 [PLATE]
-data_fd2_battle_summon_spell_8slot_y_offset_table @ 0x523E8  (uint32[7], 28 bytes)
-
-Per-slot baseline vertical (Y) pixel offset for the summon-spell stage-0 orbit setup.
-Read-only (const). Sole consumer fd2_tick_summon_spell_setup_pre_animation_8slot @ 0x26152
-REP MOVSD-copies all 7 dwords to a stack local, biases each slot +0x94 px for the enemy
-team (runtime_char[caster].bTeam == 0), then forms the per-slot blit Y as
-  y = row_multiplier[slot]*row_stride + origin_y + y_offset[slot].
-Values = { 40, 70, 120, 80, 50, 100, 70 } (0x28,0x46,0x78,0x50,0x32,0x64,0x46).
-Sits between the 7-byte visibility mask @ 0x523E1 and the i32 row-multiplier table @ 0x52404.
-No game-side writers. System=battle (summon-spell cinematic).
+data_fd2_battle_summon_spell_8slot_x_offset_table (const uint32[7]). Horizontal pixel offset of each of the seven sprites drawn by fd2_tick_summon_spell_setup_pre_animation_8slot @ 0x26152: the stack copy gets +0x94 per entry when the caster's team is 0 (0x261BB) and slot i is drawn at dst + x_offset[i] + row_multiplier[i] * pitch (0x2624B-0x2625A). The value is added to the destination address without scaling. Values = { 40, 70, 120, 80, 50, 100, 70 }. No writers.
 
 === 00052404 [PRE]
 data_fd2_battle_summon_spell_8slot_row_multiplier_table — int[7] array (signed dwords).
@@ -32902,32 +32779,8 @@ row_stride), so signed values pull slots above (negative) / below (positive)
 center. REP MOVSD whole-table copy at 4-byte stride with signed entries fixes
 the int32[8] type. Values = {-10,-24,-30,-24,-10,4,10,4}.
 
-=== 00052460 [PRE]
-data_fd2_battle_summon_main_anim_12slot_y_offset_table — int[12] array (signed dwords).
-Per-slot baseline Y pixel offset for summon-spell 12-slot main animation orbit.
-
-Content: { 30, 0, 70, 40, 130, 70, -30, 30, 110, 80, -10, 30 }
-
-Used by fd2_tick_summon_spell_main_animation_state @0x267b9 (state 2/5/8 TICK frame) via local_5c[12] copy:
-  blit_y = (origin_y + local_5c[color_idx]) - per_color_v_offset[color_idx]*row_stride
-
-When caster.bTeam == 0 (enemy), each entry has +0x14 added at runtime (baseline shift).
-
-Indexed by per_slot_color_array @0x53FB1 (color rotation index, 0..11).
-
-Boundary fix: Ghidra mis-split this 48-byte block as undefined4(0x52460) + undefined4(0x52464) + byte[40](0x52468). Consolidated to int[12] via apply_data_type(clear_existing). Siblings 0x52464 and 0x52468 absorbed.
-
-caller_pool=fd2  subsystem=battle  data_kind=array  emit_action=emit_c_const
-
 === 00052460 [PLATE]
-data_fd2_battle_summon_main_anim_12slot_y_offset_table (int32[12], .rodata, const)
-Per-color baseline vertical pixel offset for the main 12-sprite summon-spell (召喚系)
-animation. Sole reader fd2_tick_summon_spell_main_animation_state (@ 0x26795) copies the
-whole table into a stack-local int[12] (12-iter dword copy, stride 4) and indexes it by the
-per-slot color index: screen y = origin_y + y_offset[color] (+0x14 for the enemy team) -
-v_offset[color]*row_stride. Signed entries + whole-dword stride-4 access fix int32[12].
-Read-only (only xrefs are the READs at 0x267b9/0x267be; never written).
-Values (LE) = {30,0,70,40,130,70,-30,30,110,80,-10,30}.
+data_fd2_battle_summon_main_anim_12color_x_offset_table (const int32[12]). Horizontal pixel offset of a sprite of fd2_tick_summon_spell_main_animation_state @ 0x26795, indexed by the color index of its slot (0x268C5): drawn at dst + x_offset[color] - v_offset[color] * pitch (0x268CB-0x268DD); +0x14 per entry for the enemy team (0x267F7). Values = {30,0,70,40,130,70,-30,30,110,80,-10,30}. No writers.
 
 === 00052490 [PRE]
 data_fd2_battle_summon_main_anim_12color_v_offset_table — byte[12] array.
@@ -32958,55 +32811,11 @@ Values = { 0x16,0,0,0,0,0,0x0B,0,0x16,0,0,0 } (colors 0,6,8 carry an offset).
 
 System=battle (summon-spell main animation, per-color sprite offset / SFX selector).
 
-=== 000524a8 [PRE]
-data_fd2_battle_summon_anim_variant_a_10color_y_offset_table — int[10] array (signed dwords).
-Per-color Y row offset for summon-spell variant-A 6-slot animation (10-color rotation cycle).
-
-Content: { 30, 50, 70, 40, 80, 100, 70, 30, 60, 90 }
-
-Used by fd2_tick_summon_anim_variant_a_6slot @0x269ed (state 2/5/8 TICK frame): copied to local aiStack_3c[10] at function entry; indexed by per-slot color (0..9) for blit y-coord:
-  blit_y = origin_y + y_offset[color_idx]
-  sprite_id = jitter_byte[slot] + frame_counter[slot]
-
-When caster.bTeam == 0 (enemy), each entry has +0x8F added at runtime (baseline shift).
-
-Boundary fix: Ghidra mis-split this 40-byte block as undefined4(0x524a8) + undefined4(0x524ac) + byte[32](0x524b0). Consolidated to int[10] via apply_data_type(clear_existing). Siblings 0x524ac and 0x524b0 absorbed.
-
-caller_pool=fd2  subsystem=battle  data_kind=array  emit_action=emit_c_const
-
 === 000524a8 [PLATE]
-data_fd2_battle_summon_anim_variant_a_10color_y_offset_table (const int32[10]) @ 0x524A8
-Per-color vertical pixel offset for the 10 color phases of the variant-A summon-spell
-(zhao-huan) 6-slot animation. Read-only base offset consumed by
-fd2_tick_summon_anim_variant_a_6slot (@ 0x269D3): the whole table is copied to a
-stack-local int[10] (MOV ECX,0xA / MOV ESI,0x524A8 / REP MOVSD), then each slot's
-screen y is origin_y + y_offset[color]. For the enemy team (runtime_char[caster].bTeam
-== 0) every local entry is biased by +0x8F before use; the bias lives in the consumer's
-local copy, so the global stays read-only. Whole-dword 4-byte stride fixes int32[10].
-Values (LE) = {30,50,70,40,80,100,70,30,60,90}.
-
-=== 000524d0 [PRE]
-data_fd2_battle_summon_anim_variant_b_10color_y_offset_table — int[10] array.
-Per-color Y row offset for summon-spell variant-B 6-slot animation (10-color rotation, mirror of variant-A's table @0x524A8).
-
-Content: { 30, 50, 70, 40, 80, 100, 70, 30, 60, 90 } — identical to variant-A's table.
-(Variants A and B share the same offset pattern but live in separate functions / separate static tables — Watcom does not dedup const arrays across compilation units.)
-
-Used by fd2_tick_summon_anim_variant_b_6slot @0x26c17 — same access pattern as variant-A (see plate of @0x524A8).
-
-Boundary fix: Ghidra mis-split as undefined4(0x524d0) + undefined4(0x524d4) + byte[32](0x524d8). Consolidated to int[10] via apply_data_type(clear_existing). Siblings 0x524d4 and 0x524d8 absorbed.
-
-caller_pool=fd2  subsystem=battle  data_kind=array  emit_action=emit_c_const
+data_fd2_battle_summon_anim_variant_a_x_offset_table (const int32[10]). Horizontal pixel offset of a sprite of fd2_tick_summon_anim_variant_a_6slot @ 0x269D3, indexed by the slot's x-offset index (0x53FFC: the slot number at first, then a counter that rotates mod 10 each time the slot restarts, 0x26BA3-0x26BB8): drawn at dst + x_offset[idx] (0x26B0C-0x26B1A); +0x8F per entry for the enemy team (0x26A1A). Values = {30,50,70,40,80,100,70,30,60,90}. No writers.
 
 === 000524d0 [PLATE]
-data_fd2_battle_summon_anim_variant_b_10color_y_offset_table (const int32[10], .object2/rodata)
-Per-color vertical pixel offset for the variant-B summon-spell (Zhao Huan Xi) animation's
-10 color phases. Read by fd2_tick_summon_anim_variant_b_6slot @ 0x26BFD: the whole table is
-copied to a stack-local int[10] (MOV ECX,0xA / REP MOVSD); a slot's screen y is
-origin_y + y_offset[color]. Enemy team (runtime_char[caster].bTeam==0) biases every local
-entry by +0x8F in the local copy, so this global stays read-only. Whole-dword 4-byte stride.
-Variant-B counterpart of the variant-A table @ 0x524A8 (identical data, distinct symbol).
-Values (LE) = {30,50,70,40,80,100,70,30,60,90}.
+data_fd2_battle_summon_anim_variant_b_x_offset_table (const int32[10]). Horizontal pixel offset of a sprite of fd2_tick_summon_anim_variant_b_6slot @ 0x26BFD, indexed by the slot's x-offset index (0x54034: the slot number at first, then a counter that rotates mod 10 each time the slot restarts, 0x26D60-0x26D75): drawn at dst + x_offset[idx] (0x26DD1-0x26DDF); +0x8F per entry for the enemy team (0x26C44). Same data as the variant-A table @ 0x524A8. No writers.
 
 === 000524f8 [PRE]
 int[5] per-slot pixel-offset table for variant-C 5-slot radial summon animation.
@@ -33065,27 +32874,8 @@ proves element type uint8. For the enemy team (bTeam==0) the first three entries
 Read-only: single READ xref + base-address DATA xref, both the MOVSD/MOVSB copy source; no writers.
 System=battle (summon-spell variant-C 5-slot radial animation).
 
-=== 00052511 [PRE]
-int[10] per-color row-offset table for variant-D 3-active-slot summon animation.
-
-Bytes: 1E,F6FFFFFF,46,14,64,82,28,50,6E,3C  (= 30, -10, 70, 20, 100, 130, 40, 80, 110, 60)
-Layout: 10 × int32 = 40 bytes (.object2 .rodata, address 0x52511..0x52538)
-
-Used by: fd2_tick_summon_anim_variant_d_3slot @ 0x272B8 (READ-only loop at 0x272D7: copy 10 dwords into var_38..). Caller indexes the local copy by per_slot_color_array[i] (0..9) at blit-time. For enemy team (bTeam==0) the local copy is shifted by +0x82 in-place (table itself not mutated).
-
-System=animation (summon-spell variant-D). Emit: emit_c_const int[10] = {30, -10, 70, 20, 100, 130, 40, 80, 110, 60}.
-
 === 00052511 [PLATE]
-data_fd2_animation_summon_variant_d_3slot_color_row_offsets  (const int32[10], .rodata)
-
-Summon-spell variant-D 3-active-slot animation: per-color-index row (y) offset table.
-Sole reader fd2_tick_summon_anim_variant_d_3slot (@0x272B8, summon-tick dispatch entry #7)
-REP-MOVSD copies all 10 dwords (ECX=10 @0x272D2) into a local stack buffer, then adds
-local_offsets[color_idx] into the blit y-coordinate (origin_y + offset -> fd2_blit_indexed_sprite).
-Each element is a SIGNED int32 y-offset (idx #1 = 0xFFFFFFF6 = -10).
-Enemy team (runtime_char[caster].bTeam==0) shifts every entry +0x82 in the LOCAL copy only;
-the table itself is never written. Values: {30,-10,70,20,100,130,40,80,110,60}.
-Read-only: 1 READ xref + base-addr DATA xref (both the MOVSD source); no writers; const rodata.
+data_fd2_animation_summon_variant_d_x_offsets (const int32[10]). Horizontal pixel offset of a sprite of fd2_tick_summon_anim_variant_d_3slot @ 0x272B8, indexed by the slot's x-offset index (0x540A7: the slot number at first, then a counter that rotates mod 10 each time the slot restarts, 0x273F8-0x27415): drawn at dst + x_offset[idx] (0x2744C-0x2745A); +0x82 per entry for the enemy team (0x272FA). Values = {30,-10,70,20,100,130,40,80,110,60}. No writers.
 
 === 00052539 [PLATE]
 data_fd2_animation_summon_variant_e_16slot_sprite_base_table @ 0x52539  (const uint8[16], .object2 .rodata)
