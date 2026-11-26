@@ -832,11 +832,11 @@ void fd2_play_final_chapter_30_ending(void)
         }
 
         portrait_id = data_fd2_battle_runtime_char_array_ptr[swap_idx].form_id;
-        figani_idx = (uint32)portrait_id * 3;
+        figani_idx = (uint32)portrait_id * FIGANI_SHEETS_PER_FORM;
 
         pose_data = (uint8 *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_figani_dat,
-            (uint32)pose_data, figani_idx + 1);
+            (uint32)pose_data, figani_idx + FIGANI_SHEET_ATTACK);
         sprite_sheet = fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_figani_dat,
             sprite_sheet, figani_idx);

@@ -1153,13 +1153,13 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
         fd2_rle_blit_sprite(pBg_layer, 0, 0x32, pAnimWorkBuf1, SCREEN_PITCH, 0xffffffff);
     }
 
-    portrait_x3 = (uint32)caster_char->form_id * 3;
+    portrait_x3 = (uint32)caster_char->form_id * FIGANI_SHEETS_PER_FORM;
     pCaster_figani_a = fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_figani_dat,
         pCaster_figani_a, portrait_x3);
     pCaster_figani_b = fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_figani_dat,
-        pCaster_figani_b, portrait_x3 + 2);
+        pCaster_figani_b, portrait_x3 + FIGANI_SHEET_CAST);
     data_fd2_audio_figani_sfx_bank_buf_ptr =
         fd2_load_figani_sfx_bank(pCaster_figani_b);
 
@@ -1170,7 +1170,7 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
             (uint32)data_fd2_string_resource_filename_figani_dat,
             target_figani_arr[i],
             (uint32)data_fd2_battle_runtime_char_array_ptr[target_idx_buf[i]]
-                .form_id * 3);
+                .form_id * FIGANI_SHEETS_PER_FORM);
     }
 
     fd2_play_char_intro_zoom_anim(caster_idx, (uint32)(spell_id != 0x1c),
@@ -1219,7 +1219,7 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
                 fd2_play_sfx_with_handle(data_fd2_audio_figani_sfx_bank_buf_ptr,
                     (uint32)*(uint8 *)(frame_entry + 5), 1);
             }
-            if (*(int8 *)(frame_entry + 4) == 1) {
+            if (*(int8 *)(frame_entry + 4) == ANIM_FRAME_KIND_IMPACT) {
                 fade_steps = 5;
                 palette_color_or_neg1 = 0x21;
                 hit_count = (uint8)(hit_count + 1);
@@ -1415,13 +1415,13 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
     fd2_flash_char_hit_sprite(pCaster_figani, caster_idx);
     fd2_play_palette_fade_to_black();
 
-    figani_idx_x3 = (uint32)caster_char->form_id * 3;
+    figani_idx_x3 = (uint32)caster_char->form_id * FIGANI_SHEETS_PER_FORM;
     pCaster_figani_a = (uint32)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_figani_dat, 0,
         figani_idx_x3);
     pCaster_figani_b = (uint32)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_figani_dat, 0,
-        figani_idx_x3 + 1);
+        figani_idx_x3 + FIGANI_SHEET_ATTACK);
     pSummon_sprite = (uint32)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdother_dat, 0,
         spell_id + 0x21);

@@ -303,10 +303,10 @@ void fd2_play_class_promotion_cinematic(uint32 promoting_char_idx, uint32 target
     work = malloc(COMPOSITE_AREA_SIZE);
     caster_figani = (void *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_figani_dat, 0,
-        (uint32)data_fd2_battle_runtime_char_array_ptr[promoting_char_idx].form_id * 3);
+        (uint32)data_fd2_battle_runtime_char_array_ptr[promoting_char_idx].form_id * FIGANI_SHEETS_PER_FORM);
     target_figani = (void *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_figani_dat, 0,
-        target_class_id * 3);
+        target_class_id * FIGANI_SHEETS_PER_FORM);
     vga_backup = malloc(SCREEN_SIZE);
     memmove(vga_backup, (void *)SCREEN_BASE, SCREEN_SIZE);
 
@@ -598,11 +598,11 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
 
     caster = data_fd2_battle_runtime_char_array_ptr;
     caster_anim_base =
-        (uint32)data_fd2_battle_runtime_char_array_ptr[caster_idx].form_id * 3;
+        (uint32)data_fd2_battle_runtime_char_array_ptr[caster_idx].form_id * FIGANI_SHEETS_PER_FORM;
     caster_figani_a = fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_figani_dat, 0, caster_anim_base);
     caster_figani_b = fd2_load_dat_resource(
-        (uint32)data_fd2_string_resource_filename_figani_dat, 0, caster_anim_base + 2);
+        (uint32)data_fd2_string_resource_filename_figani_dat, 0, caster_anim_base + FIGANI_SHEET_CAST);
 
     data_fd2_audio_summon_spell_sfx_bank_buf_ptr = 0;
     data_fd2_audio_summon_spell_sfx_bank_buf_ptr = fd2_load_dat_resource(
@@ -612,7 +612,7 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
     if (*(int16 *)caster_figani_b == 0) {
         caster_figani_b = fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_figani_dat,
-            caster_figani_b, caster_anim_base + 1);
+            caster_figani_b, caster_anim_base + FIGANI_SHEET_ATTACK);
     }
 
     fd2_play_palette_fade_to_black();
@@ -620,7 +620,7 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
     for (i = 0; i < (int)target_count; i++) {
         figani_buf[i] = fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_figani_dat, figani_buf[i],
-            (uint32)data_fd2_battle_runtime_char_array_ptr[target_ids[i]].form_id * 3);
+            (uint32)data_fd2_battle_runtime_char_array_ptr[target_ids[i]].form_id * FIGANI_SHEETS_PER_FORM);
     }
 
     if (caster[caster_idx].team == 0) {

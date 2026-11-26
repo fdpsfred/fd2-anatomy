@@ -238,10 +238,10 @@ void fd2_play_figani_char_intro_animation(uint32 char_idx)
                  (uint32)data_fd2_string_resource_filename_tai_dat, 0, 3);
     ptr_01 = fd2_load_dat_resource(
                  (uint32)data_fd2_string_resource_filename_figani_dat, 0,
-                 (uint32)portrait_id * 3);
+                 (uint32)portrait_id * FIGANI_SHEETS_PER_FORM);
     figani_buf = fd2_load_dat_resource(
                  (uint32)data_fd2_string_resource_filename_figani_dat, 0,
-                 (uint32)portrait_id * 3 + 1);
+                 (uint32)portrait_id * FIGANI_SHEETS_PER_FORM + FIGANI_SHEET_ATTACK);
     fd2_play_palette_fade_to_black();
     data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr =
         fd2_load_dat_resource(
@@ -447,13 +447,13 @@ void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
         (uint32)data_fd2_string_resource_filename_tai_dat, 0, banner_idx);
     def_silhouette = fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_figani_dat, 0,
-        defender_portrait * 3);
+        defender_portrait * FIGANI_SHEETS_PER_FORM);
     att_silhouette = fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_figani_dat, 0,
-        attacker_portrait * 3);
+        attacker_portrait * FIGANI_SHEETS_PER_FORM);
     att_anim_figani = fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_figani_dat, 0,
-        attacker_portrait * 3 + 1);
+        attacker_portrait * FIGANI_SHEETS_PER_FORM + FIGANI_SHEET_ATTACK);
     split_screen_flag = *(uint8 *)(att_anim_figani + 1);
     fd2_play_palette_fade_to_black();
     data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr =
@@ -468,7 +468,7 @@ void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
         (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx != 0)) {
         def_anim_figani = fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_figani_dat, 0,
-            defender_portrait * 3 + 1);
+            defender_portrait * FIGANI_SHEETS_PER_FORM + FIGANI_SHEET_ATTACK);
     }
 
     if (split_screen_flag == 0) {
@@ -935,7 +935,7 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
                 dst = workspace + 0x3EA8;
                 fd2_blit_rectangle(dst, 400, framebuffer, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
                 if (rt_chars[attacker_idx].team == 0) {
-                    if ((*(uint8 *)(frame_entry + 7) & 1) == 0) {
+                    if ((*(uint8 *)(frame_entry + 7) & ANIM_FRAME_FLAG_LAYER_ORDER) == 0) {
                         fd2_blit_indexed_sprite(attacker_figani, frame_iter,
                                                 (int)dst, 400, -1);
                     }
@@ -944,13 +944,13 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
                         (int)(workspace + 0x3EA8 + (uint32)shake_x_table[shake_idx]
                               + defender_y_offset * 400),
                         400, sprite_palette_color);
-                    if ((*(uint8 *)(frame_entry + 7) & 1) != 0) {
+                    if ((*(uint8 *)(frame_entry + 7) & ANIM_FRAME_FLAG_LAYER_ORDER) != 0) {
                         fd2_blit_indexed_sprite(attacker_figani, frame_iter,
                                                 (int)(workspace + 0x3EA8), 400,
                                                 -1);
                     }
                 } else {
-                    if ((*(uint8 *)(frame_entry + 7) & 1) != 0) {
+                    if ((*(uint8 *)(frame_entry + 7) & ANIM_FRAME_FLAG_LAYER_ORDER) != 0) {
                         fd2_blit_indexed_sprite(attacker_figani, frame_iter,
                                                 (int)dst, 400, -1);
                     }
@@ -960,7 +960,7 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
                                - (uint32)shake_x_table[shake_idx])
                               - defender_y_offset * 400),
                         400, sprite_palette_color);
-                    if ((*(uint8 *)(frame_entry + 7) & 1) == 0) {
+                    if ((*(uint8 *)(frame_entry + 7) & ANIM_FRAME_FLAG_LAYER_ORDER) == 0) {
                         fd2_blit_indexed_sprite(attacker_figani, frame_iter,
                                                 (int)(workspace + 0x3EA8), 400,
                                                 -1);
@@ -968,7 +968,7 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
                 }
                 fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, workspace + 0x3EA8, 0x190,
                                    SCREEN_WIDTH, SCREEN_HEIGHT);
-                if ((*(int8 *)(frame_entry + 4) == 1)
+                if ((*(int8 *)(frame_entry + 4) == ANIM_FRAME_KIND_IMPACT)
                     && (hit_count_so_far == total_hit_frames)) {
                     if (oc.poison_applied != 0) {
                         outp(0x3C8, 0);
@@ -1132,7 +1132,7 @@ void fd2_play_figani_animation_loop(uint32 caster_idx, uint32 spell_id,
                                      *(uint8 *)(pose_entry + 5), 1);
         }
 
-        if (*(int8 *)(pose_entry + 4) == 1) {
+        if (*(int8 *)(pose_entry + 4) == ANIM_FRAME_KIND_IMPACT) {
             fd2_deduct_caster_mp(caster_idx, spell_id);
             fd2_flash_char_hit_sprite((uint32)dst_buf, caster_idx);
             if (((int32)spell_id < 10) || ((int32)spell_id > 31)) {

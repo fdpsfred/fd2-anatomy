@@ -1917,7 +1917,7 @@ void fd2_blit_indexed_sprite(uint32 sheet_ptr, uint32 sprite_idx, uint32 dst_buf
     uint32 sprite_data;
 
     sprite_data = sheet_ptr + *(int32 *)(sheet_ptr + 8 + sprite_idx * 4);
-    fd2_rle_blit_sprite(sprite_data + 9, (int32)*(uint16 *)sprite_data,
+    fd2_rle_blit_sprite(sprite_data + sizeof(anim_frame), (int32)*(uint16 *)sprite_data,
                         (int32)*(uint16 *)(sprite_data + 2), dst_buf, dst_stride,
                         palette_op);
 }

@@ -5,6 +5,79 @@
 
 /* Types, constants, globals and prototypes of the src/anim/ subsystem. */
 
+/* FIGANI.DAT resource index = runtime_char.form_id * FIGANI_SHEETS_PER_FORM
+ * + slot. Each resource is one anim_sheet whose frames are the poses. */
+enum figani_sheet_slot {
+    FIGANI_SHEET_IDLE      = 0, /* idle poses: defender, spell target, promotion show, zoom-in layer; played as a loop */
+    FIGANI_SHEET_ATTACK    = 1, /* attack poses: combat close-up, intro show, summon caster; fallback when the cast sheet is empty */
+    FIGANI_SHEET_CAST      = 2, /* cast poses: spell cast and special attack; may be an empty resource (first word 0) */
+    FIGANI_SHEETS_PER_FORM = 3  /* resources per form */
+};
+
+/* Values of anim_frame.kind (FIGANI.DAT sheets). Any non-zero kind counts as
+ * a hit pose. */
+enum anim_frame_kind {
+    ANIM_FRAME_KIND_PLAIN  = 0,
+    ANIM_FRAME_KIND_IMPACT = 1  /* the pose that triggers the effect: hit flash, HP tick, caster MP cost; the game file holds only 0 and 1 */
+};
+
+/* Bits of anim_frame.flags (FIGANI.DAT sheets). */
+enum anim_frame_flag {
+    ANIM_FRAME_FLAG_LAYER_ORDER = 0x01 /* draw order of attacker vs defender in the combat close-up; attacker team 0: set = attacker drawn after the defender, clear = before; reversed for any other attacker team */
+};
+
+#pragma pack(1)
+
+/* Header of an animated sprite sheet, the format fd2_blit_indexed_sprite
+ * draws from: every FIGANI.DAT resource (a pose sheet) and the FDOTHER.DAT
+ * sheets of summons and spell effects. frame_offsets has frame_count entries.
+ * The fields marked "FIGANI.DAT only" are read only by code that holds a
+ * FIGANI.DAT resource. There, frames 0 .. first_part_frame_count-1 are the
+ * first part and the rest up to frame_count-1 the second part. In the game
+ * file most sheets have first_part_frame_count == frame_count (no second
+ * part); almost only sheets with lead_in_scene == 1 have a second part. */
+typedef struct {
+    uint8  frame_count;            /* +0  number of frames */
+    uint8  lead_in_scene;          /* +1  FIGANI.DAT only: non-zero = the combat close-up plays the first part as a separate lead-in scene before the rest; when zero it plays frames 0 .. frame_count-1 in one loop and ignores first_part_frame_count */
+    uint8  first_part_frame_count; /* +2  FIGANI.DAT only: number of frames in the first part: bound of the caster pose loop of fd2_play_figani_animation_loop, start index of the second part */
+    uint8  reserved_03;            /* +3  never accessed */
+    uint8  sfx_bank_id;            /* +4  FIGANI.DAT only: 1-based SFX bank id (0 = none), see fd2_load_figani_sfx_bank */
+    uint8  reserved_05[3];         /* +5  never accessed */
+    int32  frame_offsets[1];       /* +8  byte offset from the sheet start to each anim_frame; frame_count entries */
+} anim_sheet;
+
+ASSERT_OFFSET(anim_sheet, frame_count,            0);
+ASSERT_OFFSET(anim_sheet, lead_in_scene,          1);
+ASSERT_OFFSET(anim_sheet, first_part_frame_count, 2);
+ASSERT_OFFSET(anim_sheet, reserved_03,            3);
+ASSERT_OFFSET(anim_sheet, sfx_bank_id,            4);
+ASSERT_OFFSET(anim_sheet, reserved_05,            5);
+ASSERT_OFFSET(anim_sheet, frame_offsets,          8);
+ASSERT_SIZE(anim_sheet, 12);
+
+/* Header of one frame block of an anim_sheet; the RLE image
+ * (fd2_rle_blit_sprite format) follows at +9. */
+typedef struct {
+    uint16 draw_x;      /* +0  x offset of the image inside the destination, in bytes */
+    uint16 draw_y;      /* +2  y offset of the image inside the destination, in rows */
+    uint8  kind;        /* +4  FIGANI.DAT only */ /* enum anim_frame_kind */
+    uint8  sfx_index;   /* +5  FIGANI.DAT only: index of the SFX to start with this frame (0 = none) */
+    uint8  hold_count;  /* +6  how long the frame stays: BIOS ticks, or one-tick redraw passes */
+    uint8  flags;       /* +7  FIGANI.DAT only */ /* enum anim_frame_flag */
+    uint8  reserved_08; /* +8  never accessed */
+} anim_frame;
+
+ASSERT_OFFSET(anim_frame, draw_x,      0);
+ASSERT_OFFSET(anim_frame, draw_y,      2);
+ASSERT_OFFSET(anim_frame, kind,        4);
+ASSERT_OFFSET(anim_frame, sfx_index,   5);
+ASSERT_OFFSET(anim_frame, hold_count,  6);
+ASSERT_OFFSET(anim_frame, flags,       7);
+ASSERT_OFFSET(anim_frame, reserved_08, 8);
+ASSERT_SIZE(anim_frame, 9);
+
+#pragma pack()
+
 /* ---- globals ---- */
 /* Per-chapter combat-cinematic terrain override byte for immune (flying/
  * lifted) classes; indexed by chapter id. (.object2 const, byte[30]) */

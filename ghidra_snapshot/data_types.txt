@@ -160,6 +160,32 @@ struct /crt_xi_init_entry | size=0x6 | align=0x1 | packing=disabled
     +0x000 | 0x1    | /byte | bDone_flag
     +0x001 | 0x1    | /byte | bPriority
     +0x002 | 0x4    | /void * | pInit_fnptr
+struct /fd2/anim/anim_frame | size=0x9 | align=0x1 | packing=disabled
+    +0x000 | 0x2    | /ushort | draw_x
+    +0x002 | 0x2    | /ushort | draw_y
+    +0x004 | 0x1    | /fd2/anim/anim_frame_kind | kind
+    +0x005 | 0x1    | /uchar | sfx_index
+    +0x006 | 0x1    | /uchar | hold_count
+    +0x007 | 0x1    | /fd2/anim/anim_frame_flag | flags
+    +0x008 | 0x1    | /uchar | reserved_08
+enum /fd2/anim/anim_frame_flag | size=0x1
+    ANIM_FRAME_FLAG_LAYER_ORDER = 0x1
+enum /fd2/anim/anim_frame_kind | size=0x1
+    ANIM_FRAME_KIND_IMPACT = 0x1
+    ANIM_FRAME_KIND_PLAIN = 0x0
+struct /fd2/anim/anim_sheet | size=0xc | align=0x1 | packing=disabled
+    +0x000 | 0x1    | /uchar | frame_count
+    +0x001 | 0x1    | /uchar | lead_in_scene
+    +0x002 | 0x1    | /uchar | first_part_frame_count
+    +0x003 | 0x1    | /uchar | reserved_03
+    +0x004 | 0x1    | /uchar | sfx_bank_id
+    +0x005 | 0x3    | /uchar[3] | reserved_05
+    +0x008 | 0x4    | /int[1] | frame_offsets
+enum /fd2/anim/figani_sheet_slot | size=0x1
+    FIGANI_SHEETS_PER_FORM = 0x3
+    FIGANI_SHEET_ATTACK = 0x1
+    FIGANI_SHEET_CAST = 0x2
+    FIGANI_SHEET_IDLE = 0x0
 enum /fd2/audio/bgm_track | size=0x4
     BGM_TRACK_BATTLE_PREP = 0xd
     BGM_TRACK_CHAPTER_INTRO = 0xa
