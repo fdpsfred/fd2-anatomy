@@ -2,6 +2,7 @@
 #define UTIL_H
 
 #include "common.h"
+#include "battle.h"
 
 /* Types, constants, globals and prototypes of the src/util/ subsystem. */
 
@@ -50,8 +51,8 @@ extern uint32 data_fd2_shared_menu_party_member_count;                  /* 0x53B
 extern void *(*data_ail_alloc_fnptr)(uint32);                           /* 0x52758  AIL allocator hook, defined in ailv3.lib */
 extern void (*data_ail_free_fnptr)(void *);                             /* 0x5275C  AIL release hook, defined in ailv3.lib */
 
-extern uint8 *data_fd2_battle_pathfind_tile_cost_table_ptr;               /* 0x60060 */
-extern uint8 *data_fd2_battle_pathfind_battle_tile_map_ptr;              /* 0x60064 */
+extern tile_attribute *data_fd2_battle_pathfind_tile_attribute_table_ptr;   /* 0x60060 */
+extern battle_tile_map *data_fd2_battle_pathfind_battle_tile_map_ptr;      /* 0x60064 */
 extern uint8  data_fd2_battle_pathfind_map_width;                        /* 0x60068 */
 extern uint8  data_fd2_battle_pathfind_map_height;                       /* 0x60069 */
 extern const uint8 *data_fd2_battle_pathfind_move_cost_table_ptr;                   /* 0x6006A */

@@ -164,16 +164,16 @@ int fd2_flood_fill_neighbor_step(uint8 remaining_cost, uint8 *btm_attr_ptr,
     uint8 *new_cost_out)
 {
     uint16 attr_word;       /* AX  : raw 16-bit attribute word at [btm_attr_ptr-3] */
-    uint8  cost_idx;        /* CH  : secondary-table index from the primary table */
+    uint8  cost_idx;        /* CH  : terrain class of the tile's attribute record */
     uint8  tile_cost;       /* cost_table[cost_idx] (ESI base) */
     uint8  new_cost;        /* CL  : remaining_cost - tile_cost */
     uint8  flags;           /* AL  : flags byte at [btm_attr_ptr-1] */
 
-    /* low 10 bits of the attribute word, *4, select the primary-table entry;
-     * its +1 byte is the index into the secondary cost table (ESI base). */
+    /* the low 10 bits of the tile word are the tile id; its attribute record
+     * gives the terrain class, which indexes the movement cost row (ESI base). */
     attr_word = *(uint16 *)(btm_attr_ptr - 3);
-    cost_idx = *(uint8 *)((uint32)data_fd2_battle_pathfind_tile_cost_table_ptr
-        + (uint16)((attr_word & 0x3FF) << 2) + 1);
+    cost_idx = ((tile_attribute *)((uint32)data_fd2_battle_pathfind_tile_attribute_table_ptr
+        + (uint16)((attr_word & 0x3FF) << 2)))->terrain_class;
     tile_cost = *(uint8 *)((uint32)data_fd2_battle_pathfind_move_cost_table_ptr
         + (uint32)cost_idx);
 
@@ -369,17 +369,17 @@ int fd2_pathfind_neighbor_step_with_tiebreak(uint8 x, uint8 y, uint8 remaining_c
     uint8 *btm_attr_ptr, uint8 *new_cost_out)
 {
     uint16 attr_word;       /* AX  : raw 16-bit attribute word at [btm_attr_ptr-3] */
-    uint8  cost_idx;        /* CH  : secondary-table index from the primary table */
+    uint8  cost_idx;        /* CH  : terrain class of the tile's attribute record */
     uint8  tile_cost;       /* cost_table[cost_idx] (ESI base) */
     uint8  new_cost;        /* CL  : remaining_cost - tile_cost */
     uint8  dir_code;        /* AL  : direction weight from count_unique_directions */
     uint8  flags;           /* AL  : flags byte at [btm_attr_ptr-1] */
 
-    /* low 10 bits of the attribute word, *4, select the primary-table entry; its
-     * +1 byte is the index into the secondary cost table (ESI base). */
+    /* the low 10 bits of the tile word are the tile id; its attribute record
+     * gives the terrain class, which indexes the movement cost row (ESI base). */
     attr_word = *(uint16 *)(btm_attr_ptr - 3);
-    cost_idx = *(uint8 *)((uint32)data_fd2_battle_pathfind_tile_cost_table_ptr
-        + (uint16)((attr_word & 0x3FF) << 2) + 1);
+    cost_idx = ((tile_attribute *)((uint32)data_fd2_battle_pathfind_tile_attribute_table_ptr
+        + (uint16)((attr_word & 0x3FF) << 2)))->terrain_class;
     tile_cost = *(uint8 *)((uint32)data_fd2_battle_pathfind_move_cost_table_ptr
         + (uint32)cost_idx);
 
@@ -571,7 +571,7 @@ void fd2_pathfind_check_destination_save_path(uint8 x, uint8 y)
  *         the base for origin-tile address math; map_width = tm[0],
  *         map_height = tm[2].
  *   af  : primary tile-attribute -> cost lookup table base; stored 32-bit into
- *         data_fd2_battle_pathfind_tile_cost_table_ptr.
+ *         data_fd2_battle_pathfind_tile_attribute_table_ptr.
  *
  * Origin marker pointer = tm + ((uint16)(map_width * seed_y) + seed_x) * 4 + 7.
  * The map_width * seed_y product is formed 8-bit-by-8-bit into a 16-bit value
@@ -590,18 +590,19 @@ void fd2_init_movement_range_floodfill(uint32 ct, uint32 x, uint32 y,
     data_fd2_battle_pathfind_floodfill_seed_x = (uint8)x;
     data_fd2_battle_pathfind_floodfill_seed_y = (uint8)y;
     data_fd2_battle_pathfind_floodfill_max_steps = (uint8)rng;
-    data_fd2_battle_pathfind_battle_tile_map_ptr = (uint8 *)tm;
-    data_fd2_battle_pathfind_map_width = *(uint8 *)tm;
-    data_fd2_battle_pathfind_map_height = *(uint8 *)(tm + 2);
-    data_fd2_battle_pathfind_tile_cost_table_ptr = (uint8 *)af;
+    data_fd2_battle_pathfind_battle_tile_map_ptr = (battle_tile_map *)tm;
+    data_fd2_battle_pathfind_map_width = (uint8)((battle_tile_map *)tm)->width;
+    data_fd2_battle_pathfind_map_height = (uint8)((battle_tile_map *)tm)->height;
+    data_fd2_battle_pathfind_tile_attribute_table_ptr = (tile_attribute *)af;
 
     /* Origin tile marker address inside the battle tile map (EBX in the
      * binary): ((map_width * seed_y) + seed_x) * 4 + 7, added to the map base. */
     tile_index = (uint32)(uint16)((uint16)data_fd2_battle_pathfind_map_width
             * (uint16)data_fd2_battle_pathfind_floodfill_seed_y)
         + (uint32)data_fd2_battle_pathfind_floodfill_seed_x;
-    origin_ptr = (uint8 *)(data_fd2_battle_pathfind_battle_tile_map_ptr
-        + tile_index * 4 + 7);
+    origin_ptr = (uint8 *)data_fd2_battle_pathfind_battle_tile_map_ptr
+        + tile_index * sizeof(battle_tile)
+        + offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark);
 
     /* Seed the origin with the full step budget so expansion can decrement. */
     *origin_ptr = data_fd2_battle_pathfind_floodfill_max_steps;
@@ -673,7 +674,7 @@ void fd2_init_movement_range_floodfill(uint32 ct, uint32 x, uint32 y,
  *         the base for origin-tile address math; map_width = tm[0],
  *         map_height = tm[2].
  *   af  : primary tile-attribute -> cost lookup table base; stored 32-bit into
- *         data_fd2_battle_pathfind_tile_cost_table_ptr.
+ *         data_fd2_battle_pathfind_tile_attribute_table_ptr.
  *
  * Origin marker pointer = tm + ((uint16)(map_width * seed_y) + seed_x) * 4 + 7.
  * The map_width * seed_y product is formed 8-bit-by-8-bit into a 16-bit value
@@ -698,18 +699,19 @@ uint8 fd2_pathfind_to_destination(uint32 ct, uint32 sx, uint32 sy, uint32 ms,
     data_fd2_battle_pathfind_dst_x = (uint8)f1;
     data_fd2_battle_pathfind_dst_y = (uint8)f2;
     data_fd2_battle_pathfind_mode_flags = (uint8)md;
-    data_fd2_battle_pathfind_battle_tile_map_ptr = (uint8 *)tm;
-    data_fd2_battle_pathfind_map_width = *(uint8 *)tm;
-    data_fd2_battle_pathfind_map_height = *(uint8 *)(tm + 2);
-    data_fd2_battle_pathfind_tile_cost_table_ptr = (uint8 *)af;
+    data_fd2_battle_pathfind_battle_tile_map_ptr = (battle_tile_map *)tm;
+    data_fd2_battle_pathfind_map_width = (uint8)((battle_tile_map *)tm)->width;
+    data_fd2_battle_pathfind_map_height = (uint8)((battle_tile_map *)tm)->height;
+    data_fd2_battle_pathfind_tile_attribute_table_ptr = (tile_attribute *)af;
 
     /* Origin tile marker address inside the battle tile map (EBX in the
      * binary): ((map_width * seed_y) + seed_x) * 4 + 7, added to the map base. */
     tile_index = (uint32)(uint16)((uint16)data_fd2_battle_pathfind_map_width
             * (uint16)data_fd2_battle_pathfind_floodfill_seed_y)
         + (uint32)data_fd2_battle_pathfind_floodfill_seed_x;
-    origin_ptr = (uint8 *)(data_fd2_battle_pathfind_battle_tile_map_ptr
-        + tile_index * 4 + 7);
+    origin_ptr = (uint8 *)data_fd2_battle_pathfind_battle_tile_map_ptr
+        + tile_index * sizeof(battle_tile)
+        + offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark);
 
     /* Seed the origin with the full step budget so the search can decrement. */
     *origin_ptr = data_fd2_battle_pathfind_floodfill_max_steps;
@@ -746,30 +748,29 @@ uint8 fd2_pathfind_to_destination(uint32 ct, uint32 sx, uint32 sy, uint32 ms,
  * ---------------------------------------------------------------- */
 
 /*
- * tile-attribute -> movement-cost PRIMARY lookup table pointer @ 0x60060.
- * Holds the caller-supplied primary-table base (the orchestrators' `af`
- * argument, stored 32-bit: MOV [0x60060],EAX at 0x4E081 / 0x4E207). The two
- * leaf neighbor-step routines (fd2_flood_fill_neighbor_step,
- * fd2_pathfind_neighbor_step_with_tiebreak) read it back as a (uint8 *) base
- * and index it at [(attr & 0x3FF) * 4 + 1] to fetch a secondary-table index
- * byte (binary: AND AH,3; SHL AX,2; ADD EAX,[0x60060]; INC EAX; MOV CH,[EAX]).
- * That index then selects the tile's movement cost from the SEPARATE secondary
- * cost table whose base lives in data_fd2_battle_pathfind_move_cost_table_ptr.
- * Written (never read) by the game -> non-const runtime state. Zero at load
- * (BSS); set at runtime by both pathfind orchestrators before any reader runs.
+ * tile attribute table pointer @ 0x60060.
+ * The orchestrators' last argument, stored 32-bit (MOV [0x60060],EAX at
+ * 0x4E081 / 0x4E207); every caller passes
+ * data_fd2_tile_attribute_flags_buffer_ptr. The two neighbour-step routines
+ * (fd2_flood_fill_neighbor_step, fd2_pathfind_neighbor_step_with_tiebreak)
+ * index it by the tile id (low 10 bits of the tile word) and read the record's
+ * terrain_class (AND AH,3; SHL AX,2; ADD EAX,[0x60060]; INC EAX; MOV CH,[EAX]),
+ * which then indexes the movement cost row in
+ * data_fd2_battle_pathfind_move_cost_table_ptr. Zero at load (BSS); set by
+ * both pathfind orchestrators before any reader runs.
  */
-uint8 *data_fd2_battle_pathfind_tile_cost_table_ptr;
+tile_attribute *data_fd2_battle_pathfind_tile_attribute_table_ptr;
 
 /*
- * battle tile map base pointer @ 0x60064.
- * Holds the caller-supplied battle tile map base (passed as pTile_map, a
- * byte * to the 4-byte-per-tile map). Both orchestrators write the full
- * 32-bit pointer (MOV [0x60064],EAX) at entry, then read it back as the
- * base for tile-address arithmetic (ADD EBX,dword ptr [0x60064]); map_width
- * and map_height are read from [ptr+0] and [ptr+2]. Zero at load; set at
- * runtime by both pathfind orchestrators.
+ * battle tile map pointer @ 0x60064.
+ * The orchestrators' tile map argument, stored 32-bit (MOV [0x60064],EAX at
+ * 0x4E068 / 0x4E1EE); every caller passes data_fd2_battle_tile_map_ptr. The
+ * low bytes of the map's width and height are copied into
+ * data_fd2_battle_pathfind_map_width / _height, and the origin tile's
+ * range_mark address is computed from it (ADD EBX,[0x60064] at 0x4E0B4 /
+ * 0x4E23A). Zero at load (BSS); set by both pathfind orchestrators.
  */
-uint8 *data_fd2_battle_pathfind_battle_tile_map_ptr;
+battle_tile_map *data_fd2_battle_pathfind_battle_tile_map_ptr;
 
 /*
  * battle map width (tiles per row) @ 0x60068.
@@ -807,7 +808,7 @@ uint8 data_fd2_battle_pathfind_map_height;
  * helpers fd2_flood_fill_neighbor_step / fd2_pathfind_neighbor_step_with_tiebreak
  * read it back here as the secondary cost-table base, indexing it with the
  * tile-type index fetched from the primary attribute table
- * (data_fd2_battle_pathfind_tile_cost_table_ptr):
+ * (data_fd2_battle_pathfind_tile_attribute_table_ptr):
  * tile_cost = *(uint8 *)(this_ptr + cost_idx). Stored 32-bit (used as an
  * address); zero at load, set at runtime by both pathfind orchestrators.
  */

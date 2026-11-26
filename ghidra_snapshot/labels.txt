@@ -1515,7 +1515,7 @@
 00060000 | Label | USER_DEFINED | primary | data_fd2_animation_palette_cycle_last_tick
 00060002 | Label | USER_DEFINED | primary | data_fd2_animation_palette_cycle_frame_idx
 00060003 | Label | USER_DEFINED | primary | data_fd2_animation_palette_cycle_rgb_table
-00060060 | Label | USER_DEFINED | primary | data_fd2_battle_pathfind_tile_cost_table_ptr
+00060060 | Label | USER_DEFINED | primary | data_fd2_battle_pathfind_tile_attribute_table_ptr
 00060064 | Label | USER_DEFINED | primary | data_fd2_battle_pathfind_battle_tile_map_ptr
 00060068 | Label | USER_DEFINED | primary | data_fd2_battle_pathfind_map_width
 00060069 | Label | USER_DEFINED | primary | data_fd2_battle_pathfind_map_height

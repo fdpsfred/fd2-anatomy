@@ -41091,53 +41091,23 @@ triples, giving a smooth scrolling palette animation.
 
 Read-only: only DATA (base load) + READ (LODSB) xrefs, no writers -> const.
 
-=== 00060060 [PRE]
-data_fd2_battle_pathfind_tile_cost_table_ptr — runtime pointer to the tile-attr → movement-cost LUT (pointer, 4 B).
-Indexed by tile-attribute byte; returns the movement cost for that terrain type. Used by the battle-grid movement-range flood-fill and the A*-style pathfind-to-destination.
-Initial value: 0 (.object3 image; populated at battle init via fd2_init_movement_range_floodfill / fd2_pathfind_to_destination).
-Access (4 xrefs, all in battle pathfind module):
-  0x4E081 [WRITE] fd2_init_movement_range_floodfill        (assigned from param at battle init)
-  0x4E17B [READ]  fd2_flood_fill_neighbor_step             (per-step cost lookup)
-  0x4E207 [WRITE] fd2_pathfind_to_destination              (assigned at pathfind init)
-  0x4E33D [READ]  fd2_pathfind_neighbor_step_with_tiebreak (per-step cost lookup)
-caller_pool = fd2.  subsystem = battle.
-emit_action = emit_c_const (.object3 image initial value = 0; runtime writes populate at battle entry).
-
 === 00060060 [PLATE]
-data_fd2_battle_pathfind_tile_cost_table_ptr @ 0x60060 (.object3, BSS)
-tile-attribute -> movement-cost PRIMARY lookup table base pointer.
-Caller-supplied (orchestrators' `af` arg): MOV [0x60060],EAX at 0x4E081
-(fd2_init_movement_range_floodfill) and 0x4E207 (fd2_pathfind_to_destination).
-Read back as a byte* base by the two leaf neighbor-step routines
-(fd2_flood_fill_neighbor_step @ 0x4E17B, fd2_pathfind_neighbor_step_with_tiebreak
-@ 0x4E33D): cost_idx = base[(attr & 0x3FF)*4 + 1]  (AND AH,3; SHL AX,2;
-ADD EAX,[0x60060]; INC EAX; MOV CH,[EAX]). That index then selects the tile
-cost from the SEPARATE secondary cost table whose base is in
-data_fd2_battle_pathfind_caller_context (0x6006A).
-Written (never read) by the game -> non-const runtime state. Zero at load.
-
-=== 00060064 [PRE]
-data_fd2_battle_pathfind_battle_tile_map_ptr — runtime pointer to the battle tile map (pointer, 4 B).
-Points to a 4-byte-per-tile map; tile origin (x, y) is computed as `ptr + (y*map_width + x)*4`. Per-tile attributes occupy +0..+3 (tile bytes used by pathfind / movement range / hit-check). Map width and height are stored separately at 0x60068 / 0x60069.
-Initial value: 0 (.object3 image; populated at battle init).
-Access (4 xrefs):
-  0x4E068 [WRITE] fd2_init_movement_range_floodfill   (assigned from caller param at battle init)
-  0x4E0B4 [READ]  fd2_init_movement_range_floodfill   (origin-tile address compute)
-  0x4E1EE [WRITE] fd2_pathfind_to_destination          (re-assigned at pathfind entry)
-  0x4E23A [READ]  fd2_pathfind_to_destination          (origin tile address compute)
-Prior Ghidra type byte[4] was wrong (used as a single 4-byte pointer, not 4 separate bytes); fixed to pointer during D5 audit.
-caller_pool = fd2.  subsystem = battle.
-emit_action = emit_c_const (.object3 image initial value = 0; runtime mutation is normal).
+data_fd2_battle_pathfind_tile_attribute_table_ptr @ 0x60060 (.object3, BSS)
+Tile attribute table pointer (tile_attribute *). The orchestrators' last argument,
+stored 32-bit at 0x4E081 (fd2_init_movement_range_floodfill) and 0x4E207
+(fd2_pathfind_to_destination); every caller passes
+data_fd2_tile_attribute_flags_buffer_ptr. fd2_flood_fill_neighbor_step (0x4E17B)
+and fd2_pathfind_neighbor_step_with_tiebreak (0x4E33D) index it by the tile id
+(low 10 bits of the tile word) and read terrain_class, which indexes the movement
+cost row in data_fd2_battle_pathfind_move_cost_table_ptr. Zero at load.
 
 === 00060064 [PLATE]
-data_fd2_battle_pathfind_battle_tile_map_ptr @ 0x60064 (.object3, 4-byte pointer)
-Battle tile map base pointer for the pathfind subsystem. Caller-supplied base of
-the 4-byte-per-tile battle tile map. Both orchestrators write the full 32-bit
-pointer at entry (MOV [0x60064],EAX: fd2_init_movement_range_floodfill @ 0x4E068,
-fd2_pathfind_to_destination @ 0x4E1EE) then read it back as the base for origin-
-tile address math (ADD EBX,[0x60064] @ 0x4E0B4 / 0x4E23A). map_width = [ptr+0],
-map_height = [ptr+2]. Written (never read) by the game -> non-const runtime state;
-zero at load (BSS), set by both pathfind orchestrators before any reader runs.
+data_fd2_battle_pathfind_battle_tile_map_ptr @ 0x60064 (.object3, BSS)
+Battle tile map pointer (battle_tile_map *). Stored 32-bit at 0x4E068 and 0x4E1EE
+from the orchestrators' tile map argument; every caller passes
+data_fd2_battle_tile_map_ptr. The low bytes of width / height are copied into
+data_fd2_battle_pathfind_map_width / _height, and the origin tile's range_mark
+address is computed from it (0x4E0B4, 0x4E23A). Zero at load.
 
 === 00060068 [PRE]
 data_fd2_battle_pathfind_map_width — runtime battle-map width in tiles (byte, 1 B).

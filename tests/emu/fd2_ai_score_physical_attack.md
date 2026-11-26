@@ -19,5 +19,5 @@ pointer data_fd2_battle_tile_map_ptr+0
 pointer data_fd2_tile_attribute_flags_buffer_ptr+0
 pointer data_fd2_battle_pathfind_battle_tile_map_ptr+0
 pointer data_fd2_battle_pathfind_move_cost_table_ptr+0
-pointer data_fd2_battle_pathfind_tile_cost_table_ptr+0
+pointer data_fd2_battle_pathfind_tile_attribute_table_ptr+0
 ```
