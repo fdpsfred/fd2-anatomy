@@ -125,7 +125,7 @@ void fd2_grant_spell_to_char(uint32 char_idx, uint32 spell_id)
  *
  * Per cell three things are drawn:
  *   - spell name text: page id = spell_id + 0x1B9 into _all_game_text,
- *     at (row_pixel + 0x67) * 320 + col_addr_offset, glyph border = color.
+ *     at (row_pixel + 0x67) * 320 + col_addr_offset, glyph fill colour = color.
  *   - MP icon sprite 0x5C from the ui/anim sheet, at
  *     col_addr_offset + 0x32 + (row_pixel + 0x6C) * 320.
  *   - MP cost as a 2-digit number, read from the spell effect record
@@ -158,7 +158,8 @@ void fd2_draw_spell_selection_list(uint32 caster_idx, uint32 highlighted_idx,
 
     for (spell_iter = 0; spell_iter < spell_count; spell_iter = spell_iter + 1) {
         row_pixel = (spell_iter % 4) * 0x16;
-        color = ((uint32)spell_iter == highlighted_idx) ? 0xc9 : 0xcd;
+        color = ((uint32)spell_iter == highlighted_idx) ? DIALOG_TEXT_SELECTED_FILL_COLOR
+                                                         : DIALOG_TEXT_FILL_COLOR;
         col_addr_offset = render_buf + (spell_iter / 4) * 100 + 0x12;
 
         fd2_display_dialog_scene(

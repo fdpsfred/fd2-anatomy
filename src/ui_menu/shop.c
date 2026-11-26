@@ -327,7 +327,7 @@ void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array)
             fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
                 no_equip_table[data_fd2_ui_town_menu_cursor],
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
-                SCREEN_PITCH, 0xcd, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+                SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
             fd2_paint_portrait_to_dialog_area(0);
             fd2_wait_for_input_dialog_with_blink(1);
             fd2_close_intro_dialog_with_slide_out();
@@ -344,7 +344,7 @@ void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array)
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
             buy_for_table[data_fd2_ui_town_menu_cursor],
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
-            SCREEN_PITCH, 0xcd, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+            SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         fd2_paint_portrait_to_dialog_area(0);
         confirm_choice = fd2_text_dialog_typewriter_loop();
         fd2_animate_dialog_page_advance_collapse();
@@ -358,7 +358,7 @@ void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array)
             fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
                 no_money_table[data_fd2_ui_town_menu_cursor],
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 157),
-                SCREEN_PITCH, 0xcd, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+                SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
             fd2_paint_portrait_to_dialog_area(0);
             fd2_wait_for_input_dialog_with_blink(1);
             fd2_close_intro_dialog_with_slide_out();
@@ -393,7 +393,7 @@ void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array)
                 data_fd2_dialog_shop_inventory_full_dialog_text_id_table[
                     data_fd2_ui_town_menu_cursor],
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
-                SCREEN_PITCH, 0xcd, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+                SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
             fd2_paint_portrait_to_dialog_area(0);
             fd2_wait_for_input_dialog_with_blink(1);
             fd2_close_intro_dialog_with_slide_out();
@@ -408,7 +408,7 @@ void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array)
             fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
                 auto_equip_table[data_fd2_ui_town_menu_cursor],
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
-                SCREEN_PITCH, 0xcd, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+                SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
             fd2_paint_portrait_to_dialog_area(0);
             buy_char_idx = recipient;
             auto_equip_choice = fd2_text_dialog_typewriter_loop();
@@ -532,7 +532,7 @@ void fd2_run_sell_item_menu(void)
             fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
                 no_items_table[data_fd2_ui_town_menu_cursor],
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
-                SCREEN_PITCH, 0xcd, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+                SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
             fd2_paint_portrait_to_dialog_area(0);
             fd2_wait_for_input_dialog_with_blink(1);
             fd2_close_intro_dialog_with_slide_out();
@@ -565,7 +565,7 @@ void fd2_run_sell_item_menu(void)
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
             sell_for_table[data_fd2_ui_town_menu_cursor],
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
-            SCREEN_PITCH, 0xcd, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+            SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         fd2_paint_portrait_to_dialog_area(0);
         confirm_choice = fd2_text_dialog_typewriter_loop();
         fd2_animate_dialog_page_advance_collapse();
@@ -720,7 +720,7 @@ void fd2_run_give_item_menu(void)
                 data_fd2_ui_town_menu_cursor]);
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_GIVE_WHOSE_ITEM,
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
-            SCREEN_PITCH, 0xcd, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+            SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         fd2_paint_portrait_to_dialog_area(0);
         fd2_wait_for_input_dialog_with_blink(1);
         fd2_close_intro_dialog_with_slide_out();
@@ -754,7 +754,7 @@ void fd2_run_give_item_menu(void)
                     data_fd2_ui_town_menu_cursor]);
             fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_GIVER_HAS_NOTHING,
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
-                SCREEN_PITCH, 0xcd, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+                SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
             fd2_paint_portrait_to_dialog_area(0);
             fd2_wait_for_input_dialog_with_blink(1);
             fd2_close_intro_dialog_with_slide_out();
@@ -778,7 +778,7 @@ void fd2_run_give_item_menu(void)
                 data_fd2_ui_town_menu_cursor]);
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_GIVE_TO_WHOM,
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
-            SCREEN_PITCH, 0xcd, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+            SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         fd2_paint_portrait_to_dialog_area(0);
         fd2_wait_for_input_dialog_with_blink(1);
         fd2_close_intro_dialog_with_slide_out();
@@ -799,7 +799,7 @@ void fd2_run_give_item_menu(void)
                 data_fd2_dialog_shop_inventory_full_dialog_text_id_table[
                     data_fd2_ui_town_menu_cursor],
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
-                SCREEN_PITCH, 0xcd, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+                SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
             fd2_paint_portrait_to_dialog_area(0);
             fd2_wait_for_input_dialog_with_blink(1);
             fd2_close_intro_dialog_with_slide_out();

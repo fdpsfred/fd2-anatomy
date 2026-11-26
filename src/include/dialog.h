@@ -156,7 +156,7 @@ int fd2_text_dialog_typewriter_loop(void);
 void fd2_animate_dialog_page_advance_collapse(void);
 void fd2_scroll_text_screen_up_by_lines(uint32 lines);
 void fd2_close_intro_dialog_with_slide_out(void);
-uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx, uint32 render_pos, uint32 render_pitch, uint32 glyph_fill_color, uint32 /* enum dialog_text_color */ glyph_outline_color, uint32 /* enum dialog_text_bg */ glyph_bg_color, uint32 /* enum dialog_line_height */ line_height, uint32 blink_flag);
+uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx, uint32 render_pos, uint32 render_pitch, uint32 /* enum dialog_text_color */ glyph_fill_color, uint32 /* enum dialog_text_color */ glyph_outline_color, uint32 /* enum dialog_text_bg */ glyph_bg_color, uint32 /* enum dialog_line_height */ line_height, uint32 blink_flag);
 uint32 fd2_play_dialog_open_animation(uint32 pos_x, uint32 pos_y, uint32 dst_origin);
 void fd2_assemble_dialog_frame_layered(uint32 dst, uint32 pitch, uint32 col_offset, int row_offset, int n_cols, int n_rows);
 void fd2_scroll_portrait_dialog_text_up_one_line(void);

@@ -189,7 +189,7 @@ void fd2_render_chapter_intro_overlay(void)
     fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
                              data_fd2_ui_town_menu_cursor + GAME_TEXT_TOWN_SIGN_BASE,
                              (uint32)data_fd2_graphics_work_area_ptr + PIXEL_ADDR(WORK_AREA_SCREEN_OFFSET, WORK_AREA_PITCH, 256, 172),
-                             WORK_AREA_PITCH, 0xcd, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 0);
+                             WORK_AREA_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 0);
 
     frame_idx = data_fd2_chapter_intro_dialog_anim_frame_idx;
     if (data_fd2_chapter_intro_dialog_anim_frame_idx == 3) {
@@ -235,7 +235,7 @@ void fd2_render_chapter_intro_overlay(void)
  *   kind       = item_entry[+0]
  *   category icon = kind<0x15 ? 0x3B (weapon) : kind<0x20 ? 0x3C (armor)
  *                                                          : 0x3D (other)
- *   border glyph  = (scroll_offset + iter == highlight_slot) ? 0xC9 : 0xCD
+ *   fill_color    = (scroll_offset + iter == highlight_slot) ? 0xC9 : 0xCD
  *   name = FDTXT dialog scene, page = item_id + 0xB5
  *   primary stat icon + 3-digit value:
  *     kind<0x15            -> AP icon 0x40, value = entry[+1] (int16)
@@ -263,7 +263,7 @@ void fd2_render_shop_item_grid(uint32 item_count, uint8 *item_id_array,
     int32  col_x;
     uint32 row_off;
     uint32 category_icon;
-    uint8  border_glyph;
+    uint8  fill_color;
     int32  name_x;
     uint32 primary_x;
     uint8 *primary_y_dst;
@@ -295,15 +295,15 @@ void fd2_render_shop_item_grid(uint32 item_count, uint8 *item_id_array,
             (row_off + 0x77) * 0x140 + surface_offset + col_x,
             SCREEN_PITCH, data_fd2_ui_anim_sprite_sheet_ptr, category_icon);
 
-        border_glyph = 0xcd;
+        fill_color = DIALOG_TEXT_FILL_COLOR;
         if (data_fd2_ui_menu_scroll_offset + iter == highlight_slot) {
-            border_glyph = 0xc9;
+            fill_color = DIALOG_TEXT_SELECTED_FILL_COLOR;
         }
         name_x = surface_offset + col_x;
         fd2_display_dialog_scene(
             (uint32)data_fd2_all_game_text_ptr, item_id + 0xb5,
             name_x + 0x1c + (row_off + 0x7a) * 0x140,
-            SCREEN_PITCH, border_glyph, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
+            SCREEN_PITCH, fill_color, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
 
         kind = *item_entry;
         primary_y_dst = (uint8 *)(name_x + 0x76 + (row_off + 0x79) * 0x140);
@@ -377,12 +377,12 @@ void fd2_render_shop_item_grid(uint32 item_count, uint8 *item_id_array,
  *     portrait_ptr = cache + cache[char_idx*0x30 + blink_frame*4]
  *     fd2_tile_blit_24x24_with_dialog_bg_fill(portrait_ptr,
  *         surface_offset + 0x0E + col_off + (row_off + 0x75)*0x140, 0x140)
- *   border_glyph = (char_idx == highlight_idx) ? 0xC9 : 0xCD
+ *   fill_color = (char_idx == highlight_idx) ? 0xC9 : 0xCD
  *   class/job name via dialog scene (FDTXT idx = char.char_id + 1):
  *     fd2_display_dialog_scene(all_game_text,
  *         rt_chars[char_idx].char_id + 1,
  *         surface_offset + 0x28 + col_off + (row_off + 0x79)*0x140,
- *         0x140, border_glyph, 0x4C, 0, 0, 0)
+ *         0x140, fill_color, 0x4C, 0, 0, 0)
  *
  * void __cdecl. EBX/ESI/EDI/EBP callee-saved; the __CHK(0x44)
  * stack-probe prologue is compiler-injected and omitted here. iter/2
@@ -396,7 +396,7 @@ void fd2_render_party_roster_grid(uint32 highlight_idx, uint32 surface_offset)
     uint32 char_idx;
     uint32 col_off;
     uint32 row_off;
-    uint8  border_glyph;
+    uint8  fill_color;
     runtime_char *rt_chars;
 
     blink_frame = data_fd2_chapter_intro_dialog_subframe_anim_counter;
@@ -425,15 +425,15 @@ void fd2_render_party_roster_grid(uint32 highlight_idx, uint32 surface_offset)
             (row_off + 0x75) * 0x140 + surface_offset + 0xe + col_off,
             SCREEN_PITCH);
 
-        border_glyph = 0xcd;
+        fill_color = DIALOG_TEXT_FILL_COLOR;
         if (data_fd2_ui_menu_scroll_offset + iter == highlight_idx) {
-            border_glyph = 0xc9;
+            fill_color = DIALOG_TEXT_SELECTED_FILL_COLOR;
         }
         fd2_display_dialog_scene(
             (uint32)data_fd2_all_game_text_ptr,
             rt_chars[char_idx].char_id + 1,
             (row_off + 0x79) * 0x140 + surface_offset + 0x28 + col_off,
-            SCREEN_PITCH, border_glyph, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
+            SCREEN_PITCH, fill_color, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
     }
 }
 
@@ -462,7 +462,7 @@ void fd2_render_party_roster_grid(uint32 highlight_idx, uint32 surface_offset)
  *   24x24 portrait bg-fill blit (blink variant):
  *     src = cache + cache[char_idx*0x30 + blink_frame*4]
  *     dst = row_y*0x140 + surface_offset + 0x0E
- *   border_glyph = (scroll_offset + iter == highlight_idx) ? 0xC9 : 0xCD
+ *   fill_color = (scroll_offset + iter == highlight_idx) ? 0xC9 : 0xCD
  *   char name via dialog scene (FDTXT page = char.char_id + 1):
  *     dst = (row_y+4)*0x140 + surface_offset + 0x28
  *   four stat pairs (current value + preview value, sharing one compare
@@ -499,7 +499,7 @@ void fd2_render_party_roster_with_item_stat_preview(uint32 candidate_count,
     uint32 cur_stat4;
     uint32 row_y;
     uint32 portrait_src;
-    uint8  border_glyph;
+    uint8  fill_color;
     uint32 row_base3;           /* surface + (row_y+3)*0x140  */
     uint32 row_base4;           /* surface + (row_y+4)*0x140  */
     uint32 row_base12;          /* surface + (row_y+0xC)*0x140 */
@@ -538,9 +538,9 @@ void fd2_render_party_roster_with_item_stat_preview(uint32 candidate_count,
         fd2_tile_blit_24x24_with_dialog_bg_fill(
             portrait_src, row_y * 0x140 + surface_offset + 0xe, SCREEN_PITCH);
 
-        border_glyph = 0xcd;
+        fill_color = DIALOG_TEXT_FILL_COLOR;
         if ((int32)(data_fd2_ui_menu_scroll_offset + iter) == highlight_idx) {
-            border_glyph = 0xc9;
+            fill_color = DIALOG_TEXT_SELECTED_FILL_COLOR;
         }
 
         row_base3  = surface_offset + (row_y + 3) * 0x140;
@@ -552,7 +552,7 @@ void fd2_render_party_roster_with_item_stat_preview(uint32 candidate_count,
         fd2_display_dialog_scene(
             (uint32)data_fd2_all_game_text_ptr,
             rt_chars[char_idx].char_id + 1,
-            row_base4 + 0x28, SCREEN_PITCH, border_glyph, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
+            row_base4 + 0x28, SCREEN_PITCH, fill_color, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
 
         /* --- AP --- */
         color = fd2_pick_stat_compare_color((int32)cur_ap, (int32)preview[0]);
@@ -606,7 +606,7 @@ void fd2_render_party_roster_with_item_stat_preview(uint32 candidate_count,
  *
  * Render the 4-slot SAVE-SLOT grid — per slot a "Slot N" header plus a
  * chapter intro-icon + chapter title (or a single "EMPTY" sentinel
- * sprite), with the selected slot drawn in the highlight border glyph.
+ * sprite), with the selected slot drawn in the selected text colour.
  * Reads the decrypted FD2.SAV buffer to obtain each slot's stored
  * chapter id.
  *
@@ -616,7 +616,7 @@ void fd2_render_party_roster_with_item_stat_preview(uint32 candidate_count,
  *
  * Per slot (slot_iter = 0..3):
  *   slot_base    = sav_decrypted_buf + 0x312B + slot_iter*0xA28
- *   border_glyph = (slot_iter == highlight_slot) ? 0xC9 : 0xCD
+ *   fill_color = (slot_iter == highlight_slot) ? 0xC9 : 0xCD
  *   display_slot_number @ [0x53AE1] = slot_iter + 1   // 1-indexed, used
  *                                                     // by the dialog VM
  *                                                     // literal-number op
@@ -624,13 +624,13 @@ void fd2_render_party_roster_with_item_stat_preview(uint32 candidate_count,
  *
  *   // "Slot N" header (FDTXT page 0x225):
  *   fd2_display_dialog_scene(all_game_text, 0x225, row_off + 0x0A,
- *                            0x140, border_glyph, 0x4C, 0, 0, 0)
+ *                            0x140, fill_color, 0x4C, 0, 0, 0)
  *
  *   chapter_id = slot_base[0xA00]                     // 0xFF = empty slot
  *   if (chapter_id != 0xFF):
  *     // chapter intro icon (page = chapter_id + 0x202):
  *     fd2_display_dialog_scene(all_game_text, chapter_id + 0x202,
- *                              row_off + 0x28, 0x140, border_glyph,
+ *                              row_off + 0x28, 0x140, fill_color,
  *                              0x4C, 0, 0, 0)
  *     // shared tail renders the chapter title (page = chapter_id + 0x226)
  *     // at row_off + 0x82
@@ -639,7 +639,7 @@ void fd2_render_party_roster_with_item_stat_preview(uint32 candidate_count,
  *
  *   // shared tail call:
  *   fd2_display_dialog_scene(all_game_text, tail_page, tail_pos,
- *                            0x140, border_glyph, 0x4C, 0, 0, 0)
+ *                            0x140, fill_color, 0x4C, 0, 0, 0)
  *
  * Save-slot binary layout (per slot, 0xA28 bytes); the chapter byte sits
  * at +0xA00 after the 0xA00-byte per-slot map_terrain dump. SAV header =
@@ -655,7 +655,7 @@ void fd2_render_save_slot_grid(uint32 highlight_slot, uint32 surface_offset,
 {
     uint32 slot_iter;
     uint8 *slot_base;
-    uint8  border_glyph;
+    uint8  fill_color;
     uint32 row_off;
     uint32 chapter_id;
     uint32 tail_page;
@@ -665,9 +665,9 @@ void fd2_render_save_slot_grid(uint32 highlight_slot, uint32 surface_offset,
         slot_base = sav_decrypted_buf + 0x312b + slot_iter * 0xa28;
 
         if (slot_iter == highlight_slot) {
-            border_glyph = 0xc9;
+            fill_color = DIALOG_TEXT_SELECTED_FILL_COLOR;
         } else {
-            border_glyph = 0xcd;
+            fill_color = DIALOG_TEXT_FILL_COLOR;
         }
         data_fd2_dialog_last_action_value_param = slot_iter + 1;
 
@@ -675,7 +675,7 @@ void fd2_render_save_slot_grid(uint32 highlight_slot, uint32 surface_offset,
 
         fd2_display_dialog_scene(
             (uint32)data_fd2_all_game_text_ptr, GAME_TEXT_SAVE_SLOT_NUMBER, row_off + 0xa,
-            SCREEN_PITCH, border_glyph, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
+            SCREEN_PITCH, fill_color, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
 
         chapter_id = (uint32)slot_base[0xa00];
         if (chapter_id == 0xff) {
@@ -684,14 +684,14 @@ void fd2_render_save_slot_grid(uint32 highlight_slot, uint32 surface_offset,
         } else {
             fd2_display_dialog_scene(
                 (uint32)data_fd2_all_game_text_ptr, chapter_id + 0x202,
-                row_off + 0x28, SCREEN_PITCH, border_glyph, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
+                row_off + 0x28, SCREEN_PITCH, fill_color, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
             tail_pos = row_off + 0x82;
             tail_page = chapter_id + 0x226;
         }
 
         fd2_display_dialog_scene(
             (uint32)data_fd2_all_game_text_ptr, tail_page, tail_pos,
-            SCREEN_PITCH, border_glyph, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
+            SCREEN_PITCH, fill_color, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
     }
 }
 
@@ -720,7 +720,7 @@ void fd2_render_save_slot_grid(uint32 highlight_slot, uint32 surface_offset,
  *   24x24 portrait bg-fill blit (blink variant):
  *     src = cache + cache[char_idx*0x30 + blink_frame*4]
  *     dst = (row_off+0x75)*0x140 + surface_offset + 0x0E
- *   border_glyph = (scroll_offset + iter == highlight_idx) ? 0xC9 : 0xCD
+ *   fill_color = (scroll_offset + iter == highlight_idx) ? 0xC9 : 0xCD
  *   three FDTXT labels at text_col = surface_offset + (row_off+0x79)*0x140:
  *     char name : page = char.char_id        + 1,    pos = text_col + 0x28
  *     archetype : page = char.archetype_flag + 0x8C, pos = text_col + 0x82
@@ -749,7 +749,7 @@ void fd2_render_promote_members_grid(uint32 candidate_count,
     uint8  level;
     uint32 row_off;
     uint32 portrait_src;
-    uint8  border_glyph;
+    uint8  fill_color;
     uint32 text_col;
     uint32 price_y;
     runtime_char *rt_chars;
@@ -780,24 +780,24 @@ void fd2_render_promote_members_grid(uint32 candidate_count,
             (row_off + 0x75) * 0x140 + surface_offset + 0xe,
             SCREEN_PITCH);
 
-        border_glyph = 0xcd;
+        fill_color = DIALOG_TEXT_FILL_COLOR;
         if (data_fd2_ui_menu_scroll_offset + iter == highlight_idx) {
-            border_glyph = 0xc9;
+            fill_color = DIALOG_TEXT_SELECTED_FILL_COLOR;
         }
 
         text_col = surface_offset + (row_off + 0x79) * 0x140;
         fd2_display_dialog_scene(
             (uint32)data_fd2_all_game_text_ptr,
             rt_chars[char_idx].char_id + 1,
-            text_col + 0x28, SCREEN_PITCH, border_glyph, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
+            text_col + 0x28, SCREEN_PITCH, fill_color, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
         fd2_display_dialog_scene(
             (uint32)data_fd2_all_game_text_ptr,
             rt_chars[char_idx].race_id + GAME_TEXT_RACE_NAME_BASE,
-            text_col + 0x82, SCREEN_PITCH, border_glyph, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
+            text_col + 0x82, SCREEN_PITCH, fill_color, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
         fd2_display_dialog_scene(
             (uint32)data_fd2_all_game_text_ptr,
             rt_chars[char_idx].job_id + GAME_TEXT_JOB_NAME_BASE,
-            text_col + 0xaf, SCREEN_PITCH, border_glyph, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
+            text_col + 0xaf, SCREEN_PITCH, fill_color, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
 
         price_y = surface_offset + (row_off + 0x7d) * 0x140;
         fd2_blit_sheet_sprite_at_offset(
@@ -836,7 +836,7 @@ void fd2_render_promote_members_grid(uint32 candidate_count,
  *   24x24 portrait bg-fill blit (blink variant):
  *     src = cache + cache[char_idx*0x30 + blink_frame*4]
  *     dst = (row_off+0x75)*0x140 + surface_offset + 0x0E
- *   border_glyph = (scroll_offset + iter == highlight_idx) ? 0xC9 : 0xCD
+ *   fill_color = (scroll_offset + iter == highlight_idx) ? 0xC9 : 0xCD
  *   four FDTXT labels at text_col = surface_offset + (row_off+0x79)*0x140:
  *     char name  : page = char.char_id + 1,                      pos = +0x28
  *     current job: page = char.job_id  + 0x96,                   pos = +0x82
@@ -863,7 +863,7 @@ void fd2_render_promote_candidates_grid(uint32 candidate_count,
     uint32 char_idx;
     uint32 row_off;
     uint32 portrait_src;
-    uint8  border_glyph;
+    uint8  fill_color;
     uint32 text_col;
     uint8 *promo_entry;
     runtime_char *rt_chars;
@@ -892,31 +892,31 @@ void fd2_render_promote_candidates_grid(uint32 candidate_count,
             (row_off + 0x75) * 0x140 + surface_offset + 0xe,
             SCREEN_PITCH);
 
-        border_glyph = 0xcd;
+        fill_color = DIALOG_TEXT_FILL_COLOR;
         if (data_fd2_ui_menu_scroll_offset + iter == highlight_idx) {
-            border_glyph = 0xc9;
+            fill_color = DIALOG_TEXT_SELECTED_FILL_COLOR;
         }
 
         text_col = surface_offset + (row_off + 0x79) * 0x140;
         fd2_display_dialog_scene(
             (uint32)data_fd2_all_game_text_ptr,
             rt_chars[char_idx].char_id + 1,
-            text_col + 0x28, SCREEN_PITCH, border_glyph, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
+            text_col + 0x28, SCREEN_PITCH, fill_color, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
         fd2_display_dialog_scene(
             (uint32)data_fd2_all_game_text_ptr,
             rt_chars[char_idx].job_id + GAME_TEXT_JOB_NAME_BASE,
-            text_col + 0x82, SCREEN_PITCH, border_glyph, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
+            text_col + 0x82, SCREEN_PITCH, fill_color, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
         fd2_display_dialog_scene(
             (uint32)data_fd2_all_game_text_ptr,
             GAME_TEXT_PROMOTE_INTO,
-            text_col + 0xaf, SCREEN_PITCH, border_glyph, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
+            text_col + 0xaf, SCREEN_PITCH, fill_color, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
 
         promo_entry = fd2_get_class_promotion_data_entry(
             (int)promotion_target_list[data_fd2_ui_menu_scroll_offset + iter]);
         fd2_display_dialog_scene(
             (uint32)data_fd2_all_game_text_ptr,
             promo_entry[0] + GAME_TEXT_JOB_NAME_BASE,
-            text_col + 0xef, SCREEN_PITCH, border_glyph, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
+            text_col + 0xef, SCREEN_PITCH, fill_color, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
     }
 }
 

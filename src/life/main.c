@@ -344,7 +344,7 @@ void fd2_load_save_and_init_engine(void)
         fd2_dialog_open_speaker_portrait(0x4B);
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_BATTLE_SAVE_CORRUPTED,
                                  PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
-                                 SCREEN_PITCH, 0xCD, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+                                 SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         fd2_paint_portrait_to_dialog_area(0);
         fd2_wait_for_input_dialog_with_blink(0);
         fd2_close_status_screen_with_slide_out();
