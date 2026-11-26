@@ -910,14 +910,14 @@ void fd2_play_final_chapter_30_ending(void)
             fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 10,
                                      (uint32)workspace + 0x16E9, SCREEN_PITCH, 0xCD,
                                      0x4C, 0, 0, 0);
-            fd2_display_dialog_scene(data_fd2_all_game_text_ptr,
+            fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
                                      (uint32)(party[swap_idx].char_id + 1),
                                      (uint32)workspace + 0x171B, SCREEN_PITCH, 0xCD,
                                      0x4C, 0, 0, 0);
             fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0xB,
                                      (uint32)workspace + 0x2FE9, SCREEN_PITCH, 0xCD,
                                      0x4C, 0, 0, 0);
-            fd2_display_dialog_scene(data_fd2_all_game_text_ptr,
+            fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
                                      (uint32)(party[swap_idx].job_id + GAME_TEXT_JOB_NAME_BASE),
                                      (uint32)workspace + 0x301B, SCREEN_PITCH, 0xCD,
                                      0x4C, 0, 0, 0);

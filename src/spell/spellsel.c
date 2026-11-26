@@ -162,7 +162,7 @@ void fd2_draw_spell_selection_list(uint32 caster_idx, uint32 highlighted_idx,
         col_addr_offset = render_buf + (spell_iter / 4) * 100 + 0x12;
 
         fd2_display_dialog_scene(
-            data_fd2_all_game_text_ptr, spell_id_list[spell_iter] + 0x1b9,
+            (uint32)data_fd2_all_game_text_ptr, spell_id_list[spell_iter] + 0x1b9,
             (row_pixel + 0x67) * 0x140 + col_addr_offset, SCREEN_PITCH, color,
             0x4c, 0, 0, 0);
 

@@ -73,7 +73,7 @@ static void minip_setup_env(void)
     for (i = 0; i < T_MINIP_END_WORD; i++) {
         t_minip_text[i] = (uint16)(T_MINIP_END_WORD * 2);
     }
-    data_fd2_all_game_text_ptr = (uint32)(uint8 *)t_minip_text;
+    data_fd2_all_game_text_ptr = (int16 *)t_minip_text;
 
     g_blitraw_count = 0;
     g_blitraw_log_on = 1;

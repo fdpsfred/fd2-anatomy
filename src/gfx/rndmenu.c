@@ -186,7 +186,7 @@ void fd2_render_chapter_intro_overlay(void)
                                   data_fd2_chapter_intro_menu_overlay_buf_ptr,
                                   WORK_AREA_PITCH);
 
-    fd2_display_dialog_scene(data_fd2_all_game_text_ptr,
+    fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
                              data_fd2_chapter_intro_menu_cursor_state + 0x1ef,
                              (uint32)data_fd2_graphics_work_area_ptr + PIXEL_ADDR(WORK_AREA_SCREEN_OFFSET, WORK_AREA_PITCH, 256, 172),
                              WORK_AREA_PITCH, 0xcd, 0x4c, 0x4a, 0x13, 0);
@@ -301,7 +301,7 @@ void fd2_render_shop_item_grid(uint32 item_count, uint8 *item_id_array,
         }
         name_x = surface_offset + col_x;
         fd2_display_dialog_scene(
-            data_fd2_all_game_text_ptr, item_id + 0xb5,
+            (uint32)data_fd2_all_game_text_ptr, item_id + 0xb5,
             name_x + 0x1c + (row_off + 0x7a) * 0x140,
             SCREEN_PITCH, border_glyph, 0x4c, 0, 0, 0);
 
@@ -430,7 +430,7 @@ void fd2_render_party_roster_grid(uint32 highlight_idx, uint32 surface_offset)
             border_glyph = 0xc9;
         }
         fd2_display_dialog_scene(
-            data_fd2_all_game_text_ptr,
+            (uint32)data_fd2_all_game_text_ptr,
             rt_chars[char_idx].char_id + 1,
             (row_off + 0x79) * 0x140 + surface_offset + 0x28 + col_off,
             SCREEN_PITCH, border_glyph, 0x4c, 0, 0, 0);
@@ -550,7 +550,7 @@ void fd2_render_party_roster_with_item_stat_preview(uint32 candidate_count,
 
         atlas = data_fd2_ui_menu_screen_sprite_atlas_buf_ptr;
         fd2_display_dialog_scene(
-            data_fd2_all_game_text_ptr,
+            (uint32)data_fd2_all_game_text_ptr,
             rt_chars[char_idx].char_id + 1,
             row_base4 + 0x28, SCREEN_PITCH, border_glyph, 0x4c, 0, 0, 0);
 
@@ -674,7 +674,7 @@ void fd2_render_save_slot_grid(uint32 highlight_slot, uint32 surface_offset,
         row_off = surface_offset + (slot_iter * 0x13 + 0x77) * 0x140;
 
         fd2_display_dialog_scene(
-            data_fd2_all_game_text_ptr, 0x225, row_off + 0xa,
+            (uint32)data_fd2_all_game_text_ptr, 0x225, row_off + 0xa,
             SCREEN_PITCH, border_glyph, 0x4c, 0, 0, 0);
 
         chapter_id = (uint32)slot_base[0xa00];
@@ -683,14 +683,14 @@ void fd2_render_save_slot_grid(uint32 highlight_slot, uint32 surface_offset,
             tail_page = 0x202;
         } else {
             fd2_display_dialog_scene(
-                data_fd2_all_game_text_ptr, chapter_id + 0x202,
+                (uint32)data_fd2_all_game_text_ptr, chapter_id + 0x202,
                 row_off + 0x28, SCREEN_PITCH, border_glyph, 0x4c, 0, 0, 0);
             tail_pos = row_off + 0x82;
             tail_page = chapter_id + 0x226;
         }
 
         fd2_display_dialog_scene(
-            data_fd2_all_game_text_ptr, tail_page, tail_pos,
+            (uint32)data_fd2_all_game_text_ptr, tail_page, tail_pos,
             SCREEN_PITCH, border_glyph, 0x4c, 0, 0, 0);
     }
 }
@@ -787,15 +787,15 @@ void fd2_render_promote_members_grid(uint32 candidate_count,
 
         text_col = surface_offset + (row_off + 0x79) * 0x140;
         fd2_display_dialog_scene(
-            data_fd2_all_game_text_ptr,
+            (uint32)data_fd2_all_game_text_ptr,
             rt_chars[char_idx].char_id + 1,
             text_col + 0x28, SCREEN_PITCH, border_glyph, 0x4c, 0, 0, 0);
         fd2_display_dialog_scene(
-            data_fd2_all_game_text_ptr,
+            (uint32)data_fd2_all_game_text_ptr,
             rt_chars[char_idx].race_id + GAME_TEXT_RACE_NAME_BASE,
             text_col + 0x82, SCREEN_PITCH, border_glyph, 0x4c, 0, 0, 0);
         fd2_display_dialog_scene(
-            data_fd2_all_game_text_ptr,
+            (uint32)data_fd2_all_game_text_ptr,
             rt_chars[char_idx].job_id + GAME_TEXT_JOB_NAME_BASE,
             text_col + 0xaf, SCREEN_PITCH, border_glyph, 0x4c, 0, 0, 0);
 
@@ -899,22 +899,22 @@ void fd2_render_promote_candidates_grid(uint32 candidate_count,
 
         text_col = surface_offset + (row_off + 0x79) * 0x140;
         fd2_display_dialog_scene(
-            data_fd2_all_game_text_ptr,
+            (uint32)data_fd2_all_game_text_ptr,
             rt_chars[char_idx].char_id + 1,
             text_col + 0x28, SCREEN_PITCH, border_glyph, 0x4c, 0, 0, 0);
         fd2_display_dialog_scene(
-            data_fd2_all_game_text_ptr,
+            (uint32)data_fd2_all_game_text_ptr,
             rt_chars[char_idx].job_id + GAME_TEXT_JOB_NAME_BASE,
             text_col + 0x82, SCREEN_PITCH, border_glyph, 0x4c, 0, 0, 0);
         fd2_display_dialog_scene(
-            data_fd2_all_game_text_ptr,
+            (uint32)data_fd2_all_game_text_ptr,
             GAME_TEXT_PROMOTE_INTO,
             text_col + 0xaf, SCREEN_PITCH, border_glyph, 0x4c, 0, 0, 0);
 
         promo_entry = fd2_get_class_promotion_data_entry(
             (int)promotion_target_list[data_fd2_ui_menu_scroll_offset + iter]);
         fd2_display_dialog_scene(
-            data_fd2_all_game_text_ptr,
+            (uint32)data_fd2_all_game_text_ptr,
             promo_entry[0] + GAME_TEXT_JOB_NAME_BASE,
             text_col + 0xef, SCREEN_PITCH, border_glyph, 0x4c, 0, 0, 0);
     }

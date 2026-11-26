@@ -159,7 +159,7 @@ uint32 fd2_run_chapter_intro_menu_main(uint32 pose_bitmap)
     } else {
         greeting_idx = 0x1b8;
     }
-    fd2_display_dialog_scene(data_fd2_all_game_text_ptr, greeting_idx,
+    fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, greeting_idx,
         0xa94cc, SCREEN_PITCH, 0xcd, 0x4c, 0x4a, 0x13, 1);
     fd2_paint_portrait_to_dialog_area(0);
 
@@ -195,7 +195,7 @@ uint32 fd2_run_chapter_intro_menu_main(uint32 pose_bitmap)
             } else {
                 greeting_idx = 0x1b8;
             }
-            fd2_display_dialog_scene(data_fd2_all_game_text_ptr, greeting_idx,
+            fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, greeting_idx,
                 0xa94cc, SCREEN_PITCH, 0xcd, 0x4c, 0x4a, 0x13, 1);
             fd2_paint_portrait_to_dialog_area(0);
         }
@@ -300,7 +300,7 @@ uint32 fd2_run_chapter_intro_menu_typeB(uint32 snapshot_buf)
     fd2_delay_ms(200);
     fd2_dialog_open_speaker_portrait(
         data_fd2_chapter_intro_menu_speaker_portrait_id_table[0]);
-    fd2_display_dialog_scene(data_fd2_all_game_text_ptr, 0x249, 0xa94cc, SCREEN_PITCH,
+    fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x249, 0xa94cc, SCREEN_PITCH,
         0xcd, 0x4c, 0x4a, 0x13, 1);
     fd2_paint_portrait_to_dialog_area(0);
 
@@ -324,13 +324,13 @@ uint32 fd2_run_chapter_intro_menu_typeB(uint32 snapshot_buf)
             } else {
                 fd2_dialog_open_speaker_portrait(
                     data_fd2_chapter_intro_menu_speaker_portrait_id_table[0]);
-                fd2_display_dialog_scene(data_fd2_all_game_text_ptr, 0x19f,
+                fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x19f,
                     0xa94cc, SCREEN_PITCH, 0xcd, 0x4c, 0x4a, 0x13, 1);
                 fd2_paint_portrait_to_dialog_area(0);
                 typewriter_ret = fd2_text_dialog_typewriter_loop();
                 fd2_animate_dialog_page_advance_collapse();
                 if (typewriter_ret != -1 && data_fd2_ui_menu_cursor_idx == 0) {
-                    fd2_display_dialog_scene(data_fd2_all_game_text_ptr, 0x1a0,
+                    fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x1a0,
                         0xaac8c, SCREEN_PITCH, 0xcd, 0x4c, 0x4a, 0x13, 1);
                     fd2_delay_ms(200);
                     fd2_close_intro_dialog_with_slide_out();
@@ -340,7 +340,7 @@ uint32 fd2_run_chapter_intro_menu_typeB(uint32 snapshot_buf)
             }
             fd2_dialog_open_speaker_portrait(
                 data_fd2_chapter_intro_menu_speaker_portrait_id_table[0]);
-            fd2_display_dialog_scene(data_fd2_all_game_text_ptr, 0x24a, 0xa94cc,
+            fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x24a, 0xa94cc,
                 SCREEN_PITCH, 0xcd, 0x4c, 0x4a, 0x13, 1);
             fd2_paint_portrait_to_dialog_area(0);
         }
@@ -464,7 +464,7 @@ uint32 fd2_run_chapter_intro_menu_typeC(uint32 pose_bitmap)
         data_fd2_ui_slide_bg_snapshot_buf_ptr + 0x7bd0, SCREEN_PITCH,
         data_fd2_shared_party_total_gold, 0x1f, 8);
 
-    fd2_display_dialog_scene(data_fd2_all_game_text_ptr, 0x249, 0xa94cc, SCREEN_PITCH,
+    fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x249, 0xa94cc, SCREEN_PITCH,
         0xcd, 0x4c, 0x4a, 0x13, 1);
     fd2_paint_portrait_to_dialog_area(0);
 
@@ -490,7 +490,7 @@ uint32 fd2_run_chapter_intro_menu_typeC(uint32 pose_bitmap)
             }
             fd2_dialog_open_speaker_portrait(
                 data_fd2_chapter_intro_menu_speaker_portrait_id_table[4]);
-            fd2_display_dialog_scene(data_fd2_all_game_text_ptr, 0x24a, 0xa94cc,
+            fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x24a, 0xa94cc,
                 SCREEN_PITCH, 0xcd, 0x4c, 0x4a, 0x13, 1);
             fd2_paint_portrait_to_dialog_area(0);
         }

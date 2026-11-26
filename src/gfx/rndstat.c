@@ -278,14 +278,14 @@ void fd2_render_full_char_stat_panel(uint32 char_idx, uint32 overlay_buffer)
                                         dx_color, 3);
 
     /* text labels: name / archetype / job */
-    fd2_display_dialog_scene(data_fd2_all_game_text_ptr,
+    fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
                              (uint32)rc->char_id + 1, overlay_buffer + 0x10a3,
                              SCREEN_PITCH, 0xcd, 0x4c, 0, 0, 0);
-    fd2_display_dialog_scene(data_fd2_all_game_text_ptr,
+    fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
                              (uint32)rc->race_id + GAME_TEXT_RACE_NAME_BASE,
                              overlay_buffer + 0x1113, SCREEN_PITCH, 0xcd, 0x4c,
                              0, 0, 0);
-    fd2_display_dialog_scene(data_fd2_all_game_text_ptr,
+    fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
                              (uint32)rc->job_id + GAME_TEXT_JOB_NAME_BASE, overlay_buffer + 0x113b,
                              SCREEN_PITCH, 0xcd, 0x4c, 0, 0, 0);
 
@@ -495,7 +495,7 @@ void fd2_render_inventory_item_grid(uint32 char_idx, int highlight_slot,
         /* item name label, highlighted border if this is the selected slot */
         border_sprite = ((int)slot_iter == highlight_slot) ? 0xc9 : 0xcd;
         fd2_display_dialog_scene(
-            data_fd2_all_game_text_ptr, item_id + GAME_TEXT_ITEM_NAME_BASE,
+            (uint32)data_fd2_all_game_text_ptr, item_id + GAME_TEXT_ITEM_NAME_BASE,
             dst_buf + col_x + (row_y + 0x67) * 0x140, SCREEN_PITCH, border_sprite,
             0x4c, 0, 0, 0);
 
@@ -738,7 +738,7 @@ void fd2_render_mini_char_status_panel(uint32 buf, uint32 stride, uint32 char_id
     fd2_render_number_red_when_full(stride * 0x1e + buf + 0x7e, stride,
                                     (uint32)mp_cur, (uint32)mp_max, 3);
 
-    fd2_display_dialog_scene(data_fd2_all_game_text_ptr,
+    fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
                              (uint32)rc->char_id + 1, buf + 5 + stride * 4,
                              stride, 0xcd, 0x4c, 0, 0, 0);
 }
@@ -990,7 +990,7 @@ void fd2_render_party_status_overview_content(uint32 dst_surface, uint32 stride)
 
     /* chapter title + subtitle dialog sprites */
     text_id = data_fd2_chapter_current_chapter_id * 2 + 0x255;
-    fd2_display_dialog_scene(data_fd2_all_game_text_ptr, text_id,
+    fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, text_id,
                              dst_surface + 0x50 + stride * 0x3d, stride,
                              0xcd, 0x4c, 0, 0x13, 0);
 
@@ -1000,7 +1000,7 @@ void fd2_render_party_status_overview_content(uint32 dst_surface, uint32 stride)
         }
     }
 
-    fd2_display_dialog_scene(data_fd2_all_game_text_ptr, text_id + 1,
+    fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, text_id + 1,
                              dst_surface + 0x50 + stride * 0x74, stride,
                              0xcd, 0x4c, 0, 0x13, 0);
 }

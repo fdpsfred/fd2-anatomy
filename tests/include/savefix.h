@@ -53,7 +53,7 @@ static void savefix_setup_text(void)
     for (i = 0; i < 0x3C0; i++) {
         t_savefix_text[i] = (uint16)T_SAVEFIX_END_OFF;
     }
-    data_fd2_all_game_text_ptr = (uint32)t_savefix_text;
+    data_fd2_all_game_text_ptr = (int16 *)t_savefix_text;
 }
 
 /* Stage both the sprite atlas (for the panel-header blit arg) and the grid

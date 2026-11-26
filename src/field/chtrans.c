@@ -419,7 +419,7 @@ int fd2_chapter_transition_menu(void)
         memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
         fd2_set_vga_palette_range(0, 0xff, 0);
         fd2_dialog_open_speaker_portrait(0x4b);
-        fd2_display_dialog_scene(data_fd2_all_game_text_ptr, 0x19a, 0xa9524,
+        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x19a, 0xa9524,
                                  SCREEN_PITCH, 0xcd, 0x4c, 0x4a, 0x13, 1);
         fd2_paint_portrait_to_dialog_area(0);
         data_fd2_battle_tile_map_ptr = 1;
@@ -498,7 +498,7 @@ int fd2_chapter_transition_with_intro(void)
 
     if (data_fd2_chapter_intro_menu_cursor_state == 2) {
         fd2_dialog_open_speaker_portrait(0x4b);
-        fd2_display_dialog_scene(data_fd2_all_game_text_ptr, 0x201, 0xa951f,
+        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x201, 0xa951f,
                                  SCREEN_PITCH, 0xcd, 0x4c, 0x4a, 0x13, 1);
         data_fd2_battle_tile_map_ptr = 1;
         fd2_paint_portrait_to_dialog_area(0);
