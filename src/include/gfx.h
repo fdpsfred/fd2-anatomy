@@ -49,6 +49,15 @@ enum battle_view_geometry {
     WORK_AREA_VIEW_OFFSET     = 3 * TILE_SIZE * WORK_AREA_PITCH + 3 * TILE_SIZE /* 0x8088: top left pixel of the view in the work area */
 };
 
+/* Anchors in the work area. The battle view sits at column 4 of row 4 of the
+ * screen and at WORK_AREA_VIEW_OFFSET in the work area, so the pixel shown at
+ * screen (0,0) corresponds to WORK_AREA_SCREEN_OFFSET. Code that draws into
+ * the work area with screen coordinates uses it as its origin:
+ * PIXEL_ADDR(WORK_AREA_SCREEN_OFFSET, WORK_AREA_PITCH, x, y). */
+enum work_area_anchor {
+    WORK_AREA_SCREEN_OFFSET = WORK_AREA_VIEW_OFFSET - 4 * WORK_AREA_PITCH - 4 /* 0x7964: screen (0,0) in the work area */
+};
+
 /* Cinematic composite area. The battle, spell, promotion and ending
  * cinematics compose their frames in an off-screen buffer whose rows are
  * COMPOSITE_AREA_PITCH bytes apart: two 320-wide screens side by side, the
@@ -181,7 +190,7 @@ extern uint16 data_fd2_animation_palette_cycle_last_tick;               /* 0x600
 extern uint8  data_fd2_animation_palette_cycle_frame_idx;               /* 0x60002 */
 extern const uint8 data_fd2_animation_palette_cycle_rgb_table[93];      /* 0x60003  93B */
 
-extern uint32 data_fd2_large_game_state_buffer_ptr;                     /* 0x53A49 */
+extern uint8 *data_fd2_graphics_work_area_ptr;                         /* 0x53A49  work area the battle scene is composed in (WORK_AREA_SIZE bytes) */
 
 extern uint32 data_fd2_ui_anim_sprite_sheet_ptr;                        /* 0x53A81 */
 

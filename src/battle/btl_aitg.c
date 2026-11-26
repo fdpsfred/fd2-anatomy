@@ -357,7 +357,7 @@ int fd2_ai_pass_turn_with_heal(uint32 char_idx)
     fd2_play_sfx_with_handle(
         data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_HEAL, 1);
 
-    ws_buf = data_fd2_large_game_state_buffer_ptr + WORK_AREA_VIEW_OFFSET;
+    ws_buf = (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET;
     fd2_paint_char_sprite_at_world_with_mode(
         ws_buf, WORK_AREA_PITCH, char_idx, 2, 0xfd);
     fd2_blit_rectangle(

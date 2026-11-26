@@ -512,7 +512,7 @@ void fd2_open_tactical_overview_zoom(void)
             (uint32)((int)scroll_origin * frame / 7 + 0x80),
             (uint32)tile_data_table);
         memmove((void *)SCREEN_BASE,
-            (void *)data_fd2_large_game_state_buffer_ptr, SCREEN_SIZE);
+            (void *)data_fd2_graphics_work_area_ptr, SCREEN_SIZE);
     }
 
     fd2_clear_keyboard_buffer();
@@ -563,7 +563,7 @@ void fd2_open_tactical_overview_zoom(void)
             (uint32)((int)scroll_origin * frame / 7 + 0x80),
             (uint32)tile_data_table);
         memmove((void *)SCREEN_BASE,
-            (void *)data_fd2_large_game_state_buffer_ptr, SCREEN_SIZE);
+            (void *)data_fd2_graphics_work_area_ptr, SCREEN_SIZE);
     }
 
     free((void *)tile_data_table);

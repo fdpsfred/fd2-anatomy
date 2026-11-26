@@ -45,7 +45,7 @@ void fd2_blit_24x24_at_window_relative_pos(uint32 world_x, uint32 world_y,
         sprite_src = data_fd2_cursor_highlight_sprite_sheet_ptr +
             *(int *)(data_fd2_cursor_highlight_sprite_sheet_ptr + 6 + sprite_idx * 4);
 
-        dst = data_fd2_large_game_state_buffer_ptr +
+        dst = (uint32)data_fd2_graphics_work_area_ptr +
             (world_y - data_fd2_battle_view_window_origin_y) * 0x2AC0 +
             (world_x - data_fd2_battle_view_window_origin_x) * TILE_SIZE +
             WORK_AREA_VIEW_OFFSET;
@@ -196,8 +196,8 @@ void fd2_blit_scaled_tile_map_view(uint32 src_cx_fp, uint32 src_cy_fp,
         tile_x = tile_x - 1;
     }
 
-    out_row_ptr = data_fd2_large_game_state_buffer_ptr + BATTLE_VIEW_SCREEN_OFFSET;
-    memset((void *)data_fd2_large_game_state_buffer_ptr, 0, SCREEN_SIZE);
+    out_row_ptr = (uint32)data_fd2_graphics_work_area_ptr + BATTLE_VIEW_SCREEN_OFFSET;
+    memset((void *)data_fd2_graphics_work_area_ptr, 0, SCREEN_SIZE);
 
     for (out_row = 0; (int)out_row < (int)BATTLE_VIEW_HEIGHT; out_row = out_row + 1) {
         subtile_y_byte = ((int)src_y_fp / 0x80) * TILE_SIZE;
@@ -290,8 +290,8 @@ void fd2_blit_scaled_chapter_pose(uint32 src_cx, uint32 src_cy,
 
     src_x_fp_start = src_cx + scale_fp_step * -0xA0;
     src_y_fp = src_cy + scale_fp_step * -0x64;
-    out_row_ptr = data_fd2_large_game_state_buffer_ptr;
-    memset((void *)data_fd2_large_game_state_buffer_ptr, 0, SCREEN_SIZE);
+    out_row_ptr = (uint32)data_fd2_graphics_work_area_ptr;
+    memset((void *)data_fd2_graphics_work_area_ptr, 0, SCREEN_SIZE);
 
     for (out_row = 0; (int)out_row < (int)SCREEN_HEIGHT; out_row = out_row + 1) {
         if ((int)src_y_fp >= 0 && (int)src_y_fp < 0x6400) {

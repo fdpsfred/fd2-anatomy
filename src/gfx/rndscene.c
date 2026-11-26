@@ -100,7 +100,7 @@ void fd2_composite_battle_frame(int skip_palette_cycle)
         fd2_update_palette_cycle_anim();
     }
 
-    ws = data_fd2_large_game_state_buffer_ptr + WORK_AREA_VIEW_OFFSET;
+    ws = (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET;
     fd2_composite_battle_tile_map(ws, WORK_AREA_PITCH, 0xd, 8,
                                   data_fd2_battle_view_window_origin_x,
                                   data_fd2_battle_view_window_origin_y);
@@ -329,7 +329,7 @@ void fd2_paint_char_sprite_at_world_pos(uint32 char_idx)
 
     blit_offset += 0x75d8;
     if (blit_offset >= 0) {
-        dst = data_fd2_large_game_state_buffer_ptr + (uint32)blit_offset;
+        dst = (uint32)data_fd2_graphics_work_area_ptr + (uint32)blit_offset;
         if ((pchar->flags & 0x80) == 0) {
             fd2_tile_blit_24x24_passthrough(sprite_ptr, dst, WORK_AREA_PITCH);
         } else {
@@ -384,10 +384,10 @@ void fd2_redraw_terrain_tiles_under_chars(void)
         facing = pchar->facing;
         walk_phase = pchar->walk_phase;
 
-        fd2_blit_animated_tile_at_pos(data_fd2_large_game_state_buffer_ptr,
+        fd2_blit_animated_tile_at_pos((uint32)data_fd2_graphics_work_area_ptr,
                                       pos_x, pos_y);
         blit_y = pos_y - 1;
-        fd2_blit_animated_tile_at_pos(data_fd2_large_game_state_buffer_ptr,
+        fd2_blit_animated_tile_at_pos((uint32)data_fd2_graphics_work_area_ptr,
                                       pos_x, blit_y);
 
         if (walk_phase != 0) {
@@ -399,16 +399,16 @@ void fd2_redraw_terrain_tiles_under_chars(void)
                 } else if (facing == 2) {
                     blit_y = pos_y - 2;
                     fd2_blit_animated_tile_at_pos(
-                        data_fd2_large_game_state_buffer_ptr, pos_x, blit_y);
+                        (uint32)data_fd2_graphics_work_area_ptr, pos_x, blit_y);
                     continue;
                 } else {
                     pos_x = pos_x + 1;
                 }
                 fd2_blit_animated_tile_at_pos(
-                    data_fd2_large_game_state_buffer_ptr, pos_x, pos_y);
+                    (uint32)data_fd2_graphics_work_area_ptr, pos_x, pos_y);
             }
             fd2_blit_animated_tile_at_pos(
-                data_fd2_large_game_state_buffer_ptr, pos_x, blit_y);
+                (uint32)data_fd2_graphics_work_area_ptr, pos_x, blit_y);
         }
     }
 }
@@ -733,7 +733,7 @@ void fd2_render_combat_combatant_panels(uint32 xy_array_ptr, uint32 defender_idx
 
     xy = (int *)xy_array_ptr;
 
-    fd2_composite_battle_tile_map(data_fd2_large_game_state_buffer_ptr + WORK_AREA_VIEW_OFFSET,
+    fd2_composite_battle_tile_map((uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
                                   WORK_AREA_PITCH, 0xd, 8,
                                   data_fd2_battle_view_window_origin_x,
                                   data_fd2_battle_view_window_origin_y);
@@ -741,29 +741,29 @@ void fd2_render_combat_combatant_panels(uint32 xy_array_ptr, uint32 defender_idx
 
     fd2_alloc_and_blit_indexed_sprite_chunk(
         data_fd2_resource_portrait_sheet_ptr,
-        data_fd2_large_game_state_buffer_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH,
+        (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH,
         (uint32)(xy[0] - 4), (uint32)(xy[1] - 4), 0x30);
 
-    hp_seg_dst = data_fd2_large_game_state_buffer_ptr + (WORK_AREA_VIEW_OFFSET + 3) +
+    hp_seg_dst = (uint32)data_fd2_graphics_work_area_ptr + (WORK_AREA_VIEW_OFFSET + 3) +
                  (uint32)((xy[1] + 2) * WORK_AREA_PITCH) + (uint32)xy[0];
     fd2_render_combat_hp_bar_segments(hp_seg_dst, WORK_AREA_PITCH, 0x37);
 
     fd2_render_combatant_hp_bar_proportional(
-        data_fd2_large_game_state_buffer_ptr + 0x7964, WORK_AREA_PITCH,
+        (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_SCREEN_OFFSET, WORK_AREA_PITCH,
         attacker_idx, xy_array_ptr);
 
     if (xy[2] != -1) {
         fd2_alloc_and_blit_indexed_sprite_chunk(
             data_fd2_resource_portrait_sheet_ptr,
-            data_fd2_large_game_state_buffer_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH,
+            (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH,
             (uint32)(xy[2] - 4), (uint32)(xy[3] - 4), 0x30);
         fd2_render_combatant_hp_bar_proportional(
-            data_fd2_large_game_state_buffer_ptr + 0x7964, WORK_AREA_PITCH,
+            (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_SCREEN_OFFSET, WORK_AREA_PITCH,
             defender_idx, xy_array_ptr + 8);
     }
 
     fd2_blit_rectangle(0xa0504, SCREEN_PITCH,
-                       data_fd2_large_game_state_buffer_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH,
+                       (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH,
                        BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
 }
 
@@ -947,7 +947,7 @@ void fd2_render_phase_banner_frame(uint32 x_offset, uint32 banner_sprite_id)
     uint32 right_buf;
     uint32 ws;
 
-    ws = data_fd2_large_game_state_buffer_ptr + WORK_AREA_VIEW_OFFSET;
+    ws = (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET;
 
     left_buf = fd2_alloc_and_blit_indexed_sprite_chunk(
         data_fd2_ui_anim_sprite_sheet_ptr, ws, WORK_AREA_PITCH,
@@ -1067,7 +1067,7 @@ void fd2_render_circle_anim_row(int cx, int cy, int r, int scale_num,
 
             fd2_apply_palette_remap_run(
                 (uint32)palette_remap_src, right_off + half_width,
-                (uint8 *)(left_clip + data_fd2_large_game_state_buffer_ptr +
+                (uint8 *)(left_clip + (uint32)data_fd2_graphics_work_area_ptr +
                           WORK_AREA_VIEW_OFFSET + (uint32)start_row * WORK_AREA_PITCH));
         }
     }
@@ -1157,7 +1157,7 @@ void fd2_render_filled_circle_band_anim(uint32 col_center, uint32 bottom_row,
         half_width = BATTLE_VIEW_WIDTH - col_center;
     }
 
-    row_ptr = left_clip + data_fd2_large_game_state_buffer_ptr + WORK_AREA_VIEW_OFFSET +
+    row_ptr = left_clip + (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET +
               (uint32)top_row * WORK_AREA_PITCH;
     for (; top_row < (int32)bottom_row; top_row++) {
         fd2_apply_palette_remap_run(palette_remap_src, half_width + right_off,

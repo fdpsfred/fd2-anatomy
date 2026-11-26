@@ -73,7 +73,7 @@ static void ev_install_safe_env(void)
     data_fd2_battle_party_member_count = 0;
 
     /* real compositor workspace backing. */
-    data_fd2_large_game_state_buffer_ptr = (uint32)g_ev_ws_buffer - 0x8088;
+    data_fd2_graphics_work_area_ptr = (uint8 *)g_ev_ws_buffer - 0x8088;
 
     /* anim_phase=0 -> cursor-overlay switch falls through (no blits). */
     data_fd2_battle_anim_phase = 0;

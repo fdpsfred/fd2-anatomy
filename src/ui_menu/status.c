@@ -454,23 +454,23 @@ void fd2_open_party_status_overview_screen(void)
     memset((void *)snapshot_buf, 0, SCREEN_SIZE);
 
     fd2_composite_battle_tile_map(
-        data_fd2_large_game_state_buffer_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, 0xd, 8,
+        (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, 0xd, 8,
         data_fd2_battle_view_window_origin_x,
         data_fd2_battle_view_window_origin_y);
     fd2_composite_all_chars_overlay();
     fd2_blit_rectangle(snapshot_buf + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
-        data_fd2_large_game_state_buffer_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
+        (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
     fd2_render_party_status_overview_content(panel_buf, SCREEN_PITCH);
 
     for (frame_iter = 0; frame_iter < 0xc; frame_iter++) {
-        memmove((void *)data_fd2_large_game_state_buffer_ptr,
+        memmove((void *)data_fd2_graphics_work_area_ptr,
                 (void *)snapshot_buf, SCREEN_SIZE);
         fd2_slide_panel_step_right_main(panel_buf, (uint32)frame_iter);
         fd2_slide_panel_step_top_small(panel_buf, (uint32)frame_iter);
         fd2_slide_panel_step_bottom_main(panel_buf, (uint32)frame_iter);
         fd2_slide_panel_step_bottom_small(panel_buf, (uint32)frame_iter);
         memmove((void *)SCREEN_BASE,
-                (void *)data_fd2_large_game_state_buffer_ptr, SCREEN_SIZE);
+                (void *)data_fd2_graphics_work_area_ptr, SCREEN_SIZE);
     }
 
     do {
@@ -479,14 +479,14 @@ void fd2_open_party_status_overview_screen(void)
             fd2_tick_chapter_palette_animation();
             fd2_update_palette_cycle_anim();
             fd2_composite_battle_tile_map(
-                data_fd2_large_game_state_buffer_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, 0xd, 8,
+                (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, 0xd, 8,
                 data_fd2_battle_view_window_origin_x,
                 data_fd2_battle_view_window_origin_y);
             fd2_composite_all_chars_overlay();
             fd2_render_party_status_overview_content(
-                data_fd2_large_game_state_buffer_ptr + 0x7964, WORK_AREA_PITCH);
+                (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_SCREEN_OFFSET, WORK_AREA_PITCH);
             fd2_blit_rectangle(0xa0504, SCREEN_PITCH,
-                data_fd2_large_game_state_buffer_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH,
+                (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH,
                 BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
         }
     } while (kbd_pending == 0);
@@ -494,14 +494,14 @@ void fd2_open_party_status_overview_screen(void)
     fd2_clear_keyboard_buffer();
 
     for (frame_idx = 0xb; frame_idx >= 0; frame_idx--) {
-        memmove((void *)data_fd2_large_game_state_buffer_ptr,
+        memmove((void *)data_fd2_graphics_work_area_ptr,
                 (void *)snapshot_buf, SCREEN_SIZE);
         fd2_slide_panel_step_left_main(panel_buf, (uint32)frame_idx);
         fd2_slide_panel_step_top_small(panel_buf, (uint32)frame_idx);
         fd2_slide_panel_step_bottom_main(panel_buf, (uint32)frame_idx);
         fd2_slide_panel_step_bottom_small(panel_buf, (uint32)frame_idx);
         memmove((void *)SCREEN_BASE,
-                (void *)data_fd2_large_game_state_buffer_ptr, SCREEN_SIZE);
+                (void *)data_fd2_graphics_work_area_ptr, SCREEN_SIZE);
     }
 
     memmove((void *)SCREEN_BASE, (void *)snapshot_buf, SCREEN_SIZE);
@@ -993,14 +993,14 @@ void fd2_equip_unequip_inventory_menu(uint32 char_idx)
         if (fd2_check_job_can_equip_item(char_idx, item_id) != 0) {
             fd2_equip_item_in_slot(char_idx, data_fd2_ui_menu_cursor_idx);
             fd2_recalculate_combat_stats(char_idx);
-            memmove((void *)data_fd2_large_game_state_buffer_ptr,
+            memmove((void *)data_fd2_graphics_work_area_ptr,
                     (void *)SCREEN_BASE, SCREEN_SIZE);
             fd2_render_status_screen_static_layout(char_idx,
-                data_fd2_large_game_state_buffer_ptr);
+                (uint32)data_fd2_graphics_work_area_ptr);
             fd2_render_inventory_item_grid(char_idx, -1,
-                data_fd2_large_game_state_buffer_ptr);
+                (uint32)data_fd2_graphics_work_area_ptr);
             memmove((void *)SCREEN_BASE,
-                    (void *)data_fd2_large_game_state_buffer_ptr, SCREEN_SIZE);
+                    (void *)data_fd2_graphics_work_area_ptr, SCREEN_SIZE);
         }
     }
 

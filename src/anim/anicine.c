@@ -226,7 +226,7 @@ void fd2_play_figani_char_intro_animation(uint32 char_idx)
     data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr = 0;
     rt_char = &data_fd2_battle_runtime_char_array_ptr[char_idx];
     portrait_id = rt_char->form_id;
-    free((void *)data_fd2_large_game_state_buffer_ptr);
+    free((void *)data_fd2_graphics_work_area_ptr);
     free((void *)data_fd2_battle_scene_tile_gfx_ptr);
     data_fd2_battle_scene_tile_gfx_ptr = 0;
     dst = malloc(SCREEN_SIZE);
@@ -274,7 +274,7 @@ void fd2_play_figani_char_intro_animation(uint32 char_idx)
     free((void *)figani_buf);
     free((void *)data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr);
     free((void *)ptr_00);
-    data_fd2_large_game_state_buffer_ptr = (uint32)malloc(WORK_AREA_SIZE);
+    data_fd2_graphics_work_area_ptr = (uint8 *)malloc(WORK_AREA_SIZE);
     data_fd2_battle_scene_tile_gfx_ptr =
         fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdshap_dat,
@@ -375,7 +375,7 @@ void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
     attacker_portrait = p_attacker->form_id;
     if (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx == 0) {
         free((void *)data_fd2_portrait_sprite_cache);
-        free((void *)data_fd2_large_game_state_buffer_ptr);
+        free((void *)data_fd2_graphics_work_area_ptr);
         free((void *)data_fd2_battle_scene_tile_gfx_ptr);
         data_fd2_battle_scene_tile_gfx_ptr = 0;
     }
@@ -567,7 +567,7 @@ void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
     free((void *)def_anim_figani);
 
     if (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx == 0) {
-        data_fd2_large_game_state_buffer_ptr = (uint32)malloc(WORK_AREA_SIZE);
+        data_fd2_graphics_work_area_ptr = (uint8 *)malloc(WORK_AREA_SIZE);
         data_fd2_battle_scene_tile_gfx_ptr =
             fd2_load_dat_resource(
                 (uint32)data_fd2_string_resource_filename_fdshap_dat,

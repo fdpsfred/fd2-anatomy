@@ -234,7 +234,7 @@ void fd2_wait_input_with_status_panel_repaint(uint32 char_idx)
     int last_tick;
 
     panel_off = (data_fd2_battle_cursor_screen_x < 7)
-              ? 0x984 : 0x8ED;
+              ? (5 * WORK_AREA_PITCH + 0x9C) : (5 * WORK_AREA_PITCH + 5);
 
     while (fd2_check_keyboard_buffer_nonempty() == 0) {
         fd2_update_palette_cycle_anim();
@@ -242,21 +242,21 @@ void fd2_wait_input_with_status_panel_repaint(uint32 char_idx)
             fd2_update_palette_cycle_anim();
             fd2_tick_chapter_palette_animation();
             fd2_composite_battle_tile_map(
-                data_fd2_large_game_state_buffer_ptr + WORK_AREA_VIEW_OFFSET,
+                (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
                 WORK_AREA_PITCH, 0xD, 8,
                 data_fd2_battle_view_window_origin_x,
                 data_fd2_battle_view_window_origin_y);
             fd2_paint_cursor_overlay_pattern();
             fd2_composite_all_chars_overlay();
             fd2_render_mini_char_status_panel(
-                data_fd2_large_game_state_buffer_ptr + WORK_AREA_VIEW_OFFSET
+                (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET
                     + panel_off,
                 WORK_AREA_PITCH, char_idx);
             fd2_render_terrain_info_hud_panel(
-                data_fd2_large_game_state_buffer_ptr + WORK_AREA_VIEW_OFFSET,
+                (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
                 WORK_AREA_PITCH);
             fd2_blit_rectangle(0xA0504, SCREEN_PITCH,
-                data_fd2_large_game_state_buffer_ptr + WORK_AREA_VIEW_OFFSET,
+                (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
                 WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
             last_tick = (int)(int16)BIOS_TICK_WORD;
         }
@@ -295,17 +295,17 @@ int fd2_wait_input_with_dialog_repaint(uint32 menu_state,
         }
         fd2_tick_chapter_palette_animation();
         fd2_composite_battle_tile_map(
-            data_fd2_large_game_state_buffer_ptr + WORK_AREA_VIEW_OFFSET,
+            (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
             WORK_AREA_PITCH, 0xD, 8,
             data_fd2_battle_view_window_origin_x,
             data_fd2_battle_view_window_origin_y);
         fd2_composite_all_chars_overlay();
         fd2_render_terrain_info_hud_panel(
-            data_fd2_large_game_state_buffer_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH);
+            (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH);
         fd2_repaint_settings_dialog_borders(
             menu_state, pSlot_disable_arr);
         fd2_blit_rectangle(0xA0504, SCREEN_PITCH,
-            data_fd2_large_game_state_buffer_ptr + WORK_AREA_VIEW_OFFSET,
+            (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
             WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
     }
     data_fd2_input_key_input_mode = 0x10;

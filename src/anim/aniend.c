@@ -410,10 +410,10 @@ void fd2_play_chapter_21_hidden_stage_unlock_cinematic(void)
 
     /* Phase 1 — frames 1..0x44 with palette cycling */
     for (sprite_idx = 1; (int)sprite_idx < 0x45; sprite_idx++) {
-        memmove((void *)data_fd2_large_game_state_buffer_ptr, workspace, SCREEN_SIZE);
+        memmove((void *)data_fd2_graphics_work_area_ptr, workspace, SCREEN_SIZE);
         fd2_blit_indexed_sprite(sheet, sprite_idx,
-                                (int)data_fd2_large_game_state_buffer_ptr, SCREEN_PITCH, -1);
-        memmove((void *)SCREEN_BASE, (void *)data_fd2_large_game_state_buffer_ptr, SCREEN_SIZE);
+                                (int)data_fd2_graphics_work_area_ptr, SCREEN_PITCH, -1);
+        memmove((void *)SCREEN_BASE, (void *)data_fd2_graphics_work_area_ptr, SCREEN_SIZE);
         fd2_update_palette_cycle_anim();
         fd2_wait_n_bios_ticks(3);
         fd2_clear_keyboard_buffer();
@@ -427,10 +427,10 @@ void fd2_play_chapter_21_hidden_stage_unlock_cinematic(void)
 
     /* Phase 2 — frames 0x45..0x64 without palette cycling */
     for (; (int)sprite_idx < 0x65; sprite_idx++) {
-        memmove((void *)data_fd2_large_game_state_buffer_ptr, workspace, SCREEN_SIZE);
+        memmove((void *)data_fd2_graphics_work_area_ptr, workspace, SCREEN_SIZE);
         fd2_blit_indexed_sprite(sheet, sprite_idx,
-                                (int)data_fd2_large_game_state_buffer_ptr, SCREEN_PITCH, -1);
-        memmove((void *)SCREEN_BASE, (void *)data_fd2_large_game_state_buffer_ptr, SCREEN_SIZE);
+                                (int)data_fd2_graphics_work_area_ptr, SCREEN_PITCH, -1);
+        memmove((void *)SCREEN_BASE, (void *)data_fd2_graphics_work_area_ptr, SCREEN_SIZE);
         fd2_wait_n_bios_ticks(3);
         fd2_clear_keyboard_buffer();
     }

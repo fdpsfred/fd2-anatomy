@@ -94,14 +94,14 @@ void fd2_walk_step_down(uint32 char_idx)
         data_fd2_battle_walk_anim_y_scroll_rows += scroll_window_flag;
         composite_height = (scroll_delta_y == 0) ? 8 : 9;
         fd2_composite_battle_tile_map(
-            data_fd2_large_game_state_buffer_ptr + WORK_AREA_VIEW_OFFSET,
+            (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
             WORK_AREA_PITCH, 0xD, composite_height,
             data_fd2_battle_view_window_origin_x,
             data_fd2_battle_view_window_origin_y);
         fd2_composite_all_chars_overlay();
         blit_offset += scroll_delta_y;
         fd2_blit_rectangle(0xA0504, SCREEN_PITCH,
-            data_fd2_large_game_state_buffer_ptr + blit_offset,
+            (uint32)data_fd2_graphics_work_area_ptr + blit_offset,
             WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
         fd2_wait_one_bios_tick();
     }
@@ -162,7 +162,7 @@ void fd2_walk_step_left(uint32 char_idx)
             scroll_delta_x;
         data_fd2_battle_walk_anim_x_scroll_offset += scroll_window_flag;
         fd2_composite_battle_tile_map(
-            data_fd2_large_game_state_buffer_ptr + 0x8070,
+            (uint32)data_fd2_graphics_work_area_ptr + (WORK_AREA_VIEW_OFFSET - TILE_SIZE),
             WORK_AREA_PITCH, 0xE, 8,
             data_fd2_battle_view_window_origin_x - 1,
             data_fd2_battle_view_window_origin_y);
@@ -170,7 +170,7 @@ void fd2_walk_step_left(uint32 char_idx)
         fd2_composite_all_chars_overlay();
         blit_offset += scroll_delta_x;
         fd2_blit_rectangle(0xA0504, SCREEN_PITCH,
-            data_fd2_large_game_state_buffer_ptr + blit_offset,
+            (uint32)data_fd2_graphics_work_area_ptr + blit_offset,
             WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
         fd2_wait_one_bios_tick();
     }
@@ -236,13 +236,13 @@ void fd2_walk_step_up(uint32 char_idx)
 
         if (data_fd2_battle_view_window_origin_y == 0) {
             fd2_composite_battle_tile_map(
-                data_fd2_large_game_state_buffer_ptr + WORK_AREA_VIEW_OFFSET,
+                (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
                 WORK_AREA_PITCH, 0xD, 9,
                 data_fd2_battle_view_window_origin_x, 0);
         } else {
             data_fd2_battle_compose_parallax_scroll_y_rows = TILE_SIZE;
             fd2_composite_battle_tile_map(
-                data_fd2_large_game_state_buffer_ptr + 0x55C8,
+                (uint32)data_fd2_graphics_work_area_ptr + (WORK_AREA_VIEW_OFFSET - TILE_SIZE * WORK_AREA_PITCH),
                 WORK_AREA_PITCH, 0xD, 9,
                 data_fd2_battle_view_window_origin_x,
                 data_fd2_battle_view_window_origin_y - 1);
@@ -252,7 +252,7 @@ void fd2_walk_step_up(uint32 char_idx)
         fd2_composite_all_chars_overlay();
         blit_offset += scroll_delta_y;
         fd2_blit_rectangle(0xA0504, SCREEN_PITCH,
-            data_fd2_large_game_state_buffer_ptr + blit_offset,
+            (uint32)data_fd2_graphics_work_area_ptr + blit_offset,
             WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
         fd2_wait_one_bios_tick();
     }
@@ -315,14 +315,14 @@ void fd2_walk_step_right(uint32 char_idx)
         data_fd2_battle_walk_anim_x_scroll_offset += scroll_window_flag;
         composite_width = (scroll_delta_x == 0) ? 0xD : 0xE;
         fd2_composite_battle_tile_map(
-            data_fd2_large_game_state_buffer_ptr + WORK_AREA_VIEW_OFFSET,
+            (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
             WORK_AREA_PITCH, composite_width, 8,
             data_fd2_battle_view_window_origin_x,
             data_fd2_battle_view_window_origin_y);
         fd2_composite_all_chars_overlay();
         blit_offset += scroll_delta_x;
         fd2_blit_rectangle(0xA0504, SCREEN_PITCH,
-            data_fd2_large_game_state_buffer_ptr + blit_offset,
+            (uint32)data_fd2_graphics_work_area_ptr + blit_offset,
             WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
         fd2_wait_one_bios_tick();
     }
@@ -410,7 +410,7 @@ void fd2_slide_panel_step_left_main(uint32 src_buffer, uint32 frame_idx)
     dst_off = dst_x + 0x2E40;
 
     for (row = 0; row < 0x75; row++) {
-        memmove((void *)(data_fd2_large_game_state_buffer_ptr + dst_off),
+        memmove((void *)((uint32)data_fd2_graphics_work_area_ptr + dst_off),
                 (void *)src_ptr, (uint32)row_bytes);
         src_ptr += SCREEN_PITCH;
         dst_off += SCREEN_PITCH;
@@ -460,7 +460,7 @@ void fd2_slide_panel_step_right_main(uint32 src_buffer, uint32 frame_idx)
     dst_off = dst_x + 0x2E40;
 
     for (row = 0; row < 0x75; row++) {
-        memmove((void *)(data_fd2_large_game_state_buffer_ptr + dst_off),
+        memmove((void *)((uint32)data_fd2_graphics_work_area_ptr + dst_off),
                 (void *)src_ptr, (uint32)row_bytes);
         src_ptr += SCREEN_PITCH;
         dst_off += SCREEN_PITCH;
@@ -509,7 +509,7 @@ void fd2_slide_panel_step_top_small(uint32 src_buffer, uint32 frame_idx)
     dst_off = (uint32)dst_y * 0x140 + 0x6D;
 
     for (row = 0; row < row_count; row++) {
-        memmove((void *)(data_fd2_large_game_state_buffer_ptr + dst_off),
+        memmove((void *)((uint32)data_fd2_graphics_work_area_ptr + dst_off),
                 (void *)src_ptr, 0x66);
         src_ptr += SCREEN_PITCH;
         dst_off += SCREEN_PITCH;
@@ -557,7 +557,7 @@ void fd2_slide_panel_step_bottom_main(uint32 src_buffer, uint32 frame_idx)
     dst_off = (uint32)dst_y * 0x140 + 0x4B;
 
     for (row = 0; row < row_count; row++) {
-        memmove((void *)(data_fd2_large_game_state_buffer_ptr + dst_off),
+        memmove((void *)((uint32)data_fd2_graphics_work_area_ptr + dst_off),
                 (void *)src_ptr, 0xAA);
         src_ptr += SCREEN_PITCH;
         dst_off += SCREEN_PITCH;
@@ -605,7 +605,7 @@ void fd2_slide_panel_step_bottom_small(uint32 src_buffer, uint32 frame_idx)
     dst_off = (uint32)dst_y * 0x140 + 0x81;
 
     for (row = 0; row < row_count; row++) {
-        memmove((void *)(data_fd2_large_game_state_buffer_ptr + dst_off),
+        memmove((void *)((uint32)data_fd2_graphics_work_area_ptr + dst_off),
                 (void *)src_ptr, 0x3F);
         src_ptr += SCREEN_PITCH;
         dst_off += SCREEN_PITCH;

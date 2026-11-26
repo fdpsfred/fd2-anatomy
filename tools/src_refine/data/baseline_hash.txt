@@ -1,5 +1,17 @@
-846fe7f565030665868a5ef34ffa48b96f413503216c14a13c14a68dae1b0174
+f39bee99d771992a7fb603d5ded4486c8f6f80281cff80867b348268b373e83d
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
+# ADVANCED 2026-11-26: data unit object2_00053a49. The 0x53A49 global
+#   data_fd2_large_game_state_buffer_ptr (uint32) becomes data_fd2_graphics_work_area_ptr
+#   (uint8 *); its 14 assignments cast to (uint8 *), the other reads cast to (uint32) or
+#   keep their (void *)/(int) casts. src/include/gfx.h adds enum work_area_anchor
+#   { WORK_AREA_SCREEN_OFFSET = 0x7964 }, and the literal offsets added to the work area
+#   (0x7964, 0x8084, 0x8089, 0x812F, 0x8070, 0x55C8, 0x984, 0x8ED, 0x1A59C, 0x1A20C,
+#   0x1ACC4) become constant expressions of the same value. In menucfg.c the three
+#   panel_anchor sums write (uint32)(int)(x * TILE_SIZE) so Watcom keeps its original
+#   evaluation order. Only the symbol name and the fixup record order change; no data
+#   global moved; tools/oob_index_audit finds 0 out-of-bounds subscripts.
+#   eqcheck PASS[STRICT]; FD2.EXE stays 336669 bytes.
+# Prior baseline: 846fe7f565030665868a5ef34ffa48b96f413503216c14a13c14a68dae1b0174
 # ADVANCED 2026-11-26: data unit character_base. src/include/table.h renames character_base
 #   fields class_id -> job_id and mv -> move_range, renames initial_spells to
 #   initial_spell_bitmap, splits initial_items[6] into equipped_items[2] + carried_items[4],

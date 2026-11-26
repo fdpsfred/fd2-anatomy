@@ -104,7 +104,7 @@ void main(void)
             data_fd2_resource_portrait_sheet_ptr, 6);
 
     data_fd2_field_map_tile_event_consumed_flags_ptr = (uint32)malloc(0x20);
-    data_fd2_large_game_state_buffer_ptr = (uint32)malloc(WORK_AREA_SIZE);
+    data_fd2_graphics_work_area_ptr = (uint8 *)malloc(WORK_AREA_SIZE);
     data_fd2_shared_menu_party_roster_buffer_ptr = (uint32)malloc(0xA00);
 
     *(uint16 *)&data_fd2_input_last_key_pressed = 0x13;
@@ -493,18 +493,18 @@ void fd2_load_save_and_init_engine(void)
         sq = i * i;
         saved_block = fd2_alloc_and_blit_indexed_sprite_chunk(
             data_fd2_ui_anim_sprite_sheet_ptr,
-            data_fd2_large_game_state_buffer_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, 0x74,
+            (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, 0x74,
             (uint32)(sq + 0x54), 0x5B);
         row_offset = (uint32)(sq + 0x5A) * WORK_AREA_PITCH;
         fd2_render_decimal_number_to_buffer(
-            data_fd2_large_game_state_buffer_ptr + 0x812F + row_offset,
+            (uint32)data_fd2_graphics_work_area_ptr + (WORK_AREA_VIEW_OFFSET + 0xA7) + row_offset,
             WORK_AREA_PITCH, data_fd2_battle_turn_counter, 0x2A, 3);
         fd2_blit_rectangle(0xA0504, SCREEN_PITCH,
-            data_fd2_large_game_state_buffer_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH,
+            (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH,
             BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
         fd2_wait_n_bios_ticks(1);
         fd2_cleanup_dialog_sprite_buffer(saved_block,
-            data_fd2_large_game_state_buffer_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH);
+            (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH);
     }
 
     fd2_composite_battle_frame(0);

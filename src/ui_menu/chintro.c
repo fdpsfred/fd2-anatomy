@@ -215,7 +215,7 @@ uint32 fd2_run_chapter_intro_menu_main(uint32 pose_bitmap)
                           table_off] - 100) * iVar5 / 10) * 0x80 + 0x3200),
             pose_bitmap, iVar5 * -9 + 0x80);
         memmove((void *)SCREEN_BASE,
-                (void *)data_fd2_large_game_state_buffer_ptr, SCREEN_SIZE);
+                (void *)data_fd2_graphics_work_area_ptr, SCREEN_SIZE);
         fd2_set_vga_palette_range(0, 0xff, (uint32)(iVar5 << 2));
     }
 
@@ -360,7 +360,7 @@ uint32 fd2_run_chapter_intro_menu_typeB(uint32 snapshot_buf)
                           table_off] - 100) * iVar5 / 10) * 0x80 + 0x3200),
             snapshot_buf, iVar5 * -9 + 0x80);
         memmove((void *)SCREEN_BASE,
-                (void *)data_fd2_large_game_state_buffer_ptr, SCREEN_SIZE);
+                (void *)data_fd2_graphics_work_area_ptr, SCREEN_SIZE);
         fd2_set_vga_palette_range(0, 0xff, (uint32)(iVar5 << 2));
     }
 
@@ -510,7 +510,7 @@ uint32 fd2_run_chapter_intro_menu_typeC(uint32 pose_bitmap)
                           table_off] - 100) * iVar5 / 10) * 0x80 + 0x3200),
             pose_bitmap, iVar5 * -9 + 0x80);
         memmove((void *)SCREEN_BASE,
-                (void *)data_fd2_large_game_state_buffer_ptr, SCREEN_SIZE);
+                (void *)data_fd2_graphics_work_area_ptr, SCREEN_SIZE);
         fd2_set_vga_palette_range(0, 0xff, (uint32)(iVar5 << 2));
     }
 

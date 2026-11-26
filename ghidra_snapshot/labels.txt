@@ -1380,7 +1380,7 @@
 00053a40 | Label | USER_DEFINED | primary | data_fd2_graphics_bg_anim_flip_flag
 00053a44 | Label | USER_DEFINED | primary | data_fd2_chapter_init_done_flag
 00053a45 | Label | USER_DEFINED | primary | data_fd2_battle_runtime_char_array_ptr
-00053a49 | Label | USER_DEFINED | primary | data_fd2_large_game_state_buffer_ptr
+00053a49 | Label | USER_DEFINED | primary | data_fd2_graphics_work_area_ptr
 00053a4d | Label | USER_DEFINED | primary | data_fd2_cursor_highlight_sprite_sheet_ptr
 00053a51 | Label | USER_DEFINED | primary | data_fd2_battle_tile_map_ptr
 00053a55 | Label | USER_DEFINED | primary | data_fd2_tile_event_data_table_ptr
