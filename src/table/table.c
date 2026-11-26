@@ -128,7 +128,7 @@ uint8 *fd2_get_attack_anim_pattern_for_weapon(int weapon_type)
  * fd2_get_job_allowed_items_table_entry @ 0x4E53E  (1 caller)
  *
  * Returns pointer to the 7-byte job_allowed_items_table entry for job_id
- * (0..0x1A; 27 jobs). The caller scans the first 6 bytes for a matching
+ * (0..0x1C; JOB_COUNT jobs). The caller scans the first 6 bytes for a matching
  * item-category byte (0xFF = empty slot); byte[6] is the stride separator.
  * Used by fd2_check_job_can_equip_item to decide if a job may equip an item.
  * Assembly: EAX = job_id * 7 + 0x6188A
@@ -143,7 +143,7 @@ uint8 *fd2_get_job_allowed_items_table_entry(int job_id)
  *
  * Returns pointer to the 20-byte (0x14) per-tile-type movement cost row
  * for job_id (one cost byte per tile attribute class). job_id is normally a
- * job index 0..0x1A (27 jobs), but callers may substitute a movement-class
+ * job index 0..0x1C (JOB_COUNT jobs), but callers may substitute a movement-class
  * value: 0x13 (flying) or 0x10 (special unit). The returned pointer is then
  * handed to the flood-fill / pathfind routines as their cost-table argument.
  * Assembly: EAX = job_id * 0x14 + 0x61646

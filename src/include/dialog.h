@@ -10,7 +10,7 @@
  * A *_BASE constant is the first page of a name table: page = id + base. */
 enum game_text_page {
     GAME_TEXT_RACE_NAME_BASE = 0x8C,  /* race name page = race_id + base (0x8D-0x96) */
-    GAME_TEXT_JOB_NAME_BASE  = 0x96,  /* job name page = job_id + base (0x96-0xB0) */
+    GAME_TEXT_JOB_NAME_BASE  = 0x96,  /* job name page = job_id + base (0x96-0xB2) */
     GAME_TEXT_ITEM_NAME_BASE = 0xB5,  /* item name page = item_id + base (0xB5-0x18B) */
     GAME_TEXT_PROMOTE_INTO   = 0x251  /* "promotes into" label drawn between the current and the promoted job name */
 };

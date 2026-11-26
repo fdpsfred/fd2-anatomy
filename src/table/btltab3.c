@@ -424,10 +424,11 @@ const class_promotion_data_entry data_fd2_battle_class_promotion_data_table[36] 
  * Per-job movement-cost table: 29 rows x 20 bytes (uint8). Row r is the
  * cost vector for job r, indexed by tile-attribute class (0..19).
  * Accessor fd2_get_movement_cost_table_for_job @ 0x4E555 returns
- * &table[job_id*0x14]; job_id range is 0..0x1A (27 logical jobs, rows
- * 0..26). The physical symbol allocates 29 rows (580 bytes) ending
- * exactly at 0x6188A where data_fd2_battle_job_allowed_items_table
- * begins; rows 27..28 are reserved/extra slots past the accessor range.
+ * &table[job_id*0x14]; job_id range is 0..0x1C (JOB_COUNT = 29 rows, one
+ * per job id). The table ends exactly at 0x6188A where
+ * data_fd2_battle_job_allowed_items_table begins. Row 0x1C (JOB_UNKNOWN_1C,
+ * used by 沼澤怪物 and 達克塞) is the only row that is 20 on tile classes
+ * 0..3.
  *
  * Element type and stride are proven by the consumer
  * fd2_flood_fill_neighbor_step @ 0x4E16E: "SUB CL, byte ptr [ESI+EAX*1]"
@@ -493,10 +494,9 @@ const uint8 data_fd2_battle_movement_cost_table[580] = {
  * category byte (type_iter 0..5, six slots: CMP EAX,6 / JGE). Single reader,
  * no writers -> read-only const.
  *
- * job_id range is 0..0x1A (27 logical jobs, rows 0..26). The physical symbol
- * allocates 29 rows (203 bytes) ending exactly at 0x61955 where
- * data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21 begins; rows 27..28
- * are reserved/extra slots past the accessor range.
+ * job_id range is 0..0x1C (JOB_COUNT = 29 rows, one per job id). The table
+ * ends exactly at 0x61955 where
+ * data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21 begins.
  */
 const job_allowed_items_entry data_fd2_battle_job_allowed_items_table[29] = {
     0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0x01,  /* job  0 */

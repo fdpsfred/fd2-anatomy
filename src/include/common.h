@@ -270,7 +270,9 @@ enum job_id {
     JOB_NINJA            = 0x17, /* 忍者 */
     JOB_WAR_SAINT        = 0x18, /* 武聖 */
     JOB_MECH             = 0x19, /* 機兵 */
-    JOB_UNKNOWN          = 0x1A  /* ？？？ */
+    JOB_UNKNOWN          = 0x1A, /* ？？？ */
+    JOB_BLANK            = 0x1B, /* name page is two full-width spaces; 女村民, 男村民, 卡納恩三世 */
+    JOB_UNKNOWN_1C       = 0x1C  /* ？？？ (沼澤怪物, 達克塞) */
 };
 
 /* Boundaries inside the job_id number space. Jobs 0x09-0x18 are the advanced
@@ -279,7 +281,7 @@ enum job_id {
 enum job_id_range {
     JOB_BASIC_LAST   = 0x08,  /* last basic job; job_id above it starts the advanced jobs */
     JOB_ADVANCED_END = 0x19,  /* one past the last advanced job */
-    JOB_COUNT        = 27     /* number of job ids (0x00-0x1A) */
+    JOB_COUNT        = 29     /* number of job ids (0x00-0x1C) = rows of the per-job tables */
 };
 
 /* Race ids: the values of runtime_char.race_id, copied from

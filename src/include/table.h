@@ -389,7 +389,7 @@ extern const character_growth  data_fd2_battle_character_growth_table[68];    /*
 
 extern const class_promotion_data_entry data_fd2_battle_class_promotion_data_table[36];      /* 0x615FE */
 extern const uint8 data_fd2_battle_movement_cost_table[580];                   /* 0x61646  20B per job, 29 rows */
-extern const job_allowed_items_entry data_fd2_battle_job_allowed_items_table[29];            /* 0x6188A  29 rows (27 logical jobs + 2 reserved) */
+extern const job_allowed_items_entry data_fd2_battle_job_allowed_items_table[29];            /* 0x6188A  one row per job id (JOB_COUNT) */
 
 extern const uint8 data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[84]; /* 0x619A9 */
 extern const uint8 *data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21[21]; /* 0x61955 */
