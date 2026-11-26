@@ -294,8 +294,9 @@ class ImageAndMap(unittest.TestCase):
         rejected, the gate cannot judge."""
         out = TEST / "prod" / "out"
         mt = out.joinpath("fd2.map").read_text(encoding="latin-1")
-        for seg, name in (("0001", "main"),
-                          ("0002", "data_fd2_battle_spell_bit_mask_lookup_table")):
+        # a data static is taken from the map itself: which globals are static changes with src/
+        data_static = next(m.group(1) for m in re.finditer(r"^0002:[0-9a-fA-F]{8}s +(\w+)\s*$", mt, re.M))
+        for seg, name in (("0001", "main"), ("0002", data_static)):
             line = next(l for l in mt.splitlines()
                         if re.match(r"^%s:[0-9a-fA-F]{8}[ s] +%s\s*$" % (seg, name), l))
             bad = TEST / ("duplicate_%s.map" % seg)

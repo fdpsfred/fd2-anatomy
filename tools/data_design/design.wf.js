@@ -20,7 +20,8 @@ export const meta = {
 //   Every result carries the agents' own clock readings (seconds) and the output tokens the whole
 //   session had spent when each call began and ended (budget.spent(); exact only while one runs).
 //         carry: <optional { unit: [issue] }: unfinished units a former run gave up after the last
-//               review round; the designer starts from that review's issues (the record file is
+//               review round, or whose applier was blocked or met an unavoidable change; the designer starts
+//               from those issues (a reviewed record is designed and reviewed again; the record file is
 //               in the working tree)>,
 //         redo: <optional { unit: [issue] }: committed units to revise after the consistency judges
 //               (tools/data_design/consistency.wf.js returns this object); plan.py must list them>,
@@ -93,7 +94,7 @@ function designPrompt(u, round, issues, revisit) {
   const redo = revisit && round === 0
     ? `\n\n**重看已 commit 的設計**：跨單位一致性檢查的判斷者認為這個單位的設計要修改。紀錄檔 rebuild_info/records/data/${u.unit}.md 已 commit；先刪掉第三、四行的審核兩行（修改後要重新審核），逐項讀 asm 處理下列意見：同意就修改設計、紀錄對應與套用清單（套用清單只寫這次相對於已套用狀態要改的部分），不同意就在紀錄中寫明理由與 asm 依據。\n\n${list(issues)}`
     : issues
-      ? `\n\n**${round === 0 ? '接續前一次執行' : `這是第 ${round + 1} 輪`}**：審核者退回了上一輪的設計，紀錄檔 rebuild_info/records/data/${u.unit}.md 已存在。逐項讀 asm 處理下列意見：同意就修改，不同意就在紀錄中寫明理由與 asm 依據。\n\n${list(issues)}`
+      ? `\n\n**${round === 0 ? '接續前一次執行' : `這是第 ${round + 1} 輪`}**：${round === 0 ? '前一次執行退回了這個單位的設計（審核者最後一輪的意見，或套用者照紀錄套用時遇到的問題）；檔中若有審核兩行（審核者／審核結果）就刪掉，改過的設計要重新審核。' : '審核者退回了上一輪的設計，'}紀錄檔 rebuild_info/records/data/${u.unit}.md 已存在。逐項讀 asm 處理下列意見：同意就修改，不同意就在紀錄中寫明理由與 asm 依據。\n\n${list(issues)}`
       : `\n\n紀錄檔 rebuild_info/records/data/${u.unit}.md 若已存在（前一位設計者中斷、或 workflow 中斷後續跑），先讀完再接續，已寫好的部分逐項核對後保留；檔中若有審核兩行（審核者／審核結果）就刪掉，改過的設計要重新審核。`
   return `你是 FD2 逆向工程專案第 2 階段「資料物件設計」的設計者（判斷者，定義見 GLOSSARY.md「判斷與紀錄」），負責單位 \`${u.unit}\`（${u.n}/${N}）。單位說明：${u.note || '（無）'}。種子：${u.seeds.join('、') || '（只有編排者指派的 key）'}。候選紀錄 ${u.counts.records} 筆（必須處理 ${u.counts.required} 筆），Ghidra 項目 ${u.counts.ghidra} 個，後續事項 ${u.counts.followups} 則。${redo}
 
@@ -378,7 +379,7 @@ async function apply(u, rounds, revisit) {
 }
 
 async function runUnit(u, revisit) {
-  if (!revisit && u.stage === 'reviewed') {
+  if (!revisit && !CARRY[u.unit] && u.stage === 'reviewed') {
     log(`${u.unit}：紀錄已審核通過（續跑），直接排入套用`)
     return apply(u, 0, false)
   }

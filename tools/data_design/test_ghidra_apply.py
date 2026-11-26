@@ -252,15 +252,22 @@ class Pure(unittest.TestCase):
         for word in ("bad_bits", "bad_ref", "two_sizes"):
             self.assertTrue(any(word in x for x in plan.problems), word)
 
+    def test_function_pointer_global_is_a_planning_problem(self):
+        # GhidraApply.java builds no function types: a '## 全域型別' row of a function-pointer
+        # table must be reported before any Ghidra call, so that --hand-done can count it
+        with self.assertRaises(G.Inexpressible) as cm:
+            G.ghidra_desc("arr(ptr(fn(ptr(void);u4)),2)")
+        self.assertIn("function", str(cm.exception))
+        self.assertIn(G.MANUAL_HEAD, str(cm.exception))
+
     def test_descriptor_mapping(self):
         self.assertEqual(G.ghidra_desc("u1{team}"), "enum:team:1")
         self.assertEqual(G.ghidra_desc("arr(s2{e},4)"), "arr(enum:e:2,4)")
         self.assertEqual(G.ghidra_desc("ptr(struct:runtime_char)"), "ptr(struct:runtime_char)")
-        self.assertEqual(G.ghidra_desc("ptr(fn(void;u4{e},ptr(char:1),...))"), "ptr(fn(void;enum:e:4,ptr(char:1),...))")
         for d in ("u4", "s1", "char:1", "void", "float:8", "union:REGS", "ptr(void)", "arr(arr(u1,3),2)"):
             self.assertEqual(G.ghidra_desc(d), d)
         for d in ("unparsed:nowhere", "ptr(unparsed:x)", "enum:team", "arr(u1,?)", "arr(u1,0)",
-                  "bits(u1,0,3)"):
+                  "bits(u1,0,3)", "ptr(fn(void;u4{e},ptr(char:1),...))", "arr(ptr(fn(void;)),30)"):
             with self.assertRaises(G.Inexpressible, msg=d):
                 G.ghidra_desc(d)
         self.assertEqual(G.by_value("arr(struct:a,3)"), {"a"})

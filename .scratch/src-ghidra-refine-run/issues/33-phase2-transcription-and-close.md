@@ -31,3 +31,4 @@ Blocked by: 60
   - 乾跑要求寫法只含可列印 ASCII，比資料點名檢查 10 嚴；字串或字元常值目前不能當 `named_const` 的寫法（引號內的字被當成識別字）。需要時檢查 4 與檢查 10 一起改。
   - HEAD 的點名（`python tools/rollcall/rollcall.py`）目前有 37 筆檢查 4 失敗：`runtime_char` 套用時改了欄位名，還沒被任何單位認領的 `named_const` 紀錄的 `target` 仍以反引號寫著舊名（`combat_aux_block`、`sprite_state`、`dx_current`、`stat4_current`、`archetype_flag`）。這些紀錄被認領並轉錄後才會消失；每個改名的單位 commit 後都可能再增加。本票收尾時點名必須回到零失敗。
   - `tools/rollcall/test_rollcall.py` 有 60 個測試失敗，原因是上一項（凡是斷言「沒有其他失敗」的測試都連帶失敗），另有兩個測試的前提在第 1 階段完成後已不成立（`test_stack_copy_scope_follows_the_function_judgments`、`test_complete_classify_names_the_missing_functions` 假設還有沒寫完紀錄的函式），要改寫成不依賴現況的寫法。新增的 4 個 `test_transcribed_*` 通過。
+- 第 60 張第二批交接：`rebuild_info/records/classify/` 中 `target` 寫著舊名 `data_fd2_large_game_state_buffer_ptr`（0x53A49，已改名 `data_fd2_graphics_work_area_ptr`）而不是 `object2_00053a49` 候選的紀錄：S:0001cbc2:R（stack_param，以反引號寫舊名）與 S:000179f9:W（local_var，沒有反引號）。它們不會被轉錄（沒有資料物件認領），轉錄時要另外把舊名改成新名；同類的「target 引用的識別字已被第 2 階段改名」的紀錄由轉錄前的點名找出。

@@ -24,3 +24,4 @@ Blocked by: 60
 依據：[spec](../spec.md)。
 
 ## Comments
+- 第 60 張第二批交接：`rebuild_info/records/data/item_effect.md`「## 交出的事項」第一項是清單第 1 項（道具表起點 0x602AD）的完整做法：`data_fd2_orphan_packed3_table` 改成 300 byte、`item_effect` 去掉 +0 並在最後補 1 個 byte、`fd2_get_item_effect_entry` 回傳 `const item_effect *`、23 個呼叫點改成欄位名；要同時改 `object3_00060000` 紀錄的「全域型別」（0x60181、0x602AC）與「Ghidra 標籤」（0x615FD）。

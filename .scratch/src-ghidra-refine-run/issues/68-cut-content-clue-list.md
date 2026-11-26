@@ -27,3 +27,6 @@ Blocked by: 37, 69
 
 - 第 28 張交接：`phase1_followups.tsv` 中 `tickets` 含 43 的 29 則是線索來源之一，包括沒有呼叫者的函式、走不到的分支、寫了沒人讀的欄位與未釋放的緩衝區。
 - 第 32 張交接（痕跡候選）：`runtime_char.flags` 的位元 2（`CHARFLAG_CANNOT_ACT`）在 0x11832、0x13ACA、0x170E4 被測試，但沒有任何指令設定它，只可能來自存檔或整筆複製。
+- 第 60 張第二批交接（線索來源要包含第 2 階段的設計紀錄）：`rebuild_info/records/data/object2_00050004.md`（0x502C5 的字串 `"
+Sorry your password is wrong !!!
+"` 沒有任何引用）、`object2_00051ee5.md`（0x51F15 的狀態效果閃爍顏色表對畫面沒有作用；職業魔法抗性表第 26、27 項沒有職業編號會讀到）。之後各批的設計紀錄中標明「痕跡候選」或「第 42 張（未用與痕跡調查）」的項目同樣是本票的線索；線索清單工具收集來源時要納入 `rebuild_info/records/data/` 的「## 交出的事項」。

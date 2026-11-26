@@ -211,9 +211,11 @@ def ghidra_desc(desc: str) -> str:
                 raise Inexpressible(f"array without an element count in {desc}")
             return f"arr({text(t[1])},{t[2]})"
         if t[0] == "fn":
-            args = [text(a) for a in t[2]]
-            tail = (",..." if args else "...") if t[3] else ""
-            return f"fn({text(t[1])};{','.join(args)}{tail})"
+            # GhidraApply.java builds no function types (tools/data_design/_index.md, what the script does
+            # not do): a descriptor that holds one is reported here, before any Ghidra call, so that
+            # --hand-done counts it
+            raise Inexpressible(f"a function type in {desc}: this tool builds no function (pointer) types; "
+                                f"type the global and set its name by hand ('### {MANUAL_HEAD}')")
         if t[0] != "leaf":
             raise Inexpressible(f"{t[0]} in {desc}")
         m = ANNOTATED.fullmatch(t[1])

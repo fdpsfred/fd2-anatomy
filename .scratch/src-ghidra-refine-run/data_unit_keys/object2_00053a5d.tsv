@@ -1,0 +1,3 @@
+key	from	note
+I:000121e2:1	data/object2_000539a0.md	→ object2_00053a5d 這是 data_fd2_tile_attribute_flags_buffer_ptr（0x53A69）指向的圖塊屬性表每筆 +0 byte 的位元遮罩，屬於那張表的版面；data_fd2_graphics_bg_anim_flip_flag 只是條件成立後加上去的值
+I:00012250:1	data/object2_000539a0.md	→ object2_00053a5d 同上：圖塊屬性表每筆 +0 byte 的位元遮罩

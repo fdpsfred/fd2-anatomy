@@ -87,8 +87,11 @@ class Base(unittest.TestCase):
         rmtree(TEST)
         TEST.mkdir(parents=True)
         f = U.facts_for(TEST / "facts", TEST)
-        res = dr.data_rollcall(f, dr.RECORDS, reviewed=False)
-        Base._shared = {"f": f, "res": res, "recs": res.rres.recs}
+        # the records committed in HEAD, as plan.py and unit.py read them: the half-written designs a
+        # workflow leaves in the working tree take no part
+        head = U.records_copy("_test_no_unit", TEST / "head")
+        res = dr.data_rollcall(f, head, reviewed=False)
+        Base._shared = {"f": f, "res": res, "recs": res.rres.recs, "head": head}
         for k, v in Base._shared.items():
             setattr(cls, k, v)
 
@@ -255,7 +258,7 @@ class Candidates(Base):
         own = PL.candidates(self.f, self.recs, {"unit": "runtime_char", "seeds": ["struct:runtime_char"]}, self.res.claims)
         self.assertTrue(mine & set(own))
         # a released key stays a candidate of the others
-        rel = {c.key for c in dr.read_claims(dr.RECORDS, []) if c.src == dr.RELEASE} - set(self.res.claims)
+        rel = {c.key for c in dr.read_claims(self.head, []) if c.src == dr.RELEASE} - set(self.res.claims)
         if rel:
             self.assertTrue(rel & set(PL.candidates(self.f, self.recs, {"unit": "another", "seeds": [
                 f"value:{int(self.f.fx.imm[k]['value'], 16):#x}" for k in sorted(rel) if k in self.f.fx.imm][:1]},
@@ -369,7 +372,7 @@ class Plan(Base):
         unc = R.universe.read_tsv(out / "uncovered_records.tsv")
         self.assertEqual(len(unc), res["uncovered"]["records"])
         # ... by a unit that has not released it: runtime_char's released keys have no other unit here
-        rel = PL.released_pairs(dr.RECORDS)
+        rel = PL.released_pairs(self.head)
         listed = {r["key"] for u in PL.read_units(p) for r in R.universe.read_tsv(out / "units" / u["unit"] / "records.tsv")
                   if (u["unit"], r["key"]) not in rel}
         self.assertTrue({k for _, k in rel} & {r["key"] for r in unc})
@@ -379,7 +382,7 @@ class Plan(Base):
         self.assertEqual(len(ug), res["uncovered"]["ghidra"])
         self.assertNotIn(bits, {r["label"] for r in ug})
         uu = R.universe.read_tsv(out / "uncovered_uint32.tsv")
-        typed = set(dr.data_rollcall(self.f, dr.RECORDS, reviewed=False).gtypes)    # of any type, by address
+        typed = set(dr.data_rollcall(self.f, self.head, reviewed=False).gtypes)    # of any type, by address
         self.assertEqual(len(uu), sum(1 for _, a in dr.uint32_base() if a not in typed))
 
     def test_plan_rejects(self):
@@ -424,7 +427,7 @@ class UnitCheckAndCommit(Base):
         super().setUpClass()
         d = fresh("repo")
         cls.repo = d / "repo"
-        shutil.copytree(REPO / "rebuild_info" / "records", cls.repo / "rebuild_info" / "records")
+        shutil.copytree(cls.head, cls.repo / "rebuild_info" / "records")
         for c in (["init", "-q"], ["config", "user.email", "t@t"], ["config", "user.name", "t"],
                   ["add", "-A"], ["commit", "-q", "-m", "base"]):
             subprocess.run(["git", "-C", str(cls.repo), *c], check=True, capture_output=True)
@@ -436,7 +439,8 @@ class UnitCheckAndCommit(Base):
         for k in sorted(k for k, r in cls.recs.items() if r["class"] == "named_const"):
             imm = cls.f.fx.imm.get(k, {})
             g = (imm.get("subject"), imm.get("value"))
-            if g[0] and g not in seen and len(nc) < 2:           # two groups of one member each
+            # two groups of one member each, among the keys no committed record claims
+            if g[0] and g not in seen and len(nc) < 2 and k not in cls.res.claims:
                 seen.add(g)
                 nc.append(k)
         cls.keys = nc
@@ -673,8 +677,18 @@ class ApplyMaps(unittest.TestCase):
             self.assertEqual(mod.lower(), f.lower(), n)
 
     def test_address_uses_real(self):
-        rows = A.address_uses(["data_fd2_battle_combat_speech_bubble_pos_pairs"])
-        self.assertTrue(any("&data_fd2_battle_combat_speech_bubble_pos_pairs[2]" in r for r in rows), rows)
+        # a line of src/ that takes the address of an array element, found independently (which
+        # global that is changes as src/ is rewritten): the scan lists it
+        hit = None
+        for p in sorted((REPO / "src").rglob("*.c")):
+            text = A.strip_comments(p.read_text(encoding="utf-8", errors="replace"))
+            m = re.search(r"&(data_fd2_\w+)\[[^\]]+\]", text)
+            if m:
+                hit = m
+                break
+        self.assertIsNotNone(hit, "no src/ line takes the address of a data_fd2_ array element")
+        rows = A.address_uses([hit.group(1)])
+        self.assertTrue(any(hit.group(0) in r for r in rows), (hit.group(0), rows))
 
     def test_address_uses_forms(self):
         d = fresh("addr_src")
@@ -965,7 +979,7 @@ class DraftUnits(Base):
         # list gives them to the units their rows name, tools/data_design/assign_releases.py)
         existing = PL.read_units(units)
         rest_units = {u["unit"] for u in existing if any(s.startswith("rest:") for s in u["seeds"])}
-        rest_released = {k for unit, k in PL.released_pairs(dr.RECORDS) if unit in rest_units}
+        rest_released = {k for unit, k in PL.released_pairs(self.head) if unit in rest_units}
         unc = {r["key"] for r in R.universe.read_tsv(TEST / "draft" / "plan" / "uncovered_records.tsv")}
         self.assertLessEqual(unc, rest_released)
         self.assertEqual(d["plan"]["uncovered"], {"records": len(unc), "ghidra": 0, "uint32": 0})
@@ -991,7 +1005,7 @@ class DraftUnits(Base):
         counts = {u["unit"]: u["counts"] for u in d["plan"]["units_all"]}
         self.assertTrue(any(counts[n]["required"] == 0 for n in structs if n in counts))
         # the keys a committed record released are covered by another unit (or a rest: unit)
-        rel = PL.released_pairs(dr.RECORDS)
+        rel = PL.released_pairs(self.head)
         self.assertTrue(rel)
         found = {u["unit"]: {r["key"] for r in R.universe.read_tsv(TEST / "draft" / "plan" / "units" / u["unit"] / "records.tsv")}
                  for u in existing + drafted}
@@ -1121,6 +1135,11 @@ class DesignWorkflowDry(unittest.TestCase):
         self.assertEqual(o["carried"], ["u2"])
         self.assertEqual(sorted(r["unit"] for r in o["results"]), ["u2", "u3"])
         self.assertFalse(next(r for r in o["results"] if r["unit"] == "u2")["redo"])
+        # a reviewed record whose applier was blocked goes back to its designer, not straight to apply
+        data2 = self.data(3, done=("u1",), stages={"u2": "reviewed"})
+        o = run_wf("design.wf.js", data2, {"plan": "x", "dry": {}, "carry": {"u2": ["rewrite the read"]}})["r"]
+        self.assertEqual(o["carried"], ["u2"])
+        self.assertEqual(next(r for r in o["results"] if r["unit"] == "u2")["rounds"], 1)
         with self.assertRaises(AssertionError):                 # committed: that is a redo
             run_wf("design.wf.js", data, {"plan": "x", "dry": {}, "carry": {"u1": ["x"]}})
         with self.assertRaises(AssertionError):                 # not a unit of the plan

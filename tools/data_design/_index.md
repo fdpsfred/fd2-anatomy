@@ -58,7 +58,7 @@ struct 以外、沒有必要候選也沒有 Ghidra 項目的提案不列入（`e
 
 1. `python tools/data_design/plan.py --units .scratch/src-ghidra-refine-run/data_units.tsv`：讀它印出的沒分派的後續事項（`followup_suggestions.tsv` 有分派建議）、超過上限的單位與三份未涵蓋清單，必要時調整單位清單或 key 清單後重跑。
 2. 以 Workflow 執行 `tools/data_design/design.wf.js`，參數 `{"plan": "<repo>/workspace/data_design/plan/units.wf.js", "concurrency": 6, "limit": <這批的單位數>}`（`plan` 給絕對路徑；`rounds` 是設計與審核的來回輪數上限，預設 3；`only` 是單位名稱的陣列，只做指名的單位）。
-3. 結果的 `full_gate`（FD2.EXE 有無法避免的差異）由編排者照一般改動過完整關卡；`failed` 的每個單位由編排者讀原因後處理（審核輪數用完的，把最後的意見放進下一次執行的 `carry`）；`stopped` 表示 workflow 停下（Ghidra 重啟失敗，或套用時 src/、Ghidra 與 HEAD 不一致而無法自動恢復），處理後再從步驟 1 續跑。
+3. 結果的 `full_gate`（FD2.EXE 有無法避免的差異）由編排者照一般改動過完整關卡；`failed` 的每個單位由編排者讀原因後處理（審核輪數用完或套用受阻的，把最後的意見或受阻原因放進下一次執行的 `carry`）；`stopped` 表示 workflow 停下（Ghidra 重啟失敗，或套用時 src/、Ghidra 與 HEAD 不一致而無法自動恢復），處理後再從步驟 1 續跑。
 4. 讀這批 commit 的紀錄中「## 重大翻案」與「## 交出的事項」：重大翻案給使用者白話摘要，交出的事項逐項分派到議題或單位。執行 `python tools/data_design/assign_releases.py --units .scratch/src-ghidra-refine-run/data_units.tsv --write`：退回的 key 依各列寫的去處寫進 key 清單；它列出的 `new:` 提議由編排者決定（把單位加進清單後重跑，或讓退回它的單位重看），去處已 commit 的 key 要讓該單位重看。
 5. 重跑 `plan.py`，再跑 `python tools/data_design/consistency.py --units .scratch/src-ghidra-refine-run/data_units.tsv`。退回紀錄的點名失敗與命名格式問題由編排者處理；有可疑群組時以 Workflow 執行 `tools/data_design/consistency.wf.js`（參數 `{"groups": "<repo>/workspace/data_design/consistency/groups.wf.js"}`），把每組的裁決寫進 `.scratch/src-ghidra-refine-run/consistency_judged.tsv`（`group kind verdict note`；`verdict` 是 `consistent`、`revise` 或 `resolved`，`note` 必填），回傳的 `redo` 交給下一次 `design.wf.js`（參數 `redo`；重看的單位必須在 `units.wf.js` 中，不用 `--only` 時全部單位都在）。重看 commit 後，或設計者在紀錄中寫明不同意的理由後，編排者把該組改寫成 `resolved`；`revise` 的群組在那之前一直是可疑群組。判斷者回傳 `unable`（例如 Ghidra 不能服務）的群組不寫裁決，下次重新派工。
 6. 中斷後續跑同樣從步驟 1 開始：已 commit 的單位（`Data-Object` trailer）跳過；設計到一半的紀錄檔留在工作目錄，下一位設計者讀過後接續；紀錄已審核通過但還沒 commit 的單位（`plan.py` 判定 `stage` 為 `reviewed`）直接排入套用；套用中斷留下的 src/ 修改由下一位套用者 `reset`，Ghidra 若有任何 commit 都沒描述的修改，`begin` 拒絕並讓 workflow 停下。
@@ -97,7 +97,7 @@ python tools/data_design/plan.py --units UNITS.tsv [--only U1,U2] [--out DIR]
 - 審核者獨立讀 asm 逐項檢查，通過時加上紀錄的審核兩行，退回時列出意見交回設計者（超過 `rounds` 輪就放棄這個單位）。
 - 套用者只照「套用」一節做：`apply.py begin` → 改 src/ → `apply.py gate` → `ghidra_apply.py`（再以 MCP 做紀錄「### 手動」小節的項目）→ `apply.py ghidra` → `unit.py check` → `unit.py commit`。放棄套用前把已成功套用的 Ghidra 修改改回（腳本失敗時自己回滾）並以 `apply.py reset` 確認恢復；回傳 `blocked`（清單有錯）、`changed`（FD2.EXE 有無法避免的程式碼或資料差異，交編排者走完整關卡）或 `state`（src/ 或 Ghidra 無法恢復成 HEAD，workflow 停下）。回傳 `done` 時 commit 必須是十六進位 hash，否則算失敗重派（`unit.py commit` 對已 commit 的單位直接回報先前的 commit，重派不會重複 commit）。
 - 任何 agent 回報 Ghidra 不能服務時，由一個 agent 檢查、確實不能服務才依 CLAUDE.md 的程序重啟；同一個世代的回報只觸發一次。重啟前先等正在執行的套用者結束，套用者的未存修改不會在套用途中被重啟丟掉。
-- `limit`：這次只取未完成單位中編號最小的幾個（一批）。`redo`：`{單位: [意見]}`，已 commit 的單位依一致性判斷者的意見重看（設計者刪掉審核兩行後修改，審核後由套用者以 `unit.py commit --redo <計畫中該單位的 commit>` 再 commit 一次）。workflow 停下時還沒做完的單位列在 `not_finished`，不算放棄。`carry`：`{單位: [意見]}`，前一次執行在最後一輪審核後放棄的未 commit 單位（結果的 `failed`），設計者從那一輪的審核意見接續（紀錄檔留在工作目錄）；指名已 commit 的單位或不在計畫中的單位時拒絕。
+- `limit`：這次只取未完成單位中編號最小的幾個（一批）。`redo`：`{單位: [意見]}`，已 commit 的單位依一致性判斷者的意見重看（設計者刪掉審核兩行後修改，審核後由套用者以 `unit.py commit --redo <計畫中該單位的 commit>` 再 commit 一次）。workflow 停下時還沒做完的單位列在 `not_finished`，不算放棄。`carry`：`{單位: [意見]}`，前一次執行放棄的未 commit 單位（結果的 `failed`：最後一輪審核的意見，或套用者回報的受阻原因）與交完整關卡的單位（`full_gate`：由判斷者調整寫法回到不變），設計者從這些意見接續（紀錄檔留在工作目錄；已審核通過的紀錄也回到設計與審核，不直接套用）；指名已 commit 的單位或不在計畫中的單位時拒絕。
 - `only`：這次只做指名的未完成單位（試批）；給空陣列時不做任何未完成的單位，只重看 `redo` 指名的單位。
 - 每個 agent 只回傳摘要，細節寫在紀錄檔。結果列出每個單位的 commit 與關卡等級、交完整關卡的單位、放棄的單位與原因、沒做完的單位、workflow 是否停下，以及量測（`measures`：每次 agent 呼叫的單位、角色、agent 自己量的起訖時刻、呼叫前後整個 session 已用的輸出 token 數與當時同時執行的呼叫數、套用者手動的 Ghidra 項數；token 數只有在沒有其他呼叫同時執行時才是該呼叫自己的）。
 - `dry`：不派任何 agent，假設計者／審核者／套用者依參數回答（`ghidra_down`、`partial`、`revise`、`blocked`、`changed`、`state`、`apply_down`），後面的單位設計得比較久、套用者最久，好讓重啟與套用交錯；結果另外列出同時執行的設計與審核最大數、同時套用的最大數、重啟次數、重啟開始時有套用者在跑的次數與被重派的呼叫。
@@ -148,7 +148,7 @@ python tools/data_design/ghidra_apply.py --unit U [--base REV] [--dry] [--hand-d
 
 `GhidraApply.java` 執行兩次：先試跑（全部執行，列出會改變什麼與每個做不到的操作，一律回滾），沒有問題才真正套用；`--dry` 只試跑。每個操作先比對現況，重跑是空操作。真正套用在單一 transaction 內，任何一步失敗就整個回滾並回報是哪一步。不存檔（存檔是 `unit.py commit` 的事）。
 
-腳本不做的：改既有型別的大小而它被以值使用、bitfield 與 pack(1) 以外的版面、建立函式指標型別、同一位址多個標籤時決定哪個改名、參數改成不同大小的型別、刪除或改名 header 已移除的型別、參數名與欄位註解。這些由設計者列在紀錄「## 套用」的「### 手動」小節，套用者以 MCP 執行；腳本印出該小節的項目數（`manual items in the record`）。手動做完並列進「### 手動」後以 `--hand-done` 重跑：表達不了的項目照樣全部印出、但略過，其餘操作繼續套用；只有在「### 手動」的項目數大於等於被略過的項目數時才允許，否則 exit 2。執行結果的 note 是套用者要處理的事：欄位改名或 enum 成員移除時隨舊名丟掉的註解（列出型別、位移與註解全文，由套用者補回），以及改成較短型別後空出來的 byte。
+腳本不做的：改既有型別的大小而它被以值使用、bitfield 與 pack(1) 以外的版面、建立函式指標型別（型別含函式的全域、欄位與參數在規劃階段就列為做不到的項目，`--hand-done` 才算得到）、同一位址多個標籤時決定哪個改名、參數改成不同大小的型別、刪除或改名 header 已移除的型別、參數名與欄位註解。這些由設計者列在紀錄「## 套用」的「### 手動」小節，套用者以 MCP 執行；腳本印出該小節的項目數（`manual items in the record`）。手動做完並列進「### 手動」後以 `--hand-done` 重跑：表達不了的項目照樣全部印出、但略過，其餘操作繼續套用；只有在「### 手動」的項目數大於等於被略過的項目數時才允許，否則 exit 2。執行結果的 note 是套用者要處理的事：欄位改名或 enum 成員移除時隨舊名丟掉的註解（列出型別、位移與註解全文，由套用者補回），以及改成較短型別後空出來的 byte。
 
 exit 0 已套用或無事可做；1 真正套用失敗、已回滾；2 有做不到的項目、什麼都沒改；3 已套用，但真正套用的變更與試跑不同（兩次執行之間 Ghidra 被改過），要對照 `result_trial.tsv` 與 `result_apply.tsv` 檢查後才能繼續。輸出在 `workspace/data_design/ghidra_apply/<單位>/`（操作清單 `ops.json`、REV 的 src/、兩次執行的結果）。
 
@@ -202,7 +202,7 @@ python tools/data_design/test_transcribe.py
 ```
 
 三份都需要 Ghidra 開著 FD2.LE，而且 Ghidra 與 HEAD 的快照一致、沒有未存的修改；不要同時執行（`test_transcribe.py` 會比對 `rebuild_info/records/` 在乾跑前後逐 byte 不變）。以下先列 `test_data_design.py`。
-workflow 腳本以 pip 套件 `mini-racer`（V8）執行。輸出寫到 `workspace/data_design/test/`，每次先清空，只讀自己剛寫入的資料；commit 只進測試目錄下自建的 git repository；不改 Ghidra（快照匯出到測試目錄，`begin` 的 Ghidra 比較寫回 `ghidra_snapshot/` 的是相同的內容）；真實 map 的測試會執行正式建置。
+紀錄只讀 HEAD 已 commit 的（與 `plan.py`、`unit.py check` 相同），workflow 留在工作目錄、設計到一半的紀錄不影響測試；從真實資料取的樣本（取址的一行、測試單位的候選 key）由測試即時找出，不寫死名稱。workflow 腳本以 pip 套件 `mini-racer`（V8）執行。輸出寫到 `workspace/data_design/test/`，每次先清空，只讀自己剛寫入的資料；commit 只進測試目錄下自建的 git repository；不改 Ghidra（快照匯出到測試目錄，`begin` 的 Ghidra 比較寫回 `ghidra_snapshot/` 的是相同的內容）；真實 map 的測試會執行正式建置。
 
 - 單位清單：正確的清單讀出單位、種子（含 `value:`、`rest:`、overlay 的 `range:`）與後續事項；欄名錯、種子空白、範圍不是 8 位十六進位、範圍是空的、未知的種子種類、`value:` 沒有 `0x`、`rest:` 指到 src/ 外或不是 `.c`、單位重複、單位名稱不合法、後續事項不是數字都被拒。
 - 事實快取：Ghidra 狀態鍵連續兩次相同；狀態沒變時第二次取事實不重收（快取鍵檔不變）、內容與第一次逐 byte 相同；鍵的兩種形式。
@@ -215,7 +215,7 @@ workflow 腳本以 pip 套件 `mini-racer`（V8）執行。輸出寫到 `workspa
 - `unit.py`（在自建的 git repository）：完整紀錄的 final 檢查通過；缺審核兩行時 final 失敗、design 通過；`required` 候選沒有列出時 final 失敗、design 通過；識別字不在 header 時 final 失敗、design 通過；處置是刪除而標籤還在 Ghidra 時 final 失敗、design 通過，design 略過的每種訊息都是資料點名寫出的訊息；單位的 Ghidra 項目沒有歸宿時 final 失敗；工作目錄中其他單位的壞紀錄不影響檢查；從 `open_items.tsv` 拿掉一個無歸宿的標籤（如同套用新造出的）時 final 失敗、design 通過；commit 只含單位的紀錄、帶 trailer、印出 hash，`done` 列出它與 hash；同一單位再 commit 回報先前的 commit 而不新增；`--n` 超出範圍被拒；`--redo <commit>` 以「重看」再 commit 一次，同一次重看重派時回報重看的 commit 而不新增，對沒 commit 的單位被拒。
 - `apply.py`：自建的 map 算出換位與增減的符號；真實建置的 map 中，src/*.c 定義的每個 `data_fd2_` 全域都是定義它的檔案所屬模組的資料符號；取址掃描以 src/ 中已知對陣列元素取址的一行，以及一個自建的原始檔驗證每種形式（宣告、索引、純量讀取與運算不算，陣列退化、轉型、`&`、`#pragma aux` 內的名稱算）；入口有變的函式只列出改了呼叫慣例的那一個；狀態檢查（以測試目錄中的指紋紀錄檔）：沒有為 HEAD 記錄指紋時記下已存檔 Ghidra 的指紋，指紋連續兩次相同，記錄後再檢查通過，`ghidra` 列出零個不同的檔、reference 與 equate 與 HEAD 相同、零個 error bookmark，記錄的指紋不同時拒絕（exit 3）；沒有 `begin` 時 `reset` 被拒；error bookmark 從快照格式讀出。
 - `consistency.py`：自建的認領中，同值同位置不同寫法、同名不同值、同名常數在兩個 enum 各成一組，成員增加時群組編號改變，enum 換行時 `enum_twice` 的編號不變；裁決檔只排除 `consistent` 與 `resolved`，未知的裁決或沒有說明被拒；退回點名的五種狀態（被任何單位認領、被清單以外的單位認領、清單指派等待中、候選等待中、沒有去處）；自建 header 的命名格式問題正好是匈牙利式欄位、小寫常數與 `_t` 型別；以真實單位清單執行，索引的單位都是已 commit 的單位。
-- `design.wf.js`（dry）：8 個單位、同時 3 個時全部 commit，設計與審核同時不超過 3 個、套用同時 1 個；後面的單位在前面的單位套用中回報 Ghidra 不能服務、套用者也回報一次時全部 commit、重啟開始時沒有套用者在跑（拿掉等待套用者的那一行，這個數字會變成 1）；兩個世代的回報各重啟一次；退回一次的單位第 2 輪通過、一直退回的單位 3 輪後放棄、`blocked` 放棄、`changed` 交完整關卡、`partial` 重派接續；`state` 讓 workflow 停下，該單位放棄、其餘單位列為沒做完；基礎詞彙單位（`value:` 種子）依序先 commit，在最後一個套用完之前沒有其他單位的任何呼叫，`limit` 先取基礎詞彙單位，基礎詞彙單位沒有 commit 時其餘單位列為沒做完，`only` 只做指名的單位、指名已 commit 的單位被拒；`limit` 只取最前面的單位、`reviewed` 的單位直接套用、`redo` 重看已 commit 的單位且不增加 commit 數，`redo` 指定沒 commit 的單位時拒絕；`carry` 指名的未完成單位第一輪的設計者就拿到意見，指名已 commit 或不存在的單位時拒絕。
+- `design.wf.js`（dry）：8 個單位、同時 3 個時全部 commit，設計與審核同時不超過 3 個、套用同時 1 個；後面的單位在前面的單位套用中回報 Ghidra 不能服務、套用者也回報一次時全部 commit、重啟開始時沒有套用者在跑（拿掉等待套用者的那一行，這個數字會變成 1）；兩個世代的回報各重啟一次；退回一次的單位第 2 輪通過、一直退回的單位 3 輪後放棄、`blocked` 放棄、`changed` 交完整關卡、`partial` 重派接續；`state` 讓 workflow 停下，該單位放棄、其餘單位列為沒做完；基礎詞彙單位（`value:` 種子）依序先 commit，在最後一個套用完之前沒有其他單位的任何呼叫，`limit` 先取基礎詞彙單位，基礎詞彙單位沒有 commit 時其餘單位列為沒做完，`only` 只做指名的單位、指名已 commit 的單位被拒；`limit` 只取最前面的單位、`reviewed` 的單位直接套用、`redo` 重看已 commit 的單位且不增加 commit 數，`redo` 指定沒 commit 的單位時拒絕；`carry` 指名的未完成單位第一輪的設計者就拿到意見、已審核通過的也重新設計，指名已 commit 或不存在的單位時拒絕。
 - `consistency.wf.js`（dry）：裁決 `revise` 的群組把每個單位的意見併進 `redo`；`unable` 的群組不算裁決，列在 `unanswered`。
 - `fix_off32_purge.py` 的 check 模式：檢查的符號正好是事實中全部 `fix_off32_` 標籤、沒有刪除任何東西、判定的封閉事實與資料點名相同，檢查後的事實與檢查前相同。`--apply` 的正確性由工具本身刪除後的三項驗證保證。
 
