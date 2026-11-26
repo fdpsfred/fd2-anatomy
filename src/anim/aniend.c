@@ -713,7 +713,7 @@ void fd2_play_game_ending_cinematic(void)
  * Chapter-30 final per-character portrait + epilogue monologue sequence:
  *   - load chapter-30 battle data (idx 0x1E); set the dialog portrait blit
  *     offset to 0xC88
- *   - 0x36B00-byte workspace: render the chapter-30 opening text (page 0x2C),
+ *   - 0x36B00-byte workspace: render the farewell narration (ENDING_TEXT_FAREWELL_NARRATION),
  *     then run a 500-iteration palette "breathing" sweep (brightness 0x28
  *     fades down to 0 over the first 200 frames, fades back up after frame 300)
  *   - reload a 0x1F400 workspace + two 64000-byte buffers; load the TAI.DAT[3]
@@ -784,7 +784,7 @@ void fd2_play_final_chapter_30_ending(void)
 
     workspace = malloc(0x36B00);
     memset(workspace, 0, 0x36B00);
-    fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0x2C,
+    fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, ENDING_TEXT_FAREWELL_NARRATION,
                              (uint32)workspace + 0x12C30, SCREEN_PITCH, 0xCD, 0x4C,
                              0, ENDING_SCROLL_LINE_HEIGHT, 0);
 
@@ -907,14 +907,14 @@ void fd2_play_final_chapter_30_ending(void)
                                            (uint32)workspace, SCREEN_PITCH);
 
             /* 5-fragment dialog assembly */
-            fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 10,
+            fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, ENDING_TEXT_NAME_LABEL,
                                      (uint32)workspace + 0x16E9, SCREEN_PITCH, 0xCD,
                                      0x4C, 0, 0, 0);
             fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
                                      (uint32)(party[swap_idx].char_id + 1),
                                      (uint32)workspace + 0x171B, SCREEN_PITCH, 0xCD,
                                      0x4C, 0, 0, 0);
-            fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0xB,
+            fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, ENDING_TEXT_JOB_LABEL,
                                      (uint32)workspace + 0x2FE9, SCREEN_PITCH, 0xCD,
                                      0x4C, 0, 0, 0);
             fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
@@ -924,7 +924,7 @@ void fd2_play_final_chapter_30_ending(void)
             if (t < 0xDC) {
                 i = (uint8)(party[swap_idx].char_id + ENDING_TEXT_CHAR_EPILOGUE_BASE);
             } else {
-                i = 0x2D;
+                i = ENDING_TEXT_FINAL_CODA;
             }
             fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, i,
                                      (uint32)workspace + 0x7D08, SCREEN_PITCH, 0xCD,

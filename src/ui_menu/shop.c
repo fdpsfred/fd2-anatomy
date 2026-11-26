@@ -718,7 +718,7 @@ void fd2_run_give_item_menu(void)
         fd2_dialog_open_speaker_portrait(
             data_fd2_chapter_intro_menu_speaker_portrait_id_table[
                 data_fd2_chapter_intro_menu_cursor_state]);
-        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x200,
+        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_GIVE_WHOSE_ITEM,
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
             SCREEN_PITCH, 0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
         fd2_paint_portrait_to_dialog_area(0);
@@ -752,7 +752,7 @@ void fd2_run_give_item_menu(void)
             fd2_dialog_open_speaker_portrait(
                 data_fd2_chapter_intro_menu_speaker_portrait_id_table[
                     data_fd2_chapter_intro_menu_cursor_state]);
-            fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x1ff,
+            fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_GIVER_HAS_NOTHING,
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
                 SCREEN_PITCH, 0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
             fd2_paint_portrait_to_dialog_area(0);
@@ -776,7 +776,7 @@ void fd2_run_give_item_menu(void)
         fd2_dialog_open_speaker_portrait(
             data_fd2_chapter_intro_menu_speaker_portrait_id_table[
                 data_fd2_chapter_intro_menu_cursor_state]);
-        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x1fe,
+        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_GIVE_TO_WHOM,
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
             SCREEN_PITCH, 0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
         fd2_paint_portrait_to_dialog_area(0);

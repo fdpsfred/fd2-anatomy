@@ -54,7 +54,7 @@ void fd2_tick_status_effects_and_show_messages(uint32 team)
             data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
             fd2_dialog_open_speaker_portrait((uint32)pChar[7]);
             fd2_display_dialog_scene(
-                (uint32)data_fd2_all_game_text_ptr, 0x1E7,
+                (uint32)data_fd2_all_game_text_ptr, GAME_TEXT_POISON_DAMAGE,
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
                 SCREEN_PITCH, 0xCD, 0x4C, 0x4A, DIALOG_LINE_HEIGHT, 1);
             fd2_clear_keyboard_buffer();
@@ -720,7 +720,7 @@ void fd2_process_battle_drop_entries(uint32 recipient_idx,
             fd2_dialog_open_speaker_portrait(
                 (uint32)pCharArray[recipient_idx].form_id);
             fd2_display_dialog_scene(
-                (uint32)data_fd2_all_game_text_ptr, 0x1B0,
+                (uint32)data_fd2_all_game_text_ptr, GAME_TEXT_DROP_ITEM_GOT,
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
                 SCREEN_PITCH, 0xCD, 0x4C, 0x4A, DIALOG_LINE_HEIGHT, 1);
             add_result = fd2_add_item_to_inventory(
@@ -733,7 +733,7 @@ void fd2_process_battle_drop_entries(uint32 recipient_idx,
                 fd2_dialog_open_speaker_portrait(
                     (uint32)pCharArray[recipient_idx].form_id);
                 fd2_display_dialog_scene(
-                    (uint32)data_fd2_all_game_text_ptr, 0x1B1,
+                    (uint32)data_fd2_all_game_text_ptr, GAME_TEXT_BAG_FULL_DISCARD_PROMPT,
                     PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
                     SCREEN_PITCH, 0xCD, 0x4C, 0x4A, DIALOG_LINE_HEIGHT, 1);
                 fd2_paint_portrait_to_dialog_area(0);
@@ -762,7 +762,7 @@ void fd2_process_battle_drop_entries(uint32 recipient_idx,
                     swap_dialog_text = PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146);
                 }
                 fd2_display_dialog_scene(
-                    (uint32)data_fd2_all_game_text_ptr, 0x1B2,
+                    (uint32)data_fd2_all_game_text_ptr, GAME_TEXT_ITEM_DISCARDED,
                     swap_dialog_text, SCREEN_PITCH, 0xCD, 0x4C,
                     0x4A, DIALOG_LINE_HEIGHT, 1);
                 fd2_delay_ms(200);
@@ -779,7 +779,7 @@ void fd2_process_battle_drop_entries(uint32 recipient_idx,
                 (uint32)pCharArray[recipient_idx].form_id);
             data_fd2_dialog_last_action_value_param = entry_value;
             fd2_display_dialog_scene(
-                (uint32)data_fd2_all_game_text_ptr, 0x1B3,
+                (uint32)data_fd2_all_game_text_ptr, GAME_TEXT_DROP_GOLD_GOT,
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
                 SCREEN_PITCH, 0xCD, 0x4C, 0x4A, DIALOG_LINE_HEIGHT, 1);
             fd2_paint_portrait_to_dialog_area(0);
@@ -941,7 +941,7 @@ void fd2_process_xp_and_level_up_for_char(uint32 char_idx)
     fd2_clear_keyboard_buffer();
     fd2_dialog_open_speaker_portrait((uint32)pCharArray[char_idx].form_id);
     fd2_display_dialog_scene(
-        (uint32)data_fd2_all_game_text_ptr, 0x1E8, PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119),
+        (uint32)data_fd2_all_game_text_ptr, GAME_TEXT_EXP_GAINED, PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119),
         SCREEN_PITCH, 0xCD, 0x4C, 0x4A, DIALOG_LINE_HEIGHT, 1);
     fd2_paint_portrait_to_dialog_area(0);
 
@@ -950,7 +950,7 @@ void fd2_process_xp_and_level_up_for_char(uint32 char_idx)
         pCharArray[char_idx].level =
             (uint8)(pCharArray[char_idx].level + 1);
         fd2_display_dialog_scene(
-            (uint32)data_fd2_all_game_text_ptr, 0x1E9,
+            (uint32)data_fd2_all_game_text_ptr, GAME_TEXT_LEVEL_UP,
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 138),
             SCREEN_PITCH, 0xCD, 0x4C, 0x4A, DIALOG_LINE_HEIGHT, 1);
         row = fd2_roll_stat_gain_and_show_message(
@@ -975,7 +975,7 @@ void fd2_process_xp_and_level_up_for_char(uint32 char_idx)
                         spell_id + 0x1B9;
                     fd2_grant_spell_to_char(char_idx, spell_id);
                     fd2_display_dialog_scene(
-                        (uint32)data_fd2_all_game_text_ptr, 0x24B,
+                        (uint32)data_fd2_all_game_text_ptr, GAME_TEXT_SPELL_LEARNED,
                         (uint32)row * 0x17C0 + 0xA951F,
                         SCREEN_PITCH, 0xCD, 0x4C, 0x4A, DIALOG_LINE_HEIGHT, 1);
                 }

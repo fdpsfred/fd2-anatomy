@@ -60,9 +60,9 @@ void fd2_handle_tile_event_interaction(uint32 char_idx)
         (uint32)data_fd2_battle_runtime_char_array_ptr[char_idx].form_id);
 
     if ((tile_attr & 0x20) == 0)
-        dialog_text_id = 0x1ac;
+        dialog_text_id = GAME_TEXT_TREASURE_DIG_PROMPT;
     else
-        dialog_text_id = 0x1a5;
+        dialog_text_id = GAME_TEXT_CHEST_OPEN_PROMPT;
     fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, dialog_text_id,
         PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127), SCREEN_PITCH, 0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
     fd2_paint_portrait_to_dialog_area(0);
@@ -72,7 +72,7 @@ void fd2_handle_tile_event_interaction(uint32 char_idx)
     if ((typewriter_result != 1) || (data_fd2_ui_menu_cursor_idx != 0)) {
         /* NO branch */
         fd2_delay_ms(100);
-        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x19c,
+        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_CANCELLED,
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146),
             SCREEN_PITCH, 0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
         fd2_delay_ms(200);
@@ -93,9 +93,9 @@ void fd2_handle_tile_event_interaction(uint32 char_idx)
         /* ITEM */
         data_fd2_dialog_last_action_text_id_param = event_value + 0xb5;
         if ((tile_attr & 0x20) == 0)
-            dialog_text_id = 0x1ad;
+            dialog_text_id = GAME_TEXT_TREASURE_ITEM_FOUND;
         else
-            dialog_text_id = 0x1a6;
+            dialog_text_id = GAME_TEXT_CHEST_ITEM_FOUND;
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, dialog_text_id,
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146),
             SCREEN_PITCH, 0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
@@ -108,7 +108,7 @@ void fd2_handle_tile_event_interaction(uint32 char_idx)
             fd2_delay_ms(100);
             fd2_dialog_open_speaker_portrait((uint32)
                 data_fd2_battle_runtime_char_array_ptr[char_idx].form_id);
-            fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x1a7,
+            fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_BAG_FULL_SWAP_PROMPT,
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
                 SCREEN_PITCH, 0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
             fd2_paint_portrait_to_dialog_area(0);
@@ -132,7 +132,7 @@ void fd2_handle_tile_event_interaction(uint32 char_idx)
                             .form_id);
                     data_fd2_dialog_drop_swap_text_id_param =
                         (uint32)swapped_out_id + 0xb5;
-                    fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x1a9,
+                    fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_ITEM_SWAPPED,
                         PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
                         SCREEN_PITCH, 0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
                     fd2_paint_portrait_to_dialog_area(0);
@@ -144,11 +144,11 @@ void fd2_handle_tile_event_interaction(uint32 char_idx)
                 fd2_dialog_open_speaker_portrait((uint32)
                     data_fd2_battle_runtime_char_array_ptr[char_idx]
                         .form_id);
-                fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x1a8,
+                fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_ITEM_PUT_BACK,
                     PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
                     SCREEN_PITCH, 0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
             } else {
-                fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x1a8,
+                fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_ITEM_PUT_BACK,
                     PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146),
                     SCREEN_PITCH, 0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
             }
@@ -177,15 +177,15 @@ void fd2_handle_tile_event_interaction(uint32 char_idx)
     /* GOLD (event_type == 1) */
     if (event_value == 0) {
         if ((tile_attr & 0x20) == 0)
-            dialog_text_id = 0x1af;
+            dialog_text_id = GAME_TEXT_TREASURE_EMPTY;
         else
-            dialog_text_id = 0x1ab;
+            dialog_text_id = GAME_TEXT_CHEST_EMPTY;
     } else {
         data_fd2_dialog_last_action_value_param = event_value;
         if ((tile_attr & 0x20) == 0)
-            dialog_text_id = 0x1ae;
+            dialog_text_id = GAME_TEXT_TREASURE_GOLD_FOUND;
         else
-            dialog_text_id = 0x1aa;
+            dialog_text_id = GAME_TEXT_CHEST_GOLD_FOUND;
     }
     fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, dialog_text_id,
         PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146), SCREEN_PITCH, 0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
@@ -299,7 +299,7 @@ int fd2_field_menu_status_save_load_quit_dispatch(void)
     if (data_fd2_ui_menu_cursor_idx == 1) {
         /* SAVE */
         fd2_dialog_open_speaker_portrait(0x4B);
-        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x19A,
+        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_BATTLE_SAVE_PROMPT,
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
             SCREEN_PITCH, 0xCD, 0x4C, 0x4A, DIALOG_LINE_HEIGHT, 1);
         fd2_paint_portrait_to_dialog_area(0);
@@ -307,7 +307,7 @@ int fd2_field_menu_status_save_load_quit_dispatch(void)
         fd2_animate_dialog_page_advance_collapse();
 
         if (typewriter_result != 1 || data_fd2_ui_menu_cursor_idx != 0) {
-            result_text_id = 0x19C;        /* cancelled */
+            result_text_id = GAME_TEXT_CANCELLED;        /* cancelled */
         } else {
             save_buf = (uint8 *)malloc(SAVE_FILE_SIZE);
             probe_fp = fopen("FD2.SAV", "rb");
@@ -355,12 +355,12 @@ int fd2_field_menu_status_save_load_quit_dispatch(void)
             fwrite(save_buf, 1, SAVE_FILE_SIZE, save_fp);
             fclose(save_fp);
             free(save_buf);
-            result_text_id = 0x19B;        /* saved */
+            result_text_id = GAME_TEXT_BATTLE_SAVED;        /* saved */
         }
     } else if (data_fd2_ui_menu_cursor_idx == 2) {
         /* LOAD */
         fd2_dialog_open_speaker_portrait(0x4B);
-        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x19D,
+        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_BATTLE_LOAD_PROMPT,
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
             SCREEN_PITCH, 0xCD, 0x4C, 0x4A, DIALOG_LINE_HEIGHT, 1);
         fd2_paint_portrait_to_dialog_area(0);
@@ -368,7 +368,7 @@ int fd2_field_menu_status_save_load_quit_dispatch(void)
         fd2_animate_dialog_page_advance_collapse();
 
         if (typewriter_result == 1 && data_fd2_ui_menu_cursor_idx == 0) {
-            fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x19E,
+            fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_PLEASE_WAIT,
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146),
                 SCREEN_PITCH, 0xCD, 0x4C, 0x4A, DIALOG_LINE_HEIGHT, 1);
             fd2_delay_ms(200);
@@ -378,11 +378,11 @@ int fd2_field_menu_status_save_load_quit_dispatch(void)
             fd2_clear_keyboard_buffer();
             return 1;
         }
-        result_text_id = 0x19C;            /* cancelled */
+        result_text_id = GAME_TEXT_CANCELLED;            /* cancelled */
     } else {
         /* QUIT */
         fd2_dialog_open_speaker_portrait(0x4B);
-        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x19F,
+        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_LEAVE_BATTLEFIELD_PROMPT,
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
             SCREEN_PITCH, 0xCD, 0x4C, 0x4A, DIALOG_LINE_HEIGHT, 1);
         fd2_paint_portrait_to_dialog_area(0);
@@ -390,7 +390,7 @@ int fd2_field_menu_status_save_load_quit_dispatch(void)
         fd2_animate_dialog_page_advance_collapse();
 
         if (typewriter_result == 1 && data_fd2_ui_menu_cursor_idx == 0) {
-            fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x1A0,
+            fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_LEAVE_BATTLEFIELD_REPLY,
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146),
                 SCREEN_PITCH, 0xCD, 0x4C, 0x4A, DIALOG_LINE_HEIGHT, 1);
             fd2_set_bgm_track_with_fade(BGM_TRACK_STOP, 1);
@@ -401,7 +401,7 @@ int fd2_field_menu_status_save_load_quit_dispatch(void)
         /* QUIT-NO tail-jumps into the caller's shared "cancelled" epilogue
          * (0x1716F): dialog 0x19C, delay, close, return 1 — and, unlike the
          * Save/Load cancel tail, WITHOUT the trailing clear-keyboard call. */
-        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x19C,
+        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_CANCELLED,
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146),
             SCREEN_PITCH, 0xCD, 0x4C, 0x4A, DIALOG_LINE_HEIGHT, 1);
         fd2_delay_ms(200);

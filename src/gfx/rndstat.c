@@ -931,16 +931,16 @@ void fd2_render_signed_modifier_with_icon(uint32 dst, uint32 stride,
  *   +0x78 + stride*0x9F   team 0 alive count (ENEMY),     2 digits
  *   +0xB6 + stride*0x9F   team 2 alive count (PLAYER),    2 digits
  *   +0xE4 + stride*0x9F   team 1 alive count (NPC ALLY),  2 digits
- *   +0x50 + stride*0x3D   chapter title sprite via fd2_display_dialog_scene
- *                         text_id = current_chapter_id * 2 + 0x255
- *   +0x50 + stride*0x74   chapter subtitle, text_id = title_text_id + 1
+ *   +0x50 + stride*0x3D   victory condition text via fd2_display_dialog_scene,
+ *                         page = current_chapter_id * 2 + GAME_TEXT_VICTORY_CONDITION_BASE
+ *   +0x50 + stride*0x74   defeat condition text, page = victory page + 1
  *
  * Mitti exception: if current_chapter_id == 0x10 (chapter 17) and the
- * party does NOT contain char_id 0x12 (Mitti not recruited), the base
- * text_id is shifted by -2 (so the subtitle becomes 0x253 + chapter*2 + 1
- * = 0x254). The binary reuses one register (EDI) for the title text_id,
- * the optional -2, and the +1 for the subtitle; this is mirrored here by
- * mutating text_id in place.
+ * party does NOT contain char_id 0x12 (Mitti not recruited), the page
+ * is shifted by -2 before the +1, so the defeat condition of the previous
+ * chapter is shown. The binary reuses one register (EDI) for the victory
+ * page, the optional -2, and the +1 for the defeat page; this is mirrored
+ * here by mutating text_id in place.
  *
  * Both dialog calls pass glyph args (0xCD, 0x4C, 0, 0x13, 0) — glyph
  * height 0x13, blink_flag 0.
@@ -988,8 +988,8 @@ void fd2_render_party_status_overview_content(uint32 dst_surface, uint32 stride)
     fd2_render_decimal_number_to_buffer(dst_surface + 0xe4 + row_off, stride,
                                         (uint32)alive_count, 0x2a, 2);
 
-    /* chapter title + subtitle dialog sprites */
-    text_id = data_fd2_chapter_current_chapter_id * 2 + 0x255;
+    /* victory and defeat condition texts */
+    text_id = data_fd2_chapter_current_chapter_id * 2 + GAME_TEXT_VICTORY_CONDITION_BASE;
     fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, text_id,
                              dst_surface + 0x50 + stride * 0x3d, stride,
                              0xcd, 0x4c, 0, DIALOG_LINE_HEIGHT, 0);

@@ -206,7 +206,7 @@ char fd2_require_char_id_in_active_party(uint32 max_chars, uint32 req_char_id)
     if (found == 0) {
         fd2_dialog_open_speaker_portrait(0x4B);
         data_fd2_dialog_last_action_text_id_param = (req_char_id & 0xFF) + 1;
-        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x291,
+        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_CHAR_MUST_DEPLOY,
                                  PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119),
                                  SCREEN_PITCH, 0xCD, 0x4C, 0x4A, DIALOG_LINE_HEIGHT, 1);
         fd2_paint_portrait_to_dialog_area(0);

@@ -366,7 +366,7 @@ void fd2_execute_class_promotion_with_dialog(uint32 char_idx)
     fd2_dialog_open_speaker_portrait((uint32)rt_chars[char_idx].form_id);
     data_fd2_dialog_last_action_text_id_param =
         (uint32)rt_chars[char_idx].job_id + GAME_TEXT_JOB_NAME_BASE;
-    fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x253,
+    fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_JOB_CHANGED,
         PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119),
         SCREEN_PITCH, 0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
     fd2_paint_portrait_to_dialog_area(0);
@@ -390,7 +390,7 @@ void fd2_execute_class_promotion_with_dialog(uint32 char_idx)
         (int)rt_chars[char_idx].form_id);
     if (promo_entry[1] != 0) {
         data_fd2_dialog_last_action_value_param = (uint32)promo_entry[1];
-        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x254,
+        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_MOVE_INCREASED,
             (uint32)(row * 0x17c0 + 0xa951f), SCREEN_PITCH, 0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
         fd2_wait_for_input_dialog_with_blink(0);
         rt_chars[char_idx].move_range = (uint8)
@@ -558,7 +558,7 @@ void fd2_run_class_promotion_menu_main(void)
             if (candidate_count == 0) {
                 fd2_dialog_open_speaker_portrait(
                     (uint32)data_fd2_chapter_intro_menu_speaker_portrait_id_table[4]);
-                fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x24f,
+                fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_NO_ONE_TO_PROMOTE,
                     PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
                     SCREEN_PITCH, 0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
                 fd2_paint_portrait_to_dialog_area(0);
@@ -569,7 +569,7 @@ void fd2_run_class_promotion_menu_main(void)
 
             fd2_dialog_open_speaker_portrait(
                 (uint32)data_fd2_chapter_intro_menu_speaker_portrait_id_table[4]);
-            fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x250,
+            fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_PROMOTE_WHOM,
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
                 SCREEN_PITCH, 0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
             fd2_paint_portrait_to_dialog_area(0);
@@ -592,7 +592,7 @@ void fd2_run_class_promotion_menu_main(void)
             data_fd2_dialog_last_action_text_id_param =
                 (uint32)rt_chars[char_idx].form_id + 1;
 
-            fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x252,
+            fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_PROMOTE_CONFIRM,
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
                 SCREEN_PITCH, 0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
             fd2_clear_keyboard_buffer();
@@ -956,7 +956,7 @@ int fd2_run_recruitment_or_branch_screen(void)
 
 after_pin:
     fd2_dialog_open_speaker_portrait(0x4b);
-    fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x292,
+    fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_ENTER_BATTLEFIELD_CONFIRM,
         PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119),
         SCREEN_PITCH, 0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
     fd2_paint_portrait_to_dialog_area(0);
@@ -989,7 +989,7 @@ void fd2_run_revive_menu_main(void)
         if (dead_count == 0) {
             fd2_dialog_open_speaker_portrait(
                 (uint32)data_fd2_chapter_intro_menu_speaker_portrait_id_table[4]);
-            fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x24c,
+            fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_NO_ONE_TO_REVIVE,
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
                 SCREEN_PITCH, 0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
             fd2_paint_portrait_to_dialog_area(0);
@@ -1000,7 +1000,7 @@ void fd2_run_revive_menu_main(void)
 
         fd2_dialog_open_speaker_portrait(
             (uint32)data_fd2_chapter_intro_menu_speaker_portrait_id_table[4]);
-        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x24d,
+        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_REVIVE_WHOM,
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
             SCREEN_PITCH, 0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
         fd2_paint_portrait_to_dialog_area(0);
@@ -1025,7 +1025,7 @@ void fd2_run_revive_menu_main(void)
             (int32)data_fd2_ui_per_job_revive_or_promote_cost_table
                 [rc[chosen_idx].job_id - 1];
 
-        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x24e,
+        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_REVIVE_COST_CONFIRM,
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
             SCREEN_PITCH, 0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
         typewriter_ret = fd2_text_dialog_typewriter_loop();
@@ -1053,7 +1053,7 @@ void fd2_run_revive_menu_main(void)
                 fd2_set_bgm_track_with_fade(BGM_TRACK_TOWN, 1);
                 continue;
             }
-            fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x1f8,
+            fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_NOT_ENOUGH_GOLD,
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 157),
                 SCREEN_PITCH, 0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
             fd2_paint_portrait_to_dialog_area(0);

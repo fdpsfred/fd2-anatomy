@@ -7,18 +7,83 @@
 
 /* Page numbers of FDTXT.DAT entry 0, the game-wide text bank at
  * data_fd2_all_game_text_ptr (page_idx of fd2_display_dialog_scene).
- * A *_BASE constant is the first page of a name table: page = id + base. */
+ * A *_BASE constant is the first page of a table: page = id + base.
+ * Pages of a chapter's own entry (data_fd2_current_chapter_text_ptr, loaded by
+ * fd2_load_chapter_battle_data as entry chapter_id + 1) stay literal at the
+ * call: each chapter numbers its dialog scenes 0, 1, 2 ... in its own entry. */
 enum game_text_page {
-    GAME_TEXT_RACE_NAME_BASE = 0x8C,  /* race name page = race_id + base (0x8D-0x96) */
-    GAME_TEXT_JOB_NAME_BASE  = 0x96,  /* job name page = job_id + base (0x96-0xB2) */
-    GAME_TEXT_ITEM_NAME_BASE = 0xB5,  /* item name page = item_id + base (0xB5-0x18B) */
-    GAME_TEXT_PROMOTE_INTO   = 0x251  /* "promotes into" label drawn between the current and the promoted job name */
+    GAME_TEXT_RACE_NAME_BASE            = 0x8C,   /* race name page = race_id + base (0x8D-0x96) */
+    GAME_TEXT_JOB_NAME_BASE             = 0x96,   /* job name page = job_id + base (0x96-0xB2) */
+    GAME_TEXT_ITEM_NAME_BASE            = 0xB5,   /* item name page = item_id + base (0xB5-0x18B) */
+    GAME_TEXT_BATTLE_SAVE_PROMPT        = 0x19A,  /* "save the battle?" prompt */
+    GAME_TEXT_BATTLE_SAVED              = 0x19B,  /* "the battle has been saved" */
+    GAME_TEXT_CANCELLED                 = 0x19C,  /* "is that so? then never mind": a declined yes/no prompt */
+    GAME_TEXT_BATTLE_LOAD_PROMPT        = 0x19D,  /* "load the battle?" prompt */
+    GAME_TEXT_PLEASE_WAIT               = 0x19E,  /* "then please wait" */
+    GAME_TEXT_LEAVE_BATTLEFIELD_PROMPT  = 0x19F,  /* "leave the battlefield?" prompt */
+    GAME_TEXT_LEAVE_BATTLEFIELD_REPLY   = 0x1A0,  /* "then please rest": reply to leaving the battlefield */
+    GAME_TEXT_MARCH_PROMPT              = 0x1A1,  /* "march out?" prompt */
+    GAME_TEXT_MARCH_REPLY               = 0x1A2,  /* "then all troops, advance": reply to marching out */
+    GAME_TEXT_END_TURN_PROMPT           = 0x1A3,  /* "end this turn?" prompt */
+    GAME_TEXT_END_TURN_REPLY            = 0x1A4,  /* "all right, this turn ends": reply to ending the turn */
+    GAME_TEXT_CHEST_OPEN_PROMPT         = 0x1A5,  /* "found a chest, open it?" prompt */
+    GAME_TEXT_CHEST_ITEM_FOUND          = 0x1A6,  /* "opened the chest and found <embedded page>" */
+    GAME_TEXT_BAG_FULL_SWAP_PROMPT      = 0x1A7,  /* "items are full, swap?" prompt */
+    GAME_TEXT_ITEM_PUT_BACK             = 0x1A8,  /* "then put <embedded page> back" */
+    GAME_TEXT_ITEM_SWAPPED              = 0x1A9,  /* "picked up <page A> and put <page B> back" */
+    GAME_TEXT_CHEST_GOLD_FOUND          = 0x1AA,  /* "opened the chest and found <number> gold" */
+    GAME_TEXT_CHEST_EMPTY               = 0x1AB,  /* "opened the chest, but it is empty" */
+    GAME_TEXT_TREASURE_DIG_PROMPT       = 0x1AC,  /* "found a treasure, dig it up?" prompt */
+    GAME_TEXT_TREASURE_ITEM_FOUND       = 0x1AD,  /* "dug up the treasure and got <embedded page>" */
+    GAME_TEXT_TREASURE_GOLD_FOUND       = 0x1AE,  /* "dug up the treasure and found <number> gold" */
+    GAME_TEXT_TREASURE_EMPTY            = 0x1AF,  /* "dug up the treasure, but it is empty" */
+    GAME_TEXT_DROP_ITEM_GOT             = 0x1B0,  /* "got <embedded page> from the enemy" */
+    GAME_TEXT_BAG_FULL_DISCARD_PROMPT   = 0x1B1,  /* "items are full, discard?" prompt */
+    GAME_TEXT_ITEM_DISCARDED            = 0x1B2,  /* "then give up <embedded page>" */
+    GAME_TEXT_DROP_GOLD_GOT             = 0x1B3,  /* "got <number> gold from the enemy" */
+    GAME_TEXT_BATTLE_SAVE_CORRUPTED     = 0x1B4,  /* "the battle save is corrupted, loading abandoned" */
+    GAME_TEXT_SHOP_WELCOME              = 0x1B8,  /* "welcome, what do you need?" shop greeting */
+    GAME_TEXT_RECORD_LOADED             = 0x1DE,  /* "the record has been loaded" */
+    GAME_TEXT_LOAD_NOT_IN_SHOP          = 0x1DF,  /* "this chapter cannot be loaded from the shop" */
+    GAME_TEXT_BAG_FULL                  = 0x1E0,  /* "items are full" */
+    GAME_TEXT_POISON_DAMAGE             = 0x1E7,  /* "poison takes effect, HP down by <number>" */
+    GAME_TEXT_EXP_GAINED                = 0x1E8,  /* "gained <number> experience" */
+    GAME_TEXT_LEVEL_UP                  = 0x1E9,  /* "level up" */
+    GAME_TEXT_SHOP_BUY_GREETING         = 0x1F5,  /* "uh, buying something?" shop greeting */
+    GAME_TEXT_SHOP_ANYTHING_ELSE        = 0x1F7,  /* "anything else?" shop prompt */
+    GAME_TEXT_NOT_ENOUGH_GOLD           = 0x1F8,  /* "not enough money" */
+    GAME_TEXT_GIVE_TO_WHOM              = 0x1FE,  /* "give it to whom?" prompt */
+    GAME_TEXT_GIVER_HAS_NOTHING         = 0x1FF,  /* "<embedded page> has nothing left" */
+    GAME_TEXT_GIVE_WHOSE_ITEM           = 0x200,  /* "whose item?" prompt */
+    GAME_TEXT_ENTER_BATTLEFIELD_PROMPT  = 0x201,  /* "enter the battlefield?" prompt */
+    GAME_TEXT_NO_SAVE_RECORD            = 0x202,  /* "<no saved record>": label of an empty save slot */
+    GAME_TEXT_SAVE_SLOT_NUMBER          = 0x225,  /* "<number>)": save slot number label */
+    GAME_TEXT_ASK_BUSINESS              = 0x249,  /* "what can I do for you?" greeting */
+    GAME_TEXT_ASK_MORE_BUSINESS         = 0x24A,  /* "anything else?" greeting after a menu action */
+    GAME_TEXT_SPELL_LEARNED             = 0x24B,  /* "learned <embedded page>" */
+    GAME_TEXT_NO_ONE_TO_REVIVE          = 0x24C,  /* "no one in the party needs reviving" */
+    GAME_TEXT_REVIVE_WHOM               = 0x24D,  /* "who is to be revived?" prompt */
+    GAME_TEXT_REVIVE_COST_CONFIRM       = 0x24E,  /* "reviving <embedded page> costs <number> gold, all right?" */
+    GAME_TEXT_NO_ONE_TO_PROMOTE         = 0x24F,  /* "no one in the party can be promoted" */
+    GAME_TEXT_PROMOTE_WHOM              = 0x250,  /* "who is to be promoted?" prompt */
+    GAME_TEXT_PROMOTE_INTO              = 0x251,  /* "promotes into" label drawn between the current and the promoted job name */
+    GAME_TEXT_PROMOTE_CONFIRM           = 0x252,  /* "promote <embedded page>?" prompt */
+    GAME_TEXT_JOB_CHANGED               = 0x253,  /* "the job changed to <embedded page>" */
+    GAME_TEXT_MOVE_INCREASED            = 0x254,  /* "movement increased by <number>" */
+    GAME_TEXT_VICTORY_CONDITION_BASE    = 0x255,  /* victory condition page = chapter_id * 2 + base; the defeat condition is the next page */
+    GAME_TEXT_CHAR_MUST_DEPLOY          = 0x291,  /* "<embedded page> must deploy in this chapter" */
+    GAME_TEXT_ENTER_BATTLEFIELD_CONFIRM = 0x292,  /* "really enter the battlefield?" prompt */
+    GAME_TEXT_RECORD_SAVED              = 0x294   /* "the record has been saved" */
 };
 
 /* Page numbers of FDTXT.DAT entry 31, the ending text that
  * fd2_play_final_chapter_30_ending loads into data_fd2_current_chapter_text_ptr. */
 enum ending_text_page {
-    ENDING_TEXT_CHAR_EPILOGUE_BASE = 0x0C  /* a character's epilogue page = char_id + base */
+    ENDING_TEXT_NAME_LABEL         = 0x0A,  /* "name:" label of a character card */
+    ENDING_TEXT_JOB_LABEL          = 0x0B,  /* "job:" label of a character card */
+    ENDING_TEXT_CHAR_EPILOGUE_BASE = 0x0C,  /* a character's epilogue page = char_id + base */
+    ENDING_TEXT_FAREWELL_NARRATION = 0x2C,  /* opening narration: the farewell after the victory banquet */
+    ENDING_TEXT_FINAL_CODA         = 0x2D   /* replaces the epilogue in the second half of the last card */
 };
 
 /* The dialog frame is assembled in layers (fd2_play_dialog_open_animation);

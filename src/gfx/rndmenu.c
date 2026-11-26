@@ -674,13 +674,13 @@ void fd2_render_save_slot_grid(uint32 highlight_slot, uint32 surface_offset,
         row_off = surface_offset + (slot_iter * 0x13 + 0x77) * 0x140;
 
         fd2_display_dialog_scene(
-            (uint32)data_fd2_all_game_text_ptr, 0x225, row_off + 0xa,
+            (uint32)data_fd2_all_game_text_ptr, GAME_TEXT_SAVE_SLOT_NUMBER, row_off + 0xa,
             SCREEN_PITCH, border_glyph, 0x4c, 0, 0, 0);
 
         chapter_id = (uint32)slot_base[0xa00];
         if (chapter_id == 0xff) {
             tail_pos = row_off + 0x58;
-            tail_page = 0x202;
+            tail_page = GAME_TEXT_NO_SAVE_RECORD;
         } else {
             fd2_display_dialog_scene(
                 (uint32)data_fd2_all_game_text_ptr, chapter_id + 0x202,

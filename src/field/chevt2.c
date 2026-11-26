@@ -551,7 +551,7 @@ void fd2_chapter_event_handler_3a__ch26_pickup(uint32 stepping_char_id)
 
     usable_slots = fd2_count_usable_inventory_slots(stepping_char_id);
     if (usable_slots == 8) {
-        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x1E0,
+        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_BAG_FULL,
                                  PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
                                  SCREEN_PITCH, 0xCD, 0x4C, 0x4A, DIALOG_LINE_HEIGHT, 1);
         fd2_paint_portrait_to_dialog_area(0);
@@ -564,7 +564,7 @@ void fd2_chapter_event_handler_3a__ch26_pickup(uint32 stepping_char_id)
         tile_attr = tile_read_buf[2];
         data_fd2_dialog_last_action_text_id_param =
             (uint32)item_id_table[tile_attr] + 0xB5;
-        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x1A6,
+        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_CHEST_ITEM_FOUND,
                                  PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
                                  SCREEN_PITCH, 0xCD, 0x4C, 0x4A, DIALOG_LINE_HEIGHT, 1);
         fd2_paint_portrait_to_dialog_area(0);

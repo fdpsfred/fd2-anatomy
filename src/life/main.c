@@ -342,7 +342,7 @@ void fd2_load_save_and_init_engine(void)
     if (fd2_save_compute_checksum((uint32)pBuf, SAVE_FILE_SIZE)
             != *(uint32 *)(pBuf + SAVE_FILE_CHECKSUM_OFFSET)) {
         fd2_dialog_open_speaker_portrait(0x4B);
-        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x1B4,
+        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_BATTLE_SAVE_CORRUPTED,
                                  PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
                                  SCREEN_PITCH, 0xCD, 0x4C, 0x4A, DIALOG_LINE_HEIGHT, 1);
         fd2_paint_portrait_to_dialog_area(0);

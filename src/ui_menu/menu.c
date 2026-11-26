@@ -84,7 +84,7 @@ int fd2_field_command_menu_loop(void)
     if (data_fd2_ui_menu_cursor_idx == 1) {
         fd2_dialog_open_speaker_portrait(
             data_fd2_battle_runtime_char_array_ptr->form_id);
-        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x1a1,
+        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_MARCH_PROMPT,
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
             SCREEN_PITCH, 0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
         fd2_paint_portrait_to_dialog_area(0);
@@ -92,7 +92,7 @@ int fd2_field_command_menu_loop(void)
         fd2_animate_dialog_page_advance_collapse();
 
         if ((dialog_result == 1) && (data_fd2_ui_menu_cursor_idx == 0)) {
-            fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x1a2,
+            fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_MARCH_REPLY,
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146),
                 SCREEN_PITCH, 0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
             fd2_delay_ms(200);
@@ -137,7 +137,7 @@ int fd2_field_command_menu_loop(void)
             return 0;
         }
         fd2_dialog_open_speaker_portrait(0x4b);
-        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x1a3,
+        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_END_TURN_PROMPT,
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
             SCREEN_PITCH, 0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
         fd2_paint_portrait_to_dialog_area(0);
@@ -145,7 +145,7 @@ int fd2_field_command_menu_loop(void)
         fd2_animate_dialog_page_advance_collapse();
 
         if ((dialog_result == 1) && (data_fd2_ui_menu_cursor_idx == 0)) {
-            fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x1a4,
+            fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_END_TURN_REPLY,
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146),
                 SCREEN_PITCH, 0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
             fd2_delay_ms(200);
@@ -157,7 +157,7 @@ int fd2_field_command_menu_loop(void)
         }
     }
 
-    fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x19c,
+    fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_CANCELLED,
         PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146), SCREEN_PITCH,
         0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
     fd2_delay_ms(200);
