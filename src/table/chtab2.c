@@ -351,10 +351,10 @@ const uint8 data_fd2_chapter_intro_portrait_pose_x_column_table[18] = {
  *       the 0x1C8 buffer row pitch (IMUL EAX,EAX,0x1C8) and added into the
  *       row-major working buffer when blitting the static portrait icon.
  *   fd2_chapter_transition_with_intro    @ 0x2D1EB -- (v - 0x64) is the
- *       per-frame delta (first arg to fd2_blit_scaled_chapter_pose) for the
+ *       per-frame delta (second arg, src_cy, of fd2_blit_scaled_chapter_pose) for the
  *       10-frame zoom-in pose animation.
  *   fd2_run_chapter_intro_menu_main      @ 0x2E60B -- (v - 0x64) per-frame delta
- *       (first arg to fd2_blit_scaled_chapter_pose), 11-frame zoom-out anim.
+ *       (second arg, src_cy, of fd2_blit_scaled_chapter_pose), 11-frame zoom-out anim.
  *   fd2_run_chapter_intro_menu_typeB     @ 0x2FF09 -- same (v - 0x64) per-frame
  *       delta, 11-frame zoom-out anim (non-shop between-chapters menu).
  *   fd2_run_chapter_intro_menu_typeC     @ 0x3097F -- same (v - 0x64) per-frame

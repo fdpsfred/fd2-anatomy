@@ -12,11 +12,16 @@
 const uint8 data_fd2_chapter_intro_menu_speaker_portrait_id_table[6] =
     { 0x81, 0x80, 0x00, 0x82, 0x83, 0x84 };
 
-/* Per-chapter category flag. Indexed by chapter id (0..29). 0 = story chapter
- * (intro panel + save/load menu), nonzero = battle chapter. Read by
- * fd2_chapter_transition_menu, fd2_save_current_state_to_slot,
- * fd2_load_state_from_selected_slot (CMP byte ptr [id + table], 0). Read-only.
- * @ 0x526B9 */
+/* Per-chapter flag, indexed by chapter id (0..29; id 0 is CH01). Nonzero = the
+ * chapter has no chapter-intro (town) menu: chapter ids 22..24 and 27..29
+ * (CH23..CH25, CH28..CH30). All three readers only test it against 0:
+ *   fd2_chapter_transition_menu (0x2CBF7): 0 -> fetch the chapter-intro
+ *       metadata entry and run the intro menu; nonzero -> skip both.
+ *   fd2_save_current_state_to_slot (0x3017C): nonzero -> no "saved" dialog.
+ *   fd2_load_state_from_selected_slot (0x302BF): indexed by the chapter id
+ *       stored in the slot; nonzero -> the slot is not loaded and text page
+ *       0x1DF is shown instead.
+ * Read-only. @ 0x526B9 */
 const uint8 data_fd2_chapter_per_chapter_category_table[30] = {
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     1, 1, 1, 0, 0, 1, 1, 1

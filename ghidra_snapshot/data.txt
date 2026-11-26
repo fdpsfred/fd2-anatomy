@@ -526,7 +526,7 @@
 0005254f | 0x4 | /dword | data_fd2_battle_summon_spell_palette_r_table | USER_DEFINED
 00052553 | 0x4 | /dword | data_fd2_battle_summon_spell_palette_g_table | USER_DEFINED
 00052557 | 0x4 | /dword | data_fd2_battle_summon_spell_palette_b_table | USER_DEFINED
-0005255b | 0x4 | /undefined4 | data_fd2_battle_summon_spell_sfx_bank_index_table | USER_DEFINED
+0005255b | 0x4 | /uint | data_fd2_battle_summon_spell_sfx_bank_index_table | USER_DEFINED
 0005255f | 0x18 | /int[6] | data_fd2_battle_combat_hit_shake_x_offset_table | USER_DEFINED
 00052577 | 0x18 | /int[6] | data_fd2_battle_combat_hit_shake_y_offset_table | USER_DEFINED
 0005258f | 0x10 | /int[4] | data_fd2_battle_spell_hit_shake_x_offset_table | USER_DEFINED
@@ -548,8 +548,8 @@
 000526a7 | 0x12 | /byte[18] | data_fd2_ui_per_basic_portrait_class_change_key_item_id_table | USER_DEFINED
 000526b9 | 0x1e | /byte[30] | data_fd2_chapter_per_chapter_category_table | USER_DEFINED
 000526d7 | 0x3 | /byte[3] | data_fd2_chapter_intro_panel_resource_idx_per_metadata_category_table | USER_DEFINED
-000526da | 0x10 | /dword[4] | data_fd2_ui_chapter_intro_dialog_corner_offset_table_a | USER_DEFINED
-000526ea | 0x10 | /dword[4] | data_fd2_ui_chapter_intro_dialog_corner_offset_table_b | USER_DEFINED
+000526da | 0x10 | /int[4] | data_fd2_ui_chapter_intro_dialog_corner_offset_table_a | USER_DEFINED
+000526ea | 0x10 | /int[4] | data_fd2_ui_chapter_intro_dialog_corner_offset_table_b | USER_DEFINED
 000526fa | 0xc | /short[6] | data_fd2_dialog_shop_buy_for_dialog_text_id_table | USER_DEFINED
 00052706 | 0xc | /short[6] | data_fd2_dialog_shop_no_money_dialog_text_id_table | USER_DEFINED
 00052712 | 0xc | /short[6] | data_fd2_dialog_shop_no_equip_dialog_text_id_table | USER_DEFINED
@@ -565,9 +565,9 @@
 00052754 | 0x4 | /dword | data_ail_last_error_code | USER_DEFINED
 00052758 | 0x4 | /pointer | data_ail_alloc_fnptr | USER_DEFINED
 0005275c | 0x4 | /pointer | data_ail_free_fnptr | USER_DEFINED
-00052760 | 0x2 | /ushort | data_fd2_animation_ani_decoder_target_width | USER_DEFINED
-00052762 | 0x4 | /uint | data_fd2_animation_ani_decoder_dst_buf | USER_DEFINED
-00052766 | 0x4 | /uint | data_fd2_animation_ani_decoder_src_buf | USER_DEFINED
+00052760 | 0x2 | /ushort | data_fd2_animation_ani_decoder_target_size | USER_DEFINED
+00052762 | 0x4 | /uchar * | data_fd2_animation_ani_decoder_dst_buf | USER_DEFINED
+00052766 | 0x4 | /uchar * | data_fd2_animation_ani_decoder_palette_buf | USER_DEFINED
 0005276a | 0x28 | /pointer[10] | data_fd2_animation_ani_decoder_frame_dispatch_table | USER_DEFINED
 00052794 | 0x2 | /ushort | data_crt_stk_check_saved_ss | USER_DEFINED
 00052796 | 0x12 | /string | data_crt_string_err_stack_overflow_52796 | USER_DEFINED

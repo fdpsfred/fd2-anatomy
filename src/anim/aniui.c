@@ -45,7 +45,7 @@ void fd2_tick_walk_step_footstep_sfx(uint32 walking_char_idx)
     uint8 *pChar;
 
     memcpy(job_tbl,
-           data_fd2_audio_footstep_sfx_per_job_cadence_class_table, 29);
+           data_fd2_audio_footstep_sfx_per_job_cadence_class_table, sizeof(data_fd2_audio_footstep_sfx_per_job_cadence_class_table));
 
     if (fd2_check_char_status_immunity(walking_char_idx) != 0) {
         divisor = 6;

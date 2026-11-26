@@ -46,21 +46,24 @@ extern const uint32 data_fd2_battle_view_window_height_tiles;                 /*
 
 extern const uint8 data_fd2_chapter_intro_menu_speaker_portrait_id_table[6];  /* 0x52659 */
 
-/* Per-chapter shop "inventory full" FDTXT dialog-id table (int16, indexed
- * by chapter cursor state in the buy/sell menus). The church-revive menu
- * aliases the same bytes as a per-job revive-price multiplier table,
- * accessed as [bJob_id + 5]. (vendor data overlap) */
+/* Shop "inventory full" FDTXT page table (int16, indexed by
+ * data_fd2_chapter_intro_menu_cursor_state in the buy and give menus). The
+ * revive menu does not read it: its [job_id*2 + 0x52669] is the cost table
+ * at 0x5266B with the -1 of (job_id - 1) folded into the base. */
 extern const int16 data_fd2_dialog_shop_inventory_full_dialog_text_id_table[6]; /* 0x5265F */
 
-/* Per-basic-class required key-item id for class change, indexed directly by
- * runtime_char.form_id (basic classes 0..0x11). 18 bytes. (= 0x5266B+0x3C) */
+/* Key-item id for the item-based promotion of each basic form, indexed
+ * directly by runtime_char.form_id (0..0x11). 18 entries =
+ * PROMOTABLE_FORM_COUNT. */
 extern const uint8 data_fd2_ui_per_basic_portrait_class_change_key_item_id_table[18]; /* 0x526A7 */
 
-/* chapter-intro pose target position tables, indexed by
- * (transition_state + metadata_category*6). The "y_row" table feeds the
- * blit's X arg (-0x96, *0x80, +0x5000); the "x_column" table feeds the Y
- * arg (-0x64, *0x80, +0x3200) -- the column/row naming is the world-grid
- * axis the byte selects, not the screen axis it scales into. */
+/* chapter-intro pose position tables, indexed by
+ * (data_fd2_chapter_intro_menu_cursor_state + metadata_category*6). The
+ * "x_column" value feeds the first argument of fd2_blit_scaled_chapter_pose
+ * (-0x96, *0x80, +0x5000) and is added directly to the destination in
+ * fd2_render_chapter_intro_overlay; the "y_row" value feeds the second
+ * argument (-0x64, *0x80, +0x3200) and is multiplied by the row pitch
+ * there. */
 extern const uint8 data_fd2_chapter_intro_portrait_pose_x_column_table[18];     /* 0x52635 */
 extern const uint8 data_fd2_chapter_intro_portrait_pose_y_row_table[18];  /* 0x52647 */
 

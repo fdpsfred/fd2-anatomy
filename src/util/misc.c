@@ -39,8 +39,8 @@ void fd2_debug_print_ans_and_length(int value)
 uint32 fd2_ail_set_alloc_fnptr(uint32 new_fnptr)
 {
     uint32 old;
-    old = data_ail_alloc_fnptr;
-    data_ail_alloc_fnptr = new_fnptr;
+    old = (uint32)data_ail_alloc_fnptr;
+    data_ail_alloc_fnptr = (void *(*)(uint32))new_fnptr;
     return old;
 }
 
@@ -60,8 +60,8 @@ uint32 fd2_ail_set_alloc_fnptr(uint32 new_fnptr)
 uint32 fd2_ail_set_free_fnptr(uint32 new_free_fnptr)
 {
     uint32 old;
-    old = data_ail_free_fnptr;
-    data_ail_free_fnptr = new_free_fnptr;
+    old = (uint32)data_ail_free_fnptr;
+    data_ail_free_fnptr = (void (*)(void *))new_free_fnptr;
     return old;
 }
 

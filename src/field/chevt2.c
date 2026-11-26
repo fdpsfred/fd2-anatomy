@@ -175,7 +175,7 @@ void fd2_chapter_event_handler_32__ch22_sara_recruit(uint32 event_arg)
  * is a binary size optimisation; the functionally-exact source is a single
  * self-contained dialog call.
  * ---------------------------------------------------------------- */
-static const unsigned char data_fd2_chapter_event_handler_33_drop_entry_inline[3] =
+const uint8 data_fd2_chapter_event_handler_33_drop_entry_inline[3] =
     { 0x00, 0x65, 0x00 };
 
 void fd2_chapter_event_handler_33__ch22_teleport_staff_drop(uint32 stepping_char_id)
@@ -399,7 +399,7 @@ void fd2_chapter_event_handler_36__ch24_cinematic(uint32 event_arg)
  * cleanup and register restore, so the functionally-exact source is a plain
  * return.
  * ---------------------------------------------------------------- */
-static const unsigned char data_fd2_chapter_event_handler_37_drop_entry_inline[3] =
+const uint8 data_fd2_chapter_event_handler_37_drop_entry_inline[3] =
     { 0x00, 0x0B, 0x00 };
 
 void fd2_chapter_event_handler_37__ch25_first_time(uint32 event_arg)
@@ -526,7 +526,7 @@ void fd2_chapter_event_handler_39__ch26_cinematic(uint32 event_arg)
  * 5 entries, so only terrain classes 0..4 select a defined item; the binary
  * reads the raw frame slot for any larger index (see emit_issues 000354fe).
  * ---------------------------------------------------------------- */
-static const unsigned char data_fd2_chapter_event_handler_3a_pickup_item_id_table_inline[5] =
+const uint8 data_fd2_chapter_event_handler_3a_pickup_item_id_table_inline[5] =
     { 0x1D, 0x2B, 0x33, 0x3D, 0x47 };
 
 void fd2_chapter_event_handler_3a__ch26_pickup(uint32 stepping_char_id)

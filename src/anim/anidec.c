@@ -13,30 +13,23 @@
 
 static uint8 *g_ani_cursor;
 
-/* ANI frame decoder target-buffer state @ 0x52760.
- * Row stride in bytes. Written each frame by fd2_ani_decoder_set_target_buffer
- * before the decoder runs; read by the row chunk handlers. Zero-initialized in
- * the binary (filled at runtime). */
-uint16 data_fd2_animation_ani_decoder_target_width;
+/* ANI frame decoder output state @ 0x52760..0x52769, set once per playback by
+ * fd2_ani_decoder_set_target_buffer before the frame loop of
+ * fd2_play_ani_file_animation_sequence. */
 
-/* ANI frame decoder destination buffer base @ 0x52762.
- * Linear address of the destination row start. Written each frame by
- * fd2_ani_decoder_set_target_buffer; read as the row base by the row/sparse
- * chunk handlers: the row handlers write target_width bytes from offset 0
- * (memset/memcpy/RLE), while the sparse handlers index into it as base[offset].
- * Palette chunk handlers use data_fd2_animation_ani_decoder_src_buf instead.
- * Zero-initialized in the binary (filled at runtime by the setter before the
- * decoder runs). */
-uint32 data_fd2_animation_ani_decoder_dst_buf;
+/* Byte count of the whole pixel output area @ 0x52760. The whole-target
+ * chunk handlers fill, copy or RLE-decode exactly this many bytes from
+ * data_fd2_animation_ani_decoder_dst_buf. The only caller passes 0xFA00, one
+ * 320x200 screen. */
+uint16 data_fd2_animation_ani_decoder_target_size;
 
-/* ANI frame decoder source/palette-area base address @ 0x52766.
- * Linear address used as the palette write base by the palette chunk
- * handlers (fill/literal/RLE/run-pairs). Written each frame by
- * fd2_ani_decoder_set_target_buffer (32-bit store of src_buf); read by the
- * palette chunk handlers which cast it to a byte/dword pointer base.
- * Zero-initialized in the binary (filled at runtime by the setter before
- * the decoder runs). */
-uint32 data_fd2_animation_ani_decoder_src_buf;
+/* Base of the pixel output area @ 0x52762. The whole-target handlers write
+ * from offset 0; the sparse handlers write at base + offset. */
+uint8 *data_fd2_animation_ani_decoder_dst_buf;
+
+/* Base of the 0x300-byte palette output area @ 0x52766. Only written through:
+ * the four palette chunk handlers store 256 RGB triples here. */
+uint8 *data_fd2_animation_ani_decoder_palette_buf;
 
 /* ----------------------------------------------------------------
  * fd2_ani_decoder_set_target_buffer @ 0x36C7D
@@ -52,9 +45,9 @@ uint32 data_fd2_animation_ani_decoder_src_buf;
 void fd2_ani_decoder_set_target_buffer(uint16 width, uint32 dst_buf,
                                         uint32 src_buf)
 {
-    data_fd2_animation_ani_decoder_target_width = width;
-    data_fd2_animation_ani_decoder_dst_buf = dst_buf;
-    data_fd2_animation_ani_decoder_src_buf = src_buf;
+    data_fd2_animation_ani_decoder_target_size = width;
+    data_fd2_animation_ani_decoder_dst_buf = (uint8 *)dst_buf;
+    data_fd2_animation_ani_decoder_palette_buf = (uint8 *)src_buf;
 }
 
 /* ----------------------------------------------------------------
@@ -97,7 +90,7 @@ void fd2_ani_decoder_chunk_palette_fill_byte(void)
     uint8 val;
 
     val = *g_ani_cursor++;
-    memset((void *)data_fd2_animation_ani_decoder_src_buf, val, 768);
+    memset((void *)data_fd2_animation_ani_decoder_palette_buf, val, 768);
 }
 
 /* ----------------------------------------------------------------
@@ -107,7 +100,7 @@ void fd2_ani_decoder_chunk_palette_fill_byte(void)
  * ---------------------------------------------------------------- */
 void fd2_ani_decoder_chunk_palette_load_literal(void)
 {
-    memcpy((void *)data_fd2_animation_ani_decoder_src_buf,
+    memcpy((void *)data_fd2_animation_ani_decoder_palette_buf,
            g_ani_cursor, 768);
     g_ani_cursor += 768;
 }
@@ -125,7 +118,7 @@ void fd2_ani_decoder_chunk_palette_load_rle(void)
     int run_len;
     uint8 fill;
 
-    dst = (uint8 *)data_fd2_animation_ani_decoder_src_buf;
+    dst = (uint8 *)data_fd2_animation_ani_decoder_palette_buf;
     pos = 0;
     while (pos < 0x300) {
         b = *g_ani_cursor++;
@@ -158,7 +151,7 @@ void fd2_ani_decoder_chunk_palette_load_run_pairs(void)
     uint8 *dst;
 
     count = *g_ani_cursor++;
-    base = (uint8 *)data_fd2_animation_ani_decoder_src_buf;
+    base = (uint8 *)data_fd2_animation_ani_decoder_palette_buf;
     while (count != 0) {
         start = *g_ani_cursor++;
         n_colors = *g_ani_cursor++;
@@ -166,7 +159,7 @@ void fd2_ani_decoder_chunk_palette_load_run_pairs(void)
         dst = base + (uint32)start * 3;
         memcpy(dst, g_ani_cursor, byte_count);
         g_ani_cursor += byte_count;
-        base = (uint8 *)data_fd2_animation_ani_decoder_src_buf;
+        base = (uint8 *)data_fd2_animation_ani_decoder_palette_buf;
         count--;
     }
 }
@@ -182,7 +175,7 @@ void fd2_ani_decoder_chunk_row_fill_byte(void)
     uint16 width;
 
     val = *g_ani_cursor++;
-    width = data_fd2_animation_ani_decoder_target_width;
+    width = data_fd2_animation_ani_decoder_target_size;
     memset((void *)data_fd2_animation_ani_decoder_dst_buf, val, width);
 }
 
@@ -195,7 +188,7 @@ void fd2_ani_decoder_chunk_row_copy_literal(void)
 {
     uint16 width;
 
-    width = data_fd2_animation_ani_decoder_target_width;
+    width = data_fd2_animation_ani_decoder_target_size;
     memcpy((void *)data_fd2_animation_ani_decoder_dst_buf,
            g_ani_cursor, width);
     g_ani_cursor += width;
@@ -217,7 +210,7 @@ void fd2_ani_decoder_chunk_row_decode_rle(void)
     uint8 fill;
 
     dst = (uint8 *)data_fd2_animation_ani_decoder_dst_buf;
-    width = data_fd2_animation_ani_decoder_target_width;
+    width = data_fd2_animation_ani_decoder_target_size;
     pos = 0;
     while (pos < (int)width) {
         b = *g_ani_cursor++;

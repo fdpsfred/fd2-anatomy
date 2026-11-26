@@ -124,9 +124,10 @@ extern int16 *data_fd2_current_chapter_text_ptr;                                
 
 extern uint8  data_fd2_chapter_init_phase_flag;                         /* 0x53AFA */
 
-/* per-chapter transition tables. category: 0 = story (intro panel + radio menu), nonzero = battle (save
- * prompt + recruitment). intro panel resource idx is selected by the
- * chapter-intro category byte (metadata[0]). */
+/* per-chapter transition tables. The category table is indexed by chapter id
+ * (0..29): nonzero = the chapter has no chapter-intro (town) menu (chapter
+ * ids 22..24 and 27..29, i.e. CH23..CH25 and CH28..CH30). The intro panel
+ * resource idx is selected by the chapter-intro category byte (metadata[0]). */
 extern const uint8 data_fd2_chapter_per_chapter_category_table[30];                  /* 0x526B9 */
 extern const uint8  data_fd2_chapter_intro_panel_resource_idx_per_metadata_category_table[3]; /* 0x526D7 */
 
@@ -141,6 +142,12 @@ extern const uint8 data_fd2_chapter_event_handler_27_drop_entry_inline[3]; /* 0x
  * (type byte + LE uint16 value); read only by
  * fd2_chapter_event_handler_29__ch17_eye_gem_drop. */
 extern const uint8 data_fd2_chapter_event_handler_29_drop_entry_inline[3]; /* 0x52745 */
+/* inline 3-byte battle-drop entry blobs for chapter-event handlers 0x33 and
+ * 0x37, and the 5 item ids handler 0x3a picks from by terrain class; each is
+ * read only by its own handler. */
+extern const uint8 data_fd2_chapter_event_handler_33_drop_entry_inline[3]; /* 0x52748 */
+extern const uint8 data_fd2_chapter_event_handler_37_drop_entry_inline[3]; /* 0x5274B */
+extern const uint8 data_fd2_chapter_event_handler_3a_pickup_item_id_table_inline[5]; /* 0x5274E */
 
 extern uint32 data_fd2_field_map_tile_event_consumed_flags_ptr;         /* 0x53AD5 */
 

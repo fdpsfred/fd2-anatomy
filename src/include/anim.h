@@ -252,9 +252,9 @@ extern const double data_fd2_animation_summon_radial_y_offset_30;               
  * The 5th argument is an enum spell_cast_phase value. */
 extern int (*data_fd2_battle_spell_cast_cinematic_phase_handler_table[10])(
     uint32, uint32, uint32, uint32, uint32); /* 0x523B9 */
-extern uint16 data_fd2_animation_ani_decoder_target_width;              /* 0x52760 */
-extern uint32 data_fd2_animation_ani_decoder_dst_buf;                   /* 0x52762 */
-extern uint32 data_fd2_animation_ani_decoder_src_buf;                   /* 0x52766 */
+extern uint16 data_fd2_animation_ani_decoder_target_size;               /* 0x52760  byte count of the whole pixel output area */
+extern uint8 *data_fd2_animation_ani_decoder_dst_buf;                   /* 0x52762  base of the pixel output area */
+extern uint8 *data_fd2_animation_ani_decoder_palette_buf;               /* 0x52766  base of the 0x300-byte palette output area */
 extern void (*data_fd2_animation_ani_decoder_frame_dispatch_table[10])(void);  /* 0x5276A */
 
 /* ---- src/anim/anicine.c ---- */

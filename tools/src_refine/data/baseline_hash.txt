@@ -1,5 +1,17 @@
-58959f7c060fd362269357275941fee8a897d3a3a01336295b07e8b35de9185f
+acfb55b16d5c42515b43c280216cee1ced10abd938d437a8c435ec6075f954c8
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
+# ADVANCED 2026-11-26: data unit object2_00052539. ANI decoder globals renamed
+#   data_fd2_animation_ani_decoder_target_width -> _target_size and _src_buf -> _palette_buf;
+#   _dst_buf and _palette_buf change type uint32 -> uint8 *; data_ail_alloc_fnptr and
+#   data_ail_free_fnptr change type uint32 -> void *(*)(uint32) / void (*)(void *) (accessor
+#   bodies cast); the three chapter-event inline tables of chevt2.c lose static and get field.h
+#   declarations; three memcpy lengths become sizeof; comments corrected. The renames moved 22
+#   COMDEF/BSS globals within their own modules (gfx/blitspr.c, life/main.c, rsrc/rsrc.c,
+#   util/pathfnd.c). All 109 listed address uses read pointer-valued globals by value and
+#   offset the pointed-to buffer (no address-of the moved globals), so every access stays
+#   within each global's own extent; tools/oob_index_audit finds 0 unknown-size subscripts.
+#   eqcheck PASS[RELOC]; FD2.EXE stays 336669 bytes; build_test 29/29.
+# Prior baseline: 58959f7c060fd362269357275941fee8a897d3a3a01336295b07e8b35de9185f
 # ADVANCED 2026-11-26: data unit object2_00053a5d. The four pointer globals 0x53A5D-0x53A69
 #   change type: data_fd2_battle_scene_tile_gfx_ptr -> void *, data_fd2_portrait_sprite_cache
 #   -> uint8 *, data_fd2_vga_palette_data_ptr -> vga_dac_color *,

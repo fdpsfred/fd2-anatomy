@@ -133,7 +133,7 @@ const int16 data_fd2_ui_per_job_revive_or_promote_cost_table[30] = {
  *   (18 bytes, = 0x5266B + 0x3C, immediately after the cost table above)
  *
  * Per-basic-class required class-change key-item id, indexed directly by
- * runtime_char.bPortrait_id. Portrait ids 0..0x11 are the 18 early-game
+ * runtime_char.form_id. Form ids 0..0x11 (PROMOTABLE_FORM_COUNT) are the 18 early-game
  * recruitable characters in their basic (un-promoted) form, so each table
  * entry names the key item that unlocks that character's *alternate* (special)
  * promotion path. Both readers load a single byte and zero-extend it (MOVZX
@@ -153,8 +153,8 @@ const int16 data_fd2_ui_per_job_revive_or_promote_cost_table[30] = {
  * 0xCD (the three knight chars), [8]希莉亞/[13]貝克威 0x5C, [9]悠妮/[10]瑪琳/
  * [11]索菲亞/[14]珊 0x58, [12]凱麗/[15]賽可邦勒 0x5B. 0xFF (idx 2,16,17) marks
  * characters with no table-driven alt item. Index 7 (蘭斯洛特) is the one entry
- * never read: the candidate loop skips portrait_id == 7. (悠妮/idx 9 has an
- * extra hard-coded path: carrying Sword 0x5A also unlocks class 0x34.)
+ * never read: the candidate loop skips form_id == 7. (悠妮/idx 9 has an
+ * extra hard-coded path: carrying item 0x5A 精靈契印 gives the target form 0x34.)
  */
 const uint8 data_fd2_ui_per_basic_portrait_class_change_key_item_id_table[18] = {
     0x59, 0x5D, 0xFF, 0x5D, 0xCD, 0xCD, 0xCD, 0xCD, 0x5C,
@@ -167,14 +167,14 @@ const uint8 data_fd2_ui_per_basic_portrait_class_change_key_item_id_table[18] = 
  * Speech-bubble "wing" corner offsets for the chapter-intro dialog panel
  * open/close animation: 4 x int32 (signed) { -39, -13, 13, 39 }. The sole
  * reader fd2_animate_chapter_intro_dialog_wings (@ 0x2D669) copies all
- * four 32-bit words into a local corner_offs[16] buffer with a count-4 REP
+ * four 32-bit words into a local int32[4] array with a count-4 REP
  * MOVSD (MOV ECX,4; MOV ESI,0x526DA; REP MOVSD -> 32-bit elements), then per
  * animation frame computes each wing's blit destination as
  *     base + corner_offs[i] / divisor + 0xD430
  * where the element is loaded as a signed dword and divided via IDIV (SAR
  * EDX,0x1F sign-extend then IDIV). The symmetric -39/-13/13/39 pairs place
- * the four wings around the panel center; divisor ramps 1..4 (open) or 4..1
- * (close) to slide the wings in/out. Stride 4, signed int32, never written.
+ * the four wings around the panel center; divisor ramps 4..1 (open, argument
+ * 0) or 1..4 (close) to slide the wings out/in. Stride 4, signed int32, never written.
  */
 const int32 data_fd2_ui_chapter_intro_dialog_corner_offset_table_a[4] = { -39, -13, 13, 39 };
 
@@ -184,8 +184,8 @@ const int32 data_fd2_ui_chapter_intro_dialog_corner_offset_table_a[4] = { -39, -
  * Twin of table_a above (immediately adjacent: 0x526DA + 0x10 = 0x526EA),
  * with the same four signed corner offsets { -39, -13, 13, 39 }. Used by the
  * chapter-intro dialog input-wait loop fd2_wait_input_with_chapter_dialog_blink
- * (@ 0x2D85F): it copies all four 32-bit words into a local corner_offs[16]
- * buffer with a count-4 REP MOVSD (MOV ECX,4; MOV ESI,0x526EA; REP MOVSD ->
+ * (@ 0x2D85F): it copies all four 32-bit words into a local int32[4]
+ * array with a count-4 REP MOVSD (MOV ECX,4; MOV ESI,0x526EA; REP MOVSD ->
  * 32-bit elements), then on each frame passes that buffer to
  * fd2_render_chapter_intro_dialog_panels. When mode==0 it also indexes the
  * local copy by corner i (0..3) with stride 4, loading each element as a signed

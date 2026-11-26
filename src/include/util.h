@@ -47,8 +47,8 @@ ASSERT_SIZE(pathfind_step_frame, 8);
 extern uint32 data_fd2_shared_menu_party_roster_buffer_ptr;             /* 0x53BF7 */
 extern uint32 data_fd2_shared_menu_party_member_count;                  /* 0x53BFB */
 
-extern uint32 data_ail_alloc_fnptr;                                     /* 0x52758 */
-extern uint32 data_ail_free_fnptr;                                      /* 0x5275C */
+extern void *(*data_ail_alloc_fnptr)(uint32);                           /* 0x52758  AIL allocator hook, defined in ailv3.lib */
+extern void (*data_ail_free_fnptr)(void *);                             /* 0x5275C  AIL release hook, defined in ailv3.lib */
 
 extern uint8 *data_fd2_battle_pathfind_tile_cost_table_ptr;               /* 0x60060 */
 extern uint8 *data_fd2_battle_pathfind_battle_tile_map_ptr;              /* 0x60064 */

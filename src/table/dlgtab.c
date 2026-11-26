@@ -86,10 +86,10 @@ const int16 data_fd2_dialog_shop_buy_for_dialog_text_id_table[6] = {
  * Indexed by the shop-tier radio state data_fd2_chapter_intro_menu_cursor_state
  * (0..5).
  *
- * Sole reader fd2_run_buy_item_menu @ 0x2F0CE block-copies the 12 bytes into a
- * stack-local buffer (MOVSD from 0x52706), then -- only on the affordability
+ * Sole reader fd2_run_buy_item_menu block-copies the 12 bytes into a
+ * stack-local buffer (3x MOVSD @ 0x2F0DA..0x2F0DC from 0x52706), then -- only on the affordability
  * failure branch (party_total_gold < price) -- reads it back as a signed 16-bit
- * word: MOVSX EAX, word ptr [ESP + cursor_state*2 + ...] and passes the value as
+ * word: MOVSX EAX, word ptr [ESP + cursor_state*2 + 0x60] @ 0x2F2EF and passes the value as
  * the FDTXT page id to fd2_display_dialog_scene. The *2 stride + MOVSX word
  * confirms int16 (signed) elements; index range 0..5 gives the 6-element
  * dimension. (Buy-only: the give-item flow has no price check, so this table has
@@ -129,8 +129,8 @@ const int16 data_fd2_dialog_shop_no_equip_dialog_text_id_table[6] = {
  * inventory in the chapter-intro shop menu. Indexed by the shop-tier radio state
  * data_fd2_chapter_intro_menu_cursor_state (0..5).
  *
- * Sole reader fd2_run_buy_item_menu @ 0x2F0ED block-copies the 12 bytes into a
- * stack-local buffer (3x MOVSD from 0x5271E), then -- only on the gear /
+ * Sole reader fd2_run_buy_item_menu block-copies the 12 bytes into a
+ * stack-local buffer (3x MOVSD @ 0x2F0F2..0x2F0F4 from 0x5271E), then -- only on the gear /
  * post-add-to-inventory branch -- reads it back as a signed 16-bit word:
  * MOVSX EAX, word ptr [ESP + cursor_state*2 + 0x54] @ 0x2F441, and passes the
  * value as the FDTXT page id to fd2_display_dialog_scene. The *2 stride + MOVSX

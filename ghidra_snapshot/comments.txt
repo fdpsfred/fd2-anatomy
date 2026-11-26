@@ -33485,37 +33485,6 @@ Read by chapter-intro menus + every shop sub-menu (buy/sell/give/equip) to
 redraw the greeting after each action. Read-only.
 Values: { 0x81, 0x80, 0x00, 0x82, 0x83, 0x84 }.
 
-=== 0005265d [PRE]
-data_fd2_chapter_intro_menu_typeC_portrait_id: byte @ 0x5265D
-
-Content: 0x83.
-
-Town-chapter speaker NPC portrait sprite ID. Used by all three town-chapter menus that share the same dialog speaker:
-- typeC chapter intro menu (the master town-chapter menu: Shop / Church / Promote / Battle)
-- Church revive menu
-- Class-promotion menu
-
-Loaded via `fd2_load_chapter_portrait(0x83)` at the start of every dialog scene in those menus.
-
-Caller pattern:
-  portrait_id = (uint)chapter_typeC_portrait_id;  // MOVZX from byte
-  fd2_load_chapter_portrait(portrait_id);
-
-Callers (8 sites across 3 functions):
-- 0x30797 fd2_run_chapter_intro_menu_typeC [READ — initial portrait load]
-- 0x308D2 fd2_run_chapter_intro_menu_typeC [READ — secondary load]
-- 0x30DE3 fd2_run_revive_menu_main [READ — empty roster dialog]
-- 0x30E39 fd2_run_revive_menu_main [READ — prompt dialog]
-- 0x30EA8 fd2_run_revive_menu_main [READ — price confirmation dialog]
-- 0x313AC fd2_run_class_promotion_menu_main [READ]
-- 0x31402 fd2_run_class_promotion_menu_main [READ]
-- 0x3147B fd2_run_class_promotion_menu_main [READ]
-
-Paired with data_fd2_chapter_intro_menu_typeB_portrait_id @ 0x52659 (battle-only-chapter speaker = 0x81). The two typeB/typeC IDs and any unnamed adjacent bytes form a small portrait-id pool for chapter-flavour-specific NPC dialog.
-
-System: chapter (town-chapter speaker portrait id; consumed by all town-menu dialog flows).
-emit_action: emit_c_const (single byte, byte-exact reproducible).
-
 === 0005265f [PLATE]
 data_fd2_dialog_shop_inventory_full_dialog_text_id_table: int16[6] @ 0x5265F (12 bytes)
 
@@ -33599,23 +33568,9 @@ All values are positive (max 3000), so the sign extension never alters the resul
 
 System: ui_menu (church-revive pricing).
 
-=== 000526a7 [PRE]
-byte[18] per-basic-portrait class-change key-item id table.
-
-Bytes: 59 5D FF 5D CD CD CD CD 5C 58 58 58 5B 5C 58 5B FF FF  (18 x u8, .object2 .rodata, address 0x526A7..0x526B8)
-Indexed by basic-class portrait id (0..0x11). Value = required item id that the candidate char must hold for the "alt promotion path" (bPortrait_id + 0x32 instead of default bPortrait_id + 0x20).
-
-Callers (post-batch4 rename: callers reference this table directly, not via BYTE_ARRAY_0005266b[+0x3C]):
-- fd2_build_promotion_candidates_with_targets @ 0x317a3 — access at 0x3180a: `data_fd2_ui_per_basic_portrait_class_change_key_item_id_table[portrait_id]`. Returns item_id passed to fd2_find_inventory_slot_with_item; if found, candidate gets alt-promotion target (portrait+0x32).
-- fd2_run_class_promotion_menu_main @ 0x31408 — access at 0x31525: `data_fd2_ui_per_basic_portrait_class_change_key_item_id_table[rt_chars[char_idx].bPortrait_id]`. If class_id > 0x31 (alt promotion path), consumes that item via fd2_remove_inventory_slot_at.
-
-Special-case bypass: portrait_id 0x09 (Lord candidate) checks item 0x5A (Sword) hardcoded, not this table, for class 0x34 (Lord) promotion.
-
-Sentinel: 0xCD slots (idx 4..7) and 0xFF slots (idx 2, 0x10, 0x11) mark portraits with no alt-promotion path. Pool=fd2 subsystem=ui (alt-class promotion key-item gating; 18 entries cover basic-class portraits 0..0x11). Emit: emit_c_const byte[18].
-
 === 000526a7 [PLATE]
 data_fd2_ui_per_basic_portrait_class_change_key_item_id_table @ 0x526A7 (const byte[18]).
-Per-basic-class class-change key-item id, indexed by runtime_char.bPortrait_id (0..0x11 =
+Per-basic-class class-change key-item id, indexed by runtime_char.form_id (0..0x11 =
 the 18 early-game characters in basic form). Each entry = the item that unlocks that
 character's ALT promotion path. Readers (MOVZX byte):
   - fd2_build_promotion_candidates_with_targets @0x3180A: find_inventory_slot(char,table[pid]);
@@ -33626,81 +33581,20 @@ Values (all real 轉職 items except 0xFF): 0x58 聖者之戒, 0x59 勇者徽章
 Idx 7 (蘭斯洛特) is never read (candidate loop skips portrait_id==7). Stride 1, never written.
 Emit: src/table/uitab.c.
 
-=== 000526b9 [PRE]
-data_fd2_chapter_per_chapter_category_table: byte[30] @ 0x526B9
-
-Content: {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,0,0,1,1,1} (30 entries, indexed by `current_chapter_id` 0..29).
-
-Per-chapter dispatch category byte selecting the between-chapter transition flow:
-- 0 → STORY CHAPTER: shows the intro-panel + 4-option menu (Save / Load / Status / Battle), with portrait animation, BGM 10 background, and RLE-blit intro panel.
-- 1 → BATTLE CHAPTER: skips the intro menu and goes straight to the "save?" dialog with portrait 0x4B, then enters recruitment/branch screen.
-
-Layout breakdown (chapter_id → category, 1-based chapter numbering for the player-visible map):
-- ch 1..22  (id 0..21)  → 0 (story)
-- ch 23..25 (id 22..24) → 1 (battle)
-- ch 26..27 (id 25..26) → 0 (story)
-- ch 28..30 (id 27..29) → 1 (battle)
-
-The battle-chapter cluster {ch 23..25} and {ch 28..30} are confirmed combat-heavy late-game arcs (per assets/chapters cross-reference) where the team is dropped directly into action without the typical town-style chapter intro.
-
-Callers (3):
-- 0x2CAD7 fd2_chapter_transition_menu [DATA @ 0x2CBF7 — main dispatch]
-- 0x30100 fd2_save_current_state_to_slot [DATA @ 0x3017C — save-slot writes this byte into save record]
-- 0x30248 fd2_load_state_from_selected_slot [DATA @ 0x302BF — load reads it to restore chapter category]
-
-Note: this is a 1:1 chapter mapping, not a packed table. Size = 30 matches the 30-chapter game length exactly; no padding tail.
-
-System: chapter (per-chapter dispatch category — read by the chapter transition machinery and persisted in save state).
-emit_action: emit_c_const (30-byte initialised byte array, byte-exact reproducible).
-
 === 000526b9 [PLATE]
-data_fd2_chapter_per_chapter_category_table[30] (const uint8, .object2 read-only)
-Per-chapter story/battle category flag. Indexed by chapter id 0..29.
-  0 = story chapter (intro panel + save/load menu)
-  nonzero = battle chapter
-Readers (CMP byte ptr [id + table], 0): fd2_chapter_transition_menu @ 0x2cbf7,
-fd2_save_current_state_to_slot @ 0x3017c, fd2_load_state_from_selected_slot @ 0x302bf.
-No game-side writer (truly read-only). Values: idx 22,23,24,27,28,29 = 1; rest = 0.
+data_fd2_chapter_per_chapter_category_table (const uint8[30] @ 0x526B9): per-chapter flag indexed by chapter id 0..29. Nonzero = the chapter has no chapter-intro (town) menu: ids 22..24 and 27..29 (CH23..CH25, CH28..CH30). Readers only test it against 0: fd2_chapter_transition_menu @ 0x2CBF7 (0 -> fetch the chapter-intro metadata entry and run the intro menu), fd2_save_current_state_to_slot @ 0x3017C (nonzero -> no "saved" dialog), fd2_load_state_from_selected_slot @ 0x302BF (nonzero -> the slot is not loaded, text page 0x1DF is shown). Read-only.
 
 === 000526d7 [PLATE]
 data_fd2_chapter_intro_panel_resource_idx_per_metadata_category_table: byte[3] @ 0x526D7
 Content: {0x0B, 0x3D, 0x3E}. Read-only (const; no game-side writer).
 
 Per-metadata-category FDOTHER.DAT sub-file index for the chapter intro panel sprite
-(RLE background shown during the chapter-intro menu of story chapters).
-Selected as table[metadata[0]-2], where metadata[0] is the chapter category byte from
-fd2_get_chapter_intro_metadata_entry(current_chapter_id):
-  category 2 -> FDOTHER[0x0B], 3 -> FDOTHER[0x3D], 4 -> FDOTHER[0x3E].
+(RLE background shown during the chapter-intro (town) menu; only chapters whose data_fd2_chapter_per_chapter_category_table entry is 0 run that menu, 0x2CBF2-0x2CBFE).
+Selected as table[category], where category (0..2) is the first byte of the entry returned by fd2_get_chapter_intro_metadata_entry(current_chapter_id) (MOVZX EAX,BL @ 0x2CD46; MOVZX EAX,byte ptr [ESP+EAX+4] @ 0x2CD49): category 0 -> FDOTHER[0x0B], 1 -> FDOTHER[0x3D], 2 -> FDOTHER[0x3E].
 The resource index feeds fd2_load_dat_resource("FDOTHER.DAT", idx).
 
 Reader (1): fd2_chapter_transition_menu @ 0x2CAD7 (DATA @ 0x2CAF7 + READ @ 0x2CAFC),
 which copies all 3 bytes byte-by-byte into a stack-local scratch before indexing.
-
-=== 000526da [PRE]
-data_fd2_ui_chapter_intro_dialog_corner_offset_table_a: dword[4] @ 0x526DA (16 bytes)
-
-Content (signed dword little-endian): {-39, -13, 13, 39} (= {0xFFFFFFD9, 0xFFFFFFF3, 0x0000000D, 0x00000027}).
-
-Corner offset table for the chapter-intro speech-bubble dialog panel. Each dword is a signed byte-offset into the working buffer that positions one of the 4 corner sprites (TL/TR/BL/BR layout). The symmetric ±13/±39 pattern frames a horizontal speech band centred on the dialog Y line.
-
-Copy mechanism: dword[4] copied verbatim into stack-local `corner_offs[16]` at function entry. Each frame of the open/close slide animation divides the offset by `divisor` (1..4 for open, 4..1 for close), producing a scale-from-zero "wing slide" effect.
-
-Per-frame blit pattern (4 frames × 4 corners = 16 blits):
-  for uVar3 in 0..3:
-    divisor = (open) ? (uVar3 + 1) : (4 - uVar3)
-    for corner_iter in 0..3:
-      dst = base + corner_offs[corner_iter] / divisor + 0xD430
-      fd2_blit_sprite_with_stride_setup(dst, atlas + atlas[+6 + (corner_iter*2 + 3)*4], 0x140)
-
-Paired with data_fd2_ui_chapter_intro_dialog_corner_offset_table_b @ 0x526EA (identical content, consumed by a different caller — the input-wait blink loop).
-
-Boundary fix note: prior to this audit, Ghidra had split this dword[4] into multiple stale fragments (0x526DE byte[4], 0x526E2 BYTE_ARRAY[8]) plus 2 bytes 0x526DA..0x526DB embedded inside the preceding 0x526D7 byte[5] and 2 bytes 0x526DC..0x526DD unmapped. apply_data_type(0x526DA, "dword[4]", clear_existing) re-unified the boundary; 0x526D7's tail was also truncated from byte[5] to byte[3] in the same fix.
-
-Callers (1):
-- 0x2D62A fd2_animate_tutorial_dialog_intro_or_outro [READ — 4×dword stack copy at function entry]
-
-System: ui_menu (chapter intro dialog open/close 4-corner slide animation).
-emit_action: emit_c_const (4-dword initialised signed int array, byte-exact reproducible).
 
 === 000526da [PLATE]
 data_fd2_ui_chapter_intro_dialog_corner_offset_table_a @ 0x526DA  (const int32[4])
@@ -33710,12 +33604,12 @@ open/close animation: 4 x signed int32 { -39, -13, 13, 39 } (.rodata).
 
 Sole reader: fd2_animate_tutorial_dialog_intro_or_outro @ 0x2D669
 (name's "tutorial" is a misnomer -- it drives the chapter-intro dialog).
-The reader copies all four dwords into a local corner_offs[16] buffer via a
+The reader copies all four dwords into a local int32[4] array via a
 count-4 REP MOVSD, then per frame computes each wing's blit destination as
     base + corner_offs[i] / divisor + 0xD430
 loading the element as a signed dword and dividing with IDIV (SAR EDX,0x1F
 sign-extend then IDIV). The symmetric -39/-13/13/39 pairs place the four
-wings around the panel center; divisor ramps 1..4 (open) or 4..1 (close) to
+wings around the panel center; divisor ramps 4..1 (open) or 1..4 (close) to
 slide the wings in/out.
 
 Stride 4, signed int32, never written -> const. Twin table_b @ 0x526EA holds
@@ -33731,7 +33625,7 @@ Identical content to data_fd2_ui_chapter_intro_dialog_corner_offset_table_a @ 0x
 
 Corner offset table for the chapter-intro speech-bubble dialog panel. Each dword is a signed byte-offset into the working buffer that positions one of the 4 corner sprites (TL/TR/BL/BR layout). The symmetric ±13/±39 pattern frames a horizontal speech band centred on the dialog Y line.
 
-Copy mechanism: dword[4] copied verbatim into stack-local `corner_offs[16]` at function entry. The blink-loop renderer cycles through 4 panel frames and on each frame paints all 4 corners using either the highlight sprite (cursor-selected corner: atlas index `corner_iter*2 + 4`) or the normal sprite (`corner_iter*2 + 3`).
+Copy mechanism: the four dwords are copied verbatim into a stack-local int32[4] array at function entry. The blink-loop renderer cycles through 4 panel frames and on each frame paints all 4 corners using either the highlight sprite (cursor-selected corner: atlas index `corner_iter*2 + 4`) or the normal sprite (`corner_iter*2 + 3`).
 
 Per-frame blit pattern (4 corners per frame):
   for iter in 0..3:
@@ -33755,7 +33649,7 @@ data_fd2_ui_chapter_intro_dialog_corner_offset_table_b @ 0x526EA  (const int32[4
 Chapter-intro dialog corner indicator-sprite offsets: 4 x int32 (signed)
 { -39, -13, 13, 39 }. Twin of *_table_a @ 0x526DA (identical values,
 immediately adjacent). Sole reader fd2_wait_input_with_chapter_dialog_blink
-(@ 0x2D85F) REP-MOVSDs all 4 dwords into a local corner_offs[16] buffer, then
+(@ 0x2D85F) REP-MOVSDs all 4 dwords into a local int32[4] array, then
 when mode==0 indexes each element (signed dword, stride 4) and adds framebuffer
 base 0xAD430 to place the four cursor-corner indicator sprites.
 Stride 4, signed int32, never written -> const.
@@ -34091,86 +33985,14 @@ Sibling: data_ail_alloc_fnptr @ 0x52758 — paired alloc function pointer.
 
 Pool: ail (vendor). Emit: link_vendor_lib. System=ail_vendor_state.
 
-=== 00052760 [PRE]
-ushort ANI.DAT frame decoder target-buffer width parameter (writable .data state).
-
-Type: u16 (row stride / line width for blit destination)
-Initial: 0
-Writer: fd2_ani_decoder_set_target_buffer @ 0x36C84 — `*(ushort *)(0x52760) = width`
-Reader: fd2_ani_decoder_decode_frame_bytes @ 0x36C9E (via frame dispatch table @ 0x5276A) — each frame-decode handler reads row stride to compute pixel offsets.
-
-Co-allocated 3-field state block (set together by fd2_ani_decoder_set_target_buffer):
-  0x52760 ushort  data_fd2_animation_ani_decoder_target_width  (this)
-  0x52762 uint    data_fd2_animation_ani_decoder_dst_buf
-  0x52766 uint    data_fd2_animation_ani_decoder_src_buf
-
-System=animation (ANI.DAT cinematic frame decoder). Emit: emit_c_global ushort = 0.
-
 === 00052760 [PLATE]
-data_fd2_animation_ani_decoder_target_width @ 0x52760 (ushort, mutable BSS, zero-init)
-ANI frame-decoder row stride in bytes (target width). First of the per-frame
-target-buffer triplet: target_width @0x52760, dst_buf @0x52762, src_buf @0x52766.
-WRITE: fd2_ani_decoder_set_target_buffer (once per frame, before decode).
-READ: row chunk handlers fd2_ani_decoder_chunk_row_{fill_byte,copy_literal,decode_rle}
-use it as the byte count for the row write/copy/RLE-decode into dst_buf.
-
-=== 00052762 [PRE]
-uint ANI.DAT frame decoder destination buffer pointer (writable .data state).
-
-Type: u32 (linear address of frame destination buffer)
-Initial: 0
-Writer: fd2_ani_decoder_set_target_buffer @ 0x36C7D (write site 0x36C8D) — `data_fd2_animation_ani_decoder_dst_buf = dst_buf`
-Reader: fd2_ani_decoder_decode_frame_bytes @ 0x36C9E (via frame dispatch table @ 0x5276A) — base address for decoded pixel blits; reads via register-relative addressing inside frame opcode handlers (no direct xref recorded).
-
-Co-allocated with data_fd2_animation_ani_decoder_target_width @ 0x52760, data_fd2_animation_ani_decoder_src_buf @ 0x52766.
-
-System=animation (ANI.DAT cinematic frame decoder). Emit: emit_c_global uint = 0.
+data_fd2_animation_ani_decoder_target_size (uint16 @ 0x52760): byte count of the whole pixel output area. Set once per playback by fd2_ani_decoder_set_target_buffer (0x36C84; the only caller, 0x2048A, passes 0xFA00). The whole-target chunk handlers at 0x36B8A, 0x36BB2 and 0x36BCE fill, copy or RLE-decode exactly this many bytes from data_fd2_animation_ani_decoder_dst_buf.
 
 === 00052762 [PLATE]
-data_fd2_animation_ani_decoder_dst_buf @ 0x52762 (uint32, len 4)
-ANI frame decoder destination buffer base (linear address of the
-destination row start). Written each frame by
-fd2_ani_decoder_set_target_buffer @ 0x36C8D (32-bit store); read as the
-row base by the row/sparse chunk handlers (REP STOSD / memcpy / base[offset]):
-  fd2_ani_decoder_chunk_row_fill_byte      @ 0x36B9F
-  fd2_ani_decoder_chunk_row_copy_literal   @ 0x36BBB
-  fd2_ani_decoder_chunk_row_decode_rle     @ 0x36BCE
-  fd2_ani_decoder_chunk_sparse_set_byte    @ 0x36C15
-  fd2_ani_decoder_chunk_sparse_set_run_byte@ 0x36C2E
-  fd2_ani_decoder_chunk_sparse_copy_literal@ 0x36C58
-Palette chunk handlers use data_fd2_animation_ani_decoder_src_buf instead.
-Zero-initialized in the binary; filled at runtime by the setter before the
-decoder runs. Adjacent decoder-param trio: target_width @ 0x52760,
-dst_buf @ 0x52762, src_buf @ 0x52766.
-
-=== 00052766 [PRE]
-uint ANI.DAT frame decoder source/aux buffer pointer (writable .data state).
-
-Type: u32 (decoder source data or aux state pointer)
-Initial: 0
-Writer: fd2_ani_decoder_set_target_buffer @ 0x36C7D (write site 0x36C95) — `data_fd2_animation_ani_decoder_src_buf = src_buf`
-Reader: fd2_ani_decoder_decode_frame_bytes @ 0x36C9E (via frame dispatch table @ 0x5276A) — source/auxiliary pointer for decoder state; reads via register-relative addressing inside frame opcode handlers (no direct xref recorded).
-
-Co-allocated with data_fd2_animation_ani_decoder_target_width @ 0x52760, data_fd2_animation_ani_decoder_dst_buf @ 0x52762.
-
-System=animation (ANI.DAT cinematic frame decoder). Emit: emit_c_global uint = 0.
+data_fd2_animation_ani_decoder_dst_buf (uint8 * @ 0x52762): base of the pixel output area. Set once per playback by fd2_ani_decoder_set_target_buffer (0x36C8D). The whole-target handlers (0x36B9F, 0x36BBB, 0x36BCE) write from offset 0; the sparse handlers (0x36C15, 0x36C2E, 0x36C58) write at base + offset.
 
 === 00052766 [PLATE]
-ANI frame decoder source/palette-area base address @ 0x52766 (uint32).
-Linear address used as the palette write base by the ANI palette chunk
-handlers. Third of three adjacent decoder-state globals:
-  target_width @0x52760, dst_buf @0x52762, src_buf @0x52766.
-Writer: fd2_ani_decoder_set_target_buffer (single 32-bit store of its
-src_buf param, @0x36C95) -- so NOT const, runtime-filled.
-Readers (cast it to byte/dword pointer base, write the 768-byte / 256-RGB
-palette area):
-  fill_byte      @0x36AE7 - REP STOSD broadcast one byte over 768 bytes
-  load_literal   @0x36B01 - REP MOVSD copy 768 literal bytes from stream
-  load_rle       @0x36B0F - RLE decode 768 bytes (C0-FF = run header)
-  load_run_pairs @0x36B51 - (start,count) segment list, base + start*3
-Zero-initialized in the binary; filled at runtime by the setter before the
-decoder runs. The setter names this param src_buf; the palette handlers use
-it as the palette output base.
+data_fd2_animation_ani_decoder_palette_buf (uint8 * @ 0x52766): base of the 0x300-byte palette output area. Set once per playback by fd2_ani_decoder_set_target_buffer (0x36C95). Only written through: the four palette chunk handlers (0x36AF8, 0x36B01, 0x36B18, 0x36B52) store 256 RGB triples here.
 
 === 0005276a [PRE]
 pointer[10] ANI.DAT frame-decoder opcode dispatch table.
@@ -34182,7 +34004,7 @@ Targets (relocated via LE fixup):
 
 Consumed by: fd2_ani_decoder_decode_frame_bytes @ 0x36C9E — reads frame opcode byte and indirect-calls dispatch_table[opcode] to handle that decoder instruction (run-length copy / delta blit / linefeed / EOF / etc).
 
-Adjacent: data_fd2_animation_ani_decoder_src_buf @ 0x52766 (parent state block).
+Adjacent: data_fd2_animation_ani_decoder_palette_buf @ 0x52766 (parent state block).
 
 System=animation (ANI.DAT cinematic frame decoder opcode dispatch). Emit: emit_c_const code *table[10] = {0x36AE7, 0x36B01, 0x36B0F, 0x36B51, 0x36B8A, 0x36BB2, 0x36BCE, 0x36C13, 0x36C2C, 0x36C56}.
 

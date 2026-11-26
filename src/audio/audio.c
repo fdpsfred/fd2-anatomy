@@ -264,7 +264,7 @@ uint32 fd2_load_figani_sfx_bank(uint32 figani_data)
     uint32 sfx_bank;
 
     memcpy(idx_lut,
-           data_fd2_audio_figani_sfx_bank_fdother_index_lut, 6);
+           data_fd2_audio_figani_sfx_bank_fdother_index_lut, sizeof(data_fd2_audio_figani_sfx_bank_fdother_index_lut));
 
     sfx_bank = 0;
     if (figani_data != 0 && *(uint8 *)(figani_data + 4) != 0) {

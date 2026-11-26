@@ -363,7 +363,7 @@ int fd2_tick_summon_anim_variant_e_16slot(
     (void)caster_unit_id;
     memcpy(sprite_bases,
            data_fd2_animation_summon_variant_e_16slot_sprite_base_table,
-           16);
+           sizeof(data_fd2_animation_summon_variant_e_16slot_sprite_base_table));
     done_flag = 0;
 
     if (state_code == 0) {
