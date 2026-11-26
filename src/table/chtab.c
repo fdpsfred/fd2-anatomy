@@ -163,24 +163,25 @@ void (*const data_fd2_chapter_end_handler_table[30])(void) = {
 };
 
 /* ----------------------------------------------------------------
- * data_fd2_chapter_ending_music_trigger_frames @ 0x5204E  (15 entries, 4-byte int)
+ * data_fd2_chapter_ending_music_trigger_frames @ 0x5204E  (int32[15])
  *
- * Scripted scroll-row thresholds that drive the GAME-CLEAR credit-roll SFX /
- * palette swaps. During the countdown loop the credit panel scrolls from row
- * 0x217 down to 0; whenever the current row equals the next unconsumed entry
- * of this table, the ending SFX is fired and the palette is swapped, then the
- * music index advances to the next entry. Read-only const table in .object2.
+ * Scroll rows of the title attract scroll at which a sound effect and a
+ * palette flash are triggered. The only reader is
+ * fd2_title_attract_and_main_menu @ 0x1F894: the panel scrolls from row
+ * 0x217 down to 0; when the current row equals the next unconsumed entry,
+ * sound effect 0 of the FDOTHER.DAT[0x4D] bank is played, the palette
+ * FDOTHER.DAT[0x66] is applied and the index advances; 11 rows later the
+ * palette FDOTHER.DAT[0x65] is restored.
  *
- * Caller (fd2_title_attract_and_main_menu @ 0x1F894):
- *     int *piVar3 = data_fd2_chapter_ending_music_trigger_frames;
- *     for (n = 15; n != 0; n--) { *(int *)dst = *piVar3; piVar3++; dst += 4; }
- *     ...
- *     if (iVar4 == *(int *)(stack_copy + music_idx * 4)) { ... music_idx++; }
- * => element type: signed int (32-bit), stride 4, 15 entries; values are
- *    descending scroll-row indices (520,430,410,...,22) plus a trailing 1000
- *    sentinel, compared against the signed scroll countdown iVar4.
+ * The name is historical: the table belongs to the title attract sequence,
+ * not to a chapter ending, it triggers no music, and its values are scroll
+ * rows, not frames.
  *
- * No writers: the table is only copied (read) onto the caller's stack.
+ * The reader copies all 15 entries onto its stack (0x1F8C8 MOV ECX,0xF;
+ * 0x1F8CF MOV ESI,0x5204E; 0x1F8D4 REP MOVSD) and compares the signed row
+ * counter with the copy for equality (0x1FBBC). The entries descend from 520
+ * to 22; the last entry, 1000, is above the first row 0x217, never matches
+ * and only ends the table. Read-only.
  * ---------------------------------------------------------------- */
 const int32 data_fd2_chapter_ending_music_trigger_frames[15] = {
     0x208, 0x1AE, 0x19A, 0x154, 0x136, 0x12C, 0xF0, 0xB4,
@@ -235,7 +236,7 @@ const uint8 data_fd2_chapter_ch03_end_scene_char_pos_y_table[7] = {
  * data_fd2_chapter_ch03_end_scene_char_facing_table @ 0x520C8  (7 bytes)
  *
  * Chapter 3 end-scene character placement: per-character sprite facing
- * direction (0..3) for the 7 characters staged in the chapter-3 recruit
+ * direction (enum facing) for the 7 characters staged in the chapter-3 recruit
  * cutscene. Third of three parallel 7-byte tables (X @ 0x520BA,
  * Y @ 0x520C1, facing @ 0x520C8). Read-only const table in .object2.
  *
@@ -249,8 +250,8 @@ const uint8 data_fd2_chapter_ch03_end_scene_char_pos_y_table[7] = {
  *    element access.
  * => element type: uint8, 7 entries, read-only (single READ xref, no writer).
  * ---------------------------------------------------------------- */
-const uint8 data_fd2_chapter_ch03_end_scene_char_facing_table[7] = {
-    2, 2, 2, 3, 1, 2, 0
+const uint8 /* enum facing */ data_fd2_chapter_ch03_end_scene_char_facing_table[7] = {
+    FACING_UP, FACING_UP, FACING_UP, FACING_RIGHT, FACING_LEFT, FACING_UP, FACING_DOWN
 };
 
 /* ----------------------------------------------------------------
@@ -316,13 +317,13 @@ const uint8 data_fd2_chapter_ch05_end_scene_char_pos_y_table[7] = {
  * => the table is block-copied (4+2+1 = 7 bytes) as a flat byte source into
  *    an on-stack character-placement block; each entry is consumed one byte
  *    at a time (var_20._0_1_ .. [6]). No struct stride, no wider element
- *    access, no sign extension. Values are small direction codes (1..3).
+ *    access, no sign extension. Values are enum facing.
  * => element type: uint8, 7 entries, read-only (single READ xref, no writer).
  *    The block is passed as the facing-direction argument to
  *    fd2_setup_chars_and_camera_for_intro @ 0x233C6.
  * ---------------------------------------------------------------- */
-const uint8 data_fd2_chapter_ch05_end_scene_char_facing_table[7] = {
-    2, 2, 2, 3, 3, 1, 1
+const uint8 /* enum facing */ data_fd2_chapter_ch05_end_scene_char_facing_table[7] = {
+    FACING_UP, FACING_UP, FACING_UP, FACING_RIGHT, FACING_RIGHT, FACING_LEFT, FACING_LEFT
 };
 
 /* ----------------------------------------------------------------
@@ -391,13 +392,14 @@ const uint8 data_fd2_chapter_ch07_end_scene_char_pos_y_table[9] = {
  * => the table is block-copied (4+4+1 = 9 bytes) as a flat byte source into
  *    an on-stack character-placement block; each entry is consumed one byte
  *    at a time (var_2c._0_1_ .. bStack_24). No struct stride, no wider element
- *    access, no sign extension. Values are sprite direction codes (0..3).
+ *    access, no sign extension. Values are enum facing.
  * => element type: uint8, 9 entries, read-only (single READ xref, no writer).
  *    The block is passed as the facing argument to
  *    fd2_setup_chars_and_camera_for_intro @ 0x233C6.
  * ---------------------------------------------------------------- */
-const uint8 data_fd2_chapter_ch07_end_scene_char_facing_table[9] = {
-    0, 0, 0, 3, 1, 3, 1, 3, 1
+const uint8 /* enum facing */ data_fd2_chapter_ch07_end_scene_char_facing_table[9] = {
+    FACING_DOWN, FACING_DOWN, FACING_DOWN, FACING_RIGHT, FACING_LEFT,
+    FACING_RIGHT, FACING_LEFT, FACING_RIGHT, FACING_LEFT
 };
 
 
@@ -460,7 +462,7 @@ const uint8 data_fd2_chapter_ch08_end_scene_char_pos_y_table[10] = {
  * coordinate for the 11 characters staged at the end of chapter 10
  * (洞窟中的激戰). First of two parallel 11-byte tables (X @ 0x52113,
  * Y @ 0x5211E). Sprite facing is an inline fixed value (2) written into
- * pSprite_state[1] for every placed char in the caller, so there is no
+ * runtime_char.facing for every placed char in the caller, so there is no
  * facing table. Read-only const table in .object2.
  *
  * Caller (fd2_chapter_10_end @ 0x235F9):

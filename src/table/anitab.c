@@ -244,15 +244,16 @@ const uint8 data_fd2_animation_spell_overlay_blink_color_base_table[30] = {
  *   scale  [0..2]  -> entries [6],[7],[8]  = { 131, 128,  125 }
  *
  * Sole reader fd2_cast_earthquake_spell_with_screen_shake (@ 0x21548) copies
- * the whole table onto the stack as nine contiguous dwords, then consumes it
- * per slow-shake frame i (0..2):
+ * the three sets onto the stack as three separate 3-dword arrays (each copy
+ * reloads ESI with the address of its own set), then consumes them per
+ * slow-shake frame i (0..2):
  *   0002155d  MOV ESI,0x52096 ; MOVSD x3   ; entries [0..2] -> X-offset slots
  *   00021569  MOV ESI,0x520a2 ; MOVSD x3   ; entries [3..5] -> Y-offset slots
  *   00021575  MOV ESI,0x520ae ; MOVSD x3   ; entries [6..8] -> scale slots
  *   ...
  *   0002167e  PUSH dword ptr [ESP+ESI*4+0x14]   ; scale[i]   -> blit arg3
- *   000216a4  ADD EAX,dword ptr [ESP+ESI*4+0x30] ; +X-offset[i] -> blit arg1
- *   000216cb  ADD EAX,dword ptr [ESP+ESI*4+0x28] ; +Y-offset[i] -> blit arg2
+ *   000216a4  ADD EAX,dword ptr [ESP+ESI*4+0x30] ; +Y-offset[i] -> blit arg2
+ *   000216cb  ADD EAX,dword ptr [ESP+ESI*4+0x28] ; +X-offset[i] -> blit arg1
  * Every access is a 4-byte (dword) load/move; the values are passed as the
  * x/y screen-shake displacements and the magnification arg of
  * fd2_blit_scaled_tile_map_view. The presence of -128 (entry[2]) proves the

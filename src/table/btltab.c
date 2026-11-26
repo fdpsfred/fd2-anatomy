@@ -410,10 +410,8 @@ const int32 data_fd2_battle_job_magic_resist_table[28] = {
  *            scratch buffer, then sprintf("%d") overwrites it digit by digit.
  * The C consumer (fd2_show_damage_number) mirrors this with memcpy(.., 5).
  *
- * Extent is 5 bytes, not 8: only MOVSD (4) + MOVSB (1) are read. Ghidra
- * declares byte[8], but bytes 5..7 in that view are the first three bytes of
- * the physically adjacent data_fd2_battle_miss_indicator_sprite_ids @ 0x5204A,
- * which is a separate symbol and is never read through this buffer.
+ * Extent is 5 bytes: only MOVSD (4) + MOVSB (1) are read. The next symbol,
+ * data_fd2_battle_miss_indicator_sprite_ids, starts at 0x5204A.
  * Read-only; no writers.
  * ---------------------------------------------------------------- */
 const uint8 data_fd2_battle_damage_number_format_buffer[5] = {

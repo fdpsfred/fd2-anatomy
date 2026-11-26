@@ -30,10 +30,12 @@ const uint8 data_fd2_chapter_ch12_end_scene_char_pos_y_table[14] = {
  * passes the block as the facing argument to
  * fd2_setup_chars_and_camera_for_intro, placing chars 0..0xD. Read-only;
  * accessed as a flat uint8[14] (the caller does a MOVSD x3 + MOVSW byte
- * copy, no element scaling). Values are sprite directions (1..3).
+ * copy, no element scaling). Values are enum facing.
  * ---------------------------------------------------------------- */
-const uint8 data_fd2_chapter_ch12_end_scene_char_facing_table[14] = {
-    2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 1, 3, 1
+const uint8 /* enum facing */ data_fd2_chapter_ch12_end_scene_char_facing_table[14] = {
+    FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP,
+    FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP,
+    FACING_RIGHT, FACING_LEFT, FACING_RIGHT, FACING_LEFT
 };
 
 /* ----------------------------------------------------------------
@@ -71,12 +73,14 @@ const uint8 data_fd2_chapter_ch14_end_scene_char_pos_y_table[16] = {
  * end scene. fd2_chapter_14_end copies all 16 bytes onto the stack (MOVSD x4)
  * and passes the block as the facing argument to
  * fd2_setup_chars_and_camera_for_intro, which indexes it [char_idx] reading
- * one byte per char and stores it into runtime_char.pSprite_state[1] for chars
+ * one byte per char and stores it into runtime_char.facing for chars
  * 0..0xF. Read-only; accessed as a flat uint8[16] (one byte per char, stride
- * 1). Values are sprite directions (1..3).
+ * 1). Values are enum facing.
  * ---------------------------------------------------------------- */
-const uint8 data_fd2_chapter_ch14_end_scene_char_facing_table[16] = {
-    2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 1, 1, 1, 1
+const uint8 /* enum facing */ data_fd2_chapter_ch14_end_scene_char_facing_table[16] = {
+    FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP,
+    FACING_RIGHT, FACING_RIGHT, FACING_RIGHT, FACING_RIGHT,
+    FACING_LEFT, FACING_LEFT, FACING_LEFT, FACING_LEFT
 };
 
 /* ----------------------------------------------------------------

@@ -31882,32 +31882,6 @@ the table to a local (MOVSD-to-stack) then ORs mask[spell_id % 8] into the runti
 char's spells_known_bitmap byte to mark a spell learned. Adjacent bytes at 0x5202c
 are a separate table (read by fd2_animate_spell_projectile_paths).
 
-=== 0005202c [PRE]
-data_fd2_animation_spell_projectile_y_offset_table (25B byte[25], .object2 @ 0x5202C)
-
-Y-offset trajectory table for spell projectile animation. 25-frame arc.
-
-Values (Y offset per frame):
-  Phase 1 — flat start (4 frames): 15, 15, 15, 15
-  Phase 2 — descend  (4 frames):    7,  3,  1,  0
-  Phase 3 — peak     (2 frames):    0,  1
-  Phase 4 — ascend   (3 frames):    3,  7, 15
-  Phase 5 — dip      (5 frames):   15, 11,  9,  8,  8
-  Phase 6 — recover  (3 frames):    9, 11, 15
-  Phase 7 — flat end (4 frames):   15, 15, 15, 15
-
-Trajectory shape: dip down to ground (0), bounce back up, then a small
-secondary dip-recover pattern, ending flat. Used for arcing projectile
-spells (e.g., 火球術 fireball arc).
-
-Caller (1):
-  fd2_animate_spell_projectile_paths  @ 0x1DF70  [DATA]
-                                       @ 0x1DF75  [READ]
-    — per-frame indexed read to add Y offset to projectile sprite
-      position during the 25-frame projectile animation.
-
-emit_action = emit_c_const  (25-byte read-only Y-offset trajectory)
-
 === 0005202c [PLATE]
 data_fd2_animation_spell_projectile_y_offset_table @ 0x5202C  (uint8[25], const rodata)
 
@@ -31924,72 +31898,14 @@ data_fd2_battle_damage_number_format_buffer begins at 0x52045, fixing the
 Read-only: single READ xref + base-address DATA xref, no writers; compiler
 rodata table.
 
-=== 00052045 [PRE]
-data_fd2_battle_damage_number_format_buffer (8B byte[8], .object2 @ 0x52045)
-
-Pre-initialized sprintf output buffer template for damage-number
-display. Contents:
-  [0..3]: "    " (4 spaces, padding)
-  [4]:    NUL (string terminator)
-  [5..7]: "tuv" (likely leftover / sentinel — these bytes precede a
-                  potential overflow into the next data item; appear
-                  to be unused dead bytes)
-
-Caller (1):
-  fd2_show_damage_number  @ 0x1E0F2  [DATA]  (buffer base)
-                           @ 0x1E0F7  [READ]
-    — copied to stack as template for sprintf, ensuring leading spaces
-      are present for right-aligned digit display.
-
-emit_action = emit_c_const  (8-byte read-only template; emit as
-  `static const char damage_number_format[8] = "    \\0tuv";`
-  — bytes [5..7] preserved for byte-exact rebuild)
-
 === 00052045 [PLATE]
-data_fd2_battle_damage_number_format_buffer @ 0x52045 (used extent 5 bytes: "    \0")
-Pre-fill template (4 spaces + NUL) for the floating damage-number stack work buffer.
-NOT a printf format string (the real "%d" format is @ 0x501B6).
-Sole reader fd2_show_damage_number @ 0x1E0DB: MOVSD+MOVSB copy exactly 5 bytes into an
-8-byte stack scratch, then sprintf("%d") overwrites it digit by digit.
-Ghidra shows byte[8] but only bytes 0..4 are read; bytes 5..7 are the first 3 bytes of the
-adjacent data_fd2_battle_miss_indicator_sprite_ids @ 0x5204A (separate symbol).
-Read-only; no writers.
+data_fd2_battle_damage_number_format_buffer @ 0x52045 (uint8[5]: four spaces and a NUL). Initial contents of the floating damage-number work buffer; not a printf format string (the "%d" format is at 0x501B6). The only reader, fd2_show_damage_number @ 0x1E0DB, copies the 5 bytes into a stack buffer (0x1E0F7 MOVSD, 0x1E0F8 MOVSB) and then formats the number over them. Read-only.
 
-=== 0005204d [PRE]
-final_unreachable_unknown — 1 byte 0x76 ('v') wedged between damage number format buffer and chapter ending music trigger table.
-
-Layout:
-  0x52045  data_fd2_battle_damage_number_format_buffer (8 B)
-  0x5204D  HERE: 0x76 ('v') 1 B — unreferenced
-  0x5204E  data_fd2_chapter_ending_music_trigger_frames (60 B)
-
-Re-verify 2026-05-17:
-  Method A (byte pattern 0x0005204D LE): 0 hits.
-  Method B (LE FIXUP): 0 sources.
-  Method E: isolated printable byte; likely a trailing character of damage_number_format_buffer that Ghidra's boundary inference split off (e.g. the format string was originally "%dv\0" or "%vd" but Ghidra typed only 8 of the 9 bytes as the named buffer), OR a stale single-byte sentinel left in the .obj. No reader exists.
-
-Classification: dead 1-byte fragment between two FD2 game data tables. Verified orphan via methods A-E all-failed.
-
-emit_action: skip_unreachable_data.
+=== 0005204a [PLATE]
+data_fd2_battle_miss_indicator_sprite_ids @ 0x5204A (uint8[4] = 0x74, 0x75, 0x76, 0x76). Sprite ids of the four glyphs of the floating miss indicator. The only reader, fd2_show_miss_indicator @ 0x1E1DC, loads the whole table as one dword (0x1E1EE), stores it in its frame (0x1E1F3) and queues one byte per glyph (0x1E255). Read-only.
 
 === 0005204e [PRE]
-data_fd2_chapter_ending_music_trigger_frames (60B int[15], .object2 @ 0x5204E)
-
-Ending sequence music/event trigger frames. 15 entries × 4 bytes
-(dword decimal frame numbers, decreasing then jumping):
-  [0]  520    [1]  430    [2]  410    [3]  340    [4]  310
-  [5]  300    [6]  240    [7]  180    [8]  150    [9]  130
-  [10] 110    [11]  87    [12]  64    [13]  22    [14] 1000
-
-Values are descending from 520 down to 22, then jumping to 1000. Each
-value represents a frame index (BIOS tick / frame counter) at which to
-trigger an ending-cinematic music event.
-
-Caller (1):
-  fd2_play_ending_and_record_clear  @ 0x1F8CF  [DATA]  (table base)
-                                     @ 0x1F8D4  [READ]  (indexed read)
-
-emit_action = emit_c_const  (60-byte read-only int[15] trigger schedule)
+data_fd2_chapter_ending_music_trigger_frames @ 0x5204E (int32[15]). Scroll rows of the title attract scroll at which a sound effect and a palette flash are triggered. The only reader, fd2_title_attract_and_main_menu @ 0x1F894, copies the 15 entries onto its stack (0x1F8C8-0x1F8D4); while the panel scrolls from row 0x217 down to 0, a row equal to the next entry (0x1FBBC) plays sound effect 0 of the FDOTHER.DAT[0x4D] bank and applies the palette FDOTHER.DAT[0x66], restored to FDOTHER.DAT[0x65] 11 rows later. Entries descend from 520 to 22; the last entry, 1000, never matches and only ends the table. The name is historical: no chapter ending, no music, and the values are rows, not frames. Read-only.
 
 === 0005208a [PRE]
 data_fd2_ui_tactical_overview_team_colors_table (12B int[3], .object2 @ 0x5208A)
@@ -32011,27 +31927,6 @@ Caller (1):
 
 emit_action = emit_c_const  (12-byte read-only int[3] palette table)
 
-=== 00052096 [PRE]
-data_fd2_animation_earthquake_screen_shake_params_table (36B int[9], .object2 @ 0x52096)
-
-Screen-shake animation parameters for earthquake spell. 9 ints likely
-arranged as 3 phases × 3 params (x_offset, y_offset, duration), or
-3-stage shake (peak, recover, settle).
-
-Values:
-  [0]  128  (0x80)        [1]  0           [2]  -128 (0xFFFFFF80)
-  [3]  128                [4]  0           [5]  128
-  [6]  131  (0x83)        [7]  128         [8]  125 (0x7D)
-
-Possible interpretation: (left_x, settled_x, right_x) × 3 frames or
-similar oscillating offset table.
-
-Caller (1):
-  fd2_cast_earthquake_spell_with_screen_shake  @ 0x2155D  [DATA]
-                                                @ 0x21562  [READ]
-
-emit_action = emit_c_const  (36-byte read-only int[9] shake params)
-
 === 00052096 [PLATE]
 data_fd2_animation_earthquake_screen_shake_params_table @ 0x52096  (int32[9], 36 bytes)
 
@@ -32044,8 +31939,7 @@ laid out as three parallel 3-entry sets, one entry per slow-shake frame (3 frame
 Sole reader fd2_cast_earthquake_spell_with_screen_shake @ 0x21548 copies the 9 dwords
 to the stack (0x2155d MOVSD x3 [0..2]; 0x21569 MOVSD x3 @0x520a2 [3..5]; 0x21575 MOVSD
 x3 @0x520ae [6..8]), then per slow-shake frame i (0..2) feeds them to
-fd2_blit_scaled_tile_map_view: scale[i] -> arg3 (0x2167e), +X-offset[i] -> arg1 X
-(0x216a4), +Y-offset[i] -> arg2 Y (0x216cb). Every access is a 4-byte dword load; the
+fd2_blit_scaled_tile_map_view: scale[i] -> arg3 (0x2167e), +Y-offset[i] -> arg2 Y (0x216a4), +X-offset[i] -> arg1 X (0x216cb). Every access is a 4-byte dword load; the
 -128 entry proves SIGNED int32. The next labeled symbol begins at 0x520ba, fixing the
 36-byte (9 x 4) extent.
 
@@ -32084,7 +31978,7 @@ emit_action = emit_c_const  (7-byte read-only chapter-end Y positions)
 data_fd2_chapter_ch03_end_scene_char_facing_table (7B byte[7], .object2 @ 0x520C8)
 
 Chapter 3 end-scene character facing-direction table (7 entries; each
-byte is a facing direction 0..3 = north/east/south/west). Paired with
+byte is an enum facing value: 0 down, 1 left, 2 up, 3 right). Paired with
 X table @ 0x520BA and Y table @ 0x520C1.
 
 Caller (1):
@@ -32239,41 +32133,18 @@ MOVSD/MOVSD/MOVSW block-copies 10 bytes flat onto an on-stack placement block
 passed as the Y-position arg to fd2_setup_chars_and_camera_for_intro @ 0x233C6.
 Values are small tile coords (18..20).
 
-=== 00052113 [PRE]
-data_fd2_chapter_ch10_end_scene_char_pos_x_table_chars_7_10 (4B byte[4], .object2 @ 0x52113)
-
-Chapter 10 end-scene char X positions for chars 7..10 (last 4 of 11).
-Values: 14, 15, 16, 13.
-Continues from data_fd2_chapter_ch10_end_scene_char_pos_x_table_chars_0_6 @ 0x52117(wait, +0x4)
-Actually correlate with the 0x52117 chapter_10 first 7 chars X table that follows.
-
-Caller: fd2_chapter_10_end @ 0x2360B/0x23610. The previous Ghidra label
-'chapter_08_end_event_arg_g' was a misclassification — actual caller is
-chapter_10_end, not chapter_08_end.
-
-Misclassification fix: renamed from chapter_08 → chapter_10 context.
-
-emit_action = emit_c_const
-
 === 00052113 [PLATE]
 data_fd2_chapter_ch10_end_scene_char_pos_x_table @ 0x52113  (uint8[11], const, .object2)
 
 Chapter 10 end-scene character placement: per-character battle-tile X coordinate
 for the 11 characters staged at the end of chapter 10 (洞窟中的激戰).
 First of two parallel 11-byte tables (X @ 0x52113, Y @ 0x5211E). Facing is an
-inline fixed 2 written into pSprite_state[1] per char in the caller (no facing table).
+inline fixed 2 written into runtime_char.facing per char in the caller (no facing table).
 
-Caller fd2_chapter_10_end @ 0x235F9: copies the 11 bytes one at a time onto an
+Caller fd2_chapter_10_end @ 0x235F9: block-copies the 11 bytes (0x23610 MOVSD, MOVSD, MOVSW, MOVSB) onto an
 on-stack block, then loop i=0..0xA writes runtime_char[i].bPos_x = table[i]
 (single byte field, no stride / no sign extension). Values are tile coords 13..17.
 Read-only: single READ xref, no writer.
-
-=== 00052117 [PRE]
-data_fd2_chapter_ch10_end_scene_char_pos_x_table_chars_0_6 (7B byte[7], .object2 @ 0x52117)
-Chapter 10 end-scene char X positions for chars 0..6 (first 7 of 11).
-Continues with chars 7..10 at 0x52113 (split block, lower addr).
-Caller: fd2_chapter_10_end. Paired with Y table @ 0x5211E (full 11 chars).
-emit_action = emit_c_const
 
 === 0005211e [PRE]
 data_fd2_chapter_ch10_end_scene_char_pos_y_table (11B byte[11], .object2 @ 0x5211E)
@@ -32289,7 +32160,7 @@ parallel 11-byte tables (X @ 0x52113, Y @ 0x5211E); facing is an inline
 constant (2) in the caller, so no facing table.
 
 Reader (fd2_chapter_10_end @ 0x235F9, single READ xref, no writer):
-  entries copied one byte at a time onto an on-stack block, then
+  entries block-copied (0x2361E MOVSD, MOVSD, MOVSW, MOVSB) onto an on-stack block, then
   for i=0..0xA: runtime_char[i].bPos_y = block[i] (single-byte field).
   No struct stride / no wider access / no sign extension.
 Element type: uint8, 11 entries. Values are small tile coords (38..40).
@@ -32324,7 +32195,7 @@ Per-character sprite facing direction for the chapter 12 (Bei Shan Dao)
 end scene. fd2_chapter_12_end @ 0x237D5 copies all 14 bytes onto the stack
 (MOVSD x3 + MOVSW @ 0x23807) and passes the block as the facing arg to
 fd2_setup_chars_and_camera_for_intro; that helper (block addr >= 4) reads
-one byte per char (stride 1) and stores it into runtime_char.pSprite_state[1]
+one byte per char (stride 1) and stores it into runtime_char.facing
 for chars 0..0xD. Read-only (1 reader, no writers). Values are sprite
 directions (1..3).
 
@@ -32367,7 +32238,7 @@ Hui Zhan) end scene. Third of the trio pos_x@0x52153 / pos_y@0x52163 / facing@0x
 fd2_chapter_14_end (sole reader) copies all 16 bytes onto its stack (MOVSD x4) and passes
 the block as the param_3 facing arg to fd2_setup_chars_and_camera_for_intro; since the
 block address is >= 4 that helper indexes it [char_idx] one byte per char (stride 1) and
-stores it into runtime_char.pSprite_state[1] for chars 0..0xF. Read-only (no writers).
+stores it into runtime_char.facing for chars 0..0xF. Read-only (no writers).
 Values are sprite direction codes (1..3).
 
 === 00052183 [PRE]

@@ -67,17 +67,17 @@ extern const uint8 data_fd2_chapter_ch30_end_scene_char_facing_table[20];  /* 0x
 /* chapter 3 end recruit-scene char placement tables */
 extern const uint8 data_fd2_chapter_ch03_end_scene_char_pos_x_table[7];      /* 0x520BA  7 chars X */
 extern const uint8 data_fd2_chapter_ch03_end_scene_char_pos_y_table[7];   /* 0x520C1  7 chars Y */
-extern const uint8 data_fd2_chapter_ch03_end_scene_char_facing_table[7];     /* 0x520C8  7 chars facing */
+extern const uint8 data_fd2_chapter_ch03_end_scene_char_facing_table[7];     /* enum facing */ /* 0x520C8  7 chars facing */
 
 /* chapter 5 end recruit-scene char placement tables */
 extern const uint8 data_fd2_chapter_ch05_end_scene_char_pos_x_table[7]; /* 0x520CF  7 chars X */
 extern const uint8 data_fd2_chapter_ch05_end_scene_char_pos_y_table[7]; /* 0x520D6  7 chars Y */
-extern const uint8 data_fd2_chapter_ch05_end_scene_char_facing_table[7]; /* 0x520DD  7 chars facing */
+extern const uint8 data_fd2_chapter_ch05_end_scene_char_facing_table[7]; /* enum facing */ /* 0x520DD  7 chars facing */
 
 /* chapter 7 end recruit-scene char placement tables */
 extern const uint8 data_fd2_chapter_ch07_end_scene_char_pos_x_table[9];      /* 0x520E4  9 chars X */
 extern const uint8 data_fd2_chapter_ch07_end_scene_char_pos_y_table[9];      /* 0x520ED  9 chars Y */
-extern const uint8 data_fd2_chapter_ch07_end_scene_char_facing_table[9]; /* 0x520F6  9 chars facing */
+extern const uint8 data_fd2_chapter_ch07_end_scene_char_facing_table[9]; /* enum facing */ /* 0x520F6  9 chars facing */
 
 /* chapter 8 end recruit-scene char placement tables; facing is an inline
  * fixed value (2), so there is no facing table */
@@ -92,12 +92,12 @@ extern const uint8 data_fd2_chapter_ch10_end_scene_char_pos_y_table[11]; /* 0x52
 /* chapter 12 end scene char placement tables */
 extern const uint8 data_fd2_chapter_ch12_end_scene_char_pos_x_table[14];  /* 0x52129  14 chars X */
 extern const uint8 data_fd2_chapter_ch12_end_scene_char_pos_y_table[14];  /* 0x52137  14 chars Y */
-extern const uint8 data_fd2_chapter_ch12_end_scene_char_facing_table[14]; /* 0x52145  14 chars facing */
+extern const uint8 data_fd2_chapter_ch12_end_scene_char_facing_table[14]; /* enum facing */ /* 0x52145  14 chars facing */
 
 /* chapter 14 end scene char placement tables */
 extern const uint8 data_fd2_chapter_ch14_end_scene_char_pos_x_table[16];     /* 0x52153  16 chars X */
 extern const uint8 data_fd2_chapter_ch14_end_scene_char_pos_y_table[16];     /* 0x52163  16 chars Y */
-extern const uint8 data_fd2_chapter_ch14_end_scene_char_facing_table[16];    /* 0x52173  16 chars facing */
+extern const uint8 data_fd2_chapter_ch14_end_scene_char_facing_table[16];    /* enum facing */ /* 0x52173  16 chars facing */
 
 /* chapter 16 end scene char placement tables */
 extern const uint8 data_fd2_chapter_ch16_end_scene_char_pos_x_table[16];     /* 0x52183  16 chars X */

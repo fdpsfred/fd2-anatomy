@@ -101,8 +101,8 @@ ASSERT_SIZE(combat_bubble_pos, 8);
  * lifted) classes; indexed by chapter id. (.object2 const, byte[30]) */
 extern const uint8 data_fd2_chapter_combat_cinematic_mode_per_chapter[30];   /* 0x52363 */
 
-/* ending cinematic scripted-frame table */
-extern const int32 data_fd2_chapter_ending_music_trigger_frames[15];    /* 0x5204E  scroll-row thresholds for SFX/palette swaps */
+/* title attract scroll: rows at which a sound effect and a palette flash are triggered */
+extern const int32 data_fd2_chapter_ending_music_trigger_frames[15];    /* 0x5204E */
 
 /* game-clear credit-roll per-duel tables, 20 bytes each */
 extern const uint8 data_fd2_chapter_ending_credit_roll_top_portrait_id_table[20];    /* 0x525DC  top-half portrait ids */
