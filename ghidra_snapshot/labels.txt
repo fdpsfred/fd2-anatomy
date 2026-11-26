@@ -5,8 +5,6 @@
 .image::000000c4 | Label | USER_DEFINED | primary | data_le_loader
 .image::0000022f | Label | USER_DEFINED | primary | data_le_fixup
 .image::0000e548 | Label | USER_DEFINED | primary | data_le_image
-0000e548 | Label | USER_DEFINED | primary | LE_PAGE_1
-0000f548 | Label | USER_DEFINED | primary | LE_PAGE_2
 00010000 | Label | USER_DEFINED | primary | data_crt_obj1_head_int3_trap_nop_pad
 00010056 | Label | USER_DEFINED | primary | L_load_save_and_init_engine_alt_46
 0001005e | Label | USER_DEFINED | primary | L_load_save_and_init_engine_alt_4e
