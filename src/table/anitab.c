@@ -414,7 +414,7 @@ const uint8 data_fd2_animation_summon_variant_e_16slot_sprite_base_table[16] = {
  * The "index * 4 then CALL [base+index*4]" addressing proves a flat array of
  * 4-byte function pointers, indexed by the opcode byte. Every handler is a
  * zero-argument void routine that operates on shared globals (the ANI cursor
- * and the target-width/dst/src triple set by fd2_ani_decoder_set_target_buffer
+ * and the target-size/dst/palette triple set by fd2_ani_decoder_set_target_buffer
  * @ 0x36C7D); none takes a parameter, so the element type is void (*)(void).
  * The Layer-2 consumer src/anim/anidec.c indexes this table by the chunk-type
  * byte and casts each slot to (void (*)(void)) -- equivalent.

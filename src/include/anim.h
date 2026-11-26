@@ -349,7 +349,7 @@ void fd2_animate_phase_banner_slide_in(uint32 banner_sprite_id);
 void fd2_animate_phase_banner_slide_out(uint32 banner_sprite_id);
 
 /* ---- src/anim/anidec.c ---- */
-void fd2_ani_decoder_set_target_buffer(uint16 width, uint32 dst_buf, uint32 src_buf);
+void fd2_ani_decoder_set_target_buffer(uint16 size, uint32 dst_buf, uint32 palette_buf);
 void fd2_ani_decoder_decode_frame_bytes(uint16 count, uint32 src);
 void fd2_ani_decoder_chunk_palette_fill_byte(void);
 void fd2_ani_decoder_chunk_palette_load_literal(void);

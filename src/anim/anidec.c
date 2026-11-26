@@ -42,12 +42,12 @@ uint8 *data_fd2_animation_ani_decoder_palette_buf;
  * Called once per frame by fd2_play_ani_file_animation_sequence before
  * fd2_ani_decoder_decode_frame_bytes runs. Void return, no state read.
  * ---------------------------------------------------------------- */
-void fd2_ani_decoder_set_target_buffer(uint16 width, uint32 dst_buf,
-                                        uint32 src_buf)
+void fd2_ani_decoder_set_target_buffer(uint16 size, uint32 dst_buf,
+                                        uint32 palette_buf)
 {
-    data_fd2_animation_ani_decoder_target_size = width;
+    data_fd2_animation_ani_decoder_target_size = size;
     data_fd2_animation_ani_decoder_dst_buf = (uint8 *)dst_buf;
-    data_fd2_animation_ani_decoder_palette_buf = (uint8 *)src_buf;
+    data_fd2_animation_ani_decoder_palette_buf = (uint8 *)palette_buf;
 }
 
 /* ----------------------------------------------------------------
