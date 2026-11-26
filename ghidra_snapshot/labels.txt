@@ -660,7 +660,7 @@
 0004da58 | Label | USER_DEFINED | primary | data_crt_inline_pow10_table_inside_Bin2String_body
 0004db62 | Label | USER_DEFINED | primary | data_align_4db62
 0004e1a4 | Label | USER_DEFINED | primary | L_flood_fill_neighbor_step_alt_36
-00050000 | Label | USER_DEFINED | primary | data_orphan_50000_4b_final_unreachable_unknown
+00050000 | Label | USER_DEFINED | primary | data_crt_nullarea
 00050004 | Label | USER_DEFINED | primary | data_fd2_string_save_load_oom_msg_load_pbuf
 00050018 | Label | USER_DEFINED | primary | data_fd2_string_save_load_fopen_mode_rb
 0005001b | Label | USER_DEFINED | primary | data_fd2_string_save_load_savefile_fopen_load_5001b

@@ -81,7 +81,7 @@
 0004d939 | 0x3 | /byte[3] | data_align_4d939 | USER_DEFINED
 0004da58 | 0xb0 | /byte[176] | data_crt_inline_pow10_table_inside_Bin2String_body | USER_DEFINED
 0004db62 | 0x2 | /byte[2] | data_align_4db62 | USER_DEFINED
-00050000 | 0x4 | /byte[4] | data_orphan_50000_4b_final_unreachable_unknown | USER_DEFINED
+00050000 | 0x4 | /byte[4] | data_crt_nullarea | USER_DEFINED
 00050004 | 0x14 | /char[20] | data_fd2_string_save_load_oom_msg_load_pbuf | USER_DEFINED
 00050018 | 0x3 | /char[3] | data_fd2_string_save_load_fopen_mode_rb | USER_DEFINED
 0005001b | 0x8 | /string | data_fd2_string_save_load_savefile_fopen_load_5001b | USER_DEFINED
