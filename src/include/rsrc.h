@@ -5,6 +5,16 @@
 
 /* Types, constants, globals and prototypes of the src/rsrc/ subsystem. */
 
+/* Sprite cache filled by fd2_load_portrait_to_cache: the buffer starts with
+ * a table of 4-byte offsets, PORTRAIT_CACHE_SLOT_FRAME_COUNT per cache slot,
+ * each counted from the start of the buffer to one RLE sprite; the sprite
+ * data of the cached slots follows the table. */
+enum portrait_sprite_cache_layout {
+    PORTRAIT_CACHE_SLOT_FRAME_COUNT  = 12,  /* sprites per cache slot */
+    PORTRAIT_CACHE_SLOT_CAPACITY     = 40,  /* slots the offset table has room for */
+    PORTRAIT_CACHE_OFFSET_TABLE_SIZE = PORTRAIT_CACHE_SLOT_CAPACITY * PORTRAIT_CACHE_SLOT_FRAME_COUNT * sizeof(int32)  /* 0x780: also where the sprite data starts */
+};
+
 /* ---- globals ---- */
 extern uint32 data_fd2_chapter_char_spawn_pos_table;                             /* 0x53A59 */
 
@@ -27,7 +37,7 @@ extern uint32 data_fd2_resource_portrait_cache_buffer_used;             /* 0x539
 extern uint32 data_fd2_resource_portrait_cache_count;                   /* 0x53BDF */
 extern uint32 data_fd2_resource_field_char_record_count;            /* 0x53BE3 */
 extern uint32 data_fd2_resource_portrait_cache_total_size;              /* 0x53BE7 */
-extern uint32 data_fd2_portrait_sprite_cache;                                    /* 0x53A61 */
+extern uint8 *data_fd2_portrait_sprite_cache;                                   /* 0x53A61  offset table, then sprite data */
 extern uint8  data_fd2_resource_portrait_cache_id_list_base[160];       /* 0x53B17 */
 extern uint32 data_fd2_resource_last_loaded_resource_size;              /* 0x53BFF */
 

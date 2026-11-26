@@ -368,7 +368,7 @@ int fd2_player_action_menu_loop(uint32 char_idx)
     fd2_init_movement_range_floodfill((uint32)move_cost_table,
         data_fd2_battle_cursor_world_x, data_fd2_battle_cursor_world_y,
         range_remaining, data_fd2_battle_tile_map_ptr,
-        data_fd2_tile_attribute_flags_buffer_ptr);
+        (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
     fd2_mark_char_occupant_tiles_for_team(char_idx, 1);
 
     saved_x = data_fd2_battle_cursor_world_x;
@@ -388,7 +388,7 @@ int fd2_player_action_menu_loop(uint32 char_idx)
     path_step_count = fd2_pathfind_to_destination((uint32)move_cost_table,
         saved_x, saved_y, range_remaining, (uint32)alloc_buf,
         data_fd2_battle_cursor_world_x, data_fd2_battle_cursor_world_y, 0,
-        data_fd2_battle_tile_map_ptr, data_fd2_tile_attribute_flags_buffer_ptr);
+        data_fd2_battle_tile_map_ptr, (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
     fd2_battle_reset_tile_transient_state(data_fd2_battle_tile_map_ptr);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     fd2_pan_cursor_to_tile_animated(saved_x, saved_y);

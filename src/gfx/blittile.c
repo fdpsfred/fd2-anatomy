@@ -100,7 +100,7 @@ void fd2_blit_animated_tile_at_pos(uint32 buf, int32 tile_x, int32 tile_y)
 
         tile_id = *(uint16 *)(tile_meta_addr + 4) & 0x3FF;
 
-        tile_attr_flags = *(uint8 *)(data_fd2_tile_attribute_flags_buffer_ptr +
+        tile_attr_flags = *(uint8 *)((uint32)data_fd2_tile_attribute_flags_buffer_ptr +
                                      tile_id * 4);
 
         if ((tile_attr_flags & 0x08) != 0) {
@@ -108,8 +108,8 @@ void fd2_blit_animated_tile_at_pos(uint32 buf, int32 tile_x, int32 tile_y)
         }
 
         if ((tile_attr_flags & 0x80) != 0) {
-            sprite_src = data_fd2_battle_scene_tile_gfx_ptr +
-                *(int *)(data_fd2_battle_scene_tile_gfx_ptr + 10 + tile_id * 4);
+            sprite_src = (uint32)data_fd2_battle_scene_tile_gfx_ptr +
+                *(int *)((uint8 *)data_fd2_battle_scene_tile_gfx_ptr + 10 + tile_id * 4);
 
             dst = buf + WORK_AREA_VIEW_OFFSET +
                 (tile_y - (int)data_fd2_battle_view_window_origin_y) * 0x2AC0 +

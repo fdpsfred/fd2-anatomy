@@ -229,6 +229,14 @@ enum /fd2/battle/cursor_overlay_mode | size=0x4
     CURSOR_OVERLAY_NONE = 0x0
 enum /fd2/battle/target_candidate_buffer | size=0x1
     TARGET_CANDIDATE_BUFFER_SIZE = 0x64
+struct /fd2/battle/tile_attribute | size=0x4 | align=0x1 | packing=disabled
+    +0x000 | 0x1    | /fd2/battle/tile_attribute_flag | flags
+    +0x001 | 0x1    | /uchar | terrain_class
+    +0x002 | 0x1    | /uchar | cinematic_terrain
+    +0x003 | 0x1    | /uchar | reserved_03
+enum /fd2/battle/tile_attribute_flag | size=0x1
+    TILE_ATTR_ANIM_STEP_1 = 0x4
+    TILE_ATTR_ANIM_STEP_2 = 0x8
 enum /fd2/common/ai_class | size=0x1
     AI_CLASS_ATTACK_CHASE_CHAR = 0x3
     AI_CLASS_ATTACK_LOOT_TILE = 0x5
@@ -577,12 +585,24 @@ enum /fd2/gfx/terrain_hud_panel_x | size=0x4
     TERRAIN_HUD_PANEL_X_RIGHT = 0xf2
 enum /fd2/gfx/tile_anim_frame | size=0x1
     TILE_ANIM_FRAME_NOT_FORCED = 0xffffffffffffffff
+struct /fd2/gfx/tile_sheet_header | size=0x6 | align=0x1 | packing=disabled
+    +0x000 | 0x2    | /ushort | tile_width
+    +0x002 | 0x2    | /ushort | tile_height
+    +0x004 | 0x2    | /ushort | tile_count
 enum /fd2/gfx/vga_dac | size=0x2
     VGA_DAC_COMPONENT_MAX = 0x3f
     VGA_DAC_ENTRY_COUNT = 0x100
     VGA_DAC_LEVEL_COUNT = 0x40
+struct /fd2/gfx/vga_dac_color | size=0x3 | align=0x1 | packing=disabled
+    +0x000 | 0x1    | /uchar | r
+    +0x001 | 0x1    | /uchar | g
+    +0x002 | 0x1    | /uchar | b
 enum /fd2/gfx/work_area_anchor | size=0x2
     WORK_AREA_SCREEN_OFFSET = 0x7964
+enum /fd2/rsrc/portrait_sprite_cache_layout | size=0x2
+    PORTRAIT_CACHE_OFFSET_TABLE_SIZE = 0x780
+    PORTRAIT_CACHE_SLOT_CAPACITY = 0x28
+    PORTRAIT_CACHE_SLOT_FRAME_COUNT = 0xc
 enum /fd2/save/save_file_layout | size=0x2
     SAVE_FILE_CHECKSUM_OFFSET = 0x59c7
     SAVE_FILE_SIZE = 0x59cb

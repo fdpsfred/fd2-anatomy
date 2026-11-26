@@ -443,7 +443,7 @@ int fd2_ai_walk_to_target_tile(uint32 target_x, uint32 target_y,
         (uint32)pCostTbl, src_x, src_y, range_rem,
         pPathBuf, target_x, target_y, 0,
         data_fd2_battle_tile_map_ptr,
-        data_fd2_tile_attribute_flags_buffer_ptr);
+        (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
 
     if (pf_result == 0xFF) {
         fd2_battle_reset_tile_transient_state(
@@ -452,7 +452,7 @@ int fd2_ai_walk_to_target_tile(uint32 target_x, uint32 target_y,
             (uint32)pCostTbl, src_x, src_y, 0x1C,
             pPathBuf, target_x, target_y, 1,
             data_fd2_battle_tile_map_ptr,
-            data_fd2_tile_attribute_flags_buffer_ptr);
+            (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
         if (step_count != 0xFF) {
             fd2_battle_reset_tile_transient_state(
                 data_fd2_battle_tile_map_ptr);
@@ -460,7 +460,7 @@ int fd2_ai_walk_to_target_tile(uint32 target_x, uint32 target_y,
             fd2_init_movement_range_floodfill(
                 (uint32)pCostTbl, src_x, src_y,
                 range_rem, data_fd2_battle_tile_map_ptr,
-                data_fd2_tile_attribute_flags_buffer_ptr);
+                (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
             best_x = target_x;
             best_y = target_y;
             walk_x = src_x;
@@ -490,7 +490,7 @@ int fd2_ai_walk_to_target_tile(uint32 target_x, uint32 target_y,
     fd2_init_movement_range_floodfill(
         (uint32)pCostTbl, src_x, src_y, range_rem,
         data_fd2_battle_tile_map_ptr,
-        data_fd2_tile_attribute_flags_buffer_ptr);
+        (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
     fd2_mark_char_occupant_tiles_for_team(char_idx, ctx);
     n_cand = fd2_collect_unmarked_tile_positions(pTileBuf);
 
@@ -522,7 +522,7 @@ int fd2_ai_walk_to_target_tile(uint32 target_x, uint32 target_y,
         (uint32)pCostTbl, src_x, src_y, range_rem,
         pPathBuf, best_x, best_y, 0,
         data_fd2_battle_tile_map_ptr,
-        data_fd2_tile_attribute_flags_buffer_ptr);
+        (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
     fd2_battle_reset_tile_transient_state(
         data_fd2_battle_tile_map_ptr);
 
@@ -588,7 +588,7 @@ int fd2_compute_aoe_targets(uint32 center_x, uint32 center_y,
         fd2_init_movement_range_floodfill(
             (uint32)pCostTbl, center_x, center_y,
             spell_range, data_fd2_battle_tile_map_ptr,
-            data_fd2_tile_attribute_flags_buffer_ptr);
+            (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
         if (aoe_radius != 0) {
             pTile = (uint8 *)(data_fd2_battle_tile_map_ptr + 7);
             for (row = 0;
@@ -704,7 +704,7 @@ int fd2_ai_seek_optimal_position(uint32 char_idx, uint32 ctx)
         (uint32)pMove_cost_table, src_x, src_y, 0x1C,
         (uint32)dst_xy, 0, 0, 2,
         data_fd2_battle_tile_map_ptr,
-        data_fd2_tile_attribute_flags_buffer_ptr);
+        (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
     fd2_battle_reset_tile_transient_state(data_fd2_battle_tile_map_ptr);
 
     if (pathfind_result == 0xFF) return 0;

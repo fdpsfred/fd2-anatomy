@@ -86,17 +86,17 @@ void fd2_set_vga_palette_range(uint32 start_idx, uint32 end_idx,
     for (idx = start_idx; (int)idx <= (int)end_idx; idx++) {
         outp(0x3C8, idx);
 
-        val = (int)*(uint8 *)(data_fd2_vga_palette_data_ptr
+        val = (int)*(uint8 *)((uint32)data_fd2_vga_palette_data_ptr
                               + idx * 3) - (int)brightness_subtract;
         if (val < 0) val = 0;
         outp(0x3C9, val);
 
-        val = (int)*(uint8 *)(data_fd2_vga_palette_data_ptr
+        val = (int)*(uint8 *)((uint32)data_fd2_vga_palette_data_ptr
                               + idx * 3 + 1) - (int)brightness_subtract;
         if (val < 0) val = 0;
         outp(0x3C9, val);
 
-        val = (int)*(uint8 *)(data_fd2_vga_palette_data_ptr
+        val = (int)*(uint8 *)((uint32)data_fd2_vga_palette_data_ptr
                               + idx * 3 + 2) - (int)brightness_subtract;
         if (val < 0) val = 0;
         outp(0x3C9, val);
@@ -148,17 +148,17 @@ void fd2_set_vga_palette_range_with_add(uint32 start_idx, uint32 end_idx,
     for (idx = start_idx; (int)idx <= (int)end_idx; idx++) {
         outp(0x3C8, idx);
 
-        val = (int)*(uint8 *)(data_fd2_vga_palette_data_ptr
+        val = (int)*(uint8 *)((uint32)data_fd2_vga_palette_data_ptr
                               + idx * 3) + (int)brightness_add;
         if (val > (int)VGA_DAC_COMPONENT_MAX) val = VGA_DAC_COMPONENT_MAX;
         outp(0x3C9, val);
 
-        val = (int)*(uint8 *)(data_fd2_vga_palette_data_ptr
+        val = (int)*(uint8 *)((uint32)data_fd2_vga_palette_data_ptr
                               + idx * 3 + 1) + (int)brightness_add;
         if (val > (int)VGA_DAC_COMPONENT_MAX) val = VGA_DAC_COMPONENT_MAX;
         outp(0x3C9, val);
 
-        val = (int)*(uint8 *)(data_fd2_vga_palette_data_ptr
+        val = (int)*(uint8 *)((uint32)data_fd2_vga_palette_data_ptr
                               + idx * 3 + 2) + (int)brightness_add;
         if (val > (int)VGA_DAC_COMPONENT_MAX) val = VGA_DAC_COMPONENT_MAX;
         outp(0x3C9, val);
@@ -319,17 +319,17 @@ void fd2_interpolate_palette_range_toward_color(
         outp(0x3C8, idx);
         rgb_off = idx * 3;
 
-        pal_val = (int)*(uint8 *)(data_fd2_vga_palette_data_ptr
+        pal_val = (int)*(uint8 *)((uint32)data_fd2_vga_palette_data_ptr
                                   + rgb_off);
         tgt = (int)(uint8)target_r;
         outp(0x3C9, (pal_val - tgt) * (int)blend / (int)PALETTE_BLEND_FULL + tgt);
 
-        pal_val = (int)*(uint8 *)(data_fd2_vga_palette_data_ptr
+        pal_val = (int)*(uint8 *)((uint32)data_fd2_vga_palette_data_ptr
                                   + rgb_off + 1);
         tgt = (int)(uint8)target_g;
         outp(0x3C9, (pal_val - tgt) * (int)blend / (int)PALETTE_BLEND_FULL + tgt);
 
-        pal_val = (int)*(uint8 *)(data_fd2_vga_palette_data_ptr
+        pal_val = (int)*(uint8 *)((uint32)data_fd2_vga_palette_data_ptr
                                   + rgb_off + 2);
         tgt = (int)(uint8)target_b;
         outp(0x3C9, (pal_val - tgt) * (int)blend / (int)PALETTE_BLEND_FULL + tgt);

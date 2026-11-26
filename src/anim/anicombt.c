@@ -78,8 +78,8 @@ void fd2_animate_status_effect_overlay_flicker(uint32 caster_idx, uint32 status_
             frame_idx = frame_off + data_fd2_graphics_chapter_ambient_palette_anim_idx;
         }
 
-        src_sprite = data_fd2_portrait_sprite_cache +
-                     *(uint32 *)(data_fd2_portrait_sprite_cache + frame_idx * 4);
+        src_sprite = (uint32)data_fd2_portrait_sprite_cache +
+                     *(uint32 *)((uint32)data_fd2_portrait_sprite_cache + frame_idx * 4);
         dst_addr = (uint32)data_fd2_graphics_work_area_ptr +
                    (pos_y - data_fd2_battle_view_window_origin_y) * 0x2ac0 +
                    (pos_x - data_fd2_battle_view_window_origin_x) * TILE_SIZE + (WORK_AREA_VIEW_OFFSET - 6 * WORK_AREA_PITCH);
@@ -370,8 +370,8 @@ void fd2_animate_spell_overlay_blink(uint32 caster_idx, uint32 spell_id,
                     frame_idx = frame_off + data_fd2_graphics_chapter_ambient_palette_anim_idx;
                 }
 
-                src_sprite = data_fd2_portrait_sprite_cache +
-                             *(uint32 *)(data_fd2_portrait_sprite_cache + frame_idx * 4);
+                src_sprite = (uint32)data_fd2_portrait_sprite_cache +
+                             *(uint32 *)((uint32)data_fd2_portrait_sprite_cache + frame_idx * 4);
                 dst_addr = (uint32)data_fd2_graphics_work_area_ptr +
                            (pos_y - data_fd2_battle_view_window_origin_y) * 0x2ac0 +
                            (pos_x - data_fd2_battle_view_window_origin_x) * TILE_SIZE + (WORK_AREA_VIEW_OFFSET - 6 * WORK_AREA_PITCH);

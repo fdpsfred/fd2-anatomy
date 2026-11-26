@@ -832,8 +832,8 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
     free((void *)tai_resource);
 
     data_fd2_graphics_work_area_ptr = (uint8 *)malloc(WORK_AREA_SIZE);
-    data_fd2_battle_scene_tile_gfx_ptr = fd2_load_dat_resource(
-        (uint32)data_fd2_string_resource_filename_fdshap_dat, data_fd2_battle_scene_tile_gfx_ptr,
+    data_fd2_battle_scene_tile_gfx_ptr = (void *)fd2_load_dat_resource(
+        (uint32)data_fd2_string_resource_filename_fdshap_dat, (uint32)data_fd2_battle_scene_tile_gfx_ptr,
         (uint32)*(uint8 *)data_fd2_tile_event_data_table_ptr * 2);
     fd2_restore_portrait_cache_from_tmp();
     fd2_wait_n_bios_ticks(8);

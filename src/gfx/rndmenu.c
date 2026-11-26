@@ -159,9 +159,9 @@ void fd2_render_chapter_intro_dialog_panels(uint32 corner_offs_ptr, uint32 mode)
             portrait_id = (uint32)data_fd2_ui_menu_candidate_array_ptr[
                 data_fd2_ui_menu_scroll_offset + icon_iter];
             fd2_tile_blit_24x24_with_dialog_bg_fill(
-                *(int32 *)(data_fd2_portrait_sprite_cache
+                *(int32 *)((uint32)data_fd2_portrait_sprite_cache
                            + portrait_id * 0x30 + anim_phase * 4)
-                    + data_fd2_portrait_sprite_cache,
+                    + (uint32)data_fd2_portrait_sprite_cache,
                 (icon_iter * 0x1A + 0x75) * 0x140 + 0xA000E,
                 SCREEN_PITCH);
         }
@@ -200,7 +200,7 @@ void fd2_render_chapter_intro_overlay(void)
               + data_fd2_chapter_intro_menu_cursor_state;
 
     fd2_tile_blit_24x24_passthrough(
-        *(int32 *)(data_fd2_portrait_sprite_cache + frame_idx * 4) + data_fd2_portrait_sprite_cache,
+        *(int32 *)((uint32)data_fd2_portrait_sprite_cache + frame_idx * 4) + (uint32)data_fd2_portrait_sprite_cache,
         (uint32)data_fd2_graphics_work_area_ptr
             + (uint32)data_fd2_chapter_intro_portrait_pose_y_row_table[table_off] * WORK_AREA_PITCH
             + data_fd2_chapter_intro_portrait_pose_x_column_table[table_off] + WORK_AREA_VIEW_OFFSET,
@@ -419,9 +419,9 @@ void fd2_render_party_roster_grid(uint32 highlight_idx, uint32 surface_offset)
         row_off = ((int32)iter / 2) * 0x1a;
 
         fd2_tile_blit_24x24_with_dialog_bg_fill(
-            *(int32 *)(data_fd2_portrait_sprite_cache
+            *(int32 *)((uint32)data_fd2_portrait_sprite_cache
                        + char_idx * 0x30 + blink_frame * 4)
-                + data_fd2_portrait_sprite_cache,
+                + (uint32)data_fd2_portrait_sprite_cache,
             (row_off + 0x75) * 0x140 + surface_offset + 0xe + col_off,
             SCREEN_PITCH);
 
@@ -532,9 +532,9 @@ void fd2_render_party_roster_with_item_stat_preview(uint32 candidate_count,
         cur_stat4 = (uint32)rt_chars[char_idx].evade;
         row_y = iter * 0x1a + 0x75;
 
-        portrait_src = *(int32 *)(data_fd2_portrait_sprite_cache
+        portrait_src = *(int32 *)((uint32)data_fd2_portrait_sprite_cache
                                   + char_idx * 0x30 + blink_frame * 4)
-                     + data_fd2_portrait_sprite_cache;
+                     + (uint32)data_fd2_portrait_sprite_cache;
         fd2_tile_blit_24x24_with_dialog_bg_fill(
             portrait_src, row_y * 0x140 + surface_offset + 0xe, SCREEN_PITCH);
 
@@ -772,9 +772,9 @@ void fd2_render_promote_members_grid(uint32 candidate_count,
         level  = rt_chars[char_idx].level;
         row_off = iter * 0x1a;
 
-        portrait_src = *(int32 *)(data_fd2_portrait_sprite_cache
+        portrait_src = *(int32 *)((uint32)data_fd2_portrait_sprite_cache
                                   + char_idx * 0x30 + blink_frame * 4)
-                     + data_fd2_portrait_sprite_cache;
+                     + (uint32)data_fd2_portrait_sprite_cache;
         fd2_tile_blit_24x24_with_dialog_bg_fill(
             portrait_src,
             (row_off + 0x75) * 0x140 + surface_offset + 0xe,
@@ -884,9 +884,9 @@ void fd2_render_promote_candidates_grid(uint32 candidate_count,
                                               + iter];
         row_off = iter * 0x1a;
 
-        portrait_src = *(int32 *)(data_fd2_portrait_sprite_cache
+        portrait_src = *(int32 *)((uint32)data_fd2_portrait_sprite_cache
                                   + char_idx * 0x30 + blink_frame * 4)
-                     + data_fd2_portrait_sprite_cache;
+                     + (uint32)data_fd2_portrait_sprite_cache;
         fd2_tile_blit_24x24_with_dialog_bg_fill(
             portrait_src,
             (row_off + 0x75) * 0x140 + surface_offset + 0xe,
@@ -1008,9 +1008,9 @@ void fd2_render_recruitment_select_screen(uint32 panel_buf,
          iter++) {
         char_off = (iter % 10) * 0x1c + 0x17
                  + ((iter / 10) * 0x1e + 100) * 0x140;
-        rle_stream = data_fd2_portrait_sprite_cache
-                   + *(int32 *)(data_fd2_portrait_sprite_cache
-                                + (iter * 0xc + palette_idx + 0xc) * 4);
+        rle_stream = (uint32)data_fd2_portrait_sprite_cache
+                   + *(int32 *)((uint32)data_fd2_portrait_sprite_cache
+                                + (iter * 0xc + palette_idx) * 4 + 0xc * 4);
         if (*(char *)(sel_state + iter) == '\0') {
             fd2_tile_blit_24x24_dimmed_grayscale(
                 rle_stream, surface + char_off, SCREEN_PITCH);

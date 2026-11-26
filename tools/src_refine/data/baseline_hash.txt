@@ -1,5 +1,27 @@
-43fa32a209d2ca82c879a11197eadea6275d1c825bce3097cec93b38d10c2ebb
+58959f7c060fd362269357275941fee8a897d3a3a01336295b07e8b35de9185f
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
+# ADVANCED 2026-11-26: data unit object2_00053a5d. The four pointer globals 0x53A5D-0x53A69
+#   change type: data_fd2_battle_scene_tile_gfx_ptr -> void *, data_fd2_portrait_sprite_cache
+#   -> uint8 *, data_fd2_vga_palette_data_ptr -> vga_dac_color *,
+#   data_fd2_tile_attribute_flags_buffer_ptr -> tile_attribute *. New types: structs
+#   vga_dac_color and tile_sheet_header (gfx.h), tile_attribute and enum tile_attribute_flag
+#   (battle.h), enum portrait_sprite_cache_layout (rsrc.h). Assignments cast to the pointer
+#   type, reads cast back to (uint32); fd2_convert_battle_tiles_to_24px reads
+#   tile_sheet_header.tile_count; literals 4/8/0x780 use the new constants. Four offset-table
+#   reads are written so Watcom keeps its original addressing mode (a (uint32) cast of the
+#   pointer base stops it folding a constant that precedes the index into the displacement):
+#   btl_init.c, blittile.c and rndscene.c use (uint8 *)base + c + idx * 4, rndmenu.c
+#   fd2_render_recruitment_select_screen writes (uint32)base + (...) * 4 + 0xc * 4.
+#   The changed headers moved 40 COMDEF/BSS globals within their own modules
+#   (battle/btl_aisc.c, gfx/blitspr.c, gfx/rndscene.c, life/main.c, rsrc/rsrc.c,
+#   util/pathfnd.c). All 104 listed address uses read pointer-valued globals by value and
+#   offset the pointed-to buffer, use data_fd2_battle_ai_best_spell_id or
+#   data_fd2_battle_tile_map_anim_frame_counter as the subscript of another table, or
+#   compare data_fd2_battle_pathfind_current_depth by value, so every access stays within
+#   each global's own extent; every one of the 7469 LE fixups targets the same map symbol
+#   and offset as in the prior baseline; tools/oob_index_audit finds 0 out-of-bounds
+#   subscripts. eqcheck PASS[RELOC]; FD2.EXE stays 336669 bytes; build_test 29/29.
+# Prior baseline: 43fa32a209d2ca82c879a11197eadea6275d1c825bce3097cec93b38d10c2ebb
 # ADVANCED 2026-11-26: data unit object2_000514ca. Seven globals are renamed
 #   (data_fd2_battle_anim_phase -> data_fd2_battle_cursor_overlay_mode, view_window_max_x/y
 #   -> view_window_width_tiles/height_tiles, tile_attr_mv/def_modifier_table ->

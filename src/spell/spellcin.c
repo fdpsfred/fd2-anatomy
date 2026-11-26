@@ -70,8 +70,8 @@ void fd2_cast_earthquake_spell_with_screen_shake(
 
     shake_params = data_fd2_animation_earthquake_screen_shake_params_table;
 
-    orig_battle_scene_snapshot = data_fd2_battle_scene_tile_gfx_ptr;
-    data_fd2_battle_scene_tile_gfx_ptr = (uint32)fd2_convert_battle_tiles_to_24px();
+    orig_battle_scene_snapshot = (uint32)data_fd2_battle_scene_tile_gfx_ptr;
+    data_fd2_battle_scene_tile_gfx_ptr = fd2_convert_battle_tiles_to_24px();
     data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
     fd2_deduct_caster_mp(caster_unit_id, spell_id);
 
@@ -93,7 +93,7 @@ void fd2_cast_earthquake_spell_with_screen_shake(
         for (x = 0; (int)x < (int)data_fd2_battle_map_width_tiles; x++) {
             fd2_read_tile_attribute_at_pos(x, y, (uint32)tile_attr_buf);
             *(uint32 *)((char *)tile_table + (y * 0x40 + x) * 4) =
-                data_fd2_battle_scene_tile_gfx_ptr + (uint32)tile_attr_buf[0] * 0x240 + 6;
+                (uint32)data_fd2_battle_scene_tile_gfx_ptr + (uint32)tile_attr_buf[0] * 0x240 + 6;
         }
     }
 
@@ -134,7 +134,7 @@ void fd2_cast_earthquake_spell_with_screen_shake(
     free(buf_3_alloc);
     data_fd2_graphics_work_area_ptr = (uint8 *)orig_large_game_state_buffer;
     free((void *)data_fd2_battle_scene_tile_gfx_ptr);
-    data_fd2_battle_scene_tile_gfx_ptr = orig_battle_scene_snapshot;
+    data_fd2_battle_scene_tile_gfx_ptr = (void *)orig_battle_scene_snapshot;
     fd2_composite_battle_frame(0);
 
     for (target_idx = 0; target_idx < (int)num_targets; target_idx++) {
@@ -1274,9 +1274,9 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
     }
 
     data_fd2_graphics_work_area_ptr = (uint8 *)malloc(WORK_AREA_SIZE);
-    data_fd2_battle_scene_tile_gfx_ptr = fd2_load_dat_resource(
+    data_fd2_battle_scene_tile_gfx_ptr = (void *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdshap_dat,
-        data_fd2_battle_scene_tile_gfx_ptr,
+        (uint32)data_fd2_battle_scene_tile_gfx_ptr,
         (uint32)*(uint8 *)data_fd2_tile_event_data_table_ptr * 2);
     fd2_restore_portrait_cache_from_tmp();
     fd2_wait_n_bios_ticks(6);
@@ -1521,9 +1521,9 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
     free((void *)pCaster_figani_b);
 
     data_fd2_graphics_work_area_ptr = (uint8 *)malloc(WORK_AREA_SIZE);
-    data_fd2_battle_scene_tile_gfx_ptr = fd2_load_dat_resource(
+    data_fd2_battle_scene_tile_gfx_ptr = (void *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdshap_dat,
-        data_fd2_battle_scene_tile_gfx_ptr,
+        (uint32)data_fd2_battle_scene_tile_gfx_ptr,
         (uint32)*(uint8 *)data_fd2_tile_event_data_table_ptr * 2);
 
     palette_offset = (uint32)summon_idx;
@@ -1600,17 +1600,20 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
 uint8 *data_fd2_graphics_work_area_ptr;
 
 /*
- * Battle scene tile-graphics buffer pointer (@ 0x53A5D).
- * void*-semantic runtime buffer pointer (stored as uint32 per the engine's
- * idiom for malloc'd buffer pointers). Points at the per-chapter tile sprite
- * graphics loaded from FDSHAP.DAT. Two index views of the same buffer:
- *   - hot render path (fd2_composite_battle_tile_map / terrain-info HUD): an
- *     offset-table header at base+6, so tile sprite = base + base[6 + id*4].
- *   - fixed-stride view (earthquake screen-shake compose): per-tile entry is
- *     0x240 = 576 bytes (24x24) after a 6-byte header, base + id*0x240 + 6.
- * Loaded/reloaded via fd2_load_dat_resource(name, old_ptr, index) which frees
- * the previous buffer and returns the new one. Several routines (e.g. tactical
- * overview zoom) temporarily swap it to a 24px-converted scratch cache and
- * restore it. Zero (NULL) until first load fills it in.
+ * data_fd2_battle_scene_tile_gfx_ptr @ 0x53A5D  (.object2, pointer)
+ *
+ * Points, at different times, at one of three buffers:
+ *   - the battle tile sheet, FDSHAP.DAT resource tile_set_id * 2: a
+ *     tile_sheet_header, then one 4-byte offset per tile from the start of
+ *     the sheet to its 24x24 RLE stream, tile = base + *(int32 *)(base + 6 +
+ *     tile_id * 4);
+ *   - an unpacked sheet returned by fd2_convert_battle_tiles_to_24px (the
+ *     earthquake spell and the tactical overview swap it in and restore the
+ *     tile sheet afterwards): the same header, then TILE_SIZE * TILE_SIZE
+ *     bytes per tile;
+ *   - a WORK_AREA_SIZE buffer with the work-area layout, used by the chapter
+ *     transition menu.
+ * Zero until the first load; freed and cleared by the cinematics and the
+ * chapter transition.
  */
-uint32 data_fd2_battle_scene_tile_gfx_ptr;
+void *data_fd2_battle_scene_tile_gfx_ptr;

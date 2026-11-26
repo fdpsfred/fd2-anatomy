@@ -325,7 +325,7 @@ void fd2_paint_char_sprite_at_world_pos(uint32 char_idx)
     }
 
     sprite_idx = facing * 3 + (uint32)pchar->sprite_slot * 0xc + palette_idx;
-    cache_base = data_fd2_portrait_sprite_cache;
+    cache_base = (uint32)data_fd2_portrait_sprite_cache;
     sprite_ptr = cache_base + (uint32)*(int32 *)(cache_base + sprite_idx * 4);
 
     blit_offset += 0x75d8;
@@ -546,8 +546,8 @@ void fd2_composite_chars_with_spell_effect_overlay(uint32 dst_buf, uint32 n_targ
             } else {
                 frame_idx += (int32)data_fd2_graphics_chapter_ambient_palette_anim_idx;
             }
-            src_ptr = data_fd2_portrait_sprite_cache +
-                      (uint32)*(int32 *)(data_fd2_portrait_sprite_cache + (uint32)frame_idx * 4);
+            src_ptr = (uint32)data_fd2_portrait_sprite_cache +
+                      (uint32)*(int32 *)((uint32)data_fd2_portrait_sprite_cache + (uint32)frame_idx * 4);
             fd2_tile_blit_24x24_passthrough(src_ptr, char_screen_addr, WORK_AREA_PITCH);
         }
     }
@@ -666,8 +666,8 @@ void fd2_paint_char_sprite_at_world_with_mode(uint32 dst_buf, uint32 dst_stride,
     }
 
     sprite_idx = facing * 3 + (uint32)pchar->sprite_slot * 0xc + frame;
-    rle_stream = data_fd2_portrait_sprite_cache +
-                 (uint32)*(int32 *)(data_fd2_portrait_sprite_cache + sprite_idx * 4);
+    rle_stream = (uint32)data_fd2_portrait_sprite_cache +
+                 (uint32)*(int32 *)((uint32)data_fd2_portrait_sprite_cache + sprite_idx * 4);
 
     dst = dst_buf - dst_stride * 6 +
           (uint32)(pos_y - (int32)data_fd2_battle_view_window_origin_y) *
@@ -1546,23 +1546,23 @@ tile_pass:
         for (col_iter = 0; col_iter < (int32)n_cols; col_iter++) {
             tile_id = (uint32)(*(uint16 *)pTile_meta & 0x3ff);
             tile_attr_flags =
-                *(uint8 *)(tile_id * 4 + data_fd2_tile_attribute_flags_buffer_ptr);
+                *(uint8 *)(tile_id * 4 + (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
 
-            if ((tile_attr_flags & 8) != 0) {
+            if ((tile_attr_flags & TILE_ATTR_ANIM_STEP_2) != 0) {
                 tile_id_adjust = (int32)data_fd2_graphics_bg_anim_flip_flag * 2;
                 tile_id += (uint32)tile_id_adjust;
             } else if ((tile_attr_flags & 0x10) != 0) {
                 tile_id_adjust =
                     data_fd2_graphics_chapter_ambient_palette_anim_idx / 2;
                 tile_id += (uint32)tile_id_adjust;
-            } else if ((tile_attr_flags & 4) != 0) {
+            } else if ((tile_attr_flags & TILE_ATTR_ANIM_STEP_1) != 0) {
                 tile_id += data_fd2_graphics_bg_anim_flip_flag;
             }
 
             pTile_sprite =
-                (uint32)*(int32 *)(data_fd2_battle_scene_tile_gfx_ptr + 6 +
+                (uint32)*(int32 *)((uint8 *)data_fd2_battle_scene_tile_gfx_ptr + 6 +
                                    tile_id * 4) +
-                data_fd2_battle_scene_tile_gfx_ptr;
+                (uint32)data_fd2_battle_scene_tile_gfx_ptr;
 
             if (*(int8 *)(pTile_meta + 3) == -1) {
                 fd2_tile_blit_24x24_passthrough(pTile_sprite, pDst_row,

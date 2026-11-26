@@ -587,7 +587,7 @@ void fd2_read_tile_attribute_at_pos(uint32 world_x, uint32 world_y,
     terrain_byte = *(uint8 *)(tile_meta_addr + 6);
     *(uint16 *)out_buf = sprite_idx;
     *(uint16 *)(out_buf + 2) = (uint16)(terrain_byte & 0x1F);
-    attr_ptr = data_fd2_tile_attribute_flags_buffer_ptr
+    attr_ptr = (uint32)data_fd2_tile_attribute_flags_buffer_ptr
              + (int16)sprite_idx * 4;
     *(uint8 *)(out_buf + 4) = *(uint8 *)attr_ptr;
     *(uint8 *)(out_buf + 5) = *(uint8 *)(attr_ptr + 1);

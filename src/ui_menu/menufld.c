@@ -475,8 +475,8 @@ void fd2_open_tactical_overview_zoom(void)
     scroll_origin = 0x280;
     anim_phase = 7;
     anim_dir = -1;
-    saved_tile_cache = data_fd2_battle_scene_tile_gfx_ptr;
-    data_fd2_battle_scene_tile_gfx_ptr = (uint32)fd2_convert_battle_tiles_to_24px();
+    saved_tile_cache = (uint32)data_fd2_battle_scene_tile_gfx_ptr;
+    data_fd2_battle_scene_tile_gfx_ptr = fd2_convert_battle_tiles_to_24px();
 
     if ((int)data_fd2_battle_map_height_tiles > 0x28) {
         zoom_level = 3;
@@ -496,7 +496,7 @@ void fd2_open_tactical_overview_zoom(void)
             fd2_read_tile_attribute_at_pos((uint32)ix, (uint32)iy,
                 (uint32)attr_buf);
             tile_data_table[iy * 0x40 + ix] =
-                data_fd2_battle_scene_tile_gfx_ptr +
+                (uint32)data_fd2_battle_scene_tile_gfx_ptr +
                 (uint32)(*(uint16 *)attr_buf) * 0x240 + 6;
         }
     }
@@ -568,7 +568,7 @@ void fd2_open_tactical_overview_zoom(void)
 
     free((void *)tile_data_table);
     free((void *)data_fd2_battle_scene_tile_gfx_ptr);
-    data_fd2_battle_scene_tile_gfx_ptr = saved_tile_cache;
+    data_fd2_battle_scene_tile_gfx_ptr = (void *)saved_tile_cache;
     fd2_composite_battle_frame(0);
 }
 

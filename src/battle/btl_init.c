@@ -466,7 +466,7 @@ void *fd2_convert_battle_tiles_to_24px(void)
     uint8  *bank;
     int     i;
 
-    tile_count = *(uint16 *)(data_fd2_battle_scene_tile_gfx_ptr + 4);
+    tile_count = ((tile_sheet_header *)data_fd2_battle_scene_tile_gfx_ptr)->tile_count;
     bank = (uint8 *)malloc(tile_count * 0x240 + 6);
     if (bank == (uint8 *)0) {
         printf("Out of memory at rease shape !!!\n");
@@ -480,8 +480,8 @@ void *fd2_convert_battle_tiles_to_24px(void)
 
     for (i = 0; i < (int)tile_count; i = i + 1) {
         fd2_tile_blit_24x24_passthrough(
-            (uint32)(*(int32 *)(data_fd2_battle_scene_tile_gfx_ptr + 6 + i * 4)
-                     + data_fd2_battle_scene_tile_gfx_ptr),
+            (uint32)(*(int32 *)((uint8 *)data_fd2_battle_scene_tile_gfx_ptr + i * 4 + 6)
+                     + (uint32)data_fd2_battle_scene_tile_gfx_ptr),
             (uint32)(bank + i * 0x240 + 6),
             TILE_SIZE);
     }

@@ -280,7 +280,7 @@ void fd2_ai_score_offensive_spell(uint32 caster_idx,
             (uint32)pCostTbl, caster_x, caster_y,
             (uint32)pSpell->cast_range,
             data_fd2_battle_tile_map_ptr,
-            data_fd2_tile_attribute_flags_buffer_ptr);
+            (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
         n_reachable = fd2_collect_unmarked_tile_positions(
             pTileBuf);
         fd2_battle_reset_tile_transient_state(
@@ -523,7 +523,7 @@ int fd2_ai_score_physical_attack(uint32 caster_idx, uint32 ctx_flag)
         (uint32)pMove_cost_table,
         (uint32)pCaster[0], (uint32)pCaster[1],
         range_rem, data_fd2_battle_tile_map_ptr,
-        data_fd2_tile_attribute_flags_buffer_ptr);
+        (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
     fd2_mark_char_occupant_tiles_for_team(caster_idx, ctx_flag);
     n_reachable = (uint32)fd2_collect_unmarked_tile_positions(
         pTile_pos_buf);

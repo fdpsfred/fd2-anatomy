@@ -88,7 +88,7 @@ static void ev_install_safe_env(void)
 
     /* 768-byte palette so any real palette read stays in-bounds. */
     memset(g_ev_palette, 0, sizeof(g_ev_palette));
-    data_fd2_vga_palette_data_ptr = (uint32)g_ev_palette;
+    data_fd2_vga_palette_data_ptr = (vga_dac_color *)g_ev_palette;
 
     /* immediate-END dialog program (pages 0..0x10 -> single END opcode). */
     for (i = 0; i <= 0x10; i++) {

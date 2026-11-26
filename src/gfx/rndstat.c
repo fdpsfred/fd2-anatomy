@@ -826,8 +826,8 @@ void fd2_render_terrain_info_hud_panel(uint32 buf, uint32 stride)
     tile_attr_word = *(uint16 *)tile_attr;
     tile_attr2 = tile_attr[5];
 
-    icon_src = data_fd2_battle_scene_tile_gfx_ptr
-             + *(int32 *)(data_fd2_battle_scene_tile_gfx_ptr
+    icon_src = (uint32)data_fd2_battle_scene_tile_gfx_ptr
+             + *(int32 *)((uint32)data_fd2_battle_scene_tile_gfx_ptr
                           + (uint32)tile_attr_word * 4 + 6);
     fd2_tile_blit_24x24_passthrough(icon_src, panel_base + stride * 5 + 6,
                                     stride);
@@ -855,8 +855,8 @@ void fd2_render_terrain_info_hud_panel(uint32 buf, uint32 stride)
     if (frame_mod == 3) {
         frame_mod = 1;
     }
-    portrait_src = data_fd2_portrait_sprite_cache
-                 + *(int32 *)(data_fd2_portrait_sprite_cache
+    portrait_src = (uint32)data_fd2_portrait_sprite_cache
+                 + *(int32 *)((uint32)data_fd2_portrait_sprite_cache
                               + (frame_mod + (uint32)rc->sprite_slot * 0xc)
                                 * 4);
     fd2_tile_blit_24x24_passthrough(portrait_src, panel_base + stride * 5 + 6,

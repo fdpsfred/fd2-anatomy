@@ -208,6 +208,35 @@ ASSERT_OFFSET(sprite_scaler_loop_state, dst_stride,     0);
 ASSERT_OFFSET(sprite_scaler_loop_state, rows_remaining, 4);
 ASSERT_SIZE(sprite_scaler_loop_state, 6);
 
+/* One entry of a VGA DAC palette as loaded from FDOTHER.DAT (pointed to by
+ * data_fd2_vga_palette_data_ptr): 6-bit components, 0..VGA_DAC_COMPONENT_MAX,
+ * written to the DAC data port in this order. */
+typedef struct {
+    uint8 r;   /* +0 */
+    uint8 g;   /* +1 */
+    uint8 b;   /* +2 */
+} vga_dac_color;
+
+ASSERT_OFFSET(vga_dac_color, r, 0);
+ASSERT_OFFSET(vga_dac_color, g, 1);
+ASSERT_OFFSET(vga_dac_color, b, 2);
+ASSERT_SIZE(vga_dac_color, 3);
+
+/* Header of a battle tile sheet. In the FDSHAP.DAT tile sheet it is followed
+ * by tile_count 4-byte offsets, one per 24x24 RLE tile, counted from the start
+ * of the sheet; fd2_convert_battle_tiles_to_24px builds a sheet with the same
+ * header followed by tile_count unpacked TILE_SIZE x TILE_SIZE tiles. */
+typedef struct {
+    uint16 tile_width;    /* +0  TILE_SIZE */
+    uint16 tile_height;   /* +2  TILE_SIZE */
+    uint16 tile_count;    /* +4  tiles in the sheet */
+} tile_sheet_header;
+
+ASSERT_OFFSET(tile_sheet_header, tile_width,  0);
+ASSERT_OFFSET(tile_sheet_header, tile_height, 2);
+ASSERT_OFFSET(tile_sheet_header, tile_count,  4);
+ASSERT_SIZE(tile_sheet_header, 6);
+
 #pragma pack()
 
 /* ---- globals ---- */
@@ -215,7 +244,7 @@ extern uint32 data_fd2_cursor_highlight_sprite_sheet_ptr;                       
 
 extern uint32 data_fd2_battle_tile_map_anim_frame_counter;              /* 0x53C1F */
 
-extern uint32 data_fd2_battle_scene_tile_gfx_ptr;                                    /* 0x53A5D */
+extern void *data_fd2_battle_scene_tile_gfx_ptr;                                    /* 0x53A5D  FDSHAP.DAT tile sheet, an unpacked 24px tile sheet, or a work-area sized buffer */
 
 extern uint32 data_fd2_ui_terrain_hud_panel_offset; /* enum terrain_hud_panel_x */ /* 0x51A0C */
 
@@ -253,7 +282,7 @@ extern const double data_fd2_graphics_circle_band_radius_scale_16;      /* 0x502
 extern uint32 data_fd2_chapter_intro_dialog_anim_frame_idx;             /* 0x54133 */
 extern uint32 data_fd2_chapter_intro_dialog_subframe_anim_counter;      /* 0x54153 */
 
-extern uint32 data_fd2_vga_palette_data_ptr;                            /* 0x53A65 */
+extern vga_dac_color *data_fd2_vga_palette_data_ptr;                     /* 0x53A65  base palette, VGA_DAC_ENTRY_COUNT entries */
 
 extern uint16 data_fd2_animation_palette_cycle_last_tick;               /* 0x60000 */
 extern uint8  data_fd2_animation_palette_cycle_frame_idx;               /* 0x60002 */

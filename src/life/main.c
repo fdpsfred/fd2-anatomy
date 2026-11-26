@@ -205,9 +205,9 @@ int fd2_main_menu_dispatcher(void)
         fd2_play_palette_fade_to_black();
         data_fd2_chapter_current_chapter_id = 0;
         data_fd2_vga_palette_data_ptr =
-            fd2_load_dat_resource(
+            (vga_dac_color *)fd2_load_dat_resource(
                 (uint32)data_fd2_string_resource_filename_fdother_dat,
-                data_fd2_vga_palette_data_ptr, 0);
+                (uint32)data_fd2_vga_palette_data_ptr, 0);
         data_fd2_shared_menu_party_member_count = 0;
         data_fd2_ui_play_active_flag = 0;
         data_fd2_chapter_init_handler_table
@@ -228,9 +228,9 @@ int fd2_main_menu_dispatcher(void)
                 0xD);
         fd2_play_palette_fade_to_black();
         data_fd2_vga_palette_data_ptr =
-            fd2_load_dat_resource(
+            (vga_dac_color *)fd2_load_dat_resource(
                 (uint32)data_fd2_string_resource_filename_fdother_dat,
-                data_fd2_vga_palette_data_ptr, 0);
+                (uint32)data_fd2_vga_palette_data_ptr, 0);
         memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
         fd2_set_vga_palette_range(0, 0xFF, 0);
 
@@ -353,9 +353,9 @@ void fd2_load_save_and_init_engine(void)
     memmove((void *)data_fd2_shared_menu_party_roster_buffer_ptr,
             pBuf + 0x8A3, ROSTER_CHAR_CAPACITY * RUNTIME_CHAR_SIZE);
     data_fd2_vga_palette_data_ptr =
-        fd2_load_dat_resource(
+        (vga_dac_color *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat,
-            data_fd2_vga_palette_data_ptr, 0);
+            (uint32)data_fd2_vga_palette_data_ptr, 0);
     data_fd2_chapter_current_chapter_id = (uint32)pBuf[0x30C5];
     data_fd2_chapter_char_spawn_pos_table =
         fd2_load_dat_resource(
@@ -393,13 +393,13 @@ void fd2_load_save_and_init_engine(void)
         (int)*(int16 *)(data_fd2_battle_tile_map_ptr + 2);
     scene_id = *(uint8 *)data_fd2_tile_event_data_table_ptr;
     data_fd2_battle_scene_tile_gfx_ptr =
-        fd2_load_dat_resource(
+        (void *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdshap_dat,
-            data_fd2_battle_scene_tile_gfx_ptr, (uint32)scene_id * 2);
+            (uint32)data_fd2_battle_scene_tile_gfx_ptr, (uint32)scene_id * 2);
     data_fd2_tile_attribute_flags_buffer_ptr =
-        fd2_load_dat_resource(
+        (tile_attribute *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdshap_dat,
-            data_fd2_tile_attribute_flags_buffer_ptr,
+            (uint32)data_fd2_tile_attribute_flags_buffer_ptr,
             (uint32)scene_id * 2 + 1);
     fd2_battle_reset_tile_transient_state(data_fd2_battle_tile_map_ptr);
     pTileEvent = (uint8 *)data_fd2_tile_event_data_table_ptr;
@@ -1063,33 +1063,28 @@ uint32 data_fd2_cursor_highlight_sprite_sheet_ptr;
 uint32 data_fd2_tile_event_data_table_ptr;
 
 /*
- * data_fd2_vga_palette_data_ptr @ 0x53A65 -- base pointer of the loaded VGA
- * palette resource (FDOTHER.DAT resource index 0). uint32 address slot; reloaded
- * (free-then-load) on each new-game / continue / load path. Zero-init (BSS).
+ * data_fd2_vga_palette_data_ptr @ 0x53A65  (.object2, pointer)
  *
- * Points at a 768-byte buffer = 256 palette entries x 3 RGB bytes (6-bit DAC
- * values 0..0x3F). Palette primitives index it as ptr[idx*3 + component] to
- * source the base colour for fade/flash/tint DAC writes. Cinematic / ending
- * code reassigns it to other FDOTHER.DAT palettes for each scene (some paths
- * save and restore the previous pointer).
+ * Base palette: VGA_DAC_ENTRY_COUNT vga_dac_color entries loaded from
+ * FDOTHER.DAT (resource 0 on the new-game, continue and load paths; the
+ * cinematics and the ending load other palettes, some of them saving and
+ * restoring the previous pointer). The palette routines read entry idx as
+ * the source colour of their fade, flash and tint writes to the DAC. Zero
+ * until the first load.
  */
-uint32 data_fd2_vga_palette_data_ptr;
+vga_dac_color *data_fd2_vga_palette_data_ptr;
 
 /*
- * data_fd2_tile_attribute_flags_buffer_ptr @ 0x53A69 -- base pointer of the
- * battle tile-attribute buffer (FDSHAP.DAT resource, scene_id*2+1). uint32
- * address slot; zero-init (BSS), reloaded (free-then-load) on each chapter /
- * new-game / continue / load path.
+ * data_fd2_tile_attribute_flags_buffer_ptr @ 0x53A69  (.object2, pointer)
  *
- * Points at an array of 4-byte attribute records, one per tile-sheet sprite,
- * indexed as ptr[tile_id*4] where tile_id is the 10-bit (0..0x3FF) sprite index
- * from the battle tile-map meta word. Byte 0 holds the animation/flag bits read
- * by the tile compositor and tile-query accessors (0x04 / 0x08 swap-every-frame
- * tile-id advance, 0x10 chapter-palette half-step; 0x60 event class, 0x80
- * renderable also live in the record). Readers: fd2_read_tile_attribute_at_pos,
- * fd2_composite_battle_tile_map, plus AI / menu / cursor tile-property queries.
+ * Tile attributes of the current battle: FDSHAP.DAT resource
+ * tile_set_id * 2 + 1, one tile_attribute per tile id of the tile sheet
+ * (the low 10 bits of battle_tile.tile_word). Read by the tile compositor
+ * (flags), fd2_read_tile_attribute_at_pos (all four bytes) and the path
+ * search (terrain_class). Zero until the first load; reloaded with the tile
+ * sheet.
  */
-uint32 data_fd2_tile_attribute_flags_buffer_ptr;
+tile_attribute *data_fd2_tile_attribute_flags_buffer_ptr;
 
 /*
  * data_fd2_tile_anim_table_base @ 0x53A6D -- base pointer of the tile animation

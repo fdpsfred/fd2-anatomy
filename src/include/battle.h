@@ -30,6 +30,37 @@ enum cursor_overlay_mode {
     CURSOR_OVERLAY_CLEAR_MARK  = 6  /* no sprite; clears the residual-step mark (+3 byte) of the cursor's tile-map cell, and pans do not wait */
 };
 
+/* Tile attribute record: FDSHAP.DAT resource tile_set_id * 2 + 1 holds one per
+ * tile id of the tile sheet, pointed to by
+ * data_fd2_tile_attribute_flags_buffer_ptr. fd2_read_tile_attribute_at_pos
+ * copies the four bytes to bytes 4..7 of its output. */
+#pragma pack(1)
+
+typedef struct {
+    /* flags: bit 0x10 advances the tile id by half the ambient palette phase;
+     * bit 0x80 marks tiles redrawn by fd2_blit_animated_tile_at_pos; bits 0x60
+     * give the event tile class. */
+    uint8 flags;              /* +0 */ /* enum tile_attribute_flag */
+    uint8 terrain_class;      /* +1  index of the terrain modifier tables and of the per-terrain movement costs */
+    uint8 cinematic_terrain;  /* +2  background of the battle cinematics (BG.DAT resource) */
+    uint8 reserved_03;        /* +3  only copied by fd2_read_tile_attribute_at_pos */
+} tile_attribute;
+
+ASSERT_OFFSET(tile_attribute, flags,             0);
+ASSERT_OFFSET(tile_attribute, terrain_class,     1);
+ASSERT_OFFSET(tile_attribute, cinematic_terrain, 2);
+ASSERT_OFFSET(tile_attribute, reserved_03,       3);
+ASSERT_SIZE(tile_attribute, 4);
+
+#pragma pack()
+
+/* Bits of tile_attribute.flags that animate a tile: the tile is drawn as
+ * another tile id depending on data_fd2_graphics_bg_anim_flip_flag (0 or 1). */
+enum tile_attribute_flag {
+    TILE_ATTR_ANIM_STEP_1 = 0x04,  /* drawn as tile id + flip flag */
+    TILE_ATTR_ANIM_STEP_2 = 0x08   /* drawn as tile id + 2 * flip flag */
+};
+
 /* ---- globals ---- */
 extern uint8  data_fd2_chapter_init_done_flag;                  /* 0x53A44 */
 extern runtime_char *data_fd2_battle_runtime_char_array_ptr;            /* 0x53A45 */
@@ -54,7 +85,7 @@ extern uint32 data_fd2_battle_ai_best_physical_target_idx;              /* 0x53C
 extern int32 data_fd2_battle_ai_best_physical_score;                    /* 0x53C4F */
 
 extern uint32 data_fd2_battle_tile_map_ptr;                             /* 0x53A51 */
-extern uint32 data_fd2_tile_attribute_flags_buffer_ptr;                 /* 0x53A69 */
+extern tile_attribute *data_fd2_tile_attribute_flags_buffer_ptr;         /* 0x53A69  indexed by tile id */
 
 extern uint32 data_fd2_battle_map_width_tiles;                          /* 0x53AC1 */
 extern uint32 data_fd2_battle_map_height_tiles;                         /* 0x53AC5 */

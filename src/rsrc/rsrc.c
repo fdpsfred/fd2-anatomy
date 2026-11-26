@@ -220,15 +220,15 @@ int fd2_load_portrait_to_cache(uint32 portrait_id, uint32 fp)
 
     if (data_fd2_resource_portrait_cache_count == 0) {
         *(uint32 *)data_fd2_resource_portrait_cache_id_list_base = portrait_id;
-        data_fd2_portrait_sprite_cache = (uint32)malloc(0x32a00);
+        data_fd2_portrait_sprite_cache = (uint8 *)malloc(0x32a00);
         fseek((void *)fp, sprite_offsets[0], SEEK_SET);
-        fread((void *)(data_fd2_portrait_sprite_cache + 0x780), 1, data_size,
+        fread((void *)((uint32)data_fd2_portrait_sprite_cache + PORTRAIT_CACHE_OFFSET_TABLE_SIZE), 1, data_size,
               (void *)fp);
         for (i = 0; i < 0xc; i++) {
-            *(int32 *)(data_fd2_portrait_sprite_cache + i * 4) =
-                (sprite_offsets[i] - sprite_offsets[0]) + 0x780;
+            *(int32 *)((uint32)data_fd2_portrait_sprite_cache + i * 4) =
+                (sprite_offsets[i] - sprite_offsets[0]) + PORTRAIT_CACHE_OFFSET_TABLE_SIZE;
         }
-        data_fd2_resource_portrait_cache_buffer_used = data_size + 0x780;
+        data_fd2_resource_portrait_cache_buffer_used = data_size + PORTRAIT_CACHE_OFFSET_TABLE_SIZE;
         cache_idx = 0;
     } else {
         for (i = 0; i < (int)data_fd2_resource_portrait_cache_count; i++) {
@@ -241,11 +241,11 @@ int fd2_load_portrait_to_cache(uint32 portrait_id, uint32 fp)
         *(uint32 *)(data_fd2_resource_portrait_cache_id_list_base + i * 4) =
             portrait_id;
         fseek((void *)fp, sprite_offsets[0], SEEK_SET);
-        fread((void *)(data_fd2_portrait_sprite_cache
+        fread((void *)((uint32)data_fd2_portrait_sprite_cache
                        + data_fd2_resource_portrait_cache_buffer_used),
               1, data_size, (void *)fp);
         for (i = 0; i < 0xc; i++) {
-            *(int32 *)(data_fd2_portrait_sprite_cache
+            *(int32 *)((uint32)data_fd2_portrait_sprite_cache
                        + (data_fd2_resource_portrait_cache_count * 0xc + i) * 4)
                 = (int32)(data_fd2_resource_portrait_cache_buffer_used
                           + (sprite_offsets[i] - sprite_offsets[0]));
@@ -326,12 +326,12 @@ void fd2_load_chapter_battle_data(uint32 chapter_id)
         (int)*(int16 *)(data_fd2_battle_tile_map_ptr + 2);
 
     scene_id = *(uint8 *)data_fd2_tile_event_data_table_ptr;
-    data_fd2_battle_scene_tile_gfx_ptr = fd2_load_dat_resource(
+    data_fd2_battle_scene_tile_gfx_ptr = (void *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdshap_dat,
-        data_fd2_battle_scene_tile_gfx_ptr, (uint32)scene_id * 2);
-    data_fd2_tile_attribute_flags_buffer_ptr = fd2_load_dat_resource(
+        (uint32)data_fd2_battle_scene_tile_gfx_ptr, (uint32)scene_id * 2);
+    data_fd2_tile_attribute_flags_buffer_ptr = (tile_attribute *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdshap_dat,
-        data_fd2_tile_attribute_flags_buffer_ptr, (uint32)scene_id * 2 + 1);
+        (uint32)data_fd2_tile_attribute_flags_buffer_ptr, (uint32)scene_id * 2 + 1);
 
     fd2_battle_reset_tile_transient_state(data_fd2_battle_tile_map_ptr);
 
@@ -588,9 +588,9 @@ void fd2_load_and_fade_in_cinematic_image(uint32 anim_idx, uint32 per_frame_dela
 {
     if (palette_idx != 0xffffffff) {
         memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
-        data_fd2_vga_palette_data_ptr = fd2_load_dat_resource(
+        data_fd2_vga_palette_data_ptr = (vga_dac_color *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat,
-            data_fd2_vga_palette_data_ptr, palette_idx);
+            (uint32)data_fd2_vga_palette_data_ptr, palette_idx);
     }
 
     fd2_set_vga_palette_range(0, 0xff, 0);
@@ -622,7 +622,7 @@ void fd2_restore_portrait_cache_from_tmp(void)
     void *fp;
 
     fp = fopen("FD2.TMP", "rb");
-    data_fd2_portrait_sprite_cache = (uint32)malloc(0x32a00);
+    data_fd2_portrait_sprite_cache = (uint8 *)malloc(0x32a00);
     fread((void *)data_fd2_portrait_sprite_cache, 1, 0x32a00, fp);
     fclose(fp);
 }
@@ -711,22 +711,15 @@ uint32 data_fd2_chapter_char_spawn_pos_table;
 /* ----------------------------------------------------------------
  * data_fd2_portrait_sprite_cache @ 0x53A61 (zero-init BSS)
  *
- * Base pointer to the heap-allocated 200KB portrait sprite cache buffer
- * (malloc(0x32A00)). NULL at program startup -- cleared by the CRT BSS-zero
- * loop -- then assigned at runtime by fd2_load_portrait_to_cache (first-time
- * alloc + fill from FDICON.B24) and fd2_restore_portrait_cache_from_tmp
- * (realloc + reload from FD2.TMP), and free()'d / reset to 0 on teardown.
- *
- * Pointed-to buffer layout (this slot is only the 4-byte pointer):
- *   [0 .. 0x77F]  frame-offset lookup table: 40 portraits x 12 sprites x 4-byte
- *                 absolute offset
- *   [0x780 ..]    packed sprite payload, appended per cached portrait
- * Readers load this pointer, index *(int32 *)(ptr + frame*4) for the per-frame
- * offset, and add it back to ptr to reach the sprite bytes. Stored/loaded as a
- * full 32-bit dword everywhere (callers cast to void* / uint8* for the pointer
- * arithmetic); modeled as uint32. (sublabel @ .object2, 4 bytes.)
+ * Sprite cache of the units' 24x24 FDICON.B24 sprites: malloc(0x32A00) by
+ * fd2_load_portrait_to_cache, or reloaded whole from FD2.TMP by
+ * fd2_restore_portrait_cache_from_tmp; freed on teardown. The first
+ * PORTRAIT_CACHE_OFFSET_TABLE_SIZE bytes are 4-byte offsets, one per sprite,
+ * PORTRAIT_CACHE_SLOT_FRAME_COUNT per cache slot, each counted from the start
+ * of the buffer; the sprite data of the slots follows:
+ *   sprite = base + *(int32 *)(base + (slot * 12 + frame) * 4)
  * ---------------------------------------------------------------- */
-uint32 data_fd2_portrait_sprite_cache;
+uint8 *data_fd2_portrait_sprite_cache;
 
 /* ----------------------------------------------------------------
  * data_fd2_graphics_static_bg_buffer_ptr @ 0x53AFF (zero-init BSS)

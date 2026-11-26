@@ -475,10 +475,10 @@ void tg_install_compositor_safe_atlases(void)
 {
     uint32 i;
 
-    tg_saved_pcache      = data_fd2_portrait_sprite_cache;
+    tg_saved_pcache      = (uint32)data_fd2_portrait_sprite_cache;
     tg_saved_rbs         = data_fd2_cursor_highlight_sprite_sheet_ptr;
     tg_saved_tile_map    = data_fd2_battle_tile_map_ptr;
-    tg_saved_tile_attr   = data_fd2_tile_attribute_flags_buffer_ptr;
+    tg_saved_tile_attr   = (uint32)data_fd2_tile_attribute_flags_buffer_ptr;
     tg_saved_hud_enabled = data_fd2_ui_terrain_hud_user_enabled;
     tg_saved_play_active = data_fd2_ui_play_active_flag;
 
@@ -500,7 +500,7 @@ void tg_install_compositor_safe_atlases(void)
         *(int32 *)(tg_pcache + i * 4u) = (int32)0x780;
     }
     tg_fill_skip_sprite(tg_pcache + 0x780);
-    data_fd2_portrait_sprite_cache = (uint32)tg_pcache;
+    data_fd2_portrait_sprite_cache = tg_pcache;
     *(uint32 *)data_fd2_resource_portrait_cache_id_list_base = 0;  /* char_id 0    */
     data_fd2_resource_portrait_cache_count = 1;                    /* -> cache hit */
     data_fd2_resource_portrait_cache_buffer_used = 0x780;
@@ -523,7 +523,7 @@ void tg_install_compositor_safe_atlases(void)
         tg_safe_tile_attr[i] = 0;
     }
     data_fd2_battle_tile_map_ptr = (uint32)tg_safe_tile_map;
-    data_fd2_tile_attribute_flags_buffer_ptr = (uint32)tg_safe_tile_attr;
+    data_fd2_tile_attribute_flags_buffer_ptr = (tile_attribute *)tg_safe_tile_attr;
 
     /* terrain HUD panel: stays off so it early-returns before any blit. */
     data_fd2_ui_terrain_hud_user_enabled = 0;
@@ -532,10 +532,10 @@ void tg_install_compositor_safe_atlases(void)
 
 void tg_restore_compositor_safe_atlases(void)
 {
-    data_fd2_portrait_sprite_cache                    = tg_saved_pcache;
+    data_fd2_portrait_sprite_cache                    = (uint8 *)tg_saved_pcache;
     data_fd2_cursor_highlight_sprite_sheet_ptr        = tg_saved_rbs;
     data_fd2_battle_tile_map_ptr             = tg_saved_tile_map;
-    data_fd2_tile_attribute_flags_buffer_ptr = tg_saved_tile_attr;
+    data_fd2_tile_attribute_flags_buffer_ptr = (tile_attribute *)tg_saved_tile_attr;
     data_fd2_ui_terrain_hud_user_enabled     = tg_saved_hud_enabled;
     data_fd2_ui_play_active_flag             = tg_saved_play_active;
 }
