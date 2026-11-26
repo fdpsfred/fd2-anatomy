@@ -451,7 +451,7 @@
 0005202c | 0x19 | /byte[25] | data_fd2_animation_spell_projectile_y_offset_table | USER_DEFINED
 00052045 | 0x5 | /uchar[5] | data_fd2_battle_damage_number_format_buffer | USER_DEFINED
 0005204a | 0x4 | /uchar[4] | data_fd2_battle_miss_indicator_sprite_ids | USER_DEFINED
-0005204e | 0x3c | /int[15] | data_fd2_chapter_ending_music_trigger_frames | USER_DEFINED
+0005204e | 0x3c | /int[15] | data_fd2_animation_title_attract_flash_trigger_rows | USER_DEFINED
 0005208a | 0xc | /int[3] | data_fd2_ui_tactical_overview_team_colors_table | USER_DEFINED
 00052096 | 0x24 | /int[9] | data_fd2_animation_earthquake_screen_shake_params_table | USER_DEFINED
 000520ba | 0x7 | /byte[7] | data_fd2_chapter_ch03_end_scene_char_pos_x_table | USER_DEFINED

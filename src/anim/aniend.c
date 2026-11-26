@@ -56,7 +56,7 @@ int fd2_title_attract_and_main_menu(void)
     uint8 *panel_buf;            /* 234KB assembled vertical-scroll image       */
     uint8 *ptr_00;               /* clear-status panel sprite sheet             */
     uint8 *save_buf;
-    int music_trigger_frames[sizeof(data_fd2_chapter_ending_music_trigger_frames) / sizeof(int32)];
+    int music_trigger_frames[sizeof(data_fd2_animation_title_attract_flash_trigger_rows) / sizeof(int32)];
     int menu_options;
     int exit_flag;
     int active_idx_var;
@@ -81,8 +81,8 @@ int fd2_title_attract_and_main_menu(void)
     music_idx = 0;
     active_idx_var = 0;
 
-    for (k = 0; k < (int)(sizeof(data_fd2_chapter_ending_music_trigger_frames) / sizeof(int32)); k++) {
-        music_trigger_frames[k] = data_fd2_chapter_ending_music_trigger_frames[k];
+    for (k = 0; k < (int)(sizeof(data_fd2_animation_title_attract_flash_trigger_rows) / sizeof(int32)); k++) {
+        music_trigger_frames[k] = data_fd2_animation_title_attract_flash_trigger_rows[k];
     }
 
     /* Phase 2 -- title splash */

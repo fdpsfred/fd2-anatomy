@@ -163,7 +163,7 @@ void (*const data_fd2_chapter_end_handler_table[30])(void) = {
 };
 
 /* ----------------------------------------------------------------
- * data_fd2_chapter_ending_music_trigger_frames @ 0x5204E  (int32[15])
+ * data_fd2_animation_title_attract_flash_trigger_rows @ 0x5204E  (int32[15])
  *
  * Scroll rows of the title attract scroll at which a sound effect and a
  * palette flash are triggered. The only reader is
@@ -173,17 +173,13 @@ void (*const data_fd2_chapter_end_handler_table[30])(void) = {
  * FDOTHER.DAT[0x66] is applied and the index advances; 11 rows later the
  * palette FDOTHER.DAT[0x65] is restored.
  *
- * The name is historical: the table belongs to the title attract sequence,
- * not to a chapter ending, it triggers no music, and its values are scroll
- * rows, not frames.
- *
  * The reader copies all 15 entries onto its stack (0x1F8C8 MOV ECX,0xF;
  * 0x1F8CF MOV ESI,0x5204E; 0x1F8D4 REP MOVSD) and compares the signed row
  * counter with the copy for equality (0x1FBBC). The entries descend from 520
  * to 22; the last entry, 1000, is above the first row 0x217, never matches
  * and only ends the table. Read-only.
  * ---------------------------------------------------------------- */
-const int32 data_fd2_chapter_ending_music_trigger_frames[15] = {
+const int32 data_fd2_animation_title_attract_flash_trigger_rows[15] = {
     0x208, 0x1AE, 0x19A, 0x154, 0x136, 0x12C, 0xF0, 0xB4,
     0x96,  0x82,  0x6E,  0x57,  0x40,  0x16,  0x3E8
 };

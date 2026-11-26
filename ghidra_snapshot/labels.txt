@@ -1038,7 +1038,7 @@
 0005202c | Label | USER_DEFINED | primary | data_fd2_animation_spell_projectile_y_offset_table
 00052045 | Label | USER_DEFINED | primary | data_fd2_battle_damage_number_format_buffer
 0005204a | Label | USER_DEFINED | primary | data_fd2_battle_miss_indicator_sprite_ids
-0005204e | Label | USER_DEFINED | primary | data_fd2_chapter_ending_music_trigger_frames
+0005204e | Label | USER_DEFINED | primary | data_fd2_animation_title_attract_flash_trigger_rows
 0005208a | Label | USER_DEFINED | primary | data_fd2_ui_tactical_overview_team_colors_table
 00052096 | Label | USER_DEFINED | primary | data_fd2_animation_earthquake_screen_shake_params_table
 000520ba | Label | USER_DEFINED | primary | data_fd2_chapter_ch03_end_scene_char_pos_x_table

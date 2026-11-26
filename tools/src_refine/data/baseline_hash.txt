@@ -1,5 +1,13 @@
-f39bee99d771992a7fb603d5ded4486c8f6f80281cff80867b348268b373e83d
+b8f58d219c5dbff588f13c271a973eda7892f3cc8f52d8f737c51be9b0fac314
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
+# ADVANCED 2026-11-26: data unit object2_0005202c (redo). The 0x5204E global
+#   data_fd2_chapter_ending_music_trigger_frames is renamed to
+#   data_fd2_animation_title_attract_flash_trigger_rows (type, size and position unchanged);
+#   anim.h, chtab.c and aniend.c follow, and the chtab.c comment drops the paragraph about
+#   the historical name. Only the symbol name and the fixup record order change; no data
+#   global moved; tools/oob_index_audit finds 0 out-of-bounds subscripts.
+#   eqcheck PASS[STRICT]; FD2.EXE stays 336669 bytes.
+# Prior baseline: f39bee99d771992a7fb603d5ded4486c8f6f80281cff80867b348268b373e83d
 # ADVANCED 2026-11-26: data unit object2_00053a49. The 0x53A49 global
 #   data_fd2_large_game_state_buffer_ptr (uint32) becomes data_fd2_graphics_work_area_ptr
 #   (uint8 *); its 14 assignments cast to (uint8 *), the other reads cast to (uint32) or
