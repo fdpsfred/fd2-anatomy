@@ -351,9 +351,9 @@ void fd2_calculate_combat_hit_outcome(uint32 attacker_idx,
     crit_total =
         (uint32)data_fd2_battle_job_crit_rate_table[atk_job_idx];
 
-    if (weapon_class == 4) {
+    if (weapon_class == ITEM_SPECIAL_CRIT_BONUS) {
         crit_total = crit_total + wpn_special_chance;
-    } else if (weapon_class == 2) {
+    } else if (weapon_class == ITEM_SPECIAL_POISON) {
         rng_val = fd2_advance_rng_state();
         if ((int)(rng_val % 100) < (int)wpn_special_chance) {
             rng_val = fd2_advance_rng_state();
@@ -361,7 +361,7 @@ void fd2_calculate_combat_hit_outcome(uint32 attacker_idx,
                 (uint8)((int)rng_val % 4) + 2;
             outcome_out_ptr[2] = 1;
         }
-    } else if (weapon_class == 3) {
+    } else if (weapon_class == ITEM_SPECIAL_DOUBLE_ATTACK) {
         outcome_out_ptr[4] = 1;
     }
 
@@ -909,10 +909,10 @@ int fd2_execute_attack_damage_calculation(int attacker_idx, int defender_idx)
     base_crit_pct = (uint32)data_fd2_battle_job_crit_rate_table[job_id_m1];
     total_crit_pct = base_crit_pct;
 
-    if (weapon_class == 4) {
+    if (weapon_class == ITEM_SPECIAL_CRIT_BONUS) {
         total_crit_pct = base_crit_pct + weapon_elem;
     }
-    else if (weapon_class == 2) {
+    else if (weapon_class == ITEM_SPECIAL_POISON) {
         rng_val = fd2_advance_rng_state();
         if ((int)(rng_val % 100) < (int)weapon_elem) {
             rng_val = fd2_advance_rng_state();

@@ -52,10 +52,10 @@ void fd2_compute_equipped_stats_with_item_preview(uint32 char_idx,
         cur_entry = fd2_get_item_effect_entry(
             (uint32)rc[char_idx].inventory[slot_iter].item_id);
         if ((rc[char_idx].inventory[slot_iter].flags & SLOT_EQUIPPED) != 0
-            && ((preview_cat <= 0x14
-                 && (uint32)cur_entry[0] > 0x14)
-                || (preview_cat > 0x14
-                    && (uint32)cur_entry[0] <= 0x14))) {
+            && ((preview_cat <= ITEM_TYPE_WEAPON_LAST
+                 && (uint32)cur_entry[0] > ITEM_TYPE_WEAPON_LAST)
+                || (preview_cat > ITEM_TYPE_WEAPON_LAST
+                    && (uint32)cur_entry[0] <= ITEM_TYPE_WEAPON_LAST))) {
             ap += (int)*(int16 *)(cur_entry + 1);
             dp += (int)*(int16 *)(cur_entry + 5);
             dx += (int)*(int16 *)(cur_entry + 3);

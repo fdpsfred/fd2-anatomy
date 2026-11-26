@@ -311,7 +311,7 @@ void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array)
         for (scan_iter = 0;
              (int)scan_iter < (int)data_fd2_shared_menu_party_member_count;
              scan_iter++) {
-            if (*item_entry < 0x20) {
+            if (*item_entry < (int)ITEM_TYPE_CONSUMABLE) {
                 if (fd2_check_job_can_equip_item(scan_iter, item_id) != 1) {
                     continue;
                 }
@@ -320,7 +320,7 @@ void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array)
             candidate_count++;
         }
 
-        if (*item_entry < 0x20 && candidate_count == 0) {
+        if (*item_entry < (int)ITEM_TYPE_CONSUMABLE && candidate_count == 0) {
             fd2_dialog_open_speaker_portrait(
                 data_fd2_chapter_intro_menu_speaker_portrait_id_table[
                     data_fd2_chapter_intro_menu_cursor_state]);
@@ -364,7 +364,7 @@ void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array)
 
         fd2_close_intro_dialog_with_slide_out();
 
-        if (*item_entry < 0x20) {
+        if (*item_entry < (int)ITEM_TYPE_CONSUMABLE) {
             select_result = fd2_party_roster_class_select_loop(candidate_count,
                 (uint32)eligible_chars, item_id);
         } else {
@@ -397,7 +397,7 @@ void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array)
         }
 
         fd2_add_item_to_inventory(recipient, item_id);
-        if (*item_entry < 0x20) {
+        if (*item_entry < (int)ITEM_TYPE_CONSUMABLE) {
             fd2_dialog_open_speaker_portrait(
                 data_fd2_chapter_intro_menu_speaker_portrait_id_table[
                     data_fd2_chapter_intro_menu_cursor_state]);

@@ -543,6 +543,49 @@ struct /fd2/table/enemy_data | size=0xa | align=0x1 | packing=disabled
     +0x009 | 0x1    | /byte | exp_per_level
 enum /fd2/table/enemy_data_count | size=0x1
     ENEMY_DATA_COUNT = 0x44
+struct /fd2/table/item_effect | size=0x17 | align=0x1 | packing=disabled
+    +0x000 | 0x1    | /byte | unknown_00
+    +0x001 | 0x1    | /fd2/table/item_type | type
+    +0x002 | 0x2    | /short | ap
+    +0x004 | 0x2    | /short | ht
+    +0x006 | 0x2    | /short | dp
+    +0x008 | 0x2    | /short | ev
+    +0x00a | 0x1    | /fd2/table/item_special_type | special_type
+    +0x00b | 0x1    | /byte | special_chance
+    +0x00c | 0x1    | /byte | range_min
+    +0x00d | 0x1    | /byte | range_max
+    +0x00e | 0x1    | /fd2/table/item_use_effect | use_effect
+    +0x00f | 0x2    | /short | use_param
+    +0x011 | 0x1    | /byte | cast_range
+    +0x012 | 0x1    | /byte | target_side
+    +0x013 | 0x1    | /byte | area
+    +0x014 | 0x2    | /ushort | price
+    +0x016 | 0x1    | /byte | player_target_side
+enum /fd2/table/item_special_type | size=0x1
+    ITEM_SPECIAL_CRIT_BONUS = 0x4
+    ITEM_SPECIAL_DOUBLE_ATTACK = 0x3
+    ITEM_SPECIAL_POISON = 0x2
+enum /fd2/table/item_type | size=0x1
+    ITEM_TYPE_AXE = 0x4
+    ITEM_TYPE_BOW = 0x5
+    ITEM_TYPE_CLAW = 0x7
+    ITEM_TYPE_CLOTHES = 0x15
+    ITEM_TYPE_CONSUMABLE = 0x20
+    ITEM_TYPE_GEM = 0x21
+    ITEM_TYPE_LEATHER_ARMOR = 0x16
+    ITEM_TYPE_MAIL_ARMOR = 0x17
+    ITEM_TYPE_MARTIAL_WEAR = 0x1a
+    ITEM_TYPE_MECH_ARM = 0x8
+    ITEM_TYPE_MECH_ARMOR = 0x1b
+    ITEM_TYPE_PLATE_ARMOR = 0x18
+    ITEM_TYPE_ROBE = 0x19
+    ITEM_TYPE_SPEAR = 0x3
+    ITEM_TYPE_SPECIAL = 0x22
+    ITEM_TYPE_STAFF = 0x6
+    ITEM_TYPE_SWORD = 0x1
+enum /fd2/table/item_type_range | size=0x1
+    ITEM_TYPE_ARMOR_FIRST = 0x15
+    ITEM_TYPE_WEAPON_LAST = 0x14
 enum /fd2/table/item_use_effect | size=0x1
     USE_EFFECT_AP_UP = 0x10
     USE_EFFECT_BEAM_SPELL_DAMAGE = 0x18
@@ -609,25 +652,6 @@ enum /flags | size=0x1
     OBJECT_16 = 0x40
     OFFSET_32 = 0x10
     ORDINAL_8 = 0x80
-struct /item_effect | size=0x17 | align=0x1 | packing=disabled
-    +0x000 | 0x1    | /byte | bUnknown_00
-    +0x001 | 0x1    | /byte | bTY
-    +0x002 | 0x2    | /ushort | wAP
-    +0x004 | 0x2    | /ushort | wHT
-    +0x006 | 0x2    | /ushort | wDP
-    +0x008 | 0x2    | /ushort | wEV
-    +0x00a | 0x1    | /byte | bS1
-    +0x00b | 0x1    | /byte | bS2
-    +0x00c | 0x1    | /byte | bR1
-    +0x00d | 0x1    | /byte | bR2
-    +0x00e | 0x1    | /byte | bK1
-    +0x00f | 0x1    | /byte | bK2
-    +0x010 | 0x1    | /byte | bK3
-    +0x011 | 0x1    | /byte | bK4
-    +0x012 | 0x1    | /byte | bK5
-    +0x013 | 0x1    | /byte | bK6
-    +0x014 | 0x2    | /ushort | wMM
-    +0x016 | 0x1    | /byte | bTrailing_22
 struct /long_double_80 | size=0xa | align=0x1 | packing=disabled
     +0x000 | 0x4    | /uint | dwMantissa_lo
     +0x004 | 0x4    | /uint | dwMantissa_hi

@@ -478,9 +478,9 @@ void fd2_render_inventory_item_grid(uint32 char_idx, int highlight_slot,
         item_type = item[0];
 
         /* background icon sprite by item type, +3 if equipped */
-        if (item_type < 0x15) {
+        if (item_type < (int)ITEM_TYPE_ARMOR_FIRST) {
             bg_sprite = 0x3b;
-        } else if (item_type < 0x20) {
+        } else if (item_type < (int)ITEM_TYPE_CONSUMABLE) {
             bg_sprite = 0x3c;
         } else {
             bg_sprite = 0x3d;
@@ -502,28 +502,28 @@ void fd2_render_inventory_item_grid(uint32 char_idx, int highlight_slot,
         value_blit_addr = dst_buf + col_x + 0x5d + (row_y + 0x6b) * 0x140;
         label_blit_addr = dst_buf + col_x + 0x44 + (row_y + 0x6b) * 0x140;
 
-        if (item_type < 0x15) {
+        if (item_type < (int)ITEM_TYPE_ARMOR_FIRST) {
             fd2_blit_sheet_sprite_at_offset(label_blit_addr, SCREEN_PITCH,
                                             data_fd2_ui_anim_sprite_sheet_ptr,
                                             0x40);
             value = *(int16 *)(item + 1);
             fd2_render_decimal_number_to_buffer(value_blit_addr, SCREEN_PITCH,
                                                 (uint32)value, 0x2a, 3);
-        } else if (item_type < 0x20) {
+        } else if (item_type < (int)ITEM_TYPE_CONSUMABLE) {
             fd2_blit_sheet_sprite_at_offset(label_blit_addr, SCREEN_PITCH,
                                             data_fd2_ui_anim_sprite_sheet_ptr,
                                             0x41);
             value = *(int16 *)(item + 5);
             fd2_render_decimal_number_to_buffer(value_blit_addr, SCREEN_PITCH,
                                                 (uint32)value, 0x2a, 3);
-        } else if (item_type == 0x20 && item[0xd] == USE_EFFECT_HEAL_HP) {
+        } else if (item_type == ITEM_TYPE_CONSUMABLE && item[0xd] == USE_EFFECT_HEAL_HP) {
             fd2_blit_sheet_sprite_at_offset(label_blit_addr, SCREEN_PITCH,
                                             data_fd2_ui_anim_sprite_sheet_ptr,
                                             0x42);
             value = *(int16 *)(item + 0xe);
             fd2_render_decimal_number_to_buffer(value_blit_addr, SCREEN_PITCH,
                                                 (uint32)value, 0x2a, 3);
-        } else if (item_type == 0x20 && item[0xd] == USE_EFFECT_RESTORE_MP) {
+        } else if (item_type == ITEM_TYPE_CONSUMABLE && item[0xd] == USE_EFFECT_RESTORE_MP) {
             fd2_blit_sheet_sprite_at_offset(label_blit_addr, SCREEN_PITCH,
                                             data_fd2_ui_anim_sprite_sheet_ptr,
                                             0x43);

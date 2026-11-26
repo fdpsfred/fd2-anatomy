@@ -8,53 +8,97 @@
 /* ========================================================================
  * item_effect  (23 bytes)
  *
- * .object3 table @ 0x602AC, 215 entries.
- * Layout from assets/tables/item_effect.md.
+ * .object3 table @ 0x602AC, 215 entries, indexed by item id; read only
+ * through fd2_get_item_effect_entry, which returns the address of the type
+ * field (entry + 1), so the offsets in the code are one less than here.
+ *
+ * cast_range and area hold the range code that fd2_compute_aoe_targets takes
+ * as its 4th argument (see spell_effect). target_side and player_target_side
+ * hold its 6th argument, the team filter: 0 = team 0 (enemy) units, 1 = units
+ * of any other team. The two fields are equal in every entry; an item without
+ * a use effect has 5 in both, which matches no unit.
  * ======================================================================== */
 typedef struct {
-    uint8  unknown_00;          /* +0  prefix byte */
-    uint8  type;                /* +1  item type (01=sword..20h=consumable) */
-    uint16 ap;                  /* +2  attack bonus */
-    uint16 ht;                  /* +4  hit rate bonus */
-    uint16 dp;                  /* +6  defense bonus */
-    uint16 ev;                  /* +8  evasion bonus */
-    uint8  special_type;        /* +10 02=poison 03=double 04=crit */
-    uint8  special_chance;      /* +11 % */
-    uint8  range_min;           /* +12 */
-    uint8  range_max;           /* +13 */
-    uint8  use_effect;          /* +14 */
-    uint8  use_param_lo;        /* +15 */
-    uint8  use_param_hi;        /* +16 */
-    uint8  cast_range_flags;    /* +17 bit4=line, low4=distance */
-    uint8  target_side;         /* +18 0=enemy 1=self */
-    uint8  area;                /* +19 max 3 */
-    uint16 price;               /* +20 */
-    uint8  trailing_22;         /* +22 */
+    uint8  unknown_00;          /* +0  read by no code; 0x0B in entry 0, 0 in every other entry */
+    uint8  type;                /* +1  item type */ /* enum item_type */
+    int16  ap;                  /* +2  attack bonus while equipped */
+    int16  ht;                  /* +4  hit bonus while equipped */
+    int16  dp;                  /* +6  defense bonus while equipped */
+    int16  ev;                  /* +8  evasion bonus while equipped */
+    uint8  special_type;        /* +10 weapon special effect (0 = none) */ /* enum item_special_type */
+    uint8  special_chance;      /* +11 percent parameter of special_type */
+    uint8  range_min;           /* +12 weapon attack range: nearest distance */
+    uint8  range_max;           /* +13 weapon attack range: farthest distance */
+    uint8  use_effect;          /* +14 use effect (0 = cannot be used) */ /* enum item_use_effect */
+    int16  use_param;           /* +15 parameter of use_effect (an amount or a spell id); two readers zero-extend it */
+    uint8  cast_range;          /* +17 reach from the user (range code); the enemy AI scans a straight line of (code - 0x10) steps for a code of 0x10 and above */
+    uint8  target_side;         /* +18 team filter of the use effect, seen from a player user; read by the enemy AI only */
+    uint8  area;                /* +19 effect area around the chosen tile (range code) */
+    uint16 price;               /* +20 buying price; the selling price is price * 3 / 4 */
+    uint8  player_target_side;  /* +22 the same team filter as target_side; read by the player's item command only */
 } item_effect;
 
-ASSERT_OFFSET(item_effect, unknown_00,       0);
-ASSERT_OFFSET(item_effect, type,             1);
-ASSERT_OFFSET(item_effect, ap,               2);
-ASSERT_OFFSET(item_effect, ht,               4);
-ASSERT_OFFSET(item_effect, dp,               6);
-ASSERT_OFFSET(item_effect, ev,               8);
-ASSERT_OFFSET(item_effect, special_type,     10);
-ASSERT_OFFSET(item_effect, special_chance,   11);
-ASSERT_OFFSET(item_effect, range_min,        12);
-ASSERT_OFFSET(item_effect, range_max,        13);
-ASSERT_OFFSET(item_effect, use_effect,       14);
-ASSERT_OFFSET(item_effect, use_param_lo,     15);
-ASSERT_OFFSET(item_effect, use_param_hi,     16);
-ASSERT_OFFSET(item_effect, cast_range_flags, 17);
-ASSERT_OFFSET(item_effect, target_side,      18);
-ASSERT_OFFSET(item_effect, area,             19);
-ASSERT_OFFSET(item_effect, price,            20);
-ASSERT_OFFSET(item_effect, trailing_22,      22);
+ASSERT_OFFSET(item_effect, unknown_00,         0);
+ASSERT_OFFSET(item_effect, type,               1);
+ASSERT_OFFSET(item_effect, ap,                 2);
+ASSERT_OFFSET(item_effect, ht,                 4);
+ASSERT_OFFSET(item_effect, dp,                 6);
+ASSERT_OFFSET(item_effect, ev,                 8);
+ASSERT_OFFSET(item_effect, special_type,       10);
+ASSERT_OFFSET(item_effect, special_chance,     11);
+ASSERT_OFFSET(item_effect, range_min,          12);
+ASSERT_OFFSET(item_effect, range_max,          13);
+ASSERT_OFFSET(item_effect, use_effect,         14);
+ASSERT_OFFSET(item_effect, use_param,          15);
+ASSERT_OFFSET(item_effect, cast_range,         17);
+ASSERT_OFFSET(item_effect, target_side,        18);
+ASSERT_OFFSET(item_effect, area,               19);
+ASSERT_OFFSET(item_effect, price,              20);
+ASSERT_OFFSET(item_effect, player_target_side, 22);
 ASSERT_SIZE(item_effect, 23);
+
+/* Item type codes: the values of item_effect.type, also listed per job in
+ * job_allowed_items_entry.item_types. The names follow the items that carry
+ * each type. Types without a name here belong to one item each: 0x09-0x0C the
+ * beam weapons and guns (光束劍, 狙擊槍, 光束槍, 光束炮), 0x0D-0x14 the natural
+ * weapons of monsters (拳頭 .. 空雷震), 0x1C-0x1F the hides of monsters
+ * (硬皮 .. 虛無護甲). No item has type 0x02. */
+enum item_type {
+    ITEM_TYPE_SWORD         = 0x01, /* swords and knives (短劍 .. 地獄刀), 雷神鞭, the breath attacks of monsters (火燄, 冰燄, 黑暗波) and the blank and placeholder entries */
+    ITEM_TYPE_SPEAR         = 0x03, /* spears, lances and halberds (刺矛 .. 巨神戟) */
+    ITEM_TYPE_AXE           = 0x04, /* axes and war hammers (手斧 .. 魔神斧) */
+    ITEM_TYPE_BOW           = 0x05, /* bows (短弓 .. 風神弓, 十字弓, 水晶弓, 火神弓) */
+    ITEM_TYPE_STAFF         = 0x06, /* staves, maces and rods (長棍 .. 光之杖, 傳送法杖) */
+    ITEM_TYPE_CLAW          = 0x07, /* claws, knuckles and rings (鐵指套 .. 魔龍爪, 鬥神指環) */
+    ITEM_TYPE_MECH_ARM      = 0x08, /* 威力手臂 .. 衝擊手臂 */
+    ITEM_TYPE_CLOTHES       = 0x15, /* 布衣 .. 元素護體, 王袍, 巨岩鎧, 魔岩鎧 */
+    ITEM_TYPE_LEATHER_ARMOR = 0x16, /* 皮甲 .. 雷神服 */
+    ITEM_TYPE_MAIL_ARMOR    = 0x17, /* 環狀甲 .. 龍鱗甲 */
+    ITEM_TYPE_PLATE_ARMOR   = 0x18, /* 鎧甲 .. 龍神鎧甲, 魔神甲 */
+    ITEM_TYPE_ROBE          = 0x19, /* 長袍 .. 天之袍, 地之袍, 水之袍 */
+    ITEM_TYPE_MARTIAL_WEAR  = 0x1A, /* 武道服 .. 武神護甲, 鬥士護甲 */
+    ITEM_TYPE_MECH_ARMOR    = 0x1B, /* 戰鬥裝甲 .. 特殊裝甲, 大地裝甲 */
+    ITEM_TYPE_CONSUMABLE    = 0x20, /* consumables (藥草 .. 速度藥水, 魔法水, 水晶粒, 生命之實, 魔力水晶, 風精之羽, 修理套件); also the first type that is not equipment: every type below it is a weapon or an armor */
+    ITEM_TYPE_GEM           = 0x21, /* 綠寶石, 紅寶石, 藍寶石, 鑽石 */
+    ITEM_TYPE_SPECIAL       = 0x22  /* promotion items, plot items and the usable 眼 items (聖者之戒 .. 白金徽章, 天空之鑰, 飛龍卵, 控制中樞 .. 火之眼) */
+};
+
+/* The boundary between weapon types and armor types of enum item_type. */
+enum item_type_range {
+    ITEM_TYPE_WEAPON_LAST = 0x14, /* last weapon type: a type above it (and below ITEM_TYPE_CONSUMABLE) is an armor */
+    ITEM_TYPE_ARMOR_FIRST = 0x15  /* first armor type: a type below it is a weapon */
+};
+
+/* Weapon special effects: the values of item_effect.special_type. */
+enum item_special_type {
+    ITEM_SPECIAL_POISON        = 0x02, /* special_chance percent chance to poison the defender for 2 to 5 turns */
+    ITEM_SPECIAL_DOUBLE_ATTACK = 0x03, /* the attack hits twice */
+    ITEM_SPECIAL_CRIT_BONUS    = 0x04  /* special_chance is added to the critical hit chance */
+};
 
 /* Item use-effect codes: the values of item_effect.use_effect, dispatched by
  * fd2_apply_use_effect_dispatch. "param" is the use parameter of the same
- * entry (use_param_lo / use_param_hi as one word). 0 means the item cannot be
+ * entry (item_effect.use_param). 0 means the item cannot be
  * used; 1-4 are not used by any item. */
 enum item_use_effect {
     USE_EFFECT_HEAL_HP            = 0x05, /* heal param HP, then remove the item */
@@ -298,19 +342,6 @@ ASSERT_OFFSET(chapter_intro_metadata_entry, mystery_shop_items, 0x17);
 ASSERT_SIZE(chapter_intro_metadata_entry, 31);
 
 #pragma pack()
-
-/* Item type codes (item_effect.type) */
-#define ITEM_TYPE_SWORD         0x01
-#define ITEM_TYPE_BLADE         0x02
-#define ITEM_TYPE_SPEAR         0x03
-#define ITEM_TYPE_AXE           0x04
-#define ITEM_TYPE_BOW           0x05
-#define ITEM_TYPE_STAFF         0x06
-#define ITEM_TYPE_CLAW          0x07
-#define ITEM_TYPE_MECH_ARM      0x08
-#define ITEM_TYPE_ARMOR         0x10
-#define ITEM_TYPE_ACCESSORY     0x18
-#define ITEM_TYPE_CONSUMABLE    0x20
 
 /* Item count */
 #define ITEM_COUNT              215

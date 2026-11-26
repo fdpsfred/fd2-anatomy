@@ -900,7 +900,7 @@ int fd2_animate_combat_hit_with_hp_drain(uint32 attacker_idx, uint32 defender_id
     weapon_id = fd2_get_inventory_slot_item_id(attacker_idx, weapon_slot);
     weapon_entry = fd2_get_item_effect_entry(weapon_id);
     weapon_class = weapon_entry[9];
-    if (weapon_class == 3) {
+    if (weapon_class == ITEM_SPECIAL_DOUBLE_ATTACK) {
         hits_remaining = 2;
     }
     /* unconditional RNG advance; the proc threshold is the literal 3, fed by

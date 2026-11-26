@@ -284,9 +284,9 @@ void fd2_render_shop_item_grid(uint32 item_count, uint8 *item_id_array,
         row_off = ((int32)iter / 2) * 0x1a;
 
         kind = *item_entry;
-        if (kind < 0x15) {
+        if (kind < (int)ITEM_TYPE_ARMOR_FIRST) {
             category_icon = 0x3b;
-        } else if (kind < 0x20) {
+        } else if (kind < (int)ITEM_TYPE_CONSUMABLE) {
             category_icon = 0x3c;
         } else {
             category_icon = 0x3d;
@@ -308,25 +308,25 @@ void fd2_render_shop_item_grid(uint32 item_count, uint8 *item_id_array,
         kind = *item_entry;
         primary_y_dst = (uint8 *)(name_x + 0x76 + (row_off + 0x79) * 0x140);
         primary_x = (row_off + 0x79) * 0x140 + name_x + 0x5f;
-        if (kind < 0x15) {
+        if (kind < (int)ITEM_TYPE_ARMOR_FIRST) {
             fd2_blit_sheet_sprite_at_offset(
                 primary_x, SCREEN_PITCH, data_fd2_ui_anim_sprite_sheet_ptr, 0x40);
             stat_value = *(int16 *)(item_entry + 1);
             fd2_render_decimal_number_to_buffer(
                 (uint32)primary_y_dst, SCREEN_PITCH, stat_value, 0x2a, 3);
-        } else if (kind < 0x20) {
+        } else if (kind < (int)ITEM_TYPE_CONSUMABLE) {
             fd2_blit_sheet_sprite_at_offset(
                 primary_x, SCREEN_PITCH, data_fd2_ui_anim_sprite_sheet_ptr, 0x41);
             stat_value = *(int16 *)(item_entry + 5);
             fd2_render_decimal_number_to_buffer(
                 (uint32)primary_y_dst, SCREEN_PITCH, stat_value, 0x2a, 3);
-        } else if (kind == 0x20 && item_entry[0xd] == USE_EFFECT_HEAL_HP) {
+        } else if (kind == ITEM_TYPE_CONSUMABLE && item_entry[0xd] == USE_EFFECT_HEAL_HP) {
             fd2_blit_sheet_sprite_at_offset(
                 primary_x, SCREEN_PITCH, data_fd2_ui_anim_sprite_sheet_ptr, 0x42);
             stat_value = *(int16 *)(item_entry + 0xe);
             fd2_render_decimal_number_to_buffer(
                 (uint32)primary_y_dst, SCREEN_PITCH, stat_value, 0x2a, 3);
-        } else if (*item_entry == 0x20 && item_entry[0xd] == USE_EFFECT_RESTORE_MP) {
+        } else if (*item_entry == ITEM_TYPE_CONSUMABLE && item_entry[0xd] == USE_EFFECT_RESTORE_MP) {
             fd2_blit_sheet_sprite_at_offset(
                 primary_x, SCREEN_PITCH, data_fd2_ui_anim_sprite_sheet_ptr, 0x43);
             stat_value = *(int16 *)(item_entry + 0xe);
