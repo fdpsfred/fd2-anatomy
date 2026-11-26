@@ -5,6 +5,17 @@
 
 #pragma pack(1)
 
+/* Array lengths inside the table records below. */
+enum table_record_dim {
+    CHARACTER_BASE_SPELL_BITMAP_SIZE = 4,  /* character_base.initial_spell_bitmap: one byte short of SPELLS_KNOWN_BITMAP_SIZE */
+    CHARACTER_BASE_EQUIPPED_SLOTS    = 2,  /* character_base.equipped_items */
+    CHARACTER_BASE_CARRIED_SLOTS     = 4,  /* character_base.carried_items */
+    JOB_ALLOWED_ITEM_TYPE_SLOTS = 6,   /* item types one job may equip */
+    SPELL_LEARNING_PAIR_COUNT   = 6,   /* (level, spell) pairs of one spell_learning_entry */
+    CHAPTER_SHOP_WEAPON_SLOTS   = 12,  /* chapter_intro_metadata_entry.weapon_shop_items */
+    CHAPTER_SHOP_ITEM_SLOTS     = 8    /* item_shop_items and mystery_shop_items */
+};
+
 /* ========================================================================
  * item_effect  (23 bytes)
  *
@@ -197,34 +208,41 @@ enum enemy_data_count {
 /* ========================================================================
  * character_base  (24 bytes)
  *
- * .object3 table @ 0x61DA1, 32 entries.
- * Layout from assets/tables/character_base.md.
+ * .object3 table @ 0x61DA1, 32 entries, indexed by character id (0x00-0x1F);
+ * read only through fd2_get_char_base_entry.
+ *
+ * fd2_init_runtime_char_from_base_growth (a character joins the party) reads
+ * every field. fd2_init_runtime_char_for_battle (a spawn record with a
+ * character id) reads race_id, job_id, hp, mp, move_range, ap, dp and dx
+ * only; level, items and spells come from the spawn record there.
  * ======================================================================== */
 typedef struct {
-    uint8  race_id;             /* +0  */ /* enum race_id */
-    uint8  class_id;            /* +1  */
-    uint8  level;               /* +2  starting level */
-    uint16 hp;                  /* +3  base HP */
-    uint16 mp;                  /* +5  base MP */
-    uint8  mv;                  /* +7  movement */
-    uint8  initial_spells[4];   /* +8  spell IDs (0=none) */
-    uint8  initial_items[6];    /* +12 item IDs (0xFF=empty) */
-    uint16 ap;                  /* +18 base attack */
-    uint16 dp;                  /* +20 base defense */
-    uint16 dx;                  /* +22 base evasion */
+    uint8  race_id;             /* +0  copied to runtime_char.race_id */ /* enum race_id */
+    uint8  job_id;              /* +1  copied to runtime_char.job_id */ /* enum job_id */
+    uint8  level;               /* +2  level on joining the party; fd2_init_runtime_char_for_battle takes the level from the spawn record instead */
+    uint16 hp;                  /* +3  HP at level 1; the growth table adds its per-level HP times (level - 1) */
+    uint16 mp;                  /* +5  MP at level 1; the growth table adds its per-level MP times (level - 1) */
+    uint8  move_range;          /* +7  copied to runtime_char.move_range */
+    uint8  initial_spell_bitmap[CHARACTER_BASE_SPELL_BITMAP_SIZE];  /* +8  spells known on joining: the first 4 bytes of runtime_char.spells_known_bitmap */
+    uint8  equipped_items[CHARACTER_BASE_EQUIPPED_SLOTS];           /* +12 item ids put into inventory slots 0 and 1 as SLOT_EQUIPPED on joining */
+    uint8  carried_items[CHARACTER_BASE_CARRIED_SLOTS];             /* +14 item ids put into inventory slots 2-5 on joining (0xFF = empty slot) */
+    uint16 ap;                  /* +18 AP at level 0; the growth table adds its per-level AP times level */
+    uint16 dp;                  /* +20 DP at level 0; the growth table adds its per-level DP times level */
+    uint16 dx;                  /* +22 DX at level 0; the growth table adds its per-level DX times level */
 } character_base;
 
-ASSERT_OFFSET(character_base, race_id,        0);
-ASSERT_OFFSET(character_base, class_id,       1);
-ASSERT_OFFSET(character_base, level,          2);
-ASSERT_OFFSET(character_base, hp,             3);
-ASSERT_OFFSET(character_base, mp,             5);
-ASSERT_OFFSET(character_base, mv,             7);
-ASSERT_OFFSET(character_base, initial_spells, 8);
-ASSERT_OFFSET(character_base, initial_items,  12);
-ASSERT_OFFSET(character_base, ap,             18);
-ASSERT_OFFSET(character_base, dp,             20);
-ASSERT_OFFSET(character_base, dx,             22);
+ASSERT_OFFSET(character_base, race_id,              0);
+ASSERT_OFFSET(character_base, job_id,               1);
+ASSERT_OFFSET(character_base, level,                2);
+ASSERT_OFFSET(character_base, hp,                   3);
+ASSERT_OFFSET(character_base, mp,                   5);
+ASSERT_OFFSET(character_base, move_range,           7);
+ASSERT_OFFSET(character_base, initial_spell_bitmap, 8);
+ASSERT_OFFSET(character_base, equipped_items,       12);
+ASSERT_OFFSET(character_base, carried_items,        14);
+ASSERT_OFFSET(character_base, ap,                   18);
+ASSERT_OFFSET(character_base, dp,                   20);
+ASSERT_OFFSET(character_base, dx,                   22);
 ASSERT_SIZE(character_base, 24);
 
 /* ========================================================================
@@ -274,14 +292,6 @@ ASSERT_SIZE(character_growth, 11);
 /* Sentinel of character_growth.spell_learning_idx. */
 enum spell_learning_idx_sentinel {
     SPELL_LEARNING_IDX_NONE = 0xFF  /* the form learns no spell on level-up */
-};
-
-/* Array lengths inside the table records below. */
-enum table_record_dim {
-    JOB_ALLOWED_ITEM_TYPE_SLOTS = 6,   /* item types one job may equip */
-    SPELL_LEARNING_PAIR_COUNT   = 6,   /* (level, spell) pairs of one spell_learning_entry */
-    CHAPTER_SHOP_WEAPON_SLOTS   = 12,  /* chapter_intro_metadata_entry.weapon_shop_items */
-    CHAPTER_SHOP_ITEM_SLOTS     = 8    /* item_shop_items and mystery_shop_items */
 };
 
 /* ========================================================================
@@ -413,7 +423,7 @@ extern const uint8 data_fd2_orphan_packed3_table[299];                   /* 0x60
 uint8 *fd2_get_item_effect_entry(int item_id);
 const spell_effect *fd2_get_spell_effect_entry(int spell_id);
 const enemy_data *fd2_get_enemy_data_entry(int idx);
-uint8 *fd2_get_char_base_entry(uint32 idx);
+const character_base *fd2_get_char_base_entry(uint32 idx);
 const character_growth *fd2_get_char_growth_entry(int idx);
 uint8 *fd2_get_chapter_intro_metadata_entry(int chapter_id);
 uint8 *fd2_get_spell_learning_entry(int idx);

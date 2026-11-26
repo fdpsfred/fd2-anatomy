@@ -61,7 +61,7 @@ void fd2_init_runtime_char_for_battle(uint32 char_field_idx, uint32 fdicon_fp)
     uint8  *pSlot;
     uint8  *pField;
     uint8  *pRec;
-    uint8  *pBase;
+    const character_base *pBase;
     const character_growth *pGrowth;
     const enemy_data *pEnemy;
     uint8  *pTile;
@@ -130,22 +130,22 @@ void fd2_init_runtime_char_for_battle(uint32 char_field_idx, uint32 fdicon_fp)
     if ((uint32)record_char_id < UNIT_ID_BASE) {
         pBase   = fd2_get_char_base_entry((uint32)record_char_id);
         pGrowth = fd2_get_char_growth_entry((int)(uint32)record_char_id);
-        total_HP = (uint16)(*(int16 *)(pBase + 3)
+        total_HP = (uint16)(pBase->hp
                  + (uint16)pGrowth->hp.min * (level - 1));
-        total_MP = (uint16)(*(int16 *)(pBase + 5)
+        total_MP = (uint16)(pBase->mp
                  + (level - 1) * (uint16)pGrowth->mp.min);
-        pSlot[0x1f] = pBase[0];
-        pSlot[0x20] = pBase[1];
+        pSlot[0x1f] = pBase->race_id;
+        pSlot[0x20] = pBase->job_id;
         *(uint16 *)(pSlot + 0x37) =
             (uint16)((uint16)pGrowth->ap.min * (uint16)level
-                     + *(uint16 *)(pBase + 0x12));
+                     + pBase->ap);
         *(uint16 *)(pSlot + 0x39) =
             (uint16)((uint16)pGrowth->dp.min * (uint16)level
-                     + *(uint16 *)(pBase + 0x14));
-        pSlot[0x3b] = pBase[7];
+                     + pBase->dp);
+        pSlot[0x3b] = pBase->move_range;
         *(uint16 *)(pSlot + 0x3e) =
             (uint16)((uint16)pGrowth->dx.min * (uint16)level
-                     + *(uint16 *)(pBase + 0x16));
+                     + pBase->dx);
     }
     else {
         pEnemy = fd2_get_enemy_data_entry((int)((uint32)record_char_id - UNIT_ID_BASE));
@@ -237,7 +237,7 @@ void fd2_init_runtime_char_for_battle(uint32 char_field_idx, uint32 fdicon_fp)
 void fd2_init_runtime_char_from_base_growth(uint32 char_id)
 {
     uint8  *pSlot;
-    uint8  *pBase;
+    const character_base *pBase;
     const character_growth *pGrowth;
     uint8   level;
     uint16  total_HP;
@@ -253,14 +253,14 @@ void fd2_init_runtime_char_from_base_growth(uint32 char_id)
     pBase   = fd2_get_char_base_entry(char_id);
     pGrowth = fd2_get_char_growth_entry((int)char_id);
 
-    level = pBase[2];
+    level = pBase->level;
     total_HP = (uint16)((uint16)pGrowth->hp.min * (level - 1)
-             + *(int16 *)(pBase + 3));
-    total_MP = (uint16)(*(int16 *)(pBase + 5)
+             + pBase->hp);
+    total_MP = (uint16)(pBase->mp
              + (level - 1) * (uint16)pGrowth->mp.min);
-    base_AP = *(uint16 *)(pBase + 0x12);
-    base_DP = *(uint16 *)(pBase + 0x14);
-    base_DX = *(uint16 *)(pBase + 0x16);
+    base_AP = pBase->ap;
+    base_DP = pBase->dp;
+    base_DX = pBase->dx;
 
     pSlot[5] = 0;
     pSlot[6] = 2;
@@ -268,24 +268,24 @@ void fd2_init_runtime_char_from_base_growth(uint32 char_id)
     pSlot[8] = (uint8)char_id;
     pSlot[9] = 0;
     pSlot[0xa] = SLOT_EQUIPPED;
-    pSlot[0xb] = pBase[0xc];
+    pSlot[0xb] = pBase->equipped_items[0];
     pSlot[0xc] = SLOT_EQUIPPED;
-    pSlot[0xd] = pBase[0xd];
+    pSlot[0xd] = pBase->equipped_items[1];
 
-    for (i = 0; i < 4; i = i + 1) {
-        if ((int8)pBase[0xe + i] == -1)
+    for (i = 0; i < (int)CHARACTER_BASE_CARRIED_SLOTS; i = i + 1) {
+        if ((int8)pBase->carried_items[i] == -1)
             pSlot[i * 2 + 0xe] = SLOT_EMPTY;
         else
             pSlot[i * 2 + 0xe] = 0;
-        pSlot[i * 2 + 0xf] = pBase[0xe + i];
+        pSlot[i * 2 + 0xf] = pBase->carried_items[i];
     }
 
     pSlot[0x16] = SLOT_EMPTY;
     pSlot[0x18] = SLOT_EMPTY;
-    memmove(pSlot + offsetof(runtime_char, spells_known_bitmap), pBase + 8, 4);
+    memmove(pSlot + offsetof(runtime_char, spells_known_bitmap), pBase->initial_spell_bitmap, CHARACTER_BASE_SPELL_BITMAP_SIZE);
     pSlot[0x1e] = 0;
-    pSlot[0x1f] = pBase[0];
-    pSlot[0x20] = pBase[1];
+    pSlot[0x1f] = pBase->race_id;
+    pSlot[0x20] = pBase->job_id;
     pSlot[0x21] = level;
     memset(pSlot + offsetof(runtime_char, status_turns), 0, 6);
     pSlot[0x31] = 0xff;
@@ -293,7 +293,7 @@ void fd2_init_runtime_char_from_base_growth(uint32 char_id)
         (uint16)(base_AP + (uint16)pGrowth->ap.min * (uint16)level);
     *(uint16 *)(pSlot + 0x39) =
         (uint16)(base_DP + (uint16)pGrowth->dp.min * (uint16)level);
-    pSlot[0x3b] = pBase[7];
+    pSlot[0x3b] = pBase->move_range;
     pSlot[0x3c] = 0;
     *(uint16 *)(pSlot + 0x3e) =
         (uint16)(base_DX + (uint16)pGrowth->dx.min * (uint16)level);

@@ -1,5 +1,21 @@
-116c09eaf547ba7dd354edbeb28df37757cd8e5d4a150e63e6baa805f6821e96
+846fe7f565030665868a5ef34ffa48b96f413503216c14a13c14a68dae1b0174
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
+# ADVANCED 2026-11-26: data unit character_base. src/include/table.h renames character_base
+#   fields class_id -> job_id and mv -> move_range, renames initial_spells to
+#   initial_spell_bitmap, splits initial_items[6] into equipped_items[2] + carried_items[4],
+#   and moves enum table_record_dim to the top of the header with three new members
+#   CHARACTER_BASE_SPELL_BITMAP_SIZE / _EQUIPPED_SLOTS / _CARRIED_SLOTS.
+#   fd2_get_char_base_entry returns const character_base *; btl_init.c reads fields in place
+#   of byte offsets (hp/mp now read as the uint16 fields), btltab3.c regroups the initializer
+#   braces (same bytes); comments otherwise. The changed headers moved 25 COMDEF/BSS globals
+#   within their own modules (battle/btl_aisc.c, dialog/dialog.c, field/chend1.c,
+#   gfx/blitspr.c, life/main.c, rsrc/rsrc.c). All 144 listed address uses read uint32 /
+#   pointer-valued globals by value and offset the pointed-to buffer, use
+#   data_fd2_chapter_current_chapter_id as the subscript of another table, or return the base
+#   of data_fd2_dialog_frame_layer_save_buffer_ptrs, so every access stays within each
+#   global's own extent; tools/oob_index_audit finds 0 out-of-bounds subscripts.
+#   eqcheck PASS[RELOC]; FD2.EXE stays 336669 bytes.
+# Prior baseline: 116c09eaf547ba7dd354edbeb28df37757cd8e5d4a150e63e6baa805f6821e96
 # ADVANCED 2026-11-26: data unit object2_000539a0. src/include/anim.h adds the 8-byte record
 #   combat_bubble_pos (int32 x, y) and data_fd2_battle_combat_speech_bubble_pos_pairs becomes
 #   combat_bubble_pos[2] (was int32[4]); anicombt.c reads [0]/[1].x/.y, btl_ai.c steps to the

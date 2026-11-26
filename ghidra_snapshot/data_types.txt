@@ -540,13 +540,14 @@ struct /fd2/table/chapter_intro_metadata_entry | size=0x1f | align=0x1 | packing
     +0x017 | 0x8    | /byte[8] | mystery_shop_items
 struct /fd2/table/character_base | size=0x18 | align=0x1 | packing=disabled
     +0x000 | 0x1    | /fd2/common/race_id | race_id
-    +0x001 | 0x1    | /byte | class_id
+    +0x001 | 0x1    | /fd2/common/job_id | job_id
     +0x002 | 0x1    | /byte | level
     +0x003 | 0x2    | /ushort | hp
     +0x005 | 0x2    | /ushort | mp
-    +0x007 | 0x1    | /byte | mv
-    +0x008 | 0x4    | /byte[4] | initial_spells
-    +0x00c | 0x6    | /byte[6] | initial_items
+    +0x007 | 0x1    | /byte | move_range
+    +0x008 | 0x4    | /byte[4] | initial_spell_bitmap
+    +0x00c | 0x2    | /uchar[2] | equipped_items
+    +0x00e | 0x4    | /uchar[4] | carried_items
     +0x012 | 0x2    | /ushort | ap
     +0x014 | 0x2    | /ushort | dp
     +0x016 | 0x2    | /ushort | dx
@@ -659,6 +660,9 @@ struct /fd2/table/stat_growth_range | size=0x2 | align=0x1 | packing=disabled
 enum /fd2/table/table_record_dim | size=0x1
     CHAPTER_SHOP_ITEM_SLOTS = 0x8
     CHAPTER_SHOP_WEAPON_SLOTS = 0xc
+    CHARACTER_BASE_CARRIED_SLOTS = 0x4
+    CHARACTER_BASE_EQUIPPED_SLOTS = 0x2
+    CHARACTER_BASE_SPELL_BITMAP_SIZE = 0x4
     JOB_ALLOWED_ITEM_TYPE_SLOTS = 0x6
     SPELL_LEARNING_PAIR_COUNT = 0x6
 enum /fd2/table/teleport_staff_rule | size=0x1

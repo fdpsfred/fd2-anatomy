@@ -113,8 +113,8 @@ static void test_enemy_data_entry(void)
  * 0x4E4F5 LEA EDX,[0x61DA1]. */
 static void test_char_base_entry(void)
 {
-    uint8 *result = fd2_get_char_base_entry(3);
-    uint8 *expected = (uint8 *)data_fd2_battle_character_base_table + 3 * 0x18;
+    const uint8 *result = (const uint8 *)fd2_get_char_base_entry(3);
+    const uint8 *expected = (const uint8 *)data_fd2_battle_character_base_table + 3 * 0x18;
     ASSERT_EQ((long)result, (long)expected);
 }
 

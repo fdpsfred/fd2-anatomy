@@ -55,9 +55,9 @@ const enemy_data *fd2_get_enemy_data_entry(int idx)
  * it with char_growth (scaled by level) to populate a runtime char slot.
  * Assembly: EAX = idx * 0x18 + 0x61DA1
  * ---------------------------------------------------------------- */
-uint8 *fd2_get_char_base_entry(uint32 idx)
+const character_base *fd2_get_char_base_entry(uint32 idx)
 {
-    return (uint8 *)&data_fd2_battle_character_base_table[idx];
+    return &data_fd2_battle_character_base_table[idx];
 }
 
 /* ----------------------------------------------------------------
