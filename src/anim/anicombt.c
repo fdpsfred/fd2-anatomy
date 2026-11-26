@@ -1069,9 +1069,9 @@ uint32 fd2_animate_combat_speech_bubbles(uint32 attacker_idx, uint32 defender_id
     can_counter = (uint32)fd2_check_can_counter_attack(attacker_idx, defender_idx);
     if (can_counter == 1) {
         fd2_compute_combat_bubble_screen_pos(
-            (uint32)&data_fd2_battle_combat_speech_bubble_pos_pairs[2], attacker_idx);
+            (uint32)&data_fd2_battle_combat_speech_bubble_pos_pairs[1], attacker_idx);
     } else {
-        data_fd2_battle_combat_speech_bubble_pos_pairs[2] = 0xffffffff;
+        data_fd2_battle_combat_speech_bubble_pos_pairs[1].x = 0xffffffff;
     }
 
     for (frame_iter = 0; (int)frame_iter < 10; frame_iter++) {
@@ -1079,28 +1079,28 @@ uint32 fd2_animate_combat_speech_bubbles(uint32 attacker_idx, uint32 defender_id
 
         attacker_buf = fd2_alloc_and_blit_indexed_sprite_chunk(
             data_fd2_resource_portrait_sheet_ptr, SCREEN_BASE, SCREEN_PITCH,
-            data_fd2_battle_combat_speech_bubble_pos_pairs[0],
-            data_fd2_battle_combat_speech_bubble_pos_pairs[1], sprite_id);
+            data_fd2_battle_combat_speech_bubble_pos_pairs[0].x,
+            data_fd2_battle_combat_speech_bubble_pos_pairs[0].y, sprite_id);
 
-        if (data_fd2_battle_combat_speech_bubble_pos_pairs[2] != 0xffffffff) {
+        if (data_fd2_battle_combat_speech_bubble_pos_pairs[1].x != 0xffffffff) {
             counter_buf = fd2_alloc_and_blit_indexed_sprite_chunk(
                 data_fd2_resource_portrait_sheet_ptr, SCREEN_BASE, SCREEN_PITCH,
-                data_fd2_battle_combat_speech_bubble_pos_pairs[2],
-                data_fd2_battle_combat_speech_bubble_pos_pairs[3], sprite_id);
+                data_fd2_battle_combat_speech_bubble_pos_pairs[1].x,
+                data_fd2_battle_combat_speech_bubble_pos_pairs[1].y, sprite_id);
         }
 
         fd2_delay_ms(0x19);
 
         if ((int)frame_iter < 9) {
             fd2_cleanup_dialog_sprite_buffer(attacker_buf, SCREEN_BASE, SCREEN_PITCH);
-            if (data_fd2_battle_combat_speech_bubble_pos_pairs[2] != 0xffffffff) {
+            if (data_fd2_battle_combat_speech_bubble_pos_pairs[1].x != 0xffffffff) {
                 fd2_cleanup_dialog_sprite_buffer(counter_buf, SCREEN_BASE, SCREEN_PITCH);
             }
         }
     }
 
     free((void *)attacker_buf);
-    if (data_fd2_battle_combat_speech_bubble_pos_pairs[2] != 0xffffffff) {
+    if (data_fd2_battle_combat_speech_bubble_pos_pairs[1].x != 0xffffffff) {
         free((void *)counter_buf);
     }
 

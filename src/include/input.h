@@ -9,8 +9,8 @@
 /* ---- globals ---- */
 extern uint32 data_fd2_ui_recruitment_screen_repaint_tick_latch;         /* 0x54127 */
 
-extern uint16 data_fd2_input_idle_current_bios_tick_word;               /* 0x539F0 */
-extern uint16 data_fd2_input_idle_last_rendered_tick_word;               /* 0x539F2 */
+extern int16  data_fd2_input_idle_current_bios_tick_word;               /* 0x539F0 */
+extern int16  data_fd2_input_idle_last_rendered_tick_word;               /* 0x539F2 */
 /* Shared INT 10h/16h REGS scratch (orig 0x53A8D), one 28-byte union REGS. The
  * game casts &data_fd2_input_last_key_pressed to union REGS* and hands it to
  * int386(); last_key aliases byte 0 (AL / ASCII), input_key_mode aliases byte 1
@@ -25,8 +25,8 @@ extern union REGS data_fd2_input_int16_regs;                           /* 0x53A8
 #define data_fd2_input_last_key_pressed (data_fd2_input_int16_regs.h.al)
 #define data_fd2_input_key_input_mode   (data_fd2_input_int16_regs.h.ah)
 
-extern uint32 data_fd2_engine_wait_one_bios_tick_last_seen;             /* 0x53A0C */
-extern uint32 data_fd2_engine_wait_n_bios_ticks_last_seen;              /* 0x53A2C */
+extern int32  data_fd2_engine_wait_one_bios_tick_last_seen;             /* 0x53A0C */
+extern int32  data_fd2_engine_wait_n_bios_ticks_last_seen;              /* 0x53A2C */
 
 /* ---- src/input/input.c ---- */
 int fd2_check_keyboard_buffer_nonempty(void);

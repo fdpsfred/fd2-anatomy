@@ -36530,6 +36530,9 @@ Layout:
 
 The two dwords at 0x539A0 / 0x539A4 are not part of this block: they are written by __init_8087 (0x460AB / 0x460B5) and belong to the next data item.
 
+=== 000539a0 [PRE]
+CRT: two function pointers, the 8087 state save hook (0x539A0) and restore hook (0x539A4). Both initially point to the stub at 0x4CBCE; __init_8087 redirects them to the FSAVE routine at 0x4608B (0x460AB) and the FRSTOR routine at 0x46097 (0x460B5) when a coprocessor is present. Not part of the 387 emulator state at 0x53924.
+
 === 000539a8 [PRE]
 pointer (dword) CRT _matherr user-handler dispatch slot (Watcom CLIB3R/setmathr.obj or matherr.obj).
 
@@ -36764,23 +36767,7 @@ System: graphics (battle tile-map composite per-tick flip gate).
 emit_action: emit_c_const_zero (4-byte BSS-style writable state; zero-init).
 
 === 00053a04 [PLATE]
-data_fd2_graphics_char_sprite_shake_jitter_bit @ 0x53A04 (byte, .object2)
-Character-sprite sleep shake-jitter toggle bit (value 0 or 1). Read/written
-only by fd2_paint_char_sprite_at_world_pos:
-  - When BIOS tick (word @ 0x46C) changes since last paint: bit ^= 1
-    (site 0x12801 XOR byte ptr [0x53A04],1).
-  - When the painted char has the sleep status: blit_offset += bit, i.e.
-    a +0 / +1 pixel horizontal shake (site 0x128EF ADD, gated by the
-    status_sleep_flag test at 0x128EB).
-Mutable BSS state, zero-init at startup. Sibling of the tick latch
-data_fd2_graphics_char_sprite_paint_jitter_tick_latch @ 0x53A08.
-
-=== 00053a05 [PRE]
-byte[3] alignment padding after byte shake_jitter_bit to next dword boundary 0x53A08.
-
-Bytes: 00 00 00  (.object2 .data, 0x53A05..0x53A07; BSS zero-init)
-
-Pool: align. Emit: skip_align.
+data_fd2_graphics_char_sprite_shake_jitter_bit @ 0x53A04 (uint8 in src/; a 4-byte integer in the original). Character-sprite paralysis shake-jitter toggle (value 0 or 1). Read/written only by fd2_paint_char_sprite_at_world_pos: when the BIOS tick changes it is flipped (0x12801 XOR byte ptr [0x53A04],1), and when the painted char has status_turns[STATUS_PARALYSIS] != 0 (0x128E7) it is added onto blit_offset (0x128EF ADD EBX,dword ptr [0x53A04], a dword read that covers 0x53A04..0x53A07; the three high bytes are never written and stay zero). Zero-initialized at startup. Sibling of the tick latch data_fd2_graphics_char_sprite_paint_jitter_tick_latch @ 0x53A08.
 
 === 00053a08 [PLATE]
 data_fd2_graphics_char_sprite_paint_jitter_tick_latch  (int32 @ 0x53A08)
@@ -36966,63 +36953,8 @@ Stored/read as a full 32-bit dword that is the SIGN-EXTENDED 16-bit tick
 data_fd2_engine_wait_one_bios_tick_last_seen with identical semantics.
 Only read/written by fd2_wait_n_bios_ticks (mutable scalar, not const).
 
-=== 00053a30 [PRE]
-data_fd2_battle_combat_speech_bubble_pos_pairs: dword[4] @ 0x53A30 (16 bytes)
-
-Runtime state — pre-combat "vs" speech-bubble screen positions for attacker and (optional) counter-attacker. Computed at combat-cinematic open time, then read each frame during the 10-frame bubble fade-in.
-
-Layout (4 × dword, indexed as `pos_pairs[i]`):
-- [0] @ 0x53A30: attacker_bubble_x (pixel screen coord)
-- [1] @ 0x53A34: attacker_bubble_y
-- [2] @ 0x53A38: counter_bubble_x  (-1 sentinel = no counter-attack possible)
-- [3] @ 0x53A3C: counter_bubble_y
-
-Computation:
-  fd2_compute_combat_bubble_screen_pos(&pos_pairs[0], defender_idx);     // attacker pair
-  if (fd2_check_can_counter_attack(attacker, defender) == 1):
-      fd2_compute_combat_bubble_screen_pos(&pos_pairs[2], attacker_idx); // counter pair
-  else:
-      pos_pairs[2] = -1;                                                  // sentinel
-
-Render (10-frame fade-in, sprite ids 0x27..0x30):
-  for frame in 0..10:
-      fd2_alloc_and_blit_indexed_sprite_chunk(sheet, 0xA0000, 320,
-          pos_pairs[0], pos_pairs[1], 0x27 + frame);                      // attacker bubble
-      if (pos_pairs[2] != -1):
-          fd2_alloc_and_blit_indexed_sprite_chunk(sheet, 0xA0000, 320,
-              pos_pairs[2], pos_pairs[3], 0x27 + frame);                  // counter bubble
-      __delay_thunk_375b2(0x19);
-
-Boundary fix note: prior to this audit Ghidra had split the pos_pairs into 4 separate dword items at 0x53A30/34/38/3C with names combat_speech_bubble_state_a/b/c/d. apply_data_type(0x53A30, "dword[4]", clear_existing) unified the boundary; semantic field names (attacker_x/y, counter_x/y) are documented in this plate.
-
-Callers (1):
-- 0x1EAF8 fd2_animate_combat_speech_bubbles [DATA @ 0x1EB17 (& for compute) + READ @ 0x1EB6E (state_a in blit args) + DATA @ 0x1EC20 (return address-of pos_pairs)]
-  Indirect callers:
-  - 0x1ECCD fd2_execute_ai_physical_attack (sole top-level caller; triggers combat intro animation)
-
-System: battle (combat intro speech-bubble screen positions).
-emit_action: emit_c_const_zero (4-dword BSS-style writable state; zero-init since each combat refills the values).
-
 === 00053a30 [PLATE]
-data_fd2_battle_combat_speech_bubble_pos_pairs @ 0x53A30 (int32[4], .bss runtime scratch)
-
-Combat-intro "vs" speech-bubble cinematic position scratch: two (x,y) on-screen
-pixel-position pairs. [0..1] = attacker bubble (x,y), [2..3] = counter-attacker
-bubble (x,y); [2] == -1 (0xFFFFFFFF) is the no-counter sentinel.
-
-Zero-initialized .bss; every element is written before it is read, so the static
-contents are don't-care. Non-const: written at runtime.
-
-Sole accessor fd2_animate_combat_speech_bubbles (@ 0x1EB05) fills then consumes it:
-  fd2_compute_combat_bubble_screen_pos(&pairs[0], defender_idx);   // 0x53A30
-  if (can_counter) fd2_compute_combat_bubble_screen_pos(&pairs[2], attacker_idx); // 0x53A38
-  else             pairs[2] = -1;                 // MOV dword[0x53A38],0xFFFFFFFF
-then per frame blits at (pairs[0],pairs[1]) and, when pairs[2] != -1, at (pairs[2],pairs[3]).
-
-Type evidence: every access is a whole dword (PUSH/MOV dword ptr) at strides of 4
-(0x53A30/34/38/3C) -> 4-byte element, exactly 4 elements (16 bytes). Element is
-signed int32: writer fd2_compute_combat_bubble_screen_pos (@ 0x1EC2A) does signed
-coordinate arithmetic, and the no-counter sentinel is tested signed (CMP dword[0x53A38],-1).
+data_fd2_battle_combat_speech_bubble_pos_pairs @ 0x53A30 (combat_bubble_pos[2], .bss runtime scratch). Screen anchors of the two combatants in the quick (no cinematic) physical-attack sequence: [0] = the defender, [1] = the attacker; [1].x == -1 means the defender cannot counter-attack and the entry is unused. fd2_animate_combat_speech_bubbles (@ 0x1EB05) fills [0] from its second parameter (0x1EB13-0x1EB1C) and [1] from its first parameter (0x1EB39-0x1EB42) or stores -1 into [1].x (0x1EB4C), draws a speech bubble at each anchor and returns the address of the array; fd2_execute_ai_physical_attack passes the address and the address + 8 on to the HP-bar and panel renderers (0x15558, 0x15585, 0x15603). Coordinates are signed.
 
 === 00053a40 [PRE]
 data_fd2_graphics_bg_anim_flip_flag: dword @ 0x53A40

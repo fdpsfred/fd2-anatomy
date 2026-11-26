@@ -336,14 +336,14 @@ void fd2_portrait_blink_animation_step(void)
 
     data_fd2_dialog_portrait_blink_subtick_counter =
         data_fd2_dialog_portrait_blink_subtick_counter + 1;
-    if (data_fd2_dialog_portrait_blink_subtick_counter == 2) {
+    if (data_fd2_dialog_portrait_blink_subtick_counter == PORTRAIT_BLINK_CALLS_PER_PHASE) {
         data_fd2_dialog_portrait_blink_frame_idx =
             data_fd2_dialog_portrait_blink_frame_idx + 1;
-        if (data_fd2_dialog_portrait_blink_frame_idx == 4) {
+        if (data_fd2_dialog_portrait_blink_frame_idx == PORTRAIT_BLINK_PHASE_COUNT) {
             data_fd2_dialog_portrait_blink_frame_idx = 0;
         }
         paint_idx = data_fd2_dialog_portrait_blink_frame_idx;
-        if (data_fd2_dialog_portrait_blink_frame_idx == 3) {
+        if (data_fd2_dialog_portrait_blink_frame_idx == PORTRAIT_BLINK_PHASE_COUNT - 1) {
             paint_idx = 1;
         }
         fd2_paint_portrait_to_dialog_area(paint_idx);
@@ -422,7 +422,7 @@ uint32 fd2_play_dialog_open_animation(uint32 pos_x, uint32 pos_y, uint32 dst_ori
         }
     }
 
-    for (i = 0; i < 5; i++) {
+    for (i = 0; i < (int)DIALOG_FRAME_LAYER_COUNT; i++) {
         data_fd2_dialog_frame_layer_save_buffer_ptrs[i] = malloc(0x682c);
     }
 
@@ -509,7 +509,7 @@ void fd2_close_dialog_panels_then_slide_out_to_cursor(uint32 anim_handle,
 
     layer_ptr_array = (uint32 *)anim_handle;
 
-    for (slot = 4; slot > 0; slot--) {
+    for (slot = DIALOG_FRAME_LAYER_COUNT - 1; slot > 0; slot--) {
         fd2_cleanup_dialog_sprite_buffer(layer_ptr_array[slot], SCREEN_BASE, SCREEN_PITCH);
         fd2_delay_ms(10);
     }
@@ -1297,7 +1297,7 @@ uint32 data_fd2_dialog_portrait_blink_subtick_counter;
  * before it is read, so it relies on zero-initialization at startup;
  * no static initializer.
  * ---------------------------------------------------------------- */
-void *data_fd2_dialog_frame_layer_save_buffer_ptrs[5];
+void *data_fd2_dialog_frame_layer_save_buffer_ptrs[DIALOG_FRAME_LAYER_COUNT];
 
 /* ----------------------------------------------------------------
  * data_fd2_dialog_area_backup_buffer @ 0x53A71

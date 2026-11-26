@@ -17,16 +17,18 @@
  * File-scope render state (zero-initialized at startup)
  * ---------------------------------------------------------------- */
 
-/* @ 0x53A04 -- character-sprite sleep shake-jitter toggle bit (u8, value
- * 0 or 1). Read/written by fd2_paint_char_sprite_at_world_pos: when the
- * BIOS tick changes the bit is flipped (bit ^= 1), and when the painted
- * char has the sleep status the bit is added onto blit_offset (a +0 or
- * +1 pixel shake). Zero-initialized at startup. Sibling of the tick
- * latch below at 0x53A08. */
+/* @ 0x53A04 -- character-sprite paralysis shake-jitter toggle (value 0 or
+ * 1). Read/written by fd2_paint_char_sprite_at_world_pos: when the BIOS tick
+ * changes the value is flipped (^= 1, 0x12801), and when the painted char has
+ * status_turns[STATUS_PARALYSIS] != 0 it is added onto blit_offset (a +0 or
+ * +1 pixel shake, 0x128E7-0x128EF). The original reads it as a dword at
+ * 0x128EF (ADD EBX,dword ptr [0x53A04]): it is a 4-byte integer there, and
+ * the three bytes after this uint8 are its always-zero high bytes.
+ * Zero-initialized at startup. Sibling of the tick latch below at 0x53A08. */
 uint8 data_fd2_graphics_char_sprite_shake_jitter_bit;
 
 /* @ 0x53A08 -- last BIOS tick (signed, sign-extended from the 16-bit
- * counter at 0x46C) that toggled the sleep shake jitter bit. Read/
+ * counter at 0x46C) that toggled the paralysis shake jitter bit. Read/
  * written by fd2_paint_char_sprite_at_world_pos to flip the jitter bit
  * at most once per tick. Accessed as a 32-bit dword: the writer does
  * MOVSX EAX,word[0x46C] then CMP EAX,[0x53A08] / MOV [0x53A08],EAX, so
@@ -1360,10 +1362,10 @@ uint32 data_fd2_graphics_bg_anim_flip_flag;
 
 /* Per-frame BIOS-tick latches owned by fd2_composite_battle_tile_map (it reads
  * then writes each on a tick change). All three are game-written scratch state
- * (verified WRITE xrefs) -> mutable, zero-initialised; dword tick snapshots. */
-uint32 data_fd2_battle_tile_anim_last_advance_tick;      /* 0x539F4 */
-uint32 data_fd2_battle_bg_anim_last_advance_tick;        /* 0x539F8 */
-uint32 data_fd2_graphics_battle_compose_flip_tick_latch; /* 0x53A00 */
+ * (verified WRITE xrefs) -> mutable, zero-initialised; each holds a BIOS tick sign-extended to a dword. */
+int32 data_fd2_battle_tile_anim_last_advance_tick;       /* 0x539F4 */
+int32 data_fd2_battle_bg_anim_last_advance_tick;         /* 0x539F8 */
+int32 data_fd2_graphics_battle_compose_flip_tick_latch;  /* 0x53A00 */
 
 /* ----------------------------------------------------------------
  * fd2_composite_battle_tile_map @ 0x11EEE (22 callers)
@@ -1449,9 +1451,9 @@ void fd2_composite_battle_tile_map(uint32 dst_buf, uint32 dst_stride,
     uint32 pTile_sprite;
 
     cur_tick = (int32)(int16)BIOS_TICK_WORD;
-    if (cur_tick != (int32)data_fd2_graphics_battle_compose_flip_tick_latch) {
+    if (cur_tick != data_fd2_graphics_battle_compose_flip_tick_latch) {
         data_fd2_graphics_bg_anim_flip_flag ^= 1;
-        data_fd2_graphics_battle_compose_flip_tick_latch = (uint32)cur_tick;
+        data_fd2_graphics_battle_compose_flip_tick_latch = cur_tick;
     }
 
     if (data_fd2_chapter_current_chapter_id == 9 ||
@@ -1460,12 +1462,12 @@ void fd2_composite_battle_tile_map(uint32 dst_buf, uint32 dst_stride,
         data_fd2_chapter_current_chapter_id == 0x1c ||
         data_fd2_chapter_current_chapter_id == 0x1d) {
         cur_tick = (int32)(int16)BIOS_TICK_WORD;
-        if (cur_tick != (int32)data_fd2_battle_bg_anim_last_advance_tick) {
+        if (cur_tick != data_fd2_battle_bg_anim_last_advance_tick) {
             fd2_blit_buffer_with_per_row_offset(
                 data_fd2_graphics_static_bg_buffer_ptr,
                 (uint32 *)data_fd2_graphics_animated_bg_buffer_ptr,
                 data_fd2_graphics_bg_animation_frame_idx);
-            data_fd2_battle_bg_anim_last_advance_tick = (uint32)cur_tick;
+            data_fd2_battle_bg_anim_last_advance_tick = cur_tick;
             data_fd2_graphics_bg_animation_frame_idx += 1;
             if (data_fd2_graphics_bg_animation_frame_idx == sizeof(data_fd2_graphics_shimmer_offset_table_16b)) {
                 data_fd2_graphics_bg_animation_frame_idx = 0;
@@ -1495,9 +1497,9 @@ void fd2_composite_battle_tile_map(uint32 dst_buf, uint32 dst_stride,
         base_off = data_fd2_battle_compose_parallax_scroll_y_rows * WORK_AREA_PITCH;
     } else if (data_fd2_chapter_current_chapter_id == 0x17) {
         cur_tick = (int32)(int16)BIOS_TICK_WORD;
-        if (cur_tick != (int32)data_fd2_battle_bg_anim_last_advance_tick) {
+        if (cur_tick != data_fd2_battle_bg_anim_last_advance_tick) {
             fd2_scroll_text_screen_up_by_lines(0);
-            data_fd2_battle_bg_anim_last_advance_tick = (uint32)cur_tick;
+            data_fd2_battle_bg_anim_last_advance_tick = cur_tick;
         }
         src_stride = BATTLE_VIEW_PITCH;
         dst_off = data_fd2_battle_compose_walk_step_sub_pixel_offset +
@@ -1514,13 +1516,13 @@ void fd2_composite_battle_tile_map(uint32 dst_buf, uint32 dst_stride,
 tile_pass:
     if (data_fd2_graphics_forced_tile_anim_frame == 0xffffffff) {
         cur_tick = (int32)(int16)BIOS_TICK_WORD;
-        if (cur_tick - (int32)data_fd2_battle_tile_anim_last_advance_tick > 2 ||
-            cur_tick < (int32)data_fd2_battle_tile_anim_last_advance_tick) {
+        if (cur_tick - data_fd2_battle_tile_anim_last_advance_tick > 2 ||
+            cur_tick < data_fd2_battle_tile_anim_last_advance_tick) {
             data_fd2_battle_tile_map_anim_frame_counter += 1;
             if (data_fd2_battle_tile_map_anim_frame_counter == 0x14) {
                 data_fd2_battle_tile_map_anim_frame_counter = 0;
             }
-            data_fd2_battle_tile_anim_last_advance_tick = (uint32)cur_tick;
+            data_fd2_battle_tile_anim_last_advance_tick = cur_tick;
         }
     } else {
         data_fd2_battle_tile_map_anim_frame_counter =

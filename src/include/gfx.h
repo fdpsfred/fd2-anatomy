@@ -145,9 +145,9 @@ extern uint32 data_fd2_graphics_forced_tile_anim_frame;                 /* 0x51A
 extern const uint8 data_fd2_graphics_tile_anim_palette_phase_lookup[20]; /* 0x51A97 */
 extern uint32 data_fd2_graphics_bg_animation_frame_idx;                 /* 0x539FC */
 /* per-frame BIOS-tick latches owned by fd2_composite_battle_tile_map (mutable) */
-extern uint32 data_fd2_battle_tile_anim_last_advance_tick;              /* 0x539F4 */
-extern uint32 data_fd2_battle_bg_anim_last_advance_tick;                /* 0x539F8 */
-extern uint32 data_fd2_graphics_battle_compose_flip_tick_latch;         /* 0x53A00 */
+extern int32  data_fd2_battle_tile_anim_last_advance_tick;              /* 0x539F4 */
+extern int32  data_fd2_battle_bg_anim_last_advance_tick;                /* 0x539F8 */
+extern int32  data_fd2_graphics_battle_compose_flip_tick_latch;         /* 0x53A00 */
 extern uint32 data_fd2_graphics_bg_anim_flip_flag;                      /* 0x53A40 */
 extern uint8  data_fd2_graphics_char_sprite_shake_jitter_bit;          /* 0x53A04 */
 extern int32  data_fd2_graphics_char_sprite_paint_jitter_tick_latch;    /* 0x53A08 */

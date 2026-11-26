@@ -1,5 +1,23 @@
-2f2f1c0c8f6047007c2178bc1aadc8320d7928847e9df14c48f129cbe7f8b43e
+116c09eaf547ba7dd354edbeb28df37757cd8e5d4a150e63e6baa805f6821e96
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
+# ADVANCED 2026-11-26: data unit object2_000539a0. src/include/anim.h adds the 8-byte record
+#   combat_bubble_pos (int32 x, y) and data_fd2_battle_combat_speech_bubble_pos_pairs becomes
+#   combat_bubble_pos[2] (was int32[4]); anicombt.c reads [0]/[1].x/.y, btl_ai.c steps to the
+#   second entry with sizeof(combat_bubble_pos). dialog.h adds DIALOG_FRAME_LAYER_COUNT and
+#   PORTRAIT_BLINK_CALLS_PER_PHASE / PORTRAIT_BLINK_PHASE_COUNT, used in dialog.c in place of
+#   the literals 5/4/2/4/3. Seven BIOS-tick latch globals become signed (int16 x2 in input.c,
+#   int32 x2 in input.c, int32 x3 in rndscene.c) with the now-redundant casts removed;
+#   comments otherwise. The changed headers moved 54 COMDEF/BSS globals within their own
+#   modules (anim/anisummn.c, anim/aniwalk.c, battle/btl_aisc.c, dialog/dialog.c,
+#   gfx/blitspr.c, life/main.c, rsrc/rsrc.c, table/btltab2.c, ui_menu/menu.c,
+#   util/pathfnd.c). All 35 listed address uses either read pointer-valued globals by value,
+#   subscript the 200-byte floating-damage queues / the consequence table, take the base or
+#   &[1] of data_fd2_battle_combat_speech_bubble_pos_pairs (callers use base and base+8 of
+#   its 16 bytes), or return the base of data_fd2_dialog_frame_layer_save_buffer_ptrs
+#   (indexed 0..4 of 5), so every access stays within each global's own extent;
+#   tools/oob_index_audit finds 0 out-of-bounds subscripts. eqcheck PASS[RELOC]; FD2.EXE
+#   stays 336669 bytes.
+# Prior baseline: 2f2f1c0c8f6047007c2178bc1aadc8320d7928847e9df14c48f129cbe7f8b43e
 # ADVANCED 2026-11-26: data unit character_growth. src/include/table.h splits the 11-byte
 #   character_growth record into five stat_growth_range (min, max) sub-records ap/dp/dx/hp/mp
 #   plus spell_learning_idx, and adds SPELL_LEARNING_IDX_NONE (0xFF); battle.h includes

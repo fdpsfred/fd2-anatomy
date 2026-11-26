@@ -78,6 +78,24 @@ ASSERT_SIZE(anim_frame, 9);
 
 #pragma pack()
 
+#pragma pack(1)
+
+/* combat_bubble_pos -- screen anchor of one combatant in the quick (no
+ * cinematic) physical-attack sequence: where the pre-attack speech bubble is
+ * drawn, and the origin the combat panel and the HP bar are placed from.
+ * fd2_compute_combat_bubble_screen_pos fills one entry from a runtime_char's
+ * map position and facing. */
+typedef struct {
+    int32 x;  /* +0  screen x in pixels; -1 in the attacker's entry = the defender cannot counter-attack and the entry is unused */
+    int32 y;  /* +4  screen y in pixels */
+} combat_bubble_pos;
+
+ASSERT_OFFSET(combat_bubble_pos, x, 0);
+ASSERT_OFFSET(combat_bubble_pos, y, 4);
+ASSERT_SIZE(combat_bubble_pos, 8);
+
+#pragma pack()
+
 /* ---- globals ---- */
 /* Per-chapter combat-cinematic terrain override byte for immune (flying/
  * lifted) classes; indexed by chapter id. (.object2 const, byte[30]) */
@@ -111,7 +129,7 @@ extern uint32 data_fd2_battle_special_cinematic_bg_layers[3];           /* 0x541
 extern const int32 data_fd2_battle_combat_hit_shake_x_offset_table[6];  /* 0x5255F */
 extern const int32 data_fd2_battle_combat_hit_shake_y_offset_table[6];  /* 0x52577 */
 
-extern int32  data_fd2_battle_combat_speech_bubble_pos_pairs[4];        /* 0x53A30  attacker/counter bubble (x,y) pairs; [2]=-1 means no counter */
+extern combat_bubble_pos data_fd2_battle_combat_speech_bubble_pos_pairs[2]; /* 0x53A30  [0] = defender, [1] = attacker; [1].x == -1 means the defender cannot counter */
 
 extern uint32 data_fd2_battle_compose_left_edge_clip_offset;            /* 0x53AED */
 extern uint32 data_fd2_battle_compose_parallax_scroll_y_rows;          /* 0x53AF1 */

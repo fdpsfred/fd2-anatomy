@@ -219,34 +219,29 @@ const int32 data_fd2_battle_combat_hit_shake_y_offset_table[6] =
     { 0, 2, 4, 6, 8, 10 };
 
 /* ----------------------------------------------------------------
- * data_fd2_battle_combat_speech_bubble_pos_pairs @ 0x53A30 (int32[4])
+ * data_fd2_battle_combat_speech_bubble_pos_pairs @ 0x53A30 (combat_bubble_pos[2])
  *
- * Runtime scratch state for the combat-intro "vs" speech-bubble cinematic:
- * two (x,y) on-screen pixel-position pairs, [0..1] = attacker bubble,
- * [2..3] = counter-attacker bubble. Zero-initialized (.bss); every element is
- * written before it is ever read, so the static contents are don't-care (memory
- * reads as 0x00 x16).
+ * Screen anchors of the two combatants in the quick (no cinematic)
+ * physical-attack sequence: [0] = the defender, [1] = the attacker.
+ * Zero-initialized (.bss); every entry is written before it is read.
  *
- * Sole accessor fd2_animate_combat_speech_bubbles (@ 0x1EB05) fills it then
- * consumes it:
- *   fd2_compute_combat_bubble_screen_pos(&pairs[0], defender_idx);   // 0x53A30
- *   if (can_counter)
- *       fd2_compute_combat_bubble_screen_pos(&pairs[2], attacker_idx); // 0x53A38
+ * fd2_animate_combat_speech_bubbles (@ 0x1EB05) fills it:
+ *   fd2_compute_combat_bubble_screen_pos(&pairs[0], defender_idx);   // 0x1EB13-0x1EB1C
+ *   if (the defender can counter-attack)
+ *       fd2_compute_combat_bubble_screen_pos(&pairs[1], attacker_idx); // 0x1EB39-0x1EB42
  *   else
- *       pairs[2] = -1;                              // MOV dword[0x53A38],0xFFFFFFFF
- * then per animation frame blits at (pairs[0],pairs[1]) and, when pairs[2] != -1,
- * at (pairs[2],pairs[3]). Every access is a whole dword (PUSH dword ptr / MOV
- * dword ptr), indexed flat at strides of 4 (0x53A30/34/38/3C), proving a 4-byte
- * element stride and exactly 4 elements (16 bytes).
+ *       pairs[1].x = -1;                          // 0x1EB4C
+ * draws a speech bubble at pairs[0] and, when pairs[1].x != -1, at pairs[1],
+ * and returns the address of the array. Its caller
+ * fd2_execute_ai_physical_attack passes the address (the defender's entry)
+ * and the address + sizeof(combat_bubble_pos) (the attacker's entry) on to
+ * the HP-bar and panel renderers.
  *
- * Element type is signed int32: the writer fd2_compute_combat_bubble_screen_pos
- * (@ 0x1EC2A) does signed coordinate arithmetic on the pair it is handed
- * (int iVar1 = y + -0x12; if (iVar1 < 0) ...; -1 < x + -0x56), and the [2] = -1
- * "no counter" sentinel is tested as signed (CMP dword[0x53A38],-0x1). The pair
- * pointer the writer receives is either 0x53A30 (attacker) or 0x53A38 (counter),
- * confirming the two-pair layout.
+ * The coordinates are signed: fd2_compute_combat_bubble_screen_pos
+ * (@ 0x1EC2A) tests y - 0x12 for a negative result, and the unused entry
+ * is marked with x == -1.
  * ---------------------------------------------------------------- */
-int32 data_fd2_battle_combat_speech_bubble_pos_pairs[4];
+combat_bubble_pos data_fd2_battle_combat_speech_bubble_pos_pairs[2];
 
 /* ----------------------------------------------------------------
  * data_fd2_battle_floating_damage_sprite_id_queue @ 0x53C6C (uint8[200])

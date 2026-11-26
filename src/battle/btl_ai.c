@@ -191,7 +191,7 @@ int fd2_execute_ai_physical_attack(uint32 caster_idx,
         if (fd2_check_can_counter_attack(
                 caster_idx, target_idx) == 1)
             fd2_render_combatant_hp_bar_proportional(
-                SCREEN_BASE, SCREEN_PITCH, caster_idx, desc + 8);
+                SCREEN_BASE, SCREEN_PITCH, caster_idx, desc + sizeof(combat_bubble_pos));
 
         fd2_clear_all_chars_facing();
         first_hit = fd2_animate_combat_hit_with_hp_drain(
@@ -207,7 +207,7 @@ int fd2_execute_ai_physical_attack(uint32 caster_idx,
             fd2_render_combat_combatant_panels(
                 desc, caster_idx, target_idx);
             fd2_animate_combat_hit_with_hp_drain(
-                target_idx, caster_idx, desc + 8);
+                target_idx, caster_idx, desc + sizeof(combat_bubble_pos));
         }
     }
 

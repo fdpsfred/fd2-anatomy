@@ -169,6 +169,9 @@ struct /fd2/anim/anim_sheet | size=0xc | align=0x1 | packing=disabled
     +0x004 | 0x1    | /uchar | sfx_bank_id
     +0x005 | 0x3    | /uchar[3] | reserved_05
     +0x008 | 0x4    | /int[1] | frame_offsets
+struct /fd2/anim/combat_bubble_pos | size=0x8 | align=0x1 | packing=disabled
+    +0x000 | 0x4    | /int | x | screen x in pixels; -1 in the attacker's entry = the defender cannot counter-attack and the entry is unused
+    +0x004 | 0x4    | /int | y | screen y in pixels
 enum /fd2/anim/figani_sheet_slot | size=0x1
     FIGANI_SHEETS_PER_FORM = 0x3
     FIGANI_SHEET_ATTACK = 0x1
@@ -465,12 +468,17 @@ enum /fd2/common/team | size=0x1
     TEAM_ENEMY = 0x0
     TEAM_NPC = 0x1
     TEAM_PLAYER = 0x2
+enum /fd2/dialog/dialog_frame_layer | size=0x1
+    DIALOG_FRAME_LAYER_COUNT = 0x5
 enum /fd2/dialog/ending_text_page | size=0x1
     ENDING_TEXT_CHAR_EPILOGUE_BASE = 0xc
 enum /fd2/dialog/game_text_page | size=0x2
     GAME_TEXT_JOB_NAME_BASE = 0x96
     GAME_TEXT_PROMOTE_INTO = 0x251
     GAME_TEXT_RACE_NAME_BASE = 0x8c
+enum /fd2/dialog/portrait_blink_timing | size=0x1
+    PORTRAIT_BLINK_CALLS_PER_PHASE = 0x2
+    PORTRAIT_BLINK_PHASE_COUNT = 0x4
 enum /fd2/field/ch16_mitti_recruit_rule | size=0x2
     CH16_MITTI_RECRUIT_MIN_HP_MAX = 0x140
 enum /fd2/gfx/battle_view_geometry | size=0x4

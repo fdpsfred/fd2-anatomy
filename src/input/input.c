@@ -55,11 +55,11 @@ uint16 fd2_read_bios_midnight_tick(void)
  * ---------------------------------------------------------------- */
 void fd2_wait_one_bios_tick(void)
 {
-    while ((uint32)(int32)(int16)BIOS_TICK_WORD
+    while ((int32)(int16)BIOS_TICK_WORD
            == data_fd2_engine_wait_one_bios_tick_last_seen) {
     }
     data_fd2_engine_wait_one_bios_tick_last_seen =
-        (uint32)(int32)(int16)BIOS_TICK_WORD;
+        (int32)(int16)BIOS_TICK_WORD;
 }
 
 /* ----------------------------------------------------------------
@@ -82,7 +82,7 @@ void fd2_wait_n_bios_ticks(uint32 n_ticks)
     int elapsed;
 
     data_fd2_engine_wait_n_bios_ticks_last_seen =
-        (uint32)(int32)(int16)BIOS_TICK_WORD;
+        (int32)(int16)BIOS_TICK_WORD;
     do {
         elapsed = (int)(int16)
             (BIOS_TICK_WORD
@@ -92,7 +92,7 @@ void fd2_wait_n_bios_ticks(uint32 n_ticks)
         }
     } while (elapsed < (int)n_ticks);
     data_fd2_engine_wait_n_bios_ticks_last_seen =
-        (uint32)(int32)(int16)BIOS_TICK_WORD;
+        (int32)(int16)BIOS_TICK_WORD;
 }
 
 /* ----------------------------------------------------------------
@@ -515,12 +515,12 @@ int fd2_wait_for_input_with_idle(void)
 
     while (fd2_check_keyboard_buffer_nonempty() == 0) {
         fd2_update_palette_cycle_anim();
-        data_fd2_input_idle_current_bios_tick_word = BIOS_TICK_WORD;
+        data_fd2_input_idle_current_bios_tick_word = (int16)BIOS_TICK_WORD;
         current_tick = (int16)BIOS_TICK_WORD;
         if (current_tick
-            != (int16)data_fd2_input_idle_last_rendered_tick_word) {
+            != data_fd2_input_idle_last_rendered_tick_word) {
             fd2_composite_battle_frame(0);
-            data_fd2_input_idle_last_rendered_tick_word = BIOS_TICK_WORD;
+            data_fd2_input_idle_last_rendered_tick_word = (int16)BIOS_TICK_WORD;
         }
     }
     data_fd2_input_key_input_mode = 0x10;
@@ -688,9 +688,9 @@ wait_input:
  * compares the freshly-read tick (held in the register) against the
  * last-rendered tick data_fd2_input_idle_last_rendered_tick_word (0x539F2),
  * not a re-read of this word -- it has no runtime readers. Sized as a word
- * (uint16) to match the stored 16-bit tick.
+ * (int16): the stored tick is used sign-extended (MOVSX EDX,AX @ 0x11ACF).
  * Zero-initialized in BSS; first touched by a runtime write. */
-uint16 data_fd2_input_idle_current_bios_tick_word;
+int16 data_fd2_input_idle_current_bios_tick_word;
 
 /* data_fd2_input_idle_last_rendered_tick_word @ 0x539F2  (zero-bss)
  *
@@ -701,7 +701,7 @@ uint16 data_fd2_input_idle_current_bios_tick_word;
  * stores the new tick here, yielding the 18.2 Hz cursor blink. Read as
  * a sign-extended 16-bit word (asm: MOVSX EAX,word ptr [0x539F2]).
  * Zero-initialized in BSS; first touched by a runtime write. */
-uint16 data_fd2_input_idle_last_rendered_tick_word;
+int16 data_fd2_input_idle_last_rendered_tick_word;
 
 /* data_fd2_engine_wait_one_bios_tick_last_seen @ 0x53A0C  (zero-bss)
  *
@@ -714,7 +714,7 @@ uint16 data_fd2_input_idle_last_rendered_tick_word;
  * ptr [0x53A0C] / MOV [0x53A0C],EAX), so a low word of 0xFFFF caches as
  * 0xFFFFFFFF. Only read/written by fd2_wait_one_bios_tick.
  * Zero-initialized in BSS; first touched by a runtime write. */
-uint32 data_fd2_engine_wait_one_bios_tick_last_seen;
+int32 data_fd2_engine_wait_one_bios_tick_last_seen;
 
 /* data_fd2_engine_wait_n_bios_ticks_last_seen @ 0x53A2C  (zero-bss)
  *
@@ -729,7 +729,7 @@ uint32 data_fd2_engine_wait_one_bios_tick_last_seen;
  * data_fd2_engine_wait_one_bios_tick_last_seen with identical semantics.
  * Only read/written by fd2_wait_n_bios_ticks.
  * Zero-initialized in BSS; first touched by a runtime write. */
-uint32 data_fd2_engine_wait_n_bios_ticks_last_seen;
+int32 data_fd2_engine_wait_n_bios_ticks_last_seen;
 
 /* data_fd2_input_key_input_mode (orig 0x53A8E) is byte 1 (AH / scancode) of the
  * shared union REGS data_fd2_input_int16_regs (home life/main.c); it is a macro

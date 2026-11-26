@@ -20,6 +20,18 @@ enum ending_text_page {
     ENDING_TEXT_CHAR_EPILOGUE_BASE = 0x0C  /* a character's epilogue page = char_id + base */
 };
 
+/* The dialog frame is assembled in layers (fd2_play_dialog_open_animation);
+ * the screen under the frame is saved before each layer is drawn. */
+enum dialog_frame_layer {
+    DIALOG_FRAME_LAYER_COUNT = 5
+};
+
+/* Talking-portrait mouth animation (fd2_portrait_blink_animation_step). */
+enum portrait_blink_timing {
+    PORTRAIT_BLINK_CALLS_PER_PHASE = 2,  /* the phase advances once every 2 calls */
+    PORTRAIT_BLINK_PHASE_COUNT     = 4   /* phases 0..3 paint mouth frames 0, 1, 2, 1 */
+};
+
 /* ---- globals ---- */
 extern const int32 data_fd2_dialog_advance_collapse_template[2];        /* 0x51EE5  {0x10,0x11}: sprite group numbers of the two prompt option boxes, for fd2_animate_dialog_page_advance_collapse */
 extern const int32 data_fd2_dialog_prompt_expand_template[2];           /* 0x51EED  {0x10,0x11}: the same two sprite group numbers, for fd2_text_dialog_typewriter_loop */
@@ -33,7 +45,7 @@ extern uint32 data_fd2_dialog_drop_swap_text_id_param;                  /* 0x53A
 extern uint32 data_fd2_dialog_last_action_value_param;                  /* 0x53AE1 */
 extern uint32 data_fd2_dialog_active_portrait_blit_offset;              /* 0x53C67 */
 
-extern void  *data_fd2_dialog_frame_layer_save_buffer_ptrs[5];   /* 0x53A18 */
+extern void  *data_fd2_dialog_frame_layer_save_buffer_ptrs[DIALOG_FRAME_LAYER_COUNT];   /* 0x53A18 */
 extern uint32 data_fd2_dialog_portrait_blink_frame_idx;                 /* 0x53A10 */
 extern uint32 data_fd2_dialog_portrait_blink_subtick_counter;           /* 0x53A14 */
 extern void  *data_fd2_dialog_area_backup_buffer;                       /* 0x53A71 */
