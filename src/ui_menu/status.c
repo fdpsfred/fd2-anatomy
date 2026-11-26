@@ -485,7 +485,7 @@ void fd2_open_party_status_overview_screen(void)
             fd2_composite_all_chars_overlay();
             fd2_render_party_status_overview_content(
                 (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_SCREEN_OFFSET, WORK_AREA_PITCH);
-            fd2_blit_rectangle(0xa0504, SCREEN_PITCH,
+            fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
                 (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH,
                 BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
         }

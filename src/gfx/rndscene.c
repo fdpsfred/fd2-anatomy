@@ -71,7 +71,7 @@ uint32 data_fd2_graphics_forced_tile_anim_frame = 0xffffffff;
  * sprites + UI overlays into the render workspace at
  * (data_fd2_large_game_state_buffer_ptr + 0x8088), then blits the
  * visible 312x192 region to the mode13h primary surface starting at
- * 0xA0504 (first visible pixel after the HUD strip; stride 320).
+ * 0xA0504 (SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET: column 4 of row 4; stride 320).
  *
  * Pipeline (asm order):
  *   fd2_tick_chapter_palette_animation();
@@ -107,7 +107,8 @@ void fd2_composite_battle_frame(int skip_palette_cycle)
     fd2_paint_cursor_overlay_pattern();
     fd2_composite_all_chars_overlay();
     fd2_render_terrain_info_hud_panel(ws, WORK_AREA_PITCH);
-    fd2_blit_rectangle(0xa0504, SCREEN_PITCH, ws, WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
+    fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH, ws, WORK_AREA_PITCH,
+                       BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
 }
 
 /* ----------------------------------------------------------------
@@ -762,7 +763,7 @@ void fd2_render_combat_combatant_panels(uint32 xy_array_ptr, uint32 defender_idx
             defender_idx, xy_array_ptr + 8);
     }
 
-    fd2_blit_rectangle(0xa0504, SCREEN_PITCH,
+    fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
                        (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH,
                        BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
 }
@@ -925,7 +926,7 @@ void fd2_render_combatant_hp_bar_proportional(uint32 dst_buf, uint32 stride,
  *
  * Constants: ws = data_fd2_large_game_state_buffer_ptr + 0x8088 (render
  * workspace), 0x1C8 = 456 (workspace pitch), 0x52 = banner sprite row,
- * 0xA0504 = first visible mode13h pixel, 0x140 = 320 (primary stride),
+ * 0xA0504 = SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET (battle view at column 4 of row 4), 0x140 = 320 (primary stride),
  * 0x138 = 312 / 0xC0 = 192 (visible region).
  *
  * NOTE (Ghidra EAX-tracking bug): the decompiler attributed left_buf to
@@ -956,7 +957,8 @@ void fd2_render_phase_banner_frame(uint32 x_offset, uint32 banner_sprite_id)
         data_fd2_ui_anim_sprite_sheet_ptr, ws, WORK_AREA_PITCH,
         x_offset + 0xa5, 0x52, 0x51);
 
-    fd2_blit_rectangle(0xa0504, SCREEN_PITCH, ws, WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
+    fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH, ws, WORK_AREA_PITCH,
+                       BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
     fd2_wait_n_bios_ticks(1);
 
     fd2_cleanup_dialog_sprite_buffer(left_buf, ws, WORK_AREA_PITCH);

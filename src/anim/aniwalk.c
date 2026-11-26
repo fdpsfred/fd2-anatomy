@@ -100,7 +100,7 @@ void fd2_walk_step_down(uint32 char_idx)
             data_fd2_battle_view_window_origin_y);
         fd2_composite_all_chars_overlay();
         blit_offset += scroll_delta_y;
-        fd2_blit_rectangle(0xA0504, SCREEN_PITCH,
+        fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
             (uint32)data_fd2_graphics_work_area_ptr + blit_offset,
             WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
         fd2_wait_one_bios_tick();
@@ -169,7 +169,7 @@ void fd2_walk_step_left(uint32 char_idx)
         data_fd2_battle_compose_left_edge_clip_offset = 0;
         fd2_composite_all_chars_overlay();
         blit_offset += scroll_delta_x;
-        fd2_blit_rectangle(0xA0504, SCREEN_PITCH,
+        fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
             (uint32)data_fd2_graphics_work_area_ptr + blit_offset,
             WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
         fd2_wait_one_bios_tick();
@@ -251,7 +251,7 @@ void fd2_walk_step_up(uint32 char_idx)
 
         fd2_composite_all_chars_overlay();
         blit_offset += scroll_delta_y;
-        fd2_blit_rectangle(0xA0504, SCREEN_PITCH,
+        fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
             (uint32)data_fd2_graphics_work_area_ptr + blit_offset,
             WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
         fd2_wait_one_bios_tick();
@@ -321,7 +321,7 @@ void fd2_walk_step_right(uint32 char_idx)
             data_fd2_battle_view_window_origin_y);
         fd2_composite_all_chars_overlay();
         blit_offset += scroll_delta_x;
-        fd2_blit_rectangle(0xA0504, SCREEN_PITCH,
+        fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
             (uint32)data_fd2_graphics_work_area_ptr + blit_offset,
             WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
         fd2_wait_one_bios_tick();

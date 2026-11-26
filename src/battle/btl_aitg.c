@@ -361,13 +361,15 @@ int fd2_ai_pass_turn_with_heal(uint32 char_idx)
     fd2_paint_char_sprite_at_world_with_mode(
         ws_buf, WORK_AREA_PITCH, char_idx, 2, 0xfd);
     fd2_blit_rectangle(
-        0xa0504, SCREEN_PITCH, ws_buf, WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
+        SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH, ws_buf, WORK_AREA_PITCH,
+        BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
     fd2_wait_n_bios_ticks(1);
 
     fd2_paint_char_sprite_at_world_with_mode(
         ws_buf, WORK_AREA_PITCH, char_idx, 0, 0);
     fd2_blit_rectangle(
-        0xa0504, SCREEN_PITCH, ws_buf, WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
+        SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH, ws_buf, WORK_AREA_PITCH,
+        BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
     fd2_wait_n_bios_ticks(1);
 
     hp_current = hp_current + hp_max / 5;

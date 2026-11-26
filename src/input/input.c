@@ -255,7 +255,7 @@ void fd2_wait_input_with_status_panel_repaint(uint32 char_idx)
             fd2_render_terrain_info_hud_panel(
                 (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
                 WORK_AREA_PITCH);
-            fd2_blit_rectangle(0xA0504, SCREEN_PITCH,
+            fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
                 (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
                 WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
             last_tick = (int)(int16)BIOS_TICK_WORD;
@@ -304,7 +304,7 @@ int fd2_wait_input_with_dialog_repaint(uint32 menu_state,
             (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH);
         fd2_repaint_settings_dialog_borders(
             menu_state, pSlot_disable_arr);
-        fd2_blit_rectangle(0xA0504, SCREEN_PITCH,
+        fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
             (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
             WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
     }

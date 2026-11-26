@@ -933,7 +933,7 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
                     defender_y_offset = 0;
                 }
                 dst = workspace + 0x3EA8;
-                fd2_blit_rectangle(dst, 400, framebuffer, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
+                fd2_blit_rectangle(dst, HIT_SHAKE_AREA_PITCH, framebuffer, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
                 if (rt_chars[attacker_idx].team == 0) {
                     if ((*(uint8 *)(frame_entry + 7) & ANIM_FRAME_FLAG_LAYER_ORDER) == 0) {
                         fd2_blit_indexed_sprite(attacker_figani, frame_iter,
@@ -966,7 +966,7 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
                                                 -1);
                     }
                 }
-                fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, workspace + 0x3EA8, 0x190,
+                fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, workspace + 0x3EA8, HIT_SHAKE_AREA_PITCH,
                                    SCREEN_WIDTH, SCREEN_HEIGHT);
                 if ((*(int8 *)(frame_entry + 4) == ANIM_FRAME_KIND_IMPACT)
                     && (hit_count_so_far == total_hit_frames)) {

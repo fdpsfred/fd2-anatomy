@@ -474,7 +474,7 @@ void fd2_run_full_turn_cycle(void)
             any_to_heal = 1;
         }
     }
-    fd2_blit_rectangle(0xA0504, SCREEN_PITCH,
+    fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
                        (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
                        WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
     if (any_to_heal) {
@@ -503,7 +503,7 @@ void fd2_run_full_turn_cycle(void)
             fd2_mark_char_acted_this_turn((uint32)i);
         }
     }
-    fd2_blit_rectangle(0xA0504, SCREEN_PITCH,
+    fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
                        (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
                        WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
     fd2_wait_n_bios_ticks(0);
@@ -604,7 +604,7 @@ void fd2_run_full_turn_cycle(void)
             (uint32)data_fd2_graphics_work_area_ptr + (WORK_AREA_VIEW_OFFSET + 0xA7) +
                 (uint32)(step * step + 0x5A) * WORK_AREA_PITCH,
             WORK_AREA_PITCH, data_fd2_battle_turn_counter, 0x2A, 3);
-        fd2_blit_rectangle(0xA0504, SCREEN_PITCH, reveal_buf,
+        fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH, reveal_buf,
                            WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
         fd2_wait_n_bios_ticks(1);
         fd2_cleanup_dialog_sprite_buffer(save_buf, reveal_buf, WORK_AREA_PITCH);

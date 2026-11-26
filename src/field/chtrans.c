@@ -125,7 +125,7 @@ void fd2_cutscene_event_trigger(uint32 event_id)
                 data_fd2_graphics_work_area_ptr = (uint8 *)saved_buf;
             }
             fd2_redraw_terrain_tiles_under_chars();
-            fd2_blit_rectangle(0xA0504, SCREEN_PITCH,
+            fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
                 (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
                 WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
             fd2_wait_n_bios_ticks(2);

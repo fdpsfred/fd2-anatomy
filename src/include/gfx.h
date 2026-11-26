@@ -69,6 +69,21 @@ enum composite_area_geometry {
     COMPOSITE_AREA_SIZE  = COMPOSITE_AREA_PITCH * SCREEN_HEIGHT /* 0x1F400 = 128000 bytes (200 rows) */
 };
 
+/* Combat hit shake layout. fd2_execute_combat_hit_cinematic reuses the
+ * COMPOSITE_AREA_SIZE composite buffer with rows HIT_SHAKE_AREA_PITCH bytes
+ * apart. Each sub-frame copies the 320x200 frame to
+ * HIT_SHAKE_AREA_SCREEN_OFFSET (column and row HIT_SHAKE_AREA_MARGIN), draws
+ * the attacker there and the defender displaced by the shake tables, and
+ * copies the 320x200 window at the same offset back to the screen. The
+ * window has HIT_SHAKE_AREA_MARGIN spare columns on each side and
+ * HIT_SHAKE_AREA_MARGIN spare rows above it. */
+enum hit_shake_area_geometry {
+    HIT_SHAKE_AREA_MARGIN        = 0x28,                                     /* 40 pixels */
+    HIT_SHAKE_AREA_PITCH         = SCREEN_WIDTH + 2 * HIT_SHAKE_AREA_MARGIN, /* 0x190 = 400 bytes: row stride of the shake layout */
+    HIT_SHAKE_AREA_SCREEN_OFFSET = HIT_SHAKE_AREA_MARGIN * HIT_SHAKE_AREA_PITCH
+                                   + HIT_SHAKE_AREA_MARGIN                   /* 0x3EA8: screen (0,0) in the shake layout */
+};
+
 /* Combat panel HP bar. fd2_render_combat_hp_bar_segments draws the bar as
  * one-pixel-wide segments, one per column. A bar with n filled segments
  * (n > 0) has its fill in columns 0..n and its right end in column

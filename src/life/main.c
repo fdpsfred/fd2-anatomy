@@ -499,7 +499,7 @@ void fd2_load_save_and_init_engine(void)
         fd2_render_decimal_number_to_buffer(
             (uint32)data_fd2_graphics_work_area_ptr + (WORK_AREA_VIEW_OFFSET + 0xA7) + row_offset,
             WORK_AREA_PITCH, data_fd2_battle_turn_counter, 0x2A, 3);
-        fd2_blit_rectangle(0xA0504, SCREEN_PITCH,
+        fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
             (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH,
             BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
         fd2_wait_n_bios_ticks(1);

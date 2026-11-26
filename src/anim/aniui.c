@@ -111,7 +111,7 @@ void fd2_animate_screen_shake(uint32 num_frames)
     fd2_composite_battle_frame(0);
 
     for (i = 0; (int32)i < (int32)num_frames; i++) {
-        fd2_blit_rectangle(0xA0504, SCREEN_PITCH,
+        fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
             (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET +
                 (i & 1) * WORK_AREA_PITCH,
             WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
@@ -712,7 +712,7 @@ void fd2_animate_party_addition_with_appear_effect(uint32 target_race_id)
                     src_ptr, WORK_AREA_PITCH);
             }
         }
-        fd2_blit_rectangle(0xA0504, SCREEN_PITCH,
+        fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
             (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
 
         if (snapshot == 6) {

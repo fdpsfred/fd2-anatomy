@@ -166,7 +166,7 @@ void fd2_open_settings_dialog_with_slide(int32 *menu_options, int32 *menu_state)
             fd2_paint_char_sprite_at_world_pos(saved_char_idx);
         }
 
-        fd2_blit_rectangle(0xA0504, SCREEN_PITCH,
+        fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
             (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
     }
 }
@@ -239,7 +239,7 @@ void fd2_close_settings_dialog_with_slide(int32 *menu_options, int32 *menu_state
             fd2_paint_char_sprite_at_world_pos(saved_char_idx);
         }
 
-        fd2_blit_rectangle(0xA0504, SCREEN_PITCH,
+        fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
             (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
     }
 
