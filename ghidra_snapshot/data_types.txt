@@ -184,6 +184,12 @@ enum /fd2/anim/footstep_sfx_period | size=0x1
     FOOTSTEP_SFX_PERIOD_CLASS_1 = 0x4
     FOOTSTEP_SFX_PERIOD_OTHER = 0x9
     FOOTSTEP_SFX_PERIOD_STATUS_IMMUNE = 0x6
+enum /fd2/anim/menu_list_scroll_geometry | size=0x2
+    MENU_LIST_SCROLL_WIDTH = 0x11c
+enum /fd2/anim/party_overview_panel_geometry | size=0x1
+    PARTY_OVERVIEW_BOTTOM_STRIP_WIDTH = 0x3f
+    PARTY_OVERVIEW_TOP_PANEL_WIDTH = 0x66
+    PARTY_OVERVIEW_WIDE_PANEL_WIDTH = 0xaa
 enum /fd2/anim/spell_cast_phase | size=0x1
     CAST_PHASE_CLOSE_BACK = 0x7
     CAST_PHASE_CLOSE_BEGIN = 0x6
@@ -522,6 +528,10 @@ enum /fd2/common/team | size=0x1
     TEAM_ENEMY = 0x0
     TEAM_NPC = 0x1
     TEAM_PLAYER = 0x2
+enum /fd2/dialog/dialog_area_backup_geometry | size=0x2
+    DIALOG_AREA_BACKUP_HEIGHT = 0x48
+    DIALOG_AREA_BACKUP_SIZE = 0x1440
+    DIALOG_AREA_BACKUP_WIDTH = 0x48
 enum /fd2/dialog/dialog_frame_layer | size=0x1
     DIALOG_FRAME_LAYER_COUNT = 0x5
 enum /fd2/dialog/dialog_line_height | size=0x4
@@ -608,6 +618,8 @@ enum /fd2/dialog/game_text_page | size=0x2
 enum /fd2/dialog/portrait_blink_timing | size=0x1
     PORTRAIT_BLINK_CALLS_PER_PHASE = 0x2
     PORTRAIT_BLINK_PHASE_COUNT = 0x4
+enum /fd2/dialog/portrait_dialog_text_geometry | size=0x1
+    PORTRAIT_DIALOG_TEXT_WIDTH = 0xd0
 enum /fd2/field/ch16_mitti_recruit_rule | size=0x2
     CH16_MITTI_RECRUIT_MIN_HP_MAX = 0x140
 struct /fd2/field/chapter_battle_setup | size=0x8a3 | align=0x1 | packing=disabled
@@ -694,6 +706,9 @@ enum /fd2/gfx/hit_shake_area_geometry | size=0x2
     HIT_SHAKE_AREA_SCREEN_OFFSET = 0x3ea8
 enum /fd2/gfx/hp_bar_geometry | size=0x1
     HP_BAR_FULL_SEGMENTS = 0x46
+enum /fd2/gfx/money_digit_geometry | size=0x1
+    MONEY_DIGIT_HEIGHT = 0x9
+    MONEY_DIGIT_WIDTH = 0x6
 enum /fd2/gfx/palette_blend | size=0x1
     PALETTE_BLEND_FULL = 0x28
 enum /fd2/gfx/palette_cycle | size=0x1
@@ -716,6 +731,10 @@ enum /fd2/gfx/screen_memory | size=0x4
 struct /fd2/gfx/sprite_scaler_loop_state | size=0x6 | align=0x1 | packing=disabled
     +0x000 | 0x4    | /uint | dst_stride
     +0x004 | 0x2    | /ushort | rows_remaining
+enum /fd2/gfx/status_panel_geometry | size=0x1
+    STATUS_PANEL_HEIGHT = 0x56
+    STATUS_PANEL_LEFT_WIDTH = 0x56
+    STATUS_PANEL_RIGHT_WIDTH = 0xdf
 enum /fd2/gfx/terrain_hud_panel_x | size=0x4
     TERRAIN_HUD_PANEL_X_LEFT = 0x1
     TERRAIN_HUD_PANEL_X_RIGHT = 0xf2
@@ -734,6 +753,9 @@ struct /fd2/gfx/vga_dac_color | size=0x3 | align=0x1 | packing=disabled
     +0x000 | 0x1    | /uchar | r
     +0x001 | 0x1    | /uchar | g
     +0x002 | 0x1    | /uchar | b
+enum /fd2/gfx/wide_panel_geometry | size=0x2
+    WIDE_PANEL_MARGIN = 0x5
+    WIDE_PANEL_WIDTH = 0x136
 enum /fd2/gfx/work_area_anchor | size=0x2
     WORK_AREA_SCREEN_OFFSET = 0x7964
 struct /fd2/rsrc/char_spawn_pos | size=0x6 | align=0x1 | packing=disabled

@@ -1,5 +1,28 @@
-c998ecef683185c90adf026fcaffc775626779c4aba0e7968567e951e2d5378f
+978661beed67bccb280304734926f7217663a1045a1b8a123d5686a0ffd4d3c4
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
+# ADVANCED 2026-11-27: data unit param_memmove. The memmove lengths become names: new enums
+#   wide_panel_geometry (WIDE_PANEL_MARGIN, WIDE_PANEL_WIDTH), status_panel_geometry and
+#   money_digit_geometry (gfx.h), dialog_area_backup_geometry and portrait_dialog_text_geometry
+#   (dialog.h, which now includes gfx.h), menu_list_scroll_geometry and
+#   party_overview_panel_geometry (anim.h); the chapter battle setup copies use
+#   sizeof(chapter_battle_setup), the roster snapshots ROSTER_CHAR_CAPACITY * RUNTIME_CHAR_SIZE,
+#   the spawn record spell bitmap SPELLS_KNOWN_BITMAP_SIZE - 1. Every constant folds to the
+#   same immediate. The new header identifiers moved 20 COMDEF/BSS globals within
+#   dialog/dialog.c, field/chtrans.c, input/input.c and life/main.c (data_fd2_portrait_sprite_
+#   buf_ptr, data_fd2_dialog_area_backup_buffer, data_fd2_dialog_frame_layer_save_buffer_ptrs,
+#   data_fd2_dialog_portrait_blink_frame_idx, data_fd2_dialog_active_portrait_blit_offset,
+#   data_fd2_ui_town_menu_cursor, data_fd2_chapter_intro_active_metadata_entry_ptr,
+#   data_fd2_chapter_intro_menu_overlay_buf_ptr, data_fd2_chapter_intro_dialog_anim_frame_idx,
+#   data_fd2_battle_tile_map_ptr, data_fd2_ui_recruitment_screen_repaint_tick_latch,
+#   data_fd2_dialog_blink_phase_oscillator(_tick_latch), data_fd2_input_idle_last_rendered_
+#   tick_word, data_fd2_input_int16_regs, data_fd2_field_map_tile_event_consumed_flags_ptr,
+#   data_fd2_all_game_text_ptr, data_fd2_resource_portrait_sheet_ptr, data_fd2_cursor_
+#   highlight_sprite_sheet_ptr, data_fd2_battle_turn_counter). All 90 address uses offset the
+#   pointer value a global holds, index other tables by a scalar's value, or (the frame layer
+#   save pointer array) return its base whose consumer reads elements 0..4 only, so every
+#   access stays within each global's own extent; tools/oob_index_audit finds 0 unknown-size
+#   subscripts. eqcheck PASS[RELOC]; FD2.EXE stays 336669 bytes.
+# Prior baseline: c998ecef683185c90adf026fcaffc775626779c4aba0e7968567e951e2d5378f
 # ADVANCED 2026-11-26: data unit object2_00053f42. Renames: the town menu cursor
 #   data_fd2_chapter_intro_menu_cursor_state -> data_fd2_ui_town_menu_cursor (int32, enum
 #   town_menu_option), data_fd2_ui_menu_visible_item_count -> _list_item_count,

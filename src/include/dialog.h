@@ -2,6 +2,7 @@
 #define DIALOG_H
 
 #include "common.h"
+#include "gfx.h"
 
 /* Types, constants, globals and prototypes of the src/dialog/ subsystem. */
 
@@ -124,6 +125,21 @@ enum dialog_text_color {
     DIALOG_TEXT_SHADOW_COLOR        = 0x4C,  /* drop shadow of all game text */
     DIALOG_TEXT_SELECTED_FILL_COLOR = 0xC9,  /* fill of the selected row or cell of a menu list */
     DIALOG_TEXT_FILL_COLOR          = 0xCD   /* fill of all other game text */
+};
+
+/* Backup of the work area around the cursor (fd2_backup_dialog_area_to_buffer,
+ * fd2_restore_dialog_area_from_buffer): the 3 x 3 battle tiles centred on the
+ * cursor tile. The backup buffer is DIALOG_AREA_BACKUP_SIZE bytes, rows
+ * DIALOG_AREA_BACKUP_WIDTH bytes apart. */
+enum dialog_area_backup_geometry {
+    DIALOG_AREA_BACKUP_WIDTH  = 3 * TILE_SIZE,  /* 0x48 = 72 bytes per row */
+    DIALOG_AREA_BACKUP_HEIGHT = 3 * TILE_SIZE,  /* 0x48 = 72 rows */
+    DIALOG_AREA_BACKUP_SIZE   = DIALOG_AREA_BACKUP_WIDTH * DIALOG_AREA_BACKUP_HEIGHT  /* 0x1440 bytes */
+};
+
+/* Text area of the portrait dialog (fd2_scroll_portrait_dialog_text_up_one_line). */
+enum portrait_dialog_text_geometry {
+    PORTRAIT_DIALOG_TEXT_WIDTH = 0xD0  /* 208 bytes per row */
 };
 
 /* ---- globals ---- */

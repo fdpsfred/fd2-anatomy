@@ -417,7 +417,7 @@ void fd2_animate_scroll_up_in_shop_dialog(void)
     for (step = 0; step < 3; step++) {
         for (row = 0; row < 0x4A; row++) {
             memmove((void *)(row * 0x140 + 0xA8FCA),
-                    (void *)(row * 0x140 + 0xA974A), 0x11C);
+                    (void *)(row * 0x140 + 0xA974A), MENU_LIST_SCROLL_WIDTH);
         }
         for (row = 0; row < 6; row++) {
             memset((void *)(row * 0x140 + 0xAEC4A), 0x49, 0x11C);
@@ -427,7 +427,7 @@ void fd2_animate_scroll_up_in_shop_dialog(void)
 
     for (row = 0; row < 0x48; row++) {
         memmove((void *)(row * 0x140 + 0xA8FCA),
-                (void *)(row * 0x140 + 0xA99CA), 0x11C);
+                (void *)(row * 0x140 + 0xA99CA), MENU_LIST_SCROLL_WIDTH);
     }
     for (row = 0; row < 8; row++) {
         memset((void *)(row * 0x140 + 0xAE9CA), 0x49, 0x11C);
@@ -474,7 +474,7 @@ void fd2_animate_scroll_down_in_shop_dialog(void)
     for (step = 0; step < 3; step++) {
         for (row = 0x49; row >= 0; row--) {
             memmove((void *)(row * 0x140 + 0xA974A),
-                    (void *)(row * 0x140 + 0xA8FCA), 0x11C);
+                    (void *)(row * 0x140 + 0xA8FCA), MENU_LIST_SCROLL_WIDTH);
         }
         for (row = 0; row < 6; row++) {
             memset((void *)(row * 0x140 + 0xA8FCA), 0x49, 0x11C);
@@ -484,7 +484,7 @@ void fd2_animate_scroll_down_in_shop_dialog(void)
 
     for (row = 0x47; row >= 0; row--) {
         memmove((void *)(row * 0x140 + 0xA99CA),
-                (void *)(row * 0x140 + 0xA8FCA), 0x11C);
+                (void *)(row * 0x140 + 0xA8FCA), MENU_LIST_SCROLL_WIDTH);
     }
     for (row = 0; row < 8; row++) {
         memset((void *)(row * 0x140 + 0xA8FCA), 0x49, 0x11C);

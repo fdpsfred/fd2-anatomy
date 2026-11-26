@@ -336,10 +336,10 @@ void fd2_paint_status_panel_layer_left(uint32 x_offset, uint32 dst_workspace,
     uint32 src_x_skip;
     uint32 row_bytes;
 
-    row_bytes = 0x56;
+    row_bytes = STATUS_PANEL_LEFT_WIDTH;
     src_x_skip = 0;
     if ((int32)x_offset < 0) {
-        row_bytes = x_offset + 0x56;
+        row_bytes = x_offset + STATUS_PANEL_LEFT_WIDTH;
         src_x_skip = -x_offset;
         x_offset = 0;
     }
@@ -394,7 +394,7 @@ void fd2_paint_status_panel_layer_right(uint32 y_offset, uint32 dst_workspace,
     for (row = 0; (int32)row < (int32)row_count; row = row + 1) {
         memmove((void *)(y_offset * 0x140 + dst_workspace + 0x5c + row * 0x140),
                 (void *)(src_y_skip * 0x140 + src_buffer + 0x91c + row * 0x140),
-                0xdf);
+                STATUS_PANEL_RIGHT_WIDTH);
     }
 }
 

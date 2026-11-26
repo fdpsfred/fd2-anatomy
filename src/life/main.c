@@ -376,7 +376,7 @@ void fd2_load_save_and_init_engine(void)
         exit(1);
     }
 
-    memmove((void *)data_fd2_tile_event_data_table_ptr, pBuf, 0x8A3);
+    memmove((void *)data_fd2_tile_event_data_table_ptr, pBuf, sizeof(chapter_battle_setup));
     fd2_load_chapter_background_layers();
     data_fd2_current_chapter_text_ptr =
         (int16 *)fd2_load_dat_resource(

@@ -133,6 +133,21 @@ enum spell_cast_phase {
     CAST_PHASE_CLOSE_FRONT = 8
 };
 
+/* List scroll area of the town menus (fd2_animate_scroll_up_in_shop_dialog,
+ * fd2_animate_scroll_down_in_shop_dialog): screen columns 10..293 from row 115. */
+enum menu_list_scroll_geometry {
+    MENU_LIST_SCROLL_WIDTH = 0x11C  /* 284 bytes per row */
+};
+
+/* Panels of the party status overview screen, slid in and out by the
+ * fd2_slide_panel_step_* functions. The wide panel width is shared by the
+ * main panel and the bottom wide strip, both at column 0x4B. */
+enum party_overview_panel_geometry {
+    PARTY_OVERVIEW_WIDE_PANEL_WIDTH   = 0xAA,  /* 170 bytes per row: columns 0x4B..0xF4 */
+    PARTY_OVERVIEW_TOP_PANEL_WIDTH    = 0x66,  /* 102 bytes per row: columns 0x6D..0xD2 */
+    PARTY_OVERVIEW_BOTTOM_STRIP_WIDTH = 0x3F   /* 63 bytes per row: columns 0x81..0xBF */
+};
+
 /* Number of background layers of the special cinematics; the layers are
  * shown in turn, frame % CINEMATIC_BG_LAYER_COUNT. */
 enum cinematic_bg_layer {

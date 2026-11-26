@@ -707,7 +707,7 @@ void fd2_backup_dialog_area_to_buffer(void)
 
     for (row = 0; (int32)row < 0x48; row++) {
         memmove((void *)(row * 0x48 + (uint32)data_fd2_dialog_area_backup_buffer),
-                (void *)src_row_ptr, 0x48);
+                (void *)src_row_ptr, DIALOG_AREA_BACKUP_WIDTH);
         src_row_ptr += WORK_AREA_PITCH;
     }
 }
@@ -744,13 +744,13 @@ void fd2_scroll_portrait_dialog_text_up_one_line(void)
         for (outer_iter = 0; (int32)outer_iter < 5; outer_iter = outer_iter + 1) {
             for (row_iter = 0; (int32)row_iter < 0x48; row_iter = row_iter + 1) {
                 memmove((void *)(row_iter * 0x140 + fb_offset - 1),
-                        (void *)((row_iter + 3) * 0x140 + fb_offset - 1), 0xd0);
+                        (void *)((row_iter + 3) * 0x140 + fb_offset - 1), PORTRAIT_DIALOG_TEXT_WIDTH);
             }
             memset((void *)(fb_offset + 0x5a00), 0x4a, 0xd0);
         }
         for (iVar1 = 0; iVar1 < 0x48; iVar1 = iVar1 + 1) {
             memmove((void *)((uint32)iVar1 * 0x140 + fb_offset - 1),
-                    (void *)((uint32)(iVar1 + 4) * 0x140 + fb_offset - 1), 0xd0);
+                    (void *)((uint32)(iVar1 + 4) * 0x140 + fb_offset - 1), PORTRAIT_DIALOG_TEXT_WIDTH);
         }
         memset((void *)(fb_offset + 0x5a00), 0x4a, 0xd0);
     }
@@ -854,7 +854,7 @@ void fd2_animate_dialog_page_advance_collapse(void)
                     (void *)(row * 0x140
                              + data_fd2_ui_slide_composed_target_buf_ptr
                              + 0x8C05),
-                    0x136);
+                    WIDE_PANEL_WIDTH);
         }
 
         for (i = 0; i < 2; i++) {
@@ -875,7 +875,7 @@ void fd2_animate_dialog_page_advance_collapse(void)
         memmove((void *)(row * 0x140 + 0xA8C05),
                 (void *)(data_fd2_ui_slide_composed_target_buf_ptr + 5
                          + (row + 0x70) * 0x140),
-                0x136);
+                WIDE_PANEL_WIDTH);
     }
 }
 
@@ -975,7 +975,7 @@ int fd2_text_dialog_typewriter_loop(void)
                              + (uint32)(i + 0x6C) * WORK_AREA_PITCH),
                     (void *)((uint32)data_fd2_ui_slide_composed_target_buf_ptr
                              + (uint32)i * 0x140 + 0x8C05),
-                    0x136);
+                    WIDE_PANEL_WIDTH);
         }
 
         for (i = 0; i < 2; i++) {
@@ -1063,7 +1063,7 @@ int fd2_text_dialog_typewriter_loop(void)
                                      + (WORK_AREA_VIEW_OFFSET + 1) + (uint32)(i + 0x6C) * WORK_AREA_PITCH),
                             (void *)((uint32)data_fd2_ui_slide_composed_target_buf_ptr
                                      + (uint32)i * 0x140 + 0x8C05),
-                            0x136);
+                            WIDE_PANEL_WIDTH);
                 }
             }
 

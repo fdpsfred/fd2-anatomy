@@ -293,7 +293,8 @@ void fd2_reorder_party_by_selection(uint32 sel_state)
     out_slot = 1;
     snapshot = malloc(0xA00);
     memmove(snapshot,
-            (void *)data_fd2_shared_menu_party_roster_buffer_ptr, 0xA00);
+            (void *)data_fd2_shared_menu_party_roster_buffer_ptr,
+            ROSTER_CHAR_CAPACITY * RUNTIME_CHAR_SIZE);
 
     for (iter = 0;
          iter < (int32)data_fd2_shared_menu_party_member_count - 1;
@@ -380,7 +381,8 @@ void fd2_pin_required_char_to_party_slot1(uint32 char_id)
 
     snapshot = malloc(0xA00);
     memmove(snapshot,
-            (void *)data_fd2_shared_menu_party_roster_buffer_ptr, 0xA00);
+            (void *)data_fd2_shared_menu_party_roster_buffer_ptr,
+            ROSTER_CHAR_CAPACITY * RUNTIME_CHAR_SIZE);
     memmove((void *)(data_fd2_shared_menu_party_roster_buffer_ptr + RUNTIME_CHAR_SIZE),
             (void *)((uint32)match_idx * 0x50 + (uint32)snapshot), RUNTIME_CHAR_SIZE);
 

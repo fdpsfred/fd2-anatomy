@@ -84,6 +84,33 @@ enum hit_shake_area_geometry {
                                    + HIT_SHAKE_AREA_MARGIN                   /* 0x3EA8: screen (0,0) in the shake layout */
 };
 
+/* Horizontal extent of the screen-wide panels: WIDE_PANEL_WIDTH bytes per
+ * row from column WIDE_PANEL_MARGIN, leaving WIDE_PANEL_MARGIN columns on
+ * each side (columns 5..314). Shared by the dialog band and the lower panel
+ * of the character status screen. */
+enum wide_panel_geometry {
+    WIDE_PANEL_MARGIN = 5,                                   /* first column */
+    WIDE_PANEL_WIDTH  = SCREEN_WIDTH - 2 * WIDE_PANEL_MARGIN /* 0x136 = 310 bytes per row */
+};
+
+/* Upper panels of the character status screen, STATUS_PANEL_HEIGHT rows high
+ * from row 7: the left panel (fd2_paint_status_panel_layer_left) from column
+ * 5, the right panel (fd2_paint_status_panel_layer_right) from column 0x5C. */
+enum status_panel_geometry {
+    STATUS_PANEL_HEIGHT      = 0x56,  /* 86 rows */
+    STATUS_PANEL_LEFT_WIDTH  = 0x56,  /* 86 bytes per row */
+    STATUS_PANEL_RIGHT_WIDTH = 0xDF   /* 223 bytes per row: columns 0x5C..0x13A */
+};
+
+/* Rolling money digits (fd2_blit_money_digit_sprite). The digit images form
+ * one strip MONEY_DIGIT_WIDTH bytes wide whose rows are MONEY_DIGIT_WIDTH
+ * bytes apart; a sprite index is the first strip row of a digit image, and
+ * each blit copies MONEY_DIGIT_HEIGHT rows. */
+enum money_digit_geometry {
+    MONEY_DIGIT_WIDTH  = 6,  /* pixels, bytes per row and row stride of the strip */
+    MONEY_DIGIT_HEIGHT = 9   /* rows */
+};
+
 /* palette_op of fd2_rle_blit_sprite and fd2_blit_indexed_sprite.
  * RLE_PALETTE_OP_PASSTHROUGH copies the sprite's pixel bytes unchanged. Any
  * other value is an encoded operation: when its low 16 bits exceed 0xFF, each

@@ -192,7 +192,7 @@ void fd2_init_runtime_char_for_battle(uint32 char_field_idx, uint32 fdicon_fp)
     }
 
     memset(pSlot + offsetof(runtime_char, status_turns), 0, 6);
-    memmove(pSlot + offsetof(runtime_char, spells_known_bitmap), pRec + 0xd, 4);
+    memmove(pSlot + offsetof(runtime_char, spells_known_bitmap), pRec + 0xd, SPELLS_KNOWN_BITMAP_SIZE - 1);
     pSlot[0x1e] = 0;
     pSlot[0x21] = record_level;
     pSlot[0x31] = pRec[0x16];

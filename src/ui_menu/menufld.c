@@ -323,7 +323,7 @@ int fd2_field_menu_status_save_load_quit_dispatch(void)
             }
 
             memmove(save_buf,
-                (void *)data_fd2_tile_event_data_table_ptr, 0x8A3);
+                (void *)data_fd2_tile_event_data_table_ptr, sizeof(chapter_battle_setup));
             memmove(save_buf + 0x8A3,
                 (void *)data_fd2_shared_menu_party_roster_buffer_ptr, ROSTER_CHAR_CAPACITY * RUNTIME_CHAR_SIZE);
             memmove(save_buf + 0x12A3,
