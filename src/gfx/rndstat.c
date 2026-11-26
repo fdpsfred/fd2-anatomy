@@ -1045,14 +1045,14 @@ void fd2_render_chapter_status_panel_segments(uint32 sheet, uint32 active_idx,
     if (active_idx == 0) {
         sprite_idx = 2;
     }
-    fd2_blit_indexed_sprite_rle(0xacd81, SCREEN_PITCH, sheet, sprite_idx);
+    fd2_blit_indexed_sprite_rle(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 129, 164), SCREEN_PITCH, sheet, sprite_idx);
 
     if (1 < (int32)segment_count) {
         sprite_idx = 3;
         if (active_idx == 1) {
             sprite_idx = 4;
         }
-        fd2_blit_indexed_sprite_rle(0xad8c1, SCREEN_PITCH, sheet, sprite_idx);
+        fd2_blit_indexed_sprite_rle(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 129, 173), SCREEN_PITCH, sheet, sprite_idx);
     }
 
     if (2 < (int32)segment_count) {
@@ -1060,7 +1060,7 @@ void fd2_render_chapter_status_panel_segments(uint32 sheet, uint32 active_idx,
         if (active_idx == 2) {
             sprite_idx = 6;
         }
-        fd2_blit_indexed_sprite_rle(0xae401, SCREEN_PITCH, sheet, sprite_idx);
+        fd2_blit_indexed_sprite_rle(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 129, 182), SCREEN_PITCH, sheet, sprite_idx);
     }
 }
 

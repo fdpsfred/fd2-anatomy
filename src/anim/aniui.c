@@ -539,7 +539,7 @@ void fd2_animate_shop_transaction_feedback(void)
 
     if (data_fd2_chapter_intro_menu_cursor_state == 1) {
         for (frame = 0; frame < 5; frame++) {
-            fd2_blit_indexed_sprite_rle(0xA38E9, SCREEN_PITCH,
+            fd2_blit_indexed_sprite_rle(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 169, 45), SCREEN_PITCH,
                 data_fd2_ui_menu_screen_sprite_atlas_buf_ptr,
                 (uint32)(frame + 0x17));
             fd2_wait_n_bios_ticks(2);
@@ -547,7 +547,7 @@ void fd2_animate_shop_transaction_feedback(void)
         fd2_paint_portrait_to_dialog_area(0);
     } else if (data_fd2_chapter_intro_menu_cursor_state == 3) {
         fd2_wait_n_bios_ticks(1);
-        fd2_blit_indexed_sprite_rle(0xA3154, SCREEN_PITCH,
+        fd2_blit_indexed_sprite_rle(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 148, 39), SCREEN_PITCH,
             data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, 0x17);
         wait_ticks = 8;
         fd2_wait_n_bios_ticks(wait_ticks);
@@ -556,7 +556,7 @@ void fd2_animate_shop_transaction_feedback(void)
         fd2_paint_portrait_to_dialog_area(3);
         fd2_wait_n_bios_ticks(2);
         for (frame = 0; frame < 9; frame++) {
-            fd2_blit_indexed_sprite_rle(0xA2893, SCREEN_PITCH,
+            fd2_blit_indexed_sprite_rle(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 147, 32), SCREEN_PITCH,
                 data_fd2_ui_menu_screen_sprite_atlas_buf_ptr,
                 (uint32)(frame + 0x17));
             fd2_wait_n_bios_ticks(2);
@@ -575,7 +575,7 @@ void fd2_animate_shop_transaction_feedback(void)
         fd2_paint_portrait_to_dialog_area(0);
     } else if (data_fd2_chapter_intro_menu_cursor_state == 5) {
         for (frame = 0; frame < 7; frame++) {
-            fd2_blit_indexed_sprite_rle(0xA2383, SCREEN_PITCH,
+            fd2_blit_indexed_sprite_rle(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 131, 28), SCREEN_PITCH,
                 data_fd2_ui_menu_screen_sprite_atlas_buf_ptr,
                 (uint32)(frame + 0x17));
             fd2_wait_n_bios_ticks(2);
