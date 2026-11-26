@@ -69,9 +69,9 @@ uint8 *fd2_get_char_base_entry(uint32 idx)
  * by level to derive runtime stats.
  * Assembly: EAX = idx * 0xB + 0x620A1
  * ---------------------------------------------------------------- */
-uint8 *fd2_get_char_growth_entry(int idx)
+const character_growth *fd2_get_char_growth_entry(int idx)
 {
-    return (uint8 *)&data_fd2_battle_character_growth_table[idx];
+    return &data_fd2_battle_character_growth_table[idx];
 }
 
 /* ----------------------------------------------------------------

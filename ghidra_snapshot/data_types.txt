@@ -139,18 +139,6 @@ struct /IMG_LE_DATA | size=0x464d2 | align=0x1 | packing=disabled
     +0x44000 | 0x1000 | /byte[4096] | page_69
     +0x45000 | 0x1000 | /byte[4096] | page_70
     +0x46000 | 0x4d2  | /byte[1234] | page_71
-struct /character_growth | size=0xb | align=0x1 | packing=disabled
-    +0x000 | 0x1    | /byte | bAP_min
-    +0x001 | 0x1    | /byte | bAP_max
-    +0x002 | 0x1    | /byte | bDP_min
-    +0x003 | 0x1    | /byte | bDP_max
-    +0x004 | 0x1    | /byte | bDX_min
-    +0x005 | 0x1    | /byte | bDX_max
-    +0x006 | 0x1    | /byte | bHP_min
-    +0x007 | 0x1    | /byte | bHP_max
-    +0x008 | 0x1    | /byte | bMP_min
-    +0x009 | 0x1    | /byte | bMP_max
-    +0x00a | 0x1    | /byte | bSpell_learning_idx
 enum /cpu_type | size=0x2
     286+ = 0x1
     386+ = 0x2
@@ -554,6 +542,13 @@ struct /fd2/table/character_base | size=0x18 | align=0x1 | packing=disabled
     +0x012 | 0x2    | /ushort | ap
     +0x014 | 0x2    | /ushort | dp
     +0x016 | 0x2    | /ushort | dx
+struct /fd2/table/character_growth | size=0xb | align=0x1 | packing=disabled
+    +0x000 | 0x2    | /fd2/table/stat_growth_range | ap
+    +0x002 | 0x2    | /fd2/table/stat_growth_range | dp
+    +0x004 | 0x2    | /fd2/table/stat_growth_range | dx
+    +0x006 | 0x2    | /fd2/table/stat_growth_range | hp
+    +0x008 | 0x2    | /fd2/table/stat_growth_range | mp
+    +0x00a | 0x1    | /byte | spell_learning_idx
 struct /fd2/table/class_promotion_data_entry | size=0x2 | align=0x1 | packing=disabled
     +0x000 | 0x1    | /fd2/common/job_id | job_id
     +0x001 | 0x1    | /uchar | mv_bonus
@@ -645,9 +640,14 @@ struct /fd2/table/spell_effect | size=0x7 | align=0x1 | packing=disabled
     +0x006 | 0x1    | /byte | target_side
 struct /fd2/table/spell_learning_entry | size=0xc | align=0x1 | packing=disabled
     +0x000 | 0xc    | /fd2/table/spell_learning_pair[6] | pairs
+enum /fd2/table/spell_learning_idx_sentinel | size=0x1
+    SPELL_LEARNING_IDX_NONE = 0xff
 struct /fd2/table/spell_learning_pair | size=0x2 | align=0x1 | packing=disabled
     +0x000 | 0x1    | /uchar | level
     +0x001 | 0x1    | /uchar | spell_id
+struct /fd2/table/stat_growth_range | size=0x2 | align=0x1 | packing=disabled
+    +0x000 | 0x1    | /uchar | min
+    +0x001 | 0x1    | /uchar | max
 enum /fd2/table/table_record_dim | size=0x1
     CHAPTER_SHOP_ITEM_SLOTS = 0x8
     CHAPTER_SHOP_WEAPON_SLOTS = 0xc

@@ -1,5 +1,21 @@
-7b278522656afb013e3fc7970a6021192381f1572ce3d8d2f4be2f4edafee97a
+2f2f1c0c8f6047007c2178bc1aadc8320d7928847e9df14c48f129cbe7f8b43e
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
+# ADVANCED 2026-11-26: data unit character_growth. src/include/table.h splits the 11-byte
+#   character_growth record into five stat_growth_range (min, max) sub-records ap/dp/dx/hp/mp
+#   plus spell_learning_idx, and adds SPELL_LEARNING_IDX_NONE (0xFF); battle.h includes
+#   table.h. fd2_get_char_growth_entry returns const character_growth *, and the second
+#   parameter of fd2_roll_stat_gain_and_show_message becomes const stat_growth_range *;
+#   callers in btl_init.c, btl_turn.c and promote.c read fields / pass &growth->ap..mp in
+#   place of byte offsets; comments only otherwise. The changed headers moved 26 COMDEF/BSS
+#   globals within their own modules (gfx/blitspr.c, life/main.c, ui_menu/menu.c,
+#   util/pathfnd.c). All 85 listed uses read uint32 pointer-valued globals
+#   (data_fd2_tile_anim_table_base, data_fd2_field_map_tile_event_consumed_flags_ptr,
+#   data_fd2_cursor_highlight_sprite_sheet_ptr, data_fd2_tile_attribute_flags_buffer_ptr) by
+#   value and offset the pointed-to buffer, use data_fd2_battle_ai_post_action_consequence_idx
+#   as the subscript of another table, or compare data_fd2_battle_pathfind_current_depth by
+#   value, so every access stays within each global's own extent; tools/oob_index_audit
+#   finds 0 out-of-bounds subscripts. eqcheck PASS[RELOC]; FD2.EXE stays 336669 bytes.
+# Prior baseline: 7b278522656afb013e3fc7970a6021192381f1572ce3d8d2f4be2f4edafee97a
 # ADVANCED 2026-11-26: data unit object2_00051ee5. src/table/dlgtab.c splits
 #   data_fd2_dialog_advance_collapse_template int32[4] into two adjacent int32[2] tables
 #   (data_fd2_dialog_advance_collapse_template @ 0x51EE5, data_fd2_dialog_prompt_expand_template

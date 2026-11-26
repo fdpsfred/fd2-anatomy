@@ -753,7 +753,7 @@ const enemy_data data_fd2_battle_enemy_data_table[68] = {
  * fd2_get_char_base_entry @ 0x4E4E8 (base + idx*0x18, returns &entry.race_id).
  * Callers read +3/+5 as 16-bit hp/mp and +0x12/+0x14/+0x16 as 16-bit
  * ap/dp/dx (MOV ushort), +0/+1/+2/+7 and the spell/item arrays as bytes;
- * on recruit/spawn HP=hp+(level-1)*growth.hp_min, AP=ap+level*growth.ap_min,
+ * on recruit/spawn HP=hp+(level-1)*growth.hp.min, AP=ap+level*growth.ap.min,
  * etc. Readers: fd2_init_runtime_char_for_battle (0x10C50),
  * fd2_init_runtime_char_from_base_growth (0x112A5). No writers (const).
  * Bytes are byte-exact from FD2.LE .object3 @ 0x61DA1.
@@ -796,13 +796,13 @@ const character_base data_fd2_battle_character_base_table[32] = {
 /* ----------------------------------------------------------------
  * data_fd2_battle_character_growth_table @ 0x620A1  (748 bytes = 68 x 11)
  *
- * Read-only per-portrait stat-growth table; 68 entries of struct
- * character_growth (11 bytes: ap_min/ap_max, dp_min/dp_max, dx_min/dx_max,
- * hp_min/hp_max, mp_min/mp_max per-level random-roll bounds, and
+ * Read-only per-form stat-growth table; 68 entries of struct
+ * character_growth (11 bytes: ap, dp, dx, hp, mp -- one stat_growth_range
+ * (min, max) pair of per-level random-roll bounds each -- and
  * spell_learning_idx -- an index into the spell-learning table, 0xFF = none).
- * Indexed by portrait id (0..67) via fd2_get_char_growth_entry @ 0x4E4D1
- * (base + idx*0xB, returns &entry.ap_min). All consumer accesses are single
- * byte reads off the returned pointer: +0/+2/+4/+6/+8 (the *_min growth floors,
+ * Indexed by form id (0..67) via fd2_get_char_growth_entry @ 0x4E4D1
+ * (base + idx*0xB, returns the entry). All consumer accesses are single
+ * byte reads off the returned pointer: +0/+2/+4/+6/+8 (the min growth floors,
  * paired with the next byte as the exclusive upper bound -- actual max gain = byte-1, byte==min = fixed min)
  * and +0xA (spell_learning_idx, compared against 0xFF then used as a table
  * index). Readers: fd2_init_runtime_char_for_battle (0x10C50),

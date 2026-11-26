@@ -355,7 +355,7 @@ int fd2_promote_member_select_loop(int char_count, void *char_list_ptr,
  * ---------------------------------------------------------------- */
 void fd2_execute_class_promotion_with_dialog(uint32 char_idx)
 {
-    uint8 *growth;
+    const character_growth *growth;
     int row;
     uint8 *promo_entry;
     runtime_char *rt_chars;
@@ -373,17 +373,17 @@ void fd2_execute_class_promotion_with_dialog(uint32 char_idx)
 
     row = fd2_roll_stat_gain_and_show_message(
         &rt_chars[char_idx].base_ap,
-        growth, 0x1ea, 1);
+        &growth->ap, 0x1ea, 1);
     row = fd2_roll_stat_gain_and_show_message(
         &rt_chars[char_idx].base_dp,
-        growth + 2, 0x1eb, row);
+        &growth->dp, 0x1eb, row);
     row = fd2_roll_stat_gain_and_show_message(
         &rt_chars[char_idx].base_dx,
-        growth + 4, 0x1ec, row);
+        &growth->dx, 0x1ec, row);
     row = fd2_roll_stat_gain_and_show_message(
-        (short *)&rt_chars[char_idx].hp_max, growth + 6, 0x1ed, row);
+        (short *)&rt_chars[char_idx].hp_max, &growth->hp, 0x1ed, row);
     row = fd2_roll_stat_gain_and_show_message(
-        (short *)&rt_chars[char_idx].mp_max, growth + 8, 0x1ee, row);
+        (short *)&rt_chars[char_idx].mp_max, &growth->mp, 0x1ee, row);
 
     promo_entry = fd2_get_class_promotion_data_entry(
         (int)rt_chars[char_idx].form_id);

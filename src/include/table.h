@@ -228,37 +228,53 @@ ASSERT_OFFSET(character_base, dx,             22);
 ASSERT_SIZE(character_base, 24);
 
 /* ========================================================================
- * character_growth  (11 bytes)
+ * stat_growth_range  (2 bytes)
  *
- * .object3 table @ 0x620A1, 68 entries.
- * Layout from assets/tables/character_growth.md.
+ * Per-level growth bounds of one stat. fd2_roll_stat_gain_and_show_message
+ * rolls the gain of a level-up or a promotion as min + rng % (max - min),
+ * or exactly min when max equals min.
  * ======================================================================== */
 typedef struct {
-    uint8  ap_min;              /* +0  per-level AP growth min */
-    uint8  ap_max;              /* +1  exclusive upper bound */
-    uint8  dp_min;              /* +2  */
-    uint8  dp_max;              /* +3  */
-    uint8  dx_min;              /* +4  */
-    uint8  dx_max;              /* +5  */
-    uint8  hp_min;              /* +6  */
-    uint8  hp_max;              /* +7  */
-    uint8  mp_min;              /* +8  */
-    uint8  mp_max;              /* +9  */
-    uint8  spell_learning_idx;  /* +10 index into spell_learning_table; 0xFF=none */
+    uint8  min;                 /* +0  smallest gain */
+    uint8  max;                 /* +1  exclusive upper bound of the gain (largest gain + 1); equal to min = the gain is always min */
+} stat_growth_range;
+
+ASSERT_OFFSET(stat_growth_range, min, 0);
+ASSERT_OFFSET(stat_growth_range, max, 1);
+ASSERT_SIZE(stat_growth_range, 2);
+
+/* ========================================================================
+ * character_growth  (11 bytes)
+ *
+ * .object3 table @ 0x620A1, 68 entries, indexed by form id (0x00-0x43:
+ * characters and promoted forms); read only through
+ * fd2_get_char_growth_entry.
+ *
+ * A newly built character starts with base + min * level for AP, DP and DX
+ * and base + min * (level - 1) for HP and MP; each later level-up or
+ * promotion rolls one gain per stat from its range.
+ * ======================================================================== */
+typedef struct {
+    stat_growth_range ap;       /* +0  AP */
+    stat_growth_range dp;       /* +2  DP */
+    stat_growth_range dx;       /* +4  DX */
+    stat_growth_range hp;       /* +6  HP maximum */
+    stat_growth_range mp;       /* +8  MP maximum */
+    uint8  spell_learning_idx;  /* +10 index into data_fd2_battle_spell_learning_table; SPELL_LEARNING_IDX_NONE = learns no spell */
 } character_growth;
 
-ASSERT_OFFSET(character_growth, ap_min,             0);
-ASSERT_OFFSET(character_growth, ap_max,             1);
-ASSERT_OFFSET(character_growth, dp_min,             2);
-ASSERT_OFFSET(character_growth, dp_max,             3);
-ASSERT_OFFSET(character_growth, dx_min,             4);
-ASSERT_OFFSET(character_growth, dx_max,             5);
-ASSERT_OFFSET(character_growth, hp_min,             6);
-ASSERT_OFFSET(character_growth, hp_max,             7);
-ASSERT_OFFSET(character_growth, mp_min,             8);
-ASSERT_OFFSET(character_growth, mp_max,             9);
+ASSERT_OFFSET(character_growth, ap,                 0);
+ASSERT_OFFSET(character_growth, dp,                 2);
+ASSERT_OFFSET(character_growth, dx,                 4);
+ASSERT_OFFSET(character_growth, hp,                 6);
+ASSERT_OFFSET(character_growth, mp,                 8);
 ASSERT_OFFSET(character_growth, spell_learning_idx, 10);
 ASSERT_SIZE(character_growth, 11);
+
+/* Sentinel of character_growth.spell_learning_idx. */
+enum spell_learning_idx_sentinel {
+    SPELL_LEARNING_IDX_NONE = 0xFF  /* the form learns no spell on level-up */
+};
 
 /* Array lengths inside the table records below. */
 enum table_record_dim {
@@ -398,7 +414,7 @@ uint8 *fd2_get_item_effect_entry(int item_id);
 const spell_effect *fd2_get_spell_effect_entry(int spell_id);
 const enemy_data *fd2_get_enemy_data_entry(int idx);
 uint8 *fd2_get_char_base_entry(uint32 idx);
-uint8 *fd2_get_char_growth_entry(int idx);
+const character_growth *fd2_get_char_growth_entry(int idx);
 uint8 *fd2_get_chapter_intro_metadata_entry(int chapter_id);
 uint8 *fd2_get_spell_learning_entry(int idx);
 uint8 *fd2_get_class_promotion_data_entry(int class_id);

@@ -42367,12 +42367,12 @@ Layout: char_base_entry[32] (768 B at 0x61DA1..0x620A0; abuts data_fd2_battle_ch
   +0  RA              race ID
   +1  CL              class / job ID
   +2  LV              debut level
-  +3  HP (u16)        base HP   (effective HP = HP + (LV-1)*HP_min)
-  +5  MP (u16)        base MP   (effective MP = MP + (LV-1)*MP_min)
+  +3  HP (u16)        base HP   (effective HP = HP + (LV-1)*growth.hp.min)
+  +5  MP (u16)        base MP   (effective MP = MP + (LV-1)*growth.mp.min)
   +7  MV              move range
   +8  MG[4]           initial known-spell slots (0 = empty, non-zero = spell_id)
   +12 IT[6]           initial equipment item IDs (0xFF = empty)
-  +18 AP (u16)        base attack   (effective AP = AP + LV*AP_min)
+  +18 AP (u16)        base attack   (effective AP = AP + LV*growth.ap.min)
   +20 DP (u16)        base defense
   +22 DX (u16)        base dex / evasion
 Entry 0 (索爾) bytes: 01 01 01 2A 00 00 00 04 00 00 00 00 00 84 C0 FF FF FF 00 00 00 00 00 00  → RA=1, CL=1, LV=1, HP=42, MP=0, MV=4, MG=empty, IT=[short_sword, 0x84, 0xC0, empty×3], AP/DP/DX=0 (effective via growth + equipment).
@@ -42391,38 +42391,34 @@ struct character_base (24B, pack1 LE): race_id(+0) class_id(+1) level(+2) hp:u16
 mv(+7) initial_spells[4](+8, spell ids, 0=none) initial_items[6](+0xC, item ids, 0xFF=empty)
 ap:u16(+0x12) dp:u16(+0x14) dx:u16(+0x16).
 Accessor fd2_get_char_base_entry @ 0x4E4E8 returns base + idx*0x18 (= &entry.race_id).
-On recruit/spawn: HP=hp+(level-1)*growth.hp_min, MP likewise; AP=ap+level*growth.ap_min, DP/DX likewise.
+On recruit/spawn: HP=hp+(level-1)*growth.hp.min, MP likewise; AP=ap+level*growth.ap.min, DP/DX likewise.
 Readers (via accessor): fd2_init_runtime_char_for_battle (0x10C50),
 fd2_init_runtime_char_from_base_growth (0x112A5). No writers -> const.
 
 === 000620a1 [EOL]
-character_growth_table: char_growth_entry[N] (N TBD). Entry 0 matches 索爾 base job exactly. See notes/data/character_growth_table.md
+character_growth[68], indexed by form id; see assets/tables/character_growth.md
 
 === 000620a1 [PRE]
-data_fd2_battle_character_growth_table — read-only per-portrait stat-growth table.
-Layout: char_growth_entry[68] (748 B at 0x620A1..0x6238C; followed by 3 B align padding 00 00 54 @ 0x6238D..0x6238F; abuts data_fd2_field_map_shop_table at 0x62390); entry stride 11 B; fields per assets/tables/character_growth.md:
-  +0  AP_min   per-level attack-power min increment
-  +1  AP_max   per-level attack-power max increment (exclusive +1)
-  +2  DP_min   per-level defense min
-  +3  DP_max   per-level defense max (exclusive +1)
-  +4  DX_min   per-level dex min
-  +5  DX_max   per-level dex max (exclusive +1)
-  +6  HP_min   per-level HP min
-  +7  HP_max   per-level HP max (exclusive +1)
-  +8  MP_min   per-level MP min
-  +9  MP_max   per-level MP max (exclusive +1)
-  +10 spell_learning_idx  index into data_fd2_battle_spell_learning_table @ 0x626B3 (0xFF = no spell learning)
-Entry 0 (索爾) bytes: 06 08 04 06 02 03 08 0C 00 00 FF  → AP=6/8, DP=4/6, DX=2/3, HP=8/12, MP=0/0, no_spell_learning.
-Entry count 68 covers 32 base + 32 promoted classes + 4 reserved per portrait_id ordering.
-Trailing 3-byte align padding (00 00 54) at 0x6238D..0x6238F is layout padding (NOT part of last entry).
-Access: 1 direct xref from fd2_get_char_growth_entry @ 0x4E4DE (function entry 0x4E4D1; returns &table[idx].bAP_min = 0x620A1 + idx*0xB).
+data_fd2_battle_character_growth_table — read-only per-form stat-growth table.
+Layout: const character_growth[68] (748 B at 0x620A1..0x6238C; abuts data_fd2_chapter_intro_metadata_table at 0x6238D); entry stride 11 B:
+  +0  ap  stat_growth_range  per-level AP gain
+  +2  dp  stat_growth_range  per-level DP gain
+  +4  dx  stat_growth_range  per-level DX gain
+  +6  hp  stat_growth_range  per-level HP maximum gain
+  +8  mp  stat_growth_range  per-level MP maximum gain
+  +10 spell_learning_idx     index into data_fd2_battle_spell_learning_table @ 0x626B3 (SPELL_LEARNING_IDX_NONE = 0xFF: learns no spell)
+stat_growth_range (2 B): min = smallest gain, max = exclusive upper bound; a roll gains min + rng % (max - min), or exactly min when max == min.
+A newly built character starts with base + min * level for AP/DP/DX and base + min * (level - 1) for HP/MP.
+Entry 0 bytes: 06 08 04 06 02 03 08 0C 00 00 FF -> ap 6/8, dp 4/6, dx 2/3, hp 8/12, mp 0/0, no spell learning.
+Indexed by form id 0x00..0x43 (0x00-0x1F characters, 0x20-0x43 promoted forms).
+Access: 1 direct xref from fd2_get_char_growth_entry @ 0x4E4DE (function entry 0x4E4D1; returns &table[idx] = 0x620A1 + idx*0xB).
 Indirect callers (4 — via accessor):
-  fd2_init_runtime_char_for_battle @ 0x10C50           (battle-state stat roll)
-  fd2_init_runtime_char_from_base_growth @ 0x112A5     (initial char creation; pairs with character_base_table)
+  fd2_init_runtime_char_for_battle @ 0x10C50           (battle-state stat setup)
+  fd2_init_runtime_char_from_base_growth @ 0x112A5     (initial char creation; pairs with data_fd2_battle_character_base_table)
   fd2_process_xp_and_level_up_for_char @ 0x1E292       (level-up stat roll)
   fd2_execute_class_promotion_with_dialog @ 0x31602    (class-promotion stat-gain dialog)
 Access kind: read-only.  caller_pool = fd2.  subsystem = battle.
-emit_action = emit_c_const (.object3 read-only const + 3 B align padding; preserves byte order; LE FIXUP at 0x4E4DE immediate only).
+emit_action = emit_c_const (.object3 read-only const; preserves byte order; LE FIXUP at 0x4E4DE immediate only).
 
 === 0006238d [PRE]
 data_fd2_chapter_intro_metadata_table — read-only per-chapter intro-menu metadata table (was incorrectly split as BYTE_ARRAY_0006238d + shop_table + DAT_000626a0 prior to this audit).

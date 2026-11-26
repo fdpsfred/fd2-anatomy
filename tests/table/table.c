@@ -123,7 +123,7 @@ static void test_char_base_entry(void)
  * 0x4E4DE LEA EDX,[0x620A1]. */
 static void test_char_growth_entry(void)
 {
-    uint8 *result = fd2_get_char_growth_entry(10);
+    const uint8 *result = (const uint8 *)fd2_get_char_growth_entry(10);
     uint8 *expected = (uint8 *)data_fd2_battle_character_growth_table + 10 * 0xB;
     ASSERT_EQ((long)result, (long)expected);
 }

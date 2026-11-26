@@ -849,7 +849,7 @@ int fd2_count_active_chars_for_team_filter(uint32 team)
  * as growth_pair. The assembly (CALL 0x4E893 then MOV EDX,EAX; SAR;
  * IDIV ESI) shows the dividend is the RNG result. Encoded as such.
  * ---------------------------------------------------------------- */
-int fd2_roll_stat_gain_and_show_message(short *stat_ptr, uint8 *growth_pair,
+int fd2_roll_stat_gain_and_show_message(short *stat_ptr, const stat_growth_range *growth_pair,
                                         uint32 dialog_text_id, int row_idx)
 {
     int min_gain;
@@ -857,8 +857,8 @@ int fd2_roll_stat_gain_and_show_message(short *stat_ptr, uint8 *growth_pair,
     int rand_extra;
     int gain;
 
-    min_gain = (int)growth_pair[0];
-    range = (int)growth_pair[1] - min_gain;
+    min_gain = (int)growth_pair->min;
+    range = (int)growth_pair->max - min_gain;
     rand_extra = 0;
     if (range != 0) {
         rand_extra = (int)fd2_advance_rng_state() % range;
@@ -902,7 +902,7 @@ int fd2_roll_stat_gain_and_show_message(short *stat_ptr, uint8 *growth_pair,
 void fd2_process_xp_and_level_up_for_char(uint32 char_idx)
 {
     runtime_char *pCharArray;
-    uint8 *pGrowth;
+    const character_growth *pGrowth;
     uint8 *pSpellLearn;
     uint8 portrait_id;
     int remaining_xp;
@@ -948,18 +948,18 @@ void fd2_process_xp_and_level_up_for_char(uint32 char_idx)
             data_fd2_all_game_text_ptr, 0x1E9, 0xAACDF,
             SCREEN_PITCH, 0xCD, 0x4C, 0x4A, 0x13, 1);
         row = fd2_roll_stat_gain_and_show_message(
-            &pCharArray[char_idx].base_ap, pGrowth, 0x1EA, row);
+            &pCharArray[char_idx].base_ap, &pGrowth->ap, 0x1EA, row);
         row = fd2_roll_stat_gain_and_show_message(
-            &pCharArray[char_idx].base_dp, pGrowth + 2, 0x1EB, row);
+            &pCharArray[char_idx].base_dp, &pGrowth->dp, 0x1EB, row);
         row = fd2_roll_stat_gain_and_show_message(
-            &pCharArray[char_idx].base_dx, pGrowth + 4, 0x1EC, row);
+            &pCharArray[char_idx].base_dx, &pGrowth->dx, 0x1EC, row);
         row = fd2_roll_stat_gain_and_show_message(
-            (short *)&pCharArray[char_idx].hp_max, pGrowth + 6, 0x1ED, row);
+            (short *)&pCharArray[char_idx].hp_max, &pGrowth->hp, 0x1ED, row);
         row = fd2_roll_stat_gain_and_show_message(
-            (short *)&pCharArray[char_idx].mp_max, pGrowth + 8, 0x1EE, row);
+            (short *)&pCharArray[char_idx].mp_max, &pGrowth->mp, 0x1EE, row);
 
-        if (pGrowth[10] != 0xFF) {
-            pSpellLearn = fd2_get_spell_learning_entry((int)pGrowth[10]);
+        if (pGrowth->spell_learning_idx != SPELL_LEARNING_IDX_NONE) {
+            pSpellLearn = fd2_get_spell_learning_entry((int)pGrowth->spell_learning_idx);
             for (spell_pair_iter = 0; (int)spell_pair_iter < 6;
                  spell_pair_iter++) {
                 if ((uint32)pCharArray[char_idx].level ==

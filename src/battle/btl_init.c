@@ -62,7 +62,7 @@ void fd2_init_runtime_char_for_battle(uint32 char_field_idx, uint32 fdicon_fp)
     uint8  *pField;
     uint8  *pRec;
     uint8  *pBase;
-    uint8  *pGrowth;
+    const character_growth *pGrowth;
     const enemy_data *pEnemy;
     uint8  *pTile;
     uint8   char_id;
@@ -131,20 +131,20 @@ void fd2_init_runtime_char_for_battle(uint32 char_field_idx, uint32 fdicon_fp)
         pBase   = fd2_get_char_base_entry((uint32)record_char_id);
         pGrowth = fd2_get_char_growth_entry((int)(uint32)record_char_id);
         total_HP = (uint16)(*(int16 *)(pBase + 3)
-                 + (uint16)pGrowth[6] * (level - 1));
+                 + (uint16)pGrowth->hp.min * (level - 1));
         total_MP = (uint16)(*(int16 *)(pBase + 5)
-                 + (level - 1) * (uint16)pGrowth[8]);
+                 + (level - 1) * (uint16)pGrowth->mp.min);
         pSlot[0x1f] = pBase[0];
         pSlot[0x20] = pBase[1];
         *(uint16 *)(pSlot + 0x37) =
-            (uint16)((uint16)pGrowth[0] * (uint16)level
+            (uint16)((uint16)pGrowth->ap.min * (uint16)level
                      + *(uint16 *)(pBase + 0x12));
         *(uint16 *)(pSlot + 0x39) =
-            (uint16)((uint16)pGrowth[2] * (uint16)level
+            (uint16)((uint16)pGrowth->dp.min * (uint16)level
                      + *(uint16 *)(pBase + 0x14));
         pSlot[0x3b] = pBase[7];
         *(uint16 *)(pSlot + 0x3e) =
-            (uint16)((uint16)pGrowth[4] * (uint16)level
+            (uint16)((uint16)pGrowth->dx.min * (uint16)level
                      + *(uint16 *)(pBase + 0x16));
     }
     else {
@@ -238,7 +238,7 @@ void fd2_init_runtime_char_from_base_growth(uint32 char_id)
 {
     uint8  *pSlot;
     uint8  *pBase;
-    uint8  *pGrowth;
+    const character_growth *pGrowth;
     uint8   level;
     uint16  total_HP;
     uint16  total_MP;
@@ -254,10 +254,10 @@ void fd2_init_runtime_char_from_base_growth(uint32 char_id)
     pGrowth = fd2_get_char_growth_entry((int)char_id);
 
     level = pBase[2];
-    total_HP = (uint16)((uint16)pGrowth[6] * (level - 1)
+    total_HP = (uint16)((uint16)pGrowth->hp.min * (level - 1)
              + *(int16 *)(pBase + 3));
     total_MP = (uint16)(*(int16 *)(pBase + 5)
-             + (level - 1) * (uint16)pGrowth[8]);
+             + (level - 1) * (uint16)pGrowth->mp.min);
     base_AP = *(uint16 *)(pBase + 0x12);
     base_DP = *(uint16 *)(pBase + 0x14);
     base_DX = *(uint16 *)(pBase + 0x16);
@@ -290,13 +290,13 @@ void fd2_init_runtime_char_from_base_growth(uint32 char_id)
     memset(pSlot + offsetof(runtime_char, status_turns), 0, 6);
     pSlot[0x31] = 0xff;
     *(uint16 *)(pSlot + 0x37) =
-        (uint16)(base_AP + (uint16)pGrowth[0] * (uint16)level);
+        (uint16)(base_AP + (uint16)pGrowth->ap.min * (uint16)level);
     *(uint16 *)(pSlot + 0x39) =
-        (uint16)(base_DP + (uint16)pGrowth[2] * (uint16)level);
+        (uint16)(base_DP + (uint16)pGrowth->dp.min * (uint16)level);
     pSlot[0x3b] = pBase[7];
     pSlot[0x3c] = 0;
     *(uint16 *)(pSlot + 0x3e) =
-        (uint16)(base_DX + (uint16)pGrowth[4] * (uint16)level);
+        (uint16)(base_DX + (uint16)pGrowth->dx.min * (uint16)level);
     *(uint16 *)(pSlot + 0x40) = total_HP;
     *(uint16 *)(pSlot + 0x42) = total_HP;
     *(uint16 *)(pSlot + 0x44) = total_MP;

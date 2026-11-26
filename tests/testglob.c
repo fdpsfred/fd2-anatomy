@@ -858,12 +858,12 @@ uint32 g_roll_stat_last_text_id = 0;
 int    g_roll_stat_last_row = 0;
 int    g_roll_stat_next_row = 0;
 int    g_roll_stat_arm_kbd_on_call = 0;
-int fd2_roll_stat_gain_and_show_message(short *stat_ptr, uint8 *growth_pair_ptr,
+int fd2_roll_stat_gain_and_show_message(short *stat_ptr, const stat_growth_range *growth_pair_ptr,
                                         uint32 dialog_text_id, int row_idx)
 {
     g_roll_stat_calls++;
     g_roll_stat_last_stat_ptr = stat_ptr;
-    g_roll_stat_last_growth_ptr = growth_pair_ptr;
+    g_roll_stat_last_growth_ptr = (uint8 *)growth_pair_ptr;
     g_roll_stat_last_text_id = dialog_text_id;
     g_roll_stat_last_row = row_idx;
     if (g_roll_stat_arm_kbd_on_call) {

@@ -2,6 +2,7 @@
 #define BATTLE_H
 
 #include "common.h"
+#include "table.h"
 
 /* Types, constants, globals and prototypes of the src/battle/ subsystem. */
 
@@ -145,7 +146,7 @@ int fd2_collect_pending_death_drops(uint32 out_buffer);
 void fd2_process_battle_drop_entries(uint32, uint32, uint32);
 int fd2_count_active_chars_for_team_filter(uint32 team);
 void fd2_process_xp_and_level_up_for_char(uint32 char_idx);
-int fd2_roll_stat_gain_and_show_message(short *stat_ptr, uint8 *growth_pair, uint32 dialog_text_id, int row_idx);
+int fd2_roll_stat_gain_and_show_message(short *stat_ptr, const stat_growth_range *growth_pair, uint32 dialog_text_id, int row_idx);
 void fd2_tick_status_effects_and_show_messages(uint32 team);
 void fd2_fire_chapter_turn_events_for_phase(uint32 phase);
 
