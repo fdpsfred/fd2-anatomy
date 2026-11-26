@@ -105,6 +105,7 @@ enum hp_bar_geometry {
 /* VGA DAC palette: 256 entries, each with 6-bit R, G and B components. */
 enum vga_dac {
     VGA_DAC_ENTRY_COUNT   = 0x100, /* palette entries (indices 0..0xFF) */
+    VGA_DAC_LAST_INDEX    = 0xFF,  /* last palette index; 0..VGA_DAC_LAST_INDEX is the whole palette */
     VGA_DAC_COMPONENT_MAX = 0x3F,  /* largest value of a 6-bit component */
     VGA_DAC_LEVEL_COUNT   = 0x40   /* levels of a component; as a brightness amount it clamps every component (to 0 when subtracted) */
 };

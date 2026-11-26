@@ -562,12 +562,12 @@ void fd2_animate_shop_transaction_feedback(void)
             fd2_wait_n_bios_ticks(2);
         }
         for (brightness = 0; (int32)brightness < 0x40; brightness += 2) {
-            fd2_set_vga_palette_range_with_add(0, 0xFF, brightness);
+            fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, brightness);
             fd2_delay_ms(4);
         }
         fd2_wait_n_bios_ticks(10);
         for (brightness = 0x3E; -1 < (int32)brightness; brightness -= 2) {
-            fd2_set_vga_palette_range_with_add(0, 0xFF, brightness);
+            fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, brightness);
             fd2_delay_ms(4);
         }
         wait_ticks = 5;
@@ -831,12 +831,12 @@ void fd2_animate_palette_flash_pulse_white(void)
     uint32 brightness;
 
     for (brightness = 0; (int32)brightness < 0x40; brightness++) {
-        fd2_set_vga_palette_range_with_add(0, 0xFF, brightness);
+        fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, brightness);
         fd2_delay_ms(8);
     }
     fd2_delay_ms(400);
     for (brightness = 0x3E; -1 < (int32)brightness; brightness--) {
-        fd2_set_vga_palette_range_with_add(0, 0xFF, brightness);
+        fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, brightness);
         fd2_delay_ms(8);
     }
 }

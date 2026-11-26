@@ -1264,7 +1264,7 @@ void fd2_chapter_23_init(void)
         }
     }
     fd2_composite_battle_frame(0);
-    fd2_set_vga_palette_range_with_add(0, 0xff, 0);
+    fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, 0);
     fd2_delay_ms(500);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0, SCREEN_BASE, SCREEN_PITCH,
                              0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
@@ -1282,10 +1282,10 @@ void fd2_chapter_23_init(void)
     fd2_pan_cursor_and_window(0xe, 0xd);
     fd2_load_chapter_portraits_and_dump_tmp(1);
     fd2_delay_ms(200);
-    fd2_set_vga_palette_range_with_add(0, 0xff, 0xff);
+    fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, 0xff);
     fd2_delay_ms(100);
     fd2_composite_battle_frame(0);
-    fd2_set_vga_palette_range_with_add(0, 0xff, 0);
+    fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, 0);
     fd2_delay_ms(500);
     data_fd2_battle_runtime_char_array_ptr[0x10].facing = FACING_UP;
     data_fd2_battle_runtime_char_array_ptr[0x11].facing = FACING_UP;
@@ -1548,20 +1548,20 @@ void fd2_chapter_27_init(void)
     fd2_cast_screen_wide_spell_with_fade(data_fd2_battle_cursor_screen_x,
                                          data_fd2_battle_cursor_screen_y + 3,
                                          2, 2);
-    fd2_set_vga_palette_range_with_add(0, 0xff, 0);
+    fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, 0);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 5, SCREEN_BASE, SCREEN_PITCH,
                              0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
     fd2_cast_screen_wide_spell_with_fade(data_fd2_battle_cursor_screen_x,
                                          data_fd2_battle_cursor_screen_y,
                                          2, 2);
-    fd2_set_vga_palette_range_with_add(0, 0xff, 0);
+    fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, 0);
     fd2_cutscene_event_trigger(0x51);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 6, SCREEN_BASE, SCREEN_PITCH,
                              0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
     fd2_cast_screen_wide_spell_with_fade(data_fd2_battle_cursor_screen_x + 2,
                                          data_fd2_battle_cursor_screen_y,
                                          2, 2);
-    fd2_set_vga_palette_range_with_add(0, 0xff, 0);
+    fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, 0);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 7, SCREEN_BASE, SCREEN_PITCH,
                              0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
     fd2_clear_all_chars_facing();
@@ -1643,7 +1643,7 @@ void fd2_chapter_28_init(void)
         }
     }
     fd2_composite_battle_frame(0);
-    fd2_set_vga_palette_range_with_add(0, 0xff, 0);
+    fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, 0);
     fd2_delay_ms(500);
     fd2_cutscene_event_trigger(0x55);
     fd2_cutscene_event_trigger(0x55);

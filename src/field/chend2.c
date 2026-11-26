@@ -453,7 +453,7 @@ void fd2_chapter_23_end(void)
     fd2_play_rising_pre_cast_effect(1, 0x1E, 0x10);
 
     for (v = 0; (int32)v < 0x40; v += 2) {
-        fd2_set_vga_palette_range_with_add(0, 0xFF, v);
+        fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, v);
         fd2_delay_ms(4);
     }
 
@@ -469,7 +469,7 @@ void fd2_chapter_23_end(void)
     fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
     fd2_load_chapter_background_layers();
     fd2_pan_cursor_and_window(0xE, 0x1D);
-    fd2_set_vga_palette_range_with_add(0, 0xFF, 0);
+    fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, 0);
     fd2_cutscene_event_trigger(0x49);
     fd2_pan_cursor_and_window(0xE, 0xE);
     fd2_cutscene_event_trigger(0x49);
@@ -910,13 +910,13 @@ void fd2_chapter_29_end(void)
                              0xCD, 0x4C, 0x4A, DIALOG_LINE_HEIGHT, 1);
 
     for (v = 0; (int32)v < 0x40; v++) {
-        fd2_set_vga_palette_range_with_add(0, 0xFF, v);
+        fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, v);
         fd2_delay_ms(4);
     }
     memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
     fd2_delay_ms(800);
     for (v = 0x3E; -1 < (int32)v; v--) {
-        fd2_set_vga_palette_range_with_add(0, 0xFF, v);
+        fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, v);
         fd2_delay_ms(4);
     }
 
@@ -1014,7 +1014,7 @@ void fd2_chapter_30_end(void)
     fd2_composite_battle_frame(1);
 
     for (v = 0x3E; -1 < (int32)v; v--) {
-        fd2_set_vga_palette_range_with_add(0, 0xFF, v);
+        fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, v);
         fd2_delay_ms(4);
     }
     for (i = 0; i < 0x28; i++) {

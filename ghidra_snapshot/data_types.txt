@@ -646,6 +646,7 @@ struct /fd2/gfx/tile_sheet_header | size=0x6 | align=0x1 | packing=disabled
 enum /fd2/gfx/vga_dac | size=0x2
     VGA_DAC_COMPONENT_MAX = 0x3f
     VGA_DAC_ENTRY_COUNT = 0x100
+    VGA_DAC_LAST_INDEX = 0xff
     VGA_DAC_LEVEL_COUNT = 0x40
 struct /fd2/gfx/vga_dac_color | size=0x3 | align=0x1 | packing=disabled
     +0x000 | 0x1    | /uchar | r

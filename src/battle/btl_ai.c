@@ -390,7 +390,7 @@ void fd2_execute_ai_item_use(uint32 caster_idx, uint32 ctx_flag)
         delay(200);
         for (fade_i = 0x40; fade_i >= 0; fade_i--) {
             fd2_set_vga_palette_range_with_add(
-                0, 0xFF, (uint32)fade_i);
+                0, VGA_DAC_LAST_INDEX, (uint32)fade_i);
             delay(4);
         }
         data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CLEAR_MARK;

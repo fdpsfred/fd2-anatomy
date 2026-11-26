@@ -297,9 +297,9 @@ void fd2_cinematic_chapter_portrait_dump_with_white_flash(
     fd2_pan_cursor_and_window(target_tile_x, target_tile_y);
     fd2_load_chapter_portraits_and_dump_tmp(portrait_set_id & 0xFF);
     fd2_delay_ms(300);
-    fd2_set_vga_palette_range_with_add(0, 0xFF, 0xFF);
+    fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, 0xFF);
     fd2_delay_ms(200);
-    fd2_set_vga_palette_range_with_add(0, 0xFF, 0);
+    fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, 0);
     fd2_composite_battle_frame(0);
     fd2_delay_400ms();
 }

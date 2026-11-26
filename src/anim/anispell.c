@@ -331,7 +331,7 @@ void fd2_play_class_promotion_cinematic(uint32 promoting_char_idx, uint32 target
 
     /* Phase 3 — additive palette flash burst (20 steps, 10ms each). */
     for (flash_iter = 0; flash_iter < 0x14; flash_iter++) {
-        fd2_set_vga_palette_range_with_add(0, 0xff, flash_iter * 3);
+        fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, flash_iter * 3);
         fd2_delay_ms(10);
     }
 

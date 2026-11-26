@@ -247,7 +247,7 @@ int fd2_title_attract_and_main_menu(void)
     fd2_set_vga_palette_range(0, 0xFF, 0);
     fd2_play_ani_file_animation_sequence(1, 0xF, 1);
     fd2_play_sfx_sample_from_bank((uint32)sfx_bank, 3, 1);
-    fd2_set_vga_palette_range_with_add(0, 0xFF, 0x40);
+    fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, VGA_DAC_LEVEL_COUNT);
     fd2_blit_indexed_sprite_rle(SCREEN_BASE, SCREEN_PITCH, (uint32)ptr_00, 0);
     for (uVar5 = 0; uVar5 < 0x29; uVar5++) {
         fd2_interpolate_palette_range_toward_color(0, 0xFF, (uint32)uVar5, 0x38, 0x3C, 0x3F);
@@ -420,9 +420,9 @@ void fd2_play_chapter_21_hidden_stage_unlock_cinematic(void)
     }
 
     fd2_play_ani_file_animation_sequence(0, 0xF, 0);
-    fd2_set_vga_palette_range_with_add(0, 0xFF, 0x3F);
+    fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, VGA_DAC_COMPONENT_MAX);
     fd2_delay_ms(100);
-    fd2_set_vga_palette_range_with_add(0, 0xFF, 0);
+    fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, 0);
     fd2_delay_ms(500);
 
     /* Phase 2 — frames 0x45..0x64 without palette cycling */
@@ -535,11 +535,11 @@ void fd2_play_game_ending_cinematic(void)
     fd2_play_ani_file_animation_sequence(2, 100, 0);
 
     /* highlight frame 9 + fade-down */
-    fd2_set_vga_palette_range_with_add(0, 0xFF, 0x3F);
+    fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, VGA_DAC_COMPONENT_MAX);
     memmove((void *)SCREEN_BASE, vga_backup, SCREEN_SIZE);
     fd2_blit_indexed_sprite((uint32)sheet, 9, SCREEN_BASE, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
     for (v = 0x3F; (int)v >= 0; v--) {
-        fd2_set_vga_palette_range_with_add(0, 0xFF, v);
+        fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, v);
         fd2_delay_ms(4);
     }
     fd2_delay_ms(2000);
@@ -562,7 +562,7 @@ void fd2_play_game_ending_cinematic(void)
     /* 3x full palette fade + 200ms hold */
     for (i = 0; i < 3; i++) {
         for (v = 0x3F; (int)v >= 0; v--) {
-            fd2_set_vga_palette_range_with_add(0, 0xFF, v);
+            fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, v);
             fd2_delay_ms(4);
         }
         fd2_delay_ms(200);

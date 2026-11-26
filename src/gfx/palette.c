@@ -359,7 +359,7 @@ void fd2_palette_overbright_settle_step_loop(uint32 start_intensity,
 
     for (intensity = (int)start_intensity; intensity >= 0;
          intensity--) {
-        fd2_set_vga_palette_range_with_add(0, 0xFF,
+        fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX,
                                             (uint32)intensity);
         delay(step_delay_ms);
     }

@@ -998,7 +998,7 @@ void fd2_cast_screen_wide_spell_with_fade(uint32 epicenter_tile_x,
     fd2_delay_ms(500);
 
     for (brightness = 0; (int)brightness < 0x40; brightness += 2) {
-        fd2_set_vga_palette_range_with_add(0, 0xff, brightness);
+        fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, brightness);
         fd2_delay_ms(4);
     }
 
