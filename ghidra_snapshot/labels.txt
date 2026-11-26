@@ -1281,6 +1281,7 @@
 0005283b | Label | USER_DEFINED | primary | data_crt_dos_version_minor
 0005283c | Label | USER_DEFINED | primary | data_crt_sigfpe_handler_fnptr
 00052840 | Label | USER_DEFINED | primary | data_crt_fopen_static_file_pool_20entries
+00052a48 | Label | USER_DEFINED | primary | data_crt_52a48
 00052a49 | Label | USER_DEFINED | primary | data_crt_fmode_default_file_translation
 00052a4d | Label | USER_DEFINED | primary | data_orphan_52a4d_dangling_ptr_to_open_files_list_head_final_unreachable_unknown
 00052a54 | Label | USER_DEFINED | primary | data_ail_timer_slot_callback_fnptr_array_16
@@ -1302,7 +1303,6 @@
 00052bf4 | Label | USER_DEFINED | primary | data_ail_use16_isr_saved_realmode_vector_offset
 00052bf8 | Label | USER_DEFINED | primary | data_ail_use16_isr_saved_realmode_vector_segment
 00052bfc | Label | USER_DEFINED | primary | data_ail_use16_isr_temp_stack_buffer_2552b
-00053548 | Label | USER_DEFINED | primary | LE_PAGE_70
 000535f4 | Label | USER_DEFINED | primary | data_ail_isr_private_stack_gap_8b
 000535fc | Label | USER_DEFINED | primary | data_ail_isr_saved_caller_ss
 000535fe | Label | USER_DEFINED | primary | data_align_535fe
@@ -1317,6 +1317,8 @@
 00053718 | Label | USER_DEFINED | primary | data_ail_mdi_sequence_timer_isr_reentry_guard
 0005371c | Label | USER_DEFINED | primary | data_ail_mdi_state_init_done_sentinel
 00053720 | Label | USER_DEFINED | primary | data_ail_midi_timbre_install_packet_buffer_80b
+0005372c | Label | USER_DEFINED | primary | data_ail_wave_synth_dpmi_lock_done_sentinel
+00053730 | Label | USER_DEFINED | primary | data_crt_387_emulator_sysreg_buffer
 00053770 | Label | USER_DEFINED | primary | data_crt_387_emulator_saved_vector_offset
 00053774 | Label | USER_DEFINED | primary | data_crt_387_emulator_saved_vector_selector
 00053776 | Label | USER_DEFINED | primary | data_crt_387_emulator_saved_msw_cr0_lo_word

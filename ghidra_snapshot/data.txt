@@ -648,7 +648,9 @@
 00053698 | 0x80 | /char[128] | data_ail_string_gtl_filename_prefix_buffer_init_53698 | USER_DEFINED
 00053718 | 0x4 | /uint | data_ail_mdi_sequence_timer_isr_reentry_guard | USER_DEFINED
 0005371c | 0x4 | /uint | data_ail_mdi_state_init_done_sentinel | USER_DEFINED
-00053720 | 0x50 | /byte[80] | data_ail_midi_timbre_install_packet_buffer_80b | USER_DEFINED
+00053720 | 0xc | /byte[12] | data_ail_midi_timbre_install_packet_buffer_80b | USER_DEFINED
+0005372c | 0x4 | /uint | data_ail_wave_synth_dpmi_lock_done_sentinel | USER_DEFINED
+00053730 | 0x40 | /byte[64] | data_crt_387_emulator_sysreg_buffer | USER_DEFINED
 00053770 | 0x4 | /uint | data_crt_387_emulator_saved_vector_offset | USER_DEFINED
 00053774 | 0x2 | /ushort | data_crt_387_emulator_saved_vector_selector | USER_DEFINED
 00053776 | 0x2 | /ushort | data_crt_387_emulator_saved_msw_cr0_lo_word | USER_DEFINED
@@ -679,7 +681,9 @@
 000538a8 | 0x4 | /undefined4 | data_ail_mix_sample_pos_end | USER_DEFINED
 000538ac | 0x4 | /undefined4 | data_ail_mix_sample_data_start | USER_DEFINED
 000538b0 | 0x4 | /undefined4 | data_ail_mix_sample_data_end | USER_DEFINED
-000538b4 | 0xc | /byte[12] | data_ail_mix_pitch_low | USER_DEFINED
+000538b4 | 0x4 | /uint | data_ail_mix_pitch_low | USER_DEFINED
+000538b8 | 0x4 | /uint | ail_mix_pitch_int | USER_DEFINED
+000538bc | 0x4 | /uint | ail_mix_pitch_int_plus_one | USER_DEFINED
 000538c0 | 0x5c | /pointer[23] | data_crt_math_function_name_ptr_table | USER_DEFINED
 0005391c | 0x2 | /word | data_crt_fpu_control_word | USER_DEFINED
 0005391e | 0x2 | /byte[2] | data_align_5391e | USER_DEFINED
