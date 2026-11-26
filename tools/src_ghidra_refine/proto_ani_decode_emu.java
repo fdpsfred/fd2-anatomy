@@ -72,9 +72,9 @@ public class ProtoAniDecodeEmu extends GhidraScript {
     byte[] ram = Files.readAllBytes(Paths.get(prefix + ".ram"));
 
     long entry = rt(sym("fd2_ani_decoder_decode_frame_bytes"));
-    long gW = rt(sym("data_fd2_animation_ani_decoder_target_width"));
+    long gW = rt(sym("data_fd2_animation_ani_decoder_target_size"));
     long gD = rt(sym("data_fd2_animation_ani_decoder_dst_buf"));
-    long gS = rt(sym("data_fd2_animation_ani_decoder_src_buf"));
+    long gS = rt(sym("data_fd2_animation_ani_decoder_palette_buf"));
     long stackTop = u32(ram, (int) rt(sym("_STACKTOP|data_crt_bootstrap_esp_at_entry")));
     long esp0 = (stackTop - 0x100) & ~0xFL;
 

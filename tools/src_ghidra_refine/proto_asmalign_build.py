@@ -202,9 +202,9 @@ RLE_TINT2 = [
 
 # ---- ANI decoder cluster @ 0x36AE7..0x36CCE: the dispatcher keeps the stream cursor in ESI
 # and every chunk handler reads / advances that ESI, so the cluster is one unit. -----------
-TW = "data_fd2_animation_ani_decoder_target_width"
+TW = "data_fd2_animation_ani_decoder_target_size"
 DB = "data_fd2_animation_ani_decoder_dst_buf"
-SB = "data_fd2_animation_ani_decoder_src_buf"
+SB = "data_fd2_animation_ani_decoder_palette_buf"
 TBL = "data_fd2_animation_ani_decoder_frame_dispatch_table"
 NOP4 = ["nop", "nop", "nop", "nop"]
 ANI_DISPATCH = (["push ebp", "mov ebp,esp", "push ebx", "push esi", "push edi",
