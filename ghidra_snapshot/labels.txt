@@ -782,7 +782,6 @@
 000502ac | Label | USER_DEFINED | primary | data_fd2_string_field_map_fdicon_b24_recruitment_502ac
 000502b7 | Label | USER_DEFINED | primary | data_fd2_string_save_load_fopen_mode_rb_502b7
 000502ba | Label | USER_DEFINED | primary | data_fd2_string_field_map_fdicon_b24_pin_slot1_502ba
-000502c5 | Label | USER_DEFINED | primary | data_orphan_string_502c5_password_wrong_msg_final_unreachable_unknown
 000502e8 | Label | USER_DEFINED | primary | data_fd2_string_save_load_printf_fmt_02d_502e8
 000502f0 | Label | USER_DEFINED | primary | data_crt_string_lx_module_magic_502f0
 000502f4 | Label | USER_DEFINED | primary | data_ail_string_log_timestamp_format_502f4
@@ -809,7 +808,6 @@
 0005051b | Label | USER_DEFINED | primary | data_ail_string_log_api_delay_5051b
 0005052a | Label | USER_DEFINED | primary | data_ail_string_log_api_read_ini_5052a
 00050545 | Label | USER_DEFINED | primary | data_ail_string_log_ini_field_driver_50545
-00050548 | Label | USER_DEFINED | primary | LE_PAGE_67
 00050552 | Label | USER_DEFINED | primary | data_ail_string_log_ini_field_device_50552
 0005055f | Label | USER_DEFINED | primary | data_ail_string_log_ini_field_io_addr_5055f
 0005056c | Label | USER_DEFINED | primary | data_ail_string_log_ini_field_irq_5056c
