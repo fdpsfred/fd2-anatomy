@@ -54,13 +54,13 @@
  *   blit corner_offs[cursor_idx]+0xAD430 with atlas sprite
  *   atlas[+6 + (frame_idx/2 + cursor_idx*2 + 3)*4].
  *
- * mode 1 / 3 -- two scroll panels (+ party roster overlay when mode 3):
+ * mode 1 / 3 -- two scroll indicators (+ party roster overlay when mode 3):
  *   if mode 3: fd2_render_party_roster_grid(cursor_idx, 0xA0000).
- *   left  @ 0xA972A : scroll==0 ? atlas[+0x4A] : atlas[+6+(frame_idx/2+0xB)*4]
- *   right @ 0xAE36A : (scroll+6 < visible_count) ? atlas[+6+(frame_idx/2+0xD)*4]
+ *   upper @ (298,120) : scroll==0 ? atlas[+0x4A] : atlas[+6+(frame_idx/2+0xB)*4]
+ *   lower @ (298,181) : (scroll+6 < visible_count) ? atlas[+6+(frame_idx/2+0xD)*4]
  *                                                 : atlas[+0x4A]
  *
- * mode 2  -- same two panels (right cap uses scroll+3 instead of +6) plus a
+ * mode 2  -- same two indicators (lower cap uses scroll+3 instead of +6) plus a
  *   3-icon party roster row:
  *     icon_count = min(3, visible_count)
  *     anim_phase = (subframe_counter == 3) ? 1 : subframe_counter  // 0,1,2,3->0,1,2,1
@@ -108,16 +108,16 @@ void fd2_render_chapter_intro_dialog_panels(uint32 corner_offs_ptr, uint32 mode)
             fd2_render_party_roster_grid(data_fd2_ui_menu_cursor_idx, SCREEN_BASE);
         }
 
-        /* left panel @ 0xA972A */
+        /* upper scroll indicator */
         if (data_fd2_ui_menu_scroll_offset == 0) {
             sprite_off = *(int32 *)(atlas + 0x4A);
         } else {
             sprite_off = *(int32 *)(atlas + 6
                 + ((int32)data_fd2_chapter_intro_dialog_anim_frame_idx / 2 + 0xB) * 4);
         }
-        fd2_dialog_sprite_blit_normal(0xA972A, atlas + sprite_off, SCREEN_PITCH);
+        fd2_dialog_sprite_blit_normal(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 298, 120), atlas + sprite_off, SCREEN_PITCH);
 
-        /* right panel @ 0xAE36A */
+        /* lower scroll indicator */
         if ((int32)(data_fd2_ui_menu_scroll_offset + 6)
                 < (int32)data_fd2_ui_menu_visible_item_count) {
             sprite_off = *(int32 *)(atlas + 6
@@ -125,18 +125,18 @@ void fd2_render_chapter_intro_dialog_panels(uint32 corner_offs_ptr, uint32 mode)
         } else {
             sprite_off = *(int32 *)(atlas + 0x4A);
         }
-        fd2_dialog_sprite_blit_normal(0xAE36A, atlas + sprite_off, SCREEN_PITCH);
+        fd2_dialog_sprite_blit_normal(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 298, 181), atlas + sprite_off, SCREEN_PITCH);
     } else if (mode == 2) {
-        /* left panel @ 0xA972A */
+        /* upper scroll indicator */
         if (data_fd2_ui_menu_scroll_offset == 0) {
             sprite_off = *(int32 *)(atlas + 0x4A);
         } else {
             sprite_off = *(int32 *)(atlas + 6
                 + ((int32)data_fd2_chapter_intro_dialog_anim_frame_idx / 2 + 0xB) * 4);
         }
-        fd2_dialog_sprite_blit_normal(0xA972A, atlas + sprite_off, SCREEN_PITCH);
+        fd2_dialog_sprite_blit_normal(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 298, 120), atlas + sprite_off, SCREEN_PITCH);
 
-        /* right panel @ 0xAE36A (cap uses scroll+3) */
+        /* lower scroll indicator (cap uses scroll+3) */
         if ((int32)(data_fd2_ui_menu_scroll_offset + 3)
                 < (int32)data_fd2_ui_menu_visible_item_count) {
             sprite_off = *(int32 *)(atlas + 6
@@ -144,7 +144,7 @@ void fd2_render_chapter_intro_dialog_panels(uint32 corner_offs_ptr, uint32 mode)
         } else {
             sprite_off = *(int32 *)(atlas + 0x4A);
         }
-        fd2_dialog_sprite_blit_normal(0xAE36A, atlas + sprite_off, SCREEN_PITCH);
+        fd2_dialog_sprite_blit_normal(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 298, 181), atlas + sprite_off, SCREEN_PITCH);
 
         /* 3-icon party roster row */
         icon_count = data_fd2_ui_menu_visible_item_count;
