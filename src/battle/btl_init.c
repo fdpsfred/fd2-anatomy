@@ -172,20 +172,20 @@ void fd2_init_runtime_char_for_battle(uint32 char_field_idx, uint32 fdicon_fp)
     pSlot[9] = 0;
 
     if ((int8)pRec[5] == -1) {
-        pSlot[0xa] = 0x40;
+        pSlot[0xa] = SLOT_EQUIPPED;
         pSlot[0xb] = pRec[6];
-        pSlot[0xc] = 0x80;
+        pSlot[0xc] = SLOT_EMPTY;
     }
     else {
-        pSlot[0xa] = 0x40;
+        pSlot[0xa] = SLOT_EQUIPPED;
         pSlot[0xb] = pRec[5];
-        pSlot[0xc] = 0x40;
+        pSlot[0xc] = SLOT_EQUIPPED;
         pSlot[0xd] = pRec[6];
     }
 
     for (slot_iter = 0; slot_iter < 6; slot_iter = slot_iter + 1) {
         if ((int8)pRec[7 + slot_iter] == -1)
-            pSlot[slot_iter * 2 + 0xe] = 0x80;
+            pSlot[slot_iter * 2 + 0xe] = SLOT_EMPTY;
         else
             pSlot[slot_iter * 2 + 0xe] = 0;
         pSlot[slot_iter * 2 + 0xf] = pRec[7 + slot_iter];
@@ -267,21 +267,21 @@ void fd2_init_runtime_char_from_base_growth(uint32 char_id)
     pSlot[7] = (uint8)char_id;
     pSlot[8] = (uint8)char_id;
     pSlot[9] = 0;
-    pSlot[0xa] = 0x40;
+    pSlot[0xa] = SLOT_EQUIPPED;
     pSlot[0xb] = pBase[0xc];
-    pSlot[0xc] = 0x40;
+    pSlot[0xc] = SLOT_EQUIPPED;
     pSlot[0xd] = pBase[0xd];
 
     for (i = 0; i < 4; i = i + 1) {
         if ((int8)pBase[0xe + i] == -1)
-            pSlot[i * 2 + 0xe] = 0x80;
+            pSlot[i * 2 + 0xe] = SLOT_EMPTY;
         else
             pSlot[i * 2 + 0xe] = 0;
         pSlot[i * 2 + 0xf] = pBase[0xe + i];
     }
 
-    pSlot[0x16] = 0x80;
-    pSlot[0x18] = 0x80;
+    pSlot[0x16] = SLOT_EMPTY;
+    pSlot[0x18] = SLOT_EMPTY;
     memmove(pSlot + offsetof(runtime_char, spells_known_bitmap), pBase + 8, 4);
     pSlot[0x1e] = 0;
     pSlot[0x1f] = pBase[0];

@@ -51,7 +51,7 @@ void fd2_compute_equipped_stats_with_item_preview(uint32 char_idx,
     for (slot_iter = 0; (int)slot_iter < 8; slot_iter++) {
         cur_entry = fd2_get_item_effect_entry(
             (uint32)rc[char_idx].inventory[slot_iter].item_id);
-        if ((rc[char_idx].inventory[slot_iter].flags & 0x40) != 0
+        if ((rc[char_idx].inventory[slot_iter].flags & SLOT_EQUIPPED) != 0
             && ((preview_cat <= 0x14
                  && (uint32)cur_entry[0] > 0x14)
                 || (preview_cat > 0x14
@@ -130,7 +130,7 @@ int fd2_count_usable_inventory_slots(uint32 char_idx)
     rc = data_fd2_battle_runtime_char_array_ptr;
     active_count = 0;
     for (slot_iter = 0; (int)slot_iter < 8; slot_iter++) {
-        if ((rc[char_idx].inventory[slot_iter].flags & 0x80) == 0) {
+        if ((rc[char_idx].inventory[slot_iter].flags & SLOT_EMPTY) == 0) {
             active_count++;
         }
     }
@@ -165,7 +165,7 @@ int fd2_add_item_to_inventory(uint32 char_idx, uint32 item_id)
 
     rc = data_fd2_battle_runtime_char_array_ptr;
     for (slot_iter = 0; (int)slot_iter < 8; slot_iter++) {
-        if ((rc[char_idx].inventory[slot_iter].flags & 0x80) != 0) {
+        if ((rc[char_idx].inventory[slot_iter].flags & SLOT_EMPTY) != 0) {
             rc[char_idx].inventory[slot_iter].flags = 0;
             rc[char_idx].inventory[slot_iter].item_id = (uint8)item_id;
             return 1;
@@ -541,7 +541,7 @@ void fd2_remove_inventory_slot_at(uint32 char_idx, uint32 slot)
     memmove(&rc[char_idx].inventory[slot],
             &rc[char_idx].inventory[slot] + 1,
             (7 - slot) * 2);
-    rc[char_idx].inventory[7].flags = 0x80;
+    rc[char_idx].inventory[7].flags = SLOT_EMPTY;
 }
 
 /* ----------------------------------------------------------------
@@ -868,7 +868,7 @@ int fd2_inventory_grid_input_step(uint32 char_idx, uint32 gate_flag)
 
     rc = data_fd2_battle_runtime_char_array_ptr;
     for (slot_iter = 0; (int)slot_iter < 8; slot_iter++) {
-        if ((rc[char_idx].inventory[slot_iter].flags & 0x80) == 0) {
+        if ((rc[char_idx].inventory[slot_iter].flags & SLOT_EMPTY) == 0) {
             active_count++;
         }
     }
@@ -1060,16 +1060,16 @@ void fd2_equip_item_in_slot(uint32 char_idx, uint32 slot_idx)
     item_id = fd2_get_inventory_slot_item_id(char_idx, slot_idx);
 
     for (scan_iter = 0; (int)scan_iter < 8; scan_iter++) {
-        if ((rc[char_idx].inventory[scan_iter].flags & 0x40) != 0
-            && ((item_id < 0x80
-                 && rc[char_idx].inventory[scan_iter].item_id < 0x80)
-                || (item_id >= 0x80
-                    && rc[char_idx].inventory[scan_iter].item_id >= 0x80))) {
+        if ((rc[char_idx].inventory[scan_iter].flags & SLOT_EQUIPPED) != 0
+            && ((item_id < (int)EQUIP_CLASS_ARMOR_FIRST_ITEM
+                 && rc[char_idx].inventory[scan_iter].item_id < (int)EQUIP_CLASS_ARMOR_FIRST_ITEM)
+                || (item_id >= (int)EQUIP_CLASS_ARMOR_FIRST_ITEM
+                    && rc[char_idx].inventory[scan_iter].item_id >= (int)EQUIP_CLASS_ARMOR_FIRST_ITEM))) {
             rc[char_idx].inventory[scan_iter].flags = 0;
         }
     }
 
-    rc[char_idx].inventory[slot_idx].flags = 0x40;
+    rc[char_idx].inventory[slot_idx].flags = SLOT_EQUIPPED;
 }
 
 /* ----------------------------------------------------------------

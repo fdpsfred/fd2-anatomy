@@ -466,7 +466,7 @@ void fd2_render_inventory_item_grid(uint32 char_idx, int highlight_slot,
     for (slot_iter = 0; (int32)slot_iter < 8; slot_iter = slot_iter + 1) {
         slot = &rc->inventory[slot_iter].flags;
         slot_flag = slot[0];
-        if ((slot_flag & 0x80) != 0) {
+        if ((slot_flag & SLOT_EMPTY) != 0) {
             continue;
         }
 
@@ -485,7 +485,7 @@ void fd2_render_inventory_item_grid(uint32 char_idx, int highlight_slot,
         } else {
             bg_sprite = 0x3d;
         }
-        if ((slot_flag & 0x40) != 0) {
+        if ((slot_flag & SLOT_EQUIPPED) != 0) {
             bg_sprite = bg_sprite + 3;
         }
         fd2_blit_sheet_sprite_at_offset(

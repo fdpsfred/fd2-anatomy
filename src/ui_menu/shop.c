@@ -510,7 +510,7 @@ void fd2_run_sell_item_menu(void)
         inv_count = 0;
         for (slot_iter = 0; slot_iter < 8; slot_iter++) {
             if ((data_fd2_battle_runtime_char_array_ptr[seller]
-                     .inventory[slot_iter].flags & 0x80) == 0) {
+                     .inventory[slot_iter].flags & SLOT_EMPTY) == 0) {
                 char_inventory[inv_count] =
                     data_fd2_battle_runtime_char_array_ptr[seller]
                         .inventory[slot_iter].item_id;
@@ -729,7 +729,7 @@ void fd2_run_give_item_menu(void)
         inv_count = 0;
         for (slot_iter = 0; slot_iter < 8; slot_iter++) {
             if ((data_fd2_battle_runtime_char_array_ptr[source]
-                     .inventory[slot_iter].flags & 0x80) == 0) {
+                     .inventory[slot_iter].flags & SLOT_EMPTY) == 0) {
                 inv_list[inv_count] =
                     data_fd2_battle_runtime_char_array_ptr[source]
                         .inventory[slot_iter].item_id;

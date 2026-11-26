@@ -632,7 +632,7 @@ void fd2_recompute_runtime_char_total_stats(uint32 slot_idx)
     stat4_total = dx_total;
     for (slot_iter = 0; (int)slot_iter < 8; slot_iter = slot_iter + 1) {
         inv_slot_addr = slot_iter * 2 + slot_addr;
-        if ((*(uint8 *)(inv_slot_addr + offsetof(runtime_char, inventory)) & 0x40) != 0) {
+        if ((*(uint8 *)(inv_slot_addr + offsetof(runtime_char, inventory)) & SLOT_EQUIPPED) != 0) {
             item_entry = fd2_get_item_effect_entry(
                 (uint32)*(uint8 *)(inv_slot_addr + 0xb));
             ap_total = ap_total + (int)*(int16 *)(item_entry + 1);
@@ -673,7 +673,7 @@ void fd2_recalculate_combat_stats(uint32 char_idx)
     }
     stat4_total = dx_total;
     for (slot_iter = 0; (int)slot_iter < 8; slot_iter = slot_iter + 1) {
-        if ((rc[char_idx].inventory[slot_iter].flags & 0x40) != 0) {
+        if ((rc[char_idx].inventory[slot_iter].flags & SLOT_EQUIPPED) != 0) {
             item_entry = fd2_get_item_effect_entry(
                 (uint32)rc[char_idx].inventory[slot_iter].item_id);
             ap_total = ap_total + (int)*(int16 *)(item_entry + 1);
@@ -1002,11 +1002,11 @@ uint32 fd2_find_equipped_item_by_kind(uint32 char_idx, uint32 kind)
 
     rc = data_fd2_battle_runtime_char_array_ptr;
     for (slot_iter = 0; (int)slot_iter < 8; slot_iter = slot_iter + 1) {
-        if ((rc[char_idx].inventory[slot_iter].flags & 0x40) != 0
+        if ((rc[char_idx].inventory[slot_iter].flags & SLOT_EQUIPPED) != 0
             && ((kind == 0
-                 && rc[char_idx].inventory[slot_iter].item_id < 0x80)
+                 && rc[char_idx].inventory[slot_iter].item_id < (int)EQUIP_CLASS_ARMOR_FIRST_ITEM)
                 || (kind != 0
-                 && 0x7f < rc[char_idx].inventory[slot_iter].item_id))) {
+                 && (int)EQUIP_CLASS_ARMOR_FIRST_ITEM - 1 < rc[char_idx].inventory[slot_iter].item_id))) {
             return slot_iter;
         }
     }

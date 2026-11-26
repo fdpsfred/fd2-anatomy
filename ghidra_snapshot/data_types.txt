@@ -327,6 +327,8 @@ enum /fd2/common/drop_kind | size=0x1
 struct /fd2/common/drop_record | size=0x3 | align=0x1 | packing=disabled
     +0x000 | 0x1    | /fd2/common/drop_kind | kind
     +0x001 | 0x2    | /ushort | param | item_id, gold, event index or text page
+enum /fd2/common/equip_class_item_range | size=0x1
+    EQUIP_CLASS_ARMOR_FIRST_ITEM = 0x80
 enum /fd2/common/exp_rule | size=0x1
     ADVANCED_JOB_LEVEL_BONUS = 0x1e
 enum /fd2/common/facing | size=0x1

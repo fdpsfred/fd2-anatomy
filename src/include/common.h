@@ -63,10 +63,17 @@ enum team {
     TEAM_PLAYER = 2
 };
 
-/* inventory_slot.flags bits */
+/* inventory_slot.flags bits. The game stores the byte whole: SLOT_EMPTY,
+ * SLOT_EQUIPPED, or 0 for a slot that holds an unequipped item. */
 enum inventory_slot_flag {
-    SLOT_EQUIPPED = 0x40,
-    SLOT_EMPTY    = 0x80
+    SLOT_EQUIPPED = 0x40,  /* the item in the slot is equipped */
+    SLOT_EMPTY    = 0x80   /* the slot holds no item */
+};
+
+/* The equip logic sorts equipped items into two classes by item id alone and
+ * keeps at most one equipped item per class. */
+enum equip_class_item_range {
+    EQUIP_CLASS_ARMOR_FIRST_ITEM = 0x80  /* item ids below it are the weapon class, ids from it on the armor class */
 };
 
 /* Index into runtime_char.status_turns; each entry counts the turns left. */
