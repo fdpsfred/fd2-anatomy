@@ -1233,7 +1233,7 @@ void fd2_show_portrait_dialog_with_input(uint32 portrait_id, uint32 text_idx)
     fd2_clear_keyboard_buffer();
     fd2_dialog_open_speaker_portrait(portrait_id);
     fd2_clear_keyboard_buffer();
-    fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, text_idx, 0xa9514, SCREEN_PITCH,
+    fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, text_idx, 0xa9514, SCREEN_PITCH,
                              0xcd, 0x4c, 0x4a, 0x13, 1);
     fd2_paint_portrait_to_dialog_area(0);
     fd2_wait_for_input_dialog_with_blink(0);

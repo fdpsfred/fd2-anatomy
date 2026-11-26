@@ -95,7 +95,7 @@ static void ev_install_safe_env(void)
         g_ev_dlg[i] = (int16)(0x11 * 2);   /* byte offset of the END opcode */
     }
     g_ev_dlg[0x11] = -1;                    /* END */
-    data_fd2_current_chapter_text_ptr = (uint32)g_ev_dlg;
+    data_fd2_current_chapter_text_ptr = g_ev_dlg;
 
     /* empty BIOS keyboard buffer (head==tail) for fd2_clear_keyboard_buffer. */
     *(volatile uint16 *)0x41AuL = 0x20;

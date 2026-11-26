@@ -113,7 +113,7 @@ extern const uint8 data_fd2_chapter_ch18_end_scene_char_pos_y_table[17];     /* 
 extern const uint8 data_fd2_chapter_ch18_end_scene_char_facing_table[17];    /* 0x521E5  17 chars facing */
 
 extern uint32 data_fd2_tile_event_data_table_ptr;                       /* 0x53A55 */
-extern uint32 data_fd2_current_chapter_text_ptr;                                     /* 0x53A79 */
+extern int16 *data_fd2_current_chapter_text_ptr;                                     /* 0x53A79  current chapter's FDTXT.DAT text resource (16-bit words) */
 
 extern uint8  data_fd2_chapter_init_phase_flag;                         /* 0x53AFA */
 

@@ -378,9 +378,9 @@ void fd2_load_save_and_init_engine(void)
     memmove((void *)data_fd2_tile_event_data_table_ptr, pBuf, 0x8A3);
     fd2_load_chapter_background_layers();
     data_fd2_current_chapter_text_ptr =
-        fd2_load_dat_resource(
+        (int16 *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdtxt_dat,
-            data_fd2_current_chapter_text_ptr,
+            (uint32)data_fd2_current_chapter_text_ptr,
             data_fd2_chapter_current_chapter_id + 1);
     data_fd2_battle_tile_map_ptr =
         fd2_load_dat_resource(
@@ -1110,11 +1110,16 @@ uint32 data_fd2_tile_anim_table_base;
 uint32 data_fd2_chinese_font_sheet;
 
 /*
- * data_fd2_current_chapter_text_ptr @ 0x53A79 -- base pointer of the current
- * chapter's FDTXT.DAT text bank (resource = chapter_id+1). uint32 address slot;
- * zero-init (BSS) pointer slot.
+ * data_fd2_current_chapter_text_ptr @ 0x53A79  (.object2, pointer)
+ *
+ * The current chapter's FDTXT.DAT text resource (entry chapter_id + 1; entry 31
+ * holds the ending text after chapter 30), reloaded with fd2_load_dat_resource
+ * whenever a chapter's battle data is loaded. The resource is a sequence of
+ * 16-bit words: a table of byte offsets indexed by page number, followed by the
+ * dialog opcode streams. Passed as the text_base argument of
+ * fd2_display_dialog_scene. Zero until the first chapter load fills it in.
  */
-uint32 data_fd2_current_chapter_text_ptr;
+int16 *data_fd2_current_chapter_text_ptr;
 
 /*
  * data_fd2_all_game_text_ptr @ 0x53A7D -- base pointer of the global FDTXT.DAT
