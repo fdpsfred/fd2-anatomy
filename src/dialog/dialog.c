@@ -30,7 +30,7 @@ void fd2_cleanup_dialog_sprite_buffer(uint32 saved_block, uint32 dst, uint32 str
  * FD2 dialog VM: interprets a compiled dialog bytecode stream
  * (int16 opcodes) starting at text_base[page_idx].  Negative values
  * are control codes; non-negative values are glyph indices rendered
- * with fd2_blit_glyph_1bpp_with_outline (advancing 0x10 px per glyph).
+ * with fd2_blit_glyph_1bpp_with_outline (advancing GLYPH_WIDTH px per glyph).
  *
  *   -1  (0xFFFF) END          flush open portrait, return render_pos
  *   -2  (0xFFFE) LINE ADVANCE  bump line_count + reflow, NO input wait
@@ -160,7 +160,7 @@ uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx,
                 if (blink_flag != 0) {
                     fd2_portrait_blink_animation_step();
                 }
-                render_pos += 0x10;
+                render_pos += GLYPH_WIDTH;
             }
             cur_op += 2;
             continue;
@@ -306,7 +306,7 @@ uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx,
                                          (uint32)opcode, render_pos,
                                          render_pitch, glyph_fill_color, glyph_outline_color,
                                          (uint16)glyph_bg_color);
-        render_pos += 0x10;
+        render_pos += GLYPH_WIDTH;
         if (fd2_check_keyboard_buffer_nonempty() != 0) {
             blink_flag = 0;
         }
@@ -1233,7 +1233,8 @@ void fd2_show_portrait_dialog_with_input(uint32 portrait_id, uint32 text_idx)
     fd2_clear_keyboard_buffer();
     fd2_dialog_open_speaker_portrait(portrait_id);
     fd2_clear_keyboard_buffer();
-    fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, text_idx, 0xa9514, SCREEN_PITCH,
+    fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, text_idx,
+                             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 84, 119), SCREEN_PITCH,
                              0xcd, 0x4c, 0x4a, 0x13, 1);
     fd2_paint_portrait_to_dialog_area(0);
     fd2_wait_for_input_dialog_with_blink(0);

@@ -183,6 +183,14 @@ enum tile_anim_frame {
     TILE_ANIM_FRAME_NOT_FORCED = -1
 };
 
+/* Font glyph geometry. fd2_blit_glyph_1bpp_with_outline draws one glyph of
+ * the 1bpp font sheet into a cell GLYPH_WIDTH pixels wide (16 rows of one
+ * 16-bit word each, 0x20 bytes per glyph); text renderers advance the output
+ * address by GLYPH_WIDTH after each glyph. */
+enum font_glyph_geometry {
+    GLYPH_WIDTH = 0x10   /* 16 pixels: width of a font glyph cell */
+};
+
 #pragma pack(1)
 
 /* glyph_blit_state @ 0x627A3 -- memory operands of the hand-written blitters.

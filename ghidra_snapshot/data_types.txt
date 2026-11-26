@@ -592,6 +592,8 @@ enum /fd2/gfx/cursor_sprite | size=0x4
     CURSOR_SPRITE_OPEN_LEFT = 0x4
     CURSOR_SPRITE_OPEN_RIGHT = 0x3
     CURSOR_SPRITE_OPEN_TOP = 0x5
+enum /fd2/gfx/font_glyph_geometry | size=0x1
+    GLYPH_WIDTH = 0x10
 struct /fd2/gfx/glyph_blit_state | size=0x11 | align=0x1 | packing=disabled
     +0x000 | 0x2    | /ushort | pitch
     +0x002 | 0x1    | /byte | fill_color

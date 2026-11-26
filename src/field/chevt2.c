@@ -551,7 +551,8 @@ void fd2_chapter_event_handler_3a__ch26_pickup(uint32 stepping_char_id)
 
     usable_slots = fd2_count_usable_inventory_slots(stepping_char_id);
     if (usable_slots == 8) {
-        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x1E0, 0xA9F23,
+        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x1E0,
+                                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
                                  SCREEN_PITCH, 0xCD, 0x4C, 0x4A, 0x13, 1);
         fd2_paint_portrait_to_dialog_area(0);
         fd2_wait_for_input_dialog_with_blink(0);
@@ -563,7 +564,8 @@ void fd2_chapter_event_handler_3a__ch26_pickup(uint32 stepping_char_id)
         tile_attr = tile_read_buf[2];
         data_fd2_dialog_last_action_text_id_param =
             (uint32)item_id_table[tile_attr] + 0xB5;
-        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x1A6, 0xA9F23,
+        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x1A6,
+                                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
                                  SCREEN_PITCH, 0xCD, 0x4C, 0x4A, 0x13, 1);
         fd2_paint_portrait_to_dialog_area(0);
         fd2_wait_for_input_dialog_with_blink(0);
@@ -666,7 +668,8 @@ void fd2_chapter_event_handler_3d__ch26_wode_recruit(uint32 stepping_char_id)
 
     slot = (uint32)fd2_find_inventory_slot_with_item(stepping_char_id, 0xD0);
     if (slot == 0xFFFFFFFF) {
-        fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 2, 0xA951F, SCREEN_PITCH,
+        fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 2,
+                                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119), SCREEN_PITCH,
                                  0xCD, 0x4C, 0x4A, 0x13, 1);
         fd2_paint_portrait_to_dialog_area(0);
         fd2_wait_for_input_dialog_with_blink(0);
@@ -675,7 +678,8 @@ void fd2_chapter_event_handler_3d__ch26_wode_recruit(uint32 stepping_char_id)
     }
 
     fd2_remove_inventory_slot_at(stepping_char_id, slot);
-    fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 3, 0xA951F, SCREEN_PITCH,
+    fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 3,
+                             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119), SCREEN_PITCH,
                              0xCD, 0x4C, 0x4A, 0x13, 1);
     fd2_wait_for_input_dialog_with_blink(0);
     fd2_close_status_screen_with_slide_out();
@@ -1238,7 +1242,8 @@ void fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger(uint32 stepping_cha
         if (data_fd2_battle_runtime_char_array_ptr[stepping_char_id].char_id != CHAR_YUNI) {
             fd2_dialog_open_speaker_portrait(
                 (uint32)data_fd2_battle_runtime_char_array_ptr[stepping_char_id].form_id);
-            fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0, 0xA951F, SCREEN_PITCH,
+            fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0,
+                                     PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119), SCREEN_PITCH,
                                      0xCD, 0x4C, 0x4A, 0x13, 1);
             fd2_paint_portrait_to_dialog_area(0);
             fd2_wait_for_input_dialog_with_blink(0);
