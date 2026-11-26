@@ -15,3 +15,7 @@ value_names-76d85ce45d35	value_names	consistent	樣本索引的意義取決於�
 value_names-869c1ad58239	value_names	consistent	樣本索引的意義取決於第 1 個參數的音效庫：共用庫 [0x53EEC] 的索引寫 COMMON_SFX_ 常數，專用庫（[0x53B13]、[0x5411F]、[0x53B0F]、區域庫）的索引保留字面；判斷者逐筆讀過音效庫引數
 value_names-d0f289774dea	value_names	consistent	0x22DB0 是與職業 0x19、0x1A 逐一比較相等（CMP EAX,0x19／JZ、CMP EAX,0x1a／JZ，免疫狀態的兩個職業），寫 JOB_MECH；其餘 7 筆是進階職業範圍的上界（0x1C9A9 CMP EDX,0x19／JGE），寫 JOB_ADVANCED_END；編排者依 asm 與 consts_job_id 紀錄裁決
 value_names-964be258678c	value_names	consistent	0x1E4F6 是升級迴圈比較等級 30（CMP EAX,0x1e／JNZ），寫 LEVEL_XP_DISCARD；其餘 8 筆是進階職業的等級加成（0x1C9AE ADD EAX,0x1e），寫 ADVANCED_JOB_LEVEL_BONUS；編排者依 asm 與 consts_exp_level_rule 紀錄的重大翻案裁決
+value_names-73f72d3af364	value_names	consistent	0x2CEA0（往左繞回時 MOV 4）與 0x2CEC9（CMP 4／JLE 往右的上限）是城鎮游標循環的最後一項，寫 TOWN_MENU_CYCLE_LAST；0x2D2A9（CMP 4／JNZ）與 0x2F552 判斷選的是不是教會，寫 TOWN_MENU_CHURCH；同值不同義，編排者依 asm 裁決
+value_names-b2eff92e5c25	value_names	consistent	頁編號的意義取決於第 0 個參數的文字基底：0x2C850 推入 [0x53A79] 時已在 0x2C435 載入結局文字（PUSH 0x1E），頁 0xA 是結局角色卡的「姓名﹕」標籤，寫 ENDING_TEXT_NAME_LABEL；其餘 11 筆是各章文字的頁，紀錄定下各章 entry 的頁保留字面
+value_names-f95c877220b3	value_names	consistent	同上一組：0x2C8A6 是結局文字頁 0xB「職業﹕」標籤，寫 ENDING_TEXT_JOB_LABEL；其餘 9 筆是各章文字的頁，保留字面
+value_names-b482ea0f1718	value_names	consistent	36 筆是呼叫端推入的引數，寫 RLE_PALETTE_OP_PASSTHROUGH；0x4E679 是被呼叫端的比較（CMP EAX,-0x1／JZ），依 src_conventions 對 enum 常數比較的轉型慣例寫 (uint32)RLE_PALETTE_OP_PASSTHROUGH；同一個名稱，寫法差異只是轉型

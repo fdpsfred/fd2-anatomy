@@ -30,3 +30,4 @@ Blocked by: 60
 依據：[spec](../spec.md)。
 
 ## Comments
+- 第 60 張第四批交接（併入清單）：第 8 項加上 `object2_00053f42.md` 的城鎮精靈集 0x54147 與音效庫（起點 +6 起的 int32 位移表，0x2DA60、0x25ADC-0x25AE3，目前宣告成 `uint8 *`）。第 4 項加上同一份紀錄列的 11 個舊名（`data_fd2_chapter_intro_menu_cursor_state`、`data_fd2_ui_menu_visible_item_count`、`data_fd2_battle_summon_spell_anim_phase_byte`、variant a／b 的 `color_idx_array`、`jitter_byte_array`、`color_rotation_counter`、variant d 的 `color_idx_array`、`color_rotation_counter`），出現在 `tools/code_emit/data/`、`tools/data_emit/data/`、`tools/src_refine/data/` 的 JSON 與 `rebuild_info/records/classify/`、`functions/` 的說明文字。`.scratch/src-ghidra-refine-run/data_units.tsv` 中已 commit 單位的 `name:` 種子刻意保留舊名：種子只用來找證據，而證據（`imm.tsv` 的用途欄、第 1 階段 `target`）寫的是舊名。

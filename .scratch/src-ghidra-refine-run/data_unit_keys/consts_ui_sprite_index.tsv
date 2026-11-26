@@ -17,3 +17,96 @@ I:0002e3ac:0	data/param_fd2_blit_indexed_sprite_rle.md	→ new:consts_ui_sprite_
 I:0002e5b0:0	data/param_fd2_blit_indexed_sprite_rle.md	→ new:consts_ui_sprite_index：精靈表中的精靈索引（0x1FD3D 是標題選單的區域精靈表、另兩筆是選單畫面圖集 [0x54147]）；同一張精靈表的索引經多個繪製函式與非參數的路徑傳入，應由一個單位為每張精靈表統一命名
 I:0002f51f:0	data/param_fd2_blit_indexed_sprite_rle.md	→ new:consts_ui_sprite_index：選單畫面圖集 [0x54147] 中交易動畫的第一格，與 0x2F4DE 等的 LEA [EBX+0x17] 是同一個起點；精靈表索引應由一個單位為每張精靈表統一命名
 I:0003199f:0	data/param_fd2_blit_indexed_sprite_rle.md	→ new:consts_ui_sprite_index：UI 精靈表 [0x53A81] 的招募畫面精靈；精靈表索引應由一個單位為每張精靈表統一命名
+I:000104e7:0	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中一般數字精靈組（0x2A～0x34）的基底索引；精靈表索引由該單位統一命名
+I:00010558:0	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中一般數字精靈組（0x2A～0x34）的基底索引；精靈表索引由該單位統一命名
+I:00016906:0	data/param_fd2_blit_sheet_sprite_at_offset.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 的對話框外框上方左角；同一張表的索引由該單位統一命名
+I:00016918:0	data/param_fd2_blit_sheet_sprite_at_offset.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 的對話框外框上方右角；同一張表的索引由該單位統一命名
+I:0001693e:0	data/param_fd2_blit_sheet_sprite_at_offset.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 的對話框外框下方左角；同一張表的索引由該單位統一命名
+I:00016962:0	data/param_fd2_blit_sheet_sprite_at_offset.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 的對話框外框下方右角；同一張表的索引由該單位統一命名
+I:0001697e:0	data/param_fd2_blit_sheet_sprite_at_offset.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 的對話框外框內側左上角；同一張表的索引由該單位統一命名
+I:00016993:0	data/param_fd2_blit_sheet_sprite_at_offset.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 的對話框外框內側右上角；同一張表的索引由該單位統一命名
+I:000169bd:0	data/param_fd2_blit_sheet_sprite_at_offset.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 的對話框外框內側左下角；同一張表的索引由該單位統一命名
+I:000169d9:0	data/param_fd2_blit_sheet_sprite_at_offset.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 的對話框外框內側右下角；同一張表的索引由該單位統一命名
+I:000169f5:0	data/param_fd2_blit_sheet_sprite_at_offset.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 的對話框外框中段左邊；同一張表的索引由該單位統一命名
+I:00016a07:0	data/param_fd2_blit_sheet_sprite_at_offset.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81]（0x16A09 推入）的對話框外框中段右邊，與同值 0xF 的金幣圖示（選單畫面圖集）不同表；同一張表的索引由該單位統一命名
+I:00016a20:0	data/param_fd2_blit_sheet_sprite_at_offset.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 的對話框外框底列左側次要角；同一張表的索引由該單位統一命名
+I:00016a44:0	data/param_fd2_blit_sheet_sprite_at_offset.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 的對話框外框底列右側次要角；同一張表的索引由該單位統一命名
+I:00016a65:0	data/param_fd2_blit_sheet_sprite_at_offset.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 的對話框外框上邊中段；同一張表的索引由該單位統一命名
+I:00016a81:0	data/param_fd2_blit_sheet_sprite_at_offset.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 的對話框外框下邊中段；同一張表的索引由該單位統一命名
+I:00016ab4:0	data/param_fd2_blit_sheet_sprite_at_offset.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 的對話框外框左邊中段；同一張表的索引由該單位統一命名
+I:00016ad8:0	data/param_fd2_blit_sheet_sprite_at_offset.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 的對話框外框右邊中段；同一張表的索引由該單位統一命名
+I:00016b02:0	data/param_fd2_blit_sheet_sprite_at_offset.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 的對話框內部底色（0x16DB2 用它蓋回游標區）；同一張表的索引由該單位統一命名
+I:00016cd0:0	data/param_fd2_blit_sheet_sprite_at_offset.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 的游標動畫第一格；同一張表的索引由該單位統一命名
+I:00016d2f:1	data/param_fd2_blit_sheet_sprite_at_offset.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 的游標動畫第一格；同一張表的索引由該單位統一命名
+I:00016db2:0	data/param_fd2_blit_sheet_sprite_at_offset.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 的對話框內部底色（0x16DB2 用它蓋回游標區）；同一張表的索引由該單位統一命名
+I:00017de0:0	data/param_fd2_blit_sheet_sprite_at_offset.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 的空條空段；同一張表的索引由該單位統一命名
+I:00017df4:0	data/param_fd2_blit_sheet_sprite_at_offset.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 的條狀圖右端蓋；同一張表的索引由該單位統一命名
+I:000180a0:0	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中一般數字精靈組（0x2A～0x34）的基底索引；精靈表索引由該單位統一命名
+I:000180bd:0	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中一般數字精靈組（0x2A～0x34）的基底索引；精靈表索引由該單位統一命名
+I:000180da:0	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中一般數字精靈組（0x2A～0x34）的基底索引；精靈表索引由該單位統一命名
+I:000180fd:1	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中一般數字精靈組（0x2A～0x34）的基底索引；精靈表索引由該單位統一命名
+I:00018101:1	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中第三組數字精靈（0x77～0x81）的基底索引；精靈表索引由該單位統一命名
+I:0001812a:1	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中一般數字精靈組（0x2A～0x34）的基底索引；精靈表索引由該單位統一命名
+I:0001812e:1	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中第三組數字精靈（0x77～0x81）的基底索引；精靈表索引由該單位統一命名
+I:00018151:0	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中一般數字精靈組（0x2A～0x34）的基底索引；精靈表索引由該單位統一命名
+I:00018174:1	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中一般數字精靈組（0x2A～0x34）的基底索引；精靈表索引由該單位統一命名
+I:00018178:1	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中第三組數字精靈（0x77～0x81）的基底索引；精靈表索引由該單位統一命名
+I:00018244:1	data/param_fd2_blit_sheet_sprite_at_offset.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 的非敵方隊伍圖示；同一張表的索引由該單位統一命名
+I:00018251:1	data/param_fd2_blit_sheet_sprite_at_offset.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 的敵方（`TEAM_ENEMY`）隊伍圖示；同一張表的索引由該單位統一命名
+I:000185c8:0	data/param_fd2_blit_sheet_sprite_at_offset.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 的攻擊力圖示；同一張表的索引由該單位統一命名
+I:000185e0:0	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中一般數字精靈組（0x2A～0x34）的基底索引；精靈表索引由該單位統一命名
+I:00018602:0	data/param_fd2_blit_sheet_sprite_at_offset.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 的防禦力圖示；同一張表的索引由該單位統一命名
+I:0001861a:0	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中一般數字精靈組（0x2A～0x34）的基底索引；精靈表索引由該單位統一命名
+I:0001862d:0	data/param_fd2_blit_sheet_sprite_at_offset.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 的 HP 圖示（使用效果 5）；同一張表的索引由該單位統一命名
+I:00018645:0	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中一般數字精靈組（0x2A～0x34）的基底索引；精靈表索引由該單位統一命名
+I:0001865e:0	data/param_fd2_blit_sheet_sprite_at_offset.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 的 MP 圖示（使用效果 0xB）；同一張表的索引由該單位統一命名
+I:00018694:0	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中一般數字精靈組（0x2A～0x34）的基底索引；精靈表索引由該單位統一命名
+I:00018767:1	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中一般數字精靈組（0x2A～0x34）的基底索引；精靈表索引由該單位統一命名
+I:00018776:1	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中另一組數字精靈（0x1F～0x29）的基底索引；精靈表索引由該單位統一命名
+I:00018813:1	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_sprite_index：數字精靈組中 3 位數溢位圖相對基底的位置（精靈表版面）
+I:00018d04:0	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中另一組數字精靈（0x1F～0x29）的基底索引；精靈表索引由該單位統一命名
+I:0001a666:0	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中一般數字精靈組（0x2A～0x34）的基底索引；精靈表索引由該單位統一命名
+I:0001a6d7:0	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中一般數字精靈組（0x2A～0x34）的基底索引；精靈表索引由該單位統一命名
+I:0001af02:0	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中另一組數字精靈（0x1F～0x29）的基底索引；精靈表索引由該單位統一命名
+I:0001b4b6:0	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中一般數字精靈組（0x2A～0x34）的基底索引；精靈表索引由該單位統一命名
+I:0001b4d6:0	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中一般數字精靈組（0x2A～0x34）的基底索引；精靈表索引由該單位統一命名
+I:0001b4f2:0	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中另一組數字精靈（0x1F～0x29）的基底索引；精靈表索引由該單位統一命名
+I:0001b514:0	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中一般數字精靈組（0x2A～0x34）的基底索引；精靈表索引由該單位統一命名
+I:0001b538:0	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中一般數字精靈組（0x2A～0x34）的基底索引；精靈表索引由該單位統一命名
+I:0001b559:0	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中一般數字精靈組（0x2A～0x34）的基底索引；精靈表索引由該單位統一命名
+I:0001cf52:0	data/param_fd2_blit_sheet_sprite_at_offset.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 的法術 MP 消耗圖示；同一張表的索引由該單位統一命名
+I:0001cf89:0	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中一般數字精靈組（0x2A～0x34）的基底索引；精靈表索引由該單位統一命名
+I:0001e759:0	data/param_fd2_blit_sheet_sprite_at_offset.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 的 HP 條填滿左端段；同一張表的索引由該單位統一命名
+I:0001e772:0	data/param_fd2_blit_sheet_sprite_at_offset.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 的 HP 條填滿中段；同一張表的索引由該單位統一命名
+I:0001e78c:0	data/param_fd2_blit_sheet_sprite_at_offset.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 的 HP 條填滿右端段；同一張表的索引由該單位統一命名
+I:0001e7ae:0	data/param_fd2_blit_sheet_sprite_at_offset.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 的空條空段；同一張表的索引由該單位統一命名
+I:0001e7ca:0	data/param_fd2_blit_sheet_sprite_at_offset.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 的空條空段；同一張表的索引由該單位統一命名
+I:0001e7df:0	data/param_fd2_blit_sheet_sprite_at_offset.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 的條狀圖右端蓋；同一張表的索引由該單位統一命名
+I:0002dac5:1	data/object2_00053f42.md	→ consts_ui_sprite_index：選單畫面圖集 [0x54147] 中左捲動箭頭的第一格，圖集各項目共用的索引版面由該單位統一命名
+I:0002db13:1	data/object2_00053f42.md	→ consts_ui_sprite_index：選單畫面圖集 [0x54147] 中右捲動箭頭的第一格，圖集各項目共用的索引版面由該單位統一命名
+I:0002db5a:1	data/object2_00053f42.md	→ consts_ui_sprite_index：選單畫面圖集 [0x54147] 中左捲動箭頭的第一格，圖集各項目共用的索引版面由該單位統一命名
+I:0002dba8:1	data/object2_00053f42.md	→ consts_ui_sprite_index：選單畫面圖集 [0x54147] 中右捲動箭頭的第一格，圖集各項目共用的索引版面由該單位統一命名
+I:0002dc9d:1	data/param_fd2_blit_sheet_sprite_at_offset.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 的道具類別圖示（類型 0x15～0x1F）；同一張表的索引由該單位統一命名
+I:0002dca4:1	data/param_fd2_blit_sheet_sprite_at_offset.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 的道具類別圖示（類型 ≥ 0x20）；同一張表的索引由該單位統一命名
+I:0002dd6a:0	data/param_fd2_blit_sheet_sprite_at_offset.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 的攻擊力圖示；同一張表的索引由該單位統一命名
+I:0002dd82:0	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中一般數字精靈組（0x2A～0x34）的基底索引；精靈表索引由該單位統一命名
+I:0002dda4:0	data/param_fd2_blit_sheet_sprite_at_offset.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 的防禦力圖示；同一張表的索引由該單位統一命名
+I:0002ddbc:0	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中一般數字精靈組（0x2A～0x34）的基底索引；精靈表索引由該單位統一命名
+I:0002ddcf:0	data/param_fd2_blit_sheet_sprite_at_offset.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 的 HP 圖示（使用效果 5）；同一張表的索引由該單位統一命名
+I:0002dde7:0	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中一般數字精靈組（0x2A～0x34）的基底索引；精靈表索引由該單位統一命名
+I:0002de00:0	data/param_fd2_blit_sheet_sprite_at_offset.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 的 MP 圖示（使用效果 0xB）；同一張表的索引由該單位統一命名
+I:0002de3e:0	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中一般數字精靈組（0x2A～0x34）的基底索引；精靈表索引由該單位統一命名
+I:0002deda:0	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中第三組數字精靈（0x77～0x81）的基底索引；精靈表索引由該單位統一命名
+I:0002df59:1	data/param_fd2_blit_sheet_sprite_at_offset.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 的道具類別圖示（類型 < 0x15）；同一張表的索引由該單位統一命名
+I:0002e407:0	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中另一組數字精靈（0x1F～0x29）的基底索引；精靈表索引由該單位統一命名
+I:0002e43c:0	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中另一組數字精靈（0x1F～0x29）的基底索引；精靈表索引由該單位統一命名
+D:0002f4de:1	data/object2_00053f42.md	→ consts_ui_sprite_index：選單畫面圖集 [0x54147] 中交易回饋動畫的第一格（LEA 的位移，加上畫格數；0x2F4E2 推入圖集），武器店分支
+D:0002f577:1	data/object2_00053f42.md	→ consts_ui_sprite_index：同上，教會分支（0x2F57B 推入圖集）
+D:0002f60f:1	data/object2_00053f42.md	→ consts_ui_sprite_index：同上，神秘商店分支（0x2F613 推入圖集）
+I:000307c6:0	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中另一組數字精靈（0x1F～0x29）的基底索引；精靈表索引由該單位統一命名
+I:000307fb:0	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中另一組數字精靈（0x1F～0x29）的基底索引；精靈表索引由該單位統一命名
+I:00030b1f:0	data/object2_00053f42.md	→ consts_ui_sprite_index：選單畫面圖集 [0x54147] 中的金幣圖示
+I:00030b54:0	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中第三組數字精靈（0x77～0x81）的基底索引；精靈表索引由該單位統一命名
+I:00030fcc:0	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中另一組數字精靈（0x1F～0x29）的基底索引；精靈表索引由該單位統一命名
+I:00031eab:0	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中另一組數字精靈（0x1F～0x29）的基底索引；精靈表索引由該單位統一命名
+I:00031ee3:0	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中一般數字精靈組（0x2A～0x34）的基底索引；精靈表索引由該單位統一命名
