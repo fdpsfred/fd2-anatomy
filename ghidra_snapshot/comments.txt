@@ -28586,39 +28586,14 @@ double (FMUL qword ptr [0x50144]), then rounded back to int (FISTP).
 Read-only; no writers. IEEE754 0x3FF8000000000000.
 
 === 0005014c [PRE]
-data_string_fd2_dialog_printf_fmt_d_5014c (3B char[3] "%d\0", .object2 @ 0x5014C)
-
-sprintf/printf format "%d\0" used to render a single integer into a
-text buffer. Caller is fd2_display_dialog_scene's intra-dialog inline
-number-formatter path.
-
-Caller (1):
-  fd2_display_dialog_scene  @ 0x160B4
-    PUSH [0x53AE1]  (integer arg, likely some dialog-context counter)
-    PUSH 0x5014C    ("%d")
-    LEA EAX, [ESP+8] ; PUSH EAX  (output buffer)
-    CALL sprintf-like helper
-
-Boundary correction: split off from prior 0x50144 byte[14].
-
-emit_action = emit_c_const  (3-byte read-only ASCII format string)
+data_fd2_string_dialog_sprintf_fmt_d_action_value (char[3] "%d").
+sprintf format used by fd2_display_dialog_scene @ 0x160B4: sprintf(buf, "%d", data_fd2_dialog_last_action_value_param) (0x160AE pushes [0x53AE1], 0x160BE calls sprintf 0x377D9).
+src/: the literal "%d" in fd2_display_dialog_scene.
 
 === 0005014f [PRE]
-data_string_fd2_engine_printf_fmt_d_5014f (3B char[3] "%d\0", .object2 @ 0x5014F)
-
-sprintf/printf format "%d\0" used by the debug-print helper
-fd2_debug_print_ans_and_length to format a single integer into stdout.
-
-Caller (1):
-  fd2_debug_print_ans_and_length  @ 0x16F1C
-    PUSH [ESP+0x18]  (integer arg)
-    PUSH 0x5014F     ("%d")
-    LEA EAX, [ESP+8] ; PUSH EAX  (output buffer)
-    CALL printf-like helper @ 0x377D9
-
-Boundary correction: split off from prior 0x50144 byte[14].
-
-emit_action = emit_c_const  (3-byte read-only ASCII format string)
+data_fd2_string_shared_sprintf_fmt_d_debug_ans (char[3] "%d").
+sprintf format used by fd2_debug_print_ans_and_length @ 0x16F1C: formats its first parameter into a stack buffer (0x16F26 calls sprintf 0x377D9); the buffer is then printed with " Ans = %s,   Length = %d\n" (0x50152) by printf at 0x16F44.
+src/: the literal "%d" in fd2_debug_print_ans_and_length.
 
 === 00050152 [PRE]
 ASCII string " Ans = %s,   Length = %d\n" (25 chars + NUL, 26 bytes). Developer debug printf format used by fd2_debug_print_ans_and_length @ 0x16f3f. Dead code (0 callers in shipped binary; bytes remain). Pool: fd2; emit_pipeline routes via emit_fd2_source (dead-but-emitted).
@@ -28697,21 +28672,9 @@ caller_pool = fd2.  subsystem = battle (OOM error message in spell-impact animat
 emit_action = emit_c_const (.object2 read-only string; preserve byte order; NUL-terminated).
 
 === 000501b6 [PRE]
-data_string_fd2_battle_printf_fmt_d_501b6 (3B char[3] "%d\0", .object2 @ 0x501B6)
-
-sprintf format "%d\0" used by fd2_show_damage_number to format the
-floating-damage number sprite buffer.
-
-Caller (1):
-  fd2_show_damage_number  @ 0x1E171
-    sprintf(buf, "%d", damage_value)
-    then per-digit sprite blit from numeric font tile sheet
-
-Boundary correction: previously typed as byte[6]; trailing 3B at
-0x501B9 is an independent "rb\0" fopen mode string used by
-fd2_play_ending_and_record_clear, now split off.
-
-emit_action = emit_c_const  (3-byte read-only ASCII format string)
+data_fd2_string_battle_sprintf_fmt_d_damage_number (char[3] "%d").
+sprintf format used by fd2_show_damage_number @ 0x1E171: formats the damage amount into a stack buffer (0x1E17B calls sprintf 0x377D9) to draw it digit by digit.
+src/: the literal "%d" in fd2_show_damage_number.
 
 === 000501b9 [PRE]
 data_string_fd2_save_load_fopen_mode_rb_501b9 (3B char[3] "rb\0", .object2 @ 0x501B9)
@@ -29049,77 +29012,40 @@ emit_action = emit_c_const  (3-byte read-only ASCII; fopen arg literal)
 ASCII string "FDICON.B24" (10 chars + NUL, 11 bytes). Portrait archive filename. Passed to fopen("FDICON.B24","rb") in fd2_load_state_from_selected_slot @ 0x30368 — rebuilds portrait cache after restoring menu_party_member_count from chosen slot. Pool: fd2; emit_pipeline routes via emit_fd2_source.
 
 === 0005029b [PRE]
-data_string_fd2_save_load_fopen_mode_rb_5029b (3B char[3] "rb\0", .object2 @ 0x5029B)
-
-fopen mode string "rb" (read binary). Used by run_class_promotion_menu_main
-(transmigration / 轉職 menu) to read save state before applying promotion.
-
-Caller (1):
-  fd2_run_class_promotion_menu_main  @ 0x31594  [DATA]
-
-emit_action = emit_c_const  (3-byte read-only ASCII; fopen arg literal)
+data_fd2_string_ui_fopen_mode_rb_class_promotion (char[3] "rb").
+fopen mode used by fd2_run_class_promotion_menu_main @ 0x31594 to open FDICON.B24 (0x5029E) for reading (0x3159E calls fopen 0x36FCC).
+src/: the literal "rb" in fd2_run_class_promotion_menu_main.
 
 === 0005029e [PRE]
 ASCII string "FDICON.B24" (10 chars + NUL, 11 bytes). Portrait archive filename. Passed to fopen("FDICON.B24","rb") in fd2_run_class_promotion_menu_main @ 0x31599 — rebuilds portrait cache after a class promotion (轉職) changes bPortrait_id. Pool: fd2; emit_pipeline routes via emit_fd2_source.
 
 === 000502a9 [PRE]
-data_string_fd2_save_load_fopen_mode_rb_502a9 (3B char[3] "rb\0", .object2 @ 0x502A9)
-
-fopen mode string "rb" (read binary). Used by recruitment / branch
-screen flow to read save state before applying recruit decisions.
-
-Caller (1):
-  fd2_run_recruitment_or_branch_screen  @ 0x31BE5  [DATA]
-
-emit_action = emit_c_const  (3-byte read-only ASCII; fopen arg literal)
+data_fd2_string_ui_fopen_mode_rb_recruitment (char[3] "rb").
+fopen mode used by fd2_run_recruitment_or_branch_screen @ 0x31BE5 to open FDICON.B24 (0x502AC) for reading (0x31BEF calls fopen 0x36FCC).
+src/: the literal "rb" in fd2_run_recruitment_or_branch_screen.
 
 === 000502ac [PRE]
 ASCII string "FDICON.B24" (10 chars + NUL, 11 bytes). Portrait archive filename. Passed to fopen("FDICON.B24","rb") in fd2_run_recruitment_or_branch_screen @ 0x31bea — rebuilds portrait cache after a chapter-transition recruit / branch event changes the party roster. Pool: fd2; emit_pipeline routes via emit_fd2_source.
 
 === 000502b7 [PRE]
-data_string_fd2_save_load_fopen_mode_rb_502b7 (3B char[3] "rb\0", .object2 @ 0x502B7)
-
-fopen mode string "rb" (read binary). Used by pin_required_char_to_party_slot1
-(chapter init helper that fills mandatory party slot 1 from save state).
-
-Caller (1):
-  fd2_pin_required_char_to_party_slot1  @ 0x322C2  [DATA]
-
-emit_action = emit_c_const  (3-byte read-only ASCII; fopen arg literal)
+data_fd2_string_ui_fopen_mode_rb_pin_slot1 (char[3] "rb").
+fopen mode used by fd2_pin_required_char_to_party_slot1 @ 0x322C2 (called only by fd2_run_recruitment_or_branch_screen) to open FDICON.B24 (0x502BA) for reading (0x322CC calls fopen 0x36FCC).
+src/: the literal "rb" in fd2_pin_required_char_to_party_slot1.
 
 === 000502ba [PRE]
 ASCII string "FDICON.B24" (10 chars + NUL, 11 bytes). Portrait archive filename. Passed to fopen("FDICON.B24","rb") in fd2_pin_required_char_to_party_slot1 @ 0x322c7 — rebuilds portrait cache after pinning a required char into slot 1 and reshuffling the rest. Pool: fd2; emit_pipeline routes via emit_fd2_source.
 
 === 000502c5 [PRE]
-final_unreachable_unknown — 35-byte string literal "\nSorry your password is wrong !!!\n\0" embedded in .object2 string pool.
-
-Re-verify 2026-05-17:
-  Method A (byte-pattern search for 0x000502C5 LE): 0 hits.
-  Method B (LE FIXUP reverse lookup): 0 sources.
-  Methods C/D: no instruction or chain references this address.
-  Method E (neighbor inspection): sandwiched between data_string_fd2_field_map_fdicon_b24_pin_slot1_502BA (11 B FDICON string) and data_string_fd2_save_load_printf_fmt_02d_502E8 (5 B printf format). Both neighbors are FD2 strings with real callers. This string sits between but is itself unreferenced.
-
-Classification: dead string in pool — most likely either (a) a debug/password-protection screen that was conditionally compiled out before the final release, leaving the literal in the pool; or (b) a Watcom CRT utility string from a CRT.OBJ that was linked but the function using it was DCEd from FD2 build. Without other evidence either way, treat as unreachable vendor string pool residue.
-
-Pool: classified as fd2 (string theme is game-flavoured, not CRT-style error), but no FD2 reader proves it. Verified orphan via LE FIXUP method A+B.
-
-emit_action: skip_unreachable_data (byte-preserve only if exact image reproduction required).
+Unreferenced string (char[35] "\nSorry your password is wrong !!!\n").
+No reference of any kind: no LE fixup targets 0x502C5 and no instruction reads it.
+It lies between "FDICON.B24" at 0x502BA (pushed by fd2_pin_required_char_to_party_slot1 @ 0x322C7) and "%02d" at 0x502E8 (data_fd2_string_graphics_sprintf_fmt_02d_chapter_number, pushed by fd2_render_battle_scene_with_portrait_grid_layout @ 0x34052).
+Inference (from the literal-pool ordering only): a leftover literal of the game's own code, not of the Watcom CRT or AIL; which function once used it cannot be told from the asm.
+src/: no counterpart (nothing reads it, so behavior is unaffected).
 
 === 000502e8 [PRE]
-data_string_fd2_save_load_printf_fmt_02d_502e8 (5B char[5] "%02d\0", .object2 @ 0x502E8)
-
-sprintf format "%02d\0" — render integer as 2-digit zero-padded decimal.
-Used by fd2_render_battle_scene_with_portrait_grid_layout for save-slot
-chapter-number display (e.g. "01", "23") in the save-slot info card.
-
-Caller (1):
-  fd2_render_battle_scene_with_portrait_grid_layout  @ 0x34052  [DATA]
-
-Boundary correction: previously byte[12]; trailing 7B (3 padding +
-"LX\0\0" CRT signature) split off — 0x502F0 is the CRT LX module
-signature, independent xrefs.
-
-emit_action = emit_c_const  (5-byte read-only ASCII format string)
+data_fd2_string_graphics_sprintf_fmt_02d_chapter_number (char[5] "%02d").
+sprintf format used by fd2_render_battle_scene_with_portrait_grid_layout @ 0x34052: sprintf(digits, "%02d", chapter_id) (0x3404E pushes the third parameter, 0x3405C calls sprintf 0x377D9); the two digits are drawn as glyph tiles.
+src/: the literal "%02d" in fd2_render_battle_scene_with_portrait_grid_layout.
 
 === 000502f0 [PRE]
 data_string_crt_lx_module_magic_502f0 (3B char[3] "LX\0", .object2 @ 0x502F0)
