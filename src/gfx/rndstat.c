@@ -818,7 +818,7 @@ void fd2_render_terrain_info_hud_panel(uint32 buf, uint32 stride)
     sprite_src = data_fd2_ui_anim_sprite_sheet_ptr
                + *(int32 *)(data_fd2_ui_anim_sprite_sheet_ptr + 0x20e);
     fd2_rle_blit_sprite(sprite_src, 0, 0, panel_base, (int32)stride,
-                        0xffffffff);
+                        RLE_PALETTE_OP_PASSTHROUGH);
 
     fd2_read_tile_attribute_at_pos(data_fd2_battle_cursor_world_x,
                                    data_fd2_battle_cursor_world_y,
@@ -906,7 +906,7 @@ void fd2_render_signed_modifier_with_icon(uint32 dst, uint32 stride,
     sprite_src = data_fd2_ui_anim_sprite_sheet_ptr
                + *(int32 *)(data_fd2_ui_anim_sprite_sheet_ptr + 6
                             + sign_sprite_idx * 4);
-    fd2_rle_blit_sprite(sprite_src, 0, 0, dst, (int32)stride, 0xffffffff);
+    fd2_rle_blit_sprite(sprite_src, 0, 0, dst, (int32)stride, RLE_PALETTE_OP_PASSTHROUGH);
 
     fd2_render_decimal_number_to_buffer(dst + 8, stride, (uint32)modifier,
                                         0x1f, 2);

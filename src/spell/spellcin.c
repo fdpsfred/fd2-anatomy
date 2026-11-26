@@ -1147,10 +1147,10 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
     memset((void *)pAnimWorkBuf1, 0, SCREEN_SIZE);
     fd2_flash_char_hit_sprite(pAnimWorkBuf1, caster_idx);
     if (spell_id == 0x1c) {
-        fd2_rle_blit_sprite(pTai_layer, 0, 0x32, pAnimWorkBuf1, SCREEN_PITCH, 0xffffffff);
+        fd2_rle_blit_sprite(pTai_layer, 0, 0x32, pAnimWorkBuf1, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
         fd2_flash_char_hit_sprite(pAnimWorkBuf1, (uint32)target_idx_buf[0]);
     } else {
-        fd2_rle_blit_sprite(pBg_layer, 0, 0x32, pAnimWorkBuf1, SCREEN_PITCH, 0xffffffff);
+        fd2_rle_blit_sprite(pBg_layer, 0, 0x32, pAnimWorkBuf1, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
     }
 
     portrait_x3 = (uint32)caster_char->form_id * FIGANI_SHEETS_PER_FORM;
@@ -1411,7 +1411,7 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
     pCaster_figani = (uint32)malloc(SCREEN_SIZE);
     pWorkbuf_64k = (uint32)malloc(COMPOSITE_AREA_SIZE);
     memset((void *)pCaster_figani, 0, SCREEN_SIZE);
-    fd2_rle_blit_sprite(pBg_layer, 0, 0x32, pCaster_figani, SCREEN_PITCH, 0xffffffff);
+    fd2_rle_blit_sprite(pBg_layer, 0, 0x32, pCaster_figani, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
     fd2_flash_char_hit_sprite(pCaster_figani, caster_idx);
     fd2_play_palette_fade_to_black();
 

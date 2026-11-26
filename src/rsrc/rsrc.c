@@ -140,14 +140,14 @@ void fd2_load_chapter_background_layers(void)
             data_fd2_graphics_animated_bg_buffer_ptr, idx_base);
         data_fd2_graphics_animated_bg_buffer_ptr = top_sprite;
         fd2_rle_blit_sprite(top_sprite, 0, 0,
-            data_fd2_graphics_static_bg_buffer_ptr, bg_width, 0xffffffff);
+            data_fd2_graphics_static_bg_buffer_ptr, bg_width, RLE_PALETTE_OP_PASSTHROUGH);
 
         bot_sprite = fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat,
             data_fd2_graphics_animated_bg_buffer_ptr, idx_base + 1);
         data_fd2_graphics_animated_bg_buffer_ptr = bot_sprite;
         fd2_rle_blit_sprite(bot_sprite, 0, (int32)bg_height / 2,
-            data_fd2_graphics_static_bg_buffer_ptr, bg_width, 0xffffffff);
+            data_fd2_graphics_static_bg_buffer_ptr, bg_width, RLE_PALETTE_OP_PASSTHROUGH);
 
         free((void *)data_fd2_graphics_animated_bg_buffer_ptr);
         data_fd2_graphics_animated_bg_buffer_ptr = 0;
@@ -159,7 +159,7 @@ void fd2_load_chapter_background_layers(void)
             (uint32)data_fd2_string_resource_filename_fdother_dat,
             data_fd2_graphics_animated_bg_buffer_ptr, 0x2a);
         fd2_rle_blit_sprite(data_fd2_graphics_animated_bg_buffer_ptr, 0, 0,
-            data_fd2_graphics_static_bg_buffer_ptr, BATTLE_VIEW_PITCH, 0xffffffff);
+            data_fd2_graphics_static_bg_buffer_ptr, BATTLE_VIEW_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
 
         free((void *)data_fd2_graphics_animated_bg_buffer_ptr);
         data_fd2_graphics_animated_bg_buffer_ptr = 0;

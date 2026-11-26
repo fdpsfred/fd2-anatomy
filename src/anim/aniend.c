@@ -95,7 +95,7 @@ int fd2_title_attract_and_main_menu(void)
     fd2_set_vga_palette_range(0, 0xFF, 0x40);
     scroll_segment_buf = (uint8 *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdother_dat, 0, 0x4A);
-    fd2_rle_blit_sprite((uint32)scroll_segment_buf, 0, 0, SCREEN_BASE, SCREEN_PITCH, 0xFFFFFFFF);
+    fd2_rle_blit_sprite((uint32)scroll_segment_buf, 0, 0, SCREEN_BASE, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
     fd2_play_palette_fade_in();
     fd2_wait_n_bios_ticks(1);
     fd2_wait_n_bios_ticks(0x1E);
@@ -123,7 +123,7 @@ int fd2_title_attract_and_main_menu(void)
             (uint32)data_fd2_string_resource_filename_fdother_dat,
             (uint32)scroll_segment_buf, iVar4 + 0x45);
         fd2_rle_blit_sprite((uint32)scroll_segment_buf, 0, iVar4 * 0x93,
-                            (uint32)panel_buf, SCREEN_PITCH, 0xFFFFFFFF);
+                            (uint32)panel_buf, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
     }
     fd2_clear_keyboard_buffer();
     if (data_fd2_battle_runtime_char_array_ptr != (runtime_char *)0) {
@@ -649,7 +649,7 @@ void fd2_play_game_ending_cinematic(void)
     fd2_wait_n_bios_ticks(0x32);
     res_3c = fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdother_dat, 0, 0x3C);
-    fd2_rle_blit_sprite(res_3c, 0, 0, SCREEN_BASE, SCREEN_PITCH, 0xFFFFFFFF);
+    fd2_rle_blit_sprite(res_3c, 0, 0, SCREEN_BASE, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
     fd2_play_palette_fade_in();
     fd2_set_bgm_track_with_fade(BGM_TRACK_TITLE, 0);
     fd2_wait_n_bios_ticks(0x50);
@@ -699,7 +699,7 @@ void fd2_play_game_ending_cinematic(void)
     fd2_wait_n_bios_ticks(0x32);
     res_3b = fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdother_dat, res_3a, 0x3B);
-    fd2_rle_blit_sprite(res_3b, 0, 0, SCREEN_BASE, SCREEN_PITCH, 0xFFFFFFFF);
+    fd2_rle_blit_sprite(res_3b, 0, 0, SCREEN_BASE, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
     fd2_play_palette_fade_in();
     free((void *)res_3b);
 }
@@ -813,7 +813,7 @@ void fd2_play_final_chapter_30_ending(void)
         (uint32)data_fd2_string_resource_filename_tai_dat, 0, 3);
     rle_stream = fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdother_dat, 0, 0x38);
-    fd2_rle_blit_sprite(rle_stream, 0, 0, (uint32)bg_buf, SCREEN_PITCH, 0xFFFFFFFF);
+    fd2_rle_blit_sprite(rle_stream, 0, 0, (uint32)bg_buf, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
     free((void *)rle_stream);
     fd2_set_bgm_track_with_fade(BGM_TRACK_FINAL_ENDING, 0);
 

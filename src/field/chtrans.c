@@ -344,7 +344,7 @@ int fd2_chapter_transition_menu(void)
         intro_rle = (void *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat, 0, (uint32)intro_panel_idx_lut[category]);
         fd2_rle_blit_sprite((uint32)intro_rle, 0, 0,
-                            (uint32)data_fd2_battle_scene_tile_gfx_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, 0xffffffff);
+                            (uint32)data_fd2_battle_scene_tile_gfx_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
         free(intro_rle);
 
         data_fd2_chapter_intro_menu_overlay_buf_ptr = 0;

@@ -160,7 +160,7 @@ void fd2_display_cinematic_image_with_fade(uint32 image1_idx, uint32 palette_idx
         fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat,
             0, image1_idx);
-    fd2_rle_blit_sprite(image_data, 0, 0, SCREEN_BASE, SCREEN_PITCH, 0xFFFFFFFF);
+    fd2_rle_blit_sprite(image_data, 0, 0, SCREEN_BASE, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
     fd2_play_palette_fade_in();
     fd2_wait_n_bios_ticks(1);
     fd2_wait_n_bios_ticks(6);
@@ -250,7 +250,7 @@ void fd2_play_figani_char_intro_animation(uint32 char_idx)
             tile_attr[6]);
     fd2_flash_char_hit_sprite((uint32)dst, char_idx);
     fd2_rle_blit_sprite(data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr,
-                        0, 0x32, (uint32)dst, SCREEN_PITCH, 0xFFFFFFFF);
+                        0, 0x32, (uint32)dst, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
     data_fd2_audio_figani_sfx_bank_buf_ptr = fd2_load_figani_sfx_bank(figani_buf);
     fd2_play_char_intro_zoom_anim(char_idx, 1, ptr_01, ptr_01, (uint32)ptr,
                                   (uint32)dst, ptr_00);
@@ -474,7 +474,7 @@ void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
     if (split_screen_flag == 0) {
         fd2_rle_blit_sprite(
             data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr,
-            0, 0x32, (uint32)dst, SCREEN_PITCH, 0xFFFFFFFF);
+            0, 0x32, (uint32)dst, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
         if (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx == 0) {
             fd2_flash_char_hit_sprite((uint32)dst, defender_idx);
         }
@@ -509,7 +509,7 @@ void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
         }
         fd2_rle_blit_sprite(
             data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr,
-            0, 0x32, (uint32)dst, SCREEN_PITCH, 0xFFFFFFFF);
+            0, 0x32, (uint32)dst, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
     }
 
     if (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx == 0) {
@@ -545,7 +545,7 @@ void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
         (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx == 0)) {
         fd2_blit_rectangle((uint32)workbuf, COMPOSITE_AREA_PITCH, (uint32)dst, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
         fd2_rle_blit_sprite(banner_rle, 0xA4, 0x9D, (uint32)workbuf, COMPOSITE_AREA_PITCH,
-                            0xFFFFFFFF);
+                            RLE_PALETTE_OP_PASSTHROUGH);
         fd2_blit_indexed_sprite(def_silhouette, 0, (uint32)workbuf, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
         fd2_blit_indexed_sprite(att_silhouette, 0, (uint32)workbuf, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
         fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)workbuf, COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
@@ -658,19 +658,19 @@ void fd2_play_char_intro_zoom_anim(uint32 char_unit_id, uint32 mode_flag,
             }
             blit_dst = workspace + (uint32)frame * 10;
             fd2_rle_blit_sprite(name_banner_sprite, 0xA4, 0x9D, blit_dst, COMPOSITE_AREA_PITCH,
-                                0xFFFFFFFF);
+                                RLE_PALETTE_OP_PASSTHROUGH);
             fd2_blit_indexed_sprite(char_sprite, 0, (int)blit_dst, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
             fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, workspace, COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
             fd2_set_vga_palette_range(0, 0xFF, (uint32)frame * 6);
         }
         fd2_rle_blit_sprite(name_banner_sprite, 0xA4, 0x9D, bg_sprite, SCREEN_PITCH,
-                            0xFFFFFFFF);
+                            RLE_PALETTE_OP_PASSTHROUGH);
         return;
     }
 
     if (mode_flag == 0) {
         fd2_rle_blit_sprite(name_banner_sprite, 0xA4, 0x9D, bg_sprite, SCREEN_PITCH,
-                            0xFFFFFFFF);
+                            RLE_PALETTE_OP_PASSTHROUGH);
     }
     for (frame = 8; frame >= 0; frame--) {
         base = workspace + SCREEN_WIDTH;

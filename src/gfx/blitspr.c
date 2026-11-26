@@ -256,7 +256,7 @@ void fd2_blit_indexed_sprite_rle(uint32 dst, uint32 dst_pitch,
     uint32 sprite_addr;
 
     sprite_addr = sheet + *(int32 *)(sheet + 6 + sprite_idx * 4);
-    fd2_rle_blit_sprite(sprite_addr, 0, 0, dst, dst_pitch, 0xFFFFFFFF);
+    fd2_rle_blit_sprite(sprite_addr, 0, 0, dst, dst_pitch, RLE_PALETTE_OP_PASSTHROUGH);
 }
 
 /* ----------------------------------------------------------------
@@ -440,7 +440,7 @@ void fd2_blit_palette_remap_with_sprite_mask(uint8 *dst, uint16 *sprite_mask,
  * (dst += stride - width) and the remaining-row counter is decremented.
  *
  * palette_op modes:
- *   0xFFFFFFFF -- PASSTHROUGH: bytes copied unchanged. Direct paste.
+ *   RLE_PALETTE_OP_PASSTHROUGH (0xFFFFFFFF) -- bytes copied unchanged. Direct paste.
  *   (ushort) > 0xFF -- TRANSLUCENT OVERLAY:
  *       color_base   = palette_op & 0xFF        (palette base offset)
  *       rotation_key = (palette_op >> 8) & 0xFF (color rotation key)
@@ -487,7 +487,7 @@ void fd2_rle_blit_sprite(uint32 rle_stream, int32 dst_x, int32 dst_y,
     row_advance = stride - (uint32)data_fd2_graphics_rle_blit_cur_width;
     x_remain = data_fd2_graphics_rle_blit_cur_width;
 
-    if (palette_op == 0xFFFFFFFF) {
+    if (palette_op == (uint32)RLE_PALETTE_OP_PASSTHROUGH) {
         /* PASSTHROUGH: copy source bytes unchanged. */
         do {
             do {
