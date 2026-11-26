@@ -520,18 +520,18 @@ void fd2_play_spell_palette_flash_with_sfx(int spell_id)
     fd2_play_sfx_with_handle(
         data_fd2_audio_status_effect_sfx_handle_ptr, 0, 1);
     for (beep_iter = 0; (int)beep_iter < 4; beep_iter++) {
-        outp(0x3C8, 0);
-        outp(0x3C9,
+        outp(VGA_DAC_WRITE_INDEX_PORT, 0);
+        outp(VGA_DAC_DATA_PORT,
              data_fd2_animation_spell_palette_flash_table.r[spell_id]);
-        outp(0x3C9,
+        outp(VGA_DAC_DATA_PORT,
              data_fd2_animation_spell_palette_flash_table.g[spell_id]);
-        outp(0x3C9,
+        outp(VGA_DAC_DATA_PORT,
              data_fd2_animation_spell_palette_flash_table.b[spell_id]);
         fd2_wait_n_bios_ticks(1);
-        outp(0x3C8, 0);
-        outp(0x3C9, 0);
-        outp(0x3C9, 0);
-        outp(0x3C9, 0);
+        outp(VGA_DAC_WRITE_INDEX_PORT, 0);
+        outp(VGA_DAC_DATA_PORT, 0);
+        outp(VGA_DAC_DATA_PORT, 0);
+        outp(VGA_DAC_DATA_PORT, 0);
         fd2_wait_n_bios_ticks(1);
     }
 }

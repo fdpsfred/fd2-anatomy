@@ -137,6 +137,14 @@ enum vga_dac {
     VGA_DAC_LEVEL_COUNT   = 0x40   /* levels of a component; as a brightness amount it clamps every component (to 0 when subtracted) */
 };
 
+/* VGA DAC I/O ports, the port argument of outp. Writing an index to
+ * VGA_DAC_WRITE_INDEX_PORT selects a palette entry; the next three writes to
+ * VGA_DAC_DATA_PORT set its R, G and B components in that order. */
+enum vga_dac_port {
+    VGA_DAC_WRITE_INDEX_PORT = 0x3C8, /* palette entry to write next */
+    VGA_DAC_DATA_PORT        = 0x3C9  /* R, G, B of the selected entry, one write each */
+};
+
 /* Blend scale of fd2_interpolate_palette_range_toward_color: a blend of
  * PALETTE_BLEND_FULL writes the base palette, a blend of 0 the target colour. */
 enum palette_blend {

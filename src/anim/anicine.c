@@ -971,26 +971,26 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
                 if ((*(int8 *)(frame_entry + 4) == ANIM_FRAME_KIND_IMPACT)
                     && (hit_count_so_far == total_hit_frames)) {
                     if (oc.poison_applied != 0) {
-                        outp(0x3C8, 0);
-                        outp(0x3C9, 1);
-                        outp(0x3C9, 0x20);
-                        outp(0x3C9, 0);
+                        outp(VGA_DAC_WRITE_INDEX_PORT, 0);
+                        outp(VGA_DAC_DATA_PORT, 1);
+                        outp(VGA_DAC_DATA_PORT, 0x20);
+                        outp(VGA_DAC_DATA_PORT, 0);
                         fd2_delay_ms(0x14);
-                        outp(0x3C8, 0);
-                        outp(0x3C9, 0);
-                        outp(0x3C9, 0);
-                        outp(0x3C9, 0);
+                        outp(VGA_DAC_WRITE_INDEX_PORT, 0);
+                        outp(VGA_DAC_DATA_PORT, 0);
+                        outp(VGA_DAC_DATA_PORT, 0);
+                        outp(VGA_DAC_DATA_PORT, 0);
                     }
                     if (oc.crit_flag != 0) {
-                        outp(0x3C8, 0);
-                        outp(0x3C9, 0x3F);
-                        outp(0x3C9, 0x3F);
-                        outp(0x3C9, 0x3F);
+                        outp(VGA_DAC_WRITE_INDEX_PORT, 0);
+                        outp(VGA_DAC_DATA_PORT, VGA_DAC_COMPONENT_MAX);
+                        outp(VGA_DAC_DATA_PORT, VGA_DAC_COMPONENT_MAX);
+                        outp(VGA_DAC_DATA_PORT, VGA_DAC_COMPONENT_MAX);
                         fd2_delay_ms(0x14);
-                        outp(0x3C8, 0);
-                        outp(0x3C9, 0);
-                        outp(0x3C9, 0);
-                        outp(0x3C9, 0);
+                        outp(VGA_DAC_WRITE_INDEX_PORT, 0);
+                        outp(VGA_DAC_DATA_PORT, 0);
+                        outp(VGA_DAC_DATA_PORT, 0);
+                        outp(VGA_DAC_DATA_PORT, 0);
                         fd2_delay_ms(0x28);
                     }
                 }
@@ -1176,18 +1176,18 @@ void fd2_play_figani_animation_loop(uint32 caster_idx, uint32 spell_id,
             fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, workspace, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
 
             if (palette_write_countdown != 0) {
-                outp(0x3C8, 0);
-                outp(0x3C9,
+                outp(VGA_DAC_WRITE_INDEX_PORT, 0);
+                outp(VGA_DAC_DATA_PORT,
                      data_fd2_animation_spell_palette_flash_table.r[spell_id]);
-                outp(0x3C9,
+                outp(VGA_DAC_DATA_PORT,
                      data_fd2_animation_spell_palette_flash_table.g[spell_id]);
-                outp(0x3C9,
+                outp(VGA_DAC_DATA_PORT,
                      data_fd2_animation_spell_palette_flash_table.b[spell_id]);
                 fd2_delay_ms(0x1E);
-                outp(0x3C8, 0);
-                outp(0x3C9, 0);
-                outp(0x3C9, 0);
-                outp(0x3C9, 0);
+                outp(VGA_DAC_WRITE_INDEX_PORT, 0);
+                outp(VGA_DAC_DATA_PORT, 0);
+                outp(VGA_DAC_DATA_PORT, 0);
+                outp(VGA_DAC_DATA_PORT, 0);
                 palette_write_countdown = palette_write_countdown - 1;
             }
 

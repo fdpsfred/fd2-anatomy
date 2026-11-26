@@ -84,22 +84,22 @@ void fd2_set_vga_palette_range(uint32 start_idx, uint32 end_idx,
     int val;
 
     for (idx = start_idx; (int)idx <= (int)end_idx; idx++) {
-        outp(0x3C8, idx);
+        outp(VGA_DAC_WRITE_INDEX_PORT, idx);
 
         val = (int)*(uint8 *)((uint32)data_fd2_vga_palette_data_ptr
                               + idx * 3) - (int)brightness_subtract;
         if (val < 0) val = 0;
-        outp(0x3C9, val);
+        outp(VGA_DAC_DATA_PORT, val);
 
         val = (int)*(uint8 *)((uint32)data_fd2_vga_palette_data_ptr
                               + idx * 3 + 1) - (int)brightness_subtract;
         if (val < 0) val = 0;
-        outp(0x3C9, val);
+        outp(VGA_DAC_DATA_PORT, val);
 
         val = (int)*(uint8 *)((uint32)data_fd2_vga_palette_data_ptr
                               + idx * 3 + 2) - (int)brightness_subtract;
         if (val < 0) val = 0;
-        outp(0x3C9, val);
+        outp(VGA_DAC_DATA_PORT, val);
     }
 }
 
@@ -116,10 +116,10 @@ void fd2_set_full_vga_palette_to_color(uint32 r, uint32 g, uint32 b)
     uint32 idx;
 
     for (idx = 0; (int)idx < (int)VGA_DAC_ENTRY_COUNT; idx++) {
-        outp(0x3C8, idx);
-        outp(0x3C9, r);
-        outp(0x3C9, g);
-        outp(0x3C9, b);
+        outp(VGA_DAC_WRITE_INDEX_PORT, idx);
+        outp(VGA_DAC_DATA_PORT, r);
+        outp(VGA_DAC_DATA_PORT, g);
+        outp(VGA_DAC_DATA_PORT, b);
     }
 }
 
@@ -146,22 +146,22 @@ void fd2_set_vga_palette_range_with_add(uint32 start_idx, uint32 end_idx,
     int val;
 
     for (idx = start_idx; (int)idx <= (int)end_idx; idx++) {
-        outp(0x3C8, idx);
+        outp(VGA_DAC_WRITE_INDEX_PORT, idx);
 
         val = (int)*(uint8 *)((uint32)data_fd2_vga_palette_data_ptr
                               + idx * 3) + (int)brightness_add;
         if (val > (int)VGA_DAC_COMPONENT_MAX) val = VGA_DAC_COMPONENT_MAX;
-        outp(0x3C9, val);
+        outp(VGA_DAC_DATA_PORT, val);
 
         val = (int)*(uint8 *)((uint32)data_fd2_vga_palette_data_ptr
                               + idx * 3 + 1) + (int)brightness_add;
         if (val > (int)VGA_DAC_COMPONENT_MAX) val = VGA_DAC_COMPONENT_MAX;
-        outp(0x3C9, val);
+        outp(VGA_DAC_DATA_PORT, val);
 
         val = (int)*(uint8 *)((uint32)data_fd2_vga_palette_data_ptr
                               + idx * 3 + 2) + (int)brightness_add;
         if (val > (int)VGA_DAC_COMPONENT_MAX) val = VGA_DAC_COMPONENT_MAX;
-        outp(0x3C9, val);
+        outp(VGA_DAC_DATA_PORT, val);
     }
 }
 
@@ -197,10 +197,10 @@ void fd2_update_palette_cycle_anim(void)
 
     palette_idx = PALETTE_CYCLE_FIRST_INDEX;
     for (i = 0; i < (int)PALETTE_CYCLE_ENTRY_COUNT; i++) {
-        outp(0x3C8, palette_idx);
-        outp(0x3C9, *rgb_ptr++);
-        outp(0x3C9, *rgb_ptr++);
-        outp(0x3C9, *rgb_ptr++);
+        outp(VGA_DAC_WRITE_INDEX_PORT, palette_idx);
+        outp(VGA_DAC_DATA_PORT, *rgb_ptr++);
+        outp(VGA_DAC_DATA_PORT, *rgb_ptr++);
+        outp(VGA_DAC_DATA_PORT, *rgb_ptr++);
         palette_idx++;
     }
 
@@ -316,23 +316,23 @@ void fd2_interpolate_palette_range_toward_color(
     int tgt;
 
     for (idx = start_idx; (int)idx < (int)end_idx; idx++) {
-        outp(0x3C8, idx);
+        outp(VGA_DAC_WRITE_INDEX_PORT, idx);
         rgb_off = idx * 3;
 
         pal_val = (int)*(uint8 *)((uint32)data_fd2_vga_palette_data_ptr
                                   + rgb_off);
         tgt = (int)(uint8)target_r;
-        outp(0x3C9, (pal_val - tgt) * (int)blend / (int)PALETTE_BLEND_FULL + tgt);
+        outp(VGA_DAC_DATA_PORT, (pal_val - tgt) * (int)blend / (int)PALETTE_BLEND_FULL + tgt);
 
         pal_val = (int)*(uint8 *)((uint32)data_fd2_vga_palette_data_ptr
                                   + rgb_off + 1);
         tgt = (int)(uint8)target_g;
-        outp(0x3C9, (pal_val - tgt) * (int)blend / (int)PALETTE_BLEND_FULL + tgt);
+        outp(VGA_DAC_DATA_PORT, (pal_val - tgt) * (int)blend / (int)PALETTE_BLEND_FULL + tgt);
 
         pal_val = (int)*(uint8 *)((uint32)data_fd2_vga_palette_data_ptr
                                   + rgb_off + 2);
         tgt = (int)(uint8)target_b;
-        outp(0x3C9, (pal_val - tgt) * (int)blend / (int)PALETTE_BLEND_FULL + tgt);
+        outp(VGA_DAC_DATA_PORT, (pal_val - tgt) * (int)blend / (int)PALETTE_BLEND_FULL + tgt);
     }
 }
 
