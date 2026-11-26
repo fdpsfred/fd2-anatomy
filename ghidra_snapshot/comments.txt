@@ -36513,28 +36513,22 @@ Boundary: hook387.obj DATA L$9 + L$10 (2 single-byte flags) at 0x53920..0x53921.
 Pool: align. Emit: skip_align.
 
 === 00053924 [PRE]
-byte[132] CRT 387 software emulator state struct (Watcom MATH387S emu387.obj L$1 region).
+CRT 387 software emulator (Watcom EMU387, __int7) state block. Vendor data, no src/ counterpart.
 
-Size: 132 bytes (0x53924..0x539A7)
-Initial: all zeros
-Address: 0x53924..0x539A7
+Emulator state: 0x53924..0x5399F (0x7C bytes), all zero initially. __int7 loads EBP = 0x53924 (0x49E1A / 0x49EA5) and addresses everything as [EBP+off].
 
-Layout summary (partial — full struct map requires extensive __int7 analysis; 387 emulator is dead in FD2 since 387 is always present, so deep mapping is low-priority):
-  +0x00 (0x53924): base of struct; __int7 sets EBP = &data_crt_387_emulator_state_struct, accesses fields via [EBP+offset].
-  +0x04 (0x53928): word — used at __int7 entry as a state slot.
-  +0x08 (0x5392C): start of larger sub-struct (124 bytes prior BYTE_ARRAY).
-  +0x7C (0x539A0): fnptr — save FPU env hook installer (set by __init_8087 to L_1_chk8087_save_fpu_env @ 0x4608B when emulator active).
-  +0x80 (0x539A4): fnptr — load FPU env hook installer (set by __init_8087 to L_2_chk8087_load_fpu_env @ 0x46097).
+Layout:
+  +0x00 dword  control word (low 16 bits; reset value 0x33F at 0x4AFA7)
+  +0x04 dword  status word (low 16 bits; TOP in bits 11-13)
+  +0x08 dword  tag word (low 16 bits; reset value 0xFFFF at 0x4AFB5)
+  +0x0C 16 B   rest of the 28-byte 32-bit x87 environment (copied as a whole by FLDENV/FSTENV)
+  +0x1C 80 B   8 register slots, 10 bytes each (extended precision), indexed by TOP*10
+  +0x6C 10 B   temporary operand (memory operand converted to extended precision)
+  +0x76 dword  post-operation rounding continuation: 0x49DB4 (extended), 0x49F24 (double) or 0x49EE8 (single), selected by the precision bits of the control word
+  +0x7A 2 B    never accessed (padding, inferred)
++0x00..+0x6B is a complete FSAVE image (0x1B dwords, copied at 0x49FE6 / 0x4A007).
 
-Source: Watcom MATH387S emu387.obj _DATA L$1 (122-byte zero block) + adjacent BSS storage (hook387.obj L$11). Exact obj boundary inside this range pending future analysis.
-
-Usage: __int7 software-emulator entry point (0x498D6..0x4B428) uses this as scratch / register-shadow / stack area when executing FPU opcodes via emulation. ~50 distinct access sites across __int7 body.
-
-Note: 387 emulator code paths are unreachable in FD2 — FD2 always runs on 387-equipped CPU; __init_8087 / __chk8087 paths that would activate this state never fire. Block stays all-zero throughout runtime.
-
-Boundary fix: absorbed BYTE_ARRAY_00053922 (last 4 bytes) + DAT_00053928 (2B) + 2-byte gap + BYTE_ARRAY_0005392c (124B) into single byte[132] struct.
-
-Pool: crt (Watcom v2 MATH387S/CLIB3R, emu387.obj + hook387.obj BSS). Emit: link_vendor_lib (dead state but linked). System=crt_math387_emulator.
+The two dwords at 0x539A0 / 0x539A4 are not part of this block: they are written by __init_8087 (0x460AB / 0x460B5) and belong to the next data item.
 
 === 000539a8 [PRE]
 pointer (dword) CRT _matherr user-handler dispatch slot (Watcom CLIB3R/setmathr.obj or matherr.obj).
