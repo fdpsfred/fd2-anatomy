@@ -24,7 +24,7 @@
 0004180c | 0x28 | /pointer[10] | data_ail_voc_dispatcher_v2_chunk_type_jump_table | USER_DEFINED
 00041db7 | 0x8 | /byte[8] | data_align_41db7 | USER_DEFINED
 00041dbf | 0x1 | /byte | data_align_41dbf_inter_fn_zero_byte | USER_DEFINED
-00045120 | 0x1fc | /uint[127] | data_ail_dig_pitch_bend_freq_scale_lookup_uint32_127 | USER_DEFINED
+00045120 | 0x200 | /uint[128] | data_ail_dig_pitch_bend_freq_scale_lookup_uint32_127 | USER_DEFINED
 0004651f | 0x1 | /byte[1] | data_align_4651f | USER_DEFINED
 00046aa4 | 0x25 | /string | data_crt_string_base36_digit_alphabet_46aa4 | USER_DEFINED
 00046b4d | 0x25 | /string | data_crt_string_base36_digit_alphabet_46b4d | USER_DEFINED
