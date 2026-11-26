@@ -13,6 +13,31 @@ enum gold_display {
     GOLD_DISPLAY_DIGITS = 8    /* digits of the gold display */
 };
 
+/* Options of the town menu shown between chapters, the values of
+ * data_fd2_ui_town_menu_cursor. The sign of an option is FDTXT page
+ * GAME_TEXT_TOWN_SIGN_BASE + option; the per-option tables of the town
+ * screens are indexed by it. Left/right cycle through TOWN_MENU_TAVERN ..
+ * TOWN_MENU_CYCLE_LAST; the mystery shop is reached only with the hidden
+ * hotkey of the chapter (chapter_intro_metadata_entry.hotkey_scancode). */
+enum town_menu_option {
+    TOWN_MENU_TAVERN       = 0, /* 酒店 */
+    TOWN_MENU_WEAPON_SHOP  = 1, /* 武器店 */
+    TOWN_MENU_EXIT         = 2, /* 出口: leave the town for the next chapter */
+    TOWN_MENU_ITEM_SHOP    = 3, /* 道具店 */
+    TOWN_MENU_CHURCH       = 4, /* 教會 */
+    TOWN_MENU_MYSTERY_SHOP = 5, /* ？？？: hidden shop */
+    TOWN_MENU_CYCLE_LAST   = TOWN_MENU_CHURCH /* last option the left/right keys cycle through */
+};
+
+/* Geometry of the scrolling menu lists; data_fd2_ui_menu_scroll_offset
+ * counts cells. Shop item lists and party roster grids have two cells per
+ * row and show six cells; the member portrait row shows three. */
+enum menu_list_geometry {
+    MENU_GRID_COLUMNS               = 2, /* cells per grid row: one scroll step */
+    MENU_GRID_VISIBLE_CELLS         = 6, /* cells a grid shows at once */
+    MENU_PORTRAIT_ROW_VISIBLE_CELLS = 3  /* cells the portrait row shows at once */
+};
+
 /* ---- globals ---- */
 extern uint32 data_fd2_battle_current_active_char_idx;                  /* 0x53AE9 */
 
@@ -30,10 +55,10 @@ extern uint8  data_fd2_ui_click_debounce_skip_count;                    /* 0x51A
 extern uint8  data_fd2_ui_terrain_hud_user_enabled;                     /* 0x51AAB */
 extern uint8  data_fd2_ui_game_speed_flag;                              /* 0x53AF9 */
 extern uint32 data_fd2_ui_menu_cursor_idx;                              /* 0x53C57 */
-extern uint32 data_fd2_ui_menu_scroll_offset;                           /* 0x5412F */
-extern uint32 data_fd2_ui_menu_visible_item_count;                      /* 0x5413F */
+extern int32  data_fd2_ui_menu_scroll_offset;                           /* 0x5412F  first visible cell of the list */
+extern int32  data_fd2_ui_menu_list_item_count;                         /* 0x5413F  number of entries of the list on screen */
 extern uint32 data_fd2_ui_menu_saved_cursor_idx;                        /* 0x5414B */
-extern uint32 data_fd2_ui_menu_saved_scroll_offset;                     /* 0x5414F */
+extern int32  data_fd2_ui_menu_saved_scroll_offset;                     /* 0x5414F */
 extern const int32  data_fd2_ui_field_command_menu_options_template[4]; /* 0x51E9F */
 extern const int32 data_fd2_ui_field_command_menu_state_template[4];    /* 0x53EF2 (zero game-write -> const) */
 extern const int32 data_fd2_ui_player_action_menu_state_template[4];    /* 0x53F12 (zero game-write -> const) */
@@ -55,7 +80,7 @@ extern const uint32 data_fd2_battle_view_window_height_tiles;                 /*
 extern const uint8 data_fd2_chapter_intro_menu_speaker_portrait_id_table[6];  /* 0x52659 */
 
 /* Shop "inventory full" FDTXT page table (int16, indexed by
- * data_fd2_chapter_intro_menu_cursor_state in the buy and give menus). The
+ * data_fd2_ui_town_menu_cursor in the buy and give menus). The
  * revive menu does not read it: its [job_id*2 + 0x52669] is the cost table
  * at 0x5266B with the -1 of (job_id - 1) folded into the base. */
 extern const int16 data_fd2_dialog_shop_inventory_full_dialog_text_id_table[6]; /* 0x5265F */
@@ -66,7 +91,7 @@ extern const int16 data_fd2_dialog_shop_inventory_full_dialog_text_id_table[6]; 
 extern const uint8 data_fd2_ui_per_basic_portrait_class_change_key_item_id_table[18]; /* 0x526A7 */
 
 /* chapter-intro pose position tables, indexed by
- * (data_fd2_chapter_intro_menu_cursor_state + metadata_category*6). The
+ * (data_fd2_ui_town_menu_cursor + metadata_category*6). The
  * "x_column" value feeds the first argument of fd2_blit_scaled_chapter_pose
  * (-0x96, *0x80, +0x5000) and is added directly to the destination in
  * fd2_render_chapter_intro_overlay; the "y_row" value feeds the second
@@ -75,15 +100,15 @@ extern const uint8 data_fd2_ui_per_basic_portrait_class_change_key_item_id_table
 extern const uint8 data_fd2_chapter_intro_portrait_pose_x_column_table[18];     /* 0x52635 */
 extern const uint8 data_fd2_chapter_intro_portrait_pose_y_row_table[18];  /* 0x52647 */
 
-extern uint32 data_fd2_chapter_intro_menu_cursor_state;                 /* 0x5412B  selects intro BG idx / portrait / roster layout / return flag */
-extern uint32 data_fd2_ui_menu_screen_sprite_atlas_buf_ptr;             /* 0x54147 */
+extern int32  data_fd2_ui_town_menu_cursor; /* enum town_menu_option */  /* 0x5412B  facility selected on the town menu */
+extern uint8 *data_fd2_ui_menu_screen_sprite_atlas_buf_ptr;             /* 0x54147  FDOTHER.DAT sprite set of the current town screen */
 extern uint8 *data_fd2_ui_menu_candidate_array_ptr;                     /* 0x54143 */
 /* per-job revive/promote price multiplier (signed int16), indexed by
  * job_id-1; promote/revive grid price = char.level * table[job_id-1]. */
 extern const int16 data_fd2_ui_per_job_revive_or_promote_cost_table[30]; /* 0x5266B  int16 per job */
 
 /* per-shop-tier dialog text-id tables (short[6], indexed by
- * data_fd2_chapter_intro_menu_cursor_state) */
+ * data_fd2_ui_town_menu_cursor) */
 extern const int16 data_fd2_dialog_shop_buy_for_dialog_text_id_table[6];        /* 0x526FA */
 extern const int16 data_fd2_dialog_shop_no_money_dialog_text_id_table[6];       /* 0x52706 */
 extern const int16 data_fd2_dialog_shop_no_equip_dialog_text_id_table[6];       /* 0x52712 */

@@ -92,7 +92,7 @@ void fd2_render_chapter_intro_dialog_panels(uint32 corner_offs_ptr, uint32 mode)
         data_fd2_chapter_intro_dialog_subframe_anim_counter = 0;
     }
 
-    atlas = data_fd2_ui_menu_screen_sprite_atlas_buf_ptr;
+    atlas = (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr;
 
     if (mode == 0) {
         cursor_idx = data_fd2_ui_menu_cursor_idx;
@@ -118,8 +118,8 @@ void fd2_render_chapter_intro_dialog_panels(uint32 corner_offs_ptr, uint32 mode)
         fd2_dialog_sprite_blit_normal(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 298, 120), atlas + sprite_off, SCREEN_PITCH);
 
         /* lower scroll indicator */
-        if ((int32)(data_fd2_ui_menu_scroll_offset + 6)
-                < (int32)data_fd2_ui_menu_visible_item_count) {
+        if ((int32)(data_fd2_ui_menu_scroll_offset + MENU_GRID_VISIBLE_CELLS)
+                < (int32)data_fd2_ui_menu_list_item_count) {
             sprite_off = *(int32 *)(atlas + 6
                 + ((int32)data_fd2_chapter_intro_dialog_anim_frame_idx / 2 + 0xD) * 4);
         } else {
@@ -137,8 +137,8 @@ void fd2_render_chapter_intro_dialog_panels(uint32 corner_offs_ptr, uint32 mode)
         fd2_dialog_sprite_blit_normal(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 298, 120), atlas + sprite_off, SCREEN_PITCH);
 
         /* lower scroll indicator (cap uses scroll+3) */
-        if ((int32)(data_fd2_ui_menu_scroll_offset + 3)
-                < (int32)data_fd2_ui_menu_visible_item_count) {
+        if ((int32)(data_fd2_ui_menu_scroll_offset + MENU_PORTRAIT_ROW_VISIBLE_CELLS)
+                < (int32)data_fd2_ui_menu_list_item_count) {
             sprite_off = *(int32 *)(atlas + 6
                 + ((int32)data_fd2_chapter_intro_dialog_anim_frame_idx / 2 + 0xD) * 4);
         } else {
@@ -147,8 +147,8 @@ void fd2_render_chapter_intro_dialog_panels(uint32 corner_offs_ptr, uint32 mode)
         fd2_dialog_sprite_blit_normal(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 298, 181), atlas + sprite_off, SCREEN_PITCH);
 
         /* 3-icon party roster row */
-        icon_count = data_fd2_ui_menu_visible_item_count;
-        if ((int32)data_fd2_ui_menu_visible_item_count > 3) {
+        icon_count = data_fd2_ui_menu_list_item_count;
+        if ((int32)data_fd2_ui_menu_list_item_count > (int)MENU_PORTRAIT_ROW_VISIBLE_CELLS) {
             icon_count = 3;
         }
         anim_phase = data_fd2_chapter_intro_dialog_subframe_anim_counter;
@@ -183,11 +183,11 @@ void fd2_render_chapter_intro_overlay(void)
             (void *)data_fd2_battle_scene_tile_gfx_ptr, WORK_AREA_SIZE);
 
     fd2_dialog_sprite_blit_normal((uint32)data_fd2_graphics_work_area_ptr + PIXEL_ADDR(WORK_AREA_SCREEN_OFFSET, WORK_AREA_PITCH, 248, 166),
-                                  data_fd2_chapter_intro_menu_overlay_buf_ptr,
+                                  (uint32)data_fd2_chapter_intro_menu_overlay_buf_ptr,
                                   WORK_AREA_PITCH);
 
     fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
-                             data_fd2_chapter_intro_menu_cursor_state + 0x1ef,
+                             data_fd2_ui_town_menu_cursor + GAME_TEXT_TOWN_SIGN_BASE,
                              (uint32)data_fd2_graphics_work_area_ptr + PIXEL_ADDR(WORK_AREA_SCREEN_OFFSET, WORK_AREA_PITCH, 256, 172),
                              WORK_AREA_PITCH, 0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 0);
 
@@ -197,7 +197,7 @@ void fd2_render_chapter_intro_overlay(void)
     }
 
     table_off = (uint32)chapter_meta_byte * 6
-              + data_fd2_chapter_intro_menu_cursor_state;
+              + data_fd2_ui_town_menu_cursor;
 
     fd2_tile_blit_24x24_passthrough(
         *(int32 *)((uint32)data_fd2_portrait_sprite_cache + frame_idx * 4) + (uint32)data_fd2_portrait_sprite_cache,
@@ -273,7 +273,7 @@ void fd2_render_shop_item_grid(uint32 item_count, uint8 *item_id_array,
     draw_count = item_count;
     if (((int32)item_count > 6)
         && (draw_count = 6,
-            (int32)item_count < (int32)data_fd2_ui_menu_scroll_offset + 6)) {
+            (int32)item_count < (int32)data_fd2_ui_menu_scroll_offset + (int)MENU_GRID_VISIBLE_CELLS)) {
         draw_count = 5;
     }
 
@@ -340,7 +340,7 @@ void fd2_render_shop_item_grid(uint32 item_count, uint8 *item_id_array,
 
         fd2_blit_sheet_sprite_at_offset(
             (row_off + 0x83) * 0x140 + surface_offset + col_x + 0x5f,
-            SCREEN_PITCH, data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, 0xf);
+            SCREEN_PITCH, (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, 0xf);
         price = (uint32)*(uint16 *)(item_entry + 0x13);
         if ((sell_mode_flag & 0xff) != 0) {
             price = (int32)(price * 3) >> 2;
@@ -408,7 +408,7 @@ void fd2_render_party_roster_grid(uint32 highlight_idx, uint32 surface_offset)
     if (((int32)data_fd2_shared_menu_party_member_count > 6)
         && (draw_count = 6,
             (int32)data_fd2_shared_menu_party_member_count
-                < (int32)data_fd2_ui_menu_scroll_offset + 6)) {
+                < (int32)data_fd2_ui_menu_scroll_offset + (int)MENU_GRID_VISIBLE_CELLS)) {
         draw_count = 5;
     }
 
@@ -548,7 +548,7 @@ void fd2_render_party_roster_with_item_stat_preview(uint32 candidate_count,
         row_base12 = surface_offset + (row_y + 0xc) * 0x140;
         row_base13 = surface_offset + (row_y + 0xd) * 0x140;
 
-        atlas = data_fd2_ui_menu_screen_sprite_atlas_buf_ptr;
+        atlas = (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr;
         fd2_display_dialog_scene(
             (uint32)data_fd2_all_game_text_ptr,
             rt_chars[char_idx].char_id + 1,
@@ -802,7 +802,7 @@ void fd2_render_promote_members_grid(uint32 candidate_count,
         price_y = surface_offset + (row_off + 0x7d) * 0x140;
         fd2_blit_sheet_sprite_at_offset(
             price_y + 0xdc, SCREEN_PITCH,
-            data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, 0xf);
+            (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, 0xf);
         fd2_render_decimal_number_to_buffer(
             price_y + 0xe4, SCREEN_PITCH,
             (int32)data_fd2_ui_per_job_revive_or_promote_cost_table[job_id - 1]

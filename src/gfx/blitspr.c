@@ -334,7 +334,7 @@ void fd2_blit_money_digit_sprite(uint32 dst_buf, uint32 dst_stride,
     uint32 src_row;
     uint32 row;
 
-    src_row = data_fd2_ui_menu_screen_sprite_atlas_buf_ptr
+    src_row = (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr
               + *(int32 *)(data_fd2_ui_menu_screen_sprite_atlas_buf_ptr + 0xE)
               + 4 + sprite_idx * 6;
     for (row = 0; (int32)row < 9; row = row + 1) {

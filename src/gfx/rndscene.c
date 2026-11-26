@@ -1345,7 +1345,7 @@ int fd2_render_summon_aura_sprite_ring(int caster_unit_id, int sprite_handle,
             if (data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[
                     i + 7] == 5) {
                 fd2_play_sfx_with_handle(
-                    data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 1, 1);
+                    (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 1, 1);
             }
         }
         return done_flag;

@@ -440,7 +440,7 @@ void fd2_load_state_from_selected_slot(void)
                     }
                     fclose(fp);
                     data_fd2_chapter_intro_active_metadata_entry_ptr =
-                        (uint32)fd2_get_chapter_intro_metadata_entry(
+                        (const chapter_intro_metadata_entry *)fd2_get_chapter_intro_metadata_entry(
                             data_fd2_chapter_current_chapter_id);
                     slot_result = 0xffffffff;
                     fd2_dialog_open_speaker_portrait(
@@ -508,7 +508,7 @@ int fd2_save_slot_selector_ui(uint32 sav_decrypted_buf, uint32 manual_mode)
             (void *)data_fd2_ui_slide_bg_snapshot_buf_ptr, SCREEN_SIZE);
     fd2_dialog_sprite_blit_normal(
         data_fd2_ui_slide_composed_target_buf_ptr + 0x8c05,
-        data_fd2_ui_menu_screen_sprite_atlas_buf_ptr +
+        (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr +
             *(uint32 *)(data_fd2_ui_menu_screen_sprite_atlas_buf_ptr + 0x46),
         SCREEN_PITCH);
     fd2_render_save_slot_grid(data_fd2_ui_menu_cursor_idx,

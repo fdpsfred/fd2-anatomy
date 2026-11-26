@@ -368,7 +368,7 @@ const uint8 data_fd2_animation_summon_variant_c_radial_5slot_byte_offsets[5] = {
  * scaling. Signed (entry 1 is -10). No writers.
  * Values = {30, -10, 70, 20, 100, 130, 40, 80, 110, 60}.
  */
-const int32 data_fd2_animation_summon_variant_d_x_offsets[10] = {
+const int32 data_fd2_animation_summon_variant_d_x_offsets[SUMMON_VARIANT_D_X_OFFSET_COUNT] = {
     30, -10, 70, 20, 100, 130, 40, 80, 110, 60
 };
 

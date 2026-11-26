@@ -109,13 +109,13 @@ int fd2_tick_summon_spell_minor_animation_state(
         if (data_fd2_battle_summon_minor_anim_state5_frame_counter
             == 6) {
             fd2_play_sfx_with_handle(
-                data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
+                (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
                 1, 1);
         } else if (
             data_fd2_battle_summon_minor_anim_state5_frame_counter
             == 0x24) {
             fd2_play_sfx_sample_from_bank(
-                data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
+                (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
                 2, 1);
         }
         data_fd2_battle_summon_minor_anim_state5_frame_counter++;
@@ -150,31 +150,31 @@ int fd2_tick_summon_spell_minor_animation_state(
 int32 data_fd2_battle_summon_anim_variant_d_4slot_frame_counter_array[4];
 
 /* ----------------------------------------------------------------
- * Per-slot color index array for the variant-D summon animation
+ * Per-slot x offset index array for the variant-D summon animation
  * @ 0x540A7
  *
  * Four 32-bit entries (int[4]), one per sprite slot, holding the
- * current per-color row-offset index (0..9). The INIT state
+ * current x offset index (0..9). The INIT state
  * (state_code 0) seeds each slot with color_idx[i] = i (i = 0..3)
  * before any read this run, so it is plain zero-bss runtime scratch.
  * All access is dword-wide and 4-byte strided: init store
  * MOV dword ptr [EBX*4 + 0x540A7],EBX at 0x27326; rotation store
  * MOV dword ptr [ECX + 0x540A7],EAX at 0x27415; read
  * MOV EDX,dword ptr [EAX + 0x540A7] at 0x2744C (used as an index into
- * the per-color row-offset table). Values written are always in 0..9
- * (the slot index at init, then color_rotation_counter % 10), so the
+ * the x offset table). Values written are always in 0..9
+ * (the slot index at init, then x_offset_rotation_counter % 10), so the
  * sign of the element is immaterial. Init seeds 4 slots; the tick
  * state advances only the first 3. Used only by
  * fd2_tick_summon_anim_variant_d_3slot.
  * ---------------------------------------------------------------- */
-int32 data_fd2_battle_summon_anim_variant_d_4slot_color_idx_array[4];
+int32 data_fd2_battle_summon_anim_variant_d_4slot_x_offset_idx_array[4];
 
 /* ----------------------------------------------------------------
- * Color rotation counter for the variant-D summon animation
+ * X offset rotation counter for the variant-D summon animation
  * @ 0x540B7
  *
  * Single unsigned byte holding a mod-10 counter that drives the
- * per-color row-offset cycling. The INIT state (state_code 0) writes
+ * x offset cycling. The INIT state (state_code 0) writes
  * it before any read this run (MOV byte ptr [0x540B7],BL at 0x27333,
  * where BL = 4, the loop counter left over from seeding the 4 slots),
  * so it is plain zero-bss runtime scratch; the on-disk image is 0x00.
@@ -182,10 +182,10 @@ int32 data_fd2_battle_summon_anim_variant_d_4slot_color_idx_array[4];
  * [0x540B7] at 0x273F8; read-back MOVZX EDX,byte ptr [0x540B7] at
  * 0x273FE feeding an IDIV by 10; wrapped store MOV byte ptr
  * [0x540B7],DL at 0x2740C. The stored value stays in 0..9 (counter
- * % 10) and is also copied into the active slot's color index. Used
+ * % 10) and is also copied into the active slot's x offset index. Used
  * only by fd2_tick_summon_anim_variant_d_3slot.
  * ---------------------------------------------------------------- */
-uint8 data_fd2_battle_summon_anim_variant_d_color_rotation_counter;
+uint8 data_fd2_battle_summon_anim_variant_d_x_offset_rotation_counter;
 
 /* ----------------------------------------------------------------
  * Terminate flag for the variant-D summon animation
@@ -254,10 +254,10 @@ int fd2_tick_summon_anim_variant_d_3slot(
         for (i = 0; i < 4; i++) {
             data_fd2_battle_summon_anim_variant_d_4slot_frame_counter_array[i]
                 = -3 * i;
-            data_fd2_battle_summon_anim_variant_d_4slot_color_idx_array[i]
+            data_fd2_battle_summon_anim_variant_d_4slot_x_offset_idx_array[i]
                 = i;
         }
-        data_fd2_battle_summon_anim_variant_d_color_rotation_counter
+        data_fd2_battle_summon_anim_variant_d_x_offset_rotation_counter
             = 4;
         data_fd2_battle_summon_anim_variant_d_terminate_flag = 0;
         data_fd2_battle_summon_anim_variant_d_odd_even_frame_toggle
@@ -279,7 +279,7 @@ int fd2_tick_summon_anim_variant_d_3slot(
             frame =
                 data_fd2_battle_summon_anim_variant_d_4slot_frame_counter_array[i];
             color =
-                data_fd2_battle_summon_anim_variant_d_4slot_color_idx_array[i];
+                data_fd2_battle_summon_anim_variant_d_4slot_x_offset_idx_array[i];
 
             if (frame >= 0 && frame < 5) {
                 fd2_blit_indexed_sprite(
@@ -293,11 +293,11 @@ int fd2_tick_summon_anim_variant_d_3slot(
                 if (frame == 1) {
                     if (i == 0)
                         fd2_play_sfx_with_handle(
-                            data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
+                            (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
                             1, 1);
                     else if (i == 1)
                         fd2_play_sfx_sample_from_bank(
-                            data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
+                            (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
                             1, 1);
                 }
                 data_fd2_battle_summon_anim_variant_d_4slot_frame_counter_array[i]++;
@@ -308,11 +308,11 @@ int fd2_tick_summon_anim_variant_d_3slot(
                         == 7 &&
                     data_fd2_battle_summon_anim_variant_d_terminate_flag
                         == 0) {
-                    data_fd2_battle_summon_anim_variant_d_color_rotation_counter =
-                        (data_fd2_battle_summon_anim_variant_d_color_rotation_counter
-                         + 1) % 10;
-                    data_fd2_battle_summon_anim_variant_d_4slot_color_idx_array[i] =
-                        (int32)data_fd2_battle_summon_anim_variant_d_color_rotation_counter;
+                    data_fd2_battle_summon_anim_variant_d_x_offset_rotation_counter =
+                        (data_fd2_battle_summon_anim_variant_d_x_offset_rotation_counter
+                         + 1) % (int)SUMMON_VARIANT_D_X_OFFSET_COUNT;
+                    data_fd2_battle_summon_anim_variant_d_4slot_x_offset_idx_array[i] =
+                        (int32)data_fd2_battle_summon_anim_variant_d_x_offset_rotation_counter;
                     data_fd2_battle_summon_anim_variant_d_4slot_frame_counter_array[i]
                         = 0;
                 }
@@ -387,11 +387,11 @@ int fd2_tick_summon_anim_variant_e_16slot(
             }
             if (frame == 0)
                 fd2_play_sfx_with_handle(
-                    data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
+                    (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
                     1, 1);
             if (frame == 4)
                 fd2_play_sfx_sample_from_bank(
-                    data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
+                    (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
                     2, 1);
             data_fd2_battle_summon_anim_variant_e_16slot_frame_counter_array[i]++;
             if (data_fd2_battle_summon_anim_variant_e_16slot_frame_counter_array[i]
@@ -405,18 +405,18 @@ int fd2_tick_summon_anim_variant_e_16slot(
 }
 
 /* ----------------------------------------------------------------
- * Color rotation counter for the variant-A 6-slot summon animation
+ * X offset rotation counter for the variant-A 6-slot summon animation
  * @ 0x5401A
  *
  * Single unsigned byte holding a mod-10 counter that drives the
- * per-slot color index. The INIT state (state_code 0) seeds it to 6
+ * per-slot x offset index. The INIT state (state_code 0) seeds it to 6
  * before any read this run, so it is plain zero-bss runtime scratch;
- * the on-disk image is 0x00. During a frame-8 color rotation it is
+ * the on-disk image is 0x00. During a frame-8 x offset rotation it is
  * incremented and reduced mod 10, then copied into the active slot's
- * color index. All access is byte-wide and unsigned (zero-extending
+ * x offset index. All access is byte-wide and unsigned (zero-extending
  * read). Used only by fd2_tick_summon_anim_variant_a_6slot.
  * ---------------------------------------------------------------- */
-uint8 data_fd2_battle_summon_anim_variant_a_color_rotation_counter;
+uint8 data_fd2_battle_summon_anim_variant_a_x_offset_rotation_counter;
 
 /* ----------------------------------------------------------------
  * Terminate flag for the variant-A 6-slot summon animation @ 0x5401B
@@ -466,14 +466,14 @@ int fd2_tick_summon_anim_variant_a_6slot(
         for (i = 0; i < 6; i++) {
             data_fd2_battle_summon_anim_variant_a_6slot_frame_counter_array[i]
                 = -2 * i;
-            data_fd2_battle_summon_anim_variant_a_6slot_color_idx_array[i]
+            data_fd2_battle_summon_anim_variant_a_6slot_x_offset_idx_array[i]
                 = i;
             rng_val = fd2_advance_rng_state();
             remainder = (int)(rng_val % 2);
-            data_fd2_battle_summon_anim_variant_a_6slot_jitter_byte_array[i]
+            data_fd2_battle_summon_anim_variant_a_6slot_sprite_base_array[i]
                 = (uint8)((remainder << 3) - remainder);
         }
-        data_fd2_battle_summon_anim_variant_a_color_rotation_counter
+        data_fd2_battle_summon_anim_variant_a_x_offset_rotation_counter
             = 6;
         data_fd2_battle_summon_anim_variant_a_terminate_flag = 0;
         return 2;
@@ -489,19 +489,19 @@ int fd2_tick_summon_anim_variant_a_6slot(
             frame =
                 data_fd2_battle_summon_anim_variant_a_6slot_frame_counter_array[i];
             color =
-                data_fd2_battle_summon_anim_variant_a_6slot_color_idx_array[i];
+                data_fd2_battle_summon_anim_variant_a_6slot_x_offset_idx_array[i];
 
             if (frame >= 0 && frame < 7) {
                 fd2_blit_indexed_sprite(
                     sprite_handle,
-                    (int)(uint32)data_fd2_battle_summon_anim_variant_a_6slot_jitter_byte_array[i]
+                    (int)(uint32)data_fd2_battle_summon_anim_variant_a_6slot_sprite_base_array[i]
                         + frame,
                     (int)origin_y + local_offsets[color],
                     (int)row_stride, RLE_PALETTE_OP_PASSTHROUGH);
             }
             if (frame == 0)
                 fd2_play_sfx_with_handle(
-                    data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
+                    (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
                     1, 1);
 
             data_fd2_battle_summon_anim_variant_a_6slot_frame_counter_array[i]++;
@@ -513,17 +513,17 @@ int fd2_tick_summon_anim_variant_a_6slot(
                     == 8 &&
                 data_fd2_battle_summon_anim_variant_a_terminate_flag
                     == 0) {
-                data_fd2_battle_summon_anim_variant_a_color_rotation_counter++;
-                data_fd2_battle_summon_anim_variant_a_color_rotation_counter =
-                    data_fd2_battle_summon_anim_variant_a_color_rotation_counter
-                    % 10;
-                data_fd2_battle_summon_anim_variant_a_6slot_color_idx_array[i]
-                    = (int32)data_fd2_battle_summon_anim_variant_a_color_rotation_counter;
+                data_fd2_battle_summon_anim_variant_a_x_offset_rotation_counter++;
+                data_fd2_battle_summon_anim_variant_a_x_offset_rotation_counter =
+                    data_fd2_battle_summon_anim_variant_a_x_offset_rotation_counter
+                    % (int)SUMMON_VARIANT_A_X_OFFSET_COUNT;
+                data_fd2_battle_summon_anim_variant_a_6slot_x_offset_idx_array[i]
+                    = (int32)data_fd2_battle_summon_anim_variant_a_x_offset_rotation_counter;
                 data_fd2_battle_summon_anim_variant_a_6slot_frame_counter_array[i]
                     = 0;
                 rng_val = fd2_advance_rng_state();
                 remainder = (int)(rng_val % 2);
-                data_fd2_battle_summon_anim_variant_a_6slot_jitter_byte_array[i]
+                data_fd2_battle_summon_anim_variant_a_6slot_sprite_base_array[i]
                     = (uint8)((remainder << 3) - remainder);
             }
         }
@@ -534,13 +534,13 @@ int fd2_tick_summon_anim_variant_a_6slot(
 }
 
 /* ----------------------------------------------------------------
- * Color-rotation counter for the variant-B 6-slot summon animation
+ * X offset rotation counter for the variant-B 6-slot summon animation
  * @ 0x54052
  *
- * Single byte mod-10 counter that drives the per-slot color index
+ * Single byte mod-10 counter that drives the per-slot x offset index
  * during TICK frames, used by fd2_tick_summon_anim_variant_b_6slot.
  * On INIT (state_code 0) it is seeded to 6 (MOV [0x54052],AL at
- * 0x26CAC, AL holds the loop counter value 6). During a frame-7 color
+ * 0x26CAC, AL holds the loop counter value 6). During a frame-7 x offset
  * rotation it is incremented and reduced mod 10 (INC byte ptr
  * [0x54052] at 0x26D53; MOVZX EDX,byte ptr [0x54052] at 0x26D59 then
  * IDIV by 10; MOV byte ptr [0x54052],DL at 0x26D6C). All access is
@@ -548,7 +548,7 @@ int fd2_tick_summon_anim_variant_a_6slot(
  * Seeded at INIT before any read each animation run, so it is plain
  * zero-bss runtime state.
  * ---------------------------------------------------------------- */
-uint8 data_fd2_battle_summon_anim_variant_b_color_rotation_counter;
+uint8 data_fd2_battle_summon_anim_variant_b_x_offset_rotation_counter;
 
 /* ----------------------------------------------------------------
  * Terminate flag for the variant-B 6-slot summon animation
@@ -602,13 +602,13 @@ int fd2_tick_summon_anim_variant_b_6slot(
         for (i = 0; i < 6; i++) {
             data_fd2_battle_summon_anim_variant_b_6slot_frame_counter_array[i]
                 = -2 * i;
-            data_fd2_battle_summon_anim_variant_b_6slot_color_idx_array[i]
+            data_fd2_battle_summon_anim_variant_b_6slot_x_offset_idx_array[i]
                 = i;
             rng_val = fd2_advance_rng_state();
-            data_fd2_battle_summon_anim_variant_b_6slot_jitter_byte_array[i]
+            data_fd2_battle_summon_anim_variant_b_6slot_sprite_base_array[i]
                 = (uint8)((rng_val % 2) * 6);
         }
-        data_fd2_battle_summon_anim_variant_b_color_rotation_counter
+        data_fd2_battle_summon_anim_variant_b_x_offset_rotation_counter
             = 6;
         data_fd2_battle_summon_anim_variant_b_terminate_flag = 0;
         return 1;
@@ -624,12 +624,12 @@ int fd2_tick_summon_anim_variant_b_6slot(
             frame =
                 data_fd2_battle_summon_anim_variant_b_6slot_frame_counter_array[i];
             color =
-                data_fd2_battle_summon_anim_variant_b_6slot_color_idx_array[i];
+                data_fd2_battle_summon_anim_variant_b_6slot_x_offset_idx_array[i];
 
             if (frame >= 0 && frame < 6) {
                 fd2_blit_indexed_sprite(
                     sprite_handle,
-                    (int)(uint32)data_fd2_battle_summon_anim_variant_b_6slot_jitter_byte_array[i]
+                    (int)(uint32)data_fd2_battle_summon_anim_variant_b_6slot_sprite_base_array[i]
                         + frame,
                     (int)origin_y + local_offsets[color],
                     (int)row_stride, RLE_PALETTE_OP_PASSTHROUGH);
@@ -637,11 +637,11 @@ int fd2_tick_summon_anim_variant_b_6slot(
             if (frame == 0) {
                 if (i == 0)
                     fd2_play_sfx_with_handle(
-                        data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
+                        (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
                         1, 1);
                 else if (i == 3)
                     fd2_play_sfx_sample_from_bank(
-                        data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
+                        (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
                         1, 1);
             }
 
@@ -654,16 +654,16 @@ int fd2_tick_summon_anim_variant_b_6slot(
                     == 7 &&
                 data_fd2_battle_summon_anim_variant_b_terminate_flag
                     == 0) {
-                data_fd2_battle_summon_anim_variant_b_color_rotation_counter++;
-                data_fd2_battle_summon_anim_variant_b_color_rotation_counter =
-                    data_fd2_battle_summon_anim_variant_b_color_rotation_counter
-                    % 10;
-                data_fd2_battle_summon_anim_variant_b_6slot_color_idx_array[i]
-                    = (int32)data_fd2_battle_summon_anim_variant_b_color_rotation_counter;
+                data_fd2_battle_summon_anim_variant_b_x_offset_rotation_counter++;
+                data_fd2_battle_summon_anim_variant_b_x_offset_rotation_counter =
+                    data_fd2_battle_summon_anim_variant_b_x_offset_rotation_counter
+                    % (int)SUMMON_VARIANT_B_X_OFFSET_COUNT;
+                data_fd2_battle_summon_anim_variant_b_6slot_x_offset_idx_array[i]
+                    = (int32)data_fd2_battle_summon_anim_variant_b_x_offset_rotation_counter;
                 data_fd2_battle_summon_anim_variant_b_6slot_frame_counter_array[i]
                     = 0;
                 rng_val = fd2_advance_rng_state();
-                data_fd2_battle_summon_anim_variant_b_6slot_jitter_byte_array[i]
+                data_fd2_battle_summon_anim_variant_b_6slot_sprite_base_array[i]
                     = (uint8)((rng_val % 2) * 6);
             }
         }
@@ -677,7 +677,7 @@ int fd2_tick_summon_anim_variant_b_6slot(
  * Animation phase byte for the generic single-target summon animation
  * @ 0x53F7E
  *
- * Single byte holding the current sprite frame index / phase of the
+ * Single byte holding the current sprite frame index of the
  * generic summon animation. The INIT state (state_code 0) clears it
  * before any read this run, so it is plain zero-bss runtime scratch;
  * the on-disk image is 0x00. Seeded/advanced across states (set to
@@ -687,7 +687,7 @@ int fd2_tick_summon_anim_variant_b_6slot(
  * byte-wide and unsigned. Used only by
  * fd2_tick_summon_spell_animation_state.
  * ---------------------------------------------------------------- */
-uint8 data_fd2_battle_summon_spell_anim_phase_byte;
+uint8 data_fd2_battle_summon_spell_anim_frame_idx;
 
 /* ----------------------------------------------------------------
  * Auxiliary state byte (write-only) for the generic single-target
@@ -752,49 +752,49 @@ int fd2_tick_summon_spell_animation_state(
     done_flag = 0;
 
     if (state_code == 0) {
-        data_fd2_battle_summon_spell_anim_phase_byte = 0;
+        data_fd2_battle_summon_spell_anim_frame_idx = 0;
         data_fd2_battle_summon_spell_anim_aux_state_byte_unread = 0;
         data_fd2_battle_summon_spell_sprite_anim_tick_counter = 0;
         return 0x1D;
     }
     if (state_code == 3) {
-        data_fd2_battle_summon_spell_anim_phase_byte = 0x10;
+        data_fd2_battle_summon_spell_anim_frame_idx = 0x10;
         return 0xC;
     }
     if (state_code == 6) {
         fd2_play_sfx_with_handle(
-            data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 3, 1);
-        data_fd2_battle_summon_spell_anim_phase_byte = 0xA;
+            (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 3, 1);
+        data_fd2_battle_summon_spell_anim_frame_idx = 0xA;
         return 0xA;
     }
 
     if ((state_code == 1 || state_code == 7) && !is_enemy) {
-        if (data_fd2_battle_summon_spell_anim_phase_byte == 0xA
+        if (data_fd2_battle_summon_spell_anim_frame_idx == 0xA
             && state_code == 1)
-            data_fd2_battle_summon_spell_anim_phase_byte = 0xF;
+            data_fd2_battle_summon_spell_anim_frame_idx = 0xF;
         fd2_tick_sprite_animation_step(
-            &data_fd2_battle_summon_spell_anim_phase_byte,
+            &data_fd2_battle_summon_spell_anim_frame_idx,
             &data_fd2_battle_summon_spell_sprite_anim_tick_counter,
             origin_y, row_stride, sprite_handle);
         return 0;
     }
 
     if (state_code == 2 || state_code == 8) {
-        if (data_fd2_battle_summon_spell_anim_phase_byte == 7)
+        if (data_fd2_battle_summon_spell_anim_frame_idx == 7)
             fd2_play_sfx_with_handle(
-                data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
+                (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
                 1, 1);
         if (is_enemy) {
-            if (data_fd2_battle_summon_spell_anim_phase_byte
+            if (data_fd2_battle_summon_spell_anim_frame_idx
                     == 0xA && state_code == 2)
-                data_fd2_battle_summon_spell_anim_phase_byte
+                data_fd2_battle_summon_spell_anim_frame_idx
                     = 0xF;
             fd2_tick_sprite_animation_step(
-                &data_fd2_battle_summon_spell_anim_phase_byte,
+                &data_fd2_battle_summon_spell_anim_frame_idx,
                 &data_fd2_battle_summon_spell_sprite_anim_tick_counter,
                 origin_y, row_stride, sprite_handle);
         }
-        if (data_fd2_battle_summon_spell_anim_phase_byte == 0x10)
+        if (data_fd2_battle_summon_spell_anim_frame_idx == 0x10)
             fd2_blit_indexed_sprite(
                 sprite_handle, 0x10, (int)origin_y,
                 (int)row_stride, RLE_PALETTE_OP_PASSTHROUGH);
@@ -817,18 +817,18 @@ int fd2_tick_summon_spell_animation_state(
                 (int)row_stride, RLE_PALETTE_OP_PASSTHROUGH);
         fd2_blit_indexed_sprite(
             sprite_handle,
-            (int)(uint32)data_fd2_battle_summon_spell_anim_phase_byte,
+            (int)(uint32)data_fd2_battle_summon_spell_anim_frame_idx,
             (int)origin_y + 1 - (int)row_stride,
             (int)row_stride, RLE_PALETTE_OP_PASSTHROUGH);
-        data_fd2_battle_summon_spell_anim_phase_byte++;
-        if (data_fd2_battle_summon_spell_anim_phase_byte == 0x11) {
+        data_fd2_battle_summon_spell_anim_frame_idx++;
+        if (data_fd2_battle_summon_spell_anim_frame_idx == 0x11) {
             fd2_play_sfx_with_handle(
-                data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
+                (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
                 2, 1);
             done_flag = 1;
-        } else if (data_fd2_battle_summon_spell_anim_phase_byte
+        } else if (data_fd2_battle_summon_spell_anim_frame_idx
                    == 0x12) {
-            data_fd2_battle_summon_spell_anim_phase_byte = 0x10;
+            data_fd2_battle_summon_spell_anim_frame_idx = 0x10;
         }
         return done_flag;
     }
@@ -1014,7 +1014,7 @@ int fd2_tick_summon_spell_main_animation_state(
                         == 0 &&
                     spr_offsets[color] != 0) {
                     fd2_play_sfx_with_handle(
-                        data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
+                        (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
                         2, 1);
                 }
                 data_fd2_battle_summon_main_anim_12slot_frame_counter_array[i]++;
@@ -1023,7 +1023,7 @@ int fd2_tick_summon_spell_main_animation_state(
                     == 3) {
                     if (spr_offsets[color] == 0)
                         fd2_play_sfx_sample_from_bank(
-                            data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
+                            (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
                             1, 1);
                     done_flag = 1;
                 }
@@ -1035,7 +1035,7 @@ int fd2_tick_summon_spell_main_animation_state(
                     data_fd2_battle_summon_main_anim_color_rotation_counter++;
                     data_fd2_battle_summon_main_anim_color_rotation_counter =
                         data_fd2_battle_summon_main_anim_color_rotation_counter
-                        % 12;
+                        % (int)SUMMON_MAIN_ANIM_COLOR_COUNT;
                     data_fd2_battle_summon_main_anim_12slot_color_idx_array[i]
                         = (int32)data_fd2_battle_summon_main_anim_color_rotation_counter;
                     data_fd2_battle_summon_main_anim_12slot_frame_counter_array[i]
@@ -1062,14 +1062,15 @@ int fd2_tick_summon_spell_main_animation_state(
  *
  * The 15-element size comes from two summon-spell handlers sharing this
  * one array over disjoint slot windows:
- *   - fd2_tick_summon_spell_setup_pre_animation_8slot uses slots 0..7:
- *     state_code 3 seeds frame_counter[i] = -2*i (i in 0..7); the
- *     state-5 advance walks slots 0..6.
+ *   - fd2_tick_summon_spell_setup_pre_animation_8slot uses slots 0..6:
+ *     its states 4 and 5 walk slots 0..6. Its state_code 3 seeds
+ *     frame_counter[i] = -2*i for i in 0..7, so the seed also writes
+ *     slot 7, which belongs to the renderer.
  *   - fd2_render_summon_aura_sprite_ring (src/gfx/rndscene.c) uses slots
  *     7..14 via index [i+7] (i in 0..7): state_code 3 seeds
  *     frame_counter[i+7] = -2*i; state 5 advances and chimes those 8.
- * Slot 7 (0x53F5E) is the renderer's own init base, so the two windows
- * touch but do not race (each handler owns its own window per run).
+ * Only one of the two handlers runs in a cast, so the extra seed of
+ * slot 7 is overwritten before the renderer reads it.
  * ---------------------------------------------------------------- */
 int32 data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[15];
 
@@ -1117,7 +1118,7 @@ int fd2_tick_summon_spell_setup_pre_animation_8slot(
             if (data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[i]
                 == 3)
                 fd2_play_sfx_with_handle(
-                    data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
+                    (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
                     1, 1);
             if (data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[i]
                     >= 0 &&
@@ -1260,7 +1261,7 @@ int fd2_tick_summon_anim_variant_c_5slot_radial(
 
     if (state_code == 0) {
         fd2_play_sfx_with_handle(
-            data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 2, 1);
+            (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 2, 1);
         data_fd2_battle_summon_anim_variant_c_angle_accumulator = 0;
         data_fd2_battle_summon_anim_variant_c_swap_done_latch = 0;
         return 7;
@@ -1290,7 +1291,7 @@ int fd2_tick_summon_anim_variant_c_5slot_radial(
 
     if (state_code == 6) {
         fd2_play_sfx_with_handle(
-            data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 3, 1);
+            (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 3, 1);
         data_fd2_battle_summon_anim_variant_c_angle_accumulator = 0x2a;
         return 7;
     }
@@ -1391,11 +1392,11 @@ int fd2_tick_summon_anim_variant_c_5slot_radial(
                     == 0) {
                     if (i == 0 || i == 2)
                         fd2_play_sfx_with_handle(
-                            data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
+                            (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
                             1, 1);
                     else if (i != 5)
                         fd2_play_sfx_sample_from_bank(
-                            data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
+                            (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
                             1, 1);
                 }
 

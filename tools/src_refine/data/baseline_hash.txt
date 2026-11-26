@@ -1,5 +1,23 @@
-b14c67987b49cb252093347e05da3d66263297e6d8dd5ecbf83579c0292214c4
+c998ecef683185c90adf026fcaffc775626779c4aba0e7968567e951e2d5378f
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
+# ADVANCED 2026-11-26: data unit object2_00053f42. Renames: the town menu cursor
+#   data_fd2_chapter_intro_menu_cursor_state -> data_fd2_ui_town_menu_cursor (int32, enum
+#   town_menu_option), data_fd2_ui_menu_visible_item_count -> _list_item_count,
+#   data_fd2_battle_summon_spell_anim_phase_byte -> _frame_idx, and the variant a/b/d spell
+#   animation color_idx / jitter_byte / color_rotation names -> x_offset_idx / sprite_base /
+#   x_offset_rotation. Nine pointer globals change type uint32 -> uint8 * (or uint8 *[3],
+#   const chapter_intro_metadata_entry *); reads cast to (uint32), assignments to (uint8 *),
+#   the atlas offset-table derefs use pointer arithmetic so the code is unchanged. New enums
+#   town_menu_option, menu_list_geometry (ui_menu.h), cinematic_bg_layer,
+#   summon_anim_table_size, footstep_sfx_period (anim.h), GAME_TEXT_TOWN_SIGN_BASE (dialog.h).
+#   The renames moved 3 COMDEF/BSS byte scalars within anim/anisummn.c:
+#   data_fd2_battle_summon_spell_anim_frame_idx, data_fd2_battle_summon_main_anim_odd_even_
+#   frame_toggle and data_fd2_battle_summon_minor_anim_alternating_blit_toggle. Each is read
+#   and written only byte-wide at its own address (frame_idx also passed by address to
+#   fd2_tick_sprite_animation_step, which touches *p_frame_idx only), so every access stays
+#   within each global's own extent; tools/oob_index_audit finds 0 unknown-size subscripts.
+#   eqcheck PASS[RELOC]; FD2.EXE stays 336669 bytes; build_test 29/29.
+# Prior baseline: b14c67987b49cb252093347e05da3d66263297e6d8dd5ecbf83579c0292214c4
 # ADVANCED 2026-11-26: data unit object2_00053a4d. Three pointer globals change type:
 #   data_fd2_battle_tile_map_ptr -> battle_tile_map *, data_fd2_tile_event_data_table_ptr ->
 #   chapter_battle_setup *, data_fd2_chapter_char_spawn_pos_table -> char_spawn_pos_table *;

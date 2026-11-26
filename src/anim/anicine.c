@@ -41,7 +41,7 @@ uint32 data_fd2_battle_scripted_cinematic_mode_or_terrain_idx;
  *   transitions). Accessed as a full 32-bit pointer at every site;
  *   zero-initialized at rest (.bss), populated only at runtime.
  * ---------------------------------------------------------------- */
-uint32 data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr;
+uint8 *data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr;
 
 /* ----------------------------------------------------------------
  * data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr @ 0x54107
@@ -56,7 +56,7 @@ uint32 data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr;
  *   bg zoom transitions). Accessed as a full 32-bit pointer at every site;
  *   zero-initialized at rest (.bss), populated only at runtime.
  * ---------------------------------------------------------------- */
-uint32 data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr;
+uint8 *data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr;
 
 /* ----------------------------------------------------------------
  * data_fd2_battle_special_cinematic_bg_layers[3] @ 0x5410B/0F/13
@@ -76,7 +76,7 @@ uint32 data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr;
  *   backdrop, and frees it on cleanup. Zero-initialized at rest (.bss),
  *   populated only at runtime.
  * ---------------------------------------------------------------- */
-uint32 data_fd2_battle_special_cinematic_bg_layers[3];
+uint8 *data_fd2_battle_special_cinematic_bg_layers[CINEMATIC_BG_LAYER_COUNT];
 
 /* ----------------------------------------------------------------
  * data_fd2_audio_figani_sfx_bank_buf_ptr @ 0x54117
@@ -94,7 +94,7 @@ uint32 data_fd2_battle_special_cinematic_bg_layers[3];
  *   site, never indexed locally; zero-initialized at rest (.bss),
  *   populated only at runtime.
  * ---------------------------------------------------------------- */
-uint32 data_fd2_audio_figani_sfx_bank_buf_ptr;
+uint8 *data_fd2_audio_figani_sfx_bank_buf_ptr;
 
 /* ----------------------------------------------------------------
  * data_fd2_audio_figani_sfx_bank_defender_buf_ptr @ 0x5411B
@@ -112,7 +112,7 @@ uint32 data_fd2_audio_figani_sfx_bank_buf_ptr;
  *   every site, never indexed; zero-initialized at rest (.bss), populated
  *   only at runtime.
  * ---------------------------------------------------------------- */
-uint32 data_fd2_audio_figani_sfx_bank_defender_buf_ptr;
+uint8 *data_fd2_audio_figani_sfx_bank_defender_buf_ptr;
 
 /* ----------------------------------------------------------------
  * fd2_display_cinematic_image_with_fade @ 0x1F73F  (1 caller)
@@ -244,14 +244,14 @@ void fd2_play_figani_char_intro_animation(uint32 char_idx)
                  (uint32)portrait_id * FIGANI_SHEETS_PER_FORM + FIGANI_SHEET_ATTACK);
     fd2_play_palette_fade_to_black();
     data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr =
-        fd2_load_dat_resource(
+        (uint8 *)(fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_bg_dat,
-            data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr,
-            tile_attr[6]);
+            (uint32)data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr,
+            tile_attr[6]));
     fd2_flash_char_hit_sprite((uint32)dst, char_idx);
-    fd2_rle_blit_sprite(data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr,
+    fd2_rle_blit_sprite((uint32)data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr,
                         0, 0x32, (uint32)dst, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-    data_fd2_audio_figani_sfx_bank_buf_ptr = fd2_load_figani_sfx_bank(figani_buf);
+    data_fd2_audio_figani_sfx_bank_buf_ptr = (uint8 *)(fd2_load_figani_sfx_bank(figani_buf));
     fd2_play_char_intro_zoom_anim(char_idx, 1, ptr_01, ptr_01, (uint32)ptr,
                                   (uint32)dst, ptr_00);
     for (frame_iter = 0;
@@ -260,7 +260,7 @@ void fd2_play_figani_char_intro_animation(uint32 char_idx)
         frame_entry =
             *(uint32 *)(figani_buf + 8 + frame_iter * 4) + figani_buf;
         if (*(uint8 *)(frame_entry + 5) != 0) {
-            fd2_play_sfx_with_handle(data_fd2_audio_figani_sfx_bank_buf_ptr,
+            fd2_play_sfx_with_handle((uint32)data_fd2_audio_figani_sfx_bank_buf_ptr,
                                      *(uint8 *)(frame_entry + 5), 1);
         }
         fd2_blit_rectangle((uint32)ptr, SCREEN_PITCH, (uint32)dst, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
@@ -272,7 +272,7 @@ void fd2_play_figani_char_intro_animation(uint32 char_idx)
     free(ptr);
     free((void *)ptr_01);
     free((void *)figani_buf);
-    free((void *)data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr);
+    free((void *)(uint32)data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr);
     free((void *)ptr_00);
     data_fd2_graphics_work_area_ptr = (uint8 *)malloc(WORK_AREA_SIZE);
     data_fd2_battle_scene_tile_gfx_ptr =
@@ -284,9 +284,9 @@ void fd2_play_figani_char_intro_animation(uint32 char_idx)
     fd2_play_palette_fade_to_black();
     memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
     fd2_composite_battle_frame(1);
-    fd2_play_sfx_with_handle(data_fd2_audio_figani_sfx_bank_buf_ptr, SFX_STOP, 1);
-    if (data_fd2_audio_figani_sfx_bank_buf_ptr != 0) {
-        free((void *)data_fd2_audio_figani_sfx_bank_buf_ptr);
+    fd2_play_sfx_with_handle((uint32)data_fd2_audio_figani_sfx_bank_buf_ptr, SFX_STOP, 1);
+    if ((uint32)data_fd2_audio_figani_sfx_bank_buf_ptr != 0) {
+        free((void *)(uint32)data_fd2_audio_figani_sfx_bank_buf_ptr);
     }
     fd2_play_palette_fade_in();
 }
@@ -457,10 +457,10 @@ void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
     split_screen_flag = *(uint8 *)(att_anim_figani + 1);
     fd2_play_palette_fade_to_black();
     data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr =
-        fd2_load_dat_resource(
+        (uint8 *)(fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_bg_dat,
-            data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr,
-            spotlight_terrain);
+            (uint32)data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr,
+            spotlight_terrain));
     if (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx == 0) {
         fd2_flash_char_hit_sprite((uint32)dst, attacker_idx);
     }
@@ -473,7 +473,7 @@ void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
 
     if (split_screen_flag == 0) {
         fd2_rle_blit_sprite(
-            data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr,
+            (uint32)data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr,
             0, 0x32, (uint32)dst, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
         if (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx == 0) {
             fd2_flash_char_hit_sprite((uint32)dst, defender_idx);
@@ -486,37 +486,37 @@ void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
         data_fd2_battle_special_cinematic_bg_layers[1] = 0;
         data_fd2_battle_special_cinematic_bg_layers[2] = 0;
         data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr =
-            fd2_load_dat_resource(
+            (uint8 *)(fd2_load_dat_resource(
                 (uint32)data_fd2_string_resource_filename_bg_dat, 0,
-                defender_terrain);
+                defender_terrain));
         data_fd2_battle_special_cinematic_bg_layers[0] =
-            fd2_load_dat_resource(
+            (uint8 *)(fd2_load_dat_resource(
                 (uint32)data_fd2_string_resource_filename_bg_dat,
-                data_fd2_battle_special_cinematic_bg_layers[0], 0);
+                (uint32)data_fd2_battle_special_cinematic_bg_layers[0], 0));
         data_fd2_battle_special_cinematic_bg_layers[1] =
-            fd2_load_dat_resource(
+            (uint8 *)(fd2_load_dat_resource(
                 (uint32)data_fd2_string_resource_filename_bg_dat,
-                data_fd2_battle_special_cinematic_bg_layers[1], 1);
+                (uint32)data_fd2_battle_special_cinematic_bg_layers[1], 1));
         data_fd2_battle_special_cinematic_bg_layers[2] =
-            fd2_load_dat_resource(
+            (uint8 *)(fd2_load_dat_resource(
                 (uint32)data_fd2_string_resource_filename_bg_dat,
-                data_fd2_battle_special_cinematic_bg_layers[2], 2);
-        swap_tmp = data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr;
+                (uint32)data_fd2_battle_special_cinematic_bg_layers[2], 2));
+        swap_tmp = (uint32)data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr;
         if (p_attacker->team == 0) {
             data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr =
-                data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr;
-            data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr = swap_tmp;
+                (uint8 *)data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr;
+            data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr = (uint8 *)(swap_tmp);
         }
         fd2_rle_blit_sprite(
-            data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr,
+            (uint32)data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr,
             0, 0x32, (uint32)dst, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
     }
 
     if (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx == 0) {
         data_fd2_audio_figani_sfx_bank_buf_ptr =
-            fd2_load_figani_sfx_bank(att_anim_figani);
+            (uint8 *)(fd2_load_figani_sfx_bank(att_anim_figani));
         data_fd2_audio_figani_sfx_bank_defender_buf_ptr =
-            fd2_load_figani_sfx_bank(def_anim_figani);
+            (uint8 *)(fd2_load_figani_sfx_bank(def_anim_figani));
     }
     fd2_play_char_intro_zoom_anim(attacker_idx, split_screen_flag, att_silhouette,
                                   def_silhouette, (uint32)workbuf, (uint32)dst,
@@ -524,13 +524,13 @@ void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
     if (fd2_execute_combat_hit_cinematic(
             attacker_idx, defender_idx, att_anim_figani, def_silhouette,
             (uint32)workbuf, (uint32)dst, banner_rle,
-            data_fd2_audio_figani_sfx_bank_buf_ptr) != 0) {
+            (uint32)data_fd2_audio_figani_sfx_bank_buf_ptr) != 0) {
         if ((fd2_check_can_counter_attack(attacker_idx, defender_idx) == 1) &&
             (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx == 0)) {
             fd2_execute_combat_hit_cinematic(
                 defender_idx, attacker_idx, def_anim_figani, att_silhouette,
                 (uint32)workbuf, (uint32)dst, banner_rle,
-                data_fd2_audio_figani_sfx_bank_defender_buf_ptr);
+                (uint32)data_fd2_audio_figani_sfx_bank_defender_buf_ptr);
         }
     }
     if (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx != 0) {
@@ -538,7 +538,7 @@ void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
         fd2_execute_combat_hit_cinematic(
             defender_idx, attacker_idx, def_anim_figani, att_silhouette,
             (uint32)workbuf, (uint32)dst, banner_rle,
-            data_fd2_audio_figani_sfx_bank_defender_buf_ptr);
+            (uint32)data_fd2_audio_figani_sfx_bank_defender_buf_ptr);
     }
 
     if ((split_screen_flag == 0) &&
@@ -556,13 +556,13 @@ void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
     free((void *)def_silhouette);
     free((void *)att_silhouette);
     free((void *)att_anim_figani);
-    free((void *)data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr);
+    free((void *)(uint32)data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr);
     free((void *)banner_rle);
     if (split_screen_flag != 0) {
-        free((void *)data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr);
-        free((void *)data_fd2_battle_special_cinematic_bg_layers[0]);
-        free((void *)data_fd2_battle_special_cinematic_bg_layers[1]);
-        def_anim_figani = data_fd2_battle_special_cinematic_bg_layers[2];
+        free((void *)(uint32)data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr);
+        free((void *)(uint32)data_fd2_battle_special_cinematic_bg_layers[0]);
+        free((void *)(uint32)data_fd2_battle_special_cinematic_bg_layers[1]);
+        def_anim_figani = (uint32)data_fd2_battle_special_cinematic_bg_layers[2];
     }
     free((void *)def_anim_figani);
 
@@ -578,12 +578,12 @@ void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
         fd2_play_palette_fade_to_black();
         memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
         fd2_composite_battle_frame(1);
-        fd2_play_sfx_with_handle(data_fd2_audio_figani_sfx_bank_buf_ptr, SFX_STOP, 1);
-        if (data_fd2_audio_figani_sfx_bank_buf_ptr != 0) {
-            free((void *)data_fd2_audio_figani_sfx_bank_buf_ptr);
+        fd2_play_sfx_with_handle((uint32)data_fd2_audio_figani_sfx_bank_buf_ptr, SFX_STOP, 1);
+        if ((uint32)data_fd2_audio_figani_sfx_bank_buf_ptr != 0) {
+            free((void *)(uint32)data_fd2_audio_figani_sfx_bank_buf_ptr);
         }
-        if (data_fd2_audio_figani_sfx_bank_defender_buf_ptr != 0) {
-            free((void *)data_fd2_audio_figani_sfx_bank_defender_buf_ptr);
+        if ((uint32)data_fd2_audio_figani_sfx_bank_defender_buf_ptr != 0) {
+            free((void *)(uint32)data_fd2_audio_figani_sfx_bank_defender_buf_ptr);
         }
         fd2_play_palette_fade_in();
     }
@@ -863,7 +863,7 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
                 fd2_animate_bg_zoom_transition_out(
                     defender_idx, defender_figani, name_banner_sprite,
                     framebuffer, workspace,
-                    data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr);
+                    (uint32)data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr);
             } else {
                 for (; (int32)frame_iter
                        < (int32)(uint32) * (uint8 *)(attacker_figani + 2);
@@ -885,7 +885,7 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
                 }
                 fd2_animate_bg_zoom_transition_in(
                     defender_idx, defender_figani, framebuffer, workspace,
-                    data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr);
+                    (uint32)data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr);
             }
         }
 
@@ -1031,7 +1031,7 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
                                         (int)(workspace + SCREEN_WIDTH), COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
                 fd2_animate_bg_zoom_transition_in(
                     attacker_idx, attacker_figani, framebuffer, workspace,
-                    data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr);
+                    (uint32)data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr);
             } else {
                 fd2_blit_rectangle(workspace, COMPOSITE_AREA_PITCH, framebuffer, SCREEN_PITCH, SCREEN_WIDTH,
                                    SCREEN_HEIGHT);
@@ -1040,7 +1040,7 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
                 fd2_animate_bg_zoom_transition_out(
                     attacker_idx, attacker_figani, name_banner_sprite,
                     framebuffer, workspace,
-                    data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr);
+                    (uint32)data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr);
             }
         }
     } while (1);
@@ -1128,7 +1128,7 @@ void fd2_play_figani_animation_loop(uint32 caster_idx, uint32 spell_id,
         if (((spell_id == 0x18) ||
              (((int32)spell_id > 0x1B) && ((int32)spell_id < 0x1F))) &&
             (*(int8 *)(pose_entry + 5) != 0)) {
-            fd2_play_sfx_with_handle(data_fd2_audio_figani_sfx_bank_buf_ptr,
+            fd2_play_sfx_with_handle((uint32)data_fd2_audio_figani_sfx_bank_buf_ptr,
                                      *(uint8 *)(pose_entry + 5), 1);
         }
 
@@ -1147,7 +1147,7 @@ void fd2_play_figani_animation_loop(uint32 caster_idx, uint32 spell_id,
                                                 0x9D, (int32)dst_buf, SCREEN_PITCH,
                                                 (int32)remap_table);
                 fd2_play_sfx_with_handle(
-                    data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 0, 1);
+                    (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 0, 1);
             }
         }
 

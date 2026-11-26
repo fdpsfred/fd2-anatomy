@@ -169,6 +169,8 @@ struct /fd2/anim/anim_sheet | size=0xc | align=0x1 | packing=disabled
     +0x004 | 0x1    | /uchar | sfx_bank_id
     +0x005 | 0x3    | /uchar[3] | reserved_05
     +0x008 | 0x4    | /int[1] | frame_offsets
+enum /fd2/anim/cinematic_bg_layer | size=0x1
+    CINEMATIC_BG_LAYER_COUNT = 0x3
 struct /fd2/anim/combat_bubble_pos | size=0x8 | align=0x1 | packing=disabled
     +0x000 | 0x4    | /int | x | screen x in pixels; -1 in the attacker's entry = the defender cannot counter-attack and the entry is unused
     +0x004 | 0x4    | /int | y | screen y in pixels
@@ -177,6 +179,11 @@ enum /fd2/anim/figani_sheet_slot | size=0x1
     FIGANI_SHEET_ATTACK = 0x1
     FIGANI_SHEET_CAST = 0x2
     FIGANI_SHEET_IDLE = 0x0
+enum /fd2/anim/footstep_sfx_period | size=0x1
+    FOOTSTEP_SFX_PERIOD_CLASS_0 = 0x6
+    FOOTSTEP_SFX_PERIOD_CLASS_1 = 0x4
+    FOOTSTEP_SFX_PERIOD_OTHER = 0x9
+    FOOTSTEP_SFX_PERIOD_STATUS_IMMUNE = 0x6
 enum /fd2/anim/spell_cast_phase | size=0x1
     CAST_PHASE_CLOSE_BACK = 0x7
     CAST_PHASE_CLOSE_BEGIN = 0x6
@@ -191,6 +198,11 @@ struct /fd2/anim/spell_palette_flash_table | size=0x6c | align=0x1 | packing=dis
     +0x000 | 0x24   | /uchar[36] | r
     +0x024 | 0x24   | /uchar[36] | g
     +0x048 | 0x24   | /uchar[36] | b
+enum /fd2/anim/summon_anim_table_size | size=0x1
+    SUMMON_MAIN_ANIM_COLOR_COUNT = 0xc
+    SUMMON_VARIANT_A_X_OFFSET_COUNT = 0xa
+    SUMMON_VARIANT_B_X_OFFSET_COUNT = 0xa
+    SUMMON_VARIANT_D_X_OFFSET_COUNT = 0xa
 enum /fd2/audio/bgm_track | size=0x4
     BGM_TRACK_BATTLE_PREP = 0xd
     BGM_TRACK_CHAPTER_INTRO = 0xa
@@ -580,6 +592,7 @@ enum /fd2/dialog/game_text_page | size=0x2
     GAME_TEXT_SHOP_BUY_GREETING = 0x1f5
     GAME_TEXT_SHOP_WELCOME = 0x1b8
     GAME_TEXT_SPELL_LEARNED = 0x24b
+    GAME_TEXT_TOWN_SIGN_BASE = 0x1ef
     GAME_TEXT_TREASURE_DIG_PROMPT = 0x1ac
     GAME_TEXT_TREASURE_EMPTY = 0x1af
     GAME_TEXT_TREASURE_GOLD_FOUND = 0x1ae
@@ -880,6 +893,18 @@ enum /fd2/table/teleport_staff_rule | size=0x1
     TELEPORT_STAFF_MIN_MP_MAX = 0x14
 enum /fd2/ui_menu/gold_display | size=0x1
     GOLD_DISPLAY_DIGITS = 0x8
+enum /fd2/ui_menu/menu_list_geometry | size=0x1
+    MENU_GRID_COLUMNS = 0x2
+    MENU_GRID_VISIBLE_CELLS = 0x6
+    MENU_PORTRAIT_ROW_VISIBLE_CELLS = 0x3
+enum /fd2/ui_menu/town_menu_option | size=0x4
+    TOWN_MENU_CHURCH = 0x4
+    TOWN_MENU_CYCLE_LAST = 0x4
+    TOWN_MENU_EXIT = 0x2
+    TOWN_MENU_ITEM_SHOP = 0x3
+    TOWN_MENU_MYSTERY_SHOP = 0x5
+    TOWN_MENU_TAVERN = 0x0
+    TOWN_MENU_WEAPON_SHOP = 0x1
 enum /fd2/util/pathfind_mode | size=0x1
     PATHFIND_MODE_LOCATE = 0x2
     PATHFIND_MODE_PATH = 0x0

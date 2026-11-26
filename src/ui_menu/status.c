@@ -1135,7 +1135,7 @@ void fd2_run_status_screen_member_menu(void)
     int sel;
     uint32 saved_portrait_mode;
 
-    data_fd2_ui_menu_visible_item_count = data_fd2_shared_menu_party_member_count;
+    data_fd2_ui_menu_list_item_count = data_fd2_shared_menu_party_member_count;
     for (;;) {
         sel = fd2_party_roster_single_select_loop();
         fd2_close_intro_dialog_with_slide_out();

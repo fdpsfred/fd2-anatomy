@@ -1133,14 +1133,14 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
     data_fd2_battle_special_cinematic_bg_layers[1] = 0;
     data_fd2_battle_special_cinematic_bg_layers[2] = 0;
     pBg_resource = pTai_layer;
-    data_fd2_battle_special_cinematic_bg_layers[0] = fd2_load_dat_resource(
-        (uint32)data_fd2_string_resource_filename_bg_dat, 0, 0);
-    data_fd2_battle_special_cinematic_bg_layers[1] = fd2_load_dat_resource(
+    data_fd2_battle_special_cinematic_bg_layers[0] = (uint8 *)(fd2_load_dat_resource(
+        (uint32)data_fd2_string_resource_filename_bg_dat, 0, 0));
+    data_fd2_battle_special_cinematic_bg_layers[1] = (uint8 *)(fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_bg_dat,
-        data_fd2_battle_special_cinematic_bg_layers[1], 1);
-    data_fd2_battle_special_cinematic_bg_layers[2] = fd2_load_dat_resource(
+        (uint32)data_fd2_battle_special_cinematic_bg_layers[1], 1));
+    data_fd2_battle_special_cinematic_bg_layers[2] = (uint8 *)(fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_bg_dat,
-        data_fd2_battle_special_cinematic_bg_layers[2], 2);
+        (uint32)data_fd2_battle_special_cinematic_bg_layers[2], 2));
 
     pAnimWorkBuf1 = (uint32)malloc(SCREEN_SIZE);
     pAnimWorkBuf2 = (uint32)malloc(COMPOSITE_AREA_SIZE);
@@ -1161,7 +1161,7 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
         (uint32)data_fd2_string_resource_filename_figani_dat,
         pCaster_figani_b, portrait_x3 + FIGANI_SHEET_CAST);
     data_fd2_audio_figani_sfx_bank_buf_ptr =
-        fd2_load_figani_sfx_bank(pCaster_figani_b);
+        (uint8 *)(fd2_load_figani_sfx_bank(pCaster_figani_b));
 
     fd2_play_palette_fade_to_black();
 
@@ -1216,7 +1216,7 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
             frame_entry = pCaster_figani_b +
                 *(int32 *)(pCaster_figani_b + 8 + frame_iter * 4);
             if (*(int8 *)(frame_entry + 5) != 0) {
-                fd2_play_sfx_with_handle(data_fd2_audio_figani_sfx_bank_buf_ptr,
+                fd2_play_sfx_with_handle((uint32)data_fd2_audio_figani_sfx_bank_buf_ptr,
                     (uint32)*(uint8 *)(frame_entry + 5), 1);
             }
             if (*(int8 *)(frame_entry + 4) == ANIM_FRAME_KIND_IMPACT) {
@@ -1261,16 +1261,16 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
     free((void *)pBg_layer_saved);
     free((void *)pAnimWorkBuf1);
     free((void *)pAnimWorkBuf2);
-    free((void *)data_fd2_battle_special_cinematic_bg_layers[0]);
-    free((void *)data_fd2_battle_special_cinematic_bg_layers[1]);
-    free((void *)data_fd2_battle_special_cinematic_bg_layers[2]);
+    free((void *)(uint32)data_fd2_battle_special_cinematic_bg_layers[0]);
+    free((void *)(uint32)data_fd2_battle_special_cinematic_bg_layers[1]);
+    free((void *)(uint32)data_fd2_battle_special_cinematic_bg_layers[2]);
     free((void *)pCaster_figani_a);
     free((void *)pCaster_figani_b);
 
-    fd2_play_sfx_with_handle(data_fd2_audio_figani_sfx_bank_buf_ptr,
+    fd2_play_sfx_with_handle((uint32)data_fd2_audio_figani_sfx_bank_buf_ptr,
         SFX_STOP, 1);
-    if (data_fd2_audio_figani_sfx_bank_buf_ptr != 0) {
-        free((void *)data_fd2_audio_figani_sfx_bank_buf_ptr);
+    if ((uint32)data_fd2_audio_figani_sfx_bank_buf_ptr != 0) {
+        free((void *)(uint32)data_fd2_audio_figani_sfx_bank_buf_ptr);
     }
 
     data_fd2_graphics_work_area_ptr = (uint8 *)malloc(WORK_AREA_SIZE);
@@ -1429,7 +1429,7 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
     pSfx_bank = (uint32)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdother_dat, 0,
         (uint32)((uint8 *)&sfx_bank_index)[spell_id - 0x20]);
-    data_fd2_audio_summon_spell_sfx_bank_buf_ptr = pSfx_bank;
+    data_fd2_audio_summon_spell_sfx_bank_buf_ptr = (uint8 *)(pSfx_bank);
 
     /* Phase 1 — caster cast pose. */
     fd2_play_char_intro_zoom_anim(caster_idx, 1, pCaster_figani_a, 0,
@@ -1472,16 +1472,16 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
         fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, pWorkbuf_64k, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
         if (spell_id == 0x22 && uVar3 == 2) {
             fd2_play_sfx_with_handle(
-                data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 1, 1);
+                (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 1, 1);
         } else if (spell_id == 0x23 && uVar3 == 1) {
             fd2_play_sfx_sample_from_bank(
-                data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 2, uVar3);
+                (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 2, uVar3);
         } else if (spell_id == 0x21 && uVar3 == 6) {
             fd2_play_sfx_with_handle(
-                data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 1, 1);
+                (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 1, 1);
         } else if (spell_id == 0x20 && uVar3 == 1) {
             fd2_play_sfx_sample_from_bank(
-                data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 2, uVar3);
+                (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 2, uVar3);
         }
         fd2_wait_n_bios_ticks(2);
     }
@@ -1493,7 +1493,7 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
         for (strobe_iter = 0; strobe_iter < 0xb; strobe_iter++) {
             if (strobe_iter % 2 == 0) {
                 fd2_play_sfx_with_handle(
-                    data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 1, 1);
+                    (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 1, 1);
             }
             memmove((void *)pWorkbuf_64k, (void *)pCaster_figani, SCREEN_SIZE);
             fd2_blit_indexed_sprite(pSummon_sprite,
@@ -1543,9 +1543,9 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
         fd2_delay_ms(6);
     }
 
-    fd2_play_sfx_with_handle(data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
+    fd2_play_sfx_with_handle((uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
         SFX_STOP, 1);
-    free((void *)data_fd2_audio_summon_spell_sfx_bank_buf_ptr);
+    free((void *)(uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr);
 
     /* Phase 8 — gameplay effect dispatch by spell_id. */
     data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;

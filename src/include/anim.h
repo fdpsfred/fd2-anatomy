@@ -133,6 +133,31 @@ enum spell_cast_phase {
     CAST_PHASE_CLOSE_FRONT = 8
 };
 
+/* Number of background layers of the special cinematics; the layers are
+ * shown in turn, frame % CINEMATIC_BG_LAYER_COUNT. */
+enum cinematic_bg_layer {
+    CINEMATIC_BG_LAYER_COUNT = 3
+};
+
+/* Entries of the offset tables of the spell cast animations (the lengths
+ * of those tables); the rotation counters of the animations wrap at these
+ * counts. */
+enum summon_anim_table_size {
+    SUMMON_MAIN_ANIM_COLOR_COUNT    = 12, /* colours of the main animation (its three per-colour tables) */
+    SUMMON_VARIANT_A_X_OFFSET_COUNT = 10, /* x offsets of variant A */
+    SUMMON_VARIANT_B_X_OFFSET_COUNT = 10, /* x offsets of variant B */
+    SUMMON_VARIANT_D_X_OFFSET_COUNT = 10  /* x offsets of variant D */
+};
+
+/* Footstep sound of fd2_tick_walk_step_footstep_sfx: played once every
+ * <period> calls, by the cadence class of the walker's job. */
+enum footstep_sfx_period {
+    FOOTSTEP_SFX_PERIOD_STATUS_IMMUNE = 6, /* walker immune to status effects */
+    FOOTSTEP_SFX_PERIOD_CLASS_0       = 6,
+    FOOTSTEP_SFX_PERIOD_CLASS_1       = 4,
+    FOOTSTEP_SFX_PERIOD_OTHER         = 9
+};
+
 /* ---- globals ---- */
 /* Default backdrop number of the combat cinematics of each chapter, indexed by
  * chapter_id; used for chars that ignore terrain, 0 = none (use the backdrop of
@@ -153,15 +178,15 @@ extern uint8  data_fd2_battle_floating_damage_sprite_id_queue[200];     /* 0x53C
 extern uint8  data_fd2_battle_floating_damage_x_offset_queue[200];      /* 0x53D34 */
 extern uint8  data_fd2_battle_floating_damage_target_char_idx_queue[200]; /* 0x53DFC */
 extern uint32 data_fd2_battle_scripted_cinematic_mode_or_terrain_idx;   /* 0x540FF */
-extern uint32 data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr;      /* 0x54103 */
-extern uint32 data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr;    /* 0x54107 */
-/* Three parallax BG sub-layer heap pointers @ 0x5410B/0F/13, indexed as a
- * uint32[3] by the BG zoom/scroll cinematic readers (PUSH dword [idx*4 +
+extern uint8 *data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr;      /* 0x54103 */
+extern uint8 *data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr;    /* 0x54107 */
+/* Three parallax BG sub-layer heap pointers @ 0x5410B/0F/13, indexed as an
+ * array of three pointers by the BG zoom/scroll cinematic readers (PUSH dword [idx*4 +
  * 0x5410B]). Defined as a real array so C guarantees ascending adjacency:
  * separate tentative scalars do NOT -- Watcom lays BSS/COMDEF objects in
  * REVERSE definition order, which inverts [1]/[2] and feeds garbage pointers
  * to the RLE blitter (the special-attack cinematic crash). */
-extern uint32 data_fd2_battle_special_cinematic_bg_layers[3];           /* 0x5410B[3] */
+extern uint8 *data_fd2_battle_special_cinematic_bg_layers[CINEMATIC_BG_LAYER_COUNT];           /* 0x5410B[3] */
 /* Per-subframe defender-sprite shake offsets for the combat-hit cinematic;
  * indexed by a decaying shake counter (5..0). (.object2 const int[6]) */
 extern const int32 data_fd2_battle_combat_hit_shake_x_offset_table[6];  /* 0x5255F */
@@ -180,9 +205,9 @@ extern int    data_fd2_battle_walk_anim_y_scroll_rows;                  /* 0x53B
 extern const int32 data_fd2_ui_chapter_intro_dialog_corner_offset_table_a[4]; /* 0x526DA */
 extern const int32 data_fd2_ui_chapter_intro_dialog_corner_offset_table_b[4]; /* 0x526EA */
 
-extern uint32 data_fd2_audio_figani_sfx_bank_buf_ptr;                  /* 0x54117 */
+extern uint8 *data_fd2_audio_figani_sfx_bank_buf_ptr;                  /* 0x54117 */
 extern uint8  data_fd2_audio_walk_step_sfx_cadence_counter;             /* 0x540FE */
-extern uint32 data_fd2_audio_figani_sfx_bank_defender_buf_ptr;          /* 0x5411B */
+extern uint8 *data_fd2_audio_figani_sfx_bank_defender_buf_ptr;          /* 0x5411B */
 
 extern const uint8  data_fd2_audio_footstep_sfx_per_job_cadence_class_table[29]; /* 0x52618  29B */
 extern const uint8 data_fd2_animation_status_overlay_flicker_color_template[30]; /* 0x51F15  per spell id; only passed to an argument its callee never reads */
@@ -196,7 +221,7 @@ extern uint8  data_fd2_battle_summon_minor_anim_state5_frame_counter;    /* 0x54
 extern uint8  data_fd2_battle_summon_minor_anim_alternating_blit_toggle; /* 0x540FB */
 extern uint8  data_fd2_graphics_figani_pose_anim_subframe_idx;           /* 0x540FC */
 extern uint8  data_fd2_graphics_figani_pose_anim_pose_idx;               /* 0x540FD */
-extern uint32 data_fd2_audio_summon_spell_sfx_bank_buf_ptr;             /* 0x5411F */
+extern uint8 *data_fd2_audio_summon_spell_sfx_bank_buf_ptr;             /* 0x5411F */
 extern int32  data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[15]; /* 0x53F42 */
 extern const uint8  data_fd2_battle_summon_spell_8slot_visibility_table[7];            /* 0x523E1 */
 extern const uint32 data_fd2_battle_summon_spell_8slot_x_offset_table[7];              /* 0x523E8 */
@@ -206,30 +231,30 @@ extern int32  data_fd2_battle_summon_main_anim_12slot_color_idx_array[12];      
 extern uint8  data_fd2_battle_summon_main_anim_color_rotation_counter;           /* 0x53FE1 */
 extern uint8  data_fd2_battle_summon_main_anim_terminate_flag;                   /* 0x53FE2 */
 extern uint8  data_fd2_battle_summon_main_anim_odd_even_frame_toggle;            /* 0x53FE3 */
-extern const int32 data_fd2_battle_summon_main_anim_12color_x_offset_table[12];        /* 0x52460 */
-extern const uint8 data_fd2_battle_summon_main_anim_12color_v_offset_table[12];       /* 0x52490 */
-extern const uint8 data_fd2_battle_summon_main_anim_12color_sprite_offset_table[12];  /* 0x5249C */
-extern uint8  data_fd2_battle_summon_spell_anim_phase_byte;                      /* 0x53F7E */
+extern const int32 data_fd2_battle_summon_main_anim_12color_x_offset_table[SUMMON_MAIN_ANIM_COLOR_COUNT];        /* 0x52460 */
+extern const uint8 data_fd2_battle_summon_main_anim_12color_v_offset_table[SUMMON_MAIN_ANIM_COLOR_COUNT];       /* 0x52490 */
+extern const uint8 data_fd2_battle_summon_main_anim_12color_sprite_offset_table[SUMMON_MAIN_ANIM_COLOR_COUNT];  /* 0x5249C */
+extern uint8  data_fd2_battle_summon_spell_anim_frame_idx;                      /* 0x53F7E */
 extern uint8  data_fd2_battle_summon_spell_anim_aux_state_byte_unread;           /* 0x53F7F */
 extern uint8  data_fd2_battle_summon_spell_sprite_anim_tick_counter;             /* 0x53F80 */
 extern int32  data_fd2_battle_summon_anim_variant_a_6slot_frame_counter_array[6]; /* 0x53FE4 */
-extern int32  data_fd2_battle_summon_anim_variant_a_6slot_color_idx_array[6];    /* 0x53FFC */
-extern uint8  data_fd2_battle_summon_anim_variant_a_6slot_jitter_byte_array[6];  /* 0x54014 */
-extern uint8  data_fd2_battle_summon_anim_variant_a_color_rotation_counter;      /* 0x5401A */
+extern int32  data_fd2_battle_summon_anim_variant_a_6slot_x_offset_idx_array[6];    /* 0x53FFC */
+extern uint8  data_fd2_battle_summon_anim_variant_a_6slot_sprite_base_array[6];  /* 0x54014 */
+extern uint8  data_fd2_battle_summon_anim_variant_a_x_offset_rotation_counter;      /* 0x5401A */
 extern uint8  data_fd2_battle_summon_anim_variant_a_terminate_flag;              /* 0x5401B */
-extern const int32 data_fd2_battle_summon_anim_variant_a_x_offset_table[10];  /* 0x524A8 */
+extern const int32 data_fd2_battle_summon_anim_variant_a_x_offset_table[SUMMON_VARIANT_A_X_OFFSET_COUNT];  /* 0x524A8 */
 extern int32  data_fd2_battle_summon_anim_variant_b_6slot_frame_counter_array[6]; /* 0x5401C */
-extern int32  data_fd2_battle_summon_anim_variant_b_6slot_color_idx_array[6];    /* 0x54034 */
-extern uint8  data_fd2_battle_summon_anim_variant_b_6slot_jitter_byte_array[6];  /* 0x5404C */
-extern uint8  data_fd2_battle_summon_anim_variant_b_color_rotation_counter;      /* 0x54052 */
+extern int32  data_fd2_battle_summon_anim_variant_b_6slot_x_offset_idx_array[6];    /* 0x54034 */
+extern uint8  data_fd2_battle_summon_anim_variant_b_6slot_sprite_base_array[6];  /* 0x5404C */
+extern uint8  data_fd2_battle_summon_anim_variant_b_x_offset_rotation_counter;      /* 0x54052 */
 extern uint8  data_fd2_battle_summon_anim_variant_b_terminate_flag;              /* 0x54053 */
-extern const int32 data_fd2_battle_summon_anim_variant_b_x_offset_table[10];  /* 0x524D0 */
+extern const int32 data_fd2_battle_summon_anim_variant_b_x_offset_table[SUMMON_VARIANT_B_X_OFFSET_COUNT];  /* 0x524D0 */
 extern int32  data_fd2_battle_summon_anim_variant_d_4slot_frame_counter_array[4]; /* 0x54097 */
-extern int32  data_fd2_battle_summon_anim_variant_d_4slot_color_idx_array[4];    /* 0x540A7 */
-extern uint8  data_fd2_battle_summon_anim_variant_d_color_rotation_counter;      /* 0x540B7 */
+extern int32  data_fd2_battle_summon_anim_variant_d_4slot_x_offset_idx_array[4];    /* 0x540A7 */
+extern uint8  data_fd2_battle_summon_anim_variant_d_x_offset_rotation_counter;      /* 0x540B7 */
 extern uint8  data_fd2_battle_summon_anim_variant_d_terminate_flag;              /* 0x540B8 */
 extern uint8  data_fd2_battle_summon_anim_variant_d_odd_even_frame_toggle;       /* 0x540B9 */
-extern const int32 data_fd2_animation_summon_variant_d_x_offsets[10]; /* 0x52511 */
+extern const int32 data_fd2_animation_summon_variant_d_x_offsets[SUMMON_VARIANT_D_X_OFFSET_COUNT]; /* 0x52511 */
 extern const uint8 data_fd2_animation_summon_variant_e_16slot_sprite_base_table[16]; /* 0x52539 */
 extern int32  data_fd2_battle_summon_anim_variant_e_16slot_frame_counter_array[16]; /* 0x540BA */
 extern int32  data_fd2_battle_summon_anim_variant_c_5slot_x_coord_array[5];      /* 0x54054 */

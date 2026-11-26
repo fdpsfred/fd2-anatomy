@@ -7,7 +7,7 @@
 /* Types, constants, globals and prototypes of the src/input/ subsystem. */
 
 /* ---- globals ---- */
-extern uint32 data_fd2_ui_recruitment_screen_repaint_tick_latch;         /* 0x54127 */
+extern int32  data_fd2_ui_recruitment_screen_repaint_tick_latch;         /* 0x54127 */
 
 extern int16  data_fd2_input_idle_current_bios_tick_word;               /* 0x539F0 */
 extern int16  data_fd2_input_idle_last_rendered_tick_word;               /* 0x539F2 */

@@ -98,7 +98,7 @@ LAB_dfb8:
                       - data_fd2_ui_menu_scroll_offset;
                 if (5 < (int)delta) {
                     data_fd2_ui_menu_scroll_offset =
-                        data_fd2_ui_menu_scroll_offset + 2;
+                        data_fd2_ui_menu_scroll_offset + MENU_GRID_COLUMNS;
                     fd2_animate_scroll_up_in_shop_dialog();
                 }
 LAB_dfd4:
@@ -115,7 +115,7 @@ LAB_e01e:
                 if ((int)data_fd2_ui_menu_cursor_idx
                         < (int)data_fd2_ui_menu_scroll_offset) {
                     data_fd2_ui_menu_scroll_offset =
-                        data_fd2_ui_menu_scroll_offset - 2;
+                        data_fd2_ui_menu_scroll_offset - MENU_GRID_COLUMNS;
                     fd2_animate_scroll_down_in_shop_dialog();
                 }
                 goto LAB_dfd4;
@@ -195,7 +195,7 @@ void fd2_open_shop_dialog_panel(uint32 item_count, uint8 *item_id_array,
 
     fd2_dialog_sprite_blit_normal(
         data_fd2_ui_slide_composed_target_buf_ptr + 0x8c05,
-        data_fd2_ui_menu_screen_sprite_atlas_buf_ptr
+        (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr
             + *(uint32 *)(data_fd2_ui_menu_screen_sprite_atlas_buf_ptr + 0x46),
         SCREEN_PITCH);
 
@@ -323,9 +323,9 @@ void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array)
         if (*item_entry < (int)ITEM_TYPE_CONSUMABLE && candidate_count == 0) {
             fd2_dialog_open_speaker_portrait(
                 data_fd2_chapter_intro_menu_speaker_portrait_id_table[
-                    data_fd2_chapter_intro_menu_cursor_state]);
+                    data_fd2_ui_town_menu_cursor]);
             fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
-                no_equip_table[data_fd2_chapter_intro_menu_cursor_state],
+                no_equip_table[data_fd2_ui_town_menu_cursor],
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
                 SCREEN_PITCH, 0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
             fd2_paint_portrait_to_dialog_area(0);
@@ -334,15 +334,15 @@ void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array)
             continue;
         }
 
-        saved_visible_count = data_fd2_ui_menu_visible_item_count;
-        data_fd2_ui_menu_visible_item_count = candidate_count;
+        saved_visible_count = data_fd2_ui_menu_list_item_count;
+        data_fd2_ui_menu_list_item_count = candidate_count;
         data_fd2_ui_menu_candidate_array_ptr = eligible_chars;
 
         fd2_dialog_open_speaker_portrait(
             data_fd2_chapter_intro_menu_speaker_portrait_id_table[
-                data_fd2_chapter_intro_menu_cursor_state]);
+                data_fd2_ui_town_menu_cursor]);
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
-            buy_for_table[data_fd2_chapter_intro_menu_cursor_state],
+            buy_for_table[data_fd2_ui_town_menu_cursor],
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
             SCREEN_PITCH, 0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
         fd2_paint_portrait_to_dialog_area(0);
@@ -356,7 +356,7 @@ void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array)
         if ((int)data_fd2_shared_party_total_gold
                 < (int)data_fd2_dialog_last_action_value_param) {
             fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
-                no_money_table[data_fd2_chapter_intro_menu_cursor_state],
+                no_money_table[data_fd2_ui_town_menu_cursor],
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 157),
                 SCREEN_PITCH, 0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
             fd2_paint_portrait_to_dialog_area(0);
@@ -371,11 +371,11 @@ void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array)
             select_result = fd2_party_roster_class_select_loop(candidate_count,
                 (uint32)eligible_chars, item_id);
         } else {
-            data_fd2_ui_menu_visible_item_count =
+            data_fd2_ui_menu_list_item_count =
                 data_fd2_shared_menu_party_member_count;
             select_result = fd2_party_roster_single_select_loop();
         }
-        data_fd2_ui_menu_visible_item_count = saved_visible_count;
+        data_fd2_ui_menu_list_item_count = saved_visible_count;
         fd2_close_intro_dialog_with_slide_out();
         if (select_result != 1) {
             continue;
@@ -388,10 +388,10 @@ void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array)
                 + 1;
             fd2_dialog_open_speaker_portrait(
                 data_fd2_chapter_intro_menu_speaker_portrait_id_table[
-                    data_fd2_chapter_intro_menu_cursor_state]);
+                    data_fd2_ui_town_menu_cursor]);
             fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
                 data_fd2_dialog_shop_inventory_full_dialog_text_id_table[
-                    data_fd2_chapter_intro_menu_cursor_state],
+                    data_fd2_ui_town_menu_cursor],
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
                 SCREEN_PITCH, 0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
             fd2_paint_portrait_to_dialog_area(0);
@@ -404,9 +404,9 @@ void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array)
         if (*item_entry < (int)ITEM_TYPE_CONSUMABLE) {
             fd2_dialog_open_speaker_portrait(
                 data_fd2_chapter_intro_menu_speaker_portrait_id_table[
-                    data_fd2_chapter_intro_menu_cursor_state]);
+                    data_fd2_ui_town_menu_cursor]);
             fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
-                auto_equip_table[data_fd2_chapter_intro_menu_cursor_state],
+                auto_equip_table[data_fd2_ui_town_menu_cursor],
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
                 SCREEN_PITCH, 0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
             fd2_paint_portrait_to_dialog_area(0);
@@ -503,7 +503,7 @@ void fd2_run_sell_item_menu(void)
            sizeof(no_items_table));
 
     for (;;) {
-        data_fd2_ui_menu_visible_item_count =
+        data_fd2_ui_menu_list_item_count =
             data_fd2_shared_menu_party_member_count;
         select_result = fd2_party_roster_single_select_loop();
         fd2_close_intro_dialog_with_slide_out();
@@ -528,9 +528,9 @@ void fd2_run_sell_item_menu(void)
                 data_fd2_battle_runtime_char_array_ptr[seller].form_id + 1;
             fd2_dialog_open_speaker_portrait(
                 data_fd2_chapter_intro_menu_speaker_portrait_id_table[
-                    data_fd2_chapter_intro_menu_cursor_state]);
+                    data_fd2_ui_town_menu_cursor]);
             fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
-                no_items_table[data_fd2_chapter_intro_menu_cursor_state],
+                no_items_table[data_fd2_ui_town_menu_cursor],
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
                 SCREEN_PITCH, 0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
             fd2_paint_portrait_to_dialog_area(0);
@@ -542,7 +542,7 @@ void fd2_run_sell_item_menu(void)
         data_fd2_ui_menu_cursor_idx = 0;
         data_fd2_ui_menu_scroll_offset = 0;
         fd2_open_shop_dialog_panel(inv_count, char_inventory, 1);
-        data_fd2_ui_menu_visible_item_count = inv_count;
+        data_fd2_ui_menu_list_item_count = inv_count;
         menu_result = fd2_shop_menu_input_loop(inv_count,
                                                char_inventory, 1);
         if (menu_result == -1) {
@@ -561,9 +561,9 @@ void fd2_run_sell_item_menu(void)
 
         fd2_dialog_open_speaker_portrait(
             data_fd2_chapter_intro_menu_speaker_portrait_id_table[
-                data_fd2_chapter_intro_menu_cursor_state]);
+                data_fd2_ui_town_menu_cursor]);
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
-            sell_for_table[data_fd2_chapter_intro_menu_cursor_state],
+            sell_for_table[data_fd2_ui_town_menu_cursor],
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
             SCREEN_PITCH, 0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
         fd2_paint_portrait_to_dialog_area(0);
@@ -626,7 +626,7 @@ void fd2_run_equip_member_menu(void)
     uint32 saved_blit_offset;
 
     for (;;) {
-        data_fd2_ui_menu_visible_item_count =
+        data_fd2_ui_menu_list_item_count =
             data_fd2_shared_menu_party_member_count;
         select_result = fd2_party_roster_single_select_loop();
         fd2_close_intro_dialog_with_slide_out();
@@ -643,7 +643,7 @@ void fd2_run_equip_member_menu(void)
                 (uint32)data_fd2_string_resource_filename_dato_dat,
                 (uint32)data_fd2_portrait_sprite_buf_ptr,
                 data_fd2_chapter_intro_menu_speaker_portrait_id_table[
-                    data_fd2_chapter_intro_menu_cursor_state]);
+                    data_fd2_ui_town_menu_cursor]);
     }
 }
 
@@ -717,7 +717,7 @@ void fd2_run_give_item_menu(void)
     for (;;) {
         fd2_dialog_open_speaker_portrait(
             data_fd2_chapter_intro_menu_speaker_portrait_id_table[
-                data_fd2_chapter_intro_menu_cursor_state]);
+                data_fd2_ui_town_menu_cursor]);
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_GIVE_WHOSE_ITEM,
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
             SCREEN_PITCH, 0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
@@ -725,7 +725,7 @@ void fd2_run_give_item_menu(void)
         fd2_wait_for_input_dialog_with_blink(1);
         fd2_close_intro_dialog_with_slide_out();
 
-        data_fd2_ui_menu_visible_item_count =
+        data_fd2_ui_menu_list_item_count =
             data_fd2_shared_menu_party_member_count;
         src_select = fd2_party_roster_single_select_loop();
         fd2_close_intro_dialog_with_slide_out();
@@ -751,7 +751,7 @@ void fd2_run_give_item_menu(void)
                     data_fd2_ui_menu_cursor_idx].char_id + 1;
             fd2_dialog_open_speaker_portrait(
                 data_fd2_chapter_intro_menu_speaker_portrait_id_table[
-                    data_fd2_chapter_intro_menu_cursor_state]);
+                    data_fd2_ui_town_menu_cursor]);
             fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_GIVER_HAS_NOTHING,
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
                 SCREEN_PITCH, 0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
@@ -764,7 +764,7 @@ void fd2_run_give_item_menu(void)
         data_fd2_ui_menu_cursor_idx = 0;
         data_fd2_ui_menu_scroll_offset = 0;
         fd2_open_shop_dialog_panel(inv_count, inv_list, 1);
-        data_fd2_ui_menu_visible_item_count = inv_count;
+        data_fd2_ui_menu_list_item_count = inv_count;
         item_select = fd2_shop_menu_input_loop(inv_count, inv_list, 1);
         selected_slot = data_fd2_ui_menu_cursor_idx;
         if (item_select == -1) {
@@ -775,7 +775,7 @@ void fd2_run_give_item_menu(void)
         fd2_close_intro_dialog_with_slide_out();
         fd2_dialog_open_speaker_portrait(
             data_fd2_chapter_intro_menu_speaker_portrait_id_table[
-                data_fd2_chapter_intro_menu_cursor_state]);
+                data_fd2_ui_town_menu_cursor]);
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_GIVE_TO_WHOM,
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
             SCREEN_PITCH, 0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
@@ -794,10 +794,10 @@ void fd2_run_give_item_menu(void)
                     data_fd2_ui_menu_cursor_idx].char_id + 1;
             fd2_dialog_open_speaker_portrait(
                 data_fd2_chapter_intro_menu_speaker_portrait_id_table[
-                    data_fd2_chapter_intro_menu_cursor_state]);
+                    data_fd2_ui_town_menu_cursor]);
             fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
                 data_fd2_dialog_shop_inventory_full_dialog_text_id_table[
-                    data_fd2_chapter_intro_menu_cursor_state],
+                    data_fd2_ui_town_menu_cursor],
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
                 SCREEN_PITCH, 0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
             fd2_paint_portrait_to_dialog_area(0);
@@ -828,45 +828,32 @@ void fd2_run_give_item_menu(void)
 uint32 data_fd2_dialog_last_action_text_id_param;
 
 /* ----------------------------------------------------------------
- * data_fd2_ui_menu_scroll_offset @ 0x5412F  (.object2, uint32)
+ * data_fd2_ui_menu_scroll_offset @ 0x5412F  (.object2, int32)
  *
- * Shared menu-scroll state: the top-row index of the 6-item visible
- * viewport in every chapter-intro roster/shop/promote grid (scrolls in
- * steps of 2 for the 2-wide buy/sell/give/roster grids, steps of 1 for
- * the 1-wide promote lists). Every menu loop that uses it writes 0 to it
- * during setup before the first read (fd2_shop_menu_input_loop,
- * fd2_party_roster_single_select_loop, fd2_party_roster_class_select_loop,
- * fd2_promote_member(s)_select_loop, the chapter-intro dialog loops);
- * fd2_run_buy_item_menu reloads it from data_fd2_ui_menu_saved_scroll_offset
- * and writes it back to persist across panel re-opens. Comparisons against
- * the cursor index are signed (the readers cast to int32 at the use site:
- * MOV/SUB DWORD + JL/JGE in the binary), but the stored value is always a
- * small non-negative viewport index, so it is declared uint32 to match the
- * sibling menu-state globals (cursor_idx / visible_item_count /
- * saved_cursor_idx / saved_scroll_offset). The binary image is statically
- * zero and first access on every path is a write, so this is a
- * zero-initialized (BSS) scalar, not a constant.
+ * First visible cell of the scrolling menu list on screen, counted in
+ * cells (enum menu_list_geometry). The shop item and party roster grids
+ * scroll by MENU_GRID_COLUMNS and show MENU_GRID_VISIBLE_CELLS cells
+ * from it; the member portrait row shows MENU_PORTRAIT_ROW_VISIBLE_CELLS
+ * cells and scrolls by one. Every menu loop that uses it writes 0 to it
+ * during setup before the first read; fd2_run_buy_item_menu reloads it
+ * from data_fd2_ui_menu_saved_scroll_offset and writes it back, so the
+ * list position survives the panel re-opens. Compared with the cursor
+ * index by signed compares (JL/JGE). Zero-initialized (.bss).
  * ---------------------------------------------------------------- */
-uint32 data_fd2_ui_menu_scroll_offset;
+int32 data_fd2_ui_menu_scroll_offset;
 
 /* ----------------------------------------------------------------
- * data_fd2_ui_menu_visible_item_count @ 0x5413F  (.object2, uint32)
+ * data_fd2_ui_menu_list_item_count @ 0x5413F  (.object2, int32)
  *
- * Shared menu-row-count state: how many roster/item rows the chapter-intro
- * grid renderer (fd2_render_chapter_intro_dialog_panels @ 0x2D9FE) paints
- * for the current selection screen. Every menu loop sets it during setup
- * before the first read: fd2_run_chapter_intro_menu_main writes the party
- * member count to it (MOVZX EBX,AL; MOV [0x5413F],EBX) before opening any
- * panel, and the buy/sell/equip/give/status/promote loops overwrite it with
- * their own list length. fd2_run_buy_item_menu snapshots the previous value
- * (MOV EDI,[0x5413F]) and restores it (MOV [0x5413F],EDI) around the
- * recipient-select sub-loop. Every access is a full 32-bit dword and the
- * renderer's bound checks are signed (CMP DWORD + JGE/JLE in the binary),
- * but the stored value is always a small non-negative row count, so it is
- * declared uint32 to match the sibling menu-state globals (cursor_idx /
- * scroll_offset / saved_cursor_idx / saved_scroll_offset) and the partner
- * data_fd2_shared_menu_party_member_count. The binary image is statically
- * zero and first access on every path is a write, so this is a
- * zero-initialized (BSS) scalar, not a constant.
+ * Number of entries of the scrolling menu list on screen (all of them,
+ * not only the visible cells). Every menu loop sets it during setup
+ * before the first read to the length of its own list (party members,
+ * shop items, inventory entries, revive candidates, promotion classes).
+ * fd2_run_buy_item_menu saves the previous value (MOV EDI,[0x5413F]) and
+ * restores it (MOV [0x5413F],EDI) around the recipient-select sub-loop.
+ * fd2_render_chapter_intro_dialog_panels compares it with scroll offset
+ * + visible cells (signed JGE) to decide whether a next page exists, and
+ * clamps the portrait row to at most MENU_PORTRAIT_ROW_VISIBLE_CELLS
+ * entries. Zero-initialized (.bss).
  * ---------------------------------------------------------------- */
-uint32 data_fd2_ui_menu_visible_item_count;
+int32 data_fd2_ui_menu_list_item_count;

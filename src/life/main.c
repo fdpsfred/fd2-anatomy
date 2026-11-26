@@ -222,10 +222,10 @@ int fd2_main_menu_dispatcher(void)
 
     if (menu_choice == 1) {
         data_fd2_ui_menu_screen_sprite_atlas_buf_ptr =
-            fd2_load_dat_resource(
+            (uint8 *)(fd2_load_dat_resource(
                 (uint32)data_fd2_string_resource_filename_fdother_dat,
                 (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr,
-                0xD);
+                0xD));
         fd2_play_palette_fade_to_black();
         data_fd2_vga_palette_data_ptr =
             (vga_dac_color *)fd2_load_dat_resource(
@@ -273,7 +273,7 @@ int fd2_main_menu_dispatcher(void)
         } while (slot_result == 0);
 
         free(pBuf);
-        free((void *)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr);
+        free((void *)(uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr);
         data_fd2_ui_menu_screen_sprite_atlas_buf_ptr = 0;
 
         if (slot_result == 1) {

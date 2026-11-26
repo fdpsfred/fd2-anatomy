@@ -66,7 +66,7 @@ static void savefix_setup_env(void)
     for (i = 0; i < (int)sizeof(t_savefix_atlas); i++) {
         t_savefix_atlas[i] = 0;
     }
-    data_fd2_ui_menu_screen_sprite_atlas_buf_ptr = (uint32)t_savefix_atlas;
+    data_fd2_ui_menu_screen_sprite_atlas_buf_ptr = (uint8 *)t_savefix_atlas;
 
     savefix_setup_text();
 }

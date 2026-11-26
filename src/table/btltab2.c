@@ -35,7 +35,7 @@ const int32 data_fd2_battle_summon_aura_ring_8slot_row_multiplier_table[8] =
  * The value is added to the address without scaling. Signed entries.
  * Values (LE) = {30,0,70,40,130,70,-30,30,110,80,-10,30}.
  * ---------------------------------------------------------------- */
-const int32 data_fd2_battle_summon_main_anim_12color_x_offset_table[12] =
+const int32 data_fd2_battle_summon_main_anim_12color_x_offset_table[SUMMON_MAIN_ANIM_COLOR_COUNT] =
     { 30, 0, 70, 40, 130, 70, -30, 30, 110, 80, -10, 30 };
 
 /* ----------------------------------------------------------------
@@ -49,7 +49,7 @@ const int32 data_fd2_battle_summon_main_anim_12color_x_offset_table[12] =
  * small unsigned count of framebuffer rows, byte-loaded with stride 1
  * (uint8[12], matches the Ghidra byte[12]). Values = {0,10,0,20,5,20,0,10,0,18,0,10}.
  * ---------------------------------------------------------------- */
-const uint8 data_fd2_battle_summon_main_anim_12color_v_offset_table[12] =
+const uint8 data_fd2_battle_summon_main_anim_12color_v_offset_table[SUMMON_MAIN_ANIM_COLOR_COUNT] =
     { 0, 10, 0, 20, 5, 20, 0, 10, 0, 18, 0, 10 };
 
 /* ----------------------------------------------------------------
@@ -64,7 +64,7 @@ const uint8 data_fd2_battle_summon_main_anim_12color_v_offset_table[12] =
  * frame 0). Byte-loaded with stride 1 (uint8[12], matches the Ghidra byte[12]).
  * Values = {0x16,0,0,0,0,0,0x0B,0,0x16,0,0,0}.
  * ---------------------------------------------------------------- */
-const uint8 data_fd2_battle_summon_main_anim_12color_sprite_offset_table[12] =
+const uint8 data_fd2_battle_summon_main_anim_12color_sprite_offset_table[SUMMON_MAIN_ANIM_COLOR_COUNT] =
     { 0x16, 0, 0, 0, 0, 0, 0x0B, 0, 0x16, 0, 0, 0 };
 
 /* ----------------------------------------------------------------
@@ -80,7 +80,7 @@ const uint8 data_fd2_battle_summon_main_anim_12color_sprite_offset_table[12] =
  * address without scaling.
  * Values (LE) = {30,50,70,40,80,100,70,30,60,90}.
  * ---------------------------------------------------------------- */
-const int32 data_fd2_battle_summon_anim_variant_a_x_offset_table[10] =
+const int32 data_fd2_battle_summon_anim_variant_a_x_offset_table[SUMMON_VARIANT_A_X_OFFSET_COUNT] =
     { 30, 50, 70, 40, 80, 100, 70, 30, 60, 90 };
 
 /* ----------------------------------------------------------------
@@ -97,7 +97,7 @@ const int32 data_fd2_battle_summon_anim_variant_a_x_offset_table[10] =
  * without scaling.
  * Values (LE) = {30,50,70,40,80,100,70,30,60,90}.
  * ---------------------------------------------------------------- */
-const int32 data_fd2_battle_summon_anim_variant_b_x_offset_table[10] =
+const int32 data_fd2_battle_summon_anim_variant_b_x_offset_table[SUMMON_VARIANT_B_X_OFFSET_COUNT] =
     { 30, 50, 70, 40, 80, 100, 70, 30, 60, 90 };
 
 /* ----------------------------------------------------------------
@@ -356,7 +356,7 @@ uint8 data_fd2_battle_floating_damage_target_char_idx_queue[200];
  * with the loop bound CMP ...,0x6 / JL fixing 6 slots. Every access is a whole
  * dword at stride 4, and the JL/JGE signed branches plus the negative INIT
  * values make the element a signed int32 (matches Ghidra int[6]). The adjacent
- * int32[6] at 0x53FFC (color_idx) and byte[6] at 0x54014 (jitter) are separate
+ * int32[6] at 0x53FFC (x_offset_idx) and byte[6] at 0x54014 (sprite_base) are separate
  * sibling symbols of the same state machine.
  * ---------------------------------------------------------------- */
 int32 data_fd2_battle_summon_anim_variant_a_6slot_frame_counter_array[6];

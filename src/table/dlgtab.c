@@ -35,7 +35,7 @@ const int32 data_fd2_dialog_prompt_expand_template[2] = { 0x10, 0x11 };
  *
  * Per-shop-tier FDTXT dialog page text-id for the "inventory is full" reject
  * message in the chapter-intro shop menu. Indexed by the shop-tier radio
- * state data_fd2_chapter_intro_menu_cursor_state (0..5).
+ * state data_fd2_ui_town_menu_cursor (0..5).
  *
  * Readers (both index [cursor_state] and pass the int16 as the FDTXT page id
  * to fd2_display_dialog_scene):
@@ -63,7 +63,7 @@ const int16 data_fd2_dialog_shop_inventory_full_dialog_text_id_table[6] = {
  *
  * Per-shop-tier FDTXT dialog page text-id for the "buy for whom?" confirmation
  * prompt in the chapter-intro shop menu. Indexed by the shop-tier radio state
- * data_fd2_chapter_intro_menu_cursor_state (0..5).
+ * data_fd2_ui_town_menu_cursor (0..5).
  *
  * Sole reader fd2_run_buy_item_menu @ 0x2F0CE block-copies the 12 bytes into a
  * stack-local buffer (3x MOVSD from 0x526FA), then on the confirm branch reads
@@ -83,7 +83,7 @@ const int16 data_fd2_dialog_shop_buy_for_dialog_text_id_table[6] = {
  *
  * Per-shop-tier FDTXT dialog page text-id for the "can't afford" reject prompt
  * shown when party gold is below the item price in the chapter-intro shop menu.
- * Indexed by the shop-tier radio state data_fd2_chapter_intro_menu_cursor_state
+ * Indexed by the shop-tier radio state data_fd2_ui_town_menu_cursor
  * (0..5).
  *
  * Sole reader fd2_run_buy_item_menu block-copies the 12 bytes into a
@@ -106,7 +106,7 @@ const int16 data_fd2_dialog_shop_no_money_dialog_text_id_table[6] = {
  * Per-shop-tier FDTXT dialog page text-id for the "no one can equip this"
  * reject prompt shown when a gear item has zero equip-capable recipients in
  * the chapter-intro shop menu. Indexed by the shop-tier radio state
- * data_fd2_chapter_intro_menu_cursor_state (0..5).
+ * data_fd2_ui_town_menu_cursor (0..5).
  *
  * Sole reader fd2_run_buy_item_menu @ 0x2F0E6 block-copies the 12 bytes into a
  * stack-local buffer (3x MOVSD from 0x52712), then -- only on the gear /
@@ -127,7 +127,7 @@ const int16 data_fd2_dialog_shop_no_equip_dialog_text_id_table[6] = {
  * Per-shop-tier FDTXT dialog page text-id for the "auto-equip the gear just
  * bought?" yes/no prompt shown after a gear purchase is added to a recipient's
  * inventory in the chapter-intro shop menu. Indexed by the shop-tier radio state
- * data_fd2_chapter_intro_menu_cursor_state (0..5).
+ * data_fd2_ui_town_menu_cursor (0..5).
  *
  * Sole reader fd2_run_buy_item_menu block-copies the 12 bytes into a
  * stack-local buffer (3x MOVSD @ 0x2F0F2..0x2F0F4 from 0x5271E), then -- only on the gear /
@@ -148,7 +148,7 @@ const int16 data_fd2_dialog_shop_auto_equip_dialog_text_id_table[6] = {
  *
  * Per-shop-tier FDTXT dialog page text-id for the "sell this for <price>?"
  * yes/no confirmation prompt in the chapter-intro shop SELL flow. Indexed by
- * the shop-tier radio state data_fd2_chapter_intro_menu_cursor_state (0..5).
+ * the shop-tier radio state data_fd2_ui_town_menu_cursor (0..5).
  *
  * Sole reader fd2_run_sell_item_menu @ 0x2F654 block-copies the 12 bytes into a
  * stack-local buffer (3x MOVSD from 0x5272A), then on the sale-confirm branch
@@ -170,7 +170,7 @@ const int16 data_fd2_dialog_shop_sell_for_dialog_text_id_table[6] = {
  * Per-shop-tier FDTXT dialog page text-id for the "you have nothing to sell"
  * reject prompt shown when the selected character's inventory is empty in the
  * chapter-intro shop SELL flow. Indexed by the shop-tier radio state
- * data_fd2_chapter_intro_menu_cursor_state (0..5).
+ * data_fd2_ui_town_menu_cursor (0..5).
  *
  * Sole reader fd2_run_sell_item_menu @ 0x2F660 block-copies the 12 bytes into a
  * stack-local buffer (3x MOVSD from 0x52736), then -- only on the empty-inventory

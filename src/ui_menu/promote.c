@@ -92,11 +92,11 @@ int fd2_revive_member_select_loop(uint32 candidate_count, uint8 *candidate_idx_l
     data_fd2_ui_menu_scroll_offset = 0;
     data_fd2_ui_menu_cursor_idx = 0;
     data_fd2_ui_menu_candidate_array_ptr = candidate_idx_list;
-    data_fd2_ui_menu_visible_item_count = candidate_count;
+    data_fd2_ui_menu_list_item_count = candidate_count;
 
     fd2_dialog_sprite_blit_normal(
         data_fd2_ui_slide_composed_target_buf_ptr + 0x8c05,
-        data_fd2_ui_menu_screen_sprite_atlas_buf_ptr +
+        (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr +
             *(int *)(data_fd2_ui_menu_screen_sprite_atlas_buf_ptr + 0x46),
         SCREEN_PITCH);
 
@@ -128,7 +128,7 @@ int fd2_revive_member_select_loop(uint32 candidate_count, uint8 *candidate_idx_l
             if ((int)data_fd2_ui_menu_cursor_idx < (int)(candidate_count - 1)) {
                 data_fd2_ui_menu_cursor_idx++;
                 if ((int)(data_fd2_ui_menu_cursor_idx -
-                          data_fd2_ui_menu_scroll_offset) > 2) {
+                          data_fd2_ui_menu_scroll_offset) > (int)MENU_PORTRAIT_ROW_VISIBLE_CELLS - 1) {
                     data_fd2_ui_menu_scroll_offset++;
                     fd2_animate_scroll_up_in_shop_dialog();
                 }
@@ -242,11 +242,11 @@ int fd2_promote_member_select_loop(int char_count, void *char_list_ptr,
     data_fd2_ui_menu_scroll_offset = 0;
     data_fd2_ui_menu_cursor_idx = 0;
     data_fd2_ui_menu_candidate_array_ptr = (uint8 *)char_list_ptr;
-    data_fd2_ui_menu_visible_item_count = (uint32)char_count;
+    data_fd2_ui_menu_list_item_count = (uint32)char_count;
 
     fd2_dialog_sprite_blit_normal(
         data_fd2_ui_slide_composed_target_buf_ptr + 0x8c05,
-        data_fd2_ui_menu_screen_sprite_atlas_buf_ptr +
+        (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr +
             *(int *)(data_fd2_ui_menu_screen_sprite_atlas_buf_ptr + 0x46),
         SCREEN_PITCH);
 
@@ -1040,7 +1040,7 @@ void fd2_run_revive_menu_main(void)
                 rc[chosen_idx].hp_current = rc[chosen_idx].hp_max;
                 fd2_dialog_sprite_blit_normal(
                     data_fd2_ui_slide_bg_snapshot_buf_ptr + 0x76c5,
-                    data_fd2_ui_menu_screen_sprite_atlas_buf_ptr +
+                    (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr +
                         *(int32 *)(data_fd2_ui_menu_screen_sprite_atlas_buf_ptr
                                    + 10),
                     SCREEN_PITCH);

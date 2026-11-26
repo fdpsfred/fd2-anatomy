@@ -665,18 +665,18 @@ int fd2_load_chapter_shop_item_ids(uint8 *out_buf)
     uint32 src_byte;
 
     max_count = 8;
-    if (data_fd2_chapter_intro_menu_cursor_state == 1) {
+    if (data_fd2_ui_town_menu_cursor == TOWN_MENU_WEAPON_SHOP) {
         max_count = 0xc;
-        table_off = 3;
-    } else if (data_fd2_chapter_intro_menu_cursor_state == 3) {
-        table_off = 0xf;
+        table_off = offsetof(chapter_intro_metadata_entry, weapon_shop_items);
+    } else if (data_fd2_ui_town_menu_cursor == TOWN_MENU_ITEM_SHOP) {
+        table_off = offsetof(chapter_intro_metadata_entry, item_shop_items);
     } else {
-        table_off = 0x17;
+        table_off = offsetof(chapter_intro_metadata_entry, mystery_shop_items);
     }
 
     out_count = 0;
     for (iter = 0; (int)iter < (int)max_count; iter++) {
-        src_byte = data_fd2_chapter_intro_active_metadata_entry_ptr
+        src_byte = (uint32)data_fd2_chapter_intro_active_metadata_entry_ptr
                    + table_off + iter;
         if (*(uint8 *)src_byte == 0xff) {
             break;

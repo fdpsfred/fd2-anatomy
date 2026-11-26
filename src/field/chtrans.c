@@ -336,10 +336,10 @@ int fd2_chapter_transition_menu(void)
         metadata = fd2_get_chapter_intro_metadata_entry(
             (int)data_fd2_chapter_current_chapter_id);
         category = metadata[0];
-        data_fd2_chapter_intro_active_metadata_entry_ptr = (uint32)metadata;
+        data_fd2_chapter_intro_active_metadata_entry_ptr = (const chapter_intro_metadata_entry *)metadata;
         fd2_play_palette_fade_to_black();
         fd2_set_bgm_track_with_fade(BGM_TRACK_CHAPTER_INTRO, 0);
-        data_fd2_chapter_intro_menu_cursor_state = 0;
+        data_fd2_ui_town_menu_cursor = 0;
 
         intro_rle = (void *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat, 0, (uint32)intro_panel_idx_lut[category]);
@@ -349,7 +349,7 @@ int fd2_chapter_transition_menu(void)
 
         data_fd2_chapter_intro_menu_overlay_buf_ptr = 0;
         data_fd2_chapter_intro_menu_overlay_buf_ptr =
-            fd2_load_dat_resource((uint32)data_fd2_string_resource_filename_fdother_dat, 0, 10);
+            (uint8 *)(fd2_load_dat_resource((uint32)data_fd2_string_resource_filename_fdother_dat, 0, 10));
         fd2_render_chapter_intro_overlay();
         fd2_play_palette_fade_in();
         fd2_clear_keyboard_buffer();
@@ -383,26 +383,26 @@ int fd2_chapter_transition_menu(void)
             } else if (data_fd2_input_key_input_mode == 0x4d) {
                 fd2_play_sfx_with_handle(
                     data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
-                data_fd2_chapter_intro_menu_cursor_state--;
-                if ((int)data_fd2_chapter_intro_menu_cursor_state < 0) {
-                    data_fd2_chapter_intro_menu_cursor_state = 4;
+                data_fd2_ui_town_menu_cursor--;
+                if ((int)data_fd2_ui_town_menu_cursor < 0) {
+                    data_fd2_ui_town_menu_cursor = TOWN_MENU_CYCLE_LAST;
                 }
             } else if (data_fd2_input_key_input_mode == 0x4b) {
                 fd2_play_sfx_with_handle(
                     data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
-                data_fd2_chapter_intro_menu_cursor_state++;
-                if ((int)data_fd2_chapter_intro_menu_cursor_state > 4) {
-                    data_fd2_chapter_intro_menu_cursor_state = 0;
+                data_fd2_ui_town_menu_cursor++;
+                if (data_fd2_ui_town_menu_cursor > (int)TOWN_MENU_CYCLE_LAST) {
+                    data_fd2_ui_town_menu_cursor = 0;
                 }
             } else if (data_fd2_input_key_input_mode ==
-                       *(uint8 *)(data_fd2_chapter_intro_active_metadata_entry_ptr + 2)
-                       && *(uint8 *)(data_fd2_chapter_intro_active_metadata_entry_ptr
-                                     + 1) == data_fd2_chapter_intro_menu_cursor_state) {
-                data_fd2_chapter_intro_menu_cursor_state = 5;
+                       data_fd2_chapter_intro_active_metadata_entry_ptr->hotkey_scancode
+                       && data_fd2_chapter_intro_active_metadata_entry_ptr->hotkey_cursor
+                                     == data_fd2_ui_town_menu_cursor) {
+                data_fd2_ui_town_menu_cursor = TOWN_MENU_MYSTERY_SHOP;
             }
             if (data_fd2_input_key_input_mode == 0x1c
                 || data_fd2_input_last_key_pressed == ' ') {
-                if (data_fd2_chapter_intro_menu_cursor_state != 2) {
+                if (data_fd2_ui_town_menu_cursor != TOWN_MENU_EXIT) {
                     fd2_play_sfx_with_handle(
                         data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CONFIRM, 3);
                 }
@@ -410,8 +410,8 @@ int fd2_chapter_transition_menu(void)
             }
         } while (commit_result == 0);
 
-        free((void *)data_fd2_chapter_intro_menu_overlay_buf_ptr);
-        if (data_fd2_chapter_intro_menu_cursor_state != 2) {
+        free((void *)(uint32)data_fd2_chapter_intro_menu_overlay_buf_ptr);
+        if (data_fd2_ui_town_menu_cursor != TOWN_MENU_EXIT) {
             return 1;
         }
     } else {
@@ -429,10 +429,10 @@ int fd2_chapter_transition_menu(void)
         fd2_animate_dialog_page_advance_collapse();
         fd2_close_intro_dialog_with_slide_out();
         if (dialog_result != -1 && data_fd2_ui_menu_cursor_idx == 0) {
-            data_fd2_ui_menu_screen_sprite_atlas_buf_ptr = fd2_load_dat_resource(
-                (uint32)data_fd2_string_resource_filename_fdother_dat, data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, 0xd);
+            data_fd2_ui_menu_screen_sprite_atlas_buf_ptr = (uint8 *)(fd2_load_dat_resource(
+                (uint32)data_fd2_string_resource_filename_fdother_dat, (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, 0xd));
             fd2_save_current_state_to_slot(0);
-            free((void *)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr);
+            free((void *)(uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr);
         }
         do {
             data_fd2_battle_runtime_char_array_ptr =
@@ -497,7 +497,7 @@ int fd2_chapter_transition_with_intro(void)
     chapter_meta_byte = chapter_meta[0];
     fd2_set_bgm_track_with_fade(BGM_TRACK_STOP, 0);
 
-    if (data_fd2_chapter_intro_menu_cursor_state == 2) {
+    if (data_fd2_ui_town_menu_cursor == TOWN_MENU_EXIT) {
         fd2_dialog_open_speaker_portrait(0x4b);
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_ENTER_BATTLEFIELD_PROMPT,
                                  PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119),
@@ -534,7 +534,7 @@ int fd2_chapter_transition_with_intro(void)
     memmove((void *)pose_bitmap, (void *)SCREEN_BASE, SCREEN_SIZE);
 
     for (iVar2 = 1; iVar2 < 0xb; iVar2++) {
-        table_off = data_fd2_chapter_intro_menu_cursor_state
+        table_off = data_fd2_ui_town_menu_cursor
                   + (uint32)chapter_meta_byte * 6;
         fd2_blit_scaled_chapter_pose(
             (uint32)(((int)(data_fd2_chapter_intro_portrait_pose_x_column_table[
@@ -552,16 +552,16 @@ int fd2_chapter_transition_with_intro(void)
     fd2_set_vga_palette_range(0, 0xff, 0x40);
     memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
 
-    if (data_fd2_chapter_intro_menu_cursor_state == 0) {
+    if (data_fd2_ui_town_menu_cursor == TOWN_MENU_TAVERN) {
         fd2_set_bgm_track_with_fade(BGM_TRACK_BATTLE_PREP, 0);
         result_code = fd2_run_chapter_intro_menu_typeB(pose_bitmap);
-    } else if (data_fd2_chapter_intro_menu_cursor_state == 4) {
+    } else if (data_fd2_ui_town_menu_cursor == TOWN_MENU_CHURCH) {
         fd2_set_bgm_track_with_fade(BGM_TRACK_TOWN, 0);
         result_code = fd2_run_chapter_intro_menu_typeC(pose_bitmap);
-    } else if (data_fd2_chapter_intro_menu_cursor_state == 2) {
+    } else if (data_fd2_ui_town_menu_cursor == TOWN_MENU_EXIT) {
         goto cleanup;
     } else {
-        if (data_fd2_chapter_intro_menu_cursor_state == 3) {
+        if (data_fd2_ui_town_menu_cursor == TOWN_MENU_ITEM_SHOP) {
             fd2_set_bgm_track_with_fade(BGM_TRACK_ITEM_SHOP, 0);
         } else {
             fd2_set_bgm_track_with_fade(BGM_TRACK_SHOP, 0);
@@ -602,18 +602,18 @@ runtime_char *data_fd2_battle_runtime_char_array_ptr;
 battle_tile_map *data_fd2_battle_tile_map_ptr;
 
 /* ----------------------------------------------------------------
- * Data symbol owned by this module (.object2 @ 0x5412B)
+ * data_fd2_ui_town_menu_cursor @ 0x5412B  (.object2, int32)
  *
- * data_fd2_chapter_intro_menu_cursor_state -- chapter-intro (town) menu
- * radio cursor. Zero at program start (BSS); reset to 0 each time the
- * intro panel opens, then driven by left/right input as a wrapped 0..4
- * selection (5 = special-hotkey commit, 2 = exit / story-advance branch). The wrap is
- * computed with signed arithmetic: decrement below 0 wraps to 4 and
- * increment above 4 wraps to 0, so use sites read it via an (int) cast
- * even though the slot is an unsigned 32-bit word. Held in a 32-bit
- * integer slot to match the dword loads/stores in the menu loop.
+ * Facility selected on the town menu between chapters, a value of
+ * enum town_menu_option. fd2_chapter_transition_menu clears it when the
+ * town opens and moves it with left/right through TOWN_MENU_TAVERN ..
+ * TOWN_MENU_CYCLE_LAST (signed wrap); the chapter's hidden hotkey sets
+ * TOWN_MENU_MYSTERY_SHOP. The value picks the sign page
+ * (GAME_TEXT_TOWN_SIGN_BASE + option), the menu that opens on Enter, its
+ * music, the shop item list of the chapter and the per-option portrait,
+ * pose and dialog tables. Zero-initialized (.bss).
  * ---------------------------------------------------------------- */
-uint32 data_fd2_chapter_intro_menu_cursor_state;
+int32 data_fd2_ui_town_menu_cursor; /* enum town_menu_option */
 
 /* ----------------------------------------------------------------
  * Data symbol owned by this module (.object2 @ 0x54133)
@@ -627,7 +627,7 @@ uint32 data_fd2_chapter_intro_menu_cursor_state;
  * 32-bit integer slot to match the dword INC/CMP/MOV accesses at the
  * use sites.
  * ---------------------------------------------------------------- */
-uint32 data_fd2_chapter_intro_dialog_anim_frame_idx;
+int32 data_fd2_chapter_intro_dialog_anim_frame_idx;
 
 /* ----------------------------------------------------------------
  * Data symbol owned by this module (.object2 @ 0x54137)
@@ -637,14 +637,11 @@ uint32 data_fd2_chapter_intro_dialog_anim_frame_idx;
  * fd2_get_chapter_intro_metadata_entry). Zero (NULL) at program start
  * (BSS); assigned at runtime when a chapter intro opens
  * (fd2_chapter_transition_menu) or a save slot is restored
- * (fd2_load_state_from_selected_slot). Dereferenced byte-wise at fixed
- * offsets into the entry: [+1]/[+2] are the special-hotkey cursor/scancode
- * pair tested by the intro menu loop, and [+3..]/[+0x0F..]/[+0x17..] are
- * per-state party-roster byte slices read by fd2_load_chapter_shop_item_ids.
- * Held in a 32-bit integer slot to match the dword load/store of the
- * pointer at the use sites (the entry is then read via *(uint8 *)(ptr+N)).
+ * (fd2_load_state_from_selected_slot). Read through the chapter_intro_metadata_entry fields: hotkey_cursor /
+ * hotkey_scancode by the town menu loop, and the weapon, item and mystery
+ * shop item lists by fd2_load_chapter_shop_item_ids.
  * ---------------------------------------------------------------- */
-uint32 data_fd2_chapter_intro_active_metadata_entry_ptr;
+const chapter_intro_metadata_entry *data_fd2_chapter_intro_active_metadata_entry_ptr;
 
 /* ----------------------------------------------------------------
  * Data symbol owned by this module (.object2 @ 0x5413B)
@@ -655,8 +652,6 @@ uint32 data_fd2_chapter_intro_active_metadata_entry_ptr;
  * resource buffer at the top of the story-chapter intro branch in
  * fd2_chapter_transition_menu (= fd2_load_dat_resource("FDOTHER.DAT", 10)),
  * read by fd2_render_chapter_intro_overlay as the panel sprite source for
- * fd2_dialog_sprite_blit_normal, and free'd when the intro loop ends. Held
- * in a 32-bit integer slot to match the dword load/store of the pointer at
- * the use sites (the buffer is then cast to void * for free / blit).
+ * fd2_dialog_sprite_blit_normal, and free'd when the intro loop ends.
  * ---------------------------------------------------------------- */
-uint32 data_fd2_chapter_intro_menu_overlay_buf_ptr;
+uint8 *data_fd2_chapter_intro_menu_overlay_buf_ptr;

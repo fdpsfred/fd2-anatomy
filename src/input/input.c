@@ -172,7 +172,7 @@ int fd2_wait_input_with_chapter_dialog_blink(uint32 mode)
             }
             fd2_blit_sprite_with_stride_setup(
                 corner_offs[i] + 0xAD430,
-                data_fd2_ui_menu_screen_sprite_atlas_buf_ptr
+                (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr
                     + *(uint32 *)(data_fd2_ui_menu_screen_sprite_atlas_buf_ptr
                                   + 6 + sprite_idx * 4),
                 SCREEN_PITCH);
@@ -800,4 +800,4 @@ uint32 data_fd2_dialog_blink_phase_oscillator_tick_latch;
  * Zero-initialized in BSS; the first loop entry reads 0, which (unless the
  * BIOS tick is also 0) forces an immediate repaint + latch of the current
  * tick. */
-uint32 data_fd2_ui_recruitment_screen_repaint_tick_latch;
+int32 data_fd2_ui_recruitment_screen_repaint_tick_latch;

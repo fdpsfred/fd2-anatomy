@@ -139,7 +139,7 @@ void fd2_animate_bg_zoom_transition_in(uint32 char_unit_id,
 
     /* Phase 1 — descending scroll (frame_iter = 9..0) */
     for (frame_iter = 9; frame_iter >= 0; frame_iter--) {
-        fd2_rle_blit_sprite(data_fd2_battle_special_cinematic_bg_layers[frame_iter % 3], 0, 0x32,
+        fd2_rle_blit_sprite((uint32)data_fd2_battle_special_cinematic_bg_layers[frame_iter % (int)CINEMATIC_BG_LAYER_COUNT], 0, 0x32,
                             workspace, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
         fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, frame_iter * 0x20 + workspace,
                            COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
@@ -155,7 +155,7 @@ void fd2_animate_bg_zoom_transition_in(uint32 char_unit_id,
 
     /* Phase 3 — ascending scroll with rotated BG cycling (frame_iter = 9..0) */
     for (frame_iter = 9; frame_iter >= 0; frame_iter--) {
-        fd2_rle_blit_sprite(data_fd2_battle_special_cinematic_bg_layers[(frame_iter + 2) % 3], 0, 0x32,
+        fd2_rle_blit_sprite((uint32)data_fd2_battle_special_cinematic_bg_layers[(frame_iter + 2) % (int)CINEMATIC_BG_LAYER_COUNT], 0, 0x32,
                             workspace + SCREEN_WIDTH, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
         fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, frame_iter * 0x20 + workspace,
                            COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
@@ -216,7 +216,7 @@ void fd2_animate_bg_zoom_transition_out(uint32 char_unit_id,
 
     /* Phase 1 — outward scroll, BG cycle (frame_iter = 1..9) */
     for (frame_iter = 1; frame_iter < 10; frame_iter++) {
-        fd2_rle_blit_sprite(data_fd2_battle_special_cinematic_bg_layers[frame_iter % 3], 0, 0x32,
+        fd2_rle_blit_sprite((uint32)data_fd2_battle_special_cinematic_bg_layers[frame_iter % (int)CINEMATIC_BG_LAYER_COUNT], 0, 0x32,
                             lower_band, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
         fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, frame_iter * 0x20 + workspace,
                            COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
@@ -233,7 +233,7 @@ void fd2_animate_bg_zoom_transition_out(uint32 char_unit_id,
 
     /* Phase 3 — outward scroll with rotated BG cycling (frame_iter = 1..10) */
     for (frame_iter = 1; frame_iter <= 10; frame_iter++) {
-        fd2_rle_blit_sprite(data_fd2_battle_special_cinematic_bg_layers[(frame_iter + 1) % 3], 0, 0x32,
+        fd2_rle_blit_sprite((uint32)data_fd2_battle_special_cinematic_bg_layers[(frame_iter + 1) % (int)CINEMATIC_BG_LAYER_COUNT], 0, 0x32,
                             workspace, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
         fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, frame_iter * 0x20 + workspace,
                            COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
@@ -291,14 +291,14 @@ void fd2_play_class_promotion_cinematic(uint32 promoting_char_idx, uint32 target
     data_fd2_battle_special_cinematic_bg_layers[1] = 0;
     data_fd2_battle_special_cinematic_bg_layers[2] = 0;
 
-    data_fd2_battle_special_cinematic_bg_layers[0] = fd2_load_dat_resource(
-        (uint32)data_fd2_string_resource_filename_bg_dat, 0, 0);
-    data_fd2_battle_special_cinematic_bg_layers[1] = fd2_load_dat_resource(
+    data_fd2_battle_special_cinematic_bg_layers[0] = (uint8 *)(fd2_load_dat_resource(
+        (uint32)data_fd2_string_resource_filename_bg_dat, 0, 0));
+    data_fd2_battle_special_cinematic_bg_layers[1] = (uint8 *)(fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_bg_dat,
-        data_fd2_battle_special_cinematic_bg_layers[1], 1);
-    data_fd2_battle_special_cinematic_bg_layers[2] = fd2_load_dat_resource(
+        (uint32)data_fd2_battle_special_cinematic_bg_layers[1], 1));
+    data_fd2_battle_special_cinematic_bg_layers[2] = (uint8 *)(fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_bg_dat,
-        data_fd2_battle_special_cinematic_bg_layers[2], 2);
+        (uint32)data_fd2_battle_special_cinematic_bg_layers[2], 2));
 
     work = malloc(COMPOSITE_AREA_SIZE);
     caster_figani = (void *)fd2_load_dat_resource(
@@ -317,8 +317,8 @@ void fd2_play_class_promotion_cinematic(uint32 promoting_char_idx, uint32 target
     bg_idx = 0;
     for (zoom_iter = 8; zoom_iter >= 0; zoom_iter--) {
         memset(work, 0, COMPOSITE_AREA_SIZE);
-        bg_idx = (bg_idx + 1) % 3;
-        fd2_rle_blit_sprite(data_fd2_battle_special_cinematic_bg_layers[bg_idx], 0, 0x32, (uint32)work, COMPOSITE_AREA_PITCH,
+        bg_idx = (bg_idx + 1) % (int)CINEMATIC_BG_LAYER_COUNT;
+        fd2_rle_blit_sprite((uint32)data_fd2_battle_special_cinematic_bg_layers[bg_idx], 0, 0x32, (uint32)work, COMPOSITE_AREA_PITCH,
                             RLE_PALETTE_OP_PASSTHROUGH);
         fd2_blit_indexed_sprite((uint32)caster_figani, 0,
                                 zoom_iter * 10 + (int)work, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
@@ -337,7 +337,7 @@ void fd2_play_class_promotion_cinematic(uint32 promoting_char_idx, uint32 target
 
     /* Phase 4 — swap to the target-class silhouette at the slide-in cap. */
     memset(work, 0, COMPOSITE_AREA_SIZE);
-    fd2_rle_blit_sprite(data_fd2_battle_special_cinematic_bg_layers[0], 0,
+    fd2_rle_blit_sprite((uint32)data_fd2_battle_special_cinematic_bg_layers[0], 0,
                         0x32, (uint32)work, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
     fd2_blit_indexed_sprite((uint32)target_figani, 0,
                             flash_iter * 10 + (int)work, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
@@ -351,9 +351,9 @@ void fd2_play_class_promotion_cinematic(uint32 promoting_char_idx, uint32 target
     fd2_play_palette_fade_in();
 
     free(vga_backup);
-    free((void *)data_fd2_battle_special_cinematic_bg_layers[0]);
-    free((void *)data_fd2_battle_special_cinematic_bg_layers[1]);
-    free((void *)data_fd2_battle_special_cinematic_bg_layers[2]);
+    free((void *)(uint32)data_fd2_battle_special_cinematic_bg_layers[0]);
+    free((void *)(uint32)data_fd2_battle_special_cinematic_bg_layers[1]);
+    free((void *)(uint32)data_fd2_battle_special_cinematic_bg_layers[2]);
     free(caster_figani);
     free(target_figani);
     free(work);
@@ -403,8 +403,8 @@ void fd2_cycle_sprite_anim_with_bg_frames(uint32 sprite_atlas, uint32 workspace,
     tick = 0;
     for (iter = 0; (int)iter < (int)iter_count; iter++) {
         memset((void *)workspace, 0, COMPOSITE_AREA_SIZE);
-        bg_variant_idx = (int)(bg_variant_idx + 1) % 3;
-        fd2_rle_blit_sprite(data_fd2_battle_special_cinematic_bg_layers[bg_variant_idx], 0, 0x32, workspace, COMPOSITE_AREA_PITCH,
+        bg_variant_idx = (int)(bg_variant_idx + 1) % (int)CINEMATIC_BG_LAYER_COUNT;
+        fd2_rle_blit_sprite((uint32)data_fd2_battle_special_cinematic_bg_layers[bg_variant_idx], 0, 0x32, workspace, COMPOSITE_AREA_PITCH,
                             RLE_PALETTE_OP_PASSTHROUGH);
         fd2_blit_indexed_sprite(sprite_atlas, frame_idx, (int)workspace, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
         fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, workspace, COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
@@ -605,9 +605,9 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
         (uint32)data_fd2_string_resource_filename_figani_dat, 0, caster_anim_base + FIGANI_SHEET_CAST);
 
     data_fd2_audio_summon_spell_sfx_bank_buf_ptr = 0;
-    data_fd2_audio_summon_spell_sfx_bank_buf_ptr = fd2_load_dat_resource(
+    data_fd2_audio_summon_spell_sfx_bank_buf_ptr = (uint8 *)(fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdother_dat, 0,
-        (uint32)intro_sfx_bank[spell_id]);
+        (uint32)intro_sfx_bank[spell_id]));
 
     if (*(int16 *)caster_figani_b == 0) {
         caster_figani_b = fd2_load_dat_resource(
@@ -818,8 +818,8 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
                                    (uint32)work, SCREEN_PITCH);
     fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)work, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
 
-    fd2_play_sfx_with_handle(data_fd2_audio_summon_spell_sfx_bank_buf_ptr, SFX_STOP, 1);
-    free((void *)data_fd2_audio_summon_spell_sfx_bank_buf_ptr);
+    fd2_play_sfx_with_handle((uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, SFX_STOP, 1);
+    free((void *)(uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr);
     free((void *)team_caster_sprite);
     for (i = 0; i < (int)target_count; i++) {
         free((void *)figani_buf[i]);
@@ -858,4 +858,4 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
  * (.bss). The "summon" in the name reflects the heaviest user, but the general
  * spell-cast path uses it too.
  */
-uint32 data_fd2_audio_summon_spell_sfx_bank_buf_ptr;
+uint8 *data_fd2_audio_summon_spell_sfx_bank_buf_ptr;

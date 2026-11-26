@@ -301,7 +301,7 @@ extern const uint8 data_fd2_graphics_shimmer_offset_table_16b[16];      /* 0x627
 extern const double data_fd2_graphics_circle_anim_div_10;               /* 0x501F0  const 10.0 */
 extern const double data_fd2_graphics_circle_band_radius_scale_16;      /* 0x50208  const 1.6 */
 
-extern uint32 data_fd2_chapter_intro_dialog_anim_frame_idx;             /* 0x54133 */
+extern int32  data_fd2_chapter_intro_dialog_anim_frame_idx;             /* 0x54133 */
 extern uint32 data_fd2_chapter_intro_dialog_subframe_anim_counter;      /* 0x54153 */
 
 extern vga_dac_color *data_fd2_vga_palette_data_ptr;                     /* 0x53A65  base palette, VGA_DAC_ENTRY_COUNT entries */

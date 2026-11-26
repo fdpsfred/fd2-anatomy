@@ -2,6 +2,7 @@
 #define FIELD_H
 
 #include "common.h"
+#include "table.h"   /* chapter_intro_metadata_entry */
 
 /* Types, constants, globals and prototypes of the src/field/ subsystem. */
 
@@ -215,8 +216,8 @@ extern uint8  data_fd2_chapter_init_phase_flag;                         /* 0x53A
 extern const uint8 data_fd2_chapter_per_chapter_category_table[30];                  /* 0x526B9 */
 extern const uint8  data_fd2_chapter_intro_panel_resource_idx_per_metadata_category_table[3]; /* 0x526D7 */
 
-extern uint32 data_fd2_chapter_intro_menu_overlay_buf_ptr;              /* 0x5413B */
-extern uint32 data_fd2_chapter_intro_active_metadata_entry_ptr;         /* 0x54137  cached chapter-intro metadata entry pointer (weapons/items/mystery byte slices) */
+extern uint8 *data_fd2_chapter_intro_menu_overlay_buf_ptr;              /* 0x5413B */
+extern const chapter_intro_metadata_entry *data_fd2_chapter_intro_active_metadata_entry_ptr; /* 0x54137  metadata entry of the current chapter's town */
 
 /* One drop_record each, handed as a one-entry array to
  * fd2_process_battle_drop_entries by chapter-event handlers 0x27, 0x29, 0x33

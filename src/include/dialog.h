@@ -49,6 +49,7 @@ enum game_text_page {
     GAME_TEXT_POISON_DAMAGE             = 0x1E7,  /* "poison takes effect, HP down by <number>" */
     GAME_TEXT_EXP_GAINED                = 0x1E8,  /* "gained <number> experience" */
     GAME_TEXT_LEVEL_UP                  = 0x1E9,  /* "level up" */
+    GAME_TEXT_TOWN_SIGN_BASE            = 0x1EF,  /* town menu sign page = town_menu_option + base (495-500) */
     GAME_TEXT_SHOP_BUY_GREETING         = 0x1F5,  /* "uh, buying something?" shop greeting */
     GAME_TEXT_SHOP_ANYTHING_ELSE        = 0x1F7,  /* "anything else?" shop prompt */
     GAME_TEXT_NOT_ENOUGH_GOLD           = 0x1F8,  /* "not enough money" */

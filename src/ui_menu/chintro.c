@@ -124,9 +124,9 @@ uint32 fd2_run_chapter_intro_menu_main(uint32 pose_bitmap)
                        data_fd2_chapter_current_chapter_id);
     chapter_meta_byte = *chapter_meta;
 
-    if (data_fd2_chapter_intro_menu_cursor_state == 3) {
+    if (data_fd2_ui_town_menu_cursor == TOWN_MENU_ITEM_SHOP) {
         fdother_idx = 0x1d;
-    } else if (data_fd2_chapter_intro_menu_cursor_state == 5) {
+    } else if (data_fd2_ui_town_menu_cursor == TOWN_MENU_MYSTERY_SHOP) {
         fdother_idx = 0x3f;
     } else {
         fdother_idx = 0x0c;
@@ -134,14 +134,14 @@ uint32 fd2_run_chapter_intro_menu_main(uint32 pose_bitmap)
 
     atlas = fd2_load_dat_resource(
                 (uint32)data_fd2_string_resource_filename_fdother_dat,
-                data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, fdother_idx);
-    data_fd2_ui_menu_screen_sprite_atlas_buf_ptr = atlas;
+                (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, fdother_idx);
+    data_fd2_ui_menu_screen_sprite_atlas_buf_ptr = (uint8 *)(atlas);
     fd2_blit_indexed_sprite_rle(SCREEN_BASE, SCREEN_PITCH, atlas, 0);
     fd2_play_palette_fade_in();
     fd2_delay_ms(200);
     fd2_dialog_open_speaker_portrait(
         data_fd2_chapter_intro_menu_speaker_portrait_id_table[
-            data_fd2_chapter_intro_menu_cursor_state]);
+            data_fd2_ui_town_menu_cursor]);
 
     money_panel_sprite = (uint8 *)(*(int32 *)(atlas + 10) + atlas);
     fd2_dialog_sprite_blit_normal(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 5, 95), (uint32)money_panel_sprite, SCREEN_PITCH);
@@ -154,7 +154,7 @@ uint32 fd2_run_chapter_intro_menu_main(uint32 pose_bitmap)
         data_fd2_ui_slide_bg_snapshot_buf_ptr + 0x7bd0, SCREEN_PITCH,
         data_fd2_shared_party_total_gold, 0x1f, GOLD_DISPLAY_DIGITS);
 
-    if (data_fd2_chapter_intro_menu_cursor_state == 1) {
+    if (data_fd2_ui_town_menu_cursor == TOWN_MENU_WEAPON_SHOP) {
         greeting_idx = GAME_TEXT_SHOP_BUY_GREETING;
     } else {
         greeting_idx = GAME_TEXT_SHOP_WELCOME;
@@ -174,7 +174,7 @@ uint32 fd2_run_chapter_intro_menu_main(uint32 pose_bitmap)
         }
         fd2_animate_chapter_intro_dialog_wings(1);
         roster_count = fd2_load_chapter_shop_item_ids(party_roster);
-        data_fd2_ui_menu_visible_item_count = (uint32)(roster_count & 0xff);
+        data_fd2_ui_menu_list_item_count = (uint32)(roster_count & 0xff);
         fd2_close_intro_dialog_with_slide_out();
         if ((sel & 0xff) == 1) {
             if (data_fd2_ui_menu_cursor_idx == 0) {
@@ -189,8 +189,8 @@ uint32 fd2_run_chapter_intro_menu_main(uint32 pose_bitmap)
             }
             fd2_dialog_open_speaker_portrait(
                 data_fd2_chapter_intro_menu_speaker_portrait_id_table[
-                    data_fd2_chapter_intro_menu_cursor_state]);
-            if (data_fd2_chapter_intro_menu_cursor_state == 1) {
+                    data_fd2_ui_town_menu_cursor]);
+            if (data_fd2_ui_town_menu_cursor == TOWN_MENU_WEAPON_SHOP) {
                 greeting_idx = GAME_TEXT_SHOP_ANYTHING_ELSE;
             } else {
                 greeting_idx = GAME_TEXT_SHOP_WELCOME;
@@ -203,11 +203,11 @@ uint32 fd2_run_chapter_intro_menu_main(uint32 pose_bitmap)
     } while ((sel & 0xff) == 1);
 
     fd2_blit_indexed_sprite_rle(SCREEN_BASE, SCREEN_PITCH,
-        data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, 0);
+        (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, 0);
     fd2_delay_ms(200);
     fd2_play_palette_fade_to_black();
     for (iVar5 = 10; iVar5 >= 0; iVar5--) {
-        table_off = (int)data_fd2_chapter_intro_menu_cursor_state +
+        table_off = (int)data_fd2_ui_town_menu_cursor +
                     (int)chapter_meta_byte * 6;
         fd2_blit_scaled_chapter_pose(
             (uint32)((((int)data_fd2_chapter_intro_portrait_pose_x_column_table[
@@ -220,9 +220,9 @@ uint32 fd2_run_chapter_intro_menu_main(uint32 pose_bitmap)
         fd2_set_vga_palette_range(0, 0xff, (uint32)(iVar5 << 2));
     }
 
-    free((void *)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr);
+    free((void *)(uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr);
     data_fd2_ui_menu_screen_sprite_atlas_buf_ptr = 0;
-    return_code = (uint32)(data_fd2_chapter_intro_menu_cursor_state == 0);
+    return_code = (uint32)(data_fd2_ui_town_menu_cursor == TOWN_MENU_TAVERN);
     return return_code;
 }
 
@@ -294,8 +294,8 @@ uint32 fd2_run_chapter_intro_menu_typeB(uint32 snapshot_buf)
 
     atlas = fd2_load_dat_resource(
                 (uint32)data_fd2_string_resource_filename_fdother_dat,
-                data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, 0x0d);
-    data_fd2_ui_menu_screen_sprite_atlas_buf_ptr = atlas;
+                (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, 0x0d);
+    data_fd2_ui_menu_screen_sprite_atlas_buf_ptr = (uint8 *)(atlas);
     fd2_blit_indexed_sprite_rle(SCREEN_BASE, SCREEN_PITCH, atlas, 0);
     fd2_play_palette_fade_in();
     fd2_delay_ms(200);
@@ -352,11 +352,11 @@ uint32 fd2_run_chapter_intro_menu_typeB(uint32 snapshot_buf)
     } while ((sel & 0xff) == 1);
 
     fd2_blit_indexed_sprite_rle(SCREEN_BASE, SCREEN_PITCH,
-        data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, 0);
+        (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, 0);
     fd2_delay_ms(200);
     fd2_play_palette_fade_to_black();
     for (iVar5 = 10; iVar5 >= 0; iVar5--) {
-        table_off = (int)data_fd2_chapter_intro_menu_cursor_state +
+        table_off = (int)data_fd2_ui_town_menu_cursor +
                     (int)chapter_meta_byte * 6;
         fd2_blit_scaled_chapter_pose(
             (uint32)((((int)data_fd2_chapter_intro_portrait_pose_x_column_table[
@@ -369,7 +369,7 @@ uint32 fd2_run_chapter_intro_menu_typeB(uint32 snapshot_buf)
         fd2_set_vga_palette_range(0, 0xff, (uint32)(iVar5 << 2));
     }
 
-    free((void *)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr);
+    free((void *)(uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr);
     data_fd2_ui_menu_screen_sprite_atlas_buf_ptr = 0;
     return 0;
 }
@@ -450,8 +450,8 @@ uint32 fd2_run_chapter_intro_menu_typeC(uint32 pose_bitmap)
 
     atlas = fd2_load_dat_resource(
                 (uint32)data_fd2_string_resource_filename_fdother_dat,
-                data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, 0x0e);
-    data_fd2_ui_menu_screen_sprite_atlas_buf_ptr = atlas;
+                (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, 0x0e);
+    data_fd2_ui_menu_screen_sprite_atlas_buf_ptr = (uint8 *)(atlas);
     fd2_blit_indexed_sprite_rle(SCREEN_BASE, SCREEN_PITCH, atlas, 0);
     fd2_play_palette_fade_in();
     fd2_delay_ms(200);
@@ -504,11 +504,11 @@ uint32 fd2_run_chapter_intro_menu_typeC(uint32 pose_bitmap)
     } while ((sel & 0xff) == 1);
 
     fd2_blit_indexed_sprite_rle(SCREEN_BASE, SCREEN_PITCH,
-        data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, 0);
+        (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, 0);
     fd2_delay_ms(200);
     fd2_play_palette_fade_to_black();
     for (iVar5 = 10; iVar5 >= 0; iVar5--) {
-        table_off = (int)data_fd2_chapter_intro_menu_cursor_state +
+        table_off = (int)data_fd2_ui_town_menu_cursor +
                     (int)chapter_meta_byte * 6;
         fd2_blit_scaled_chapter_pose(
             (uint32)((((int)data_fd2_chapter_intro_portrait_pose_x_column_table[
@@ -521,7 +521,7 @@ uint32 fd2_run_chapter_intro_menu_typeC(uint32 pose_bitmap)
         fd2_set_vga_palette_range(0, 0xff, (uint32)(iVar5 << 2));
     }
 
-    free((void *)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr);
+    free((void *)(uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr);
     data_fd2_ui_menu_screen_sprite_atlas_buf_ptr = 0;
     return 0;
 }
@@ -582,7 +582,7 @@ int fd2_party_roster_single_select_loop(void)
     data_fd2_ui_menu_cursor_idx = 0;
     fd2_dialog_sprite_blit_normal(
         data_fd2_ui_slide_composed_target_buf_ptr + 0x8c05,
-        data_fd2_ui_menu_screen_sprite_atlas_buf_ptr +
+        (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr +
             *(int32 *)(data_fd2_ui_menu_screen_sprite_atlas_buf_ptr + 0x46),
         SCREEN_PITCH);
     fd2_render_party_roster_grid(data_fd2_ui_menu_cursor_idx,
@@ -605,7 +605,7 @@ LAB_page_up_check:
                 if ((int)(data_fd2_ui_menu_cursor_idx -
                           data_fd2_ui_menu_scroll_offset) > 5) {
                     data_fd2_ui_menu_scroll_offset =
-                        data_fd2_ui_menu_scroll_offset + 2;
+                        data_fd2_ui_menu_scroll_offset + MENU_GRID_COLUMNS;
                     fd2_animate_scroll_up_in_shop_dialog();
                 }
 LAB_rerender:
@@ -621,7 +621,7 @@ LAB_page_down_check:
                 if ((int)data_fd2_ui_menu_cursor_idx <
                     (int)data_fd2_ui_menu_scroll_offset) {
                     data_fd2_ui_menu_scroll_offset =
-                        data_fd2_ui_menu_scroll_offset - 2;
+                        data_fd2_ui_menu_scroll_offset - MENU_GRID_COLUMNS;
                     fd2_animate_scroll_down_in_shop_dialog();
                 }
                 goto LAB_rerender;
@@ -723,7 +723,7 @@ int fd2_party_roster_class_select_loop(uint32 candidate_count,
     data_fd2_ui_menu_cursor_idx = 0;
     fd2_dialog_sprite_blit_normal(
         data_fd2_ui_slide_composed_target_buf_ptr + 0x8c05,
-        data_fd2_ui_menu_screen_sprite_atlas_buf_ptr +
+        (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr +
             *(int32 *)(data_fd2_ui_menu_screen_sprite_atlas_buf_ptr + 0x46),
         SCREEN_PITCH);
     fd2_render_party_roster_with_item_stat_preview(
@@ -793,7 +793,7 @@ uint32 data_fd2_ui_menu_cursor_idx;
 
 /* ----------------------------------------------------------------
  * data_fd2_ui_menu_screen_sprite_atlas_buf_ptr @ 0x54147
- *   (uint32 holding a heap pointer, 4 bytes, zero-init)
+ *   (uint8 * heap pointer, 4 bytes, zero-init)
  *
  *   Pointer to the chapter-intro / menu sprite atlas buffer loaded on
  *   demand from FDOTHER.DAT. The CONTINUE / chapter-intro /
@@ -812,12 +812,11 @@ uint32 data_fd2_ui_menu_cursor_idx;
  *   Many render helpers read it as a base pointer and parse the atlas
  *   header (e.g. fd2_blit_money_digit_sprite @ 0x2D636:
  *   MOV EBX,[0x54147]; ADD EBX,[EBX+0x0E]; ADD EBX,4 -- sprite-record
- *   offset table at +0x0E). Stored as uint32 (the project convention for
- *   runtime heap-pointer globals, cast to void* at the malloc/free sites);
+ *   offset table at +0x0E). Cast to void * at the malloc/free sites;
  *   never preset in the image, so the linker places it in BSS
  *   (load-time zeroed).
  * ---------------------------------------------------------------- */
-uint32 data_fd2_ui_menu_screen_sprite_atlas_buf_ptr;
+uint8 *data_fd2_ui_menu_screen_sprite_atlas_buf_ptr;
 
 /* ----------------------------------------------------------------
  * data_fd2_ui_menu_saved_cursor_idx @ 0x5414B (uint32, 4 bytes, zero-init)
@@ -838,7 +837,7 @@ uint32 data_fd2_ui_menu_screen_sprite_atlas_buf_ptr;
 uint32 data_fd2_ui_menu_saved_cursor_idx;
 
 /* ----------------------------------------------------------------
- * data_fd2_ui_menu_saved_scroll_offset @ 0x5414F (uint32, 4 bytes, zero-init)
+ * data_fd2_ui_menu_saved_scroll_offset @ 0x5414F (int32, 4 bytes, zero-init)
  *   Persisted shop-menu scroll offset, the saved companion to the live
  *   data_fd2_ui_menu_scroll_offset (0x5412F). It pairs with the saved
  *   cursor index above: fd2_run_buy_item_menu copies it into the live
@@ -852,4 +851,4 @@ uint32 data_fd2_ui_menu_saved_cursor_idx;
  *   saved cursor (0x2E4AB: MOV dword ptr [0x5414F],0x0). Never preset in
  *   the image, so the linker places it in BSS (load-time zeroed).
  * ---------------------------------------------------------------- */
-uint32 data_fd2_ui_menu_saved_scroll_offset;
+int32 data_fd2_ui_menu_saved_scroll_offset;

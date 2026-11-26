@@ -38949,37 +38949,8 @@ phases test 0 <= x < 0x10 with a signed compare; value goes negative while
 staggered slots ramp up. All access dword-wide, 4-byte strided.
 System=battle (summon-spell sprite orbit frame state).
 
-=== 00053f7e [PRE]
-data_fd2_battle_summon_spell_anim_phase_byte — byte (1 byte), BSS, 0-init.
-Summon-spell single-target animation state-machine phase byte.
-
-Mis-named in Ghidra as `chapter_misc_state_byte_0` — has no relation to chapter system. Used exclusively by fd2_tick_summon_spell_animation_state (the +0x08 entry of the 10-element summon-spell tick dispatch table @0x523B9).
-
-State transitions (driven by state_code arg):
-  - state 0 (RESET):  set to 0
-  - state 3 (PHASE-A): set to 0x10
-  - state 6 (PHASE-B chime): set to 10
-  - state 1/7 (enemy-side): 10→0xF transition (late-fix) + sprite tick
-  - state 2/8 (PHASE-C blit): trigger SFX@7, sprite tick, blit if ==0x10
-  - state 5 (PHASE-D advance): blit + increment; ==0x11 triggers final SFX + done; ==0x12 → 0x10 hold-cap
-
-Siblings (3-byte cluster):
-  - @0x53f7e (this)  phase_byte
-  - @0x53f7f         sprite_tick_byte_a (passed alongside phase to fd2_tick_sprite_animation_step)
-  - @0x53f80         sprite_tick_byte_b (tertiary)
-
-Writers/readers — 15 sites, all in fd2_tick_summon_spell_animation_state.
-
-caller_pool=fd2  subsystem=battle  data_kind=state_var  emit_action=emit_c_const_zero
-
 === 00053f7e [PLATE]
-data_fd2_battle_summon_spell_anim_phase_byte @ 0x53F7E
-Animation phase / sprite frame index of the generic single-target summon
-animation (uint8, zero-bss runtime scratch; on-disk 0x00).
-INIT (state 0) clears it before any read; set 0x10 in state 3, 0xA in
-state 6, ramped 0x10..0x12 in state 5, forced 0xF in the late-fix paths.
-Passed by address to fd2_tick_sprite_animation_step as the frame index.
-Byte-wide unsigned access. Used only by fd2_tick_summon_spell_animation_state.
+data_fd2_battle_summon_spell_anim_frame_idx @ 0x53F7E (uint8, zero-bss): current sprite frame index of the generic single-target spell cast animation; used only by fd2_tick_summon_spell_animation_state. INIT (state 0) clears it (0x26575); state 3 sets frame 0x10 (0x26599), state 6 sets 0xA (0x265C1), and the enemy-side paths change 0xA to 0xF (0x265FA, 0x26667). Passed by address as the frame index of fd2_tick_sprite_animation_step (0x26609, 0x26676) and pushed as the sprite index of fd2_blit_indexed_sprite (0x26697, 0x266F0); state 5 advances it after each blit, ends the animation at 0x11 and moves 0x12 back to 0x10 (0x26701-0x26731). Byte-wide unsigned access.
 
 === 00053f7f [PLATE]
 Auxiliary state byte (write-only) for the generic single-target summon animation @ 0x53F7F
@@ -38988,7 +38959,7 @@ Type: u8. BSS zero-init (image 0x00). Cleared to 0 by the INIT state (state_code
 fd2_tick_summon_spell_animation_state and never read back by any code (single xref:
 WRITE @ 0x2657C; no reads program-wide). Retained as a distinct named symbol so the INIT
 store keeps its original target address; sits between
-data_fd2_battle_summon_spell_anim_phase_byte @ 0x53F7E and
+data_fd2_battle_summon_spell_anim_frame_idx @ 0x53F7E and
 data_fd2_battle_summon_spell_sprite_anim_tick_counter @ 0x53F80.
 Subsystem: battle (summon-spell animation). Used only by
 fd2_tick_summon_spell_animation_state.
@@ -39008,7 +38979,7 @@ Writer/Reader (only by fd2_tick_summon_spell_animation_state @ 0x26528):
   fd2_tick_sprite_animation_step (@ 0x2673F) reads/writes via that pointer:
     *p_tick += 1; if (*p_tick == per_frame_hold_count) { *p_tick = 0; *p_frame_idx += 1; }
 
-Paired with data_fd2_battle_summon_spell_anim_phase_byte @ 0x53F7E (which serves dual duty as state-machine phase byte AND p_frame_idx for sprite animation step).
+Paired with data_fd2_battle_summon_spell_anim_frame_idx @ 0x53F7E (the p_frame_idx of fd2_tick_sprite_animation_step, 0x26609 / 0x26676).
 
 Subsystem: battle (summon-spell sprite animation pacing). Pool: fd2. Emit: emit_c_global byte = 0.
 
@@ -39168,75 +39139,18 @@ frame[i] = -2*i (staggered start 0,-2,-4,-6,-8,-10). Tick states {2,5,8}: blit w
 
 Element = signed int32, 4-byte stride, 6 elements (MOV [EAX*4+0x53FE4]; signed
 JL/JGE bound tests vs 0 and 7; INC; loop bound CMP ...,0x6/JL). Adjacent siblings:
-color_idx int32[6] @ 0x53FFC, jitter byte[6] @ 0x54014.
+x_offset_idx int32[6] @ 0x53FFC, sprite_base uint8[6] @ 0x54014.
 
 Subsystem: battle (summon variant-A 6-slot anim). Emit: int32[6] (.bss zero-init).
 
-=== 00053ffc [PRE]
-int[6] FD2 summon variant-A 6-slot per-slot color index array.
-
-Type: i32[6] (color index 0..9, accesses per_color_row_offset_table)
-Initial: 0; state 0 re-init: color_idx[i] = i.
-Address: 0x53FFC..0x54013 (24 bytes)
-
-Owner: fd2_tick_summon_anim_variant_a_6slot @ 0x269D3.
-At slot frame 8 wrap: color_idx[i] = ++rotation_counter % 10.
-
-Subsystem: battle. Pool: fd2.
-
-=== 00054014 [PRE]
-byte[6] FD2 summon variant-A 6-slot per-slot RNG jitter byte.
-
-Type: i8[6] (signed: 0 or 7 — vertical pixel jitter)
-Initial: 0; state 0 sets each via RNG: byte = (rng%2 << 3) - (rng%2) = 0 or 7.
-Address: 0x54014..0x54019 (6 bytes)
-
-Owner: fd2_tick_summon_anim_variant_a_6slot @ 0x269D3.
-Re-rolled at each color rotation (slot frame == 8 wrap).
-
-Subsystem: battle. Pool: fd2.
+=== 00053ffc [PLATE]
+data_fd2_battle_summon_anim_variant_a_6slot_x_offset_idx_array @ 0x53FFC (int32[6], zero-bss): per-slot index (0..9) into the 10-entry x offset table of the variant-A spell cast animation (fd2_tick_summon_anim_variant_a_6slot, the only user; the table at 0x524A8 is copied to the stack at 0x269E6-0x269F2). The selected offset is added to the destination address passed to fd2_blit_indexed_sprite (0x26B0C-0x26B1A); it selects no colour. INIT (state 0) seeds slot i with i (0x26A4E); when a slot's frame counter reaches 8 the slot takes the next value of data_fd2_battle_summon_anim_variant_a_x_offset_rotation_counter (0x26BB5-0x26BB8).
 
 === 00054014 [PLATE]
-data_fd2_battle_summon_anim_variant_a_6slot_jitter_byte_array @ 0x54014  (uint8[6], zero-bss)
-
-Per-slot vertical jitter byte for the variant-A 6-slot summon-spell animation
-(fd2_tick_summon_anim_variant_a_6slot @ 0x269D3). One uint8 per slot, 6 slots.
-
-Value = (rng%2)*7 -> 0 or 7. Written by INIT (state 0) at 0x26A71 and by the
-per-slot frame-8 color-rotation/wrap path at 0x26BE4; both compute it as
-(rng%2 << 3) - (rng%2). Read in TICK frames (state 2/5/8) at 0x26B1F via
-MOVZX (zero-extended, unsigned) and added to the sprite frame index passed to
-fd2_blit_indexed_sprite. Stride 1 (byte MOVs). First access is a write (INIT)
--> zero-initialized static storage, no static initializer in the original binary.
-Mutable (game writes it) -> non-const.
-
-Variant-B counterpart at 0x5404C uses (rng%2)*6 (0 or 6).
-System=battle (summon-spell variant-A 6-slot animation, RNG jitter).
-
-=== 0005401a [PRE]
-byte FD2 summon variant-A color rotation counter (mod 10).
-
-Type: u8 (0..9 cycling)
-Initial: 0 (BSS zero-init); state 0 sets to 6 (= loop counter end value).
-Address: 0x5401A
-
-Owner: fd2_tick_summon_anim_variant_a_6slot @ 0x269D3.
-At slot frame 8 wrap (and !terminate_flag): counter = (counter + 1) % 10; color_idx_array[i] = counter.
-
-Subsystem: battle. Pool: fd2. Emit: emit_c_global byte = 0.
+data_fd2_battle_summon_anim_variant_a_6slot_sprite_base_array @ 0x54014 (uint8[6], zero-bss): per-slot sprite index base of the variant-A spell cast animation (fd2_tick_summon_anim_variant_a_6slot, the only user): 7 * (rng % 2), i.e. 0 or 7, written by INIT (0x26A71) and again when the slot's frame counter wraps at 8 (0x26BE4). Read with MOVZX (0x26B1F) and added to the frame counter (0..6) to form the sprite index passed to fd2_blit_indexed_sprite (0x26B26), so a slot shows sprites 0-6 or 7-13. It does not move the sprite.
 
 === 0005401a [PLATE]
-Color rotation counter for the variant-A 6-slot summon animation @ 0x5401A
-
-Single unsigned byte mod-10 counter driving the per-slot color index of
-the variant-A 6-slot summon animation. INIT (state_code 0) seeds it to 6
-(MOV [0x5401a],AL at 0x26A86, AL = the i<6 loop counter) before any read
-this run, so it is plain zero-bss runtime scratch; on-disk image is 0x00.
-During a frame-8 color rotation it is INC'd (INC byte ptr [0x5401a] at
-0x26B96), zero-extend read (MOVZX at 0x26B9C) and reduced mod 10
-(IDIV by 10), the remainder stored back (MOV [0x5401a],DL at 0x26BAF) and
-copied into the active slot's color index. All access byte-wide, unsigned.
-Used only by fd2_tick_summon_anim_variant_a_6slot.
+data_fd2_battle_summon_anim_variant_a_x_offset_rotation_counter @ 0x5401A (uint8, zero-bss): mod-10 counter that hands out the next x offset index of the variant-A spell cast animation (fd2_tick_summon_anim_variant_a_6slot, the only user). INIT (state 0) sets it to 6, the end value of the slot loop (0x26A86). When a slot's frame counter reaches 8 and the terminate flag is clear it is incremented (0x26B96), reduced mod 10 (0x26B9C-0x26BAF) and copied into that slot's x offset index (0x26BB5-0x26BB8). Byte-wide unsigned access.
 
 === 0005401b [PRE]
 byte FD2 summon variant-A terminate flag.
@@ -39275,73 +39189,14 @@ Signed int32 elements, stride 4 (DWORD moves [i*4 + 0x5401C]; negative seed and
 signed JL/JGE range tests prove signedness). First access per animation is a
 write (INIT), so this is zero-init BSS, not a const table.
 
-=== 00054034 [PRE]
-int[6] FD2 summon variant-B 6-slot per-slot color index array (24B total).
-
-Type: i32[6] (color index 0..9, accesses per_color_row_offset_table @ 0x524D0)
-Initial: 0 (BSS zero-init); state_code==0 INIT: color_idx[i] = i for i=0..5.
-Address: 0x54034..0x5404B (24 bytes)
-
-Owner: fd2_tick_summon_anim_variant_b_6slot @ 0x26BFD (sibling of variant-A @ 0x269D3; identical struct shape, different timings + 2-bucket SFX).
-
-Access sites:
-  WRITE @ 0x26C78  in INIT loop (state 0): color_idx[i] = i.
-  READ  @ 0x26D75  in TICK loop (state 2/5/8) to select per_color_row_offset for blit Y.
-  WRITE @ 0x26DD1  in frame-7 wrap path (state 2/5/8 + !terminate): color_idx[i] = (color_rotation_counter++) % 10.
-
-Subsystem: battle (summon-spell variant-B 6-slot animation). Pool: fd2. Emit: emit_c_global int color_idx[6] = {0}.
-
 === 00054034 [PLATE]
-data_fd2_battle_summon_anim_variant_b_6slot_color_idx_array @ 0x54034 (int[6], zero-bss)
-Per-slot color index for the variant-B 6-slot summon-spell animation state machine
-(fd2_tick_summon_anim_variant_b_6slot). INIT seeds slot i with i (store 0x26C78); the
-frame-7 color-rotation path stores rotation_counter % 10 (store 0x26D75). Read in TICK
-frames (0x26DD1) as the index into the local per-color vertical row-offset table
-(aiStack_3c[color]). int32 elements, stride 4, 6-iteration loop; values stay 0..9.
-First access is a write (INIT) -> runtime-initialized zero-bss (no static initializer).
-
-=== 0005404c [PRE]
-byte[6] FD2 summon variant-B 6-slot per-slot RNG jitter byte.
-
-Type: i8[6] (signed: 0 or 6 — vertical pixel jitter; variant-A uses 0 or 7)
-Initial: 0 (BSS zero-init); state_code==0 INIT: jitter[i] = (rng%2) * 6 (using rng from fd2_advance_rng_state).
-Address: 0x5404C..0x54051 (6 bytes)
-
-Owner: fd2_tick_summon_anim_variant_b_6slot @ 0x26BFD.
-
-Access sites (all DATA xrefs):
-  WRITE @ 0x26C97  in INIT loop: jitter[i] = (rng%2) * 6.
-  READ  @ 0x26D9D  in TICK blit: sprite_id = jitter + frame.
-  WRITE @ 0x26DE4  in frame-7 wrap: re-roll jitter via rng.
-
-Subsystem: battle (summon-spell variant-B 6-slot animation). Pool: fd2. Emit: emit_c_global byte jitter[6] = {0}.
+data_fd2_battle_summon_anim_variant_b_6slot_x_offset_idx_array @ 0x54034 (int32[6], zero-bss): per-slot index (0..9) into the 10-entry x offset table of the variant-B spell cast animation (fd2_tick_summon_anim_variant_b_6slot, the only user; the table at 0x524D0 is copied to the stack at 0x26C10-0x26C1C). The selected offset is added to the destination address passed to fd2_blit_indexed_sprite (0x26DD1-0x26DDF); it selects no colour. INIT (state 0) seeds slot i with i (0x26C78); when a slot's frame counter reaches 7 the slot takes the next value of data_fd2_battle_summon_anim_variant_b_x_offset_rotation_counter (0x26D72-0x26D75).
 
 === 0005404c [PLATE]
-data_fd2_battle_summon_anim_variant_b_6slot_jitter_byte_array  byte[6]  @ 0x5404C
-Per-slot vertical jitter (1 byte per slot, 6 slots) for the variant-B 6-slot
-summon-spell animation state machine (fd2_tick_summon_anim_variant_b_6slot).
-Written by that fn at INIT (state 0, store 0x26C97) and on the per-slot frame-7
-wrap path (store 0x26D9D): both store (rng % 2) * 6, i.e. 0 or 6 (variant-A uses
-0 or 7). Read in TICK frames (MOVZX, 0x26DE4) as an additive offset to the sprite
-frame index passed to fd2_blit_indexed_sprite. uint8 elements, stride 1, zero-
-extended on read; 6-iteration access loop. First access is a write (INIT) -> zero-bss.
+data_fd2_battle_summon_anim_variant_b_6slot_sprite_base_array @ 0x5404C (uint8[6], zero-bss): per-slot sprite index base of the variant-B spell cast animation (fd2_tick_summon_anim_variant_b_6slot, the only user): 6 * (rng % 2), i.e. 0 or 6, written by INIT (0x26C97) and again when the slot's frame counter wraps at 7 (0x26D9D). Read with MOVZX (0x26DE4) and added to the frame counter (0..5) to form the sprite index passed to fd2_blit_indexed_sprite (0x26DEB), so a slot shows sprites 0-5 or 6-11. It does not move the sprite.
 
-=== 00054052 [PRE]
-byte FD2 summon variant-B color rotation counter (mod 10).
-
-Type: u8 (0..9 cycling)
-Initial: 0 (BSS zero-init); state_code==0 sets to 6 (= loop counter end value).
-Address: 0x54052
-
-Owner: fd2_tick_summon_anim_variant_b_6slot @ 0x26BFD.
-
-Access sites:
-  WRITE @ 0x26CAC  state-0 INIT: set to 6.
-  R/W   @ 0x26D53  frame-7 wrap: counter += 1.
-  READ  @ 0x26D59  frame-7 wrap: counter % 10.
-  WRITE @ 0x26D6C  frame-7 wrap: counter = (counter % 10).
-
-Subsystem: battle (summon-spell variant-B color cycling). Pool: fd2. Emit: emit_c_global byte = 0.
+=== 00054052 [PLATE]
+data_fd2_battle_summon_anim_variant_b_x_offset_rotation_counter @ 0x54052 (uint8, zero-bss): mod-10 counter that hands out the next x offset index of the variant-B spell cast animation (fd2_tick_summon_anim_variant_b_6slot, the only user). INIT (state 0) sets it to 6, the end value of the slot loop (0x26CAC). When a slot's frame counter reaches 7 and the terminate flag is clear it is incremented (0x26D53), reduced mod 10 (0x26D59-0x26D6C) and copied into that slot's x offset index (0x26D72-0x26D75). Byte-wide unsigned access.
 
 === 00054053 [PRE]
 byte FD2 summon variant-B terminate flag (sibling of variant-A flag @ 0x5401B).
@@ -39495,30 +39350,15 @@ Address: 0x54097..0x540A6 (16 bytes)
 Owner: fd2_tick_summon_anim_variant_d_3slot @ 0x272B8 (dispatch +7 of 10).
 Init writes 4 slots (state 0); tick uses only 3 (state 2/5/8). Slot [3] remains -9 from init throughout.
 
-Sibling: variant_d_color_idx_array @ 0x540A7, color_rotation_counter @ 0x540B7, terminate_flag @ 0x540B8, odd_even_frame_toggle @ 0x540B9.
+Sibling: variant_d_x_offset_idx_array @ 0x540A7, x_offset_rotation_counter @ 0x540B7, terminate_flag @ 0x540B8, odd_even_frame_toggle @ 0x540B9.
 
 Subsystem: battle (variant-D anim). Pool: fd2.
 
-=== 000540a7 [PRE]
-int[4] FD2 summon variant-D per-slot color index.
-
-Type: i32[4]
-Address: 0x540A7..0x540B6
-
-Owner: fd2_tick_summon_anim_variant_d_3slot. Init: color_idx[i] = i; rotation: counter++%10 → color_idx[i].
+=== 000540a7 [PLATE]
+data_fd2_battle_summon_anim_variant_d_4slot_x_offset_idx_array @ 0x540A7 (int32[4], zero-bss): per-slot index (0..9) into the 10-entry x offset table of the variant-D spell cast animation (fd2_tick_summon_anim_variant_d_3slot, the only user; the table at 0x52511 is copied to the stack at 0x272CB-0x272D7). The selected offset is added to the destination address passed to fd2_blit_indexed_sprite (0x2744C-0x2745A); it selects no colour. INIT (state 0) seeds slots 0..3 with i (0x27326, loop bound 4 at 0x2732E); the per-frame loop uses slots 0..2 only (0x27426), so slot 3 is written but never read. When a slot's frame counter reaches 7 the slot takes the next value of data_fd2_battle_summon_anim_variant_d_x_offset_rotation_counter (0x27412-0x27415).
 
 === 000540b7 [PLATE]
-data_fd2_battle_summon_anim_variant_d_color_rotation_counter @ 0x540B7
-
-uint8, mod-10 color rotation counter for the variant-D 3-active-slot
-summon animation. Drives the per-color row-offset cycling.
-Zero-bss runtime scratch: INIT (state_code 0) seeds it to 4 before any
-read this run (MOV [0x540B7],BL at 0x27333, BL = 4 from the slot loop);
-on-disk image is 0x00. Frame-7 rotation: INC at 0x273F8, MOVZX read at
-0x273FE feeding IDIV by 10, wrapped store MOV [0x540B7],DL at 0x2740C;
-the wrapped value (0..9) is also copied into the active slot's color
-index. All access byte-wide and unsigned.
-Used only by fd2_tick_summon_anim_variant_d_3slot.
+data_fd2_battle_summon_anim_variant_d_x_offset_rotation_counter @ 0x540B7 (uint8, zero-bss): mod-10 counter that hands out the next x offset index of the variant-D spell cast animation (fd2_tick_summon_anim_variant_d_3slot, the only user). INIT (state 0) sets it to 4, the end value of the slot loop (0x27333). When a slot's frame counter reaches 7 and the terminate flag is clear it is incremented (0x273F8), reduced mod 10 (0x273FE-0x2740C) and copied into that slot's x offset index (0x27412-0x27415). Byte-wide unsigned access.
 
 === 000540b8 [PLATE]
 data_fd2_battle_summon_anim_variant_d_terminate_flag @ 0x540B8 (uint8)
@@ -39938,32 +39778,8 @@ Zero-init in BSS: first loop entry reads 0, forcing an immediate repaint + latch
 
 caller_pool=fd2  subsystem=ui  data_kind=state_var  emit_action=emit_c_const_zero
 
-=== 0005412b [PRE]
-data_fd2_chapter_intro_menu_cursor_state — dword (4 bytes), BSS, 0-init.
-Chapter-intro panel radio-menu cursor state (0..4) + special hotkey commit value (5).
-
-Used by the chapter-intro between-chapter menu and all its sub-flows (shop, equip, give, recruitment) which share the same cursor state for radio-button selection.
-
-Values:
-  - 0..4 : standard menu options (radio rotation via ← / →)
-  - 5    : special hotkey commit (when key matches metadata[2] AND state matches metadata[1])
-  - state 2 specifically = "save game" branch (treated separately from regular Enter SFX)
-
-Writers/readers (~53 sites across 12 functions):
-  - 0x2cd3c..0x2cf58 (~11 sites) fd2_chapter_transition_menu — owner: init + ← / → / hotkey logic
-  - 0x2cfec,0x2d02b fd2_render_chapter_intro_overlay — read for cursor highlight
-  - 0x2d0c4..0x2d2cf (~6 sites) fd2_chapter_transition_with_intro — read for commit dispatch
-  - 0x2e375..0x2e69e (~8 sites) fd2_run_chapter_intro_menu_main — sub-menu state reader
-  - 0x2d3a5,0x2d3ba fd2_load_chapter_party_roster — sub-menu state reader
-  - 0x2f153..0x2f43c (~9 sites) fd2_run_buy_item_menu
-  - 0x2f4d1..0x2f602 (~4 sites) fd2_animate_shop_transaction_feedback
-  - 0x2f6ad..0x2f807 (~4 sites) fd2_run_sell_item_menu
-  - 0x2f8c3 fd2_run_equip_member_menu
-  - 0x2f93d..0x2fb49 (~5 sites) fd2_run_give_item_menu
-  - 0x2ff01 fd2_run_chapter_intro_menu_typeB
-  - 0x30977 fd2_run_chapter_intro_menu_typeC
-
-caller_pool=fd2  subsystem=chapter  data_kind=state_var  emit_action=emit_c_const_zero
+=== 0005412b [PLATE]
+data_fd2_ui_town_menu_cursor @ 0x5412B (int32, enum town_menu_option, zero-bss): facility selected on the town menu between chapters: 0 tavern, 1 weapon shop, 2 exit (next chapter), 3 item shop, 4 church, 5 hidden mystery shop. fd2_chapter_transition_menu clears it when the town opens and moves it with left/right through 0..4 with a signed wrap (0x2CE91-0x2CEA0, 0x2CEC3-0x2CED2); the chapter's hidden hotkey sets 5 (0x2CEDE-0x2CEF7). The value picks the sign page (FDTXT page 0x1EF + option, 0x2CFE7-0x2CFEC), the menu that opens on Enter and its music (0x2D28C-0x2D2CF), the shop item list of the chapter (fd2_load_chapter_shop_item_ids, 0x2D3A5-0x2D3CA) and the per-option portrait, pose and dialog tables.
 
 === 0005412f [PRE]
 data_fd2_ui_menu_scroll_offset — dword (4 bytes), BSS, 0-init.
@@ -39982,25 +39798,7 @@ Each scrollable menu writes 0 at entry (reset scroll), updates on cursor wrap, r
 caller_pool=fd2  subsystem=ui  data_kind=state_var  emit_action=emit_c_const_zero
 
 === 0005412f [PLATE]
-data_fd2_ui_menu_scroll_offset @ 0x5412F  (.object2, undefined4 / uint32)
-
-Shared menu-scroll state: top-row index of the 6-item visible viewport in
-every chapter-intro roster/shop/promote grid. Pages in steps of 2 for the
-2-wide buy/sell/give/roster grids, steps of 1 for the 1-wide promote lists.
-
-Each menu loop writes 0 during setup before the first read
-(fd2_shop_menu_input_loop, fd2_party_roster_single_select_loop,
-fd2_party_roster_class_select_loop, fd2_promote_member(s)_select_loop, the
-chapter-intro dialog loops); fd2_run_buy_item_menu reloads it from
-data_fd2_ui_menu_saved_scroll_offset and writes it back to persist across
-panel re-opens. Grid renderers (fd2_render_* roster/shop/promote) read it.
-
-Comparisons vs the cursor index are signed (readers cast to int32 at the use
-site: MOV/SUB DWORD + JL/JGE), but the stored value is a small non-negative
-viewport index; declared uint32 to match the sibling menu-state globals
-(cursor_idx / visible_item_count / saved_cursor_idx / saved_scroll_offset).
-Binary image is statically zero and first access on every path is a write:
-zero-initialized (BSS) scalar, not a constant.
+data_fd2_ui_menu_scroll_offset @ 0x5412F (int32, zero-bss): first visible cell of the scrolling menu list on screen, counted in cells (enum menu_list_geometry). The shop item and party roster grids scroll by MENU_GRID_COLUMNS and show MENU_GRID_VISIBLE_CELLS cells from it; the member portrait row shows MENU_PORTRAIT_ROW_VISIBLE_CELLS cells and scrolls by one. Every menu loop that uses it writes 0 to it during setup before the first read; fd2_run_buy_item_menu reloads it from data_fd2_ui_menu_saved_scroll_offset and writes it back, so the list position survives the panel re-opens. Compared with the cursor index by signed compares (JL/JGE).
 
 === 00054133 [PRE]
 data_fd2_chapter_intro_dialog_anim_frame_idx — dword (4 bytes), BSS, 0-init.
@@ -40028,7 +39826,7 @@ Writers:
 
 Readers:
   - 0x2cede fd2_chapter_transition_menu          — read metadata[1] and metadata[2] for hotkey match check
-  - 0x2d3e4 fd2_load_chapter_party_roster        — read metadata for chapter party roster construction (per-chapter member list)
+  - 0x2d3e4 fd2_load_chapter_shop_item_ids       — read the weapon (+3), item (+0xF) or mystery (+0x17) shop item list of the entry, chosen by data_fd2_ui_town_menu_cursor (0x2D3A5-0x2D3CA); 0xFF ends a list (0x2D3F0)
 
 caller_pool=fd2  subsystem=chapter  data_kind=pointer  emit_action=emit_c_const_zero
 
@@ -40046,49 +39844,15 @@ Readers:
 
 caller_pool=fd2  subsystem=chapter  data_kind=pointer  emit_action=emit_c_const_zero
 
-=== 0005413f [PRE]
-data_fd2_ui_menu_visible_item_count — dword (4 bytes), BSS, 0-init.
-Universal menu visible-item count — the number of valid candidates currently displayed in the active scrollable menu/grid. Used as iteration limit and scroll-bound by all menu handlers.
-
-Mis-named in Ghidra as `chapter_intro_face_count` — first observed use was chapter intro party-roster face count, but the slot is reused across all menus.
-
-Writers (each menu sets at entry to the size of its candidate list):
-  - 0x2e4f4 fd2_run_chapter_intro_menu_main      = fd2_load_chapter_party_roster() result
-  - 0x2f244,0x2f336,0x2f342 fd2_run_buy_item_menu — shop item count + filters
-  - 0x2f70f,0x2f770 fd2_run_sell_item_menu        — inventory sellable count
-  - 0x2f893 fd2_run_equip_member_menu            — equippable item count
-  - 0x2f9f1,0x2fa52 fd2_run_give_item_menu        — give candidates
-  - 0x2ffb7 fd2_run_status_screen_member_menu   — member count
-  - 0x30cb3 fd2_promote_members_select_loop      — promotable member count
-  - 0x3126d fd2_promote_member_select_loop       — candidate class count
-
-Readers (in renderers + dispatchers):
-  - 0x2dafd,0x2db92,0x2dbd8 fd2_render_chapter_intro_dialog_panels — face count for chapter intro dialog
-  - 0x2f23e fd2_run_buy_item_menu                — iteration limit
-
-caller_pool=fd2  subsystem=ui  data_kind=state_var  emit_action=emit_c_const_zero
-
 === 0005413f [PLATE]
-data_fd2_ui_menu_visible_item_count @ 0x5413F  (.object2, uint32, BSS)
-
-Shared menu-row-count state: how many roster/item rows the chapter-intro
-grid renderer (fd2_render_chapter_intro_dialog_panels @ 0x2D9FE) paints for
-the current selection screen. Every menu loop writes it during setup before
-the first read: fd2_run_chapter_intro_menu_main stores the party member count;
-the buy/sell/equip/give/status/promote loops overwrite it with their own list
-length (eligible recipients, inventory entries, etc). fd2_run_buy_item_menu
-snapshots the prior value and restores it around the recipient-select sub-loop.
-Always a full 32-bit dword; bound checks in the binary are signed but the
-stored value is always a small non-negative row count. Statically zero and
-first access on every path is a write -> zero-initialized (BSS) scalar, not const.
-System=ui_menu.
+data_fd2_ui_menu_list_item_count @ 0x5413F (int32, zero-bss): number of entries of the scrolling menu list on screen (all of them, not only the visible cells). Every menu loop sets it during setup before the first read to the length of its own list (party members, shop items, inventory entries, revive candidates at 0x30CB3, promotion classes). fd2_run_buy_item_menu saves the previous value (MOV EDI,[0x5413F]) and restores it (MOV [0x5413F],EDI) around the recipient-select sub-loop. fd2_render_chapter_intro_dialog_panels compares it with scroll offset + visible cells (signed JGE, 0x2DAFD) to decide whether a next page exists, and clamps the portrait row to at most MENU_PORTRAIT_ROW_VISIBLE_CELLS entries (0x2DBD8-0x2DBE3).
 
 === 00054143 [PLATE]
 data_fd2_ui_menu_candidate_array_ptr @ 0x54143 (.object2, pointer, BSS, 0-init)
 
 Universal scrollable-menu candidate pointer: points at the byte array of
 valid candidate ids currently shown in the active menu/grid. Paired with the
-visible-row count @ 0x5413F (data_fd2_ui_menu_visible_item_count).
+entry count @ 0x5413F (data_fd2_ui_menu_list_item_count).
 
 Each menu flow assigns it to a local byte[] up front:
   0x2F24C fd2_run_buy_item_menu           -> equip-eligible char-id list
