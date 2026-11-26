@@ -786,7 +786,7 @@ void fd2_play_final_chapter_30_ending(void)
     memset(workspace, 0, 0x36B00);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0x2C,
                              (uint32)workspace + 0x12C30, SCREEN_PITCH, 0xCD, 0x4C,
-                             0, 0x19, 0);
+                             0, ENDING_SCROLL_LINE_HEIGHT, 0);
 
     /* 500-iter palette breathing: fade-down to 0 over frames 0..199,
        fade-up after frame 300 */
@@ -928,7 +928,7 @@ void fd2_play_final_chapter_30_ending(void)
             }
             fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, i,
                                      (uint32)workspace + 0x7D08, SCREEN_PITCH, 0xCD,
-                                     0x4C, 0, 0x14, 0);
+                                     0x4C, 0, ENDING_EPILOGUE_LINE_HEIGHT, 0);
 
             fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)workspace,
                                SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);

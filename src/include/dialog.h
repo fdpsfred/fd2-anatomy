@@ -33,6 +33,16 @@ enum portrait_blink_timing {
     PORTRAIT_BLINK_PHASE_COUNT     = 4   /* phases 0..3 paint mouth frames 0, 1, 2, 1 */
 };
 
+/* Line advance of fd2_display_dialog_scene (its line_height argument): the
+ * pixel rows from one text line to the next. A line or page break moves the
+ * output to render_base + render_pitch * line_height * line_count; glyphs are
+ * 16 rows tall, so DIALOG_LINE_HEIGHT leaves a 3-row gap between lines. */
+enum dialog_line_height {
+    DIALOG_LINE_HEIGHT          = 0x13,  /* 19 rows: every dialog box, menu and chapter-scene text */
+    ENDING_EPILOGUE_LINE_HEIGHT = 0x14,  /* 20 rows: character epilogue paragraph of fd2_play_final_chapter_30_ending */
+    ENDING_SCROLL_LINE_HEIGHT   = 0x19   /* 25 rows: ending text page 0x2C, drawn into the workspace that is then scrolled up */
+};
+
 /* ---- globals ---- */
 extern const int32 data_fd2_dialog_advance_collapse_template[2];        /* 0x51EE5  {0x10,0x11}: sprite group numbers of the two prompt option boxes, for fd2_animate_dialog_page_advance_collapse */
 extern const int32 data_fd2_dialog_prompt_expand_template[2];           /* 0x51EED  {0x10,0x11}: the same two sprite group numbers, for fd2_text_dialog_typewriter_loop */
@@ -63,7 +73,7 @@ int fd2_text_dialog_typewriter_loop(void);
 void fd2_animate_dialog_page_advance_collapse(void);
 void fd2_scroll_text_screen_up_by_lines(uint32 lines);
 void fd2_close_intro_dialog_with_slide_out(void);
-uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx, uint32 render_pos, uint32 render_pitch, uint32 glyph_fill_color, uint32 glyph_outline_color, uint32 glyph_bg_color, uint32 glyph_height, uint32 blink_flag);
+uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx, uint32 render_pos, uint32 render_pitch, uint32 glyph_fill_color, uint32 glyph_outline_color, uint32 glyph_bg_color, uint32 /* enum dialog_line_height */ line_height, uint32 blink_flag);
 uint32 fd2_play_dialog_open_animation(uint32 pos_x, uint32 pos_y, uint32 dst_origin);
 void fd2_assemble_dialog_frame_layered(uint32 dst, uint32 pitch, uint32 col_offset, int row_offset, int n_cols, int n_rows);
 void fd2_scroll_portrait_dialog_text_up_one_line(void);

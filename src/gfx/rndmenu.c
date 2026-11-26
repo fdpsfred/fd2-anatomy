@@ -189,7 +189,7 @@ void fd2_render_chapter_intro_overlay(void)
     fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
                              data_fd2_chapter_intro_menu_cursor_state + 0x1ef,
                              (uint32)data_fd2_graphics_work_area_ptr + PIXEL_ADDR(WORK_AREA_SCREEN_OFFSET, WORK_AREA_PITCH, 256, 172),
-                             WORK_AREA_PITCH, 0xcd, 0x4c, 0x4a, 0x13, 0);
+                             WORK_AREA_PITCH, 0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 0);
 
     frame_idx = data_fd2_chapter_intro_dialog_anim_frame_idx;
     if (data_fd2_chapter_intro_dialog_anim_frame_idx == 3) {

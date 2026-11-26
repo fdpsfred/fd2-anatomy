@@ -86,7 +86,7 @@ int fd2_field_command_menu_loop(void)
             data_fd2_battle_runtime_char_array_ptr->form_id);
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x1a1,
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
-            SCREEN_PITCH, 0xcd, 0x4c, 0x4a, 0x13, 1);
+            SCREEN_PITCH, 0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
         fd2_paint_portrait_to_dialog_area(0);
         dialog_result = fd2_text_dialog_typewriter_loop();
         fd2_animate_dialog_page_advance_collapse();
@@ -94,7 +94,7 @@ int fd2_field_command_menu_loop(void)
         if ((dialog_result == 1) && (data_fd2_ui_menu_cursor_idx == 0)) {
             fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x1a2,
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146),
-                SCREEN_PITCH, 0xcd, 0x4c, 0x4a, 0x13, 1);
+                SCREEN_PITCH, 0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
             fd2_delay_ms(200);
             fd2_close_status_screen_with_slide_out();
             cursor_world_x = data_fd2_battle_cursor_world_x;
@@ -139,7 +139,7 @@ int fd2_field_command_menu_loop(void)
         fd2_dialog_open_speaker_portrait(0x4b);
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x1a3,
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
-            SCREEN_PITCH, 0xcd, 0x4c, 0x4a, 0x13, 1);
+            SCREEN_PITCH, 0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
         fd2_paint_portrait_to_dialog_area(0);
         dialog_result = fd2_text_dialog_typewriter_loop();
         fd2_animate_dialog_page_advance_collapse();
@@ -147,7 +147,7 @@ int fd2_field_command_menu_loop(void)
         if ((dialog_result == 1) && (data_fd2_ui_menu_cursor_idx == 0)) {
             fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x1a4,
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146),
-                SCREEN_PITCH, 0xcd, 0x4c, 0x4a, 0x13, 1);
+                SCREEN_PITCH, 0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
             fd2_delay_ms(200);
             fd2_close_status_screen_with_slide_out();
             data_fd2_ui_play_active_flag = 0;
@@ -159,7 +159,7 @@ int fd2_field_command_menu_loop(void)
 
     fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x19c,
         PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146), SCREEN_PITCH,
-        0xcd, 0x4c, 0x4a, 0x13, 1);
+        0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
     fd2_delay_ms(200);
     fd2_close_status_screen_with_slide_out();
     return 1;

@@ -992,7 +992,7 @@ void fd2_render_party_status_overview_content(uint32 dst_surface, uint32 stride)
     text_id = data_fd2_chapter_current_chapter_id * 2 + 0x255;
     fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, text_id,
                              dst_surface + 0x50 + stride * 0x3d, stride,
-                             0xcd, 0x4c, 0, 0x13, 0);
+                             0xcd, 0x4c, 0, DIALOG_LINE_HEIGHT, 0);
 
     if (data_fd2_chapter_current_chapter_id == 0x10) {
         if (fd2_check_party_has_char_id(0x12) == 0) {
@@ -1002,7 +1002,7 @@ void fd2_render_party_status_overview_content(uint32 dst_surface, uint32 stride)
 
     fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, text_id + 1,
                              dst_surface + 0x50 + stride * 0x74, stride,
-                             0xcd, 0x4c, 0, 0x13, 0);
+                             0xcd, 0x4c, 0, DIALOG_LINE_HEIGHT, 0);
 }
 
 /* ----------------------------------------------------------------

@@ -339,7 +339,7 @@ void fd2_save_current_state_to_slot(uint32 prompt_flag)
                     (uint32)data_fd2_chapter_intro_menu_speaker_portrait_id_table[0]);
                 fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x294,
                     PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
-                    SCREEN_PITCH, 0xcd, 0x4c, 0x4a, 0x13, 1);
+                    SCREEN_PITCH, 0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
                 fd2_paint_portrait_to_dialog_area(0);
                 fd2_wait_for_input_dialog_with_blink(0);
             }
@@ -453,7 +453,7 @@ void fd2_load_state_from_selected_slot(void)
                 }
                 fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, text_id,
                     PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
-                    SCREEN_PITCH, 0xcd, 0x4c, 0x4a, 0x13, 1);
+                    SCREEN_PITCH, 0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
                 fd2_paint_portrait_to_dialog_area(0);
                 fd2_wait_for_input_dialog_with_blink(0);
                 fd2_close_intro_dialog_with_slide_out();

@@ -421,7 +421,7 @@ int fd2_chapter_transition_menu(void)
         fd2_dialog_open_speaker_portrait(0x4b);
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x19a,
                                  PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 100, 119),
-                                 SCREEN_PITCH, 0xcd, 0x4c, 0x4a, 0x13, 1);
+                                 SCREEN_PITCH, 0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
         fd2_paint_portrait_to_dialog_area(0);
         data_fd2_battle_tile_map_ptr = (battle_tile_map *)BATTLE_TILE_MAP_DIALOG_ONLY;
         dialog_result = (int)fd2_text_dialog_typewriter_loop();
@@ -501,7 +501,7 @@ int fd2_chapter_transition_with_intro(void)
         fd2_dialog_open_speaker_portrait(0x4b);
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x201,
                                  PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119),
-                                 SCREEN_PITCH, 0xcd, 0x4c, 0x4a, 0x13, 1);
+                                 SCREEN_PITCH, 0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
         data_fd2_battle_tile_map_ptr = (battle_tile_map *)BATTLE_TILE_MAP_DIALOG_ONLY;
         fd2_paint_portrait_to_dialog_area(0);
         typewriter_result = (int)fd2_text_dialog_typewriter_loop();

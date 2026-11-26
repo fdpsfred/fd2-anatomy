@@ -43,9 +43,9 @@ void fd2_cleanup_dialog_sprite_buffer(uint32 saved_block, uint32 dst, uint32 str
  *   else         TEXT glyph
  *
  * Args (9, __cdecl): text_base, page_idx, render_pos, render_pitch,
- *   glyph_fill_color, glyph_outline_color, glyph_bg_color, glyph_height, blink_flag.
+ *   glyph_fill_color, glyph_outline_color, glyph_bg_color, line_height, blink_flag.
  *   render_pitch also drives the per-line reflow (render_base +
- *   render_pitch * glyph_height * line_count).  the 3 glyph colors are
+ *   render_pitch * line_height * line_count).  the 3 glyph colors are
  *   passed straight through to fd2_blit_glyph_1bpp_with_outline as its
  *   fill_color / outline_color / bg_color palette indices.
  * Returns final render_pos (consumed by the -4/-5 recursive callers).
@@ -57,7 +57,7 @@ void fd2_cleanup_dialog_sprite_buffer(uint32 saved_block, uint32 dst, uint32 str
 uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx,
                                 uint32 render_pos, uint32 render_pitch,
                                 uint32 glyph_fill_color, uint32 glyph_outline_color,
-                                uint32 glyph_bg_color, uint32 glyph_height,
+                                uint32 glyph_bg_color, uint32 /* enum dialog_line_height */ line_height,
                                 uint32 blink_flag)
 {
     uint32        render_base;
@@ -107,7 +107,7 @@ uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx,
                 line_count = 2;
             }
             line_count += 1;
-            render_pos = render_base + render_pitch * glyph_height * line_count;
+            render_pos = render_base + render_pitch * line_height * line_count;
             cur_op += 2;
             continue;
         }
@@ -120,7 +120,7 @@ uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx,
                 line_count = 2;
             }
             line_count += 1;
-            render_pos = render_base + render_pitch * glyph_height * line_count;
+            render_pos = render_base + render_pitch * line_height * line_count;
             cur_op += 2;
             if ((data_fd2_dialog_active_portrait_blit_offset == 0x728) ||
                 (data_fd2_dialog_active_portrait_blit_offset == 0x9017)) {
@@ -140,7 +140,7 @@ uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx,
             render_pos = fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
                                                   sub_idx, render_pos,
                                                   render_pitch, 0xcd, 0x4c,
-                                                  0x4a, 0x13, 1);
+                                                  0x4a, DIALOG_LINE_HEIGHT, 1);
             cur_op = next_op;
             continue;
         }
@@ -1235,7 +1235,7 @@ void fd2_show_portrait_dialog_with_input(uint32 portrait_id, uint32 text_idx)
     fd2_clear_keyboard_buffer();
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, text_idx,
                              PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 84, 119), SCREEN_PITCH,
-                             0xcd, 0x4c, 0x4a, 0x13, 1);
+                             0xcd, 0x4c, 0x4a, DIALOG_LINE_HEIGHT, 1);
     fd2_paint_portrait_to_dialog_area(0);
     fd2_wait_for_input_dialog_with_blink(0);
     fd2_close_intro_dialog_with_slide_out();
