@@ -47,7 +47,7 @@ function prompt(g) {
 3. 裁決：
    - 寫法都成立：verdict=consistent，note 逐項寫理由與 asm 位址。
    - 有寫法要改：verdict=revise，revisions 每個要改的單位一項，issues 每項寫清楚哪個 key、現在的寫法、應改成什麼、asm 位址與理由；note 摘要。
-4. 只讀，不改任何檔案、不改 Ghidra、不執行 git。Ghidra 不能服務、無法讀 asm 時回傳 verdict=unable、revisions 空陣列，note 寫明原因（這組會在下一次檢查重新派工）。`
+4. 只讀，不改任何檔案、不改 Ghidra、不執行 git。不呼叫會開 transaction 再回滾的 MCP function（disassemble_bytes、emulate_*、run_script_inline 等，帶 dry_run 也一樣）：別的工作可能同時在一個 transaction 內寫入 Ghidra，回滾會連帶丟掉它的修改。Ghidra 不能服務、無法讀 asm 時回傳 verdict=unable、revisions 空陣列，note 寫明原因（這組會在下一次檢查重新派工）。`
 }
 
 let slots = CAP

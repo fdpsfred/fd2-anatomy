@@ -77,6 +77,10 @@ const RULES = (u) => `## 共同規則
 - 推論與確定的結論要分開寫：沒有 asm 證據的推論要明說是推論。
 - Ghidra MCP 呼叫逾時、連不上，或 unit.py 因連不上 Ghidra 而失敗：不要自己重啟 Ghidra，已寫的檔案保留，立刻結束並回傳 ghidra_down。不熟的 Ghidra MCP function 先讀 ghidra-usage skill。`
 
+// designers and reviewers work while the applier writes Ghidra inside one transaction; Ghidra merges
+// concurrent transactions, so any call that opens one and rolls it back also discards the applier's
+const READ_ONLY_GHIDRA = `Ghidra 只用不開 transaction 的唯讀 MCP 呼叫（例如 disassemble_function、decompile_function、get_assembly_context、get_xrefs_to、read_memory、inspect_memory_content、list_data_items、get_struct_layout、search_*）。不得呼叫會修改或會開 transaction 再回滾的 function，帶 dry_run 也一樣：rename_*、set_*、create_*、delete_*、apply_*、batch_*、add_*、modify_*、remove_*、clear_*、save_*、disassemble_bytes、emulate_*、force_decompile、reanalyze、run_analysis、run_script_inline、run_ghidra_script。套用者同時在一個 transaction 內寫入 Ghidra，Ghidra 會把同時進行的 transaction 合併，任何一方回滾都會連帶丟掉套用者剛寫入的修改。要看還沒反組譯的 byte 用 read_memory 或 inspect_memory_content，自己解讀。`
+
 const CLOCK = `## 計時
 
 開始工作前先執行一次 \`python -c "import time;print(int(time.time()))"\`，結束前再執行一次，把兩個數字原樣回傳（started、ended）。`
@@ -99,7 +103,7 @@ function designPrompt(u, round, issues, revisit) {
   return `你是 FD2 逆向工程專案第 2 階段「資料物件設計」的設計者（判斷者，定義見 GLOSSARY.md「判斷與紀錄」），負責單位 \`${u.unit}\`（${u.n}/${N}）。單位說明：${u.note || '（無）'}。種子：${u.seeds.join('、') || '（只有編排者指派的 key）'}。候選紀錄 ${u.counts.records} 筆（必須處理 ${u.counts.required} 筆），Ghidra 項目 ${u.counts.ghidra} 個，後續事項 ${u.counts.followups} 則。${redo}
 
 ${RULES(u)}
-- 設計階段不改 src/、不改 Ghidra（只用唯讀的 MCP 呼叫，例如 disassemble_function、decompile_function、get_xrefs_to、read_memory、inspect_memory_content、list_data_items、get_struct_layout、search_*；不得呼叫 rename_*、set_*、create_*、delete_*、apply_*、batch_*、add_*、modify_*、remove_*、save_*、run_script_inline、run_ghidra_script）。只寫 rebuild_info/records/data/${u.unit}.md，需要時再寫 rebuild_info/records/exceptions/data_${u.unit}.md（本單位資料定義缺陷的例外）。
+- 設計階段不改 src/、不改 Ghidra。${READ_ONLY_GHIDRA}只寫 rebuild_info/records/data/${u.unit}.md，需要時再寫 rebuild_info/records/exceptions/data_${u.unit}.md（本單位資料定義缺陷的例外）。
 
 ${READ(u)}
 
@@ -137,7 +141,7 @@ function reviewPrompt(u, round) {
   return `你是 FD2 逆向工程專案第 2 階段「資料物件設計」的審核者，審核單位 \`${u.unit}\`（${u.n}/${N}）的設計（第 ${round + 1} 輪）。設計者是另一個 agent；你不是設計者，要獨立讀 asm 證據後判斷，不要因為設計寫得完整就放行。
 
 ${RULES(u)}
-- 不改 src/、不改 Ghidra（只用唯讀的 MCP 呼叫）。只能修改 rebuild_info/records/data/${u.unit}.md 的第三、四行（見下），不要改設計內容：有問題就退回。
+- 不改 src/、不改 Ghidra。${READ_ONLY_GHIDRA}只能修改 rebuild_info/records/data/${u.unit}.md 的第三、四行（見下），不要改設計內容：有問題就退回。
 
 ${READ(u)}
 

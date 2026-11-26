@@ -75,6 +75,7 @@ MANUAL_HEAD = "手動"
 IDENT = re.compile(r"[A-Za-z_]\w*")
 ANNOTATED = re.compile(r"([su])(\d+)\{(\w+)\}")
 LIST_ITEM = re.compile(r"^(?:[-*+]|\d+[.)])\s+\S")
+LIST_MARKER = re.compile(r"^(?:(?:[-*+]|\d+[.)])\s+)+")
 NO_ACTION = ("同名", "對應", "外部", "保留引用")
 
 
@@ -307,7 +308,8 @@ def manual_items(text: str) -> int:
     end = next((k for k in range(i, len(lines)) if lines[k].startswith("## ")), len(lines))
     n, inside, fence = 0, False, False
     for l in lines[i:end]:
-        if l.lstrip().startswith("```"):
+        # a fence opens or closes on its own line or right after a list marker ('   - ```c')
+        if LIST_MARKER.sub("", l.lstrip()).startswith("```"):
             fence = not fence
         elif fence:
             continue

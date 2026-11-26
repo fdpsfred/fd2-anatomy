@@ -110,3 +110,24 @@ I:00030b54:0	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_spr
 I:00030fcc:0	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中另一組數字精靈（0x1F～0x29）的基底索引；精靈表索引由該單位統一命名
 I:00031eab:0	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中另一組數字精靈（0x1F～0x29）的基底索引；精靈表索引由該單位統一命名
 I:00031ee3:0	data/param_fd2_render_decimal_number_to_buffer.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中一般數字精靈組（0x2A～0x34）的基底索引；精靈表索引由該單位統一命名
+I:0001a525:0	data/params_anim_anicombt.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中敵方回合旗幟的精靈索引
+I:0001a539:0	data/params_anim_anicombt.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中敵方回合旗幟的精靈索引（與滑入同值同義）
+I:0001a5cf:0	data/params_anim_anicombt.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中我方回合旗幟的精靈索引
+I:0001a5e6:0	data/params_anim_anicombt.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中我方回合旗幟的精靈索引（與滑入同值同義）
+I:00020e03:0	data/params_anim_anicombt.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中回復／增益數字組「數字 0」的精靈索引；同一張表的索引由該單位統一命名
+I:00020fab:0	data/params_anim_anicombt.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中傷害數字組「數字 0」的精靈索引；同一張表的索引由該單位統一命名
+I:000210df:0	data/params_anim_anicombt.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中傷害數字組「數字 0」的精靈索引；同一張表的索引由該單位統一命名
+I:0002115c:0	data/params_anim_anicombt.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中傷害數字組「數字 0」的精靈索引；同一張表的索引由該單位統一命名
+I:000211f4:0	data/params_anim_anicombt.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中回復／增益數字組「數字 0」的精靈索引；同一張表的索引由該單位統一命名
+I:00021280:0	data/params_anim_anicombt.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中傷害數字組「數字 0」的精靈索引；同一張表的索引由該單位統一命名
+I:00021312:0	data/params_anim_anicombt.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中傷害數字組「數字 0」的精靈索引；同一張表的索引由該單位統一命名
+I:00021410:0	data/params_anim_anicombt.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中傷害數字組「數字 0」的精靈索引；同一張表的索引由該單位統一命名
+I:0002150b:0	data/params_anim_anicombt.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中傷害數字組「數字 0」的精靈索引；同一張表的索引由該單位統一命名
+I:0002180e:0	data/params_anim_anicombt.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中傷害數字組「數字 0」的精靈索引；同一張表的索引由該單位統一命名
+I:00021b84:0	data/params_anim_anicombt.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中回復／增益數字組「數字 0」的精靈索引；同一張表的索引由該單位統一命名
+I:000227f5:0	data/params_anim_anicombt.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中回復／增益數字組「數字 0」的精靈索引；同一張表的索引由該單位統一命名
+I:0002293a:0	data/params_anim_anicombt.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中回復／增益數字組「數字 0」的精靈索引；同一張表的索引由該單位統一命名
+I:00022a55:0	data/params_anim_anicombt.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中回復／增益數字組「數字 0」的精靈索引；同一張表的索引由該單位統一命名
+I:00022b9e:0	data/params_anim_anicombt.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中回復／增益數字組「數字 0」的精靈索引；同一張表的索引由該單位統一命名
+I:00022de2:0	data/params_anim_anicombt.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中傷害數字組「數字 0」的精靈索引；同一張表的索引由該單位統一命名
+I:0002de89:0	data/param_fd2_blit_sheet_sprite_at_offset.md	→ consts_ui_sprite_index：選單畫面圖集 [0x54147] 的金幣圖示；同一張圖集的索引由該單位統一命名（同 object2_00053f42）；0x16A07 是 UI 精靈表的另一張精靈，見個別決定

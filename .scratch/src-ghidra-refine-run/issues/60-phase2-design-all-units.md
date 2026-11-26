@@ -76,12 +76,29 @@ Blocked by: 32, 57
   - 交出的事項的去處：逐函式改寫寫進第 36 張；`program_info/` 寫進第 42 張；痕跡線索（0x502C5 沒有引用的字串）第 68 張已有；ANI 解碼器分派表 0x5276A 沒有 `const`、字面值區的排列寫進第 73 張；資源位移表的共用型別與 `object2_00053f42` 的 11 個舊名寫進第 74 張。交給已 commit 單位的事項排進下一批的 `redo`：`param_fd2_blit_sheet_sprite_at_offset`（0x2DE89、0x30B1F 改交 `consts_ui_sprite_index`）、`object2_00052539`（商店文字頁表的初值是否寫成 `enum game_text_page`）。給 `consts_fdtxt_page` 的一則只是告知它的 enum 多了 `GAME_TEXT_TOWN_SIGN_BASE`（`object2_00053f42` 的審核已核對），不需動作。其餘交給未 commit 單位的由各單位的設計者讀取。
   - `assign_releases.py --write` 新增 93 筆（全部給 `consts_ui_sprite_index`，退回共 297 筆），沒有 `new:` 提議；`consistency.py`：可疑群組 4 個（`value_names`），編排者讀 asm 裁決全部 `consistent`（城鎮游標的循環上限與教會、結局文字的兩頁、RLE 被呼叫端的轉型），寫進 `consistency_judged.tsv` 後 exit 0（退回點名 `FAIL` 0、命名格式問題 0）。
 
+- 第五批（2026-11-27）：Ghidra、DOSBox-X、Watcom 可用，沒有 error bookmark；`plan.py` 沒有警告、三份未涵蓋清單都是 0。參數即 `next_batch_args.json`（`concurrency` 6、`only` 20 個、`carry` 6 個、`redo` 2 個）；task ID `wgrxu0ukj`、run ID `wf_c32a4ff8-b08`（判斷是否還在跑要用 `TaskOutput(block:false)`）。
+
+- 第五批結束（2026-11-27）：新單位 12 個 commit（含上一批 `carry` 的 scene_4／5／6 與 `param_memmove`）、重看 1 個 commit（`param_fd2_blit_sheet_sprite_at_offset`），單位清單 167 個中 86 個已 commit；identical 12、eqcheck PASS[RELOC] 1（`param_memmove`，4 個模組 20 個未初始化全域換位，套用者逐一確認 90 處取址使用處並更新 baseline），沒有 error bookmark。沒完成的 8 個加 1 個重看：
+  - 審核 3 輪沒過：`object2_00053a81`（「## 套用」第 6、7 項改同一行而順序衝突；同批其他單位 commit 後行號與 HEAD 對不上，chintro.c 的 `data_fd2_ui_menu_cursor_idx == 0` 原文不唯一）、`params_anim_aniwalk`（紀錄中殘留一段以 `## ` 起頭的破碎段落與已過時的「請編排者定案」）。
+  - 套用受阻、紀錄要改：`params_battle_btl_aisc`（`fd2_ai_score_item_use` 第 2 個參數 4 byte，Ghidra 的 `enum team` 1 byte，「### 手動」沒寫這個參數在 Ghidra 的型別）、`params_anim_anisummn`（9 個函式的第 5 個參數在 Ghidra 是 1 byte，改大小不是腳本做的事，「### 手動」沒列）。
+  - 只因前置單位沒 commit 而受阻（已審核通過，紀錄不必改）：`param_malloc`（要 `object2_00053a81` 的 `TILE_EVENT_FLAGS_SIZE`）、`params_library`（要 `param_malloc`）、`params_anim_anicine`、`params_anim_anispell`（要 `param_fd2_load_dat_resource`，它又要 `object2_00053a81`）。
+  - 重看 `object2_00052539`：紀錄已審核通過，套用因工具錯誤受阻（見下）。
+  - 量測：84 個 agent、子 agent token 923 萬（處理 22 個單位，每單位約 42 萬）、1 小時 38 分；設計 32 次合計 6,880 秒、審核 32 次合計 5,884 秒、套用 20 次平均 228 秒（最長 595 秒）；手動 Ghidra 項目 3 個。審核輪數：1 輪通過 10 個、2 輪 3 個。沒有超過第 32 張推算的 2 倍。
+  - Ghidra 修改遺失（已修正）：`param_fd2_display_dialog_scene_4` 的 `ghidra_apply.py` 在 17:15:26 回報已 commit `fd2_display_dialog_scene` 第 4 個參數改成 `enum dialog_text_color`，8 秒後的 `apply.py ghidra` 已比不出差異，commit `76e4d248` 的快照仍是 `int`。同一時段 `params_battle_battle` 的審核者以 `dry_run` 呼叫了 7 次 `disassemble_bytes`（17:15:20～17:15:26）；Ghidra 把同時進行的 transaction 合併，回滾的一方連帶丟掉了套用者的修改（推論，依時間吻合與單獨重做時修改保留住）。編排者以 `--base 76e4d248^` 重套並以 `unit.py commit --redo` 補 commit（`a90e4fde`，只有快照一行）。逐一乾跑全部 86 個已 commit 單位（以各自的父 commit 為基準，手動項目視為已做），其餘單位的 Ghidra 都在目標狀態；再以六次執行的 transcript 找出回滾型呼叫與套用者寫入時間重疊的 3 處手動寫入，逐一核對：`enemy_data` 的 `fd2_get_enemy_data_entry` 原型還在，另兩處是唯讀查詢。
+  - 工具：設計者、審核者與一致性判斷者的指示改成只准用不開 transaction 的唯讀 MCP 呼叫（明列 `disassemble_bytes`、`emulate_*`、`run_script_inline` 等，帶 `dry_run` 也不行）；`unit.py commit` 存檔後以 `ghidra_apply.py` 對 HEAD 乾跑（`--hand-done`），還有變更就不 commit；`ghidra_apply.py` 數「### 手動」時把接在列表標記後開始的程式碼區塊（`   - ````）也當成 fence（`object2_00052539` 有 7 個這種區塊，原本數成 0 項而 `--hand-done` 拒絕）。`test_ghidra_apply.py` 兩個測試從第三批起就過時（已 commit 的函式指標型別是手動項目、`object2_00053f42` 的手動小節開頭先有一段說明），改成照 `--hand-done` 的規則；加上 fence 與存檔後乾跑檢查的測試。`test_ghidra_apply.py` 23 項全過；`test_data_design.py`、`test_transcribe.py` 執行時被系統以記憶體不足停掉，還沒有結果，下一批開跑前要在 Ghidra 沒有套用者時重跑。
+  - 套用者偏離清單：`param_outp`、`param_memmove` 的套用者各誤跑一次唯讀的 `git diff --stat`；`param_outp` 的 spellsel.c 行號比紀錄多 1 行，照同一行的字面值換在實際位置；`param_fd2_display_dialog_scene_6` 的 `unit.py check` 第一次因 Ghidra 狀態變動沒跑完，重跑通過。編排者接受。
+  - 重大翻案（已給使用者白話摘要）：chevt1.c 把 0x4C 寫成對話框 Y 座標，其實是字形陰影色（scene_5）；src/ 把清單的選取色叫「邊框」，其實是字形本體色（scene_4）；商店捲動函式也被隊伍名單、轉職、復活選單共用，狀態面板標頭的位移列號寫錯（`param_memmove`）；傷害數字函式的第 2 個參數是「數字 0」精靈的索引不是字元，狀態疊圖函式的參數是法術編號（`params_anim_anicombt`）；出場動畫的 1、2、4、5 是出場群組不是隊伍欄位或種族（`params_anim_aniui`）；招募畫面的選取狀態陣列最多用到 31 格、原版只清 30 格（`param_memset`）；ANI 解碼器設定函式的兩個參數是輸出總長度與色盤位置（`params_anim_anidec`）；找裝備函式的參數是武器類／防具類，解除狀態的回復與附加狀態的傷害實際恆為 9 點（`params_battle_battle`）。
+  - 交出的事項的去處：逐函式改寫寫進第 36 張；知識庫（狀態增減量恆為 9）寫進第 39 張；痕跡線索（施法者參數不被讀）寫進第 68 張；classify 中 ANI 解碼器兩個全域的舊名寫進第 33 張；`src_info.json`、`data_routing.json` 的舊名與「shop dialog」捲動函式的命名寫進第 74 張。scene_4／5 交給編排者的「整段逐字相同」已由兩者都 identical 地 commit 結案。其餘交給未 commit 單位的由各單位的設計者讀取。
+  - `assign_releases.py --write` 新增 53 筆（退回共 350 筆），沒有 `new:` 提議；重跑 `plan.py` 後三份未涵蓋清單都是 0；`consistency.py`：可疑群組 4 個（`value_names`），編排者讀 asm 裁決全部 `consistent`（角色槽 8 的記數法、兩個來源不同的法術位元圖複製、0x4A 的兩種畫面用途、0xFF 的閃屏與空 slot），寫進 `consistency_judged.tsv` 後 exit 0（退回點名 `FAIL` 0、命名格式問題 0）。
+
 ## 交接（給下一個 session）
 
-依使用者指示，第四批收尾後停下，第五批在新的 session 開始。接續的步驟：
+第五批收尾後停下，第六批在新的 session 開始。接續的步驟：
 
-1. 確認 Ghidra、DOSBox-X、Watcom 都可用；`git status` 只剩下面列的未追蹤設計紀錄。
-2. 照 `tools/data_design/_index.md`「每一批的流程」從步驟 1 開始：`python tools/data_design/plan.py --units .scratch/src-ghidra-refine-run/data_units.tsv`。
-3. 以 Workflow 執行 `tools/data_design/design.wf.js`，參數用 [`next_batch_args.json`](../next_batch_args.json) 的內容（`concurrency` 6；`only` 20 個單位：`carry` 6 個加上編號 81～94 的 14 個新單位；`redo` 2 個；意見與編排者的定案都已寫在檔內）。`param_fd2_load_dat_resource`、`param_fd2_composite_battle_tile_map` 刻意不在 `only` 中，`object2_00053a81` commit 後的那一次執行再排入（它們是 `reviewed`，直接套用）。這份檔只供第五批使用，用完刪掉或換成下一批的。
-4. 工作目錄中留下的設計紀錄（未追蹤，不要刪）：`object2_00053a81.md`、`param_fd2_display_dialog_scene_4.md`、`_5.md`、`_6.md`、`param_malloc.md`、`param_memmove.md`（由 `carry` 接續）、`param_fd2_load_dat_resource.md`、`param_fd2_composite_battle_tile_map.md`（已審核通過，等前置單位）。
-5. 進度：167 個單位中 74 個已 commit，還有 93 個；照每批 20 個約 5 批，之後可能再一兩次只做重看的執行。每批結束照本票前幾批的做法收尾。
+1. 確認 Ghidra、DOSBox-X、Watcom 都可用；`git status` 只剩下面列的設計紀錄。
+2. 在 Ghidra 沒有套用者時依序重跑 `python tools/data_design/test_data_design.py` 與 `python tools/data_design/test_transcribe.py`（第五批收尾時被系統以記憶體不足停掉），全過才開跑。
+3. 照 `tools/data_design/_index.md`「每一批的流程」從步驟 1 開始：`python tools/data_design/plan.py --units .scratch/src-ghidra-refine-run/data_units.tsv`。
+4. **第六批 A**：以 Workflow 執行 `tools/data_design/design.wf.js`，參數用 [`next_batch_args.json`](../next_batch_args.json)（`only` 只有 `object2_00053a81`，`carry` 是它最後的審核意見與編排者的補充）。只跑這一個單位，讓 HEAD 在它設計、審核、套用期間不變（它兩批都因同批其他單位改動 src/ 而行號對不上）。
+5. **第六批 B**：A commit 後重跑 `plan.py`，以 [`next_batch_args_b.json`](../next_batch_args_b.json) 執行：已審核通過、等前置單位的 6 個（`param_fd2_composite_battle_tile_map`、`param_fd2_load_dat_resource`、`param_malloc`、`params_library`、`params_anim_anicine`、`params_anim_anispell`，依單位編號依序套用，正好符合前置順序），`carry` 3 個（`params_anim_aniwalk`、`params_anim_anisummn`、`params_battle_btl_aisc`），編號 95～105 的 11 個新單位，`redo` 的 `object2_00052539`。A 沒有 commit 時 B 不開跑，先處理 A。兩份參數檔用完刪掉或換成下一批的。
+6. 工作目錄中留下的設計紀錄（不要刪）：`object2_00053a81.md`、`params_anim_aniwalk.md`、`params_anim_anisummn.md`、`params_battle_btl_aisc.md`（由 `carry` 接續）、`param_fd2_composite_battle_tile_map.md`、`param_fd2_load_dat_resource.md`、`param_malloc.md`、`params_library.md`、`params_anim_anicine.md`、`params_anim_anispell.md`（已審核通過，等前置單位），以及修改中的 `object2_00052539.md`（重看，已審核通過）。
+7. 進度：167 個單位中 86 個已 commit，還有 81 個；照每批 20 個約 4 批，之後可能再一兩次只做重看的執行。每批結束照本票前幾批的做法收尾。

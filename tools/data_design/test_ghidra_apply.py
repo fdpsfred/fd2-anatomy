@@ -299,7 +299,10 @@ class Pure(unittest.TestCase):
             plan = G.Plan()
             text = committed_record(u, c)
             G.record_ops(text, work, plan, u)
-            self.assertEqual(plan.problems, [], u)
+            # what the tool cannot express (a function-pointer global) is done by hand, as --hand-done allows
+            hand = [p for p in plan.problems if "set its name by hand" in p]
+            self.assertEqual([p for p in plan.problems if p not in hand], [], u)
+            self.assertLessEqual(len(hand), G.manual_items(text), u)
             # one operation per row whose disposition is carried out in Ghidra, none for the others
             want = collections.Counter(r[2] for r in tag_rows(text))
             got = collections.Counter(o["op"] for o in plan.ops)
@@ -410,11 +413,41 @@ class Pure(unittest.TestCase):
     def test_manual_items_are_counted(self):
         for u, c in Shared.done.items():
             text = committed_record(u, c)
-            self.assertEqual(G.manual_items(text) > 0, bool(re.search(r"^### 手動\s+- ", text, re.M)), u)
+            # a list item at the start of a line between the heading and the next heading (a paragraph may come first)
+            self.assertEqual(G.manual_items(text) > 0,
+                             bool(re.search(r"^### 手動\n(?:(?!#{2,3} ).*\n)*?- ", text, re.M)), u)
         text = ("# x\n\n## 套用\n\n1. src/ item\n\n### 手動\n\n- first\n  - nested, not counted\n- second\n\n"
                 "```\n- inside a fence\n```\n\n3. third\n\n### Ghidra\n\n- not manual\n\n## Ghidra 標籤\n\n- not there\n")
         self.assertEqual(G.manual_items(text), 3)
+        # a fence may open on the line of a list marker ('   - ```'); its closing line alone must not flip the state
+        text = ("# x\n\n## 套用\n\n1. src/ item\n   - ```c\n     ### 手動\n     - inside a fence\n     ```\n"
+                "\n### 手動\n\n- first\n- second\n")
+        self.assertEqual(G.manual_items(text), 2)
         self.assertEqual(G.manual_items("# x\n\n### 手動\n\n- outside the apply section\n"), 0)
+
+    def test_unapplied_reports_changes_and_refusals(self):
+        # unit.py commit refuses when the saved Ghidra still differs from the unit's target state
+        real = G.run_unit
+        calls = []
+        try:
+            def fake(rc, outcome, problems=()):
+                def run(*a, **k):
+                    calls.append((a, k))
+                    p = G.Plan()
+                    p.problems = list(problems)
+                    return rc, p, outcome
+                return run
+            G.run_unit = fake(0, G.Outcome("trial", False))
+            self.assertEqual(U.unapplied("u"), [])
+            self.assertEqual(calls[-1][0][1:3], ("HEAD", True))          # against HEAD, a dry run
+            self.assertTrue(calls[-1][1]["hand_done"])
+            G.run_unit = fake(0, G.Outcome("trial", False, changes=[(3, "signature", "f: #4 int -> enum:e:4")]))
+            self.assertEqual(U.unapplied("u"), ["signature: f: #4 int -> enum:e:4"])
+            G.run_unit = fake(2, None, ["cannot express x"])
+            self.assertEqual(len(U.unapplied("u")), 1)
+            self.assertIn("cannot express x", U.unapplied("u")[0])
+        finally:
+            G.run_unit = real
 
     def test_unknown_disposition_is_a_problem_not_a_split(self):
         _, _, text = ref_unit()
@@ -554,9 +587,10 @@ class Live(unittest.TestCase):
     def test_1_committed_units_are_no_operation(self):
         for u, c in Shared.done.items():
             # dry: were a unit not a no-operation, the difference is reported and still not applied
-            (rc, plan, outcome), text = quiet(G.run_unit, u, f"{c}^", True, TEST / "units")
+            # the record's manual items are done (the applier committed with --hand-done)
+            (rc, plan, outcome), text = quiet(G.run_unit, u, f"{c}^", True, TEST / "units", hand_done=True)
             self.assertEqual(rc, 0, text)
-            self.assertEqual(plan.problems, [], text)
+            self.assertLessEqual(len(plan.problems), plan.manual, text)
             self.assertIsNotNone(outcome)
             self.assertEqual((outcome.mode, outcome.committed, outcome.changes, outcome.problems),
                              ("trial", False, [], []), text)

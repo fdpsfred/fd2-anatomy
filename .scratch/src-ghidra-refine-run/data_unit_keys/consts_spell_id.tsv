@@ -5,3 +5,32 @@ I:0002a7db:1	data/base_work_area_geometry.md	→ new:consts_spell_id：法術編
 I:0002b70a:1	data/base_work_area_geometry.md	→ new:consts_spell_id：法術編號 0x18 破龍擊（DRAGON_BREAKER）；單位清單沒有法術編號列舉的單位
 I:0001d414:1	data/object2_000514ca.md	→ consts_spell_id 法術編號 0x09，走法術處理表的範圍下界；常數屬於法術編號的列舉
 I:0001d41e:1	data/object2_000514ca.md	→ consts_spell_id 法術編號 0x1B，走法術處理表的範圍上界（也是 28 項表的最後一個索引）；常數屬於法術編號的列舉
+I:0001c6b0:1	data/params_anim_anicombt.md	→ consts_spell_id：法術編號 0x16 封咒術（SILENCE），與法術編號參數比較
+I:0001c6c0:1	data/params_anim_anicombt.md	→ consts_spell_id：法術編號 0x19 行動術（REACTIVATE）
+I:0001c6d5:1	data/params_anim_anicombt.md	→ consts_spell_id：法術編號 0x12 魔鎧術（MAGIC_ARMOR）
+I:0001c6e8:1	data/params_anim_anicombt.md	→ consts_spell_id：法術編號 0x13 風行術（HASTE）
+I:0001c704:1	data/params_anim_anicombt.md	→ consts_spell_id：法術編號 0x08 聖光彈（HOLY_BOLT），與法術編號參數比較
+I:0001c720:1	data/params_anim_anicombt.md	→ consts_spell_id：法術編號 0x09 咒殺術（DEATH_CURSE）
+I:0001c7c6:1	data/params_battle_battle.md	→ consts_spell_id 法術編號 0x09 咒殺術：0x214E7 是傳給 fd2_calc_magic_damage 的法術編號，0x1C7C6 是函式內免疫檢查範圍的下界（不含，有號 JLE）
+I:0001c7d0:1	data/params_battle_battle.md	→ consts_spell_id 法術編號 0x0D 治療術：fd2_calc_magic_damage 免疫檢查範圍的上界（不含，有號 JGE）
+I:00020dc4:0	data/params_anim_anicombt.md	→ consts_spell_id：法術編號 0x0D 治療術（HEAL）
+I:00020ddd:0	data/params_anim_anicombt.md	→ consts_spell_id：法術編號 0x0D 治療術（HEAL），與同函式傳給 impact 動畫的相同；callee 以它索引每法術一個 byte 的表
+I:000211bc:0	data/params_anim_anicombt.md	→ consts_spell_id：法術編號 0x0D 治療術（HEAL）
+I:000211cc:0	data/params_anim_anicombt.md	→ consts_spell_id：法術編號 0x0D 治療術（HEAL），與同函式傳給 impact 動畫的相同；callee 以它索引每法術一個 byte 的表
+I:000214cb:0	data/params_anim_anicombt.md	→ consts_spell_id：法術編號 0x09 咒殺術（DEATH_CURSE）
+I:000214d9:0	data/params_battle_battle.md	→ consts_spell_id 法術編號 0x09 咒殺術
+I:000214e7:0	data/params_battle_battle.md	→ consts_spell_id 法術編號 0x09 咒殺術：0x214E7 是傳給 fd2_calc_magic_damage 的法術編號，0x1C7C6 是函式內免疫檢查範圍的下界（不含，有號 JLE）
+I:000221a5:0	data/params_battle_battle.md	→ consts_spell_id 法術編號 0x17 傳送術
+I:000226fe:0	data/params_battle_battle.md	→ consts_spell_id 法術編號 0x12 魔鎧術；0x226FE 在法術 0x11 的處理函式中，照原版寫魔鎧術（見交出的事項）
+I:0002273a:0	data/params_anim_anicombt.md	→ consts_spell_id：法術編號 0x11 魔刃術（MAGIC_BLADE）
+I:00022750:0	data/params_anim_anicombt.md	→ consts_spell_id：法術編號 0x11 魔刃術（MAGIC_BLADE）
+I:00022843:0	data/params_battle_battle.md	→ consts_spell_id 法術編號 0x12 魔鎧術；0x226FE 在法術 0x11 的處理函式中，照原版寫魔鎧術（見交出的事項）
+I:0002287f:0	data/params_anim_anicombt.md	→ consts_spell_id：法術編號 0x12 魔鎧術（MAGIC_ARMOR）
+I:00022895:0	data/params_anim_anicombt.md	→ consts_spell_id：法術編號 0x12 魔鎧術（MAGIC_ARMOR）
+I:00022974:0	data/params_battle_battle.md	→ consts_spell_id 法術編號 0x13 風行術
+I:000229b0:0	data/params_anim_anicombt.md	→ consts_spell_id：法術編號 0x13 風行術（HASTE）
+I:000229c6:0	data/params_anim_anicombt.md	→ consts_spell_id：法術編號 0x13 風行術（HASTE）；callee 以它索引每法術一個 byte 的表
+I:00022c23:0	data/params_battle_battle.md	→ consts_spell_id 法術編號 0x19 行動術
+I:00022c33:0	data/params_anim_anicombt.md	→ consts_spell_id：法術編號 0x19 行動術（REACTIVATE）
+I:00022c43:0	data/params_anim_anicombt.md	→ consts_spell_id：法術編號 0x19 行動術（REACTIVATE）
+I:000253f6:0	data/params_anim_anicombt.md	→ consts_spell_id：法術編號 0x13 風行術（HASTE）；callee 以它索引每法術一個 byte 的表

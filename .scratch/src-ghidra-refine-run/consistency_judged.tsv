@@ -19,3 +19,7 @@ value_names-73f72d3af364	value_names	consistent	0x2CEA0（往左繞回時 MOV 4�
 value_names-b2eff92e5c25	value_names	consistent	頁編號的意義取決於第 0 個參數的文字基底：0x2C850 推入 [0x53A79] 時已在 0x2C435 載入結局文字（PUSH 0x1E），頁 0xA 是結局角色卡的「姓名﹕」標籤，寫 ENDING_TEXT_NAME_LABEL；其餘 11 筆是各章文字的頁，紀錄定下各章 entry 的頁保留字面
 value_names-f95c877220b3	value_names	consistent	同上一組：0x2C8A6 是結局文字頁 0xB「職業﹕」標籤，寫 ENDING_TEXT_JOB_LABEL；其餘 9 筆是各章文字的頁，保留字面
 value_names-b482ea0f1718	value_names	consistent	36 筆是呼叫端推入的引數，寫 RLE_PALETTE_OP_PASSTHROUGH；0x4E679 是被呼叫端的比較（CMP EAX,-0x1／JZ），依 src_conventions 對 enum 常數比較的轉型慣例寫 (uint32)RLE_PALETTE_OP_PASSTHROUGH；同一個名稱，寫法差異只是轉型
+value_names-efa4f2791fc4	value_names	consistent	0x347E3、0x34823 都是 PUSH 0x8 傳給 fd2_check_char_is_dead 的同一個角色槽，兩邊都保留字面，8 與 0x8 只是記數法不同
+value_names-2c1cbe651fc2	value_names	consistent	兩筆都複製 4 byte 到 runtime_char +0x1A，來源不同：0x10F7F 從出場紀錄 +0x0D（LEA EAX,[ESI+0xd]），0x11399 從角色基礎表 +8（LEA EAX,[EDI+0x8]）；各以來源欄位的大小命名
+value_names-0fc6b3d94d81	value_names	consistent	0x16EA0、0x16EF6 清對話文字區（ESI+0x5A00，長 0xD0）的字形底色；0x2D6B2 清章節開場翅膀色帶（列 0xA9 起，長 0x68）；不同畫面的不同用途，asm 只共用色號 0x4A
+value_names-b050abf867d4	value_names	consistent	0x245E8、0x25308 以 0xFF 填滿 VGA 畫面 0xA0000（長 0xFA00）做閃屏；0x25FFE、0x30078、0x30259 以 0xFF 填存檔緩衝區（長 0x59CB）標記空 slot；意義不同

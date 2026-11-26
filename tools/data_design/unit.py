@@ -30,7 +30,9 @@ the format of what a judge wrote, checks it and commits it:
   place (the data roll-call's destinations and defects, not its messages).
 - commit: when the unit is already committed (a retried applier), prints its commit and commits
   nothing (exit 0). Otherwise the final check; then, under a lock shared by every agent of the
-  workflow, save FD2.LE (Ghidra MCP save_program), export the Ghidra snapshot into
+  workflow, save FD2.LE (Ghidra MCP save_program), refuse when a dry run of ghidra_apply.py
+  (--hand-done) against HEAD still reports a change (an applied change lost to a concurrent
+  rolled-back transaction), export the Ghidra snapshot into
   ghidra_snapshot/ (tools/ghidra_snapshot/), refuse when the snapshot holds an error bookmark, and
   commit the unit's record files, src/, tests/, ghidra_snapshot/ and tools/src_refine/data/ with
   the trailer "Data-Object: <unit>"; prints "committed <hash>".
@@ -44,6 +46,8 @@ each check copies them into workspace/data_design/<unit>/, emptied first. Exit 1
 from __future__ import annotations
 
 import argparse
+import contextlib
+import io
 import json
 import re
 import shutil
@@ -376,10 +380,27 @@ def error_bookmarks(snapshot: Path) -> list[str]:
     return out
 
 
-def save_and_export(repo: Path = REPO) -> None:
+def unapplied(unit: str, base: str = "HEAD", repo: Path = REPO) -> list[str]:
+    """What ghidra_apply.py still would change in Ghidra for the unit against base (a dry run, with
+    the record's manual items taken as done), or why it cannot tell; empty when Ghidra is in the
+    unit's target state. A change the applier saw applied can be gone: Ghidra merges concurrent
+    transactions, and one rolled back by another client (a dry run) takes the applier's with it."""
+    import ghidra_apply as G
+    with contextlib.redirect_stdout(io.StringIO()):
+        rc, plan, outcome = G.run_unit(unit, base, True, WORK / "ghidra_apply_verify", repo, hand_done=True)
+    if rc or outcome is None:
+        return [f"ghidra_apply.py --dry --hand-done exit {rc}: " + "; ".join(plan.problems or ["no outcome"])]
+    return [f"{op}: {detail}" for _, op, detail in outcome.changes + outcome.problems]
+
+
+def save_and_export(unit: str, repo: Path = REPO) -> None:
     r = post("save_program", {})
     if not r.get("success"):
         raise SystemExit(f"save_program failed: {r}")
+    lost = unapplied(unit, "HEAD", repo)
+    if lost:
+        raise SystemExit("not committed: the saved Ghidra is not in the unit's target state (run ghidra_apply.py "
+                         "again, redo the manual items, then commit again):\n" + "\n".join(lost))
     export_snapshot(repo / "ghidra_snapshot")
     bad = error_bookmarks(repo / "ghidra_snapshot")
     if bad:
@@ -438,7 +459,7 @@ def cmd_commit(unit: str, n: int, total: int, summary: str, plan: Path, work: Pa
             print(f"{unit} was committed while it was checked")
             return 1
         if export:
-            save_and_export(repo)
+            save_and_export(unit, repo)
         paths = [p.relative_to(repo).as_posix() for p in unit_files(repo / RECORDS_REL, unit) if p.is_file()]
         paths += [p for p in COMMIT_PATHS if (repo / p).exists()]
         git("add", "-A", "--", *paths, repo=repo)
