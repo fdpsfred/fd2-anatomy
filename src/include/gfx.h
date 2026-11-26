@@ -84,6 +84,15 @@ enum hit_shake_area_geometry {
                                    + HIT_SHAKE_AREA_MARGIN                   /* 0x3EA8: screen (0,0) in the shake layout */
 };
 
+/* palette_op of fd2_rle_blit_sprite and fd2_blit_indexed_sprite.
+ * RLE_PALETTE_OP_PASSTHROUGH copies the sprite's pixel bytes unchanged. Any
+ * other value is an encoded operation: when its low 16 bits exceed 0xFF, each
+ * pixel becomes ((src + bits 8-15) & 7) + bits 0-7 (tint); otherwise every
+ * opaque pixel becomes the byte in bits 0-7 (silhouette). */
+enum rle_palette_op {
+    RLE_PALETTE_OP_PASSTHROUGH = -1
+};
+
 /* Combat panel HP bar. fd2_render_combat_hp_bar_segments draws the bar as
  * one-pixel-wide segments, one per column. A bar with n filled segments
  * (n > 0) has its fill in columns 0..n and its right end in column

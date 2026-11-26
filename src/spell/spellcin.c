@@ -1241,7 +1241,7 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
                                  [fade_steps],
                     COMPOSITE_AREA_PITCH);
                 fd2_blit_indexed_sprite(pCaster_figani_b, frame_iter, wrkbuf,
-                    COMPOSITE_AREA_PITCH, -1);
+                    COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
                 fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, wrkbuf, COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
                 fd2_wait_n_bios_ticks(1);
                 if (fade_steps != 0) {
@@ -1444,7 +1444,7 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
         fd2_blit_rectangle(pWorkbuf_64k, COMPOSITE_AREA_PITCH, pCaster_figani, SCREEN_PITCH,
             SCREEN_WIDTH, SCREEN_HEIGHT);
         fd2_blit_indexed_sprite(pCaster_figani_a, 0,
-            loop_iter * 0x14 + pWorkbuf_64k, COMPOSITE_AREA_PITCH, -1);
+            loop_iter * 0x14 + pWorkbuf_64k, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
         fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, pWorkbuf_64k, COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
         fd2_wait_n_bios_ticks(1);
     }
@@ -1454,21 +1454,21 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
         fd2_blit_rectangle(pWorkbuf_64k, COMPOSITE_AREA_PITCH, pCaster_figani, SCREEN_PITCH,
             SCREEN_WIDTH, SCREEN_HEIGHT);
         fd2_blit_indexed_sprite(pSummon_sprite, 0,
-            iVar2 * 0x1e + pWorkbuf_64k, COMPOSITE_AREA_PITCH, -1);
+            iVar2 * 0x1e + pWorkbuf_64k, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
         fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, pWorkbuf_64k, COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
         fd2_wait_n_bios_ticks(1);
     }
 
     /* Phase 4 — single extra summon-sprite blit (0x21 / 0x22 only). */
     if (spell_id == 0x21 || spell_id == 0x22) {
-        fd2_blit_indexed_sprite(pSummon_sprite, 0, pCaster_figani, SCREEN_PITCH, -1);
+        fd2_blit_indexed_sprite(pSummon_sprite, 0, pCaster_figani, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
     }
 
     /* Phase 5 — per-pose-frame summon animation with per-summon SFX hooks. */
     for (uVar3 = 1; (int32)uVar3 < (int32)(uint32)*(uint8 *)pSummon_sprite;
          uVar3++) {
         memmove((void *)pWorkbuf_64k, (void *)pCaster_figani, SCREEN_SIZE);
-        fd2_blit_indexed_sprite(pSummon_sprite, uVar3, pWorkbuf_64k, SCREEN_PITCH, -1);
+        fd2_blit_indexed_sprite(pSummon_sprite, uVar3, pWorkbuf_64k, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
         fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, pWorkbuf_64k, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
         if (spell_id == 0x22 && uVar3 == 2) {
             fd2_play_sfx_with_handle(
@@ -1498,7 +1498,7 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
             memmove((void *)pWorkbuf_64k, (void *)pCaster_figani, SCREEN_SIZE);
             fd2_blit_indexed_sprite(pSummon_sprite,
                 (uint32)(*(uint8 *)pSummon_sprite - 2) + (strobe_iter & 1),
-                pWorkbuf_64k, SCREEN_PITCH, -1);
+                pWorkbuf_64k, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
             fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, pWorkbuf_64k, SCREEN_PITCH, SCREEN_WIDTH,
                 SCREEN_HEIGHT);
             fd2_wait_n_bios_ticks(2);

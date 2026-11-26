@@ -264,7 +264,7 @@ void fd2_play_figani_char_intro_animation(uint32 char_idx)
                                      *(uint8 *)(frame_entry + 5), 1);
         }
         fd2_blit_rectangle((uint32)ptr, SCREEN_PITCH, (uint32)dst, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
-        fd2_blit_indexed_sprite(figani_buf, frame_iter, (uint32)ptr, SCREEN_PITCH, -1);
+        fd2_blit_indexed_sprite(figani_buf, frame_iter, (uint32)ptr, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
         fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)ptr, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
         fd2_wait_n_bios_ticks(*(uint8 *)(frame_entry + 6));
     }
@@ -546,8 +546,8 @@ void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
         fd2_blit_rectangle((uint32)workbuf, COMPOSITE_AREA_PITCH, (uint32)dst, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
         fd2_rle_blit_sprite(banner_rle, 0xA4, 0x9D, (uint32)workbuf, COMPOSITE_AREA_PITCH,
                             0xFFFFFFFF);
-        fd2_blit_indexed_sprite(def_silhouette, 0, (uint32)workbuf, COMPOSITE_AREA_PITCH, -1);
-        fd2_blit_indexed_sprite(att_silhouette, 0, (uint32)workbuf, COMPOSITE_AREA_PITCH, -1);
+        fd2_blit_indexed_sprite(def_silhouette, 0, (uint32)workbuf, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+        fd2_blit_indexed_sprite(att_silhouette, 0, (uint32)workbuf, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
         fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)workbuf, COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
     }
 
@@ -654,12 +654,12 @@ void fd2_play_char_intro_zoom_anim(uint32 char_unit_id, uint32 mode_flag,
             fd2_blit_rectangle(workspace, COMPOSITE_AREA_PITCH, bg_sprite, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
             if (mode_flag == 0) {
                 fd2_blit_indexed_sprite(char_sprite2, 0, (int)workspace, COMPOSITE_AREA_PITCH,
-                                        -1);
+                                        RLE_PALETTE_OP_PASSTHROUGH);
             }
             blit_dst = workspace + (uint32)frame * 10;
             fd2_rle_blit_sprite(name_banner_sprite, 0xA4, 0x9D, blit_dst, COMPOSITE_AREA_PITCH,
                                 0xFFFFFFFF);
-            fd2_blit_indexed_sprite(char_sprite, 0, (int)blit_dst, COMPOSITE_AREA_PITCH, -1);
+            fd2_blit_indexed_sprite(char_sprite, 0, (int)blit_dst, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
             fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, workspace, COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
             fd2_set_vga_palette_range(0, 0xFF, (uint32)frame * 6);
         }
@@ -676,9 +676,9 @@ void fd2_play_char_intro_zoom_anim(uint32 char_unit_id, uint32 mode_flag,
         base = workspace + SCREEN_WIDTH;
         fd2_blit_rectangle(base, COMPOSITE_AREA_PITCH, bg_sprite, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
         fd2_blit_indexed_sprite(char_sprite, 0, (int)(base - (uint32)frame * 10),
-                                COMPOSITE_AREA_PITCH, -1);
+                                COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
         if (mode_flag == 0) {
-            fd2_blit_indexed_sprite(char_sprite2, 0, (int)base, COMPOSITE_AREA_PITCH, -1);
+            fd2_blit_indexed_sprite(char_sprite2, 0, (int)base, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
         }
         fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, workspace + SCREEN_WIDTH, COMPOSITE_AREA_PITCH, SCREEN_WIDTH,
                            SCREEN_HEIGHT);
@@ -855,7 +855,7 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
                     fd2_blit_rectangle(workspace, COMPOSITE_AREA_PITCH, framebuffer, SCREEN_PITCH,
                                        SCREEN_WIDTH, SCREEN_HEIGHT);
                     fd2_blit_indexed_sprite(attacker_figani, frame_iter,
-                                            (int)workspace, COMPOSITE_AREA_PITCH, -1);
+                                            (int)workspace, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
                     fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, workspace, COMPOSITE_AREA_PITCH, SCREEN_WIDTH,
                                        SCREEN_HEIGHT);
                     fd2_wait_n_bios_ticks(*(uint8 *)(frame_entry + 6));
@@ -879,7 +879,7 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
                     fd2_blit_rectangle(dst, COMPOSITE_AREA_PITCH, framebuffer, SCREEN_PITCH, SCREEN_WIDTH,
                                        SCREEN_HEIGHT);
                     fd2_blit_indexed_sprite(attacker_figani, frame_iter,
-                                            (int)dst, COMPOSITE_AREA_PITCH, -1);
+                                            (int)dst, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
                     fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, dst, COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
                     fd2_wait_n_bios_ticks(*(uint8 *)(frame_entry + 6));
                 }
@@ -937,33 +937,33 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
                 if (rt_chars[attacker_idx].team == 0) {
                     if ((*(uint8 *)(frame_entry + 7) & ANIM_FRAME_FLAG_LAYER_ORDER) == 0) {
                         fd2_blit_indexed_sprite(attacker_figani, frame_iter,
-                                                (int)dst, 400, -1);
+                                                (int)dst, HIT_SHAKE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
                     }
                     fd2_blit_indexed_sprite(
                         defender_figani, defender_figani_iter,
                         (int)(workspace + 0x3EA8 + (uint32)shake_x_table[shake_idx]
                               + defender_y_offset * 400),
-                        400, sprite_palette_color);
+                        HIT_SHAKE_AREA_PITCH, sprite_palette_color);
                     if ((*(uint8 *)(frame_entry + 7) & ANIM_FRAME_FLAG_LAYER_ORDER) != 0) {
                         fd2_blit_indexed_sprite(attacker_figani, frame_iter,
-                                                (int)(workspace + 0x3EA8), 400,
-                                                -1);
+                                                (int)(workspace + 0x3EA8), HIT_SHAKE_AREA_PITCH,
+                                                RLE_PALETTE_OP_PASSTHROUGH);
                     }
                 } else {
                     if ((*(uint8 *)(frame_entry + 7) & ANIM_FRAME_FLAG_LAYER_ORDER) != 0) {
                         fd2_blit_indexed_sprite(attacker_figani, frame_iter,
-                                                (int)dst, 400, -1);
+                                                (int)dst, HIT_SHAKE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
                     }
                     fd2_blit_indexed_sprite(
                         defender_figani, defender_figani_iter,
                         (int)((workspace + 0x3EA8
                                - (uint32)shake_x_table[shake_idx])
                               - defender_y_offset * 400),
-                        400, sprite_palette_color);
+                        HIT_SHAKE_AREA_PITCH, sprite_palette_color);
                     if ((*(uint8 *)(frame_entry + 7) & ANIM_FRAME_FLAG_LAYER_ORDER) == 0) {
                         fd2_blit_indexed_sprite(attacker_figani, frame_iter,
-                                                (int)(workspace + 0x3EA8), 400,
-                                                -1);
+                                                (int)(workspace + 0x3EA8), HIT_SHAKE_AREA_PITCH,
+                                                RLE_PALETTE_OP_PASSTHROUGH);
                     }
                 }
                 fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, workspace + 0x3EA8, HIT_SHAKE_AREA_PITCH,
@@ -1028,7 +1028,7 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
                 fd2_blit_rectangle(workspace + SCREEN_WIDTH, COMPOSITE_AREA_PITCH, framebuffer, SCREEN_PITCH,
                                    SCREEN_WIDTH, SCREEN_HEIGHT);
                 fd2_blit_indexed_sprite(defender_figani, 0,
-                                        (int)(workspace + SCREEN_WIDTH), COMPOSITE_AREA_PITCH, -1);
+                                        (int)(workspace + SCREEN_WIDTH), COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
                 fd2_animate_bg_zoom_transition_in(
                     attacker_idx, attacker_figani, framebuffer, workspace,
                     data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr);
@@ -1036,7 +1036,7 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
                 fd2_blit_rectangle(workspace, COMPOSITE_AREA_PITCH, framebuffer, SCREEN_PITCH, SCREEN_WIDTH,
                                    SCREEN_HEIGHT);
                 fd2_blit_indexed_sprite(defender_figani, 0, (int)workspace,
-                                        COMPOSITE_AREA_PITCH, -1);
+                                        COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
                 fd2_animate_bg_zoom_transition_out(
                     attacker_idx, attacker_figani, name_banner_sprite,
                     framebuffer, workspace,
@@ -1160,17 +1160,17 @@ void fd2_play_figani_animation_loop(uint32 caster_idx, uint32 spell_id,
                 if (((int32)spell_id < 10) || (spell_id == 0x1C)) {
                     fd2_blit_indexed_sprite((uint32)target_figani,
                                             (uint32)target_pose_idx,
-                                            (int)workspace, SCREEN_PITCH, -1);
+                                            (int)workspace, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
                 }
                 fd2_blit_indexed_sprite((uint32)caster_figani, pose_iter,
-                                        (int)workspace, SCREEN_PITCH, -1);
+                                        (int)workspace, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
             } else {
                 fd2_blit_indexed_sprite((uint32)caster_figani, pose_iter,
-                                        (int)workspace, SCREEN_PITCH, -1);
+                                        (int)workspace, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
                 if (((int32)spell_id < 10) || (spell_id == 0x1C)) {
                     fd2_blit_indexed_sprite((uint32)target_figani,
                                             (uint32)target_pose_idx,
-                                            (int)workspace, SCREEN_PITCH, -1);
+                                            (int)workspace, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
                 }
             }
             fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, workspace, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
@@ -1368,10 +1368,10 @@ void fd2_animate_spell_hit_cinematic(uint32 attacker_idx, uint32 dispatch_sprite
         data_fd2_battle_spell_cast_cinematic_phase_handler_table[spell_type_idx](
             attacker_idx, dispatch_sprite_atlas, workspace_ptr, COMPOSITE_AREA_PITCH, 4);
         fd2_blit_indexed_sprite(spell_sprite_atlas, (uint32)(pose_count - 1),
-                                (int)workspace_ptr, COMPOSITE_AREA_PITCH, -1);
+                                (int)workspace_ptr, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
         fd2_blit_indexed_sprite((uint32)caster_sprite_atlas, 0,
                                 frame * 0x23 * team_dir_sign + (int)workspace_ptr,
-                                COMPOSITE_AREA_PITCH, -1);
+                                COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
         data_fd2_battle_spell_cast_cinematic_phase_handler_table[spell_type_idx](
             attacker_idx, dispatch_sprite_atlas, workspace_ptr, COMPOSITE_AREA_PITCH, 5);
         fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, workspace_ptr, COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
@@ -1390,10 +1390,10 @@ void fd2_animate_spell_hit_cinematic(uint32 attacker_idx, uint32 dispatch_sprite
         data_fd2_battle_spell_cast_cinematic_phase_handler_table[spell_type_idx](
             attacker_idx, dispatch_sprite_atlas, workspace_ptr, COMPOSITE_AREA_PITCH, 4);
         fd2_blit_indexed_sprite(spell_sprite_atlas, (uint32)(pose_count - 1),
-                                (int)workspace_ptr, COMPOSITE_AREA_PITCH, -1);
+                                (int)workspace_ptr, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
         fd2_blit_indexed_sprite((uint32)hit_effect_sprite, 0,
                                 frame * 0x23 * team_dir_sign + (int)workspace_ptr,
-                                COMPOSITE_AREA_PITCH, -1);
+                                COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
         data_fd2_battle_spell_cast_cinematic_phase_handler_table[spell_type_idx](
             attacker_idx, dispatch_sprite_atlas, workspace_ptr, COMPOSITE_AREA_PITCH, 5);
         fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, workspace_ptr, COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);

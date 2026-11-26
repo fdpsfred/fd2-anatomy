@@ -681,7 +681,7 @@ void fd2_chapter_event_handler_3d__ch26_wode_recruit(uint32 stepping_char_id)
     sprite_atlas = fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdother_dat, 0, 0x2D);
     for (frame_idx = 0; (int)frame_idx < 0x3B; frame_idx = frame_idx + 1) {
-        fd2_blit_indexed_sprite(sprite_atlas, frame_idx, 0xABCE4, SCREEN_PITCH, -1);
+        fd2_blit_indexed_sprite(sprite_atlas, frame_idx, PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 0x24, 0x97), SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
         fd2_wait_n_bios_ticks(2);
     }
     free((void *)sprite_atlas);

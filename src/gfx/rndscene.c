@@ -1286,7 +1286,7 @@ int fd2_render_summon_aura_sprite_ring(int caster_unit_id, int sprite_handle,
                     (uint32)data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[
                         i + 7],
                     row_mul[i] * row_stride + x_off[i] + 0x50 + dst_buf_base,
-                    row_stride, -1);
+                    row_stride, RLE_PALETTE_OP_PASSTHROUGH);
             }
         }
         for (; i < 8; i++) {
@@ -1300,7 +1300,7 @@ int fd2_render_summon_aura_sprite_ring(int caster_unit_id, int sprite_handle,
                     (uint32)(data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[
                         i + 7] + 0xf),
                     row_mul[j] * row_stride + x_off[j] + 0x50 + dst_buf_base,
-                    row_stride, -1);
+                    row_stride, RLE_PALETTE_OP_PASSTHROUGH);
             }
         }
         return 0;
@@ -1318,7 +1318,7 @@ int fd2_render_summon_aura_sprite_ring(int caster_unit_id, int sprite_handle,
                     (uint32)(data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[
                         i + 7] + 0xf),
                     row_mul[j] * row_stride + x_off[j] + 0x50 + dst_buf_base,
-                    row_stride, -1);
+                    row_stride, RLE_PALETTE_OP_PASSTHROUGH);
             }
         }
         for (; i < 8; i++) {
@@ -1331,7 +1331,7 @@ int fd2_render_summon_aura_sprite_ring(int caster_unit_id, int sprite_handle,
                     (uint32)data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[
                         i + 7],
                     row_mul[i] * row_stride + x_off[i] + 0x50 + dst_buf_base,
-                    row_stride, -1);
+                    row_stride, RLE_PALETTE_OP_PASSTHROUGH);
             }
         }
         for (i = 0; i < 8; i++) {

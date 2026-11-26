@@ -34,7 +34,7 @@ void fd2_tick_sprite_animation_step(uint8 *p_frame_idx, uint8 *p_tick,
 {
     uint32 frame_off;
 
-    fd2_blit_indexed_sprite(sheet_ptr, (uint32)*p_frame_idx, dst_buf, dst_stride, -1);
+    fd2_blit_indexed_sprite(sheet_ptr, (uint32)*p_frame_idx, dst_buf, dst_stride, RLE_PALETTE_OP_PASSTHROUGH);
     frame_off = *(uint32 *)(sheet_ptr + (uint32)*p_frame_idx * 4 + 8);
     (*p_tick)++;
     if (*p_tick == *(uint8 *)(sheet_ptr + frame_off + 6)) {
@@ -87,7 +87,7 @@ int fd2_tick_summon_spell_minor_animation_state(
             == 0) {
             fd2_blit_indexed_sprite(
                 sprite_atlas, 0, (int)origin_y,
-                (int)row_stride, -1);
+                (int)row_stride, RLE_PALETTE_OP_PASSTHROUGH);
         }
         data_fd2_battle_summon_minor_anim_alternating_blit_toggle ^= 1;
         return 0;
@@ -96,7 +96,7 @@ int fd2_tick_summon_spell_minor_animation_state(
     if (state_code == 4) {
         fd2_blit_indexed_sprite(
             sprite_atlas, 0, (int)origin_y,
-            (int)row_stride, -1);
+            (int)row_stride, RLE_PALETTE_OP_PASSTHROUGH);
         return 0;
     }
 
@@ -105,7 +105,7 @@ int fd2_tick_summon_spell_minor_animation_state(
             sprite_atlas,
             (int)data_fd2_battle_summon_minor_anim_state5_frame_counter
                 / 2,
-            (int)origin_y, (int)row_stride, -1);
+            (int)origin_y, (int)row_stride, RLE_PALETTE_OP_PASSTHROUGH);
         if (data_fd2_battle_summon_minor_anim_state5_frame_counter
             == 6) {
             fd2_play_sfx_with_handle(
@@ -285,7 +285,7 @@ int fd2_tick_summon_anim_variant_d_3slot(
                 fd2_blit_indexed_sprite(
                     sprite_handle, frame,
                     (int)origin_y + (int)local_offsets[color],
-                    (int)row_stride, -1);
+                    (int)row_stride, RLE_PALETTE_OP_PASSTHROUGH);
             }
 
             if (data_fd2_battle_summon_anim_variant_d_odd_even_frame_toggle
@@ -383,7 +383,7 @@ int fd2_tick_summon_anim_variant_e_16slot(
                 fd2_blit_indexed_sprite(
                     sprite_handle,
                     frame + (int)(uint32)sprite_bases[i],
-                    (int)origin_y, (int)row_stride, -1);
+                    (int)origin_y, (int)row_stride, RLE_PALETTE_OP_PASSTHROUGH);
             }
             if (frame == 0)
                 fd2_play_sfx_with_handle(
@@ -497,7 +497,7 @@ int fd2_tick_summon_anim_variant_a_6slot(
                     (int)(uint32)data_fd2_battle_summon_anim_variant_a_6slot_jitter_byte_array[i]
                         + frame,
                     (int)origin_y + local_offsets[color],
-                    (int)row_stride, -1);
+                    (int)row_stride, RLE_PALETTE_OP_PASSTHROUGH);
             }
             if (frame == 0)
                 fd2_play_sfx_with_handle(
@@ -632,7 +632,7 @@ int fd2_tick_summon_anim_variant_b_6slot(
                     (int)(uint32)data_fd2_battle_summon_anim_variant_b_6slot_jitter_byte_array[i]
                         + frame,
                     (int)origin_y + local_offsets[color],
-                    (int)row_stride, -1);
+                    (int)row_stride, RLE_PALETTE_OP_PASSTHROUGH);
             }
             if (frame == 0) {
                 if (i == 0)
@@ -797,7 +797,7 @@ int fd2_tick_summon_spell_animation_state(
         if (data_fd2_battle_summon_spell_anim_phase_byte == 0x10)
             fd2_blit_indexed_sprite(
                 sprite_handle, 0x10, (int)origin_y,
-                (int)row_stride, -1);
+                (int)row_stride, RLE_PALETTE_OP_PASSTHROUGH);
         return 0;
     }
 
@@ -805,7 +805,7 @@ int fd2_tick_summon_spell_animation_state(
         fd2_blit_indexed_sprite(
             sprite_handle, 0xF,
             (int)origin_y + 1 - (int)row_stride,
-            (int)row_stride, -1);
+            (int)row_stride, RLE_PALETTE_OP_PASSTHROUGH);
         return 0;
     }
 
@@ -814,12 +814,12 @@ int fd2_tick_summon_spell_animation_state(
             fd2_blit_indexed_sprite(
                 sprite_handle, 0xF,
                 (int)origin_y - 1 - (int)row_stride,
-                (int)row_stride, -1);
+                (int)row_stride, RLE_PALETTE_OP_PASSTHROUGH);
         fd2_blit_indexed_sprite(
             sprite_handle,
             (int)(uint32)data_fd2_battle_summon_spell_anim_phase_byte,
             (int)origin_y + 1 - (int)row_stride,
-            (int)row_stride, -1);
+            (int)row_stride, RLE_PALETTE_OP_PASSTHROUGH);
         data_fd2_battle_summon_spell_anim_phase_byte++;
         if (data_fd2_battle_summon_spell_anim_phase_byte == 0x11) {
             fd2_play_sfx_with_handle(
@@ -1001,7 +1001,7 @@ int fd2_tick_summon_spell_main_animation_state(
                     (int)origin_y + y_offsets[color]
                         - (int)(uint32)v_offsets[color]
                           * (int)row_stride,
-                    (int)row_stride, -1);
+                    (int)row_stride, RLE_PALETTE_OP_PASSTHROUGH);
             }
 
             if (data_fd2_battle_summon_main_anim_odd_even_frame_toggle
@@ -1124,7 +1124,7 @@ int fd2_tick_summon_spell_setup_pre_animation_8slot(
                     data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[i],
                     row_mul[i] * (int)row_stride
                         + (int)origin_y + (int)y_off[i],
-                    (int)row_stride, -1);
+                    (int)row_stride, RLE_PALETTE_OP_PASSTHROUGH);
             }
         }
         return 0;
@@ -1142,7 +1142,7 @@ int fd2_tick_summon_spell_setup_pre_animation_8slot(
                     data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[i],
                     row_mul[i] * (int)row_stride
                         + (int)origin_y + (int)y_off[i],
-                    (int)row_stride, -1);
+                    (int)row_stride, RLE_PALETTE_OP_PASSTHROUGH);
             }
             data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[i]++;
             if (data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[i]
@@ -1310,7 +1310,7 @@ int fd2_tick_summon_anim_variant_c_5slot_radial(
                             * (int)row_stride + (int)origin_y
                             + data_fd2_battle_summon_anim_variant_c_5slot_x_coord_array[i];
                     fd2_blit_indexed_sprite(
-                        sprite_handle, 4, coord, (int)row_stride, -1);
+                        sprite_handle, 4, coord, (int)row_stride, RLE_PALETTE_OP_PASSTHROUGH);
                 }
             } else if ((((state_code == 1) || (state_code == 7)) && i < 2) ||
                        (((state_code == 2) || (state_code == 8)) && i > 1)) {
@@ -1318,7 +1318,7 @@ int fd2_tick_summon_anim_variant_c_5slot_radial(
                         + data_fd2_battle_summon_anim_variant_c_5slot_y_coord_array[i]
                           * (int)row_stride + (int)origin_y;
                 fd2_blit_indexed_sprite(
-                    sprite_handle, 4, coord, (int)row_stride, -1);
+                    sprite_handle, 4, coord, (int)row_stride, RLE_PALETTE_OP_PASSTHROUGH);
             }
         }
 
@@ -1359,7 +1359,7 @@ int fd2_tick_summon_anim_variant_c_5slot_radial(
                     * (int)row_stride + (int)origin_y
                 + data_fd2_battle_summon_anim_variant_c_5slot_x_coord_array[i]
                 + offs[acc],
-                (int)row_stride, -1);
+                (int)row_stride, RLE_PALETTE_OP_PASSTHROUGH);
         }
 
         if (state_code == 5) {
@@ -1372,7 +1372,7 @@ int fd2_tick_summon_anim_variant_c_5slot_radial(
                         (data_fd2_battle_summon_anim_variant_c_5slot_x_coord_array[i]
                          + (data_fd2_battle_summon_anim_variant_c_5slot_y_coord_array[i]
                             - 0x14) * (int)row_stride + (int)origin_y) - 0x3c,
-                        (int)row_stride, -1);
+                        (int)row_stride, RLE_PALETTE_OP_PASSTHROUGH);
                     data_fd2_battle_summon_anim_variant_c_5slot_blit_counter_array[i]++;
                     if (data_fd2_battle_summon_anim_variant_c_5slot_blit_counter_array[i]
                         == 10)
