@@ -208,7 +208,7 @@ char fd2_require_char_id_in_active_party(uint32 max_chars, uint32 req_char_id)
         data_fd2_dialog_last_action_text_id_param = (req_char_id & 0xFF) + 1;
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_CHAR_MUST_DEPLOY,
                                  PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119),
-                                 SCREEN_PITCH, 0xCD, 0x4C, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+                                 SCREEN_PITCH, 0xCD, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         fd2_paint_portrait_to_dialog_area(0);
         data_fd2_battle_tile_map_ptr = (battle_tile_map *)BATTLE_TILE_MAP_DIALOG_ONLY;
         fd2_wait_for_input_dialog_with_blink(0);

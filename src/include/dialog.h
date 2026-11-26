@@ -117,6 +117,15 @@ enum dialog_text_bg {
     DIALOG_TEXT_BG_COLOR = 0x4A  /* palette index of the cell fill under dialog and message text */
 };
 
+/* Palette indices of the glyph colours that fd2_display_dialog_scene passes
+ * unchanged to fd2_blit_glyph_1bpp_with_outline: the fill of every lit glyph
+ * pixel and the drop shadow drawn below and below-left of it. */
+enum dialog_text_color {
+    DIALOG_TEXT_SHADOW_COLOR        = 0x4C,  /* drop shadow of all game text */
+    DIALOG_TEXT_SELECTED_FILL_COLOR = 0xC9,  /* fill of the selected row or cell of a menu list */
+    DIALOG_TEXT_FILL_COLOR          = 0xCD   /* fill of all other game text */
+};
+
 /* ---- globals ---- */
 extern const int32 data_fd2_dialog_advance_collapse_template[2];        /* 0x51EE5  {0x10,0x11}: sprite group numbers of the two prompt option boxes, for fd2_animate_dialog_page_advance_collapse */
 extern const int32 data_fd2_dialog_prompt_expand_template[2];           /* 0x51EED  {0x10,0x11}: the same two sprite group numbers, for fd2_text_dialog_typewriter_loop */
@@ -147,7 +156,7 @@ int fd2_text_dialog_typewriter_loop(void);
 void fd2_animate_dialog_page_advance_collapse(void);
 void fd2_scroll_text_screen_up_by_lines(uint32 lines);
 void fd2_close_intro_dialog_with_slide_out(void);
-uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx, uint32 render_pos, uint32 render_pitch, uint32 glyph_fill_color, uint32 glyph_outline_color, uint32 /* enum dialog_text_bg */ glyph_bg_color, uint32 /* enum dialog_line_height */ line_height, uint32 blink_flag);
+uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx, uint32 render_pos, uint32 render_pitch, uint32 glyph_fill_color, uint32 /* enum dialog_text_color */ glyph_outline_color, uint32 /* enum dialog_text_bg */ glyph_bg_color, uint32 /* enum dialog_line_height */ line_height, uint32 blink_flag);
 uint32 fd2_play_dialog_open_animation(uint32 pos_x, uint32 pos_y, uint32 dst_origin);
 void fd2_assemble_dialog_frame_layered(uint32 dst, uint32 pitch, uint32 col_offset, int row_offset, int n_cols, int n_rows);
 void fd2_scroll_portrait_dialog_text_up_one_line(void);

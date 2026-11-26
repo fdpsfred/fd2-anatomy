@@ -785,7 +785,7 @@ void fd2_play_final_chapter_30_ending(void)
     workspace = malloc(0x36B00);
     memset(workspace, 0, 0x36B00);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, ENDING_TEXT_FAREWELL_NARRATION,
-                             (uint32)workspace + 0x12C30, SCREEN_PITCH, 0xCD, 0x4C,
+                             (uint32)workspace + 0x12C30, SCREEN_PITCH, 0xCD, DIALOG_TEXT_SHADOW_COLOR,
                              DIALOG_TEXT_BG_NONE, ENDING_SCROLL_LINE_HEIGHT, 0);
 
     /* 500-iter palette breathing: fade-down to 0 over frames 0..199,
@@ -909,18 +909,18 @@ void fd2_play_final_chapter_30_ending(void)
             /* 5-fragment dialog assembly */
             fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, ENDING_TEXT_NAME_LABEL,
                                      (uint32)workspace + 0x16E9, SCREEN_PITCH, 0xCD,
-                                     0x4C, DIALOG_TEXT_BG_NONE, 0, 0);
+                                     DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
             fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
                                      (uint32)(party[swap_idx].char_id + 1),
                                      (uint32)workspace + 0x171B, SCREEN_PITCH, 0xCD,
-                                     0x4C, DIALOG_TEXT_BG_NONE, 0, 0);
+                                     DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
             fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, ENDING_TEXT_JOB_LABEL,
                                      (uint32)workspace + 0x2FE9, SCREEN_PITCH, 0xCD,
-                                     0x4C, DIALOG_TEXT_BG_NONE, 0, 0);
+                                     DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
             fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
                                      (uint32)(party[swap_idx].job_id + GAME_TEXT_JOB_NAME_BASE),
                                      (uint32)workspace + 0x301B, SCREEN_PITCH, 0xCD,
-                                     0x4C, DIALOG_TEXT_BG_NONE, 0, 0);
+                                     DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
             if (t < 0xDC) {
                 i = (uint8)(party[swap_idx].char_id + ENDING_TEXT_CHAR_EPILOGUE_BASE);
             } else {
@@ -928,7 +928,7 @@ void fd2_play_final_chapter_30_ending(void)
             }
             fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, i,
                                      (uint32)workspace + 0x7D08, SCREEN_PITCH, 0xCD,
-                                     0x4C, DIALOG_TEXT_BG_NONE, ENDING_EPILOGUE_LINE_HEIGHT, 0);
+                                     DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, ENDING_EPILOGUE_LINE_HEIGHT, 0);
 
             fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)workspace,
                                SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);

@@ -160,7 +160,7 @@ uint32 fd2_run_chapter_intro_menu_main(uint32 pose_bitmap)
         greeting_idx = GAME_TEXT_SHOP_WELCOME;
     }
     fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, greeting_idx,
-        PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119), SCREEN_PITCH, 0xcd, 0x4c, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+        PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119), SCREEN_PITCH, 0xcd, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     fd2_paint_portrait_to_dialog_area(0);
 
     data_fd2_ui_menu_saved_cursor_idx = 0;
@@ -197,7 +197,7 @@ uint32 fd2_run_chapter_intro_menu_main(uint32 pose_bitmap)
             }
             fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, greeting_idx,
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
-                SCREEN_PITCH, 0xcd, 0x4c, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+                SCREEN_PITCH, 0xcd, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
             fd2_paint_portrait_to_dialog_area(0);
         }
     } while ((sel & 0xff) == 1);
@@ -303,7 +303,7 @@ uint32 fd2_run_chapter_intro_menu_typeB(uint32 snapshot_buf)
         data_fd2_chapter_intro_menu_speaker_portrait_id_table[0]);
     fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_ASK_BUSINESS,
         PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119), SCREEN_PITCH,
-        0xcd, 0x4c, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+        0xcd, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     fd2_paint_portrait_to_dialog_area(0);
 
     stored_cursor = 0;
@@ -328,14 +328,14 @@ uint32 fd2_run_chapter_intro_menu_typeB(uint32 snapshot_buf)
                     data_fd2_chapter_intro_menu_speaker_portrait_id_table[0]);
                 fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_LEAVE_BATTLEFIELD_PROMPT,
                     PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
-                    SCREEN_PITCH, 0xcd, 0x4c, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+                    SCREEN_PITCH, 0xcd, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
                 fd2_paint_portrait_to_dialog_area(0);
                 typewriter_ret = fd2_text_dialog_typewriter_loop();
                 fd2_animate_dialog_page_advance_collapse();
                 if (typewriter_ret != -1 && data_fd2_ui_menu_cursor_idx == 0) {
                     fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_LEAVE_BATTLEFIELD_REPLY,
                         PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 138),
-                        SCREEN_PITCH, 0xcd, 0x4c, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+                        SCREEN_PITCH, 0xcd, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
                     fd2_delay_ms(200);
                     fd2_close_intro_dialog_with_slide_out();
                     return 1;
@@ -346,7 +346,7 @@ uint32 fd2_run_chapter_intro_menu_typeB(uint32 snapshot_buf)
                 data_fd2_chapter_intro_menu_speaker_portrait_id_table[0]);
             fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_ASK_MORE_BUSINESS,
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
-                SCREEN_PITCH, 0xcd, 0x4c, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+                SCREEN_PITCH, 0xcd, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
             fd2_paint_portrait_to_dialog_area(0);
         }
     } while ((sel & 0xff) == 1);
@@ -471,7 +471,7 @@ uint32 fd2_run_chapter_intro_menu_typeC(uint32 pose_bitmap)
 
     fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_ASK_BUSINESS,
         PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119), SCREEN_PITCH,
-        0xcd, 0x4c, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+        0xcd, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     fd2_paint_portrait_to_dialog_area(0);
 
     stored_cursor = 0;
@@ -498,7 +498,7 @@ uint32 fd2_run_chapter_intro_menu_typeC(uint32 pose_bitmap)
                 data_fd2_chapter_intro_menu_speaker_portrait_id_table[4]);
             fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_ASK_MORE_BUSINESS,
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
-                SCREEN_PITCH, 0xcd, 0x4c, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+                SCREEN_PITCH, 0xcd, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
             fd2_paint_portrait_to_dialog_area(0);
         }
     } while ((sel & 0xff) == 1);

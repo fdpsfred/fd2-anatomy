@@ -280,14 +280,14 @@ void fd2_render_full_char_stat_panel(uint32 char_idx, uint32 overlay_buffer)
     /* text labels: name / archetype / job */
     fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
                              (uint32)rc->char_id + 1, overlay_buffer + 0x10a3,
-                             SCREEN_PITCH, 0xcd, 0x4c, DIALOG_TEXT_BG_NONE, 0, 0);
+                             SCREEN_PITCH, 0xcd, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
     fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
                              (uint32)rc->race_id + GAME_TEXT_RACE_NAME_BASE,
-                             overlay_buffer + 0x1113, SCREEN_PITCH, 0xcd, 0x4c,
+                             overlay_buffer + 0x1113, SCREEN_PITCH, 0xcd, DIALOG_TEXT_SHADOW_COLOR,
                              DIALOG_TEXT_BG_NONE, 0, 0);
     fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
                              (uint32)rc->job_id + GAME_TEXT_JOB_NAME_BASE, overlay_buffer + 0x113b,
-                             SCREEN_PITCH, 0xcd, 0x4c, DIALOG_TEXT_BG_NONE, 0, 0);
+                             SCREEN_PITCH, 0xcd, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
 
     /* team flag icon: enemy (team 0) -> 0x36, player/npc -> 0x35 */
     fd2_blit_sheet_sprite_at_offset(overlay_buffer + 0x25e5, SCREEN_PITCH,
@@ -497,7 +497,7 @@ void fd2_render_inventory_item_grid(uint32 char_idx, int highlight_slot,
         fd2_display_dialog_scene(
             (uint32)data_fd2_all_game_text_ptr, item_id + GAME_TEXT_ITEM_NAME_BASE,
             dst_buf + col_x + (row_y + 0x67) * 0x140, SCREEN_PITCH, border_sprite,
-            0x4c, DIALOG_TEXT_BG_NONE, 0, 0);
+            DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
 
         value_blit_addr = dst_buf + col_x + 0x5d + (row_y + 0x6b) * 0x140;
         label_blit_addr = dst_buf + col_x + 0x44 + (row_y + 0x6b) * 0x140;
@@ -740,7 +740,7 @@ void fd2_render_mini_char_status_panel(uint32 buf, uint32 stride, uint32 char_id
 
     fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
                              (uint32)rc->char_id + 1, buf + 5 + stride * 4,
-                             stride, 0xcd, 0x4c, DIALOG_TEXT_BG_NONE, 0, 0);
+                             stride, 0xcd, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
 }
 
 /* ----------------------------------------------------------------
@@ -992,7 +992,7 @@ void fd2_render_party_status_overview_content(uint32 dst_surface, uint32 stride)
     text_id = data_fd2_chapter_current_chapter_id * 2 + GAME_TEXT_VICTORY_CONDITION_BASE;
     fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, text_id,
                              dst_surface + 0x50 + stride * 0x3d, stride,
-                             0xcd, 0x4c, DIALOG_TEXT_BG_NONE, DIALOG_LINE_HEIGHT, 0);
+                             0xcd, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, DIALOG_LINE_HEIGHT, 0);
 
     if (data_fd2_chapter_current_chapter_id == 0x10) {
         if (fd2_check_party_has_char_id(0x12) == 0) {
@@ -1002,7 +1002,7 @@ void fd2_render_party_status_overview_content(uint32 dst_surface, uint32 stride)
 
     fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, text_id + 1,
                              dst_surface + 0x50 + stride * 0x74, stride,
-                             0xcd, 0x4c, DIALOG_TEXT_BG_NONE, DIALOG_LINE_HEIGHT, 0);
+                             0xcd, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, DIALOG_LINE_HEIGHT, 0);
 }
 
 /* ----------------------------------------------------------------

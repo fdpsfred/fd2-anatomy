@@ -56,7 +56,7 @@ void fd2_tick_status_effects_and_show_messages(uint32 team)
             fd2_display_dialog_scene(
                 (uint32)data_fd2_all_game_text_ptr, GAME_TEXT_POISON_DAMAGE,
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
-                SCREEN_PITCH, 0xCD, 0x4C, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+                SCREEN_PITCH, 0xCD, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
             fd2_clear_keyboard_buffer();
             fd2_wait_ticks_or_keypress_with_palette(10);
             fd2_close_status_screen_with_slide_out();
@@ -86,7 +86,7 @@ void fd2_tick_status_effects_and_show_messages(uint32 team)
                             (uint32)data_fd2_all_game_text_ptr,
                             (uint32)timer_slot + 0x1E1,
                             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
-                            SCREEN_PITCH, 0xCD, 0x4C,
+                            SCREEN_PITCH, 0xCD, DIALOG_TEXT_SHADOW_COLOR,
                             DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
                         fd2_clear_keyboard_buffer();
                         fd2_wait_ticks_or_keypress_with_palette(
@@ -722,7 +722,7 @@ void fd2_process_battle_drop_entries(uint32 recipient_idx,
             fd2_display_dialog_scene(
                 (uint32)data_fd2_all_game_text_ptr, GAME_TEXT_DROP_ITEM_GOT,
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
-                SCREEN_PITCH, 0xCD, 0x4C, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+                SCREEN_PITCH, 0xCD, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
             add_result = fd2_add_item_to_inventory(
                 recipient_idx, entry_value);
             if (add_result == -1) {
@@ -735,7 +735,7 @@ void fd2_process_battle_drop_entries(uint32 recipient_idx,
                 fd2_display_dialog_scene(
                     (uint32)data_fd2_all_game_text_ptr, GAME_TEXT_BAG_FULL_DISCARD_PROMPT,
                     PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
-                    SCREEN_PITCH, 0xCD, 0x4C, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+                    SCREEN_PITCH, 0xCD, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
                 fd2_paint_portrait_to_dialog_area(0);
                 typewriter_result = fd2_text_dialog_typewriter_loop();
                 fd2_animate_dialog_page_advance_collapse();
@@ -763,7 +763,7 @@ void fd2_process_battle_drop_entries(uint32 recipient_idx,
                 }
                 fd2_display_dialog_scene(
                     (uint32)data_fd2_all_game_text_ptr, GAME_TEXT_ITEM_DISCARDED,
-                    swap_dialog_text, SCREEN_PITCH, 0xCD, 0x4C,
+                    swap_dialog_text, SCREEN_PITCH, 0xCD, DIALOG_TEXT_SHADOW_COLOR,
                     DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
                 fd2_delay_ms(200);
             } else {
@@ -781,7 +781,7 @@ void fd2_process_battle_drop_entries(uint32 recipient_idx,
             fd2_display_dialog_scene(
                 (uint32)data_fd2_all_game_text_ptr, GAME_TEXT_DROP_GOLD_GOT,
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
-                SCREEN_PITCH, 0xCD, 0x4C, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+                SCREEN_PITCH, 0xCD, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
             fd2_paint_portrait_to_dialog_area(0);
             fd2_wait_for_input_dialog_with_blink(0);
             fd2_close_status_screen_with_slide_out();
@@ -794,7 +794,7 @@ void fd2_process_battle_drop_entries(uint32 recipient_idx,
         } else if (entry_type == 3) {
             fd2_display_dialog_scene(
                 (uint32)data_fd2_current_chapter_text_ptr, entry_value, SCREEN_BASE,
-                SCREEN_PITCH, 0xCD, 0x4C, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+                SCREEN_PITCH, 0xCD, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         }
     }
 }
@@ -880,7 +880,7 @@ int fd2_roll_stat_gain_and_show_message(short *stat_ptr, const stat_growth_range
         fd2_display_dialog_scene(
             (uint32)data_fd2_all_game_text_ptr, dialog_text_id,
             (uint32)row_idx * 0x17C0 + 0xA951F, SCREEN_PITCH, 0xCD,
-            0x4C, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+            DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         *(int16 *)stat_ptr = (int16)(*(int16 *)stat_ptr +
             (int16)data_fd2_dialog_last_action_value_param);
         row_idx++;
@@ -942,7 +942,7 @@ void fd2_process_xp_and_level_up_for_char(uint32 char_idx)
     fd2_dialog_open_speaker_portrait((uint32)pCharArray[char_idx].form_id);
     fd2_display_dialog_scene(
         (uint32)data_fd2_all_game_text_ptr, GAME_TEXT_EXP_GAINED, PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119),
-        SCREEN_PITCH, 0xCD, 0x4C, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+        SCREEN_PITCH, 0xCD, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     fd2_paint_portrait_to_dialog_area(0);
 
     while (remaining_xp > 99) {
@@ -952,7 +952,7 @@ void fd2_process_xp_and_level_up_for_char(uint32 char_idx)
         fd2_display_dialog_scene(
             (uint32)data_fd2_all_game_text_ptr, GAME_TEXT_LEVEL_UP,
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 138),
-            SCREEN_PITCH, 0xCD, 0x4C, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+            SCREEN_PITCH, 0xCD, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         row = fd2_roll_stat_gain_and_show_message(
             &pCharArray[char_idx].base_ap, &pGrowth->ap, 0x1EA, row);
         row = fd2_roll_stat_gain_and_show_message(
@@ -977,7 +977,7 @@ void fd2_process_xp_and_level_up_for_char(uint32 char_idx)
                     fd2_display_dialog_scene(
                         (uint32)data_fd2_all_game_text_ptr, GAME_TEXT_SPELL_LEARNED,
                         (uint32)row * 0x17C0 + 0xA951F,
-                        SCREEN_PITCH, 0xCD, 0x4C, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+                        SCREEN_PITCH, 0xCD, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
                 }
             }
         }

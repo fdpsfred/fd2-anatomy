@@ -575,7 +575,7 @@
     var ESI:4 | /uint | sprite_hdr
     var HASH:5f579833db:2 | /ushort | width
     var HASH:5ff314d4e6:2 | /ushort | height
-00015f84 | 0x564 | __cdecl | USER_DEFINED | 0x0 | - | - | undefined4 * __cdecl fd2_display_dialog_scene(uint text_base, uint page_idx, uint render_pos, int render_pitch, int glyph_fill_color, uint * glyph_outline_color, dialog_text_bg glyph_bg_color, dialog_line_height line_height, byte blink_flag)
+00015f84 | 0x564 | __cdecl | USER_DEFINED | 0x0 | - | - | undefined4 * __cdecl fd2_display_dialog_scene(uint text_base, uint page_idx, uint render_pos, int render_pitch, int glyph_fill_color, dialog_text_color glyph_outline_color, dialog_text_bg glyph_bg_color, dialog_line_height line_height, byte blink_flag)
     var AL:1 | /byte | input_pending
     var AL:1 | /byte | input_byte
     var EAX:4 | /uint | opcode_or_result

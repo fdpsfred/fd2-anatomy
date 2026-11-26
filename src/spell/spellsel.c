@@ -164,7 +164,7 @@ void fd2_draw_spell_selection_list(uint32 caster_idx, uint32 highlighted_idx,
         fd2_display_dialog_scene(
             (uint32)data_fd2_all_game_text_ptr, spell_id_list[spell_iter] + 0x1b9,
             (row_pixel + 0x67) * 0x140 + col_addr_offset, SCREEN_PITCH, color,
-            0x4c, DIALOG_TEXT_BG_NONE, 0, 0);
+            DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
 
         row_y = (row_pixel + 0x6c) * 0x140;
         fd2_blit_sheet_sprite_at_offset(col_addr_offset + 0x32 + row_y, SCREEN_PITCH,

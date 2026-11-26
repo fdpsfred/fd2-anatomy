@@ -189,7 +189,7 @@ void fd2_render_chapter_intro_overlay(void)
     fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
                              data_fd2_ui_town_menu_cursor + GAME_TEXT_TOWN_SIGN_BASE,
                              (uint32)data_fd2_graphics_work_area_ptr + PIXEL_ADDR(WORK_AREA_SCREEN_OFFSET, WORK_AREA_PITCH, 256, 172),
-                             WORK_AREA_PITCH, 0xcd, 0x4c, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 0);
+                             WORK_AREA_PITCH, 0xcd, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 0);
 
     frame_idx = data_fd2_chapter_intro_dialog_anim_frame_idx;
     if (data_fd2_chapter_intro_dialog_anim_frame_idx == 3) {
@@ -303,7 +303,7 @@ void fd2_render_shop_item_grid(uint32 item_count, uint8 *item_id_array,
         fd2_display_dialog_scene(
             (uint32)data_fd2_all_game_text_ptr, item_id + 0xb5,
             name_x + 0x1c + (row_off + 0x7a) * 0x140,
-            SCREEN_PITCH, border_glyph, 0x4c, DIALOG_TEXT_BG_NONE, 0, 0);
+            SCREEN_PITCH, border_glyph, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
 
         kind = *item_entry;
         primary_y_dst = (uint8 *)(name_x + 0x76 + (row_off + 0x79) * 0x140);
@@ -433,7 +433,7 @@ void fd2_render_party_roster_grid(uint32 highlight_idx, uint32 surface_offset)
             (uint32)data_fd2_all_game_text_ptr,
             rt_chars[char_idx].char_id + 1,
             (row_off + 0x79) * 0x140 + surface_offset + 0x28 + col_off,
-            SCREEN_PITCH, border_glyph, 0x4c, DIALOG_TEXT_BG_NONE, 0, 0);
+            SCREEN_PITCH, border_glyph, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
     }
 }
 
@@ -552,7 +552,7 @@ void fd2_render_party_roster_with_item_stat_preview(uint32 candidate_count,
         fd2_display_dialog_scene(
             (uint32)data_fd2_all_game_text_ptr,
             rt_chars[char_idx].char_id + 1,
-            row_base4 + 0x28, SCREEN_PITCH, border_glyph, 0x4c, DIALOG_TEXT_BG_NONE, 0, 0);
+            row_base4 + 0x28, SCREEN_PITCH, border_glyph, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
 
         /* --- AP --- */
         color = fd2_pick_stat_compare_color((int32)cur_ap, (int32)preview[0]);
@@ -675,7 +675,7 @@ void fd2_render_save_slot_grid(uint32 highlight_slot, uint32 surface_offset,
 
         fd2_display_dialog_scene(
             (uint32)data_fd2_all_game_text_ptr, GAME_TEXT_SAVE_SLOT_NUMBER, row_off + 0xa,
-            SCREEN_PITCH, border_glyph, 0x4c, DIALOG_TEXT_BG_NONE, 0, 0);
+            SCREEN_PITCH, border_glyph, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
 
         chapter_id = (uint32)slot_base[0xa00];
         if (chapter_id == 0xff) {
@@ -684,14 +684,14 @@ void fd2_render_save_slot_grid(uint32 highlight_slot, uint32 surface_offset,
         } else {
             fd2_display_dialog_scene(
                 (uint32)data_fd2_all_game_text_ptr, chapter_id + 0x202,
-                row_off + 0x28, SCREEN_PITCH, border_glyph, 0x4c, DIALOG_TEXT_BG_NONE, 0, 0);
+                row_off + 0x28, SCREEN_PITCH, border_glyph, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
             tail_pos = row_off + 0x82;
             tail_page = chapter_id + 0x226;
         }
 
         fd2_display_dialog_scene(
             (uint32)data_fd2_all_game_text_ptr, tail_page, tail_pos,
-            SCREEN_PITCH, border_glyph, 0x4c, DIALOG_TEXT_BG_NONE, 0, 0);
+            SCREEN_PITCH, border_glyph, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
     }
 }
 
@@ -789,15 +789,15 @@ void fd2_render_promote_members_grid(uint32 candidate_count,
         fd2_display_dialog_scene(
             (uint32)data_fd2_all_game_text_ptr,
             rt_chars[char_idx].char_id + 1,
-            text_col + 0x28, SCREEN_PITCH, border_glyph, 0x4c, DIALOG_TEXT_BG_NONE, 0, 0);
+            text_col + 0x28, SCREEN_PITCH, border_glyph, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
         fd2_display_dialog_scene(
             (uint32)data_fd2_all_game_text_ptr,
             rt_chars[char_idx].race_id + GAME_TEXT_RACE_NAME_BASE,
-            text_col + 0x82, SCREEN_PITCH, border_glyph, 0x4c, DIALOG_TEXT_BG_NONE, 0, 0);
+            text_col + 0x82, SCREEN_PITCH, border_glyph, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
         fd2_display_dialog_scene(
             (uint32)data_fd2_all_game_text_ptr,
             rt_chars[char_idx].job_id + GAME_TEXT_JOB_NAME_BASE,
-            text_col + 0xaf, SCREEN_PITCH, border_glyph, 0x4c, DIALOG_TEXT_BG_NONE, 0, 0);
+            text_col + 0xaf, SCREEN_PITCH, border_glyph, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
 
         price_y = surface_offset + (row_off + 0x7d) * 0x140;
         fd2_blit_sheet_sprite_at_offset(
@@ -901,22 +901,22 @@ void fd2_render_promote_candidates_grid(uint32 candidate_count,
         fd2_display_dialog_scene(
             (uint32)data_fd2_all_game_text_ptr,
             rt_chars[char_idx].char_id + 1,
-            text_col + 0x28, SCREEN_PITCH, border_glyph, 0x4c, DIALOG_TEXT_BG_NONE, 0, 0);
+            text_col + 0x28, SCREEN_PITCH, border_glyph, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
         fd2_display_dialog_scene(
             (uint32)data_fd2_all_game_text_ptr,
             rt_chars[char_idx].job_id + GAME_TEXT_JOB_NAME_BASE,
-            text_col + 0x82, SCREEN_PITCH, border_glyph, 0x4c, DIALOG_TEXT_BG_NONE, 0, 0);
+            text_col + 0x82, SCREEN_PITCH, border_glyph, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
         fd2_display_dialog_scene(
             (uint32)data_fd2_all_game_text_ptr,
             GAME_TEXT_PROMOTE_INTO,
-            text_col + 0xaf, SCREEN_PITCH, border_glyph, 0x4c, DIALOG_TEXT_BG_NONE, 0, 0);
+            text_col + 0xaf, SCREEN_PITCH, border_glyph, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
 
         promo_entry = fd2_get_class_promotion_data_entry(
             (int)promotion_target_list[data_fd2_ui_menu_scroll_offset + iter]);
         fd2_display_dialog_scene(
             (uint32)data_fd2_all_game_text_ptr,
             promo_entry[0] + GAME_TEXT_JOB_NAME_BASE,
-            text_col + 0xef, SCREEN_PITCH, border_glyph, 0x4c, DIALOG_TEXT_BG_NONE, 0, 0);
+            text_col + 0xef, SCREEN_PITCH, border_glyph, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
     }
 }
 
