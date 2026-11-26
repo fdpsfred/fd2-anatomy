@@ -937,8 +937,8 @@ int fd2_text_dialog_typewriter_loop(void)
     uint8 *glyph_src;
     uint32 dst;
 
-    corner_state[0] = data_fd2_dialog_advance_collapse_template[2];
-    corner_state[1] = data_fd2_dialog_advance_collapse_template[3];
+    corner_state[0] = data_fd2_dialog_prompt_expand_template[0];
+    corner_state[1] = data_fd2_dialog_prompt_expand_template[1];
     char_phase      = 0;
     data_fd2_ui_menu_cursor_idx = 0;
     pace_counter    = (int)fd2_advance_rng_state() % 0x1E + 2;

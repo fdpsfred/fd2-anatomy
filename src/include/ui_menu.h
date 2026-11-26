@@ -32,10 +32,10 @@ extern const int32 data_fd2_ui_player_action_menu_state_template[4];    /* 0x53F
 extern const int32 data_fd2_ui_inline_action_menu_template[4];          /* 0x51ED5 */
 extern const int32 data_fd2_ui_game_options_menu_slots_template[4];     /* 0x51EAF */
 extern const int32 data_fd2_ui_game_options_menu_state_template[4];     /* 0x53F02 (zero game-write -> const) */
-extern const int32 data_fd2_ui_field_status_save_load_quit_menu_template[4];      /* 0x51EF5 */
+extern const int32 data_fd2_ui_field_status_save_load_quit_menu_template[4];      /* 0x51EF5  {12,13,14,15}: option sprite group numbers */
 extern const int32 data_fd2_ui_save_load_menu_state_template[4];        /* 0x53F22 (zero game-write -> const) */
 extern const int32 data_fd2_ui_tactical_overview_team_colors_table[3];  /* 0x5208a  3 x 4B per-team color base */
-extern const int32 data_fd2_ui_item_command_menu_template[4];          /* 0x51F05  const {8,9,10,11} */
+extern const int32 data_fd2_ui_item_command_menu_template[4];          /* 0x51F05  {8,9,10,11}: option sprite group numbers */
 extern const int32 data_fd2_ui_item_command_menu_state_template[4];     /* 0x53F32 (zero game-write -> const) */
 extern uint32 data_fd2_ui_slide_anim_accumulator_buf_ptr;               /* 0x53C5B */
 extern uint32 data_fd2_ui_slide_bg_snapshot_buf_ptr;                    /* 0x53C5F */

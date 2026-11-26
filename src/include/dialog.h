@@ -21,7 +21,8 @@ enum ending_text_page {
 };
 
 /* ---- globals ---- */
-extern const int32 data_fd2_dialog_advance_collapse_template[4];        /* 0x51EE5 */
+extern const int32 data_fd2_dialog_advance_collapse_template[2];        /* 0x51EE5  {0x10,0x11}: sprite group numbers of the two prompt option boxes, for fd2_animate_dialog_page_advance_collapse */
+extern const int32 data_fd2_dialog_prompt_expand_template[2];           /* 0x51EED  {0x10,0x11}: the same two sprite group numbers, for fd2_text_dialog_typewriter_loop */
 
 extern uint8  data_fd2_graphics_text_scroll_pending_line_count;         /* 0x51A10 */
 

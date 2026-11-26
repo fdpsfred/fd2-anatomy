@@ -48,7 +48,7 @@ void fd2_animate_status_effect_overlay_flicker(uint32 caster_idx, uint32 status_
     (void)caster_idx;
 
     /* snapshot the status-effect colour template (7 dwords + 1 word = 30B) */
-    memcpy(tmp_copy, data_fd2_animation_status_overlay_flicker_color_template, 30);
+    memcpy(tmp_copy, data_fd2_animation_status_overlay_flicker_color_template, sizeof(data_fd2_animation_status_overlay_flicker_color_template));
 
     fd2_play_sfx_with_handle(data_fd2_audio_status_effect_sfx_handle_ptr, 1, 1);
 
@@ -156,9 +156,9 @@ void fd2_animate_spell_impact_per_target(uint32 caster_idx, uint32 spell_id,
     (void)caster_idx;
 
     /* snapshot the three per-spell tables (8 dwords + 1 byte = 33B each) */
-    memcpy(sprite_off_tbl, data_fd2_animation_spell_sprite_offset_table, 33);
-    memcpy(frame_count_tbl, data_fd2_animation_spell_frame_count_table, 33);
-    memcpy(sfx_frame_tbl, data_fd2_animation_spell_sfx_id_table, 33);
+    memcpy(sprite_off_tbl, data_fd2_animation_spell_sprite_offset_table, sizeof(data_fd2_animation_spell_sprite_offset_table));
+    memcpy(frame_count_tbl, data_fd2_animation_spell_frame_count_table, sizeof(data_fd2_animation_spell_frame_count_table));
+    memcpy(sfx_frame_tbl, data_fd2_animation_spell_sfx_id_table, sizeof(data_fd2_animation_spell_sfx_id_table));
 
     fd2_composite_battle_frame(0);
 
@@ -341,8 +341,8 @@ void fd2_animate_spell_overlay_blink(uint32 caster_idx, uint32 spell_id,
 
     (void)caster_idx;
 
-    /* snapshot the per-spell tint-mask byte table (7 dwords + 1 word = 30B) */
-    memcpy(mask_tbl, data_fd2_animation_spell_overlay_blink_mask_table, 30);
+    /* snapshot the per-spell colour-base byte table (7 dwords + 1 word = 30B) */
+    memcpy(mask_tbl, data_fd2_animation_spell_overlay_blink_color_base_table, sizeof(data_fd2_animation_spell_overlay_blink_color_base_table));
 
     backup_buf = (uint8 *)malloc(WORK_AREA_SIZE);
     memmove(backup_buf, (void *)data_fd2_large_game_state_buffer_ptr, WORK_AREA_SIZE);

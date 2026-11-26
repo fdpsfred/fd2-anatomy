@@ -175,7 +175,7 @@ int fd2_calc_magic_damage(uint32 target_idx, uint32 spell_id)
     uint8 job_id;
     const spell_effect *spell_entry;
     int16 base_power;
-    uint32 resist;
+    int32 resist;
     int damage;
     uint32 chance_pct;
     uint32 rng_val;

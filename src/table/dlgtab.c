@@ -8,24 +8,27 @@
 #include "fd2.h"
 
 /* ----------------------------------------------------------------
- * data_fd2_dialog_advance_collapse_template @ 0x51EE5  (16 bytes, int32[4])
+ * data_fd2_dialog_advance_collapse_template @ 0x51EE5  (8 bytes, int32[2])
+ * data_fd2_dialog_prompt_expand_template    @ 0x51EED  (8 bytes, int32[2])
  *
- * Corner-box sprite selector pair for the dialog box's 4-frame fold (collapse /
- * expand) animation. The two selectors are 0x10 (left corner box) and 0x11
- * (right corner box); each consumer block-copies its own pair via two MOVSD into
- * the first two dwords of a local 4-dword corner-state frame, where dwords [2],[3]
- * hold the animated corner offsets (initialized in code to +/-16, ramped toward /
- * away from center per frame -- NOT taken from this table). The selectors are not
- * coordinates: each is multiplied (*0xC, or *3 in the typewriter main loop) to
- * index the menu_dialog_state_handle sprite-pointer table and fetch the box
- * sprite. Stored as two identical pairs so the two consumers read disjoint slots:
- *   [0],[1] copied by fd2_animate_dialog_page_advance_collapse (two MOVSD from
- *           0x51EE5)  -- collapse / fold-in after a Yes/No confirm
- *   [2],[3] copied by fd2_text_dialog_typewriter_loop (two MOVSD from 0x51EED)
- *           -- the intro fold-out slide
- * Read-only constant table; no writers.
+ * Sprite group numbers {0x10, 0x11} of the two option boxes of the dialog
+ * confirmation prompt. A group is three consecutive entries of the offset
+ * table at the start of data_fd2_menu_dialog_box_sprite_sheet_ptr: a reader
+ * fetches entry group * 3 plus a frame number.
+ *
+ * Each table is the initial value of a local array of its one reader, which
+ * copies it with two MOVSD:
+ *   data_fd2_dialog_advance_collapse_template
+ *       fd2_animate_dialog_page_advance_collapse (MOV ESI,0x51EE5 @ 0x197F8).
+ *       The two box offsets start at -16 / +16 and step by 4 per frame to 0.
+ *   data_fd2_dialog_prompt_expand_template
+ *       fd2_text_dialog_typewriter_loop (MOV ESI,0x51EED @ 0x19966).
+ *       The two box offsets start at 0 and step by 4 per frame to -16 / +16.
+ * The offsets are locals set in code, not part of these tables.
+ * Read-only; no writers.
  */
-const int32 data_fd2_dialog_advance_collapse_template[4] = { 0x10, 0x11, 0x10, 0x11 };
+const int32 data_fd2_dialog_advance_collapse_template[2] = { 0x10, 0x11 };
+const int32 data_fd2_dialog_prompt_expand_template[2] = { 0x10, 0x11 };
 
 /* ----------------------------------------------------------------
  * data_fd2_dialog_shop_inventory_full_dialog_text_id_table @ 0x5265F (12 bytes, int16[6])

@@ -364,7 +364,7 @@ void (*data_fd2_battle_spell_handler_table[28])(uint32, uint32, uint8 *) = {
 };
 
 /* ----------------------------------------------------------------
- * data_fd2_battle_job_magic_resist_table @ 0x51F96  (112 bytes, uint32[28])
+ * data_fd2_battle_job_magic_resist_table @ 0x51F96  (112 bytes, int32[28])
  *
  * Per-job magic-damage scale factor (read-only). Indexed by job_id, which is
  * 1-based, so the accessor uses (job_id - 1). The value is the fraction of
@@ -378,17 +378,17 @@ void (*data_fd2_battle_spell_handler_table[28])(uint32, uint32, uint8 *) = {
  *     MOV ECX,0x1C ; MOV EDI,ESP ; MOV ESI,0x51F96 ; REP MOVSD
  *         -> bulk-copies 28 dwords (112 bytes) into a stack scratch buffer
  *     IMUL EDX,[ESP + ESI*4 - 4]   ; ESI = bJob_id
- *         -> stride 4, element = uint32, index = bJob_id - 1
+ *         -> stride 4, element = int32 (signed IMUL / IDIV), index = job_id - 1
  *
  * Extent is 28 dwords: the REP MOVSD count is 28 and the data region runs
  * [0x51F96, 0x52006) (112 bytes); the next table (consumed by
  * fd2_animate_spell_overlay_blink) begins at 0x52006. Entries 0..25 map to the
- * 26 defined non-dragon jobs (job_id 0x01..0x1A -> index 0..25); job 0x00 (the
- * dragon) has no entry and is never looked up. Indices 26..27 are trailing
+ * 26 defined non-dragon jobs (job_id 0x01..0x1A -> index 0..25); job 0x00
+ * (JOB_DRAGON) has no entry: its index is -1. Indices 26..27 are trailing
  * dwords the bulk copy also pulls in (not addressed by any defined job_id).
  * Values are small positive scale factors (4..10). No writers.
  * ---------------------------------------------------------------- */
-const uint32 data_fd2_battle_job_magic_resist_table[28] = {
+const int32 data_fd2_battle_job_magic_resist_table[28] = {
     /* job 0x01 */ 10, /* job 0x02 */ 10, /* job 0x03 */ 10, /* job 0x04 */ 10,
     /* job 0x05 */  7, /* job 0x06 */  7, /* job 0x07 */ 10, /* job 0x08 */ 10,
     /* job 0x09 */ 10, /* job 0x0a */ 10, /* job 0x0b */  9, /* job 0x0c */ 10,

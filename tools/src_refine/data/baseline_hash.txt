@@ -1,5 +1,21 @@
-970f03ca13eb9faf4b5c33b3a0e91187754ee55625ecc28a3affa5ba8886fe9f
+7b278522656afb013e3fc7970a6021192381f1572ce3d8d2f4be2f4edafee97a
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
+# ADVANCED 2026-11-26: data unit object2_00051ee5. src/table/dlgtab.c splits
+#   data_fd2_dialog_advance_collapse_template int32[4] into two adjacent int32[2] tables
+#   (data_fd2_dialog_advance_collapse_template @ 0x51EE5, data_fd2_dialog_prompt_expand_template
+#   @ 0x51EED, same contents and order); fd2_text_dialog_typewriter_loop reads the new table's
+#   [0]/[1]. data_fd2_animation_spell_overlay_blink_mask_table is renamed
+#   data_fd2_animation_spell_overlay_blink_color_base_table; data_fd2_battle_job_magic_resist_table
+#   and the resist local of fd2_calc_magic_damage become int32; five memcpy lengths in
+#   src/anim/anicombt.c become sizeof of the copied table; comments only otherwise.
+#   The new identifiers moved 13 COMDEF/BSS globals within their own modules (gfx/rndscene.c,
+#   ui_menu/menu.c, util/pathfnd.c). All 8 listed uses read
+#   data_fd2_battle_ai_post_action_consequence_idx or
+#   data_fd2_battle_tile_map_anim_frame_counter as the subscript of another table, or
+#   data_fd2_battle_pathfind_current_depth by value, so every access stays within each
+#   global's own extent; tools/oob_index_audit finds 0 out-of-bounds subscripts.
+#   eqcheck PASS[RELOC]; FD2.EXE stays 336669 bytes.
+# Prior baseline: 970f03ca13eb9faf4b5c33b3a0e91187754ee55625ecc28a3affa5ba8886fe9f
 # ADVANCED 2026-11-26: data unit consts_figani_resource. New types in src/include/anim.h:
 #   enum figani_sheet_slot / anim_frame_kind / anim_frame_flag and structs anim_sheet,
 #   anim_frame. FIGANI.DAT resource-index literals (form * 3 + 1/2), the frame kind value 1,

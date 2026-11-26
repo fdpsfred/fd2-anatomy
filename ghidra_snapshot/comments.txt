@@ -31797,170 +31797,19 @@ then dispatches the Attack/Spell/Item/Wait branch. Read-only; source array never
 (paired with data_fd2_ui_player_action_menu_state_template @ 0x53F12 enable/disable flags).
 
 === 00051ee5 [PLATE]
-data_fd2_dialog_advance_collapse_template (16B int32[4], .object2 @ 0x51EE5)
+data_fd2_dialog_advance_collapse_template (int32[2] @ 0x51EE5): sprite group numbers {0x10, 0x11} of the two option boxes of the dialog confirmation prompt (a group is three consecutive entries of the offset table at the start of data_fd2_menu_dialog_box_sprite_sheet_ptr). Initial value of a local array of fd2_animate_dialog_page_advance_collapse, copied with two MOVSD at 0x197FD. Read-only.
 
-Corner-box sprite selector pair for the dialog box's 4-frame fold (collapse /
-expand) animation. Values are 0x10 (left corner box) and 0x11 (right corner
-box). Each is a SELECTOR, not a coordinate: it is multiplied (*0xC, or *3 in
-the typewriter main loop) to index the menu_dialog_state_handle sprite-pointer
-table and fetch the box sprite. Stored as two identical pairs so the two
-consumers read disjoint slots; each block-copies its pair via two MOVSD into
-the first two dwords of a local 4-dword corner-state frame (frame dwords [2],[3]
-hold the animated corner offsets, +/-16 ramped per frame in code, NOT from here).
-
-Values: [0]=0x10, [1]=0x11 (left, right) ; [2]=0x10, [3]=0x11 (left, right)
-
-Readers (2):
-  fd2_animate_dialog_page_advance_collapse @ 0x197F8 [DATA] / 0x197FD [READ]
-      copies [0],[1] (MOVSD from 0x51EE5)  -- collapse / fold-in
-  fd2_text_dialog_typewriter_loop          @ 0x19966 [DATA] / 0x1996B [READ]
-      copies [2],[3] (MOVSD from 0x51EED)  -- intro fold-out slide
-
-Read-only constant table; no writers.
-
-=== 00051ef5 [PRE]
-data_fd2_ui_save_load_newgame_menu_template (16B int[4], .object2 @ 0x51EF5)
-
-Save / Load / New Game / Quit menu 4-slot template. Each int is a
-text-token-id for the menu label.
-
-Values: [0]=12, [1]=13, [2]=14, [3]=15  (Save/Load/NewGame/Quit tokens)
-
-Caller (1):
-  fd2_field_menu_status_save_load_quit_dispatch  @ 0x19E10  [DATA]
-                                                  @ 0x19E15  [READ]
-
-emit_action = emit_c_const  (16-byte read-only int[4] template;
-  `static const uint32_t save_load_newgame_menu_slots[4] = {12,13,14,15};`)
+=== 00051eed [PLATE]
+data_fd2_dialog_prompt_expand_template (int32[2] @ 0x51EED): the same two sprite group numbers {0x10, 0x11}. Initial value of a local array of fd2_text_dialog_typewriter_loop, copied with two MOVSD at 0x1996B. Read-only.
 
 === 00051ef5 [PLATE]
-data_fd2_ui_save_load_newgame_menu_template @ 0x51EF5  (int32[4], 16 bytes, const)
-
-Field status/save/load/quit submenu option-id list: { 12, 13, 14, 15 }
-(Status / Save / Load / Quit) -- the text-token / option IDs for the
-four-entry modal.
-
-Sole reader fd2_field_menu_status_save_load_quit_dispatch (@ 0x19DF7)
-copies all four 32-bit words into a local menu_options[16] stack buffer
-with a count-4 stride-4 loop (REP MOVSD, 32-bit elements), then passes
-that buffer to fd2_open_settings_dialog_with_slide. The selected cursor
-(data_fd2_ui_menu_cursor_idx 0..3) dispatches STATUS/SAVE/LOAD/QUIT.
-Read-only; the source array is never written -- only the local copy is
-consumed. Paired with the per-option enable/disable flag template
-data_fd2_ui_save_load_menu_state_template @ 0x53F22 (mutated on the stack:
-Load greyed when no save file, Save greyed when a member is alive-but-acted).
-
-Note: the symbol name's 'newgame' is a misnomer -- the four options are
-Status/Save/Load/Quit (there is no New Game entry).
-
-System=ui_menu / save_load.
+data_fd2_ui_field_status_save_load_quit_menu_template (int32[4] @ 0x51EF5): option sprite group numbers {12, 13, 14, 15} (Status / Save / Load / Quit). fd2_field_menu_status_save_load_quit_dispatch copies the four dwords to a local array (REP MOVSD at 0x19E15) and passes it to fd2_open_settings_dialog_with_slide, which fetches sprite entry group * 3 + state * 2 of data_fd2_menu_dialog_box_sprite_sheet_ptr. Read-only.
 
 === 00051f05 [PLATE]
-data_fd2_ui_item_command_menu_template (16B const int[4], .object2 @ 0x51F05)
-
-Battle item-command submenu option list. 4 x int32 text-token-ids, one per
-menu label, copied into a local menu_options[16] buffer by the sole reader
-(count-4 REP MOVSD), then handed to fd2_open_settings_dialog_with_slide.
-The chosen cursor index 0..3 dispatches: 0=Use, 1=Give, 2=Sort/Equip, 3=Drop.
-
-Values: [0]=8 [1]=9 [2]=10 [3]=11  (item-action text tokens 8..11)
-
-Read-only: never written game-side -> const. Paired with the per-option
-enable/disable flags data_fd2_ui_item_command_menu_state_template @ 0x53F32
-(e.g. Give is greyed out when no adjacent ally tile is in range).
-
-Caller (1):
-  fd2_item_command_menu_dispatch  @ 0x1BBFA [DATA]
-                                  @ 0x1BBFF [READ]
-
-emit_action = emit_c_const
-
-=== 00051f15 [PRE]
-data_fd2_animation_status_overlay_flicker_color_template (16B int[4], .object2 @ 0x51F15)
-
-Status-effect overlay flicker color template. 16 bytes of 0xC0 — a
-specific DOS palette index used as the overlay tint color (likely
-poison/curse/sleep status indicator on character sprites).
-
-Values: 4 dwords of 0xC0C0C0C0 each (= 16 bytes of byte 0xC0)
-
-Caller (1):
-  fd2_animate_status_effect_overlay_flicker  @ 0x1C2F6  [DATA]
-                                              @ 0x1C2FB  [READ]
-    — copied as 16-byte template into local buffer, then used to fill
-      pixel runs in the flicker animation (likely a "fill row with 0xC0
-      color" primitive).
-
-emit_action = emit_c_const  (16-byte read-only template; emit as
-  `static const uint32_t status_overlay_flicker_color[4] = {0xC0C0C0C0,...};`)
+data_fd2_ui_item_command_menu_template (int32[4] @ 0x51F05): option sprite group numbers {8, 9, 10, 11} (Use / Give / Sort-Equip / Drop). fd2_item_command_menu_dispatch copies the four dwords to a local array (REP MOVSD at 0x1BBFF) and passes it to fd2_open_settings_dialog_with_slide, which fetches sprite entry group * 3 + state * 2 of data_fd2_menu_dialog_box_sprite_sheet_ptr. Read-only.
 
 === 00051f15 [PLATE]
-data_fd2_animation_status_overlay_flicker_color_template -- uint8[30]
-Per-status-effect silhouette colour template for the status-effect
-overlay flicker animation. One VGA palette index per status kind;
-mostly 0xC0 with overrides 0x92/0x48/0xD8 (idx 17..19) and 0x23 (idx 22).
-Sole reader fd2_animate_status_effect_overlay_flicker @ 0x1C2DA copies
-30 bytes (REP MOVSD x7 + MOVSW) to stack then indexes tmp[status_kind]
-as a byte (MOVZX, stride 1) -> element=uint8. Next table
-data_fd2_animation_spell_sprite_offset_table starts at +30 (0x51F33).
-Read-only (one READ xref, no writers). Was mislabelled int[4] len 16.
-
-=== 00051f25 [PRE]
-final_unreachable_unknown — 14 bytes immediately following data_fd2_animation_status_overlay_flicker_color_template; predominantly 0xC0 with 4 outliers.
-
-Layout:
-  0x51F15  data_fd2_animation_status_overlay_flicker_color_template (16 B int[4], all 0xC0) — referenced by animation overlay system
-  0x51F25  HERE: 14 B = C0 92 48 D8 C0 C0 23 C0 C0 C0 C0 C0 C0 C0 — unreferenced
-  0x51F33  data_fd2_animation_spell_sprite_offset_table (33 B) — referenced
-
-Re-verify 2026-05-17:
-  Method A (byte pattern 0x00051F25 LE): 0 hits.
-  Method B (LE FIXUP): 0 sources.
-  Methods C/D: no instruction or chain references this address.
-  Method E: byte content evokes a palette-index table (0xC0 = VGA palette slot 192; 92, 48, D8, 23 also valid palette indices). Could be a stale/dead extension of the flicker color palette set used during early development, or a truncated palette fragment that the linker placed here. No reader exists in this binary.
-
-Classification: dead animation-system palette fragment between two real animation tables. Verified orphan via methods A-E all-failed.
-
-emit_action: skip_unreachable_data.
-
-=== 00051f33 [PRE]
-data_fd2_animation_spell_sprite_offset_table (33B byte[33], .object2 @ 0x51F33)
-
-Per-spell sprite offset table for spell impact animation. Indexed by
-spell_id (0..32 = 33 entries).
-
-Values (sprite-sheet tile offset for each spell's impact sprite):
-  spell 0..3:   49 (0x31) — basic attack spells share sprite 0x31
-  spell 4..7:   64 (0x40)
-  spell 8:      76 (0x4C)
-  spell 9:      87 (0x57)
-  spell 10..12: 49
-  spell 13..16: 57 (0x39) — healing spells share sprite 0x39
-  spell 17:     183 (0xB7) — 傳送術 (teleport, unique sprite)
-  spell 18:     126 (0x7E)
-  spell 19:     147 (0x93)
-  spell 20:     204 (0xCC)
-  spell 21:     217 (0xD9)
-  spell 22:     170 (0xAA)
-  spell 23..24: 49
-  spell 25:     191 (0xBF)
-  spell 26:     138 (0x8A)
-  spell 27:     158 (0x9E)
-  spell 28..29: 49
-  spell 30..31:  0   (no impact sprite — these spells use different mechanism)
-  spell 32:     64 (0x40)
-
-Caller (1):
-  fd2_animate_spell_impact_per_target  @ 0x1C4ED  [DATA]
-                                        @ 0x1C4F2  [READ]
-    — indexed by spell_id; sprite offset added to base sprite sheet
-      address for the impact-flash sprite blit.
-
-Paired with spell_anim_frame_count_table @ 0x51F54 and
-spell_anim_sfx_frame_table @ 0x51F75 (same 33-entry indexing pattern).
-
-emit_action = emit_c_const  (33-byte read-only table; emit as
-  `static const uint8_t spell_anim_sprite_offset[33] = {...};`)
+data_fd2_animation_status_overlay_flicker_color_template (uint8[30] @ 0x51F15): one byte per spell id 0x00..0x1D. fd2_animate_status_effect_overlay_flicker copies the table to the stack (0x1C2EF..0x1C2FD), reads the byte of its spell id (0x1C34B) and passes it as the 4th argument of fd2_tile_blit_24x24_solid_color, which never reads that argument: the value has no effect, every spell is drawn in colour 0xC8 (the low byte of the pitch argument). Read-only.
 
 === 00051f33 [PLATE]
 data_fd2_animation_spell_sprite_offset_table @ 0x51F33  (uint8[33])
@@ -31979,48 +31828,8 @@ The byte-wide MOVZX load proves element type uint8; the 33-byte copy and
 the next table at +33 (0x51F54) fix the extent. Read-only (single READ
 xref + base-address DATA xref, no writers); compiler rodata table.
 
-=== 00051f54 [PRE]
-data_fd2_animation_spell_frame_count_table (33B byte[33], .object2 @ 0x51F54)
-
-Per-spell frame count for spell impact animation. Indexed by spell_id
-(0..32 = 33 entries). Used to drive the animation loop bound for each
-spell's impact-flash effect.
-
-Values (frames per spell):
-  spell 0..3: 8       spell 4..7: 10      spell 8: 11
-  spell 9:    27      spell 10..12: 8     spell 13..16: 7
-  spell 17:   8       spell 18:    12     spell 19:    11
-  spell 20..22: 13    spell 23..24: 8     spell 25:    13
-  spell 26:   9       spell 27:    12     spell 28..29: 8
-  spell 30..31: 0     spell 32:    10
-
-Caller (1):
-  fd2_animate_spell_impact_per_target  @ 0x1C4FC  [DATA]
-                                        @ 0x1C501  [READ]
-    — loop bound: `for i in 0..frame_count: blit_sprite(...);`
-
-Paired with data_fd2_animation_spell_sprite_offset_table @ 0x51F33 and
-spell_anim_sfx_frame_table @ 0x51F75.
-
-emit_action = emit_c_const  (33-byte read-only table; emit as
-  `static const uint8_t spell_anim_frame_count[33] = {...};`)
-
 === 00051f54 [PLATE]
-data_fd2_animation_spell_frame_count_table @ 0x51F54  (uint8[33], const rodata)
-
-Per-spell total animation frame count for the per-target spell-impact
-animation. One byte per spell_id; value is the outer frame-loop bound
-(how many frames the impact effect plays). Second of three parallel
-33-byte tables read by fd2_animate_spell_impact_per_target (@ 0x1C4CC):
-  spell_sprite_offset_table @ 0x51F33 (sprite-base offset)
-  spell_frame_count_table   @ 0x51F54 (this table)
-  spell_sfx_frame_table     @ 0x51F75 (SFX trigger value)
-Reader copies it to a stack scratch (REP MOVSD x8 + MOVSB = 33 bytes @
-0x1C4F5), then MOVZX byte ptr[ESP+spell_id] @ 0x1C66F feeds CMP as the
-loop bound. Byte stride / MOVZX => element type uint8 (DWORD copy is a
-memcpy optimisation, not a 4-byte stride). Extent ends exactly at the
-next table (0x51F75), confirming 33 bytes.
-Read-only (single READ xref, no writers); compiler rodata table.
+data_fd2_animation_spell_frame_count_table (uint8[33] @ 0x51F54): per spell id, the frame count of the per-target spell impact animation. Second of three parallel 33-byte tables read by fd2_animate_spell_impact_per_target: data_fd2_animation_spell_sprite_offset_table @ 0x51F33 (sprite index of frame 0), this table, and data_fd2_animation_spell_sfx_id_table @ 0x51F75 (sample index played on frame 0, 0 = none). The reader copies it to the stack (MOV ECX,8 / REP MOVSD / MOVSB at 0x1C4F5..0x1C503 = 33 bytes) and uses the byte of its spell id (MOVZX at 0x1C66F) as the frame loop bound (CMP at 0x1C673). Read-only.
 
 === 00051f75 [PLATE]
 data_fd2_animation_spell_sfx_id_table  @ 0x51F75  (uint8[33], const rodata)
@@ -32043,74 +31852,11 @@ CMP (!=0 hook test) + MOVZX byte load feeding the SFX-id arg fix uint8
 elements (DWORD copy granularity is a memcpy optimisation, not a 4-byte
 stride). Read-only: single READ xref + the base-address DATA xref, no writers.
 
-=== 00051f96 [EOL]
-job_magic_resist_table: dword[27]. NOTE: anchor byte 0x09 at 0x51F95 precedes the table. See notes/data/job_magic_resist_table.md
-
 === 00051f96 [PLATE]
-data_fd2_battle_job_magic_resist_table -- per-job magic-damage scale factor (uint32[28], read-only).
-Indexed by job_id which is 1-based, so accessor uses (job_id - 1). The value is the fraction of
-spell power the defender's job takes, in tenths: magic damage = (s32)(spell_base_power *
-resist_value) / 10. A value of 10 = full damage (no resistance); lower = more resistant, so the
-in-game magic resistance is (10 - resist_value) * 10 percent (job 0x05 -> 7 -> 30%; 0x0D -> 5 ->
-50%; 0x1A -> 4 -> 60%).
-Sole consumer fd2_calc_magic_damage @ 0x1C75E does REP MOVSD of 28 dwords (ECX=0x1C) from 0x51F96
-into a stack scratch buffer, then IMUL EDX,[ESP+ESI*4-4] (ESI=bJob_id) -> stride 4, uint32 element.
-True extent is 28 dwords (112 bytes), region [0x51F96, 0x52006); the next table (consumed by
-fd2_animate_spell_overlay_blink) begins at 0x52006. Entries 0..25 = the 26 defined non-dragon jobs
-(job_id 0x01..0x1A); job 0x00 (the dragon) has no entry and is never looked up. Indices 26..27 are
-trailing dwords the REP MOVSD also copies (not addressed by any defined job_id). Values 4..10. No
-writers. System=battle. Emitted to src/table/btltab.c as const uint32[28].
-
-=== 00052002 [PRE]
-final_unreachable_unknown — 4-byte dword = 7 immediately preceding data_fd2_animation_spell_overlay_blink_mask_table (28 B = 7 entries of 4 B).
-
-Layout:
-  0x51F96  data_fd2_battle_job_magic_resist_table (108 B)
-  0x52002  HERE: dword = 7              — unreferenced
-  0x52006  data_fd2_animation_spell_overlay_blink_mask_table (28 B = 7×4 B) — referenced; caller uses literal 7
-
-Re-verify 2026-05-17:
-  Method A (byte pattern 0x00052002 LE): 0 hits.
-  Method B (LE FIXUP): 0 sources.
-  Method E (semantic neighbor inspection): the dword value 7 numerically matches the entry count of the adjacent blink_mask_table. Original C source likely had `static const int N = 7; static int blink_mask[N];` and the count variable was later inlined to a literal in the caller, leaving the count storage as dead data the linker did not strip.
-
-Classification: dead pre-table count prefix — semantic role confidently inferred but no reader exists in this binary. Verified orphan via methods A-E all-failed.
-
-emit_action: skip_unreachable_data. When re-emitting the table, do NOT recreate this dead count — it was already inlined into the caller as literal 7.
-
-=== 00052006 [PRE]
-data_fd2_animation_spell_overlay_blink_mask_table (28B byte[28], .object2 @ 0x52006)
-
-Spell-overlay blink animation mask / delta values, used by
-fd2_animate_spell_overlay_blink for the spell-cast overlay effect.
-
-28 bytes containing palette delta / blend constants:
-  32 32 32 32 (4 × 0x20)  — alpha/blend phase A
-  08 08 08 08 (4 × 0x08)  — phase B
-  C8 08 08 08 (transition)
-  08 08 10 10 10 10 (mid)
-  08 08 10 10 10 08 08 10 10 10 (final ramp)
-
-Caller (1):
-  fd2_animate_spell_overlay_blink  @ 0x1CD33  [DATA]  (table base load)
-                                    @ 0x1CD38  [READ]  (REP MOVSD ×7 = 28B)
-    — copies all 28 bytes into stack-local buffer, then uses them as
-      palette delta tints for the per-frame overlay blink effect.
-
-Boundary correction: Ghidra type was dword (4B); actual data is 28B
-(consumed as 7 dwords via REP MOVSD).
-
-emit_action = emit_c_const  (28-byte read-only palette delta table)
+data_fd2_battle_job_magic_resist_table (int32[28] @ 0x51F96): spell power a defender of each job takes, in tenths, indexed by job_id - 1. fd2_calc_magic_damage copies the 28 dwords to the stack (MOV ECX,0x1C / REP MOVSD at 0x1C76E..0x1C77A) and computes (spell power * entry) / 10 with signed IMUL / IDIV (0x1C7AB..0x1C7BA). job_id 0x01..0x1A use entries 0..25; entries 26 and 27 are reached by no job id. Read-only.
 
 === 00052006 [PLATE]
-data_fd2_animation_spell_overlay_blink_mask_table  (30 bytes, byte[30])
-Per-spell tint-mask byte table for fd2_animate_spell_overlay_blink (@0x1CD17),
-the 10-frame spell-hit-mark fade overlay. Reader copies all 30 bytes into a
-32-byte stack scratch (REP MOVSD x7 + MOVSW = 30B @0x1CD38) then indexes by
-spell_id (MOVZX byte @0x1CDE9) to pick the per-spell tint anchor for each
-fading 24x24 blit. Element type uint8 (byte-wide indexed load). DWORD copy
-width is a memcpy optimisation, not a 4-byte stride. Extent ends exactly at
-data_fd2_battle_spell_bit_mask_lookup_table @0x52024. Read-only, no writers.
+data_fd2_animation_spell_overlay_blink_color_base_table (uint8[30] @ 0x52006): first palette index of the 8-colour ramp each spell's hit overlay blinks in, one byte per spell id 0x00..0x1D. fd2_animate_spell_overlay_blink copies the table to the stack (0x1CD2C..0x1CD3A) and passes the byte of its spell id (0x1CDE9) as the color_base argument of fd2_tile_blit_24x24_with_tint_offset, which draws color_base + ((pixel + tint_offset) & 7). Read-only.
 
 === 00052024 [PRE]
 data_fd2_battle_spell_bit_mask_lookup_table (8B byte[8], .object2 @ 0x52024)

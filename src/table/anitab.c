@@ -77,31 +77,21 @@ const uint8 data_fd2_animation_spell_palette_flash_table[108] = {
 /* ----------------------------------------------------------------
  * data_fd2_animation_status_overlay_flicker_color_template @ 0x51F15  (30 bytes, uint8[30])
  *
- * Per-status-effect silhouette colour template for the "status effect
- * applied" full-screen flicker animation. One palette index per status
- * kind; almost all kinds use 0xC0 (the flicker fill colour), with a few
- * status-specific overrides (0x92/0x48/0xD8 at indices 17..19, 0x23 at 22).
+ * One byte per spell id 0x00..0x1D for the "status effect applied" flicker
+ * animation. Sole reader fd2_animate_status_effect_overlay_flicker
+ * (@ 0x1C2DA) copies the table into a stack array (MOV ECX,7 / REP MOVSD /
+ * MOVSW @ 0x1C2EF..0x1C2FD = 30 bytes), reads the byte of its 2nd parameter,
+ * the spell id (MOVZX @ 0x1C34B), and passes it as the 4th argument of
+ * fd2_tile_blit_24x24_solid_color (PUSH @ 0x1C34F).
  *
- * Sole reader fd2_animate_status_effect_overlay_flicker (@ 0x1C2DA) copies
- * the table into a stack scratch and indexes it by status_kind:
- *   0x1C2EF  MOV ECX,7
- *   0x1C2F4  MOV EDI,ESP
- *   0x1C2F6  MOV ESI,0x51F15
- *   0x1C2FB  REP MOVSD          ; 7 dwords = 28 bytes
- *   0x1C2FD  MOVSW              ; +1 word  =  2 bytes  -> 30 bytes total
- *   ...
- *   0x1C34B  MOVZX EAX,byte ptr [ESP + EBP*1]   ; tmp_copy[status_kind]
- * The 30-byte REP MOVSD+MOVSW copy width fixes the extent; the MOVZX byte
- * load (stride 1) feeding fd2_tile_blit_24x24_solid_color's palette-index
- * argument fixes the element type as uint8. The DWORD copy granularity is a
- * memcpy optimisation, NOT a 4-byte element stride. The next distinct table
- * (data_fd2_animation_spell_sprite_offset_table) begins exactly at +30
- * (0x51F33), confirming the 30-byte boundary.
+ * The value has no effect: fd2_tile_blit_24x24_solid_color reads only its
+ * first three arguments and fills with the low byte of the 3rd one, the row
+ * pitch 0x1C8, so every spell is drawn in colour 0xC8. The values look like
+ * palette indices (0xC0 for most spells; 0x92 / 0x48 / 0xD8 for spells
+ * 0x11..0x13, 0x23 for spell 0x16), but nothing in the program uses them
+ * as such.
  *
- * Read-only (single READ xref, no writers); compiler rodata table.
- *
- * Type is uint8[30], not a 4-byte-element array: the byte-stride MOVZX
- * caller access and the 30-byte REP MOVSD+MOVSW copy extent are decisive.
+ * Read-only; the next table begins at +30 (0x51F33).
  */
 const uint8 data_fd2_animation_status_overlay_flicker_color_template[30] = {
     0xc0,0xc0,0xc0,0xc0,0xc0,0xc0,0xc0,0xc0,0xc0,0xc0,
@@ -207,7 +197,7 @@ const uint8 data_fd2_animation_spell_frame_count_table[33] = {
  * feeding fd2_play_sfx_with_handle's sfx-id argument fix the element type as
  * unsigned uint8. The DWORD copy granularity is a memcpy optimisation, NOT a
  * 4-byte element stride. This is the last of the three sibling tables; the
- * next distinct table (data_fd2_animation_spell_overlay_blink_mask_table)
+ * next distinct table (data_fd2_animation_spell_overlay_blink_color_base_table)
  * begins at 0x52006.
  *
  * (Additional per-frame SFX cues for specific spells are emitted by an inline
@@ -222,35 +212,21 @@ const uint8 data_fd2_animation_spell_sfx_id_table[33] = {
 };
 
 /* ----------------------------------------------------------------
- * data_fd2_animation_spell_overlay_blink_mask_table @ 0x52006  (30 bytes)
+ * data_fd2_animation_spell_overlay_blink_color_base_table @ 0x52006  (30 bytes, uint8[30])
  *
- * Per-spell tint-mask byte table for the 10-frame "spell hit mark fade"
- * overlay animation. Sole reader fd2_animate_spell_overlay_blink (@ 0x1CD17)
- * copies the whole table into a 32-byte stack scratch, then indexes it by
- * spell_id to pick the per-spell tint anchor for each fading 24x24 blit:
- *   0x1CD2C  MOV ECX,7
- *   0x1CD31  MOV EDI,ESP
- *   0x1CD33  MOV ESI,0x52006
- *   0x1CD38  REP MOVSD          ; 7 dwords = 28 bytes
- *   0x1CD3A  MOVSW              ; +1 word  = 30 bytes total
- *   ...
- *   0x1CDE9  MOVZX EAX,byte ptr [ESP + EBP*1 + 0x4]  ; tmp[spell_id], EBP=spell_id
- *   0x1CDEE  PUSH EAX                                ; -> tile_blit tint-mask arg
- * The 30-byte REP MOVSD+MOVSW copy width fixes the extent; the byte-wide
- * MOVZX load (stride 1, zero-extended) feeding the tint-mask argument of
- * fd2_tile_blit_24x24_with_tint_offset fixes the element type as unsigned
- * uint8. The DWORD copy granularity is a memcpy optimisation, NOT a 4-byte
- * element stride. The extent ends exactly where the next named table,
- * data_fd2_battle_spell_bit_mask_lookup_table (the {1,2,4,...,0x80} byte
- * masks consumed by fd2_grant_spell_to_char), begins at 0x52024.
+ * First palette index of the 8-colour ramp each spell's hit overlay blinks
+ * in, one byte per spell id 0x00..0x1D. Sole reader
+ * fd2_animate_spell_overlay_blink (@ 0x1CD17) copies the table into a stack
+ * array (MOV ECX,7 / REP MOVSD / MOVSW @ 0x1CD2C..0x1CD3A = 30 bytes) and
+ * passes the byte of its spell id (MOVZX @ 0x1CDE9) as the 4th argument
+ * (color_base) of fd2_tile_blit_24x24_with_tint_offset, which draws every
+ * opaque pixel as color_base + ((pixel + tint_offset) & 7)
+ * (ADD AL,AH / AND AL,DH / ADD AL,DL @ 0x4DC6B..0x4DC6F, DH = 7).
  *
- * (Ghidra's applied datatype byte[28] is 2 bytes short of the real 30-byte
- * copy extent; corrected to byte[30] in the program database.)
- *
- * Read-only (single READ xref + the base-address DATA xref, no writers);
- * compiler rodata table.
+ * Read-only; the table ends where
+ * data_fd2_battle_spell_bit_mask_lookup_table begins (0x52024).
  */
-const uint8 data_fd2_animation_spell_overlay_blink_mask_table[30] = {
+const uint8 data_fd2_animation_spell_overlay_blink_color_base_table[30] = {
     0x20,0x20,0x20,0x20,0x08,0x08,0x08,0x08,
     0xc8,0x08,0x08,0x08,0x08,0x08,0x10,0x10,
     0x10,0x10,0x08,0x08,0x10,0x10,0x10,0x08,

@@ -55,7 +55,7 @@ extern const int32  data_fd2_battle_tile_attr_def_modifier_table[6];          /*
 
 extern uint16 data_fd2_shared_rng_seed;                                 /* 0x627B8 (.object3) */
 
-extern const uint32 data_fd2_battle_job_magic_resist_table[28];               /* 0x51F96 */
+extern const int32  data_fd2_battle_job_magic_resist_table[28];               /* 0x51F96  [job_id - 1]: spell power taken, in tenths */
 extern const uint8  data_fd2_battle_job_crit_rate_table[28];                  /* 0x5239B */
 
 /* ---- src/battle/battle.c ---- */
