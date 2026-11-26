@@ -33784,60 +33784,17 @@ Callers (1):
 System: dialog (shop sell "nothing to sell" reject text-id selection per chapter flavour).
 emit_action: emit_c_const (6-word initialised array, byte-exact reproducible).
 
-=== 00052742 [PRE]
-byte[3] inline drop-entry blob consumed by chapter event handler 27 (unref).
-
-Bytes: 00 D3 00  (3 × u8, .object2 .rodata, address 0x52742..0x52744)
-Layout: 3-byte struct passed by-pointer to fd2_process_battle_drop_entries. Loaded as `uStack_c (short=0x00D3) + uStack_a (byte=0x00)` in caller stack frame, then &uStack_c passed as 3-byte drop-entry pointer.
-
-Used by: fd2_chapter_event_handler_27__unref_drop @ 0x34F70 — dispatch idx 0x27 of chapter event handler table at 0x51B91. Marked "unref" in caller plate because no chapter FDFIELD turn-event/tile-step references this slot (possibly cut content or invoked via non-chapter dispatcher).
-
-System=chapter (cut/unref chapter event handler inline data; battle item drop). Emit: emit_c_const byte[3] = {0x00, 0xD3, 0x00}.
-
-=== 00052745 [PRE]
-byte[3] inline drop-entry blob consumed by chapter event handler 29 (unref).
-
-Bytes: 00 D5 00  (3 × u8, .object2 .rodata, address 0x52745..0x52747)
-Layout: 3-byte drop-entry struct; same shape as sibling 0x52742 (handler 27 drop). Caller copies as `uStack_c (short=0x00D5) + uStack_a (byte=0x00)` then passes &uStack_c to fd2_process_battle_drop_entries.
-
-Used by: fd2_chapter_event_handler_29__unref_drop @ 0x34FE8 — dispatch idx 0x29 of chapter event handler table at 0x51B91. Borrows display_dialog tail from handler 27 @ 0x34FB7 (class-3 shared tail). Marked "unref" because no FDFIELD references this slot.
-
-Adjacent siblings (same drop-entry pattern):
-  0x52742 data_fd2_chapter_event_handler_27_drop_entry_inline
-  0x52748 next drop entry (event handler 31 / 33)
-
-System=chapter (cut/unref chapter event handler inline data; battle item drop). Emit: emit_c_const byte[3] = {0x00, 0xD5, 0x00}.
+=== 00052742 [PLATE]
+data_fd2_chapter_event_handler_27_drop_entry_inline (const drop_record @ 0x52742): kind = DROP_ITEM, param = item 0xD3 (光之眼). fd2_chapter_event_handler_27__ch15_eye_gem_drop copies it to its frame (MOVSW + MOVSB @ 0x34F8A) and passes the copy as a one-entry array to fd2_process_battle_drop_entries (0x34F96). Read-only.
 
 === 00052745 [PLATE]
-Inline 3-byte battle-drop entry blob @ 0x52745, read only by
-fd2_chapter_event_handler_29__unref_drop (copies all 3 bytes onto a
-local, passes it as a one-entry array to fd2_process_battle_drop_entries).
-Drop-entry ABI: byte[0]=entry type (0=ITEM pickup), byte[1..2]=LE uint16
-value. Value 0x00D5 = item id 0xD5 (冰之眼, the hidden-chapter entry item):
-the handler grants item 0xD5 to the stepping char when on the player team
-(team==2). Const; no game-side writer.
+data_fd2_chapter_event_handler_29_drop_entry_inline (const drop_record @ 0x52745): kind = DROP_ITEM, param = item 0xD5 (冰之眼, the hidden-chapter entry item). fd2_chapter_event_handler_29__ch17_eye_gem_drop copies it to its frame (MOVSW + MOVSB @ 0x35006) and passes the copy as a one-entry array to fd2_process_battle_drop_entries (0x35039). Read-only.
 
 === 00052748 [PLATE]
-byte[3] inline battle-drop entry for chapter event handler 0x33 (unref / cut content).
-Bytes @ 0x52748..0x5274A: 00 65 00 = { type=0x00 ITEM, value=0x0065 } (byte type + LE ushort value).
-value 0x65 (101) = item id 101 = 傳送法杖 (Teleport Staff, uses 傳送術).
-Consumed by fd2_chapter_event_handler_33__unref_drop @ 0x3529A: copied (MOVSW+MOVSB) to a
-3-byte stack local, then fd2_process_battle_drop_entries(stepping_char_id, 1, &local); drop + dialog page 3.
-Read-only (no game-side writer); same 3-byte drop-entry shape as the handler-27/29 inline siblings.
-System=chapter (battle item drop reward data).
+data_fd2_chapter_event_handler_33_drop_entry_inline (const drop_record @ 0x52748): kind = DROP_ITEM, param = item 0x65 (傳送法杖). fd2_chapter_event_handler_33__ch22_teleport_staff_drop copies it to its frame (MOVSW + MOVSB @ 0x352B0) and passes the copy as a one-entry array to fd2_process_battle_drop_entries (0x352BC). Read-only.
 
-=== 0005274b [PRE]
-byte[3] inline drop-entry for chapter event handler 37 (ch25 lord first-time tile step).
-
-Bytes: 00 0B 00  (3 × u8, .object2 .rodata, address 0x5274B..0x5274D)
-Layout: 3-byte drop-entry struct; same shape as 0x52742 / 0x52745 / 0x52748. Item id field = 0x0B (炎龍劍 / Flame Dragon Sword per FD2 KB) — fits ch25 narrative (the lord-only first-time defeated char 0x11 reward).
-
-Used by: fd2_chapter_event_handler_37__ch25_first_time @ 0x353D0 — dispatch idx 0x37 of chapter event handler table at 0x51B91. Drops to lord (char 0) on successful kill of char 0x11 in chapter 25 tile-step.
-
-Sibling pattern (handler N → drop entry):
-  0x52742 handler 27  0x52745 handler 29  0x52748 handler 33  0x5274B handler 37
-
-System=chapter (chapter 25 first-time tile-step inline data; lord-only drop reward). Emit: emit_c_const byte[3] = {0x00, 0x0B, 0x00}.
+=== 0005274b [PLATE]
+data_fd2_chapter_event_handler_37_drop_entry_inline (const drop_record @ 0x5274B): kind = DROP_ITEM, param = item 0x0B (炎龍劍). fd2_chapter_event_handler_37__ch25_first_time copies it to its frame (MOVSW + MOVSB @ 0x353F0) and, after char 0x11 is killed, passes the copy as a one-entry array to fd2_process_battle_drop_entries (0x35470). Read-only.
 
 === 0005274e [PRE]
 byte[5] inline tile-attribute → item-id lookup table for chapter event handler 3A (unref pickup).

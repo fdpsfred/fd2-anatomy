@@ -1777,14 +1777,12 @@ void fd2_chapter_event_handler_26__ch15_dialog(uint32 event_arg)
                              0xCD, 0x4C, 0x4A, 0x13, 1);
 }
 
-/* Inline 3-byte battle-drop entry blob baked into the binary at 0x52742,
- * read only by fd2_chapter_event_handler_27__ch15_eye_gem_drop. Layout matches the
- * drop-entry ABI fd2_process_battle_drop_entries consumes: byte[0] = entry
- * type (0 = ITEM pickup), byte[1..2] = little-endian uint16 value. Here the
- * value 0x00D3 is item id 0xD3, so the handler grants item 0xD3 to the
- * stepping char (when that char is on the player team). */
-const uint8 data_fd2_chapter_event_handler_27_drop_entry_inline[3] = {
-    0x00, 0xD3, 0x00
+/* Drop record @ 0x52742 handed to fd2_process_battle_drop_entries by
+ * fd2_chapter_event_handler_27__ch15_eye_gem_drop: item 0xD3 (光之眼) for the
+ * stepping char; the reward dialog shows only when that char is on the
+ * player team. */
+const drop_record data_fd2_chapter_event_handler_27_drop_entry_inline = {
+    DROP_ITEM, 0x00D3
 };
 
 /* ----------------------------------------------------------------
@@ -1837,9 +1835,9 @@ void fd2_chapter_event_handler_27__ch15_eye_gem_drop(uint32 stepping_char_id)
 {
     uint8 drop_entry[3];
 
-    drop_entry[0] = data_fd2_chapter_event_handler_27_drop_entry_inline[0];
-    drop_entry[1] = data_fd2_chapter_event_handler_27_drop_entry_inline[1];
-    drop_entry[2] = data_fd2_chapter_event_handler_27_drop_entry_inline[2];
+    drop_entry[0] = ((const uint8 *)&data_fd2_chapter_event_handler_27_drop_entry_inline)[0];
+    drop_entry[1] = ((const uint8 *)&data_fd2_chapter_event_handler_27_drop_entry_inline)[1];
+    drop_entry[2] = ((const uint8 *)&data_fd2_chapter_event_handler_27_drop_entry_inline)[2];
     fd2_process_battle_drop_entries(stepping_char_id, 1, (uint32)drop_entry);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0xB, SCREEN_BASE, SCREEN_PITCH,
                              0xCD, 0x4C, 0x4A, 0x13, 1);
@@ -1890,15 +1888,12 @@ void fd2_chapter_event_handler_28__ch17_dialog_with_state(uint32 event_arg)
                              0xCD, 0x4C, 0x4A, 0x13, 1);
 }
 
-/* Inline 3-byte battle-drop entry blob baked into the binary at 0x52745,
- * read only by fd2_chapter_event_handler_29__ch17_eye_gem_drop. Layout matches the
- * drop-entry ABI fd2_process_battle_drop_entries consumes: byte[0] = entry
- * type (0 = ITEM pickup), byte[1..2] = little-endian uint16 value. Here the
- * value 0x00D5 is item id 0xD5 (冰之眼, the "enter hidden chapter" item), so
- * the handler grants item 0xD5 to the stepping char (when that char is on the
- * player team). */
-const uint8 data_fd2_chapter_event_handler_29_drop_entry_inline[3] = {
-    0x00, 0xD5, 0x00
+/* Drop record @ 0x52745 handed to fd2_process_battle_drop_entries by
+ * fd2_chapter_event_handler_29__ch17_eye_gem_drop: item 0xD5 (冰之眼, the
+ * "enter hidden chapter" item) for the stepping char; the reward dialog
+ * shows only when that char is on the player team. */
+const drop_record data_fd2_chapter_event_handler_29_drop_entry_inline = {
+    DROP_ITEM, 0x00D5
 };
 
 /* ----------------------------------------------------------------
@@ -1953,9 +1948,9 @@ void fd2_chapter_event_handler_29__ch17_eye_gem_drop(uint32 stepping_char_id)
 {
     uint8 drop_entry[3];
 
-    drop_entry[0] = data_fd2_chapter_event_handler_29_drop_entry_inline[0];
-    drop_entry[1] = data_fd2_chapter_event_handler_29_drop_entry_inline[1];
-    drop_entry[2] = data_fd2_chapter_event_handler_29_drop_entry_inline[2];
+    drop_entry[0] = ((const uint8 *)&data_fd2_chapter_event_handler_29_drop_entry_inline)[0];
+    drop_entry[1] = ((const uint8 *)&data_fd2_chapter_event_handler_29_drop_entry_inline)[1];
+    drop_entry[2] = ((const uint8 *)&data_fd2_chapter_event_handler_29_drop_entry_inline)[2];
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 3, SCREEN_BASE, SCREEN_PITCH,
                              0xCD, 0x4C, 0x4A, 0x13, 1);
     fd2_process_battle_drop_entries(stepping_char_id, 1, (uint32)drop_entry);

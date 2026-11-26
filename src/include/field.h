@@ -218,19 +218,15 @@ extern const uint8  data_fd2_chapter_intro_panel_resource_idx_per_metadata_categ
 extern uint32 data_fd2_chapter_intro_menu_overlay_buf_ptr;              /* 0x5413B */
 extern uint32 data_fd2_chapter_intro_active_metadata_entry_ptr;         /* 0x54137  cached chapter-intro metadata entry pointer (weapons/items/mystery byte slices) */
 
-/* inline 3-byte battle-drop entry blob for chapter-event handler 0x27
- * (type byte + LE uint16 value); read only by
- * fd2_chapter_event_handler_27__ch15_eye_gem_drop. */
-extern const uint8 data_fd2_chapter_event_handler_27_drop_entry_inline[3]; /* 0x52742 */
-/* inline 3-byte battle-drop entry blob for chapter-event handler 0x29
- * (type byte + LE uint16 value); read only by
- * fd2_chapter_event_handler_29__ch17_eye_gem_drop. */
-extern const uint8 data_fd2_chapter_event_handler_29_drop_entry_inline[3]; /* 0x52745 */
-/* inline 3-byte battle-drop entry blobs for chapter-event handlers 0x33 and
- * 0x37, and the 5 item ids handler 0x3a picks from by terrain class; each is
- * read only by its own handler. */
-extern const uint8 data_fd2_chapter_event_handler_33_drop_entry_inline[3]; /* 0x52748 */
-extern const uint8 data_fd2_chapter_event_handler_37_drop_entry_inline[3]; /* 0x5274B */
+/* One drop_record each, handed as a one-entry array to
+ * fd2_process_battle_drop_entries by chapter-event handlers 0x27, 0x29, 0x33
+ * and 0x37; each is read only by its own handler. */
+extern const drop_record data_fd2_chapter_event_handler_27_drop_entry_inline; /* 0x52742  DROP_ITEM, item 0xD3 光之眼 */
+extern const drop_record data_fd2_chapter_event_handler_29_drop_entry_inline; /* 0x52745  DROP_ITEM, item 0xD5 冰之眼 */
+extern const drop_record data_fd2_chapter_event_handler_33_drop_entry_inline; /* 0x52748  DROP_ITEM, item 0x65 傳送法杖 */
+extern const drop_record data_fd2_chapter_event_handler_37_drop_entry_inline; /* 0x5274B  DROP_ITEM, item 0x0B 炎龍劍 */
+/* The 5 item ids chapter-event handler 0x3a picks from by terrain class;
+ * read only by that handler. */
 extern const uint8 data_fd2_chapter_event_handler_3a_pickup_item_id_table_inline[5]; /* 0x5274E */
 
 extern uint32 data_fd2_field_map_tile_event_consumed_flags_ptr;         /* 0x53AD5 */

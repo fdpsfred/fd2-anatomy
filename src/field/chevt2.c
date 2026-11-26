@@ -175,16 +175,17 @@ void fd2_chapter_event_handler_32__ch22_sara_recruit(uint32 event_arg)
  * is a binary size optimisation; the functionally-exact source is a single
  * self-contained dialog call.
  * ---------------------------------------------------------------- */
-const uint8 data_fd2_chapter_event_handler_33_drop_entry_inline[3] =
-    { 0x00, 0x65, 0x00 };
+/* Drop record @ 0x52748: item 0x65 (傳送法杖) for the stepping char. */
+const drop_record data_fd2_chapter_event_handler_33_drop_entry_inline =
+    { DROP_ITEM, 0x0065 };
 
 void fd2_chapter_event_handler_33__ch22_teleport_staff_drop(uint32 stepping_char_id)
 {
     uint8 drop_entry[3];
 
-    drop_entry[0] = data_fd2_chapter_event_handler_33_drop_entry_inline[0];
-    drop_entry[1] = data_fd2_chapter_event_handler_33_drop_entry_inline[1];
-    drop_entry[2] = data_fd2_chapter_event_handler_33_drop_entry_inline[2];
+    drop_entry[0] = ((const uint8 *)&data_fd2_chapter_event_handler_33_drop_entry_inline)[0];
+    drop_entry[1] = ((const uint8 *)&data_fd2_chapter_event_handler_33_drop_entry_inline)[1];
+    drop_entry[2] = ((const uint8 *)&data_fd2_chapter_event_handler_33_drop_entry_inline)[2];
     fd2_process_battle_drop_entries(stepping_char_id, 1, (uint32)drop_entry);
 
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 3, SCREEN_BASE, SCREEN_PITCH,
@@ -399,16 +400,17 @@ void fd2_chapter_event_handler_36__ch24_cinematic(uint32 event_arg)
  * cleanup and register restore, so the functionally-exact source is a plain
  * return.
  * ---------------------------------------------------------------- */
-const uint8 data_fd2_chapter_event_handler_37_drop_entry_inline[3] =
-    { 0x00, 0x0B, 0x00 };
+/* Drop record @ 0x5274B: item 0x0B (炎龍劍) for char 0. */
+const drop_record data_fd2_chapter_event_handler_37_drop_entry_inline =
+    { DROP_ITEM, 0x000B };
 
 void fd2_chapter_event_handler_37__ch25_first_time(uint32 event_arg)
 {
     uint8 drop_entry[3];
 
-    drop_entry[0] = data_fd2_chapter_event_handler_37_drop_entry_inline[0];
-    drop_entry[1] = data_fd2_chapter_event_handler_37_drop_entry_inline[1];
-    drop_entry[2] = data_fd2_chapter_event_handler_37_drop_entry_inline[2];
+    drop_entry[0] = ((const uint8 *)&data_fd2_chapter_event_handler_37_drop_entry_inline)[0];
+    drop_entry[1] = ((const uint8 *)&data_fd2_chapter_event_handler_37_drop_entry_inline)[1];
+    drop_entry[2] = ((const uint8 *)&data_fd2_chapter_event_handler_37_drop_entry_inline)[2];
 
     if (event_arg == 0 &&
         *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr) == 0) {

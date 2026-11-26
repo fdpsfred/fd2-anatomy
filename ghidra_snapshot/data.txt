@@ -556,10 +556,10 @@
 0005271e | 0xc | /short[6] | data_fd2_dialog_shop_auto_equip_dialog_text_id_table | USER_DEFINED
 0005272a | 0xc | /short[6] | data_fd2_dialog_shop_sell_for_dialog_text_id_table | USER_DEFINED
 00052736 | 0xc | /short[6] | data_fd2_dialog_shop_sell_nothing_to_sell_text_id_table | USER_DEFINED
-00052742 | 0x3 | /byte[3] | data_fd2_chapter_event_handler_27_drop_entry_inline | USER_DEFINED
-00052745 | 0x3 | /byte[3] | data_fd2_chapter_event_handler_29_drop_entry_inline | USER_DEFINED
-00052748 | 0x3 | /byte[3] | data_fd2_chapter_event_handler_33_drop_entry_inline | USER_DEFINED
-0005274b | 0x3 | /byte[3] | data_fd2_chapter_event_handler_37_drop_entry_inline | USER_DEFINED
+00052742 | 0x3 | /fd2/common/drop_record | data_fd2_chapter_event_handler_27_drop_entry_inline | USER_DEFINED
+00052745 | 0x3 | /fd2/common/drop_record | data_fd2_chapter_event_handler_29_drop_entry_inline | USER_DEFINED
+00052748 | 0x3 | /fd2/common/drop_record | data_fd2_chapter_event_handler_33_drop_entry_inline | USER_DEFINED
+0005274b | 0x3 | /fd2/common/drop_record | data_fd2_chapter_event_handler_37_drop_entry_inline | USER_DEFINED
 0005274e | 0x5 | /byte[5] | data_fd2_chapter_event_handler_3a_pickup_item_id_table_inline | USER_DEFINED
 00052753 | 0x1 | /byte | data_align_52753 | USER_DEFINED
 00052754 | 0x4 | /dword | data_ail_last_error_code | USER_DEFINED
