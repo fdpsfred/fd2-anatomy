@@ -1562,7 +1562,6 @@
 0005440a | Label | USER_DEFINED | primary | data_ail_init_sequence_timb_buffer_at_a_first_timbre_entry
 0005440c | Label | USER_DEFINED | primary | data_ail_init_sequence_timb_buffer_at_c_second_timbre_entry
 0005440e | Label | USER_DEFINED | primary | data_ail_init_sequence_timb_buffer_at_e_bulk_timbre_entries
-00054548 | Label | USER_DEFINED | primary | LE_PAGE_71
 00054600 | Label | USER_DEFINED | primary | data_crt_lastfree_dpmi_alloc_temp_slot
 00054604 | Label | USER_DEFINED | primary | data_crt_gmtime_static_tm_buffer
 00054628 | Label | USER_DEFINED | primary | data_crt_main_argv_ptr
