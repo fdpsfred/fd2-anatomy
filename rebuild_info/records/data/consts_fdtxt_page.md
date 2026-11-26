@@ -16,12 +16,13 @@ FDTXT.DAT 的文字以「頁」為單位：`fd2_display_dialog_scene`（0x15F84�
 | --- | --- | --- | --- |
 | `GAME_TEXT_RACE_NAME_BASE` | 0x8C | game_text_page | 種族名稱頁 = `race_id` + 0x8C。0x181FB 以 MOVZX 讀 `runtime_char` +0x1F、0x181FF `ADD EAX,0x8C`、0x18204 推入當第 2 個參數、0x18205 推入 0x53A7D、0x1820B 呼叫 0x15F84；0x30ADA-0x30AEA 相同。種族編號 0x01–0x0A 對到頁 0x8D–0x96（人類…龍），頁 0x8C 本身是空頁 |
 | `GAME_TEXT_JOB_NAME_BASE` | 0x96 | game_text_page | 職業名稱頁 = `job_id` + 0x96。0x1822C-0x1823C、0x2C8CF-0x2C8DF、0x30B07-0x30B17、0x310B5-0x310C5 都是 MOVZX 讀 +0x20、`ADD EAX,0x96`、推入當第 2 個參數、推入 0x53A7D、呼叫 0x15F84；0x31128-0x31137 的被加數是轉職表記錄的第 1 個 byte（0x31107 呼叫 0x4E48D 取得的記錄，即轉職後的職業）；0x31646-0x3164F 把和存進 0x53AD9（`data_fd2_dialog_last_action_text_id_param`），供 0x3166B-0x31676 顯示的頁 0x253 內嵌職業名稱。職業編號 0x00–0x1A 對到頁 0x96–0xB0（龍…？？？） |
+| `GAME_TEXT_ITEM_NAME_BASE` | 0xB5 | game_text_page | 道具名稱頁 = `item_id` + 0xB5。fd2_render_inventory_item_grid：0x18734 以 MOVZX 讀物品欄格子的第 2 個 byte（道具編號）存進 [ESP+0x14]，0x18577 在推入 7 個 dword 後以 [ESP+0x30] 讀回同一格、0x1857B `ADD EAX,0xb5`、0x18580 推入當第 2 個參數、0x18581 推入 0x53A7D、0x18587 呼叫 0x15F84。道具編號 0x00–0xD6 對到頁 0xB5–0x18B（短劍…火之眼） |
 | `GAME_TEXT_PROMOTE_INTO` | 0x251 | game_text_page | 固定頁，內容是「轉職成」三個字。0x310E5 `PUSH 0x251`、0x310EA 推入 0x53A7D、0x310F0 呼叫 0x15F84，畫在目前職業名（位置 +0x82，0x310AF）與轉職後職業名（位置 +0xEF，0x31121）之間（位置 +0xAF，0x310DF） |
 | `ENDING_TEXT_CHAR_EPILOGUE_BASE` | 0x0C | ending_text_page | 角色結局段落頁 = `char_id` + 0x0C。0x2C8EF `MOV BL,[EBP+0x8]` 讀 +0x08、0x2C8F2 `ADD BL,0xC`（byte 相加）、0x2C912 `MOVZX EAX,BL`、0x2C915 推入當第 2 個參數、0x2C916 推入 0x53A79、0x2C91C 呼叫 0x15F84 |
 
 頁的內容以 tools/decoders/fdtxt_dialog_decoder.py 對 fd2_game_files/FDTXT.DAT 實際解出的字模編號核對：
 
-- entry 0 頁 0x8C（140）只有結束碼；頁 0x8D（141）是 2 個字模、頁 0x96（150）是 1 個字模、頁 0x97（151）是 2 個字模，與 assets/text/global_text.md 的「人類」「龍」「劍士」一致。
+- entry 0 頁 0x8C（140）只有結束碼；頁 0x8D（141）是 2 個字模、頁 0x96（150）是 1 個字模、頁 0x97（151）是 2 個字模，與 assets/text/global_text.md 的「人類」「龍」「劍士」一致。頁 0xB4（180）只有結束碼；頁 0xB5（181）是字模 0x00B6、0x00B0 兩個，頁 0x18B（395）是 0x008E、0x0084、0x0100 三個，頁 0x18C（396）只有結束碼，與道具 0x00「短劍」、0xD6「火之眼」（assets/proper_nouns.md）的字數一致。
 - entry 0 頁 0x251（593）是字模 0x021C、0x021D、0x021E 三個；頁 0x253（595）是 0x021D、0x021F、0x021C、0x021E 加內嵌頁加一個字模；entry 31 頁 0x0B 是 0x021D、0x021F、0x0390。三頁互相印證 0x021D＝職、0x021F＝業、0x021C＝轉、0x021E＝成，所以頁 0x251 是「轉職成」（與 assets/text/global_text.md 的頁 593 相同），不是 src/gfx/rndmenu.c 註解寫的「-> 轉職」。
 - entry 31 頁 0x0C（12）起是每個角色一頁的長段落（頁 12 是 5 行），頁 0x0A、0x0B 是 3 個字模的短標籤，與 assets/text/endgame_text.md 一致（頁 12 起是索爾、哈諾…的結局敘述）。字模對應中文字的表 assets/text/glyph_table.md 本身沒有重新核對。
 
@@ -34,7 +35,7 @@ FDTXT.DAT 的文字以「頁」為單位：`fd2_display_dialog_scene`（0x15F84�
 ## 型別、長度、邊界與依據
 
 - 兩個列舉都沒有被任何儲存註明，不影響版面；Ghidra 端由腳本取放得下的最小大小。
-- 寬度與號性：`GAME_TEXT_RACE_NAME_BASE`、`GAME_TEXT_JOB_NAME_BASE` 的 8 處都是 MOVZX 零擴展後的 32 bit 加法（`ADD EAX,imm32`；種族基底 2 處：0x181FF、0x30ADE，`05 8c 00 00 00`；職業基底 6 處：0x18230、0x2C8D3、0x30B0B、0x310B9、0x3112B、0x3164A，`05 96 00 00 00`），和以 uint32 傳入或存進 uint32 全域；沒有比較，常數的號性不影響指令。`ENDING_TEXT_CHAR_EPILOGUE_BASE` 是 8 bit 加法（0x2C8F2 `ADD BL,0xC`）後零擴展（0x2C912），src/ 維持 `(uint8)(... + 常數)` 的寫法。
+- 寬度與號性：`GAME_TEXT_RACE_NAME_BASE`、`GAME_TEXT_JOB_NAME_BASE` 的 8 處都是 MOVZX 零擴展後的 32 bit 加法（`ADD EAX,imm32`；種族基底 2 處：0x181FF、0x30ADE，`05 8c 00 00 00`；職業基底 6 處：0x18230、0x2C8D3、0x30B0B、0x310B9、0x3112B、0x3164A，`05 96 00 00 00`），和以 uint32 傳入或存進 uint32 全域；`GAME_TEXT_ITEM_NAME_BASE` 同樣是零擴展（0x18734 MOVZX）後的 32 bit 加法（0x1857B `ADD EAX,0xb5`；0xB5 大於 0x7F，只能是 imm32 編碼）；沒有比較，常數的號性不影響指令。`ENDING_TEXT_CHAR_EPILOGUE_BASE` 是 8 bit 加法（0x2C8F2 `ADD BL,0xC`）後零擴展（0x2C912），src/ 維持 `(uint8)(... + 常數)` 的寫法。
 - `GAME_TEXT_PROMOTE_INTO` 以 `PUSH imm32` 傳入（0x310E5）。
 - 邊界：程式不檢查種族、職業、角色編號的範圍就直接加上基底當頁編號；不定義頁數或上下界常數（沒有 asm 依據）。結局段落頁只在計時小於 0xDC 時使用（0x2C8E7 `CMP EDI,0xDC`、0x2C8ED `JGE` 改用頁 0x2D，0x2C8F7）。
 
@@ -45,7 +46,8 @@ FDTXT.DAT 的文字以「頁」為單位：`fd2_display_dialog_scene`（0x15F84�
 別的單位交給本單位的事項：
 
 - rebuild_info/records/data/runtime_char.md「決定」退回的三組（位置 m:f:runtime_char.job_id 值 0x96 共 5 筆、m:f:runtime_char.race_id 值 0x8c 共 2 筆、m:f:runtime_char.char_id 值 0xc 共 1 筆；0x18230、0x2C8D3、0x30B0B、0x310B9、0x3164A、0x181FF、0x30ADE、0x2C8F2）：8 筆逐筆讀過 asm，都是文字頁的基底，寫成 `GAME_TEXT_JOB_NAME_BASE`、`GAME_TEXT_RACE_NAME_BASE`、`ENDING_TEXT_CHAR_EPILOGUE_BASE`。
-- 其他已 commit 的設計紀錄的「交出的事項」沒有點名本單位或本單位候選位址的項目。
+- rebuild_info/records/data/inventory_slot.md「決定」退回的一組（位置 m:f:inventory_slot.item_id 值 0xb5 共 1 筆，I:0001857b:1，0x1857B）與該紀錄「交出的事項」的同一項：讀過 0x18734-0x18587 的 asm，同意是道具名稱頁的基底，認領為 `GAME_TEXT_ITEM_NAME_BASE`，加進 `enum game_text_page`。
+- 其他已 commit 的設計紀錄的「交出的事項」沒有點名本單位或本單位候選位址的其他項目。
 
 ## 重大翻案
 
@@ -57,7 +59,8 @@ FDTXT.DAT 的文字以「頁」為單位：`fd2_display_dialog_scene`（0x15F84�
 
 - **param_fd2_display_dialog_scene_1**：I:000310e5:0（0x310E5 的頁 0x251）已由本紀錄認領為 `GAME_TEXT_PROMOTE_INTO`，該單位設計時以「→ consts_fdtxt_page」退回。該單位候選中其他以字面值傳入的頁編號，要具名時加進本紀錄定的列舉並沿用命名方式（entry 0 的頁進 `enum game_text_page`、名稱 `GAME_TEXT_<內容>`；entry 31 的頁進 `enum ending_text_page`、名稱 `ENDING_TEXT_<內容>`；都在 src/include/dialog.h），或退回本單位。本單位讀 asm 時看到的有：0x3166B 的頁 0x253（entry 0，「職業轉成〈內嵌頁〉！」）、0x2C8A6 的頁 0x0B（entry 31，「職業﹕」）、0x2C8F7 的頁 0x2D（entry 31，計時到 0xDC 以後取代角色結局段落的頁）。
 - **rest_gfx_rndmenu**：I:0003112b:1（0x3112B `ADD EAX,0x96`，轉職後職業的名稱頁）已由本紀錄認領為 `GAME_TEXT_JOB_NAME_BASE`，該單位設計時以「→ consts_fdtxt_page」退回。
-- **其他名稱表的基底**（推論是同類常數，本單位沒有讀這些位置的 asm；assets/text/global_text.md 列出的公式有道具名 item_id + 0xB5、法術名 spell_id + 0x1B9、章號標題 chapter_id + 0x202、場景副標 chapter_id + 0x226、勝敗條件 chapter_id × 2 + 0x255）：擁有這些紀錄的單位讀 asm 後以「→ consts_fdtxt_page」退回，或沿用命名方式（`GAME_TEXT_ITEM_NAME_BASE` 這一類）加進 `enum game_text_page`。
+- **道具名稱頁基底的其他使用處**：本單位只讀過 0x1857B（已認領為 `GAME_TEXT_ITEM_NAME_BASE`）。src/ 另有 `+ 0xB5` 的道具名稱頁寫法（src/gfx/rndmenu.c 第 304 行、src/ui_menu/menufld.c 第 93、131 行、src/ui_menu/shop.c 第 305、551 行、src/field/chevt2.c 第 563 行、src/battle/btl_turn.c 第 717 行；推論同義，本單位沒有讀這些位置的 asm）：擁有這些紀錄的單位讀 asm 後沿用 `GAME_TEXT_ITEM_NAME_BASE`，或以「→ consts_fdtxt_page」退回。
+- **其他名稱表的基底**（推論是同類常數，本單位沒有讀這些位置的 asm；assets/text/global_text.md 列出的公式有法術名 spell_id + 0x1B9、章號標題 chapter_id + 0x202、場景副標 chapter_id + 0x226、勝敗條件 chapter_id × 2 + 0x255）：擁有這些紀錄的單位讀 asm 後以「→ consts_fdtxt_page」退回，或沿用命名方式（`GAME_TEXT_ITEM_NAME_BASE` 這一類）加進 `enum game_text_page`。
 - **第 36 張（逐函式改寫）**：
   - src/gfx/rndmenu.c fd2_render_promote_candidates_grid 標頭註解的「"-> 轉職" : page = 0x251」改成「轉職成」與常數名；同檔 fd2_render_promote_members_grid 標頭註解與 src/gfx/rndstat.c fd2_render_full_char_stat_panel 標頭註解的「archetype : page = char.archetype_flag + 0x8C」改成種族名稱與常數名（rndstat.c 的部分 consts_race_id.md 也已交出）。
   - src/ui_menu/promote.c fd2_execute_class_promotion_with_dialog 標頭註解的「dialog substitution sprite id = rt_chars[idx].job_id + 0x96 ("becomes [class]" portrait)」改成「內嵌的職業名稱頁編號」。
@@ -65,67 +68,25 @@ FDTXT.DAT 的文字以「頁」為單位：`fd2_display_dialog_scene`（0x15F84�
 
 ## 套用
 
-只把字面值換成常數名；FD2.EXE 應逐 byte 不變。行號以本紀錄寫成時的 src/ 為準，已移動時以「函式名加原文」定位。
+前一版設計（`enum game_text_page`、`enum ending_text_page` 與 10 處改名）已套用；以下只列這次要加的部分。只把字面值換成常數名；FD2.EXE 應逐 byte 不變。行號以本紀錄寫成時的 src/ 為準，已移動時以「函式名加原文」定位。
 
 ### 1. src/include/dialog.h
 
-在 `/* Types, constants, globals and prototypes of the src/dialog/ subsystem. */` 之後、`/* ---- globals ---- */` 之前插入（前後各留一個空行）：
+`enum game_text_page` 中，在 `GAME_TEXT_JOB_NAME_BASE  = 0x96,  /* job name page = job_id + base (0x96-0xB0) */` 與 `GAME_TEXT_PROMOTE_INTO   = 0x251 ...` 兩行之間插入一行：
 
 ```c
-/* Page numbers of FDTXT.DAT entry 0, the game-wide text bank at
- * data_fd2_all_game_text_ptr (page_idx of fd2_display_dialog_scene).
- * A *_BASE constant is the first page of a name table: page = id + base. */
-enum game_text_page {
-    GAME_TEXT_RACE_NAME_BASE = 0x8C,  /* race name page = race_id + base (0x8D-0x96) */
-    GAME_TEXT_JOB_NAME_BASE  = 0x96,  /* job name page = job_id + base (0x96-0xB0) */
-    GAME_TEXT_PROMOTE_INTO   = 0x251  /* "promotes into" label drawn between the current and the promoted job name */
-};
-
-/* Page numbers of FDTXT.DAT entry 31, the ending text that
- * fd2_play_final_chapter_30_ending loads into data_fd2_current_chapter_text_ptr. */
-enum ending_text_page {
-    ENDING_TEXT_CHAR_EPILOGUE_BASE = 0x0C  /* a character's epilogue page = char_id + base */
-};
+    GAME_TEXT_ITEM_NAME_BASE = 0xB5,  /* item name page = item_id + base (0xB5-0x18B) */
 ```
 
 ### 2. src/gfx/rndstat.c
 
-fd2_render_full_char_stat_panel（第 285、289 行）：
+fd2_render_inventory_item_grid（第 498 行）：`data_fd2_all_game_text_ptr, item_id + 0xb5,` → `data_fd2_all_game_text_ptr, item_id + GAME_TEXT_ITEM_NAME_BASE,`。同檔標頭註解第 424 行的 `Name label: page = bItem_id + 0xB5 into _all_game_text, at` 改成 `Name label: page = item_id + GAME_TEXT_ITEM_NAME_BASE into _all_game_text, at`。
 
-- `(uint32)rc->race_id + 0x8c,` → `(uint32)rc->race_id + GAME_TEXT_RACE_NAME_BASE,`
-- `(uint32)rc->job_id + 0x96, overlay_buffer + 0x113b,` → `(uint32)rc->job_id + GAME_TEXT_JOB_NAME_BASE, overlay_buffer + 0x113b,`
+### 3. 其他
 
-### 3. src/gfx/rndmenu.c
-
-fd2_render_promote_members_grid（第 795、799 行）：
-
-- `rt_chars[char_idx].race_id + 0x8c,` → `rt_chars[char_idx].race_id + GAME_TEXT_RACE_NAME_BASE,`
-- `rt_chars[char_idx].job_id + 0x96,` → `rt_chars[char_idx].job_id + GAME_TEXT_JOB_NAME_BASE,`
-
-fd2_render_promote_candidates_grid（第 907、911、918 行）：
-
-- `rt_chars[char_idx].job_id + 0x96,` → `rt_chars[char_idx].job_id + GAME_TEXT_JOB_NAME_BASE,`
-- 獨立一行的引數 `0x251,` → `GAME_TEXT_PROMOTE_INTO,`
-- `promo_entry[0] + 0x96,` → `promo_entry[0] + GAME_TEXT_JOB_NAME_BASE,`
-
-### 4. src/ui_menu/promote.c
-
-fd2_execute_class_promotion_with_dialog（第 368 行）：`(uint32)rt_chars[char_idx].job_id + 0x96;` → `(uint32)rt_chars[char_idx].job_id + GAME_TEXT_JOB_NAME_BASE;`。下一行的 `0x253` 不動。
-
-### 5. src/anim/aniend.c
-
-fd2_play_final_chapter_30_ending（第 921、925 行）：
-
-- `(uint32)(party[swap_idx].job_id + 0x96),` → `(uint32)(party[swap_idx].job_id + GAME_TEXT_JOB_NAME_BASE),`
-- `i = (uint8)(party[swap_idx].char_id + 0xC);` → `i = (uint8)(party[swap_idx].char_id + ENDING_TEXT_CHAR_EPILOGUE_BASE);`
-
-同一函式的其他頁編號（`10`、`0xB`、`0x2C`、`0x2D`、`char_id + 1`）不動。
-
-### 6. 其他
-
-- src/ 其他檔案的 `0x96`、`0x8C`、`0xC`（延遲毫秒、座標、資料表的值、指標位移等）都不是文字頁，不動。
-- tests/ 沒有引用這些字面值的原始碼，不需修改。
-- 建置後 FD2.EXE 應與套用前逐 byte 相同；若 0x2C8F2 的 `ADD BL,0xC` 或任何一處 `ADD EAX,imm32` 的編碼有變，回報 blocked，不自行改寫法。
+- src/ 其他檔案的 `item_id + 0xB5`（rndmenu.c、menufld.c、shop.c、chevt2.c、btl_turn.c）屬於其他單位的紀錄，這次不動（見「交出的事項」）。
+- tests/ 沒有引用這個字面值的原始碼，不需修改。
+- 建置後 FD2.EXE 應與套用前逐 byte 相同；若 0x1857B 的 `ADD EAX,0xb5` 編碼有變，回報 blocked，不自行改寫法。
 
 ### 手動
 
@@ -142,6 +103,7 @@ fd2_play_final_chapter_30_ending（第 921、925 行）：
 | --- | --- | --- | --- | --- | --- |
 | m:f:runtime_char.job_id | 0x96 | 5 | GAME_TEXT_JOB_NAME_BASE | 00018230,0002c8d3,00030b0b,000310b9,0003164a | 職業名稱頁的基底；5 處都是 +0x20 零擴展後加 0x96 當 entry 0 的頁編號 |
 | m:f:runtime_char.race_id | 0x8c | 2 | GAME_TEXT_RACE_NAME_BASE | 000181ff,00030ade | 種族名稱頁的基底；2 處都是 +0x1F 零擴展後加 0x8C 當 entry 0 的頁編號 |
+| m:f:inventory_slot.item_id | 0xb5 | 1 | GAME_TEXT_ITEM_NAME_BASE | 00018734,00018577,0001857b,00018580-00018587 | 道具名稱頁的基底；物品欄格子的道具編號零擴展後加 0xB5 當 entry 0 的頁編號（inventory_slot 退回） |
 | m:f:runtime_char.char_id | 0xc | 1 | ENDING_TEXT_CHAR_EPILOGUE_BASE | 0002c8ef,0002c8f2,0002c912-0002c91c | 結局文字（entry 31）中角色結局段落頁的基底 |
 
 ## 個別決定
@@ -157,6 +119,7 @@ fd2_play_final_chapter_30_ending（第 921、925 行）：
 | --- | --- | --- |
 | I:000181ff:1 | GAME_TEXT_RACE_NAME_BASE | 種族名稱頁的基底；2 處都是 +0x1F 零擴展後加 0x8C 當 entry 0 的頁編號 |
 | I:00018230:1 | GAME_TEXT_JOB_NAME_BASE | 職業名稱頁的基底；5 處都是 +0x20 零擴展後加 0x96 當 entry 0 的頁編號 |
+| I:0001857b:1 | GAME_TEXT_ITEM_NAME_BASE | 道具名稱頁的基底；物品欄格子的道具編號零擴展後加 0xB5 當 entry 0 的頁編號（inventory_slot 退回） |
 | I:0002c8d3:1 | GAME_TEXT_JOB_NAME_BASE | 職業名稱頁的基底；5 處都是 +0x20 零擴展後加 0x96 當 entry 0 的頁編號 |
 | I:0002c8f2:1 | ENDING_TEXT_CHAR_EPILOGUE_BASE | 結局文字（entry 31）中角色結局段落頁的基底 |
 | I:00030ade:1 | GAME_TEXT_RACE_NAME_BASE | 種族名稱頁的基底；2 處都是 +0x1F 零擴展後加 0x8C 當 entry 0 的頁編號 |

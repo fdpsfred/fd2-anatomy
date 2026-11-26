@@ -421,7 +421,7 @@ void fd2_paint_status_panel_layer_right(uint32 y_offset, uint32 dst_workspace,
  *   else   -> 0x3D (other);   + 3 if equipped (slot_flag & 0x40)
  *   blit at dst_buf + col_x - 0x1D + (row_y + 0x65) * 0x140
  *
- * Name label: page = bItem_id + 0xB5 into _all_game_text, at
+ * Name label: page = item_id + GAME_TEXT_ITEM_NAME_BASE into _all_game_text, at
  *   dst_buf + col_x + (row_y + 0x67) * 0x140, border 0xC9 if highlighted
  *   else 0xCD, glyph params (0x4C,0,0,0).
  *
@@ -495,7 +495,7 @@ void fd2_render_inventory_item_grid(uint32 char_idx, int highlight_slot,
         /* item name label, highlighted border if this is the selected slot */
         border_sprite = ((int)slot_iter == highlight_slot) ? 0xc9 : 0xcd;
         fd2_display_dialog_scene(
-            data_fd2_all_game_text_ptr, item_id + 0xb5,
+            data_fd2_all_game_text_ptr, item_id + GAME_TEXT_ITEM_NAME_BASE,
             dst_buf + col_x + (row_y + 0x67) * 0x140, SCREEN_PITCH, border_sprite,
             0x4c, 0, 0, 0);
 
