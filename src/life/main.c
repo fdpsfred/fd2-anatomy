@@ -128,7 +128,7 @@ void main(void)
     fd2_replay_init();
 #endif
     do {
-        fd2_set_bgm_track_with_fade(BGM_TRACK_TITLE, 0);
+        fd2_set_bgm_track_with_fade(BGM_TRACK_TITLE, BGM_LOOP_FOREVER);
         menu_result = fd2_main_menu_dispatcher();
         if (menu_result == 0) {
             do {
@@ -150,7 +150,7 @@ void main(void)
                             [data_fd2_chapter_current_chapter_id]();
                         fd2_set_bgm_track_with_fade(
                             (uint32)data_fd2_audio_per_chapter_player_turn_bgm_track
-                                [data_fd2_chapter_current_chapter_id], 0);
+                                [data_fd2_chapter_current_chapter_id], BGM_LOOP_FOREVER);
                     } else {
                         menu_result = 1;
                     }
@@ -214,7 +214,7 @@ int fd2_main_menu_dispatcher(void)
             [data_fd2_chapter_current_chapter_id]();
         fd2_set_bgm_track_with_fade(
             (uint32)data_fd2_audio_per_chapter_player_turn_bgm_track
-                [data_fd2_chapter_current_chapter_id], 0);
+                [data_fd2_chapter_current_chapter_id], BGM_LOOP_FOREVER);
         data_fd2_ui_play_active_flag = 1;
         fd2_clear_keyboard_buffer();
         return 0;
@@ -285,7 +285,7 @@ int fd2_main_menu_dispatcher(void)
                 fd2_set_bgm_track_with_fade(
                     (uint32)data_fd2_audio_per_chapter_player_turn_bgm_track
                         [data_fd2_chapter_current_chapter_id],
-                    0);
+                    BGM_LOOP_FOREVER);
             }
             data_fd2_ui_play_active_flag = 1;
         }
@@ -298,7 +298,7 @@ int fd2_main_menu_dispatcher(void)
     fd2_load_save_and_init_engine();
     fd2_set_bgm_track_with_fade(
         (uint32)data_fd2_audio_per_chapter_player_turn_bgm_track
-            [data_fd2_chapter_current_chapter_id], 0);
+            [data_fd2_chapter_current_chapter_id], BGM_LOOP_FOREVER);
     return 0;
 }
 
@@ -464,7 +464,7 @@ void fd2_load_save_and_init_engine(void)
 
     fd2_set_bgm_track_with_fade(
         (uint32)data_fd2_audio_per_chapter_player_turn_bgm_track
-            [data_fd2_chapter_current_chapter_id], 0);
+            [data_fd2_chapter_current_chapter_id], BGM_LOOP_FOREVER);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     fd2_tick_tile_event_animations();
     fd2_composite_battle_frame(1);

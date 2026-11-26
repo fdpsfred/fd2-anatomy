@@ -31,6 +31,15 @@ enum bgm_track {
     BGM_TRACK_TITLE         = 0x12  /* main menu and post-ending title screen */
 };
 
+/* Loop count of fd2_set_bgm_track_with_fade, passed straight to
+ * AIL_set_sequence_loop_count: the number of times the track plays. At the
+ * end of the track AIL restarts it while the count is 0 and otherwise
+ * decrements it and stops on reaching 0, so 0 is the sentinel "loop until
+ * stopped"; other counts (1 = play once) stay literal. */
+enum bgm_loop_count {
+    BGM_LOOP_FOREVER = 0
+};
+
 /* Sample-index sentinel of fd2_play_sfx_with_handle and
  * fd2_play_sfx_sample_from_bank: both stop their sample slot and return
  * without starting a sample when the index is SFX_STOP. A real index selects

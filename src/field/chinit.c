@@ -59,7 +59,7 @@ void fd2_chapter_01_init(void)
 
     /* Phase B — still map 0x20; cutscene-driven transition to 0x1F */
     fd2_pan_cursor_and_window(0, 0x2b);
-    fd2_set_bgm_track_with_fade(BGM_TRACK_TOWN, 0);
+    fd2_set_bgm_track_with_fade(BGM_TRACK_TOWN, BGM_LOOP_FOREVER);
     fd2_play_palette_fade_in();
     fd2_cutscene_event_trigger(0x65);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 2, SCREEN_BASE, SCREEN_PITCH,

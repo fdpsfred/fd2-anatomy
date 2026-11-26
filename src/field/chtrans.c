@@ -338,7 +338,7 @@ int fd2_chapter_transition_menu(void)
         category = metadata[0];
         data_fd2_chapter_intro_active_metadata_entry_ptr = (const chapter_intro_metadata_entry *)metadata;
         fd2_play_palette_fade_to_black();
-        fd2_set_bgm_track_with_fade(BGM_TRACK_CHAPTER_INTRO, 0);
+        fd2_set_bgm_track_with_fade(BGM_TRACK_CHAPTER_INTRO, BGM_LOOP_FOREVER);
         data_fd2_ui_town_menu_cursor = 0;
 
         intro_rle = (void *)fd2_load_dat_resource(
@@ -379,7 +379,7 @@ int fd2_chapter_transition_menu(void)
                 if (debug_bgm_idx == 10) {
                     debug_bgm_idx = 0;
                 }
-                fd2_set_bgm_track_with_fade((uint32)debug_bgm_idx, 0);
+                fd2_set_bgm_track_with_fade((uint32)debug_bgm_idx, BGM_LOOP_FOREVER);
             } else if (data_fd2_input_key_input_mode == 0x4d) {
                 fd2_play_sfx_with_handle(
                     data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
@@ -553,22 +553,22 @@ int fd2_chapter_transition_with_intro(void)
     memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
 
     if (data_fd2_ui_town_menu_cursor == TOWN_MENU_TAVERN) {
-        fd2_set_bgm_track_with_fade(BGM_TRACK_BATTLE_PREP, 0);
+        fd2_set_bgm_track_with_fade(BGM_TRACK_BATTLE_PREP, BGM_LOOP_FOREVER);
         result_code = fd2_run_chapter_intro_menu_typeB(pose_bitmap);
     } else if (data_fd2_ui_town_menu_cursor == TOWN_MENU_CHURCH) {
-        fd2_set_bgm_track_with_fade(BGM_TRACK_TOWN, 0);
+        fd2_set_bgm_track_with_fade(BGM_TRACK_TOWN, BGM_LOOP_FOREVER);
         result_code = fd2_run_chapter_intro_menu_typeC(pose_bitmap);
     } else if (data_fd2_ui_town_menu_cursor == TOWN_MENU_EXIT) {
         goto cleanup;
     } else {
         if (data_fd2_ui_town_menu_cursor == TOWN_MENU_ITEM_SHOP) {
-            fd2_set_bgm_track_with_fade(BGM_TRACK_ITEM_SHOP, 0);
+            fd2_set_bgm_track_with_fade(BGM_TRACK_ITEM_SHOP, BGM_LOOP_FOREVER);
         } else {
-            fd2_set_bgm_track_with_fade(BGM_TRACK_SHOP, 0);
+            fd2_set_bgm_track_with_fade(BGM_TRACK_SHOP, BGM_LOOP_FOREVER);
         }
         result_code = fd2_run_chapter_intro_menu_main(pose_bitmap);
     }
-    fd2_set_bgm_track_with_fade(BGM_TRACK_CHAPTER_INTRO, 0);
+    fd2_set_bgm_track_with_fade(BGM_TRACK_CHAPTER_INTRO, BGM_LOOP_FOREVER);
 
 cleanup:
     free((void *)pose_bitmap);

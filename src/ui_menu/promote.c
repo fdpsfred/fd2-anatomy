@@ -619,7 +619,7 @@ void fd2_run_class_promotion_menu_main(void)
 
         fd2_set_bgm_track_with_fade(BGM_TRACK_PROMOTION, 1);
         fd2_play_class_promotion_cinematic(char_idx, class_id);
-        fd2_set_bgm_track_with_fade(BGM_TRACK_TOWN, 0);
+        fd2_set_bgm_track_with_fade(BGM_TRACK_TOWN, BGM_LOOP_FOREVER);
 
         promo_entry = fd2_get_class_promotion_data_entry((int)class_id);
         rt_chars[char_idx].job_id = *promo_entry;

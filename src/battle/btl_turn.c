@@ -547,7 +547,7 @@ void fd2_run_full_turn_cycle(void)
     /* Phase E: ENEMY (team 0) turn. */
     fd2_set_bgm_track_with_fade(
         (uint32)data_fd2_audio_per_chapter_enemy_turn_bgm_track
-            [data_fd2_chapter_current_chapter_id], 0);
+            [data_fd2_chapter_current_chapter_id], BGM_LOOP_FOREVER);
     fd2_maybe_load_speed_mode_sfx_bank();
     fd2_enemy_turn_phase_team0();
     fd2_maybe_free_speed_mode_sfx_bank();
@@ -571,7 +571,7 @@ void fd2_run_full_turn_cycle(void)
     fd2_composite_battle_frame(0);
     fd2_set_bgm_track_with_fade(
         (uint32)data_fd2_audio_per_chapter_player_turn_bgm_track
-            [data_fd2_chapter_current_chapter_id], 0);
+            [data_fd2_chapter_current_chapter_id], BGM_LOOP_FOREVER);
 
     /* 9-step "TURN N" reveal into the 0xA0000 VGA aperture. The
      * cleanup at the head of each iteration releases the save buffer
