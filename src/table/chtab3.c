@@ -78,15 +78,27 @@ const chapter_intro_metadata_entry data_fd2_chapter_intro_metadata_table[26] = {
     0x00, 0x00, 0x63, 0x0a, 0x1f, 0x2a, 0x68, 0x3c, 0x69, 0x8f, 0x9a, 0xa2, 0xab, 0xb1, 0xff, 0xc3, 0xcf, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xc3, 0xcf, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff   /* chapter id 26 */
 };
 
-/* Per-chapter cutscene/walk-animation event scripts. The pointer table
- * data_fd2_chapter_cutscene_event_script_ptr_table_106[106] (@ 0x627D8) is
- * indexed by event_id (0..105) by fd2_get_cutscene_event_script (table[id])
- * and the returned pointer is walked byte-by-byte (*(byte*)ptr ...) by
- * fd2_cutscene_event_trigger as a walk-animation byte-script. All 106 entries
- * point into one contiguous byte-stream stored immediately after the table in
- * .object3 (0x62980..0x634D1, 2898 bytes). The element type is therefore
- * const uint8 * (every consumer reads bytes). Emitted Layer-2-equivalent as the
- * byte-stream block plus the table referencing offsets into it. Read-only. */
+/* Per-chapter cutscene event scripts (0x62980..0x634D1, 2898 bytes, the end
+ * of .object3). data_fd2_chapter_cutscene_event_script_ptr_table_106[i]
+ * (@ 0x627D8) points at script i; fd2_get_cutscene_event_script returns
+ * table[event_id] and fd2_cutscene_event_trigger interprets it byte by byte.
+ * No instruction addresses this block directly, so it stays a file-local
+ * byte array. Ghidra defines each script as its own byte[] item labelled
+ * data_fd2_chapter_cutscene_event_script_NNN (NNN = event id, decimal).
+ *
+ * Script format (variable length, all fields unsigned bytes):
+ *   [group_count]
+ *   per group: [mode] [pair_count] then pair_count x {char_index, direction}
+ *   mode bit 0x80 clear: walk mode, mode = number of steps.
+ *   mode bit 0x80 set:   facing mode; low 7 bits 0 = set facings and redraw
+ *                        all characters once, otherwise hold for that many
+ *                        frames.
+ *
+ * Original data quirks, kept byte-identical:
+ *   script 24 declares 5 pairs but holds 4; the 5th pair is read from the
+ *   first 2 bytes of script 25 (char 1, direction 5).
+ *   script 84 declares 1 group; its trailing 4 bytes (a second group) are
+ *   never executed. */
 static const uint8 cutscene_event_script_data[2898] = {
     0x05, 0x06, 0x04, 0x00, 0x02, 0x01, 0x02, 0x02, 0x02, 0x03, 0x02, 0x88, 0x01, 0x00, 0x01, 0x88,
     0x01, 0x00, 0x03, 0x88, 0x01, 0x00, 0x01, 0x84, 0x01, 0x00, 0x00, 0x01, 0x01, 0x04, 0x04, 0x00,

@@ -42397,7 +42397,7 @@ caller_pool = fd2.  subsystem = graphics.  emit_action = emit_c_const (read-only
 
 === 000627d8 [PRE]
 data_fd2_chapter_cutscene_event_script_ptr_table_106 — 106-entry pointer table to cutscene/walk-animation event scripts (pointer[106], 424 B).
-Each entry is a 4-byte pointer to a byte-stream cutscene script in .object3; payload bytes live sequentially starting at 0x62980 (≈ 2898 B for 106 scripts; see data_fd2_chapter_cutscene_script_payload_blob_2898b @ 0x62980).
+Each entry is a 4-byte pointer to a byte-stream cutscene script in .object3; payload bytes live sequentially starting at 0x62980 (2898 B for 106 scripts, labelled data_fd2_chapter_cutscene_event_script_000..105).
 Indexed by event_id (0..105); the script byte-stream encodes a sequence of cutscene commands consumed by fd2_cutscene_event_trigger.
 Access (1 direct xref):
   0x4E801 [DATA]   fd2_get_cutscene_event_script  (return table[event_id])
@@ -42409,22 +42409,12 @@ data_fd2_chapter_cutscene_event_script_ptr_table_106[106]  (const uint8 *[106], 
 Per-chapter cutscene / walk-animation event script pointer table. Indexed by event_id (0..105).
 Sole reader: fd2_get_cutscene_event_script(event_id) returns table[event_id]; the returned pointer is
 walked byte-by-byte by fd2_cutscene_event_trigger as a walk-animation byte-script
-([n_groups][group: walk_count_or_flags | step_count | {char_idx,dir} * step_count]+).
+([group_count][group: mode | pair_count | {char_index,direction} * pair_count]+).
 All 106 entries point into one contiguous byte-stream block stored immediately after the table
 (0x62980..0x634D1, 2898 bytes, = end of .object3). Element type = const uint8 * (every consumer reads bytes).
 
 === 00062980 [PRE]
-data_fd2_chapter_cutscene_script_payload_blob_2898b — packed cutscene/walk-animation script byte streams (byte[2898]).
-Stores 106 variable-length script byte streams, indexed via data_fd2_chapter_cutscene_event_script_ptr_table_106 @ 0x627D8 (each entry of which is a 4-byte pointer into this blob).
-Script encoding per fd2_cutscene_event_trigger @ 0x1366A: `[n_groups][group: walk_count|step_count|{char_idx,dir}*N]+` — each group describes a synchronised walk of N characters along the same step count.
-Layout (from script[0] sample bytes 05 06 04 00 02 01 02 02 02 03 02 88 01 00 01 88 01 00 03 88 01 00 01 84 01 00 00 01 01 04 04 00):
-  - Variable-length records; boundaries determined by the n_groups / walk_count headers
-  - Cannot be split into fixed entries — must be parsed sequentially per script
-Total range: 0x62980..0x634D1 (2898 B = 0xB52). Reaches the end of .object3 segment (0x634D1).
-Access (1 DATA xref):
-  From 0x627D8 — incoming pointer-table references (LE loader fixups populate the 106 pointers at load time)
-Direct code xref: none (consumed only via the pointer table)
-caller_pool = fd2.  subsystem = chapter.  emit_action = emit_c_const (.object3 read-only const; preserve byte order; consumed by interpreter fd2_cutscene_event_trigger via pointer-table indirection).
+Cutscene event script 0 (event id 0). Scripts 0..105 are contiguous byte streams at 0x62980..0x634D1, each pointed to by data_fd2_chapter_cutscene_event_script_ptr_table_106[i] and interpreted by fd2_cutscene_event_trigger: [group_count] then per group [mode][pair_count] + pair_count x {char_index, direction}. In src/ they are the file-local array cutscene_event_script_data in chtab3.c.
 
 === .image::00000000 [PRE]
 LE format header (196 bytes) at .image::00000000. Contains 'LE'/'LX' magic, object table offsets, page count/size, fixup record table offsets, entry table offset. Consumed by DOS/4GW loader at load time; runtime never references. On rebuild Open Watcom v2 wlink regenerates an equivalent header from .obj segments.
