@@ -1046,7 +1046,7 @@ void fd2_run_revive_menu_main(void)
                     SCREEN_PITCH);
                 fd2_render_decimal_number_to_buffer(
                     data_fd2_ui_slide_bg_snapshot_buf_ptr + 0x7bd0, SCREEN_PITCH,
-                    data_fd2_shared_party_total_gold, 0x1f, 8);
+                    data_fd2_shared_party_total_gold, 0x1f, GOLD_DISPLAY_DIGITS);
                 fd2_close_intro_dialog_with_slide_out();
                 fd2_set_bgm_track_with_fade(BGM_TRACK_REVIVE, 1);
                 fd2_animate_shop_transaction_feedback();

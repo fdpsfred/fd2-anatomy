@@ -478,7 +478,7 @@ void fd2_load_save_and_init_engine(void)
             0x54, (uint32)(i + 0x53));
         if (i > 6) {
             fd2_render_decimal_number_to_buffer(
-                0xA726B, SCREEN_PITCH, data_fd2_battle_turn_counter, 0x2A, 3);
+                PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 171, 91), SCREEN_PITCH, data_fd2_battle_turn_counter, 0x2A, 3);
         }
         fd2_delay_ms(0x46);
         if (i == 8)

@@ -583,7 +583,7 @@ void fd2_run_full_turn_cycle(void)
             0x78, 0x54, sprite_idx);
         if (step > 6) {
             fd2_render_decimal_number_to_buffer(
-                0xA726B, SCREEN_PITCH, data_fd2_battle_turn_counter, 0x2A, 3);
+                PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 171, 91), SCREEN_PITCH, data_fd2_battle_turn_counter, 0x2A, 3);
         }
         fd2_delay_ms(0x46);
         if (step == 8) {

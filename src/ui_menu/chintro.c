@@ -145,14 +145,14 @@ uint32 fd2_run_chapter_intro_menu_main(uint32 pose_bitmap)
 
     money_panel_sprite = (uint8 *)(*(int32 *)(atlas + 10) + atlas);
     fd2_dialog_sprite_blit_normal(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 5, 95), (uint32)money_panel_sprite, SCREEN_PITCH);
-    fd2_render_decimal_number_to_buffer(0xa7bd0, SCREEN_PITCH,
-        data_fd2_shared_party_total_gold, 0x1f, 8);
+    fd2_render_decimal_number_to_buffer(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 16, 99), SCREEN_PITCH,
+        data_fd2_shared_party_total_gold, 0x1f, GOLD_DISPLAY_DIGITS);
     fd2_dialog_sprite_blit_normal(
         data_fd2_ui_slide_bg_snapshot_buf_ptr + 0x76c5,
         (uint32)money_panel_sprite, SCREEN_PITCH);
     fd2_render_decimal_number_to_buffer(
         data_fd2_ui_slide_bg_snapshot_buf_ptr + 0x7bd0, SCREEN_PITCH,
-        data_fd2_shared_party_total_gold, 0x1f, 8);
+        data_fd2_shared_party_total_gold, 0x1f, GOLD_DISPLAY_DIGITS);
 
     if (data_fd2_chapter_intro_menu_cursor_state == 1) {
         greeting_idx = 0x1f5;
@@ -460,14 +460,14 @@ uint32 fd2_run_chapter_intro_menu_typeC(uint32 pose_bitmap)
 
     money_panel_sprite = (uint8 *)(*(int32 *)(atlas + 10) + atlas);
     fd2_dialog_sprite_blit_normal(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 5, 95), (uint32)money_panel_sprite, SCREEN_PITCH);
-    fd2_render_decimal_number_to_buffer(0xa7bd0, SCREEN_PITCH,
-        data_fd2_shared_party_total_gold, 0x1f, 8);
+    fd2_render_decimal_number_to_buffer(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 16, 99), SCREEN_PITCH,
+        data_fd2_shared_party_total_gold, 0x1f, GOLD_DISPLAY_DIGITS);
     fd2_dialog_sprite_blit_normal(
         data_fd2_ui_slide_bg_snapshot_buf_ptr + 0x76c5,
         (uint32)money_panel_sprite, SCREEN_PITCH);
     fd2_render_decimal_number_to_buffer(
         data_fd2_ui_slide_bg_snapshot_buf_ptr + 0x7bd0, SCREEN_PITCH,
-        data_fd2_shared_party_total_gold, 0x1f, 8);
+        data_fd2_shared_party_total_gold, 0x1f, GOLD_DISPLAY_DIGITS);
 
     fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x249,
         PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119), SCREEN_PITCH,

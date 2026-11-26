@@ -5,6 +5,14 @@
 
 /* Types, constants, globals and prototypes of the src/ui_menu/ subsystem. */
 
+/* Party gold is always shown as GOLD_DISPLAY_DIGITS zero-padded decimal
+ * digits: the digit-count argument of fd2_render_decimal_number_to_buffer
+ * wherever data_fd2_shared_party_total_gold is drawn, and the digit count
+ * of the rolling gold counter animation. */
+enum gold_display {
+    GOLD_DISPLAY_DIGITS = 8    /* digits of the gold display */
+};
+
 /* ---- globals ---- */
 extern uint32 data_fd2_battle_current_active_char_idx;                  /* 0x53AE9 */
 

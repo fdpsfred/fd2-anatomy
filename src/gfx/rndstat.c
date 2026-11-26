@@ -974,7 +974,7 @@ void fd2_render_party_status_overview_content(uint32 dst_surface, uint32 stride)
         data_fd2_battle_turn_counter, 0x2a, 3);
     fd2_render_decimal_number_to_buffer(
         dst_surface + 0x8c + stride * 0xb0, stride,
-        data_fd2_shared_party_total_gold, 0x1f, 8);
+        data_fd2_shared_party_total_gold, 0x1f, GOLD_DISPLAY_DIGITS);
 
     /* per-team alive counts */
     row_off = stride * 0x9f;
