@@ -28372,20 +28372,7 @@ Source stride: 0x140 (320 bytes). Dst stride: 78*4 + 8 = 320 bytes (so dst is al
 Stack frame: minimal.
 
 === 00050000 [PRE]
-final_unreachable_unknown — 4 bytes at .object2 segment base (0x50000).
-
-Byte content: 01 01 01 00 (stable across loader; immediately precedes "Out of Memory" message buffer @ 0x50004).
-
-Re-verify 2026-05-17:
-  Method A (byte-pattern search for 0x00050000 LE encoding): 20 hits, all false positives — matches inside other data items where adjacent byte values happen to encode this base address (e.g. dword[4]={0..3} at 0x51EA1, int[4] template at 0x51FC4, item_entry padding at 0x602BC..0x603FE). None are actual holding pointers.
-  Method B (LE FIXUP target_addr_to_sources reverse lookup): 0 sources.
-  Method C: no function references this address directly or through any pointer var (forward chain found nothing).
-  Method D: no dataflow chain leads to here.
-  Method E: byte pattern `01 01 01 00` suggests three single-byte flags then a NUL terminator / alignment. Common Watcom CRT signature for "stdin/stdout/stderr initialised" trio plus 1-byte align. However: no FD2 or vendor function ever loads from this address in the disassembled binary.
-
-Classification: vendor-emitted dead data — Watcom linker placed CRT init-flag byte(s) at obj2 base for ABI compatibility but FD2 build does not consume them (likely because the runtime queries the flags via segment-relative addressing through DS at the same base, which leaves no absolute fixup or in-code immediate to trace).
-
-emit_action: skip_unreachable_data (BSS-style; safe to omit from re-emit pipeline, retain byte image only if exact .obj layout reproduction is required).
+Watcom C startup null-pointer guard area (__nullarea): segment _NULL (class BEGDATA), the first segment of DGROUP, defined in the Watcom startup module as "db 01h,01h,01h,00h". CRT data, not game data; nothing in the program references it. The rebuilt executable gets the same 4 bytes at the same place from the same startup module.
 
 === 00050004 [PLATE]
 data_fd2_string_save_load_oom_msg_load_pbuf @ 0x50004
