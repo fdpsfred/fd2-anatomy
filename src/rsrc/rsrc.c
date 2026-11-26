@@ -310,22 +310,22 @@ void fd2_load_chapter_battle_data(uint32 chapter_id)
         (uint32)data_fd2_current_chapter_text_ptr, chapter_id + 1);
 
     fdfield_x3 = chapter_id * 3;
-    data_fd2_chapter_char_spawn_pos_table = fd2_load_dat_resource(
+    data_fd2_chapter_char_spawn_pos_table = (char_spawn_pos_table *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdfield_dat,
-        data_fd2_chapter_char_spawn_pos_table, fdfield_x3 + 2);
-    data_fd2_tile_event_data_table_ptr = fd2_load_dat_resource(
+        (uint32)data_fd2_chapter_char_spawn_pos_table, fdfield_x3 + 2);
+    data_fd2_tile_event_data_table_ptr = (chapter_battle_setup *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdfield_dat,
-        data_fd2_tile_event_data_table_ptr, fdfield_x3 + 1);
-    data_fd2_battle_tile_map_ptr = fd2_load_dat_resource(
+        (uint32)data_fd2_tile_event_data_table_ptr, fdfield_x3 + 1);
+    data_fd2_battle_tile_map_ptr = (battle_tile_map *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdfield_dat,
-        data_fd2_battle_tile_map_ptr, fdfield_x3);
+        (uint32)data_fd2_battle_tile_map_ptr, fdfield_x3);
 
     data_fd2_battle_map_width_tiles =
-        (int)*(int16 *)data_fd2_battle_tile_map_ptr;
+        (int)data_fd2_battle_tile_map_ptr->width;
     data_fd2_battle_map_height_tiles =
-        (int)*(int16 *)(data_fd2_battle_tile_map_ptr + 2);
+        (int)data_fd2_battle_tile_map_ptr->height;
 
-    scene_id = *(uint8 *)data_fd2_tile_event_data_table_ptr;
+    scene_id = data_fd2_tile_event_data_table_ptr->tile_set_id;
     data_fd2_battle_scene_tile_gfx_ptr = (void *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdshap_dat,
         (uint32)data_fd2_battle_scene_tile_gfx_ptr, (uint32)scene_id * 2);
@@ -333,12 +333,12 @@ void fd2_load_chapter_battle_data(uint32 chapter_id)
         (uint32)data_fd2_string_resource_filename_fdshap_dat,
         (uint32)data_fd2_tile_attribute_flags_buffer_ptr, (uint32)scene_id * 2 + 1);
 
-    fd2_battle_reset_tile_transient_state(data_fd2_battle_tile_map_ptr);
+    fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
 
     data_fd2_resource_portrait_cache_total_size =
-        (uint32)((uint8 *)data_fd2_tile_event_data_table_ptr)[1];
+        (uint32)data_fd2_tile_event_data_table_ptr->party_slot_count;
     data_fd2_resource_field_char_record_count =
-        (uint32)((uint8 *)data_fd2_tile_event_data_table_ptr)[2];
+        (uint32)data_fd2_tile_event_data_table_ptr->spawn_record_count;
     data_fd2_battle_party_member_count =
         data_fd2_resource_portrait_cache_total_size;
 
@@ -367,7 +367,7 @@ void fd2_load_chapter_battle_data(uint32 chapter_id)
         exit(1);
     }
 
-    field_pos = (uint8 *)(data_fd2_chapter_char_spawn_pos_table
+    field_pos = (uint8 *)((uint32)data_fd2_chapter_char_spawn_pos_table
         + data_fd2_resource_field_char_record_count * 6 + 2);
     template_ptr = (uint8 *)data_fd2_shared_menu_party_roster_buffer_ptr;
 
@@ -448,15 +448,15 @@ void fd2_load_chapter_portraits_and_dump_tmp(uint32 target_race_id)
         exit(1);
     }
 
-    data_fd2_chapter_char_spawn_pos_table = fd2_load_dat_resource(
+    data_fd2_chapter_char_spawn_pos_table = (char_spawn_pos_table *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdfield_dat,
-        data_fd2_chapter_char_spawn_pos_table,
+        (uint32)data_fd2_chapter_char_spawn_pos_table,
         data_fd2_chapter_current_chapter_id * 3 + 2);
 
     for (iter = 0;
          (int)iter < (int)data_fd2_resource_field_char_record_count;
          iter++) {
-        char_race = (uint32)*(uint8 *)(data_fd2_tile_event_data_table_ptr
+        char_race = (uint32)*(uint8 *)((uint32)data_fd2_tile_event_data_table_ptr
                                        + iter * 0x1a + 0x98);
         if (char_race == target_race_id) {
             fd2_init_runtime_char_for_battle(iter, (uint32)fp);
@@ -691,22 +691,14 @@ int fd2_load_chapter_shop_item_ids(uint8 *out_buf)
 /* ----------------------------------------------------------------
  * data_fd2_chapter_char_spawn_pos_table @ 0x53A59 (zero-init BSS)
  *
- * Pointer to the per-chapter FDFIELD char-placement table loaded by
- * fd2_load_dat_resource(FDFIELD.DAT[chapter_id*3 + 2]). Holds a 6-byte
- * stride array indexed by char field index; each record is three u16
- * fields: +0 = sprite/portrait reference, +2 = desired_x, +4 = desired_y.
- * Only the +2/+4 spawn coordinates are read (as bytes), by
- * fd2_init_runtime_char_for_battle and fd2_load_chapter_battle_data.
- * The table's job is supplying spawn coordinates, not portrait pixels
- * (those live in data_fd2_portrait_sprite_cache @ 0x53A61); the +0
- * sprite/portrait reference field is never read here.
- * Lifecycle is transient: NULL at startup, reassigned from the loader,
- * then free()'d and reset to 0 once the chapter's units are placed.
- * Stored/loaded as a full 32-bit dword everywhere (callers cast to uint8*
- * for the +idx*6 byte arithmetic); cleared to 0 by the CRT BSS-zero loop
- * at startup. (sublabel @ .object2, 4 bytes.)
+ * Spawn positions of the current chapter (char_spawn_pos_table):
+ * FDFIELD.DAT resource chapter * 3 + 2. Loaded while the chapter places
+ * its units -- fd2_init_runtime_char_for_battle reads positions[i] for
+ * spawn record i, fd2_load_chapter_battle_data reads
+ * positions[spawn_record_count + k] for the k-th player unit -- then
+ * freed and cleared to 0.
  * ---------------------------------------------------------------- */
-uint32 data_fd2_chapter_char_spawn_pos_table;
+char_spawn_pos_table *data_fd2_chapter_char_spawn_pos_table;
 
 /* ----------------------------------------------------------------
  * data_fd2_portrait_sprite_cache @ 0x53A61 (zero-init BSS)

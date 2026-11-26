@@ -632,7 +632,7 @@ wait_input:
                 return 1;
             }
             if (mode != 5
-                && *(uint8 *)(data_fd2_battle_tile_map_ptr
+                && *(uint8 *)((uint32)data_fd2_battle_tile_map_ptr
                        + (data_fd2_battle_cursor_world_y
                           * data_fd2_battle_map_width_tiles
                           + data_fd2_battle_cursor_world_x) * 4

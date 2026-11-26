@@ -279,7 +279,7 @@ void fd2_play_figani_char_intro_animation(uint32 char_idx)
         (void *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdshap_dat,
             (uint32)data_fd2_battle_scene_tile_gfx_ptr,
-            (uint32) * (uint8 *)data_fd2_tile_event_data_table_ptr * 2);
+            (uint32)data_fd2_tile_event_data_table_ptr->tile_set_id * 2);
     fd2_wait_n_bios_ticks(6);
     fd2_play_palette_fade_to_black();
     memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
@@ -572,7 +572,7 @@ void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
             (void *)fd2_load_dat_resource(
                 (uint32)data_fd2_string_resource_filename_fdshap_dat,
                 (uint32)data_fd2_battle_scene_tile_gfx_ptr,
-                (uint32) * (uint8 *)data_fd2_tile_event_data_table_ptr * 2);
+                (uint32)data_fd2_tile_event_data_table_ptr->tile_set_id * 2);
         fd2_restore_portrait_cache_from_tmp();
         fd2_wait_n_bios_ticks(6);
         fd2_play_palette_fade_to_black();

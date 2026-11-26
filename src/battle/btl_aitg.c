@@ -99,7 +99,7 @@ int fd2_collect_unmarked_tile_positions(uint32 out_buf)
     uint8 *tile_ptr;
 
     count = 0;
-    tile_ptr = (uint8 *)(data_fd2_battle_tile_map_ptr + 7);
+    tile_ptr = (uint8 *)((uint8 *)data_fd2_battle_tile_map_ptr + (offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark)));
     for (y = 0; y < (int)data_fd2_battle_map_height_tiles; y++) {
         for (x = 0; x < (int)data_fd2_battle_map_width_tiles; x++) {
             if (*tile_ptr != 0xFF) {
@@ -108,7 +108,7 @@ int fd2_collect_unmarked_tile_positions(uint32 out_buf)
                 out_buf += 2;
                 count++;
             }
-            tile_ptr += 4;
+            tile_ptr += sizeof(battle_tile);
         }
     }
     return count;
@@ -133,14 +133,14 @@ void fd2_mark_char_occupant_tiles_for_team(uint32 exclude_idx,
             (pChar[5] & CHARFLAG_DEAD) == 0) {
             if (team_selector == 0) {
                 if (pChar[6] == TEAM_ENEMY) {
-                    *(uint8 *)(data_fd2_battle_tile_map_ptr +
+                    *(uint8 *)((uint32)data_fd2_battle_tile_map_ptr +
                         ((uint32)pChar[1] *
                          data_fd2_battle_map_width_tiles +
                          (uint32)pChar[0]) * 4 + 7) = 0xFF;
                 }
             } else {
                 if (pChar[6] != TEAM_ENEMY) {
-                    *(uint8 *)(data_fd2_battle_tile_map_ptr +
+                    *(uint8 *)((uint32)data_fd2_battle_tile_map_ptr +
                         ((uint32)pChar[1] *
                          data_fd2_battle_map_width_tiles +
                          (uint32)pChar[0]) * 4 + 7) = 0xFF;
@@ -301,7 +301,7 @@ int fd2_scan_chars_along_line_with_team_filter(
  * ---------------------------------------------------------------- */
 void fd2_set_tile_overlay_bit_80(uint32 x, uint32 y)
 {
-    *(uint8 *)(data_fd2_battle_tile_map_ptr +
+    *(uint8 *)((uint32)data_fd2_battle_tile_map_ptr +
         (y * data_fd2_battle_map_width_tiles + x) * 4 + 6) |= 0x80;
 }
 
@@ -321,7 +321,7 @@ void fd2_mark_aoe_plus_pattern_at(uint32 x, uint32 y)
         fd2_set_tile_overlay_bit_80(x + 1, y);
     if ((int)y < (int)data_fd2_battle_map_height_tiles - 1)
         fd2_set_tile_overlay_bit_80(x, y + 1);
-    *(uint8 *)(data_fd2_battle_tile_map_ptr +
+    *(uint8 *)((uint32)data_fd2_battle_tile_map_ptr +
         (y * data_fd2_battle_map_width_tiles + x) * 4 + 6) |= 0x40;
 }
 
@@ -442,24 +442,24 @@ int fd2_ai_walk_to_target_tile(uint32 target_x, uint32 target_y,
     pf_result = fd2_pathfind_to_destination(
         (uint32)pCostTbl, src_x, src_y, range_rem,
         pPathBuf, target_x, target_y, 0,
-        data_fd2_battle_tile_map_ptr,
+        (uint32)data_fd2_battle_tile_map_ptr,
         (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
 
     if (pf_result == 0xFF) {
         fd2_battle_reset_tile_transient_state(
-            data_fd2_battle_tile_map_ptr);
+            (uint32)data_fd2_battle_tile_map_ptr);
         step_count = fd2_pathfind_to_destination(
             (uint32)pCostTbl, src_x, src_y, 0x1C,
             pPathBuf, target_x, target_y, 1,
-            data_fd2_battle_tile_map_ptr,
+            (uint32)data_fd2_battle_tile_map_ptr,
             (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
         if (step_count != 0xFF) {
             fd2_battle_reset_tile_transient_state(
-                data_fd2_battle_tile_map_ptr);
+                (uint32)data_fd2_battle_tile_map_ptr);
             fd2_paint_threat_overlay_for_team(ctx);
             fd2_init_movement_range_floodfill(
                 (uint32)pCostTbl, src_x, src_y,
-                range_rem, data_fd2_battle_tile_map_ptr,
+                range_rem, (uint32)data_fd2_battle_tile_map_ptr,
                 (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
             best_x = target_x;
             best_y = target_y;
@@ -471,7 +471,7 @@ int fd2_ai_walk_to_target_tile(uint32 target_x, uint32 target_y,
                 else if (stepd == 1) walk_x--;
                 else if (stepd == 2) walk_y--;
                 else walk_x++;
-                if (*(uint8 *)(data_fd2_battle_tile_map_ptr
+                if (*(uint8 *)((uint32)data_fd2_battle_tile_map_ptr
                     + (data_fd2_battle_map_width_tiles
                        * walk_y + walk_x) * 4 + 7)
                     != 0xFF) {
@@ -485,11 +485,11 @@ int fd2_ai_walk_to_target_tile(uint32 target_x, uint32 target_y,
     }
 
     fd2_battle_reset_tile_transient_state(
-        data_fd2_battle_tile_map_ptr);
+        (uint32)data_fd2_battle_tile_map_ptr);
     fd2_paint_threat_overlay_for_team(ctx);
     fd2_init_movement_range_floodfill(
         (uint32)pCostTbl, src_x, src_y, range_rem,
-        data_fd2_battle_tile_map_ptr,
+        (uint32)data_fd2_battle_tile_map_ptr,
         (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
     fd2_mark_char_occupant_tiles_for_team(char_idx, ctx);
     n_cand = fd2_collect_unmarked_tile_positions(pTileBuf);
@@ -516,15 +516,15 @@ int fd2_ai_walk_to_target_tile(uint32 target_x, uint32 target_y,
     }
 
     fd2_battle_reset_tile_transient_state(
-        data_fd2_battle_tile_map_ptr);
+        (uint32)data_fd2_battle_tile_map_ptr);
     fd2_paint_threat_overlay_for_team(ctx);
     walked = fd2_pathfind_to_destination(
         (uint32)pCostTbl, src_x, src_y, range_rem,
         pPathBuf, best_x, best_y, 0,
-        data_fd2_battle_tile_map_ptr,
+        (uint32)data_fd2_battle_tile_map_ptr,
         (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
     fd2_battle_reset_tile_transient_state(
-        data_fd2_battle_tile_map_ptr);
+        (uint32)data_fd2_battle_tile_map_ptr);
 
     if (walked != 0) {
         fd2_walk_path_animation_loop(
@@ -587,10 +587,10 @@ int fd2_compute_aoe_targets(uint32 center_x, uint32 center_y,
         pCostTbl = fd2_get_movement_cost_table_for_job(0);
         fd2_init_movement_range_floodfill(
             (uint32)pCostTbl, center_x, center_y,
-            spell_range, data_fd2_battle_tile_map_ptr,
+            spell_range, (uint32)data_fd2_battle_tile_map_ptr,
             (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
         if (aoe_radius != 0) {
-            pTile = (uint8 *)(data_fd2_battle_tile_map_ptr + 7);
+            pTile = (uint8 *)((uint32)data_fd2_battle_tile_map_ptr + (offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark)));
             for (row = 0;
                  row < (int)data_fd2_battle_map_height_tiles;
                  row++) {
@@ -601,7 +601,7 @@ int fd2_compute_aoe_targets(uint32 center_x, uint32 center_y,
                     dy = abs(row - (int)center_y);
                     if (dx + dy < (int)aoe_radius)
                         *pTile = 0xFF;
-                    pTile += 4;
+                    pTile += sizeof(battle_tile);
                 }
             }
         }
@@ -611,7 +611,7 @@ int fd2_compute_aoe_targets(uint32 center_x, uint32 center_y,
              col < (int)data_fd2_battle_map_width_tiles;
              col++) {
             if (abs(col - (int)center_x) <= (int)extent) {
-                *(uint8 *)(data_fd2_battle_tile_map_ptr +
+                *(uint8 *)((uint32)data_fd2_battle_tile_map_ptr +
                     (center_y *
                      data_fd2_battle_map_width_tiles + col)
                     * 4 + 7) = 0;
@@ -621,7 +621,7 @@ int fd2_compute_aoe_targets(uint32 center_x, uint32 center_y,
              row < (int)data_fd2_battle_map_height_tiles;
              row++) {
             if (abs(row - (int)center_y) <= (int)extent) {
-                *(uint8 *)(data_fd2_battle_tile_map_ptr +
+                *(uint8 *)((uint32)data_fd2_battle_tile_map_ptr +
                     ((uint32)row *
                      data_fd2_battle_map_width_tiles +
                      center_x) * 4 + 7) = 0;
@@ -636,8 +636,8 @@ int fd2_compute_aoe_targets(uint32 center_x, uint32 center_y,
         if (pChar[5] & CHARFLAG_DEAD) continue;
         tile_off = ((uint32)pChar[0] +
             (uint32)pChar[1] *
-            data_fd2_battle_map_width_tiles) * 4 + 7;
-        if (*(uint8 *)(data_fd2_battle_tile_map_ptr +
+            data_fd2_battle_map_width_tiles) * 4 + (offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark));
+        if (*(uint8 *)((uint32)data_fd2_battle_tile_map_ptr +
             tile_off) == 0xFF)
             continue;
         matches = 0;
@@ -703,9 +703,9 @@ int fd2_ai_seek_optimal_position(uint32 char_idx, uint32 ctx)
     pathfind_result = fd2_pathfind_to_destination(
         (uint32)pMove_cost_table, src_x, src_y, 0x1C,
         (uint32)dst_xy, 0, 0, 2,
-        data_fd2_battle_tile_map_ptr,
+        (uint32)data_fd2_battle_tile_map_ptr,
         (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
-    fd2_battle_reset_tile_transient_state(data_fd2_battle_tile_map_ptr);
+    fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
 
     if (pathfind_result == 0xFF) return 0;
 

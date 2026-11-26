@@ -240,7 +240,7 @@ ASSERT_SIZE(tile_sheet_header, 6);
 #pragma pack()
 
 /* ---- globals ---- */
-extern uint32 data_fd2_cursor_highlight_sprite_sheet_ptr;                        /* 0x53A4D */
+extern uint32 data_fd2_cursor_highlight_sprite_sheet_ptr;                        /* 0x53A4D  address of FDOTHER.DAT resource 1: uint16 width 24, height 24, sprite count, then one 4-byte offset per 24x24 sprite */
 
 extern uint32 data_fd2_battle_tile_map_anim_frame_counter;              /* 0x53C1F */
 

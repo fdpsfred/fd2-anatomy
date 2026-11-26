@@ -61,6 +61,40 @@ enum tile_attribute_flag {
     TILE_ATTR_ANIM_STEP_2 = 0x08   /* drawn as tile id + 2 * flip flag */
 };
 
+/* Battle tile map: FDFIELD.DAT resource chapter * 3, pointed to by
+ * data_fd2_battle_tile_map_ptr. The header gives the map size in tiles; the
+ * tiles follow row by row, tile (x, y) at tiles[y * width + x]. */
+#pragma pack(1)
+
+typedef struct {
+    uint16 tile_word;   /* +0  low 10 bits: tile id (FDSHAP tile image and attribute record); bits 10-15: battle scratch, cleared by fd2_battle_reset_tile_transient_state */
+    uint8  flags;       /* +2  low 5 bits: tile event number (0 = none); bits 5-7: battle marks, cleared by fd2_battle_reset_tile_transient_state */
+    uint8  range_mark;  /* +3  movement / target range mark: steps left, 0xFF = not in range */
+} battle_tile;
+
+ASSERT_OFFSET(battle_tile, tile_word,  0x00);
+ASSERT_OFFSET(battle_tile, flags,      0x02);
+ASSERT_OFFSET(battle_tile, range_mark, 0x03);
+ASSERT_SIZE(battle_tile, 4);
+
+typedef struct {
+    int16 width;            /* +0  map width in tiles */
+    int16 height;           /* +2  map height in tiles */
+    battle_tile tiles[1];   /* +4  width * height tiles; the real count varies per chapter */
+} battle_tile_map;
+
+ASSERT_OFFSET(battle_tile_map, width,  0x00);
+ASSERT_OFFSET(battle_tile_map, height, 0x02);
+ASSERT_OFFSET(battle_tile_map, tiles,  0x04);
+ASSERT_SIZE(battle_tile_map, 8);    /* header plus one tile */
+
+#pragma pack()
+
+/* Values of data_fd2_battle_tile_map_ptr that are not a tile map. */
+enum battle_tile_map_ptr_mark {
+    BATTLE_TILE_MAP_DIALOG_ONLY = 1 /* no tile map loaded; set around a dialog shown outside a battle so it takes the in-battle layout without a battle scene to redraw behind it */
+};
+
 /* ---- globals ---- */
 extern uint8  data_fd2_chapter_init_done_flag;                  /* 0x53A44 */
 extern runtime_char *data_fd2_battle_runtime_char_array_ptr;            /* 0x53A45 */
@@ -84,7 +118,7 @@ extern uint32 data_fd2_battle_ai_best_physical_target_y;                /* 0x53C
 extern uint32 data_fd2_battle_ai_best_physical_target_idx;              /* 0x53C4B */
 extern int32 data_fd2_battle_ai_best_physical_score;                    /* 0x53C4F */
 
-extern uint32 data_fd2_battle_tile_map_ptr;                             /* 0x53A51 */
+extern battle_tile_map *data_fd2_battle_tile_map_ptr;                    /* 0x53A51  0, a tile map, or BATTLE_TILE_MAP_DIALOG_ONLY */
 extern tile_attribute *data_fd2_tile_attribute_flags_buffer_ptr;         /* 0x53A69  indexed by tile id */
 
 extern uint32 data_fd2_battle_map_width_tiles;                          /* 0x53AC1 */

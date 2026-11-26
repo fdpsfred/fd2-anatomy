@@ -1,5 +1,22 @@
-acfb55b16d5c42515b43c280216cee1ced10abd938d437a8c435ec6075f954c8
+b14c67987b49cb252093347e05da3d66263297e6d8dd5ecbf83579c0292214c4
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
+# ADVANCED 2026-11-26: data unit object2_00053a4d. Three pointer globals change type:
+#   data_fd2_battle_tile_map_ptr -> battle_tile_map *, data_fd2_tile_event_data_table_ptr ->
+#   chapter_battle_setup *, data_fd2_chapter_char_spawn_pos_table -> char_spawn_pos_table *;
+#   data_fd2_cursor_highlight_sprite_sheet_ptr stays uint32 (comment rewritten). New types:
+#   battle_tile, battle_tile_map and enum battle_tile_map_ptr_mark (battle.h);
+#   chapter_turn_event, tile_step_event, char_spawn_record, chapter_battle_setup and enum
+#   chapter_battle_setup_const (field.h); char_spawn_pos, char_spawn_pos_table (rsrc.h).
+#   Assignments cast to the pointer type, the marker value 1 is BATTLE_TILE_MAP_DIALOG_ONLY;
+#   reads with a variable offset cast back to (uint32), constant offsets use fields or
+#   (uint8 *); the +7 / +4 tile literals become offsetof / sizeof expressions. The changed
+#   headers moved 30 COMDEF/BSS globals within their own modules (battle/btl_aisc.c,
+#   dialog/dialog.c, input/input.c, rsrc/rsrc.c, util/pathfnd.c). All 31 listed address uses
+#   read pointer-valued globals by value, compare a scalar, or return the base address of
+#   data_fd2_dialog_frame_layer_save_buffer_ptrs, so every access stays within each global's
+#   own extent; tools/oob_index_audit finds 0 unknown-size subscripts. eqcheck PASS[RELOC];
+#   FD2.EXE stays 336669 bytes; build_test 29/29.
+# Prior baseline: acfb55b16d5c42515b43c280216cee1ced10abd938d437a8c435ec6075f954c8
 # ADVANCED 2026-11-26: data unit object2_00052539. ANI decoder globals renamed
 #   data_fd2_animation_ani_decoder_target_width -> _target_size and _src_buf -> _palette_buf;
 #   _dst_buf and _palette_buf change type uint32 -> uint8 *; data_ail_alloc_fnptr and

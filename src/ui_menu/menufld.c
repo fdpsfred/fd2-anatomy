@@ -83,7 +83,7 @@ void fd2_handle_tile_event_interaction(uint32 char_idx)
     fd2_play_sfx_sample_from_bank(data_fd2_audio_fdother_sfx_bank_buf_ptr,
         COMMON_SFX_TREASURE, 1);
     fd2_delay_ms(300);
-    p_event_entry = (uint8 *)(data_fd2_tile_event_data_table_ptr
+    p_event_entry = (uint8 *)((uint32)data_fd2_tile_event_data_table_ptr
                   + tile_y_idx * 3);
     event_value = (uint32)*(uint16 *)(p_event_entry + 0x54);
     event_type = p_event_entry[0x53];
@@ -121,7 +121,7 @@ void fd2_handle_tile_event_interaction(uint32 char_idx)
                         data_fd2_ui_menu_cursor_idx);
                     fd2_add_item_to_inventory(char_idx, event_value);
                     *(int16 *)(tile_y_idx * 3
-                        + data_fd2_tile_event_data_table_ptr + 0x54) =
+                        + (uint32)data_fd2_tile_event_data_table_ptr + 0x54) =
                         (int16)swapped_out_id;
                     fd2_delay_ms(100);
                     fd2_dialog_open_speaker_portrait((uint32)

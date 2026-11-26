@@ -1312,9 +1312,9 @@ void fd2_chapter_event_handler_1e__ch9_laiting_defeat(uint32 event_arg)
         data_fd2_battle_runtime_char_array_ptr[i].ai_class = AI_CLASS_ATTACK_SEEK_ADVANCE;
     }
 
-    *((uint8 *)data_fd2_tile_event_data_table_ptr + 3) =
+    data_fd2_tile_event_data_table_ptr->turn_events[0].turn =
         (uint8)(data_fd2_battle_turn_counter + 1);
-    *((uint8 *)data_fd2_tile_event_data_table_ptr + 6) =
+    data_fd2_tile_event_data_table_ptr->turn_events[1].turn =
         (uint8)(data_fd2_battle_turn_counter + 2);
 
     p = data_fd2_battle_runtime_char_array_ptr;

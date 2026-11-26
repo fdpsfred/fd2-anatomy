@@ -192,7 +192,7 @@ void fd2_paint_cursor_overlay_pattern(void)
         fd2_blit_24x24_at_window_relative_pos(x + 1, y + 1, CURSOR_SPRITE_CORNER_BOTTOM_RIGHT);
         return;
     case CURSOR_OVERLAY_CLEAR_MARK:
-        *(uint8 *)(data_fd2_battle_tile_map_ptr + 7 +
+        *(uint8 *)((uint8 *)data_fd2_battle_tile_map_ptr + 7 +
                    (y * data_fd2_battle_map_width_tiles + x) * 4) = 0;
         return;
     default:
@@ -1541,7 +1541,7 @@ tile_pass:
     for (row_iter = 0; (int32)row_iter < (int32)n_rows; row_iter++) {
         pDst_row = dst_buf + row_iter * dst_stride * TILE_SIZE;
         pTile_meta = ((row_iter + win_origin_y) * data_fd2_battle_map_width_tiles +
-                      win_origin_x) * 4 + data_fd2_battle_tile_map_ptr + 4;
+                      win_origin_x) * 4 + (uint32)data_fd2_battle_tile_map_ptr + 4;
 
         for (col_iter = 0; col_iter < (int32)n_cols; col_iter++) {
             tile_id = (uint32)(*(uint16 *)pTile_meta & 0x3ff);

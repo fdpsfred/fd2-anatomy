@@ -95,7 +95,7 @@ void fd2_blit_animated_tile_at_pos(uint32 buf, int32 tile_x, int32 tile_y)
                         data_fd2_battle_view_window_height_tiles + 1) &&
         tile_y >= 0) {
 
-        tile_meta_addr = data_fd2_battle_tile_map_ptr +
+        tile_meta_addr = (uint32)data_fd2_battle_tile_map_ptr +
             (tile_y * (int)data_fd2_battle_map_width_tiles + tile_x) * 4;
 
         tile_id = *(uint16 *)(tile_meta_addr + 4) & 0x3FF;

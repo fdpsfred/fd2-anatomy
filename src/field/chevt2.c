@@ -719,7 +719,7 @@ void fd2_chapter_event_handler_3e__ch27_dyn_turn_event(uint32 event_arg)
     (void)event_arg;
 
     if (*(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x11) == 0) {
-        *(uint8 *)(data_fd2_tile_event_data_table_ptr + 3) =
+        data_fd2_tile_event_data_table_ptr->turn_events[0].turn =
             (uint8)(data_fd2_battle_turn_counter + 1);
         *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x11) = 1;
     }
@@ -841,7 +841,7 @@ void fd2_chapter_event_handler_41__ch28_dyn_turn_event(uint32 event_arg)
     (void)event_arg;
 
     if (*(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10) == 0) {
-        *(uint8 *)(data_fd2_tile_event_data_table_ptr + 3) =
+        data_fd2_tile_event_data_table_ptr->turn_events[0].turn =
             (uint8)data_fd2_battle_turn_counter;
         *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10) = 1;
     }
@@ -914,7 +914,7 @@ void fd2_chapter_event_handler_43__ch28_arm_turn_event(uint32 event_arg)
 {
     (void)event_arg;
 
-    *(uint8 *)(data_fd2_tile_event_data_table_ptr + 6) =
+    data_fd2_tile_event_data_table_ptr->turn_events[1].turn =
         (uint8)data_fd2_battle_turn_counter;
 }
 
@@ -988,7 +988,7 @@ void fd2_chapter_event_handler_45__ch28_dyn_turn_event(uint32 stepping_char_id)
     if ((data_fd2_battle_runtime_char_array_ptr[stepping_char_id].team != TEAM_ENEMY) &&
         (*(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x11) == 0) &&
         (*(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x12) != 0)) {
-        *(uint8 *)(data_fd2_tile_event_data_table_ptr + 9) =
+        data_fd2_tile_event_data_table_ptr->turn_events[2].turn =
             (uint8)data_fd2_battle_turn_counter;
         *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x11) = 1;
     }
@@ -1181,7 +1181,7 @@ void fd2_chapter_event_handler_4a__ch29_dyn_turn_event(uint32 event_arg)
         (uint32)*(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10));
 
     if (*(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10) != 7) {
-        *(uint8 *)(data_fd2_tile_event_data_table_ptr + 3) =
+        data_fd2_tile_event_data_table_ptr->turn_events[0].turn =
             (uint8)(data_fd2_battle_turn_counter + 1);
     }
 
@@ -1247,10 +1247,10 @@ void fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger(uint32 stepping_cha
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 1, SCREEN_BASE, SCREEN_PITCH,
                                  0xCD, 0x4C, 0x4A, 0x13, 1);
         *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x11) = 1;
-        *(uint8 *)(data_fd2_tile_event_data_table_ptr + 6) =
+        data_fd2_tile_event_data_table_ptr->turn_events[1].turn =
             (uint8)(data_fd2_battle_turn_counter + 1);
         *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10) = 4;
-        *(uint8 *)(data_fd2_tile_event_data_table_ptr + 3) =
+        data_fd2_tile_event_data_table_ptr->turn_events[0].turn =
             (uint8)data_fd2_battle_turn_counter;
     }
 }
@@ -1299,7 +1299,7 @@ void fd2_chapter_event_handler_4c__ch29_major_cinematic(uint32 event_arg)
         fd2_mark_char_acted_this_turn(1);
         *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x11) =
             (uint8)(*(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x11) + 1);
-        *(uint8 *)(data_fd2_tile_event_data_table_ptr + 6) =
+        data_fd2_tile_event_data_table_ptr->turn_events[1].turn =
             (uint8)(data_fd2_battle_turn_counter + 1);
         return;
     }
@@ -1310,7 +1310,7 @@ void fd2_chapter_event_handler_4c__ch29_major_cinematic(uint32 event_arg)
 
     *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x15) =
         (uint8)((uint8)data_fd2_battle_party_member_count - 3);
-    *(uint8 *)(data_fd2_tile_event_data_table_ptr + 9) =
+    data_fd2_tile_event_data_table_ptr->turn_events[2].turn =
         (uint8)data_fd2_battle_turn_counter;
 
     fd2_animate_palette_flash_pulse_white();
@@ -1417,7 +1417,7 @@ void fd2_chapter_event_handler_4f__ch29_dyn_turn_event(uint32 event_arg)
 
     (void)event_arg;
 
-    *(uint8 *)(data_fd2_tile_event_data_table_ptr + 9) =
+    data_fd2_tile_event_data_table_ptr->turn_events[2].turn =
         (uint8)(data_fd2_battle_turn_counter + 1);
 
     rng = (int)fd2_advance_rng_state();
@@ -1487,7 +1487,7 @@ void fd2_chapter_event_handler_51__ch30_boss_defeat_pump(uint32 event_arg)
 
     *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10) =
         (uint8)(*(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10) + 1);
-    *(uint8 *)(data_fd2_tile_event_data_table_ptr + 3) =
+    data_fd2_tile_event_data_table_ptr->turn_events[0].turn =
         (uint8)(data_fd2_battle_turn_counter + 1);
 }
 

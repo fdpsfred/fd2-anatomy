@@ -209,7 +209,7 @@ char fd2_require_char_id_in_active_party(uint32 max_chars, uint32 req_char_id)
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x291, 0xA951F,
                                  SCREEN_PITCH, 0xCD, 0x4C, 0x4A, 0x13, 1);
         fd2_paint_portrait_to_dialog_area(0);
-        data_fd2_battle_tile_map_ptr = 1;
+        data_fd2_battle_tile_map_ptr = (battle_tile_map *)BATTLE_TILE_MAP_DIALOG_ONLY;
         fd2_wait_for_input_dialog_with_blink(0);
         data_fd2_battle_tile_map_ptr = 0;
         fd2_close_intro_dialog_with_slide_out();

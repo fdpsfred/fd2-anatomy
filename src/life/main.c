@@ -358,14 +358,14 @@ void fd2_load_save_and_init_engine(void)
             (uint32)data_fd2_vga_palette_data_ptr, 0);
     data_fd2_chapter_current_chapter_id = (uint32)pBuf[0x30C5];
     data_fd2_chapter_char_spawn_pos_table =
-        fd2_load_dat_resource(
+        (char_spawn_pos_table *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdfield_dat,
-            data_fd2_chapter_char_spawn_pos_table,
+            (uint32)data_fd2_chapter_char_spawn_pos_table,
             data_fd2_chapter_current_chapter_id * 3 + 2);
 
     if (data_fd2_tile_event_data_table_ptr != 0)
         free((void *)data_fd2_tile_event_data_table_ptr);
-    data_fd2_tile_event_data_table_ptr = (uint32)malloc(0x8A3);
+    data_fd2_tile_event_data_table_ptr = (chapter_battle_setup *)malloc(0x8A3);
     if (data_fd2_tile_event_data_table_ptr == 0) {
         *(uint16 *)&data_fd2_input_last_key_pressed = 3;
         int386(0x10, (union REGS *)&data_fd2_input_last_key_pressed,
@@ -383,15 +383,15 @@ void fd2_load_save_and_init_engine(void)
             (uint32)data_fd2_current_chapter_text_ptr,
             data_fd2_chapter_current_chapter_id + 1);
     data_fd2_battle_tile_map_ptr =
-        fd2_load_dat_resource(
+        (battle_tile_map *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdfield_dat,
-            data_fd2_battle_tile_map_ptr,
+            (uint32)data_fd2_battle_tile_map_ptr,
             data_fd2_chapter_current_chapter_id * 3);
     data_fd2_battle_map_width_tiles =
-        (int)*(int16 *)data_fd2_battle_tile_map_ptr;
+        (int)data_fd2_battle_tile_map_ptr->width;
     data_fd2_battle_map_height_tiles =
-        (int)*(int16 *)(data_fd2_battle_tile_map_ptr + 2);
-    scene_id = *(uint8 *)data_fd2_tile_event_data_table_ptr;
+        (int)data_fd2_battle_tile_map_ptr->height;
+    scene_id = data_fd2_tile_event_data_table_ptr->tile_set_id;
     data_fd2_battle_scene_tile_gfx_ptr =
         (void *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdshap_dat,
@@ -401,7 +401,7 @@ void fd2_load_save_and_init_engine(void)
             (uint32)data_fd2_string_resource_filename_fdshap_dat,
             (uint32)data_fd2_tile_attribute_flags_buffer_ptr,
             (uint32)scene_id * 2 + 1);
-    fd2_battle_reset_tile_transient_state(data_fd2_battle_tile_map_ptr);
+    fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
     pTileEvent = (uint8 *)data_fd2_tile_event_data_table_ptr;
     data_fd2_resource_portrait_cache_total_size = (uint32)pTileEvent[1];
     data_fd2_resource_field_char_record_count = (uint32)pTileEvent[2];
@@ -1007,60 +1007,34 @@ uint8 data_fd2_audio_bgm_enabled_flag = 1;
 uint8 data_fd2_audio_sfx_enabled_flag = 1;
 
 /*
- * data_fd2_cursor_highlight_sprite_sheet_ptr @ 0x53A4D -- base pointer of the cursor /
- * highlight 24x24 sprite atlas (FDOTHER.DAT resource index 1). uint32 address
- * slot holding a sprite sheet, like its siblings data_fd2_chinese_font_sheet /
- * data_fd2_ui_anim_sprite_sheet_ptr / data_fd2_resource_portrait_sheet_ptr.
+ * data_fd2_cursor_highlight_sprite_sheet_ptr @ 0x53A4D  (.object2, pointer)
  *
- * Holds the malloc'd resource buffer returned by fd2_load_dat_resource; stored
- * as a 32-bit address slot, matching the engine-wide convention for DAT
- * resource pointers. The sole writer main @ 0x25BF4 does
- *   data_fd2_cursor_highlight_sprite_sheet_ptr =
- *       fd2_load_dat_resource(<FDOTHER.DAT name>,
- *                             data_fd2_cursor_highlight_sprite_sheet_ptr, 1);
- * passing the prior value (NULL on first call) so the loader frees-then-reloads.
- *
- * The three readers treat it as a sprite-sheet base, resolving each packed
- * 24x24 tile via the in-buffer offset table at +6 (4-byte absolute offsets):
- *   tile_src = base + *(int32 *)(base + 6 + tile_idx*4)
- * fd2_blit_24x24_at_window_relative_pos @ 0x12779 uses tile_idx = caller arg;
- * fd2_render_recruitment_select_screen @ 0x31F27 and
- * fd2_render_battle_scene_with_portrait_grid_layout @ 0x3412C use tile 0 as the
- * cursor / reserved-position highlight overlay.
- *
- * Zero-initialized in the image; the first use is the load-time write, so this
- * is a zero-init (BSS) pointer slot.
+ * Cursor / highlight tiles: FDOTHER.DAT resource 1, loaded once by main. The
+ * buffer starts with three uint16 -- sprite width (24), height (24) and
+ * sprite count (never read) -- followed at +6 by a table of 4-byte offsets,
+ * one per 24x24 RLE tile, counted from the start of the buffer:
+ *   tile = base + *(int32 *)(base + 6 + tile_idx * 4)
+ * fd2_blit_24x24_at_window_relative_pos draws the tile its caller names;
+ * fd2_render_recruitment_select_screen and
+ * fd2_render_battle_scene_with_portrait_grid_layout draw tile 0.
+ * Declared as an address (uint32): as a pointer, the compiler loads the
+ * tile index before this global in fd2_blit_24x24_at_window_relative_pos,
+ * where the original loads the global first.
  */
 uint32 data_fd2_cursor_highlight_sprite_sheet_ptr;
 
 /*
- * data_fd2_tile_event_data_table_ptr @ 0x53A55 -- base pointer of the per-chapter
- * tile-event data table (0x8A3-byte block). uint32 address slot; zero-init (BSS)
- * pointer slot, reloaded on each chapter-init / continue / load path.
+ * data_fd2_tile_event_data_table_ptr @ 0x53A55  (.object2, pointer)
  *
- * Source of the block:
- *   - Normal chapter init (fd2_load_chapter_battle_data): loaded fresh via
- *     fd2_load_dat_resource(FDFIELD.DAT, chapter*3 + 1).
- *   - Load-game path (fd2_load_save_and_init_engine): malloc(0x8A3) + memmove
- *     the leading 0x8A3 bytes of the decrypted FD2.SAV buffer (the save embeds a
- *     snapshot of this same block).
- *
- * Layout of the pointed-to block (byte offsets):
- *   [0]            scene_id -- selects FDSHAP.DAT scene snapshot (idx*2) and tile
- *                  attribute flags (idx*2 + 1).
- *   [1]            chapter roster slot count (-> party_member_count, bounds the
- *                  runtime_char fill loop).
- *   [2]            field-character spawn-record count (-> alloc_offset; also the
- *                  base index into the FDFIELD.DAT 6-byte position table).
- *   +0x33 + (terrain_class-1)*2  walk-step post-action consequence records (2B):
- *                  +0 = consequence handler index (0xFF = none),
- *                  +1 = event-type gate. Consumed by fd2_check_tile_event_post_action.
- *   +0x53 + terrain_class*3      interaction event records (3B): +0 = type
- *                  (0 = ITEM, 1 = GOLD, other = scripted EVENT),
- *                  +1 = uint16 value (item_id / gold amount / event-handler index).
- *                  Consumed by fd2_handle_tile_event_interaction.
+ * Battle setup of the current chapter (chapter_battle_setup): FDFIELD.DAT
+ * resource chapter * 3 + 1, loaded by fd2_load_chapter_battle_data; loading a
+ * game instead allocates sizeof(chapter_battle_setup) bytes and copies the
+ * block saved at the start of FD2.SAV. It holds the tile set id, the turn
+ * events, the tile events (indexed by the tile event number in
+ * battle_tile.flags) and the unit spawn records. Zero until the first load;
+ * freed and cleared on a chapter transition.
  */
-uint32 data_fd2_tile_event_data_table_ptr;
+chapter_battle_setup *data_fd2_tile_event_data_table_ptr;
 
 /*
  * data_fd2_vga_palette_data_ptr @ 0x53A65  (.object2, pointer)

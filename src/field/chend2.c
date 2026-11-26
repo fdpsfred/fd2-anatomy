@@ -457,16 +457,16 @@ void fd2_chapter_23_end(void)
         fd2_delay_ms(4);
     }
 
-    data_fd2_battle_tile_map_ptr = fd2_load_dat_resource(
+    data_fd2_battle_tile_map_ptr = (battle_tile_map *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdfield_dat,
-        data_fd2_battle_tile_map_ptr, 0x45);
+        (uint32)data_fd2_battle_tile_map_ptr, 0x45);
     data_fd2_battle_scene_tile_gfx_ptr = (void *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdshap_dat,
         (uint32)data_fd2_battle_scene_tile_gfx_ptr, 0x2E);
     data_fd2_tile_attribute_flags_buffer_ptr = (tile_attribute *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdshap_dat,
         (uint32)data_fd2_tile_attribute_flags_buffer_ptr, 0x2F);
-    fd2_battle_reset_tile_transient_state(data_fd2_battle_tile_map_ptr);
+    fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
     fd2_load_chapter_background_layers();
     fd2_pan_cursor_and_window(0xE, 0x1D);
     fd2_set_vga_palette_range_with_add(0, 0xFF, 0);

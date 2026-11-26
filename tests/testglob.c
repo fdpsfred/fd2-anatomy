@@ -477,7 +477,7 @@ void tg_install_compositor_safe_atlases(void)
 
     tg_saved_pcache      = (uint32)data_fd2_portrait_sprite_cache;
     tg_saved_rbs         = data_fd2_cursor_highlight_sprite_sheet_ptr;
-    tg_saved_tile_map    = data_fd2_battle_tile_map_ptr;
+    tg_saved_tile_map    = (uint32)data_fd2_battle_tile_map_ptr;
     tg_saved_tile_attr   = (uint32)data_fd2_tile_attribute_flags_buffer_ptr;
     tg_saved_hud_enabled = data_fd2_ui_terrain_hud_user_enabled;
     tg_saved_play_active = data_fd2_ui_play_active_flag;
@@ -522,7 +522,7 @@ void tg_install_compositor_safe_atlases(void)
     for (i = 0; i < sizeof(tg_safe_tile_attr); i++) {
         tg_safe_tile_attr[i] = 0;
     }
-    data_fd2_battle_tile_map_ptr = (uint32)tg_safe_tile_map;
+    data_fd2_battle_tile_map_ptr = (battle_tile_map *)tg_safe_tile_map;
     data_fd2_tile_attribute_flags_buffer_ptr = (tile_attribute *)tg_safe_tile_attr;
 
     /* terrain HUD panel: stays off so it early-returns before any blit. */
@@ -534,7 +534,7 @@ void tg_restore_compositor_safe_atlases(void)
 {
     data_fd2_portrait_sprite_cache                    = (uint8 *)tg_saved_pcache;
     data_fd2_cursor_highlight_sprite_sheet_ptr        = tg_saved_rbs;
-    data_fd2_battle_tile_map_ptr             = tg_saved_tile_map;
+    data_fd2_battle_tile_map_ptr             = (battle_tile_map *)tg_saved_tile_map;
     data_fd2_tile_attribute_flags_buffer_ptr = (tile_attribute *)tg_saved_tile_attr;
     data_fd2_ui_terrain_hud_user_enabled     = tg_saved_hud_enabled;
     data_fd2_ui_play_active_flag             = tg_saved_play_active;
@@ -1584,7 +1584,7 @@ void bf_capture_tilemap(void)
     if (data_fd2_battle_tile_map_ptr != 0) {
         memcpy(g_bf_tilemap_snapshot, (void *)data_fd2_battle_tile_map_ptr, n);
         g_bf_tilemap_snapshot_bytes = n;
-        g_bf_tilemap_snapshot_ptr = data_fd2_battle_tile_map_ptr;
+        g_bf_tilemap_snapshot_ptr = (uint32)data_fd2_battle_tile_map_ptr;
     } else {
         g_bf_tilemap_snapshot_bytes = 0;
         g_bf_tilemap_snapshot_ptr = 0;

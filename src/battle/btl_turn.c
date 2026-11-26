@@ -254,7 +254,7 @@ void fd2_check_tile_event_post_action(uint32 world_x, uint32 world_y,
     if ((tile_buf[4] & 0x60) == 0) {
         terrain_class = *(uint16 *)(tile_buf + 2);
         if (terrain_class != 0) {
-            rec_addr = data_fd2_tile_event_data_table_ptr +
+            rec_addr = (uint32)data_fd2_tile_event_data_table_ptr +
                        (terrain_class - 1) * 2;
             consequence_idx =
                 (uint32)*(uint8 *)(rec_addr + 0x33);
@@ -648,7 +648,7 @@ void fd2_fire_chapter_turn_events_for_phase(uint32 phase)
     uint8 *entry;
 
     for (i = 0; i < 0x10; i++) {
-        entry = (uint8 *)data_fd2_tile_event_data_table_ptr + i * 3;
+        entry = (uint8 *)((uint32)data_fd2_tile_event_data_table_ptr + i * 3);
         if ((uint32)entry[3] == data_fd2_battle_turn_counter &&
             (uint32)entry[5] == phase) {
             data_fd2_chapter_event_handler_table[entry[4]](0);

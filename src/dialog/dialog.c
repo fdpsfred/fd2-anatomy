@@ -834,7 +834,7 @@ void fd2_animate_dialog_page_advance_collapse(void)
     corner_state[2] = 0xFFFFFFF0;
     corner_state[3] = 0x10;
 
-    if (1 < data_fd2_battle_tile_map_ptr) {
+    if (BATTLE_TILE_MAP_DIALOG_ONLY < (uint32)data_fd2_battle_tile_map_ptr) {
         fd2_tick_chapter_palette_animation();
         fd2_composite_battle_tile_map(
             (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, 0xD, 8,
@@ -956,7 +956,7 @@ int fd2_text_dialog_typewriter_loop(void)
                 SCREEN_WIDTH);
     }
 
-    if (1 < data_fd2_battle_tile_map_ptr) {
+    if (BATTLE_TILE_MAP_DIALOG_ONLY < (uint32)data_fd2_battle_tile_map_ptr) {
         fd2_tick_chapter_palette_animation();
         fd2_composite_battle_tile_map(
             (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, 0xD, 8,
@@ -1008,7 +1008,7 @@ int fd2_text_dialog_typewriter_loop(void)
             data_fd2_dialog_blink_phase_oscillator_tick_latch =
                 (uint32)(int16)BIOS_TICK_WORD;
 
-            if (1 < data_fd2_battle_tile_map_ptr) {
+            if (BATTLE_TILE_MAP_DIALOG_ONLY < (uint32)data_fd2_battle_tile_map_ptr) {
                 fd2_tick_chapter_palette_animation();
                 fd2_composite_battle_tile_map(
                     (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH,
@@ -1048,7 +1048,7 @@ int fd2_text_dialog_typewriter_loop(void)
                 pace_counter--;
             }
 
-            if (data_fd2_battle_tile_map_ptr < 2) {
+            if ((uint32)data_fd2_battle_tile_map_ptr < BATTLE_TILE_MAP_DIALOG_ONLY + 1) {
                 for (i = 0; i < (int)SCREEN_HEIGHT; i++) {
                     memmove((void *)((uint32)data_fd2_graphics_work_area_ptr
                                      + (WORK_AREA_VIEW_OFFSET - 4) + (uint32)(i - 4) * WORK_AREA_PITCH),

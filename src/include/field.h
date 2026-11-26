@@ -16,6 +16,90 @@ enum chapter_event_handler_idx {
     CHAPTER_EVENT_HANDLER_NONE = 0xFF
 };
 
+/* Chapter battle setup: FDFIELD.DAT resource chapter * 3 + 1, pointed to by
+ * data_fd2_tile_event_data_table_ptr (a save game restores the same block). */
+enum chapter_battle_setup_const {
+    CHAPTER_TURN_EVENT_COUNT      = 16,  /* entries of chapter_battle_setup.turn_events */
+    CHAPTER_TILE_EVENT_COUNT      = 16,  /* entries of step_events and of pickups */
+    CHAPTER_SPAWN_RECORD_CAPACITY = 80   /* entries of spawn_records the block has room for */
+};
+
+#pragma pack(1)
+
+typedef struct {
+    uint8 turn;          /* +0  turn the event fires on (equal to data_fd2_battle_turn_counter); the shipped data also holds 0xFF here, which the code compares like any other turn */
+    uint8 handler_idx;   /* +1  index into data_fd2_battle_ai_post_action_consequence_table */
+    uint8 phase;         /* +2  phase argument of fd2_fire_chapter_turn_events_for_phase it fires in */
+} chapter_turn_event;
+
+ASSERT_OFFSET(chapter_turn_event, turn,        0x00);
+ASSERT_OFFSET(chapter_turn_event, handler_idx, 0x01);
+ASSERT_OFFSET(chapter_turn_event, phase,       0x02);
+ASSERT_SIZE(chapter_turn_event, 3);
+
+typedef struct {
+    uint8 handler_idx;   /* +0  index into data_fd2_battle_ai_post_action_consequence_table, 0xFF = none */
+    uint8 trigger;       /* +1  matched against the third argument of fd2_check_tile_event_post_action */
+} tile_step_event;
+
+ASSERT_OFFSET(tile_step_event, handler_idx, 0x00);
+ASSERT_OFFSET(tile_step_event, trigger,     0x01);
+ASSERT_SIZE(tile_step_event, 2);
+
+typedef struct {
+    uint8 team;            /* +0x00 */ /* enum team */
+    uint8 char_id;         /* +0x01 */ /* enum char_id */
+    uint8 ai_tile_event;   /* +0x02  copied to runtime_char.ai_tile_event */
+    uint8 reserved_03;     /* +0x03  never read */
+    uint8 level;           /* +0x04 */
+    uint8 item_ids[INVENTORY_SLOT_COUNT];  /* +0x05  item_id per inventory slot, 0xFF = empty; item_ids[0] = 0xFF moves item_ids[1] into slot 0 */
+    uint8 spells_known_bitmap[SPELLS_KNOWN_BITMAP_SIZE - 1];  /* +0x0D  first bytes of runtime_char.spells_known_bitmap */
+    uint8 ai_class;        /* +0x11 */ /* enum ai_class */
+    uint8 ai_param1;       /* +0x12 */
+    uint8 ai_param2;       /* +0x13 */
+    uint8 reserved_14;     /* +0x14  never read */
+    uint8 spawn_group;     /* +0x15  fd2_load_chapter_portraits_and_dump_tmp places the records whose group equals its argument */
+    drop_record drop;      /* +0x16  copied to runtime_char.drop */
+    uint8 reserved_19;     /* +0x19  never read */
+} char_spawn_record;
+
+ASSERT_OFFSET(char_spawn_record, team,                0x00);
+ASSERT_OFFSET(char_spawn_record, char_id,             0x01);
+ASSERT_OFFSET(char_spawn_record, ai_tile_event,       0x02);
+ASSERT_OFFSET(char_spawn_record, reserved_03,         0x03);
+ASSERT_OFFSET(char_spawn_record, level,               0x04);
+ASSERT_OFFSET(char_spawn_record, item_ids,            0x05);
+ASSERT_OFFSET(char_spawn_record, spells_known_bitmap, 0x0D);
+ASSERT_OFFSET(char_spawn_record, ai_class,            0x11);
+ASSERT_OFFSET(char_spawn_record, ai_param1,           0x12);
+ASSERT_OFFSET(char_spawn_record, ai_param2,           0x13);
+ASSERT_OFFSET(char_spawn_record, reserved_14,         0x14);
+ASSERT_OFFSET(char_spawn_record, spawn_group,         0x15);
+ASSERT_OFFSET(char_spawn_record, drop,                0x16);
+ASSERT_OFFSET(char_spawn_record, reserved_19,         0x19);
+ASSERT_SIZE(char_spawn_record, 0x1A);
+
+typedef struct {
+    uint8 tile_set_id;          /* +0x00  FDSHAP.DAT resources tile_set_id * 2 (tile images) and * 2 + 1 (tile attributes) */
+    uint8 party_slot_count;     /* +0x01  player units placed at the chapter start */
+    uint8 spawn_record_count;   /* +0x02  used entries of spawn_records */
+    chapter_turn_event turn_events[CHAPTER_TURN_EVENT_COUNT];  /* +0x03 */
+    tile_step_event    step_events[CHAPTER_TILE_EVENT_COUNT];  /* +0x33  indexed by tile event number - 1 */
+    drop_record        pickups[CHAPTER_TILE_EVENT_COUNT];      /* +0x53  indexed by tile event number; kind other than DROP_ITEM / DROP_GOLD runs param as an event handler */
+    char_spawn_record  spawn_records[CHAPTER_SPAWN_RECORD_CAPACITY];  /* +0x83 */
+} chapter_battle_setup;
+
+ASSERT_OFFSET(chapter_battle_setup, tile_set_id,        0x00);
+ASSERT_OFFSET(chapter_battle_setup, party_slot_count,   0x01);
+ASSERT_OFFSET(chapter_battle_setup, spawn_record_count, 0x02);
+ASSERT_OFFSET(chapter_battle_setup, turn_events,        0x03);
+ASSERT_OFFSET(chapter_battle_setup, step_events,        0x33);
+ASSERT_OFFSET(chapter_battle_setup, pickups,            0x53);
+ASSERT_OFFSET(chapter_battle_setup, spawn_records,      0x83);
+ASSERT_SIZE(chapter_battle_setup, 0x8A3);
+
+#pragma pack()
+
 /* ---- globals ---- */
 extern uint32 data_fd2_chapter_current_chapter_id;                      /* 0x53C03 */
 extern uint32 data_fd2_chapter_event_or_battle_end_code;                /* 0x53ECC */
@@ -119,7 +203,7 @@ extern const uint8 data_fd2_chapter_ch18_end_scene_char_pos_x_table[17];     /* 
 extern const uint8 data_fd2_chapter_ch18_end_scene_char_pos_y_table[17];     /* 0x521D4  17 chars Y */
 extern const uint8 data_fd2_chapter_ch18_end_scene_char_facing_table[17];    /* enum facing */ /* 0x521E5  17 chars facing */
 
-extern uint32 data_fd2_tile_event_data_table_ptr;                       /* 0x53A55 */
+extern chapter_battle_setup *data_fd2_tile_event_data_table_ptr;          /* 0x53A55 */
 extern int16 *data_fd2_current_chapter_text_ptr;                                     /* 0x53A79  current chapter's FDTXT.DAT text resource (16-bit words) */
 
 extern uint8  data_fd2_chapter_init_phase_flag;                         /* 0x53AFA */

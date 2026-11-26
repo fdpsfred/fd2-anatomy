@@ -15,8 +15,36 @@ enum portrait_sprite_cache_layout {
     PORTRAIT_CACHE_OFFSET_TABLE_SIZE = PORTRAIT_CACHE_SLOT_CAPACITY * PORTRAIT_CACHE_SLOT_FRAME_COUNT * sizeof(int32)  /* 0x780: also where the sprite data starts */
 };
 
+/* Spawn position table: FDFIELD.DAT resource chapter * 3 + 2, pointed to by
+ * data_fd2_chapter_char_spawn_pos_table while a chapter places its units.
+ * positions[i] is the place of spawn record i; the player units follow at
+ * positions[spawn_record_count + k]. */
+#pragma pack(1)
+
+typedef struct {
+    uint16 x;         /* +0  map tile x; read as its low byte */
+    uint16 y;         /* +2  map tile y; read as its low byte */
+    uint16 char_id;   /* +4  char_id of the spawn record; never read */
+} char_spawn_pos;
+
+ASSERT_OFFSET(char_spawn_pos, x,       0x00);
+ASSERT_OFFSET(char_spawn_pos, y,       0x02);
+ASSERT_OFFSET(char_spawn_pos, char_id, 0x04);
+ASSERT_SIZE(char_spawn_pos, 6);
+
+typedef struct {
+    uint16 count;                  /* +0  entries of positions; never read */
+    char_spawn_pos positions[1];   /* +2  count entries; the real count varies per chapter */
+} char_spawn_pos_table;
+
+ASSERT_OFFSET(char_spawn_pos_table, count,     0x00);
+ASSERT_OFFSET(char_spawn_pos_table, positions, 0x02);
+ASSERT_SIZE(char_spawn_pos_table, 8);   /* header plus one entry */
+
+#pragma pack()
+
 /* ---- globals ---- */
-extern uint32 data_fd2_chapter_char_spawn_pos_table;                             /* 0x53A59 */
+extern char_spawn_pos_table *data_fd2_chapter_char_spawn_pos_table;         /* 0x53A59 */
 
 extern uint32 data_fd2_graphics_static_bg_buffer_ptr;                   /* 0x53AFF */
 extern uint32 data_fd2_graphics_animated_bg_buffer_ptr;                 /* 0x53B03 */

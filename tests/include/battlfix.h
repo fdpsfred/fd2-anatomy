@@ -50,7 +50,7 @@ static void reset_ai_stubs(void)
      * 0xFF*0xFF = 65025, which would overrun the buffer by ~260 KB. */
     t_ai_tile_map[0] = 20;   /* map width  (header byte 0) */
     t_ai_tile_map[2] = 15;   /* map height (header byte 2) */
-    data_fd2_battle_tile_map_ptr = (uint32)t_ai_tile_map;
+    data_fd2_battle_tile_map_ptr = (battle_tile_map *)t_ai_tile_map;
     g_bf_tilemap_snapshot_bytes = 0;   /* disarm floodfill repaint by default */
 }
 

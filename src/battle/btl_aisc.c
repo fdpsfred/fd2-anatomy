@@ -279,12 +279,12 @@ void fd2_ai_score_offensive_spell(uint32 caster_idx,
         fd2_init_movement_range_floodfill(
             (uint32)pCostTbl, caster_x, caster_y,
             (uint32)pSpell->cast_range,
-            data_fd2_battle_tile_map_ptr,
+            (uint32)data_fd2_battle_tile_map_ptr,
             (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
         n_reachable = fd2_collect_unmarked_tile_positions(
             pTileBuf);
         fd2_battle_reset_tile_transient_state(
-            data_fd2_battle_tile_map_ptr);
+            (uint32)data_fd2_battle_tile_map_ptr);
 
         for (tile_j = 0; tile_j < n_reachable; tile_j++) {
             cx = (uint32)*(uint8 *)(pTileBuf + tile_j * 2);
@@ -300,7 +300,7 @@ void fd2_ai_score_offensive_spell(uint32 caster_idx,
                 cx, cy, (uint32)tgt_buf,
                 (uint32)pSpell->area, 0, aoe_arg);
             fd2_battle_reset_tile_transient_state(
-                data_fd2_battle_tile_map_ptr);
+                (uint32)data_fd2_battle_tile_map_ptr);
 
             if (n_targets != 0) {
                 score = fd2_score_spell_candidate(
@@ -383,7 +383,7 @@ void fd2_ai_score_item_use(uint32 caster_idx, uint32 ctx_flag)
         n_reachable = fd2_collect_unmarked_tile_positions(
             pTileBuf);
         fd2_battle_reset_tile_transient_state(
-            data_fd2_battle_tile_map_ptr);
+            (uint32)data_fd2_battle_tile_map_ptr);
 
         for (tile_j = 0; tile_j < n_reachable; tile_j++) {
             cx = (uint32)*(uint8 *)(pTileBuf + tile_j * 2);
@@ -407,7 +407,7 @@ void fd2_ai_score_item_use(uint32 caster_idx, uint32 ctx_flag)
                         (uint32)pItem[0x10] - 0x10, 0);
             }
             fd2_battle_reset_tile_transient_state(
-                data_fd2_battle_tile_map_ptr);
+                (uint32)data_fd2_battle_tile_map_ptr);
 
             if (n_targets != 0) {
                 score = fd2_score_item_candidate(
@@ -522,12 +522,12 @@ int fd2_ai_score_physical_attack(uint32 caster_idx, uint32 ctx_flag)
     fd2_init_movement_range_floodfill(
         (uint32)pMove_cost_table,
         (uint32)pCaster[0], (uint32)pCaster[1],
-        range_rem, data_fd2_battle_tile_map_ptr,
+        range_rem, (uint32)data_fd2_battle_tile_map_ptr,
         (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
     fd2_mark_char_occupant_tiles_for_team(caster_idx, ctx_flag);
     n_reachable = (uint32)fd2_collect_unmarked_tile_positions(
         pTile_pos_buf);
-    fd2_battle_reset_tile_transient_state(data_fd2_battle_tile_map_ptr);
+    fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
     pTarget_id_buf = (uint32)malloc(TARGET_CANDIDATE_BUFFER_SIZE);
 
     for (tile_i = 0; tile_i < (int)n_reachable; tile_i++) {
@@ -552,7 +552,7 @@ int fd2_ai_score_physical_attack(uint32 caster_idx, uint32 ctx_flag)
             cand_x, cand_y, pTarget_id_buf,
             weapon_aoe_y, weapon_aoe_x, use_smaller_aoe);
         fd2_battle_reset_tile_transient_state(
-            data_fd2_battle_tile_map_ptr);
+            (uint32)data_fd2_battle_tile_map_ptr);
         if (n_aoe == 0) continue;
 
         for (tgt_i = 0; tgt_i < (int)n_aoe; tgt_i++) {

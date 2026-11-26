@@ -1277,7 +1277,7 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
     data_fd2_battle_scene_tile_gfx_ptr = (void *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdshap_dat,
         (uint32)data_fd2_battle_scene_tile_gfx_ptr,
-        (uint32)*(uint8 *)data_fd2_tile_event_data_table_ptr * 2);
+        (uint32)data_fd2_tile_event_data_table_ptr->tile_set_id * 2);
     fd2_restore_portrait_cache_from_tmp();
     fd2_wait_n_bios_ticks(6);
     fd2_play_palette_fade_to_black();
@@ -1524,7 +1524,7 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
     data_fd2_battle_scene_tile_gfx_ptr = (void *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdshap_dat,
         (uint32)data_fd2_battle_scene_tile_gfx_ptr,
-        (uint32)*(uint8 *)data_fd2_tile_event_data_table_ptr * 2);
+        (uint32)data_fd2_tile_event_data_table_ptr->tile_set_id * 2);
 
     palette_offset = (uint32)summon_idx;
     fd2_interpolate_palette_range_toward_color(0, 0xff, 0,

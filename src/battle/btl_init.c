@@ -86,7 +86,7 @@ void fd2_init_runtime_char_for_battle(uint32 char_field_idx, uint32 fdicon_fp)
     pSlot = (uint8 *)data_fd2_battle_runtime_char_array_ptr
           + data_fd2_battle_party_member_count * RUNTIME_CHAR_SIZE;
 
-    pField = (uint8 *)(data_fd2_chapter_char_spawn_pos_table + char_field_idx * 6);
+    pField = (uint8 *)((uint32)data_fd2_chapter_char_spawn_pos_table + char_field_idx * 6);
     desired_x = (uint32)pField[2];
     desired_y = (uint32)pField[4];
 
@@ -101,7 +101,7 @@ void fd2_init_runtime_char_for_battle(uint32 char_field_idx, uint32 fdicon_fp)
              row = row + 1) {
             for (col = 0; col < (int)data_fd2_battle_map_width_tiles;
                  col = col + 1) {
-                pTile = (uint8 *)(data_fd2_battle_tile_map_ptr
+                pTile = (uint8 *)((uint32)data_fd2_battle_tile_map_ptr
                       + (uint32)((data_fd2_battle_map_width_tiles * row
                                   + col) * 4 + 6));
                 if ((*pTile & 0x40) == 0) {
@@ -117,9 +117,9 @@ void fd2_init_runtime_char_for_battle(uint32 char_field_idx, uint32 fdicon_fp)
         }
     }
 
-    fd2_battle_reset_tile_transient_state(data_fd2_battle_tile_map_ptr);
+    fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
 
-    pRec = (uint8 *)(data_fd2_tile_event_data_table_ptr
+    pRec = (uint8 *)((uint32)data_fd2_tile_event_data_table_ptr
          + char_field_idx * 0x1a + 0x83);
     team           = pRec[0];
     record_char_id = pRec[1];

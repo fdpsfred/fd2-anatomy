@@ -422,7 +422,7 @@ int fd2_chapter_transition_menu(void)
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x19a, 0xa9524,
                                  SCREEN_PITCH, 0xcd, 0x4c, 0x4a, 0x13, 1);
         fd2_paint_portrait_to_dialog_area(0);
-        data_fd2_battle_tile_map_ptr = 1;
+        data_fd2_battle_tile_map_ptr = (battle_tile_map *)BATTLE_TILE_MAP_DIALOG_ONLY;
         dialog_result = (int)fd2_text_dialog_typewriter_loop();
         data_fd2_battle_tile_map_ptr = 0;
         fd2_animate_dialog_page_advance_collapse();
@@ -500,7 +500,7 @@ int fd2_chapter_transition_with_intro(void)
         fd2_dialog_open_speaker_portrait(0x4b);
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x201, 0xa951f,
                                  SCREEN_PITCH, 0xcd, 0x4c, 0x4a, 0x13, 1);
-        data_fd2_battle_tile_map_ptr = 1;
+        data_fd2_battle_tile_map_ptr = (battle_tile_map *)BATTLE_TILE_MAP_DIALOG_ONLY;
         fd2_paint_portrait_to_dialog_area(0);
         typewriter_result = (int)fd2_text_dialog_typewriter_loop();
         fd2_animate_dialog_page_advance_collapse();
@@ -588,24 +588,16 @@ runtime_char *data_fd2_battle_runtime_char_array_ptr;
 /* ----------------------------------------------------------------
  * Data symbol owned by this module (.object2 @ 0x53A51)
  *
- * data_fd2_battle_tile_map_ptr -- pointer to the decoded per-chapter
- * battle tile map (loaded from FDFIELD.DAT, then reset in place by
- * fd2_battle_reset_tile_transient_state). The map header packs map_width_tiles /
- * map_height_tiles as the first two 16-bit words, followed by a packed
- * array of 4-byte tile-meta records indexed as
- * ((row * map_width + col) * 4 + base). Zero (NULL) at program start;
- * assigned on chapter load / save restore, freed and reset to 0 on
- * chapter transition.
- *
- * This same slot is overloaded by the dialog/menu typewriter code as a
- * small 3-state mode flag, so it is held in a 32-bit integer slot rather
- * than a typed pointer: 0 = no battle map / no dialog, 1 = full-screen
- * intro dialog active (set before the dialog loop, reset to 0 after),
- * >= 2 = a real tile-map pointer is loaded (in battle) -- the dialog code
- * tests "1 < ptr" to detect in-battle and re-composite the battle scene
- * behind a small dialog band instead of a full-screen dialog.
+ * data_fd2_battle_tile_map_ptr -- tile map of the current battle
+ * (battle_tile_map): FDFIELD.DAT resource chapter * 3, loaded on chapter
+ * load or save restore; freed and cleared on chapter transition. The
+ * dialog code also uses it as a state flag: it is set to
+ * BATTLE_TILE_MAP_DIALOG_ONLY around a dialog shown outside a battle, so
+ * the dialog takes the in-battle layout (any value but 0) while a value
+ * of at most BATTLE_TILE_MAP_DIALOG_ONLY tells it there is no battle
+ * scene to redraw.
  * ---------------------------------------------------------------- */
-uint32 data_fd2_battle_tile_map_ptr;
+battle_tile_map *data_fd2_battle_tile_map_ptr;
 
 /* ----------------------------------------------------------------
  * Data symbol owned by this module (.object2 @ 0x5412B)

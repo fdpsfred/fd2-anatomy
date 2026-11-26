@@ -270,7 +270,7 @@ int fd2_execute_ai_offensive_spell(uint32 caster_idx,
         data_fd2_battle_ai_best_spell_target_y,
         (uint32)target_buf, (uint32)pSpell->area, 0, aoe_flag);
 
-    fd2_battle_reset_tile_transient_state(data_fd2_battle_tile_map_ptr);
+    fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
     delay(200);
     data_fd2_battle_cursor_overlay_mode = (uint32)pSpell->area + CURSOR_OVERLAY_AREA_0;
     fd2_pan_cursor_to_tile_animated(
@@ -370,7 +370,7 @@ void fd2_execute_ai_item_use(uint32 caster_idx, uint32 ctx_flag)
             (uint32)range_class - 0x10, 0);
     }
 
-    fd2_battle_reset_tile_transient_state(data_fd2_battle_tile_map_ptr);
+    fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
     delay(200);
     data_fd2_battle_cursor_overlay_mode = (uint32)pItem[0x12] + CURSOR_OVERLAY_AREA_0;
 
@@ -432,7 +432,7 @@ void fd2_execute_ai_item_use(uint32 caster_idx, uint32 ctx_flag)
             fd2_wait_n_bios_ticks(1);
         }
         fd2_battle_reset_tile_transient_state(
-            data_fd2_battle_tile_map_ptr);
+            (uint32)data_fd2_battle_tile_map_ptr);
         fd2_wait_n_bios_ticks(2);
         fd2_pan_cursor_to_char((uint32)target_idxs[0]);
     }
@@ -627,7 +627,7 @@ void fd2_enemy_turn_action_dispatcher(uint32 char_idx, uint32 team)
         pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
               + char_idx * RUNTIME_CHAR_SIZE;
         if (pChar[0] == pickup_xy[0] && pChar[1] == pickup_xy[1]) {
-            pTileEvt = (uint8 *)(data_fd2_tile_event_data_table_ptr
+            pTileEvt = (uint8 *)((uint32)data_fd2_tile_event_data_table_ptr
                       + ai_target_id * 3);
             pickup_kind = pTileEvt[0x53];
             pickup_param = *(uint16 *)(pTileEvt + 0x54);

@@ -955,7 +955,7 @@ after_pin:
     fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, 0x292, 0xa951f,
         SCREEN_PITCH, 0xcd, 0x4c, 0x4a, 0x13, 1);
     fd2_paint_portrait_to_dialog_area(0);
-    data_fd2_battle_tile_map_ptr = 1;
+    data_fd2_battle_tile_map_ptr = (battle_tile_map *)BATTLE_TILE_MAP_DIALOG_ONLY;
     fd2_clear_keyboard_buffer();
     typewriter_ret = fd2_text_dialog_typewriter_loop();
     data_fd2_battle_tile_map_ptr = 0;

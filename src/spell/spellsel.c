@@ -405,12 +405,12 @@ int fd2_spell_selection_menu_main(uint32 caster_idx)
             (uint32)target_buf, aoe_kind, 1, (uint32)pSpell->target_side);
         result_or_aoe = fd2_wait_for_action_target_input(
             (int)pSpell->target_side, aoe_target_count, target_buf);
-        fd2_battle_reset_tile_transient_state(data_fd2_battle_tile_map_ptr);
+        fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
 
         n_targets = fd2_compute_aoe_targets(
             data_fd2_battle_cursor_world_x, data_fd2_battle_cursor_world_y,
             (uint32)target_buf, (uint32)pSpell->area, 0, (uint32)pSpell->target_side);
-        fd2_battle_reset_tile_transient_state(data_fd2_battle_tile_map_ptr);
+        fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
 
         if (result_or_aoe != -1) {
             result_or_aoe = fd2_wait_for_action_target_input(
@@ -448,7 +448,7 @@ int fd2_spell_selection_menu_main(uint32 caster_idx)
         saved_cursor_y = data_fd2_battle_cursor_world_y;
         result_or_aoe = fd2_wait_for_action_target_input(
             (int)pSpell->target_side, aoe_target_count, target_buf);
-        fd2_battle_reset_tile_transient_state(data_fd2_battle_tile_map_ptr);
+        fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
 
         if (spell_id == 0x1e) {
             n_targets = fd2_scan_chars_along_line_with_team_filter(
@@ -463,7 +463,7 @@ int fd2_spell_selection_menu_main(uint32 caster_idx)
         }
     }
 
-    fd2_battle_reset_tile_transient_state(data_fd2_battle_tile_map_ptr);
+    fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
 
     if (result_or_aoe == -1) {
         data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;

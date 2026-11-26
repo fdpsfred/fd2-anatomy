@@ -219,6 +219,16 @@ enum /fd2/audio/common_sfx | size=0x1
     COMMON_SFX_TREASURE = 0xc
 enum /fd2/audio/sfx_index | size=0x1
     SFX_STOP = 0xffffffffffffffff
+struct /fd2/battle/battle_tile | size=0x4 | align=0x1 | packing=disabled
+    +0x000 | 0x2    | /ushort | tile_word
+    +0x002 | 0x1    | /uchar | flags
+    +0x003 | 0x1    | /uchar | range_mark
+struct /fd2/battle/battle_tile_map | size=0x8 | align=0x1 | packing=disabled
+    +0x000 | 0x2    | /short | width
+    +0x002 | 0x2    | /short | height
+    +0x004 | 0x4    | /fd2/battle/battle_tile[1] | tiles
+enum /fd2/battle/battle_tile_map_ptr_mark | size=0x1
+    BATTLE_TILE_MAP_DIALOG_ONLY = 0x1
 enum /fd2/battle/cursor_overlay_mode | size=0x4
     CURSOR_OVERLAY_AREA_0 = 0x2
     CURSOR_OVERLAY_AREA_1 = 0x3
@@ -514,8 +524,42 @@ enum /fd2/dialog/portrait_blink_timing | size=0x1
     PORTRAIT_BLINK_PHASE_COUNT = 0x4
 enum /fd2/field/ch16_mitti_recruit_rule | size=0x2
     CH16_MITTI_RECRUIT_MIN_HP_MAX = 0x140
+struct /fd2/field/chapter_battle_setup | size=0x8a3 | align=0x1 | packing=disabled
+    +0x000 | 0x1    | /uchar | tile_set_id
+    +0x001 | 0x1    | /uchar | party_slot_count
+    +0x002 | 0x1    | /uchar | spawn_record_count
+    +0x003 | 0x30   | /fd2/field/chapter_turn_event[16] | turn_events
+    +0x033 | 0x20   | /fd2/field/tile_step_event[16] | step_events
+    +0x053 | 0x30   | /fd2/common/drop_record[16] | pickups
+    +0x083 | 0x820  | /fd2/field/char_spawn_record[80] | spawn_records
+enum /fd2/field/chapter_battle_setup_const | size=0x1
+    CHAPTER_SPAWN_RECORD_CAPACITY = 0x50
+    CHAPTER_TILE_EVENT_COUNT = 0x10
+    CHAPTER_TURN_EVENT_COUNT = 0x10
 enum /fd2/field/chapter_event_handler_idx | size=0x1
     CHAPTER_EVENT_HANDLER_NONE = 0xff
+struct /fd2/field/chapter_turn_event | size=0x3 | align=0x1 | packing=disabled
+    +0x000 | 0x1    | /uchar | turn
+    +0x001 | 0x1    | /uchar | handler_idx
+    +0x002 | 0x1    | /uchar | phase
+struct /fd2/field/char_spawn_record | size=0x1a | align=0x1 | packing=disabled
+    +0x000 | 0x1    | /fd2/common/team | team
+    +0x001 | 0x1    | /fd2/common/char_id | char_id
+    +0x002 | 0x1    | /uchar | ai_tile_event
+    +0x003 | 0x1    | /uchar | reserved_03
+    +0x004 | 0x1    | /uchar | level
+    +0x005 | 0x8    | /uchar[8] | item_ids
+    +0x00d | 0x4    | /uchar[4] | spells_known_bitmap
+    +0x011 | 0x1    | /fd2/common/ai_class | ai_class
+    +0x012 | 0x1    | /uchar | ai_param1
+    +0x013 | 0x1    | /uchar | ai_param2
+    +0x014 | 0x1    | /uchar | reserved_14
+    +0x015 | 0x1    | /uchar | spawn_group
+    +0x016 | 0x3    | /fd2/common/drop_record | drop
+    +0x019 | 0x1    | /uchar | reserved_19
+struct /fd2/field/tile_step_event | size=0x2 | align=0x1 | packing=disabled
+    +0x000 | 0x1    | /uchar | handler_idx
+    +0x001 | 0x1    | /uchar | trigger
 enum /fd2/gfx/battle_view_geometry | size=0x4
     BATTLE_VIEW_HEIGHT = 0xc0
     BATTLE_VIEW_PITCH = 0x138
@@ -599,6 +643,13 @@ struct /fd2/gfx/vga_dac_color | size=0x3 | align=0x1 | packing=disabled
     +0x002 | 0x1    | /uchar | b
 enum /fd2/gfx/work_area_anchor | size=0x2
     WORK_AREA_SCREEN_OFFSET = 0x7964
+struct /fd2/rsrc/char_spawn_pos | size=0x6 | align=0x1 | packing=disabled
+    +0x000 | 0x2    | /ushort | x
+    +0x002 | 0x2    | /ushort | y
+    +0x004 | 0x2    | /ushort | char_id
+struct /fd2/rsrc/char_spawn_pos_table | size=0x8 | align=0x1 | packing=disabled
+    +0x000 | 0x2    | /ushort | count
+    +0x002 | 0x6    | /fd2/rsrc/char_spawn_pos[1] | positions
 enum /fd2/rsrc/portrait_sprite_cache_layout | size=0x2
     PORTRAIT_CACHE_OFFSET_TABLE_SIZE = 0x780
     PORTRAIT_CACHE_SLOT_CAPACITY = 0x28
