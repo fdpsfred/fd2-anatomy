@@ -412,6 +412,9 @@ enum /fd2/common/drop_kind | size=0x1
 struct /fd2/common/drop_record | size=0x3 | align=0x1 | packing=disabled
     +0x000 | 0x1    | /fd2/common/drop_kind | kind
     +0x001 | 0x2    | /ushort | param | item_id, gold, event index or text page
+enum /fd2/common/equip_class | size=0x4
+    EQUIP_CLASS_ARMOR = 0x1
+    EQUIP_CLASS_WEAPON = 0x0
 enum /fd2/common/equip_class_item_range | size=0x1
     EQUIP_CLASS_ARMOR_FIRST_ITEM = 0x80
 enum /fd2/common/exp_rule | size=0x1
@@ -525,7 +528,9 @@ enum /fd2/common/runtime_char_const | size=0x1
     RUNTIME_CHAR_SIZE = 0x50
     SPELLS_KNOWN_BITMAP_SIZE = 0x5
 enum /fd2/common/status_effect_rule | size=0x1
+    STATUS_CURE_HEAL_BASE = 0xa
     STATUS_DX_UP_BONUS = 0xf
+    STATUS_INFLICT_DAMAGE_BASE = 0xa
 enum /fd2/common/status_slot | size=0x1
     STATUS_AP_UP = 0x0
     STATUS_DP_UP = 0x1

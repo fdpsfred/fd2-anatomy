@@ -322,7 +322,7 @@ void fd2_calculate_combat_hit_outcome(uint32 attacker_idx,
     atk_level = pAttacker[0x21];
     def_level = pDefender[0x21];
 
-    weapon_slot = fd2_find_equipped_item_by_kind(attacker_idx, 0);
+    weapon_slot = fd2_find_equipped_item_by_kind(attacker_idx, EQUIP_CLASS_WEAPON);
     wpn_item_id = fd2_get_inventory_slot_item_id(
                       attacker_idx, weapon_slot);
     weapon_entry = fd2_get_item_effect_entry((uint32)wpn_item_id);
@@ -424,13 +424,13 @@ void fd2_flash_char_hit_sprite(uint32 workspace_buf,
 
     if (data_fd2_battle_runtime_char_array_ptr[char_unit_id].team
         == 0) {
-        screen_off = 0xC080;
+        screen_off = PIXEL_ADDR(0, SCREEN_PITCH, 0, 154);
     } else {
-        screen_off = 0x05AB;
+        screen_off = PIXEL_ADDR(0, SCREEN_PITCH, 171, 4);
     }
     if (data_fd2_chapter_current_chapter_id == 0x18
         && char_unit_id == 0x11) {
-        screen_off = 0xC080;
+        screen_off = PIXEL_ADDR(0, SCREEN_PITCH, 0, 154);
     }
     fd2_render_mini_char_status_panel(
         workspace_buf + screen_off, SCREEN_PITCH, char_unit_id);
@@ -733,7 +733,7 @@ int fd2_check_can_counter_attack(uint32 attacker_idx, uint32 defender_idx)
     if (dx_dist + dy_dist != 1) {
         return -1;
     }
-    weapon_slot = fd2_find_equipped_item_by_kind(defender_idx, 0);
+    weapon_slot = fd2_find_equipped_item_by_kind(defender_idx, EQUIP_CLASS_WEAPON);
     if (weapon_slot == 0xffffffff) {
         return -1;
     }
@@ -779,7 +779,7 @@ int fd2_check_can_default_attack_target(uint32 char_idx,
     if (dx_dist + dy_dist != 1) {
         return -1;
     }
-    weapon_slot = fd2_find_equipped_item_by_kind(char_idx, 0);
+    weapon_slot = fd2_find_equipped_item_by_kind(char_idx, EQUIP_CLASS_WEAPON);
     if (weapon_slot == 0xffffffff) {
         return -1;
     }
@@ -881,7 +881,7 @@ int fd2_execute_attack_damage_calculation(int attacker_idx, int defender_idx)
     attacker_level = *(uint8 *)(pAttacker + 0x21);
     defender_level = *(uint8 *)(pDefender + 0x21);
 
-    weapon_slot = fd2_find_equipped_item_by_kind(attacker_idx, 0);
+    weapon_slot = fd2_find_equipped_item_by_kind(attacker_idx, EQUIP_CLASS_WEAPON);
     weapon_item_id = fd2_get_inventory_slot_item_id(attacker_idx, weapon_slot);
     weapon_entry = fd2_get_item_effect_entry((uint32)weapon_item_id);
     weapon_class = weapon_entry[9];
@@ -995,7 +995,7 @@ int fd2_execute_attack_damage_calculation(int attacker_idx, int defender_idx)
  * All 8 current callers pass kind=0 (find equipped weapon); the
  * kind!=0 (>=0x80) branch is supported but currently unexercised.
  * ---------------------------------------------------------------- */
-uint32 fd2_find_equipped_item_by_kind(uint32 char_idx, uint32 kind)
+uint32 fd2_find_equipped_item_by_kind(uint32 char_idx, uint32 /* enum equip_class */ kind)
 {
     runtime_char *rc;
     uint32 slot_iter;

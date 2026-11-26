@@ -385,7 +385,7 @@ void fd2_cast_status_cure_spell(uint32 caster, uint32 spell_id,
             fd2_show_miss_indicator((uint32)target_id);
         } else {
             heal = (uint32)fd2_apply_hp_heal_and_award_xp(
-                       (uint32)target_id, 10);
+                       (uint32)target_id, STATUS_CURE_HEAL_BASE);
             fd2_show_damage_number(heal, 0x69, (uint32)target_id);
             *status_byte = 0;
             data_fd2_battle_pending_xp_credit =
@@ -1102,7 +1102,7 @@ void fd2_cast_status_inflict_spell(uint32 caster_unit_id, uint32 spell_id,
         if (((uint8 *)target_rc)[status_byte_offset] == 0 &&
             target_rc->job_id != JOB_MECH && target_rc->job_id != JOB_UNKNOWN &&
             (int)fd2_advance_rng_state() % 100 < 0x32) {
-            damage = fd2_apply_damage_and_award_xp((uint32)target_id, 10);
+            damage = fd2_apply_damage_and_award_xp((uint32)target_id, STATUS_INFLICT_DAMAGE_BASE);
             fd2_show_damage_number((uint32)damage, 0x5e, (uint32)target_id);
             ((uint8 *)target_rc)[status_byte_offset] =
                 (uint8)((int)fd2_advance_rng_state() % 4 + 2);

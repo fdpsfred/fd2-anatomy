@@ -76,6 +76,13 @@ enum equip_class_item_range {
     EQUIP_CLASS_ARMOR_FIRST_ITEM = 0x80  /* item ids below it are the weapon class, ids from it on the armor class */
 };
 
+/* Kind argument of fd2_find_equipped_item_by_kind: the equip class to look
+ * for. The function only tests the argument for zero. */
+enum equip_class {
+    EQUIP_CLASS_WEAPON = 0,  /* equipped item with an id below EQUIP_CLASS_ARMOR_FIRST_ITEM */
+    EQUIP_CLASS_ARMOR  = 1   /* any non-zero value: equipped item with an id of EQUIP_CLASS_ARMOR_FIRST_ITEM or above; no caller passes it */
+};
+
 /* Index into runtime_char.status_turns; each entry counts the turns left. */
 enum status_slot {
     STATUS_AP_UP      = 0,
@@ -89,7 +96,9 @@ enum status_slot {
 
 /* Status effect values. */
 enum status_effect_rule {
-    STATUS_DX_UP_BONUS = 0xF /* 15: added to both hit and evade while status_turns[STATUS_DX_UP] is not 0 */
+    STATUS_DX_UP_BONUS         = 0xF, /* 15: added to both hit and evade while status_turns[STATUS_DX_UP] is not 0 */
+    STATUS_INFLICT_DAMAGE_BASE = 0xA, /* 10: base_damage fd2_cast_status_inflict_spell passes to fd2_apply_damage_and_award_xp when the status takes hold; the damage formula makes it 9 before HP is floored at 0 */
+    STATUS_CURE_HEAL_BASE      = 0xA  /* 10: base_heal fd2_cast_status_cure_spell passes to fd2_apply_hp_heal_and_award_xp for a cured unit; the heal formula makes it 9 before HP is capped at hp_max */
 };
 
 /* drop_record.kind: what a unit leaves behind when it dies */

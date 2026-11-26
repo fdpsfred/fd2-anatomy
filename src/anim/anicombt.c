@@ -896,7 +896,7 @@ int fd2_animate_combat_hit_with_hp_drain(uint32 attacker_idx, uint32 defender_id
     defender = &data_fd2_battle_runtime_char_array_ptr[defender_idx];
     hits_remaining = 1;
 
-    weapon_slot = fd2_find_equipped_item_by_kind(attacker_idx, 0);
+    weapon_slot = fd2_find_equipped_item_by_kind(attacker_idx, EQUIP_CLASS_WEAPON);
     weapon_id = fd2_get_inventory_slot_item_id(attacker_idx, weapon_slot);
     weapon_entry = fd2_get_item_effect_entry(weapon_id);
     weapon_class = weapon_entry[9];
@@ -991,7 +991,7 @@ void fd2_animate_attack_hit_sequence(uint32 attacker_idx, uint32 defender_idx)
     uint32 dst_y;
     uint32 saved_block;
 
-    weapon_slot = fd2_find_equipped_item_by_kind(attacker_idx, 0);
+    weapon_slot = fd2_find_equipped_item_by_kind(attacker_idx, EQUIP_CLASS_WEAPON);
     weapon_id = fd2_get_inventory_slot_item_id(attacker_idx, weapon_slot);
     weapon_entry = fd2_get_item_effect_entry(weapon_id);
     pattern = fd2_get_attack_anim_pattern_for_weapon(weapon_entry[0]);

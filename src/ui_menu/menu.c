@@ -515,7 +515,7 @@ int fd2_player_inline_action_menu_dispatch(int char_idx,
     pSlot_disable_arr[0] = 0;
     data_fd2_battle_pending_xp_credit = 0;
 
-    weapon_slot = fd2_find_equipped_item_by_kind(char_idx, 0);
+    weapon_slot = fd2_find_equipped_item_by_kind(char_idx, EQUIP_CLASS_WEAPON);
     if (weapon_slot == 0xffffffff) {
         pSlot_disable_arr[0] = 1;
     }
