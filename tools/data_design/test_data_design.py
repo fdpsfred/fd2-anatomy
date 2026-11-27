@@ -428,6 +428,22 @@ class UnitCheckAndCommit(Base):
         d = fresh("repo")
         cls.repo = d / "repo"
         shutil.copytree(cls.head, cls.repo / "rebuild_info" / "records")
+        # labels without a place: the committed records may leave none, so the test repository's copy
+        # of one committed record drops some of its '對應' rows; the labels whose place was only that
+        # row (not also a name in src/) have no place there
+        rows = collections.defaultdict(list)
+        for x in cls.res.dests:
+            if x["kind"] == "label" and x["destination"] == "對應" and x["record"]:
+                rows[x["record"].rsplit(" line ", 1)[0]].append(x)
+        rec_file, picked = max(rows.items(), key=lambda kv: len(kv[1]))
+        picked = picked[:12]
+        p = cls.repo / "rebuild_info" / "records" / rec_file
+        lines = p.read_text(encoding="utf-8").split("\n")
+        drop = {int(x["record"].rsplit(" line ", 1)[1]) for x in picked}
+        p.write_text("\n".join(l for n, l in enumerate(lines, 1) if n not in drop), encoding="utf-8", newline="\n")
+        cls.res_t = dr.data_rollcall(cls.f, cls.repo / "rebuild_info" / "records", reviewed=False)
+        unplaced = [x for x in cls.res_t.dests if x["kind"] == "label" and x["destination"] == "none"]
+        assert len(unplaced) >= 2, f"fewer than two labels lost their place in the test copy of {rec_file}"
         for c in (["init", "-q"], ["config", "user.email", "t@t"], ["config", "user.name", "t"],
                   ["add", "-A"], ["commit", "-q", "-m", "base"]):
             subprocess.run(["git", "-C", str(cls.repo), *c], check=True, capture_output=True)
@@ -448,11 +464,11 @@ class UnitCheckAndCommit(Base):
                       "target": "", "note": "", "basis": "", "why": "", "also": "",
                       "value": cls.f.fx.imm[k]["value"], "subject": cls.f.fx.imm[k]["subject"]} for k in nc],
                     PL.REC_COLS, u / "records.tsv")
-        lab = next(x for x in cls.res.dests if x["kind"] == "label" and x["destination"] == "none")
+        lab = unplaced[0]
         cls.lab = lab
         R.write_tsv([{"kind": "label", "addr": lab["addr"], "label": lab["label"], "place": lab["place"], "detail": ""}],
                     PL.GH_COLS, u / "ghidra.tsv")
-        # what had no place at planning: everything open on the real state
+        # what had no place at planning: everything open on the test repository's state
         R.write_tsv(cls.open_items(), PL.OPEN_COLS, cls.plan_dir / PL.OPEN_ITEMS)
         R.write_tsv([{"n": "1", "unit": "t_unit", "committed": "no"}, {"n": "2", "unit": "other_unit", "committed": "no"}],
                     PL.UNITS_COLS, cls.plan_dir / PL.UNITS_FILE)
@@ -460,7 +476,7 @@ class UnitCheckAndCommit(Base):
 
     @classmethod
     def open_items(cls) -> list[dict]:
-        return [x for x in PL.ghidra_items(cls.res) if x["_open"]]
+        return [x for x in PL.ghidra_items(cls.res_t) if x["_open"]]
 
     def record(self, review: bool = True, claims: list[tuple[str, str, str]] | None = None, label: bool = True,
                tables: str = "", disp: str = "對應") -> None:
@@ -635,6 +651,63 @@ class UnitCheckAndCommit(Base):
         self.assertEqual(U.committed(self.repo)["t_unit"], again)
         with self.assertRaises(SystemExit):
             U.cmd_commit("nope", 1, 3, "x", self.plan_dir, self.work, self.repo, export=False, f=self.f, redo=head)
+
+    def test_3_also(self):
+        """A committed record that the unit's apply list edits (--also): checked with the unit and
+        committed with it; without --also neither."""
+        data = self.repo / "rebuild_info" / "records" / "data"
+        tracked = set(subprocess.run(["git", "-C", str(self.repo), "ls-files", "rebuild_info/records/data/"],
+                                     capture_output=True, text=True, encoding="utf-8").stdout.split())
+        # a committed record with a claim row written as a plain identifier, found at run time
+        other, old = None, ""
+        for c in dr.read_claims(self.repo / "rebuild_info" / "records", []):
+            p = data / c.file.split("/", 1)[1]
+            if (f"rebuild_info/records/{c.file}" in tracked and re.fullmatch(r"[A-Z][A-Z0-9_]+", c.src)
+                    and p.read_text(encoding="utf-8").count(f"| {c.key} | {c.src} |") == 1
+                    and not DEC.has_tables(p.read_text(encoding="utf-8"))):
+                other, old = c, f"| {c.key} | {c.src} |"
+                break
+        self.assertIsNotNone(other, "no committed record with a plain identifier claim")
+        name = other.file.split("/", 1)[1][:-3]
+        path = data / f"{name}.md"
+        text = path.read_text(encoding="utf-8")
+        try:
+            path.write_text(text.replace(old, f"| {other.key} | NO_SUCH_NAME_ALSO_XYZ |"), encoding="utf-8",
+                            newline="\n")
+            self.record()
+            # without --also the edited record takes no part
+            self.assertEqual(self.check("final")[0], 0, self.check("final")[1])
+            (rc, _), out = quiet(U.cmd_check, "t_unit", "final", self.plan_dir, self.work, self.repo, self.f, (name,))
+            self.assertEqual(rc, 1)
+            self.assertIn("NO_SUCH_NAME_ALSO_XYZ", out)
+            self.assertIn(f"data/{name}.md", out)
+            # the unit and the record it names that are refused
+            for bad in ("t_unit", "no_such_record_xyz", "bad name"):
+                with self.subTest(bad), self.assertRaises(SystemExit):
+                    U.cmd_check("t_unit", "final", self.plan_dir, self.work, self.repo, self.f, (bad,))
+            (data / "untracked_also.md").write_text("# untracked_also\n", encoding="utf-8")
+            try:
+                with self.assertRaises(SystemExit):
+                    U.cmd_check("t_unit", "final", self.plan_dir, self.work, self.repo, self.f, ("untracked_also",))
+            finally:
+                (data / "untracked_also.md").unlink()
+            # a correct edit is committed with the unit
+            # a sentence in the record's first section (a table runs to the next heading)
+            first = text.index("\n## ", text.index("\n## ") + 1)
+            path.write_text(text[:first] + "\n測試用的一句。\n" + text[first:], encoding="utf-8", newline="\n")
+            before = U.committed(self.repo).get("t_unit")
+            rc, out = quiet(U.cmd_commit, "t_unit", 1, 3, "also", self.plan_dir, self.work, self.repo, export=False,
+                            f=self.f, redo=before or "", also=(name,))
+            self.assertEqual(rc, 0, out)
+            show = subprocess.run(["git", "-C", str(self.repo), "show", "--name-only", "--format=", "HEAD"],
+                                  capture_output=True, text=True, encoding="utf-8").stdout.split()
+            self.assertIn(f"rebuild_info/records/data/{name}.md", show)
+            self.assertIn("rebuild_info/records/data/t_unit.md", show)
+            self.assertEqual(subprocess.run(["git", "-C", str(self.repo), "status", "--porcelain", "--", str(path)],
+                                            capture_output=True, text=True).stdout.strip(), "")
+        finally:
+            if path.read_text(encoding="utf-8") != text:
+                path.write_text(text, encoding="utf-8", newline="\n")
 
 
 class ApplyMaps(unittest.TestCase):

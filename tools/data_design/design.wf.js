@@ -178,7 +178,8 @@ function applyPrompt(u, revisit) {
 - 只照 rebuild_info/records/data/${u.unit}.md 的「## 套用」做，不另做設計判斷。
 - 不要執行任何 git 指令；src/ 的恢復只用 \`python tools/data_design/apply.py reset\`，commit 只透過 unit.py commit。不讀 legacy/。
 - Ghidra MCP 逾時或連不上：不要自己重啟，回傳 status=ghidra_down（src/ 的修改不用恢復，下一位套用者會 reset）。呼叫不熟的 Ghidra MCP function 前先讀 ghidra-usage skill。
-- 放棄套用（status=blocked 或 changed）之前要恢復到開始時的狀態：腳本套用的 Ghidra 修改若已成功，連同「### 手動」的修改逐項改回（腳本失敗時自己會整個回滾，不必改回），然後 \`python tools/data_design/apply.py reset\` 必須 exit 0（它把 src/ 恢復成 HEAD，並以快照確認 Ghidra 與 HEAD 一致；exit 3 表示 Ghidra 還有沒改回的修改，改回後再跑一次）。改不回來就回傳 status=state。
+- 「## 套用」要改其他已 commit 單位的紀錄（rebuild_info/records/data/<另一個單位>.md）時，照清單改，第 5、6 步的 unit.py check 與 unit.py commit 都加上 \`--also <另一個單位>\`（多個以逗號分隔），讓那份紀錄跟著檢查並進同一個 commit；只改清單指名的地方。apply.py reset 不恢復 rebuild_info/，放棄套用時這些紀錄由你照原文改回。
+- 放棄套用（status=blocked 或 changed）之前要恢復到開始時的狀態：腳本套用的 Ghidra 修改若已成功，連同「### 手動」的修改逐項改回（腳本失敗時自己會整個回滾，不必改回），其他單位的紀錄若已改就照原文改回，然後 \`python tools/data_design/apply.py reset\` 必須 exit 0（它把 src/ 恢復成 HEAD，並以快照確認 Ghidra 與 HEAD 一致；exit 3 表示 Ghidra 還有沒改回的修改，改回後再跑一次）。改不回來就回傳 status=state。
 
 ## 步驟
 
@@ -197,8 +198,8 @@ function applyPrompt(u, revisit) {
    - exit 1：真正套用時失敗，Ghidra 已回滾。讀它回報的那一步，原因同上處理。
    - exit 3：已套用，但與試跑的結果不同（有別人在兩次執行之間改了 Ghidra）。不要繼續，回傳 status=state，message 附上它印出的內容。
    它印出的每一行 note 都要處理：隨舊欄位名丟掉的註解，依紀錄的設計補回（紀錄沒寫該欄位的註解就照原文補回）。然後照紀錄「## 套用」的「### 手動」小節以 MCP 逐項執行其餘項目（沒有這個小節就跳過）。全部做完後執行 \`python tools/data_design/apply.py ghidra\`：它列出和 HEAD 不同的快照檔、每個入口有變的函式（逐一對照 rebuild_info/equivalence/watcom_abi.md 檢查呼叫慣例，錯的修正）與 error bookmark（必須是 0，exit 1 表示有：修正後用 delete_bookmark 移除再跑）。
-5. \`python tools/data_design/unit.py check --unit ${u.unit}\`（final：要求審核兩行、required 候選都已處理、單位的 Ghidra 項目都不再失敗、src/ 寫法的識別字都在 header、全域型別的名稱在 src/ 且是 Ghidra 該位址的標籤）必須零失敗；有失敗就修正你的套用（不是改設計）。
-6. \`python tools/data_design/unit.py commit --unit ${u.unit} --n ${u.n} --total ${N}${again} --summary "<一行繁中摘要：設計了什麼、關卡結果>"\`：它會存 Ghidra、匯出快照（有 error bookmark 就拒絕），並 commit 紀錄、src/、tests/、快照與 baseline，最後印出「committed <hash>」。
+5. \`python tools/data_design/unit.py check --unit ${u.unit}\`（有改其他單位的紀錄時加 \`--also\`，見規則；final：要求審核兩行、required 候選都已處理、單位的 Ghidra 項目都不再失敗、src/ 寫法的識別字都在 header、全域型別的名稱在 src/ 且是 Ghidra 該位址的標籤）必須零失敗；有失敗就修正你的套用（不是改設計）。
+6. \`python tools/data_design/unit.py commit --unit ${u.unit} --n ${u.n} --total ${N}${again} --summary "<一行繁中摘要：設計了什麼、關卡結果>"\`（有改其他單位的紀錄時加 \`--also\`，與第 5 步相同）：它會存 Ghidra、匯出快照（有 error bookmark 就拒絕），並 commit 紀錄、src/、tests/、快照與 baseline，最後印出「committed <hash>」。
 
 ${CLOCK}
 

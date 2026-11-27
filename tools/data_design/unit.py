@@ -107,8 +107,25 @@ def git(*args: str, check: bool = True, repo: Path = REPO) -> subprocess.Complet
                           check=check)
 
 
-def records_copy(unit: str, d: Path, repo: Path = REPO) -> Path:
-    """rebuild_info/records/ as committed in HEAD, plus this unit's working files."""
+def also_files(unit: str, also: "tuple[str, ...] | list[str]", repo: Path = REPO) -> list[Path]:
+    """The working files of the committed records that the unit's apply list edits (--also): each
+    named record must be another unit's record committed in HEAD (an untracked one is another
+    unit's design in progress, which no apply touches)."""
+    tracked = set(git("ls-tree", "-r", "--name-only", "HEAD", f"{RECORDS_REL.as_posix()}/", repo=repo).stdout.split())
+    out = []
+    for name in also:
+        if not UNIT_NAME.match(name) or name == unit:
+            raise SystemExit(f"--also {name!r}: must name another unit's record")
+        files = [p for p in unit_files(repo / RECORDS_REL, name) if p.relative_to(repo).as_posix() in tracked]
+        if not any(p.parent.name == "data" for p in files):
+            raise SystemExit(f"--also {name}: data/{name}.md is not a record committed in HEAD")
+        out.extend(files)
+    return out
+
+
+def records_copy(unit: str, d: Path, repo: Path = REPO, also: "tuple[str, ...] | list[str]" = ()) -> Path:
+    """rebuild_info/records/ as committed in HEAD, plus the working files of this unit and of the
+    committed records its apply list edits (also)."""
     copy = d / "records"
     shutil.rmtree(copy, ignore_errors=True)
     shutil.copytree(repo / RECORDS_REL, copy)
@@ -122,7 +139,7 @@ def records_copy(unit: str, d: Path, repo: Path = REPO) -> Path:
             if name.endswith(".md") and name != "_index.md":
                 blob = git("show", f"HEAD:{rel}", repo=repo).stdout
                 (copy / sub / name).write_text(blob, encoding="utf-8", newline="\n")
-    for src in unit_files(repo / RECORDS_REL, unit):
+    for src in unit_files(repo / RECORDS_REL, unit) + also_files(unit, also, repo):
         if src.is_file():
             shutil.copyfile(src, copy / src.parent.name / src.name)
     return copy
@@ -289,16 +306,18 @@ def facts_for(dst: Path, work: Path = WORK) -> "dr.Facts":
 
 
 def cmd_check(unit: str, stage: str, plan: Path, work: Path = WORK, repo: Path = REPO,
-              f: "dr.Facts | None" = None) -> tuple[int, dict]:
-    """f: facts already collected (tests); None collects afresh into <work>/<unit>/facts."""
+              f: "dr.Facts | None" = None, also: "tuple[str, ...] | list[str]" = ()) -> tuple[int, dict]:
+    """f: facts already collected (tests); None collects afresh into <work>/<unit>/facts. also: the
+    committed records the unit's apply list edits; their working files are checked with the unit."""
     if not UNIT_NAME.match(unit):
         raise SystemExit(f"malformed unit name {unit!r}")
+    also_files(unit, also, repo)
     pdir = plan / "units" / unit
     if not (pdir / "records.tsv").is_file():
         raise SystemExit(f"{pdir} has no records.tsv: run tools/data_design/plan.py with this unit")
     d = work / unit
     shutil.rmtree(d, ignore_errors=True)
-    rec = records_copy(unit, d, repo)
+    rec = records_copy(unit, d, repo, also)
     if not (rec / "data" / f"{unit}.md").is_file():
         print(f"FAIL no record data/{unit}.md")
         return 1, {}
@@ -309,7 +328,7 @@ def cmd_check(unit: str, stage: str, plan: Path, work: Path = WORK, repo: Path =
     (d / "rollcall" / "report.txt").write_text("\n".join(res.lines) + "\n", encoding="utf-8", newline="\n")
     (d / "rollcall" / "failures.txt").write_text("".join(x + "\n" for x in res.fails), encoding="utf-8",
                                                  newline="\n")
-    fails = [x for x in res.fails if mentions(x, unit)]
+    fails = [x for x in res.fails if any(mentions(x, u) for u in (unit, *also))]
     if stage == "design":
         # the src/ writings of a design name what applying it adds to the headers, and the dispositions
         # of its Ghidra rows are carried out by the apply: neither can hold while the design is written
@@ -428,11 +447,12 @@ def committed_units(repo: Path = REPO) -> list[str]:
 
 
 def cmd_commit(unit: str, n: int, total: int, summary: str, plan: Path, work: Path = WORK,
-               repo: Path = REPO, export: bool = True, f: "dr.Facts | None" = None, redo: str = "") -> int:
+               repo: Path = REPO, export: bool = True, f: "dr.Facts | None" = None, redo: str = "",
+               also: "tuple[str, ...] | list[str]" = ()) -> int:
     """export: save FD2.LE, export the snapshot and record the state (False in tests); f: as for
     cmd_check; redo: the unit's commit that a revision after a consistency judge's verdict starts
     from (the unit is committed again; once its latest commit is another one, the revision is
-    committed and a retry reports it)."""
+    committed and a retry reports it); also: as for cmd_check, and their files go into the commit."""
     if not summary.strip() or "\n" in summary:
         raise SystemExit("--summary must be one non-empty line")
     if not (1 <= n <= total):
@@ -450,7 +470,7 @@ def cmd_commit(unit: str, n: int, total: int, summary: str, plan: Path, work: Pa
         print(f"{unit} is already committed in {done[unit]}")
         print(f"committed {done[unit]}: {unit} (earlier)")
         return 0
-    rc, st = cmd_check(unit, "final", plan, work, repo, f)
+    rc, st = cmd_check(unit, "final", plan, work, repo, f, also)
     if rc:
         print("not committed: the check failed")
         return 1
@@ -460,7 +480,8 @@ def cmd_commit(unit: str, n: int, total: int, summary: str, plan: Path, work: Pa
             return 1
         if export:
             save_and_export(unit, repo)
-        paths = [p.relative_to(repo).as_posix() for p in unit_files(repo / RECORDS_REL, unit) if p.is_file()]
+        paths = [p.relative_to(repo).as_posix() for p in unit_files(repo / RECORDS_REL, unit) + also_files(unit, also, repo)
+                 if p.is_file()]
         paths += [p for p in COMMIT_PATHS if (repo / p).exists()]
         git("add", "-A", "--", *paths, repo=repo)
         kind = "重看" if redo else f"{n}/{total}"
@@ -498,7 +519,11 @@ def main(argv: list[str]) -> int:
                     help="commit: the unit was revised after a consistency judge's verdict, starting from its "
                          "commit COMMIT (the unit's commit in the plan)")
     ap.add_argument("--plan", type=Path, default=PLAN, help="plan.py's output directory")
+    ap.add_argument("--also", action="append", default=[], metavar="UNIT[,UNIT]",
+                    help="check, commit: another unit's committed record that this unit's apply list edits "
+                         "(checked with the unit and committed with it)")
     a = ap.parse_args(argv)
+    also = tuple(x for v in a.also for x in v.split(",") if x)
     if a.cmd == "done":
         for u, h in committed().items():
             print(f"{u}\t{h}")
@@ -508,10 +533,10 @@ def main(argv: list[str]) -> int:
     if a.cmd == "expand":
         return cmd_expand(a.unit, a.plan.resolve())
     if a.cmd == "check":
-        return cmd_check(a.unit, a.stage, a.plan.resolve())[0]
+        return cmd_check(a.unit, a.stage, a.plan.resolve(), also=also)[0]
     if a.n is None or a.total is None:
         ap.error("commit needs --n and --total")
-    return cmd_commit(a.unit, a.n, a.total, a.summary, a.plan.resolve(), redo=a.redo)
+    return cmd_commit(a.unit, a.n, a.total, a.summary, a.plan.resolve(), redo=a.redo, also=also)
 
 
 if __name__ == "__main__":
