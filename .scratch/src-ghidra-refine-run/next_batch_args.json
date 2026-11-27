@@ -3,23 +3,18 @@
  "concurrency": 6,
  "only": [
   "rest_life_main",
-  "rest_ui_menu_menu",
-  "rest_ui_menu_menufld",
-  "rest_ui_menu_status"
+  "rest_ui_menu_promote",
+  "rest_util_misc"
  ],
  "carry": {
-  "rest_ui_menu_status": [
-   "（上一次執行，審核 3 輪沒過）3 輪審核都沒有通過；最後的意見：Problem location: 「## 套用」第 1 項插入 ui_menu.h 的程式碼區塊，`typedef struct { int32 ap; int32 dp; int32 hit; int32 evade; } equip_preview_stats;` 與它的五行 ASSERT 都沒有用 `#pragma pack(1)` 和 `#pragma pack()` 包起來。Why it fails: src_conventions.md 的「header 組織」要求定義 struct 的 header 自己用 `#pragma pack(1)`／`#pragma pack()` 包住 struct 定義。HEAD 的 src/include/*.h 中每個 typedef struct／union 都在 pack(1) 區段內，例如 anim.h 第 55～105 行。建置旗標是 -zp4（tools/fd2_build/build_fd2.py 第 76 行），所以這個 struct 會以 pack 4 被掃描。tools/ghidra_align/ghidra_align.py 第 1408～1409 行對 pack 不等於 1 的型別會拋出 LayoutError（\"layout outside #pragma pack(1) ... not computed\"），ghidra_apply.py 因此無法在 /fd2/ui_menu 建立 equip_preview_stats。「### 手動」那一項又假設這個型別已經存在，要把 0x2EFB7 第 3 個參數改成 `/fd2/ui_menu/equip_preview_stats *`，所以套用會卡住。四個欄位都是 int32，加上 pack(1) 不會改變版面，依據仍是 0x2F098、0x2F09A、0x2F0A1、0x2F0A8 的 +0x0、+0x4、+0x8、+0xC 寫入，大小 0x10。Suggested fix: 在插入段中 struct 前一行加 `#pragma pack(1)`，ASSERT_SIZE 之後加 `#pragma pack()`，寫法照 anim.h，並在「型別、長度、邊界與依據」的 equip_preview_stats 一條註明是 `#pragma pack(1)`。",
-   "（編排者定案）掃描碼沿用 rest_input_input（5a4690e9）在 src/include/input.h 定義的 `enum bios_scancode`（成員與值見該紀錄「## 交出的事項」第 1 則）；本單位只換自己候選中的字面值。",
-   "（編排者轉交）rest_battle_btl_ai（2b077c09）「## 交出的事項」：與 fd2_find_char_at_cursor_pos、fd2_find_char_by_id_or_template 回傳值 −1（找不到角色）的比較可沿用 battle.h 的 `CHAR_IDX_NONE`（`enum char_idx_sentinel`）；讀 asm 核對後處理。"
+  "rest_life_main": [
+   "（上一次執行，套用受阻）套用受阻：src/ 照清單改完後 gate 結果是 eqcheck PASS[RELOC]：11 個 COMDEF 全域換了位置，6 處取址都只是拿數值來當索引或做比較，oob_index_audit 也沒有發現越界。但 ghidra_apply 回傳 exit 2，原因是 Ghidra 裡 fd2_title_attract_and_main_menu（0x1F894）的回傳型別是 void，腳本不能把它改成 4 byte 的 enum title_menu_choice（problem [6]，來源 src/anim/aniend.c:52）。紀錄寫「兩個函式的回傳型別由 ghidra_apply 套用」，「### 手動」卻寫「無」，沒有列出要先手動把 0x1F894 的回傳改成 int 這一步，屬於紀錄的設計缺口，所以回報 blocked。Ghidra 試跑時已自動回滾，apply.py reset 的 exit 為 0，src/、tests/ 與 baseline 都已恢復成和 HEAD 一致。 編排者定案：紀錄本身要補，依 asm 確認 0x1F894 的回傳值（呼叫者如何使用 EAX）後，把「先以 MCP 把 fd2_title_attract_and_main_menu 的回傳型別改成 4 byte（例如 int）」列進「### 手動」，或在 src/ 的原型註明處改寫成 ghidra_apply 做得到的寫法；查 Ghidra 中被註明的每個函式回傳與參數的現況大小，凡是腳本不能改的都列進「### 手動」。"
   ]
  },
  "redo": {
-  "param_fd2_load_dat_resource": [
-   "（編排者定案）rest_anim_anispell（5361de95）「## 交出的事項」第 1 則：`fd2_play_spell_cast_sequence` 的三張區域表 `intro_sfx_bank`（0x525CC，10 項，0x2AA28-0x2AA38）、`enemy_team_sprite_id`（0x525C2，10 項，0x2AAC1、0x2AAD3-0x2AAE0）、`player_team_sprite_id`（0x525B9，9 項，0x2AACB、0x2AAD3-0x2AAE0）的值都是 FDOTHER.DAT 的資源編號（法術開場音效庫與依施法者陣營選的法術效果精靈表），`src/anim/anispell.c` 第 485-487 行以數字初值寫出；第 7 項 88 = 0x58 已是 `FDOTHER_EARTHQUAKE_SFX_BANK`。編排者定案不開新單位，由 `enum fdother_resource` 的擁有者（本單位）讀 asm 後把這些值加進 `enum fdother_resource`（成員名依法術，用已 commit 的 consts_spell_id 的 `enum spell_id` 對照每一項是哪個法術），改寫三張表的初值；這些值沒有逐筆歸類紀錄，只改 src/ 與 Ghidra 的 enum。改完以關卡確認 FD2.EXE 不變。"
-  ],
   "object2_000514ca": [
-   "（編排者轉交）rest_ui_menu_menucfg（d081a5ef）「## 交出的事項」第 3 則：`src/table/uitab.c` 的 `data_fd2_ui_game_options_menu_slots_template`（0x51EAF）的初值 `{ 0x12, 0x14, 0x16, 0x18 }` 與該單位在 ui_menu.h 新增的 `enum options_menu_sprite_group` 四個成員同值同義（0x172C4-0x17318 每一圈以這四個基底重算同一個陣列），改寫成成員名；資料 byte 不變。讀 asm 核對後處理，改完以關卡確認 FD2.EXE 不變。"
+   "（編排者轉交）rest_ui_menu_menucfg（d081a5ef）「## 交出的事項」第 3 則：`src/table/uitab.c` 的 `data_fd2_ui_game_options_menu_slots_template`（0x51EAF）的初值 `{ 0x12, 0x14, 0x16, 0x18 }` 與該單位在 ui_menu.h 新增的 `enum options_menu_sprite_group` 四個成員同值同義（0x172C4-0x17318 每一圈以這四個基底重算同一個陣列），改寫成成員名；資料 byte 不變。讀 asm 核對後處理，改完以關卡確認 FD2.EXE 不變。",
+   "（上一次執行，套用受阻）套用受阻：src/ 改寫（uitab.c 的四個初值改成 OPTIONS_SPRITE_GROUP_* 成員名）通過 apply.py gate，結果是 identical。但 ghidra_apply.py 以 exit 2 拒絕：「## 全域型別」表的第 145、146、149、150、151 行（0x51B19、0x51B91、0x51D01、0x51D71、0x51DE9 五張函式指標表）是腳本建不出來的函式指標型別，必須列在「### 手動」小節，紀錄卻寫「無」，所以 --hand-done 也過不了。目前 Ghidra 已經是 pointer[N] 型別，名稱也正確；紀錄要在「### 手動」補上這 5 項（例如寫明維持現有的 pointer[N] 型別與名稱）才能套用。src/ 已用 apply.py reset 恢復，exit 0，Ghidra 與 HEAD 一致。 編排者定案：「### 手動」照本紀錄 commit 時的寫法，把 0x51B19、0x51B91、0x51D01、0x51D71、0x51DE9 五張函式指標表列為手動項目（Ghidra 中已是 pointer[N] 型別與正確名稱，套用者以 MCP 核對即可），讓 `--hand-done` 的項目數涵蓋腳本做不到的這 5 項；src/ 的改寫（uitab.c 四個初值改成 OPTIONS_SPRITE_GROUP_* 成員名）不變。"
   ]
  }
 }

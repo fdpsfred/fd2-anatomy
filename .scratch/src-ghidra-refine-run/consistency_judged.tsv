@@ -50,3 +50,5 @@ value_names-2e00e43e7725	value_names	consistent	游標索引 3 的意義隨畫�
 value_names-0a27fde27910	value_names	consistent	同一個參數位置的精靈索引依精靈表而定：0x16A07 之後推的是 UI 精靈表 [0x53A81]（0x16A09），0x2DE89、0x30B1F 之後推的是選單畫面圖集 [0x54147]（0x2DE8B、0x30B21），兩張表不同
 value_names-f2196f5a0d15	value_names	consistent	0x2811E `ADD EAX,0x21` 把法術編號加上偏移量換成 FDOTHER.DAT 資源編號（0x28124 推 0x51A4D、0x28129 載入），是偏移量；0x285A1 `CMP [ESP+0x50],0x21` 才是比較法術編號是不是風妖精；意義不同
 name_values-7a1d143f8500	name_values	consistent	同第九批已裁決的群組：值 1 是有號除以 2 的移位量（0x2EB6A），新成員是 rest_ui_menu_shop 的商店道具格每列格數 2
+value_names-4842eeff045b	value_names	consistent	游標索引 3 的意義隨畫面而定（同第十批已裁決的群組）；新成員 0x1BB08 `CMP [0x53C57],0x3`／JG 是背包格按 →（0x1BB03 `CMP EAX,0x4D`）時「游標在第一欄」的 x <= 3，即每欄 4 格的 < 4，rest_ui_menu_status 保留字面 4
+value_names-56927c4beab3	value_names	consistent	0x17407 `CMP [0x53C57],0x4`／JGE 是 fd2_count_active_menu_items_until_zero 走完 4 個方向槽（MENU_SLOT_COUNT）；0x1BAD7（按 ← 時游標 >= 4，字面寫成 3 < x）、0x1BAF8 `SUB 4`、0x1BB34 `ADD 4` 是背包格每欄 4 格的版面幾何，rest_ui_menu_status 保留字面；意義不同
