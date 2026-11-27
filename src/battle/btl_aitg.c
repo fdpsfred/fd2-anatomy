@@ -432,8 +432,8 @@ int fd2_ai_walk_to_target_tile(uint32 target_x, uint32 target_y,
     src_y = (uint32)pChar[1];
     mvclass = (uint32)pChar[0x20];
     if (fd2_check_char_status_immunity(char_idx) != 0)
-        mvclass = 0x13;
-    if (pChar[8] == 0x1C) mvclass = 1;
+        mvclass = JOB_DRAGON_KNIGHT;
+    if (pChar[8] == 0x1C) mvclass = JOB_SWORDSMAN;
 
     pCostTbl = fd2_get_movement_cost_table_for_job(mvclass);
     pPathBuf = (uint32)malloc(0x20);
@@ -585,7 +585,7 @@ int fd2_compute_aoe_targets(uint32 center_x, uint32 center_y,
     count = 0;
 
     if ((int)spell_range < (int)RANGE_CODE_STRAIGHT_BASE) {
-        pCostTbl = fd2_get_movement_cost_table_for_job(0);
+        pCostTbl = fd2_get_movement_cost_table_for_job(JOB_DRAGON);
         fd2_init_movement_range_floodfill(
             (uint32)pCostTbl, center_x, center_y,
             spell_range, (uint32)data_fd2_battle_tile_map_ptr,
@@ -694,9 +694,9 @@ int fd2_ai_seek_optimal_position(uint32 char_idx, uint32 ctx)
     movement_class = (uint32)pChar[0x20];
 
     if (fd2_check_char_status_immunity(char_idx) != 0)
-        movement_class = 0x13;
+        movement_class = JOB_DRAGON_KNIGHT;
     if (pChar[8] == 0x1C)
-        movement_class = 1;
+        movement_class = JOB_SWORDSMAN;
 
     pMove_cost_table =
         fd2_get_movement_cost_table_for_job(movement_class);

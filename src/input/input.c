@@ -614,11 +614,11 @@ wait_input:
                           self_idx_in_mode6].job_id;
                 if (data_fd2_battle_runtime_char_array_ptr[
                         self_idx_in_mode6].form_id == CHAR_DAKSE) {
-                    job = 1;
+                    job = JOB_SWORDSMAN;
                 }
                 if (fd2_check_char_status_immunity(
                         self_idx_in_mode6) != 0) {
-                    job = 0x13;
+                    job = JOB_DRAGON_KNIGHT;
                 }
                 move_cost = fd2_get_movement_cost_table_for_job(
                                 (uint32)job);

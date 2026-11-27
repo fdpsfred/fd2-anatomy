@@ -142,9 +142,10 @@ uint8 *fd2_get_job_allowed_items_table_entry(int job_id)
  * fd2_get_movement_cost_table_for_job @ 0x4E555  (8 callers)
  *
  * Returns pointer to the 20-byte (0x14) per-tile-type movement cost row
- * for job_id (one cost byte per tile attribute class). job_id is normally a
- * job index 0..0x1C (JOB_COUNT jobs), but callers may substitute a movement-class
- * value: 0x13 (flying) or 0x10 (special unit). The returned pointer is then
+ * for job_id (one cost byte per tile attribute class). job_id is a job index
+ * 0..0x1C (JOB_COUNT jobs); callers that borrow another job's row still pass
+ * a job id (JOB_DRAGON_KNIGHT, JOB_GLADIATOR, JOB_SWORDSMAN or JOB_DRAGON).
+ * The returned pointer is then
  * handed to the flood-fill / pathfind routines as their cost-table argument.
  * Assembly: EAX = job_id * 0x14 + 0x61646
  * ---------------------------------------------------------------- */

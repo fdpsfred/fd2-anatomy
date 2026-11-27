@@ -258,7 +258,7 @@ void fd2_ai_score_offensive_spell(uint32 caster_idx,
     uint32 best_dmg;
 
     data_fd2_battle_ai_best_spell_score = 0;
-    pCostTbl = fd2_get_movement_cost_table_for_job(0);
+    pCostTbl = fd2_get_movement_cost_table_for_job(JOB_DRAGON);
     pCaster = (uint8 *)data_fd2_battle_runtime_char_array_ptr
             + caster_idx * RUNTIME_CHAR_SIZE;
     caster_x = (uint32)pCaster[0];
@@ -358,7 +358,7 @@ void fd2_ai_score_item_use(uint32 caster_idx, uint32 team)
     int score;
 
     data_fd2_battle_ai_best_item_score = 0;
-    fd2_get_movement_cost_table_for_job(0);
+    fd2_get_movement_cost_table_for_job(JOB_DRAGON);
 
     pCaster = (uint8 *)data_fd2_battle_runtime_char_array_ptr
             + caster_idx * RUNTIME_CHAR_SIZE;
@@ -507,7 +507,7 @@ int fd2_ai_score_physical_attack(uint32 caster_idx, uint32 ctx_flag)
     range_rem = (uint32)pCaster[0x3B];
 
     if (fd2_check_char_status_immunity(caster_idx) != 0) {
-        movement_class = 0x13;
+        movement_class = JOB_DRAGON_KNIGHT;
     } else {
         movement_class = (uint32)pCaster[0x20];
     }

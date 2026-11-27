@@ -361,10 +361,10 @@ int fd2_player_action_menu_loop(uint32 char_idx)
     range_remaining = pchar->move_range;
     movement_class = pchar->job_id;
     if (fd2_check_char_status_immunity(char_idx) != 0) {
-        movement_class = 0x13;
+        movement_class = JOB_DRAGON_KNIGHT;
     }
     else if (pchar->form_id == CHAR_DAKSE) {
-        movement_class = 0x10;
+        movement_class = JOB_GLADIATOR;
     }
     move_cost_table = fd2_get_movement_cost_table_for_job(movement_class);
     alloc_buf = malloc(range_remaining);
