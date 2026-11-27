@@ -68,6 +68,7 @@ enum fdother_resource {
     FDOTHER_ENDING_CREDITS_INTRO_IMAGE    = 0x3C, /* image shown before the credit roll */
     FDOTHER_SHOP_MENU_ATLAS_STATE_5       = 0x3F, /* fd2_run_chapter_intro_menu_main, intro-menu state 5 */
     FDOTHER_SPEED_MODE_HIT_SFX_BANK       = 0x40, /* data_fd2_audio_speed_mode_attack_sfx_bank_buf_ptr */
+    FDOTHER_ATTRACT_SCROLL_SEGMENTS       = 0x45, /* first of the ATTRACT_SCROLL_SEGMENT_COUNT images (0x45..0x49) stacked into the title attract scroll panel */
     FDOTHER_TITLE_SPLASH_IMAGE            = 0x4A, /* title splash image */
     FDOTHER_ATTRACT_CLOSING_IMAGE         = 0x4B, /* last image inserted into the title attract scroll */
     FDOTHER_TITLE_SPLASH_PALETTE          = 0x4C, /* palette of the title splash image */

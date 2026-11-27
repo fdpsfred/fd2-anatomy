@@ -77,7 +77,7 @@ int fd2_title_attract_and_main_menu(void)
 
     menu_options = 1;
     exit_flag = 0;
-    music_step = 0xC;
+    music_step = ATTRACT_FLASH_HOLD_ROWS + 1;   /* no flash in progress */
     music_idx = 0;
     active_idx_var = 0;
 
@@ -116,13 +116,13 @@ int fd2_title_attract_and_main_menu(void)
         (uint32)data_fd2_string_resource_filename_fdother_dat,
         (uint32)data_fd2_vga_palette_data_ptr, FDOTHER_ATTRACT_SCROLL_PALETTE);
     fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, VGA_DAC_LEVEL_COUNT);
-    panel_buf = (uint8 *)malloc(5 * 0x93 * SCREEN_PITCH);
-    memset(panel_buf, 0, 5 * 0x93 * SCREEN_PITCH);
-    for (iVar4 = 0; iVar4 < 5; iVar4++) {
+    panel_buf = (uint8 *)malloc(ATTRACT_SCROLL_SEGMENT_COUNT * ATTRACT_SCROLL_SEGMENT_ROWS * SCREEN_PITCH);
+    memset(panel_buf, 0, ATTRACT_SCROLL_SEGMENT_COUNT * ATTRACT_SCROLL_SEGMENT_ROWS * SCREEN_PITCH);
+    for (iVar4 = 0; iVar4 < (int)ATTRACT_SCROLL_SEGMENT_COUNT; iVar4++) {
         scroll_segment_buf = (uint8 *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat,
-            (uint32)scroll_segment_buf, iVar4 + 0x45);
-        fd2_rle_blit_sprite((uint32)scroll_segment_buf, 0, iVar4 * 0x93,
+            (uint32)scroll_segment_buf, iVar4 + FDOTHER_ATTRACT_SCROLL_SEGMENTS);
+        fd2_rle_blit_sprite((uint32)scroll_segment_buf, 0, iVar4 * ATTRACT_SCROLL_SEGMENT_ROWS,
                             (uint32)panel_buf, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
     }
     fd2_clear_keyboard_buffer();
@@ -132,11 +132,11 @@ int fd2_title_attract_and_main_menu(void)
     data_fd2_battle_runtime_char_array_ptr = (runtime_char *)malloc(2 * RUNTIME_CHAR_SIZE);
 
     /* Phase 5 -- scrolling-credit countdown */
-    for (iVar4 = 0x217; iVar4 >= 0; iVar4--) {
+    for (iVar4 = ATTRACT_SCROLL_START_ROW; iVar4 >= 0; iVar4--) {
         fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH,
                            (uint32)panel_buf + (uint32)(iVar4 * 0x140),
                            SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
-        if (iVar4 == 0x217) {
+        if (iVar4 == ATTRACT_SCROLL_START_ROW) {
             fd2_play_palette_fade_in();
         }
         row_offset = (uint32)(iVar4 * 0x140);
@@ -211,7 +211,7 @@ int fd2_title_attract_and_main_menu(void)
             fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, 0);
             music_idx = music_idx + 1;
         }
-        if (music_step == 0xB) {
+        if (music_step == ATTRACT_FLASH_HOLD_ROWS) {
             data_fd2_vga_palette_data_ptr = (vga_dac_color *)fd2_load_dat_resource(
                 (uint32)data_fd2_string_resource_filename_fdother_dat,
                 (uint32)data_fd2_vga_palette_data_ptr, FDOTHER_ATTRACT_SCROLL_PALETTE);
@@ -228,7 +228,7 @@ int fd2_title_attract_and_main_menu(void)
     }
 
     /* Phase 6 -- red-tint fade to black */
-    for (uVar5 = 0x28; uVar5 >= 0; uVar5--) {
+    for (uVar5 = PALETTE_BLEND_FULL; uVar5 >= 0; uVar5--) {
         fd2_interpolate_palette_range_toward_color(0, VGA_DAC_LAST_INDEX, (uint32)uVar5, 0x3F, 0, 0);
         fd2_delay_ms(8);
     }
@@ -249,7 +249,7 @@ int fd2_title_attract_and_main_menu(void)
     fd2_play_sfx_sample_from_bank((uint32)sfx_bank, 3, 1);
     fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, VGA_DAC_LEVEL_COUNT);
     fd2_blit_indexed_sprite_rle(SCREEN_BASE, SCREEN_PITCH, (uint32)ptr_00, 0);
-    for (uVar5 = 0; uVar5 < 0x29; uVar5++) {
+    for (uVar5 = 0; uVar5 < (int)PALETTE_BLEND_FULL + 1; uVar5++) {
         fd2_interpolate_palette_range_toward_color(0, VGA_DAC_LAST_INDEX, (uint32)uVar5, 0x38, 0x3C, 0x3F);
         fd2_delay_ms(8);
     }
@@ -267,7 +267,8 @@ int fd2_title_attract_and_main_menu(void)
         checksum = fd2_save_compute_checksum((uint32)save_buf, SAVE_FILE_SIZE);
         if (checksum == *(uint32 *)(save_buf + SAVE_FILE_CHECKSUM_OFFSET)) {
             menu_options = 2;
-            if (save_buf[0x30C5] != 0xFF) {
+            /* chapter byte of the field-menu state block; SAVE_SLOT_EMPTY when never written */
+            if (save_buf[0x30C5] != SAVE_SLOT_EMPTY) {
                 menu_options = 3;
             }
         }
@@ -466,7 +467,7 @@ void fd2_play_chapter_21_hidden_stage_unlock_cinematic(void)
  *   - fd2_play_final_chapter_30_ending()
  *   - BGM transition image (FDOTHER.DAT[0x3C]), credits BGM
  *   - 20-char credit roll: per duel, derive runtime_char[0]/[1] team+portrait
- *     from the top/bottom tables (team = 2 if id < 0x4C else 0) and the
+ *     from the top/bottom tables (TEAM_PLAYER if id < UNIT_ENEMY_ID_BASE, else TEAM_ENEMY) and the
  *     scripted-cinematic mode from the scripted table, run a scripted duel,
  *     then show the credit sprite frame and fade
  *   - final ending image (FDOTHER.DAT[0x3B])
@@ -538,7 +539,7 @@ void fd2_play_game_ending_cinematic(void)
     fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, VGA_DAC_COMPONENT_MAX);
     memmove((void *)SCREEN_BASE, vga_backup, SCREEN_SIZE);
     fd2_blit_indexed_sprite((uint32)sheet, 9, SCREEN_BASE, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-    for (v = 0x3F; (int)v >= 0; v--) {
+    for (v = VGA_DAC_COMPONENT_MAX; (int)v >= 0; v--) {
         fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, v);
         fd2_delay_ms(4);
     }
@@ -561,7 +562,7 @@ void fd2_play_game_ending_cinematic(void)
 
     /* 3x full palette fade + 200ms hold */
     for (i = 0; i < 3; i++) {
-        for (v = 0x3F; (int)v >= 0; v--) {
+        for (v = VGA_DAC_COMPONENT_MAX; (int)v >= 0; v--) {
             fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, v);
             fd2_delay_ms(4);
         }
@@ -590,7 +591,7 @@ void fd2_play_game_ending_cinematic(void)
 
     /* 0x28-iteration horizontal-scroll duel intro */
     for (i = 0; i < 0x28; i++) {
-        fd2_blit_rectangle((uint32)workspace + 0xA0, COMPOSITE_AREA_PITCH, (uint32)vga_backup,
+        fd2_blit_rectangle((uint32)workspace + PIXEL_ADDR(0, COMPOSITE_AREA_PITCH, SCREEN_WIDTH / 2, 0), COMPOSITE_AREA_PITCH, (uint32)vga_backup,
                            SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
         fd2_blit_indexed_sprite((uint32)sheet, i % 4 + 1,
                                 off_down + (int)workspace, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
@@ -603,7 +604,7 @@ void fd2_play_game_ending_cinematic(void)
             off_down = off_down - 2;
         }
         fd2_delay_ms(0x14);
-        fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)workspace + 0xA0,
+        fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)workspace + PIXEL_ADDR(0, COMPOSITE_AREA_PITCH, SCREEN_WIDTH / 2, 0),
                            COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
     }
 
@@ -665,17 +666,17 @@ void fd2_play_game_ending_cinematic(void)
 
     /* 20-char credit roll (good ending only reaches the post-final tail) */
     saved_palette_ptr = (uint32)data_fd2_vga_palette_data_ptr;
-    for (v = 0; (int)v < 0x14; v++) {
+    for (v = 0; (int)v < (int)sizeof(data_fd2_chapter_ending_credit_roll_top_portrait_id_table); v++) {
         data_fd2_vga_palette_data_ptr = (vga_dac_color *)saved_palette_ptr;
 
-        if (top_tbl[v] < 0x4C) {
+        if (top_tbl[v] < (int)UNIT_ENEMY_ID_BASE) {
             data_fd2_battle_runtime_char_array_ptr->team = TEAM_PLAYER;
         } else {
             data_fd2_battle_runtime_char_array_ptr->team = TEAM_ENEMY;
         }
         data_fd2_battle_runtime_char_array_ptr->form_id = top_tbl[v];
 
-        if (bottom_tbl[v] < 0x4C) {
+        if (bottom_tbl[v] < (int)UNIT_ENEMY_ID_BASE) {
             data_fd2_battle_runtime_char_array_ptr[1].team = TEAM_PLAYER;
         } else {
             data_fd2_battle_runtime_char_array_ptr[1].team = TEAM_ENEMY;
@@ -785,7 +786,7 @@ void fd2_play_final_chapter_30_ending(void)
     workspace = malloc(SCREEN_PITCH * 700);
     memset(workspace, 0, SCREEN_PITCH * 700);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, ENDING_TEXT_FAREWELL_NARRATION,
-                             (uint32)workspace + 0x12C30, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR,
+                             (uint32)workspace + PIXEL_ADDR(0, SCREEN_PITCH, 48, 240), SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR,
                              DIALOG_TEXT_BG_NONE, ENDING_SCROLL_LINE_HEIGHT, 0);
 
     /* 500-iter palette breathing: fade-down to 0 over frames 0..199,
@@ -908,18 +909,18 @@ void fd2_play_final_chapter_30_ending(void)
 
             /* 5-fragment dialog assembly */
             fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, ENDING_TEXT_NAME_LABEL,
-                                     (uint32)workspace + 0x16E9, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
+                                     (uint32)workspace + PIXEL_ADDR(0, SCREEN_PITCH, 105, 18), SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
                                      DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
             fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
                                      (uint32)(party[swap_idx].char_id + 1),
-                                     (uint32)workspace + 0x171B, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
+                                     (uint32)workspace + PIXEL_ADDR(0, SCREEN_PITCH, 155, 18), SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
                                      DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
             fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, ENDING_TEXT_JOB_LABEL,
-                                     (uint32)workspace + 0x2FE9, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
+                                     (uint32)workspace + PIXEL_ADDR(0, SCREEN_PITCH, 105, 38), SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
                                      DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
             fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
                                      (uint32)(party[swap_idx].job_id + GAME_TEXT_JOB_NAME_BASE),
-                                     (uint32)workspace + 0x301B, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
+                                     (uint32)workspace + PIXEL_ADDR(0, SCREEN_PITCH, 155, 38), SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
                                      DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
             if (t < 0xDC) {
                 i = (uint8)(party[swap_idx].char_id + ENDING_TEXT_CHAR_EPILOGUE_BASE);
@@ -927,7 +928,7 @@ void fd2_play_final_chapter_30_ending(void)
                 i = ENDING_TEXT_FINAL_CODA;
             }
             fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, i,
-                                     (uint32)workspace + 0x7D08, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
+                                     (uint32)workspace + PIXEL_ADDR(0, SCREEN_PITCH, 8, 100), SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
                                      DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, ENDING_EPILOGUE_LINE_HEIGHT, 0);
 
             fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)workspace,

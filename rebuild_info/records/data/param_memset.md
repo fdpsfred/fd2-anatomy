@@ -146,7 +146,7 @@ enum chapter_intro_wing_band {
 | param:memset#2 | 0x20 | 1 | - | 00020607-00020611 | → object2_00053a81：格事件旗標緩衝區的長度，該單位已認領為 TILE_EVENT_FLAGS_SIZE |
 | param:memset#2 | 0x68 | 1 | CHAPTER_INTRO_WING_BAND_WIDTH | 0002d6b0-0002d6ce, 0002d6d7 | 章節開場選單翅膀底下色帶的寬度 |
 | param:memset#2 | 0x36b00 | 1 | SCREEN_PITCH * 700 | 0002c449-0002c461, 0002c4a6, 0002c4c7 | 結局捲動文字工作區的大小，與同函式 malloc 同一塊 |
-| param:memset#2 | 0x396c0 | 1 | 5 * 0x93 * SCREEN_PITCH | 0001f9fc-0001fa12, 0001fa39, 0001fa3f, 0001fa52 | 標題捲動面板的大小，與同函式 malloc 同一塊 |
+| param:memset#2 | 0x396c0 | 1 | ATTRACT_SCROLL_SEGMENT_COUNT * ATTRACT_SCROLL_SEGMENT_ROWS * SCREEN_PITCH | 0001f9fc-0001fa12, 0001fa39, 0001fa3f, 0001fa52 | 標題捲動面板的大小，與同函式 malloc 同一塊 |
 
 ## 個別決定
 
@@ -164,8 +164,7 @@ enum chapter_intro_wing_band {
 | I:00016ea0:0 | DIALOG_TEXT_BG_COLOR | 肖像對話文字區露出的一列清成字形底色；0x2D6B2 另見個別決定 |
 | I:00016ef1:0 | PORTRAIT_DIALOG_TEXT_WIDTH | 肖像對話文字區的寬度（與同函式 memmove 同寬） |
 | I:00016ef6:0 | DIALOG_TEXT_BG_COLOR | 肖像對話文字區露出的一列清成字形底色；0x2D6B2 另見個別決定 |
-| I:0001fa0b:0 | 5 * 0x93 * SCREEN_PITCH | 標題捲動面板的大小，與同函式 malloc 同一塊 |
-| I:00020607:0 | - | → object2_00053a81：格事件旗標緩衝區的長度，該單位已認領為 TILE_EVENT_FLAGS_SIZE |
+| I:0001fa0b:0 | ATTRACT_SCROLL_SEGMENT_COUNT * ATTRACT_SCROLL_SEGMENT_ROWS * SCREEN_PITCH | 標題捲動面板的大小，與同函式 malloc 同一塊 |
 | I:000245e8:0 | CHAPTER_END_FLASH_COLOR | 第 22 章結尾把整個畫面填成的色盤索引，之後淡出色盤（0x245E3-0x245FA） |
 | I:00025308:0 | CHAPTER_END_FLASH_COLOR | 第 27 章結尾把整個畫面填成的色盤索引，之後淡出色盤（0x25303-0x2531A） |
 | I:00025ffe:0 | SAVE_SLOT_EMPTY | 沒有 FD2.SAV 時把存檔緩衝區填滿，使每個 slot 的章節 byte 都是空 slot 標記；0x245E8、0x25308 兩筆另見個別決定 |

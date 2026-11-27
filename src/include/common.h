@@ -290,7 +290,8 @@ enum char_id {
 /* Boundaries inside the char_id number space. */
 enum char_id_range {
     UNIT_ID_BASE  = 0x44,   /* first unit id; enemy_data index = id - UNIT_ID_BASE */
-    UNIT_ALLY_END = 0x4B    /* healing a target whose form_id is below this awards EXP */
+    UNIT_ALLY_END = 0x4B,   /* healing a target whose form_id is below this awards EXP */
+    UNIT_ENEMY_ID_BASE = 0x4C /* UNIT_SOLDIER, first enemy unit id: the ending credit roll puts a form_id below this on TEAM_PLAYER, from it on TEAM_ENEMY */
 };
 
 /* Job ids: the values of runtime_char.job_id and class_promotion_data_entry.job_id,

@@ -263,7 +263,7 @@ Ghidra 的 enum `ai_scan_buffer`（`/fd2/battle`）、`scaled_tile_table_layout`
 | param:malloc#0 | 0xea00 | 1 | BATTLE_VIEW_PITCH * BATTLE_VIEW_HEIGHT | 000107dd, 000107ea, 00024d48, 00024d67-00024d6e | 0x138 寬、0xC0 列的捲動背景緩衝區 |
 | param:malloc#0 | 0x2a300 | 1 | COMPOSITE_AREA_PITCH * 270 | 0002a95f, 0002a96c | 施法演出的合成工作區，列距 0x280、270 列 |
 | param:malloc#0 | 0x36b00 | 1 | SCREEN_PITCH * 700 | 0002c449, 0002c4a6, 0002c4c7-0002c4f1 | 結局捲動文字工作區，列距 0x140、700 列 |
-| param:malloc#0 | 0x396c0 | 1 | 5 * 0x93 * SCREEN_PITCH | 0001f9fc, 0001fa39, 0001fa3f, 0001fa52 | 標題捲動面板，5 段各 0x93 列、列距 0x140 |
+| param:malloc#0 | 0x396c0 | 1 | ATTRACT_SCROLL_SEGMENT_COUNT * ATTRACT_SCROLL_SEGMENT_ROWS * SCREEN_PITCH | 0001f9fc, 0001fa39, 0001fa3f, 0001fa52 | 標題捲動面板，5 段各 0x93 列、列距 0x140 |
 
 ## 個別決定
 
@@ -290,7 +290,7 @@ Ghidra 的 enum `ai_scan_buffer`（`/fd2/battle`）、`scaled_tile_table_layout`
 | I:000159d8:0 | AI_USE_RANGE_TILE_POS_BUFFER_SIZE | 使用範圍內的格座標緩衝區，交給 fd2_collect_unmarked_tile_positions，每項 2 byte |
 | I:000166cf:0 | DIALOG_FRAME_LAYER_SAVE_SIZE | 對話框圖層的畫面區塊備份：8 byte 檔頭 + WIDE_PANEL_WIDTH × DIALOG_BAND_HEIGHT（0x136 × 0x56） |
 | I:000175cc:0 | DIALOG_AREA_BACKUP_SIZE | 游標周圍 3 × 3 格的工作區像素備份：DIALOG_AREA_BACKUP_WIDTH × DIALOG_AREA_BACKUP_HEIGHT（0x48 × 0x48） |
-| I:0001f9fc:0 | 5 * 0x93 * SCREEN_PITCH | 標題捲動面板，5 段各 0x93 列、列距 0x140 |
+| I:0001f9fc:0 | ATTRACT_SCROLL_SEGMENT_COUNT * ATTRACT_SCROLL_SEGMENT_ROWS * SCREEN_PITCH | 標題捲動面板，5 段各 0x93 列、列距 0x140 |
 | I:000200df:0 | SCALED_TILE_TABLE_SIZE | fd2_blit_scaled_tile_map_view 的圖塊指標表，每列 0x40 項、每項 4 byte |
 | I:0002045b:0 | VGA_DAC_ENTRY_COUNT * sizeof(vga_dac_color) | ANI 解碼器的 256 色調色盤區 |
 | I:0002160b:0 | SCALED_TILE_TABLE_SIZE | fd2_blit_scaled_tile_map_view 的圖塊指標表，每列 0x40 項、每項 4 byte |

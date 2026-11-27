@@ -309,6 +309,21 @@ enum ani_stream_layout {
     ANI_FRAME_HEADER_SIZE  = 8
 };
 
+/* Title attract scroll panel of fd2_title_attract_and_main_menu: the
+ * ATTRACT_SCROLL_SEGMENT_COUNT FDOTHER.DAT images from
+ * FDOTHER_ATTRACT_SCROLL_SEGMENTS on are drawn ATTRACT_SCROLL_SEGMENT_ROWS
+ * rows apart into one SCREEN_PITCH-wide panel. The view starts at
+ * ATTRACT_SCROLL_START_ROW, the bottom screenful of the panel, and moves one
+ * row per frame up to row 0. After a row of
+ * data_fd2_animation_title_attract_flash_trigger_rows the flash palette stays
+ * until ATTRACT_FLASH_HOLD_ROWS rows have passed. */
+enum attract_scroll {
+    ATTRACT_SCROLL_SEGMENT_COUNT = 5,
+    ATTRACT_SCROLL_SEGMENT_ROWS  = 0x93, /* 147 rows from one image to the next */
+    ATTRACT_SCROLL_START_ROW     = ATTRACT_SCROLL_SEGMENT_COUNT * ATTRACT_SCROLL_SEGMENT_ROWS - SCREEN_HEIGHT, /* 0x217 */
+    ATTRACT_FLASH_HOLD_ROWS      = 0xB
+};
+
 /* ---- globals ---- */
 /* Default backdrop number of the combat cinematics of each chapter, indexed by
  * chapter_id; used for chars that ignore terrain, 0 = none (use the backdrop of

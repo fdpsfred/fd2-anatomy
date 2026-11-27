@@ -185,6 +185,11 @@ struct /fd2/anim/anim_sheet | size=0xc | align=0x1 | packing=disabled
     +0x004 | 0x1    | /uchar | sfx_bank_id
     +0x005 | 0x3    | /uchar[3] | reserved_05
     +0x008 | 0x4    | /int[1] | frame_offsets
+enum /fd2/anim/attract_scroll | size=0x2
+    ATTRACT_FLASH_HOLD_ROWS = 0xb
+    ATTRACT_SCROLL_SEGMENT_COUNT = 0x5
+    ATTRACT_SCROLL_SEGMENT_ROWS = 0x93
+    ATTRACT_SCROLL_START_ROW = 0x217
 enum /fd2/anim/chapter_intro_wing_band | size=0x1
     CHAPTER_INTRO_WING_BAND_COLOR = 0x4a
     CHAPTER_INTRO_WING_BAND_HEIGHT = 0x14
@@ -521,6 +526,7 @@ enum /fd2/common/char_id | size=0x1
     UNIT_WIND_FIEND = 0x7c
 enum /fd2/common/char_id_range | size=0x1
     UNIT_ALLY_END = 0x4b
+    UNIT_ENEMY_ID_BASE = 0x4c
     UNIT_ID_BASE = 0x44
 enum /fd2/common/drop_kind | size=0x1
     DROP_DIALOG = 0x3
@@ -1026,6 +1032,7 @@ enum /fd2/rsrc/fdother_resource | size=0x1
     FDOTHER_ATTRACT_FLASH_PALETTE = 0x66
     FDOTHER_ATTRACT_OPENING_IMAGE = 0x64
     FDOTHER_ATTRACT_SCROLL_PALETTE = 0x65
+    FDOTHER_ATTRACT_SCROLL_SEGMENTS = 0x45
     FDOTHER_BASE_PALETTE = 0x0
     FDOTHER_CAMP_MENU_ATLAS = 0xd
     FDOTHER_CH10_BG = 0xf
