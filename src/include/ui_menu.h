@@ -140,6 +140,16 @@ enum church_option {
     CHURCH_OPTION_PROMOTE = 3  /* fd2_run_class_promotion_menu_main */
 };
 
+/* Party size above which fd2_chapter_transition_with_intro sends the party
+ * through the recruitment screen (fd2_run_recruitment_or_branch_screen)
+ * before the battle; a party of at most this many skips it. The extra one
+ * over the pick count is roster entry 0, which is not on the grid and
+ * always stays in the party (fd2_reorder_party_by_selection). */
+enum recruit_party_threshold {
+    RECRUIT_PARTY_THRESHOLD      = RECRUIT_SELECT_COUNT + 1,      /* 16: up to CH27 */
+    RECRUIT_PARTY_THRESHOLD_CH28 = RECRUIT_SELECT_COUNT_CH28 + 1  /* 20: from CH28 on */
+};
+
 /* ---- globals ---- */
 extern uint32 data_fd2_battle_current_active_char_idx;                  /* 0x53AE9 */
 

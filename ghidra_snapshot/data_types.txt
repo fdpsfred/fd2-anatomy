@@ -1167,6 +1167,15 @@ struct /fd2/field/char_spawn_record | size=0x1a | align=0x1 | packing=disabled
     +0x015 | 0x1    | /uchar | spawn_group
     +0x016 | 0x3    | /fd2/common/drop_record | drop
     +0x019 | 0x1    | /uchar | reserved_19
+enum /fd2/field/cutscene_group_mode | size=0x1
+    CUTSCENE_GROUP_FRAMES_MASK = 0x7f
+    CUTSCENE_GROUP_NO_WALK = 0x80
+enum /fd2/field/cutscene_lift | size=0x1
+    CUTSCENE_LIFT_ROWS = 0xc
+enum /fd2/field/cutscene_script_layout | size=0x1
+    CUTSCENE_GROUP_HEADER_SIZE = 0x2
+    CUTSCENE_PAIR_SIZE = 0x2
+    CUTSCENE_SCRIPT_HEADER_SIZE = 0x1
 enum /fd2/field/intro_extra_char | size=0x1
     INTRO_NO_EXTRA_CHAR = 0x0
 enum /fd2/field/tile_event_flags_layout | size=0x1
@@ -1177,6 +1186,8 @@ enum /fd2/field/tile_event_trigger | size=0x1
 struct /fd2/field/tile_step_event | size=0x2 | align=0x1 | packing=disabled
     +0x000 | 0x1    | /uchar | handler_idx
     +0x001 | 0x1    | /fd2/field/tile_event_trigger | trigger
+enum /fd2/field/town_debug_bgm | size=0x1
+    TOWN_DEBUG_BGM_TRACK_COUNT = 0xa
 enum /fd2/gfx/battle_preview_layout | size=0x1
     BATTLE_PREVIEW_DIGIT_TILE_BASE = 0x40
     BATTLE_PREVIEW_PLAYER_TILE_COUNT = 0x6
@@ -1712,6 +1723,9 @@ enum /fd2/ui_menu/recruit_grid_geometry | size=0x1
     RECRUIT_GRID_COLUMNS = 0xa
     RECRUIT_GRID_COLUMN_WIDTH = 0x1c
     RECRUIT_GRID_ROW_HEIGHT = 0x1e
+enum /fd2/ui_menu/recruit_party_threshold | size=0x1
+    RECRUIT_PARTY_THRESHOLD = 0x10
+    RECRUIT_PARTY_THRESHOLD_CH28 = 0x14
 enum /fd2/ui_menu/recruit_select_count | size=0x1
     RECRUIT_SELECT_COUNT = 0xf
     RECRUIT_SELECT_COUNT_CH28 = 0x13

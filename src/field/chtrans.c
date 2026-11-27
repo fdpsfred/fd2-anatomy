@@ -47,23 +47,23 @@ void fd2_cutscene_event_trigger(uint32 event_id)
 
     script_ptr = fd2_get_cutscene_event_script((int)event_id);
     n_groups = script_ptr[0];
-    pPair = script_ptr + 1;
+    pPair = script_ptr + CUTSCENE_SCRIPT_HEADER_SIZE;
 
     for (group_iter = 0; group_iter < n_groups; group_iter++) {
         walk_count_or_flags = pPair[0];
         step_count = pPair[1];
-        pPair += 2;
+        pPair += CUTSCENE_GROUP_HEADER_SIZE;
 
         for (step_iter = 0; step_iter < step_count; step_iter++) {
             step_chars[step_iter] = pPair[0];
             step_dirs[step_iter] = pPair[1];
-            pPair += 2;
+            pPair += CUTSCENE_PAIR_SIZE;
         }
 
-        if ((walk_count_or_flags & 0x80) == 0) {
+        if ((walk_count_or_flags & CUTSCENE_GROUP_NO_WALK) == 0) {
             for (walk_repeat_iter = 0; walk_repeat_iter < walk_count_or_flags;
                  walk_repeat_iter++) {
-                for (frame_iter = 1; frame_iter < 7; frame_iter++) {
+                for (frame_iter = 1; frame_iter < (int)(WALK_STEP_FRAME_COUNT + 1); frame_iter++) {
                     fd2_tick_walk_step_footstep_sfx((uint32)step_chars[0]);
                     for (step_iter = 0; step_iter < step_count; step_iter++) {
                         pChar = data_fd2_battle_runtime_char_array_ptr +
@@ -87,11 +87,11 @@ void fd2_cutscene_event_trigger(uint32 event_id)
                     pChar = data_fd2_battle_runtime_char_array_ptr +
                             step_chars[step_iter];
                     dir = step_dirs[step_iter];
-                    if (dir == 0) {
+                    if (dir == FACING_DOWN) {
                         pChar->pos_y++;
-                    } else if (dir == 1) {
+                    } else if (dir == FACING_LEFT) {
                         pChar->pos_x--;
-                    } else if (dir == 3) {
+                    } else if (dir == FACING_RIGHT) {
                         pChar->pos_x++;
                     } else {
                         pChar->pos_y--;
@@ -99,7 +99,7 @@ void fd2_cutscene_event_trigger(uint32 event_id)
                     pChar->walk_phase = 0;
                 }
             }
-        } else if ((walk_count_or_flags & 0x7F) == 0) {
+        } else if ((walk_count_or_flags & CUTSCENE_GROUP_FRAMES_MASK) == 0) {
             fd2_wait_n_bios_ticks(1);
             fd2_composite_battle_tile_map(
                 (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
@@ -115,7 +115,7 @@ void fd2_cutscene_event_trigger(uint32 event_id)
                 for (step_iter = 0; step_iter < step_count; step_iter++) {
                     if ((uint32)member_iter == step_chars[step_iter]) {
                         data_fd2_graphics_work_area_ptr =
-                            (uint8 *)(saved_buf - 0x1560);
+                            (uint8 *)(saved_buf - CUTSCENE_LIFT_ROWS * WORK_AREA_PITCH);
                         pChar->facing = step_dirs[step_iter];
                     }
                 }
@@ -136,7 +136,7 @@ void fd2_cutscene_event_trigger(uint32 event_id)
                 data_fd2_battle_runtime_char_array_ptr[step_chars[step_iter]]
                     .facing = step_dirs[step_iter];
             }
-            for (step_iter = 0; step_iter < (walk_count_or_flags & 0x7F);
+            for (step_iter = 0; step_iter < (int)(walk_count_or_flags & CUTSCENE_GROUP_FRAMES_MASK);
                  step_iter++) {
                 fd2_composite_battle_frame(0);
                 fd2_wait_n_bios_ticks(1);
@@ -376,7 +376,7 @@ int fd2_chapter_transition_menu(void)
                 data_fd2_input_key_input_mode = SCANCODE_ENTER;
             } else if (data_fd2_input_key_input_mode == SCANCODE_G) {
                 debug_bgm_idx++;
-                if (debug_bgm_idx == 10) {
+                if (debug_bgm_idx == TOWN_DEBUG_BGM_TRACK_COUNT) {
                     debug_bgm_idx = 0;
                 }
                 fd2_set_bgm_track_with_fade((uint32)debug_bgm_idx, BGM_LOOP_FOREVER);
@@ -428,7 +428,7 @@ int fd2_chapter_transition_menu(void)
         data_fd2_battle_tile_map_ptr = 0;
         fd2_animate_dialog_page_advance_collapse();
         fd2_close_intro_dialog_with_slide_out();
-        if (dialog_result != -1 && data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_YES) {
+        if (dialog_result != DIALOG_PROMPT_CANCELLED && data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_YES) {
             data_fd2_ui_menu_screen_sprite_atlas_buf_ptr = (uint8 *)(fd2_load_dat_resource(
                 (uint32)data_fd2_string_resource_filename_fdother_dat, (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, FDOTHER_CAMP_MENU_ATLAS));
             fd2_save_current_state_to_slot(0);
@@ -509,14 +509,14 @@ int fd2_chapter_transition_with_intro(void)
         data_fd2_battle_tile_map_ptr = 0;
         fd2_close_intro_dialog_with_slide_out();
 
-        if (typewriter_result == -1 || data_fd2_ui_menu_cursor_idx != DIALOG_CHOICE_YES) {
+        if (typewriter_result == DIALOG_PROMPT_CANCELLED || data_fd2_ui_menu_cursor_idx != DIALOG_CHOICE_YES) {
             return 0;
         }
 
         if (((int)data_fd2_chapter_current_chapter_id < (int)CH28
-             && (int)data_fd2_shared_menu_party_member_count > 0x10)
+             && (int)data_fd2_shared_menu_party_member_count > (int)RECRUIT_PARTY_THRESHOLD)
             || ((int)data_fd2_chapter_current_chapter_id >= (int)CH28
-                && (int)data_fd2_shared_menu_party_member_count > 0x14)) {
+                && (int)data_fd2_shared_menu_party_member_count > (int)RECRUIT_PARTY_THRESHOLD_CH28)) {
             data_fd2_battle_runtime_char_array_ptr =
                 (runtime_char *)data_fd2_shared_menu_party_roster_buffer_ptr;
             recruit_result = fd2_run_recruitment_or_branch_screen();
@@ -538,13 +538,13 @@ int fd2_chapter_transition_with_intro(void)
                   + (uint32)chapter_meta_byte * 6;
         fd2_blit_scaled_chapter_pose(
             (uint32)(((int)(data_fd2_chapter_intro_portrait_pose_x_column_table[
-                                table_off] - 0x96) * iVar2 / 10) * 0x80
-                     + 0x5000),
+                                table_off] - 0x96) * iVar2 / 10) * SCALED_BLIT_FP_PIXEL
+                     + (SCREEN_WIDTH / 2) * SCALED_BLIT_FP_PIXEL),
             (uint32)(((int)(data_fd2_chapter_intro_portrait_pose_y_row_table[
-                                table_off] - 0x64) * iVar2 / 10) * 0x80
-                     + 0x3200),
+                                table_off] - SCREEN_HEIGHT / 2) * iVar2 / 10) * SCALED_BLIT_FP_PIXEL
+                     + (SCREEN_HEIGHT / 2) * SCALED_BLIT_FP_PIXEL),
             pose_bitmap,
-            (uint32)(0x80 - iVar2 * 9));
+            (uint32)(SCALED_BLIT_FP_PIXEL - iVar2 * 9));
         memmove((void *)SCREEN_BASE,
                 (void *)data_fd2_graphics_work_area_ptr, SCREEN_SIZE);
         fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, (uint32)(iVar2 * 4));

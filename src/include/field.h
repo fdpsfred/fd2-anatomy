@@ -140,6 +140,37 @@ enum intro_extra_char {
     INTRO_NO_EXTRA_CHAR = 0
 };
 
+/* Byte stream of a cutscene script (fd2_get_cutscene_event_script), read by
+ * fd2_cutscene_event_trigger: a group count byte, then per group a header of
+ * a mode byte (enum cutscene_group_mode) and a pair count byte, followed by
+ * that many pairs of a runtime_char index and a facing (enum facing). */
+enum cutscene_script_layout {
+    CUTSCENE_SCRIPT_HEADER_SIZE = 1,  /* group count byte */
+    CUTSCENE_GROUP_HEADER_SIZE  = 2,  /* mode byte, pair count byte */
+    CUTSCENE_PAIR_SIZE          = 2   /* runtime_char index byte, facing byte */
+};
+
+/* Mode byte of a cutscene script group. Bit 7 clear: the whole byte is the
+ * number of tiles the chars of the group walk. Bit 7 set: no walking; the
+ * low 7 bits are 0 for one redraw with the chars lifted and turned, or else
+ * the number of frames to hold after turning them. */
+enum cutscene_group_mode {
+    CUTSCENE_GROUP_NO_WALK     = 0x80,  /* bit 7 set: no walking; the low bits pick lift (0) or face and hold */
+    CUTSCENE_GROUP_FRAMES_MASK = 0x7F   /* low 7 bits: frames to hold after turning (0 = lifted redraw) */
+};
+
+/* Lifted redraw of fd2_cutscene_event_trigger: the chars of the group are
+ * painted this many rows higher in the work area. */
+enum cutscene_lift {
+    CUTSCENE_LIFT_ROWS = 12  /* rows the named chars are painted higher in the lifted redraw */
+};
+
+/* Debug key G of the town menu (fd2_chapter_transition_menu) plays the next
+ * FDMUS.DAT track, wrapping after this many. */
+enum town_debug_bgm {
+    TOWN_DEBUG_BGM_TRACK_COUNT = 10  /* the town menu debug key G cycles FDMUS.DAT tracks 0..9 */
+};
+
 /* ---- globals ---- */
 extern int32 data_fd2_chapter_current_chapter_id;                       /* enum chapter_id */ /* 0x53C03 */
 extern uint32 data_fd2_chapter_cutscene_event_state;                    /* 0x53AFB */
