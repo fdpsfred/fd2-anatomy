@@ -113,6 +113,31 @@ ASSERT_SIZE(battle_tile_map, 8);    /* header plus one tile */
 
 #pragma pack()
 
+/* Masks of the battle_tile fields that fd2_read_tile_attribute_at_pos
+ * extracts. */
+enum battle_tile_mask {
+    BATTLE_TILE_ID_MASK    = 0x3FF, /* battle_tile.tile_word: tile id */
+    BATTLE_TILE_EVENT_MASK = 0x1F   /* battle_tile.flags: tile event number (0 = none) */
+};
+
+/* tile_info -- what fd2_read_tile_attribute_at_pos stores for one map
+ * position: the tile id and the tile event number of the battle_tile, then a
+ * copy of the tile_attribute record of that tile id. */
+#pragma pack(1)
+
+typedef struct {
+    uint16         tile_id;     /* +0  battle_tile.tile_word & BATTLE_TILE_ID_MASK */
+    uint16         tile_event;  /* +2  battle_tile.flags & BATTLE_TILE_EVENT_MASK */
+    tile_attribute attr;        /* +4  copy of data_fd2_tile_attribute_flags_buffer_ptr[tile_id] */
+} tile_info;
+
+ASSERT_OFFSET(tile_info, tile_id,    0);
+ASSERT_OFFSET(tile_info, tile_event, 2);
+ASSERT_OFFSET(tile_info, attr,       4);
+ASSERT_SIZE(tile_info, 8);
+
+#pragma pack()
+
 /* Values of data_fd2_battle_tile_map_ptr that are not a tile map. */
 enum battle_tile_map_ptr_mark {
     BATTLE_TILE_MAP_DIALOG_ONLY = 1 /* no tile map loaded; set around a dialog shown outside a battle so it takes the in-battle layout without a battle scene to redraw behind it */
@@ -165,6 +190,52 @@ enum ai_pathfind_budget {
 enum char_idx_sentinel {
     CHAR_IDX_NONE = -1
 };
+
+/* Value fd2_find_equipped_item_by_kind returns when no equipped item of the
+ * requested class is found. */
+enum equipped_slot_result {
+    EQUIPPED_SLOT_NONE = -1
+};
+
+/* Melee rule of fd2_check_can_counter_attack and
+ * fd2_check_can_default_attack_target: the two units are orthogonally
+ * adjacent (Manhattan distance MELEE_DISTANCE), and the weapon's range_min
+ * must equal it (counter-attack) or not exceed it (default attack). */
+enum melee_rule {
+    MELEE_DISTANCE = 1
+};
+
+/* Poison of a weapon with special_type ITEM_SPECIAL_POISON: the defender's
+ * status_turns[STATUS_POISON] is set to WEAPON_POISON_TURNS_MIN +
+ * rng % WEAPON_POISON_TURNS_SPREAD, i.e. 2 to 5 turns. */
+enum weapon_poison_rule {
+    WEAPON_POISON_TURNS_MIN    = 2,
+    WEAPON_POISON_TURNS_SPREAD = 4
+};
+
+/* combat_hit_outcome -- one physical strike, pre-computed by
+ * fd2_calculate_combat_hit_outcome and played out frame by frame by
+ * fd2_execute_combat_hit_cinematic. */
+#pragma pack(1)
+
+typedef struct {
+    uint32 miss_flag;        /* +0x00  1 until the hit roll succeeds */
+    uint32 crit_flag;        /* +0x04  1 = critical hit (white DAC flash) */
+    uint32 poison_applied;   /* +0x08  1 = the weapon poisoned the defender, rolled before the hit roll (magenta DAC flash) */
+    uint32 reserved_0c;      /* +0x0C  always written 0 */
+    uint32 double_hit_flag;  /* +0x10  1 = the weapon strikes twice */
+    uint32 damage_value;     /* +0x14  HP damage, 0 on a miss; drained across the hit frames */
+} combat_hit_outcome;
+
+ASSERT_OFFSET(combat_hit_outcome, miss_flag,       0x00);
+ASSERT_OFFSET(combat_hit_outcome, crit_flag,       0x04);
+ASSERT_OFFSET(combat_hit_outcome, poison_applied,  0x08);
+ASSERT_OFFSET(combat_hit_outcome, reserved_0c,     0x0C);
+ASSERT_OFFSET(combat_hit_outcome, double_hit_flag, 0x10);
+ASSERT_OFFSET(combat_hit_outcome, damage_value,    0x14);
+ASSERT_SIZE(combat_hit_outcome, 0x18);
+
+#pragma pack()
 
 /* ---- globals ---- */
 extern uint8  data_fd2_chapter_init_done_flag;                  /* 0x53A44 */
@@ -219,7 +290,7 @@ int fd2_apply_heal_spell_to_target(uint32 target_idx, uint32 spell_id);
 int fd2_apply_damage_and_award_xp(uint32 target_idx, uint32 base_damage);
 int fd2_apply_mp_heal_and_award_xp(uint32 target_idx, uint32 base_heal);
 void fd2_compute_combat_bubble_screen_pos(uint32 out_xy_ptr, uint32 char_idx);
-void fd2_calculate_combat_hit_outcome(uint32 attacker_idx, uint32 defender_idx, uint32 *outcome_out_ptr);
+void fd2_calculate_combat_hit_outcome(uint32 attacker_idx, uint32 defender_idx, combat_hit_outcome *outcome);
 void fd2_flash_char_hit_sprite(uint32 workspace_buf, uint32 char_unit_id);
 int fd2_calc_magic_damage(uint32 target_idx, uint32 spell_id);
 void fd2_recompute_runtime_char_total_stats(uint32 slot_idx);

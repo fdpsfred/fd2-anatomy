@@ -745,17 +745,7 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
     int32  i;
     int32  shake_x_table[6];
     int32  shake_y_table[6];
-    /* fd2_calculate_combat_hit_outcome writes 6 consecutive dwords through the
-     * passed pointer (one contiguous stack block in the binary). Kept as a
-     * struct so the [0..5] layout the callee fills stays contiguous. */
-    struct {
-        uint32 miss_flag;       /* +0  1 = miss (whiff only) */
-        uint32 crit_flag;       /* +1  1 = critical (white DAC flash) */
-        uint32 poison_applied;  /* +2  1 = poison (magenta DAC flash) */
-        uint32 unused;          /* +3  reserved */
-        uint32 double_hit_flag; /* +4  1 = play two strikes back-to-back */
-        uint32 damage_value;    /* +5  HP to drain across the hit frames */
-    } oc;
+    combat_hit_outcome oc;
     uint32 hit_count;
     uint32 hits_consumed;
     uint32 defender_HP_initial;
@@ -823,7 +813,7 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
         if (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx == 0) {
             defender_HP_initial = (uint32)rt_chars[defender_idx].hp_current;
             fd2_calculate_combat_hit_outcome(attacker_idx, defender_idx,
-                                             (uint32 *)&oc);
+                                             &oc);
             if ((!double_hit_consumed) && (oc.double_hit_flag != 0)) {
                 double_hit_consumed = 1;
                 hits_consumed = hit_count;
@@ -835,7 +825,7 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
             oc.miss_flag = 0;
             oc.crit_flag = 0;
             oc.poison_applied = 0;
-            oc.unused = 0;
+            oc.reserved_0c = 0;
             oc.double_hit_flag = 0;
             oc.damage_value = 0;
         }

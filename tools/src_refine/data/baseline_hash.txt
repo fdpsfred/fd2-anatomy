@@ -1,5 +1,20 @@
-796a6dc11779fceb005c5598c313d923d9d9c0589b885de148b42ba455a30a5e
+c3656d7b992bbd37cd0caf66a26e64352c281e8ade389c3f45c79db9481b11c0
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
+# ADVANCED 2026-11-27: data unit rest_battle_battle. New enums battle_tile_mask,
+#   equipped_slot_result, melee_rule and weapon_poison_rule and structs tile_info and
+#   combat_hit_outcome (battle.h); fd2_calculate_combat_hit_outcome takes combat_hit_outcome *
+#   and fd2_execute_combat_hit_cinematic declares its outcome block as that struct (same 0x18
+#   layout); fd2_read_tile_attribute_at_pos writes through tile_info fields; the literals 0x3FF,
+#   0x1F, -1, 1, 2, 4, 8, 0x13F, 0xC7 and 0x1C are written as these constants or as
+#   INVENTORY_SLOT_COUNT, FACING_UP, SCREEN_WIDTH - 1, SCREEN_HEIGHT - 1, JOB_BASIC_LAST,
+#   JOB_ADVANCED_END and CHAR_DAKSE. Every constant folds to the same immediate. The new header
+#   identifiers moved 31 COMDEF/BSS globals within battle/btl_aisc.c, dialog/dialog.c,
+#   rsrc/rsrc.c and util/pathfnd.c. All 25 address uses free/fwrite/fread or pass the pointer
+#   value a global holds, index a table by a scalar's value, compare a scalar's value, or return
+#   the base of data_fd2_dialog_frame_layer_save_buffer_ptrs, so every access stays within each
+#   global's own extent; tools/oob_index_audit finds no out-of-bounds subscript. eqcheck
+#   PASS[RELOC]; FD2.EXE stays 336669 bytes.
+# Prior baseline: 796a6dc11779fceb005c5598c313d923d9d9c0589b885de148b42ba455a30a5e
 # ADVANCED 2026-11-27: data unit rest_anim_anispell. New struct ani_stream_header and enums
 #   spell_hit_tint_ramp, spell_cast_figani_slots and spell_cast_view (anim.h);
 #   src/anim/anispell.c reads the ANI.DAT stream frame count through

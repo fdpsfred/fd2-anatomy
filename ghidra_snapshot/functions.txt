@@ -1956,7 +1956,7 @@
     var EAX:4 | /uint | bg_variant_idx
     var ESI:4 | /uint | frame_iter
 00029ded | 0x185 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_bg_zoom_transition_out(uint char_unit_id, uint char_figani, uint name_banner_sprite, int clear_buf, int workspace, ushort * terrain_bg)
-00029f72 | 0x317 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_calculate_combat_hit_outcome(uint attacker_idx, uint defender_idx, uint * outcome_out_ptr)
+00029f72 | 0x317 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_calculate_combat_hit_outcome(uint attacker_idx, uint defender_idx, combat_hit_outcome * outcome)
     var AL:1 | /byte | wpn_item_id
     var EAX:4 | /uint | tmp_or_eq_slot
     var EAX:4 | /uint | item_or_enemy_entry

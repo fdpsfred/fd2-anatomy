@@ -343,8 +343,18 @@ struct /fd2/battle/battle_tile_map | size=0x8 | align=0x1 | packing=disabled
     +0x004 | 0x4    | /fd2/battle/battle_tile[1] | tiles
 enum /fd2/battle/battle_tile_map_ptr_mark | size=0x1
     BATTLE_TILE_MAP_DIALOG_ONLY = 0x1
+enum /fd2/battle/battle_tile_mask | size=0x2
+    BATTLE_TILE_EVENT_MASK = 0x1f
+    BATTLE_TILE_ID_MASK = 0x3ff
 enum /fd2/battle/char_idx_sentinel | size=0x1
     CHAR_IDX_NONE = 0xffffffffffffffff
+struct /fd2/battle/combat_hit_outcome | size=0x18 | align=0x1 | packing=disabled
+    +0x000 | 0x4    | /uint | miss_flag
+    +0x004 | 0x4    | /uint | crit_flag
+    +0x008 | 0x4    | /uint | poison_applied
+    +0x00c | 0x4    | /uint | reserved_0c
+    +0x010 | 0x4    | /uint | double_hit_flag
+    +0x014 | 0x4    | /uint | damage_value
 enum /fd2/battle/cursor_overlay_mode | size=0x4
     CURSOR_OVERLAY_AREA_0 = 0x2
     CURSOR_OVERLAY_AREA_1 = 0x3
@@ -353,6 +363,10 @@ enum /fd2/battle/cursor_overlay_mode | size=0x4
     CURSOR_OVERLAY_CLEAR_MARK = 0x6
     CURSOR_OVERLAY_CURSOR_ONLY = 0x1
     CURSOR_OVERLAY_NONE = 0x0
+enum /fd2/battle/equipped_slot_result | size=0x1
+    EQUIPPED_SLOT_NONE = 0xffffffffffffffff
+enum /fd2/battle/melee_rule | size=0x1
+    MELEE_DISTANCE = 0x1
 enum /fd2/battle/target_candidate_buffer | size=0x1
     TARGET_CANDIDATE_BUFFER_SIZE = 0x64
 struct /fd2/battle/tile_attribute | size=0x4 | align=0x1 | packing=disabled
@@ -367,9 +381,16 @@ enum /fd2/battle/tile_attribute_pickup | size=0x1
     TILE_ATTR_PICKUP_BURIED = 0x40
     TILE_ATTR_PICKUP_CHEST = 0x20
     TILE_ATTR_PICKUP_MASK = 0x60
+struct /fd2/battle/tile_info | size=0x8 | align=0x1 | packing=disabled
+    +0x000 | 0x2    | /ushort | tile_id
+    +0x002 | 0x2    | /ushort | tile_event
+    +0x004 | 0x4    | /fd2/battle/tile_attribute | attr
 struct /fd2/battle/tile_pos | size=0x2 | align=0x1 | packing=disabled
     +0x000 | 0x1    | /uchar | x
     +0x001 | 0x1    | /uchar | y
+enum /fd2/battle/weapon_poison_rule | size=0x1
+    WEAPON_POISON_TURNS_MIN = 0x2
+    WEAPON_POISON_TURNS_SPREAD = 0x4
 enum /fd2/common/ai_class | size=0x1
     AI_CLASS_ATTACK_CHASE_CHAR = 0x3
     AI_CLASS_ATTACK_LOOT_TILE = 0x5

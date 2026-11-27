@@ -274,7 +274,7 @@ int fd2_check_char_status_immunity(uint32 char_idx)
  * ---------------------------------------------------------------- */
 void fd2_calculate_combat_hit_outcome(uint32 attacker_idx,
                                        uint32 defender_idx,
-                                       uint32 *outcome_out_ptr)
+                                       combat_hit_outcome *outcome)
 {
     uint8 *pAttacker;
     uint8 *pDefender;
@@ -301,12 +301,12 @@ void fd2_calculate_combat_hit_outcome(uint32 attacker_idx,
     const enemy_data *enemy_entry;
 
     damage = 0;
-    outcome_out_ptr[0] = 1;
-    outcome_out_ptr[1] = 0;
-    outcome_out_ptr[2] = 0;
-    outcome_out_ptr[3] = 0;
-    outcome_out_ptr[4] = 0;
-    outcome_out_ptr[5] = 0;
+    outcome->miss_flag = 1;
+    outcome->crit_flag = 0;
+    outcome->poison_applied = 0;
+    outcome->reserved_0c = 0;
+    outcome->double_hit_flag = 0;
+    outcome->damage_value = 0;
 
     pAttacker = (uint8 *)&data_fd2_battle_runtime_char_array_ptr[
                               attacker_idx];
@@ -358,22 +358,22 @@ void fd2_calculate_combat_hit_outcome(uint32 attacker_idx,
         if ((int)(rng_val % 100) < (int)wpn_special_chance) {
             rng_val = fd2_advance_rng_state();
             *(uint8 *)(pDefender + 0x25) =
-                (uint8)((int)rng_val % 4) + 2;
-            outcome_out_ptr[2] = 1;
+                (uint8)((int)rng_val % (int)WEAPON_POISON_TURNS_SPREAD) + WEAPON_POISON_TURNS_MIN;
+            outcome->poison_applied = 1;
         }
     } else if (weapon_class == ITEM_SPECIAL_DOUBLE_ATTACK) {
-        outcome_out_ptr[4] = 1;
+        outcome->double_hit_flag = 1;
     }
 
     rng_val = fd2_advance_rng_state();
     if ((int)(rng_val % 100)
         < (int)atk_hit - (int)def_evade) {
-        outcome_out_ptr[0] = 0;
+        outcome->miss_flag = 0;
 
         rng_val = fd2_advance_rng_state();
         if ((int)(rng_val % 100) < (int)crit_total) {
             def_dp = (int)def_dp / 2;
-            outcome_out_ptr[1] = 1;
+            outcome->crit_flag = 1;
         }
 
         damage = (int)((int)(atk_ap - def_dp) * 9) / 10;
@@ -393,7 +393,7 @@ void fd2_calculate_combat_hit_outcome(uint32 attacker_idx,
 
     if (pAttacker[6] == TEAM_PLAYER && pDefender[7] > (int)UNIT_ID_BASE - 1) {
         enemy_entry = fd2_get_enemy_data_entry(pDefender[7] - (int)UNIT_ID_BASE);
-        if ((pAttacker[0x20] > 8 && pAttacker[0x20] < 0x19)
+        if ((pAttacker[0x20] > (int)JOB_BASIC_LAST && pAttacker[0x20] < (int)JOB_ADVANCED_END)
             || pAttacker[8] == CHAR_DAKSE) {
             atk_level = atk_level + ADVANCED_JOB_LEVEL_BONUS;
         }
@@ -407,7 +407,7 @@ void fd2_calculate_combat_hit_outcome(uint32 attacker_idx,
         }
     }
 
-    outcome_out_ptr[5] = damage;
+    outcome->damage_value = damage;
 }
 
 /* ----------------------------------------------------------------
@@ -473,19 +473,19 @@ void fd2_compute_combat_bubble_screen_pos(uint32 out_xy_ptr,
         ((int)(uint32)rc->pos_y
          - (int)data_fd2_battle_view_window_origin_y) * TILE_SIZE;
 
-    if (rc->facing < 2) {
+    if (rc->facing < (int)FACING_UP) {
         new_y = *(int32 *)(out_xy_ptr + 4) - 0x12;
         if (new_y < 0) {
             *(int32 *)(out_xy_ptr + 4) += 5;
         } else {
             *(int32 *)(out_xy_ptr + 4) = new_y;
         }
-        if (*(int32 *)out_xy_ptr + 0x6C > 0x13F) {
+        if (*(int32 *)out_xy_ptr + 0x6C > (int)SCREEN_WIDTH - 1) {
             *(int32 *)out_xy_ptr -= 0x56;
             return;
         }
     } else {
-        if (*(int32 *)(out_xy_ptr + 4) + 0x25 <= 0xC7) {
+        if (*(int32 *)(out_xy_ptr + 4) + 0x25 <= (int)SCREEN_HEIGHT - 1) {
             *(int32 *)(out_xy_ptr + 4) += 0x16;
         } else {
             *(int32 *)(out_xy_ptr + 4) += 5;
@@ -583,16 +583,16 @@ void fd2_read_tile_attribute_at_pos(uint32 world_x, uint32 world_y,
     tile_meta_addr = (uint32)data_fd2_battle_tile_map_ptr
                    + (world_y * data_fd2_battle_map_width_tiles
                       + world_x) * 4;
-    sprite_idx = *(uint16 *)(tile_meta_addr + 4) & 0x3FF;
+    sprite_idx = *(uint16 *)(tile_meta_addr + 4) & BATTLE_TILE_ID_MASK;
     terrain_byte = *(uint8 *)(tile_meta_addr + 6);
-    *(uint16 *)out_buf = sprite_idx;
-    *(uint16 *)(out_buf + 2) = (uint16)(terrain_byte & 0x1F);
+    ((tile_info *)out_buf)->tile_id = sprite_idx;
+    ((tile_info *)out_buf)->tile_event = (uint16)(terrain_byte & BATTLE_TILE_EVENT_MASK);
     attr_ptr = (uint32)data_fd2_tile_attribute_flags_buffer_ptr
              + (int16)sprite_idx * 4;
-    *(uint8 *)(out_buf + 4) = *(uint8 *)attr_ptr;
-    *(uint8 *)(out_buf + 5) = *(uint8 *)(attr_ptr + 1);
-    *(uint8 *)(out_buf + 6) = *(uint8 *)(attr_ptr + 2);
-    *(uint8 *)(out_buf + 7) = *(uint8 *)(attr_ptr + 3);
+    ((tile_info *)out_buf)->attr.flags = *(uint8 *)attr_ptr;
+    ((tile_info *)out_buf)->attr.terrain_class = *(uint8 *)(attr_ptr + 1);
+    ((tile_info *)out_buf)->attr.cinematic_terrain = *(uint8 *)(attr_ptr + 2);
+    ((tile_info *)out_buf)->attr.reserved_03 = *(uint8 *)(attr_ptr + 3);
 }
 
 /* ----------------------------------------------------------------
@@ -630,7 +630,7 @@ void fd2_recompute_runtime_char_total_stats(uint32 slot_idx)
     dp_total = (int)*(int16 *)(slot_addr + 0x39);
     dx_total = (int)*(int16 *)(slot_addr + 0x3e);
     stat4_total = dx_total;
-    for (slot_iter = 0; (int)slot_iter < 8; slot_iter = slot_iter + 1) {
+    for (slot_iter = 0; (int)slot_iter < (int)INVENTORY_SLOT_COUNT; slot_iter = slot_iter + 1) {
         inv_slot_addr = slot_iter * 2 + slot_addr;
         if ((*(uint8 *)(inv_slot_addr + offsetof(runtime_char, inventory)) & SLOT_EQUIPPED) != 0) {
             item_entry = fd2_get_item_effect_entry(
@@ -672,7 +672,7 @@ void fd2_recalculate_combat_stats(uint32 char_idx)
         dx_total = dx_total + STATUS_DX_UP_BONUS;
     }
     stat4_total = dx_total;
-    for (slot_iter = 0; (int)slot_iter < 8; slot_iter = slot_iter + 1) {
+    for (slot_iter = 0; (int)slot_iter < (int)INVENTORY_SLOT_COUNT; slot_iter = slot_iter + 1) {
         if ((rc[char_idx].inventory[slot_iter].flags & SLOT_EQUIPPED) != 0) {
             item_entry = fd2_get_item_effect_entry(
                 (uint32)rc[char_idx].inventory[slot_iter].item_id);
@@ -730,16 +730,16 @@ int fd2_check_can_counter_attack(uint32 attacker_idx, uint32 defender_idx)
                 - (int)(uint32)defender->pos_x);
     dy_dist = abs((int)(uint32)attacker->pos_y
                 - (int)(uint32)defender->pos_y);
-    if (dx_dist + dy_dist != 1) {
+    if (dx_dist + dy_dist != MELEE_DISTANCE) {
         return -1;
     }
     weapon_slot = fd2_find_equipped_item_by_kind(defender_idx, EQUIP_CLASS_WEAPON);
-    if (weapon_slot == 0xffffffff) {
+    if (weapon_slot == EQUIPPED_SLOT_NONE) {
         return -1;
     }
     weapon_id = fd2_get_inventory_slot_item_id(defender_idx, weapon_slot);
     weapon_entry = fd2_get_item_effect_entry((uint32)weapon_id);
-    if (weapon_entry[0xb] != 1) {
+    if (weapon_entry[0xb] != (int)MELEE_DISTANCE) {
         return -1;
     }
     return 1;
@@ -776,16 +776,16 @@ int fd2_check_can_default_attack_target(uint32 char_idx,
     }
     dx_dist = abs((int)tile_x - (int)(uint32)rc->pos_x);
     dy_dist = abs((int)tile_y - (int)(uint32)rc->pos_y);
-    if (dx_dist + dy_dist != 1) {
+    if (dx_dist + dy_dist != MELEE_DISTANCE) {
         return -1;
     }
     weapon_slot = fd2_find_equipped_item_by_kind(char_idx, EQUIP_CLASS_WEAPON);
-    if (weapon_slot == 0xffffffff) {
+    if (weapon_slot == EQUIPPED_SLOT_NONE) {
         return -1;
     }
     weapon_id = fd2_get_inventory_slot_item_id(char_idx, weapon_slot);
     weapon_entry = fd2_get_item_effect_entry((uint32)weapon_id);
-    if (weapon_entry[0xb] > 1) {
+    if (weapon_entry[0xb] > (int)MELEE_DISTANCE) {
         return -1;
     }
     return 1;
@@ -917,7 +917,7 @@ int fd2_execute_attack_damage_calculation(int attacker_idx, int defender_idx)
         if ((int)(rng_val % 100) < (int)weapon_elem) {
             rng_val = fd2_advance_rng_state();
             *(uint8 *)(pDefender + 0x25) =
-                (uint8)((int)rng_val % 4) + 2;
+                (uint8)((int)rng_val % (int)WEAPON_POISON_TURNS_SPREAD) + WEAPON_POISON_TURNS_MIN;
             fd2_set_full_vga_palette_to_color(1, 0x20, 0);
             fd2_delay_ms(0x14);
             fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, 0);
@@ -965,8 +965,8 @@ int fd2_execute_attack_damage_calculation(int attacker_idx, int defender_idx)
 
     if (pAttacker[6] == TEAM_PLAYER && pDefender[7] > (int)UNIT_ID_BASE - 1) {
         enemy_entry = fd2_get_enemy_data_entry(pDefender[7] - (int)UNIT_ID_BASE);
-        if ((pAttacker[0x20] > 8 && pAttacker[0x20] < 0x19)
-            || pAttacker[8] == 0x1c) {
+        if ((pAttacker[0x20] > (int)JOB_BASIC_LAST && pAttacker[0x20] < (int)JOB_ADVANCED_END)
+            || pAttacker[8] == CHAR_DAKSE) {
             attacker_level = attacker_level + ADVANCED_JOB_LEVEL_BONUS;
         }
         data_fd2_battle_pending_xp_credit =
@@ -1001,7 +1001,7 @@ uint32 fd2_find_equipped_item_by_kind(uint32 char_idx, uint32 /* enum equip_clas
     uint32 slot_iter;
 
     rc = data_fd2_battle_runtime_char_array_ptr;
-    for (slot_iter = 0; (int)slot_iter < 8; slot_iter = slot_iter + 1) {
+    for (slot_iter = 0; (int)slot_iter < (int)INVENTORY_SLOT_COUNT; slot_iter = slot_iter + 1) {
         if ((rc[char_idx].inventory[slot_iter].flags & SLOT_EQUIPPED) != 0
             && ((kind == 0
                  && rc[char_idx].inventory[slot_iter].item_id < (int)EQUIP_CLASS_ARMOR_FIRST_ITEM)
@@ -1010,7 +1010,7 @@ uint32 fd2_find_equipped_item_by_kind(uint32 char_idx, uint32 /* enum equip_clas
             return slot_iter;
         }
     }
-    return 0xffffffff;
+    return EQUIPPED_SLOT_NONE;
 }
 
 /* ----------------------------------------------------------------

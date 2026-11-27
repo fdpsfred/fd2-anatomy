@@ -498,7 +498,7 @@ int fd2_ai_score_physical_attack(uint32 caster_idx, uint32 ctx_flag)
     data_fd2_battle_ai_best_physical_score = 0;
 
     slot = fd2_find_equipped_item_by_kind(caster_idx, EQUIP_CLASS_WEAPON);
-    if (slot == 0xFFFFFFFF) return 0;
+    if (slot == EQUIPPED_SLOT_NONE) return 0;
 
     item_id = fd2_get_inventory_slot_item_id(caster_idx, slot);
     pItem = fd2_get_item_effect_entry((int)item_id);
