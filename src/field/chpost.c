@@ -139,7 +139,7 @@ void fd2_chapter_13_post_action(uint32 event_arg)
                                  DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     }
 
-    if ((int32)data_fd2_battle_turn_counter > 5) {
+    if (data_fd2_battle_turn_counter > 5) {
         if (fd2_check_char_is_dead(0x3B) != 0) {
             data_fd2_battle_end_code = BATTLE_END_DEFEAT;
             fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 2, SCREEN_BASE, SCREEN_PITCH,
@@ -295,7 +295,7 @@ void fd2_chapter_19_post_action(uint32 event_arg)
 
     fd2_check_battle_end_condition();
 
-    if ((int32)data_fd2_battle_turn_counter > 6) {
+    if (data_fd2_battle_turn_counter > 6) {
         if (fd2_check_char_is_dead(0x40) != 0) {
             data_fd2_battle_end_code = BATTLE_END_DEFEAT;
         }
