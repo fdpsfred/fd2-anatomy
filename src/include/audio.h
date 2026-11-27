@@ -70,6 +70,11 @@ enum common_sfx {
     COMMON_SFX_TREASURE               = 0x0C  /* a unit takes a tile-event treasure */
 };
 
+/* Sequence volume of AIL_set_sequence_volume (the AIL range is 0..127). */
+enum bgm_volume {
+    BGM_VOLUME_FULL = 0x7F  /* music on */
+};
+
 /* ---- globals ---- */
 extern uint8  data_fd2_audio_bgm_last_set_track_id;                     /* 0x51A11 */
 extern uint8  data_fd2_audio_bgm_enabled_flag;                          /* 0x51E61 */

@@ -69,13 +69,13 @@ void fd2_set_bgm_track_with_fade(uint32 /* enum bgm_track */ track_id,
             data_fd2_audio_bgm_sequence_handle, 0, 0);
     } else if (track_id == BGM_TRACK_PROMOTION || track_id == BGM_TRACK_REVIVE) {
         AIL_set_sequence_volume(
-            data_fd2_audio_bgm_sequence_handle, 0x7F, 0);
+            data_fd2_audio_bgm_sequence_handle, BGM_VOLUME_FULL, 0);
     } else {
         AIL_set_sequence_volume(
             data_fd2_audio_bgm_sequence_handle, 0, 0);
         AIL_set_sequence_volume(
             data_fd2_audio_bgm_sequence_handle,
-            0x7F, 2000);
+            BGM_VOLUME_FULL, 2000);
     }
 
     AIL_set_sequence_loop_count(

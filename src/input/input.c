@@ -119,7 +119,7 @@ int fd2_wait_input_with_recruitment_repaint(uint32 panel_buf,
         }
     }
     data_fd2_input_key_input_mode = BIOS_KBD_READ_EXTENDED_KEY;
-    int386(0x16, (union REGS *)&data_fd2_input_last_key_pressed,
+    int386(INT_BIOS_KEYBOARD, (union REGS *)&data_fd2_input_last_key_pressed,
                  (union REGS *)&data_fd2_input_last_key_pressed);
     if (data_fd2_input_key_input_mode == 0xE0
         || data_fd2_input_key_input_mode == 0x52
@@ -209,7 +209,7 @@ int fd2_wait_input_with_chapter_dialog_blink(uint32 /* enum menu_panel_mode */ m
     } while (fd2_check_keyboard_buffer_nonempty() == 0);
 
     data_fd2_input_key_input_mode = BIOS_KBD_READ_EXTENDED_KEY;
-    int386(0x16, (union REGS *)&data_fd2_input_last_key_pressed,
+    int386(INT_BIOS_KEYBOARD, (union REGS *)&data_fd2_input_last_key_pressed,
                  (union REGS *)&data_fd2_input_last_key_pressed);
     if (data_fd2_input_key_input_mode == 0xE0
         || data_fd2_input_key_input_mode == 0x52) {
@@ -309,7 +309,7 @@ int fd2_wait_input_with_dialog_repaint(uint32 menu_state,
             WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
     }
     data_fd2_input_key_input_mode = BIOS_KBD_READ_EXTENDED_KEY;
-    int386(0x16, (union REGS *)&data_fd2_input_last_key_pressed,
+    int386(INT_BIOS_KEYBOARD, (union REGS *)&data_fd2_input_last_key_pressed,
                  (union REGS *)&data_fd2_input_last_key_pressed);
     if (data_fd2_input_key_input_mode == 0xE0
         || data_fd2_input_key_input_mode == 0x52) {
@@ -410,7 +410,7 @@ int fd2_wait_for_input_dialog_with_blink(uint32 animated_cursor_mode)
     }
 
     data_fd2_input_key_input_mode = BIOS_KBD_READ_EXTENDED_KEY;
-    int386(0x16, (union REGS *)&data_fd2_input_last_key_pressed,
+    int386(INT_BIOS_KEYBOARD, (union REGS *)&data_fd2_input_last_key_pressed,
                  (union REGS *)&data_fd2_input_last_key_pressed);
     if (data_fd2_input_key_input_mode == 0xE0
         || data_fd2_input_key_input_mode == 0x52) {
@@ -490,7 +490,7 @@ int fd2_wait_for_input_v2(void)
         }
     }
     data_fd2_input_key_input_mode = BIOS_KBD_READ_EXTENDED_KEY;
-    int386(0x16, (union REGS *)&data_fd2_input_last_key_pressed,
+    int386(INT_BIOS_KEYBOARD, (union REGS *)&data_fd2_input_last_key_pressed,
                  (union REGS *)&data_fd2_input_last_key_pressed);
     if (data_fd2_input_key_input_mode == 0xe0
         || data_fd2_input_key_input_mode == 0x52) {
@@ -524,7 +524,7 @@ int fd2_wait_for_input_with_idle(void)
         }
     }
     data_fd2_input_key_input_mode = BIOS_KBD_READ_EXTENDED_KEY;
-    int386(0x16, (union REGS *)&data_fd2_input_last_key_pressed,
+    int386(INT_BIOS_KEYBOARD, (union REGS *)&data_fd2_input_last_key_pressed,
                  (union REGS *)&data_fd2_input_last_key_pressed);
     if (data_fd2_input_key_input_mode == 0xe0
         || data_fd2_input_key_input_mode == 0x52) {

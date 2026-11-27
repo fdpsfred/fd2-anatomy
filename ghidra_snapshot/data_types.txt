@@ -158,6 +158,9 @@ enum /fd2/anim/ani_animation | size=0x4
     ANI_HIDDEN_STAGE_UNLOCK = 0x0
     ANI_TITLE_ATTRACT = 0x3
     ANI_TITLE_MENU_REVEAL = 0x1
+enum /fd2/anim/ani_stream_layout | size=0x1
+    ANI_FRAME_HEADER_SIZE = 0x8
+    ANI_STREAM_HEADER_SIZE = 0xad
 struct /fd2/anim/anim_frame | size=0x9 | align=0x1 | packing=disabled
     +0x000 | 0x2    | /ushort | draw_x
     +0x002 | 0x2    | /ushort | draw_y
@@ -259,6 +262,8 @@ enum /fd2/audio/bgm_track | size=0x4
     BGM_TRACK_TITLE = 0x12
     BGM_TRACK_TOWN = 0xb
     # FDMUS.DAT background-music track ids (track_id of fd2_set_bgm_track_with_fade)
+enum /fd2/audio/bgm_volume | size=0x1
+    BGM_VOLUME_FULL = 0x7f
 enum /fd2/audio/common_sfx | size=0x1
     COMMON_SFX_CONFIRM = 0x1
     COMMON_SFX_CURSOR_MOVE = 0x0
@@ -617,6 +622,10 @@ enum /fd2/common/runtime_char_const | size=0x1
     ROSTER_CHAR_CAPACITY = 0x20
     RUNTIME_CHAR_SIZE = 0x50
     SPELLS_KNOWN_BITMAP_SIZE = 0x5
+enum /fd2/common/software_interrupt | size=0x1
+    INT_BIOS_KEYBOARD = 0x16
+    INT_BIOS_VIDEO = 0x10
+    INT_DPMI = 0x31
 enum /fd2/common/status_effect_rule | size=0x1
     STATUS_CURE_HEAL_BASE = 0xa
     STATUS_DX_UP_BONUS = 0xf
@@ -1031,6 +1040,7 @@ enum /fd2/rsrc/fdshap_resource | size=0x1
 enum /fd2/rsrc/fdtxt_resource | size=0x1
     FDTXT_ALL_GAME_TEXT = 0x0
 enum /fd2/rsrc/portrait_file_layout | size=0x2
+    PORTRAIT_FILE_HEADER_SIZE = 0x6
     PORTRAIT_FILE_OFFSET_TABLE_SIZE = 0x1a40
     PORTRAIT_FILE_SPRITE_COUNT = 0x690
 enum /fd2/rsrc/portrait_sprite_cache_layout | size=0x4

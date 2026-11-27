@@ -65,7 +65,7 @@ void fd2_game_options_menu_loop(void)
             data_fd2_audio_bgm_enabled_flag =
                 (data_fd2_audio_bgm_enabled_flag == 0);
             if (data_fd2_audio_bgm_enabled_flag) {
-                new_volume = 0x7f;
+                new_volume = BGM_VOLUME_FULL;
             } else {
                 new_volume = 0;
             }

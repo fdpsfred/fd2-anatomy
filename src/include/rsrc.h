@@ -20,6 +20,7 @@ enum portrait_sprite_cache_layout {
  * PORTRAIT_CACHE_SLOT_FRAME_COUNT consecutive sprites per portrait.
  * fd2_load_portrait_to_cache reads the whole offset table. */
 enum portrait_file_layout {
+    PORTRAIT_FILE_HEADER_SIZE       = 6,      /* bytes before the offset table; the shipped file holds three uint16 there (0x18, 0x18, 0x690); fd2_load_portrait_to_cache skips them */
     PORTRAIT_FILE_SPRITE_COUNT      = 0x690,  /* 1680 sprites */
     PORTRAIT_FILE_OFFSET_TABLE_SIZE = PORTRAIT_FILE_SPRITE_COUNT * sizeof(int32)  /* 0x1A40 bytes */
 };

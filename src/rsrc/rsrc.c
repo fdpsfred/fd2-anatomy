@@ -51,7 +51,7 @@ uint32 fd2_load_dat_resource(uint32 fname, uint32 old_buf, uint32 index)
 
     header = (uint32 *)malloc(2 * sizeof(uint32));
     fseek(fp, (long)(index * 4 + DAT_OFFSET_TABLE_POS), SEEK_SET);
-    fread(header, 1, 8, fp);
+    fread(header, 1, 2 * sizeof(uint32), fp);
     start = (int32)header[0];
     data_fd2_resource_last_loaded_resource_size =
         (uint32)((int32)header[1] - start);
@@ -208,9 +208,9 @@ int fd2_load_portrait_to_cache(uint32 portrait_id, uint32 fp)
     int    i;
     int    cache_idx;
 
-    fseek((void *)fp, 6, SEEK_SET);
+    fseek((void *)fp, PORTRAIT_FILE_HEADER_SIZE, SEEK_SET);
     hdr_buf = malloc(PORTRAIT_FILE_OFFSET_TABLE_SIZE);
-    fread(hdr_buf, 1, 0x1a40, (void *)fp);
+    fread(hdr_buf, 1, PORTRAIT_FILE_OFFSET_TABLE_SIZE, (void *)fp);
     for (i = 0; i < 0xd; i++) {
         sprite_offsets[i] =
             *(int32 *)((uint8 *)hdr_buf + (portrait_id * 0xc + i) * 4);
@@ -350,7 +350,7 @@ void fd2_load_chapter_battle_data(uint32 /* enum chapter_id */ chapter_id)
     data_fd2_battle_runtime_char_array_ptr = dst;
     if (dst == NULL) {
         data_fd2_input_int16_regs.w.ax = VIDEO_MODE_TEXT_80X25;
-        int386(0x10, (union REGS *)&data_fd2_input_last_key_pressed,
+        int386(INT_BIOS_VIDEO, (union REGS *)&data_fd2_input_last_key_pressed,
                      (union REGS *)&data_fd2_input_last_key_pressed);
         printf(data_fd2_string_chapter_battle_oom_msg_runtime_char);
         exit(1);
@@ -360,7 +360,7 @@ void fd2_load_chapter_battle_data(uint32 /* enum chapter_id */ chapter_id)
     fp = fopen("FDICON.B24", "rb");
     if (fp == NULL) {
         data_fd2_input_int16_regs.w.ax = VIDEO_MODE_TEXT_80X25;
-        int386(0x10, (union REGS *)&data_fd2_input_last_key_pressed,
+        int386(INT_BIOS_VIDEO, (union REGS *)&data_fd2_input_last_key_pressed,
                      (union REGS *)&data_fd2_input_last_key_pressed);
         printf(data_fd2_string_field_map_fdicon_not_found_err);
         exit(1);
@@ -441,7 +441,7 @@ void fd2_load_chapter_portraits_and_dump_tmp(uint32 target_race_id)
     fp = fopen("FDICON.B24", "rb");
     if (fp == NULL) {
         data_fd2_input_int16_regs.w.ax = VIDEO_MODE_TEXT_80X25;
-        int386(0x10, (union REGS *)&data_fd2_input_last_key_pressed,
+        int386(INT_BIOS_VIDEO, (union REGS *)&data_fd2_input_last_key_pressed,
                      (union REGS *)&data_fd2_input_last_key_pressed);
         printf("File 'FDICON.B24' error !!\n");
         exit(1);
@@ -467,7 +467,7 @@ void fd2_load_chapter_portraits_and_dump_tmp(uint32 target_race_id)
     data_fd2_chapter_char_spawn_pos_table = 0;
 
     fp = fopen("FD2.TMP", "wb");
-    fwrite((void *)data_fd2_portrait_sprite_cache, 1, 0x32a00, fp);
+    fwrite((void *)data_fd2_portrait_sprite_cache, 1, PORTRAIT_CACHE_SIZE, fp);
     fclose(fp);
 }
 
@@ -622,7 +622,7 @@ void fd2_restore_portrait_cache_from_tmp(void)
 
     fp = fopen("FD2.TMP", "rb");
     data_fd2_portrait_sprite_cache = (uint8 *)malloc(PORTRAIT_CACHE_SIZE);
-    fread((void *)data_fd2_portrait_sprite_cache, 1, 0x32a00, fp);
+    fread((void *)data_fd2_portrait_sprite_cache, 1, PORTRAIT_CACHE_SIZE, fp);
     fclose(fp);
 }
 

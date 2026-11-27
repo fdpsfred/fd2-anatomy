@@ -1088,7 +1088,7 @@ int fd2_text_dialog_typewriter_loop(void)
         }
 
         data_fd2_input_key_input_mode = BIOS_KBD_READ_EXTENDED_KEY;
-        int386(0x16, (union REGS *)&data_fd2_input_last_key_pressed,
+        int386(INT_BIOS_KEYBOARD, (union REGS *)&data_fd2_input_last_key_pressed,
                      (union REGS *)&data_fd2_input_last_key_pressed);
         if (data_fd2_input_key_input_mode == 0xE0
             || data_fd2_input_key_input_mode == 0x52

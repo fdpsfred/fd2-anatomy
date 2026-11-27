@@ -262,6 +262,15 @@ enum hit_flash_silhouette {
     HIT_FLASH_SILHOUETTE_COLOR = 0x21  /* palette index */
 };
 
+/* Animation stream of ANI.DAT (fd2_play_ani_file_animation_sequence): an
+ * ANI_STREAM_HEADER_SIZE-byte header whose word at +0xA5 is the frame count,
+ * then each frame as an ANI_FRAME_HEADER_SIZE-byte header (+0 uint16 raw
+ * byte count, +2 uint16 decoded chunk count) followed by the raw bytes. */
+enum ani_stream_layout {
+    ANI_STREAM_HEADER_SIZE = 0xAD,
+    ANI_FRAME_HEADER_SIZE  = 8
+};
+
 /* ---- globals ---- */
 /* Default backdrop number of the combat cinematics of each chapter, indexed by
  * chapter_id; used for chars that ignore terrain, 0 = none (use the backdrop of

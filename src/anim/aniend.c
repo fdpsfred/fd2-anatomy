@@ -285,7 +285,7 @@ int fd2_title_attract_and_main_menu(void)
         fd2_replay_pump();   /* non-polling read: ensure a scripted key is ready */
 #endif
         data_fd2_input_key_input_mode = 0x10;
-        int386(0x16, (union REGS *)&data_fd2_input_last_key_pressed,
+        int386(INT_BIOS_KEYBOARD, (union REGS *)&data_fd2_input_last_key_pressed,
                      (union REGS *)&data_fd2_input_last_key_pressed);
         next_idx = menu_options - 1;
         if (data_fd2_input_key_input_mode == 0x48) {

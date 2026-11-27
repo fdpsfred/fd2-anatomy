@@ -369,7 +369,7 @@ int fd2_chapter_transition_menu(void)
                 }
             }
             data_fd2_input_key_input_mode = BIOS_KBD_READ_EXTENDED_KEY;
-            int386(0x16, (union REGS *)&data_fd2_input_last_key_pressed,
+            int386(INT_BIOS_KEYBOARD, (union REGS *)&data_fd2_input_last_key_pressed,
                          (union REGS *)&data_fd2_input_last_key_pressed);
             if (data_fd2_input_key_input_mode == 0xe0
                 || data_fd2_input_key_input_mode == 0x52) {

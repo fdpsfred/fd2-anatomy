@@ -527,7 +527,7 @@ int fd2_save_slot_selector_ui(uint32 sav_decrypted_buf, uint32 manual_mode)
             fd2_replay_pump();   /* non-polling read: ensure a scripted key is ready */
 #endif
             data_fd2_input_key_input_mode = BIOS_KBD_READ_EXTENDED_KEY;
-            int386(0x16, (union REGS *)&data_fd2_input_last_key_pressed,
+            int386(INT_BIOS_KEYBOARD, (union REGS *)&data_fd2_input_last_key_pressed,
                          (union REGS *)&data_fd2_input_last_key_pressed);
             if (data_fd2_input_key_input_mode == 0xe0
                 || data_fd2_input_key_input_mode == 0x52) {

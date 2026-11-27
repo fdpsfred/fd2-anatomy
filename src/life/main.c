@@ -108,7 +108,7 @@ void main(void)
     data_fd2_shared_menu_party_roster_buffer_ptr = (uint32)malloc(ROSTER_CHAR_CAPACITY * RUNTIME_CHAR_SIZE);
 
     data_fd2_input_int16_regs.w.ax = VIDEO_MODE_VGA_320X200;
-    int386(0x10, (union REGS *)&data_fd2_input_last_key_pressed,
+    int386(INT_BIOS_VIDEO, (union REGS *)&data_fd2_input_last_key_pressed,
                  (union REGS *)&data_fd2_input_last_key_pressed);
 
     data_fd2_graphics_chapter_ambient_palette_anim_tick_latch =
@@ -170,7 +170,7 @@ void main(void)
 
     AIL_shutdown();
     data_fd2_input_int16_regs.w.ax = VIDEO_MODE_TEXT_80X25;
-    int386(0x10, (union REGS *)&data_fd2_input_last_key_pressed,
+    int386(INT_BIOS_VIDEO, (union REGS *)&data_fd2_input_last_key_pressed,
                  (union REGS *)&data_fd2_input_last_key_pressed);
 }
 
@@ -328,7 +328,7 @@ void fd2_load_save_and_init_engine(void)
     pBuf = (uint8 *)malloc(SAVE_FILE_SIZE);
     if (pBuf == NULL) {
         data_fd2_input_int16_regs.w.ax = VIDEO_MODE_TEXT_80X25;
-        int386(0x10, (union REGS *)&data_fd2_input_last_key_pressed,
+        int386(INT_BIOS_VIDEO, (union REGS *)&data_fd2_input_last_key_pressed,
                      (union REGS *)&data_fd2_input_last_key_pressed);
         err_msg = data_fd2_string_save_load_oom_msg_load_pbuf;
         printf(err_msg);
@@ -369,7 +369,7 @@ void fd2_load_save_and_init_engine(void)
     data_fd2_tile_event_data_table_ptr = (chapter_battle_setup *)malloc(sizeof(chapter_battle_setup));
     if (data_fd2_tile_event_data_table_ptr == 0) {
         data_fd2_input_int16_regs.w.ax = VIDEO_MODE_TEXT_80X25;
-        int386(0x10, (union REGS *)&data_fd2_input_last_key_pressed,
+        int386(INT_BIOS_VIDEO, (union REGS *)&data_fd2_input_last_key_pressed,
                      (union REGS *)&data_fd2_input_last_key_pressed);
         err_msg = data_fd2_string_save_load_oom_msg_tile_event;
         printf(err_msg);
@@ -414,7 +414,7 @@ void fd2_load_save_and_init_engine(void)
         (runtime_char *)malloc(BATTLE_CHAR_CAPACITY * RUNTIME_CHAR_SIZE);
     if (data_fd2_battle_runtime_char_array_ptr == NULL) {
         data_fd2_input_int16_regs.w.ax = VIDEO_MODE_TEXT_80X25;
-        int386(0x10, (union REGS *)&data_fd2_input_last_key_pressed,
+        int386(INT_BIOS_VIDEO, (union REGS *)&data_fd2_input_last_key_pressed,
                      (union REGS *)&data_fd2_input_last_key_pressed);
         err_msg = data_fd2_string_save_load_oom_msg_runtime_char;
         printf(err_msg);
@@ -441,7 +441,7 @@ void fd2_load_save_and_init_engine(void)
     fclose(fp);
 
     fp = fopen("FD2.TMP", "wb");
-    fwrite((void *)data_fd2_portrait_sprite_cache, 1, 0x32A00, fp);
+    fwrite((void *)data_fd2_portrait_sprite_cache, 1, PORTRAIT_CACHE_SIZE, fp);
     fclose(fp);
 
     data_fd2_battle_turn_counter = (uint32)pBuf[0x30C3];

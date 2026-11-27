@@ -50,7 +50,7 @@ void fd2_play_ani_file_animation_sequence(uint32 /* enum ani_animation */ anim_i
     void   *fp;
     int16   frame_count;
     int     frame_iter;
-    uint8   frame_header[8];
+    uint8   frame_header[ANI_FRAME_HEADER_SIZE];
     uint16  frame_data_size;
     uint16  frame_decoded_size;
 
@@ -67,13 +67,13 @@ void fd2_play_ani_file_animation_sequence(uint32 /* enum ani_animation */ anim_i
 
     fp = fopen("ANI.DAT", "rb");
     fseek(fp, (long)(anim_idx * 4 + DAT_OFFSET_TABLE_POS), SEEK_SET);
-    fread(backbuf, 1, 8, fp);
+    fread(backbuf, 1, 2 * sizeof(uint32), fp);
     fseek(fp, (long)*(uint32 *)backbuf, SEEK_SET);
-    fread(backbuf, 1, 0xad, fp);
+    fread(backbuf, 1, ANI_STREAM_HEADER_SIZE, fp);
     frame_count = *(int16 *)((uint8 *)backbuf + 0xa5);
 
     for (frame_iter = 0; frame_iter < (int)frame_count; frame_iter++) {
-        fread(frame_header, 1, 8, fp);
+        fread(frame_header, 1, ANI_FRAME_HEADER_SIZE, fp);
         frame_data_size = *(uint16 *)frame_header;
         frame_decoded_size = *(uint16 *)(frame_header + 2);
         fread(backbuf, 1, (uint32)frame_data_size, fp);

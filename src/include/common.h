@@ -482,6 +482,13 @@ enum promotion_rule {
 /* Chapter count */
 #define CHAPTER_COUNT           30
 
+/* Software interrupt numbers passed to int386(). */
+enum software_interrupt {
+    INT_BIOS_VIDEO    = 0x10, /* BIOS video services; AH = 0 sets the video mode in AL */
+    INT_BIOS_KEYBOARD = 0x16, /* BIOS keyboard services; function number in AH */
+    INT_DPMI          = 0x31  /* DPMI services; function number in AX */
+};
+
 /* BIOS Data Area addresses (DOS/4G flat model, real-mode mem mapped linearly) */
 #define BIOS_KBD_HEAD   (*(volatile uint16 *)0x41AuL)
 #define BIOS_KBD_TAIL   (*(volatile uint16 *)0x41CuL)
