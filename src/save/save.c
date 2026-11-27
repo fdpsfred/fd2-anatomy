@@ -246,7 +246,7 @@ void fd2_battle_reset_tile_transient_state(uint32 tile_map)
 
     pTile = (uint8 *)tile_map;
     tile_count = (uint16)((uint16)pTile[0] * (uint16)pTile[2]);
-    pTile = pTile + 4;
+    pTile = pTile + offsetof(battle_tile_map, tiles);
     do {
         pTile[3] = 0xff;
         pTile[2] = (uint8)(pTile[2] & 0x1f);
