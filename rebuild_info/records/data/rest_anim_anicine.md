@@ -18,7 +18,7 @@
    - 0x29789 `MOV dword ptr [ESP+0x74],0x21`：命中（0x2977D-0x29782 `oc.miss_flag` 為 0）時把同一個繪製模式設成 0x21，只維持到該子畫格結束（0x29A26 恢復成 −1）。0x21 的低 16 位元不大於 0xFF，依 `fd2_rle_blit_sprite` 0x4E676-0x4E688 的分支是剪影模式：每個不透明像素都寫成色盤索引 0x21。這是固定的色盤索引，比照 `CHAPTER_END_FLASH_COLOR`、`MENU_LIST_SCROLL_BG_COLOR` 等「用途 + COLOR」的寫法，在 `src/include/anim.h` 新增 `enum hit_flash_silhouette { HIT_FLASH_SILHOUETTE_COLOR = 0x21 }`。色盤索引 0x21 在戰鬥色盤中實際是什麼顏色沒有 asm 證據，名稱不描述顏色。
    - 同一個值在 `fd2_execute_special_attack_skill`（rest_spell_spellcin 的候選 I:00027d0a:1）有相同用途：讀 0x27D02 的 byte 是 `C6 84 24 C0 00 00 00 05`（`MOV byte ptr [ESP+0xC0],0x5`，震動索引設成 5），0x27D0A 是 `C7 84 24 BC 00 00 00 21 00 00 00`（`MOV dword ptr [ESP+0xBC],0x21`），在 ANIM_FRAME_KIND_IMPACT 的畫格上，與本單位 0x29784／0x29789 同一個樣式；[ESP+0xBC] 是交給 `fd2_step_figani_pose_animation` 的 `palette_op`（`src/spell/spellcin.c` 第 1224、1239 行），該函式原樣轉交 `fd2_blit_indexed_sprite` 的 `palette_op`（`src/anim/anicine.c` 第 1263-1265 行），所以同樣是剪影色。名稱因此不用只屬於戰鬥命中演出的 `COMBAT_HIT_`，改成兩處都適用的中性名稱 `HIT_FLASH_SILHOUETTE_COLOR`（受擊閃一下的剪影色），註解涵蓋普通攻擊命中演出與特殊攻擊技能兩處；本單位只套用自己的 0x29789，0x27D0A 交給 rest_spell_spellcin 沿用（見「交出的事項」）。
    - 0x29784 `MOV ESI,0x5`：ESI 是震動位移表的索引，命中時設成 5，每個子畫格結束時不為 0 就減 1（0x29A21-0x29A25），以 [ESP+ESI*4+0x8]／[ESP+ESI*4+0x30] 讀兩張 6 項的區域表（0x2980F、0x29A4A；表由 0x293C8-0x293E4 以 `MOV ECX,0x6`／`REP MOVSD` 從 0x5255F、0x52577 複製）。5 是最後一個索引。表的項數 6 已由 object2_00052539（已審核）決定保留字面（陣列維度 [6]），本單位的 5 也保留字面，不另訂只為 5 而設的常數。`fd2_execute_special_attack_skill` 0x27D02 的震動索引 5（`src/spell/spellcin.c` 第 1223 行 `fade_steps = 5;`，索引 `data_fd2_battle_special_attack_shake_x_offset_table`）是同一種用法，依同樣理由也應保留字面，一併寫進交給 rest_spell_spellcin 的事項。
-   - 0x2947B `CMP EDX,0x3`：0x2946A 呼叫 `fd2_advance_rng_state`（0x4E893），0x2946F-0x29479 以 100（`MOV EBX,0x64`）有號取餘，0x2947E `JGE 0x29488` 小於 3 時 0x29480 把剩餘攻擊次數設成 2。3 是百分比機率門檻（3% 多打一下）。`src/anim/anicombt.c` 第 908 行（I:0001e8cf:1，0x1E8BE-0x1E8D4）是同一條規則：同樣呼叫 0x4E893、`MOV EBX,0x64`、`IDIV EBX`、`CMP EDX,0x3`／0x1E8D2 `JGE`、0x1E8D4 把剩餘攻擊次數設成 2。編排者定案兩處都具名，共用定義 `enum combat_extra_hit_rule { EXTRA_HIT_CHANCE_PERCENT = 3 }` 由本單位與 rest_anim_anicombt 的紀錄逐字寫出同一段，插在 `src/include/anim.h` 的 `enum floating_damage_queue` 結尾之後（見「套用」第 1 項）。本單位的寫法是 `(int)EXTRA_HIT_CHANCE_PERCENT`。
+   - 0x2947B `CMP EDX,0x3`：0x2946A 呼叫 `fd2_advance_rng_state`（0x4E893），0x2946F-0x29479 以 100（`MOV EBX,0x64`）有號取餘，0x2947E `JGE 0x29488` 小於 3 時 0x29480 把剩餘攻擊次數設成 2。3 是百分比機率門檻（3% 多打一下）。`src/anim/anicombt.c` 第 908 行（I:0001e8cf:1，0x1E8BE-0x1E8D4）是同一條規則：同樣呼叫 0x4E893、`MOV EBX,0x64`、`IDIV EBX`、`CMP EDX,0x3`／0x1E8D2 `JGE`、0x1E8D4 把剩餘攻擊次數設成 2。編排者定案兩處都具名，共用定義 `enum combat_extra_hit_rule { EXTRA_HIT_CHANCE_PERCENT = 3 }` 在 `src/include/anim.h` 的 `enum floating_damage_queue` 結尾之後，註解列出擲骰所在的兩個函式 `fd2_animate_combat_hit_with_hp_drain` 與 `fd2_execute_combat_hit_cinematic`（見「套用」第 1 項）。本單位的寫法是 `(int)EXTRA_HIT_CHANCE_PERCENT`。
 
 ## 型別、長度、邊界與依據
 
@@ -42,6 +42,7 @@ followups.tsv 沒有內容。已 commit 的其他設計紀錄「交出的事項�
 7. `rebuild_info/records/data/base_composite_area.md`（0x2BA4F 的 0x49C0；0x297DD 起命中震動版面的 0x190、0x3EA8）：這些紀錄不在本單位候選中，0x49C0（I:0002ba4f:1）與 0x3EA8、0x190 由 params_anim_anicine、param_fd2_blit_indexed_sprite、param_fd2_blit_rectangle 持有並決定（HEAD 已是 `HIT_SHAKE_AREA_*`），本單位沒有要做的事。
 8. `rebuild_info/records/data/base_screen_dimensions.md`（D:000292bc:1、D:00029309:1）：已由 base_screen_dimensions 認領，本單位不必處理。
 9. 跨單位一致性檢查（編排者定案「3% 多打一下」具名，I:0002947b:1，0x2947B）：成立。重讀 0x2946A-0x29480 與 0x1E8BE-0x1E8D4，兩處都是 `CALL 0x4E893`、`MOV EDX,EAX`、`MOV EBX,0x64`、`SAR EDX,0x1F`、`IDIV EBX`、`CMP EDX,0x3`、`JGE`、小於 3 時把剩餘攻擊次數（[ESP+0x4C]／[ESP+0x4]）設成 2，是同一條規則。本單位改寫成 `(int)EXTRA_HIT_CHANCE_PERCENT`，定義段照編排者的定稿逐字寫進「套用」。
+10. 跨單位一致性檢查（編排者定案 `enum combat_extra_hit_rule` 註解第 2 行，0x1E8D2、0x2946A-0x29480）：成立。重讀 byte：0x2946A `E8 24 54 02 00`（`CALL 0x4E893`）、0x2947B `83 FA 03`（`CMP EDX,0x3`）、0x2947E `7D 08`（`JGE`）、0x29480 `C7 44 24 4C 02 00 00 00`（剩餘攻擊次數設成 2），都在 `fd2_execute_combat_hit_cinematic`（Ghidra 函式本體 0x2939D-0x29C8F）裡；0x1E8D2 `7D 08`（`JGE`，前面 0x1E8CF `83 FA 03`）在 `fd2_animate_combat_hit_with_hp_drain`（0x1E856-0x1E98B）裡。所以註解列的兩個函式應是 `fd2_animate_combat_hit_with_hp_drain` 與 `fd2_execute_combat_hit_cinematic`，不是 `fd2_play_full_combat_cinematic`（它只是呼叫 `fd2_execute_combat_hit_cinematic`）。依定案把 `src/include/anim.h` 該註解第 2 行改成逐字 ` * (fd2_animate_combat_hit_with_hp_drain, fd2_execute_combat_hit_cinematic). */`，見「套用」第 1 項。
 
 ## 重大翻案
 
@@ -63,29 +64,23 @@ enum hit_flash_silhouette {
 ```
 
   依據：00027d02-00027d0a, 00029784-00029789, 00029a26。
-- 給編排者，位置 `src/include/anim.h` 新增的 `enum combat_extra_hit_rule` 註解：本單位依定稿逐字照抄，但這一側的擲骰在 `fd2_execute_combat_hit_cinematic`（0x2939D 起，0x2946A-0x29480），不在 `fd2_play_full_combat_cinematic`（0x28A6C）本身；後者只是呼叫前者（`src/anim/anicine.c` 第 525、531、539 行）。註解寫呼叫者也說得通，要不要改成 `fd2_execute_combat_hit_cinematic` 由編排者決定；要改就兩份紀錄一起改。依據：0002946a-00029480。
 
 ## 套用
 
-本次只列相對於已套用狀態要改的部分（`enum hit_flash_silhouette`、`JOB_DRAGON_KNIGHT`／`RACE_*`／`CHAR_LORNA_DRAGON_KNIGHT`、`RLE_PALETTE_OP_PASSTHROUGH`、`HIT_FLASH_SILHOUETTE_COLOR` 與標頭註解已在 HEAD）。只加一個 enum、換一個常數名與改一行註解，FD2.EXE 應逐 byte 不變。
+本次只列相對於已套用狀態要改的部分（`enum combat_extra_hit_rule` 的定義、`anicine.c` 第 802-803 行的 `EXTRA_HIT_CHANCE_PERCENT` 改寫與先前的其他項目都已在 HEAD）。只改一行註解，FD2.EXE 應逐 byte 不變。
 
-1. `src/include/anim.h`：rest_anim_anicombt 也會用這一段。檔中還沒有這一段，就插在 `enum floating_damage_queue` 結尾的 `};` 那一行之後、空一行（插入後與下面的 `/* Sprite id of a floating-damage queue slot that is not drawn. */` 之間也留一個空行）；已有就確認逐字相同後跳過，不同就停下回報 blocked。順序與 rest_anim_anicombt 無關：
+1. `src/include/anim.h`（`enum combat_extra_hit_rule` 上方的註解，HEAD 第 286 行）：rest_anim_anicombt 依同一定案也改同一行。檔中這一行已是 ` * (fd2_animate_combat_hit_with_hp_drain, fd2_execute_combat_hit_cinematic). */` 就跳過；否則把整行 ` * (fd2_animate_combat_hit_with_hp_drain, fd2_play_full_combat_cinematic). */` 換成 ` * (fd2_animate_combat_hit_with_hp_drain, fd2_execute_combat_hit_cinematic). */`。改完後該段應逐字是：
 
 ```c
 /* Chance in percent that a physical attack strikes one extra time
- * (fd2_animate_combat_hit_with_hp_drain, fd2_play_full_combat_cinematic). */
+ * (fd2_animate_combat_hit_with_hp_drain, fd2_execute_combat_hit_cinematic). */
 enum combat_extra_hit_rule {
     EXTRA_HIT_CHANCE_PERCENT = 3
 };
 ```
 
-2. `src/anim/anicine.c`（`fd2_execute_combat_hit_cinematic`）：
-   - HEAD 第 812 行 `    /* 3% bonus-hit roll keys off the RNG return value (see header note). */` 改成 `    /* EXTRA_HIT_CHANCE_PERCENT bonus-hit roll keys off the RNG return value (see header note). */`。
-   - HEAD 第 813 行 `    if (fd2_advance_rng_state() % 100 < 3) {` 改成 `    if (fd2_advance_rng_state() % 100 < (int)EXTRA_HIT_CHANCE_PERCENT) {`。
-3. tests/ 沒有引用這個字面值或名稱，不用改。
-4. 改完 build，依 `rebuild_info/verification.md`「改動 src/ 後的驗證關卡」確認 FD2.EXE 不變。
-
-行號以 HEAD 為準；每一行都以上面寫出的整行原文定位，只換該行。
+2. tests/ 沒有引用這段註解，不用改。
+3. 改完 build，依 `rebuild_info/verification.md`「改動 src/ 後的驗證關卡」確認 FD2.EXE 不變。Ghidra 中 `combat_extra_hit_rule` 的描述若由 ghidra_apply.py 依 header 註解同步，照常執行即可，不另列手動項目。
 
 ### 手動
 

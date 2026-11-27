@@ -283,7 +283,7 @@ enum floating_damage_queue {
 };
 
 /* Chance in percent that a physical attack strikes one extra time
- * (fd2_animate_combat_hit_with_hp_drain, fd2_play_full_combat_cinematic). */
+ * (fd2_animate_combat_hit_with_hp_drain, fd2_execute_combat_hit_cinematic). */
 enum combat_extra_hit_rule {
     EXTRA_HIT_CHANCE_PERCENT = 3
 };
