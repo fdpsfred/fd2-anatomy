@@ -104,7 +104,7 @@ void fd2_init_runtime_char_for_battle(uint32 char_field_idx, uint32 fdicon_fp)
                 pTile = (uint8 *)((uint32)data_fd2_battle_tile_map_ptr
                       + (uint32)((data_fd2_battle_map_width_tiles * row
                                   + col) * 4 + 6));
-                if ((*pTile & 0x40) == 0) {
+                if ((*pTile & BATTLE_TILE_FLAG_UNIT) == 0) {
                     taxi = abs(col - (int)desired_x)
                          + abs(row - (int)desired_y);
                     if (taxi <= best_taxi) {
@@ -120,7 +120,7 @@ void fd2_init_runtime_char_for_battle(uint32 char_field_idx, uint32 fdicon_fp)
     fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
 
     pRec = (uint8 *)((uint32)data_fd2_tile_event_data_table_ptr
-         + char_field_idx * 0x1a + 0x83);
+         + char_field_idx * 0x1a + offsetof(chapter_battle_setup, spawn_records));
     team           = pRec[0];
     record_char_id = pRec[1];
     char_id        = record_char_id;
@@ -171,7 +171,7 @@ void fd2_init_runtime_char_for_battle(uint32 char_field_idx, uint32 fdicon_fp)
     pSlot[8] = char_id;
     pSlot[9] = 0;
 
-    if ((int8)pRec[5] == -1) {
+    if ((int8)pRec[5] == (int)(int8)ITEM_ID_EMPTY) {
         pSlot[0xa] = SLOT_EQUIPPED;
         pSlot[0xb] = pRec[6];
         pSlot[0xc] = SLOT_EMPTY;
@@ -183,8 +183,8 @@ void fd2_init_runtime_char_for_battle(uint32 char_field_idx, uint32 fdicon_fp)
         pSlot[0xd] = pRec[6];
     }
 
-    for (slot_iter = 0; slot_iter < 6; slot_iter = slot_iter + 1) {
-        if ((int8)pRec[7 + slot_iter] == -1)
+    for (slot_iter = 0; slot_iter < (int)INVENTORY_SLOT_COUNT - 2; slot_iter = slot_iter + 1) {
+        if ((int8)pRec[7 + slot_iter] == (int)(int8)ITEM_ID_EMPTY)
             pSlot[slot_iter * 2 + 0xe] = SLOT_EMPTY;
         else
             pSlot[slot_iter * 2 + 0xe] = 0;
@@ -192,7 +192,7 @@ void fd2_init_runtime_char_for_battle(uint32 char_field_idx, uint32 fdicon_fp)
     }
 
     memset(pSlot + offsetof(runtime_char, status_turns), 0, 6);
-    memmove(pSlot + offsetof(runtime_char, spells_known_bitmap), pRec + 0xd, SPELLS_KNOWN_BITMAP_SIZE - 1);
+    memmove(pSlot + offsetof(runtime_char, spells_known_bitmap), pRec + offsetof(char_spawn_record, spells_known_bitmap), SPELLS_KNOWN_BITMAP_SIZE - 1);
     pSlot[0x1e] = 0;
     pSlot[0x21] = record_level;
     pSlot[0x31] = pRec[0x16];
@@ -201,10 +201,10 @@ void fd2_init_runtime_char_for_battle(uint32 char_field_idx, uint32 fdicon_fp)
     pSlot[0x35] = pRec[0x12];
     pSlot[0x36] = pRec[0x13];
     pSlot[0x3d] = pRec[2];
-    if (pSlot[6] == 2)
+    if (pSlot[6] == TEAM_PLAYER)
         pSlot[0x3c] = 0;
     else
-        pSlot[0x3c] = 0xff;
+        pSlot[0x3c] = EXP_NON_PLAYER_UNIT;
 
     *(uint16 *)(pSlot + 0x40) = total_HP;
     *(uint16 *)(pSlot + 0x42) = total_HP;
@@ -263,7 +263,7 @@ void fd2_init_runtime_char_from_base_growth(uint32 char_id)
     base_DX = pBase->dx;
 
     pSlot[5] = 0;
-    pSlot[6] = 2;
+    pSlot[6] = TEAM_PLAYER;
     pSlot[7] = (uint8)char_id;
     pSlot[8] = (uint8)char_id;
     pSlot[9] = 0;
@@ -273,7 +273,7 @@ void fd2_init_runtime_char_from_base_growth(uint32 char_id)
     pSlot[0xd] = pBase->equipped_items[1];
 
     for (i = 0; i < (int)CHARACTER_BASE_CARRIED_SLOTS; i = i + 1) {
-        if ((int8)pBase->carried_items[i] == -1)
+        if ((int8)pBase->carried_items[i] == (int)(int8)ITEM_ID_EMPTY)
             pSlot[i * 2 + 0xe] = SLOT_EMPTY;
         else
             pSlot[i * 2 + 0xe] = 0;
@@ -288,7 +288,7 @@ void fd2_init_runtime_char_from_base_growth(uint32 char_id)
     pSlot[0x20] = pBase->job_id;
     pSlot[0x21] = level;
     memset(pSlot + offsetof(runtime_char, status_turns), 0, 6);
-    pSlot[0x31] = 0xff;
+    pSlot[0x31] = DROP_NONE;
     *(uint16 *)(pSlot + 0x37) =
         (uint16)(base_AP + (uint16)pGrowth->ap.min * (uint16)level);
     *(uint16 *)(pSlot + 0x39) =
@@ -467,22 +467,22 @@ void *fd2_convert_battle_tiles_to_24px(void)
     int     i;
 
     tile_count = ((tile_sheet_header *)data_fd2_battle_scene_tile_gfx_ptr)->tile_count;
-    bank = (uint8 *)malloc(tile_count * 0x240 + 6);
+    bank = (uint8 *)malloc(tile_count * (TILE_SIZE * TILE_SIZE) + sizeof(tile_sheet_header));
     if (bank == (uint8 *)0) {
         printf("Out of memory at rease shape !!!\n");
         exit(1);
     }
 
-    *(uint16 *)(bank + 0) = TILE_SIZE;
-    *(uint16 *)(bank + 2) = TILE_SIZE;
-    *(uint16 *)(bank + 4) = tile_count;
-    memset(bank + 6, 0, tile_count * 0x240);
+    ((tile_sheet_header *)bank)->tile_width = TILE_SIZE;
+    ((tile_sheet_header *)bank)->tile_height = TILE_SIZE;
+    ((tile_sheet_header *)bank)->tile_count = tile_count;
+    memset(bank + sizeof(tile_sheet_header), 0, tile_count * (TILE_SIZE * TILE_SIZE));
 
     for (i = 0; i < (int)tile_count; i = i + 1) {
         fd2_tile_blit_24x24_passthrough(
             (uint32)(*(int32 *)((uint8 *)data_fd2_battle_scene_tile_gfx_ptr + i * 4 + 6)
                      + (uint32)data_fd2_battle_scene_tile_gfx_ptr),
-            (uint32)(bank + i * 0x240 + 6),
+            (uint32)(bank + i * (TILE_SIZE * TILE_SIZE) + sizeof(tile_sheet_header)),
             TILE_SIZE);
     }
 

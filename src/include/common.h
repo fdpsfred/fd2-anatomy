@@ -474,6 +474,12 @@ enum level_limit {
     LEVEL_MAX_GAIA_WARD = 0x63  /* 99: replaces LEVEL_MAX for 蓋亞 and 渥德 */
 };
 
+/* runtime_char.exp written when a unit that is not TEAM_PLAYER is placed;
+ * player units start at 0. No code compares exp with it. */
+enum exp_marker {
+    EXP_NON_PLAYER_UNIT = 0xFF
+};
+
 /* EXP formula values. */
 enum exp_rule {
     EXP_PER_LEVEL            = 0x64, /* 100: EXP that one level-up consumes (fd2_process_xp_and_level_up_for_char) */
