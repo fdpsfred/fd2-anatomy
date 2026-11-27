@@ -31,7 +31,7 @@
 
 **5. 法術命中標示的色帶旋轉（`src/include/gfx.h`，新增 enum `tint_ramp`）。** `fd2_tile_blit_24x24_with_tint_offset`（0x4DC34）把每個不透明像素畫成「((來源像素 + 第 5 個參數) & 7) + 第 4 個參數」（0x4DC49-0x4DC4E 把第 5 個參數放進 AH、7 放進 DH，0x4DC6B `ADD AL,AH`、0x4DC6D `AND AL,DH`、0x4DC6F `ADD AL,DL`；另兩種模式 0x4DC83-0x4DC87、0x4DC9F-0x4DCA3 相同）：色帶有 8 色，第 5 個參數是在色帶內的旋轉量。fd2_animate_spell_overlay_blink 的旋轉量是 `7 − 畫格 % 8`：0x1CDD3 `MOV ECX,0x8`、0x1CDD8-0x1CDDF 以畫格 ESI 有號 IDIV，0x1CDE1 `MOV EAX,0x7`、0x1CDE6 `SUB EAX,EDX`，0x1CDE8 最先推入成為第 5 個參數。新增 `TINT_RAMP_COLOR_COUNT = 8`：除數寫 `(int)TINT_RAMP_COLOR_COUNT`（有號 IDIV），7 寫 `(int)TINT_RAMP_COLOR_COUNT - 1`（色帶內最大的旋轉量）。callee 的遮罩 7（I:0004dc4e:1）屬於 rest_gfx_blittile，建議沿用（見「交出的事項」）。
 
-**6. 額外攻擊機率（`src/include/anim.h`，新增 enum `combat_extra_hit_rule`，與 rest_anim_anicine 共用）。** 0x1E8BE 呼叫 fd2_advance_rng_state，0x1E8C3 `MOV EDX,EAX`、0x1E8C5 `MOV EBX,0x64`、0x1E8CA `SAR EDX,0x1f`、0x1E8CD `IDIV EBX`，0x1E8CF `CMP EDX,0x3`／0x1E8D2 JGE（有號）：餘數小於 3 時 0x1E8D4 把剩餘攻擊次數（`[ESP+0x4]`）設成 2，也就是 3% 的機率多打一下。`src/anim/anicine.c` 的 0x2946A-0x29480（I:0002947b:1，rest_anim_anicine 的候選）是逐指令相同的同一條規則。編排者定案具名 `EXTRA_HIT_CHANCE_PERCENT = 3`（enum `combat_extra_hit_rule`），兩個單位的紀錄逐字寫出同一段定義、以「沒有才插入」的方式套用。比較是有號的（JGE），而沒有負值成員的 enum 常數在 9.5a 是無號的，所以寫成 `(int)EXTRA_HIT_CHANCE_PERCENT`。除數 100 不是本單位的候選，保留字面。
+**6. 額外攻擊機率（`src/include/anim.h`，新增 enum `combat_extra_hit_rule`，與 rest_anim_anicine 共用）。** 0x1E8BE 呼叫 fd2_advance_rng_state，0x1E8C3 `MOV EDX,EAX`、0x1E8C5 `MOV EBX,0x64`、0x1E8CA `SAR EDX,0x1f`、0x1E8CD `IDIV EBX`，0x1E8CF `CMP EDX,0x3`／0x1E8D2 JGE（有號）：餘數小於 3 時 0x1E8D4 把剩餘攻擊次數（`[ESP+0x4]`）設成 2，也就是 3% 的機率多打一下。`src/anim/anicine.c` fd2_execute_combat_hit_cinematic（函式範圍 0x2939D-0x29C8F）的 0x2946A-0x29480（I:0002947b:1，rest_anim_anicine 的候選）是逐指令相同的同一條規則，所以 enum 註解列的兩個函式是 fd2_animate_combat_hit_with_hp_drain 與 fd2_execute_combat_hit_cinematic（不是 fd2_play_full_combat_cinematic）。編排者定案具名 `EXTRA_HIT_CHANCE_PERCENT = 3`（enum `combat_extra_hit_rule`），兩個單位的紀錄逐字寫出同一段定義、以「沒有才插入」的方式套用。比較是有號的（JGE），而沒有負值成員的 enum 常數在 9.5a 是無號的，所以寫成 `(int)EXTRA_HIT_CHANCE_PERCENT`。除數 100 不是本單位的候選，保留字面。
 
 **7. 沿用既有常數的三組。**
 
@@ -45,7 +45,7 @@
 
 - `attack_anim_step`：2 byte，`sprite_id` +0、`sfx_id` +1（0x1EA63 `[EDI+EAX*2+0x1]`、0x1EAB5 `[EDI+EAX*2+0x2]`，EDI 是腳本起點，步距 2）。`attack_anim_script`：`step_count` +0、`steps` +1，宣告大小 3（變長，實際長度 1 + 2 × `step_count`，腳本池中最長 17 byte）。步數是無號 byte（0x1E9D3 MOVZX），與步序以有號比較（0x1EAAD JGE），src/ 已寫成 `(int)step_iter < (int)(uint32)step_count`，不變。
 - 兩個 struct 都只以指標存取（沒有任何全域或欄位以值宣告成這兩個型別），Ghidra 由腳本建立在 `/fd2/table`；不改任何全域、參數或回傳的型別。
-- 新增的六個 enum：`attack_anim_sfx`（0xFF）、`combat_bubble_pos_sentinel`（−1）、`floating_damage_sprite_id`（0）、`floating_damage_layout`（5）、`tint_ramp`（8）、`combat_extra_hit_rule`（3，與 rest_anim_anicine 共用）。沒有任何儲存位置以 `/* enum */` 註明它們，Ghidra 端由腳本新建（取放得下的最小大小），不涉及既有 enum 的大小。`combat_extra_hit_rule` 在 Ghidra 中還不存在（search_data_types 查 `extra_hit`、`combat_extra` 都沒有結果），由腳本新建成 1 byte enum（3 放得下）；它只用在比較的運算元，沒有參數、回傳或欄位以它註明，所以大小不影響任何型別。
+- 新增的六個 enum：`attack_anim_sfx`（0xFF）、`combat_bubble_pos_sentinel`（−1）、`floating_damage_sprite_id`（0）、`floating_damage_layout`（5）、`tint_ramp`（8）、`combat_extra_hit_rule`（3，與 rest_anim_anicine 共用）。沒有任何儲存位置以 `/* enum */` 註明它們，Ghidra 端由腳本新建（取放得下的最小大小），不涉及既有 enum 的大小。`combat_extra_hit_rule` 在 Ghidra 中是 `/fd2/anim/combat_extra_hit_rule`，1 byte（3 放得下）；它只用在比較的運算元，沒有參數、回傳或欄位以它註明，所以大小不影響任何型別。
 - `(int)fd2_advance_rng_state() % 100 < (int)EXTRA_HIT_CHANCE_PERCENT` 與原本的 `< 3` 一樣是有號 int 比較（0x1E8CF CMP／0x1E8D2 JGE），指令不變。
 - 號性與轉型（`src_conventions.md`「enum 常數用在有號比較時要轉型」）：沒有負值成員的 enum 常數在 9.5a 是無號的，下列有號運算都加 `(int)`：0x1E16B／0x1E16E 與 0x1E260／0x1E263（JGE）、0x1CDDF（IDIV）、0x1DD15（IDIV）。`7 − 餘數` 的 7 寫成 `(int)TINT_RAMP_COLOR_COUNT - 1`，結果與原本的 `int` 運算相同（0x1CDE1-0x1CDE6）。`COMBAT_BUBBLE_POS_NONE` 所屬 enum 有負值成員，本身就是有號 `int`。`HP_BAR_FULL_SEGMENTS - 1` 是乘數（0x1E930 IMUL 取低 32 位元），乘積已在 src/ 轉成 `int` 再做有號除法，號性不影響指令。`ATTACK_ANIM_NO_SFX` 與 `FLOATING_DAMAGE_SPRITE_NONE` 只用在相等比較與 byte 指定，`FLOATING_DAMAGE_SPRITE_STEP_X` 是乘數（0x1E187、0x1E271 8 位元 MUL，結果截成 uint8），不需要轉型。
 - 邊界：旋轉量 0～7（畫格 0～9 依序為 7、6、5、4、3、2、1、0、7、6，0x1CD9C `CMP ESI,0xa` 跑 10 格）；面向 0～3；每筆浮動數字佔 4 格，X 偏移 2、8、12、17（miss）或 2、7、12、17（數字）。
@@ -57,7 +57,8 @@
 1. consts_hp_bar_geometry「交出的事項」（I:0001e930:2，0x1E930）：成立。0x1E930-0x1E93B 是攻擊後 HP × 0x45 ÷ 最大 HP + 1，與 0x1E827 同式，寫 `HP_BAR_FULL_SEGMENTS - 1`。依據：0001e917, 0001e930-0001e93b
 2. runtime_char「交出的事項」（I:0001dd09:1，0x1DD09）：成立。除數 4 的餘數寫進 +0x03 `facing`，寫 `FACING_COUNT`（有號 IDIV，加 `(int)`）。依據：0001dd09-0001dd17
 3. object2_000539a0 的設計第 1 項說 −1 哨兵「不是本單位的候選，維持 `0xffffffff` 的字面寫法」：那是該單位自己的範圍；這四筆是本單位的候選，本單位改寫成 `COMBAT_BUBBLE_POS_NONE`，與該單位定的 `combat_bubble_pos` 版面不衝突。依據：0001eb4c, 0001eb8e, 0001ebe0, 0001ec0e
-4. rest_anim_anicine「交出的事項」給編排者的「3% 多打一下」（I:0002947b:1 與本單位的 I:0001e8cf:1）：成立。兩處 asm 逐指令相同：0x2946A／0x1E8BE `CALL 0x4E893`（fd2_advance_rng_state），0x29471／0x1E8C5 `MOV EBX,0x64`，0x29479／0x1E8CD `IDIV EBX`，0x2947B／0x1E8CF `CMP EDX,0x3`，0x2947E／0x1E8D2 `JGE`，0x29480／0x1E8D4 把剩餘攻擊次數設成 2。是同一條規則，兩處寫法應一致。編排者已定案具名 `EXTRA_HIT_CHANCE_PERCENT`（enum `combat_extra_hit_rule`，定義段兩份紀錄逐字相同），本單位改寫第 908 行與第 906 行的註解（見「套用」）。依據：0002946a-00029480, 0001e8be-0001e8d4
+4. rest_anim_anicine「交出的事項」給編排者的「3% 多打一下」（I:0002947b:1 與本單位的 I:0001e8cf:1）：成立。兩處 asm 逐指令相同：0x2946A／0x1E8BE `CALL 0x4E893`（fd2_advance_rng_state），0x29471／0x1E8C5 `MOV EBX,0x64`，0x29479／0x1E8CD `IDIV EBX`，0x2947B／0x1E8CF `CMP EDX,0x3`，0x2947E／0x1E8D2 `JGE`，0x29480／0x1E8D4 把剩餘攻擊次數設成 2。是同一條規則，兩處寫法應一致。編排者已定案具名 `EXTRA_HIT_CHANCE_PERCENT`（enum `combat_extra_hit_rule`，定義段兩份紀錄逐字相同），本單位改寫第 908 行與第 906 行的註解（已套用）。依據：0002946a-00029480, 0001e8be-0001e8d4
+5. rest_anim_anicine（7c9c0105）「交出的事項」：`enum combat_extra_hit_rule` 註解中 anicine 這一側的擲骰在 fd2_execute_combat_hit_cinematic，不在 fd2_play_full_combat_cinematic：成立。0x2946A `CALL 0x4E893`、0x29471 `MOV EBX,0x64`、0x29479 `IDIV EBX`、0x2947B `CMP EDX,0x3`、0x2947E `JGE 0x29488`、0x29480 `MOV dword ptr [ESP+0x4C],0x2` 都在 fd2_execute_combat_hit_cinematic（0x2939D-0x29C8F）內；本單位這一側 0x1E8CF `CMP EDX,0x3`／0x1E8D2 `JGE 0x1E8DC`／0x1E8D4 在 fd2_animate_combat_hit_with_hp_drain（0x1E856-0x1E98B）內。依編排者定案把 src/include/anim.h 該註解第 2 行改成逐字 ` * (fd2_animate_combat_hit_with_hp_drain, fd2_execute_combat_hit_cinematic). */`（見「套用」）。依據：0002946a-00029480, 0001e8cf-0001e8d4
 
 ## 重大翻案
 
@@ -74,26 +75,18 @@
 
 ## 套用
 
-本單位先前的設計已套用到 src/（新增的 struct、enum 與各行的改寫都已在 HEAD）。下面只列這次相對於已套用狀態要改的部分：「3% 多打一下」具名。FD2.EXE 預期逐 byte 不變（`apply.py gate` 應為 identical）；任何一項使 FD2.EXE 改變時，還原那一項並回報 blocked，不自行改寫。函式標頭註解不動（Ghidra plate 不變）。本單位不依賴任何未 commit 單位；這段定義與 rest_anim_anicine 共用，兩份紀錄逐字相同，套用順序無關。
+本單位先前的設計已全部套用到 src/（新增的 struct、enum、`enum combat_extra_hit_rule` 與 anicombt.c 第 906、908 行的改寫都已在 HEAD）。下面只列這次相對於已套用狀態要改的部分：`enum combat_extra_hit_rule` 註解第 2 行的函式名。FD2.EXE 預期逐 byte 不變（只改註解，`apply.py gate` 應為 identical）；使 FD2.EXE 改變時還原並回報 blocked，不自行改寫。本單位不依賴任何未 commit 單位；這一行與 rest_anim_anicine 相同（編排者定案的逐字內容），哪一方先套用都一樣。
 
-1. `src/include/anim.h`：在 `enum floating_damage_queue` 的結尾 `};`（`    FLOATING_DAMAGE_SPRITES_PER_ENTRY = 4` 的下一行）之後空一行，插入下面 5 行（插入後與下一段 `/* Sprite id of a floating-damage queue slot that is not drawn. */` 之間也空一行）。檔中已有這一段就確認逐字相同後跳過；不同就停下回報 blocked：
-
-```c
-/* Chance in percent that a physical attack strikes one extra time
- * (fd2_animate_combat_hit_with_hp_drain, fd2_play_full_combat_cinematic). */
-enum combat_extra_hit_rule {
-    EXTRA_HIT_CHANCE_PERCENT = 3
-};
-```
-
-2. `src/anim/anicombt.c` 的 fd2_animate_combat_hit_with_hp_drain（只改下列兩處，函式標頭第 851-861 行不動）：
-   - 第 906 行 `    /* unconditional RNG advance; the proc threshold is the literal 3, fed by` 改成 `    /* unconditional RNG advance; the proc threshold is EXTRA_HIT_CHANCE_PERCENT, fed by`（第 907 行不動）。
-   - 第 908 行 `    if ((int)fd2_advance_rng_state() % 100 < 3) {` 改成 `    if ((int)fd2_advance_rng_state() % 100 < (int)EXTRA_HIT_CHANCE_PERCENT) {`（有號比較，0x1E8CF CMP／0x1E8D2 JGE）。
-3. tests/ 與其他 .c 沒有要改的地方（`src/anim/anicine.c` 第 812 行屬於 rest_anim_anicine，本單位不改）。
+1. `src/include/anim.h`：`enum combat_extra_hit_rule` 上方的註解（HEAD 第 285-286 行）第 2 行
+   ` * (fd2_animate_combat_hit_with_hp_drain, fd2_play_full_combat_cinematic). */`
+   改成逐字
+   ` * (fd2_animate_combat_hit_with_hp_drain, fd2_execute_combat_hit_cinematic). */`
+   檔中已是改後這一行就跳過。第 1 行 `/* Chance in percent that a physical attack strikes one extra time` 與 enum 本體不動。
+2. src/ 的 .c 與 tests/ 沒有要改的地方。Ghidra 端 enum `combat_extra_hit_rule` 的成員與大小不變；腳本依 header 同步時若會更新 enum 的描述，就是同一行文字，不需另外處理。
 
 ### 手動
 
-- 無（`combat_extra_hit_rule` 由腳本依 header 新建，Ghidra 中現在沒有這個 enum；它沒有被任何參數、回傳或欄位以 `/* enum */` 註明，大小不影響其他型別）。
+- 無。
 
 ## Ghidra 標籤
 
