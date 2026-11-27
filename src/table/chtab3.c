@@ -1,16 +1,22 @@
 /* chtab3.c -- chapter intro/transition menu read-only data tables (.object2). */
 #include "fd2.h"
 
-/* Greeting-speaker DATO.DAT portrait-sprite id for each chapter-intro menu
- * variant. Indexed by chapter_intro_menu_cursor_state (0..5, @ 0x5412B); the
- * selected byte is passed to fd2_dialog_open_speaker_portrait, which loads that sprite
- * from DATO.DAT and positions it. Values 0x80..0x84 are the five special
- * story-NPC speaker portraits (each with a fixed blit offset); other values
- * (here state 2 = 0x00) are ordinary character portrait ids. Read by the
- * chapter-intro menus and every shop sub-menu (buy/sell/give/equip) to redraw
- * the greeting after each action. Read-only. @ 0x52659 */
-const uint8 data_fd2_chapter_intro_menu_speaker_portrait_id_table[6] =
-    { 0x81, 0x80, 0x00, 0x82, 0x83, 0x84 };
+/* Greeting-speaker DATO.DAT portrait id (enum char_id) for each town-menu
+ * option. Indexed by enum town_menu_option (data_fd2_ui_town_menu_cursor,
+ * @ 0x5412B); the selected byte is passed to fd2_dialog_open_speaker_portrait,
+ * which loads that portrait from DATO.DAT and draws it at the fixed position
+ * of ids 0x80..0x84. Read by the chapter-intro menus and every shop sub-menu
+ * (buy/sell/give/equip) to redraw the greeting after each action, and at
+ * fixed index 0 or 4 by the other menus. 0x00 fills TOWN_MENU_EXIT, which no
+ * reader reaches. Read-only. @ 0x52659 */
+const uint8 data_fd2_chapter_intro_menu_speaker_portrait_id_table[6] = {
+    UNIT_UNUSED_81,  /* TOWN_MENU_TAVERN */
+    UNIT_UNUSED_80,  /* TOWN_MENU_WEAPON_SHOP */
+    0x00,            /* TOWN_MENU_EXIT (not read) */
+    UNIT_UNUSED_82,  /* TOWN_MENU_ITEM_SHOP */
+    UNIT_UNUSED_83,  /* TOWN_MENU_CHURCH */
+    UNIT_UNUSED_84   /* TOWN_MENU_MYSTERY_SHOP */
+};
 
 /* Per-chapter flag, indexed by chapter id (0..29; id 0 is CH01). Nonzero = the
  * chapter has no chapter-intro (town) menu: chapter ids 22..24 and 27..29
