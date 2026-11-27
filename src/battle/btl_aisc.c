@@ -336,7 +336,7 @@ void fd2_ai_score_offensive_spell(uint32 caster_idx,
  * Score every inventory item × every reachable tile. Writes best
  * candidate to ai_best_item_* globals. Returns 0.
  * ---------------------------------------------------------------- */
-void fd2_ai_score_item_use(uint32 caster_idx, uint32 ctx_flag)
+void fd2_ai_score_item_use(uint32 caster_idx, uint32 team)
 {
     uint8 *pCaster;
     uint32 caster_x;
@@ -389,7 +389,7 @@ void fd2_ai_score_item_use(uint32 caster_idx, uint32 ctx_flag)
             cx = (uint32)*(uint8 *)(pTileBuf + tile_j * 2);
             cy = (uint32)*(uint8 *)(pTileBuf + tile_j * 2 + 1);
 
-            if (ctx_flag == 0) {
+            if (team == TEAM_ENEMY) {
                 aoe_arg = (pItem[0x11] == 0) ? 1 : 0;
             } else {
                 aoe_arg = (uint32)pItem[0x11];

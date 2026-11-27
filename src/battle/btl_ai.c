@@ -95,7 +95,7 @@ void fd2_enemy_turn_phase_team0(void)
             (pChar[5] & (CHARFLAG_DEAD | CHARFLAG_ACTED)) == 0 &&
             pChar[0x26] == 0) {
             fd2_ai_score_offensive_spell(i, 0);
-            fd2_ai_score_item_use(i, 0);
+            fd2_ai_score_item_use(i, TEAM_ENEMY);
             if ((int)data_fd2_battle_ai_best_spell_score >= (int)AI_SCORE_ACTION_THRESHOLD ||
                 (int)data_fd2_battle_ai_best_item_score >= (int)AI_SCORE_ACTION_THRESHOLD) {
                 fd2_enemy_turn_action_dispatcher(i, TEAM_ENEMY);

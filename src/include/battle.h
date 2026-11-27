@@ -190,7 +190,7 @@ void fd2_execute_ai_item_use(uint32 char_idx, uint32 ctx);
 
 /* ---- src/battle/btl_aisc.c ---- */
 void fd2_ai_score_offensive_spell(uint32 char_idx, uint32 mode);
-void fd2_ai_score_item_use(uint32 char_idx, uint32 mode);
+void fd2_ai_score_item_use(uint32 char_idx, uint32 team);
 int fd2_score_item_candidate(uint32 item_id, uint32 n_targets, uint32 target_array_ptr);
 int fd2_ai_score_physical_attack(uint32 char_idx, uint32 team);
 int fd2_score_spell_candidate(uint32 si, uint32 nt, uint32 tb);
