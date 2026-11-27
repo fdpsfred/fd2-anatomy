@@ -75,7 +75,9 @@ enum game_text_page {
     GAME_TEXT_GIVE_WHOSE_ITEM           = 0x200,  /* "whose item?" prompt */
     GAME_TEXT_ENTER_BATTLEFIELD_PROMPT  = 0x201,  /* "enter the battlefield?" prompt */
     GAME_TEXT_NO_SAVE_RECORD            = 0x202,  /* "<no saved record>": label of an empty save slot */
+    GAME_TEXT_CHAPTER_TITLE_BASE        = 0x202,  /* chapter title page = chapter_id + base (0x203 "chapter 2" .. 0x21F); page 0x202 itself is GAME_TEXT_NO_SAVE_RECORD */
     GAME_TEXT_SAVE_SLOT_NUMBER          = 0x225,  /* "<number>)": save slot number label */
+    GAME_TEXT_CHAPTER_SUBTITLE_BASE     = 0x226,  /* chapter subtitle page = chapter_id + base (0x226-0x243) */
     GAME_TEXT_ASK_BUSINESS              = 0x249,  /* "what can I do for you?" greeting */
     GAME_TEXT_ASK_MORE_BUSINESS         = 0x24A,  /* "anything else?" greeting after a menu action */
     GAME_TEXT_SPELL_LEARNED             = 0x24B,  /* "learned <embedded page>" */

@@ -88,6 +88,14 @@ enum recruit_grid_geometry {
     RECRUIT_GRID_ROW_HEIGHT   = 0x1E  /* 30 pixels from one row to the next */
 };
 
+/* Row pitch of the scrolling menu lists: each row of a two-column grid,
+ * of the member portrait row and of the one-column roster lists is drawn
+ * MENU_LIST_ROW_HEIGHT pixels below the previous one. A list scroll moves
+ * the list area by the same number of rows. */
+enum menu_list_row_geometry {
+    MENU_LIST_ROW_HEIGHT = 0x1A  /* 26 pixels from one list row to the next */
+};
+
 /* ---- globals ---- */
 extern uint32 data_fd2_battle_current_active_char_idx;                  /* 0x53AE9 */
 

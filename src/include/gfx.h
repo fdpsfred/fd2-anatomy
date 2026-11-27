@@ -441,6 +441,13 @@ ASSERT_SIZE(saved_screen_block_header, 8);
 
 #pragma pack()
 
+/* Battle preview screen (fd2_render_battle_scene_with_portrait_grid_layout):
+ * tiles of the atlas passed as its first argument. */
+enum battle_preview_layout {
+    BATTLE_PREVIEW_DIGIT_TILE_BASE   = 0x40, /* tile of decimal digit d = base + d (the chapter number) */
+    BATTLE_PREVIEW_PLAYER_TILE_COUNT = 6     /* player tiles drawn in the upper row */
+};
+
 /* ---- globals ---- */
 extern uint32 data_fd2_cursor_highlight_sprite_sheet_ptr;                        /* 0x53A4D  address of FDOTHER.DAT resource 1: uint16 width 24, height 24, sprite count, then one 4-byte offset per 24x24 sprite */
 

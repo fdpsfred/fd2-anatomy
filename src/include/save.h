@@ -30,6 +30,11 @@ enum save_slot_layout {
     SAVE_SLOT_SIZE        = 0xA28   /* 2600 bytes: one slot record */
 };
 
+/* Number of save slots in the save buffer (enum save_slot_layout). */
+enum save_slot_count {
+    SAVE_SLOT_COUNT = 4
+};
+
 /* ---- src/save/save.c ---- */
 void fd2_battle_reset_tile_transient_state(uint32 tile_map);
 uint32 fd2_save_compute_checksum(uint32 buf, uint32 size);

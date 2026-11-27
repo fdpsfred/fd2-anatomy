@@ -811,6 +811,8 @@ enum /fd2/dialog/game_text_page | size=0x2
     GAME_TEXT_BUY_PRICE_PROMPT = 0x1f6
     GAME_TEXT_CANCELLED = 0x19c
     GAME_TEXT_CANNOT_CARRY_MORE = 0x1fa
+    GAME_TEXT_CHAPTER_SUBTITLE_BASE = 0x226
+    GAME_TEXT_CHAPTER_TITLE_BASE = 0x202
     GAME_TEXT_CHAR_MUST_DEPLOY = 0x291
     GAME_TEXT_CHEST_EMPTY = 0x1ab
     GAME_TEXT_CHEST_GOLD_FOUND = 0x1aa
@@ -949,6 +951,9 @@ enum /fd2/field/tile_event_trigger | size=0x1
 struct /fd2/field/tile_step_event | size=0x2 | align=0x1 | packing=disabled
     +0x000 | 0x1    | /uchar | handler_idx
     +0x001 | 0x1    | /fd2/field/tile_event_trigger | trigger
+enum /fd2/gfx/battle_preview_layout | size=0x1
+    BATTLE_PREVIEW_DIGIT_TILE_BASE = 0x40
+    BATTLE_PREVIEW_PLAYER_TILE_COUNT = 0x6
 enum /fd2/gfx/battle_view_geometry | size=0x4
     BATTLE_VIEW_HEIGHT = 0xc0
     BATTLE_VIEW_PITCH = 0x138
@@ -1214,6 +1219,8 @@ enum /fd2/rsrc/tai_resource | size=0x1
 enum /fd2/save/save_file_layout | size=0x2
     SAVE_FILE_CHECKSUM_OFFSET = 0x59c7
     SAVE_FILE_SIZE = 0x59cb
+enum /fd2/save/save_slot_count | size=0x1
+    SAVE_SLOT_COUNT = 0x4
 enum /fd2/save/save_slot_layout | size=0x2
     SAVE_SLOT_AREA_OFFSET = 0x312b
     SAVE_SLOT_SIZE = 0xa28
@@ -1397,6 +1404,8 @@ enum /fd2/ui_menu/menu_list_geometry | size=0x1
     MENU_GRID_COLUMNS = 0x2
     MENU_GRID_VISIBLE_CELLS = 0x6
     MENU_PORTRAIT_ROW_VISIBLE_CELLS = 0x3
+enum /fd2/ui_menu/menu_list_row_geometry | size=0x1
+    MENU_LIST_ROW_HEIGHT = 0x1a
 enum /fd2/ui_menu/menu_panel_mode | size=0x4
     MENU_PANEL_CORNER_CURSOR = 0x0
     MENU_PANEL_PORTRAIT_ROW = 0x2
