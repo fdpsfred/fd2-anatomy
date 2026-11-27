@@ -415,7 +415,7 @@ void fd2_chapter_event_handler_07__ch13_dialog_with_state(uint32 event_arg)
  * trigger has not yet been consumed. When all three gates pass it gives the
  * lord item id 0x59, shows dialog page 0xB, and consumes the trigger so it
  * runs at most once. The three gates are: stepping_char_id == 0,
- * fd2_count_usable_inventory_slots(0) != 8 (the count of the lord's used
+ * fd2_count_usable_inventory_slots(0) != INVENTORY_SLOT_COUNT (the count of the lord's used
  * slots — 8 means full), and tile-event slot [0x10] == 0. No RNG, no numeric
  * computation; the only CALL-return value used is the slot count.
  *
@@ -437,7 +437,7 @@ void fd2_chapter_event_handler_07__ch13_dialog_with_state(uint32 event_arg)
 void fd2_chapter_event_handler_08__ch13_first_time(uint32 stepping_char_id)
 {
     if (stepping_char_id == 0) {
-        if (fd2_count_usable_inventory_slots(stepping_char_id) != 8 &&
+        if (fd2_count_usable_inventory_slots(stepping_char_id) != INVENTORY_SLOT_COUNT &&
             *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10) == 0) {
             fd2_add_item_to_inventory(stepping_char_id, 0x59);
             fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0xB, SCREEN_BASE, SCREEN_PITCH,
@@ -1288,8 +1288,10 @@ void fd2_chapter_event_handler_1d__ch8_captain_defeat(uint32 event_arg)
  *     hp_current=1 (spawn at 1 HP).
  *   - Show dialog page 2, reload portrait set 1, show dialog page 3.
  *   - Reset pending XP (data_fd2_battle_pending_xp_credit = 0).
- *   - Consume tile-event slot 0x10 with value 2 (distinct from the "1"
- *     written by the other handlers).
+ *   - Set byte [0x10] of the tile-event consumed-flags block to 2: in
+ *     chapter 9 that byte is the reinforcement portrait-set counter read
+ *     by fd2_chapter_event_handler_1f__ch9_reinforcement (this handler
+ *     already loaded portrait set 1, so set 2 is the next batch).
  *
  * The only branch is the AI-clear loop; no RNG, no numeric computation,
  * and no CALL-return value is used.
