@@ -18,7 +18,7 @@
 2. **起始欄 5：`WIDE_PANEL_MARGIN`（param_memmove 在 gfx.h 新增的 `enum wide_panel_geometry`）。** `fd2_slide_panel_down_step` 0x197B8 與 `fd2_slide_panel_up_partial_step` 0x183F0 的 `ADD ECX,0x5` 是目的位址的欄，來源 0x8C05、0x7585 也在第 5 欄，每列複製 0x136 byte（0x1978E、0x183C6 `PUSH 0x136`），也就是 param_memmove 定義的「第 5 欄起寬 `WIDE_PANEL_WIDTH`」的橫向範圍，所以起始欄寫 `WIDE_PANEL_MARGIN`，兩個 `PIXEL_ADDR` 的 x 也寫它。
 3. **由編譯器合併的面板右緣與底緣：寫成「停住的位置 + 面板大小」。**
    - 0xF5（0x1AFCD）：`fd2_slide_panel_step_right_main` 以 `右移量 + 0xF5` 與 0x140 比（0x1AFCD-0x1AFD7），0xF5 = 停住的左緣欄 0x4B + 面板寬 0xAA；0xAA 是同函式 0x1AFAB 存進 EBP 的每列長度，param_memmove 已寫成 `PARTY_OVERVIEW_WIDE_PANEL_WIDTH`。src/ 寫成 `0x4B + PARTY_OVERVIEW_WIDE_PANEL_WIDTH`。
-   - 0xAB（0x1B0F4）與 0xBB（0x1B190）：src/ 本來就分開寫成 `dst_y = y_shift + 0x9B` 與 `dst_y + 0x10 > (int)SCREEN_HEIGHT`（0xAC 與 0xF 同理），編譯器把兩個常數併成一個 `ADD`（0x1B0EE `LEA EAX,[EBX+0x9b]` 與 0x1B0F4 `ADD EBX,0xab` 對同一個 EBX）。這兩筆沒有自己的 src/ token，紀錄對應寫成 `0x9B + 0x10`、`0xAC + 0xF`，src/ 不改；其中的高度 0x10、0xF 是 rest_anim_aniwalk 的候選（I:0001b0c3:1、I:0001b161:1）。
+   - 0xAB（0x1B0F4）與 0xBB（0x1B190）：src/ 分開寫成 `dst_y = y_shift + 0x9B` 與 `dst_y + (int)PARTY_OVERVIEW_BOTTOM_WIDE_STRIP_HEIGHT > (int)SCREEN_HEIGHT`（0xAC 與 `PARTY_OVERVIEW_BOTTOM_STRIP_HEIGHT` 同理），編譯器把兩個常數併成一個 `ADD`（0x1B0EE `LEA EAX,[EBX+0x9b]` 與 0x1B0F4 `ADD EBX,0xab` 對同一個 EBX；0x1B18A `LEA EAX,[EBX+0xac]` 與 0x1B190 `ADD EBX,0xbb` 同理）。加數 0x10、0xF 就是同函式 0x1B0C3 `MOV EBP,0x10`、0x1B161 `MOV EBP,0xf` 的列數，rest_anim_aniwalk 已在 anim.h 的 `enum party_overview_panel_geometry` 寫成 `PARTY_OVERVIEW_BOTTOM_WIDE_STRIP_HEIGHT`、`PARTY_OVERVIEW_BOTTOM_STRIP_HEIGHT`。這兩筆沒有自己的 src/ token，紀錄對應寫成 `0x9B + PARTY_OVERVIEW_BOTTOM_WIDE_STRIP_HEIGHT`、`0xAC + PARTY_OVERVIEW_BOTTOM_STRIP_HEIGHT`，與 src/ 現在的寫法相符，src/ 不改。
 4. **畫格時序、每格位移量與停住的位置：保留字面。**
    - 畫格門檻：主面板 0～4 滑動（0x1AF3C、0x1AF43、0x1AFB0、0x1AFBE），上方面板 3～7（0x1B039、0x1B03E、0x1B047、0x1B04A），下方寬條 5～9（0x1B0C8、0x1B0D1、0x1B0DD、0x1B0E0），下方窄條 8～0xC（0x1B166、0x1B16F、0x1B17B、0x1B17E）；角色狀態畫面左面板畫格 6 起滑出（0x1842F）、右面板 3～8 滑出、9 起不畫（0x1845A、0x1845F、0x1847B）、下方面板 6 起不畫（0x1848F）。每個函式的門檻只在該函式內出現，彼此以加減組成（例如 9 = 5 + 4、0xC = 8 + 4、`4 - (frame - 5)`），src/ 的字面寫法 `(4 - ((int)frame_idx - 5)) * 9` 已直接表達這個結構。這些是演出各自的時間表，與已審核的紀錄對精靈畫格索引的處理相同（object2_00053f42 保留字面），不另訂名稱；換成 enum 常數還會讓有號比較（0x1B0CB `JL`、0x1B0D4 `JLE` 等）需要逐一轉型，沒有好處。
    - 每格位移量：×0x10（0x1843B、0x1846B、0x1849B 的 `SHL 4`）、×4（0x1B187 `SHL 2`）、×0x32（0x1AFC7 `IMUL`），以及 0x30 = 3 × 0x10、0x60 = 6 × 0x10（0x1846E、0x1843E，滑出起始畫格乘每格位移）。這些是公式中的比例，保留字面；0x30、0x60 照 src/ 現在的寫法保留，不改寫成乘式。
@@ -43,6 +43,7 @@ followups.tsv 沒有第 1 階段留給本票的線索。其他紀錄交給本單
    - 來源位移 0x8C05、0x7585（0x197A2、0x183DA）由持有者決定寫法：寫成 `PIXEL_ADDR(0, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x70)`、`PIXEL_ADDR(0, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x5E)`（設計第 1、2 項）。
    - 列數 0x56（0x1975D）與 0x66（0x183AC）：這兩筆（I:0001975d:1、I:000183ac:1）是 rest_anim_aniwalk 的候選，不在本單位，本單位不處理；該單位核對時以這一則為線索。
 2. `rebuild_info/records/data/base_screen_dimensions.md`「交出的事項」中「其他含列距的合成值由持有該紀錄的單位以 SCREEN_PITCH… 表示」一則（0x1AF5F／0x1AF68／0x1AFE8 的 0x2E40、0x1AFE2 的 0x2E8B、0x1B112 的 0xC20B、0x1B1AE 的 0xD781、0x183DA 的 0x7585、0x197A2 的 0x8C05）：成立，本單位六個位移都以 `SCREEN_PITCH` 寫成 `PIXEL_ADDR` 或列 × `SCREEN_PITCH`（設計第 1 項）。
+3. `rebuild_info/records/data/rest_anim_aniwalk.md`「交出的事項」中 src/anim/aniwalk.c 的 0x10、0xF 已換成 `PARTY_OVERVIEW_BOTTOM_WIDE_STRIP_HEIGHT`、`PARTY_OVERVIEW_BOTTOM_STRIP_HEIGHT` 一則（I:0001b0f4:1、I:0001b190:1）：成立。0x1B0F4 `ADD EBX,0xab` 的加數 0x10 與 0x1B0C3 `MOV EBP,0x10` 的列數相同，0x1B190 `ADD EBX,0xbb` 的加數 0xF 與 0x1B161 `MOV EBP,0xf` 的列數相同，兩筆的寫法改成 `0x9B + PARTY_OVERVIEW_BOTTOM_WIDE_STRIP_HEIGHT`、`0xAC + PARTY_OVERVIEW_BOTTOM_STRIP_HEIGHT`（設計第 3 項、「## 決定」0xab 與 0xbb 兩列），src/ 不改。
 
 ## 重大翻案
 
@@ -51,32 +52,12 @@ followups.tsv 沒有第 1 階段留給本票的線索。其他紀錄交給本單
 ## 交出的事項
 
 - 給第 36 張（逐函式改寫），`src/anim/aniwalk.c` `fd2_slide_panel_step_right_main` 的函式標頭（第 431-434 行）：「row-0 offset 0x2E8B (= src x 0x4B + 0xAA, i.e. the panel's right portion)」改成第 0x25 列第 0x4B 欄、面板左緣的說法；「descends from 0xF5 toward 0x4B」改成從 0x113（畫格 0）往 0x4B 遞減（依據 0x1AFBE-0x1AFCD、0x1AFE2）。本單位不動函式標頭，因為標頭要與 Ghidra plate 一起改。
-- 給 rest_anim_aniwalk：同一批函式中屬於該單位的位置常數（D:0001afca:1、D:0001b118:1、D:0001b0ee:1、D:0001b18a:1、D:0001b1b4:1、D:0001b07d:1，`LEA` 位移 0x4B、0x9B、0xAC、0x81、0x6D）是面板停住的畫面座標，本單位對同值的立即數（0x1AFB7、0x1AF35、0x1B0D6、0x1B174、0x1B06E）保留字面，建議該單位一致處理；每格位移 0x32（I:0001af4c:2，0x1AF4C）與本單位 0x1AFC7 的 0x32 同義，本單位保留字面。面板高度 0x10、0xF（I:0001b0c3:1、I:0001b161:1）也是本單位合併常數 0xAB、0xBB（0x1B0F4、0x1B190）中的加數。
+- 給 rest_anim_aniwalk：同一批函式中屬於該單位的位置常數（D:0001afca:1、D:0001b118:1、D:0001b0ee:1、D:0001b18a:1、D:0001b1b4:1、D:0001b07d:1，`LEA` 位移 0x4B、0x9B、0xAC、0x81、0x6D）是面板停住的畫面座標，本單位對同值的立即數（0x1AFB7、0x1AF35、0x1B0D6、0x1B174、0x1B06E）保留字面，建議該單位一致處理；每格位移 0x32（I:0001af4c:2，0x1AF4C）與本單位 0x1AFC7 的 0x32 同義，本單位保留字面。
 - 給 rest_dialog_dialog（或持有 `fd2_text_dialog_typewriter_loop`、`fd2_animate_dialog_page_advance_collapse` 紀錄的單位）：已審核通過的 object2_00053a49「交出的事項」給 rest_dialog_dialog 那一則，把 0x19872、0x19A67、0x19C6D 的 0x8C05 寫成 `PIXEL_ADDR(0, SCREEN_PITCH, 5, 112)`。建議 rest_dialog_dialog 處理這幾處時比照 `PIXEL_ADDR(0, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x70)`：第 5 欄是 param_memmove 定義的寬面板橫向範圍起點（`fd2_slide_panel_down_step` 0x1978E 的寬度 0x136 與 0x197B8 的起始欄 5，0x197A2 把同一個 0x8C05 當來源起點），值相同、FD2.EXE 不變。已 commit 的 object2_00053a81 對同一組位移的寫法（決定表 0x8C05、0x7585 兩列與套用第 7 項的合併行）已與本單位在 0x197A2、0x183DA 的寫法逐字相同，兩份之間沒有待定事項。
 
 ## 套用
 
-**前置單位**：param_memmove。本紀錄用到它在 gfx.h 新增的 `WIDE_PANEL_MARGIN`（`enum wide_panel_geometry`，與 param_malloc 共用的定義）與在 anim.h 新增的 `PARTY_OVERVIEW_WIDE_PANEL_WIDTH`（`enum party_overview_panel_geometry`）；param_memmove 還沒 commit 時回報 blocked。
-
-src/ 修改只換常數寫法，不新增定義，FD2.EXE 應逐 byte 不變。行號是 HEAD 的行號，以引號中的原文定位（param_memmove 會改同一檔的其他 token，行號不變）。
-
-1. `src/anim/aniwalk.c` `fd2_slide_panel_step_left_main`：
-   - 第 409 行 `src_ptr = src_buffer + src_x + 0x2E40;` → `src_ptr = src_buffer + src_x + 0x25 * SCREEN_PITCH;`
-   - 第 410 行 `dst_off = dst_x + 0x2E40;` → `dst_off = dst_x + 0x25 * SCREEN_PITCH;`
-2. `src/anim/aniwalk.c` `fd2_slide_panel_step_right_main`：
-   - 第 454 行 `if (x_shift + 0xF5 > (int)SCREEN_WIDTH) {` → `if (x_shift + (int)(0x4B + PARTY_OVERVIEW_WIDE_PANEL_WIDTH) > (int)SCREEN_WIDTH) {`
-   - 第 459 行 `src_ptr = src_buffer + 0x2E8B;` → `src_ptr = src_buffer + PIXEL_ADDR(0, SCREEN_PITCH, 0x4B, 0x25);`
-   - 第 460 行 `dst_off = dst_x + 0x2E40;` → `dst_off = dst_x + 0x25 * SCREEN_PITCH;`
-3. `src/anim/aniwalk.c` `fd2_slide_panel_step_bottom_main`：第 556 行 `src_ptr = src_buffer + 0xC20B;` → `src_ptr = src_buffer + PIXEL_ADDR(0, SCREEN_PITCH, 0x4B, 0x9B);`
-4. `src/anim/aniwalk.c` `fd2_slide_panel_step_bottom_small`：第 604 行 `src_ptr = src_buffer + 0xD781;` → `src_ptr = src_buffer + PIXEL_ADDR(0, SCREEN_PITCH, 0x81, 0xAC);`
-5. `src/anim/aniwalk.c` `fd2_slide_panel_up_partial_step`：
-   - 第 635 行 `memmove((void *)(dst_workspace + 5 + y_offset * 0x140 + row_stride),` → `memmove((void *)(dst_workspace + WIDE_PANEL_MARGIN + y_offset * 0x140 + row_stride),`
-   - 第 636 行 `(void *)(src_buffer + 0x7585 + row_stride),` → `(void *)(src_buffer + PIXEL_ADDR(0, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x5E) + row_stride),`
-6. `src/anim/aniwalk.c` `fd2_slide_panel_down_step`：
-   - 第 676 行 `memmove((void *)(dst_workspace + 5 + y_offset * 0x140 + row_stride),` → `memmove((void *)(dst_workspace + WIDE_PANEL_MARGIN + y_offset * 0x140 + row_stride),`
-   - 第 677 行 `(void *)(src_buffer + 0x8C05 + row_stride),` → `(void *)(src_buffer + PIXEL_ADDR(0, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x70) + row_stride),`
-7. 不改的地方：函式標頭與註解中的 0x2E40、0x2E8B、0xF5、0xC20B、0xD781、0x8C05（見「交出的事項」給第 36 張）；`fd2_render_status_screen_slide_frame` 的全部字面值；第 635、676 行的 `y_offset * 0x140`（stride_part，不是本單位的紀錄）；其餘保留字面的常數（「## 決定」中寫字面值的各組）。
-8. tests/ 沒有用到這些字面值，不需要改。FD2.EXE 預期逐 byte 不變，以 `apply.py gate` 判定（應為 identical）；任何一項使 FD2.EXE 改變時，還原那一項並回報，不自行改寫。
+這次修改只改紀錄對應中 I:0001b0f4:1、I:0001b190:1 兩筆合併常數的寫法，使它與 src/ 現在的 `PARTY_OVERVIEW_BOTTOM_WIDE_STRIP_HEIGHT`、`PARTY_OVERVIEW_BOTTOM_STRIP_HEIGHT` 相符；這兩筆沒有自己的 src/ token，src/ 與 tests/ 都不改。先前的套用項目（aniwalk.c 第 409、410、454、459、460、556、604、635、636、676、677 行的常數寫法）已在 src/ 中，不重做。FD2.EXE 不變。
 
 ### 手動
 
@@ -111,13 +92,13 @@ src/ 修改只換常數寫法，不新增定義，FD2.EXE 應逐 byte 不變。�
 | param:fd2_slide_panel_step_bottom_main#1 | 0x4 | 1 | 4 | 0001b0e0-0001b0e7 | 距離定位的剩餘畫格起點，演出時間表，保留字面 |
 | param:fd2_slide_panel_step_bottom_main#1 | 0x9 | 1 | 9 | 0001b0d1, 0001b0d4 | 下方寬條抵達定位的畫格，演出時間表，保留字面 |
 | param:fd2_slide_panel_step_bottom_main#1 | 0x9b | 1 | 0x9B | 0001b0d6, 0001b108-0001b118 | 下方寬條停住的列（畫面座標），保留字面 |
-| param:fd2_slide_panel_step_bottom_main#1 | 0xab | 1 | 0x9B + 0x10 | 0001b0ee, 0001b0f4, 0001b0fa | 編譯器合併 src/ 的 y_shift + 0x9B 與 dst_y + 0x10，沒有自己的 src/ token |
+| param:fd2_slide_panel_step_bottom_main#1 | 0xab | 1 | 0x9B + PARTY_OVERVIEW_BOTTOM_WIDE_STRIP_HEIGHT | 0001b0c3, 0001b0ee, 0001b0f4, 0001b0fa | 編譯器合併 src/ 的 y_shift + 0x9B 與 dst_y + PARTY_OVERVIEW_BOTTOM_WIDE_STRIP_HEIGHT，沒有自己的 src/ token |
 | param:fd2_slide_panel_step_bottom_small#0 | 0xd781 | 1 | PIXEL_ADDR(0, SCREEN_PITCH, 0x81, 0xAC) | 0001b1ae, 0001b174, 0001b1b4 | 下方窄條在來源中的左上角：第 0xAC 列第 0x81 欄 |
 | param:fd2_slide_panel_step_bottom_small#1 | 0x2 | 1 | 4 | 0001b187, 0001b18a | 每畫格位移 4 列的 SHL 2，公式中的比例，保留字面 |
 | param:fd2_slide_panel_step_bottom_small#1 | 0x4 | 1 | 4 | 0001b17e-0001b185 | 距離定位的剩餘畫格起點，演出時間表，保留字面 |
 | param:fd2_slide_panel_step_bottom_small#1 | 0xc | 1 | 0xC | 0001b16f, 0001b172, 0001b17b-0001b187 | 下方窄條抵達定位的畫格（位移 = (4 - (畫格 - 8)) × 4，畫格 0xC 為 0），演出時間表，保留字面 |
 | param:fd2_slide_panel_step_bottom_small#1 | 0xac | 1 | 0xAC | 0001b174, 0001b1a4-0001b1b4 | 下方窄條停住的列（畫面座標），保留字面 |
-| param:fd2_slide_panel_step_bottom_small#1 | 0xbb | 1 | 0xAC + 0xF | 0001b18a, 0001b190, 0001b196 | 編譯器合併 src/ 的 y_shift + 0xAC 與 dst_y + 0xF，沒有自己的 src/ token |
+| param:fd2_slide_panel_step_bottom_small#1 | 0xbb | 1 | 0xAC + PARTY_OVERVIEW_BOTTOM_STRIP_HEIGHT | 0001b161, 0001b18a, 0001b190, 0001b196 | 編譯器合併 src/ 的 y_shift + 0xAC 與 dst_y + PARTY_OVERVIEW_BOTTOM_STRIP_HEIGHT，沒有自己的 src/ token |
 | param:fd2_slide_panel_step_left_main#1 | 0x4 | 1 | 4 | 0001af43-0001af4c | 主面板抵達定位的畫格（位移 = (4 - 畫格) × 0x32），演出時間表，保留字面 |
 | param:fd2_slide_panel_step_left_main#1 | 0x5 | 1 | 5 | 0001af3c, 0001af41 | 開始停在定位的第一個畫格（畫格小於 5 時走滑動公式），演出時間表，保留字面 |
 | param:fd2_slide_panel_step_left_main#1 | 0x4b | 1 | 0x4B | 0001af35, 0001af3a, 0001af4f-0001af51 | 主面板停住的欄（畫面座標），保留字面 |
@@ -182,7 +163,7 @@ src/ 修改只換常數寫法，不新增定義，FD2.EXE 應逐 byte 不變。�
 | I:0001b0d6:1 | 0x9B | 下方寬條停住的列（畫面座標），保留字面 |
 | I:0001b0dd:1 | 5 | 下方寬條開始出現的畫格，演出時間表，保留字面 |
 | I:0001b0e0:1 | 4 | 距離定位的剩餘畫格起點，演出時間表，保留字面 |
-| I:0001b0f4:1 | 0x9B + 0x10 | 編譯器合併 src/ 的 y_shift + 0x9B 與 dst_y + 0x10，沒有自己的 src/ token |
+| I:0001b0f4:1 | 0x9B + PARTY_OVERVIEW_BOTTOM_WIDE_STRIP_HEIGHT | 編譯器合併 src/ 的 y_shift + 0x9B 與 dst_y + PARTY_OVERVIEW_BOTTOM_WIDE_STRIP_HEIGHT，沒有自己的 src/ token |
 | I:0001b112:1 | PIXEL_ADDR(0, SCREEN_PITCH, 0x4B, 0x9B) | 下方寬條在來源中的左上角：第 0x9B 列第 0x4B 欄 |
 | I:0001b166:1 | 8 | 下方窄條開始出現的畫格，演出時間表，保留字面 |
 | I:0001b16f:1 | 0xC | 下方窄條抵達定位的畫格（位移 = (4 - (畫格 - 8)) × 4，畫格 0xC 為 0），演出時間表，保留字面 |
@@ -190,5 +171,5 @@ src/ 修改只換常數寫法，不新增定義，FD2.EXE 應逐 byte 不變。�
 | I:0001b17b:1 | 8 | 下方窄條開始出現的畫格，演出時間表，保留字面 |
 | I:0001b17e:1 | 4 | 距離定位的剩餘畫格起點，演出時間表，保留字面 |
 | I:0001b187:1 | 4 | 每畫格位移 4 列的 SHL 2，公式中的比例，保留字面 |
-| I:0001b190:1 | 0xAC + 0xF | 編譯器合併 src/ 的 y_shift + 0xAC 與 dst_y + 0xF，沒有自己的 src/ token |
+| I:0001b190:1 | 0xAC + PARTY_OVERVIEW_BOTTOM_STRIP_HEIGHT | 編譯器合併 src/ 的 y_shift + 0xAC 與 dst_y + PARTY_OVERVIEW_BOTTOM_STRIP_HEIGHT，沒有自己的 src/ token |
 | I:0001b1ae:1 | PIXEL_ADDR(0, SCREEN_PITCH, 0x81, 0xAC) | 下方窄條在來源中的左上角：第 0xAC 列第 0x81 欄 |
