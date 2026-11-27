@@ -809,8 +809,8 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
         total_hit_frames = 1;
     }
 
-    /* 3% bonus-hit roll keys off the RNG return value (see header note). */
-    if (fd2_advance_rng_state() % 100 < 3) {
+    /* EXTRA_HIT_CHANCE_PERCENT bonus-hit roll keys off the RNG return value (see header note). */
+    if (fd2_advance_rng_state() % 100 < (int)EXTRA_HIT_CHANCE_PERCENT) {
         hit_count = 2;
     }
 
