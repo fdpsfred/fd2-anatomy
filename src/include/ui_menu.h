@@ -96,6 +96,50 @@ enum menu_list_row_geometry {
     MENU_LIST_ROW_HEIGHT = 0x1A  /* 26 pixels from one list row to the next */
 };
 
+/* Result of the menu selection loops (fd2_chapter_intro_menu_input_loop,
+ * fd2_party_roster_single_select_loop, fd2_party_roster_class_select_loop):
+ * the loop runs while the result is MENU_SELECT_PENDING and returns the
+ * confirm or cancel key that ended it. */
+enum menu_select_result {
+    MENU_SELECT_CANCELLED = -1, /* Esc (or Delete) */
+    MENU_SELECT_PENDING   = 0,  /* no confirm or cancel key yet: keep looping */
+    MENU_SELECT_CONFIRMED = 1   /* Enter or Space (or keypad Enter, Insert) */
+};
+
+/* Town facility screens (fd2_run_chapter_intro_menu_main,
+ * fd2_run_chapter_intro_menu_typeB, fd2_run_chapter_intro_menu_typeC): one
+ * option at each corner of the dialog box; fd2_chapter_intro_menu_input_loop
+ * moves data_fd2_ui_menu_cursor_idx through them with left/right, wrapping
+ * around. */
+enum facility_option_count {
+    FACILITY_OPTION_COUNT = 4
+};
+
+/* Options of the shop screen (fd2_run_chapter_intro_menu_main: weapon shop,
+ * item shop and mystery shop). */
+enum shop_option {
+    SHOP_OPTION_BUY   = 0, /* fd2_run_buy_item_menu */
+    SHOP_OPTION_SELL  = 1, /* fd2_run_sell_item_menu */
+    SHOP_OPTION_EQUIP = 2, /* fd2_run_equip_member_menu */
+    SHOP_OPTION_GIVE  = 3  /* fd2_run_give_item_menu */
+};
+
+/* Options of the tavern screen (fd2_run_chapter_intro_menu_typeB). */
+enum tavern_option {
+    TAVERN_OPTION_STATUS = 0, /* fd2_run_status_screen_member_menu */
+    TAVERN_OPTION_SAVE   = 1, /* fd2_save_current_state_to_slot */
+    TAVERN_OPTION_LOAD   = 2, /* fd2_load_state_from_selected_slot */
+    TAVERN_OPTION_DEPART = 3  /* asks whether to leave; yes starts the battle */
+};
+
+/* Options of the church screen (fd2_run_chapter_intro_menu_typeC). */
+enum church_option {
+    CHURCH_OPTION_STATUS  = 0, /* fd2_run_status_screen_member_menu */
+    CHURCH_OPTION_GIVE    = 1, /* fd2_run_give_item_menu */
+    CHURCH_OPTION_REVIVE  = 2, /* fd2_run_revive_menu_main */
+    CHURCH_OPTION_PROMOTE = 3  /* fd2_run_class_promotion_menu_main */
+};
+
 /* ---- globals ---- */
 extern uint32 data_fd2_battle_current_active_char_idx;                  /* 0x53AE9 */
 
@@ -177,9 +221,9 @@ extern const int16 data_fd2_dialog_shop_sell_nothing_to_sell_text_id_table[6];  
 extern int32  data_fd2_shared_party_total_gold;                         /* 0x53BF3 */
 
 /* ---- src/ui_menu/chintro.c ---- */
-int  fd2_party_roster_class_select_loop(uint32 candidate_count, uint32 candidate_array_ptr, uint32 item_id);
-int  fd2_party_roster_single_select_loop(void);
-int fd2_chapter_intro_menu_input_loop(void);
+int /* enum menu_select_result */ fd2_party_roster_class_select_loop(uint32 candidate_count, uint32 candidate_array_ptr, uint32 item_id);
+int /* enum menu_select_result */ fd2_party_roster_single_select_loop(void);
+int /* enum menu_select_result */ fd2_chapter_intro_menu_input_loop(void);
 uint32 fd2_run_chapter_intro_menu_main(uint32 pose_bitmap);
 uint32 fd2_run_chapter_intro_menu_typeB(uint32 snapshot_buf);
 uint32 fd2_run_chapter_intro_menu_typeC(uint32 pose_bitmap);

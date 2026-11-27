@@ -2154,7 +2154,7 @@
     var ESI:4 | /uint | corner_iter
     var Stack[-0x14]:4 | /uint | fb_backup_kept
     var Stack[-0x24]:16 | /byte[16] | corner_offs
-0002d7bd | 0xa2 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_chapter_intro_menu_input_loop(void)
+0002d7bd | 0xa2 | __cdecl | USER_DEFINED | 0x0 | - | - | menu_select_result __cdecl fd2_chapter_intro_menu_input_loop(void)
     var AL:1 | /byte | scancode
     var EAX:4 | /uint | scancode_int
     var EBX:4 | /uint | result
@@ -2215,13 +2215,13 @@
     var Stack[-0x18]:1 | /byte | result_byte
     var Stack[-0x1c]:4 | /uint | return_code
     var Stack[-0x28]:12 | /byte[12] | party_roster
-0002e6b8 | 0x217 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_party_roster_single_select_loop(void)
+0002e6b8 | 0x217 | __cdecl | USER_DEFINED | 0x0 | - | - | menu_select_result __cdecl fd2_party_roster_single_select_loop(void)
     var AL:1 | /byte | scancode
     var EAX:4 | /uint | alloc_buf
     var EAX:4 | /uint | scancode_int_or_off
     var EBX:4 | /uint | frame_iter
     var ESI:4 | /uint | result
-0002e8cf | 0x1c1 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_party_roster_class_select_loop(uint candidate_count, uint candidate_array_ptr, uint item_id)
+0002e8cf | 0x1c1 | __cdecl | USER_DEFINED | 0x0 | - | - | menu_select_result __cdecl fd2_party_roster_class_select_loop(uint candidate_count, uint candidate_array_ptr, uint item_id)
     var AL:1 | /byte | scancode
     var EAX:4 | /uint | alloc_buf
     var EAX:4 | /uint | scancode_int
