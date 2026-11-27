@@ -313,14 +313,15 @@ void fd2_play_figani_char_intro_animation(uint32 char_idx)
  * attacker is spotlight, else the defender is -- so the spotlight always
  * resolves to the enemy unit. For each, derive a terrain
  * background byte: normally the tile attribute under the char's grid pos,
- * but for immune (job 0x13, or archetype 4/5 with portrait != 0x1C)
- * classes whose under-foot tile is wrong, use the per-chapter override
+ * but for chars that are JOB_DRAGON_KNIGHT, RACE_DRAGONKIN or RACE_DEMON
+ * and whose form_id is not CHAR_DAKSE, whose under-foot tile is wrong,
+ * use the per-chapter override
  * byte data_fd2_chapter_combat_cinematic_mode_per_chapter[chapter] when
  * that byte is non-zero.
  *
  * In scripted mode the spotlight terrain is forced to the scripted-mode
  * value, and the name-banner index is forced to 3 for the climactic
- * portraits (attacker 0x1A/0x36 or defender 0x37).
+ * portraits (attacker CHAR_SAINT_KOLAS / CHAR_ARES_DRAGON_KNIGHT or defender CHAR_LORNA_DRAGON_KNIGHT).
  *
  * Resource loads: name-banner from TAI.DAT, attacker/defender FIGANI
  * silhouettes + animation streams from FIGANI.DAT, terrain backdrop(s)
@@ -395,8 +396,8 @@ void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
     spotlight_terrain =
         data_fd2_chapter_combat_cinematic_mode_per_chapter
             [data_fd2_chapter_current_chapter_id];
-    if ((((p_spotlight->job_id != 0x13) && (p_spotlight->race_id != 4)) &&
-         (p_spotlight->race_id != 5)) ||
+    if ((((p_spotlight->job_id != JOB_DRAGON_KNIGHT) && (p_spotlight->race_id != RACE_DRAGONKIN)) &&
+         (p_spotlight->race_id != RACE_DEMON)) ||
         ((spotlight_terrain == 0) || (p_spotlight->form_id == CHAR_DAKSE))) {
         fd2_read_tile_attribute_at_pos(p_spotlight->pos_x, p_spotlight->pos_y,
                                        (uint32)tile_attr);
@@ -419,8 +420,8 @@ void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
         data_fd2_chapter_combat_cinematic_mode_per_chapter
             [data_fd2_chapter_current_chapter_id];
     defender_terrain = banner_term;
-    if ((((p_terrain->job_id == 0x13) || (p_terrain->race_id == 4)) ||
-         (p_terrain->race_id == 5)) &&
+    if ((((p_terrain->job_id == JOB_DRAGON_KNIGHT) || (p_terrain->race_id == RACE_DRAGONKIN)) ||
+         (p_terrain->race_id == RACE_DEMON)) &&
         (p_terrain->form_id != CHAR_DAKSE)) {
         if (defender_terrain == 0) {
             defender_terrain = tile_attr[6];
@@ -438,7 +439,7 @@ void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
         spotlight_terrain = data_fd2_battle_scripted_cinematic_mode_or_terrain_idx;
         banner_idx = data_fd2_battle_scripted_cinematic_mode_or_terrain_idx;
         if (((attacker_portrait == CHAR_SAINT_KOLAS) || (attacker_portrait == CHAR_ARES_DRAGON_KNIGHT)) ||
-            (defender_portrait == 0x37)) {
+            (defender_portrait == CHAR_LORNA_DRAGON_KNIGHT)) {
             banner_idx = TAI_EMPTY;
         }
     }
@@ -793,7 +794,7 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
         shake_y_table[i] = data_fd2_battle_combat_hit_shake_y_offset_table[i];
     }
     shake_idx = 0;
-    sprite_palette_color = 0xFFFFFFFF;
+    sprite_palette_color = RLE_PALETTE_OP_PASSTHROUGH;
     hit_count = 1;
     total_hit_frames = 0;
     double_hit_consumed = 0;
@@ -914,7 +915,7 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
                 }
                 if (oc.miss_flag == 0) {
                     shake_idx = 5;
-                    sprite_palette_color = 0x21;
+                    sprite_palette_color = HIT_FLASH_SILHOUETTE_COLOR;
                     if (*(int8 *)(frame_entry + 5) != 0) {
                         fd2_play_sfx_with_handle(
                             sfx_bank, *(uint8 *)(frame_entry + 5), 1);
@@ -1009,7 +1010,7 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
                 if (shake_idx != 0) {
                     shake_idx = shake_idx - 1;
                 }
-                sprite_palette_color = 0xFFFFFFFF;
+                sprite_palette_color = RLE_PALETTE_OP_PASSTHROUGH;
                 fd2_wait_n_bios_ticks(1);
             }
 

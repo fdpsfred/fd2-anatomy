@@ -253,6 +253,15 @@ enum phase_banner_fade {
     PHASE_BANNER_FADE_FIRST_INDEX = 0x10
 };
 
+/* Palette index a battle cinematic draws the struck target in on an impact
+ * frame (fd2_execute_combat_hit_cinematic and
+ * fd2_execute_special_attack_skill): passed as the palette_op of
+ * fd2_blit_indexed_sprite, a value <= 0xFF turns every opaque pixel into it
+ * (silhouette). */
+enum hit_flash_silhouette {
+    HIT_FLASH_SILHOUETTE_COLOR = 0x21  /* palette index */
+};
+
 /* ---- globals ---- */
 /* Default backdrop number of the combat cinematics of each chapter, indexed by
  * chapter_id; used for chars that ignore terrain, 0 = none (use the backdrop of
