@@ -13,6 +13,17 @@ enum ch16_mitti_recruit_rule {
     CH16_MITTI_RECRUIT_MAX_DEAD   = 4      /* number of dead subordinates among runtime chars 0x42-0x49 must not exceed this */
 };
 
+/* Condition fd2_chapter_20_end checks before 達克塞 joins the party. */
+enum ch20_dakse_recruit_rule {
+    CH20_DAKSE_RECRUIT_MAX_TURN = 0xF /* 15: data_fd2_battle_turn_counter must not exceed this */
+};
+
+/* Condition fd2_chapter_23_end checks before 羅德曼 joins the party (reached
+ * only when 蜜蒂 is not in the roster). */
+enum ch23_rodman_recruit_rule {
+    CH23_RODMAN_RECRUIT_TURN_LIMIT = 0xF /* 15: data_fd2_battle_turn_counter must be below this */
+};
+
 /* Buffer pointed to by data_fd2_field_map_tile_event_consumed_flags_ptr:
  * per-chapter event state bytes, cleared when a chapter starts and kept in the
  * save file. */

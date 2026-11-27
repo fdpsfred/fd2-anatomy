@@ -808,6 +808,10 @@ enum /fd2/field/ch16_mitti_recruit_rule | size=0x2
     CH16_MITTI_RECRUIT_MAX_DEAD = 0x4
     CH16_MITTI_RECRUIT_MAX_TURN = 0x12
     CH16_MITTI_RECRUIT_MIN_HP_MAX = 0x140
+enum /fd2/field/ch20_dakse_recruit_rule | size=0x1
+    CH20_DAKSE_RECRUIT_MAX_TURN = 0xf
+enum /fd2/field/ch23_rodman_recruit_rule | size=0x1
+    CH23_RODMAN_RECRUIT_TURN_LIMIT = 0xf
 struct /fd2/field/chapter_battle_setup | size=0x8a3 | align=0x1 | packing=disabled
     +0x000 | 0x1    | /uchar | tile_set_id
     +0x001 | 0x1    | /uchar | party_slot_count
