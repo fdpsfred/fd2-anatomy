@@ -2,6 +2,7 @@
 #define SPELL_H
 
 #include "common.h"
+#include "gfx.h"
 
 /* Types, constants, globals and prototypes of the src/spell/ subsystem. */
 
@@ -38,6 +39,52 @@ enum warp_out_collapse_anim {
  * and no cell index equals -1. */
 enum spell_list_highlight {
     SPELL_LIST_NO_HIGHLIGHT = -1
+};
+
+/* Warp portal of fd2_animate_warp_portal_open_at: WARP_PORTAL_FRAME_COUNT
+ * frames; frame n draws sprite WARP_PORTAL_FIRST_SPRITE + n of the sheet at
+ * data_fd2_resource_portrait_sheet_ptr (FDOTHER_PORTRAIT_SPRITES). */
+enum warp_portal_open_anim {
+    WARP_PORTAL_FIRST_SPRITE = 0x72, /* sprite of frame 0 */
+    WARP_PORTAL_FRAME_COUNT  = 0xB   /* 11 frames: sprites 0x72..0x7C */
+};
+
+/* Screen shake of fd2_cast_earthquake_spell_with_screen_shake. The slow shake
+ * draws EARTHQUAKE_SLOW_SHAKE_FRAME_COUNT frames, one per entry of each of the
+ * three 3-entry parts of data_fd2_animation_earthquake_screen_shake_params_table;
+ * the fast tremor then cycles through the EARTHQUAKE_TREMOR_CYCLE entries of
+ * its table of frame buffers. */
+enum earthquake_shake_anim {
+    EARTHQUAKE_SLOW_SHAKE_FRAME_COUNT = 3,
+    EARTHQUAKE_TREMOR_CYCLE           = 4
+};
+
+/* Radial sprite scatter of fd2_execute_aoe_spell_with_caster_portrait_radial_scatter
+ * and fd2_scatter_sprite_around_origin_with_random_offset, in battle view
+ * pixel coordinates. A sprite is drawn only when 0 < x < AOE_SCATTER_SPRITE_X_END
+ * and 0 < y < AOE_SCATTER_SPRITE_Y_END. It rises 1..AOE_SCATTER_RISE_SPEED_COUNT
+ * pixels per frame (picked at random when it is scattered) and is scattered
+ * again once its y is below AOE_SCATTER_RESCATTER_Y. */
+enum aoe_scatter_anim {
+    AOE_SCATTER_SPRITE_X_END     = BATTLE_VIEW_WIDTH - 2,  /* 0x136 */
+    AOE_SCATTER_SPRITE_Y_END     = BATTLE_VIEW_HEIGHT - 2, /* 0xBE */
+    AOE_SCATTER_RISE_SPEED_COUNT = 8,
+    AOE_SCATTER_RESCATTER_Y      = -10
+};
+
+/* Stack slots fd2_execute_special_attack_skill holds the targets' FIGANI pose
+ * sheets in; all are cleared before the sheets of n_targets targets are
+ * loaded (n_targets is not checked against it). */
+enum special_attack_figani_slots {
+    SPECIAL_ATTACK_FIGANI_SLOT_COUNT = 30
+};
+
+/* Parts fd2_execute_special_attack_skill takes a target's HP down in: after
+ * the k-th impact frame of the cast animation the target's HP is its HP
+ * before the attack minus k * damage / steps (signed division). */
+enum special_attack_damage_steps {
+    SPECIAL_ATTACK_DAMAGE_STEPS_DEFAULT              = 1, /* any spell id but 0x1C */
+    SPECIAL_ATTACK_DAMAGE_STEPS_BLEAK_RADIANCE_SLASH = 8  /* spell 0x1C 淒煌斬 */
 };
 
 /* ---- globals ---- */
