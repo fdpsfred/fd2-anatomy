@@ -327,6 +327,8 @@ struct /fd2/battle/battle_tile_map | size=0x8 | align=0x1 | packing=disabled
     +0x004 | 0x4    | /fd2/battle/battle_tile[1] | tiles
 enum /fd2/battle/battle_tile_map_ptr_mark | size=0x1
     BATTLE_TILE_MAP_DIALOG_ONLY = 0x1
+enum /fd2/battle/char_idx_sentinel | size=0x1
+    CHAR_IDX_NONE = 0xffffffffffffffff
 enum /fd2/battle/cursor_overlay_mode | size=0x4
     CURSOR_OVERLAY_AREA_0 = 0x2
     CURSOR_OVERLAY_AREA_1 = 0x3
@@ -345,6 +347,10 @@ struct /fd2/battle/tile_attribute | size=0x4 | align=0x1 | packing=disabled
 enum /fd2/battle/tile_attribute_flag | size=0x1
     TILE_ATTR_ANIM_STEP_1 = 0x4
     TILE_ATTR_ANIM_STEP_2 = 0x8
+enum /fd2/battle/tile_attribute_pickup | size=0x1
+    TILE_ATTR_PICKUP_BURIED = 0x40
+    TILE_ATTR_PICKUP_CHEST = 0x20
+    TILE_ATTR_PICKUP_MASK = 0x60
 struct /fd2/battle/tile_pos | size=0x2 | align=0x1 | packing=disabled
     +0x000 | 0x1    | /uchar | x
     +0x001 | 0x1    | /uchar | y
@@ -533,6 +539,7 @@ enum /fd2/common/equip_class_item_range | size=0x1
 enum /fd2/common/exp_rule | size=0x1
     ADVANCED_JOB_LEVEL_BONUS = 0x1e
     EXP_GAIN_PER_ACTION_MAX = 0x63
+    EXP_PER_LEVEL = 0x64
 enum /fd2/common/facing | size=0x1
     FACING_COUNT = 0x4
     FACING_DOWN = 0x0
@@ -651,6 +658,7 @@ enum /fd2/common/status_effect_rule | size=0x1
     STATUS_CURE_HEAL_BASE = 0xa
     STATUS_DX_UP_BONUS = 0xf
     STATUS_INFLICT_DAMAGE_BASE = 0xa
+    STATUS_POISON_DAMAGE_DIVISOR = 0xa
 enum /fd2/common/status_slot | size=0x1
     STATUS_AP_UP = 0x0
     STATUS_DP_UP = 0x1
@@ -777,6 +785,8 @@ enum /fd2/dialog/game_text_page | size=0x2
     GAME_TEXT_SHOP_BUY_GREETING = 0x1f5
     GAME_TEXT_SHOP_WELCOME = 0x1b8
     GAME_TEXT_SPELL_LEARNED = 0x24b
+    GAME_TEXT_SPELL_NAME_BASE = 0x1b9
+    GAME_TEXT_STATUS_ENDED_BASE = 0x1e1
     GAME_TEXT_TOWN_SIGN_BASE = 0x1ef
     GAME_TEXT_TREASURE_DIG_PROMPT = 0x1ac
     GAME_TEXT_TREASURE_EMPTY = 0x1af

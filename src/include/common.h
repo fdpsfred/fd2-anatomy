@@ -134,6 +134,7 @@ enum status_slot {
 
 /* Status effect values. */
 enum status_effect_rule {
+    STATUS_POISON_DAMAGE_DIVISOR = 0xA, /* 10: poison takes hp_max / this HP at the start of the unit's phase (fd2_tick_status_effects_and_show_messages) */
     STATUS_DX_UP_BONUS         = 0xF, /* 15: added to both hit and evade while status_turns[STATUS_DX_UP] is not 0 */
     STATUS_INFLICT_DAMAGE_BASE = 0xA, /* 10: base_damage fd2_cast_status_inflict_spell passes to fd2_apply_damage_and_award_xp when the status takes hold; the damage formula makes it 9 before HP is floored at 0 */
     STATUS_CURE_HEAL_BASE      = 0xA  /* 10: base_heal fd2_cast_status_cure_spell passes to fd2_apply_hp_heal_and_award_xp for a cured unit; the heal formula makes it 9 before HP is capped at hp_max */
@@ -464,6 +465,7 @@ enum level_limit {
 
 /* EXP formula values. */
 enum exp_rule {
+    EXP_PER_LEVEL            = 0x64, /* 100: EXP that one level-up consumes (fd2_process_xp_and_level_up_for_char) */
     ADVANCED_JOB_LEVEL_BONUS = 0x1E, /* 30: added to the level of a unit with an advanced job before the level enters an EXP formula */
     EXP_GAIN_PER_ACTION_MAX  = 0x63 /* 99: EXP credited for one action (data_fd2_battle_pending_xp_credit) is clamped to this */
 };

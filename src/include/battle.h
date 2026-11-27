@@ -73,6 +73,17 @@ enum tile_attribute_flag {
     TILE_ATTR_ANIM_STEP_2 = 0x08   /* drawn as tile id + 2 * flip flag */
 };
 
+/* Pickup class of a tile: bits 5-6 of tile_attribute.flags. A tile with
+ * either bit set holds a chapter_battle_setup.pickups[] entry, indexed by
+ * its tile event number; the class picks the prompt of
+ * fd2_handle_tile_event_interaction, and only chests are redrawn open once
+ * taken (fd2_tick_tile_event_animations). */
+enum tile_attribute_pickup {
+    TILE_ATTR_PICKUP_MASK   = 0x60,
+    TILE_ATTR_PICKUP_CHEST  = 0x20,  /* chest: GAME_TEXT_CHEST_OPEN_PROMPT */
+    TILE_ATTR_PICKUP_BURIED = 0x40   /* buried treasure: GAME_TEXT_TREASURE_DIG_PROMPT */
+};
+
 /* Battle tile map: FDFIELD.DAT resource chapter * 3, pointed to by
  * data_fd2_battle_tile_map_ptr. The header gives the map size in tiles; the
  * tiles follow row by row, tile (x, y) at tiles[y * width + x]. */
@@ -147,6 +158,12 @@ ASSERT_SIZE(tile_pos, 2);
  * with it when the target is out of the unit's own reach. */
 enum ai_pathfind_budget {
     AI_PATHFIND_EXTENDED_STEPS = 0x1C
+};
+
+/* Character slot index that names no unit: fd2_find_char_by_id_or_template
+ * and fd2_find_char_at_cursor_pos return it when no living unit matches. */
+enum char_idx_sentinel {
+    CHAR_IDX_NONE = -1
 };
 
 /* ---- globals ---- */

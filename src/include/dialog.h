@@ -47,9 +47,11 @@ enum game_text_page {
     GAME_TEXT_NOT_ENOUGH_GOLD_POLITE    = 0x1B6,  /* "you do not have enough money" (item and mystery shops) */
     GAME_TEXT_PRICE_CONFIRM             = 0x1B7,  /* "<embedded page> costs <number> gold, all right?" (item and mystery shops) */
     GAME_TEXT_SHOP_WELCOME              = 0x1B8,  /* "welcome, what do you need?" shop greeting */
+    GAME_TEXT_SPELL_NAME_BASE           = 0x1B9,  /* spell name page = spell_id + base (0x1B9-0x1DC) */
     GAME_TEXT_RECORD_LOADED             = 0x1DE,  /* "the record has been loaded" */
     GAME_TEXT_LOAD_NOT_IN_SHOP          = 0x1DF,  /* "this chapter cannot be loaded from the shop" */
     GAME_TEXT_BAG_FULL                  = 0x1E0,  /* "items are full" */
+    GAME_TEXT_STATUS_ENDED_BASE         = 0x1E1,  /* status-ended page = status_slot + base (0x1E1-0x1E6) */
     GAME_TEXT_POISON_DAMAGE             = 0x1E7,  /* "poison takes effect, HP down by <number>" */
     GAME_TEXT_EXP_GAINED                = 0x1E8,  /* "gained <number> experience" */
     GAME_TEXT_LEVEL_UP                  = 0x1E9,  /* "level up" */

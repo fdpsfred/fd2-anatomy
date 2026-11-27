@@ -44,7 +44,7 @@ void fd2_tick_status_effects_and_show_messages(uint32 team)
             (uint32)pChar[6] == team &&
             (pChar[5] & CHARFLAG_DEAD) == 0) {
             hp_current = (uint32)*(uint16 *)(pChar + 0x40);
-            damage = (uint32)*(uint16 *)(pChar + 0x42) / 10;
+            damage = (uint32)*(uint16 *)(pChar + 0x42) / STATUS_POISON_DAMAGE_DIVISOR;
             data_fd2_dialog_last_action_value_param = damage;
             hp_after = (int)hp_current - (int)damage;
             if (hp_after < 0) hp_after = 0;
@@ -84,7 +84,7 @@ void fd2_tick_status_effects_and_show_messages(uint32 team)
                             (uint32)pChar[7]);
                         fd2_display_dialog_scene(
                             (uint32)data_fd2_all_game_text_ptr,
-                            (uint32)timer_slot + 0x1E1,
+                            (uint32)timer_slot + GAME_TEXT_STATUS_ENDED_BASE,
                             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
                             SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR,
                             DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
@@ -123,7 +123,7 @@ int fd2_find_char_at_cursor_pos(void)
         }
         pChar += RUNTIME_CHAR_SIZE;
     }
-    return -1;
+    return CHAR_IDX_NONE;
 }
 
 /* ----------------------------------------------------------------
@@ -170,7 +170,7 @@ int fd2_find_char_by_id_or_template(uint32 target_char_id)
             tmpl += RUNTIME_CHAR_SIZE;
         }
     }
-    return -1;
+    return CHAR_IDX_NONE;
 }
 
 /* ----------------------------------------------------------------
@@ -253,7 +253,7 @@ void fd2_check_tile_event_post_action(uint32 world_x, uint32 world_y,
     uint32 event_type;
 
     fd2_read_tile_attribute_at_pos(world_x, world_y, (uint32)tile_buf);
-    if ((tile_buf[4] & 0x60) == 0) {
+    if ((tile_buf[4] & TILE_ATTR_PICKUP_MASK) == 0) {
         terrain_class = *(uint16 *)(tile_buf + 2);
         if (terrain_class != 0) {
             rec_addr = (uint32)data_fd2_tile_event_data_table_ptr +
@@ -262,7 +262,7 @@ void fd2_check_tile_event_post_action(uint32 world_x, uint32 world_y,
                 (uint32)*(uint8 *)(rec_addr + 0x33);
             event_type =
                 (uint32)*(uint8 *)(rec_addr + 0x34);
-            if (consequence_idx != 0xFF &&
+            if (consequence_idx != CHAPTER_EVENT_HANDLER_NONE &&
                 event_type == trigger) {
                 data_fd2_chapter_pending_event_handler_idx =
                     consequence_idx;
@@ -649,7 +649,7 @@ void fd2_fire_chapter_turn_events_for_phase(uint32 phase)
     int i;
     uint8 *entry;
 
-    for (i = 0; i < 0x10; i++) {
+    for (i = 0; i < (int)CHAPTER_TURN_EVENT_COUNT; i++) {
         entry = (uint8 *)((uint32)data_fd2_tile_event_data_table_ptr + i * 3);
         if ((uint32)entry[3] == data_fd2_battle_turn_counter &&
             (uint32)entry[5] == phase) {
@@ -711,12 +711,12 @@ void fd2_process_battle_drop_entries(uint32 recipient_idx,
         entry_value = (uint32)*(uint16 *)(pEntry + 1);
         entry_type = pEntry[0];
 
-        if (entry_type == 0) {
+        if (entry_type == DROP_ITEM) {
             if (pCharArray[recipient_idx].team != TEAM_PLAYER) {
                 return;
             }
             data_fd2_dialog_last_action_text_id_param =
-                entry_value + 0xB5;
+                entry_value + GAME_TEXT_ITEM_NAME_BASE;
             fd2_dialog_open_speaker_portrait(
                 (uint32)pCharArray[recipient_idx].form_id);
             fd2_display_dialog_scene(
@@ -771,7 +771,7 @@ void fd2_process_battle_drop_entries(uint32 recipient_idx,
                 fd2_wait_for_input_dialog_with_blink(0);
             }
             fd2_close_status_screen_with_slide_out();
-        } else if (entry_type == 1) {
+        } else if (entry_type == DROP_GOLD) {
             if (pCharArray[recipient_idx].team != TEAM_PLAYER) {
                 return;
             }
@@ -787,11 +787,11 @@ void fd2_process_battle_drop_entries(uint32 recipient_idx,
             fd2_close_status_screen_with_slide_out();
             data_fd2_shared_party_total_gold +=
                 data_fd2_dialog_last_action_value_param;
-        } else if (entry_type == 2) {
+        } else if (entry_type == DROP_EVENT) {
             fd2_delay_ms(200);
             data_fd2_chapter_event_handler_table
                 [entry_value](recipient_idx);
-        } else if (entry_type == 3) {
+        } else if (entry_type == DROP_DIALOG) {
             fd2_display_dialog_scene(
                 (uint32)data_fd2_current_chapter_text_ptr, entry_value, SCREEN_BASE,
                 SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
@@ -946,7 +946,7 @@ void fd2_process_xp_and_level_up_for_char(uint32 char_idx)
         SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     fd2_paint_portrait_to_dialog_area(0);
 
-    while (remaining_xp > 99) {
+    while (remaining_xp > (int)EXP_PER_LEVEL - 1) {
         fd2_clear_keyboard_buffer();
         pCharArray[char_idx].level =
             (uint8)(pCharArray[char_idx].level + 1);
@@ -967,24 +967,24 @@ void fd2_process_xp_and_level_up_for_char(uint32 char_idx)
 
         if (pGrowth->spell_learning_idx != SPELL_LEARNING_IDX_NONE) {
             pSpellLearn = fd2_get_spell_learning_entry((int)pGrowth->spell_learning_idx);
-            for (spell_pair_iter = 0; (int)spell_pair_iter < 6;
+            for (spell_pair_iter = 0; (int)spell_pair_iter < (int)SPELL_LEARNING_PAIR_COUNT;
                  spell_pair_iter++) {
                 if ((uint32)pCharArray[char_idx].level ==
                     pSpellLearn[spell_pair_iter * 2]) {
                     spell_id = pSpellLearn[spell_pair_iter * 2 + 1];
                     data_fd2_dialog_last_action_text_id_param =
-                        spell_id + 0x1B9;
+                        spell_id + GAME_TEXT_SPELL_NAME_BASE;
                     fd2_grant_spell_to_char(char_idx, spell_id);
                     fd2_display_dialog_scene(
                         (uint32)data_fd2_all_game_text_ptr, GAME_TEXT_SPELL_LEARNED,
-                        (uint32)row * 0x17C0 + 0xA951F,
+                        (uint32)row * 0x17C0 + PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119),
                         SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
                 }
             }
         }
 
         fd2_recalculate_combat_stats(char_idx);
-        remaining_xp = remaining_xp - 100;
+        remaining_xp = remaining_xp - (int)EXP_PER_LEVEL;
         if (((portrait_id == CHAR_GAIA || portrait_id == CHAR_WARD) &&
              pCharArray[char_idx].level == LEVEL_MAX_GAIA_WARD) ||
             pCharArray[char_idx].level == LEVEL_XP_DISCARD) {
