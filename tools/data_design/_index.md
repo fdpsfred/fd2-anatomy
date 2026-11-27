@@ -95,6 +95,7 @@ python tools/data_design/plan.py --units UNITS.tsv [--only U1,U2] [--out DIR]
 
 - 設計者、審核者與一致性判斷者只用不開 transaction 的唯讀 MCP 呼叫：會開 transaction 再回滾的呼叫（`disassemble_bytes` 帶 `dry_run`、`emulate_*`、`run_script_inline` 等）在套用者寫入 Ghidra 的同時執行，會連帶丟掉套用者的修改。
 - 設計者只讀 Ghidra、只寫自己的 `data/<單位>.md` 與 `exceptions/data_<單位>.md`，常數以 `groups.tsv` 的組為單位寫進 `## 決定`、其餘寫進 `## 個別決定`，由 `unit.py expand` 展開成 `## 紀錄對應`；寫完以 `unit.py check --stage design` 零失敗為準；紀錄檔已存在就讀過後接續（刪掉審核兩行）。重大翻案與交出的事項寫在紀錄中，不只回傳。各單位的套用順序不固定，所以與其他未 commit 單位共用的新定義在每份相關紀錄中逐字相同、套用時沒有才插入；多個單位要改的文字各自只換自己的值；確實要依賴另一個單位先套用的寫明前置單位，前置單位 commit 前套用者回報 `blocked`（紀錄已審核通過，下一次執行直接排入套用，不必 `carry`）。設計者在已 commit 的其他紀錄的「## 交出的事項」中搜尋自己的單位名稱與候選的 key、位址，別的單位交來的每一項讀 asm 核對後處理；交給單位的事項因此不需要編排者另外轉交，交給其他票的才由編排者寫進該票。
+- 設計者在寫套用清單時查 Ghidra 中每個被註明的 enum 現在的大小（新增成員的值也要放得下），與註明的寬度不同時依 asm 決定 Ghidra 端的做法並寫進「### 手動」或改寫 src/ 的註明；審核者逐一核對，沒寫就退回（`ghidra_apply.py` 不改既有 enum 的大小、不把參數改成不同大小的型別）。
 - 審核者獨立讀 asm 逐項檢查，通過時加上紀錄的審核兩行，退回時列出意見交回設計者（超過 `rounds` 輪就放棄這個單位）。
 - 套用者只照「套用」一節做：`apply.py begin` → 改 src/ → `apply.py gate` → `ghidra_apply.py`（再以 MCP 做紀錄「### 手動」小節的項目）→ `apply.py ghidra` → `unit.py check` → `unit.py commit`。放棄套用前把已成功套用的 Ghidra 修改改回（腳本失敗時自己回滾）並以 `apply.py reset` 確認恢復；回傳 `blocked`（清單有錯）、`changed`（FD2.EXE 有無法避免的程式碼或資料差異，交編排者走完整關卡）或 `state`（src/ 或 Ghidra 無法恢復成 HEAD，workflow 停下）。回傳 `done` 時 commit 必須是十六進位 hash，否則算失敗重派（`unit.py commit` 對已 commit 的單位直接回報先前的 commit，重派不會重複 commit）。
 - 任何 agent 回報 Ghidra 不能服務時，由一個 agent 檢查、確實不能服務才依 CLAUDE.md 的程序重啟；同一個世代的回報只觸發一次。重啟前先等正在執行的套用者結束，套用者的未存修改不會在套用途中被重啟丟掉。
