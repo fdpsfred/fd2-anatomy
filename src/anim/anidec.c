@@ -90,7 +90,8 @@ void fd2_ani_decoder_chunk_palette_fill_byte(void)
     uint8 val;
 
     val = *g_ani_cursor++;
-    memset((void *)data_fd2_animation_ani_decoder_palette_buf, val, 768);
+    memset((void *)data_fd2_animation_ani_decoder_palette_buf, val,
+           VGA_DAC_ENTRY_COUNT * sizeof(vga_dac_color));
 }
 
 /* ----------------------------------------------------------------
@@ -101,8 +102,8 @@ void fd2_ani_decoder_chunk_palette_fill_byte(void)
 void fd2_ani_decoder_chunk_palette_load_literal(void)
 {
     memcpy((void *)data_fd2_animation_ani_decoder_palette_buf,
-           g_ani_cursor, 768);
-    g_ani_cursor += 768;
+           g_ani_cursor, VGA_DAC_ENTRY_COUNT * sizeof(vga_dac_color));
+    g_ani_cursor += VGA_DAC_ENTRY_COUNT * sizeof(vga_dac_color);
 }
 
 /* ----------------------------------------------------------------
@@ -120,10 +121,10 @@ void fd2_ani_decoder_chunk_palette_load_rle(void)
 
     dst = (uint8 *)data_fd2_animation_ani_decoder_palette_buf;
     pos = 0;
-    while (pos < 0x300) {
+    while (pos < (int)(VGA_DAC_ENTRY_COUNT * sizeof(vga_dac_color))) {
         b = *g_ani_cursor++;
-        if ((b & 0xC0) == 0xC0) {
-            run_len = b & 0x3F;
+        if ((b & ANI_RLE_RUN_TAG) == ANI_RLE_RUN_TAG) {
+            run_len = b & ANI_RLE_RUN_LENGTH_MASK;
             pos += run_len;
             fill = *g_ani_cursor++;
             memset(dst, fill, run_len);
@@ -214,8 +215,8 @@ void fd2_ani_decoder_chunk_row_decode_rle(void)
     pos = 0;
     while (pos < (int)width) {
         b = *g_ani_cursor++;
-        if ((b & 0xC0) == 0xC0) {
-            run_len = b & 0x3F;
+        if ((b & ANI_RLE_RUN_TAG) == ANI_RLE_RUN_TAG) {
+            run_len = b & ANI_RLE_RUN_LENGTH_MASK;
             pos += run_len;
             fill = *g_ani_cursor++;
             memset(dst, fill, run_len);

@@ -20,6 +20,17 @@ enum ani_animation {
     ANI_ATTRACT_INSERT_3        = 8  /* title attract scroll, row 0x6E, palette FDOTHER_ATTRACT_ANI_PALETTE */
 };
 
+/* Code byte of the RLE format used by the ANI.DAT palette and pixel chunks
+ * (fd2_ani_decoder_chunk_palette_load_rle, fd2_ani_decoder_chunk_row_decode_rle).
+ * A code byte with both ANI_RLE_RUN_TAG bits set is a run header: the next
+ * byte is written (code & ANI_RLE_RUN_LENGTH_MASK) times (0 to 63; a length
+ * of 0 still consumes the fill byte). Any other code byte is one literal
+ * output byte. */
+enum ani_rle_code {
+    ANI_RLE_RUN_TAG         = 0xC0, /* tag bits; (code & ANI_RLE_RUN_TAG) == ANI_RLE_RUN_TAG marks a run header */
+    ANI_RLE_RUN_LENGTH_MASK = 0x3F  /* run length of a run header */
+};
+
 /* FIGANI.DAT resource index = runtime_char.form_id * FIGANI_SHEETS_PER_FORM
  * + slot. Each resource is one anim_sheet whose frames are the poses. */
 enum figani_sheet_slot {
