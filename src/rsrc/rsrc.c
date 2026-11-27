@@ -592,7 +592,7 @@ void fd2_load_and_fade_in_cinematic_image(uint32 anim_idx, uint32 per_frame_dela
             (uint32)data_fd2_vga_palette_data_ptr, palette_idx);
     }
 
-    fd2_set_vga_palette_range(0, 0xff, 0);
+    fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, 0);
     fd2_play_ani_file_animation_sequence(anim_idx, per_frame_delay, 0);
     fd2_play_palette_fade_to_black();
 }

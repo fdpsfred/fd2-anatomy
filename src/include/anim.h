@@ -223,6 +223,14 @@ enum figani_pose_anim_op {
     FIGANI_POSE_ANIM_REWIND = 0
 };
 
+/* First palette entry fd2_animate_phase_banner_slide_in and
+ * fd2_animate_phase_banner_slide_out dim: entries 0..0xF keep their base
+ * colour while the turn banner fades, PHASE_BANNER_FADE_FIRST_INDEX..
+ * VGA_DAC_LAST_INDEX are darkened. */
+enum phase_banner_fade {
+    PHASE_BANNER_FADE_FIRST_INDEX = 0x10
+};
+
 /* ---- globals ---- */
 /* Default backdrop number of the combat cinematics of each chapter, indexed by
  * chapter_id; used for chars that ignore terrain, 0 = none (use the backdrop of

@@ -365,7 +365,7 @@ void fd2_chapter_08_end(void)
     fd2_cutscene_event_trigger(0x22);
     data_fd2_chapter_cutscene_event_state = 0;
 
-    fd2_set_vga_palette_range(0, 0xff, 0x40);
+    fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, VGA_DAC_LEVEL_COUNT);
     memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
 
     fd2_init_runtime_char_from_base_growth(CHAR_LORNA);

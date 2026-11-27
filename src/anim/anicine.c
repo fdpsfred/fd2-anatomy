@@ -661,7 +661,7 @@ void fd2_play_char_intro_zoom_anim(uint32 char_unit_id, uint32 mode_flag,
                                 RLE_PALETTE_OP_PASSTHROUGH);
             fd2_blit_indexed_sprite(char_sprite, 0, (int)blit_dst, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
             fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, workspace, COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
-            fd2_set_vga_palette_range(0, 0xFF, (uint32)frame * 6);
+            fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, (uint32)frame * 6);
         }
         fd2_rle_blit_sprite(name_banner_sprite, 0xA4, 0x9D, bg_sprite, SCREEN_PITCH,
                             RLE_PALETTE_OP_PASSTHROUGH);
@@ -682,7 +682,7 @@ void fd2_play_char_intro_zoom_anim(uint32 char_unit_id, uint32 mode_flag,
         }
         fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, workspace + SCREEN_WIDTH, COMPOSITE_AREA_PITCH, SCREEN_WIDTH,
                            SCREEN_HEIGHT);
-        fd2_set_vga_palette_range(0, 0xFF, (uint32)frame * 6);
+        fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, (uint32)frame * 6);
     }
 }
 

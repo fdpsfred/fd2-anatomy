@@ -217,7 +217,7 @@ uint32 fd2_run_chapter_intro_menu_main(uint32 pose_bitmap)
             pose_bitmap, iVar5 * -9 + 0x80);
         memmove((void *)SCREEN_BASE,
                 (void *)data_fd2_graphics_work_area_ptr, SCREEN_SIZE);
-        fd2_set_vga_palette_range(0, 0xff, (uint32)(iVar5 << 2));
+        fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, (uint32)(iVar5 << 2));
     }
 
     free((void *)(uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr);
@@ -366,7 +366,7 @@ uint32 fd2_run_chapter_intro_menu_typeB(uint32 snapshot_buf)
             snapshot_buf, iVar5 * -9 + 0x80);
         memmove((void *)SCREEN_BASE,
                 (void *)data_fd2_graphics_work_area_ptr, SCREEN_SIZE);
-        fd2_set_vga_palette_range(0, 0xff, (uint32)(iVar5 << 2));
+        fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, (uint32)(iVar5 << 2));
     }
 
     free((void *)(uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr);
@@ -518,7 +518,7 @@ uint32 fd2_run_chapter_intro_menu_typeC(uint32 pose_bitmap)
             pose_bitmap, iVar5 * -9 + 0x80);
         memmove((void *)SCREEN_BASE,
                 (void *)data_fd2_graphics_work_area_ptr, SCREEN_SIZE);
-        fd2_set_vga_palette_range(0, 0xff, (uint32)(iVar5 << 2));
+        fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, (uint32)(iVar5 << 2));
     }
 
     free((void *)(uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr);

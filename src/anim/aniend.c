@@ -92,7 +92,7 @@ int fd2_title_attract_and_main_menu(void)
     data_fd2_vga_palette_data_ptr = (vga_dac_color *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdother_dat,
         (uint32)data_fd2_vga_palette_data_ptr, FDOTHER_TITLE_SPLASH_PALETTE);
-    fd2_set_vga_palette_range(0, 0xFF, 0x40);
+    fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, VGA_DAC_LEVEL_COUNT);
     scroll_segment_buf = (uint8 *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdother_dat, 0, FDOTHER_TITLE_SPLASH_IMAGE);
     fd2_rle_blit_sprite((uint32)scroll_segment_buf, 0, 0, SCREEN_BASE, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
@@ -106,7 +106,7 @@ int fd2_title_attract_and_main_menu(void)
         (uint32)data_fd2_string_resource_filename_fdother_dat,
         (uint32)data_fd2_vga_palette_data_ptr, FDOTHER_ATTRACT_ANI_PALETTE);
     memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
-    fd2_set_vga_palette_range(0, 0xFF, 0);
+    fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, 0);
     fd2_play_ani_file_animation_sequence(ANI_TITLE_ATTRACT, 0x5A, 1);
     fd2_play_palette_fade_to_black();
 
@@ -115,7 +115,7 @@ int fd2_title_attract_and_main_menu(void)
     data_fd2_vga_palette_data_ptr = (vga_dac_color *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdother_dat,
         (uint32)data_fd2_vga_palette_data_ptr, FDOTHER_ATTRACT_SCROLL_PALETTE);
-    fd2_set_vga_palette_range(0, 0xFF, 0x40);
+    fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, VGA_DAC_LEVEL_COUNT);
     panel_buf = (uint8 *)malloc(0x396C0);
     memset(panel_buf, 0, 5 * 0x93 * SCREEN_PITCH);
     for (iVar4 = 0; iVar4 < 5; iVar4++) {
@@ -208,14 +208,14 @@ int fd2_title_attract_and_main_menu(void)
             data_fd2_vga_palette_data_ptr = (vga_dac_color *)fd2_load_dat_resource(
                 (uint32)data_fd2_string_resource_filename_fdother_dat,
                 (uint32)data_fd2_vga_palette_data_ptr, FDOTHER_ATTRACT_FLASH_PALETTE);
-            fd2_set_vga_palette_range(0, 0xFF, 0);
+            fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, 0);
             music_idx = music_idx + 1;
         }
         if (music_step == 0xB) {
             data_fd2_vga_palette_data_ptr = (vga_dac_color *)fd2_load_dat_resource(
                 (uint32)data_fd2_string_resource_filename_fdother_dat,
                 (uint32)data_fd2_vga_palette_data_ptr, FDOTHER_ATTRACT_SCROLL_PALETTE);
-            fd2_set_vga_palette_range(0, 0xFF, 0);
+            fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, 0);
         }
         music_step = music_step + 1;
         fd2_delay_ms(0x1E);
@@ -229,7 +229,7 @@ int fd2_title_attract_and_main_menu(void)
 
     /* Phase 6 -- red-tint fade to black */
     for (uVar5 = 0x28; uVar5 >= 0; uVar5--) {
-        fd2_interpolate_palette_range_toward_color(0, 0xFF, (uint32)uVar5, 0x3F, 0, 0);
+        fd2_interpolate_palette_range_toward_color(0, VGA_DAC_LAST_INDEX, (uint32)uVar5, 0x3F, 0, 0);
         fd2_delay_ms(8);
     }
     fd2_delay_ms(100);
@@ -244,13 +244,13 @@ int fd2_title_attract_and_main_menu(void)
         (uint32)data_fd2_string_resource_filename_fdother_dat,
         (uint32)data_fd2_vga_palette_data_ptr, FDOTHER_TITLE_MENU_PALETTE);
     memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
-    fd2_set_vga_palette_range(0, 0xFF, 0);
+    fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, 0);
     fd2_play_ani_file_animation_sequence(ANI_TITLE_MENU_REVEAL, 0xF, 1);
     fd2_play_sfx_sample_from_bank((uint32)sfx_bank, 3, 1);
     fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, VGA_DAC_LEVEL_COUNT);
     fd2_blit_indexed_sprite_rle(SCREEN_BASE, SCREEN_PITCH, (uint32)ptr_00, 0);
     for (uVar5 = 0; uVar5 < 0x29; uVar5++) {
-        fd2_interpolate_palette_range_toward_color(0, 0xFF, (uint32)uVar5, 0x38, 0x3C, 0x3F);
+        fd2_interpolate_palette_range_toward_color(0, VGA_DAC_LAST_INDEX, (uint32)uVar5, 0x38, 0x3C, 0x3F);
         fd2_delay_ms(8);
     }
     fd2_clear_keyboard_buffer();
@@ -636,7 +636,7 @@ void fd2_play_game_ending_cinematic(void)
         if (i > 0x87) {
             brightness_sub = brightness_sub + 1;
         }
-        fd2_set_vga_palette_range(0, 0xFF, brightness_sub);
+        fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, brightness_sub);
     }
 
     free(workspace);
@@ -686,7 +686,7 @@ void fd2_play_game_ending_cinematic(void)
         fd2_play_full_combat_cinematic(0, 1);
 
         data_fd2_vga_palette_data_ptr = (vga_dac_color *)res_39;
-        fd2_set_vga_palette_range(0, 0xFF, 0);
+        fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, 0);
         fd2_wait_n_bios_ticks(0x14);
         fd2_blit_indexed_sprite(res_3a, v, SCREEN_BASE, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
         fd2_wait_n_bios_ticks(0x4E);
@@ -792,7 +792,7 @@ void fd2_play_final_chapter_30_ending(void)
        fade-up after frame 300 */
     brightness = 0x28;
     for (i = 0; (int)i < 500; i++) {
-        fd2_set_vga_palette_range(0, 0xFF, brightness);
+        fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, brightness);
         fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH,
                            (uint32)workspace + i * 0x140, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
         if ((int)i < 200 && (uint8)brightness != 0 && (int)i % 5 == 0) {

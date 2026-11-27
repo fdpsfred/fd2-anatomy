@@ -518,7 +518,7 @@ void fd2_chapter_24_end(void)
     for (; (int32)line < 15; line++) {
         fd2_scroll_text_screen_up_by_lines(line);
         for (f = 0; f < 12; f++) {
-            fd2_set_vga_palette_range(0, 0xFF, brightness_sub);
+            fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, brightness_sub);
             fd2_composite_battle_frame(0);
             fd2_wait_n_bios_ticks(1);
             brightness_sub++;

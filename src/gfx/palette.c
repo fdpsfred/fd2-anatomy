@@ -386,7 +386,7 @@ void fd2_play_palette_fade_in(void)
     int subtract;
 
     for (subtract = VGA_DAC_LEVEL_COUNT; subtract >= 0; subtract--) {
-        fd2_set_vga_palette_range(0, 0xFF, (uint32)subtract);
+        fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, (uint32)subtract);
         fd2_delay_ms(2);
     }
 }
@@ -416,7 +416,7 @@ void fd2_play_palette_fade_to_black(void)
     int subtract;
 
     for (subtract = 0; subtract < 0x40; subtract++) {
-        fd2_set_vga_palette_range(0, 0xFF, (uint32)subtract);
+        fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, (uint32)subtract);
         fd2_delay_ms(2);
     }
 }

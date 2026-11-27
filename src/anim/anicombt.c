@@ -1169,7 +1169,7 @@ void fd2_animate_phase_banner_slide_in(uint32 banner_sprite_id)
             data_fd2_ui_anim_sprite_sheet_ptr, (uint32)snapshot_buf, SCREEN_PITCH,
             0xa9, 0x56, 0x51);
         free((void *)blit_buf);
-        fd2_set_vga_palette_range(0x10, 0xff, fade_iter);
+        fd2_set_vga_palette_range(PHASE_BANNER_FADE_FIRST_INDEX, VGA_DAC_LAST_INDEX, fade_iter);
         memmove((void *)SCREEN_BASE, snapshot_buf, SCREEN_SIZE);
         fd2_wait_n_bios_ticks(1);
         scroll_offset++;
@@ -1233,7 +1233,7 @@ void fd2_animate_phase_banner_slide_out(uint32 banner_sprite_id)
             data_fd2_ui_anim_sprite_sheet_ptr, (uint32)scratch_buf, SCREEN_PITCH,
             0xa9, 0x56, 0x51);
         free((void *)blit_buf);
-        fd2_set_vga_palette_range(0x10, 0xff, fade_iter);
+        fd2_set_vga_palette_range(PHASE_BANNER_FADE_FIRST_INDEX, VGA_DAC_LAST_INDEX, fade_iter);
         memmove((void *)SCREEN_BASE, scratch_buf, SCREEN_SIZE);
         fd2_wait_n_bios_ticks(1);
         scroll_offset--;

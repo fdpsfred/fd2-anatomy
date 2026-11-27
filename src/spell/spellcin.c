@@ -1503,7 +1503,7 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
                 SCREEN_HEIGHT);
             fd2_wait_n_bios_ticks(2);
             palette_offset = (uint32)summon_idx;
-            fd2_interpolate_palette_range_toward_color(0, 0xff,
+            fd2_interpolate_palette_range_toward_color(0, VGA_DAC_LAST_INDEX,
                 strobe_iter * -4 + 0x28,
                 (uint32)((uint8 *)&palette_R)[palette_offset],
                 (uint32)((uint8 *)&palette_G)[palette_offset],
@@ -1527,7 +1527,7 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
         (uint32)data_fd2_tile_event_data_table_ptr->tile_set_id * 2);
 
     palette_offset = (uint32)summon_idx;
-    fd2_interpolate_palette_range_toward_color(0, 0xff, 0,
+    fd2_interpolate_palette_range_toward_color(0, VGA_DAC_LAST_INDEX, 0,
         (uint32)((uint8 *)&palette_R)[palette_offset],
         (uint32)((uint8 *)&palette_G)[palette_offset],
         (uint32)((uint8 *)&palette_B)[palette_offset]);
@@ -1536,7 +1536,7 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
 
     for (uVar3 = 0; (int32)uVar3 < 0x29; uVar3++) {
         palette_offset = (uint32)summon_idx;
-        fd2_interpolate_palette_range_toward_color(0, 0xff, uVar3,
+        fd2_interpolate_palette_range_toward_color(0, VGA_DAC_LAST_INDEX, uVar3,
             (uint32)((uint8 *)&palette_R)[palette_offset],
             (uint32)((uint8 *)&palette_G)[palette_offset],
             (uint32)((uint8 *)&palette_B)[palette_offset]);

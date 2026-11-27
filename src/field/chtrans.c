@@ -77,7 +77,7 @@ void fd2_cutscene_event_trigger(uint32 event_id)
                     } else {
                         data_fd2_chapter_cutscene_event_state++;
                         fd2_composite_battle_frame(1);
-                        fd2_set_vga_palette_range(0, 0xFF,
+                        fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX,
                             data_fd2_chapter_cutscene_event_state);
                     }
                     fd2_wait_n_bios_ticks(1);
@@ -417,7 +417,7 @@ int fd2_chapter_transition_menu(void)
     } else {
         /* ---- BATTLE CHAPTER: save prompt + recruitment screen ---- */
         memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
-        fd2_set_vga_palette_range(0, 0xff, 0);
+        fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, 0);
         fd2_dialog_open_speaker_portrait(0x4b);
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_BATTLE_SAVE_PROMPT,
                                  PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 100, 119),
@@ -440,7 +440,7 @@ int fd2_chapter_transition_menu(void)
             recruit_result = fd2_run_recruitment_or_branch_screen();
             data_fd2_battle_runtime_char_array_ptr = (runtime_char *)0;
         } while (recruit_result == 0);
-        fd2_set_vga_palette_range(0, 0xff, 0xff);
+        fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, 0xff);
     }
     return 0;
 }
@@ -547,9 +547,9 @@ int fd2_chapter_transition_with_intro(void)
             (uint32)(0x80 - iVar2 * 9));
         memmove((void *)SCREEN_BASE,
                 (void *)data_fd2_graphics_work_area_ptr, SCREEN_SIZE);
-        fd2_set_vga_palette_range(0, 0xff, (uint32)(iVar2 * 4));
+        fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, (uint32)(iVar2 * 4));
     }
-    fd2_set_vga_palette_range(0, 0xff, 0x40);
+    fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, VGA_DAC_LEVEL_COUNT);
     memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
 
     if (data_fd2_ui_town_menu_cursor == TOWN_MENU_TAVERN) {

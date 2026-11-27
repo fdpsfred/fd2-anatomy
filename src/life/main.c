@@ -232,7 +232,7 @@ int fd2_main_menu_dispatcher(void)
                 (uint32)data_fd2_string_resource_filename_fdother_dat,
                 (uint32)data_fd2_vga_palette_data_ptr, FDOTHER_BASE_PALETTE);
         memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
-        fd2_set_vga_palette_range(0, 0xFF, 0);
+        fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, 0);
 
         pBuf = (uint8 *)malloc(SAVE_FILE_SIZE);
         fp = fopen("FD2.SAV", "rb");
