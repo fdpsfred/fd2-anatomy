@@ -681,6 +681,10 @@ class UnitCheckAndCommit(Base):
             self.assertEqual(rc, 1)
             self.assertIn("NO_SUCH_NAME_ALSO_XYZ", out)
             self.assertIn(f"data/{name}.md", out)
+            # both of the record's files take part, the exceptions file also when it does not exist
+            # (an apply may add or delete it)
+            self.assertEqual([p.relative_to(self.repo).as_posix() for p in U.also_files("t_unit", (name,), self.repo)],
+                             [f"rebuild_info/records/data/{name}.md", f"rebuild_info/records/exceptions/data_{name}.md"])
             # the unit and the record it names that are refused
             for bad in ("t_unit", "no_such_record_xyz", "bad name"):
                 with self.subTest(bad), self.assertRaises(SystemExit):

@@ -111,16 +111,21 @@ def also_files(unit: str, also: "tuple[str, ...] | list[str]", repo: Path = REPO
     """The working files of the committed records that the unit's apply list edits (--also): each
     named record must be another unit's record committed in HEAD (an untracked one is another
     unit's design in progress, which no apply touches)."""
-    tracked = set(git("ls-tree", "-r", "--name-only", "HEAD", f"{RECORDS_REL.as_posix()}/", repo=repo).stdout.split())
+    tracked = head_record_paths(repo)
     out = []
     for name in also:
         if not UNIT_NAME.match(name) or name == unit:
             raise SystemExit(f"--also {name!r}: must name another unit's record")
-        files = [p for p in unit_files(repo / RECORDS_REL, name) if p.relative_to(repo).as_posix() in tracked]
-        if not any(p.parent.name == "data" for p in files):
+        files = unit_files(repo / RECORDS_REL, name)
+        if files[0].relative_to(repo).as_posix() not in tracked:
             raise SystemExit(f"--also {name}: data/{name}.md is not a record committed in HEAD")
+        # both files: the apply may also add, change or delete the record's exceptions file
         out.extend(files)
     return out
+
+
+def head_record_paths(repo: Path = REPO) -> set[str]:
+    return set(git("ls-tree", "-r", "--name-only", "HEAD", f"{RECORDS_REL.as_posix()}/", repo=repo).stdout.split())
 
 
 def records_copy(unit: str, d: Path, repo: Path = REPO, also: "tuple[str, ...] | list[str]" = ()) -> Path:
@@ -142,6 +147,9 @@ def records_copy(unit: str, d: Path, repo: Path = REPO, also: "tuple[str, ...] |
     for src in unit_files(repo / RECORDS_REL, unit) + also_files(unit, also, repo):
         if src.is_file():
             shutil.copyfile(src, copy / src.parent.name / src.name)
+        else:
+            # deleted in the working tree (an also record's exceptions file): not its HEAD version
+            (copy / src.parent.name / src.name).unlink(missing_ok=True)
     return copy
 
 
@@ -480,8 +488,11 @@ def cmd_commit(unit: str, n: int, total: int, summary: str, plan: Path, work: Pa
             return 1
         if export:
             save_and_export(unit, repo)
-        paths = [p.relative_to(repo).as_posix() for p in unit_files(repo / RECORDS_REL, unit) + also_files(unit, also, repo)
-                 if p.is_file()]
+        tracked = head_record_paths(repo)
+        paths = [p.relative_to(repo).as_posix() for p in unit_files(repo / RECORDS_REL, unit) if p.is_file()]
+        # an also record's files that exist, or that HEAD has and the apply deleted
+        paths += [r for p in also_files(unit, also, repo) for r in [p.relative_to(repo).as_posix()]
+                  if p.is_file() or r in tracked]
         paths += [p for p in COMMIT_PATHS if (repo / p).exists()]
         git("add", "-A", "--", *paths, repo=repo)
         kind = "重看" if redo else f"{n}/{total}"
