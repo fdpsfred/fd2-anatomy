@@ -146,8 +146,8 @@ enum portrait_dialog_text_geometry {
  * speaker portrait in a 320-wide buffer. The bottom portrait is drawn mirrored,
  * so its offset is the portrait's rightmost column. */
 enum dialog_portrait_pos {
-    DIALOG_PORTRAIT_POS_TOP    = PIXEL_ADDR(0, SCREEN_PITCH, 232, 5),  /* 0x728 */
-    DIALOG_PORTRAIT_POS_BOTTOM = PIXEL_ADDR(0, SCREEN_PITCH, 87, 115)  /* 0x9017 */
+    DIALOG_PORTRAIT_POS_TOP    = 5 * SCREEN_PITCH + 232,  /* 0x728: row 5, column 232 */
+    DIALOG_PORTRAIT_POS_BOTTOM = 115 * SCREEN_PITCH + 87   /* 0x9017: row 115, column 87 */
 };
 
 /* ---- globals ---- */
