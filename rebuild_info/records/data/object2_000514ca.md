@@ -78,7 +78,7 @@
 
 - 0x51A0C `data_fd2_ui_terrain_hud_panel_offset`（`uint32`）：地形資訊面板的 x 位移。fd2_render_terrain_info_hud_panel 在游標畫面座標 y > 5 且 x < 3 時寫 0xF2（0x1AD2A-0x1AD3C）、y > 5 且 x > 9 時寫 1（0x1AD48-0x1AD5A），其他情況沿用上次的值，再加到面板左上角的位址（0x1AD64-0x1AD6C）。新增 `enum terrain_hud_panel_x`：`TERRAIN_HUD_PANEL_X_LEFT = 1`、`TERRAIN_HUD_PANEL_X_RIGHT = 0xF2`（`gfx.h`）。這個全域只會被寫入這兩個值（0x1AD3C 寫 0xF2、0x1AD5A 寫 1，初值也是 1），取值集合正好等於這個 enum，所以全域註明 `/* enum terrain_hud_panel_x */`（extern 與定義兩處），Ghidra 端宣告成 4 byte 的 `enum terrain_hud_panel_x`。
 - 0x51A93 `data_fd2_graphics_forced_tile_anim_frame`（`uint32`）與 0x51A97 `data_fd2_graphics_tile_anim_palette_phase_lookup`（`const uint8[20]`）：0x12106 與 −1 比較，等於 −1 時由 tick 推進畫格計數（0x1210F-0x12158，計數到 0x14 歸 0：0x12138-0x12141），否則把它的值直接寫進畫格計數（0x1215A-0x1215F）；畫格計數再當 20 項相位表的索引（0x12164-0x12169、0x12B80-0x12B85）。新增 `enum tile_anim_frame`：`TILE_ANIM_FRAME_NOT_FORCED = -1`（`gfx.h`）；循環上限 0x14 寫成 `sizeof(data_fd2_graphics_tile_anim_palette_phase_lookup)`（相等比較，`sizeof` 的無號型別不改變跳躍）。0x51A93 在整個程式中沒有任何寫入（資料證據 2 筆讀、0 筆寫），所以執行時永遠是 −1，0x1215A 的分支走不到。
-- 三張選單範本（0x51E9F、0x51EAF、0x51ED5，`const int32[4]`）：都以 `MOV ECX,4`／`REP MOVSD` 整張複製到框架（0x16F65-0x16F71、0x1729C-0x172AA、0x18DA7-0x18DB5）。三個 4 是範本的 dword 數，寫成 `sizeof(範本) / sizeof(int32)`；src/ 現在以四個逐項指定表達這個複製，沒有這個字面值，本單位不改寫複製的寫法。元素的意義是對話框四個角落各自的精靈組編號（見「後續事項」537、556）。
+- 三張選單範本（0x51E9F、0x51EAF、0x51ED5，`const int32[4]`）：都以 `MOV ECX,4`／`REP MOVSD` 整張複製到框架（0x16F65-0x16F71、0x1729C-0x172AA、0x18DA7-0x18DB5）。三個 4 是範本的 dword 數，寫成 `sizeof(範本) / sizeof(int32)`；src/ 現在以四個逐項指定表達這個複製，沒有這個字面值，本單位不改寫複製的寫法。元素的意義是對話框四個角落各自的精靈組編號（見「後續事項」537、556）。0x51EAF 的初值（記憶體 `12 00 00 00 14 00 00 00 16 00 00 00 18 00 00 00`）四項依序就是 `enum options_menu_sprite_group`（`ui_menu.h`）的四個成員，src/ 的初值改寫成成員名：0x1729C-0x172AA 把範本複製到框架 [ESP+0x10]～[ESP+0x1C]，0x172C4-0x17318 每一圈以同樣的基底依開關狀態重算同一個框架陣列（0x172D3 `ADD EAX,0x12`→0x172D6 [ESP+0x10]、0x172E9 `ADD EAX,0x14`→0x172EC [ESP+0x14]、0x172FF `ADD EAX,0x16`→0x17302 [ESP+0x18]、0x17315 `ADD EAX,0x18`→0x17318 [ESP+0x1C]），所以範本第 i 項與第 i 個槽位重算時加的基底同值同義，而 `src/ui_menu/menucfg.c` 的重算已寫成這四個成員名。全域本身不加 `/* enum options_menu_sprite_group */` 註明：它是四個不同成員組成的陣列，而且同一個框架陣列在重算後存的是基底加 1 的值（0x13、0x15、0x17、0x19），不是這個 enum 的成員；型別維持 `const int32[4]`。
 - 0x24D8D 的 0xBF：背景緩衝區最後一列的列號，寫成 `BATTLE_VIEW_HEIGHT - 1`（`base_work_area_geometry` 已把同一個函式的 0xC0 定為 `BATTLE_VIEW_HEIGHT`，並指出 0xBF 是它減 1）。
 - 0x1D414 的 9 與 0x1D41E 的 0x1B 是法術編號（選單路徑只對 9～0x1B、且不是 0x18 的法術走 `data_fd2_battle_spell_handler_table`：0x1D414-0x1D421），退回給 `consts_spell_id`。
 - 其餘全域名稱與型別都不變：旗標與計數是 `uint8`（依據見下一節），六個資源檔名是 `const char[N]`，兩張每章樂曲表是 `const uint8[30]`（`consts_bgm_track` 已決定不加 enum 註解），`data_fd2_audio_bgm_last_set_track_id` 同樣不加註解（同一份紀錄的決定）。
@@ -173,6 +173,8 @@
 
 其他紀錄交給本單位的事項：
 
+- `rest_ui_menu_menucfg` 紀錄（d081a5ef）「交出的事項」第 3 則（編排者轉交；0x51EAF）：同意。read_memory 0x51EAF 的 16 byte 是 0x12、0x14、0x16、0x18 四個 int32；0x1729C-0x172AA 複製到框架 [ESP+0x10] 起，0x172C4-0x17318 依序以 0x12、0x14、0x16、0x18 加開關狀態重算 [ESP+0x10]、[ESP+0x14]、[ESP+0x18]、[ESP+0x1C]，與 `enum options_menu_sprite_group` 的 `OPTIONS_SPRITE_GROUP_BGM_ON`、`OPTIONS_SPRITE_GROUP_SFX_ON`、`OPTIONS_SPRITE_GROUP_SPEED_NORMAL`、`OPTIONS_SPRITE_GROUP_TERRAIN_HUD_ON` 同值同義。`src/table/uitab.c` 的初值改寫成成員名（設計第 6 部分、「套用」第 1 項）；資料 byte 不變。這個初值不是程式碼中的立即數，沒有對應的候選紀錄，「決定」與「個別決定」不變。
+
 - `item_effect` 紀錄（I:0001513d:1、I:0001bd11:1，0x15139-0x15140、0x1BD0D-0x1BD14）：道具的範圍值還有 4，寫入的模式值是 6。已納入設計第 1 部分的值域說明；兩筆都寫 `CURSOR_OVERLAY_AREA_0`（「範圍值 + 2」的基底）。0x15145-0x1514D：寫入之後才判斷距離類別，小於 0x10 才呼叫 fd2_pan_cursor_to_tile_animated（0x1515B），其餘走 0x15168 的分支，該分支在 0x151DD 另外直接寫入 6 再平移（0x15287）。
 - `spell_effect` 紀錄（I:000153ae:1、I:0001d185:1，0x153AA-0x153B1、0x1D181-0x1D188）：法術的範圍值還有 5、7、9，寫入的模式值是 7、9、11。已納入值域說明：這三個值沒有 enum 常數，在 fd2_paint_cursor_overlay_pattern 走到 0x126D7 的 JNZ 返回（不畫），在 fd2_pan_cursor_to_tile_animated 每格等 1 tick（0x12D1F-0x12D38）。兩筆都寫 `CURSOR_OVERLAY_AREA_0`。
 - `object3_00060000` 紀錄（「交出的事項」給本單位的一則；0x51B19、0x51B91、0x51D01、0x51D71、0x51DE9）：該單位已刪除 `table.h` 中沒有使用處的 `CHAPTER_INIT_HANDLER_SLOTS`、`CHAPTER_END_HANDLER_SLOTS`、`CHAPTER_POST_ACTION_SLOTS`、`CHAPTER_EVENT_HANDLER_SLOTS`、`SPELL_DISPATCH_SLOTS`，請本單位決定表長要不要另訂常數。結論：不另訂 enum 常數，五張表的表長維持宣告中的字面值（30、90、28、30、30）。依據是五個呼叫點都沒有任何與表長相關的立即數或界限檢查，索引讀出後直接 `CALL dword ptr [EAX*4+表]`：
@@ -208,218 +210,25 @@
 
 ## 套用
 
-src/ 的修改只有全域改名、新增 enum 與 struct、把字面值換成常數名、資料定義的註解，不改任何運算。FD2.EXE 預期只有名稱的差異（七個全域的符號名）與未初始化全域換位的差異，以 `apply.py gate` 判定。函式標頭註解一律不動（Ghidra 的 plate 因此不變）：下面說「程式碼中」的取代都不包含註解內的文字，註解只改明列的資料定義註解。行號以本紀錄寫成時的 src/ 為準，已移動時以原文定位。
+本節只列相對於已套用狀態還要做的修改：本紀錄先前的套用清單已全部套用（全域改名、新增的 enum 與 struct、字面值換成常數、資料定義註解、Ghidra 標籤與型別都已在 src/ 與 Ghidra 中）。這次只有一項 src/ 修改，資料 byte 不變，FD2.EXE 預期 identical，以 `apply.py gate` 判定。
 
-1. 七個全域改名。在下列檔案的程式碼中（註解以外），把舊名整字取代成新名：
-   - `data_fd2_battle_anim_phase` → `data_fd2_battle_cursor_overlay_mode`：`src/battle/btl_ai.c`、`src/battle/btl_aitg.c`、`src/battle/btl_init.c`、`src/battle/btl_turn.c`、`src/dialog/dialog.c`、`src/field/chend1.c`、`src/field/chend2.c`、`src/field/chevt1.c`、`src/field/chevt2.c`、`src/field/chinit.c`、`src/field/chtrans.c`、`src/gfx/rndscene.c`、`src/input/input.c`、`src/life/main.c`、`src/spell/spelleff.c`、`src/spell/spellsel.c`、`src/ui_menu/cursor.c`、`src/ui_menu/menu.c`、`src/ui_menu/status.c`、`tests/include/fieldfix.h`。
-   - `data_fd2_battle_view_window_max_x` → `data_fd2_battle_view_window_width_tiles`，`data_fd2_battle_view_window_max_y` → `data_fd2_battle_view_window_height_tiles`：`src/anim/anicombt.c`、`src/anim/aniui.c`、`src/anim/aniwalk.c`、`src/gfx/blittile.c`、`src/gfx/rndscene.c`、`src/spell/spellcin.c`、`src/ui_menu/menufld.c`。
-   - `data_fd2_battle_tile_attr_mv_modifier_table` → `data_fd2_battle_tile_attr_ap_modifier_table`，`data_fd2_battle_tile_attr_def_modifier_table` → `data_fd2_battle_tile_attr_dp_modifier_table`：`src/battle/battle.c`、`src/battle/btl_aisc.c`、`src/gfx/rndstat.c`。
-   - `data_fd2_battle_ai_post_action_consequence_idx` → `data_fd2_chapter_pending_event_handler_idx`：`src/battle/btl_ai.c`、`src/battle/btl_turn.c`、`src/ui_menu/menu.c`。
-   - `data_fd2_battle_ai_post_action_consequence_table` → `data_fd2_chapter_event_handler_table`：`src/battle/btl_ai.c`、`src/battle/btl_turn.c`、`src/ui_menu/menu.c`、`src/ui_menu/menufld.c`。
-   - `src/table/btltab.c`（這個檔沒有函式，全部註解都是資料定義的註解）：程式碼與註解中的上列七個舊名全部整字取代成新名（註解中跨行斷開的 `data_fd2_battle_tile_attr_def_` 與下一行的 ` * modifier_table` 改成 `data_fd2_battle_tile_attr_dp_` 與 ` * modifier_table`）。
-2. `src/include/battle.h`：
-   - 在 `/* ---- globals ---- */` 之前加入：
+1. `src/table/uitab.c`：`const int32 data_fd2_ui_game_options_menu_slots_template[4] = { 0x12, 0x14, 0x16, 0x18 };` 改成下面一行（`enum options_menu_sprite_group` 已在 HEAD 的 `src/include/ui_menu.h`，`uitab.c` 經由 `fd2.h` 取得；定義前的註解不動）：
 
 ```c
-/* What the battle scene draws on the cursor tile, kept in
- * data_fd2_battle_cursor_overlay_mode and drawn by
- * fd2_paint_cursor_overlay_pattern. Item and spell targeting store
- * CURSOR_OVERLAY_AREA_0 + the effect's area value without a range check, so
- * values above 6 occur (area 5, 7, 9 give 7, 9, 11): they draw nothing. */
-enum cursor_overlay_mode {
-    CURSOR_OVERLAY_NONE        = 0, /* nothing; cursor steps skip the immediate redraw and pans do not wait a tick per tile */
-    CURSOR_OVERLAY_CURSOR_ONLY = 1, /* cursor sprite 0 on the cursor tile */
-    CURSOR_OVERLAY_AREA_0      = 2, /* effect area 0: sprite 1 on the cursor tile; also the base added to an area value */
-    CURSOR_OVERLAY_AREA_1      = 3, /* effect area 1: diamond of radius 1 (5 tiles) */
-    CURSOR_OVERLAY_AREA_2      = 4, /* effect area 2: diamond of radius 2 (13 tiles) */
-    CURSOR_OVERLAY_AREA_3      = 5, /* effect area 3: diamond of radius 3 (21 tiles drawn; the 4 on-axis tiles at distance 1 get no sprite) */
-    CURSOR_OVERLAY_CLEAR_MARK  = 6  /* no sprite; clears the residual-step mark (+3 byte) of the cursor's tile-map cell, and pans do not wait */
-};
-
+const int32 data_fd2_ui_game_options_menu_slots_template[4] = { OPTIONS_SPRITE_GROUP_BGM_ON, OPTIONS_SPRITE_GROUP_SFX_ON, OPTIONS_SPRITE_GROUP_SPEED_NORMAL, OPTIONS_SPRITE_GROUP_TERRAIN_HUD_ON };
 ```
 
-   - `extern uint32 data_fd2_battle_anim_phase;                               /* 0x51A83 */` 改成 `extern uint32 data_fd2_battle_cursor_overlay_mode; /* enum cursor_overlay_mode */ /* 0x51A83 */`。
-   - 刪除 `extern uint32 data_fd2_battle_ai_post_action_consequence_idx;           /* 0x51A8F */` 這一行（移到 `field.h`）。
-   - `extern const int32  data_fd2_battle_tile_attr_mv_modifier_table[6];           /* 0x51A12 */` 改成 `extern const int32  data_fd2_battle_tile_attr_ap_modifier_table[6];           /* 0x51A12 */`；`extern const int32  data_fd2_battle_tile_attr_def_modifier_table[6];          /* 0x51A2A */` 改成 `extern const int32  data_fd2_battle_tile_attr_dp_modifier_table[6];           /* 0x51A2A */`。
-3. `src/include/field.h`：
-   - 在 `/* ---- globals ---- */` 之前加入：
-
-```c
-/* data_fd2_chapter_pending_event_handler_idx while no tile event is pending;
- * otherwise it holds an index into data_fd2_chapter_event_handler_table. */
-enum chapter_event_handler_idx {
-    CHAPTER_EVENT_HANDLER_NONE = 0xFF
-};
-
-```
-
-   - `extern void (*data_fd2_battle_ai_post_action_consequence_table[90])(uint32); /* 0x51B91 */` 改成下面兩行：
-
-```c
-extern void (*data_fd2_chapter_event_handler_table[90])(uint32); /* 0x51B91 */
-extern uint32 data_fd2_chapter_pending_event_handler_idx;        /* 0x51A8F */
-```
-
-4. `src/include/ui_menu.h`：`extern const uint32 data_fd2_battle_view_window_max_x;                        /* 0x51A87 */` 改成 `extern const uint32 data_fd2_battle_view_window_width_tiles;                  /* 0x51A87 */`；`extern const uint32 data_fd2_battle_view_window_max_y;                        /* 0x51A8B */` 改成 `extern const uint32 data_fd2_battle_view_window_height_tiles;                 /* 0x51A8B */`。
-5. `src/include/gfx.h`：在 `#pragma pack(1)`（`enum palette_cycle` 之後的那一個）之前加入：
-
-```c
-/* Values of data_fd2_ui_terrain_hud_panel_offset: the x offset in pixels of
- * the terrain-info panel inside the battle view, chosen by
- * fd2_render_terrain_info_hud_panel so the panel does not cover the cursor. */
-enum terrain_hud_panel_x {
-    TERRAIN_HUD_PANEL_X_LEFT  = 1,
-    TERRAIN_HUD_PANEL_X_RIGHT = 0xF2
-};
-
-/* data_fd2_graphics_forced_tile_anim_frame while no frame is forced: the
- * tile-animation frame counter then advances with the BIOS tick. */
-enum tile_anim_frame {
-    TILE_ANIM_FRAME_NOT_FORCED = -1
-};
-
-```
-
-   - `extern uint32 data_fd2_ui_terrain_hud_panel_offset;               /* 0x51A0C */`（第 142 行）改成 `extern uint32 data_fd2_ui_terrain_hud_panel_offset; /* enum terrain_hud_panel_x */ /* 0x51A0C */`。
-
-6. `src/include/anim.h`：
-   - 在 `/* ---- globals ---- */` 之前加入：
-
-```c
-#pragma pack(1)
-
-/* data_fd2_animation_spell_palette_flash_table @ 0x51AAD -- the colour the
- * VGA DAC entry 0 is flashed to while a spell is cast, one entry per spell id
- * (36 spells), stored as three planes. */
-typedef struct {
-    uint8 r[36];  /* +0x00  red component, by spell id */
-    uint8 g[36];  /* +0x24  green component, by spell id */
-    uint8 b[36];  /* +0x48  blue component, by spell id */
-} spell_palette_flash_table;
-
-ASSERT_OFFSET(spell_palette_flash_table, r, 0x00);
-ASSERT_OFFSET(spell_palette_flash_table, g, 0x24);
-ASSERT_OFFSET(spell_palette_flash_table, b, 0x48);
-ASSERT_SIZE(spell_palette_flash_table, 108);
-
-#pragma pack()
-
-```
-
-   - `extern const uint8 data_fd2_animation_spell_palette_flash_table[108];   /* 0x51AAD  36*3 RGB planes R/G/B */` 改成 `extern const spell_palette_flash_table data_fd2_animation_spell_palette_flash_table; /* 0x51AAD */`。
-7. `src/table/anitab.c`：
-   - `const uint8 data_fd2_animation_spell_palette_flash_table[108] = {` 改成 `const spell_palette_flash_table data_fd2_animation_spell_palette_flash_table = {`（初始值清單與結尾的 `};` 不動）。
-   - 定義前的註解：從 ` * data_fd2_animation_spell_palette_flash_table @ 0x51AAD  (108 bytes, uint8[108])` 這一行起，到 ` *     outp(0x3C9, table[spell_id]);            // R  (same +0/+0x24/+0x48 trio)` 這一行為止（目前第 40～56 行），整段換成下面的內容；前面的 ` * ----` 分隔行與後面從 ` * Each byte is fed to the 8-bit VGA palette DAC data port` 起的各行不動。舊註解的 `(no struct field, no stride>1)` 與以 `pattern_id + 0x24`、`+ 0x48` 寫的虛擬碼和新的 struct 版面矛盾，所以一併改掉（asm：0x1D700、0x1D715、0x1D72A 分別讀 `[EBX+0x51AAD]`、`[EBX+0x51AD1]`、`[EBX+0x51AF5]`，就是 r、g、b 三個欄位）。
-
-```c
- * data_fd2_animation_spell_palette_flash_table @ 0x51AAD  (108 bytes, spell_palette_flash_table)
- *
- * Per-spell VGA DAC index-0 flash colour table: three 36-byte planes, one
- * per colour component, each indexed by spell_id (0x00..0x23 == 0..35):
- *   r @ +0x00 (offset  0..35)
- *   g @ +0x24 (offset 36..71)
- *   b @ +0x48 (offset 72..107)
- *
- * The three planes are the r/g/b fields of spell_palette_flash_table; both
- * readers index every plane with the same spell_id:
- *   fd2_play_spell_palette_flash_with_sfx @ 0x1D700
- *     outp(0x3C9, table.r[spell_id]);   // 0x1D700 [EBX+0x51AAD]
- *     outp(0x3C9, table.g[spell_id]);   // 0x1D715 [EBX+0x51AD1]
- *     outp(0x3C9, table.b[spell_id]);   // 0x1D72A [EBX+0x51AF5]
- *   fd2_play_figani_animation_loop @ 0x2B855
- *     outp(0x3C9, table.r[spell_id]);   // then .g / .b (0x2B855, 0x2B86A, 0x2B87F)
-```
-8. `src/anim/anicine.c` fd2_play_figani_animation_loop（第 1180～1187 行的三個 `outp(0x3C9, …)`）：`data_fd2_animation_spell_palette_flash_table[spell_id]);` 改成 `data_fd2_animation_spell_palette_flash_table.r[spell_id]);`；跨兩行的 `data_fd2_animation_spell_palette_flash_table[spell_id` 與 `+ 0x24]);` 合成一行 `data_fd2_animation_spell_palette_flash_table.g[spell_id]);`；跨兩行的 `data_fd2_animation_spell_palette_flash_table[spell_id` 與 `+ 0x48]);` 合成一行 `data_fd2_animation_spell_palette_flash_table.b[spell_id]);`。
-9. `src/spell/spellsel.c`：
-   - fd2_play_spell_palette_flash_with_sfx（第 524～528 行）：`data_fd2_animation_spell_palette_flash_table[spell_id]);` 改成 `data_fd2_animation_spell_palette_flash_table.r[spell_id]);`；`data_fd2_animation_spell_palette_flash_table[spell_id + 0x24]);` 改成 `data_fd2_animation_spell_palette_flash_table.g[spell_id]);`；`data_fd2_animation_spell_palette_flash_table[spell_id + 0x48]);` 改成 `data_fd2_animation_spell_palette_flash_table.b[spell_id]);`。
-   - 第 397 行（步驟 1 改名之後）`data_fd2_battle_cursor_overlay_mode = (uint32)pSpell->area + 2;` 的 `+ 2;` 改成 `+ CURSOR_OVERLAY_AREA_0;`。
-10. 游標疊圖模式的常數。步驟 1 改名之後，在步驟 1 第一項列出的全部檔案中：
-    - 每一行 `data_fd2_battle_cursor_overlay_mode = 0;` 改成 `data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;`（src/ 共 120 行，`tests/include/fieldfix.h` 1 行）。
-    - 每一行 `data_fd2_battle_cursor_overlay_mode = 1;` 改成 `data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;`（src/ 共 29 行）。**排除** `src/field/chinit.c` 檔尾的定義行 `uint32 data_fd2_battle_cursor_overlay_mode = 1;`（它也含這段字串，含它共 30 行）：那一行是本步驟最後一項整段替換的終點錨點，由最後一項處理，這一項不要動它。
-    - `src/battle/btl_ai.c`：`data_fd2_battle_cursor_overlay_mode = 6;` 改成 `data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CLEAR_MARK;`；兩行以 `data_fd2_battle_cursor_overlay_mode = ` 開頭、以 `+ 2;` 結尾的指定（第 275 行的法術範圍、第 375 行的道具範圍），結尾的 `+ 2;` 改成 `+ CURSOR_OVERLAY_AREA_0;`（等號右邊其餘的運算式不動，不論當時寫的是位移還是欄位名）。
-    - `src/ui_menu/status.c` 第 718 行：同樣把以 `data_fd2_battle_cursor_overlay_mode = ` 開頭那一行結尾的 `+ 2;` 改成 `+ CURSOR_OVERLAY_AREA_0;`。
-    - `src/ui_menu/cursor.c`：四行 `if (data_fd2_battle_cursor_overlay_mode == 0) {` 改成 `if (data_fd2_battle_cursor_overlay_mode == CURSOR_OVERLAY_NONE) {`；兩行 `if ((data_fd2_battle_cursor_overlay_mode != 0)` 改成 `if ((data_fd2_battle_cursor_overlay_mode != CURSOR_OVERLAY_NONE)`；兩行 `&& (data_fd2_battle_cursor_overlay_mode != 6)) {` 改成 `&& (data_fd2_battle_cursor_overlay_mode != CURSOR_OVERLAY_CLEAR_MARK)) {`。
-    - `src/gfx/rndscene.c` fd2_paint_cursor_overlay_pattern 的 switch：`case 1:`、`case 2:`、`case 3:`、`case 4:`、`case 5:`、`case 6:` 依序改成 `case CURSOR_OVERLAY_CURSOR_ONLY:`、`case CURSOR_OVERLAY_AREA_0:`、`case CURSOR_OVERLAY_AREA_1:`、`case CURSOR_OVERLAY_AREA_2:`、`case CURSOR_OVERLAY_AREA_3:`、`case CURSOR_OVERLAY_CLEAR_MARK:`。
-    - `src/field/chinit.c` 檔尾的定義：從 `/* data_fd2_battle_anim_phase @ 0x51A83  (.object2, dword)` 到 `uint32 data_fd2_battle_anim_phase = 1;`（步驟 1 之後這一行的名稱已是新名）整段換成：
-
-```c
-/* data_fd2_battle_cursor_overlay_mode @ 0x51A83  (.object2, dword)
- *
- * What the battle scene draws on the cursor tile (enum cursor_overlay_mode).
- * fd2_paint_cursor_overlay_pattern compares it with 1..6 and draws nothing
- * for any other value; the cursor steppers skip their immediate redraw while
- * it is CURSOR_OVERLAY_NONE; fd2_pan_cursor_to_tile_animated waits one BIOS
- * tick per tile unless it is CURSOR_OVERLAY_NONE or CURSOR_OVERLAY_CLEAR_MARK.
- * Item and spell targeting store CURSOR_OVERLAY_AREA_0 + the effect's area
- * value; fd2_wait_for_action_target_input reads the value back as a scan
- * distance (the value minus 1 when it is above 1). Cutscenes, turn changes
- * and AI moves set CURSOR_OVERLAY_NONE and restore CURSOR_OVERLAY_CURSOR_ONLY
- * afterwards. The static image value is 1.
- */
-uint32 data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY; /* enum cursor_overlay_mode */
-```
-
-11. 章節事件的常數（步驟 1 改名之後）：
-    - `src/battle/btl_ai.c`：三行 `data_fd2_chapter_pending_event_handler_idx = 0xFF;` 改成 `data_fd2_chapter_pending_event_handler_idx = CHAPTER_EVENT_HANDLER_NONE;`；三行 `if (data_fd2_chapter_pending_event_handler_idx != 0xFF) {` 改成 `if (data_fd2_chapter_pending_event_handler_idx != CHAPTER_EVENT_HANDLER_NONE) {`。
-    - `src/ui_menu/menu.c`：三行 `data_fd2_chapter_pending_event_handler_idx = 0xff;`（第 109、254、353 行）改成 `data_fd2_chapter_pending_event_handler_idx = CHAPTER_EVENT_HANDLER_NONE;`；第 113 行的 `!= 0xff) {`（上一行是 `if (data_fd2_chapter_pending_event_handler_idx`）改成 `!= CHAPTER_EVENT_HANDLER_NONE) {`；第 250 行 `if (data_fd2_chapter_pending_event_handler_idx != 0xff) {` 改成 `if (data_fd2_chapter_pending_event_handler_idx != CHAPTER_EVENT_HANDLER_NONE) {`。
-    - `src/ui_menu/menu.c` 檔尾的定義：從 ` * data_fd2_battle_ai_post_action_consequence_idx @ 0x51A8F (.object2), 4 bytes.` 的上一行 `/*` 到 `uint32 data_fd2_battle_ai_post_action_consequence_idx = 0xFF;`（步驟 1 之後這一行的名稱已是新名）整段換成：
-
-```c
-/*
- * data_fd2_chapter_pending_event_handler_idx @ 0x51A8F (.object2), 4 bytes.
- * Index into data_fd2_chapter_event_handler_table of the tile event the
- * acting unit has just triggered, or CHAPTER_EVENT_HANDLER_NONE. The action
- * loops of the player, the NPC and the enemy phases set it to
- * CHAPTER_EVENT_HANDLER_NONE before a unit acts;
- * fd2_check_tile_event_post_action stores the handler index of the event
- * record of the tile the unit stands on when that record names this unit.
- * After the action the loops call the indexed handler with the unit's index
- * when the value is not CHAPTER_EVENT_HANDLER_NONE.
- * Accessed as a full dword; the stored value is an 8-bit index. Initial
- * value 0xFF.
- */
-uint32 data_fd2_chapter_pending_event_handler_idx = CHAPTER_EVENT_HANDLER_NONE;
-```
-
-12. `src/table/btltab.c`（步驟 1 之後）資料定義註解的更正：
-    - `data_fd2_battle_tile_attr_ap_modifier_table` 的註解中，` * Per-tile-attribute movement/AP percent modifier table. Indexed by the` 改成 ` * Per-tile-attribute AP percent modifier table. Indexed by the`；` * Each element is a SIGNED 32-bit percentage applied to a unit's AP` 與下一行 ` * (and to movement cost) when it stands on that terrain, e.g.` 改成 ` * Each element is a SIGNED 32-bit percentage applied to a unit's AP` 與 ` * when it stands on that terrain, e.g.`。
-    - `data_fd2_battle_tile_attr_dp_modifier_table` 的註解中，` * movement/AP table at 0x51A12; both are int[6] and indexed by the` 改成 ` * AP table at 0x51A12; both are int[6] and indexed by the`；` * const: read-only data, zero game-side write xrefs (same as the MV` 改成 ` * const: read-only data, zero game-side write xrefs (same as the AP`。
-    - `data_fd2_battle_view_window_width_tiles` 的註解中，` * Battle view-window maximum x extent, in map tiles (value 13). This is a` 改成 ` * Battle view-window width, in map tiles (value 13). This is a`；` *      origin_x-1 <= x <= origin_x + view_window_max_x (and the y sibling` 改成 ` *      origin_x <= x < origin_x + view_window_width_tiles (and the y sibling`；` *      src_cx_fp_base = origin_x*0xC00 + view_window_max_x*0x600  (16:6 fixed` 改成 ` *      src_cx_fp_base = origin_x*0xC00 + view_window_width_tiles*0x600  (16:6 fixed`；` * 0x51A8B is the sibling y extent (data_fd2_battle_view_window_height_tiles = 8),` 不動。
-    - `data_fd2_battle_view_window_height_tiles` 的註解中，` * Battle view-window maximum y extent, in 24x24 map-tile units (value 8).` 改成 ` * Battle view-window height, in 24x24 map-tile units (value 8).`；` *      origin_y <= y < origin_y + view_window_max_y (and the x sibling` 改成 ` *      origin_y <= y < origin_y + view_window_height_tiles (and the x sibling`；` *      src_cy_fp_base = origin_y*0xC00 + view_window_max_y*0x600  (16:6 fixed` 改成 ` *      src_cy_fp_base = origin_y*0xC00 + view_window_height_tiles*0x600  (16:6 fixed`。
-    - `data_fd2_chapter_event_handler_table` 的註解中，從 ` * The symbol is named for its primary battle-system role: the enemy-AI/turn` 到 ` * resetting the latch to 0xFF. The same table is reused directly (no latch) by` 這七行換成：
-
-```c
- * The action loops of the player, the NPC and the enemy phases latch an
- * index into the sibling scalar data_fd2_chapter_pending_event_handler_idx
- * @ 0x51A8F (set by fd2_check_tile_event_post_action when the acting unit
- * steps on a tile event that names it); after the action, if the index is
- * not CHAPTER_EVENT_HANDLER_NONE, they call table[idx](char_idx) and reset
- * the latch. The same table is used directly (no latch) by
-```
-
-13. `src/gfx/rndscene.c`：`uint32 data_fd2_graphics_forced_tile_anim_frame = 0xffffffff;` 改成 `uint32 data_fd2_graphics_forced_tile_anim_frame = (uint32)TILE_ANIM_FRAME_NOT_FORCED;`；fd2_composite_battle_tile_map 中 `if (data_fd2_graphics_forced_tile_anim_frame == 0xffffffff) {` 改成 `if (data_fd2_graphics_forced_tile_anim_frame == (uint32)TILE_ANIM_FRAME_NOT_FORCED) {`；`if (data_fd2_battle_tile_map_anim_frame_counter == 0x14) {` 改成 `if (data_fd2_battle_tile_map_anim_frame_counter == sizeof(data_fd2_graphics_tile_anim_palette_phase_lookup)) {`。
-14. `src/gfx/rndstat.c`（三項，依序做；不要用全檔字串取代）：
-    - fd2_render_terrain_info_hud_panel 中第 809 行（0x1AD3C 對應的那一行，縮排 8 格、上一行是 `&& data_fd2_battle_cursor_screen_x < 3) {`）`        data_fd2_ui_terrain_hud_panel_offset = 0xf2;` 改成 `        data_fd2_ui_terrain_hud_panel_offset = TERRAIN_HUD_PANEL_X_RIGHT;`。
-    - 同一函式中第 812 行（0x1AD5A 對應的那一行，縮排 8 格、上一行是 `&& data_fd2_battle_cursor_screen_x > 9) {`）`        data_fd2_ui_terrain_hud_panel_offset = 1;` 改成 `        data_fd2_ui_terrain_hud_panel_offset = TERRAIN_HUD_PANEL_X_LEFT;`。**排除**檔尾的定義行 `uint32 data_fd2_ui_terrain_hud_panel_offset = 1;`（它也含 `data_fd2_ui_terrain_hud_panel_offset = 1;` 這段字串）：這一項只改函式內那一行，定義行由下一項單獨處理。
-    - 檔尾（第 1082 行）的定義行 `uint32 data_fd2_ui_terrain_hud_panel_offset = 1;` 改成 `uint32 data_fd2_ui_terrain_hud_panel_offset = TERRAIN_HUD_PANEL_X_LEFT; /* enum terrain_hud_panel_x */`。
-15. `src/dialog/dialog.c` fd2_scroll_text_screen_up_by_lines：`for (i = 0xBF - (int32)(uint32)data_fd2_graphics_text_scroll_pending_line_count; i >= 0; i--) {` 的 `0xBF` 改成 `(int32)(BATTLE_VIEW_HEIGHT - 1)`。
-16. `src/table/uitab.c` 資料定義註解的更正（這個檔沒有函式）：
-    - `data_fd2_ui_field_command_menu_options_template` 的註解中，` * Field command menu option list: 4 x int32 entries { 7, 5, 6, 4 }.` 改成 ` * Field command menu corner sprite groups: 4 x int32 entries { 7, 5, 6, 4 },` 並在其後加一行 ` * one per dialog corner (sprite id = group * 3 + corner state * 2).`。
-    - `data_fd2_ui_game_options_menu_slots_template` 的註解中，` * Game options menu base text-token IDs: 4 x int32 entries` 改成 ` * Game options menu base sprite groups, one per dialog corner: 4 x int32 entries`；` * ON/OFF (or Slow/Fast) label variant. Read-only; the source array is never` 改成 ` * ON/OFF (or Slow/Fast) sprite group. Read-only; the source array is never`。
-    - `data_fd2_ui_inline_action_menu_template` 的註解中，` * Inline action submenu option list: 4 x int32 entries { 0, 1, 2, 3 }` 改成 ` * Inline action submenu corner sprite groups: 4 x int32 entries { 0, 1, 2, 3 }`。
-17. `tests/` 除 `tests/include/fieldfix.h`（步驟 1 與步驟 10）以外沒有要改的地方：其餘測試原始檔沒有使用改名的七個全域，也沒有以索引讀 `data_fd2_animation_spell_palette_flash_table`（`tests/testglob.c` 只在註解提到它）。
+`src/include/ui_menu.h` 的 extern 宣告與「全域型別」表的型別都維持 `const int32[4]`，不加 `/* enum */` 註明（理由見設計第 6 部分）。
 
 ### 手動
 
-五張函式指標表在「全域型別」表的列（0x51B19、0x51B91、0x51D01、0x51D71、0x51DE9）型別含函式，`ghidra_apply.py` 在規劃階段就把它們列為做不到的項目；以 `--hand-done` 執行時這五列整列略過（型別與改名都不做），其餘操作照常套用，其中「Ghidra 標籤」表對這五個位址的 `刪除` 列照樣由腳本執行。下面五項由套用者在 `ghidra_apply.py --hand-done` 執行完之後以 MCP 處理。五張表的 Ghidra 型別都維持現有的 `pointer[N]`，不改成函式指標型別：現有型別的長度（0x78、0x168、0x70、0x78、0x78）就是 src/ 的項數 × 4 byte，資料定義不必動，只核對名稱。
+0x51EAF 的 Ghidra 資料型別維持 `int32[4]`、名稱不變，沒有手動動作。下面五項是「全域型別」表中型別含函式的五列（0x51B19、0x51B91、0x51D01、0x51D71、0x51DE9）：`ghidra_apply.py` 在規劃階段就把它們列為做不到的項目，以 `--hand-done` 執行時這五列整列略過，其餘操作照常。Ghidra 中這五張表已是 `pointer[N]` 型別與正確名稱（現有型別的長度 0x78、0x168、0x70、0x78、0x78 就是 src/ 的項數 × 4 byte），不改成函式指標型別；套用者在 `ghidra_apply.py --hand-done` 執行完之後以唯讀 MCP（例如 `list_data_items`、`get_function_labels` 或讀取該位址的標籤）核對，不符時才以 MCP 修正：
 
-- 0x51B19 `data_fd2_chapter_post_action_handler_table`：Ghidra 型別維持 `/pointer[30]`（0x78 byte）。名稱不變：腳本刪掉重複標籤 `chapter_misc_jump_table` 後，確認 0x51B19 只剩 `data_fd2_chapter_post_action_handler_table` 一個標籤且是 primary；不是就以 MCP 把它設成 primary、刪掉其他標籤。
-- 0x51B91 `data_fd2_chapter_event_handler_table`：Ghidra 型別維持 `/pointer[90]`（0x168 byte）。名稱要手動建立：腳本依「Ghidra 標籤」表刪掉這個位址的兩個舊標籤 `ai_post_action_consequence_table` 與 `data_fd2_battle_ai_post_action_consequence_table` 後，以 MCP 在 0x51B91 建立標籤 `data_fd2_chapter_event_handler_table`（global namespace），並確認它是這個位址唯一、primary 的標籤；若兩個舊標籤仍在，先以 MCP 刪除再建立。
-- 0x51D01 `data_fd2_battle_spell_handler_table`：Ghidra 型別維持 `/pointer[28]`（0x70 byte）。名稱不變：腳本刪掉重複標籤 `special_spell_dispatch_table` 後，確認 0x51D01 只剩 `data_fd2_battle_spell_handler_table` 一個標籤且是 primary。
-- 0x51D71 `data_fd2_chapter_init_handler_table`：Ghidra 型別維持 `/pointer[30]`（0x78 byte）。名稱不變：腳本刪掉重複標籤 `chapter_init_jump_table` 後，確認 0x51D71 只剩 `data_fd2_chapter_init_handler_table` 一個標籤且是 primary。
-- 0x51DE9 `data_fd2_chapter_end_handler_table`：Ghidra 型別維持 `/pointer[30]`（0x78 byte）。名稱不變：腳本刪掉重複標籤 `chapter_end_jump_table` 後，確認 0x51DE9 只剩 `data_fd2_chapter_end_handler_table` 一個標籤且是 primary。
-- 在 `ghidra_apply.py` 套用之後、`unit.py check` 之前：0x51944 已有新標籤 `data_crt_year_day_cumulative_nonleap_51944`，它之後是一般的資料標籤，要有自己的處置；在本紀錄「## Ghidra 標籤」表 `DAT_00051944` 那一列的下一列加入這一列（設計階段標籤還不存在，所以先不寫在表中）：`| 00051944 | data_crt_year_day_cumulative_nonleap_51944 | 外部 | Watcom C 執行期函式庫的平年累計日數表（13 個 int16：0、31、59…365）的起點；只被 mktime、__brktime、__isindst 引用 | 00046e2d, 000472a8, 000473c8 |`。
-- 在 `ghidra_apply.py` 套用之後：0x51A42、0x51E61、0x51E62 的資料型別若仍是 `undefined1`，確認已被腳本改成 `uint8`（「全域型別」表）；沒有就以 MCP 套用 `uint8`。
+- 0x51B19 `data_fd2_chapter_post_action_handler_table`：確認型別是 `/pointer[30]`（0x78 byte），而且這個位址只有 `data_fd2_chapter_post_action_handler_table` 一個標籤且是 primary。
+- 0x51B91 `data_fd2_chapter_event_handler_table`：確認型別是 `/pointer[90]`（0x168 byte），而且這個位址只有 `data_fd2_chapter_event_handler_table` 一個標籤且是 primary。
+- 0x51D01 `data_fd2_battle_spell_handler_table`：確認型別是 `/pointer[28]`（0x70 byte），而且這個位址只有 `data_fd2_battle_spell_handler_table` 一個標籤且是 primary。
+- 0x51D71 `data_fd2_chapter_init_handler_table`：確認型別是 `/pointer[30]`（0x78 byte），而且這個位址只有 `data_fd2_chapter_init_handler_table` 一個標籤且是 primary。
+- 0x51DE9 `data_fd2_chapter_end_handler_table`：確認型別是 `/pointer[30]`（0x78 byte），而且這個位址只有 `data_fd2_chapter_end_handler_table` 一個標籤且是 primary。
 
 ## Ghidra 標籤
 
@@ -615,26 +424,24 @@ uint32 data_fd2_chapter_pending_event_handler_idx = CHAPTER_EVENT_HANDLER_NONE;
 
 | 位置 | 值 | 筆數 | src/ 寫法 | 依據 | 說明 |
 | --- | --- | --- | --- | --- | --- |
-| m:g:data_fd2_battle_anim_phase | 0x0 | 118 | CURSOR_OVERLAY_NONE | 00011b87-00011b8e, 00012d1f-00012d26, 000126d0-000126f6 | 游標疊圖模式「不畫疊圖」；118 筆都是對 0x51A83 的立即數寫入或相等比較，說明一致 |
-| m:g:data_fd2_battle_anim_phase | 0x1 | 27 | CURSOR_OVERLAY_CURSOR_ONLY | 000122e6-000122ef | 只在游標格畫精靈 0；26 筆寫入與 0x122E6 的比較 |
-| m:g:data_fd2_battle_ai_post_action_consequence_idx | 0xff | 11 | CHAPTER_EVENT_HANDLER_NONE | 0001198a-000119a6, 00013a87-00013a95 | 沒有待處理的格事件；行動前寫入、行動後比較 |
-| m:g:data_fd2_battle_anim_phase | 0x6 | 4 | CURSOR_OVERLAY_CLEAR_MARK | 000126d0-000126f1, 00012d28-00012d2f, 000151dd | 清掉游標格的殘餘步數標記；平移時不等 tick |
+| m:g:data_fd2_battle_cursor_overlay_mode | 0x0 | 118 | CURSOR_OVERLAY_NONE | 00011b87-00011b8e, 00012d1f-00012d26, 000126d0-000126f6 | 游標疊圖模式「不畫疊圖」；118 筆都是對 0x51A83 的立即數寫入或相等比較，說明一致 |
+| m:g:data_fd2_battle_cursor_overlay_mode | 0x1 | 27 | CURSOR_OVERLAY_CURSOR_ONLY | 000122e6-000122ef | 只在游標格畫精靈 0；26 筆寫入與 0x122E6 的比較 |
+| m:g:data_fd2_chapter_pending_event_handler_idx | 0xff | 11 | CHAPTER_EVENT_HANDLER_NONE | 0001198a-000119a6, 00013a87-00013a95 | 沒有待處理的格事件；行動前寫入、行動後比較 |
+| m:g:data_fd2_battle_cursor_overlay_mode | 0x6 | 4 | CURSOR_OVERLAY_CLEAR_MARK | 000126d0-000126f1, 00012d28-00012d2f, 000151dd | 清掉游標格的殘餘步數標記；平移時不等 tick |
 | m:b:ret:fd2_get_item_effect_entry+0x12 | 0x2 | 2 | CURSOR_OVERLAY_AREA_0 | 00015139-00015140, 0001bd0d-0001bd14 | 道具的範圍值加上這個基底得疊圖模式 |
 | m:b:ret:fd2_get_spell_effect_entry+0x4 | 0x2 | 2 | CURSOR_OVERLAY_AREA_0 | 000153aa-000153b1, 0001d181-0001d188 | 法術的範圍值加上這個基底得疊圖模式 |
 | local:fd2_field_command_menu_loop:input_result_or_iter | 0x4 | 1 | sizeof(data_fd2_ui_field_command_menu_options_template) / sizeof(int32) | 00016f65-00016f71 | REP MOVSD 的次數，整張範本的 dword 數；src/ 目前以四個逐項指定表達，沒有這個字面值 |
 | local:fd2_game_options_menu_loop:input_or_iter | 0x4 | 1 | sizeof(data_fd2_ui_game_options_menu_slots_template) / sizeof(int32) | 0001729c-000172aa | 同上 |
 | local:fd2_player_inline_action_menu_dispatch:result_or_iter | 0x4 | 1 | sizeof(data_fd2_ui_inline_action_menu_template) / sizeof(int32) | 00018da7-00018db5 | 同上 |
-| m:g:data_fd2_battle_anim_phase | 0x2 | 1 | CURSOR_OVERLAY_AREA_0 | 000122fc-00012305 | switch 的 case：效果範圍 0，游標格畫精靈 1 |
-| m:g:data_fd2_battle_anim_phase | 0x3 | 1 | CURSOR_OVERLAY_AREA_1 | 00012309-00012312 | switch 的 case：半徑 1 的菱形 |
-| m:g:data_fd2_battle_anim_phase | 0x4 | 1 | CURSOR_OVERLAY_AREA_2 | 00012385-00012392 | switch 的 case：半徑 2 的菱形 |
-| m:g:data_fd2_battle_anim_phase | 0x5 | 1 | CURSOR_OVERLAY_AREA_3 | 000124b8-000124c5 | switch 的 case：半徑 3 的菱形（畫 21 格，距離 1 的 4 個同軸格不畫） |
+| m:g:data_fd2_battle_cursor_overlay_mode | 0x2 | 1 | CURSOR_OVERLAY_AREA_0 | 000122fc-00012305 | switch 的 case：效果範圍 0，游標格畫精靈 1 |
+| m:g:data_fd2_battle_cursor_overlay_mode | 0x3 | 1 | CURSOR_OVERLAY_AREA_1 | 00012309-00012312 | switch 的 case：半徑 1 的菱形 |
+| m:g:data_fd2_battle_cursor_overlay_mode | 0x4 | 1 | CURSOR_OVERLAY_AREA_2 | 00012385-00012392 | switch 的 case：半徑 2 的菱形 |
+| m:g:data_fd2_battle_cursor_overlay_mode | 0x5 | 1 | CURSOR_OVERLAY_AREA_3 | 000124b8-000124c5 | switch 的 case：半徑 3 的菱形（畫 21 格，距離 1 的 4 個同軸格不畫） |
 | m:g:data_fd2_battle_tile_map_anim_frame_counter | 0x14 | 1 | sizeof(data_fd2_graphics_tile_anim_palette_phase_lookup) | 00012132-00012141, 00012164-00012169 | 畫格計數的循環上限等於相位表的項數 20；相等比較 |
 | m:g:data_fd2_graphics_forced_tile_anim_frame | 0xffffffff | 1 | TILE_ANIM_FRAME_NOT_FORCED | 00012106-0001210d | 沒有指定畫格的值 −1；src/ 寫成 (uint32)TILE_ANIM_FRAME_NOT_FORCED |
 | m:g:data_fd2_graphics_text_scroll_pending_line_count | 0xbf | 1 | BATTLE_VIEW_HEIGHT - 1 | 00024d67-00024d6c, 00024d86-00024d96 | 背景緩衝區最後一列的列號；同函式的 0xC0 已由 base_work_area_geometry 定為 BATTLE_VIEW_HEIGHT |
 | m:g:data_fd2_ui_terrain_hud_panel_offset | 0x1 | 1 | TERRAIN_HUD_PANEL_X_LEFT | 0001ad48-0001ad5a, 0001ad6c | 面板在左側時的 x 位移 |
 | m:g:data_fd2_ui_terrain_hud_panel_offset | 0xf2 | 1 | TERRAIN_HUD_PANEL_X_RIGHT | 0001ad2a-0001ad3c, 0001ad6c | 面板在右側時的 x 位移 |
-| m:stack[] | 0x9 | 1 | - | 0001d40c-0001d417 | → consts_spell_id 法術編號 0x09，走法術處理表的範圍下界；常數屬於法術編號的列舉 |
-| m:stack[] | 0x1b | 1 | - | 0001d41e-0001d421 | → consts_spell_id 法術編號 0x1B，走法術處理表的範圍上界（也是 28 項表的最後一個索引）；常數屬於法術編號的列舉 |
 
 ## 個別決定
 
@@ -754,8 +561,6 @@ uint32 data_fd2_chapter_pending_event_handler_idx = CHAPTER_EVENT_HANDLER_NONE;
 | I:0001d3c9:1 | CURSOR_OVERLAY_NONE | 游標疊圖模式「不畫疊圖」；118 筆都是對 0x51A83 的立即數寫入或相等比較，說明一致 |
 | I:0001d3e2:1 | CURSOR_OVERLAY_CURSOR_ONLY | 只在游標格畫精靈 0；26 筆寫入與 0x122E6 的比較 |
 | I:0001d3f3:1 | CURSOR_OVERLAY_NONE | 游標疊圖模式「不畫疊圖」；118 筆都是對 0x51A83 的立即數寫入或相等比較，說明一致 |
-| I:0001d414:1 | - | → consts_spell_id 法術編號 0x09，走法術處理表的範圍下界；常數屬於法術編號的列舉 |
-| I:0001d41e:1 | - | → consts_spell_id 法術編號 0x1B，走法術處理表的範圍上界（也是 28 項表的最後一個索引）；常數屬於法術編號的列舉 |
 | I:0001d4b1:1 | CURSOR_OVERLAY_CURSOR_ONLY | 只在游標格畫精靈 0；26 筆寫入與 0x122E6 的比較 |
 | I:0001d853:1 | CHAPTER_EVENT_HANDLER_NONE | 沒有待處理的格事件；行動前寫入、行動後比較 |
 | I:0001d87e:1 | CHAPTER_EVENT_HANDLER_NONE | 沒有待處理的格事件；行動前寫入、行動後比較 |

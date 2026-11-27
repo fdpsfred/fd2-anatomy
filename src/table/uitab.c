@@ -32,7 +32,7 @@ const int32 data_fd2_ui_field_command_menu_options_template[4] = { 7, 5, 6, 4 };
  * ON/OFF (or Slow/Fast) sprite group. Read-only; the source array is never
  * written -- only the local copies are mutated.
  */
-const int32 data_fd2_ui_game_options_menu_slots_template[4] = { 0x12, 0x14, 0x16, 0x18 };
+const int32 data_fd2_ui_game_options_menu_slots_template[4] = { OPTIONS_SPRITE_GROUP_BGM_ON, OPTIONS_SPRITE_GROUP_SFX_ON, OPTIONS_SPRITE_GROUP_SPEED_NORMAL, OPTIONS_SPRITE_GROUP_TERRAIN_HUD_ON };
 
 /* ----------------------------------------------------------------
  * data_fd2_ui_inline_action_menu_template @ 0x51ED5  (16 bytes)
