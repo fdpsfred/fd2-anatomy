@@ -257,6 +257,30 @@ enum terrain_hud_panel_x {
     TERRAIN_HUD_PANEL_X_RIGHT = 0xF2
 };
 
+/* HP and MP bars drawn by fd2_render_horizontal_bar_segments (character
+ * status screen, mini status panel): one-pixel-wide segments, one per
+ * column. With n filled segments (n > 0) the fill covers columns 0..n; an
+ * empty bar has its right cap in column STAT_BAR_FULL_SEGMENTS. The callers
+ * scale the current value against the maximum so that a full value gives
+ * n = STAT_BAR_FULL_SEGMENTS. */
+enum stat_bar_geometry {
+    STAT_BAR_FULL_SEGMENTS = 0x66  /* 102: filled segment count of a full bar, index of the bar's last column */
+};
+
+/* highlight_slot of fd2_render_inventory_item_grid: the raw slot index
+ * (0-7) whose item name is drawn in the selected text colour, or this value
+ * to draw every name in the normal colour. */
+enum inventory_grid_highlight {
+    INVENTORY_GRID_NO_HIGHLIGHT = -1
+};
+
+/* active_idx of fd2_render_chapter_status_panel_segments: the title main menu
+ * option drawn selected, or this value to draw every option unselected (the
+ * blink when an option is chosen). */
+enum title_menu_highlight {
+    TITLE_MENU_NO_HIGHLIGHT = -1
+};
+
 /* data_fd2_graphics_forced_tile_anim_frame while no frame is forced: the
  * tile-animation frame counter then advances with the BIOS tick. */
 enum tile_anim_frame {

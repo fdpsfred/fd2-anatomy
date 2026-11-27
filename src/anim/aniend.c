@@ -313,7 +313,7 @@ int fd2_title_attract_and_main_menu(void)
 
     /* Phase 10 -- commit highlight blink */
     for (i = 0; i < 4; i++) {
-        fd2_render_chapter_status_panel_segments((uint32)ptr_00, 0xFFFFFFFF, menu_options);
+        fd2_render_chapter_status_panel_segments((uint32)ptr_00, TITLE_MENU_NO_HIGHLIGHT, menu_options);
         fd2_delay_ms(0x50);
         fd2_render_chapter_status_panel_segments((uint32)ptr_00, active_idx_var, menu_options);
         fd2_delay_ms(0x50);

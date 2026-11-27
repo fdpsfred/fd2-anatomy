@@ -387,13 +387,13 @@ void fd2_paint_status_panel_layer_right(uint32 y_offset, uint32 dst_workspace,
     row_count = 0x56;
     src_y_skip = 0;
     if ((int32)y_offset < 0) {
-        row_count = y_offset + 0x56;
+        row_count = y_offset + STATUS_PANEL_HEIGHT;
         src_y_skip = -y_offset;
         y_offset = 0;
     }
     for (row = 0; (int32)row < (int32)row_count; row = row + 1) {
         memmove((void *)(y_offset * 0x140 + dst_workspace + 0x5c + row * 0x140),
-                (void *)(src_y_skip * 0x140 + src_buffer + 0x91c + row * 0x140),
+                (void *)(src_y_skip * 0x140 + src_buffer + PIXEL_ADDR(0, SCREEN_PITCH, 0x5c, 7) + row * 0x140),
                 STATUS_PANEL_RIGHT_WIDTH);
     }
 }
@@ -603,7 +603,7 @@ void fd2_render_hp_or_mp_bar_proportional(uint32 dst_off, uint32 pitch,
     if (current == 0) {
         segments = 0;
     } else {
-        segments = (uint32)(((int32)current * 0x65) / (int32)max) + 1;
+        segments = (uint32)(((int32)current * (int)(STAT_BAR_FULL_SEGMENTS - 1)) / (int32)max) + 1;
     }
     fd2_render_horizontal_bar_segments(dst_off, pitch, segments, sprite_base);
 }

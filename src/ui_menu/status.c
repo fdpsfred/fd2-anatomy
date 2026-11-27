@@ -213,7 +213,7 @@ void fd2_open_status_screen_with_slide_in(uint32 char_idx)
 
     fd2_render_status_screen_static_layout(char_idx,
         (uint32)data_fd2_ui_slide_composed_target_buf_ptr);
-    fd2_render_inventory_item_grid(char_idx, -1,
+    fd2_render_inventory_item_grid(char_idx, INVENTORY_GRID_NO_HIGHLIGHT,
         (uint32)data_fd2_ui_slide_composed_target_buf_ptr);
 
     for (frame_iter = 0xb; frame_iter >= 0; frame_iter--) {
@@ -997,7 +997,7 @@ void fd2_equip_unequip_inventory_menu(uint32 char_idx)
                     (void *)SCREEN_BASE, SCREEN_SIZE);
             fd2_render_status_screen_static_layout(char_idx,
                 (uint32)data_fd2_graphics_work_area_ptr);
-            fd2_render_inventory_item_grid(char_idx, -1,
+            fd2_render_inventory_item_grid(char_idx, INVENTORY_GRID_NO_HIGHLIGHT,
                 (uint32)data_fd2_graphics_work_area_ptr);
             memmove((void *)SCREEN_BASE,
                     (void *)data_fd2_graphics_work_area_ptr, SCREEN_SIZE);
