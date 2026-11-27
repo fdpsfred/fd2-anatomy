@@ -2,71 +2,52 @@
  "plan": "C:/Users/fdpsf/Documents/fd2-anatomy/workspace/data_design/plan/units.wf.js",
  "concurrency": 6,
  "only": [
-  "rest_battle_btl_aisc",
-  "rest_battle_btl_aitg",
   "rest_battle_btl_init",
-  "rest_field_chevt2",
-  "rest_field_chinit",
-  "rest_field_chpost",
   "rest_field_chtrans",
-  "rest_gfx_blitspr",
-  "rest_gfx_blittile",
-  "rest_gfx_rndmenu",
-  "rest_gfx_rndscene",
-  "rest_gfx_rndstat",
-  "rest_life_main",
-  "rest_rsrc_rsrc",
   "rest_save_save",
-  "rest_spell_spellcin",
-  "rest_spell_spelleff",
-  "rest_spell_spellsel",
-  "rest_ui_menu_chintro",
-  "rest_ui_menu_menu"
+  "rest_ui_menu_menucfg",
+  "rest_ui_menu_menufld",
+  "rest_ui_menu_promote",
+  "rest_ui_menu_shop",
+  "rest_ui_menu_status",
+  "rest_util_dpmi",
+  "rest_util_misc",
+  "rest_util_pathfnd",
+  "consts_spell_id",
+  "consts_ui_sprite_index",
+  "consts_item_id"
  ],
  "carry": {
   "rest_battle_btl_init": [
-   "（上一次執行，審核 3 輪沒過）3 輪審核都沒有通過；最後的意見：「## 套用」第 1 項要插入 common.h 的 `enum item_id_marker` 區塊註解寫的是 \"the inventory slot made from it gets SLOT_EMPTY\"，這與 asm 不符。0x10F06-0x10F0F 只檢查 item_ids[0]：它是 0xFF 時，背包第 0 格放的是 item_ids[1]，旗標是 0x40（0x10F27-0x10F2E），被標成 SLOT_EMPTY 的是第 1 格（0x10F31），不是由 item_ids[0] 建出的那一格。另外 item_ids[1] 從來不和 0xFF 比較：0x10F1B 不管它的值都寫 0x40。建議把註解改成照實描述，例如 item_ids[2..7] 與 carried_items 的 0xFF 讓對應的背包格成為 SLOT_EMPTY；item_ids[0] 是 0xFF 時，item_ids[1] 移到第 0 格、第 1 格成為空格；item_ids[1] 不檢查。設計第 3 部分開頭的「相等時把對應的背包格標成空格」也要依同樣的事實修正。；設計第 6 部分寫「這一段由 rest_battle_btl_aitg 定義，rest_util_pathfnd、rest_gfx_blittile、rest_input_input 也照抄同一段」，這不成立。rest_battle_btl_aitg.md 的交出事項寫明 rest_gfx_blittile（I:00012bda:1）與 rest_input_input（I:0001173f:1）用的是 `range_mark` 的 0xFF，也就是 `enum battle_tile_range_mark`。rest_input_input.md 第 9 類也只照抄 range_mark 那一段，紀錄中沒有 `enum battle_tile_flag`。用到 `battle_tile_flag` 的只有 rest_battle_btl_aitg 與 rest_util_pathfnd（0x4E39A、0x4E3A2、0x4E3B6）。這句也和同一段後面說 range_mark 由這三個單位插入的寫法互相矛盾。建議改成：`battle_tile_flag` 由 rest_battle_btl_aitg 定義，rest_util_pathfnd 也用；rest_gfx_blittile 與 rest_input_input 只用 `battle_tile_range_mark`。"
-  ],
-  "rest_battle_btl_aitg": [
-   "（上一次執行，審核 3 輪沒過）3 輪審核都沒有通過；最後的意見：Problem: I:00014acb:1 is sent back to rest_battle_btl_turn in design item 10, in the 「## 決定」 row ret:fd2_find_char_at_cursor_pos and in the 「## 交出的事項」 first item, and that destination no longer holds. The asm supports the meaning: 0x14AC2 `CALL 0x12C0D`, then 0x14ACB `CMP EAX,-0x1`/`JZ`, where -1 is the 'no unit found' value the callee returns at 0x12C58 with `MOV EAX,0xffffffff`. But rest_battle_btl_turn.md has already passed review and already named this return value `CHAR_IDX_NONE` (`enum char_idx_sentinel`, its 「## 決定」 ret:fd2_find_char_at_cursor_pos and I:00012c58:1). Its candidates and claims do not include I:00014acb:1. The whole definition was set in rest_battle_btl_ai.md (also passed review) at 「## 套用」 step 1, and btl_turn copies it word for word. As written, no unit will claim this required record, and nobody will change src/battle/btl_aitg.c line 274 (`if (char_idx != -1) {`). Fix: claim it in this unit. Change I:00014acb:1 to `CHAR_IDX_NONE` (in 「## 決定」 or 「## 個別決定」). Add a 「## 套用」 step that copies rest_battle_btl_ai 「## 套用」 step 1 word for word, with the same anchor and the rule 'insert it if it is missing, otherwise confirm it is identical and skip'. Change line 274 to `if (char_idx != CHAR_IDX_NONE) {`. Delete the hand-off to btl_turn in 「## 交出的事項」 and the 'leave -1 unchanged' note in apply step 13. Add an entry to 「## 後續事項」 recording that rest_battle_btl_ai.md and rest_battle_btl_turn.md have already named it (0x12C58, 0x12CE1)."
-  ],
-  "rest_battle_btl_aisc": [
-   "（上一次執行，套用者交完整關卡）我照套用清單改完後，gate 判為 changed，FD2.EXE 已不一樣。比對反組譯後，btl_aisc.obj 裡只有 fd2_ai_score_item_use 改變，函式長了 11 bytes（重建版 map 位址 0xb8de 起，對應原版 0x15735 與 0x15795），其他三個計分函式逐指令相同。原因是第 5 項照紀錄加了 (int) 轉型：HEAD 原本編成 byte 無號比較（CMP AL,0xf/JBE、SETA、CMP byte ptr [EBX+0x10],0x10/JAE），現在變成 MOVZX 後有號比較（CMP EAX,0xf/JLE、SETG、CMP EDX,0x10/JGE），連帶改了暫存器配置（DL/DH）與兩個堆疊槽的位置。新的寫法反而和紀錄引用的原版 asm（0x15732 MOVZX、0x15735 CMP EAX,0xf/JLE）一致，但紀錄預期結果是 identical。這是紀錄指定的寫法本身造成的，所以我沒有自行把轉型拿掉。請由編排者走完整關卡，或修正紀錄對 identical 的預期。我已執行 apply.py reset 恢復，exit 0：src/ 回到 HEAD，Ghidra 沒有動過，也沒有改到其他單位的紀錄。 編排者定案：第 2 階段要讓 FD2.EXE 不變，由設計者讀 asm 挑出讓 HEAD 的指令不變的寫法（例如不加 (int)、或以其他轉型保留 byte 無號比較），改寫套用清單與預期；HEAD 與原版在這個函式的指令不同（byte 無號比較 vs MOVZX 後有號比較）這件事寫進「## 交出的事項」給第 36 張，由逐函式改寫對齊原版。"
-  ],
-  "rest_spell_spellsel": [
-   "（編排者定案）掃描碼沿用 rest_input_input（5a4690e9）在 src/include/input.h 定義的 `enum bios_scancode`（成員與值見該紀錄「## 交出的事項」第 1 則）；本單位只換自己候選中的字面值。"
-  ],
-  "rest_ui_menu_chintro": [
-   "（編排者定案）掃描碼沿用 rest_input_input（5a4690e9）在 src/include/input.h 定義的 `enum bios_scancode`（成員與值見該紀錄「## 交出的事項」第 1 則）；本單位只換自己候選中的字面值。",
-   "（編排者轉交）rest_dialog_dialog（7d880b94）「## 交出的事項」：fd2_text_dialog_typewriter_loop 回傳值與 1、−1 的比較可沿用 `enum dialog_prompt_result` 的 `DIALOG_PROMPT_CONFIRMED`、`DIALOG_PROMPT_CANCELLED`（該紀錄列出本單位檔中的行號）；讀 asm 核對後處理。"
-  ],
-  "rest_ui_menu_menu": [
-   "（編排者定案）掃描碼沿用 rest_input_input（5a4690e9）在 src/include/input.h 定義的 `enum bios_scancode`（成員與值見該紀錄「## 交出的事項」第 1 則）；本單位只換自己候選中的字面值。",
-   "（編排者轉交）rest_dialog_dialog（7d880b94）「## 交出的事項」：fd2_text_dialog_typewriter_loop 回傳值與 1、−1 的比較可沿用 `enum dialog_prompt_result` 的 `DIALOG_PROMPT_CONFIRMED`、`DIALOG_PROMPT_CANCELLED`（該紀錄列出本單位檔中的行號）；讀 asm 核對後處理。",
-   "（編排者轉交）rest_battle_btl_ai（2b077c09）「## 交出的事項」：與 fd2_find_char_at_cursor_pos、fd2_find_char_by_id_or_template 回傳值 −1（找不到角色）的比較可沿用 battle.h 的 `CHAR_IDX_NONE`（`enum char_idx_sentinel`）；讀 asm 核對後處理。"
+   "（上一次執行，套用者交完整關卡）這個單位套用到 src/ 之後，gate 判定為 changed。照紀錄只試了替代寫法（a）和（b），兩個都試過仍是 changed，所以已執行 apply.py reset 放棄套用（exit 0，src/ 與 Ghidra 都和 HEAD 一致）；Ghidra 沒有動過，也沒有改其他單位的紀錄。原因出在第 4 項 c、e、j 這三個比較：原版在 0xcec4、0xcef3 和 0xd08f（.EXE 的程式段位移）是先 movsx 再 cmp eax,-1，新寫法 `pRec[5] == ITEM_ID_EMPTY` 和替代寫法（b）的 `(int8)x == (int8)ITEM_ID_EMPTY` 都被 Watcom 編成 `cmp byte ptr [...],0xff`。這讓 fd2_init_runtime_char_for_battle 長了 3 byte，它和下一個函式的暫存器與堆疊槽配置也跟著改變；替代寫法（a）只牽涉 tile 常數，與這段差異無關。 編排者定案：第 2 階段讓 FD2.EXE 不變。HEAD 的寫法是 `(int8)pRec[5] == -1` 這類先轉 int8 再與 −1 比較（btl_init.c 第 174、187、276 行），編成 movsx 後 `cmp eax,-1`；同一種比較在第九批已以 `(int)(int8)常數` 回到不變（rest_gfx_rndscene 第 1567 行 `*(int8 *)(pTile_meta + 3) == (int)(int8)BATTLE_TILE_NOT_IN_RANGE`、rest_gfx_blittile），請讀 asm 後挑同樣保留 movsx 的寫法（例如 `(int8)pRec[5] == (int)(int8)ITEM_ID_EMPTY`），套用清單寫明並把預期寫成 identical。",
+   "（編排者告知）`enum item_id_marker` 的整段已由 rest_rsrc_rsrc（b45ec0f5）照抄本單位紀錄的文字插進 src/include/common.h（第 111～118 行，註解已是審核意見修正後的說法）。本單位的「## 套用」對這一段改成「已有就核對逐字相同」，與 HEAD 的文字逐字核對。rest_rsrc_rsrc 建議在註解補上章節開場商店清單的用途：編排者定案不改這段文字（要改就得讓已 commit 的 rest_rsrc_rsrc 重看），商店清單的用途記在 rest_rsrc_rsrc 的紀錄中即可。"
   ],
   "rest_field_chtrans": [
+   "（上一次執行，審核 3 輪沒過）3 輪審核都沒有通過；最後的意見：共用定義衝突的前提已經改變。設計第 8 項第 3 點、「## 交出的事項」給編排者的那一項、「## 套用」第 3 項，都以「雙方都沒通過審核」為理由保留 `enum chapter_pose_fixed_point` 的 `CHAPTER_POSE_FP_ONE`。但 rebuild_info/records/data/rest_gfx_blittile.md 現在第三、四行已是「審核者：agent-review／審核結果：通過」，它的設計第 2 項與「## 套用」第 4 項在 gfx.h 定義同值同義的 `SCALED_BLIT_FP_PIXEL = 0x80`（錨點 `/* Tile pointer table passed to fd2_blit_scaled_tile_map_view as`），並建議甲案。asm 證實兩者是同一個 0x80：0x2FC19-0x2FC23 與 0x2FC67-0x2FC73 都是有號除以 0x80，本單位的 0x2D1D2 `MOV EAX,0x80`、0x2D1FF/0x2D21F `SHL 7`、0x2D202 `ADD 0x3200`、0x2D222 `ADD 0x5000` 都以它為單位。照現在的紀錄套用，gfx.h 會有兩個名稱表示同一個 0x80，而且「## 套用」第 3 項自己寫的「已有 scaled_blit_fixed_point 就 blocked」在 blittile 先套用時一定觸發。建議改沿用已審核通過的名稱：刪除「## 套用」第 3 項與設計第 8 項的 enum 段落，在「## 套用」開頭列 rest_gfx_blittile 為前置單位（或逐字照抄它第 4 項的整段，寫成「沒有才插在它的錨點之前、已有就確認逐字相同後跳過」）。「## 決定」中 0x80（I:0002d1d2:1）、0x3200（I:0002d202:1）、0x5000（I:0002d222:1）三列，「## 套用」第 6 項第 541、542、544、545、547 行的換後文字，以及「## 型別、長度、邊界與依據」的姿勢座標一項，都把 `CHAPTER_POSE_FP_ONE` 改成 `SCALED_BLIT_FP_PIXEL`（運算式與轉型不變），再重新 expand。最後把給編排者的那一項改寫成：已依審核通過的 rest_gfx_blittile 定案，rest_ui_menu_chintro 要跟著改名並重看。；「## 交出的事項」第 2 項（招募門檻 0x10/0x14 與 `RECRUIT_SELECT_COUNT` 0x0F/0x13 差 1 的關係，依據 000318be、000318e0、00031a68）的收件者寫成「rest_ui_menu_chintro（或持有 fd2_run_recruitment_or_branch_screen 的單位）」。但 fd2_run_recruitment_or_branch_screen（0x318AD，本單位在 0x2D16B 呼叫它）定義在 src/ui_menu/promote.c，units.tsv 中對應的單位是 rest_ui_menu_promote；rest_ui_menu_chintro.md 第 106、119 行也已說明這件事與它無關、應交 rest_ui_menu_promote。建議把收件者改成 rest_ui_menu_promote。 編排者定案：採甲案，0x80 用已 commit 的 rest_gfx_blittile（bbdfaa28）在 gfx.h 定義的 `SCALED_BLIT_FP_PIXEL`（rest_ui_menu_chintro 409fd934 也已改用），本單位不定義 `enum chapter_pose_fixed_point`；招募門檻的交出事項收件者改成 rest_ui_menu_promote。",
    "（編排者轉交）rest_dialog_dialog（7d880b94）「## 交出的事項」：fd2_text_dialog_typewriter_loop 回傳值與 1、−1 的比較可沿用 `enum dialog_prompt_result` 的 `DIALOG_PROMPT_CONFIRMED`、`DIALOG_PROMPT_CANCELLED`（該紀錄列出本單位檔中的行號）；讀 asm 核對後處理。"
   ],
-  "rest_gfx_rndstat": [
+  "rest_save_save": [
+   "（上一次執行，審核 3 輪沒過）3 輪審核都沒有通過；最後的意見：Several sections describe rest_life_main as it used to be, and that description is now wrong. The places are ## 設計 item 2 (last bullet), ## 後續事項 item 11 (second sub-item), ## 交出的事項 items 1 and 2, and the 前置單位 paragraph at the top of ## 套用. They say rest_life_main expects this unit to supply `enum save_slot_select_result` and still writes SAVE_SLOT_SELECT_CANCELLED/CONFIRMED at 0x26023 and 0x260D9. The current rest_life_main.md no longer does this. Its design item 4, lines 270-271 and 341/352 of its decision table, and its ## 後續事項 item 9 now use `MENU_SELECT_CANCELLED`/`MENU_SELECT_CONFIRMED` and `int /* enum menu_select_result */`. It also writes the 0 at 0x260A9/0x260B0 as `MENU_SELECT_PENDING`, and line 168 of the life.h comment already cites MENU_SELECT_CANCELLED. The asm still matches: 0x26023 `CMP EAX,-0x1`, 0x260D9 `CMP ESI,0x1`, and 0x30711/0x3071D/0x2D3F8. Since the two records now agree, nothing needs the orchestrator to settle it. Suggested fix: rewrite these places as a confirmed agreement (rest_life_main uses menu_select_result and lists this unit as its 前置單位). Delete ## 交出的事項 item 1 and the requested changes to rest_life_main in item 2, or reduce them to a record of the agreement. Do not keep text asking rest_life_main to make changes it has already made.；rest_gfx_rndmenu is described as uncommitted and unreviewed in ## 後續事項 item 9 and in ## 交出的事項 item 3 (the `enum save_slot_count` one). The current rest_gfx_rndmenu.md has lines 3-4 reading 審核者：agent-review and 審核結果：通過. The copied segment matches its ## 套用 item 2 word for word (verified). Suggested fix: change both places to say it has passed review, and drop the line saying the copy must change if that unit changes."
+  ],
+  "rest_ui_menu_menucfg": [
+   "（編排者定案）掃描碼沿用 rest_input_input（5a4690e9）在 src/include/input.h 定義的 `enum bios_scancode`（成員與值見該紀錄「## 交出的事項」第 1 則）；本單位只換自己候選中的字面值。",
    "（編排者轉交）rest_battle_btl_ai（2b077c09）「## 交出的事項」：與 fd2_find_char_at_cursor_pos、fd2_find_char_by_id_or_template 回傳值 −1（找不到角色）的比較可沿用 battle.h 的 `CHAR_IDX_NONE`（`enum char_idx_sentinel`）；讀 asm 核對後處理。"
+  ],
+  "rest_ui_menu_promote": [
+   "（編排者定案）掃描碼沿用 rest_input_input（5a4690e9）在 src/include/input.h 定義的 `enum bios_scancode`（成員與值見該紀錄「## 交出的事項」第 1 則）；本單位只換自己候選中的字面值。",
+   "（編排者轉交）rest_dialog_dialog（7d880b94）「## 交出的事項」：fd2_text_dialog_typewriter_loop 回傳值與 1、−1 的比較可沿用 `enum dialog_prompt_result` 的 `DIALOG_PROMPT_CONFIRMED`、`DIALOG_PROMPT_CANCELLED`（該紀錄列出本單位檔中的行號）；讀 asm 核對後處理。"
+  ],
+  "rest_ui_menu_shop": [
+   "（編排者定案）掃描碼沿用 rest_input_input（5a4690e9）在 src/include/input.h 定義的 `enum bios_scancode`（成員與值見該紀錄「## 交出的事項」第 1 則）；本單位只換自己候選中的字面值。",
+   "（編排者轉交）rest_dialog_dialog（7d880b94）「## 交出的事項」：fd2_text_dialog_typewriter_loop 回傳值與 1、−1 的比較可沿用 `enum dialog_prompt_result` 的 `DIALOG_PROMPT_CONFIRMED`、`DIALOG_PROMPT_CANCELLED`（該紀錄列出本單位檔中的行號）；讀 asm 核對後處理。"
+  ],
+  "rest_ui_menu_status": [
+   "（編排者定案）掃描碼沿用 rest_input_input（5a4690e9）在 src/include/input.h 定義的 `enum bios_scancode`（成員與值見該紀錄「## 交出的事項」第 1 則）；本單位只換自己候選中的字面值。",
+   "（編排者轉交）rest_battle_btl_ai（2b077c09）「## 交出的事項」：與 fd2_find_char_at_cursor_pos、fd2_find_char_by_id_or_template 回傳值 −1（找不到角色）的比較可沿用 battle.h 的 `CHAR_IDX_NONE`（`enum char_idx_sentinel`）；讀 asm 核對後處理。"
+  ],
+  "rest_ui_menu_menufld": [
+   "（編排者轉交）rest_dialog_dialog（7d880b94）「## 交出的事項」：fd2_text_dialog_typewriter_loop 回傳值與 1、−1 的比較可沿用 `enum dialog_prompt_result` 的 `DIALOG_PROMPT_CONFIRMED`、`DIALOG_PROMPT_CANCELLED`（該紀錄列出本單位檔中的行號）；讀 asm 核對後處理。"
   ]
  },
- "redo": {
-  "rest_anim_anicombt": [
-   "（編排者定案）rest_anim_anicine（7c9c0105）「## 交出的事項」指出 `enum combat_extra_hit_rule` 註解中這一側的擲骰在 fd2_execute_combat_hit_cinematic（0x2946A-0x29480），不在 fd2_play_full_combat_cinematic。定案：src/include/anim.h 該註解第 2 行改成逐字 ` * (fd2_animate_combat_hit_with_hp_drain, fd2_execute_combat_hit_cinematic). */`（檔中已是這一行就跳過），本紀錄照抄的那段一起改；讀 asm 核對 0x1E8D2 與 0x2946A-0x29480 後處理，改完以關卡確認 FD2.EXE 不變。"
-  ],
-  "rest_anim_anicine": [
-   "（編排者定案）rest_anim_anicine（7c9c0105）「## 交出的事項」指出 `enum combat_extra_hit_rule` 註解中這一側的擲骰在 fd2_execute_combat_hit_cinematic（0x2946A-0x29480），不在 fd2_play_full_combat_cinematic。定案：src/include/anim.h 該註解第 2 行改成逐字 ` * (fd2_animate_combat_hit_with_hp_drain, fd2_execute_combat_hit_cinematic). */`（檔中已是這一行就跳過），本紀錄照抄的那段一起改；讀 asm 核對 0x1E8D2 與 0x2946A-0x29480 後處理，改完以關卡確認 FD2.EXE 不變。"
-  ],
-  "object3_00060000": [
-   "（編排者轉交）rest_input_input（5a4690e9）「## 交出的事項」：`chapter_intro_metadata_entry.hotkey_scancode`（0x2CEE3 讀出後與 AH 比較）的值是 `enum bios_scancode`，欄位可加 `/* enum bios_scancode */`（1 byte，與該 enum 在 Ghidra 的大小相同）；讀 asm 核對後處理，Ghidra 的欄位型別一起改。"
-  ],
-  "params_anim_aniwalk": [
-   "（編排者轉交）rest_anim_aniwalk（8bcb080f）「## 交出的事項」：src/anim/aniwalk.c 的 0x10、0xF 已換成 `PARTY_OVERVIEW_BOTTOM_WIDE_STRIP_HEIGHT`、`PARTY_OVERVIEW_BOTTOM_STRIP_HEIGHT`，本紀錄 I:0001b0f4:1、I:0001b190:1 的寫法 `0x9B + 0x10`、`0xAC + 0xF` 與 src/ 不再相符，改成 `0x9B + PARTY_OVERVIEW_BOTTOM_WIDE_STRIP_HEIGHT`、`0xAC + PARTY_OVERVIEW_BOTTOM_STRIP_HEIGHT`（決定表與個別決定一起改，src/ 不改）。"
-  ],
-  "object2_00052539": [
-   "（編排者轉交）rest_anim_anisummn（7ff6992d）「## 交出的事項」第 3 則：`data_fd2_animation_summon_variant_e_16slot_sprite_base_table`（0x52539）以槽號索引（0x27557），長度 16 就是 `SUMMON_VARIANT_E_SLOT_COUNT`；src/include/anim.h 的宣告與定義處的 `[16]` 改成這個常數。讀 asm 核對後處理，改完以關卡確認 FD2.EXE 不變。"
-  ]
- }
+ "redo": {}
 }

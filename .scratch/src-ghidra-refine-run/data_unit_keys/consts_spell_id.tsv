@@ -126,3 +126,6 @@ I:0002864d:1	data/params_spell_spellcin.md	→ consts_spell_id：法術編號 0x
 I:0002865e:0	data/params_spell_spelleff.md	→ consts_spell_id：法術編號 0x1A 毒擊術，fd2_cast_status_inflict_spell 第 2 個參數
 I:00028680:0	data/params_spell_spelleff.md	→ consts_spell_id：法術編號 0x16 封咒術，fd2_cast_status_inflict_spell 第 2 個參數
 I:000286a2:0	data/params_spell_spelleff.md	→ consts_spell_id：法術編號 0x1B 麻庳術，fd2_cast_status_inflict_spell 第 2 個參數
+I:0001d1a7:1	data/rest_spell_spellsel.md	→ consts_spell_id：法術編號 0x17 傳送術，法術編號由該單位統一具名
+I:0001d29d:1	data/rest_spell_spellsel.md	→ consts_spell_id：法術編號 0x17 傳送術，法術編號由該單位統一具名
+I:0001d308:1	data/rest_spell_spellsel.md	→ consts_spell_id：法術編號 0x1E 音速刃，法術編號由該單位統一具名

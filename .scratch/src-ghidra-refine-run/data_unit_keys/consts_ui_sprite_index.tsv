@@ -156,3 +156,7 @@ D:0001a63d:1	data/rest_battle_btl_turn.md	→ consts_ui_sprite_index 回合數�
 I:0001a6ad:0	data/params_gfx_blitspr.md	→ consts_ui_sprite_index：`data_fd2_ui_anim_sprite_sheet_ptr` 精靈表的精靈索引，由該單位為每張精靈表統一命名
 D:0002d746:1	data/rest_anim_aniui.md	→ consts_ui_sprite_index：翅膀 i 的精靈是選單畫面圖集第 i × 2 + 3 個，3 是圖集的精靈索引（0x2D746-0x2D74F）
 D:0002d8f2:1	data/rest_input_input.md	→ consts_ui_sprite_index：選單畫面圖集 [0x54147] 的角落精靈基底 3（每角兩格，選中加 1，0x2D8FE）；同一張圖集的索引由該單位統一命名
+D:00018288:1	data/rest_gfx_rndstat.md	→ consts_ui_sprite_index：異常狀態圖示的起始精靈 0x37 是 UI 精靈表 [0x53A81] 的索引
+I:0001850c:1	data/rest_gfx_rndstat.md	→ consts_ui_sprite_index：已裝備背景圖示 0x3B～0x3D 改用 0x3E～0x40 的精靈索引差，UI 精靈表 [0x53A81] 的版面
+I:0001aebc:1	data/rest_gfx_rndstat.md	→ consts_ui_sprite_index：正號圖示是 UI 精靈表 [0x53A81] 的精靈索引
+I:0001aecc:1	data/rest_gfx_rndstat.md	→ consts_ui_sprite_index：負號圖示是 UI 精靈表 [0x53A81] 的精靈索引

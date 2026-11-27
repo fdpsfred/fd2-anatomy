@@ -1,3 +1,5 @@
 key	from	note
 I:000306a2:1	data/object2_00053a81.md	→ rest_save_save：最後一個存檔槽的索引，屬於存檔選單
 I:00030711:1	data/object2_00053a81.md	→ rest_save_save：選取迴圈的結果碼，是函式回傳值
+M:00030495:R	data/rest_gfx_rndmenu.md	→ rest_save_save slot 紀錄 +0xA00 的章節 byte；slot 紀錄的內部版面由寫入端 fd2_save_current_state_to_slot 的單位一次設計
+M:0003053e:R	data/rest_gfx_rndmenu.md	→ rest_save_save slot 紀錄 +0xA00 的章節 byte（同 0x30495 的同一欄位重讀）；slot 紀錄的內部版面由寫入端的單位設計

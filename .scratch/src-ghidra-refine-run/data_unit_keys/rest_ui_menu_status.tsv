@@ -6,3 +6,4 @@ I:0001bb34:1	data/object2_00053a81.md	→ rest_ui_menu_status：背包格每欄 
 I:0001acd4:1	data/rest_battle_btl_turn.md	→ rest_ui_menu_status：fd2_add_item_to_inventory 的背包已滿回傳值，詞彙屬於該函式所在的單位
 I:000241c5:1	data/rest_field_chend2.md	→ rest_ui_menu_status：fd2_find_inventory_slot_with_item「背包中找不到該道具」的回傳值 −1，由定義這個回傳值（0x318A3）的函式所在單位命名
 I:00024211:1	data/rest_field_chend2.md	→ rest_ui_menu_status：fd2_find_inventory_slot_with_item「背包中找不到該道具」的回傳值 −1，由定義這個回傳值（0x318A3）的函式所在單位命名
+I:00035705:1	data/rest_field_chevt2.md	→ rest_ui_menu_status：fd2_find_inventory_slot_with_item「背包中找不到該道具」的回傳值 −1，由定義這個回傳值（0x318A3）的函式所在單位命名，與 rest_field_chend2 的退回一致

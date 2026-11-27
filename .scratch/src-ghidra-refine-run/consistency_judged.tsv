@@ -39,3 +39,9 @@ value_names-6b8a1734a764	value_names	consistent	三塊不同的緩衝區：0x14B
 value_names-ddb00d8acca3	value_names	consistent	三處是三章各自的劇情回合條件，比較方向也不同：0x23FFE 第 20 章 JG（含 15 的上限）、0x248B5 第 23 章 JL（小於 15）、0x34883 第 6 章 JGE（15 以上略過演出）；值相同只是巧合，各自具名或保留字面都成立
 value_names-f337928c73ed	value_names	consistent	0x11228、0x204BF 緊接 fseek（0x375F0）後 fread 8 byte，是 DAT 位移表的連續兩項；0x20509 把 8 byte 讀進堆疊 [ESP+0xC]（0x2050D），是 ANI 畫格檔頭，意義不同
 name_values-8b48c82806d7	name_values	consistent	0x150CC CMP EAX,0xF／JLE 是編譯器把「< 0x10」改寫的形式，0x150D3 接著 SUB 0x10；與 0x14834 CMP EBX,0x10／JGE 是同一個範圍代碼基底
+value_names-7e9681cdec1a	value_names	consistent	0x11BB3 在 fd2_cursor_move_down，游標畫面 y 小於等於 5 時移動游標、否則捲動（捲動邊界）；0x1AD2A、0x1AD48 在地形資訊面板，依游標列決定面板放左或右（0x1AD3C、0x1AD5A 寫 0x51A0C），是面板避開游標的列門檻；意義不同
+value_names-f852b3355c7d	value_names	consistent	游標索引 0 的意義隨選單畫面而定（是非框、方向槽、商店、酒店、教會的第一個選項）；同第六批 A 已裁決的同類群組，新成員是 rest_ui_menu_chintro 的設施選單選項
+value_names-78468b11b1f3	value_names	consistent	游標索引 2 的意義隨選單畫面而定（方向槽、名單格子欄數界線、設施選單的第 3 個選項）；新成員是 rest_ui_menu_chintro 的設施選單選項與名單格子
+value_names-ab42b5e44e02	value_names	consistent	游標索引 3 的意義隨選單畫面而定（方向槽、城鎮設施清單的最後一項、教會的轉職選項）
+name_values-533bc6377247	name_values	consistent	0x2EB6A `SAR EAX,0x1`（前接 0x2EB65 SAR EDX,0x1F、0x2EB68 SUB）是有號除以欄數 2 的移位實作，src/ 寫 / (int)MENU_GRID_COLUMNS；0x2EB49 `MOV EBP,0x2`／IDIV 是同一個欄數；值 1 是編譯器的移位量，不是另一個意義
+name_values-bfbdbf6e9429	name_values	consistent	0x15795 `CMP EBP,0xF`／0x15798 JLE 與 0x150CC 同樣是「< 0x10」的編譯器形式，0x1579C 接著 SUB 0x10；0x1D33F 是同一個施法距離代碼的基底；同第八批已裁決的群組加新成員
