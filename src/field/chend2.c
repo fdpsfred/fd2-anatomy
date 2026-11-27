@@ -117,7 +117,7 @@ void fd2_chapter_20_end(void)
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0xC, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
-    fd2_init_runtime_char_from_base_growth(0x19);
+    fd2_init_runtime_char_from_base_growth(CHAR_SHEDO);
     fd2_save_runtime_char_to_template();
 
     if ((int32)data_fd2_battle_turn_counter < 0x10) {
@@ -133,7 +133,7 @@ void fd2_chapter_20_end(void)
         fd2_cutscene_event_trigger(0x3E);
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0x10, SCREEN_BASE, SCREEN_PITCH,
                                  DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-        fd2_init_runtime_char_from_base_growth(0x1C);
+        fd2_init_runtime_char_from_base_growth(CHAR_DAKSE);
     }
 
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0xD, SCREEN_BASE, SCREEN_PITCH,
@@ -249,7 +249,7 @@ void fd2_chapter_21_end(void)
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, final_page, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     fd2_init_runtime_char_from_base_growth(CHAR_SYLPHA);
-    fd2_init_runtime_char_from_base_growth(0x17);
+    fd2_init_runtime_char_from_base_growth(CHAR_ROLAND);
     fd2_save_runtime_char_to_template();
     data_fd2_chapter_current_chapter_id = data_fd2_chapter_current_chapter_id + 1;
 }
@@ -411,7 +411,7 @@ void fd2_chapter_23_end(void)
     } else {
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 8, SCREEN_BASE, SCREEN_PITCH,
                                  DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-        fd2_init_runtime_char_from_base_growth(0x16);
+        fd2_init_runtime_char_from_base_growth(CHAR_KARIS);
     }
 
     if (fd2_find_template_char_by_id(CHAR_MITTI) != 0) {
@@ -425,7 +425,7 @@ void fd2_chapter_23_end(void)
     } else if ((int32)data_fd2_battle_turn_counter < 0xF) {
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0xD, SCREEN_BASE, SCREEN_PITCH,
                                  DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-        fd2_init_runtime_char_from_base_growth(0x13);
+        fd2_init_runtime_char_from_base_growth(CHAR_RODMAN);
     } else {
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0xC, SCREEN_BASE, SCREEN_PITCH,
                                  DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
@@ -557,12 +557,12 @@ void fd2_chapter_25_end(void)
     fd2_cutscene_event_trigger(0x4B);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 7, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-    fd2_init_runtime_char_from_base_growth(0x1A);
+    fd2_init_runtime_char_from_base_growth(CHAR_SAINT_KOLAS);
     fd2_save_runtime_char_to_template();
 
     /* shared tail @ 0x237C8 (fd2_chapter_11_end's epilogue snippet), entered
      * via PUSH 0x1D ; JMP: recruit 亞奇梅吉 then advance the chapter id. */
-    fd2_init_runtime_char_from_base_growth(0x1D);
+    fd2_init_runtime_char_from_base_growth(CHAR_AZIMEGI);
     data_fd2_chapter_current_chapter_id = data_fd2_chapter_current_chapter_id + 1;
 }
 

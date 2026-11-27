@@ -136,10 +136,10 @@ void fd2_chapter_01_init(void)
 
     /* Phase D — current_chapter_id = 0 (chapter 1 main battle) */
     data_fd2_chapter_current_chapter_id = CH01;
-    fd2_init_runtime_char_from_base_growth(0);
-    fd2_init_runtime_char_from_base_growth(9);
-    fd2_init_runtime_char_from_base_growth(4);
-    fd2_init_runtime_char_from_base_growth(0x1e);
+    fd2_init_runtime_char_from_base_growth(CHAR_SOL);
+    fd2_init_runtime_char_from_base_growth(CHAR_YUNI);
+    fd2_init_runtime_char_from_base_growth(CHAR_ARES);
+    fd2_init_runtime_char_from_base_growth(CHAR_GAIA);
     fd2_init_battle_state_for_chapter();
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     fd2_pan_cursor_and_window(4, 0xc);

@@ -161,7 +161,7 @@ void fd2_chapter_event_handler_00__ch1_dialog_with_state(uint32 event_arg)
 {
     (void)event_arg;
 
-    fd2_init_runtime_char_from_base_growth(1);
+    fd2_init_runtime_char_from_base_growth(CHAR_HANNO);
     fd2_load_chapter_portraits_and_dump_tmp(3);
     fd2_pan_cursor_and_window(5, 8);
     fd2_composite_battle_frame(1);
@@ -2140,7 +2140,7 @@ void fd2_chapter_event_handler_2e__ch19_reinforcement(uint32 event_arg)
     fd2_load_chapter_portraits_and_dump_tmp(1);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 1, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-    fd2_init_runtime_char_from_base_growth(0x1B);
+    fd2_init_runtime_char_from_base_growth(CHAR_BANAROSIA);
 }
 
 /* ----------------------------------------------------------------

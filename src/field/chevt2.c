@@ -145,7 +145,7 @@ void fd2_chapter_event_handler_32__ch22_sara_recruit(uint32 event_arg)
     fd2_load_chapter_portraits_and_dump_tmp(2);
     fd2_pan_cursor_and_window(0x10, 0x2A);
     fd2_wait_n_bios_ticks(8);
-    fd2_init_runtime_char_from_base_growth(0x14);
+    fd2_init_runtime_char_from_base_growth(CHAR_SARA);
 
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 2, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
@@ -695,7 +695,7 @@ void fd2_chapter_event_handler_3d__ch26_wode_recruit(uint32 stepping_char_id)
     *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0xC) = 1;
     fd2_tick_tile_event_animations();
     fd2_load_chapter_portraits_and_dump_tmp(1);
-    fd2_init_runtime_char_from_base_growth(0x1F);
+    fd2_init_runtime_char_from_base_growth(CHAR_WARD);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 4, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
 }
