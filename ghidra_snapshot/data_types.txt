@@ -180,6 +180,8 @@ enum /fd2/anim/cinematic_bg_layer | size=0x1
 struct /fd2/anim/combat_bubble_pos | size=0x8 | align=0x1 | packing=disabled
     +0x000 | 0x4    | /int | x | screen x in pixels; -1 in the attacker's entry = the defender cannot counter-attack and the entry is unused
     +0x004 | 0x4    | /int | y | screen y in pixels
+enum /fd2/anim/figani_pose_anim_op | size=0x1
+    FIGANI_POSE_ANIM_REWIND = 0x0
 enum /fd2/anim/figani_sheet_slot | size=0x1
     FIGANI_SHEETS_PER_FORM = 0x3
     FIGANI_SHEET_ATTACK = 0x1
@@ -870,7 +872,9 @@ enum /fd2/rsrc/fdfield_resource | size=0x1
 enum /fd2/rsrc/fdother_resource | size=0x1
     FDOTHER_ANI_1_SFX_BANK = 0x4e
     FDOTHER_ATTRACT_ANI_PALETTE = 0x63
+    FDOTHER_ATTRACT_CLOSING_IMAGE = 0x4b
     FDOTHER_ATTRACT_FLASH_PALETTE = 0x66
+    FDOTHER_ATTRACT_OPENING_IMAGE = 0x64
     FDOTHER_ATTRACT_SCROLL_PALETTE = 0x65
     FDOTHER_BASE_PALETTE = 0x0
     FDOTHER_CAMP_MENU_ATLAS = 0xd

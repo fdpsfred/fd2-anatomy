@@ -59,6 +59,7 @@ enum fdother_resource {
     FDOTHER_SHOP_MENU_ATLAS_STATE_5       = 0x3F, /* fd2_run_chapter_intro_menu_main, intro-menu state 5 */
     FDOTHER_SPEED_MODE_HIT_SFX_BANK       = 0x40, /* data_fd2_audio_speed_mode_attack_sfx_bank_buf_ptr */
     FDOTHER_TITLE_SPLASH_IMAGE            = 0x4A, /* title splash image */
+    FDOTHER_ATTRACT_CLOSING_IMAGE         = 0x4B, /* last image inserted into the title attract scroll */
     FDOTHER_TITLE_SPLASH_PALETTE          = 0x4C, /* palette of the title splash image */
     FDOTHER_TITLE_SFX_BANK                = 0x4D, /* SFX bank of fd2_title_attract_and_main_menu */
     FDOTHER_ANI_1_SFX_BANK                = 0x4E, /* SFX bank of ANI.DAT animation 1 */
@@ -68,6 +69,7 @@ enum fdother_resource {
     FDOTHER_EARTHQUAKE_SFX_BANK           = 0x58, /* earthquake SFX of fd2_chapter_25_init; also the cast-intro bank of 神雷術 */
     FDOTHER_PARTY_JOIN_SFX_BANK           = 0x5F, /* SFX bank of fd2_animate_party_addition_with_appear_effect */
     FDOTHER_ATTRACT_ANI_PALETTE           = 0x63, /* palette of the title attract ANI.DAT animation 3 */
+    FDOTHER_ATTRACT_OPENING_IMAGE         = 0x64, /* first image inserted into the title attract scroll */
     FDOTHER_ATTRACT_SCROLL_PALETTE        = 0x65, /* palette of the title attract scroll panel */
     FDOTHER_ATTRACT_FLASH_PALETTE         = 0x66  /* palette swapped in for a flash of the attract scroll panel */
 };

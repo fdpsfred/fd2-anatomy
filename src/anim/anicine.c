@@ -932,7 +932,7 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
                 if (*(int8 *)(attacker_figani + 1) != 0) {
                     defender_y_offset = 0;
                 }
-                dst = workspace + 0x3EA8;
+                dst = workspace + HIT_SHAKE_AREA_SCREEN_OFFSET;
                 fd2_blit_rectangle(dst, HIT_SHAKE_AREA_PITCH, framebuffer, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
                 if (rt_chars[attacker_idx].team == 0) {
                     if ((*(uint8 *)(frame_entry + 7) & ANIM_FRAME_FLAG_LAYER_ORDER) == 0) {
@@ -941,12 +941,12 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
                     }
                     fd2_blit_indexed_sprite(
                         defender_figani, defender_figani_iter,
-                        (int)(workspace + 0x3EA8 + (uint32)shake_x_table[shake_idx]
-                              + defender_y_offset * 400),
+                        (int)(workspace + HIT_SHAKE_AREA_SCREEN_OFFSET + (uint32)shake_x_table[shake_idx]
+                              + defender_y_offset * HIT_SHAKE_AREA_PITCH),
                         HIT_SHAKE_AREA_PITCH, sprite_palette_color);
                     if ((*(uint8 *)(frame_entry + 7) & ANIM_FRAME_FLAG_LAYER_ORDER) != 0) {
                         fd2_blit_indexed_sprite(attacker_figani, frame_iter,
-                                                (int)(workspace + 0x3EA8), HIT_SHAKE_AREA_PITCH,
+                                                (int)(workspace + HIT_SHAKE_AREA_SCREEN_OFFSET), HIT_SHAKE_AREA_PITCH,
                                                 RLE_PALETTE_OP_PASSTHROUGH);
                     }
                 } else {
@@ -956,17 +956,17 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
                     }
                     fd2_blit_indexed_sprite(
                         defender_figani, defender_figani_iter,
-                        (int)((workspace + 0x3EA8
+                        (int)((workspace + HIT_SHAKE_AREA_SCREEN_OFFSET
                                - (uint32)shake_x_table[shake_idx])
-                              - defender_y_offset * 400),
+                              - defender_y_offset * HIT_SHAKE_AREA_PITCH),
                         HIT_SHAKE_AREA_PITCH, sprite_palette_color);
                     if ((*(uint8 *)(frame_entry + 7) & ANIM_FRAME_FLAG_LAYER_ORDER) == 0) {
                         fd2_blit_indexed_sprite(attacker_figani, frame_iter,
-                                                (int)(workspace + 0x3EA8), HIT_SHAKE_AREA_PITCH,
+                                                (int)(workspace + HIT_SHAKE_AREA_SCREEN_OFFSET), HIT_SHAKE_AREA_PITCH,
                                                 RLE_PALETTE_OP_PASSTHROUGH);
                     }
                 }
-                fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, workspace + 0x3EA8, HIT_SHAKE_AREA_PITCH,
+                fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, workspace + HIT_SHAKE_AREA_SCREEN_OFFSET, HIT_SHAKE_AREA_PITCH,
                                    SCREEN_WIDTH, SCREEN_HEIGHT);
                 if ((*(int8 *)(frame_entry + 4) == ANIM_FRAME_KIND_IMPACT)
                     && (hit_count_so_far == total_hit_frames)) {
@@ -1259,7 +1259,7 @@ uint8 data_fd2_graphics_figani_pose_anim_pose_idx;
 void fd2_step_figani_pose_animation(uint32 figani_data, uint32 palette_op,
                                     uint32 dst_buf, uint32 dst_stride)
 {
-    if (palette_op != 0) {
+    if (palette_op != FIGANI_POSE_ANIM_REWIND) {
         fd2_blit_indexed_sprite(figani_data,
                                 data_fd2_graphics_figani_pose_anim_pose_idx,
                                 dst_buf, (int)dst_stride, palette_op);
@@ -1346,7 +1346,7 @@ void fd2_animate_spell_hit_cinematic(uint32 attacker_idx, uint32 dispatch_sprite
     uint32 flicker_dst;
     int    frame;
 
-    workspace_ptr = base_workspace_offset + 0x49C0;
+    workspace_ptr = base_workspace_offset + PIXEL_ADDR(0, COMPOSITE_AREA_PITCH, SCREEN_WIDTH, 29);
     team_dir_sign = -1;
     flicker_toggle = 0;
     pose_count = *(uint8 *)spell_sprite_atlas;

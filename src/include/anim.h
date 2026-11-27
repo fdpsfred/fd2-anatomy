@@ -206,6 +206,13 @@ enum floating_damage_queue {
     FLOATING_DAMAGE_SPRITES_PER_ENTRY = 4
 };
 
+/* palette_op of fd2_step_figani_pose_animation. FIGANI_POSE_ANIM_REWIND draws
+ * nothing and resets both pose-loop counters to the start of the loop; any
+ * other value is an rle_palette_op passed on to fd2_blit_indexed_sprite. */
+enum figani_pose_anim_op {
+    FIGANI_POSE_ANIM_REWIND = 0
+};
+
 /* ---- globals ---- */
 /* Default backdrop number of the combat cinematics of each chapter, indexed by
  * chapter_id; used for chars that ignore terrain, 0 = none (use the backdrop of

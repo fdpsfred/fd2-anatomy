@@ -1189,7 +1189,7 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
                 target_figani_arr[i], pAnimWorkBuf1, pAnimWorkBuf2,
                 pBg_resource);
         }
-        fd2_step_figani_pose_animation(target_figani_arr[i], 0,
+        fd2_step_figani_pose_animation(target_figani_arr[i], FIGANI_POSE_ANIM_REWIND,
             pAnimWorkBuf2, SCREEN_PITCH);
 
         target_char =
