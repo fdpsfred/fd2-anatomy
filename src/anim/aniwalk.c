@@ -406,8 +406,8 @@ void fd2_slide_panel_step_left_main(uint32 src_buffer, uint32 frame_idx)
         }
     }
 
-    src_ptr = src_buffer + src_x + 0x2E40;
-    dst_off = dst_x + 0x2E40;
+    src_ptr = src_buffer + src_x + 0x25 * SCREEN_PITCH;
+    dst_off = dst_x + 0x25 * SCREEN_PITCH;
 
     for (row = 0; row < 0x75; row++) {
         memmove((void *)((uint32)data_fd2_graphics_work_area_ptr + dst_off),
@@ -451,13 +451,13 @@ void fd2_slide_panel_step_right_main(uint32 src_buffer, uint32 frame_idx)
     } else {
         x_shift = (4 - (int)frame_idx) * 0x32;
         dst_x = x_shift + 0x4B;
-        if (x_shift + 0xF5 > (int)SCREEN_WIDTH) {
+        if (x_shift + (int)(0x4B + PARTY_OVERVIEW_WIDE_PANEL_WIDTH) > (int)SCREEN_WIDTH) {
             row_bytes = SCREEN_WIDTH - dst_x;
         }
     }
 
-    src_ptr = src_buffer + 0x2E8B;
-    dst_off = dst_x + 0x2E40;
+    src_ptr = src_buffer + PIXEL_ADDR(0, SCREEN_PITCH, 0x4B, 0x25);
+    dst_off = dst_x + 0x25 * SCREEN_PITCH;
 
     for (row = 0; row < 0x75; row++) {
         memmove((void *)((uint32)data_fd2_graphics_work_area_ptr + dst_off),
@@ -553,7 +553,7 @@ void fd2_slide_panel_step_bottom_main(uint32 src_buffer, uint32 frame_idx)
         }
     }
 
-    src_ptr = src_buffer + 0xC20B;
+    src_ptr = src_buffer + PIXEL_ADDR(0, SCREEN_PITCH, 0x4B, 0x9B);
     dst_off = (uint32)dst_y * 0x140 + 0x4B;
 
     for (row = 0; row < row_count; row++) {
@@ -601,7 +601,7 @@ void fd2_slide_panel_step_bottom_small(uint32 src_buffer, uint32 frame_idx)
         }
     }
 
-    src_ptr = src_buffer + 0xD781;
+    src_ptr = src_buffer + PIXEL_ADDR(0, SCREEN_PITCH, 0x81, 0xAC);
     dst_off = (uint32)dst_y * 0x140 + 0x81;
 
     for (row = 0; row < row_count; row++) {
@@ -632,8 +632,8 @@ void fd2_slide_panel_up_partial_step(uint32 y_offset,
 
     for (row = 0; row < row_count; row++) {
         row_stride = (uint32)row * 0x140;
-        memmove((void *)(dst_workspace + 5 + y_offset * 0x140 + row_stride),
-                (void *)(src_buffer + 0x7585 + row_stride),
+        memmove((void *)(dst_workspace + WIDE_PANEL_MARGIN + y_offset * 0x140 + row_stride),
+                (void *)(src_buffer + PIXEL_ADDR(0, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x5E) + row_stride),
                 WIDE_PANEL_WIDTH);
     }
 }
@@ -673,8 +673,8 @@ void fd2_slide_panel_down_step(uint32 y_offset,
 
     for (row = 0; row < row_count; row++) {
         row_stride = (uint32)row * 0x140;
-        memmove((void *)(dst_workspace + 5 + y_offset * 0x140 + row_stride),
-                (void *)(src_buffer + 0x8C05 + row_stride),
+        memmove((void *)(dst_workspace + WIDE_PANEL_MARGIN + y_offset * 0x140 + row_stride),
+                (void *)(src_buffer + PIXEL_ADDR(0, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x70) + row_stride),
                 WIDE_PANEL_WIDTH);
     }
 
