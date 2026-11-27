@@ -431,31 +431,31 @@ uint32 fd2_play_dialog_open_animation(uint32 pos_x, uint32 pos_y, uint32 dst_ori
 
     fd2_save_screen_block_to_buffer(
         (uint32)data_fd2_dialog_frame_layer_save_buffer_ptrs[0],
-        0x136, 0x56, SCREEN_BASE, width, SCREEN_PITCH);
+        WIDE_PANEL_WIDTH, DIALOG_BAND_HEIGHT, SCREEN_BASE, width, SCREEN_PITCH);
     fd2_assemble_dialog_frame_layered(SCREEN_BASE, SCREEN_PITCH, 5, dst_origin, 4, 2);
     fd2_delay_ms(10);
 
     fd2_save_screen_block_to_buffer(
         (uint32)data_fd2_dialog_frame_layer_save_buffer_ptrs[1],
-        0x136, 0x56, SCREEN_BASE, width, SCREEN_PITCH);
+        WIDE_PANEL_WIDTH, DIALOG_BAND_HEIGHT, SCREEN_BASE, width, SCREEN_PITCH);
     fd2_assemble_dialog_frame_layered(SCREEN_BASE, SCREEN_PITCH, 5, dst_origin, 8, 3);
     fd2_delay_ms(10);
 
     fd2_save_screen_block_to_buffer(
         (uint32)data_fd2_dialog_frame_layer_save_buffer_ptrs[2],
-        0x136, 0x56, SCREEN_BASE, width, SCREEN_PITCH);
+        WIDE_PANEL_WIDTH, DIALOG_BAND_HEIGHT, SCREEN_BASE, width, SCREEN_PITCH);
     fd2_assemble_dialog_frame_layered(SCREEN_BASE, SCREEN_PITCH, 5, dst_origin, 0xc, 4);
     fd2_delay_ms(10);
 
     fd2_save_screen_block_to_buffer(
         (uint32)data_fd2_dialog_frame_layer_save_buffer_ptrs[3],
-        0x136, 0x56, SCREEN_BASE, width, SCREEN_PITCH);
+        WIDE_PANEL_WIDTH, DIALOG_BAND_HEIGHT, SCREEN_BASE, width, SCREEN_PITCH);
     fd2_assemble_dialog_frame_layered(SCREEN_BASE, SCREEN_PITCH, 5, dst_origin, 0x10, 5);
     fd2_delay_ms(10);
 
     fd2_save_screen_block_to_buffer(
         (uint32)data_fd2_dialog_frame_layer_save_buffer_ptrs[4],
-        0x136, 0x56, SCREEN_BASE, width, SCREEN_PITCH);
+        WIDE_PANEL_WIDTH, DIALOG_BAND_HEIGHT, SCREEN_BASE, width, SCREEN_PITCH);
     fd2_assemble_dialog_frame_layered(SCREEN_BASE, SCREEN_PITCH, 5, dst_origin, DIALOG_FRAME_COLS, DIALOG_FRAME_ROWS);
 
     fd2_clear_keyboard_buffer();
