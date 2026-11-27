@@ -432,10 +432,31 @@ class TrialRecords(Injecting):
 
     def test_code_identifiers_cover_headers_and_sources(self):
         allc = R.code_identifiers()
-        self.assertTrue(self.headers <= allc)
-        self.assertEqual(R.code_identifiers(R.SRC, ("*.h",)), self.headers)
-        only_c = allc - self.headers
+        own = R.code_identifiers(R.SRC, ("*.h",))
+        self.assertTrue(own <= allc)
+        self.assertEqual(own | R.vendor_header_identifiers(), self.headers)
+        only_c = allc - own
         self.assertIn("main", only_c)
+
+    def test_vendor_header_identifiers(self):
+        # the Watcom headers a src/ file includes with <...>, and the ones they include in turn
+        d = fresh("vendor_headers") / "src"
+        (d / "sub").mkdir(parents=True)
+        (d / "sub" / "a.c").write_text("#include <dos.h>\nint f(void) { return 0; }\n", encoding="utf-8")
+        (d / "b.h").write_text('#include "b2.h"\n#include <stddef.h>\n', encoding="utf-8")
+        got = R.vendor_header_identifiers(d)
+        hdir = R.watcom_h()
+        want = set()
+        for name in ("dos.h", "i86.h", "stddef.h"):                 # dos.h includes i86.h
+            want |= R.text_identifiers(next(p for p in hdir.iterdir() if p.name.lower() == name).read_text(
+                encoding="latin-1"))
+        self.assertEqual(got, want)
+        self.assertNotIn("FILE", got)                           # stdio.h is not included
+        self.assertIn("offsetof", got)
+        # a header src/ includes that the Watcom H directory does not have stops the roll-call
+        (d / "c.c").write_text("#include <no_such_header.h>\n", encoding="utf-8")
+        with self.assertRaisesRegex(SystemExit, "no_such_header.h"):
+            R.vendor_header_identifiers(d)
 
     def test_overlap_flag_on_the_command_line(self):
         out = fresh("overlap_cli")

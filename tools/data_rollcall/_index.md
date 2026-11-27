@@ -58,7 +58,7 @@ python tools/data_rollcall/data_rollcall.py --complete              # 檢查 10 
 | 7 | 每個資料定義缺陷都有例外紀錄；例外的格式正確（`- 判斷者：` 行、表格欄名、缺陷寫法、依據、同一缺陷只出現一次），列出的缺陷都存在。沒有 `## 資料定義缺陷` 一節的例外紀錄屬於其他工具，不檢查 |
 | 8 | 逐筆歸類紀錄與直接位址封閉事實重疊時，`target` 寫出封閉事實的對象（`tools/rollcall/` 以 `--overlap` 執行的檢查 3） |
 | 9 | 每個不是封閉事實的直接位址 key 都有逐筆歸類紀錄 |
-| 10 | `data/` 紀錄的 `## 紀錄對應` 表：欄名完全相同；每列的 key 是某筆逐筆歸類紀錄、同一檔不重複；`src/ 寫法` 不為空、不含反引號，其中的識別字（C 關鍵字與 `offsetof` 除外）都在 src/ 的 header；`-`（不屬於本物件）要在說明寫出應屬的物件；一筆紀錄最多被一個資料物件認領。加 `--complete` 時，類別是 `named_const`、`struct_field`、`field_selector`、`field_offset`、`global` 的每筆紀錄都要被認領 |
+| 10 | `data/` 紀錄的 `## 紀錄對應` 表：欄名完全相同；每列的 key 是某筆逐筆歸類紀錄、同一檔不重複；`src/ 寫法` 不為空、不含反引號，其中的識別字（C 關鍵字與 `offsetof` 除外）都在 src/ 的 header 或 src/ 引入的 Watcom header（`tools/rollcall/` 的 `header_identifiers()`）；`-`（不屬於本物件）要在說明寫出應屬的物件；一筆紀錄最多被一個資料物件認領。加 `--complete` 時，類別是 `named_const`、`struct_field`、`field_selector`、`field_offset`、`global` 的每筆紀錄都要被認領 |
 | 11 | `data/` 紀錄的 `## 全域型別` 表（判斷者為全域決定的型別）：欄名完全相同（`位址`、`全域`、`型別`、`依據`）；位址是預設空間的 8 位小寫十六進位、有名稱與 C 型別、依據合法；同一個位址在全部紀錄中只出現一次；審核過的紀錄（`reviewed`）中，名稱是 src/ 程式碼中的識別字，而且是 Ghidra 在該位址的標籤。加 `--complete` 時，封閉清單的每個全域都要有一列：`UINT32_BASE`（`1c1b8713`，第 2 階段工具之前的最後一個 commit；規劃票 08 要求當時的 `uint32` 全域逐一決定）時 `src/*.c` 中每個檔案範圍的 `uint32` 物件（純量與陣列），位址取該 commit 的 Ghidra 快照 `labels.txt` 中同名標籤的位址（設計改名後仍以位址對應） |
 
 ## 輸出（`workspace/data_rollcall/`）

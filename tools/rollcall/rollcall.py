@@ -234,9 +234,19 @@ def closed_facts(fx: Facts, fails: list[str]) -> dict[str, str]:
 # reading records
 
 def header_identifiers(src: Path = SRC) -> set[str]:
-    """Every identifier in the code of the headers of src/ (comments, string and character
-    literals removed)."""
-    return code_identifiers(src, ("*.h",))
+    """Every identifier in the code of the headers of src/ and of the Watcom headers src/ includes
+    (comments, string and character literals removed): a src/ writing may use what the compiler
+    sees, such as a member of <i86.h>'s union REGS."""
+    return code_identifiers(src, ("*.h",)) | vendor_header_identifiers(src)
+
+
+def text_identifiers(t: str) -> set[str]:
+    """The identifiers in the code of a C text (comments, string and character literals removed)."""
+    t = re.sub(r"/\*.*?\*/", " ", t, flags=re.S)
+    t = re.sub(r"//[^\n]*", " ", t)
+    t = re.sub(r'"(?:\\.|[^"\\\n])*"', " ", t)
+    t = re.sub(r"'(?:\\.|[^'\\\n])*'", " ", t)
+    return set(IDENT.findall(NUMBER.sub(" ", t)))
 
 
 def code_identifiers(src: Path = SRC, patterns: tuple[str, ...] = ("*.h", "*.c")) -> set[str]:
@@ -244,12 +254,48 @@ def code_identifiers(src: Path = SRC, patterns: tuple[str, ...] = ("*.h", "*.c")
     and character literals removed)."""
     ids: set[str] = set()
     for h in sorted({f for pat in patterns for f in src.rglob(pat)}):
-        t = h.read_text(encoding="utf-8", errors="replace")
-        t = re.sub(r"/\*.*?\*/", " ", t, flags=re.S)
-        t = re.sub(r"//[^\n]*", " ", t)
-        t = re.sub(r'"(?:\\.|[^"\\\n])*"', " ", t)
-        t = re.sub(r"'(?:\\.|[^'\\\n])*'", " ", t)
-        ids.update(IDENT.findall(NUMBER.sub(" ", t)))
+        ids |= text_identifiers(h.read_text(encoding="utf-8", errors="replace"))
+    return ids
+
+
+def watcom_h() -> Path:
+    """The Watcom include directory, found as tools/fd2_build/build_fd2.py finds the install
+    (%WATCOM%, else the home-directory default)."""
+    import os
+    root = Path(os.environ.get("WATCOM") or Path.home() / "Documents" / "WATCOM_9.5_series" / "WATCOM_9.5a")
+    h = root / "H"
+    if not h.is_dir():
+        raise SystemExit(f"Watcom include directory {h} not found")
+    return h
+
+
+INCLUDE = re.compile(r'^\s*#\s*include\s*([<"])([^>"]+)[>"]', re.M)
+
+
+def vendor_header_identifiers(src: Path = SRC) -> set[str]:
+    """The identifiers of the Watcom headers the files of src/ include with <...>, and of the
+    headers those include in turn (the Watcom H directory is case-insensitive, like DOS)."""
+    hdir = watcom_h()
+    todo = sorted({m.group(2) for f in sorted(set(src.rglob("*.c")) | set(src.rglob("*.h")))
+                   for m in INCLUDE.finditer(f.read_text(encoding="utf-8", errors="replace"))
+                   if m.group(1) == "<"})
+    seen: set[str] = set()
+    ids: set[str] = set()
+    while todo:
+        name = todo.pop()
+        key = name.replace("\\", "/").lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        p = hdir
+        for part in key.split("/"):
+            hit = [c for c in p.iterdir() if c.name.lower() == part] if p.is_dir() else []
+            if not hit:
+                raise SystemExit(f"<{name}>, included by src/, is not in the Watcom include directory {hdir}")
+            p = hit[0]
+        t = p.read_text(encoding="latin-1")
+        ids |= text_identifiers(t)
+        todo.extend(m.group(2) for m in INCLUDE.finditer(t))
     return ids
 
 
