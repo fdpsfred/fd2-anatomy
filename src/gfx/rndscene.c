@@ -1501,7 +1501,7 @@ void fd2_composite_battle_tile_map(uint32 dst_buf, uint32 dst_stride,
     } else if (data_fd2_chapter_current_chapter_id == CH24) {
         cur_tick = (int32)(int16)BIOS_TICK_WORD;
         if (cur_tick != data_fd2_battle_bg_anim_last_advance_tick) {
-            fd2_scroll_text_screen_up_by_lines(0);
+            fd2_scroll_text_screen_up_by_lines(TEXT_SCROLL_RUN_PENDING);
             data_fd2_battle_bg_anim_last_advance_tick = cur_tick;
         }
         src_stride = BATTLE_VIEW_PITCH;

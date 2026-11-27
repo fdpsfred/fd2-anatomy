@@ -499,8 +499,8 @@ void fd2_play_game_ending_cinematic(void)
     uint32 v;                  /* palette brightness sweep                      */
     uint32 brightness_sub;     /* 200-loop fade-out accumulator                 */
     uint32 sprite_idx;
-    uint32 dialog_id;
     uint32 portrait_id;
+    uint32 page_idx;
     int32  off_down;           /* var_14 — descending sprite x offset           */
     int32  off_up;             /* var_18 — ascending sprite x offset            */
     int    i;
@@ -546,17 +546,17 @@ void fd2_play_game_ending_cinematic(void)
 
     /* dialog dispatch 1 */
     if (data_fd2_chapter_current_chapter_id == CH27) {
-        portrait_id = 0x11;
-        dialog_id   = 4;
+        page_idx = 0x11;
+        portrait_id   = CHAR_ARES;
     } else {
-        fd2_show_portrait_dialog_with_input(0x25, 2);
-        fd2_show_portrait_dialog_with_input(0x15, 3);
-        fd2_show_portrait_dialog_with_input(0x1A, 4);
-        fd2_show_portrait_dialog_with_input(0x69, 5);
-        portrait_id = 6;
-        dialog_id   = 0x20;
+        fd2_show_portrait_dialog_with_input(CHAR_LORNA_HOLY_KNIGHT, 2);
+        fd2_show_portrait_dialog_with_input(CHAR_JONAH, 3);
+        fd2_show_portrait_dialog_with_input(CHAR_SAINT_KOLAS, 4);
+        fd2_show_portrait_dialog_with_input(UNIT_THUNDER_DRAGON, 5);
+        page_idx = 6;
+        portrait_id   = CHAR_SOL_SWORD_MASTER;
     }
-    fd2_show_portrait_dialog_with_input(dialog_id, portrait_id);
+    fd2_show_portrait_dialog_with_input(portrait_id, page_idx);
     fd2_delay_ms(500);
 
     /* 3x full palette fade + 200ms hold */
@@ -577,15 +577,15 @@ void fd2_play_game_ending_cinematic(void)
 
     /* dialog dispatch 2 */
     if (data_fd2_chapter_current_chapter_id == CH27) {
-        fd2_show_portrait_dialog_with_input(0x15, 0x12);
-        fd2_show_portrait_dialog_with_input(0x18, 0x13);
-        portrait_id = 0x14;
-        dialog_id   = 0x1A;
+        fd2_show_portrait_dialog_with_input(CHAR_JONAH, 0x12);
+        fd2_show_portrait_dialog_with_input(CHAR_SYLPHA, 0x13);
+        page_idx = 0x14;
+        portrait_id   = CHAR_SAINT_KOLAS;
     } else {
-        portrait_id = 7;
-        dialog_id   = 0x2D;
+        page_idx = 7;
+        portrait_id   = CHAR_BECKWITH_SNIPER;
     }
-    fd2_show_portrait_dialog_with_input(dialog_id, portrait_id);
+    fd2_show_portrait_dialog_with_input(portrait_id, page_idx);
     fd2_delay_ms(2000);
 
     /* 0x28-iteration horizontal-scroll duel intro */
@@ -614,16 +614,16 @@ void fd2_play_game_ending_cinematic(void)
 
     /* dialog dispatch 3 */
     if (data_fd2_chapter_current_chapter_id == CH27) {
-        fd2_show_portrait_dialog_with_input(0x20, 0x15);
-        fd2_show_portrait_dialog_with_input(0x24, 0x16);
-        portrait_id = 0x17;
-        dialog_id   = 0x20;
+        fd2_show_portrait_dialog_with_input(CHAR_SOL_SWORD_MASTER, 0x15);
+        fd2_show_portrait_dialog_with_input(CHAR_ARES_HOLY_KNIGHT, 0x16);
+        page_idx = 0x17;
+        portrait_id   = CHAR_SOL_SWORD_MASTER;
     } else {
-        fd2_show_portrait_dialog_with_input(0x20, 8);
-        portrait_id = 9;
-        dialog_id   = 0x24;
+        fd2_show_portrait_dialog_with_input(CHAR_SOL_SWORD_MASTER, 8);
+        page_idx = 9;
+        portrait_id   = CHAR_ARES_HOLY_KNIGHT;
     }
-    fd2_show_portrait_dialog_with_input(dialog_id, portrait_id);
+    fd2_show_portrait_dialog_with_input(portrait_id, page_idx);
 
     /* 200-iteration scroll with trailing palette fade-out (rows > 0x87) */
     brightness_sub = 0;
@@ -873,7 +873,7 @@ void fd2_play_final_chapter_30_ending(void)
         data_fd2_portrait_sprite_buf_ptr = (uint8 *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_dato_dat,
             (uint32)data_fd2_portrait_sprite_buf_ptr, (uint32)portrait_id);
-        fd2_assemble_dialog_frame_layered((uint32)scratch, SCREEN_PITCH, 5, 7, 5, 5);
+        fd2_assemble_dialog_frame_layered((uint32)scratch, SCREEN_PITCH, 5, PORTRAIT_FRAME_TOP_ROW, PORTRAIT_FRAME_CELLS, PORTRAIT_FRAME_CELLS);
 
         /* last character (char_idx 0) gets the long monologue */
         if (char_idx == 0) {

@@ -163,7 +163,7 @@ void fd2_load_chapter_background_layers(void)
 
         free((void *)data_fd2_graphics_animated_bg_buffer_ptr);
         data_fd2_graphics_animated_bg_buffer_ptr = 0;
-        fd2_scroll_text_screen_up_by_lines(0);
+        fd2_scroll_text_screen_up_by_lines(TEXT_SCROLL_RUN_PENDING);
         return;
     } else if (data_fd2_chapter_current_chapter_id != CH29 &&
                data_fd2_chapter_current_chapter_id != CH30) {
@@ -520,7 +520,7 @@ void fd2_dialog_open_speaker_portrait(uint32 portrait_id)
             (void *)data_fd2_ui_slide_bg_snapshot_buf_ptr, SCREEN_SIZE);
 
     fd2_assemble_dialog_frame_layered(
-        (uint32)data_fd2_ui_slide_composed_target_buf_ptr, SCREEN_PITCH, 5, 0x70, 0x13, 5);
+        (uint32)data_fd2_ui_slide_composed_target_buf_ptr, SCREEN_PITCH, 5, DIALOG_FRAME_BOTTOM_ROW, DIALOG_FRAME_COLS, DIALOG_FRAME_ROWS);
 
     if (portrait_id == 0x80) {
         data_fd2_dialog_active_portrait_blit_offset = PIXEL_ADDR(0, SCREEN_PITCH, 123, 13);

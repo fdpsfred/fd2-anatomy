@@ -182,7 +182,11 @@ enum char_id {
     CHAR_GAIA                    = 0x1E, /* 蓋亞 */
     CHAR_WARD                    = 0x1F, /* 渥德 */
     /* promoted forms 0x20-0x43: only the ones the code names by literal */
+    CHAR_SOL_SWORD_MASTER        = 0x20, /* 索爾 promoted to 劍聖 */
     CHAR_TINO_SWORD_MASTER       = 0x22, /* 鐵諾 promoted to 劍聖 */
+    CHAR_ARES_HOLY_KNIGHT        = 0x24, /* 亞雷斯 promoted to 聖騎士 */
+    CHAR_LORNA_HOLY_KNIGHT       = 0x25, /* 洛娜 promoted to 聖騎士 */
+    CHAR_BECKWITH_SNIPER         = 0x2D, /* 貝克威 promoted to 狙擊手 */
     CHAR_YUNI_SUMMONER           = 0x34, /* 悠妮 promoted to 召喚師 */
     CHAR_ARES_DRAGON_KNIGHT      = 0x36, /* 亞雷斯 promoted to 龍騎士 */
     CHAR_LORNA_DRAGON_KNIGHT     = 0x37, /* 洛娜 promoted to 龍騎士 */

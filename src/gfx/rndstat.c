@@ -143,7 +143,7 @@ void fd2_render_status_screen_static_layout(uint32 char_idx, uint32 overlay_buff
     portrait_pixels = (uint32)*data_fd2_portrait_sprite_buf_ptr
                       + (uint32)data_fd2_portrait_sprite_buf_ptr;
 
-    fd2_assemble_dialog_frame_layered(overlay_buffer, SCREEN_PITCH, 5, 7, 5, 5);
+    fd2_assemble_dialog_frame_layered(overlay_buffer, SCREEN_PITCH, 5, PORTRAIT_FRAME_TOP_ROW, PORTRAIT_FRAME_CELLS, PORTRAIT_FRAME_CELLS);
 
     fd2_dialog_sprite_blit_normal(
         overlay_buffer + data_fd2_dialog_active_portrait_blit_offset,

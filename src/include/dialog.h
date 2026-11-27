@@ -105,6 +105,29 @@ enum portrait_blink_timing {
     PORTRAIT_BLINK_PHASE_COUNT     = 4   /* phases 0..3 paint mouth frames 0, 1, 2, 1 */
 };
 
+/* Dialog box drawn by fd2_assemble_dialog_frame_layered: its size in
+ * 16-pixel cells (n_cols, n_rows) and the screen row of its top edge
+ * (row_offset; the dst_origin of fd2_play_dialog_open_animation). */
+enum dialog_frame_geometry {
+    DIALOG_FRAME_COLS       = 0x13,  /* 19 cells wide */
+    DIALOG_FRAME_ROWS       = 5,     /* 5 cells tall */
+    DIALOG_FRAME_TOP_ROW    = 2,     /* box at the top of the screen, portrait at DIALOG_PORTRAIT_POS_TOP */
+    DIALOG_FRAME_BOTTOM_ROW = 0x70   /* row 112: box at the bottom of the screen, portrait at DIALOG_PORTRAIT_POS_BOTTOM */
+};
+
+/* Square frame around a portrait (status screen, ending character cards),
+ * drawn by fd2_assemble_dialog_frame_layered. */
+enum portrait_frame_geometry {
+    PORTRAIT_FRAME_CELLS   = 5,  /* 5 x 5 cells (n_cols and n_rows) */
+    PORTRAIT_FRAME_TOP_ROW = 7   /* screen row of the top edge */
+};
+
+/* lines argument of fd2_scroll_text_screen_up_by_lines: a nonzero value only
+ * sets the pending line count; this value scrolls the background by it. */
+enum text_scroll_command {
+    TEXT_SCROLL_RUN_PENDING = 0
+};
+
 /* Line advance of fd2_display_dialog_scene (its line_height argument): the
  * pixel rows from one text line to the next. A line or page break moves the
  * output to render_base + render_pitch * line_height * line_count; glyphs are
