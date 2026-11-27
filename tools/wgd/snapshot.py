@@ -232,8 +232,8 @@ SEED = "data_fd2_shared_rng_seed"
 CHAPTER = "data_fd2_chapter_current_chapter_id"
 TURN = "data_fd2_battle_turn_counter"
 ACTIVE = "data_fd2_ui_play_active_flag"
-END = "data_fd2_chapter_event_or_battle_end_code"
-COUNT = "data_fd2_battle_party_member_count"
+END = "data_fd2_battle_end_code"
+COUNT = "data_fd2_battle_runtime_char_count"
 # Compared scalars, in report order: RNG seed, chapter, end code, turn, play-active flag, then the
 # town state the town-slot load writes (fd2_load_state_from_selected_slot) and the battle party
 # count.

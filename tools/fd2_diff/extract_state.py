@@ -97,7 +97,7 @@ PTR_GLOBALS = {
     "RUNCHAR": "data_fd2_battle_runtime_char_array_ptr",
     "CONSUMED": "data_fd2_field_map_tile_event_consumed_flags_ptr",
     "TILEMAP": "data_fd2_battle_tile_map_ptr",
-    "COUNT": "data_fd2_battle_party_member_count",
+    "COUNT": "data_fd2_battle_runtime_char_count",
 }
 RUNTIME_CHAR_SIZE = 0x50
 
