@@ -677,7 +677,7 @@ void fd2_render_save_slot_grid(uint32 highlight_slot, uint32 surface_offset,
             (uint32)data_fd2_all_game_text_ptr, GAME_TEXT_SAVE_SLOT_NUMBER, row_off + 0xa,
             SCREEN_PITCH, fill_color, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
 
-        chapter_id = (uint32)slot_base[0xa00];
+        chapter_id = (uint32)slot_base[offsetof(save_slot_record, chapter_id)];
         if (chapter_id == SAVE_SLOT_EMPTY) {
             tail_pos = row_off + 0x58;
             tail_page = GAME_TEXT_NO_SAVE_RECORD;

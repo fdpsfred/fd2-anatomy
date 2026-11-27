@@ -50,8 +50,8 @@ void fd2_save_runtime_char_to_template(void)
                 }
                 memmove((void *)tmpl, (void *)rt_char, RUNTIME_CHAR_SIZE);
                 memset((void *)(tmpl + offsetof(runtime_char, status_turns)), 0, 6);
-                tmpl[5] = (uint8)(tmpl[5] & 1);
-                if (tmpl[5] != 1) {
+                tmpl[5] = (uint8)(tmpl[5] & CHARFLAG_DEAD);
+                if (tmpl[5] != CHARFLAG_DEAD) {
                     *(uint16 *)(tmpl + 0x40) = *(uint16 *)(tmpl + 0x42);
                 }
                 *(uint16 *)(tmpl + 0x44) = *(uint16 *)(tmpl + 0x46);
@@ -245,14 +245,14 @@ void fd2_battle_reset_tile_transient_state(uint32 tile_map)
     uint32 tile_count;
 
     pTile = (uint8 *)tile_map;
-    tile_count = (uint16)((uint16)pTile[0] * (uint16)pTile[2]);
+    tile_count = (uint16)((uint16)pTile[offsetof(battle_tile_map, width)] * (uint16)pTile[offsetof(battle_tile_map, height)]);
     pTile = pTile + offsetof(battle_tile_map, tiles);
     do {
-        pTile[3] = 0xff;
-        pTile[2] = (uint8)(pTile[2] & 0x1f);
-        pTile[1] = (uint8)(pTile[1] & 0x03);
+        pTile[offsetof(battle_tile, range_mark)] = BATTLE_TILE_NOT_IN_RANGE;
+        pTile[offsetof(battle_tile, flags)] = (uint8)(pTile[offsetof(battle_tile, flags)] & BATTLE_TILE_EVENT_MASK);
+        pTile[offsetof(battle_tile, tile_word) + 1] = (uint8)(pTile[offsetof(battle_tile, tile_word) + 1] & (BATTLE_TILE_ID_MASK >> 8));
         tile_count = tile_count - 1;
-        pTile = pTile + 4;
+        pTile = pTile + sizeof(battle_tile);
     } while (tile_count != 0);
 }
 
@@ -294,7 +294,7 @@ void fd2_save_current_state_to_slot(uint32 prompt_flag)
     uint8 *pBuf;
     void  *fp;
     uint32 slot_result;
-    uint8 *slot_base;
+    save_slot_record *slot_base;
     uint32 checksum;
 
     pBuf = (uint8 *)malloc(SAVE_FILE_SIZE);
@@ -311,18 +311,18 @@ void fd2_save_current_state_to_slot(uint32 prompt_flag)
     do {
         slot_result = (uint32)fd2_save_slot_selector_ui((uint32)pBuf,
                                                         prompt_flag & 0xff);
-        if (slot_result != 0xffffffff) {
-            slot_base = pBuf + data_fd2_ui_menu_cursor_idx * 0xa28 + 0x312b;
-            memmove((void *)slot_base,
+        if (slot_result != MENU_SELECT_CANCELLED) {
+            slot_base = (save_slot_record *)(pBuf + data_fd2_ui_menu_cursor_idx * SAVE_SLOT_SIZE + SAVE_SLOT_AREA_OFFSET);
+            memmove((void *)slot_base->roster,
                     (void *)data_fd2_shared_menu_party_roster_buffer_ptr,
                     ROSTER_CHAR_CAPACITY * RUNTIME_CHAR_SIZE);
-            slot_base[0xa00] = (uint8)data_fd2_chapter_current_chapter_id;
-            slot_base[0xa01] = (uint8)data_fd2_shared_menu_party_member_count;
-            *(uint32 *)(slot_base + 0xa02) = data_fd2_shared_party_total_gold;
-            slot_base[0xa06] = data_fd2_ui_terrain_hud_user_enabled;
-            slot_base[0xa07] = data_fd2_ui_game_speed_flag;
-            slot_base[0xa08] = data_fd2_audio_bgm_enabled_flag;
-            slot_base[0xa09] = data_fd2_audio_sfx_enabled_flag;
+            slot_base->chapter_id = (uint8)data_fd2_chapter_current_chapter_id;
+            slot_base->party_member_count = (uint8)data_fd2_shared_menu_party_member_count;
+            slot_base->party_gold = data_fd2_shared_party_total_gold;
+            slot_base->terrain_hud_user_enabled = data_fd2_ui_terrain_hud_user_enabled;
+            slot_base->game_speed_flag = data_fd2_ui_game_speed_flag;
+            slot_base->bgm_enabled_flag = data_fd2_audio_bgm_enabled_flag;
+            slot_base->sfx_enabled_flag = data_fd2_audio_sfx_enabled_flag;
 
             fp = fopen("FD2.SAV", "wb");
             checksum = fd2_save_compute_checksum((uint32)pBuf, SAVE_FILE_SIZE);
@@ -345,7 +345,7 @@ void fd2_save_current_state_to_slot(uint32 prompt_flag)
             }
         }
         fd2_close_intro_dialog_with_slide_out();
-    } while (slot_result != 0xffffffff);
+    } while (slot_result != MENU_SELECT_CANCELLED);
 
     free(pBuf);
 }
@@ -390,7 +390,7 @@ void fd2_load_state_from_selected_slot(void)
     uint8 *pBuf;
     void  *fp;
     uint32 slot_result;
-    uint8 *slot_base;
+    save_slot_record *slot_base;
     int32  i;
     uint32 text_id;
 
@@ -408,21 +408,21 @@ void fd2_load_state_from_selected_slot(void)
     do {
         slot_result = (uint32)fd2_save_slot_selector_ui((uint32)pBuf, 1);
         fd2_close_intro_dialog_with_slide_out();
-        if (slot_result != 0xffffffff) {
-            slot_base = pBuf + data_fd2_ui_menu_cursor_idx * 0xa28 + 0x312b;
-            if (slot_base[0xa00] != 0xff) {
+        if (slot_result != MENU_SELECT_CANCELLED) {
+            slot_base = (save_slot_record *)(pBuf + data_fd2_ui_menu_cursor_idx * SAVE_SLOT_SIZE + SAVE_SLOT_AREA_OFFSET);
+            if (slot_base->chapter_id != SAVE_SLOT_EMPTY) {
                 if (data_fd2_chapter_per_chapter_category_table
-                        [slot_base[0xa00]] == 0) {
+                        [slot_base->chapter_id] == 0) {
                     memmove((void *)data_fd2_shared_menu_party_roster_buffer_ptr,
-                            (void *)slot_base, ROSTER_CHAR_CAPACITY * RUNTIME_CHAR_SIZE);
-                    data_fd2_chapter_current_chapter_id = slot_base[0xa00];
-                    data_fd2_shared_menu_party_member_count = slot_base[0xa01];
+                            (void *)slot_base->roster, ROSTER_CHAR_CAPACITY * RUNTIME_CHAR_SIZE);
+                    data_fd2_chapter_current_chapter_id = slot_base->chapter_id;
+                    data_fd2_shared_menu_party_member_count = slot_base->party_member_count;
                     data_fd2_shared_party_total_gold =
-                        *(uint32 *)(slot_base + 0xa02);
-                    data_fd2_ui_terrain_hud_user_enabled = slot_base[0xa06];
-                    data_fd2_ui_game_speed_flag = slot_base[0xa07];
-                    data_fd2_audio_bgm_enabled_flag = slot_base[0xa08];
-                    data_fd2_audio_sfx_enabled_flag = slot_base[0xa09];
+                        slot_base->party_gold;
+                    data_fd2_ui_terrain_hud_user_enabled = slot_base->terrain_hud_user_enabled;
+                    data_fd2_ui_game_speed_flag = slot_base->game_speed_flag;
+                    data_fd2_audio_bgm_enabled_flag = slot_base->bgm_enabled_flag;
+                    data_fd2_audio_sfx_enabled_flag = slot_base->sfx_enabled_flag;
 
                     if (data_fd2_portrait_sprite_cache != 0) {
                         free((void *)data_fd2_portrait_sprite_cache);
@@ -442,7 +442,7 @@ void fd2_load_state_from_selected_slot(void)
                     data_fd2_chapter_intro_active_metadata_entry_ptr =
                         (const chapter_intro_metadata_entry *)fd2_get_chapter_intro_metadata_entry(
                             data_fd2_chapter_current_chapter_id);
-                    slot_result = 0xffffffff;
+                    slot_result = MENU_SELECT_CANCELLED;
                     fd2_dialog_open_speaker_portrait(
                         (uint32)data_fd2_chapter_intro_menu_speaker_portrait_id_table[0]);
                     text_id = GAME_TEXT_RECORD_LOADED;
@@ -459,7 +459,7 @@ void fd2_load_state_from_selected_slot(void)
                 fd2_close_intro_dialog_with_slide_out();
             }
         }
-    } while (slot_result != 0xffffffff);
+    } while (slot_result != MENU_SELECT_CANCELLED);
 
     free(pBuf);
 }
@@ -492,13 +492,13 @@ void fd2_load_state_from_selected_slot(void)
  * does MOV EAX,ESI / POP EBP,EDI,ESI,EBX / RET; ESI holds the result,
  * so this is functionally identical to "return result;".
  * ---------------------------------------------------------------- */
-int fd2_save_slot_selector_ui(uint32 sav_decrypted_buf, uint32 manual_mode)
+int /* enum menu_select_result */ fd2_save_slot_selector_ui(uint32 sav_decrypted_buf, uint32 manual_mode)
 {
     uint32 scancode;
     int32  intro_iter;
     int    result;
 
-    result = 0;
+    result = MENU_SELECT_PENDING;
     data_fd2_ui_slide_anim_accumulator_buf_ptr = (uint8 *)malloc(SCREEN_SIZE);
     data_fd2_ui_slide_bg_snapshot_buf_ptr = (uint8 *)malloc(SCREEN_SIZE);
     data_fd2_ui_slide_composed_target_buf_ptr = (uint8 *)malloc(SCREEN_SIZE);
@@ -515,8 +515,8 @@ int fd2_save_slot_selector_ui(uint32 sav_decrypted_buf, uint32 manual_mode)
                               (uint32)data_fd2_ui_slide_composed_target_buf_ptr,
                               (uint8 *)sav_decrypted_buf);
     fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_PANEL_SLIDE_IN, 1);
-    for (intro_iter = 5; intro_iter >= 0; intro_iter--) {
-        fd2_slide_panel_down_step((uint32)(intro_iter * 0xd + 0x70),
+    for (intro_iter = DIALOG_SLIDE_OUT_FRAME_END - 1; intro_iter >= 0; intro_iter--) {
+        fd2_slide_panel_down_step((uint32)(intro_iter * DIALOG_SLIDE_ROWS_PER_FRAME + DIALOG_FRAME_BOTTOM_ROW),
                                   (uint32)data_fd2_ui_slide_anim_accumulator_buf_ptr,
                                   (uint32)data_fd2_ui_slide_composed_target_buf_ptr);
     }
@@ -541,7 +541,7 @@ int fd2_save_slot_selector_ui(uint32 sav_decrypted_buf, uint32 manual_mode)
             scancode = (uint32)(uint8)fd2_wait_for_input_dialog_with_blink(0);
         }
 
-        if (scancode == SCANCODE_DOWN && data_fd2_ui_menu_cursor_idx != 3) {
+        if (scancode == SCANCODE_DOWN && data_fd2_ui_menu_cursor_idx != SAVE_SLOT_COUNT - 1) {
             fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
                                      COMMON_SFX_SELECT, 1);
             data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx + 1;
@@ -554,12 +554,12 @@ int fd2_save_slot_selector_ui(uint32 sav_decrypted_buf, uint32 manual_mode)
             fd2_render_save_slot_grid(data_fd2_ui_menu_cursor_idx, SCREEN_BASE,
                                       (uint8 *)sav_decrypted_buf);
         } else if (scancode == SCANCODE_ENTER || scancode == SCANCODE_SPACE) {
-            result = 1;
+            result = MENU_SELECT_CONFIRMED;
         } else if (scancode == SCANCODE_ESC) {
-            result = -1;
+            result = MENU_SELECT_CANCELLED;
         }
 
-        if (result != 0) {
+        if (result != MENU_SELECT_PENDING) {
             return result;
         }
     } while (1);

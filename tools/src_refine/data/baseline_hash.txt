@@ -1,5 +1,19 @@
-f3ba091a18694dd2aff2b55c58f9eb336624e22b1aca9fb4e9fd79161958fb1b
+55057abc88e7b159a8a37fe3e4e963a1d1d54f9eb37b901c72c7d6d6b7ff386f
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
+# ADVANCED 2026-11-28: data unit rest_save_save. New struct save_slot_record (save.h, 0xA28
+#   bytes, pack(1): roster, chapter_id, party_member_count, party_gold, the four settings
+#   bytes and reserved_a0a); save.c reaches slot records through save_slot_record fields and
+#   writes SAVE_SLOT_SIZE / SAVE_SLOT_AREA_OFFSET, MENU_SELECT_* results, SAVE_SLOT_EMPTY,
+#   SAVE_SLOT_COUNT - 1, the DIALOG_ slide constants, CHARFLAG_DEAD, battle_tile offsets,
+#   BATTLE_TILE_NOT_IN_RANGE / _EVENT_MASK / (_ID_MASK >> 8) and sizeof(battle_tile);
+#   rndmenu.c reads offsetof(save_slot_record, chapter_id). Every constant folds to the same
+#   immediate or field offset. The new header identifiers moved 17 COMDEF/BSS globals within
+#   ui_menu/chintro.c, ui_menu/menu.c, ui_menu/shop.c, ui_menu/status.c and util/pathfnd.c.
+#   All 43 address uses offset the pointer value a global holds, index a table by a scalar's
+#   value or compare a scalar's value; none takes a moved global's address, so every access
+#   stays within each global's own extent; tools/oob_index_audit finds no out-of-bounds
+#   subscript. eqcheck PASS[RELOC]; FD2.EXE stays 336669 bytes.
+# Prior baseline: f3ba091a18694dd2aff2b55c58f9eb336624e22b1aca9fb4e9fd79161958fb1b
 # ADVANCED 2026-11-28: data unit consts_spell_id. New enum spell_id (common.h, 36 ids
 #   SPELL_FIRE..SPELL_DARK_WRAITH); anim.h includes table.h and sizes the three
 #   spell_palette_flash_table planes with SPELL_COUNT; spell id literals in anicombt.c,

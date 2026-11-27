@@ -2375,7 +2375,7 @@
     var EBX:4 | /uint | slot_iter
     var ESI:4 | /uint | slot_addr_or_sprite
     var HASH:79fcc408473:4 | /uint | name_dst_buf
-00030550 | 0x1df | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_save_slot_selector_ui(uint param_1, uint param_2)
+00030550 | 0x1df | __cdecl | USER_DEFINED | 0x0 | - | - | menu_select_result __cdecl fd2_save_slot_selector_ui(uint param_1, uint param_2)
     var AL:1 | /byte | input_byte
     var EAX:4 | /uint | pBuf_alloc
     var EAX:4 | /uint | scancode_or_addr

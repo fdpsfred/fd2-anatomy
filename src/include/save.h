@@ -35,6 +35,37 @@ enum save_slot_count {
     SAVE_SLOT_COUNT = 4
 };
 
+/* One save slot of the save buffer, at SAVE_SLOT_AREA_OFFSET +
+ * n * SAVE_SLOT_SIZE: the whole party roster followed by the scalar game
+ * state that fd2_save_current_state_to_slot stores and
+ * fd2_load_state_from_selected_slot restores. */
+#pragma pack(1)
+
+typedef struct {
+    runtime_char roster[ROSTER_CHAR_CAPACITY]; /* +0x000 copy of the party roster buffer (data_fd2_shared_menu_party_roster_buffer_ptr) */
+    uint8  chapter_id;                /* +0xA00 data_fd2_chapter_current_chapter_id (an enum chapter_id value), or SAVE_SLOT_EMPTY */
+    uint8  party_member_count;        /* +0xA01 data_fd2_shared_menu_party_member_count */
+    int32  party_gold;                /* +0xA02 data_fd2_shared_party_total_gold */
+    uint8  terrain_hud_user_enabled;  /* +0xA06 data_fd2_ui_terrain_hud_user_enabled */
+    uint8  game_speed_flag;           /* +0xA07 data_fd2_ui_game_speed_flag */
+    uint8  bgm_enabled_flag;          /* +0xA08 data_fd2_audio_bgm_enabled_flag */
+    uint8  sfx_enabled_flag;          /* +0xA09 data_fd2_audio_sfx_enabled_flag */
+    uint8  reserved_a0a[0x1E];        /* +0xA0A never written or read; in the last slot its final 4 bytes are the file checksum (SAVE_FILE_CHECKSUM_OFFSET) */
+} save_slot_record;
+
+ASSERT_OFFSET(save_slot_record, roster,                   0x000);
+ASSERT_OFFSET(save_slot_record, chapter_id,               0xA00);
+ASSERT_OFFSET(save_slot_record, party_member_count,       0xA01);
+ASSERT_OFFSET(save_slot_record, party_gold,               0xA02);
+ASSERT_OFFSET(save_slot_record, terrain_hud_user_enabled, 0xA06);
+ASSERT_OFFSET(save_slot_record, game_speed_flag,          0xA07);
+ASSERT_OFFSET(save_slot_record, bgm_enabled_flag,         0xA08);
+ASSERT_OFFSET(save_slot_record, sfx_enabled_flag,         0xA09);
+ASSERT_OFFSET(save_slot_record, reserved_a0a,             0xA0A);
+ASSERT_SIZE(save_slot_record, SAVE_SLOT_SIZE);
+
+#pragma pack()
+
 /* ---- src/save/save.c ---- */
 void fd2_battle_reset_tile_transient_state(uint32 tile_map);
 uint32 fd2_save_compute_checksum(uint32 buf, uint32 size);
@@ -43,7 +74,7 @@ uint32 fd2_save_compute_checksum(uint32 buf, uint32 size);
 #pragma aux fd2_save_compute_checksum modify [eax ebx ecx edx];
 void fd2_save_runtime_char_to_template(void);
 void fd2_save_crypt_buffer(uint32 buf, uint32 size);
-int fd2_save_slot_selector_ui(uint32 buf, uint32 mode);
+int /* enum menu_select_result */ fd2_save_slot_selector_ui(uint32 buf, uint32 mode);
 void fd2_save_current_state_to_slot(uint32 prompt_flag);
 void fd2_load_state_from_selected_slot(void);
 

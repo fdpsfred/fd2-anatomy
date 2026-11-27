@@ -1526,6 +1526,16 @@ enum /fd2/save/save_slot_count | size=0x1
 enum /fd2/save/save_slot_layout | size=0x2
     SAVE_SLOT_AREA_OFFSET = 0x312b
     SAVE_SLOT_SIZE = 0xa28
+struct /fd2/save/save_slot_record | size=0xa28 | align=0x1 | packing=disabled
+    +0x000 | 0xa00  | /fd2/common/runtime_char[32] | roster
+    +0xa00 | 0x1    | /uchar | chapter_id
+    +0xa01 | 0x1    | /uchar | party_member_count
+    +0xa02 | 0x4    | /int | party_gold
+    +0xa06 | 0x1    | /uchar | terrain_hud_user_enabled
+    +0xa07 | 0x1    | /uchar | game_speed_flag
+    +0xa08 | 0x1    | /uchar | bgm_enabled_flag
+    +0xa09 | 0x1    | /uchar | sfx_enabled_flag
+    +0xa0a | 0x1e   | /uchar[30] | reserved_a0a
 enum /fd2/save/save_slot_state | size=0x1
     SAVE_SLOT_EMPTY = 0xff
 enum /fd2/spell/aoe_scatter_anim | size=0x2
