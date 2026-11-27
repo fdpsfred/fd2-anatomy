@@ -283,6 +283,33 @@ enum figani_pose_anim_op {
     FIGANI_POSE_ANIM_REWIND = 0
 };
 
+/* Low byte of the palette_op fd2_play_spell_cast_sequence passes to
+ * fd2_step_figani_pose_animation for a struck target on a hit frame: the
+ * first of the TINT_RAMP_COLOR_COUNT palette entries of the tint ramp.
+ * Bits 8-15 hold the shake step (8 down to 2), so the op is always a tint
+ * (enum rle_palette_op). */
+enum spell_hit_tint_ramp {
+    SPELL_HIT_TINT_RAMP_EARLY_SPELLS = 0x20, /* spell_id 0..3 */
+    SPELL_HIT_TINT_RAMP_LATER_SPELLS = 0xB0  /* spell_id 4 and up */
+};
+
+/* Stack slots fd2_play_spell_cast_sequence holds the targets' FIGANI pose
+ * sheets in; all are cleared before the sheets of target_count targets
+ * are loaded (target_count is not checked against it). */
+enum spell_cast_figani_slots {
+    SPELL_CAST_FIGANI_SLOT_COUNT = 30
+};
+
+/* Offset, in the COMPOSITE_AREA_PITCH-wide buffer of 270 rows of
+ * fd2_play_spell_cast_sequence, of the 320x200 window its cast phases draw
+ * in and copy to the screen: column SCREEN_WIDTH / 2 of row 30. Hit frames
+ * draw the struck target up to 3 rows higher and up to 6 columns to either
+ * side, and spells 3, 7 and 9 copy the backdrop one row higher on every
+ * other frame. */
+enum spell_cast_view {
+    SPELL_CAST_VIEW_OFFSET = 30 * COMPOSITE_AREA_PITCH + SCREEN_WIDTH / 2
+};
+
 /* First palette entry fd2_animate_phase_banner_slide_in and
  * fd2_animate_phase_banner_slide_out dim: entries 0..0xF keep their base
  * colour while the turn banner fades, PHASE_BANNER_FADE_FIRST_INDEX..
@@ -301,13 +328,34 @@ enum hit_flash_silhouette {
 };
 
 /* Animation stream of ANI.DAT (fd2_play_ani_file_animation_sequence): an
- * ANI_STREAM_HEADER_SIZE-byte header whose word at +0xA5 is the frame count,
+ * ANI_STREAM_HEADER_SIZE-byte ani_stream_header (frame count in frame_count),
  * then each frame as an ANI_FRAME_HEADER_SIZE-byte header (+0 uint16 raw
  * byte count, +2 uint16 decoded chunk count) followed by the raw bytes. */
 enum ani_stream_layout {
     ANI_STREAM_HEADER_SIZE = 0xAD,
     ANI_FRAME_HEADER_SIZE  = 8
 };
+
+#pragma pack(1)
+
+/* Header at the start of every animation stream of ANI.DAT.
+ * fd2_play_ani_file_animation_sequence reads it whole and uses only
+ * frame_count; the frames follow it. In ANI.DAT, +0x00..+0xA0 hold the
+ * "AFM - Animation File Manager" version text and a title padded with
+ * spaces, and +0xA7..+0xAC the uint16 values 0x140, 0xC8 and 0xFA00 in
+ * every stream; the game reads none of them. */
+typedef struct {
+    uint8  reserved_00[0xA5];  /* +0x00  never read individually */
+    int16  frame_count;        /* +0xA5  number of frames that follow the header */
+    uint8  reserved_a7[6];     /* +0xA7  never read individually */
+} ani_stream_header;
+
+ASSERT_OFFSET(ani_stream_header, reserved_00, 0x00);
+ASSERT_OFFSET(ani_stream_header, frame_count, 0xA5);
+ASSERT_OFFSET(ani_stream_header, reserved_a7, 0xA7);
+ASSERT_SIZE(ani_stream_header, ANI_STREAM_HEADER_SIZE);
+
+#pragma pack()
 
 /* Title attract scroll panel of fd2_title_attract_and_main_menu: the
  * ATTRACT_SCROLL_SEGMENT_COUNT FDOTHER.DAT images from

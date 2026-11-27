@@ -161,6 +161,10 @@ enum /fd2/anim/ani_animation | size=0x4
 enum /fd2/anim/ani_rle_code | size=0x1
     ANI_RLE_RUN_LENGTH_MASK = 0x3f
     ANI_RLE_RUN_TAG = 0xc0
+struct /fd2/anim/ani_stream_header | size=0xad | align=0x1 | packing=disabled
+    +0x000 | 0xa5   | /uchar[165] | reserved_00
+    +0x0a5 | 0x2    | /short | frame_count
+    +0x0a7 | 0x6    | /uchar[6] | reserved_a7
 enum /fd2/anim/ani_stream_layout | size=0x1
     ANI_FRAME_HEADER_SIZE = 0x8
     ANI_STREAM_HEADER_SIZE = 0xad
@@ -236,6 +240,8 @@ enum /fd2/anim/party_overview_panel_geometry | size=0x1
     PARTY_OVERVIEW_WIDE_PANEL_WIDTH = 0xaa
 enum /fd2/anim/phase_banner_fade | size=0x1
     PHASE_BANNER_FADE_FIRST_INDEX = 0x10
+enum /fd2/anim/spell_cast_figani_slots | size=0x1
+    SPELL_CAST_FIGANI_SLOT_COUNT = 0x1e
 enum /fd2/anim/spell_cast_phase | size=0x4
     CAST_PHASE_CLOSE_BACK = 0x7
     CAST_PHASE_CLOSE_BEGIN = 0x6
@@ -246,6 +252,11 @@ enum /fd2/anim/spell_cast_phase | size=0x4
     CAST_PHASE_OPEN_BACK = 0x1
     CAST_PHASE_OPEN_BEGIN = 0x0
     CAST_PHASE_OPEN_FRONT = 0x2
+enum /fd2/anim/spell_cast_view | size=0x2
+    SPELL_CAST_VIEW_OFFSET = 0x4ba0
+enum /fd2/anim/spell_hit_tint_ramp | size=0x1
+    SPELL_HIT_TINT_RAMP_EARLY_SPELLS = 0x20
+    SPELL_HIT_TINT_RAMP_LATER_SPELLS = 0xb0
 struct /fd2/anim/spell_palette_flash_table | size=0x6c | align=0x1 | packing=disabled
     +0x000 | 0x24   | /uchar[36] | r
     +0x024 | 0x24   | /uchar[36] | g

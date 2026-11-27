@@ -1,5 +1,21 @@
-38230a86ceefc865a1ebd95f9ab5a172c90f5a0540543431288fe96d375746ad
+796a6dc11779fceb005c5598c313d923d9d9c0589b885de148b42ba455a30a5e
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
+# ADVANCED 2026-11-27: data unit rest_anim_anispell. New struct ani_stream_header and enums
+#   spell_hit_tint_ramp, spell_cast_figani_slots and spell_cast_view (anim.h);
+#   src/anim/anispell.c reads the ANI.DAT stream frame count through
+#   ani_stream_header.frame_count and writes SPELL_HIT_TINT_RAMP_EARLY_SPELLS / _LATER_SPELLS,
+#   SPELL_CAST_FIGANI_SLOT_COUNT and SPELL_CAST_VIEW_OFFSET for the literals 0x20 / 0xB0, 0x1E
+#   and 0x4BA0. Every constant folds to the same immediate. The new header identifiers moved 57
+#   COMDEF/BSS globals within anim/anicine.c, anim/anisummn.c, anim/aniwalk.c,
+#   battle/btl_aisc.c, dialog/dialog.c, rsrc/rsrc.c, ui_menu/chintro.c, ui_menu/shop.c,
+#   ui_menu/status.c and util/pathfnd.c. All 56 address uses pass or offset the pointer value a
+#   global holds, index a table by a scalar's value, compare a scalar's value, index
+#   data_fd2_dialog_frame_layer_save_buffer_ptrs within its 5 entries or return its base, or
+#   pass the two uint8 summon globals by address to fd2_tick_sprite_animation_step (which
+#   touches one byte each), so every access stays within each global's own extent;
+#   tools/oob_index_audit finds no out-of-bounds subscript and none of its unknown-size
+#   subscripts touches a moved global. eqcheck PASS[RELOC]; FD2.EXE stays 336669 bytes.
+# Prior baseline: 38230a86ceefc865a1ebd95f9ab5a172c90f5a0540543431288fe96d375746ad
 # ADVANCED 2026-11-27: data unit param_malloc. New enums ai_scan_buffer (battle.h),
 #   scaled_tile_table_layout (gfx.h), dialog_band_geometry and dialog_frame_layer_save
 #   (dialog.h), portrait_file_layout and member PORTRAIT_CACHE_SIZE (rsrc.h), struct

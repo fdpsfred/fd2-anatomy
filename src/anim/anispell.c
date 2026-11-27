@@ -29,7 +29,7 @@
  *
  * ANI.DAT layout: a 6-byte prefix, then a u32 absolute-offset TOC from
  * file offset 6 (entry i at 6+i*4). Each animation stream begins with an
- * 0xAD-byte header whose [0xA5] word is the frame count; each frame is an
+ * 0xAD-byte ani_stream_header whose frame_count is the frame count; each frame is an
  * 8-byte header ([0]=raw byte count, [2]=decoded chunk count) followed by
  * the raw frame bytes.
  *
@@ -70,7 +70,7 @@ void fd2_play_ani_file_animation_sequence(uint32 /* enum ani_animation */ anim_i
     fread(backbuf, 1, 2 * sizeof(uint32), fp);
     fseek(fp, (long)*(uint32 *)backbuf, SEEK_SET);
     fread(backbuf, 1, ANI_STREAM_HEADER_SIZE, fp);
-    frame_count = *(int16 *)((uint8 *)backbuf + 0xa5);
+    frame_count = ((ani_stream_header *)backbuf)->frame_count;
 
     for (frame_iter = 0; frame_iter < (int)frame_count; frame_iter++) {
         fread(frame_header, 1, ANI_FRAME_HEADER_SIZE, fp);
@@ -487,7 +487,7 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
     const uint8 intro_sfx_bank[10]      = { 82, 82, 83, 84, 85, 86, 87, 88, 89, 90 };
 
     uint8  *target_ids = (uint8 *)target_ids_arg;
-    uint32  figani_buf[30];
+    uint32  figani_buf[SPELL_CAST_FIGANI_SLOT_COUNT];
     uint8   tile_attr_buf[8];
 
     runtime_char *caster;
@@ -505,7 +505,7 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
     uint32  caster_anim_base;
     uint32  caster_last_frame;
 
-    uint32  palette_op_base;   /* portrait_load_idx_x100, init 0x20 */
+    uint32  palette_op_base;   /* enum spell_hit_tint_ramp */
     uint32  shine_table_offset;     /* portrait_load_idx_offset, init 0x0B */
     uint32  shake_step_counter;     /* palette_y_loop_counter, init 8 */
     uint32  shake_idx;              /* palette_idx, init 3 */
@@ -528,7 +528,7 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
     shake_step_counter = 8;
     shake_idx = 3;
     shake_y_dir = -1;
-    palette_op_base = 0x20;
+    palette_op_base = SPELL_HIT_TINT_RAMP_EARLY_SPELLS;
     shine_table_offset = PALETTE_REMAP_RED_RAMP;
     swap_toggle = 0;
 
@@ -545,10 +545,10 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
     }
 
     if (spell_id == 8) {
-        palette_op_base = 0xb0;
+        palette_op_base = SPELL_HIT_TINT_RAMP_LATER_SPELLS;
         shine_table_offset = PALETTE_REMAP_WHITE_RAMP;
     } else if (3 < (int)spell_id) {
-        palette_op_base = 0xb0;
+        palette_op_base = SPELL_HIT_TINT_RAMP_LATER_SPELLS;
         shine_table_offset = PALETTE_REMAP_BLUE_RAMP;
     }
 
@@ -557,7 +557,7 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
     free((void *)data_fd2_battle_scene_tile_gfx_ptr);
     data_fd2_battle_scene_tile_gfx_ptr = 0;
 
-    for (i = 0; i < 0x1e; i++) {
+    for (i = 0; i < (int)SPELL_CAST_FIGANI_SLOT_COUNT; i++) {
         figani_buf[i] = 0;
     }
 
@@ -661,19 +661,19 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
                    caster_idx, team_caster_sprite, (uint32)work, SCREEN_PITCH, CAST_PHASE_OPEN_BEGIN);
     fd2_step_figani_pose_animation(figani_buf[0], FIGANI_POSE_ANIM_REWIND, (uint32)work, COMPOSITE_AREA_PITCH);
     for (i = 0; i < n_frames; i++) {
-        fd2_blit_rectangle((uint32)work + 0x4ba0, COMPOSITE_AREA_PITCH, (uint32)backbuf,
+        fd2_blit_rectangle((uint32)work + SPELL_CAST_VIEW_OFFSET, COMPOSITE_AREA_PITCH, (uint32)backbuf,
                            SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
         data_fd2_battle_spell_cast_cinematic_phase_handler_table[spell_id](
-            caster_idx, team_caster_sprite, (uint32)work + 0x4ba0, COMPOSITE_AREA_PITCH, CAST_PHASE_OPEN_BACK);
+            caster_idx, team_caster_sprite, (uint32)work + SPELL_CAST_VIEW_OFFSET, COMPOSITE_AREA_PITCH, CAST_PHASE_OPEN_BACK);
         if (spell_id != 9) {
             fd2_blit_indexed_sprite(caster_figani_b, caster_last_frame,
-                                    (int)((uint32)work + 0x4ba0), COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+                                    (int)((uint32)work + SPELL_CAST_VIEW_OFFSET), COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
         }
         fd2_step_figani_pose_animation(figani_buf[0], RLE_PALETTE_OP_PASSTHROUGH,
-                                       (uint32)work + 0x4ba0, COMPOSITE_AREA_PITCH);
+                                       (uint32)work + SPELL_CAST_VIEW_OFFSET, COMPOSITE_AREA_PITCH);
         data_fd2_battle_spell_cast_cinematic_phase_handler_table[spell_id](
-            caster_idx, team_caster_sprite, (uint32)work + 0x4ba0, COMPOSITE_AREA_PITCH, CAST_PHASE_OPEN_FRONT);
-        fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)work + 0x4ba0, COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
+            caster_idx, team_caster_sprite, (uint32)work + SPELL_CAST_VIEW_OFFSET, COMPOSITE_AREA_PITCH, CAST_PHASE_OPEN_FRONT);
+        fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)work + SPELL_CAST_VIEW_OFFSET, COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
         fd2_wait_n_bios_ticks(1);
     }
 
@@ -694,29 +694,29 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
         for (anim_iter = 0; anim_iter < n_frames; anim_iter++) {
             if ((spell_id == 7) || (spell_id == 3) || (spell_id == 9)) {
                 swap_toggle = swap_toggle ^ 1;
-                swap_buf = (uint32)work + 0x4ba0 - swap_toggle * COMPOSITE_AREA_PITCH;
+                swap_buf = (uint32)work + SPELL_CAST_VIEW_OFFSET - swap_toggle * COMPOSITE_AREA_PITCH;
             } else {
-                swap_buf = (uint32)work + 0x4ba0;
+                swap_buf = (uint32)work + SPELL_CAST_VIEW_OFFSET;
             }
             fd2_blit_rectangle(swap_buf, COMPOSITE_AREA_PITCH, (uint32)backbuf, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
             data_fd2_battle_spell_cast_cinematic_phase_handler_table[spell_id](
-                caster_idx, team_caster_sprite, (uint32)work + 0x4ba0, COMPOSITE_AREA_PITCH, CAST_PHASE_HIT_BACK);
+                caster_idx, team_caster_sprite, (uint32)work + SPELL_CAST_VIEW_OFFSET, COMPOSITE_AREA_PITCH, CAST_PHASE_HIT_BACK);
             if (spell_id != 9) {
                 fd2_blit_indexed_sprite(caster_figani_b, caster_last_frame,
-                                        (int)((uint32)work + 0x4ba0), COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+                                        (int)((uint32)work + SPELL_CAST_VIEW_OFFSET), COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
             }
             if (is_miss) {
                 fd2_step_figani_pose_animation(figani_buf[target_iter], RLE_PALETTE_OP_PASSTHROUGH,
-                                               (uint32)work + 0x4ba0, COMPOSITE_AREA_PITCH);
+                                               (uint32)work + SPELL_CAST_VIEW_OFFSET, COMPOSITE_AREA_PITCH);
                 data_fd2_battle_spell_cast_cinematic_phase_handler_table[spell_id](
-                    caster_idx, team_caster_sprite, (uint32)work + 0x4ba0, COMPOSITE_AREA_PITCH, CAST_PHASE_HIT_FRONT);
+                    caster_idx, team_caster_sprite, (uint32)work + SPELL_CAST_VIEW_OFFSET, COMPOSITE_AREA_PITCH, CAST_PHASE_HIT_FRONT);
             } else {
                 fd2_step_figani_pose_animation(
                     figani_buf[target_iter],
                     shake_step_counter * 0x100 + palette_op_base,
                     shake_y_row_offsets[shake_idx] * COMPOSITE_AREA_PITCH +
                         shake_x_offsets[shake_idx] * shake_y_dir +
-                        (uint32)work + 0x4ba0,
+                        (uint32)work + SPELL_CAST_VIEW_OFFSET,
                     COMPOSITE_AREA_PITCH);
                 shake_step_counter = shake_step_counter - 1;
                 if (shake_step_counter == 1) {
@@ -726,7 +726,7 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
                     shake_idx = shake_idx + 1;
                 }
                 ret_phase = data_fd2_battle_spell_cast_cinematic_phase_handler_table[spell_id](
-                                caster_idx, team_caster_sprite, (uint32)work + 0x4ba0, COMPOSITE_AREA_PITCH, CAST_PHASE_HIT_FRONT);
+                                caster_idx, team_caster_sprite, (uint32)work + SPELL_CAST_VIEW_OFFSET, COMPOSITE_AREA_PITCH, CAST_PHASE_HIT_FRONT);
                 if (ret_phase == 1) {
                     flash_unit = 1;
                     if ((int)hit_count <= (int)(uint32)hp_lerp_hits[spell_id]) {
@@ -749,7 +749,7 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
                     shake_y_dir = 1 - (int)fd2_advance_rng_state() % 3;
                 }
             }
-            fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)work + 0x4ba0, COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
+            fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)work + SPELL_CAST_VIEW_OFFSET, COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
             fd2_wait_n_bios_ticks(1);
         }
 
@@ -767,19 +767,19 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
     n_frames = data_fd2_battle_spell_cast_cinematic_phase_handler_table[spell_id](
                    caster_idx, team_caster_sprite, (uint32)work, SCREEN_PITCH, CAST_PHASE_CLOSE_BEGIN);
     for (i = 0; i < n_frames; i++) {
-        fd2_blit_rectangle((uint32)work + 0x4ba0, COMPOSITE_AREA_PITCH, (uint32)backbuf,
+        fd2_blit_rectangle((uint32)work + SPELL_CAST_VIEW_OFFSET, COMPOSITE_AREA_PITCH, (uint32)backbuf,
                            SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
         data_fd2_battle_spell_cast_cinematic_phase_handler_table[spell_id](
-            caster_idx, team_caster_sprite, (uint32)work + 0x4ba0, COMPOSITE_AREA_PITCH, CAST_PHASE_CLOSE_BACK);
+            caster_idx, team_caster_sprite, (uint32)work + SPELL_CAST_VIEW_OFFSET, COMPOSITE_AREA_PITCH, CAST_PHASE_CLOSE_BACK);
         if (spell_id != 9) {
             fd2_blit_indexed_sprite(caster_figani_b, caster_last_frame,
-                                    (int)((uint32)work + 0x4ba0), COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+                                    (int)((uint32)work + SPELL_CAST_VIEW_OFFSET), COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
         }
         fd2_step_figani_pose_animation(figani_buf[target_count - 1], RLE_PALETTE_OP_PASSTHROUGH,
-                                       (uint32)work + 0x4ba0, COMPOSITE_AREA_PITCH);
+                                       (uint32)work + SPELL_CAST_VIEW_OFFSET, COMPOSITE_AREA_PITCH);
         data_fd2_battle_spell_cast_cinematic_phase_handler_table[spell_id](
-            caster_idx, team_caster_sprite, (uint32)work + 0x4ba0, COMPOSITE_AREA_PITCH, CAST_PHASE_CLOSE_FRONT);
-        fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)work + 0x4ba0, COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
+            caster_idx, team_caster_sprite, (uint32)work + SPELL_CAST_VIEW_OFFSET, COMPOSITE_AREA_PITCH, CAST_PHASE_CLOSE_FRONT);
+        fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)work + SPELL_CAST_VIEW_OFFSET, COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
         fd2_wait_n_bios_ticks(1);
     }
 
