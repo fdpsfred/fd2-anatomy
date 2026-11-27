@@ -13,7 +13,7 @@
  * (data_fd2_battle_pathfind_step_stack) for data_fd2_battle_pathfind_current_depth
  * frames, 8 bytes per frame, reading each frame's direction byte at [+3]; every
  * time that byte differs from the previous frame's it counts one transition (the
- * 0xFF prev-dir sentinel makes the first frame always count). No params (state via
+ * PATHFIND_DIRECTION_NONE prev-dir sentinel makes the first frame always count). No params (state via
  * the pathfind globals); returns the count shifted left 2 (== count * 4) so paths
  * with more turns get a higher weight, biasing the search toward more natural
  * zigzag paths over straight-line diagonal shortcuts.
@@ -27,7 +27,7 @@ uint8 fd2_pathfind_count_unique_directions(void)
 
     stack_ptr = (pathfind_step_frame *)data_fd2_battle_pathfind_step_stack;
     unique_count = 0;
-    prev_dir = 0xFF;
+    prev_dir = PATHFIND_DIRECTION_NONE;
     remain = data_fd2_battle_pathfind_current_depth;
     do {
         if (stack_ptr->direction != prev_dir) {
@@ -90,18 +90,18 @@ void fd2_flood_fill_movement_range_recursive(uint8 x, uint8 y, uint8 cost,
     /* right: (x+1) < map_width (unsigned) */
     if ((uint8)(x + 1) < data_fd2_battle_pathfind_map_width) {
         new_cost = 0;
-        if (fd2_flood_fill_neighbor_step(cost, btm_ptr + 4, &new_cost)) {
+        if (fd2_flood_fill_neighbor_step(cost, btm_ptr + sizeof(battle_tile), &new_cost)) {
             fd2_flood_fill_movement_range_recursive((uint8)(x + 1), y,
-                new_cost, btm_ptr + 4);
+                new_cost, btm_ptr + sizeof(battle_tile));
         }
     }
 
     /* left: x != 0 */
     if (x != 0) {
         new_cost = 0;
-        if (fd2_flood_fill_neighbor_step(cost, btm_ptr - 4, &new_cost)) {
+        if (fd2_flood_fill_neighbor_step(cost, btm_ptr - sizeof(battle_tile), &new_cost)) {
             fd2_flood_fill_movement_range_recursive((uint8)(x - 1), y,
-                new_cost, btm_ptr - 4);
+                new_cost, btm_ptr - sizeof(battle_tile));
         }
     }
 
@@ -173,7 +173,7 @@ int fd2_flood_fill_neighbor_step(uint8 remaining_cost, uint8 *btm_attr_ptr,
      * gives the terrain class, which indexes the movement cost row (ESI base). */
     attr_word = *(uint16 *)(btm_attr_ptr - 3);
     cost_idx = ((tile_attribute *)((uint32)data_fd2_battle_pathfind_tile_attribute_table_ptr
-        + (uint16)((attr_word & 0x3FF) << 2)))->terrain_class;
+        + (uint16)((attr_word & BATTLE_TILE_ID_MASK) << 2)))->terrain_class;
     tile_cost = *(uint8 *)((uint32)data_fd2_battle_pathfind_move_cost_table_ptr
         + (uint32)cost_idx);
 
@@ -183,8 +183,8 @@ int fd2_flood_fill_neighbor_step(uint8 remaining_cost, uint8 *btm_attr_ptr,
     flags = *(btm_attr_ptr - 1);
     if (tile_cost <= remaining_cost
         && (int8)*btm_attr_ptr < (int8)new_cost
-        && (flags & 0x40) == 0) {
-        if ((flags & 0x80) != 0) {
+        && (flags & BATTLE_TILE_FLAG_UNIT) == 0) {
+        if ((flags & BATTLE_TILE_FLAG_UNIT_ADJACENT) != 0) {
             new_cost = 0;
         }
         *btm_attr_ptr = new_cost;
@@ -268,9 +268,9 @@ void fd2_pathfind_recursive_with_direction(uint8 x, uint8 y, uint8 cost,
     if ((uint8)(x + 1) < data_fd2_battle_pathfind_map_width) {
         new_cost = 0;
         if (fd2_pathfind_neighbor_step_with_tiebreak((uint8)(x + 1), y, cost,
-                btm_ptr + 4, &new_cost)) {
+                btm_ptr + sizeof(battle_tile), &new_cost)) {
             fd2_pathfind_recursive_with_direction((uint8)(x + 1), y,
-                new_cost, btm_ptr + 4);
+                new_cost, btm_ptr + sizeof(battle_tile));
         }
     }
 
@@ -279,9 +279,9 @@ void fd2_pathfind_recursive_with_direction(uint8 x, uint8 y, uint8 cost,
     if (x != 0) {
         new_cost = 0;
         if (fd2_pathfind_neighbor_step_with_tiebreak((uint8)(x - 1), y, cost,
-                btm_ptr - 4, &new_cost)) {
+                btm_ptr - sizeof(battle_tile), &new_cost)) {
             fd2_pathfind_recursive_with_direction((uint8)(x - 1), y,
-                new_cost, btm_ptr - 4);
+                new_cost, btm_ptr - sizeof(battle_tile));
         }
     }
 
@@ -379,7 +379,7 @@ int fd2_pathfind_neighbor_step_with_tiebreak(uint8 x, uint8 y, uint8 remaining_c
      * gives the terrain class, which indexes the movement cost row (ESI base). */
     attr_word = *(uint16 *)(btm_attr_ptr - 3);
     cost_idx = ((tile_attribute *)((uint32)data_fd2_battle_pathfind_tile_attribute_table_ptr
-        + (uint16)((attr_word & 0x3FF) << 2)))->terrain_class;
+        + (uint16)((attr_word & BATTLE_TILE_ID_MASK) << 2)))->terrain_class;
     tile_cost = *(uint8 *)((uint32)data_fd2_battle_pathfind_move_cost_table_ptr
         + (uint32)cost_idx);
 
@@ -403,14 +403,14 @@ int fd2_pathfind_neighbor_step_with_tiebreak(uint8 x, uint8 y, uint8 remaining_c
         dir_code = fd2_pathfind_count_unique_directions();
         /* commit only if the new weight strictly beats the one already packed
          * into [-2] (its low 2 attr bits masked off): JBE -> skip. */
-        if (dir_code <= (uint8)(*(btm_attr_ptr - 2) & 0xFC)) {
+        if (dir_code <= (uint8)(*(btm_attr_ptr - 2) & (BATTLE_TILE_PATH_WEIGHT_MASK >> 8))) {
             return 0;
         }
     }
 
     /* commit: pack the direction code into [-2], preserving its low 2 bits (the
      * attribute's high 2 bits). */
-    *(btm_attr_ptr - 2) = (uint8)(dir_code | (*(btm_attr_ptr - 2) & 0x03));
+    *(btm_attr_ptr - 2) = (uint8)(dir_code | (*(btm_attr_ptr - 2) & (BATTLE_TILE_ID_MASK >> 8)));
 
     if (data_fd2_battle_pathfind_mode_flags == PATHFIND_MODE_LOCATE) {
         /* mode 2: write the residual marker, record the destination, recurse. */
@@ -422,10 +422,10 @@ int fd2_pathfind_neighbor_step_with_tiebreak(uint8 x, uint8 y, uint8 remaining_c
 
     /* modes 0/1: gate the marker write on passability. */
     flags = *(btm_attr_ptr - 1);
-    if ((flags & 0x40) != 0) {
+    if ((flags & BATTLE_TILE_FLAG_UNIT) != 0) {
         return 0;                                  /* impassable: no marker, no recurse */
     }
-    if ((flags & 0x80) != 0) {
+    if ((flags & BATTLE_TILE_FLAG_UNIT_ADJACENT) != 0) {
         new_cost = 0;                              /* sink: reachable but no expand */
     }
     *btm_attr_ptr = new_cost;
@@ -466,7 +466,7 @@ void fd2_pathfind_record_destination_xy(uint8 x, uint8 y, uint8 *btm_attr_ptr)
 {
     uint8 *out_buf;
 
-    if ((*(btm_attr_ptr - 1) & 0x40) != 0) {
+    if ((*(btm_attr_ptr - 1) & BATTLE_TILE_FLAG_UNIT) != 0) {
         out_buf = (uint8 *)data_fd2_battle_pathfind_path_output_buffer_ptr;
         out_buf[0] = x;
         out_buf[1] = y;

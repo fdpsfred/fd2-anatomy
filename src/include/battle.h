@@ -101,7 +101,7 @@ enum tile_attribute_layer {
 #pragma pack(1)
 
 typedef struct {
-    uint16 tile_word;   /* +0  low 10 bits: tile id (FDSHAP tile image and attribute record); bits 10-15: battle scratch, cleared by fd2_battle_reset_tile_transient_state */
+    uint16 tile_word;   /* +0  low 10 bits: tile id (FDSHAP tile image and attribute record); bits 10-15: path weight (BATTLE_TILE_PATH_WEIGHT_MASK), cleared by fd2_battle_reset_tile_transient_state */
     uint8  flags;       /* +2  low 5 bits: tile event number (0 = none); bits 5-7: battle marks, cleared by fd2_battle_reset_tile_transient_state */
     uint8  range_mark;  /* +3  movement / target range mark: steps left, 0xFF = not in range */
 } battle_tile;
@@ -124,11 +124,13 @@ ASSERT_SIZE(battle_tile_map, 8);    /* header plus one tile */
 
 #pragma pack()
 
-/* Masks of the battle_tile fields that fd2_read_tile_attribute_at_pos
- * extracts. */
+/* Masks of the battle_tile fields: the tile id and the tile event number
+ * that fd2_read_tile_attribute_at_pos extracts, and the path weight that
+ * fd2_pathfind_neighbor_step_with_tiebreak keeps in the tile word. */
 enum battle_tile_mask {
     BATTLE_TILE_ID_MASK    = 0x3FF, /* battle_tile.tile_word: tile id */
-    BATTLE_TILE_EVENT_MASK = 0x1F   /* battle_tile.flags: tile event number (0 = none) */
+    BATTLE_TILE_EVENT_MASK = 0x1F,  /* battle_tile.flags: tile event number (0 = none) */
+    BATTLE_TILE_PATH_WEIGHT_MASK = 0xFC00 /* battle_tile.tile_word: direction-run count << 2 of the path that last marked the tile; on an equal residual in PATHFIND_MODE_PATH_TIEBREAK the larger count wins */
 };
 
 /* tile_info -- what fd2_read_tile_attribute_at_pos stores for one map

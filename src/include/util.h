@@ -21,6 +21,14 @@ enum pathfind_result {
     PATHFIND_UNREACHABLE = 0xFF
 };
 
+/* Previous direction before the first frame when
+ * fd2_pathfind_count_unique_directions counts the direction runs of the step
+ * stack: no direction code (enum facing) equals it, so the first frame always
+ * starts a run. */
+enum pathfind_direction_mark {
+    PATHFIND_DIRECTION_NONE = 0xFF
+};
+
 /* DPMI (INT 31h) function numbers, written into AX before int386(INT_DPMI, ...)
  * by the wrappers of src/util/dpmi.c. */
 enum dpmi_function {
