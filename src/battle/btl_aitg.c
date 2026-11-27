@@ -442,7 +442,7 @@ int fd2_ai_walk_to_target_tile(uint32 target_x, uint32 target_y,
 
     pf_result = fd2_pathfind_to_destination(
         (uint32)pCostTbl, src_x, src_y, range_rem,
-        pPathBuf, target_x, target_y, 0,
+        pPathBuf, target_x, target_y, PATHFIND_MODE_PATH,
         (uint32)data_fd2_battle_tile_map_ptr,
         (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
 
@@ -450,8 +450,8 @@ int fd2_ai_walk_to_target_tile(uint32 target_x, uint32 target_y,
         fd2_battle_reset_tile_transient_state(
             (uint32)data_fd2_battle_tile_map_ptr);
         step_count = fd2_pathfind_to_destination(
-            (uint32)pCostTbl, src_x, src_y, 0x1C,
-            pPathBuf, target_x, target_y, 1,
+            (uint32)pCostTbl, src_x, src_y, AI_PATHFIND_EXTENDED_STEPS,
+            pPathBuf, target_x, target_y, PATHFIND_MODE_PATH_TIEBREAK,
             (uint32)data_fd2_battle_tile_map_ptr,
             (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
         if (step_count != 0xFF) {
@@ -521,7 +521,7 @@ int fd2_ai_walk_to_target_tile(uint32 target_x, uint32 target_y,
     fd2_paint_threat_overlay_for_team(ctx);
     walked = fd2_pathfind_to_destination(
         (uint32)pCostTbl, src_x, src_y, range_rem,
-        pPathBuf, best_x, best_y, 0,
+        pPathBuf, best_x, best_y, PATHFIND_MODE_PATH,
         (uint32)data_fd2_battle_tile_map_ptr,
         (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
     fd2_battle_reset_tile_transient_state(
@@ -702,8 +702,8 @@ int fd2_ai_seek_optimal_position(uint32 char_idx, uint32 ctx)
         fd2_get_movement_cost_table_for_job(movement_class);
     fd2_paint_threat_overlay_for_team(ctx);
     pathfind_result = fd2_pathfind_to_destination(
-        (uint32)pMove_cost_table, src_x, src_y, 0x1C,
-        (uint32)dst_xy, 0, 0, 2,
+        (uint32)pMove_cost_table, src_x, src_y, AI_PATHFIND_EXTENDED_STEPS,
+        (uint32)dst_xy, 0, 0, PATHFIND_MODE_LOCATE,
         (uint32)data_fd2_battle_tile_map_ptr,
         (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
     fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);

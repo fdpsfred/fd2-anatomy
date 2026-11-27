@@ -129,6 +129,14 @@ ASSERT_SIZE(tile_pos, 2);
 
 #pragma pack()
 
+/* Step budget the AI passes to fd2_pathfind_to_destination in place of the
+ * unit's own remaining movement: fd2_ai_seek_optimal_position searches with it
+ * for a tile flagged 0x40 to head for, and fd2_ai_walk_to_target_tile retries
+ * with it when the target is out of the unit's own reach. */
+enum ai_pathfind_budget {
+    AI_PATHFIND_EXTENDED_STEPS = 0x1C
+};
+
 /* ---- globals ---- */
 extern uint8  data_fd2_chapter_init_done_flag;                  /* 0x53A44 */
 extern runtime_char *data_fd2_battle_runtime_char_array_ptr;            /* 0x53A45 */

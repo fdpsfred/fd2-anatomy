@@ -392,7 +392,7 @@ int fd2_player_action_menu_loop(uint32 char_idx)
     fd2_paint_threat_overlay_for_team(1);
     path_step_count = fd2_pathfind_to_destination((uint32)move_cost_table,
         saved_x, saved_y, range_remaining, (uint32)alloc_buf,
-        data_fd2_battle_cursor_world_x, data_fd2_battle_cursor_world_y, 0,
+        data_fd2_battle_cursor_world_x, data_fd2_battle_cursor_world_y, PATHFIND_MODE_PATH,
         (uint32)data_fd2_battle_tile_map_ptr, (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
     fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
