@@ -24,7 +24,7 @@
     var EDI:4 | /uint | bg_width
     var ESI:4 | /uint | bg_height
     var HASH:3f3808f4f3:4 | /uint | fdother_idx
-0001088d | 0x2b6 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_load_chapter_battle_data(uint chapter_id)
+0001088d | 0x2b6 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_load_chapter_battle_data(chapter_id chapter_id)
     var EAX:4 | /uint | frame_or_aux
     var EAX:4 | /uint | pSlot_iter
     var EAX:4 | /uint | pRuntime_char_alloc
@@ -1425,7 +1425,7 @@
     var EAX:4 | /uint | fb_ret
     var EAX:4 | /uint | image_data
     var EAX:4 | /uint | stage2_src
-0001f81e | 0x86 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_load_and_fade_in_cinematic_image(uint anim_idx, uint per_frame_delay, uint palette_idx)
+0001f81e | 0x86 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_load_and_fade_in_cinematic_image(ani_animation anim_idx, uint per_frame_delay, uint palette_idx)
     var EAX:4 | /uint | tmp_buf
     var EAX:4 | /uint | fb_ret
 0001f882 | 0x12 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_palette_fade_to_black(void)

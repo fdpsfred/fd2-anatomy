@@ -149,6 +149,11 @@ struct /crt_xi_init_entry | size=0x6 | align=0x1 | packing=disabled
     +0x001 | 0x1    | /byte | bPriority
     +0x002 | 0x4    | /void * | pInit_fnptr
 enum /fd2/anim/ani_animation | size=0x4
+    ANI_ATTRACT_INSERT_1_PART_1 = 0x4
+    ANI_ATTRACT_INSERT_1_PART_2 = 0x5
+    ANI_ATTRACT_INSERT_2_PART_1 = 0x6
+    ANI_ATTRACT_INSERT_2_PART_2 = 0x7
+    ANI_ATTRACT_INSERT_3 = 0x8
     ANI_GAME_ENDING = 0x2
     ANI_HIDDEN_STAGE_UNLOCK = 0x0
     ANI_TITLE_ATTRACT = 0x3
@@ -356,6 +361,7 @@ enum /fd2/common/chapter_id | size=0x4
     CH28 = 0x1b
     CH29 = 0x1c
     CH30 = 0x1d
+    CH30_ENDING_MAP = 0x1e
 enum /fd2/common/char_flag | size=0x1
     CHARFLAG_ACTED = 0x80
     CHARFLAG_CANNOT_ACT = 0x4
@@ -933,6 +939,8 @@ struct /fd2/rsrc/char_spawn_pos | size=0x6 | align=0x1 | packing=disabled
 struct /fd2/rsrc/char_spawn_pos_table | size=0x8 | align=0x1 | packing=disabled
     +0x000 | 0x2    | /ushort | count
     +0x002 | 0x6    | /fd2/rsrc/char_spawn_pos[1] | positions
+enum /fd2/rsrc/cinematic_palette_arg | size=0x1
+    CINEMATIC_PALETTE_KEEP = 0xffffffffffffffff
 enum /fd2/rsrc/dat_archive_layout | size=0x1
     DAT_OFFSET_TABLE_POS = 0x6
 enum /fd2/rsrc/fdfield_resource | size=0x1

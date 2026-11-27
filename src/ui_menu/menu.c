@@ -136,7 +136,7 @@ int fd2_field_command_menu_loop(void)
         if (data_fd2_ui_menu_cursor_idx != MENU_SLOT_DOWN) {
             return 0;
         }
-        fd2_dialog_open_speaker_portrait(0x4b);
+        fd2_dialog_open_speaker_portrait(UNIT_UNUSED_4B);
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_END_TURN_PROMPT,
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
             SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);

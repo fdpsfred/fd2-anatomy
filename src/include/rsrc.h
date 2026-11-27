@@ -25,7 +25,7 @@ enum dat_archive_layout {
 /* Resource indices of FDOTHER.DAT (data_fd2_string_resource_filename_fdother_dat)
  * loaded with a fixed index. Named after the code that loads them. */
 enum fdother_resource {
-    FDOTHER_BASE_PALETTE                  = 0x00, /* VGA palette of maps and menus, into data_fd2_vga_palette_data_ptr */
+    FDOTHER_BASE_PALETTE                  = 0x00, /* VGA palette of maps and menus, into data_fd2_vga_palette_data_ptr; also of ANI.DAT animations 0, 5 and 7 in the title attract */
     FDOTHER_CURSOR_SPRITES                = 0x01, /* data_fd2_cursor_highlight_sprite_sheet_ptr (enum cursor_sprite) */
     FDOTHER_MENU_DIALOG_BOX_SPRITES       = 0x02, /* data_fd2_menu_dialog_box_sprite_sheet_ptr */
     FDOTHER_PALETTE_REMAP_TABLES          = 0x03, /* data_fd2_tile_anim_table_base (enum palette_remap_ramp) */
@@ -68,7 +68,7 @@ enum fdother_resource {
     FDOTHER_WARP_SFX_BANK                 = 0x51, /* SFX bank of fd2_animate_warp_teleport_char */
     FDOTHER_EARTHQUAKE_SFX_BANK           = 0x58, /* earthquake SFX of fd2_chapter_25_init; also the cast-intro bank of 神雷術 */
     FDOTHER_PARTY_JOIN_SFX_BANK           = 0x5F, /* SFX bank of fd2_animate_party_addition_with_appear_effect */
-    FDOTHER_ATTRACT_ANI_PALETTE           = 0x63, /* palette of the title attract ANI.DAT animation 3 */
+    FDOTHER_ATTRACT_ANI_PALETTE           = 0x63, /* palette of the title attract ANI.DAT animations 3, 4, 6 and 8 */
     FDOTHER_ATTRACT_OPENING_IMAGE         = 0x64, /* first image inserted into the title attract scroll */
     FDOTHER_ATTRACT_SCROLL_PALETTE        = 0x65, /* palette of the title attract scroll panel */
     FDOTHER_ATTRACT_FLASH_PALETTE         = 0x66  /* palette swapped in for a flash of the attract scroll panel */
@@ -79,6 +79,12 @@ enum fdother_resource {
  * spell_id + FDOTHER_SUMMON_SPRITE_SPELL_BIAS. */
 enum fdother_summon_sprite {
     FDOTHER_SUMMON_SPRITE_SPELL_BIAS = 0x21
+};
+
+/* palette_idx of fd2_load_and_fade_in_cinematic_image: any other value is the
+ * FDOTHER.DAT resource loaded as the palette. */
+enum cinematic_palette_arg {
+    CINEMATIC_PALETTE_KEEP = -1  /* skip the screen clear and the load: keep the current palette */
 };
 
 /* Fixed resource indices of BG.DAT (data_fd2_string_resource_filename_bg_dat).
@@ -178,11 +184,11 @@ extern const char data_fd2_string_resource_filename_fdmus_dat[10];              
 void fd2_restore_portrait_cache_from_tmp(void);
 uint32 fd2_load_dat_resource(uint32 fname, uint32 buf, uint32 idx);
 int  fd2_load_portrait_to_cache(uint32 portrait_id, uint32 fp);
-void fd2_load_chapter_battle_data(uint32 chapter_id);
+void fd2_load_chapter_battle_data(uint32 /* enum chapter_id */ chapter_id);
 void fd2_load_chapter_portraits_and_dump_tmp(uint32 target_race_id);
 int  fd2_load_chapter_shop_item_ids(uint8 *out_buf);
 void fd2_load_chapter_background_layers(void);
-void fd2_load_and_fade_in_cinematic_image(uint32 anim_idx, uint32 per_frame_delay,
+void fd2_load_and_fade_in_cinematic_image(uint32 /* enum ani_animation */ anim_idx, uint32 per_frame_delay,
                                           uint32 palette_idx);
 void fd2_dialog_open_speaker_portrait(uint32 portrait_id);
 

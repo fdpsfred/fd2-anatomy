@@ -418,7 +418,7 @@ int fd2_chapter_transition_menu(void)
         /* ---- BATTLE CHAPTER: save prompt + recruitment screen ---- */
         memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
         fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, 0);
-        fd2_dialog_open_speaker_portrait(0x4b);
+        fd2_dialog_open_speaker_portrait(UNIT_UNUSED_4B);
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_BATTLE_SAVE_PROMPT,
                                  PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 100, 119),
                                  SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
@@ -498,7 +498,7 @@ int fd2_chapter_transition_with_intro(void)
     fd2_set_bgm_track_with_fade(BGM_TRACK_STOP, 0);
 
     if (data_fd2_ui_town_menu_cursor == TOWN_MENU_EXIT) {
-        fd2_dialog_open_speaker_portrait(0x4b);
+        fd2_dialog_open_speaker_portrait(UNIT_UNUSED_4B);
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_ENTER_BATTLEFIELD_PROMPT,
                                  PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119),
                                  SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);

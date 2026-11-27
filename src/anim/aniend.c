@@ -141,9 +141,9 @@ int fd2_title_attract_and_main_menu(void)
         }
         row_offset = (uint32)(iVar4 * 0x140);
         if (iVar4 == 0x19) {
-            palette_idx_arg = 0;
+            palette_idx_arg = FDOTHER_BASE_PALETTE;
             ms_per_frame = 0xF;
-            anim_idx = 0;
+            anim_idx = ANI_HIDDEN_STAGE_UNLOCK;
             fd2_load_and_fade_in_cinematic_image(anim_idx, ms_per_frame, palette_idx_arg);
             fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)panel_buf + row_offset,
                                SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
@@ -154,10 +154,10 @@ int fd2_title_attract_and_main_menu(void)
         } else {
             if (iVar4 == 0x14A) {
                 fd2_play_palette_fade_to_black();
-                fd2_load_and_fade_in_cinematic_image(4, 0x5A, 99);
-                palette_idx_arg = 0;
+                fd2_load_and_fade_in_cinematic_image(ANI_ATTRACT_INSERT_1_PART_1, 0x5A, FDOTHER_ATTRACT_ANI_PALETTE);
+                palette_idx_arg = FDOTHER_BASE_PALETTE;
                 ms_per_frame = 0x32;
-                anim_idx = 5;
+                anim_idx = ANI_ATTRACT_INSERT_1_PART_2;
                 fd2_load_and_fade_in_cinematic_image(anim_idx, ms_per_frame, palette_idx_arg);
                 fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)panel_buf + row_offset,
                                    SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
@@ -167,10 +167,10 @@ int fd2_title_attract_and_main_menu(void)
                 fd2_play_palette_fade_in();
             } else if (iVar4 == 0xD2) {
                 fd2_play_palette_fade_to_black();
-                fd2_load_and_fade_in_cinematic_image(6, 0x5A, 99);
-                palette_idx_arg = 0;
+                fd2_load_and_fade_in_cinematic_image(ANI_ATTRACT_INSERT_2_PART_1, 0x5A, FDOTHER_ATTRACT_ANI_PALETTE);
+                palette_idx_arg = FDOTHER_BASE_PALETTE;
                 ms_per_frame = 0x32;
-                anim_idx = 7;
+                anim_idx = ANI_ATTRACT_INSERT_2_PART_2;
                 fd2_load_and_fade_in_cinematic_image(anim_idx, ms_per_frame, palette_idx_arg);
                 fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)panel_buf + row_offset,
                                    SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
@@ -180,9 +180,9 @@ int fd2_title_attract_and_main_menu(void)
                 fd2_play_palette_fade_in();
             } else if (iVar4 == 0x6E) {
                 fd2_play_palette_fade_to_black();
-                palette_idx_arg = 99;
+                palette_idx_arg = FDOTHER_ATTRACT_ANI_PALETTE;
                 ms_per_frame = 0x5A;
-                anim_idx = 8;
+                anim_idx = ANI_ATTRACT_INSERT_3;
                 fd2_load_and_fade_in_cinematic_image(anim_idx, ms_per_frame, palette_idx_arg);
                 fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)panel_buf + row_offset,
                                    SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
@@ -711,7 +711,7 @@ void fd2_play_game_ending_cinematic(void)
  * invoked just before the 20-char credit roll).
  *
  * Chapter-30 final per-character portrait + epilogue monologue sequence:
- *   - load chapter-30 battle data (idx 0x1E); set the dialog portrait blit
+ *   - load the CH30_ENDING_MAP battle data (0x1E, the ending map after CH30); set the dialog portrait blit
  *     offset to 0xC88
  *   - 0x36B00-byte workspace: render the farewell narration (ENDING_TEXT_FAREWELL_NARRATION),
  *     then run a 500-iteration palette "breathing" sweep (brightness 0x28
@@ -740,7 +740,7 @@ void fd2_play_game_ending_cinematic(void)
  * in AX, which the compiler reuses in AL.
  *
  * Resources:
- *   chapter-30 battle data row (idx 0x1E)
+ *   CH30_ENDING_MAP battle data row (0x1E)
  *   TAI.DAT[3]            -- chapter-30 ending backdrop sprite
  *   FDOTHER.DAT[0x38]     -- RLE base image
  *   FIGANI.DAT[portrait*3 (+1)] -- per-char sprite sheet + pose data
@@ -779,7 +779,7 @@ void fd2_play_final_chapter_30_ending(void)
     sprite_sheet = 0;
     jitter_counter = 0;
 
-    fd2_load_chapter_battle_data(0x1E);
+    fd2_load_chapter_battle_data(CH30_ENDING_MAP);
     data_fd2_dialog_active_portrait_blit_offset = PIXEL_ADDR(0, SCREEN_PITCH, 8, 10);
 
     workspace = malloc(0x36B00);

@@ -58,6 +58,7 @@ enum chapter_id {
     CH16 = 0x0F, CH17 = 0x10, CH18 = 0x11, CH19 = 0x12, CH20 = 0x13,
     CH21 = 0x14, CH22 = 0x15, CH23 = 0x16, CH24 = 0x17, CH25 = 0x18,
     CH26 = 0x19, CH27 = 0x1A, CH28 = 0x1B, CH29 = 0x1C, CH30 = 0x1D,
+    CH30_ENDING_MAP     = 0x1E, /* ending map after CH30: fd2_chapter_30_end advances to it, fd2_play_final_chapter_30_ending loads it */
     CH01_PROLOGUE_MAP_B = 0x1F, /* second prologue map, set by fd2_chapter_01_init before the CH01 battle */
     CH01_PROLOGUE_MAP_A = 0x20  /* first prologue map, set by fd2_chapter_01_init */
 };
@@ -222,7 +223,7 @@ enum char_id {
     UNIT_ELF_ALLY                = 0x48, /* 精靈 */
     UNIT_DRAGONKIN_ALLY          = 0x49, /* 龍人 */
     UNIT_DEMON_UNUSED            = 0x4A, /* 惡魔 */
-    UNIT_UNUSED_4B               = 0x4B, /* blank name page */
+    UNIT_UNUSED_4B               = 0x4B, /* blank name page; its DATO.DAT portrait is the speaker of the system dialogs (save, quit, chapter transition, sortie, errors) */
     UNIT_SOLDIER                 = 0x4C, /* 士兵 */
     UNIT_ELITE_WARRIOR           = 0x4D, /* 精英戰士 */
     UNIT_ARMORED_WARRIOR         = 0x4E, /* 鎧甲武士 */
@@ -275,11 +276,11 @@ enum char_id {
     UNIT_FIRE_FIEND              = 0x7D, /* 火魔神 */
     UNIT_SKY_FIEND               = 0x7E, /* 空魔神 */
     UNIT_DARK_DRAGON             = 0x7F, /* 暗黑龍 */
-    UNIT_UNUSED_80               = 0x80, /* blank name page */
-    UNIT_UNUSED_81               = 0x81, /* blank name page */
-    UNIT_UNUSED_82               = 0x82, /* blank name page */
-    UNIT_UNUSED_83               = 0x83, /* blank name page */
-    UNIT_UNUSED_84               = 0x84, /* blank name page */
+    UNIT_UNUSED_80               = 0x80, /* blank name page; DATO.DAT portrait of a chapter-intro-menu speaker, drawn at a fixed position by fd2_dialog_open_speaker_portrait */
+    UNIT_UNUSED_81               = 0x81, /* blank name page; DATO.DAT portrait of a chapter-intro-menu speaker, drawn at a fixed position by fd2_dialog_open_speaker_portrait */
+    UNIT_UNUSED_82               = 0x82, /* blank name page; DATO.DAT portrait of a chapter-intro-menu speaker, drawn at a fixed position by fd2_dialog_open_speaker_portrait */
+    UNIT_UNUSED_83               = 0x83, /* blank name page; DATO.DAT portrait of a chapter-intro-menu speaker, drawn at a fixed position by fd2_dialog_open_speaker_portrait */
+    UNIT_UNUSED_84               = 0x84, /* blank name page; DATO.DAT portrait of a chapter-intro-menu speaker, drawn at a fixed position by fd2_dialog_open_speaker_portrait */
     UNIT_VILLAGER_FEMALE         = 0x85, /* 女村民 */
     UNIT_VILLAGER_MALE           = 0x86, /* 男村民 */
     UNIT_CANAAN_III              = 0x87  /* 卡納恩三世 */

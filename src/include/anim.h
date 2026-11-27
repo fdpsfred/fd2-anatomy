@@ -12,7 +12,12 @@ enum ani_animation {
     ANI_HIDDEN_STAGE_UNLOCK = 0, /* fd2_play_chapter_21_hidden_stage_unlock_cinematic, after its sprite loop; also an insert of the title attract scroll */
     ANI_TITLE_MENU_REVEAL   = 1, /* last animation of the title attract, before the main menu; the only one with an SFX bank */
     ANI_GAME_ENDING         = 2, /* fd2_play_game_ending_cinematic, after the ending title image */
-    ANI_TITLE_ATTRACT       = 3  /* first ANI animation of the title attract */
+    ANI_TITLE_ATTRACT       = 3, /* first ANI animation of the title attract */
+    ANI_ATTRACT_INSERT_1_PART_1 = 4, /* title attract scroll, row 0x14A: first part, palette FDOTHER_ATTRACT_ANI_PALETTE */
+    ANI_ATTRACT_INSERT_1_PART_2 = 5, /* title attract scroll, row 0x14A: second part, palette FDOTHER_BASE_PALETTE */
+    ANI_ATTRACT_INSERT_2_PART_1 = 6, /* title attract scroll, row 0xD2: first part, palette FDOTHER_ATTRACT_ANI_PALETTE */
+    ANI_ATTRACT_INSERT_2_PART_2 = 7, /* title attract scroll, row 0xD2: second part, palette FDOTHER_BASE_PALETTE */
+    ANI_ATTRACT_INSERT_3        = 8  /* title attract scroll, row 0x6E, palette FDOTHER_ATTRACT_ANI_PALETTE */
 };
 
 /* FIGANI.DAT resource index = runtime_char.form_id * FIGANI_SHEETS_PER_FORM

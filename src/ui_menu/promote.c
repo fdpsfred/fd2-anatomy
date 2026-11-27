@@ -955,7 +955,7 @@ int fd2_run_recruitment_or_branch_screen(void)
     fd2_pin_required_char_to_party_slot1(required_id);
 
 after_pin:
-    fd2_dialog_open_speaker_portrait(0x4b);
+    fd2_dialog_open_speaker_portrait(UNIT_UNUSED_4B);
     fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_ENTER_BATTLEFIELD_CONFIRM,
         PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119),
         SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);

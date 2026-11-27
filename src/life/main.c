@@ -341,7 +341,7 @@ void fd2_load_save_and_init_engine(void)
     fd2_save_crypt_buffer((uint32)pBuf, SAVE_FILE_SIZE);
     if (fd2_save_compute_checksum((uint32)pBuf, SAVE_FILE_SIZE)
             != *(uint32 *)(pBuf + SAVE_FILE_CHECKSUM_OFFSET)) {
-        fd2_dialog_open_speaker_portrait(0x4B);
+        fd2_dialog_open_speaker_portrait(UNIT_UNUSED_4B);
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_BATTLE_SAVE_CORRUPTED,
                                  PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
                                  SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
