@@ -148,6 +148,11 @@ struct /crt_xi_init_entry | size=0x6 | align=0x1 | packing=disabled
     +0x000 | 0x1    | /byte | bDone_flag
     +0x001 | 0x1    | /byte | bPriority
     +0x002 | 0x4    | /void * | pInit_fnptr
+enum /fd2/anim/ani_animation | size=0x4
+    ANI_GAME_ENDING = 0x2
+    ANI_HIDDEN_STAGE_UNLOCK = 0x0
+    ANI_TITLE_ATTRACT = 0x3
+    ANI_TITLE_MENU_REVEAL = 0x1
 struct /fd2/anim/anim_frame | size=0x9 | align=0x1 | packing=disabled
     +0x000 | 0x2    | /ushort | draw_x
     +0x002 | 0x2    | /ushort | draw_y

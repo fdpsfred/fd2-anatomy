@@ -107,7 +107,7 @@ int fd2_title_attract_and_main_menu(void)
         (uint32)data_fd2_vga_palette_data_ptr, FDOTHER_ATTRACT_ANI_PALETTE);
     memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
     fd2_set_vga_palette_range(0, 0xFF, 0);
-    fd2_play_ani_file_animation_sequence(3, 0x5A, 1);
+    fd2_play_ani_file_animation_sequence(ANI_TITLE_ATTRACT, 0x5A, 1);
     fd2_play_palette_fade_to_black();
 
     /* Phase 4 -- build scrollable panel */
@@ -245,7 +245,7 @@ int fd2_title_attract_and_main_menu(void)
         (uint32)data_fd2_vga_palette_data_ptr, FDOTHER_TITLE_MENU_PALETTE);
     memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
     fd2_set_vga_palette_range(0, 0xFF, 0);
-    fd2_play_ani_file_animation_sequence(1, 0xF, 1);
+    fd2_play_ani_file_animation_sequence(ANI_TITLE_MENU_REVEAL, 0xF, 1);
     fd2_play_sfx_sample_from_bank((uint32)sfx_bank, 3, 1);
     fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, VGA_DAC_LEVEL_COUNT);
     fd2_blit_indexed_sprite_rle(SCREEN_BASE, SCREEN_PITCH, (uint32)ptr_00, 0);
@@ -419,7 +419,7 @@ void fd2_play_chapter_21_hidden_stage_unlock_cinematic(void)
         fd2_clear_keyboard_buffer();
     }
 
-    fd2_play_ani_file_animation_sequence(0, 0xF, 0);
+    fd2_play_ani_file_animation_sequence(ANI_HIDDEN_STAGE_UNLOCK, 0xF, 0);
     fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, VGA_DAC_COMPONENT_MAX);
     fd2_delay_ms(100);
     fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, 0);
@@ -532,7 +532,7 @@ void fd2_play_game_ending_cinematic(void)
     memmove((void *)SCREEN_BASE, vga_backup, SCREEN_SIZE);
     fd2_play_palette_fade_in();
     fd2_delay_ms(1000);
-    fd2_play_ani_file_animation_sequence(2, 100, 0);
+    fd2_play_ani_file_animation_sequence(ANI_GAME_ENDING, 100, 0);
 
     /* highlight frame 9 + fade-down */
     fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, VGA_DAC_COMPONENT_MAX);

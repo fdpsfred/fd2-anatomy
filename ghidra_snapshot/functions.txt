@@ -1484,7 +1484,7 @@
     var Stack[-0x4c]:4 | /uint | team_color_table_a
 000203bd | 0x64 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_set_full_vga_palette_to_color(uint r, uint g, uint b)
     var EBX:4 | /uint | idx
-00020421 | 0x193 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_ani_file_animation_sequence(uint anim_idx, uint per_frame_delay, uint skip_on_key_flag)
+00020421 | 0x193 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_ani_file_animation_sequence(ani_animation anim_idx, uint per_frame_delay, uint skip_on_key_flag)
     var EAX:4 | /uint | tmp
     var EAX:4 | /uint | frame_buf
     var EAX:4 | /uint | file_handle

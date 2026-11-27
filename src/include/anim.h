@@ -6,6 +6,15 @@
 
 /* Types, constants, globals and prototypes of the src/anim/ subsystem. */
 
+/* ANI.DAT animation indices (anim_idx of fd2_play_ani_file_animation_sequence).
+ * Named after the code that plays them. */
+enum ani_animation {
+    ANI_HIDDEN_STAGE_UNLOCK = 0, /* fd2_play_chapter_21_hidden_stage_unlock_cinematic, after its sprite loop; also an insert of the title attract scroll */
+    ANI_TITLE_MENU_REVEAL   = 1, /* last animation of the title attract, before the main menu; the only one with an SFX bank */
+    ANI_GAME_ENDING         = 2, /* fd2_play_game_ending_cinematic, after the ending title image */
+    ANI_TITLE_ATTRACT       = 3  /* first ANI animation of the title attract */
+};
+
 /* FIGANI.DAT resource index = runtime_char.form_id * FIGANI_SHEETS_PER_FORM
  * + slot. Each resource is one anim_sheet whose frames are the poses. */
 enum figani_sheet_slot {
@@ -398,7 +407,7 @@ void fd2_animate_bg_zoom_transition_in(uint32 char_unit_id, uint32 char_figani, 
 void fd2_animate_bg_zoom_transition_out(uint32 char_unit_id, uint32 char_figani, uint32 name_banner_sprite, uint32 clear_buf, uint32 workspace, uint32 terrain_bg);
 void fd2_play_class_promotion_cinematic(uint32 promoting_char_idx, uint32 target_class_id);
 void fd2_cycle_sprite_anim_with_bg_frames(uint32 sprite_atlas, uint32 workspace, uint32 iter_count);
-void fd2_play_ani_file_animation_sequence(uint32 anim_idx, uint32 per_frame_delay,
+void fd2_play_ani_file_animation_sequence(uint32 /* enum ani_animation */ anim_idx, uint32 per_frame_delay,
                                           uint32 skip_on_key_flag);
 void fd2_play_spell_cast_sequence(uint32 ci, uint32 si, uint32 nt, uint32 tb);
 

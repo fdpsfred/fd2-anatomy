@@ -33,14 +33,14 @@
  * 8-byte header ([0]=raw byte count, [2]=decoded chunk count) followed by
  * the raw frame bytes.
  *
- * anim_idx == 1 is the intro animation: it also loads FDOTHER.DAT[0x4E] as
+ * anim_idx == ANI_TITLE_MENU_REVEAL (the animation before the title main menu) also loads FDOTHER.DAT[0x4E] as
  * a chime SFX, fires it on frame 0, and stops + frees it on exit.
  *
  * The original's tail is a JMP into the shared __CHK epilogue at 0x19518
  * (ADD ESP / POP regs / RET); emitted here as a plain return. See
  * emit_issues.json.
  * ---------------------------------------------------------------- */
-void fd2_play_ani_file_animation_sequence(uint32 anim_idx,
+void fd2_play_ani_file_animation_sequence(uint32 /* enum ani_animation */ anim_idx,
                                           uint32 per_frame_delay,
                                           uint32 skip_on_key_flag)
 {
@@ -56,7 +56,7 @@ void fd2_play_ani_file_animation_sequence(uint32 anim_idx,
 
     sfx_buf = 0;
     fd2_clear_keyboard_buffer();
-    if (anim_idx == 1) {
+    if (anim_idx == ANI_TITLE_MENU_REVEAL) {
         sfx_buf = fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat, 0, FDOTHER_ANI_1_SFX_BANK);
     }
@@ -66,7 +66,7 @@ void fd2_play_ani_file_animation_sequence(uint32 anim_idx,
     fd2_ani_decoder_set_target_buffer(SCREEN_SIZE, SCREEN_BASE, (uint32)scratch);
 
     fp = fopen("ANI.DAT", "rb");
-    fseek(fp, (long)(anim_idx * 4 + 6), SEEK_SET);
+    fseek(fp, (long)(anim_idx * 4 + DAT_OFFSET_TABLE_POS), SEEK_SET);
     fread(backbuf, 1, 8, fp);
     fseek(fp, (long)*(uint32 *)backbuf, SEEK_SET);
     fread(backbuf, 1, 0xad, fp);
@@ -78,7 +78,7 @@ void fd2_play_ani_file_animation_sequence(uint32 anim_idx,
         frame_decoded_size = *(uint16 *)(frame_header + 2);
         fread(backbuf, 1, (uint32)frame_data_size, fp);
         fd2_ani_decoder_decode_frame_bytes(frame_decoded_size, (uint32)backbuf);
-        if (anim_idx == 1 && frame_iter == 0) {
+        if (anim_idx == ANI_TITLE_MENU_REVEAL && frame_iter == 0) {
             fd2_play_sfx_with_handle(sfx_buf, 0, 1);
         }
         fd2_delay_ms(per_frame_delay);
