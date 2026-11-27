@@ -43,6 +43,9 @@ enum game_text_page {
     GAME_TEXT_ITEM_DISCARDED            = 0x1B2,  /* "then give up <embedded page>" */
     GAME_TEXT_DROP_GOLD_GOT             = 0x1B3,  /* "got <number> gold from the enemy" */
     GAME_TEXT_BATTLE_SAVE_CORRUPTED     = 0x1B4,  /* "the battle save is corrupted, loading abandoned" */
+    GAME_TEXT_PARTY_NO_ONE_CAN_EQUIP    = 0x1B5,  /* "no one in the party seems able to equip it" (item and mystery shops) */
+    GAME_TEXT_NOT_ENOUGH_GOLD_POLITE    = 0x1B6,  /* "you do not have enough money" (item and mystery shops) */
+    GAME_TEXT_PRICE_CONFIRM             = 0x1B7,  /* "<embedded page> costs <number> gold, all right?" (item and mystery shops) */
     GAME_TEXT_SHOP_WELCOME              = 0x1B8,  /* "welcome, what do you need?" shop greeting */
     GAME_TEXT_RECORD_LOADED             = 0x1DE,  /* "the record has been loaded" */
     GAME_TEXT_LOAD_NOT_IN_SHOP          = 0x1DF,  /* "this chapter cannot be loaded from the shop" */
@@ -57,8 +60,14 @@ enum game_text_page {
     GAME_TEXT_MP_MAX_INCREASED          = 0x1EE,  /* "max MP increased by <number>" */
     GAME_TEXT_TOWN_SIGN_BASE            = 0x1EF,  /* town menu sign page = town_menu_option + base (495-500) */
     GAME_TEXT_SHOP_BUY_GREETING         = 0x1F5,  /* "uh, buying something?" shop greeting */
+    GAME_TEXT_BUY_PRICE_PROMPT          = 0x1F6,  /* "this <embedded page>, <number> gold, want it?" (weapon shop) */
     GAME_TEXT_SHOP_ANYTHING_ELSE        = 0x1F7,  /* "anything else?" shop prompt */
     GAME_TEXT_NOT_ENOUGH_GOLD           = 0x1F8,  /* "not enough money" */
+    GAME_TEXT_NO_ONE_CAN_EQUIP          = 0x1F9,  /* "no one can equip it" (weapon shop) */
+    GAME_TEXT_CANNOT_CARRY_MORE         = 0x1FA,  /* "<embedded page> cannot carry any more" */
+    GAME_TEXT_EQUIP_NOW_PROMPT          = 0x1FB,  /* "equip it now?" prompt */
+    GAME_TEXT_SELL_PRICE_PROMPT         = 0x1FC,  /* "this <embedded page>, <number> gold, sell it?" */
+    GAME_TEXT_NOTHING_TO_SELL           = 0x1FD,  /* "<embedded page> has nothing to sell" */
     GAME_TEXT_GIVE_TO_WHOM              = 0x1FE,  /* "give it to whom?" prompt */
     GAME_TEXT_GIVER_HAS_NOTHING         = 0x1FF,  /* "<embedded page> has nothing left" */
     GAME_TEXT_GIVE_WHOSE_ITEM           = 0x200,  /* "whose item?" prompt */
@@ -80,7 +89,8 @@ enum game_text_page {
     GAME_TEXT_VICTORY_CONDITION_BASE    = 0x255,  /* victory condition page = chapter_id * 2 + base; the defeat condition is the next page */
     GAME_TEXT_CHAR_MUST_DEPLOY          = 0x291,  /* "<embedded page> must deploy in this chapter" */
     GAME_TEXT_ENTER_BATTLEFIELD_CONFIRM = 0x292,  /* "really enter the battlefield?" prompt */
-    GAME_TEXT_RECORD_SAVED              = 0x294   /* "the record has been saved" */
+    GAME_TEXT_SELL_VALUE_PROMPT         = 0x293,  /* "this <embedded page> is worth <number> gold, sell it?" (item shop) */
+    GAME_TEXT_RECORD_SAVED              = 0x294  /* "the record has been saved" */
 };
 
 /* Page numbers of FDTXT.DAT entry 31, the ending text that

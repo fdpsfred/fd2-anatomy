@@ -54,8 +54,16 @@ const int32 data_fd2_dialog_prompt_expand_template[2] = { 0x10, 0x11 };
  * that way is wrong, because the two symbols are only adjacent in the
  * original image and the linker is free to separate them on a rebuild.
  */
+/* Indexed by enum town_menu_option. 0x0001 fills the options whose menus
+ * never reach the reader (only the shops and the church open the give menu);
+ * page 1 is a character name page, not shop dialog. */
 const int16 data_fd2_dialog_shop_inventory_full_dialog_text_id_table[6] = {
-    0x0001, 0x01FA, 0x0001, 0x01FA, 0x01FA, 0x01FA
+    0x0001,                       /* TOWN_MENU_TAVERN (not read) */
+    GAME_TEXT_CANNOT_CARRY_MORE,  /* TOWN_MENU_WEAPON_SHOP */
+    0x0001,                       /* TOWN_MENU_EXIT (not read) */
+    GAME_TEXT_CANNOT_CARRY_MORE,  /* TOWN_MENU_ITEM_SHOP */
+    GAME_TEXT_CANNOT_CARRY_MORE,  /* TOWN_MENU_CHURCH */
+    GAME_TEXT_CANNOT_CARRY_MORE   /* TOWN_MENU_MYSTERY_SHOP */
 };
 
 /* ----------------------------------------------------------------
@@ -74,8 +82,15 @@ const int16 data_fd2_dialog_shop_inventory_full_dialog_text_id_table[6] = {
  * index range 0..5 gives the 6-element dimension.
  * Read-only constant table; no writers.
  */
+/* Indexed by enum town_menu_option; only the three shops reach the reader,
+ * 0x0001 fills the other options (page 1 is a character name page). */
 const int16 data_fd2_dialog_shop_buy_for_dialog_text_id_table[6] = {
-    0x0001, 0x01F6, 0x0001, 0x01B7, 0x0001, 0x01B7
+    0x0001,                       /* TOWN_MENU_TAVERN (not read) */
+    GAME_TEXT_BUY_PRICE_PROMPT,   /* TOWN_MENU_WEAPON_SHOP */
+    0x0001,                       /* TOWN_MENU_EXIT (not read) */
+    GAME_TEXT_PRICE_CONFIRM,      /* TOWN_MENU_ITEM_SHOP */
+    0x0001,                       /* TOWN_MENU_CHURCH (not read) */
+    GAME_TEXT_PRICE_CONFIRM       /* TOWN_MENU_MYSTERY_SHOP */
 };
 
 /* ----------------------------------------------------------------
@@ -96,8 +111,15 @@ const int16 data_fd2_dialog_shop_buy_for_dialog_text_id_table[6] = {
  * a single reader.)
  * Read-only constant table; no writers.
  */
+/* Indexed by enum town_menu_option; only the three shops reach the reader,
+ * 0x0001 fills the other options (page 1 is a character name page). */
 const int16 data_fd2_dialog_shop_no_money_dialog_text_id_table[6] = {
-    0x0001, 0x01F8, 0x0001, 0x01B6, 0x0001, 0x01B6
+    0x0001,                            /* TOWN_MENU_TAVERN (not read) */
+    GAME_TEXT_NOT_ENOUGH_GOLD,         /* TOWN_MENU_WEAPON_SHOP */
+    0x0001,                            /* TOWN_MENU_EXIT (not read) */
+    GAME_TEXT_NOT_ENOUGH_GOLD_POLITE,  /* TOWN_MENU_ITEM_SHOP */
+    0x0001,                            /* TOWN_MENU_CHURCH (not read) */
+    GAME_TEXT_NOT_ENOUGH_GOLD_POLITE   /* TOWN_MENU_MYSTERY_SHOP */
 };
 
 /* ----------------------------------------------------------------
@@ -117,8 +139,15 @@ const int16 data_fd2_dialog_shop_no_money_dialog_text_id_table[6] = {
  * 6-element dimension.
  * Read-only constant table; no writers.
  */
+/* Indexed by enum town_menu_option; only the three shops reach the reader,
+ * 0x0001 fills the other options (page 1 is a character name page). */
 const int16 data_fd2_dialog_shop_no_equip_dialog_text_id_table[6] = {
-    0x0001, 0x01F9, 0x0001, 0x01B5, 0x0001, 0x01B5
+    0x0001,                            /* TOWN_MENU_TAVERN (not read) */
+    GAME_TEXT_NO_ONE_CAN_EQUIP,        /* TOWN_MENU_WEAPON_SHOP */
+    0x0001,                            /* TOWN_MENU_EXIT (not read) */
+    GAME_TEXT_PARTY_NO_ONE_CAN_EQUIP,  /* TOWN_MENU_ITEM_SHOP */
+    0x0001,                            /* TOWN_MENU_CHURCH (not read) */
+    GAME_TEXT_PARTY_NO_ONE_CAN_EQUIP   /* TOWN_MENU_MYSTERY_SHOP */
 };
 
 /* ----------------------------------------------------------------
@@ -139,8 +168,15 @@ const int16 data_fd2_dialog_shop_no_equip_dialog_text_id_table[6] = {
  * table has a single reader.)
  * Read-only constant table; no writers.
  */
+/* Indexed by enum town_menu_option; only the three shops reach the reader,
+ * 0x0001 fills the other options (page 1 is a character name page). */
 const int16 data_fd2_dialog_shop_auto_equip_dialog_text_id_table[6] = {
-    0x0001, 0x01FB, 0x0001, 0x01FB, 0x0001, 0x01FB
+    0x0001,                       /* TOWN_MENU_TAVERN (not read) */
+    GAME_TEXT_EQUIP_NOW_PROMPT,   /* TOWN_MENU_WEAPON_SHOP */
+    0x0001,                       /* TOWN_MENU_EXIT (not read) */
+    GAME_TEXT_EQUIP_NOW_PROMPT,   /* TOWN_MENU_ITEM_SHOP */
+    0x0001,                       /* TOWN_MENU_CHURCH (not read) */
+    GAME_TEXT_EQUIP_NOW_PROMPT    /* TOWN_MENU_MYSTERY_SHOP */
 };
 
 /* ----------------------------------------------------------------
@@ -160,8 +196,14 @@ const int16 data_fd2_dialog_shop_auto_equip_dialog_text_id_table[6] = {
  * reader.)
  * Read-only constant table; no writers.
  */
+/* Indexed by enum town_menu_option; only the three shops reach the reader. */
 const int16 data_fd2_dialog_shop_sell_for_dialog_text_id_table[6] = {
-    0x01FC, 0x01FC, 0x01FC, 0x0293, 0x01FC, 0x01FC
+    GAME_TEXT_SELL_PRICE_PROMPT,  /* TOWN_MENU_TAVERN (not read) */
+    GAME_TEXT_SELL_PRICE_PROMPT,  /* TOWN_MENU_WEAPON_SHOP */
+    GAME_TEXT_SELL_PRICE_PROMPT,  /* TOWN_MENU_EXIT (not read) */
+    GAME_TEXT_SELL_VALUE_PROMPT,  /* TOWN_MENU_ITEM_SHOP */
+    GAME_TEXT_SELL_PRICE_PROMPT,  /* TOWN_MENU_CHURCH (not read) */
+    GAME_TEXT_SELL_PRICE_PROMPT   /* TOWN_MENU_MYSTERY_SHOP */
 };
 
 /* ----------------------------------------------------------------
@@ -180,9 +222,11 @@ const int16 data_fd2_dialog_shop_sell_for_dialog_text_id_table[6] = {
  * elements; index range 0..5 gives the 6-element dimension. (Sell-only: the
  * nothing-to-sell prompt is reached only from the sell flow, so this table has a
  * single reader.)
- * All six entries are 0x01FD (the same FDTXT page across every shop tier).
+ * All six entries are GAME_TEXT_NOTHING_TO_SELL (page 0x1FD).
  * Read-only constant table; no writers.
  */
 const int16 data_fd2_dialog_shop_sell_nothing_to_sell_text_id_table[6] = {
-    0x01FD, 0x01FD, 0x01FD, 0x01FD, 0x01FD, 0x01FD
+    GAME_TEXT_NOTHING_TO_SELL, GAME_TEXT_NOTHING_TO_SELL,
+    GAME_TEXT_NOTHING_TO_SELL, GAME_TEXT_NOTHING_TO_SELL,
+    GAME_TEXT_NOTHING_TO_SELL, GAME_TEXT_NOTHING_TO_SELL
 };
