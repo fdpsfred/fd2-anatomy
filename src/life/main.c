@@ -73,35 +73,35 @@ void main(void)
     data_fd2_audio_fdother_sfx_bank_buf_ptr =
         (uint8 *)(fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat,
-            (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, 0x1F));
+            (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, FDOTHER_COMMON_SFX_BANK));
     data_fd2_cursor_highlight_sprite_sheet_ptr =
         fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat,
-            data_fd2_cursor_highlight_sprite_sheet_ptr, 1);
+            data_fd2_cursor_highlight_sprite_sheet_ptr, FDOTHER_CURSOR_SPRITES);
     data_fd2_menu_dialog_box_sprite_sheet_ptr =
         (uint8 *)(fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat,
-            (uint32)data_fd2_menu_dialog_box_sprite_sheet_ptr, 2));
+            (uint32)data_fd2_menu_dialog_box_sprite_sheet_ptr, FDOTHER_MENU_DIALOG_BOX_SPRITES));
     data_fd2_tile_anim_table_base =
         fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat,
-            data_fd2_tile_anim_table_base, 3);
+            data_fd2_tile_anim_table_base, FDOTHER_PALETTE_REMAP_TABLES);
     data_fd2_chinese_font_sheet =
         (uint8 *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat,
-            (uint32)data_fd2_chinese_font_sheet, 4);
+            (uint32)data_fd2_chinese_font_sheet, FDOTHER_CHINESE_FONT);
     data_fd2_ui_anim_sprite_sheet_ptr =
         fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat,
-            data_fd2_ui_anim_sprite_sheet_ptr, 5);
+            data_fd2_ui_anim_sprite_sheet_ptr, FDOTHER_UI_ANIM_SPRITES);
     data_fd2_all_game_text_ptr =
         (int16 *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdtxt_dat,
-            (uint32)data_fd2_all_game_text_ptr, 0);
+            (uint32)data_fd2_all_game_text_ptr, FDTXT_ALL_GAME_TEXT);
     data_fd2_resource_portrait_sheet_ptr =
         fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat,
-            data_fd2_resource_portrait_sheet_ptr, 6);
+            data_fd2_resource_portrait_sheet_ptr, FDOTHER_PORTRAIT_SPRITES);
 
     data_fd2_field_map_tile_event_consumed_flags_ptr = (uint8 *)malloc(0x20);
     data_fd2_graphics_work_area_ptr = (uint8 *)malloc(WORK_AREA_SIZE);
@@ -207,7 +207,7 @@ int fd2_main_menu_dispatcher(void)
         data_fd2_vga_palette_data_ptr =
             (vga_dac_color *)fd2_load_dat_resource(
                 (uint32)data_fd2_string_resource_filename_fdother_dat,
-                (uint32)data_fd2_vga_palette_data_ptr, 0);
+                (uint32)data_fd2_vga_palette_data_ptr, FDOTHER_BASE_PALETTE);
         data_fd2_shared_menu_party_member_count = 0;
         data_fd2_ui_play_active_flag = 0;
         data_fd2_chapter_init_handler_table
@@ -225,12 +225,12 @@ int fd2_main_menu_dispatcher(void)
             (uint8 *)(fd2_load_dat_resource(
                 (uint32)data_fd2_string_resource_filename_fdother_dat,
                 (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr,
-                0xD));
+                FDOTHER_CAMP_MENU_ATLAS));
         fd2_play_palette_fade_to_black();
         data_fd2_vga_palette_data_ptr =
             (vga_dac_color *)fd2_load_dat_resource(
                 (uint32)data_fd2_string_resource_filename_fdother_dat,
-                (uint32)data_fd2_vga_palette_data_ptr, 0);
+                (uint32)data_fd2_vga_palette_data_ptr, FDOTHER_BASE_PALETTE);
         memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
         fd2_set_vga_palette_range(0, 0xFF, 0);
 
@@ -356,7 +356,7 @@ void fd2_load_save_and_init_engine(void)
     data_fd2_vga_palette_data_ptr =
         (vga_dac_color *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat,
-            (uint32)data_fd2_vga_palette_data_ptr, 0);
+            (uint32)data_fd2_vga_palette_data_ptr, FDOTHER_BASE_PALETTE);
     data_fd2_chapter_current_chapter_id = (uint32)pBuf[0x30C5];
     data_fd2_chapter_char_spawn_pos_table =
         (char_spawn_pos_table *)fd2_load_dat_resource(

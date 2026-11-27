@@ -674,9 +674,9 @@ void fd2_animate_party_addition_with_appear_effect(uint32 target_race_id)
     uint32 snapshot;
 
     sfx_buf = fd2_load_dat_resource(
-        (uint32)data_fd2_string_resource_filename_fdother_dat, 0, 0x5F);
+        (uint32)data_fd2_string_resource_filename_fdother_dat, 0, FDOTHER_PARTY_JOIN_SFX_BANK);
     explosion_sprite = fd2_load_dat_resource(
-        (uint32)data_fd2_string_resource_filename_fdother_dat, 0, 9);
+        (uint32)data_fd2_string_resource_filename_fdother_dat, 0, FDOTHER_PARTY_JOIN_FLASH_SPRITES);
     backup = (uint32)malloc(WORK_AREA_SIZE);
     memmove((void *)backup,
             (void *)data_fd2_graphics_work_area_ptr, WORK_AREA_SIZE);

@@ -125,11 +125,11 @@ uint32 fd2_run_chapter_intro_menu_main(uint32 pose_bitmap)
     chapter_meta_byte = *chapter_meta;
 
     if (data_fd2_ui_town_menu_cursor == TOWN_MENU_ITEM_SHOP) {
-        fdother_idx = 0x1d;
+        fdother_idx = FDOTHER_SHOP_MENU_ATLAS_STATE_3;
     } else if (data_fd2_ui_town_menu_cursor == TOWN_MENU_MYSTERY_SHOP) {
-        fdother_idx = 0x3f;
+        fdother_idx = FDOTHER_SHOP_MENU_ATLAS_STATE_5;
     } else {
-        fdother_idx = 0x0c;
+        fdother_idx = FDOTHER_SHOP_MENU_ATLAS;
     }
 
     atlas = fd2_load_dat_resource(
@@ -294,7 +294,7 @@ uint32 fd2_run_chapter_intro_menu_typeB(uint32 snapshot_buf)
 
     atlas = fd2_load_dat_resource(
                 (uint32)data_fd2_string_resource_filename_fdother_dat,
-                (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, 0x0d);
+                (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, FDOTHER_CAMP_MENU_ATLAS);
     data_fd2_ui_menu_screen_sprite_atlas_buf_ptr = (uint8 *)(atlas);
     fd2_blit_indexed_sprite_rle(SCREEN_BASE, SCREEN_PITCH, atlas, 0);
     fd2_play_palette_fade_in();
@@ -450,7 +450,7 @@ uint32 fd2_run_chapter_intro_menu_typeC(uint32 pose_bitmap)
 
     atlas = fd2_load_dat_resource(
                 (uint32)data_fd2_string_resource_filename_fdother_dat,
-                (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, 0x0e);
+                (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, FDOTHER_TOWN_MENU_ATLAS);
     data_fd2_ui_menu_screen_sprite_atlas_buf_ptr = (uint8 *)(atlas);
     fd2_blit_indexed_sprite_rle(SCREEN_BASE, SCREEN_PITCH, atlas, 0);
     fd2_play_palette_fade_in();

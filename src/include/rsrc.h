@@ -15,6 +15,101 @@ enum portrait_sprite_cache_layout {
     PORTRAIT_CACHE_OFFSET_TABLE_SIZE = PORTRAIT_CACHE_SLOT_CAPACITY * PORTRAIT_CACHE_SLOT_FRAME_COUNT * sizeof(int32)  /* 0x780: also where the sprite data starts */
 };
 
+/* LLLLLL archive layout read by fd2_load_dat_resource: a 6-byte "LLLLLL"
+ * signature, then one 4-byte start offset per resource (the next entry's
+ * start is the end), then the resource data. */
+enum dat_archive_layout {
+    DAT_OFFSET_TABLE_POS = 6  /* file offset of the start-offset table */
+};
+
+/* Resource indices of FDOTHER.DAT (data_fd2_string_resource_filename_fdother_dat)
+ * loaded with a fixed index. Named after the code that loads them. */
+enum fdother_resource {
+    FDOTHER_BASE_PALETTE                  = 0x00, /* VGA palette of maps and menus, into data_fd2_vga_palette_data_ptr */
+    FDOTHER_CURSOR_SPRITES                = 0x01, /* data_fd2_cursor_highlight_sprite_sheet_ptr (enum cursor_sprite) */
+    FDOTHER_MENU_DIALOG_BOX_SPRITES       = 0x02, /* data_fd2_menu_dialog_box_sprite_sheet_ptr */
+    FDOTHER_PALETTE_REMAP_TABLES          = 0x03, /* data_fd2_tile_anim_table_base (enum palette_remap_ramp) */
+    FDOTHER_CHINESE_FONT                  = 0x04, /* data_fd2_chinese_font_sheet */
+    FDOTHER_UI_ANIM_SPRITES               = 0x05, /* data_fd2_ui_anim_sprite_sheet_ptr */
+    FDOTHER_PORTRAIT_SPRITES              = 0x06, /* data_fd2_resource_portrait_sheet_ptr */
+    FDOTHER_TITLE_MENU_SPRITES            = 0x07, /* title main-menu panel */
+    FDOTHER_TITLE_MENU_PALETTE            = 0x08, /* palette of the title main-menu panel */
+    FDOTHER_PARTY_JOIN_FLASH_SPRITES      = 0x09, /* appear-flash frames of fd2_animate_party_addition_with_appear_effect */
+    FDOTHER_CHAPTER_INTRO_OVERLAY_SPRITES = 0x0A, /* data_fd2_chapter_intro_menu_overlay_buf_ptr */
+    FDOTHER_SHOP_MENU_ATLAS               = 0x0C, /* fd2_run_chapter_intro_menu_main, intro-menu states other than 3 and 5 */
+    FDOTHER_CAMP_MENU_ATLAS               = 0x0D, /* fd2_run_chapter_intro_menu_typeB; also the save and load screens */
+    FDOTHER_TOWN_MENU_ATLAS               = 0x0E, /* fd2_run_chapter_intro_menu_typeC */
+    FDOTHER_CH10_BG                       = 0x0F, /* chapter background of CH10, CH25 and CH26 */
+    FDOTHER_CH18_BG_TOP                   = 0x10, /* top half of the CH18 background; the next index is the bottom half */
+    FDOTHER_SHOP_MENU_ATLAS_STATE_3       = 0x1D, /* fd2_run_chapter_intro_menu_main, intro-menu state 3 */
+    FDOTHER_COMMON_SFX_BANK               = 0x1F, /* data_fd2_audio_fdother_sfx_bank_buf_ptr (enum common_sfx) */
+    FDOTHER_HIDDEN_STAGE_UNLOCK_ANIM      = 0x22, /* sprite sheet of fd2_play_chapter_21_hidden_stage_unlock_cinematic */
+    FDOTHER_CH22_BG_TOP                   = 0x23, /* top half of the CH22 background; the next index is the bottom half */
+    FDOTHER_CH23_BG_TOP                   = 0x28, /* top half of the CH23 background; the next index is the bottom half */
+    FDOTHER_CH24_BG                       = 0x2A, /* text-scroll background of CH24 */
+    FDOTHER_WARD_JOIN_ANIM                = 0x2D, /* sprite sheet of the 渥德 joining scene */
+    FDOTHER_CH28_BG_TOP                   = 0x2E, /* top half of the CH28 background; the next index is the bottom half */
+    FDOTHER_ENDING_SPRITES                = 0x36, /* sprite sheet of fd2_play_game_ending_cinematic */
+    FDOTHER_CH29_BG                       = 0x37, /* chapter background of CH29 and CH30 */
+    FDOTHER_CH30_ENDING_BACKDROP          = 0x38, /* full-screen image of fd2_play_final_chapter_30_ending */
+    FDOTHER_ENDING_CREDITS_PALETTE        = 0x39, /* palette of the ending credit roll */
+    FDOTHER_ENDING_CREDITS_SPRITES        = 0x3A, /* one sprite per credit-roll entry */
+    FDOTHER_ENDING_FINAL_IMAGE            = 0x3B, /* last image of the ending */
+    FDOTHER_ENDING_CREDITS_INTRO_IMAGE    = 0x3C, /* image shown before the credit roll */
+    FDOTHER_SHOP_MENU_ATLAS_STATE_5       = 0x3F, /* fd2_run_chapter_intro_menu_main, intro-menu state 5 */
+    FDOTHER_SPEED_MODE_HIT_SFX_BANK       = 0x40, /* data_fd2_audio_speed_mode_attack_sfx_bank_buf_ptr */
+    FDOTHER_TITLE_SPLASH_IMAGE            = 0x4A, /* title splash image */
+    FDOTHER_TITLE_SPLASH_PALETTE          = 0x4C, /* palette of the title splash image */
+    FDOTHER_TITLE_SFX_BANK                = 0x4D, /* SFX bank of fd2_title_attract_and_main_menu */
+    FDOTHER_ANI_1_SFX_BANK                = 0x4E, /* SFX bank of ANI.DAT animation 1 */
+    FDOTHER_GAME_OVER_SPRITES             = 0x4F, /* sprite sheet of fd2_play_game_over_sequence */
+    FDOTHER_SPELL_SFX_BANK                = 0x50, /* data_fd2_audio_status_effect_sfx_handle_ptr: SFX bank of the spell animations */
+    FDOTHER_WARP_SFX_BANK                 = 0x51, /* SFX bank of fd2_animate_warp_teleport_char */
+    FDOTHER_EARTHQUAKE_SFX_BANK           = 0x58, /* earthquake SFX of fd2_chapter_25_init; also the cast-intro bank of 神雷術 */
+    FDOTHER_PARTY_JOIN_SFX_BANK           = 0x5F, /* SFX bank of fd2_animate_party_addition_with_appear_effect */
+    FDOTHER_ATTRACT_ANI_PALETTE           = 0x63, /* palette of the title attract ANI.DAT animation 3 */
+    FDOTHER_ATTRACT_SCROLL_PALETTE        = 0x65, /* palette of the title attract scroll panel */
+    FDOTHER_ATTRACT_FLASH_PALETTE         = 0x66  /* palette swapped in for a flash of the attract scroll panel */
+};
+
+/* Fixed resource indices of BG.DAT (data_fd2_string_resource_filename_bg_dat).
+ * Other BG.DAT loads index it by tile_attribute.cinematic_terrain. */
+enum bg_resource {
+    BG_SPECIAL_CINEMATIC_LAYER_0 = 0, /* data_fd2_battle_special_cinematic_bg_layers[0] */
+    BG_SPECIAL_CINEMATIC_LAYER_1 = 1, /* data_fd2_battle_special_cinematic_bg_layers[1] */
+    BG_SPECIAL_CINEMATIC_LAYER_2 = 2  /* data_fd2_battle_special_cinematic_bg_layers[2] */
+};
+
+/* Fixed resource indices of TAI.DAT (data_fd2_string_resource_filename_tai_dat).
+ * Other TAI.DAT loads index it by tile_attribute.cinematic_terrain. */
+enum tai_resource {
+    TAI_EMPTY = 3  /* 10x3 sprite whose rows are all skipped: draws nothing */
+};
+
+/* Fixed resource indices of FDTXT.DAT (data_fd2_string_resource_filename_fdtxt_dat).
+ * The text of chapter_id is resource chapter_id + 1. */
+enum fdtxt_resource {
+    FDTXT_ALL_GAME_TEXT = 0  /* data_fd2_all_game_text_ptr */
+};
+
+/* FDFIELD.DAT (data_fd2_string_resource_filename_fdfield_dat) holds three
+ * resources per chapter: index chapter_id * FDFIELD_RESOURCES_PER_CHAPTER + slot. */
+enum fdfield_resource {
+    FDFIELD_TILE_MAP              = 0, /* battle_tile_map, data_fd2_battle_tile_map_ptr */
+    FDFIELD_BATTLE_SETUP          = 1, /* chapter_battle_setup, data_fd2_tile_event_data_table_ptr */
+    FDFIELD_SPAWN_POS_TABLE       = 2, /* char_spawn_pos_table, data_fd2_chapter_char_spawn_pos_table */
+    FDFIELD_RESOURCES_PER_CHAPTER = 3
+};
+
+/* FDSHAP.DAT (data_fd2_string_resource_filename_fdshap_dat) holds two
+ * resources per tile set: index chapter_battle_setup.tile_set_id *
+ * FDSHAP_RESOURCES_PER_TILE_SET + slot. */
+enum fdshap_resource {
+    FDSHAP_TILE_SHEET             = 0, /* tile images, data_fd2_battle_scene_tile_gfx_ptr */
+    FDSHAP_TILE_ATTRIBUTES        = 1, /* tile_attribute per tile id, data_fd2_tile_attribute_flags_buffer_ptr */
+    FDSHAP_RESOURCES_PER_TILE_SET = 2
+};
+
 /* Spawn position table: FDFIELD.DAT resource chapter * 3 + 2, pointed to by
  * data_fd2_chapter_char_spawn_pos_table while a chapter places its units.
  * positions[i] is the place of spawn record i; the player units follow at

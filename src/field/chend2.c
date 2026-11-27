@@ -457,15 +457,16 @@ void fd2_chapter_23_end(void)
         fd2_delay_ms(4);
     }
 
+    /* swap in the CH24 map; 0x17 is the tile set of CH24 (its chapter_battle_setup.tile_set_id) */
     data_fd2_battle_tile_map_ptr = (battle_tile_map *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdfield_dat,
-        (uint32)data_fd2_battle_tile_map_ptr, 0x45);
+        (uint32)data_fd2_battle_tile_map_ptr, CH24 * FDFIELD_RESOURCES_PER_CHAPTER + FDFIELD_TILE_MAP);
     data_fd2_battle_scene_tile_gfx_ptr = (void *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdshap_dat,
-        (uint32)data_fd2_battle_scene_tile_gfx_ptr, 0x2E);
+        (uint32)data_fd2_battle_scene_tile_gfx_ptr, 0x17 * FDSHAP_RESOURCES_PER_TILE_SET + FDSHAP_TILE_SHEET);
     data_fd2_tile_attribute_flags_buffer_ptr = (tile_attribute *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdshap_dat,
-        (uint32)data_fd2_tile_attribute_flags_buffer_ptr, 0x2F);
+        (uint32)data_fd2_tile_attribute_flags_buffer_ptr, 0x17 * FDSHAP_RESOURCES_PER_TILE_SET + FDSHAP_TILE_ATTRIBUTES);
     fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
     fd2_load_chapter_background_layers();
     fd2_pan_cursor_and_window(0xE, 0x1D);

@@ -168,7 +168,7 @@ void fd2_display_cinematic_image_with_fade(uint32 image1_idx, uint32 palette_idx
     data_fd2_vga_palette_data_ptr =
         (vga_dac_color *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat,
-            (uint32)data_fd2_vga_palette_data_ptr, 0x65);
+            (uint32)data_fd2_vga_palette_data_ptr, FDOTHER_ATTRACT_SCROLL_PALETTE);
     stage2_src = (uint32)row_idx * 0x140 + src_buf;
     fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, stage2_src, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
     fd2_play_palette_fade_in();
@@ -235,7 +235,7 @@ void fd2_play_figani_char_intro_animation(uint32 char_idx)
     fd2_read_tile_attribute_at_pos(rt_char->pos_x, rt_char->pos_y,
                                    (uint32)tile_attr);
     ptr_00 = fd2_load_dat_resource(
-                 (uint32)data_fd2_string_resource_filename_tai_dat, 0, 3);
+                 (uint32)data_fd2_string_resource_filename_tai_dat, 0, TAI_EMPTY);
     ptr_01 = fd2_load_dat_resource(
                  (uint32)data_fd2_string_resource_filename_figani_dat, 0,
                  (uint32)portrait_id * FIGANI_SHEETS_PER_FORM);
@@ -439,7 +439,7 @@ void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
         banner_idx = data_fd2_battle_scripted_cinematic_mode_or_terrain_idx;
         if (((attacker_portrait == CHAR_SAINT_KOLAS) || (attacker_portrait == CHAR_ARES_DRAGON_KNIGHT)) ||
             (defender_portrait == 0x37)) {
-            banner_idx = 3;
+            banner_idx = TAI_EMPTY;
         }
     }
 
@@ -492,15 +492,15 @@ void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
         data_fd2_battle_special_cinematic_bg_layers[0] =
             (uint8 *)(fd2_load_dat_resource(
                 (uint32)data_fd2_string_resource_filename_bg_dat,
-                (uint32)data_fd2_battle_special_cinematic_bg_layers[0], 0));
+                (uint32)data_fd2_battle_special_cinematic_bg_layers[0], BG_SPECIAL_CINEMATIC_LAYER_0));
         data_fd2_battle_special_cinematic_bg_layers[1] =
             (uint8 *)(fd2_load_dat_resource(
                 (uint32)data_fd2_string_resource_filename_bg_dat,
-                (uint32)data_fd2_battle_special_cinematic_bg_layers[1], 1));
+                (uint32)data_fd2_battle_special_cinematic_bg_layers[1], BG_SPECIAL_CINEMATIC_LAYER_1));
         data_fd2_battle_special_cinematic_bg_layers[2] =
             (uint8 *)(fd2_load_dat_resource(
                 (uint32)data_fd2_string_resource_filename_bg_dat,
-                (uint32)data_fd2_battle_special_cinematic_bg_layers[2], 2));
+                (uint32)data_fd2_battle_special_cinematic_bg_layers[2], BG_SPECIAL_CINEMATIC_LAYER_2));
         swap_tmp = (uint32)data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr;
         if (p_attacker->team == 0) {
             data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr =

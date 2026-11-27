@@ -655,7 +655,7 @@ void fd2_animate_warp_teleport_char(uint32 char_slot, uint32 new_pos_x,
     int i;
 
     warp_sfx_buf = fd2_load_dat_resource(
-        (uint32)data_fd2_string_resource_filename_fdother_dat, 0, 0x51);
+        (uint32)data_fd2_string_resource_filename_fdother_dat, 0, FDOTHER_WARP_SFX_BANK);
     snapshot = (uint32)malloc(WORK_AREA_SIZE);
     fd2_composite_battle_tile_map(snapshot + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
         data_fd2_battle_view_window_origin_x,
@@ -1134,13 +1134,13 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
     data_fd2_battle_special_cinematic_bg_layers[2] = 0;
     pBg_resource = pTai_layer;
     data_fd2_battle_special_cinematic_bg_layers[0] = (uint8 *)(fd2_load_dat_resource(
-        (uint32)data_fd2_string_resource_filename_bg_dat, 0, 0));
+        (uint32)data_fd2_string_resource_filename_bg_dat, 0, BG_SPECIAL_CINEMATIC_LAYER_0));
     data_fd2_battle_special_cinematic_bg_layers[1] = (uint8 *)(fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_bg_dat,
-        (uint32)data_fd2_battle_special_cinematic_bg_layers[1], 1));
+        (uint32)data_fd2_battle_special_cinematic_bg_layers[1], BG_SPECIAL_CINEMATIC_LAYER_1));
     data_fd2_battle_special_cinematic_bg_layers[2] = (uint8 *)(fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_bg_dat,
-        (uint32)data_fd2_battle_special_cinematic_bg_layers[2], 2));
+        (uint32)data_fd2_battle_special_cinematic_bg_layers[2], BG_SPECIAL_CINEMATIC_LAYER_2));
 
     pAnimWorkBuf1 = (uint32)malloc(SCREEN_SIZE);
     pAnimWorkBuf2 = (uint32)malloc(COMPOSITE_AREA_SIZE);

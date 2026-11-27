@@ -58,7 +58,7 @@ void fd2_play_ani_file_animation_sequence(uint32 anim_idx,
     fd2_clear_keyboard_buffer();
     if (anim_idx == 1) {
         sfx_buf = fd2_load_dat_resource(
-            (uint32)data_fd2_string_resource_filename_fdother_dat, 0, 0x4e);
+            (uint32)data_fd2_string_resource_filename_fdother_dat, 0, FDOTHER_ANI_1_SFX_BANK);
     }
 
     scratch = malloc(0x300);
@@ -292,13 +292,13 @@ void fd2_play_class_promotion_cinematic(uint32 promoting_char_idx, uint32 target
     data_fd2_battle_special_cinematic_bg_layers[2] = 0;
 
     data_fd2_battle_special_cinematic_bg_layers[0] = (uint8 *)(fd2_load_dat_resource(
-        (uint32)data_fd2_string_resource_filename_bg_dat, 0, 0));
+        (uint32)data_fd2_string_resource_filename_bg_dat, 0, BG_SPECIAL_CINEMATIC_LAYER_0));
     data_fd2_battle_special_cinematic_bg_layers[1] = (uint8 *)(fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_bg_dat,
-        (uint32)data_fd2_battle_special_cinematic_bg_layers[1], 1));
+        (uint32)data_fd2_battle_special_cinematic_bg_layers[1], BG_SPECIAL_CINEMATIC_LAYER_1));
     data_fd2_battle_special_cinematic_bg_layers[2] = (uint8 *)(fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_bg_dat,
-        (uint32)data_fd2_battle_special_cinematic_bg_layers[2], 2));
+        (uint32)data_fd2_battle_special_cinematic_bg_layers[2], BG_SPECIAL_CINEMATIC_LAYER_2));
 
     work = malloc(COMPOSITE_AREA_SIZE);
     caster_figani = (void *)fd2_load_dat_resource(

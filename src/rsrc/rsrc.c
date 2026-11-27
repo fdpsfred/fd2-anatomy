@@ -50,7 +50,7 @@ uint32 fd2_load_dat_resource(uint32 fname, uint32 old_buf, uint32 index)
     }
 
     header = (uint32 *)malloc(8);
-    fseek(fp, (long)(index * 4 + 6), SEEK_SET);
+    fseek(fp, (long)(index * 4 + DAT_OFFSET_TABLE_POS), SEEK_SET);
     fread(header, 1, 8, fp);
     start = (int32)header[0];
     data_fd2_resource_last_loaded_resource_size =
@@ -98,7 +98,7 @@ void fd2_load_chapter_background_layers(void)
 
     bg_width = 0x1ce;
     bg_height = 0xe2;
-    fdother_idx = 0x10;
+    fdother_idx = FDOTHER_CH18_BG_TOP;
 
     if (data_fd2_graphics_static_bg_buffer_ptr != 0) {
         free((void *)data_fd2_graphics_static_bg_buffer_ptr);
@@ -113,23 +113,23 @@ void fd2_load_chapter_background_layers(void)
     if (data_fd2_chapter_current_chapter_id == CH10 ||
         data_fd2_chapter_current_chapter_id == CH25 ||
         data_fd2_chapter_current_chapter_id == CH26) {
-        fdother_idx = 0xf;
+        fdother_idx = FDOTHER_CH10_BG;
     } else if (data_fd2_chapter_current_chapter_id == CH18 ||
                data_fd2_chapter_current_chapter_id == CH22 ||
                data_fd2_chapter_current_chapter_id == CH23 ||
                data_fd2_chapter_current_chapter_id == CH28) {
-        idx_base = 0x10;
+        idx_base = FDOTHER_CH18_BG_TOP;
         if (data_fd2_chapter_current_chapter_id == CH22) {
             bg_width = 0x198;
             bg_height = 0x114;
-            idx_base = 0x23;
+            idx_base = FDOTHER_CH22_BG_TOP;
         } else if (data_fd2_chapter_current_chapter_id == CH23) {
             bg_width = 0x198;
             bg_height = 0x100;
-            idx_base = 0x28;
+            idx_base = FDOTHER_CH23_BG_TOP;
         } else if (data_fd2_chapter_current_chapter_id == CH28) {
             bg_height = 0xf4;
-            idx_base = 0x2e;
+            idx_base = FDOTHER_CH28_BG_TOP;
         }
 
         data_fd2_graphics_static_bg_buffer_ptr =
@@ -157,7 +157,7 @@ void fd2_load_chapter_background_layers(void)
 
         data_fd2_graphics_animated_bg_buffer_ptr = (uint8 *)(fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat,
-            (uint32)data_fd2_graphics_animated_bg_buffer_ptr, 0x2a));
+            (uint32)data_fd2_graphics_animated_bg_buffer_ptr, FDOTHER_CH24_BG));
         fd2_rle_blit_sprite((uint32)data_fd2_graphics_animated_bg_buffer_ptr, 0, 0,
             (uint32)data_fd2_graphics_static_bg_buffer_ptr, BATTLE_VIEW_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
 
@@ -170,7 +170,7 @@ void fd2_load_chapter_background_layers(void)
         data_fd2_graphics_animated_bg_buffer_ptr = 0;
         return;
     } else {
-        fdother_idx = 0x37;
+        fdother_idx = FDOTHER_CH29_BG;
     }
 
     data_fd2_graphics_static_bg_buffer_ptr = (uint8 *)(fd2_load_dat_resource(
@@ -450,7 +450,7 @@ void fd2_load_chapter_portraits_and_dump_tmp(uint32 target_race_id)
     data_fd2_chapter_char_spawn_pos_table = (char_spawn_pos_table *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdfield_dat,
         (uint32)data_fd2_chapter_char_spawn_pos_table,
-        data_fd2_chapter_current_chapter_id * 3 + 2);
+        data_fd2_chapter_current_chapter_id * FDFIELD_RESOURCES_PER_CHAPTER + FDFIELD_SPAWN_POS_TABLE);
 
     for (iter = 0;
          (int)iter < (int)data_fd2_resource_field_char_record_count;

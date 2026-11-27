@@ -1399,7 +1399,7 @@ void fd2_chapter_25_init(void)
     data_fd2_audio_status_effect_sfx_handle_ptr = 0;
     data_fd2_audio_status_effect_sfx_handle_ptr =
         (uint8 *)(fd2_load_dat_resource(
-            (uint32)data_fd2_string_resource_filename_fdother_dat, 0, 0x58));
+            (uint32)data_fd2_string_resource_filename_fdother_dat, 0, FDOTHER_EARTHQUAKE_SFX_BANK));
     fd2_pan_cursor_and_window(5, 0);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 1, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);

@@ -349,7 +349,7 @@ int fd2_chapter_transition_menu(void)
 
         data_fd2_chapter_intro_menu_overlay_buf_ptr = 0;
         data_fd2_chapter_intro_menu_overlay_buf_ptr =
-            (uint8 *)(fd2_load_dat_resource((uint32)data_fd2_string_resource_filename_fdother_dat, 0, 10));
+            (uint8 *)(fd2_load_dat_resource((uint32)data_fd2_string_resource_filename_fdother_dat, 0, FDOTHER_CHAPTER_INTRO_OVERLAY_SPRITES));
         fd2_render_chapter_intro_overlay();
         fd2_play_palette_fade_in();
         fd2_clear_keyboard_buffer();
@@ -430,7 +430,7 @@ int fd2_chapter_transition_menu(void)
         fd2_close_intro_dialog_with_slide_out();
         if (dialog_result != -1 && data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_YES) {
             data_fd2_ui_menu_screen_sprite_atlas_buf_ptr = (uint8 *)(fd2_load_dat_resource(
-                (uint32)data_fd2_string_resource_filename_fdother_dat, (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, 0xd));
+                (uint32)data_fd2_string_resource_filename_fdother_dat, (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, FDOTHER_CAMP_MENU_ATLAS));
             fd2_save_current_state_to_slot(0);
             free((void *)(uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr);
         }

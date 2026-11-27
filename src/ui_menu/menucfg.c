@@ -412,7 +412,7 @@ void fd2_maybe_load_speed_mode_sfx_bank(void)
     if (data_fd2_ui_game_speed_flag != 0) {
         data_fd2_audio_speed_mode_attack_sfx_bank_buf_ptr = 0;
         data_fd2_audio_speed_mode_attack_sfx_bank_buf_ptr = (uint8 *)(fd2_load_dat_resource(
-            (uint32)data_fd2_string_resource_filename_fdother_dat, 0, 0x40));
+            (uint32)data_fd2_string_resource_filename_fdother_dat, 0, FDOTHER_SPEED_MODE_HIT_SFX_BANK));
     }
 }
 

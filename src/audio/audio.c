@@ -101,7 +101,7 @@ void fd2_load_status_effect_sfx(void)
     data_fd2_audio_status_effect_sfx_handle_ptr =
         (uint8 *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat,
-            0, 0x50);
+            0, FDOTHER_SPELL_SFX_BANK);
 }
 
 /* ----------------------------------------------------------------
