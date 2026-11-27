@@ -361,6 +361,9 @@ struct /fd2/battle/battle_tile | size=0x4 | align=0x1 | packing=disabled
     +0x000 | 0x2    | /ushort | tile_word
     +0x002 | 0x1    | /uchar | flags
     +0x003 | 0x1    | /uchar | range_mark
+enum /fd2/battle/battle_tile_flag | size=0x1
+    BATTLE_TILE_FLAG_UNIT = 0x40
+    BATTLE_TILE_FLAG_UNIT_ADJACENT = 0x80
 struct /fd2/battle/battle_tile_map | size=0x8 | align=0x1 | packing=disabled
     +0x000 | 0x2    | /short | width
     +0x002 | 0x2    | /short | height

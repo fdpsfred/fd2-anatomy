@@ -71,10 +71,10 @@ int fd2_find_tile_with_attribute_match(uint32 target_tag, uint32 out_pos)
             fd2_read_tile_attribute_at_pos(x, y, (uint32)tile_buf);
             secondary_attr = *(uint16 *)(tile_buf + 2);
             attr_flags = tile_buf[4];
-            if ((attr_flags & 0x60) == 0x20 &&
+            if ((attr_flags & TILE_ATTR_PICKUP_MASK) == TILE_ATTR_PICKUP_CHEST &&
                 (uint32)secondary_attr == target_tag) {
-                *(uint8 *)out_pos = (uint8)x;
-                *(uint8 *)(out_pos + 1) = (uint8)y;
+                ((tile_pos *)out_pos)->x = (uint8)x;
+                ((tile_pos *)out_pos)->y = (uint8)y;
                 return 0;
             }
         }
@@ -103,7 +103,7 @@ int fd2_collect_unmarked_tile_positions(uint32 out_buf)
     tile_ptr = (uint8 *)((uint8 *)data_fd2_battle_tile_map_ptr + (offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark)));
     for (y = 0; y < (int)data_fd2_battle_map_height_tiles; y++) {
         for (x = 0; x < (int)data_fd2_battle_map_width_tiles; x++) {
-            if (*tile_ptr != 0xFF) {
+            if (*tile_ptr != BATTLE_TILE_NOT_IN_RANGE) {
                 *(uint8 *)out_buf = (uint8)x;
                 *(uint8 *)(out_buf + 1) = (uint8)y;
                 out_buf += sizeof(tile_pos);
@@ -137,14 +137,14 @@ void fd2_mark_char_occupant_tiles_for_team(uint32 exclude_idx,
                     *(uint8 *)((uint32)data_fd2_battle_tile_map_ptr +
                         ((uint32)pChar[1] *
                          data_fd2_battle_map_width_tiles +
-                         (uint32)pChar[0]) * 4 + 7) = 0xFF;
+                         (uint32)pChar[0]) * 4 + 7) = BATTLE_TILE_NOT_IN_RANGE;
                 }
             } else {
                 if (pChar[6] != TEAM_ENEMY) {
                     *(uint8 *)((uint32)data_fd2_battle_tile_map_ptr +
                         ((uint32)pChar[1] *
                          data_fd2_battle_map_width_tiles +
-                         (uint32)pChar[0]) * 4 + 7) = 0xFF;
+                         (uint32)pChar[0]) * 4 + 7) = BATTLE_TILE_NOT_IN_RANGE;
                 }
             }
         }
@@ -195,8 +195,8 @@ int fd2_scan_chars_within_manhattan_range(uint32 center_x, uint32 center_y,
         matches = 0;
         if (team_filter == TEAM_FILTER_ENEMY && team == 0) matches = 1;
         if (team_filter == TEAM_FILTER_NOT_ENEMY && team != 0) matches = 1;
-        if (team_filter == TEAM_FILTER_NPC && team == 1) matches = 1;
-        if (team_filter == TEAM_FILTER_PLAYER && team == 2) matches = 1;
+        if (team_filter == TEAM_FILTER_NPC && team == TEAM_NPC) matches = 1;
+        if (team_filter == TEAM_FILTER_PLAYER && team == TEAM_PLAYER) matches = 1;
         if (!matches) continue;
         if (out_buf != 0) {
             *(uint8 *)(out_buf + count) = (uint8)i;
@@ -271,7 +271,7 @@ int fd2_scan_chars_along_line_with_team_filter(
             data_fd2_battle_cursor_world_y <
                 data_fd2_battle_map_height_tiles) {
             char_idx = fd2_find_char_at_cursor_pos();
-            if (char_idx != -1) {
+            if (char_idx != CHAR_IDX_NONE) {
                 pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
                       + char_idx * RUNTIME_CHAR_SIZE;
                 if ((team_filter == 0 && pChar[6] != TEAM_ENEMY) ||
@@ -303,7 +303,7 @@ int fd2_scan_chars_along_line_with_team_filter(
 void fd2_set_tile_overlay_bit_80(uint32 x, uint32 y)
 {
     *(uint8 *)((uint32)data_fd2_battle_tile_map_ptr +
-        (y * data_fd2_battle_map_width_tiles + x) * 4 + 6) |= 0x80;
+        (y * data_fd2_battle_map_width_tiles + x) * 4 + 6) |= BATTLE_TILE_FLAG_UNIT_ADJACENT;
 }
 
 /* ----------------------------------------------------------------
@@ -323,7 +323,7 @@ void fd2_mark_aoe_plus_pattern_at(uint32 x, uint32 y)
     if ((int)y < (int)data_fd2_battle_map_height_tiles - 1)
         fd2_set_tile_overlay_bit_80(x, y + 1);
     *(uint8 *)((uint32)data_fd2_battle_tile_map_ptr +
-        (y * data_fd2_battle_map_width_tiles + x) * 4 + 6) |= 0x40;
+        (y * data_fd2_battle_map_width_tiles + x) * 4 + 6) |= BATTLE_TILE_FLAG_UNIT;
 }
 
 /* ----------------------------------------------------------------
@@ -433,7 +433,7 @@ int fd2_ai_walk_to_target_tile(uint32 target_x, uint32 target_y,
     mvclass = (uint32)pChar[0x20];
     if (fd2_check_char_status_immunity(char_idx) != 0)
         mvclass = JOB_DRAGON_KNIGHT;
-    if (pChar[8] == 0x1C) mvclass = JOB_SWORDSMAN;
+    if (pChar[8] == CHAR_DAKSE) mvclass = JOB_SWORDSMAN;
 
     pCostTbl = fd2_get_movement_cost_table_for_job(mvclass);
     pPathBuf = (uint32)malloc(AI_PATH_BUFFER_SIZE);
@@ -446,7 +446,7 @@ int fd2_ai_walk_to_target_tile(uint32 target_x, uint32 target_y,
         (uint32)data_fd2_battle_tile_map_ptr,
         (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
 
-    if (pf_result == 0xFF) {
+    if (pf_result == PATHFIND_UNREACHABLE) {
         fd2_battle_reset_tile_transient_state(
             (uint32)data_fd2_battle_tile_map_ptr);
         step_count = fd2_pathfind_to_destination(
@@ -454,7 +454,7 @@ int fd2_ai_walk_to_target_tile(uint32 target_x, uint32 target_y,
             pPathBuf, target_x, target_y, PATHFIND_MODE_PATH_TIEBREAK,
             (uint32)data_fd2_battle_tile_map_ptr,
             (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
-        if (step_count != 0xFF) {
+        if (step_count != PATHFIND_UNREACHABLE) {
             fd2_battle_reset_tile_transient_state(
                 (uint32)data_fd2_battle_tile_map_ptr);
             fd2_paint_threat_overlay_for_team(ctx);
@@ -468,14 +468,14 @@ int fd2_ai_walk_to_target_tile(uint32 target_x, uint32 target_y,
             walk_y = src_y;
             for (i = 0; i < step_count; i++) {
                 stepd = *(uint8 *)(pPathBuf + i);
-                if (stepd == 0) walk_y++;
-                else if (stepd == 1) walk_x--;
-                else if (stepd == 2) walk_y--;
+                if (stepd == FACING_DOWN) walk_y++;
+                else if (stepd == FACING_LEFT) walk_x--;
+                else if (stepd == FACING_UP) walk_y--;
                 else walk_x++;
                 if (*(uint8 *)((uint32)data_fd2_battle_tile_map_ptr
                     + (data_fd2_battle_map_width_tiles
                        * walk_y + walk_x) * 4 + 7)
-                    != 0xFF) {
+                    != BATTLE_TILE_NOT_IN_RANGE) {
                     best_x = walk_x;
                     best_y = walk_y;
                 }
@@ -601,7 +601,7 @@ int fd2_compute_aoe_targets(uint32 center_x, uint32 center_y,
                     dx = abs(col - (int)center_x);
                     dy = abs(row - (int)center_y);
                     if (dx + dy < (int)aoe_radius)
-                        *pTile = 0xFF;
+                        *pTile = BATTLE_TILE_NOT_IN_RANGE;
                     pTile += sizeof(battle_tile);
                 }
             }
@@ -639,7 +639,7 @@ int fd2_compute_aoe_targets(uint32 center_x, uint32 center_y,
             (uint32)pChar[1] *
             data_fd2_battle_map_width_tiles) * 4 + (offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark));
         if (*(uint8 *)((uint32)data_fd2_battle_tile_map_ptr +
-            tile_off) == 0xFF)
+            tile_off) == BATTLE_TILE_NOT_IN_RANGE)
             continue;
         matches = 0;
         if (team_filter == TEAM_FILTER_ENEMY && pChar[6] == 0) matches = 1;
@@ -695,7 +695,7 @@ int fd2_ai_seek_optimal_position(uint32 char_idx, uint32 ctx)
 
     if (fd2_check_char_status_immunity(char_idx) != 0)
         movement_class = JOB_DRAGON_KNIGHT;
-    if (pChar[8] == 0x1C)
+    if (pChar[8] == CHAR_DAKSE)
         movement_class = JOB_SWORDSMAN;
 
     pMove_cost_table =
@@ -708,7 +708,7 @@ int fd2_ai_seek_optimal_position(uint32 char_idx, uint32 ctx)
         (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
     fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
 
-    if (pathfind_result == 0xFF) return 0;
+    if (pathfind_result == PATHFIND_UNREACHABLE) return 0;
 
     dst_x = (uint32)dst_xy[0];
     dst_y = (uint32)dst_xy[1];

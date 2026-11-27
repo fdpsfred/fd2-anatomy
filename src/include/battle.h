@@ -144,6 +144,17 @@ enum battle_tile_range_mark {
     BATTLE_TILE_NOT_IN_RANGE = 0xFF
 };
 
+/* Bits of battle_tile.flags set by fd2_paint_threat_overlay_for_team for
+ * every living unit of the side it is given, and read by the path search
+ * (fd2_pathfind_neighbor_step_with_tiebreak; PATHFIND_MODE_LOCATE reports
+ * a reached BATTLE_TILE_FLAG_UNIT tile in fd2_pathfind_record_destination_xy).
+ * Cleared with the other battle marks by
+ * fd2_battle_reset_tile_transient_state. */
+enum battle_tile_flag {
+    BATTLE_TILE_FLAG_UNIT          = 0x40,  /* a marked unit stands here: the path cannot enter */
+    BATTLE_TILE_FLAG_UNIT_ADJACENT = 0x80   /* next to a marked unit: entering ends the move */
+};
+
 /* Values of data_fd2_battle_tile_map_ptr that are not a tile map. */
 enum battle_tile_map_ptr_mark {
     BATTLE_TILE_MAP_DIALOG_ONLY = 1 /* no tile map loaded; set around a dialog shown outside a battle so it takes the in-battle layout without a battle scene to redraw behind it */
