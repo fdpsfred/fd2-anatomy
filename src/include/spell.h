@@ -87,6 +87,30 @@ enum special_attack_damage_steps {
     SPECIAL_ATTACK_DAMAGE_STEPS_BLEAK_RADIANCE_SLASH = 8  /* spell 0x1C 淒煌斬 */
 };
 
+/* Return value of fd2_spell_select_input_loop, one key of the battle spell
+ * list; fd2_spell_selection_menu_main calls it again while it returns
+ * SPELL_SELECT_PENDING. */
+enum spell_select_result {
+    SPELL_SELECT_CANCELLED = -1, /* Esc (or Delete) */
+    SPELL_SELECT_PENDING   = 0,  /* cursor moved, other key, or not enough MP */
+    SPELL_SELECT_CONFIRMED = 1   /* confirm key on a spell the caster has the MP for */
+};
+
+/* Return value of fd2_spell_selection_menu_main; its caller
+ * fd2_player_inline_action_menu_dispatch opens the spell menu again on
+ * SPELL_MENU_RETRY and goes back to the action menu on SPELL_MENU_CANCELLED. */
+enum spell_menu_result {
+    SPELL_MENU_CANCELLED = -1, /* Esc in the spell list */
+    SPELL_MENU_RETRY     = 0,  /* target selection cancelled */
+    SPELL_MENU_CAST      = 1   /* the spell was cast */
+};
+
+/* fd2_play_spell_palette_flash_with_sfx: times palette entry 0 flashes in the
+ * spell's colour (one BIOS tick lit, one tick black). */
+enum spell_palette_flash {
+    SPELL_PALETTE_FLASH_COUNT = 4
+};
+
 /* ---- globals ---- */
 extern uint32 data_fd2_battle_teleport_dest_world_x;                    /* 0x51CF9 */
 extern uint32 data_fd2_battle_teleport_dest_world_y;                    /* 0x51CFD */
@@ -169,9 +193,9 @@ void fd2_cast_status_inflict_spell(uint32, uint32, uint32, uint32, uint32);
 void fd2_apply_use_effect_dispatch(uint32 ci, uint32 sl, uint32 n, uint32 buf);
 
 /* ---- src/spell/spellsel.c ---- */
-int fd2_spell_selection_menu_main(uint32 caster_idx);
-int fd2_spell_select_input_loop(uint32 caster_idx);
-void fd2_draw_spell_selection_list(uint32 char_idx, uint32 spell_idx, uint32 overlay_buffer);
+int /* enum spell_menu_result */ fd2_spell_selection_menu_main(uint32 caster_idx);
+int /* enum spell_select_result */ fd2_spell_select_input_loop(uint32 caster_idx);
+void fd2_draw_spell_selection_list(uint32 caster_idx, uint32 highlighted_idx, uint32 render_buf);
 void fd2_play_spell_palette_flash_with_sfx(int spell_id);
 void fd2_grant_spell_to_char(uint32 char_idx, uint32 spell_id);
 int fd2_build_usable_spell_list(uint32 char_idx, uint32 out_buf);

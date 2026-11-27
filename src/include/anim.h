@@ -395,6 +395,14 @@ enum attract_scroll {
     ATTRACT_FLASH_HOLD_ROWS      = 0xB
 };
 
+/* Frames of the status-screen panel slide drawn by
+ * fd2_render_status_screen_slide_frame: frame index 0..
+ * STATUS_SLIDE_FRAME_COUNT - 1, counted down to slide the panels in and up to
+ * slide them out. */
+enum status_slide_frame {
+    STATUS_SLIDE_FRAME_COUNT = 0xC
+};
+
 /* ---- globals ---- */
 /* Default backdrop number of the combat cinematics of each chapter, indexed by
  * chapter_id; used for chars that ignore terrain, 0 = none (use the backdrop of

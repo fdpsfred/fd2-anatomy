@@ -1189,7 +1189,7 @@
     var Stack[-0x14]:4 | /uint | tile_screen_addr
     var Stack[-0x18]:4 | /uint | snapshot_kept
     var Stack[-0x38]:32 | /byte[32] | spell_overlay_byte_tbl
-0001ceed | 0x103 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_draw_spell_selection_list(uint param_1, uint param_2, uint param_3)
+0001ceed | 0x103 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_draw_spell_selection_list(uint caster_idx, uint highlighted_idx, uint render_buf)
     var EAX:4 | /uint | blit_addr
     var EAX:4 | /uint | pSpell
     var EBP:4 | /uint | row_y
@@ -1198,7 +1198,7 @@
     var ESI:4 | /uint | spell_iter
     var Stack[-0x14]:4 | /uint | spell_count
     var Stack[-0x34]:32 | /byte[32] | spell_id_list
-0001cff0 | 0x4db | __cdecl | USER_DEFINED | 0x0 | - | - | undefined4 __cdecl fd2_spell_selection_menu_main(uint param_1)
+0001cff0 | 0x4db | __cdecl | USER_DEFINED | 0x0 | - | - | spell_menu_result __cdecl fd2_spell_selection_menu_main(uint caster_idx)
     var EAX:4 | /uint | pBuf_alloc
     var EAX:4 | /uint | pSpell
     var EAX:4 | /uint | spell_aoe_or_target
@@ -1213,7 +1213,7 @@
     var Stack[-0xe8]:100 | /byte[100] | target_buf
 0001d4cb | 0x2b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_load_status_effect_sfx(void)
 0001d4f6 | 0x27 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_stop_and_free_status_effect_sfx(void)
-0001d51d | 0x1ab | __cdecl | USER_DEFINED | 0x0 | - | - | undefined4 __cdecl fd2_spell_select_input_loop(uint caster_idx)
+0001d51d | 0x1ab | __cdecl | USER_DEFINED | 0x0 | - | - | spell_select_result __cdecl fd2_spell_select_input_loop(uint caster_idx)
     var AL:1 | /byte | scancode_byte
     var EAX:4 | /uint | frame_ctx
     var EAX:4 | /uint | spell_count
