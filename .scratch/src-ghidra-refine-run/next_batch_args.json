@@ -2,19 +2,9 @@
  "plan": "C:/Users/fdpsf/Documents/fd2-anatomy/workspace/data_design/plan/units.wf.js",
  "concurrency": 6,
  "only": [
-  "rest_life_main",
-  "rest_ui_menu_promote",
-  "rest_util_misc"
+  "rest_ui_menu_menu",
+  "rest_ui_menu_menufld"
  ],
- "carry": {
-  "rest_life_main": [
-   "（上一次執行，套用受阻）套用受阻：src/ 照清單改完後 gate 結果是 eqcheck PASS[RELOC]：11 個 COMDEF 全域換了位置，6 處取址都只是拿數值來當索引或做比較，oob_index_audit 也沒有發現越界。但 ghidra_apply 回傳 exit 2，原因是 Ghidra 裡 fd2_title_attract_and_main_menu（0x1F894）的回傳型別是 void，腳本不能把它改成 4 byte 的 enum title_menu_choice（problem [6]，來源 src/anim/aniend.c:52）。紀錄寫「兩個函式的回傳型別由 ghidra_apply 套用」，「### 手動」卻寫「無」，沒有列出要先手動把 0x1F894 的回傳改成 int 這一步，屬於紀錄的設計缺口，所以回報 blocked。Ghidra 試跑時已自動回滾，apply.py reset 的 exit 為 0，src/、tests/ 與 baseline 都已恢復成和 HEAD 一致。 編排者定案：紀錄本身要補，依 asm 確認 0x1F894 的回傳值（呼叫者如何使用 EAX）後，把「先以 MCP 把 fd2_title_attract_and_main_menu 的回傳型別改成 4 byte（例如 int）」列進「### 手動」，或在 src/ 的原型註明處改寫成 ghidra_apply 做得到的寫法；查 Ghidra 中被註明的每個函式回傳與參數的現況大小，凡是腳本不能改的都列進「### 手動」。"
-  ]
- },
- "redo": {
-  "object2_000514ca": [
-   "（編排者轉交）rest_ui_menu_menucfg（d081a5ef）「## 交出的事項」第 3 則：`src/table/uitab.c` 的 `data_fd2_ui_game_options_menu_slots_template`（0x51EAF）的初值 `{ 0x12, 0x14, 0x16, 0x18 }` 與該單位在 ui_menu.h 新增的 `enum options_menu_sprite_group` 四個成員同值同義（0x172C4-0x17318 每一圈以這四個基底重算同一個陣列），改寫成成員名；資料 byte 不變。讀 asm 核對後處理，改完以關卡確認 FD2.EXE 不變。",
-   "（上一次執行，套用受阻）套用受阻：src/ 改寫（uitab.c 的四個初值改成 OPTIONS_SPRITE_GROUP_* 成員名）通過 apply.py gate，結果是 identical。但 ghidra_apply.py 以 exit 2 拒絕：「## 全域型別」表的第 145、146、149、150、151 行（0x51B19、0x51B91、0x51D01、0x51D71、0x51DE9 五張函式指標表）是腳本建不出來的函式指標型別，必須列在「### 手動」小節，紀錄卻寫「無」，所以 --hand-done 也過不了。目前 Ghidra 已經是 pointer[N] 型別，名稱也正確；紀錄要在「### 手動」補上這 5 項（例如寫明維持現有的 pointer[N] 型別與名稱）才能套用。src/ 已用 apply.py reset 恢復，exit 0，Ghidra 與 HEAD 一致。 編排者定案：「### 手動」照本紀錄 commit 時的寫法，把 0x51B19、0x51B91、0x51D01、0x51D71、0x51DE9 五張函式指標表列為手動項目（Ghidra 中已是 pointer[N] 型別與正確名稱，套用者以 MCP 核對即可），讓 `--hand-done` 的項目數涵蓋腳本做不到的這 5 項；src/ 的改寫（uitab.c 四個初值改成 OPTIONS_SPRITE_GROUP_* 成員名）不變。"
-  ]
- }
+ "carry": {},
+ "redo": {}
 }

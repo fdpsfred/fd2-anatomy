@@ -163,3 +163,4 @@ I:0001aecc:1	data/rest_gfx_rndstat.md	→ consts_ui_sprite_index：負號圖示�
 I:0002efa3:1	data/rest_ui_menu_shop.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中數字精靈組（0x1F～0x29）的基底索引，與 param_fd2_render_decimal_number_to_buffer 退回的同值紀錄同義
 I:0002efab:1	data/rest_ui_menu_shop.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中一般數字精靈組（0x2A～0x34）的基底索引，與 param_fd2_render_decimal_number_to_buffer 退回的同值紀錄同義
 I:0002efb1:1	data/rest_ui_menu_shop.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中第三組數字精靈（0x77～0x81）的基底索引，與 param_fd2_render_decimal_number_to_buffer 退回的同值紀錄同義
+D:000104be:1	data/rest_life_main.md	→ consts_ui_sprite_index UI 精靈表的精靈索引（讀檔開場動畫起始張 0x53）由該單位統一設計

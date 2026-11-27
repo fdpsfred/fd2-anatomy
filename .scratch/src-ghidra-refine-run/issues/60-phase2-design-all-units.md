@@ -154,16 +154,22 @@ Blocked by: 32, 57
   - 量測：12 個 agent、子 agent token 128 萬、24 分鐘；手動 Ghidra 項目 2 個。審核都 1 輪通過。
   - 重大翻案（已給使用者白話摘要）：道具選單回傳 0 是立刻再開一次道具選單、−1 才回到行動選單（`rest_ui_menu_status`）。`param_fd2_load_dat_resource` 重看沿用既有結論。交出的事項：逐函式改寫寫進第 36 張；給 `rest_ui_menu_promote`、`rest_util_misc` 的兩則，對方紀錄已認領。
   - `assign_releases.py --write` 沒有新增（退回共 621 筆）；重跑 `plan.py` 三份未涵蓋清單都是 0。`consistency.py`：可疑群組 2 個，都是游標索引 3、4 的已裁決群組加上 `rest_ui_menu_status` 的背包格成員，編排者讀 asm 裁決 `consistent`（0x1BAD7、0x1BAF8、0x1BB08、0x1BB34 是每欄 4 格的版面，0x17407 是 4 個方向槽），寫進 `consistency_judged.tsv` 後 exit 0。
-- 第十二次執行（2026-11-28）：參數即 `next_batch_args.json`（`only` 3 個：`rest_life_main` 以 `carry` 補「### 手動」，`rest_ui_menu_promote`、`rest_util_misc` 已審核通過、直接套用；`redo` 1 個：`object2_000514ca` 補「### 手動」）。`rest_ui_menu_menu`、`rest_ui_menu_menufld` 排在 `rest_life_main` commit 之後的那一次執行（`rest_life_main` 要重新設計，同一次執行中它們會先套用而受阻）。
+- 第十二次執行（2026-11-28）：參數即 `next_batch_args.json`（`only` 3 個：`rest_life_main` 以 `carry` 補「### 手動」，`rest_ui_menu_promote`、`rest_util_misc` 已審核通過、直接套用；`redo` 1 個：`object2_000514ca` 補「### 手動」）；task ID `w33wzdgmb`、run ID `wf_a223068f-3fa`（判斷是否還在跑要用 `TaskOutput(block:false)`）。`rest_ui_menu_menu`、`rest_ui_menu_menufld` 排在 `rest_life_main` commit 之後的那一次執行（`rest_life_main` 要重新設計，同一次執行中它們會先套用而受阻）。
+- 第十二次執行結束（2026-11-28）：4 個都 commit：`rest_ui_menu_promote`（`f7ad13e3`）、`rest_util_misc`（`f0b822b2`）、重看的 `object2_000514ca`（`f798f5ef`，初值表改用 `OPTIONS_SPRITE_GROUP_*`，「### 手動」補上 5 張函式指標表）都是 identical；`rest_life_main`（`53996cea`）是 eqcheck PASS[RELOC]（util/pathfnd.c 11 個未初始化全域換位，gate 列出的一筆「取址」其實是 `&&` 後讀值，套用者確認後更新 baseline；手動 Ghidra 1 項：0x1F894 回傳改成 int）。單位清單 168 個中 166 個已 commit，沒有 error bookmark。
+  - 量測：8 個 agent、子 agent token 83 萬、21 分鐘；手動 Ghidra 項目 1 個。審核都 1 輪通過。
+  - 重大翻案（已給使用者白話摘要）：主選單的「其他選項」不是重新載入引擎的 fallback，而是第 3 個選項「讀回場上選單存的戰場存檔」，只有戰場存檔的章號不是 0xFF 時才出現；讀檔分支的 −1 來自存檔 slot 選擇按取消，`fd2_chapter_transition_menu` 回傳非 0 會讓程式結束（`rest_life_main`）。`object2_000514ca` 重看沿用既有結論。
+  - 交出的事項的去處：逐函式改寫寫進第 36 張；`resource_info/save_format.md` 寫進第 39 張。`rest_ui_menu_promote` 交給編排者的 `enum menu_select_result` 註解，照第十批的定案不補列函式。`rest_life_main` 退回的 D:000104be:1 已由 `consts_ui_sprite_index` 認領（退回點名 `claimed`），不必重看；給 `rest_ui_menu_menufld`、`rest_ui_menu_menu` 的兩則由那兩個單位的紀錄處理（見交接第 3 步的注意事項）。`object2_000514ca` 這兩節是先前批次的內容，已分派過。
+  - `assign_releases.py --write` 新增 1 筆（退回共 620 筆），沒有 `new:` 提議；重跑 `plan.py` 三份未涵蓋清單都是 0；`consistency.py` exit 0（可疑群組 0、退回點名 `FAIL` 0、等待中 5 筆都是給 `rest_ui_menu_menufld`、命名格式問題 0）。
+  - 使用者要求這次執行完成後停下，在新的 session 繼續。
 
 ## 交接（給下一個 session）
 
 接續的步驟：
 
-1. 確認 Ghidra、DOSBox-X、Watcom 都可用，Ghidra 沒有 error bookmark；`git status` 只剩第 6 步列的設計紀錄與 `.scratch/` 的修改。
+1. 確認 Ghidra、DOSBox-X、Watcom 都可用，Ghidra 沒有 error bookmark；`git status` 只剩第 6 步列的設計紀錄。
 2. 照 `tools/data_design/_index.md`「每一批的流程」從步驟 1 開始：`python tools/data_design/plan.py --units .scratch/src-ghidra-refine-run/data_units.tsv`。測試要跑時以 WMI 開獨立的 process（在 Claude Code 底下跑會因系統記憶體不足被停掉）。
-3. **第十二次執行**：以 Workflow 執行 `tools/data_design/design.wf.js`，參數用 [`next_batch_args.json`](../next_batch_args.json)（見 Comments 最後一則）。套用佇列依呼叫順序：已審核通過、沒有 `carry` 的單位在開跑時依編號直接排入套用，要重新設計的單位審核通過後才排入。
-4. 之後的執行：`rest_ui_menu_menu`、`rest_ui_menu_menufld`（已審核通過，依編號先後套用）排在 `rest_life_main` commit 之後。`rest_ui_menu_menu` commit 並跑過 `assign_releases.py --write` 後，以 `redo` 讓 `rest_spell_spellsel` 重看（認領 I:0001901b:1、改 menu.c 第 592、593 行，分工見第九批結束的「編排者定案」）。
-5. 每批結束照本票前幾批的做法收尾；參數檔用完換成下一批的。
-6. 工作目錄中留下的設計紀錄（不要刪）：`rest_ui_menu_menu.md`、`rest_ui_menu_menufld.md`、`rest_ui_menu_promote.md`、`rest_util_misc.md`（已審核通過）、`rest_life_main.md`（以 `carry` 接續）；`object2_000514ca.md` 的工作目錄修改是重看到一半的紀錄（以 `redo` 接續）。
-7. 進度：168 個單位中 163 個已 commit，還有 5 個；再一兩次執行（前置單位鏈與重看），然後做驗收條件的收尾檢查（`data_rollcall.py --complete`、轉錄乾跑、118 個 `uint32` 全域、兩張指標表的 const）。
+3. **第十三次執行**：以 Workflow 執行 `tools/data_design/design.wf.js`，參數用 [`next_batch_args.json`](../next_batch_args.json)：`only` 2 個（`rest_ui_menu_menu`、`rest_ui_menu_menufld`，都已審核通過、前置單位都已 commit，開跑時依編號先後直接套用），`carry`、`redo` 都是空的。注意：`rest_life_main.md`「## 交出的事項」說 Ghidra 中 `enum play_loop_result` 是 1 byte；`rest_ui_menu_menu` 若在 4 byte 的回傳值註明它，`ghidra_apply.py` 不改既有 enum 的大小，套用可能受阻，那時把受阻原因放進下一次執行的 `carry`。`rest_ui_menu_menufld` 對 0x1A301 的 −1 要依 `rest_life_main` 的更正寫 `FIELD_COMMAND_LEAVE_BATTLEFIELD`，紀錄若不是這樣，同樣以 `carry` 處理。
+4. `rest_ui_menu_menu` commit 並跑過 `assign_releases.py --write` 後，以 `redo` 讓 `rest_spell_spellsel` 重看：認領 I:0001901b:1（`SPELL_MENU_CANCELLED`）、改 menu.c 第 592、593 行（第 592 行的 0 是 `SPELL_MENU_RETRY`），第 594 行由 `rest_ui_menu_menu` 改（分工見第九批結束的「編排者定案」）。
+5. 每批結束照本票前幾批的做法收尾；參數檔用完換成下一批的。全部單位 commit、重看都做完後，逐項做驗收條件的收尾檢查：`python tools/data_rollcall/data_rollcall.py --complete` 零失敗（含檢查 10、11）、`consistency.py` exit 0、轉錄乾跑（`transcribe.py --complete`）零缺漏、118 個 `uint32` 全域都已決定型別、兩張指標表 `data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21`、`data_fd2_chapter_cutscene_event_script_ptr_table_106` 宣告成 const（不改 FD2.EXE 時在本票做，否則確認已排進第 73 張並寫明），以及每批的 token、時間與單位數都已記在 Comments。
+6. 工作目錄中留下的設計紀錄（不要刪）：`rest_ui_menu_menu.md`、`rest_ui_menu_menufld.md`（已審核通過，第十三次執行直接套用）。
+7. 進度：168 個單位中 166 個已 commit，還有 2 個與 1 次重看（`rest_spell_spellsel`），然後做第 5 步的收尾檢查。
