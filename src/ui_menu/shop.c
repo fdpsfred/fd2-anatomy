@@ -87,7 +87,7 @@ int fd2_shop_menu_input_loop(uint32 item_count, uint8 *item_id_array, uint32 sel
 
     result = 0;
     do {
-        scancode = fd2_wait_input_with_chapter_dialog_blink(1);
+        scancode = fd2_wait_input_with_chapter_dialog_blink(MENU_PANEL_SCROLL_ARROWS);
         if (scancode == 0x4d) {
             if (item_count - 1 != data_fd2_ui_menu_cursor_idx) {
                 fd2_play_sfx_with_handle(

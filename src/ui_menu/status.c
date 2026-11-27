@@ -742,7 +742,7 @@ int fd2_item_command_menu_dispatch(uint32 char_idx)
                 }
                 if (target_result != -1) {
                     target_result = fd2_wait_for_action_target_input(
-                        6, (uint32)target_buf[0], (uint8 *)0);
+                        TARGET_SELECT_TELEPORT_DEST, (uint32)target_buf[0], (uint8 *)0);
                 }
                 if (target_result != -1) {
                     data_fd2_battle_teleport_dest_world_x =
@@ -784,7 +784,7 @@ int fd2_item_command_menu_dispatch(uint32 char_idx)
 
     if (fd2_inventory_selection_modal_dispatch(char_idx, 0) != 0) {
         give_buf = (uint32)malloc(TARGET_CANDIDATE_BUFFER_SIZE);
-        give_target_result = fd2_wait_for_action_target_input(3,
+        give_target_result = fd2_wait_for_action_target_input(TEAM_FILTER_PLAYER,
             (uint32)fd2_compute_aoe_targets(data_fd2_battle_cursor_world_x,
                 data_fd2_battle_cursor_world_y, give_buf, 1, 1, TEAM_FILTER_PLAYER),
             (uint8 *)give_buf);

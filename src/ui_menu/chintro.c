@@ -37,7 +37,7 @@ int fd2_chapter_intro_menu_input_loop(void)
 
     result = 0;
     do {
-        scancode = fd2_wait_input_with_chapter_dialog_blink(0);
+        scancode = fd2_wait_input_with_chapter_dialog_blink(MENU_PANEL_CORNER_CURSOR);
         if (scancode == 0x4b) {
             fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
                                      COMMON_SFX_CURSOR_MOVE, 1);
@@ -594,7 +594,7 @@ int fd2_party_roster_single_select_loop(void)
     }
 
     do {
-        scancode = fd2_wait_input_with_chapter_dialog_blink(3);
+        scancode = fd2_wait_input_with_chapter_dialog_blink(MENU_PANEL_ROSTER_GRID);
         if (scancode == 0x4d) {
             if (data_fd2_shared_menu_party_member_count - 1 !=
                 data_fd2_ui_menu_cursor_idx) {
@@ -737,7 +737,7 @@ int fd2_party_roster_class_select_loop(uint32 candidate_count,
     }
 
     do {
-        scancode = fd2_wait_input_with_chapter_dialog_blink(2);
+        scancode = fd2_wait_input_with_chapter_dialog_blink(MENU_PANEL_PORTRAIT_ROW);
         if (scancode == 0x50) {
             if (candidate_count - 1 != data_fd2_ui_menu_cursor_idx) {
                 fd2_play_sfx_with_handle(

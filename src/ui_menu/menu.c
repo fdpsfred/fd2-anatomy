@@ -380,7 +380,7 @@ int fd2_player_action_menu_loop(uint32 char_idx)
     saved_y = data_fd2_battle_cursor_world_y;
     fd2_wait_input_with_status_panel_repaint(char_idx);
 
-    target_result = fd2_wait_for_action_target_input(4, 0, (uint8 *)0);
+    target_result = fd2_wait_for_action_target_input(TARGET_SELECT_MARKED_TILE, 0, (uint8 *)0);
     fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
 
     if (target_result == -1) {
@@ -567,7 +567,7 @@ int fd2_player_inline_action_menu_dispatch(int char_idx,
         n_targets = fd2_compute_aoe_targets(data_fd2_battle_cursor_world_x,
             data_fd2_battle_cursor_world_y, target_ids_buf, weapon_aoe_y,
             weapon_aoe_x, TEAM_FILTER_ENEMY);
-        sel = fd2_wait_for_action_target_input(0, n_targets,
+        sel = fd2_wait_for_action_target_input(TEAM_FILTER_ENEMY, n_targets,
             (uint8 *)target_ids_buf);
         fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
         free((void *)target_ids_buf);

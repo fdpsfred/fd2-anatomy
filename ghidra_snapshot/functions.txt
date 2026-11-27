@@ -108,7 +108,7 @@
     var EAX:4 | /uint | char_id
     var EBX:4 | /uint | tmpl_ptr
     var EDI:4 | /uint | rt_char
-000115b6 | 0x231 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_wait_for_action_target_input(int mode, uint n_options, byte * pTarget_array)
+000115b6 | 0x231 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_wait_for_action_target_input(target_select_mode mode, uint n_options, byte * pTarget_array)
     var AL:1 | /byte | current_target_or_job
     var AL:1 | /byte | scancode_byte
     var EAX:4 | /uint | scancode_or_pos
@@ -2158,7 +2158,7 @@
     var AL:1 | /byte | scancode
     var EAX:4 | /uint | scancode_int
     var EBX:4 | /uint | result
-0002d85f | 0x19f | __cdecl | USER_DEFINED | 0x0 | - | - | char __cdecl fd2_wait_input_with_chapter_dialog_blink(uint mode)
+0002d85f | 0x19f | __cdecl | USER_DEFINED | 0x0 | - | - | char __cdecl fd2_wait_input_with_chapter_dialog_blink(menu_panel_mode mode)
     var DF:1 | /byte | tmp_byte
     var EAX:4 | /uint | tick_or_rand
     var ECX:4 | /uint | blink_countdown

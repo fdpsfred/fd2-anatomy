@@ -415,7 +415,7 @@ int fd2_spell_selection_menu_main(uint32 caster_idx)
 
         if (result_or_aoe != -1) {
             result_or_aoe = fd2_wait_for_action_target_input(
-                6, (uint32)target_buf[0], (uint8 *)0);
+                TARGET_SELECT_TELEPORT_DEST, (uint32)target_buf[0], (uint8 *)0);
         }
         if (result_or_aoe != -1) {
             data_fd2_battle_teleport_dest_world_x =
@@ -433,9 +433,9 @@ int fd2_spell_selection_menu_main(uint32 caster_idx)
         n_targets = fd2_compute_aoe_targets(
             data_fd2_battle_cursor_world_x, data_fd2_battle_cursor_world_y,
             (uint32)target_buf, (uint32)pSpell->area, 0, TEAM_FILTER_ENEMY);
-        wait_mode = 4;
+        wait_mode = TARGET_SELECT_MARKED_TILE;
         if (n_targets == 0) {
-            wait_mode = 5;
+            wait_mode = TARGET_SELECT_CANCEL_ONLY;
         }
         result_or_aoe = fd2_wait_for_action_target_input(
             wait_mode, 0, target_buf);

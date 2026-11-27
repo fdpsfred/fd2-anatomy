@@ -139,7 +139,7 @@ int fd2_wait_input_with_recruitment_repaint(uint32 panel_buf,
  * and portrait blink. If mode==0, also blits corner indicator sprites.
  * Returns scancode after INT 16h + remap.
  * ---------------------------------------------------------------- */
-int fd2_wait_input_with_chapter_dialog_blink(uint32 mode)
+int fd2_wait_input_with_chapter_dialog_blink(uint32 /* enum menu_panel_mode */ mode)
 {
     uint32 corner_offs[4];
     uint32 saved_tick;
@@ -164,7 +164,7 @@ int fd2_wait_input_with_chapter_dialog_blink(uint32 mode)
     data_fd2_chapter_intro_dialog_anim_frame_idx = 2;
     fd2_render_chapter_intro_dialog_panels((uint32)corner_offs, mode);
 
-    if (mode == 0) {
+    if (mode == MENU_PANEL_CORNER_CURSOR) {
         for (i = 0; i < 4; i++) {
             sprite_idx = i * 2 + 3;
             if (i == data_fd2_ui_menu_cursor_idx) {
@@ -548,7 +548,7 @@ int fd2_wait_for_input_with_idle(void)
  *          passable; if a living ally IS found, keep looping.
  * Other:  commit if tile passable AND manhattan-range has targets.
  * ---------------------------------------------------------------- */
-int fd2_wait_for_action_target_input(int mode, uint32 n_options,
+int fd2_wait_for_action_target_input(int /* enum target_select_mode */ mode, uint32 n_options,
                                       uint8 *pTarget_array)
 {
     uint32 target_iter;
@@ -564,7 +564,7 @@ int fd2_wait_for_action_target_input(int mode, uint32 n_options,
     int hit_count;
 
     target_iter = 0;
-    if (mode == 6) {
+    if (mode == TARGET_SELECT_TELEPORT_DEST) {
         self_idx_in_mode6 = n_options;
         n_options = 0;
     }
@@ -590,7 +590,7 @@ wait_input:
             return -1;
         }
         if (scancode == 0x39 || scancode == 0x1c) {
-            if (mode == 6) {
+            if (mode == TARGET_SELECT_TELEPORT_DEST) {
                 found_target_flag = 0;
                 for (char_iter = 0;
                      (int)char_iter
@@ -631,13 +631,13 @@ wait_input:
                 }
                 return 1;
             }
-            if (mode != 5
+            if (mode != TARGET_SELECT_CANCEL_ONLY
                 && *(uint8 *)((uint32)data_fd2_battle_tile_map_ptr
                        + (data_fd2_battle_cursor_world_y
                           * data_fd2_battle_map_width_tiles
                           + data_fd2_battle_cursor_world_x) * 4
                        + 7) != 0xff) {
-                if (mode != 4) {
+                if (mode != TARGET_SELECT_MARKED_TILE) {
                     hit_count =
                         fd2_scan_chars_within_manhattan_range(
                             data_fd2_battle_cursor_world_x,

@@ -111,7 +111,7 @@ int fd2_revive_member_select_loop(uint32 candidate_count, uint8 *candidate_idx_l
     }
 
     do {
-        scancode = fd2_wait_input_with_chapter_dialog_blink(2);
+        scancode = fd2_wait_input_with_chapter_dialog_blink(MENU_PANEL_PORTRAIT_ROW);
         if (scancode == 0x48) {
             if (data_fd2_ui_menu_cursor_idx != 0) {
                 data_fd2_ui_menu_cursor_idx--;
@@ -262,7 +262,7 @@ int fd2_promote_member_select_loop(int char_count, void *char_list_ptr,
     }
 
     do {
-        scancode = fd2_wait_input_with_chapter_dialog_blink(2);
+        scancode = fd2_wait_input_with_chapter_dialog_blink(MENU_PANEL_PORTRAIT_ROW);
         if (scancode == 0x48) {
             if (data_fd2_ui_menu_cursor_idx != 0) {
                 data_fd2_ui_menu_cursor_idx--;

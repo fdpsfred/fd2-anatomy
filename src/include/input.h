@@ -15,6 +15,17 @@ enum bios_service_value {
     BIOS_KBD_READ_EXTENDED_KEY = 0x10
 };
 
+/* Mode argument of fd2_wait_for_action_target_input: when the confirm key
+ * accepts the cursor tile. A value below TARGET_SELECT_MARKED_TILE is an
+ * enum team_filter value: the tile must lie in the marked range and
+ * fd2_scan_chars_within_manhattan_range, given that filter, must find a unit
+ * around it. */
+enum target_select_mode {
+    TARGET_SELECT_MARKED_TILE   = 4, /* any tile inside the marked range */
+    TARGET_SELECT_CANCEL_ONLY   = 5, /* never accepted: the player can only cancel */
+    TARGET_SELECT_TELEPORT_DEST = 6  /* teleport destination of the unit in the 2nd argument: no other living unit on it, terrain the unit can enter */
+};
+
 /* ---- globals ---- */
 extern int32  data_fd2_ui_recruitment_screen_repaint_tick_latch;         /* 0x54127 */
 
@@ -47,10 +58,10 @@ int fd2_wait_for_input_with_idle(void);
 int fd2_wait_for_input_dialog_with_blink(uint32 animated_cursor_mode);
 void fd2_wait_ticks_or_keypress_with_palette(uint32 max_ticks);
 int fd2_wait_for_input_v2(void);
-int fd2_wait_for_action_target_input(int mode, uint32 n_options, uint8 *pTarget_array);
+int fd2_wait_for_action_target_input(int /* enum target_select_mode */ mode, uint32 n_options, uint8 *pTarget_array);
 int fd2_wait_input_with_dialog_repaint(uint32 menu_state, uint32 pSlot_disable_arr);
 void fd2_wait_input_with_status_panel_repaint(uint32 char_idx);
-int fd2_wait_input_with_chapter_dialog_blink(uint32 mode);
+int fd2_wait_input_with_chapter_dialog_blink(uint32 /* enum menu_panel_mode */ mode);
 int fd2_wait_input_with_recruitment_repaint(uint32 p1, uint32 p2, uint32 p3, uint32 p4);
 
 #endif /* INPUT_H */
