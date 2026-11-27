@@ -1561,7 +1561,7 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
                 0, 3);
         }
         fd2_cast_group_hp_heal_spell(caster_idx, n_targets,
-            (uint32)target_id_array, 800);
+            (uint32)target_id_array, SUMMON_SYLPH_HEAL_BASE);
     } else if (spell_id == 0x22) {
         fd2_cast_ap_boost_spell((int)caster_idx, (int)n_targets,
             (uint8 *)target_id_array);

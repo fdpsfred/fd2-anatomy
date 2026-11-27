@@ -14,6 +14,11 @@ enum special_attack_multiplier {
     SPECIAL_ATTACK_MULTIPLIER_DEFAULT              = 0x12  /* 1.8x: any other spell id (the caller passes 0x1E 音速刃 and 0x1F) */
 };
 
+/* Rule values of the summon spells (fd2_execute_summon_spell_cast). */
+enum summon_spell_rule {
+    SUMMON_SYLPH_HEAL_BASE = 0x320  /* 800: base_heal of the group HP heal of 風妖精 (spell 0x21), passed to fd2_cast_group_hp_heal_spell; the heal formula makes it 720 + (rng % 100) * 800 / 1000 before HP is capped at hp_max */
+};
+
 /* ---- globals ---- */
 extern uint32 data_fd2_battle_teleport_dest_world_x;                    /* 0x51CF9 */
 extern uint32 data_fd2_battle_teleport_dest_world_y;                    /* 0x51CFD */
