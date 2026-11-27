@@ -378,7 +378,7 @@ void fd2_animate_spell_overlay_blink(uint32 caster_idx, uint32 spell_id,
 
                 fd2_tile_blit_24x24_with_tint_offset(src_sprite, dst_addr, WORK_AREA_PITCH,
                                                      mask_tbl[spell_id],
-                                                     7 - (iVar3 % 8));
+                                                     ((int)TINT_RAMP_COLOR_COUNT - 1) - (iVar3 % (int)TINT_RAMP_COLOR_COUNT));
             }
         }
 
@@ -492,7 +492,7 @@ void fd2_play_death_animation_and_mark_dead(void)
             if ((data_fd2_battle_runtime_char_array_ptr[char_iter].flags & CHARFLAG_DEAD) == 0) {
                 if (data_fd2_battle_runtime_char_array_ptr[char_iter].hp_current == 0) {
                     data_fd2_battle_runtime_char_array_ptr[char_iter].facing =
-                        (uint8)(frame_iter % 4);
+                        (uint8)(frame_iter % (int)FACING_COUNT);
                 }
                 fd2_paint_char_sprite_at_world_pos((uint32)char_iter);
             }
@@ -732,12 +732,12 @@ void fd2_show_damage_number(uint32 amount, uint32 marker_char, uint32 target_idx
         return;
     }
 
-    for (digit_iter = 0; (int)digit_iter < 4; digit_iter++) {
+    for (digit_iter = 0; (int)digit_iter < (int)FLOATING_DAMAGE_SPRITES_PER_ENTRY; digit_iter++) {
         sprintf(num_string, "%d", amount);
 
         data_fd2_battle_floating_damage_x_offset_queue
             [data_fd2_battle_spell_aoe_count_and_fx_queue_idx + digit_iter] =
-                (uint8)(digit_iter * 5 + 2);
+                (uint8)(digit_iter * FLOATING_DAMAGE_SPRITE_STEP_X + 2);
         data_fd2_battle_floating_damage_target_char_idx_queue
             [data_fd2_battle_spell_aoe_count_and_fx_queue_idx + digit_iter] =
                 (uint8)target_idx;
@@ -750,7 +750,7 @@ void fd2_show_damage_number(uint32 amount, uint32 marker_char, uint32 target_idx
             digit_pos++;
         } else {
             data_fd2_battle_floating_damage_sprite_id_queue
-                [data_fd2_battle_spell_aoe_count_and_fx_queue_idx + digit_iter] = 0;
+                [data_fd2_battle_spell_aoe_count_and_fx_queue_idx + digit_iter] = FLOATING_DAMAGE_SPRITE_NONE;
         }
         magnitude_threshold--;
     }
@@ -814,14 +814,14 @@ void fd2_show_miss_indicator(uint32 target_idx)
         return;
     }
 
-    for (char_iter = 0; (int)char_iter < 4; char_iter++) {
+    for (char_iter = 0; (int)char_iter < (int)FLOATING_DAMAGE_SPRITES_PER_ENTRY; char_iter++) {
         if (char_iter == 1) {
             data_fd2_battle_floating_damage_x_offset_queue
                 [data_fd2_battle_spell_aoe_count_and_fx_queue_idx + char_iter] = 8;
         } else {
             data_fd2_battle_floating_damage_x_offset_queue
                 [data_fd2_battle_spell_aoe_count_and_fx_queue_idx + char_iter] =
-                    (uint8)(char_iter * 5 + 2);
+                    (uint8)(char_iter * FLOATING_DAMAGE_SPRITE_STEP_X + 2);
         }
 
         data_fd2_battle_floating_damage_target_char_idx_queue
@@ -920,11 +920,11 @@ int fd2_animate_combat_hit_with_hp_drain(uint32 attacker_idx, uint32 defender_id
                                                              (int)defender_idx);
         fd2_animate_attack_hit_sequence(attacker_idx, defender_idx);
         for (bar_pixels = (uint32)((int)bar_numerator / (int)hp_max);
-             (int)(surviving_HP * 0x45) / (int)hp_max + 1 <= (int)bar_pixels;
+             (int)(surviving_HP * (HP_BAR_FULL_SEGMENTS - 1)) / (int)hp_max + 1 <= (int)bar_pixels;
              bar_pixels--) {
             fd2_render_combat_hp_bar_segments(
-                (*(int32 *)(panel_xy_ptr + 4) + 6) * 0x140 +
-                    *(int32 *)panel_xy_ptr + (SCREEN_BASE + 7),
+                (((combat_bubble_pos *)panel_xy_ptr)->y + 6) * 0x140 +
+                    ((combat_bubble_pos *)panel_xy_ptr)->x + (SCREEN_BASE + 7),
                 SCREEN_PITCH, bar_pixels);
             fd2_delay_ms(8);
         }
@@ -980,7 +980,7 @@ void fd2_animate_attack_hit_sequence(uint32 attacker_idx, uint32 defender_idx)
 {
     runtime_char *defender;
     uint8 *weapon_entry;
-    uint8 *pattern;
+    const attack_anim_script *pattern;
     uint32 weapon_slot;
     uint8 weapon_id;
     uint8 step_count;
@@ -994,16 +994,16 @@ void fd2_animate_attack_hit_sequence(uint32 attacker_idx, uint32 defender_idx)
     weapon_slot = fd2_find_equipped_item_by_kind(attacker_idx, EQUIP_CLASS_WEAPON);
     weapon_id = fd2_get_inventory_slot_item_id(attacker_idx, weapon_slot);
     weapon_entry = fd2_get_item_effect_entry(weapon_id);
-    pattern = fd2_get_attack_anim_pattern_for_weapon(weapon_entry[0]);
-    step_count = pattern[0];
+    pattern = (const attack_anim_script *)fd2_get_attack_anim_pattern_for_weapon(weapon_entry[0]);
+    step_count = pattern->step_count;
 
     defender = &data_fd2_battle_runtime_char_array_ptr[defender_idx];
     dst_x = ((uint32)defender->pos_x - data_fd2_battle_view_window_origin_x) * TILE_SIZE + 4;
     dst_y = ((uint32)defender->pos_y - data_fd2_battle_view_window_origin_y) * TILE_SIZE;
 
     for (step_iter = 0; (int)step_iter < (int)(uint32)step_count; step_iter++) {
-        sfx_byte = pattern[step_iter * 2 + 2];
-        if (sfx_byte != 0xff) {
+        sfx_byte = pattern->steps[step_iter].sfx_id;
+        if (sfx_byte != ATTACK_ANIM_NO_SFX) {
             if (data_fd2_battle_last_hit_or_miss_flag != 0) {
                 sfx_byte = 4;
             }
@@ -1019,7 +1019,7 @@ void fd2_animate_attack_hit_sequence(uint32 attacker_idx, uint32 defender_idx)
                                                      defender_idx, CHAR_SPRITE_PAINT_NORMAL, 0);
         }
 
-        sprite_id = pattern[step_iter * 2 + 1];
+        sprite_id = pattern->steps[step_iter].sprite_id;
         saved_block = fd2_alloc_and_blit_indexed_sprite_chunk(
             data_fd2_resource_portrait_sheet_ptr, SCREEN_BASE, SCREEN_PITCH,
             dst_x, dst_y, sprite_id);
@@ -1073,7 +1073,7 @@ uint32 fd2_animate_combat_speech_bubbles(uint32 attacker_idx, uint32 defender_id
         fd2_compute_combat_bubble_screen_pos(
             (uint32)&data_fd2_battle_combat_speech_bubble_pos_pairs[1], attacker_idx);
     } else {
-        data_fd2_battle_combat_speech_bubble_pos_pairs[1].x = 0xffffffff;
+        data_fd2_battle_combat_speech_bubble_pos_pairs[1].x = COMBAT_BUBBLE_POS_NONE;
     }
 
     for (frame_iter = 0; (int)frame_iter < 10; frame_iter++) {
@@ -1084,7 +1084,7 @@ uint32 fd2_animate_combat_speech_bubbles(uint32 attacker_idx, uint32 defender_id
             data_fd2_battle_combat_speech_bubble_pos_pairs[0].x,
             data_fd2_battle_combat_speech_bubble_pos_pairs[0].y, sprite_id);
 
-        if (data_fd2_battle_combat_speech_bubble_pos_pairs[1].x != 0xffffffff) {
+        if (data_fd2_battle_combat_speech_bubble_pos_pairs[1].x != COMBAT_BUBBLE_POS_NONE) {
             counter_buf = fd2_alloc_and_blit_indexed_sprite_chunk(
                 data_fd2_resource_portrait_sheet_ptr, SCREEN_BASE, SCREEN_PITCH,
                 data_fd2_battle_combat_speech_bubble_pos_pairs[1].x,
@@ -1095,14 +1095,14 @@ uint32 fd2_animate_combat_speech_bubbles(uint32 attacker_idx, uint32 defender_id
 
         if ((int)frame_iter < 9) {
             fd2_cleanup_dialog_sprite_buffer(attacker_buf, SCREEN_BASE, SCREEN_PITCH);
-            if (data_fd2_battle_combat_speech_bubble_pos_pairs[1].x != 0xffffffff) {
+            if (data_fd2_battle_combat_speech_bubble_pos_pairs[1].x != COMBAT_BUBBLE_POS_NONE) {
                 fd2_cleanup_dialog_sprite_buffer(counter_buf, SCREEN_BASE, SCREEN_PITCH);
             }
         }
     }
 
     free((void *)attacker_buf);
-    if (data_fd2_battle_combat_speech_bubble_pos_pairs[1].x != 0xffffffff) {
+    if (data_fd2_battle_combat_speech_bubble_pos_pairs[1].x != COMBAT_BUBBLE_POS_NONE) {
         free((void *)counter_buf);
     }
 

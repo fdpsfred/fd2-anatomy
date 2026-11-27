@@ -164,6 +164,13 @@ enum rle_palette_op {
     RLE_PALETTE_OP_PASSTHROUGH = -1
 };
 
+/* Tinted 24x24 tiles (fd2_tile_blit_24x24_with_tint_offset) colour every
+ * opaque pixel from a ramp of TINT_RAMP_COLOR_COUNT palette entries:
+ * color_base + ((pixel + tint_offset) & (TINT_RAMP_COLOR_COUNT - 1)). */
+enum tint_ramp {
+    TINT_RAMP_COLOR_COUNT = 8
+};
+
 /* Combat panel HP bar. fd2_render_combat_hp_bar_segments draws the bar as
  * one-pixel-wide segments, one per column. A bar with n filled segments
  * (n > 0) has its fill in columns 0..n and its right end in column

@@ -190,6 +190,8 @@ enum /fd2/anim/cinematic_bg_layer | size=0x1
 struct /fd2/anim/combat_bubble_pos | size=0x8 | align=0x1 | packing=disabled
     +0x000 | 0x4    | /int | x | screen x in pixels; -1 in the attacker's entry = the defender cannot counter-attack and the entry is unused
     +0x004 | 0x4    | /int | y | screen y in pixels
+enum /fd2/anim/combat_bubble_pos_sentinel | size=0x1
+    COMBAT_BUBBLE_POS_NONE = 0xffffffffffffffff
 enum /fd2/anim/figani_pose_anim_op | size=0x1
     FIGANI_POSE_ANIM_REWIND = 0x0
 enum /fd2/anim/figani_sheet_slot | size=0x1
@@ -197,9 +199,13 @@ enum /fd2/anim/figani_sheet_slot | size=0x1
     FIGANI_SHEET_ATTACK = 0x1
     FIGANI_SHEET_CAST = 0x2
     FIGANI_SHEET_IDLE = 0x0
+enum /fd2/anim/floating_damage_layout | size=0x1
+    FLOATING_DAMAGE_SPRITE_STEP_X = 0x5
 enum /fd2/anim/floating_damage_queue | size=0x1
     FLOATING_DAMAGE_QUEUE_CAPACITY = 0xc8
     FLOATING_DAMAGE_SPRITES_PER_ENTRY = 0x4
+enum /fd2/anim/floating_damage_sprite_id | size=0x1
+    FLOATING_DAMAGE_SPRITE_NONE = 0x0
 enum /fd2/anim/footstep_sfx_period | size=0x1
     FOOTSTEP_SFX_PERIOD_CLASS_0 = 0x6
     FOOTSTEP_SFX_PERIOD_CLASS_1 = 0x4
@@ -901,6 +907,8 @@ struct /fd2/gfx/tile_sheet_header | size=0x6 | align=0x1 | packing=disabled
     +0x000 | 0x2    | /ushort | tile_width
     +0x002 | 0x2    | /ushort | tile_height
     +0x004 | 0x2    | /ushort | tile_count
+enum /fd2/gfx/tint_ramp | size=0x1
+    TINT_RAMP_COLOR_COUNT = 0x8
 enum /fd2/gfx/title_menu_highlight | size=0x1
     TITLE_MENU_NO_HIGHLIGHT = 0xffffffffffffffff
 enum /fd2/gfx/vga_dac | size=0x2
@@ -1031,6 +1039,14 @@ enum /fd2/spell/warp_circle_geometry | size=0x1
     WARP_CIRCLE_RADIUS = 0xb
 enum /fd2/spell/warp_out_collapse_anim | size=0x1
     WARP_OUT_COLLAPSE_LAST_FRAME = 0x5
+struct /fd2/table/attack_anim_script | size=0x3 | align=0x1 | packing=disabled
+    +0x000 | 0x1    | /uchar | step_count
+    +0x001 | 0x2    | /fd2/table/attack_anim_step[1] | steps
+enum /fd2/table/attack_anim_sfx | size=0x1
+    ATTACK_ANIM_NO_SFX = 0xff
+struct /fd2/table/attack_anim_step | size=0x2 | align=0x1 | packing=disabled
+    +0x000 | 0x1    | /uchar | sprite_id
+    +0x001 | 0x1    | /uchar | sfx_id
 struct /fd2/table/chapter_intro_metadata_entry | size=0x1f | align=0x1 | packing=disabled
     +0x000 | 0x1    | /byte | category
     +0x001 | 0x1    | /byte | hotkey_cursor

@@ -368,6 +368,40 @@ ASSERT_OFFSET(chapter_intro_metadata_entry, item_shop_items,    0x0F);
 ASSERT_OFFSET(chapter_intro_metadata_entry, mystery_shop_items, 0x17);
 ASSERT_SIZE(chapter_intro_metadata_entry, 31);
 
+/* ========================================================================
+ * attack_anim_script  (variable length)
+ *
+ * One weapon attack-hit animation script in
+ * data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b, reached through
+ * data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21 and
+ * fd2_get_attack_anim_pattern_for_weapon: a step count followed by
+ * step_count steps, 1 + 2 * step_count bytes in all. steps is declared with
+ * one element; a script has step_count of them.
+ * ======================================================================== */
+
+/* sfx_id of an attack_anim_step that plays no sound. */
+enum attack_anim_sfx {
+    ATTACK_ANIM_NO_SFX = 0xFF
+};
+
+typedef struct {
+    uint8  sprite_id;           /* +0  UI sprite drawn over the defender's tile in this step */
+    uint8  sfx_id;              /* +1  sound played in this step, ATTACK_ANIM_NO_SFX = none */
+} attack_anim_step;
+
+ASSERT_OFFSET(attack_anim_step, sprite_id, 0);
+ASSERT_OFFSET(attack_anim_step, sfx_id,    1);
+ASSERT_SIZE(attack_anim_step, 2);
+
+typedef struct {
+    uint8            step_count; /* +0  number of steps */
+    attack_anim_step steps[1];   /* +1  step_count steps (variable length) */
+} attack_anim_script;
+
+ASSERT_OFFSET(attack_anim_script, step_count, 0);
+ASSERT_OFFSET(attack_anim_script, steps,      1);
+ASSERT_SIZE(attack_anim_script, 3);
+
 #pragma pack()
 
 /* Entry counts of the .object3 record tables; each equals the length of the

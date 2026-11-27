@@ -1,5 +1,22 @@
-01c6518f874408f064401d3e8ed7461f87a91043eaee16300deaf02ab47e75f4
+7212f1eadae1dba894d7e15d22b6fe937d8760132a160708ecc6394c26dafb82
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
+# ADVANCED 2026-11-27: data unit rest_anim_anicombt. New struct attack_anim_step /
+#   attack_anim_script and enum attack_anim_sfx (table.h), enum tint_ramp (gfx.h), enums
+#   combat_bubble_pos_sentinel, floating_damage_sprite_id and floating_damage_layout (anim.h);
+#   src/anim/anicombt.c reads the attack animation script through attack_anim_script fields and
+#   the HP bar panel through combat_bubble_pos, and writes TINT_RAMP_COLOR_COUNT, FACING_COUNT,
+#   FLOATING_DAMAGE_SPRITES_PER_ENTRY, FLOATING_DAMAGE_SPRITE_STEP_X, FLOATING_DAMAGE_SPRITE_NONE,
+#   HP_BAR_FULL_SEGMENTS - 1, ATTACK_ANIM_NO_SFX and COMBAT_BUBBLE_POS_NONE for the literals.
+#   Every constant folds to the same immediate. The new header identifiers moved 33 COMDEF/BSS
+#   globals within battle/btl_aisc.c, rsrc/rsrc.c, ui_menu/cursor.c and util/pathfnd.c (the
+#   data_fd2_battle_ai_best_* globals, the rsrc.c portrait cache / spawn table / background
+#   buffer pointers and counters, the battle cursor and view window origin globals, the
+#   pathfinding globals). All 28 address uses pass or offset the pointer value a global holds,
+#   index another table by a scalar's value, or compare a scalar's value, so every access stays
+#   within each global's own extent; tools/oob_index_audit finds no out-of-bounds subscript and
+#   none of its unknown-size subscripts touches a moved global. eqcheck PASS[RELOC]; FD2.EXE
+#   stays 336669 bytes.
+# Prior baseline: 01c6518f874408f064401d3e8ed7461f87a91043eaee16300deaf02ab47e75f4
 # ADVANCED 2026-11-27: data unit params_battle_btl_aitg. New enums team_filter and range_code
 #   (common.h), struct tile_pos and the AI scores AI_SCORE_SPELL_BUFF_TARGET /
 #   AI_SCORE_SPELL_AILMENT_TARGET (battle.h); the team filter arguments and comparisons of

@@ -109,6 +109,12 @@ ASSERT_OFFSET(combat_bubble_pos, x, 0);
 ASSERT_OFFSET(combat_bubble_pos, y, 4);
 ASSERT_SIZE(combat_bubble_pos, 8);
 
+/* x of a combat_bubble_pos entry that is not used (the attacker's entry when
+ * the defender cannot counter-attack). */
+enum combat_bubble_pos_sentinel {
+    COMBAT_BUBBLE_POS_NONE = -1
+};
+
 #pragma pack()
 
 #pragma pack(1)
@@ -219,6 +225,17 @@ enum walk_step {
 enum floating_damage_queue {
     FLOATING_DAMAGE_QUEUE_CAPACITY    = 200,
     FLOATING_DAMAGE_SPRITES_PER_ENTRY = 4
+};
+
+/* Sprite id of a floating-damage queue slot that is not drawn. */
+enum floating_damage_sprite_id {
+    FLOATING_DAMAGE_SPRITE_NONE = 0
+};
+
+/* Floating damage numbers and miss marks: adjacent sprites of one entry are
+ * FLOATING_DAMAGE_SPRITE_STEP_X pixels apart in the x offset queue. */
+enum floating_damage_layout {
+    FLOATING_DAMAGE_SPRITE_STEP_X = 5
 };
 
 /* palette_op of fd2_step_figani_pose_animation. FIGANI_POSE_ANIM_REWIND draws
