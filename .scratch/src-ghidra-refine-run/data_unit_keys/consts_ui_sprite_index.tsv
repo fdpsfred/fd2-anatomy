@@ -131,3 +131,17 @@ I:00022a55:0	data/params_anim_anicombt.md	→ consts_ui_sprite_index：UI 精靈
 I:00022b9e:0	data/params_anim_anicombt.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中回復／增益數字組「數字 0」的精靈索引；同一張表的索引由該單位統一命名
 I:00022de2:0	data/params_anim_anicombt.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中傷害數字組「數字 0」的精靈索引；同一張表的索引由該單位統一命名
 I:0002de89:0	data/param_fd2_blit_sheet_sprite_at_offset.md	→ consts_ui_sprite_index：選單畫面圖集 [0x54147] 的金幣圖示；同一張圖集的索引由該單位統一命名（同 object2_00053f42）；0x16A07 是 UI 精靈表的另一張精靈，見個別決定
+I:000184f9:1	data/object2_00053a81.md	→ new:consts_ui_sprite_index：精靈表中的精靈索引；同一張精靈表的索引經四個不同的繪製函式與非參數的路徑傳入，應由一個單位為每張精靈表統一命名
+I:00018500:1	data/object2_00053a81.md	→ new:consts_ui_sprite_index：精靈表中的精靈索引；同一張精靈表的索引經四個不同的繪製函式與非參數的路徑傳入，應由一個單位為每張精靈表統一命名
+I:00018753:1	data/object2_00053a81.md	→ new:consts_ui_sprite_index：精靈表中的精靈索引；同一張精靈表的索引經四個不同的繪製函式與非參數的路徑傳入，應由一個單位為每張精靈表統一命名
+I:0001cad3:0	data/object2_00053a81.md	→ new:consts_ui_sprite_index：精靈表中的精靈索引；同一張精靈表的索引經四個不同的繪製函式與非參數的路徑傳入，應由一個單位為每張精靈表統一命名
+I:0001cafa:0	data/object2_00053a81.md	→ new:consts_ui_sprite_index：精靈表中的精靈索引；同一張精靈表的索引經四個不同的繪製函式與非參數的路徑傳入，應由一個單位為每張精靈表統一命名
+D:0001ddb6:1	data/object2_00053a81.md	→ new:consts_ui_sprite_index：精靈表中的精靈索引；同一張精靈表的索引經四個不同的繪製函式與非參數的路徑傳入，應由一個單位為每張精靈表統一命名
+D:0001de23:1	data/object2_00053a81.md	→ new:consts_ui_sprite_index：精靈表中的精靈索引；同一張精靈表的索引經四個不同的繪製函式與非參數的路徑傳入，應由一個單位為每張精靈表統一命名
+I:0001e64d:0	data/object2_00053a81.md	→ new:consts_ui_sprite_index：精靈表中的精靈索引；同一張精靈表的索引經四個不同的繪製函式與非參數的路徑傳入，應由一個單位為每張精靈表統一命名
+I:0001e6ca:0	data/object2_00053a81.md	→ new:consts_ui_sprite_index：精靈表中的精靈索引；同一張精靈表的索引經四個不同的繪製函式與非參數的路徑傳入，應由一個單位為每張精靈表統一命名
+D:0001eb64:1	data/object2_00053a81.md	→ new:consts_ui_sprite_index：精靈表中的精靈索引；同一張精靈表的索引經四個不同的繪製函式與非參數的路徑傳入，應由一個單位為每張精靈表統一命名
+I:0001f299:0	data/object2_00053a81.md	→ new:consts_ui_sprite_index：精靈表中的精靈索引；同一張精靈表的索引經四個不同的繪製函式與非參數的路徑傳入，應由一個單位為每張精靈表統一命名
+I:0001f37b:0	data/object2_00053a81.md	→ new:consts_ui_sprite_index：精靈表中的精靈索引；同一張精靈表的索引經四個不同的繪製函式與非參數的路徑傳入，應由一個單位為每張精靈表統一命名
+I:0001f46b:0	data/object2_00053a81.md	→ new:consts_ui_sprite_index：精靈表中的精靈索引；同一張精靈表的索引經四個不同的繪製函式與非參數的路徑傳入，應由一個單位為每張精靈表統一命名
+I:0002da55:1	data/object2_00053a81.md	→ new:consts_ui_sprite_index：精靈表中的精靈索引；同一張精靈表的索引經四個不同的繪製函式與非參數的路徑傳入，應由一個單位為每張精靈表統一命名

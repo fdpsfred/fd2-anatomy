@@ -1,3 +1,10 @@
 key	from	note
 I:00035ffd:1	data/base_work_area_geometry.md	→ rest_field_chevt2：第 30 章事件中角色槽索引的基準 0x18（角色槽 = 0x18 − 階段值），是劇情規則數值
 I:0003602f:1	data/base_work_area_geometry.md	→ rest_field_chevt2：第 30 章事件中角色槽索引的基準 0x18（角色槽 = 0x18 − 階段值），是劇情規則數值
+I:00035195:1	data/object2_00053a81.md	→ rest_field_chevt2：第 21 章事件的觸發回合，劇情資料
+I:00035236:1	data/object2_00053a81.md	→ rest_field_chevt2：第 22 章事件的觸發回合，劇情資料
+I:000352f1:1	data/object2_00053a81.md	→ rest_field_chevt2：第 23 章事件的基準回合，劇情資料
+I:0003530a:1	data/object2_00053a81.md	→ rest_field_chevt2：第 23 章事件的基準回合，劇情資料
+I:00035fc8:1	data/object2_00053a81.md	→ rest_field_chevt2：第 30 章事件依階段值選對話段落，劇情資料
+I:0003604f:1	data/object2_00053a81.md	→ rest_field_chevt2：第 30 章事件的同行角色槽，劇情資料
+I:0003606a:1	data/object2_00053a81.md	→ rest_field_chevt2：第 30 章事件的同行角色槽，劇情資料

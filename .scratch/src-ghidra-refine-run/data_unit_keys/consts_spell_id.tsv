@@ -34,3 +34,42 @@ I:00022c23:0	data/params_battle_battle.md	→ consts_spell_id 法術編號 0x19 
 I:00022c33:0	data/params_anim_anicombt.md	→ consts_spell_id：法術編號 0x19 行動術（REACTIVATE）
 I:00022c43:0	data/params_anim_anicombt.md	→ consts_spell_id：法術編號 0x19 行動術（REACTIVATE）
 I:000253f6:0	data/params_anim_anicombt.md	→ consts_spell_id：法術編號 0x13 風行術（HASTE）；callee 以它索引每法術一個 byte 的表
+I:00014fc8:1	data/object2_00053a81.md	→ consts_spell_id：法術編號的分界（地震術），法術 ID
+I:000153de:1	data/object2_00053a81.md	→ consts_spell_id：法術編號的分界，法術 ID
+I:00015ba0:1	data/params_battle_btl_aisc.md	→ consts_spell_id：法術編號 0x0D 治療術（HEAL），攻擊法術區間的上界；法術編號列舉的值
+I:00015be1:1	data/params_battle_btl_aisc.md	→ consts_spell_id：法術編號 0x0A 碎岩術（STONE_BREAK），需先查目標免疫的攻擊法術區間下界；法術編號列舉的值
+I:00015c21:1	data/params_battle_btl_aisc.md	→ consts_spell_id：法術編號 0x11 魔刃術（MAGIC_BLADE），回復法術區間的上界；法術編號列舉的值
+I:00015cb0:1	data/params_battle_btl_aisc.md	→ consts_spell_id：法術編號 0x14 解毒術（CURE_POISON），增益法術區間的上界兼解毒術的比較值；法術編號列舉的值
+I:00015cf9:1	data/params_battle_btl_aisc.md	→ consts_spell_id：法術編號 0x15 袪麻術（CURE_PARALYSIS）；法術編號列舉的值
+I:00015d30:1	data/params_battle_btl_aisc.md	→ consts_spell_id：法術編號 0x16 封咒術（SILENCE）；法術編號列舉的值
+I:00015d71:1	data/params_battle_btl_aisc.md	→ consts_spell_id：法術編號 0x1A 毒擊術（POISON_STRIKE）；法術編號列舉的值
+I:00015d7e:1	data/params_battle_btl_aisc.md	→ consts_spell_id：法術編號 0x1B 麻庳術（PARALYZE）；法術編號列舉的值
+I:0002a7b3:1	data/params_anim_anispell.md	→ consts_spell_id：`CMP EBP,0x20`，法術編號 0x20 熾天使，召喚法術的起點
+I:0002a7e0:1	data/params_anim_anispell.md	→ consts_spell_id：`CMP EBP,0x1b`，法術編號 0x1B 麻庳術，一般法術的最後一個
+I:0002a802:1	data/params_anim_anispell.md	→ consts_spell_id：`CMP EBP,0x8`，法術編號 8 聖光彈
+I:0002a81f:1	data/params_anim_anispell.md	→ consts_spell_id：`CMP EBP,0x3`，法術編號 3 天火術
+I:0002ab4b:1	data/params_anim_anispell.md	→ consts_spell_id：`CMP EBP,0x9`，EBP 是第 2 個參數（法術編號），法術編號 9 咒殺術
+I:0002ad1d:1	data/params_anim_anispell.md	→ consts_spell_id：`CMP EBP,0x9`，EBP 是第 2 個參數（法術編號），法術編號 9 咒殺術
+I:0002adcc:1	data/params_anim_anispell.md	→ consts_spell_id：`CMP EBP,0x9`，EBP 是第 2 個參數（法術編號），法術編號 9 咒殺術
+I:0002afd6:1	data/params_anim_anispell.md	→ consts_spell_id：`CMP EBP,0x7`，法術編號 7 神雷術
+I:0002afdf:1	data/params_anim_anispell.md	→ consts_spell_id：`CMP EBP,0x3`，法術編號 3 天火術
+I:0002afe8:1	data/params_anim_anispell.md	→ consts_spell_id：`CMP EBP,0x9`，EBP 是第 2 個參數（法術編號），法術編號 9 咒殺術
+I:0002b245:1	data/params_anim_anispell.md	→ consts_spell_id：`CMP EBP,0x9`，EBP 是第 2 個參數（法術編號），法術編號 9 咒殺術
+I:0002b271:1	data/params_anim_anispell.md	→ consts_spell_id：`CMP EBP,0x9`，EBP 是第 2 個參數（法術編號），法術編號 9 咒殺術
+I:0002b690:1	data/params_anim_anicine.md	→ consts_spell_id：法術編號 8（聖光彈），相等比較
+I:0002b695:1	data/params_anim_anicine.md	→ consts_spell_id：法術編號 0x20（熾天使），相等比較與召喚類的有號下界
+I:0002b69a:1	data/params_anim_anicine.md	→ consts_spell_id：法術編號 0x21（風妖精），相等比較
+I:0002b6a9:1	data/params_anim_anicine.md	→ consts_spell_id：法術編號 3（天火術）的有號上界
+I:0002b6ae:1	data/params_anim_anicine.md	→ consts_spell_id：法術編號 0x23（暗邪鬼），相等比較；只在 ESI ≤ 3 時執行，條件恆假
+I:0002b70f:1	data/params_anim_anicine.md	→ consts_spell_id：法術編號範圍 0x1C～0x1E 的有號下界（≤ 0x1B 不播姿勢音效）
+I:0002b714:1	data/params_anim_anicine.md	→ consts_spell_id：法術編號範圍 0x1C～0x1E 的有號上界（≥ 0x1F 不播姿勢音效）
+I:0002b766:1	data/params_anim_anicine.md	→ consts_spell_id：法術編號 0xA 的分界，拿 spell_id（ESI）有號比較
+I:0002b76b:1	data/params_anim_anicine.md	→ consts_spell_id：法術編號 0x20（熾天使），相等比較與召喚類的有號下界
+I:0002b7e0:1	data/params_anim_anicine.md	→ consts_spell_id：法術編號 0xA 的分界，拿 spell_id（ESI）有號比較
+I:0002b7e5:1	data/params_anim_anicine.md	→ consts_spell_id：法術編號 0x1C（淒煌斬），拿 spell_id（ESI）相等比較
+I:0002b977:1	data/params_anim_anicine.md	→ consts_spell_id：法術編號 0xA 的分界，拿 spell_id（ESI）有號比較
+I:0002b97c:1	data/params_anim_anicine.md	→ consts_spell_id：法術編號 0x1C（淒煌斬），拿 spell_id（ESI）相等比較
+I:0002bb27:1	data/params_anim_anicine.md	→ consts_spell_id：法術編號 7（神雷術），第 8 個參數是呼叫端的 spell_id
+I:0002bb2c:1	data/params_anim_anicine.md	→ consts_spell_id：法術編號 3（天火術），第 8 個參數是呼叫端的 spell_id
+I:0002bc37:1	data/params_anim_anicine.md	→ consts_spell_id：法術編號 7（神雷術），第 8 個參數是呼叫端的 spell_id
+I:0002bc3c:1	data/params_anim_anicine.md	→ consts_spell_id：法術編號 3（天火術），第 8 個參數是呼叫端的 spell_id

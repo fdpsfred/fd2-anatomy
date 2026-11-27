@@ -3,3 +3,8 @@ I:00025c7d:0	data/object2_00053a4d.md	→ param_fd2_load_dat_resource FDOTHER.DA
 I:00025cb1:0	data/object2_00053a6d.md	→ param_fd2_load_dat_resource FDOTHER.DAT 的資源編號，歸 fd2_load_dat_resource 參數的單位（與 object2_00053a4d 退回資源編號 1 相同）
 I:00025ccb:0	data/object2_00053a6d.md	→ param_fd2_load_dat_resource FDOTHER.DAT 的資源編號，歸 fd2_load_dat_resource 參數的單位（與 object2_00053a4d 退回資源編號 1 相同）
 I:00025cff:0	data/object2_00053a7d.md	→ param_fd2_load_dat_resource fd2_load_dat_resource 第 3 個參數的資源編號（FDTXT.DAT entry 0），與 main 載入其他資源的編號同一種常數，由該單位統一設計
+I:00010bab:1	data/object2_00053a81.md	→ param_fd2_load_dat_resource：DAT 資源編號，屬於 fd2_load_dat_resource 第 3 個參數的值域（FDFIELD.DAT 每章資源組的第 2 項：章節 × 3 + 2）
+I:00025c63:0	data/object2_00053a81.md	→ param_fd2_load_dat_resource：DAT 資源編號，屬於 fd2_load_dat_resource 第 3 個參數的值域
+I:00025c97:0	data/object2_00053a81.md	→ param_fd2_load_dat_resource：DAT 資源編號，屬於 fd2_load_dat_resource 第 3 個參數的值域
+I:00025ce5:0	data/object2_00053a81.md	→ param_fd2_load_dat_resource：DAT 資源編號，屬於 fd2_load_dat_resource 第 3 個參數的值域
+I:00025d19:0	data/object2_00053a81.md	→ param_fd2_load_dat_resource：DAT 資源編號，屬於 fd2_load_dat_resource 第 3 個參數的值域

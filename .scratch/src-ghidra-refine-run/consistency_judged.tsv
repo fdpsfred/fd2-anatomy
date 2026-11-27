@@ -23,3 +23,15 @@ value_names-efa4f2791fc4	value_names	consistent	0x347E3、0x34823 都是 PUSH 0x
 value_names-2c1cbe651fc2	value_names	consistent	兩筆都複製 4 byte 到 runtime_char +0x1A，來源不同：0x10F7F 從出場紀錄 +0x0D（LEA EAX,[ESI+0xd]），0x11399 從角色基礎表 +8（LEA EAX,[EDI+0x8]）；各以來源欄位的大小命名
 value_names-0fc6b3d94d81	value_names	consistent	0x16EA0、0x16EF6 清對話文字區（ESI+0x5A00，長 0xD0）的字形底色；0x2D6B2 清章節開場翅膀色帶（列 0xA9 起，長 0x68）；不同畫面的不同用途，asm 只共用色號 0x4A
 value_names-b050abf867d4	value_names	consistent	0x245E8、0x25308 以 0xFF 填滿 VGA 畫面 0xA0000（長 0xFA00）做閃屏；0x25FFE、0x30078、0x30259 以 0xFF 填存檔緩衝區（長 0x59CB）標記空 slot；意義不同
+value_names-952303652fc9	value_names	consistent	0x2D13D 是 CMP [0x53C03],0x1B／JGE，0x2D14F 是 CMP [0x53C03],0x1A／JLE（等於 >= 0x1B），兩處都是第 28 章起的分界；src/ 兩處都寫 >= (int)CH28，紀錄以 src/ 的寫法認領（object2_00053a81 後續事項第 10、26 則）
+name_values-48d9d042fc39	name_values	consistent	同上：CH28 對應的立即數 0x1A 是 JLE 比較的邊界減 1（0x2D14F），0x1B 是 JGE 比較的邊界（0x2D13D），值都是第 28 章
+value_names-3a78239fdee2	value_names	consistent	0x53C57 有兩個寫入者：十字選單輸入函式 fd2_settings_menu_input_step 寫方向槽（0x1783F 寫 0＝上），是／否對話框 fd2_text_dialog_typewriter_loop 寫選中的框（0x19972 預設寫 0＝是）；值的意義取決於當時開著的選單，紀錄依呼叫端劃分為 MENU_SLOT_* 與 DIALOG_CHOICE_*（設計表第 52、53 列）
+value_names-02c36e12dfc4	value_names	consistent	同上：0x17871 十字選單寫 1＝左，0x19DE8 對話框按右鍵（0x4D）寫 1＝否；依呼叫端劃分
+value_names-3d3bc122fd41	value_names	consistent	0x10BAB 是 ADD EAX,0x2 加在章節 ×3 之後再推給 fd2_load_dat_resource（FDFIELD.DAT 每章資源組第 2 項 FDFIELD_SPAWN_POS_TABLE），0x230E6 是 MOV [0x53C03],0x2 把章節設成 CH03；用途位置都記成章節全域，實際一個是資源編號、一個是章節編號
+value_names-c85b6d567aa0	value_names	consistent	0x16832、0x195E1 推的 5 是對話框外框的列數（DIALOG_FRAME_ROWS），0x2C7B6 在第 30 章結局推的 5 是肖像外框的格數（PORTRAIT_FRAME_CELLS，0x2C7B6-0x2C7C7 連推 5、5、7、5）；params_dialog_dialog 個別決定已寫明兩者不同義
+value_names-613fe2850b37	value_names	consistent	fd2_load_dat_resource 第 3 個參數的資源編號依第 1 個參數的檔名分屬不同的 enum（param_fd2_load_dat_resource 設計：每個 DAT 檔一個 enum），同值不同義：0 在 FDOTHER.DAT 是基底色盤、BG.DAT 是特殊演出第 0 層（0x278F4、0x28DAF）、FDTXT.DAT 是全部遊戲文字（0x25CFF）
+value_names-f2e133fe82a9	value_names	consistent	fd2_load_dat_resource 第 3 個參數的資源編號依第 1 個參數的檔名分屬不同的 enum（param_fd2_load_dat_resource 設計：每個 DAT 檔一個 enum），同值不同義：1 在 BG.DAT 是第 1 層（0x2790A 等），在 FDOTHER.DAT 是游標精靈（0x25C7D）
+value_names-cb3f75ab2829	value_names	consistent	fd2_load_dat_resource 第 3 個參數的資源編號依第 1 個參數的檔名分屬不同的 enum（param_fd2_load_dat_resource 設計：每個 DAT 檔一個 enum），同值不同義：2 在 BG.DAT 是第 2 層（0x27924 等），在 FDOTHER.DAT 是選單對話框精靈（0x25C97）
+value_names-81d3aabcd649	value_names	consistent	fd2_load_dat_resource 第 3 個參數的資源編號依第 1 個參數的檔名分屬不同的 enum（param_fd2_load_dat_resource 設計：每個 DAT 檔一個 enum），同值不同義：3 在 TAI.DAT 是空白佔位（0x28833、0x28C3C、0x2C584），在 FDOTHER.DAT 是色盤轉換表（0x25CB1）
+value_names-f8e9c0859ed0	value_names	consistent	0x1121A 是 fd2_load_dat_resource 內 SHL EAX,2 後 ADD EAX,0x6 再推給 fseek 的位置（位移表在檔中的起點 DAT_OFFSET_TABLE_POS），不是資源編號；0x25D19 推的 6 是 FDOTHER.DAT 的肖像精靈（FDOTHER_PORTRAIT_SPRITES）
+value_names-42b33e1b2cab	value_names	consistent	fd2_load_dat_resource 第 3 個參數的資源編號依第 1 個參數的檔名分屬不同的 enum（param_fd2_load_dat_resource 設計：每個 DAT 檔一個 enum），同值不同義：0x2E 在 FDOTHER.DAT 是第 28 章背景上層（0x10734），在 FDSHAP.DAT（0x24A58 PUSH 0x2E 後檔名 0x51A65）是圖塊組 0x17 的圖塊表（0x17 ×2 + 0）

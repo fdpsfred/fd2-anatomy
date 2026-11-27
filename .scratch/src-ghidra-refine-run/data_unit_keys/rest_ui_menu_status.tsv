@@ -1,0 +1,5 @@
+key	from	note
+I:0001bad7:1	data/object2_00053a81.md	→ rest_ui_menu_status：背包格每欄 4 格的版面幾何，屬於該選單；0x17407 見個別決定
+I:0001baf8:1	data/object2_00053a81.md	→ rest_ui_menu_status：背包格每欄 4 格的版面幾何，屬於該選單；0x17407 見個別決定
+I:0001bb08:1	data/object2_00053a81.md	→ rest_ui_menu_status：背包格每欄 4 格減 1，版面幾何
+I:0001bb34:1	data/object2_00053a81.md	→ rest_ui_menu_status：背包格每欄 4 格的版面幾何，屬於該選單；0x17407 見個別決定

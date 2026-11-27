@@ -1,0 +1,2 @@
+key	from	note
+I:000121cb:1	data/object2_00053a81.md	→ rest_gfx_rndscene：tile_attribute.flags 的位元 0x10（圖塊編號加上環境調色盤相位的一半），object2_00053a5d 建議加進該單位的 enum tile_attribute_flag，不是本單位全域的值

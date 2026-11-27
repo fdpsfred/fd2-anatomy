@@ -32,3 +32,4 @@ Sorry your password is wrong !!!
 "` 沒有任何引用）、`object2_00051ee5.md`（0x51F15 的狀態效果閃爍顏色表對畫面沒有作用；職業魔法抗性表第 26、27 項沒有職業編號會讀到）。之後各批的設計紀錄中標明「痕跡候選」或「第 42 張（未用與痕跡調查）」的項目同樣是本票的線索；線索清單工具收集來源時要納入 `rebuild_info/records/data/` 的「## 交出的事項」。
 - 第 60 張第三批交接（線索）：`rebuild_info/records/data/object2_000514ca.md`（0x51EC5 起 16 byte 沒有任何引用；0x51A93 永遠是 −1，`fd2_composite_battle_tile_map` 0x1215A-0x1215F 的分支走不到）、`object2_000521b3.md`（0x523B7-0x523B8 兩個沒有引用的 0）、`object3_00062980.md`（第 24 段腳本宣告 5 對只放 4 對、第 84 段尾端 4 byte 永遠不會執行）。
 - 第 60 張第五批交接（線索）：`rebuild_info/records/data/params_anim_anicombt.md`（`fd2_animate_spell_impact_per_target` 與 `fd2_animate_status_effect_overlay_flicker` 的第 1 個參數「施法者」在函式本體中不被讀，0x1C4DD；紀錄寫成「第 42 張」，實際歸本票）。
+- 第 60 張第六批 B 交接（`params_anim_anicine.md`「## 交出的事項」第 1 則）：`fd2_play_figani_animation_loop` 0x2B6AE `CMP ESI,0x23`／`JNZ` 只在 0x2B6A9 判定 ESI 有號 ≤ 3 後執行，不可能等於 0x23，條件恆假（痕跡候選）。

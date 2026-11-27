@@ -1,0 +1,15 @@
+key	from	note
+I:0002d7fa:1	data/object2_00053a81.md	→ rest_ui_menu_chintro：章節開場選單 4 項繞回的最後一項，屬於該選單
+I:0002d823:1	data/object2_00053a81.md	→ rest_ui_menu_chintro：章節開場選單 4 項繞回的最後一項，屬於該選單
+I:0002e50d:1	data/object2_00053a81.md	→ rest_ui_menu_chintro：章節開場選單的項目索引（買），屬於該選單
+I:0002e533:1	data/object2_00053a81.md	→ rest_ui_menu_chintro：章節開場選單的項目索引（裝備），屬於該選單
+I:0002e84c:1	data/object2_00053a81.md	→ rest_ui_menu_chintro：名單格子每列 2 格，版面幾何
+I:0002e86b:1	data/object2_00053a81.md	→ rest_ui_menu_chintro：名單格子每列 2 格，版面幾何
+I:0002e87e:1	data/object2_00053a81.md	→ rest_ui_menu_chintro：名單格子每列 2 格，版面幾何
+I:0002e89b:1	data/object2_00053a81.md	→ rest_ui_menu_chintro：名單格子每列 2 格，版面幾何
+I:0002e8b1:1	data/object2_00053a81.md	→ rest_ui_menu_chintro：選取迴圈的結果碼（1 確定、−1 取消），是函式回傳值，不是游標全域的值
+I:0002fd77:1	data/object2_00053a81.md	→ rest_ui_menu_chintro：章節開場選單 B 的項目索引（狀態），屬於該選單
+I:0002fda0:1	data/object2_00053a81.md	→ rest_ui_menu_chintro：章節開場選單 B 的項目索引（讀取進度），屬於該選單
+I:00030895:1	data/object2_00053a81.md	→ rest_ui_menu_chintro：章節開場選單 C 的項目索引（狀態），屬於該選單
+I:000308b4:1	data/object2_00053a81.md	→ rest_ui_menu_chintro：章節開場選單 C 的項目索引（復活），屬於該選單
+I:000308c4:1	data/object2_00053a81.md	→ rest_ui_menu_chintro：章節開場選單 C 的項目索引（轉職），屬於該選單

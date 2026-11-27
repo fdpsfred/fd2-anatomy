@@ -1,0 +1,2 @@
+key	from	note
+I:00015849:1	data/params_battle_btl_aisc.md	不在候選中、由本單位的紀錄認領：fd2_ai_score_item_use 0x15849 把第 2 個參數（行動方的隊伍值）與 0 比較，寫成 TEAM_ENEMY（紀錄「## 交出的事項」）

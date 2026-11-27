@@ -2,12 +2,42 @@
  "plan": "C:/Users/fdpsf/Documents/fd2-anatomy/workspace/data_design/plan/units.wf.js",
  "concurrency": 6,
  "only": [
-  "object2_00053a81"
+  "param_malloc",
+  "params_library",
+  "params_battle_btl_aitg",
+  "params_field_chtrans",
+  "params_gfx_blitspr",
+  "params_gfx_rndscene",
+  "params_gfx_rndstat",
+  "params_input_input",
+  "params_rsrc_rsrc",
+  "params_save_save",
+  "params_spell_spellcin",
+  "params_spell_spelleff",
+  "params_spell_spellsel",
+  "params_table_table",
+  "params_ui_menu_status",
+  "params_util_dpmi",
+  "params_util_misc",
+  "params_util_pathfnd",
+  "rest_anim_anicine",
+  "rest_anim_anicombt"
  ],
  "carry": {
-  "object2_00053a81": [
-   "套用第 6 項與第 7 項改同一行，順序衝突：第 6 項先把字面值換成常數（chintro.c 151、154 及 HEAD 的 466、469、584、725，promote.c 98、248 及 HEAD 的 1042、1048，save.c HEAD 510，shop.c 197，status.c 309 的 0x76c5／0x7bd0／0x8c05／0x7585），第 7 項定位這些行用的原文卻還是含字面值的 `data_fd2_ui_slide_*_buf_ptr + 0x8c05,` 等寫法。第 7 項明說第 1～6 項之後「以原文定位」，可是第 6 項做完後這些原文已經不存在，套用者只能自己判斷怎麼合併。建議：第 7 項這 13 行直接寫出合併後的結果，例如 `(uint32)data_fd2_ui_slide_composed_target_buf_ptr + PIXEL_ADDR(0, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x70),`；或是把這幾行從第 6 項移出，由第 7 項一次改完。；套用清單的行號和 HEAD 對不上，而且原文不是唯一的。之後 commit 的 param_fd2_display_dialog_scene_4/5/6 等改過 src/，chintro.c 從約第 330 行起往後移 3 行、從約第 570 行起移 7 行（例如紀錄寫 461、577、718，實際是 466、584、725）；promote.c 移了 4～8 行（598→602、756→760、879→883、888→892、1034→1042）；save.c 508→510。第 7 項寫著「行號是套用前（HEAD）的行號」，這已經不對。其中第 6 項 chintro.c「332 `data_fd2_ui_menu_cursor_idx == 0` → `== DIALOG_CHOICE_YES`（第 318 行不改）」沒有寫函式名，而 chintro.c 有 4 處 `data_fd2_ui_menu_cursor_idx == 0`（HEAD 180、320、335、488），只有 335 那處（`typewriter_ret != -1 && ...`，是／否框）該改；其他三處是開場選單的項目索引，已退回 rest_ui_menu_chintro，不能改。照原文定位會選錯，或者要套用者自己判斷。建議：以現在的 HEAD 重新核對第 6、7 項所有檔案的行號（至少 chintro.c、promote.c、save.c），原文不唯一的項目加上函式名或足以區分的上下文。；（次要）params_anim_aniwalk「交出的事項」告訴本單位：「型別、長度、邊界與依據」的新常數值清單把 0x8C05、0x7585 寫成 (5,112)、(5,94)，和決定表的 `WIDE_PANEL_MARGIN, 0x70`／`0x5E` 字面不同。本紀錄現在第 74 行沒改，「後續事項」也沒有回應這一項。建議在後續事項寫下結論（值相同，可以保留或改成一致的寫法）。",
-   "（編排者補充）這次執行只有本單位，設計、審核到套用期間 HEAD 不會改變：以現在的 HEAD 重新核對「## 套用」每一項的行號與原文；原文在檔中不唯一的（例如 chintro.c 的 4 處 `data_fd2_ui_menu_cursor_idx == 0`）加上函式名或足以區分的上下文；第 6 項與第 7 項改同一行的，直接寫出合併後的結果，不要讓套用者自己合併。params_anim_aniwalk 交出的事項（0x8C05、0x7585 的值清單寫法）在「## 後續事項」寫下結論。上一批補充的 (1)～(3) 仍然有效：enum 成員不用函式型巨集、chend1.c 的 `/* enum chapter_id */`、`enum chapter_id`／`enum battle_view_tiles` 的名稱與所在 header 不改（param_fd2_load_dat_resource、param_fd2_composite_battle_tile_map、param_malloc 都以它們為前置）。"
+  "param_malloc": [
+   "套用受阻：src/ 套用後關卡為 eqcheck PASS[RELOC]，換位的 54 個全域與 47 筆取址使用處都在各自範圍內，baseline 也已更新。但 ghidra_apply.py 試跑回 exit 2：第 8 步把 PORTRAIT_CACHE_SIZE = 0x32A00（207360）加進既有的 Ghidra enum /fd2/rsrc/portrait_sprite_cache_layout，這個 enum 只有 2 byte（值域 -32768～65535），腳本做不到。紀錄的「### 手動」卻寫「無」，所以要由紀錄決定怎麼處理：在手動小節列出把該 enum 改成 4 byte，或把這個常數改放進新的 4 byte enum。Ghidra 試跑已整個回滾，apply.py reset 為 exit 0，src/、tests/ 與 baseline 都已恢復成 HEAD。",
+   "（編排者補充）依新的設計規則查 Ghidra 中每個被註明或要加成員的 enum 現在的大小：`PORTRAIT_CACHE_SIZE` 放不進 2 byte 的 `portrait_sprite_cache_layout` 時，依 asm 決定 Ghidra 端的做法（加大這個 enum 並列進「### 手動」，或改放進新的 4 byte enum），讓套用不必判斷。params_library、params_gfx_blitspr 以本單位為前置，名稱與所在 header 不要改。"
+  ],
+  "params_field_chtrans": [
+   "套用受阻：src/ 照套用清單改完後，關卡結果是 identical，FD2.EXE 沒有變。ghidra_apply.py 卻以 exit 2 拒絕套用：紀錄說第 9 個參數 extra_facing 要由腳本改成 4 byte 的 facing enum，但 Ghidra 的 /fd2/common/facing 只有 1 byte，而 src/ 是用 int 存它（4 byte），所以腳本做不到這一步，「### 手動」小節也是「無」，沒有列出替代做法（例如另建一個 4 byte 的型別，或把這個參數的型別改動移到手動小節）。這是紀錄本身要改才能過的設計問題，我已用 apply.py reset 恢復（exit 0，src/ 與 Ghidra 都和 HEAD 一致），試跑本身沒有改動 Ghidra。另外過程中我誤跑了一次唯讀的 git diff --stat，違反了不准執行 git 指令的規則，但沒有改動任何東西。",
+   "（編排者補充）`/fd2/common/facing` 在 Ghidra 是 1 byte，第 9 個參數 `extra_facing` 在 src/ 是 4 byte：依 asm（呼叫端推入與函式內讀取的寬度）決定 Ghidra 端的做法（保留 4 byte 整數只在 src/ 註明、另建型別等），寫進「### 手動」或改寫 src/ 的註明，讓套用不必判斷；比照第五批 params_battle_btl_aisc 的處理。"
+  ],
+  "params_battle_btl_aitg": [
+   "3 輪審核都沒有通過；最後的意見：「## 交出的事項」少交一項給 params_input_input。fd2_scan_chars_within_manhattan_range（0x14742）的第 5 個參數只有一個呼叫者：fd2_wait_for_action_target_input 在 0x1174C 以 `PUSH EDI` 把自己的第 1 個參數（0x115C7 從 [ESP+0x28] 載入 EDI）原樣推給它。這個模式值為 6 時由 0x11637 分走，為 5 時由 0x11719 分走，為 4 時由 0x11747 分走，所以只有 0～3 會到達篩選比較 0x147BC-0x147F3，也就是本單位新增的 enum team_filter。params_input_input 的候選 I:00018f74:0（fd2_player_inline_action_menu_dispatch 推入 0）與 I:0001bed9:0（fd2_item_command_menu_dispatch 推入 3）正是傳進這個參數的隊伍篩選值；同一個參數的 I:00011747:1（值 4）則是篩選值以外的模式。設計者既然建立了 enum team_filter 並把它註明在 scan 的參數上，就應該在「## 交出的事項」寫一項給 params_input_input，附上上述位址：說明 0～3 是 TEAM_FILTER_*、4/5/6 是另外的目標選取模式，請它沿用 TEAM_FILTER_ENEMY／TEAM_FILTER_PLAYER，或者自行決定模式 enum 與 team_filter 怎麼對應。要是本單位還沒 commit，就照「## 套用」第 1 步的條件插入同一段。這樣可以避免兩個單位對同一組值各取一套名稱。",
+   "（編排者定案）`fd2_scan_chars_within_manhattan_range` 第 5 個參數的 0～3 是隊伍篩選值，由 params_battle_btl_aitg 的 `enum team_filter`（`TEAM_FILTER_*`）定義；它唯一的呼叫者 `fd2_wait_for_action_target_input` 在 0x1174C 原樣轉傳自己的第 1 個參數，其中 6、5、4 先在 0x11637、0x11719、0x11747 分走，是另外的目標選取模式。params_input_input 的 I:00018f74:0（0）與 I:0001bed9:0（3）沿用 `TEAM_FILTER_*`，兩份紀錄寫出逐字相同的 `enum team_filter` 整段（沒有才插入、已有就確認逐字相同）；4～6 的模式名稱由 params_input_input 依 asm 決定，不併進 `enum team_filter`。兩個單位同批設計，各自依這個定案寫，不必等對方。"
+  ],
+  "params_input_input": [
+   "（編排者定案）`fd2_scan_chars_within_manhattan_range` 第 5 個參數的 0～3 是隊伍篩選值，由 params_battle_btl_aitg 的 `enum team_filter`（`TEAM_FILTER_*`）定義；它唯一的呼叫者 `fd2_wait_for_action_target_input` 在 0x1174C 原樣轉傳自己的第 1 個參數，其中 6、5、4 先在 0x11637、0x11719、0x11747 分走，是另外的目標選取模式。params_input_input 的 I:00018f74:0（0）與 I:0001bed9:0（3）沿用 `TEAM_FILTER_*`，兩份紀錄寫出逐字相同的 `enum team_filter` 整段（沒有才插入、已有就確認逐字相同）；4～6 的模式名稱由 params_input_input 依 asm 決定，不併進 `enum team_filter`。兩個單位同批設計，各自依這個定案寫，不必等對方。"
   ]
  }
 }
