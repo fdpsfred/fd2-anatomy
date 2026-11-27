@@ -184,7 +184,8 @@ enum footstep_sfx_period {
 };
 
 /* Background of the town menu list scroll area: fd2_animate_scroll_up_in_shop_dialog
- * and fd2_animate_scroll_down_in_shop_dialog clear the rows they uncover to it. */
+ * and fd2_animate_scroll_down_in_shop_dialog clear the rows they uncover to it, and
+ * fd2_tile_blit_24x24_with_dialog_bg_fill paints the portrait cells' transparent runs with it. */
 enum menu_list_scroll_color {
     MENU_LIST_SCROLL_BG_COLOR = 0x49  /* palette index */
 };

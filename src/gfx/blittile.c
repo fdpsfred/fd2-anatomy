@@ -914,11 +914,11 @@ void fd2_tile_blit_24x24_with_dialog_bg_fill(uint32 rle_stream, uint32 dst_buf,
                         dst_p = dst_p + 1;
                     } while (--count != 0);
                 } else {
-                    /* DIALOG-BG FILL: write constant 0x49 (no source) */
+                    /* PANEL-BG FILL: write MENU_LIST_SCROLL_BG_COLOR (no source) */
                     count = (uint32)(cmd & 0x3F) + 1;
                     x_remain = (uint8)(x_remain - (uint8)count);
                     do {
-                        *(uint8 *)dst_p = 0x49;
+                        *(uint8 *)dst_p = MENU_LIST_SCROLL_BG_COLOR;
                         dst_p = dst_p + 1;
                     } while (--count != 0);
                 }
