@@ -122,6 +122,12 @@ enum chapter_end_flash {
     CHAPTER_END_FLASH_COLOR = 0xFF
 };
 
+/* fd2_setup_chars_and_camera_for_intro extra_char_idx value that places no
+ * extra char; char slot 0 therefore can never be the extra char. */
+enum intro_extra_char {
+    INTRO_NO_EXTRA_CHAR = 0
+};
+
 /* ---- globals ---- */
 extern int32 data_fd2_chapter_current_chapter_id;                       /* enum chapter_id */ /* 0x53C03 */
 extern uint32 data_fd2_chapter_cutscene_event_state;                    /* 0x53AFB */

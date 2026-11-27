@@ -764,6 +764,8 @@ struct /fd2/field/char_spawn_record | size=0x1a | align=0x1 | packing=disabled
     +0x015 | 0x1    | /uchar | spawn_group
     +0x016 | 0x3    | /fd2/common/drop_record | drop
     +0x019 | 0x1    | /uchar | reserved_19
+enum /fd2/field/intro_extra_char | size=0x1
+    INTRO_NO_EXTRA_CHAR = 0x0
 enum /fd2/field/tile_event_flags_layout | size=0x1
     TILE_EVENT_FLAGS_SIZE = 0x20
 enum /fd2/field/tile_event_trigger | size=0x1

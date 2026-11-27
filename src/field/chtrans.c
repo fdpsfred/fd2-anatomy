@@ -164,10 +164,10 @@ void fd2_cutscene_event_trigger(uint32 event_id)
  *   pX_byte_array  = base of per-char X-position byte table
  *   pY_byte_array  = base of per-char Y-position byte table
  *   sprite_facing_fixed_or_array:
- *       value < 4  -> use that value as a fixed facing for every char
- *       value >= 4 -> treat as base of a per-char facing byte table
+ *       value < FACING_COUNT  -> use that value as a fixed facing for every char
+ *       value >= FACING_COUNT -> treat as base of a per-char facing byte table
  *   char_start / char_end = inclusive runtime_char index range to place
- *   extra_char_idx = one additional runtime_char index, or 0 to skip
+ *   extra_char_idx = one additional runtime_char index, or INTRO_NO_EXTRA_CHAR to skip
  *   extra_x / extra_y / extra_facing = position/facing for the extra char
  *       (low byte of each used)
  *   origin_x / origin_y = battle view-window + cursor world origin
@@ -199,7 +199,7 @@ void fd2_setup_chars_and_camera_for_intro(uint32 pX_byte_array,
         pChar = data_fd2_battle_runtime_char_array_ptr + char_idx;
         pChar->pos_x = *(uint8 *)(char_idx + pX_byte_array);
         pChar->pos_y = *(uint8 *)(char_idx + pY_byte_array);
-        if (sprite_facing_fixed_or_array < 4) {
+        if (sprite_facing_fixed_or_array < FACING_COUNT) {
             facing = (uint8)sprite_facing_fixed_or_array;
         } else {
             facing = *(uint8 *)(char_idx + sprite_facing_fixed_or_array);
@@ -207,7 +207,7 @@ void fd2_setup_chars_and_camera_for_intro(uint32 pX_byte_array,
         pChar->facing = facing;
     }
 
-    if (extra_char_idx != 0) {
+    if (extra_char_idx != INTRO_NO_EXTRA_CHAR) {
         pChar = data_fd2_battle_runtime_char_array_ptr + extra_char_idx;
         pChar->pos_x = (uint8)extra_x;
         pChar->pos_y = (uint8)extra_y;

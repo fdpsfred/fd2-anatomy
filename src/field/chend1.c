@@ -138,7 +138,7 @@ void fd2_chapter_03_end(void)
     if (char6_dead == 0) {
         fd2_setup_chars_and_camera_for_intro(
             (uint32)recruit_block_a, (uint32)recruit_block_b,
-            (uint32)recruit_block_c, 0, 6, 0, 0, 0, 0, 2, char6_dead);
+            (uint32)recruit_block_c, 0, 6, INTRO_NO_EXTRA_CHAR, 0, 0, FACING_DOWN, 2, char6_dead);
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 7, SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
                                  DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         fd2_init_runtime_char_from_base_growth(CHAR_TINO);
@@ -212,7 +212,7 @@ void fd2_chapter_05_end(void)
 
     fd2_setup_chars_and_camera_for_intro(
         (uint32)recruit_block_a, (uint32)recruit_block_b,
-        (uint32)recruit_block_c, 0, 6, 0x29, 0xc, 8, 0, 6, 4);
+        (uint32)recruit_block_c, 0, 6, 0x29, 0xc, 8, FACING_DOWN, 6, 4);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 9, SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
                              DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     fd2_init_runtime_char_from_base_growth(CHAR_MARIN);
@@ -296,7 +296,7 @@ void fd2_chapter_07_end(void)
         fd2_check_char_is_dead(0x2b) == 0) {
         fd2_setup_chars_and_camera_for_intro(
             (uint32)recruit_block_a, (uint32)recruit_block_b,
-            (uint32)recruit_block_c, 0, 8, 0x2b, 0xc, 7, 2, 6, 2);
+            (uint32)recruit_block_c, 0, 8, 0x2b, 0xc, 7, FACING_UP, 6, 2);
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 4, SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
                                  DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         fd2_init_runtime_char_from_base_growth(CHAR_KELLY);
@@ -350,8 +350,8 @@ void fd2_chapter_08_end(void)
     }
 
     fd2_setup_chars_and_camera_for_intro(
-        (uint32)scene_block_x, (uint32)scene_block_y, 2, 0, 9, 0x1c, 0xe, 0x10,
-        0, 8, 0xe);
+        (uint32)scene_block_x, (uint32)scene_block_y, FACING_UP, 0, 9, 0x1c, 0xe, 0x10,
+        FACING_DOWN, 8, 0xe);
 
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 3, SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
                              DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
@@ -561,7 +561,7 @@ void fd2_chapter_12_end(void)
 
     fd2_setup_chars_and_camera_for_intro(
         (uint32)scene_block_x, (uint32)scene_block_y, (uint32)scene_block_facing,
-        0, 0xd, 0xe, 0xa, 2, 0, 4, 0);
+        0, 0xd, 0xe, 0xa, 2, FACING_DOWN, 4, 0);
 
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 3, SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
                              DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
@@ -649,7 +649,7 @@ void fd2_chapter_14_end(void)
     fd2_load_chapter_portraits_and_dump_tmp(1);
     fd2_setup_chars_and_camera_for_intro(
         (uint32)scene_block_x, (uint32)scene_block_y, (uint32)scene_block_facing,
-        0, 0xf, 0, 0, 0, 0, 0xc, 10);
+        0, 0xf, INTRO_NO_EXTRA_CHAR, 0, 0, FACING_DOWN, 0xc, 10);
 
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 2, SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
                              DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
@@ -748,8 +748,8 @@ void fd2_chapter_17_end(void)
 
     if (fd2_check_party_has_char_id(CHAR_MITTI) == 0) {
         fd2_setup_chars_and_camera_for_intro(
-            (uint32)scene_block_x, (uint32)scene_block_y, 0, 0, 0xf, 0x34, 0x17,
-            0x17, 2, 0x11, 0x11);
+            (uint32)scene_block_x, (uint32)scene_block_y, FACING_DOWN, 0, 0xf, 0x34, 0x17,
+            0x17, FACING_UP, 0x11, 0x11);
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 7, SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
                                  DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
@@ -822,7 +822,7 @@ void fd2_chapter_18_end(void)
     fd2_save_runtime_char_to_template();
     fd2_setup_chars_and_camera_for_intro(
         (uint32)scene_block_x, (uint32)scene_block_y, (uint32)scene_block_facing,
-        0, 0x10, 0x11, 0x19, 8, 1, 0x12, 4);
+        0, 0x10, 0x11, 0x19, 8, FACING_LEFT, 0x12, 4);
 
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 7, SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
                              DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
@@ -897,8 +897,8 @@ void fd2_chapter_16_end(void)
 
     dead_count = 0;
     fd2_setup_chars_and_camera_for_intro(
-        (uint32)scene_block_x, (uint32)scene_block_y, 0, 0, 0xf, 0x41, 0x1c, 0x1e,
-        2, 0x16, 0x19);
+        (uint32)scene_block_x, (uint32)scene_block_y, FACING_DOWN, 0, 0xf, 0x41, 0x1c, 0x1e,
+        FACING_UP, 0x16, 0x19);
 
     for (i = 0; i < 8; i++) {
         if (fd2_check_char_is_dead(i + 0x42) != 0) {

@@ -208,7 +208,7 @@ void fd2_chapter_21_end(void)
     collected = 0;
     fd2_setup_chars_and_camera_for_intro((uint32)pos_x, (uint32)pos_y,
                                          (uint32)facing, 0, 0x18, 0x19,
-                                         0x17, 0xE, 1, 0xE, 10);
+                                         0x17, 0xE, FACING_LEFT, 0xE, 10);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 5, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
 
@@ -307,7 +307,7 @@ void fd2_chapter_22_end(void)
 
     fd2_setup_chars_and_camera_for_intro((uint32)pos_x, (uint32)pos_y,
                                          (uint32)facing, 0, 0xF, 0x48, 0x16,
-                                         0x19, 2, 0x10, 0x12);
+                                         0x19, FACING_UP, 0x10, 0x12);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 4, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     fd2_cutscene_event_trigger(0x41);
@@ -401,7 +401,7 @@ void fd2_chapter_23_end(void)
 
     fd2_setup_chars_and_camera_for_intro((uint32)pos_x, (uint32)pos_y,
                                          (uint32)facing, 0, 0x10, 0x11, 0x15,
-                                         0x15, 2, 0xE, 0xE);
+                                         0x15, FACING_UP, 0xE, 0xE);
 
     if (fd2_any_char_has_item(100) == -1) {
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 9, SCREEN_BASE, SCREEN_PITCH,
@@ -629,7 +629,7 @@ void fd2_chapter_26_end(void)
     }
 
     fd2_setup_chars_and_camera_for_intro((uint32)pos_x, (uint32)pos_y,
-                                         (uint32)facing, 0, 0xF, 0, 0, 0, 0,
+                                         (uint32)facing, 0, 0xF, INTRO_NO_EXTRA_CHAR, 0, 0, FACING_DOWN,
                                          9, 5);
 
     fd2_display_dialog_scene(
@@ -738,8 +738,8 @@ void fd2_chapter_27_end(void)
         data_fd2_battle_runtime_char_array_ptr[i].flags = 0;
     }
 
-    fd2_setup_chars_and_camera_for_intro((uint32)pos_x, (uint32)pos_y, 2, 0,
-                                         0xF, 0, 0, 0, 0, 9, 8);
+    fd2_setup_chars_and_camera_for_intro((uint32)pos_x, (uint32)pos_y, FACING_UP, 0,
+                                         0xF, INTRO_NO_EXTRA_CHAR, 0, 0, FACING_DOWN, 9, 8);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 8, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
@@ -986,7 +986,7 @@ void fd2_chapter_30_end(void)
     }
 
     fd2_setup_chars_and_camera_for_intro((uint32)pos_x, (uint32)pos_y,
-                                         (uint32)facing, 0, 0x13, 0, 0, 0, 0,
+                                         (uint32)facing, 0, 0x13, INTRO_NO_EXTRA_CHAR, 0, 0, FACING_DOWN,
                                          0x10, 0x12);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 9, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
