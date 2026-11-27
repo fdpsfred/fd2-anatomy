@@ -514,7 +514,7 @@ void fd2_chapter_event_handler_39__ch26_cinematic(uint32 event_arg)
  * If the char's inventory is full (8 usable slots) show the "inventory full"
  * dialog page 0x1E0 and slide the status screen back out. Otherwise read the
  * cursor tile's attribute, take its terrain-class byte as the table index,
- * publish the picked-up item sprite id (table[idx] + 0xB5) for the dialog, show
+ * publish the picked-up item's name page (table[idx] + GAME_TEXT_ITEM_NAME_BASE) for the dialog, show
  * the "you got [item]" dialog page 0x1A6, grant the item, slide the status
  * screen out, mark all 5 tile-event slots consumed (broad lockout), and tick
  * the tile-event animations.
@@ -550,7 +550,7 @@ void fd2_chapter_event_handler_3a__ch26_pickup(uint32 stepping_char_id)
         (uint32)data_fd2_battle_runtime_char_array_ptr[stepping_char_id].form_id);
 
     usable_slots = fd2_count_usable_inventory_slots(stepping_char_id);
-    if (usable_slots == 8) {
+    if (usable_slots == INVENTORY_SLOT_COUNT) {
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_BAG_FULL,
                                  PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
                                  SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
@@ -563,7 +563,7 @@ void fd2_chapter_event_handler_3a__ch26_pickup(uint32 stepping_char_id)
                                        (uint32)tile_read_buf);
         tile_attr = tile_read_buf[2];
         data_fd2_dialog_last_action_text_id_param =
-            (uint32)item_id_table[tile_attr] + 0xB5;
+            (uint32)item_id_table[tile_attr] + GAME_TEXT_ITEM_NAME_BASE;
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_CHEST_ITEM_FOUND,
                                  PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
                                  SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
