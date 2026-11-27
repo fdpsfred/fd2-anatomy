@@ -33,6 +33,13 @@ enum warp_out_collapse_anim {
     WARP_OUT_COLLAPSE_LAST_FRAME = 5
 };
 
+/* highlighted_idx of fd2_draw_spell_selection_list when no cell is drawn in the
+ * selected text colour: the list compares each cell index (0, 1, ...) with it,
+ * and no cell index equals -1. */
+enum spell_list_highlight {
+    SPELL_LIST_NO_HIGHLIGHT = -1
+};
+
 /* ---- globals ---- */
 extern uint32 data_fd2_battle_teleport_dest_world_x;                    /* 0x51CF9 */
 extern uint32 data_fd2_battle_teleport_dest_world_y;                    /* 0x51CFD */

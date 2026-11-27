@@ -362,7 +362,7 @@ int fd2_spell_selection_menu_main(uint32 caster_idx)
     fd2_render_status_screen_static_layout(
         caster_idx, (uint32)data_fd2_ui_slide_composed_target_buf_ptr);
     fd2_draw_spell_selection_list(
-        caster_idx, 0xffffffff, (uint32)data_fd2_ui_slide_composed_target_buf_ptr);
+        caster_idx, (uint32)SPELL_LIST_NO_HIGHLIGHT, (uint32)data_fd2_ui_slide_composed_target_buf_ptr);
 
     for (frame = 0xb; (int)frame >= 0; frame = frame - 1) {
         fd2_render_status_screen_slide_frame(

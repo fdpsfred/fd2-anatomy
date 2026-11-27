@@ -308,7 +308,7 @@ void fd2_open_char_status_screen(uint32 char_idx)
         fd2_dialog_sprite_blit_normal(
             (uint32)data_fd2_ui_slide_composed_target_buf_ptr + PIXEL_ADDR(0, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x5E),
             sprite_addr, SCREEN_PITCH);
-        fd2_draw_spell_selection_list(char_idx, 0xffffffff,
+        fd2_draw_spell_selection_list(char_idx, (uint32)SPELL_LIST_NO_HIGHLIGHT,
             (uint32)data_fd2_ui_slide_composed_target_buf_ptr);
         fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_PANEL_SLIDE_IN, 1);
 
