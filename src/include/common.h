@@ -137,6 +137,7 @@ enum status_effect_rule {
     STATUS_POISON_DAMAGE_DIVISOR = 0xA, /* 10: poison takes hp_max / this HP at the start of the unit's phase (fd2_tick_status_effects_and_show_messages) */
     STATUS_DX_UP_BONUS         = 0xF, /* 15: added to both hit and evade while status_turns[STATUS_DX_UP] is not 0 */
     STATUS_INFLICT_DAMAGE_BASE = 0xA, /* 10: base_damage fd2_cast_status_inflict_spell passes to fd2_apply_damage_and_award_xp when the status takes hold; the damage formula makes it 9 before HP is floored at 0 */
+    STATUS_INFLICT_CHANCE_PERCENT = 0x32, /* 50: fd2_cast_status_inflict_spell lands the status only when (rng % 100) is below this */
     STATUS_CURE_HEAL_BASE      = 0xA  /* 10: base_heal fd2_cast_status_cure_spell passes to fd2_apply_hp_heal_and_award_xp for a cured unit; the heal formula makes it 9 before HP is capped at hp_max */
 };
 

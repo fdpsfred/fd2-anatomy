@@ -724,6 +724,7 @@ enum /fd2/common/software_interrupt | size=0x1
 enum /fd2/common/status_effect_rule | size=0x1
     STATUS_CURE_HEAL_BASE = 0xa
     STATUS_DX_UP_BONUS = 0xf
+    STATUS_INFLICT_CHANCE_PERCENT = 0x32
     STATUS_INFLICT_DAMAGE_BASE = 0xa
     STATUS_POISON_DAMAGE_DIVISOR = 0xa
 enum /fd2/common/status_slot | size=0x1

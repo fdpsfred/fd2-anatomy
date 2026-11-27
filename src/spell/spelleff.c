@@ -1035,7 +1035,7 @@ void fd2_cast_status_inflict_spell_wrapper(int caster_idx,
  * carry that status (the status byte at struct offset
  * status_byte_offset is 0),
  * its job_id is not a boss/immune class (0x19 or 0x1A), and a ~50% RNG
- * roll succeeds. On a hit it deals a flat 10-HP bonus damage (drawn with
+ * roll (STATUS_INFLICT_CHANCE_PERCENT) succeeds. On a hit it deals a flat 10-HP bonus damage (drawn with
  * glyph 0x5E = '^'), sets the status byte to a (rng%4)+2 turn timer, and
  * credits status_flags_block[0]*8 pending XP (the 8x multiplier is the
  * highest reward tier). On any miss it draws the miss indicator. Closes
@@ -1101,7 +1101,7 @@ void fd2_cast_status_inflict_spell(uint32 caster_unit_id, uint32 spell_id,
                         (uint32)target_id];
         if (((uint8 *)target_rc)[status_byte_offset] == 0 &&
             target_rc->job_id != JOB_MECH && target_rc->job_id != JOB_UNKNOWN &&
-            (int)fd2_advance_rng_state() % 100 < 0x32) {
+            (int)fd2_advance_rng_state() % 100 < (int)STATUS_INFLICT_CHANCE_PERCENT) {
             damage = fd2_apply_damage_and_award_xp((uint32)target_id, STATUS_INFLICT_DAMAGE_BASE);
             fd2_show_damage_number((uint32)damage, 0x5e, (uint32)target_id);
             ((uint8 *)target_rc)[status_byte_offset] =
