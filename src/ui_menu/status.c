@@ -540,7 +540,7 @@ void fd2_remove_inventory_slot_at(uint32 char_idx, uint32 slot)
     rc = data_fd2_battle_runtime_char_array_ptr;
     memmove(&rc[char_idx].inventory[slot],
             &rc[char_idx].inventory[slot] + 1,
-            (7 - slot) * 2);
+            (INVENTORY_SLOT_COUNT - 1 - slot) * 2);
     rc[char_idx].inventory[7].flags = SLOT_EMPTY;
 }
 
