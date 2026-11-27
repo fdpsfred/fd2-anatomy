@@ -826,9 +826,12 @@ class Consistency(Base):
             "typedef struct good_s { uint8 hp; uint8 bFlag; } good_s;\n"
             "enum team { TEAM_PLAYER = 0, team_bad = 1 };\n"
             "enum other { TEAM_PLAYER2, TEAM_PLAYER };\n"
-            "typedef uint8 thing_t;\n", encoding="utf-8")
+            "typedef uint8 thing_t;\n"
+            "enum pos { POS_A = ADDR(0, PITCH, (1, 2), 5), POS_B = ADDR(0, PITCH, 3, 4) };\n", encoding="utf-8")
         enums, naming = C.header_names(d)
         self.assertEqual(len(enums["TEAM_PLAYER"]), 2)
+        # the arguments of a function-like macro in a member's value are not members
+        self.assertEqual([n for n, at in enums.items() if any(a.endswith("enum pos") for a in at)], ["POS_A", "POS_B"])
         self.assertEqual(sorted(n["name"] for n in naming), ["bFlag", "team_bad", "thing_t"])
 
     def test_real_run(self):

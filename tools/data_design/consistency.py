@@ -128,6 +128,22 @@ def strip_c(t: str) -> str:
     return re.sub(r'"(?:\\.|[^"\\\n])*"', '""', t)
 
 
+def top_level_parts(body: str) -> list[tuple[int, str]]:
+    """(offset, text) of each part of an enum body split at the commas outside parentheses (a
+    member's value may call a function-like macro, whose arguments are not members)."""
+    out, depth, start = [], 0, 0
+    for i, ch in enumerate(body):
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+        elif ch == "," and depth == 0:
+            out.append((start, body[start:i]))
+            start = i + 1
+    out.append((start, body[start:]))
+    return out
+
+
 def header_names(src: Path) -> tuple[dict[str, list[str]], list[dict]]:
     """enum constant -> the enums defining it ('file:line enum'), and the naming breaks of the
     headers' enum constants, struct fields, and struct, union, enum and typedef names."""
@@ -139,9 +155,12 @@ def header_names(src: Path) -> tuple[dict[str, list[str]], list[dict]]:
         line_of = lambda pos: t.count("\n", 0, pos) + 1  # noqa: E731
         for m in re.finditer(r"\benum\s*(\w*)\s*\{([^}]*)\}\s*(\w*)", t):
             ename = m.group(1) or m.group(3) or "(anonymous)"
-            for cm in re.finditer(r"([A-Za-z_]\w*)\s*(?:=[^,}]*)?(?:,|$)", m.group(2)):
+            for start, part in top_level_parts(m.group(2)):
+                cm = re.match(r"\s*([A-Za-z_]\w*)", part)
+                if not cm:
+                    continue
                 name = cm.group(1)
-                pos = m.start(2) + cm.start(1)
+                pos = m.start(2) + start + cm.start(1)
                 enums[name].append(f"{rel}:{line_of(pos)} enum {ename}")
                 if not CONST_NAME.match(name):
                     naming.append({"file": rel, "line": str(line_of(pos)), "kind": "enum constant", "name": name,
