@@ -334,6 +334,13 @@ enum job_id_range {
     JOB_COUNT        = 29     /* number of job ids (0x00-0x1C) = rows of the per-job tables */
 };
 
+/* Tile coordinate written to runtime_char.pos_x and pos_y to take a character
+ * off the battle map: fd2_cast_spell_17_teleport moves the target there
+ * before the second warp, fd2_chapter_27_end moves slot 1 there for good. */
+enum battle_pos_sentinel {
+    BATTLE_POS_OFF_MAP = 0xFF
+};
+
 /* Race ids: the values of runtime_char.race_id, copied from
  * character_base.race_id / enemy_data.race_id (race name page = race_id + 0x8C). */
 enum race_id {

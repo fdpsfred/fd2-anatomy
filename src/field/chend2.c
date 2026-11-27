@@ -796,7 +796,7 @@ void fd2_chapter_27_end(void)
     fd2_animate_status_effect_overlay_flicker(0, 0x13, 1,
                                               (uint32)&status_flicker_char_idx);
     fd2_animate_warp_teleport_char(
-        1, 0xFF, 0xFF,
+        1, BATTLE_POS_OFF_MAP, BATTLE_POS_OFF_MAP,
         (uint32)data_fd2_battle_runtime_char_array_ptr[1].pos_x,
         (uint32)data_fd2_battle_runtime_char_array_ptr[1].pos_y);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0x10, SCREEN_BASE, SCREEN_PITCH,

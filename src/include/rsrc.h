@@ -74,6 +74,13 @@ enum fdother_resource {
     FDOTHER_ATTRACT_FLASH_PALETTE         = 0x66  /* palette swapped in for a flash of the attract scroll panel */
 };
 
+/* FDOTHER.DAT holds the summon sprite sheets of spells 0x20-0x23 at indices
+ * 0x41-0x44: fd2_execute_summon_spell_cast loads index
+ * spell_id + FDOTHER_SUMMON_SPRITE_SPELL_BIAS. */
+enum fdother_summon_sprite {
+    FDOTHER_SUMMON_SPRITE_SPELL_BIAS = 0x21
+};
+
 /* Fixed resource indices of BG.DAT (data_fd2_string_resource_filename_bg_dat).
  * Other BG.DAT loads index it by tile_attribute.cinematic_terrain. */
 enum bg_resource {

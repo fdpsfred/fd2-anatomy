@@ -825,7 +825,7 @@ int fd2_animate_warp_out_collapse(int tile_x, int tile_y, void *snapshot,
             data_fd2_tile_anim_table_base;
         memmove((void *)data_fd2_graphics_work_area_ptr,
             snapshot, WORK_AREA_SIZE);
-        top_y_param = ((int)src_y / 5) * frame_iter;
+        top_y_param = ((int)src_y / (int)WARP_OUT_COLLAPSE_LAST_FRAME) * frame_iter;
         fd2_render_filled_circle_band_anim(src_x, src_y, WARP_CIRCLE_RADIUS, top_y_param,
             BATTLE_VIEW_HEIGHT, sprite_addr);
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
@@ -1424,7 +1424,7 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
         figani_idx_x3 + FIGANI_SHEET_ATTACK);
     pSummon_sprite = (uint32)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdother_dat, 0,
-        spell_id + 0x21);
+        spell_id + FDOTHER_SUMMON_SPRITE_SPELL_BIAS);
     data_fd2_audio_summon_spell_sfx_bank_buf_ptr = 0;
     pSfx_bank = (uint32)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdother_dat, 0,

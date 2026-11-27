@@ -26,6 +26,13 @@ enum warp_circle_geometry {
     WARP_CIRCLE_RADIUS = 0xB /* 11 pixels: radius of the circle */
 };
 
+/* fd2_animate_warp_out_collapse counts frame_iter down from the last frame to
+ * 0; the band top is (src_y / WARP_OUT_COLLAPSE_LAST_FRAME) * frame_iter
+ * (signed), so the first frame drawn starts at src_y and the last at 0. */
+enum warp_out_collapse_anim {
+    WARP_OUT_COLLAPSE_LAST_FRAME = 5
+};
+
 /* ---- globals ---- */
 extern uint32 data_fd2_battle_teleport_dest_world_x;                    /* 0x51CF9 */
 extern uint32 data_fd2_battle_teleport_dest_world_y;                    /* 0x51CFD */

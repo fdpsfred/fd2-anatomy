@@ -421,7 +421,7 @@ void fd2_cast_spell_17_teleport(uint32 caster, uint32 target_count,
         data_fd2_battle_pending_xp_credit + base_dmg * 10;
 
     fd2_animate_warp_teleport_char(
-        (uint32)target_id, 0xff, 0xff,
+        (uint32)target_id, BATTLE_POS_OFF_MAP, BATTLE_POS_OFF_MAP,
         (uint32)target_rc->pos_x, (uint32)target_rc->pos_y);
 
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
