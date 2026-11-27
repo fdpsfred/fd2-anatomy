@@ -279,7 +279,7 @@ int fd2_execute_ai_offensive_spell(uint32 caster_idx,
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     fd2_composite_battle_frame(0);
 
-    if ((int)data_fd2_battle_ai_best_spell_id < 10 &&
+    if ((int)data_fd2_battle_ai_best_spell_id < (int)SPELL_STONE_BREAK &&
         data_fd2_ui_game_speed_flag == 0) {
         fd2_play_spell_cast_sequence(
             caster_idx,
@@ -494,7 +494,7 @@ int fd2_attack_action_dispatch(uint32 caster_idx, uint32 ctx_flag)
                (int)data_fd2_battle_ai_best_item_score) {
         pSpell = fd2_get_spell_effect_entry(
             data_fd2_battle_ai_best_spell_id);
-        if ((int)data_fd2_battle_ai_best_spell_id < 0xB) {
+        if ((int)data_fd2_battle_ai_best_spell_id < (int)SPELL_EARTHQUAKE) {
             if (shared_raw <=
                 (int)(uint32)pSpell->damage) {
                 fd2_execute_ai_offensive_spell(

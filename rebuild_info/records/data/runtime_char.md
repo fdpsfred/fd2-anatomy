@@ -431,7 +431,7 @@ enum facing {
 | param:fd2_pan_cursor_to_char#0 | 0x0 | 6 | 0x0 | 0003295f,00032961,00032966 | 保留字面：戰場陣列的第 0 個角色槽（0x10A6D-0x10A7B 從名冊第 0 筆複製而來；推論：就是主角），是陣列索引 0，沒有可重用的名稱 |
 | param:fd2_play_full_combat_cinematic#0 | 0x11 | 1 | 0x11 | 00035433,00035435 | 保留字面：第 25 章劇情指定的角色槽 0x11（fd2_play_full_combat_cinematic 的攻擊方），由出場資料順序決定，沒有可重用的名稱 |
 | param:fd2_play_rising_pre_cast_effect#0 | 0x1 | 3 | 0x1 | 00024976,00024978 | 保留字面：章節劇情指定的 runtime_char 陣列角色槽編號，由出場資料順序決定，沒有可重用的名稱 |
-| param:fd2_score_spell_candidate#0 | 0x11 | 1 | offsetof(runtime_char, status_turns) - 0x11 | 00015cb9,00015cbd,00015cc0,00015d89,00015d8e | 寫法中的字面 0x11 是第一個增益法術的編號：0x15C21 的下界 0x11 與 0x15CB0 的上界 0x14 把法術編號限制在 0x11～0x13，0x15CB9-0x15CBD 把「法術編號 + 0x11」當欄位位移傳給 fd2_tally_chars_with_zero_at_field（0x15DE0 以 [ESI+EAX] 讀該欄位），對到 +0x22～+0x24，即 status_turns[法術編號 − 0x11]；立即數 0x11 = offsetof(status_turns) 0x22 − 第一個增益法術編號 0x11。法術編號常數定案後字面 0x11 改用該常數（見「交出的事項」） |
+| param:fd2_score_spell_candidate#0 | 0x11 | 1 | offsetof(runtime_char, status_turns) - SPELL_MAGIC_BLADE | 00015cb9,00015cbd,00015cc0,00015d89,00015d8e | 寫法中的字面 0x11 是第一個增益法術的編號：0x15C21 的下界 0x11 與 0x15CB0 的上界 0x14 把法術編號限制在 0x11～0x13，0x15CB9-0x15CBD 把「法術編號 + 0x11」當欄位位移傳給 fd2_tally_chars_with_zero_at_field（0x15DE0 以 [ESI+EAX] 讀該欄位），對到 +0x22～+0x24，即 status_turns[法術編號 − 0x11]；立即數 0x11 = offsetof(status_turns) 0x22 − 第一個增益法術編號 0x11。法術編號常數定案後字面 0x11 改用該常數（見「交出的事項」） |
 | param:fd2_set_combat_aux_block_byte_d_low4_for_char_range#0 | 0x7 | 2 | 0x7 | 00034679,0003467b,00034680,000341b0 | 保留字面：章節劇情指定的 runtime_char 陣列角色槽編號，由出場資料順序決定，沒有可重用的名稱 |
 | param:fd2_set_combat_aux_block_byte_d_low4_for_char_range#0 | 0x8 | 1 | 0x8 | 00034852,00034854,000341b0 | 保留字面：章節劇情指定的 runtime_char 陣列角色槽編號，由出場資料順序決定，沒有可重用的名稱 |
 | param:fd2_set_combat_aux_block_byte_d_low4_for_char_range#0 | 0x9 | 1 | 0x9 | 000349c5,000349c7,000341b0 | 保留字面：章節劇情指定的 runtime_char 陣列角色槽編號，由出場資料順序決定，沒有可重用的名稱 |
@@ -1724,7 +1724,7 @@ enum facing {
 | M:000159e9:R | runtime_char.mp_current |  |
 | M:00015a0e:R | runtime_char.status_turns[STATUS_SILENCE] |  |
 | I:00015c53:1 | 0x01 | 保留字面：測的是 AI 類別值的位元 0（見「AI 行為類別」一節），不是獨立旗標 |
-| I:00015cbd:1 | offsetof(runtime_char, status_turns) - 0x11 | 寫法中的字面 0x11 是第一個增益法術的編號：0x15C21 的下界 0x11 與 0x15CB0 的上界 0x14 把法術編號限制在 0x11～0x13，0x15CB9-0x15CBD 把「法術編號 + 0x11」當欄位位移傳給 fd2_tally_chars_with_zero_at_field（0x15DE0 以 [ESI+EAX] 讀該欄位），對到 +0x22～+0x24，即 status_turns[法術編號 − 0x11]；立即數 0x11 = offsetof(status_turns) 0x22 − 第一個增益法術編號 0x11。法術編號常數定案後字面 0x11 改用該常數（見「交出的事項」） |
+| I:00015cbd:1 | offsetof(runtime_char, status_turns) - SPELL_MAGIC_BLADE | 寫法中的字面 0x11 是第一個增益法術的編號：0x15C21 的下界 0x11 與 0x15CB0 的上界 0x14 把法術編號限制在 0x11～0x13，0x15CB9-0x15CBD 把「法術編號 + 0x11」當欄位位移傳給 fd2_tally_chars_with_zero_at_field（0x15DE0 以 [ESI+EAX] 讀該欄位），對到 +0x22～+0x24，即 status_turns[法術編號 − 0x11]；立即數 0x11 = offsetof(status_turns) 0x22 − 第一個增益法術編號 0x11。法術編號常數定案後字面 0x11 改用該常數（見「交出的事項」） |
 | I:00015d7a:0 | offsetof(runtime_char, status_turns[STATUS_POISON]) |  |
 | I:00015d87:0 | offsetof(runtime_char, status_turns[STATUS_PARALYSIS]) |  |
 | M:00015de0:R | runtime_char.status_turns | 欄位選擇器：呼叫者傳 status_turns 各項的位移（0x15CBD、0x15D7A、0x15D87） |

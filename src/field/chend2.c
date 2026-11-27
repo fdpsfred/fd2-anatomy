@@ -793,7 +793,7 @@ void fd2_chapter_27_end(void)
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0xF, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
-    fd2_animate_status_effect_overlay_flicker(0, 0x13, 1,
+    fd2_animate_status_effect_overlay_flicker(0, SPELL_HASTE, 1,
                                               (uint32)&status_flicker_char_idx);
     fd2_animate_warp_teleport_char(
         1, BATTLE_POS_OFF_MAP, BATTLE_POS_OFF_MAP,

@@ -3,6 +3,7 @@
 
 #include "common.h"
 #include "gfx.h"
+#include "table.h"
 
 /* Types, constants, globals and prototypes of the src/anim/ subsystem. */
 
@@ -134,9 +135,9 @@ enum combat_bubble_pos_sentinel {
  * VGA DAC entry 0 is flashed to while a spell is cast, one entry per spell id
  * (36 spells), stored as three planes. */
 typedef struct {
-    uint8 r[36];  /* +0x00  red component, by spell id */
-    uint8 g[36];  /* +0x24  green component, by spell id */
-    uint8 b[36];  /* +0x48  blue component, by spell id */
+    uint8 r[SPELL_COUNT];  /* +0x00  red component, by spell id */
+    uint8 g[SPELL_COUNT];  /* +0x24  green component, by spell id */
+    uint8 b[SPELL_COUNT];  /* +0x48  blue component, by spell id */
 } spell_palette_flash_table;
 
 ASSERT_OFFSET(spell_palette_flash_table, r, 0x00);

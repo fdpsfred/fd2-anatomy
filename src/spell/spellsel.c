@@ -399,7 +399,7 @@ int /* enum spell_menu_result */ fd2_spell_selection_menu_main(uint32 caster_idx
     aoe_kind = (uint32)pSpell->cast_range;
     spell_id = (uint32)spell_id_list[data_fd2_ui_menu_cursor_idx];
 
-    if (aoe_kind != 0 && spell_id == 0x17) {
+    if (aoe_kind != 0 && spell_id == SPELL_TELEPORT) {
         /* teleport-class: source range pick, then free destination pick */
         aoe_target_count = fd2_compute_aoe_targets(
             data_fd2_battle_cursor_world_x, data_fd2_battle_cursor_world_y,
@@ -427,7 +427,7 @@ int /* enum spell_menu_result */ fd2_spell_selection_menu_main(uint32 caster_idx
             data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
         }
     }
-    else if (aoe_kind == 0 || spell_id == 0x17) {
+    else if (aoe_kind == 0 || spell_id == SPELL_TELEPORT) {
         /* single target */
         data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
         n_targets = fd2_compute_aoe_targets(
@@ -451,7 +451,7 @@ int /* enum spell_menu_result */ fd2_spell_selection_menu_main(uint32 caster_idx
             (int)pSpell->target_side, aoe_target_count, target_buf);
         fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
 
-        if (spell_id == 0x1e) {
+        if (spell_id == SPELL_SONIC_BLADE) {
             n_targets = fd2_scan_chars_along_line_with_team_filter(
                 data_fd2_battle_cursor_world_x, data_fd2_battle_cursor_world_y,
                 (uint32)target_buf, saved_cursor_x, saved_cursor_y,
@@ -476,7 +476,7 @@ int /* enum spell_menu_result */ fd2_spell_selection_menu_main(uint32 caster_idx
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     fd2_composite_battle_frame(0);
     spell_id = (uint32)spell_id_list[data_fd2_ui_menu_cursor_idx];
-    if (spell_id < 9 || spell_id == 0x18 || spell_id > 0x1b) {
+    if (spell_id < SPELL_DEATH_CURSE || spell_id == SPELL_DRAGON_BREAKER || spell_id > SPELL_PARALYZE) {
         fd2_play_spell_cast_sequence(
             caster_idx, spell_id, n_targets, (uint32)target_buf);
     }

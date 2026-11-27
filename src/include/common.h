@@ -589,6 +589,53 @@ enum race_id {
     RACE_DRAGON      = 0x0A  /* 龍 */
 };
 
+/* Spell ids: the index of data_fd2_battle_spell_effect_table and of the other
+ * per-spell tables (SPELL_COUNT ids), and the value of every spell_id
+ * argument. The code tests the ids by range, so their order matters:
+ * 0x00-0x0C attack spells (0x0A-0x0C first check
+ * fd2_check_char_status_immunity), 0x0D-0x10 healing, 0x11-0x13 stat boosts,
+ * 0x14-0x1B status and utility spells with the sword skill 0x18 among them,
+ * 0x1C-0x1E sword skills, 0x1F an unused slot, 0x20-0x23 summons. A range
+ * bound is written as the spell id on the bound. */
+enum spell_id {
+    SPELL_FIRE                 = 0x00, /* 火炎術 */
+    SPELL_BLAZE                = 0x01, /* 烈炎術 */
+    SPELL_FLAME_DRAGON         = 0x02, /* 炎龍術 */
+    SPELL_SKYFIRE              = 0x03, /* 天火術 */
+    SPELL_SHOCK                = 0x04, /* 電擊術 */
+    SPELL_THUNDERBOLT          = 0x05, /* 落雷術 */
+    SPELL_THUNDERCLAP          = 0x06, /* 轟雷術 */
+    SPELL_DIVINE_THUNDER       = 0x07, /* 神雷術 */
+    SPELL_HOLY_BOLT            = 0x08, /* 聖光彈 */
+    SPELL_DEATH_CURSE          = 0x09, /* 咒殺術 */
+    SPELL_STONE_BREAK          = 0x0A, /* 碎岩術 */
+    SPELL_EARTHQUAKE           = 0x0B, /* 地震術 */
+    SPELL_FISSURE              = 0x0C, /* 裂地術 */
+    SPELL_HEAL                 = 0x0D, /* 治療術 */
+    SPELL_RECOVER              = 0x0E, /* 回復術 */
+    SPELL_REGENERATE           = 0x0F, /* 再生術 */
+    SPELL_DIVINE_GRACE         = 0x10, /* 神恩術 */
+    SPELL_MAGIC_BLADE          = 0x11, /* 魔刃術 */
+    SPELL_MAGIC_ARMOR          = 0x12, /* 魔鎧術 */
+    SPELL_HASTE                = 0x13, /* 風行術 */
+    SPELL_CURE_POISON          = 0x14, /* 解毒術 */
+    SPELL_CURE_PARALYSIS       = 0x15, /* 袪麻術 */
+    SPELL_SILENCE              = 0x16, /* 封咒術 */
+    SPELL_TELEPORT             = 0x17, /* 傳送術 */
+    SPELL_DRAGON_BREAKER       = 0x18, /* 破龍擊 */
+    SPELL_REACTIVATE           = 0x19, /* 行動術 */
+    SPELL_POISON_STRIKE        = 0x1A, /* 毒擊術 */
+    SPELL_PARALYZE             = 0x1B, /* 麻庳術 */
+    SPELL_BLEAK_RADIANCE_SLASH = 0x1C, /* 淒煌斬 */
+    SPELL_BLAZING_BLADE        = 0x1D, /* 熾炎刀 */
+    SPELL_SONIC_BLADE          = 0x1E, /* 音速刃 */
+    SPELL_UNUSED_1F            = 0x1F, /* name page is blank */
+    SPELL_SERAPH               = 0x20, /* 熾天使 */
+    SPELL_SYLPH                = 0x21, /* 風妖精 */
+    SPELL_DESTROYER            = 0x22, /* 破壞神 */
+    SPELL_DARK_WRAITH          = 0x23  /* 暗邪鬼 */
+};
+
 #pragma pack(1)
 
 typedef struct {

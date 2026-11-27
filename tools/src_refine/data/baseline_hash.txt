@@ -1,5 +1,20 @@
-959cad1daeee971739e450c0545473b8f5d4425cc4c5bf47013c86661a5fb700
+f3ba091a18694dd2aff2b55c58f9eb336624e22b1aca9fb4e9fd79161958fb1b
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
+# ADVANCED 2026-11-28: data unit consts_spell_id. New enum spell_id (common.h, 36 ids
+#   SPELL_FIRE..SPELL_DARK_WRAITH); anim.h includes table.h and sizes the three
+#   spell_palette_flash_table planes with SPELL_COUNT; spell id literals in anicombt.c,
+#   anicine.c, anispell.c, spell.c, spelleff.c, spellcin.c, spellsel.c, btl_aisc.c, btl_ai.c,
+#   battle.c and chend2.c become SPELL_ constants ((int) casts on signed relational compares;
+#   anicine.c keeps the HEAD expression shape '> (int)SPELL_SERAPH - 1'). Every constant folds
+#   to the same immediate. The new header identifiers moved 24 COMDEF/BSS globals within
+#   anim/anicine.c, anim/anisummn.c and table/btltab2.c. All 13 address uses index the
+#   floating-damage queues by the fx queue index within FLOATING_DAMAGE_QUEUE_CAPACITY, take
+#   the base or [1] of the 2-entry data_fd2_battle_combat_speech_bubble_pos_pairs, or pass the
+#   address of the single-byte summon frame index / tick counter to
+#   fd2_tick_sprite_animation_step, which only dereferences that byte, so every access stays
+#   within each global's own extent; tools/oob_index_audit finds no out-of-bounds subscript.
+#   eqcheck PASS[RELOC]; FD2.EXE stays 336669 bytes.
+# Prior baseline: 959cad1daeee971739e450c0545473b8f5d4425cc4c5bf47013c86661a5fb700
 # ADVANCED 2026-11-27: data unit rest_gfx_blitspr. New struct image_header and enums
 #   run_pixel_stream and font_glyph_index, and GLYPH_HEIGHT in font_glyph_geometry (gfx.h);
 #   src/gfx/blitspr.c reads image widths/heights through image_header fields (with (int16)

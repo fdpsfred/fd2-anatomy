@@ -206,23 +206,23 @@ void fd2_animate_spell_impact_per_target(uint32 caster_idx, uint32 spell_id,
         if (frame_idx == 0 && sfx_frame_tbl[spell_id] != 0) {
             fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr,
                                      (int)sfx_frame_tbl[spell_id], 1);
-        } else if (spell_id == 0x16 && frame_idx == 7) {
+        } else if (spell_id == SPELL_SILENCE && frame_idx == 7) {
             fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 3, 1);
-        } else if (spell_id == 0x19) {
+        } else if (spell_id == SPELL_REACTIVATE) {
             if (frame_idx == 3 || frame_idx == 6) {
                 fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 5, 1);
             }
-        } else if (spell_id == 0x12 && frame_idx == 4) {
+        } else if (spell_id == SPELL_MAGIC_ARMOR && frame_idx == 4) {
             fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 7, 1);
-        } else if (spell_id == 0x13) {
+        } else if (spell_id == SPELL_HASTE) {
             if (frame_idx == 3 || frame_idx == 6) {
                 fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 8, 1);
             }
-        } else if (spell_id == 8) {
+        } else if (spell_id == SPELL_HOLY_BOLT) {
             if (frame_idx == 3 || frame_idx == 6) {
                 fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 10, 1);
             }
-        } else if (spell_id == 9) {
+        } else if (spell_id == SPELL_DEATH_CURSE) {
             if (frame_idx == 0xf || frame_idx == 0x13) {
                 fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 0xf, 1);
             }

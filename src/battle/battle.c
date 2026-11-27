@@ -188,7 +188,7 @@ int fd2_calc_magic_damage(uint32 target_idx, uint32 spell_id)
     damage = (int)((int)base_power * (int)resist) / 10;
     chance_pct = (uint32)spell_entry->hit_rate;
 
-    if (((int)spell_id > 9) && ((int)spell_id < 0xd)) {
+    if (((int)spell_id > (int)SPELL_DEATH_CURSE) && ((int)spell_id < (int)SPELL_HEAL)) {
         immunity = fd2_check_char_status_immunity(target_idx);
         if (immunity != 0) {
             return 0;

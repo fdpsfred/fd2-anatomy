@@ -1104,9 +1104,9 @@ void fd2_play_figani_animation_loop(uint32 caster_idx, uint32 spell_id,
     target_pose_idx = 0;
     palette_write_countdown = 0;
     remap_idx = PALETTE_REMAP_RED_RAMP;
-    if ((spell_id == 8) || (spell_id == 0x20) || (spell_id == 0x21)) {
+    if ((spell_id == SPELL_HOLY_BOLT) || (spell_id == SPELL_SERAPH) || (spell_id == SPELL_SYLPH)) {
         remap_idx = PALETTE_REMAP_WHITE_RAMP;
-    } else if (((int32)spell_id > 3) || (spell_id == 0x23)) {
+    } else if (((int32)spell_id > (int)SPELL_SKYFIRE) || (spell_id == SPELL_DARK_WRAITH)) {
         remap_idx = PALETTE_REMAP_BLUE_RAMP;
     }
 
@@ -1116,8 +1116,8 @@ void fd2_play_figani_animation_loop(uint32 caster_idx, uint32 spell_id,
         pose_entry = (uint32)caster_figani
                      + *(int32 *)(caster_figani + pose_iter * 4 + 8);
 
-        if (((spell_id == 0x18) ||
-             (((int32)spell_id > 0x1B) && ((int32)spell_id < 0x1F))) &&
+        if (((spell_id == SPELL_DRAGON_BREAKER) ||
+             (((int32)spell_id > (int)SPELL_PARALYZE) && ((int32)spell_id < (int)SPELL_UNUSED_1F))) &&
             (*(int8 *)(pose_entry + 5) != 0)) {
             fd2_play_sfx_with_handle((uint32)data_fd2_audio_figani_sfx_bank_buf_ptr,
                                      *(uint8 *)(pose_entry + 5), 1);
@@ -1126,7 +1126,7 @@ void fd2_play_figani_animation_loop(uint32 caster_idx, uint32 spell_id,
         if (*(int8 *)(pose_entry + 4) == ANIM_FRAME_KIND_IMPACT) {
             fd2_deduct_caster_mp(caster_idx, spell_id);
             fd2_flash_char_hit_sprite((uint32)dst_buf, caster_idx);
-            if (((int32)spell_id < 10) || ((int32)spell_id > 31)) {
+            if (((int32)spell_id < (int)SPELL_STONE_BREAK) || ((int32)spell_id > (int)SPELL_SERAPH - 1)) {
                 palette_write_countdown = 6;
                 remap_table = data_fd2_tile_anim_table_base
                     + *(int32 *)(data_fd2_tile_anim_table_base + remap_idx * 4
@@ -1148,7 +1148,7 @@ void fd2_play_figani_animation_loop(uint32 caster_idx, uint32 spell_id,
             fd2_blit_rectangle(workspace, SCREEN_PITCH, (uint32)dst_buf, SCREEN_PITCH, SCREEN_WIDTH,
                                SCREEN_HEIGHT);
             if (data_fd2_battle_runtime_char_array_ptr[caster_idx].team == 0) {
-                if (((int32)spell_id < 10) || (spell_id == 0x1C)) {
+                if (((int32)spell_id < (int)SPELL_STONE_BREAK) || (spell_id == SPELL_BLEAK_RADIANCE_SLASH)) {
                     fd2_blit_indexed_sprite((uint32)target_figani,
                                             (uint32)target_pose_idx,
                                             (int)workspace, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
@@ -1158,7 +1158,7 @@ void fd2_play_figani_animation_loop(uint32 caster_idx, uint32 spell_id,
             } else {
                 fd2_blit_indexed_sprite((uint32)caster_figani, pose_iter,
                                         (int)workspace, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-                if (((int32)spell_id < 10) || (spell_id == 0x1C)) {
+                if (((int32)spell_id < (int)SPELL_STONE_BREAK) || (spell_id == SPELL_BLEAK_RADIANCE_SLASH)) {
                     fd2_blit_indexed_sprite((uint32)target_figani,
                                             (uint32)target_pose_idx,
                                             (int)workspace, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
@@ -1347,7 +1347,7 @@ void fd2_animate_spell_hit_cinematic(uint32 attacker_idx, uint32 dispatch_sprite
 
     /* Phase 1 — zoom-IN, caster sprite sliding in (frame 1..4). */
     for (frame = 1; frame < 5; frame++) {
-        if (spell_type_idx == 7 || spell_type_idx == 3) {
+        if (spell_type_idx == SPELL_DIVINE_THUNDER || spell_type_idx == SPELL_SKYFIRE) {
             flicker_toggle = (uint8)(flicker_toggle ^ 1);
             flicker_dst = workspace_ptr - (uint32)flicker_toggle * COMPOSITE_AREA_PITCH;
         } else {
@@ -1369,7 +1369,7 @@ void fd2_animate_spell_hit_cinematic(uint32 attacker_idx, uint32 dispatch_sprite
 
     /* Phase 2 — zoom-OUT, hit-effect sprite sliding out (frame 4..0). */
     for (frame = 4; -1 < frame; frame--) {
-        if (spell_type_idx == 7 || spell_type_idx == 3) {
+        if (spell_type_idx == SPELL_DIVINE_THUNDER || spell_type_idx == SPELL_SKYFIRE) {
             flicker_toggle = (uint8)(flicker_toggle ^ 1);
             flicker_dst = workspace_ptr - (uint32)flicker_toggle * COMPOSITE_AREA_PITCH;
         } else {

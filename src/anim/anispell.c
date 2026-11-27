@@ -532,22 +532,22 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
     shine_table_offset = PALETTE_REMAP_RED_RAMP;
     swap_toggle = 0;
 
-    if ((int)spell_id >= 0x20) {
+    if ((int)spell_id >= (int)SPELL_SERAPH) {
         fd2_execute_summon_spell_cast(caster_idx, spell_id, target_count,
                                       (int)target_ids_arg);
         return;
     }
 
-    if ((spell_id == 0x18) || (0x1b < (int)spell_id)) {
+    if ((spell_id == SPELL_DRAGON_BREAKER) || ((int)SPELL_PARALYZE < (int)spell_id)) {
         fd2_execute_special_attack_skill(caster_idx, spell_id, (int)target_count,
                                          target_ids);
         return;
     }
 
-    if (spell_id == 8) {
+    if (spell_id == SPELL_HOLY_BOLT) {
         palette_op_base = SPELL_HIT_TINT_RAMP_LATER_SPELLS;
         shine_table_offset = PALETTE_REMAP_WHITE_RAMP;
-    } else if (3 < (int)spell_id) {
+    } else if ((int)SPELL_SKYFIRE < (int)spell_id) {
         palette_op_base = SPELL_HIT_TINT_RAMP_LATER_SPELLS;
         shine_table_offset = PALETTE_REMAP_BLUE_RAMP;
     }
@@ -640,7 +640,7 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
                                    bg_resource, tai_resource);
 
     /* pre-cast slide-in (spell_id == 9 only) */
-    if (spell_id == 9) {
+    if (spell_id == SPELL_DEATH_CURSE) {
         for (i = 0; i < 0xb; i++) {
             fd2_blit_rectangle((uint32)work + SCREEN_WIDTH, COMPOSITE_AREA_PITCH, (uint32)backbuf,
                                SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
@@ -665,7 +665,7 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
                            SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
         data_fd2_battle_spell_cast_cinematic_phase_handler_table[spell_id](
             caster_idx, team_caster_sprite, (uint32)work + SPELL_CAST_VIEW_OFFSET, COMPOSITE_AREA_PITCH, CAST_PHASE_OPEN_BACK);
-        if (spell_id != 9) {
+        if (spell_id != SPELL_DEATH_CURSE) {
             fd2_blit_indexed_sprite(caster_figani_b, caster_last_frame,
                                     (int)((uint32)work + SPELL_CAST_VIEW_OFFSET), COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
         }
@@ -692,7 +692,7 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
         hit_count = 1;
 
         for (anim_iter = 0; anim_iter < n_frames; anim_iter++) {
-            if ((spell_id == 7) || (spell_id == 3) || (spell_id == 9)) {
+            if ((spell_id == SPELL_DIVINE_THUNDER) || (spell_id == SPELL_SKYFIRE) || (spell_id == SPELL_DEATH_CURSE)) {
                 swap_toggle = swap_toggle ^ 1;
                 swap_buf = (uint32)work + SPELL_CAST_VIEW_OFFSET - swap_toggle * COMPOSITE_AREA_PITCH;
             } else {
@@ -701,7 +701,7 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
             fd2_blit_rectangle(swap_buf, COMPOSITE_AREA_PITCH, (uint32)backbuf, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
             data_fd2_battle_spell_cast_cinematic_phase_handler_table[spell_id](
                 caster_idx, team_caster_sprite, (uint32)work + SPELL_CAST_VIEW_OFFSET, COMPOSITE_AREA_PITCH, CAST_PHASE_HIT_BACK);
-            if (spell_id != 9) {
+            if (spell_id != SPELL_DEATH_CURSE) {
                 fd2_blit_indexed_sprite(caster_figani_b, caster_last_frame,
                                         (int)((uint32)work + SPELL_CAST_VIEW_OFFSET), COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
             }
@@ -771,7 +771,7 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
                            SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
         data_fd2_battle_spell_cast_cinematic_phase_handler_table[spell_id](
             caster_idx, team_caster_sprite, (uint32)work + SPELL_CAST_VIEW_OFFSET, COMPOSITE_AREA_PITCH, CAST_PHASE_CLOSE_BACK);
-        if (spell_id != 9) {
+        if (spell_id != SPELL_DEATH_CURSE) {
             fd2_blit_indexed_sprite(caster_figani_b, caster_last_frame,
                                     (int)((uint32)work + SPELL_CAST_VIEW_OFFSET), COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
         }
@@ -784,7 +784,7 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
     }
 
     /* post-cast slide-out (spell_id == 9 only) */
-    if (spell_id == 9) {
+    if (spell_id == SPELL_DEATH_CURSE) {
         for (i = 7; -1 < i; i--) {
             uint32 slide_buf = (uint32)work + SCREEN_WIDTH;
             fd2_blit_rectangle(slide_buf, COMPOSITE_AREA_PITCH, (uint32)backbuf, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);

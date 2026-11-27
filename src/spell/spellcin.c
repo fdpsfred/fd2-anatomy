@@ -1098,11 +1098,11 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
         target_figani_arr[i] = 0;
     }
 
-    if (spell_id == 0x18) {
+    if (spell_id == SPELL_DRAGON_BREAKER) {
         multiplier = SPECIAL_ATTACK_MULTIPLIER_DRAGON_BREAKER;
-    } else if (spell_id == 0x1c) {
+    } else if (spell_id == SPELL_BLEAK_RADIANCE_SLASH) {
         multiplier = SPECIAL_ATTACK_MULTIPLIER_BLEAK_RADIANCE_SLASH;
-    } else if (spell_id == 0x1d) {
+    } else if (spell_id == SPELL_BLAZING_BLADE) {
         multiplier = SPECIAL_ATTACK_MULTIPLIER_BLAZING_BLADE;
     } else {
         multiplier = SPECIAL_ATTACK_MULTIPLIER_DEFAULT;
@@ -1146,7 +1146,7 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
     pAnimWorkBuf2 = (uint32)malloc(COMPOSITE_AREA_SIZE);
     memset((void *)pAnimWorkBuf1, 0, SCREEN_SIZE);
     fd2_flash_char_hit_sprite(pAnimWorkBuf1, caster_idx);
-    if (spell_id == 0x1c) {
+    if (spell_id == SPELL_BLEAK_RADIANCE_SLASH) {
         fd2_rle_blit_sprite(pTai_layer, 0, 0x32, pAnimWorkBuf1, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
         fd2_flash_char_hit_sprite(pAnimWorkBuf1, (uint32)target_idx_buf[0]);
     } else {
@@ -1173,7 +1173,7 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
                 .form_id * FIGANI_SHEETS_PER_FORM);
     }
 
-    fd2_play_char_intro_zoom_anim(caster_idx, (uint32)(spell_id != 0x1c),
+    fd2_play_char_intro_zoom_anim(caster_idx, (uint32)(spell_id != SPELL_BLEAK_RADIANCE_SLASH),
         pCaster_figani_a, target_figani_arr[0], pAnimWorkBuf2, pAnimWorkBuf1,
         pTai_resource);
     fd2_play_figani_animation_loop(caster_idx, spell_id, (uint8 *)pCaster_figani_b,
@@ -1184,7 +1184,7 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
         memset((void *)pAnimWorkBuf2, 0, COMPOSITE_AREA_SIZE);
         fd2_blit_rectangle(pAnimWorkBuf2 + SCREEN_WIDTH, COMPOSITE_AREA_PITCH, SCREEN_BASE, SCREEN_PITCH,
             SCREEN_WIDTH, SCREEN_HEIGHT);
-        if (spell_id != 0x1c) {
+        if (spell_id != SPELL_BLEAK_RADIANCE_SLASH) {
             fd2_animate_bg_zoom_transition_in((uint32)target_idx_buf[i],
                 target_figani_arr[i], pAnimWorkBuf1, pAnimWorkBuf2,
                 pBg_resource);
@@ -1203,7 +1203,7 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
         }
         target_char->hp_current = (uint16)original_HP;
 
-        if (spell_id == 0x1c) {
+        if (spell_id == SPELL_BLEAK_RADIANCE_SLASH) {
             max_hits = SPECIAL_ATTACK_DAMAGE_STEPS_BLEAK_RADIANCE_SLASH;
         } else {
             max_hits = SPECIAL_ATTACK_DAMAGE_STEPS_DEFAULT;
@@ -1428,7 +1428,7 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
     data_fd2_audio_summon_spell_sfx_bank_buf_ptr = 0;
     pSfx_bank = (uint32)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdother_dat, 0,
-        (uint32)((uint8 *)&sfx_bank_index)[spell_id - 0x20]);
+        (uint32)((uint8 *)&sfx_bank_index)[spell_id - SPELL_SERAPH]);
     data_fd2_audio_summon_spell_sfx_bank_buf_ptr = (uint8 *)(pSfx_bank);
 
     /* Phase 1 — caster cast pose. */
@@ -1460,7 +1460,7 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
     }
 
     /* Phase 4 — single extra summon-sprite blit (0x21 / 0x22 only). */
-    if (spell_id == 0x21 || spell_id == 0x22) {
+    if (spell_id == SPELL_SYLPH || spell_id == SPELL_DESTROYER) {
         fd2_blit_indexed_sprite(pSummon_sprite, 0, pCaster_figani, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
     }
 
@@ -1470,26 +1470,26 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
         memmove((void *)pWorkbuf_64k, (void *)pCaster_figani, SCREEN_SIZE);
         fd2_blit_indexed_sprite(pSummon_sprite, uVar3, pWorkbuf_64k, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
         fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, pWorkbuf_64k, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
-        if (spell_id == 0x22 && uVar3 == 2) {
+        if (spell_id == SPELL_DESTROYER && uVar3 == 2) {
             fd2_play_sfx_with_handle(
                 (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 1, 1);
-        } else if (spell_id == 0x23 && uVar3 == 1) {
+        } else if (spell_id == SPELL_DARK_WRAITH && uVar3 == 1) {
             fd2_play_sfx_sample_from_bank(
                 (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 2, uVar3);
-        } else if (spell_id == 0x21 && uVar3 == 6) {
+        } else if (spell_id == SPELL_SYLPH && uVar3 == 6) {
             fd2_play_sfx_with_handle(
                 (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 1, 1);
-        } else if (spell_id == 0x20 && uVar3 == 1) {
+        } else if (spell_id == SPELL_SERAPH && uVar3 == 1) {
             fd2_play_sfx_sample_from_bank(
                 (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 2, uVar3);
         }
         fd2_wait_n_bios_ticks(2);
     }
 
-    summon_idx = (uint8)(spell_id - 0x20);
+    summon_idx = (uint8)(spell_id - SPELL_SERAPH);
 
     /* Phase 6 — 11-frame strobe with palette interpolation (0x20 / 0x23 only). */
-    if (spell_id == 0x20 || spell_id == 0x23) {
+    if (spell_id == SPELL_SERAPH || spell_id == SPELL_DARK_WRAITH) {
         for (strobe_iter = 0; strobe_iter < 0xb; strobe_iter++) {
             if (strobe_iter % 2 == 0) {
                 fd2_play_sfx_with_handle(
@@ -1551,10 +1551,10 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
     data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
     fd2_load_status_effect_sfx();
 
-    if (spell_id == 0x20) {
+    if (spell_id == SPELL_SERAPH) {
         fd2_apply_attack_spell_damage(caster_idx, n_targets,
-            (uint32)target_id_array, 0x20);
-    } else if (spell_id == 0x21) {
+            (uint32)target_id_array, SPELL_SERAPH);
+    } else if (spell_id == SPELL_SYLPH) {
         for (target_idx = 0; target_idx < (int)n_targets; target_idx++) {
             memset(&data_fd2_battle_runtime_char_array_ptr[
                 ((uint8 *)target_id_array)[target_idx]].status_turns[STATUS_POISON],
@@ -1562,7 +1562,7 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
         }
         fd2_cast_group_hp_heal_spell(caster_idx, n_targets,
             (uint32)target_id_array, SUMMON_SYLPH_HEAL_BASE);
-    } else if (spell_id == 0x22) {
+    } else if (spell_id == SPELL_DESTROYER) {
         fd2_cast_ap_boost_spell((int)caster_idx, (int)n_targets,
             (uint8 *)target_id_array);
         data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
@@ -1571,14 +1571,14 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
         data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
         fd2_cast_speed_boost_spell(caster_idx, n_targets,
             (uint32)target_id_array);
-    } else if (spell_id == 0x23) {
-        fd2_cast_status_inflict_spell(caster_idx, 0x1a, n_targets,
+    } else if (spell_id == SPELL_DARK_WRAITH) {
+        fd2_cast_status_inflict_spell(caster_idx, SPELL_POISON_STRIKE, n_targets,
             (uint32)target_id_array, offsetof(runtime_char, status_turns[STATUS_POISON]));
         data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
-        fd2_cast_status_inflict_spell(caster_idx, 0x16, n_targets,
+        fd2_cast_status_inflict_spell(caster_idx, SPELL_SILENCE, n_targets,
             (uint32)target_id_array, offsetof(runtime_char, status_turns[STATUS_SILENCE]));
         data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
-        fd2_cast_status_inflict_spell(caster_idx, 0x1b, n_targets,
+        fd2_cast_status_inflict_spell(caster_idx, SPELL_PARALYZE, n_targets,
             (uint32)target_id_array, offsetof(runtime_char, status_turns[STATUS_PARALYSIS]));
     }
 
