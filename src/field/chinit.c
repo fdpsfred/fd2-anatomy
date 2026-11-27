@@ -906,7 +906,7 @@ void fd2_chapter_15_init(void)
     int page_base;
 
     fd2_init_battle_state_for_chapter();
-    page_base = (int)((((fd2_check_party_has_char_id(0xc) & 0xff) ^ 1) * 3)
+    page_base = (int)((((fd2_check_party_has_char_id(CHAR_KELLY) & 0xff) ^ 1) * 3)
                       & 0xff);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, (uint32)page_base,
                              SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
@@ -1012,7 +1012,7 @@ void fd2_chapter_16_init(void)
 void fd2_chapter_17_init(void)
 {
     fd2_init_battle_state_for_chapter();
-    if (fd2_check_party_has_char_id(0x12) == 0) {
+    if (fd2_check_party_has_char_id(CHAR_MITTI) == 0) {
         fd2_load_chapter_portraits_and_dump_tmp(1);
     }
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0, SCREEN_BASE, SCREEN_PITCH,

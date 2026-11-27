@@ -881,8 +881,8 @@ int fd2_run_recruitment_or_branch_screen(void)
 
         required_id = 0;
         if (data_fd2_chapter_current_chapter_id == CH17 &&
-            fd2_check_party_has_char_id(0x12) != 0) {
-            required_id = 0x12;
+            fd2_check_party_has_char_id(CHAR_MITTI) != 0) {
+            required_id = CHAR_MITTI;
             found = fd2_require_char_id_in_active_party((uint32)max_chars,
                 required_id);
             result_flag = found;
@@ -890,19 +890,19 @@ int fd2_run_recruitment_or_branch_screen(void)
         else if (data_fd2_chapter_current_chapter_id == CH18 ||
                  data_fd2_chapter_current_chapter_id == CH20 ||
                  (uint32)data_fd2_chapter_current_chapter_id > CH26) {
-            required_id = 9;
+            required_id = CHAR_YUNI;
             found = fd2_require_char_id_in_active_party((uint32)max_chars,
                 required_id);
             result_flag = found;
         }
         else if (data_fd2_chapter_current_chapter_id == CH19) {
-            required_id = 0x10;
+            required_id = CHAR_KAILAS;
             found = fd2_require_char_id_in_active_party((uint32)max_chars,
                 required_id);
             result_flag = found;
         }
         else if (data_fd2_chapter_current_chapter_id == CH21) {
-            required_id = 0x15;
+            required_id = CHAR_JONAH;
             found = fd2_require_char_id_in_active_party((uint32)max_chars,
                 required_id);
             result_flag = found;
@@ -915,10 +915,10 @@ int fd2_run_recruitment_or_branch_screen(void)
             result_flag = found;
         }
         else if (data_fd2_chapter_current_chapter_id == CH26) {
-            found = fd2_require_char_id_in_active_party((uint32)max_chars, 9);
+            found = fd2_require_char_id_in_active_party((uint32)max_chars, CHAR_YUNI);
             result_flag = 0;
             if (found != 0) {
-                required_id = 0x1d;
+                required_id = CHAR_AZIMEGI;
                 found = fd2_require_char_id_in_active_party((uint32)max_chars,
                     required_id);
                 result_flag = found;
@@ -936,10 +936,10 @@ int fd2_run_recruitment_or_branch_screen(void)
     if (data_fd2_chapter_current_chapter_id == CH18 ||
         data_fd2_chapter_current_chapter_id == CH20 ||
         (uint32)data_fd2_chapter_current_chapter_id > CH26) {
-        required_id = 9;
+        required_id = CHAR_YUNI;
     }
     else if (data_fd2_chapter_current_chapter_id == CH21) {
-        required_id = 0x15;
+        required_id = CHAR_JONAH;
     }
     else if (data_fd2_chapter_current_chapter_id == CH22 ||
              data_fd2_chapter_current_chapter_id == CH23) {
@@ -949,8 +949,8 @@ int fd2_run_recruitment_or_branch_screen(void)
         if (data_fd2_chapter_current_chapter_id != CH26) {
             goto after_pin;
         }
-        fd2_pin_required_char_to_party_slot1(9);
-        required_id = 0x1d;
+        fd2_pin_required_char_to_party_slot1(CHAR_YUNI);
+        required_id = CHAR_AZIMEGI;
     }
     fd2_pin_required_char_to_party_slot1(required_id);
 

@@ -996,7 +996,7 @@ void fd2_render_party_status_overview_content(uint32 dst_surface, uint32 stride)
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, DIALOG_LINE_HEIGHT, 0);
 
     if (data_fd2_chapter_current_chapter_id == CH17) {
-        if (fd2_check_party_has_char_id(0x12) == 0) {
+        if (fd2_check_party_has_char_id(CHAR_MITTI) == 0) {
             text_id -= 2;
         }
     }

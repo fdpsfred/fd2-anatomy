@@ -691,7 +691,7 @@ void fd2_chapter_15_end(void)
 {
     uint8 page;
 
-    page = (uint8)(((uint8)fd2_check_party_has_char_id(0xc) ^ 1) + 0xc);
+    page = (uint8)(((uint8)fd2_check_party_has_char_id(CHAR_KELLY) ^ 1) + 0xc);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, page, SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
                              DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     fd2_save_runtime_char_to_template();
