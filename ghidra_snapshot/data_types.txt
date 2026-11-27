@@ -296,6 +296,10 @@ enum /fd2/anim/summon_anim_table_size | size=0x1
     SUMMON_VARIANT_A_X_OFFSET_COUNT = 0xa
     SUMMON_VARIANT_B_X_OFFSET_COUNT = 0xa
     SUMMON_VARIANT_D_X_OFFSET_COUNT = 0xa
+enum /fd2/anim/title_menu_choice | size=0x4
+    TITLE_MENU_LOAD_BATTLE_SAVE = 0x2
+    TITLE_MENU_LOAD_SLOT = 0x1
+    TITLE_MENU_NEW_GAME = 0x0
 enum /fd2/anim/walk_step | size=0x1
     WALK_STEP_FRAME_COUNT = 0x6
     WALK_STEP_PIXELS_PER_FRAME = 0x4
@@ -1502,6 +1506,14 @@ enum /fd2/input/target_select_mode | size=0x4
 enum /fd2/input/target_select_result | size=0x4
     TARGET_RESULT_CANCELLED = 0xffffffffffffffff
     TARGET_RESULT_CONFIRMED = 0x1
+enum /fd2/life/main_menu_result | size=0x4
+    MAIN_MENU_BACK = 0xffffffffffffffff
+    MAIN_MENU_PLAY = 0x0
+    MAIN_MENU_QUIT = 0x1
+enum /fd2/life/play_loop_result | size=0x1
+    PLAY_LOOP_CONTINUE = 0x0
+    PLAY_LOOP_QUIT = 0xffffffffffffffff
+    PLAY_LOOP_TO_TITLE = 0x1
 enum /fd2/rsrc/battle_party_slot | size=0x1
     BATTLE_SLOT_RESERVED_FOR_TINO = 0x6
 enum /fd2/rsrc/bg_resource | size=0x1
@@ -1619,6 +1631,29 @@ enum /fd2/rsrc/portrait_sprite_cache_layout | size=0x4
     PORTRAIT_CACHE_SLOT_FRAME_COUNT = 0xc
 enum /fd2/rsrc/tai_resource | size=0x1
     TAI_EMPTY = 0x3
+struct /fd2/save/save_battle_scalars | size=0x12 | align=0x1 | packing=disabled
+    +0x000 | 0x1    | /uchar | turn_counter
+    +0x001 | 0x1    | /uchar | runtime_char_count
+    +0x002 | 0x1    | /uchar | chapter_id
+    +0x003 | 0x1    | /uchar | view_window_origin_x
+    +0x004 | 0x1    | /uchar | view_window_origin_y
+    +0x005 | 0x1    | /uchar | cursor_world_x
+    +0x006 | 0x1    | /uchar | cursor_world_y
+    +0x007 | 0x1    | /uchar | cursor_screen_x
+    +0x008 | 0x1    | /uchar | cursor_screen_y
+    +0x009 | 0x1    | /uchar | party_member_count
+    +0x00a | 0x4    | /int | party_gold
+    +0x00e | 0x1    | /uchar | game_speed_flag
+    +0x00f | 0x1    | /uchar | terrain_hud_user_enabled
+    +0x010 | 0x1    | /uchar | bgm_enabled_flag
+    +0x011 | 0x1    | /uchar | sfx_enabled_flag
+struct /fd2/save/save_battle_state | size=0x312b | align=0x1 | packing=disabled
+    +0x000 | 0x8a3  | /fd2/field/chapter_battle_setup | battle_setup
+    +0x8a3 | 0xa00  | /fd2/common/runtime_char[32] | roster
+    +0x12a3 | 0x1e00 | /fd2/common/runtime_char[96] | battle_chars
+    +0x30a3 | 0x20   | /uchar[32] | tile_event_flags
+    +0x30c3 | 0x12   | /fd2/save/save_battle_scalars | scalars
+    +0x30d5 | 0x56   | /uchar[86] | reserved_30d5
 enum /fd2/save/save_file_layout | size=0x2
     SAVE_FILE_CHECKSUM_OFFSET = 0x59c7
     SAVE_FILE_SIZE = 0x59cb

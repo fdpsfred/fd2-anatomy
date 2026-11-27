@@ -49,7 +49,7 @@
  * as a stale local ("frame_buf"); every such site is the palette-data global,
  * which is both passed as the load buffer and assigned the load result.
  * ---------------------------------------------------------------- */
-int fd2_title_attract_and_main_menu(void)
+int /* enum title_menu_choice */ fd2_title_attract_and_main_menu(void)
 {
     uint8 *sfx_bank;
     uint8 *scroll_segment_buf;   /* title sprite reused as 5-segment loader buf */
@@ -268,7 +268,7 @@ int fd2_title_attract_and_main_menu(void)
         if (checksum == *(uint32 *)(save_buf + SAVE_FILE_CHECKSUM_OFFSET)) {
             menu_options = 2;
             /* chapter byte of the field-menu state block; SAVE_SLOT_EMPTY when never written */
-            if (save_buf[0x30C5] != SAVE_SLOT_EMPTY) {
+            if (((save_battle_state *)save_buf)->scalars.chapter_id != SAVE_SLOT_EMPTY) {
                 menu_options = 3;
             }
         }

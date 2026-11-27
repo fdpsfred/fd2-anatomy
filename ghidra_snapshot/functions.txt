@@ -1429,7 +1429,7 @@
     var EAX:4 | /uint | tmp_buf
     var EAX:4 | /uint | fb_ret
 0001f882 | 0x12 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_palette_fade_to_black(void)
-0001f894 | 0x6e5 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_title_attract_and_main_menu(void)
+0001f894 | 0x6e5 | __cdecl | USER_DEFINED | 0x0 | - | - | title_menu_choice __cdecl fd2_title_attract_and_main_menu(void)
     var AL:1 | /byte | kbd_pending
     var DF:1 | /byte | tmp_byte
     var EAX:4 | /uint | tmp_ret
@@ -1766,7 +1766,7 @@
     var EAX:4 | /uint | exit_inner_loop
     var EDI:4 | /uint | exit_outer_loop
     var ESI:4 | /uint | calibration_iter
-00025ebb | 0x297 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_main_menu_dispatcher(void)
+00025ebb | 0x297 | __cdecl | USER_DEFINED | 0x0 | - | - | main_menu_result __cdecl fd2_main_menu_dispatcher(void)
     var EAX:4 | /uint | menu_choice
     var EAX:4 | /uint | fopen_handle
     var EAX:4 | /uint | pSave_buf

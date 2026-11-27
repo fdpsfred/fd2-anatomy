@@ -2,6 +2,7 @@
 #define SAVE_H
 
 #include "common.h"
+#include "field.h"   /* chapter_battle_setup, TILE_EVENT_FLAGS_SIZE */
 
 /* Types, constants, globals and prototypes of the src/save/ subsystem. */
 
@@ -63,6 +64,67 @@ ASSERT_OFFSET(save_slot_record, bgm_enabled_flag,         0xA08);
 ASSERT_OFFSET(save_slot_record, sfx_enabled_flag,         0xA09);
 ASSERT_OFFSET(save_slot_record, reserved_a0a,             0xA0A);
 ASSERT_SIZE(save_slot_record, SAVE_SLOT_SIZE);
+
+#pragma pack()
+
+#pragma pack(1)
+
+/* Scalars of the battle save (save_battle_state.scalars), one byte per
+ * global unless noted. */
+typedef struct {
+    uint8 turn_counter;              /* +0x00  data_fd2_battle_turn_counter */
+    uint8 runtime_char_count;        /* +0x01  data_fd2_battle_runtime_char_count: records saved in battle_chars */
+    uint8 chapter_id;                /* +0x02  data_fd2_chapter_current_chapter_id; SAVE_SLOT_EMPTY while the battle save was never written */
+    uint8 view_window_origin_x;      /* +0x03  data_fd2_battle_view_window_origin_x */
+    uint8 view_window_origin_y;      /* +0x04  data_fd2_battle_view_window_origin_y */
+    uint8 cursor_world_x;            /* +0x05  data_fd2_battle_cursor_world_x */
+    uint8 cursor_world_y;            /* +0x06  data_fd2_battle_cursor_world_y */
+    uint8 cursor_screen_x;           /* +0x07  data_fd2_battle_cursor_screen_x, read back zero-extended */
+    uint8 cursor_screen_y;           /* +0x08  data_fd2_battle_cursor_screen_y, read back zero-extended */
+    uint8 party_member_count;        /* +0x09  data_fd2_shared_menu_party_member_count */
+    int32 party_gold;                /* +0x0A  data_fd2_shared_party_total_gold */
+    uint8 game_speed_flag;           /* +0x0E  data_fd2_ui_game_speed_flag */
+    uint8 terrain_hud_user_enabled;  /* +0x0F  data_fd2_ui_terrain_hud_user_enabled */
+    uint8 bgm_enabled_flag;          /* +0x10  data_fd2_audio_bgm_enabled_flag */
+    uint8 sfx_enabled_flag;          /* +0x11  data_fd2_audio_sfx_enabled_flag */
+} save_battle_scalars;
+ASSERT_OFFSET(save_battle_scalars, turn_counter,             0x00);
+ASSERT_OFFSET(save_battle_scalars, runtime_char_count,       0x01);
+ASSERT_OFFSET(save_battle_scalars, chapter_id,               0x02);
+ASSERT_OFFSET(save_battle_scalars, view_window_origin_x,     0x03);
+ASSERT_OFFSET(save_battle_scalars, view_window_origin_y,     0x04);
+ASSERT_OFFSET(save_battle_scalars, cursor_world_x,           0x05);
+ASSERT_OFFSET(save_battle_scalars, cursor_world_y,           0x06);
+ASSERT_OFFSET(save_battle_scalars, cursor_screen_x,          0x07);
+ASSERT_OFFSET(save_battle_scalars, cursor_screen_y,          0x08);
+ASSERT_OFFSET(save_battle_scalars, party_member_count,       0x09);
+ASSERT_OFFSET(save_battle_scalars, party_gold,               0x0A);
+ASSERT_OFFSET(save_battle_scalars, game_speed_flag,          0x0E);
+ASSERT_OFFSET(save_battle_scalars, terrain_hud_user_enabled, 0x0F);
+ASSERT_OFFSET(save_battle_scalars, bgm_enabled_flag,         0x10);
+ASSERT_OFFSET(save_battle_scalars, sfx_enabled_flag,         0x11);
+ASSERT_SIZE(save_battle_scalars, 0x12);
+
+/* Battle save: the first SAVE_SLOT_AREA_OFFSET bytes of the save buffer.
+ * The save command of the field menu (fd2_field_menu_status_save_load_quit_dispatch)
+ * writes it; fd2_load_save_and_init_engine reads it back for the
+ * TITLE_MENU_LOAD_BATTLE_SAVE choice, which fd2_title_attract_and_main_menu
+ * offers only when scalars.chapter_id is not SAVE_SLOT_EMPTY. */
+typedef struct {
+    chapter_battle_setup battle_setup;               /* +0x0000  *data_fd2_tile_event_data_table_ptr */
+    runtime_char roster[ROSTER_CHAR_CAPACITY];       /* +0x08A3  party roster buffer (data_fd2_shared_menu_party_roster_buffer_ptr) */
+    runtime_char battle_chars[BATTLE_CHAR_CAPACITY]; /* +0x12A3  battle array; scalars.runtime_char_count records are saved */
+    uint8 tile_event_flags[TILE_EVENT_FLAGS_SIZE];   /* +0x30A3  data_fd2_field_map_tile_event_consumed_flags_ptr */
+    save_battle_scalars scalars;                     /* +0x30C3 */
+    uint8 reserved_30d5[0x56];                       /* +0x30D5  no field access, up to the first slot record */
+} save_battle_state;
+ASSERT_OFFSET(save_battle_state, battle_setup,     0x0000);
+ASSERT_OFFSET(save_battle_state, roster,           0x08A3);
+ASSERT_OFFSET(save_battle_state, battle_chars,     0x12A3);
+ASSERT_OFFSET(save_battle_state, tile_event_flags, 0x30A3);
+ASSERT_OFFSET(save_battle_state, scalars,          0x30C3);
+ASSERT_OFFSET(save_battle_state, reserved_30d5,    0x30D5);
+ASSERT_SIZE(save_battle_state, 0x312B);
 
 #pragma pack()
 

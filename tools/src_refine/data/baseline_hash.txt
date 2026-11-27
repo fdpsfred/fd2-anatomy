@@ -1,5 +1,20 @@
-1f7214850262c1191ec961e905b8024ce55586cd66518aab59787cd9683daf09
+b4f124ea63c03973469703096a4d6ed0a544686dddccd07323d4dc595df0c2ef
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
+# ADVANCED 2026-11-28: data unit rest_life_main. save.h gains struct save_battle_scalars
+#   (0x12 bytes) and save_battle_state (0x312B bytes: battle_setup, roster, battle_chars,
+#   tile_event_flags, scalars, reserved_30d5), both pack(1), and includes field.h; anim.h
+#   gains enum title_menu_choice and life.h enum main_menu_result / play_loop_result.
+#   main.c and aniend.c reach the battle save through save_battle_state fields, the slot
+#   record through save_slot_record fields, and write SAVE_SLOT_SIZE / SAVE_SLOT_AREA_OFFSET,
+#   SAVE_SLOT_EMPTY, MENU_SELECT_*, MAIN_MENU_*, PLAY_LOOP_*, TITLE_MENU_*, the FDFIELD_ /
+#   FDSHAP_ resource constants and RUNTIME_CHAR_SIZE. Every constant folds to the same
+#   immediate or field offset. The new header identifiers moved 11 COMDEF/BSS scalars within
+#   util/pathfnd.c. The one reported address use compares the value of
+#   data_fd2_battle_pathfind_current_depth (a logical &&, not an address-of); none takes a
+#   moved global's address, so every access stays within each global's own extent;
+#   tools/oob_index_audit finds no out-of-bounds subscript. eqcheck PASS[RELOC]; FD2.EXE stays
+#   336669 bytes.
+# Prior baseline: 1f7214850262c1191ec961e905b8024ce55586cd66518aab59787cd9683daf09
 # ADVANCED 2026-11-28: data unit rest_ui_menu_status. ui_menu.h gains enum
 #   inventory_select_result, item_menu_result, inventory_add_result, inventory_slot_search,
 #   party_overview_slide_frame, status_lower_panel_slide and struct equip_preview_stats (0x10

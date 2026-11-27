@@ -404,6 +404,14 @@ enum status_slide_frame {
     STATUS_SLIDE_FRAME_COUNT = 0xC
 };
 
+/* Item chosen in the title main menu (fd2_title_attract_and_main_menu),
+ * dispatched by fd2_main_menu_dispatcher. */
+enum title_menu_choice {
+    TITLE_MENU_NEW_GAME         = 0, /* chapter 1 from the start */
+    TITLE_MENU_LOAD_SLOT        = 1, /* load a save slot record (fd2_save_slot_selector_ui) */
+    TITLE_MENU_LOAD_BATTLE_SAVE = 2  /* load the battle save (fd2_load_save_and_init_engine); offered only when its chapter_id is not SAVE_SLOT_EMPTY */
+};
+
 /* ---- globals ---- */
 /* Default backdrop number of the combat cinematics of each chapter, indexed by
  * chapter_id; used for chars that ignore terrain, 0 = none (use the backdrop of
@@ -581,7 +589,7 @@ void fd2_ani_decoder_chunk_sparse_copy_literal(void);
 void fd2_play_chapter_21_hidden_stage_unlock_cinematic(void);
 void fd2_play_game_ending_cinematic(void);
 void fd2_play_game_over_sequence(void);
-int fd2_title_attract_and_main_menu(void);
+int /* enum title_menu_choice */ fd2_title_attract_and_main_menu(void);
 void fd2_play_final_chapter_30_ending(void);
 
 /* ---- src/anim/anispell.c ---- */

@@ -130,7 +130,7 @@ void main(void)
     do {
         fd2_set_bgm_track_with_fade(BGM_TRACK_TITLE, BGM_LOOP_FOREVER);
         menu_result = fd2_main_menu_dispatcher();
-        if (menu_result == 0) {
+        if (menu_result == MAIN_MENU_PLAY) {
             do {
                 game_loop_result = fd2_game_main_loop();
                 if (data_fd2_battle_end_code == BATTLE_END_DEFEAT) {
@@ -138,7 +138,7 @@ void main(void)
                     fd2_play_game_over_sequence();
                     data_fd2_ui_play_active_flag = 1;
                     data_fd2_battle_end_code = BATTLE_END_CONTINUE;
-                    game_loop_result = 1;
+                    game_loop_result = PLAY_LOOP_TO_TITLE;
                 } else if (data_fd2_battle_end_code == BATTLE_END_VICTORY) {
                     data_fd2_ui_play_active_flag = 0;
                     fd2_set_bgm_track_with_fade(BGM_TRACK_STOP, 1);
@@ -152,21 +152,21 @@ void main(void)
                             (uint32)data_fd2_audio_per_chapter_player_turn_bgm_track
                                 [data_fd2_chapter_current_chapter_id], BGM_LOOP_FOREVER);
                     } else {
-                        menu_result = 1;
+                        menu_result = MAIN_MENU_QUIT;
                     }
                     data_fd2_ui_play_active_flag = 1;
                     data_fd2_battle_end_code = BATTLE_END_CONTINUE;
                     fd2_clear_keyboard_buffer();
                     game_loop_result = exit_inner_loop;
                 }
-            } while (game_loop_result == 0);
-            if (game_loop_result == 0xFFFFFFFF) {
-                menu_result = 1;
+            } while (game_loop_result == PLAY_LOOP_CONTINUE);
+            if (game_loop_result == PLAY_LOOP_QUIT) {
+                menu_result = MAIN_MENU_QUIT;
             }
-        } else if (menu_result == 0xFFFFFFFF) {
-            menu_result = 0;
+        } else if (menu_result == MAIN_MENU_BACK) {
+            menu_result = MAIN_MENU_PLAY;
         }
-    } while (menu_result == 0);
+    } while (menu_result == MAIN_MENU_PLAY);
 
     AIL_shutdown();
     data_fd2_input_int16_regs.w.ax = VIDEO_MODE_TEXT_80X25;
@@ -191,7 +191,7 @@ void main(void)
  *   1  -> quit the game (exit outer loop)
  *   -1 -> stay in / re-enter the main menu
  * ---------------------------------------------------------------- */
-int fd2_main_menu_dispatcher(void)
+int /* enum main_menu_result */ fd2_main_menu_dispatcher(void)
 {
     int menu_choice;
     uint8 *pBuf;
@@ -201,7 +201,7 @@ int fd2_main_menu_dispatcher(void)
 
     menu_choice = fd2_title_attract_and_main_menu();
 
-    if (menu_choice == 0) {
+    if (menu_choice == TITLE_MENU_NEW_GAME) {
         fd2_play_palette_fade_to_black();
         data_fd2_chapter_current_chapter_id = CH01;
         data_fd2_vga_palette_data_ptr =
@@ -217,10 +217,10 @@ int fd2_main_menu_dispatcher(void)
                 [data_fd2_chapter_current_chapter_id], BGM_LOOP_FOREVER);
         data_fd2_ui_play_active_flag = 1;
         fd2_clear_keyboard_buffer();
-        return 0;
+        return MAIN_MENU_PLAY;
     }
 
-    if (menu_choice == 1) {
+    if (menu_choice == TITLE_MENU_LOAD_SLOT) {
         data_fd2_ui_menu_screen_sprite_atlas_buf_ptr =
             (uint8 *)(fd2_load_dat_resource(
                 (uint32)data_fd2_string_resource_filename_fdother_dat,
@@ -248,35 +248,35 @@ int fd2_main_menu_dispatcher(void)
         do {
             slot_result = fd2_save_slot_selector_ui(
                 (uint32)pBuf, 0);
-            if (slot_result != -1) {
+            if (slot_result != MENU_SELECT_CANCELLED) {
                 src = pBuf
-                    + data_fd2_ui_menu_cursor_idx * 0xA28
-                    + 0x312B;
+                    + data_fd2_ui_menu_cursor_idx * SAVE_SLOT_SIZE
+                    + SAVE_SLOT_AREA_OFFSET;
                 memmove(
                     (void *)data_fd2_shared_menu_party_roster_buffer_ptr,
                     src, ROSTER_CHAR_CAPACITY * RUNTIME_CHAR_SIZE);
                 data_fd2_chapter_current_chapter_id =
-                    (uint32)src[0xA00];
+                    (uint32)((save_slot_record *)src)->chapter_id;
                 data_fd2_shared_menu_party_member_count =
-                    (uint32)src[0xA01];
+                    (uint32)((save_slot_record *)src)->party_member_count;
                 data_fd2_shared_party_total_gold =
-                    *(uint32 *)(src + 0xA02);
+                    ((save_slot_record *)src)->party_gold;
                 data_fd2_ui_terrain_hud_user_enabled =
-                    src[0xA06];
-                data_fd2_ui_game_speed_flag = src[0xA07];
-                data_fd2_audio_bgm_enabled_flag = src[0xA08];
-                data_fd2_audio_sfx_enabled_flag = src[0xA09];
-                if (data_fd2_chapter_current_chapter_id == 0xFF)
-                    slot_result = 0;
+                    ((save_slot_record *)src)->terrain_hud_user_enabled;
+                data_fd2_ui_game_speed_flag = ((save_slot_record *)src)->game_speed_flag;
+                data_fd2_audio_bgm_enabled_flag = ((save_slot_record *)src)->bgm_enabled_flag;
+                data_fd2_audio_sfx_enabled_flag = ((save_slot_record *)src)->sfx_enabled_flag;
+                if (data_fd2_chapter_current_chapter_id == SAVE_SLOT_EMPTY)
+                    slot_result = MENU_SELECT_PENDING;
             }
             fd2_close_intro_dialog_with_slide_out();
-        } while (slot_result == 0);
+        } while (slot_result == MENU_SELECT_PENDING);
 
         free(pBuf);
         free((void *)(uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr);
         data_fd2_ui_menu_screen_sprite_atlas_buf_ptr = 0;
 
-        if (slot_result == 1) {
+        if (slot_result == MENU_SELECT_CONFIRMED) {
             data_fd2_ui_play_active_flag = 0;
             slot_result = fd2_chapter_transition_menu();
             if (slot_result == 0) {
@@ -299,7 +299,7 @@ int fd2_main_menu_dispatcher(void)
     fd2_set_bgm_track_with_fade(
         (uint32)data_fd2_audio_per_chapter_player_turn_bgm_track
             [data_fd2_chapter_current_chapter_id], BGM_LOOP_FOREVER);
-    return 0;
+    return MAIN_MENU_PLAY;
 }
 
 /* ----------------------------------------------------------------
@@ -352,17 +352,17 @@ void fd2_load_save_and_init_engine(void)
 
     fd2_play_palette_fade_to_black();
     memmove((void *)data_fd2_shared_menu_party_roster_buffer_ptr,
-            pBuf + 0x8A3, ROSTER_CHAR_CAPACITY * RUNTIME_CHAR_SIZE);
+            ((save_battle_state *)pBuf)->roster, ROSTER_CHAR_CAPACITY * RUNTIME_CHAR_SIZE);
     data_fd2_vga_palette_data_ptr =
         (vga_dac_color *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat,
             (uint32)data_fd2_vga_palette_data_ptr, FDOTHER_BASE_PALETTE);
-    data_fd2_chapter_current_chapter_id = (uint32)pBuf[0x30C5];
+    data_fd2_chapter_current_chapter_id = (uint32)((save_battle_state *)pBuf)->scalars.chapter_id;
     data_fd2_chapter_char_spawn_pos_table =
         (char_spawn_pos_table *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdfield_dat,
             (uint32)data_fd2_chapter_char_spawn_pos_table,
-            data_fd2_chapter_current_chapter_id * 3 + 2);
+            data_fd2_chapter_current_chapter_id * FDFIELD_RESOURCES_PER_CHAPTER + FDFIELD_SPAWN_POS_TABLE);
 
     if (data_fd2_tile_event_data_table_ptr != 0)
         free((void *)data_fd2_tile_event_data_table_ptr);
@@ -387,7 +387,7 @@ void fd2_load_save_and_init_engine(void)
         (battle_tile_map *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdfield_dat,
             (uint32)data_fd2_battle_tile_map_ptr,
-            data_fd2_chapter_current_chapter_id * 3);
+            data_fd2_chapter_current_chapter_id * FDFIELD_RESOURCES_PER_CHAPTER);
     data_fd2_battle_map_width_tiles =
         (int)data_fd2_battle_tile_map_ptr->width;
     data_fd2_battle_map_height_tiles =
@@ -396,17 +396,17 @@ void fd2_load_save_and_init_engine(void)
     data_fd2_battle_scene_tile_gfx_ptr =
         (void *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdshap_dat,
-            (uint32)data_fd2_battle_scene_tile_gfx_ptr, (uint32)scene_id * 2);
+            (uint32)data_fd2_battle_scene_tile_gfx_ptr, (uint32)scene_id * FDSHAP_RESOURCES_PER_TILE_SET);
     data_fd2_tile_attribute_flags_buffer_ptr =
         (tile_attribute *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdshap_dat,
             (uint32)data_fd2_tile_attribute_flags_buffer_ptr,
-            (uint32)scene_id * 2 + 1);
+            (uint32)scene_id * FDSHAP_RESOURCES_PER_TILE_SET + FDSHAP_TILE_ATTRIBUTES);
     fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
     pTileEvent = (uint8 *)data_fd2_tile_event_data_table_ptr;
     data_fd2_battle_party_slot_count = (uint32)pTileEvent[1];
     data_fd2_resource_field_char_record_count = (uint32)pTileEvent[2];
-    data_fd2_battle_runtime_char_count = (uint32)pBuf[0x30C4];
+    data_fd2_battle_runtime_char_count = (uint32)((save_battle_state *)pBuf)->scalars.runtime_char_count;
 
     if (data_fd2_battle_runtime_char_array_ptr != NULL)
         free(data_fd2_battle_runtime_char_array_ptr);
@@ -421,10 +421,10 @@ void fd2_load_save_and_init_engine(void)
         exit(1);
     }
 
-    memmove(data_fd2_battle_runtime_char_array_ptr, pBuf + 0x12A3,
-            data_fd2_battle_runtime_char_count * 0x50);
+    memmove(data_fd2_battle_runtime_char_array_ptr, ((save_battle_state *)pBuf)->battle_chars,
+            data_fd2_battle_runtime_char_count * RUNTIME_CHAR_SIZE);
     memmove((void *)data_fd2_field_map_tile_event_consumed_flags_ptr,
-            pBuf + 0x30A3, TILE_EVENT_FLAGS_SIZE);
+            ((save_battle_state *)pBuf)->tile_event_flags, TILE_EVENT_FLAGS_SIZE);
     if (data_fd2_portrait_sprite_cache != 0)
         free((void *)data_fd2_portrait_sprite_cache);
 
@@ -444,19 +444,19 @@ void fd2_load_save_and_init_engine(void)
     fwrite((void *)data_fd2_portrait_sprite_cache, 1, PORTRAIT_CACHE_SIZE, fp);
     fclose(fp);
 
-    data_fd2_battle_turn_counter = (uint32)pBuf[0x30C3];
-    data_fd2_battle_view_window_origin_x = (uint32)pBuf[0x30C6];
-    data_fd2_battle_view_window_origin_y = (uint32)pBuf[0x30C7];
-    data_fd2_battle_cursor_world_x = (uint32)pBuf[0x30C8];
-    data_fd2_battle_cursor_world_y = (uint32)pBuf[0x30C9];
-    data_fd2_battle_cursor_screen_x = (uint32)pBuf[0x30CA];
-    data_fd2_battle_cursor_screen_y = (uint32)pBuf[0x30CB];
-    data_fd2_shared_menu_party_member_count = (uint32)pBuf[0x30CC];
-    data_fd2_shared_party_total_gold = *(uint32 *)(pBuf + 0x30CD);
-    data_fd2_ui_game_speed_flag = pBuf[0x30D1];
-    data_fd2_ui_terrain_hud_user_enabled = pBuf[0x30D2];
-    data_fd2_audio_bgm_enabled_flag = pBuf[0x30D3];
-    data_fd2_audio_sfx_enabled_flag = pBuf[0x30D4];
+    data_fd2_battle_turn_counter = (uint32)((save_battle_state *)pBuf)->scalars.turn_counter;
+    data_fd2_battle_view_window_origin_x = (uint32)((save_battle_state *)pBuf)->scalars.view_window_origin_x;
+    data_fd2_battle_view_window_origin_y = (uint32)((save_battle_state *)pBuf)->scalars.view_window_origin_y;
+    data_fd2_battle_cursor_world_x = (uint32)((save_battle_state *)pBuf)->scalars.cursor_world_x;
+    data_fd2_battle_cursor_world_y = (uint32)((save_battle_state *)pBuf)->scalars.cursor_world_y;
+    data_fd2_battle_cursor_screen_x = (uint32)((save_battle_state *)pBuf)->scalars.cursor_screen_x;
+    data_fd2_battle_cursor_screen_y = (uint32)((save_battle_state *)pBuf)->scalars.cursor_screen_y;
+    data_fd2_shared_menu_party_member_count = (uint32)((save_battle_state *)pBuf)->scalars.party_member_count;
+    data_fd2_shared_party_total_gold = ((save_battle_state *)pBuf)->scalars.party_gold;
+    data_fd2_ui_game_speed_flag = ((save_battle_state *)pBuf)->scalars.game_speed_flag;
+    data_fd2_ui_terrain_hud_user_enabled = ((save_battle_state *)pBuf)->scalars.terrain_hud_user_enabled;
+    data_fd2_audio_bgm_enabled_flag = ((save_battle_state *)pBuf)->scalars.bgm_enabled_flag;
+    data_fd2_audio_sfx_enabled_flag = ((save_battle_state *)pBuf)->scalars.sfx_enabled_flag;
 
     free(pBuf);
     free((void *)data_fd2_chapter_char_spawn_pos_table);
