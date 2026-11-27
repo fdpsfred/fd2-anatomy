@@ -46,9 +46,9 @@ int fd2_score_spell_candidate(uint32 spell_id, uint32 n_targets,
             pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
                   + (uint32)target_id * RUNTIME_CHAR_SIZE;
             if (*(uint16 *)(pChar + 0x40) < spell_damage) {
-                per_score = 0x18;
+                per_score = AI_SCORE_SPELL_KO_TARGET;
             } else {
-                per_score = 8;
+                per_score = AI_SCORE_SPELL_DAMAGE_TARGET;
             }
             if (pChar[8] == 0) {
                 per_score = (int)((double)per_score *
@@ -64,10 +64,10 @@ int fd2_score_spell_candidate(uint32 spell_id, uint32 n_targets,
             hp_current = *(uint16 *)(pChar + 0x40);
             hp_max = *(uint16 *)(pChar + 0x42);
             if ((uint32)hp_current < (uint32)hp_max / 3) {
-                per_score = 8;
+                per_score = AI_SCORE_SPELL_HEAL_LOW_TARGET;
             } else if ((uint32)hp_current <
                        (uint32)hp_max / 2) {
-                per_score = 3;
+                per_score = AI_SCORE_SPELL_HEAL_HALF_TARGET;
             } else {
                 per_score = 0;
             }
@@ -86,7 +86,7 @@ int fd2_score_spell_candidate(uint32 spell_id, uint32 n_targets,
                   + (uint32)*(uint8 *)(i + target_array_ptr)
                     * RUNTIME_CHAR_SIZE;
             if (pChar[0x25] != 0) {
-                total_score += 6;
+                total_score += AI_SCORE_SPELL_CURE_TARGET;
             }
         }
     } else if (spell_id == 0x15) {
@@ -95,7 +95,7 @@ int fd2_score_spell_candidate(uint32 spell_id, uint32 n_targets,
                   + (uint32)*(uint8 *)(i + target_array_ptr)
                     * RUNTIME_CHAR_SIZE;
             if (pChar[0x26] != 0) {
-                total_score += 6;
+                total_score += AI_SCORE_SPELL_CURE_TARGET;
             }
         }
     } else if (spell_id == 0x16) {
@@ -106,7 +106,7 @@ int fd2_score_spell_candidate(uint32 spell_id, uint32 n_targets,
             if (pChar[0x27] == 0 &&
                 fd2_build_usable_spell_list(
                     (uint32)target_id, 0) != 0) {
-                total_score += 6;
+                total_score += AI_SCORE_SPELL_SILENCE_TARGET;
             }
         }
     } else if (spell_id == 0x1a) {
@@ -122,20 +122,21 @@ int fd2_score_spell_candidate(uint32 spell_id, uint32 n_targets,
 /* ----------------------------------------------------------------
  * fd2_score_item_candidate @ 0x15880
  *
- * Per-candidate offensive-item scorer for enemy AI. Called by
+ * Per-candidate item scorer for the AI. Called by
  * fd2_ai_score_item_use for one (item, tile) candidate to sum a
  * priority score over the affected targets. Dispatches on the
  * item effect-code (item_effect_entry[0xD]):
  *
- *   0x05 / 0x0D (HP-damage item): per target by current HP vs max,
- *     +0 if hp > max/2, +3 if hp > max/3, +8 if hp <= max/3; then
- *     x3 if the target's combat_aux_block[0xD] bit 0x80 is set
- *     (high-value / vulnerable target amplification).
+ *   0x05 / 0x0D (HP-restoring item): per target by current HP vs max,
+ *     +0 if hp > max/2, +AI_SCORE_ITEM_HEAL_HALF_TARGET if hp > max/3,
+ *     +AI_SCORE_ITEM_HEAL_LOW_TARGET if hp <= max/3; then x3 if the
+ *     target's ai_class has AI_FLAG_HEAL_ITEM_PRIORITY set.
  *   0x14 / 0x15 / 0x18 (spell-wrapper item): threshold is the wrapped
  *     spell's base damage (spell_effect_entry[0]), or item[0xE] when
- *     effect-code == 0x18; per target +8 if hp > threshold, else +0x12
- *     (kill shot).
- *   other effect-codes: score 0 (not treated as offensive).
+ *     effect-code == 0x18; per target +AI_SCORE_ITEM_DAMAGE_TARGET if
+ *     hp > threshold, else +AI_SCORE_ITEM_KO_TARGET (the item defeats
+ *     the target).
+ *   other effect-codes: score 0.
  *
  * Returns the summed score. Reads runtime_char wHP_current (+0x40),
  * wHP_max (+0x42), combat_aux_block[0xD] (+0x34).
@@ -168,11 +169,11 @@ int fd2_score_item_candidate(uint32 item_id, uint32 n_targets,
             hp = *(uint16 *)(pChar + 0x40);
             hp_max = *(uint16 *)(pChar + 0x42);
             if ((int)hp <= (int)(hp_max / 3)) {
-                per_score = 8;
+                per_score = AI_SCORE_ITEM_HEAL_LOW_TARGET;
             } else if ((int)hp > (int)(hp_max / 2)) {
                 per_score = 0;
             } else {
-                per_score = 3;
+                per_score = AI_SCORE_ITEM_HEAL_HALF_TARGET;
             }
             if (pChar[0x34] & AI_FLAG_HEAL_ITEM_PRIORITY) {
                 per_score = per_score * 3;
@@ -191,9 +192,9 @@ int fd2_score_item_candidate(uint32 item_id, uint32 n_targets,
                   + (uint32)target_id * RUNTIME_CHAR_SIZE;
             hp = *(uint16 *)(pChar + 0x40);
             if ((int)spell_or_damage >= (int)hp) {
-                per_score = 0x12;
+                per_score = AI_SCORE_ITEM_KO_TARGET;
             } else {
-                per_score = 8;
+                per_score = AI_SCORE_ITEM_DAMAGE_TARGET;
             }
             total += per_score;
         }
@@ -373,13 +374,13 @@ void fd2_ai_score_item_use(uint32 caster_idx, uint32 team)
         pItem = fd2_get_item_effect_entry((int)item_id);
         range_class = pItem[0x10];
         range_for_aoe = range_class;
-        if (range_class > 0x0F) range_for_aoe = 1;
+        if (range_class > RANGE_CODE_STRAIGHT_BASE - 1) range_for_aoe = 1;
         if (pItem[0xD] == 0) continue;
 
         fd2_compute_aoe_targets(
             caster_x, caster_y, 0,
             (uint32)range_for_aoe,
-            (uint32)(range_class > 0x0F), TEAM_FILTER_ENEMY);
+            (uint32)(range_class > RANGE_CODE_STRAIGHT_BASE - 1), TEAM_FILTER_ENEMY);
         n_reachable = fd2_collect_unmarked_tile_positions(
             pTileBuf);
         fd2_battle_reset_tile_transient_state(
@@ -395,7 +396,7 @@ void fd2_ai_score_item_use(uint32 caster_idx, uint32 team)
                 aoe_arg = (uint32)pItem[0x11];
             }
 
-            if (pItem[0x10] < 0x10) {
+            if (pItem[0x10] < RANGE_CODE_STRAIGHT_BASE) {
                 n_targets = fd2_compute_aoe_targets(
                     cx, cy, (uint32)tgt_buf,
                     (uint32)pItem[0x12], 0, aoe_arg);
@@ -404,7 +405,7 @@ void fd2_ai_score_item_use(uint32 caster_idx, uint32 team)
                     fd2_scan_chars_along_line_with_team_filter(
                         cx, cy, (uint32)tgt_buf,
                         caster_x, caster_y,
-                        (uint32)pItem[0x10] - 0x10, 0);
+                        (uint32)pItem[0x10] - RANGE_CODE_STRAIGHT_BASE, 0);
             }
             fd2_battle_reset_tile_transient_state(
                 (uint32)data_fd2_battle_tile_map_ptr);
@@ -440,12 +441,13 @@ void fd2_ai_score_item_use(uint32 caster_idx, uint32 team)
  * movement-cost table by job, or by class 0x13 when the caster passes the
  * status-immunity predicate; flood-fill reachable tiles minus friendly
  * occupants. ctx_flag selects the team/context (passed to the threat and
- * occupant passes) and, when 0, enables small-AoE evaluation mode.
+ * occupant passes) and the team filter of the targets: when 0 the units
+ * not on the enemy team (TEAM_FILTER_NOT_ENEMY), otherwise enemy units.
  *
  * Per candidate tile x AoE target: effective AP/DP = base stat + terrain
  * percent bonus (mv/def modifier tables), applied only when the status-
  * immunity predicate holds for that unit. raw_dmg = effective_AP -
- * target_DP, yielding score class 0 (negligible, raw_dmg <= 2), 8 (normal
+ * target_DP, yielding score class 0 (negligible, raw_dmg <= AI_PHYSICAL_NEGLIGIBLE_DAMAGE), 8 (normal
  * hit), or 0x12 (kill shot when raw_dmg > target HP; raw_dmg doubled).
  * Bonuses: +counter when the target can default-attack back; *3/2 when the
  * target is the party leader (char_id 0). Best is chosen by (score class,
@@ -470,7 +472,7 @@ int fd2_ai_score_physical_attack(uint32 caster_idx, uint32 ctx_flag)
     uint32 pAlloc_a;
     uint32 pTile_pos_buf;
     uint32 pTarget_id_buf;
-    uint32 use_smaller_aoe;
+    uint32 team_filter;
     uint32 n_reachable;
     uint32 n_aoe;
     uint32 best_tiebreak;
@@ -490,7 +492,7 @@ int fd2_ai_score_physical_attack(uint32 caster_idx, uint32 ctx_flag)
     uint8 tile_id;
 
     best_tiebreak = 0;
-    use_smaller_aoe = 0;
+    team_filter = TEAM_FILTER_ENEMY;
     pCaster = (uint8 *)data_fd2_battle_runtime_char_array_ptr
             + caster_idx * RUNTIME_CHAR_SIZE;
     attacker_AP = (uint32)*(uint16 *)(pCaster + 0x48);
@@ -516,7 +518,7 @@ int fd2_ai_score_physical_attack(uint32 caster_idx, uint32 ctx_flag)
         fd2_get_movement_cost_table_for_job(movement_class);
     pAlloc_a = (uint32)malloc(0x20);
     pTile_pos_buf = (uint32)malloc(AI_MOVE_RANGE_TILE_POS_BUFFER_SIZE);
-    if (ctx_flag == 0) use_smaller_aoe = 1;
+    if (ctx_flag == 0) team_filter = TEAM_FILTER_NOT_ENEMY;
 
     fd2_paint_threat_overlay_for_team(ctx_flag);
     fd2_init_movement_range_floodfill(
@@ -550,7 +552,7 @@ int fd2_ai_score_physical_attack(uint32 caster_idx, uint32 ctx_flag)
 
         n_aoe = fd2_compute_aoe_targets(
             cand_x, cand_y, pTarget_id_buf,
-            weapon_aoe_y, weapon_aoe_x, use_smaller_aoe);
+            weapon_aoe_y, weapon_aoe_x, team_filter);
         fd2_battle_reset_tile_transient_state(
             (uint32)data_fd2_battle_tile_map_ptr);
         if (n_aoe == 0) continue;
@@ -579,7 +581,7 @@ int fd2_ai_score_physical_attack(uint32 caster_idx, uint32 ctx_flag)
             }
 
             raw_dmg = (int)effective_AP - (int)target_DP;
-            if (raw_dmg <= 2) {
+            if (raw_dmg <= (int)AI_PHYSICAL_NEGLIGIBLE_DAMAGE) {
                 score_class = 0;
             } else {
                 score_class = AI_SCORE_PHYSICAL_HIT;

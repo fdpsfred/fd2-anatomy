@@ -158,13 +158,30 @@ enum battle_end_code {
     BATTLE_END_VICTORY  = 2
 };
 
+/* Estimated physical damage (attacker's effective AP minus the target's
+ * effective DP) at or below which fd2_ai_score_physical_attack gives the
+ * target score class 0. */
+enum ai_physical_damage_rule {
+    AI_PHYSICAL_NEGLIGIBLE_DAMAGE = 2
+};
+
 /* AI action scores (data_fd2_battle_ai_best_*_score). */
 enum ai_action_score {
     AI_SCORE_ACTION_THRESHOLD = 6,    /* an action is taken only with a score of at least this */
-    AI_SCORE_PHYSICAL_HIT     = 8,    /* physical attack: estimated damage above 2 */
+    AI_SCORE_PHYSICAL_HIT     = 8,    /* physical attack: estimated damage above AI_PHYSICAL_NEGLIGIBLE_DAMAGE */
     AI_SCORE_SPELL_BUFF_TARGET    = 3,    /* buff spell (魔刃術, 魔鎧術, 風行術): each target without that buff */
     AI_SCORE_SPELL_AILMENT_TARGET = 4,    /* 毒擊術 / 麻庳術: each target not yet poisoned / paralysed */
-    AI_SCORE_PHYSICAL_KO      = 0x12  /* physical attack: estimated damage defeats the target */
+    AI_SCORE_SPELL_DAMAGE_TARGET    = 8,    /* attack spell: each target whose current HP is at least the spell's damage */
+    AI_SCORE_SPELL_KO_TARGET        = 0x18, /* attack spell: each target whose current HP is below the spell's damage */
+    AI_SCORE_SPELL_HEAL_LOW_TARGET  = 8,    /* healing spell: each target below 1/3 of its maximum HP */
+    AI_SCORE_SPELL_HEAL_HALF_TARGET = 3,    /* healing spell: each target from 1/3 up to below 1/2 of its maximum HP */
+    AI_SCORE_SPELL_CURE_TARGET      = 6,    /* 解毒術 / 袪麻術: each poisoned / paralysed target */
+    AI_SCORE_SPELL_SILENCE_TARGET   = 6,    /* 封咒術: each target not yet silenced that has learned a spell */
+    AI_SCORE_ITEM_HEAL_LOW_TARGET   = 8,    /* HP-restoring item: each target at or below 1/3 of its maximum HP */
+    AI_SCORE_ITEM_HEAL_HALF_TARGET  = 3,    /* HP-restoring item: each target above 1/3 and at or below 1/2 of its maximum HP */
+    AI_SCORE_ITEM_DAMAGE_TARGET     = 8,    /* spell-damage item: each target whose current HP is above the damage */
+    AI_SCORE_ITEM_KO_TARGET         = 0x12, /* spell-damage item: each target whose current HP is at most the damage */
+    AI_SCORE_PHYSICAL_KO     = 0x12  /* physical attack: estimated damage defeats the target */
 };
 
 #pragma pack(1)
