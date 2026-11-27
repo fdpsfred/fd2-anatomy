@@ -404,6 +404,7 @@ struct /fd2/battle/tile_attribute | size=0x4 | align=0x1 | packing=disabled
     +0x002 | 0x1    | /uchar | cinematic_terrain
     +0x003 | 0x1    | /uchar | reserved_03
 enum /fd2/battle/tile_attribute_flag | size=0x1
+    TILE_ATTR_ANIM_AMBIENT = 0x10
     TILE_ATTR_ANIM_STEP_1 = 0x4
     TILE_ATTR_ANIM_STEP_2 = 0x8
 enum /fd2/battle/tile_attribute_pickup | size=0x1
@@ -977,6 +978,9 @@ enum /fd2/gfx/char_sprite_layout | size=0x1
 enum /fd2/gfx/char_sprite_paint_mode | size=0x4
     CHAR_SPRITE_PAINT_NORMAL = 0x0
     CHAR_SPRITE_PAINT_SILHOUETTE = 0x2
+enum /fd2/gfx/combat_panel_geometry | size=0x1
+    COMBAT_PANEL_HP_BAR_X = 0x7
+    COMBAT_PANEL_HP_BAR_Y = 0x6
 enum /fd2/gfx/composite_area_geometry | size=0x4
     COMPOSITE_AREA_PITCH = 0x280
     COMPOSITE_AREA_SIZE = 0x1f400
@@ -1078,6 +1082,9 @@ enum /fd2/gfx/status_panel_geometry | size=0x1
     STATUS_PANEL_RIGHT_WIDTH = 0xdf
 enum /fd2/gfx/status_panel_lower_geometry | size=0x1
     STATUS_PANEL_LOWER_HEIGHT = 0x66
+enum /fd2/gfx/summon_aura_ring_layout | size=0x1
+    SUMMON_AURA_RING_FRAME_COUNT = 0xf
+    SUMMON_AURA_RING_SLOT_COUNT = 0x8
 enum /fd2/gfx/terrain_hud_cursor_zone | size=0x1
     TERRAIN_HUD_CLEAR_ROW_LAST = 0x5
     TERRAIN_HUD_LEFT_PANEL_COLS = 0x3
@@ -1087,6 +1094,8 @@ enum /fd2/gfx/terrain_hud_panel_x | size=0x4
     TERRAIN_HUD_PANEL_X_RIGHT = 0xf2
 enum /fd2/gfx/tile_anim_frame | size=0x1
     TILE_ANIM_FRAME_NOT_FORCED = 0xffffffffffffffff
+enum /fd2/gfx/tile_anim_timing | size=0x1
+    TILE_ANIM_ADVANCE_TICK_GAP = 0x2
 struct /fd2/gfx/tile_sheet_header | size=0x6 | align=0x1 | packing=disabled
     +0x000 | 0x2    | /ushort | tile_width
     +0x002 | 0x2    | /ushort | tile_height

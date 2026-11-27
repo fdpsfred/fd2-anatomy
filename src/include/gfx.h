@@ -210,6 +210,15 @@ enum hp_bar_geometry {
     HP_BAR_FULL_SEGMENTS = 0x46 /* 70: filled segment count of a full bar, index of the bar's last column */
 };
 
+/* Combat panel of fd2_render_combat_combatant_panels: its top left corner is
+ * the combatant's combat_bubble_pos (screen coordinates), and its HP bar
+ * starts COMBAT_PANEL_HP_BAR_X columns right of and COMBAT_PANEL_HP_BAR_Y
+ * rows below that corner. */
+enum combat_panel_geometry {
+    COMBAT_PANEL_HP_BAR_X = 7, /* first column of the HP bar in the panel */
+    COMBAT_PANEL_HP_BAR_Y = 6  /* row of the HP bar in the panel */
+};
+
 /* VGA DAC palette: 256 entries, each with 6-bit R, G and B components. */
 enum vga_dac {
     VGA_DAC_ENTRY_COUNT   = 0x100, /* palette entries (indices 0..0xFF) */
@@ -341,6 +350,13 @@ enum tile_anim_frame {
     TILE_ANIM_FRAME_NOT_FORCED = -1
 };
 
+/* fd2_composite_battle_tile_map advances the free-running tile-animation
+ * frame counter once the BIOS tick is more than TILE_ANIM_ADVANCE_TICK_GAP
+ * ticks past the last advance (every third tick), or has gone back. */
+enum tile_anim_timing {
+    TILE_ANIM_ADVANCE_TICK_GAP = 2
+};
+
 /* Font glyph geometry. fd2_blit_glyph_1bpp_with_outline draws one glyph of
  * the 1bpp font sheet into a cell GLYPH_WIDTH pixels wide and GLYPH_HEIGHT
  * rows high (one 16-bit word per row, 0x20 bytes per glyph); text renderers
@@ -355,6 +371,17 @@ enum font_glyph_geometry {
  * this index holds an 'A', which this blitter therefore never shows. */
 enum font_glyph_index {
     GLYPH_IDX_SKIPPED = 0x0A
+};
+
+/* fd2_render_summon_aura_sprite_ring draws a ring of
+ * SUMMON_AURA_RING_SLOT_COUNT sprites, one per slot, whose frame counters are
+ * data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[7..14]. A
+ * slot draws sprite (group start + frame counter) while
+ * 0 <= frame counter < SUMMON_AURA_RING_FRAME_COUNT; the two sprite groups
+ * start at 0 and SUMMON_AURA_RING_FRAME_COUNT. */
+enum summon_aura_ring_layout {
+    SUMMON_AURA_RING_SLOT_COUNT  = 8,   /* slots: entries of the two ring tables */
+    SUMMON_AURA_RING_FRAME_COUNT = 0xF  /* frames of each sprite group (sprites 0..14, 15..29) */
 };
 
 /* Tile pointer table passed to fd2_blit_scaled_tile_map_view as
@@ -536,8 +563,8 @@ extern const char data_fd2_string_ui_render_decimal_format_template[6]; /* 0x51E
 
 extern uint32 data_fd2_resource_portrait_sheet_ptr;                     /* 0x53AD1 */
 
-extern const int32 data_fd2_battle_summon_aura_ring_8slot_x_offset_table[8];     /* 0x52420 */
-extern const int32 data_fd2_battle_summon_aura_ring_8slot_row_multiplier_table[8];    /* 0x52440 */
+extern const int32 data_fd2_battle_summon_aura_ring_8slot_x_offset_table[SUMMON_AURA_RING_SLOT_COUNT];     /* 0x52420 */
+extern const int32 data_fd2_battle_summon_aura_ring_8slot_row_multiplier_table[SUMMON_AURA_RING_SLOT_COUNT];    /* 0x52440 */
 
 /* ---- src/gfx/blitspr.c ---- */
 void fd2_blit_palette_remap_with_sprite_mask(uint8 *dst, uint16 *sprite_mask, uint32 stride, uint32 remap_table);

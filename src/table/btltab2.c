@@ -21,7 +21,7 @@
  * a 4-byte stride with signed entries fixes the int32[8] type (matches the
  * Ghidra int[8]). Values (LE) = {-10,-24,-30,-24,-10,4,10,4}.
  * ---------------------------------------------------------------- */
-const int32 data_fd2_battle_summon_aura_ring_8slot_row_multiplier_table[8] =
+const int32 data_fd2_battle_summon_aura_ring_8slot_row_multiplier_table[SUMMON_AURA_RING_SLOT_COUNT] =
     { -10, -24, -30, -24, -10, 4, 10, 4 };
 
 /* ----------------------------------------------------------------

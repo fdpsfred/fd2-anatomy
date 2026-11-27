@@ -636,7 +636,7 @@ const int32 data_fd2_battle_summon_spell_8slot_row_multiplier_table[SUMMON_PRE_A
  *   37 00 00 00  27 00 00 00  00 00 00 00  d9 ff ff ff
  *   = { -59, -39, 0, 39, 55, 39, 0, -39 }
  * ---------------------------------------------------------------- */
-const int32 data_fd2_battle_summon_aura_ring_8slot_x_offset_table[8] = {
+const int32 data_fd2_battle_summon_aura_ring_8slot_x_offset_table[SUMMON_AURA_RING_SLOT_COUNT] = {
     /* slot 0 */ -59, /* slot 1 */ -39, /* slot 2 */   0, /* slot 3 */ 39,
     /* slot 4 */  55, /* slot 5 */  39, /* slot 6 */   0, /* slot 7 */ -39
 };

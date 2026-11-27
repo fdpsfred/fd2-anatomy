@@ -67,8 +67,10 @@ ASSERT_SIZE(tile_attribute, 4);
 #pragma pack()
 
 /* Bits of tile_attribute.flags that animate a tile: the tile is drawn as
- * another tile id depending on data_fd2_graphics_bg_anim_flip_flag (0 or 1). */
+ * another tile id depending on data_fd2_graphics_bg_anim_flip_flag (0 or 1)
+ * or on the ambient palette phase. */
 enum tile_attribute_flag {
+    TILE_ATTR_ANIM_AMBIENT = 0x10, /* drawn as tile id + data_fd2_graphics_chapter_ambient_palette_anim_idx / 2; tested only when TILE_ATTR_ANIM_STEP_2 is clear */
     TILE_ATTR_ANIM_STEP_1 = 0x04,  /* drawn as tile id + flip flag */
     TILE_ATTR_ANIM_STEP_2 = 0x08   /* drawn as tile id + 2 * flip flag */
 };
