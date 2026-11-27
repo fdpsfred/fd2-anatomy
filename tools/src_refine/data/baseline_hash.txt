@@ -1,5 +1,23 @@
-c3656d7b992bbd37cd0caf66a26e64352c281e8ade389c3f45c79db9481b11c0
+959cad1daeee971739e450c0545473b8f5d4425cc4c5bf47013c86661a5fb700
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
+# ADVANCED 2026-11-27: data unit rest_gfx_blitspr. New struct image_header and enums
+#   run_pixel_stream and font_glyph_index, and GLYPH_HEIGHT in font_glyph_geometry (gfx.h);
+#   src/gfx/blitspr.c reads image widths/heights through image_header fields (with (int16)
+#   casts where the original sign-extends), reads and writes saved_screen_block_header fields,
+#   and writes sizeof(image_header), sizeof(saved_screen_block_header), MONEY_DIGIT_WIDTH /
+#   _HEIGHT, TINT_RAMP_COLOR_COUNT - 1, RUN_PIXEL_LITERAL_MAX / _TAG_BASE, GLYPH_WIDTH,
+#   GLYPH_HEIGHT and GLYPH_IDX_SKIPPED for the literals 4, 8, 6, 9, 7, 0xC0 / 0xC1, 0x10, 4
+#   and 10. Every constant folds to the same immediate. The new header identifiers moved 49
+#   COMDEF/BSS globals within anim/aniwalk.c, dialog/dialog.c, gfx/rndscene.c, life/main.c,
+#   rsrc/rsrc.c, table/btltab2.c, ui_menu/chintro.c, ui_menu/shop.c, ui_menu/status.c and
+#   util/pathfnd.c. All 101 address uses pass, free, fwrite/fread or offset the pointer value a
+#   global holds, index a table by a scalar's value, compare a scalar's value, index the
+#   floating-damage queues by the fx queue index within FLOATING_DAMAGE_QUEUE_CAPACITY, take
+#   the base or [1] of the 2-entry data_fd2_battle_combat_speech_bubble_pos_pairs, or index
+#   data_fd2_dialog_frame_layer_save_buffer_ptrs within its 5 entries or return its base, so
+#   every access stays within each global's own extent; tools/oob_index_audit finds no
+#   out-of-bounds subscript. eqcheck PASS[RELOC]; FD2.EXE stays 336669 bytes.
+# Prior baseline: c3656d7b992bbd37cd0caf66a26e64352c281e8ade389c3f45c79db9481b11c0
 # ADVANCED 2026-11-27: data unit rest_battle_battle. New enums battle_tile_mask,
 #   equipped_slot_result, melee_rule and weapon_poison_rule and structs tile_info and
 #   combat_hit_outcome (battle.h); fd2_calculate_combat_hit_outcome takes combat_hit_outcome *

@@ -994,7 +994,10 @@ enum /fd2/gfx/cursor_sprite | size=0x4
     CURSOR_SPRITE_OPEN_RIGHT = 0x3
     CURSOR_SPRITE_OPEN_TOP = 0x5
 enum /fd2/gfx/font_glyph_geometry | size=0x1
+    GLYPH_HEIGHT = 0x10
     GLYPH_WIDTH = 0x10
+enum /fd2/gfx/font_glyph_index | size=0x1
+    GLYPH_IDX_SKIPPED = 0xa
 struct /fd2/gfx/glyph_blit_state | size=0x11 | align=0x1 | packing=disabled
     +0x000 | 0x2    | /ushort | pitch
     +0x002 | 0x1    | /byte | fill_color
@@ -1009,6 +1012,9 @@ enum /fd2/gfx/hit_shake_area_geometry | size=0x2
     HIT_SHAKE_AREA_SCREEN_OFFSET = 0x3ea8
 enum /fd2/gfx/hp_bar_geometry | size=0x1
     HP_BAR_FULL_SEGMENTS = 0x46
+struct /fd2/gfx/image_header | size=0x4 | align=0x1 | packing=disabled
+    +0x000 | 0x2    | /ushort | width
+    +0x002 | 0x2    | /ushort | height
 enum /fd2/gfx/inventory_grid_highlight | size=0x1
     INVENTORY_GRID_NO_HIGHLIGHT = 0xffffffffffffffff
 enum /fd2/gfx/money_digit_geometry | size=0x1
@@ -1029,6 +1035,9 @@ enum /fd2/gfx/parallax_bg_width | size=0x2
     PARALLAX_BG_WIDTH_CH22_CH23 = 0x198
 enum /fd2/gfx/rle_palette_op | size=0x1
     RLE_PALETTE_OP_PASSTHROUGH = 0xffffffffffffffff
+enum /fd2/gfx/run_pixel_stream | size=0x1
+    RUN_PIXEL_LITERAL_MAX = 0xc0
+    RUN_PIXEL_TAG_BASE = 0xc1
 struct /fd2/gfx/saved_screen_block_header | size=0x8 | align=0x1 | packing=disabled
     +0x000 | 0x2    | /ushort | width
     +0x002 | 0x2    | /ushort | height

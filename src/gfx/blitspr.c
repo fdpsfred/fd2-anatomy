@@ -82,7 +82,7 @@ void fd2_blit_rectangle(uint32 dst, uint32 dst_stride, uint32 src,
  * sprite_data = interp_y * 0x140 + interp_x).
  *
  * A temp buffer sized width*height + 8 is malloc'd: the +8 is the
- * snapshot header (width, height, src_ptr) written by
+ * saved_screen_block_header (width, height, block offset) written by
  * fd2_save_screen_block_to_buffer, followed by the saved pixels. After
  * saving, the sprite is blitted into dst at (sprite_data + dst).
  *
@@ -105,11 +105,11 @@ void *fd2_blit_indexed_sprite_with_alloc(uint32 sprite_hdr, uint32 dst,
     uint32 sprite_data;
     void *save_buf;
 
-    width = *(int16 *)sprite_hdr;
-    height = *(int16 *)(sprite_hdr + 2);
+    width = (int16)((image_header *)sprite_hdr)->width;
+    height = (int16)((image_header *)sprite_hdr)->height;
     sprite_data = sprite_idx * dst_pitch + sheet_base;
 
-    save_buf = malloc(width * height + 8);
+    save_buf = malloc(width * height + sizeof(saved_screen_block_header));
     fd2_save_screen_block_to_buffer((uint32)save_buf, (uint32)width,
                                     (uint32)height, dst, sprite_data, dst_pitch);
     fd2_blit_sprite_with_stride_setup(sprite_data + dst, sprite_hdr, dst_pitch);
@@ -133,7 +133,7 @@ void *fd2_blit_indexed_sprite_with_alloc(uint32 sprite_hdr, uint32 dst,
  *
  * The paint position is dst_off = row_idx * surface_pitch + col_offset.
  * A scratch buffer of width*height + 8 bytes is malloc'd (the +8 is the
- * snapshot header written by fd2_save_screen_block_to_buffer), the
+ * saved_screen_block_header written by fd2_save_screen_block_to_buffer), the
  * destination block under the sprite is snapshotted into it, then the
  * sprite pixels are decoded and painted at dst + dst_off.
  *
@@ -172,11 +172,11 @@ uint32 fd2_alloc_and_blit_indexed_sprite_chunk(uint32 sheet_base, uint32 dst,
     void *save_buf;
 
     sprite_hdr = sheet_base + *(int32 *)(sheet_base + 6 + sprite_idx * 4);
-    width = *(int16 *)sprite_hdr;
-    height = *(int16 *)(sprite_hdr + 2);
+    width = (int16)((image_header *)sprite_hdr)->width;
+    height = (int16)((image_header *)sprite_hdr)->height;
     dst_off = row_idx * surface_pitch + col_offset;
 
-    save_buf = malloc(width * height + 8);
+    save_buf = malloc(width * height + sizeof(saved_screen_block_header));
     fd2_save_screen_block_to_buffer((uint32)save_buf, (uint32)width,
                                     (uint32)height, dst, dst_off, surface_pitch);
     fd2_blit_sprite_with_decoded_pixels(dst_off + dst, sprite_hdr, surface_pitch);
@@ -304,13 +304,13 @@ void fd2_fill_screen_rect_with_byte(uint32 x, uint32 y, uint32 color,
  * The sprite data lives in the chapter-intro sprite atlas
  * (data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, FDOTHER.DAT[0xD]
  * payload). The digit-sprite section starts at the byte offset stored
- * in atlas[+0xE]; a 4-byte section header is skipped, then sprite_idx
- * selects a 6-byte-wide row run:
+ * in atlas[+0xE]: an image_header (width 6, height 99), then the strip
+ * rows; sprite_idx is the first strip row to copy:
  *
  *   src_row = atlas
  *             + *(int32 *)(atlas + 0xE)   // offset to digit-sprite section
- *             + 4                          // skip 4-byte section header
- *             + sprite_idx * 6             // sprite stride within row
+ *             + sizeof(image_header)       // skip the image_header
+ *             + sprite_idx * 6             // first row; rows are 6 bytes apart
  *
  * sprite_idx = digit_value * 9 + animation_frame, so 0..89 covers all
  * 10 digits x 9 rolling frames. Each of the 9 rows is a 6-byte
@@ -336,11 +336,11 @@ void fd2_blit_money_digit_sprite(uint32 dst_buf, uint32 dst_stride,
 
     src_row = (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr
               + *(int32 *)(data_fd2_ui_menu_screen_sprite_atlas_buf_ptr + 0xE)
-              + 4 + sprite_idx * 6;
-    for (row = 0; (int32)row < 9; row = row + 1) {
+              + sizeof(image_header) + sprite_idx * MONEY_DIGIT_WIDTH;
+    for (row = 0; (int32)row < (int)MONEY_DIGIT_HEIGHT; row = row + 1) {
         memmove((void *)dst_buf, (void *)src_row, MONEY_DIGIT_WIDTH);
         dst_buf += dst_stride;
-        src_row += 6;
+        src_row += MONEY_DIGIT_WIDTH;
     }
 }
 
@@ -390,11 +390,11 @@ void fd2_blit_palette_remap_with_sprite_mask(uint8 *dst, uint16 *sprite_mask,
     uint8 *mask_ptr;
     uint32 row_advance;
 
-    data_fd2_graphics_sprite_mask_blit_width = *sprite_mask;
+    data_fd2_graphics_sprite_mask_blit_width = ((image_header *)sprite_mask)->width;
     width = data_fd2_graphics_sprite_mask_blit_width;
     row_advance = stride - width;
-    mask_ptr = (uint8 *)(sprite_mask + 2);
-    row_remain = sprite_mask[1];
+    mask_ptr = (uint8 *)sprite_mask + sizeof(image_header);
+    row_remain = ((image_header *)sprite_mask)->height;
     do {
         col_remain = data_fd2_graphics_sprite_mask_blit_width;
         do {
@@ -480,9 +480,9 @@ void fd2_rle_blit_sprite(uint32 rle_stream, int32 dst_x, int32 dst_y,
     uint8 rotation_key;
     uint32 run_iter;
 
-    data_fd2_graphics_rle_blit_cur_width = *(uint16 *)rle_stream;
-    data_fd2_graphics_rle_blit_remaining_rows = *(uint16 *)(rle_stream + 2);
-    stream = (uint8 *)(rle_stream + 4);
+    data_fd2_graphics_rle_blit_cur_width = ((image_header *)rle_stream)->width;
+    data_fd2_graphics_rle_blit_remaining_rows = ((image_header *)rle_stream)->height;
+    stream = (uint8 *)(rle_stream + sizeof(image_header));
     dst_iter = dst_buf + dst_y * stride + dst_x;
     row_advance = stride - (uint32)data_fd2_graphics_rle_blit_cur_width;
     x_remain = data_fd2_graphics_rle_blit_cur_width;
@@ -538,7 +538,7 @@ void fd2_rle_blit_sprite(uint32 rle_stream, int32 dst_x, int32 dst_y,
     }
 
     if ((uint16)palette_op > 0xFF) {
-        /* TRANSLUCENT OVERLAY: out = ((src + rot) & 7) + base. */
+        /* TRANSLUCENT OVERLAY: out = ((src + rot) & (TINT_RAMP_COLOR_COUNT - 1)) + base. */
         color_base = (uint8)(palette_op & 0xFF);
         rotation_key = (uint8)((palette_op >> 8) & 0xFF);
         do {
@@ -555,7 +555,7 @@ void fd2_rle_blit_sprite(uint32 rle_stream, int32 dst_x, int32 dst_y,
                         for (run_iter = len; run_iter != 0; run_iter--) {
                             src_byte = *stream++;
                             *(uint8 *)dst_iter =
-                                ((src_byte + rotation_key) & 7) + color_base;
+                                ((src_byte + rotation_key) & (TINT_RAMP_COLOR_COUNT - 1)) + color_base;
                             dst_iter++;
                         }
                     }
@@ -566,7 +566,7 @@ void fd2_rle_blit_sprite(uint32 rle_stream, int32 dst_x, int32 dst_y,
                         src_byte = *stream++;
                         for (run_iter = len; run_iter != 0; run_iter--) {
                             *(uint8 *)(dst_iter + 1) =
-                                ((src_byte + rotation_key) & 7) + color_base;
+                                ((src_byte + rotation_key) & (TINT_RAMP_COLOR_COUNT - 1)) + color_base;
                             dst_iter += 2;
                         }
                     } else {
@@ -575,7 +575,7 @@ void fd2_rle_blit_sprite(uint32 rle_stream, int32 dst_x, int32 dst_y,
                         src_byte = *stream++;
                         for (run_iter = len; run_iter != 0; run_iter--) {
                             *(uint8 *)dst_iter =
-                                ((src_byte + rotation_key) & 7) + color_base;
+                                ((src_byte + rotation_key) & (TINT_RAMP_COLOR_COUNT - 1)) + color_base;
                             dst_iter++;
                         }
                     }
@@ -785,12 +785,12 @@ uint16 fd2_decode_dialog_pixel_byte(uint16 state, uint8 **stream)
     }
 
     b = *(*stream)++;
-    if (b <= 0xC0) {
+    if (b <= RUN_PIXEL_LITERAL_MAX) {
         return (uint16)b;
     }
 
     next = *(*stream)++;
-    return (uint16)(((b - 0xC1) << 8) | next);
+    return (uint16)(((b - RUN_PIXEL_TAG_BASE) << 8) | next);
 }
 
 /* ----------------------------------------------------------------
@@ -857,9 +857,9 @@ void fd2_rle_blit_with_palette_remap(uint16 *rle_stream, int32 dst_x,
     uint8 src_byte;
     uint32 run_iter;
 
-    data_fd2_graphics_rle_blit_cur_width = *rle_stream;
-    data_fd2_graphics_rle_blit_remaining_rows = rle_stream[1];
-    stream = (uint8 *)(rle_stream + 2);
+    data_fd2_graphics_rle_blit_cur_width = ((image_header *)rle_stream)->width;
+    data_fd2_graphics_rle_blit_remaining_rows = ((image_header *)rle_stream)->height;
+    stream = (uint8 *)rle_stream + sizeof(image_header);
     dst_iter = dst_buf + dst_y * stride + dst_x;
     width = (uint32)data_fd2_graphics_rle_blit_cur_width;
     row_advance = stride - width;
@@ -1063,9 +1063,9 @@ void fd2_blit_sprite_raw_with_header(uint32 dst, uint32 sprite_hdr,
     uint32 width;
     uint16 row_remain;
 
-    width = *(uint16 *)sprite_hdr;
-    src_pixels = sprite_hdr + 4;
-    row_remain = *(uint16 *)(sprite_hdr + 2);
+    width = ((image_header *)sprite_hdr)->width;
+    src_pixels = sprite_hdr + sizeof(image_header);
+    row_remain = ((image_header *)sprite_hdr)->height;
     do {
         memmove((void *)dst, (void *)src_pixels, width);
         src_pixels += width;
@@ -1120,9 +1120,9 @@ void fd2_blit_sprite_with_stride_loop(uint32 dst_buf, uint32 sprite_hdr)
     uint16 width;
     uint16 row_remain;
 
-    width = *(uint16 *)sprite_hdr;
-    src_pixels = sprite_hdr + 4;
-    row_remain = *(uint16 *)(sprite_hdr + 2);
+    width = ((image_header *)sprite_hdr)->width;
+    src_pixels = sprite_hdr + sizeof(image_header);
+    row_remain = ((image_header *)sprite_hdr)->height;
     stride = data_fd2_graphics_glyph_blit_state.pitch;
     do {
         dst_iter = dst_buf;
@@ -1162,7 +1162,7 @@ void fd2_blit_sprite_with_stride_loop(uint32 dst_buf, uint32 sprite_hdr)
  * Pipeline:
  *   1. If bg_color != 0: fill a 16x16 box at dst with bg_color (16 rows
  *      x 4 dword writes = 16 bytes/row), advancing by pitch each row.
- *   2. If glyph_idx != 10 (whitespace skip):
+ *   2. If glyph_idx != GLYPH_IDX_SKIPPED (10):
  *        glyph_row = font_data + glyph_idx * 0x20   // 16 rows x 2 bytes
  *        for each of 16 rows:
  *          row_bits = byte-swapped ushort at glyph_row  // big-endian:
@@ -1177,8 +1177,8 @@ void fd2_blit_sprite_with_stride_loop(uint32 dst_buf, uint32 sprite_hdr)
  *          dst_row   += pitch
  *
  * Each "on" bit becomes a fill_color pixel with a 1-pixel L-shaped drop
- * shadow at its lower-left. glyph_idx 10 paints nothing (the space
- * glyph), but a non-zero bg fill still runs for it.
+ * shadow at its lower-left. glyph_idx GLYPH_IDX_SKIPPED paints no glyph (the
+ * font sheet holds an 'A' there), but a non-zero bg fill still runs for it.
  *
  * The binary wraps the whole body in PUSHAD/POPAD and leaves EAX at its
  * entry value (RET, no return set), so the decompiler's "return in_EAX"
@@ -1191,7 +1191,7 @@ void fd2_blit_sprite_with_stride_loop(uint32 dst_buf, uint32 sprite_hdr)
  *
  * Args (cdecl, 7x on stack; void return):
  *   font_data     -- 1bpp font sheet base (0x20 bytes per glyph)
- *   glyph_idx     -- index into the font sheet (10 = space, paints nothing)
+ *   glyph_idx     -- index into the font sheet (GLYPH_IDX_SKIPPED: no glyph)
  *   dst_buf       -- destination base linear address
  *   pitch         -- destination row stride in bytes (low 16 bits used)
  *   fill_color    -- palette index of the glyph body (low byte used)
@@ -1230,10 +1230,10 @@ void fd2_blit_glyph_1bpp_with_outline(uint32 font_data, uint32 glyph_idx,
         bg_dword = (uint32)data_fd2_graphics_glyph_blit_state.bg_color
                    * 0x01010101;
         dst_row = (uint32)data_fd2_graphics_glyph_blit_state.dst_buf;
-        row_remain = 0x10;
+        row_remain = GLYPH_HEIGHT;
         do {
             dst_pixel = dst_row;
-            for (fill_iter = 4; fill_iter != 0; fill_iter--) {
+            for (fill_iter = GLYPH_WIDTH / sizeof(uint32); fill_iter != 0; fill_iter--) {
                 *(uint32 *)dst_pixel = bg_dword;
                 dst_pixel += 4;
             }
@@ -1245,12 +1245,12 @@ void fd2_blit_glyph_1bpp_with_outline(uint32 font_data, uint32 glyph_idx,
     fill_byte = data_fd2_graphics_glyph_blit_state.fill_color;
     outline_byte = data_fd2_graphics_glyph_blit_state.outline_color;
 
-    if (data_fd2_graphics_glyph_blit_state.glyph_idx != 10) {
+    if (data_fd2_graphics_glyph_blit_state.glyph_idx != GLYPH_IDX_SKIPPED) {
         glyph_row = (uint32)data_fd2_graphics_glyph_blit_state.font_data
                     + data_fd2_graphics_glyph_blit_state.glyph_idx
                       * 0x20;
         dst_row = (uint32)data_fd2_graphics_glyph_blit_state.dst_buf;
-        row_remain = 0x10;
+        row_remain = GLYPH_HEIGHT;
         do {
             /* byte-swap the little-endian word so the first stream byte
              * (the left 8 pixels) becomes the high byte; columns are then
@@ -1258,7 +1258,7 @@ void fd2_blit_glyph_1bpp_with_outline(uint32 font_data, uint32 glyph_idx,
             row_bits = (uint16)(((uint16)(*(uint8 *)glyph_row) << 8)
                                 | (uint16)(*(uint8 *)(glyph_row + 1)));
             dst_pixel = dst_row;
-            col_remain = 0x10;
+            col_remain = GLYPH_WIDTH;
             do {
                 if ((int16)row_bits < 0) {
                     *(uint8 *)dst_pixel = fill_byte;
@@ -1346,10 +1346,10 @@ void fd2_blit_sprite_scaled_with_skip(uint32 sprite_hdr, uint32 dst_buf,
     data_fd2_graphics_sprite_blit_scale_num = (uint16)scale_num;
     data_fd2_graphics_sprite_blit_scale_den = (uint16)scale_den;
 
-    src_width = *(uint16 *)sprite_hdr;
+    src_width = ((image_header *)sprite_hdr)->width;
     data_fd2_graphics_sprite_blit_src_width = src_width;
-    data_fd2_graphics_sprite_blit_src_height = *(uint16 *)(sprite_hdr + 2);
-    src_row_ptr = sprite_hdr + 4;
+    data_fd2_graphics_sprite_blit_src_height = ((image_header *)sprite_hdr)->height;
+    src_row_ptr = sprite_hdr + sizeof(image_header);
 
     /* row accumulator and the output-row down-counter are both seeded
      * from scale_den; they then evolve independently. */
@@ -1432,7 +1432,7 @@ void fd2_blit_buffer_with_per_row_offset(uint32 src_buf, uint32 *dst_buf,
     uint32 col_remain;
     uint16 row_remain;
 
-    src_row_base = src_buf + 4;
+    src_row_base = src_buf + sizeof(image_header);
     row_remain = BATTLE_VIEW_HEIGHT;
     do {
         src_iter = src_row_base
@@ -1508,9 +1508,9 @@ void fd2_blit_sprite_with_decoded_pixels(uint32 dst, uint32 sprite_hdr,
     uint16 col_remain;
     uint16 row_remain;
 
-    col_remain = *(uint16 *)sprite_hdr;
-    row_remain = *(uint16 *)(sprite_hdr + 2);
-    cursor = (uint8 *)(sprite_hdr + 4);
+    col_remain = ((image_header *)sprite_hdr)->width;
+    row_remain = ((image_header *)sprite_hdr)->height;
+    cursor = (uint8 *)(sprite_hdr + sizeof(image_header));
     state = 0;
     do {
         dst_row = (uint8 *)dst;
@@ -1594,9 +1594,9 @@ void fd2_dialog_sprite_blit_normal(uint32 dst, uint32 sprite_hdr,
     uint16 row_remain;
     uint16 col;
 
-    width_remain = *(uint16 *)sprite_hdr;
-    row_remain = *(uint16 *)(sprite_hdr + 2);
-    cursor = (uint8 *)(sprite_hdr + 4);
+    width_remain = ((image_header *)sprite_hdr)->width;
+    row_remain = ((image_header *)sprite_hdr)->height;
+    cursor = (uint8 *)(sprite_hdr + sizeof(image_header));
     state = 0;
     do {
         dst_row = (uint8 *)dst;
@@ -1678,9 +1678,9 @@ void fd2_dialog_sprite_blit_mirrored(uint32 dst, uint32 sprite_hdr,
     uint16 row_remain;
     uint16 col;
 
-    width_remain = *(uint16 *)sprite_hdr;
-    row_remain = *(uint16 *)(sprite_hdr + 2);
-    cursor = (uint8 *)(sprite_hdr + 4);
+    width_remain = ((image_header *)sprite_hdr)->width;
+    row_remain = ((image_header *)sprite_hdr)->height;
+    cursor = (uint8 *)(sprite_hdr + sizeof(image_header));
     state = 0;
     do {
         dst_row = (uint8 *)dst;
@@ -1744,10 +1744,10 @@ void fd2_restore_screen_block_from_buffer(uint32 saved_block, uint32 dst,
     uint32 restore_dst;
     uint32 src;
 
-    data_fd2_graphics_rle_blit_cur_width = *(uint16 *)saved_block;
-    data_fd2_graphics_rle_blit_remaining_rows = *(uint16 *)(saved_block + 2);
-    restore_dst = dst + *(uint32 *)(saved_block + 4);
-    src = saved_block + 8;
+    data_fd2_graphics_rle_blit_cur_width = ((saved_screen_block_header *)saved_block)->width;
+    data_fd2_graphics_rle_blit_remaining_rows = ((saved_screen_block_header *)saved_block)->height;
+    restore_dst = dst + ((saved_screen_block_header *)saved_block)->offset;
+    src = saved_block + sizeof(saved_screen_block_header);
     fd2_restore_block_loop(restore_dst, src, stride);
 }
 
@@ -1819,12 +1819,12 @@ void fd2_save_screen_block_to_buffer(uint32 out_buf, uint32 width,
     uint32 dst;
 
     data_fd2_graphics_rle_blit_cur_width = (uint16)width;
-    *(uint16 *)out_buf = (uint16)width;
+    ((saved_screen_block_header *)out_buf)->width = (uint16)width;
     data_fd2_graphics_rle_blit_remaining_rows = (uint16)height;
-    *(uint16 *)(out_buf + 2) = (uint16)height;
-    *(uint32 *)(out_buf + 4) = src_offset;
+    ((saved_screen_block_header *)out_buf)->height = (uint16)height;
+    ((saved_screen_block_header *)out_buf)->offset = src_offset;
     src = src_base + src_offset;
-    dst = out_buf + 8;
+    dst = out_buf + sizeof(saved_screen_block_header);
     fd2_save_block_loop(src, dst, stride);
 }
 

@@ -162,6 +162,17 @@ enum money_digit_geometry {
     MONEY_DIGIT_HEIGHT = 9   /* rows */
 };
 
+/* Byte stream of the run-encoded images decoded by
+ * fd2_decode_dialog_pixel_byte (drawn by fd2_blit_sprite_with_decoded_pixels,
+ * fd2_dialog_sprite_blit_normal and fd2_dialog_sprite_blit_mirrored after
+ * the image_header). A byte 0..RUN_PIXEL_LITERAL_MAX is one pixel value. A
+ * larger byte b is a run tag: the byte after it is the pixel value, drawn
+ * (b - RUN_PIXEL_TAG_BASE) + 1 times (1..0x3F pixels). */
+enum run_pixel_stream {
+    RUN_PIXEL_LITERAL_MAX = 0xC0,                      /* largest byte that is a pixel value */
+    RUN_PIXEL_TAG_BASE    = RUN_PIXEL_LITERAL_MAX + 1  /* 0xC1: first run tag; tag - RUN_PIXEL_TAG_BASE = pixels after the first */
+};
+
 /* palette_op of fd2_rle_blit_sprite and fd2_blit_indexed_sprite.
  * RLE_PALETTE_OP_PASSTHROUGH copies the sprite's pixel bytes unchanged. Any
  * other value is an encoded operation: when its low 16 bits exceed 0xFF, each
@@ -302,11 +313,19 @@ enum tile_anim_frame {
 };
 
 /* Font glyph geometry. fd2_blit_glyph_1bpp_with_outline draws one glyph of
- * the 1bpp font sheet into a cell GLYPH_WIDTH pixels wide (16 rows of one
- * 16-bit word each, 0x20 bytes per glyph); text renderers advance the output
- * address by GLYPH_WIDTH after each glyph. */
+ * the 1bpp font sheet into a cell GLYPH_WIDTH pixels wide and GLYPH_HEIGHT
+ * rows high (one 16-bit word per row, 0x20 bytes per glyph); text renderers
+ * advance the output address by GLYPH_WIDTH after each glyph. */
 enum font_glyph_geometry {
-    GLYPH_WIDTH = 0x10   /* 16 pixels: width of a font glyph cell */
+    GLYPH_WIDTH  = 0x10,  /* 16 pixels: width of a font glyph cell */
+    GLYPH_HEIGHT = 0x10   /* 16 rows: height of a font glyph cell */
+};
+
+/* Glyph index that fd2_blit_glyph_1bpp_with_outline does not draw: it only
+ * fills the background (when bg_color is not 0). The font sheet entry with
+ * this index holds an 'A', which this blitter therefore never shows. */
+enum font_glyph_index {
+    GLYPH_IDX_SKIPPED = 0x0A
 };
 
 /* Tile pointer table passed to fd2_blit_scaled_tile_map_view as
@@ -335,7 +354,7 @@ typedef struct {
     uint8  outline_color;  /* +4  palette index of the drop shadow */
     uint8 *dst_buf;        /* +5  top-left pixel of the 16x16 destination cell */
     uint8 *font_data;      /* +9  1bpp font sheet base (0x20 bytes per glyph) */
-    uint32 glyph_idx;      /* +13 glyph index into the font sheet (10 = blank, draws nothing) */
+    uint32 glyph_idx;      /* +13 glyph index into the font sheet (GLYPH_IDX_SKIPPED is not drawn) */
 } glyph_blit_state;
 
 ASSERT_OFFSET(glyph_blit_state, pitch,         0);
@@ -371,6 +390,25 @@ ASSERT_OFFSET(vga_dac_color, r, 0);
 ASSERT_OFFSET(vga_dac_color, g, 1);
 ASSERT_OFFSET(vga_dac_color, b, 2);
 ASSERT_SIZE(vga_dac_color, 3);
+
+/* Header of an image: the pixel data follows at +4, row after row. Raw
+ * images (fd2_blit_sprite_raw_with_header, fd2_blit_sprite_with_stride_loop,
+ * fd2_blit_sprite_scaled_with_skip), the mask of
+ * fd2_blit_palette_remap_with_sprite_mask, the RLE images of
+ * fd2_rle_blit_sprite and fd2_rle_blit_with_palette_remap, the run-encoded
+ * images of enum run_pixel_stream, the 320x200 chapter backgrounds of
+ * fd2_blit_buffer_with_per_row_offset and the money digit strip of
+ * fd2_blit_money_digit_sprite all start with it. The hand-written blitters
+ * use both fields as 16-bit counters; fd2_blit_indexed_sprite_with_alloc
+ * and fd2_alloc_and_blit_indexed_sprite_chunk read them sign-extended. */
+typedef struct {
+    uint16 width;    /* +0  pixels per row */
+    uint16 height;   /* +2  rows */
+} image_header;
+
+ASSERT_OFFSET(image_header, width,  0);
+ASSERT_OFFSET(image_header, height, 2);
+ASSERT_SIZE(image_header, 4);
 
 /* Header of a battle tile sheet. In the FDSHAP.DAT tile sheet it is followed
  * by tile_count 4-byte offsets, one per 24x24 RLE tile, counted from the start
