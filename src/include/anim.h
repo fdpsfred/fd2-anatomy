@@ -180,12 +180,17 @@ enum menu_list_scroll_geometry {
 };
 
 /* Panels of the party status overview screen, slid in and out by the
- * fd2_slide_panel_step_* functions. The wide panel width is shared by the
- * main panel and the bottom wide strip, both at column 0x4B. */
+ * fd2_slide_panel_step_* functions: width in bytes per row and height in
+ * rows. The wide panel width is shared by the main panel and the bottom
+ * wide strip, both at column 0x4B. */
 enum party_overview_panel_geometry {
-    PARTY_OVERVIEW_WIDE_PANEL_WIDTH   = 0xAA,  /* 170 bytes per row: columns 0x4B..0xF4 */
-    PARTY_OVERVIEW_TOP_PANEL_WIDTH    = 0x66,  /* 102 bytes per row: columns 0x6D..0xD2 */
-    PARTY_OVERVIEW_BOTTOM_STRIP_WIDTH = 0x3F   /* 63 bytes per row: columns 0x81..0xBF */
+    PARTY_OVERVIEW_WIDE_PANEL_WIDTH         = 0xAA,  /* 170 bytes per row: columns 0x4B..0xF4 */
+    PARTY_OVERVIEW_TOP_PANEL_WIDTH          = 0x66,  /* 102 bytes per row: columns 0x6D..0xD2 */
+    PARTY_OVERVIEW_BOTTOM_STRIP_WIDTH       = 0x3F,  /* 63 bytes per row: columns 0x81..0xBF */
+    PARTY_OVERVIEW_MAIN_PANEL_HEIGHT        = 0x75,  /* 117 rows from row 0x25 */
+    PARTY_OVERVIEW_TOP_PANEL_HEIGHT         = 0x11,  /* 17 rows, from row 0x13 when in place */
+    PARTY_OVERVIEW_BOTTOM_WIDE_STRIP_HEIGHT = 0x10,  /* 16 rows, from row 0x9B when in place */
+    PARTY_OVERVIEW_BOTTOM_STRIP_HEIGHT      = 0x0F   /* 15 rows, from row 0xAC when in place */
 };
 
 /* Number of background layers of the special cinematics; the layers are

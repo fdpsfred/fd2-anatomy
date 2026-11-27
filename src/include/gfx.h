@@ -146,6 +146,13 @@ enum status_panel_geometry {
     STATUS_PANEL_RIGHT_WIDTH = 0xDF   /* 223 bytes per row: columns 0x5C..0x13A */
 };
 
+/* Lower panel of the character status screen: STATUS_PANEL_LOWER_HEIGHT
+ * rows of WIDE_PANEL_WIDTH bytes from column WIDE_PANEL_MARGIN, at row 0x5E
+ * when in place (fd2_slide_panel_up_partial_step). */
+enum status_panel_lower_geometry {
+    STATUS_PANEL_LOWER_HEIGHT = 0x66  /* 102 rows */
+};
+
 /* Rolling money digits (fd2_blit_money_digit_sprite). The digit images form
  * one strip MONEY_DIGIT_WIDTH bytes wide whose rows are MONEY_DIGIT_WIDTH
  * bytes apart; a sprite index is the first strip row of a digit image, and

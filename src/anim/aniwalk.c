@@ -36,7 +36,7 @@ void fd2_tick_tile_event_animations(void)
             fd2_read_tile_attribute_at_pos(col, row, (uint32)tile_buf);
             tile_idx_combined = *(uint16 *)(tile_buf + 2);
             tile_attr_flags = tile_buf[4];
-            if ((tile_attr_flags & 0x60) == 0x20 &&
+            if ((tile_attr_flags & TILE_ATTR_PICKUP_MASK) == TILE_ATTR_PICKUP_CHEST &&
                 *(uint8 *)((uint32)data_fd2_field_map_tile_event_consumed_flags_ptr +
                            tile_idx_combined) != 0) {
                 anim_ptr = (uint8 *)((uint32)data_fd2_battle_tile_map_ptr +
@@ -74,7 +74,7 @@ void fd2_walk_step_down(uint32 char_idx)
     blit_offset = WORK_AREA_VIEW_OFFSET;
     data_fd2_battle_walk_anim_y_scroll_rows = 0;
 
-    if ((int)(saved_pos_y - data_fd2_battle_view_window_origin_y) <= 5 ||
+    if ((int)(saved_pos_y - data_fd2_battle_view_window_origin_y) <= (int)(BATTLE_VIEW_ROWS - BATTLE_CURSOR_SCROLL_MARGIN - 1) ||
         data_fd2_battle_map_height_tiles -
             data_fd2_battle_view_window_height_tiles ==
             data_fd2_battle_view_window_origin_y) {
@@ -84,7 +84,7 @@ void fd2_walk_step_down(uint32 char_idx)
         scroll_window_flag = 1;
     }
 
-    for (frame = 1; frame < 7; frame++) {
+    for (frame = 1; frame < (int)(WALK_STEP_FRAME_COUNT + 1); frame++) {
         fd2_tick_walk_step_footstep_sfx(char_idx);
         fd2_update_palette_cycle_anim();
         pChar[4] = (uint8)frame;
@@ -144,7 +144,7 @@ void fd2_walk_step_left(uint32 char_idx)
     blit_offset = WORK_AREA_VIEW_OFFSET;
     data_fd2_battle_walk_anim_x_scroll_offset = WALK_STEP_FRAME_COUNT;
 
-    if ((int)(saved_pos_x - data_fd2_battle_view_window_origin_x) < 2 &&
+    if ((int)(saved_pos_x - data_fd2_battle_view_window_origin_x) < (int)BATTLE_CURSOR_SCROLL_MARGIN &&
         data_fd2_battle_view_window_origin_x != 0) {
         scroll_delta_x = -WALK_STEP_PIXELS_PER_FRAME;
         scroll_window_flag = 0xFFFFFFFF;
@@ -152,7 +152,7 @@ void fd2_walk_step_left(uint32 char_idx)
         data_fd2_battle_cursor_screen_x--;
     }
 
-    for (frame = 1; frame < 7; frame++) {
+    for (frame = 1; frame < (int)(WALK_STEP_FRAME_COUNT + 1); frame++) {
         fd2_tick_walk_step_footstep_sfx(char_idx);
         fd2_update_palette_cycle_anim();
         pChar[4] = (uint8)frame;
@@ -217,7 +217,7 @@ void fd2_walk_step_up(uint32 char_idx)
         data_fd2_battle_walk_anim_y_scroll_rows = 0;
     }
 
-    if ((int)(saved_pos_y - data_fd2_battle_view_window_origin_y) < 2 &&
+    if ((int)(saved_pos_y - data_fd2_battle_view_window_origin_y) < (int)BATTLE_CURSOR_SCROLL_MARGIN &&
         data_fd2_battle_view_window_origin_y != 0) {
         scroll_delta_y = -WALK_STEP_PIXELS_PER_FRAME * WORK_AREA_PITCH;
         scroll_window_flag = 0xFFFFFFFF;
@@ -225,7 +225,7 @@ void fd2_walk_step_up(uint32 char_idx)
         data_fd2_battle_cursor_screen_y--;
     }
 
-    for (frame = 1; frame < 7; frame++) {
+    for (frame = 1; frame < (int)(WALK_STEP_FRAME_COUNT + 1); frame++) {
         fd2_tick_walk_step_footstep_sfx(char_idx);
         fd2_update_palette_cycle_anim();
         pChar[4] = (uint8)frame;
@@ -295,7 +295,7 @@ void fd2_walk_step_right(uint32 char_idx)
     blit_offset = WORK_AREA_VIEW_OFFSET;
     data_fd2_battle_walk_anim_x_scroll_offset = 0;
 
-    if ((int)(saved_pos_x - data_fd2_battle_view_window_origin_x) <= 0xA
+    if ((int)(saved_pos_x - data_fd2_battle_view_window_origin_x) <= (int)(BATTLE_VIEW_COLS - BATTLE_CURSOR_SCROLL_MARGIN - 1)
         || data_fd2_battle_map_width_tiles -
                data_fd2_battle_view_window_width_tiles ==
                data_fd2_battle_view_window_origin_x) {
@@ -305,7 +305,7 @@ void fd2_walk_step_right(uint32 char_idx)
         scroll_window_flag = 1;
     }
 
-    for (frame = 1; frame < 7; frame++) {
+    for (frame = 1; frame < (int)(WALK_STEP_FRAME_COUNT + 1); frame++) {
         fd2_tick_walk_step_footstep_sfx(char_idx);
         fd2_update_palette_cycle_anim();
         pChar[4] = (uint8)frame;
@@ -354,11 +354,11 @@ void fd2_walk_path_animation_loop(uint32 char_idx, uint32 path_buf,
 
     for (step_iter = 0; step_iter < (int)step_count; step_iter++) {
         step_dir = (uint32)*(uint8 *)(path_buf + step_iter);
-        if (step_dir == 0) {
+        if (step_dir == FACING_DOWN) {
             fd2_walk_step_down(char_idx);
-        } else if (step_dir == 1) {
+        } else if (step_dir == FACING_LEFT) {
             fd2_walk_step_left(char_idx);
-        } else if (step_dir == 2) {
+        } else if (step_dir == FACING_UP) {
             fd2_walk_step_up(char_idx);
         } else {
             fd2_walk_step_right(char_idx);
@@ -409,7 +409,7 @@ void fd2_slide_panel_step_left_main(uint32 src_buffer, uint32 frame_idx)
     src_ptr = src_buffer + src_x + 0x25 * SCREEN_PITCH;
     dst_off = dst_x + 0x25 * SCREEN_PITCH;
 
-    for (row = 0; row < 0x75; row++) {
+    for (row = 0; row < (int)PARTY_OVERVIEW_MAIN_PANEL_HEIGHT; row++) {
         memmove((void *)((uint32)data_fd2_graphics_work_area_ptr + dst_off),
                 (void *)src_ptr, (uint32)row_bytes);
         src_ptr += SCREEN_PITCH;
@@ -459,7 +459,7 @@ void fd2_slide_panel_step_right_main(uint32 src_buffer, uint32 frame_idx)
     src_ptr = src_buffer + PIXEL_ADDR(0, SCREEN_PITCH, 0x4B, 0x25);
     dst_off = dst_x + 0x25 * SCREEN_PITCH;
 
-    for (row = 0; row < 0x75; row++) {
+    for (row = 0; row < (int)PARTY_OVERVIEW_MAIN_PANEL_HEIGHT; row++) {
         memmove((void *)((uint32)data_fd2_graphics_work_area_ptr + dst_off),
                 (void *)src_ptr, (uint32)row_bytes);
         src_ptr += SCREEN_PITCH;
@@ -488,7 +488,7 @@ void fd2_slide_panel_step_top_small(uint32 src_buffer, uint32 frame_idx)
     uint32 dst_off;
     int row;
 
-    row_count = 0x11;
+    row_count = PARTY_OVERVIEW_TOP_PANEL_HEIGHT;
     src_y = 0x13;
 
     if ((int)frame_idx < 3) return;
@@ -539,7 +539,7 @@ void fd2_slide_panel_step_bottom_main(uint32 src_buffer, uint32 frame_idx)
     uint32 dst_off;
     int row;
 
-    row_count = 0x10;
+    row_count = PARTY_OVERVIEW_BOTTOM_WIDE_STRIP_HEIGHT;
 
     if ((int)frame_idx < 5) return;
 
@@ -548,7 +548,7 @@ void fd2_slide_panel_step_bottom_main(uint32 src_buffer, uint32 frame_idx)
     } else {
         y_shift = (4 - ((int)frame_idx - 5)) * 9;
         dst_y = y_shift + 0x9B;
-        if (dst_y + 0x10 > (int)SCREEN_HEIGHT) {
+        if (dst_y + (int)PARTY_OVERVIEW_BOTTOM_WIDE_STRIP_HEIGHT > (int)SCREEN_HEIGHT) {
             row_count = dst_y - SCREEN_HEIGHT;
         }
     }
@@ -587,7 +587,7 @@ void fd2_slide_panel_step_bottom_small(uint32 src_buffer, uint32 frame_idx)
     uint32 dst_off;
     int row;
 
-    row_count = 0xF;
+    row_count = PARTY_OVERVIEW_BOTTOM_STRIP_HEIGHT;
 
     if ((int)frame_idx < 8) return;
 
@@ -596,7 +596,7 @@ void fd2_slide_panel_step_bottom_small(uint32 src_buffer, uint32 frame_idx)
     } else {
         y_shift = (4 - ((int)frame_idx - 8)) * 4;
         dst_y = y_shift + 0xAC;
-        if (dst_y + 0xF > (int)SCREEN_HEIGHT) {
+        if (dst_y + (int)PARTY_OVERVIEW_BOTTOM_STRIP_HEIGHT > (int)SCREEN_HEIGHT) {
             row_count = dst_y - SCREEN_HEIGHT;
         }
     }
@@ -625,8 +625,8 @@ void fd2_slide_panel_up_partial_step(uint32 y_offset,
     int row;
     uint32 row_stride;
 
-    row_count = 0x66;
-    if ((int)(y_offset + 0x66) >= (int)SCREEN_HEIGHT) {
+    row_count = STATUS_PANEL_LOWER_HEIGHT;
+    if ((int)(y_offset + STATUS_PANEL_LOWER_HEIGHT) >= (int)SCREEN_HEIGHT) {
         row_count = SCREEN_HEIGHT - (int)y_offset;
     }
 
@@ -666,8 +666,8 @@ void fd2_slide_panel_down_step(uint32 y_offset,
             (void *)data_fd2_ui_slide_bg_snapshot_buf_ptr,
             SCREEN_SIZE);
 
-    row_count = 0x56;
-    if ((int)(y_offset + 0x56) >= (int)SCREEN_HEIGHT) {
+    row_count = DIALOG_BAND_HEIGHT;
+    if ((int)(y_offset + DIALOG_BAND_HEIGHT) >= (int)SCREEN_HEIGHT) {
         row_count = SCREEN_HEIGHT - (int)y_offset;
     }
 

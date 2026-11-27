@@ -51,7 +51,7 @@ enum cursor_overlay_mode {
 typedef struct {
     /* flags: bit 0x10 advances the tile id by half the ambient palette phase;
      * bit 0x80 marks tiles redrawn by fd2_blit_animated_tile_at_pos; bits 0x60
-     * give the event tile class. */
+     * give the pickup class (enum tile_attribute_pickup). */
     uint8 flags;              /* +0 */ /* enum tile_attribute_flag */
     uint8 terrain_class;      /* +1  index of the terrain modifier tables and of the per-terrain movement costs */
     uint8 cinematic_terrain;  /* +2  background of the battle cinematics (BG.DAT resource) */
