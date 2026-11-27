@@ -76,6 +76,8 @@ IDENT = re.compile(r"[A-Za-z_]\w*")
 ANNOTATED = re.compile(r"([su])(\d+)\{(\w+)\}")
 LIST_ITEM = re.compile(r"^(?:[-*+]|\d+[.)])\s+\S")
 LIST_MARKER = re.compile(r"^(?:(?:[-*+]|\d+[.)])\s+)+")
+# a list item that only says there is none ('- 無', '- 無。…'): not a manual item
+NONE_ITEM = re.compile(r"^無(?:$|[。，、；：.,;:（( ])")
 NO_ACTION = ("同名", "對應", "外部", "保留引用")
 
 
@@ -315,7 +317,7 @@ def manual_items(text: str) -> int:
             continue
         elif l.startswith("### "):
             inside = l.strip() == f"### {MANUAL_HEAD}"
-        elif inside and LIST_ITEM.match(l):
+        elif inside and LIST_ITEM.match(l) and not NONE_ITEM.match(LIST_MARKER.sub("", l).strip()):
             n += 1
     return n
 

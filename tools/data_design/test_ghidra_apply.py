@@ -415,7 +415,7 @@ class Pure(unittest.TestCase):
             text = committed_record(u, c)
             # a list item at the start of a line between the heading and the next heading (a paragraph may come first)
             self.assertEqual(G.manual_items(text) > 0,
-                             bool(re.search(r"^### 手動\n(?:(?!#{2,3} ).*\n)*?- ", text, re.M)), u)
+                             bool(re.search(r"^### 手動\n(?:(?!#{2,3} ).*\n)*?- (?!無(?:$|[。，、；：.,;:（( ]))", text, re.M)), u)
         text = ("# x\n\n## 套用\n\n1. src/ item\n\n### 手動\n\n- first\n  - nested, not counted\n- second\n\n"
                 "```\n- inside a fence\n```\n\n3. third\n\n### Ghidra\n\n- not manual\n\n## Ghidra 標籤\n\n- not there\n")
         self.assertEqual(G.manual_items(text), 3)
@@ -424,6 +424,10 @@ class Pure(unittest.TestCase):
                 "\n### 手動\n\n- first\n- second\n")
         self.assertEqual(G.manual_items(text), 2)
         self.assertEqual(G.manual_items("# x\n\n### 手動\n\n- outside the apply section\n"), 0)
+        # 「無」written as a list item says there is none: it must not cover an item --hand-done would skip
+        for none in ("- 無", "- 無。", "- 無。Ghidra 的 enum 已由上次套用建立，不需要手動項目。", "  - 無（說明）"):
+            self.assertEqual(G.manual_items(f"# x\n\n## 套用\n\n1. src/\n\n### 手動\n\n{none}\n"), 0, none)
+        self.assertEqual(G.manual_items("# x\n\n## 套用\n\n### 手動\n\n- 無名稱的參數改名為 team\n"), 1)
 
     def test_unapplied_reports_changes_and_refusals(self):
         # unit.py commit refuses when the saved Ghidra still differs from the unit's target state
