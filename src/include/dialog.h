@@ -196,7 +196,8 @@ enum dialog_area_backup_geometry {
 /* Text area of the portrait dialog (fd2_scroll_portrait_dialog_text_up_one_line). */
 enum portrait_dialog_text_geometry {
     PORTRAIT_DIALOG_TEXT_WIDTH     = 0xD0,  /* 208 bytes per row */
-    PORTRAIT_DIALOG_TEXT_LAST_LINE = 3      /* index of the bottom one of the four text lines (0-3), DIALOG_LINE_HEIGHT rows apart */
+    PORTRAIT_DIALOG_TEXT_LAST_LINE   = 3,     /* index of the bottom one of the four text lines (0-3), DIALOG_LINE_HEIGHT rows apart */
+    PORTRAIT_DIALOG_TEXT_SCROLL_ROWS = 0x48   /* rows moved up per scroll pass; the row below them is then refilled with DIALOG_TEXT_BG_COLOR */
 };
 
 /* Values of data_fd2_dialog_active_portrait_blit_offset: byte offset of the
@@ -205,6 +206,55 @@ enum portrait_dialog_text_geometry {
 enum dialog_portrait_pos {
     DIALOG_PORTRAIT_POS_TOP    = 5 * SCREEN_PITCH + 232,  /* 0x728: row 5, column 232 */
     DIALOG_PORTRAIT_POS_BOTTOM = 115 * SCREEN_PITCH + 87   /* 0x9017: row 115, column 87 */
+};
+
+/* Control codes of the int16 opcode stream (an FDTXT.DAT page) that
+ * fd2_display_dialog_scene interprets; every other, non-negative value is a
+ * glyph of data_fd2_chinese_font_sheet. A code is one int16; the four
+ * speaker codes are followed by one uint16 operand. */
+enum dialog_opcode {
+    DIALOG_OP_END                       = -1,     /* close the open speaker box and return */
+    DIALOG_OP_LINE_ADVANCE              = -2,     /* next line, no key wait */
+    DIALOG_OP_PAGE_BREAK                = -3,     /* next line, then wait for a key */
+    DIALOG_OP_EMBED_LAST_ACTION_TEXT    = -4,     /* draw page data_fd2_dialog_last_action_text_id_param of data_fd2_all_game_text_ptr here */
+    DIALOG_OP_EMBED_DROP_SWAP_TEXT      = -5,     /* draw page data_fd2_dialog_drop_swap_text_id_param of data_fd2_all_game_text_ptr here */
+    DIALOG_OP_EMBED_NUMBER              = -6,     /* draw data_fd2_dialog_last_action_value_param in decimal */
+    DIALOG_OP_SPEAKER_TOP_BY_CHAR_ID    = -0x11,  /* open the top box; operand: char_id of the speaker (fd2_find_char_by_id_or_template), portrait = its form_id */
+    DIALOG_OP_SPEAKER_BOTTOM_BY_CHAR_ID = -0x12,  /* open the bottom box, portrait mirrored; operand as above */
+    DIALOG_OP_SPEAKER_TOP_BY_SLOT       = -0x13,  /* open the top box; operand: index into data_fd2_battle_runtime_char_array_ptr */
+    DIALOG_OP_SPEAKER_BOTTOM_BY_SLOT    = -0x14   /* open the bottom box, portrait mirrored; operand as above */
+};
+
+/* Eye blink of the speaker portrait while a dialog waits for a key
+ * (fd2_wait_for_input_dialog_with_blink, fd2_wait_input_with_chapter_dialog_blink,
+ * fd2_text_dialog_typewriter_loop): the eyes stay open for a countdown of
+ * base + fd2_advance_rng_state() % PORTRAIT_EYE_OPEN_RANDOM_STEPS steps, then
+ * the eyes-closed frame (frame 3) is shown for one step. The one exception is
+ * the first countdown of fd2_wait_input_with_chapter_dialog_blink, which is
+ * CHAPTER_EYE_FIRST_OPEN_BASE_STEPS +
+ * fd2_advance_rng_state() % CHAPTER_EYE_FIRST_OPEN_RANDOM_STEPS. */
+enum portrait_eye_blink_timing {
+    PORTRAIT_EYE_OPEN_RANDOM_STEPS      = 0x1E,  /* random part of the countdown: 0..29 steps */
+    PORTRAIT_EYE_OPEN_BASE_STEPS        = 2,     /* base of every countdown of fd2_wait_for_input_dialog_with_blink, of each one after a blink of fd2_wait_input_with_chapter_dialog_blink and of the first one of fd2_text_dialog_typewriter_loop */
+    PROMPT_EYE_REOPEN_BASE_STEPS        = 10,    /* base of the countdown after each blink of fd2_text_dialog_typewriter_loop */
+    CHAPTER_EYE_FIRST_OPEN_RANDOM_STEPS = 0x32,  /* random part of the first countdown of fd2_wait_input_with_chapter_dialog_blink: 0..49 steps */
+    CHAPTER_EYE_FIRST_OPEN_BASE_STEPS   = 8      /* base of the first countdown of fd2_wait_input_with_chapter_dialog_blink */
+};
+
+/* Result of fd2_text_dialog_typewriter_loop: how the yes/no prompt was left.
+ * The chosen box (enum dialog_choice) is in data_fd2_ui_menu_cursor_idx. */
+enum dialog_prompt_result {
+    DIALOG_PROMPT_CANCELLED = -1,  /* a cancel key */
+    DIALOG_PROMPT_CONFIRMED = 1    /* a confirm key */
+};
+
+/* Slide of the dialog band down off the screen
+ * (fd2_close_intro_dialog_with_slide_out): frame f = 1 ..
+ * DIALOG_SLIDE_OUT_FRAME_END - 1 draws the band with its top row at
+ * DIALOG_FRAME_BOTTOM_ROW + f * DIALOG_SLIDE_ROWS_PER_FRAME. */
+enum dialog_slide_out {
+    DIALOG_SLIDE_ROWS_PER_FRAME = 0xD,  /* 13 rows further down each frame */
+    DIALOG_SLIDE_OUT_FRAME_END  = 6     /* frames 1..5 */
 };
 
 /* ---- globals ---- */
@@ -233,7 +283,7 @@ extern uint8 *data_fd2_menu_dialog_box_sprite_sheet_ptr;                        
 extern uint8 *data_fd2_chinese_font_sheet;                              /* 0x53A75  1bpp glyphs, 32 bytes each */
 
 /* ---- src/dialog/dialog.c ---- */
-int fd2_text_dialog_typewriter_loop(void);
+int /* enum dialog_prompt_result */ fd2_text_dialog_typewriter_loop(void);
 void fd2_animate_dialog_page_advance_collapse(void);
 void fd2_scroll_text_screen_up_by_lines(uint32 lines);
 void fd2_close_intro_dialog_with_slide_out(void);

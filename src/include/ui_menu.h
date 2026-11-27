@@ -52,7 +52,8 @@ enum menu_slot {
  * data_fd2_ui_menu_cursor_idx. */
 enum dialog_choice {
     DIALOG_CHOICE_YES = 0, /* left box */
-    DIALOG_CHOICE_NO  = 1  /* right box */
+    DIALOG_CHOICE_NO  = 1, /* right box */
+    DIALOG_CHOICE_COUNT = 2 /* boxes of the prompt, drawn in this order */
 };
 
 /* The battle cursor moves inside the view until it comes within this many

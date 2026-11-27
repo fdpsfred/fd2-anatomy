@@ -883,7 +883,7 @@
     var EDX:4 | /uint | tmp_edx
     var ESI:4 | /uint | row_iter
     var Stack[-0x1c]:12 | /byte[12] | corner_offsets
-00019953 | 0x4a4 | __cdecl | USER_DEFINED | 0x0 | - | - | undefined4 __cdecl fd2_text_dialog_typewriter_loop(void)
+00019953 | 0x4a4 | __cdecl | USER_DEFINED | 0x0 | - | - | dialog_prompt_result __cdecl fd2_text_dialog_typewriter_loop(void)
     var AL:1 | /byte | input_pending
     var DF:1 | /byte | loop_dir_flag
     var EAX:4 | /uint | frame_or_pace

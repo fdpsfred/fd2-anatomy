@@ -739,7 +739,7 @@ void fd2_process_battle_drop_entries(uint32 recipient_idx,
                 fd2_paint_portrait_to_dialog_area(0);
                 typewriter_result = fd2_text_dialog_typewriter_loop();
                 fd2_animate_dialog_page_advance_collapse();
-                if (typewriter_result == 1 &&
+                if (typewriter_result == DIALOG_PROMPT_CONFIRMED &&
                     data_fd2_ui_menu_cursor_idx == 0) {
                     fd2_close_status_screen_with_slide_out();
                     if (fd2_inventory_selection_modal_dispatch(
