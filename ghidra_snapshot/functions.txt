@@ -2187,7 +2187,7 @@
     var ECX:4 | /uint | y_or_blit_off
     var ESI:4 | /uint | iter
     var Stack[-0x24]:4 | /uint | draw_count
-0002df6b | 0x152 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_shop_menu_input_loop(uint item_count, uint item_id_array, uint sell_mode_flag)
+0002df6b | 0x152 | __cdecl | USER_DEFINED | 0x0 | - | - | menu_select_result __cdecl fd2_shop_menu_input_loop(uint item_count, uint item_id_array, uint sell_mode_flag)
     var AL:1 | /byte | scancode
     var EAX:4 | /uint | scancode_int
     var EAX:4 | /uint | delta

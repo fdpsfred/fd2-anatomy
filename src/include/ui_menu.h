@@ -271,7 +271,7 @@ int fd2_promote_member_select_loop(int char_count, void *char_list_ptr, void *ta
 
 /* ---- src/ui_menu/shop.c ---- */
 void fd2_open_shop_dialog_panel(uint32 item_count, uint8 *item_id_array, uint32 sell_mode_flag);
-int  fd2_shop_menu_input_loop(uint32 item_count, uint8 *item_id_array, uint32 sell_mode_flag);
+int /* enum menu_select_result */ fd2_shop_menu_input_loop(uint32 item_count, uint8 *item_id_array, uint32 sell_mode_flag);
 uint32 fd2_pick_stat_compare_color(int current_stat, int preview_stat);
 void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array);
 void fd2_run_sell_item_menu(void);

@@ -79,16 +79,16 @@ uint32 fd2_pick_stat_compare_color(int current_stat, int preview_stat)
  * compare the full 32-bit EAX), captured as an int here — Ghidra
  * narrows it to a byte via CONCAT31, which this avoids.
  * ---------------------------------------------------------------- */
-int fd2_shop_menu_input_loop(uint32 item_count, uint8 *item_id_array, uint32 sell_mode_flag)
+int /* enum menu_select_result */ fd2_shop_menu_input_loop(uint32 item_count, uint8 *item_id_array, uint32 sell_mode_flag)
 {
     int scancode;
     uint32 delta;
     int result;
 
-    result = 0;
+    result = MENU_SELECT_PENDING;
     do {
         scancode = fd2_wait_input_with_chapter_dialog_blink(MENU_PANEL_SCROLL_ARROWS);
-        if (scancode == 0x4d) {
+        if (scancode == SCANCODE_RIGHT) {
             if (item_count - 1 != data_fd2_ui_menu_cursor_idx) {
                 fd2_play_sfx_with_handle(
                     (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
@@ -96,7 +96,7 @@ int fd2_shop_menu_input_loop(uint32 item_count, uint8 *item_id_array, uint32 sel
 LAB_dfb8:
                 delta = data_fd2_ui_menu_cursor_idx
                       - data_fd2_ui_menu_scroll_offset;
-                if (5 < (int)delta) {
+                if ((int)delta > (int)MENU_GRID_VISIBLE_CELLS - 1) {
                     data_fd2_ui_menu_scroll_offset =
                         data_fd2_ui_menu_scroll_offset + MENU_GRID_COLUMNS;
                     fd2_animate_scroll_up_in_shop_dialog();
@@ -106,7 +106,7 @@ LAB_dfd4:
                     data_fd2_ui_menu_cursor_idx, SCREEN_BASE, sell_mode_flag & 0xff);
             }
         }
-        else if (scancode == 0x4b) {
+        else if (scancode == SCANCODE_LEFT) {
             if (data_fd2_ui_menu_cursor_idx != 0) {
                 fd2_play_sfx_with_handle(
                     (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
@@ -121,29 +121,29 @@ LAB_e01e:
                 goto LAB_dfd4;
             }
         }
-        else if (scancode == 0x48) {
-            if (1 < (int)data_fd2_ui_menu_cursor_idx) {
+        else if (scancode == SCANCODE_UP) {
+            if ((int)data_fd2_ui_menu_cursor_idx > (int)MENU_GRID_COLUMNS - 1) {
                 fd2_play_sfx_with_handle(
                     (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
-                data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx - 2;
+                data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx - MENU_GRID_COLUMNS;
                 goto LAB_e01e;
             }
         }
-        else if (scancode == 0x50) {
-            if ((int)data_fd2_ui_menu_cursor_idx < (int)(item_count - 2)) {
+        else if (scancode == SCANCODE_DOWN) {
+            if ((int)data_fd2_ui_menu_cursor_idx < (int)(item_count - MENU_GRID_COLUMNS)) {
                 fd2_play_sfx_with_handle(
                     (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
-                data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx + 2;
+                data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx + MENU_GRID_COLUMNS;
                 goto LAB_dfb8;
             }
         }
-        else if ((scancode == 0x1c) || (scancode == 0x39)) {
-            result = 1;
+        else if ((scancode == SCANCODE_ENTER) || (scancode == SCANCODE_SPACE)) {
+            result = MENU_SELECT_CONFIRMED;
         }
-        else if (scancode == 1) {
-            result = -1;
+        else if (scancode == SCANCODE_ESC) {
+            result = MENU_SELECT_CANCELLED;
         }
-        if (result != 0) {
+        if (result != MENU_SELECT_PENDING) {
             return result;
         }
     } while (1);
@@ -204,7 +204,7 @@ void fd2_open_shop_dialog_panel(uint32 item_count, uint8 *item_id_array,
         (uint32)data_fd2_ui_slide_composed_target_buf_ptr, sell_mode_flag & 0xff);
 
     for (frame_iter = 5; -1 < (int)frame_iter; frame_iter--) {
-        panel_y = frame_iter * 0xd + 0x70;
+        panel_y = frame_iter * DIALOG_SLIDE_ROWS_PER_FRAME + DIALOG_FRAME_BOTTOM_ROW;
         fd2_slide_panel_down_step(panel_y,
             (uint32)data_fd2_ui_slide_anim_accumulator_buf_ptr,
             (uint32)data_fd2_ui_slide_composed_target_buf_ptr);
@@ -296,13 +296,13 @@ void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array)
         data_fd2_ui_menu_saved_cursor_idx = data_fd2_ui_menu_cursor_idx;
         data_fd2_ui_menu_saved_scroll_offset = data_fd2_ui_menu_scroll_offset;
         fd2_close_intro_dialog_with_slide_out();
-        if (menu_choice == -1) {
+        if (menu_choice == MENU_SELECT_CANCELLED) {
             return;
         }
 
         item_id = *(uint8 *)(data_fd2_ui_menu_saved_cursor_idx
                              + shop_item_id_array);
-        data_fd2_dialog_last_action_text_id_param = item_id + 0xb5;
+        data_fd2_dialog_last_action_text_id_param = item_id + GAME_TEXT_ITEM_NAME_BASE;
         item_entry = fd2_get_item_effect_entry(item_id);
         data_fd2_dialog_last_action_value_param =
             *(uint16 *)(item_entry + 0x13);
@@ -348,7 +348,7 @@ void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array)
         fd2_paint_portrait_to_dialog_area(0);
         confirm_choice = fd2_text_dialog_typewriter_loop();
         fd2_animate_dialog_page_advance_collapse();
-        if (confirm_choice == -1 || data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_NO) {
+        if (confirm_choice == DIALOG_PROMPT_CANCELLED || data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_NO) {
             fd2_close_intro_dialog_with_slide_out();
             continue;
         }
@@ -377,12 +377,12 @@ void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array)
         }
         data_fd2_ui_menu_list_item_count = saved_visible_count;
         fd2_close_intro_dialog_with_slide_out();
-        if (select_result != 1) {
+        if (select_result != MENU_SELECT_CONFIRMED) {
             continue;
         }
 
         recipient = eligible_chars[data_fd2_ui_menu_cursor_idx];
-        if (fd2_count_usable_inventory_slots(recipient) == 8) {
+        if (fd2_count_usable_inventory_slots(recipient) == INVENTORY_SLOT_COUNT) {
             data_fd2_dialog_last_action_text_id_param =
                 data_fd2_battle_runtime_char_array_ptr[recipient].form_id
                 + 1;
@@ -413,7 +413,7 @@ void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array)
             buy_char_idx = recipient;
             auto_equip_choice = fd2_text_dialog_typewriter_loop();
             fd2_animate_dialog_page_advance_collapse();
-            if (auto_equip_choice != -1 && data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_YES) {
+            if (auto_equip_choice != DIALOG_PROMPT_CANCELLED && data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_YES) {
                 slot_count = fd2_count_usable_inventory_slots(buy_char_idx);
                 fd2_equip_item_in_slot(buy_char_idx, slot_count - 1);
                 fd2_recalculate_combat_stats(buy_char_idx);
@@ -507,13 +507,13 @@ void fd2_run_sell_item_menu(void)
             data_fd2_shared_menu_party_member_count;
         select_result = fd2_party_roster_single_select_loop();
         fd2_close_intro_dialog_with_slide_out();
-        if (select_result == -1) {
+        if (select_result == MENU_SELECT_CANCELLED) {
             return;
         }
         seller = data_fd2_ui_menu_cursor_idx;
 
         inv_count = 0;
-        for (slot_iter = 0; slot_iter < 8; slot_iter++) {
+        for (slot_iter = 0; slot_iter < (int)INVENTORY_SLOT_COUNT; slot_iter++) {
             if ((data_fd2_battle_runtime_char_array_ptr[seller]
                      .inventory[slot_iter].flags & SLOT_EMPTY) == 0) {
                 char_inventory[inv_count] =
@@ -545,7 +545,7 @@ void fd2_run_sell_item_menu(void)
         data_fd2_ui_menu_list_item_count = inv_count;
         menu_result = fd2_shop_menu_input_loop(inv_count,
                                                char_inventory, 1);
-        if (menu_result == -1) {
+        if (menu_result == MENU_SELECT_CANCELLED) {
             fd2_close_intro_dialog_with_slide_out();
             continue;
         }
@@ -554,7 +554,7 @@ void fd2_run_sell_item_menu(void)
 
         item_id = fd2_get_inventory_slot_item_id(seller,
                                                  data_fd2_ui_menu_cursor_idx);
-        data_fd2_dialog_last_action_text_id_param = item_id + 0xb5;
+        data_fd2_dialog_last_action_text_id_param = item_id + (int)GAME_TEXT_ITEM_NAME_BASE;
         item_entry = fd2_get_item_effect_entry(item_id);
         data_fd2_dialog_last_action_value_param =
             (uint32)((int)((uint32)*(uint16 *)(item_entry + 0x13) * 3) >> 2);
@@ -569,7 +569,7 @@ void fd2_run_sell_item_menu(void)
         fd2_paint_portrait_to_dialog_area(0);
         confirm_choice = fd2_text_dialog_typewriter_loop();
         fd2_animate_dialog_page_advance_collapse();
-        if (confirm_choice == -1 || data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_NO) {
+        if (confirm_choice == DIALOG_PROMPT_CANCELLED || data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_NO) {
             fd2_close_intro_dialog_with_slide_out();
             continue;
         }
@@ -631,7 +631,7 @@ void fd2_run_equip_member_menu(void)
         select_result = fd2_party_roster_single_select_loop();
         fd2_close_intro_dialog_with_slide_out();
         saved_blit_offset = data_fd2_dialog_active_portrait_blit_offset;
-        if (select_result == -1) {
+        if (select_result == MENU_SELECT_CANCELLED) {
             return;
         }
 
@@ -730,12 +730,12 @@ void fd2_run_give_item_menu(void)
         src_select = fd2_party_roster_single_select_loop();
         fd2_close_intro_dialog_with_slide_out();
         source = data_fd2_ui_menu_cursor_idx;
-        if (src_select == -1) {
+        if (src_select == MENU_SELECT_CANCELLED) {
             return;
         }
 
         inv_count = 0;
-        for (slot_iter = 0; slot_iter < 8; slot_iter++) {
+        for (slot_iter = 0; slot_iter < (int)INVENTORY_SLOT_COUNT; slot_iter++) {
             if ((data_fd2_battle_runtime_char_array_ptr[source]
                      .inventory[slot_iter].flags & SLOT_EMPTY) == 0) {
                 inv_list[inv_count] =
@@ -767,7 +767,7 @@ void fd2_run_give_item_menu(void)
         data_fd2_ui_menu_list_item_count = inv_count;
         item_select = fd2_shop_menu_input_loop(inv_count, inv_list, 1);
         selected_slot = data_fd2_ui_menu_cursor_idx;
-        if (item_select == -1) {
+        if (item_select == MENU_SELECT_CANCELLED) {
             fd2_close_intro_dialog_with_slide_out();
             continue;
         }
@@ -784,11 +784,11 @@ void fd2_run_give_item_menu(void)
         fd2_close_intro_dialog_with_slide_out();
         tgt_select = fd2_party_roster_single_select_loop();
         fd2_close_intro_dialog_with_slide_out();
-        if (tgt_select == -1) {
+        if (tgt_select == MENU_SELECT_CANCELLED) {
             continue;
         }
 
-        if (fd2_count_usable_inventory_slots(data_fd2_ui_menu_cursor_idx) == 8) {
+        if (fd2_count_usable_inventory_slots(data_fd2_ui_menu_cursor_idx) == INVENTORY_SLOT_COUNT) {
             data_fd2_dialog_last_action_text_id_param =
                 data_fd2_battle_runtime_char_array_ptr[
                     data_fd2_ui_menu_cursor_idx].char_id + 1;
