@@ -903,9 +903,9 @@ int fd2_animate_combat_hit_with_hp_drain(uint32 attacker_idx, uint32 defender_id
     if (weapon_class == ITEM_SPECIAL_DOUBLE_ATTACK) {
         hits_remaining = 2;
     }
-    /* unconditional RNG advance; the proc threshold is the literal 3, fed by
+    /* unconditional RNG advance; the proc threshold is EXTRA_HIT_CHANCE_PERCENT, fed by
      * the RNG return value (see EAX-bug note above) */
-    if ((int)fd2_advance_rng_state() % 100 < 3) {
+    if ((int)fd2_advance_rng_state() % 100 < (int)EXTRA_HIT_CHANCE_PERCENT) {
         hits_remaining = 2;
     }
 

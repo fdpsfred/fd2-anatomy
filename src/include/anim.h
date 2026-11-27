@@ -227,6 +227,12 @@ enum floating_damage_queue {
     FLOATING_DAMAGE_SPRITES_PER_ENTRY = 4
 };
 
+/* Chance in percent that a physical attack strikes one extra time
+ * (fd2_animate_combat_hit_with_hp_drain, fd2_play_full_combat_cinematic). */
+enum combat_extra_hit_rule {
+    EXTRA_HIT_CHANCE_PERCENT = 3
+};
+
 /* Sprite id of a floating-damage queue slot that is not drawn. */
 enum floating_damage_sprite_id {
     FLOATING_DAMAGE_SPRITE_NONE = 0

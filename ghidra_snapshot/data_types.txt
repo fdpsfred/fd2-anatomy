@@ -195,6 +195,8 @@ struct /fd2/anim/combat_bubble_pos | size=0x8 | align=0x1 | packing=disabled
     +0x004 | 0x4    | /int | y | screen y in pixels
 enum /fd2/anim/combat_bubble_pos_sentinel | size=0x1
     COMBAT_BUBBLE_POS_NONE = 0xffffffffffffffff
+enum /fd2/anim/combat_extra_hit_rule | size=0x1
+    EXTRA_HIT_CHANCE_PERCENT = 0x3
 enum /fd2/anim/figani_pose_anim_op | size=0x1
     FIGANI_POSE_ANIM_REWIND = 0x0
 enum /fd2/anim/figani_sheet_slot | size=0x1
