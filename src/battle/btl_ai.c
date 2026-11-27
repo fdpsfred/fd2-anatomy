@@ -256,7 +256,7 @@ int fd2_execute_ai_offensive_spell(uint32 caster_idx,
     pSpell = fd2_get_spell_effect_entry(
         data_fd2_battle_ai_best_spell_id);
     if (ctx_flag == 0) {
-        aoe_flag = (pSpell->target_side == 0) ? 1 : 0;
+        aoe_flag = (pSpell->target_side == TEAM_FILTER_ENEMY) ? TEAM_FILTER_NOT_ENEMY : TEAM_FILTER_ENEMY;
     } else {
         aoe_flag = (uint32)pSpell->target_side;
     }
@@ -347,7 +347,7 @@ void fd2_execute_ai_item_use(uint32 caster_idx, uint32 ctx_flag)
         (int)data_fd2_ui_menu_cursor_idx);
 
     if (ctx_flag == 0) {
-        tmp_u = (pItem[0x11] == 0) ? 1 : 0;
+        tmp_u = (pItem[0x11] == TEAM_FILTER_ENEMY) ? TEAM_FILTER_NOT_ENEMY : TEAM_FILTER_ENEMY;
     } else {
         tmp_u = (uint32)pItem[0x11];
     }

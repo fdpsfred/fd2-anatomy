@@ -685,7 +685,7 @@ int fd2_item_command_menu_dispatch(uint32 char_idx)
     }
 
     if (fd2_compute_aoe_targets(data_fd2_battle_cursor_world_x,
-            data_fd2_battle_cursor_world_y, 0, 1, 1, 3) == 0) {
+            data_fd2_battle_cursor_world_y, 0, 1, 1, TEAM_FILTER_PLAYER) == 0) {
         menu_state[1] = 1;
     }
     fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
@@ -786,7 +786,7 @@ int fd2_item_command_menu_dispatch(uint32 char_idx)
         give_buf = (uint32)malloc(TARGET_CANDIDATE_BUFFER_SIZE);
         give_target_result = fd2_wait_for_action_target_input(3,
             (uint32)fd2_compute_aoe_targets(data_fd2_battle_cursor_world_x,
-                data_fd2_battle_cursor_world_y, give_buf, 1, 1, 3),
+                data_fd2_battle_cursor_world_y, give_buf, 1, 1, TEAM_FILTER_PLAYER),
             (uint8 *)give_buf);
         target_char_idx = fd2_find_char_at_cursor_pos();
         fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);

@@ -526,7 +526,7 @@ int fd2_player_inline_action_menu_dispatch(int char_idx,
         weapon_aoe_y = pWeapon[0xc];
         if (fd2_compute_aoe_targets(data_fd2_battle_cursor_world_x,
                 data_fd2_battle_cursor_world_y, 0, weapon_aoe_y,
-                weapon_aoe_x, 0) == 0) {
+                weapon_aoe_x, TEAM_FILTER_ENEMY) == 0) {
             pSlot_disable_arr[0] = 1;
         }
         fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
@@ -566,7 +566,7 @@ int fd2_player_inline_action_menu_dispatch(int char_idx,
         target_ids_buf = (uint32)malloc(TARGET_CANDIDATE_BUFFER_SIZE);
         n_targets = fd2_compute_aoe_targets(data_fd2_battle_cursor_world_x,
             data_fd2_battle_cursor_world_y, target_ids_buf, weapon_aoe_y,
-            weapon_aoe_x, 0);
+            weapon_aoe_x, TEAM_FILTER_ENEMY);
         sel = fd2_wait_for_action_target_input(0, n_targets,
             (uint8 *)target_ids_buf);
         fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);

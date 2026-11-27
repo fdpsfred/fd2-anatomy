@@ -14,9 +14,10 @@
  *
  * Generic AI-scoring helper for "count targets whose status byte at
  * field_offset is clear, times weight". Used by fd2_score_spell_candidate
- * to score status-effect spells (17..19), summon a (0x1A) and summon b
- * (0x1B): a clear status byte means the effect is not yet applied, so
- * that target is worth scoring.
+ * to score the buff spells 0x11..0x13 (魔刃術, 魔鎧術, 風行術; weight
+ * AI_SCORE_SPELL_BUFF_TARGET), 毒擊術 (0x1A) and 麻庳術 (0x1B) (weight
+ * AI_SCORE_SPELL_AILMENT_TARGET): a clear status byte means the effect
+ * is not yet applied, so that target is worth scoring.
  * ---------------------------------------------------------------- */
 int fd2_tally_chars_with_zero_at_field(int len, uint32 char_idx_arr,
                                         int field_offset, int weight)
@@ -105,7 +106,7 @@ int fd2_collect_unmarked_tile_positions(uint32 out_buf)
             if (*tile_ptr != 0xFF) {
                 *(uint8 *)out_buf = (uint8)x;
                 *(uint8 *)(out_buf + 1) = (uint8)y;
-                out_buf += 2;
+                out_buf += sizeof(tile_pos);
                 count++;
             }
             tile_ptr += sizeof(battle_tile);
@@ -170,7 +171,7 @@ void fd2_mark_char_occupant_tiles_for_team(uint32 exclude_idx,
  * ---------------------------------------------------------------- */
 int fd2_scan_chars_within_manhattan_range(uint32 center_x, uint32 center_y,
                                           uint32 max_range,
-                                          uint32 out_buf, int team_filter)
+                                          uint32 out_buf, int /* enum team_filter */ team_filter)
 {
     int count;
     int i;
@@ -192,10 +193,10 @@ int fd2_scan_chars_within_manhattan_range(uint32 center_x, uint32 center_y,
         if (manhattan >= (int)max_range) continue;
         team = pChar[6];
         matches = 0;
-        if (team_filter == 0 && team == 0) matches = 1;
-        if (team_filter == 1 && team != 0) matches = 1;
-        if (team_filter == 2 && team == 1) matches = 1;
-        if (team_filter == 3 && team == 2) matches = 1;
+        if (team_filter == TEAM_FILTER_ENEMY && team == 0) matches = 1;
+        if (team_filter == TEAM_FILTER_NOT_ENEMY && team != 0) matches = 1;
+        if (team_filter == TEAM_FILTER_NPC && team == 1) matches = 1;
+        if (team_filter == TEAM_FILTER_PLAYER && team == 2) matches = 1;
         if (!matches) continue;
         if (out_buf != 0) {
             *(uint8 *)(out_buf + count) = (uint8)i;
@@ -566,7 +567,7 @@ int fd2_ai_walk_to_target_tile(uint32 target_x, uint32 target_y,
  * ---------------------------------------------------------------- */
 int fd2_compute_aoe_targets(uint32 center_x, uint32 center_y,
                              uint32 out_buf, uint32 spell_range,
-                             uint32 aoe_radius, uint32 team_filter)
+                             uint32 aoe_radius, uint32 /* enum team_filter */ team_filter)
 {
     int count;
     uint8 *pTile;
@@ -583,7 +584,7 @@ int fd2_compute_aoe_targets(uint32 center_x, uint32 center_y,
 
     count = 0;
 
-    if ((int)spell_range < 0x10) {
+    if ((int)spell_range < (int)RANGE_CODE_STRAIGHT_BASE) {
         pCostTbl = fd2_get_movement_cost_table_for_job(0);
         fd2_init_movement_range_floodfill(
             (uint32)pCostTbl, center_x, center_y,
@@ -606,7 +607,7 @@ int fd2_compute_aoe_targets(uint32 center_x, uint32 center_y,
             }
         }
     } else {
-        extent = spell_range - 0x10;
+        extent = spell_range - RANGE_CODE_STRAIGHT_BASE;
         for (col = 0;
              col < (int)data_fd2_battle_map_width_tiles;
              col++) {
@@ -641,10 +642,10 @@ int fd2_compute_aoe_targets(uint32 center_x, uint32 center_y,
             tile_off) == 0xFF)
             continue;
         matches = 0;
-        if (team_filter == 0 && pChar[6] == 0) matches = 1;
-        if (team_filter == 1 && pChar[6] != 0) matches = 1;
-        if (team_filter == 2 && pChar[6] == TEAM_NPC) matches = 1;
-        if (team_filter == 3 && pChar[6] == TEAM_PLAYER) matches = 1;
+        if (team_filter == TEAM_FILTER_ENEMY && pChar[6] == 0) matches = 1;
+        if (team_filter == TEAM_FILTER_NOT_ENEMY && pChar[6] != 0) matches = 1;
+        if (team_filter == TEAM_FILTER_NPC && pChar[6] == TEAM_NPC) matches = 1;
+        if (team_filter == TEAM_FILTER_PLAYER && pChar[6] == TEAM_PLAYER) matches = 1;
         if (!matches) continue;
         if (out_buf != 0)
             *(uint8 *)(out_buf + count) = (uint8)ci;

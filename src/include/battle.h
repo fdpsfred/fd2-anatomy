@@ -108,8 +108,26 @@ enum battle_end_code {
 enum ai_action_score {
     AI_SCORE_ACTION_THRESHOLD = 6,    /* an action is taken only with a score of at least this */
     AI_SCORE_PHYSICAL_HIT     = 8,    /* physical attack: estimated damage above 2 */
+    AI_SCORE_SPELL_BUFF_TARGET    = 3,    /* buff spell (魔刃術, 魔鎧術, 風行術): each target without that buff */
+    AI_SCORE_SPELL_AILMENT_TARGET = 4,    /* 毒擊術 / 麻庳術: each target not yet poisoned / paralysed */
     AI_SCORE_PHYSICAL_KO      = 0x12  /* physical attack: estimated damage defeats the target */
 };
+
+#pragma pack(1)
+
+/* One entry of the tile position buffers that
+ * fd2_collect_unmarked_tile_positions fills, one per tile the range fill left
+ * marked. */
+typedef struct {
+    uint8 x;    /* +0  tile x */
+    uint8 y;    /* +1  tile y */
+} tile_pos;
+
+ASSERT_OFFSET(tile_pos, x, 0);
+ASSERT_OFFSET(tile_pos, y, 1);
+ASSERT_SIZE(tile_pos, 2);
+
+#pragma pack()
 
 /* ---- globals ---- */
 extern uint8  data_fd2_chapter_init_done_flag;                  /* 0x53A44 */
@@ -212,8 +230,8 @@ int fd2_ai_advance_to_nearest_team_target(uint32 char_idx, uint32 team);
 int fd2_ai_pass_turn_with_heal(uint32 char_idx);
 int fd2_ai_walk_to_target_tile(uint32 tx, uint32 ty, uint32 ci, uint32 team);
 int fd2_compute_aoe_targets(uint32 cx, uint32 cy, uint32 buf,
-    uint32 range, uint32 aoe_r, uint32 team_f);
-int fd2_scan_chars_within_manhattan_range(uint32 x, uint32 y, uint32 range, uint32 flag, int mode);
+    uint32 range, uint32 aoe_r, uint32 /* enum team_filter */ team_filter);
+int fd2_scan_chars_within_manhattan_range(uint32 x, uint32 y, uint32 range, uint32 flag, int /* enum team_filter */ team_filter);
 
 /* ---- src/battle/btl_init.c ---- */
 void fd2_set_chapter_init_done_flag(void);

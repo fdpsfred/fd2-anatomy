@@ -266,6 +266,8 @@ enum /fd2/battle/ai_action_score | size=0x1
     AI_SCORE_ACTION_THRESHOLD = 0x6
     AI_SCORE_PHYSICAL_HIT = 0x8
     AI_SCORE_PHYSICAL_KO = 0x12
+    AI_SCORE_SPELL_AILMENT_TARGET = 0x4
+    AI_SCORE_SPELL_BUFF_TARGET = 0x3
 enum /fd2/battle/battle_end_code | size=0x4
     BATTLE_END_CONTINUE = 0x0
     BATTLE_END_DEFEAT = 0x1
@@ -298,6 +300,9 @@ struct /fd2/battle/tile_attribute | size=0x4 | align=0x1 | packing=disabled
 enum /fd2/battle/tile_attribute_flag | size=0x1
     TILE_ATTR_ANIM_STEP_1 = 0x4
     TILE_ATTR_ANIM_STEP_2 = 0x8
+struct /fd2/battle/tile_pos | size=0x2 | align=0x1 | packing=disabled
+    +0x000 | 0x1    | /uchar | x
+    +0x001 | 0x1    | /uchar | y
 enum /fd2/common/ai_class | size=0x1
     AI_CLASS_ATTACK_CHASE_CHAR = 0x3
     AI_CLASS_ATTACK_LOOT_TILE = 0x5
@@ -546,6 +551,8 @@ enum /fd2/common/race_id | size=0x1
     RACE_MACHINE = 0x6
     RACE_ORC = 0x8
     RACE_OTHER = 0x9
+enum /fd2/common/range_code | size=0x1
+    RANGE_CODE_STRAIGHT_BASE = 0x10
 struct /fd2/common/runtime_char | size=0x50 | align=0x1 | packing=disabled
     +0x000 | 0x1    | /uchar | pos_x | map tile x
     +0x001 | 0x1    | /uchar | pos_y | map tile y
@@ -604,6 +611,11 @@ enum /fd2/common/team | size=0x1
     TEAM_ENEMY = 0x0
     TEAM_NPC = 0x1
     TEAM_PLAYER = 0x2
+enum /fd2/common/team_filter | size=0x4
+    TEAM_FILTER_ENEMY = 0x0
+    TEAM_FILTER_NOT_ENEMY = 0x1
+    TEAM_FILTER_NPC = 0x2
+    TEAM_FILTER_PLAYER = 0x3
 enum /fd2/dialog/dialog_area_backup_geometry | size=0x2
     DIALOG_AREA_BACKUP_HEIGHT = 0x48
     DIALOG_AREA_BACKUP_SIZE = 0x1440
@@ -1039,7 +1051,7 @@ struct /fd2/table/item_effect | size=0x17 | align=0x1 | packing=disabled
     +0x00d | 0x1    | /byte | range_max
     +0x00e | 0x1    | /fd2/table/item_use_effect | use_effect
     +0x00f | 0x2    | /short | use_param
-    +0x011 | 0x1    | /byte | cast_range
+    +0x011 | 0x1    | /byte | cast_range | +17 reach from the user (range code); the enemy AI scans a straight line of (code - RANGE_CODE_STRAIGHT_BASE) steps for a code of RANGE_CODE_STRAIGHT_BASE and above
     +0x012 | 0x1    | /byte | target_side
     +0x013 | 0x1    | /byte | area
     +0x014 | 0x2    | /ushort | price

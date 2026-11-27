@@ -432,7 +432,7 @@ int fd2_spell_selection_menu_main(uint32 caster_idx)
         data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
         n_targets = fd2_compute_aoe_targets(
             data_fd2_battle_cursor_world_x, data_fd2_battle_cursor_world_y,
-            (uint32)target_buf, (uint32)pSpell->area, 0, 0);
+            (uint32)target_buf, (uint32)pSpell->area, 0, TEAM_FILTER_ENEMY);
         wait_mode = 4;
         if (n_targets == 0) {
             wait_mode = 5;

@@ -1,5 +1,18 @@
-0fe817a16d51b10c10f2d7aa9223a9b76eed3e36f8bc86e398a71101ccf05e02
+01c6518f874408f064401d3e8ed7461f87a91043eaee16300deaf02ab47e75f4
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
+# ADVANCED 2026-11-27: data unit params_battle_btl_aitg. New enums team_filter and range_code
+#   (common.h), struct tile_pos and the AI scores AI_SCORE_SPELL_BUFF_TARGET /
+#   AI_SCORE_SPELL_AILMENT_TARGET (battle.h); the team filter arguments and comparisons of
+#   fd2_compute_aoe_targets and fd2_scan_chars_within_manhattan_range use TEAM_FILTER_*, the
+#   range code split uses RANGE_CODE_STRAIGHT_BASE, the tile buffer stride sizeof(tile_pos).
+#   Every constant folds to the same immediate. The new header identifiers moved 19 COMDEF/BSS
+#   globals within battle/btl_aisc.c, dialog/dialog.c and ui_menu/cursor.c (the
+#   data_fd2_battle_ai_best_* globals, the dialog frame/portrait globals, the battle cursor and
+#   view window origin globals). All 6 address uses index another table by a scalar's value,
+#   compare a scalar's value, or take a moved array's own base address, so every access stays
+#   within each global's own extent; tools/oob_index_audit finds 0 unknown-size subscripts.
+#   eqcheck PASS[RELOC]; FD2.EXE stays 336669 bytes.
+# Prior baseline: 0fe817a16d51b10c10f2d7aa9223a9b76eed3e36f8bc86e398a71101ccf05e02
 # ADVANCED 2026-11-27: data unit object2_00053a81 (the .object2 globals 0x53A81-0x53F41).
 #   Twelve pointer globals become uint8 * / runtime_char * (uses keep the old codegen through
 #   (uint32) casts), integer globals take their int32 signedness, 0x53B17 becomes uint32[40],

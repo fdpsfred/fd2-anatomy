@@ -76,6 +76,30 @@ enum team {
     TEAM_PLAYER = 2
 };
 
+/* Team filter taken by fd2_compute_aoe_targets (6th argument) and
+ * fd2_scan_chars_within_manhattan_range (5th argument): which units count,
+ * by runtime_char.team. Any other value (an item without a use effect stores
+ * 5) matches no unit. The AI inverts an item's or spell's target_side for an
+ * enemy actor: TEAM_FILTER_ENEMY becomes TEAM_FILTER_NOT_ENEMY, any other
+ * value TEAM_FILTER_ENEMY. fd2_scan_chars_along_line_with_team_filter takes a
+ * different, two-valued filter. */
+enum team_filter {
+    TEAM_FILTER_ENEMY     = 0, /* team == TEAM_ENEMY */
+    TEAM_FILTER_NOT_ENEMY = 1, /* team != TEAM_ENEMY: NPC allies and the player's units */
+    TEAM_FILTER_NPC       = 2, /* team == TEAM_NPC */
+    TEAM_FILTER_PLAYER    = 3  /* team == TEAM_PLAYER */
+};
+
+/* Range code: the reach value held in the cast_range and area fields of
+ * item_effect and spell_effect, the 4th argument of fd2_compute_aoe_targets.
+ * A code below RANGE_CODE_STRAIGHT_BASE is a flood-fill step limit; a code at
+ * or above it reaches (code - RANGE_CODE_STRAIGHT_BASE) tiles in straight
+ * lines: fd2_compute_aoe_targets marks the centre row and column to that
+ * half-length, and the AI line scans walk that many steps. */
+enum range_code {
+    RANGE_CODE_STRAIGHT_BASE = 0x10
+};
+
 /* inventory_slot.flags bits. The game stores the byte whole: SLOT_EMPTY,
  * SLOT_EQUIPPED, or 0 for a slot that holds an unequipped item. */
 enum inventory_slot_flag {

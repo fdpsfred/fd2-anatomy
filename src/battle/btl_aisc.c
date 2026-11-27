@@ -79,7 +79,7 @@ int fd2_score_spell_candidate(uint32 spell_id, uint32 n_targets,
     } else if ((int)spell_id < 0x14) {
         total_score = fd2_tally_chars_with_zero_at_field(
             (int)n_targets, target_array_ptr,
-            (int)spell_id + (offsetof(runtime_char, status_turns) - 0x11), 3);
+            (int)spell_id + (offsetof(runtime_char, status_turns) - 0x11), AI_SCORE_SPELL_BUFF_TARGET);
     } else if (spell_id == 0x14) {
         for (i = 0; i < (int)n_targets; i++) {
             pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
@@ -111,10 +111,10 @@ int fd2_score_spell_candidate(uint32 spell_id, uint32 n_targets,
         }
     } else if (spell_id == 0x1a) {
         total_score = fd2_tally_chars_with_zero_at_field(
-            (int)n_targets, target_array_ptr, offsetof(runtime_char, status_turns[STATUS_POISON]), 4);
+            (int)n_targets, target_array_ptr, offsetof(runtime_char, status_turns[STATUS_POISON]), AI_SCORE_SPELL_AILMENT_TARGET);
     } else if (spell_id == 0x1b) {
         total_score = fd2_tally_chars_with_zero_at_field(
-            (int)n_targets, target_array_ptr, offsetof(runtime_char, status_turns[STATUS_PARALYSIS]), 4);
+            (int)n_targets, target_array_ptr, offsetof(runtime_char, status_turns[STATUS_PARALYSIS]), AI_SCORE_SPELL_AILMENT_TARGET);
     }
     return total_score;
 }
@@ -291,7 +291,7 @@ void fd2_ai_score_offensive_spell(uint32 caster_idx,
             cy = (uint32)*(uint8 *)(pTileBuf + tile_j * 2 + 1);
 
             if (ctx_flag == 0) {
-                aoe_arg = (pSpell->target_side == 0) ? 1 : 0;
+                aoe_arg = (pSpell->target_side == TEAM_FILTER_ENEMY) ? TEAM_FILTER_NOT_ENEMY : TEAM_FILTER_ENEMY;
             } else {
                 aoe_arg = (uint32)pSpell->target_side;
             }
@@ -379,7 +379,7 @@ void fd2_ai_score_item_use(uint32 caster_idx, uint32 team)
         fd2_compute_aoe_targets(
             caster_x, caster_y, 0,
             (uint32)range_for_aoe,
-            (uint32)(range_class > 0x0F), 0);
+            (uint32)(range_class > 0x0F), TEAM_FILTER_ENEMY);
         n_reachable = fd2_collect_unmarked_tile_positions(
             pTileBuf);
         fd2_battle_reset_tile_transient_state(
@@ -390,7 +390,7 @@ void fd2_ai_score_item_use(uint32 caster_idx, uint32 team)
             cy = (uint32)*(uint8 *)(pTileBuf + tile_j * 2 + 1);
 
             if (team == TEAM_ENEMY) {
-                aoe_arg = (pItem[0x11] == 0) ? 1 : 0;
+                aoe_arg = (pItem[0x11] == TEAM_FILTER_ENEMY) ? TEAM_FILTER_NOT_ENEMY : TEAM_FILTER_ENEMY;
             } else {
                 aoe_arg = (uint32)pItem[0x11];
             }

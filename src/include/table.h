@@ -42,7 +42,7 @@ typedef struct {
     uint8  range_max;           /* +13 weapon attack range: farthest distance */
     uint8  use_effect;          /* +14 use effect (0 = cannot be used) */ /* enum item_use_effect */
     int16  use_param;           /* +15 parameter of use_effect (an amount or a spell id); two readers zero-extend it */
-    uint8  cast_range;          /* +17 reach from the user (range code); the enemy AI scans a straight line of (code - 0x10) steps for a code of 0x10 and above */
+    uint8  cast_range;          /* +17 reach from the user (range code); the enemy AI scans a straight line of (code - RANGE_CODE_STRAIGHT_BASE) steps for a code of RANGE_CODE_STRAIGHT_BASE and above */
     uint8  target_side;         /* +18 team filter of the use effect, seen from a player user; read by the enemy AI only */
     uint8  area;                /* +19 effect area around the chosen tile (range code) */
     uint16 price;               /* +20 buying price; the selling price is price * 3 / 4 */
@@ -141,8 +141,9 @@ enum item_use_effect {
  * through fd2_get_spell_effect_entry.
  *
  * cast_range and area hold the range code that fd2_compute_aoe_targets takes
- * as its 4th argument: below 0x10 a flood-fill step limit, 0x10 and above a
- * cross (centre row and centre column) of half-length (code - 0x10).
+ * as its 4th argument: below RANGE_CODE_STRAIGHT_BASE a flood-fill step
+ * limit, RANGE_CODE_STRAIGHT_BASE and above a cross (centre row and centre
+ * column) of half-length (code - RANGE_CODE_STRAIGHT_BASE).
  * ======================================================================== */
 typedef struct {
     uint16 damage;              /* +0  damage base of an attack spell / heal base of a healing spell; two readers sign-extend it */
