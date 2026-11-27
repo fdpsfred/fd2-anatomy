@@ -19,6 +19,13 @@ enum summon_spell_rule {
     SUMMON_SYLPH_HEAL_BASE = 0x320  /* 800: base_heal of the group HP heal of 風妖精 (spell 0x21), passed to fd2_cast_group_hp_heal_spell; the heal formula makes it 720 + (rng % 100) * 800 / 1000 before HP is capped at hp_max */
 };
 
+/* Warp animation (fd2_animate_warp_teleport_char and its two steps): the
+ * circle drawn around the warping character by
+ * fd2_render_filled_circle_band_anim. */
+enum warp_circle_geometry {
+    WARP_CIRCLE_RADIUS = 0xB /* 11 pixels: radius of the circle */
+};
+
 /* ---- globals ---- */
 extern uint32 data_fd2_battle_teleport_dest_world_x;                    /* 0x51CF9 */
 extern uint32 data_fd2_battle_teleport_dest_world_y;                    /* 0x51CFD */

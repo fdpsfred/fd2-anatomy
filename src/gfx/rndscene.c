@@ -611,7 +611,7 @@ void fd2_composite_chars_with_spell_effect_overlay(uint32 dst_buf, uint32 n_targ
  * fd2_animate_attack_hit_sequence.
  * ---------------------------------------------------------------- */
 void fd2_paint_char_sprite_at_world_with_mode(uint32 dst_buf, uint32 dst_stride,
-                                              uint32 char_idx, uint32 mode,
+                                              uint32 char_idx, uint32 /* enum char_sprite_paint_mode */ mode,
                                               uint32 color)
 {
     runtime_char *pchar;
@@ -646,7 +646,7 @@ void fd2_paint_char_sprite_at_world_with_mode(uint32 dst_buf, uint32 dst_stride,
     }
 
     if (facing == 0) {
-        x_offset = dst_stride << 2;
+        x_offset = dst_stride << 2;  /* WALK_STEP_PIXELS_PER_FRAME rows per walk phase */
     } else if (facing == 1) {
         x_offset = 0xfffffffc;          /* -4 */
     } else if (facing == 2) {
@@ -675,9 +675,9 @@ void fd2_paint_char_sprite_at_world_with_mode(uint32 dst_buf, uint32 dst_stride,
           (uint32)(pos_x - (int32)data_fd2_battle_view_window_origin_x) * TILE_SIZE +
           walk_phase * x_offset;
 
-    if (mode == 0) {
+    if (mode == CHAR_SPRITE_PAINT_NORMAL) {
         fd2_tile_blit_24x24_passthrough(rle_stream, dst, dst_stride);
-    } else if (mode == 2) {
+    } else if (mode == CHAR_SPRITE_PAINT_SILHOUETTE) {
         fd2_tile_blit_24x24_solid_color(rle_stream, dst, dst_stride, color);
     }
 }
@@ -760,7 +760,7 @@ void fd2_render_combat_combatant_panels(uint32 xy_array_ptr, uint32 defender_idx
             (uint32)(xy[2] - 4), (uint32)(xy[3] - 4), 0x30);
         fd2_render_combatant_hp_bar_proportional(
             (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_SCREEN_OFFSET, WORK_AREA_PITCH,
-            defender_idx, xy_array_ptr + 8);
+            defender_idx, xy_array_ptr + sizeof(combat_bubble_pos));
     }
 
     fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
@@ -828,7 +828,7 @@ void fd2_render_combat_hp_bar_segments(uint32 dst_addr, uint32 stride,
         fd2_blit_sheet_sprite_at_offset(dst_addr + seg, stride,
                                         data_fd2_ui_anim_sprite_sheet_ptr,
                                         0x19);
-        if (0x45 < (int32)filled_count) {
+        if ((int)HP_BAR_FULL_SEGMENTS - 1 < (int32)filled_count) {
             return;
         }
         for (;;) {
@@ -1268,7 +1268,7 @@ int fd2_render_summon_aura_sprite_ring(int caster_unit_id, int sprite_handle,
         }
     }
 
-    if (state_code == 3) {
+    if (state_code == CAST_PHASE_HIT_BEGIN) {
         for (i = 0; i < 8; i++) {
             data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[i + 7]
                 = -2 * i;
@@ -1276,7 +1276,7 @@ int fd2_render_summon_aura_sprite_ring(int caster_unit_id, int sprite_handle,
         return 0x1f;
     }
 
-    if (state_code == 4) {
+    if (state_code == CAST_PHASE_HIT_BACK) {
         for (i = 0; i < 4; i++) {
             if (data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[
                     i + 7] >= 0 &&
@@ -1307,7 +1307,7 @@ int fd2_render_summon_aura_sprite_ring(int caster_unit_id, int sprite_handle,
         return 0;
     }
 
-    if (state_code == 5) {
+    if (state_code == CAST_PHASE_HIT_FRONT) {
         for (i = 0; i < 4; i++) {
             if (data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[
                     i + 7] >= 0 &&

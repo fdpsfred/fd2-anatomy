@@ -472,7 +472,7 @@ void fd2_run_full_turn_cycle(void)
             (uint32)pc->hp_current != hp_max) {
             fd2_paint_char_sprite_at_world_with_mode(
                 (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
-                WORK_AREA_PITCH, (uint32)i, 2, 0xFD);
+                WORK_AREA_PITCH, (uint32)i, CHAR_SPRITE_PAINT_SILHOUETTE, 0xFD);
             any_to_heal = 1;
         }
     }
@@ -501,7 +501,7 @@ void fd2_run_full_turn_cycle(void)
             pc->hp_current = (uint16)hp_after;
             fd2_paint_char_sprite_at_world_with_mode(
                 (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
-                WORK_AREA_PITCH, (uint32)i, 0, 0);
+                WORK_AREA_PITCH, (uint32)i, CHAR_SPRITE_PAINT_NORMAL, 0);
             fd2_mark_char_acted_this_turn((uint32)i);
         }
     }

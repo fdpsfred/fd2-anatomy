@@ -684,7 +684,7 @@ void fd2_animate_warp_teleport_char(uint32 char_slot, uint32 new_pos_x,
 
     memmove((void *)data_fd2_graphics_work_area_ptr,
         (void *)snapshot, WORK_AREA_SIZE);
-    fd2_render_filled_circle_band_anim(src_x, src_y, 0xb, 0, BATTLE_VIEW_HEIGHT, radius);
+    fd2_render_filled_circle_band_anim(src_x, src_y, WARP_CIRCLE_RADIUS, 0, BATTLE_VIEW_HEIGHT, radius);
 
     row_off = (dst_tile_x - data_fd2_battle_view_window_origin_x) * TILE_SIZE;
     src_base = (uint32)data_fd2_graphics_work_area_ptr +
@@ -826,7 +826,7 @@ int fd2_animate_warp_out_collapse(int tile_x, int tile_y, void *snapshot,
         memmove((void *)data_fd2_graphics_work_area_ptr,
             snapshot, WORK_AREA_SIZE);
         top_y_param = ((int)src_y / 5) * frame_iter;
-        fd2_render_filled_circle_band_anim(src_x, src_y, 0xb, top_y_param,
+        fd2_render_filled_circle_band_anim(src_x, src_y, WARP_CIRCLE_RADIUS, top_y_param,
             BATTLE_VIEW_HEIGHT, sprite_addr);
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
             (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
@@ -885,7 +885,7 @@ void fd2_animate_warp_in_expand(uint32 dst_tile_x, uint32 dst_tile_y,
             data_fd2_tile_anim_table_base;
         memmove((void *)data_fd2_graphics_work_area_ptr,
             (void *)snapshot, WORK_AREA_SIZE);
-        fd2_render_filled_circle_band_anim(src_x, src_y, 0xb, 0, BATTLE_VIEW_HEIGHT,
+        fd2_render_filled_circle_band_anim(src_x, src_y, WARP_CIRCLE_RADIUS, 0, BATTLE_VIEW_HEIGHT,
             sprite_addr);
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
             (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);

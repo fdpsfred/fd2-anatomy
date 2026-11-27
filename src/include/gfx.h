@@ -86,6 +86,14 @@ enum char_sprite_layout {
     CHAR_SPRITE_FRAMES_PER_FACING = 3
 };
 
+/* Render mode of fd2_paint_char_sprite_at_world_with_mode. The callers
+ * flash a character by painting it as a silhouette for one frame and then
+ * painting it normally again. Any other value paints nothing. */
+enum char_sprite_paint_mode {
+    CHAR_SPRITE_PAINT_NORMAL     = 0, /* the sprite's own pixels (fd2_tile_blit_24x24_passthrough) */
+    CHAR_SPRITE_PAINT_SILHOUETTE = 2  /* every opaque pixel in one colour (fd2_tile_blit_24x24_solid_color) */
+};
+
 /* fd2_tick_chapter_palette_animation steps the two chapter animation phases
  * (data_fd2_graphics_chapter_ambient_palette_anim_idx,
  * data_fd2_graphics_chapter_walk_anim_alt_palette_idx) through this many
@@ -477,7 +485,7 @@ void fd2_render_filled_circle_band_anim(uint32 col_center, uint32 bottom_row, ui
 void fd2_render_combatant_hp_bar_proportional(uint32 d, uint32 s, uint32 ci, uint32 st);
 void fd2_render_combat_hp_bar_segments(uint32 dst_addr, uint32 stride, uint32 filled_count);
 void fd2_render_combat_combatant_panels(uint32 xy_array_ptr, uint32 defender_idx, uint32 attacker_idx);
-void fd2_paint_char_sprite_at_world_with_mode(uint32 ws, uint32 stride, uint32 ci, uint32 mode, uint32 color);
+void fd2_paint_char_sprite_at_world_with_mode(uint32 ws, uint32 stride, uint32 ci, uint32 /* enum char_sprite_paint_mode */ mode, uint32 color);
 void fd2_paint_threat_overlay_for_team(uint32 team_selector);
 void fd2_render_phase_banner_frame(uint32 x_offset, uint32 banner_sprite_id);
 void fd2_composite_battle_tile_map(uint32 dst_buf, uint32 dst_stride, uint32 n_cols, uint32 n_rows, uint32 win_origin_x, uint32 win_origin_y);

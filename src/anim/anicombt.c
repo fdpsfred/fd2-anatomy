@@ -1012,9 +1012,11 @@ void fd2_animate_attack_hit_sequence(uint32 attacker_idx, uint32 defender_idx)
         }
 
         if (step_iter == 0 && data_fd2_battle_last_hit_or_miss_flag == 0) {
-            fd2_paint_char_sprite_at_world_with_mode(0xa0504, SCREEN_PITCH, defender_idx, 2, 0xfd);
+            fd2_paint_char_sprite_at_world_with_mode(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
+                                                     defender_idx, CHAR_SPRITE_PAINT_SILHOUETTE, 0xfd);
         } else if (step_iter == 1 && data_fd2_battle_last_hit_or_miss_flag == 0) {
-            fd2_paint_char_sprite_at_world_with_mode(0xa0504, SCREEN_PITCH, defender_idx, 0, 0);
+            fd2_paint_char_sprite_at_world_with_mode(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
+                                                     defender_idx, CHAR_SPRITE_PAINT_NORMAL, 0);
         }
 
         sprite_id = pattern[step_iter * 2 + 1];
