@@ -243,7 +243,7 @@ void fd2_wait_input_with_status_panel_repaint(uint32 char_idx)
             fd2_tick_chapter_palette_animation();
             fd2_composite_battle_tile_map(
                 (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
-                WORK_AREA_PITCH, 0xD, 8,
+                WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
                 data_fd2_battle_view_window_origin_x,
                 data_fd2_battle_view_window_origin_y);
             fd2_paint_cursor_overlay_pattern();
@@ -296,7 +296,7 @@ int fd2_wait_input_with_dialog_repaint(uint32 menu_state,
         fd2_tick_chapter_palette_animation();
         fd2_composite_battle_tile_map(
             (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
-            WORK_AREA_PITCH, 0xD, 8,
+            WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
             data_fd2_battle_view_window_origin_x,
             data_fd2_battle_view_window_origin_y);
         fd2_composite_all_chars_overlay();

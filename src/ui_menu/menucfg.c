@@ -137,7 +137,7 @@ void fd2_open_settings_dialog_with_slide(int32 *menu_options, int32 *menu_state)
     fd2_tick_chapter_palette_animation();
 
     fd2_composite_battle_tile_map(
-        (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, 0xD, 8,
+        (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
         data_fd2_battle_view_window_origin_x,
         data_fd2_battle_view_window_origin_y);
     fd2_composite_all_chars_overlay();

@@ -101,7 +101,7 @@ void fd2_composite_battle_frame(int skip_palette_cycle)
     }
 
     ws = (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET;
-    fd2_composite_battle_tile_map(ws, WORK_AREA_PITCH, 0xd, 8,
+    fd2_composite_battle_tile_map(ws, WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
                                   data_fd2_battle_view_window_origin_x,
                                   data_fd2_battle_view_window_origin_y);
     fd2_paint_cursor_overlay_pattern();
@@ -497,7 +497,7 @@ void fd2_composite_chars_with_spell_effect_overlay(uint32 dst_buf, uint32 n_targ
     int32 frame_idx;
     uint32 src_ptr;
 
-    fd2_composite_battle_tile_map(dst_buf + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, 0xd, 8,
+    fd2_composite_battle_tile_map(dst_buf + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
                                   data_fd2_battle_view_window_origin_x,
                                   data_fd2_battle_view_window_origin_y);
 
@@ -735,7 +735,7 @@ void fd2_render_combat_combatant_panels(uint32 xy_array_ptr, uint32 defender_idx
     xy = (int *)xy_array_ptr;
 
     fd2_composite_battle_tile_map((uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
-                                  WORK_AREA_PITCH, 0xd, 8,
+                                  WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
                                   data_fd2_battle_view_window_origin_x,
                                   data_fd2_battle_view_window_origin_y);
     fd2_composite_all_chars_overlay();
@@ -1487,9 +1487,9 @@ void fd2_composite_battle_tile_map(uint32 dst_buf, uint32 dst_stride,
                data_fd2_chapter_current_chapter_id == CH28) {
         if (data_fd2_chapter_current_chapter_id == CH18 ||
             data_fd2_chapter_current_chapter_id == CH28) {
-            src_stride = 0x1ce;
+            src_stride = PARALLAX_BG_WIDTH_CH18_CH28;
         } else {
-            src_stride = 0x198;
+            src_stride = PARALLAX_BG_WIDTH_CH22_CH23;
         }
         bg_src = (uint32)data_fd2_graphics_static_bg_buffer_ptr +
                  (uint32)(data_fd2_battle_walk_anim_y_scroll_rows / 3) * src_stride +

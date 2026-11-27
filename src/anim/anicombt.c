@@ -483,7 +483,7 @@ void fd2_play_death_animation_and_mark_dead(void)
     /* Phase 2 — 13-frame flicker */
     for (frame_iter = 0; frame_iter < 0xd; frame_iter++) {
         fd2_composite_battle_tile_map(
-            (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, 0xd, 8,
+            (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
             data_fd2_battle_view_window_origin_x,
             data_fd2_battle_view_window_origin_y);
 
@@ -518,7 +518,7 @@ void fd2_play_death_animation_and_mark_dead(void)
      * sprite over the cached positions. */
     scratch_buf = malloc(WORK_AREA_SIZE);
     fd2_composite_battle_tile_map(
-        (uint32)scratch_buf + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, 0xd, 8,
+        (uint32)scratch_buf + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
         data_fd2_battle_view_window_origin_x,
         data_fd2_battle_view_window_origin_y);
     saved_lgs = (void *)data_fd2_graphics_work_area_ptr;
@@ -1242,7 +1242,7 @@ void fd2_animate_phase_banner_slide_out(uint32 banner_sprite_id)
     free(scratch_buf);
 
     fd2_composite_battle_tile_map(
-        (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, 0xd, 8,
+        (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
         data_fd2_battle_view_window_origin_x,
         data_fd2_battle_view_window_origin_y);
     fd2_composite_all_chars_overlay();

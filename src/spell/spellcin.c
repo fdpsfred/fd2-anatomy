@@ -202,7 +202,7 @@ void fd2_play_rising_pre_cast_effect(int caster_unit_id, int initial_height,
          data_fd2_battle_view_window_origin_y) * TILE_SIZE + 0x12;
 
     snapshot = (uint32)malloc(WORK_AREA_SIZE);
-    fd2_composite_battle_tile_map(snapshot + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, 0xd, 8,
+    fd2_composite_battle_tile_map(snapshot + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
         data_fd2_battle_view_window_origin_x,
         data_fd2_battle_view_window_origin_y);
 
@@ -528,7 +528,7 @@ void fd2_play_variant_b_slide_pre_effect(int offset0, int step)
     cursor_screen_y = data_fd2_battle_cursor_screen_y * TILE_SIZE + 0x10;
 
     snapshot = (uint32)malloc(WORK_AREA_SIZE);
-    fd2_composite_battle_tile_map(snapshot + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, 0xd, 8,
+    fd2_composite_battle_tile_map(snapshot + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
         data_fd2_battle_view_window_origin_x,
         data_fd2_battle_view_window_origin_y);
 
@@ -657,7 +657,7 @@ void fd2_animate_warp_teleport_char(uint32 char_slot, uint32 new_pos_x,
     warp_sfx_buf = fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdother_dat, 0, 0x51);
     snapshot = (uint32)malloc(WORK_AREA_SIZE);
-    fd2_composite_battle_tile_map(snapshot + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, 0xd, 8,
+    fd2_composite_battle_tile_map(snapshot + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
         data_fd2_battle_view_window_origin_x,
         data_fd2_battle_view_window_origin_y);
 
@@ -974,7 +974,7 @@ void fd2_cast_screen_wide_spell_with_fade(uint32 epicenter_tile_x,
     fd2_load_status_effect_sfx();
 
     snapshot = (uint32)malloc(WORK_AREA_SIZE);
-    fd2_composite_battle_tile_map(snapshot + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, 0xd, 8,
+    fd2_composite_battle_tile_map(snapshot + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
         data_fd2_battle_view_window_origin_x,
         data_fd2_battle_view_window_origin_y);
     fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr,

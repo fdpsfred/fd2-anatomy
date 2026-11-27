@@ -105,7 +105,7 @@ void fd2_animate_screen_shake(uint32 num_frames)
 
     fd2_composite_battle_tile_map(
         (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
-        WORK_AREA_PITCH, 0xD, 9,
+        WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS + 1,
         data_fd2_battle_view_window_origin_x,
         data_fd2_battle_view_window_origin_y);
     fd2_composite_battle_frame(0);
@@ -744,7 +744,7 @@ void fd2_animate_party_addition_with_appear_effect(uint32 target_race_id)
                     (void *)data_fd2_graphics_work_area_ptr, WORK_AREA_SIZE);
         } else if (snapshot == 7) {
             fd2_composite_battle_tile_map(
-                (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, 0xD, 8,
+                (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
                 data_fd2_battle_view_window_origin_x,
                 data_fd2_battle_view_window_origin_y);
             for (char_iter = 0; (int32)char_iter < (int32)old_char_count;
@@ -768,7 +768,7 @@ void fd2_animate_party_addition_with_appear_effect(uint32 target_race_id)
                     (void *)data_fd2_graphics_work_area_ptr, WORK_AREA_SIZE);
         } else if (snapshot == 8) {
             fd2_composite_battle_tile_map(
-                (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, 0xD, 8,
+                (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
                 data_fd2_battle_view_window_origin_x,
                 data_fd2_battle_view_window_origin_y);
             fd2_composite_all_chars_overlay();

@@ -68,6 +68,17 @@ enum battle_view_tiles {
     BATTLE_VIEW_SCREEN_Y = 4
 };
 
+/* Width in pixels, which is also the row stride, of the two-part parallax
+ * background that fd2_load_chapter_background_layers builds in
+ * data_fd2_graphics_static_bg_buffer_ptr for chapter indices 0x11, 0x15,
+ * 0x16 and 0x1B, and that fd2_composite_battle_tile_map copies the battle
+ * view out of. The two chapter pairs differ in height as well; only the
+ * width is shared within a pair. */
+enum parallax_bg_width {
+    PARALLAX_BG_WIDTH_CH18_CH28 = 0x1CE, /* 462: chapter indices 0x11 and 0x1B */
+    PARALLAX_BG_WIDTH_CH22_CH23 = 0x198  /* 408: chapter indices 0x15 and 0x16 */
+};
+
 /* Battle character sprites have this many frames per facing. The animation
  * phase cycles 0..3; phase 3 has no frame of its own, so readers either fold
  * it back to frame 1 or hold frame 2. */

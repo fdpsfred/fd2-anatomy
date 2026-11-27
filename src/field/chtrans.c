@@ -103,7 +103,7 @@ void fd2_cutscene_event_trigger(uint32 event_id)
             fd2_wait_n_bios_ticks(1);
             fd2_composite_battle_tile_map(
                 (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
-                WORK_AREA_PITCH, 0xD, 8,
+                WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
                 data_fd2_battle_view_window_origin_x,
                 data_fd2_battle_view_window_origin_y);
             saved_buf = (int)data_fd2_graphics_work_area_ptr;
