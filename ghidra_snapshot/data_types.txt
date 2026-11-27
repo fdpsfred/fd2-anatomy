@@ -795,6 +795,7 @@ enum /fd2/dialog/portrait_frame_geometry | size=0x1
 enum /fd2/dialog/text_scroll_command | size=0x1
     TEXT_SCROLL_RUN_PENDING = 0x0
 enum /fd2/field/ch16_mitti_recruit_rule | size=0x2
+    CH16_MITTI_RECRUIT_MAX_DEAD = 0x4
     CH16_MITTI_RECRUIT_MAX_TURN = 0x12
     CH16_MITTI_RECRUIT_MIN_HP_MAX = 0x140
 struct /fd2/field/chapter_battle_setup | size=0x8a3 | align=0x1 | packing=disabled

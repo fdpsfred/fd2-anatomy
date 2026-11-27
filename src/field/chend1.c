@@ -450,7 +450,7 @@ void fd2_chapter_10_end(void)
     fd2_play_palette_fade_to_black();
     fd2_clear_all_chars_acted_flag();
 
-    for (i = 0; i < 0xb; i++) {
+    for (i = 0; i < (int)sizeof(data_fd2_chapter_ch10_end_scene_char_pos_x_table); i++) {
         party = data_fd2_battle_runtime_char_array_ptr + i;
         party->pos_x = scene_block_x[i];
         party->pos_y = scene_block_y[i];
@@ -905,7 +905,7 @@ void fd2_chapter_16_end(void)
             dead_count = dead_count + 1;
         }
     }
-    if (dead_count > 4) {
+    if (dead_count > (int)CH16_MITTI_RECRUIT_MAX_DEAD) {
         dead_exceeds_4 = 1;
     }
 

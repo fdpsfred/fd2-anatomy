@@ -9,7 +9,8 @@
 /* Conditions fd2_chapter_16_end checks before 蜜蒂 joins the party. */
 enum ch16_mitti_recruit_rule {
     CH16_MITTI_RECRUIT_MIN_HP_MAX = 0x140, /* 320: runtime_char.hp_max of the first unit of the runtime char array must be at least this */
-    CH16_MITTI_RECRUIT_MAX_TURN   = 0x12   /* 18: data_fd2_battle_turn_counter must not exceed this */
+    CH16_MITTI_RECRUIT_MAX_TURN   = 0x12,  /* 18: data_fd2_battle_turn_counter must not exceed this */
+    CH16_MITTI_RECRUIT_MAX_DEAD   = 4      /* number of dead subordinates among runtime chars 0x42-0x49 must not exceed this */
 };
 
 /* Buffer pointed to by data_fd2_field_map_tile_event_consumed_flags_ptr:
