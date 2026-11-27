@@ -38,41 +38,64 @@ enum menu_list_geometry {
     MENU_PORTRAIT_ROW_VISIBLE_CELLS = 3  /* cells the portrait row shows at once */
 };
 
+/* Cross menus (fd2_settings_menu_input_step): the arrow keys select one of
+ * four slots and the slot number is left in data_fd2_ui_menu_cursor_idx. */
+enum menu_slot {
+    MENU_SLOT_UP    = 0,
+    MENU_SLOT_LEFT  = 1,
+    MENU_SLOT_RIGHT = 2,
+    MENU_SLOT_DOWN  = 3,
+    MENU_SLOT_COUNT = 4
+};
+
+/* Yes/no prompt of fd2_text_dialog_typewriter_loop: the chosen box is left in
+ * data_fd2_ui_menu_cursor_idx. */
+enum dialog_choice {
+    DIALOG_CHOICE_YES = 0, /* left box */
+    DIALOG_CHOICE_NO  = 1  /* right box */
+};
+
+/* The battle cursor moves inside the view until it comes within this many
+ * tiles of an edge; then the view scrolls. */
+enum battle_cursor_scroll {
+    BATTLE_CURSOR_SCROLL_MARGIN = 2
+};
+
 /* ---- globals ---- */
 extern uint32 data_fd2_battle_current_active_char_idx;                  /* 0x53AE9 */
 
 extern uint32 data_fd2_battle_player_action_result_code;                /* 0x53C53 */
-extern uint32 data_fd2_audio_speed_mode_attack_sfx_bank_buf_ptr;               /* 0x53B0F */
+extern uint8 *data_fd2_audio_speed_mode_attack_sfx_bank_buf_ptr;               /* 0x53B0F */
 
 extern uint32 data_fd2_battle_view_window_origin_x;                     /* 0x53AA9 */
 extern uint32 data_fd2_battle_view_window_origin_y;                     /* 0x53AAD */
 extern uint32 data_fd2_battle_cursor_world_x;                           /* 0x53AB1 */
 extern uint32 data_fd2_battle_cursor_world_y;                           /* 0x53AB5 */
-extern int    data_fd2_battle_cursor_screen_x;                          /* 0x53AB9 -- signed: move handlers compare JGE/JLE; goes negative scrolling to map left edge */
-extern int    data_fd2_battle_cursor_screen_y;                          /* 0x53ABD -- signed: move handlers compare JGE/JLE; goes negative scrolling to map top edge */
+extern int32  data_fd2_battle_cursor_screen_x;                          /* 0x53AB9 -- signed: move handlers compare JGE/JLE; goes negative scrolling to map left edge */
+extern int32  data_fd2_battle_cursor_screen_y;                          /* 0x53ABD -- signed: move handlers compare JGE/JLE; goes negative scrolling to map top edge */
 
 extern uint8  data_fd2_ui_click_debounce_skip_count;                    /* 0x51A42 */
 extern uint8  data_fd2_ui_terrain_hud_user_enabled;                     /* 0x51AAB */
 extern uint8  data_fd2_ui_game_speed_flag;                              /* 0x53AF9 */
-extern uint32 data_fd2_ui_menu_cursor_idx;                              /* 0x53C57 */
+extern int32 data_fd2_ui_menu_cursor_idx;                               /* 0x53C57  cursor of the current menu: a menu_slot in cross menus, a dialog_choice after a yes/no prompt */
 extern int32  data_fd2_ui_menu_scroll_offset;                           /* 0x5412F  first visible cell of the list */
 extern int32  data_fd2_ui_menu_list_item_count;                         /* 0x5413F  number of entries of the list on screen */
 extern uint32 data_fd2_ui_menu_saved_cursor_idx;                        /* 0x5414B */
 extern int32  data_fd2_ui_menu_saved_scroll_offset;                     /* 0x5414F */
 extern const int32  data_fd2_ui_field_command_menu_options_template[4]; /* 0x51E9F */
-extern const int32 data_fd2_ui_field_command_menu_state_template[4];    /* 0x53EF2 (zero game-write -> const) */
-extern const int32 data_fd2_ui_player_action_menu_state_template[4];    /* 0x53F12 (zero game-write -> const) */
+extern const int32 data_fd2_ui_field_command_menu_state_template[MENU_SLOT_COUNT];    /* 0x53EF2 (zero game-write -> const) */
+extern const int32 data_fd2_ui_player_action_menu_state_template[MENU_SLOT_COUNT];    /* 0x53F12 (zero game-write -> const) */
 extern const int32 data_fd2_ui_inline_action_menu_template[4];          /* 0x51ED5 */
 extern const int32 data_fd2_ui_game_options_menu_slots_template[4];     /* 0x51EAF */
-extern const int32 data_fd2_ui_game_options_menu_state_template[4];     /* 0x53F02 (zero game-write -> const) */
+extern const int32 data_fd2_ui_game_options_menu_state_template[MENU_SLOT_COUNT];     /* 0x53F02 (zero game-write -> const) */
 extern const int32 data_fd2_ui_field_status_save_load_quit_menu_template[4];      /* 0x51EF5  {12,13,14,15}: option sprite group numbers */
-extern const int32 data_fd2_ui_save_load_menu_state_template[4];        /* 0x53F22 (zero game-write -> const) */
+extern const int32 data_fd2_ui_save_load_menu_state_template[MENU_SLOT_COUNT];        /* 0x53F22 (zero game-write -> const) */
 extern const int32 data_fd2_ui_tactical_overview_team_colors_table[3];  /* 0x5208a  3 x 4B per-team color base */
 extern const int32 data_fd2_ui_item_command_menu_template[4];          /* 0x51F05  {8,9,10,11}: option sprite group numbers */
-extern const int32 data_fd2_ui_item_command_menu_state_template[4];     /* 0x53F32 (zero game-write -> const) */
-extern uint32 data_fd2_ui_slide_anim_accumulator_buf_ptr;               /* 0x53C5B */
-extern uint32 data_fd2_ui_slide_bg_snapshot_buf_ptr;                    /* 0x53C5F */
-extern uint32 data_fd2_ui_slide_composed_target_buf_ptr;                /* 0x53C63 */
+extern const int32 data_fd2_ui_item_command_menu_state_template[MENU_SLOT_COUNT];     /* 0x53F32 (zero game-write -> const) */
+extern uint8 *data_fd2_ui_slide_anim_accumulator_buf_ptr;               /* 0x53C5B */
+extern uint8 *data_fd2_ui_slide_bg_snapshot_buf_ptr;                    /* 0x53C5F */
+extern uint8 *data_fd2_ui_slide_composed_target_buf_ptr;                /* 0x53C63 */
 
 extern const uint32 data_fd2_battle_view_window_width_tiles;                  /* 0x51A87 */
 extern const uint32 data_fd2_battle_view_window_height_tiles;                 /* 0x51A8B */

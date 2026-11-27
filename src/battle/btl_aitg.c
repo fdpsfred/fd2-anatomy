@@ -128,7 +128,7 @@ void fd2_mark_char_occupant_tiles_for_team(uint32 exclude_idx,
     uint8 *pChar;
 
     pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr;
-    for (i = 0; i < (int)data_fd2_battle_party_member_count; i++) {
+    for (i = 0; i < (int)data_fd2_battle_runtime_char_count; i++) {
         if ((uint32)i != exclude_idx &&
             (pChar[5] & CHARFLAG_DEAD) == 0) {
             if (team_selector == 0) {
@@ -182,7 +182,7 @@ int fd2_scan_chars_within_manhattan_range(uint32 center_x, uint32 center_y,
     int matches;
 
     count = 0;
-    for (i = 0; i < (int)data_fd2_battle_party_member_count; i++) {
+    for (i = 0; i < (int)data_fd2_battle_runtime_char_count; i++) {
         pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
               + i * RUNTIME_CHAR_SIZE;
         dx = abs((int)(uint32)pChar[0] - (int)center_x);
@@ -355,7 +355,7 @@ int fd2_ai_pass_turn_with_heal(uint32 char_idx)
     fd2_pan_cursor_to_char(char_idx);
     fd2_wait_n_bios_ticks(1);
     fd2_play_sfx_with_handle(
-        data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_HEAL, 1);
+        (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_HEAL, 1);
 
     ws_buf = (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET;
     fd2_paint_char_sprite_at_world_with_mode(
@@ -630,7 +630,7 @@ int fd2_compute_aoe_targets(uint32 center_x, uint32 center_y,
     }
 
     for (ci = 0;
-         ci < (int)data_fd2_battle_party_member_count; ci++) {
+         ci < (int)data_fd2_battle_runtime_char_count; ci++) {
         pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
               + ci * RUNTIME_CHAR_SIZE;
         if (pChar[5] & CHARFLAG_DEAD) continue;
@@ -751,7 +751,7 @@ int fd2_ai_advance_to_nearest_team_target(uint32 char_idx,
     self_y = (uint32)((uint8 *)data_fd2_battle_runtime_char_array_ptr
            + char_idx * RUNTIME_CHAR_SIZE)[1];
 
-    for (scan = 0; scan < (int)data_fd2_battle_party_member_count;
+    for (scan = 0; scan < (int)data_fd2_battle_runtime_char_count;
          scan++) {
         pScan = (uint8 *)data_fd2_battle_runtime_char_array_ptr
               + scan * RUNTIME_CHAR_SIZE;

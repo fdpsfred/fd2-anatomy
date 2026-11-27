@@ -91,7 +91,7 @@ int fd2_shop_menu_input_loop(uint32 item_count, uint8 *item_id_array, uint32 sel
         if (scancode == 0x4d) {
             if (item_count - 1 != data_fd2_ui_menu_cursor_idx) {
                 fd2_play_sfx_with_handle(
-                    data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
+                    (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
                 data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx + 1;
 LAB_dfb8:
                 delta = data_fd2_ui_menu_cursor_idx
@@ -109,7 +109,7 @@ LAB_dfd4:
         else if (scancode == 0x4b) {
             if (data_fd2_ui_menu_cursor_idx != 0) {
                 fd2_play_sfx_with_handle(
-                    data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
+                    (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
                 data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx - 1;
 LAB_e01e:
                 if ((int)data_fd2_ui_menu_cursor_idx
@@ -124,7 +124,7 @@ LAB_e01e:
         else if (scancode == 0x48) {
             if (1 < (int)data_fd2_ui_menu_cursor_idx) {
                 fd2_play_sfx_with_handle(
-                    data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
+                    (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
                 data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx - 2;
                 goto LAB_e01e;
             }
@@ -132,7 +132,7 @@ LAB_e01e:
         else if (scancode == 0x50) {
             if ((int)data_fd2_ui_menu_cursor_idx < (int)(item_count - 2)) {
                 fd2_play_sfx_with_handle(
-                    data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
+                    (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
                 data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx + 2;
                 goto LAB_dfb8;
             }
@@ -184,9 +184,9 @@ void fd2_open_shop_dialog_panel(uint32 item_count, uint8 *item_id_array,
     uint32 frame_iter;
     uint32 panel_y;
 
-    data_fd2_ui_slide_anim_accumulator_buf_ptr = (uint32)malloc(SCREEN_SIZE);
-    data_fd2_ui_slide_bg_snapshot_buf_ptr = (uint32)malloc(SCREEN_SIZE);
-    data_fd2_ui_slide_composed_target_buf_ptr = (uint32)malloc(SCREEN_SIZE);
+    data_fd2_ui_slide_anim_accumulator_buf_ptr = (uint8 *)malloc(SCREEN_SIZE);
+    data_fd2_ui_slide_bg_snapshot_buf_ptr = (uint8 *)malloc(SCREEN_SIZE);
+    data_fd2_ui_slide_composed_target_buf_ptr = (uint8 *)malloc(SCREEN_SIZE);
 
     memmove((void *)data_fd2_ui_slide_bg_snapshot_buf_ptr,
             (void *)SCREEN_BASE, SCREEN_SIZE);
@@ -194,20 +194,20 @@ void fd2_open_shop_dialog_panel(uint32 item_count, uint8 *item_id_array,
             (void *)data_fd2_ui_slide_bg_snapshot_buf_ptr, SCREEN_SIZE);
 
     fd2_dialog_sprite_blit_normal(
-        data_fd2_ui_slide_composed_target_buf_ptr + 0x8c05,
+        (uint32)data_fd2_ui_slide_composed_target_buf_ptr + PIXEL_ADDR(0, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x70),
         (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr
             + *(uint32 *)(data_fd2_ui_menu_screen_sprite_atlas_buf_ptr + 0x46),
         SCREEN_PITCH);
 
     fd2_render_shop_item_grid(item_count, item_id_array,
         data_fd2_ui_menu_cursor_idx,
-        data_fd2_ui_slide_composed_target_buf_ptr, sell_mode_flag & 0xff);
+        (uint32)data_fd2_ui_slide_composed_target_buf_ptr, sell_mode_flag & 0xff);
 
     for (frame_iter = 5; -1 < (int)frame_iter; frame_iter--) {
         panel_y = frame_iter * 0xd + 0x70;
         fd2_slide_panel_down_step(panel_y,
-            data_fd2_ui_slide_anim_accumulator_buf_ptr,
-            data_fd2_ui_slide_composed_target_buf_ptr);
+            (uint32)data_fd2_ui_slide_anim_accumulator_buf_ptr,
+            (uint32)data_fd2_ui_slide_composed_target_buf_ptr);
     }
 }
 
@@ -348,7 +348,7 @@ void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array)
         fd2_paint_portrait_to_dialog_area(0);
         confirm_choice = fd2_text_dialog_typewriter_loop();
         fd2_animate_dialog_page_advance_collapse();
-        if (confirm_choice == -1 || data_fd2_ui_menu_cursor_idx == 1) {
+        if (confirm_choice == -1 || data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_NO) {
             fd2_close_intro_dialog_with_slide_out();
             continue;
         }
@@ -413,7 +413,7 @@ void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array)
             buy_char_idx = recipient;
             auto_equip_choice = fd2_text_dialog_typewriter_loop();
             fd2_animate_dialog_page_advance_collapse();
-            if (auto_equip_choice != -1 && data_fd2_ui_menu_cursor_idx == 0) {
+            if (auto_equip_choice != -1 && data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_YES) {
                 slot_count = fd2_count_usable_inventory_slots(buy_char_idx);
                 fd2_equip_item_in_slot(buy_char_idx, slot_count - 1);
                 fd2_recalculate_combat_stats(buy_char_idx);
@@ -569,7 +569,7 @@ void fd2_run_sell_item_menu(void)
         fd2_paint_portrait_to_dialog_area(0);
         confirm_choice = fd2_text_dialog_typewriter_loop();
         fd2_animate_dialog_page_advance_collapse();
-        if (confirm_choice == -1 || data_fd2_ui_menu_cursor_idx == 1) {
+        if (confirm_choice == -1 || data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_NO) {
             fd2_close_intro_dialog_with_slide_out();
             continue;
         }

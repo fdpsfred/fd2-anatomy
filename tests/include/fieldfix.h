@@ -70,7 +70,7 @@ static void ev_install_safe_env(void)
     data_fd2_battle_runtime_char_array_ptr = g_ev_rc;
 
     /* empty active party: char-overlay/shadow + save loops no-op. */
-    data_fd2_battle_party_member_count = 0;
+    data_fd2_battle_runtime_char_count = 0;
 
     /* real compositor workspace backing. */
     data_fd2_graphics_work_area_ptr = (uint8 *)g_ev_ws_buffer - 0x8088;

@@ -979,20 +979,20 @@ void fd2_render_recruitment_select_screen(uint32 panel_buf,
     uint32 char_off;
     uint32 rle_stream;
 
-    surface = data_fd2_ui_slide_composed_target_buf_ptr;
+    surface = (uint32)data_fd2_ui_slide_composed_target_buf_ptr;
     memmove((void *)surface, (void *)panel_buf, SCREEN_SIZE);
 
     fd2_render_decimal_number_to_buffer(
-        surface + 0x2bfd, SCREEN_PITCH, max_chars, 0x1f, 2);
+        surface + PIXEL_ADDR(0, SCREEN_PITCH, 61, 35), SCREEN_PITCH, max_chars, 0x1f, 2);
 
     fd2_count_selected_chars(sel_state);
     count = fd2_count_selected_chars(sel_state);
     fd2_render_decimal_number_to_buffer(
-        surface + 0x5b7d, SCREEN_PITCH, max_chars - count, 0x2a, 2);
+        surface + PIXEL_ADDR(0, SCREEN_PITCH, 61, 73), SCREEN_PITCH, max_chars - count, 0x2a, 2);
 
     fd2_tick_chapter_palette_animation();
     palette_idx = (int)data_fd2_graphics_chapter_ambient_palette_anim_idx;
-    if (palette_idx == 3) {
+    if (palette_idx == CHAR_SPRITE_FRAMES_PER_FACING) {
         palette_idx = 1;
     }
 

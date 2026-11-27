@@ -142,6 +142,14 @@ enum portrait_dialog_text_geometry {
     PORTRAIT_DIALOG_TEXT_WIDTH = 0xD0  /* 208 bytes per row */
 };
 
+/* Values of data_fd2_dialog_active_portrait_blit_offset: byte offset of the
+ * speaker portrait in a 320-wide buffer. The bottom portrait is drawn mirrored,
+ * so its offset is the portrait's rightmost column. */
+enum dialog_portrait_pos {
+    DIALOG_PORTRAIT_POS_TOP    = PIXEL_ADDR(0, SCREEN_PITCH, 232, 5),  /* 0x728 */
+    DIALOG_PORTRAIT_POS_BOTTOM = PIXEL_ADDR(0, SCREEN_PITCH, 87, 115)  /* 0x9017 */
+};
+
 /* ---- globals ---- */
 extern const int32 data_fd2_dialog_advance_collapse_template[2];        /* 0x51EE5  {0x10,0x11}: sprite group numbers of the two prompt option boxes, for fd2_animate_dialog_page_advance_collapse */
 extern const int32 data_fd2_dialog_prompt_expand_template[2];           /* 0x51EED  {0x10,0x11}: the same two sprite group numbers, for fd2_text_dialog_typewriter_loop */
@@ -149,10 +157,10 @@ extern const int32 data_fd2_dialog_prompt_expand_template[2];           /* 0x51E
 extern uint8  data_fd2_graphics_text_scroll_pending_line_count;         /* 0x51A10 */
 
 extern int16 *data_fd2_all_game_text_ptr;                               /* 0x53A7D  FDTXT.DAT entry 0: int16 page offset table, then int16 dialog opcode streams */
-extern uint32 data_fd2_dialog_current_speaker_char_ptr;                 /* 0x53C1B */
+extern runtime_char *data_fd2_dialog_current_speaker_char_ptr;          /* 0x53C1B */
 extern uint32 data_fd2_dialog_last_action_text_id_param;              /* 0x53AD9 */
 extern uint32 data_fd2_dialog_drop_swap_text_id_param;                  /* 0x53ADD */
-extern uint32 data_fd2_dialog_last_action_value_param;                  /* 0x53AE1 */
+extern int32 data_fd2_dialog_last_action_value_param;                   /* 0x53AE1 */
 extern uint32 data_fd2_dialog_active_portrait_blit_offset;              /* 0x53C67 */
 
 extern void  *data_fd2_dialog_frame_layer_save_buffer_ptrs[DIALOG_FRAME_LAYER_COUNT];   /* 0x53A18 */
@@ -160,11 +168,11 @@ extern uint32 data_fd2_dialog_portrait_blink_frame_idx;                 /* 0x53A
 extern uint32 data_fd2_dialog_portrait_blink_subtick_counter;           /* 0x53A14 */
 extern uint8 *data_fd2_dialog_area_backup_buffer;                       /* 0x53A71  0x48 x 0x48 pixel patch */
 
-extern uint32 data_fd2_dialog_blink_phase_oscillator;                   /* 0x53C13 */
+extern int32 data_fd2_dialog_blink_phase_oscillator;                    /* 0x53C13 */
 extern uint32 data_fd2_dialog_blink_phase_oscillator_tick_latch;        /* 0x53C17 */
 
 extern uint8 *data_fd2_portrait_sprite_buf_ptr;                          /* 0x53A85 */
-extern uint32 data_fd2_menu_dialog_box_sprite_sheet_ptr;                        /* 0x53A89 */
+extern uint8 *data_fd2_menu_dialog_box_sprite_sheet_ptr;                        /* 0x53A89 */
 extern uint8 *data_fd2_chinese_font_sheet;                              /* 0x53A75  1bpp glyphs, 32 bytes each */
 
 /* ---- src/dialog/dialog.c ---- */

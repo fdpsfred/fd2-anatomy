@@ -428,7 +428,7 @@ void fd2_flash_char_hit_sprite(uint32 workspace_buf,
     } else {
         screen_off = PIXEL_ADDR(0, SCREEN_PITCH, 171, 4);
     }
-    if (data_fd2_chapter_current_chapter_id == 0x18
+    if (data_fd2_chapter_current_chapter_id == CH25
         && char_unit_id == 0x11) {
         screen_off = PIXEL_ADDR(0, SCREEN_PITCH, 0, 154);
     }

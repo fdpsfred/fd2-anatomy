@@ -72,7 +72,7 @@ void fd2_cutscene_event_trigger(uint32 event_id)
                         pChar->walk_phase = frame_iter;
                     }
                     if (data_fd2_chapter_cutscene_event_state == 0 ||
-                        data_fd2_chapter_cutscene_event_state == 0x40) {
+                        data_fd2_chapter_cutscene_event_state == VGA_DAC_LEVEL_COUNT) {
                         fd2_composite_battle_frame(0);
                     } else {
                         data_fd2_chapter_cutscene_event_state++;
@@ -108,7 +108,7 @@ void fd2_cutscene_event_trigger(uint32 event_id)
                 data_fd2_battle_view_window_origin_y);
             saved_buf = (int)data_fd2_graphics_work_area_ptr;
             for (member_iter = 0;
-                 member_iter < (int)data_fd2_battle_party_member_count;
+                 member_iter < (int)data_fd2_battle_runtime_char_count;
                  member_iter++) {
                 data_fd2_graphics_work_area_ptr = (uint8 *)saved_buf;
                 pChar = data_fd2_battle_runtime_char_array_ptr + member_iter;
@@ -368,7 +368,7 @@ int fd2_chapter_transition_menu(void)
                     saved_tick = BIOS_TICK_WORD;
                 }
             }
-            data_fd2_input_key_input_mode = 0x10;
+            data_fd2_input_key_input_mode = BIOS_KBD_READ_EXTENDED_KEY;
             int386(0x16, (union REGS *)&data_fd2_input_last_key_pressed,
                          (union REGS *)&data_fd2_input_last_key_pressed);
             if (data_fd2_input_key_input_mode == 0xe0
@@ -382,14 +382,14 @@ int fd2_chapter_transition_menu(void)
                 fd2_set_bgm_track_with_fade((uint32)debug_bgm_idx, BGM_LOOP_FOREVER);
             } else if (data_fd2_input_key_input_mode == 0x4d) {
                 fd2_play_sfx_with_handle(
-                    data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
+                    (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
                 data_fd2_ui_town_menu_cursor--;
                 if ((int)data_fd2_ui_town_menu_cursor < 0) {
                     data_fd2_ui_town_menu_cursor = TOWN_MENU_CYCLE_LAST;
                 }
             } else if (data_fd2_input_key_input_mode == 0x4b) {
                 fd2_play_sfx_with_handle(
-                    data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
+                    (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
                 data_fd2_ui_town_menu_cursor++;
                 if (data_fd2_ui_town_menu_cursor > (int)TOWN_MENU_CYCLE_LAST) {
                     data_fd2_ui_town_menu_cursor = 0;
@@ -404,7 +404,7 @@ int fd2_chapter_transition_menu(void)
                 || data_fd2_input_last_key_pressed == ' ') {
                 if (data_fd2_ui_town_menu_cursor != TOWN_MENU_EXIT) {
                     fd2_play_sfx_with_handle(
-                        data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CONFIRM, 3);
+                        (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CONFIRM, 3);
                 }
                 commit_result = (uint8)fd2_chapter_transition_with_intro();
             }
@@ -428,7 +428,7 @@ int fd2_chapter_transition_menu(void)
         data_fd2_battle_tile_map_ptr = 0;
         fd2_animate_dialog_page_advance_collapse();
         fd2_close_intro_dialog_with_slide_out();
-        if (dialog_result != -1 && data_fd2_ui_menu_cursor_idx == 0) {
+        if (dialog_result != -1 && data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_YES) {
             data_fd2_ui_menu_screen_sprite_atlas_buf_ptr = (uint8 *)(fd2_load_dat_resource(
                 (uint32)data_fd2_string_resource_filename_fdother_dat, (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, 0xd));
             fd2_save_current_state_to_slot(0);
@@ -509,13 +509,13 @@ int fd2_chapter_transition_with_intro(void)
         data_fd2_battle_tile_map_ptr = 0;
         fd2_close_intro_dialog_with_slide_out();
 
-        if (typewriter_result == -1 || data_fd2_ui_menu_cursor_idx != 0) {
+        if (typewriter_result == -1 || data_fd2_ui_menu_cursor_idx != DIALOG_CHOICE_YES) {
             return 0;
         }
 
-        if (((int)data_fd2_chapter_current_chapter_id < 0x1b
+        if (((int)data_fd2_chapter_current_chapter_id < (int)CH28
              && (int)data_fd2_shared_menu_party_member_count > 0x10)
-            || ((int)data_fd2_chapter_current_chapter_id >= 0x1b
+            || ((int)data_fd2_chapter_current_chapter_id >= (int)CH28
                 && (int)data_fd2_shared_menu_party_member_count > 0x14)) {
             data_fd2_battle_runtime_char_array_ptr =
                 (runtime_char *)data_fd2_shared_menu_party_roster_buffer_ptr;

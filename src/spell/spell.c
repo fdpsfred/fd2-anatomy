@@ -95,7 +95,7 @@ void fd2_cast_spell_0b_with_prefx(
     int caster, int n_tgt, uint8 *tgt_arr)
 {
     fd2_play_sfx_with_handle(
-        data_fd2_audio_status_effect_sfx_handle_ptr, 2, 1);
+        (uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 2, 1);
     fd2_play_rising_pre_cast_effect(caster, 0xf, 10);
     fd2_cast_earthquake_spell_with_screen_shake(
         caster, 0xb, n_tgt, tgt_arr);
@@ -108,7 +108,7 @@ void fd2_cast_spell_0c_with_prefx(
     int caster, int n_tgt, uint8 *tgt_arr)
 {
     fd2_play_sfx_with_handle(
-        data_fd2_audio_status_effect_sfx_handle_ptr, 2, 1);
+        (uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 2, 1);
     fd2_play_rising_pre_cast_effect(caster, 0x1e, 0x10);
     fd2_cast_earthquake_spell_with_screen_shake(
         caster, 0xc, n_tgt, tgt_arr);
@@ -126,7 +126,7 @@ void fd2_cast_spell_0d_variant_b(
     int caster, int n_tgt, uint8 *tgt_arr)
 {
     fd2_play_sfx_with_handle(
-        data_fd2_audio_status_effect_sfx_handle_ptr, 0xb, 1);
+        (uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 0xb, 1);
     fd2_play_variant_b_slide_pre_effect(1, 2);
     fd2_execute_variant_b_heal_cast(caster, 0xd, n_tgt, (int)tgt_arr);
 }
@@ -137,7 +137,7 @@ void fd2_cast_spell_0e_variant_b(
     int caster, int n_tgt, uint8 *tgt_arr)
 {
     fd2_play_sfx_with_handle(
-        data_fd2_audio_status_effect_sfx_handle_ptr, 0xb, 1);
+        (uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 0xb, 1);
     fd2_play_variant_b_slide_pre_effect(2, 4);
     fd2_execute_variant_b_heal_cast(caster, 0xe, n_tgt, (int)tgt_arr);
 }
@@ -148,7 +148,7 @@ void fd2_cast_spell_0f_variant_b(
     uint32 caster, uint32 n_tgt, uint8 *tgt_arr)
 {
     fd2_play_sfx_with_handle(
-        data_fd2_audio_status_effect_sfx_handle_ptr, 0xb, 1);
+        (uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 0xb, 1);
     fd2_play_variant_b_slide_pre_effect(8, 4);
     fd2_execute_variant_b_heal_cast(caster, 0xf, n_tgt, (int)tgt_arr);
 }
@@ -162,7 +162,7 @@ void fd2_cast_spell_10_variant_b(
     uint32 caster, uint32 n_tgt, uint8 *tgt_arr)
 {
     fd2_play_sfx_with_handle(
-        data_fd2_audio_status_effect_sfx_handle_ptr, 0xb, 1);
+        (uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 0xb, 1);
     fd2_play_variant_b_slide_pre_effect(6, 6);
     fd2_execute_variant_b_heal_cast(caster, 0x10, n_tgt, (int)tgt_arr);
 }

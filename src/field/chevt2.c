@@ -413,7 +413,7 @@ void fd2_chapter_event_handler_37__ch25_first_time(uint32 event_arg)
     drop_entry[2] = ((const uint8 *)&data_fd2_chapter_event_handler_37_drop_entry_inline)[2];
 
     if (event_arg == 0 &&
-        *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr) == 0) {
+        *(uint8 *)((uint32)data_fd2_field_map_tile_event_consumed_flags_ptr) == 0) {
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0, SCREEN_BASE, SCREEN_PITCH,
                                  DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         /* second arg is the stepping char id from [ESP+0x10] (= event_arg);
@@ -422,7 +422,7 @@ void fd2_chapter_event_handler_37__ch25_first_time(uint32 event_arg)
         fd2_play_full_combat_cinematic(0x11, event_arg);
         fd2_play_death_animation_and_mark_dead();
         if (fd2_check_char_is_dead(0x11) != 0) {
-            *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr) = 1;
+            *(uint8 *)((uint32)data_fd2_field_map_tile_event_consumed_flags_ptr) = 1;
             fd2_tick_tile_event_animations();
             fd2_composite_battle_frame(1);
             /* drop recipient is the stepping char id from [ESP+0x18]
@@ -572,7 +572,7 @@ void fd2_chapter_event_handler_3a__ch26_pickup(uint32 stepping_char_id)
         fd2_add_item_to_inventory(stepping_char_id, (uint32)item_id_table[tile_attr]);
         fd2_close_status_screen_with_slide_out();
         for (i = 0; i < 5; i = i + 1) {
-            *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + i) = 1;
+            *(uint8 *)((uint32)data_fd2_field_map_tile_event_consumed_flags_ptr + i) = 1;
         }
         fd2_tick_tile_event_animations();
     }
@@ -1316,7 +1316,7 @@ void fd2_chapter_event_handler_4c__ch29_major_cinematic(uint32 event_arg)
     fd2_load_chapter_portraits_and_dump_tmp(1);
 
     *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x15) =
-        (uint8)((uint8)data_fd2_battle_party_member_count - 3);
+        (uint8)((uint8)data_fd2_battle_runtime_char_count - 3);
     data_fd2_tile_event_data_table_ptr->turn_events[2].turn =
         (uint8)data_fd2_battle_turn_counter;
 
@@ -1631,7 +1631,7 @@ void fd2_chapter_event_handler_54__ch27_ai_ctrl(uint32 event_arg)
     (void)event_arg;
 
     fd2_set_combat_aux_block_byte_d_low4_for_char_range(
-        0x10, data_fd2_battle_party_member_count - 1, AI_CLASS_ATTACK_SEEK_ADVANCE);
+        0x10, data_fd2_battle_runtime_char_count - 1, AI_CLASS_ATTACK_SEEK_ADVANCE);
 }
 
 /* ----------------------------------------------------------------

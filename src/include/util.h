@@ -46,7 +46,7 @@ ASSERT_SIZE(pathfind_step_frame, 8);
 
 /* ---- globals ---- */
 extern uint32 data_fd2_shared_menu_party_roster_buffer_ptr;             /* 0x53BF7 */
-extern uint32 data_fd2_shared_menu_party_member_count;                  /* 0x53BFB */
+extern int32 data_fd2_shared_menu_party_member_count;                   /* 0x53BFB */
 
 extern void *(*data_ail_alloc_fnptr)(uint32);                           /* 0x52758  AIL allocator hook, defined in ailv3.lib */
 extern void (*data_ail_free_fnptr)(void *);                             /* 0x5275C  AIL release hook, defined in ailv3.lib */

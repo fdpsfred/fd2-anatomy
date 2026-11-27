@@ -32,7 +32,7 @@ void fd2_save_runtime_char_to_template(void)
     uint8 *rt_char;
     uint8 *tmpl;
 
-    for (rt_idx = 0; (int32)rt_idx < (int32)data_fd2_battle_party_member_count;
+    for (rt_idx = 0; (int32)rt_idx < (int32)data_fd2_battle_runtime_char_count;
          rt_idx++) {
         rt_char = (uint8 *)(data_fd2_battle_runtime_char_array_ptr + rt_idx);
 
@@ -499,26 +499,26 @@ int fd2_save_slot_selector_ui(uint32 sav_decrypted_buf, uint32 manual_mode)
     int    result;
 
     result = 0;
-    data_fd2_ui_slide_anim_accumulator_buf_ptr = (uint32)malloc(SCREEN_SIZE);
-    data_fd2_ui_slide_bg_snapshot_buf_ptr = (uint32)malloc(SCREEN_SIZE);
-    data_fd2_ui_slide_composed_target_buf_ptr = (uint32)malloc(SCREEN_SIZE);
+    data_fd2_ui_slide_anim_accumulator_buf_ptr = (uint8 *)malloc(SCREEN_SIZE);
+    data_fd2_ui_slide_bg_snapshot_buf_ptr = (uint8 *)malloc(SCREEN_SIZE);
+    data_fd2_ui_slide_composed_target_buf_ptr = (uint8 *)malloc(SCREEN_SIZE);
     memmove((void *)data_fd2_ui_slide_bg_snapshot_buf_ptr,
             (void *)SCREEN_BASE, SCREEN_SIZE);
     memmove((void *)data_fd2_ui_slide_composed_target_buf_ptr,
             (void *)data_fd2_ui_slide_bg_snapshot_buf_ptr, SCREEN_SIZE);
     fd2_dialog_sprite_blit_normal(
-        data_fd2_ui_slide_composed_target_buf_ptr + 0x8c05,
+        (uint32)data_fd2_ui_slide_composed_target_buf_ptr + PIXEL_ADDR(0, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x70),
         (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr +
             *(uint32 *)(data_fd2_ui_menu_screen_sprite_atlas_buf_ptr + 0x46),
         SCREEN_PITCH);
     fd2_render_save_slot_grid(data_fd2_ui_menu_cursor_idx,
-                              data_fd2_ui_slide_composed_target_buf_ptr,
+                              (uint32)data_fd2_ui_slide_composed_target_buf_ptr,
                               (uint8 *)sav_decrypted_buf);
-    fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_PANEL_SLIDE_IN, 1);
+    fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_PANEL_SLIDE_IN, 1);
     for (intro_iter = 5; intro_iter >= 0; intro_iter--) {
         fd2_slide_panel_down_step((uint32)(intro_iter * 0xd + 0x70),
-                                  data_fd2_ui_slide_anim_accumulator_buf_ptr,
-                                  data_fd2_ui_slide_composed_target_buf_ptr);
+                                  (uint32)data_fd2_ui_slide_anim_accumulator_buf_ptr,
+                                  (uint32)data_fd2_ui_slide_composed_target_buf_ptr);
     }
 
     do {
@@ -526,7 +526,7 @@ int fd2_save_slot_selector_ui(uint32 sav_decrypted_buf, uint32 manual_mode)
 #ifdef FD2_REPLAY
             fd2_replay_pump();   /* non-polling read: ensure a scripted key is ready */
 #endif
-            data_fd2_input_key_input_mode = 0x10;
+            data_fd2_input_key_input_mode = BIOS_KBD_READ_EXTENDED_KEY;
             int386(0x16, (union REGS *)&data_fd2_input_last_key_pressed,
                          (union REGS *)&data_fd2_input_last_key_pressed);
             if (data_fd2_input_key_input_mode == 0xe0
@@ -542,13 +542,13 @@ int fd2_save_slot_selector_ui(uint32 sav_decrypted_buf, uint32 manual_mode)
         }
 
         if (scancode == 0x50 && data_fd2_ui_menu_cursor_idx != 3) {
-            fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr,
+            fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
                                      COMMON_SFX_SELECT, 1);
             data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx + 1;
             fd2_render_save_slot_grid(data_fd2_ui_menu_cursor_idx, SCREEN_BASE,
                                       (uint8 *)sav_decrypted_buf);
         } else if (scancode == 0x48 && data_fd2_ui_menu_cursor_idx != 0) {
-            fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr,
+            fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
                                      COMMON_SFX_SELECT, 1);
             data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx - 1;
             fd2_render_save_slot_grid(data_fd2_ui_menu_cursor_idx, SCREEN_BASE,

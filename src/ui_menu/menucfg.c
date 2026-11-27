@@ -28,7 +28,7 @@
 void fd2_game_options_menu_loop(void)
 {
     int32 menu_options[4];
-    int32 menu_state[4];
+    int32 menu_state[MENU_SLOT_COUNT];
     int input_result;
     int new_volume;
 
@@ -71,9 +71,9 @@ void fd2_game_options_menu_loop(void)
             }
             AIL_set_sequence_volume(data_fd2_audio_bgm_sequence_handle,
                 new_volume, 1000);
-        } else if (data_fd2_ui_menu_cursor_idx == 2) {
+        } else if (data_fd2_ui_menu_cursor_idx == MENU_SLOT_RIGHT) {
             data_fd2_ui_game_speed_flag = data_fd2_ui_game_speed_flag ^ 1;
-        } else if (data_fd2_ui_menu_cursor_idx == 3) {
+        } else if (data_fd2_ui_menu_cursor_idx == MENU_SLOT_DOWN) {
             data_fd2_ui_terrain_hud_user_enabled =
                 data_fd2_ui_terrain_hud_user_enabled ^ 1;
         } else {
@@ -133,7 +133,7 @@ void fd2_open_settings_dialog_with_slide(int32 *menu_options, int32 *menu_state)
     corner_offsets[2] = 0x390;
     corner_offsets[3] = 0x390;
 
-    fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_SETTINGS_DIALOG, 1);
+    fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_SETTINGS_DIALOG, 1);
     fd2_tick_chapter_palette_animation();
 
     fd2_composite_battle_tile_map(
@@ -156,8 +156,8 @@ void fd2_open_settings_dialog_with_slide(int32 *menu_options, int32 *menu_state)
         for (corner_iter = 0; corner_iter < 4; corner_iter++) {
             sprite_id = menu_options[corner_iter] * 3 +
                         menu_state[corner_iter] * 2;
-            sprite_addr = data_fd2_menu_dialog_box_sprite_sheet_ptr +
-                *(int32 *)(data_fd2_menu_dialog_box_sprite_sheet_ptr + sprite_id * 4);
+            sprite_addr = (uint32)data_fd2_menu_dialog_box_sprite_sheet_ptr +
+                *(int32 *)((uint32)data_fd2_menu_dialog_box_sprite_sheet_ptr + sprite_id * 4);
             fd2_blit_sprite_with_stride_setup(
                 panel_anchor + corner_offsets[corner_iter], sprite_addr, WORK_AREA_PITCH);
         }
@@ -206,7 +206,7 @@ void fd2_close_settings_dialog_with_slide(int32 *menu_options, int32 *menu_state
     int sprite_id;
     uint32 sprite_addr;
 
-    fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_SETTINGS_DIALOG, 1);
+    fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_SETTINGS_DIALOG, 1);
     saved_char_idx = fd2_find_char_at_cursor_pos();
 
     panel_anchor = (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET +
@@ -229,8 +229,8 @@ void fd2_close_settings_dialog_with_slide(int32 *menu_options, int32 *menu_state
         for (corner_iter = 0; corner_iter < 4; corner_iter++) {
             sprite_id = menu_options[corner_iter] * 3 +
                         menu_state[corner_iter] * 2;
-            sprite_addr = data_fd2_menu_dialog_box_sprite_sheet_ptr +
-                *(int32 *)(data_fd2_menu_dialog_box_sprite_sheet_ptr + sprite_id * 4);
+            sprite_addr = (uint32)data_fd2_menu_dialog_box_sprite_sheet_ptr +
+                *(int32 *)((uint32)data_fd2_menu_dialog_box_sprite_sheet_ptr + sprite_id * 4);
             fd2_blit_sprite_with_stride_setup(
                 panel_anchor + corner_offsets[corner_iter], sprite_addr, WORK_AREA_PITCH);
         }
@@ -263,7 +263,7 @@ void fd2_close_settings_dialog_with_slide(int32 *menu_options, int32 *menu_state
 void fd2_count_active_menu_items_until_zero(int32 *menu_def)
 {
     for (data_fd2_ui_menu_cursor_idx = 0;
-         data_fd2_ui_menu_cursor_idx < 4 &&
+         (uint32)data_fd2_ui_menu_cursor_idx < MENU_SLOT_COUNT &&
              menu_def[data_fd2_ui_menu_cursor_idx] != 0;
          data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx + 1) {
         /* empty body — search-and-store */
@@ -312,19 +312,19 @@ int fd2_settings_menu_input_step(int32 *menu_options, int32 *menu_state)
 
     if (scancode == 0x48) {
         if (menu_state[0] == 0) {
-            data_fd2_ui_menu_cursor_idx = 0;
+            data_fd2_ui_menu_cursor_idx = MENU_SLOT_UP;
         }
     } else if (scancode == 0x50) {
         if (menu_state[3] == 0) {
-            data_fd2_ui_menu_cursor_idx = 3;
+            data_fd2_ui_menu_cursor_idx = MENU_SLOT_DOWN;
         }
     } else if (scancode == 0x4b) {
         if (menu_state[1] == 0) {
-            data_fd2_ui_menu_cursor_idx = 1;
+            data_fd2_ui_menu_cursor_idx = MENU_SLOT_LEFT;
         }
     } else if (scancode == 0x4d) {
         if (menu_state[2] == 0) {
-            data_fd2_ui_menu_cursor_idx = 2;
+            data_fd2_ui_menu_cursor_idx = MENU_SLOT_RIGHT;
         }
     }
     return 0;
@@ -378,8 +378,8 @@ void fd2_repaint_settings_dialog_borders(uint32 menu_options, uint32 menu_state)
         if ((uint32)corner_iter == data_fd2_ui_menu_cursor_idx) {
             sprite_id += data_fd2_dialog_blink_phase_oscillator;
         }
-        sprite_addr = data_fd2_menu_dialog_box_sprite_sheet_ptr +
-            *(int32 *)(data_fd2_menu_dialog_box_sprite_sheet_ptr + sprite_id * 4);
+        sprite_addr = (uint32)data_fd2_menu_dialog_box_sprite_sheet_ptr +
+            *(int32 *)((uint32)data_fd2_menu_dialog_box_sprite_sheet_ptr + sprite_id * 4);
         fd2_blit_sprite_with_stride_setup(
             panel_anchor + corner_offsets[corner_iter], sprite_addr, WORK_AREA_PITCH);
     }
@@ -411,8 +411,8 @@ void fd2_maybe_load_speed_mode_sfx_bank(void)
 {
     if (data_fd2_ui_game_speed_flag != 0) {
         data_fd2_audio_speed_mode_attack_sfx_bank_buf_ptr = 0;
-        data_fd2_audio_speed_mode_attack_sfx_bank_buf_ptr = fd2_load_dat_resource(
-            (uint32)data_fd2_string_resource_filename_fdother_dat, 0, 0x40);
+        data_fd2_audio_speed_mode_attack_sfx_bank_buf_ptr = (uint8 *)(fd2_load_dat_resource(
+            (uint32)data_fd2_string_resource_filename_fdother_dat, 0, 0x40));
     }
 }
 
@@ -458,4 +458,4 @@ void fd2_maybe_free_speed_mode_sfx_bank(void)
  * fast mode is off it stays NULL and is never read. Accessor: MOV dword ptr
  * [0x53B0F] (32-bit), a single pointer-sized SFX-bank handle.
  * ---------------------------------------------------------------- */
-uint32 data_fd2_audio_speed_mode_attack_sfx_bank_buf_ptr;
+uint8 *data_fd2_audio_speed_mode_attack_sfx_bank_buf_ptr;

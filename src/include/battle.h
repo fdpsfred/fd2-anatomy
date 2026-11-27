@@ -95,20 +95,37 @@ enum battle_tile_map_ptr_mark {
     BATTLE_TILE_MAP_DIALOG_ONLY = 1 /* no tile map loaded; set around a dialog shown outside a battle so it takes the in-battle layout without a battle scene to redraw behind it */
 };
 
+/* Value of data_fd2_battle_end_code, set after every action by
+ * fd2_check_battle_end_condition and the chapter post-action handlers and read
+ * by main. */
+enum battle_end_code {
+    BATTLE_END_CONTINUE = 0,
+    BATTLE_END_DEFEAT   = 1, /* game over */
+    BATTLE_END_VICTORY  = 2
+};
+
+/* AI action scores (data_fd2_battle_ai_best_*_score). */
+enum ai_action_score {
+    AI_SCORE_ACTION_THRESHOLD = 6,    /* an action is taken only with a score of at least this */
+    AI_SCORE_PHYSICAL_HIT     = 8,    /* physical attack: estimated damage above 2 */
+    AI_SCORE_PHYSICAL_KO      = 0x12  /* physical attack: estimated damage defeats the target */
+};
+
 /* ---- globals ---- */
 extern uint8  data_fd2_chapter_init_done_flag;                  /* 0x53A44 */
 extern runtime_char *data_fd2_battle_runtime_char_array_ptr;            /* 0x53A45 */
-extern uint32 data_fd2_battle_party_member_count;                       /* 0x53BEB */
+extern int32  data_fd2_battle_party_slot_count;                        /* 0x53BE7  party slots of the chapter (chapter_battle_setup.party_slot_count) */
+extern int32  data_fd2_battle_runtime_char_count;                      /* 0x53BEB  used entries of the runtime char array (all teams) */
 
 extern uint32 data_fd2_battle_cursor_overlay_mode; /* enum cursor_overlay_mode */ /* 0x51A83 */
 extern uint8  data_fd2_battle_last_hit_or_miss_flag;                    /* 0x53C6B */
-extern uint32 data_fd2_battle_pending_xp_credit;                       /* 0x53EC8 */
+extern int32 data_fd2_battle_pending_xp_credit;                        /* 0x53EC8 */
 
 extern const double data_fd2_battle_ai_enemy_spell_score_multiplier_15; /* 0x50144  const 1.5 */
 extern int32 data_fd2_battle_ai_best_spell_score;                       /* 0x53C23  signed max accumulator (writer @0x15AE8 uses JG) */
 extern uint32 data_fd2_battle_ai_best_spell_target_x;                   /* 0x53C27 */
 extern uint32 data_fd2_battle_ai_best_spell_target_y;                   /* 0x53C2B */
-extern uint32 data_fd2_battle_ai_best_spell_id;                         /* 0x53C2F */
+extern int32 data_fd2_battle_ai_best_spell_id;                          /* 0x53C2F */
 extern int32 data_fd2_battle_ai_best_item_score;                        /* 0x53C33 */
 extern uint32 data_fd2_battle_ai_best_item_target_x;                    /* 0x53C37 */
 extern uint32 data_fd2_battle_ai_best_item_target_y;                    /* 0x53C3B */
@@ -121,11 +138,11 @@ extern int32 data_fd2_battle_ai_best_physical_score;                    /* 0x53C
 extern battle_tile_map *data_fd2_battle_tile_map_ptr;                    /* 0x53A51  0, a tile map, or BATTLE_TILE_MAP_DIALOG_ONLY */
 extern tile_attribute *data_fd2_tile_attribute_flags_buffer_ptr;         /* 0x53A69  indexed by tile id */
 
-extern uint32 data_fd2_battle_map_width_tiles;                          /* 0x53AC1 */
-extern uint32 data_fd2_battle_map_height_tiles;                         /* 0x53AC5 */
+extern int32 data_fd2_battle_map_width_tiles;                           /* 0x53AC1 */
+extern int32 data_fd2_battle_map_height_tiles;                          /* 0x53AC5 */
 
 /* battle turn counter, serialized to FD2.SAV header +0x30C3 */
-extern uint32 data_fd2_battle_turn_counter;                             /* 0x53BEF */
+extern int32 data_fd2_battle_turn_counter;                              /* 0x53BEF */
 
 extern const uint8  data_fd2_audio_per_chapter_player_turn_bgm_track[30];     /* 0x51E63 */
 extern const uint8  data_fd2_audio_per_chapter_enemy_turn_bgm_track[30];      /* 0x51E81 */
@@ -137,6 +154,7 @@ extern uint16 data_fd2_shared_rng_seed;                                 /* 0x627
 
 extern const int32  data_fd2_battle_job_magic_resist_table[28];               /* 0x51F96  [job_id - 1]: spell power taken, in tenths */
 extern const uint8  data_fd2_battle_job_crit_rate_table[28];                  /* 0x5239B */
+extern uint32 data_fd2_battle_end_code; /* enum battle_end_code */ /* 0x53ECC */
 
 /* ---- src/battle/battle.c ---- */
 uint32 fd2_advance_rng_state(void);

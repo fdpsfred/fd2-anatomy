@@ -729,88 +729,92 @@
 00053a75 | 0x4 | /uchar * | data_fd2_chinese_font_sheet | USER_DEFINED
 00053a79 | 0x4 | /short * | data_fd2_current_chapter_text_ptr | USER_DEFINED
 00053a7d | 0x4 | /short * | data_fd2_all_game_text_ptr | USER_DEFINED
-00053aa9 | 0x4 | /undefined4 | data_fd2_battle_view_window_origin_x | USER_DEFINED
-00053aad | 0x4 | /undefined4 | data_fd2_battle_view_window_origin_y | USER_DEFINED
-00053ab1 | 0x4 | /undefined4 | data_fd2_battle_cursor_world_x | USER_DEFINED
-00053ab5 | 0x4 | /undefined4 | data_fd2_battle_cursor_world_y | USER_DEFINED
+00053a81 | 0x4 | /uint | data_fd2_ui_anim_sprite_sheet_ptr | USER_DEFINED
+00053a85 | 0x4 | /uchar * | data_fd2_portrait_sprite_buf_ptr | USER_DEFINED
+00053a89 | 0x4 | /uchar * | data_fd2_menu_dialog_box_sprite_sheet_ptr | USER_DEFINED
+00053a8d | 0x1c | /i86/REGS | data_fd2_input_int16_regs | USER_DEFINED
+00053aa9 | 0x4 | /uint | data_fd2_battle_view_window_origin_x | USER_DEFINED
+00053aad | 0x4 | /uint | data_fd2_battle_view_window_origin_y | USER_DEFINED
+00053ab1 | 0x4 | /uint | data_fd2_battle_cursor_world_x | USER_DEFINED
+00053ab5 | 0x4 | /uint | data_fd2_battle_cursor_world_y | USER_DEFINED
 00053ab9 | 0x4 | /int | data_fd2_battle_cursor_screen_x | USER_DEFINED
 00053abd | 0x4 | /int | data_fd2_battle_cursor_screen_y | USER_DEFINED
-00053ac1 | 0x4 | /undefined4 | data_fd2_battle_map_width_tiles | USER_DEFINED
-00053ac5 | 0x4 | /undefined4 | data_fd2_battle_map_height_tiles | USER_DEFINED
-00053ac9 | 0x8 | /byte[8] | data_orphan_53ac9_8b_final_unreachable_unknown | USER_DEFINED
-00053ad1 | 0x4 | /undefined4 | data_fd2_resource_portrait_sheet_ptr | USER_DEFINED
-00053ad5 | 0x4 | /undefined4 | data_fd2_field_map_tile_event_consumed_flags_ptr | USER_DEFINED
-00053ad9 | 0x4 | /undefined4 | data_fd2_dialog_last_action_text_id_param | USER_DEFINED
-00053add | 0x4 | /undefined4 | data_fd2_dialog_drop_swap_text_id_param | USER_DEFINED
-00053ae1 | 0x4 | /undefined4 | data_fd2_dialog_last_action_value_param | USER_DEFINED
-00053ae5 | 0x4 | /byte[4] | data_orphan_53ae5_4b_final_unreachable_unknown | USER_DEFINED
-00053ae9 | 0x4 | /undefined4 | data_fd2_battle_current_active_char_idx | USER_DEFINED
+00053ac1 | 0x4 | /int | data_fd2_battle_map_width_tiles | USER_DEFINED
+00053ac5 | 0x4 | /int | data_fd2_battle_map_height_tiles | USER_DEFINED
+00053ac9 | 0x8 | /byte[8] | - | -
+00053ad1 | 0x4 | /uint | data_fd2_resource_portrait_sheet_ptr | USER_DEFINED
+00053ad5 | 0x4 | /uchar * | data_fd2_field_map_tile_event_consumed_flags_ptr | USER_DEFINED
+00053ad9 | 0x4 | /uint | data_fd2_dialog_last_action_text_id_param | USER_DEFINED
+00053add | 0x4 | /uint | data_fd2_dialog_drop_swap_text_id_param | USER_DEFINED
+00053ae1 | 0x4 | /int | data_fd2_dialog_last_action_value_param | USER_DEFINED
+00053ae5 | 0x4 | /byte[4] | - | -
+00053ae9 | 0x4 | /uint | data_fd2_battle_current_active_char_idx | USER_DEFINED
 00053aed | 0x4 | /dword | data_fd2_battle_compose_left_edge_clip_offset | USER_DEFINED
-00053af1 | 0x4 | /undefined4 | data_fd2_battle_compose_parallax_scroll_y_rows | USER_DEFINED
-00053af5 | 0x4 | /undefined4 | data_fd2_battle_compose_walk_step_sub_pixel_offset | USER_DEFINED
-00053af9 | 0x1 | /undefined1 | data_fd2_ui_game_speed_flag | USER_DEFINED
-00053afa | 0x1 | /undefined1 | data_fd2_chapter_init_phase_flag | USER_DEFINED
-00053afb | 0x4 | /undefined4 | data_fd2_chapter_cutscene_event_state | USER_DEFINED
-00053aff | 0x4 | /undefined4 | data_fd2_graphics_static_bg_buffer_ptr | USER_DEFINED
-00053b03 | 0x4 | /undefined4 | data_fd2_graphics_animated_bg_buffer_ptr | USER_DEFINED
-00053b07 | 0x4 | /undefined4 | data_fd2_battle_walk_anim_x_scroll_offset | USER_DEFINED
-00053b0b | 0x4 | /undefined4 | data_fd2_battle_walk_anim_y_scroll_rows | USER_DEFINED
-00053b0f | 0x4 | /undefined4 | data_fd2_audio_speed_mode_attack_sfx_bank_buf_ptr | USER_DEFINED
-00053b13 | 0x4 | /dword | data_fd2_audio_status_effect_sfx_handle_ptr | USER_DEFINED
-00053b17 | 0xa0 | /byte[160] | data_fd2_resource_portrait_cache_id_list_base | USER_DEFINED
-00053bdf | 0x4 | /undefined4 | data_fd2_resource_portrait_cache_count | USER_DEFINED
-00053be3 | 0x4 | /undefined4 | data_fd2_resource_field_char_record_count | USER_DEFINED
-00053be7 | 0x4 | /undefined4 | data_fd2_resource_portrait_cache_total_size | USER_DEFINED
-00053beb | 0x4 | /undefined4 | data_fd2_battle_party_member_count | USER_DEFINED
-00053bef | 0x4 | /uint | data_fd2_battle_turn_counter | USER_DEFINED
+00053af1 | 0x4 | /uint | data_fd2_battle_compose_parallax_scroll_y_rows | USER_DEFINED
+00053af5 | 0x4 | /uint | data_fd2_battle_compose_walk_step_sub_pixel_offset | USER_DEFINED
+00053af9 | 0x1 | /uchar | data_fd2_ui_game_speed_flag | USER_DEFINED
+00053afa | 0x1 | /uchar | data_fd2_chapter_init_phase_flag | USER_DEFINED
+00053afb | 0x4 | /uint | data_fd2_chapter_cutscene_event_state | USER_DEFINED
+00053aff | 0x4 | /uchar * | data_fd2_graphics_static_bg_buffer_ptr | USER_DEFINED
+00053b03 | 0x4 | /uchar * | data_fd2_graphics_animated_bg_buffer_ptr | USER_DEFINED
+00053b07 | 0x4 | /int | data_fd2_battle_walk_anim_x_scroll_offset | USER_DEFINED
+00053b0b | 0x4 | /int | data_fd2_battle_walk_anim_y_scroll_rows | USER_DEFINED
+00053b0f | 0x4 | /uchar * | data_fd2_audio_speed_mode_attack_sfx_bank_buf_ptr | USER_DEFINED
+00053b13 | 0x4 | /uchar * | data_fd2_audio_status_effect_sfx_handle_ptr | USER_DEFINED
+00053b17 | 0xa0 | /uint[40] | data_fd2_resource_portrait_cache_id_list_base | USER_DEFINED
+00053bdf | 0x4 | /int | data_fd2_resource_portrait_cache_count | USER_DEFINED
+00053be3 | 0x4 | /int | data_fd2_resource_field_char_record_count | USER_DEFINED
+00053be7 | 0x4 | /int | data_fd2_battle_party_slot_count | USER_DEFINED
+00053beb | 0x4 | /int | data_fd2_battle_runtime_char_count | USER_DEFINED
+00053bef | 0x4 | /int | data_fd2_battle_turn_counter | USER_DEFINED
 00053bf3 | 0x4 | /int | data_fd2_shared_party_total_gold | USER_DEFINED
-00053bf7 | 0x4 | /undefined4 | data_fd2_shared_menu_party_roster_buffer_ptr | USER_DEFINED
-00053bfb | 0x4 | /undefined4 | data_fd2_shared_menu_party_member_count | USER_DEFINED
-00053bff | 0x4 | /undefined4 | data_fd2_resource_last_loaded_resource_size | USER_DEFINED
-00053c03 | 0x4 | /undefined4 | data_fd2_chapter_current_chapter_id | USER_DEFINED
-00053c07 | 0x4 | /undefined4 | data_fd2_graphics_chapter_walk_anim_alt_palette_idx | USER_DEFINED
-00053c0b | 0x4 | /undefined4 | data_fd2_graphics_chapter_ambient_palette_anim_idx | USER_DEFINED
+00053bf7 | 0x4 | /uint | data_fd2_shared_menu_party_roster_buffer_ptr | USER_DEFINED
+00053bfb | 0x4 | /int | data_fd2_shared_menu_party_member_count | USER_DEFINED
+00053bff | 0x4 | /uint | data_fd2_resource_last_loaded_resource_size | USER_DEFINED
+00053c03 | 0x4 | /fd2/common/chapter_id | data_fd2_chapter_current_chapter_id | USER_DEFINED
+00053c07 | 0x4 | /uint | data_fd2_graphics_chapter_walk_anim_alt_palette_idx | USER_DEFINED
+00053c0b | 0x4 | /int | data_fd2_graphics_chapter_ambient_palette_anim_idx | USER_DEFINED
 00053c0f | 0x4 | /uint | data_fd2_graphics_chapter_ambient_palette_anim_tick_latch | USER_DEFINED
-00053c13 | 0x4 | /undefined4 | data_fd2_dialog_blink_phase_oscillator | USER_DEFINED
+00053c13 | 0x4 | /int | data_fd2_dialog_blink_phase_oscillator | USER_DEFINED
 00053c17 | 0x4 | /uint | data_fd2_dialog_blink_phase_oscillator_tick_latch | USER_DEFINED
-00053c1b | 0x4 | /undefined4 | data_fd2_dialog_current_speaker_char_ptr | USER_DEFINED
-00053c1f | 0x4 | /undefined4 | data_fd2_battle_tile_map_anim_frame_counter | USER_DEFINED
-00053c23 | 0x4 | /undefined4 | data_fd2_battle_ai_best_spell_score | USER_DEFINED
-00053c27 | 0x4 | /undefined4 | data_fd2_battle_ai_best_spell_target_x | USER_DEFINED
-00053c2b | 0x4 | /undefined4 | data_fd2_battle_ai_best_spell_target_y | USER_DEFINED
-00053c2f | 0x4 | /undefined4 | data_fd2_battle_ai_best_spell_id | USER_DEFINED
-00053c33 | 0x4 | /undefined4 | data_fd2_battle_ai_best_item_score | USER_DEFINED
-00053c37 | 0x4 | /undefined4 | data_fd2_battle_ai_best_item_target_x | USER_DEFINED
-00053c3b | 0x4 | /undefined4 | data_fd2_battle_ai_best_item_target_y | USER_DEFINED
-00053c3f | 0x4 | /undefined4 | data_fd2_battle_ai_best_item_slot | USER_DEFINED
-00053c43 | 0x4 | /undefined4 | data_fd2_battle_ai_best_physical_target_x | USER_DEFINED
-00053c47 | 0x4 | /undefined4 | data_fd2_battle_ai_best_physical_target_y | USER_DEFINED
-00053c4b | 0x4 | /undefined4 | data_fd2_battle_ai_best_physical_target_idx | USER_DEFINED
-00053c4f | 0x4 | /undefined4 | data_fd2_battle_ai_best_physical_score | USER_DEFINED
-00053c53 | 0x4 | /undefined4 | data_fd2_battle_player_action_result_code | USER_DEFINED
-00053c57 | 0x4 | /undefined4 | data_fd2_ui_menu_cursor_idx | USER_DEFINED
-00053c5b | 0x4 | /undefined4 | data_fd2_ui_slide_anim_accumulator_buf_ptr | USER_DEFINED
-00053c5f | 0x4 | /undefined4 | data_fd2_ui_slide_bg_snapshot_buf_ptr | USER_DEFINED
-00053c63 | 0x4 | /undefined4 | data_fd2_ui_slide_composed_target_buf_ptr | USER_DEFINED
-00053c67 | 0x4 | /undefined4 | data_fd2_dialog_active_portrait_blit_offset | USER_DEFINED
-00053c6b | 0x1 | /undefined1 | data_fd2_battle_last_hit_or_miss_flag | USER_DEFINED
+00053c1b | 0x4 | /fd2/common/runtime_char * | data_fd2_dialog_current_speaker_char_ptr | USER_DEFINED
+00053c1f | 0x4 | /uint | data_fd2_battle_tile_map_anim_frame_counter | USER_DEFINED
+00053c23 | 0x4 | /int | data_fd2_battle_ai_best_spell_score | USER_DEFINED
+00053c27 | 0x4 | /uint | data_fd2_battle_ai_best_spell_target_x | USER_DEFINED
+00053c2b | 0x4 | /uint | data_fd2_battle_ai_best_spell_target_y | USER_DEFINED
+00053c2f | 0x4 | /int | data_fd2_battle_ai_best_spell_id | USER_DEFINED
+00053c33 | 0x4 | /int | data_fd2_battle_ai_best_item_score | USER_DEFINED
+00053c37 | 0x4 | /uint | data_fd2_battle_ai_best_item_target_x | USER_DEFINED
+00053c3b | 0x4 | /uint | data_fd2_battle_ai_best_item_target_y | USER_DEFINED
+00053c3f | 0x4 | /uint | data_fd2_battle_ai_best_item_slot | USER_DEFINED
+00053c43 | 0x4 | /uint | data_fd2_battle_ai_best_physical_target_x | USER_DEFINED
+00053c47 | 0x4 | /uint | data_fd2_battle_ai_best_physical_target_y | USER_DEFINED
+00053c4b | 0x4 | /uint | data_fd2_battle_ai_best_physical_target_idx | USER_DEFINED
+00053c4f | 0x4 | /int | data_fd2_battle_ai_best_physical_score | USER_DEFINED
+00053c53 | 0x4 | /uint | data_fd2_battle_player_action_result_code | USER_DEFINED
+00053c57 | 0x4 | /int | data_fd2_ui_menu_cursor_idx | USER_DEFINED
+00053c5b | 0x4 | /uchar * | data_fd2_ui_slide_anim_accumulator_buf_ptr | USER_DEFINED
+00053c5f | 0x4 | /uchar * | data_fd2_ui_slide_bg_snapshot_buf_ptr | USER_DEFINED
+00053c63 | 0x4 | /uchar * | data_fd2_ui_slide_composed_target_buf_ptr | USER_DEFINED
+00053c67 | 0x4 | /uint | data_fd2_dialog_active_portrait_blit_offset | USER_DEFINED
+00053c6b | 0x1 | /uchar | data_fd2_battle_last_hit_or_miss_flag | USER_DEFINED
 00053c6c | 0xc8 | /byte[200] | data_fd2_battle_floating_damage_sprite_id_queue | USER_DEFINED
 00053d34 | 0xc8 | /byte[200] | data_fd2_battle_floating_damage_x_offset_queue | USER_DEFINED
 00053dfc | 0xc8 | /byte[200] | data_fd2_battle_floating_damage_target_char_idx_queue | USER_DEFINED
-00053ec4 | 0x4 | /undefined4 | data_fd2_battle_spell_aoe_count_and_fx_queue_idx | USER_DEFINED
-00053ec8 | 0x4 | /undefined4 | data_fd2_battle_pending_xp_credit | USER_DEFINED
-00053ecc | 0x4 | /undefined4 | data_fd2_chapter_event_or_battle_end_code | USER_DEFINED
-00053ed0 | 0x4 | /undefined4 | data_fd2_audio_bgm_sequence_handle | USER_DEFINED
-00053ed4 | 0x4 | /byte[4] | data_orphan_53ed4_4b_final_unreachable_unknown | USER_DEFINED
+00053ec4 | 0x4 | /int | data_fd2_battle_spell_aoe_count_and_fx_queue_idx | USER_DEFINED
+00053ec8 | 0x4 | /int | data_fd2_battle_pending_xp_credit | USER_DEFINED
+00053ecc | 0x4 | /fd2/battle/battle_end_code | data_fd2_battle_end_code | USER_DEFINED
+00053ed0 | 0x4 | /void * | data_fd2_audio_bgm_sequence_handle | USER_DEFINED
+00053ed4 | 0x4 | /byte[4] | - | -
 00053ed8 | 0x4 | /void * | data_fd2_audio_bgm_driver_handle | USER_DEFINED
-00053edc | 0x4 | /undefined4 | data_fd2_audio_sfx_dig_driver_handle | USER_DEFINED
-00053ee0 | 0x4 | /undefined4 | data_fd2_audio_bgm_sequence_data_buf_ptr | USER_DEFINED
-00053ee4 | 0x4 | /undefined4 | data_fd2_audio_sfx_sample_handle_0 | USER_DEFINED
-00053ee8 | 0x4 | /undefined4 | data_fd2_audio_sfx_sample_handle_1 | USER_DEFINED
-00053eec | 0x4 | /undefined4 | data_fd2_audio_fdother_sfx_bank_buf_ptr | USER_DEFINED
-00053ef0 | 0x1 | /undefined1 | data_fd2_audio_bgm_driver_available_flag | USER_DEFINED
-00053ef1 | 0x1 | /undefined1 | data_fd2_audio_sfx_driver_available_flag | USER_DEFINED
-00053ef2 | 0x10 | /byte[16] | data_fd2_ui_field_command_menu_state_template | USER_DEFINED
+00053edc | 0x4 | /void * | data_fd2_audio_sfx_dig_driver_handle | USER_DEFINED
+00053ee0 | 0x4 | /uchar * | data_fd2_audio_bgm_sequence_data_buf_ptr | USER_DEFINED
+00053ee4 | 0x4 | /void * | data_fd2_audio_sfx_sample_handle_0 | USER_DEFINED
+00053ee8 | 0x4 | /void * | data_fd2_audio_sfx_sample_handle_1 | USER_DEFINED
+00053eec | 0x4 | /uchar * | data_fd2_audio_fdother_sfx_bank_buf_ptr | USER_DEFINED
+00053ef0 | 0x1 | /uchar | data_fd2_audio_bgm_driver_available_flag | USER_DEFINED
+00053ef1 | 0x1 | /uchar | data_fd2_audio_sfx_driver_available_flag | USER_DEFINED
+00053ef2 | 0x10 | /int[4] | data_fd2_ui_field_command_menu_state_template | USER_DEFINED
 00053f02 | 0x10 | /int[4] | data_fd2_ui_game_options_menu_state_template | USER_DEFINED
 00053f12 | 0x10 | /int[4] | data_fd2_ui_player_action_menu_state_template | USER_DEFINED
 00053f22 | 0x10 | /int[4] | data_fd2_ui_save_load_menu_state_template | USER_DEFINED

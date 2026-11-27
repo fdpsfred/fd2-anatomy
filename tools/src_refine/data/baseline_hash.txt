@@ -1,5 +1,24 @@
-978661beed67bccb280304734926f7217663a1045a1b8a123d5686a0ffd4d3c4
+0fe817a16d51b10c10f2d7aa9223a9b76eed3e36f8bc86e398a71101ccf05e02
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
+# ADVANCED 2026-11-27: data unit object2_00053a81 (the .object2 globals 0x53A81-0x53F41).
+#   Twelve pointer globals become uint8 * / runtime_char * (uses keep the old codegen through
+#   (uint32) casts), integer globals take their int32 signedness, 0x53B17 becomes uint32[40],
+#   eight AX writes use data_fd2_input_int16_regs.w.ax, three globals are renamed
+#   (data_fd2_battle_party_slot_count, data_fd2_battle_runtime_char_count,
+#   data_fd2_battle_end_code; the last two declared in battle.h), and new enums name the
+#   chapter ids, battle end codes, AI scores, BIOS values, menu slots, dialog choices, portrait
+#   positions, battle view tiles, walk step, floating damage queue and palette phases. Every
+#   constant folds to the same immediate. The renames moved 41 COMDEF/BSS globals within
+#   anim/anisummn.c, battle/btl_aisc.c, dialog/dialog.c, field/chtrans.c, life/main.c and
+#   table/btltab2.c (the summon animation counters, the data_fd2_battle_ai_best_* globals, the
+#   dialog portrait and blink globals, data_fd2_battle_tile_map_ptr, data_fd2_battle_runtime_
+#   char_array_ptr, the main.c resource sheet pointers and data_fd2_battle_turn_counter, the
+#   three floating damage queues and data_fd2_battle_combat_speech_bubble_pos_pairs). All 254
+#   address uses offset the pointer value a global holds, index other tables by a scalar's
+#   value, index a moved array within its own extent, or take the address of a scalar passed
+#   by reference, so every access stays within each global's own extent; tools/oob_index_audit
+#   finds 0 unknown-size subscripts. eqcheck PASS[RELOC]; FD2.EXE stays 336669 bytes.
+# Prior baseline: 978661beed67bccb280304734926f7217663a1045a1b8a123d5686a0ffd4d3c4
 # ADVANCED 2026-11-27: data unit param_memmove. The memmove lengths become names: new enums
 #   wide_panel_geometry (WIDE_PANEL_MARGIN, WIDE_PANEL_WIDTH), status_panel_geometry and
 #   money_digit_geometry (gfx.h), dialog_area_backup_geometry and portrait_dialog_text_geometry

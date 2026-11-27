@@ -69,7 +69,7 @@ void fd2_tick_walk_step_footstep_sfx(uint32 walking_char_idx)
     if ((uint32)data_fd2_audio_walk_step_sfx_cadence_counter %
         (uint32)divisor == 0) {
         fd2_play_sfx_with_handle(
-            data_fd2_audio_fdother_sfx_bank_buf_ptr, sfx_id, 1);
+            (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, sfx_id, 1);
     }
     data_fd2_audio_walk_step_sfx_cadence_counter++;
 }
@@ -680,7 +680,7 @@ void fd2_animate_party_addition_with_appear_effect(uint32 target_race_id)
     backup = (uint32)malloc(WORK_AREA_SIZE);
     memmove((void *)backup,
             (void *)data_fd2_graphics_work_area_ptr, WORK_AREA_SIZE);
-    old_char_count = data_fd2_battle_party_member_count;
+    old_char_count = data_fd2_battle_runtime_char_count;
     fd2_load_chapter_portraits_and_dump_tmp(target_race_id);
 
     snapshot = 0;
@@ -699,7 +699,7 @@ void fd2_animate_party_addition_with_appear_effect(uint32 target_race_id)
         src_off = *(int32 *)(snapshot * 4 + explosion_sprite + 6);
         src_ptr = explosion_sprite + src_off;
         for (char_iter = old_char_count;
-             (int32)char_iter < (int32)data_fd2_battle_party_member_count;
+             (int32)char_iter < (int32)data_fd2_battle_runtime_char_count;
              char_iter++) {
             pos_x = data_fd2_battle_runtime_char_array_ptr[char_iter].pos_x;
             pos_y = data_fd2_battle_runtime_char_array_ptr[char_iter].pos_y;
@@ -731,7 +731,7 @@ void fd2_animate_party_addition_with_appear_effect(uint32 target_race_id)
                 }
             }
             data_fd2_graphics_work_area_ptr -= 0xE40;
-            for (; (int32)char_iter < (int32)data_fd2_battle_party_member_count;
+            for (; (int32)char_iter < (int32)data_fd2_battle_runtime_char_count;
                  char_iter++) {
                 if ((data_fd2_battle_runtime_char_array_ptr[char_iter].flags & CHARFLAG_DEAD)
                         == 0) {
@@ -755,7 +755,7 @@ void fd2_animate_party_addition_with_appear_effect(uint32 target_race_id)
                 }
             }
             data_fd2_graphics_work_area_ptr -= 0x8E8;
-            for (; (int32)char_iter < (int32)data_fd2_battle_party_member_count;
+            for (; (int32)char_iter < (int32)data_fd2_battle_runtime_char_count;
                  char_iter++) {
                 if ((data_fd2_battle_runtime_char_array_ptr[char_iter].flags & CHARFLAG_DEAD)
                         == 0) {

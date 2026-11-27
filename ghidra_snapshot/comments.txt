@@ -38602,23 +38602,19 @@ status-clear holy word), and chapter-event scripted credits.
 Readers/drainers: fd2_process_xp_and_level_up_for_char.
 
 === 00053ecc [PLATE]
-data_fd2_chapter_event_or_battle_end_code @ 0x53ECC  (uint32, BSS, 0-init)
+data_fd2_battle_end_code @ 0x53ECC  (4-byte dword)
 
-Shared turn-cycle / chapter event-and-battle-end status code. Written by
-fd2_check_battle_end_condition (standard win/lose check), the per-chapter
-post_action handlers (ch02/10/12/13/15/16/17/18/19/20/21/22-27-28-shared/
-23/25/26/29/30), fd2_init_battle_state_for_chapter (reset at chapter start),
-and main (loop-level reset). Read by main (top-level chapter-clear vs
-chapter-switch dispatch) and the turn-cycle gates in fd2_run_full_turn_cycle,
-fd2_npc_turn_phase_team1, fd2_enemy_turn_phase_team0.
+Battle end code (enum battle_end_code); it has no chapter event use. Set by
+fd2_check_battle_end_condition and the per-chapter post-action handlers
+in this file, and read by main (chapter-clear vs chapter-switch
+dispatch) and fd2_run_full_turn_cycle (NPC/enemy/new-turn phase gate).
 
-Values:  0 = none / battle continues (enemies alive, protagonist alive)
-         1 = chapter cleared / protagonist 蘭 dead -> game over
-         2 = chapter switch / all enemies dead   -> victory
+Values:  0 = BATTLE_END_CONTINUE: battle continues
+         1 = BATTLE_END_DEFEAT: protagonist dead -> game over
+         2 = BATTLE_END_VICTORY: all enemies dead -> chapter end
 
-Every access is a full 32-bit dword (MOV/CMP dword ptr [0x53ECC]); first
-runtime use is always a write. caller_pool=fd2 subsystem=chapter
-data_kind=state_var emit_action=emit_c_const_zero
+Zero-initialized in the image; every access is a full 32-bit dword
+(MOV/CMP dword ptr [0x53ECC]); first runtime use is always a write.
 
 === 00053ed0 [PRE]
 data_fd2_audio_bgm_sequence_handle — dword (4 bytes, HSEQUENCE), BSS, 0-init.

@@ -24,7 +24,7 @@ void fd2_chapter_01_end(void)
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 9, SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
                              DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     fd2_save_runtime_char_to_template();
-    data_fd2_chapter_current_chapter_id = 1;
+    data_fd2_chapter_current_chapter_id = CH02;
 }
 
 /* ----------------------------------------------------------------
@@ -91,7 +91,7 @@ void fd2_chapter_02_end(void)
                              DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     fd2_init_runtime_char_from_base_growth(8);
     fd2_save_runtime_char_to_template();
-    data_fd2_chapter_current_chapter_id = 2;
+    data_fd2_chapter_current_chapter_id = CH03;
 }
 
 /* ----------------------------------------------------------------
@@ -911,7 +911,7 @@ void fd2_chapter_16_end(void)
 
     fd2_save_runtime_char_to_template();
 
-    if ((int32)data_fd2_battle_turn_counter < 0x13 && dead_exceeds_4 != 1 &&
+    if ((int32)data_fd2_battle_turn_counter < (int)CH16_MITTI_RECRUIT_MAX_TURN + 1 && dead_exceeds_4 != 1 &&
         data_fd2_battle_runtime_char_array_ptr->hp_max >= (int)CH16_MITTI_RECRUIT_MIN_HP_MAX) {
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 4, SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
                                  DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
@@ -961,18 +961,18 @@ void fd2_chapter_19_end(void)
 /* ----------------------------------------------------------------
  * data_fd2_chapter_cutscene_event_state @ 0x53AFB  (.object2, 4 bytes)
  *
- * Cutscene palette fade-in tween counter / state flag. Read+written as a
+ * Cutscene fade to black: brightness decrement. Read+written as a
  * 32-bit dword by fd2_cutscene_event_trigger @ 0x138B8 (CMP ==0, CMP ==0x40,
- * INC, then PUSH as the palette index arg to fd2_set_vga_palette_range).
- * Writers fd2_chapter_08_end @ 0x23568/0x23586 and fd2_chapter_01_init set it
- * to 1 (arm the fade-in) then back to 0 (disarm); value range 0..0x40.
+ * INC, then PUSH as the brightness decrement (third argument of fd2_set_vga_palette_range, subtracted from every component; VGA_DAC_LEVEL_COUNT is black)).
+ * fd2_chapter_08_end (@ 0x23568/0x23586) and fd2_chapter_01_init set the starting
+ * decrement 1 and later reset it to 0; value range 0..0x40.
  *
  * Zero-initialized runtime state (memory image all-zero; first touched by an
  * init handler write before any read). Lives here with chend1.c per the
  * data-emit home assignment. Accessed across three field/ files: written
  * (arm=1 / disarm=0) by fd2_chapter_01_init in field/chinit.c and by
  * fd2_chapter_08_end in this file (field/chend1.c); read + incremented (the
- * fade-in tween) by fd2_cutscene_event_trigger in field/chtrans.c.
+ * fade to black) by fd2_cutscene_event_trigger in field/chtrans.c.
  * ---------------------------------------------------------------- */
 uint32 data_fd2_chapter_cutscene_event_state;
 
@@ -997,4 +997,4 @@ uint32 data_fd2_chapter_cutscene_event_state;
  * data-emit home assignment (multi-writer across field/chend1.c, field/chend2.c,
  * field/chinit.c, life/main.c, save/save.c).
  * ---------------------------------------------------------------- */
-uint32 data_fd2_chapter_current_chapter_id;
+int32 data_fd2_chapter_current_chapter_id; /* enum chapter_id */

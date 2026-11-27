@@ -545,7 +545,7 @@ void fd2_play_game_ending_cinematic(void)
     fd2_delay_ms(2000);
 
     /* dialog dispatch 1 */
-    if (data_fd2_chapter_current_chapter_id == 0x1A) {
+    if (data_fd2_chapter_current_chapter_id == CH27) {
         portrait_id = 0x11;
         dialog_id   = 4;
     } else {
@@ -576,7 +576,7 @@ void fd2_play_game_ending_cinematic(void)
     memmove((void *)SCREEN_BASE, vga_backup, SCREEN_SIZE);
 
     /* dialog dispatch 2 */
-    if (data_fd2_chapter_current_chapter_id == 0x1A) {
+    if (data_fd2_chapter_current_chapter_id == CH27) {
         fd2_show_portrait_dialog_with_input(0x15, 0x12);
         fd2_show_portrait_dialog_with_input(0x18, 0x13);
         portrait_id = 0x14;
@@ -613,7 +613,7 @@ void fd2_play_game_ending_cinematic(void)
     fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)workspace, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
 
     /* dialog dispatch 3 */
-    if (data_fd2_chapter_current_chapter_id == 0x1A) {
+    if (data_fd2_chapter_current_chapter_id == CH27) {
         fd2_show_portrait_dialog_with_input(0x20, 0x15);
         fd2_show_portrait_dialog_with_input(0x24, 0x16);
         portrait_id = 0x17;
@@ -780,7 +780,7 @@ void fd2_play_final_chapter_30_ending(void)
     jitter_counter = 0;
 
     fd2_load_chapter_battle_data(0x1E);
-    data_fd2_dialog_active_portrait_blit_offset = 0xC88;
+    data_fd2_dialog_active_portrait_blit_offset = PIXEL_ADDR(0, SCREEN_PITCH, 8, 10);
 
     workspace = malloc(0x36B00);
     memset(workspace, 0, SCREEN_PITCH * 700);

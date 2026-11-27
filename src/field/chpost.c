@@ -36,7 +36,7 @@ void fd2_chapter_02_post_action(uint32 event_arg)
             return;
         }
     }
-    data_fd2_chapter_event_or_battle_end_code = 1;
+    data_fd2_battle_end_code = BATTLE_END_DEFEAT;
 }
 
 /* ----------------------------------------------------------------
@@ -65,7 +65,7 @@ void fd2_chapter_10_post_action(uint32 event_arg)
         fd2_check_char_is_dead(0x33) == 0) {
         return;
     }
-    data_fd2_chapter_event_or_battle_end_code = 1;
+    data_fd2_battle_end_code = BATTLE_END_DEFEAT;
 }
 
 /* ----------------------------------------------------------------
@@ -88,7 +88,7 @@ void fd2_chapter_12_post_action(uint32 event_arg)
     fd2_check_battle_end_condition();
 
     if (fd2_check_char_is_dead(0xE) != 0) {
-        data_fd2_chapter_event_or_battle_end_code = 1;
+        data_fd2_battle_end_code = BATTLE_END_DEFEAT;
     }
 }
 
@@ -134,14 +134,14 @@ void fd2_chapter_13_post_action(uint32 event_arg)
     }
 
     if (some_npc_alive == 0) {
-        data_fd2_chapter_event_or_battle_end_code = 1;
+        data_fd2_battle_end_code = BATTLE_END_DEFEAT;
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 10, SCREEN_BASE, SCREEN_PITCH,
                                  DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     }
 
     if ((int32)data_fd2_battle_turn_counter > 5) {
         if (fd2_check_char_is_dead(0x3B) != 0) {
-            data_fd2_chapter_event_or_battle_end_code = 1;
+            data_fd2_battle_end_code = BATTLE_END_DEFEAT;
             fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 2, SCREEN_BASE, SCREEN_PITCH,
                                      DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         }
@@ -168,7 +168,7 @@ void fd2_chapter_15_post_action(uint32 event_arg)
     fd2_check_battle_end_condition();
 
     if (fd2_check_char_is_dead(0x40) != 0) {
-        data_fd2_chapter_event_or_battle_end_code = 1;
+        data_fd2_battle_end_code = BATTLE_END_DEFEAT;
     }
 }
 
@@ -193,7 +193,7 @@ void fd2_chapter_16_post_action(uint32 event_arg)
     fd2_check_battle_end_condition();
 
     if (fd2_check_char_is_dead(0x41) != 0) {
-        data_fd2_chapter_event_or_battle_end_code = 1;
+        data_fd2_battle_end_code = BATTLE_END_DEFEAT;
     }
 }
 
@@ -226,7 +226,7 @@ void fd2_chapter_17_post_action(uint32 event_arg)
         if (fd2_check_char_is_dead(0x34) != 0) {
             fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 2, SCREEN_BASE, SCREEN_PITCH,
                                      DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-            data_fd2_chapter_event_or_battle_end_code = 1;
+            data_fd2_battle_end_code = BATTLE_END_DEFEAT;
         }
     }
 }
@@ -262,11 +262,11 @@ void fd2_chapter_18_post_action(uint32 event_arg)
     if (fd2_check_char_is_dead(0) != 0 ||
         fd2_check_char_is_dead(0x10) != 0 ||
         fd2_check_char_is_dead(0x11) != 0) {
-        data_fd2_chapter_event_or_battle_end_code = 1;
+        data_fd2_battle_end_code = BATTLE_END_DEFEAT;
     }
 
     if (fd2_check_char_is_dead(0x34) != 0) {
-        data_fd2_chapter_event_or_battle_end_code = 2;
+        data_fd2_battle_end_code = BATTLE_END_VICTORY;
     }
 }
 
@@ -297,7 +297,7 @@ void fd2_chapter_19_post_action(uint32 event_arg)
 
     if ((int32)data_fd2_battle_turn_counter > 6) {
         if (fd2_check_char_is_dead(0x40) != 0) {
-            data_fd2_chapter_event_or_battle_end_code = 1;
+            data_fd2_battle_end_code = BATTLE_END_DEFEAT;
         }
     }
 }
@@ -357,14 +357,14 @@ void fd2_chapter_20_post_action(uint32 event_arg)
         }
     }
     if (some_alive == 0) {
-        data_fd2_chapter_event_or_battle_end_code = 1;
+        data_fd2_battle_end_code = BATTLE_END_DEFEAT;
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 10, SCREEN_BASE, SCREEN_PITCH,
                                  DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     }
 
     if (fd2_check_char_is_dead(0) != 0 ||
         fd2_check_char_is_dead(0x34) != 0) {
-        data_fd2_chapter_event_or_battle_end_code = 1;
+        data_fd2_battle_end_code = BATTLE_END_DEFEAT;
     }
 
     some_alive = 0;
@@ -379,7 +379,7 @@ void fd2_chapter_20_post_action(uint32 event_arg)
         }
     }
     if (some_alive == 0) {
-        data_fd2_chapter_event_or_battle_end_code = 2;
+        data_fd2_battle_end_code = BATTLE_END_VICTORY;
     }
 }
 
@@ -408,7 +408,7 @@ void fd2_chapter_21_post_action(uint32 event_arg)
 
     if (fd2_check_char_is_dead(0x10) != 0 ||
         fd2_check_char_is_dead(0x11) != 0) {
-        data_fd2_chapter_event_or_battle_end_code = 1;
+        data_fd2_battle_end_code = BATTLE_END_DEFEAT;
     }
 }
 
@@ -441,7 +441,7 @@ void fd2_chapter_22_27_28_post_action_shared(uint32 event_arg)
     fd2_check_battle_end_condition();
 
     if (fd2_check_char_is_dead(1) != 0) {
-        data_fd2_chapter_event_or_battle_end_code = 1;
+        data_fd2_battle_end_code = BATTLE_END_DEFEAT;
     }
 }
 
@@ -480,11 +480,11 @@ void fd2_chapter_23_post_action(uint32 event_arg)
         fd2_check_char_is_dead(1) != 0 ||
         fd2_check_char_is_dead(0x10) != 0 ||
         fd2_check_char_is_dead(0x11) != 0) {
-        data_fd2_chapter_event_or_battle_end_code = 1;
+        data_fd2_battle_end_code = BATTLE_END_DEFEAT;
     }
 
     if (fd2_check_char_is_dead(0x12) != 0) {
-        data_fd2_chapter_event_or_battle_end_code = 2;
+        data_fd2_battle_end_code = BATTLE_END_VICTORY;
     }
 }
 
@@ -510,7 +510,7 @@ void fd2_chapter_25_post_action(uint32 event_arg)
     fd2_check_battle_end_condition();
 
     if (fd2_check_char_is_dead(0x10) != 0) {
-        data_fd2_chapter_event_or_battle_end_code = 1;
+        data_fd2_battle_end_code = BATTLE_END_DEFEAT;
     }
 }
 
@@ -539,7 +539,7 @@ void fd2_chapter_26_post_action(uint32 event_arg)
 
     if (fd2_check_char_is_dead(1) != 0 ||
         fd2_check_char_is_dead(2) != 0) {
-        data_fd2_chapter_event_or_battle_end_code = 1;
+        data_fd2_battle_end_code = BATTLE_END_DEFEAT;
     }
 }
 
@@ -584,17 +584,17 @@ void fd2_chapter_29_post_action(uint32 event_arg)
     if (pTileFlags[0x12] != 0 &&
         pTileFlags[0x13] != 0 &&
         pTileFlags[0x14] != 0) {
-        data_fd2_chapter_event_or_battle_end_code = 2;
+        data_fd2_battle_end_code = BATTLE_END_VICTORY;
     }
 
     if (fd2_check_char_is_dead(0) != 0) {
-        data_fd2_chapter_event_or_battle_end_code = 1;
+        data_fd2_battle_end_code = BATTLE_END_DEFEAT;
     }
 
     if (fd2_check_char_is_dead(1) != 0) {
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 9, SCREEN_BASE, SCREEN_PITCH,
                                  DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-        data_fd2_chapter_event_or_battle_end_code = 1;
+        data_fd2_battle_end_code = BATTLE_END_DEFEAT;
     }
 }
 
@@ -633,33 +633,33 @@ void fd2_chapter_30_post_action(uint32 event_arg)
     (void)event_arg;
 
     if (fd2_check_char_is_dead(0x14) != 0) {
-        data_fd2_chapter_event_or_battle_end_code = 2;
+        data_fd2_battle_end_code = BATTLE_END_VICTORY;
     }
 
     if (fd2_check_char_is_dead(0) != 0) {
-        data_fd2_chapter_event_or_battle_end_code = 1;
+        data_fd2_battle_end_code = BATTLE_END_DEFEAT;
     }
 
     if (fd2_check_char_is_dead(1) != 0) {
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 7, SCREEN_BASE, SCREEN_PITCH,
                                  DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-        data_fd2_chapter_event_or_battle_end_code = 1;
+        data_fd2_battle_end_code = BATTLE_END_DEFEAT;
     }
 }
 
 /* ----------------------------------------------------------------
- * data_fd2_chapter_event_or_battle_end_code @ 0x53ECC  (4-byte dword)
+ * data_fd2_battle_end_code @ 0x53ECC  (4-byte dword)
  *
- * Shared turn-cycle / chapter event-and-battle-end status code. Set by
+ * Battle end code (enum battle_end_code); it has no chapter event use. Set by
  * fd2_check_battle_end_condition and the per-chapter post-action handlers
  * in this file, and read by main (chapter-clear vs chapter-switch
  * dispatch) and fd2_run_full_turn_cycle (NPC/enemy/new-turn phase gate).
  *
- * Values:  0 = none / battle continues
- *          1 = chapter cleared / protagonist dead -> game over
- *          2 = chapter switch / all enemies dead  -> victory
+ * Values:  0 = BATTLE_END_CONTINUE: battle continues
+ *          1 = BATTLE_END_DEFEAT: protagonist dead -> game over
+ *          2 = BATTLE_END_VICTORY: all enemies dead -> chapter end
  *
  * Zero-initialized in the image; every access is a full 32-bit dword
  * (MOV/CMP dword ptr [0x53ECC]); first runtime use is always a write.
  * ---------------------------------------------------------------- */
-uint32 data_fd2_chapter_event_or_battle_end_code;
+uint32 data_fd2_battle_end_code; /* enum battle_end_code */

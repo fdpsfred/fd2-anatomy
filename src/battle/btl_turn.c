@@ -37,7 +37,7 @@ void fd2_tick_status_effects_and_show_messages(uint32 team)
     int timer_slot;
     uint8 timer_val;
 
-    for (i = 0; i < (int)data_fd2_battle_party_member_count; i++) {
+    for (i = 0; i < (int)data_fd2_battle_runtime_char_count; i++) {
         pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
               + i * RUNTIME_CHAR_SIZE;
         if (pChar[0x25] != 0 &&
@@ -67,7 +67,7 @@ void fd2_tick_status_effects_and_show_messages(uint32 team)
     data_fd2_chapter_post_action_handler_table
         [data_fd2_chapter_current_chapter_id](0);
 
-    for (i = 0; i < (int)data_fd2_battle_party_member_count; i++) {
+    for (i = 0; i < (int)data_fd2_battle_runtime_char_count; i++) {
         pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
               + i * RUNTIME_CHAR_SIZE;
         for (timer_slot = 0; timer_slot < 6; timer_slot++) {
@@ -113,7 +113,7 @@ int fd2_find_char_at_cursor_pos(void)
 
     pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr;
     for (char_iter = 0;
-         char_iter < (int)data_fd2_battle_party_member_count;
+         char_iter < (int)data_fd2_battle_runtime_char_count;
          char_iter++) {
         if (pChar[0] == data_fd2_battle_cursor_world_x &&
             pChar[1] == data_fd2_battle_cursor_world_y) {
@@ -149,10 +149,10 @@ int fd2_find_char_by_id_or_template(uint32 target_char_id)
     data_fd2_dialog_current_speaker_char_ptr = 0;
     pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr;
     for (char_iter = 0;
-         char_iter < (int)data_fd2_battle_party_member_count;
+         char_iter < (int)data_fd2_battle_runtime_char_count;
          char_iter++) {
         if (pChar[8] == target_char_id) {
-            data_fd2_dialog_current_speaker_char_ptr = (uint32)pChar;
+            data_fd2_dialog_current_speaker_char_ptr = (runtime_char *)pChar;
             if (!fd2_check_char_is_dead(char_iter)) {
                 return char_iter;
             }
@@ -165,7 +165,7 @@ int fd2_find_char_by_id_or_template(uint32 target_char_id)
              i < (int)data_fd2_shared_menu_party_member_count;
              i++) {
             if (tmpl[8] == target_char_id) {
-                data_fd2_dialog_current_speaker_char_ptr = (uint32)tmpl;
+                data_fd2_dialog_current_speaker_char_ptr = (runtime_char *)tmpl;
             }
             tmpl += RUNTIME_CHAR_SIZE;
         }
@@ -205,7 +205,7 @@ void fd2_check_all_player_acted_or_incapacitated(void)
 
     all_done = 1;
     for (char_iter = 0;
-         char_iter < (int)data_fd2_battle_party_member_count;
+         char_iter < (int)data_fd2_battle_runtime_char_count;
          char_iter++) {
         pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
               + char_iter * RUNTIME_CHAR_SIZE;
@@ -323,18 +323,18 @@ void fd2_check_battle_end_condition(void)
     int i;
     uint8 *pChar;
 
-    data_fd2_chapter_event_or_battle_end_code = 2;
-    for (i = 0; i < (int)data_fd2_battle_party_member_count; i++) {
+    data_fd2_battle_end_code = BATTLE_END_VICTORY;
+    for (i = 0; i < (int)data_fd2_battle_runtime_char_count; i++) {
         pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
               + i * RUNTIME_CHAR_SIZE;
         if (pChar[6] == TEAM_ENEMY &&
             (pChar[5] & CHARFLAG_DEAD) == 0) {
-            data_fd2_chapter_event_or_battle_end_code = 0;
+            data_fd2_battle_end_code = BATTLE_END_CONTINUE;
         }
     }
     pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr;
     if (pChar[5] & CHARFLAG_DEAD) {
-        data_fd2_chapter_event_or_battle_end_code = 1;
+        data_fd2_battle_end_code = BATTLE_END_DEFEAT;
     }
 }
 
@@ -373,7 +373,7 @@ int fd2_collect_dead_char_drops(uint32 out_buffer)
     uint8 *pChar;
 
     drop_count = 0;
-    for (i = 0; i < (int)data_fd2_battle_party_member_count; i++) {
+    for (i = 0; i < (int)data_fd2_battle_runtime_char_count; i++) {
         pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
               + i * RUNTIME_CHAR_SIZE;
         if ((pChar[5] & CHARFLAG_DEAD) == 0 &&
@@ -400,7 +400,7 @@ int fd2_collect_pending_death_drops(uint32 out_buffer)
     uint8 *pChar;
 
     drop_count = 0;
-    for (i = 0; i < (int)data_fd2_battle_party_member_count; i++) {
+    for (i = 0; i < (int)data_fd2_battle_runtime_char_count; i++) {
         pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
               + i * RUNTIME_CHAR_SIZE;
         if ((pChar[5] & CHARFLAG_DEAD) == 0 &&
@@ -462,7 +462,7 @@ void fd2_run_full_turn_cycle(void)
     fd2_wait_n_bios_ticks(1);
 
     /* Phase A pass 1: paint heal indicator for qualifying chars. */
-    for (i = 0; i < (int)data_fd2_battle_party_member_count; i++) {
+    for (i = 0; i < (int)data_fd2_battle_runtime_char_count; i++) {
         pc = &data_fd2_battle_runtime_char_array_ptr[i];
         hp_max = (uint32)pc->hp_max;
         if (pc->team == TEAM_PLAYER &&
@@ -481,12 +481,12 @@ void fd2_run_full_turn_cycle(void)
                        WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
     if (any_to_heal) {
         fd2_play_sfx_with_handle(
-            data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_HEAL, 1);
+            (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_HEAL, 1);
     }
     fd2_wait_n_bios_ticks(0);
 
     /* Phase A pass 2: apply hp_max/5 heal (clamped), mark acted. */
-    for (i = 0; i < (int)data_fd2_battle_party_member_count; i++) {
+    for (i = 0; i < (int)data_fd2_battle_runtime_char_count; i++) {
         pc = &data_fd2_battle_runtime_char_array_ptr[i];
         hp_max = (uint32)pc->hp_max;
         if (pc->team == TEAM_PLAYER &&
@@ -514,7 +514,7 @@ void fd2_run_full_turn_cycle(void)
     /* Phase B: end-of-player-turn chapter events + status tick. */
     fd2_fire_chapter_turn_events_for_phase(1);
     fd2_tick_status_effects_and_show_messages(1);
-    if (data_fd2_chapter_event_or_battle_end_code != 0) {
+    if (data_fd2_battle_end_code != 0) {
         return;
     }
 
@@ -522,7 +522,7 @@ void fd2_run_full_turn_cycle(void)
     fd2_maybe_load_speed_mode_sfx_bank();
     fd2_npc_turn_phase_team1();
     fd2_maybe_free_speed_mode_sfx_bank();
-    if (data_fd2_chapter_event_or_battle_end_code != 0) {
+    if (data_fd2_battle_end_code != 0) {
         return;
     }
 
@@ -540,7 +540,7 @@ void fd2_run_full_turn_cycle(void)
     fd2_composite_battle_frame(0);
     fd2_fire_chapter_turn_events_for_phase(0);
     fd2_tick_status_effects_and_show_messages(0);
-    if (data_fd2_chapter_event_or_battle_end_code != 0) {
+    if (data_fd2_battle_end_code != 0) {
         return;
     }
 
@@ -551,7 +551,7 @@ void fd2_run_full_turn_cycle(void)
     fd2_maybe_load_speed_mode_sfx_bank();
     fd2_enemy_turn_phase_team0();
     fd2_maybe_free_speed_mode_sfx_bank();
-    if (data_fd2_chapter_event_or_battle_end_code != 0) {
+    if (data_fd2_battle_end_code != 0) {
         return;
     }
 
@@ -815,7 +815,7 @@ int fd2_count_active_chars_for_team_filter(uint32 team)
     runtime_char *pc;
 
     count = 0;
-    for (i = 0; i < (int)data_fd2_battle_party_member_count; i++) {
+    for (i = 0; i < (int)data_fd2_battle_runtime_char_count; i++) {
         pc = &data_fd2_battle_runtime_char_array_ptr[i];
         if (pc->team == team &&
             pc->form_id != UNIT_SWAMP_MONSTER &&
@@ -1016,7 +1016,7 @@ void fd2_kill_runtime_chars_from_index_to_end(uint32 start_char_idx)
     uint32 i;
 
     for (i = start_char_idx;
-         (int)i < (int)data_fd2_battle_party_member_count; i++) {
+         (int)i < (int)data_fd2_battle_runtime_char_count; i++) {
         data_fd2_battle_runtime_char_array_ptr[i].hp_current = 0;
     }
     fd2_play_death_animation_and_mark_dead();
@@ -1035,7 +1035,7 @@ void fd2_kill_runtime_chars_from_index_to_end(uint32 start_char_idx)
  * Home owner: btl_turn.c. Also written from gfx/rndmenu.c,
  * ui_menu/menufld.c, ui_menu/promote.c, ui_menu/shop.c (multi-writer).
  * ---------------------------------------------------------------- */
-uint32 data_fd2_dialog_last_action_value_param = 0;
+int32 data_fd2_dialog_last_action_value_param = 0;
 
 /* ----------------------------------------------------------------
  * data_fd2_dialog_current_speaker_char_ptr @ 0x53C1B (.object2, 4 bytes)
@@ -1052,4 +1052,4 @@ uint32 data_fd2_dialog_last_action_value_param = 0;
  * Always cleared before first use each call, so the binary stores it
  * zero-init (NULL). Home owner: btl_turn.c (alongside the writer).
  * ---------------------------------------------------------------- */
-uint32 data_fd2_dialog_current_speaker_char_ptr = 0;
+runtime_char *data_fd2_dialog_current_speaker_char_ptr = 0;

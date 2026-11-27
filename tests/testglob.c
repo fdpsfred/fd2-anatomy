@@ -501,7 +501,7 @@ void tg_install_compositor_safe_atlases(void)
     }
     tg_fill_skip_sprite(tg_pcache + 0x780);
     data_fd2_portrait_sprite_cache = tg_pcache;
-    *(uint32 *)data_fd2_resource_portrait_cache_id_list_base = 0;  /* char_id 0    */
+    data_fd2_resource_portrait_cache_id_list_base[0] = 0;  /* char_id 0    */
     data_fd2_resource_portrait_cache_count = 1;                    /* -> cache hit */
     data_fd2_resource_portrait_cache_buffer_used = 0x780;
 
@@ -788,7 +788,7 @@ void fd2_composite_then_animate_projectiles(void) { }
 /* fd2_load_chapter_portraits_and_dump_tmp: now in rsrc/rsrc.c */
 /* fd2_init_runtime_char_for_battle is now emitted in src/battle/btl_init.c
  * and linked for real; its caller test in tests/rsrc/rsrc.c drives the real
- * function and observes data_fd2_battle_party_member_count. */
+ * function and observes data_fd2_battle_runtime_char_count. */
 /* fd2_play_palette_fade_to_black: now emitted in src/gfx/palette.c and linked
  * for real; its life-suite callers (fd2_load_save_and_init_engine,
  * fd2_main_menu_dispatcher) drive the real fade, so their fixtures

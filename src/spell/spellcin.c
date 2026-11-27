@@ -111,7 +111,7 @@ void fd2_cast_earthquake_spell_with_screen_shake(
         fd2_blit_rectangle(buf_table[i] + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH,
             (uint32)data_fd2_graphics_work_area_ptr + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
         data_fd2_graphics_work_area_ptr = (uint8 *)buf_table[i];
-        for (chr = 0; chr < (int)data_fd2_battle_party_member_count; chr++) {
+        for (chr = 0; chr < (int)data_fd2_battle_runtime_char_count; chr++) {
             if ((data_fd2_battle_runtime_char_array_ptr[chr].flags & CHARFLAG_DEAD) == 0) {
                 fd2_paint_char_sprite_at_world_pos((uint32)chr);
             }
@@ -122,7 +122,7 @@ void fd2_cast_earthquake_spell_with_screen_shake(
     for (i = 0; i < 0x3c; i++) {
         if (i < 0x2b && i % 6 == 0) {
             fd2_play_sfx_with_handle(
-                data_fd2_audio_status_effect_sfx_handle_ptr, 0xd, 1);
+                (uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 0xd, 1);
         }
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH, buf_table[i % 4] + WORK_AREA_VIEW_OFFSET,
             WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
@@ -977,7 +977,7 @@ void fd2_cast_screen_wide_spell_with_fade(uint32 epicenter_tile_x,
     fd2_composite_battle_tile_map(snapshot + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, 0xd, 8,
         data_fd2_battle_view_window_origin_x,
         data_fd2_battle_view_window_origin_y);
-    fd2_play_sfx_with_handle(data_fd2_audio_status_effect_sfx_handle_ptr,
+    fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr,
         0xb, 1);
 
     for (frame_iter = 9; frame_iter > 0; frame_iter--) {

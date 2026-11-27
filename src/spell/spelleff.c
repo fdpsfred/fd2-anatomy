@@ -1146,7 +1146,7 @@ void fd2_cast_status_inflict_spell(uint32 caster_unit_id, uint32 spell_id,
  * earthquake / variant / staged / status-clear casts. Readers: the same
  * plus fd2_animate_spell_projectile_paths and fd2_cast_status_inflict_spell.
  * ---------------------------------------------------------------- */
-uint32 data_fd2_battle_spell_aoe_count_and_fx_queue_idx;
+int32 data_fd2_battle_spell_aoe_count_and_fx_queue_idx;
 
 /* ----------------------------------------------------------------
  * data_fd2_battle_pending_xp_credit @ 0x53EC8  (4 bytes)
@@ -1175,4 +1175,4 @@ uint32 data_fd2_battle_spell_aoe_count_and_fx_queue_idx;
  * spell 17, status-clear holy word), and the chapter-event scripted credits.
  * Readers/drainers: fd2_process_xp_and_level_up_for_char.
  * ---------------------------------------------------------------- */
-uint32 data_fd2_battle_pending_xp_credit;
+int32 data_fd2_battle_pending_xp_credit;

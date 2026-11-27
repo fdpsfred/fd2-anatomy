@@ -200,26 +200,26 @@ const int32 data_fd2_ui_chapter_intro_dialog_corner_offset_table_b[4] = { -39, -
  *
  * Per-option enable/disable flag state for the in-field command menu,
  * paired with data_fd2_ui_field_command_menu_options_template @ 0x51E9F.
- * 4 x int32 entries, all 0 (= all four options Save/Load, End Turn,
- * Options, Suspend are always selectable). The sole reader
+ * MENU_SLOT_COUNT int32 entries, all 0 (the four slots: up = status/save/load/quit
+ * submenu, left = march, right = game options, down = end turn). The sole reader
  * fd2_field_command_menu_loop (@ 0x16F55) copies all four 32-bit words into
  * a local menu_state[16] buffer with a count-4 REP MOVSD (MOV ECX,4;
  * MOV ESI,0x53EF2; REP MOVSD -> 32-bit elements), then hands that buffer to
  * fd2_open_settings_dialog_with_slide / fd2_settings_menu_input_step, which
- * mutate the per-option flags on the local copy during navigation. The
+ * only read the local copy; nothing writes it. The
  * global source array is never written -> statically all zero. Element type
  * int32[4] matches the dword copy stride and the sibling *_menu_state_template
  * family (e.g. data_fd2_ui_save_load_menu_state_template @ 0x53F22).
  */
-const int32 data_fd2_ui_field_command_menu_state_template[4] = { 0, 0, 0, 0 };
+const int32 data_fd2_ui_field_command_menu_state_template[MENU_SLOT_COUNT] = { 0, 0, 0, 0 };
 
 /* ----------------------------------------------------------------
  * data_fd2_ui_game_options_menu_state_template @ 0x53F02  (16 bytes)
  *
  * Per-option enable/disable flag state for the game-options (settings) menu,
  * paired with data_fd2_ui_game_options_menu_slots_template @ 0x51EAF.
- * 4 x int32 entries, all 0 (= all four options BGM / SE / Speed / Other are
- * always selectable). The sole reader fd2_game_options_menu_loop (@ 0x16FDD)
+ * MENU_SLOT_COUNT int32 entries, all 0 (= all four options BGM / SE / Speed / Other are
+ * always selectable). The sole reader fd2_game_options_menu_loop (@ 0x1728C)
  * copies all four 32-bit words into a local menu_state[16] buffer with a
  * count-4 REP MOVSD (MOV ECX,4; MOV ESI,0x53F02; REP MOVSD -> 32-bit
  * elements), then hands that buffer to fd2_open_settings_dialog_with_slide /
@@ -229,14 +229,14 @@ const int32 data_fd2_ui_field_command_menu_state_template[4] = { 0, 0, 0, 0 };
  * int32[4] matches the dword copy stride and the sibling *_menu_state_template
  * family (e.g. data_fd2_ui_field_command_menu_state_template @ 0x53EF2).
  */
-const int32 data_fd2_ui_game_options_menu_state_template[4] = { 0, 0, 0, 0 };
+const int32 data_fd2_ui_game_options_menu_state_template[MENU_SLOT_COUNT] = { 0, 0, 0, 0 };
 
 /* ----------------------------------------------------------------
  * data_fd2_ui_player_action_menu_state_template @ 0x53F12  (16 bytes)
  *
  * Per-slot enable/disable flag state for the player's inline action submenu
  * (Attack / Spell / Item / Wait), paired with
- * data_fd2_ui_inline_action_menu_template @ 0x51ED5. 4 x int32 entries, all 0.
+ * data_fd2_ui_inline_action_menu_template @ 0x51ED5. MENU_SLOT_COUNT int32 entries, all 0.
  * The sole reader fd2_player_action_menu_loop (@ 0x18890) copies all four
  * 32-bit words into a local menu_state[16] buffer with a count-4 REP MOVSD
  * (MOV ECX,4; MOV ESI,0x53F12; REP MOVSD -> 32-bit elements) at the start of
@@ -251,14 +251,14 @@ const int32 data_fd2_ui_game_options_menu_state_template[4] = { 0, 0, 0, 0 };
  * indexing, and matches the sibling *_menu_state_template family (e.g.
  * data_fd2_ui_game_options_menu_state_template @ 0x53F02).
  */
-const int32 data_fd2_ui_player_action_menu_state_template[4] = { 0, 0, 0, 0 };
+const int32 data_fd2_ui_player_action_menu_state_template[MENU_SLOT_COUNT] = { 0, 0, 0, 0 };
 
 /* ----------------------------------------------------------------
  * data_fd2_ui_save_load_menu_state_template @ 0x53F22  (16 bytes)
  *
  * Per-option enable/disable flag state for the field status/save/load/quit
  * submenu, paired with data_fd2_ui_field_status_save_load_quit_menu_template @ 0x51EF5.
- * 4 x int32 entries, all 0 at rest. The sole reader
+ * MENU_SLOT_COUNT int32 entries, all 0 at rest. The sole reader
  * fd2_field_menu_status_save_load_quit_dispatch (@ 0x19DF7) copies all four
  * 32-bit words into a local menu_state[16] buffer with a count-4 REP MOVSD
  * (MOV ECX,4; MOV ESI,0x53F22; REP MOVSD -> 32-bit elements), then mutates
@@ -271,14 +271,14 @@ const int32 data_fd2_ui_player_action_menu_state_template[4] = { 0, 0, 0, 0 };
  * int32[4] matches the dword copy stride and the sibling *_menu_state_template
  * family (e.g. data_fd2_ui_player_action_menu_state_template @ 0x53F12).
  */
-const int32 data_fd2_ui_save_load_menu_state_template[4] = { 0, 0, 0, 0 };
+const int32 data_fd2_ui_save_load_menu_state_template[MENU_SLOT_COUNT] = { 0, 0, 0, 0 };
 
 /* ----------------------------------------------------------------
  * data_fd2_ui_item_command_menu_state_template @ 0x53F32  (16 bytes)
  *
  * Per-option enable/disable flag state for the battle item command submenu
  * (Use / Give / Sort-Equip / Drop), paired with
- * data_fd2_ui_item_command_menu_template @ 0x51F05. 4 x int32 entries, all 0
+ * data_fd2_ui_item_command_menu_template @ 0x51F05. MENU_SLOT_COUNT int32 entries, all 0
  * at rest (= all four options selectable). The sole reader
  * fd2_item_command_menu_dispatch (@ 0x1BC0A) copies all four 32-bit words into
  * a local menu_state[16] buffer with a count-4 REP MOVSD (MOV ECX,4;
@@ -293,4 +293,4 @@ const int32 data_fd2_ui_save_load_menu_state_template[4] = { 0, 0, 0, 0 };
  * the sibling *_menu_state_template family (e.g.
  * data_fd2_ui_save_load_menu_state_template @ 0x53F22).
  */
-const int32 data_fd2_ui_item_command_menu_state_template[4] = { 0, 0, 0, 0 };
+const int32 data_fd2_ui_item_command_menu_state_template[MENU_SLOT_COUNT] = { 0, 0, 0, 0 };

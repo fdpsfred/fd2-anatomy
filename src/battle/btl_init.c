@@ -16,10 +16,10 @@
 void fd2_init_battle_state_for_chapter(void)
 {
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
-    data_fd2_chapter_event_or_battle_end_code = 0;
+    data_fd2_battle_end_code = BATTLE_END_CONTINUE;
     fd2_load_chapter_battle_data(data_fd2_chapter_current_chapter_id);
     memset((void *)data_fd2_field_map_tile_event_consumed_flags_ptr,
-           0, 0x20);
+           0, TILE_EVENT_FLAGS_SIZE);
     data_fd2_battle_view_window_origin_x = 0;
     data_fd2_battle_view_window_origin_y = 0;
     data_fd2_battle_cursor_world_x = 0;
@@ -84,7 +84,7 @@ void fd2_init_runtime_char_for_battle(uint32 char_field_idx, uint32 fdicon_fp)
     int     portrait_idx;
 
     pSlot = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-          + data_fd2_battle_party_member_count * RUNTIME_CHAR_SIZE;
+          + data_fd2_battle_runtime_char_count * RUNTIME_CHAR_SIZE;
 
     pField = (uint8 *)((uint32)data_fd2_chapter_char_spawn_pos_table + char_field_idx * 6);
     desired_x = (uint32)pField[2];
@@ -211,8 +211,8 @@ void fd2_init_runtime_char_for_battle(uint32 char_field_idx, uint32 fdicon_fp)
     *(uint16 *)(pSlot + 0x44) = total_MP;
     *(uint16 *)(pSlot + 0x46) = total_MP;
 
-    fd2_recalculate_combat_stats(data_fd2_battle_party_member_count);
-    data_fd2_battle_party_member_count = data_fd2_battle_party_member_count + 1;
+    fd2_recalculate_combat_stats(data_fd2_battle_runtime_char_count);
+    data_fd2_battle_runtime_char_count = data_fd2_battle_runtime_char_count + 1;
 }
 
 /* ----------------------------------------------------------------
@@ -363,7 +363,7 @@ void fd2_clear_all_chars_facing(void)
 
     pSlot = (uint8 *)data_fd2_battle_runtime_char_array_ptr;
     for (char_idx = 0;
-         char_idx < (int)data_fd2_battle_party_member_count;
+         char_idx < (int)data_fd2_battle_runtime_char_count;
          char_idx = char_idx + 1) {
         pSlot[3] = FACING_DOWN;
         pSlot = pSlot + RUNTIME_CHAR_SIZE;
@@ -387,7 +387,7 @@ void fd2_clear_all_chars_acted_flag(void)
     int char_iter;
 
     for (char_iter = 0;
-         char_iter < (int)data_fd2_battle_party_member_count;
+         char_iter < (int)data_fd2_battle_runtime_char_count;
          char_iter = char_iter + 1) {
         data_fd2_battle_runtime_char_array_ptr[char_iter].flags =
             (uint8)(data_fd2_battle_runtime_char_array_ptr[char_iter].flags

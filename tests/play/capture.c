@@ -55,9 +55,9 @@ void fd2_play_capture(int idx)
     }
 
     hdr[0]  = (long)data_fd2_chapter_current_chapter_id;
-    hdr[1]  = (long)data_fd2_chapter_event_or_battle_end_code;
+    hdr[1]  = (long)data_fd2_battle_end_code;
     hdr[2]  = (long)data_fd2_battle_turn_counter;
-    hdr[3]  = (long)data_fd2_battle_party_member_count;
+    hdr[3]  = (long)data_fd2_battle_runtime_char_count;
     hdr[4]  = (long)data_fd2_shared_party_total_gold;
     hdr[5]  = (long)data_fd2_battle_cursor_world_x;
     hdr[6]  = (long)data_fd2_battle_cursor_world_y;
@@ -75,7 +75,7 @@ void fd2_play_capture(int idx)
     f = fopen(name, "wb");
     if (f != NULL) {
         fwrite(hdr, sizeof(long), ST_HDR_WORDS, f);
-        n = data_fd2_battle_party_member_count;
+        n = data_fd2_battle_runtime_char_count;
         if (n > ST_MAX_CHARS) {
             n = ST_MAX_CHARS;
         }

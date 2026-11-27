@@ -49,6 +49,19 @@ enum facing {
     FACING_COUNT = 4    /* number of facing values */
 };
 
+/* Chapter ids: the value of data_fd2_chapter_current_chapter_id. chapter_id
+ * counts from 0, one less than the chapter number the player sees. */
+enum chapter_id {
+    CH01 = 0x00, CH02 = 0x01, CH03 = 0x02, CH04 = 0x03, CH05 = 0x04,
+    CH06 = 0x05, CH07 = 0x06, CH08 = 0x07, CH09 = 0x08, CH10 = 0x09,
+    CH11 = 0x0A, CH12 = 0x0B, CH13 = 0x0C, CH14 = 0x0D, CH15 = 0x0E,
+    CH16 = 0x0F, CH17 = 0x10, CH18 = 0x11, CH19 = 0x12, CH20 = 0x13,
+    CH21 = 0x14, CH22 = 0x15, CH23 = 0x16, CH24 = 0x17, CH25 = 0x18,
+    CH26 = 0x19, CH27 = 0x1A, CH28 = 0x1B, CH29 = 0x1C, CH30 = 0x1D,
+    CH01_PROLOGUE_MAP_B = 0x1F, /* second prologue map, set by fd2_chapter_01_init before the CH01 battle */
+    CH01_PROLOGUE_MAP_A = 0x20  /* first prologue map, set by fd2_chapter_01_init */
+};
+
 /* runtime_char.flags bits */
 enum char_flag {
     CHARFLAG_DEAD       = 0x01,
@@ -415,7 +428,8 @@ enum level_limit {
 
 /* EXP formula values. */
 enum exp_rule {
-    ADVANCED_JOB_LEVEL_BONUS = 0x1E /* 30: added to the level of a unit with an advanced job before the level enters an EXP formula */
+    ADVANCED_JOB_LEVEL_BONUS = 0x1E, /* 30: added to the level of a unit with an advanced job before the level enters an EXP formula */
+    EXP_GAIN_PER_ACTION_MAX  = 0x63 /* 99: EXP credited for one action (data_fd2_battle_pending_xp_credit) is clamped to this */
 };
 
 /* Class-promotion rules. A form is a value of runtime_char.form_id (enum

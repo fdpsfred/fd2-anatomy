@@ -8,7 +8,15 @@
 
 /* Conditions fd2_chapter_16_end checks before 蜜蒂 joins the party. */
 enum ch16_mitti_recruit_rule {
-    CH16_MITTI_RECRUIT_MIN_HP_MAX = 0x140 /* 320: runtime_char.hp_max of the first unit of the runtime char array must be at least this */
+    CH16_MITTI_RECRUIT_MIN_HP_MAX = 0x140, /* 320: runtime_char.hp_max of the first unit of the runtime char array must be at least this */
+    CH16_MITTI_RECRUIT_MAX_TURN   = 0x12   /* 18: data_fd2_battle_turn_counter must not exceed this */
+};
+
+/* Buffer pointed to by data_fd2_field_map_tile_event_consumed_flags_ptr:
+ * per-chapter event state bytes, cleared when a chapter starts and kept in the
+ * save file. */
+enum tile_event_flags_layout {
+    TILE_EVENT_FLAGS_SIZE = 0x20 /* bytes */
 };
 
 /* data_fd2_chapter_pending_event_handler_idx while no tile event is pending;
@@ -108,8 +116,7 @@ enum chapter_end_flash {
 };
 
 /* ---- globals ---- */
-extern uint32 data_fd2_chapter_current_chapter_id;                      /* 0x53C03 */
-extern uint32 data_fd2_chapter_event_or_battle_end_code;                /* 0x53ECC */
+extern int32 data_fd2_chapter_current_chapter_id;                       /* enum chapter_id */ /* 0x53C03 */
 extern uint32 data_fd2_chapter_cutscene_event_state;                    /* 0x53AFB */
 
 /* ch20 end-scene char position tables (private to fd2_chapter_20_end) */
@@ -236,7 +243,7 @@ extern const drop_record data_fd2_chapter_event_handler_37_drop_entry_inline; /*
  * read only by that handler. */
 extern const uint8 data_fd2_chapter_event_handler_3a_pickup_item_id_table_inline[5]; /* 0x5274E */
 
-extern uint32 data_fd2_field_map_tile_event_consumed_flags_ptr;         /* 0x53AD5 */
+extern uint8 *data_fd2_field_map_tile_event_consumed_flags_ptr;         /* 0x53AD5 */
 
 extern void (*const data_fd2_chapter_init_handler_table[30])(void);     /* 0x51D71 */
 extern void (*const data_fd2_chapter_end_handler_table[30])(void);      /* 0x51DE9 */

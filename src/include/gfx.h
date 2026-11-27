@@ -58,6 +58,31 @@ enum work_area_anchor {
     WORK_AREA_SCREEN_OFFSET = WORK_AREA_VIEW_OFFSET - 4 * WORK_AREA_PITCH - 4 /* 0x7964: screen (0,0) in the work area */
 };
 
+/* The battle view in tiles, and its top left pixel on the screen
+ * (BATTLE_VIEW_SCREEN_OFFSET = BATTLE_VIEW_SCREEN_Y * SCREEN_PITCH +
+ * BATTLE_VIEW_SCREEN_X). */
+enum battle_view_tiles {
+    BATTLE_VIEW_COLS     = BATTLE_VIEW_WIDTH / TILE_SIZE,  /* 13 */
+    BATTLE_VIEW_ROWS     = BATTLE_VIEW_HEIGHT / TILE_SIZE, /* 8 */
+    BATTLE_VIEW_SCREEN_X = 4,
+    BATTLE_VIEW_SCREEN_Y = 4
+};
+
+/* Battle character sprites have this many frames per facing. The animation
+ * phase cycles 0..3; phase 3 has no frame of its own, so readers either fold
+ * it back to frame 1 or hold frame 2. */
+enum char_sprite_layout {
+    CHAR_SPRITE_FRAMES_PER_FACING = 3
+};
+
+/* fd2_tick_chapter_palette_animation steps the two chapter animation phases
+ * (data_fd2_graphics_chapter_ambient_palette_anim_idx,
+ * data_fd2_graphics_chapter_walk_anim_alt_palette_idx) through this many
+ * values. */
+enum chapter_palette_anim {
+    CHAPTER_PALETTE_ANIM_PHASE_COUNT = 4
+};
+
 /* Cinematic composite area. The battle, spell, promotion and ending
  * cinematics compose their frames in an off-screen buffer whose rows are
  * COMPOSITE_AREA_PITCH bytes apart: two 320-wide screens side by side, the

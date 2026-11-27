@@ -6,6 +6,15 @@
 
 /* Types, constants, globals and prototypes of the src/input/ subsystem. */
 
+/* Values written into data_fd2_input_int16_regs before int386. INT 10h takes
+ * AX: AH = 0 (set video mode) and AL = the mode, so the AX value is the mode
+ * number. INT 16h takes the function number in AH. */
+enum bios_service_value {
+    VIDEO_MODE_TEXT_80X25      = 0x03,
+    VIDEO_MODE_VGA_320X200     = 0x13,
+    BIOS_KBD_READ_EXTENDED_KEY = 0x10
+};
+
 /* ---- globals ---- */
 extern int32  data_fd2_ui_recruitment_screen_repaint_tick_latch;         /* 0x54127 */
 

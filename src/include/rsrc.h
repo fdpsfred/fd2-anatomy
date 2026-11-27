@@ -46,8 +46,8 @@ ASSERT_SIZE(char_spawn_pos_table, 8);   /* header plus one entry */
 /* ---- globals ---- */
 extern char_spawn_pos_table *data_fd2_chapter_char_spawn_pos_table;         /* 0x53A59 */
 
-extern uint32 data_fd2_graphics_static_bg_buffer_ptr;                   /* 0x53AFF */
-extern uint32 data_fd2_graphics_animated_bg_buffer_ptr;                 /* 0x53B03 */
+extern uint8 *data_fd2_graphics_static_bg_buffer_ptr;                   /* 0x53AFF */
+extern uint8 *data_fd2_graphics_animated_bg_buffer_ptr;                 /* 0x53B03 */
 
 extern const char data_fd2_string_resource_filename_fdtxt_dat[10];      /* 0x51A43  "FDTXT.DAT" */
 extern const char data_fd2_string_resource_filename_fdother_dat[12];    /* 0x51A4D  "FDOTHER.DAT" */
@@ -62,11 +62,10 @@ extern const char data_fd2_string_chapter_battle_oom_msg_runtime_char[20]; /* 0x
 extern const char data_fd2_string_field_map_fdicon_not_found_err[35];    /* 0x50086  "\n\n File not found 'FDICON.B24!! \n\n" */
 
 extern uint32 data_fd2_resource_portrait_cache_buffer_used;             /* 0x539EC */
-extern uint32 data_fd2_resource_portrait_cache_count;                   /* 0x53BDF */
-extern uint32 data_fd2_resource_field_char_record_count;            /* 0x53BE3 */
-extern uint32 data_fd2_resource_portrait_cache_total_size;              /* 0x53BE7 */
+extern int32 data_fd2_resource_portrait_cache_count;                    /* 0x53BDF */
+extern int32 data_fd2_resource_field_char_record_count;             /* 0x53BE3 */
 extern uint8 *data_fd2_portrait_sprite_cache;                                   /* 0x53A61  offset table, then sprite data */
-extern uint8  data_fd2_resource_portrait_cache_id_list_base[160];       /* 0x53B17 */
+extern uint32 data_fd2_resource_portrait_cache_id_list_base[40];      /* 0x53B17  id of each portrait cache slot */
 extern uint32 data_fd2_resource_last_loaded_resource_size;              /* 0x53BFF */
 
 extern const char data_fd2_string_resource_filename_fdmus_dat[10];                        /* 0x51A79  "FDMUS.DAT" */

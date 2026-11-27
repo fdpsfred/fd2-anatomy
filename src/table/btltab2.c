@@ -266,7 +266,7 @@ combat_bubble_pos data_fd2_battle_combat_speech_bubble_pos_pairs[2];
  * Both the 8-bit MOV stores and the MOVZX (zero-extending) load prove an
  * unsigned 1-byte element with stride 1, so the element type is uint8.
  * ---------------------------------------------------------------- */
-uint8 data_fd2_battle_floating_damage_sprite_id_queue[200];
+uint8 data_fd2_battle_floating_damage_sprite_id_queue[FLOATING_DAMAGE_QUEUE_CAPACITY];
 
 /* ----------------------------------------------------------------
  * data_fd2_battle_floating_damage_x_offset_queue @ 0x53D34 (uint8[200])
@@ -296,7 +296,7 @@ uint8 data_fd2_battle_floating_damage_sprite_id_queue[200];
  * type is uint8. The three queues share the same index, so the element width
  * matches the sibling sprite_id / target_char_idx queues (all uint8).
  * ---------------------------------------------------------------- */
-uint8 data_fd2_battle_floating_damage_x_offset_queue[200];
+uint8 data_fd2_battle_floating_damage_x_offset_queue[FLOATING_DAMAGE_QUEUE_CAPACITY];
 
 /* ----------------------------------------------------------------
  * data_fd2_battle_floating_damage_target_char_idx_queue @ 0x53DFC (uint8[200])
@@ -327,7 +327,7 @@ uint8 data_fd2_battle_floating_damage_x_offset_queue[200];
  * The three queues share the same index, so the element width matches the
  * sibling sprite_id / x_offset queues (all uint8).
  * ---------------------------------------------------------------- */
-uint8 data_fd2_battle_floating_damage_target_char_idx_queue[200];
+uint8 data_fd2_battle_floating_damage_target_char_idx_queue[FLOATING_DAMAGE_QUEUE_CAPACITY];
 
 /* ----------------------------------------------------------------
  * data_fd2_battle_summon_anim_variant_a_6slot_frame_counter_array @ 0x53FE4

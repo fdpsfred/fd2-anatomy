@@ -185,6 +185,9 @@ enum /fd2/anim/figani_sheet_slot | size=0x1
     FIGANI_SHEET_ATTACK = 0x1
     FIGANI_SHEET_CAST = 0x2
     FIGANI_SHEET_IDLE = 0x0
+enum /fd2/anim/floating_damage_queue | size=0x1
+    FLOATING_DAMAGE_QUEUE_CAPACITY = 0xc8
+    FLOATING_DAMAGE_SPRITES_PER_ENTRY = 0x4
 enum /fd2/anim/footstep_sfx_period | size=0x1
     FOOTSTEP_SFX_PERIOD_CLASS_0 = 0x6
     FOOTSTEP_SFX_PERIOD_CLASS_1 = 0x4
@@ -217,6 +220,9 @@ enum /fd2/anim/summon_anim_table_size | size=0x1
     SUMMON_VARIANT_A_X_OFFSET_COUNT = 0xa
     SUMMON_VARIANT_B_X_OFFSET_COUNT = 0xa
     SUMMON_VARIANT_D_X_OFFSET_COUNT = 0xa
+enum /fd2/anim/walk_step | size=0x1
+    WALK_STEP_FRAME_COUNT = 0x6
+    WALK_STEP_PIXELS_PER_FRAME = 0x4
 enum /fd2/audio/bgm_loop_count | size=0x1
     BGM_LOOP_FOREVER = 0x0
 enum /fd2/audio/bgm_track | size=0x4
@@ -247,6 +253,14 @@ enum /fd2/audio/common_sfx | size=0x1
     COMMON_SFX_TREASURE = 0xc
 enum /fd2/audio/sfx_index | size=0x1
     SFX_STOP = 0xffffffffffffffff
+enum /fd2/battle/ai_action_score | size=0x1
+    AI_SCORE_ACTION_THRESHOLD = 0x6
+    AI_SCORE_PHYSICAL_HIT = 0x8
+    AI_SCORE_PHYSICAL_KO = 0x12
+enum /fd2/battle/battle_end_code | size=0x4
+    BATTLE_END_CONTINUE = 0x0
+    BATTLE_END_DEFEAT = 0x1
+    BATTLE_END_VICTORY = 0x2
 struct /fd2/battle/battle_tile | size=0x4 | align=0x1 | packing=disabled
     +0x000 | 0x2    | /ushort | tile_word
     +0x002 | 0x1    | /uchar | flags
@@ -291,6 +305,39 @@ enum /fd2/common/ai_class | size=0x1
     AI_CLASS_SKIP_TURN = 0x8
     AI_FLAG_HEAL_ITEM_PRIORITY = 0x80
     AI_FLAG_PREFER_PHYSICAL = 0x40
+enum /fd2/common/chapter_id | size=0x4
+    CH01 = 0x0
+    CH01_PROLOGUE_MAP_A = 0x20
+    CH01_PROLOGUE_MAP_B = 0x1f
+    CH02 = 0x1
+    CH03 = 0x2
+    CH04 = 0x3
+    CH05 = 0x4
+    CH06 = 0x5
+    CH07 = 0x6
+    CH08 = 0x7
+    CH09 = 0x8
+    CH10 = 0x9
+    CH11 = 0xa
+    CH12 = 0xb
+    CH13 = 0xc
+    CH14 = 0xd
+    CH15 = 0xe
+    CH16 = 0xf
+    CH17 = 0x10
+    CH18 = 0x11
+    CH19 = 0x12
+    CH20 = 0x13
+    CH21 = 0x14
+    CH22 = 0x15
+    CH23 = 0x16
+    CH24 = 0x17
+    CH25 = 0x18
+    CH26 = 0x19
+    CH27 = 0x1a
+    CH28 = 0x1b
+    CH29 = 0x1c
+    CH30 = 0x1d
 enum /fd2/common/char_flag | size=0x1
     CHARFLAG_ACTED = 0x80
     CHARFLAG_CANNOT_ACT = 0x4
@@ -419,6 +466,7 @@ enum /fd2/common/equip_class_item_range | size=0x1
     EQUIP_CLASS_ARMOR_FIRST_ITEM = 0x80
 enum /fd2/common/exp_rule | size=0x1
     ADVANCED_JOB_LEVEL_BONUS = 0x1e
+    EXP_GAIN_PER_ACTION_MAX = 0x63
 enum /fd2/common/facing | size=0x1
     FACING_COUNT = 0x4
     FACING_DOWN = 0x0
@@ -553,6 +601,10 @@ enum /fd2/dialog/dialog_line_height | size=0x4
     DIALOG_LINE_HEIGHT = 0x13
     ENDING_EPILOGUE_LINE_HEIGHT = 0x14
     ENDING_SCROLL_LINE_HEIGHT = 0x19
+enum /fd2/dialog/dialog_portrait_pos | size=0x4
+    DIALOG_PORTRAIT_POS_BOTTOM = 0x9017
+    DIALOG_PORTRAIT_POS_TOP = 0x728
+    # Values of data_fd2_dialog_active_portrait_blit_offset: byte offset of the speaker portrait in a 320-wide buffer. The bottom portrait is drawn mirrored, so its offset is the portrait's rightmost column.
 enum /fd2/dialog/dialog_text_bg | size=0x4
     DIALOG_TEXT_BG_COLOR = 0x4a
     DIALOG_TEXT_BG_NONE = 0x0
@@ -636,6 +688,7 @@ enum /fd2/dialog/portrait_blink_timing | size=0x1
 enum /fd2/dialog/portrait_dialog_text_geometry | size=0x1
     PORTRAIT_DIALOG_TEXT_WIDTH = 0xd0
 enum /fd2/field/ch16_mitti_recruit_rule | size=0x2
+    CH16_MITTI_RECRUIT_MAX_TURN = 0x12
     CH16_MITTI_RECRUIT_MIN_HP_MAX = 0x140
 struct /fd2/field/chapter_battle_setup | size=0x8a3 | align=0x1 | packing=disabled
     +0x000 | 0x1    | /uchar | tile_set_id
@@ -672,6 +725,8 @@ struct /fd2/field/char_spawn_record | size=0x1a | align=0x1 | packing=disabled
     +0x015 | 0x1    | /uchar | spawn_group
     +0x016 | 0x3    | /fd2/common/drop_record | drop
     +0x019 | 0x1    | /uchar | reserved_19
+enum /fd2/field/tile_event_flags_layout | size=0x1
+    TILE_EVENT_FLAGS_SIZE = 0x20
 struct /fd2/field/tile_step_event | size=0x2 | align=0x1 | packing=disabled
     +0x000 | 0x1    | /uchar | handler_idx
     +0x001 | 0x1    | /uchar | trigger
@@ -684,6 +739,15 @@ enum /fd2/gfx/battle_view_geometry | size=0x4
     WORK_AREA_PITCH = 0x1c8
     WORK_AREA_SIZE = 0x25680
     WORK_AREA_VIEW_OFFSET = 0x8088
+enum /fd2/gfx/battle_view_tiles | size=0x1
+    BATTLE_VIEW_COLS = 0xd
+    BATTLE_VIEW_ROWS = 0x8
+    BATTLE_VIEW_SCREEN_X = 0x4
+    BATTLE_VIEW_SCREEN_Y = 0x4
+enum /fd2/gfx/chapter_palette_anim | size=0x1
+    CHAPTER_PALETTE_ANIM_PHASE_COUNT = 0x4
+enum /fd2/gfx/char_sprite_layout | size=0x1
+    CHAR_SPRITE_FRAMES_PER_FACING = 0x3
 enum /fd2/gfx/composite_area_geometry | size=0x4
     COMPOSITE_AREA_PITCH = 0x280
     COMPOSITE_AREA_SIZE = 0x1f400
@@ -778,6 +842,10 @@ enum /fd2/gfx/wide_panel_geometry | size=0x2
     WIDE_PANEL_WIDTH = 0x136
 enum /fd2/gfx/work_area_anchor | size=0x2
     WORK_AREA_SCREEN_OFFSET = 0x7964
+enum /fd2/input/bios_service_value | size=0x1
+    BIOS_KBD_READ_EXTENDED_KEY = 0x10
+    VIDEO_MODE_TEXT_80X25 = 0x3
+    VIDEO_MODE_VGA_320X200 = 0x13
 struct /fd2/rsrc/char_spawn_pos | size=0x6 | align=0x1 | packing=disabled
     +0x000 | 0x2    | /ushort | x
     +0x002 | 0x2    | /ushort | y
@@ -942,12 +1010,23 @@ enum /fd2/table/table_record_dim | size=0x1
     SPELL_LEARNING_PAIR_COUNT = 0x6
 enum /fd2/table/teleport_staff_rule | size=0x1
     TELEPORT_STAFF_MIN_MP_MAX = 0x14
+enum /fd2/ui_menu/battle_cursor_scroll | size=0x1
+    BATTLE_CURSOR_SCROLL_MARGIN = 0x2
+enum /fd2/ui_menu/dialog_choice | size=0x1
+    DIALOG_CHOICE_NO = 0x1
+    DIALOG_CHOICE_YES = 0x0
 enum /fd2/ui_menu/gold_display | size=0x1
     GOLD_DISPLAY_DIGITS = 0x8
 enum /fd2/ui_menu/menu_list_geometry | size=0x1
     MENU_GRID_COLUMNS = 0x2
     MENU_GRID_VISIBLE_CELLS = 0x6
     MENU_PORTRAIT_ROW_VISIBLE_CELLS = 0x3
+enum /fd2/ui_menu/menu_slot | size=0x1
+    MENU_SLOT_COUNT = 0x4
+    MENU_SLOT_DOWN = 0x3
+    MENU_SLOT_LEFT = 0x1
+    MENU_SLOT_RIGHT = 0x2
+    MENU_SLOT_UP = 0x0
 enum /fd2/ui_menu/town_menu_option | size=0x4
     TOWN_MENU_CHURCH = 0x4
     TOWN_MENU_CYCLE_LAST = 0x4
@@ -979,6 +1058,45 @@ enum /flags | size=0x1
     OBJECT_16 = 0x40
     OFFSET_32 = 0x10
     ORDINAL_8 = 0x80
+struct /i86/BYTEREGS | size=0x10 | align=0x1 | packing=enabled
+    +0x000 | 0x1    | /uchar | al
+    +0x001 | 0x1    | /uchar | ah
+    +0x002 | 0x2    | /ushort | _1
+    +0x004 | 0x1    | /uchar | bl
+    +0x005 | 0x1    | /uchar | bh
+    +0x006 | 0x2    | /ushort | _2
+    +0x008 | 0x1    | /uchar | cl
+    +0x009 | 0x1    | /uchar | ch
+    +0x00a | 0x2    | /ushort | _3
+    +0x00c | 0x1    | /uchar | dl
+    +0x00d | 0x1    | /uchar | dh
+    +0x00e | 0x2    | /ushort | _4
+struct /i86/DWORDREGS | size=0x1c | align=0x1 | packing=enabled
+    +0x000 | 0x4    | /uint | eax
+    +0x004 | 0x4    | /uint | ebx
+    +0x008 | 0x4    | /uint | ecx
+    +0x00c | 0x4    | /uint | edx
+    +0x010 | 0x4    | /uint | esi
+    +0x014 | 0x4    | /uint | edi
+    +0x018 | 0x4    | /uint | cflag
+union /i86/REGS | size=0x1c | align=0x1 | packing=enabled
+    +0x000 | 0x1c   | /i86/DWORDREGS | x
+    +0x000 | 0x1c   | /i86/WORDREGS | w
+    +0x000 | 0x10   | /i86/BYTEREGS | h
+struct /i86/WORDREGS | size=0x1c | align=0x1 | packing=enabled
+    +0x000 | 0x2    | /ushort | ax
+    +0x002 | 0x2    | /ushort | _1
+    +0x004 | 0x2    | /ushort | bx
+    +0x006 | 0x2    | /ushort | _2
+    +0x008 | 0x2    | /ushort | cx
+    +0x00a | 0x2    | /ushort | _3
+    +0x00c | 0x2    | /ushort | dx
+    +0x00e | 0x2    | /ushort | _4
+    +0x010 | 0x2    | /ushort | si
+    +0x012 | 0x2    | /ushort | _5
+    +0x014 | 0x2    | /ushort | di
+    +0x016 | 0x2    | /ushort | _6
+    +0x018 | 0x4    | /uint | cflag
 struct /long_double_80 | size=0xa | align=0x1 | packing=disabled
     +0x000 | 0x4    | /uint | dwMantissa_lo
     +0x004 | 0x4    | /uint | dwMantissa_hi

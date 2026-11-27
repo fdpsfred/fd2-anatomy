@@ -582,12 +582,12 @@ int fd2_ai_score_physical_attack(uint32 caster_idx, uint32 ctx_flag)
             if (raw_dmg <= 2) {
                 score_class = 0;
             } else {
-                score_class = 8;
+                score_class = AI_SCORE_PHYSICAL_HIT;
             }
             if (raw_dmg >
                 (int)(uint32)*(uint16 *)(pTarget + 0x40)) {
                 raw_dmg = raw_dmg * 2;
-                score_class = 0x12;
+                score_class = AI_SCORE_PHYSICAL_KO;
             }
             if (fd2_check_can_default_attack_target(
                     target_idx, cand_x, cand_y) == 1) {
@@ -638,7 +638,7 @@ uint32 data_fd2_battle_ai_best_spell_target_y;
 
 /* 0x53C2F: chosen offensive-spell id (zero-extended spell id 0x00-0x23; full dword store @0x15B12;
             readers compare signed against 0xB/10 and index the spell handler table) */
-uint32 data_fd2_battle_ai_best_spell_id;
+int32 data_fd2_battle_ai_best_spell_id;
 
 /* ----------------------------------------------------------------
  * Battle AI scratch state for offensive ITEM use (zero-initialized BSS scalars).

@@ -17,7 +17,7 @@ enum special_attack_multiplier {
 /* ---- globals ---- */
 extern uint32 data_fd2_battle_teleport_dest_world_x;                    /* 0x51CF9 */
 extern uint32 data_fd2_battle_teleport_dest_world_y;                    /* 0x51CFD */
-extern uint32 data_fd2_battle_spell_aoe_count_and_fx_queue_idx;         /* 0x53EC4 */
+extern int32 data_fd2_battle_spell_aoe_count_and_fx_queue_idx;          /* 0x53EC4 */
 
 extern const double data_fd2_battle_spell_ap_boost_factor_015;          /* 0x50210  const 0.15 */
 extern const double data_fd2_battle_spell_dp_boost_factor_015;          /* 0x50218  const 0.15 */

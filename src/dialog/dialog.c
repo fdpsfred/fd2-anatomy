@@ -101,8 +101,8 @@ uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx,
         }
 
         if (opcode == -2) {                         /* LINE ADVANCE (silent) */
-            if (((data_fd2_dialog_active_portrait_blit_offset == 0x728) ||
-                 (data_fd2_dialog_active_portrait_blit_offset == 0x9017)) &&
+            if (((data_fd2_dialog_active_portrait_blit_offset == DIALOG_PORTRAIT_POS_TOP) ||
+                 (data_fd2_dialog_active_portrait_blit_offset == DIALOG_PORTRAIT_POS_BOTTOM)) &&
                 (line_count == 3)) {
                 fd2_scroll_portrait_dialog_text_up_one_line();
                 line_count = 2;
@@ -114,8 +114,8 @@ uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx,
         }
 
         if (opcode == -3) {                         /* PAGE BREAK (wait + clear) */
-            if (((data_fd2_dialog_active_portrait_blit_offset == 0x728) ||
-                 (data_fd2_dialog_active_portrait_blit_offset == 0x9017)) &&
+            if (((data_fd2_dialog_active_portrait_blit_offset == DIALOG_PORTRAIT_POS_TOP) ||
+                 (data_fd2_dialog_active_portrait_blit_offset == DIALOG_PORTRAIT_POS_BOTTOM)) &&
                 (line_count == 3)) {
                 fd2_scroll_portrait_dialog_text_up_one_line();
                 line_count = 2;
@@ -123,8 +123,8 @@ uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx,
             line_count += 1;
             render_pos = render_base + render_pitch * line_height * line_count;
             cur_op += 2;
-            if ((data_fd2_dialog_active_portrait_blit_offset == 0x728) ||
-                (data_fd2_dialog_active_portrait_blit_offset == 0x9017)) {
+            if ((data_fd2_dialog_active_portrait_blit_offset == DIALOG_PORTRAIT_POS_TOP) ||
+                (data_fd2_dialog_active_portrait_blit_offset == DIALOG_PORTRAIT_POS_BOTTOM)) {
                 fd2_paint_portrait_to_dialog_area(0);
             }
             fd2_wait_for_input_dialog_with_blink(1);
@@ -174,7 +174,7 @@ uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx,
                 fd2_close_dialog_panels_then_slide_out_to_cursor(portrait_anim,
                                                          portrait_flip);
             }
-            data_fd2_dialog_active_portrait_blit_offset = 0x728;
+            data_fd2_dialog_active_portrait_blit_offset = DIALOG_PORTRAIT_POS_TOP;
             portrait_target = (uint32)*(uint16 *)(cur_op + 2);
             found = fd2_find_char_by_id_or_template(portrait_target);
             portrait_flip = (found == -1) ? 0 : 2;
@@ -211,7 +211,7 @@ uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx,
                 fd2_close_dialog_panels_then_slide_out_to_cursor(portrait_anim,
                                                          portrait_flip);
             }
-            data_fd2_dialog_active_portrait_blit_offset = 0x9017;
+            data_fd2_dialog_active_portrait_blit_offset = DIALOG_PORTRAIT_POS_BOTTOM;
             portrait_target = (uint32)*(uint16 *)(cur_op + 2);
             found = fd2_find_char_by_id_or_template(portrait_target);
             portrait_flip = (found == -1) ? 0 : 0x70;
@@ -244,7 +244,7 @@ uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx,
                 fd2_close_dialog_panels_then_slide_out_to_cursor(portrait_anim,
                                                          portrait_flip);
             }
-            data_fd2_dialog_active_portrait_blit_offset = 0x728;
+            data_fd2_dialog_active_portrait_blit_offset = DIALOG_PORTRAIT_POS_TOP;
             pSpeaker = data_fd2_battle_runtime_char_array_ptr
                        + *(uint16 *)(cur_op + 2);
             portrait_flip   = 2;
@@ -277,7 +277,7 @@ uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx,
                 fd2_close_dialog_panels_then_slide_out_to_cursor(portrait_anim,
                                                          portrait_flip);
             }
-            data_fd2_dialog_active_portrait_blit_offset = 0x9017;
+            data_fd2_dialog_active_portrait_blit_offset = DIALOG_PORTRAIT_POS_BOTTOM;
             pAlly = data_fd2_battle_runtime_char_array_ptr
                     + *(uint16 *)(cur_op + 2);
             portrait_flip = 0x70;
@@ -350,7 +350,7 @@ void fd2_portrait_blink_animation_step(void)
         fd2_paint_portrait_to_dialog_area(paint_idx);
         data_fd2_dialog_portrait_blink_subtick_counter = 0;
     }
-    fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_TEXT_TICK, 1);
+    fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_TEXT_TICK, 1);
     fd2_wait_n_bios_ticks(1);
 }
 
@@ -388,17 +388,17 @@ uint32 fd2_play_dialog_open_animation(uint32 pos_x, uint32 pos_y, uint32 dst_ori
     uint32 width;
 
     if (dst_origin == 0) {
-        if (data_fd2_dialog_active_portrait_blit_offset == 0x728) {
+        if (data_fd2_dialog_active_portrait_blit_offset == DIALOG_PORTRAIT_POS_TOP) {
             dst_origin = 2;
-        } else if (data_fd2_dialog_active_portrait_blit_offset == 0x9017) {
+        } else if (data_fd2_dialog_active_portrait_blit_offset == DIALOG_PORTRAIT_POS_BOTTOM) {
             dst_origin = 0x70;
         }
     } else {
         data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
         fd2_pan_cursor_to_tile_animated((int)pos_x, (int)pos_y);
         data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
-        cursor_x_pixel = data_fd2_battle_cursor_screen_x * TILE_SIZE + 4;
-        cursor_y_pixel = data_fd2_battle_cursor_screen_y * TILE_SIZE + 4;
+        cursor_x_pixel = data_fd2_battle_cursor_screen_x * TILE_SIZE + BATTLE_VIEW_SCREEN_X;
+        cursor_y_pixel = data_fd2_battle_cursor_screen_y * TILE_SIZE + BATTLE_VIEW_SCREEN_Y;
         total_steps = (int)(data_fd2_battle_cursor_screen_x +
                             data_fd2_battle_cursor_screen_y);
         if (total_steps != 0) {
@@ -523,9 +523,9 @@ void fd2_close_dialog_panels_then_slide_out_to_cursor(uint32 anim_handle,
                              data_fd2_battle_cursor_screen_y);
         if (total_frames != 0) {
             for (frame = 0; frame <= total_frames; frame++) {
-                interp_y = 5 - ((5 - (src_x_px + 4)) * frame) / total_frames;
+                interp_y = 5 - ((5 - (src_x_px + BATTLE_VIEW_SCREEN_X)) * frame) / total_frames;
                 interp_x = (int)slot_offset -
-                           (((int)slot_offset - (src_y_px + 4)) * frame)
+                           (((int)slot_offset - (src_y_px + BATTLE_VIEW_SCREEN_Y)) * frame)
                                / total_frames;
                 sheet = (uint8 *)data_fd2_ui_anim_sprite_sheet_ptr;
                 sprite_addr = data_fd2_ui_anim_sprite_sheet_ptr +
@@ -733,9 +733,9 @@ void fd2_scroll_portrait_dialog_text_up_one_line(void)
     uint32 fb_offset;
     uint32 outer_iter;
 
-    if ((data_fd2_dialog_active_portrait_blit_offset == 0x728) ||
-        (data_fd2_dialog_active_portrait_blit_offset == 0x9017)) {
-        if (data_fd2_dialog_active_portrait_blit_offset == 0x728) {
+    if ((data_fd2_dialog_active_portrait_blit_offset == DIALOG_PORTRAIT_POS_TOP) ||
+        (data_fd2_dialog_active_portrait_blit_offset == DIALOG_PORTRAIT_POS_BOTTOM)) {
+        if (data_fd2_dialog_active_portrait_blit_offset == DIALOG_PORTRAIT_POS_TOP) {
             fb_offset = 0xa0b4f;
         }
         else {
@@ -854,16 +854,16 @@ void fd2_animate_dialog_page_advance_collapse(void)
             memmove((void *)((row + 0x6C) * WORK_AREA_PITCH
                              + (uint32)data_fd2_graphics_work_area_ptr + (WORK_AREA_VIEW_OFFSET + 1)),
                     (void *)(row * 0x140
-                             + data_fd2_ui_slide_composed_target_buf_ptr
-                             + 0x8C05),
+                             + (uint32)data_fd2_ui_slide_composed_target_buf_ptr
+                             + PIXEL_ADDR(0, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x70)),
                     WIDE_PANEL_WIDTH);
         }
 
         for (i = 0; i < 2; i++) {
             selector    = corner_state[i];
-            sprite_addr = *(uint32 *)(data_fd2_menu_dialog_box_sprite_sheet_ptr
+            sprite_addr = *(uint32 *)((uint32)data_fd2_menu_dialog_box_sprite_sheet_ptr
                                       + selector * 0xC)
-                          + data_fd2_menu_dialog_box_sprite_sheet_ptr;
+                          + (uint32)data_fd2_menu_dialog_box_sprite_sheet_ptr;
             fd2_blit_sprite_with_stride_setup(
                 corner_state[i + 2] + yes_no_box_addr, sprite_addr, WORK_AREA_PITCH);
         }
@@ -875,7 +875,7 @@ void fd2_animate_dialog_page_advance_collapse(void)
 
     for (row = 0; (int32)row < 0x56; row++) {
         memmove((void *)(row * 0x140 + 0xA8C05),
-                (void *)(data_fd2_ui_slide_composed_target_buf_ptr + 5
+                (void *)((uint32)data_fd2_ui_slide_composed_target_buf_ptr + 5
                          + (row + 0x70) * 0x140),
                 WIDE_PANEL_WIDTH);
     }
@@ -943,7 +943,7 @@ int fd2_text_dialog_typewriter_loop(void)
     corner_state[0] = data_fd2_dialog_prompt_expand_template[0];
     corner_state[1] = data_fd2_dialog_prompt_expand_template[1];
     char_phase      = 0;
-    data_fd2_ui_menu_cursor_idx = 0;
+    data_fd2_ui_menu_cursor_idx = DIALOG_CHOICE_YES;
     pace_counter    = (int)fd2_advance_rng_state() % 0x1E + 2;
     yes_no_box_addr = (uint32)data_fd2_graphics_work_area_ptr + PIXEL_ADDR(WORK_AREA_SCREEN_OFFSET, WORK_AREA_PITCH, 248, 168);
     memmove((void *)data_fd2_ui_slide_composed_target_buf_ptr,
@@ -983,9 +983,9 @@ int fd2_text_dialog_typewriter_loop(void)
         for (i = 0; i < 2; i++) {
             fd2_blit_sprite_with_stride_setup(
                 (uint32)corner_state[i + 2] + yes_no_box_addr,
-                *(uint32 *)(data_fd2_menu_dialog_box_sprite_sheet_ptr
+                *(uint32 *)((uint32)data_fd2_menu_dialog_box_sprite_sheet_ptr
                             + (uint32)corner_state[i] * 0xC)
-                    + data_fd2_menu_dialog_box_sprite_sheet_ptr,
+                    + (uint32)data_fd2_menu_dialog_box_sprite_sheet_ptr,
                 WORK_AREA_PITCH);
         }
 
@@ -1072,13 +1072,13 @@ int fd2_text_dialog_typewriter_loop(void)
             for (i = 0; i < 2; i++) {
                 selector = corner_state[i] * 3;
                 if ((uint32)i == data_fd2_ui_menu_cursor_idx) {
-                    selector += (int)(data_fd2_dialog_blink_phase_oscillator / 2);
+                    selector += (int)((uint32)data_fd2_dialog_blink_phase_oscillator / 2);
                 }
                 fd2_blit_sprite_with_stride_setup(
                     (uint32)corner_state[i + 2] + yes_no_box_addr,
-                    *(uint32 *)(data_fd2_menu_dialog_box_sprite_sheet_ptr
+                    *(uint32 *)((uint32)data_fd2_menu_dialog_box_sprite_sheet_ptr
                                 + (uint32)selector * 4)
-                        + data_fd2_menu_dialog_box_sprite_sheet_ptr,
+                        + (uint32)data_fd2_menu_dialog_box_sprite_sheet_ptr,
                     WORK_AREA_PITCH);
             }
 
@@ -1087,7 +1087,7 @@ int fd2_text_dialog_typewriter_loop(void)
                                WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
         }
 
-        data_fd2_input_key_input_mode = 0x10;
+        data_fd2_input_key_input_mode = BIOS_KBD_READ_EXTENDED_KEY;
         int386(0x16, (union REGS *)&data_fd2_input_last_key_pressed,
                      (union REGS *)&data_fd2_input_last_key_pressed);
         if (data_fd2_input_key_input_mode == 0xE0
@@ -1102,9 +1102,9 @@ int fd2_text_dialog_typewriter_loop(void)
             return -1;
         }
         if (data_fd2_input_key_input_mode == 0x4B) {
-            data_fd2_ui_menu_cursor_idx = 0;
+            data_fd2_ui_menu_cursor_idx = DIALOG_CHOICE_YES;
         } else if (data_fd2_input_key_input_mode == 0x4D) {
-            data_fd2_ui_menu_cursor_idx = 1;
+            data_fd2_ui_menu_cursor_idx = DIALOG_CHOICE_NO;
         }
     }
 
@@ -1149,11 +1149,11 @@ void fd2_scroll_text_screen_up_by_lines(uint32 lines)
     scratch = malloc((uint32)data_fd2_graphics_text_scroll_pending_line_count * BATTLE_VIEW_PITCH);
     memmove(scratch,
             (void *)((BATTLE_VIEW_HEIGHT - (uint32)data_fd2_graphics_text_scroll_pending_line_count) * BATTLE_VIEW_PITCH +
-                     data_fd2_graphics_static_bg_buffer_ptr),
+                     (uint32)data_fd2_graphics_static_bg_buffer_ptr),
             (uint32)data_fd2_graphics_text_scroll_pending_line_count * BATTLE_VIEW_PITCH);
 
     for (i = (int32)(BATTLE_VIEW_HEIGHT - 1) - (int32)(uint32)data_fd2_graphics_text_scroll_pending_line_count; i >= 0; i--) {
-        void *src = (void *)(i * BATTLE_VIEW_PITCH + data_fd2_graphics_static_bg_buffer_ptr);
+        void *src = (void *)(i * BATTLE_VIEW_PITCH + (uint32)data_fd2_graphics_static_bg_buffer_ptr);
         memmove((void *)((uint32)src +
                          (uint32)data_fd2_graphics_text_scroll_pending_line_count * BATTLE_VIEW_PITCH),
                 src, BATTLE_VIEW_WIDTH);
@@ -1197,8 +1197,8 @@ void fd2_close_intro_dialog_with_slide_out(void)
 
     for (frame_iter = 1; (int)frame_iter < 6; frame_iter++) {
         fd2_slide_panel_down_step(frame_iter * 0xd + 0x70,
-            data_fd2_ui_slide_anim_accumulator_buf_ptr,
-            data_fd2_ui_slide_composed_target_buf_ptr);
+            (uint32)data_fd2_ui_slide_anim_accumulator_buf_ptr,
+            (uint32)data_fd2_ui_slide_composed_target_buf_ptr);
     }
 
     memmove((void *)SCREEN_BASE,
@@ -1332,12 +1332,12 @@ uint8 *data_fd2_dialog_area_backup_buffer;
  *                             portrait_id);
  * i.e. the prior pointer is handed back to the loader as the reusable
  * buffer and the fresh pointer is stored. Consumers then dereference
- * it as a byte buffer whose first byte is the header-size offset:
- * sprite_pixels = data_fd2_portrait_sprite_buf_ptr +
- *                 *data_fd2_portrait_sprite_buf_ptr (skip header).
+ * it as a byte buffer that starts with a table of 32-bit frame offsets from
+ * its start (frame 3 is the eyes-closed frame); some readers take only the low
+ * byte of entry 0, which equals the table size, to reach frame 0.
  * Accessed exclusively as dword ptr (asm: MOV [0x53A85],EAX from the
  * loader return; PUSH dword ptr [0x53A85] back into the loader; MOVZX
- * EBX,byte ptr [EAX] to read the header offset) -> a 4-byte pointer.
+ * EBX,byte ptr [EAX] to read the low byte of entry 0) -> a 4-byte pointer.
  * Writers: fd2_display_dialog_scene, fd2_dialog_open_speaker_portrait,
  * fd2_render_status_screen_static_layout, fd2_run_equip_member_menu,
  * fd2_run_status_screen_member_menu, fd2_play_final_chapter_30_ending.

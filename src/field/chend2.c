@@ -619,7 +619,7 @@ void fd2_chapter_26_end(void)
         facing[i] = data_fd2_chapter_ch26_end_scene_char_facing_table[i];
     }
 
-    for (i = 0x10; (uint32)i < data_fd2_battle_party_member_count; i++) {
+    for (i = 0x10; (uint32)i < data_fd2_battle_runtime_char_count; i++) {
         pChar = data_fd2_battle_runtime_char_array_ptr + i;
         if (pChar->form_id == CHAR_WARD) {
             pChar->pos_x = 0x10;
@@ -870,7 +870,7 @@ void fd2_chapter_29_end(void)
     fd2_load_chapter_portraits_and_dump_tmp(9);
     fd2_pan_cursor_and_window(9, 8);
     fd2_pan_cursor_to_tile_animated(0xF, 10);
-    fd2_animate_warp_teleport_char(data_fd2_battle_party_member_count - 1,
+    fd2_animate_warp_teleport_char(data_fd2_battle_runtime_char_count - 1,
                                    0xF, 10, 0xF, 10);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0xC, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);

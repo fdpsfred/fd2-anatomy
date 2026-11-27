@@ -36,7 +36,7 @@ void fd2_npc_turn_phase_team1(void)
     uint8 *pChar;
 
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
-    for (i = 0; i < (int)data_fd2_battle_party_member_count; i++) {
+    for (i = 0; i < (int)data_fd2_battle_runtime_char_count; i++) {
         data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
         fd2_clear_keyboard_buffer();
         pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
@@ -53,7 +53,7 @@ void fd2_npc_turn_phase_team1(void)
         }
         data_fd2_chapter_post_action_handler_table
             [data_fd2_chapter_current_chapter_id](i);
-        if (data_fd2_chapter_event_or_battle_end_code != 0) break;
+        if (data_fd2_battle_end_code != 0) break;
     }
 }
 
@@ -85,7 +85,7 @@ void fd2_enemy_turn_phase_team0(void)
     int i;
     uint8 *pChar;
 
-    for (i = 0; i < (int)data_fd2_battle_party_member_count; i++) {
+    for (i = 0; i < (int)data_fd2_battle_runtime_char_count; i++) {
         data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
         fd2_clear_keyboard_buffer();
         pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
@@ -96,8 +96,8 @@ void fd2_enemy_turn_phase_team0(void)
             pChar[0x26] == 0) {
             fd2_ai_score_offensive_spell(i, 0);
             fd2_ai_score_item_use(i, 0);
-            if ((int)data_fd2_battle_ai_best_spell_score >= 6 ||
-                (int)data_fd2_battle_ai_best_item_score >= 6) {
+            if ((int)data_fd2_battle_ai_best_spell_score >= (int)AI_SCORE_ACTION_THRESHOLD ||
+                (int)data_fd2_battle_ai_best_item_score >= (int)AI_SCORE_ACTION_THRESHOLD) {
                 fd2_enemy_turn_action_dispatcher(i, TEAM_ENEMY);
             }
         }
@@ -107,10 +107,10 @@ void fd2_enemy_turn_phase_team0(void)
         }
         data_fd2_chapter_post_action_handler_table
             [data_fd2_chapter_current_chapter_id](i);
-        if (data_fd2_chapter_event_or_battle_end_code != 0) return;
+        if (data_fd2_battle_end_code != 0) return;
     }
 
-    for (i = 0; i < (int)data_fd2_battle_party_member_count; i++) {
+    for (i = 0; i < (int)data_fd2_battle_runtime_char_count; i++) {
         fd2_clear_keyboard_buffer();
         pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
               + i * RUNTIME_CHAR_SIZE;
@@ -126,7 +126,7 @@ void fd2_enemy_turn_phase_team0(void)
         }
         data_fd2_chapter_post_action_handler_table
             [data_fd2_chapter_current_chapter_id](i);
-        if (data_fd2_chapter_event_or_battle_end_code != 0) return;
+        if (data_fd2_battle_end_code != 0) return;
     }
 }
 
@@ -261,7 +261,7 @@ int fd2_execute_ai_offensive_spell(uint32 caster_idx,
         aoe_flag = (uint32)pSpell->target_side;
     }
 
-    if ((int)data_fd2_battle_ai_best_spell_score < 6)
+    if ((int)data_fd2_battle_ai_best_spell_score < (int)AI_SCORE_ACTION_THRESHOLD)
         return 0;
 
     fd2_pan_cursor_to_char(caster_idx);
@@ -478,9 +478,9 @@ int fd2_attack_action_dispatch(uint32 caster_idx, uint32 ctx_flag)
     shared_raw = (int)(uint32)*(uint16 *)(pCaster + 0x48)
                - (int)(uint32)*(uint16 *)(pTarget + 0x4A);
 
-    if ((int)data_fd2_battle_ai_best_physical_score < 6 &&
-        (int)data_fd2_battle_ai_best_spell_score < 6 &&
-        (int)data_fd2_battle_ai_best_item_score < 6)
+    if ((int)data_fd2_battle_ai_best_physical_score < (int)AI_SCORE_ACTION_THRESHOLD &&
+        (int)data_fd2_battle_ai_best_spell_score < (int)AI_SCORE_ACTION_THRESHOLD &&
+        (int)data_fd2_battle_ai_best_item_score < (int)AI_SCORE_ACTION_THRESHOLD)
         return 0;
 
     if ((int)data_fd2_battle_ai_best_physical_score >
@@ -613,7 +613,7 @@ void fd2_enemy_turn_action_dispatcher(uint32 char_idx, uint32 team)
             goto postlude;
         data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
         fd2_pan_cursor_to_char(char_idx);
-        if (*(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr
+        if (*(uint8 *)((uint32)data_fd2_field_map_tile_event_consumed_flags_ptr
                       + ai_target_id) != 0)
             goto seek_advance;
         if (fd2_find_tile_with_attribute_match(
@@ -639,10 +639,10 @@ void fd2_enemy_turn_action_dispatcher(uint32 char_idx, uint32 team)
                         char_idx, (uint32)pickup_param);
                 }
             }
-            *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr
+            *(uint8 *)((uint32)data_fd2_field_map_tile_event_consumed_flags_ptr
                       + ai_target_id) = 1;
             fd2_play_sfx_sample_from_bank(
-                data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_TREASURE, 1);
+                (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_TREASURE, 1);
             fd2_tick_tile_event_animations();
             pChar[0x34] = AI_CLASS_ESCAPE_AT_TILE;
         }
@@ -687,10 +687,10 @@ void fd2_enemy_turn_action_dispatcher(uint32 char_idx, uint32 team)
 
     if (ai_class == AI_CLASS_SCORED_ACTION) {
         fd2_ai_score_offensive_spell(char_idx, team);
-        if ((int)data_fd2_battle_ai_best_spell_score >= 6)
+        if ((int)data_fd2_battle_ai_best_spell_score >= (int)AI_SCORE_ACTION_THRESHOLD)
             fd2_execute_ai_offensive_spell(char_idx, team);
         fd2_ai_score_physical_attack(char_idx, team);
-        if ((int)data_fd2_battle_ai_best_physical_score >= 6) {
+        if ((int)data_fd2_battle_ai_best_physical_score >= (int)AI_SCORE_ACTION_THRESHOLD) {
             fd2_execute_ai_physical_attack(char_idx, team);
         } else {
             result = fd2_ai_seek_optimal_position(char_idx, team);

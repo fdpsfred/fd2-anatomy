@@ -71,17 +71,17 @@ void main(void)
     }
 
     data_fd2_audio_fdother_sfx_bank_buf_ptr =
-        fd2_load_dat_resource(
+        (uint8 *)(fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat,
-            data_fd2_audio_fdother_sfx_bank_buf_ptr, 0x1F);
+            (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, 0x1F));
     data_fd2_cursor_highlight_sprite_sheet_ptr =
         fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat,
             data_fd2_cursor_highlight_sprite_sheet_ptr, 1);
     data_fd2_menu_dialog_box_sprite_sheet_ptr =
-        fd2_load_dat_resource(
+        (uint8 *)(fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat,
-            data_fd2_menu_dialog_box_sprite_sheet_ptr, 2);
+            (uint32)data_fd2_menu_dialog_box_sprite_sheet_ptr, 2));
     data_fd2_tile_anim_table_base =
         fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat,
@@ -103,11 +103,11 @@ void main(void)
             (uint32)data_fd2_string_resource_filename_fdother_dat,
             data_fd2_resource_portrait_sheet_ptr, 6);
 
-    data_fd2_field_map_tile_event_consumed_flags_ptr = (uint32)malloc(0x20);
+    data_fd2_field_map_tile_event_consumed_flags_ptr = (uint8 *)malloc(0x20);
     data_fd2_graphics_work_area_ptr = (uint8 *)malloc(WORK_AREA_SIZE);
     data_fd2_shared_menu_party_roster_buffer_ptr = (uint32)malloc(0xA00);
 
-    *(uint16 *)&data_fd2_input_last_key_pressed = 0x13;
+    data_fd2_input_int16_regs.w.ax = VIDEO_MODE_VGA_320X200;
     int386(0x10, (union REGS *)&data_fd2_input_last_key_pressed,
                  (union REGS *)&data_fd2_input_last_key_pressed);
 
@@ -133,13 +133,13 @@ void main(void)
         if (menu_result == 0) {
             do {
                 game_loop_result = fd2_game_main_loop();
-                if (data_fd2_chapter_event_or_battle_end_code == 1) {
+                if (data_fd2_battle_end_code == BATTLE_END_DEFEAT) {
                     data_fd2_ui_play_active_flag = 0;
                     fd2_play_game_over_sequence();
                     data_fd2_ui_play_active_flag = 1;
-                    data_fd2_chapter_event_or_battle_end_code = 0;
+                    data_fd2_battle_end_code = BATTLE_END_CONTINUE;
                     game_loop_result = 1;
-                } else if (data_fd2_chapter_event_or_battle_end_code == 2) {
+                } else if (data_fd2_battle_end_code == BATTLE_END_VICTORY) {
                     data_fd2_ui_play_active_flag = 0;
                     fd2_set_bgm_track_with_fade(BGM_TRACK_STOP, 1);
                     data_fd2_chapter_end_handler_table
@@ -155,7 +155,7 @@ void main(void)
                         menu_result = 1;
                     }
                     data_fd2_ui_play_active_flag = 1;
-                    data_fd2_chapter_event_or_battle_end_code = 0;
+                    data_fd2_battle_end_code = BATTLE_END_CONTINUE;
                     fd2_clear_keyboard_buffer();
                     game_loop_result = exit_inner_loop;
                 }
@@ -169,7 +169,7 @@ void main(void)
     } while (menu_result == 0);
 
     AIL_shutdown();
-    *(uint16 *)&data_fd2_input_last_key_pressed = 3;
+    data_fd2_input_int16_regs.w.ax = VIDEO_MODE_TEXT_80X25;
     int386(0x10, (union REGS *)&data_fd2_input_last_key_pressed,
                  (union REGS *)&data_fd2_input_last_key_pressed);
 }
@@ -203,7 +203,7 @@ int fd2_main_menu_dispatcher(void)
 
     if (menu_choice == 0) {
         fd2_play_palette_fade_to_black();
-        data_fd2_chapter_current_chapter_id = 0;
+        data_fd2_chapter_current_chapter_id = CH01;
         data_fd2_vga_palette_data_ptr =
             (vga_dac_color *)fd2_load_dat_resource(
                 (uint32)data_fd2_string_resource_filename_fdother_dat,
@@ -327,7 +327,7 @@ void fd2_load_save_and_init_engine(void)
 
     pBuf = (uint8 *)malloc(SAVE_FILE_SIZE);
     if (pBuf == NULL) {
-        *(uint16 *)&data_fd2_input_last_key_pressed = 3;
+        data_fd2_input_int16_regs.w.ax = VIDEO_MODE_TEXT_80X25;
         int386(0x10, (union REGS *)&data_fd2_input_last_key_pressed,
                      (union REGS *)&data_fd2_input_last_key_pressed);
         err_msg = data_fd2_string_save_load_oom_msg_load_pbuf;
@@ -368,7 +368,7 @@ void fd2_load_save_and_init_engine(void)
         free((void *)data_fd2_tile_event_data_table_ptr);
     data_fd2_tile_event_data_table_ptr = (chapter_battle_setup *)malloc(0x8A3);
     if (data_fd2_tile_event_data_table_ptr == 0) {
-        *(uint16 *)&data_fd2_input_last_key_pressed = 3;
+        data_fd2_input_int16_regs.w.ax = VIDEO_MODE_TEXT_80X25;
         int386(0x10, (union REGS *)&data_fd2_input_last_key_pressed,
                      (union REGS *)&data_fd2_input_last_key_pressed);
         err_msg = data_fd2_string_save_load_oom_msg_tile_event;
@@ -404,16 +404,16 @@ void fd2_load_save_and_init_engine(void)
             (uint32)scene_id * 2 + 1);
     fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
     pTileEvent = (uint8 *)data_fd2_tile_event_data_table_ptr;
-    data_fd2_resource_portrait_cache_total_size = (uint32)pTileEvent[1];
+    data_fd2_battle_party_slot_count = (uint32)pTileEvent[1];
     data_fd2_resource_field_char_record_count = (uint32)pTileEvent[2];
-    data_fd2_battle_party_member_count = (uint32)pBuf[0x30C4];
+    data_fd2_battle_runtime_char_count = (uint32)pBuf[0x30C4];
 
     if (data_fd2_battle_runtime_char_array_ptr != NULL)
         free(data_fd2_battle_runtime_char_array_ptr);
     data_fd2_battle_runtime_char_array_ptr =
         (runtime_char *)malloc(BATTLE_CHAR_CAPACITY * RUNTIME_CHAR_SIZE);
     if (data_fd2_battle_runtime_char_array_ptr == NULL) {
-        *(uint16 *)&data_fd2_input_last_key_pressed = 3;
+        data_fd2_input_int16_regs.w.ax = VIDEO_MODE_TEXT_80X25;
         int386(0x10, (union REGS *)&data_fd2_input_last_key_pressed,
                      (union REGS *)&data_fd2_input_last_key_pressed);
         err_msg = data_fd2_string_save_load_oom_msg_runtime_char;
@@ -422,15 +422,15 @@ void fd2_load_save_and_init_engine(void)
     }
 
     memmove(data_fd2_battle_runtime_char_array_ptr, pBuf + 0x12A3,
-            data_fd2_battle_party_member_count * 0x50);
+            data_fd2_battle_runtime_char_count * 0x50);
     memmove((void *)data_fd2_field_map_tile_event_consumed_flags_ptr,
-            pBuf + 0x30A3, 0x20);
+            pBuf + 0x30A3, TILE_EVENT_FLAGS_SIZE);
     if (data_fd2_portrait_sprite_cache != 0)
         free((void *)data_fd2_portrait_sprite_cache);
 
     fp = fopen("FDICON.B24", "rb");
     data_fd2_resource_portrait_cache_count = 0;
-    for (i = 0; i < (int)data_fd2_battle_party_member_count; i++) {
+    for (i = 0; i < (int)data_fd2_battle_runtime_char_count; i++) {
         int slot;
         slot = fd2_load_portrait_to_cache(
             (uint32)data_fd2_battle_runtime_char_array_ptr[i].form_id,
@@ -534,7 +534,7 @@ void fd2_load_save_and_init_engine(void)
  * in the image; the first use is the load-time write, so this is a zero-init
  * (BSS) scalar.
  */
-uint32 data_fd2_battle_map_height_tiles;
+int32 data_fd2_battle_map_height_tiles;
 
 /*
  * data_fd2_resource_portrait_sheet_ptr @ 0x53AD1 -- base pointer of the loaded
@@ -580,7 +580,7 @@ uint32 data_fd2_resource_portrait_sheet_ptr;
  * in the image; the first use is the startup malloc write, so this is a zero-init
  * (BSS) pointer slot.
  */
-uint32 data_fd2_field_map_tile_event_consumed_flags_ptr;
+uint8 *data_fd2_field_map_tile_event_consumed_flags_ptr;
 
 /*
  * data_fd2_ui_game_speed_flag @ 0x53AF9 -- one-byte game-speed toggle set from the
@@ -626,42 +626,41 @@ uint8 data_fd2_ui_game_speed_flag;
  * in the image; the first use on every path is the load-time write, so this is a
  * zero-init (BSS) scalar.
  */
-uint32 data_fd2_resource_field_char_record_count;
+int32 data_fd2_resource_field_char_record_count;
 
 /*
- * data_fd2_resource_portrait_cache_total_size @ 0x53BE7 -- per-chapter active
- * party/character count for the upcoming battle, taken from the second byte of the
- * loaded FDFIELD.DAT tile-event table (tile_event_data_table[1]). Despite the legacy
- * name, this is NOT a portrait sprite-cache size: it is the chapter roster slot count
- * that bounds the runtime_char fill loop. The actual portrait-cache fill counter is the
+ * data_fd2_battle_party_slot_count @ 0x53BE7 -- number of party slots of the
+ * chapter (chapter battle setup block +1), taken from the second byte of the
+ * loaded FDFIELD.DAT tile-event table (tile_event_data_table[1]). It bounds the
+ * loop that fills the party runtime_char entries; it is not a portrait cache size. The actual portrait-cache fill counter is the
  * separate sibling data_fd2_resource_portrait_cache_count @ 0x53BDF. Sibling also of
  * data_fd2_resource_field_char_record_count @ 0x53BE3 in the same load block; both
  * writers widen a zero-extended byte into the full dword slot:
  *   fd2_load_chapter_battle_data    @ 0x10987 MOVZX EDX,byte ptr [EAX+1]
  *                                   @ 0x1098B MOV dword ptr [0x53BE7],EDX
  *   fd2_load_save_and_init_engine   @ 0x10287 (same MOVZX byte -> MOV dword) i.e.
- *   data_fd2_resource_portrait_cache_total_size = (uint32)tile_event_data_table[1];
- * The value is immediately copied into data_fd2_battle_party_member_count and is
+ *   data_fd2_battle_party_slot_count = (uint32)tile_event_data_table[1];
+ * The value is immediately copied into data_fd2_battle_runtime_char_count and is
  * consumed at 32-bit width as a signed loop bound: fd2_load_chapter_battle_data
  * @ 0x10AD9 does CMP EBP,dword ptr [0x53BE7]; JGE (the per-slot runtime_char fill
  * loop). Every access is a full dword load/store of a small positive count.
  * Zero-initialized in the image; the first use on every path is the load-time
  * write, so this is a zero-init (BSS) scalar.
  */
-uint32 data_fd2_resource_portrait_cache_total_size;
+int32 data_fd2_battle_party_slot_count;
 
 /*
- * data_fd2_battle_party_member_count @ 0x53BEB -- total number of occupied
- * runtime_char slots in the current battle (the full roster across all teams:
+ * data_fd2_battle_runtime_char_count @ 0x53BEB -- number of used entries of the
+ * runtime char array in the current battle (the full roster across all teams:
  * player team 2, enemy team 0, NPC team 1 -- not only the player's party; readers
  * such as fd2_check_battle_end_condition iterate 0..count and test bTeam to find
  * enemies). Established at chapter/save load time and then consumed throughout the
  * battle as both a loop bound and the runtime_char_array element count. Every
  * access is a full 32-bit dword load/store of a small positive count;
  * it is widened from a byte at write time and used signed as a loop bound, so the
- * declared width is uint32 (not byte). Writers, in order of init:
- *   fd2_load_chapter_battle_data  @ 0x1099A  data_fd2_battle_party_member_count =
- *                                            data_fd2_resource_portrait_cache_total_size;
+ * declared width is int32 (not byte). Writers, in order of init:
+ *   fd2_load_chapter_battle_data  @ 0x1099A  data_fd2_battle_runtime_char_count =
+ *                                            data_fd2_battle_party_slot_count;
  *                                            (the FDFIELD.DAT tile_event_data_table[1] count)
  *   fd2_load_save_and_init_engine @ 0x1029A  = (uint32)pBuf[0x30C4]; i.e. the saved
  *                                            party_member_count byte from FD2.SAV +0x30C4
@@ -674,7 +673,7 @@ uint32 data_fd2_resource_portrait_cache_total_size;
  *   image; the first use on every path is the load-time write, so this is a
  *   zero-init (BSS) scalar.
  */
-uint32 data_fd2_battle_party_member_count;
+int32 data_fd2_battle_runtime_char_count;
 
 /*
  * data_fd2_battle_turn_counter @ 0x53BEF -- current battle turn number (starts at
@@ -693,7 +692,7 @@ uint32 data_fd2_battle_party_member_count;
  * this is a zero-init (BSS) scalar. Storage width is uint32; signed vs unsigned is
  * a per-callsite cast (matches the battle.h extern).
  */
-uint32 data_fd2_battle_turn_counter;
+int32 data_fd2_battle_turn_counter;
 
 /*
  * data_fd2_shared_party_total_gold @ 0x53BF3 -- the party's gold/money total. A
@@ -774,7 +773,7 @@ uint32 data_fd2_shared_menu_party_roster_buffer_ptr;
  * to 0, or a load-time restore from the save buffer), so this is a zero-init
  * (BSS) scalar.
  */
-uint32 data_fd2_shared_menu_party_member_count;
+int32 data_fd2_shared_menu_party_member_count;
 
 /*
  * data_fd2_graphics_chapter_ambient_palette_anim_tick_latch @ 0x53C0F -- the
@@ -906,8 +905,8 @@ void *data_fd2_audio_sfx_sample_handle_1;
  * data_fd2_audio_fdother_sfx_bank_buf_ptr @ 0x53EEC -- base pointer of the
  * loaded SFX sample bank (FDOTHER.DAT resource index 0x1F). Holds the malloc'd
  * resource buffer returned by fd2_load_dat_resource; stored as a 32-bit address
- * slot (uint32), matching the engine-wide convention for DAT resource pointers
- * (siblings data_fd2_resource_portrait_sheet_ptr / data_fd2_ui_anim_sprite_sheet_ptr).
+ * slot, declared as a byte pointer to the raw resource (the sprite sheet
+ * siblings data_fd2_resource_portrait_sheet_ptr / data_fd2_ui_anim_sprite_sheet_ptr stay uint32).
  * The sole writer main @ 0x25BF4 does
  *   data_fd2_audio_fdother_sfx_bank_buf_ptr =
  *       fd2_load_dat_resource(<FDOTHER.DAT name>,
@@ -928,7 +927,7 @@ void *data_fd2_audio_sfx_sample_handle_1;
  * image; the first use is the startup load-time write, so this is a zero-init
  * (BSS) pointer slot.
  */
-uint32 data_fd2_audio_fdother_sfx_bank_buf_ptr;
+uint8 *data_fd2_audio_fdother_sfx_bank_buf_ptr;
 
 /*
  * data_fd2_audio_bgm_driver_available_flag @ 0x53EF0 -- boolean "MDI (BGM)
@@ -1137,7 +1136,7 @@ uint32 data_fd2_ui_anim_sprite_sheet_ptr;
 /*
  * data_fd2_menu_dialog_box_sprite_sheet_ptr @ 0x53A89 -- base pointer of the dialog/menu
  * box sprite sheet (FDOTHER.DAT resource index 2), a sibling resource pointer of
- * data_fd2_ui_anim_sprite_sheet_ptr in the same main load block. uint32 address
+ * data_fd2_ui_anim_sprite_sheet_ptr in the same main load block. Byte pointer
  * slot; zero-init (BSS), filled once by the sole writer main @ 0x25BF4:
  *   data_fd2_menu_dialog_box_sprite_sheet_ptr =
  *       fd2_load_dat_resource(<FDOTHER.DAT name>,
@@ -1151,7 +1150,7 @@ uint32 data_fd2_ui_anim_sprite_sheet_ptr;
  * box corners in the page-advance / typewriter dialog). The sheet supplies the
  * dialog/menu box corner+border sprites.
  */
-uint32 data_fd2_menu_dialog_box_sprite_sheet_ptr;
+uint8 *data_fd2_menu_dialog_box_sprite_sheet_ptr;
 
 /*
  * data_fd2_input_int16_regs @ 0x53A8D -- the shared 28-byte union REGS scratch
@@ -1177,4 +1176,4 @@ union REGS data_fd2_input_int16_regs;
  * right-edge limit for cursor clamping (`data_fd2_battle_map_width_tiles - 1`).
  * uint32; zero-init (BSS) scalar.
  */
-uint32 data_fd2_battle_map_width_tiles;
+int32 data_fd2_battle_map_width_tiles;

@@ -22,7 +22,7 @@
 void fd2_cursor_move_up(void)
 {
     if (data_fd2_battle_cursor_world_y != 0) {
-        if ((data_fd2_battle_cursor_screen_y < 2)
+        if ((data_fd2_battle_cursor_screen_y < (int)BATTLE_CURSOR_SCROLL_MARGIN)
             && (data_fd2_battle_view_window_origin_y != 0)) {
             data_fd2_battle_cursor_world_y =
                 data_fd2_battle_cursor_world_y - 1;
@@ -60,8 +60,8 @@ void fd2_cursor_move_down(void)
     uint32 y_limit;
     y_limit = data_fd2_battle_map_height_tiles - 1;
     if (y_limit != data_fd2_battle_cursor_world_y) {
-        if ((data_fd2_battle_cursor_screen_y < 6)
-            || (data_fd2_battle_map_height_tiles - 8
+        if ((data_fd2_battle_cursor_screen_y < (int)(BATTLE_VIEW_ROWS - BATTLE_CURSOR_SCROLL_MARGIN))
+            || (data_fd2_battle_map_height_tiles - BATTLE_VIEW_ROWS
                 == data_fd2_battle_view_window_origin_y)) {
             data_fd2_battle_cursor_world_y =
                 data_fd2_battle_cursor_world_y + 1;
@@ -100,8 +100,8 @@ void fd2_cursor_move_right(void)
     uint32 x_limit;
     x_limit = data_fd2_battle_map_width_tiles - 1;
     if (x_limit != data_fd2_battle_cursor_world_x) {
-        if ((data_fd2_battle_cursor_screen_x < 0xb)
-            || (data_fd2_battle_map_width_tiles - 0xd
+        if ((data_fd2_battle_cursor_screen_x < (int)(BATTLE_VIEW_COLS - BATTLE_CURSOR_SCROLL_MARGIN))
+            || (data_fd2_battle_map_width_tiles - BATTLE_VIEW_COLS
                 == data_fd2_battle_view_window_origin_x)) {
             data_fd2_battle_cursor_world_x =
                 data_fd2_battle_cursor_world_x + 1;
@@ -137,7 +137,7 @@ void fd2_cursor_move_right(void)
 void fd2_cursor_move_left(void)
 {
     if (data_fd2_battle_cursor_world_x != 0) {
-        if ((data_fd2_battle_cursor_screen_x < 2)
+        if ((data_fd2_battle_cursor_screen_x < (int)BATTLE_CURSOR_SCROLL_MARGIN)
             && (data_fd2_battle_view_window_origin_x != 0)) {
             data_fd2_battle_cursor_world_x =
                 data_fd2_battle_cursor_world_x - 1;
@@ -326,7 +326,7 @@ uint32 data_fd2_battle_cursor_world_y;
  * cursor-move and walk-step functions. Width is dword (every access is
  * dword ptr [0x53AB9]).
  * ---------------------------------------------------------------- */
-int data_fd2_battle_cursor_screen_x;
+int32 data_fd2_battle_cursor_screen_x;
 
 /* ----------------------------------------------------------------
  * Battle cursor screen Y (cursor row within the on-screen viewport) @ 0x53ABD
@@ -349,4 +349,4 @@ int data_fd2_battle_cursor_screen_x;
  * (pBuf[0x30CB] at 0x10415), then INC/DEC by the cursor-move and walk-step
  * functions. Width is dword (every access is dword ptr [0x53ABD]).
  * ---------------------------------------------------------------- */
-int data_fd2_battle_cursor_screen_y;
+int32 data_fd2_battle_cursor_screen_y;

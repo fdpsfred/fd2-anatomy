@@ -37,7 +37,7 @@ void fd2_tick_tile_event_animations(void)
             tile_idx_combined = *(uint16 *)(tile_buf + 2);
             tile_attr_flags = tile_buf[4];
             if ((tile_attr_flags & 0x60) == 0x20 &&
-                *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr +
+                *(uint8 *)((uint32)data_fd2_field_map_tile_event_consumed_flags_ptr +
                            tile_idx_combined) != 0) {
                 anim_ptr = (uint8 *)((uint32)data_fd2_battle_tile_map_ptr +
                     (data_fd2_battle_map_width_tiles * row + col) * 4 + 4);
@@ -80,7 +80,7 @@ void fd2_walk_step_down(uint32 char_idx)
             data_fd2_battle_view_window_origin_y) {
         data_fd2_battle_cursor_screen_y++;
     } else {
-        scroll_delta_y = 0x720;
+        scroll_delta_y = WALK_STEP_PIXELS_PER_FRAME * WORK_AREA_PITCH;
         scroll_window_flag = 1;
     }
 
@@ -142,11 +142,11 @@ void fd2_walk_step_left(uint32 char_idx)
     saved_pos_x = (uint32)pChar[0];
     pChar[3] = FACING_LEFT;
     blit_offset = WORK_AREA_VIEW_OFFSET;
-    data_fd2_battle_walk_anim_x_scroll_offset = 6;
+    data_fd2_battle_walk_anim_x_scroll_offset = WALK_STEP_FRAME_COUNT;
 
     if ((int)(saved_pos_x - data_fd2_battle_view_window_origin_x) < 2 &&
         data_fd2_battle_view_window_origin_x != 0) {
-        scroll_delta_x = 0xFFFFFFFC;
+        scroll_delta_x = -WALK_STEP_PIXELS_PER_FRAME;
         scroll_window_flag = 0xFFFFFFFF;
     } else {
         data_fd2_battle_cursor_screen_x--;
@@ -212,14 +212,14 @@ void fd2_walk_step_up(uint32 char_idx)
     blit_offset = WORK_AREA_VIEW_OFFSET;
 
     if (data_fd2_battle_view_window_origin_y != 0) {
-        data_fd2_battle_walk_anim_y_scroll_rows = 6;
+        data_fd2_battle_walk_anim_y_scroll_rows = WALK_STEP_FRAME_COUNT;
     } else {
         data_fd2_battle_walk_anim_y_scroll_rows = 0;
     }
 
     if ((int)(saved_pos_y - data_fd2_battle_view_window_origin_y) < 2 &&
         data_fd2_battle_view_window_origin_y != 0) {
-        scroll_delta_y = 0xFFFFF8E0;
+        scroll_delta_y = -WALK_STEP_PIXELS_PER_FRAME * WORK_AREA_PITCH;
         scroll_window_flag = 0xFFFFFFFF;
     } else {
         data_fd2_battle_cursor_screen_y--;
@@ -301,7 +301,7 @@ void fd2_walk_step_right(uint32 char_idx)
                data_fd2_battle_view_window_origin_x) {
         data_fd2_battle_cursor_screen_x++;
     } else {
-        scroll_delta_x = 4;
+        scroll_delta_x = WALK_STEP_PIXELS_PER_FRAME;
         scroll_window_flag = 1;
     }
 
@@ -801,7 +801,7 @@ uint32 data_fd2_battle_compose_walk_step_sub_pixel_offset;
  * does a signed divide by 2 (SAR/SUB/SAR idiom @ 0x12055) and adds the result
  * into the static-background source offset.
  * ---------------------------------------------------------------- */
-int data_fd2_battle_walk_anim_x_scroll_offset;
+int32 data_fd2_battle_walk_anim_x_scroll_offset;
 
 /* ----------------------------------------------------------------
  * Walk-step vertical (Y) parallax scroll row counter @ 0x53B0B  (.object2, zero-init)
@@ -820,4 +820,4 @@ int data_fd2_battle_walk_anim_x_scroll_offset;
  * IDIV read idiom, not the range: the writers keep it in [0,6], never negative
  * at the read site. All accesses are dword (32-bit).
  * ---------------------------------------------------------------- */
-int data_fd2_battle_walk_anim_y_scroll_rows;
+int32 data_fd2_battle_walk_anim_y_scroll_rows;

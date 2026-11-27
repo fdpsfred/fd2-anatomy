@@ -118,12 +118,12 @@ int fd2_wait_input_with_recruitment_repaint(uint32 panel_buf,
                     SCREEN_SIZE);
         }
     }
-    data_fd2_input_key_input_mode = 0x10;
+    data_fd2_input_key_input_mode = BIOS_KBD_READ_EXTENDED_KEY;
     int386(0x16, (union REGS *)&data_fd2_input_last_key_pressed,
                  (union REGS *)&data_fd2_input_last_key_pressed);
     if (data_fd2_input_key_input_mode == 0xE0
         || data_fd2_input_key_input_mode == 0x52
-        || data_fd2_input_last_key_pressed == 0x20) {
+        || data_fd2_input_last_key_pressed == ' ') {
         data_fd2_input_key_input_mode = 0x1C;
     }
     if (data_fd2_input_key_input_mode == 0x53) {
@@ -208,7 +208,7 @@ int fd2_wait_input_with_chapter_dialog_blink(uint32 mode)
         }
     } while (fd2_check_keyboard_buffer_nonempty() == 0);
 
-    data_fd2_input_key_input_mode = 0x10;
+    data_fd2_input_key_input_mode = BIOS_KBD_READ_EXTENDED_KEY;
     int386(0x16, (union REGS *)&data_fd2_input_last_key_pressed,
                  (union REGS *)&data_fd2_input_last_key_pressed);
     if (data_fd2_input_key_input_mode == 0xE0
@@ -308,7 +308,7 @@ int fd2_wait_input_with_dialog_repaint(uint32 menu_state,
             (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
             WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
     }
-    data_fd2_input_key_input_mode = 0x10;
+    data_fd2_input_key_input_mode = BIOS_KBD_READ_EXTENDED_KEY;
     int386(0x16, (union REGS *)&data_fd2_input_last_key_pressed,
                  (union REGS *)&data_fd2_input_last_key_pressed);
     if (data_fd2_input_key_input_mode == 0xE0
@@ -353,7 +353,7 @@ int fd2_wait_for_input_dialog_with_blink(uint32 animated_cursor_mode)
     rng_val = fd2_advance_rng_state();
     blink_countdown = (int)(rng_val % 30) + 2;
 
-    if (data_fd2_dialog_active_portrait_blit_offset == 0x728) {
+    if (data_fd2_dialog_active_portrait_blit_offset == DIALOG_PORTRAIT_POS_TOP) {
         pos_offset = 0xA0B4F;
     } else {
         pos_offset = 0xA951F;
@@ -409,7 +409,7 @@ int fd2_wait_for_input_dialog_with_blink(uint32 animated_cursor_mode)
             data_fd2_ui_anim_sprite_sheet_ptr, 0x0D);
     }
 
-    data_fd2_input_key_input_mode = 0x10;
+    data_fd2_input_key_input_mode = BIOS_KBD_READ_EXTENDED_KEY;
     int386(0x16, (union REGS *)&data_fd2_input_last_key_pressed,
                  (union REGS *)&data_fd2_input_last_key_pressed);
     if (data_fd2_input_key_input_mode == 0xE0
@@ -489,7 +489,7 @@ int fd2_wait_for_input_v2(void)
             last_tick = (int)(int16)BIOS_TICK_WORD;
         }
     }
-    data_fd2_input_key_input_mode = 0x10;
+    data_fd2_input_key_input_mode = BIOS_KBD_READ_EXTENDED_KEY;
     int386(0x16, (union REGS *)&data_fd2_input_last_key_pressed,
                  (union REGS *)&data_fd2_input_last_key_pressed);
     if (data_fd2_input_key_input_mode == 0xe0
@@ -523,7 +523,7 @@ int fd2_wait_for_input_with_idle(void)
             data_fd2_input_idle_last_rendered_tick_word = (int16)BIOS_TICK_WORD;
         }
     }
-    data_fd2_input_key_input_mode = 0x10;
+    data_fd2_input_key_input_mode = BIOS_KBD_READ_EXTENDED_KEY;
     int386(0x16, (union REGS *)&data_fd2_input_last_key_pressed,
                  (union REGS *)&data_fd2_input_last_key_pressed);
     if (data_fd2_input_key_input_mode == 0xe0
@@ -594,7 +594,7 @@ wait_input:
                 found_target_flag = 0;
                 for (char_iter = 0;
                      (int)char_iter
-                         < (int)data_fd2_battle_party_member_count;
+                         < (int)data_fd2_battle_runtime_char_count;
                      char_iter++) {
                     if (char_iter != self_idx_in_mode6
                         && (uint32)data_fd2_battle_runtime_char_array_ptr
@@ -672,7 +672,7 @@ wait_input:
             continue;
         }
         fd2_play_sfx_with_handle(
-            data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
+            (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
     }
 }
 
@@ -762,7 +762,7 @@ int32 data_fd2_engine_wait_n_bios_ticks_last_seen;
  * Read-only consumer fd2_repaint_settings_dialog_borders adds this value to a
  * sprite index for the currently-selected corner.
  * Zero-initialized in BSS; first touched by a runtime read-modify-write. */
-uint32 data_fd2_dialog_blink_phase_oscillator;
+int32 data_fd2_dialog_blink_phase_oscillator;
 
 /* data_fd2_dialog_blink_phase_oscillator_tick_latch @ 0x53C17  (zero-bss)
  *

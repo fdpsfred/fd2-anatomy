@@ -50,7 +50,7 @@ void fd2_animate_status_effect_overlay_flicker(uint32 caster_idx, uint32 status_
     /* snapshot the status-effect colour template (7 dwords + 1 word = 30B) */
     memcpy(tmp_copy, data_fd2_animation_status_overlay_flicker_color_template, sizeof(data_fd2_animation_status_overlay_flicker_color_template));
 
-    fd2_play_sfx_with_handle(data_fd2_audio_status_effect_sfx_handle_ptr, 1, 1);
+    fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 1, 1);
 
     backup_buf = (uint8 *)malloc(WORK_AREA_SIZE);
     memmove(backup_buf, (void *)data_fd2_graphics_work_area_ptr, WORK_AREA_SIZE);
@@ -72,7 +72,7 @@ void fd2_animate_status_effect_overlay_flicker(uint32 caster_idx, uint32 status_
         }
 
         frame_off = (uint32)rt_char->sprite_slot * 0xc;
-        if (data_fd2_graphics_chapter_ambient_palette_anim_idx == 3) {
+        if (data_fd2_graphics_chapter_ambient_palette_anim_idx == CHAR_SPRITE_FRAMES_PER_FACING) {
             frame_idx = frame_off + 2;
         } else {
             frame_idx = frame_off + data_fd2_graphics_chapter_ambient_palette_anim_idx;
@@ -204,27 +204,27 @@ void fd2_animate_spell_impact_per_target(uint32 caster_idx, uint32 spell_id,
 
         /* SFX hook: frame-0 table fire, plus per-spell special-case frames */
         if (frame_idx == 0 && sfx_frame_tbl[spell_id] != 0) {
-            fd2_play_sfx_with_handle(data_fd2_audio_status_effect_sfx_handle_ptr,
+            fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr,
                                      (int)sfx_frame_tbl[spell_id], 1);
         } else if (spell_id == 0x16 && frame_idx == 7) {
-            fd2_play_sfx_with_handle(data_fd2_audio_status_effect_sfx_handle_ptr, 3, 1);
+            fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 3, 1);
         } else if (spell_id == 0x19) {
             if (frame_idx == 3 || frame_idx == 6) {
-                fd2_play_sfx_with_handle(data_fd2_audio_status_effect_sfx_handle_ptr, 5, 1);
+                fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 5, 1);
             }
         } else if (spell_id == 0x12 && frame_idx == 4) {
-            fd2_play_sfx_with_handle(data_fd2_audio_status_effect_sfx_handle_ptr, 7, 1);
+            fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 7, 1);
         } else if (spell_id == 0x13) {
             if (frame_idx == 3 || frame_idx == 6) {
-                fd2_play_sfx_with_handle(data_fd2_audio_status_effect_sfx_handle_ptr, 8, 1);
+                fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 8, 1);
             }
         } else if (spell_id == 8) {
             if (frame_idx == 3 || frame_idx == 6) {
-                fd2_play_sfx_with_handle(data_fd2_audio_status_effect_sfx_handle_ptr, 10, 1);
+                fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 10, 1);
             }
         } else if (spell_id == 9) {
             if (frame_idx == 0xf || frame_idx == 0x13) {
-                fd2_play_sfx_with_handle(data_fd2_audio_status_effect_sfx_handle_ptr, 0xf, 1);
+                fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 0xf, 1);
             }
         }
 
@@ -364,7 +364,7 @@ void fd2_animate_spell_overlay_blink(uint32 caster_idx, uint32 spell_id,
                 ((int)pos_y <= (int)(data_fd2_battle_view_window_origin_y +
                                      data_fd2_battle_view_window_height_tiles + 1))) {
                 frame_off = (uint32)rt_char->sprite_slot * 0xc;
-                if (data_fd2_graphics_chapter_ambient_palette_anim_idx == 3) {
+                if (data_fd2_graphics_chapter_ambient_palette_anim_idx == CHAR_SPRITE_FRAMES_PER_FACING) {
                     frame_idx = frame_off + 2;
                 } else {
                     frame_idx = frame_off + data_fd2_graphics_chapter_ambient_palette_anim_idx;
@@ -447,7 +447,7 @@ void fd2_play_death_animation_and_mark_dead(void)
 
     /* Phase 1 — collect on-screen dying chars */
     n_dying = 0;
-    for (char_iter = 0; char_iter < (int)data_fd2_battle_party_member_count;
+    for (char_iter = 0; char_iter < (int)data_fd2_battle_runtime_char_count;
          char_iter++) {
         rt_char = &data_fd2_battle_runtime_char_array_ptr[char_iter];
         pos_x = rt_char->pos_x;
@@ -471,7 +471,7 @@ void fd2_play_death_animation_and_mark_dead(void)
 
     if (n_dying == 0) {
         /* silent off-screen death: permanently mark every dying char */
-        for (char_iter = 0; char_iter < (int)data_fd2_battle_party_member_count;
+        for (char_iter = 0; char_iter < (int)data_fd2_battle_runtime_char_count;
              char_iter++) {
             if (data_fd2_battle_runtime_char_array_ptr[char_iter].hp_current == 0) {
                 data_fd2_battle_runtime_char_array_ptr[char_iter].flags = CHARFLAG_DEAD;
@@ -487,7 +487,7 @@ void fd2_play_death_animation_and_mark_dead(void)
             data_fd2_battle_view_window_origin_x,
             data_fd2_battle_view_window_origin_y);
 
-        for (char_iter = 0; char_iter < (int)data_fd2_battle_party_member_count;
+        for (char_iter = 0; char_iter < (int)data_fd2_battle_runtime_char_count;
              char_iter++) {
             if ((data_fd2_battle_runtime_char_array_ptr[char_iter].flags & CHARFLAG_DEAD) == 0) {
                 if (data_fd2_battle_runtime_char_array_ptr[char_iter].hp_current == 0) {
@@ -506,7 +506,7 @@ void fd2_play_death_animation_and_mark_dead(void)
     }
 
     /* permanently mark every dying char dead after the flicker */
-    for (char_iter = 0; char_iter < (int)data_fd2_battle_party_member_count;
+    for (char_iter = 0; char_iter < (int)data_fd2_battle_runtime_char_count;
          char_iter++) {
         if (data_fd2_battle_runtime_char_array_ptr[char_iter].hp_current == 0) {
             data_fd2_battle_runtime_char_array_ptr[char_iter].flags = CHARFLAG_DEAD;
@@ -526,7 +526,7 @@ void fd2_play_death_animation_and_mark_dead(void)
     fd2_composite_all_chars_overlay();
     data_fd2_graphics_work_area_ptr = (uint8 *)saved_lgs;
 
-    fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_DEATH, 1);
+    fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_DEATH, 1);
 
     /* frames 0..5: no per-frame restore */
     for (frame_iter = 0; frame_iter < 6; frame_iter++) {
@@ -755,7 +755,7 @@ void fd2_show_damage_number(uint32 amount, uint32 marker_char, uint32 target_idx
         magnitude_threshold--;
     }
 
-    data_fd2_battle_spell_aoe_count_and_fx_queue_idx += 4;
+    data_fd2_battle_spell_aoe_count_and_fx_queue_idx += FLOATING_DAMAGE_SPRITES_PER_ENTRY;
 }
 
 /* ----------------------------------------------------------------
@@ -832,7 +832,7 @@ void fd2_show_miss_indicator(uint32 target_idx)
                 sprite_ids[char_iter];
     }
 
-    data_fd2_battle_spell_aoe_count_and_fx_queue_idx += 4;
+    data_fd2_battle_spell_aoe_count_and_fx_queue_idx += FLOATING_DAMAGE_SPRITES_PER_ENTRY;
 }
 
 /* ----------------------------------------------------------------
@@ -1007,7 +1007,7 @@ void fd2_animate_attack_hit_sequence(uint32 attacker_idx, uint32 defender_idx)
             if (data_fd2_battle_last_hit_or_miss_flag != 0) {
                 sfx_byte = 4;
             }
-            fd2_play_sfx_with_handle(data_fd2_audio_speed_mode_attack_sfx_bank_buf_ptr,
+            fd2_play_sfx_with_handle((uint32)data_fd2_audio_speed_mode_attack_sfx_bank_buf_ptr,
                                      (int)sfx_byte, 1);
         }
 

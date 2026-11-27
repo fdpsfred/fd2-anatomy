@@ -110,73 +110,73 @@ void fd2_load_chapter_background_layers(void)
     }
     data_fd2_graphics_animated_bg_buffer_ptr = 0;
 
-    if (data_fd2_chapter_current_chapter_id == 9 ||
-        data_fd2_chapter_current_chapter_id == 0x18 ||
-        data_fd2_chapter_current_chapter_id == 0x19) {
+    if (data_fd2_chapter_current_chapter_id == CH10 ||
+        data_fd2_chapter_current_chapter_id == CH25 ||
+        data_fd2_chapter_current_chapter_id == CH26) {
         fdother_idx = 0xf;
-    } else if (data_fd2_chapter_current_chapter_id == 0x11 ||
-               data_fd2_chapter_current_chapter_id == 0x15 ||
-               data_fd2_chapter_current_chapter_id == 0x16 ||
-               data_fd2_chapter_current_chapter_id == 0x1b) {
+    } else if (data_fd2_chapter_current_chapter_id == CH18 ||
+               data_fd2_chapter_current_chapter_id == CH22 ||
+               data_fd2_chapter_current_chapter_id == CH23 ||
+               data_fd2_chapter_current_chapter_id == CH28) {
         idx_base = 0x10;
-        if (data_fd2_chapter_current_chapter_id == 0x15) {
+        if (data_fd2_chapter_current_chapter_id == CH22) {
             bg_width = 0x198;
             bg_height = 0x114;
             idx_base = 0x23;
-        } else if (data_fd2_chapter_current_chapter_id == 0x16) {
+        } else if (data_fd2_chapter_current_chapter_id == CH23) {
             bg_width = 0x198;
             bg_height = 0x100;
             idx_base = 0x28;
-        } else if (data_fd2_chapter_current_chapter_id == 0x1b) {
+        } else if (data_fd2_chapter_current_chapter_id == CH28) {
             bg_height = 0xf4;
             idx_base = 0x2e;
         }
 
         data_fd2_graphics_static_bg_buffer_ptr =
-            (uint32)malloc(bg_width * bg_height);
+            (uint8 *)malloc(bg_width * bg_height);
 
         top_sprite = fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat,
-            data_fd2_graphics_animated_bg_buffer_ptr, idx_base);
-        data_fd2_graphics_animated_bg_buffer_ptr = top_sprite;
+            (uint32)data_fd2_graphics_animated_bg_buffer_ptr, idx_base);
+        data_fd2_graphics_animated_bg_buffer_ptr = (uint8 *)top_sprite;
         fd2_rle_blit_sprite(top_sprite, 0, 0,
-            data_fd2_graphics_static_bg_buffer_ptr, bg_width, RLE_PALETTE_OP_PASSTHROUGH);
+            (uint32)data_fd2_graphics_static_bg_buffer_ptr, bg_width, RLE_PALETTE_OP_PASSTHROUGH);
 
         bot_sprite = fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat,
-            data_fd2_graphics_animated_bg_buffer_ptr, idx_base + 1);
-        data_fd2_graphics_animated_bg_buffer_ptr = bot_sprite;
+            (uint32)data_fd2_graphics_animated_bg_buffer_ptr, idx_base + 1);
+        data_fd2_graphics_animated_bg_buffer_ptr = (uint8 *)bot_sprite;
         fd2_rle_blit_sprite(bot_sprite, 0, (int32)bg_height / 2,
-            data_fd2_graphics_static_bg_buffer_ptr, bg_width, RLE_PALETTE_OP_PASSTHROUGH);
+            (uint32)data_fd2_graphics_static_bg_buffer_ptr, bg_width, RLE_PALETTE_OP_PASSTHROUGH);
 
         free((void *)data_fd2_graphics_animated_bg_buffer_ptr);
         data_fd2_graphics_animated_bg_buffer_ptr = 0;
         return;
-    } else if (data_fd2_chapter_current_chapter_id == 0x17) {
-        data_fd2_graphics_static_bg_buffer_ptr = (uint32)malloc(0xea00);
+    } else if (data_fd2_chapter_current_chapter_id == CH24) {
+        data_fd2_graphics_static_bg_buffer_ptr = (uint8 *)malloc(0xea00);
 
-        data_fd2_graphics_animated_bg_buffer_ptr = fd2_load_dat_resource(
+        data_fd2_graphics_animated_bg_buffer_ptr = (uint8 *)(fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat,
-            data_fd2_graphics_animated_bg_buffer_ptr, 0x2a);
-        fd2_rle_blit_sprite(data_fd2_graphics_animated_bg_buffer_ptr, 0, 0,
-            data_fd2_graphics_static_bg_buffer_ptr, BATTLE_VIEW_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+            (uint32)data_fd2_graphics_animated_bg_buffer_ptr, 0x2a));
+        fd2_rle_blit_sprite((uint32)data_fd2_graphics_animated_bg_buffer_ptr, 0, 0,
+            (uint32)data_fd2_graphics_static_bg_buffer_ptr, BATTLE_VIEW_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
 
         free((void *)data_fd2_graphics_animated_bg_buffer_ptr);
         data_fd2_graphics_animated_bg_buffer_ptr = 0;
         fd2_scroll_text_screen_up_by_lines(0);
         return;
-    } else if (data_fd2_chapter_current_chapter_id != 0x1c &&
-               data_fd2_chapter_current_chapter_id != 0x1d) {
+    } else if (data_fd2_chapter_current_chapter_id != CH29 &&
+               data_fd2_chapter_current_chapter_id != CH30) {
         data_fd2_graphics_animated_bg_buffer_ptr = 0;
         return;
     } else {
         fdother_idx = 0x37;
     }
 
-    data_fd2_graphics_static_bg_buffer_ptr = fd2_load_dat_resource(
+    data_fd2_graphics_static_bg_buffer_ptr = (uint8 *)(fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdother_dat,
-        data_fd2_graphics_static_bg_buffer_ptr, fdother_idx);
-    data_fd2_graphics_animated_bg_buffer_ptr = (uint32)malloc(SCREEN_SIZE);
+        (uint32)data_fd2_graphics_static_bg_buffer_ptr, fdother_idx));
+    data_fd2_graphics_animated_bg_buffer_ptr = (uint8 *)malloc(SCREEN_SIZE);
 }
 
 /* ----------------------------------------------------------------
@@ -219,7 +219,7 @@ int fd2_load_portrait_to_cache(uint32 portrait_id, uint32 fp)
     free(hdr_buf);
 
     if (data_fd2_resource_portrait_cache_count == 0) {
-        *(uint32 *)data_fd2_resource_portrait_cache_id_list_base = portrait_id;
+        data_fd2_resource_portrait_cache_id_list_base[0] = portrait_id;
         data_fd2_portrait_sprite_cache = (uint8 *)malloc(0x32a00);
         fseek((void *)fp, sprite_offsets[0], SEEK_SET);
         fread((void *)((uint32)data_fd2_portrait_sprite_cache + PORTRAIT_CACHE_OFFSET_TABLE_SIZE), 1, data_size,
@@ -233,12 +233,11 @@ int fd2_load_portrait_to_cache(uint32 portrait_id, uint32 fp)
     } else {
         for (i = 0; i < (int)data_fd2_resource_portrait_cache_count; i++) {
             if (portrait_id ==
-                *(uint32 *)(data_fd2_resource_portrait_cache_id_list_base
-                            + i * 4)) {
+                data_fd2_resource_portrait_cache_id_list_base[i]) {
                 return i;
             }
         }
-        *(uint32 *)(data_fd2_resource_portrait_cache_id_list_base + i * 4) =
+        data_fd2_resource_portrait_cache_id_list_base[i] =
             portrait_id;
         fseek((void *)fp, sprite_offsets[0], SEEK_SET);
         fread((void *)((uint32)data_fd2_portrait_sprite_cache
@@ -335,12 +334,12 @@ void fd2_load_chapter_battle_data(uint32 chapter_id)
 
     fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
 
-    data_fd2_resource_portrait_cache_total_size =
+    data_fd2_battle_party_slot_count =
         (uint32)data_fd2_tile_event_data_table_ptr->party_slot_count;
     data_fd2_resource_field_char_record_count =
         (uint32)data_fd2_tile_event_data_table_ptr->spawn_record_count;
-    data_fd2_battle_party_member_count =
-        data_fd2_resource_portrait_cache_total_size;
+    data_fd2_battle_runtime_char_count =
+        data_fd2_battle_party_slot_count;
 
     if (data_fd2_portrait_sprite_cache != 0)
         free((void *)data_fd2_portrait_sprite_cache);
@@ -350,7 +349,7 @@ void fd2_load_chapter_battle_data(uint32 chapter_id)
     dst = (runtime_char *)malloc(BATTLE_CHAR_CAPACITY * RUNTIME_CHAR_SIZE);
     data_fd2_battle_runtime_char_array_ptr = dst;
     if (dst == NULL) {
-        *(uint16 *)&data_fd2_input_last_key_pressed = 3;
+        data_fd2_input_int16_regs.w.ax = VIDEO_MODE_TEXT_80X25;
         int386(0x10, (union REGS *)&data_fd2_input_last_key_pressed,
                      (union REGS *)&data_fd2_input_last_key_pressed);
         printf(data_fd2_string_chapter_battle_oom_msg_runtime_char);
@@ -360,7 +359,7 @@ void fd2_load_chapter_battle_data(uint32 chapter_id)
     data_fd2_resource_portrait_cache_count = 0;
     fp = fopen("FDICON.B24", "rb");
     if (fp == NULL) {
-        *(uint16 *)&data_fd2_input_last_key_pressed = 3;
+        data_fd2_input_int16_regs.w.ax = VIDEO_MODE_TEXT_80X25;
         int386(0x10, (union REGS *)&data_fd2_input_last_key_pressed,
                      (union REGS *)&data_fd2_input_last_key_pressed);
         printf(data_fd2_string_field_map_fdicon_not_found_err);
@@ -372,10 +371,10 @@ void fd2_load_chapter_battle_data(uint32 chapter_id)
     template_ptr = (uint8 *)data_fd2_shared_menu_party_roster_buffer_ptr;
 
     for (char_iter = 0;
-         (int)char_iter < (int)data_fd2_resource_portrait_cache_total_size;
+         (int)char_iter < (int)data_fd2_battle_party_slot_count;
          char_iter++) {
         if (((int)chapter_id < 0xd && char_iter == 6
-             && template_ptr[8] != 2)
+             && template_ptr[8] != CHAR_TINO)
             || (int)data_fd2_shared_menu_party_member_count
                    <= (int)active_count) {
             memset(dst, 0, RUNTIME_CHAR_SIZE);
@@ -441,7 +440,7 @@ void fd2_load_chapter_portraits_and_dump_tmp(uint32 target_race_id)
 
     fp = fopen("FDICON.B24", "rb");
     if (fp == NULL) {
-        *(uint16 *)&data_fd2_input_last_key_pressed = 3;
+        data_fd2_input_int16_regs.w.ax = VIDEO_MODE_TEXT_80X25;
         int386(0x10, (union REGS *)&data_fd2_input_last_key_pressed,
                      (union REGS *)&data_fd2_input_last_key_pressed);
         printf("File 'FDICON.B24' error !!\n");
@@ -511,9 +510,9 @@ void fd2_dialog_open_speaker_portrait(uint32 portrait_id)
     uint32 frame_iter;
     uint32 y_offset;
 
-    data_fd2_ui_slide_anim_accumulator_buf_ptr = (uint32)malloc(SCREEN_SIZE);
-    data_fd2_ui_slide_bg_snapshot_buf_ptr = (uint32)malloc(SCREEN_SIZE);
-    data_fd2_ui_slide_composed_target_buf_ptr = (uint32)malloc(SCREEN_SIZE);
+    data_fd2_ui_slide_anim_accumulator_buf_ptr = (uint8 *)malloc(SCREEN_SIZE);
+    data_fd2_ui_slide_bg_snapshot_buf_ptr = (uint8 *)malloc(SCREEN_SIZE);
+    data_fd2_ui_slide_composed_target_buf_ptr = (uint8 *)malloc(SCREEN_SIZE);
 
     memmove((void *)data_fd2_ui_slide_bg_snapshot_buf_ptr,
             (void *)SCREEN_BASE, SCREEN_SIZE);
@@ -521,20 +520,20 @@ void fd2_dialog_open_speaker_portrait(uint32 portrait_id)
             (void *)data_fd2_ui_slide_bg_snapshot_buf_ptr, SCREEN_SIZE);
 
     fd2_assemble_dialog_frame_layered(
-        data_fd2_ui_slide_composed_target_buf_ptr, SCREEN_PITCH, 5, 0x70, 0x13, 5);
+        (uint32)data_fd2_ui_slide_composed_target_buf_ptr, SCREEN_PITCH, 5, 0x70, 0x13, 5);
 
     if (portrait_id == 0x80) {
-        data_fd2_dialog_active_portrait_blit_offset = 0x10bb;
+        data_fd2_dialog_active_portrait_blit_offset = PIXEL_ADDR(0, SCREEN_PITCH, 123, 13);
     } else if (portrait_id == 0x81) {
-        data_fd2_dialog_active_portrait_blit_offset = 0x6ab;
+        data_fd2_dialog_active_portrait_blit_offset = PIXEL_ADDR(0, SCREEN_PITCH, 107, 5);
     } else if (portrait_id == 0x82) {
-        data_fd2_dialog_active_portrait_blit_offset = 0xf63;
+        data_fd2_dialog_active_portrait_blit_offset = PIXEL_ADDR(0, SCREEN_PITCH, 99, 12);
     } else if (portrait_id == 0x83) {
-        data_fd2_dialog_active_portrait_blit_offset = 0x576;
+        data_fd2_dialog_active_portrait_blit_offset = PIXEL_ADDR(0, SCREEN_PITCH, 118, 4);
     } else if (portrait_id == 0x84) {
-        data_fd2_dialog_active_portrait_blit_offset = 0xe3c;
+        data_fd2_dialog_active_portrait_blit_offset = PIXEL_ADDR(0, SCREEN_PITCH, 124, 11);
     } else {
-        data_fd2_dialog_active_portrait_blit_offset = 0x9017;
+        data_fd2_dialog_active_portrait_blit_offset = DIALOG_PORTRAIT_POS_BOTTOM;
     }
 
     data_fd2_portrait_sprite_buf_ptr = (uint8 *)fd2_load_dat_resource(
@@ -542,7 +541,7 @@ void fd2_dialog_open_speaker_portrait(uint32 portrait_id)
         (uint32)data_fd2_portrait_sprite_buf_ptr, portrait_id);
 
     fd2_dialog_sprite_blit_mirrored(
-        data_fd2_ui_slide_composed_target_buf_ptr
+        (uint32)data_fd2_ui_slide_composed_target_buf_ptr
             + data_fd2_dialog_active_portrait_blit_offset,
         (uint32)(data_fd2_portrait_sprite_buf_ptr
                  + *data_fd2_portrait_sprite_buf_ptr),
@@ -551,8 +550,8 @@ void fd2_dialog_open_speaker_portrait(uint32 portrait_id)
     for (frame_iter = 5; -1 < (int)frame_iter; frame_iter--) {
         y_offset = frame_iter * 0xd + 0x70;
         fd2_slide_panel_down_step(y_offset,
-            data_fd2_ui_slide_anim_accumulator_buf_ptr,
-            data_fd2_ui_slide_composed_target_buf_ptr);
+            (uint32)data_fd2_ui_slide_anim_accumulator_buf_ptr,
+            (uint32)data_fd2_ui_slide_composed_target_buf_ptr);
     }
 }
 
@@ -728,11 +727,11 @@ uint8 *data_fd2_portrait_sprite_cache;
  *   - fd2_scroll_text_screen_up_by_lines: cylinder-scrolls the 0xC0-line x
  *     0x138-byte buffer in place via memmove from this base.
  * Stored/loaded as a full 32-bit dword everywhere (callers cast to void* / int
- * for the pointer arithmetic and free()); modeled as uint32, matching the
+ * for the pointer arithmetic and free()); declared as a byte pointer, matching the
  * sibling data_fd2_graphics_animated_bg_buffer_ptr @ 0x53B03.
  * (sublabel @ .object2, 4 bytes.)
  * ---------------------------------------------------------------- */
-uint32 data_fd2_graphics_static_bg_buffer_ptr;
+uint8 *data_fd2_graphics_static_bg_buffer_ptr;
 
 /* ----------------------------------------------------------------
  * data_fd2_graphics_animated_bg_buffer_ptr @ 0x53B03 (zero-init BSS)
@@ -747,15 +746,14 @@ uint32 data_fd2_graphics_static_bg_buffer_ptr;
  * the image), and the 2-sprite path also borrows this slot transiently to hold
  * each loaded FDOTHER sprite before free()/NULL.
  * Read as a base address by fd2_composite_battle_tile_map: on animated chapters
- * it is both the per-row-offset blit source fed to
- * fd2_blit_buffer_with_per_row_offset and the blit source (stride 0x140) for
- * the background pass.
+ * it is the destination of fd2_blit_buffer_with_per_row_offset, whose source is
+ * data_fd2_graphics_static_bg_buffer_ptr, and the blit source (stride 0x140) for the background pass.
  * Stored/loaded as a full 32-bit dword everywhere (callers cast to
- * void* / ushort* for the pointer arithmetic and free()); modeled as uint32,
+ * void* / ushort* for the pointer arithmetic and free()); declared as a byte pointer,
  * matching the sibling data_fd2_graphics_static_bg_buffer_ptr @ 0x53AFF.
  * (sublabel @ .object2, 4 bytes.)
  * ---------------------------------------------------------------- */
-uint32 data_fd2_graphics_animated_bg_buffer_ptr;
+uint8 *data_fd2_graphics_animated_bg_buffer_ptr;
 
 /* ----------------------------------------------------------------
  * data_fd2_resource_portrait_cache_id_list_base @ 0x53B17 (zero-init BSS)
@@ -768,8 +766,8 @@ uint32 data_fd2_graphics_animated_bg_buffer_ptr;
  * cache hit. The writer/reader index this region with a 4-byte stride and
  * full dword (uint32) access: store is `*(uint32*)(base + k*4) = portrait_id`,
  * read is `CMP portrait_id, dword ptr [base + k*4]` (see fd2_load_portrait_to_cache
- * @ 0x1109d WRITE, @ 0x11129 READ, @ 0x11138 append). The base is therefore a
- * byte pointer carrying uint32 entries via explicit *4 byte arithmetic.
+ * @ 0x1109d WRITE, @ 0x11129 READ, @ 0x11138 append). It is therefore a
+ * uint32 array: one dword per cache slot.
  *
  * Capacity: the cache's frame-offset lookup table (0x780 bytes at the head of
  * the 200KB sprite buffer) holds 40 portraits x 12 sprites x 4 bytes, so the
@@ -779,7 +777,7 @@ uint32 data_fd2_graphics_animated_bg_buffer_ptr;
  * 200 bytes, which absorbs the full 160-byte list in the original binary.)
  * (sublabel @ .object2.)
  * ---------------------------------------------------------------- */
-uint8 data_fd2_resource_portrait_cache_id_list_base[160];
+uint32 data_fd2_resource_portrait_cache_id_list_base[40];
 
 /* ----------------------------------------------------------------
  * data_fd2_resource_portrait_cache_count @ 0x53BDF (zero-init BSS)
@@ -804,7 +802,7 @@ uint8 data_fd2_resource_portrait_cache_id_list_base[160];
  * expressed with explicit (int) casts at the use sites (see above in this file).
  * (sublabel @ .object2.)
  * ---------------------------------------------------------------- */
-uint32 data_fd2_resource_portrait_cache_count;
+int32 data_fd2_resource_portrait_cache_count;
 
 /* ----------------------------------------------------------------
  * data_fd2_resource_portrait_cache_buffer_used @ 0x539EC (zero-init BSS)

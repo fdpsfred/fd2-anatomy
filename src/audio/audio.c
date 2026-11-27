@@ -51,16 +51,16 @@ void fd2_set_bgm_track_with_fade(uint32 /* enum bgm_track */ track_id,
     }
 
     data_fd2_audio_bgm_sequence_data_buf_ptr =
-        (uint32)fd2_load_dat_resource(
+        (uint8 *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdmus_dat,
-            data_fd2_audio_bgm_sequence_data_buf_ptr,
+            (uint32)data_fd2_audio_bgm_sequence_data_buf_ptr,
             track_id);
     fd2_dpmi_lock_size(
-        data_fd2_audio_bgm_sequence_data_buf_ptr,
+        (uint32)data_fd2_audio_bgm_sequence_data_buf_ptr,
         data_fd2_resource_last_loaded_resource_size);
     AIL_init_sequence(
         data_fd2_audio_bgm_sequence_handle,
-        data_fd2_audio_bgm_sequence_data_buf_ptr, 0);
+        (uint32)data_fd2_audio_bgm_sequence_data_buf_ptr, 0);
     AIL_start_sequence(
         data_fd2_audio_bgm_sequence_handle);
 
@@ -99,7 +99,7 @@ void fd2_load_status_effect_sfx(void)
 {
     data_fd2_audio_status_effect_sfx_handle_ptr = 0;
     data_fd2_audio_status_effect_sfx_handle_ptr =
-        (uint32)fd2_load_dat_resource(
+        (uint8 *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat,
             0, 0x50);
 }
@@ -126,7 +126,7 @@ void fd2_load_status_effect_sfx(void)
 void fd2_stop_and_free_status_effect_sfx(void)
 {
     fd2_play_sfx_with_handle(
-        data_fd2_audio_status_effect_sfx_handle_ptr, SFX_STOP, 1);
+        (uint32)data_fd2_audio_status_effect_sfx_handle_ptr, SFX_STOP, 1);
     free((void *)data_fd2_audio_status_effect_sfx_handle_ptr);
 }
 
@@ -300,7 +300,7 @@ uint8 data_fd2_audio_bgm_last_set_track_id = 0xFF;
  * battle SFX readers pass it as the sample-bank base to
  * fd2_play_sfx_with_handle, and fd2_stop_and_free_status_effect_sfx
  * free()s it. Accessed as a single 32-bit value (MOV dword ptr). */
-uint32 data_fd2_audio_status_effect_sfx_handle_ptr;
+uint8 *data_fd2_audio_status_effect_sfx_handle_ptr;
 
 /* data_fd2_audio_bgm_sequence_data_buf_ptr @ 0x53EE0
  *
@@ -310,4 +310,4 @@ uint32 data_fd2_audio_status_effect_sfx_handle_ptr;
  * first track), then it is overwritten by the fd2_load_dat_resource()
  * return pointer and passed to fd2_dpmi_lock_size / AIL_init_sequence.
  * Accessed as a single 32-bit value (CMP/PUSH/MOV dword ptr [0x53EE0]). */
-uint32 data_fd2_audio_bgm_sequence_data_buf_ptr;
+uint8 *data_fd2_audio_bgm_sequence_data_buf_ptr;

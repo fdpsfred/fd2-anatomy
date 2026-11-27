@@ -2,6 +2,7 @@
 #define ANIM_H
 
 #include "common.h"
+#include "gfx.h"
 
 /* Types, constants, globals and prototypes of the src/anim/ subsystem. */
 
@@ -189,6 +190,22 @@ enum chapter_intro_wing_band {
     CHAPTER_INTRO_WING_BAND_COLOR  = 0x4A   /* palette index */
 };
 
+/* One walking step scrolls the battle view by one tile in
+ * WALK_STEP_FRAME_COUNT frames of WALK_STEP_PIXELS_PER_FRAME pixels. */
+enum walk_step {
+    WALK_STEP_FRAME_COUNT      = 6,
+    WALK_STEP_PIXELS_PER_FRAME = TILE_SIZE / WALK_STEP_FRAME_COUNT /* 4 */
+};
+
+/* Floating damage numbers: three parallel queues of
+ * FLOATING_DAMAGE_QUEUE_CAPACITY bytes; data_fd2_battle_spell_aoe_count_and_fx_queue_idx
+ * is the number of used slots, and every number or miss mark takes
+ * FLOATING_DAMAGE_SPRITES_PER_ENTRY slots. */
+enum floating_damage_queue {
+    FLOATING_DAMAGE_QUEUE_CAPACITY    = 200,
+    FLOATING_DAMAGE_SPRITES_PER_ENTRY = 4
+};
+
 /* ---- globals ---- */
 /* Default backdrop number of the combat cinematics of each chapter, indexed by
  * chapter_id; used for chars that ignore terrain, 0 = none (use the backdrop of
@@ -205,9 +222,9 @@ extern const uint8 data_fd2_chapter_ending_credit_roll_scripted_outcome_table[20
 
 extern const uint8 data_fd2_battle_damage_number_format_buffer[5];      /* 0x52045  "    \0" template */
 extern const uint8 data_fd2_battle_miss_indicator_sprite_ids[4];        /* 0x5204A  adjacent to format buffer; 4 sprite ids for the MISS indicator */
-extern uint8  data_fd2_battle_floating_damage_sprite_id_queue[200];     /* 0x53C6C */
-extern uint8  data_fd2_battle_floating_damage_x_offset_queue[200];      /* 0x53D34 */
-extern uint8  data_fd2_battle_floating_damage_target_char_idx_queue[200]; /* 0x53DFC */
+extern uint8  data_fd2_battle_floating_damage_sprite_id_queue[FLOATING_DAMAGE_QUEUE_CAPACITY];     /* 0x53C6C */
+extern uint8  data_fd2_battle_floating_damage_x_offset_queue[FLOATING_DAMAGE_QUEUE_CAPACITY];      /* 0x53D34 */
+extern uint8  data_fd2_battle_floating_damage_target_char_idx_queue[FLOATING_DAMAGE_QUEUE_CAPACITY]; /* 0x53DFC */
 extern uint32 data_fd2_battle_scripted_cinematic_mode_or_terrain_idx;   /* 0x540FF */
 extern uint8 *data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr;      /* 0x54103 */
 extern uint8 *data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr;    /* 0x54107 */
@@ -228,8 +245,8 @@ extern combat_bubble_pos data_fd2_battle_combat_speech_bubble_pos_pairs[2]; /* 0
 extern uint32 data_fd2_battle_compose_left_edge_clip_offset;            /* 0x53AED */
 extern uint32 data_fd2_battle_compose_parallax_scroll_y_rows;          /* 0x53AF1 */
 extern uint32 data_fd2_battle_compose_walk_step_sub_pixel_offset;     /* 0x53AF5 */
-extern int    data_fd2_battle_walk_anim_x_scroll_offset;                /* 0x53B07 -- signed: reader does signed /2 (SAR) and left-scroll stores negatives */
-extern int    data_fd2_battle_walk_anim_y_scroll_rows;                  /* 0x53B0B -- signed: reader does SAR EDX,0x1f + IDIV signed divide-by-3 */
+extern int32  data_fd2_battle_walk_anim_x_scroll_offset;                /* 0x53B07 -- signed: reader does signed /2 (SAR) and left-scroll stores negatives */
+extern int32  data_fd2_battle_walk_anim_y_scroll_rows;                  /* 0x53B0B -- signed: reader does SAR EDX,0x1f + IDIV signed divide-by-3 */
 
 /* chapter intro dialog corner offsets: table_a is signed (used with IDIV in the wing slide-in/out animation:
  * base + corner_offs[i]/divisor); table_b is sign-agnostic (additive). */

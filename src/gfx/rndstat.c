@@ -33,7 +33,7 @@ void fd2_paint_portrait_to_dialog_area(uint32 frame)
     sprite_addr = *(int32 *)(data_fd2_portrait_sprite_buf_ptr + frame * 4)
                   + (uint32)data_fd2_portrait_sprite_buf_ptr;
 
-    if (data_fd2_dialog_active_portrait_blit_offset != 0x9017) {
+    if (data_fd2_dialog_active_portrait_blit_offset != DIALOG_PORTRAIT_POS_BOTTOM) {
         fd2_dialog_sprite_blit_normal(
             data_fd2_dialog_active_portrait_blit_offset + SCREEN_BASE,
             sprite_addr, SCREEN_PITCH);
@@ -133,7 +133,7 @@ void fd2_render_status_screen_static_layout(uint32 char_idx, uint32 overlay_buff
 {
     uint32 portrait_pixels;
 
-    data_fd2_dialog_active_portrait_blit_offset = 0xc88;
+    data_fd2_dialog_active_portrait_blit_offset = PIXEL_ADDR(0, SCREEN_PITCH, 8, 10);
     data_fd2_portrait_sprite_buf_ptr =
         (uint8 *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_dato_dat,
@@ -853,7 +853,7 @@ void fd2_render_terrain_info_hud_panel(uint32 buf, uint32 stride)
     }
 
     frame_mod = data_fd2_graphics_chapter_ambient_palette_anim_idx;
-    if (frame_mod == 3) {
+    if (frame_mod == CHAR_SPRITE_FRAMES_PER_FACING) {
         frame_mod = 1;
     }
     portrait_src = (uint32)data_fd2_portrait_sprite_cache
@@ -995,7 +995,7 @@ void fd2_render_party_status_overview_content(uint32 dst_surface, uint32 stride)
                              dst_surface + 0x50 + stride * 0x3d, stride,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, DIALOG_LINE_HEIGHT, 0);
 
-    if (data_fd2_chapter_current_chapter_id == 0x10) {
+    if (data_fd2_chapter_current_chapter_id == CH17) {
         if (fd2_check_party_has_char_id(0x12) == 0) {
             text_id -= 2;
         }

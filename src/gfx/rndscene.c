@@ -215,7 +215,7 @@ void fd2_composite_all_chars_overlay(void)
 {
     int32 i;
 
-    for (i = 0; i < (int32)data_fd2_battle_party_member_count; i++) {
+    for (i = 0; i < (int32)data_fd2_battle_runtime_char_count; i++) {
         if (!fd2_check_char_is_dead((uint32)i)) {
             fd2_paint_char_sprite_at_world_pos((uint32)i);
         }
@@ -317,7 +317,7 @@ void fd2_paint_char_sprite_at_world_pos(uint32 char_idx)
     } else {
         palette_idx = data_fd2_graphics_chapter_walk_anim_alt_palette_idx;
     }
-    if (palette_idx == 3) {
+    if (palette_idx == CHAR_SPRITE_FRAMES_PER_FACING) {
         palette_idx = 1;
     }
     if (pchar->status_turns[STATUS_PARALYSIS] != 0) {
@@ -371,7 +371,7 @@ void fd2_redraw_terrain_tiles_under_chars(void)
     uint8 walk_phase;
     int32 blit_y;
 
-    for (i = 0; (int32)i < (int32)data_fd2_battle_party_member_count; i++) {
+    for (i = 0; (int32)i < (int32)data_fd2_battle_runtime_char_count; i++) {
         if (fd2_check_char_status_immunity(i) != 0) {
             continue;
         }
@@ -434,7 +434,7 @@ void fd2_paint_threat_overlay_for_team(uint32 team_selector)
     uint32 i;
     runtime_char *pchar;
 
-    for (i = 0; (int32)i < (int32)data_fd2_battle_party_member_count; i++) {
+    for (i = 0; (int32)i < (int32)data_fd2_battle_runtime_char_count; i++) {
         pchar = &data_fd2_battle_runtime_char_array_ptr[i];
         if ((pchar->flags & 1) == 0) {
             if (((team_selector == 0) && (pchar->team != 0)) ||
@@ -505,7 +505,7 @@ void fd2_composite_chars_with_spell_effect_overlay(uint32 dst_buf, uint32 n_targ
         (uint32)*(int32 *)(data_fd2_resource_portrait_sheet_ptr + 6 + fx_sprite_idx * 4) +
         data_fd2_resource_portrait_sheet_ptr;
 
-    for (char_idx = 0; (int32)char_idx < (int32)data_fd2_battle_party_member_count;
+    for (char_idx = 0; (int32)char_idx < (int32)data_fd2_battle_runtime_char_count;
          char_idx++) {
         pchar = &data_fd2_battle_runtime_char_array_ptr[char_idx];
         if ((pchar->flags & CHARFLAG_DEAD) != 0) {
@@ -541,7 +541,7 @@ void fd2_composite_chars_with_spell_effect_overlay(uint32 dst_buf, uint32 n_targ
             fd2_blit_sprite_with_decoded_pixels(char_screen_addr, fx_sprite_addr, WORK_AREA_PITCH);
         } else {
             frame_idx = (int32)cache_idx * 0xc;
-            if (data_fd2_graphics_chapter_ambient_palette_anim_idx == 3) {
+            if (data_fd2_graphics_chapter_ambient_palette_anim_idx == CHAR_SPRITE_FRAMES_PER_FACING) {
                 frame_idx += 2;
             } else {
                 frame_idx += (int32)data_fd2_graphics_chapter_ambient_palette_anim_idx;
@@ -661,7 +661,7 @@ void fd2_paint_char_sprite_at_world_with_mode(uint32 dst_buf, uint32 dst_stride,
     } else {
         frame = data_fd2_graphics_chapter_walk_anim_alt_palette_idx;
     }
-    if (frame == 3) {
+    if (frame == CHAR_SPRITE_FRAMES_PER_FACING) {
         frame = 1;
     }
 
@@ -1459,15 +1459,15 @@ void fd2_composite_battle_tile_map(uint32 dst_buf, uint32 dst_stride,
         data_fd2_graphics_battle_compose_flip_tick_latch = cur_tick;
     }
 
-    if (data_fd2_chapter_current_chapter_id == 9 ||
-        data_fd2_chapter_current_chapter_id == 0x18 ||
-        data_fd2_chapter_current_chapter_id == 0x19 ||
-        data_fd2_chapter_current_chapter_id == 0x1c ||
-        data_fd2_chapter_current_chapter_id == 0x1d) {
+    if (data_fd2_chapter_current_chapter_id == CH10 ||
+        data_fd2_chapter_current_chapter_id == CH25 ||
+        data_fd2_chapter_current_chapter_id == CH26 ||
+        data_fd2_chapter_current_chapter_id == CH29 ||
+        data_fd2_chapter_current_chapter_id == CH30) {
         cur_tick = (int32)(int16)BIOS_TICK_WORD;
         if (cur_tick != data_fd2_battle_bg_anim_last_advance_tick) {
             fd2_blit_buffer_with_per_row_offset(
-                data_fd2_graphics_static_bg_buffer_ptr,
+                (uint32)data_fd2_graphics_static_bg_buffer_ptr,
                 (uint32 *)data_fd2_graphics_animated_bg_buffer_ptr,
                 data_fd2_graphics_bg_animation_frame_idx);
             data_fd2_battle_bg_anim_last_advance_tick = cur_tick;
@@ -1480,25 +1480,25 @@ void fd2_composite_battle_tile_map(uint32 dst_buf, uint32 dst_stride,
         dst_off = data_fd2_battle_compose_walk_step_sub_pixel_offset +
                   dst_buf + data_fd2_battle_compose_left_edge_clip_offset;
         base_off = data_fd2_battle_compose_parallax_scroll_y_rows * WORK_AREA_PITCH;
-        bg_src = data_fd2_graphics_animated_bg_buffer_ptr;
-    } else if (data_fd2_chapter_current_chapter_id == 0x11 ||
-               data_fd2_chapter_current_chapter_id == 0x15 ||
-               data_fd2_chapter_current_chapter_id == 0x16 ||
-               data_fd2_chapter_current_chapter_id == 0x1b) {
-        if (data_fd2_chapter_current_chapter_id == 0x11 ||
-            data_fd2_chapter_current_chapter_id == 0x1b) {
+        bg_src = (uint32)data_fd2_graphics_animated_bg_buffer_ptr;
+    } else if (data_fd2_chapter_current_chapter_id == CH18 ||
+               data_fd2_chapter_current_chapter_id == CH22 ||
+               data_fd2_chapter_current_chapter_id == CH23 ||
+               data_fd2_chapter_current_chapter_id == CH28) {
+        if (data_fd2_chapter_current_chapter_id == CH18 ||
+            data_fd2_chapter_current_chapter_id == CH28) {
             src_stride = 0x1ce;
         } else {
             src_stride = 0x198;
         }
-        bg_src = data_fd2_graphics_static_bg_buffer_ptr +
+        bg_src = (uint32)data_fd2_graphics_static_bg_buffer_ptr +
                  (uint32)(data_fd2_battle_walk_anim_y_scroll_rows / 3) * src_stride +
                  (uint32)(data_fd2_battle_walk_anim_x_scroll_offset / 2) +
                  win_origin_y * src_stride * 2 + win_origin_x * 3;
         dst_off = dst_buf + data_fd2_battle_compose_left_edge_clip_offset +
                   data_fd2_battle_compose_walk_step_sub_pixel_offset;
         base_off = data_fd2_battle_compose_parallax_scroll_y_rows * WORK_AREA_PITCH;
-    } else if (data_fd2_chapter_current_chapter_id == 0x17) {
+    } else if (data_fd2_chapter_current_chapter_id == CH24) {
         cur_tick = (int32)(int16)BIOS_TICK_WORD;
         if (cur_tick != data_fd2_battle_bg_anim_last_advance_tick) {
             fd2_scroll_text_screen_up_by_lines(0);
@@ -1508,7 +1508,7 @@ void fd2_composite_battle_tile_map(uint32 dst_buf, uint32 dst_stride,
         dst_off = data_fd2_battle_compose_walk_step_sub_pixel_offset +
                   dst_buf + data_fd2_battle_compose_left_edge_clip_offset;
         base_off = data_fd2_battle_compose_parallax_scroll_y_rows * WORK_AREA_PITCH;
-        bg_src = data_fd2_graphics_static_bg_buffer_ptr;
+        bg_src = (uint32)data_fd2_graphics_static_bg_buffer_ptr;
     } else {
         goto tile_pass;
     }

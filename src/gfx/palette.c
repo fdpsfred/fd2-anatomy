@@ -57,7 +57,7 @@ uint32 data_fd2_graphics_chapter_walk_anim_alt_palette_idx;
 /* ----------------------------------------------------------------
  * Chapter ambient palette-animation index @ 0x53C0B.
  * Slow palette-animation phase (0..3) advanced by
- * fd2_tick_chapter_palette_animation every 4 BIOS ticks. Drives the
+ * fd2_tick_chapter_palette_animation when more than 4 BIOS ticks have passed (every 5 ticks). Drives the
  * ambient (idle) palette/tile-frame for chapter visuals; read by the
  * scene compositors as the animated-tile frame selector.
  *
@@ -223,14 +223,14 @@ void fd2_tick_chapter_palette_animation(void)
             (int)data_fd2_graphics_chapter_ambient_palette_anim_tick_latch;
     if (delta > 4 || delta < 0) {
         data_fd2_graphics_chapter_ambient_palette_anim_idx++;
-        if (data_fd2_graphics_chapter_ambient_palette_anim_idx == 4) {
+        if (data_fd2_graphics_chapter_ambient_palette_anim_idx == CHAPTER_PALETTE_ANIM_PHASE_COUNT) {
             data_fd2_graphics_chapter_ambient_palette_anim_idx = 0;
         }
         data_fd2_graphics_chapter_ambient_palette_anim_tick_latch =
             (uint32)(int)(int16)BIOS_TICK_WORD;
     }
     data_fd2_graphics_chapter_walk_anim_alt_palette_idx++;
-    if (data_fd2_graphics_chapter_walk_anim_alt_palette_idx == 4) {
+    if (data_fd2_graphics_chapter_walk_anim_alt_palette_idx == CHAPTER_PALETTE_ANIM_PHASE_COUNT) {
         data_fd2_graphics_chapter_walk_anim_alt_palette_idx = 0;
     }
 }

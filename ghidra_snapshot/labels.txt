@@ -1311,7 +1311,6 @@
 00053a85 | Label | USER_DEFINED | primary | data_fd2_portrait_sprite_buf_ptr
 00053a89 | Label | USER_DEFINED | primary | data_fd2_menu_dialog_box_sprite_sheet_ptr
 00053a8d | Label | USER_DEFINED | primary | data_fd2_input_int16_regs
-00053a8e | Label | USER_DEFINED | primary | data_fd2_input_key_input_mode
 00053aa9 | Label | USER_DEFINED | primary | data_fd2_battle_view_window_origin_x
 00053aad | Label | USER_DEFINED | primary | data_fd2_battle_view_window_origin_y
 00053ab1 | Label | USER_DEFINED | primary | data_fd2_battle_cursor_world_x
@@ -1320,13 +1319,11 @@
 00053abd | Label | USER_DEFINED | primary | data_fd2_battle_cursor_screen_y
 00053ac1 | Label | USER_DEFINED | primary | data_fd2_battle_map_width_tiles
 00053ac5 | Label | USER_DEFINED | primary | data_fd2_battle_map_height_tiles
-00053ac9 | Label | USER_DEFINED | primary | data_orphan_53ac9_8b_final_unreachable_unknown
 00053ad1 | Label | USER_DEFINED | primary | data_fd2_resource_portrait_sheet_ptr
 00053ad5 | Label | USER_DEFINED | primary | data_fd2_field_map_tile_event_consumed_flags_ptr
 00053ad9 | Label | USER_DEFINED | primary | data_fd2_dialog_last_action_text_id_param
 00053add | Label | USER_DEFINED | primary | data_fd2_dialog_drop_swap_text_id_param
 00053ae1 | Label | USER_DEFINED | primary | data_fd2_dialog_last_action_value_param
-00053ae5 | Label | USER_DEFINED | primary | data_orphan_53ae5_4b_final_unreachable_unknown
 00053ae9 | Label | USER_DEFINED | primary | data_fd2_battle_current_active_char_idx
 00053aed | Label | USER_DEFINED | primary | data_fd2_battle_compose_left_edge_clip_offset
 00053af1 | Label | USER_DEFINED | primary | data_fd2_battle_compose_parallax_scroll_y_rows
@@ -1343,8 +1340,8 @@
 00053b17 | Label | USER_DEFINED | primary | data_fd2_resource_portrait_cache_id_list_base
 00053bdf | Label | USER_DEFINED | primary | data_fd2_resource_portrait_cache_count
 00053be3 | Label | USER_DEFINED | primary | data_fd2_resource_field_char_record_count
-00053be7 | Label | USER_DEFINED | primary | data_fd2_resource_portrait_cache_total_size
-00053beb | Label | USER_DEFINED | primary | data_fd2_battle_party_member_count
+00053be7 | Label | USER_DEFINED | primary | data_fd2_battle_party_slot_count
+00053beb | Label | USER_DEFINED | primary | data_fd2_battle_runtime_char_count
 00053bef | Label | USER_DEFINED | primary | data_fd2_battle_turn_counter
 00053bf3 | Label | USER_DEFINED | primary | data_fd2_shared_party_total_gold
 00053bf7 | Label | USER_DEFINED | primary | data_fd2_shared_menu_party_roster_buffer_ptr
@@ -1382,9 +1379,8 @@
 00053dfc | Label | USER_DEFINED | primary | data_fd2_battle_floating_damage_target_char_idx_queue
 00053ec4 | Label | USER_DEFINED | primary | data_fd2_battle_spell_aoe_count_and_fx_queue_idx
 00053ec8 | Label | USER_DEFINED | primary | data_fd2_battle_pending_xp_credit
-00053ecc | Label | USER_DEFINED | primary | data_fd2_chapter_event_or_battle_end_code
+00053ecc | Label | USER_DEFINED | primary | data_fd2_battle_end_code
 00053ed0 | Label | USER_DEFINED | primary | data_fd2_audio_bgm_sequence_handle
-00053ed4 | Label | USER_DEFINED | primary | data_orphan_53ed4_4b_final_unreachable_unknown
 00053ed8 | Label | USER_DEFINED | primary | data_fd2_audio_bgm_driver_handle
 00053edc | Label | USER_DEFINED | primary | data_fd2_audio_sfx_dig_driver_handle
 00053ee0 | Label | USER_DEFINED | primary | data_fd2_audio_bgm_sequence_data_buf_ptr
@@ -1394,7 +1390,6 @@
 00053ef0 | Label | USER_DEFINED | primary | data_fd2_audio_bgm_driver_available_flag
 00053ef1 | Label | USER_DEFINED | primary | data_fd2_audio_sfx_driver_available_flag
 00053ef2 | Label | USER_DEFINED | primary | data_fd2_ui_field_command_menu_state_template
-00053ef6 | Label | USER_DEFINED | primary | field_menu_resume_data
 00053f02 | Label | USER_DEFINED | primary | data_fd2_ui_game_options_menu_state_template
 00053f12 | Label | USER_DEFINED | primary | data_fd2_ui_player_action_menu_state_template
 00053f22 | Label | USER_DEFINED | primary | data_fd2_ui_save_load_menu_state_template

@@ -36,7 +36,7 @@ void fd2_chapter_01_init(void)
     int i;
 
     /* Phase A — current_chapter_id = 0x20 (prologue map 1) */
-    data_fd2_chapter_current_chapter_id = 0x20;
+    data_fd2_chapter_current_chapter_id = CH01_PROLOGUE_MAP_A;
     fd2_init_battle_state_for_chapter();
     fd2_pan_cursor_and_window(3, 0x22);
     fd2_cutscene_event_trigger(0x63);
@@ -82,7 +82,7 @@ void fd2_chapter_01_init(void)
     data_fd2_chapter_cutscene_event_state = 0;
 
     /* Phase C — current_chapter_id = 0x1F (prologue map 2) */
-    data_fd2_chapter_current_chapter_id = 0x1f;
+    data_fd2_chapter_current_chapter_id = CH01_PROLOGUE_MAP_B;
     fd2_init_battle_state_for_chapter();
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     fd2_pan_cursor_and_window(5, 0x2a);
@@ -135,7 +135,7 @@ void fd2_chapter_01_init(void)
     data_fd2_chapter_cutscene_event_state = 0;
 
     /* Phase D — current_chapter_id = 0 (chapter 1 main battle) */
-    data_fd2_chapter_current_chapter_id = 0;
+    data_fd2_chapter_current_chapter_id = CH01;
     fd2_init_runtime_char_from_base_growth(0);
     fd2_init_runtime_char_from_base_growth(9);
     fd2_init_runtime_char_from_base_growth(4);
@@ -1398,26 +1398,26 @@ void fd2_chapter_25_init(void)
     fd2_init_battle_state_for_chapter();
     data_fd2_audio_status_effect_sfx_handle_ptr = 0;
     data_fd2_audio_status_effect_sfx_handle_ptr =
-        fd2_load_dat_resource(
-            (uint32)data_fd2_string_resource_filename_fdother_dat, 0, 0x58);
+        (uint8 *)(fd2_load_dat_resource(
+            (uint32)data_fd2_string_resource_filename_fdother_dat, 0, 0x58));
     fd2_pan_cursor_and_window(5, 0);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 1, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     memset((void *)data_fd2_graphics_work_area_ptr, 0, WORK_AREA_SIZE);
 
-    fd2_play_sfx_with_handle(data_fd2_audio_status_effect_sfx_handle_ptr,
+    fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr,
                              1, 1);
     fd2_animate_screen_shake(0x14);
     fd2_delay_ms(600);
-    fd2_play_sfx_with_handle(data_fd2_audio_status_effect_sfx_handle_ptr,
+    fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr,
                              1, 1);
     fd2_animate_screen_shake(0x14);
     fd2_delay_ms(600);
-    fd2_play_sfx_with_handle(data_fd2_audio_status_effect_sfx_handle_ptr,
+    fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr,
                              1, 1);
     fd2_animate_screen_shake(0x14);
     fd2_delay_ms(600);
-    fd2_play_sfx_with_handle(data_fd2_audio_status_effect_sfx_handle_ptr,
+    fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr,
                              1, 1);
     fd2_animate_screen_shake(0x3c);
 

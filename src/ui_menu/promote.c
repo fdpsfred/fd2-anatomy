@@ -80,9 +80,9 @@ int fd2_revive_member_select_loop(uint32 candidate_count, uint8 *candidate_idx_l
 
     result = 0;
 
-    data_fd2_ui_slide_anim_accumulator_buf_ptr = (uint32)malloc(SCREEN_SIZE);
-    data_fd2_ui_slide_bg_snapshot_buf_ptr = (uint32)malloc(SCREEN_SIZE);
-    data_fd2_ui_slide_composed_target_buf_ptr = (uint32)malloc(SCREEN_SIZE);
+    data_fd2_ui_slide_anim_accumulator_buf_ptr = (uint8 *)malloc(SCREEN_SIZE);
+    data_fd2_ui_slide_bg_snapshot_buf_ptr = (uint8 *)malloc(SCREEN_SIZE);
+    data_fd2_ui_slide_composed_target_buf_ptr = (uint8 *)malloc(SCREEN_SIZE);
 
     memmove((void *)data_fd2_ui_slide_bg_snapshot_buf_ptr,
             (void *)SCREEN_BASE, SCREEN_SIZE);
@@ -95,19 +95,19 @@ int fd2_revive_member_select_loop(uint32 candidate_count, uint8 *candidate_idx_l
     data_fd2_ui_menu_list_item_count = candidate_count;
 
     fd2_dialog_sprite_blit_normal(
-        data_fd2_ui_slide_composed_target_buf_ptr + 0x8c05,
+        (uint32)data_fd2_ui_slide_composed_target_buf_ptr + PIXEL_ADDR(0, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x70),
         (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr +
             *(int *)(data_fd2_ui_menu_screen_sprite_atlas_buf_ptr + 0x46),
         SCREEN_PITCH);
 
     fd2_render_promote_members_grid(candidate_count,
-        data_fd2_ui_slide_composed_target_buf_ptr,
+        (uint32)data_fd2_ui_slide_composed_target_buf_ptr,
         data_fd2_ui_menu_cursor_idx, candidate_idx_list);
 
     for (frame_iter = 5; frame_iter >= 0; frame_iter--) {
         fd2_slide_panel_down_step((uint32)(frame_iter * 0xd + 0x70),
-            data_fd2_ui_slide_anim_accumulator_buf_ptr,
-            data_fd2_ui_slide_composed_target_buf_ptr);
+            (uint32)data_fd2_ui_slide_anim_accumulator_buf_ptr,
+            (uint32)data_fd2_ui_slide_composed_target_buf_ptr);
     }
 
     do {
@@ -230,9 +230,9 @@ int fd2_promote_member_select_loop(int char_count, void *char_list_ptr,
 
     result = 0;
 
-    data_fd2_ui_slide_anim_accumulator_buf_ptr = (uint32)malloc(SCREEN_SIZE);
-    data_fd2_ui_slide_bg_snapshot_buf_ptr = (uint32)malloc(SCREEN_SIZE);
-    data_fd2_ui_slide_composed_target_buf_ptr = (uint32)malloc(SCREEN_SIZE);
+    data_fd2_ui_slide_anim_accumulator_buf_ptr = (uint8 *)malloc(SCREEN_SIZE);
+    data_fd2_ui_slide_bg_snapshot_buf_ptr = (uint8 *)malloc(SCREEN_SIZE);
+    data_fd2_ui_slide_composed_target_buf_ptr = (uint8 *)malloc(SCREEN_SIZE);
 
     memmove((void *)data_fd2_ui_slide_bg_snapshot_buf_ptr,
             (void *)SCREEN_BASE, SCREEN_SIZE);
@@ -245,20 +245,20 @@ int fd2_promote_member_select_loop(int char_count, void *char_list_ptr,
     data_fd2_ui_menu_list_item_count = (uint32)char_count;
 
     fd2_dialog_sprite_blit_normal(
-        data_fd2_ui_slide_composed_target_buf_ptr + 0x8c05,
+        (uint32)data_fd2_ui_slide_composed_target_buf_ptr + PIXEL_ADDR(0, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x70),
         (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr +
             *(int *)(data_fd2_ui_menu_screen_sprite_atlas_buf_ptr + 0x46),
         SCREEN_PITCH);
 
     fd2_render_promote_candidates_grid((uint32)char_count,
-        data_fd2_ui_slide_composed_target_buf_ptr,
+        (uint32)data_fd2_ui_slide_composed_target_buf_ptr,
         data_fd2_ui_menu_cursor_idx, (uint8 *)char_list_ptr,
         (uint8 *)target_class_list_ptr);
 
     for (frame_iter = 5; frame_iter >= 0; frame_iter--) {
         fd2_slide_panel_down_step((uint32)(frame_iter * 0xd + 0x70),
-            data_fd2_ui_slide_anim_accumulator_buf_ptr,
-            data_fd2_ui_slide_composed_target_buf_ptr);
+            (uint32)data_fd2_ui_slide_anim_accumulator_buf_ptr,
+            (uint32)data_fd2_ui_slide_composed_target_buf_ptr);
     }
 
     do {
@@ -599,7 +599,7 @@ void fd2_run_class_promotion_menu_main(void)
             typewriter_ret = fd2_text_dialog_typewriter_loop();
             fd2_animate_dialog_page_advance_collapse();
             fd2_close_intro_dialog_with_slide_out();
-        } while (typewriter_ret == -1 || data_fd2_ui_menu_cursor_idx != 0);
+        } while (typewriter_ret == -1 || data_fd2_ui_menu_cursor_idx != DIALOG_CHOICE_YES);
 
         do_consume = 0;
         item_id = 0;
@@ -757,14 +757,14 @@ int fd2_run_recruitment_or_branch_screen(void)
     result_flag = 0;
     cursor_idx = 0;
     memset(selection_state, 0, 0x1e);
-    if ((int)data_fd2_chapter_current_chapter_id > 0x1a) {
+    if ((int)data_fd2_chapter_current_chapter_id > (int)CH27) {
         max_chars = 0x13;
     }
 
-    data_fd2_ui_slide_anim_accumulator_buf_ptr = (uint32)malloc(SCREEN_SIZE);
-    data_fd2_ui_slide_bg_snapshot_buf_ptr = (uint32)malloc(SCREEN_SIZE);
+    data_fd2_ui_slide_anim_accumulator_buf_ptr = (uint8 *)malloc(SCREEN_SIZE);
+    data_fd2_ui_slide_bg_snapshot_buf_ptr = (uint8 *)malloc(SCREEN_SIZE);
     panel_buf = malloc(SCREEN_SIZE);
-    data_fd2_ui_slide_composed_target_buf_ptr = (uint32)malloc(SCREEN_SIZE);
+    data_fd2_ui_slide_composed_target_buf_ptr = (uint8 *)malloc(SCREEN_SIZE);
 
     memmove((void *)data_fd2_ui_slide_bg_snapshot_buf_ptr,
             (void *)SCREEN_BASE, SCREEN_SIZE);
@@ -788,12 +788,12 @@ int fd2_run_recruitment_or_branch_screen(void)
 
     for (iter = 0xb; iter >= 0; iter--) {
         if (iter == 0xb || iter == 5) {
-            fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr,
+            fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
                 COMMON_SFX_PANEL_SLIDE_IN, 1);
         }
         fd2_render_status_screen_slide_frame((uint32)iter,
-            data_fd2_ui_slide_anim_accumulator_buf_ptr,
-            data_fd2_ui_slide_composed_target_buf_ptr,
+            (uint32)data_fd2_ui_slide_anim_accumulator_buf_ptr,
+            (uint32)data_fd2_ui_slide_composed_target_buf_ptr,
             (int)data_fd2_ui_slide_bg_snapshot_buf_ptr);
     }
 
@@ -806,7 +806,7 @@ int fd2_run_recruitment_or_branch_screen(void)
         }
         if (scancode == 0x1c) {
             fd2_play_sfx_sample_from_bank(
-                data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_SELECT, 1);
+                (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_SELECT, 1);
             selection_state[cursor_idx] = selection_state[cursor_idx] ^ 1;
             scancode = 0x4d;
             count = fd2_count_selected_chars((uint32)selection_state);
@@ -816,7 +816,7 @@ int fd2_run_recruitment_or_branch_screen(void)
             }
         }
         if (scancode == 0x4b) {
-            fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr,
+            fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
                 COMMON_SFX_CURSOR_MOVE, 1);
             cursor_idx--;
             if (cursor_idx == -1) {
@@ -824,7 +824,7 @@ int fd2_run_recruitment_or_branch_screen(void)
             }
         }
         if (scancode == 0x4d) {
-            fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr,
+            fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
                 COMMON_SFX_CURSOR_MOVE, 1);
             cursor_idx++;
             if (cursor_idx ==
@@ -834,13 +834,13 @@ int fd2_run_recruitment_or_branch_screen(void)
             }
         }
         if (scancode == 0x48 && cursor_idx > 9) {
-            fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr,
+            fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
                 COMMON_SFX_CURSOR_MOVE, 1);
             cursor_idx -= 10;
         }
         if (scancode == 0x50 &&
             cursor_idx < (int)data_fd2_shared_menu_party_member_count - 0xb) {
-            fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr,
+            fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
                 COMMON_SFX_CURSOR_MOVE, 1);
             cursor_idx += 10;
         }
@@ -852,12 +852,12 @@ int fd2_run_recruitment_or_branch_screen(void)
 
     for (iter = 0; iter < 0xc; iter++) {
         if (iter == 0 || iter == 7) {
-            fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr,
+            fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
                 COMMON_SFX_PANEL_SLIDE_OUT, 1);
         }
         fd2_render_status_screen_slide_frame((uint32)iter,
-            data_fd2_ui_slide_anim_accumulator_buf_ptr,
-            data_fd2_ui_slide_composed_target_buf_ptr,
+            (uint32)data_fd2_ui_slide_anim_accumulator_buf_ptr,
+            (uint32)data_fd2_ui_slide_composed_target_buf_ptr,
             (int)data_fd2_ui_slide_bg_snapshot_buf_ptr);
     }
     memmove((void *)SCREEN_BASE,
@@ -880,41 +880,41 @@ int fd2_run_recruitment_or_branch_screen(void)
         fclose(fp);
 
         required_id = 0;
-        if (data_fd2_chapter_current_chapter_id == 0x10 &&
+        if (data_fd2_chapter_current_chapter_id == CH17 &&
             fd2_check_party_has_char_id(0x12) != 0) {
             required_id = 0x12;
             found = fd2_require_char_id_in_active_party((uint32)max_chars,
                 required_id);
             result_flag = found;
         }
-        else if (data_fd2_chapter_current_chapter_id == 0x11 ||
-                 data_fd2_chapter_current_chapter_id == 0x13 ||
-                 data_fd2_chapter_current_chapter_id > 0x19) {
+        else if (data_fd2_chapter_current_chapter_id == CH18 ||
+                 data_fd2_chapter_current_chapter_id == CH20 ||
+                 (uint32)data_fd2_chapter_current_chapter_id > CH26) {
             required_id = 9;
             found = fd2_require_char_id_in_active_party((uint32)max_chars,
                 required_id);
             result_flag = found;
         }
-        else if (data_fd2_chapter_current_chapter_id == 0x12) {
+        else if (data_fd2_chapter_current_chapter_id == CH19) {
             required_id = 0x10;
             found = fd2_require_char_id_in_active_party((uint32)max_chars,
                 required_id);
             result_flag = found;
         }
-        else if (data_fd2_chapter_current_chapter_id == 0x14) {
+        else if (data_fd2_chapter_current_chapter_id == CH21) {
             required_id = 0x15;
             found = fd2_require_char_id_in_active_party((uint32)max_chars,
                 required_id);
             result_flag = found;
         }
-        else if (data_fd2_chapter_current_chapter_id == 0x15 ||
-                 data_fd2_chapter_current_chapter_id == 0x16) {
+        else if (data_fd2_chapter_current_chapter_id == CH22 ||
+                 data_fd2_chapter_current_chapter_id == CH23) {
             required_id = CHAR_SYLPHA;
             found = fd2_require_char_id_in_active_party((uint32)max_chars,
                 required_id);
             result_flag = found;
         }
-        else if (data_fd2_chapter_current_chapter_id == 0x19) {
+        else if (data_fd2_chapter_current_chapter_id == CH26) {
             found = fd2_require_char_id_in_active_party((uint32)max_chars, 9);
             result_flag = 0;
             if (found != 0) {
@@ -933,20 +933,20 @@ int fd2_run_recruitment_or_branch_screen(void)
         return 0;
     }
 
-    if (data_fd2_chapter_current_chapter_id == 0x11 ||
-        data_fd2_chapter_current_chapter_id == 0x13 ||
-        data_fd2_chapter_current_chapter_id > 0x19) {
+    if (data_fd2_chapter_current_chapter_id == CH18 ||
+        data_fd2_chapter_current_chapter_id == CH20 ||
+        (uint32)data_fd2_chapter_current_chapter_id > CH26) {
         required_id = 9;
     }
-    else if (data_fd2_chapter_current_chapter_id == 0x14) {
+    else if (data_fd2_chapter_current_chapter_id == CH21) {
         required_id = 0x15;
     }
-    else if (data_fd2_chapter_current_chapter_id == 0x15 ||
-             data_fd2_chapter_current_chapter_id == 0x16) {
+    else if (data_fd2_chapter_current_chapter_id == CH22 ||
+             data_fd2_chapter_current_chapter_id == CH23) {
         required_id = CHAR_SYLPHA;
     }
     else {
-        if (data_fd2_chapter_current_chapter_id != 0x19) {
+        if (data_fd2_chapter_current_chapter_id != CH26) {
             goto after_pin;
         }
         fd2_pin_required_char_to_party_slot1(9);
@@ -1031,7 +1031,7 @@ void fd2_run_revive_menu_main(void)
         typewriter_ret = fd2_text_dialog_typewriter_loop();
         fd2_animate_dialog_page_advance_collapse();
 
-        if (typewriter_ret != -1 && data_fd2_ui_menu_cursor_idx == 0) {
+        if (typewriter_ret != -1 && data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_YES) {
             if ((int32)data_fd2_dialog_last_action_value_param <=
                     (int32)data_fd2_shared_party_total_gold) {
                 fd2_animate_money_decrement(
@@ -1039,13 +1039,13 @@ void fd2_run_revive_menu_main(void)
                 rc[chosen_idx].flags = 0;
                 rc[chosen_idx].hp_current = rc[chosen_idx].hp_max;
                 fd2_dialog_sprite_blit_normal(
-                    data_fd2_ui_slide_bg_snapshot_buf_ptr + 0x76c5,
+                    (uint32)data_fd2_ui_slide_bg_snapshot_buf_ptr + PIXEL_ADDR(0, SCREEN_PITCH, 5, 95),
                     (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr +
                         *(int32 *)(data_fd2_ui_menu_screen_sprite_atlas_buf_ptr
                                    + 10),
                     SCREEN_PITCH);
                 fd2_render_decimal_number_to_buffer(
-                    data_fd2_ui_slide_bg_snapshot_buf_ptr + 0x7bd0, SCREEN_PITCH,
+                    (uint32)data_fd2_ui_slide_bg_snapshot_buf_ptr + PIXEL_ADDR(0, SCREEN_PITCH, 16, 99), SCREEN_PITCH,
                     data_fd2_shared_party_total_gold, 0x1f, GOLD_DISPLAY_DIGITS);
                 fd2_close_intro_dialog_with_slide_out();
                 fd2_set_bgm_track_with_fade(BGM_TRACK_REVIVE, 1);
@@ -1070,28 +1070,28 @@ void fd2_run_revive_menu_main(void)
  *   Per-frame interpolated 320x200 (mode 13h) image buffer used by the
  *   menu slide-in/slide-out transitions (status / portrait / shop /
  *   promote / save / spell-select / chapter-intro). Assigned at runtime
- *   via (uint32)malloc(64000) by each opener and free()d on close; never
+ *   via malloc(64000) by each opener and free()d on close; never
  *   statically initialized, so it lives in BSS and rests at 0.
  * ---------------------------------------------------------------- */
-uint32 data_fd2_ui_slide_anim_accumulator_buf_ptr;
+uint8 *data_fd2_ui_slide_anim_accumulator_buf_ptr;
 
 /* data_fd2_ui_slide_bg_snapshot_buf_ptr @ 0x53C5F (.object2)
  *   Pristine 320x200 background snapshot captured from VGA (0xA0000) at
  *   the start of each slide transition and used to restore the backdrop
  *   between frames. Same lifecycle as the accumulator above: assigned via
- *   (uint32)malloc(64000) by each opener, free()d on close, never
+ *   malloc(64000) by each opener, free()d on close, never
  *   statically initialized -> lives in BSS, rests at 0. */
-uint32 data_fd2_ui_slide_bg_snapshot_buf_ptr;
+uint8 *data_fd2_ui_slide_bg_snapshot_buf_ptr;
 
 /* data_fd2_ui_slide_composed_target_buf_ptr @ 0x53C63 (.object2)
  *   Fully composed 320x200 target image for the slide transition: the
  *   background snapshot is copied in, then the status panel / inventory
  *   grid / portrait / shop / promote content is rendered on top, giving
  *   the final frame the animation slides toward. Same lifecycle as the
- *   two pointers above: assigned via (uint32)malloc(64000) by each opener,
+ *   two pointers above: assigned via malloc(64000) by each opener,
  *   free()d on close, never statically initialized -> lives in BSS, rests
  *   at 0. */
-uint32 data_fd2_ui_slide_composed_target_buf_ptr;
+uint8 *data_fd2_ui_slide_composed_target_buf_ptr;
 
 /* data_fd2_ui_menu_candidate_array_ptr @ 0x54143 (.object2)
  *   Universal scrollable-menu candidate pointer: points at the byte array
