@@ -289,14 +289,14 @@ int fd2_title_attract_and_main_menu(void)
         int386(INT_BIOS_KEYBOARD, (union REGS *)&data_fd2_input_last_key_pressed,
                      (union REGS *)&data_fd2_input_last_key_pressed);
         next_idx = menu_options - 1;
-        if (data_fd2_input_key_input_mode == 0x48) {
+        if (data_fd2_input_key_input_mode == SCANCODE_UP) {
             fd2_play_sfx_with_handle((uint32)sfx_bank, 2, 1);
             if (active_idx_var != 0) {
                 active_idx_var = active_idx_var - 1;
             } else {
                 active_idx_var = next_idx;
             }
-        } else if (data_fd2_input_key_input_mode == 0x50) {
+        } else if (data_fd2_input_key_input_mode == SCANCODE_DOWN) {
             fd2_play_sfx_with_handle((uint32)sfx_bank, 2, 1);
             if (active_idx_var == next_idx) {
                 active_idx_var = active_idx_var ^ next_idx;
@@ -305,8 +305,8 @@ int fd2_title_attract_and_main_menu(void)
             }
         } else if (data_fd2_input_last_key_pressed == '\r'
                    || data_fd2_input_last_key_pressed == ' '
-                   || data_fd2_input_key_input_mode == 0xE0
-                   || data_fd2_input_key_input_mode == 0x52) {
+                   || data_fd2_input_key_input_mode == SCANCODE_KEYPAD_ENTER
+                   || data_fd2_input_key_input_mode == SCANCODE_INSERT) {
             fd2_play_sfx_with_handle((uint32)sfx_bank, 1, 1);
             exit_flag = 1;
         }

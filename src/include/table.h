@@ -415,6 +415,13 @@ enum table_entry_count {
     CHAPTER_INTRO_COUNT    = 26   /* data_fd2_chapter_intro_metadata_table, chapter ids 1..26 */
 };
 
+/* Entry of data_fd2_battle_movement_cost_table for terrain the job cannot
+ * enter; fd2_wait_for_action_target_input refuses such a tile as a teleport
+ * destination (TARGET_SELECT_TELEPORT_DEST). */
+enum movement_cost {
+    MOVEMENT_COST_IMPASSABLE = 0x14
+};
+
 /* ---- globals ---- */
 extern const item_effect data_fd2_battle_item_effect_table[215];        /* 0x602AC */
 extern const spell_effect data_fd2_battle_spell_effect_table[36];       /* 0x619FD */

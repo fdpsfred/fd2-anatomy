@@ -358,6 +358,8 @@ enum /fd2/battle/battle_tile_map_ptr_mark | size=0x1
 enum /fd2/battle/battle_tile_mask | size=0x2
     BATTLE_TILE_EVENT_MASK = 0x1f
     BATTLE_TILE_ID_MASK = 0x3ff
+enum /fd2/battle/battle_tile_range_mark | size=0x1
+    BATTLE_TILE_NOT_IN_RANGE = 0xff
 enum /fd2/battle/char_idx_sentinel | size=0x1
     CHAR_IDX_NONE = 0xffffffffffffffff
 struct /fd2/battle/combat_hit_outcome | size=0x18 | align=0x1 | packing=disabled
@@ -1067,6 +1069,24 @@ enum /fd2/gfx/wide_panel_geometry | size=0x2
     WIDE_PANEL_WIDTH = 0x136
 enum /fd2/gfx/work_area_anchor | size=0x2
     WORK_AREA_SCREEN_OFFSET = 0x7964
+enum /fd2/input/bios_scancode | size=0x1
+    SCANCODE_DELETE = 0x53
+    SCANCODE_DOWN = 0x50
+    SCANCODE_ENTER = 0x1c
+    SCANCODE_ESC = 0x1
+    SCANCODE_F1 = 0x3b
+    SCANCODE_F2 = 0x3c
+    SCANCODE_G = 0x22
+    SCANCODE_HOME = 0x47
+    SCANCODE_INSERT = 0x52
+    SCANCODE_KEYPAD_5 = 0x4c
+    SCANCODE_KEYPAD_ENTER = 0xe0
+    SCANCODE_LEFT = 0x4b
+    SCANCODE_PAGE_UP = 0x49
+    SCANCODE_RIGHT = 0x4d
+    SCANCODE_SPACE = 0x39
+    SCANCODE_UP = 0x48
+    SCANCODE_Z = 0x2c
 enum /fd2/input/bios_service_value | size=0x1
     BIOS_KBD_READ_EXTENDED_KEY = 0x10
     VIDEO_MODE_TEXT_80X25 = 0x3
@@ -1075,6 +1095,9 @@ enum /fd2/input/target_select_mode | size=0x4
     TARGET_SELECT_CANCEL_ONLY = 0x5
     TARGET_SELECT_MARKED_TILE = 0x4
     TARGET_SELECT_TELEPORT_DEST = 0x6
+enum /fd2/input/target_select_result | size=0x4
+    TARGET_RESULT_CANCELLED = 0xffffffffffffffff
+    TARGET_RESULT_CONFIRMED = 0x1
 enum /fd2/rsrc/bg_resource | size=0x1
     BG_SPECIAL_CINEMATIC_LAYER_0 = 0x0
     BG_SPECIAL_CINEMATIC_LAYER_1 = 0x1
@@ -1301,6 +1324,8 @@ enum /fd2/table/item_use_effect | size=0x1
 struct /fd2/table/job_allowed_items_entry | size=0x7 | align=0x1 | packing=disabled
     +0x000 | 0x6    | /fd2/table/item_type[6] | item_types
     +0x006 | 0x1    | /uchar | reserved_06
+enum /fd2/table/movement_cost | size=0x1
+    MOVEMENT_COST_IMPASSABLE = 0x14
 struct /fd2/table/spell_effect | size=0x7 | align=0x1 | packing=disabled
     +0x000 | 0x2    | /ushort | damage
     +0x002 | 0x1    | /byte | hit_rate

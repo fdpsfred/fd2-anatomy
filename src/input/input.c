@@ -121,13 +121,13 @@ int fd2_wait_input_with_recruitment_repaint(uint32 panel_buf,
     data_fd2_input_key_input_mode = BIOS_KBD_READ_EXTENDED_KEY;
     int386(INT_BIOS_KEYBOARD, (union REGS *)&data_fd2_input_last_key_pressed,
                  (union REGS *)&data_fd2_input_last_key_pressed);
-    if (data_fd2_input_key_input_mode == 0xE0
-        || data_fd2_input_key_input_mode == 0x52
+    if (data_fd2_input_key_input_mode == SCANCODE_KEYPAD_ENTER
+        || data_fd2_input_key_input_mode == SCANCODE_INSERT
         || data_fd2_input_last_key_pressed == ' ') {
-        data_fd2_input_key_input_mode = 0x1C;
+        data_fd2_input_key_input_mode = SCANCODE_ENTER;
     }
-    if (data_fd2_input_key_input_mode == 0x53) {
-        data_fd2_input_key_input_mode = 0x01;
+    if (data_fd2_input_key_input_mode == SCANCODE_DELETE) {
+        data_fd2_input_key_input_mode = SCANCODE_ESC;
     }
     return (int)(uint32)data_fd2_input_key_input_mode;
 }
@@ -159,7 +159,7 @@ int fd2_wait_input_with_chapter_dialog_blink(uint32 /* enum menu_panel_mode */ m
 
     saved_tick = (uint32)(uint16)BIOS_TICK_WORD;
     rng_val = fd2_advance_rng_state();
-    blink_countdown = (int)(rng_val % 0x32) + 8;
+    blink_countdown = (int)(rng_val % (int)CHAPTER_EYE_FIRST_OPEN_RANDOM_STEPS) + CHAPTER_EYE_FIRST_OPEN_BASE_STEPS;
 
     data_fd2_chapter_intro_dialog_anim_frame_idx = 2;
     fd2_render_chapter_intro_dialog_panels((uint32)corner_offs, mode);
@@ -171,7 +171,7 @@ int fd2_wait_input_with_chapter_dialog_blink(uint32 /* enum menu_panel_mode */ m
                 sprite_idx++;
             }
             fd2_blit_sprite_with_stride_setup(
-                corner_offs[i] + 0xAD430,
+                corner_offs[i] + PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 240, 169),
                 (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr
                     + *(uint32 *)(data_fd2_ui_menu_screen_sprite_atlas_buf_ptr
                                   + 6 + sprite_idx * 4),
@@ -193,7 +193,7 @@ int fd2_wait_input_with_chapter_dialog_blink(uint32 /* enum menu_panel_mode */ m
             if (blinking_flag != 0) {
                 fd2_paint_portrait_to_dialog_area(0);
                 rng_val = fd2_advance_rng_state();
-                blink_countdown = (int)(rng_val % 0x1E) + 2;
+                blink_countdown = (int)(rng_val % (int)PORTRAIT_EYE_OPEN_RANDOM_STEPS) + PORTRAIT_EYE_OPEN_BASE_STEPS;
                 blinking_flag = 0;
             } else {
                 int old_cd;
@@ -211,12 +211,12 @@ int fd2_wait_input_with_chapter_dialog_blink(uint32 /* enum menu_panel_mode */ m
     data_fd2_input_key_input_mode = BIOS_KBD_READ_EXTENDED_KEY;
     int386(INT_BIOS_KEYBOARD, (union REGS *)&data_fd2_input_last_key_pressed,
                  (union REGS *)&data_fd2_input_last_key_pressed);
-    if (data_fd2_input_key_input_mode == 0xE0
-        || data_fd2_input_key_input_mode == 0x52) {
-        data_fd2_input_key_input_mode = 0x1C;
+    if (data_fd2_input_key_input_mode == SCANCODE_KEYPAD_ENTER
+        || data_fd2_input_key_input_mode == SCANCODE_INSERT) {
+        data_fd2_input_key_input_mode = SCANCODE_ENTER;
     }
-    if (data_fd2_input_key_input_mode == 0x53) {
-        data_fd2_input_key_input_mode = 0x01;
+    if (data_fd2_input_key_input_mode == SCANCODE_DELETE) {
+        data_fd2_input_key_input_mode = SCANCODE_ESC;
     }
     return (int)(uint32)data_fd2_input_key_input_mode;
 }
@@ -269,8 +269,8 @@ void fd2_wait_input_with_status_panel_repaint(uint32 char_idx)
  * Wait for key while repainting dialog background + borders.
  * Includes blink oscillator (0/1 toggle every >3 ticks, or on tick
  * rollover) and full tile-map + chars + HUD composite each frame.
- * On key, reads via INT 16h and remaps extended keys (E0/Down->Enter,
- * Right/0x53->Esc); returns the resulting scancode.
+ * On key, reads via INT 16h and remaps keys (keypad Enter/Insert->Enter,
+ * Delete->Esc); returns the resulting scancode.
  *
  * menu_state and pSlot_disable_arr are not used by this loop directly;
  * both are passed through to fd2_repaint_settings_dialog_borders, which
@@ -311,12 +311,12 @@ int fd2_wait_input_with_dialog_repaint(uint32 menu_state,
     data_fd2_input_key_input_mode = BIOS_KBD_READ_EXTENDED_KEY;
     int386(INT_BIOS_KEYBOARD, (union REGS *)&data_fd2_input_last_key_pressed,
                  (union REGS *)&data_fd2_input_last_key_pressed);
-    if (data_fd2_input_key_input_mode == 0xE0
-        || data_fd2_input_key_input_mode == 0x52) {
-        data_fd2_input_key_input_mode = 0x1C;
+    if (data_fd2_input_key_input_mode == SCANCODE_KEYPAD_ENTER
+        || data_fd2_input_key_input_mode == SCANCODE_INSERT) {
+        data_fd2_input_key_input_mode = SCANCODE_ENTER;
     }
-    if (data_fd2_input_key_input_mode == 0x53) {
-        data_fd2_input_key_input_mode = 0x01;
+    if (data_fd2_input_key_input_mode == SCANCODE_DELETE) {
+        data_fd2_input_key_input_mode = SCANCODE_ESC;
     }
     return (int)(uint32)data_fd2_input_key_input_mode;
 }
@@ -344,24 +344,24 @@ int fd2_wait_for_input_dialog_with_blink(uint32 animated_cursor_mode)
     arrow_sprite_idx = 0x12;
     arrow_anim_div = 0;
 
-    blink_period = 0x47A0;
+    blink_period = 57 * SCREEN_PITCH + 96;
     if (data_fd2_battle_tile_map_ptr == 0) {
-        blink_period = 0x4770;
+        blink_period = 57 * SCREEN_PITCH + 48;
     }
 
     saved_tick = (uint32)(uint16)BIOS_TICK_WORD;
     rng_val = fd2_advance_rng_state();
-    blink_countdown = (int)(rng_val % 30) + 2;
+    blink_countdown = (int)(rng_val % (int)PORTRAIT_EYE_OPEN_RANDOM_STEPS) + PORTRAIT_EYE_OPEN_BASE_STEPS;
 
     if (data_fd2_dialog_active_portrait_blit_offset == DIALOG_PORTRAIT_POS_TOP) {
-        pos_offset = 0xA0B4F;
+        pos_offset = PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 15, 9);
     } else {
-        pos_offset = 0xA951F;
+        pos_offset = PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119);
     }
 
     if (animated_cursor_mode == 1) {
         fd2_blit_sheet_sprite_at_offset(
-            pos_offset + blink_period + 0x640, SCREEN_PITCH,
+            pos_offset + blink_period + 5 * SCREEN_PITCH, SCREEN_PITCH,
             data_fd2_ui_anim_sprite_sheet_ptr, 0x12);
     }
 
@@ -379,7 +379,7 @@ int fd2_wait_for_input_dialog_with_blink(uint32 animated_cursor_mode)
                         arrow_sprite_idx = 0x12;
                     }
                     fd2_blit_sheet_sprite_at_offset(
-                        pos_offset + blink_period + 0x640,
+                        pos_offset + blink_period + 5 * SCREEN_PITCH,
                         SCREEN_PITCH,
                         data_fd2_ui_anim_sprite_sheet_ptr,
                         arrow_sprite_idx);
@@ -389,7 +389,7 @@ int fd2_wait_for_input_dialog_with_blink(uint32 animated_cursor_mode)
             if (blink_state != 0) {
                 fd2_paint_portrait_to_dialog_area(0);
                 rng_val = fd2_advance_rng_state();
-                blink_countdown = (int)(rng_val % 30) + 2;
+                blink_countdown = (int)(rng_val % (int)PORTRAIT_EYE_OPEN_RANDOM_STEPS) + PORTRAIT_EYE_OPEN_BASE_STEPS;
                 blink_state = 0;
             } else {
                 old_cd = blink_countdown;
@@ -412,12 +412,12 @@ int fd2_wait_for_input_dialog_with_blink(uint32 animated_cursor_mode)
     data_fd2_input_key_input_mode = BIOS_KBD_READ_EXTENDED_KEY;
     int386(INT_BIOS_KEYBOARD, (union REGS *)&data_fd2_input_last_key_pressed,
                  (union REGS *)&data_fd2_input_last_key_pressed);
-    if (data_fd2_input_key_input_mode == 0xE0
-        || data_fd2_input_key_input_mode == 0x52) {
-        data_fd2_input_key_input_mode = 0x1C;
+    if (data_fd2_input_key_input_mode == SCANCODE_KEYPAD_ENTER
+        || data_fd2_input_key_input_mode == SCANCODE_INSERT) {
+        data_fd2_input_key_input_mode = SCANCODE_ENTER;
     }
-    if (data_fd2_input_key_input_mode == 0x53) {
-        data_fd2_input_key_input_mode = 0x01;
+    if (data_fd2_input_key_input_mode == SCANCODE_DELETE) {
+        data_fd2_input_key_input_mode = SCANCODE_ESC;
     }
     return (int)(uint32)data_fd2_input_key_input_mode;
 }
@@ -492,12 +492,12 @@ int fd2_wait_for_input_v2(void)
     data_fd2_input_key_input_mode = BIOS_KBD_READ_EXTENDED_KEY;
     int386(INT_BIOS_KEYBOARD, (union REGS *)&data_fd2_input_last_key_pressed,
                  (union REGS *)&data_fd2_input_last_key_pressed);
-    if (data_fd2_input_key_input_mode == 0xe0
-        || data_fd2_input_key_input_mode == 0x52) {
-        data_fd2_input_key_input_mode = 0x1c;
+    if (data_fd2_input_key_input_mode == SCANCODE_KEYPAD_ENTER
+        || data_fd2_input_key_input_mode == SCANCODE_INSERT) {
+        data_fd2_input_key_input_mode = SCANCODE_ENTER;
     }
-    if (data_fd2_input_key_input_mode == 0x53) {
-        data_fd2_input_key_input_mode = 0x01;
+    if (data_fd2_input_key_input_mode == SCANCODE_DELETE) {
+        data_fd2_input_key_input_mode = SCANCODE_ESC;
     }
     return (int)(uint32)data_fd2_input_key_input_mode;
 }
@@ -526,12 +526,12 @@ int fd2_wait_for_input_with_idle(void)
     data_fd2_input_key_input_mode = BIOS_KBD_READ_EXTENDED_KEY;
     int386(INT_BIOS_KEYBOARD, (union REGS *)&data_fd2_input_last_key_pressed,
                  (union REGS *)&data_fd2_input_last_key_pressed);
-    if (data_fd2_input_key_input_mode == 0xe0
-        || data_fd2_input_key_input_mode == 0x52) {
-        data_fd2_input_key_input_mode = 0x1c;
+    if (data_fd2_input_key_input_mode == SCANCODE_KEYPAD_ENTER
+        || data_fd2_input_key_input_mode == SCANCODE_INSERT) {
+        data_fd2_input_key_input_mode = SCANCODE_ENTER;
     }
-    if (data_fd2_input_key_input_mode == 0x53) {
-        data_fd2_input_key_input_mode = 0x01;
+    if (data_fd2_input_key_input_mode == SCANCODE_DELETE) {
+        data_fd2_input_key_input_mode = SCANCODE_ESC;
     }
     return (int)(uint32)data_fd2_input_key_input_mode;
 }
@@ -548,7 +548,7 @@ int fd2_wait_for_input_with_idle(void)
  *          passable; if a living ally IS found, keep looping.
  * Other:  commit if tile passable AND manhattan-range has targets.
  * ---------------------------------------------------------------- */
-int fd2_wait_for_action_target_input(int /* enum target_select_mode */ mode, uint32 n_options,
+int /* enum target_select_result */ fd2_wait_for_action_target_input(int /* enum target_select_mode */ mode, uint32 n_options,
                                       uint8 *pTarget_array)
 {
     uint32 target_iter;
@@ -570,7 +570,7 @@ int fd2_wait_for_action_target_input(int /* enum target_select_mode */ mode, uin
     }
 
     anim_phase_ref = data_fd2_battle_cursor_overlay_mode;
-    if ((int)anim_phase_ref > 1) {
+    if ((int)anim_phase_ref > (int)CURSOR_OVERLAY_CURSOR_ONLY) {
         anim_phase_ref = anim_phase_ref - 1;
     }
 
@@ -586,10 +586,10 @@ check_and_pan:
 wait_input:
     for (;;) {
         scancode = fd2_wait_for_input_v2();
-        if (scancode == 0x01) {
-            return -1;
+        if (scancode == SCANCODE_ESC) {
+            return TARGET_RESULT_CANCELLED;
         }
-        if (scancode == 0x39 || scancode == 0x1c) {
+        if (scancode == SCANCODE_SPACE || scancode == SCANCODE_ENTER) {
             if (mode == TARGET_SELECT_TELEPORT_DEST) {
                 found_target_flag = 0;
                 for (char_iter = 0;
@@ -626,17 +626,17 @@ wait_input:
                     data_fd2_battle_cursor_world_x,
                     data_fd2_battle_cursor_world_y,
                     (uint32)tile_buf);
-                if (move_cost[tile_buf[5]] == 0x14) {
+                if (move_cost[tile_buf[5]] == MOVEMENT_COST_IMPASSABLE) {
                     continue;
                 }
-                return 1;
+                return TARGET_RESULT_CONFIRMED;
             }
             if (mode != TARGET_SELECT_CANCEL_ONLY
                 && *(uint8 *)((uint32)data_fd2_battle_tile_map_ptr
                        + (data_fd2_battle_cursor_world_y
                           * data_fd2_battle_map_width_tiles
                           + data_fd2_battle_cursor_world_x) * 4
-                       + 7) != 0xff) {
+                       + 7) != BATTLE_TILE_NOT_IN_RANGE) {
                 if (mode != TARGET_SELECT_MARKED_TILE) {
                     hit_count =
                         fd2_scan_chars_within_manhattan_range(
@@ -647,11 +647,11 @@ wait_input:
                         continue;
                     }
                 }
-                return 1;
+                return TARGET_RESULT_CONFIRMED;
             }
             continue;
         }
-        if ((scancode == 0x2c || scancode == 0x4c)
+        if ((scancode == SCANCODE_Z || scancode == SCANCODE_KEYPAD_5)
             && n_options != 0) {
             target_iter = target_iter + 1;
             if (target_iter == n_options) {
@@ -660,13 +660,13 @@ wait_input:
             current_char_idx = pTarget_array[target_iter];
             goto check_and_pan;
         }
-        if (scancode == 0x48) {
+        if (scancode == SCANCODE_UP) {
             fd2_cursor_move_up();
-        } else if (scancode == 0x50) {
+        } else if (scancode == SCANCODE_DOWN) {
             fd2_cursor_move_down();
-        } else if (scancode == 0x4b) {
+        } else if (scancode == SCANCODE_LEFT) {
             fd2_cursor_move_left();
-        } else if (scancode == 0x4d) {
+        } else if (scancode == SCANCODE_RIGHT) {
             fd2_cursor_move_right();
         } else {
             continue;
@@ -740,7 +740,8 @@ int32 data_fd2_engine_wait_n_bios_ticks_last_seen;
  * Every input-wait routine writes 0x10 here (INT 16h AH=10h "read enhanced
  * keyboard" preset), calls int386(0x16, (union REGS *)&data_fd2_input_last_key_pressed,
  * ...), then reads the AH scancode back from this same byte and remaps special
- * scancodes (0xE0 / 'R' 0x52 -> 0x1C Enter; 'S' 0x53 -> 0x01 Esc). */
+ * scancodes (SCANCODE_KEYPAD_ENTER / SCANCODE_INSERT -> SCANCODE_ENTER;
+ * SCANCODE_DELETE -> SCANCODE_ESC). */
 
 /* data_fd2_dialog_blink_phase_oscillator @ 0x53C13  (zero-bss)
  *

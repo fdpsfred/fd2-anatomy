@@ -138,6 +138,12 @@ ASSERT_SIZE(tile_info, 8);
 
 #pragma pack()
 
+/* Value of battle_tile.range_mark outside the marked range, written by
+ * fd2_battle_reset_tile_transient_state to every tile. */
+enum battle_tile_range_mark {
+    BATTLE_TILE_NOT_IN_RANGE = 0xFF
+};
+
 /* Values of data_fd2_battle_tile_map_ptr that are not a tile map. */
 enum battle_tile_map_ptr_mark {
     BATTLE_TILE_MAP_DIALOG_ONLY = 1 /* no tile map loaded; set around a dialog shown outside a battle so it takes the in-battle layout without a battle scene to redraw behind it */

@@ -529,33 +529,33 @@ int fd2_save_slot_selector_ui(uint32 sav_decrypted_buf, uint32 manual_mode)
             data_fd2_input_key_input_mode = BIOS_KBD_READ_EXTENDED_KEY;
             int386(INT_BIOS_KEYBOARD, (union REGS *)&data_fd2_input_last_key_pressed,
                          (union REGS *)&data_fd2_input_last_key_pressed);
-            if (data_fd2_input_key_input_mode == 0xe0
-                || data_fd2_input_key_input_mode == 0x52) {
-                data_fd2_input_key_input_mode = 0x1c;
+            if (data_fd2_input_key_input_mode == SCANCODE_KEYPAD_ENTER
+                || data_fd2_input_key_input_mode == SCANCODE_INSERT) {
+                data_fd2_input_key_input_mode = SCANCODE_ENTER;
             }
-            if (data_fd2_input_key_input_mode == 0x53) {
-                data_fd2_input_key_input_mode = 1;
+            if (data_fd2_input_key_input_mode == SCANCODE_DELETE) {
+                data_fd2_input_key_input_mode = SCANCODE_ESC;
             }
             scancode = (uint32)data_fd2_input_key_input_mode;
         } else {
             scancode = (uint32)(uint8)fd2_wait_for_input_dialog_with_blink(0);
         }
 
-        if (scancode == 0x50 && data_fd2_ui_menu_cursor_idx != 3) {
+        if (scancode == SCANCODE_DOWN && data_fd2_ui_menu_cursor_idx != 3) {
             fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
                                      COMMON_SFX_SELECT, 1);
             data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx + 1;
             fd2_render_save_slot_grid(data_fd2_ui_menu_cursor_idx, SCREEN_BASE,
                                       (uint8 *)sav_decrypted_buf);
-        } else if (scancode == 0x48 && data_fd2_ui_menu_cursor_idx != 0) {
+        } else if (scancode == SCANCODE_UP && data_fd2_ui_menu_cursor_idx != 0) {
             fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
                                      COMMON_SFX_SELECT, 1);
             data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx - 1;
             fd2_render_save_slot_grid(data_fd2_ui_menu_cursor_idx, SCREEN_BASE,
                                       (uint8 *)sav_decrypted_buf);
-        } else if (scancode == 0x1c || scancode == 0x39) {
+        } else if (scancode == SCANCODE_ENTER || scancode == SCANCODE_SPACE) {
             result = 1;
-        } else if (scancode == 1) {
+        } else if (scancode == SCANCODE_ESC) {
             result = -1;
         }
 

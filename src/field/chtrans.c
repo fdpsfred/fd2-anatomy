@@ -245,7 +245,7 @@ void fd2_setup_chars_and_camera_for_intro(uint32 pX_byte_array,
  * member. Phase 3 dispatches on the per-chapter category:
  *   category == 0  -> STORY: render the FDOTHER intro panel + menu overlay,
  *                     run the radio-option input loop (left/right cycle the
- *                     5-option cursor, F8 cycles a debug BGM, a metadata
+ *                     5-option cursor, G cycles a debug BGM, a metadata
  *                     hotkey jumps to option 5), commit via
  *                     fd2_chapter_transition_with_intro.
  *   category != 0  -> BATTLE: show the save-prompt dialog, optionally save to
@@ -371,23 +371,23 @@ int fd2_chapter_transition_menu(void)
             data_fd2_input_key_input_mode = BIOS_KBD_READ_EXTENDED_KEY;
             int386(INT_BIOS_KEYBOARD, (union REGS *)&data_fd2_input_last_key_pressed,
                          (union REGS *)&data_fd2_input_last_key_pressed);
-            if (data_fd2_input_key_input_mode == 0xe0
-                || data_fd2_input_key_input_mode == 0x52) {
-                data_fd2_input_key_input_mode = 0x1c;
-            } else if (data_fd2_input_key_input_mode == 0x22) {
+            if (data_fd2_input_key_input_mode == SCANCODE_KEYPAD_ENTER
+                || data_fd2_input_key_input_mode == SCANCODE_INSERT) {
+                data_fd2_input_key_input_mode = SCANCODE_ENTER;
+            } else if (data_fd2_input_key_input_mode == SCANCODE_G) {
                 debug_bgm_idx++;
                 if (debug_bgm_idx == 10) {
                     debug_bgm_idx = 0;
                 }
                 fd2_set_bgm_track_with_fade((uint32)debug_bgm_idx, BGM_LOOP_FOREVER);
-            } else if (data_fd2_input_key_input_mode == 0x4d) {
+            } else if (data_fd2_input_key_input_mode == SCANCODE_RIGHT) {
                 fd2_play_sfx_with_handle(
                     (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
                 data_fd2_ui_town_menu_cursor--;
                 if ((int)data_fd2_ui_town_menu_cursor < 0) {
                     data_fd2_ui_town_menu_cursor = TOWN_MENU_CYCLE_LAST;
                 }
-            } else if (data_fd2_input_key_input_mode == 0x4b) {
+            } else if (data_fd2_input_key_input_mode == SCANCODE_LEFT) {
                 fd2_play_sfx_with_handle(
                     (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
                 data_fd2_ui_town_menu_cursor++;
@@ -400,7 +400,7 @@ int fd2_chapter_transition_menu(void)
                                      == data_fd2_ui_town_menu_cursor) {
                 data_fd2_ui_town_menu_cursor = TOWN_MENU_MYSTERY_SHOP;
             }
-            if (data_fd2_input_key_input_mode == 0x1c
+            if (data_fd2_input_key_input_mode == SCANCODE_ENTER
                 || data_fd2_input_last_key_pressed == ' ') {
                 if (data_fd2_ui_town_menu_cursor != TOWN_MENU_EXIT) {
                     fd2_play_sfx_with_handle(

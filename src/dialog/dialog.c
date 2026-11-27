@@ -1090,20 +1090,20 @@ int /* enum dialog_prompt_result */ fd2_text_dialog_typewriter_loop(void)
         data_fd2_input_key_input_mode = BIOS_KBD_READ_EXTENDED_KEY;
         int386(INT_BIOS_KEYBOARD, (union REGS *)&data_fd2_input_last_key_pressed,
                      (union REGS *)&data_fd2_input_last_key_pressed);
-        if (data_fd2_input_key_input_mode == 0xE0
-            || data_fd2_input_key_input_mode == 0x52
-            || data_fd2_input_key_input_mode == 0x1C
-            || data_fd2_input_key_input_mode == 0x39) {
+        if (data_fd2_input_key_input_mode == SCANCODE_KEYPAD_ENTER
+            || data_fd2_input_key_input_mode == SCANCODE_INSERT
+            || data_fd2_input_key_input_mode == SCANCODE_ENTER
+            || data_fd2_input_key_input_mode == SCANCODE_SPACE) {
             break;
         }
-        if (data_fd2_input_key_input_mode == 0x01
-            || data_fd2_input_key_input_mode == 0x53) {
+        if (data_fd2_input_key_input_mode == SCANCODE_ESC
+            || data_fd2_input_key_input_mode == SCANCODE_DELETE) {
             data_fd2_dialog_blink_phase_oscillator = 0;
             return DIALOG_PROMPT_CANCELLED;
         }
-        if (data_fd2_input_key_input_mode == 0x4B) {
+        if (data_fd2_input_key_input_mode == SCANCODE_LEFT) {
             data_fd2_ui_menu_cursor_idx = DIALOG_CHOICE_YES;
-        } else if (data_fd2_input_key_input_mode == 0x4D) {
+        } else if (data_fd2_input_key_input_mode == SCANCODE_RIGHT) {
             data_fd2_ui_menu_cursor_idx = DIALOG_CHOICE_NO;
         }
     }

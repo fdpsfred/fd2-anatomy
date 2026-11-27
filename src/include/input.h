@@ -15,6 +15,31 @@ enum bios_service_value {
     BIOS_KBD_READ_EXTENDED_KEY = 0x10
 };
 
+/* Keyboard scan codes as INT 16h AH=10h (BIOS_KBD_READ_EXTENDED_KEY) leaves
+ * them in AH, i.e. in data_fd2_input_key_input_mode. The key-reading wait
+ * routines of src/input/input.c fold SCANCODE_KEYPAD_ENTER and
+ * SCANCODE_INSERT into SCANCODE_ENTER and SCANCODE_DELETE into SCANCODE_ESC
+ * before they return this byte. */
+enum bios_scancode {
+    SCANCODE_ESC          = 0x01,
+    SCANCODE_ENTER        = 0x1C,
+    SCANCODE_G            = 0x22,
+    SCANCODE_Z            = 0x2C,
+    SCANCODE_SPACE        = 0x39,
+    SCANCODE_F1           = 0x3B,
+    SCANCODE_F2           = 0x3C,
+    SCANCODE_HOME         = 0x47, /* also keypad 7 */
+    SCANCODE_UP           = 0x48, /* also keypad 8 */
+    SCANCODE_PAGE_UP      = 0x49, /* also keypad 9 */
+    SCANCODE_LEFT         = 0x4B, /* also keypad 4 */
+    SCANCODE_KEYPAD_5     = 0x4C,
+    SCANCODE_RIGHT        = 0x4D, /* also keypad 6 */
+    SCANCODE_DOWN         = 0x50, /* also keypad 2 */
+    SCANCODE_INSERT       = 0x52, /* also keypad 0 */
+    SCANCODE_DELETE       = 0x53, /* also keypad . */
+    SCANCODE_KEYPAD_ENTER = 0xE0  /* AH of keypad Enter (and keypad /) */
+};
+
 /* Mode argument of fd2_wait_for_action_target_input: when the confirm key
  * accepts the cursor tile. A value below TARGET_SELECT_MARKED_TILE is an
  * enum team_filter value: the tile must lie in the marked range and
@@ -24,6 +49,12 @@ enum target_select_mode {
     TARGET_SELECT_MARKED_TILE   = 4, /* any tile inside the marked range */
     TARGET_SELECT_CANCEL_ONLY   = 5, /* never accepted: the player can only cancel */
     TARGET_SELECT_TELEPORT_DEST = 6  /* teleport destination of the unit in the 2nd argument: no other living unit on it, terrain the unit can enter */
+};
+
+/* Return value of fd2_wait_for_action_target_input. */
+enum target_select_result {
+    TARGET_RESULT_CANCELLED = -1, /* Esc (or Delete) */
+    TARGET_RESULT_CONFIRMED = 1   /* the confirm key accepted the cursor tile */
 };
 
 /* ---- globals ---- */
@@ -58,7 +89,7 @@ int fd2_wait_for_input_with_idle(void);
 int fd2_wait_for_input_dialog_with_blink(uint32 animated_cursor_mode);
 void fd2_wait_ticks_or_keypress_with_palette(uint32 max_ticks);
 int fd2_wait_for_input_v2(void);
-int fd2_wait_for_action_target_input(int /* enum target_select_mode */ mode, uint32 n_options, uint8 *pTarget_array);
+int /* enum target_select_result */ fd2_wait_for_action_target_input(int /* enum target_select_mode */ mode, uint32 n_options, uint8 *pTarget_array);
 int fd2_wait_input_with_dialog_repaint(uint32 menu_state, uint32 pSlot_disable_arr);
 void fd2_wait_input_with_status_panel_repaint(uint32 char_idx);
 int fd2_wait_input_with_chapter_dialog_blink(uint32 /* enum menu_panel_mode */ mode);
