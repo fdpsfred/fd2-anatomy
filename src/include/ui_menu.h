@@ -2,6 +2,7 @@
 #define UI_MENU_H
 
 #include "common.h"
+#include "gfx.h"
 
 /* Types, constants, globals and prototypes of the src/ui_menu/ subsystem. */
 
@@ -46,6 +47,32 @@ enum menu_slot {
     MENU_SLOT_RIGHT = 2,
     MENU_SLOT_DOWN  = 3,
     MENU_SLOT_COUNT = 4
+};
+
+/* Cross menu dialogs (fd2_repaint_settings_dialog_borders,
+ * fd2_close_settings_dialog_with_slide): byte offset in the work area of the
+ * option sprite of each slot, from the top left pixel of the cursor tile,
+ * while the dialog is fully open. Indexed by enum menu_slot. The close slide
+ * starts from these offsets; the open slide starts all four at
+ * 2 * WORK_AREA_PITCH and ends the up and down sprites two rows short of
+ * them. */
+enum settings_dialog_corner_offset {
+    SETTINGS_CORNER_OFFSET_UP    = -(int)(20 * WORK_AREA_PITCH),  /* -0x23A0: 20 rows above the tile */
+    SETTINGS_CORNER_OFFSET_LEFT  = 2 * WORK_AREA_PITCH - TILE_SIZE, /* 0x378: 2 rows down, one tile to the left */
+    SETTINGS_CORNER_OFFSET_RIGHT = 2 * WORK_AREA_PITCH + TILE_SIZE, /* 0x3A8: 2 rows down, one tile to the right */
+    SETTINGS_CORNER_OFFSET_DOWN  = TILE_SIZE * WORK_AREA_PITCH      /* 0x2AC0: one tile below */
+};
+
+/* Sprite groups of the four options of the game options menu
+ * (fd2_game_options_menu_loop) in the menu dialog sprite sheet
+ * (data_fd2_menu_dialog_box_sprite_sheet_ptr; sprite = group * 3 + disabled
+ * * 2). Each member is the group shown while the option is on (normal speed
+ * for the speed option); the next group shows the other state. */
+enum options_menu_sprite_group {
+    OPTIONS_SPRITE_GROUP_BGM_ON          = 0x12, /* up slot: BGM on; 0x13 BGM off */
+    OPTIONS_SPRITE_GROUP_SFX_ON          = 0x14, /* left slot: sound effects on; 0x15 off */
+    OPTIONS_SPRITE_GROUP_SPEED_NORMAL    = 0x16, /* right slot: normal speed; 0x17 fast (data_fd2_ui_game_speed_flag set) */
+    OPTIONS_SPRITE_GROUP_TERRAIN_HUD_ON  = 0x18  /* down slot: terrain info panel shown; 0x19 hidden */
 };
 
 /* Yes/no prompt of fd2_text_dialog_typewriter_loop: the chosen box is left in
@@ -256,7 +283,7 @@ int fd2_player_inline_action_menu_dispatch(int char_idx,
 
 /* ---- src/ui_menu/menucfg.c ---- */
 void fd2_open_settings_dialog_with_slide(int32 *menu_options, int32 *menu_state);
-int fd2_settings_menu_input_step(int32 *menu_options, int32 *menu_state);
+int /* enum menu_select_result */ fd2_settings_menu_input_step(int32 *menu_options, int32 *menu_state);
 void fd2_close_settings_dialog_with_slide(int32 *menu_options, int32 *menu_state);
 void fd2_game_options_menu_loop(void);
 void fd2_count_active_menu_items_until_zero(int32 *menu_def);

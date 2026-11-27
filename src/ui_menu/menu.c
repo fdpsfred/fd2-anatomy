@@ -69,11 +69,11 @@ int fd2_field_command_menu_loop(void)
     fd2_open_settings_dialog_with_slide(menu_options, menu_state);
     do {
         input_result = fd2_settings_menu_input_step(menu_options, menu_state);
-    } while (input_result == 0);
+    } while (input_result == MENU_SELECT_PENDING);
     fd2_close_settings_dialog_with_slide(menu_options, menu_state);
     fd2_composite_battle_frame(0);
 
-    if (input_result == -1) {
+    if (input_result == MENU_SELECT_CANCELLED) {
         return 1;
     }
 
@@ -552,13 +552,13 @@ int fd2_player_inline_action_menu_dispatch(int char_idx,
     do {
         input_result =
             fd2_settings_menu_input_step(menu_template, pSlot_disable_arr);
-    } while (input_result == 0);
+    } while (input_result == MENU_SELECT_PENDING);
     fd2_close_settings_dialog_with_slide(menu_template, pSlot_disable_arr);
     fd2_composite_battle_frame(0);
 
     saved_cursor_y = data_fd2_battle_cursor_world_y;
     saved_cursor_x = data_fd2_battle_cursor_world_x;
-    if (input_result == -1) {
+    if (input_result == MENU_SELECT_CANCELLED) {
         return -1;
     }
 

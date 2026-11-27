@@ -45,19 +45,19 @@ void fd2_game_options_menu_loop(void)
     data_fd2_ui_menu_cursor_idx = 0;
 
     while (1) {
-        menu_options[0] = 0x12 + (data_fd2_audio_bgm_enabled_flag == 0);
-        menu_options[1] = 0x14 + (data_fd2_audio_sfx_enabled_flag == 0);
-        menu_options[2] = 0x16 + (data_fd2_ui_game_speed_flag != 0);
-        menu_options[3] = 0x18 + (data_fd2_ui_terrain_hud_user_enabled == 0);
+        menu_options[0] = OPTIONS_SPRITE_GROUP_BGM_ON + (data_fd2_audio_bgm_enabled_flag == 0);
+        menu_options[1] = OPTIONS_SPRITE_GROUP_SFX_ON + (data_fd2_audio_sfx_enabled_flag == 0);
+        menu_options[2] = OPTIONS_SPRITE_GROUP_SPEED_NORMAL + (data_fd2_ui_game_speed_flag != 0);
+        menu_options[3] = OPTIONS_SPRITE_GROUP_TERRAIN_HUD_ON + (data_fd2_ui_terrain_hud_user_enabled == 0);
 
         fd2_open_settings_dialog_with_slide(menu_options, menu_state);
         do {
             input_result = fd2_settings_menu_input_step(menu_options,
                 menu_state);
-        } while (input_result == 0);
+        } while (input_result == MENU_SELECT_PENDING);
         fd2_close_settings_dialog_with_slide(menu_options, menu_state);
 
-        if (input_result == -1) {
+        if (input_result == MENU_SELECT_CANCELLED) {
             return;
         }
 
@@ -126,12 +126,12 @@ void fd2_open_settings_dialog_with_slide(int32 *menu_options, int32 *menu_state)
 
     panel_anchor = (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET +
                    (uint32)(int)(data_fd2_battle_cursor_screen_x * TILE_SIZE) +
-                   data_fd2_battle_cursor_screen_y * 0x2AC0;
+                   data_fd2_battle_cursor_screen_y * (int)(TILE_SIZE * WORK_AREA_PITCH);
 
-    corner_offsets[0] = 0x390;
-    corner_offsets[1] = 0x390;
-    corner_offsets[2] = 0x390;
-    corner_offsets[3] = 0x390;
+    corner_offsets[0] = 2 * WORK_AREA_PITCH;
+    corner_offsets[1] = 2 * WORK_AREA_PITCH;
+    corner_offsets[2] = 2 * WORK_AREA_PITCH;
+    corner_offsets[3] = 2 * WORK_AREA_PITCH;
 
     fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_SETTINGS_DIALOG, 1);
     fd2_tick_chapter_palette_animation();
@@ -146,14 +146,14 @@ void fd2_open_settings_dialog_with_slide(int32 *menu_options, int32 *menu_state)
     fd2_backup_dialog_area_to_buffer();
 
     for (frame_iter = 0; frame_iter < 4; frame_iter++) {
-        corner_offsets[0] -= 0x8E8;
+        corner_offsets[0] -= 5 * WORK_AREA_PITCH;
         corner_offsets[1] -= 6;
         corner_offsets[2] += 6;
-        corner_offsets[3] += 0x8E8;
+        corner_offsets[3] += 5 * WORK_AREA_PITCH;
 
         fd2_restore_dialog_area_from_buffer();
 
-        for (corner_iter = 0; corner_iter < 4; corner_iter++) {
+        for (corner_iter = 0; corner_iter < (int)MENU_SLOT_COUNT; corner_iter++) {
             sprite_id = menu_options[corner_iter] * 3 +
                         menu_state[corner_iter] * 2;
             sprite_addr = (uint32)data_fd2_menu_dialog_box_sprite_sheet_ptr +
@@ -162,7 +162,7 @@ void fd2_open_settings_dialog_with_slide(int32 *menu_options, int32 *menu_state)
                 panel_anchor + corner_offsets[corner_iter], sprite_addr, WORK_AREA_PITCH);
         }
 
-        if (saved_char_idx != -1) {
+        if (saved_char_idx != CHAR_IDX_NONE) {
             fd2_paint_char_sprite_at_world_pos(saved_char_idx);
         }
 
@@ -211,22 +211,22 @@ void fd2_close_settings_dialog_with_slide(int32 *menu_options, int32 *menu_state
 
     panel_anchor = (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET +
                    (uint32)(int)(data_fd2_battle_cursor_screen_x * TILE_SIZE) +
-                   data_fd2_battle_cursor_screen_y * 0x2AC0;
+                   data_fd2_battle_cursor_screen_y * (int)(TILE_SIZE * WORK_AREA_PITCH);
 
-    corner_offsets[0] = -0x23A0;
-    corner_offsets[1] = 0x378;
-    corner_offsets[2] = 0x3A8;
-    corner_offsets[3] = 0x2AC0;
+    corner_offsets[0] = SETTINGS_CORNER_OFFSET_UP;
+    corner_offsets[1] = SETTINGS_CORNER_OFFSET_LEFT;
+    corner_offsets[2] = SETTINGS_CORNER_OFFSET_RIGHT;
+    corner_offsets[3] = SETTINGS_CORNER_OFFSET_DOWN;
 
     for (frame_iter = 0; frame_iter < 4; frame_iter++) {
-        corner_offsets[0] += 0x8E8;
+        corner_offsets[0] += 5 * WORK_AREA_PITCH;
         corner_offsets[1] += 6;
         corner_offsets[2] -= 6;
-        corner_offsets[3] -= 0x8E8;
+        corner_offsets[3] -= 5 * WORK_AREA_PITCH;
 
         fd2_restore_dialog_area_from_buffer();
 
-        for (corner_iter = 0; corner_iter < 4; corner_iter++) {
+        for (corner_iter = 0; corner_iter < (int)MENU_SLOT_COUNT; corner_iter++) {
             sprite_id = menu_options[corner_iter] * 3 +
                         menu_state[corner_iter] * 2;
             sprite_addr = (uint32)data_fd2_menu_dialog_box_sprite_sheet_ptr +
@@ -235,7 +235,7 @@ void fd2_close_settings_dialog_with_slide(int32 *menu_options, int32 *menu_state
                 panel_anchor + corner_offsets[corner_iter], sprite_addr, WORK_AREA_PITCH);
         }
 
-        if (saved_char_idx != -1) {
+        if (saved_char_idx != CHAR_IDX_NONE) {
             fd2_paint_char_sprite_at_world_pos(saved_char_idx);
         }
 
@@ -303,31 +303,31 @@ int fd2_settings_menu_input_step(int32 *menu_options, int32 *menu_state)
     scancode = fd2_wait_input_with_dialog_repaint((uint32)menu_options,
         (uint32)menu_state);
 
-    if (scancode == 0x01) {
-        return -1;
+    if (scancode == SCANCODE_ESC) {
+        return MENU_SELECT_CANCELLED;
     }
-    if (scancode == 0x39 || scancode == 0x1c) {
-        return 1;
+    if (scancode == SCANCODE_SPACE || scancode == SCANCODE_ENTER) {
+        return MENU_SELECT_CONFIRMED;
     }
 
-    if (scancode == 0x48) {
+    if (scancode == SCANCODE_UP) {
         if (menu_state[0] == 0) {
             data_fd2_ui_menu_cursor_idx = MENU_SLOT_UP;
         }
-    } else if (scancode == 0x50) {
+    } else if (scancode == SCANCODE_DOWN) {
         if (menu_state[3] == 0) {
             data_fd2_ui_menu_cursor_idx = MENU_SLOT_DOWN;
         }
-    } else if (scancode == 0x4b) {
+    } else if (scancode == SCANCODE_LEFT) {
         if (menu_state[1] == 0) {
             data_fd2_ui_menu_cursor_idx = MENU_SLOT_LEFT;
         }
-    } else if (scancode == 0x4d) {
+    } else if (scancode == SCANCODE_RIGHT) {
         if (menu_state[2] == 0) {
             data_fd2_ui_menu_cursor_idx = MENU_SLOT_RIGHT;
         }
     }
-    return 0;
+    return MENU_SELECT_PENDING;
 }
 
 /* ----------------------------------------------------------------
@@ -365,14 +365,14 @@ void fd2_repaint_settings_dialog_borders(uint32 menu_options, uint32 menu_state)
 
     panel_anchor = (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET +
                    (uint32)(int)(data_fd2_battle_cursor_screen_x * TILE_SIZE) +
-                   data_fd2_battle_cursor_screen_y * 0x2AC0;
+                   data_fd2_battle_cursor_screen_y * (int)(TILE_SIZE * WORK_AREA_PITCH);
 
-    corner_offsets[0] = -0x23A0;
-    corner_offsets[1] = 0x378;
-    corner_offsets[2] = 0x3A8;
-    corner_offsets[3] = 0x2AC0;
+    corner_offsets[0] = SETTINGS_CORNER_OFFSET_UP;
+    corner_offsets[1] = SETTINGS_CORNER_OFFSET_LEFT;
+    corner_offsets[2] = SETTINGS_CORNER_OFFSET_RIGHT;
+    corner_offsets[3] = SETTINGS_CORNER_OFFSET_DOWN;
 
-    for (corner_iter = 0; corner_iter < 4; corner_iter++) {
+    for (corner_iter = 0; corner_iter < (int)MENU_SLOT_COUNT; corner_iter++) {
         sprite_id = *(int32 *)(menu_options + corner_iter * 4) * 3 +
                     *(int32 *)(menu_state + corner_iter * 4) * 2;
         if ((uint32)corner_iter == data_fd2_ui_menu_cursor_idx) {
@@ -384,7 +384,7 @@ void fd2_repaint_settings_dialog_borders(uint32 menu_options, uint32 menu_state)
             panel_anchor + corner_offsets[corner_iter], sprite_addr, WORK_AREA_PITCH);
     }
 
-    if (saved_char_idx != -1) {
+    if (saved_char_idx != CHAR_IDX_NONE) {
         fd2_paint_char_sprite_at_world_pos(saved_char_idx);
     }
 }
