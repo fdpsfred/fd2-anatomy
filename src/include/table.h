@@ -354,7 +354,7 @@ ASSERT_SIZE(spell_learning_entry, 12);
 typedef struct {
     uint8  category;            /* +0x00  town screen appearance variant (0..2) */
     uint8  hotkey_cursor;       /* +0x01  menu cursor value at which the hidden-option hotkey works */
-    uint8  hotkey_scancode;     /* +0x02  scan code of the hidden-option hotkey */
+    uint8  hotkey_scancode;     /* +0x02  scan code of the hidden-option hotkey */ /* enum bios_scancode */
     uint8  weapon_shop_items[CHAPTER_SHOP_WEAPON_SLOTS];  /* +0x03  item ids, 0xFF ends the list */
     uint8  item_shop_items[CHAPTER_SHOP_ITEM_SLOTS];      /* +0x0F  item ids, 0xFF ends the list */
     uint8  mystery_shop_items[CHAPTER_SHOP_ITEM_SLOTS];   /* +0x17  item ids, 0xFF ends the list */
