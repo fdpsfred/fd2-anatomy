@@ -45,3 +45,8 @@ value_names-78468b11b1f3	value_names	consistent	游標索引 2 的意義隨選�
 value_names-ab42b5e44e02	value_names	consistent	游標索引 3 的意義隨選單畫面而定（方向槽、城鎮設施清單的最後一項、教會的轉職選項）
 name_values-533bc6377247	name_values	consistent	0x2EB6A `SAR EAX,0x1`（前接 0x2EB65 SAR EDX,0x1F、0x2EB68 SUB）是有號除以欄數 2 的移位實作，src/ 寫 / (int)MENU_GRID_COLUMNS；0x2EB49 `MOV EBP,0x2`／IDIV 是同一個欄數；值 1 是編譯器的移位量，不是另一個意義
 name_values-bfbdbf6e9429	name_values	consistent	0x15795 `CMP EBP,0xF`／0x15798 JLE 與 0x150CC 同樣是「< 0x10」的編譯器形式，0x1579C 接著 SUB 0x10；0x1D33F 是同一個施法距離代碼的基底；同第八批已裁決的群組加新成員
+value_names-4062c743e010	value_names	consistent	游標索引 2 的意義隨選單畫面而定；新成員是 rest_ui_menu_shop 的商店道具格（0x2E03E `CMP [0x53C57],0x2`／JL，兩欄格子），同第九批已裁決的同類群組
+value_names-2e00e43e7725	value_names	consistent	游標索引 3 的意義隨畫面而定；新成員 0x2DA55 `ADD EDI,0x3` 加在游標 × 2（0x2DA53）上，是選單畫面圖集的角落精靈基底（0x2DA60 讀位移表），不是游標值；0x306A2 `CMP [0x53C57],0x3` 是最後一個存檔 slot 的索引
+value_names-0a27fde27910	value_names	consistent	同一個參數位置的精靈索引依精靈表而定：0x16A07 之後推的是 UI 精靈表 [0x53A81]（0x16A09），0x2DE89、0x30B1F 之後推的是選單畫面圖集 [0x54147]（0x2DE8B、0x30B21），兩張表不同
+value_names-f2196f5a0d15	value_names	consistent	0x2811E `ADD EAX,0x21` 把法術編號加上偏移量換成 FDOTHER.DAT 資源編號（0x28124 推 0x51A4D、0x28129 載入），是偏移量；0x285A1 `CMP [ESP+0x50],0x21` 才是比較法術編號是不是風妖精；意義不同
+name_values-7a1d143f8500	name_values	consistent	同第九批已裁決的群組：值 1 是有號除以 2 的移位量（0x2EB6A），新成員是 rest_ui_menu_shop 的商店道具格每列格數 2

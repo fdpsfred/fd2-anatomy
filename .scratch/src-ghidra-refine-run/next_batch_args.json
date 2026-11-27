@@ -2,52 +2,24 @@
  "plan": "C:/Users/fdpsf/Documents/fd2-anatomy/workspace/data_design/plan/units.wf.js",
  "concurrency": 6,
  "only": [
-  "rest_battle_btl_init",
-  "rest_field_chtrans",
-  "rest_save_save",
-  "rest_ui_menu_menucfg",
+  "rest_life_main",
+  "rest_ui_menu_menu",
   "rest_ui_menu_menufld",
-  "rest_ui_menu_promote",
-  "rest_ui_menu_shop",
-  "rest_ui_menu_status",
-  "rest_util_dpmi",
-  "rest_util_misc",
-  "rest_util_pathfnd",
-  "consts_spell_id",
-  "consts_ui_sprite_index",
-  "consts_item_id"
+  "rest_ui_menu_status"
  ],
  "carry": {
-  "rest_battle_btl_init": [
-   "（上一次執行，套用者交完整關卡）這個單位套用到 src/ 之後，gate 判定為 changed。照紀錄只試了替代寫法（a）和（b），兩個都試過仍是 changed，所以已執行 apply.py reset 放棄套用（exit 0，src/ 與 Ghidra 都和 HEAD 一致）；Ghidra 沒有動過，也沒有改其他單位的紀錄。原因出在第 4 項 c、e、j 這三個比較：原版在 0xcec4、0xcef3 和 0xd08f（.EXE 的程式段位移）是先 movsx 再 cmp eax,-1，新寫法 `pRec[5] == ITEM_ID_EMPTY` 和替代寫法（b）的 `(int8)x == (int8)ITEM_ID_EMPTY` 都被 Watcom 編成 `cmp byte ptr [...],0xff`。這讓 fd2_init_runtime_char_for_battle 長了 3 byte，它和下一個函式的暫存器與堆疊槽配置也跟著改變；替代寫法（a）只牽涉 tile 常數，與這段差異無關。 編排者定案：第 2 階段讓 FD2.EXE 不變。HEAD 的寫法是 `(int8)pRec[5] == -1` 這類先轉 int8 再與 −1 比較（btl_init.c 第 174、187、276 行），編成 movsx 後 `cmp eax,-1`；同一種比較在第九批已以 `(int)(int8)常數` 回到不變（rest_gfx_rndscene 第 1567 行 `*(int8 *)(pTile_meta + 3) == (int)(int8)BATTLE_TILE_NOT_IN_RANGE`、rest_gfx_blittile），請讀 asm 後挑同樣保留 movsx 的寫法（例如 `(int8)pRec[5] == (int)(int8)ITEM_ID_EMPTY`），套用清單寫明並把預期寫成 identical。",
-   "（編排者告知）`enum item_id_marker` 的整段已由 rest_rsrc_rsrc（b45ec0f5）照抄本單位紀錄的文字插進 src/include/common.h（第 111～118 行，註解已是審核意見修正後的說法）。本單位的「## 套用」對這一段改成「已有就核對逐字相同」，與 HEAD 的文字逐字核對。rest_rsrc_rsrc 建議在註解補上章節開場商店清單的用途：編排者定案不改這段文字（要改就得讓已 commit 的 rest_rsrc_rsrc 重看），商店清單的用途記在 rest_rsrc_rsrc 的紀錄中即可。"
-  ],
-  "rest_field_chtrans": [
-   "（上一次執行，審核 3 輪沒過）3 輪審核都沒有通過；最後的意見：共用定義衝突的前提已經改變。設計第 8 項第 3 點、「## 交出的事項」給編排者的那一項、「## 套用」第 3 項，都以「雙方都沒通過審核」為理由保留 `enum chapter_pose_fixed_point` 的 `CHAPTER_POSE_FP_ONE`。但 rebuild_info/records/data/rest_gfx_blittile.md 現在第三、四行已是「審核者：agent-review／審核結果：通過」，它的設計第 2 項與「## 套用」第 4 項在 gfx.h 定義同值同義的 `SCALED_BLIT_FP_PIXEL = 0x80`（錨點 `/* Tile pointer table passed to fd2_blit_scaled_tile_map_view as`），並建議甲案。asm 證實兩者是同一個 0x80：0x2FC19-0x2FC23 與 0x2FC67-0x2FC73 都是有號除以 0x80，本單位的 0x2D1D2 `MOV EAX,0x80`、0x2D1FF/0x2D21F `SHL 7`、0x2D202 `ADD 0x3200`、0x2D222 `ADD 0x5000` 都以它為單位。照現在的紀錄套用，gfx.h 會有兩個名稱表示同一個 0x80，而且「## 套用」第 3 項自己寫的「已有 scaled_blit_fixed_point 就 blocked」在 blittile 先套用時一定觸發。建議改沿用已審核通過的名稱：刪除「## 套用」第 3 項與設計第 8 項的 enum 段落，在「## 套用」開頭列 rest_gfx_blittile 為前置單位（或逐字照抄它第 4 項的整段，寫成「沒有才插在它的錨點之前、已有就確認逐字相同後跳過」）。「## 決定」中 0x80（I:0002d1d2:1）、0x3200（I:0002d202:1）、0x5000（I:0002d222:1）三列，「## 套用」第 6 項第 541、542、544、545、547 行的換後文字，以及「## 型別、長度、邊界與依據」的姿勢座標一項，都把 `CHAPTER_POSE_FP_ONE` 改成 `SCALED_BLIT_FP_PIXEL`（運算式與轉型不變），再重新 expand。最後把給編排者的那一項改寫成：已依審核通過的 rest_gfx_blittile 定案，rest_ui_menu_chintro 要跟著改名並重看。；「## 交出的事項」第 2 項（招募門檻 0x10/0x14 與 `RECRUIT_SELECT_COUNT` 0x0F/0x13 差 1 的關係，依據 000318be、000318e0、00031a68）的收件者寫成「rest_ui_menu_chintro（或持有 fd2_run_recruitment_or_branch_screen 的單位）」。但 fd2_run_recruitment_or_branch_screen（0x318AD，本單位在 0x2D16B 呼叫它）定義在 src/ui_menu/promote.c，units.tsv 中對應的單位是 rest_ui_menu_promote；rest_ui_menu_chintro.md 第 106、119 行也已說明這件事與它無關、應交 rest_ui_menu_promote。建議把收件者改成 rest_ui_menu_promote。 編排者定案：採甲案，0x80 用已 commit 的 rest_gfx_blittile（bbdfaa28）在 gfx.h 定義的 `SCALED_BLIT_FP_PIXEL`（rest_ui_menu_chintro 409fd934 也已改用），本單位不定義 `enum chapter_pose_fixed_point`；招募門檻的交出事項收件者改成 rest_ui_menu_promote。",
-   "（編排者轉交）rest_dialog_dialog（7d880b94）「## 交出的事項」：fd2_text_dialog_typewriter_loop 回傳值與 1、−1 的比較可沿用 `enum dialog_prompt_result` 的 `DIALOG_PROMPT_CONFIRMED`、`DIALOG_PROMPT_CANCELLED`（該紀錄列出本單位檔中的行號）；讀 asm 核對後處理。"
-  ],
-  "rest_save_save": [
-   "（上一次執行，審核 3 輪沒過）3 輪審核都沒有通過；最後的意見：Several sections describe rest_life_main as it used to be, and that description is now wrong. The places are ## 設計 item 2 (last bullet), ## 後續事項 item 11 (second sub-item), ## 交出的事項 items 1 and 2, and the 前置單位 paragraph at the top of ## 套用. They say rest_life_main expects this unit to supply `enum save_slot_select_result` and still writes SAVE_SLOT_SELECT_CANCELLED/CONFIRMED at 0x26023 and 0x260D9. The current rest_life_main.md no longer does this. Its design item 4, lines 270-271 and 341/352 of its decision table, and its ## 後續事項 item 9 now use `MENU_SELECT_CANCELLED`/`MENU_SELECT_CONFIRMED` and `int /* enum menu_select_result */`. It also writes the 0 at 0x260A9/0x260B0 as `MENU_SELECT_PENDING`, and line 168 of the life.h comment already cites MENU_SELECT_CANCELLED. The asm still matches: 0x26023 `CMP EAX,-0x1`, 0x260D9 `CMP ESI,0x1`, and 0x30711/0x3071D/0x2D3F8. Since the two records now agree, nothing needs the orchestrator to settle it. Suggested fix: rewrite these places as a confirmed agreement (rest_life_main uses menu_select_result and lists this unit as its 前置單位). Delete ## 交出的事項 item 1 and the requested changes to rest_life_main in item 2, or reduce them to a record of the agreement. Do not keep text asking rest_life_main to make changes it has already made.；rest_gfx_rndmenu is described as uncommitted and unreviewed in ## 後續事項 item 9 and in ## 交出的事項 item 3 (the `enum save_slot_count` one). The current rest_gfx_rndmenu.md has lines 3-4 reading 審核者：agent-review and 審核結果：通過. The copied segment matches its ## 套用 item 2 word for word (verified). Suggested fix: change both places to say it has passed review, and drop the line saying the copy must change if that unit changes."
-  ],
-  "rest_ui_menu_menucfg": [
-   "（編排者定案）掃描碼沿用 rest_input_input（5a4690e9）在 src/include/input.h 定義的 `enum bios_scancode`（成員與值見該紀錄「## 交出的事項」第 1 則）；本單位只換自己候選中的字面值。",
-   "（編排者轉交）rest_battle_btl_ai（2b077c09）「## 交出的事項」：與 fd2_find_char_at_cursor_pos、fd2_find_char_by_id_or_template 回傳值 −1（找不到角色）的比較可沿用 battle.h 的 `CHAR_IDX_NONE`（`enum char_idx_sentinel`）；讀 asm 核對後處理。"
-  ],
-  "rest_ui_menu_promote": [
-   "（編排者定案）掃描碼沿用 rest_input_input（5a4690e9）在 src/include/input.h 定義的 `enum bios_scancode`（成員與值見該紀錄「## 交出的事項」第 1 則）；本單位只換自己候選中的字面值。",
-   "（編排者轉交）rest_dialog_dialog（7d880b94）「## 交出的事項」：fd2_text_dialog_typewriter_loop 回傳值與 1、−1 的比較可沿用 `enum dialog_prompt_result` 的 `DIALOG_PROMPT_CONFIRMED`、`DIALOG_PROMPT_CANCELLED`（該紀錄列出本單位檔中的行號）；讀 asm 核對後處理。"
-  ],
-  "rest_ui_menu_shop": [
-   "（編排者定案）掃描碼沿用 rest_input_input（5a4690e9）在 src/include/input.h 定義的 `enum bios_scancode`（成員與值見該紀錄「## 交出的事項」第 1 則）；本單位只換自己候選中的字面值。",
-   "（編排者轉交）rest_dialog_dialog（7d880b94）「## 交出的事項」：fd2_text_dialog_typewriter_loop 回傳值與 1、−1 的比較可沿用 `enum dialog_prompt_result` 的 `DIALOG_PROMPT_CONFIRMED`、`DIALOG_PROMPT_CANCELLED`（該紀錄列出本單位檔中的行號）；讀 asm 核對後處理。"
-  ],
   "rest_ui_menu_status": [
+   "（上一次執行，審核 3 輪沒過）3 輪審核都沒有通過；最後的意見：Problem location: 「## 套用」第 1 項插入 ui_menu.h 的程式碼區塊，`typedef struct { int32 ap; int32 dp; int32 hit; int32 evade; } equip_preview_stats;` 與它的五行 ASSERT 都沒有用 `#pragma pack(1)` 和 `#pragma pack()` 包起來。Why it fails: src_conventions.md 的「header 組織」要求定義 struct 的 header 自己用 `#pragma pack(1)`／`#pragma pack()` 包住 struct 定義。HEAD 的 src/include/*.h 中每個 typedef struct／union 都在 pack(1) 區段內，例如 anim.h 第 55～105 行。建置旗標是 -zp4（tools/fd2_build/build_fd2.py 第 76 行），所以這個 struct 會以 pack 4 被掃描。tools/ghidra_align/ghidra_align.py 第 1408～1409 行對 pack 不等於 1 的型別會拋出 LayoutError（\"layout outside #pragma pack(1) ... not computed\"），ghidra_apply.py 因此無法在 /fd2/ui_menu 建立 equip_preview_stats。「### 手動」那一項又假設這個型別已經存在，要把 0x2EFB7 第 3 個參數改成 `/fd2/ui_menu/equip_preview_stats *`，所以套用會卡住。四個欄位都是 int32，加上 pack(1) 不會改變版面，依據仍是 0x2F098、0x2F09A、0x2F0A1、0x2F0A8 的 +0x0、+0x4、+0x8、+0xC 寫入，大小 0x10。Suggested fix: 在插入段中 struct 前一行加 `#pragma pack(1)`，ASSERT_SIZE 之後加 `#pragma pack()`，寫法照 anim.h，並在「型別、長度、邊界與依據」的 equip_preview_stats 一條註明是 `#pragma pack(1)`。",
    "（編排者定案）掃描碼沿用 rest_input_input（5a4690e9）在 src/include/input.h 定義的 `enum bios_scancode`（成員與值見該紀錄「## 交出的事項」第 1 則）；本單位只換自己候選中的字面值。",
    "（編排者轉交）rest_battle_btl_ai（2b077c09）「## 交出的事項」：與 fd2_find_char_at_cursor_pos、fd2_find_char_by_id_or_template 回傳值 −1（找不到角色）的比較可沿用 battle.h 的 `CHAR_IDX_NONE`（`enum char_idx_sentinel`）；讀 asm 核對後處理。"
-  ],
-  "rest_ui_menu_menufld": [
-   "（編排者轉交）rest_dialog_dialog（7d880b94）「## 交出的事項」：fd2_text_dialog_typewriter_loop 回傳值與 1、−1 的比較可沿用 `enum dialog_prompt_result` 的 `DIALOG_PROMPT_CONFIRMED`、`DIALOG_PROMPT_CANCELLED`（該紀錄列出本單位檔中的行號）；讀 asm 核對後處理。"
   ]
  },
- "redo": {}
+ "redo": {
+  "param_fd2_load_dat_resource": [
+   "（編排者定案）rest_anim_anispell（5361de95）「## 交出的事項」第 1 則：`fd2_play_spell_cast_sequence` 的三張區域表 `intro_sfx_bank`（0x525CC，10 項，0x2AA28-0x2AA38）、`enemy_team_sprite_id`（0x525C2，10 項，0x2AAC1、0x2AAD3-0x2AAE0）、`player_team_sprite_id`（0x525B9，9 項，0x2AACB、0x2AAD3-0x2AAE0）的值都是 FDOTHER.DAT 的資源編號（法術開場音效庫與依施法者陣營選的法術效果精靈表），`src/anim/anispell.c` 第 485-487 行以數字初值寫出；第 7 項 88 = 0x58 已是 `FDOTHER_EARTHQUAKE_SFX_BANK`。編排者定案不開新單位，由 `enum fdother_resource` 的擁有者（本單位）讀 asm 後把這些值加進 `enum fdother_resource`（成員名依法術，用已 commit 的 consts_spell_id 的 `enum spell_id` 對照每一項是哪個法術），改寫三張表的初值；這些值沒有逐筆歸類紀錄，只改 src/ 與 Ghidra 的 enum。改完以關卡確認 FD2.EXE 不變。"
+  ],
+  "object2_000514ca": [
+   "（編排者轉交）rest_ui_menu_menucfg（d081a5ef）「## 交出的事項」第 3 則：`src/table/uitab.c` 的 `data_fd2_ui_game_options_menu_slots_template`（0x51EAF）的初值 `{ 0x12, 0x14, 0x16, 0x18 }` 與該單位在 ui_menu.h 新增的 `enum options_menu_sprite_group` 四個成員同值同義（0x172C4-0x17318 每一圈以這四個基底重算同一個陣列），改寫成成員名；資料 byte 不變。讀 asm 核對後處理，改完以關卡確認 FD2.EXE 不變。"
+  ]
+ }
 }

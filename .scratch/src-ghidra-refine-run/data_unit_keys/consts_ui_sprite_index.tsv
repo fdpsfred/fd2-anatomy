@@ -160,3 +160,6 @@ D:00018288:1	data/rest_gfx_rndstat.md	→ consts_ui_sprite_index：異常狀態�
 I:0001850c:1	data/rest_gfx_rndstat.md	→ consts_ui_sprite_index：已裝備背景圖示 0x3B～0x3D 改用 0x3E～0x40 的精靈索引差，UI 精靈表 [0x53A81] 的版面
 I:0001aebc:1	data/rest_gfx_rndstat.md	→ consts_ui_sprite_index：正號圖示是 UI 精靈表 [0x53A81] 的精靈索引
 I:0001aecc:1	data/rest_gfx_rndstat.md	→ consts_ui_sprite_index：負號圖示是 UI 精靈表 [0x53A81] 的精靈索引
+I:0002efa3:1	data/rest_ui_menu_shop.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中數字精靈組（0x1F～0x29）的基底索引，與 param_fd2_render_decimal_number_to_buffer 退回的同值紀錄同義
+I:0002efab:1	data/rest_ui_menu_shop.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中一般數字精靈組（0x2A～0x34）的基底索引，與 param_fd2_render_decimal_number_to_buffer 退回的同值紀錄同義
+I:0002efb1:1	data/rest_ui_menu_shop.md	→ consts_ui_sprite_index：UI 精靈表 [0x53A81] 中第三組數字精靈（0x77～0x81）的基底索引，與 param_fd2_render_decimal_number_to_buffer 退回的同值紀錄同義
