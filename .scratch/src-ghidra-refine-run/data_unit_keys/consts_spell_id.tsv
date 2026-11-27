@@ -73,3 +73,56 @@ I:0002bb27:1	data/params_anim_anicine.md	→ consts_spell_id：法術編號 7（
 I:0002bb2c:1	data/params_anim_anicine.md	→ consts_spell_id：法術編號 3（天火術），第 8 個參數是呼叫端的 spell_id
 I:0002bc37:1	data/params_anim_anicine.md	→ consts_spell_id：法術編號 7（神雷術），第 8 個參數是呼叫端的 spell_id
 I:0002bc3c:1	data/params_anim_anicine.md	→ consts_spell_id：法術編號 3（天火術），第 8 個參數是呼叫端的 spell_id
+I:00020d05:0	data/params_spell_spelleff.md	→ consts_spell_id：法術編號 0x14 解毒術，fd2_cast_status_cure_spell 第 2 個參數
+I:00020d4e:0	data/params_spell_spelleff.md	→ consts_spell_id：法術編號 0x15 袪麻術，fd2_cast_status_cure_spell 第 2 個參數
+I:00020d57:0	data/params_spell_spelleff.md	→ consts_spell_id：法術編號 0x11 魔刃術，fd2_apply_item_stat_modifier_with_anim 第 7 個參數
+I:00020d84:0	data/params_spell_spelleff.md	→ consts_spell_id：法術編號 0x12 魔鎧術，fd2_apply_item_stat_modifier_with_anim 第 7 個參數
+I:00020d9e:0	data/params_spell_spelleff.md	→ consts_spell_id：法術編號 0x13 風行術，fd2_apply_item_stat_modifier_with_anim 第 7 個參數
+I:00020e7e:0	data/params_spell_spelleff.md	→ consts_spell_id：法術編號 0x1B 麻庳術，fd2_cast_status_inflict_spell 第 2 個參數
+I:00020ed5:0	data/params_spell_spelleff.md	→ consts_spell_id：法術編號 0x0D 治療術，fd2_apply_item_stat_modifier_with_anim 第 7 個參數（交給動畫函式的法術編號）
+I:00020ef2:0	data/params_spell_spelleff.md	→ consts_spell_id：法術編號 0x0D 治療術，fd2_apply_item_stat_modifier_with_anim 第 7 個參數（交給動畫函式的法術編號）
+I:00020f2d:0	data/params_spell_spelleff.md	→ consts_spell_id：法術編號 0x13 風行術，fd2_apply_item_stat_modifier_with_anim 第 7 個參數
+I:00021218:0	data/params_spell_spelleff.md	→ consts_spell_id：法術編號 0 火炎術，fd2_execute_offensive_targeted_spell 第 2 個參數
+I:0002135d:0	data/params_spell_spelleff.md	→ consts_spell_id：法術編號 1 烈炎術，fd2_execute_offensive_targeted_spell 第 2 個參數
+I:00021376:0	data/params_spell_spelleff.md	→ consts_spell_id：法術編號 2 炎龍術，fd2_execute_offensive_targeted_spell 第 2 個參數
+I:0002138f:0	data/params_spell_spelleff.md	→ consts_spell_id：法術編號 3 天火術，fd2_execute_offensive_targeted_spell 第 2 個參數
+I:000213a8:0	data/params_spell_spelleff.md	→ consts_spell_id：法術編號 4 電擊術，fd2_execute_offensive_full_screen_flash_spell 第 2 個參數
+I:0002145b:0	data/params_spell_spelleff.md	→ consts_spell_id：法術編號 5 落雷術，fd2_execute_offensive_full_screen_flash_spell 第 2 個參數
+I:00021474:0	data/params_spell_spelleff.md	→ consts_spell_id：法術編號 6 轟雷術，fd2_execute_offensive_full_screen_flash_spell 第 2 個參數
+I:0002148d:0	data/params_spell_spelleff.md	→ consts_spell_id：法術編號 7 神雷術，fd2_execute_offensive_full_screen_flash_spell 第 2 個參數
+I:000214a6:0	data/params_spell_spelleff.md	→ consts_spell_id：法術編號 8 聖光彈，fd2_execute_offensive_targeted_spell 第 2 個參數
+I:00021539:0	data/params_spell_spellcin.md	→ consts_spell_id：法術編號 0xA 碎岩術
+I:00021893:0	data/params_spell_spellcin.md	→ consts_spell_id：法術編號 0xB 地震術
+I:00021ad2:0	data/params_spell_spellcin.md	→ consts_spell_id：法術編號 0xC 裂地術
+I:00021b09:0	data/params_spell_spellcin.md	→ consts_spell_id：法術編號 0xD 治療術
+I:00021bc9:0	data/params_spell_spellcin.md	→ consts_spell_id：法術編號 0xE 回復術
+I:0002214c:0	data/params_spell_spellcin.md	→ consts_spell_id：法術編號 0xF 再生術
+I:00022183:0	data/params_spell_spellcin.md	→ consts_spell_id：法術編號 0x10 神恩術
+I:00022a99:0	data/params_spell_spelleff.md	→ consts_spell_id：法術編號 0x14 解毒術，fd2_apply_status_effect_with_anim 第 2 個參數
+I:00022bda:0	data/params_spell_spelleff.md	→ consts_spell_id：法術編號 0x15 袪麻術，fd2_apply_status_effect_with_anim 第 2 個參數
+I:00022bf5:0	data/params_spell_spelleff.md	→ consts_spell_id：法術編號 0x16 封咒術，fd2_cast_status_inflict_spell_wrapper 第 2 個參數
+I:00022cd3:0	data/params_spell_spelleff.md	→ consts_spell_id：法術編號 0x1A 毒擊術，fd2_cast_status_inflict_spell_wrapper 第 2 個參數
+I:00022e55:0	data/params_spell_spelleff.md	→ consts_spell_id：法術編號 0x1B 麻庳術，fd2_cast_status_inflict_spell_wrapper 第 2 個參數
+I:000277cc:1	data/params_spell_spellcin.md	→ consts_spell_id：法術編號 0x1C 淒煌斬，拿 spell_id 比較
+I:000277e3:1	data/params_spell_spellcin.md	→ consts_spell_id：法術編號 0x1D 熾炎刀
+I:00027982:1	data/params_spell_spellcin.md	→ consts_spell_id：法術編號 0x1C 淒煌斬，拿 spell_id 比較
+I:00027aa3:1	data/params_spell_spellcin.md	→ consts_spell_id：法術編號 0x1C 淒煌斬，拿 spell_id 比較
+I:00027b85:1	data/params_spell_spellcin.md	→ consts_spell_id：法術編號 0x1C 淒煌斬，拿 spell_id 比較
+I:00027c6d:1	data/params_spell_spellcin.md	→ consts_spell_id：法術編號 0x1C 淒煌斬，拿 spell_id 比較
+I:00028278:1	data/params_spell_spellcin.md	→ consts_spell_id：法術編號 0x21 風妖精，拿 spell_id 比較；0x2811E 的資源差另見個別決定
+I:0002827f:1	data/params_spell_spellcin.md	→ consts_spell_id：法術編號 0x22 破壞神，拿 spell_id 比較
+I:000282a0:1	data/params_spell_spellcin.md	→ consts_spell_id：法術編號 0x23 暗邪鬼，拿 spell_id 比較
+I:0002831e:1	data/params_spell_spellcin.md	→ consts_spell_id：法術編號 0x22 破壞神，拿 spell_id 比較
+I:00028346:1	data/params_spell_spellcin.md	→ consts_spell_id：法術編號 0x21 風妖精，拿 spell_id 比較；0x2811E 的資源差另見個別決定
+I:00028352:1	data/params_spell_spellcin.md	→ consts_spell_id：法術編號 0x20 熾天使，比較與召喚索引的基準
+I:0002836f:1	data/params_spell_spellcin.md	→ consts_spell_id：法術編號 0x20 熾天使，比較與召喚索引的基準
+I:00028375:1	data/params_spell_spellcin.md	→ consts_spell_id：法術編號 0x20 熾天使，比較與召喚索引的基準
+I:0002837c:1	data/params_spell_spellcin.md	→ consts_spell_id：法術編號 0x23 暗邪鬼，拿 spell_id 比較
+I:0002857f:1	data/params_spell_spellcin.md	→ consts_spell_id：法術編號 0x20 熾天使，比較與召喚索引的基準
+I:00028586:0	data/params_spell_spelleff.md	→ consts_spell_id：法術編號 0x20 熾天使，fd2_apply_attack_spell_damage 第 4 個參數
+I:000285a1:1	data/params_spell_spellcin.md	→ consts_spell_id：法術編號 0x21 風妖精，拿 spell_id 比較；0x2811E 的資源差另見個別決定
+I:000285f4:1	data/params_spell_spellcin.md	→ consts_spell_id：法術編號 0x22 破壞神，拿 spell_id 比較
+I:0002864d:1	data/params_spell_spellcin.md	→ consts_spell_id：法術編號 0x23 暗邪鬼，拿 spell_id 比較
+I:0002865e:0	data/params_spell_spelleff.md	→ consts_spell_id：法術編號 0x1A 毒擊術，fd2_cast_status_inflict_spell 第 2 個參數
+I:00028680:0	data/params_spell_spelleff.md	→ consts_spell_id：法術編號 0x16 封咒術，fd2_cast_status_inflict_spell 第 2 個參數
+I:000286a2:0	data/params_spell_spelleff.md	→ consts_spell_id：法術編號 0x1B 麻庳術，fd2_cast_status_inflict_spell 第 2 個參數

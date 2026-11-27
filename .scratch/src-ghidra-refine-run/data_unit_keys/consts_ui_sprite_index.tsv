@@ -145,3 +145,7 @@ I:0001f299:0	data/object2_00053a81.md	→ new:consts_ui_sprite_index：精靈表
 I:0001f37b:0	data/object2_00053a81.md	→ new:consts_ui_sprite_index：精靈表中的精靈索引；同一張精靈表的索引經四個不同的繪製函式與非參數的路徑傳入，應由一個單位為每張精靈表統一命名
 I:0001f46b:0	data/object2_00053a81.md	→ new:consts_ui_sprite_index：精靈表中的精靈索引；同一張精靈表的索引經四個不同的繪製函式與非參數的路徑傳入，應由一個單位為每張精靈表統一命名
 I:0002da55:1	data/object2_00053a81.md	→ new:consts_ui_sprite_index：精靈表中的精靈索引；同一張精靈表的索引經四個不同的繪製函式與非參數的路徑傳入，應由一個單位為每張精靈表統一命名
+I:00018007:0	data/params_gfx_rndstat.md	→ consts_ui_sprite_index：HP 條精靈基底是 UI 精靈表 [0x53A81] 的索引，與已退回該單位的空段 0x1D、右端蓋 0x1E 同一組
+I:00018022:0	data/params_gfx_rndstat.md	→ consts_ui_sprite_index：MP 條精靈基底是 UI 精靈表 [0x53A81] 的索引，與已退回該單位的空段 0x1D、右端蓋 0x1E 同一組
+I:00018cce:0	data/params_gfx_rndstat.md	→ consts_ui_sprite_index：HP 條精靈基底是 UI 精靈表 [0x53A81] 的索引，與已退回該單位的空段 0x1D、右端蓋 0x1E 同一組
+I:00018ced:0	data/params_gfx_rndstat.md	→ consts_ui_sprite_index：MP 條精靈基底是 UI 精靈表 [0x53A81] 的索引，與已退回該單位的空段 0x1D、右端蓋 0x1E 同一組

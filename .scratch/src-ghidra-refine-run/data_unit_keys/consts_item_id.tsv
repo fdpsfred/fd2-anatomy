@@ -1,0 +1,10 @@
+key	from	note
+I:00022f9a:0	data/params_ui_menu_status.md	→ new:consts_item_id：道具編號 0xC6 力量藥水（POWER_POTION），給予的道具；單位清單沒有道具編號列舉的單位
+I:00024222:0	data/params_ui_menu_status.md	→ new:consts_item_id：道具編號 0x64 天空之鑰（SKY_KEY），給予的道具；單位清單沒有道具編號列舉的單位
+I:000247bc:0	data/params_util_misc.md	→ new:consts_item_id：道具編號 0x64 天空之鑰（SKY_KEY），callee 把它當道具編號傳給 fd2_find_inventory_slot_with_item；單位清單沒有道具編號列舉的單位
+I:00025184:0	data/params_util_misc.md	→ new:consts_item_id：道具編號 0x64 天空之鑰（SKY_KEY），callee 把它當道具編號傳給 fd2_find_inventory_slot_with_item；單位清單沒有道具編號列舉的單位
+I:00031516:0	data/params_ui_menu_status.md	→ new:consts_item_id：道具編號 0x5A 精靈契印（SPIRIT_PACT_SEAL），要找的道具；單位清單沒有道具編號列舉的單位
+I:0003182e:0	data/params_ui_menu_status.md	→ new:consts_item_id：道具編號 0x5A 精靈契印（SPIRIT_PACT_SEAL），要找的道具；單位清單沒有道具編號列舉的單位
+I:00033b3d:0	data/params_util_misc.md	→ new:consts_item_id：道具編號 0x64 天空之鑰（SKY_KEY），callee 把它當道具編號傳給 fd2_find_inventory_slot_with_item；單位清單沒有道具編號列舉的單位
+I:00034dfc:0	data/params_ui_menu_status.md	→ new:consts_item_id：道具編號 0x59 勇者徽章（HERO_BADGE），放進背包的道具；單位清單沒有道具編號列舉的單位
+I:000356f4:0	data/params_ui_menu_status.md	→ new:consts_item_id：道具編號 0xD0 控制中樞（CONTROL_CORE），要找的道具；單位清單沒有道具編號列舉的單位
