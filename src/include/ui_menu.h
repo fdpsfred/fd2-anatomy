@@ -101,7 +101,8 @@ enum menu_panel_mode {
 
 /* Members to pick on the recruitment screen
  * (fd2_run_recruitment_or_branch_screen): the selection is accepted only
- * when exactly this many are picked. */
+ * when exactly this many are picked. The grid lists roster entries 1 ..
+ * data_fd2_shared_menu_party_member_count - 1. */
 enum recruit_select_count {
     RECRUIT_SELECT_COUNT      = 0x0F, /* 15: up to CH27 */
     RECRUIT_SELECT_COUNT_CH28 = 0x13  /* 19: from CH28 on */
@@ -379,8 +380,8 @@ int  fd2_run_recruitment_or_branch_screen(void);
 uint8 fd2_build_promotion_candidates_with_targets(uint8 *out_chars, uint8 *out_targets);
 void fd2_execute_class_promotion_with_dialog(uint32 char_idx);
 int fd2_build_dead_chars_list_for_revive(uint8 *out_list_buf);
-int fd2_revive_member_select_loop(uint32 candidate_count, uint8 *candidate_idx_list);
-int fd2_promote_member_select_loop(int char_count, void *char_list_ptr, void *target_class_list_ptr);
+int /* enum menu_select_result */ fd2_revive_member_select_loop(uint32 candidate_count, uint8 *candidate_idx_list);
+int /* enum menu_select_result */ fd2_promote_member_select_loop(int char_count, void *char_list_ptr, void *target_class_list_ptr);
 
 /* ---- src/ui_menu/shop.c ---- */
 void fd2_open_shop_dialog_panel(uint32 item_count, uint8 *item_id_array, uint32 sell_mode_flag);

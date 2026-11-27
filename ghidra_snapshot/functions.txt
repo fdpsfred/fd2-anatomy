@@ -2410,7 +2410,7 @@
     var HASH:5fe4adf350:1 | /byte | level
     var Stack[-0x20]:4 | /uint | blink_frame
     var Stack[-0x24]:4 | /uint | draw_count
-00030c22 | 0x1a1 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_revive_member_select_loop(uint candidate_count, byte * candidate_idx_list)
+00030c22 | 0x1a1 | __cdecl | USER_DEFINED | 0x0 | - | - | menu_select_result __cdecl fd2_revive_member_select_loop(uint candidate_count, byte * candidate_idx_list)
     var AL:1 | /byte | scancode
     var EAX:4 | /uint | alloc_buf
     var EAX:4 | /uint | scancode_int
@@ -2435,7 +2435,7 @@
     var HASH:3fb9861d43:4 | /uint | rt_chars
     var Stack[-0x18]:4 | /uint | blink_frame
     var Stack[-0x1c]:4 | /uint | draw_count
-000311dc | 0x1a9 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_promote_member_select_loop(int char_count, void * char_list_ptr, void * target_class_list_ptr)
+000311dc | 0x1a9 | __cdecl | USER_DEFINED | 0x0 | - | - | menu_select_result __cdecl fd2_promote_member_select_loop(int char_count, void * char_list_ptr, void * target_class_list_ptr)
     var AL:1 | /byte | scancode
     var EAX:4 | /uint | alloc_buf
     var EAX:4 | /uint | scancode_int
