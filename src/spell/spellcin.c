@@ -87,7 +87,7 @@ void fd2_cast_earthquake_spell_with_screen_shake(
     buf_table[1] = (uint32)buf_1_alloc;
     buf_table[2] = (uint32)buf_3_alloc;
     buf_table[3] = (uint32)buf_1_alloc;
-    tile_table = malloc(0x4000);
+    tile_table = malloc(SCALED_TILE_TABLE_SIZE);
 
     for (y = 0; (int)y < (int)data_fd2_battle_map_height_tiles; y++) {
         for (x = 0; (int)x < (int)data_fd2_battle_map_width_tiles; x++) {

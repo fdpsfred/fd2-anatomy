@@ -424,7 +424,7 @@ uint32 fd2_play_dialog_open_animation(uint32 pos_x, uint32 pos_y, uint32 dst_ori
     }
 
     for (i = 0; i < (int)DIALOG_FRAME_LAYER_COUNT; i++) {
-        data_fd2_dialog_frame_layer_save_buffer_ptrs[i] = malloc(0x682c);
+        data_fd2_dialog_frame_layer_save_buffer_ptrs[i] = malloc(DIALOG_FRAME_LAYER_SAVE_SIZE);
     }
 
     width = dst_origin * 0x140 + 5;
@@ -699,7 +699,7 @@ void fd2_backup_dialog_area_to_buffer(void)
     if (data_fd2_dialog_area_backup_buffer != (void *)0) {
         free(data_fd2_dialog_area_backup_buffer);
     }
-    data_fd2_dialog_area_backup_buffer = malloc(0x1440);
+    data_fd2_dialog_area_backup_buffer = malloc(DIALOG_AREA_BACKUP_SIZE);
 
     src_row_ptr = (data_fd2_battle_cursor_screen_x - 1) * TILE_SIZE +
                   (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET +
@@ -1287,7 +1287,7 @@ uint32 data_fd2_dialog_portrait_blink_subtick_counter;
 /* ----------------------------------------------------------------
  * data_fd2_dialog_frame_layer_save_buffer_ptrs @ 0x53A18
  *
- * 5-entry array of save-buffer pointers (void *[5], 20 bytes total),
+ * 5-entry array of save-buffer pointers (saved_screen_block_header *[5], 20 bytes total),
  * one per assemble stage of the layered dialog frame. Populated at
  * runtime by fd2_play_dialog_open_animation: the open loop fills each
  * slot via malloc(0x682C) (asm: MOV [ESI*4 + 0x53A18], EAX, stride 4,
@@ -1301,7 +1301,7 @@ uint32 data_fd2_dialog_portrait_blink_subtick_counter;
  * before it is read, so it relies on zero-initialization at startup;
  * no static initializer.
  * ---------------------------------------------------------------- */
-void *data_fd2_dialog_frame_layer_save_buffer_ptrs[DIALOG_FRAME_LAYER_COUNT];
+saved_screen_block_header *data_fd2_dialog_frame_layer_save_buffer_ptrs[DIALOG_FRAME_LAYER_COUNT];
 
 /* ----------------------------------------------------------------
  * data_fd2_dialog_area_backup_buffer @ 0x53A71

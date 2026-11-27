@@ -502,7 +502,7 @@ void fd2_open_tactical_overview_zoom(void)
     src_cx_fp_max = (int)(data_fd2_battle_map_width_tiles * 0x600);
     src_cy_fp = (int)(data_fd2_battle_map_height_tiles * 0x600);
 
-    tile_data_table = (uint32 *)malloc(0x4000);
+    tile_data_table = (uint32 *)malloc(SCALED_TILE_TABLE_SIZE);
     for (iy = 0; iy < (int)data_fd2_battle_map_height_tiles; iy++) {
         for (ix = 0; ix < (int)data_fd2_battle_map_width_tiles; ix++) {
             fd2_read_tile_attribute_at_pos((uint32)ix, (uint32)iy,

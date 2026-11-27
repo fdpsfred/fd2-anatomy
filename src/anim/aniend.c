@@ -116,7 +116,7 @@ int fd2_title_attract_and_main_menu(void)
         (uint32)data_fd2_string_resource_filename_fdother_dat,
         (uint32)data_fd2_vga_palette_data_ptr, FDOTHER_ATTRACT_SCROLL_PALETTE);
     fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, VGA_DAC_LEVEL_COUNT);
-    panel_buf = (uint8 *)malloc(0x396C0);
+    panel_buf = (uint8 *)malloc(5 * 0x93 * SCREEN_PITCH);
     memset(panel_buf, 0, 5 * 0x93 * SCREEN_PITCH);
     for (iVar4 = 0; iVar4 < 5; iVar4++) {
         scroll_segment_buf = (uint8 *)fd2_load_dat_resource(
@@ -782,7 +782,7 @@ void fd2_play_final_chapter_30_ending(void)
     fd2_load_chapter_battle_data(CH30_ENDING_MAP);
     data_fd2_dialog_active_portrait_blit_offset = PIXEL_ADDR(0, SCREEN_PITCH, 8, 10);
 
-    workspace = malloc(0x36B00);
+    workspace = malloc(SCREEN_PITCH * 700);
     memset(workspace, 0, SCREEN_PITCH * 700);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, ENDING_TEXT_FAREWELL_NARRATION,
                              (uint32)workspace + 0x12C30, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR,

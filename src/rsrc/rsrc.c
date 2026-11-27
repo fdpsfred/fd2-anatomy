@@ -49,7 +49,7 @@ uint32 fd2_load_dat_resource(uint32 fname, uint32 old_buf, uint32 index)
         exit(1);
     }
 
-    header = (uint32 *)malloc(8);
+    header = (uint32 *)malloc(2 * sizeof(uint32));
     fseek(fp, (long)(index * 4 + DAT_OFFSET_TABLE_POS), SEEK_SET);
     fread(header, 1, 8, fp);
     start = (int32)header[0];
@@ -153,7 +153,7 @@ void fd2_load_chapter_background_layers(void)
         data_fd2_graphics_animated_bg_buffer_ptr = 0;
         return;
     } else if (data_fd2_chapter_current_chapter_id == CH24) {
-        data_fd2_graphics_static_bg_buffer_ptr = (uint8 *)malloc(0xea00);
+        data_fd2_graphics_static_bg_buffer_ptr = (uint8 *)malloc(BATTLE_VIEW_PITCH * BATTLE_VIEW_HEIGHT);
 
         data_fd2_graphics_animated_bg_buffer_ptr = (uint8 *)(fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat,
@@ -209,7 +209,7 @@ int fd2_load_portrait_to_cache(uint32 portrait_id, uint32 fp)
     int    cache_idx;
 
     fseek((void *)fp, 6, SEEK_SET);
-    hdr_buf = malloc(0x1a40);
+    hdr_buf = malloc(PORTRAIT_FILE_OFFSET_TABLE_SIZE);
     fread(hdr_buf, 1, 0x1a40, (void *)fp);
     for (i = 0; i < 0xd; i++) {
         sprite_offsets[i] =
@@ -220,7 +220,7 @@ int fd2_load_portrait_to_cache(uint32 portrait_id, uint32 fp)
 
     if (data_fd2_resource_portrait_cache_count == 0) {
         data_fd2_resource_portrait_cache_id_list_base[0] = portrait_id;
-        data_fd2_portrait_sprite_cache = (uint8 *)malloc(0x32a00);
+        data_fd2_portrait_sprite_cache = (uint8 *)malloc(PORTRAIT_CACHE_SIZE);
         fseek((void *)fp, sprite_offsets[0], SEEK_SET);
         fread((void *)((uint32)data_fd2_portrait_sprite_cache + PORTRAIT_CACHE_OFFSET_TABLE_SIZE), 1, data_size,
               (void *)fp);
@@ -621,7 +621,7 @@ void fd2_restore_portrait_cache_from_tmp(void)
     void *fp;
 
     fp = fopen("FD2.TMP", "rb");
-    data_fd2_portrait_sprite_cache = (uint8 *)malloc(0x32a00);
+    data_fd2_portrait_sprite_cache = (uint8 *)malloc(PORTRAIT_CACHE_SIZE);
     fread((void *)data_fd2_portrait_sprite_cache, 1, 0x32a00, fp);
     fclose(fp);
 }

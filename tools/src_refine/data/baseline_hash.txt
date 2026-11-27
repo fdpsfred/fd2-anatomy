@@ -1,5 +1,23 @@
-7212f1eadae1dba894d7e15d22b6fe937d8760132a160708ecc6394c26dafb82
+38230a86ceefc865a1ebd95f9ab5a172c90f5a0540543431288fe96d375746ad
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
+# ADVANCED 2026-11-27: data unit param_malloc. New enums ai_scan_buffer (battle.h),
+#   scaled_tile_table_layout (gfx.h), dialog_band_geometry and dialog_frame_layer_save
+#   (dialog.h), portrait_file_layout and member PORTRAIT_CACHE_SIZE (rsrc.h), struct
+#   saved_screen_block_header (gfx.h); 23 malloc size literals are written as these constants
+#   or as layout expressions (ROSTER_CHAR_CAPACITY * RUNTIME_CHAR_SIZE,
+#   sizeof(chapter_battle_setup), VGA_DAC_ENTRY_COUNT * sizeof(vga_dac_color), ...), and
+#   data_fd2_dialog_frame_layer_save_buffer_ptrs becomes saved_screen_block_header *[5] (same
+#   width). Every constant folds to the same immediate. The new header identifiers moved 65
+#   COMDEF/BSS globals within anim/anicine.c, anim/anisummn.c, dialog/dialog.c,
+#   gfx/rndscene.c, life/main.c, rsrc/rsrc.c, table/btltab2.c, ui_menu/chintro.c,
+#   ui_menu/shop.c, ui_menu/status.c and util/pathfnd.c. All 108 address uses pass or offset
+#   the pointer value a global holds, index a table by a scalar's value, compare a scalar's
+#   value, index a moved array within its declared capacity, pass a moved scalar's or array's
+#   own address (combat_bubble_pos[2] entries 0/1, the uint8 summon frame index, the dialog
+#   save-buffer array base), so every access stays within each global's own extent;
+#   tools/oob_index_audit finds no out-of-bounds subscript. eqcheck PASS[RELOC]; FD2.EXE stays
+#   336669 bytes.
+# Prior baseline: 7212f1eadae1dba894d7e15d22b6fe937d8760132a160708ecc6394c26dafb82
 # ADVANCED 2026-11-27: data unit rest_anim_anicombt. New struct attack_anim_step /
 #   attack_anim_script and enum attack_anim_sfx (table.h), enum tint_ramp (gfx.h), enums
 #   combat_bubble_pos_sentinel, floating_damage_sprite_id and floating_damage_layout (anim.h);

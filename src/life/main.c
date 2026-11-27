@@ -103,9 +103,9 @@ void main(void)
             (uint32)data_fd2_string_resource_filename_fdother_dat,
             data_fd2_resource_portrait_sheet_ptr, FDOTHER_PORTRAIT_SPRITES);
 
-    data_fd2_field_map_tile_event_consumed_flags_ptr = (uint8 *)malloc(0x20);
+    data_fd2_field_map_tile_event_consumed_flags_ptr = (uint8 *)malloc(TILE_EVENT_FLAGS_SIZE);
     data_fd2_graphics_work_area_ptr = (uint8 *)malloc(WORK_AREA_SIZE);
-    data_fd2_shared_menu_party_roster_buffer_ptr = (uint32)malloc(0xA00);
+    data_fd2_shared_menu_party_roster_buffer_ptr = (uint32)malloc(ROSTER_CHAR_CAPACITY * RUNTIME_CHAR_SIZE);
 
     data_fd2_input_int16_regs.w.ax = VIDEO_MODE_VGA_320X200;
     int386(0x10, (union REGS *)&data_fd2_input_last_key_pressed,
@@ -366,7 +366,7 @@ void fd2_load_save_and_init_engine(void)
 
     if (data_fd2_tile_event_data_table_ptr != 0)
         free((void *)data_fd2_tile_event_data_table_ptr);
-    data_fd2_tile_event_data_table_ptr = (chapter_battle_setup *)malloc(0x8A3);
+    data_fd2_tile_event_data_table_ptr = (chapter_battle_setup *)malloc(sizeof(chapter_battle_setup));
     if (data_fd2_tile_event_data_table_ptr == 0) {
         data_fd2_input_int16_regs.w.ax = VIDEO_MODE_TEXT_80X25;
         int386(0x10, (union REGS *)&data_fd2_input_last_key_pressed,

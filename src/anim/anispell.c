@@ -61,7 +61,7 @@ void fd2_play_ani_file_animation_sequence(uint32 /* enum ani_animation */ anim_i
             (uint32)data_fd2_string_resource_filename_fdother_dat, 0, FDOTHER_ANI_1_SFX_BANK);
     }
 
-    scratch = malloc(0x300);
+    scratch = malloc(VGA_DAC_ENTRY_COUNT * sizeof(vga_dac_color));
     backbuf = malloc(SCREEN_SIZE);
     fd2_ani_decoder_set_target_buffer(SCREEN_SIZE, SCREEN_BASE, (uint32)scratch);
 
@@ -590,7 +590,7 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
         (uint32)data_fd2_string_resource_filename_tai_dat, 0, tai_idx);
 
     backbuf = malloc(SCREEN_SIZE);
-    work = malloc(0x2a300);
+    work = malloc(COMPOSITE_AREA_PITCH * 270);
     memset(backbuf, 0, SCREEN_SIZE);
     fd2_flash_char_hit_sprite((uint32)backbuf, caster_idx);
     fd2_flash_char_hit_sprite((uint32)backbuf, (uint32)target_ids[0]);

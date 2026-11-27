@@ -109,6 +109,22 @@ enum dialog_frame_layer {
     DIALOG_FRAME_LAYER_COUNT = 5
 };
 
+/* Dialog band: the WIDE_PANEL_WIDTH x DIALOG_BAND_HEIGHT screen block from
+ * column WIDE_PANEL_MARGIN that holds a dialog box (from row 112 at the
+ * bottom of the screen, or from row 2 at the top). */
+enum dialog_band_geometry {
+    DIALOG_BAND_HEIGHT = 0x56  /* 86 rows */
+};
+
+/* Size of each of the DIALOG_FRAME_LAYER_COUNT buffers that
+ * fd2_play_dialog_open_animation mallocs and fills with
+ * fd2_save_screen_block_to_buffer: a saved_screen_block_header followed by
+ * the pixels of the dialog band. */
+enum dialog_frame_layer_save {
+    DIALOG_FRAME_LAYER_SAVE_SIZE = sizeof(saved_screen_block_header)
+                                   + WIDE_PANEL_WIDTH * DIALOG_BAND_HEIGHT  /* 0x682C bytes */
+};
+
 /* Talking-portrait mouth animation (fd2_portrait_blink_animation_step). */
 enum portrait_blink_timing {
     PORTRAIT_BLINK_CALLS_PER_PHASE = 2,  /* the phase advances once every 2 calls */
@@ -202,7 +218,7 @@ extern uint32 data_fd2_dialog_drop_swap_text_id_param;                  /* 0x53A
 extern int32 data_fd2_dialog_last_action_value_param;                   /* 0x53AE1 */
 extern uint32 data_fd2_dialog_active_portrait_blit_offset;              /* 0x53C67 */
 
-extern void  *data_fd2_dialog_frame_layer_save_buffer_ptrs[DIALOG_FRAME_LAYER_COUNT];   /* 0x53A18 */
+extern saved_screen_block_header *data_fd2_dialog_frame_layer_save_buffer_ptrs[DIALOG_FRAME_LAYER_COUNT];   /* 0x53A18 */
 extern uint32 data_fd2_dialog_portrait_blink_frame_idx;                 /* 0x53A10 */
 extern uint32 data_fd2_dialog_portrait_blink_subtick_counter;           /* 0x53A14 */
 extern uint8 *data_fd2_dialog_area_backup_buffer;                       /* 0x53A71  0x48 x 0x48 pixel patch */

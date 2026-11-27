@@ -12,7 +12,16 @@
 enum portrait_sprite_cache_layout {
     PORTRAIT_CACHE_SLOT_FRAME_COUNT  = 12,  /* sprites per cache slot */
     PORTRAIT_CACHE_SLOT_CAPACITY     = 40,  /* slots the offset table has room for */
-    PORTRAIT_CACHE_OFFSET_TABLE_SIZE = PORTRAIT_CACHE_SLOT_CAPACITY * PORTRAIT_CACHE_SLOT_FRAME_COUNT * sizeof(int32)  /* 0x780: also where the sprite data starts */
+    PORTRAIT_CACHE_OFFSET_TABLE_SIZE = PORTRAIT_CACHE_SLOT_CAPACITY * PORTRAIT_CACHE_SLOT_FRAME_COUNT * sizeof(int32), /* 0x780: also where the sprite data starts */
+    PORTRAIT_CACHE_SIZE              = 0x32A00  /* bytes malloc'd for the cache; FD2.TMP holds a copy of the whole buffer */
+};
+
+/* FDICON.B24: a 6-byte header, then one 4-byte file offset per sprite,
+ * PORTRAIT_CACHE_SLOT_FRAME_COUNT consecutive sprites per portrait.
+ * fd2_load_portrait_to_cache reads the whole offset table. */
+enum portrait_file_layout {
+    PORTRAIT_FILE_SPRITE_COUNT      = 0x690,  /* 1680 sprites */
+    PORTRAIT_FILE_OFFSET_TABLE_SIZE = PORTRAIT_FILE_SPRITE_COUNT * sizeof(int32)  /* 0x1A40 bytes */
 };
 
 /* LLLLLL archive layout read by fd2_load_dat_resource: a 6-byte "LLLLLL"

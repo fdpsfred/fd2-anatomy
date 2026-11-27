@@ -302,6 +302,17 @@ enum font_glyph_geometry {
     GLYPH_WIDTH = 0x10   /* 16 pixels: width of a font glyph cell */
 };
 
+/* Tile pointer table passed to fd2_blit_scaled_tile_map_view as
+ * tile_data_table: entry y * SCALED_TILE_TABLE_COLS + x points to the
+ * unpacked image of map tile (x, y) in the battle scene tile sheet
+ * (data_fd2_battle_scene_tile_gfx_ptr). The callers malloc
+ * SCALED_TILE_TABLE_SIZE bytes and fill only the entries of the map's tiles. */
+enum scaled_tile_table_layout {
+    SCALED_TILE_TABLE_COLS = 0x40,  /* entries per row */
+    SCALED_TILE_TABLE_ROWS = 0x40,
+    SCALED_TILE_TABLE_SIZE = SCALED_TILE_TABLE_COLS * SCALED_TILE_TABLE_ROWS * sizeof(uint32)  /* 0x4000 bytes */
+};
+
 #pragma pack(1)
 
 /* glyph_blit_state @ 0x627A3 -- memory operands of the hand-written blitters.
@@ -368,6 +379,20 @@ ASSERT_OFFSET(tile_sheet_header, tile_width,  0);
 ASSERT_OFFSET(tile_sheet_header, tile_height, 2);
 ASSERT_OFFSET(tile_sheet_header, tile_count,  4);
 ASSERT_SIZE(tile_sheet_header, 6);
+
+/* Header of a block saved by fd2_save_screen_block_to_buffer and put back by
+ * fd2_restore_screen_block_from_buffer. width * height pixel bytes follow,
+ * row by row. */
+typedef struct {
+    uint16 width;    /* +0  pixels per row */
+    uint16 height;   /* +2  rows */
+    uint32 offset;   /* +4  byte offset of the block's top left pixel in its surface */
+} saved_screen_block_header;
+
+ASSERT_OFFSET(saved_screen_block_header, width,  0);
+ASSERT_OFFSET(saved_screen_block_header, height, 2);
+ASSERT_OFFSET(saved_screen_block_header, offset, 4);
+ASSERT_SIZE(saved_screen_block_header, 8);
 
 #pragma pack()
 

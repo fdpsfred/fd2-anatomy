@@ -15,6 +15,18 @@ enum target_candidate_buffer {
     TARGET_CANDIDATE_BUFFER_SIZE = 100  /* bytes, one candidate index each */
 };
 
+/* Scratch buffers of the AI movement and targeting scans, each malloc'd and
+ * freed by the scanning function. The tile position buffers receive the
+ * (x, y) byte pairs that fd2_collect_unmarked_tile_positions stores, one per
+ * tile left marked by the range fill; the path buffer receives the direction
+ * code of each step that fd2_pathfind_to_destination finds. Neither callee
+ * checks the size. */
+enum ai_scan_buffer {
+    AI_USE_RANGE_TILE_POS_BUFFER_SIZE  = 400,   /* bytes: tiles within an item's or a spell's use range, 200 entries */
+    AI_MOVE_RANGE_TILE_POS_BUFFER_SIZE = 0x800, /* bytes: tiles within movement range, 1024 entries */
+    AI_PATH_BUFFER_SIZE                = 0x20   /* bytes, one direction code per step */
+};
+
 /* What the battle scene draws on the cursor tile, kept in
  * data_fd2_battle_cursor_overlay_mode and drawn by
  * fd2_paint_cursor_overlay_pattern. Item and spell targeting store

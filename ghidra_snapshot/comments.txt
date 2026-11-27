@@ -36264,7 +36264,7 @@ System: dialog (dialog frame layer save-buffer pointer array; consumed by open/c
 emit_action: emit_c_const_zero (5-dword BSS-style writable pointer slots; zero-init since pointers are nulled and re-allocated each dialog open).
 
 === 00053a18 [PLATE]
-data_fd2_dialog_dialog_frame_layer_save_buffer_ptrs @ 0x53A18 (void *[5], 20 bytes)
+data_fd2_dialog_dialog_frame_layer_save_buffer_ptrs @ 0x53A18 (saved_screen_block_header *[5], 20 bytes)
 5-entry array of save-buffer pointers, one per assemble stage of the layered dialog frame.
 Filled at runtime by fd2_play_dialog_open_animation: each slot = malloc(0x682C)
 (MOV [ESI*4 + 0x53A18], EAX, stride 4, ESI=0..4), then each slot is read back as the

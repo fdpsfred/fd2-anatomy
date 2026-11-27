@@ -263,7 +263,7 @@ void fd2_ai_score_offensive_spell(uint32 caster_idx,
             + caster_idx * RUNTIME_CHAR_SIZE;
     caster_x = (uint32)pCaster[0];
     caster_y = (uint32)pCaster[1];
-    pTileBuf = (uint32)malloc(400);
+    pTileBuf = (uint32)malloc(AI_USE_RANGE_TILE_POS_BUFFER_SIZE);
     caster_mp = (uint32)*(uint16 *)(pCaster + 0x44);
 
     n_spells = fd2_build_usable_spell_list(
@@ -364,7 +364,7 @@ void fd2_ai_score_item_use(uint32 caster_idx, uint32 team)
             + caster_idx * RUNTIME_CHAR_SIZE;
     caster_x = (uint32)pCaster[0];
     caster_y = (uint32)pCaster[1];
-    pTileBuf = (uint32)malloc(400);
+    pTileBuf = (uint32)malloc(AI_USE_RANGE_TILE_POS_BUFFER_SIZE);
     n_slots = fd2_count_usable_inventory_slots(caster_idx);
     if (n_slots == 0) return;
 
@@ -515,7 +515,7 @@ int fd2_ai_score_physical_attack(uint32 caster_idx, uint32 ctx_flag)
     pMove_cost_table =
         fd2_get_movement_cost_table_for_job(movement_class);
     pAlloc_a = (uint32)malloc(0x20);
-    pTile_pos_buf = (uint32)malloc(0x800);
+    pTile_pos_buf = (uint32)malloc(AI_MOVE_RANGE_TILE_POS_BUFFER_SIZE);
     if (ctx_flag == 0) use_smaller_aoe = 1;
 
     fd2_paint_threat_overlay_for_team(ctx_flag);

@@ -709,7 +709,7 @@
 00053a0c | 0x4 | /int | data_fd2_engine_wait_one_bios_tick_last_seen | USER_DEFINED
 00053a10 | 0x4 | /uint | data_fd2_dialog_portrait_blink_frame_idx | USER_DEFINED
 00053a14 | 0x4 | /uint | data_fd2_dialog_portrait_blink_subtick_counter | USER_DEFINED
-00053a18 | 0x14 | /void *[5] | data_fd2_dialog_frame_layer_save_buffer_ptrs | USER_DEFINED
+00053a18 | 0x14 | /fd2/gfx/saved_screen_block_header *[5] | data_fd2_dialog_frame_layer_save_buffer_ptrs | USER_DEFINED
 00053a2c | 0x4 | /int | data_fd2_engine_wait_n_bios_ticks_last_seen | USER_DEFINED
 00053a30 | 0x10 | /fd2/anim/combat_bubble_pos[2] | data_fd2_battle_combat_speech_bubble_pos_pairs | USER_DEFINED
 00053a40 | 0x4 | /uint | data_fd2_graphics_bg_anim_flip_flag | USER_DEFINED

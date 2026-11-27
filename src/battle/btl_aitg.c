@@ -436,8 +436,8 @@ int fd2_ai_walk_to_target_tile(uint32 target_x, uint32 target_y,
     if (pChar[8] == 0x1C) mvclass = JOB_SWORDSMAN;
 
     pCostTbl = fd2_get_movement_cost_table_for_job(mvclass);
-    pPathBuf = (uint32)malloc(0x20);
-    pTileBuf = (uint32)malloc(0x800);
+    pPathBuf = (uint32)malloc(AI_PATH_BUFFER_SIZE);
+    pTileBuf = (uint32)malloc(AI_MOVE_RANGE_TILE_POS_BUFFER_SIZE);
     fd2_paint_threat_overlay_for_team(ctx);
 
     pf_result = fd2_pathfind_to_destination(
