@@ -51,12 +51,31 @@ enum fdother_resource {
     FDOTHER_TOWN_MENU_ATLAS               = 0x0E, /* fd2_run_chapter_intro_menu_typeC */
     FDOTHER_CH10_BG                       = 0x0F, /* chapter background of CH10, CH25 and CH26 */
     FDOTHER_CH18_BG_TOP                   = 0x10, /* top half of the CH18 background; the next index is the bottom half */
+    FDOTHER_SPELL_FIRE_PLAYER_SIDE_SPRITES = 0x12, /* 火炎術 effect sprites, caster team != TEAM_ENEMY */
+    FDOTHER_SPELL_BLAZE_PLAYER_SIDE_SPRITES = 0x13, /* 烈炎術 effect sprites, caster team != TEAM_ENEMY */
+    FDOTHER_SPELL_FIRE_ENEMY_SPRITES      = 0x14, /* 火炎術 effect sprites, caster team == TEAM_ENEMY */
+    FDOTHER_SPELL_BLAZE_ENEMY_SPRITES     = 0x15, /* 烈炎術 effect sprites, caster team == TEAM_ENEMY */
+    FDOTHER_SPELL_SHOCK_PLAYER_SIDE_SPRITES = 0x16, /* 電擊術 effect sprites, caster team != TEAM_ENEMY */
+    FDOTHER_SPELL_SHOCK_ENEMY_SPRITES     = 0x17, /* 電擊術 effect sprites, caster team == TEAM_ENEMY */
+    FDOTHER_SPELL_THUNDERBOLT_PLAYER_SIDE_SPRITES = 0x18, /* 落雷術 effect sprites, caster team != TEAM_ENEMY */
+    FDOTHER_SPELL_THUNDERBOLT_ENEMY_SPRITES = 0x19, /* 落雷術 effect sprites, caster team == TEAM_ENEMY */
+    FDOTHER_SPELL_FLAME_DRAGON_PLAYER_SIDE_SPRITES = 0x1A, /* 炎龍術 effect sprites, caster team != TEAM_ENEMY */
+    FDOTHER_SPELL_FLAME_DRAGON_ENEMY_SPRITES = 0x1B, /* 炎龍術 effect sprites, caster team == TEAM_ENEMY */
+    FDOTHER_SPELL_HOLY_BOLT_PLAYER_SIDE_SPRITES = 0x1C, /* 聖光彈 effect sprites, caster team != TEAM_ENEMY */
     FDOTHER_SHOP_MENU_ATLAS_STATE_3       = 0x1D, /* fd2_run_chapter_intro_menu_main, intro-menu state 3 */
+    FDOTHER_SPELL_HOLY_BOLT_ENEMY_SPRITES = 0x1E, /* 聖光彈 effect sprites, caster team == TEAM_ENEMY */
     FDOTHER_COMMON_SFX_BANK               = 0x1F, /* data_fd2_audio_fdother_sfx_bank_buf_ptr (enum common_sfx) */
+    FDOTHER_SPELL_THUNDERCLAP_PLAYER_SIDE_SPRITES = 0x20, /* 轟雷術 effect sprites, caster team != TEAM_ENEMY */
+    FDOTHER_SPELL_THUNDERCLAP_ENEMY_SPRITES = 0x21, /* 轟雷術 effect sprites, caster team == TEAM_ENEMY */
     FDOTHER_HIDDEN_STAGE_UNLOCK_ANIM      = 0x22, /* sprite sheet of fd2_play_chapter_21_hidden_stage_unlock_cinematic */
     FDOTHER_CH22_BG_TOP                   = 0x23, /* top half of the CH22 background; the next index is the bottom half */
+    FDOTHER_SPELL_DIVINE_THUNDER_PLAYER_SIDE_SPRITES = 0x25, /* 神雷術 effect sprites, caster team != TEAM_ENEMY */
+    FDOTHER_SPELL_DIVINE_THUNDER_ENEMY_SPRITES = 0x26, /* 神雷術 effect sprites, caster team == TEAM_ENEMY */
+    FDOTHER_SPELL_SKYFIRE_PLAYER_SIDE_SPRITES = 0x27, /* 天火術 effect sprites, caster team != TEAM_ENEMY */
     FDOTHER_CH23_BG_TOP                   = 0x28, /* top half of the CH23 background; the next index is the bottom half */
     FDOTHER_CH24_BG                       = 0x2A, /* text-scroll background of CH24 */
+    FDOTHER_SPELL_SKYFIRE_ENEMY_SPRITES   = 0x2B, /* 天火術 effect sprites, caster team == TEAM_ENEMY */
+    FDOTHER_SPELL_DEATH_CURSE_ENEMY_SPRITES = 0x2C, /* 咒殺術 effect sprites, caster team == TEAM_ENEMY */
     FDOTHER_WARD_JOIN_ANIM                = 0x2D, /* sprite sheet of the 渥德 joining scene */
     FDOTHER_CH28_BG_TOP                   = 0x2E, /* top half of the CH28 background; the next index is the bottom half */
     FDOTHER_ENDING_SPRITES                = 0x36, /* sprite sheet of fd2_play_game_ending_cinematic */
@@ -77,7 +96,15 @@ enum fdother_resource {
     FDOTHER_GAME_OVER_SPRITES             = 0x4F, /* sprite sheet of fd2_play_game_over_sequence */
     FDOTHER_SPELL_SFX_BANK                = 0x50, /* data_fd2_audio_status_effect_sfx_handle_ptr: SFX bank of the spell animations */
     FDOTHER_WARP_SFX_BANK                 = 0x51, /* SFX bank of fd2_animate_warp_teleport_char */
+    FDOTHER_SPELL_FIRE_SFX_BANK           = 0x52, /* SFX bank of the 火炎術 and 烈炎術 casts (fd2_play_spell_cast_sequence) */
+    FDOTHER_SPELL_FLAME_DRAGON_SFX_BANK   = 0x53, /* SFX bank of the 炎龍術 cast */
+    FDOTHER_SPELL_SKYFIRE_SFX_BANK        = 0x54, /* SFX bank of the 天火術 cast */
+    FDOTHER_SPELL_SHOCK_SFX_BANK          = 0x55, /* SFX bank of the 電擊術 cast */
+    FDOTHER_SPELL_THUNDERBOLT_SFX_BANK    = 0x56, /* SFX bank of the 落雷術 cast */
+    FDOTHER_SPELL_THUNDERCLAP_SFX_BANK    = 0x57, /* SFX bank of the 轟雷術 cast */
     FDOTHER_EARTHQUAKE_SFX_BANK           = 0x58, /* earthquake SFX of fd2_chapter_25_init; also the cast-intro bank of 神雷術 */
+    FDOTHER_SPELL_HOLY_BOLT_SFX_BANK      = 0x59, /* SFX bank of the 聖光彈 cast */
+    FDOTHER_SPELL_DEATH_CURSE_SFX_BANK    = 0x5A, /* SFX bank of the 咒殺術 cast */
     FDOTHER_PARTY_JOIN_SFX_BANK           = 0x5F, /* SFX bank of fd2_animate_party_addition_with_appear_effect */
     FDOTHER_ATTRACT_ANI_PALETTE           = 0x63, /* palette of the title attract ANI.DAT animations 3, 4, 6 and 8 */
     FDOTHER_ATTRACT_OPENING_IMAGE         = 0x64, /* first image inserted into the title attract scroll */

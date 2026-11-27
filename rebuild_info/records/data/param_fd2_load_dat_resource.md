@@ -61,7 +61,7 @@ fd2_load_dat_resource（0x111BA）第 3 個參數是 LLLLLL 封裝檔中的資�
 | `FDOTHER_GAME_OVER_SPRITES` | 0x4F | 遊戲結束畫面的精靈表：fd2_play_game_over_sequence 0x22E82-0x22E90 存 EBX，0x22EB7、0x22EDD 以精靈 0、1 交給 fd2_blit_indexed_sprite |
 | `FDOTHER_SPELL_SFX_BANK` | 0x50 | 法術演出的音效庫：fd2_load_status_effect_sfx 0x1D4DF-0x1D4F0 寫進 `data_fd2_audio_status_effect_sfx_handle_ptr`（0x53B13）；讀 0x53B13 的是各法術演出函式（fd2_animate_spell_impact_per_target 0x1C656、fd2_cast_earthquake_spell_with_screen_shake 0x217AC、fd2_cast_screen_wide_spell_with_fade 0x2467F 等） |
 | `FDOTHER_WARP_SFX_BANK` | 0x51 | 傳送動畫的音效庫：fd2_animate_warp_teleport_char 0x22269-0x2227A 存框架，0x2232B 交給 fd2_play_sfx_with_handle |
-| `FDOTHER_EARTHQUAKE_SFX_BANK` | 0x58 | fd2_chapter_25_init 的地震音效庫：0x33983-0x33994 寫進 0x53B13，0x339E5-0x339EB 以樣本 1 交給 fd2_play_sfx_with_handle。src/ 中 fd2_play_spell_cast_sequence 的區域表 `intro_sfx_bank` 第 7 項（神雷術）也是 88 = 0x58（src/anim/anispell.c；這一點取自 src/，本單位沒有讀那張區域表的 asm） |
+| `FDOTHER_EARTHQUAKE_SFX_BANK` | 0x58 | fd2_chapter_25_init 的地震音效庫：0x33983-0x33994 寫進 0x53B13，0x339E5-0x339EB 以樣本 1 交給 fd2_play_sfx_with_handle。fd2_play_spell_cast_sequence 的法術音效庫表（0x525CC）第 7 項（`SPELL_DIVINE_THUNDER`，神雷術）也是 0x58，見下節 |
 | `FDOTHER_PARTY_JOIN_SFX_BANK` | 0x5F | 角色加入演出的音效庫：fd2_animate_party_addition_with_appear_effect 0x329AA-0x329BB 存框架 +0，0x32BC0-0x32BCF 畫格 1 時以第 1 個參數交給 fd2_play_sfx_with_handle |
 | `FDOTHER_ATTRACT_ANI_PALETTE` | 0x63 | 標題 attract 動畫的色盤：0x1F970-0x1F985 寫回 0x53A65，之後播放 ANI.DAT 第 3 段。0x1FB89、0x1FB9E 也以色盤編號把同一個值交給 fd2_load_and_fade_in_cinematic_image 與 fd2_display_cinematic_image_with_fade |
 | `FDOTHER_ATTRACT_SCROLL_PALETTE` | 0x65 | 標題 attract 捲動畫面（以 FDOTHER.DAT 0x45～0x49 拼成的長圖）的色盤：fd2_title_attract_and_main_menu 0x1F9D2（捲動前）、0x1FB12（四個插入演出之後的共用路徑，0x1FB2C 淡入）、0x1FC0F（閃光後第 11 格換回）寫回 0x53A65；fd2_display_cinematic_image_with_fade 0x1F7C9-0x1F7DE 在顯示完插入圖後換回同一個色盤，0x1F80F 再畫捲動長圖的一個畫面 |
@@ -73,7 +73,50 @@ fd2_load_dat_resource（0x111BA）第 3 個參數是 LLLLLL 封裝檔中的資�
 - 第 1 階段說 0x10 是「兩層背景上半層的預設資源」；asm 中 BL 只在兩層背景路徑（chapter_id 0x11、0x15、0x16、0x1B）被讀，其中三章各自改寫，所以 0x10 實際只是 CH18 的上半層，名稱用 `FDOTHER_CH18_BG_TOP`。
 - fd2_play_chapter_21_hidden_stage_unlock_cinematic 與 fd2_chapter_event_handler_3d__ch26_wode_recruit 函式名中的數字是第幾章本單位沒有核對，常數名不帶章號：`FDOTHER_HIDDEN_STAGE_UNLOCK_ANIM`、`FDOTHER_WARD_JOIN_ANIM`（渥德依 `assets/proper_nouns.md` 是 `WARD`）。
 - 0x0C、0x1D、0x3F 是同一個選單依開場選單狀態換用的三張圖集；狀態 3 與 5 在遊戲中是哪一間店，asm 只有狀態值的比較，所以名稱以狀態值區分。
-- 0x58 有兩種用途（CH25 開場的地震音效、神雷術的施法前奏音效庫），本單位的候選只有 fd2_chapter_25_init 一處，名稱依它取 `FDOTHER_EARTHQUAKE_SFX_BANK`，另一用途寫在註解。
+- 0x58 有兩種用途（CH25 開場的地震音效、神雷術施法時的音效庫），名稱依 fd2_chapter_25_init 取 `FDOTHER_EARTHQUAKE_SFX_BANK`（已套用），另一用途寫在註解；法術音效庫表第 7 項直接寫這個常數，不另取一個同值的名稱。
+
+### fd2_play_spell_cast_sequence 的法術音效庫與法術效果精靈表
+
+fd2_play_spell_cast_sequence（0x2A6BD）的第 2 個參數 spell_id 在 0x2A6D1 讀進 EBP。0x2A784-0x2A7B1 把 .rodata 的三張 byte 表複製到堆疊：0x525B9 的 9 byte 到 [ESP+0xBC]（src/ 的 `player_team_sprite_id`）、0x525C2 的 10 byte 到 [ESP+0xB0]（`enemy_team_sprite_id`）、0x525CC 的 10 byte 到 [ESP+0xA4]（`intro_sfx_bank`）。三張表都以 spell_id 索引，值都交給 fd2_load_dat_resource 的第 3 個參數、第 1 個參數都是 FDOTHER.DAT（0x51A4D）：
+
+- 0x2AA28 `MOVZX EAX,byte ptr [ESP+EBP+0xA4]`、0x2AA33 `PUSH 0x51a4d`、0x2AA38 `CALL`，回傳 0x2AA40 寫進 0x5411F（`data_fd2_audio_summon_spell_sfx_bank_buf_ptr`），結尾 0x2B4D1-0x2B4E5 交給 0x25A96 後釋放：施法時的音效庫。
+- 0x2AAB2-0x2AABF 讀施法者 runtime_char +0x06（`team`）：等於 0（`TEAM_ENEMY`）時 0x2AAC1 讀 [ESP+EBP+0xB0]，否則 0x2AACB 讀 [ESP+EBP+0xBC]；0x2AADB `PUSH 0x51a4d`、0x2AAE0 `CALL`，回傳 0x2AAE8 存 [ESP+0x114]。這個緩衝區在 0x2AC17 等處（`PUSH [ESP+0x120]`，前面已推 3 個 dword，即 [ESP+0x114]）當第 2 個參數交給以 spell_id 索引的每法術繪製函式表（0x2AC25 `CALL [EAX*4+0x523b9]`），是法術效果的精靈表，依施法者陣營選兩套中的一套。
+- 0x523B9 的函式表只有 10 項（第 10 個 dword 之後是別的資料），能走到這段的 spell_id 是 0～9（`SPELL_FIRE`～`SPELL_DEATH_CURSE`），與兩張 10 項表的長度一致。`player_team_sprite_id` 只有 9 項：非敵方施放 `SPELL_DEATH_CURSE`（9）時會讀到 [ESP+0xC5]，那是表後、[ESP+0xC8] 之前沒有初始化的堆疊位置；本設計不改這個行為，表維持 9 項。
+
+成員名依 consts_spell_id 的 `enum spell_id`，格式 `FDOTHER_<spell_id 成員名>_<用途>`；非敵方（`team != TEAM_ENEMY`，玩家與 NPC 友軍）的一套寫 `PLAYER_SIDE`，敵方的一套寫 `ENEMY`。
+
+| 常數 | 值 | 表中的位置 |
+| --- | --- | --- |
+| `FDOTHER_SPELL_FIRE_PLAYER_SIDE_SPRITES` | 0x12 | 0x525B9[0] |
+| `FDOTHER_SPELL_BLAZE_PLAYER_SIDE_SPRITES` | 0x13 | 0x525B9[1] |
+| `FDOTHER_SPELL_FIRE_ENEMY_SPRITES` | 0x14 | 0x525C2[0] |
+| `FDOTHER_SPELL_BLAZE_ENEMY_SPRITES` | 0x15 | 0x525C2[1] |
+| `FDOTHER_SPELL_SHOCK_PLAYER_SIDE_SPRITES` | 0x16 | 0x525B9[4] |
+| `FDOTHER_SPELL_SHOCK_ENEMY_SPRITES` | 0x17 | 0x525C2[4] |
+| `FDOTHER_SPELL_THUNDERBOLT_PLAYER_SIDE_SPRITES` | 0x18 | 0x525B9[5] |
+| `FDOTHER_SPELL_THUNDERBOLT_ENEMY_SPRITES` | 0x19 | 0x525C2[5] |
+| `FDOTHER_SPELL_FLAME_DRAGON_PLAYER_SIDE_SPRITES` | 0x1A | 0x525B9[2] |
+| `FDOTHER_SPELL_FLAME_DRAGON_ENEMY_SPRITES` | 0x1B | 0x525C2[2] |
+| `FDOTHER_SPELL_HOLY_BOLT_PLAYER_SIDE_SPRITES` | 0x1C | 0x525B9[8] |
+| `FDOTHER_SPELL_HOLY_BOLT_ENEMY_SPRITES` | 0x1E | 0x525C2[8] |
+| `FDOTHER_SPELL_THUNDERCLAP_PLAYER_SIDE_SPRITES` | 0x20 | 0x525B9[6] |
+| `FDOTHER_SPELL_THUNDERCLAP_ENEMY_SPRITES` | 0x21 | 0x525C2[6] |
+| `FDOTHER_SPELL_DIVINE_THUNDER_PLAYER_SIDE_SPRITES` | 0x25 | 0x525B9[7] |
+| `FDOTHER_SPELL_DIVINE_THUNDER_ENEMY_SPRITES` | 0x26 | 0x525C2[7] |
+| `FDOTHER_SPELL_SKYFIRE_PLAYER_SIDE_SPRITES` | 0x27 | 0x525B9[3] |
+| `FDOTHER_SPELL_SKYFIRE_ENEMY_SPRITES` | 0x2B | 0x525C2[3] |
+| `FDOTHER_SPELL_DEATH_CURSE_ENEMY_SPRITES` | 0x2C | 0x525C2[9] |
+| `FDOTHER_SPELL_FIRE_SFX_BANK` | 0x52 | 0x525CC[0] 與 [1]（`SPELL_FIRE`、`SPELL_BLAZE` 共用） |
+| `FDOTHER_SPELL_FLAME_DRAGON_SFX_BANK` | 0x53 | 0x525CC[2] |
+| `FDOTHER_SPELL_SKYFIRE_SFX_BANK` | 0x54 | 0x525CC[3] |
+| `FDOTHER_SPELL_SHOCK_SFX_BANK` | 0x55 | 0x525CC[4] |
+| `FDOTHER_SPELL_THUNDERBOLT_SFX_BANK` | 0x56 | 0x525CC[5] |
+| `FDOTHER_SPELL_THUNDERCLAP_SFX_BANK` | 0x57 | 0x525CC[6] |
+| （既有）`FDOTHER_EARTHQUAKE_SFX_BANK` | 0x58 | 0x525CC[7] |
+| `FDOTHER_SPELL_HOLY_BOLT_SFX_BANK` | 0x59 | 0x525CC[8] |
+| `FDOTHER_SPELL_DEATH_CURSE_SFX_BANK` | 0x5A | 0x525CC[9] |
+
+表值以 read_memory 讀 0x525B9-0x525D5 核對：`12 13 1A 27 16 18 20 25 1C`、`14 15 1B 2B 17 19 21 26 1E 2C`、`52 52 53 54 55 56 57 58 59 5A`，與 src/anim/anispell.c 的初值一致。新值與既有成員及兩層背景的下半（0x11、0x24、0x29、0x2F）都不重複。這些值是 .rodata 表的內容，沒有逐筆歸類紀錄，所以不進「## 決定」與「## 紀錄對應」，只改 src/ 與 Ghidra 的 enum。
 
 ### enum bg_resource：BG.DAT 的固定資源
 
@@ -120,7 +163,8 @@ fd2_chapter_23_end 以固定編號換上另一張地圖：0x24A3E `PUSH 0x45` �
 - 全部是 enum 常數，不改任何儲存型別。資源編號在 asm 中都是 32 位元的 `PUSH imm8`（符號擴展成 dword，值都小於 0x80）或 `MOV r32,imm`／`MOV BL,imm8` 後 `MOVZX`（0x10749），交給 `uint32` 參數；enum 常數換掉字面後值與型別不變，Watcom 9.5a 摺成同一個立即數。沒有任何比較用到這些常數，沒有號性問題。
 - 運算式 `CH24 * FDFIELD_RESOURCES_PER_CHAPTER + FDFIELD_TILE_MAP` = 0x45、`0x17 * FDSHAP_RESOURCES_PER_TILE_SET + FDSHAP_TILE_SHEET` = 0x2E、`0x17 * FDSHAP_RESOURCES_PER_TILE_SET + FDSHAP_TILE_ATTRIBUTES` = 0x2F，都是整數常數運算式，編譯期摺疊。
 - `data_fd2_chapter_current_chapter_id * FDFIELD_RESOURCES_PER_CHAPTER + FDFIELD_SPAWN_POS_TABLE`（rsrc.c）：乘數 3 換成值為 3 的 enum 常數，codegen 不變（9.5a 對常數乘 3 一樣產生 `SHL 2`、`SUB`，0x10BA6-0x10BA9）。
-- 各 enum 的成員只收本單位候選中確定用途的編號；表格驅動或算出來的 FDOTHER 編號（0x45～0x49 捲動長圖、0x0B／0x3D／0x3E 開場面板、0x30～0x35 FIGANI 音效庫、0x52～0x5E 施法與召喚音效庫）不在本單位，見「交出的事項」。
+- 各 enum 的成員收本單位候選中確定用途的編號，以及 fd2_play_spell_cast_sequence 三張區域表的編號（編排者指派，見上節）；其他表格驅動或算出來的 FDOTHER 編號（0x0B／0x3D／0x3E 開場面板、0x30～0x35 FIGANI 音效庫、0x5B～0x5E 召喚音效庫，0x5255B 的值 `5B 5C 5D 5E`）不在本單位，見「交出的事項」。
+- 三張區域表是 `const uint8` 陣列，初值從數字換成值相同的 enum 常數（都小於 0x80，放得進 uint8），Watcom 產生的 .rodata 位元組不變。Ghidra 的 `fdother_resource` 現在是 1 byte，新值最大 0x5A，放得下，不必改大小；沒有任何儲存位置以 `/* enum fdother_resource */` 註明。
 
 ## 後續事項
 
@@ -131,6 +175,7 @@ followups.tsv 沒有線索。其他單位交給本單位的事項：
 3. object2_00053a7d 交出 I:00025cff:0（0x25CFF）：第 1 個參數是 0x25D07 `PUSH 0x51a43`（FDTXT.DAT），認領為 `FDTXT_ALL_GAME_TEXT`。
 4. object2_00053a81 交出 I:00025c63:0、I:00025c97:0、I:00025ce5:0、I:00025d19:0（0x25C63、0x25C97、0x25CE5、0x25D19）：FDOTHER.DAT 第 0x1F、2、5、6 筆，認領為 `FDOTHER_COMMON_SFX_BANK`、`FDOTHER_MENU_DIALOG_BOX_SPRITES`、`FDOTHER_UI_ANIM_SPRITES`、`FDOTHER_PORTRAIT_SPRITES`。
 5. object2_00053a81 交出 I:00010bab:1（不在本單位候選中）：0x10BAB `ADD EAX,0x2` 加在 chapter_id ×3（0x10B9E-0x10BA9）之後，0x10BAE 推入、0x10BB5 檔名 0x51A59，結果 0x10BC2 寫回 0x53A59，是 FDFIELD.DAT 每章資源組的出場位置表，認領為 `FDFIELD_SPAWN_POS_TABLE`（見「個別決定」）。
+6. rest_anim_anispell「## 交出的事項」第 1 則（編排者定案由本單位處理）：fd2_play_spell_cast_sequence 的 `intro_sfx_bank`（0x525CC）、`enemy_team_sprite_id`（0x525C2）、`player_team_sprite_id`（0x525B9）。讀過 0x2A784-0x2A7B1（複製）、0x2AA28-0x2AA40、0x2AAB2-0x2AAE8 與 0x523B9 的函式表：三張表以 spell_id（0～9）索引，值都是 FDOTHER.DAT（0x51A4D）的資源編號；加進 `enum fdother_resource` 共 27 個新成員，0x58 沿用 `FDOTHER_EARTHQUAKE_SFX_BANK`，三張表的初值改寫成常數（見「設計」與「套用」）。
 
 ## 重大翻案
 
@@ -142,7 +187,7 @@ followups.tsv 沒有線索。其他單位交給本單位的事項：
 - 給 rest_rsrc_rsrc：fd2_load_chapter_battle_data 的 D:000108d4:1（+2，0x108D4）、D:000108f0:1（+1，0x108F0）是 `FDFIELD_SPAWN_POS_TABLE`、`FDFIELD_BATTLE_SETUP`，乘 3（0x108CD-0x108D2）可寫 `FDFIELD_RESOURCES_PER_CHAPTER`；同函式 FDSHAP 的 `scene_id * 2`、`* 2 + 1`（0x1093C-0x1095A）可寫 `FDSHAP_RESOURCES_PER_TILE_SET`、`FDSHAP_TILE_ATTRIBUTES`。fd2_load_chapter_background_layers 標頭「all others -> idx 0x10」與 asm 不符（0x1085A-0x10888），改寫函式時更正。
 - 給 rest_life_main：fd2_load_save_and_init_engine 的 I:00010153:1（+2，0x10153）是 `FDFIELD_SPAWN_POS_TABLE`；0x101FB-0x10214 的乘 3 與 0x10233-0x10256 的 FDSHAP ×2、×2+1 同上。
 - 給持有 fd2_display_cinematic_image_with_fade 與 fd2_load_and_fade_in_cinematic_image 參數的單位：fd2_title_attract_and_main_menu 傳入的色盤編號 0x63（0x1FB89、0x1FB9E）與 0x4C（0x1FBAB）是 `FDOTHER_ATTRACT_ANI_PALETTE`、`FDOTHER_TITLE_SPLASH_PALETTE`；圖像編號 0x64（0x1FBA0）、0x4B（0x1FBAD）也是 FDOTHER.DAT 的資源編號，應加進 `enum fdother_resource`。
-- 給 rest_anim_anispell：fd2_play_ani_file_animation_sequence 讀 ANI.DAT 位移表的 `anim_idx * 4 + 6`（0x204AE-0x204B1）是同一個封裝格式，6 可寫 `DAT_OFFSET_TABLE_POS`；同檔 fd2_play_spell_cast_sequence 的區域表 `intro_sfx_bank`（82～90）與施法者底座精靈表的 FDOTHER 編號應加進 `enum fdother_resource`。
+- 給 rest_anim_anispell：fd2_play_ani_file_animation_sequence 讀 ANI.DAT 位移表的 `anim_idx * 4 + 6`（0x204AE-0x204B1）是同一個封裝格式，6 可寫 `DAT_OFFSET_TABLE_POS`（該單位紀錄說已在 HEAD）。
 - 給 rest_anim_aniend：fd2_title_attract_and_main_menu 以 `iVar4 + 0x45` 載入捲動長圖的五段（src/anim/aniend.c，FDOTHER.DAT 0x45～0x49），0x45 可加成 `enum fdother_resource` 的成員；fd2_play_final_chapter_30_ending 標頭把 TAI.DAT[3] 稱為 backdrop sprite（見「重大翻案」，0x2C584），改寫函式時更正。
 - 給 FDOTHER 編號表的持有單位：`data_fd2_chapter_intro_panel_resource_idx_per_metadata_category_table`（0x526D7，0x0B／0x3D／0x3E）、`data_fd2_battle_summon_spell_sfx_bank_index_table`（0x5255B）、`data_fd2_audio_figani_sfx_bank_fdother_index_lut`（0x525D6）的元素是 FDOTHER.DAT 的資源編號，可用 `enum fdother_resource` 註明並補成員。
 - 給知識庫翻新：`resource_info/tai.md` 第 3 筆的用途、`resource_info/fdother.md`「其他 (default) 0x10」一列、0x07／0x0D 的用途描述（主選單面板、戰前選單與存讀檔圖集，見本紀錄的表）依本紀錄更正。
@@ -150,133 +195,129 @@ followups.tsv 沒有線索。其他單位交給本單位的事項：
 
 ## 套用
 
-src/ 的修改只是新增 enum，以及把字面值換成值相同的 enum 常數或常數運算式。不改任何運算，FD2.EXE 預期完全不變。函式標頭註解（函式定義前以函式名開頭的區塊）與其他註解一律不動。行號以本紀錄寫成時的 src/ 為準，已移動時以原文定位。本設計依賴 object2_00053a81 加在 `src/include/common.h` 的 `enum chapter_id`（`CH24`）；套用時它必須已存在，不存在就停下回報 blocked。
+本節只列這次相對於已套用狀態（HEAD）要做的修改：在 `enum fdother_resource` 加 27 個成員，並把 fd2_play_spell_cast_sequence 三張區域表的數字初值換成這些常數。值都不變，FD2.EXE 預期完全不變。插入位置都以 HEAD 中已有的成員行定位（在該行之後插入，不改該行）；其他單位若在同一個錨點之後也插入了行，新行仍緊接在錨點行之後。
 
-1. `src/include/rsrc.h`：在 `enum portrait_sprite_cache_layout { ... };` 之後、`/* Spawn position table:` 註解之前加入下面整段（前後各空一行）：
+1. `src/include/rsrc.h` `enum fdother_resource`：
+   - 在 `    FDOTHER_CH18_BG_TOP                   = 0x10, /* top half of the CH18 background; the next index is the bottom half */` 這一行之後插入：
 
 ```c
-/* LLLLLL archive layout read by fd2_load_dat_resource: a 6-byte "LLLLLL"
- * signature, then one 4-byte start offset per resource (the next entry's
- * start is the end), then the resource data. */
-enum dat_archive_layout {
-    DAT_OFFSET_TABLE_POS = 6  /* file offset of the start-offset table */
-};
-
-/* Resource indices of FDOTHER.DAT (data_fd2_string_resource_filename_fdother_dat)
- * loaded with a fixed index. Named after the code that loads them. */
-enum fdother_resource {
-    FDOTHER_BASE_PALETTE                  = 0x00, /* VGA palette of maps and menus, into data_fd2_vga_palette_data_ptr */
-    FDOTHER_CURSOR_SPRITES                = 0x01, /* data_fd2_cursor_highlight_sprite_sheet_ptr (enum cursor_sprite) */
-    FDOTHER_MENU_DIALOG_BOX_SPRITES       = 0x02, /* data_fd2_menu_dialog_box_sprite_sheet_ptr */
-    FDOTHER_PALETTE_REMAP_TABLES          = 0x03, /* data_fd2_tile_anim_table_base (enum palette_remap_ramp) */
-    FDOTHER_CHINESE_FONT                  = 0x04, /* data_fd2_chinese_font_sheet */
-    FDOTHER_UI_ANIM_SPRITES               = 0x05, /* data_fd2_ui_anim_sprite_sheet_ptr */
-    FDOTHER_PORTRAIT_SPRITES              = 0x06, /* data_fd2_resource_portrait_sheet_ptr */
-    FDOTHER_TITLE_MENU_SPRITES            = 0x07, /* title main-menu panel */
-    FDOTHER_TITLE_MENU_PALETTE            = 0x08, /* palette of the title main-menu panel */
-    FDOTHER_PARTY_JOIN_FLASH_SPRITES      = 0x09, /* appear-flash frames of fd2_animate_party_addition_with_appear_effect */
-    FDOTHER_CHAPTER_INTRO_OVERLAY_SPRITES = 0x0A, /* data_fd2_chapter_intro_menu_overlay_buf_ptr */
-    FDOTHER_SHOP_MENU_ATLAS               = 0x0C, /* fd2_run_chapter_intro_menu_main, intro-menu states other than 3 and 5 */
-    FDOTHER_CAMP_MENU_ATLAS               = 0x0D, /* fd2_run_chapter_intro_menu_typeB; also the save and load screens */
-    FDOTHER_TOWN_MENU_ATLAS               = 0x0E, /* fd2_run_chapter_intro_menu_typeC */
-    FDOTHER_CH10_BG                       = 0x0F, /* chapter background of CH10, CH25 and CH26 */
-    FDOTHER_CH18_BG_TOP                   = 0x10, /* top half of the CH18 background; the next index is the bottom half */
-    FDOTHER_SHOP_MENU_ATLAS_STATE_3       = 0x1D, /* fd2_run_chapter_intro_menu_main, intro-menu state 3 */
-    FDOTHER_COMMON_SFX_BANK               = 0x1F, /* data_fd2_audio_fdother_sfx_bank_buf_ptr (enum common_sfx) */
-    FDOTHER_HIDDEN_STAGE_UNLOCK_ANIM      = 0x22, /* sprite sheet of fd2_play_chapter_21_hidden_stage_unlock_cinematic */
-    FDOTHER_CH22_BG_TOP                   = 0x23, /* top half of the CH22 background; the next index is the bottom half */
-    FDOTHER_CH23_BG_TOP                   = 0x28, /* top half of the CH23 background; the next index is the bottom half */
-    FDOTHER_CH24_BG                       = 0x2A, /* text-scroll background of CH24 */
-    FDOTHER_WARD_JOIN_ANIM                = 0x2D, /* sprite sheet of the 渥德 joining scene */
-    FDOTHER_CH28_BG_TOP                   = 0x2E, /* top half of the CH28 background; the next index is the bottom half */
-    FDOTHER_ENDING_SPRITES                = 0x36, /* sprite sheet of fd2_play_game_ending_cinematic */
-    FDOTHER_CH29_BG                       = 0x37, /* chapter background of CH29 and CH30 */
-    FDOTHER_CH30_ENDING_BACKDROP          = 0x38, /* full-screen image of fd2_play_final_chapter_30_ending */
-    FDOTHER_ENDING_CREDITS_PALETTE        = 0x39, /* palette of the ending credit roll */
-    FDOTHER_ENDING_CREDITS_SPRITES        = 0x3A, /* one sprite per credit-roll entry */
-    FDOTHER_ENDING_FINAL_IMAGE            = 0x3B, /* last image of the ending */
-    FDOTHER_ENDING_CREDITS_INTRO_IMAGE    = 0x3C, /* image shown before the credit roll */
-    FDOTHER_SHOP_MENU_ATLAS_STATE_5       = 0x3F, /* fd2_run_chapter_intro_menu_main, intro-menu state 5 */
-    FDOTHER_SPEED_MODE_HIT_SFX_BANK       = 0x40, /* data_fd2_audio_speed_mode_attack_sfx_bank_buf_ptr */
-    FDOTHER_TITLE_SPLASH_IMAGE            = 0x4A, /* title splash image */
-    FDOTHER_TITLE_SPLASH_PALETTE          = 0x4C, /* palette of the title splash image */
-    FDOTHER_TITLE_SFX_BANK                = 0x4D, /* SFX bank of fd2_title_attract_and_main_menu */
-    FDOTHER_ANI_1_SFX_BANK                = 0x4E, /* SFX bank of ANI.DAT animation 1 */
-    FDOTHER_GAME_OVER_SPRITES             = 0x4F, /* sprite sheet of fd2_play_game_over_sequence */
-    FDOTHER_SPELL_SFX_BANK                = 0x50, /* data_fd2_audio_status_effect_sfx_handle_ptr: SFX bank of the spell animations */
-    FDOTHER_WARP_SFX_BANK                 = 0x51, /* SFX bank of fd2_animate_warp_teleport_char */
-    FDOTHER_EARTHQUAKE_SFX_BANK           = 0x58, /* earthquake SFX of fd2_chapter_25_init; also the cast-intro bank of 神雷術 */
-    FDOTHER_PARTY_JOIN_SFX_BANK           = 0x5F, /* SFX bank of fd2_animate_party_addition_with_appear_effect */
-    FDOTHER_ATTRACT_ANI_PALETTE           = 0x63, /* palette of the title attract ANI.DAT animation 3 */
-    FDOTHER_ATTRACT_SCROLL_PALETTE        = 0x65, /* palette of the title attract scroll panel */
-    FDOTHER_ATTRACT_FLASH_PALETTE         = 0x66  /* palette swapped in for a flash of the attract scroll panel */
-};
-
-/* Fixed resource indices of BG.DAT (data_fd2_string_resource_filename_bg_dat).
- * Other BG.DAT loads index it by tile_attribute.cinematic_terrain. */
-enum bg_resource {
-    BG_SPECIAL_CINEMATIC_LAYER_0 = 0, /* data_fd2_battle_special_cinematic_bg_layers[0] */
-    BG_SPECIAL_CINEMATIC_LAYER_1 = 1, /* data_fd2_battle_special_cinematic_bg_layers[1] */
-    BG_SPECIAL_CINEMATIC_LAYER_2 = 2  /* data_fd2_battle_special_cinematic_bg_layers[2] */
-};
-
-/* Fixed resource indices of TAI.DAT (data_fd2_string_resource_filename_tai_dat).
- * Other TAI.DAT loads index it by tile_attribute.cinematic_terrain. */
-enum tai_resource {
-    TAI_EMPTY = 3  /* 10x3 sprite whose rows are all skipped: draws nothing */
-};
-
-/* Fixed resource indices of FDTXT.DAT (data_fd2_string_resource_filename_fdtxt_dat).
- * The text of chapter_id is resource chapter_id + 1. */
-enum fdtxt_resource {
-    FDTXT_ALL_GAME_TEXT = 0  /* data_fd2_all_game_text_ptr */
-};
-
-/* FDFIELD.DAT (data_fd2_string_resource_filename_fdfield_dat) holds three
- * resources per chapter: index chapter_id * FDFIELD_RESOURCES_PER_CHAPTER + slot. */
-enum fdfield_resource {
-    FDFIELD_TILE_MAP              = 0, /* battle_tile_map, data_fd2_battle_tile_map_ptr */
-    FDFIELD_BATTLE_SETUP          = 1, /* chapter_battle_setup, data_fd2_tile_event_data_table_ptr */
-    FDFIELD_SPAWN_POS_TABLE       = 2, /* char_spawn_pos_table, data_fd2_chapter_char_spawn_pos_table */
-    FDFIELD_RESOURCES_PER_CHAPTER = 3
-};
-
-/* FDSHAP.DAT (data_fd2_string_resource_filename_fdshap_dat) holds two
- * resources per tile set: index chapter_battle_setup.tile_set_id *
- * FDSHAP_RESOURCES_PER_TILE_SET + slot. */
-enum fdshap_resource {
-    FDSHAP_TILE_SHEET             = 0, /* tile images, data_fd2_battle_scene_tile_gfx_ptr */
-    FDSHAP_TILE_ATTRIBUTES        = 1, /* tile_attribute per tile id, data_fd2_tile_attribute_flags_buffer_ptr */
-    FDSHAP_RESOURCES_PER_TILE_SET = 2
-};
+    FDOTHER_SPELL_FIRE_PLAYER_SIDE_SPRITES = 0x12, /* 火炎術 effect sprites, caster team != TEAM_ENEMY */
+    FDOTHER_SPELL_BLAZE_PLAYER_SIDE_SPRITES = 0x13, /* 烈炎術 effect sprites, caster team != TEAM_ENEMY */
+    FDOTHER_SPELL_FIRE_ENEMY_SPRITES      = 0x14, /* 火炎術 effect sprites, caster team == TEAM_ENEMY */
+    FDOTHER_SPELL_BLAZE_ENEMY_SPRITES     = 0x15, /* 烈炎術 effect sprites, caster team == TEAM_ENEMY */
+    FDOTHER_SPELL_SHOCK_PLAYER_SIDE_SPRITES = 0x16, /* 電擊術 effect sprites, caster team != TEAM_ENEMY */
+    FDOTHER_SPELL_SHOCK_ENEMY_SPRITES     = 0x17, /* 電擊術 effect sprites, caster team == TEAM_ENEMY */
+    FDOTHER_SPELL_THUNDERBOLT_PLAYER_SIDE_SPRITES = 0x18, /* 落雷術 effect sprites, caster team != TEAM_ENEMY */
+    FDOTHER_SPELL_THUNDERBOLT_ENEMY_SPRITES = 0x19, /* 落雷術 effect sprites, caster team == TEAM_ENEMY */
+    FDOTHER_SPELL_FLAME_DRAGON_PLAYER_SIDE_SPRITES = 0x1A, /* 炎龍術 effect sprites, caster team != TEAM_ENEMY */
+    FDOTHER_SPELL_FLAME_DRAGON_ENEMY_SPRITES = 0x1B, /* 炎龍術 effect sprites, caster team == TEAM_ENEMY */
+    FDOTHER_SPELL_HOLY_BOLT_PLAYER_SIDE_SPRITES = 0x1C, /* 聖光彈 effect sprites, caster team != TEAM_ENEMY */
 ```
 
-2. 字面值換成常數（只改程式碼中 `fd2_load_dat_resource` 呼叫的索引引數或指定給索引變數的值；同一行的其他內容不動）：
-   - `src/rsrc/rsrc.c` fd2_load_dat_resource：`fseek(fp, (long)(index * 4 + 6), SEEK_SET);` 改成 `fseek(fp, (long)(index * 4 + DAT_OFFSET_TABLE_POS), SEEK_SET);`。
-   - `src/rsrc/rsrc.c` fd2_load_chapter_background_layers：`fdother_idx = 0x10;`（函式開頭）與 `idx_base = 0x10;` 都改成 `FDOTHER_CH18_BG_TOP`；`fdother_idx = 0xf;` 改 `FDOTHER_CH10_BG`；`idx_base = 0x23;` 改 `FDOTHER_CH22_BG_TOP`；`idx_base = 0x28;` 改 `FDOTHER_CH23_BG_TOP`；`idx_base = 0x2e;` 改 `FDOTHER_CH28_BG_TOP`；`data_fd2_graphics_animated_bg_buffer_ptr, 0x2a);` 的 `0x2a` 改 `FDOTHER_CH24_BG`；`fdother_idx = 0x37;` 改 `FDOTHER_CH29_BG`。
-   - `src/rsrc/rsrc.c` fd2_load_chapter_portraits_and_dump_tmp：`data_fd2_chapter_current_chapter_id * 3 + 2);`（第 454 行附近）改成 `data_fd2_chapter_current_chapter_id * FDFIELD_RESOURCES_PER_CHAPTER + FDFIELD_SPAWN_POS_TABLE);`。
-   - `src/life/main.c` main：第 76、80、84、88、92、96、100、104 行的索引 `0x1F`、`1`、`2`、`3`、`4`、`5`、`0`、`6` 依序改成 `FDOTHER_COMMON_SFX_BANK`、`FDOTHER_CURSOR_SPRITES`、`FDOTHER_MENU_DIALOG_BOX_SPRITES`、`FDOTHER_PALETTE_REMAP_TABLES`、`FDOTHER_CHINESE_FONT`、`FDOTHER_UI_ANIM_SPRITES`、`FDTXT_ALL_GAME_TEXT`、`FDOTHER_PORTRAIT_SPRITES`。
-   - `src/life/main.c` fd2_main_menu_dispatcher：第 210、233 行 `(uint32)data_fd2_vga_palette_data_ptr, 0);` 的 `0` 改 `FDOTHER_BASE_PALETTE`；第 228 行 `0xD);` 改 `FDOTHER_CAMP_MENU_ATLAS);`。
-   - `src/life/main.c` fd2_load_save_and_init_engine：第 358 行 `(uint32)data_fd2_vga_palette_data_ptr, 0);` 的 `0` 改 `FDOTHER_BASE_PALETTE`。
-   - `src/field/chend2.c` fd2_chapter_23_end：`(uint32)data_fd2_battle_tile_map_ptr, 0x45);` 改 `(uint32)data_fd2_battle_tile_map_ptr, CH24 * FDFIELD_RESOURCES_PER_CHAPTER + FDFIELD_TILE_MAP);`；`(uint32)data_fd2_battle_scene_tile_gfx_ptr, 0x2E);` 改 `(uint32)data_fd2_battle_scene_tile_gfx_ptr, 0x17 * FDSHAP_RESOURCES_PER_TILE_SET + FDSHAP_TILE_SHEET);`；`(uint32)data_fd2_tile_attribute_flags_buffer_ptr, 0x2F);` 改 `(uint32)data_fd2_tile_attribute_flags_buffer_ptr, 0x17 * FDSHAP_RESOURCES_PER_TILE_SET + FDSHAP_TILE_ATTRIBUTES);`，並在第一個呼叫的上一行加註解 `    /* swap in the CH24 map; 0x17 is the tile set of CH24 (its chapter_battle_setup.tile_set_id) */`。
-   - `src/field/chtrans.c` fd2_chapter_transition_menu：第 352 行 `fdother_dat, 0, 10);` 的 `10` 改 `FDOTHER_CHAPTER_INTRO_OVERLAY_SPRITES`；第 432 行 `data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, 0xd);` 的 `0xd` 改 `FDOTHER_CAMP_MENU_ATLAS`。
-   - `src/ui_menu/chintro.c`：fd2_run_chapter_intro_menu_main 的 `fdother_idx = 0x1d;`、`fdother_idx = 0x3f;`、`fdother_idx = 0x0c;` 改成 `FDOTHER_SHOP_MENU_ATLAS_STATE_3`、`FDOTHER_SHOP_MENU_ATLAS_STATE_5`、`FDOTHER_SHOP_MENU_ATLAS`；第 296 行 `0x0d);` 改 `FDOTHER_CAMP_MENU_ATLAS);`；第 448 行 `0x0e);` 改 `FDOTHER_TOWN_MENU_ATLAS);`。
-   - `src/anim/aniend.c` fd2_title_attract_and_main_menu：第 90 行 `0x4D` 改 `FDOTHER_TITLE_SFX_BANK`；第 94 行 `0x4C` 改 `FDOTHER_TITLE_SPLASH_PALETTE`；第 97 行 `0x4A` 改 `FDOTHER_TITLE_SPLASH_IMAGE`；第 107 行 `0x63` 改 `FDOTHER_ATTRACT_ANI_PALETTE`；第 117、152、166、179、191、217 行的 `0x65` 改 `FDOTHER_ATTRACT_SCROLL_PALETTE`；第 210 行 `0x66` 改 `FDOTHER_ATTRACT_FLASH_PALETTE`；第 242 行 `0, 7);` 改 `0, FDOTHER_TITLE_MENU_SPRITES);`；第 245 行 `8);` 改 `FDOTHER_TITLE_MENU_PALETTE);`。第 124 行 `iVar4 + 0x45` 與 fd2_display_cinematic_image_with_fade、fd2_load_and_fade_in_cinematic_image 的引數不動。
-   - `src/anim/aniend.c` 其他函式：fd2_play_game_over_sequence 第 359 行 `0x4F` 改 `FDOTHER_GAME_OVER_SPRITES`；fd2_play_chapter_21_hidden_stage_unlock_cinematic 第 408 行 `0x22` 改 `FDOTHER_HIDDEN_STAGE_UNLOCK_ANIM`；fd2_play_game_ending_cinematic 第 529 行 `0x36` 改 `FDOTHER_ENDING_SPRITES`、第 651 行 `0x3C` 改 `FDOTHER_ENDING_CREDITS_INTRO_IMAGE`、第 660 行 `0x3A` 改 `FDOTHER_ENDING_CREDITS_SPRITES`、第 664 行 `0x39` 改 `FDOTHER_ENDING_CREDITS_PALETTE`、第 701 行 `0x3B` 改 `FDOTHER_ENDING_FINAL_IMAGE`；fd2_play_final_chapter_30_ending 第 813 行 `tai_dat, 0, 3);` 的 `3` 改 `TAI_EMPTY`、第 815 行 `0x38` 改 `FDOTHER_CH30_ENDING_BACKDROP`。
-   - `src/anim/anicine.c`：fd2_display_cinematic_image_with_fade 第 171 行 `0x65` 改 `FDOTHER_ATTRACT_SCROLL_PALETTE`；fd2_play_figani_char_intro_animation 第 238 行 `tai_dat, 0, 3);` 的 `3` 改 `TAI_EMPTY`；fd2_play_full_combat_cinematic 第 442 行 `banner_idx = 3;` 改 `banner_idx = TAI_EMPTY;`，第 495、499、503 行的索引 `0`、`1`、`2` 改 `BG_SPECIAL_CINEMATIC_LAYER_0`、`BG_SPECIAL_CINEMATIC_LAYER_1`、`BG_SPECIAL_CINEMATIC_LAYER_2`。
-   - `src/anim/anispell.c`：fd2_play_ani_file_animation_sequence 第 61 行 `0x4e` 改 `FDOTHER_ANI_1_SFX_BANK`；fd2_play_class_promotion_cinematic 第 295、298、301 行的索引 `0`（`bg_dat, 0, 0);` 的最後一個 `0`）、`1`、`2` 改 `BG_SPECIAL_CINEMATIC_LAYER_0`、`BG_SPECIAL_CINEMATIC_LAYER_1`、`BG_SPECIAL_CINEMATIC_LAYER_2`（第 0 筆在 asm 是 `PUSH EBP`，換成值 0 的常數不改 codegen）。
-   - `src/spell/spellcin.c`：fd2_animate_warp_teleport_char 第 658 行 `0x51` 改 `FDOTHER_WARP_SFX_BANK`；fd2_execute_special_attack_skill 第 1137 行 `bg_dat, 0, 0);` 的最後一個 `0`、第 1140 行 `1`、第 1143 行 `2` 改 `BG_SPECIAL_CINEMATIC_LAYER_0`、`BG_SPECIAL_CINEMATIC_LAYER_1`、`BG_SPECIAL_CINEMATIC_LAYER_2`。
-   - `src/anim/aniui.c` fd2_animate_party_addition_with_appear_effect：第 672 行 `0x5F` 改 `FDOTHER_PARTY_JOIN_SFX_BANK`；第 674 行 `0, 9);` 改 `0, FDOTHER_PARTY_JOIN_FLASH_SPRITES);`。
-   - `src/field/chevt2.c` fd2_chapter_event_handler_3d__ch26_wode_recruit：第 682 行 `0x2D` 改 `FDOTHER_WARD_JOIN_ANIM`。
-   - `src/field/chinit.c` fd2_chapter_25_init：第 1402 行 `0x58` 改 `FDOTHER_EARTHQUAKE_SFX_BANK`。
-   - `src/audio/audio.c` fd2_load_status_effect_sfx：第 104 行 `0, 0x50);` 的 `0x50` 改 `FDOTHER_SPELL_SFX_BANK`。
-   - `src/ui_menu/menucfg.c` fd2_maybe_load_speed_mode_sfx_bank：第 415 行 `0x40` 改 `FDOTHER_SPEED_MODE_HIT_SFX_BANK`。
+   - 在 `    FDOTHER_SHOP_MENU_ATLAS_STATE_3       = 0x1D, /* fd2_run_chapter_intro_menu_main, intro-menu state 3 */` 這一行之後插入：
+
+```c
+    FDOTHER_SPELL_HOLY_BOLT_ENEMY_SPRITES = 0x1E, /* 聖光彈 effect sprites, caster team == TEAM_ENEMY */
+```
+
+   - 在 `    FDOTHER_COMMON_SFX_BANK               = 0x1F, /* data_fd2_audio_fdother_sfx_bank_buf_ptr (enum common_sfx) */` 這一行之後插入：
+
+```c
+    FDOTHER_SPELL_THUNDERCLAP_PLAYER_SIDE_SPRITES = 0x20, /* 轟雷術 effect sprites, caster team != TEAM_ENEMY */
+    FDOTHER_SPELL_THUNDERCLAP_ENEMY_SPRITES = 0x21, /* 轟雷術 effect sprites, caster team == TEAM_ENEMY */
+```
+
+   - 在 `    FDOTHER_CH22_BG_TOP                   = 0x23, /* top half of the CH22 background; the next index is the bottom half */` 這一行之後插入：
+
+```c
+    FDOTHER_SPELL_DIVINE_THUNDER_PLAYER_SIDE_SPRITES = 0x25, /* 神雷術 effect sprites, caster team != TEAM_ENEMY */
+    FDOTHER_SPELL_DIVINE_THUNDER_ENEMY_SPRITES = 0x26, /* 神雷術 effect sprites, caster team == TEAM_ENEMY */
+    FDOTHER_SPELL_SKYFIRE_PLAYER_SIDE_SPRITES = 0x27, /* 天火術 effect sprites, caster team != TEAM_ENEMY */
+```
+
+   - 在 `    FDOTHER_CH24_BG                       = 0x2A, /* text-scroll background of CH24 */` 這一行之後插入：
+
+```c
+    FDOTHER_SPELL_SKYFIRE_ENEMY_SPRITES   = 0x2B, /* 天火術 effect sprites, caster team == TEAM_ENEMY */
+    FDOTHER_SPELL_DEATH_CURSE_ENEMY_SPRITES = 0x2C, /* 咒殺術 effect sprites, caster team == TEAM_ENEMY */
+```
+
+   - 在 `    FDOTHER_WARP_SFX_BANK                 = 0x51, /* SFX bank of fd2_animate_warp_teleport_char */` 這一行之後插入：
+
+```c
+    FDOTHER_SPELL_FIRE_SFX_BANK           = 0x52, /* SFX bank of the 火炎術 and 烈炎術 casts (fd2_play_spell_cast_sequence) */
+    FDOTHER_SPELL_FLAME_DRAGON_SFX_BANK   = 0x53, /* SFX bank of the 炎龍術 cast */
+    FDOTHER_SPELL_SKYFIRE_SFX_BANK        = 0x54, /* SFX bank of the 天火術 cast */
+    FDOTHER_SPELL_SHOCK_SFX_BANK          = 0x55, /* SFX bank of the 電擊術 cast */
+    FDOTHER_SPELL_THUNDERBOLT_SFX_BANK    = 0x56, /* SFX bank of the 落雷術 cast */
+    FDOTHER_SPELL_THUNDERCLAP_SFX_BANK    = 0x57, /* SFX bank of the 轟雷術 cast */
+```
+
+   - 在 `    FDOTHER_EARTHQUAKE_SFX_BANK           = 0x58, /* earthquake SFX of fd2_chapter_25_init; also the cast-intro bank of 神雷術 */` 這一行之後插入：
+
+```c
+    FDOTHER_SPELL_HOLY_BOLT_SFX_BANK      = 0x59, /* SFX bank of the 聖光彈 cast */
+    FDOTHER_SPELL_DEATH_CURSE_SFX_BANK    = 0x5A, /* SFX bank of the 咒殺術 cast */
+```
+
+2. `src/anim/anispell.c` fd2_play_spell_cast_sequence：把下面三行
+
+```c
+    const uint8 player_team_sprite_id[9]  = { 18, 19, 26, 39, 22, 24, 32, 37, 28 };
+    const uint8 enemy_team_sprite_id[10]  = { 20, 21, 27, 43, 23, 25, 33, 38, 30, 44 };
+    const uint8 intro_sfx_bank[10]      = { 82, 82, 83, 84, 85, 86, 87, 88, 89, 90 };
+```
+
+   換成（陣列長度、型別、順序不變；每項依 spell_id 0～9；player_team_sprite_id 仍是 9 項）：
+
+```c
+    /* FDOTHER.DAT spell-effect sprite sheets by spell_id, for a caster whose
+     * team is not TEAM_ENEMY (no entry for SPELL_DEATH_CURSE). */
+    const uint8 player_team_sprite_id[9]  = {
+        FDOTHER_SPELL_FIRE_PLAYER_SIDE_SPRITES,
+        FDOTHER_SPELL_BLAZE_PLAYER_SIDE_SPRITES,
+        FDOTHER_SPELL_FLAME_DRAGON_PLAYER_SIDE_SPRITES,
+        FDOTHER_SPELL_SKYFIRE_PLAYER_SIDE_SPRITES,
+        FDOTHER_SPELL_SHOCK_PLAYER_SIDE_SPRITES,
+        FDOTHER_SPELL_THUNDERBOLT_PLAYER_SIDE_SPRITES,
+        FDOTHER_SPELL_THUNDERCLAP_PLAYER_SIDE_SPRITES,
+        FDOTHER_SPELL_DIVINE_THUNDER_PLAYER_SIDE_SPRITES,
+        FDOTHER_SPELL_HOLY_BOLT_PLAYER_SIDE_SPRITES
+    };
+    /* the same for a TEAM_ENEMY caster */
+    const uint8 enemy_team_sprite_id[10]  = {
+        FDOTHER_SPELL_FIRE_ENEMY_SPRITES,
+        FDOTHER_SPELL_BLAZE_ENEMY_SPRITES,
+        FDOTHER_SPELL_FLAME_DRAGON_ENEMY_SPRITES,
+        FDOTHER_SPELL_SKYFIRE_ENEMY_SPRITES,
+        FDOTHER_SPELL_SHOCK_ENEMY_SPRITES,
+        FDOTHER_SPELL_THUNDERBOLT_ENEMY_SPRITES,
+        FDOTHER_SPELL_THUNDERCLAP_ENEMY_SPRITES,
+        FDOTHER_SPELL_DIVINE_THUNDER_ENEMY_SPRITES,
+        FDOTHER_SPELL_HOLY_BOLT_ENEMY_SPRITES,
+        FDOTHER_SPELL_DEATH_CURSE_ENEMY_SPRITES
+    };
+    /* FDOTHER.DAT SFX bank of the cast, by spell_id */
+    const uint8 intro_sfx_bank[10]      = {
+        FDOTHER_SPELL_FIRE_SFX_BANK,
+        FDOTHER_SPELL_FIRE_SFX_BANK,
+        FDOTHER_SPELL_FLAME_DRAGON_SFX_BANK,
+        FDOTHER_SPELL_SKYFIRE_SFX_BANK,
+        FDOTHER_SPELL_SHOCK_SFX_BANK,
+        FDOTHER_SPELL_THUNDERBOLT_SFX_BANK,
+        FDOTHER_SPELL_THUNDERCLAP_SFX_BANK,
+        FDOTHER_EARTHQUAKE_SFX_BANK,
+        FDOTHER_SPELL_HOLY_BOLT_SFX_BANK,
+        FDOTHER_SPELL_DEATH_CURSE_SFX_BANK
+    };
+```
+
 3. tests/：沒有改名，不必改。
 4. build 後以關卡確認 FD2.EXE identical。
 
 ### 手動
 
-無：本單位沒有腳本不做的 Ghidra 修改（新 enum 由 ghidra_apply.py 依 header 建在 /fd2/rsrc）。
+無：`fdother_resource` 的新成員由 ghidra_apply.py 依 header 加進 /fd2/rsrc 的既有 enum（現為 1 byte，新值最大 0x5A 放得下）；三張表在 Ghidra 中的型別與標籤不屬於本單位（由 object2_00052539 處置），本單位不改。
 
 ## Ghidra 標籤
 

@@ -482,9 +482,45 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
     const int32 shake_x_offsets[4]      = { 6, 4, 2, 0 };
     const int32 shake_y_row_offsets[4]  = { -3, -2, -1, 0 };
     const uint8 hp_lerp_hits[10]        = { 7, 8, 6, 13, 6, 6, 5, 5, 16, 20 };
-    const uint8 player_team_sprite_id[9]  = { 18, 19, 26, 39, 22, 24, 32, 37, 28 };
-    const uint8 enemy_team_sprite_id[10]  = { 20, 21, 27, 43, 23, 25, 33, 38, 30, 44 };
-    const uint8 intro_sfx_bank[10]      = { 82, 82, 83, 84, 85, 86, 87, 88, 89, 90 };
+    /* FDOTHER.DAT spell-effect sprite sheets by spell_id, for a caster whose
+     * team is not TEAM_ENEMY (no entry for SPELL_DEATH_CURSE). */
+    const uint8 player_team_sprite_id[9]  = {
+        FDOTHER_SPELL_FIRE_PLAYER_SIDE_SPRITES,
+        FDOTHER_SPELL_BLAZE_PLAYER_SIDE_SPRITES,
+        FDOTHER_SPELL_FLAME_DRAGON_PLAYER_SIDE_SPRITES,
+        FDOTHER_SPELL_SKYFIRE_PLAYER_SIDE_SPRITES,
+        FDOTHER_SPELL_SHOCK_PLAYER_SIDE_SPRITES,
+        FDOTHER_SPELL_THUNDERBOLT_PLAYER_SIDE_SPRITES,
+        FDOTHER_SPELL_THUNDERCLAP_PLAYER_SIDE_SPRITES,
+        FDOTHER_SPELL_DIVINE_THUNDER_PLAYER_SIDE_SPRITES,
+        FDOTHER_SPELL_HOLY_BOLT_PLAYER_SIDE_SPRITES
+    };
+    /* the same for a TEAM_ENEMY caster */
+    const uint8 enemy_team_sprite_id[10]  = {
+        FDOTHER_SPELL_FIRE_ENEMY_SPRITES,
+        FDOTHER_SPELL_BLAZE_ENEMY_SPRITES,
+        FDOTHER_SPELL_FLAME_DRAGON_ENEMY_SPRITES,
+        FDOTHER_SPELL_SKYFIRE_ENEMY_SPRITES,
+        FDOTHER_SPELL_SHOCK_ENEMY_SPRITES,
+        FDOTHER_SPELL_THUNDERBOLT_ENEMY_SPRITES,
+        FDOTHER_SPELL_THUNDERCLAP_ENEMY_SPRITES,
+        FDOTHER_SPELL_DIVINE_THUNDER_ENEMY_SPRITES,
+        FDOTHER_SPELL_HOLY_BOLT_ENEMY_SPRITES,
+        FDOTHER_SPELL_DEATH_CURSE_ENEMY_SPRITES
+    };
+    /* FDOTHER.DAT SFX bank of the cast, by spell_id */
+    const uint8 intro_sfx_bank[10]      = {
+        FDOTHER_SPELL_FIRE_SFX_BANK,
+        FDOTHER_SPELL_FIRE_SFX_BANK,
+        FDOTHER_SPELL_FLAME_DRAGON_SFX_BANK,
+        FDOTHER_SPELL_SKYFIRE_SFX_BANK,
+        FDOTHER_SPELL_SHOCK_SFX_BANK,
+        FDOTHER_SPELL_THUNDERBOLT_SFX_BANK,
+        FDOTHER_SPELL_THUNDERCLAP_SFX_BANK,
+        FDOTHER_EARTHQUAKE_SFX_BANK,
+        FDOTHER_SPELL_HOLY_BOLT_SFX_BANK,
+        FDOTHER_SPELL_DEATH_CURSE_SFX_BANK
+    };
 
     uint8  *target_ids = (uint8 *)target_ids_arg;
     uint32  figani_buf[SPELL_CAST_FIGANI_SLOT_COUNT];
