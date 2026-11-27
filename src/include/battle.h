@@ -50,7 +50,7 @@ enum cursor_overlay_mode {
 
 typedef struct {
     /* flags: bit 0x10 advances the tile id by half the ambient palette phase;
-     * bit 0x80 marks tiles redrawn by fd2_blit_animated_tile_at_pos; bits 0x60
+     * bit 0x80 is enum tile_attribute_layer; bits 0x60
      * give the pickup class (enum tile_attribute_pickup). */
     uint8 flags;              /* +0 */ /* enum tile_attribute_flag */
     uint8 terrain_class;      /* +1  index of the terrain modifier tables and of the per-terrain movement costs */
@@ -84,6 +84,15 @@ enum tile_attribute_pickup {
     TILE_ATTR_PICKUP_MASK   = 0x60,
     TILE_ATTR_PICKUP_CHEST  = 0x20,  /* chest: GAME_TEXT_CHEST_OPEN_PROMPT */
     TILE_ATTR_PICKUP_BURIED = 0x40   /* buried treasure: GAME_TEXT_TREASURE_DIG_PROMPT */
+};
+
+/* Bit of tile_attribute.flags for tiles that cover the characters (tree
+ * tops, roofs): after all characters are drawn,
+ * fd2_redraw_terrain_tiles_under_chars repaints the tile of every character
+ * and the tile above it, and fd2_blit_animated_tile_at_pos draws only the
+ * tiles with this bit set. The base tile map draws every tile. */
+enum tile_attribute_layer {
+    TILE_ATTR_OVER_CHARS = 0x80
 };
 
 /* Battle tile map: FDFIELD.DAT resource chapter * 3, pointed to by

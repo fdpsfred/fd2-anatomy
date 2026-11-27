@@ -409,6 +409,8 @@ enum /fd2/battle/tile_attribute_flag | size=0x1
     TILE_ATTR_ANIM_AMBIENT = 0x10
     TILE_ATTR_ANIM_STEP_1 = 0x4
     TILE_ATTR_ANIM_STEP_2 = 0x8
+enum /fd2/battle/tile_attribute_layer | size=0x1
+    TILE_ATTR_OVER_CHARS = 0x80
 enum /fd2/battle/tile_attribute_pickup | size=0x1
     TILE_ATTR_PICKUP_BURIED = 0x40
     TILE_ATTR_PICKUP_CHEST = 0x20
@@ -1008,6 +1010,8 @@ enum /fd2/gfx/cursor_sprite | size=0x4
     CURSOR_SPRITE_OPEN_TOP = 0x5
 enum /fd2/gfx/decimal_number_geometry | size=0x1
     DECIMAL_DIGIT_ADVANCE = 0x6
+enum /fd2/gfx/dimmed_tile_ramp | size=0x1
+    DIMMED_TILE_RAMP_FIRST_COLOR = 0x18
 enum /fd2/gfx/font_glyph_geometry | size=0x1
     GLYPH_HEIGHT = 0x10
     GLYPH_WIDTH = 0x10
@@ -1062,6 +1066,11 @@ struct /fd2/gfx/saved_screen_block_header | size=0x8 | align=0x1 | packing=disab
     +0x000 | 0x2    | /ushort | width
     +0x002 | 0x2    | /ushort | height
     +0x004 | 0x4    | /uint | offset
+enum /fd2/gfx/scaled_blit_fixed_point | size=0x2
+    SCALED_BLIT_FP_PIXEL = 0x80
+    SCALED_BLIT_FP_SCREEN_HEIGHT = 0x6400
+    SCALED_BLIT_FP_SCREEN_WIDTH = 0xa000
+    SCALED_BLIT_FP_TILE = 0xc00
 enum /fd2/gfx/scaled_tile_table_layout | size=0x2
     SCALED_TILE_TABLE_COLS = 0x40
     SCALED_TILE_TABLE_ROWS = 0x40

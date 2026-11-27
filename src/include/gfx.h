@@ -201,6 +201,14 @@ enum tint_ramp {
     TINT_RAMP_COLOR_COUNT = 8
 };
 
+/* Dimmed 24x24 tiles (fd2_tile_blit_24x24_dimmed_grayscale) colour every
+ * opaque pixel from the ramp of TINT_RAMP_COLOR_COUNT palette entries that
+ * starts at DIMMED_TILE_RAMP_FIRST_COLOR:
+ * DIMMED_TILE_RAMP_FIRST_COLOR + (pixel & (TINT_RAMP_COLOR_COUNT - 1)). */
+enum dimmed_tile_ramp {
+    DIMMED_TILE_RAMP_FIRST_COLOR = 0x18  /* palette entries 0x18..0x1F */
+};
+
 /* Combat panel HP bar. fd2_render_combat_hp_bar_segments draws the bar as
  * one-pixel-wide segments, one per column. A bar with n filled segments
  * (n > 0) has its fill in columns 0..n and its right end in column
@@ -382,6 +390,17 @@ enum font_glyph_index {
 enum summon_aura_ring_layout {
     SUMMON_AURA_RING_SLOT_COUNT  = 8,   /* slots: entries of the two ring tables */
     SUMMON_AURA_RING_FRAME_COUNT = 0xF  /* frames of each sprite group (sprites 0..14, 15..29) */
+};
+
+/* Fixed-point source coordinates of the scaled blitters
+ * (fd2_blit_scaled_tile_map_view, fd2_blit_scaled_chapter_pose):
+ * SCALED_BLIT_FP_PIXEL units are one source pixel, so a scale step of
+ * SCALED_BLIT_FP_PIXEL draws at 1:1. */
+enum scaled_blit_fixed_point {
+    SCALED_BLIT_FP_PIXEL         = 0x80,                                 /* one source pixel */
+    SCALED_BLIT_FP_TILE          = TILE_SIZE * SCALED_BLIT_FP_PIXEL,     /* 0xC00: one battle tile */
+    SCALED_BLIT_FP_SCREEN_WIDTH  = SCREEN_WIDTH * SCALED_BLIT_FP_PIXEL,  /* 0xA000: width of a 320x200 source bitmap */
+    SCALED_BLIT_FP_SCREEN_HEIGHT = SCREEN_HEIGHT * SCALED_BLIT_FP_PIXEL  /* 0x6400: height of a 320x200 source bitmap */
 };
 
 /* Tile pointer table passed to fd2_blit_scaled_tile_map_view as
