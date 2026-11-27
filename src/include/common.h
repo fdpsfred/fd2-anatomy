@@ -108,6 +108,15 @@ enum inventory_slot_flag {
     SLOT_EMPTY    = 0x80   /* the slot holds no item */
 };
 
+/* Item id that marks an entry without an item in the item lists units are
+ * made from (char_spawn_record.item_ids, character_base.carried_items).
+ * item_ids[2..7] and carried_items entries equal to it give their inventory
+ * slot SLOT_EMPTY. When item_ids[0] equals it, item_ids[1] moves to slot 0
+ * and slot 1 gets SLOT_EMPTY; item_ids[1] is never compared with it. */
+enum item_id_marker {
+    ITEM_ID_EMPTY = 0xFF
+};
+
 /* The equip logic sorts equipped items into two classes by item id alone and
  * keeps at most one equipped item per class. */
 enum equip_class_item_range {

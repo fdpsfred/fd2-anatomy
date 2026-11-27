@@ -79,6 +79,18 @@ enum parallax_bg_width {
     PARALLAX_BG_WIDTH_CH22_CH23 = 0x198  /* 408: chapter indices 0x15 and 0x16 */
 };
 
+/* Height in rows of the two-part parallax background that
+ * fd2_load_chapter_background_layers builds in
+ * data_fd2_graphics_static_bg_buffer_ptr: the buffer is width * height
+ * bytes (width from enum parallax_bg_width), the top half sprite is drawn
+ * at row 0 and the bottom half at row height / 2. */
+enum parallax_bg_height {
+    PARALLAX_BG_HEIGHT_CH18 = 0xE2,  /* 226: chapter index 0x11 */
+    PARALLAX_BG_HEIGHT_CH22 = 0x114, /* 276: chapter index 0x15 */
+    PARALLAX_BG_HEIGHT_CH23 = 0x100, /* 256: chapter index 0x16 */
+    PARALLAX_BG_HEIGHT_CH28 = 0xF4   /* 244: chapter index 0x1B */
+};
+
 /* Battle character sprites have this many frames per facing. The animation
  * phase cycles 0..3; phase 3 has no frame of its own, so readers either fold
  * it back to frame 1 or hold frame 2. */

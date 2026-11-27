@@ -136,6 +136,14 @@ enum fdshap_resource {
     FDSHAP_RESOURCES_PER_TILE_SET = 2
 };
 
+/* Index into data_fd2_battle_runtime_char_array_ptr that
+ * fd2_load_chapter_battle_data keeps for 鐵諾 before CH14: when the next
+ * party roster entry is not CHAR_TINO, this slot is left empty
+ * (CHARFLAG_DEAD) and the entry goes to the next slot. */
+enum battle_party_slot {
+    BATTLE_SLOT_RESERVED_FOR_TINO = 6
+};
+
 /* Spawn position table: FDFIELD.DAT resource chapter * 3 + 2, pointed to by
  * data_fd2_chapter_char_spawn_pos_table while a chapter places its units.
  * positions[i] is the place of spawn record i; the player units follow at

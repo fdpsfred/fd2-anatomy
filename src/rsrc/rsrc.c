@@ -96,8 +96,8 @@ void fd2_load_chapter_background_layers(void)
     uint32 top_sprite;
     uint32 bot_sprite;
 
-    bg_width = 0x1ce;
-    bg_height = 0xe2;
+    bg_width = PARALLAX_BG_WIDTH_CH18_CH28;
+    bg_height = PARALLAX_BG_HEIGHT_CH18;
     fdother_idx = FDOTHER_CH18_BG_TOP;
 
     if (data_fd2_graphics_static_bg_buffer_ptr != 0) {
@@ -120,15 +120,15 @@ void fd2_load_chapter_background_layers(void)
                data_fd2_chapter_current_chapter_id == CH28) {
         idx_base = FDOTHER_CH18_BG_TOP;
         if (data_fd2_chapter_current_chapter_id == CH22) {
-            bg_width = 0x198;
-            bg_height = 0x114;
+            bg_width = PARALLAX_BG_WIDTH_CH22_CH23;
+            bg_height = PARALLAX_BG_HEIGHT_CH22;
             idx_base = FDOTHER_CH22_BG_TOP;
         } else if (data_fd2_chapter_current_chapter_id == CH23) {
-            bg_width = 0x198;
-            bg_height = 0x100;
+            bg_width = PARALLAX_BG_WIDTH_CH22_CH23;
+            bg_height = PARALLAX_BG_HEIGHT_CH23;
             idx_base = FDOTHER_CH23_BG_TOP;
         } else if (data_fd2_chapter_current_chapter_id == CH28) {
-            bg_height = 0xf4;
+            bg_height = PARALLAX_BG_HEIGHT_CH28;
             idx_base = FDOTHER_CH28_BG_TOP;
         }
 
@@ -202,7 +202,7 @@ void fd2_load_chapter_background_layers(void)
  * ---------------------------------------------------------------- */
 int fd2_load_portrait_to_cache(uint32 portrait_id, uint32 fp)
 {
-    int32  sprite_offsets[13];
+    int32  sprite_offsets[PORTRAIT_CACHE_SLOT_FRAME_COUNT + 1];
     uint32 data_size;
     void  *hdr_buf;
     int    i;
@@ -211,11 +211,11 @@ int fd2_load_portrait_to_cache(uint32 portrait_id, uint32 fp)
     fseek((void *)fp, PORTRAIT_FILE_HEADER_SIZE, SEEK_SET);
     hdr_buf = malloc(PORTRAIT_FILE_OFFSET_TABLE_SIZE);
     fread(hdr_buf, 1, PORTRAIT_FILE_OFFSET_TABLE_SIZE, (void *)fp);
-    for (i = 0; i < 0xd; i++) {
+    for (i = 0; i < (int)PORTRAIT_CACHE_SLOT_FRAME_COUNT + 1; i++) {
         sprite_offsets[i] =
             *(int32 *)((uint8 *)hdr_buf + (portrait_id * 0xc + i) * 4);
     }
-    data_size = (uint32)(sprite_offsets[12] - sprite_offsets[0]);
+    data_size = (uint32)(sprite_offsets[PORTRAIT_CACHE_SLOT_FRAME_COUNT] - sprite_offsets[0]);
     free(hdr_buf);
 
     if (data_fd2_resource_portrait_cache_count == 0) {
@@ -224,7 +224,7 @@ int fd2_load_portrait_to_cache(uint32 portrait_id, uint32 fp)
         fseek((void *)fp, sprite_offsets[0], SEEK_SET);
         fread((void *)((uint32)data_fd2_portrait_sprite_cache + PORTRAIT_CACHE_OFFSET_TABLE_SIZE), 1, data_size,
               (void *)fp);
-        for (i = 0; i < 0xc; i++) {
+        for (i = 0; i < (int)PORTRAIT_CACHE_SLOT_FRAME_COUNT; i++) {
             *(int32 *)((uint32)data_fd2_portrait_sprite_cache + i * 4) =
                 (sprite_offsets[i] - sprite_offsets[0]) + PORTRAIT_CACHE_OFFSET_TABLE_SIZE;
         }
@@ -243,7 +243,7 @@ int fd2_load_portrait_to_cache(uint32 portrait_id, uint32 fp)
         fread((void *)((uint32)data_fd2_portrait_sprite_cache
                        + data_fd2_resource_portrait_cache_buffer_used),
               1, data_size, (void *)fp);
-        for (i = 0; i < 0xc; i++) {
+        for (i = 0; i < (int)PORTRAIT_CACHE_SLOT_FRAME_COUNT; i++) {
             *(int32 *)((uint32)data_fd2_portrait_sprite_cache
                        + (data_fd2_resource_portrait_cache_count * 0xc + i) * 4)
                 = (int32)(data_fd2_resource_portrait_cache_buffer_used
@@ -308,13 +308,13 @@ void fd2_load_chapter_battle_data(uint32 /* enum chapter_id */ chapter_id)
         (uint32)data_fd2_string_resource_filename_fdtxt_dat,
         (uint32)data_fd2_current_chapter_text_ptr, chapter_id + 1);
 
-    fdfield_x3 = chapter_id * 3;
+    fdfield_x3 = chapter_id * FDFIELD_RESOURCES_PER_CHAPTER;
     data_fd2_chapter_char_spawn_pos_table = (char_spawn_pos_table *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdfield_dat,
-        (uint32)data_fd2_chapter_char_spawn_pos_table, fdfield_x3 + 2);
+        (uint32)data_fd2_chapter_char_spawn_pos_table, fdfield_x3 + FDFIELD_SPAWN_POS_TABLE);
     data_fd2_tile_event_data_table_ptr = (chapter_battle_setup *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdfield_dat,
-        (uint32)data_fd2_tile_event_data_table_ptr, fdfield_x3 + 1);
+        (uint32)data_fd2_tile_event_data_table_ptr, fdfield_x3 + FDFIELD_BATTLE_SETUP);
     data_fd2_battle_tile_map_ptr = (battle_tile_map *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdfield_dat,
         (uint32)data_fd2_battle_tile_map_ptr, fdfield_x3);
@@ -327,10 +327,10 @@ void fd2_load_chapter_battle_data(uint32 /* enum chapter_id */ chapter_id)
     scene_id = data_fd2_tile_event_data_table_ptr->tile_set_id;
     data_fd2_battle_scene_tile_gfx_ptr = (void *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdshap_dat,
-        (uint32)data_fd2_battle_scene_tile_gfx_ptr, (uint32)scene_id * 2);
+        (uint32)data_fd2_battle_scene_tile_gfx_ptr, (uint32)scene_id * FDSHAP_RESOURCES_PER_TILE_SET);
     data_fd2_tile_attribute_flags_buffer_ptr = (tile_attribute *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdshap_dat,
-        (uint32)data_fd2_tile_attribute_flags_buffer_ptr, (uint32)scene_id * 2 + 1);
+        (uint32)data_fd2_tile_attribute_flags_buffer_ptr, (uint32)scene_id * FDSHAP_RESOURCES_PER_TILE_SET + FDSHAP_TILE_ATTRIBUTES);
 
     fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
 
@@ -367,13 +367,13 @@ void fd2_load_chapter_battle_data(uint32 /* enum chapter_id */ chapter_id)
     }
 
     field_pos = (uint8 *)((uint32)data_fd2_chapter_char_spawn_pos_table
-        + data_fd2_resource_field_char_record_count * 6 + 2);
+        + data_fd2_resource_field_char_record_count * 6 + offsetof(char_spawn_pos_table, positions));
     template_ptr = (uint8 *)data_fd2_shared_menu_party_roster_buffer_ptr;
 
     for (char_iter = 0;
          (int)char_iter < (int)data_fd2_battle_party_slot_count;
          char_iter++) {
-        if (((int)chapter_id < (int)CH14 && char_iter == 6
+        if (((int)chapter_id < (int)CH14 && char_iter == BATTLE_SLOT_RESERVED_FOR_TINO
              && template_ptr[8] != CHAR_TINO)
             || (int)data_fd2_shared_menu_party_member_count
                    <= (int)active_count) {
@@ -385,7 +385,7 @@ void fd2_load_chapter_battle_data(uint32 /* enum chapter_id */ chapter_id)
             memmove(dst, template_ptr, RUNTIME_CHAR_SIZE);
             dst->pos_x = field_pos[0];
             dst->pos_y = field_pos[2];
-            field_pos += 6;
+            field_pos += sizeof(char_spawn_pos);
             slot = fd2_load_portrait_to_cache((uint32)dst->form_id,
                                               (uint32)fp);
             dst->sprite_slot = (uint8)slot;
@@ -548,7 +548,7 @@ void fd2_dialog_open_speaker_portrait(uint32 portrait_id)
         SCREEN_PITCH);
 
     for (frame_iter = 5; -1 < (int)frame_iter; frame_iter--) {
-        y_offset = frame_iter * 0xd + 0x70;
+        y_offset = frame_iter * DIALOG_SLIDE_ROWS_PER_FRAME + DIALOG_FRAME_BOTTOM_ROW;
         fd2_slide_panel_down_step(y_offset,
             (uint32)data_fd2_ui_slide_anim_accumulator_buf_ptr,
             (uint32)data_fd2_ui_slide_composed_target_buf_ptr);
@@ -663,9 +663,9 @@ int fd2_load_chapter_shop_item_ids(uint8 *out_buf)
     uint32 iter;
     uint32 src_byte;
 
-    max_count = 8;
+    max_count = CHAPTER_SHOP_ITEM_SLOTS;
     if (data_fd2_ui_town_menu_cursor == TOWN_MENU_WEAPON_SHOP) {
-        max_count = 0xc;
+        max_count = CHAPTER_SHOP_WEAPON_SLOTS;
         table_off = offsetof(chapter_intro_metadata_entry, weapon_shop_items);
     } else if (data_fd2_ui_town_menu_cursor == TOWN_MENU_ITEM_SHOP) {
         table_off = offsetof(chapter_intro_metadata_entry, item_shop_items);
@@ -677,7 +677,7 @@ int fd2_load_chapter_shop_item_ids(uint8 *out_buf)
     for (iter = 0; (int)iter < (int)max_count; iter++) {
         src_byte = (uint32)data_fd2_chapter_intro_active_metadata_entry_ptr
                    + table_off + iter;
-        if (*(uint8 *)src_byte == 0xff) {
+        if (*(uint8 *)src_byte == ITEM_ID_EMPTY) {
             break;
         }
         *(uint8 *)(out_buf + out_count) = *(uint8 *)src_byte;
