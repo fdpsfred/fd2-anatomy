@@ -170,11 +170,11 @@ void fd2_draw_spell_selection_list(uint32 caster_idx, uint32 highlighted_idx,
         row_y = (row_pixel + 0x6c) * 0x140;
         fd2_blit_sheet_sprite_at_offset(col_addr_offset + 0x32 + row_y, SCREEN_PITCH,
                                         data_fd2_ui_anim_sprite_sheet_ptr,
-                                        0x5c);
+                                        UI_SPRITE_SPELL_LIST_MP);
 
         pSpell = fd2_get_spell_effect_entry((int)spell_id_list[spell_iter]);
         fd2_render_decimal_number_to_buffer(col_addr_offset + 0x49 + row_y,
-                                            SCREEN_PITCH, (uint32)pSpell->mp_cost, 0x2a, 2);
+                                            SCREEN_PITCH, (uint32)pSpell->mp_cost, UI_SPRITE_DIGITS_GREEN, 2);
     }
 }
 

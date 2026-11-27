@@ -177,6 +177,18 @@ enum recruit_party_threshold {
     RECRUIT_PARTY_THRESHOLD_CH28 = RECRUIT_SELECT_COUNT_CH28 + 1  /* 20: from CH28 on */
 };
 
+/* Sprite indices shared by the FDOTHER.DAT menu-screen atlases loaded into
+ * data_fd2_ui_menu_screen_sprite_atlas_buf_ptr: every atlas uses these
+ * indices for the same sprites. Sprite 0 is the full-screen background. */
+enum menu_screen_sprite {
+    MENU_SCREEN_SPRITE_CORNER_FIRST     = 0x03, /* corner i (0..3) of the intro dialog: 3 + 2i, lit 4 + 2i */
+    MENU_SCREEN_SPRITE_SCROLL_UP        = 0x0B, /* 2 frames: arrow above a list that scrolls up */
+    MENU_SCREEN_SPRITE_SCROLL_DOWN      = 0x0D, /* 2 frames: arrow below a list that scrolls down */
+    MENU_SCREEN_SPRITE_GOLD             = 0x0F, /* coin before a price */
+    MENU_SCREEN_SPRITE_SCROLL_NONE      = 0x11, /* drawn in place of either arrow when the list cannot scroll that way */
+    MENU_SCREEN_SPRITE_TRADE_ANIM_FIRST = 0x17  /* first frame of the facility's transaction animation */
+};
+
 /* ---- globals ---- */
 extern uint32 data_fd2_battle_current_active_char_idx;                  /* 0x53AE9 */
 

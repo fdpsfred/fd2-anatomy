@@ -276,12 +276,12 @@ void fd2_animate_spell_full_screen_flash(uint32 caster_idx, uint32 spell_id,
 
     /* variant-A (white flash) composite into the live back-buffer */
     fd2_composite_chars_with_spell_effect_overlay(
-        (uint32)data_fd2_graphics_work_area_ptr, target_count, char_idx_array, 0x4a);
+        (uint32)data_fd2_graphics_work_area_ptr, target_count, char_idx_array, PORTRAIT_SHEET_SPELL_FLASH_A);
 
     /* variant-B (colour flash) composite into a fresh secondary buffer */
     flash_buf = (uint8 *)malloc(WORK_AREA_SIZE);
     fd2_composite_chars_with_spell_effect_overlay(
-        (uint32)flash_buf, target_count, char_idx_array, 0x4b);
+        (uint32)flash_buf, target_count, char_idx_array, PORTRAIT_SHEET_SPELL_FLASH_B);
 
     /* strobe: alternate A/B four times (8 blits, 8 delays) */
     for (iter = 0; iter < 4; iter++) {
@@ -534,7 +534,7 @@ void fd2_play_death_animation_and_mark_dead(void)
             frame_sprite_addr =
                 data_fd2_ui_anim_sprite_sheet_ptr +
                 *(int *)(data_fd2_ui_anim_sprite_sheet_ptr +
-                         (frame_iter + 0x44) * 4 + 6);
+                         (frame_iter + UI_SPRITE_DEATH_ANIM_FIRST) * 4 + 6);
             fd2_blit_sprite_with_decoded_pixels(dying_screen_pos[tgt_iter],
                                                 frame_sprite_addr, WORK_AREA_PITCH);
         }
@@ -552,7 +552,7 @@ void fd2_play_death_animation_and_mark_dead(void)
                 dying_screen_pos[tgt_iter],
                 data_fd2_ui_anim_sprite_sheet_ptr +
                     *(int *)(data_fd2_ui_anim_sprite_sheet_ptr +
-                             (frame_iter + 0x44) * 4 + 6),
+                             (frame_iter + UI_SPRITE_DEATH_ANIM_FIRST) * 4 + 6),
                 WORK_AREA_PITCH);
         }
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
@@ -1077,7 +1077,7 @@ uint32 fd2_animate_combat_speech_bubbles(uint32 attacker_idx, uint32 defender_id
     }
 
     for (frame_iter = 0; (int)frame_iter < 10; frame_iter++) {
-        sprite_id = frame_iter + 0x27;
+        sprite_id = frame_iter + PORTRAIT_SHEET_COMBAT_PANEL_OPEN_FIRST;
 
         attacker_buf = fd2_alloc_and_blit_indexed_sprite_chunk(
             data_fd2_resource_portrait_sheet_ptr, SCREEN_BASE, SCREEN_PITCH,
@@ -1169,7 +1169,7 @@ void fd2_animate_phase_banner_slide_in(uint32 banner_sprite_id)
         free((void *)blit_buf);
         blit_buf = fd2_alloc_and_blit_indexed_sprite_chunk(
             data_fd2_ui_anim_sprite_sheet_ptr, (uint32)snapshot_buf, SCREEN_PITCH,
-            0xa9, 0x56, 0x51);
+            0xa9, 0x56, UI_SPRITE_PHASE_BANNER_RIGHT);
         free((void *)blit_buf);
         fd2_set_vga_palette_range(PHASE_BANNER_FADE_FIRST_INDEX, VGA_DAC_LAST_INDEX, fade_iter);
         memmove((void *)SCREEN_BASE, snapshot_buf, SCREEN_SIZE);
@@ -1233,7 +1233,7 @@ void fd2_animate_phase_banner_slide_out(uint32 banner_sprite_id)
         free((void *)blit_buf);
         blit_buf = fd2_alloc_and_blit_indexed_sprite_chunk(
             data_fd2_ui_anim_sprite_sheet_ptr, (uint32)scratch_buf, SCREEN_PITCH,
-            0xa9, 0x56, 0x51);
+            0xa9, 0x56, UI_SPRITE_PHASE_BANNER_RIGHT);
         free((void *)blit_buf);
         fd2_set_vga_palette_range(PHASE_BANNER_FADE_FIRST_INDEX, VGA_DAC_LAST_INDEX, fade_iter);
         memmove((void *)SCREEN_BASE, scratch_buf, SCREEN_SIZE);

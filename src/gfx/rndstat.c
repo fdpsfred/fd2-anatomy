@@ -88,9 +88,9 @@ void fd2_render_horizontal_bar_segments(uint32 dst_offset, uint32 dst_pitch,
             }
             fd2_blit_sheet_sprite_at_offset(cap_offset, dst_pitch,
                                             data_fd2_ui_anim_sprite_sheet_ptr,
-                                            0x1d);
+                                            UI_SPRITE_BAR_EMPTY);
         }
-        final_sprite = 0x1e;
+        final_sprite = UI_SPRITE_BAR_EMPTY_END;
     } else {
         fd2_blit_sheet_sprite_at_offset(dst_offset, dst_pitch,
                                         data_fd2_ui_anim_sprite_sheet_ptr,
@@ -230,9 +230,9 @@ void fd2_render_full_char_stat_panel(uint32 char_idx, uint32 overlay_buffer)
     mp_max = (int32)(int16)rc->mp_max;
 
     /* HP / MP proportional bars */
-    fd2_render_hp_or_mp_bar_proportional(overlay_buffer + 0x2a06, SCREEN_PITCH, 0x17,
+    fd2_render_hp_or_mp_bar_proportional(overlay_buffer + 0x2a06, SCREEN_PITCH, UI_SPRITE_HP_BAR_START,
                                          (uint32)hp_cur, (uint32)hp_max);
-    fd2_render_hp_or_mp_bar_proportional(overlay_buffer + 0x41c6, SCREEN_PITCH, 0x1a,
+    fd2_render_hp_or_mp_bar_proportional(overlay_buffer + 0x41c6, SCREEN_PITCH, UI_SPRITE_MP_BAR_START,
                                          (uint32)mp_cur, (uint32)mp_max);
 
     /* HP / MP current+max numbers (red glow when current == max) */
@@ -247,29 +247,29 @@ void fd2_render_full_char_stat_panel(uint32 char_idx, uint32 overlay_buffer)
 
     /* level / EX carry / MV movement (white, 2-digit) */
     fd2_render_decimal_number_to_buffer(overlay_buffer + 0x29dd, SCREEN_PITCH,
-                                        rc->level, 0x2a, 2);
+                                        rc->level, UI_SPRITE_DIGITS_GREEN, 2);
     fd2_render_decimal_number_to_buffer(overlay_buffer + 0x379d, SCREEN_PITCH,
-                                        rc->exp, 0x2a, 2);
+                                        rc->exp, UI_SPRITE_DIGITS_GREEN, 2);
     fd2_render_decimal_number_to_buffer(overlay_buffer + 0x455d, SCREEN_PITCH,
-                                        rc->move_range, 0x2a, 2);
+                                        rc->move_range, UI_SPRITE_DIGITS_GREEN, 2);
 
     /* AP (red if boosted) */
-    color = (rc->status_turns[STATUS_AP_UP] != 0) ? 0x77 : 0x2a;
+    color = (rc->status_turns[STATUS_AP_UP] != 0) ? UI_SPRITE_DIGITS_YELLOW : UI_SPRITE_DIGITS_GREEN;
     fd2_render_decimal_number_to_buffer(overlay_buffer + 0x545d, SCREEN_PITCH,
                                         (uint32)(int32)(int16)rc->ap, color, 3);
 
     /* DP (red if boosted) */
-    color = (rc->status_turns[STATUS_DP_UP] != 0) ? 0x77 : 0x2a;
+    color = (rc->status_turns[STATUS_DP_UP] != 0) ? UI_SPRITE_DIGITS_YELLOW : UI_SPRITE_DIGITS_GREEN;
     fd2_render_decimal_number_to_buffer(overlay_buffer + 0x635d, SCREEN_PITCH,
                                         (uint32)(int32)(int16)rc->dp, color, 3);
 
     /* DX base (always white) -- word at base_dx */
     fd2_render_decimal_number_to_buffer(
         overlay_buffer + 0x4535, SCREEN_PITCH,
-        (uint32)(int32)rc->base_dx, 0x2a, 3);
+        (uint32)(int32)rc->base_dx, UI_SPRITE_DIGITS_GREEN, 3);
 
     /* DX current and evade share one color flag (status_flags_block[3]) */
-    dx_color = (rc->status_turns[STATUS_DX_UP] != 0) ? 0x77 : 0x2a;
+    dx_color = (rc->status_turns[STATUS_DX_UP] != 0) ? UI_SPRITE_DIGITS_YELLOW : UI_SPRITE_DIGITS_GREEN;
     fd2_render_decimal_number_to_buffer(overlay_buffer + 0x5435, SCREEN_PITCH,
                                         (uint32)(int32)(int16)rc->hit,
                                         dx_color, 3);
@@ -292,7 +292,7 @@ void fd2_render_full_char_stat_panel(uint32 char_idx, uint32 overlay_buffer)
     /* team flag icon: enemy (team 0) -> 0x36, player/npc -> 0x35 */
     fd2_blit_sheet_sprite_at_offset(overlay_buffer + 0x25e5, SCREEN_PITCH,
                                     data_fd2_ui_anim_sprite_sheet_ptr,
-                                    (rc->team == 0) ? 0x36 : 0x35);
+                                    (rc->team == 0) ? UI_SPRITE_TEAM_FLAG_ENEMY : UI_SPRITE_TEAM_FLAG_ALLY);
 
     /* up to three status-effect icons; raw-byte walk from struct offset 0x25 */
     flag_cursor = (uint8 *)rc + 0x25;
@@ -300,7 +300,7 @@ void fd2_render_full_char_stat_panel(uint32 char_idx, uint32 overlay_buffer)
         if (flag_cursor[i] != 0) {
             fd2_blit_sheet_sprite_at_offset(
                 overlay_buffer + 0x55c2 + i * 0x23, SCREEN_PITCH,
-                data_fd2_ui_anim_sprite_sheet_ptr, (uint32)(i + 0x37));
+                data_fd2_ui_anim_sprite_sheet_ptr, (uint32)(i + UI_SPRITE_STATUS_ICON_FIRST));
         }
     }
 }
@@ -479,14 +479,14 @@ void fd2_render_inventory_item_grid(uint32 char_idx, int highlight_slot,
 
         /* background icon sprite by item type, +3 if equipped */
         if (item_type < (int)ITEM_TYPE_ARMOR_FIRST) {
-            bg_sprite = 0x3b;
+            bg_sprite = UI_SPRITE_ITEM_BOX_WEAPON;
         } else if (item_type < (int)ITEM_TYPE_CONSUMABLE) {
-            bg_sprite = 0x3c;
+            bg_sprite = UI_SPRITE_ITEM_BOX_ARMOR;
         } else {
-            bg_sprite = 0x3d;
+            bg_sprite = UI_SPRITE_ITEM_BOX_OTHER;
         }
         if ((slot_flag & SLOT_EQUIPPED) != 0) {
-            bg_sprite = bg_sprite + 3;
+            bg_sprite = bg_sprite + UI_ITEM_BOX_EQUIPPED_OFFSET;
         }
         fd2_blit_sheet_sprite_at_offset(
             dst_buf + col_x - 0x1d + (row_y + 0x65) * 0x140, SCREEN_PITCH,
@@ -506,38 +506,38 @@ void fd2_render_inventory_item_grid(uint32 char_idx, int highlight_slot,
         if (item_type < (int)ITEM_TYPE_ARMOR_FIRST) {
             fd2_blit_sheet_sprite_at_offset(label_blit_addr, SCREEN_PITCH,
                                             data_fd2_ui_anim_sprite_sheet_ptr,
-                                            0x40);
+                                            UI_SPRITE_ICON_AP);
             value = *(int16 *)(item + 1);
             fd2_render_decimal_number_to_buffer(value_blit_addr, SCREEN_PITCH,
-                                                (uint32)value, 0x2a, 3);
+                                                (uint32)value, UI_SPRITE_DIGITS_GREEN, 3);
         } else if (item_type < (int)ITEM_TYPE_CONSUMABLE) {
             fd2_blit_sheet_sprite_at_offset(label_blit_addr, SCREEN_PITCH,
                                             data_fd2_ui_anim_sprite_sheet_ptr,
-                                            0x41);
+                                            UI_SPRITE_ICON_DP);
             value = *(int16 *)(item + 5);
             fd2_render_decimal_number_to_buffer(value_blit_addr, SCREEN_PITCH,
-                                                (uint32)value, 0x2a, 3);
+                                                (uint32)value, UI_SPRITE_DIGITS_GREEN, 3);
         } else if (item_type == ITEM_TYPE_CONSUMABLE && item[0xd] == USE_EFFECT_HEAL_HP) {
             fd2_blit_sheet_sprite_at_offset(label_blit_addr, SCREEN_PITCH,
                                             data_fd2_ui_anim_sprite_sheet_ptr,
-                                            0x42);
+                                            UI_SPRITE_ICON_HP);
             value = *(int16 *)(item + 0xe);
             fd2_render_decimal_number_to_buffer(value_blit_addr, SCREEN_PITCH,
-                                                (uint32)value, 0x2a, 3);
+                                                (uint32)value, UI_SPRITE_DIGITS_GREEN, 3);
         } else if (item_type == ITEM_TYPE_CONSUMABLE && item[0xd] == USE_EFFECT_RESTORE_MP) {
             fd2_blit_sheet_sprite_at_offset(label_blit_addr, SCREEN_PITCH,
                                             data_fd2_ui_anim_sprite_sheet_ptr,
-                                            0x43);
+                                            UI_SPRITE_ICON_MP);
             value = *(int16 *)(item + 0xe);
             fd2_render_decimal_number_to_buffer(value_blit_addr, SCREEN_PITCH,
-                                                (uint32)value, 0x2a, 3);
+                                                (uint32)value, UI_SPRITE_DIGITS_GREEN, 3);
         } else {
             /* unrecognized type: placeholder dot sprite, no number; this
              * slot still counts toward active_slot_count (the binary's
              * INC active_slot_count is reached on this path too). */
             fd2_blit_indexed_sprite_rle(label_blit_addr, SCREEN_PITCH,
                                           data_fd2_ui_anim_sprite_sheet_ptr,
-                                          0x29);
+                                          UI_SPRITE_VALUE_UNKNOWN);
         }
 
         active_slot_count = active_slot_count + 1;
@@ -564,7 +564,7 @@ void fd2_render_number_red_when_full(uint32 dst_off, uint32 pitch,
 {
     uint32 color;
 
-    color = (current == max) ? 0x1f : 0x2a;
+    color = (current == max) ? UI_SPRITE_DIGITS_WHITE : UI_SPRITE_DIGITS_GREEN;
     fd2_render_decimal_number_to_buffer(dst_off, pitch, current, color, digits);
 }
 
@@ -651,12 +651,12 @@ void fd2_render_decimal_number_to_buffer(uint32 dst, uint32 stride,
     if (digit_count == 3 && (int32)value > 999) {
         fd2_blit_indexed_sprite_rle(dst, stride,
                                       data_fd2_ui_anim_sprite_sheet_ptr,
-                                      sprite_base_idx + 10);
+                                      sprite_base_idx + UI_DIGIT_SET_OVERFLOW);
         return;
     }
     if (digit_count == 2 && (int32)value >= 100) {
         fd2_blit_indexed_sprite_rle(dst, stride,
-                                      data_fd2_ui_anim_sprite_sheet_ptr, 0x5d);
+                                      data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_TWO_DIGIT_OVERFLOW);
         return;
     }
 
@@ -726,13 +726,13 @@ void fd2_render_mini_char_status_panel(uint32 buf, uint32 stride, uint32 char_id
                 + *(int32 *)(data_fd2_ui_anim_sprite_sheet_ptr + 0x5e);
     fd2_dialog_sprite_blit_normal(buf, bg_sprite, stride);
 
-    fd2_render_hp_or_mp_bar_proportional(stride * 0x16 + buf + 0x15, stride, 0x17,
+    fd2_render_hp_or_mp_bar_proportional(stride * 0x16 + buf + 0x15, stride, UI_SPRITE_HP_BAR_START,
                                          (uint32)hp_cur, (uint32)hp_max);
-    fd2_render_hp_or_mp_bar_proportional(stride * 0x1f + buf + 0x15, stride, 0x1a,
+    fd2_render_hp_or_mp_bar_proportional(stride * 0x1f + buf + 0x15, stride, UI_SPRITE_MP_BAR_START,
                                          (uint32)mp_cur, (uint32)mp_max);
 
     fd2_render_decimal_number_to_buffer(buf + 0x84 + stride * 4, stride,
-                                        rc->level, 0x1f, 2);
+                                        rc->level, UI_SPRITE_DIGITS_WHITE, 2);
 
     fd2_render_number_red_when_full(stride * 0x15 + buf + 0x7e, stride,
                                     (uint32)hp_cur, (uint32)hp_max, 3);
@@ -898,9 +898,9 @@ void fd2_render_signed_modifier_with_icon(uint32 dst, uint32 stride,
     uint32 sign_sprite_idx;
     uint32 sprite_src;
 
-    sign_sprite_idx = 0x83;
+    sign_sprite_idx = UI_SPRITE_SIGN_PLUS;
     if (modifier < 0) {
-        sign_sprite_idx = 0x84;
+        sign_sprite_idx = UI_SPRITE_SIGN_MINUS;
         modifier = abs(modifier);
     }
 
@@ -910,7 +910,7 @@ void fd2_render_signed_modifier_with_icon(uint32 dst, uint32 stride,
     fd2_rle_blit_sprite(sprite_src, 0, 0, dst, (int32)stride, RLE_PALETTE_OP_PASSTHROUGH);
 
     fd2_render_decimal_number_to_buffer(dst + 8, stride, (uint32)modifier,
-                                        0x1f, 2);
+                                        UI_SPRITE_DIGITS_WHITE, 2);
 }
 
 /* ----------------------------------------------------------------
@@ -958,36 +958,36 @@ void fd2_render_party_status_overview_content(uint32 dst_surface, uint32 stride)
 
     /* static icon labels */
     fd2_blit_indexed_sprite_rle(dst_surface + 0x6d + stride * 0x13, stride,
-                                  data_fd2_ui_anim_sprite_sheet_ptr, 0x85);
+                                  data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_OVERVIEW_CHAPTER_TURN);
     fd2_blit_indexed_sprite_rle(dst_surface + 0x4b + stride * 0x25, stride,
-                                  data_fd2_ui_anim_sprite_sheet_ptr, 0x86);
+                                  data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_OVERVIEW_CONDITIONS);
     fd2_blit_indexed_sprite_rle(dst_surface + 0x4b + stride * 0x9b, stride,
-                                  data_fd2_ui_anim_sprite_sheet_ptr, 0x87);
+                                  data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_OVERVIEW_TEAM_COUNTS);
     fd2_blit_indexed_sprite_rle(dst_surface + 0x81 + stride * 0xac, stride,
-                                  data_fd2_ui_anim_sprite_sheet_ptr, 0x88);
+                                  data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_OVERVIEW_GOLD);
 
     /* chapter / turn / gold numbers */
     fd2_render_decimal_number_to_buffer(
         dst_surface + 0x8f + stride * 0x18, stride,
-        data_fd2_chapter_current_chapter_id + 1, 0x2a, 2);
+        data_fd2_chapter_current_chapter_id + 1, UI_SPRITE_DIGITS_GREEN, 2);
     fd2_render_decimal_number_to_buffer(
         dst_surface + 0xbc + stride * 0x18, stride,
-        data_fd2_battle_turn_counter, 0x2a, 3);
+        data_fd2_battle_turn_counter, UI_SPRITE_DIGITS_GREEN, 3);
     fd2_render_decimal_number_to_buffer(
         dst_surface + 0x8c + stride * 0xb0, stride,
-        data_fd2_shared_party_total_gold, 0x1f, GOLD_DISPLAY_DIGITS);
+        data_fd2_shared_party_total_gold, UI_SPRITE_DIGITS_WHITE, GOLD_DISPLAY_DIGITS);
 
     /* per-team alive counts */
     row_off = stride * 0x9f;
     alive_count = fd2_count_active_chars_for_team_filter(TEAM_ENEMY);
     fd2_render_decimal_number_to_buffer(dst_surface + 0x78 + row_off, stride,
-                                        (uint32)alive_count, 0x2a, 2);
+                                        (uint32)alive_count, UI_SPRITE_DIGITS_GREEN, 2);
     alive_count = fd2_count_active_chars_for_team_filter(TEAM_PLAYER);
     fd2_render_decimal_number_to_buffer(dst_surface + 0xb6 + row_off, stride,
-                                        (uint32)alive_count, 0x2a, 2);
+                                        (uint32)alive_count, UI_SPRITE_DIGITS_GREEN, 2);
     alive_count = fd2_count_active_chars_for_team_filter(TEAM_NPC);
     fd2_render_decimal_number_to_buffer(dst_surface + 0xe4 + row_off, stride,
-                                        (uint32)alive_count, 0x2a, 2);
+                                        (uint32)alive_count, UI_SPRITE_DIGITS_GREEN, 2);
 
     /* victory and defeat condition texts */
     text_id = data_fd2_chapter_current_chapter_id * 2 + GAME_TEXT_VICTORY_CONDITION_BASE;
@@ -1042,24 +1042,24 @@ void fd2_render_chapter_status_panel_segments(uint32 sheet, uint32 active_idx,
 {
     uint32 sprite_idx;
 
-    sprite_idx = 1;
+    sprite_idx = TITLE_MENU_SPRITE_NEW_GAME;
     if (active_idx == 0) {
-        sprite_idx = 2;
+        sprite_idx = TITLE_MENU_SPRITE_NEW_GAME_SELECTED;
     }
     fd2_blit_indexed_sprite_rle(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 129, 164), SCREEN_PITCH, sheet, sprite_idx);
 
     if (1 < (int32)segment_count) {
-        sprite_idx = 3;
+        sprite_idx = TITLE_MENU_SPRITE_LOAD_SLOT;
         if (active_idx == 1) {
-            sprite_idx = 4;
+            sprite_idx = TITLE_MENU_SPRITE_LOAD_SLOT_SELECTED;
         }
         fd2_blit_indexed_sprite_rle(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 129, 173), SCREEN_PITCH, sheet, sprite_idx);
     }
 
     if (2 < (int32)segment_count) {
-        sprite_idx = 5;
+        sprite_idx = TITLE_MENU_SPRITE_LOAD_BATTLE_SAVE;
         if (active_idx == 2) {
-            sprite_idx = 6;
+            sprite_idx = TITLE_MENU_SPRITE_LOAD_BATTLE_SAVE_SELECTED;
         }
         fd2_blit_indexed_sprite_rle(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 129, 182), SCREEN_PITCH, sheet, sprite_idx);
     }

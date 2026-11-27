@@ -743,7 +743,7 @@ void fd2_render_combat_combatant_panels(uint32 xy_array_ptr, uint32 defender_idx
     fd2_alloc_and_blit_indexed_sprite_chunk(
         data_fd2_resource_portrait_sheet_ptr,
         (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH,
-        (uint32)(pos[0].x - BATTLE_VIEW_SCREEN_X), (uint32)(pos[0].y - BATTLE_VIEW_SCREEN_Y), 0x30);
+        (uint32)(pos[0].x - BATTLE_VIEW_SCREEN_X), (uint32)(pos[0].y - BATTLE_VIEW_SCREEN_Y), PORTRAIT_SHEET_COMBAT_PANEL);
 
     hp_seg_dst = (uint32)data_fd2_graphics_work_area_ptr +
                  (WORK_AREA_VIEW_OFFSET + (COMBAT_PANEL_HP_BAR_X - BATTLE_VIEW_SCREEN_X)) +
@@ -759,7 +759,7 @@ void fd2_render_combat_combatant_panels(uint32 xy_array_ptr, uint32 defender_idx
         fd2_alloc_and_blit_indexed_sprite_chunk(
             data_fd2_resource_portrait_sheet_ptr,
             (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH,
-            (uint32)(pos[1].x - BATTLE_VIEW_SCREEN_X), (uint32)(pos[1].y - BATTLE_VIEW_SCREEN_Y), 0x30);
+            (uint32)(pos[1].x - BATTLE_VIEW_SCREEN_X), (uint32)(pos[1].y - BATTLE_VIEW_SCREEN_Y), PORTRAIT_SHEET_COMBAT_PANEL);
         fd2_render_combatant_hp_bar_proportional(
             (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_SCREEN_OFFSET, WORK_AREA_PITCH,
             defender_idx, xy_array_ptr + sizeof(combat_bubble_pos));
@@ -816,20 +816,20 @@ void fd2_render_combat_hp_bar_segments(uint32 dst_addr, uint32 stride,
         for (; seg_addr = dst_addr + seg, (int32)seg < (int)HP_BAR_FULL_SEGMENTS - 1; seg = seg + 1) {
             fd2_blit_sheet_sprite_at_offset(seg_addr, stride,
                                             data_fd2_ui_anim_sprite_sheet_ptr,
-                                            0x1d);
+                                            UI_SPRITE_BAR_EMPTY);
         }
     } else {
         fd2_blit_sheet_sprite_at_offset(dst_addr, stride,
                                         data_fd2_ui_anim_sprite_sheet_ptr,
-                                        0x17);
+                                        UI_SPRITE_HP_BAR_START);
         for (seg = 1; (int32)seg < (int32)filled_count; seg = seg + 1) {
             fd2_blit_sheet_sprite_at_offset(dst_addr + seg, stride,
                                             data_fd2_ui_anim_sprite_sheet_ptr,
-                                            0x18);
+                                            UI_SPRITE_HP_BAR_MIDDLE);
         }
         fd2_blit_sheet_sprite_at_offset(dst_addr + seg, stride,
                                         data_fd2_ui_anim_sprite_sheet_ptr,
-                                        0x19);
+                                        UI_SPRITE_HP_BAR_END);
         if ((int)HP_BAR_FULL_SEGMENTS - 1 < (int32)filled_count) {
             return;
         }
@@ -840,13 +840,13 @@ void fd2_render_combat_hp_bar_segments(uint32 dst_addr, uint32 stride,
             }
             fd2_blit_sheet_sprite_at_offset(seg_addr, stride,
                                             data_fd2_ui_anim_sprite_sheet_ptr,
-                                            0x1d);
+                                            UI_SPRITE_BAR_EMPTY);
             seg = seg + 1;
         }
     }
     fd2_blit_sheet_sprite_at_offset(seg_addr, stride,
                                     data_fd2_ui_anim_sprite_sheet_ptr,
-                                    0x1e);
+                                    UI_SPRITE_BAR_EMPTY_END);
 }
 
 /* ----------------------------------------------------------------
@@ -957,7 +957,7 @@ void fd2_render_phase_banner_frame(uint32 x_offset, uint32 banner_sprite_id)
         0x55 - x_offset, 0x52, banner_sprite_id);
     right_buf = fd2_alloc_and_blit_indexed_sprite_chunk(
         data_fd2_ui_anim_sprite_sheet_ptr, ws, WORK_AREA_PITCH,
-        x_offset + 0xa5, 0x52, 0x51);
+        x_offset + 0xa5, 0x52, UI_SPRITE_PHASE_BANNER_RIGHT);
 
     fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH, ws, WORK_AREA_PITCH,
                        BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);

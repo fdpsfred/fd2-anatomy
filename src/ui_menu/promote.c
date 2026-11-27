@@ -781,7 +781,7 @@ int fd2_run_recruitment_or_branch_screen(void)
             *(int *)(data_fd2_ui_anim_sprite_sheet_ptr + 0x5a),
         SCREEN_PITCH);
     fd2_blit_indexed_sprite_rle((uint32)panel_buf + 0x8c5, SCREEN_PITCH,
-        data_fd2_ui_anim_sprite_sheet_ptr, 0x89);
+        data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_RECRUIT_LEFT_PANEL);
 
     fd2_render_recruitment_select_screen((uint32)panel_buf, (uint32)max_chars,
         (uint32)selection_state, 0);
@@ -1046,7 +1046,7 @@ void fd2_run_revive_menu_main(void)
                     SCREEN_PITCH);
                 fd2_render_decimal_number_to_buffer(
                     (uint32)data_fd2_ui_slide_bg_snapshot_buf_ptr + PIXEL_ADDR(0, SCREEN_PITCH, 16, 99), SCREEN_PITCH,
-                    data_fd2_shared_party_total_gold, 0x1f, GOLD_DISPLAY_DIGITS);
+                    data_fd2_shared_party_total_gold, UI_SPRITE_DIGITS_WHITE, GOLD_DISPLAY_DIGITS);
                 fd2_close_intro_dialog_with_slide_out();
                 fd2_set_bgm_track_with_fade(BGM_TRACK_REVIVE, 1);
                 fd2_animate_shop_transaction_feedback();

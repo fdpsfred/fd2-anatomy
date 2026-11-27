@@ -369,7 +369,7 @@ void fd2_animate_chapter_intro_dialog_wings(uint32 open_or_close)
                     + corner_offs[corner_iter] / divisor + PIXEL_ADDR(0, SCREEN_PITCH, 240, 169),
                 (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr
                     + *(int32 *)(data_fd2_ui_menu_screen_sprite_atlas_buf_ptr
-                                 + 6 + (corner_iter * 2 + 3) * 4),
+                                 + 6 + (corner_iter * 2 + MENU_SCREEN_SPRITE_CORNER_FIRST) * 4),
                 SCREEN_PITCH);
         }
         memmove((void *)SCREEN_BASE,
@@ -576,14 +576,14 @@ void fd2_animate_shop_transaction_feedback(void)
         for (frame = 0; frame < 5; frame++) {
             fd2_blit_indexed_sprite_rle(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 169, 45), SCREEN_PITCH,
                 (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr,
-                (uint32)(frame + 0x17));
+                (uint32)(frame + MENU_SCREEN_SPRITE_TRADE_ANIM_FIRST));
             fd2_wait_n_bios_ticks(2);
         }
         fd2_paint_portrait_to_dialog_area(0);
     } else if (data_fd2_ui_town_menu_cursor == TOWN_MENU_ITEM_SHOP) {
         fd2_wait_n_bios_ticks(1);
         fd2_blit_indexed_sprite_rle(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 148, 39), SCREEN_PITCH,
-            (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, 0x17);
+            (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, MENU_SCREEN_SPRITE_TRADE_ANIM_FIRST);
         wait_ticks = 8;
         fd2_wait_n_bios_ticks(wait_ticks);
         fd2_paint_portrait_to_dialog_area(0);
@@ -593,7 +593,7 @@ void fd2_animate_shop_transaction_feedback(void)
         for (frame = 0; frame < 9; frame++) {
             fd2_blit_indexed_sprite_rle(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 147, 32), SCREEN_PITCH,
                 (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr,
-                (uint32)(frame + 0x17));
+                (uint32)(frame + MENU_SCREEN_SPRITE_TRADE_ANIM_FIRST));
             fd2_wait_n_bios_ticks(2);
         }
         for (brightness = 0; (int32)brightness < (int)VGA_DAC_LEVEL_COUNT; brightness += 2) {
@@ -612,7 +612,7 @@ void fd2_animate_shop_transaction_feedback(void)
         for (frame = 0; frame < 7; frame++) {
             fd2_blit_indexed_sprite_rle(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 131, 28), SCREEN_PITCH,
                 (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr,
-                (uint32)(frame + 0x17));
+                (uint32)(frame + MENU_SCREEN_SPRITE_TRADE_ANIM_FIRST));
             fd2_wait_n_bios_ticks(2);
         }
     }

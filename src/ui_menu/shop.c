@@ -43,12 +43,12 @@
 uint32 fd2_pick_stat_compare_color(int current_stat, int preview_stat)
 {
     if (current_stat == preview_stat) {
-        return 0x1f;
+        return UI_SPRITE_DIGITS_WHITE;
     }
     if (current_stat < preview_stat) {
-        return 0x2a;
+        return UI_SPRITE_DIGITS_GREEN;
     }
-    return 0x77;
+    return UI_SPRITE_DIGITS_YELLOW;
 }
 
 /* ----------------------------------------------------------------

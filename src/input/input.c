@@ -166,7 +166,7 @@ int fd2_wait_input_with_chapter_dialog_blink(uint32 /* enum menu_panel_mode */ m
 
     if (mode == MENU_PANEL_CORNER_CURSOR) {
         for (i = 0; i < 4; i++) {
-            sprite_idx = i * 2 + 3;
+            sprite_idx = i * 2 + MENU_SCREEN_SPRITE_CORNER_FIRST;
             if (i == data_fd2_ui_menu_cursor_idx) {
                 sprite_idx++;
             }
@@ -341,7 +341,7 @@ int fd2_wait_for_input_dialog_with_blink(uint32 animated_cursor_mode)
     int old_cd;
 
     blink_state = 0;
-    arrow_sprite_idx = 0x12;
+    arrow_sprite_idx = UI_SPRITE_PROMPT_ARROW;
     arrow_anim_div = 0;
 
     blink_period = 57 * SCREEN_PITCH + 96;
@@ -362,7 +362,7 @@ int fd2_wait_for_input_dialog_with_blink(uint32 animated_cursor_mode)
     if (animated_cursor_mode == 1) {
         fd2_blit_sheet_sprite_at_offset(
             pos_offset + blink_period + 5 * SCREEN_PITCH, SCREEN_PITCH,
-            data_fd2_ui_anim_sprite_sheet_ptr, 0x12);
+            data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_PROMPT_ARROW);
     }
 
     while (fd2_check_keyboard_buffer_nonempty() == 0) {
@@ -375,8 +375,8 @@ int fd2_wait_for_input_dialog_with_blink(uint32 animated_cursor_mode)
                 if (arrow_anim_div == 3) {
                     arrow_anim_div = 0;
                     arrow_sprite_idx++;
-                    if (arrow_sprite_idx == 0x14) {
-                        arrow_sprite_idx = 0x12;
+                    if (arrow_sprite_idx == UI_SPRITE_PROMPT_ARROW + UI_PROMPT_ARROW_FRAME_COUNT) {
+                        arrow_sprite_idx = UI_SPRITE_PROMPT_ARROW;
                     }
                     fd2_blit_sheet_sprite_at_offset(
                         pos_offset + blink_period + 5 * SCREEN_PITCH,
@@ -406,7 +406,7 @@ int fd2_wait_for_input_dialog_with_blink(uint32 animated_cursor_mode)
     if (animated_cursor_mode == 1) {
         fd2_blit_sheet_sprite_at_offset(
             pos_offset + blink_period, SCREEN_PITCH,
-            data_fd2_ui_anim_sprite_sheet_ptr, 0x0D);
+            data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_FRAME_FILL);
     }
 
     data_fd2_input_key_input_mode = BIOS_KBD_READ_EXTENDED_KEY;

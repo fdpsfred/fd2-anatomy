@@ -352,6 +352,100 @@ enum title_menu_highlight {
     TITLE_MENU_NO_HIGHLIGHT = -1
 };
 
+/* Sprite indices of the UI sprite sheet FDOTHER.DAT[5]
+ * (data_fd2_ui_anim_sprite_sheet_ptr, FDOTHER_UI_ANIM_SPRITES). Colours are
+ * those of the FDOTHER.DAT[0] base palette. A digit set holds '0'..'9' from
+ * its first sprite on and a "???" sprite at + UI_DIGIT_SET_OVERFLOW, which
+ * fd2_render_decimal_number_to_buffer draws for a 3-digit value above 999. */
+enum ui_sprite {
+    UI_SPRITE_FRAME_CORNER_TOP_LEFT     = 0x01, /* 3x3 corners of the dialog frame (fd2_assemble_dialog_frame_layered) */
+    UI_SPRITE_FRAME_CORNER_TOP_RIGHT    = 0x02,
+    UI_SPRITE_FRAME_CORNER_BOTTOM_LEFT  = 0x03,
+    UI_SPRITE_FRAME_CORNER_BOTTOM_RIGHT = 0x04,
+    UI_SPRITE_FRAME_TOP_FIRST           = 0x05, /* 16x3: first cell of the top edge */
+    UI_SPRITE_FRAME_TOP_LAST            = 0x06, /* 16x3: last cell of the top edge */
+    UI_SPRITE_FRAME_BOTTOM_FIRST        = 0x07, /* 16x3: first cell of the bottom edge */
+    UI_SPRITE_FRAME_BOTTOM_LAST         = 0x08, /* 16x3: last cell of the bottom edge */
+    UI_SPRITE_FRAME_TOP                 = 0x09, /* 16x3: top edge cells between the first and the last */
+    UI_SPRITE_FRAME_LEFT                = 0x0A, /* 3x16: left edge rows between the first and the last */
+    UI_SPRITE_FRAME_RIGHT               = 0x0B, /* 3x16: right edge rows between the first and the last */
+    UI_SPRITE_FRAME_BOTTOM              = 0x0C, /* 16x3: bottom edge cells between the first and the last */
+    UI_SPRITE_FRAME_FILL                = 0x0D, /* 16x16: inside of the frame; also erases the prompt arrow */
+    UI_SPRITE_FRAME_LEFT_FIRST          = 0x0E, /* 3x16: first row of the left edge */
+    UI_SPRITE_FRAME_RIGHT_FIRST         = 0x0F, /* 3x16: first row of the right edge */
+    UI_SPRITE_FRAME_LEFT_LAST           = 0x10, /* 3x16: last row of the left edge */
+    UI_SPRITE_FRAME_RIGHT_LAST          = 0x11, /* 3x16: last row of the right edge */
+    UI_SPRITE_PROMPT_ARROW              = 0x12, /* first of the UI_PROMPT_ARROW_FRAME_COUNT frames of the blinking "more" arrow */
+    UI_SPRITE_HP_BAR_START              = 0x17, /* HP bar: left end; + 1 filled middle, + 2 right end of the fill */
+    UI_SPRITE_HP_BAR_MIDDLE             = 0x18,
+    UI_SPRITE_HP_BAR_END                = 0x19,
+    UI_SPRITE_MP_BAR_START              = 0x1A, /* MP bar, same layout as the HP bar: 0x1A..0x1C */
+    UI_SPRITE_BAR_EMPTY                 = 0x1D, /* empty segment of an HP or MP bar */
+    UI_SPRITE_BAR_EMPTY_END             = 0x1E, /* right end of an HP or MP bar after empty segments */
+    UI_SPRITE_DIGITS_WHITE              = 0x1F, /* white digit set: 0x1F..0x28, "???" 0x29 */
+    UI_SPRITE_VALUE_UNKNOWN             = 0x29, /* "???" (UI_SPRITE_DIGITS_WHITE + UI_DIGIT_SET_OVERFLOW): an item with no value to show */
+    UI_SPRITE_DIGITS_GREEN              = 0x2A, /* green digit set: 0x2A..0x33, "???" 0x34 */
+    UI_SPRITE_TEAM_FLAG_ALLY            = 0x35, /* status panel flag of a unit not on TEAM_ENEMY */
+    UI_SPRITE_TEAM_FLAG_ENEMY           = 0x36, /* status panel flag of a TEAM_ENEMY unit */
+    UI_SPRITE_STATUS_ICON_FIRST         = 0x37, /* icon i (0..2) of status_turns[STATUS_POISON + i] */
+    UI_SPRITE_ITEM_BOX_WEAPON           = 0x3B, /* box behind an item of type below ITEM_TYPE_ARMOR_FIRST */
+    UI_SPRITE_ITEM_BOX_ARMOR            = 0x3C, /* box behind an item of type below ITEM_TYPE_CONSUMABLE */
+    UI_SPRITE_ITEM_BOX_OTHER            = 0x3D, /* box behind any other item */
+    UI_SPRITE_ITEM_BOX_WEAPON_EQUIPPED  = 0x3E, /* UI_SPRITE_ITEM_BOX_WEAPON of an equipped slot */
+    UI_SPRITE_ITEM_BOX_ARMOR_EQUIPPED   = 0x3F, /* UI_SPRITE_ITEM_BOX_ARMOR of an equipped slot */
+    UI_SPRITE_ICON_AP                   = 0x40, /* label before an attack value */
+    UI_SPRITE_ICON_DP                   = 0x41, /* label before a defence value */
+    UI_SPRITE_ICON_HP                   = 0x42, /* label before an HP amount */
+    UI_SPRITE_ICON_MP                   = 0x43, /* label before an MP amount */
+    UI_SPRITE_DEATH_ANIM_FIRST          = 0x44, /* frame 0 of the 12-frame death animation (0x44..0x4F) */
+    UI_SPRITE_PHASE_BANNER_PLAYER       = 0x50, /* left part of the phase banner at the start of a player phase */
+    UI_SPRITE_PHASE_BANNER_RIGHT        = 0x51, /* right part of the phase banner, shared by both phases */
+    UI_SPRITE_PHASE_BANNER_ENEMY        = 0x52, /* left part of the phase banner at the start of the enemy phase */
+    UI_SPRITE_TURN_BANNER_FIRST         = 0x53, /* frame 0 of the 9-frame turn-number banner */
+    UI_SPRITE_TURN_BANNER_LAST          = 0x5B, /* frame 8: the fully drawn turn-number banner */
+    UI_SPRITE_SPELL_LIST_MP             = 0x5C, /* label before the MP cost in the spell list */
+    UI_SPRITE_TWO_DIGIT_OVERFLOW        = 0x5D, /* green "??" drawn for a 2-digit value above 99 */
+    UI_SPRITE_FLOAT_DIGITS_WHITE        = 0x5E, /* white floating digits '0'..'9' 0x5E..0x67, "?" 0x68: damage and permanent item stat raises */
+    UI_SPRITE_FLOAT_DIGITS_GREEN        = 0x69, /* green floating digits '0'..'9' 0x69..0x72, "?" 0x73: healing and temporary buffs */
+    UI_SPRITE_DIGITS_YELLOW             = 0x77, /* yellow digit set: 0x77..0x80, "???" 0x81 */
+    UI_SPRITE_SIGN_PLUS                 = 0x83, /* "+" before a non-negative modifier */
+    UI_SPRITE_SIGN_MINUS                = 0x84, /* "-" before a negative modifier */
+    UI_SPRITE_OVERVIEW_CHAPTER_TURN     = 0x85, /* party overview: header behind the chapter and turn numbers */
+    UI_SPRITE_OVERVIEW_CONDITIONS       = 0x86, /* party overview: panel behind the victory and defeat conditions */
+    UI_SPRITE_OVERVIEW_TEAM_COUNTS      = 0x87, /* party overview: strip behind the per-team unit counts */
+    UI_SPRITE_OVERVIEW_GOLD             = 0x88, /* party overview: box behind the party gold */
+    UI_SPRITE_RECRUIT_LEFT_PANEL        = 0x89  /* recruitment screen: 86x86 image in the upper-left panel */
+};
+
+/* Distances and frame counts within the UI sprite sheet (enum ui_sprite). */
+enum ui_sprite_layout {
+    UI_DIGIT_SET_OVERFLOW       = 10, /* "???" sprite after '0'..'9' of a digit set */
+    UI_ITEM_BOX_EQUIPPED_OFFSET = UI_SPRITE_ITEM_BOX_WEAPON_EQUIPPED - UI_SPRITE_ITEM_BOX_WEAPON, /* 3: added for an equipped slot */
+    UI_PROMPT_ARROW_FRAME_COUNT = 2   /* frames of the blinking prompt arrow */
+};
+
+/* Sprite indices of the sheet at data_fd2_resource_portrait_sheet_ptr
+ * (FDOTHER.DAT[6], FDOTHER_PORTRAIT_SPRITES) used by the combat panel and
+ * fd2_animate_spell_full_screen_flash. */
+enum portrait_sheet_sprite {
+    PORTRAIT_SHEET_COMBAT_PANEL_OPEN_FIRST = 0x27, /* frame 0 of the 10-frame opening of the combat panel (0x27..0x30) */
+    PORTRAIT_SHEET_COMBAT_PANEL            = 0x30, /* the opened combat panel, last frame of the opening */
+    PORTRAIT_SHEET_SPELL_FLASH_A           = 0x4A, /* sprite composited on each target for the first flash image */
+    PORTRAIT_SHEET_SPELL_FLASH_B           = 0x4B  /* sprite composited on each target for the second flash image */
+};
+
+/* Sprite indices of the title main-menu sheet FDOTHER.DAT[7]
+ * (FDOTHER_TITLE_MENU_SPRITES). Sprite 0 is the full-screen panel; menu
+ * option i (0..2) is drawn with sprite 2i + 1, or 2i + 2 while selected. */
+enum title_menu_sprite {
+    TITLE_MENU_SPRITE_NEW_GAME                  = 1,
+    TITLE_MENU_SPRITE_NEW_GAME_SELECTED         = 2,
+    TITLE_MENU_SPRITE_LOAD_SLOT                 = 3,
+    TITLE_MENU_SPRITE_LOAD_SLOT_SELECTED        = 4,
+    TITLE_MENU_SPRITE_LOAD_BATTLE_SAVE          = 5,
+    TITLE_MENU_SPRITE_LOAD_BATTLE_SAVE_SELECTED = 6
+};
+
 /* data_fd2_graphics_forced_tile_anim_frame while no frame is forced: the
  * tile-animation frame counter then advances with the BIOS tick. */
 enum tile_anim_frame {

@@ -78,7 +78,7 @@ consume_item:
                 int heal;
                 heal = fd2_apply_mp_heal_and_award_xp(
                            (uint32)tid, effect_param);
-                fd2_show_damage_number((uint32)heal, 0x69,
+                fd2_show_damage_number((uint32)heal, UI_SPRITE_FLOAT_DIGITS_GREEN,
                                         (uint32)tid);
             }
         }
@@ -129,7 +129,7 @@ consume_item:
             tid2 = *((uint8 *)p_target_array + j);
             dmg = fd2_calc_magic_damage((uint32)tid2, effect_param);
             if (dmg != 0) {
-                fd2_show_damage_number((uint32)dmg, 0x5E,
+                fd2_show_damage_number((uint32)dmg, UI_SPRITE_FLOAT_DIGITS_WHITE,
                                         (uint32)tid2);
             } else {
                 fd2_show_miss_indicator((uint32)tid2);
@@ -182,7 +182,7 @@ void fd2_apply_item_stat_modifier_with_anim(
     *(int16 *)(rc_addr + field_offset) =
         *(int16 *)(rc_addr + field_offset) + (int16)stat_delta;
 
-    fd2_show_damage_number(stat_delta, 0x5E, (uint32)target_id);
+    fd2_show_damage_number(stat_delta, UI_SPRITE_FLOAT_DIGITS_WHITE, (uint32)target_id);
     fd2_composite_battle_frame(0);
     fd2_animate_spell_projectile_paths();
     fd2_recalculate_combat_stats(caster_idx);
@@ -228,7 +228,7 @@ void fd2_apply_attack_spell_damage(uint32 caster_idx,
         target_id = *((uint8 *)p_target_array + i);
         dmg = fd2_calc_magic_damage((uint32)target_id, effect_param);
         if (dmg != 0) {
-            fd2_show_damage_number((uint32)dmg, 0x5E,
+            fd2_show_damage_number((uint32)dmg, UI_SPRITE_FLOAT_DIGITS_WHITE,
                                     (uint32)target_id);
         } else {
             fd2_show_miss_indicator((uint32)target_id);
@@ -290,7 +290,7 @@ void fd2_execute_offensive_full_screen_flash_spell(
         damage = (uint32)fd2_calc_magic_damage(
                      (uint32)target_id, (uint32)spell_id);
         if (damage != 0) {
-            fd2_show_damage_number(damage, 0x5E, (uint32)target_id);
+            fd2_show_damage_number(damage, UI_SPRITE_FLOAT_DIGITS_WHITE, (uint32)target_id);
         } else {
             fd2_show_miss_indicator((uint32)target_id);
         }
@@ -386,7 +386,7 @@ void fd2_cast_status_cure_spell(uint32 caster, uint32 spell_id,
         } else {
             heal = (uint32)fd2_apply_hp_heal_and_award_xp(
                        (uint32)target_id, STATUS_CURE_HEAL_BASE);
-            fd2_show_damage_number(heal, 0x69, (uint32)target_id);
+            fd2_show_damage_number(heal, UI_SPRITE_FLOAT_DIGITS_GREEN, (uint32)target_id);
             *status_byte = 0;
             data_fd2_battle_pending_xp_credit =
                 data_fd2_battle_pending_xp_credit + level_mod * 4;
@@ -474,7 +474,7 @@ void fd2_cast_group_hp_heal_spell(uint32 caster_idx, uint32 n_targets,
         target_id = *((uint8 *)targets + iter);
         heal_amount = (uint32)fd2_apply_hp_heal_and_award_xp(
                           (uint32)target_id, heal_base);
-        fd2_show_damage_number(heal_amount, 0x69, (uint32)target_id);
+        fd2_show_damage_number(heal_amount, UI_SPRITE_FLOAT_DIGITS_GREEN, (uint32)target_id);
     }
 
     fd2_composite_battle_frame(0);
@@ -528,7 +528,7 @@ void fd2_execute_offensive_targeted_spell(int caster, int spell_id,
         damage = (uint32)fd2_calc_magic_damage(
                      (uint32)target_id, (uint32)spell_id);
         if (damage != 0) {
-            fd2_show_damage_number(damage, 0x5E, (uint32)target_id);
+            fd2_show_damage_number(damage, UI_SPRITE_FLOAT_DIGITS_WHITE, (uint32)target_id);
         } else {
             fd2_show_miss_indicator((uint32)target_id);
         }
@@ -581,7 +581,7 @@ void fd2_execute_offensive_single_target_spell_id_9(
     if (damage == 0) {
         fd2_show_miss_indicator((uint32)*target_id_array);
     } else {
-        fd2_show_damage_number(damage, 0x5E, (uint32)*target_id_array);
+        fd2_show_damage_number(damage, UI_SPRITE_FLOAT_DIGITS_WHITE, (uint32)*target_id_array);
     }
 
     fd2_composite_battle_frame(0);
@@ -636,7 +636,7 @@ void fd2_execute_offensive_targeted_spell_variant_b(
         damage = (uint32)fd2_calc_magic_damage(
                      (uint32)target_id, (uint32)spell_id);
         if (damage != 0) {
-            fd2_show_damage_number(damage, 0x5E, (uint32)target_id);
+            fd2_show_damage_number(damage, UI_SPRITE_FLOAT_DIGITS_WHITE, (uint32)target_id);
         } else {
             fd2_show_miss_indicator((uint32)target_id);
         }
@@ -720,7 +720,7 @@ void fd2_cast_ap_boost_spell(int caster_unit_id, int num_targets,
                 (uint8)((int)fd2_advance_rng_state() % 4 + 2);
             delta = (int)(1.0 + (double)target_rc->ap *
                           data_fd2_battle_spell_ap_boost_factor_015);
-            fd2_show_damage_number((uint32)delta, 0x69,
+            fd2_show_damage_number((uint32)delta, UI_SPRITE_FLOAT_DIGITS_GREEN,
                                     (uint32)target_id);
             target_rc->ap = (uint16)(target_rc->ap + (int16)delta);
             data_fd2_battle_pending_xp_credit =
@@ -815,7 +815,7 @@ void fd2_cast_dp_boost_spell(int caster_unit_id, int num_targets,
                 (uint8)((int)fd2_advance_rng_state() % 4 + 2);
             delta = (int)(1.0 + (double)target_rc->dp *
                           data_fd2_battle_spell_dp_boost_factor_015);
-            fd2_show_damage_number((uint32)delta, 0x69,
+            fd2_show_damage_number((uint32)delta, UI_SPRITE_FLOAT_DIGITS_GREEN,
                                     (uint32)target_id);
             target_rc->dp = (uint16)(target_rc->dp + (int16)delta);
             data_fd2_battle_pending_xp_credit =
@@ -910,7 +910,7 @@ void fd2_cast_speed_boost_spell(uint32 caster_unit_id, uint32 num_targets,
             target_rc->hit = (uint16)(target_rc->hit + STATUS_DX_UP_BONUS);
             target_rc->evade =
                 (uint16)(target_rc->evade + STATUS_DX_UP_BONUS);
-            fd2_show_damage_number(STATUS_DX_UP_BONUS, 0x69, (uint32)target_id);
+            fd2_show_damage_number(STATUS_DX_UP_BONUS, UI_SPRITE_FLOAT_DIGITS_GREEN, (uint32)target_id);
             data_fd2_battle_pending_xp_credit =
                 data_fd2_battle_pending_xp_credit + level_mod * 2;
         } else {
@@ -1103,7 +1103,7 @@ void fd2_cast_status_inflict_spell(uint32 caster_unit_id, uint32 spell_id,
             target_rc->job_id != JOB_MECH && target_rc->job_id != JOB_UNKNOWN &&
             (int)fd2_advance_rng_state() % 100 < (int)STATUS_INFLICT_CHANCE_PERCENT) {
             damage = fd2_apply_damage_and_award_xp((uint32)target_id, STATUS_INFLICT_DAMAGE_BASE);
-            fd2_show_damage_number((uint32)damage, 0x5e, (uint32)target_id);
+            fd2_show_damage_number((uint32)damage, UI_SPRITE_FLOAT_DIGITS_WHITE, (uint32)target_id);
             ((uint8 *)target_rc)[status_byte_offset] =
                 (uint8)((int)fd2_advance_rng_state() % 4 + 2);
             data_fd2_battle_pending_xp_credit =

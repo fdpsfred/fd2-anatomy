@@ -143,7 +143,7 @@ void fd2_cast_earthquake_spell_with_screen_shake(
         if (damage == 0) {
             fd2_show_miss_indicator((uint32)target_id);
         } else {
-            fd2_show_damage_number((uint32)damage, 0x5e, (uint32)target_id);
+            fd2_show_damage_number((uint32)damage, UI_SPRITE_FLOAT_DIGITS_WHITE, (uint32)target_id);
         }
     }
 
@@ -273,7 +273,7 @@ void fd2_execute_variant_b_heal_cast(int caster, int spell_id, int n_targets,
         target_id = ((uint8 *)p_targets)[target_idx];
         heal_amount = fd2_apply_heal_spell_to_target((uint32)target_id,
             (uint32)spell_id);
-        fd2_show_damage_number((uint32)heal_amount, 0x69, (uint32)target_id);
+        fd2_show_damage_number((uint32)heal_amount, UI_SPRITE_FLOAT_DIGITS_GREEN, (uint32)target_id);
     }
 
     fd2_composite_then_animate_projectiles();

@@ -598,54 +598,54 @@ void fd2_assemble_dialog_frame_layered(uint32 dst, uint32 pitch,
     topleft        = col_offset + ((uint32)row_offset * pitch + dst);
 
     fd2_blit_sheet_sprite_at_offset(topleft, pitch,
-                                    data_fd2_ui_anim_sprite_sheet_ptr, 1);
+                                    data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_FRAME_CORNER_TOP_LEFT);
 
     p = topleft + 3;
     fd2_blit_sheet_sprite_at_offset(p + (uint32)n_cols * 0x10, pitch,
-                                    data_fd2_ui_anim_sprite_sheet_ptr, 2);
+                                    data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_FRAME_CORNER_TOP_RIGHT);
 
     inner_top   = pitch3 + topleft;
     bottom_full = row_pixels_16 * (uint32)n_rows;
     fd2_blit_sheet_sprite_at_offset(inner_top + bottom_full, pitch,
-                                    data_fd2_ui_anim_sprite_sheet_ptr, 3);
+                                    data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_FRAME_CORNER_BOTTOM_LEFT);
     fd2_blit_sheet_sprite_at_offset((topleft + 3) + (uint32)n_cols * 0x10
                                         + pitch3 + bottom_full,
-                                    pitch, data_fd2_ui_anim_sprite_sheet_ptr, 4);
+                                    pitch, data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_FRAME_CORNER_BOTTOM_RIGHT);
 
     fd2_blit_sheet_sprite_at_offset(p, pitch,
-                                    data_fd2_ui_anim_sprite_sheet_ptr, 5);
+                                    data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_FRAME_TOP_FIRST);
 
     inner_top_right = n_cols_minus_2 * 0x10 + topleft + 0x13;
     fd2_blit_sheet_sprite_at_offset(inner_top_right, pitch,
-                                    data_fd2_ui_anim_sprite_sheet_ptr, 6);
+                                    data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_FRAME_TOP_LAST);
 
     fd2_blit_sheet_sprite_at_offset(p + pitch3 + bottom_full, pitch,
-                                    data_fd2_ui_anim_sprite_sheet_ptr, 7);
+                                    data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_FRAME_BOTTOM_FIRST);
     fd2_blit_sheet_sprite_at_offset(inner_top_right + pitch3 + bottom_full,
-                                    pitch, data_fd2_ui_anim_sprite_sheet_ptr, 8);
+                                    pitch, data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_FRAME_BOTTOM_LAST);
 
     fd2_blit_sheet_sprite_at_offset(inner_top, pitch,
-                                    data_fd2_ui_anim_sprite_sheet_ptr, 0xe);
+                                    data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_FRAME_LEFT_FIRST);
 
     inner_top_right = inner_top + 0x23 + n_cols_minus_2 * 0x10;
     fd2_blit_sheet_sprite_at_offset(inner_top_right, pitch,
-                                    data_fd2_ui_anim_sprite_sheet_ptr, 0xf);
+                                    data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_FRAME_RIGHT_FIRST);
 
     bottom_row_ofs = row_pixels_16 * (uint32)(n_rows - 1);
     fd2_blit_sheet_sprite_at_offset(inner_top + bottom_row_ofs, pitch,
-                                    data_fd2_ui_anim_sprite_sheet_ptr, 0x10);
+                                    data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_FRAME_LEFT_LAST);
     fd2_blit_sheet_sprite_at_offset(inner_top_right + bottom_row_ofs, pitch,
-                                    data_fd2_ui_anim_sprite_sheet_ptr, 0x11);
+                                    data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_FRAME_RIGHT_LAST);
 
     if (0 < (int)n_cols_minus_2) {
         for (col = 0; col < (int)n_cols_minus_2; col++) {
             p = topleft + 0x13 + (uint32)col * 0x10;
             fd2_blit_sheet_sprite_at_offset(p, pitch,
-                                    data_fd2_ui_anim_sprite_sheet_ptr, 9);
+                                    data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_FRAME_TOP);
             fd2_blit_sheet_sprite_at_offset(p + row_pixels_16 * (uint32)n_rows
                                                 + pitch3,
                                     pitch, data_fd2_ui_anim_sprite_sheet_ptr,
-                                    0xc);
+                                    UI_SPRITE_FRAME_BOTTOM);
         }
     }
 
@@ -655,10 +655,10 @@ void fd2_assemble_dialog_frame_layered(uint32 dst, uint32 pitch,
             row++;
             row_full = row_pixels_16 * (uint32)row + pitch3 + topleft;
             fd2_blit_sheet_sprite_at_offset(row_full, pitch,
-                                    data_fd2_ui_anim_sprite_sheet_ptr, 0xa);
+                                    data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_FRAME_LEFT);
             fd2_blit_sheet_sprite_at_offset((uint32)n_cols * 0x10 + row_full + 3,
                                     pitch, data_fd2_ui_anim_sprite_sheet_ptr,
-                                    0xb);
+                                    UI_SPRITE_FRAME_RIGHT);
         }
     }
 
@@ -668,7 +668,7 @@ void fd2_assemble_dialog_frame_layered(uint32 dst, uint32 pitch,
             fd2_blit_sheet_sprite_at_offset(row_pixels_16 * (uint32)r
                                                 + inner_origin,
                                     pitch, data_fd2_ui_anim_sprite_sheet_ptr,
-                                    0xd);
+                                    UI_SPRITE_FRAME_FILL);
         }
     }
 }

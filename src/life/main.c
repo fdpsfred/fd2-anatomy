@@ -475,10 +475,10 @@ void fd2_load_save_and_init_engine(void)
     for (i = 0; i < 9; i++) {
         saved_block = fd2_alloc_and_blit_indexed_sprite_chunk(
             data_fd2_ui_anim_sprite_sheet_ptr, SCREEN_BASE, SCREEN_PITCH, 0x78,
-            0x54, (uint32)(i + 0x53));
+            0x54, (uint32)(i + UI_SPRITE_TURN_BANNER_FIRST));
         if (i > 6) {
             fd2_render_decimal_number_to_buffer(
-                PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 171, 91), SCREEN_PITCH, data_fd2_battle_turn_counter, 0x2A, 3);
+                PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 171, 91), SCREEN_PITCH, data_fd2_battle_turn_counter, UI_SPRITE_DIGITS_GREEN, 3);
         }
         fd2_delay_ms(0x46);
         if (i == 8)
@@ -495,11 +495,11 @@ void fd2_load_save_and_init_engine(void)
         saved_block = fd2_alloc_and_blit_indexed_sprite_chunk(
             data_fd2_ui_anim_sprite_sheet_ptr,
             (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, 0x74,
-            (uint32)(sq + 0x54), 0x5B);
+            (uint32)(sq + 0x54), UI_SPRITE_TURN_BANNER_LAST);
         row_offset = (uint32)(sq + 0x5A) * WORK_AREA_PITCH;
         fd2_render_decimal_number_to_buffer(
             (uint32)data_fd2_graphics_work_area_ptr + (WORK_AREA_VIEW_OFFSET + 0xA7) + row_offset,
-            WORK_AREA_PITCH, data_fd2_battle_turn_counter, 0x2A, 3);
+            WORK_AREA_PITCH, data_fd2_battle_turn_counter, UI_SPRITE_DIGITS_GREEN, 3);
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
             (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH,
             BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);

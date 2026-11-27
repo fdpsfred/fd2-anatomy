@@ -533,9 +533,9 @@ void fd2_run_full_turn_cycle(void)
             [data_fd2_chapter_current_chapter_id]) {
         fd2_set_bgm_track_with_fade(BGM_TRACK_STOP, 0);
     }
-    fd2_animate_phase_banner_slide_in(0x52);
+    fd2_animate_phase_banner_slide_in(UI_SPRITE_PHASE_BANNER_ENEMY);
     fd2_delay_ms(0x14);
-    fd2_animate_phase_banner_slide_out(0x52);
+    fd2_animate_phase_banner_slide_out(UI_SPRITE_PHASE_BANNER_ENEMY);
     fd2_clear_all_chars_acted_flag();
     fd2_composite_battle_frame(0);
     fd2_fire_chapter_turn_events_for_phase(TEAM_ENEMY);
@@ -563,9 +563,9 @@ void fd2_run_full_turn_cycle(void)
             [data_fd2_chapter_current_chapter_id]) {
         fd2_set_bgm_track_with_fade(BGM_TRACK_STOP, 0);
     }
-    fd2_animate_phase_banner_slide_in(0x50);
+    fd2_animate_phase_banner_slide_in(UI_SPRITE_PHASE_BANNER_PLAYER);
     fd2_delay_ms(0x96);
-    fd2_animate_phase_banner_slide_out(0x50);
+    fd2_animate_phase_banner_slide_out(UI_SPRITE_PHASE_BANNER_PLAYER);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     fd2_clear_all_chars_acted_flag();
     fd2_composite_battle_frame(0);
@@ -577,13 +577,13 @@ void fd2_run_full_turn_cycle(void)
      * cleanup at the head of each iteration releases the save buffer
      * allocated in the same pass (held in save_buf across the body). */
     for (step = 0; step < 9; step++) {
-        sprite_idx = (uint32)(step + 0x53);
+        sprite_idx = (uint32)(step + UI_SPRITE_TURN_BANNER_FIRST);
         save_buf = fd2_alloc_and_blit_indexed_sprite_chunk(
             data_fd2_ui_anim_sprite_sheet_ptr, SCREEN_BASE, SCREEN_PITCH,
             0x78, 0x54, sprite_idx);
         if (step > 6) {
             fd2_render_decimal_number_to_buffer(
-                PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 171, 91), SCREEN_PITCH, data_fd2_battle_turn_counter, 0x2A, 3);
+                PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 171, 91), SCREEN_PITCH, data_fd2_battle_turn_counter, UI_SPRITE_DIGITS_GREEN, 3);
         }
         fd2_delay_ms(0x46);
         if (step == 8) {
@@ -601,11 +601,11 @@ void fd2_run_full_turn_cycle(void)
         reveal_buf = (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET;
         save_buf = fd2_alloc_and_blit_indexed_sprite_chunk(
             data_fd2_ui_anim_sprite_sheet_ptr, reveal_buf, WORK_AREA_PITCH,
-            0x74, (uint32)(step * step + 0x54), 0x5B);
+            0x74, (uint32)(step * step + 0x54), UI_SPRITE_TURN_BANNER_LAST);
         fd2_render_decimal_number_to_buffer(
             (uint32)data_fd2_graphics_work_area_ptr + (WORK_AREA_VIEW_OFFSET + 0xA7) +
                 (uint32)(step * step + 0x5A) * WORK_AREA_PITCH,
-            WORK_AREA_PITCH, data_fd2_battle_turn_counter, 0x2A, 3);
+            WORK_AREA_PITCH, data_fd2_battle_turn_counter, UI_SPRITE_DIGITS_GREEN, 3);
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH, reveal_buf,
                            WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
         fd2_wait_n_bios_ticks(1);

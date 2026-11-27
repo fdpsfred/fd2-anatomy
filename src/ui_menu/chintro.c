@@ -146,13 +146,13 @@ uint32 fd2_run_chapter_intro_menu_main(uint32 pose_bitmap)
     money_panel_sprite = (uint8 *)(*(int32 *)(atlas + 10) + atlas);
     fd2_dialog_sprite_blit_normal(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 5, 95), (uint32)money_panel_sprite, SCREEN_PITCH);
     fd2_render_decimal_number_to_buffer(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 16, 99), SCREEN_PITCH,
-        data_fd2_shared_party_total_gold, 0x1f, GOLD_DISPLAY_DIGITS);
+        data_fd2_shared_party_total_gold, UI_SPRITE_DIGITS_WHITE, GOLD_DISPLAY_DIGITS);
     fd2_dialog_sprite_blit_normal(
         (uint32)data_fd2_ui_slide_bg_snapshot_buf_ptr + PIXEL_ADDR(0, SCREEN_PITCH, 5, 95),
         (uint32)money_panel_sprite, SCREEN_PITCH);
     fd2_render_decimal_number_to_buffer(
         (uint32)data_fd2_ui_slide_bg_snapshot_buf_ptr + PIXEL_ADDR(0, SCREEN_PITCH, 16, 99), SCREEN_PITCH,
-        data_fd2_shared_party_total_gold, 0x1f, GOLD_DISPLAY_DIGITS);
+        data_fd2_shared_party_total_gold, UI_SPRITE_DIGITS_WHITE, GOLD_DISPLAY_DIGITS);
 
     if (data_fd2_ui_town_menu_cursor == TOWN_MENU_WEAPON_SHOP) {
         greeting_idx = GAME_TEXT_SHOP_BUY_GREETING;
@@ -461,13 +461,13 @@ uint32 fd2_run_chapter_intro_menu_typeC(uint32 pose_bitmap)
     money_panel_sprite = (uint8 *)(*(int32 *)(atlas + 10) + atlas);
     fd2_dialog_sprite_blit_normal(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 5, 95), (uint32)money_panel_sprite, SCREEN_PITCH);
     fd2_render_decimal_number_to_buffer(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 16, 99), SCREEN_PITCH,
-        data_fd2_shared_party_total_gold, 0x1f, GOLD_DISPLAY_DIGITS);
+        data_fd2_shared_party_total_gold, UI_SPRITE_DIGITS_WHITE, GOLD_DISPLAY_DIGITS);
     fd2_dialog_sprite_blit_normal(
         (uint32)data_fd2_ui_slide_bg_snapshot_buf_ptr + PIXEL_ADDR(0, SCREEN_PITCH, 5, 95),
         (uint32)money_panel_sprite, SCREEN_PITCH);
     fd2_render_decimal_number_to_buffer(
         (uint32)data_fd2_ui_slide_bg_snapshot_buf_ptr + PIXEL_ADDR(0, SCREEN_PITCH, 16, 99), SCREEN_PITCH,
-        data_fd2_shared_party_total_gold, 0x1f, GOLD_DISPLAY_DIGITS);
+        data_fd2_shared_party_total_gold, UI_SPRITE_DIGITS_WHITE, GOLD_DISPLAY_DIGITS);
 
     fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_ASK_BUSINESS,
         PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119), SCREEN_PITCH,
