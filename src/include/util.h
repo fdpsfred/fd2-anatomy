@@ -38,6 +38,13 @@ enum dpmi_function {
     DPMI_UNLOCK_LINEAR_REGION = 0x0601  /* unlock a linear region: same registers as DPMI_LOCK_LINEAR_REGION */
 };
 
+/* Value fd2_any_char_has_item returns: whether any of the party character
+ * slots 0..15 carries the item. Callers compare against PARTY_LACKS_ITEM. */
+enum party_item_result {
+    PARTY_HAS_ITEM   = 1,  /* some character slot 0..15 holds the item */
+    PARTY_LACKS_ITEM = -1  /* none of the character slots 0..15 holds it */
+};
+
 #pragma pack(1)
 
 /* One recursion level of fd2_pathfind_recursive_with_direction, pushed on
@@ -94,7 +101,7 @@ int fd2_dpmi_unlock_size(uint32 base, uint32 size);
 
 /* ---- src/util/misc.c ---- */
 uint32 fd2_check_party_has_char_id(uint32 char_id);
-int fd2_any_char_has_item(int item_id);
+int /* enum party_item_result */ fd2_any_char_has_item(int item_id);
 int fd2_find_template_char_by_id(uint32 char_id);
 char fd2_require_char_id_in_active_party(uint32 max_chars, uint32 req_char_id);
 int fd2_count_selected_chars(uint32 sel_state);

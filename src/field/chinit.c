@@ -1538,7 +1538,7 @@ void fd2_chapter_27_init(void)
     fd2_cutscene_event_trigger(0x4c);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-    if (fd2_any_char_has_item(ITEM_SKY_KEY) != -1) {
+    if (fd2_any_char_has_item(ITEM_SKY_KEY) != PARTY_LACKS_ITEM) {
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 3, SCREEN_BASE, SCREEN_PITCH,
                                  DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     }

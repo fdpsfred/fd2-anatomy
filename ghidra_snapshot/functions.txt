@@ -1726,7 +1726,7 @@
 00024754 | 0x3c0 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_23_end(void)
     var Stack[-0x20]:4 | /uint | var_20
     var Stack[-0x34]:4 | /uint | var_34
-00024b14 | 0x39 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_any_char_has_item(int item_id)
+00024b14 | 0x39 | __cdecl | USER_DEFINED | 0x0 | - | - | party_item_result __cdecl fd2_any_char_has_item(int item_id)
 00024b4d | 0x91 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_screen_shake(uint param_1)
 00024bde | 0x40 | __cdecl | USER_DEFINED | 0x0 | - | - | undefined4 __cdecl fd2_find_template_char_by_id(uint param_1)
 00024c1e | 0x104 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_24_end(void)

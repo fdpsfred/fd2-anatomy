@@ -403,7 +403,7 @@ void fd2_chapter_23_end(void)
                                          (uint32)facing, 0, 0x10, 0x11, 0x15,
                                          0x15, FACING_UP, 0xE, 0xE);
 
-    if (fd2_any_char_has_item(ITEM_SKY_KEY) == -1) {
+    if (fd2_any_char_has_item(ITEM_SKY_KEY) == PARTY_LACKS_ITEM) {
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 9, SCREEN_BASE, SCREEN_PITCH,
                                  DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
@@ -745,7 +745,7 @@ void fd2_chapter_27_end(void)
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     fd2_cutscene_event_trigger(0x52);
 
-    if (fd2_any_char_has_item(ITEM_SKY_KEY) != -1) {
+    if (fd2_any_char_has_item(ITEM_SKY_KEY) != PARTY_LACKS_ITEM) {
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 9, SCREEN_BASE, SCREEN_PITCH,
                                  DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
