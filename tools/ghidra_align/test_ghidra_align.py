@@ -1337,6 +1337,16 @@ class TypeParsing(unittest.TestCase):
                          [("A", 0), ("B", 18), ("C", 19), ("D", -1), ("E", 255), ("F", 120), ("G", 38),
                           ("H", 2), ("I", None), ("J", None)])
 
+    def test_enum_values_independent_of_order(self):
+        # x evaluates y in the middle; y needs x's later member: y must not keep a half-done result
+        src = "enum x { X1 = 1, X2 = Y1 + 1, X3 };\nenum y { Y1 = X1 + 1, Y2 = X2 * 2, Y3 };\nenum z { Z1 = Z2, Z2 = Z1 };\n"
+        want = {"x": [("X1", 1), ("X2", 3), ("X3", 4)], "y": [("Y1", 2), ("Y2", 6), ("Y3", 7)],
+                "z": [("Z1", None), ("Z2", None)]}
+        for order in (("x", "y", "z"), ("y", "x", "z"), ("z", "y", "x")):
+            st = self.parse(src)
+            for e in order:
+                self.assertEqual([(m, v) for m, v, _ in st.enum_values(e)], want[e], (order, e))
+
     def test_const_expr(self):
         st = self.parse("#define M1 (2 + 3 * 4)\n#define M2 (-7 / 2)\n#define M3 (-7 % 2)\n#define M4 (1 << 4 | 1)\n"
                         "#define M5 (3 > 2 && 2 >= 2 ? 0x10 : 0x20)\n#define M6 ((int8)0x80)\n#define M7 (~0 & 0xFF)\n"

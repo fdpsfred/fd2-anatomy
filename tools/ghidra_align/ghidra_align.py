@@ -1011,8 +1011,8 @@ class SrcTypes:
         self.global_errors: list[tuple[str, str, int, str]] = []   # name, path, line, message
         self.enum_member_of: dict[str, str] = {}
         self.enum_member_dups: dict[str, list[str]] = {}   # member -> every enum defining it
-        self._enum_values: dict[str, list] = {}
-        self._enum_partial: dict[str, list] = {}   # enums being evaluated: the members so far
+        self._enum_parts_of: dict[str, list] = {}
+        self._member_values: dict[tuple[str, int], int] = {}
         self._layouts: dict[str, Layout | str] = {}
         self._busy: set[str] = set()
         for m in scan.macros:
@@ -1236,14 +1236,11 @@ class SrcTypes:
                 raise NotConst(f"enum constant {name} is defined in more than one enum")
             if name in self.enum_member_of:
                 ename = self.enum_member_of[name]
-                # an earlier member of the enum being evaluated, or a member of another enum
-                vals = self._enum_partial.get(ename)
-                if vals is None:
-                    vals = self.enum_values(ename)
-                v = dict((m, v) for m, v, _ in vals).get(name)
-                if v is None:
-                    raise NotConst(f"enum constant {name} not evaluated")
-                return v
+                idx = next(i for i, (m, _, _) in enumerate(self._enum_parts(ename)) if m == name)
+                try:
+                    return self._member_value(ename, idx)
+                except NotConst as e:
+                    raise NotConst(f"enum constant {name} not evaluated: {e}") from e
             ms = [m for m in self.macros.get(name, []) if not m.func_like]
             if not ms:
                 raise NotConst(f"unknown identifier {name}")
@@ -1257,35 +1254,48 @@ class SrcTypes:
     def macro_value(self, m: Macro) -> int:
         return ConstExpr(tokenize(m.body), self).value()
 
-    def enum_values(self, name: str) -> list[tuple[str, int | None, int]]:
-        """(member, value or None, line) of the first definition of an enum."""
-        if name in self._enum_values:
-            return self._enum_values[name]
-        key = "enum " + name
-        if key in self._busy:
-            raise NotConst(f"enum {name} refers to itself")
-        self._busy.add(key)
-        out: list = []
-        self._enum_partial[name] = out
-        try:
-            prev = -1
+    def _enum_parts(self, name: str) -> list[tuple[str, list[Tok] | None, int]]:
+        """(member, initializer tokens or None, line) of the first definition of an enum."""
+        if name not in self._enum_parts_of:
+            out = []
             for part in split_top(code(self.types[name][0].body)):
-                if not part:
-                    continue
-                member = part[0].text
-                if len(part) > 1 and part[1].text == "=":
-                    try:
-                        v = ConstExpr(part[2:], self).value()
-                    except NotConst:
-                        v = None
-                else:
-                    v = None if prev is None else prev + 1
-                out.append((member, v, part[0].line))
-                prev = v
+                if part:
+                    init = part[2:] if len(part) > 1 and part[1].text == "=" else None
+                    out.append((part[0].text, init, part[0].line))
+            self._enum_parts_of[name] = out
+        return self._enum_parts_of[name]
+
+    def _member_value(self, ename: str, idx: int) -> int:
+        """The value of the idx-th member of an enum: its own initializer, or the previous member
+        plus one. It depends on nothing else, so it is cached by member and the order in which
+        enums are evaluated cannot change it; a cycle raises NotConst."""
+        ck = (ename, idx)
+        if ck in self._member_values:
+            return self._member_values[ck]
+        key = f"member {ename} {idx}"
+        if key in self._busy:
+            raise NotConst(f"{self._enum_parts(ename)[idx][0]} refers to itself")
+        self._busy.add(key)
+        try:
+            _, init, _ = self._enum_parts(ename)[idx]
+            if init is not None:
+                v = ConstExpr(init, self).value()
+            else:
+                v = 0 if idx == 0 else self._member_value(ename, idx - 1) + 1
         finally:
             self._busy.discard(key)
-            del self._enum_partial[name]
-        self._enum_values[name] = out
+        self._member_values[ck] = v
+        return v
+
+    def enum_values(self, name: str) -> list[tuple[str, int | None, int]]:
+        """(member, value or None, line) of the first definition of an enum."""
+        out = []
+        for i, (member, _, line) in enumerate(self._enum_parts(name)):
+            try:
+                v = self._member_value(name, i)
+            except NotConst:
+                v = None
+            out.append((member, v, line))
         return out
 
     def sizeof(self, toks: list[Tok]) -> int:
