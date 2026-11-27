@@ -394,7 +394,7 @@ const int32 data_fd2_animation_summon_variant_d_x_offsets[SUMMON_VARIANT_D_X_OFF
  * Bytes (LE): 00 08 18 10 08 00 18 10 00 08 18 10 08 00 18 10
  *   = {0, 8, 24, 16, 8, 0, 24, 16, 0, 8, 24, 16, 8, 0, 24, 16}.
  */
-const uint8 data_fd2_animation_summon_variant_e_16slot_sprite_base_table[16] = {
+const uint8 data_fd2_animation_summon_variant_e_16slot_sprite_base_table[SUMMON_VARIANT_E_SLOT_COUNT] = {
     0x00, 0x08, 0x18, 0x10, 0x08, 0x00, 0x18, 0x10,
     0x00, 0x08, 0x18, 0x10, 0x08, 0x00, 0x18, 0x10
 };
