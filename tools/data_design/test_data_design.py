@@ -969,6 +969,41 @@ class DraftUnits(Base):
         finally:
             PL.MAX_REQUIRED, PL.MAX_GHIDRA = saved
 
+    def test_param_rule(self):
+        # made-up facts: big_fn has more candidates than MAX_REQUIRED, mid_fn at least PARAM_OWN,
+        # small_fn and lib_fn fewer; a param: seed a unit already has is not proposed again
+        saved = PL.MAX_REQUIRED, DU.PARAM_OWN
+        try:
+            PL.MAX_REQUIRED, DU.PARAM_OWN = 6, 3
+            imm, n = {}, 0
+
+            def add(subject: str, count: int) -> None:
+                nonlocal n
+                for _ in range(count):
+                    imm[f"k{n}"] = {"subject": subject}
+                    n += 1
+            add("param:big_fn#0", 4)
+            add("param:big_fn#2", 4)
+            add("param:mid_fn#1", 2)
+            add("param:mid_fn#1|param:mid_fn#3", 1)
+            add("param:small_fn#0", 2)
+            add("param:lib_fn#1", 1)
+            add("param:seeded_fn#0", 9)
+            add("field:x", 5)
+
+            class F:
+                class fx:
+                    pass
+            F.fx.imm = imm
+            existing = [{"unit": "u", "seeds": ["param:seeded_fn#0"]}]
+            files = {"big_fn": "a/b.c", "mid_fn": "a/b.c", "small_fn": "a/b.c", "seeded_fn": "a/b.c"}
+            got = {u["unit"]: u["seeds"] for u in DU.param_units(F, {}, set(imm), existing, files)}
+            self.assertEqual(got, {"param_big_fn_0": ["param:big_fn#0"], "param_big_fn_2": ["param:big_fn#2"],
+                                   "param_mid_fn": ["param:mid_fn#1", "param:mid_fn#3"],
+                                   "params_a_b": ["param:small_fn#0"], "params_library": ["param:lib_fn#1"]})
+        finally:
+            PL.MAX_REQUIRED, DU.PARAM_OWN = saved
+
     def test_real_draft(self):
         units = committed_list(fresh("draft_list"))
         d, _ = quiet(DU.draft, units, TEST / "draft")
@@ -993,6 +1028,17 @@ class DraftUnits(Base):
             if b["overlay"] == "no":
                 lo, hi = PL.split_addr(b["start"])[1], PL.split_addr(b["end"])[1] + 1
                 inside = [(max(a, lo), min(z, hi)) for a, z, _ in spans if a < hi and z > lo]
+                self.assertEqual(sum(z - a for a, z in inside), hi - lo, b["name"])
+        # so is every address of every overlay block, by the ranges of its own space (a committed
+        # overlay unit is not proposed again)
+        for b in self.f.df["blocks"]:
+            if b["overlay"] != "no":
+                sp, lo = PL.split_addr(b["start"])
+                hi = PL.split_addr(b["end"])[1] + 1
+                own = sorted((a, z) for u in existing + drafted for s, a, z in PL.ranges_of(u) if s == sp)
+                for (a, z), (a2, z2) in zip(own, own[1:]):
+                    self.assertLessEqual(z, a2, b["name"])
+                inside = [(max(a, lo), min(z, hi)) for a, z in own if a < hi and z > lo]
                 self.assertEqual(sum(z - a for a, z in inside), hi - lo, b["name"])
         # every struct of the headers has a unit, with or without candidates; no empty unit is one
         seeds = {s for u in existing + drafted for s in u["seeds"]}
@@ -1022,7 +1068,7 @@ class DraftUnits(Base):
                 if m and r["key"] in todo and part not in {s for u in existing for s in u["seeds"]}:
                     per[m.group(1)].add(r["key"])
         names = {u["unit"]: u for u in drafted}
-        self.assertTrue(any(len(v) > PL.MAX_REQUIRED for v in per.values()))
+        self.assertTrue(per)                    # all three shapes are tested on made-up facts in test_param_rule
         for callee, ks in per.items():
             own = f"param_{callee}" in names
             split = any(n.startswith(f"param_{callee}_") and n[len(callee) + 7:].isdigit() for n in names)

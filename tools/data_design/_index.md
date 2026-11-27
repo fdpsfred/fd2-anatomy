@@ -46,7 +46,7 @@ python tools/data_design/draft_units.py --units UNITS.tsv [--out DIR]
 
 - **struct**：src/ header 中沒有單位以 `struct:` 涵蓋的每個 struct、union 各一個單位。
 - **資料區**：沒有指令的每個記憶體區塊依位址切成連續的段，每段一個單位（`range:` 加段內每個 src/ 全域的 `name:`）。段以 src/ 全域為單位累加，必要候選不超過 600 筆、未歸宿的 Ghidra 項目不超過 150 個（`plan.py` 的 `MAX_REQUIRED`、`MAX_GHIDRA`）；單一全域就超過時在它後面的 Ghidra 標籤處再切；區塊中第一個 src/ 全域之前與最後一個之後的位址各自在 Ghidra 標籤處切段。已有單位以 `range:` 涵蓋的位址不重複。切到同一個位址仍超過上限的單位在 note 標「超過上限」，由編排者寫明理由。
-- **零散標籤**：有指令的區塊、映像以下的位址、區塊之間與之後的位址、每個 overlay 區塊各一個 `_unowned_*` 單位。
+- **零散標籤**：有指令的區塊、映像以下的位址、區塊之間與之後的位址、每個 overlay 區塊各一個 `_unowned_*` 單位；已有單位以 `range:` 涵蓋的位址（overlay 依它自己的空間）同樣不重複。
 - **參數**：當參數傳入的常數歸被呼叫的函式。候選 40 筆以上的函式自成單位（每個參數位置的 `param:`），超過 600 筆的每個參數位置一個單位；不到 40 筆的依函式所在的 `.c` 檔合併，src/ 沒有定義的函式（函式庫）合成一個單位。
 - **其餘**：src/ 的每個 `.c` 檔一個 `rest:` 單位。
 
@@ -212,7 +212,7 @@ python tools/data_design/test_transcribe.py
 - `decisions.py`：以 `runtime_char`、`consts_bgm_track` 已 commit 的逐筆表反推出決定表（每組取最多數的寫法，其餘列入個別決定）再展開，與原表逐列相同（展開依指令位址排序，`runtime_char` 的原表就是這個順序），列數少於原表；改寫紀錄時其他各節不動、`|` 經表格往返不變；去處的三種寫法。
 - `unit.py` 的決定表：還沒展開時檢查失敗，`expand` 後 final 通過、再展開一次逐 byte 不變，手改 `## 紀錄對應` 後失敗；必要候選沒被任何決定涵蓋時 `expand` 與兩個階段的檢查都失敗；同一組兩列、決定沒有成員、成員全在個別決定、筆數與成員數不同、同一個 key 列兩次、依據格式錯各自被擋下。退回的去處：沒有箭頭、去處不是清單中的單位、退回給自己都在兩個階段失敗，`→ <單位>`、`→ new:<名稱>` 通過。
 - `assign_releases.py`：去處的七種結果（指派、`new:` 提議、不是單位又沒寫 `new:`、沒寫去處、再退回時走到最後一站、兩個去處、繞圈），提議的名稱加進清單後變成指派；在自建的 git repository 中，不加 `--write` 不改檔，加了只附加缺的列，已列的不重複，另一個沒有退回它的單位清單中的 key 回報衝突而不搬動，再跑一次不改檔。
-- `draft_units.py`：切段的三個純函式；以只含已 commit 單位的清單實跑：加上草稿後未涵蓋的必要紀錄、Ghidra 項目、`uint32` 全域都是 0，預設空間的範圍互不重疊而且每個記憶體區塊的每個位址正好在一個範圍內，header 的每個 struct 都有單位（沒有候選的也有），已 commit 紀錄退回的 key 都被另一個單位列為候選（已 commit 的 `rest:` 單位退回的 key 除外：測試用的清單沒有 key 清單，它們是唯一允許未涵蓋的紀錄），參數規則由 `imm.tsv` 獨立算出的每個 callee 候選數決定（40 以下合併、40 以上自成單位、超過 600 逐位置），`value_candidates.tsv` 每個值的筆數與門檻由 `imm.tsv` 獨立算出。
+- `draft_units.py`：切段的三個純函式；以只含已 commit 單位的清單實跑：加上草稿後未涵蓋的必要紀錄、Ghidra 項目、`uint32` 全域都是 0，預設空間的範圍互不重疊而且每個記憶體區塊的每個位址正好在一個範圍內，每個 overlay 區塊的每個位址也正好在它自己空間的一個範圍內（已 commit 的 overlay 單位不再被提議），header 的每個 struct 都有單位（沒有候選的也有），已 commit 紀錄退回的 key 都被另一個單位列為候選（已 commit 的 `rest:` 單位退回的 key 除外：測試用的清單沒有 key 清單，它們是唯一允許未涵蓋的紀錄），參數規則由 `imm.tsv` 獨立算出的每個 callee 候選數決定（40 以下合併、40 以上自成單位、超過 600 逐位置），`value_candidates.tsv` 每個值的筆數與門檻由 `imm.tsv` 獨立算出。參數規則的三種形狀另以自建的事實測試（真實資料隨單位 commit 可能不再有超過 600 筆的函式）：降低門檻後依序得到逐位置、自成單位、依檔合併與函式庫單位，已有單位的 `param:` 種子不再提議。
 - `unit.py`（在自建的 git repository）：完整紀錄的 final 檢查通過；缺審核兩行時 final 失敗、design 通過；`required` 候選沒有列出時 final 失敗、design 通過；識別字不在 header 時 final 失敗、design 通過；處置是刪除而標籤還在 Ghidra 時 final 失敗、design 通過，design 略過的每種訊息都是資料點名寫出的訊息；單位的 Ghidra 項目沒有歸宿時 final 失敗；工作目錄中其他單位的壞紀錄不影響檢查；從 `open_items.tsv` 拿掉一個無歸宿的標籤（如同套用新造出的）時 final 失敗、design 通過；commit 只含單位的紀錄、帶 trailer、印出 hash，`done` 列出它與 hash；同一單位再 commit 回報先前的 commit 而不新增；`--n` 超出範圍被拒；`--redo <commit>` 以「重看」再 commit 一次，同一次重看重派時回報重看的 commit 而不新增，對沒 commit 的單位被拒。
 - `apply.py`：自建的 map 算出換位與增減的符號；真實建置的 map 中，src/*.c 定義的每個 `data_fd2_` 全域都是定義它的檔案所屬模組的資料符號；取址掃描以 src/ 中已知對陣列元素取址的一行，以及一個自建的原始檔驗證每種形式（宣告、索引、純量讀取與運算不算，陣列退化、轉型、`&`、`#pragma aux` 內的名稱算）；入口有變的函式只列出改了呼叫慣例的那一個；狀態檢查（以測試目錄中的指紋紀錄檔）：沒有為 HEAD 記錄指紋時記下已存檔 Ghidra 的指紋，指紋連續兩次相同，記錄後再檢查通過，`ghidra` 列出零個不同的檔、reference 與 equate 與 HEAD 相同、零個 error bookmark，記錄的指紋不同時拒絕（exit 3）；沒有 `begin` 時 `reset` 被拒；error bookmark 從快照格式讀出。
 - `consistency.py`：自建的認領中，同值同位置不同寫法、同名不同值、同名常數在兩個 enum 各成一組，成員增加時群組編號改變，enum 換行時 `enum_twice` 的編號不變；裁決檔只排除 `consistent` 與 `resolved`，未知的裁決或沒有說明被拒；退回點名的五種狀態（被任何單位認領、被清單以外的單位認領、清單指派等待中、候選等待中、沒有去處）；自建 header 的命名格式問題正好是匈牙利式欄位、小寫常數與 `_t` 型別；以真實單位清單執行，索引的單位都是已 commit 的單位。

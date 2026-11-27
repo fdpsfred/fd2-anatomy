@@ -230,8 +230,11 @@ def data_units(f, src, existing: list[dict], w: Weights) -> list[dict]:
                     "what": "所有記憶體區塊以外的位址上的標籤與引用"})
     for name, sp, lo, hi in blocks:
         if sp:
-            out.append({"unit": f"_unowned_{slug(name)}", "seeds": [f"range:{sp}::{lo:08x}-{hi:08x}"],
-                        "what": f"overlay 空間 {name} 的標籤"})
+            held_sp = [(a, b) for u in existing for s, a, b in PL.ranges_of(u) if s == sp]
+            for a, b in cut_out(lo, hi, held_sp):
+                out.append({"unit": f"_unowned_{slug(name)}" + (f"_{a:08x}" if (a, b) != (lo, hi) else ""),
+                            "seeds": [f"range:{sp}::{a:08x}-{b:08x}"],
+                            "what": f"overlay 空間 {name} 的標籤"})
     return out
 
 
