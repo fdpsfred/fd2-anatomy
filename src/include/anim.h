@@ -166,9 +166,17 @@ enum spell_cast_phase {
 };
 
 /* List scroll area of the town menus (fd2_animate_scroll_up_in_shop_dialog,
- * fd2_animate_scroll_down_in_shop_dialog): screen columns 10..293 from row 115. */
+ * fd2_animate_scroll_down_in_shop_dialog): screen columns 10..293, rows
+ * 115..194. A scroll moves the area's contents by MENU_LIST_SCROLL_STEP_ROWS
+ * rows three times, then by MENU_LIST_SCROLL_LAST_STEP_ROWS rows, and fills
+ * the uncovered rows with MENU_LIST_SCROLL_BG_COLOR. */
 enum menu_list_scroll_geometry {
-    MENU_LIST_SCROLL_WIDTH = 0x11C  /* 284 bytes per row */
+    MENU_LIST_SCROLL_WIDTH          = 0x11C, /* 284 bytes per row */
+    MENU_LIST_SCROLL_LEFT           = 0x0A,  /* first column */
+    MENU_LIST_SCROLL_TOP            = 0x73,  /* first row (115) */
+    MENU_LIST_SCROLL_HEIGHT         = 0x50,  /* 80 rows */
+    MENU_LIST_SCROLL_STEP_ROWS      = 6,     /* rows moved by each of the three staged shifts */
+    MENU_LIST_SCROLL_LAST_STEP_ROWS = 8      /* rows moved by the final shift */
 };
 
 /* Panels of the party status overview screen, slid in and out by the
@@ -215,6 +223,16 @@ enum summon_anim_layout {
     SUMMON_VARIANT_D_FRAME_COUNT        = 5,    /* its frames; the frame counter is the sprite index */
     SUMMON_VARIANT_E_SLOT_COUNT         = 16,
     SUMMON_VARIANT_E_FRAME_COUNT        = 8     /* frames of each sprite group (groups start at 0, 8, 16, 24) */
+};
+
+/* Cadence class of a job, the values of
+ * data_fd2_audio_footstep_sfx_per_job_cadence_class_table (indexed by job id - 1)
+ * as read by fd2_tick_walk_step_footstep_sfx. Classes 0 and 1 have their own
+ * footstep period; every other value (the table also holds 2 and 3) uses
+ * FOOTSTEP_SFX_PERIOD_OTHER. */
+enum footstep_cadence_class {
+    FOOTSTEP_CADENCE_CLASS_0 = 0,
+    FOOTSTEP_CADENCE_CLASS_1 = 1
 };
 
 /* Footstep sound of fd2_tick_walk_step_footstep_sfx: played once every

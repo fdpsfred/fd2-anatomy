@@ -48,20 +48,20 @@ void fd2_tick_walk_step_footstep_sfx(uint32 walking_char_idx)
            data_fd2_audio_footstep_sfx_per_job_cadence_class_table, sizeof(data_fd2_audio_footstep_sfx_per_job_cadence_class_table));
 
     if (fd2_check_char_status_immunity(walking_char_idx) != 0) {
-        divisor = 6;
+        divisor = FOOTSTEP_SFX_PERIOD_STATUS_IMMUNE;
         sfx_id = COMMON_SFX_FOOTSTEP_STATUS_IMMUNE;
     } else {
         pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
               + walking_char_idx * RUNTIME_CHAR_SIZE;
         job_mod = job_tbl[pChar[0x20] - 1];
-        if (job_mod == 0) {
+        if (job_mod == FOOTSTEP_CADENCE_CLASS_0) {
             divisor = FOOTSTEP_SFX_PERIOD_CLASS_0;
             sfx_id = COMMON_SFX_FOOTSTEP;
-        } else if (job_mod == 1) {
+        } else if (job_mod == FOOTSTEP_CADENCE_CLASS_1) {
             divisor = FOOTSTEP_SFX_PERIOD_CLASS_1;
             sfx_id = COMMON_SFX_FOOTSTEP;
         } else {
-            divisor = 9;
+            divisor = FOOTSTEP_SFX_PERIOD_OTHER;
             sfx_id = COMMON_SFX_FOOTSTEP_SLOW;
         }
     }
@@ -159,20 +159,20 @@ void fd2_animate_money_increment(uint32 delta)
     int32 i;
 
     sprintf((char *)cur_digits, "%0.8d", data_fd2_shared_party_total_gold);
-    for (iter = 0; iter < 8; iter++) {
-        cur_digits[iter] = cur_digits[iter] - 0x30;
+    for (iter = 0; iter < (int)GOLD_DISPLAY_DIGITS; iter++) {
+        cur_digits[iter] = cur_digits[iter] - '0';
     }
 
     data_fd2_shared_party_total_gold = data_fd2_shared_party_total_gold + delta;
 
     sprintf((char *)new_digits, "%0.8d", data_fd2_shared_party_total_gold);
-    for (i = 0; i < 8; i++) {
-        new_digits[i] = new_digits[i] - 0x30;
+    for (i = 0; i < (int)GOLD_DISPLAY_DIGITS; i++) {
+        new_digits[i] = new_digits[i] - '0';
     }
 
     do {
         all_match = 1;
-        for (i = 0; i < 8; i++) {
+        for (i = 0; i < (int)GOLD_DISPLAY_DIGITS; i++) {
             if (cur_digits[i] == new_digits[i]) {
                 anim_state[i] = 0;
             } else {
@@ -182,15 +182,15 @@ void fd2_animate_money_increment(uint32 delta)
         }
 
         if (!all_match) {
-            for (i = 0; i < 9; i++) {
-                for (digit_iter = 0; (int32)digit_iter < 8; digit_iter++) {
+            for (i = 0; i < (int)MONEY_DIGIT_HEIGHT; i++) {
+                for (digit_iter = 0; (int32)digit_iter < (int)GOLD_DISPLAY_DIGITS; digit_iter++) {
                     anim_phase = (uint32)anim_state[digit_iter];
                     if (anim_phase != 0) {
-                        screen_pos = digit_iter * 6 + 0xA7A90;
+                        screen_pos = digit_iter * 6 + PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 16, 98);
                         fd2_blit_money_digit_sprite(screen_pos, SCREEN_PITCH,
                             (uint32)cur_digits[digit_iter] * 9 + anim_phase);
                         anim_state[digit_iter] = anim_state[digit_iter] + 1;
-                        if (anim_state[digit_iter] == 10) {
+                        if (anim_state[digit_iter] == MONEY_DIGIT_HEIGHT + 1) {
                             cur_digits[digit_iter] = cur_digits[digit_iter] + 1;
                             if (cur_digits[digit_iter] == 10) {
                                 cur_digits[digit_iter] = 0;
@@ -246,24 +246,24 @@ void fd2_animate_money_decrement(uint32 delta)
     int32 i;
 
     sprintf((char *)cur_digits, "%0.8d", data_fd2_shared_party_total_gold);
-    for (iter = 0; iter < 8; iter++) {
-        cur_digits[iter] = cur_digits[iter] - 0x30;
+    for (iter = 0; iter < (int)GOLD_DISPLAY_DIGITS; iter++) {
+        cur_digits[iter] = cur_digits[iter] - '0';
     }
 
     data_fd2_shared_party_total_gold = data_fd2_shared_party_total_gold - delta;
 
     sprintf((char *)new_digits, "%0.8d", data_fd2_shared_party_total_gold);
-    for (i = 0; i < 8; i++) {
-        new_digits[i] = new_digits[i] - 0x30;
+    for (i = 0; i < (int)GOLD_DISPLAY_DIGITS; i++) {
+        new_digits[i] = new_digits[i] - '0';
     }
 
     do {
         all_match = 1;
-        for (i = 0; i < 8; i++) {
+        for (i = 0; i < (int)GOLD_DISPLAY_DIGITS; i++) {
             if (cur_digits[i] == new_digits[i]) {
                 anim_state[i] = 0;
             } else {
-                anim_state[i] = 9;
+                anim_state[i] = MONEY_DIGIT_HEIGHT;
                 all_match = 0;
                 cur_digits[i] = cur_digits[i] - 1;
                 if (cur_digits[i] == 0xFF) {
@@ -273,12 +273,12 @@ void fd2_animate_money_decrement(uint32 delta)
         }
 
         if (!all_match) {
-            for (i = 0; i < 9; i++) {
-                for (digit_iter = 0; (int32)digit_iter < 8; digit_iter++) {
+            for (i = 0; i < (int)MONEY_DIGIT_HEIGHT; i++) {
+                for (digit_iter = 0; (int32)digit_iter < (int)GOLD_DISPLAY_DIGITS; digit_iter++) {
                     if (anim_state[digit_iter] != 0) {
                         sprite_idx = ((uint32)anim_state[digit_iter] +
                             (uint32)cur_digits[digit_iter] * 9) - 1;
-                        screen_pos = digit_iter * 6 + 0xA7A90;
+                        screen_pos = digit_iter * 6 + PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 16, 98);
                         fd2_blit_money_digit_sprite(screen_pos, SCREEN_PITCH, sprite_idx);
                         anim_state[digit_iter] = anim_state[digit_iter] - 1;
                     }
@@ -353,8 +353,8 @@ void fd2_animate_chapter_intro_dialog_wings(uint32 open_or_close)
 
     dst = malloc(SCREEN_SIZE);
     memmove(dst, (void *)SCREEN_BASE, SCREEN_SIZE);
-    for (row = 0; row < 0x14; row++) {
-        memset((void *)((int32)dst + (row + 0xA9) * 0x140 + 0xC9),
+    for (row = 0; row < (int)CHAPTER_INTRO_WING_BAND_HEIGHT; row++) {
+        memset((void *)((int32)dst + (row + CHAPTER_INTRO_WING_BAND_TOP) * 0x140 + CHAPTER_INTRO_WING_BAND_LEFT),
                CHAPTER_INTRO_WING_BAND_COLOR, CHAPTER_INTRO_WING_BAND_WIDTH);
     }
     memmove((void *)data_fd2_graphics_work_area_ptr, dst, SCREEN_SIZE);
@@ -366,7 +366,7 @@ void fd2_animate_chapter_intro_dialog_wings(uint32 open_or_close)
                                            : (int32)(4 - frame);
             fd2_blit_sprite_with_stride_setup(
                 (uint32)data_fd2_graphics_work_area_ptr
-                    + corner_offs[corner_iter] / divisor + 0xD430,
+                    + corner_offs[corner_iter] / divisor + PIXEL_ADDR(0, SCREEN_PITCH, 240, 169),
                 (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr
                     + *(int32 *)(data_fd2_ui_menu_screen_sprite_atlas_buf_ptr
                                  + 6 + (corner_iter * 2 + 3) * 4),
@@ -416,23 +416,39 @@ void fd2_animate_scroll_up_in_shop_dialog(void)
     int step;
 
     for (step = 0; step < 3; step++) {
-        for (row = 0; row < 0x4A; row++) {
-            memmove((void *)(row * 0x140 + 0xA8FCA),
-                    (void *)(row * 0x140 + 0xA974A), MENU_LIST_SCROLL_WIDTH);
+        for (row = 0; row < (int)(MENU_LIST_SCROLL_HEIGHT - MENU_LIST_SCROLL_STEP_ROWS); row++) {
+            memmove((void *)(row * 0x140 +
+                        PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, MENU_LIST_SCROLL_LEFT,
+                                   MENU_LIST_SCROLL_TOP)),
+                    (void *)(row * 0x140 +
+                        PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, MENU_LIST_SCROLL_LEFT,
+                                   MENU_LIST_SCROLL_TOP + MENU_LIST_SCROLL_STEP_ROWS)),
+                    MENU_LIST_SCROLL_WIDTH);
         }
-        for (row = 0; row < 6; row++) {
-            memset((void *)(row * 0x140 + 0xAEC4A),
+        for (row = 0; row < (int)MENU_LIST_SCROLL_STEP_ROWS; row++) {
+            memset((void *)(row * 0x140 +
+                       PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, MENU_LIST_SCROLL_LEFT,
+                                  MENU_LIST_SCROLL_TOP + MENU_LIST_SCROLL_HEIGHT
+                                      - MENU_LIST_SCROLL_STEP_ROWS)),
                    MENU_LIST_SCROLL_BG_COLOR, MENU_LIST_SCROLL_WIDTH);
         }
         fd2_delay_ms(10);
     }
 
-    for (row = 0; row < 0x48; row++) {
-        memmove((void *)(row * 0x140 + 0xA8FCA),
-                (void *)(row * 0x140 + 0xA99CA), MENU_LIST_SCROLL_WIDTH);
+    for (row = 0; row < (int)(MENU_LIST_SCROLL_HEIGHT - MENU_LIST_SCROLL_LAST_STEP_ROWS); row++) {
+        memmove((void *)(row * 0x140 +
+                    PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, MENU_LIST_SCROLL_LEFT,
+                               MENU_LIST_SCROLL_TOP)),
+                (void *)(row * 0x140 +
+                    PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, MENU_LIST_SCROLL_LEFT,
+                               MENU_LIST_SCROLL_TOP + MENU_LIST_SCROLL_LAST_STEP_ROWS)),
+                MENU_LIST_SCROLL_WIDTH);
     }
-    for (row = 0; row < 8; row++) {
-        memset((void *)(row * 0x140 + 0xAE9CA),
+    for (row = 0; row < (int)MENU_LIST_SCROLL_LAST_STEP_ROWS; row++) {
+        memset((void *)(row * 0x140 +
+                   PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, MENU_LIST_SCROLL_LEFT,
+                              MENU_LIST_SCROLL_TOP + MENU_LIST_SCROLL_HEIGHT
+                                  - MENU_LIST_SCROLL_LAST_STEP_ROWS)),
                MENU_LIST_SCROLL_BG_COLOR, MENU_LIST_SCROLL_WIDTH);
     }
 }
@@ -475,23 +491,37 @@ void fd2_animate_scroll_down_in_shop_dialog(void)
     int step;
 
     for (step = 0; step < 3; step++) {
-        for (row = 0x49; row >= 0; row--) {
-            memmove((void *)(row * 0x140 + 0xA974A),
-                    (void *)(row * 0x140 + 0xA8FCA), MENU_LIST_SCROLL_WIDTH);
+        for (row = MENU_LIST_SCROLL_HEIGHT - MENU_LIST_SCROLL_STEP_ROWS - 1; row >= 0; row--) {
+            memmove((void *)(row * 0x140 +
+                        PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, MENU_LIST_SCROLL_LEFT,
+                                   MENU_LIST_SCROLL_TOP + MENU_LIST_SCROLL_STEP_ROWS)),
+                    (void *)(row * 0x140 +
+                        PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, MENU_LIST_SCROLL_LEFT,
+                                   MENU_LIST_SCROLL_TOP)),
+                    MENU_LIST_SCROLL_WIDTH);
         }
-        for (row = 0; row < 6; row++) {
-            memset((void *)(row * 0x140 + 0xA8FCA),
+        for (row = 0; row < (int)MENU_LIST_SCROLL_STEP_ROWS; row++) {
+            memset((void *)(row * 0x140 +
+                       PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, MENU_LIST_SCROLL_LEFT,
+                                  MENU_LIST_SCROLL_TOP)),
                    MENU_LIST_SCROLL_BG_COLOR, MENU_LIST_SCROLL_WIDTH);
         }
         fd2_delay_ms(10);
     }
 
-    for (row = 0x47; row >= 0; row--) {
-        memmove((void *)(row * 0x140 + 0xA99CA),
-                (void *)(row * 0x140 + 0xA8FCA), MENU_LIST_SCROLL_WIDTH);
+    for (row = MENU_LIST_SCROLL_HEIGHT - MENU_LIST_SCROLL_LAST_STEP_ROWS - 1; row >= 0; row--) {
+        memmove((void *)(row * 0x140 +
+                    PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, MENU_LIST_SCROLL_LEFT,
+                               MENU_LIST_SCROLL_TOP + MENU_LIST_SCROLL_LAST_STEP_ROWS)),
+                (void *)(row * 0x140 +
+                    PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, MENU_LIST_SCROLL_LEFT,
+                               MENU_LIST_SCROLL_TOP)),
+                MENU_LIST_SCROLL_WIDTH);
     }
-    for (row = 0; row < 8; row++) {
-        memset((void *)(row * 0x140 + 0xA8FCA),
+    for (row = 0; row < (int)MENU_LIST_SCROLL_LAST_STEP_ROWS; row++) {
+        memset((void *)(row * 0x140 +
+                   PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, MENU_LIST_SCROLL_LEFT,
+                              MENU_LIST_SCROLL_TOP)),
                MENU_LIST_SCROLL_BG_COLOR, MENU_LIST_SCROLL_WIDTH);
     }
 }
@@ -566,12 +596,12 @@ void fd2_animate_shop_transaction_feedback(void)
                 (uint32)(frame + 0x17));
             fd2_wait_n_bios_ticks(2);
         }
-        for (brightness = 0; (int32)brightness < 0x40; brightness += 2) {
+        for (brightness = 0; (int32)brightness < (int)VGA_DAC_LEVEL_COUNT; brightness += 2) {
             fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, brightness);
             fd2_delay_ms(4);
         }
         fd2_wait_n_bios_ticks(10);
-        for (brightness = 0x3E; -1 < (int32)brightness; brightness -= 2) {
+        for (brightness = VGA_DAC_LEVEL_COUNT - 2; -1 < (int32)brightness; brightness -= 2) {
             fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, brightness);
             fd2_delay_ms(4);
         }
@@ -835,12 +865,12 @@ void fd2_animate_palette_flash_pulse_white(void)
 {
     uint32 brightness;
 
-    for (brightness = 0; (int32)brightness < 0x40; brightness++) {
+    for (brightness = 0; (int32)brightness < (int)VGA_DAC_LEVEL_COUNT; brightness++) {
         fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, brightness);
         fd2_delay_ms(8);
     }
     fd2_delay_ms(400);
-    for (brightness = 0x3E; -1 < (int32)brightness; brightness--) {
+    for (brightness = VGA_DAC_COMPONENT_MAX - 1; -1 < (int32)brightness; brightness--) {
         fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, brightness);
         fd2_delay_ms(8);
     }
