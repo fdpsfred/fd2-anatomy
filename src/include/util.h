@@ -21,6 +21,15 @@ enum pathfind_result {
     PATHFIND_UNREACHABLE = 0xFF
 };
 
+/* DPMI (INT 31h) function numbers, written into AX before int386(INT_DPMI, ...)
+ * by the wrappers of src/util/dpmi.c. */
+enum dpmi_function {
+    DPMI_ALLOC_DOS_MEMORY     = 0x0100, /* allocate a DOS memory block: BX = paragraphs; returns AX = real-mode segment, DX = selector */
+    DPMI_FREE_DOS_MEMORY      = 0x0101, /* free a DOS memory block: DX = selector */
+    DPMI_LOCK_LINEAR_REGION   = 0x0600, /* lock a linear region: BX:CX = linear address, SI:DI = size in bytes */
+    DPMI_UNLOCK_LINEAR_REGION = 0x0601  /* unlock a linear region: same registers as DPMI_LOCK_LINEAR_REGION */
+};
+
 #pragma pack(1)
 
 /* One recursion level of fd2_pathfind_recursive_with_direction, pushed on
