@@ -1,3 +1,4 @@
 key	from	note
 I:00016bd9:1	data/object2_00053a81.md	→ rest_dialog_dialog：對話框面板停駐的畫面 x，該動畫的版面幾何
 I:00019da3:1	data/object2_00053a81.md	→ rest_dialog_dialog：fd2_text_dialog_typewriter_loop 的回傳碼，是函式回傳值
+I:0001aac7:1	data/rest_battle_btl_turn.md	→ rest_dialog_dialog：fd2_text_dialog_typewriter_loop 的回傳碼，詞彙屬於該函式所在的單位

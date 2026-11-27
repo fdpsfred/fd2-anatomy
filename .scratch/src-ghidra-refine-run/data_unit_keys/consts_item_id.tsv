@@ -8,3 +8,8 @@ I:0003182e:0	data/params_ui_menu_status.md	→ new:consts_item_id：道具編號
 I:00033b3d:0	data/params_util_misc.md	→ new:consts_item_id：道具編號 0x64 天空之鑰（SKY_KEY），callee 把它當道具編號傳給 fd2_find_inventory_slot_with_item；單位清單沒有道具編號列舉的單位
 I:00034dfc:0	data/params_ui_menu_status.md	→ new:consts_item_id：道具編號 0x59 勇者徽章（HERO_BADGE），放進背包的道具；單位清單沒有道具編號列舉的單位
 I:000356f4:0	data/params_ui_menu_status.md	→ new:consts_item_id：道具編號 0xD0 控制中樞（CONTROL_CORE），要找的道具；單位清單沒有道具編號列舉的單位
+I:0002418a:1	data/rest_field_chend2.md	→ consts_item_id：道具編號 0xD1 黃金徽章（GOLD_BADGE），收集道具範圍的起點；道具編號的列舉由該單位定義
+I:0002419a:1	data/rest_field_chend2.md	→ consts_item_id：收集道具範圍 0xD1～0xD6（火之眼 FIRE_EYE）的上界（不含），由道具編號導出；建議 ITEM_FIRE_EYE + 1
+I:000241cd:1	data/rest_field_chend2.md	→ consts_item_id：收集道具範圍 0xD1～0xD6 的道具數，由道具編號範圍導出；建議 ITEM_FIRE_EYE - ITEM_GOLD_BADGE + 1
+I:000241d6:1	data/rest_field_chend2.md	→ consts_item_id：道具編號 0xD1 黃金徽章（GOLD_BADGE），收集道具範圍的起點；道具編號的列舉由該單位定義
+I:000241e6:1	data/rest_field_chend2.md	→ consts_item_id：收集道具範圍 0xD1～0xD6（火之眼 FIRE_EYE）的上界（不含），由道具編號導出；建議 ITEM_FIRE_EYE + 1

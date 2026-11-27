@@ -1,2 +1,3 @@
 key	from	note
 I:0004e91e:1	data/base_work_area_geometry.md	→ rest_gfx_blitspr：對話像素串流格式中直接像素值的上限 0xC0（CMP AL,0xC0 後接無號 JA），是資料格式常數
+I:0004eb99:1	data/params_gfx_blitspr.md	→ rest_gfx_blitspr：跳過來源開頭 uint16 寬、uint16 高的 4 byte 精靈標頭，與該單位的標頭欄位讀取及 I:0002d63f:1 同一個標頭，由該單位命名

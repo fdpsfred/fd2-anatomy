@@ -1,0 +1,3 @@
+key	from	note
+D:0001fdd8:1	data/rest_anim_aniend.md	→ rest_life_main 存檔 +0x30C3 起 18 byte 的狀態區（fd2_load_save_and_init_engine 0x100A1 讀、fd2_field_menu_status_save_load_quit_dispatch 0x1A054 寫）應整體設計成一個 struct，本單位只有一筆讀取
+M:0001fdfc:R	data/rest_anim_aniend.md	→ rest_life_main 狀態區 +0x02 章號的讀取，與 0x10143 讀同一個欄位，隨該 struct 設計
