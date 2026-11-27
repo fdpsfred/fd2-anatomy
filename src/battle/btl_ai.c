@@ -355,7 +355,7 @@ void fd2_execute_ai_item_use(uint32 caster_idx, uint32 ctx_flag)
     fd2_pan_cursor_to_char(caster_idx);
     range_class = pItem[0x10];
 
-    if ((uint32)range_class < 0x10) {
+    if ((uint32)range_class < RANGE_CODE_STRAIGHT_BASE) {
         n_targets = fd2_compute_aoe_targets(
             data_fd2_battle_ai_best_item_target_x,
             data_fd2_battle_ai_best_item_target_y,
@@ -367,14 +367,14 @@ void fd2_execute_ai_item_use(uint32 caster_idx, uint32 ctx_flag)
             data_fd2_battle_ai_best_item_target_y,
             (uint32)target_idxs,
             (uint32)pCaster[0], (uint32)pCaster[1],
-            (uint32)range_class - 0x10, 0);
+            (uint32)range_class - RANGE_CODE_STRAIGHT_BASE, 0);
     }
 
     fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
     delay(200);
     data_fd2_battle_cursor_overlay_mode = (uint32)pItem[0x12] + CURSOR_OVERLAY_AREA_0;
 
-    if ((uint32)range_class < 0x10) {
+    if ((uint32)range_class < RANGE_CODE_STRAIGHT_BASE) {
         fd2_pan_cursor_to_tile_animated(
             (int)data_fd2_battle_ai_best_item_target_x,
             (int)data_fd2_battle_ai_best_item_target_y);
@@ -388,7 +388,7 @@ void fd2_execute_ai_item_use(uint32 caster_idx, uint32 ctx_flag)
         fd2_play_rising_pre_cast_effect(
             caster_idx, 0x50, -4);
         delay(200);
-        for (fade_i = 0x40; fade_i >= 0; fade_i--) {
+        for (fade_i = VGA_DAC_LEVEL_COUNT; fade_i >= 0; fade_i--) {
             fd2_set_vga_palette_range_with_add(
                 0, VGA_DAC_LAST_INDEX, (uint32)fade_i);
             delay(4);
@@ -396,7 +396,7 @@ void fd2_execute_ai_item_use(uint32 caster_idx, uint32 ctx_flag)
         data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CLEAR_MARK;
         data_fd2_battle_ai_best_item_target_x =
             data_fd2_battle_cursor_world_x +
-            (uint32)(uint8)(range_class - 0x10) *
+            (uint32)(uint8)(range_class - RANGE_CODE_STRAIGHT_BASE) *
             (data_fd2_battle_ai_best_item_target_x -
              data_fd2_battle_cursor_world_x);
         if ((int)data_fd2_battle_ai_best_item_target_x >=
@@ -411,7 +411,7 @@ void fd2_execute_ai_item_use(uint32 caster_idx, uint32 ctx_flag)
             data_fd2_battle_cursor_world_y +
             (data_fd2_battle_ai_best_item_target_y -
              data_fd2_battle_cursor_world_y) *
-            (uint32)(uint8)(range_class - 0x10);
+            (uint32)(uint8)(range_class - RANGE_CODE_STRAIGHT_BASE);
         if ((int)data_fd2_battle_ai_best_item_target_y >=
             (int)data_fd2_battle_map_height_tiles) {
             data_fd2_battle_ai_best_item_target_y =
@@ -590,7 +590,7 @@ void fd2_enemy_turn_action_dispatcher(uint32 char_idx, uint32 team)
         if (fd2_attack_action_dispatch(char_idx, team) != 0)
             goto postlude;
         found = fd2_find_char_by_id_or_template(ai_aux_byte);
-        if (found == -1) goto seek_advance;
+        if (found == CHAR_IDX_NONE) goto seek_advance;
         pTarget = (uint8 *)data_fd2_battle_runtime_char_array_ptr
                 + (uint32)found * RUNTIME_CHAR_SIZE;
         fd2_pan_cursor_to_char(char_idx);
@@ -631,7 +631,7 @@ void fd2_enemy_turn_action_dispatcher(uint32 char_idx, uint32 team)
                       + ai_target_id * 3);
             pickup_kind = pTileEvt[0x53];
             pickup_param = *(uint16 *)(pTileEvt + 0x54);
-            if ((int)pickup_kind < 2) {
+            if ((int)pickup_kind < (int)DROP_EVENT) {
                 pChar[0x31] = pickup_kind;
                 *(uint16 *)(pChar + 0x32) = pickup_param;
                 if (pickup_kind == 0) {
@@ -669,7 +669,7 @@ void fd2_enemy_turn_action_dispatcher(uint32 char_idx, uint32 team)
 
     if (ai_class == AI_CLASS_FOLLOW_CHAR) {
         found = fd2_find_char_by_id_or_template(ai_aux_byte);
-        if (found == -1) goto case_0_attack;
+        if (found == CHAR_IDX_NONE) goto case_0_attack;
         pTarget = (uint8 *)data_fd2_battle_runtime_char_array_ptr
                 + (uint32)found * RUNTIME_CHAR_SIZE;
         fd2_pan_cursor_to_char(char_idx);
