@@ -282,6 +282,23 @@ enum terrain_hud_panel_x {
     TERRAIN_HUD_PANEL_X_RIGHT = 0xF2
 };
 
+/* fd2_render_terrain_info_hud_panel keeps the terrain-info panel off the
+ * battle cursor. The panel is drawn from pixel row 0x9D of the battle view
+ * and covers tile rows 6-7; at TERRAIN_HUD_PANEL_X_LEFT it covers tile
+ * columns 0-2, at TERRAIN_HUD_PANEL_X_RIGHT (pixel column 0xF2) columns
+ * 10-12. Compared with data_fd2_battle_cursor_screen_y and _x. */
+enum terrain_hud_cursor_zone {
+    TERRAIN_HUD_CLEAR_ROW_LAST             = 5, /* last tile row above the panel */
+    TERRAIN_HUD_LEFT_PANEL_COLS            = 3, /* tile columns covered by the panel at the left */
+    TERRAIN_HUD_RIGHT_PANEL_CLEAR_COL_LAST = 9  /* last tile column left of the panel at the right */
+};
+
+/* fd2_render_decimal_number_to_buffer draws digit i of a number
+ * i * DECIMAL_DIGIT_ADVANCE pixels right of the start. */
+enum decimal_number_geometry {
+    DECIMAL_DIGIT_ADVANCE = 6  /* pixels from one digit to the next */
+};
+
 /* HP and MP bars drawn by fd2_render_horizontal_bar_segments (character
  * status screen, mini status panel): one-pixel-wide segments, one per
  * column. With n filled segments (n > 0) the fill covers columns 0..n; an
