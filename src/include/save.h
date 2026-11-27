@@ -22,6 +22,14 @@ enum save_slot_state {
     SAVE_SLOT_EMPTY = 0xFF
 };
 
+/* Save slots in the save buffer: the record of slot n starts at
+ * SAVE_SLOT_AREA_OFFSET + n * SAVE_SLOT_SIZE; its chapter byte
+ * (SAVE_SLOT_EMPTY when unused) is at record +0xA00. */
+enum save_slot_layout {
+    SAVE_SLOT_AREA_OFFSET = 0x312B, /* offset of the first slot record in the save buffer */
+    SAVE_SLOT_SIZE        = 0xA28   /* 2600 bytes: one slot record */
+};
+
 /* ---- src/save/save.c ---- */
 void fd2_battle_reset_tile_transient_state(uint32 tile_map);
 uint32 fd2_save_compute_checksum(uint32 buf, uint32 size);

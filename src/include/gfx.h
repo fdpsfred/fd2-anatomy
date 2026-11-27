@@ -458,7 +458,7 @@ void fd2_play_palette_fade_to_black(void);
 /* ---- src/gfx/rndmenu.c ---- */
 void fd2_render_save_slot_grid(uint32 highlight_slot, uint32 surface_offset, uint8 *sav_decrypted_buf);
 void fd2_render_chapter_intro_overlay(void);
-void fd2_render_chapter_intro_dialog_panels(uint32 corner_offs_ptr, uint32 mode);
+void fd2_render_chapter_intro_dialog_panels(uint32 corner_offs_ptr, uint32 /* enum menu_panel_mode */ mode);
 void fd2_render_shop_item_grid(uint32 item_count, uint8 *item_id_array, uint32 highlight_slot, int32 surface_offset, int32 sell_mode_flag);
 void fd2_render_party_roster_grid(uint32 highlight_idx, uint32 surface_offset);
 void fd2_render_party_roster_with_item_stat_preview(uint32 candidate_count, uint32 candidate_array_ptr, uint32 item_id, int32 highlight_idx, int32 surface_offset);

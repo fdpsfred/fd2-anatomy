@@ -75,7 +75,7 @@
  * prologue is compiler-injected and omitted here. frame_idx/2 is a
  * signed divide (matches the SAR idiom in the disassembly).
  * ---------------------------------------------------------------- */
-void fd2_render_chapter_intro_dialog_panels(uint32 corner_offs_ptr, uint32 mode)
+void fd2_render_chapter_intro_dialog_panels(uint32 corner_offs_ptr, uint32 /* enum menu_panel_mode */ mode)
 {
     int32  sprite_off;
     uint32 cursor_idx;
@@ -94,7 +94,7 @@ void fd2_render_chapter_intro_dialog_panels(uint32 corner_offs_ptr, uint32 mode)
 
     atlas = (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr;
 
-    if (mode == 0) {
+    if (mode == MENU_PANEL_CORNER_CURSOR) {
         cursor_idx = data_fd2_ui_menu_cursor_idx;
         sprite_off = *(int32 *)(atlas + 6
             + ((int32)data_fd2_chapter_intro_dialog_anim_frame_idx / 2
@@ -103,8 +103,8 @@ void fd2_render_chapter_intro_dialog_panels(uint32 corner_offs_ptr, uint32 mode)
             *(int32 *)(cursor_idx * 4 + corner_offs_ptr) + 0xAD430,
             atlas + sprite_off,
             SCREEN_PITCH);
-    } else if (mode == 1 || mode == 3) {
-        if (mode == 3) {
+    } else if (mode == MENU_PANEL_SCROLL_ARROWS || mode == MENU_PANEL_ROSTER_GRID) {
+        if (mode == MENU_PANEL_ROSTER_GRID) {
             fd2_render_party_roster_grid(data_fd2_ui_menu_cursor_idx, SCREEN_BASE);
         }
 
@@ -126,7 +126,7 @@ void fd2_render_chapter_intro_dialog_panels(uint32 corner_offs_ptr, uint32 mode)
             sprite_off = *(int32 *)(atlas + 0x4A);
         }
         fd2_dialog_sprite_blit_normal(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 298, 181), atlas + sprite_off, SCREEN_PITCH);
-    } else if (mode == 2) {
+    } else if (mode == MENU_PANEL_PORTRAIT_ROW) {
         /* upper scroll indicator */
         if (data_fd2_ui_menu_scroll_offset == 0) {
             sprite_off = *(int32 *)(atlas + 0x4A);
@@ -271,7 +271,7 @@ void fd2_render_shop_item_grid(uint32 item_count, uint8 *item_id_array,
     uint32 price;
 
     draw_count = item_count;
-    if (((int32)item_count > 6)
+    if (((int32)item_count > (int)MENU_GRID_VISIBLE_CELLS)
         && (draw_count = 6,
             (int32)item_count < (int32)data_fd2_ui_menu_scroll_offset + (int)MENU_GRID_VISIBLE_CELLS)) {
         draw_count = 5;
@@ -514,7 +514,7 @@ void fd2_render_party_roster_with_item_stat_preview(uint32 candidate_count,
     }
 
     draw_count = candidate_count;
-    if ((int32)candidate_count > 3) {
+    if ((int32)candidate_count > (int)MENU_PORTRAIT_ROW_VISIBLE_CELLS) {
         draw_count = 3;
     }
 
@@ -662,7 +662,7 @@ void fd2_render_save_slot_grid(uint32 highlight_slot, uint32 surface_offset,
     uint32 tail_pos;
 
     for (slot_iter = 0; (int32)slot_iter < 4; slot_iter++) {
-        slot_base = sav_decrypted_buf + 0x312b + slot_iter * 0xa28;
+        slot_base = sav_decrypted_buf + SAVE_SLOT_AREA_OFFSET + slot_iter * SAVE_SLOT_SIZE;
 
         if (slot_iter == highlight_slot) {
             fill_color = DIALOG_TEXT_SELECTED_FILL_COLOR;
@@ -760,7 +760,7 @@ void fd2_render_promote_members_grid(uint32 candidate_count,
     }
 
     draw_count = candidate_count;
-    if ((int32)candidate_count > 3) {
+    if ((int32)candidate_count > (int)MENU_PORTRAIT_ROW_VISIBLE_CELLS) {
         draw_count = 3;
     }
 
@@ -874,7 +874,7 @@ void fd2_render_promote_candidates_grid(uint32 candidate_count,
     }
 
     draw_count = candidate_count;
-    if ((int32)candidate_count > 3) {
+    if ((int32)candidate_count > (int)MENU_PORTRAIT_ROW_VISIBLE_CELLS) {
         draw_count = 3;
     }
 
@@ -1000,8 +1000,8 @@ void fd2_render_recruitment_select_screen(uint32 panel_buf,
 
     highlight_src = data_fd2_cursor_highlight_sprite_sheet_ptr
                   + *(int32 *)(data_fd2_cursor_highlight_sprite_sheet_ptr + 6);
-    cursor_off = ((int)cursor_idx % 10) * 0x1c + 0x17
-               + (((int)cursor_idx / 10) * 0x1e + 0x68) * 0x140;
+    cursor_off = ((int)cursor_idx % (int)RECRUIT_GRID_COLUMNS) * 0x1c + 0x17
+               + (((int)cursor_idx / (int)RECRUIT_GRID_COLUMNS) * (int)RECRUIT_GRID_ROW_HEIGHT + 0x68) * 0x140;
     fd2_tile_blit_24x24_passthrough(highlight_src, surface + cursor_off, SCREEN_PITCH);
 
     for (iter = 0; iter < (int32)data_fd2_shared_menu_party_member_count - 1;

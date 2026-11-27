@@ -753,12 +753,12 @@ int fd2_run_recruitment_or_branch_screen(void)
     uint32 required_id;
     void *fp;
 
-    max_chars = 0xf;
+    max_chars = RECRUIT_SELECT_COUNT;
     result_flag = 0;
     cursor_idx = 0;
     memset(selection_state, 0, 0x1e);
     if ((int)data_fd2_chapter_current_chapter_id > (int)CH27) {
-        max_chars = 0x13;
+        max_chars = RECRUIT_SELECT_COUNT_CH28;
     }
 
     data_fd2_ui_slide_anim_accumulator_buf_ptr = (uint8 *)malloc(SCREEN_SIZE);

@@ -2169,7 +2169,7 @@
     var Stack[-0x14]:1 | /byte | blinking_flag
     var Stack[-0x18]:4 | /uint | last_tick
     var Stack[-0x28]:16 | /byte[16] | corner_offs
-0002d9fe | 0x257 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_chapter_intro_dialog_panels(uint param_1, uint param_2)
+0002d9fe | 0x257 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_chapter_intro_dialog_panels(uint param_1, menu_panel_mode param_2)
     var EAX:4 | /uint | lpanel_addr_or_idx
     var EBP:4 | /uint | icon_count
     var EDI:4 | /uint | anim_phase

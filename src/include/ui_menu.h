@@ -61,6 +61,32 @@ enum battle_cursor_scroll {
     BATTLE_CURSOR_SCROLL_MARGIN = 2
 };
 
+/* Layout argument of fd2_wait_input_with_chapter_dialog_blink and
+ * fd2_render_chapter_intro_dialog_panels: what the panel renderer draws
+ * on every animation tick while the menu waits for a key. */
+enum menu_panel_mode {
+    MENU_PANEL_CORNER_CURSOR = 0, /* cursor sprite at the corner of the selected option */
+    MENU_PANEL_SCROLL_ARROWS = 1, /* scroll arrows of a grid of MENU_GRID_VISIBLE_CELLS cells */
+    MENU_PANEL_PORTRAIT_ROW  = 2, /* scroll arrows plus up to MENU_PORTRAIT_ROW_VISIBLE_CELLS member portraits */
+    MENU_PANEL_ROSTER_GRID   = 3  /* party roster grid plus its scroll arrows */
+};
+
+/* Members to pick on the recruitment screen
+ * (fd2_run_recruitment_or_branch_screen): the selection is accepted only
+ * when exactly this many are picked. */
+enum recruit_select_count {
+    RECRUIT_SELECT_COUNT      = 0x0F, /* 15: up to CH27 */
+    RECRUIT_SELECT_COUNT_CH28 = 0x13  /* 19: from CH28 on */
+};
+
+/* Grid of the recruitment screen: a cell index is split by
+ * RECRUIT_GRID_COLUMNS into a row (quotient) and a column (remainder). */
+enum recruit_grid_geometry {
+    RECRUIT_GRID_COLUMNS      = 10,   /* cells per row */
+    RECRUIT_GRID_COLUMN_WIDTH = 0x1C, /* 28 pixels from one cell to the next in a row */
+    RECRUIT_GRID_ROW_HEIGHT   = 0x1E  /* 30 pixels from one row to the next */
+};
+
 /* ---- globals ---- */
 extern uint32 data_fd2_battle_current_active_char_idx;                  /* 0x53AE9 */
 
