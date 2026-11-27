@@ -212,7 +212,7 @@ void fd2_chapter_21_end(void)
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 5, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
 
-    for (item_id = 0xD1; item_id < 0xD7; item_id++) {
+    for (item_id = ITEM_GOLD_BADGE; item_id < (int)(ITEM_FIRE_EYE + 1); item_id++) {
         for (slot = 0; slot < 0x10; slot++) {
             if (fd2_find_inventory_slot_with_item(slot, item_id) != -1) {
                 collected++;
@@ -220,8 +220,8 @@ void fd2_chapter_21_end(void)
         }
     }
 
-    if (collected == 6) {
-        for (item_id = 0xD1; item_id < 0xD7; item_id++) {
+    if (collected == ITEM_FIRE_EYE - ITEM_GOLD_BADGE + 1) {
+        for (item_id = ITEM_GOLD_BADGE; item_id < (int)(ITEM_FIRE_EYE + 1); item_id++) {
             for (slot = 0; slot < 0x10; slot++) {
                 slot_idx = fd2_find_inventory_slot_with_item(slot, item_id);
                 if (slot_idx != -1) {
@@ -229,7 +229,7 @@ void fd2_chapter_21_end(void)
                 }
             }
         }
-        fd2_give_item_to_first_player_char(100);
+        fd2_give_item_to_first_player_char(ITEM_SKY_KEY);
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 7, SCREEN_BASE, SCREEN_PITCH,
                                  DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
@@ -403,7 +403,7 @@ void fd2_chapter_23_end(void)
                                          (uint32)facing, 0, 0x10, 0x11, 0x15,
                                          0x15, FACING_UP, 0xE, 0xE);
 
-    if (fd2_any_char_has_item(100) == -1) {
+    if (fd2_any_char_has_item(ITEM_SKY_KEY) == -1) {
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 9, SCREEN_BASE, SCREEN_PITCH,
                                  DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
@@ -745,7 +745,7 @@ void fd2_chapter_27_end(void)
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     fd2_cutscene_event_trigger(0x52);
 
-    if (fd2_any_char_has_item(100) != -1) {
+    if (fd2_any_char_has_item(ITEM_SKY_KEY) != -1) {
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 9, SCREEN_BASE, SCREEN_PITCH,
                                  DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;

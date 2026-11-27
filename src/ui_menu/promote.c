@@ -469,7 +469,7 @@ uint8 fd2_build_promotion_candidates_with_targets(uint8 *out_chars,
                 out_targets[count] = portrait_id + PROMOTED_FORM_KEY_ITEM_BASE;
             }
             if (portrait_id == CHAR_YUNI) {
-                if (fd2_find_inventory_slot_with_item(char_idx, 0x5a) != -1) {
+                if (fd2_find_inventory_slot_with_item(char_idx, ITEM_SPIRIT_PACT_SEAL) != -1) {
                     out_targets[count] = 0x34;
                 }
             }
@@ -502,7 +502,7 @@ uint8 fd2_build_promotion_candidates_with_targets(uint8 *out_chars,
  *      the top if the typewriter returns -1 (cancel) or cursor_idx!=0
  *      (NO selected; yes=row 0, no=row 1).
  *   6. Consume the required item: class_id==0x34 (劍士/Lord direct path)
- *      consumes Sword(0x5A); class_id>0x31 consumes the key item read
+ *      consumes 精靈契印 (ITEM_SPIRIT_PACT_SEAL); class_id>0x31 consumes the key item read
  *      from data_fd2_ui_per_basic_portrait_class_change_key_item_id_table
  *      [char.portrait_id]; class_id<=0x31 (the 0x20..0x31 tier-1 upgrade)
  *      consumes nothing.
@@ -604,7 +604,7 @@ void fd2_run_class_promotion_menu_main(void)
         do_consume = 0;
         item_id = 0;
         if (class_id == 0x34) {
-            item_id = 0x5a;
+            item_id = ITEM_SPIRIT_PACT_SEAL;
             do_consume = 1;
         }
         else if (class_id > PROMOTED_FORM_KEY_ITEM_BASE - 1) {

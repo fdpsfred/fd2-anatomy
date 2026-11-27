@@ -64,7 +64,7 @@ void fd2_chapter_02_end(void)
     else {
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 6, SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
                                  DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-        fd2_give_item_to_first_player_char(0xc6);
+        fd2_give_item_to_first_player_char(ITEM_POWER_POTION);
     }
 
     fd2_pan_cursor_and_window(0xe, 2);

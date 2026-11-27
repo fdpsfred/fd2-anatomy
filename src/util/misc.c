@@ -73,7 +73,7 @@ uint32 fd2_ail_set_free_fnptr(uint32 new_free_fnptr)
  * fd2_find_inventory_slot_with_item(char_idx, item_id) on each; on the
  * first char whose search returns a slot (!= -1) it returns 1 at once,
  * otherwise -1 after all 16 chars miss. Used to detect plot-critical
- * items in party inventory (e.g. 天空之鑰 / item 100) for story branches:
+ * items in party inventory (e.g. 天空之鑰 / ITEM_SKY_KEY) for story branches:
  * fd2_chapter_23_end, fd2_chapter_27_end, fd2_chapter_27_init.
  * ---------------------------------------------------------------- */
 int fd2_any_char_has_item(int item_id)

@@ -1493,7 +1493,7 @@ void fd2_chapter_26_init(void)
  * is NO portrait load and NO char init -- chapter 27 carries the party
  * over from the previous chapter.
  *
- * The Sky-Key gate is fd2_any_char_has_item(100): the disassembly is
+ * The Sky-Key gate is fd2_any_char_has_item(ITEM_SKY_KEY): the disassembly is
  * CALL; CMP EAX,-1; JZ (skip page 3) -- so the bonus page plays only on
  * the return != -1 (Sky Key present) branch. The CMP EAX,-1 consumes
  * the genuine return value of the CALL (not a Ghidra EAX-tracking
@@ -1538,7 +1538,7 @@ void fd2_chapter_27_init(void)
     fd2_cutscene_event_trigger(0x4c);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-    if (fd2_any_char_has_item(100) != -1) {
+    if (fd2_any_char_has_item(ITEM_SKY_KEY) != -1) {
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 3, SCREEN_BASE, SCREEN_PITCH,
                                  DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     }

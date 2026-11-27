@@ -666,7 +666,7 @@ void fd2_chapter_event_handler_3d__ch26_wode_recruit(uint32 stepping_char_id)
     fd2_dialog_open_speaker_portrait(
         (uint32)data_fd2_battle_runtime_char_array_ptr[stepping_char_id].form_id);
 
-    slot = (uint32)fd2_find_inventory_slot_with_item(stepping_char_id, 0xD0);
+    slot = (uint32)fd2_find_inventory_slot_with_item(stepping_char_id, ITEM_CONTROL_CORE);
     if (slot == 0xFFFFFFFF) {
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 2,
                                  PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119), SCREEN_PITCH,

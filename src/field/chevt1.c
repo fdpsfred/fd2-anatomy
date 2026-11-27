@@ -439,7 +439,7 @@ void fd2_chapter_event_handler_08__ch13_first_time(uint32 stepping_char_id)
     if (stepping_char_id == 0) {
         if (fd2_count_usable_inventory_slots(stepping_char_id) != INVENTORY_SLOT_COUNT &&
             *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10) == 0) {
-            fd2_add_item_to_inventory(stepping_char_id, 0x59);
+            fd2_add_item_to_inventory(stepping_char_id, ITEM_HERO_BADGE);
             fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0xB, SCREEN_BASE, SCREEN_PITCH,
                                      DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
             *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10) = 1;
