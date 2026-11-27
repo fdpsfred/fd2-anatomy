@@ -19,7 +19,7 @@
  * "[idx*4 + 0x53FFC]" DWORD moves (see disasm 0x26A4E / 0x26B0C / 0x26BB8),
  * confirming int32 elements with stride 4. Zero-bss (runtime-initialized).
  */
-int32 data_fd2_battle_summon_anim_variant_a_6slot_x_offset_idx_array[6];
+int32 data_fd2_battle_summon_anim_variant_a_6slot_x_offset_idx_array[SUMMON_VARIANT_A_SLOT_COUNT];
 
 /* ----------------------------------------------------------------
  * data_fd2_battle_summon_anim_variant_a_6slot_sprite_base_array @ 0x54014  (6 bytes)
@@ -33,7 +33,7 @@ int32 data_fd2_battle_summon_anim_variant_a_6slot_x_offset_idx_array[6];
  * uint8 elements with stride 1, read zero-extended (unsigned). First access is a
  * write (INIT) -> zero-bss (runtime-initialized, all-zero static storage).
  */
-uint8 data_fd2_battle_summon_anim_variant_a_6slot_sprite_base_array[6];
+uint8 data_fd2_battle_summon_anim_variant_a_6slot_sprite_base_array[SUMMON_VARIANT_A_SLOT_COUNT];
 
 /* ----------------------------------------------------------------
  * data_fd2_battle_summon_anim_variant_b_6slot_frame_counter_array @ 0x5401C  (24 bytes)
@@ -49,7 +49,7 @@ uint8 data_fd2_battle_summon_anim_variant_a_6slot_sprite_base_array[6];
  * across a 6-iteration loop (CMP ...,6; JL/JGE). First access is a write (INIT)
  * -> zero-bss (runtime-initialized, all-zero static storage).
  */
-int32 data_fd2_battle_summon_anim_variant_b_6slot_frame_counter_array[6];
+int32 data_fd2_battle_summon_anim_variant_b_6slot_frame_counter_array[SUMMON_VARIANT_B_SLOT_COUNT];
 
 /* ----------------------------------------------------------------
  * data_fd2_battle_summon_anim_variant_b_6slot_x_offset_idx_array @ 0x54034  (24 bytes)
@@ -65,7 +65,7 @@ int32 data_fd2_battle_summon_anim_variant_b_6slot_frame_counter_array[6];
  * (CMP ...,6; JL/JGE). First access is a write (INIT) -> zero-bss
  * (runtime-initialized, all-zero static storage).
  */
-int32 data_fd2_battle_summon_anim_variant_b_6slot_x_offset_idx_array[6];
+int32 data_fd2_battle_summon_anim_variant_b_6slot_x_offset_idx_array[SUMMON_VARIANT_B_SLOT_COUNT];
 
 /* ----------------------------------------------------------------
  * data_fd2_battle_summon_anim_variant_b_6slot_sprite_base_array @ 0x5404C  (6 bytes)
@@ -81,7 +81,7 @@ int32 data_fd2_battle_summon_anim_variant_b_6slot_x_offset_idx_array[6];
  * 6-iteration loop (CMP ...,6; JL/JGE). First access is a write (INIT) -> zero-bss
  * (runtime-initialized, all-zero static storage).
  */
-uint8 data_fd2_battle_summon_anim_variant_b_6slot_sprite_base_array[6];
+uint8 data_fd2_battle_summon_anim_variant_b_6slot_sprite_base_array[SUMMON_VARIANT_B_SLOT_COUNT];
 
 /* ----------------------------------------------------------------
  * data_fd2_battle_pathfind_step_stack @ 0x60079  (256 bytes)

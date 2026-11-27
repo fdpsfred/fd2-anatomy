@@ -245,6 +245,22 @@ struct /fd2/anim/spell_palette_flash_table | size=0x6c | align=0x1 | packing=dis
     +0x000 | 0x24   | /uchar[36] | r
     +0x024 | 0x24   | /uchar[36] | g
     +0x048 | 0x24   | /uchar[36] | b
+enum /fd2/anim/summon_anim_layout | size=0x1
+    SUMMON_MAIN_ANIM_FRAME_COUNT = 0xb
+    SUMMON_MAIN_ANIM_SLOT_COUNT = 0xc
+    SUMMON_PRE_ANIM_FRAME_COUNT = 0x10
+    SUMMON_PRE_ANIM_SLOT_COUNT = 0x7
+    SUMMON_VARIANT_A_FRAME_COUNT = 0x7
+    SUMMON_VARIANT_A_SLOT_COUNT = 0x6
+    SUMMON_VARIANT_B_FRAME_COUNT = 0x6
+    SUMMON_VARIANT_B_SLOT_COUNT = 0x6
+    SUMMON_VARIANT_C_EXTRA_END_SPRITE = 0xa
+    SUMMON_VARIANT_C_EXTRA_FIRST_SPRITE = 0x5
+    SUMMON_VARIANT_C_SLOT_COUNT = 0x5
+    SUMMON_VARIANT_D_FRAME_COUNT = 0x5
+    SUMMON_VARIANT_D_SLOT_COUNT = 0x4
+    SUMMON_VARIANT_E_FRAME_COUNT = 0x8
+    SUMMON_VARIANT_E_SLOT_COUNT = 0x10
 enum /fd2/anim/summon_anim_table_size | size=0x1
     SUMMON_MAIN_ANIM_COLOR_COUNT = 0xc
     SUMMON_VARIANT_A_X_OFFSET_COUNT = 0xa

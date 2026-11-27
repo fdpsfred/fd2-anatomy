@@ -551,7 +551,7 @@ int (*data_fd2_battle_spell_cast_cinematic_phase_handler_table[10])(
  * bulk-copies it out). The anisumm1 test fixtures that wrote this table are
  * SKIP-gated pending a Phase 3 rewrite that drives the real const data.
  * ---------------------------------------------------------------- */
-const uint8 data_fd2_battle_summon_spell_8slot_visibility_table[7] = {
+const uint8 data_fd2_battle_summon_spell_8slot_visibility_table[SUMMON_PRE_ANIM_SLOT_COUNT] = {
     /* slot 0 */ 0x00, /* slot 1 */ 0x00, /* slot 2 */ 0x01, /* slot 3 */ 0x00,
     /* slot 4 */ 0x01, /* slot 5 */ 0x00, /* slot 6 */ 0x00
 };
@@ -569,7 +569,7 @@ const uint8 data_fd2_battle_summon_spell_8slot_visibility_table[7] = {
  * moves the sprite along the row. Only added, never compared. No writers.
  * Values = { 40, 70, 120, 80, 50, 100, 70 }.
  * ---------------------------------------------------------------- */
-const uint32 data_fd2_battle_summon_spell_8slot_x_offset_table[7] = {
+const uint32 data_fd2_battle_summon_spell_8slot_x_offset_table[SUMMON_PRE_ANIM_SLOT_COUNT] = {
     /* slot 0 */ 0x28, /* slot 1 */ 0x46, /* slot 2 */ 0x78, /* slot 3 */ 0x50,
     /* slot 4 */ 0x32, /* slot 5 */ 0x64, /* slot 6 */ 0x46
 };
@@ -607,7 +607,7 @@ const uint32 data_fd2_battle_summon_spell_8slot_x_offset_table[7] = {
  * bulk-copies it out, then IMULs only its stack-local copy), same as the
  * visibility and x-offset siblings above.
  * ---------------------------------------------------------------- */
-const int32 data_fd2_battle_summon_spell_8slot_row_multiplier_table[7] = {
+const int32 data_fd2_battle_summon_spell_8slot_row_multiplier_table[SUMMON_PRE_ANIM_SLOT_COUNT] = {
     /* slot 0 */ 0, /* slot 1 */ -10, /* slot 2 */ -20, /* slot 3 */ 0,
     /* slot 4 */ -15, /* slot 5 */ -5, /* slot 6 */ 0
 };

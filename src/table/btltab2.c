@@ -359,4 +359,4 @@ uint8 data_fd2_battle_floating_damage_target_char_idx_queue[FLOATING_DAMAGE_QUEU
  * int32[6] at 0x53FFC (x_offset_idx) and byte[6] at 0x54014 (sprite_base) are separate
  * sibling symbols of the same state machine.
  * ---------------------------------------------------------------- */
-int32 data_fd2_battle_summon_anim_variant_a_6slot_frame_counter_array[6];
+int32 data_fd2_battle_summon_anim_variant_a_6slot_frame_counter_array[SUMMON_VARIANT_A_SLOT_COUNT];
