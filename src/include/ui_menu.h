@@ -189,6 +189,70 @@ enum menu_screen_sprite {
     MENU_SCREEN_SPRITE_TRADE_ANIM_FIRST = 0x17  /* first frame of the facility's transaction animation */
 };
 
+/* Result of fd2_inventory_grid_input_step, one key press in the inventory
+ * grid; fd2_inventory_selection_modal_dispatch and
+ * fd2_equip_unequip_inventory_menu call it again while it returns
+ * INVENTORY_SELECT_PENDING. */
+enum inventory_select_result {
+    INVENTORY_SELECT_CANCELLED = -1, /* Esc */
+    INVENTORY_SELECT_PENDING   = 0,  /* cursor moved, other key, or an item without a use effect where only usable items count */
+    INVENTORY_SELECT_CONFIRMED = 1   /* Enter or Space on the slot in data_fd2_ui_menu_cursor_idx */
+};
+
+/* Return value of fd2_item_command_menu_dispatch; its caller
+ * fd2_player_inline_action_menu_dispatch opens the item menu again on
+ * ITEM_MENU_RETRY and goes back to the action menu on ITEM_MENU_CANCELLED. */
+enum item_menu_result {
+    ITEM_MENU_CANCELLED = -1, /* no item to choose, or Esc in the item menu */
+    ITEM_MENU_RETRY     = 0,  /* give, equip or drop done, or the item to use not chosen */
+    ITEM_MENU_USED      = 1   /* an item was used: the unit's action is over */
+};
+
+/* Return value of fd2_add_item_to_inventory. */
+enum inventory_add_result {
+    INVENTORY_ADD_FULL = -1, /* all INVENTORY_SLOT_COUNT slots hold an item */
+    INVENTORY_ADD_DONE = 1   /* the item is in the first empty slot */
+};
+
+/* fd2_find_inventory_slot_with_item returns the slot index of the item, or
+ * this value when no occupied slot holds it. */
+enum inventory_slot_search {
+    INVENTORY_SLOT_NOT_FOUND = -1
+};
+
+/* Party status overview (fd2_open_party_status_overview_screen): the
+ * fd2_slide_panel_step_* panels slide in over frames 0 ..
+ * PARTY_OVERVIEW_SLIDE_FRAME_COUNT - 1 and out over the same frames counted
+ * down. */
+enum party_overview_slide_frame {
+    PARTY_OVERVIEW_SLIDE_FRAME_COUNT = 0xC
+};
+
+/* Character status screen (fd2_open_char_status_screen): the lower wide
+ * panel slides down over frames 0 .. STATUS_LOWER_PANEL_SLIDE_FRAME_COUNT - 1
+ * and, with the spell list drawn, back up over the same frames counted down;
+ * frame f puts its top row at f * 0x10 + 0x5E. */
+enum status_lower_panel_slide {
+    STATUS_LOWER_PANEL_SLIDE_FRAME_COUNT = 7
+};
+
+/* Stats fd2_compute_equipped_stats_with_item_preview writes: the unit's
+ * attack, defense, hit and evasion as if the previewed item replaced the
+ * equipped item of its class (weapon or armor). */
+#pragma pack(1)
+typedef struct {
+    int32 ap;     /* +0x0 */
+    int32 dp;     /* +0x4 */
+    int32 hit;    /* +0x8 */
+    int32 evade;  /* +0xC */
+} equip_preview_stats;
+ASSERT_OFFSET(equip_preview_stats, ap, 0x0);
+ASSERT_OFFSET(equip_preview_stats, dp, 0x4);
+ASSERT_OFFSET(equip_preview_stats, hit, 0x8);
+ASSERT_OFFSET(equip_preview_stats, evade, 0xC);
+ASSERT_SIZE(equip_preview_stats, 0x10);
+#pragma pack()
+
 /* ---- globals ---- */
 extern uint32 data_fd2_battle_current_active_char_idx;                  /* 0x53AE9 */
 
@@ -328,20 +392,20 @@ void fd2_run_equip_member_menu(void);
 void fd2_run_give_item_menu(void);
 
 /* ---- src/ui_menu/status.c ---- */
-int fd2_item_command_menu_dispatch(uint32 char_idx);
+int /* enum item_menu_result */ fd2_item_command_menu_dispatch(uint32 char_idx);
 void fd2_open_char_status_screen(uint32 char_idx);
 int fd2_check_job_can_equip_item(uint32 char_idx, uint32 item_id);
 void fd2_equip_item_in_slot(uint32 char_idx, uint32 slot_idx);
 void fd2_give_item_to_first_player_char(uint32 item_id);
 int fd2_inventory_selection_modal_dispatch(uint32 char_idx, uint32 mode);
-int fd2_inventory_grid_input_step(uint32 char_idx, uint32 gate_flag);
+int /* enum inventory_select_result */ fd2_inventory_grid_input_step(uint32 char_idx, uint32 gate_flag);
 void fd2_remove_inventory_slot_at(uint32 char_idx, uint32 slot);
 void fd2_equip_unequip_inventory_menu(uint32 char_idx);
-void fd2_compute_equipped_stats_with_item_preview(uint32 char_idx, uint32 item_id, uint32 stats_out_ptr);
+void fd2_compute_equipped_stats_with_item_preview(uint32 char_idx, uint32 item_id, equip_preview_stats *stats_out);
 void fd2_open_party_status_overview_screen(void);
 void fd2_open_status_screen_with_slide_in(uint32 char_idx);
 int fd2_count_usable_inventory_slots(uint32 char_idx);
-int fd2_add_item_to_inventory(uint32 char_idx, uint32 item_id);
+int /* enum inventory_add_result */ fd2_add_item_to_inventory(uint32 char_idx, uint32 item_id);
 void fd2_close_status_screen_with_slide_out(void);
 void fd2_run_status_screen_member_menu(void);
 int fd2_find_inventory_slot_with_item(uint32 char_idx, uint32 item_id);

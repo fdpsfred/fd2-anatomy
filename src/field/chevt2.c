@@ -667,7 +667,7 @@ void fd2_chapter_event_handler_3d__ch26_wode_recruit(uint32 stepping_char_id)
         (uint32)data_fd2_battle_runtime_char_array_ptr[stepping_char_id].form_id);
 
     slot = (uint32)fd2_find_inventory_slot_with_item(stepping_char_id, ITEM_CONTROL_CORE);
-    if (slot == 0xFFFFFFFF) {
+    if (slot == (uint32)INVENTORY_SLOT_NOT_FOUND) {
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 2,
                                  PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119), SCREEN_PITCH,
                                  DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);

@@ -604,8 +604,8 @@ int fd2_player_inline_action_menu_dispatch(int char_idx,
     else if (data_fd2_ui_menu_cursor_idx == MENU_SLOT_RIGHT) {
         do {
             input_result = fd2_item_command_menu_dispatch(char_idx);
-        } while (input_result == 0);
-        if (input_result == -1) {
+        } while (input_result == ITEM_MENU_RETRY);
+        if (input_result == ITEM_MENU_CANCELLED) {
             return 0;
         }
         data_fd2_battle_pending_xp_credit = 0;

@@ -1,5 +1,21 @@
-55057abc88e7b159a8a37fe3e4e963a1d1d54f9eb37b901c72c7d6d6b7ff386f
+1f7214850262c1191ec961e905b8024ce55586cd66518aab59787cd9683daf09
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
+# ADVANCED 2026-11-28: data unit rest_ui_menu_status. ui_menu.h gains enum
+#   inventory_select_result, item_menu_result, inventory_add_result, inventory_slot_search,
+#   party_overview_slide_frame, status_lower_panel_slide and struct equip_preview_stats (0x10
+#   bytes, pack(1): ap, dp, hit, evade); fd2_compute_equipped_stats_with_item_preview writes
+#   through equip_preview_stats *stats_out (rndmenu.c casts its uint32 preview[4]). status.c,
+#   menu.c, menufld.c, btl_turn.c, chend2.c and chevt2.c write the new results plus the
+#   existing INVENTORY_SLOT_COUNT, STATUS_SLIDE_FRAME_COUNT, DIALOG_ slide constants,
+#   SCANCODE_*, TARGET_RESULT_CANCELLED and MENU_SELECT_* constants. Every constant folds to
+#   the same immediate or field offset. The new header identifiers moved 14 COMDEF/BSS
+#   globals within ui_menu/menu.c and util/pathfnd.c. All 6 address uses index
+#   data_fd2_chapter_event_handler_table by the value of data_fd2_chapter_pending_event_handler_idx
+#   or compare the value of data_fd2_battle_pathfind_current_depth; none takes a moved
+#   global's address, so every access stays within each global's own extent;
+#   tools/oob_index_audit finds no out-of-bounds subscript. eqcheck PASS[RELOC]; FD2.EXE stays
+#   336669 bytes.
+# Prior baseline: 55057abc88e7b159a8a37fe3e4e963a1d1d54f9eb37b901c72c7d6d6b7ff386f
 # ADVANCED 2026-11-28: data unit rest_save_save. New struct save_slot_record (save.h, 0xA28
 #   bytes, pack(1): roster, chapter_id, party_member_count, party_gold, the four settings
 #   bytes and reserved_a0a); save.c reaches slot records through save_slot_record fields and

@@ -725,7 +725,7 @@ void fd2_process_battle_drop_entries(uint32 recipient_idx,
                 SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
             add_result = fd2_add_item_to_inventory(
                 recipient_idx, entry_value);
-            if (add_result == -1) {
+            if (add_result == INVENTORY_ADD_FULL) {
                 fd2_paint_portrait_to_dialog_area(0);
                 fd2_wait_for_input_dialog_with_blink(0);
                 fd2_close_status_screen_with_slide_out();

@@ -100,7 +100,7 @@ void fd2_handle_tile_event_interaction(uint32 char_idx)
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146),
             SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         add_result = fd2_add_item_to_inventory(char_idx, event_value);
-        if (add_result == -1) {
+        if (add_result == INVENTORY_ADD_FULL) {
             /* inventory full -> swap UI */
             fd2_paint_portrait_to_dialog_area(0);
             fd2_wait_for_input_dialog_with_blink(0);

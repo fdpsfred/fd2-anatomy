@@ -523,7 +523,7 @@ void fd2_render_party_roster_with_item_stat_preview(uint32 candidate_count,
                                       + candidate_array_ptr);
 
         fd2_compute_equipped_stats_with_item_preview(
-            char_idx, item_id, (uint32)preview);
+            char_idx, item_id, (equip_preview_stats *)preview);
 
         rt_chars = data_fd2_battle_runtime_char_array_ptr;
         cur_ap    = (uint32)rt_chars[char_idx].ap;

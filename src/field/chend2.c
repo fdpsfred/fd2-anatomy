@@ -214,7 +214,7 @@ void fd2_chapter_21_end(void)
 
     for (item_id = ITEM_GOLD_BADGE; item_id < (int)(ITEM_FIRE_EYE + 1); item_id++) {
         for (slot = 0; slot < 0x10; slot++) {
-            if (fd2_find_inventory_slot_with_item(slot, item_id) != -1) {
+            if (fd2_find_inventory_slot_with_item(slot, item_id) != INVENTORY_SLOT_NOT_FOUND) {
                 collected++;
             }
         }
@@ -224,7 +224,7 @@ void fd2_chapter_21_end(void)
         for (item_id = ITEM_GOLD_BADGE; item_id < (int)(ITEM_FIRE_EYE + 1); item_id++) {
             for (slot = 0; slot < 0x10; slot++) {
                 slot_idx = fd2_find_inventory_slot_with_item(slot, item_id);
-                if (slot_idx != -1) {
+                if (slot_idx != INVENTORY_SLOT_NOT_FOUND) {
                     fd2_remove_inventory_slot_at(slot, slot_idx);
                 }
             }

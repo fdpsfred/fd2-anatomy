@@ -1815,10 +1815,28 @@ enum /fd2/ui_menu/dialog_choice | size=0x1
     DIALOG_CHOICE_COUNT = 0x2
     DIALOG_CHOICE_NO = 0x1
     DIALOG_CHOICE_YES = 0x0
+struct /fd2/ui_menu/equip_preview_stats | size=0x10 | align=0x1 | packing=disabled
+    +0x000 | 0x4    | /int | ap
+    +0x004 | 0x4    | /int | dp
+    +0x008 | 0x4    | /int | hit
+    +0x00c | 0x4    | /int | evade
 enum /fd2/ui_menu/facility_option_count | size=0x1
     FACILITY_OPTION_COUNT = 0x4
 enum /fd2/ui_menu/gold_display | size=0x1
     GOLD_DISPLAY_DIGITS = 0x8
+enum /fd2/ui_menu/inventory_add_result | size=0x1
+    INVENTORY_ADD_DONE = 0x1
+    INVENTORY_ADD_FULL = 0xffffffffffffffff
+enum /fd2/ui_menu/inventory_select_result | size=0x1
+    INVENTORY_SELECT_CANCELLED = 0xffffffffffffffff
+    INVENTORY_SELECT_CONFIRMED = 0x1
+    INVENTORY_SELECT_PENDING = 0x0
+enum /fd2/ui_menu/inventory_slot_search | size=0x1
+    INVENTORY_SLOT_NOT_FOUND = 0xffffffffffffffff
+enum /fd2/ui_menu/item_menu_result | size=0x1
+    ITEM_MENU_CANCELLED = 0xffffffffffffffff
+    ITEM_MENU_RETRY = 0x0
+    ITEM_MENU_USED = 0x1
 enum /fd2/ui_menu/menu_list_geometry | size=0x1
     MENU_GRID_COLUMNS = 0x2
     MENU_GRID_VISIBLE_CELLS = 0x6
@@ -1852,6 +1870,8 @@ enum /fd2/ui_menu/options_menu_sprite_group | size=0x1
     OPTIONS_SPRITE_GROUP_SFX_ON = 0x14
     OPTIONS_SPRITE_GROUP_SPEED_NORMAL = 0x16
     OPTIONS_SPRITE_GROUP_TERRAIN_HUD_ON = 0x18
+enum /fd2/ui_menu/party_overview_slide_frame | size=0x1
+    PARTY_OVERVIEW_SLIDE_FRAME_COUNT = 0xc
 enum /fd2/ui_menu/recruit_grid_geometry | size=0x1
     RECRUIT_GRID_COLUMNS = 0xa
     RECRUIT_GRID_COLUMN_WIDTH = 0x1c
@@ -1872,6 +1892,8 @@ enum /fd2/ui_menu/shop_option | size=0x1
     SHOP_OPTION_EQUIP = 0x2
     SHOP_OPTION_GIVE = 0x3
     SHOP_OPTION_SELL = 0x1
+enum /fd2/ui_menu/status_lower_panel_slide | size=0x1
+    STATUS_LOWER_PANEL_SLIDE_FRAME_COUNT = 0x7
 enum /fd2/ui_menu/tavern_option | size=0x1
     TAVERN_OPTION_DEPART = 0x3
     TAVERN_OPTION_LOAD = 0x2

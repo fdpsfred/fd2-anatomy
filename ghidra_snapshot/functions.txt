@@ -2260,7 +2260,7 @@
     var Stack[-0x44]:4 | /uint | preview_dp
     var Stack[-0x48]:4 | /uint | preview_ap
 0002ef8f | 0x28 | __cdecl | USER_DEFINED | 0x0 | - | - | uint __cdecl fd2_pick_stat_compare_color(int current_stat, int preview_stat)
-0002efb7 | 0xf9 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_compute_equipped_stats_with_item_preview(uint char_idx, uint item_id, uint stats_out_ptr)
+0002efb7 | 0xf9 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_compute_equipped_stats_with_item_preview(uint char_idx, uint item_id, equip_preview_stats * stats_out)
     var EAX:4 | /uint | item_entry
     var EBP:4 | /uint | dp
     var EDI:4 | /uint | slot_iter
