@@ -244,7 +244,7 @@ void fd2_check_all_player_acted_or_incapacitated(void)
  *   1 = took an action at the tile (player/enemy action handlers).
  * ---------------------------------------------------------------- */
 void fd2_check_tile_event_post_action(uint32 world_x, uint32 world_y,
-                                       uint32 expected_event_type)
+                                       uint32 trigger)
 {
     uint8 tile_buf[8];
     uint16 terrain_class;
@@ -263,7 +263,7 @@ void fd2_check_tile_event_post_action(uint32 world_x, uint32 world_y,
             event_type =
                 (uint32)*(uint8 *)(rec_addr + 0x34);
             if (consequence_idx != 0xFF &&
-                event_type == expected_event_type) {
+                event_type == trigger) {
                 data_fd2_chapter_pending_event_handler_idx =
                     consequence_idx;
             }
@@ -512,8 +512,8 @@ void fd2_run_full_turn_cycle(void)
     fd2_composite_battle_frame(0);
 
     /* Phase B: end-of-player-turn chapter events + status tick. */
-    fd2_fire_chapter_turn_events_for_phase(1);
-    fd2_tick_status_effects_and_show_messages(1);
+    fd2_fire_chapter_turn_events_for_phase(TEAM_NPC);
+    fd2_tick_status_effects_and_show_messages(TEAM_NPC);
     if (data_fd2_battle_end_code != 0) {
         return;
     }
@@ -538,8 +538,8 @@ void fd2_run_full_turn_cycle(void)
     fd2_animate_phase_banner_slide_out(0x52);
     fd2_clear_all_chars_acted_flag();
     fd2_composite_battle_frame(0);
-    fd2_fire_chapter_turn_events_for_phase(0);
-    fd2_tick_status_effects_and_show_messages(0);
+    fd2_fire_chapter_turn_events_for_phase(TEAM_ENEMY);
+    fd2_tick_status_effects_and_show_messages(TEAM_ENEMY);
     if (data_fd2_battle_end_code != 0) {
         return;
     }
@@ -615,8 +615,8 @@ void fd2_run_full_turn_cycle(void)
     fd2_composite_battle_frame(0);
     fd2_delay_ms(200);
     data_fd2_battle_current_active_char_idx = 0;
-    fd2_fire_chapter_turn_events_for_phase(2);
-    fd2_tick_status_effects_and_show_messages(2);
+    fd2_fire_chapter_turn_events_for_phase(TEAM_PLAYER);
+    fd2_tick_status_effects_and_show_messages(TEAM_PLAYER);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
     fd2_pan_cursor_to_char(0);
     fd2_clear_keyboard_buffer();
@@ -872,14 +872,15 @@ int fd2_roll_stat_gain_and_show_message(short *stat_ptr, const stat_growth_range
     data_fd2_dialog_last_action_value_param = (uint32)gain;
 
     if (gain != 0) {
-        if (row_idx == 3) {
+        if (row_idx == PORTRAIT_DIALOG_TEXT_LAST_LINE) {
             row_idx = 2;
             fd2_scroll_portrait_dialog_text_up_one_line();
         }
         fd2_clear_keyboard_buffer();
         fd2_display_dialog_scene(
             (uint32)data_fd2_all_game_text_ptr, dialog_text_id,
-            (uint32)row_idx * 0x17C0 + 0xA951F, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
+            (uint32)row_idx * 0x17C0 + PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119),
+            SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
             DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         *(int16 *)stat_ptr = (int16)(*(int16 *)stat_ptr +
             (int16)data_fd2_dialog_last_action_value_param);
@@ -954,15 +955,15 @@ void fd2_process_xp_and_level_up_for_char(uint32 char_idx)
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 138),
             SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         row = fd2_roll_stat_gain_and_show_message(
-            &pCharArray[char_idx].base_ap, &pGrowth->ap, 0x1EA, row);
+            &pCharArray[char_idx].base_ap, &pGrowth->ap, GAME_TEXT_AP_INCREASED, row);
         row = fd2_roll_stat_gain_and_show_message(
-            &pCharArray[char_idx].base_dp, &pGrowth->dp, 0x1EB, row);
+            &pCharArray[char_idx].base_dp, &pGrowth->dp, GAME_TEXT_DP_INCREASED, row);
         row = fd2_roll_stat_gain_and_show_message(
-            &pCharArray[char_idx].base_dx, &pGrowth->dx, 0x1EC, row);
+            &pCharArray[char_idx].base_dx, &pGrowth->dx, GAME_TEXT_DX_INCREASED, row);
         row = fd2_roll_stat_gain_and_show_message(
-            (short *)&pCharArray[char_idx].hp_max, &pGrowth->hp, 0x1ED, row);
+            (short *)&pCharArray[char_idx].hp_max, &pGrowth->hp, GAME_TEXT_HP_MAX_INCREASED, row);
         row = fd2_roll_stat_gain_and_show_message(
-            (short *)&pCharArray[char_idx].mp_max, &pGrowth->mp, 0x1EE, row);
+            (short *)&pCharArray[char_idx].mp_max, &pGrowth->mp, GAME_TEXT_MP_MAX_INCREASED, row);
 
         if (pGrowth->spell_learning_idx != SPELL_LEARNING_IDX_NONE) {
             pSpellLearn = fd2_get_spell_learning_entry((int)pGrowth->spell_learning_idx);

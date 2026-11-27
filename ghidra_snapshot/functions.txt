@@ -313,7 +313,7 @@
     var EAX:4 | /uint | out_buf
     var ESI:4 | /uint | tile_iter
     var HASH:5f2da995d8:2 | /ushort | tile_count
-00013a44 | 0x5b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_check_tile_event_post_action(int world_x, int world_y, int expected_event_type)
+00013a44 | 0x5b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_check_tile_event_post_action(int world_x, int world_y, int trigger)
     var EAX:4 | /uint | tile_data_addr
     var EDX:4 | /uint | tile_attr_or_idx
     var Stack[-0x8]:4 | /uint | tile_attr_buf

@@ -38,7 +38,7 @@ enum chapter_battle_setup_const {
 typedef struct {
     uint8 turn;          /* +0  turn the event fires on (equal to data_fd2_battle_turn_counter); the shipped data also holds 0xFF here, which the code compares like any other turn */
     uint8 handler_idx;   /* +1  index into data_fd2_battle_ai_post_action_consequence_table */
-    uint8 phase;         /* +2  phase argument of fd2_fire_chapter_turn_events_for_phase it fires in */
+    uint8 phase;         /* +2  phase argument of fd2_fire_chapter_turn_events_for_phase it fires in: the team whose turn starts next */ /* enum team */
 } chapter_turn_event;
 
 ASSERT_OFFSET(chapter_turn_event, turn,        0x00);
@@ -48,12 +48,19 @@ ASSERT_SIZE(chapter_turn_event, 3);
 
 typedef struct {
     uint8 handler_idx;   /* +0  index into data_fd2_battle_ai_post_action_consequence_table, 0xFF = none */
-    uint8 trigger;       /* +1  matched against the third argument of fd2_check_tile_event_post_action */
+    uint8 trigger;       /* +1  matched against the third argument of fd2_check_tile_event_post_action */ /* enum tile_event_trigger */
 } tile_step_event;
 
 ASSERT_OFFSET(tile_step_event, handler_idx, 0x00);
 ASSERT_OFFSET(tile_step_event, trigger,     0x01);
 ASSERT_SIZE(tile_step_event, 2);
+
+/* Values of tile_step_event.trigger and of the third argument of
+ * fd2_check_tile_event_post_action: how the unit reached the event tile. */
+enum tile_event_trigger {
+    TILE_EVENT_TRIGGER_STEP_ON = 0,  /* the unit walked onto the tile (every fd2_walk_step_*) */
+    TILE_EVENT_TRIGGER_ACTION  = 1   /* the unit finished an action standing on the tile */
+};
 
 typedef struct {
     uint8 team;            /* +0x00 */ /* enum team */

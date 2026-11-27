@@ -723,7 +723,7 @@ postlude:
     pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
           + char_idx * RUNTIME_CHAR_SIZE;
     fd2_check_tile_event_post_action(
-        (uint32)pChar[0], (uint32)pChar[1], 1);
+        (uint32)pChar[0], (uint32)pChar[1], TILE_EVENT_TRIGGER_ACTION);
     fd2_mark_char_acted_this_turn(char_idx);
     fd2_clear_all_chars_facing();
     fd2_composite_battle_frame(0);

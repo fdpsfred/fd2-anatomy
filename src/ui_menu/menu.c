@@ -408,7 +408,7 @@ int fd2_player_action_menu_loop(uint32 char_idx)
                 fd2_player_inline_action_menu_dispatch(char_idx, menu_state, 0);
         } while (dispatch_result == 0);
         if (dispatch_result != -1) {
-            fd2_check_tile_event_post_action(pchar->pos_x, pchar->pos_y, 1);
+            fd2_check_tile_event_post_action(pchar->pos_x, pchar->pos_y, TILE_EVENT_TRIGGER_ACTION);
             free(alloc_buf);
             return 1;
         }
@@ -430,7 +430,7 @@ int fd2_player_action_menu_loop(uint32 char_idx)
                 fd2_player_inline_action_menu_dispatch(char_idx, menu_state, 1);
         } while (dispatch_result == 0);
         if (dispatch_result != -1) {
-            fd2_check_tile_event_post_action(pchar->pos_x, pchar->pos_y, 1);
+            fd2_check_tile_event_post_action(pchar->pos_x, pchar->pos_y, TILE_EVENT_TRIGGER_ACTION);
             free(alloc_buf);
             return dispatch_result;
         }
@@ -445,7 +445,7 @@ int fd2_player_action_menu_loop(uint32 char_idx)
     }
 
     fd2_mark_char_acted_this_turn(char_idx);
-    fd2_check_tile_event_post_action(pchar->pos_x, pchar->pos_y, 1);
+    fd2_check_tile_event_post_action(pchar->pos_x, pchar->pos_y, TILE_EVENT_TRIGGER_ACTION);
     return data_fd2_battle_player_action_result_code;
 }
 

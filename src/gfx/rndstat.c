@@ -979,13 +979,13 @@ void fd2_render_party_status_overview_content(uint32 dst_surface, uint32 stride)
 
     /* per-team alive counts */
     row_off = stride * 0x9f;
-    alive_count = fd2_count_active_chars_for_team_filter(0);
+    alive_count = fd2_count_active_chars_for_team_filter(TEAM_ENEMY);
     fd2_render_decimal_number_to_buffer(dst_surface + 0x78 + row_off, stride,
                                         (uint32)alive_count, 0x2a, 2);
-    alive_count = fd2_count_active_chars_for_team_filter(2);
+    alive_count = fd2_count_active_chars_for_team_filter(TEAM_PLAYER);
     fd2_render_decimal_number_to_buffer(dst_surface + 0xb6 + row_off, stride,
                                         (uint32)alive_count, 0x2a, 2);
-    alive_count = fd2_count_active_chars_for_team_filter(1);
+    alive_count = fd2_count_active_chars_for_team_filter(TEAM_NPC);
     fd2_render_decimal_number_to_buffer(dst_surface + 0xe4 + row_off, stride,
                                         (uint32)alive_count, 0x2a, 2);
 

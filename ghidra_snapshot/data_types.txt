@@ -626,6 +626,7 @@ enum /fd2/dialog/ending_text_page | size=0x1
     ENDING_TEXT_JOB_LABEL = 0xb
     ENDING_TEXT_NAME_LABEL = 0xa
 enum /fd2/dialog/game_text_page | size=0x2
+    GAME_TEXT_AP_INCREASED = 0x1ea
     GAME_TEXT_ASK_BUSINESS = 0x249
     GAME_TEXT_ASK_MORE_BUSINESS = 0x24a
     GAME_TEXT_BAG_FULL = 0x1e0
@@ -641,8 +642,10 @@ enum /fd2/dialog/game_text_page | size=0x2
     GAME_TEXT_CHEST_GOLD_FOUND = 0x1aa
     GAME_TEXT_CHEST_ITEM_FOUND = 0x1a6
     GAME_TEXT_CHEST_OPEN_PROMPT = 0x1a5
+    GAME_TEXT_DP_INCREASED = 0x1eb
     GAME_TEXT_DROP_GOLD_GOT = 0x1b3
     GAME_TEXT_DROP_ITEM_GOT = 0x1b0
+    GAME_TEXT_DX_INCREASED = 0x1ec
     GAME_TEXT_END_TURN_PROMPT = 0x1a3
     GAME_TEXT_END_TURN_REPLY = 0x1a4
     GAME_TEXT_ENTER_BATTLEFIELD_CONFIRM = 0x292
@@ -651,6 +654,7 @@ enum /fd2/dialog/game_text_page | size=0x2
     GAME_TEXT_GIVER_HAS_NOTHING = 0x1ff
     GAME_TEXT_GIVE_TO_WHOM = 0x1fe
     GAME_TEXT_GIVE_WHOSE_ITEM = 0x200
+    GAME_TEXT_HP_MAX_INCREASED = 0x1ed
     GAME_TEXT_ITEM_DISCARDED = 0x1b2
     GAME_TEXT_ITEM_NAME_BASE = 0xb5
     GAME_TEXT_ITEM_PUT_BACK = 0x1a8
@@ -664,6 +668,7 @@ enum /fd2/dialog/game_text_page | size=0x2
     GAME_TEXT_MARCH_PROMPT = 0x1a1
     GAME_TEXT_MARCH_REPLY = 0x1a2
     GAME_TEXT_MOVE_INCREASED = 0x254
+    GAME_TEXT_MP_MAX_INCREASED = 0x1ee
     GAME_TEXT_NOT_ENOUGH_GOLD = 0x1f8
     GAME_TEXT_NO_ONE_TO_PROMOTE = 0x24f
     GAME_TEXT_NO_ONE_TO_REVIVE = 0x24c
@@ -693,6 +698,7 @@ enum /fd2/dialog/portrait_blink_timing | size=0x1
     PORTRAIT_BLINK_CALLS_PER_PHASE = 0x2
     PORTRAIT_BLINK_PHASE_COUNT = 0x4
 enum /fd2/dialog/portrait_dialog_text_geometry | size=0x1
+    PORTRAIT_DIALOG_TEXT_LAST_LINE = 0x3
     PORTRAIT_DIALOG_TEXT_WIDTH = 0xd0
 enum /fd2/field/ch16_mitti_recruit_rule | size=0x2
     CH16_MITTI_RECRUIT_MAX_TURN = 0x12
@@ -716,7 +722,7 @@ enum /fd2/field/chapter_event_handler_idx | size=0x1
 struct /fd2/field/chapter_turn_event | size=0x3 | align=0x1 | packing=disabled
     +0x000 | 0x1    | /uchar | turn
     +0x001 | 0x1    | /uchar | handler_idx
-    +0x002 | 0x1    | /uchar | phase
+    +0x002 | 0x1    | /fd2/common/team | phase
 struct /fd2/field/char_spawn_record | size=0x1a | align=0x1 | packing=disabled
     +0x000 | 0x1    | /fd2/common/team | team
     +0x001 | 0x1    | /fd2/common/char_id | char_id
@@ -734,9 +740,12 @@ struct /fd2/field/char_spawn_record | size=0x1a | align=0x1 | packing=disabled
     +0x019 | 0x1    | /uchar | reserved_19
 enum /fd2/field/tile_event_flags_layout | size=0x1
     TILE_EVENT_FLAGS_SIZE = 0x20
+enum /fd2/field/tile_event_trigger | size=0x1
+    TILE_EVENT_TRIGGER_ACTION = 0x1
+    TILE_EVENT_TRIGGER_STEP_ON = 0x0
 struct /fd2/field/tile_step_event | size=0x2 | align=0x1 | packing=disabled
     +0x000 | 0x1    | /uchar | handler_idx
-    +0x001 | 0x1    | /uchar | trigger
+    +0x001 | 0x1    | /fd2/field/tile_event_trigger | trigger
 enum /fd2/gfx/battle_view_geometry | size=0x4
     BATTLE_VIEW_HEIGHT = 0xc0
     BATTLE_VIEW_PITCH = 0x138

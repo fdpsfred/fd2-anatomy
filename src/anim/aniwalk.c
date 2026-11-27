@@ -116,7 +116,7 @@ void fd2_walk_step_down(uint32 char_idx)
 
     fd2_check_tile_event_post_action(
         data_fd2_battle_cursor_world_x,
-        data_fd2_battle_cursor_world_y, 0);
+        data_fd2_battle_cursor_world_y, TILE_EVENT_TRIGGER_STEP_ON);
 }
 
 /* ----------------------------------------------------------------
@@ -185,7 +185,7 @@ void fd2_walk_step_left(uint32 char_idx)
 
     fd2_check_tile_event_post_action(
         data_fd2_battle_cursor_world_x,
-        data_fd2_battle_cursor_world_y, 0);
+        data_fd2_battle_cursor_world_y, TILE_EVENT_TRIGGER_STEP_ON);
 }
 
 /* ----------------------------------------------------------------
@@ -267,7 +267,7 @@ void fd2_walk_step_up(uint32 char_idx)
 
     fd2_check_tile_event_post_action(
         data_fd2_battle_cursor_world_x,
-        data_fd2_battle_cursor_world_y, 0);
+        data_fd2_battle_cursor_world_y, TILE_EVENT_TRIGGER_STEP_ON);
 }
 
 /* ----------------------------------------------------------------
@@ -337,7 +337,7 @@ void fd2_walk_step_right(uint32 char_idx)
 
     fd2_check_tile_event_post_action(
         data_fd2_battle_cursor_world_x,
-        data_fd2_battle_cursor_world_y, 0);
+        data_fd2_battle_cursor_world_y, TILE_EVENT_TRIGGER_STEP_ON);
 }
 
 /* ----------------------------------------------------------------

@@ -50,6 +50,11 @@ enum game_text_page {
     GAME_TEXT_POISON_DAMAGE             = 0x1E7,  /* "poison takes effect, HP down by <number>" */
     GAME_TEXT_EXP_GAINED                = 0x1E8,  /* "gained <number> experience" */
     GAME_TEXT_LEVEL_UP                  = 0x1E9,  /* "level up" */
+    GAME_TEXT_AP_INCREASED              = 0x1EA,  /* "strength (AP) increased by <number>" */
+    GAME_TEXT_DP_INCREASED              = 0x1EB,  /* "endurance (DP) increased by <number>" */
+    GAME_TEXT_DX_INCREASED              = 0x1EC,  /* "speed (DX) increased by <number>" */
+    GAME_TEXT_HP_MAX_INCREASED          = 0x1ED,  /* "max HP increased by <number>" */
+    GAME_TEXT_MP_MAX_INCREASED          = 0x1EE,  /* "max MP increased by <number>" */
     GAME_TEXT_TOWN_SIGN_BASE            = 0x1EF,  /* town menu sign page = town_menu_option + base (495-500) */
     GAME_TEXT_SHOP_BUY_GREETING         = 0x1F5,  /* "uh, buying something?" shop greeting */
     GAME_TEXT_SHOP_ANYTHING_ELSE        = 0x1F7,  /* "anything else?" shop prompt */
@@ -139,7 +144,8 @@ enum dialog_area_backup_geometry {
 
 /* Text area of the portrait dialog (fd2_scroll_portrait_dialog_text_up_one_line). */
 enum portrait_dialog_text_geometry {
-    PORTRAIT_DIALOG_TEXT_WIDTH = 0xD0  /* 208 bytes per row */
+    PORTRAIT_DIALOG_TEXT_WIDTH     = 0xD0,  /* 208 bytes per row */
+    PORTRAIT_DIALOG_TEXT_LAST_LINE = 3      /* index of the bottom one of the four text lines (0-3), DIALOG_LINE_HEIGHT rows apart */
 };
 
 /* Values of data_fd2_dialog_active_portrait_blit_offset: byte offset of the

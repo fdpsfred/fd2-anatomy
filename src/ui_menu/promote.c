@@ -374,17 +374,17 @@ void fd2_execute_class_promotion_with_dialog(uint32 char_idx)
 
     row = fd2_roll_stat_gain_and_show_message(
         &rt_chars[char_idx].base_ap,
-        &growth->ap, 0x1ea, 1);
+        &growth->ap, GAME_TEXT_AP_INCREASED, 1);
     row = fd2_roll_stat_gain_and_show_message(
         &rt_chars[char_idx].base_dp,
-        &growth->dp, 0x1eb, row);
+        &growth->dp, GAME_TEXT_DP_INCREASED, row);
     row = fd2_roll_stat_gain_and_show_message(
         &rt_chars[char_idx].base_dx,
-        &growth->dx, 0x1ec, row);
+        &growth->dx, GAME_TEXT_DX_INCREASED, row);
     row = fd2_roll_stat_gain_and_show_message(
-        (short *)&rt_chars[char_idx].hp_max, &growth->hp, 0x1ed, row);
+        (short *)&rt_chars[char_idx].hp_max, &growth->hp, GAME_TEXT_HP_MAX_INCREASED, row);
     row = fd2_roll_stat_gain_and_show_message(
-        (short *)&rt_chars[char_idx].mp_max, &growth->mp, 0x1ee, row);
+        (short *)&rt_chars[char_idx].mp_max, &growth->mp, GAME_TEXT_MP_MAX_INCREASED, row);
 
     promo_entry = fd2_get_class_promotion_data_entry(
         (int)rt_chars[char_idx].form_id);
