@@ -790,14 +790,15 @@ def snapshot_types() -> dict[str, dict]:
         if re.match(r"\S", ln):
             cur = None
             continue
-        if cur is None or not ln.strip():
-            continue
+        if cur is None or not ln.strip() or ln.startswith("    # "):
+            continue                     # "    # <text>": the type's description (ExportGhidraSnapshot.java)
         m = re.match(r"    \+0x([0-9a-f]+) \| 0x([0-9a-f]+)\s* \| [^|]+? \| ([^|]*?)(?: \| .*)?$", ln)
         if m and cur["kind"] != "enum":
             cur["fields"].append((int(m.group(1), 16), int(m.group(2), 16), m.group(3)))
         elif cur["kind"] == "enum":
             name, v = ln[4:].rsplit(" = ", 1)
-            cur["values"][name] = int(v, 16)
+            v = int(v, 16)               # Java's %x of a long: a negative value in 64-bit two's complement
+            cur["values"][name] = v - (1 << 64) if v >= 1 << 63 else v
     return out
 
 
@@ -891,10 +892,14 @@ class RealTypeFacts(unittest.TestCase):
                 self.assertIn(int(m.group(2), 16), addrs[m.group(1)], ln)
         self.assertGreater(checked, 300)
 
+    def composites(self) -> list[str]:
+        """The src/ structs and unions: SrcTypes.types holds the enums too, which have no layout."""
+        return [n for n, ts in self.st.types.items() if ts[0].kind in ("struct", "union")]
+
     def test_layout_matches_offset_comments(self):
         checked = 0
-        for name, ts in self.st.types.items():
-            t = ts[0]
+        for name in self.composites():
+            t = self.st.types[name][0]
             lines = (ga.REPO / t.path).read_text(encoding="utf-8").split("\n")
             lay = self.st.layout(name)
             for (off, _, fname, _), f in zip(lay.fields, self.st.fields(t)):
@@ -902,13 +907,15 @@ class RealTypeFacts(unittest.TestCase):
                 self.assertIsNotNone(m, (name, fname))
                 self.assertEqual(int(m.group(1), 0), off, (name, fname))
                 checked += 1
-            m = re.search(r"\((\d+) bytes", "\n".join(lines[max(0, t.line - 8):t.line]))
+            # the header comment gives the size after the type's name ("<name>  (N bytes"); one header
+            # may also size another type ("spell_learning_entry  (12 bytes) = 6 x spell_learning_pair")
+            m = re.search(rf"\b{re.escape(name)}\s+\((\d+) bytes", "\n".join(lines[max(0, t.line - 8):t.line]))
             if m:
                 self.assertEqual(int(m.group(1)), lay.size, name)
         self.assertGreater(checked, 60)
 
     def test_layout_matches_ghidra_where_both_exist(self):
-        both = [n for n in self.st.types if n in self.gtypes]
+        both = [n for n in self.composites() if n in self.gtypes]
         self.assertGreaterEqual(len(both), 3)
         for n in both:
             g = self.gtypes[n][0]
@@ -930,17 +937,31 @@ class RealTypeFacts(unittest.TestCase):
         self.assertEqual(self.by_kind("global-no-src"), gnames - src_names - aliases)
         self.assertEqual(self.by_kind("global-no-ghidra"), src_names - gnames - aliases)
         self.assertEqual(self.by_kind("type-missing"), set(self.st.types) - set(self.gtypes))
-        # every #define whose body is one integer literal is reported with its value
-        literal = {}
+        # define-int against an independent scan of the object-like #defines: every one reported is
+        # such a #define, and every one whose body is plain integer arithmetic (literals, parentheses,
+        # + - * << >> | & ~ ^) is reported with the value Python computes (their number follows the
+        # progress of ADR 0002, so none is required; test_define_int covers the evaluation)
+        bodies = collections.defaultdict(list)
         for p in ga.SRC.rglob("*"):
             if p.suffix in (".c", ".h"):
-                for m in re.finditer(r"^\s*#\s*define\s+(\w+)[ \t]+(0[xX][0-9a-fA-F]+|\d+)[uUlL]*[ \t]*$",
-                                     p.read_text(encoding="utf-8"), re.M):
-                    literal[m.group(1)] = int(m.group(2), 0) if not re.fullmatch(r"0\d+", m.group(2)) else int(m.group(2), 8)
-        self.assertGreater(len(literal), 40)
+                text = p.read_text(encoding="utf-8")
+                for m in re.finditer(r"^[ \t]*#[ \t]*define[ \t]+(\w+)(?![\w(])(.*)$", text, re.M):
+                    bodies[m.group(1)].append(re.sub(r"/\*.*?\*/", " ", m.group(2)).strip())
         got = {x.name: x.detail for x in self.tdiffs if x.kind == "define-int"}
-        for n, v in literal.items():
-            self.assertTrue(got[n].endswith(f"= {v}"), n)
+        self.assertLessEqual(set(got), set(bodies))
+        arith = {}
+        for n, bs in bodies.items():
+            if len(set(bs)) != 1 or n.startswith("data_fd2_"):
+                continue                 # defined twice differently, or an alias of a global
+            py = re.sub(r"\b(0[xX][0-9a-fA-F]+|\d+)[uUlL]*\b",
+                        lambda m: str(int(m.group(1), 8) if re.fullmatch(r"0\d+", m.group(1))
+                                      else int(m.group(1), 0)), bs[0])
+            if (re.search(r"\d", py) and re.fullmatch(r"[0-9()\s+\-*<>|&~^]+", py)
+                    and not re.search(r"[<>]", py.replace("<<", "").replace(">>", ""))):
+                arith[n] = eval(py, {"__builtins__": {}})
+        for n, v in arith.items():
+            self.assertIn(n, got)
+            self.assertTrue(got[n].endswith(f"= {v}"), (n, got[n], v))
 
 
 class InjectedTypes(unittest.TestCase):
@@ -1132,20 +1153,37 @@ class InjectedTypes(unittest.TestCase):
     ENUM = "enum unit_team { UT_ENEMY, UT_NPC = 5, UT_PLAYER, UT_NEG = -1, UT_MASK = 1 << 4 };\n"
     VALUES = {"UT_ENEMY": 0, "UT_NPC": 5, "UT_PLAYER": 6, "UT_NEG": 255, "UT_MASK": 16}
 
+    def plain_byte_field(self) -> tuple[str, str, str]:
+        """A field of runtime_char that src/ declares as a plain 1-byte integer (no enum comment yet),
+        alone on a line that occurs once in its header: (field name, that line, the header relative
+        to src/)."""
+        st = self.st()
+        t = st.types["runtime_char"][0]
+        rel = Path(t.path).relative_to("src").as_posix()
+        text = (self.src_root / rel).read_text(encoding="utf-8")
+        lines = text.split("\n")
+        for f in st.fields(t):
+            ln = lines[f.line - 1]
+            if f.desc == "u1" and text.count(ln) == 1 and ln.count(";") == 1:
+                return f.name, ln, rel
+        self.fail("runtime_char has no plain 1-byte integer field left to put an enum comment on")
+
     def enum_setup(self) -> list:
+        """The enum unit_team added to common.h and its comment put on one plain byte field of
+        runtime_char (self.enum_field); Ghidra as src/ asks. The field rows are returned."""
+        self.enum_field, line, header = self.plain_byte_field()
         self.add_to_common_h(self.ENUM)
-        self.edit_src("include/common.h", "uint8  team;  ", "uint8  team;  /* enum unit_team */")
+        self.edit_src(header, line, line + " /* enum unit_team */")
         self.put_type("unit_team", "enum", COMMON_CAT, 1, values=self.VALUES)
         return self.align_struct("runtime_char")
 
-    @staticmethod
-    def team(fields: list) -> int:
-        """Index of the team field, the one the enum comment is on."""
-        return next(i for i, f in enumerate(fields) if f[2] == "team")
+    def enum_field_index(self, fields: list) -> int:
+        """Index of the field the enum comment is on."""
+        return next(i for i, f in enumerate(fields) if f[2] == self.enum_field)
 
     def test_enum_aligned(self):
         fields = self.enum_setup()
-        self.assertEqual(fields[self.team(fields)][1:], (1, "team", "enum:unit_team:1"))
+        self.assertEqual(fields[self.enum_field_index(fields)][1:], (1, self.enum_field, "enum:unit_team:1"))
         self.assertEqual(self.kinds("unit_team"), [])
         self.assertEqual(self.kinds("runtime_char"), [])
 
@@ -1165,7 +1203,7 @@ class InjectedTypes(unittest.TestCase):
 
     def test_enum_field_size_and_plain_integer(self):
         fields = self.enum_setup()
-        team = self.team(fields)
+        team = self.enum_field_index(fields)
         size = self.st().layout("runtime_char").size
         for t in ("enum:unit_team:2", "u1", "enum:other:1"):
             fields[team] = fields[team][:3] + (t,)
@@ -1180,14 +1218,33 @@ class InjectedTypes(unittest.TestCase):
         self.edit_src("include/battle.h", f"extern runtime_char *{G};", f"extern runtime_char *{G}; /* enum nowhere */")
         self.assertEqual(self.kinds("nowhere"), ["enum-undefined"])
 
+    def uint32_global(self) -> tuple[str, str, str]:
+        """A global Ghidra labels that src/ declares once, as 'extern uint32 X;' at the start of a
+        header line, and defines once, as 'uint32 X;' at the start of a .c line, neither line with an
+        enum comment: (X, the header, the .c file), paths relative to src/."""
+        labelled = {r["name"] for r in self.rows("globals.tsv")}
+        ext, defs = collections.defaultdict(list), collections.defaultdict(list)
+        for p in sorted(ga.SRC.rglob("*")):
+            if p.suffix not in (".c", ".h"):
+                continue
+            rel = p.relative_to(ga.SRC).as_posix()
+            for m in re.finditer(r"^(extern )?uint32 (data_fd2_\w+);(.*)$", p.read_text(encoding="utf-8"), re.M):
+                (ext if m.group(1) else defs)[m.group(2)].append((rel, "/* enum" in m.group(3)))
+        for n in sorted(labelled):
+            e, d = ext.get(n, []), defs.get(n, [])
+            if (len(e) == 1 and len(d) == 1 and e[0][0].endswith(".h") and d[0][0].endswith(".c")
+                    and not e[0][1] and not d[0][1]):
+                return n, e[0][0], d[0][0]
+        self.fail("no uint32 global declared and defined once without an enum comment")
+
     def test_enum_global(self):
+        n, header, cfile = self.uint32_global()
         self.add_to_common_h(self.ENUM)
-        n = "data_fd2_battle_party_member_count"
-        self.edit_src("include/battle.h", f"extern uint32 {n};", f"extern uint32 {n}; /* enum unit_team */")
+        self.edit_src(header, f"\nextern uint32 {n};", f"\nextern uint32 {n}; /* enum unit_team */")
         self.put_type("unit_team", "enum", COMMON_CAT, 4, values=dict(self.VALUES, UT_NEG=0xFFFFFFFF))
         self.edit_global(n, data="top", type="enum:unit_team:4", length="4")
         self.assertEqual(self.kinds(n), ["src-ambiguous"])     # the definition has no enum comment yet
-        self.edit_src("life/main.c", f"\nuint32 {n};", f"\nuint32 {n}; /* enum unit_team */")
+        self.edit_src(cfile, f"\nuint32 {n};", f"\nuint32 {n}; /* enum unit_team */")
         self.assertEqual(self.kinds(n), [])
         self.edit_global(n, type="u4")
         self.assertEqual(self.kinds(n), ["global-type"])

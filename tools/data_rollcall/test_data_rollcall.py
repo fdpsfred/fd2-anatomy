@@ -6,14 +6,16 @@ Needs Ghidra with FD2.LE open (in the state of the committed ghidra_snapshot/) a
 127.0.0.1:8089. Every run collects afresh into emptied directories under workspace/data_rollcall/test/
 and only reads what it wrote itself.
 
-The real state has no data record yet, so the roll-call fails: that run is checked for its counts
-against data the tool does not use (the committed Ghidra snapshot, the real game file
-fd2_game_files/FD2.LE read by the independent LE parser of tools/coverage/test_coverage.py, the raw
-text of src/). Ghidra is never changed: what the vocabulary design will do to it (delete the
-fix_off32_ closed facts, name the DAT_ addresses, delete a label, split an array, delete a
-reference) is simulated on a copy of the facts. A complete set of test records, generated here from
-the failures (one row or exception per item, judge "test"), must pass on the simulated state; each
-injected error (made on a copy) must be caught by the named check alone.
+The roll-call of the real records on the real state is checked for its counts against data the tool
+does not use (the committed Ghidra snapshot, the real game file fd2_game_files/FD2.LE read by the
+independent LE parser of tools/coverage/test_coverage.py, the raw text of src/); the tests assume
+neither that it passes nor that it fails. Ghidra is never changed: what the vocabulary design does to
+it (delete the fix_off32_ closed facts, name the DAT_ addresses, delete a label, split an array,
+delete a reference), and the states before it did so, are simulated on a copy of the facts. A
+complete set of records -- the real records plus, for whatever the real roll-call still fails on,
+rows and exceptions generated here (judge "test") -- must pass on the simulated state; each injected
+error (made on a copy) must be caught by the named check alone. The rows, claims, typed globals and
+exceptions an injection changes are taken live from the real records and the real roll-call.
 """
 from __future__ import annotations
 
@@ -60,6 +62,17 @@ def snapshot_rows(name: str) -> list[list[str]]:
             if l and not l.startswith(("#", " "))]
 
 
+def row_text(cells) -> str:
+    """A Markdown table row of cells ('|' in a cell escaped, as rollcall.split_row reads it)."""
+    return "| " + " | ".join(c.replace("|", "\\|") for c in cells) + " |"
+
+
+def untyped_base(res: D.Result) -> int:
+    """How many globals of check 11's closed list --complete reports: no address in the base commit's
+    snapshot, or no '## 全域型別' row at it (rows may also type globals outside the list)."""
+    return sum(1 for _n, a in D.uint32_base() if not a or a not in res.gtypes)
+
+
 def code_spans(text: str) -> list[tuple[int, int]]:
     """Spans of C code outside comments and string / character literals (a scanner written apart
     from the tool's regular expressions)."""
@@ -93,6 +106,12 @@ class Base(unittest.TestCase):
             for k, v in Base._shared.items():
                 setattr(cls, k, v)
             return
+        # the tests read the real records of the working tree: they must be those of HEAD
+        dirty = subprocess.run(["git", "status", "--porcelain", "--", "rebuild_info/records"], cwd=D.REPO,
+                               capture_output=True, text=True, encoding="utf-8").stdout
+        if dirty.strip():
+            raise RuntimeError("rebuild_info/records/ differs from HEAD (uncommitted records, e.g. a workflow's); "
+                               "commit or stash them before the test:\n" + dirty)
         a, b = fresh("run_a"), fresh("run_b")
         c = D.collect_fresh(a)
         f = D.load(a, c)
@@ -132,6 +151,9 @@ class Base(unittest.TestCase):
     def complete_records(cls, f: D.Facts, sim: D.Facts, res: D.Result) -> Path:
         d = fresh("complete")
         shutil.copytree(D.RECORDS, d)
+        for name in ("data/_unowned.md", "exceptions/test_data_defects.md"):
+            if (d / name).exists():
+                raise RuntimeError(f"the test would overwrite the real record {name}")
         basis = f"{f.fx.order[0]:08x}"
         rows = []
         for x in res.dests:
@@ -148,7 +170,7 @@ class Base(unittest.TestCase):
             "| " + " | ".join(r) + " |\n" for r in rows)
         (d / "data" / "_unowned.md").write_text(text, encoding="utf-8", newline="\n")
         (d / "exceptions" / "test_data_defects.md").write_text(
-            "# test\n\n" + EXC + "".join(f"| {x['defect']} | {basis} |\n" for x in res.defects),
+            "# test\n\n" + EXC + "".join(f"| {x['defect']} | {basis} |\n" for x in res.defects if not x["exception"]),
             encoding="utf-8", newline="\n")
         need = collections.defaultdict(list)
         for x in res.fails:
@@ -183,11 +205,7 @@ class Base(unittest.TestCase):
 
     def add_rows(self, rec: Path, rows: list[tuple[str, ...]], name: str = "test_obj.md", extra: str = "") -> None:
         (rec / "data" / name).write_text("# test_obj\n\n判斷者：test\n" + REVIEW + "\n## Ghidra 標籤\n\n" + TABLE + "".join(
-            "| " + " | ".join(r) + " |\n" for r in rows) + extra, encoding="utf-8", newline="\n")
-
-    def row_line(self, rec: Path, label: str) -> str:
-        t = (rec / "data" / "_unowned.md").read_text(encoding="utf-8")
-        return next(l for l in t.split("\n") if f"| {label} |" in l)
+            row_text(r) + "\n" for r in rows) + extra, encoding="utf-8", newline="\n")
 
     def basis(self) -> str:
         return f"{self.f.fx.order[0]:08x}"
@@ -200,20 +218,100 @@ class Base(unittest.TestCase):
         df["labels"] = [x for x in df["labels"] if not (x["addr"] == r["addr"] and x["name"] == r["name"])]
         return D.Facts(self.sim.fx, self.sim.dres, df, "")
 
+    # -- rows of the real records, found through the real roll-call ------------------------------
+
+    def recorded(self, pred, why: str) -> dict:
+        """A destination of the real roll-call whose place is a record row, meeting pred."""
+        x = next((x for x in self.res.dests if x["record"] and pred(x)), None)
+        if x is None:
+            self.fail(f"no record row in the real records for the test: {why}")
+        return x
+
+    def recorded_label(self, pred=lambda x: True, why: str = "a data label") -> dict:
+        """A data label with a record row, whose name is in no code of src/ (so without the row it
+        has no place), meeting pred."""
+        return self.recorded(lambda x: x["kind"] == "label" and x["label"] not in self.src_ids and pred(x), why)
+
+    def row_cells(self, rec: Path, x: dict) -> tuple[Path, int, list[str]]:
+        """The record row of destination x in the record copy rec: file, line index, cells."""
+        file, n = x["record"].rsplit(" line ", 1)
+        p = rec / file
+        lines = p.read_text(encoding="utf-8").split("\n")
+        cells = R.split_row(lines[int(n) - 1])
+        self.assertEqual(cells[:2], [x["addr"], x["label"]], x)
+        return p, int(n) - 1, cells
+
+    def edit_row(self, rec: Path, x: dict, **cells: str) -> list[str]:
+        """Change cells of x's record row (disp, src, basis); the old cells are returned."""
+        p, i, old = self.row_cells(rec, x)
+        new = list(old)
+        for k, v in cells.items():
+            new[("addr", "label", "disp", "src", "basis").index(k)] = v
+        lines = p.read_text(encoding="utf-8").split("\n")
+        lines[i] = row_text(new)
+        self.assertEqual(R.split_row(lines[i]), new)
+        p.write_text("\n".join(lines), encoding="utf-8", newline="\n")
+        return old
+
+    def drop_row(self, rec: Path, x: dict) -> list[str]:
+        """Delete x's record row; its cells are returned."""
+        p, i, old = self.row_cells(rec, x)
+        lines = p.read_text(encoding="utf-8").split("\n")
+        del lines[i]
+        p.write_text("\n".join(lines), encoding="utf-8", newline="\n")
+        return old
+
+    def drop_table_rows(self, rec: Path, head: str, first_cell: set[str]) -> int:
+        """Delete from every data record the rows of the '## <head>' table whose first cell is in
+        first_cell; the number deleted is returned."""
+        gone = 0
+        for p in sorted((rec / "data").glob("*.md")):
+            lines = p.read_text(encoding="utf-8").split("\n")
+            keep, inside = [], False
+            for ln in lines:
+                if ln.startswith("## "):
+                    inside = ln.strip() == f"## {head}"
+                if inside and ln.startswith("|") and (R.split_row(ln) or [""])[0] in first_cell:
+                    gone += 1
+                    continue
+                keep.append(ln)
+            if len(keep) != len(lines):
+                p.write_text("\n".join(keep), encoding="utf-8", newline="\n")
+        return gone
+
+    def unclaim(self, rec: Path, keys) -> None:
+        """The real records no longer claim keys ('## 紀錄對應' rows deleted)."""
+        self.drop_table_rows(rec, "紀錄對應", set(keys))
+
+    def untype(self, rec: Path, addr: str) -> None:
+        """The real records no longer type the global at addr ('## 全域型別' rows deleted)."""
+        self.drop_table_rows(rec, "全域型別", {addr})
+
+    def mid_label_state(self, x: dict) -> D.Facts:
+        """The simulated state with the data label of destination x moved to +0x1 of an item
+        starting one byte earlier: the state before an array split gave it its own item."""
+        df = copy.deepcopy(self.sim.df)
+        r = next(r for r in df["labels"] if (r["addr"], r["name"]) == (x["addr"], x["label"]))
+        r["item"], r["ioff"] = f"{int(r['addr'], 16) - 1:08x}", "0x1"
+        return D.Facts(self.sim.fx, self.sim.dres, df, "")
+
+    def at_item_start(self, x: dict) -> bool:
+        r = next(r for r in self.sim.df["labels"] if (r["addr"], r["name"]) == (x["addr"], x["label"]))
+        return r["where"] == "data" and int(r["ioff"], 16) == 0 and "::" not in r["addr"]
+
 
 class RealState(Base):
     """The real records on the real (unchanged) Ghidra state: the baseline of the vocabulary design."""
 
-    def test_fails_deterministically(self):
-        self.assertEqual(self.rc_b, 1)
-        self.assertTrue(self.res.fails)
+    def test_deterministic_and_exit_code(self):
+        self.assertEqual(self.rc_b, 1 if self.res.fails else 0)
         self.assertEqual(self.files_a.keys(), self.files_b.keys())
         for k in self.files_a:
             self.assertEqual(self.files_a[k], self.files_b[k], k)
         for k, v in self.files_a.items():
             v.decode("utf-8")
             self.assertNotIn(b"\r", v, k)
-            self.assertTrue(v.endswith(b"\n"), k)
+            self.assertTrue(v == b"" or v.endswith(b"\n"), k)      # failures.txt is empty with no failure
         self.assertEqual((self.a / "failures.txt").read_text(encoding="utf-8").split("\n")[:-1], self.res.fails)
 
     def test_columns_as_documented(self):
@@ -333,12 +431,14 @@ class Complete(Base):
     def test_complete_records_pass_on_the_simulated_state(self):
         self.assertEqual(self.roll(self.complete), [])
 
-    def test_the_real_state_still_fails_where_ghidra_must_change(self):
-        # the real Ghidra: the DAT_ addresses are not named (4), so the rows of their new names are
-        # stale (3), and the fix_off32_ closed facts fail while they are not yet deleted (6)
+    def test_the_real_state_fails_only_where_ghidra_must_change(self):
+        # the real Ghidra differs from the simulated state only by what the design still has to do:
+        # DAT_ addresses not yet named (4) make the rows of their new names stale (3), and fix_off32_
+        # closed facts not yet deleted fail (6); with nothing left to do the complete records pass
         fails = self.roll(self.complete, self.f)
-        left = {"6"} if any(D.fixup_closed(r) for r in self.f.df["labels"]) else set()
-        self.assertEqual({x.split(".")[0] for x in fails}, {"3", "4"} | left)
+        want = {"3", "4"} if any(x["kind"] == "dat" for x in self.res.dests) else set()
+        want |= {"6"} if any(D.fixup_closed(r) for r in self.f.df["labels"]) else set()
+        self.assertEqual({x.split(".")[0] for x in fails}, want)
         self.assertTrue(all("test_named_" in x for x in fails if x.startswith("3.")))
 
 
@@ -389,40 +489,32 @@ class RecordFormat(Base):
 
     def test_missing_src_cell(self):
         rec = self.copy_records("missing_src")
-        line = self.row_line(rec, self.label_with(lambda r: r["name"] not in self.src_ids)["name"])
-        cells = line.split(" | ")
-        cells[3] = ""
-        self.edit_unowned(rec, lambda t: t.replace(line, " | ".join(cells), 1))
+        x = self.recorded(lambda x: x["kind"] == "label" and D.DISPOSITIONS[x["destination"]][1],
+                          "a label row whose disposition needs the src/ cell")
+        self.edit_row(rec, x, src="")
         self.only(self.roll(rec), "2", "needs the src/ cell")
 
     def test_basis_errors(self):
+        x = self.recorded_label()
         for name, b, needle in (("empty_basis", "", "empty basis"), ("block_basis", "00070000", "no memory block"),
                                 ("mid_basis", f"{self.f.fx.order[0] + 1:08x}", "inside the instruction"),
                                 ("desc_basis", f"{self.f.fx.order[1]:08x}-{self.f.fx.order[0]:08x}", "descending")):
             with self.subTest(name):
                 rec = self.copy_records(name)
-                line = self.row_line(rec, self.label_with(lambda r: r["name"] not in self.src_ids)["name"])
-                cells = line.split(" | ")
-                cells[4] = f"{b} |"
-                self.edit_unowned(rec, lambda t: t.replace(line, " | ".join(cells), 1))
+                self.edit_row(rec, x, basis=b)
                 self.only(self.roll(rec), "2", needle)
 
     def test_overlay_basis(self):
         rec = self.copy_records("overlay_basis")
-        r = self.label_with(lambda r: "::" in r["addr"] and r["name"] not in self.src_ids)
-        line = self.row_line(rec, r["name"])
-        cells = line.split(" | ")
-        cells[4] = f"{r['addr']} |"
-        self.edit_unowned(rec, lambda t: t.replace(line, " | ".join(cells), 1))
+        x = self.recorded_label(lambda x: "::" in x["addr"], "a label in an overlay space")
+        self.edit_row(rec, x, basis=x["addr"])
         self.assertEqual(self.roll(rec), [])
-        sp = r["addr"].split("::")[0]
-        self.edit_unowned(rec, lambda t: t.replace(f"| {r['addr']} |\n", f"| {sp}::7fffffff |\n", 1))
+        self.edit_row(rec, x, basis=x["addr"].split("::")[0] + "::7fffffff")
         self.only(self.roll(rec), "2", "is in no memory block")
 
     def test_duplicate_row(self):
         rec = self.copy_records("duplicate")
-        line = self.row_line(rec, self.label_with(lambda r: r["name"] not in self.src_ids)["name"])
-        cells = [c.strip(" |") for c in line.split(" | ")]
+        _p, _i, cells = self.row_cells(rec, self.recorded_label())
         self.add_rows(rec, [tuple(cells)])
         self.only(self.roll(rec), "2", "already recorded")
 
@@ -430,10 +522,9 @@ class RecordFormat(Base):
 class Labels(Base):
     def test_label_without_a_place(self):
         rec = self.copy_records("no_place")
-        r = self.label_with(lambda r: r["name"] not in self.src_ids)
-        line = self.row_line(rec, r["name"])
-        self.edit_unowned(rec, lambda t: t.replace(line + "\n", "", 1))
-        self.only(self.roll(rec), "3", f"label {r['name']} at {r['addr']}")
+        x = self.recorded_label()
+        self.drop_row(rec, x)
+        self.only(self.roll(rec), "3", f"label {x['label']} at {x['addr']}")
 
     def test_stale_row(self):
         rec = self.copy_records("stale")
@@ -442,17 +533,16 @@ class Labels(Base):
 
     def test_delete_not_yet_done_and_done(self):
         rec = self.copy_records("delete")
-        r = self.label_with(lambda r: r["name"] not in self.src_ids)
-        line = self.row_line(rec, r["name"])
-        self.edit_unowned(rec, lambda t: t.replace(line, line.replace("| 對應 | test |", "| 刪除 |  |"), 1))
+        # a label no typed global names (deleting it must not leave a '## 全域型別' row without its label)
+        x = self.recorded_label(lambda x: x["addr"] not in self.res.gtypes, "a label of no typed global")
+        self.edit_row(rec, x, disp="刪除", src="")
         self.only(self.roll(rec), "3", "is still in Ghidra")
+        r = self.label_with(lambda r: (r["addr"], r["name"]) == (x["addr"], x["label"]))
         self.assertEqual(self.roll(rec, self.without_label(r)), [])
 
     def test_same_name_not_in_src(self):
         rec = self.copy_records("same_name")
-        r = self.label_with(lambda r: r["name"] not in self.src_ids)
-        line = self.row_line(rec, r["name"])
-        self.edit_unowned(rec, lambda t: t.replace(line, line.replace("| 對應 | test |", "| 同名 |  |"), 1))
+        self.edit_row(rec, self.recorded_label(), disp="同名", src="")
         self.only(self.roll(rec), "3", "in no code of src/")
 
     def test_closed_fact_recorded(self):
@@ -479,62 +569,88 @@ class Labels(Base):
         self.assertFalse(any(r["name"] in x for x in self.roll(self.complete)))
 
     def test_split_not_yet_done_and_done(self):
+        # before the split (simulated): the label is inside an item, a mid defect with its exception
         rec = self.copy_records("split")
-        r = self.label_with(lambda r: r["where"] == "data" and r["ioff"] != "0x0" and r["name"] not in self.src_ids)
-        line = self.row_line(rec, r["name"])
-        self.edit_unowned(rec, lambda t: t.replace(line, line.replace("| 對應 |", "| 拆開 |"), 1))
-        self.only(self.roll(rec), "3", "still at +")
-        df = copy.deepcopy(self.sim.df)
-        for x in df["labels"]:
-            if x["addr"] == r["addr"] and x["name"] == r["name"]:
-                x["item"], x["ioff"] = x["addr"], "0x0"
-        fails = self.roll(rec, D.Facts(self.sim.fx, self.sim.dres, df, ""))
-        # the split also removes the mid-label defect, so its exception goes stale
-        self.only(fails, "7", f"mid:{r['addr']}:{r['name']} is not a current defect")
+        x = self.recorded_label(lambda x: self.at_item_start(x) and D.DISPOSITIONS[x["destination"]][1],
+                                "a label at the start of a defined item, its row with a src/ cell")
+        self.edit_row(rec, x, disp="拆開")
+        (rec / "exceptions" / "split.md").write_text(
+            "# x\n\n" + EXC + f"| mid:{x['addr']}:{x['label']} | {self.basis()} |\n", encoding="utf-8", newline="\n")
+        self.only(self.roll(rec, self.mid_label_state(x)), "3", "still at +0x1")
+        # after the split the label starts its own item: the defect is gone, so its exception goes stale
+        self.only(self.roll(rec), "7", f"mid:{x['addr']}:{x['label']} is not a current defect")
 
 
 class UnnamedAndReferences(Base):
-    def dat_addr(self) -> str:
-        return next(x["addr"] for x in self.res.dests if x["kind"] == "dat")
+    def named(self) -> tuple[str, str]:
+        """A data label the design named (simulated: the only label at its address in the default
+        space, with references to it, no typed global): (address, name)."""
+        names_at = collections.defaultdict(list)
+        for r in self.sim.df["labels"]:
+            names_at[r["addr"]].append(r)
+        refd = {r["to"] for r in self.sim.df["refs"] if "::" not in r["to"] and r["to_where"] != "unmapped"}
+        r = next((rs[0] for a, rs in sorted(names_at.items()) if a in refd and len(rs) == 1
+                  and rs[0]["where"] != "code" and a not in self.res.gtypes), None)
+        if r is None:
+            self.fail("no singly labelled, referenced data address for the DAT_ tests")
+        return r["addr"], r["name"]
 
-    def test_dat_without_a_row(self):
-        # Ghidra as simulated, except that one DAT_ address is still unnamed; its rows are gone
-        rec = self.copy_records("dat_missing")
-        a = self.dat_addr()
-        for lab in (f"DAT_{a}", f"test_named_{a}"):
-            line = self.row_line(rec, lab)
-            self.edit_unowned(rec, lambda t: t.replace(line + "\n", "", 1))
+    def unnamed(self, a: str) -> D.Facts:
+        """The simulated state before the design named a: its label gone, Ghidra shows DAT_<a>."""
         df = copy.deepcopy(self.sim.df)
-        df["labels"] = [r for r in df["labels"] if r["name"] != f"test_named_{a}"]
+        df["labels"] = [r for r in df["labels"] if r["addr"] != a]
         for r in df["refs"]:
             if r["to"] == a:
                 r["to_symbol"], r["to_dynamic"] = f"DAT_{a}", "yes"
-        self.only(self.roll(rec, D.Facts(self.sim.fx, self.sim.dres, df, "")), "4", f"DAT_{a}")
+        return D.Facts(self.sim.fx, self.sim.dres, df, "")
+
+    def drop_label_row(self, rec: Path, a: str, name: str) -> None:
+        x = next(x for x in self.res.dests if x["kind"] == "label" and (x["addr"], x["label"]) == (a, name))
+        if x["record"]:
+            self.drop_row(rec, x)
+
+    def test_dat_without_a_row(self):
+        # Ghidra as simulated, except that one address is still unnamed; no row records it
+        rec = self.copy_records("dat_missing")
+        a, name = self.named()
+        self.drop_label_row(rec, a, name)
+        self.only(self.roll(rec, self.unnamed(a)), "4", f"DAT_{a}")
+
+    def test_dat_named(self):
+        rec = self.copy_records("dat_named")
+        a, name = self.named()
+        self.add_rows(rec, [(a, f"DAT_{a}", "取名", name, self.basis())])
+        self.assertEqual(self.roll(rec), [])
+        # before the naming: the label the row asks for is not there yet
+        self.drop_label_row(rec, a, name)
+        self.only(self.roll(rec, self.unnamed(a)), "4", f"is to be named {name!r}")
 
     def test_dat_named_otherwise(self):
         rec = self.copy_records("dat_named_otherwise")
-        a = self.dat_addr()
-        self.edit_unowned(rec, lambda t: t.replace(f"| DAT_{a} | 取名 | test_named_{a} |", f"| DAT_{a} | 取名 | other |"))
+        a, _name = self.named()
+        self.add_rows(rec, [(a, f"DAT_{a}", "取名", "other", self.basis())])
         self.only(self.roll(rec), "4", "is to be named 'other'")
 
     def test_dat_references_to_delete(self):
         rec = self.copy_records("dat_delete")
-        a = self.dat_addr()
-        self.edit_unowned(rec, lambda t: t.replace(f"| DAT_{a} | 取名 | test_named_{a} |", f"| DAT_{a} | 刪除引用 |  |"))
+        a, _name = self.named()
+        self.add_rows(rec, [(a, f"DAT_{a}", "刪除引用", "", self.basis())])
         self.only(self.roll(rec), "4", "are to be deleted but")
+
+    def recorded_ref(self) -> dict:
+        return self.recorded(lambda x: x["kind"] == "ref" and x["destination"] == "保留引用",
+                             "a reference without a supporting fixup, recorded as kept")
 
     def test_reference_without_a_row(self):
         rec = self.copy_records("ref_missing")
-        x = next(x for x in self.res.dests if x["kind"] == "ref")
-        line = self.row_line(rec, x["label"])
-        self.edit_unowned(rec, lambda t: t.replace(line + "\n", "", 1))
+        x = self.recorded_ref()
+        self.drop_row(rec, x)
         self.only(self.roll(rec), "5", f"reference {x['label'][4:]} -> {x['addr']}")
 
     def test_reference_delete_and_keep(self):
         rec = self.copy_records("ref_delete")
-        x = next(x for x in self.res.dests if x["kind"] == "ref")
-        line = self.row_line(rec, x["label"])
-        self.edit_unowned(rec, lambda t: t.replace(line, line.replace("| 保留引用 |", "| 刪除引用 |"), 1))
+        x = self.recorded_ref()
+        self.edit_row(rec, x, disp="刪除引用")
         self.only(self.roll(rec), "5", "is to be deleted but is still in Ghidra")
         df = copy.deepcopy(self.sim.df)
         df["refs"] = [r for r in df["refs"] if not (r["to"] == x["addr"] and f"ref:{r['from']}" == x["label"])]
@@ -548,17 +664,28 @@ class Defects(Base):
         return rec / "exceptions" / "test_data_defects.md"
 
     def test_defect_without_exception(self):
+        # a new defect (simulated: a recorded label inside an item) that no record excepts
         rec = self.copy_records("no_exception")
-        d = self.res.defects[0]["defect"]
-        p = self.exc_path(rec)
-        lines = p.read_text(encoding="utf-8").split("\n")
-        p.write_text("\n".join(l for l in lines if not l.startswith(f"| {d} |")), encoding="utf-8", newline="\n")
-        self.only(self.roll(rec), "7", f"defect {d}")
+        x = self.recorded_label(self.at_item_start, "a label at the start of a defined item")
+        self.only(self.roll(rec, self.mid_label_state(x)), "7", f"defect mid:{x['addr']}:{x['label']}")
+        # each real defect, its exception taken out of the record that holds it
+        for d in self.res.defects:
+            with self.subTest(d["defect"]):
+                rec = self.copy_records("no_exception_real")
+                p = rec / (d["exception"] or "exceptions/test_data_defects.md")   # or the one generated
+                lines = p.read_text(encoding="utf-8").split("\n")
+                keep = [l for l in lines if (R.split_row(l) or [""])[0] != d["defect"]]
+                self.assertEqual(len(keep), len(lines) - 1)
+                p.write_text("\n".join(keep), encoding="utf-8", newline="\n")
+                self.only(self.roll(rec), "7", f"defect {d['defect']}")
 
     def test_stale_and_malformed_and_duplicate_exceptions(self):
         for name, extra, needle in (("stale_exc", "| long:M:00000000:R |", "not a current defect"),
                                     ("bad_exc", "| wide:M:00010034:W |", "is not undef|long|cross"),
-                                    ("dup_exc", f"| {self.res.defects[0]['defect']} |", "already excepted"),
+                                    # a real defect is already excepted by its committed record
+                                    ("dup_exc", f"| {self.res.defects[0]['defect']} |" if self.res.defects else
+                                     f"| long:M:00000000:R | {self.basis()} |\n| long:M:00000000:R |",
+                                     "already excepted"),
                                     ("overlay_mid", "| mid:.image::00000010:x |", "not a current defect")):
             with self.subTest(name):
                 rec = self.copy_records(name)
@@ -594,7 +721,12 @@ class OverlapAndMissing(Base):
         self.add_classify(rec, func, k, f"`{objs[0]}`")
         res = D.data_rollcall(self.sim, rec, self.src_ids, self.headers)
         self.assertEqual(res.fails, [])
-        self.assertEqual([(o["key"], o["named"]) for o in res.rres.overlaps], [(k, objs[0])])
+        # the committed records may hold overlapping records already: the injected one is the one more
+        base = D.data_rollcall(self.sim, self.complete, self.src_ids, self.headers).rres.overlaps
+        got = [(o["key"], o["named"]) for o in res.rres.overlaps]
+        self.assertEqual(collections.Counter(got) - collections.Counter((o["key"], o["named"]) for o in base),
+                         collections.Counter([(k, objs[0])]))
+        self.assertEqual(len(got), len(base) + 1)
 
     def test_overlap_naming_another_object_fails(self):
         rec = self.copy_records("overlap_bad")
@@ -612,6 +744,7 @@ class OverlapAndMissing(Base):
         lines = p.read_text(encoding="utf-8").split("\n")
         gone = next(l for l in lines[1:] if l.split("\t")[0] in open_direct)
         p.write_text("\n".join(l for l in lines if l != gone), encoding="utf-8", newline="\n")
+        self.unclaim(rec, [gone.split("\t")[0]])        # a data record claiming it would name a missing key
         self.only(self.roll(rec), "9", gone.split("\t")[0])
 
     def test_closed_fact_that_no_longer_holds(self):
@@ -653,25 +786,35 @@ class Claims(Base):
         cls.base_claims = set(D.data_rollcall(cls.sim, cls.complete, cls.src_ids, cls.headers).claims)
 
     def keys_of(self, cls: str, n: int) -> list[str]:
-        return sorted(k for k, r in self.res.rres.recs.items() if r["class"] == cls and k not in self.base_claims)[:n]
+        """n classification keys of class cls, those the committed records do not claim first."""
+        keys = sorted((k for k, r in self.res.rres.recs.items() if r["class"] == cls),
+                      key=lambda k: (k in self.base_claims, k))[:n]
+        if len(keys) < n:
+            self.fail(f"fewer than {n} classification records of class {cls}")
+        return keys
 
-    def claim(self, rec: Path, rows: list[tuple[str, str, str]], name: str = "test_obj.md") -> None:
+    def claim(self, rec: Path, rows: list[tuple[str, str, str]], name: str = "test_obj.md",
+              release: bool = True) -> None:
+        """A data record name claiming the rows (key, src/ writing, note); with release, no other
+        record (the committed ones) claims those keys any more."""
+        if release:
+            self.unclaim(rec, {k for k, _s, _n in rows})
         self.add_rows(rec, [], name, CLAIMS + "".join(f"| {k} | {s} | {n} |\n" for k, s, n in rows))
-
-    def ident(self) -> str:
-        return "runtime_char"
 
     def test_claims_pass_and_are_counted(self):
         rec = self.copy_records("claims_ok")
         k1, k2 = self.keys_of("named_const", 2)
         k3 = self.keys_of("struct_field", 1)[0]
+        k4 = self.keys_of("local_var", 1)[0]
         self.claim(rec, [(k1, "sizeof(runtime_char)", ""), (k2, "0x13", "kept literal"),
-                         (k3, "offsetof(runtime_char, team)", ""), (self.keys_of("local_var", 1)[0], "-", "a local")])
+                         (k3, "offsetof(runtime_char, team)", ""), (k4, "-", "a local")])
         res = D.data_rollcall(self.sim, rec, self.src_ids, self.headers)
         self.assertEqual(res.fails, [])
-        self.assertEqual(sorted(set(res.claims) - self.base_claims), sorted([k1, k2, k3]))
-        vocab_base = sum(1 for k in self.base_claims if self.res.rres.recs[k]["class"] in D.VOCAB_CLASSES)
-        self.assertEqual(res.vocab_claimed, vocab_base + 3)
+        # the release ("-") claims nothing; the other three are owned by the test record
+        want = (self.base_claims - {k4}) | {k1, k2, k3}
+        self.assertEqual(set(res.claims), want)
+        self.assertEqual({res.claims[k].file for k in (k1, k2, k3)}, {"data/test_obj.md"})
+        self.assertEqual(res.vocab_claimed, sum(1 for k in want if self.res.rres.recs[k]["class"] in D.VOCAB_CLASSES))
 
     def test_claim_errors(self):
         k = self.keys_of("named_const", 1)[0]
@@ -691,10 +834,10 @@ class Claims(Base):
         rec = self.copy_records("claims_twice")
         k = self.keys_of("named_const", 1)[0]
         self.claim(rec, [(k, "0x1", "")], "a.md")
-        self.claim(rec, [(k, "0x1", "")], "b.md")
+        self.claim(rec, [(k, "0x1", "")], "b.md", release=False)
         self.only(self.roll(rec), "10", "is also claimed by data/a.md")
         # a release does not claim
-        self.claim(rec, [(k, "-", "owned by a")], "b.md")
+        self.claim(rec, [(k, "-", "owned by a")], "b.md", release=False)
         self.assertEqual(self.roll(rec), [])
 
     def test_wrong_columns(self):
@@ -704,16 +847,18 @@ class Claims(Base):
 
     def test_complete_lists_every_unclaimed_vocabulary_key(self):
         rec = self.copy_records("claims_complete")
-        k = self.keys_of("struct_field", 1)[0]
+        k, k2 = self.keys_of("struct_field", 2)
         self.claim(rec, [(k, "0x1", "")])
+        self.unclaim(rec, [k2])                        # at least one vocabulary key is left unclaimed
         res = D.data_rollcall(self.sim, rec, self.src_ids, self.headers, complete=True)
         # --complete also asks check 11 for every uint32 global of the closed list not yet typed
         other = [x for x in res.fails if not x.startswith("10. ")]
         self.assertTrue(all(x.startswith("11. uint32 global ") for x in other), other[:3])
-        self.assertEqual(len(other), len(D.uint32_base()) - len(res.gtypes))
+        self.assertEqual(len(other), untyped_base(res))
         fails = [x for x in res.fails if x.startswith("10. ")]
         got = {x.split(" ")[1] for x in fails}
-        want = {kk for kk, r in self.res.rres.recs.items() if r["class"] in D.VOCAB_CLASSES} - {k} - self.base_claims
+        want = {kk for kk, r in self.res.rres.recs.items() if r["class"] in D.VOCAB_CLASSES} - {k} - (self.base_claims - {k2})
+        self.assertIn(k2, want)
         self.assertEqual(got, want)
         self.assertEqual(len(fails), len(want))
 
@@ -766,30 +911,38 @@ class GlobalTypes(Base):
         at = collections.defaultdict(set)
         for r in self.sim.df["labels"]:
             at[r["addr"]].add(r["name"])
-        name, addr = next((n, a) for n, a in D.uint32_base() if n in self.src_ids and n in at[a])
-        rec = self.copy_records("gtypes_ok")
+        name, addr = next(((n, a) for n, a in D.uint32_base() if n in self.src_ids and n in at[a]), (None, None))
+        if name is None:
+            self.fail("no global of the closed list keeps its name in src/ and as Ghidra's label")
+
+        def copy_untyped(case: str) -> Path:
+            # the committed design that typed this global is taken out, so the test row is the only one
+            rec = self.copy_records(case)
+            self.untype(rec, addr)
+            return rec
+        rec = copy_untyped("gtypes_ok")
         self.add_rows(rec, [], extra=GTYPES + self.gtype_row(addr, name))
         res = D.data_rollcall(self.sim, rec, self.src_ids, self.headers)
         self.assertEqual(res.fails, [])
         self.assertIn(addr, res.gtypes)
         res = D.data_rollcall(self.sim, rec, self.src_ids, self.headers, complete=True)
         self.assertFalse([x for x in res.fails if f"uint32 global {name} " in x])
-        self.assertEqual(len([x for x in res.fails if x.startswith("11. ")]), len(D.uint32_base()) - len(res.gtypes))
+        self.assertEqual(len([x for x in res.fails if x.startswith("11. ")]), untyped_base(res))
         for case, extra, needle in (
                 ("bad_addr", self.gtype_row("51a0c", name), "not 8 lowercase hex digits"),
                 ("no_type", self.gtype_row(addr, name, ""), "needs the global's src/ name and its C type"),
                 ("unknown_name", self.gtype_row(addr, "no_such_global_xyz"), "no_such_global_xyz not in the code of src/"),
                 ("not_the_label", self.gtype_row(addr, "fd2_load_save_and_init_engine"), "Ghidra has no label")):
             with self.subTest(case):
-                rec = self.copy_records(case)
+                rec = copy_untyped(case)
                 self.add_rows(rec, [], extra=GTYPES + extra)
                 self.only(self.roll(rec), "11", needle)
         # the same address twice over two records; a design being written skips the src/ and label checks
-        rec = self.copy_records("gtypes_twice")
+        rec = copy_untyped("gtypes_twice")
         self.add_rows(rec, [], "a.md", GTYPES + self.gtype_row(addr, name))
         self.add_rows(rec, [], "b.md", GTYPES + self.gtype_row(addr, name))
         self.only(self.roll(rec), "11", "already typed in data/a.md")
-        rec = self.copy_records("gtypes_design")
+        rec = copy_untyped("gtypes_design")
         self.add_rows(rec, [], extra=GTYPES + self.gtype_row(addr, "renamed_later"))
         self.assertEqual(D.data_rollcall(self.sim, rec, self.src_ids, self.headers, reviewed=False).fails, [])
 

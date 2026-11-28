@@ -1,13 +1,13 @@
 # 33: 中性寫法轉錄與第 2 階段收尾
 
 Status: ready-for-agent
-Blocked by: 60
+Blocked by: 60, 73, 74, 75
 
 ## What to build
 
 把第 1 階段紀錄的中性寫法轉錄成正式名稱，並確認第 2 階段完成條件全部滿足（[規劃票 10](../../src-ghidra-refine/issues/10-execution-orchestration.md) 第 6 節）。
 
-前置票：[60：資料物件設計全量（workflow）](60-phase2-design-all-units.md)
+前置票：[60：資料物件設計全量（workflow）](60-phase2-design-all-units.md)；第 2 階段的收尾要在 [73](73-phase2-full-gate-data-changes.md)、[74](74-phase2-leftover-ghidra-and-tool-data.md)、[75](75-phase2-stale-tool-tests.md) 之後做，因為完成條件的資料點名與 Ghidra 對齊靠的工具測試（75）、以及 Ghidra 與資料的最後改動（74、73）都會影響收尾檢查的結果。
 
 ## Acceptance criteria
 
