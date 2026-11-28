@@ -1510,7 +1510,7 @@ enum /fd2/life/main_menu_result | size=0x4
     MAIN_MENU_BACK = 0xffffffffffffffff
     MAIN_MENU_PLAY = 0x0
     MAIN_MENU_QUIT = 0x1
-enum /fd2/life/play_loop_result | size=0x1
+enum /fd2/life/play_loop_result | size=0x4
     PLAY_LOOP_CONTINUE = 0x0
     PLAY_LOOP_QUIT = 0xffffffffffffffff
     PLAY_LOOP_TO_TITLE = 0x1
@@ -1884,8 +1884,16 @@ struct /fd2/ui_menu/equip_preview_stats | size=0x10 | align=0x1 | packing=disabl
     +0x00c | 0x4    | /int | evade
 enum /fd2/ui_menu/facility_option_count | size=0x1
     FACILITY_OPTION_COUNT = 0x4
+enum /fd2/ui_menu/field_command_result | size=0x4
+    FIELD_COMMAND_CLOSED = 0x1
+    FIELD_COMMAND_LEAVE_BATTLEFIELD = 0xffffffffffffffff
+    FIELD_COMMAND_REOPEN = 0x0
 enum /fd2/ui_menu/gold_display | size=0x1
     GOLD_DISPLAY_DIGITS = 0x8
+enum /fd2/ui_menu/inline_action_result | size=0x4
+    INLINE_ACTION_CANCELLED = 0xffffffffffffffff
+    INLINE_ACTION_DONE = 0x1
+    INLINE_ACTION_REOPEN = 0x0
 enum /fd2/ui_menu/inventory_add_result | size=0x1
     INVENTORY_ADD_DONE = 0x1
     INVENTORY_ADD_FULL = 0xffffffffffffffff

@@ -44,7 +44,7 @@
  * MOV EBX,EAX immediately after the CALL (0x1704c / 0x17213) — captured
  * faithfully here.
  * ---------------------------------------------------------------- */
-int fd2_field_command_menu_loop(void)
+int /* enum field_command_result */ fd2_field_command_menu_loop(void)
 {
     int32 menu_options[4];
     int32 menu_state[MENU_SLOT_COUNT];
@@ -74,7 +74,7 @@ int fd2_field_command_menu_loop(void)
     fd2_composite_battle_frame(0);
 
     if (input_result == MENU_SELECT_CANCELLED) {
-        return 1;
+        return FIELD_COMMAND_CLOSED;
     }
 
     if (data_fd2_ui_menu_cursor_idx == MENU_SLOT_UP) {
@@ -91,7 +91,7 @@ int fd2_field_command_menu_loop(void)
         dialog_result = fd2_text_dialog_typewriter_loop();
         fd2_animate_dialog_page_advance_collapse();
 
-        if ((dialog_result == 1) && (data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_YES)) {
+        if ((dialog_result == DIALOG_PROMPT_CONFIRMED) && (data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_YES)) {
             fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_MARCH_REPLY,
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146),
                 SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
@@ -125,16 +125,16 @@ int fd2_field_command_menu_loop(void)
             fd2_run_full_turn_cycle();
             data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
             data_fd2_ui_play_active_flag = 1;
-            return 1;
+            return FIELD_COMMAND_CLOSED;
         }
     }
     else {
         if (data_fd2_ui_menu_cursor_idx == MENU_SLOT_RIGHT) {
             fd2_game_options_menu_loop();
-            return 0;
+            return FIELD_COMMAND_REOPEN;
         }
         if (data_fd2_ui_menu_cursor_idx != MENU_SLOT_DOWN) {
-            return 0;
+            return FIELD_COMMAND_REOPEN;
         }
         fd2_dialog_open_speaker_portrait(UNIT_UNUSED_4B);
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_END_TURN_PROMPT,
@@ -144,7 +144,7 @@ int fd2_field_command_menu_loop(void)
         dialog_result = fd2_text_dialog_typewriter_loop();
         fd2_animate_dialog_page_advance_collapse();
 
-        if ((dialog_result == 1) && (data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_YES)) {
+        if ((dialog_result == DIALOG_PROMPT_CONFIRMED) && (data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_YES)) {
             fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_END_TURN_REPLY,
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146),
                 SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
@@ -153,7 +153,7 @@ int fd2_field_command_menu_loop(void)
             data_fd2_ui_play_active_flag = 0;
             fd2_run_full_turn_cycle();
             data_fd2_ui_play_active_flag = 1;
-            return 1;
+            return FIELD_COMMAND_CLOSED;
         }
     }
 
@@ -162,10 +162,10 @@ int fd2_field_command_menu_loop(void)
         DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     fd2_delay_ms(200);
     fd2_close_status_screen_with_slide_out();
-    return 1;
+    return FIELD_COMMAND_CLOSED;
 }
 
-int fd2_game_main_loop(void)
+int /* enum play_loop_result */ fd2_game_main_loop(void)
 {
     int scancode;
     uint32 arr_idx;
@@ -176,7 +176,7 @@ int fd2_game_main_loop(void)
 
     scancode = fd2_wait_for_input_with_idle();
 
-    if ((scancode == 0x01) || (scancode == 0x2c) || (scancode == 0x4c)) {
+    if ((scancode == SCANCODE_ESC) || (scancode == SCANCODE_Z) || (scancode == SCANCODE_KEYPAD_5)) {
         /* "next actor" path */
         found_actor = 0;
         arr_idx = data_fd2_battle_current_active_char_idx;
@@ -200,10 +200,10 @@ int fd2_game_main_loop(void)
             }
         }
         fd2_clear_keyboard_buffer();
-        return 0;
+        return PLAY_LOOP_CONTINUE;
     }
 
-    if ((scancode == 0x39) || (scancode == 0x1c)) {
+    if ((scancode == SCANCODE_SPACE) || (scancode == SCANCODE_ENTER)) {
         /* "action / confirm" */
         if (data_fd2_ui_click_debounce_skip_count != 0) {
             data_fd2_ui_click_debounce_skip_count =
@@ -216,13 +216,15 @@ int fd2_game_main_loop(void)
         }
 
         sel = (uint32)fd2_find_char_at_cursor_pos();
-        if (sel == 0xffffffff) {
+        if (sel == (uint32)CHAR_IDX_NONE) {
             do {
                 cmd_result = fd2_field_command_menu_loop();
-            } while (cmd_result == 0);
-            if (cmd_result == 1) {
-                cmd_result = 0;
+            } while (cmd_result == FIELD_COMMAND_REOPEN);
+            if (cmd_result == FIELD_COMMAND_CLOSED) {
+                cmd_result = PLAY_LOOP_CONTINUE;
             }
+            /* otherwise FIELD_COMMAND_LEAVE_BATTLEFIELD, which has the
+             * value of PLAY_LOOP_QUIT */
             return cmd_result;
         }
 
@@ -259,50 +261,50 @@ int fd2_game_main_loop(void)
             data_fd2_chapter_pending_event_handler_idx = CHAPTER_EVENT_HANDLER_NONE;
             fd2_clear_keyboard_buffer();
         }
-        return 0;
+        return PLAY_LOOP_CONTINUE;
     }
 
-    if (scancode == 0x22) {
-        /* placeholder / no-op (chapter-specific reserved) */
-        return 0;
+    if (scancode == SCANCODE_G) {
+        /* G: no command on the battlefield, returns 0 */
+        return PLAY_LOOP_CONTINUE;
     }
 
-    if ((scancode == 0x3b) || (scancode == 0x49)) {
+    if ((scancode == SCANCODE_F1) || (scancode == SCANCODE_PAGE_UP)) {
         fd2_open_tactical_overview_zoom();
-        return 0;
+        return PLAY_LOOP_CONTINUE;
     }
 
-    if ((scancode == 0x3c) || (scancode == 0x47)) {
+    if ((scancode == SCANCODE_F2) || (scancode == SCANCODE_HOME)) {
         sel = (uint32)fd2_find_char_at_cursor_pos();
-        if ((sel != 0xffffffff)
+        if ((sel != (uint32)CHAR_IDX_NONE)
             && (data_fd2_battle_runtime_char_array_ptr[sel].form_id != UNIT_SWAMP_MONSTER)
             && (data_fd2_battle_runtime_char_array_ptr[sel].race_id
                     != RACE_DRAGON)) {
             fd2_open_char_status_screen(sel);
         }
-        return 0;
+        return PLAY_LOOP_CONTINUE;
     }
 
-    if (scancode == 0x48) {
+    if (scancode == SCANCODE_UP) {
         fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
         fd2_cursor_move_up();
-        return 0;
+        return PLAY_LOOP_CONTINUE;
     }
-    if (scancode == 0x50) {
+    if (scancode == SCANCODE_DOWN) {
         fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
         fd2_cursor_move_down();
-        return 0;
+        return PLAY_LOOP_CONTINUE;
     }
-    if (scancode == 0x4b) {
+    if (scancode == SCANCODE_LEFT) {
         fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
         fd2_cursor_move_left();
-        return 0;
+        return PLAY_LOOP_CONTINUE;
     }
-    if (scancode == 0x4d) {
+    if (scancode == SCANCODE_RIGHT) {
         fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
         fd2_cursor_move_right();
     }
-    return 0;
+    return PLAY_LOOP_CONTINUE;
 }
 
 /* ----------------------------------------------------------------
@@ -383,7 +385,7 @@ int fd2_player_action_menu_loop(uint32 char_idx)
     target_result = fd2_wait_for_action_target_input(TARGET_SELECT_MARKED_TILE, 0, (uint8 *)0);
     fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
 
-    if (target_result == -1) {
+    if (target_result == TARGET_RESULT_CANCELLED) {
         fd2_pan_cursor_to_tile_animated(saved_x, saved_y);
         free(alloc_buf);
         return 1;
@@ -399,15 +401,15 @@ int fd2_player_action_menu_loop(uint32 char_idx)
     fd2_pan_cursor_to_tile_animated(saved_x, saved_y);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
 
-    if ((path_step_count == 0) || (path_step_count == 0xff)) {
+    if ((path_step_count == 0) || (path_step_count == PATHFIND_UNREACHABLE)) {
         if (path_step_count != 0) {
             return 1;
         }
         do {
             dispatch_result =
                 fd2_player_inline_action_menu_dispatch(char_idx, menu_state, 0);
-        } while (dispatch_result == 0);
-        if (dispatch_result != -1) {
+        } while (dispatch_result == INLINE_ACTION_REOPEN);
+        if (dispatch_result != INLINE_ACTION_CANCELLED) {
             fd2_check_tile_event_post_action(pchar->pos_x, pchar->pos_y, TILE_EVENT_TRIGGER_ACTION);
             free(alloc_buf);
             return 1;
@@ -428,8 +430,8 @@ int fd2_player_action_menu_loop(uint32 char_idx)
         do {
             dispatch_result =
                 fd2_player_inline_action_menu_dispatch(char_idx, menu_state, 1);
-        } while (dispatch_result == 0);
-        if (dispatch_result != -1) {
+        } while (dispatch_result == INLINE_ACTION_REOPEN);
+        if (dispatch_result != INLINE_ACTION_CANCELLED) {
             fd2_check_tile_event_post_action(pchar->pos_x, pchar->pos_y, TILE_EVENT_TRIGGER_ACTION);
             free(alloc_buf);
             return dispatch_result;
@@ -486,7 +488,7 @@ int fd2_player_action_menu_loop(uint32 char_idx)
  * latched (MOV ESI,[0x53A45]+idx) before the input loop and read in the
  * Spell case (ESI is only clobbered inside the Attack branch).
  * ---------------------------------------------------------------- */
-int fd2_player_inline_action_menu_dispatch(int char_idx,
+int /* enum inline_action_result */ fd2_player_inline_action_menu_dispatch(int char_idx,
     int32 *pSlot_disable_arr, int have_moved)
 {
     int32 menu_template[4];
@@ -559,7 +561,7 @@ int fd2_player_inline_action_menu_dispatch(int char_idx,
     saved_cursor_y = data_fd2_battle_cursor_world_y;
     saved_cursor_x = data_fd2_battle_cursor_world_x;
     if (input_result == MENU_SELECT_CANCELLED) {
-        return -1;
+        return INLINE_ACTION_CANCELLED;
     }
 
     if (data_fd2_ui_menu_cursor_idx == MENU_SLOT_UP) {
@@ -571,9 +573,9 @@ int fd2_player_inline_action_menu_dispatch(int char_idx,
             (uint8 *)target_ids_buf);
         fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
         free((void *)target_ids_buf);
-        if (sel == -1) {
+        if (sel == TARGET_RESULT_CANCELLED) {
             fd2_pan_cursor_to_tile_animated(saved_cursor_x, saved_cursor_y);
-            return 0;
+            return INLINE_ACTION_REOPEN;
         }
         target_idx = fd2_find_char_at_cursor_pos();
         fd2_face_char_toward_target(char_idx, target_idx);
@@ -591,7 +593,7 @@ int fd2_player_inline_action_menu_dispatch(int char_idx,
             input_result = fd2_spell_selection_menu_main(char_idx);
         } while (input_result == 0);
         if (input_result == -1) {
-            return 0;
+            return INLINE_ACTION_REOPEN;
         }
         fd2_mark_char_acted_this_turn(char_idx);
         ap_divisor = pCharArray[char_idx].level;
@@ -606,7 +608,7 @@ int fd2_player_inline_action_menu_dispatch(int char_idx,
             input_result = fd2_item_command_menu_dispatch(char_idx);
         } while (input_result == ITEM_MENU_RETRY);
         if (input_result == ITEM_MENU_CANCELLED) {
-            return 0;
+            return INLINE_ACTION_REOPEN;
         }
         data_fd2_battle_pending_xp_credit = 0;
     }
@@ -618,7 +620,7 @@ int fd2_player_inline_action_menu_dispatch(int char_idx,
         fd2_mark_char_acted_this_turn(char_idx);
     }
 
-    return 1;
+    return INLINE_ACTION_DONE;
 }
 
 /* ---- file-scope data owned by menu.c ---- */

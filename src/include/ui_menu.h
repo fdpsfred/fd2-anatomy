@@ -83,6 +83,29 @@ enum dialog_choice {
     DIALOG_CHOICE_COUNT = 2 /* boxes of the prompt, drawn in this order */
 };
 
+/* Result of fd2_field_command_menu_loop, the field command menu that
+ * fd2_game_main_loop opens on a tile without a unit; its SAVE/LOAD slot
+ * passes on the result of fd2_field_menu_status_save_load_quit_dispatch.
+ * fd2_game_main_loop opens the menu again on FIELD_COMMAND_REOPEN, turns
+ * FIELD_COMMAND_CLOSED into PLAY_LOOP_CONTINUE and returns
+ * FIELD_COMMAND_LEAVE_BATTLEFIELD unchanged, which main takes as
+ * PLAY_LOOP_QUIT and ends the program. */
+enum field_command_result {
+    FIELD_COMMAND_LEAVE_BATTLEFIELD = -1, /* leaving the battlefield was confirmed */
+    FIELD_COMMAND_REOPEN            = 0,  /* Esc in a sub-menu, or OPTIONS: show the menu again */
+    FIELD_COMMAND_CLOSED            = 1   /* Esc, a finished command or a declined prompt: back to the battlefield */
+};
+
+/* Result of fd2_player_inline_action_menu_dispatch, the action menu
+ * (attack, spell, item, wait) of fd2_player_action_menu_loop, which opens
+ * it again on INLINE_ACTION_REOPEN and, on INLINE_ACTION_CANCELLED, undoes
+ * the move unless data_fd2_battle_player_action_result_code is set. */
+enum inline_action_result {
+    INLINE_ACTION_CANCELLED = -1, /* Esc in the action menu */
+    INLINE_ACTION_REOPEN    = 0,  /* a target pick, the spell list or the item menu was cancelled */
+    INLINE_ACTION_DONE      = 1   /* an attack, spell, item or wait was carried out */
+};
+
 /* The battle cursor moves inside the view until it comes within this many
  * tiles of an edge; then the view scrolls. */
 enum battle_cursor_scroll {
@@ -352,10 +375,10 @@ void fd2_pan_cursor_to_char(uint32 char_idx);
 void fd2_pan_cursor_and_window(uint32 target_ox, uint32 target_oy);
 
 /* ---- src/ui_menu/menu.c ---- */
-int fd2_game_main_loop(void);
-int fd2_field_command_menu_loop(void);
+int /* enum play_loop_result */ fd2_game_main_loop(void);
+int /* enum field_command_result */ fd2_field_command_menu_loop(void);
 int fd2_player_action_menu_loop(uint32 char_idx);
-int fd2_player_inline_action_menu_dispatch(int char_idx,
+int /* enum inline_action_result */ fd2_player_inline_action_menu_dispatch(int char_idx,
     int32 *pSlot_disable_arr, int have_moved);
 
 /* ---- src/ui_menu/menucfg.c ---- */

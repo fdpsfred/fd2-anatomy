@@ -126,7 +126,7 @@
     var Stack[-0x1f]:1 | /byte | tile_attr_byte
     var Stack[-0x24]:4 | /uint | tile_attr_buf
     var ZF:1 | /byte | target_invalid
-000117e7 | 0x2c1 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_game_main_loop(void)
+000117e7 | 0x2c1 | __cdecl | USER_DEFINED | 0x0 | - | - | play_loop_result __cdecl fd2_game_main_loop(void)
     var AL:1 | /byte | scancode_byte
     var EAX:4 | /uint | frame_or_tmp
     var EAX:4 | /uint | field_cmd_result
@@ -648,7 +648,7 @@
     var ESI:4 | /uint | fb_offset
 00016f0b | 0x4a | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_debug_print_ans_and_length(int value)
     var Stack[-0x14]:4 | /uint | var_14
-00016f55 | 0x337 | __cdecl | USER_DEFINED | 0x0 | - | - | undefined4 __cdecl fd2_field_command_menu_loop(void)
+00016f55 | 0x337 | __cdecl | USER_DEFINED | 0x0 | - | - | field_command_result __cdecl fd2_field_command_menu_loop(void)
     var DF:1 | /byte | loop_dir_flag
     var EAX:4 | /uint | tmp_ecx
     var EAX:4 | /uint | saved_cursor_x
@@ -820,7 +820,7 @@
     var HASH:5f7118f4df:2 | /ushort | mp_max
     var HASH:5fa77b9cc4:2 | /ushort | mp_cur
     var HASH:5fe9c08e46:2 | /ushort | hp_max
-00018d8c | 0x320 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_player_inline_action_menu_dispatch(int char_idx, int * pSlot_disable_arr, int have_moved)
+00018d8c | 0x320 | __cdecl | USER_DEFINED | 0x0 | - | - | inline_action_result __cdecl fd2_player_inline_action_menu_dispatch(int char_idx, int * pSlot_disable_arr, int have_moved)
     var AL:1 | /byte | weapon_id
     var DF:1 | /byte | loop_dir_flag
     var EAX:4 | /uint | pWeapon
