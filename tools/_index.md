@@ -56,7 +56,7 @@ import shared lib、不依賴 `legacy/`；唯一的例外是 `shared_cache/`：�
 | `tools/{tool}/data/` | 無法靠 script 重產的 primary input（外部 snapshot、人工 authored verdict）|
 | `workspace/{tool}/` | script 一切 intermediate / output / audit state 的目的地（scratch）|
 
-例外是本身就要進版控的產物：Ghidra 文字快照寫到 repo 根目錄的 `ghidra_snapshot/`。
+例外有兩個：本身就要進版控的產物，Ghidra 文字快照寫到 repo 根目錄的 `ghidra_snapshot/`；以及要讓所有 git worktree 共用的結果（原版那一邊的結果、主線每個 commit 的建置），放在 repo 外的共用快取，位置與存取規則見 `shared_cache/_index.md`。
 
 KB（`rebuild_info` / `program_info` / `resource_info` / `assets`）不引用 `workspace/` path。要 fresh
 資料時直接重跑 script（如 `build_call_graph.py`），不留 KB snapshot；少數混多來源的結果

@@ -325,6 +325,30 @@ class UnitPrune(GitRepo):
         self.assertFalse(old.exists())
         self.assertTrue(entry.is_dir())
 
+    def test_prune_leaves_a_commit_that_is_being_built(self):
+        sha = self.commits["B"]
+        self.fake_build(sha)
+        writing = self.cache / SC.MAINLINE_NS / sha / (SC.TEMP_PREFIX + "now")
+        writing.mkdir()
+        self.assertEqual(SC.prune_mainline(self.repo), [])
+        self.assertTrue(writing.is_dir())
+        writing.rmdir()
+        self.assertEqual([p.name for p in SC.prune_mainline(self.repo)], [sha])
+
+    def test_worktree_with_unrelated_history_keeps_nothing_extra(self):
+        orphan = self.tmp / "orphan"
+        git(self.repo, "worktree", "add", "--detach", str(orphan), self.commits["B"])
+        git(orphan, "checkout", "--orphan", "alone")
+        git(orphan, "-c", "user.email=test@example.invalid", "-c", "user.name=test",
+            "commit", "-m", "alone")
+        self.assertEqual(SC.kept_commits(self.repo), {self.commits["A"], self.commits["C"]})
+
+    def test_worktree_path_with_spaces_and_non_ascii(self):
+        odd = self.tmp / "\u5de5\u4f5c \u76ee\u9304"
+        git(self.repo, "worktree", "add", "--detach", str(odd), self.commits["B"])
+        self.assertIn(odd, [w["path"].resolve() for w in SC.worktrees(self.repo)])
+        self.assertIn(self.commits["B"], SC.kept_commits(self.repo))
+
     def test_prune_without_a_cache(self):
         self.assertEqual(SC.prune_mainline(self.repo), [])
 
@@ -352,24 +376,69 @@ class UnitPrune(GitRepo):
 
 
 class UnitNoDirectGameFolder(unittest.TestCase):
-    def test_tools_name_the_game_folder_only_through_shared_cache(self):
-        """No script under tools/ builds a path from the folder name itself."""
-        offenders = []
-        for path in sorted((REPO / "tools").rglob("*.py")):
-            if path.parent == HERE:               # the module, and this test's expected paths
+    @staticmethod
+    def path_uses(source: str) -> list[int]:
+        """Lines where a string naming the game folder is an operand of `/` or `+`, or an
+        argument of a call (Path, os.path.join, open ...): the ways a path gets built."""
+        hits = set()
+
+        def names_folder(node) -> bool:
+            if isinstance(node, ast.JoinedStr):
+                return any(names_folder(v) for v in node.values)
+            if not (isinstance(node, ast.Constant) and isinstance(node.value, str)):
+                return False
+            parts = node.value.replace(chr(92), "/").strip("/").split("/")
+            return parts[0] == SC.GAME_FILES_NAME
+
+        for node in ast.walk(ast.parse(source)):
+            if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Div, ast.Add)):
+                operands = [node.left, node.right]
+            elif isinstance(node, ast.Call):
+                operands = [*node.args, *(k.value for k in node.keywords)]
+            else:
                 continue
-            with tokenize.open(path) as f:
-                for tok in tokenize.generate_tokens(f.readline):
-                    if tok.type != tokenize.STRING or SC.GAME_FILES_NAME not in tok.string:
-                        continue
-                    try:
-                        value = ast.literal_eval(tok.string)
-                    except (ValueError, SyntaxError):
-                        value = tok.string            # an f-string: judge its source text
-                    if isinstance(value, str) and value.strip("/\\") == SC.GAME_FILES_NAME:
-                        offenders.append("%s:%d" % (path.relative_to(REPO), tok.start[0]))
+            hits.update(o.lineno for o in operands if names_folder(o))
+        return sorted(hits)
+
+    def test_the_check_sees_every_way_of_building_the_path(self):
+        for bad in ('p = REPO / "fd2_game_files" / "FD2.LE"',
+                    'p = REPO / "fd2_game_files/FD2.LE"',
+                    'p = os.path.join(ROOT, "fd2_game_files")',
+                    'p = os.path.join(ROOT, r"fd2_game_files' + chr(92) + 'FD2.LE")',
+                    'p = ROOT + "/fd2_game_files/" + name',
+                    'p = Path("fd2_game_files")',
+                    'p = open(f"fd2_game_files/{name}")',
+                    'p = Path(root, "fd2_game_files", name)'):
+            self.assertEqual(self.path_uses(bad), [1], bad)
+        for fine in ('"""reads fd2_game_files/FD2.LE"""',
+                     'raise SystemExit("ERROR: neither fd2_game_files/FD2.LE nor x found.")',
+                     'result = {"source": "fd2_game_files/FDTXT.DAT entry 0"}',
+                     'p = shared_cache.game_dir() / "FD2.LE"  # fd2_game_files'):
+            self.assertEqual(self.path_uses(fine), [], fine)
+
+    def test_python_scripts_name_the_game_folder_only_through_shared_cache(self):
+        """No .py under tools/ or tests/ builds a path from the folder name itself."""
+        offenders = []
+        for top in ("tools", "tests"):
+            for path in sorted((REPO / top).rglob("*.py")):
+                if path.parent == HERE:           # the module, and this test's expected paths
+                    continue
+                with tokenize.open(path) as f:
+                    source = f.read()
+                if SC.GAME_FILES_NAME in source:
+                    offenders += ["%s:%d" % (path.relative_to(REPO), n)
+                                  for n in self.path_uses(source)]
         self.assertEqual(offenders, [])
 
+    def test_other_tool_files_do_not_mention_the_game_folder(self):
+        """Batch files, DOSBox-X configurations and Ghidra scripts under tools/ and tests/."""
+        offenders = []
+        for top in ("tools", "tests"):
+            for path in sorted((REPO / top).rglob("*")):
+                if path.suffix.lower() in (".bat", ".conf", ".java", ".cmd", ".ps1", ".sh") \
+                        and SC.GAME_FILES_NAME.encode() in path.read_bytes():
+                    offenders.append(str(path.relative_to(REPO)))
+        self.assertEqual(offenders, [])
 
 class Worktree(unittest.TestCase):
     """The committed HEAD, in a temporary linked worktree of this repository."""

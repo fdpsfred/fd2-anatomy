@@ -1,6 +1,6 @@
 # 49: 共用快取的位置、有效判斷與主線建置
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: (none)
 
 ## What to build
@@ -17,15 +17,22 @@ Blocked by: (none)
 
 ## Acceptance criteria
 
-- [ ] 各工具用同一個模組解出快取位置；`FD2_CACHE` 有設與沒設兩種情況都有測試
-- [ ] 指紋涵蓋呼叫者給的每一項輸入，任何一項改變都使結果失效；有測試逐項改變輸入並確認失效
-- [ ] 寫入中途失敗（例如程序被中止）不會留下被當成有效的半份結果
-- [ ] 多個 worktree 同時讀寫同一份結果不會互相破壞
-- [ ] 取主線建置：快取有時直接取用，沒有時建置並存入；建置出的 `FD2.EXE` 與在該 commit 上直接執行 `build_fd2.py` 的結果逐 byte 相同
-- [ ] 清理只留主線最新與仍有 worktree 接著的建置；以 `git worktree list` 判斷哪些 commit 還有 worktree 接著
-- [ ] 在一個暫存的 git worktree 中，`rg` 找出的每個讀 `fd2_game_files/` 的工具都找得到遊戲檔；至少實跑一個整局差分案例、一次 `build_test.py`、一個 golden 場景，結果與在主工作目錄跑的相同
-- [ ] 工具放在 `tools/<工作名稱>/`，`_index.md` 寫明位置規則、指紋規則與清理規則
+- [x] 各工具用同一個模組解出快取位置；`FD2_CACHE` 有設與沒設兩種情況都有測試
+- [x] 指紋涵蓋呼叫者給的每一項輸入，任何一項改變都使結果失效；有測試逐項改變輸入並確認失效
+- [x] 寫入中途失敗（例如程序被中止）不會留下被當成有效的半份結果
+- [x] 多個 worktree 同時讀寫同一份結果不會互相破壞
+- [x] 取主線建置：快取有時直接取用，沒有時建置並存入；建置出的 `FD2.EXE` 與在該 commit 上直接執行 `build_fd2.py` 的結果逐 byte 相同
+- [x] 清理只留主線最新與仍有 worktree 接著的建置；以 `git worktree list` 判斷哪些 commit 還有 worktree 接著
+- [x] 在一個暫存的 git worktree 中，`rg` 找出的每個讀 `fd2_game_files/` 的工具都找得到遊戲檔；至少實跑一個整局差分案例、一次 `build_test.py`、一個 golden 場景，結果與在主工作目錄跑的相同
+- [x] 工具放在 `tools/<工作名稱>/`，`_index.md` 寫明位置規則、指紋規則與清理規則
 
 依據：[spec](../spec.md)。
 
 ## Comments
+
+- 結案（2026-11-29）。工具在 `tools/shared_cache/`，規則寫在它的 `_index.md`。
+  - 單元測試 35 項通過；整合測試 5 項在主線的暫存 worktree 與主工作目錄各跑一次，結果相同：主線建置的 `FD2.EXE` 與在該 commit 上直接跑 `build_fd2.py` 的結果逐 byte 相同、`fd2.map` 只差第 3 行；整局差分案例 `ch01_end_turn`、`build_test.py`、golden 場景 `boot`。
+  - `build_fd2.py` 加了 `--src`、`--libs`、`--out`、`--no-gate`。主線建置執行的是匯出的 commit 自己的那一份 `build_fd2.py`，所以這四個選項是跨 commit 的約定；沒有這些選項的 commit（c28ae7fb 之前）不能為快取重建，會直接報錯。第 3 階段的 worktree 都接在之後的主線上，不受影響。
+  - `game_dir()` 保留原本 `build_test.py`、`run_play.py` 就有的環境變數 `FD2_GAME_DIR`；沒有設定時一律是主工作目錄的 `fd2_game_files/`。讀遊戲檔的工具在模組載入時就會執行 `git worktree list`，不在 git 工作目錄內會直接報錯。
+  - 通用的結果存取（`lookup`／`store`）目前只有主線建置在用；[第 52 張](52-wgd-original-result-cache.md)、[第 55 張](55-emu-timing-funcio-original-cache.md) 要自己決定列哪些輸入，以及同一個 key 留下的舊指紋結果什麼時候刪（已寫進兩張票的 Comments）。
+  - 整合測試時發現 `build_test.py` 在主線上因兩個既有的 W106 編譯警告而 `gate_pass` 為 false，與這張票無關，開成[第 78 張](78-build-test-w106-warnings.md)，並列為第 34 張的前置票。

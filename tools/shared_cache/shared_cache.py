@@ -81,7 +81,7 @@ def _git(repo: Path, *args: str) -> str:
 def worktrees(repo: Path = REPO) -> list[dict]:
     """[{path, head}] of every working directory of the repository, the main one first."""
     out, cur = [], None
-    for line in _git(repo, "worktree", "list", "--porcelain").splitlines():
+    for line in _git(repo, "worktree", "list", "--porcelain", "-z").split(chr(0)):
         if line.startswith("worktree "):
             cur = {"path": Path(line[len("worktree "):]), "head": None}
             out.append(cur)
@@ -180,9 +180,8 @@ def store(namespace: str, key: str, inputs: Mapping[str, Input],
     fp = fingerprint(inputs)
     key_dir = _key_dir(namespace, key)
     final = key_dir / fingerprint_id(fp)
-    key_dir.mkdir(parents=True, exist_ok=True)
     temp = key_dir / ("%s%d-%s" % (TEMP_PREFIX, os.getpid(), uuid.uuid4().hex))
-    temp.mkdir()
+    os.makedirs(temp)       # with the key directory in one call: prune leaves a key being written
     try:
         fill(temp)
         if (temp / ENTRY_FILE).exists():
@@ -208,8 +207,12 @@ def _publish(temp: Path, final: Path, fp: Mapping[str, str]) -> None:
         return                      # another writer got there first with the same result
     # a damaged entry under this fingerprint (payload altered after it was saved): replace it
     trash = final.with_name(TRASH_PREFIX + uuid.uuid4().hex)
-    os.rename(final, trash)
-    os.rename(temp, final)
+    try:
+        os.rename(final, trash)
+        os.rename(temp, final)
+    except OSError:
+        if not _valid(final, fp):   # not: another writer replaced it at the same moment
+            raise
     shutil.rmtree(trash, ignore_errors=True)
 
 
@@ -262,29 +265,42 @@ def _build_commit(sha: str, repo: Path, dest: Path, timeout: int) -> None:
 
 
 def kept_commits(repo: Path = REPO, mainline: str = "main") -> set[str]:
-    """The mainline head, and for every working directory the mainline commit it is based on."""
+    """The mainline head, and for every working directory the mainline commit it is based on.
+    A working directory whose history shares nothing with the mainline has no such commit."""
     keep = {resolve_commit(mainline, repo)}
     for wt in worktrees(repo):
-        if wt["head"]:
-            keep.add(_git(repo, "merge-base", wt["head"], mainline).strip())
+        if not wt["head"]:
+            continue
+        proc = subprocess.run(["git", "-C", str(repo), "merge-base", wt["head"], mainline],
+                              capture_output=True)
+        if proc.returncode == 0:
+            keep.add(proc.stdout.decode("ascii").strip())
+        elif proc.returncode != 1:          # 1 = no common ancestor
+            raise RuntimeError("git merge-base %s %s failed: %s" % (
+                wt["head"], mainline, proc.stderr.decode("utf-8", "replace").strip()))
     return keep
 
 
 def prune_mainline(repo: Path = REPO, mainline: str = "main") -> list[Path]:
     """Delete the mainline builds no working directory needs, and abandoned temporary directories.
-    Returns what was deleted. A build another process holds open is left for the next call."""
+    Returns what was deleted. A build another process holds open, and a commit another process
+    is building right now (it has a recent temporary directory), are left for the next call."""
     base = cache_root() / MAINLINE_NS
     if not base.is_dir():
         return []
     keep = kept_commits(repo, mainline)
     removed = []
     for key_dir in sorted(p for p in base.iterdir() if p.is_dir()):
-        if key_dir.name in keep:
-            for temp in key_dir.iterdir():
-                leftover = temp.name.startswith((TEMP_PREFIX, TRASH_PREFIX))
-                if leftover and time.time() - temp.stat().st_mtime > STALE_TEMP_SECONDS:
-                    shutil.rmtree(temp, ignore_errors=True)
-                    removed.append(temp)
+        being_written = False
+        for temp in key_dir.iterdir():
+            if not temp.name.startswith((TEMP_PREFIX, TRASH_PREFIX)):
+                continue
+            if time.time() - temp.stat().st_mtime > STALE_TEMP_SECONDS:
+                shutil.rmtree(temp, ignore_errors=True)
+                removed.append(temp)
+            else:
+                being_written = True
+        if key_dir.name in keep or being_written:
             continue
         trash = base / (TRASH_PREFIX + uuid.uuid4().hex)
         try:
