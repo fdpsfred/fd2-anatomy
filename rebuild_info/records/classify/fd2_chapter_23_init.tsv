@@ -14,8 +14,8 @@ M:00033709:R	struct_field	`runtime_char` +0x40 `hp_current`（uint16），陣列
 I:00033709:1	plain_value	與 `hp_current` 比較的值 0（HP 為 0）	00033709,0003370e	agent	0 的比較，HP 為 0 時跳回 0x336F1 換下一個角色	
 M:00033710:W	struct_field	`runtime_char` +0x05 `flags`（uint8 旗標位元組），陣列元素由迴圈索引 EBX 決定	00033707,00033710	agent	EAX 是同一個元素位址，以 byte 寫入整個旗標位元組；把 0x336B5 fd2_mark_char_as_dead 寫入的死亡值 1 清掉	
 I:00033710:1	plain_value	寫進 `flags` 的值 0（清除所有旗標位元）	00033710	agent	整個 byte 清成 0，同時清掉死亡（位元 0）等位元；0 的初始化，不是個別位元遮罩	
-M:00033714:W	struct_field	`runtime_char` +0x03 `sprite_state`[1]（uint8），陣列元素由迴圈索引 EBX 決定：面向	00033707,00033714,00033718	agent	EAX 是同一個元素位址，以 byte 寫入；+0x03 在 fd2_clear_all_chars_facing 等函式的紀錄中是面向	
-I:00033714:1	named_const	面向值 2（朝上，`runtime_char` +0x03 `sprite_state`[1] 的方向列舉值）；src/ 寫成字面值 2，沒有具名常數	00033714	agent	寫進面向欄位的 byte 立即數；面向是 0～3 的方向列舉值（0 下、1 左、2 上、3 右，見 fd2_clear_all_chars_facing 的紀錄），不是計數或座標	
+M:00033714:W	struct_field	`runtime_char` +0x03 `facing`（uint8），陣列元素由迴圈索引 EBX 決定：面向	00033707,00033714,00033718	agent	EAX 是同一個元素位址，以 byte 寫入；+0x03 在 fd2_clear_all_chars_facing 等函式的紀錄中是面向	
+I:00033714:1	named_const	面向值 2（朝上，`runtime_char` +0x03 `facing` 的方向列舉值）；src/ 寫成字面值 2，沒有具名常數	00033714	agent	寫進面向欄位的 byte 立即數；面向是 0～3 的方向列舉值（0 下、1 左、2 上、3 右，見 fd2_clear_all_chars_facing 的紀錄），不是計數或座標	
 I:0003371a:0	flag_value	fd2_composite_battle_frame 第 1 個參數：不略過調色盤循環動畫的旗標 0（假）	0003371a,0003371c,00033721	agent	唯一參數（入口 +4，0x33721 ADD ESP,4 清除）；依 callee 紀錄為 0 時呼叫 fd2_update_palette_cycle_anim，是布林旗標	
 I:00033724:0	plain_value	fd2_set_vga_palette_range_with_add 第 3 個參數：亮度增量 0（還原基底色盤）	00033724,0003372d,00033732	agent	三個 PUSH 中最先推入，0x3372D CALL 時位於入口 +0xC，0x33732 ADD ESP,0xC 清除；依 callee 紀錄是加到基底色盤每個分量上的亮度量，0 表示原樣寫回；全畫面法術特效之後把整個色盤寫回基底值	
 I:00033726:0	named_const	色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面值 0xff，沒有具名常數	00033726,0003372d	agent	fd2_set_vga_palette_range_with_add 第 2 個參數（入口 +8，最後一個要寫入的色盤索引，包含），與第 1 個參數 0 合起來是整個色盤	
@@ -58,7 +58,7 @@ I:000337e9:0	named_const	對話文字字形本體的調色盤索引 0xCD；src/ 
 I:000337ee:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	000337ee,000337f3,00033800	agent	0x33800 CALL fd2_display_dialog_scene 的第 4 個參數（入口 +0x10，輸出區的列距）；輸出目的是 VGA 畫面 0xA0000，所以列距是畫面寬度	
 I:000337f3:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	000337f3,00033800	agent	硬體位址：0x33800 CALL fd2_display_dialog_scene 的第 3 個參數（入口 +0xC，起始輸出位址）	
 I:000337f8:0	named_const	章節文字中的對話段落編號 3；src/ 寫成字面值 3，沒有具名常數	000337f8,000337fa,00033800	agent	0x33800 CALL fd2_display_dialog_scene 的第 2 個參數（入口 +8，頁編號）；0x337FA 推入的 [0x53A79]（`data_fd2_current_chapter_text_ptr`）是第 1 個參數；段落編號是劇情資料的識別碼	
-I:00033808:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	00033808	agent	MOV dword ptr [0x51A83],0x0 在第 3 段對話之後、鏡頭平移之前直接寫入游標疊圖模式全域；其他函式的紀錄把同一個全域的值 0 歸為模式列舉中「無疊圖」的值，不是計數的歸零	
+I:00033808:1	named_const	`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	00033808	agent	MOV dword ptr [0x51A83],0x0 在第 3 段對話之後、鏡頭平移之前直接寫入游標疊圖模式全域；其他函式的紀錄把同一個全域的值 0 歸為模式列舉中「無疊圖」的值，不是計數的歸零	
 I:00033812:0	plain_value	fd2_pan_cursor_and_window 第 2 個參數：視窗原點要平移到的目標 Y 座標 0xD（tile 單位）	00033812,00033816,0003381b	agent	先推入，0x33816 CALL 時位於入口 +8，0x3381B ADD ESP,8 清除；依 callee 紀錄與視窗原點 Y 有號比較逐步平移；戰場座標，src/ 以字面值寫出	
 I:00033814:0	plain_value	fd2_pan_cursor_and_window 第 1 個參數：視窗原點要平移到的目標 X 座標 0xE（tile 單位）	00033814,00033816	agent	後推入，CALL 時位於入口 +4；依 callee 紀錄與視窗原點 X 有號比較逐步平移；戰場座標，src/ 以字面值寫出	
 I:0003381e:0	named_const	出場群組值 1（fd2_load_chapter_portraits_and_dump_tmp 篩選出場紀錄 +0x15 byte 的值）；src/ 寫成字面值 1，沒有具名常數	0003381e,00033820,00033825	agent	fd2_load_chapter_portraits_and_dump_tmp 的唯一參數（入口 +4，0x33825 ADD ESP,4 清除），依 callee 紀錄每筆出場紀錄 +0x15 byte 等於它時以該紀錄建立戰場角色；群組值是劇情資料的識別碼	
@@ -72,10 +72,10 @@ I:0003385d:0	plain_value	fd2_set_vga_palette_range_with_add 第 3 個參數：�
 I:0003385f:0	named_const	色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面值 0xff，沒有具名常數	0003385f,00033866	agent	fd2_set_vga_palette_range_with_add 第 2 個參數（入口 +8，最後一個要寫入的色盤索引，包含），與第 1 個參數 0 合起來是整個色盤	
 I:00033864:0	plain_value	fd2_set_vga_palette_range_with_add 第 1 個參數：色盤第一個索引，值 0	00033864,00033866	agent	最後推入，CALL 時位於入口 +4；依 callee 紀錄是第一個要寫入的色盤索引，從色盤開頭開始	
 I:0003386e:0	plain_value	fd2_delay_ms 第 1 個參數：等待的毫秒數，值 0x1F4（500）	0003386e,00033873,00033878	agent	唯一參數，0x33878 ADD ESP,4 清除；依 callee 紀錄是等待的毫秒數；src/ 寫成字面值 500	
-M:00033880:W	struct_field	`runtime_char` 第 0x10 個元素 +0x03 `sprite_state`[1]（uint8）：面向	0003387b,00033880	agent	EAX 是 0x3387B 讀出的 `data_fd2_battle_runtime_char_array_ptr` 基底，位移 0x503 = 0x10 × 0x50 + 3，以 byte 寫入；元素固定是角色槽 0x10，+0x03 是面向	
-I:00033880:1	named_const	面向值 2（朝上，`runtime_char` +0x03 `sprite_state`[1] 的方向列舉值）；src/ 寫成字面值 2，沒有具名常數	00033880	agent	寫進角色槽 0x10 面向欄位的 byte 立即數；面向是 0～3 的方向列舉值，不是計數或座標	
-M:0003388c:W	struct_field	`runtime_char` 第 0x11 個元素 +0x03 `sprite_state`[1]（uint8）：面向	00033887,0003388c	agent	EAX 是 0x33887 重新讀出的 `data_fd2_battle_runtime_char_array_ptr` 基底，位移 0x553 = 0x11 × 0x50 + 3，以 byte 寫入；元素固定是角色槽 0x11，+0x03 是面向	
-I:0003388c:1	named_const	面向值 2（朝上，`runtime_char` +0x03 `sprite_state`[1] 的方向列舉值）；src/ 寫成字面值 2，沒有具名常數	0003388c	agent	寫進角色槽 0x11 面向欄位的 byte 立即數；面向是 0～3 的方向列舉值，不是計數或座標	
+M:00033880:W	struct_field	`runtime_char` 第 0x10 個元素 +0x03 `facing`（uint8）：面向	0003387b,00033880	agent	EAX 是 0x3387B 讀出的 `data_fd2_battle_runtime_char_array_ptr` 基底，位移 0x503 = 0x10 × 0x50 + 3，以 byte 寫入；元素固定是角色槽 0x10，+0x03 是面向	
+I:00033880:1	named_const	面向值 2（朝上，`runtime_char` +0x03 `facing` 的方向列舉值）；src/ 寫成字面值 2，沒有具名常數	00033880	agent	寫進角色槽 0x10 面向欄位的 byte 立即數；面向是 0～3 的方向列舉值，不是計數或座標	
+M:0003388c:W	struct_field	`runtime_char` 第 0x11 個元素 +0x03 `facing`（uint8）：面向	00033887,0003388c	agent	EAX 是 0x33887 重新讀出的 `data_fd2_battle_runtime_char_array_ptr` 基底，位移 0x553 = 0x11 × 0x50 + 3，以 byte 寫入；元素固定是角色槽 0x11，+0x03 是面向	
+I:0003388c:1	named_const	面向值 2（朝上，`runtime_char` +0x03 `facing` 的方向列舉值）；src/ 寫成字面值 2，沒有具名常數	0003388c	agent	寫進角色槽 0x11 面向欄位的 byte 立即數；面向是 0～3 的方向列舉值，不是計數或座標	
 I:00033893:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字輸出時執行肖像眨眼動畫的旗標），值 1（真）	00033893,000338b2	agent	9 次 PUSH 中最先推入，0x338B2 CALL 時位於入口 ESP +0x24；依 callee 紀錄是布林旗標	
 I:00033895:0	named_const	對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	00033895,000338b2	agent	0x338B2 CALL fd2_display_dialog_scene 的第 8 個參數（入口 +0x20，每行文字的高度），畫面幾何	
 I:00033897:0	named_const	對話文字的背景填色調色盤索引 0x4A；src/ 寫成字面值 0x4a，沒有具名常數	00033897,000338b2	agent	0x338B2 CALL fd2_display_dialog_scene 的第 7 個參數（入口 +0x1C，字形背景的色盤索引）	

@@ -12,7 +12,7 @@ I:0001afcd:1	named_const	面板靜止時的右緣（不含）欄 0xF5 = 0x4B + 0
 I:0001afd2:1	named_const	畫面寬度 0x140 = 320；src/ 寫成字面值 0x140，沒有具名常數	0001afd2,0001afd7	agent	有號比較面板右緣與 320，大於時（JLE 不成立）裁切複製寬度；畫面幾何常數	
 I:0001afd9:1	named_const	畫面寬度 0x140 = 320；src/ 寫成字面值 0x140，沒有具名常數	0001afd9,0001afde	agent	EBP = 320 − 目的欄，面板超出右緣時只複製到畫面右緣為止	
 I:0001afe2:1	named_const	來源緩衝區中面板左上角的 byte 位移 0x2E8B = 第 0x25 列 × 列距 0x140 + 第 0x4B 欄；src/ 寫成字面值 0x2E8B，沒有具名常數	0001afe2,0001aff1	agent	加到第 1 個參數上得來源位址；與裁切無關，來源永遠從面板左緣開始（右緣裁切只縮短長度）；畫面幾何常數	
-I:0001afe8:1	named_const	目的緩衝區中面板頂列第 0 欄的 byte 位移 0x2E40 = 第 0x25 列 × 列距 0x140；src/ 寫成字面值 0x2E40，沒有具名常數	0001afe8,0001aff2-0001aff9	agent	加到目的欄上得相對 `data_fd2_large_game_state_buffer_ptr` 的目的位移；畫面幾何常數	
+I:0001afe8:1	named_const	目的緩衝區中面板頂列第 0 欄的 byte 位移 0x2E40 = 第 0x25 列 × 列距 0x140；src/ 寫成字面值 0x2E40，沒有具名常數	0001afe8,0001aff2-0001aff9	agent	加到目的欄上得相對 `data_fd2_graphics_work_area_ptr` 的目的位移；畫面幾何常數	
 I:0001b002:1	named_const	畫面緩衝區列距 0x140 = 320；src/ 寫成字面值 0x140，沒有具名常數	0001b002	agent	每複製一列後來源指標前進一列；等於 320 byte 的列長	
 I:0001b008:1	named_const	畫面緩衝區列距 0x140 = 320；src/ 寫成字面值 0x140，沒有具名常數	0001b008	agent	每複製一列後目的位移前進一列；等於 320 byte 的列長	
 I:0001b00f:1	named_const	面板高度（列數）0x75 = 117；src/ 寫成字面值 0x75，沒有具名常數	0001afe0,0001b00e-0001b012	agent	ESI 是列迴圈計數，從 0 有號比較到 0x75；畫面幾何常數	

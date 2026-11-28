@@ -2,7 +2,7 @@ key	class	target	basis	judge	note	range
 M:0002d0b4:R	struct_field	fd2_get_chapter_intro_metadata_entry 回傳的章節開場中繼資料項目（`data_fd2_chapter_intro_metadata_table` 中 0x1F byte 一筆）+0x00（uint8）：章節類別碼（0～2）	0002d0a6,0002d0ac,0002d0b4,0002d0b6	agent	第 1 個參數是 0x53C03 `data_fd2_chapter_current_chapter_id`，EAX 是 callee 依其紀錄回傳的本章項目位址；讀出的 byte 存到框架 −0x14，只在縮放動畫每畫格 0x2D1DB 讀回乘 6 當姿勢座標表的列索引
 S:0002d0b6:W	local_var	框架 −0x14（uint8，`SUB ESP,0x4` 配置的唯一區域槽的低 byte）：本章的章節類別碼	0002d0a1,0002d0b6,0002d1db	agent	入口後 4 個 PUSH 加 SUB ESP,0x4，ESP 為入口 −0x14，[ESP] 即 −0x14；寫入 metadata +0 的 byte，0x2D1DB 讀回；src/ 的 `chapter_meta_byte`
 I:0002d0ba:0	named_const	樂曲編號哨兵值 −1（以淡出停止 BGM）；src/ 寫成字面值 0xffffffff，沒有具名常數	0002d0b9,0002d0ba,0002d0bc	agent	fd2_set_bgm_track_with_fade 第 1 個參數；依其紀錄 −1 表示以 4000 毫秒淡出停止；第 2 個參數是 EBP（0x2D0A4 清為 0）
-I:0002d0c4:1	named_const	`data_fd2_chapter_intro_menu_cursor_state` 的選項值 2（進入下一章／存檔的選項）；src/ 寫成字面值 2，沒有具名常數	0002d0c4,0002d0cb	agent	等於 2 時才走對話確認與招募分支；唯一呼叫者 fd2_chapter_transition_menu 在本函式回傳非 0 且狀態為 2 時才落入存檔流程（其他狀態直接回傳 1）
+I:0002d0c4:1	named_const	`data_fd2_ui_town_menu_cursor` 的選項值 2（進入下一章／存檔的選項）；src/ 寫成字面值 2，沒有具名常數	0002d0c4,0002d0cb	agent	等於 2 時才走對話確認與招募分支；唯一呼叫者 fd2_chapter_transition_menu 在本函式回傳非 0 且狀態為 2 時才落入存檔流程（其他狀態直接回傳 1）
 I:0002d0d1:0	named_const	DATO.DAT 肖像編號 0x4B；src/ 寫成字面值 0x4b，沒有具名常數	0002d0d1,0002d0d3	agent	fd2_dialog_open_speaker_portrait 第 1 個參數；依其紀錄 0x80～0x84 以外的值用預設位置並當 fd2_load_dat_resource 的資源編號；fd2_chapter_transition_menu 的戰鬥章節分支也以 0x4B 開同一個說話者對話框
 I:0002d0db:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字輸出時執行肖像眨眼動畫的旗標），值 1（真）	0002d0db,0002d0fd	agent	九個參數由後往前推入，第 1 個推入的是第 9 個參數；callee 紀錄：該槽為是否執行肖像眨眼動畫的旗標
 I:0002d0dd:0	named_const	對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	0002d0dd,0002d0fd	agent	fd2_display_dialog_scene 第 8 個參數（行高）
@@ -29,19 +29,19 @@ I:0002d1c1:1	plain_value	插值比例 i/10 的除數 10	0002d1c1,0002d1fd,0002d2
 I:0002d1cd:1	compiler_idiom	i×9 的乘法分解：SHL 3 得 ×8 再加回 EBX	0002d1cb-0002d1d7	agent	原始碼是 0x80 − i×9（每畫格步長變化 9 是公式係數）；移位數 3 沒有原始碼數值對應
 I:0002d1d2:1	named_const	fd2_blit_scaled_chapter_pose 第 4 個參數的 1:1 定點步長 0x80	0002d1d2,0002d1d7,0002d1d9,0002d228	agent	依 callee 紀錄 0x80 為 1:1、小於 0x80 放大；步長 = 0x80 − i×9，i=1 時 0x77、i=10 時 0x26，逐格放大；定點格式的 1.0
 S:0002d1db:R	local_var	框架 −0x14（uint8）：本章的章節類別碼	0002d1d9,0002d1da,0002d1db	agent	兩個 PUSH 後 ESP 為入口 −0x1C，+8 得 −0x14；讀回 0x2D0B6 寫入的類別碼
-I:0002d1e0:2	stride_part	姿勢座標表每個章節類別一列 6 byte 的列距 6	0002d1e0,0002d1e3,0002d1e9	agent	類別×6 加 0x5412B `data_fd2_chapter_intro_menu_cursor_state` 得 18 byte 姿勢表的索引，即 [類別][選單種類] 的二維表；兩張表共用
-M:0002d1eb:R	array_elem	`data_fd2_chapter_intro_portrait_pose_y_row_table` 第（類別×6 + `data_fd2_chapter_intro_menu_cursor_state`）項（uint8）：姿勢位置的 y 像素	0002d1e3-0002d1eb,0002d207	agent	ECX = cursor_state + 類別×6；減 0x64 乘 i 除 10 再 ×0x80 加 0x3200，於 0x2D207 推入成為 fd2_blit_scaled_chapter_pose 第 2 個參數（畫面中心對應的來源 y 定點座標）
+I:0002d1e0:2	stride_part	姿勢座標表每個章節類別一列 6 byte 的列距 6	0002d1e0,0002d1e3,0002d1e9	agent	類別×6 加 0x5412B `data_fd2_ui_town_menu_cursor` 得 18 byte 姿勢表的索引，即 [類別][選單種類] 的二維表；兩張表共用
+M:0002d1eb:R	array_elem	`data_fd2_chapter_intro_portrait_pose_y_row_table` 第（類別×6 + `data_fd2_ui_town_menu_cursor`）項（uint8）：姿勢位置的 y 像素	0002d1e3-0002d1eb,0002d207	agent	ECX = cursor_state + 類別×6；減 0x64 乘 i 除 10 再 ×0x80 加 0x3200，於 0x2D207 推入成為 fd2_blit_scaled_chapter_pose 第 2 個參數（畫面中心對應的來源 y 定點座標）
 I:0002d1f2:1	named_const	畫面中心 y 0x64（100，200 列的一半）	0002d1eb-0002d202	agent	表值減中心得姿勢位置到畫面中心的 y 距離，乘 i/10 後再加回中心 0x3200（定點）；畫面幾何
 I:0002d1fa:1	compiler_idiom	有號除法前的符號擴展 SAR EDX,0x1F	0002d1f8-0002d1fd	agent	IDIV ESI 前把 EDX 設成 EAX 的符號
 I:0002d1ff:1	plain_value	乘 0x80 的移位數 7：像素換成定點座標（0x80 = 一個來源像素）	0002d1fd,0002d1ff	agent	原始碼是 ×0x80，單位換算係數
 I:0002d202:1	named_const	畫面中心 y 的定點座標 0x3200（100×0x80）	0002d202,0002d207	agent	i=0 時的值即畫面中心對應來源中心；畫面幾何
-M:0002d208:R	array_elem	`data_fd2_chapter_intro_portrait_pose_x_column_table` 第（類別×6 + `data_fd2_chapter_intro_menu_cursor_state`）項（uint8）：姿勢位置的 x 像素	0002d208,0002d227	agent	ECX 與 0x2D1EB 相同；減 0x96 乘 i 除 10 再 ×0x80 加 0x5000，於 0x2D227 最後推入成為 fd2_blit_scaled_chapter_pose 第 1 個參數（畫面中心對應的來源 x 定點座標）
+M:0002d208:R	array_elem	`data_fd2_chapter_intro_portrait_pose_x_column_table` 第（類別×6 + `data_fd2_ui_town_menu_cursor`）項（uint8）：姿勢位置的 x 像素	0002d208,0002d227	agent	ECX 與 0x2D1EB 相同；減 0x96 乘 i 除 10 再 ×0x80 加 0x5000，於 0x2D227 最後推入成為 fd2_blit_scaled_chapter_pose 第 1 個參數（畫面中心對應的來源 x 定點座標）
 I:0002d20f:1	named_const	姿勢 x 的中心基準 0x96（150 = 畫面中心 x 0xA0 − 10）	0002d208-0002d222	agent	表值 − 0x96 = （表值 + 10）− 0xA0，i=10 時來源中心 x 為表值 + 10；配合 0x5000（0xA0×0x80）的畫面中心；畫面幾何
 I:0002d21a:1	compiler_idiom	有號除法前的符號擴展 SAR EDX,0x1F	0002d218-0002d21d	agent	IDIV ESI 前把 EDX 設成 EAX 的符號
 I:0002d21f:1	plain_value	乘 0x80 的移位數 7：像素換成定點座標（0x80 = 一個來源像素）	0002d21d,0002d21f	agent	原始碼是 ×0x80，單位換算係數
 I:0002d222:1	named_const	畫面中心 x 的定點座標 0x5000（160×0x80）	0002d222,0002d227	agent	i=0 時的值即畫面中心；畫面幾何
-I:0002d230:0	named_const	320×200 畫面的 byte 數 0xFA00；src/ 寫成字面值 64000，沒有具名常數	0002d230,0002d240	agent	memmove 第 3 個參數（長度），把 0x53A49 `data_fd2_large_game_state_buffer_ptr`（fd2_blit_scaled_chapter_pose 的輸出畫面）整張送到 VGA
-I:0002d23b:0	named_const	VGA 顯示記憶體起點 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	0002d235,0002d23b,0002d240	agent	memmove 第 1 個參數（目的）；第 2 個參數是 `data_fd2_large_game_state_buffer_ptr`；硬體位址
+I:0002d230:0	named_const	320×200 畫面的 byte 數 0xFA00；src/ 寫成字面值 64000，沒有具名常數	0002d230,0002d240	agent	memmove 第 3 個參數（長度），把 0x53A49 `data_fd2_graphics_work_area_ptr`（fd2_blit_scaled_chapter_pose 的輸出畫面）整張送到 VGA
+I:0002d23b:0	named_const	VGA 顯示記憶體起點 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	0002d235,0002d23b,0002d240	agent	memmove 第 1 個參數（目的）；第 2 個參數是 `data_fd2_graphics_work_area_ptr`；硬體位址
 I:0002d24a:1	plain_value	亮度減量 i×4 的移位數 2	0002d248-0002d24d,0002d255	agent	原始碼是 i<<2（i×4），推入成為 fd2_set_vga_palette_range 第 3 個參數（依 callee 紀錄是從每個分量減去的亮度量）；i=1 時減 4、i=10 時減 40，畫面隨放大逐格變暗；公式係數
 I:0002d24e:0	named_const	VGA DAC 最後一個色盤索引 0xFF（256 色色盤的最後一項）	0002d24e,0002d255	agent	fd2_set_vga_palette_range 第 2 個參數（最後一個要寫入的索引，包含）；與第 1 個參數 0 合起來是整個 DAC 範圍
 I:0002d253:0	plain_value	fd2_set_vga_palette_range 第 1 個參數：色盤第一個索引，值 0	0002d253,0002d255	agent	從索引 0 起整個色盤
@@ -52,14 +52,14 @@ I:0002d26e:0	plain_value	fd2_set_vga_palette_range 第 1 個參數：色盤第�
 I:0002d278:0	named_const	320×200 畫面的 byte 數 0xFA00；src/ 寫成字面值 64000，沒有具名常數	0002d278,0002d284	agent	memset 第 3 個參數（長度），清空整個 VGA 畫面
 I:0002d27d:0	plain_value	memset 第 2 個參數：填入值 0	0002d27d,0002d284	agent	以色盤索引 0 清畫面；一般的清 0
 I:0002d27f:0	named_const	VGA 顯示記憶體起點 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	0002d27f,0002d284	agent	memset 第 1 個參數（目的）；硬體位址
-I:0002d28c:1	named_const	`data_fd2_chapter_intro_menu_cursor_state` 的選項值 0；src/ 寫成字面值 0，沒有具名常數	0002d28c,0002d293	agent	等於 0 時播放樂曲 0xD 並進入 fd2_run_chapter_intro_menu_typeB；與 0x2D2A9、0x2D2C6、0x2D2CF 同一組選項值
+I:0002d28c:1	named_const	`data_fd2_ui_town_menu_cursor` 的選項值 0；src/ 寫成字面值 0，沒有具名常數	0002d28c,0002d293	agent	等於 0 時播放樂曲 0xD 並進入 fd2_run_chapter_intro_menu_typeB；與 0x2D2A9、0x2D2C6、0x2D2CF 同一組選項值
 I:0002d295:0	named_const	fd2_set_bgm_track_with_fade 第 2 個參數：AIL 樂曲播放次數 0（無限循環）；src/ 寫成字面值 0，沒有具名常數	0002d295,0002d299	agent	依 callee 紀錄原樣傳給 AIL_set_sequence_loop_count；0 是 AIL 的無限循環
 I:0002d297:0	named_const	FDMUS.DAT 樂曲編號 0xD；src/ 寫成字面值 0xd，沒有具名常數	0002d297,0002d299	agent	fd2_set_bgm_track_with_fade 第 1 個參數；選項值 0 的選單（fd2_run_chapter_intro_menu_typeB）的背景音樂
-I:0002d2a9:1	named_const	`data_fd2_chapter_intro_menu_cursor_state` 的選項值 4；src/ 寫成字面值 4，沒有具名常數	0002d2a9,0002d2b0	agent	等於 4 時播放樂曲 0xB 並進入 fd2_run_chapter_intro_menu_typeC
+I:0002d2a9:1	named_const	`data_fd2_ui_town_menu_cursor` 的選項值 4；src/ 寫成字面值 4，沒有具名常數	0002d2a9,0002d2b0	agent	等於 4 時播放樂曲 0xB 並進入 fd2_run_chapter_intro_menu_typeC
 I:0002d2b2:0	named_const	fd2_set_bgm_track_with_fade 第 2 個參數：AIL 樂曲播放次數 0（無限循環）；src/ 寫成字面值 0，沒有具名常數	0002d2b2,0002d2b6	agent	依 callee 紀錄原樣傳給 AIL_set_sequence_loop_count
 I:0002d2b4:0	named_const	FDMUS.DAT 樂曲編號 0xB；src/ 寫成字面值 0xb，沒有具名常數	0002d2b4,0002d2b6	agent	fd2_set_bgm_track_with_fade 第 1 個參數；選項值 4 的選單（fd2_run_chapter_intro_menu_typeC）的背景音樂
-I:0002d2c6:1	named_const	`data_fd2_chapter_intro_menu_cursor_state` 的選項值 2（進入下一章／存檔的選項）；src/ 寫成字面值 2，沒有具名常數	0002d2c6,0002d2cd	agent	等於 2 時跳到 0x2D301 只釋放快照並以 EBP（對話分支設的 1）回傳，不播樂曲也不進選單
-I:0002d2cf:1	named_const	`data_fd2_chapter_intro_menu_cursor_state` 的選項值 3；src/ 寫成字面值 3，沒有具名常數	0002d2cf,0002d2d6	agent	等於 3 時改播樂曲 0xF，其餘（1、5）播 0xE，兩者都進入 fd2_run_chapter_intro_menu_main
+I:0002d2c6:1	named_const	`data_fd2_ui_town_menu_cursor` 的選項值 2（進入下一章／存檔的選項）；src/ 寫成字面值 2，沒有具名常數	0002d2c6,0002d2cd	agent	等於 2 時跳到 0x2D301 只釋放快照並以 EBP（對話分支設的 1）回傳，不播樂曲也不進選單
+I:0002d2cf:1	named_const	`data_fd2_ui_town_menu_cursor` 的選項值 3；src/ 寫成字面值 3，沒有具名常數	0002d2cf,0002d2d6	agent	等於 3 時改播樂曲 0xF，其餘（1、5）播 0xE，兩者都進入 fd2_run_chapter_intro_menu_main
 I:0002d2d8:0	named_const	fd2_set_bgm_track_with_fade 第 2 個參數：AIL 樂曲播放次數 0（無限循環）；src/ 寫成字面值 0，沒有具名常數	0002d2d8,0002d2dc,0002d2e2	agent	選項值 1／5 的路徑推入後 JMP 到共用的 0x2D2E2 呼叫
 I:0002d2da:0	named_const	FDMUS.DAT 樂曲編號 0xE；src/ 寫成字面值 0xe，沒有具名常數	0002d2da,0002d2dc,0002d2e2	agent	fd2_set_bgm_track_with_fade 第 1 個參數；選項值 1、5 的選單（fd2_run_chapter_intro_menu_main）的背景音樂
 I:0002d2de:0	named_const	fd2_set_bgm_track_with_fade 第 2 個參數：AIL 樂曲播放次數 0（無限循環）；src/ 寫成字面值 0，沒有具名常數	0002d2de,0002d2e2	agent	選項值 3 的路徑落到 0x2D2E2 呼叫

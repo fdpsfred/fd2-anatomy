@@ -39,4 +39,4 @@ I:0002fc6b:1	compiler_idiom	有號除以 0x80 的符號擴展 SAR EDX,0x1F	0002f
 I:0002fc6e:1	compiler_idiom	有號除以 0x80 的取整偏移：SHL EDX,7 後 SBB 使負數加 0x7F	0002fc6e,0002fc71	agent	負數時 SBB EAX,EDX 等於加 0x7F；移位數 7 沒有原始碼數值對應（此處來源 x 已檢查非負，偏移恆為 0）	
 I:0002fc73:1	plain_value	除以 0x80 的移位數 7：定點座標換成來源像素欄（0x80 = 一個來源像素）	0002fc73,0002fc76	agent	原始碼是 (int)src_x_fp / 128，單位換算係數；結果是來源位圖本列內的 byte 位移	
 M:0002fc76:R	array_elem	參數 3 指向的 320×200 來源位圖中，第 (src_y_fp/0x80) 列、第 (src_x_fp/0x80) 欄的像素 byte	0002fc44,0002fc48,0002fc73,0002fc76	agent	EBP = 第 3 個參數 + 列號×0x140（0x2FC28-0x2FC2D），EAX = 來源 x/0x80；只在來源 x、y 都落在 0～0xA000、0～0x6400 內時讀取（最近鄰取樣）	
-M:0002fc79:W	array_elem	0x53A49（`data_fd2_large_game_state_buffer_ptr`）指向的輸出畫面緩衝區中，第 out_row 列（EDI 為本列起點）第 out_col 欄的像素 byte	0002fbd5,0002fbfd,0002fc79	agent	EDI 初值為緩衝區指標、每列加 0x140，ECX = 欄計數；寫入 0x2FC76 取樣到的像素	
+M:0002fc79:W	array_elem	0x53A49（`data_fd2_graphics_work_area_ptr`）指向的輸出畫面緩衝區中，第 out_row 列（EDI 為本列起點）第 out_col 欄的像素 byte	0002fbd5,0002fbfd,0002fc79	agent	EDI 初值為緩衝區指標、每列加 0x140，ECX = 欄計數；寫入 0x2FC76 取樣到的像素	

@@ -17,23 +17,23 @@ M:0001adaf:R	array_elem	`data_fd2_battle_scene_tile_gfx_ptr` 指向的 24×24 �
 I:0001adb8:1	compiler_idiom	列距 ×5 的乘法分解：SHL 2 得列距×4，再加列距得列距×5	0001adb6,0001adb8,0001adbb,0001adbd	agent	原始碼是 stride * 5（地形圖示畫在面板第 5 列，畫面座標），2 與 4 沒有原始碼數值對應，是編譯器把乘 5 改寫成移位加法的產物
 I:0001adbf:1	plain_value	地形圖示在面板內的 x 位移 6（byte）	0001adbd,0001adbf,0001adc2,0001adc4	agent	面板左上角 + 列距×5 + 6 以 PUSH ESI 成為 fd2_tile_blit_24x24_passthrough 的第 2 個參數（圖塊左上角位址）；是面板內的畫面座標
 S:0001adcc:R	local_array_elem	框架 −0x1C 起 8 byte 格資訊區塊的 +5 byte：圖塊屬性項 +1 byte 的複本（地形類別）	0001adc9,0001adcc,0001add1	agent	ADD ESP,0xC 後 ESP 為入口 −0x1C，[ESP+5] 即區塊 +5；fd2_read_tile_attribute_at_pos 紀錄中 +5 是圖塊屬性項 +1 byte 的複本；當兩張 6 項修正值表的索引
-M:0001add1:R	array_elem	`data_fd2_battle_tile_attr_mv_modifier_table`（6 項 int32）第「地形類別」項：要顯示的有號修正值	0001adcc,0001add1,0001ade4	agent	PUSH [EAX*4+0x51A12] 是 3 個推入中的第 1 個，成為 fd2_render_signed_modifier_with_icon 的第 3 個參數（有號修正值）；索引來自框架區塊 +5，沒有範圍檢查
+M:0001add1:R	array_elem	`data_fd2_battle_tile_attr_ap_modifier_table`（6 項 int32）第「地形類別」項：要顯示的有號修正值	0001adcc,0001add1,0001ade4	agent	PUSH [EAX*4+0x51A12] 是 3 個推入中的第 1 個，成為 fd2_render_signed_modifier_with_icon 的第 3 個參數（有號修正值）；索引來自框架區塊 +5，沒有範圍檢查
 I:0001addb:1	plain_value	MV 修正值顯示在面板內的列號 8：SHL 3 即列距×8	0001add9,0001addb,0001adde	agent	原始碼是 stride * 8，編譯器以 SHL 3 表示乘 8；列號 8 是面板內的畫面座標
 I:0001ade0:1	plain_value	MV 修正值顯示在面板內的 x 位移 0x2B（byte）	0001adde,0001ade0,0001ade3,0001ade4	agent	面板左上角 + 列距×8 + 0x2B 以 PUSH EAX 成為 fd2_render_signed_modifier_with_icon 的第 1 個參數（顯示起點）；是面板內的畫面座標
 S:0001adec:R	local_array_elem	框架 −0x1C 起 8 byte 格資訊區塊的 +5 byte：圖塊屬性項 +1 byte 的複本（地形類別）	0001ade9,0001adec,0001adf1	agent	ADD ESP,0xC 後 ESP 為入口 −0x1C，[ESP+5] 即區塊 +5；同一個 byte 重讀一次，當 DEF 修正值表的索引
-M:0001adf1:R	array_elem	`data_fd2_battle_tile_attr_def_modifier_table`（6 項 int32）第「地形類別」項：要顯示的有號修正值	0001adec,0001adf1,0001ae02	agent	PUSH [EAX*4+0x51A2A] 是 3 個推入中的第 1 個，成為 fd2_render_signed_modifier_with_icon 的第 3 個參數（有號修正值）；索引來自框架區塊 +5，沒有範圍檢查
+M:0001adf1:R	array_elem	`data_fd2_battle_tile_attr_dp_modifier_table`（6 項 int32）第「地形類別」項：要顯示的有號修正值	0001adec,0001adf1,0001ae02	agent	PUSH [EAX*4+0x51A2A] 是 3 個推入中的第 1 個，成為 fd2_render_signed_modifier_with_icon 的第 3 個參數（有號修正值）；索引來自框架區塊 +5，沒有範圍檢查
 I:0001adf9:2	plain_value	DEF 修正值顯示在面板內的列號 0x13（第 19 列）	0001adf9,0001adfc	agent	IMUL EAX,EDI,0x13 以列距乘 0x13；是面板內的畫面座標
 I:0001adfe:1	plain_value	DEF 修正值顯示在面板內的 x 位移 0x2B（byte）	0001adfc,0001adfe,0001ae01,0001ae02	agent	面板左上角 + 列距×0x13 + 0x2B 以 PUSH EAX 成為 fd2_render_signed_modifier_with_icon 的第 1 個參數（顯示起點）；與 MV 同一欄，是面板內的畫面座標
 I:0001ae0f:1	named_const	fd2_find_char_at_cursor_pos 回傳「游標格沒有角色」的哨兵值 -1；src/ 寫成字面值 -1，沒有具名常數	0001ae0a,0001ae0f,0001ae12	agent	該函式紀錄中沒有符合的角色時回傳 -1；相等時 JZ 到共用尾段 0x1317D 返回，不畫角色 sprite 與 HP
 I:0001ae1a:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：索引 ×4（SHL 2）	0001ae18,0001ae1a,0001ae1d	agent	ESI=索引左移 2 後加回 EAX 得索引×5，再由 0x1AE1F SHL 4 得索引×0x50；0x50 即 `RUNTIME_CHAR_SIZE`
 I:0001ae1f:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：索引×5 ×16（SHL 4）	0001ae1d,0001ae1f,0001ae22,0001ae28	agent	索引×5 左移 4 得索引×0x50，加上 `data_fd2_battle_runtime_char_array_ptr` 讀出的陣列基底得該角色的 runtime_char 位址
-M:0001ae2a:R	struct_field	`runtime_char` +0x07（uint8，`portrait_id`），元素為游標格上的角色	0001ae22,0001ae28,0001ae2a,0001ae2e	agent	ESI 是 fd2_find_char_at_cursor_pos 回傳索引所指的 runtime_char；讀出後與 0x79 比較
-I:0001ae2e:1	named_const	`runtime_char` +0x07 `portrait_id` 的值 0x79：不顯示角色 sprite 與 HP 的特殊編號（src/ 寫成字面值 0x79，沒有具名常數）	0001ae2a,0001ae2e,0001ae31	agent	相等時 JZ 到共用尾段返回；src/ 的 menu.c、input.c、btl_turn.c 也以同一個值排除角色，是遊戲 ID 類的值
-M:0001ae37:R	struct_field	`runtime_char` +0x1F（uint8，`archetype_flag`，由種族 race_id 複製而來），元素為游標格上的角色	0001ae37,0001ae3b	agent	讀出後與 0xA 比較，不相等時跳過隊伍檢查直接畫角色 sprite
+M:0001ae2a:R	struct_field	`runtime_char` +0x07（uint8，`form_id`），元素為游標格上的角色	0001ae22,0001ae28,0001ae2a,0001ae2e	agent	ESI 是 fd2_find_char_at_cursor_pos 回傳索引所指的 runtime_char；讀出後與 0x79 比較
+I:0001ae2e:1	named_const	`runtime_char` +0x07 `form_id` 的值 0x79：不顯示角色 sprite 與 HP 的特殊編號（src/ 寫成字面值 0x79，沒有具名常數）	0001ae2a,0001ae2e,0001ae31	agent	相等時 JZ 到共用尾段返回；src/ 的 menu.c、input.c、btl_turn.c 也以同一個值排除角色，是遊戲 ID 類的值
+M:0001ae37:R	struct_field	`runtime_char` +0x1F（uint8，`race_id`，由種族 race_id 複製而來），元素為游標格上的角色	0001ae37,0001ae3b	agent	讀出後與 0xA 比較，不相等時跳過隊伍檢查直接畫角色 sprite
 I:0001ae3b:1	named_const	種族編號（race_id）0x0A，龍（assets/proper_nouns.md 種族表 DRAGON，src/ 尚無對應常數）	0001ae37,0001ae3b,0001ae3e	agent	CMP 後 JNZ；值 0xA 時才再檢查 +0x06 隊伍，與隊伍 1 同時成立時不畫角色 sprite 與 HP
 M:0001ae40:R	struct_field	`runtime_char` +0x06（uint8，`team`），元素為游標格上的角色	0001ae40,0001ae44	agent	只在種族為 0xA 時讀；與 1 比較
 I:0001ae44:1	named_const	隊伍編號 1，`TEAM_NPC`	0001ae40,0001ae44,0001ae47	agent	相等時 JZ 到共用尾段返回；src/include/common.h 的 `TEAM_NPC` 是 1；src/ 的函式註解把這個條件寫成「archetype-10 enemy」，與 header 的隊伍值意義不符
-M:0001ae4d:R	struct_field	`runtime_char` +0x02 `sprite_state`[0]（uint8）：角色在 sprite 快取中的圖像編號	0001ae4d,0001ae51	agent	讀進 EDX 後乘 0xC，加上畫格索引成為 sprite 快取位移表的索引
+M:0001ae4d:R	struct_field	`runtime_char` +0x02 `sprite_slot`（uint8）：角色在 sprite 快取中的圖像編號	0001ae4d,0001ae51	agent	讀進 EDX 後乘 0xC，加上畫格索引成為 sprite 快取位移表的索引
 I:0001ae51:2	stride_part	sprite 位移表每個圖像 0xC 項（4 面向 × 3 畫格）	0001ae4d,0001ae51,0001ae63	agent	IMUL EDX,EDX,0xC 把圖像編號乘 0xC 後加到索引；沒有加面向×3，取的是面向 0 的畫格
 I:0001ae59:1	named_const	畫格計數值 3（每個面向的 sprite 畫格數，0～3 循環計數的折返點）；src/ 寫成字面值 3，沒有具名常數	0001ae54,0001ae59,0001ae5c	agent	`data_fd2_graphics_chapter_ambient_palette_anim_idx` 在 0～3 循環；值 3 超出每面向 3 項的範圍，折返成 1，形成 0、1、2、1 的畫格循環，與 fd2_paint_char_sprite_at_world_pos 的同一判斷相同
 I:0001ae5e:1	plain_value	1：計數值 3 折返後使用的畫格索引	0001ae5c,0001ae5e,0001ae63	agent	0、1、2、1 來回循環中的中間畫格；MOV EAX,1 後加上圖像編號×0xC

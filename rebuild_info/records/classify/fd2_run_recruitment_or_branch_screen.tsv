@@ -80,7 +80,7 @@ I:00031bfb:1	plain_value	肖像快取數的初始值 0	00031bfb	agent	`data_fd2_
 S:00031c09:R	local_var	框架 −0x18 的區域變數：FDICON.B24 檔案指標	00031c09,00031c23	agent	ESP 為入口 −0x3C，[ESP+0x24] 即 −0x18；推入後成為 fd2_load_portrait_to_cache 的第 2 個參數（其紀錄：已開啟的肖像資源檔 FILE*）	
 I:00031c15:1	stride_part	×0x50（`runtime_char` 大小）分解的移位量 2（SHL 2 加回原值得 ×5）	00031c13,00031c15,00031c18	agent	ESI = EBX×4 + EBX = EBX×5，再 SHL 4 得 EBX×0x50	
 I:00031c1a:1	stride_part	×0x50（`runtime_char` 大小）分解的移位量 4（×5 後再 ×16）	00031c1a,00031c1d	agent	完成 EBX×0x50，作為名冊第 EBX 筆 `runtime_char` 的 byte 位移	
-M:00031c1d:R	struct_field	`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 EBX 筆 `runtime_char` 的 +0x07 `portrait_id`（uint8）	00031c0d,00031c13-00031c1d,00031c22,00031c23	agent	EDX 是名冊起點，ESI = EBX×0x50；MOVZX 後以第 1 個參數傳給 fd2_load_portrait_to_cache（其紀錄：要載入的肖像編號）；EBX 從 0 到 `data_fd2_shared_menu_party_member_count`（不含）	
+M:00031c1d:R	struct_field	`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 EBX 筆 `runtime_char` 的 +0x07 `form_id`（uint8）	00031c0d,00031c13-00031c1d,00031c22,00031c23	agent	EDX 是名冊起點，ESI = EBX×0x50；MOVZX 後以第 1 個參數傳給 fd2_load_portrait_to_cache（其紀錄：要載入的肖像編號）；EBX 從 0 到 `data_fd2_shared_menu_party_member_count`（不含）	
 S:00031c34:R	local_var	框架 −0x18 的區域變數：FDICON.B24 檔案指標	00031c34,00031c38	agent	ESP 為入口 −0x3C，[ESP+0x24] 即 −0x18；推入後成為 0x37244（src/ 的 fclose）的參數，關閉肖像資源檔	
 I:00031c40:1	named_const	0 起算的章節索引 0x10（第 17 章）；src/ 寫成字面值 0x10，沒有具名常數	00031c40,00031c47,00031c49	agent	`data_fd2_chapter_current_chapter_id` 等於 0x10 時先以 fd2_check_party_has_char_id 檢查名冊中有沒有蜜蒂	
 I:00031c49:0	named_const	角色編號 0x12（蜜蒂，專有名詞對照表的 MITTI）；src/ 寫成字面值 0x12，沒有具名常數	00031c49,00031c4b,00031c53,00031c55	agent	fd2_check_party_has_char_id 的第 1 個參數（其紀錄：要尋找的角色編號，回傳 1 表示名冊中有）；回傳 0 時跳到 0x31C5E 的其他章節判斷	

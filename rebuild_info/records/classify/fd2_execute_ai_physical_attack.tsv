@@ -1,11 +1,11 @@
 key	class	target	basis	judge	note	range
 S:0001549e:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：攻擊方（執行物理攻擊的 AI 單位）的 `runtime_char` 陣列索引	00015498-0001549e,000154ac,000154b9,000154ec,00015528	agent	PUSH EBX/ESI/EDI 與 SUB ESP,0xC 後 ESP 為入口 −0x18，[ESP+0x1C] 即入口 +4；載入 EBX 後全程保存，當 fd2_pan_cursor_to_char 的角色索引、fd2_ai_walk_to_target_tile 的第 3 個參數（走動角色），以及 fd2_face_char_toward_target、fd2_check_can_counter_attack、fd2_animate_combat_speech_bubbles 的攻擊方參數
-I:000154a2:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	000154a2,000154ad	agent	直接寫入游標疊圖模式全域後隨即以 fd2_pan_cursor_to_char 平移游標到攻擊方、再走到目標格；與其他函式紀錄中同一全域的模式列舉值 0 相同，不是布林
+I:000154a2:1	named_const	`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	000154a2,000154ad	agent	直接寫入游標疊圖模式全域後隨即以 fd2_pan_cursor_to_char 平移游標到攻擊方、再走到目標格；與其他函式紀錄中同一全域的模式列舉值 0 相同，不是布林
 S:000154b5:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：隊伍選擇旗標，原樣轉交 fd2_ai_walk_to_target_tile	000154b2,000154b5,000154c6	agent	0x154B2 清掉 fd2_pan_cursor_to_char 的參數後 ESP 回到入口 −0x18，[ESP+0x20] 即入口 +8；推入後成為 fd2_ai_walk_to_target_tile 的第 4 個參數（依其紀錄是傳給威脅疊圖與佔位標記的隊伍選擇旗標），本函式沒有其他用途
-I:000154ce:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 1（只在游標格畫 sprite 0）；src/ 寫成字面值 1	000154ce,000154de	agent	走完路徑後恢復游標疊圖模式，接著平移游標到 [0x53C4B] 目標；與其他函式紀錄的模式列舉值 1 相同，不是布林
-I:00015504:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	000154f5-000154fe,00015504,00015510	agent	遊戲速度旗標 [0x53AF9] 不為 0 的快速路徑上，在 0x15510 重畫戰場畫格前把游標疊圖模式設為 0，畫完後 0x15518 恢復為 1；與其他函式紀錄的模式列舉值 0 相同
+I:000154ce:1	named_const	`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 1（只在游標格畫 sprite 0）；src/ 寫成字面值 1	000154ce,000154de	agent	走完路徑後恢復游標疊圖模式，接著平移游標到 [0x53C4B] 目標；與其他函式紀錄的模式列舉值 1 相同，不是布林
+I:00015504:1	named_const	`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	000154f5-000154fe,00015504,00015510	agent	遊戲速度旗標 [0x53AF9] 不為 0 的快速路徑上，在 0x15510 重畫戰場畫格前把游標疊圖模式設為 0，畫完後 0x15518 恢復為 1；與其他函式紀錄的模式列舉值 0 相同
 I:0001550e:0	flag_value	fd2_composite_battle_frame 的第 1 個參數：布林旗標假（0），要推進調色盤循環動畫	0001550e,00015510	agent	依 fd2_composite_battle_frame 紀錄，第 1 個參數為 0 時呼叫 fd2_update_palette_cycle_anim、不為 0 時略過，是布林
-I:00015518:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 1（只在游標格畫 sprite 0）；src/ 寫成字面值 1	00015510,00015518	agent	重畫戰場畫格之後恢復游標疊圖模式 1；與 0x154CE 相同的模式列舉值
+I:00015518:1	named_const	`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 1（只在游標格畫 sprite 0）；src/ 寫成字面值 1	00015510,00015518	agent	重畫戰場畫格之後恢復游標疊圖模式 1；與 0x154CE 相同的模式列舉值
 I:00015531:1	flag_value	fd2_check_can_counter_attack 的回傳值 1：防守方能反擊（真）	00015522-00015534	agent	依 fd2_check_can_counter_attack 紀錄回傳 1 表示能反擊、否則 −1；等於 1 時 0x1553D 讓防守方轉向攻擊方，否則跳過
 I:0001555f:0	named_const	VGA mode 13h 畫面每列 byte 數 0x140（320）；src/ 寫成字面值 0x140，沒有具名常數	0001555f,00015569	agent	推入後成為 fd2_render_combatant_hp_bar_proportional 的第 2 個參數（目的區每列間隔 byte 數）；目的區是 0x15564 推入的 VGA 畫面，是畫面幾何
 I:00015564:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	00015564,00015569	agent	推入後成為 fd2_render_combatant_hp_bar_proportional 的第 1 個參數（目的區原點位址），把防守方的 HP 條直接畫到 VGA 畫面，是硬體位址

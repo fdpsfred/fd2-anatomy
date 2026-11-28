@@ -22,7 +22,7 @@ D:00021c6b:1	local_array_elem	框架 −0xB8 起 int16 陣列（每個精靈槽�
 S:00021c7a:R	local_var	框架 −0x1C：byte 使用中精靈數	00021c77,00021c7a	agent	ADD ESP,0x1C 回到入口 −0x11C 後 INC 讀	
 S:00021c7a:W	local_var	框架 −0x1C：byte 使用中精靈數	00021c7a	agent	INC 寫回	
 I:00021c81:0	named_const	戰場工作區的總 byte 數 0x25680（列距 0x1C8 × 0x150 列）；src/ 寫成字面值 0x25680，沒有具名常數	00021c81,00021c93	agent	memmove 的第 3 個參數 n：每畫格把第 7 個參數的備份整段還原到 [0x53A49] 工作區	
-S:00021c86:R	stack_param	第 7 個堆疊參數（入口 ESP +0x1C）：工作區背景備份的位址	00021c81,00021c86,00021c93	agent	PUSH 0x25680 後 ESP 為入口 −0x120，[ESP+0x13C] 即入口 +0x1C；成為 memmove 的第 2 個參數 src，dst 是 [0x53A49]（`data_fd2_large_game_state_buffer_ptr`）	
+S:00021c86:R	stack_param	第 7 個堆疊參數（入口 ESP +0x1C）：工作區背景備份的位址	00021c81,00021c86,00021c93	agent	PUSH 0x25680 後 ESP 為入口 −0x120，[ESP+0x13C] 即入口 +0x1C；成為 memmove 的第 2 個參數 src，dst 是 [0x53A49]（`data_fd2_graphics_work_area_ptr`）	
 I:00021c9b:1	plain_value	0（第一個內層迴圈的精靈索引初始值）	00021c9b	agent	繪製迴圈索引歸零	
 S:00021c9b:W	local_var	框架 −0x18：byte 內層迴圈精靈索引（繪製迴圈與移動迴圈共用）	00021c9b,00021ca5,00021cac,00021d43	agent	ESP 為入口 −0x11C，+0x104 得 −0x18	
 S:00021ca5:R	local_var	框架 −0x18：byte 內層迴圈精靈索引	00021ca5	agent	INC 讀	

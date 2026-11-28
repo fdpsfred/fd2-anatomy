@@ -197,7 +197,7 @@ S:0002c247:W	local_var	框架 −0x24：0x39 資源（色盤資料）的緩衝�
 M:0002c25e:W	struct_field	`runtime_char` 陣列第 0 項 +0x06 `team`（攻擊方）	0002c258,0002c25e	agent	ESI = `data_fd2_battle_runtime_char_array_ptr`；上方肖像編號 ≥ 0x4C 時（0x2C326 JGE）寫入	
 I:0002c25e:1	named_const	`TEAM_ENEMY`（0）	0002c323,0002c326,0002c25e	agent	上方肖像編號 ≥ 0x4C 時寫進攻擊方的 `team`	
 S:0002c268:R	local_array_elem	框架 −0x3C 起上方（攻擊方）肖像編號表複本的第 EBX 項（byte）	0002c268,0002c26c	agent	EBX 是名單序號 0～0x13；讀出的值原樣寫進攻擊方 +0x07	
-M:0002c26c:W	struct_field	`runtime_char` 陣列第 0 項 +0x07 `portrait_id`（攻擊方）	0002c262,0002c26c	agent	ESI = `data_fd2_battle_runtime_char_array_ptr`；值為上方表第 EBX 項	
+M:0002c26c:W	struct_field	`runtime_char` 陣列第 0 項 +0x07 `form_id`（攻擊方）	0002c262,0002c26c	agent	ESI = `data_fd2_battle_runtime_char_array_ptr`；值為上方表第 EBX 項	
 S:0002c26f:R	local_array_elem	框架 −0x50 起下方（防守方）肖像編號表複本的第 EBX 項（byte）	0002c26f,0002c274	agent	零延伸後與 0x4C 比較決定防守方的 `team`	
 I:0002c274:1	named_const	肖像編號分界 0x4C：小於它的單位設為 `TEAM_PLAYER`，否則 `TEAM_ENEMY`；src/ 寫成字面值 0x4C，沒有具名常數	0002c274,0002c277,0002c27f,0002c28b	agent	遊戲 ID 分界：無號零延伸後有號比較，≥ 0x4C 時 JGE 到 0x2C285 寫 0	
 M:0002c27f:W	struct_field	`runtime_char` 陣列第 1 項 +0x06 `team`（防守方，基底 +0x56）	0002c279,0002c27f	agent	ESI = `data_fd2_battle_runtime_char_array_ptr`，+0x56 = 0x50 + 0x06；下方肖像編號 < 0x4C 時寫入	
@@ -205,7 +205,7 @@ I:0002c27f:1	named_const	`TEAM_PLAYER`（2）	0002c274,0002c277,0002c27f	agent	�
 M:0002c28b:W	struct_field	`runtime_char` 陣列第 1 項 +0x06 `team`（防守方，基底 +0x56）	0002c285,0002c28b	agent	下方肖像編號 ≥ 0x4C 時寫入	
 I:0002c28b:1	named_const	`TEAM_ENEMY`（0）	0002c277,0002c28b	agent	下方肖像編號 ≥ 0x4C 時寫進防守方的 `team`	
 S:0002c295:R	local_array_elem	框架 −0x50 起下方（防守方）肖像編號表複本的第 EBX 項（byte）	0002c295,0002c299	agent	讀出的值原樣寫進防守方 +0x07	
-M:0002c299:W	struct_field	`runtime_char` 陣列第 1 項 +0x07 `portrait_id`（防守方，基底 +0x57）	0002c28f,0002c299	agent	ESI = `data_fd2_battle_runtime_char_array_ptr`，+0x57 = 0x50 + 0x07	
+M:0002c299:W	struct_field	`runtime_char` 陣列第 1 項 +0x07 `form_id`（防守方，基底 +0x57）	0002c28f,0002c299	agent	ESI = `data_fd2_battle_runtime_char_array_ptr`，+0x57 = 0x50 + 0x07	
 S:0002c29c:R	local_array_elem	框架 −0x64 起每場決鬥演出模式表複本的第 EBX 項（byte）	0002c29c,0002c2a0	agent	零延伸後寫進 `data_fd2_battle_scripted_cinematic_mode_or_terrain_idx`，供 fd2_play_full_combat_cinematic 使用	
 I:0002c2a6:0	plain_value	防守方的 `runtime_char` 陣列索引 1	0002c2a6,0002c2aa	agent	fd2_play_full_combat_cinematic 第 2 個參數，依 callee 紀錄是防守方的陣列索引；與 +0x56／+0x57 寫入的第 1 項一致	
 I:0002c2a8:0	plain_value	攻擊方的 `runtime_char` 陣列索引 0	0002c2a8,0002c2aa	agent	fd2_play_full_combat_cinematic 第 1 個參數，依 callee 紀錄是攻擊方的陣列索引；與 +0x06／+0x07 寫入的第 0 項一致	

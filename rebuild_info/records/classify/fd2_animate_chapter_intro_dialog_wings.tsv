@@ -14,9 +14,9 @@ I:0002d6c1:1	stride_part	列距 320 的乘法分解：(y×4 + y)×64 的第二�
 S:0002d6c4:R	local_var	框架 −0x14 的區域變數：畫面暫存緩衝區指標	0002d6b0,0002d6b2,0002d6c4,0002d6cd	agent	兩次 PUSH 後 ESP 為入口 −0x2C，+0x18 得 −0x14；加上列起點與欄位移後以 PUSH EAX 成為 memset 的第 1 個參數（目的）
 I:0002d6c8:1	named_const	深色帶的左欄 x = 0xC9（201）；src/ 寫成 + 0xC9，沒有具名常數	0002d6c8,0002d6cd	agent	畫面幾何：加到列起點位址上，成為每列 memset 的起點欄
 I:0002d6d7:1	named_const	深色帶的列數 0x14（20 列，y = 169～188）；src/ 寫成 row < 0x14，沒有具名常數	0002d6ac,0002d6d6,0002d6d7,0002d6da	agent	畫面幾何：ESI 從 0 起每次加 1，到 20 結束填色迴圈
-I:0002d6dc:0	named_const	320×200 一個畫面緩衝區的 byte 數，值 0xFA00；src/ 寫成字面值 64000，沒有具名常數	0002d6dc,0002d6e1,0002d6e5,0002d6eb	agent	最先推入，成為 memmove 的第 3 個參數（長度）：把加了深色帶的暫存緩衝區整個複製到 `data_fd2_large_game_state_buffer_ptr` 指向的合成緩衝區；等於畫面緩衝區長度
+I:0002d6dc:0	named_const	320×200 一個畫面緩衝區的 byte 數，值 0xFA00；src/ 寫成字面值 64000，沒有具名常數	0002d6dc,0002d6e1,0002d6e5,0002d6eb	agent	最先推入，成為 memmove 的第 3 個參數（長度）：把加了深色帶的暫存緩衝區整個複製到 `data_fd2_graphics_work_area_ptr` 指向的合成緩衝區；等於畫面緩衝區長度
 S:0002d6e1:R	local_var	框架 −0x14 的區域變數：畫面暫存緩衝區指標	0002d6dc,0002d6e1,0002d6eb	agent	一次 PUSH 後 ESP 為入口 −0x28，+0x14 得 −0x14；推入成為 memmove 的第 2 個參數（來源）
-I:0002d6f9:1	named_const	翅膀繪製的基準位移 0xD430（第 169 列第 240 欄，169×320 + 240）；src/ 寫成 + 0xD430，沒有具名常數	0002d6f3,0002d6f9,0002d777,0002d779	agent	畫面幾何：加到 `data_fd2_large_game_state_buffer_ptr` 指向的合成緩衝區基底存進 EBP，每個翅膀再加上位移÷除數，成為 fd2_blit_sprite_with_stride_setup 的第 1 個參數；與 fd2_wait_input_with_chapter_dialog_blink 0x2D8A3 的 VGA 位址 0xAD430 是同一畫面位置
+I:0002d6f9:1	named_const	翅膀繪製的基準位移 0xD430（第 169 列第 240 欄，169×320 + 240）；src/ 寫成 + 0xD430，沒有具名常數	0002d6f3,0002d6f9,0002d777,0002d779	agent	畫面幾何：加到 `data_fd2_graphics_work_area_ptr` 指向的合成緩衝區基底存進 EBP，每個翅膀再加上位移÷除數，成為 fd2_blit_sprite_with_stride_setup 的第 1 個參數；與 fd2_wait_input_with_chapter_dialog_blink 0x2D8A3 的 VGA 位址 0xAD430 是同一畫面位置
 I:0002d703:0	named_const	320×200 一個畫面緩衝區的 byte 數，值 0xFA00；src/ 寫成字面值 64000，沒有具名常數	0002d703,0002d708,0002d70e,0002d713	agent	最先推入，成為 memmove 的第 3 個參數（長度）：每個畫格把合成緩衝區整個送到 VGA；等於畫面緩衝區長度
 I:0002d70e:0	named_const	mode 13h VGA 顯示記憶體位址，值 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	0002d70e,0002d713	agent	最後推入，成為 memmove 的第 1 個參數（目的）；來源是 0x2D708 推入的合成緩衝區；硬體位址
 I:0002d71d:1	plain_value	畫格數 4：畫格計數 EDI 從 0 起到 4 結束動畫迴圈；src/ 寫成 frame < 4	0002d6ff,0002d71b,0002d71d,0002d720	agent	不等於陣列長度的計數；與 0x2D765 的 4（打開時除數 = 4 − 畫格）是同一個畫格數

@@ -16,7 +16,7 @@
 
 ## 痕跡候選
 - 沒有直接呼叫者：唯一參考是章節初始化函式表 0x51D91 的項目，由 main、fd2_main_menu_dispatcher、fd2_spell_selection_menu_main、fd2_execute_ai_offensive_spell 經表格間接呼叫。依據：0003327d
-- 第 1 段對話（0x33312）之後沒有像第 0 段對話之後那樣把 data_fd2_battle_anim_phase 寫成 0。依據：000332df, 00033312, 00033317
+- 第 1 段對話（0x33312）之後沒有像第 0 段對話之後那樣把 data_fd2_battle_cursor_overlay_mode 寫成 0。依據：000332df, 00033312, 00033317
 
 ## 只以位址傳出的堆疊實體
 - 無。依據：0003327d

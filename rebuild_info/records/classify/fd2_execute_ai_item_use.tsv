@@ -4,10 +4,10 @@ I:0001506c:1	stride_part	`runtime_char` 大小 0x50 的乘法拆解：SHL 2 加�
 I:00015071:1	stride_part	`runtime_char` 大小 0x50 的乘法拆解：SHL 4 即 ×0x10	00015071,00015074,0001507a	agent	×5 再 ×0x10 得 ×0x50，EDI 成為施放者紀錄指標
 I:0001509b:1	plain_value	與 0 比較：第 2 個參數是否為 0	0001509b,000150a0	agent	為 0 時走 0x150A2 把 `target_side` 反轉成隊伍篩選值，非 0 時 0x150B5 直接取 `target_side`
 S:0001509b:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：隊伍篩選的取法旗標（0 時把道具 `target_side` 反轉，非 0 時直接使用）	0001509b,000150a0,000150a2-000150b5	agent	ESP 為入口 −0x34，+0x3C 得入口 +8；與 fd2_ai_score_item_use 第 2 個參數相同的取法，兩個呼叫者 0x15004、0x15037 都原樣轉傳 fd2_attack_action_dispatch 的第 2 個參數（EDI）
-M:000150a2:R	struct_field	`item_effect` +0x12 `target_side`（目標陣營：0 敵方、1 己方）	00015091,00015099,000150a2,000150a6,000150a8,000150aa,000150b1	agent	fd2_get_item_effect_entry 回傳該筆 +1 的位址，[EAX+0x11] 即 +0x12；第 2 個參數為 0 時，值為 0 給 EBX=1、非 0 給 EBX=0，EBX 是之後 fd2_compute_aoe_targets 的隊伍篩選值
+M:000150a2:R	struct_field	`item_effect` +0x11 `target_side`（目標陣營：0 敵方、1 己方）	00015091,00015099,000150a2,000150a6,000150a8,000150aa,000150b1	agent	fd2_get_item_effect_entry 回傳該筆的位址，[EAX+0x11] 即 +0x11；第 2 個參數為 0 時，值為 0 給 EBX=1、非 0 給 EBX=0，EBX 是之後 fd2_compute_aoe_targets 的隊伍篩選值
 I:000150aa:1	named_const	fd2_compute_aoe_targets 第 6 個參數的隊伍篩選值 1：選 `team` 不是 `TEAM_ENEMY` 的單位；src/ 寫成比較結果 1，沒有具名常數	000150aa,000150af,000150fb,00015114	agent	`target_side` 為 0 且第 2 個參數為 0 時的值；只有範圍型分支在 0x150FB 推入，直線型分支不使用 EBX
-M:000150b5:R	struct_field	`item_effect` +0x12 `target_side`（目標陣營：0 敵方、1 己方）	000150a0,000150b5,000150fb,00015114	agent	第 2 個參數非 0 時走這裡，[EAX+0x11] 即 +0x12；值直接放 EBX 當 fd2_compute_aoe_targets 的隊伍篩選值
-M:000150c2:R	struct_field	`item_effect` +0x11 `cast_range_flags`（射程代碼：0x10 以上為直線、否則為範圍型）	00015099,000150ba,000150c2,000150c5,000150c9,000150cc,000150cf	agent	ESI 是該筆 +1 位址（fd2_pan_cursor_to_char 呼叫後仍保留），[ESI+0x10] 即 +0x11；存進框架 −0x14 並與 0xF 比較
+M:000150b5:R	struct_field	`item_effect` +0x11 `target_side`（目標陣營：0 敵方、1 己方）	000150a0,000150b5,000150fb,00015114	agent	第 2 個參數非 0 時走這裡，[EAX+0x11] 即 +0x11；值直接放 EBX 當 fd2_compute_aoe_targets 的隊伍篩選值
+M:000150c2:R	struct_field	`item_effect` +0x10 `cast_range`（射程代碼：0x10 以上為直線、否則為範圍型）	00015099,000150ba,000150c2,000150c5,000150c9,000150cc,000150cf	agent	ESI 是該筆位址（fd2_pan_cursor_to_char 呼叫後仍保留），[ESI+0x10] 即 +0x10；存進框架 −0x14 並與 0xF 比較
 S:000150c5:W	local_var	框架 −0x14（byte）：道具的射程代碼，直線型分支中再減 0x10 成為直線步數	000150c2,000150c5,00015145,000151e7	agent	ESP 為入口 −0x34，+0x20 得 −0x14；src/ 的 range_class
 I:000150cc:1	named_const	射程代碼的直線模式基底 0x10（CMP 0xF／JLE 即「代碼 < 0x10」）；src/ 寫成 `< 0x10`，沒有具名常數	000150c9,000150cc,000150cf	agent	JLE 成立跳到 0x150FB 呼叫 fd2_compute_aoe_targets，否則以 fd2_scan_chars_along_line_with_team_filter 直線掃描
 I:000150d1:0	flag_value	fd2_scan_chars_along_line_with_team_filter 第 7 個參數（隊伍篩選旗標）0：收集 team ≠ 0 的角色	000150d1,000150f1	agent	該函式紀錄：0 收集 team ≠ 0、非 0 收集 team ＝ `TEAM_ENEMY`；這裡寫死 0，不使用依 `target_side` 算出的 EBX
@@ -16,11 +16,11 @@ M:000150d7:R	struct_field	`runtime_char` +0x01 `pos_y`（施放者 Y 座標）	0
 M:000150dc:R	struct_field	`runtime_char` +0x00 `pos_x`（施放者 X 座標）	0001507a,000150dc,000150df,000150f1	agent	以第 4 個參數（起點 X）傳給 fd2_scan_chars_along_line_with_team_filter
 D:000150e0:1	local_array_elem	框架 −0x34 起 0x20 byte 目標角色索引緩衝區的第 0 byte（緩衝區位址）	000150d1-000150df,000150e0,000150e4,000150f1	agent	之前 4 次 PUSH，ESP 為入口 −0x44，+0x10 得 −0x34；位址以第 3 個參數傳給 fd2_scan_chars_along_line_with_team_filter（byte 輸出緩衝區）
 I:000150fc:0	plain_value	0：fd2_compute_aoe_targets 的內圈排除半徑（不排除）	000150fc,00015114	agent	第 5 個參數為 0 時不排除中心附近的格
-M:000150fe:R	struct_field	`item_effect` +0x13 `area`（效果範圍）	000150fe,00015102,00015114	agent	[ESI+0x12] 即 +0x13；以第 4 個參數（範圍代碼，小於 0x10 是洪水填充步數）傳給 fd2_compute_aoe_targets
+M:000150fe:R	struct_field	`item_effect` +0x12 `area`（效果範圍）	000150fe,00015102,00015114	agent	[ESI+0x12] 即 +0x12；以第 4 個參數（範圍代碼，小於 0x10 是洪水填充步數）傳給 fd2_compute_aoe_targets
 D:00015103:1	local_array_elem	框架 −0x34 起 0x20 byte 目標角色索引緩衝區的第 0 byte（緩衝區位址）	000150fb-00015102,00015103,00015107,00015114	agent	之前 3 次 PUSH，ESP 為入口 −0x40，+0xC 得 −0x34；位址以第 3 個參數傳給 fd2_compute_aoe_targets（輸出緩衝區）
 I:0001512c:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0xC8（200）	0001512c,00015131	agent	收集目標並清除 tile 暫態後的停頓
-M:00015139:R	struct_field	`item_effect` +0x13 `area`（效果範圍）	00015139,0001513d,00015140	agent	[ESI+0x12] 即 +0x13（ESI 在 fd2_delay_ms 呼叫後仍保留）；加 2 寫進 `data_fd2_battle_anim_phase` 成為游標疊圖模式
-I:0001513d:1	named_const	範圍值換算成 `data_fd2_battle_anim_phase` 游標疊圖模式的基底 2（範圍 0→模式 2 單格、1～3→模式 3～5 菱形）；src/ 寫成字面 2，沒有具名常數	00015139,0001513d,00015140	agent	模式列舉見 fd2_paint_cursor_overlay_pattern 的紀錄：2 只在游標格畫 sprite 1，3、4、5 是半徑 1、2、3 的菱形
+M:00015139:R	struct_field	`item_effect` +0x12 `area`（效果範圍）	00015139,0001513d,00015140	agent	[ESI+0x12] 即 +0x12（ESI 在 fd2_delay_ms 呼叫後仍保留）；加 2 寫進 `data_fd2_battle_cursor_overlay_mode` 成為游標疊圖模式
+I:0001513d:1	named_const	範圍值換算成 `data_fd2_battle_cursor_overlay_mode` 游標疊圖模式的基底 2（範圍 0→模式 2 單格、1～3→模式 3～5 菱形）；src/ 寫成字面 2，沒有具名常數	00015139,0001513d,00015140	agent	模式列舉見 fd2_paint_cursor_overlay_pattern 的紀錄：2 只在游標格畫 sprite 1，3、4、5 是半徑 1、2、3 的菱形
 S:00015145:R	local_var	框架 −0x14（byte）：道具的射程代碼	000150c5,00015145,0001514a,0001514d	agent	ESP 為入口 −0x34，+0x20 得 −0x14；與 0x10 比較決定走範圍型或直線型演出
 I:0001514a:1	named_const	射程代碼的直線模式基底 0x10（CMP 0x10／JGE 即「代碼 ≥ 0x10」）；src/ 寫成 `< 0x10`，沒有具名常數	00015145,0001514a,0001514d	agent	小於 0x10 時游標平移到目標格後跳到 0x152E5 套用效果；否則到 0x15168 跑直線型演出
 S:00015168:R	local_array_elem	框架 −0x34 起 0x20 byte 目標角色索引緩衝區的第 0 byte：第一個命中目標的 `runtime_char` 索引	00015168,0001516c,0001516d,0001516e	agent	ESP 為入口 −0x34，[ESP] 即緩衝區第 0 項；以第 2 個參數（目標角色索引）傳給 fd2_face_char_toward_target
@@ -34,7 +34,7 @@ I:000151b7:1	named_const	加亮起點 0x40：亮度增量從 0x40 逐步減到 0
 I:000151bf:0	named_const	色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面值 0xFF，沒有具名常數	000151bf,000151c6	agent	fd2_set_vga_palette_range_with_add 第 2 個參數
 I:000151c4:0	plain_value	fd2_set_vga_palette_range_with_add 的第 1 個參數：色盤第一個索引，值 0	000151c4,000151c6	agent	從索引 0 起寫入整個色盤
 I:000151ce:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 4	000151ce,000151d0	agent	淡出迴圈每步後的等待
-I:000151dd:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 6（清除游標格 tile map 旗標）；src/ 寫成字面值 6	000151dd,00015287	agent	之後 fd2_pan_cursor_to_tile_animated 平移游標到投射終點格；6 是 fd2_paint_cursor_overlay_pattern 紀錄中清除游標格 tile map 格 +3 byte 的模式值
+I:000151dd:1	named_const	`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 6（清除游標格 tile map 旗標）；src/ 寫成字面值 6	000151dd,00015287	agent	之後 fd2_pan_cursor_to_tile_animated 平移游標到投射終點格；6 是 fd2_paint_cursor_overlay_pattern 紀錄中清除游標格 tile map 格 +3 byte 的模式值
 I:000151e7:1	named_const	射程代碼的直線模式基底 0x10：減去它得直線步數；src/ 寫成區域變數減字面 0x10，沒有具名常數	000151e7,000151f7,0001523a	agent	就地把框架 −0x14 的射程代碼改成直線步數，之後兩次 MOVZX 讀出當倍率
 S:000151e7:R	local_var	框架 −0x14（byte）：道具的射程代碼	000151e7	agent	ESP 為入口 −0x34，+0x20 得 −0x14；SUB 的讀取
 S:000151e7:W	local_var	框架 −0x14（byte）：射程代碼減 0x10 後的直線步數	000151e7,000151f7,0001523a	agent	SUB 寫回同一格，之後當目標座標延伸的倍率
@@ -43,7 +43,7 @@ I:00015224:1	plain_value	0：投射終點 X 小於 0 時截成 0（地圖左界�
 S:0001523a:R	local_var	框架 −0x14（byte）：直線步數	000151e7,0001523a,0001523f,00015247,00015249	agent	乘上（目標 Y − 游標 Y）後加回游標 Y，得投射終點的 Y
 I:00015267:1	plain_value	0：投射終點 Y 小於 0 時截成 0（地圖上界）	00015263,00015265,00015267	agent	0 的寫入
 I:00015271:1	plain_value	0：`data_fd2_battle_tile_map_anim_frame_counter` 歸零	00015271,00015287	agent	0 的寫入，平移游標前重設圖塊動畫畫格
-I:0001528f:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	0001528f	agent	平移到投射終點後關閉游標疊圖
+I:0001528f:1	named_const	`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	0001528f	agent	平移到投射終點後關閉游標疊圖
 I:00015299:1	plain_value	迴圈起點 1：`data_fd2_battle_tile_map_anim_frame_counter` 依序設成 1～8	00015299,0001529e,000152a0,000152ba,000152bb	agent	EBX 是迴圈變數，寫進圖塊動畫畫格計數後重繪並等 1 tick
 I:000152a6:0	flag_value	fd2_composite_battle_frame 的第 1 個參數：布林旗標真（1），略過調色盤循環動畫	000152a6,000152a8	agent	該函式紀錄：不為 0 時略過 fd2_update_palette_cycle_anim
 I:000152b0:0	plain_value	fd2_wait_n_bios_ticks 的第 1 個參數：等待 1 個 BIOS tick	000152b0,000152b2	agent	每畫格的等待

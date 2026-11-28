@@ -4,7 +4,7 @@ S:0001cba9:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標角�
 I:0001cbb9:0	named_const	要繪製的圖塊列數 8（戰場視窗高 8 格）；src/ 寫成字面值 8，沒有具名常數	0001cbb9,0001cbcc	agent	畫面幾何：以第 4 個參數傳給 fd2_composite_battle_tile_map（該函式紀錄中為要繪製的圖塊列數），與 fd2_composite_battle_frame 0x11CD4 傳的值相同
 I:0001cbbb:0	named_const	每列要繪製的圖塊欄數 0xD（戰場視窗寬 13 格）；src/ 寫成字面值 0xd，沒有具名常數	0001cbbb,0001cbcc	agent	畫面幾何：以第 3 個參數傳給 fd2_composite_battle_tile_map（該函式紀錄中為每列要繪製的圖塊欄數），與 fd2_composite_battle_frame 0x11CD6 傳的值相同
 I:0001cbbd:0	named_const	目的緩衝區列距 0x1C8（456 byte）；以第 2 個參數傳給 fd2_composite_battle_tile_map；src/ 寫成字面值 0x1c8，沒有具名常數	0001cbbd,0001cbcc	agent	畫面幾何：該函式紀錄中第 2 個參數是目的緩衝區的列距
-S:0001cbc2:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：目的工作區緩衝區的起點（與 `data_fd2_large_game_state_buffer_ptr` 同版面、列距 0x1C8）	0001cbad-0001cbc2,0001cbc6,0001cbcb,0001cbcc	agent	SUB 後 ESP 為入口 −0x1C，再五次 PUSH 為入口 −0x30，[ESP+0x34] 即入口 +4；加 0x8088 後以第 1 個參數傳給 fd2_composite_battle_tile_map（該函式紀錄中為目的緩衝區中戰場視窗左上角的位址）；呼叫者 0x1CADD 推入 [0x53A49]，0x1CB04 推入 malloc(0x25680) 的回傳值
+S:0001cbc2:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：目的工作區緩衝區的起點（與 `data_fd2_graphics_work_area_ptr` 同版面、列距 0x1C8）	0001cbad-0001cbc2,0001cbc6,0001cbcb,0001cbcc	agent	SUB 後 ESP 為入口 −0x1C，再五次 PUSH 為入口 −0x30，[ESP+0x34] 即入口 +4；加 0x8088 後以第 1 個參數傳給 fd2_composite_battle_tile_map（該函式紀錄中為目的緩衝區中戰場視窗左上角的位址）；呼叫者 0x1CADD 推入 [0x53A49]，0x1CB04 推入 malloc(0x25680) 的回傳值
 I:0001cbc6:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	0001cbc2-0001cbcc	agent	畫面幾何：第 1 個參數 + 0x8088 以 PUSH EAX 成為 fd2_composite_battle_tile_map 的第 1 個參數
 S:0001cbda:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：法術效果精靈在 `data_fd2_resource_portrait_sheet_ptr` 精靈表位移表中的項次（呼叫者傳 0x4A 或 0x4B）	0001cbd1,0001cbda,0001cbde	agent	0x1CBD1 ADD ESP,0x18 後 ESP 回到入口 −0x1C，[ESP+0x2C] 即入口 +0x10；只在 0x1CBDE 當位移表索引；呼叫者 0x1CAD3 推 0x4A、0x1CAFA 推 0x4B
 M:0001cbde:R	array_elem	`data_fd2_resource_portrait_sheet_ptr` 指向的精靈表 +6 起每項 4 byte 位移表的第「第 4 個參數」項（從精靈表起點到該精靈資料的 byte 位移）	0001cbd4-0001cbe4,0001cc0c,0001cc14	agent	讀 [EDX+EAX*4+0x6]，EDX 是 [0x53AD1] 的精靈表起點、EAX 是第 4 個參數；0x1CBE2 加回起點得精靈位址存到框架 −0x1C，命中時以第 2 個參數傳給 fd2_blit_sprite_with_decoded_pixels（該函式紀錄中為精靈資料指標）
@@ -21,12 +21,12 @@ M:0001cc3b:R	struct_field	`runtime_char` +0x05 `flags`（uint8），陣列元素
 I:0001cc3b:1	named_const	`runtime_char` +0x05 `flags` 的位元 0（0x01）：死亡旗標，成立時略過該角色；header 有 `CHARFLAG_DEAD`，src/ 此處寫成字面值 1	0001cc3b,0001cc3f	agent	位元遮罩：TEST 後 JNZ 0x1CC1C 直接進入下一個角色
 M:0001cc41:R	struct_field	`runtime_char` +0x00 `pos_x`（uint8），陣列元素由角色索引決定：角色的戰場 x 座標（格）	0001cc41,0001cc4c-0001cc6e,0001cc95,0001cc9b	agent	讀進 EDX 後與視窗原點 x−1 及原點 x + 視窗最大 x 做有號比較，在範圍外略過；之後減原點 x 乘 0x18 得欄位移
 M:0001cc44:R	struct_field	`runtime_char` +0x01 `pos_y`（uint8），陣列元素由角色索引決定：角色的戰場 y 座標（格）	0001cc44,0001cc70-0001cc93,0001ccad-0001cccb	agent	讀進 ECX 後與視窗原點 y−1 及原點 y + 視窗最大 y + 1 做有號比較，在範圍外略過；之後減原點 y 乘 0x2AC0 得列位移
-M:0001cc48:R	struct_field	`runtime_char` +0x02 `sprite_state`[0]（uint8），陣列元素由角色索引決定：角色在 sprite 快取中的圖像編號	0001cc48,0001cce1,0001ccf8-0001cd00	agent	讀進 EBX，只在沒有命中時於 0x1CCE1 乘 0xC 當 sprite 位移表的索引基底；EBX 在視窗檢查與掃描中未被改寫
-S:0001cc5b:W	spill	框架 −0x14：視窗右界暫存（`data_fd2_battle_view_window_origin_x` + `data_fd2_battle_view_window_max_x`）	0001cc56-0001cc6e	agent	ESP 為入口 −0x1C，[ESP+0x8] 即框架 −0x14；寫入原點 x、0x1CC64 加上最大 x、0x1CC68 讀回比較，之後被 0x1CC7F 覆寫；src/ 把這個和直接寫在比較式中，沒有對應變數
+M:0001cc48:R	struct_field	`runtime_char` +0x02 `sprite_slot`（uint8），陣列元素由角色索引決定：角色在 sprite 快取中的圖像編號	0001cc48,0001cce1,0001ccf8-0001cd00	agent	讀進 EBX，只在沒有命中時於 0x1CCE1 乘 0xC 當 sprite 位移表的索引基底；EBX 在視窗檢查與掃描中未被改寫
+S:0001cc5b:W	spill	框架 −0x14：視窗右界暫存（`data_fd2_battle_view_window_origin_x` + `data_fd2_battle_view_window_width_tiles`）	0001cc56-0001cc6e	agent	ESP 為入口 −0x1C，[ESP+0x8] 即框架 −0x14；寫入原點 x、0x1CC64 加上最大 x、0x1CC68 讀回比較，之後被 0x1CC7F 覆寫；src/ 把這個和直接寫在比較式中，沒有對應變數
 S:0001cc64:R	spill	框架 −0x14：視窗右界暫存，讀出原點 x 以加上最大 x	0001cc5b,0001cc5f,0001cc64	agent	ADD [ESP+0x8],EAX 的讀取半；EAX 是 [0x51A87]
 S:0001cc64:W	spill	框架 −0x14：視窗右界暫存，寫回原點 x + 最大 x	0001cc64,0001cc68	agent	ADD [ESP+0x8],EAX 的寫入半，0x1CC68 讀回
 S:0001cc68:R	spill	框架 −0x14：視窗右界暫存（原點 x + 最大 x）	0001cc64,0001cc68,0001cc6c,0001cc6e	agent	讀進 EAX 後 CMP EDX,EAX，pos_x 有號大於它時 JG 略過該角色
-S:0001cc7f:W	spill	框架 −0x14：視窗下界暫存（`data_fd2_battle_view_window_origin_y` + `data_fd2_battle_view_window_max_y`）	0001cc7a-0001cc93	agent	寫入原點 y、0x1CC88 加上最大 y、0x1CC8C 讀回後加 1 比較，之後被 0x1CCA9 覆寫；src/ 把這個和直接寫在比較式中，沒有對應變數
+S:0001cc7f:W	spill	框架 −0x14：視窗下界暫存（`data_fd2_battle_view_window_origin_y` + `data_fd2_battle_view_window_height_tiles`）	0001cc7a-0001cc93	agent	寫入原點 y、0x1CC88 加上最大 y、0x1CC8C 讀回後加 1 比較，之後被 0x1CCA9 覆寫；src/ 把這個和直接寫在比較式中，沒有對應變數
 S:0001cc88:R	spill	框架 −0x14：視窗下界暫存，讀出原點 y 以加上最大 y	0001cc7f,0001cc83,0001cc88	agent	ADD [ESP+0x8],EAX 的讀取半；EAX 是 [0x51A8B]
 S:0001cc88:W	spill	框架 −0x14：視窗下界暫存，寫回原點 y + 最大 y	0001cc88,0001cc8c	agent	ADD [ESP+0x8],EAX 的寫入半，0x1CC8C 讀回
 S:0001cc8c:R	spill	框架 −0x14：視窗下界暫存（原點 y + 最大 y）	0001cc88,0001cc8c,0001cc90,0001cc91,0001cc93	agent	讀進 EAX 後 INC，CMP ECX,EAX，pos_y 有號大於它時 JG 略過該角色

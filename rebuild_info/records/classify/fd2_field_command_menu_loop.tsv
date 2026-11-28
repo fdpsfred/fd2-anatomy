@@ -18,7 +18,7 @@ I:00016fd3:1	named_const	fd2_settings_menu_input_step 的取消結果碼 −1（
 I:00016fd8:1	named_const	本函式的選單結果碼 1（關閉選單、回到戰場操作）；src/ 寫成字面值 1，沒有具名常數	000118c6-000118d5,00016fd6,00016fd8,0001716a,000171ab,00019f08,0001a198	agent	共用尾段：選單取消（0x16FD6 落入）、行軍結束（0x1716A）、詢問取消（0x171AB）與 fd2_field_menu_status_save_load_quit_dispatch 的狀態、存檔、讀取路徑（0x19F08、0x1A198，框架形狀相同）都跳到這裡；唯一呼叫者 fd2_game_main_loop 在 0x118CA 回傳 0 時再呼叫本函式、0x118CE 等於 1 時把結果改成 0，其餘原樣傳出，三種值是結果碼	
 I:00016fe4:1	named_const	`data_fd2_ui_menu_cursor_idx` 的選項編號 0（上槽：狀態／存檔／讀取／離開子選單）；src/ 寫成字面 0，沒有具名常數	00016fe4,00016feb,00016fed	agent	依 fd2_settings_menu_input_step 紀錄游標是方向槽編號；為 0 時呼叫 fd2_field_menu_status_save_load_quit_dispatch，否則 JNZ 0x16FF4 比較其他槽	
 I:00016ff4:1	named_const	`data_fd2_ui_menu_cursor_idx` 的選項編號 1（左槽：行軍）；src/ 寫成字面 1，沒有具名常數	00016ff4,00016ffb	agent	為 1 時走 0x17001 的「決定要行軍嗎？」流程，否則 JNZ 0x171B0	
-M:00017006:R	struct_field	`runtime_char` +0x07 `portrait_id`（uint8，陣列第 0 個角色的肖像編號）	00017001,00017006,0001700a,0001700b	agent	EAX 是 `data_fd2_battle_runtime_char_array_ptr`（0x53A45）本身，沒有加索引，讀的是第 0 筆；MOVZX 後成為 fd2_dialog_open_speaker_portrait 的第 1 個參數（DATO.DAT 肖像編號），由陣列第 0 個角色發言	
+M:00017006:R	struct_field	`runtime_char` +0x07 `form_id`（uint8，陣列第 0 個角色的肖像編號）	00017001,00017006,0001700a,0001700b	agent	EAX 是 `data_fd2_battle_runtime_char_array_ptr`（0x53A45）本身，沒有加索引，讀的是第 0 筆；MOVZX 後成為 fd2_dialog_open_speaker_portrait 的第 1 個參數（DATO.DAT 肖像編號），由陣列第 0 個角色發言	
 I:00017013:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字輸出時執行肖像眨眼動畫的旗標），值 1（真）	00017013,00017035,0001703a	agent	9 次 PUSH 中最先推入，0x17035 CALL 時位於入口 +0x24，0x1703A ADD ESP,0x24 清除；依 callee 紀錄只當真假值使用	
 I:00017015:0	named_const	遊戲文字的行高 0x13 列；src/ 寫成字面值 0x13，沒有具名常數	00017015,00017035	agent	fd2_display_dialog_scene 第 8 個參數（入口 +0x20，每行文字的高度）	
 I:00017017:0	named_const	遊戲文字的背景色盤索引 0x4A；src/ 寫成字面值 0x4a，沒有具名常數	00017017,00017035	agent	fd2_display_dialog_scene 第 7 個參數（入口 +0x1C，字形背景色盤索引）	
@@ -38,7 +38,7 @@ I:00017075:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ �
 I:0001707a:0	named_const	肖像對話框第二行文字起點的 VGA 位址 0xAB6E3（0xA0000 + 0x92×0x140 + 0x63，比 0xA9F23 低一個行高 0x13 列）；src/ 寫成字面值 0xab6e3，沒有具名常數	0001707a,0001708a	agent	硬體位址：fd2_display_dialog_scene 第 3 個參數（入口 +0xC）；沒有重新開啟對話框，回應句接在詢問句的下一行	
 I:0001707f:0	named_const	遊戲文字頁 0x1A2（「那麼全軍發進吧！」）；src/ 寫成字面值 0x1a2，沒有具名常數	0001707f,00017084,0001708a	agent	遊戲 ID：fd2_display_dialog_scene 第 2 個參數（入口 +8，頁編號），第 1 個參數是 0x17084 推入的 `data_fd2_all_game_text_ptr`；文字見 assets/text/global_text.md Page 418	
 I:00017092:0	plain_value	關閉對話框前等待 200 毫秒	00017092,00017097	agent	fd2_delay_ms 的毫秒數	
-I:000170b0:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	000170b0	agent	全軍走動前把游標疊圖模式設為 0，0x17159 走完並跑完回合後設回 1；其他函式的紀錄把同一個全域的值 0 歸為模式列舉中「無疊圖」的值	
+I:000170b0:1	named_const	`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	000170b0	agent	全軍走動前把游標疊圖模式設為 0，0x17159 走完並跑完回合後設回 1；其他函式的紀錄把同一個全域的值 0 歸為模式列舉中「無疊圖」的值	
 I:000170ba:1	flag_value	`data_fd2_ui_play_active_flag` 的假值 0	000170ba,00017163	agent	全軍走動與 fd2_run_full_turn_cycle 期間關閉，0x17163 再設回 1	
 I:000170d4:1	stride_part	角色索引乘 `RUNTIME_CHAR_SIZE`（0x50）分解中的 SHL 2（×4）	000170d2-000170e2	agent	EAX=EBX（迴圈索引），SHL 2 後 0x170D7 LEA 加回 EBX 得 ×5，再 SHL 4 成 ×0x50，加上 `data_fd2_battle_runtime_char_array_ptr` 得第 EBX 個 `runtime_char`	
 D:000170d7:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：LEA EDX,[EBX+EAX*1] 把 i 與 i×4 相加得 i×5	000170d4,000170d7,000170da	agent	倍率 1、位移 0 的 LEA 做加法，結果再 SHL 4 成為 i×0x50	
@@ -49,12 +49,12 @@ M:000170ea:R	struct_field	`runtime_char` +0x06 `team`（uint8，隊伍編號）	
 I:000170ee:1	named_const	隊伍編號 `TEAM_PLAYER`（值 2）	000170ee,000170f1	agent	只有我方角色參加行軍	
 M:000170f3:R	struct_field	`runtime_char` +0x00 `pos_x`（uint8，所在格 x）	000170f3,000170fb,000170fc	agent	MOVZX 讀到 EDX，後推入成為 fd2_pan_cursor_to_tile_animated 的第 1 個參數（目標格 world X）	
 M:000170f6:R	struct_field	`runtime_char` +0x01 `pos_y`（uint8，所在格 y）	000170f6,000170fa,000170fc	agent	MOVZX 讀到 EAX，先推入成為 fd2_pan_cursor_to_tile_animated 的第 2 個參數（目標格 world Y）	
-I:00017104:1	named_const	寫入 `data_fd2_battle_ai_post_action_consequence_idx` 的哨兵值 0xFF（沒有待處理的事件）	00017104,0001711b,00017125	agent	每個角色走動前設成 0xFF，走動後與 0xFF 比較，不相等才以它為索引呼叫 0x51B91 表，是「無事件」哨兵	
+I:00017104:1	named_const	寫入 `data_fd2_chapter_pending_event_handler_idx` 的哨兵值 0xFF（沒有待處理的事件）	00017104,0001711b,00017125	agent	每個角色走動前設成 0xFF，走動後與 0xFF 比較，不相等才以它為索引呼叫 0x51B91 表，是「無事件」哨兵	
 I:0001710e:0	flag_value	fd2_ai_walk_to_target_tile 第 4 個參數：隊伍選擇旗標 1（非 0，標記 team 不為 0 的存活角色所在格）	0001710e,00017113	agent	4 次 PUSH 中最先推入（0x1710E），0x17113 CALL 時位於入口 +0x10，是 fd2_ai_walk_to_target_tile 的第 4 個參數；依 callee 紀錄原樣傳給 fd2_paint_threat_overlay_for_team 與 fd2_mark_char_occupant_tiles_for_team 的第 2 個參數；後者只判斷是否為 0	
-I:0001711b:1	named_const	`data_fd2_battle_ai_post_action_consequence_idx` 的哨兵值 0xFF（沒有待處理的事件）	00017104,0001711b,00017125	agent	與 0x17104 寫入的同一個哨兵比較，等於 0xFF 時跳過事件處理表呼叫	
-M:0001712d:R	array_elem	`data_fd2_battle_ai_post_action_consequence_table`（0x51B91，章節事件處理函式指標表，每項 4 byte）第 `data_fd2_battle_ai_post_action_consequence_idx` 項：要呼叫的章節事件處理函式	00017127,0001712c,0001712d,00017134	agent	EAX 是 0x17127 讀出的事件索引（已確認不等於 0xFF），讀函式指標後間接呼叫，唯一參數是 0x1712C 推入的 EBX（剛走動角色的 `runtime_char` 陣列索引，與事件處理函式紀錄中格事件路徑傳入的角色索引同義）	
+I:0001711b:1	named_const	`data_fd2_chapter_pending_event_handler_idx` 的哨兵值 0xFF（沒有待處理的事件）	00017104,0001711b,00017125	agent	與 0x17104 寫入的同一個哨兵比較，等於 0xFF 時跳過事件處理表呼叫	
+M:0001712d:R	array_elem	`data_fd2_chapter_event_handler_table`（0x51B91，章節事件處理函式指標表，每項 4 byte）第 `data_fd2_chapter_pending_event_handler_idx` 項：要呼叫的章節事件處理函式	00017127,0001712c,0001712d,00017134	agent	EAX 是 0x17127 讀出的事件索引（已確認不等於 0xFF），讀函式指標後間接呼叫，唯一參數是 0x1712C 推入的 EBX（剛走動角色的 `runtime_char` 陣列索引，與事件處理函式紀錄中格事件路徑傳入的角色索引同義）	
 I:0001714a:0	flag_value	fd2_composite_battle_frame 第 1 個參數：略過調色盤循環的旗標 0（假，推進調色盤循環動畫）	0001714a,0001714c	agent	依 callee 紀錄為 0 時呼叫 fd2_update_palette_cycle_anim，當布林使用	
-I:00017159:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 1（只在游標格畫 sprite 0）；src/ 寫成字面值 1	00017154,00017159	agent	fd2_run_full_turn_cycle 之後恢復游標疊圖模式；其他函式的紀錄把值 1 歸為模式列舉值，不是布林	
+I:00017159:1	named_const	`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 1（只在游標格畫 sprite 0）；src/ 寫成字面值 1	00017154,00017159	agent	fd2_run_full_turn_cycle 之後恢復游標疊圖模式；其他函式的紀錄把值 1 歸為模式列舉值，不是布林	
 I:00017163:1	flag_value	`data_fd2_ui_play_active_flag` 的真值 1	000170ba,00017163	agent	行軍與回合轉換結束後重新開啟	
 I:0001716f:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字輸出時執行肖像眨眼動畫的旗標），值 1（真）	0001716f,00017191,00017196	agent	共用的取消訊息區塊，進入者是行軍詢問取消（0x17056、0x17063）、結束回合詢問取消（0x1721D、0x1722A）與 fd2_field_menu_status_save_load_quit_dispatch 的離開戰場詢問取消（0x1A2A8、0x1A2B5，ESP 同為各自入口 −0x2C）；9 次 PUSH 中最先推入，0x17191 CALL 時位於入口 +0x24；依 callee 紀錄只當真假值使用	
 I:00017171:0	named_const	遊戲文字的行高 0x13 列；src/ 寫成字面值 0x13，沒有具名常數	00017171,00017191	agent	fd2_display_dialog_scene 第 8 個參數（入口 +0x20）；三條進入路徑都相同	

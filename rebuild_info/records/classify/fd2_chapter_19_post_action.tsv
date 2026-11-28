@@ -1,4 +1,4 @@
 key	class	target	basis	judge	note	range
 I:00020935:1	named_const	`data_fd2_battle_turn_counter` 的回合門檻 6：第 19 章從第 7 回合起才檢查必須存活的角色，src/ 寫成字面 6	00020935-0002093c	agent	與回合計數比較，0x2093C `JLE`（有號）在回合 ≤ 6 時跳到 0x20956 RET、略過角色死亡檢查，屬遊戲劇情指定的回合數（規則數值）	
 I:0002093e:0	named_const	`runtime_char` 陣列索引（角色編號）0x40：第 19 章第 7 回合起必須存活的角色，src/ 寫成字面 0x40	0002093e-0002094a	agent	以第 1 個參數傳給 `fd2_check_char_is_dead`（其紀錄：參數是 `runtime_char` 陣列索引），0x20945 `ADD ESP,0x4` 清除；回傳非 0（死亡）時 0x2094A JZ 不跳、走到 0x2094C 寫結束碼 1，屬遊戲劇情指定的角色編號	
-I:0002094c:1	named_const	`data_fd2_chapter_event_or_battle_end_code` 的戰鬥結束碼 1：遊戲結束（敗北），src/ 寫成字面 1	00020948-0002094c	agent	回合 > 6 且角色 0x40 死亡時寫入，覆蓋 0x20930 `fd2_check_battle_end_condition` 寫入的結束碼；與該函式在 0x206B9 寫的主角死亡結束碼 1 是同一個值、同一組結束碼列舉值（0、1、2）	
+I:0002094c:1	named_const	`data_fd2_battle_end_code` 的戰鬥結束碼 1：遊戲結束（敗北），src/ 寫成字面 1	00020948-0002094c	agent	回合 > 6 且角色 0x40 死亡時寫入，覆蓋 0x20930 `fd2_check_battle_end_condition` 寫入的結束碼；與該函式在 0x206B9 寫的主角死亡結束碼 1 是同一個值、同一組結束碼列舉值（0、1、2）	

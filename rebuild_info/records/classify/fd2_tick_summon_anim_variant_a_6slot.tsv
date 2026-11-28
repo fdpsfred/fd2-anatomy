@@ -1,6 +1,6 @@
 key	class	target	basis	judge	note	range
-I:000269e6:1	named_const	`data_fd2_battle_summon_anim_variant_a_10color_y_offset_table` 的元素數 10（REP MOVSD 的 dword 計數）；src/ 寫成 memcpy 的長度 40	000269e6,000269f2	agent	ECX=10 後 REP MOVSD 搬 10 個 dword，值等於表格的元素數（int32[10]）	
-M:000269f2:R	block_range	`data_fd2_battle_summon_anim_variant_a_10color_y_offset_table`（0x524A8 起 10 個 int32）整段	000269e6,000269ed,000269f2	agent	ESI 由 0x269ED 指向表格起點；REP MOVSD 一次把整張表搬到框架區域陣列，對應 src/ 的 memcpy；個別元素的意義在讀取副本的 0x26B16 決定	len=I:000269e6:1*4
+I:000269e6:1	named_const	`data_fd2_battle_summon_anim_variant_a_x_offset_table` 的元素數 10（REP MOVSD 的 dword 計數）；src/ 寫成 memcpy 的長度 40	000269e6,000269f2	agent	ECX=10 後 REP MOVSD 搬 10 個 dword，值等於表格的元素數（int32[10]）	
+M:000269f2:R	block_range	`data_fd2_battle_summon_anim_variant_a_x_offset_table`（0x524A8 起 10 個 int32）整段	000269e6,000269ed,000269f2	agent	ESI 由 0x269ED 指向表格起點；REP MOVSD 一次把整張表搬到框架區域陣列，對應 src/ 的 memcpy；個別元素的意義在讀取副本的 0x26B16 決定	len=I:000269e6:1*4
 M:000269f2:W	block_range	框架 −0x3C 起 0x28 byte 的區域陣列（10 個 int32，表格的副本）	000269e1,000269eb,000269f2	agent	SUB ESP,0x2C 後 ESP 為入口 −0x3C，0x269EB MOV EDI,ESP 讓 EDI 指向它；REP MOVSD 填滿整個陣列	len=I:000269e6:1*4
 S:000269f4:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的 `runtime_char` 索引	000269f4,000269f8,000269fa,000269fd,000269ff,00026a07	agent	SUB 後 ESP 為入口 −0x3C，+0x40 得 +4；乘 0x50 索引 runtime_char 陣列取 team；呼叫者 fd2_play_spell_cast_sequence 在 0x2AC1E 推入它自己的入口 +4，該值在 0x2A87F 同樣乘 0x50 索引 runtime_char	
 I:000269fa:1	stride_part	`RUNTIME_CHAR_SIZE` 0x50 的乘法分解：SHL 2 把索引乘 4，再加回索引得 5 倍	000269f8,000269fa,000269fd	agent	SHL 後 0x269FD ADD EDX,EAX 得 5×索引	
@@ -20,12 +20,12 @@ S:00026a35:W	local_var	框架 −0x14 的 int32 迴圈索引 i（槽位 0～5）
 S:00026a3b:R	local_var	框架 −0x14 的迴圈索引 i（槽位 0～5）	00026a3b,00026a3f,00026a41	agent	NEG 後 ADD EDX,EDX 得 −2i	
 S:00026a43:R	local_var	框架 −0x14 的迴圈索引 i（槽位 0～5）	00026a43,00026a47,00026a4e	agent	同時當兩個槽位陣列的索引與寫入 0x53FFC 的值	
 M:00026a47:W	array_elem	`data_fd2_battle_summon_anim_variant_a_6slot_frame_counter_array` 第 i 項（int32 槽位畫格計數），寫入 −2×i	00026a3b,00026a3f,00026a41,00026a43,00026a47	agent	SIB 倍率 4；各槽起始畫格錯開 2 格，負值表示還沒開始	
-M:00026a4e:W	array_elem	`data_fd2_battle_summon_anim_variant_a_6slot_color_idx_array` 第 i 項（int32，該槽使用的區域位移陣列索引），寫入 i	00026a43,00026a4e	agent	SIB 倍率 4，值就是索引 EAX	
+M:00026a4e:W	array_elem	`data_fd2_battle_summon_anim_variant_a_6slot_x_offset_idx_array` 第 i 項（int32，該槽使用的區域位移陣列索引），寫入 i	00026a43,00026a4e	agent	SIB 倍率 4，值就是索引 EAX	
 I:00026a5c:1	plain_value	亂數取奇偶的除數 2	00026a55,00026a5a,00026a5c,00026a64,00026a66	agent	fd2_advance_rng_state 回傳的新種子（高 16 bit 為 0）IDIV 2 取餘數 0 或 1；被除數非負，有號除法與無號相同	
 I:00026a61:1	compiler_idiom	有號除法前的符號擴展 SAR EDX,31	00026a5a,00026a61,00026a64	agent	EDX = 種子的符號位元擴展，與 EAX 組成 IDIV 的被除數；沒有原始碼數值	
 I:00026a68:1	stride_part	精靈索引中每組 7 格的乘法分解：SHL 3 得 8r，再減 r 得 7r	00026a66,00026a68,00026a6b	agent	r 是亂數餘數 0 或 1；結果 0 或 7 寫進 0x54014 陣列，0x26B1F 讀出加畫格數當 fd2_blit_indexed_sprite 的精靈索引，畫格數只取 0～6（0x26AFD），所以選的是第 0～6 或第 7～13 號精靈	
 S:00026a6d:R	local_var	框架 −0x14 的迴圈索引 i（槽位 0～5）	00026a6d,00026a71	agent	當 0x54014 陣列的索引	
-M:00026a71:W	array_elem	`data_fd2_battle_summon_anim_variant_a_6slot_jitter_byte_array` 第 i 項（uint8，該槽的精靈索引基底 0 或 7）	00026a66,00026a6b,00026a6d,00026a71	agent	寫入 AL = 7×(亂數 mod 2)；倍率 1 的 byte 陣列	
+M:00026a71:W	array_elem	`data_fd2_battle_summon_anim_variant_a_6slot_sprite_base_array` 第 i 項（uint8，該槽的精靈索引基底 0 或 7）	00026a66,00026a6b,00026a6d,00026a71	agent	寫入 AL = 7×(亂數 mod 2)；倍率 1 的 byte 陣列	
 S:00026a77:R	local_var	框架 −0x14 的迴圈索引 i（槽位 0～5）	00026a77	agent	INC 遞增	
 S:00026a77:W	local_var	框架 −0x14 的迴圈索引 i（槽位 0～5）	00026a77	agent	INC 遞增	
 I:00026a7b:1	named_const	槽位數 6（三個槽位陣列的元素數）；src/ 寫成字面值 6	00026a7b,00026a80	agent	CMP/JL：i 小於 6 才繼續；0x53FE4、0x53FFC 兩個 int32[6] 與 0x54014 的 uint8[6] 都是 6 項	
@@ -55,11 +55,11 @@ M:00026afd:R	array_elem	`data_fd2_battle_summon_anim_variant_a_6slot_frame_count
 I:00026afd:1	named_const	每組精靈的畫格數 7（畫格計數 0～6 才繪製）；src/ 寫成字面值 7	00026afd,00026b04,00026b26	agent	畫格數加上 0 或 7 的精靈索引基底（0x26A68 的 ×7）當精靈索引，兩組各 7 格	
 I:00026b06:0	named_const	fd2_blit_indexed_sprite 第 5 個參數繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1	00026b06,00026b31	agent	依 fd2_blit_indexed_sprite 的紀錄，0xFFFFFFFF 是原色複製模式	
 S:00026b08:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目的緩衝區的列距（byte）	00026b06,00026b08,00026b31	agent	PUSH -1 後 ESP 為入口 −0x40，+0x50 得 +0x10；原樣以第 4 個參數傳給 fd2_blit_indexed_sprite；呼叫者傳 0x140 或 0x280（0x2AC11、0x2AC7A）	
-M:00026b0c:R	array_elem	`data_fd2_battle_summon_anim_variant_a_6slot_color_idx_array` 第 i 項（int32，該槽使用的區域位移陣列索引）	00026af1,00026b0c,00026b16	agent	EAX 是 i×4；讀出值當 0x26B16 區域陣列的索引	
+M:00026b0c:R	array_elem	`data_fd2_battle_summon_anim_variant_a_6slot_x_offset_idx_array` 第 i 項（int32，該槽使用的區域位移陣列索引）	00026af1,00026b0c,00026b16	agent	EAX 是 i×4；讀出值當 0x26B16 區域陣列的索引	
 S:00026b12:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目的緩衝區的基底線性位址	00026b08,00026b12,00026b16,00026b1a,00026b31	agent	兩次 PUSH 後 ESP 為入口 −0x44，+0x50 得 +0xC；加上區域位移陣列的一項後以第 3 個參數傳給 fd2_blit_indexed_sprite	
 S:00026b16:R	local_array_elem	框架 −0x3C 起 10 個 int32 區域陣列的第 color 項（加到目的緩衝區基底位址的 byte 位移）	00026b0c,00026b16,00026b1a	agent	ESP 為入口 −0x44，+8 得 −0x3C，EDX 是 0x53FFC 讀出的索引，倍率 4	
 S:00026b1b:R	local_var	框架 −0x14 的迴圈索引 i（槽位 0～5）	00026b1a,00026b1b,00026b1f	agent	三次 PUSH 後 ESP 為入口 −0x48，+0x34 得 −0x14；當 0x54014 陣列的索引	
-M:00026b1f:R	array_elem	`data_fd2_battle_summon_anim_variant_a_6slot_jitter_byte_array` 第 i 項（uint8，該槽的精靈索引基底 0 或 7）	00026b1b,00026b1f,00026b26,00026b2c	agent	MOVZX byte；加畫格計數後以第 2 個參數（精靈索引）傳給 fd2_blit_indexed_sprite	
+M:00026b1f:R	array_elem	`data_fd2_battle_summon_anim_variant_a_6slot_sprite_base_array` 第 i 項（uint8，該槽的精靈索引基底 0 或 7）	00026b1b,00026b1f,00026b26,00026b2c	agent	MOVZX byte；加畫格計數後以第 2 個參數（精靈索引）傳給 fd2_blit_indexed_sprite	
 M:00026b26:R	array_elem	`data_fd2_battle_summon_anim_variant_a_6slot_frame_counter_array` 第 i 項（int32 槽位畫格計數）	00026af1,00026b26,00026b2c	agent	EAX 仍是 i×4；與精靈索引基底相加成第 2 個參數	
 S:00026b2d:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：精靈表的起點位址	00026b2c,00026b2d,00026b31	agent	四次 PUSH 後 ESP 為入口 −0x4C，+0x54 得 +8；原樣以第 1 個參數傳給 fd2_blit_indexed_sprite；呼叫者在 0x2AC17 推入 0x2AAE8 由資源載入得到的位址	
 S:00026b39:R	local_var	框架 −0x14 的迴圈索引 i（槽位 0～5）	00026b36,00026b39,00026b3d	agent	ADD ESP,0x14 後 ESP 回到入口 −0x3C，+0x28 得 −0x14	
@@ -79,11 +79,11 @@ M:00026b7a:R	array_elem	`data_fd2_battle_summon_anim_variant_a_6slot_frame_count
 I:00026b7a:1	named_const	槽位畫格週期 8（前進到畫格 8 時換位重新開始）；src/ 寫成字面值 8	00026b7a,00026b81,00026bbe	agent	等於 8 才進入換位與重設畫格計數為 0 的區塊	
 I:00026ba3:1	named_const	區域位移陣列的元素數 10（顏色輪替計數取模 10）；src/ 寫成字面值 10	00026b96,00026b9c,00026ba3,00026bad,00026baf	agent	IDIV 的餘數寫回 0x5401A，再當槽位的位移陣列索引，所以範圍和 10 項的位移表一致	
 I:00026baa:1	compiler_idiom	有號除法前的符號擴展 SAR EDX,31	00026ba8,00026baa,00026bad	agent	EDX = 零擴展計數的符號位元擴展，與 EAX 組成 IDIV 的被除數；沒有原始碼數值	
-M:00026bb8:W	array_elem	`data_fd2_battle_summon_anim_variant_a_6slot_color_idx_array` 第 i 項（int32，該槽使用的區域位移陣列索引），寫入新的輪替計數	00026b77,00026bb5,00026bb8	agent	EBX 是 i×4；值是 0x5401A 遞增後取模 10 的結果	
+M:00026bb8:W	array_elem	`data_fd2_battle_summon_anim_variant_a_6slot_x_offset_idx_array` 第 i 項（int32，該槽使用的區域位移陣列索引），寫入新的輪替計數	00026b77,00026bb5,00026bb8	agent	EBX 是 i×4；值是 0x5401A 遞增後取模 10 的結果	
 M:00026bbe:W	array_elem	`data_fd2_battle_summon_anim_variant_a_6slot_frame_counter_array` 第 i 項（int32 槽位畫格計數），重設為 0	00026b77,00026bbe	agent	EBX 是 i×4	
 I:00026bbe:1	plain_value	畫格計數重設值 0	00026bbe	agent	重新從第一格開始	
 I:00026bcf:1	plain_value	亂數取奇偶的除數 2	00026bc8,00026bcd,00026bcf,00026bd7,00026bd9	agent	fd2_advance_rng_state 回傳的新種子 IDIV 2 取餘數 0 或 1；被除數非負，有號除法與無號相同	
 I:00026bd4:1	compiler_idiom	有號除法前的符號擴展 SAR EDX,31	00026bcd,00026bd4,00026bd7	agent	EDX = 種子的符號位元擴展，與 EAX 組成 IDIV 的被除數；沒有原始碼數值	
 I:00026bdb:1	stride_part	精靈索引中每組 7 格的乘法分解：SHL 3 得 8r，再減 r 得 7r	00026bd9,00026bdb,00026bde	agent	r 是亂數餘數 0 或 1；結果 0 或 7 是該槽重新開始後的精靈索引基底，與 0x26A68 相同	
 S:00026be0:R	local_var	框架 −0x14 的迴圈索引 i（槽位 0～5）	00026be0,00026be4	agent	當 0x54014 陣列的索引	
-M:00026be4:W	array_elem	`data_fd2_battle_summon_anim_variant_a_6slot_jitter_byte_array` 第 i 項（uint8，該槽的精靈索引基底 0 或 7）	00026bde,00026be0,00026be4	agent	寫入 AL = 7×(亂數 mod 2)	
+M:00026be4:W	array_elem	`data_fd2_battle_summon_anim_variant_a_6slot_sprite_base_array` 第 i 項（uint8，該槽的精靈索引基底 0 或 7）	00026bde,00026be0,00026be4	agent	寫入 AL = 7×(亂數 mod 2)	

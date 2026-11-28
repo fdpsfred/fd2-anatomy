@@ -2,7 +2,7 @@ key	class	target	basis	judge	note	range
 S:00014b89:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：走動角色的 `runtime_char` 陣列索引	00014b86,00014b89,00014bba,00014bbb	agent	SUB ESP,0x34 後 ESP 為入口 −0x44，+0x50 得 +0xC；乘 0x50 取角色紀錄，並以第 1 個參數傳給 fd2_check_char_status_immunity	
 I:00014b8f:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：SHL 2 後加回原值得 ×5	00014b8d-00014b94	agent	與 0x14B94 的 SHL 4 合成 ×0x50（`RUNTIME_CHAR_SIZE`）	
 I:00014b94:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：×5 後 SHL 4 得 ×0x50	00014b8f-00014b9d	agent	加上 `data_fd2_battle_runtime_char_array_ptr` 得 EBX = 角色紀錄位址	
-M:00014b9f:R	struct_field	`runtime_char` +0x3B（uint8，`combat_aux_block` [0x14]）：移動力	00014b9d,00014b9f,00014ba3	agent	存進框架 −0x38，當可用移動步數傳給 fd2_pathfind_to_destination 與 fd2_init_movement_range_floodfill	
+M:00014b9f:R	struct_field	`runtime_char` +0x3B（uint8，`move_range`）：移動力	00014b9d,00014b9f,00014ba3	agent	存進框架 −0x38，當可用移動步數傳給 fd2_pathfind_to_destination 與 fd2_init_movement_range_floodfill	
 S:00014ba3:W	local_var	框架 −0x38：移動力（`runtime_char` +0x3B）	00014b9f,00014ba3	agent	ESP 為入口 −0x44，+0xC 得 −0x38	
 M:00014ba7:R	struct_field	`runtime_char` +0x00 `pos_x`（uint8）	00014ba7,00014baa	agent	存進框架 −0x34	
 S:00014baa:W	local_var	框架 −0x34：起點 x 座標（角色 `pos_x`）	00014ba7,00014baa	agent	ESP 為入口 −0x44，+0x10 得 −0x34	

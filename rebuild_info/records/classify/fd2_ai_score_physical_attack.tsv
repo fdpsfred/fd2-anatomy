@@ -14,11 +14,11 @@ I:0001427e:1	plain_value	`data_fd2_battle_ai_best_physical_score` 的重設值 0
 I:00014288:0	named_const	fd2_find_equipped_item_by_kind 第 2 個參數的裝備類別 0：找道具 ID 小於 0x80 的已裝備格（武器）；src/ 寫成字面 0	00014288,0001428a,0001428b	agent	最先推入，成為第 2 個參數；依 callee 紀錄只看是否為 0，0 時找 ID 小於 0x80 的已裝備格	
 I:00014293:1	named_const	fd2_find_equipped_item_by_kind 回傳「找不到符合的已裝備格」的哨兵值 −1；src/ 寫成字面 0xFFFFFFFF	00014290,00014293,00014296	agent	等於 −1（沒有裝備武器）時跳 0x145C3 回傳 0，不配置緩衝區	
 S:0001429d:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：行動角色的 `runtime_char` 陣列索引	0001429c,0001429d,000142a1	agent	PUSH EAX 後 ESP 為入口 −0x68，+0x6C 得入口 +4；後推入成為 fd2_get_inventory_slot_item_id 的第 1 個參數，先推入的 EAX（已裝備格索引）是第 2 個參數	
-M:000142b2:R	struct_field	`item_effect` +0x0C（uint8，`range_min`），元素為裝備武器的道具編號：武器最小射程	000142a9-000142b6	agent	fd2_get_item_effect_entry 回傳該筆 +1 的位址，+0xB 即 +0x0C；存進框架 −0x54	
-S:000142b6:W	local_var	框架 −0x54：武器最小射程（`item_effect` +0x0C `range_min`）	000142b2,000142b6,00014434	agent	ESP 為入口 −0x64，+0x10 得 −0x54；在 0x14434 推入成為 fd2_compute_aoe_targets 的第 5 個參數（內圈排除半徑）	
-M:000142ba:R	struct_field	`item_effect` +0x0D（uint8，`range_max`），元素為裝備武器的道具編號：武器最大射程	000142a9,000142ba,000142be	agent	回傳的位址是該筆 +1，+0xC 即 +0x0D；存進框架 −0x50	
-S:000142be:W	local_var	框架 −0x50：武器最大射程（`item_effect` +0x0D `range_max`）	000142ba,000142be,00014438	agent	ESP 為入口 −0x64，+0x14 得 −0x50；在 0x14438 推入成為 fd2_compute_aoe_targets 的第 4 個參數（範圍代碼）	
-M:000142c2:R	struct_field	`runtime_char` +0x3B（uint8，`combat_aux_block` [0x14]），元素為第 1 個參數（行動角色）：移動力	000142c2,0001433d,00014344	agent	存進 EDI，在 0x1433D 推入成為 fd2_init_movement_range_floodfill 的第 4 個參數（移動步數上限）	
+M:000142b2:R	struct_field	`item_effect` +0x0B（uint8，`range_min`），元素為裝備武器的道具編號：武器最小射程	000142a9-000142b6	agent	fd2_get_item_effect_entry 回傳該筆的位址，+0xB 即 +0x0B；存進框架 −0x54	
+S:000142b6:W	local_var	框架 −0x54：武器最小射程（`item_effect` +0x0B `range_min`）	000142b2,000142b6,00014434	agent	ESP 為入口 −0x64，+0x10 得 −0x54；在 0x14434 推入成為 fd2_compute_aoe_targets 的第 5 個參數（內圈排除半徑）	
+M:000142ba:R	struct_field	`item_effect` +0x0C（uint8，`range_max`），元素為裝備武器的道具編號：武器最大射程	000142a9,000142ba,000142be	agent	回傳的位址是該筆的起點，+0xC 即 +0x0C；存進框架 −0x50	
+S:000142be:W	local_var	框架 −0x50：武器最大射程（`item_effect` +0x0C `range_max`）	000142ba,000142be,00014438	agent	ESP 為入口 −0x64，+0x14 得 −0x50；在 0x14438 推入成為 fd2_compute_aoe_targets 的第 4 個參數（範圍代碼）	
+M:000142c2:R	struct_field	`runtime_char` +0x3B（uint8，`move_range`），元素為第 1 個參數（行動角色）：移動力	000142c2,0001433d,00014344	agent	存進 EDI，在 0x1433D 推入成為 fd2_init_movement_range_floodfill 的第 4 個參數（移動步數上限）	
 M:000142c6:R	struct_field	`runtime_char` +0x00（uint8，`pos_x`），元素為第 1 個參數（行動角色）	000142c6,00014342,00014344	agent	存進 EBP，在 0x14342 推入成為 fd2_init_movement_range_floodfill 的第 2 個參數（起點 x）	
 M:000142c9:R	struct_field	`runtime_char` +0x01（uint8，`pos_y`），元素為第 1 個參數（行動角色）	000142c9,000142cd	agent	存進框架 −0x5C	
 S:000142cd:W	local_var	框架 −0x5C：行動角色的 y 座標（`runtime_char` +0x01）	000142c9,000142cd,0001433e	agent	ESP 為入口 −0x64，+0x8 得 −0x5C；只在 0x1433E 讀出當洪水填充的起點 y	
@@ -60,13 +60,13 @@ S:000143c9:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：行動角色
 S:000143dc:R	local_var	框架 −0x1C：候選格 y 座標	000143d9,000143db,000143dc,000143e4	agent	PUSH EAX 後 ESP 為入口 −0x68，+0x4C 得 −0x1C；第 2 個推入，成為 fd2_read_tile_attribute_at_pos 的第 2 個參數（y）	
 S:000143e0:R	local_var	框架 −0x20：候選格 x 座標	000143e0,000143e4	agent	兩次 PUSH 後 ESP 為入口 −0x6C，+0x4C 得 −0x20；最後推入，成為 fd2_read_tile_attribute_at_pos 的第 1 個參數（x）	
 S:000143ec:R	local_array_elem	框架 −0x64 起 8 byte 圖塊資訊區塊 +5（byte）：候選格圖塊屬性項 +1 byte（地形類別）的複本	000143d9,000143e9,000143ec	agent	ADD ESP,0xC 後 ESP 為入口 −0x64，+5 得 −0x5F；區塊由 fd2_read_tile_attribute_at_pos 依第 3 個參數寫入，+5 當地形修正表的索引	
-M:000143f1:R	array_elem	`data_fd2_battle_tile_attr_mv_modifier_table`（int32[6]）第「候選格地形類別」項：攻擊力的地形修正百分比	000143ec,000143f1,000143f8-0001440f	agent	索引是區塊 +5 的 byte，以 ×4 讀 dword；乘攻擊力後有號除以 100 加回攻擊力，沒有範圍檢查	
+M:000143f1:R	array_elem	`data_fd2_battle_tile_attr_ap_modifier_table`（int32[6]）第「候選格地形類別」項：攻擊力的地形修正百分比	000143ec,000143f1,000143f8-0001440f	agent	索引是區塊 +5 的 byte，以 ×4 讀 dword；乘攻擊力後有號除以 100 加回攻擊力，沒有範圍檢查	
 S:000143f8:R	local_var	框架 −0x40：行動角色的攻擊力	000143f8,000143fd-00014407	agent	+0x24 得 −0x40；IMUL 乘修正百分比後除以 100	
 I:000143fd:1	plain_value	百分比換算的除數 100	000143f8-00014407,00014424	agent	修正值 × 攻擊力 / 100；ECX 在 0x14424 也用作防禦力修正的除數	
 I:00014404:1	compiler_idiom	IDIV 前的符號延伸：SAR EDX,0x1F	00014402-00014407	agent	EDX:EAX 有號被除數的高半部，沒有原始碼數值	
 S:00014409:R	local_var	框架 −0x40：行動角色的攻擊力	00014409,0001440d	agent	+0x24 得 −0x40；加上修正量	
 S:0001440f:W	local_var	框架 −0x28：行動角色在候選格上的有效攻擊力	0001440d,0001440f	agent	+0x3C 得 −0x28；攻擊力 + 攻擊力 × 修正% / 100	
-M:00014413:R	array_elem	`data_fd2_battle_tile_attr_def_modifier_table`（int32[6]）第「候選格地形類別」項：防禦力的地形修正百分比	000143ec,00014413,0001441a-0001442c	agent	索引同 0x143F1（EBX = 區塊 +5 的 byte），以 ×4 讀 dword；乘防禦力後有號除以 100 加回防禦力	
+M:00014413:R	array_elem	`data_fd2_battle_tile_attr_dp_modifier_table`（int32[6]）第「候選格地形類別」項：防禦力的地形修正百分比	000143ec,00014413,0001441a-0001442c	agent	索引同 0x143F1（EBX = 區塊 +5 的 byte），以 ×4 讀 dword；乘防禦力後有號除以 100 加回防禦力	
 S:0001441a:R	local_var	框架 −0x3C：行動角色的防禦力	0001441a,0001441f-00014424	agent	+0x28 得 −0x3C；IMUL 乘修正百分比後除以 100	
 I:00014421:1	compiler_idiom	IDIV 前的符號延伸：SAR EDX,0x1F	0001441f-00014424	agent	沒有原始碼數值	
 S:00014426:R	local_var	框架 −0x3C：行動角色的防禦力	00014426,0001442a	agent	+0x28 得 −0x3C；加上修正量	
@@ -111,10 +111,10 @@ S:00014532:R	local_var	框架 −0x14：目標單位的 `runtime_char` 陣列索
 M:00014545:R	struct_field	`runtime_char` +0x01（uint8，`pos_y`），元素為目標單位	00014542-0001454e	agent	第 2 個推入，成為 fd2_read_tile_attribute_at_pos 的第 2 個參數（y）	
 M:0001454a:R	struct_field	`runtime_char` +0x00（uint8，`pos_x`），元素為目標單位	0001454a-0001454e	agent	最後推入，成為 fd2_read_tile_attribute_at_pos 的第 1 個參數（x）	
 S:00014556:R	local_array_elem	框架 −0x64 起 8 byte 圖塊資訊區塊 +5（byte）：目標所在格圖塊屬性項 +1 byte（地形類別）的複本	00014542,00014553,00014556	agent	ADD ESP,0xC 後 ESP 為入口 −0x64，+5 得 −0x5F；區塊由 fd2_read_tile_attribute_at_pos 依第 3 個參數寫入	
-M:0001455b:R	array_elem	`data_fd2_battle_tile_attr_mv_modifier_table`（int32[6]）第「目標所在格地形類別」項：攻擊力的地形修正百分比	00014556,0001455b,00014562-00014571	agent	以 ×4 讀 dword；乘目標攻擊力後有號除以 100 加回，沒有範圍檢查	
+M:0001455b:R	array_elem	`data_fd2_battle_tile_attr_ap_modifier_table`（int32[6]）第「目標所在格地形類別」項：攻擊力的地形修正百分比	00014556,0001455b,00014562-00014571	agent	以 ×4 讀 dword；乘目標攻擊力後有號除以 100 加回，沒有範圍檢查	
 I:00014565:1	plain_value	百分比換算的除數 100	00014562-0001456f,00014582	agent	修正值 × 攻擊力 / 100；ECX 在 0x14582 也用作防禦力修正的除數	
 I:0001456c:1	compiler_idiom	IDIV 前的符號延伸：SAR EDX,0x1F	0001456a-0001456f	agent	沒有原始碼數值	
-M:00014573:R	array_elem	`data_fd2_battle_tile_attr_def_modifier_table`（int32[6]）第「目標所在格地形類別」項：防禦力的地形修正百分比	00014556,00014573,0001457a-00014584	agent	以 ×4 讀 dword；乘目標防禦力後有號除以 100 加回	
+M:00014573:R	array_elem	`data_fd2_battle_tile_attr_dp_modifier_table`（int32[6]）第「目標所在格地形類別」項：防禦力的地形修正百分比	00014556,00014573,0001457a-00014584	agent	以 ×4 讀 dword；乘目標防禦力後有號除以 100 加回	
 I:0001457f:1	compiler_idiom	IDIV 前的符號延伸：SAR EDX,0x1F	0001457d-00014582	agent	沒有原始碼數值	
 S:00014586:R	local_var	框架 −0x28：行動角色在候選格上的有效攻擊力	00014586,0001458a	agent	ESP 為入口 −0x64，+0x3C 得 −0x28；減目標有效防禦力得估計傷害 ESI	
 I:0001458c:1	named_const	估計傷害門檻 2：不超過 2 時分數等級為 0（傷害可忽略）的遊戲規則數值；src/ 寫成字面 2，沒有具名常數	0001458a-00014595	agent	有號 JLE 跳 0x14479 設等級 0，否則設等級 8	

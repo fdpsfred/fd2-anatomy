@@ -1,7 +1,7 @@
 key	class	target	basis	judge	note	range
 S:000179eb:W	local_var	框架 −24 的 int32：fd2_find_char_at_cursor_pos 回傳的游標格上角色索引（沒有則 −1）	000179e6,000179eb	agent	0x179E6 呼叫的回傳值 EAX 存入；SUB ESP,0x18 後 ESP 為入口 −40，+0x10 得 −24；之後在 0x17A8D 與 −1 比較、0x17A98 推入當 fd2_paint_char_sprite_at_world_pos 的參數	
-I:000179f4:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	000179ef,000179f4	agent	加到 data_fd2_large_game_state_buffer_ptr 上得戰場視窗原點，與呼叫者 0x17939 傳給繪圖函式的基準相同	
-S:000179f9:W	local_var	框架 −20 的 uint32：工作區戰場視窗原點位址（data_fd2_large_game_state_buffer_ptr + 0x8088）	000179ef-000179f9	agent	ESP 為入口 −40，+0x14 得 −20；0x17A4D 讀回加上游標格位移與角落位移成為繪圖目的位址	
+I:000179f4:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	000179ef,000179f4	agent	加到 data_fd2_graphics_work_area_ptr 上得戰場視窗原點，與呼叫者 0x17939 傳給繪圖函式的基準相同	
+S:000179f9:W	local_var	框架 −20 的 uint32：工作區戰場視窗原點位址（data_fd2_graphics_work_area_ptr + 0x8088）	000179ef-000179f9	agent	ESP 為入口 −40，+0x14 得 −20；0x17A4D 讀回加上游標格位移與角落位移成為繪圖目的位址	
 I:000179fd:2	stride_part	游標畫面格 x 乘一格寬 0x18（24 byte）	000179fd	agent	EDI = data_fd2_battle_cursor_screen_x × 0x18，為游標格在工作區列內的 byte 位移；之後在 0x17A3F 與列位移相加	
 I:00017a04:2	stride_part	游標畫面格 y 乘一格高 0x18（24 列），與 0x17A39 的 ×0x1C8 合成 0x2AC0（一格 24 列 × 列距 0x1C8）	00017a04,00017a39	agent	EBP = data_fd2_battle_cursor_screen_y × 0x18，再於 0x17A39 乘列距 0x1C8 得游標格的列位移	
 I:00017a0b:1	named_const	角落 0（上）精靈相對游標格的工作區 byte 位移 −0x23A0（往上 20 列 × 列距 0x1C8、第 0 欄）；src/ 寫成字面值 −0x23A0，沒有具名常數	00017a0b,00017a42,00017a45	agent	寫進框架 −40 起的 int32[4] 第 0 項，迴圈以 ESI 索引讀出加到繪圖目的位址；0xFFFFDC60 = −0x23A0 = −20 × 0x1C8	

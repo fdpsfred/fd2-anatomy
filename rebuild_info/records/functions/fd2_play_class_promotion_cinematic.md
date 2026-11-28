@@ -3,7 +3,7 @@
 判斷者：agent
 
 ## 參數
-- 第 1 個堆疊參數（入口 ESP +4，cdecl 堆疊呼叫，呼叫者 0x31556 以 ADD ESP,0x8 清除，本函式以不帶位元組數的 RET 返回）：要轉職的角色在 `data_fd2_battle_runtime_char_array_ptr` 中的索引，×0x50 後讀 `runtime_char` +0x7 的 `portrait_id`，×3 當 FIGANI.DAT 資源編號載入轉職前的動畫精靈表。依據：00031550, 00031556, 0002a364, 0002a368-0002a38a, 0002a5cf
+- 第 1 個堆疊參數（入口 ESP +4，cdecl 堆疊呼叫，呼叫者 0x31556 以 ADD ESP,0x8 清除，本函式以不帶位元組數的 RET 返回）：要轉職的角色在 `data_fd2_battle_runtime_char_array_ptr` 中的索引，×0x50 後讀 `runtime_char` +0x7 的 `form_id`，×3 當 FIGANI.DAT 資源編號載入轉職前的動畫精靈表。依據：00031550, 00031556, 0002a364, 0002a368-0002a38a, 0002a5cf
 - 第 2 個堆疊參數（入口 ESP +8）：轉職後的目標頭像 ID，×3 當 FIGANI.DAT 資源編號載入轉職後的動畫精靈表；呼叫者 0x3154C 推入的值在 src/ 名為 class_id，取自 fd2_build_promotion_candidates_with_targets 的目標頭像清單。依據：0003154c, 0002a396, 0002a39a-0002a3a8
 - 沒有回傳值：返回前 EAX 只剩最後一次 free 留下的值，沒有設定結果。依據：0002a5c0-0002a5cf
 

@@ -7,7 +7,7 @@ I:00030770:0	plain_value	fd2_blit_indexed_sprite_rle 第 4 個參數：精靈索
 I:00030773:0	named_const	fd2_blit_indexed_sprite_rle 第 2 個參數（目的列距）：0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	00030773,0003077d	agent	畫面幾何；目的是 0x30778 推入的 VGA 位址 0xA0000	
 I:00030778:0	named_const	VGA 顯示記憶體起點 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	00030778,0003077d	agent	fd2_blit_indexed_sprite_rle 第 1 個參數（目的緩衝區基底）；硬體位址	
 I:0003078a:0	plain_value	fd2_delay_ms 第 1 個參數：等待的毫秒數，值 0xC8（200）	0003078a,0003078f	agent	背景淡入（0x30785 fd2_play_palette_fade_in）後停 200 毫秒	
-M:00030797:R	array_elem	`data_fd2_chapter_intro_menu_speaker_portrait_id_table` 第 4 項（0x5265D，Ghidra 標籤 data_fd2_chapter_intro_menu_typeC_portrait_id）：本選單說話者的 DATO.DAT 肖像編號，值 0x83	00030797,0003079e,0003079f	agent	以固定索引 4 讀表（表起點 0x52659，6 byte 0x81 0x80 0x00 0x82 0x83 0x84）；零擴展後推入成為 fd2_dialog_open_speaker_portrait 第 1 個參數（依 callee 紀錄 0x80～0x84 各有固定的肖像位置）；索引 4 與呼叫者以 `data_fd2_chapter_intro_menu_cursor_state` == 4 選中本函式（0x2D2A9）一致	
+M:00030797:R	array_elem	`data_fd2_chapter_intro_menu_speaker_portrait_id_table` 第 4 項（0x5265D，Ghidra 標籤 data_fd2_chapter_intro_menu_typeC_portrait_id）：本選單說話者的 DATO.DAT 肖像編號，值 0x83	00030797,0003079e,0003079f	agent	以固定索引 4 讀表（表起點 0x52659，6 byte 0x81 0x80 0x00 0x82 0x83 0x84）；零擴展後推入成為 fd2_dialog_open_speaker_portrait 第 1 個參數（依 callee 紀錄 0x80～0x84 各有固定的肖像位置）；索引 4 與呼叫者以 `data_fd2_ui_town_menu_cursor` == 4 選中本函式（0x2D2A9）一致	
 M:000307ac:R	array_elem	`data_fd2_ui_menu_screen_sprite_atlas_buf_ptr` 指向的資源 0xE 精靈表 +6 起的位移表第 1 項（+0xA，從精靈表起點到金錢面板精靈資料的 byte 位移）	000307a7-000307af,000307b6,000307e5	agent	+0xA = 6 + 1×4，與 fd2_run_revive_menu_main 0x30FAE 對同一位移表固定項的存取一致；加回精靈表起點得 ESI，兩次推入成為 fd2_dialog_sprite_blit_normal 的第 2 個參數（精靈資料指標）	
 I:000307b1:0	named_const	fd2_dialog_sprite_blit_normal 第 3 個參數（目的列距）：0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	000307b1,000307bc	agent	畫面幾何；目的是 VGA	
 I:000307b7:0	named_const	VGA 上金錢面板左上角的位址 0xA76C5（0xA0000 + 0x5F×0x140 + 5）；src/ 寫成字面值 0xa76c5，沒有具名常數	000307b7,000307bc	agent	fd2_dialog_sprite_blit_normal 第 1 個參數（精靈第一列左上角的線性位址）；畫面幾何，與 0x307EB 在背景快照中的位移 0x76C5 同一位置	
@@ -60,18 +60,18 @@ I:00030955:1	plain_value	插值比例 i/10 的除數 10	00030955,00030991,000309
 I:00030961:1	compiler_idiom	i×9 的乘法分解：SHL 3 得 ×8 再加回 EBX	0003095f-0003096b	agent	原始碼是 0x80 − i×9（每畫格步長變化 9 是公式係數）；移位數 3 沒有原始碼數值對應	
 I:00030966:1	named_const	fd2_blit_scaled_chapter_pose 第 4 個參數的 1:1 定點步長 0x80	00030966-0003096d,000309bc	agent	依 callee 紀錄 0x80 為 1:1、小於 0x80 放大；步長 = 0x80 − i×9，i=10 時 0x26（放大），i=0 時回到 0x80 原尺寸；定點格式的 1.0	
 S:0003096f:R	local_var	框架 −0x14 的 uint8：章節類別碼	0003096d-00030974	agent	兩次 PUSH 後 ESP 為入口 −0x1C，+8 得 −0x14；零擴展後乘 6	
-I:00030974:2	stride_part	姿勢表每個章節類別一列 6 byte 的列距 6	0003096f-0003097d	agent	類別×6 加 `data_fd2_chapter_intro_menu_cursor_state`（0x5412B，6 種值）得 18 byte 姿勢表的索引，即 [類別][選單種類] 的二維表	
-M:0003097f:R	array_elem	`data_fd2_chapter_intro_portrait_pose_y_row_table` 第（類別×6 + `data_fd2_chapter_intro_menu_cursor_state`）項：姿勢位置的 y 像素	00030974-0003097f,00030986,0003099b	agent	ECX = cursor_state + 類別×6；減 0x64 乘 i 除 10 再 ×0x80 加 0x3200，於 0x3099B 推入成為 fd2_blit_scaled_chapter_pose 第 2 個參數（畫面中心對應的來源 y 定點座標）	
+I:00030974:2	stride_part	姿勢表每個章節類別一列 6 byte 的列距 6	0003096f-0003097d	agent	類別×6 加 `data_fd2_ui_town_menu_cursor`（0x5412B，6 種值）得 18 byte 姿勢表的索引，即 [類別][選單種類] 的二維表	
+M:0003097f:R	array_elem	`data_fd2_chapter_intro_portrait_pose_y_row_table` 第（類別×6 + `data_fd2_ui_town_menu_cursor`）項：姿勢位置的 y 像素	00030974-0003097f,00030986,0003099b	agent	ECX = cursor_state + 類別×6；減 0x64 乘 i 除 10 再 ×0x80 加 0x3200，於 0x3099B 推入成為 fd2_blit_scaled_chapter_pose 第 2 個參數（畫面中心對應的來源 y 定點座標）	
 I:00030986:1	named_const	畫面中心 y 0x64（100，200 列的一半）	00030986,00030989,00030996	agent	表值減中心得姿勢位置到畫面中心的 y 距離，乘 i/10 後再加回中心 0x3200（定點）；畫面幾何	
 I:0003098e:1	compiler_idiom	有號除法前的符號擴展 SAR EDX,0x1F	0003098c-00030991	agent	IDIV ESI 前把 EDX 設成 EAX 的符號	
 I:00030993:1	plain_value	乘 0x80 的移位數 7：像素換成定點座標（0x80 = 一個來源像素）	00030993,00030996	agent	原始碼是 ×0x80，單位換算係數	
 I:00030996:1	named_const	畫面中心 y 的定點座標 0x3200（100×0x80）	00030996,0003099b	agent	i=0 時第 2 個參數正好是 0x3200，畫面中心對應來源中心；畫面幾何	
-M:0003099c:R	array_elem	`data_fd2_chapter_intro_portrait_pose_x_column_table` 第（類別×6 + `data_fd2_chapter_intro_menu_cursor_state`）項：姿勢位置的 x 像素	0003097d,0003099c,000309a3,000309bb	agent	ECX 與 0x3097F 相同；減 0x96 乘 i 除 10 再 ×0x80 加 0x5000，於 0x309BB 推入成為 fd2_blit_scaled_chapter_pose 第 1 個參數（畫面中心對應的來源 x 定點座標）	
+M:0003099c:R	array_elem	`data_fd2_chapter_intro_portrait_pose_x_column_table` 第（類別×6 + `data_fd2_ui_town_menu_cursor`）項：姿勢位置的 x 像素	0003097d,0003099c,000309a3,000309bb	agent	ECX 與 0x3097F 相同；減 0x96 乘 i 除 10 再 ×0x80 加 0x5000，於 0x309BB 推入成為 fd2_blit_scaled_chapter_pose 第 1 個參數（畫面中心對應的來源 x 定點座標）	
 I:000309a3:1	named_const	姿勢 x 的中心基準 0x96（150 = 畫面中心 x 0xA0 − 10）	000309a3,000309a9,000309b6	agent	表值 − 0x96 = （表值 + 10）− 0xA0，i=10 時來源中心 x 為表值 + 10；配合 0x5000（0xA0×0x80）的畫面中心；畫面幾何	
 I:000309ae:1	compiler_idiom	有號除法前的符號擴展 SAR EDX,0x1F	000309ac-000309b1	agent	IDIV ESI 前把 EDX 設成 EAX 的符號	
 I:000309b3:1	plain_value	乘 0x80 的移位數 7：像素換成定點座標（0x80 = 一個來源像素）	000309b3,000309b6	agent	原始碼是 ×0x80，單位換算係數	
 I:000309b6:1	named_const	畫面中心 x 的定點座標 0x5000（160×0x80）	000309b6,000309bb	agent	i=0 時第 1 個參數正好是 0x5000；畫面幾何	
-I:000309c4:0	named_const	320×200 畫面的 byte 數 0xFA00；src/ 寫成字面值 64000，沒有具名常數	000309c4,000309d4	agent	memmove 第 3 個參數（長度），把 0x53A49 `data_fd2_large_game_state_buffer_ptr`（fd2_blit_scaled_chapter_pose 的輸出畫面）整張送到 VGA	
+I:000309c4:0	named_const	320×200 畫面的 byte 數 0xFA00；src/ 寫成字面值 64000，沒有具名常數	000309c4,000309d4	agent	memmove 第 3 個參數（長度），把 0x53A49 `data_fd2_graphics_work_area_ptr`（fd2_blit_scaled_chapter_pose 的輸出畫面）整張送到 VGA	
 I:000309cf:0	named_const	VGA 顯示記憶體起點 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	000309cf,000309d4	agent	memmove 第 1 個參數（目的）；硬體位址	
 I:000309de:1	plain_value	亮度減量 i×4 的移位數 2	000309dc-000309e1,000309e9	agent	原始碼是 i<<2（i×4），推入成為 fd2_set_vga_palette_range 第 3 個參數（依 callee 紀錄是從每個分量減去的亮度量）；i=10 時減 40，i=0 時恢復原亮度；公式係數	
 I:000309e2:0	named_const	VGA DAC 最後一個色盤索引 0xFF（256 色色盤的最後一項）	000309e2,000309e9	agent	fd2_set_vga_palette_range 第 2 個參數（最後一個要寫入的索引，包含）；與第 1 個參數 0 合起來是整個 DAC 範圍	

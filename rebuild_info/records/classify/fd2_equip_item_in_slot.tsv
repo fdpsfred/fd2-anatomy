@@ -3,19 +3,19 @@ S:0001c14e:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：`runtime_cha
 I:0001c154:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：索引 ×4（SHL 2）	0001c152-0001c159	agent	EAX=索引，SHL 2 得 idx*4，0x1C157 ADD EAX,EDX 得 idx*5，再由 0x1C159 SHL 4 得 idx*0x50；0x50 即 `RUNTIME_CHAR_SIZE`	
 I:0001c159:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：idx*5 ×16（SHL 4）	0001c157-0001c162	agent	EAX=idx*5 左移 4 得 idx*0x50，0x1C162 加上 0x53A45 讀出的陣列基底指標得角色紀錄位址 ESI	
 S:0001c164:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：背包格索引（要標成已裝備的那一格）	0001c14c,0001c14d,0001c164-0001c169	agent	指令前 ESP 為入口 −8，[ESP+0x10] 即入口 +8；推入後成為 fd2_get_inventory_slot_item_id 的第 2 個參數（其紀錄：背包格索引），取得該格道具 ID	
-I:0001c178:1	named_const	`INVENTORY_SLOT_COUNT`（背包格數 8）	0001c173-0001c17b,0001c177	agent	EDX 從 0 起每輪加 1，CMP EDX,8／JGE 離開迴圈；8 等於 `inventory_slots` 的格數（16 byte、每格 2 byte）	
-D:0001c17d:1	stride_part	背包格每格 2 byte 的步距：LEA EAX,[EDX+EDX*1] 得 格索引×2	0001c17d,0001c180,0001c182	agent	基底與索引同為迴圈計數 EDX、倍率 1、位移 0，相加即乘 2，對應 `inventory_slots` 每格（旗標, 道具 ID）2 byte；結果加上角色紀錄位址 ESI 與 0xA 得第 EDX 格的位址	
-I:0001c182:1	field_offset	`runtime_char` +0x0A：`inventory_slots` 欄位起點	0001c180,0001c182,0001c185,0001c192,0001c1a6,0001c1b2	agent	EAX = 角色紀錄位址 + 格索引×2 + 0xA，即第 EDX 格的第 0 byte；0x1C185 讀旗標、0x1C192／0x1C1A6 以 +1 讀道具 ID、0x1C1B2 寫旗標	
-M:0001c185:R	array_elem	`runtime_char` +0x0A 起 `inventory_slots`（8 格 × 2 byte）第 EDX 格的第 0 byte：該格的旗標	0001c17d-0001c188	agent	位址 = 角色紀錄位址 + 2*EDX + 0xA，格由迴圈計數決定故為陣列元素；以 TEST 檢查已裝備位元，沒有該位元的格直接跳到 0x1C177 下一格	
+I:0001c178:1	named_const	`INVENTORY_SLOT_COUNT`（背包格數 8）	0001c173-0001c17b,0001c177	agent	EDX 從 0 起每輪加 1，CMP EDX,8／JGE 離開迴圈；8 等於 `inventory` 的格數（16 byte、每格 2 byte）	
+D:0001c17d:1	stride_part	背包格每格 2 byte 的步距：LEA EAX,[EDX+EDX*1] 得 格索引×2	0001c17d,0001c180,0001c182	agent	基底與索引同為迴圈計數 EDX、倍率 1、位移 0，相加即乘 2，對應 `inventory` 每格（旗標, 道具 ID）2 byte；結果加上角色紀錄位址 ESI 與 0xA 得第 EDX 格的位址	
+I:0001c182:1	field_offset	`runtime_char` +0x0A：`inventory` 欄位起點	0001c180,0001c182,0001c185,0001c192,0001c1a6,0001c1b2	agent	EAX = 角色紀錄位址 + 格索引×2 + 0xA，即第 EDX 格的第 0 byte；0x1C185 讀旗標、0x1C192／0x1C1A6 以 +1 讀道具 ID、0x1C1B2 寫旗標	
+M:0001c185:R	array_elem	`runtime_char` +0x0A 起 `inventory`（8 格 × 2 byte）第 EDX 格的第 0 byte：該格的旗標	0001c17d-0001c188	agent	位址 = 角色紀錄位址 + 2*EDX + 0xA，格由迴圈計數決定故為陣列元素；以 TEST 檢查已裝備位元，沒有該位元的格直接跳到 0x1C177 下一格	
 I:0001c185:1	named_const	`SLOT_EQUIPPED`（背包格旗標的位元 0x40，已裝備）	0001c185,0001c188	agent	TEST 的立即數本身是位元遮罩；只有已裝備的格才進一步比較道具類別	
 I:0001c18a:1	named_const	道具 ID 的類別分界 0x80（ID 小於 0x80 與大於等於 0x80 為兩個裝備類別，每類最多裝備一件）	0001c171,0001c18a,0001c190	agent	EBX 是 0x1C169 呼叫 fd2_get_inventory_slot_item_id 的回傳值（要裝備的那格道具 ID，MOVZX 零延伸）；EBX 小於 0x80 才走 0x1C192 的「同為小於 0x80」比較，否則跳到 0x1C19E；依 assets/items.md，0x80 起是布衣（0x80）等防具，0x7F 以下以武器為主	
-M:0001c192:R	array_elem	`inventory_slots` 第 EDX 格的第 1 byte：該格的道具 ID	0001c180-0001c182,0001c192	agent	EAX 仍是第 EDX 格的位址，+1 以 MOVZX 讀出道具 ID 給 0x1C196 比較；格由迴圈計數決定故為陣列元素	
+M:0001c192:R	array_elem	`inventory` 第 EDX 格的第 1 byte：該格的道具 ID	0001c180-0001c182,0001c192	agent	EAX 仍是第 EDX 格的位址，+1 以 MOVZX 讀出道具 ID 給 0x1C196 比較；格由迴圈計數決定故為陣列元素	
 I:0001c196:1	named_const	道具 ID 的類別分界 0x80	0001c192,0001c196,0001c19c	agent	要裝備的道具 ID 小於 0x80 時，已裝備格的道具 ID 也小於 0x80（同類）就跳到 0x1C1B2 清除該格旗標；否則落到 0x1C19E 再比一次	
 I:0001c19e:1	named_const	道具 ID 的類別分界 0x80	0001c171,0001c19e,0001c1a4	agent	EBX（要裝備的道具 ID）小於 0x80 時跳回 0x1C177 下一格：前一段已確認已裝備格不是同類；大於等於 0x80 才往下比較已裝備格的道具 ID	
-M:0001c1a6:R	array_elem	`inventory_slots` 第 EDX 格的第 1 byte：該格的道具 ID	0001c180-0001c182,0001c1a6	agent	EAX 仍是第 EDX 格的位址，+1 以 MOVZX 讀出道具 ID 給 0x1C1AA 比較；格由迴圈計數決定故為陣列元素	
+M:0001c1a6:R	array_elem	`inventory` 第 EDX 格的第 1 byte：該格的道具 ID	0001c180-0001c182,0001c1a6	agent	EAX 仍是第 EDX 格的位址，+1 以 MOVZX 讀出道具 ID 給 0x1C1AA 比較；格由迴圈計數決定故為陣列元素	
 I:0001c1aa:1	named_const	道具 ID 的類別分界 0x80	0001c1a6,0001c1aa,0001c1b0	agent	要裝備的道具 ID 大於等於 0x80 時，已裝備格的道具 ID 小於 0x80（不同類）就跳回 0x1C177；大於等於 0x80（同類）才落到 0x1C1B2 清除旗標	
-M:0001c1b2:W	array_elem	`inventory_slots` 第 EDX 格的第 0 byte：該格的旗標	0001c180-0001c182,0001c19c,0001c1b0,0001c1b2,0001c1b5	agent	同類且已裝備的格把整個旗標 byte 寫成 0（解除裝備），之後跳回 0x1C177 繼續下一格；要裝備的那一格本身若已裝備也會在這裡被清除，再由 0x1C1BB 重新設定	
+M:0001c1b2:W	array_elem	`inventory` 第 EDX 格的第 0 byte：該格的旗標	0001c180-0001c182,0001c19c,0001c1b0,0001c1b2,0001c1b5	agent	同類且已裝備的格把整個旗標 byte 寫成 0（解除裝備），之後跳回 0x1C177 繼續下一格；要裝備的那一格本身若已裝備也會在這裡被清除，再由 0x1C1BB 重新設定	
 I:0001c1b2:1	plain_value	旗標 byte 清為 0（不帶任何旗標位元：有道具、未裝備）	0001c1b2	agent	整個 byte 以 MOV 寫 0，不是以遮罩清除單一位元；能走到這裡的格已帶 `SLOT_EQUIPPED`，寫 0 後即為有道具但未裝備的狀態	
 S:0001c1b7:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：背包格索引	0001c16e,0001c1b7,0001c1bb	agent	0x1C16E ADD ESP,8 後 ESP 回到入口 −8，[ESP+0x10] 即入口 +8；值乘 2 用來定位要標成已裝備的那一格	
-M:0001c1bb:W	array_elem	`runtime_char` +0x0A 起 `inventory_slots` 第 slot 格（第 2 個參數）的第 0 byte：該格的旗標	0001c15c-0001c162,0001c1b7,0001c1bb	agent	位址 = 角色紀錄位址 ESI + 2*slot + 0xA，SIB 倍率 2 即每格 2 byte、位移 0xA 即 `inventory_slots` 欄位起點；格由參數決定故為陣列元素	
+M:0001c1bb:W	array_elem	`runtime_char` +0x0A 起 `inventory` 第 slot 格（第 2 個參數）的第 0 byte：該格的旗標	0001c15c-0001c162,0001c1b7,0001c1bb	agent	位址 = 角色紀錄位址 ESI + 2*slot + 0xA，SIB 倍率 2 即每格 2 byte、位移 0xA 即 `inventory` 欄位起點；格由參數決定故為陣列元素	
 I:0001c1bb:1	named_const	`SLOT_EQUIPPED`（背包格旗標的值 0x40，已裝備）	0001c1bb	agent	把指定格的整個旗標 byte 寫成 0x40，標成已裝備；不檢查該格原本是否為空格	

@@ -8,7 +8,7 @@ M:00011559:R	struct_field	名冊緩衝區第 ESI 筆（`runtime_char` 版面）+
 I:00011572:0	named_const	`RUNTIME_CHAR_SIZE`（0x50）	00011572-00011576	agent	memmove 的第 3 個參數（長度）；目的 EBX 為名冊該筆、來源 EDI 為 runtime 那筆，整筆 `runtime_char` 複製，長度等於結構大小	
 I:0001157e:0	plain_value	memset 長度 6	0001157e-00011586	agent	清除名冊該筆 +0x22～+0x27 的 6 byte（status_flags_block[1..4]、status_paralysis_flag、combat_aux_block[0]），長度不等於任何單一陣列或結構長度	
 I:00011580:0	plain_value	memset 填入值 0	00011580,00011586	agent	memset 的第 2 個參數，清零	
-D:00011582:1	field_offset	名冊該筆（`runtime_char` 版面）+0x22（`status_flags_block`[1]）的位址	00011582-00011586	agent	EBX+0x22 以第 1 個參數傳給 memset，作為 6 byte 清除範圍的起點	
+D:00011582:1	field_offset	名冊該筆（`runtime_char` 版面）+0x22（`status_turns`[0]）的位址	00011582-00011586	agent	EBX+0x22 以第 1 個參數傳給 memset，作為 6 byte 清除範圍的起點	
 M:0001158e:R	struct_field	名冊該筆（`runtime_char` 版面）+0x05（uint8，`flags`）	0001158e	agent	AND 讀改寫，只保留位元 0（死亡）	
 M:0001158e:W	struct_field	名冊該筆（`runtime_char` 版面）+0x05（uint8，`flags`）	0001158e	agent	寫回清掉死亡以外各旗標位元的值	
 I:0001158e:1	named_const	`CHARFLAG_DEAD`（0x01）	0001158e	agent	AND 的遮罩，對應 `flags` 位元 0（死亡）	

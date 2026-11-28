@@ -82,7 +82,7 @@ S:00016190:W	local_var	框架 −0x20：對話框外框列號（傳給 fd2_play_
 I:0001619a:1	plain_value	外框列號 0（交給 fd2_play_dialog_open_animation 依肖像位置選預設、不做移動動畫）	0001619a	agent	說話者不在戰場上	
 S:0001619a:W	local_var	框架 −0x20：對話框外框列號（傳給 fd2_play_dialog_open_animation 第 3 個參數與 fd2_close_dialog_panels_then_slide_out_to_cursor 第 2 個參數；src/ 的 portrait_flip）	0001619a	agent	ESP 為入口 −0x34，+0x14 得 −0x20	
 I:000161a2:1	named_const	說話者編號 0x27：直接當 DATO.DAT 肖像編號，不讀說話者紀錄	000161a2,000161a5,000161b1	agent	不是 0x27 時改用說話者紀錄 +0x07 的肖像編號	
-M:000161ad:R	struct_field	`data_fd2_dialog_current_speaker_char_ptr` 指向的說話者紀錄（`runtime_char` 版面） +0x07 `portrait_id`	000161a7,000161ad,000161b1,000161bd	agent	當 DATO.DAT（0x51A70）的資源編號，結果寫入 0x53A85	
+M:000161ad:R	struct_field	`data_fd2_dialog_current_speaker_char_ptr` 指向的說話者紀錄（`runtime_char` 版面） +0x07 `form_id`	000161a7,000161ad,000161b1,000161bd	agent	當 DATO.DAT（0x51A70）的資源編號，結果寫入 0x53A85	
 S:000161ca:R	local_var	框架 −0x20：對話框外框列號（傳給 fd2_play_dialog_open_animation 第 3 個參數與 fd2_close_dialog_panels_then_slide_out_to_cursor 第 2 個參數；src/ 的 portrait_flip）	000161ca,000161d7	agent	ESP 為入口 −0x34，+0x14 得 −0x20；fd2_play_dialog_open_animation 第 3 個參數	
 M:000161ce:R	struct_field	說話者紀錄（EDI，`runtime_char` 版面）+0x01 `pos_y`	000161ce,000161d2,000161d7	agent	fd2_play_dialog_open_animation 第 2 個參數；−0x13 路徑在 0x163DE 跳到這裡，EDI 是戰場陣列中的角色	
 M:000161d3:R	struct_field	說話者紀錄（EDI，`runtime_char` 版面）+0x00 `pos_x`	000161d3,000161d6,000161d7	agent	fd2_play_dialog_open_animation 第 1 個參數	
@@ -111,7 +111,7 @@ I:0001627a:1	named_const	下方對話框的外框列號 0x70	0001627a	agent	說�
 S:0001627a:W	local_var	框架 −0x20：對話框外框列號（傳給 fd2_play_dialog_open_animation 第 3 個參數與 fd2_close_dialog_panels_then_slide_out_to_cursor 第 2 個參數；src/ 的 portrait_flip）	0001627a	agent	ESP 為入口 −0x34，+0x14 得 −0x20	
 I:00016284:1	plain_value	外框列號 0（交給 fd2_play_dialog_open_animation 依肖像位置選預設、不做移動動畫）	00016284	agent	說話者不在戰場上	
 S:00016284:W	local_var	框架 −0x20：對話框外框列號（傳給 fd2_play_dialog_open_animation 第 3 個參數與 fd2_close_dialog_panels_then_slide_out_to_cursor 第 2 個參數；src/ 的 portrait_flip）	00016284	agent	ESP 為入口 −0x34，+0x14 得 −0x20	
-M:00016292:R	struct_field	`data_fd2_dialog_current_speaker_char_ptr` 指向的說話者紀錄（`runtime_char` 版面） +0x07 `portrait_id`	0001628c,00016292,00016296,000162a2	agent	這個路徑不檢查 0x27，一律用說話者紀錄的肖像編號	
+M:00016292:R	struct_field	`data_fd2_dialog_current_speaker_char_ptr` 指向的說話者紀錄（`runtime_char` 版面） +0x07 `form_id`	0001628c,00016292,00016296,000162a2	agent	這個路徑不檢查 0x27，一律用說話者紀錄的肖像編號	
 S:000162af:R	local_var	框架 −0x20：對話框外框列號（傳給 fd2_play_dialog_open_animation 第 3 個參數與 fd2_close_dialog_panels_then_slide_out_to_cursor 第 2 個參數；src/ 的 portrait_flip）	000162af,000162bc	agent	ESP 為入口 −0x34，+0x14 得 −0x20；fd2_play_dialog_open_animation 第 3 個參數	
 M:000162b3:R	struct_field	說話者紀錄（EDI，`runtime_char` 版面）+0x01 `pos_y`	000162b3,000162b7,000162bc	agent	fd2_play_dialog_open_animation 第 2 個參數；−0x14 路徑在 0x1645A 跳到這裡	
 M:000162b8:R	struct_field	說話者紀錄（EDI，`runtime_char` 版面）+0x00 `pos_x`	000162b8,000162bb,000162bc	agent	fd2_play_dialog_open_animation 第 1 個參數	
@@ -154,7 +154,7 @@ I:00016397:1	named_const	`data_fd2_dialog_active_portrait_blit_offset` 的肖像
 M:000163a1:R	array_elem	對話 bytecode 中控制碼 −0x13 之後的 int16 運算元（以 uint16 讀取）：說話者在戰場 `runtime_char` 陣列的索引	000163a1,000163a5	agent	ESI+2；乘 0x50 加到 0x53A45	
 I:000163a7:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：SHL 2 後加回原值得 ×5	000163a5-000163aa	agent	索引 ×5	
 I:000163ac:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：×5 後 SHL 4 得 ×0x50	000163ac,000163af,000163b5	agent	加上陣列基底得說話者紀錄 EDI	
-M:000163b7:R	struct_field	`data_fd2_battle_runtime_char_array_ptr` 陣列中第（運算元）筆 `runtime_char` +0x07 `portrait_id`	000163b7,000163c3,000163cf	agent	當 DATO.DAT 的資源編號	
+M:000163b7:R	struct_field	`data_fd2_battle_runtime_char_array_ptr` 陣列中第（運算元）筆 `runtime_char` +0x07 `form_id`	000163b7,000163c3,000163cf	agent	當 DATO.DAT 的資源編號	
 I:000163bb:1	named_const	上方對話框的外框列號 2	000163bb	agent	這個路徑一律做移動動畫	
 S:000163bb:W	local_var	框架 −0x20：對話框外框列號（傳給 fd2_play_dialog_open_animation 第 3 個參數與 fd2_close_dialog_panels_then_slide_out_to_cursor 第 2 個參數；src/ 的 portrait_flip）	000163bb	agent	ESP 為入口 −0x34，+0x14 得 −0x20	
 I:000163dc:0	named_const	上方對話框的外框列號 2	000163dc,000163de,000161d7	agent	直接推入當 fd2_play_dialog_open_animation 第 3 個參數，再跳到 0x161CE 推 pos_y、pos_x	
@@ -169,7 +169,7 @@ I:00016413:1	named_const	`data_fd2_dialog_active_portrait_blit_offset` 的肖像
 M:0001641d:R	array_elem	對話 bytecode 中控制碼 −0x14 之後的 int16 運算元（以 uint16 讀取）：說話者在戰場 `runtime_char` 陣列的索引	0001641d,00016421	agent	ESI+2；乘 0x50 加到 0x53A45	
 I:00016423:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：SHL 2 後加回原值得 ×5	00016421-00016426	agent	索引 ×5	
 I:00016428:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：×5 後 SHL 4 得 ×0x50	00016428,0001642b,00016431	agent	加上陣列基底得說話者紀錄 EDI	
-M:00016433:R	struct_field	`data_fd2_battle_runtime_char_array_ptr` 陣列中第（運算元）筆 `runtime_char` +0x07 `portrait_id`	00016433,0001643f,0001644b	agent	當 DATO.DAT 的資源編號	
+M:00016433:R	struct_field	`data_fd2_battle_runtime_char_array_ptr` 陣列中第（運算元）筆 `runtime_char` +0x07 `form_id`	00016433,0001643f,0001644b	agent	當 DATO.DAT 的資源編號	
 I:00016437:1	named_const	下方對話框的外框列號 0x70	00016437	agent	這個路徑一律做移動動畫	
 S:00016437:W	local_var	框架 −0x20：對話框外框列號（傳給 fd2_play_dialog_open_animation 第 3 個參數與 fd2_close_dialog_panels_then_slide_out_to_cursor 第 2 個參數；src/ 的 portrait_flip）	00016437	agent	ESP 為入口 −0x34，+0x14 得 −0x20	
 I:00016458:0	named_const	下方對話框的外框列號 0x70	00016458,0001645a,000162bc	agent	直接推入當 fd2_play_dialog_open_animation 第 3 個參數，再跳到 0x162B3	

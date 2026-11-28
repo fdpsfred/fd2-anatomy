@@ -6,7 +6,7 @@ D:00020786:1	named_const	`runtime_char` 陣列索引（角色編號）的起點 
 I:00020796:1	flag_value	框架 −8 的 byte 區域變數（是否有人存活）設為 1（真）	0002078a-00020796	agent	`fd2_check_char_is_dead` 回傳 0（存活）時 0x20794 JNZ 不成立，落到這裡設旗標；迴圈不提前結束，0x2079A 跳回 0x20780 繼續	
 S:00020796:W	local_var	框架 −8 的 byte 區域變數：0xF～0x1A 號角色中是否至少有一人存活（src/ 的 `some_npc_alive`）	00020770,00020796	agent	迴圈內 ESP 仍為入口 −8（0x2078F ADD ESP,0x4 已清掉推入的參數），[ESP] 即同一個變數	
 S:0002079c:R	local_var	框架 −8 的 byte 區域變數：0xF～0x1A 號角色中是否至少有一人存活（src/ 的 `some_npc_alive`）	00020770,0002079c-000207a2	agent	迴圈結束後 MOVZX 讀回並 TEST；非 0 時跳到 0x207D5 跳過第一個敗北條件	
-I:000207a4:1	named_const	`data_fd2_chapter_event_or_battle_end_code` 的戰鬥結束碼 1：遊戲結束（敗北），src/ 寫成字面 1	00020777,0002079c-000207a4	agent	0xF～0x1A 號角色全部死亡時寫入，覆蓋 0x20777 呼叫的 `fd2_check_battle_end_condition` 寫入的結束碼；與該函式 0x206B9 寫的主角死亡結束碼 1 同值，同屬 0、1、2 一組結束碼列舉值	
+I:000207a4:1	named_const	`data_fd2_battle_end_code` 的戰鬥結束碼 1：遊戲結束（敗北），src/ 寫成字面 1	00020777,0002079c-000207a4	agent	0xF～0x1A 號角色全部死亡時寫入，覆蓋 0x20777 呼叫的 `fd2_check_battle_end_condition` 寫入的結束碼；與該函式 0x206B9 寫的主角死亡結束碼 1 同值，同屬 0、1、2 一組結束碼列舉值	
 I:000207ae:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字輸出時呼叫 fd2_portrait_blink_animation_step 的肖像眨眼旗標），值 1（真）	000207ae,000207cd	agent	9 次 PUSH 中第一個推入，所以是第 9 個參數；callee 紀錄寫明此參數是眨眼動畫旗標	
 I:000207b0:0	named_const	對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	000207b0,000207cd	agent	fd2_display_dialog_scene 第 8 個參數（每行文字的高度，換行位移 = 列距 × 行高 × 行數）；畫面幾何，與其他對話呼叫相同	
 I:000207b2:0	named_const	對話文字的背景填色調色盤索引 0x4A；src/ 寫成字面值 0x4A，沒有具名常數	000207b2,000207cd	agent	fd2_display_dialog_scene 第 7 個參數（字形背景的色盤索引，原樣傳給 fd2_blit_glyph_1bpp_with_outline 第 7 個參數）	
@@ -17,7 +17,7 @@ I:000207c0:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA00
 I:000207c5:0	named_const	章節文字中的對話段落編號 0xA；src/ 寫成字面值 10，沒有具名常數	000207c5,000207c7,000207cd	agent	fd2_display_dialog_scene 第 2 個參數（頁編號，當章節文字資源開頭 int16 位移表的索引）；0x207C7 再推 `data_fd2_current_chapter_text_ptr` 當第 1 個參數；段落編號是劇情資料的識別碼，第一個敗北條件成立時顯示	
 I:000207d5:1	named_const	第 13 章第二個敗北條件的回合門檻 5：`data_fd2_battle_turn_counter` 大於 5 才檢查角色 0x3B，src/ 寫成字面 5	000207d5,000207dc	agent	遊戲規則數值；CMP 後 JLE（有號比較）在回合數 ≤ 5 時跳到結尾 0x2081D；`data_fd2_battle_turn_counter` 在 src/ 宣告為 uint32，src/ 以 (int32) 轉型比較，與 asm 的有號比較一致	
 I:000207de:0	named_const	`runtime_char` 陣列索引（角色編號）0x3B：第 13 章第二個敗北條件檢查的角色，src/ 寫成字面 0x3B	000207de-000207ea	agent	以第 1 個參數傳給 `fd2_check_char_is_dead`（其紀錄：參數是 `runtime_char` 陣列索引，回傳死亡位元）；回傳非 0（死亡）時 0x207EA JZ 不成立、落到 0x207EC 寫結束碼 1 並顯示對話，屬劇情指定的角色編號	
-I:000207ec:1	named_const	`data_fd2_chapter_event_or_battle_end_code` 的戰鬥結束碼 1：遊戲結束（敗北），src/ 寫成字面 1	000207d5-000207ec	agent	回合數大於 5 且角色 0x3B 死亡時寫入；與 0x207A4 同值，同屬 0、1、2 一組結束碼列舉值	
+I:000207ec:1	named_const	`data_fd2_battle_end_code` 的戰鬥結束碼 1：遊戲結束（敗北），src/ 寫成字面 1	000207d5-000207ec	agent	回合數大於 5 且角色 0x3B 死亡時寫入；與 0x207A4 同值，同屬 0、1、2 一組結束碼列舉值	
 I:000207f6:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字輸出時呼叫 fd2_portrait_blink_animation_step 的肖像眨眼旗標），值 1（真）	000207f6,00020815	agent	9 次 PUSH 中第一個推入，所以是第 9 個參數	
 I:000207f8:0	named_const	對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	000207f8,00020815	agent	fd2_display_dialog_scene 第 8 個參數（每行文字的高度）；與 0x207B0 相同	
 I:000207fa:0	named_const	對話文字的背景填色調色盤索引 0x4A；src/ 寫成字面值 0x4A，沒有具名常數	000207fa,00020815	agent	fd2_display_dialog_scene 第 7 個參數（字形背景的色盤索引）；與 0x207B2 相同	

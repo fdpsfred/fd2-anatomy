@@ -4,7 +4,7 @@ I:000176c9:0	plain_value	fd2_play_sfx_with_handle 的第 3 個參數：播放次
 I:000176cb:0	named_const	0x53EEC（`data_fd2_audio_fdother_sfx_bank_buf_ptr`）音效庫中的音效索引 8（關閉設定對話框時播放的音效）；src/ 寫成字面值 8，沒有具名常數	000176cb,000176cd,000176d3	agent	遊戲 ID：fd2_play_sfx_with_handle 的第 2 個參數，依 callee 紀錄是音效庫內的樣本索引	
 S:000176e0:W	local_var	框架 −24 的 int32：fd2_find_char_at_cursor_pos 回傳的游標格上角色索引（沒有則 −1）	000176db,000176e0	agent	0x176DB 呼叫的回傳值 EAX 存入；ESP 為入口 −40，+0x10 得 −24；之後在 0x17781 與 −1 比較、0x17788 推入當 fd2_paint_char_sprite_at_world_pos 的參數	
 I:000176e9:2	named_const	戰場圖塊邊長 0x18（24 像素）：把游標畫面欄換成工作區列內的 byte 位移；src/ 寫成字面值 0x18，沒有具名常數	000176e9,000176f5	agent	EDI = `data_fd2_battle_cursor_screen_x` × 0x18，0x176F5 加上工作區戰場視窗原點	
-I:000176f0:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	000176e4,000176f0,000176f5	agent	畫面幾何：EAX = [0x53A49]（`data_fd2_large_game_state_buffer_ptr`）+ 0x8088，加到 EDI 成為游標格在工作區的左上角位址	
+I:000176f0:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	000176e4,000176f0,000176f5	agent	畫面幾何：EAX = [0x53A49]（`data_fd2_graphics_work_area_ptr`）+ 0x8088，加到 EDI 成為游標格在工作區的左上角位址	
 I:000176ff:1	stride_part	0x2AC0（一格 24 列 × 列距 0x1C8）的乘法分解：SHL 2 後加回原值得 ×5	000176f7-00017702	agent	EDX = EAX = `data_fd2_battle_cursor_screen_y`	
 I:00017704:1	stride_part	0x2AC0（一格 24 列 × 列距 0x1C8）的乘法分解：×5 後 SHL 2 再減回得 ×19	00017704,00017707	agent	游標畫面列 ×19	
 I:00017709:1	stride_part	0x2AC0（一格 24 列 × 列距 0x1C8）的乘法分解：×19 後 SHL 6 得 ×0x4C0	00017709,0001770c	agent	結果同時存進 EDX 供下一步加回	
@@ -33,7 +33,7 @@ S:00017788:R	local_var	框架 −24 的游標格上角色索引	00017788,0001778
 I:00017794:0	named_const	複製的列數 0xC0（192，戰場視窗 8 格 × 24）；src/ 寫成字面值 0xc0，沒有具名常數	00017794,000177b8	agent	畫面幾何：最先推入，fd2_blit_rectangle 的第 6 個參數（列數）	
 I:00017799:0	named_const	每列複製到畫面的 byte 數 0x138（312，戰場視窗 13 格 × 24）；src/ 寫成字面值 0x138，沒有具名常數	00017799,000177b8	agent	畫面幾何：fd2_blit_rectangle 的第 5 個參數（每列複製的 byte 數）	
 I:0001779e:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數	0001779e,000177b8	agent	畫面幾何：fd2_blit_rectangle 的第 4 個參數（來源列距）	
-I:000177a8:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	000177a3,000177a8,000177ad,000177b8	agent	畫面幾何：EAX = [0x53A49]（`data_fd2_large_game_state_buffer_ptr`）+ 0x8088，推入成 fd2_blit_rectangle 的第 3 個參數（來源矩形左上角位址）	
+I:000177a8:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	000177a3,000177a8,000177ad,000177b8	agent	畫面幾何：EAX = [0x53A49]（`data_fd2_graphics_work_area_ptr`）+ 0x8088，推入成 fd2_blit_rectangle 的第 3 個參數（來源矩形左上角位址）	
 I:000177ae:0	named_const	VGA 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	000177ae,000177b8	agent	畫面幾何：fd2_blit_rectangle 的第 2 個參數（目的地列距）	
 I:000177b3:0	named_const	VGA 畫面 0xA0000 往下 4 列、往右 4 byte 的位址 0xA0504（4×0x140 + 4）；src/ 寫成字面值 0xa0504，沒有具名常數	000177b3,000177b8	agent	硬體位址：最後推入，fd2_blit_rectangle 的第 1 個參數（目的地矩形左上角），把工作區戰場視窗推到畫面 (4,4) 起的 312×192 區域	
 S:000177c0:R	local_var	框架 −20 的滑出動畫畫格計數	000177c0	agent	ESP 為入口 −40，+0x14 得 −20；INC 讀改寫	

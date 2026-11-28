@@ -3,7 +3,7 @@
 判斷者：agent
 
 ## 參數
-- 無參數：沒有讀取任何傳入暫存器或入口 ESP 以上的堆疊槽，輸入只有 `data_fd2_battle_cursor_screen_x`、`data_fd2_battle_cursor_screen_y`、`data_fd2_large_game_state_buffer_ptr` 與 `data_fd2_dialog_area_backup_buffer` 四個全域。依據：000175b3, 000175b4, 000175de, 000175e7, 000175f3
+- 無參數：沒有讀取任何傳入暫存器或入口 ESP 以上的堆疊槽，輸入只有 `data_fd2_battle_cursor_screen_x`、`data_fd2_battle_cursor_screen_y`、`data_fd2_graphics_work_area_ptr` 與 `data_fd2_dialog_area_backup_buffer` 四個全域。依據：000175b3, 000175b4, 000175de, 000175e7, 000175f3
 
 ## 手寫組語函式
 - 否：入口是 `PUSH 0x18` 加 `CALL __CHK` 的編譯器序言，其餘是一般的 cdecl 呼叫與 `ADD ESP` 清除。依據：000175a9, 000175ae, 000175c9, 00017631

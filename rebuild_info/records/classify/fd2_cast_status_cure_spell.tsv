@@ -13,7 +13,7 @@ S:00022b4b:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目標索
 M:00022b4f:R	array_elem	第 4 個參數指向的目標索引 byte 陣列第 EDI 項（目前目標的 `runtime_char` 索引）	00022b4b,00022b4f,00022b53-00022b62	agent	零擴展的 byte 乘 0x50 加到 [0x53A45] 的 `data_fd2_battle_runtime_char_array_ptr` 陣列基底得目標紀錄 EBX	
 I:00022b55:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 2 把索引乘 4，再加回索引得 ×5	00022b53-00022b58	agent	與 0x22B5A 的 SHL 4 合起來是 ×0x50（`RUNTIME_CHAR_SIZE`），結果加到陣列基底	
 I:00022b5a:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 4 把 ×5 再乘 16 得 ×0x50	00022b58,00022b5a,00022b5d,00022b62	agent	接在 0x22B55 的 ×5 之後，0x22B62 加上 0x53A45 讀出的陣列基底；0x50 即 `RUNTIME_CHAR_SIZE`	
-M:00022b64:R	struct_field	`runtime_char` +0x21 `status_flags_block`[0]（uint8，等級）	00022b62,00022b64,00022b76,00022bac,00022baf	agent	EBX 是目標紀錄；零擴展到 EBP 當經驗值用的等級，治癒時 ×4 加到 0x53EC8；src/ common.h 註解 [0]=level	
+M:00022b64:R	struct_field	`runtime_char` +0x21 `level`（uint8，等級）	00022b62,00022b64,00022b76,00022bac,00022baf	agent	EBX 是目標紀錄；零擴展到 EBP 當經驗值用的等級，治癒時 ×4 加到 0x53EC8；src/ common.h 註解 [0]=level	
 M:00022b68:R	struct_field	`runtime_char` +0x20 `job_id`（uint8，職業編號）	00022b68,00022b6c,00022b71	agent	零擴展後與 8、0x19 有號比較，決定等級是否加 30	
 I:00022b6c:1	named_const	職業編號的下界 8：大於它（9 起，劍聖）才是等級加 0x1E 的進階職業；src/ 寫成 `> 8` 的字面值，沒有具名常數	00022b6c,00022b6f	agent	CMP EAX,0x8 後 JLE 跳過加成；與 fd2_apply_hp_heal_and_award_xp、fd2_cast_ap_boost_spell 用同一組範圍邊界；遊戲 ID 範圍邊界	
 I:00022b71:1	named_const	職業編號的上界 0x19：小於它（到 0x18，武聖）才是等級加 0x1E 的進階職業；src/ 寫成 `< 0x19` 的字面值，沒有具名常數	00022b71,00022b74	agent	CMP EAX,0x19 後 JGE 跳過加成；與 0x22B6C 的 8 是同一組範圍邊界	

@@ -4,9 +4,9 @@ I:0001b6dd:1	stride_part	`runtime_char` 大小 0x50 的乘法分解：索引 SHL
 I:0001b6e2:1	stride_part	`runtime_char` 大小 0x50 的乘法分解：×5 後 SHL 4 得 ×0x50	0001b6db-0001b6e2,0001b6eb	agent	與 0x1B6DD 合成 ×0x50（`RUNTIME_CHAR_SIZE`）
 M:0001b6ed:R	struct_field	`runtime_char` +0x05（uint8，`flags`）	0001b6eb,0001b6ed,0001b6f1	agent	測試 bit0 為死亡旗標，已死亡的角色跳過（JNZ 回迴圈遞增）
 I:0001b6ed:1	named_const	死亡旗標位元遮罩 1；src/ 寫成 `CHARFLAG_DEAD`	0001b6ed,0001b6f1	agent	位元遮罩：TEST 的運算元本身就是遮罩，設了就跳過該角色
-M:0001b6f3:R	struct_field	`runtime_char` +0x31（uint8，`combat_aux_block` 第 10 byte）：3 byte 掉落紀錄的第 0 byte（掉落種類）	0001b6f3,0001b6f7,0001b6fd	agent	值 0xFF 表示沒有掉落，跳過；其他值時連同後 2 byte 整筆複製到輸出緩衝區
+M:0001b6f3:R	struct_field	`runtime_char` +0x31（uint8，`drop.kind`）：3 byte 掉落紀錄的第 0 byte（掉落種類）	0001b6f3,0001b6f7,0001b6fd	agent	值 0xFF 表示沒有掉落，跳過；其他值時連同後 2 byte 整筆複製到輸出緩衝區
 I:0001b6f7:1	named_const	掉落種類的「無掉落」哨兵值 0xFF；src/ 寫成字面值 0xFF，沒有具名常數	0001b6f3-0001b6fd	agent	哨兵值：等於 0xFF 的角色跳過，不收集
 M:0001b6ff:R	struct_field	`runtime_char` +0x40（uint16，`hp_current`）	0001b6ff-0001b705	agent	MOVZX 後 TEST/JG：大於 0（無號擴展後即不為 0）跳過，只收集 HP 為 0 的角色
 I:0001b707:0	named_const	掉落紀錄的大小 3 byte（等於每筆紀錄長度）；src/ 寫成字面值 3，沒有具名常數	0001b707,0001b717	agent	推入成為 memmove 的第 3 個參數 n；與 0x1B70F 的 ×3 輸出列距相同
-I:0001b709:1	field_offset	`runtime_char` +0x31（`combat_aux_block` 第 10 byte）掉落紀錄起點的欄位位移	0001b709,0001b70c,0001b717	agent	EAX 此時是角色指標，加 0x31 後推入成為 memmove 的第 2 個參數 src
+I:0001b709:1	field_offset	`runtime_char` +0x31（`drop`）掉落紀錄起點的欄位位移	0001b709,0001b70c,0001b717	agent	EAX 此時是角色指標，加 0x31 後推入成為 memmove 的第 2 個參數 src
 I:0001b70f:1	stride_part	輸出緩衝區每筆 3 byte 的乘法分解：筆數 SHL 2 後減筆數得 ×3	0001b70d-0001b716	agent	ESI（已收集筆數）×3 加 EDI（輸出緩衝區）推入成為 memmove 的第 1 個參數 dst

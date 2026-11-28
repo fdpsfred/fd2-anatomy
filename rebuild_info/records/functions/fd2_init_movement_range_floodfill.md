@@ -8,7 +8,7 @@
 - 第 3 個堆疊參數（入口 ESP +0xC）：起點格的 y 座標，低 byte 存進 data_fd2_battle_pathfind_floodfill_seed_y，用來算起點格位址並當 DH 傳給遞迴。依據：0004e055, 0004e058, 0004e09b, 0004e0c0
 - 第 4 個堆疊參數（入口 ESP +0x10）：移動步數上限，低 byte 存進 data_fd2_battle_pathfind_floodfill_max_steps，寫進起點格的殘餘步數標記並當 CL 傳給遞迴。依據：0004e05d, 0004e060, 0004e0c6, 0004e0d2
 - 第 5 個堆疊參數（入口 ESP +0x14）：戰場 tile map 起點位址（header +0 寬度、+2 高度，之後每格 4 byte），存進 data_fd2_battle_pathfind_battle_tile_map_ptr，從 header 取地圖寬高，並當起點格位址的基底。依據：0004e065, 0004e068, 0004e06d, 0004e075, 0004e0b4
-- 第 6 個堆疊參數（入口 ESP +0x18）：圖塊屬性表起點位址（每個圖塊 4 byte，+1 byte 為地形類別），只存進 data_fd2_battle_pathfind_tile_cost_table_ptr 給 fd2_flood_fill_neighbor_step 讀。依據：0004e07e, 0004e081
+- 第 6 個堆疊參數（入口 ESP +0x18）：圖塊屬性表起點位址（每個圖塊 4 byte，+1 byte 為地形類別），只存進 data_fd2_battle_pathfind_tile_attribute_table_ptr 給 fd2_flood_fill_neighbor_step 讀。依據：0004e07e, 0004e081
 - 回傳：入口 `PUSHAD`、結尾 `POPAD` 使所有通用暫存器（含 EAX）回到入口值，沒有回傳值；呼叫者在 0x18952、0x14349 之後都不使用 EAX。依據：0004e043, 0004e0d9, 00018955, 0001434c
 
 ## 手寫組語函式

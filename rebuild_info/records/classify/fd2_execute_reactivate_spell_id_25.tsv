@@ -17,7 +17,7 @@ I:00022c79:1	named_const	`runtime_char` +0x05 `flags` 的位元 7（0x80）：�
 M:00022c7f:R	struct_field	`runtime_char` +0x05（uint8，`flags`），元素為本輪目標	00022c7f	agent	AND 讀改寫：清除已行動位元
 M:00022c7f:W	struct_field	`runtime_char` +0x05（uint8，`flags`），元素為本輪目標；寫回清除位元 7 後的值	00022c7f	agent	清除已行動旗標，使目標可以再次行動
 I:00022c7f:1	named_const	`runtime_char` +0x05 `flags` 清除位元 7 的遮罩 0x7F，即 ~`CHARFLAG_ACTED`；src/ 寫字面 0x7f	00022c7f	agent	AND 的遮罩，只清本回合已行動旗標，其餘位元保留
-M:00022c83:R	struct_field	`runtime_char` +0x21（uint8，`status_flags_block`[0]，等級），元素為本輪目標	00022c83,00022c95,00022c98,00022c9b	agent	MOVZX 讀進 EDX；進階職業時加 0x1E，之後乘 8 累加到 data_fd2_battle_pending_xp_credit
+M:00022c83:R	struct_field	`runtime_char` +0x21（uint8，`level`，等級），元素為本輪目標	00022c83,00022c95,00022c98,00022c9b	agent	MOVZX 讀進 EDX；進階職業時加 0x1E，之後乘 8 累加到 data_fd2_battle_pending_xp_credit
 M:00022c87:R	struct_field	`runtime_char` +0x20（uint8，`job_id`），元素為本輪目標	00022c87-00022c93	agent	MOVZX 讀進 EAX（覆蓋紀錄位址），與 8、0x19 有號比較，落在 9～0x18 時把等級加 0x1E
 I:00022c8b:1	named_const	職業編號的下界 8：大於它（9 起，劍聖）才是等級加 0x1E 的進階職業；src/ 寫成 `> 8` 的字面值，沒有具名常數	00022c8b,00022c8e	agent	CMP EAX,0x8 後 JLE 跳過加成；與 fd2_apply_hp_heal_and_award_xp、fd2_cast_ap_boost_spell 用同一組範圍邊界；遊戲 ID 範圍邊界
 I:00022c90:1	named_const	職業編號的上界 0x19：小於它（到 0x18，武聖）才是等級加 0x1E 的進階職業；src/ 寫成 `< 0x19` 的字面值，沒有具名常數	00022c90,00022c93	agent	CMP EAX,0x19 後 JGE 跳過加成；職業 0x19 是機兵，不在進階職業範圍；與 0x22C8B 的 8 是同一組範圍邊界

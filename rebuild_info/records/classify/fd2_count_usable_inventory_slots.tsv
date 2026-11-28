@@ -2,8 +2,8 @@ key	class	target	basis	judge	note	range
 S:0001b8b3:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：角色索引（`data_fd2_battle_runtime_char_array_ptr` 指向的 `runtime_char` 陣列的第幾個元素）	0001b8b0,0001b8b3-0001b8c7	agent	PUSH EBX 後 [ESP+0x8] 即入口 +4；EDX 乘 0x50（SHL 2、ADD、SHL 4）後加到 runtime_char 陣列基底指標，得該角色紀錄位址 ECX	
 I:0001b8b9:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：索引 ×4（SHL 2）	0001b8b7-0001b8be	agent	EAX=索引，SHL 2 得 idx*4，0x1B8BC ADD EAX,EDX 得 idx*5，再由 0x1B8BE SHL 4 得 idx*0x50；0x50 即 `RUNTIME_CHAR_SIZE`	
 I:0001b8be:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：idx×5 再 ×16（SHL 4）	0001b8b9-0001b8c7	agent	0x1B8BC 後 EAX=idx*5，SHL 4 得 idx*0x50，0x1B8C7 加到陣列基底；0x50 即 `RUNTIME_CHAR_SIZE`	
-I:0001b8ce:1	named_const	`INVENTORY_SLOT_COUNT`（背包格數 8）	0001b8c9-0001b8d1,0001b8e1	agent	EAX 從 0 起逐格加 1（0x1B8CD INC EAX），CMP EAX,8 後 JGE 有號比較跳出迴圈；8 等於 `inventory_slots` 的格數	
-D:0001b8d3:1	stride_part	背包格每格 2 byte 的步距：LEA EDX,[EAX+EAX*1] 得 格索引×2	0001b8d3,0001b8d6,0001b8d8	agent	基底與索引同為 EAX、倍率 1、位移 0，相加即乘 2，對應 `inventory_slots` 每格（旗標, 道具 ID）2 byte；結果加上角色紀錄位址 ECX 與 0xA 得該格位址	
-I:0001b8d8:1	field_offset	`runtime_char` +0x0A：`inventory_slots` 欄位起點	0001b8d6,0001b8d8,0001b8db	agent	EDX = 角色紀錄位址 + 格索引×2 + 0xA，即第 slot 格的第 0 byte（旗標），0x1B8DB 以 byte 讀出	
-M:0001b8db:R	array_elem	`runtime_char` +0x0A 起 `inventory_slots`（8 格 × 2 byte）第 slot 格的第 0 byte：該格旗標	0001b8d3-0001b8db,0001b8de,0001b8e0	agent	元素由迴圈游標 EAX 決定；TEST 0x80 不為 0 時 JNZ 跳回 0x1B8CD 換下一格，為 0 時 0x1B8E0 INC EBX 計數	
+I:0001b8ce:1	named_const	`INVENTORY_SLOT_COUNT`（背包格數 8）	0001b8c9-0001b8d1,0001b8e1	agent	EAX 從 0 起逐格加 1（0x1B8CD INC EAX），CMP EAX,8 後 JGE 有號比較跳出迴圈；8 等於 `inventory` 的格數	
+D:0001b8d3:1	stride_part	背包格每格 2 byte 的步距：LEA EDX,[EAX+EAX*1] 得 格索引×2	0001b8d3,0001b8d6,0001b8d8	agent	基底與索引同為 EAX、倍率 1、位移 0，相加即乘 2，對應 `inventory` 每格（旗標, 道具 ID）2 byte；結果加上角色紀錄位址 ECX 與 0xA 得該格位址	
+I:0001b8d8:1	field_offset	`runtime_char` +0x0A：`inventory` 欄位起點	0001b8d6,0001b8d8,0001b8db	agent	EDX = 角色紀錄位址 + 格索引×2 + 0xA，即第 slot 格的第 0 byte（旗標），0x1B8DB 以 byte 讀出	
+M:0001b8db:R	array_elem	`runtime_char` +0x0A 起 `inventory`（8 格 × 2 byte）第 slot 格的第 0 byte：該格旗標	0001b8d3-0001b8db,0001b8de,0001b8e0	agent	元素由迴圈游標 EAX 決定；TEST 0x80 不為 0 時 JNZ 跳回 0x1B8CD 換下一格，為 0 時 0x1B8E0 INC EBX 計數	
 I:0001b8db:1	named_const	`SLOT_EMPTY`（背包格旗標的空格位元 0x80）	0001b8db,0001b8de,0001b8e0	agent	TEST 的立即數本身是位元遮罩；位元為 1 的格跳過不計，位元為 0（有道具）的格才計數，回傳值即非空格數	

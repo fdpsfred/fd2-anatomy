@@ -7,7 +7,7 @@
 - 第 2 個堆疊參數（入口 ESP +8）：目標角色索引清單的項數，內層掃描索引的有號比較上限；呼叫者轉傳自己的第 3 個參數。依據：0001cba5, 0001cbec, 0001cbee, 0001cad9, 0001cb00
 - 第 3 個堆疊參數（入口 ESP +0xC）：目標角色索引清單的位址，每項 1 byte，是 runtime_char 陣列中的索引；角色索引出現在清單中時改畫法術效果精靈；呼叫者轉傳自己的第 4 個參數。依據：0001cba9, 0001cbf0, 0001cbf4, 0001cad5, 0001cafc
 - 第 4 個堆疊參數（入口 ESP +0x10）：法術效果精靈在 `data_fd2_resource_portrait_sheet_ptr` 精靈表 +6 位移表中的項次；呼叫者傳 0x4A 與 0x4B 兩種。依據：0001cbda, 0001cbde, 0001cad3, 0001cafa
-- 沒有回傳值：ESI 達到 `data_fd2_battle_party_member_count` 時以 JGE 跳到 0x1317D 的共用尾段返回，EAX 是殘值，呼叫者 0x1CAE8、0x1CB0A 清堆疊後不讀 EAX。依據：0001cc1d, 0001cc23, 0001317d, 0001cae8, 0001caeb, 0001cb0a, 0001cb0d
+- 沒有回傳值：ESI 達到 `data_fd2_battle_runtime_char_count` 時以 JGE 跳到 0x1317D 的共用尾段返回，EAX 是殘值，呼叫者 0x1CAE8、0x1CB0A 清堆疊後不讀 EAX。依據：0001cc1d, 0001cc23, 0001317d, 0001cae8, 0001caeb, 0001cb0a, 0001cb0d
 
 ## 手寫組語函式
 - 否：入口是 `PUSH 0x38` 加 `CALL __CHK` 的編譯器序言，保存 EBX/ESI/EDI/EBP 後 `SUB ESP,0xC` 配置三個框架槽，其餘是一般的 cdecl 呼叫與 `ADD ESP` 清除；結束時以 JGE 跳到 0x1317D 與 fd2_walk_step_left 共用的編譯器尾段（ADD ESP,0xC、POP、RET）。依據：0001cb94, 0001cb99, 0001cb9e-0001cba2, 0001cc19, 0001cc23, 0001317d

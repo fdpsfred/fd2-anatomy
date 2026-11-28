@@ -26,8 +26,8 @@ I:00030ac9:0	named_const	fd2_display_dialog_scene 第 7 個參數（字形背景
 I:00030acb:0	named_const	fd2_display_dialog_scene 第 6 個參數（字形陰影色盤索引）：0x4C；src/ 寫成字面值 0x4c，沒有具名常數	00030acb,00030aea	agent	同 0x30A8E	
 I:00030ace:0	named_const	fd2_display_dialog_scene 第 4 個參數（輸出區列距）：0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	00030ace,00030aea	agent	畫面幾何；推入順序為 0x30AE4（第 1 個）、0x30AE3（第 2 個）、0x30AD9（第 3 個）、本指令（第 4 個），「第 5 個參數」指 0x30ACD PUSH EBX	
 D:00030ad3:1	plain_value	類型名稱文字的欄位移 0x82（130 像素）	00030ad3,00030ad9,00030aea	agent	EBP 仍是 0x30AAB 算出的本格文字列起點（fd2_display_dialog_scene 保存 EBP）；畫面座標，LEA 結果以第 3 個參數傳給 fd2_display_dialog_scene	
-M:00030ada:R	struct_field	`runtime_char` +0x1F `archetype_flag`（uint8）	00030ada,00030ade,00030ae3,00030aea	agent	ESI 同 0x30AB1，跨過 fd2_display_dialog_scene（編譯器函式保存 ESI）；加 0x8C 成為 fd2_display_dialog_scene 第 2 個參數（文字頁編號）	
-I:00030ade:1	named_const	類型名稱文字頁的基底頁編號 0x8C（頁 = `archetype_flag` + 0x8C）；src/ 寫成字面值 0x8c，沒有具名常數	00030ade,00030ae3,00030aea	agent	`data_fd2_all_game_text_ptr` 文字資源中的頁編號基底，加上欄位值成為第 2 個參數	
+M:00030ada:R	struct_field	`runtime_char` +0x1F `race_id`（uint8）	00030ada,00030ade,00030ae3,00030aea	agent	ESI 同 0x30AB1，跨過 fd2_display_dialog_scene（編譯器函式保存 ESI）；加 0x8C 成為 fd2_display_dialog_scene 第 2 個參數（文字頁編號）	
+I:00030ade:1	named_const	類型名稱文字頁的基底頁編號 0x8C（頁 = `race_id` + 0x8C）；src/ 寫成字面值 0x8c，沒有具名常數	00030ade,00030ae3,00030aea	agent	`data_fd2_all_game_text_ptr` 文字資源中的頁編號基底，加上欄位值成為第 2 個參數	
 I:00030af2:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字肖像眨眼旗標）：0 不眨眼	00030af2,00030b17,00030b1c	agent	9 次推入中第 1 個推入即第 9 個參數，0x30B1C ADD ESP,0x24 清除；依 callee 紀錄是布林旗標	
 I:00030af4:0	plain_value	fd2_display_dialog_scene 第 8 個參數（每行文字高度）：0	00030af4,00030b17	agent	職業名稱只有一行，傳 0	
 I:00030af6:0	named_const	fd2_display_dialog_scene 第 7 個參數（字形背景色盤索引）：0，不填背景的哨兵；src/ 寫成字面值 0，沒有具名常數	00030af6,00030b17	agent	同 0x30A8C	
@@ -48,7 +48,7 @@ I:00030b52:0	plain_value	fd2_render_decimal_number_to_buffer 第 5 個參數（�
 I:00030b54:0	named_const	fd2_render_decimal_number_to_buffer 第 4 個參數：數字圖示在 UI 精靈表中的基底索引 0x77（另一種顏色的數字）；src/ 寫成字面值 0x77，沒有具名常數	00030b54,00030b74	agent	依 callee 紀錄第 4 個參數是 '0' 圖示的精靈索引，不是色盤索引；src/ 註解把 0x77 寫成顏色（orange colour 0x77），與 callee 紀錄不符	
 S:00030b56:R	local_var	框架 −0x18 的區域變數：`job_id` − 1（價格表索引）	00030b52-00030b54,00030b56,00030b5a	agent	2 次推入後 ESP 為入口 −0x2C，+0x14 即 −0x18；以倍率 2 索引價格表	
 M:00030b5a:R	array_elem	`data_fd2_ui_per_job_revive_or_promote_cost_table` 第 `job_id` − 1 項（int16，每級價格）	00030b56,00030b5a,00030b62,00030b67	agent	MOVSX 有號擴展；乘以等級後以第 3 個參數（要顯示的整數）傳給 fd2_render_decimal_number_to_buffer	
-S:00030b62:R	local_var	框架 −0x1C 的區域變數：角色等級（`runtime_char` +0x21 `status_flags_block`[0]）	00030b62,00030b67	agent	ESP 為入口 −0x2C，+0x10 即 −0x1C；有號 IMUL：價格 = 等級 × 每級價格	
+S:00030b62:R	local_var	框架 −0x1C 的區域變數：角色等級（`runtime_char` +0x21 `level`）	00030b62,00030b67	agent	ESP 為入口 −0x2C，+0x10 即 −0x1C；有號 IMUL：價格 = 等級 × 每級價格	
 I:00030b68:0	named_const	fd2_render_decimal_number_to_buffer 第 2 個參數（目的列距）：0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	00030b68,00030b74	agent	畫面幾何	
 I:00030b6d:1	plain_value	價格數字的欄位移 0xE4（228 像素）	00030b6d,00030b73,00030b74	agent	EBX 是價格列起點（fd2_blit_sheet_sprite_at_offset 保存 EBX）；畫面座標，以第 1 個參數傳給 fd2_render_decimal_number_to_buffer	
 S:00030b7d:R	local_var	框架 −0x24 的區域變數：本次要畫的格數	00030b7d,00030b80	agent	ESP 為入口 −0x24；EDI（格索引）有號達到它時 JGE 跳到 0x2D7B5 共用尾段結束	
@@ -58,7 +58,7 @@ I:00030b96:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 
 I:00030b9b:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：×5 後 SHL 4 得 ×0x50	00030b9b,00030b9e,00030ba4	agent	加上 `data_fd2_battle_runtime_char_array_ptr` 得該角色紀錄位址 ESI	
 M:00030ba6:R	struct_field	`runtime_char` +0x20 `job_id`（uint8）	00030ba6,00030baa,00030bab	agent	減 1 存進框架 −0x18，當價格表索引	
 S:00030bab:W	local_var	框架 −0x18 的區域變數：`job_id` − 1（價格表索引）	00030bab,00030b56	agent	ESP 為入口 −0x24，+0xC 即 −0x18	
-M:00030baf:R	struct_field	`runtime_char` +0x21 `status_flags_block`[0]（uint8，等級）	00030baf,00030bb3	agent	存進框架 −0x1C，0x30B62 當價格乘數	
+M:00030baf:R	struct_field	`runtime_char` +0x21 `level`（uint8，等級）	00030baf,00030bb3	agent	存進框架 −0x1C，0x30B62 當價格乘數	
 S:00030bb3:W	local_var	框架 −0x1C 的區域變數：角色等級	00030bb3,00030b62	agent	ESP 為入口 −0x24，+8 即 −0x1C	
 I:00030bb7:2	named_const	候選格子的列高 0x1A（26 像素）；src/ 寫成字面值 0x1a，沒有具名常數	00030bb7	agent	畫面幾何：格索引 × 0x1A 得該格的列偏移	
 I:00030bba:1	plain_value	候選格子第 0 格肖像的畫面列 0x75（117）	00030bba,00030bbd	agent	畫面座標：肖像列 = 0x75 + 列偏移，存進框架 −0x14	

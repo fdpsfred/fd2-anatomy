@@ -30,20 +30,20 @@ M:00010a86:R	array_elem	`data_fd2_chapter_char_spawn_pos_table` 出場位置表�
 M:00010a8a:W	struct_field	`data_fd2_battle_runtime_char_array_ptr` 新配置陣列中第 EBP 筆 `runtime_char` +0x00 `pos_x`：出場 x 座標	00010a8a	agent	EBX 是目前的戰場紀錄	
 M:00010a8c:W	struct_field	`data_fd2_battle_runtime_char_array_ptr` 新配置陣列中第 EBP 筆 `runtime_char` +0x01 `pos_y`：出場 y 座標	00010a8c	agent	直接寫入常數或前一條讀出的值	
 S:00010a8f:R	local_var	框架 −0x18：FDICON.B24 的 FILE*	00010a8f,00010a9a	agent	ESP 為入口 −0x18，+0 即 −0x18；fd2_load_portrait_to_cache 第 2 個參數	
-M:00010a92:R	struct_field	`data_fd2_battle_runtime_char_array_ptr` 新配置陣列中第 EBP 筆 `runtime_char` +0x07 `portrait_id`（從名冊複製來的值）	00010a92,00010a96,00010a9a	agent	fd2_load_portrait_to_cache 第 1 個參數	
+M:00010a92:R	struct_field	`data_fd2_battle_runtime_char_array_ptr` 新配置陣列中第 EBP 筆 `runtime_char` +0x07 `form_id`（從名冊複製來的值）	00010a92,00010a96,00010a9a	agent	fd2_load_portrait_to_cache 第 1 個參數	
 I:00010a97:1	named_const	出場位置表每筆 6 byte，游標前進一筆	00010a97	agent	等於表的元素大小	
-M:00010aa2:W	struct_field	`data_fd2_battle_runtime_char_array_ptr` 新配置陣列中第 EBP 筆 `runtime_char` +0x02 `sprite_state` [0]：肖像快取槽編號	00010a9a,00010aa2	agent	fd2_load_portrait_to_cache 的回傳值	
-M:00010aa5:W	struct_field	`data_fd2_battle_runtime_char_array_ptr` 新配置陣列中第 EBP 筆 `runtime_char` +0x03 `sprite_state` [1]：清為 0	00010aa5	agent	直接寫入常數或前一條讀出的值	
+M:00010aa2:W	struct_field	`data_fd2_battle_runtime_char_array_ptr` 新配置陣列中第 EBP 筆 `runtime_char` +0x02 `sprite_slot`：肖像快取槽編號	00010a9a,00010aa2	agent	fd2_load_portrait_to_cache 的回傳值	
+M:00010aa5:W	struct_field	`data_fd2_battle_runtime_char_array_ptr` 新配置陣列中第 EBP 筆 `runtime_char` +0x03 `facing`：清為 0	00010aa5	agent	直接寫入常數或前一條讀出的值	
 I:00010aa5:1	plain_value	0：清除 +0x03	00010aa5	agent	0 的寫入	
-M:00010aa9:W	struct_field	`data_fd2_battle_runtime_char_array_ptr` 新配置陣列中第 EBP 筆 `runtime_char` +0x04 `sprite_state` [2]：清為 0	00010aa9	agent	直接寫入常數或前一條讀出的值	
+M:00010aa9:W	struct_field	`data_fd2_battle_runtime_char_array_ptr` 新配置陣列中第 EBP 筆 `runtime_char` +0x04 `walk_phase`：清為 0	00010aa9	agent	直接寫入常數或前一條讀出的值	
 I:00010aa9:1	plain_value	0：清除 +0x04	00010aa9	agent	0 的寫入	
 M:00010aad:W	struct_field	`data_fd2_battle_runtime_char_array_ptr` 新配置陣列中第 EBP 筆 `runtime_char` +0x06 `team`：隊伍編號	00010aad	agent	寫入 2	
 I:00010aad:1	named_const	隊伍編號 2：玩家方（src/ 寫成字面 2，對應 `TEAM_PLAYER`）	00010aad	agent	從名冊來的角色一律是玩家方	
-M:00010ab1:W	struct_field	`data_fd2_battle_runtime_char_array_ptr` 新配置陣列中第 EBP 筆 `runtime_char` +0x31（uint8，`combat_aux_block` [0xA]：陣亡掉落種類）	00010ab1	agent	寫 0xFF	
+M:00010ab1:W	struct_field	`data_fd2_battle_runtime_char_array_ptr` 新配置陣列中第 EBP 筆 `runtime_char` +0x31（uint8，`drop.kind`：陣亡掉落種類）	00010ab1	agent	寫 0xFF	
 I:00010ab1:1	named_const	掉落種類的「沒有」哨兵 0xFF；src/ 寫成字面 0xff	00010ab1	agent	我方角色沒有陣亡掉落	
-I:00010ab5:0	plain_value	memset 的長度 6：清除 runtime_char +0x22～+0x27	00010ab5,00010abd	agent	範圍跨 `status_flags_block` [1..4]、`status_paralysis_flag` 與 `combat_aux_block` [0]，不等於任何陣列或結構長度	
+I:00010ab5:0	plain_value	memset 的長度 6：清除 runtime_char +0x22～+0x27	00010ab5,00010abd	agent	範圍是 `status_turns` 的全部 6 項（+0x22～+0x27）；src/ 的寫法見 data/runtime_char.md	
 I:00010ab7:0	plain_value	memset 的填入值 0	00010ab7,00010abd	agent	以第 2 個參數傳給 memset(0x375C0)	
-D:00010ab9:1	field_offset	`runtime_char` +0x22 的位移（`status_flags_block` [1]）	00010ab9,00010abc,00010abd	agent	以第 1 個參數傳給 memset	
+D:00010ab9:1	field_offset	`runtime_char` +0x22 的位移（`status_turns`[0]）	00010ab9,00010abc,00010abd	agent	以第 1 個參數傳給 memset	
 I:00010ace:1	named_const	`runtime_char` 元素大小 0x50，名冊指標前進一個元素（src/ 寫成字面 0x50）	00010ace	agent	EDI 是名冊游標，只在複製後前進	
 S:00010ad1:R	local_var	框架 −0x14：已從名冊複製的角色數	00010ad1	agent	ESP 為入口 −0x18，+4 得 −0x14；INC 的讀	
 S:00010ad1:W	local_var	框架 −0x14：已從名冊複製的角色數	00010ad1	agent	INC 的寫	

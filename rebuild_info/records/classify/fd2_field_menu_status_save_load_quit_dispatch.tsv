@@ -13,7 +13,7 @@ S:00019e71:W	local_array_elem	框架 −0x2C 起 int32[4] 方向槽停用旗標�
 I:00019e71:1	flag_value	方向槽停用旗標的真值 1（停用讀取）	00019e71	agent	依 fd2_settings_menu_input_step 紀錄 0 表示可選，非 0 停用；沒有存檔時不能讀取	
 I:00019e88:1	stride_part	角色索引乘 `RUNTIME_CHAR_SIZE`（0x50）分解中的 SHL 2（×4）	00019e86-00019e96	agent	EAX=EDX（迴圈索引），SHL 2 後 0x19E8B LEA 加回 EDX 得 ×5，再 SHL 4 成 ×0x50，加上 `data_fd2_battle_runtime_char_array_ptr` 得第 EDX 個 `runtime_char`	
 D:00019e8b:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：LEA EBX,[EDX+EAX*1] 把 i 與 i×4 相加得 i×5	00019e88,00019e8b,00019e8e	agent	倍率 1、位移 0 的 LEA 做加法，結果再 SHL 4 成為 i×0x50	
-I:00019e8e:1	stride_part	角色索引乘 `RUNTIME_CHAR_SIZE`（0x50）分解中的 SHL 4（×16）	00019e8b,00019e8e,00019e96	agent	接在 ×5 之後合成 ×0x50 的元素大小，加到陣列基底；工作清單把它連到 `data_fd2_battle_party_member_count` 是誤配	
+I:00019e8e:1	stride_part	角色索引乘 `RUNTIME_CHAR_SIZE`（0x50）分解中的 SHL 4（×16）	00019e8b,00019e8e,00019e96	agent	接在 ×5 之後合成 ×0x50 的元素大小，加到陣列基底；工作清單把它連到 `data_fd2_battle_runtime_char_count` 是誤配	
 M:00019e98:R	struct_field	`runtime_char` +0x05 `flags`（uint8，角色狀態旗標）	00019e91-00019e98,00019e9c	agent	EAX 是第 EDX 個 runtime_char 的位址；TEST bit0，成立（死亡）就跳回迴圈遞增	
 I:00019e98:1	named_const	旗標遮罩 `CHARFLAG_DEAD`（0x01）	00019e98,00019e9c	agent	TEST 的立即數是遮罩：死亡角色不影響存檔選項	
 M:00019e9e:R	struct_field	`runtime_char` +0x05 `flags`（uint8，角色狀態旗標）	00019e9e,00019ea2	agent	同一個角色的旗標 byte 再讀一次，TEST bit7，不成立就跳回迴圈遞增	
@@ -54,14 +54,14 @@ I:00019fe2:1	named_const	存檔欄位章號 byte 的空欄位哨兵值 0xFF；sr
 I:00019fe9:0	named_const	戰場資料區塊的 byte 數 0x8A3（存檔開頭的區塊）；src/ 寫成字面值 0x8a3，沒有具名常數	00019fe9,00019fee,00019ff4,00019ff5	agent	memmove(0x373C4) 第 3 個參數：`data_fd2_tile_event_data_table_ptr` 指向的區塊複製到存檔 +0；fd2_load_save_and_init_engine 以同一長度載回	
 I:00019ffd:0	named_const	名冊區塊的 byte 數 0xA00（0x20 筆 × `RUNTIME_CHAR_SIZE`）；src/ 寫成字面值 0xa00，沒有具名常數	00019ffd,0001a002,0001a00e,0001a00f	agent	memmove 第 3 個參數：`data_fd2_shared_menu_party_roster_buffer_ptr` 指向的名冊複製到存檔 +0x8A3	
 D:0001a008:1	field_offset	存檔緩衝區（malloc 0x59CB byte，FD2.SAV 的內容） 中名冊區塊的位移 0x8A3	0001a008,0001a00e,0001a00f	agent	EAX = 緩衝區 ESI + 0x8A3，成為 memmove 第 1 個參數（目的）	
-I:0001a01f:1	stride_part	戰場角色數乘 `RUNTIME_CHAR_SIZE`（0x50）分解中的 SHL 2（×4）	0001a017-0001a024	agent	EAX=EDX=`data_fd2_battle_party_member_count`，SHL 2 後加回 EDX 得 ×5，再 SHL 4 成 ×0x50	
+I:0001a01f:1	stride_part	戰場角色數乘 `RUNTIME_CHAR_SIZE`（0x50）分解中的 SHL 2（×4）	0001a017-0001a024	agent	EAX=EDX=`data_fd2_battle_runtime_char_count`，SHL 2 後加回 EDX 得 ×5，再 SHL 4 成 ×0x50	
 I:0001a024:1	stride_part	戰場角色數乘 `RUNTIME_CHAR_SIZE`（0x50）分解中的 SHL 4（×16）	0001a022,0001a024,0001a027,0001a035	agent	合成 ×0x50 後推入成為 memmove 第 3 個參數（複製的 byte 數）	
 D:0001a02e:1	field_offset	存檔緩衝區（malloc 0x59CB byte，FD2.SAV 的內容） 中戰場 runtime_char 區塊的位移 0x12A3	0001a02e,0001a034,0001a035	agent	EAX = 緩衝區 ESI + 0x12A3，成為 memmove 第 1 個參數；來源是 `data_fd2_battle_runtime_char_array_ptr`	
 I:0001a03d:0	named_const	`data_fd2_field_map_tile_event_consumed_flags_ptr` 指向的已觸發事件旗標緩衝區長度 0x20 byte；src/ 寫成字面值 0x20，沒有具名常數	0001a03d,0001a03f,0001a04b,0001a04c	agent	memmove 第 3 個參數；fd2_load_save_and_init_engine 以同一長度載回	
 D:0001a045:1	field_offset	存檔緩衝區（malloc 0x59CB byte，FD2.SAV 的內容） 中已觸發事件旗標的位移 0x30A3	0001a045,0001a04b,0001a04c	agent	EAX = 緩衝區 ESI + 0x30A3，成為 memmove 第 1 個參數	
 D:0001a054:1	field_offset	存檔緩衝區（malloc 0x59CB byte，FD2.SAV 的內容） 中狀態區的位移 0x30C3	0001a054,0001a060-0001a0dd	agent	EAX = 緩衝區 ESI + 0x30C3，之後以 EAX +k 寫各個狀態欄	
 M:0001a060:W	struct_field	存檔緩衝區（malloc 0x59CB byte，FD2.SAV 的內容） +0x30C3 起的狀態區（EAX）+0x00 byte：回合數	0001a05a,0001a060	agent	寫入 `data_fd2_battle_turn_counter`（0x53BEF）的低 byte；fd2_load_save_and_init_engine 從同一欄載回	
-M:0001a068:W	struct_field	存檔緩衝區（malloc 0x59CB byte，FD2.SAV 的內容） +0x30C3 起的狀態區 +0x01 byte：戰場角色數	0001a062,0001a068	agent	寫入 `data_fd2_battle_party_member_count`（0x53BEB）的低 byte	
+M:0001a068:W	struct_field	存檔緩衝區（malloc 0x59CB byte，FD2.SAV 的內容） +0x30C3 起的狀態區 +0x01 byte：戰場角色數	0001a062,0001a068	agent	寫入 `data_fd2_battle_runtime_char_count`（0x53BEB）的低 byte	
 M:0001a071:W	struct_field	存檔緩衝區（malloc 0x59CB byte，FD2.SAV 的內容） +0x30C3 起的狀態區 +0x02 byte：章號	0001a06b,0001a071	agent	寫入 `data_fd2_chapter_current_chapter_id`（0x53C03）的低 byte	
 M:0001a07a:W	struct_field	存檔緩衝區（malloc 0x59CB byte，FD2.SAV 的內容） +0x30C3 起的狀態區 +0x03 byte：視窗原點 x	0001a074,0001a07a	agent	寫入 `data_fd2_battle_view_window_origin_x`（0x53AA9）的低 byte	
 M:0001a083:W	struct_field	存檔緩衝區（malloc 0x59CB byte，FD2.SAV 的內容） +0x30C3 起的狀態區 +0x04 byte：視窗原點 y	0001a07d,0001a083	agent	寫入 `data_fd2_battle_view_window_origin_y`（0x53AAD）的低 byte	

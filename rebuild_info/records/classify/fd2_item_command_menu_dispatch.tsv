@@ -28,21 +28,21 @@ S:0001bcc1:W	local_var	框架 −0x18：關閉選單時的游標 world Y 座標�
 I:0001bcc5:1	named_const	fd2_settings_menu_input_step 的結果碼 −1（按 Esc）；src/ 寫成字面值 -1，沒有具名常數	0001bc89,0001bc8e,0001bcc5,0001bcc8,0001bcca	agent	ESI 是 callee 回傳值（0 時迴圈繼續，1 確認、−1 Esc）；等於 −1 時 MOV EAX,ESI 原樣回傳 −1	
 I:0001bcd1:1	named_const	道具指令選單的選項索引 0（「使用」）；src/ 寫成字面值 0，沒有具名常數	0001bcd1,0001bcd8	agent	`data_fd2_ui_menu_cursor_idx` 是確認時的方向槽（0～3）；為 0 時進入使用道具迴圈，否則 JNZ 0x1BE90 比較其他選項；與 0x1BE90 的 1、0x1BFBC 的 2 同屬選項列舉	
 I:0001bcde:0	flag_value	fd2_inventory_selection_modal_dispatch 第 2 個參數：只接受有使用效果道具的旗標 1（真）	0001bcde,0001bce1	agent	依 callee 紀錄非 0 時游標所在道具 `use_effect` 為 0 就不接受確認	
-M:0001bd0d:R	struct_field	fd2_get_item_effect_entry 回傳的 `item_effect` 紀錄 +1 位址的 +0x12，即 `item_effect` +0x13 `area`（效果範圍）	0001bd03,0001bd0d,0001bd11,0001bd14	agent	EAX 是該筆 +1 位址；加 2 寫進 `data_fd2_battle_anim_phase` 當游標疊圖模式	
-I:0001bd11:1	named_const	`area` 換成 `data_fd2_battle_anim_phase` 游標疊圖模式的基底 2（area 0～3 對應模式 2～5）	0001bd0d,0001bd11,0001bd14	agent	與 fd2_ai_score_item_use 等函式寫入同一全域的 `area`+2 相同；模式 2～5 依 `area` 選範圍疊圖，等待目標時游標依此畫範圍	
-M:0001bd1a:R	struct_field	fd2_get_item_effect_entry 回傳的 `item_effect` 紀錄 +1 位址的 +0x0D，即 `item_effect` +0x0E `use_effect`（使用效果碼）	0001bd0b,0001bd1a,0001bd1e,0001bd21	agent	EAX 仍是該筆 +1 位址（0x1BD0B 已存 ESI）；與 0x17 比較，SETZ 的結果當內圈排除半徑	
+M:0001bd0d:R	struct_field	fd2_get_item_effect_entry 回傳的 `item_effect` 紀錄 +0x12 `area`（效果範圍）	0001bd03,0001bd0d,0001bd11,0001bd14	agent	EAX 是該筆位址；加 2 寫進 `data_fd2_battle_cursor_overlay_mode` 當游標疊圖模式	
+I:0001bd11:1	named_const	`area` 換成 `data_fd2_battle_cursor_overlay_mode` 游標疊圖模式的基底 2（area 0～3 對應模式 2～5）	0001bd0d,0001bd11,0001bd14	agent	與 fd2_ai_score_item_use 等函式寫入同一全域的 `area`+2 相同；模式 2～5 依 `area` 選範圍疊圖，等待目標時游標依此畫範圍	
+M:0001bd1a:R	struct_field	fd2_get_item_effect_entry 回傳的 `item_effect` 紀錄 +0x0D `use_effect`（使用效果碼）	0001bd0b,0001bd1a,0001bd1e,0001bd21	agent	EAX 仍是該筆位址（0x1BD0B 已存 ESI）；與 0x17 比較，SETZ 的結果當內圈排除半徑	
 I:0001bd1e:1	named_const	`use_effect` 值 0x17（傳送效果，傳送法杖；與法術傳送術的編號相同）；src/ 寫成字面值 0x17，沒有具名常數	0001bd1e,0001bd21,0001bd29,0001bd2c,0001bd43	agent	道具 0x65 傳送法杖的 `use_effect` 是 0x17；比較結果 1／0 推成 fd2_compute_aoe_targets 第 5 個參數，傳送時排除中心格（不能傳送自己）	
-M:0001bd24:R	struct_field	fd2_get_item_effect_entry 回傳的 `item_effect` 紀錄 +1 位址的 +0x15，即 `item_effect` +0x16 `trailing_22`（此處當目標選取模式／隊伍篩選值）	0001bd0b,0001bd24,0001bd28,0001bd43	agent	ESI 是該筆 +1 位址，[ESI+0x15] 即表項 +0x16；最先推入成為 fd2_compute_aoe_targets 的第 6 個參數（隊伍篩選值）；消耗品與傳送法杖此欄為 1，無使用效果的裝備為 5	
-M:0001bd2d:R	struct_field	fd2_get_item_effect_entry 回傳的 `item_effect` 紀錄 +1 位址的 +0x10，即 `item_effect` +0x11 `cast_range_flags`（射程代碼）	0001bd2d,0001bd31,0001bd43	agent	推成 fd2_compute_aoe_targets 的第 4 個參數（範圍代碼：小於 0x10 是洪水填充步數，0x10 以上是十字半長）	
+M:0001bd24:R	struct_field	fd2_get_item_effect_entry 回傳的 `item_effect` 紀錄 +0x15 `player_target_side`（此處當目標選取模式／隊伍篩選值）	0001bd0b,0001bd24,0001bd28,0001bd43	agent	ESI 是該筆位址，[ESI+0x15] 即表項 +0x15；最先推入成為 fd2_compute_aoe_targets 的第 6 個參數（隊伍篩選值）；消耗品與傳送法杖此欄為 1，無使用效果的裝備為 5	
+M:0001bd2d:R	struct_field	fd2_get_item_effect_entry 回傳的 `item_effect` 紀錄 +0x10 `cast_range`（射程代碼）	0001bd2d,0001bd31,0001bd43	agent	推成 fd2_compute_aoe_targets 的第 4 個參數（範圍代碼：小於 0x10 是洪水填充步數，0x10 以上是十字半長）	
 D:0001bd32:1	local_array_elem	框架 −0x78 起 0x34 byte 的目標索引 byte 陣列的位址	0001bd28,0001bd2c,0001bd31,0001bd32,0001bd36,0001bd43	agent	三次 PUSH 後 ESP 為入口 −0x84，+0xC 得 −0x78；成為 fd2_compute_aoe_targets 的第 3 個參數，callee 每個候選單位寫 1 byte 的 `runtime_char` 索引	
-M:0001bd4f:R	struct_field	fd2_get_item_effect_entry 回傳的 `item_effect` 紀錄 +1 位址的 +0x15，即 `item_effect` +0x16 `trailing_22`（此處當目標選取模式）	0001bd4b,0001bd4d,0001bd4e,0001bd4f,0001bd53,0001bd54	agent	推成 fd2_wait_for_action_target_input 的第 1 個參數（目標選取模式，0～3 即隊伍篩選值）；第 2 個參數是 fd2_compute_aoe_targets 回傳的候選數（0x1BD4E PUSH EAX），第 3 個參數是 0x1BD4B MOV EDI,ESP 取得的框架 −0x78 目標陣列位址	
-I:0001bd6c:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 1（只在游標格畫 sprite 0）；src/ 寫成字面值 1	0001bd6c	agent	選完目標後把疊圖模式恢復為 1；其他函式的紀錄把同一個全域的值 1 歸為模式列舉值，不是布林	
-M:0001bd76:R	struct_field	fd2_get_item_effect_entry 回傳的 `item_effect` 紀錄 +1 位址的 +0x15，即 `item_effect` +0x16 `trailing_22`（此處當隊伍篩選值）	0001bd76,0001bd7a,0001bd93	agent	最先推入成為第二次 fd2_compute_aoe_targets 的第 6 個參數（隊伍篩選值）	
+M:0001bd4f:R	struct_field	fd2_get_item_effect_entry 回傳的 `item_effect` 紀錄 +0x15 `player_target_side`（此處當目標選取模式）	0001bd4b,0001bd4d,0001bd4e,0001bd4f,0001bd53,0001bd54	agent	推成 fd2_wait_for_action_target_input 的第 1 個參數（目標選取模式，0～3 即隊伍篩選值）；第 2 個參數是 fd2_compute_aoe_targets 回傳的候選數（0x1BD4E PUSH EAX），第 3 個參數是 0x1BD4B MOV EDI,ESP 取得的框架 −0x78 目標陣列位址	
+I:0001bd6c:1	named_const	`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 1（只在游標格畫 sprite 0）；src/ 寫成字面值 1	0001bd6c	agent	選完目標後把疊圖模式恢復為 1；其他函式的紀錄把同一個全域的值 1 歸為模式列舉值，不是布林	
+M:0001bd76:R	struct_field	fd2_get_item_effect_entry 回傳的 `item_effect` 紀錄 +0x15 `player_target_side`（此處當隊伍篩選值）	0001bd76,0001bd7a,0001bd93	agent	最先推入成為第二次 fd2_compute_aoe_targets 的第 6 個參數（隊伍篩選值）	
 I:0001bd7b:0	plain_value	0：fd2_compute_aoe_targets 的內圈排除半徑（不排除）	0001bd7b,0001bd93	agent	第 5 個參數為 0 時不排除中心附近的格	
-M:0001bd7d:R	struct_field	fd2_get_item_effect_entry 回傳的 `item_effect` 紀錄 +1 位址的 +0x12，即 `item_effect` +0x13 `area`（效果範圍）	0001bd7d,0001bd81,0001bd93	agent	推成第二次 fd2_compute_aoe_targets 的第 4 個參數（範圍代碼），以確認的游標格為中心收集效果範圍內的目標	
+M:0001bd7d:R	struct_field	fd2_get_item_effect_entry 回傳的 `item_effect` 紀錄 +0x12 `area`（效果範圍）	0001bd7d,0001bd81,0001bd93	agent	推成第二次 fd2_compute_aoe_targets 的第 4 個參數（範圍代碼），以確認的游標格為中心收集效果範圍內的目標	
 D:0001bd82:1	local_array_elem	框架 −0x78 起 0x34 byte 的目標索引 byte 陣列的位址	0001bd7a,0001bd7b,0001bd81,0001bd82,0001bd86,0001bd93	agent	三次 PUSH 後 ESP 為入口 −0x84，+0xC 得 −0x78；成為第二次 fd2_compute_aoe_targets 的第 3 個參數，覆寫為效果範圍內的目標索引	
 S:0001bd9b:W	local_var	框架 −0x14：效果範圍內的目標數（第二次 fd2_compute_aoe_targets 的回傳值）	0001bd93,0001bd98,0001bd9b,0001be3a	agent	ADD ESP,0x18 後 ESP 為入口 −0x78，+0x64 得 −0x14；0x1BE3A 讀回當 fd2_apply_use_effect_dispatch 的第 3 個參數（目標數）	
-M:0001bdad:R	struct_field	fd2_get_item_effect_entry 回傳的 `item_effect` 紀錄 +1 位址的 +0x0D，即 `item_effect` +0x0E `use_effect`（使用效果碼）	0001bdad,0001bdb1,0001bdb4	agent	ESI 仍是該筆 +1 位址；不是 0x17 時 JNZ 0x1BE32 直接看目標結果	
+M:0001bdad:R	struct_field	fd2_get_item_effect_entry 回傳的 `item_effect` 紀錄 +0x0D `use_effect`（使用效果碼）	0001bdad,0001bdb1,0001bdb4	agent	ESI 仍是該筆位址；不是 0x17 時 JNZ 0x1BE32 直接看目標結果	
 I:0001bdb1:1	named_const	`use_effect` 值 0x17（傳送效果，傳送法杖）；src/ 寫成字面值 0x17，沒有具名常數	0001bdb1,0001bdb4	agent	與 0x1BD1E 是同一常數；相等時檢查使用者資格並選傳送目的格	
 I:0001bdbc:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：索引 ×4（SHL 2）	0001bdba,0001bdbc,0001bdbf	agent	EAX = 角色索引 EBP，SHL 2 得 idx*4，0x1BDBF 加上 EBP 得 idx*5，再由 0x1BDC2 SHL 4 得 idx*0x50（`RUNTIME_CHAR_SIZE`）	
 D:0001bdbf:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：LEA ESI,[EAX+EBP*1] 把 idx*4 與 idx 相加得 idx*5	0001bdbc,0001bdbf,0001bdc2	agent	倍率 1、位移 0 的 LEA 做加法，結果再 SHL 4 成為 idx*0x50	
@@ -57,13 +57,13 @@ I:0001bde8:0	plain_value	空指標 0：fd2_wait_for_action_target_input 第 3 �
 S:0001bdea:R	local_array_elem	框架 −0x78 起目標索引 byte 陣列的第 0 項：效果範圍內第一個目標（被傳送的單位）的 `runtime_char` 索引	0001bde8,0001bdea,0001bdef,0001bdf2	agent	一次 PUSH 後 ESP 為入口 −0x7C，+4 得 −0x78；零擴展後成為 fd2_wait_for_action_target_input 的第 2 個參數，模式 6 時是要傳送的單位索引	
 I:0001bdf0:0	named_const	fd2_wait_for_action_target_input 第 1 個參數的目標選取模式 6（選傳送目的格）；src/ 寫成字面值 6，沒有具名常數	0001bdf0,0001bdf2,0001bdfa	agent	依 callee 紀錄模式 6 要求格上沒有其他存活單位且地形對被傳送者可進入；回傳值寫回 EDI	
 I:0001bdfc:1	named_const	fd2_wait_for_action_target_input 的結果碼 −1（取消）；src/ 寫成字面值 -1，沒有具名常數	0001bdfa,0001bdfc,0001bdff	agent	EDI 是模式 6 選取的回傳值或前面留下的 −1；不是 −1 時記下傳送目的格並把游標移回使用者	
-I:0001be15:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	0001be15,0001be20	agent	記下傳送目的格（0x51CF9／0x51CFD）後設為 0，接著 fd2_pan_cursor_to_char 把游標平移回使用者；其他函式的紀錄把值 0 歸為「無疊圖」的模式列舉值	
-I:0001be28:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 1（只在游標格畫 sprite 0）；src/ 寫成字面值 1	0001be28	agent	平移結束後恢復疊圖模式	
+I:0001be15:1	named_const	`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	0001be15,0001be20	agent	記下傳送目的格（0x51CF9／0x51CFD）後設為 0，接著 fd2_pan_cursor_to_char 把游標平移回使用者；其他函式的紀錄把值 0 歸為「無疊圖」的模式列舉值	
+I:0001be28:1	named_const	`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 1（只在游標格畫 sprite 0）；src/ 寫成字面值 1	0001be28	agent	平移結束後恢復疊圖模式	
 I:0001be32:1	named_const	fd2_wait_for_action_target_input 的結果碼 −1（取消）；src/ 寫成字面值 -1，沒有具名常數	0001bd5c,0001bdb4,0001bdfa,0001be32,0001be35	agent	EDI 來自第一次目標選取（非傳送效果，0x1BDB4 跳來）或傳送分支的結果；不是 −1 時套用效果並回傳 1，是 −1 時 JZ 0x1BE60 把游標移回使用者重新選道具	
 S:0001be3a:R	local_var	框架 −0x14：效果範圍內的目標數	0001be37,0001be39,0001be3a,0001be45	agent	一次 PUSH 後 ESP 為入口 −0x7C，+0x68 得 −0x14；成為 fd2_apply_use_effect_dispatch 的第 3 個參數（目標數），第 4 個參數是 0x1BE37 MOV EAX,ESP 取得的框架 −0x78 目標陣列位址	
 I:0001be56:1	named_const	本函式的結果碼 1（使用道具已執行、行動結束）；src/ 寫成字面值 1，沒有具名常數	0001be45,0001be4e,0001be56,0001be5b,0001bff6	agent	套用效果並標記已行動後回傳；唯一呼叫者在結果為 0 時重開選單、−1 時取消，其他值視為行動完成	
-I:0001be60:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	0001be35,0001be60,0001be6b	agent	目標選取取消後設為 0，fd2_pan_cursor_to_char 把游標平移回使用者	
-I:0001be73:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 1（只在游標格畫 sprite 0）；src/ 寫成字面值 1	0001be73	agent	平移結束後恢復疊圖模式	
+I:0001be60:1	named_const	`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	0001be35,0001be60,0001be6b	agent	目標選取取消後設為 0，fd2_pan_cursor_to_char 把游標平移回使用者	
+I:0001be73:1	named_const	`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 1（只在游標格畫 sprite 0）；src/ 寫成字面值 1	0001be73	agent	平移結束後恢復疊圖模式	
 I:0001be7d:1	flag_value	迴圈旗標 EDI 設為 1（真）：重新開背包選道具	0001be7d,0001be82,0001be85	agent	EDI 在 0x1BCE9 是 fd2_inventory_selection_modal_dispatch 的確認結果（1 確認、0 取消）；目標選取取消後設成 1，讓 0x1BE82 的比較跳回 0x1BCDE 重開背包	
 I:0001be82:1	flag_value	迴圈旗標 EDI 與 1（真）比較	0001bced,0001be7d,0001be82,0001be85,0001be8b	agent	從 0x1BCED 進來時 EDI 是背包選取的結果 0（取消），不等於 1 就 JMP 0x1BFF4 回傳 0；從 0x1BE7D 進來時為 1，跳回 0x1BCDE	
 I:0001be90:1	named_const	道具指令選單的選項索引 1（「給予」）；src/ 寫成字面值 1，沒有具名常數	0001be90,0001be97	agent	`data_fd2_ui_menu_cursor_idx` 不是 1 時 JNZ 0x1BFBC 比較 2；與 0x1BCD1 的 0 同屬選項列舉	

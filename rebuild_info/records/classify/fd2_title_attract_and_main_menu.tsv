@@ -8,9 +8,9 @@ I:0001f8bb:1	named_const	換色後經過列數的初值 0xC：大於結束值 0x
 S:0001f8bb:W	local_var	框架 −0x20（int32）：換成調色盤 0x66 之後經過的捲動列數	0001f8bb,0001fc08,0001fc3c	agent	[ESP+0x4C] 即 −0x20；以 dword 寫入、比較與遞增（src/ 宣告為 uint8）	
 I:0001f8c3:1	plain_value	觸發陣列索引的初值 0	0001f8c3,0001fbb7	agent	寫入框架 −0x14	
 S:0001f8c3:W	local_var	框架 −0x14（uint8）：捲動列號觸發陣列中下一個要比對的索引	0001f8c3,0001fbb7,0001fc04	agent	[ESP+0x58] 即 −0x14；byte 寬度	
-I:0001f8c8:1	named_const	`data_fd2_chapter_ending_music_trigger_frames` 的項數 0xF（15 個 int32）：REP MOVSD 的次數；src/ 寫成迴圈上限 15，沒有具名常數	0001f8c8,0001f8d4	agent	等於陣列長度：ECX 是 REP MOVSD 的 dword 次數，15 × 4 = 0x3C byte	
-M:0001f8d4:R	block_range	0x5204E 的 `data_fd2_chapter_ending_music_trigger_frames` 整段 0x3C byte（15 個 int32）	0001f8c8,0001f8cd,0001f8cf,0001f8d4	agent	內嵌 memcpy：ESI = 0x5204E（0x1F8CF），ECX = 0xF；內容是 0x208、0x1AE、0x19A、0x154、0x136、0x12C、0xF0、0xB4、0x96、0x82、0x6E、0x57、0x40、0x16、0x3E8	len=I:0001f8c8:1*4
-M:0001f8d4:W	block_range	框架 −0x6C 起 15 個 int32 的捲動列號觸發陣列（`data_fd2_chapter_ending_music_trigger_frames` 的堆疊複本）整段 0x3C byte	0001f8c8,0001f8cd,0001f8d4	agent	EDI = ESP（0x1F8CD MOV EDI,ESP，此時 ESP 為入口 −0x6C）；複本只在 0x1FBBC 以 [ESP+索引×4] 讀取	len=I:0001f8c8:1*4
+I:0001f8c8:1	named_const	`data_fd2_animation_title_attract_flash_trigger_rows` 的項數 0xF（15 個 int32）：REP MOVSD 的次數；src/ 寫成迴圈上限 15，沒有具名常數	0001f8c8,0001f8d4	agent	等於陣列長度：ECX 是 REP MOVSD 的 dword 次數，15 × 4 = 0x3C byte	
+M:0001f8d4:R	block_range	0x5204E 的 `data_fd2_animation_title_attract_flash_trigger_rows` 整段 0x3C byte（15 個 int32）	0001f8c8,0001f8cd,0001f8cf,0001f8d4	agent	內嵌 memcpy：ESI = 0x5204E（0x1F8CF），ECX = 0xF；內容是 0x208、0x1AE、0x19A、0x154、0x136、0x12C、0xF0、0xB4、0x96、0x82、0x6E、0x57、0x40、0x16、0x3E8	len=I:0001f8c8:1*4
+M:0001f8d4:W	block_range	框架 −0x6C 起 15 個 int32 的捲動列號觸發陣列（`data_fd2_animation_title_attract_flash_trigger_rows` 的堆疊複本）整段 0x3C byte	0001f8c8,0001f8cd,0001f8d4	agent	EDI = ESP（0x1F8CD MOV EDI,ESP，此時 ESP 為入口 −0x6C）；複本只在 0x1FBBC 以 [ESP+索引×4] 讀取	len=I:0001f8c8:1*4
 I:0001f8d6:0	named_const	FDOTHER.DAT 資源編號 0x4D（本函式播放所有音效用的音效庫）；src/ 寫成字面值 0x4D，沒有具名常數	0001f8d6,0001f8de,0001f8e6	agent	遊戲資源 ID：第一個推入、成為 fd2_load_dat_resource 的第 3 個參數（callee 紀錄：資源編號），第 2 個參數是 EBP（0，不釋放），回傳的緩衝區存入框架 −0x18，之後以第 1 個參數傳給 fd2_play_sfx_with_handle 與 fd2_play_sfx_sample_from_bank	
 S:0001f8e6:W	local_var	框架 −0x18（int32）：FDOTHER.DAT 第 0x4D 項音效庫緩衝區的指標	0001f8de,0001f8e6,0001ff66,0001ff6a	agent	[ESP+0x54] 即 −0x18；存 fd2_load_dat_resource 的回傳值（callee 紀錄：新配置的資源緩衝區），結束前在 0x1FF6A 釋放	
 I:0001f8ea:0	named_const	VGA mode 13h 整個畫面的 byte 數 0xFA00（320×200 = 64000）；src/ 寫成字面值 64000，沒有具名常數	0001f8ea,0001f8f5	agent	畫面幾何：成為 memset 的第 3 個參數（長度），第 2 個參數是 EBP（0），清整個畫面	
@@ -96,7 +96,7 @@ I:0001fba4:1	named_const	捲動起始列號 0xA（第 10 列）：插入過場�
 I:0001fbab:0	named_const	FDOTHER.DAT 資源編號 0x4C（圖像 0x4B 的調色盤）；src/ 寫成字面值 0x4C，沒有具名常數	0001fbab,0001fbaf	agent	遊戲資源 ID：成為 fd2_display_cinematic_image_with_fade 的第 2 個參數	
 I:0001fbad:0	named_const	FDOTHER.DAT 資源編號 0x4B（過場 RLE 圖像）；src/ 寫成字面值 0x4B，沒有具名常數	0001fbad,0001fbaf	agent	遊戲資源 ID：成為 fd2_display_cinematic_image_with_fade 的第 1 個參數	
 S:0001fbb7:R	local_var	框架 −0x14（uint8）：捲動列號觸發陣列中下一個要比對的索引	0001fbb7,0001fbbc	agent	[ESP+0x58] 即 −0x14；零延伸後當觸發陣列的索引	
-S:0001fbbc:R	local_array_elem	框架 −0x6C 起 15 個 int32 的捲動列號觸發陣列（`data_fd2_chapter_ending_music_trigger_frames` 的堆疊複本）的第 i 個元素（i = 框架 −0x14 的索引）	0001fbb7,0001fbbc,0001fbbf	agent	[ESP+EAX*4]，ESP 為入口 −0x6C；目前列號等於它時觸發音效 0 與調色盤 0x66；陣列最後一項 0x3E8 大於起始列 0x217，索引最多到 14	
+S:0001fbbc:R	local_array_elem	框架 −0x6C 起 15 個 int32 的捲動列號觸發陣列（`data_fd2_animation_title_attract_flash_trigger_rows` 的堆疊複本）的第 i 個元素（i = 框架 −0x14 的索引）	0001fbb7,0001fbbc,0001fbbf	agent	[ESP+EAX*4]，ESP 為入口 −0x6C；目前列號等於它時觸發音效 0 與調色盤 0x66；陣列最後一項 0x3E8 大於起始列 0x217，索引最多到 14	
 I:0001fbc1:1	plain_value	換色後經過列數歸 0	0001fbc1,0001fc08,0001fc3c	agent	觸發時寫入框架 −0x20，之後每列加 1，等於 0xB 時換回調色盤 0x65	
 S:0001fbc1:W	local_var	框架 −0x20（int32）：換成調色盤 0x66 之後經過的捲動列數	0001fbc1,0001fc08	agent	[ESP+0x4C] 即 −0x20	
 I:0001fbc9:0	plain_value	播放次數 1（fd2_play_sfx_with_handle 的第 3 個參數）	0001fbc9,0001fbd1	agent	callee 紀錄：原樣當 AIL_set_sample_loop_count 的第 2 個參數	

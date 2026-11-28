@@ -11,7 +11,7 @@ M:0002655f:R	struct_field	`runtime_char` +0x06 `team`（uint8）：施法者的�
 I:00026568:1	flag_value	框架 −0x14 的施法者是敵方旗標值 1（真）	00026564-00026568	agent	team 等於 0（敵方）時寫入；之後只以 TEST 判斷非 0	
 S:00026568:W	local_var	框架 −0x14（byte）：施法者是敵方旗標	00026568	agent	ESP 為入口 −0x14，[ESP] 即框架 −0x14；敵方施法者時寫 1	
 S:0002656c:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：動畫階段代碼（只讀低 byte）	0002656c,00026571,00026573	agent	ESP 為入口 −0x14，[ESP+0x28] 即入口 +0x14；MOVZX byte 只取低 byte，等於 0 時進入初始化；呼叫者推入階段代碼（0x2AC0F 推 0、0x2AC78 推 2、0x2ACFD 推 1）	
-I:00026575:1	plain_value	`data_fd2_battle_summon_spell_anim_phase_byte`（0x53F7E）清為 0	00026575	agent	0 的初始化：狀態 0 時把目前畫格索引歸零	
+I:00026575:1	plain_value	`data_fd2_battle_summon_spell_anim_frame_idx`（0x53F7E）清為 0	00026575	agent	0 的初始化：狀態 0 時把目前畫格索引歸零	
 I:0002657c:1	plain_value	`data_fd2_battle_summon_spell_anim_aux_state_byte_unread`（0x53F7F）清為 0	0002657c	agent	0 的初始化：狀態 0 時清除，本函式其他地方不讀	
 I:00026583:1	plain_value	`data_fd2_battle_summon_spell_sprite_anim_tick_counter`（0x53F80）清為 0	00026583	agent	0 的初始化：狀態 0 時把本畫格保持計數歸零	
 I:0002658a:1	plain_value	狀態 0 的回傳值 0x1D：呼叫者下一段迴圈的畫格數	0002658a,0002658f,000266a3,0002ac2f,0002acc5	agent	經 0x266A3 返回；呼叫者在 0x2AC2F 存到 [ESP+0xF8]，0x2ACC5 以它當迴圈上限，是一段迴圈的長度、不等於陣列長度	

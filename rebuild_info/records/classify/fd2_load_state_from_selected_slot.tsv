@@ -37,7 +37,7 @@ I:0003034c:1	plain_value	肖像精靈快取指標與 0（NULL）比較	0003034c,
 I:00030377:1	plain_value	肖像快取數的初始值 0	00030377	agent	寫進 0x53BDF `data_fd2_resource_portrait_cache_count`，接著逐個成員重新以 fd2_load_portrait_to_cache 填快取
 I:0003038e:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：索引 ×4（SHL 2）	0003038c-00030391	agent	EBX 是迴圈索引，SHL 2 + EBX = ×5
 I:00030393:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：×5 之後 SHL 4 得 ×0x50	00030393,00030396	agent	×0x50 即 `RUNTIME_CHAR_SIZE`，當 [ECX+EAX+7] 的索引項
-M:00030396:R	struct_field	`runtime_char` +0x07（uint8，`portrait_id`），元素為名冊緩衝區第 EBX 筆	00030386,00030396,0003039b,0003039c	agent	ECX = `data_fd2_shared_menu_party_roster_buffer_ptr`，EAX = EBX×0x50；讀到的肖像編號推為 fd2_load_portrait_to_cache 第 1 個參數，第 2 個參數 ESI 是 0x3036D 開啟的 FDICON.B24 FILE*；迴圈到 `data_fd2_shared_menu_party_member_count` 為止（0x303A5 有號比較）
+M:00030396:R	struct_field	`runtime_char` +0x07（uint8，`form_id`），元素為名冊緩衝區第 EBX 筆	00030386,00030396,0003039b,0003039c	agent	ECX = `data_fd2_shared_menu_party_roster_buffer_ptr`，EAX = EBX×0x50；讀到的肖像編號推為 fd2_load_portrait_to_cache 第 1 個參數，第 2 個參數 ESI 是 0x3036D 開啟的 FDICON.B24 FILE*；迴圈到 `data_fd2_shared_menu_party_member_count` 為止（0x303A5 有號比較）
 I:000303c9:1	named_const	fd2_save_slot_selector_ui 的選取結果碼 −1（取消），在這裡當迴圈結束值；src/ 寫成字面值 0xffffffff，沒有具名常數	000303c9,00030421,00030424	agent	讀取成功後把 ESI 設成 −1，顯示訊息後在 0x30421 與 −1 比較而離開迴圈
 I:000303de:0	flag_value	fd2_display_dialog_scene 第 9 個參數：肖像眨眼旗標 1（真）	000303de,00030400	agent	讀取成功路徑，接著推第 8～2 個參數再落到 0x303FA
 I:000303e0:0	named_const	遊戲文字的行高 0x13 列	000303e0,00030400	agent	fd2_display_dialog_scene 第 8 個參數（每行文字的高度）

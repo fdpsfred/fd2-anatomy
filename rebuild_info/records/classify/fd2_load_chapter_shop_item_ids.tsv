@@ -1,9 +1,9 @@
 key	class	target	basis	judge	note	range
 I:0002d3a0:1	named_const	讀取上限 8：章節開場中繼資料項目中道具清單（+0xF）與神秘清單（+0x17）的長度；src/ 寫成字面值 8	0002d3a0,0002d3e0,0002d3e2	agent	EBP 是迴圈上限，0x2D3E0 以 CMP EDX,EBP／JGE 結束迴圈；狀態 1 時改成 0xC，其餘狀態維持 8，等於 +0xF 與 +0x17 兩個 8 byte 清單的長度（+0xF 到 +0x17、+0x17 到項目尾 0x1F 各 8 byte）	
-I:0002d3a5:1	named_const	`data_fd2_chapter_intro_menu_cursor_state` 的選項值 1；src/ 寫成字面值 1，沒有具名常數	0002d3a5,0002d3ac	agent	等於 1 時取 +3 的 12 項清單（上限 0xC），否則往下比較 3；是城鎮選單的選項編號，屬列舉值	
+I:0002d3a5:1	named_const	`data_fd2_ui_town_menu_cursor` 的選項值 1；src/ 寫成字面值 1，沒有具名常數	0002d3a5,0002d3ac	agent	等於 1 時取 +3 的 12 項清單（上限 0xC），否則往下比較 3；是城鎮選單的選項編號，屬列舉值	
 I:0002d3ae:1	named_const	讀取上限 0xC：章節開場中繼資料項目 +3 起的武器清單長度 12；src/ 寫成字面值 0xc	0002d3ae,0002d3e0	agent	只在狀態 1 時寫進 EBP 當迴圈上限；+3 到 +0xF 正好 12 byte，等於該清單長度	
 I:0002d3b3:1	field_offset	章節開場中繼資料項目 +3（武器清單 12 byte 的起點）	0002d3b3,0002d3e4-0002d3eb	agent	EDI 在 0x2D3E9 加到 data_fd2_chapter_intro_active_metadata_entry_ptr 讀出的項目指標上，再加迴圈索引 EDX，是項目內清單的欄位位移	
-I:0002d3ba:1	named_const	`data_fd2_chapter_intro_menu_cursor_state` 的選項值 3；src/ 寫成字面值 3，沒有具名常數	0002d3ba,0002d3c1	agent	等於 3 時取 +0xF 的清單，否則取 +0x17；是城鎮選單的選項編號，屬列舉值	
+I:0002d3ba:1	named_const	`data_fd2_ui_town_menu_cursor` 的選項值 3；src/ 寫成字面值 3，沒有具名常數	0002d3ba,0002d3c1	agent	等於 3 時取 +0xF 的清單，否則取 +0x17；是城鎮選單的選項編號，屬列舉值	
 I:0002d3c3:1	field_offset	章節開場中繼資料項目 +0xF（道具清單 8 byte 的起點）	0002d3c3,0002d3e4-0002d3eb	agent	狀態 3 時的 EDI，在 0x2D3E9 加到項目指標上，是項目內清單的欄位位移	
 I:0002d3ca:1	field_offset	章節開場中繼資料項目 +0x17（神秘清單 8 byte 的起點）	0002d3ca,0002d3e4-0002d3eb	agent	狀態不是 1 也不是 3 時的 EDI，在 0x2D3E9 加到項目指標上，是項目內清單的欄位位移	
 S:0002d3d5:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：輸出緩衝區的指標	0002d39c-0002d39f,0002d3d5,0002d3db	agent	四個 PUSH 後 [ESP+0x14] 即入口 +4；每次迴圈重新讀進 EBX，當 0x2D3DB 寫入的基底；呼叫者 0x2E4E6 MOV EAX,ESP／0x2E4E8 PUSH EAX 傳入自己框架內緩衝區的位址	

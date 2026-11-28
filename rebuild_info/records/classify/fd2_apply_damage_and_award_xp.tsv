@@ -19,11 +19,11 @@ S:0001c884:W	spill	框架 −0x14 的 4 byte 暫存槽：IDIV 的除數 1000	000
 I:0001c88e:1	compiler_idiom	有號除法前的符號擴展：SAR EDX,0x1F 把乘積的符號位填滿 EDX	0001c87f,0001c88c,0001c88e,0001c891	agent	乘積先移到 EAX、EDX 複製後算術右移 31，組成 EDX:EAX 給 0x1C891 的 IDIV	
 S:0001c891:R	spill	框架 −0x14 的 4 byte 暫存槽：IDIV 的除數 1000	0001c884,0001c891	agent	讀回 0x1C884 剛寫入的 1000 當除數；src/ 沒有對應變數	
 M:0001c89f:W	struct_field	`runtime_char` +0x40（uint16，`hp_current`），元素為參數 1 所指的單位：寫回扣血後的 HP	0001c895-0001c89f	agent	EDI = HP − 實際傷害（32 位元），有號小於 0 時 XOR 成 0，再以 word 寫回 [ESI+0x40]；ESI 在 0x1C869 的呼叫前後不變	
-M:0001c8a3:R	struct_field	`runtime_char` +0x07（uint8，`portrait_id`），元素為參數 1 所指的單位	0001c8a3,0001c8a7,0001c8aa,0001c8b0,0001c8b3	agent	MOVZX 讀 byte [ESI+0x7] 後與 0x44 比較，小於 0x44 時直接跳到共用尾段返回；不小於時減 0x44 推入給 fd2_get_enemy_data_entry（callee 紀錄稱它為角色 ID，值與本欄相同）	
+M:0001c8a3:R	struct_field	`runtime_char` +0x07（uint8，`form_id`），元素為參數 1 所指的單位	0001c8a3,0001c8a7,0001c8aa,0001c8b0,0001c8b3	agent	MOVZX 讀 byte [ESI+0x7] 後與 0x44 比較，小於 0x44 時直接跳到共用尾段返回；不小於時減 0x44 推入給 fd2_get_enemy_data_entry（callee 紀錄稱它為角色 ID，值與本欄相同）	
 I:0001c8a7:1	named_const	角色編號的分界 0x44：小於它的單位（以角色表建立）不累加經驗值；0x44 起是以 `enemy_data` 表建立的單位；src/ 寫成 `> 0x43`，沒有具名常數	0001c8a3,0001c8a7,0001c8aa	agent	CMP 後 JL（有號）跳到 0x14230 的共用尾段，跳過經驗值累加；與 0x1C8B0 的 SUB 0x44 是同一個分界	
 I:0001c8b0:1	named_const	角色編號的分界 0x44：減去它得到 `enemy_data` 表的索引；src/ 寫成字面 0x44，沒有具名常數	0001c8b0,0001c8b3,0001c8b4	agent	差值以第 1 個參數推給 fd2_get_enemy_data_entry，依 callee 紀錄它是敵方資料索引（角色編號 −0x44）	
-M:0001c8bc:R	struct_field	`enemy_data` +0x09（uint8，`exp_reward`），元素為 fd2_get_enemy_data_entry 回傳的敵方資料項目	0001c8b4,0001c8b9,0001c8bc,0001c8c4	agent	依 callee 紀錄 EAX 是 `data_fd2_battle_enemy_data_table` 中該筆的位址；MOVZX 讀 byte [EAX+9] 後乘以單位等級，得到擊倒時的經驗值	
-M:0001c8c0:R	struct_field	`runtime_char` +0x21（uint8，`status_flags_block`[0]，等級），元素為參數 1 所指的單位	0001c8c0,0001c8c4	agent	ESI 跨過 0x1C8B4 的呼叫保持不變；MOVZX 讀 byte [ESI+0x21] 與 +9 的每級經驗值相乘	
+M:0001c8bc:R	struct_field	`enemy_data` +0x09（uint8，`exp_per_level`），元素為 fd2_get_enemy_data_entry 回傳的敵方資料項目	0001c8b4,0001c8b9,0001c8bc,0001c8c4	agent	依 callee 紀錄 EAX 是 `data_fd2_battle_enemy_data_table` 中該筆的位址；MOVZX 讀 byte [EAX+9] 後乘以單位等級，得到擊倒時的經驗值	
+M:0001c8c0:R	struct_field	`runtime_char` +0x21（uint8，`level`，等級），元素為參數 1 所指的單位	0001c8c0,0001c8c4	agent	ESI 跨過 0x1C8B4 的呼叫保持不變；MOVZX 讀 byte [ESI+0x21] 與 +9 的每級經驗值相乘	
 S:0001c8c7:W	stack_param	第 2 個堆疊參數槽（入口 ESP +8）：改存經驗值（每級經驗值×等級）	0001c8b9,0001c8c4,0001c8c7	agent	ADD ESP,4 後 ESP 回到入口 −0x18，[ESP+0x20] 即入口 +8；基礎傷害之後不再讀取，src/ 以另一個變數 xp_value 表示，編譯器重用了參數槽	
 I:0001c8d4:1	compiler_idiom	有號除法前的符號擴展：SAR EDX,0x1F 把經驗值×實際傷害的符號位填滿 EDX	0001c8cf-0001c8d7	agent	乘積移到 EAX、EDX 算術右移 31，組成 EDX:EAX 給 0x1C8D7 的 IDIV	
 S:0001c8d7:R	local_var	框架 −0x18 的 int32 區域變數：目標的最大 HP（src/ 的 hp_max）	0001c84d,0001c8cb,0001c8cd,0001c8cf,0001c8d7	agent	只在扣血後 HP 不為 0 時執行：經驗值×實際傷害有號除以最大 HP，把經驗值按傷害佔最大 HP 的比例縮放	

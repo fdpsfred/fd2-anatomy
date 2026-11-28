@@ -3,7 +3,7 @@ S:00014753:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：隊伍篩
 S:00014759:W	local_var	框架 −0x14 的 int32 迴圈索引 i（角色索引），初值 0	00014757,00014759	agent	ESP 為入口 −0x18，[ESP+4] 即 −0x14；EDI 剛清為 0，同時是計數初值	
 S:0001475f:R	local_var	框架 −0x14 的迴圈索引 i（遞增前讀取）	0001475f	agent	INC 的讀取部分，迴圈繼續點	
 S:0001475f:W	local_var	框架 −0x14 的迴圈索引 i（遞增後寫回）	0001475f	agent	INC 的寫入部分，各個跳過分支都回到這裡	
-S:00014763:R	local_var	框架 −0x14 的迴圈索引 i（與角色數比較、算元素位移）	00014763,00014767,0001476d,00014773	agent	與 `data_fd2_battle_party_member_count` 有號比較，≥ 時離開迴圈；再乘 0x50 當 runtime_char 陣列位移	
+S:00014763:R	local_var	框架 −0x14 的迴圈索引 i（與角色數比較、算元素位移）	00014763,00014767,0001476d,00014773	agent	與 `data_fd2_battle_runtime_char_count` 有號比較，≥ 時離開迴圈；再乘 0x50 當 runtime_char 陣列位移	
 I:00014775:1	stride_part	i×0x50 的第一個移位 SHL 2（i×4 再加 i 得 ×5）	00014773-0001477a	agent	與 0x1477A 的 SHL 4 組成 ×0x50，即 `RUNTIME_CHAR_SIZE`	
 I:0001477a:1	stride_part	i×0x50 的第二個移位 SHL 4（×5 再 ×16）	00014773-0001477a	agent	合計 ×0x50＝`RUNTIME_CHAR_SIZE`，加到 `data_fd2_battle_runtime_char_array_ptr` 上	
 M:00014785:R	struct_field	`runtime_char` +0x00 `pos_x`（uint8，角色 x 座標）	0001477d-00014785,0001478f	agent	EBX＝陣列指標＋i×0x50；減去參數中心 x 後交給 abs	

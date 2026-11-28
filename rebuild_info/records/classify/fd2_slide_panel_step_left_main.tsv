@@ -8,7 +8,7 @@ I:0001af43:1	named_const	位移歸零的畫格索引（最後一個有位移的�
 S:0001af48:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：滑動動畫的畫格索引（有號）	0001af28-0001af2b,0001af43-0001af4c	agent	ESP 仍為入口 −0x10，[ESP+0x18] 即入口 +8；4 減去它後乘 0x32 得水平位移	
 I:0001af4c:2	named_const	滑動面板每畫格的水平位移像素數，值 0x32 = 50；src/ 寫成字面值 0x32，沒有具名常數	0001af4c-0001af53	agent	IMUL 把剩餘畫格數（4 − frame_idx）換成往左的像素位移，從 0x4B 減去得目的 x；畫格 0～4 的目的 x 依序為 −125、−75、−25、25、75；動畫幾何常數	
 I:0001af5f:1	named_const	面板第 0 列在列距 0x140 緩衝區中的列基底位移，值 0x2E40 = 37 × 0x140（第 37 列、第 0 欄）；src/ 寫成字面值 0x2E40，沒有具名常數	0001af5f,0001af64	agent	加到來源 x 上再加第 1 個參數，得面板第 0 列的來源位址；畫面幾何常數，與 0x1AF68 目的端相同	
-I:0001af68:1	named_const	面板第 0 列在列距 0x140 緩衝區中的列基底位移，值 0x2E40 = 37 × 0x140（第 37 列、第 0 欄）；src/ 寫成字面值 0x2E40，沒有具名常數	0001af68,0001af72-0001af79	agent	加到目的 x 上得目的位移 EBX，每列再加 [0x53A49]（`data_fd2_large_game_state_buffer_ptr`）成為 memmove 的第 1 個參數（目的）；畫面幾何常數	
+I:0001af68:1	named_const	面板第 0 列在列距 0x140 緩衝區中的列基底位移，值 0x2E40 = 37 × 0x140（第 37 列、第 0 欄）；src/ 寫成字面值 0x2E40，沒有具名常數	0001af68,0001af72-0001af79	agent	加到目的 x 上得目的位移 EBX，每列再加 [0x53A49]（`data_fd2_graphics_work_area_ptr`）成為 memmove 的第 1 個參數（目的）；畫面幾何常數	
 I:0001af82:1	named_const	來源緩衝區列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001af82	agent	畫面幾何：每列 memmove 後來源指標 EDI 前進 0x140 到下一列，是來源緩衝區每列的 byte 數	
-I:0001af88:1	named_const	目的緩衝區列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001af88	agent	畫面幾何：每列 memmove 後目的位移 EBX 前進 0x140 到下一列，是 `data_fd2_large_game_state_buffer_ptr` 指向的工作區每列的 byte 數	
+I:0001af88:1	named_const	目的緩衝區列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001af88	agent	畫面幾何：每列 memmove 後目的位移 EBX 前進 0x140 到下一列，是 `data_fd2_graphics_work_area_ptr` 指向的工作區每列的 byte 數	
 I:0001af8f:1	named_const	滑動面板的高度（列數），值 0x75 = 117；src/ 寫成字面值 0x75，沒有具名常數	0001af66,0001af8e-0001af92	agent	ESI 是列計數，從 0 起有號比較 0x75，JL 時再複製一列，共複製 0x75 列；畫面幾何常數	

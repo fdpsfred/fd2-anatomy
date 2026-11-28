@@ -10,7 +10,7 @@ I:00024387:0	named_const	fd2_blit_indexed_sprite 的繪製模式 0xFFFFFFFF（�
 I:00024389:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	00024389,0002438e,00024392	agent	成為 fd2_blit_indexed_sprite 的第 4 個參數（目的緩衝區列距）；第 3 個參數是 0x2438E 推入的工作區 ESI	
 I:0002438f:0	plain_value	精靈表中的精靈索引 0（底圖）	0002438f,00024391,00024392	agent	成為 fd2_blit_indexed_sprite 的第 2 個參數，第 1 個參數是 0x24391 推入的精靈表 EAX；把第 0 張精靈畫進工作區當每畫格還原用的底圖	
 I:0002439a:1	plain_value	畫格迴圈的起始精靈索引 1	0002439a,0002439f,000243f9	agent	MOV ESI,1 後 JMP 到 0x243F9 的條件檢查；第 0 張已在 0x24392 畫成底圖，第一段從第 1 張開始	
-I:000243a1:0	named_const	320×200 畫面緩衝區的總 byte 數 0xFA00（64000，mode 13h 畫面大小）；src/ 寫成字面值 64000，沒有具名常數	000243a1,000243a6,000243a7,000243ad	agent	第一段每畫格：最先推入，成為 memmove 的第 3 個參數（長度）；第 2 個參數是 EBP 的工作區、第 1 個參數是 [0x53A49] 的 `data_fd2_large_game_state_buffer_ptr`，用底圖還原合成緩衝區	
+I:000243a1:0	named_const	320×200 畫面緩衝區的總 byte 數 0xFA00（64000，mode 13h 畫面大小）；src/ 寫成字面值 64000，沒有具名常數	000243a1,000243a6,000243a7,000243ad	agent	第一段每畫格：最先推入，成為 memmove 的第 3 個參數（長度）；第 2 個參數是 EBP 的工作區、第 1 個參數是 [0x53A49] 的 `data_fd2_graphics_work_area_ptr`，用底圖還原合成緩衝區	
 I:000243b5:0	named_const	fd2_blit_indexed_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1，沒有具名常數	000243b5,000243c4	agent	第一段每畫格：成為 fd2_blit_indexed_sprite 的第 5 個參數	
 I:000243b7:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	000243b7,000243bc,000243c2,000243c3,000243c4	agent	成為 fd2_blit_indexed_sprite 的第 4 個參數；目的是 [0x53A49] 的合成緩衝區，第 2 個參數是精靈索引 ESI，第 1 個參數是精靈表 EDI	
 I:000243cc:0	named_const	320×200 畫面緩衝區的總 byte 數 0xFA00（64000，mode 13h 畫面大小）；src/ 寫成字面值 64000，沒有具名常數	000243cc,000243d1,000243dc	agent	第一段每畫格：最先推入，成為 memmove 的第 3 個參數（長度）；來源是 [0x53A49] 的合成緩衝區	

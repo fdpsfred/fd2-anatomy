@@ -3,7 +3,7 @@
 判斷者：agent
 
 ## 參數
-- 第 1 個堆疊參數（入口 ESP +4，`-3s` 堆疊呼叫，呼叫者以 PUSH 推入後 `ADD ESP,4` 清除）：起始角色索引，從它起到 `data_fd2_battle_party_member_count` − 1 的每個 `runtime_char` 的 `hp_current` 清為 0；以有號比較，起始索引不小於成員數時不清任何角色。沒有回傳值：返回前 EAX 是 fd2_play_death_animation_and_mark_dead 留下的值。依據：00035bc5, 00035be3, 00035be9, 00035ba7, 00035bae, 00035beb
+- 第 1 個堆疊參數（入口 ESP +4，`-3s` 堆疊呼叫，呼叫者以 PUSH 推入後 `ADD ESP,4` 清除）：起始角色索引，從它起到 `data_fd2_battle_runtime_char_count` − 1 的每個 `runtime_char` 的 `hp_current` 清為 0；以有號比較，起始索引不小於成員數時不清任何角色。沒有回傳值：返回前 EAX 是 fd2_play_death_animation_and_mark_dead 留下的值。依據：00035bc5, 00035be3, 00035be9, 00035ba7, 00035bae, 00035beb
 
 ## 手寫組語函式
 - 否：入口是 `PUSH 0x8` 加 `CALL __CHK` 的編譯器序言，保存 EBX 後以 SHL／ADD 分解乘 0x50，迴圈條件放在迴圈尾（JMP 到比較），都是編譯器產生的寫法。依據：00035bba, 00035bbf, 00035bc4, 00035bc9, 00035bcd-00035bd2, 00035be3

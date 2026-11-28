@@ -9,7 +9,7 @@ I:00011832:1	named_const	`runtime_char` +0x05 `flags` 的遮罩 0x85＝`CHARFLAG
 M:00011838:R	struct_field	`runtime_char` +0x06（uint8，`team`），元素為輪轉索引 EBX 所指的角色	00011838,0001183c,0001183f	agent	同一個元素指標 EAX，MOVZX 讀 byte [EAX+6] 後與 2 比較
 I:0001183c:1	named_const	`runtime_char` +0x06 `team` 的值 `TEAM_PLAYER`（2）；src/ 寫成字面值 2	0001183c,0001183f	agent	不是我方時跳到 0x1186D 換下一個角色
 D:0001184e:1	plain_value	角色索引加 1（下一個起點）	00011845,0001184e,00011851	agent	LEA EAX,[EBX+1]：找到的角色索引加 1 寫進 `data_fd2_battle_current_active_char_idx`，下次從下一個角色開始找
-I:0001185e:1	plain_value	寫進 `data_fd2_battle_current_active_char_idx` 的 0：索引繞回第 0 個角色	00011856,0001185c,0001185e	agent	加 1 後等於 `data_fd2_battle_party_member_count` 時歸 0，是繞回起點的 0
+I:0001185e:1	plain_value	寫進 `data_fd2_battle_current_active_char_idx` 的 0：索引繞回第 0 個角色	00011856,0001185c,0001185e	agent	加 1 後等於 `data_fd2_battle_runtime_char_count` 時歸 0，是繞回起點的 0
 I:00011868:1	flag_value	ECX 的「已找到角色」旗標真值 1	0001180b,00011841,00011843,00011868	agent	0x1180B 以 XOR ECX,ECX 設為假，找到並平移游標後設成 1；0x11841 TEST ECX,ECX 不為 0 時不再處理其他角色，當布林用
 I:00011884:1	named_const	Space 鍵的掃描碼 0x39；src/ 寫成字面值 0x39，沒有具名常數	00011884,00011887,00011892	agent	比較 fd2_wait_for_input_with_idle 回傳的掃描碼，相等時跳到 0x11892 的確認／行動分支
 I:00011889:1	named_const	Enter 鍵的掃描碼 0x1C；src/ 寫成字面值 0x1c，沒有具名常數	00011889,0001188c,000119b5	agent	掃描碼（callee 已把 0xE0 與 Insert 改成 0x1C）：相等時落到 0x11892 的確認分支，不相等時跳到 0x119B5 繼續比較
@@ -21,23 +21,23 @@ I:000118da:1	stride_part	角色索引乘 `RUNTIME_CHAR_SIZE`（0x50）分解中�
 I:000118df:1	stride_part	角色索引乘 `RUNTIME_CHAR_SIZE`（0x50）分解中的 SHL 4（×16）	000118dd,000118df,000118e8	agent	接在 ×5 之後合成 ×0x50 的元素大小
 M:000118ea:R	struct_field	`runtime_char` +0x06（uint8，`team`），元素為游標格上的角色（索引 ESI）	000118e8,000118ea,00011912	agent	讀進 EDX，到 0x11912 才與 2 比較
 I:000118ee:1	plain_value	寫進 `data_fd2_battle_pending_xp_credit` 的 0：清空待入帳經驗值	000118ee	agent	0 的初始化；角色行動選單與後續 callee 在行動中累加，0x1196D 的 fd2_process_xp_and_level_up_for_char 前上限 99
-M:000118f8:R	struct_field	`runtime_char` +0x07（uint8，`portrait_id`），元素為游標格上的角色	000118f8,000118fc,000118ff	agent	MOVZX 讀頭像編號後與 0x79 比較
-I:000118fc:1	named_const	`runtime_char` +0x07 `portrait_id` 的值 0x79：不能選取的特殊編號（src/ 寫成字面值 0x79，沒有具名常數）	000118fc,000118ff,00011aa3	agent	相等時 JZ 到 0x11AA3 直接回傳 0，不開選單或狀態畫面；與其他函式排除同一值的用法一致，是遊戲 ID 類的值
-M:00011905:R	struct_field	`runtime_char` +0x1F（uint8，`archetype_flag`，由種族 race_id 複製而來），元素為游標格上的角色	00011905,00011909,0001190c	agent	MOVZX 讀後與 0xA 比較
+M:000118f8:R	struct_field	`runtime_char` +0x07（uint8，`form_id`），元素為游標格上的角色	000118f8,000118fc,000118ff	agent	MOVZX 讀頭像編號後與 0x79 比較
+I:000118fc:1	named_const	`runtime_char` +0x07 `form_id` 的值 0x79：不能選取的特殊編號（src/ 寫成字面值 0x79，沒有具名常數）	000118fc,000118ff,00011aa3	agent	相等時 JZ 到 0x11AA3 直接回傳 0，不開選單或狀態畫面；與其他函式排除同一值的用法一致，是遊戲 ID 類的值
+M:00011905:R	struct_field	`runtime_char` +0x1F（uint8，`race_id`，由種族 race_id 複製而來），元素為游標格上的角色	00011905,00011909,0001190c	agent	MOVZX 讀後與 0xA 比較
 I:00011909:1	named_const	種族編號（race_id）0x0A，龍（assets/proper_nouns.md 種族表 DRAGON，src/ 尚無對應常數）	00011909,0001190c,00011aa3	agent	相等時 JZ 到 0x11AA3 回傳 0，不能選取；+0x1F 的值域是 race_id（assets/races.md）
 I:00011912:1	named_const	`runtime_char` +0x06 `team` 的值 `TEAM_PLAYER`（2）；src/ 寫成字面值 2	000118ea,00011912,00011915,00011925	agent	不是我方時跳到 0x11925 開狀態畫面
 M:00011917:R	struct_field	`runtime_char` +0x05（uint8，`flags`），元素為游標格上的角色	00011917,0001191b	agent	TEST byte [EAX+5],0x80，已行動時跳到 0x11925 開狀態畫面
 I:00011917:1	named_const	`runtime_char` +0x05 `flags` 的位元 `CHARFLAG_ACTED`（0x80）；src/ 寫成字面值 0x80	00011917,0001191b	agent	遮罩運算元：已行動位元
-M:0001191d:R	struct_field	`runtime_char` +0x26（uint8，`status_paralysis_flag`），元素為游標格上的角色	0001191d,00011921,00011923	agent	MOVZX 讀後 TEST EAX,EAX，為 0 才跳到 0x11930 開行動選單，否則落到 0x11925 開狀態畫面
+M:0001191d:R	struct_field	`runtime_char` +0x26（uint8，`status_turns`[4]），元素為游標格上的角色	0001191d,00011921,00011923	agent	MOVZX 讀後 TEST EAX,EAX，為 0 才跳到 0x11930 開行動選單，否則落到 0x11925 開狀態畫面
 I:00011930:0	plain_value	fd2_play_sfx_with_handle 的第 3 個參數：播放次數 1	00011930,0001193a,0001193f	agent	callee 紀錄：第 3 個參數是播放次數
 I:00011932:0	named_const	0x53EEC（`data_fd2_audio_fdother_sfx_bank_buf_ptr`）音效庫中的音效索引 7（開啟角色行動選單時播放）；src/ 寫成字面值 7，沒有具名常數	00011932,00011934,0001193a	agent	callee 紀錄：第 2 個參數是音效索引；之後 0x11942 起呼叫 fd2_player_action_menu_loop
 I:0001194f:0	flag_value	fd2_composite_battle_frame 的第 1 個參數：布林旗標假（0），要推進調色盤循環動畫	0001194f,00011951,00011956	agent	callee 紀錄：為 0 時呼叫 fd2_update_palette_cycle_anim；行動選單與狀態畫面兩條路徑在 0x1194F 匯合
 I:00011959:1	named_const	每次行動入帳經驗值的上限 0x63（99）；src/ 寫成字面值 99，沒有具名常數	00011959,00011960,00011962	agent	有號比較，`data_fd2_battle_pending_xp_credit` 大於 99 時寫成 99，再交給 fd2_process_xp_and_level_up_for_char；遊戲規則數值
 I:00011962:1	named_const	寫進 `data_fd2_battle_pending_xp_credit` 的上限 0x63（99）；src/ 寫成字面值 99，沒有具名常數	00011959,00011962,0001196d	agent	與 0x11959 比較的同一個上限值
 M:0001197b:R	array_elem	`data_fd2_chapter_post_action_handler_table`（0x51B19，章節行動後處理函式指標表，每項 4 byte）第 `data_fd2_chapter_current_chapter_id` 項：目前章節的行動後處理函式	00011975,0001197a,0001197b,00011982	agent	EAX 是 0x11975 讀出的章節編號，乘 4 當表索引後間接呼叫，唯一參數是 0x1197A 推入的角色索引 ESI，0x11982 ADD ESP,4 清除；表 30 項（0x51B19～0x51B8D）是 fd2_check_battle_end_default_handler 與各章 post_action，候選中 0x51B91 起的事件處理函式屬於緊接的另一張表，章節編號 0～29 取不到
-I:0001198a:1	named_const	`data_fd2_battle_ai_post_action_consequence_idx` 的哨兵值 0xFF（沒有待處理的事件）	0001198a,00011994,000119a6	agent	等於 0xFF 時跳過事件處理表呼叫；與 0x119A6 寫入的同一個哨兵
-M:0001199c:R	array_elem	`data_fd2_battle_ai_post_action_consequence_table`（0x51B91，章節事件處理函式指標表，每項 4 byte，90 項）第 `data_fd2_battle_ai_post_action_consequence_idx` 項：本次行動觸發的事件處理函式	00011996,0001199b,0001199c,000119a3	agent	EAX 是 0x11996 讀出的事件索引，乘 4 當表索引後間接呼叫，唯一參數是 0x1199B 推入的角色索引 ESI，0x119A3 ADD ESP,4 清除；候選中 0x51B91 以前的項屬於前一張章節行動後處理表，0xFF 以外的有效索引 0～0x59 只落在本表
-I:000119a6:1	named_const	寫入 `data_fd2_battle_ai_post_action_consequence_idx` 的哨兵值 0xFF（沒有待處理的事件）	0001198a,000119a6,000119b0	agent	不論是否呼叫過事件處理函式都在 0x119A6 重設為 0xFF，之後 JMP 0x1187A 清鍵盤緩衝並回傳 0
+I:0001198a:1	named_const	`data_fd2_chapter_pending_event_handler_idx` 的哨兵值 0xFF（沒有待處理的事件）	0001198a,00011994,000119a6	agent	等於 0xFF 時跳過事件處理表呼叫；與 0x119A6 寫入的同一個哨兵
+M:0001199c:R	array_elem	`data_fd2_chapter_event_handler_table`（0x51B91，章節事件處理函式指標表，每項 4 byte，90 項）第 `data_fd2_chapter_pending_event_handler_idx` 項：本次行動觸發的事件處理函式	00011996,0001199b,0001199c,000119a3	agent	EAX 是 0x11996 讀出的事件索引，乘 4 當表索引後間接呼叫，唯一參數是 0x1199B 推入的角色索引 ESI，0x119A3 ADD ESP,4 清除；候選中 0x51B91 以前的項屬於前一張章節行動後處理表，0xFF 以外的有效索引 0～0x59 只落在本表
+I:000119a6:1	named_const	寫入 `data_fd2_chapter_pending_event_handler_idx` 的哨兵值 0xFF（沒有待處理的事件）	0001198a,000119a6,000119b0	agent	不論是否呼叫過事件處理函式都在 0x119A6 重設為 0xFF，之後 JMP 0x1187A 清鍵盤緩衝並回傳 0
 I:000119b5:1	named_const	G 鍵的掃描碼 0x22；src/ 寫成字面值 0x22，沒有具名常數	000119b5,000119b8,00011aa3	agent	掃描碼：相等時 JZ 到 0x11AA3 直接回傳 0，與沒有對應的按鍵走同一個出口
 I:000119be:1	named_const	F1 鍵的掃描碼 0x3B；src/ 寫成字面值 0x3b，沒有具名常數	000119be,000119c1,000119c8	agent	掃描碼：相等時跳到 0x119C8 呼叫 fd2_open_tactical_overview_zoom
 I:000119c3:1	named_const	PgUp（數字鍵盤 9）的掃描碼 0x49；src/ 寫成字面值 0x49，沒有具名常數	000119c3,000119c6,000119c8	agent	掃描碼：相等時落到 0x119C8 開戰術總覽，不相等時跳到 0x119D2
@@ -47,9 +47,9 @@ I:000119e3:1	named_const	fd2_find_char_at_cursor_pos 回傳的「游標格沒有
 I:000119ec:1	stride_part	角色索引乘 `RUNTIME_CHAR_SIZE`（0x50）分解中的 SHL 2（×4）	000119e1,000119ec,000119ef,000119f2	agent	EDX 保留游標格角色索引，EAX SHL 2 後 0x119EF LEA 加回 EDX 得 ×5，再 SHL 4 成 ×0x50
 D:000119ef:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：LEA EBX,[EDX+EAX*1] 把 i 與 i×4 相加得 i×5	000119ec,000119ef,000119f2	agent	倍率 1、位移 0 的 LEA 做加法，結果再 SHL 4 成為 i×0x50
 I:000119f2:1	stride_part	角色索引乘 `RUNTIME_CHAR_SIZE`（0x50）分解中的 SHL 4（×16）	000119ef,000119f2,000119fa	agent	接在 ×5 之後合成 ×0x50，0x119FA 加上 `data_fd2_battle_runtime_char_array_ptr`
-M:000119fc:R	struct_field	`runtime_char` +0x07（uint8，`portrait_id`），元素為游標格上的角色（索引 EDX）	000119fa,000119fc,00011a00,00011a03	agent	MOVZX 讀頭像編號後與 0x79 比較
-I:00011a00:1	named_const	`runtime_char` +0x07 `portrait_id` 的值 0x79：不能查看狀態的特殊編號（src/ 寫成字面值 0x79，沒有具名常數）	00011a00,00011a03,00011aa3	agent	相等時 JZ 到 0x11AA3 回傳 0，不開狀態畫面；與 0x118FC 同一個值
-M:00011a09:R	struct_field	`runtime_char` +0x1F（uint8，`archetype_flag`，由種族 race_id 複製而來），元素為游標格上的角色	00011a09,00011a0d,00011a10	agent	同一個元素指標 EAX，MOVZX 讀後與 0xA 比較
+M:000119fc:R	struct_field	`runtime_char` +0x07（uint8，`form_id`），元素為游標格上的角色（索引 EDX）	000119fa,000119fc,00011a00,00011a03	agent	MOVZX 讀頭像編號後與 0x79 比較
+I:00011a00:1	named_const	`runtime_char` +0x07 `form_id` 的值 0x79：不能查看狀態的特殊編號（src/ 寫成字面值 0x79，沒有具名常數）	00011a00,00011a03,00011aa3	agent	相等時 JZ 到 0x11AA3 回傳 0，不開狀態畫面；與 0x118FC 同一個值
+M:00011a09:R	struct_field	`runtime_char` +0x1F（uint8，`race_id`，由種族 race_id 複製而來），元素為游標格上的角色	00011a09,00011a0d,00011a10	agent	同一個元素指標 EAX，MOVZX 讀後與 0xA 比較
 I:00011a0d:1	named_const	種族編號（race_id）0x0A，龍（assets/proper_nouns.md 種族表 DRAGON，src/ 尚無對應常數）	00011a0d,00011a10,00011a16	agent	相等時跳到 0x11AA3 回傳 0；不相等時 0x11A16 推入 EDX 呼叫 fd2_open_char_status_screen
 I:00011a24:1	named_const	↑ 鍵的掃描碼 0x48；src/ 寫成字面值 0x48，沒有具名常數	00011a24,00011a27,00011a3b	agent	掃描碼：相等時播放音效並呼叫 fd2_cursor_move_up
 I:00011a29:0	plain_value	fd2_play_sfx_with_handle 的第 3 個參數：播放次數 1	00011a29,00011a33,00011a38	agent	callee 紀錄：第 3 個參數是播放次數

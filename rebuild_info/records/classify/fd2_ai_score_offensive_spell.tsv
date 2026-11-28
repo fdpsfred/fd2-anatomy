@@ -16,12 +16,12 @@ S:000159ed:W	local_var	框架 −0x3C：施法者目前 MP	000159ed,00015a3d	age
 D:000159f1:1	local_array_elem	框架 −0x48 起 0x10 byte 法術 ID 陣列的第 0 byte（陣列位址）	000159f1,000159f5,000159fa	agent	ESP 為入口 −0x68，+0x20 得 −0x48；位址以第 2 個參數傳給 fd2_build_usable_spell_list，依其紀錄每項 1 byte 寫入已學法術 ID；陣列到 −0x38 的計數變數為止共 0x10 byte
 S:000159f6:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的 `runtime_char` 陣列索引	000159f5,000159f6,000159fa	agent	PUSH EAX 後 ESP 為入口 −0x6C，+0x70 得 +4；推成 fd2_build_usable_spell_list 的第 1 個參數（角色編號）
 S:00015a02:W	local_var	框架 −0x38：可用法術數	000159fa,00015a02-00015a08,00015a1f	agent	ESP 為入口 −0x68，+0x30 得 −0x38；存 fd2_build_usable_spell_list 回傳的已學法術數，為 0 時直接跳到結尾；之後當法術迴圈上限
-M:00015a0e:R	struct_field	施法者 `runtime_char` +0x27（`combat_aux_block`[0]，封咒狀態 byte）	00015a0e-00015a14	agent	非 0 時跳到 0x15B6D 結束，不評估任何法術；common.h 註解 [0]=silence
+M:00015a0e:R	struct_field	施法者 `runtime_char` +0x27（`status_turns`[5]，封咒狀態 byte）	00015a0e-00015a14	agent	非 0 時跳到 0x15B6D 結束，不評估任何法術；common.h 註解 [0]=silence
 S:00015a1f:R	local_var	框架 −0x38：可用法術數	00015a1f,00015a23	agent	ESP 為入口 −0x68，+0x30 得 −0x38；EDI 法術索引的有號上限（JGE 離開迴圈）
 S:00015a29:R	local_array_elem	框架 −0x48 法術 ID 陣列的第 EDI 項（uint8 法術 ID）	00015a29-00015a2f	agent	ESP 為入口 −0x68，+0x20 得 −0x48，EDI 是法術索引；讀出的 ID 推成 fd2_get_spell_effect_entry 的第 1 個參數
 M:00015a39:R	struct_field	`spell_effect` +5（`mp_cost`，uint8）	00015a2f,00015a37,00015a39-00015a41	agent	EAX 是 fd2_get_spell_effect_entry 回傳的法術表該筆位址；MP 消耗大於施法者目前 MP（有號 JG）就跳過這個法術
 S:00015a3d:R	local_var	框架 −0x3C：施法者目前 MP	00015a3d,00015a41	agent	ESP 為入口 −0x68，+0x2C 得 −0x3C
-M:00015a4f:R	struct_field	`spell_effect` +3（`cast_range_flags`，uint8）	00015a4f,00015a53,00015a60	agent	整個 byte 推成 fd2_init_movement_range_floodfill 的第 4 個參數（移動步數上限），即施法距離；asm 沒有遮掉 common.h 註解的 bit4，整個 byte 直接當步數上限
+M:00015a4f:R	struct_field	`spell_effect` +3（`cast_range`，uint8）	00015a4f,00015a53,00015a60	agent	整個 byte 推成 fd2_init_movement_range_floodfill 的第 4 個參數（移動步數上限），即施法距離；asm 沒有遮掉 common.h 註解的 bit4，整個 byte 直接當步數上限
 S:00015a54:R	local_var	框架 −0x34：施法者所在格 y 座標	00015a43-00015a54,00015a60	agent	前面已推 3 個 dword，ESP 為入口 −0x74，+0x40 得 −0x34；成為 fd2_init_movement_range_floodfill 的第 3 個參數（起點 y）
 S:00015a58:R	local_var	框架 −0x30：施法者所在格 x 座標	00015a58,00015a60	agent	ESP 為入口 −0x78，+0x48 得 −0x30；成為第 2 個參數（起點 x）
 S:00015a5c:R	local_var	框架 −0x2C：職業 0 的移動消耗列位址	00015a5c,00015a60	agent	ESP 為入口 −0x7C，+0x50 得 −0x2C；成為第 1 個參數（職業移動消耗列）

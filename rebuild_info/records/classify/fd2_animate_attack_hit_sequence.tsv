@@ -3,7 +3,7 @@ S:0001e99d:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：防禦者在
 I:0001e9a1:0	named_const	裝備類別 0：武器（依 callee 紀錄，0 時找道具 ID 小於 0x80 的已裝備格）；src/ 寫成字面 0，沒有具名常數	0001e9a1,0001e9a7	agent	fd2_find_equipped_item_by_kind 的第 2 個參數	
 S:0001e9a3:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：攻擊者在 `runtime_char` 陣列中的索引	0001e9a1,0001e9a3,0001e9a7	agent	PUSH 0 後 ESP 為入口 −0x20，+0x24 得入口 +4；以第 1 個參數傳給 fd2_find_equipped_item_by_kind，找攻擊者已裝備的武器格	
 S:0001e9b0:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：攻擊者在 `runtime_char` 陣列中的索引	0001e9af,0001e9b0,0001e9b4	agent	PUSH EAX（武器格索引）後 ESP 為入口 −0x20，+0x24 得入口 +4；以第 1 個參數傳給 fd2_get_inventory_slot_item_id，第 2 個參數是上一步回傳的格索引。fd2_find_equipped_item_by_kind 回傳 −1（沒有裝備武器）時這裡沒有檢查，直接以 −1 當格索引	
-M:0001e9c5:R	struct_field	`item_effect` +0x01 `type`（武器的道具種類，1 byte）	0001e9bd,0001e9c5,0001e9c8,0001e9c9	agent	fd2_get_item_effect_entry 回傳該道具 `item_effect` +1 的位址，MOVZX 讀 1 byte 後以第 1 個參數傳給 fd2_get_attack_anim_pattern_for_weapon	
+M:0001e9c5:R	struct_field	`item_effect` +0x00 `type`（武器的道具種類，1 byte）	0001e9bd,0001e9c5,0001e9c8,0001e9c9	agent	fd2_get_item_effect_entry 回傳該道具 `item_effect` 的位址，MOVZX 讀 1 byte 後以第 1 個參數傳給 fd2_get_attack_anim_pattern_for_weapon	
 M:0001e9d3:R	struct_field	攻擊動畫腳本紀錄 +0x00：步數（1 byte）	0001e9c9,0001e9d1,0001e9d3,0001e9d6	agent	fd2_get_attack_anim_pattern_for_weapon 回傳指向腳本池一筆紀錄的指標（存進 EDI）；紀錄 +0 是步數，其後每步 2 byte（精靈索引, 音效索引）	
 S:0001e9d6:W	local_var	框架 −0x14：步數（腳本紀錄 +0 零延伸）	0001e9d3,0001e9d6,0001eaa9	agent	SUB ESP,0xC 後 ESP 為入口 −0x1C，+8 得 −0x14；迴圈每次在 0x1EAA9 與步數游標 EBX 比較	
 I:0001e9dc:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：索引 SHL 2	0001e9da,0001e9dc,0001e9df,0001e9e2	agent	idx*4 加 idx 得 idx*5，再 SHL 4 得 idx*0x50	

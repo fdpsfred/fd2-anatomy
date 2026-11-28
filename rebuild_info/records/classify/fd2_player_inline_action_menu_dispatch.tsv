@@ -13,9 +13,9 @@ I:00018dd9:1	named_const	fd2_find_equipped_item_by_kind 的哨兵回傳值 −1�
 S:00018dde:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：選項停用旗標 int32[4] 的指標	00018dde,00018de5	agent	ESP 為入口 −0x94，+0x9C 得入口 +8	
 M:00018de5:W	array_elem	參數 2 指向的區塊 +0：int32[4] 選項停用旗標陣列的第 0 項（攻擊）	00018dd9-00018de5	agent	沒有已裝備的武器時停用攻擊	
 I:00018de5:1	flag_value	選項停用旗標 1（真）：第 0 項「攻擊」停用	00018de5	agent	依 fd2_settings_menu_input_step 紀錄非 0 表示該方向槽不可選	
-M:00018e00:R	struct_field	`item_effect` +0xC `range_min`（uint8，武器的最小射程）	00018def,00018df8,00018e00	agent	EAX 是 fd2_get_item_effect_entry 的回傳值，依它的紀錄指向該筆 +1（0x4E579 的基底是 0x602AD），所以 +0xB 是表項 +0xC；值存到框架 −0x14，以第 5 個參數（內圈排除半徑）傳給 fd2_compute_aoe_targets	
+M:00018e00:R	struct_field	`item_effect` +0xB `range_min`（uint8，武器的最小射程）	00018def,00018df8,00018e00	agent	EAX 是 fd2_get_item_effect_entry 的回傳值，依它的紀錄指向該筆的起點（0x4E579 的基底是 0x602AD），所以 +0xB 是表項 +0xB；值存到框架 −0x14，以第 5 個參數（內圈排除半徑）傳給 fd2_compute_aoe_targets	
 S:00018e04:W	local_var	框架 −0x14：武器的 `range_min`（fd2_compute_aoe_targets 的內圈排除半徑）	00018e00,00018e04,00018f4f	agent	ESP 為入口 −0x94，+0x80 得 −0x14；攻擊分支在 0x18F4F 讀回當第 5 個參數	
-M:00018e0b:R	struct_field	`item_effect` +0xD `range_max`（uint8，武器的最大射程）	00018df8,00018e0b	agent	EAX 仍是指向表項 +1 的指標，+0xC 是表項 +0xD；值存到框架 −0x18，以第 4 個參數（範圍代碼）傳給 fd2_compute_aoe_targets	
+M:00018e0b:R	struct_field	`item_effect` +0xC `range_max`（uint8，武器的最大射程）	00018df8,00018e0b	agent	EAX 仍是指向表項起點的指標，+0xC 是表項 +0xC；值存到框架 −0x18，以第 4 個參數（範圍代碼）傳給 fd2_compute_aoe_targets	
 S:00018e0f:W	local_var	框架 −0x18：武器的 `range_max`（fd2_compute_aoe_targets 的範圍代碼）	00018e0b,00018e0f,00018f56	agent	ESP 為入口 −0x94，+0x7C 得 −0x18；攻擊分支在 0x18F56 讀回當第 4 個參數	
 I:00018e13:0	named_const	fd2_compute_aoe_targets 第 6 個參數的隊伍篩選值 0（選 `team` 為 0，即 `TEAM_ENEMY` 的單位）；src/ 寫成字面 0	00018e13,00018e25	agent	依 callee 紀錄 0 選 team 為 0 的單位；判斷武器範圍內有沒有敵人	
 I:00018e17:0	plain_value	空指標 0：fd2_compute_aoe_targets 的輸出緩衝區參數（只計數不寫）	00018e17,00018e25,00018e2d	agent	依 callee 紀錄第 3 個參數為 0 時只計數；回傳值只看是否為 0	
@@ -34,7 +34,7 @@ M:00018ea0:W	array_elem	參數 2 指向的區塊 +4：int32[4] 選項停用旗�
 I:00018ea0:1	flag_value	選項停用旗標 1（真）：第 1 項「法術」停用	00018ea0	agent	沒有已學法術	
 I:00018ea9:1	stride_part	`runtime_char` 元素大小 0x50 的組成：SHL 2（×4）	00018ea7-00018eb7	agent	EAX=idx×4，加 idx 得 ×5，再 SHL 4 得 ×0x50，加到 0x53A45 讀出的陣列基底	
 I:00018eae:1	stride_part	`runtime_char` 元素大小 0x50 的組成：SHL 4（×16）	00018ea7-00018eb7	agent	接在 ×5 之後，合計 ×0x50	
-M:00018eb9:R	struct_field	`runtime_char` +0x27 `combat_aux_block`[0]（uint8，沉默狀態）	00018eb1-00018ebf	agent	ESI 是行動角色的紀錄；非 0 時停用法術。ESI 在 Watcom 呼叫慣例中由 callee 保存，法術分支在 0x19029、0x1902D 沿用	
+M:00018eb9:R	struct_field	`runtime_char` +0x27 `status_turns`[5]（uint8，沉默狀態）	00018eb1-00018ebf	agent	ESI 是行動角色的紀錄；非 0 時停用法術。ESI 在 Watcom 呼叫慣例中由 callee 保存，法術分支在 0x19029、0x1902D 沿用	
 S:00018ec1:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：選項停用旗標 int32[4] 的指標	00018ec1,00018ec8	agent	ESP 為入口 −0x94，+0x9C 得入口 +8	
 M:00018ec8:W	array_elem	參數 2 指向的區塊 +4：int32[4] 選項停用旗標陣列的第 1 項（法術）	00018eb9-00018ec8	agent	角色在沉默狀態時停用法術	
 I:00018ec8:1	flag_value	選項停用旗標 1（真）：第 1 項「法術」停用	00018ec8	agent	沉默狀態	
@@ -58,7 +58,7 @@ S:00018f9c:R	local_var	框架 −0x20：保存的游標 world Y	00018f9c,00018fa
 S:00018fa0:R	local_var	框架 −0x1C：保存的游標 world X	00018f9c,00018fa0,00018fa4	agent	一次 PUSH 後 ESP 為入口 −0x98，+0x7C 得 −0x1C；成為 fd2_pan_cursor_to_tile_animated 的第 1 個參數	
 I:00019005:1	named_const	`data_fd2_ui_menu_cursor_idx` 的選項編號 1（法術）；src/ 寫成字面 1，沒有具名常數	00019005,0001900c	agent	選單游標槽 1 是法術；不是時跳到 0x1904C	
 I:0001901b:1	named_const	fd2_spell_selection_menu_main 的結果碼 −1（在法術清單按 Esc）；src/ 寫成字面 -1，沒有具名常數	0001900f,00019017-0001901e,00018fac	agent	依 callee 紀錄 −1 表示在法術清單按 Esc、0 表示選目標時取消（0x19019 重開）；−1 時跳到 0x18FAC 回傳 0（重開本選單）	
-M:00019029:R	struct_field	`runtime_char` +0x21 `status_flags_block`[0]（uint8，等級）	00018eb1,00018eb7,00019029	agent	ESI 是 0x18EB7 算出的行動角色紀錄（法術分支不經過 0x18F48 的 MOV ESI,EAX，callee 保存 ESI）；值當經驗值額度的除數	
+M:00019029:R	struct_field	`runtime_char` +0x21 `level`（uint8，等級）	00018eb1,00018eb7,00019029	agent	ESI 是 0x18EB7 算出的行動角色紀錄（法術分支不經過 0x18F48 的 MOV ESI,EAX，callee 保存 ESI）；值當經驗值額度的除數	
 M:0001902d:R	struct_field	`runtime_char` +0x20 `job_id`（uint8，職業編號）	00018eb7,0001902d,00019031,00019034	agent	ESI 同上；有號比較大於 8 時除數加 0x1E	
 I:00019031:1	named_const	職業編號界線 8：`job_id` 大於 8 的職業除數加 0x1E；src/ 寫成字面 8，沒有具名常數	0001902d-00019036	agent	遊戲規則數值：以 JLE 有號比較，職業編號 9 以上走加 0x1E 的分支	
 I:00019036:1	named_const	施法經驗值除數的職業加值 0x1E（30）；src/ 寫成字面 0x1e，沒有具名常數	00019031-00019043	agent	遊戲規則數值：job_id 大於 8 時等級加 30 當除數，再以 IDIV 除 `data_fd2_battle_pending_xp_credit`	

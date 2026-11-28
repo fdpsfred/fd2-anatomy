@@ -2,14 +2,14 @@ key	class	target	basis	judge	note	range
 S:0001bb97:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：角色索引（`data_fd2_battle_runtime_char_array_ptr` 指向的 `runtime_char` 陣列的第幾個元素）	0001bb96,0001bb97,0001bb9b-0001bbab	agent	PUSH 0x8／CALL __CHK 返回後 ESP 回到入口，0x1BB96 PUSH EBX 後 [ESP+0x8] 即入口 +4；EDX 乘 0x50（SHL 2、ADD、SHL 4）後加到 0x53A45 讀出的陣列基底指標，得該角色紀錄位址 EBX	
 I:0001bb9d:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：索引 ×4（SHL 2）	0001bb9b-0001bba2	agent	EAX=索引，SHL 2 得 idx*4，0x1BBA0 ADD EAX,EDX 得 idx*5，再由 0x1BBA2 SHL 4 得 idx*0x50；0x50 即 `RUNTIME_CHAR_SIZE`	
 I:0001bba2:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：idx×5 再 ×16（SHL 4）	0001bba0,0001bba2,0001bbab	agent	0x1BBA0 後 EAX=idx*5，SHL 4 得 idx*0x50，0x1BBAB 加到陣列基底指標 EBX；0x50 即 `RUNTIME_CHAR_SIZE`	
-I:0001bbb2:1	named_const	`INVENTORY_SLOT_COUNT`（背包格數 8）	0001bbad-0001bbb5,0001bbd5	agent	EDX 從 0 起（0x1BBAD XOR）每輪加 1（0x1BBB1 INC EDX），CMP EDX,8 後 JGE 有號比較跳到 0x1BBD5 回傳 −1；8 等於 `inventory_slots` 的格數（16 byte、每格 2 byte）	
-D:0001bbb7:1	stride_part	背包格每格 2 byte 的步距：LEA EAX,[EDX+EDX*1] 得 格索引×2	0001bbb7,0001bbba,0001bbbc	agent	基底與索引同為格游標 EDX、倍率 1、位移 0，相加即乘 2，對應 `inventory_slots` 每格（旗標, 道具 ID）2 byte；結果加上角色紀錄位址 EBX 與 0xA 得該格位址	
-I:0001bbbc:1	field_offset	`runtime_char` +0x0A：`inventory_slots` 欄位起點	0001bbba,0001bbbc,0001bbbf	agent	EAX = 角色紀錄位址 + 格索引×2 + 0xA，即第 slot 格的第 0 byte（旗標），0x1BBBF 以 byte 測試、0x1BBC4 寫入、0x1BBCB 以 +1 寫格內第 1 byte	
-M:0001bbbf:R	array_elem	`runtime_char` +0x0A 起 `inventory_slots`（8 格 × 2 byte）第 slot 格的第 0 byte：該格旗標	0001bbb7-0001bbbf,0001bbc2	agent	元素由迴圈游標 EDX 決定；TEST 0x80 為 0（有道具）時 JZ 跳回 0x1BBB1 換下一格，不為 0（空格）時往下寫入這一格	
+I:0001bbb2:1	named_const	`INVENTORY_SLOT_COUNT`（背包格數 8）	0001bbad-0001bbb5,0001bbd5	agent	EDX 從 0 起（0x1BBAD XOR）每輪加 1（0x1BBB1 INC EDX），CMP EDX,8 後 JGE 有號比較跳到 0x1BBD5 回傳 −1；8 等於 `inventory` 的格數（16 byte、每格 2 byte）	
+D:0001bbb7:1	stride_part	背包格每格 2 byte 的步距：LEA EAX,[EDX+EDX*1] 得 格索引×2	0001bbb7,0001bbba,0001bbbc	agent	基底與索引同為格游標 EDX、倍率 1、位移 0，相加即乘 2，對應 `inventory` 每格（旗標, 道具 ID）2 byte；結果加上角色紀錄位址 EBX 與 0xA 得該格位址	
+I:0001bbbc:1	field_offset	`runtime_char` +0x0A：`inventory` 欄位起點	0001bbba,0001bbbc,0001bbbf	agent	EAX = 角色紀錄位址 + 格索引×2 + 0xA，即第 slot 格的第 0 byte（旗標），0x1BBBF 以 byte 測試、0x1BBC4 寫入、0x1BBCB 以 +1 寫格內第 1 byte	
+M:0001bbbf:R	array_elem	`runtime_char` +0x0A 起 `inventory`（8 格 × 2 byte）第 slot 格的第 0 byte：該格旗標	0001bbb7-0001bbbf,0001bbc2	agent	元素由迴圈游標 EDX 決定；TEST 0x80 為 0（有道具）時 JZ 跳回 0x1BBB1 換下一格，不為 0（空格）時往下寫入這一格	
 I:0001bbbf:1	named_const	`SLOT_EMPTY`（背包格旗標的空格位元 0x80）	0001bbbf,0001bbc2,0001bbc4	agent	TEST 的立即數本身是位元遮罩；位元為 1 的格才是空格，找到第一個空格就把道具放進去	
-M:0001bbc4:W	array_elem	`runtime_char` +0x0A 起 `inventory_slots` 第 slot 格的第 0 byte：該格旗標	0001bbbf,0001bbc2,0001bbc4	agent	EAX 仍是 0x1BBBF 測試的同一格位址；把空格的旗標整個 byte 改寫，由游標決定的元素	
+M:0001bbc4:W	array_elem	`runtime_char` +0x0A 起 `inventory` 第 slot 格的第 0 byte：該格旗標	0001bbbf,0001bbc2,0001bbc4	agent	EAX 仍是 0x1BBBF 測試的同一格位址；把空格的旗標整個 byte 改寫，由游標決定的元素	
 I:0001bbc4:1	plain_value	旗標 byte 寫為 0（不帶任何旗標位元：有道具、未裝備）	0001bbc4	agent	整個 byte 以 MOV 寫 0，不是以遮罩清除單一位元；寫入後該格不再帶 `SLOT_EMPTY`，也不帶 `SLOT_EQUIPPED`	
 S:0001bbc7:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：要放進背包的道具 ID，只用低 byte	0001bb96,0001bbc7,0001bbcb	agent	PUSH EBX 後 [ESP+0xC] 即入口 +8；以 byte 讀進 DL，0x1BBCB 寫進該格第 1 byte	
-M:0001bbcb:W	array_elem	`runtime_char` +0x0A 起 `inventory_slots` 第 slot 格的第 1 byte：該格的道具 ID	0001bbbc,0001bbc7,0001bbcb	agent	位址 = 基底指標 + 0x50*char_idx + 2*slot + 0xA + 1，即 `inventory_slots[slot*2 + 1]`；寫入參數 2 的低 byte	
+M:0001bbcb:W	array_elem	`runtime_char` +0x0A 起 `inventory` 第 slot 格的第 1 byte：該格的道具 ID	0001bbbc,0001bbc7,0001bbcb	agent	位址 = 基底指標 + 0x50*char_idx + 2*slot + 0xA + 1，即 `inventory[slot].item_id`；寫入參數 2 的低 byte	
 I:0001bbce:1	plain_value	成功放入時的回傳值 1	0001bbce-0001bbd4,0001c261,0001bf3b,0001acd4	agent	找到空格並寫入後以 EAX=1 返回；呼叫者（0x1C261、0x1BF3B、0x1ACD4）只以 CMP EAX,-0x1 區分失敗，1 只是與 −1 相對的成功值，src/ 寫成字面值 1	
 I:0001bbd5:1	named_const	背包已滿時的回傳值 −1（0xFFFFFFFF，哨兵值）；src/ 寫成字面值 -1，沒有具名常數	0001bbb2,0001bbb5,0001bbd5-0001bbdb,0001c261,0001bf3b,0001acd4	agent	8 格都不是空格時 0x1BBB5 JGE 跳到這裡，EAX 設為 0xFFFFFFFF 後返回；呼叫者 0x1C261、0x1BF3B、0x1ACD4 以 CMP EAX,-0x1 檢查這個值	

@@ -5,7 +5,7 @@ S:0001ba04:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：戰場 `runt
 I:0001ba0a:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：SHL 2 後加回原值得 ×5	0001ba08-0001ba0d	agent	索引 ×5	
 I:0001ba0f:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：×5 後 SHL 4 得 ×0x50	0001ba0f,0001ba12,0001ba18	agent	加上 0x53A45 得角色紀錄 ESI	
 I:0001ba1f:1	named_const	背包格數 8（`INVENTORY_SLOT_COUNT`）	0001ba1a,0001ba1e,0001ba1f,0001ba22	agent	數非空格的迴圈上限	
-M:0001ba26:R	array_elem	角色紀錄 `runtime_char` `inventory_slots` 第 EAX 格的旗標 byte（+0x0A + 2×格號）	0001ba24,0001ba26,0001ba2b,0001ba2d	agent	空格位元為 0 時非空格數 EBX 加 1	
+M:0001ba26:R	array_elem	角色紀錄 `runtime_char` `inventory` 第 EAX 格的旗標 byte（+0x0A + 2×格號）	0001ba24,0001ba26,0001ba2b,0001ba2d	agent	空格位元為 0 時非空格數 EBX 加 1	
 I:0001ba26:1	named_const	背包格旗標的空格位元 0x80（src/ 寫成字面 0x80，對應 `SLOT_EMPTY`）	0001ba26,0001ba2b	agent	TEST 的遮罩	
 I:0001ba30:0	flag_value	等待按鍵時畫動畫游標的旗標 0（假）	0001ba30,0001ba32	agent	fd2_wait_for_input_dialog_with_blink 第 1 個參數；回傳掃描碼	
 D:0001ba3a:1	plain_value	非空格數減 1：最後一個顯示序號	0001ba3a,0001ba5d,0001ba8b	agent	EDI = 非空格數 −1	
@@ -37,7 +37,7 @@ I:0001bb44:1	named_const	INT 16h 掃描碼 0x39（空白鍵）	0001bb44,0001bb47
 I:0001bb49:1	plain_value	與 0 比較（不檢查道具能否使用）	0001bb49,0001bb4e	agent	旗標為 0 時確認一律回傳 1	
 S:0001bb49:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：非 0 時確認前先檢查游標所在道具的 `use_effect` 是否非 0	0001bb49,0001bb4e	agent	ESP 為入口 −0xC，+0x14 得 +8	
 I:0001bb50:1	named_const	回傳值 1：確認選擇	0001bb50,0001bb55-0001bb58	agent	與 0（沒有選擇）、−1（取消）一起構成本函式的結果碼	
-M:0001bb5e:R	array_elem	角色紀錄 `runtime_char` `inventory_slots` 第（游標顯示序號）格的道具編號（+0x0B + 2×序號）	0001bb59,0001bb5e,0001bb63,0001bb64	agent	以顯示序號直接當格號索引；傳給 fd2_get_item_effect_entry	
-M:0001bb6c:R	struct_field	fd2_get_item_effect_entry 回傳的 `item_effect` 紀錄 +1 位址的 +0x0D，即 `item_effect` +0x0E `use_effect`	0001bb6c,0001bb70,0001bb72	agent	非 0 時回傳 1，0 時回傳 0（EAX 就是讀到的 0）	
+M:0001bb5e:R	array_elem	角色紀錄 `runtime_char` `inventory` 第（游標顯示序號）格的道具編號（+0x0B + 2×序號）	0001bb59,0001bb5e,0001bb63,0001bb64	agent	以顯示序號直接當格號索引；傳給 fd2_get_item_effect_entry	
+M:0001bb6c:R	struct_field	fd2_get_item_effect_entry 回傳的 `item_effect` 紀錄 +0x0D `use_effect`	0001bb6c,0001bb70,0001bb72	agent	非 0 時回傳 1，0 時回傳 0（EAX 就是讀到的 0）	
 I:0001bb78:1	named_const	INT 16h 掃描碼 0x01（Esc）	0001bb78,0001bb7b	agent	遊戲按鍵；取消	
 I:0001bb7d:1	named_const	回傳值 −1：取消	0001bb7d,0001bb82-0001bb85	agent	其他按鍵回傳 0	

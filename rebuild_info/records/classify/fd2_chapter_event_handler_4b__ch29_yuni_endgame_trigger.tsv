@@ -8,7 +8,7 @@ M:00035ca8:R	array_elem	`data_fd2_field_map_tile_event_consumed_flags_ptr` 指�
 I:00035ca8:1	plain_value	與已觸發旗標第 0x11 項比較的值 0（尚未啟動）	00035ca8,00035cac	agent	CMP 後 JNZ：等於 0 才往下處理；旗標與 0 的比較，src/ 寫成字面值 0
 M:00035cb2:R	struct_field	`runtime_char` +0x08 `char_id`（uint8），元素為參數 1 所指的角色	00035c96,00035cb2,00035cb6,00035cb9	agent	EAX 仍是 0x35C96 算出的元素位址，MOVZX 讀 +8 與 9 比較；等於 9 時 0x35CB9 JZ 跳到 0x35D08 啟動終局事件
 I:00035cb6:1	named_const	角色編號 9（悠妮，專有名詞對照表的 YUNI）；src/ 寫成字面值 9，header 沒有具名常數	00035cb2,00035cb6,00035cb9	agent	與 `runtime_char` +0x08 `char_id` 比較的遊戲角色 ID；只有悠妮踩到才在 0x35D08 起啟動第 29 章終局事件，其他角色顯示段落 0 後返回
-M:00035cbb:R	struct_field	`runtime_char` +0x07 `portrait_id`（uint8），元素為參數 1 所指的角色	00035c96,00035cbb,00035cbf,00035cc0	agent	MOVZX 讀 byte [EAX+0x7]（EAX 是 0x35C96 的元素位址，讀完被改寫成讀到的值），推入當 fd2_dialog_open_speaker_portrait 第 1 個參數（其紀錄：DATO.DAT 肖像編號），開啟踩到事件的角色的肖像對話框
+M:00035cbb:R	struct_field	`runtime_char` +0x07 `form_id`（uint8），元素為參數 1 所指的角色	00035c96,00035cbb,00035cbf,00035cc0	agent	MOVZX 讀 byte [EAX+0x7]（EAX 是 0x35C96 的元素位址，讀完被改寫成讀到的值），推入當 fd2_dialog_open_speaker_portrait 第 1 個參數（其紀錄：DATO.DAT 肖像編號），開啟踩到事件的角色的肖像對話框
 I:00035cc8:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字輸出時執行肖像眨眼動畫的旗標），值 1（真）	00035cc8,00035ce7,00035cec	agent	第一個推入的值，到 0x35CE7 的 CALL 前共推 9 個 dword，所以是第 9 個參數（callee 入口 +0x24），0x35CEC ADD ESP,0x24 清除；當布林用
 I:00035cca:0	named_const	對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	00035cca,00035ce7	agent	fd2_display_dialog_scene 第 8 個參數（每行文字的高度）；畫面幾何
 I:00035ccc:0	named_const	對話文字的背景填色調色盤索引 0x4A；src/ 寫成字面值 0x4A，沒有具名常數	00035ccc,00035ce7	agent	fd2_display_dialog_scene 第 7 個參數（字形背景的色盤索引）

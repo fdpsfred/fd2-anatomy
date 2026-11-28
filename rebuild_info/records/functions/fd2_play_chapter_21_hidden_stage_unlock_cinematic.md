@@ -19,4 +19,4 @@
 - 無。依據：00024336
 
 ## 只以位址傳出的堆疊實體
-- 無：函式沒有區域框架，也沒有把堆疊位址複製到暫存器的指令；傳出的緩衝區是 malloc 配置的工作區、fd2_load_dat_resource 回傳的精靈表與 0x53A49 的 `data_fd2_large_game_state_buffer_ptr`。依據：00024355, 0002437d, 000243a7
+- 無：函式沒有區域框架，也沒有把堆疊位址複製到暫存器的指令；傳出的緩衝區是 malloc 配置的工作區、fd2_load_dat_resource 回傳的精靈表與 0x53A49 的 `data_fd2_graphics_work_area_ptr`。依據：00024355, 0002437d, 000243a7

@@ -13,9 +13,9 @@ I:0001b190:1	named_const	面板停在定位時底緣（不含）的列位置，�
 I:0001b196:1	named_const	畫面高度（列數），值 0xC8 = 200；src/ 寫成字面值 200，沒有具名常數	0001b196,0001b19c	agent	有號比較面板底緣與 200，大於時（JLE 不成立）改寫列數；畫面幾何常數	
 D:0001b19e:1	named_const	畫面高度（列數），值 0xC8 = 200（LEA 位移 0xFFFFFF38 = −0xC8）；src/ 寫成字面值 200，沒有具名常數	0001b19e,0001b1de,0001b1e0	agent	LEA EBP,[EAX−0xC8]：列數 = 目的列 − 200；面板超出下緣時目的列小於 200，結果為負，迴圈 0x1B1DE 的有號比較 JL 不成立，一列都不複製（不是 200 − 目的列的裁切）；畫面幾何常數	
 I:0001b1a6:1	stride_part	畫面列距 0x140 的乘法分解：SHL 2 把目的列乘 4	0001b1a4-0001b1a9	agent	EBX = EAX（目的列），EAX 左移 2 後加回 EBX 得 5×目的列；與 0x1B1AB 的 SHL 6 合成 ×0x140	
-I:0001b1ab:1	stride_part	畫面列距 0x140 的乘法分解：SHL 6 把 5×目的列乘 64 得目的列×0x140	0001b1ab,0001b1b4	agent	5×64 = 0x140 = 320，是 `data_fd2_large_game_state_buffer_ptr` 指向的工作區每列的 byte 數；結果再加 0x81 成為目的位移	
+I:0001b1ab:1	stride_part	畫面列距 0x140 的乘法分解：SHL 6 把 5×目的列乘 64 得目的列×0x140	0001b1ab,0001b1b4	agent	5×64 = 0x140 = 320，是 `data_fd2_graphics_work_area_ptr` 指向的工作區每列的 byte 數；結果再加 0x81 成為目的位移	
 I:0001b1ae:1	named_const	來源緩衝區中面板左上角的 byte 位移 0xD781 = 第 0xAC 列 × 列距 0x140 + 第 0x81 欄；src/ 寫成字面值 0xD781，沒有具名常數	0001b1ae,0001b1c0	agent	加到第 1 個參數上得面板第 0 列的來源位址；來源位置固定，與畫格索引無關；畫面幾何常數	
-D:0001b1b4:1	named_const	面板左緣的欄位置（目的端），值 0x81 = 129；src/ 寫成字面值 0x81，沒有具名常數	0001b1b4,0001b1c1-0001b1c8	agent	ESI = 目的列×0x140 + 0x81 是目的位移，每列再加 [0x53A49]（`data_fd2_large_game_state_buffer_ptr`）成為 memmove 的第 1 個參數（目的）；畫面幾何常數，與來源位移 0xD781 內含的第 0x81 欄相同	
+D:0001b1b4:1	named_const	面板左緣的欄位置（目的端），值 0x81 = 129；src/ 寫成字面值 0x81，沒有具名常數	0001b1b4,0001b1c1-0001b1c8	agent	ESI = 目的列×0x140 + 0x81 是目的位移，每列再加 [0x53A49]（`data_fd2_graphics_work_area_ptr`）成為 memmove 的第 1 個參數（目的）；畫面幾何常數，與來源位移 0xD781 內含的第 0x81 欄相同	
 I:0001b1be:0	named_const	滑動面板的寬度（每列複製的 byte 數），值 0x3F = 63；src/ 寫成字面值 0x3F，沒有具名常數	0001b1be,0001b1c9	agent	第一個推入，成為 memmove（0x373C4）的第 3 個參數（長度）；畫面幾何常數	
 I:0001b1d1:1	named_const	來源緩衝區列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001b1d1	agent	畫面幾何：每列 memmove 後來源指標 EDI 前進 0x140 到下一列，是來源緩衝區每列的 byte 數	
-I:0001b1d7:1	named_const	目的緩衝區列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001b1d7	agent	畫面幾何：每列 memmove 後目的位移 ESI 前進 0x140 到下一列，是 `data_fd2_large_game_state_buffer_ptr` 指向的工作區每列的 byte 數	
+I:0001b1d7:1	named_const	目的緩衝區列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001b1d7	agent	畫面幾何：每列 memmove 後目的位移 ESI 前進 0x140 到下一列，是 `data_fd2_graphics_work_area_ptr` 指向的工作區每列的 byte 數	

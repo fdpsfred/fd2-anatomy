@@ -96,7 +96,7 @@ S:000279b8:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目標單
 M:000279bf:R	array_elem	第 4 個參數所指的目標單位索引 byte 陣列第 0 項：第一個目標的 `runtime_char` 索引	000279bf,000279c2,000279c4	agent	推入成為 fd2_flash_char_hit_sprite 的第 2 個參數（單位編號）
 I:000279ce:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：索引 ×4（SHL 2）	000279cc-000279d3	agent	EAX = 施法者索引 EBP，SHL 2、ADD EBP 得 ×5，再 SHL 4 得 ×0x50
 I:000279d3:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：idx*5 ×16（SHL 4）	000279d1,000279d3,000279dc	agent	idx*0x50 在 0x279DC 當 [EDX+EAX*1+7] 的索引
-M:000279dc:R	struct_field	`runtime_char` +0x07（uint8，`portrait_id`），元素為施法者	000279d6,000279dc,000279e1-000279e6	agent	×3 當 FIGANI.DAT 資源編號
+M:000279dc:R	struct_field	`runtime_char` +0x07（uint8，`form_id`），元素為施法者	000279d6,000279dc,000279e1-000279e6	agent	×3 當 FIGANI.DAT 資源編號
 I:000279e3:1	stride_part	FIGANI.DAT 每個頭像佔 3 筆資源的乘法分解：頭像編號 SHL 2 後減回原值得 ×3	000279e1-000279e8,000279f5	agent	EBX = 頭像編號 ×3，推入成為 fd2_load_dat_resource 第 3 個參數
 S:000279e9:R	local_var	框架 −0x50 的 dword 區域變數：施法者 FIGANI 頭像×3 筆緩衝區指標（此時為初值 0）	000279e8,000279e9,000279f5	agent	一次 PUSH 後 ESP 為入口 −0xE0，+0x90 得 −0x50；以第 2 個參數（舊緩衝區）傳給 fd2_load_dat_resource，檔名 FIGANI.DAT（0x52388）
 S:000279fd:W	local_var	框架 −0x50 的 dword 區域變數：施法者 FIGANI.DAT 第 頭像×3 筆資源（姿勢精靈表）的緩衝區指標	000279f5,000279fd	agent	ESP 為入口 −0xDC，+0x8C 得 −0x50；0x27AD1 以第 3 個參數（滑動精靈層的精靈表）傳給 fd2_play_char_intro_zoom_anim
@@ -110,7 +110,7 @@ S:00027a4a:R	local_var	框架 −0x2C 的 dword 區域變數：目標迴圈計�
 M:00027a51:R	array_elem	第 4 個參數所指的目標單位索引 byte 陣列第 i 項：第 i 個目標的 `runtime_char` 索引	00027a4a,00027a51,00027a54-00027a5b	agent	×0x50 索引 `runtime_char` 陣列
 I:00027a56:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：索引 ×4（SHL 2）	00027a54-00027a5b	agent	SHL 2、ADD EDX 得 ×5，再 SHL 4 得 ×0x50
 I:00027a5b:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：idx*5 ×16（SHL 4）	00027a59,00027a5b,00027a64	agent	idx*0x50 在 0x27A64 當索引
-M:00027a64:R	struct_field	`runtime_char` +0x07（uint8，`portrait_id`），元素為第 i 個目標	00027a5e,00027a64,00027a69-00027a6e	agent	×3 當 FIGANI.DAT 資源編號
+M:00027a64:R	struct_field	`runtime_char` +0x07（uint8，`form_id`），元素為第 i 個目標	00027a5e,00027a64,00027a69-00027a6e	agent	×3 當 FIGANI.DAT 資源編號
 I:00027a6b:1	stride_part	FIGANI.DAT 每個頭像佔 3 筆資源的乘法分解：頭像編號 SHL 2 後減回原值得 ×3	00027a69-00027a70	agent	推入成為 fd2_load_dat_resource 第 3 個參數
 S:00027a71:R	local_var	框架 −0x2C 的 dword 區域變數：目標迴圈計數 i	00027a70,00027a71	agent	一次 PUSH 後 ESP 為入口 −0xE0，+0xB4 得 −0x2C；EBX 當陣列索引
 S:00027a78:R	local_array_elem	框架 −0xDC 起 30 個 dword 陣列第 i 項：第 i 個目標的 FIGANI 姿勢精靈表緩衝區指標（舊值）	00027a70,00027a78,00027a81	agent	一次 PUSH 後 [ESP+EBX*4+4] 即 −0xDC + i×4；以第 2 個參數（舊緩衝區）傳給 fd2_load_dat_resource

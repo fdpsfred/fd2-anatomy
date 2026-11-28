@@ -1,5 +1,5 @@
 key	class	target	basis	judge	note	range
-I:00022a8f:0	field_offset	`runtime_char` +0x25（`status_flags_block`[4]，中毒狀態 byte）的位移，值 0x25	00022a8f,00022a9f	agent	第一個推入，CALL 時位於 [ESP+0x14]，成為 fd2_apply_status_effect_with_anim 的第 5 個參數；依 callee 紀錄是要檢查並清除的狀態 byte 在 `runtime_char` 內的位移，經 fd2_cast_status_cure_spell 加到目標紀錄位址後讀寫，所以是以值傳給欄位選擇器的欄位位移。src/ 的註解把它寫成動畫／圖像編號，與 callee 紀錄不符	
+I:00022a8f:0	field_offset	`runtime_char` +0x25（`status_turns`[3]，中毒狀態 byte）的位移，值 0x25	00022a8f,00022a9f	agent	第一個推入，CALL 時位於 [ESP+0x14]，成為 fd2_apply_status_effect_with_anim 的第 5 個參數；依 callee 紀錄是要檢查並清除的狀態 byte 在 `runtime_char` 內的位移，經 fd2_cast_status_cure_spell 加到目標紀錄位址後讀寫，所以是以值傳給欄位選擇器的欄位位移。src/ 的註解把它寫成動畫／圖像編號，與 callee 紀錄不符	
 S:00022a91:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標的 `runtime_char` 索引 byte 陣列位址	00022a8f,00022a91,00022a9f	agent	PUSH 0x25 後 ESP 為入口 −4，+0x10 得入口 +0xC；成為 fd2_apply_status_effect_with_anim 的第 4 個參數，依 callee 紀錄是目標索引 byte 陣列位址	
 S:00022a95:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目標數	00022a91,00022a95,00022a9f	agent	兩個 PUSH 後 ESP 為入口 −8，+0x10 得入口 +8；成為 fd2_apply_status_effect_with_anim 的第 3 個參數，依 callee 紀錄是目標數	
 I:00022a99:0	named_const	法術編號 0x14（解毒術）；src/ 寫成字面值 0x14，沒有具名常數	00022a99,00022a9f	agent	成為 fd2_apply_status_effect_with_anim 的第 2 個參數，依 callee 紀錄是法術編號（扣 MP 與動畫用）；遊戲 ID	

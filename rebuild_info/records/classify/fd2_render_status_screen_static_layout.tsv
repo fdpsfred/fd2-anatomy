@@ -3,7 +3,7 @@ I:00017efa:1	named_const	`data_fd2_dialog_active_portrait_blit_offset` 的肖像
 S:00017f04:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：戰場 `runtime_char` 陣列索引	00017ef9,00017f04,00017f08	agent	PUSH EBX 後 [ESP+8] 即入口 +4	
 I:00017f0a:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：SHL 2 後加回原值得 ×5	00017f08-00017f0d	agent	索引 ×5	
 I:00017f0f:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：×5 後 SHL 4 得 ×0x50	00017f0f,00017f17	agent	與 0x53A45 相加（SIB）得角色紀錄	
-M:00017f17:R	struct_field	`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x07 `portrait_id`	00017f12,00017f17,00017f1c,00017f28	agent	當 DATO.DAT（0x51A70）的資源編號，結果寫入 0x53A85	
+M:00017f17:R	struct_field	`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x07 `form_id`	00017f12,00017f17,00017f1c,00017f28	agent	當 DATO.DAT（0x51A70）的資源編號，結果寫入 0x53A85	
 M:00017f35:R	struct_field	`data_fd2_portrait_sprite_buf_ptr` 肖像資源 +0x00 byte：肖像精靈相對資源起點的位移	00017f30,00017f35,00017f38,00017f58	agent	加上資源起點得精靈標頭，當 fd2_dialog_sprite_blit_normal 第 2 個參數	
 I:00017f3a:0	plain_value	肖像外框高度 5 格	00017f3a,00017f4b	agent	fd2_assemble_dialog_frame_layered 第 6 個參數	
 I:00017f3c:0	plain_value	肖像外框寬度 5 格	00017f3c,00017f4b	agent	fd2_assemble_dialog_frame_layered 第 5 個參數	

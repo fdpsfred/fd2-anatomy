@@ -115,7 +115,7 @@ S:0002a9b7:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的
 I:0002a9c0:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：索引 ×4（SHL 2）	0002a9be-0002a9cd	agent	SHL 2、加回原值得 ×5，再 SHL 4 得 ×0x50	
 I:0002a9c5:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：idx*5 ×16（SHL 4）	0002a9be-0002a9cd	agent	同上	
 S:0002a9cf:W	local_var	框架 −0x6C（指標）：施法者的 `runtime_char` 指標（與框架 −0x44 同值的另一份）	0002a9cf,0002aab2	agent	ESP+0xD4 即框架 −0x6C；之後只在 0x2AAB2 讀 `team`	
-M:0002a9d6:R	struct_field	`runtime_char` +0x07（uint8，`portrait_id`），元素為施法者	0002a9d6-0002a9df	agent	乘 3 當 FIGANI.DAT 資源編號的基底	
+M:0002a9d6:R	struct_field	`runtime_char` +0x07（uint8，`form_id`），元素為施法者	0002a9d6-0002a9df	agent	乘 3 當 FIGANI.DAT 資源編號的基底	
 I:0002a9dc:1	stride_part	FIGANI.DAT 每個頭像佔 3 筆資源的乘法分解：頭像編號 SHL 2 後減回原值得 ×3	0002a9da-0002a9df	agent	EDI = 頭像×3，之後 +2、+1 選組內資源	
 S:0002a9e2:R	local_var	框架 −0x58（指標）：施法者 FIGANI 第 頭像×3 筆資源緩衝區指標（初值 0），當舊緩衝區	0002a9e1,0002a9e2,0002a9ee	agent	已推入 1 個 dword，[ESP+0xEC] 即框架 −0x58	
 S:0002a9f6:W	local_var	框架 −0x58（指標）：施法者 FIGANI.DAT 第 頭像×3 筆資源（滑動用姿勢精靈表）指標	0002a9e9,0002a9ee,0002a9f6	agent	0x52388 是 "FIGANI.DAT"	
@@ -131,7 +131,7 @@ S:0002aa6c:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目標單
 M:0002aa73:R	array_elem	第 4 個參數指向的目標單位索引 byte 陣列第 EDI 項：目標的 `runtime_char` 陣列索引	0002aa73-0002aa87	agent	乘 0x50 取目標紀錄讀頭像編號	
 I:0002aa79:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：索引 ×4（SHL 2）	0002aa77-0002aa87	agent	SHL 2、加回原值得 ×5，再 SHL 4 得 ×0x50	
 I:0002aa7e:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：idx*5 ×16（SHL 4）	0002aa77-0002aa87	agent	同上	
-M:0002aa87:R	struct_field	`runtime_char` +0x07（uint8，`portrait_id`），元素為第 EDI 個目標	0002aa81,0002aa87-0002aa91	agent	乘 3 當 FIGANI.DAT 資源編號	
+M:0002aa87:R	struct_field	`runtime_char` +0x07（uint8，`form_id`），元素為第 EDI 個目標	0002aa81,0002aa87-0002aa91	agent	乘 3 當 FIGANI.DAT 資源編號	
 I:0002aa8e:1	stride_part	FIGANI.DAT 每個頭像佔 3 筆資源的乘法分解：頭像編號 SHL 2 後減回原值得 ×3	0002aa8c-0002aa91	agent	資源編號 = 頭像×3	
 S:0002aa94:R	local_array_elem	框架 −0x140 起 30 項目標 FIGANI 指標陣列第 EDI 項，當舊緩衝區	0002aa93,0002aa94,0002aa9d	agent	已推入 1 個 dword，[ESP+EDI*4+4] 即框架 −0x140 + EDI×4；fd2_load_dat_resource 的第 2 個參數	
 S:0002aaa5:W	local_array_elem	框架 −0x140 起 30 項目標 FIGANI 指標陣列第 EDI 項：第 EDI 個目標的 FIGANI.DAT 第 頭像×3 筆資源指標	0002aa9d,0002aaa5	agent	ESP 回到入口 −0x140	
@@ -508,7 +508,7 @@ S:0002b52d:R	local_var	框架 −0x58（指標）：施法者 FIGANI 第 頭像�
 S:0002b53c:R	local_var	框架 −0x40（指標）：施法者施法姿勢精靈表指標	0002b53c,0002b543	agent	傳給 free	
 S:0002b54b:R	local_var	框架 −0x60（指標）：BG.DAT RLE 圖像指標	0002b54b,0002b552	agent	傳給 free	
 S:0002b55a:R	local_var	框架 −0x5C（指標）：TAI.DAT RLE 圖像指標	0002b55a,0002b561	agent	傳給 free	
-I:0002b569:0	named_const	戰場工作區的總 byte 數 0x25680（列距 0x1C8 × 0x150 列）；src/ 寫成字面值 0x25680，沒有具名常數	0002b569,0002b56e,0002b576	agent	malloc 的參數，回傳寫回 `data_fd2_large_game_state_buffer_ptr`（函式開頭 0x2A84E 釋放的那個緩衝區）	
+I:0002b569:0	named_const	戰場工作區的總 byte 數 0x25680（列距 0x1C8 × 0x150 列）；src/ 寫成字面值 0x25680，沒有具名常數	0002b569,0002b56e,0002b576	agent	malloc 的參數，回傳寫回 `data_fd2_graphics_work_area_ptr`（函式開頭 0x2A84E 釋放的那個緩衝區）	
 M:0002b581:R	struct_field	`data_fd2_tile_event_data_table_ptr` 指向的戰場資料區塊 +0x00 byte：戰場圖塊組編號	0002b57b-0002b592	agent	×2 當 FDSHAP.DAT（0x51A65）的資源編號，結果寫回 `data_fd2_battle_scene_tile_gfx_ptr`	
 I:0002b5a4:0	plain_value	等待的 BIOS tick 數 8	0002b5a4,0002b5a6	agent	fd2_wait_n_bios_ticks 的參數	
 I:0002b5b3:0	named_const	320×200 一個畫面緩衝區的 byte 數 0xFA00；src/ 寫成字面值 64000，沒有具名常數	0002b5b3,0002b5bf	agent	memset 的第 3 個參數（長度），目標是 VGA 畫面	

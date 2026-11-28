@@ -1,29 +1,29 @@
 key	class	target	basis	judge	note	range
 S:0004ea2e:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：1bpp 字模表的基底位址（每個字形 0x20 byte）	0004ea2a,0004ea2b,0004ea2e,0004ea31	agent	PUSH EBP 後 MOV EBP,ESP，EBP 為入口 −4，[EBP+8] 即入口 +4；整個 dword 存進字模狀態 +9，0x4EAA3 讀回後加上字形編號×0x20 當 LODSW 的來源；兩個呼叫者都在最後一個 PUSH 推入 [0x53A75]（0x16113、0x16471）	
-M:0004ea31:W	struct_field	`data_fd2_graphics_glyph_blit_state` +0x9（`pFont_data`，uint32：字模表基底位址）	0004ea2e,0004ea31,0004eaa3	agent	把第 1 個參數整個 dword 寫入；全程式只有本函式在 0x4EAA3 讀回	
+M:0004ea31:W	struct_field	`data_fd2_graphics_glyph_blit_state` +0x9（`font_data`，uint32：字模表基底位址）	0004ea2e,0004ea31,0004eaa3	agent	把第 1 個參數整個 dword 寫入；全程式只有本函式在 0x4EAA3 讀回	
 S:0004ea36:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：字模表中的字形編號（10 不畫字形）	0004ea36,0004ea39,0004ea96-0004eaa0	agent	[EBP+0xC] 即入口 +8；存進字模狀態 +0xD 後讀回，等於 10 時跳過畫字形，否則左移 5 位乘 0x20 當字模表內的位移；呼叫者傳數字字元減 0x30（0x1610A-0x1610F）或對話文字的字碼	
-M:0004ea39:W	struct_field	`data_fd2_graphics_glyph_blit_state` +0xD（`nGlyph_idx`，int32：字形編號）	0004ea36,0004ea39,0004ea96	agent	把第 2 個參數整個 dword 寫入；全程式只有本函式在 0x4EA96 讀回	
+M:0004ea39:W	struct_field	`data_fd2_graphics_glyph_blit_state` +0xD（`glyph_idx`，int32：字形編號）	0004ea36,0004ea39,0004ea96	agent	把第 2 個參數整個 dword 寫入；全程式只有本函式在 0x4EA96 讀回	
 S:0004ea3e:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目的區 16×16 字格左上角的位址	0004ea3e,0004ea41,0004ea7f,0004eaab	agent	[EBP+0x10] 即入口 +0xC；存進字模狀態 +5，背景填色（0x4EA7F）與畫字形（0x4EAAB）都從這裡讀回當 EDI 起點；呼叫者推入 EBP 的文字游標位置（0x16105、0x1646F）	
-M:0004ea41:W	struct_field	`data_fd2_graphics_glyph_blit_state` +0x5（`pDst_buf`，uint32：目的字格左上角位址）	0004ea3e,0004ea41,0004ea7f,0004eaab	agent	把第 3 個參數整個 dword 寫入；全程式只有本函式在 0x4EA7F、0x4EAAB 讀回	
+M:0004ea41:W	struct_field	`data_fd2_graphics_glyph_blit_state` +0x5（`dst_buf`，uint32：目的字格左上角位址）	0004ea3e,0004ea41,0004ea7f,0004eaab	agent	把第 3 個參數整個 dword 寫入；全程式只有本函式在 0x4EA7F、0x4EAAB 讀回	
 S:0004ea46:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目的區每列的間隔 byte 數（只用低 16 位元）	0004ea46,0004ea49,0004ea67,0004ea69	agent	[EBP+0x14] 即入口 +0x10；只把 AX 寫進字模狀態 +0（uint16），0x4EA67 清 EBP 後 0x4EA69 以 MOV BP 讀回，EBP 從此是零擴展的列距，不再是框架位址	
 S:0004ea4f:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：字形本體的調色盤索引（只用低 8 位元）	0004ea4f,0004ea52,0004eab4,0004eace	agent	[EBP+0x18] 即入口 +0x14；只把 AL 寫進字模狀態 +2，0x4EAB4 讀回 DL 後寫到每個點亮的像素	
-M:0004ea52:W	struct_field	`data_fd2_graphics_glyph_blit_state` +0x2（`bFill_color`，uint8：字形本體色）	0004ea4f,0004ea52,0004eab4	agent	寫入第 5 個參數的低 byte；全程式只有本函式在 0x4EAB4 讀回	
+M:0004ea52:W	struct_field	`data_fd2_graphics_glyph_blit_state` +0x2（`fill_color`，uint8：字形本體色）	0004ea4f,0004ea52,0004eab4	agent	寫入第 5 個參數的低 byte；全程式只有本函式在 0x4EAB4 讀回	
 S:0004ea57:R	stack_param	第 6 個堆疊參數（入口 ESP +0x18）：字形陰影的調色盤索引（只用低 8 位元）	0004ea57,0004ea5a,0004eaba,0004ead0,0004ead3	agent	[EBP+0x1C] 即入口 +0x18；只把 AL 寫進字模狀態 +4，0x4EABA 讀回 DH 後寫到每個點亮像素的下方與左下方	
-M:0004ea5a:W	struct_field	`data_fd2_graphics_glyph_blit_state` +0x4（`bOutline_color`，uint8：字形陰影色）	0004ea57,0004ea5a,0004eaba	agent	寫入第 6 個參數的低 byte；全程式只有本函式在 0x4EABA 讀回	
+M:0004ea5a:W	struct_field	`data_fd2_graphics_glyph_blit_state` +0x4（`outline_color`，uint8：字形陰影色）	0004ea57,0004ea5a,0004eaba	agent	寫入第 6 個參數的低 byte；全程式只有本函式在 0x4EABA 讀回	
 S:0004ea5f:R	stack_param	第 7 個堆疊參數（入口 ESP +0x1C）：背景填色的調色盤索引（只用低 8 位元，0 不填背景）	0004ea5f,0004ea62,0004ea70,0004ea72,0004ea74-0004ea7c	agent	[EBP+0x20] 即入口 +0x1C；AL 寫進字模狀態 +3，但填不填背景是直接以暫存器 AL 測試（0x4EA70 OR AL,AL，中間的 XOR EBP、MOV BP 不改 EAX），非 0 時把 AL 複製成 4 byte 的 EAX 當 REP STOSD 的填入值	
-M:0004ea62:W	struct_field	`data_fd2_graphics_glyph_blit_state` +0x3（`bBg_color`，uint8：背景填色）	0004ea5f,0004ea62,0004ea70	agent	寫入第 7 個參數的低 byte；Ghidra 對 0x627A6 只有這一筆寫入參考，沒有任何讀取，本函式自己以 AL 判斷與填色	
+M:0004ea62:W	struct_field	`data_fd2_graphics_glyph_blit_state` +0x3（`bg_color`，uint8：背景填色）	0004ea5f,0004ea62,0004ea70	agent	寫入第 7 個參數的低 byte；Ghidra 對 0x627A6 只有這一筆寫入參考，沒有任何讀取，本函式自己以 AL 判斷與填色	
 I:0004ea79:1	plain_value	把 AX（兩個背景色 byte）移到 EAX 高 16 位元的移位數 0x10	0004ea74-0004ea7c	agent	MOV AH,AL、MOV BX,AX、SHL EAX,0x10、MOV AX,BX 把背景色 byte 複製成 4 個 byte 的 dword；src/ 寫成乘 0x01010101，移位數本身是 dword 一半的位元數，不需要名稱	
-M:0004ea7f:R	struct_field	`data_fd2_graphics_glyph_blit_state` +0x5（`pDst_buf`，uint32：目的字格左上角位址）	0004ea7f,0004ea87	agent	讀回剛寫入的第 3 個參數，當背景填色第 0 列的 EDI 起點	
+M:0004ea7f:R	struct_field	`data_fd2_graphics_glyph_blit_state` +0x5（`dst_buf`，uint32：目的字格左上角位址）	0004ea7f,0004ea87	agent	讀回剛寫入的第 3 個參數，當背景填色第 0 列的 EDI 起點	
 I:0004ea85:1	named_const	字格高度 0x10 列（背景填色的列數）；src/ 寫成字面值 0x10，沒有具名常數	0004ea85,0004ea92,0004ea94	agent	畫面幾何：BL 是背景填色的列計數，每列結束 DEC BL、不為 0 就回到 0x4EA87，共 16 列，等於字形的 16 列高	
 I:0004ea88:1	named_const	字格寬度 0x10 byte 以 dword 計的 4；src/ 寫成字面值 4，沒有具名常數	0004ea88,0004ea8d	agent	畫面幾何：ECX 是 REP STOSD 的次數，每列填 4×4 = 0x10 byte，等於字形的 16 像素寬	
 M:0004ea8d:W	block_range	目的字格第 r 列起連續 0x10 byte（第 3 個參數 + r×列距 起），整段填入背景色	0004ea87-0004ea8f,0004ea90,0004ea92	agent	REP STOSD 以 ECX=4 把 4 byte 背景色整段寫入，個別 byte 沒有各自意義；每列前 PUSH EDI、後 POP EDI 再 ADD EDI,EBP（EBP 是 0x4EA69 載入的列距，不是框架位址）前進一列	len=0x10
-M:0004ea96:R	struct_field	`data_fd2_graphics_glyph_blit_state` +0xD（`nGlyph_idx`，int32：字形編號）	0004ea96,0004ea9b,0004ea9e,0004eaa0	agent	讀回剛寫入的第 2 個參數，與 10 比較，不是 10 時左移 5 位當字模表內的位移	
+M:0004ea96:R	struct_field	`data_fd2_graphics_glyph_blit_state` +0xD（`glyph_idx`，int32：字形編號）	0004ea96,0004ea9b,0004ea9e,0004eaa0	agent	讀回剛寫入的第 2 個參數，與 10 比較，不是 10 時左移 5 位當字模表內的位移	
 I:0004ea9b:1	named_const	不畫字形的字形編號 10（空白字形）；src/ 寫成字面值 10，沒有具名常數	0004ea9b,0004ea9e	agent	哨兵值：字形編號等於 10 時 JZ 直接跳到 0x4EAE3 的 POPAD，只做（可能的）背景填色而不讀字模表；數字字元減 0x30 得 0～9，10 緊接在數字之後	
 I:0004eaa0:1	stride_part	字形編號乘每個字形 0x20 byte（16 列×2 byte）的移位量 5	0004eaa0,0004eaa9,0004eac2	agent	SHL EAX,5 後加到字模表基底得字形起點；每列以 LODSW 讀 2 byte，共 16 列，所以一個字形是 0x20 byte	
-M:0004eaa3:R	struct_field	`data_fd2_graphics_glyph_blit_state` +0x9（`pFont_data`，uint32：字模表基底位址）	0004eaa3,0004eaa9	agent	讀回剛寫入的第 1 個參數，加上字形位移後成為 LODSW 的 ESI	
-M:0004eaab:R	struct_field	`data_fd2_graphics_glyph_blit_state` +0x5（`pDst_buf`，uint32：目的字格左上角位址）	0004eaab,0004eac6	agent	讀回剛寫入的第 3 個參數，當畫字形第 0 列的 EDI 起點	
-M:0004eab4:R	struct_field	`data_fd2_graphics_glyph_blit_state` +0x2（`bFill_color`，uint8：字形本體色）	0004eab4,0004eace	agent	讀回剛寫入的第 5 個參數低 byte 到 DL，寫到每個點亮的像素	
-M:0004eaba:R	struct_field	`data_fd2_graphics_glyph_blit_state` +0x4（`bOutline_color`，uint8：字形陰影色）	0004eaba,0004ead0,0004ead3	agent	讀回剛寫入的第 6 個參數低 byte 到 DH，寫到每個點亮像素的左下方與下方	
+M:0004eaa3:R	struct_field	`data_fd2_graphics_glyph_blit_state` +0x9（`font_data`，uint32：字模表基底位址）	0004eaa3,0004eaa9	agent	讀回剛寫入的第 1 個參數，加上字形位移後成為 LODSW 的 ESI	
+M:0004eaab:R	struct_field	`data_fd2_graphics_glyph_blit_state` +0x5（`dst_buf`，uint32：目的字格左上角位址）	0004eaab,0004eac6	agent	讀回剛寫入的第 3 個參數，當畫字形第 0 列的 EDI 起點	
+M:0004eab4:R	struct_field	`data_fd2_graphics_glyph_blit_state` +0x2（`fill_color`，uint8：字形本體色）	0004eab4,0004eace	agent	讀回剛寫入的第 5 個參數低 byte 到 DL，寫到每個點亮的像素	
+M:0004eaba:R	struct_field	`data_fd2_graphics_glyph_blit_state` +0x4（`outline_color`，uint8：字形陰影色）	0004eaba,0004ead0,0004ead3	agent	讀回剛寫入的第 6 個參數低 byte 到 DH，寫到每個點亮像素的左下方與下方	
 I:0004eac0:1	named_const	字形高度 0x10 列（畫字形的列數）；src/ 寫成字面值 0x10，沒有具名常數	0004eac0,0004eadf,0004eae1	agent	畫面幾何：CH 是字形的列計數，每列結束 DEC CH、不為 0 就回到 0x4EAC2，共 16 列	
 M:0004eac2:R	array_elem	參數 1 字模表中字形起點（+編號×0x20）第 r 列的 uint16 點陣（+r×2），第 1 個 byte 是左邊 8 個像素	0004eaa3-0004eaa9,0004eac2,0004eac4,0004eac9	agent	LODSW 讀 2 byte 並讓 ESI 前進 2，XCHG AH,AL 把串流的第 1 個 byte 換到高位，之後由最高位往低位逐像素移出；每列一筆，16 列	
 I:0004eac7:1	named_const	字形寬度 0x10 像素（每列的像素數）；src/ 寫成字面值 0x10，沒有具名常數	0004eac7,0004ead8,0004eada	agent	畫面幾何：CL 是每列的像素計數，每像素 DEC CL、不為 0 就回到 0x4EAC9，共 16 個，等於一列 uint16 點陣的位元數	

@@ -18,8 +18,8 @@ S:0001ca50:R	local_var	框架 −0x14 的 int32 區域變數：目標的最大 M
 S:0001ca55:R	local_var	框架 −0x14 的 int32 區域變數：目標的最大 MP（src/ 的 mp_max）	0001ca50,0001ca53,0001ca55	agent	有號大於最大 MP 時以 MOV EDI,[ESP] 把回復後 MP 截成最大 MP	
 M:0001ca58:R	struct_field	`runtime_char` +0x44（uint16，`mp_current`），元素為參數 1 所指的單位：再讀一次回復前的 MP	0001ca58-0001ca60	agent	ESI 跨過 0x1CA28 的呼叫保持不變；EDX = 截斷後 MP − 這次讀到的 MP，即實際回復量，供經驗值計算	
 M:0001ca62:W	struct_field	`runtime_char` +0x44（uint16，`mp_current`），元素為參數 1 所指的單位：寫回回復後的 MP	0001ca55,0001ca58,0001ca62	agent	以 word 寫入截斷到最大 MP 的 EDI 低 16 位元	
-M:0001ca66:R	struct_field	`runtime_char` +0x07（uint8，`portrait_id`），元素為參數 1 所指的單位	0001ca66,0001ca6a,0001ca6d	agent	MOVZX 讀 byte [ESI+0x7] 後與 0x4B 有號比較，不小於時跳到 HP 版的 0x1C9D5 跳過經驗值累加直接返回	
-I:0001ca6a:1	named_const	`runtime_char` +0x07 `portrait_id` 的分界 0x4B：被回復單位的編號小於它才累加經驗值；src/ 寫成 `< 0x4b` 的字面值，沒有具名常數	0001ca66,0001ca6a,0001ca6d	agent	CMP EAX,0x4B 後 JGE 跳到 0x1C9D5；遊戲 ID 類的分界，與 HP 版 0x1C9B5 是同一個值	
-M:0001ca73:R	struct_field	`runtime_char` +0x21（uint8，`status_flags_block`[0]，等級），元素為參數 1 所指的單位	0001ca6d,0001ca73-0001ca7e	agent	只在編號小於 0x4B 時讀取；MOVZX 讀 byte [ESI+0x21] 進 EAX 後乘 40 作為經驗值係數；與 HP 版不同，沒有讀職業、沒有進階職業的 +0x1E 加成；讀完後 ESI 被覆寫成等級×4	
+M:0001ca66:R	struct_field	`runtime_char` +0x07（uint8，`form_id`），元素為參數 1 所指的單位	0001ca66,0001ca6a,0001ca6d	agent	MOVZX 讀 byte [ESI+0x7] 後與 0x4B 有號比較，不小於時跳到 HP 版的 0x1C9D5 跳過經驗值累加直接返回	
+I:0001ca6a:1	named_const	`runtime_char` +0x07 `form_id` 的分界 0x4B：被回復單位的編號小於它才累加經驗值；src/ 寫成 `< 0x4b` 的字面值，沒有具名常數	0001ca66,0001ca6a,0001ca6d	agent	CMP EAX,0x4B 後 JGE 跳到 0x1C9D5；遊戲 ID 類的分界，與 HP 版 0x1C9B5 是同一個值	
+M:0001ca73:R	struct_field	`runtime_char` +0x21（uint8，`level`，等級），元素為參數 1 所指的單位	0001ca6d,0001ca73-0001ca7e	agent	只在編號小於 0x4B 時讀取；MOVZX 讀 byte [ESI+0x21] 進 EAX 後乘 40 作為經驗值係數；與 HP 版不同，沒有讀職業、沒有進階職業的 +0x1E 加成；讀完後 ESI 被覆寫成等級×4	
 I:0001ca79:1	plain_value	經驗值係數 40（0x28）的乘法分解：SHL 2 把等級乘 4，再加回等級得 ×5	0001ca77-0001ca7c	agent	與 0x1CA7E 的 SHL 3 合起來是等級×40；完全回復時經驗值 = 等級×40，是公式中的比例；移位數 2 本身沒有對應的原始碼數值，src/ 寫成 0x28	
 I:0001ca7e:1	plain_value	經驗值係數 40（0x28）的乘法分解：SHL 3 把等級×5 再乘 8 得 ×40	0001ca7c-0001ca84	agent	接在 0x1CA79 的 ×5 之後，IMUL EDX,EAX 乘上實際回復量，再跳到 HP 版的共用尾段 0x1C9C7 除以最大 MP 並累加；移位數 3 本身沒有對應的原始碼數值	

@@ -24,7 +24,7 @@ I:000136d9:0	plain_value	fd2_wait_n_bios_ticks 的第 1 個參數：等待 1 個
 I:000136ef:0	named_const	要繪製的圖塊列數 8（戰場視窗高 8 格）；src/ 寫成字面值 8，沒有具名常數	000136ef,00013703	agent	畫面幾何：成為 fd2_composite_battle_tile_map 的第 4 個參數（callee 紀錄：要繪製的圖塊列數）	
 I:000136f1:0	named_const	每列要繪製的圖塊欄數 0xD（戰場視窗寬 13 格）；src/ 寫成字面值 0xD，沒有具名常數	000136f1,00013703	agent	畫面幾何：成為 fd2_composite_battle_tile_map 的第 3 個參數（callee 紀錄：每列要繪製的圖塊欄數）	
 I:000136f3:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1C8，沒有具名常數	000136f3,00013703	agent	畫面幾何：成為 fd2_composite_battle_tile_map 的第 2 個參數（callee 紀錄：目的緩衝區的列距）	
-I:000136fd:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	000136f8,000136fd,00013702,00013703	agent	畫面幾何：EAX = [0x53A49]（`data_fd2_large_game_state_buffer_ptr`）+ 0x8088，推入成為 fd2_composite_battle_tile_map 的第 1 個參數（callee 紀錄：目的緩衝區中戰場視窗左上角的位址）；第 5、6 個參數是 0x53AA9、0x53AAD 的視窗原點	
+I:000136fd:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	000136f8,000136fd,00013702,00013703	agent	畫面幾何：EAX = [0x53A49]（`data_fd2_graphics_work_area_ptr`）+ 0x8088，推入成為 fd2_composite_battle_tile_map 的第 1 個參數（callee 紀錄：目的緩衝區中戰場視窗左上角的位址）；第 5、6 個參數是 0x53AA9、0x53AAD 的視窗原點	
 S:00013715:R	local_var	框架 −0x20（uint8）：群組內的對索引（每對是一個角色索引與一個方向）	00013715,00013719,00013723	agent	[ESP+0x4C] 即 −0x20；整批重畫中對每個成員掃描本群組各對的內層迴圈計數	
 S:00013715:W	local_var	框架 −0x20（uint8）：群組內的對索引（每對是一個角色索引與一個方向）	00013715,00013719	agent	INC 寫回	
 S:00013719:R	local_var	框架 −0x20（uint8）：群組內的對索引（每對是一個角色索引與一個方向）	00013719,00013723,00013727,0001373c	agent	讀出的值當兩個框架陣列的索引（EDX）與迴圈比較值；0x13779 以初值 0 跳進這裡	
@@ -32,7 +32,7 @@ S:0001371e:R	local_var	框架 −0x28（uint8）：本群組的對數（同時�
 S:00013727:R	local_array_elem	框架 −0x4C 起 32 byte 角色索引陣列的第 i 個元素	00013719,00013727,0001372c,0001372e	agent	[ESP+EDX+0x20]，ESP 為入口 −0x6C，基底 −0x4C；零延伸後與成員迴圈計數 ESI 比較，相等時改這個成員的面向並把繪製基底上移	
 D:00013730:1	named_const	工作區繪製基底的位移 −0x1560（−12 列 × 工作區列距 0x1C8）：被點名的角色畫高 12 列（半格）；src/ 寫成字面值 0x1560，沒有具名常數	0001370b,00013730,00013736,0001374b,00013753	agent	畫面幾何：EDI 是 0x1370B 存下的 [0x53A49] 原值；LEA EBX,[EDI-0x1560] 寫回 0x53A49，之後的 fd2_paint_char_sprite_at_world_pos 以 0x53A49 為繪製基底（0x12950-0x12956 把它加到目的位移上），所以精靈往上畫 12 列；0x13753 每個成員結束時還原	
 S:0001373c:R	local_array_elem	框架 −0x6C 起 32 byte 方向陣列的第 i 個元素	00013719,0001373c,0001373f	agent	[ESP+EDX]，基底 −0x6C；寫進該成員的面向	
-M:0001373f:W	struct_field	`runtime_char` +0x03 `sprite_state`[1]（uint8），陣列元素由成員迴圈計數索引：面向	00013762-00013772,0001373c,0001373f	agent	EAX = [0x53A45] + ESI×0x50（0x13762-0x13772），ESI 是成員迴圈計數；寫入方向陣列的值	
+M:0001373f:W	struct_field	`runtime_char` +0x03 `facing`（uint8），陣列元素由成員迴圈計數索引：面向	00013762-00013772,0001373c,0001373f	agent	EAX = [0x53A45] + ESI×0x50（0x13762-0x13772），ESI 是成員迴圈計數；寫入方向陣列的值	
 M:00013744:R	struct_field	`runtime_char` +0x05 `flags`（uint8），陣列元素由成員迴圈計數索引：角色旗標	00013762-00013772,00013744,00013748	agent	EAX 仍是該成員的 runtime_char；位元 0 成立時略過繪製	
 I:00013744:1	named_const	`runtime_char` +0x05 `flags` 的位元 0（0x01）：死亡旗標，對應 src/ 已有的 `CHARFLAG_DEAD`；本函式的 src/ 寫成字面值 1	00013744,00013748,0001374b	agent	TEST 後 JNZ 跳過 fd2_paint_char_sprite_at_world_pos：死亡的成員不重畫；src/ 寫成 (pChar->flags & 1) == 0	
 I:00013764:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 2（×4）	00013762-0001376a	agent	EAX = ESI×4，0x13767 加 ESI 得 ×5，0x1376A SHL 4 得 ×0x50	
@@ -54,7 +54,7 @@ S:000137ce:R	local_array_elem	框架 −0x4C 起 32 byte 角色索引陣列的�
 I:000137d5:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 2（×4）	000137d3-000137da	agent	EAX = 角色索引×4，0x137D8 加回索引得 ×5，0x137DA SHL 4 得 ×0x50	
 I:000137da:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 4（×16）	000137d8,000137da,000137e6	agent	×5 再 ×16 得 ×0x50，與 [0x53A45] 相加定址	
 S:000137e3:R	local_array_elem	框架 −0x6C 起 32 byte 方向陣列的第 i 個元素	000137ee,000137e3,000137e6	agent	[ESP+EDX]，基底 −0x6C	
-M:000137e6:W	struct_field	`runtime_char` +0x03 `sprite_state`[1]（uint8），陣列元素由角色索引陣列第 i 個元素索引：面向	000137ce-000137dd,000137e3,000137e6	agent	[EBX+EAX+3]，EBX = [0x53A45] 陣列基底、EAX = 角色索引×0x50；寫入方向陣列的值	
+M:000137e6:W	struct_field	`runtime_char` +0x03 `facing`（uint8），陣列元素由角色索引陣列第 i 個元素索引：面向	000137ce-000137dd,000137e3,000137e6	agent	[EBX+EAX+3]，EBX = [0x53A45] 陣列基底、EAX = 角色索引×0x50；寫入方向陣列的值	
 S:000137ea:R	local_var	框架 −0x20（uint8）：群組內的對索引（每對是一個角色索引與一個方向）	000137ea,000137ee,000137f8	agent	INC 讀取	
 S:000137ea:W	local_var	框架 −0x20（uint8）：群組內的對索引（每對是一個角色索引與一個方向）	000137ea,000137ee	agent	INC 寫回	
 S:000137ee:R	local_var	框架 −0x20（uint8）：群組內的對索引（每對是一個角色索引與一個方向）	000137ee,000137ce,000137e3,000137f8	agent	讀出的值當兩個框架陣列的索引（EDX）與迴圈比較值	
@@ -84,15 +84,15 @@ S:00013866:R	local_var	框架 −0x2C（uint8）：步行模式的走格次數�
 S:00013866:W	local_var	框架 −0x2C（uint8）：步行模式的走格次數計數	00013866,0001386a	agent	INC 寫回；0x13960 走完一格後跳到這裡	
 S:0001386a:R	local_var	框架 −0x2C（uint8）：步行模式的走格次數計數	0001386a,00013874,00013876	agent	與走格次數比較，達到時跳到 0x1382E 結束本群組	
 S:0001386f:R	local_var	框架 −0x18（uint8）：群組模式 byte（位元 7 為特殊模式，低 7 位元為次數）；步行模式中位元 7 為 0，整個 byte 就是走格次數	000136bc,000136c1,0001386f,00013874	agent	走格迴圈的上限	
-I:00013878:1	plain_value	行走相位計數的初值 1（第一個行走相位）	00013878,0001387d,0001390e-00013916	agent	寫入框架 −0x1C 後跳到 0x1390E 的迴圈條件；相位 1～6 依序寫進 `sprite_state`[2]（0x138A2）	
+I:00013878:1	plain_value	行走相位計數的初值 1（第一個行走相位）	00013878,0001387d,0001390e-00013916	agent	寫入框架 −0x1C 後跳到 0x1390E 的迴圈條件；相位 1～6 依序寫進 `walk_phase`（0x138A2）	
 S:00013878:W	local_var	框架 −0x1C（uint8）：步行模式的行走相位計數（1～6）	00013878,0001390e	agent	[ESP+0x50] 即 −0x1C	
 S:00013882:R	local_array_elem	框架 −0x4C 起 32 byte 角色索引陣列的第 i 個元素	000138aa,00013882,00013887-0001388e	agent	[ESP+EDX+0x20]，基底 −0x4C；零延伸後乘 0x50 當 runtime_char 陣列的位移	
 I:00013889:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 2（×4）	00013887-0001388e	agent	EAX = 角色索引×4，0x1388C 加回索引得 ×5，0x1388E SHL 4 得 ×0x50	
 I:0001388e:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 4（×16）	0001388c,0001388e,0001389a,000138a2	agent	×5 再 ×16 得 ×0x50，與 [0x53A45] 相加定址	
 S:00013897:R	local_array_elem	框架 −0x6C 起 32 byte 方向陣列的第 i 個元素	000138aa,00013897,0001389a	agent	[ESP+EDX]，基底 −0x6C	
-M:0001389a:W	struct_field	`runtime_char` +0x03 `sprite_state`[1]（uint8），陣列元素由角色索引陣列第 i 個元素索引：面向	00013882-00013891,00013897,0001389a	agent	[EBX+EAX+3]，EBX = [0x53A45]、EAX = 角色索引×0x50；寫入方向陣列的值	
+M:0001389a:W	struct_field	`runtime_char` +0x03 `facing`（uint8），陣列元素由角色索引陣列第 i 個元素索引：面向	00013882-00013891,00013897,0001389a	agent	[EBX+EAX+3]，EBX = [0x53A45]、EAX = 角色索引×0x50；寫入方向陣列的值	
 S:0001389e:R	local_var	框架 −0x1C（uint8）：步行模式的行走相位計數（1～6）	0001389e,000138a2	agent	寫進該角色的行走相位	
-M:000138a2:W	struct_field	`runtime_char` +0x04 `sprite_state`[2]（uint8），陣列元素由角色索引陣列第 i 個元素索引：行走相位	00013882-00013891,0001389e,000138a2	agent	[EBX+EAX+4]，與 0x1389A 同一個角色；fd2_paint_char_sprite_at_world_pos 以它乘每相位位移決定精靈的像素偏移（0x128DE-0x128E5）	
+M:000138a2:W	struct_field	`runtime_char` +0x04 `walk_phase`（uint8），陣列元素由角色索引陣列第 i 個元素索引：行走相位	00013882-00013891,0001389e,000138a2	agent	[EBX+EAX+4]，與 0x1389A 同一個角色；fd2_paint_char_sprite_at_world_pos 以它乘每相位位移決定精靈的像素偏移（0x128DE-0x128E5）	
 S:000138a6:R	local_var	框架 −0x20（uint8）：群組內的對索引（每對是一個角色索引與一個方向）	000138a6,000138aa	agent	INC 讀取	
 S:000138a6:W	local_var	框架 −0x20（uint8）：群組內的對索引（每對是一個角色索引與一個方向）	000138a6,000138aa	agent	INC 寫回	
 S:000138aa:R	local_var	框架 −0x20（uint8）：群組內的對索引（每對是一個角色索引與一個方向）	000138aa,00013882,00013897,000138b4	agent	讀出的值當兩個框架陣列的索引（EDX）與迴圈比較值；0x1392B 以初值 0 跳進這裡	
@@ -107,7 +107,7 @@ I:000138fb:0	plain_value	fd2_wait_n_bios_ticks 的第 1 個參數：等待 1 個
 S:0001390a:R	local_var	框架 −0x1C（uint8）：步行模式的行走相位計數（1～6）	0001390a,0001390e	agent	INC 讀取	
 S:0001390a:W	local_var	框架 −0x1C（uint8）：步行模式的行走相位計數（1～6）	0001390a,0001390e	agent	INC 寫回	
 S:0001390e:R	local_var	框架 −0x1C（uint8）：步行模式的行走相位計數（1～6）	0001390e,00013913,00013916	agent	與 7 比較	
-I:00013913:1	named_const	行走相位的上界 7（不含）：一格分 6 個相位，相位 1～6；src/ 寫成字面值 7，沒有具名常數	00013913,00013916,00013930	agent	遊戲規則數值：相位寫進 `sprite_state`[2] 後，fd2_paint_char_sprite_at_world_pos 以相位乘每相位位移（0x720 = 4 列、−4、−0x720、4）決定精靈偏移（0x12893-0x128E5），6 個相位 × 4 像素 = 24 像素一格；到 7 時結束並在 0x13930 起提交位置	
+I:00013913:1	named_const	行走相位的上界 7（不含）：一格分 6 個相位，相位 1～6；src/ 寫成字面值 7，沒有具名常數	00013913,00013916,00013930	agent	遊戲規則數值：相位寫進 `walk_phase` 後，fd2_paint_char_sprite_at_world_pos 以相位乘每相位位移（0x720 = 4 列、−4、−0x720、4）決定精靈偏移（0x12893-0x128E5），6 個相位 × 4 像素 = 24 像素一格；到 7 時結束並在 0x13930 起提交位置	
 S:00013918:R	local_array_elem	框架 −0x4C 起 32 byte 角色索引陣列的第 0 個元素	00013918,0001391d,0001391e	agent	[ESP+0x20] 即 −0x4C；零延伸後成為 fd2_tick_walk_step_footstep_sfx 的第 1 個參數（callee 紀錄：走動單位在 `runtime_char` 陣列中的索引）；對數為 0 時這個元素沒有被本群組寫入	
 I:00013926:1	plain_value	寫面向與相位迴圈的對索引初值 0	00013926,0001392b	agent	寫入框架 −0x20 後跳到 0x138AA 的迴圈條件	
 S:00013926:W	local_var	框架 −0x20（uint8）：群組內的對索引（每對是一個角色索引與一個方向）	00013926,000138aa	agent	每個相位重新從第 0 對開始	
@@ -121,8 +121,8 @@ M:00013945:R	struct_field	`runtime_char` +0x00 `pos_x`（uint8），陣列元素
 M:00013945:W	struct_field	`runtime_char` +0x00 `pos_x`（uint8），陣列元素由角色索引陣列第 i 個元素索引：戰場 x 座標（格）	00013966-0001397b,00013945	agent	方向 3：x 加 1 寫回	
 M:00013949:R	struct_field	`runtime_char` +0x01 `pos_y`（uint8），陣列元素由角色索引陣列第 i 個元素索引：戰場 y 座標（格）	00013966-0001397b,00013949	agent	DEC 讀取	
 M:00013949:W	struct_field	`runtime_char` +0x01 `pos_y`（uint8），陣列元素由角色索引陣列第 i 個元素索引：戰場 y 座標（格）	00013966-0001397b,00013949	agent	方向不是 0、1、3 時（北，2）y 減 1 寫回	
-M:0001394c:W	struct_field	`runtime_char` +0x04 `sprite_state`[2]（uint8），陣列元素由角色索引陣列第 i 個元素索引：行走相位	00013966-0001397b,0001394c	agent	四個方向分支都會合到這裡把相位清 0	
-I:0001394c:1	plain_value	行走相位歸 0（位置已提交，精靈不再偏移）	0001394c	agent	寫進 `sprite_state`[2]；相位 0 乘任何每相位位移都是 0	
+M:0001394c:W	struct_field	`runtime_char` +0x04 `walk_phase`（uint8），陣列元素由角色索引陣列第 i 個元素索引：行走相位	00013966-0001397b,0001394c	agent	四個方向分支都會合到這裡把相位清 0	
+I:0001394c:1	plain_value	行走相位歸 0（位置已提交，精靈不再偏移）	0001394c	agent	寫進 `walk_phase`；相位 0 乘任何每相位位移都是 0	
 S:00013950:R	local_var	框架 −0x20（uint8）：群組內的對索引（每對是一個角色索引與一個方向）	00013950,00013954	agent	INC 讀取	
 S:00013950:W	local_var	框架 −0x20（uint8）：群組內的對索引（每對是一個角色索引與一個方向）	00013950,00013954	agent	INC 寫回	
 S:00013954:R	local_var	框架 −0x20（uint8）：群組內的對索引（每對是一個角色索引與一個方向）	00013954,0001395e,00013966,0001397d	agent	讀出的值當兩個框架陣列的索引（EDX）與迴圈比較值	

@@ -13,7 +13,7 @@ M:0002340f:W	struct_field	`runtime_char` +0x01（`pos_y`，uint8：地圖 Y 座�
 I:00023412:1	named_const	面向值的個數 4：第 3 個參數小於 4 時當作所有角色共用的面向值（0～3），否則當作每角色面向 byte 陣列的位址；src/ 寫成字面值 4，沒有具名常數	00023412,00023417,00023419,00023422	agent	CMP [ESP+0x1C],4 後 JNC（無號）在大於等於 4 時改走 0x23422 把參數當指標索引；4 是面向方向數，也是區分「面向值」與「陣列位址」的邊界（有效位址必定大於等於 4），屬遊戲規則數值
 S:00023412:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：共用面向值（小於 4 時）或每角色面向 byte 陣列的位址	00023412,00023417	agent	[ESP+0x1C] 即入口 +0xC；以無號比較與 4 比較決定用法
 S:00023419:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）的低 byte：共用面向值	00023419,0002341d	agent	參數小於 4 的路徑，取低 byte 直接寫進 `runtime_char` +0x03
-M:0002341d:W	struct_field	`runtime_char` +0x03（`sprite_state[1]`，uint8：面向）	00023419,0002341d,00023426,00023429	agent	兩條路徑在此會合：0x23419 的共用面向值，或 0x23426 從面向陣列讀出、經 0x23429 JMP 回來的 byte；寫完 JMP 0x233F0 進下一輪
+M:0002341d:W	struct_field	`runtime_char` +0x03（`facing`，uint8：面向）	00023419,0002341d,00023426,00023429	agent	兩條路徑在此會合：0x23419 的共用面向值，或 0x23426 從面向陣列讀出、經 0x23429 JMP 回來的 byte；寫完 JMP 0x233F0 進下一輪
 S:00023422:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：每角色面向 byte 陣列的位址	00023422,00023426	agent	參數大於等於 4 的路徑，載入 EBX 作為陣列基底（EBX 原本的元素位移值已不再需要）
 M:00023426:R	array_elem	第 3 個參數指向的 byte 陣列的第 idx 元素（idx 為迴圈中的角色索引）：該角色的面向	00023426,00023429,0002341d	agent	MOV BL,[EDX+EBX]，EBX 是第 3 個參數；讀到的 byte 跳回 0x2341D 寫進 `runtime_char` +0x03
 I:0002342b:1	plain_value	與 0 比較：第 6 個參數不為 0 時才擺放額外角色	0002342b,00023430	agent	CMP [ESP+0x28],0 後 JZ 0x2345B 略過額外角色；0 同時是角色索引 0，所以索引 0 的角色不能用這個參數擺放。src/ 寫成 `extra_char_idx != 0`
@@ -26,8 +26,8 @@ M:0002344b:W	struct_field	`runtime_char` +0x00（`pos_x`，uint8：地圖 X 座�
 S:0002344d:R	stack_param	第 8 個堆疊參數（入口 ESP +0x20）的低 byte：額外角色的 Y 座標	0002344d,00023451	agent	[ESP+0x30] 即入口 +0x20；只用低 byte
 M:00023451:W	struct_field	`runtime_char` +0x01（`pos_y`，uint8：地圖 Y 座標），額外角色	00023451	agent	同一個額外角色的 `runtime_char` 位址 +1
 S:00023454:R	stack_param	第 9 個堆疊參數（入口 ESP +0x24）的低 byte：額外角色的面向	00023454,00023458	agent	[ESP+0x34] 即入口 +0x24；只用低 byte
-M:00023458:W	struct_field	`runtime_char` +0x03（`sprite_state[1]`，uint8：面向），額外角色	00023458	agent	同一個額外角色的 `runtime_char` 位址 +3
-I:0002345b:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	0002345b	agent	MOV dword ptr [0x51A83],0x0 直接寫入游標疊圖模式全域，與其他函式紀錄對同一全域值 0 的歸類一致（0 時不重繪疊圖）；在重新合成畫面前關閉游標疊圖
+M:00023458:W	struct_field	`runtime_char` +0x03（`facing`，uint8：面向），額外角色	00023458	agent	同一個額外角色的 `runtime_char` 位址 +3
+I:0002345b:1	named_const	`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	0002345b	agent	MOV dword ptr [0x51A83],0x0 直接寫入游標疊圖模式全域，與其他函式紀錄對同一全域值 0 的歸類一致（0 時不重繪疊圖）；在重新合成畫面前關閉游標疊圖
 S:00023465:R	stack_param	第 10 個堆疊參數（入口 ESP +0x28）：鏡頭與游標的世界原點 X	00023465,00023469	agent	[ESP+0x38] 即入口 +0x28；寫進 `data_fd2_battle_view_window_origin_x`
 S:0002346e:R	stack_param	第 11 個堆疊參數（入口 ESP +0x2C）：鏡頭與游標的世界原點 Y	0002346e,00023472	agent	[ESP+0x3C] 即入口 +0x2C；寫進 `data_fd2_battle_view_window_origin_y`
 S:00023477:R	stack_param	第 10 個堆疊參數（入口 ESP +0x28）：鏡頭與游標的世界原點 X	00023477,0002347b	agent	再讀一次同一個參數，寫進 `data_fd2_battle_cursor_world_x`

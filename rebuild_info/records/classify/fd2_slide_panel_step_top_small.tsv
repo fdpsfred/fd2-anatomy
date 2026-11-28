@@ -12,8 +12,8 @@ I:0001b066:1	stride_part	畫面列距 0x140 的乘法分解：SHL 2 把來源列
 I:0001b06b:1	stride_part	畫面列距 0x140 的乘法分解：SHL 6 把 5×來源列乘 64 得來源列×0x140	0001b06b,0001b06e,0001b071	agent	5×64 = 0x140 = 320，是來源緩衝區每列的 byte 數；被乘的來源列在面板超出上緣時由第 2 個參數（畫格索引）算出的負目的列推進（0x1B05E），結果加 0x6D 後加到第 1 個參數（來源緩衝區）EDI	
 I:0001b06e:1	named_const	面板左緣的欄位置（來源端），值 0x6D = 109；src/ 寫成字面值 0x6D，沒有具名常數	0001b06e,0001b071	agent	加到來源列×0x140 上再加到 EDI，得面板第 0 列的來源位址；畫面幾何常數，與 0x1B07D 目的端相同	
 I:0001b075:1	stride_part	畫面列距 0x140 的乘法分解：SHL 2 把目的列乘 4	0001b073-0001b078	agent	EAX = EBX（目的列），左移 2 後加回 EBX 得 5×目的列；與 0x1B07A 的 SHL 6 合成 ×0x140	
-I:0001b07a:1	stride_part	畫面列距 0x140 的乘法分解：SHL 6 把 5×目的列乘 64 得目的列×0x140	0001b07a,0001b07d	agent	5×64 = 0x140 = 320，是 `data_fd2_large_game_state_buffer_ptr` 指向的工作區每列的 byte 數；結果再加 0x6D 成為目的位移	
-D:0001b07d:1	named_const	面板左緣的欄位置（目的端），值 0x6D = 109；src/ 寫成字面值 0x6D，沒有具名常數	0001b07d,0001b087-0001b08e	agent	ESI = 目的列×0x140 + 0x6D 是目的位移，每列再加 [0x53A49]（`data_fd2_large_game_state_buffer_ptr`）成為 memmove 的第 1 個參數（目的）；畫面幾何常數，與 0x1B06E 來源端相同	
+I:0001b07a:1	stride_part	畫面列距 0x140 的乘法分解：SHL 6 把 5×目的列乘 64 得目的列×0x140	0001b07a,0001b07d	agent	5×64 = 0x140 = 320，是 `data_fd2_graphics_work_area_ptr` 指向的工作區每列的 byte 數；結果再加 0x6D 成為目的位移	
+D:0001b07d:1	named_const	面板左緣的欄位置（目的端），值 0x6D = 109；src/ 寫成字面值 0x6D，沒有具名常數	0001b07d,0001b087-0001b08e	agent	ESI = 目的列×0x140 + 0x6D 是目的位移，每列再加 [0x53A49]（`data_fd2_graphics_work_area_ptr`）成為 memmove 的第 1 個參數（目的）；畫面幾何常數，與 0x1B06E 來源端相同	
 I:0001b084:0	named_const	滑動面板的寬度（每列複製的 byte 數），值 0x66 = 102；src/ 寫成字面值 0x66，沒有具名常數	0001b084,0001b08f	agent	第一個推入，成為 memmove（0x373C4）的第 3 個參數（長度）；畫面幾何常數	
 I:0001b097:1	named_const	來源緩衝區列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001b097	agent	畫面幾何：每列 memmove 後來源指標 EDI 前進 0x140 到下一列，是來源緩衝區每列的 byte 數	
-I:0001b09d:1	named_const	目的緩衝區列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001b09d	agent	畫面幾何：每列 memmove 後目的位移 ESI 前進 0x140 到下一列，是 `data_fd2_large_game_state_buffer_ptr` 指向的工作區每列的 byte 數	
+I:0001b09d:1	named_const	目的緩衝區列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001b09d	agent	畫面幾何：每列 memmove 後目的位移 ESI 前進 0x140 到下一列，是 `data_fd2_graphics_work_area_ptr` 指向的工作區每列的 byte 數	

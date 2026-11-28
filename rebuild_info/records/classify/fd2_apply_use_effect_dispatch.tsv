@@ -3,9 +3,9 @@ S:00020c80:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目標的
 I:00020c8c:1	plain_value	寫進 0x53EC4（`data_fd2_battle_spell_aoe_count_and_fx_queue_idx`）的 0：清空效果佇列長度	00020c8c,00020d16	agent	0 的初始化；各分支的 callee 逐目標顯示數字或未命中標示時把佇列長度往上加，本函式在 0x20D16 與 0 比較決定是否播放投射路徑動畫	
 S:00020c96:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：要使用的道具所在背包格索引	00020c96,00020ca4	agent	ESP 為入口 −0x7C，+0x84 得入口 +8；先推入，成為 fd2_get_inventory_slot_item_id 的第 2 個參數（依 callee 紀錄是背包格索引）	
 S:00020c9d:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：使用者（持有道具、施放效果者）的 `runtime_char` 索引	00020c96,00020c9d,00020ca4	agent	前一個 PUSH 後 ESP 為入口 −0x80，+0x84 得入口 +4；成為 fd2_get_inventory_slot_item_id 的第 1 個參數（依 callee 紀錄是 runtime_char 陣列索引）	
-M:00020cb5:R	struct_field	`item_effect` +0xF～+0x10（`use_param_lo`／`use_param_hi` 合成的 uint16，使用效果參數）	00020cad,00020cb5,00020cb9	agent	依 callee 紀錄 fd2_get_item_effect_entry 回傳該筆 +1（`type` 欄）的位址，所以 EAX+0xE 是表項 +0xF；以 word 零擴展讀出後存到框架 −0x14	
-M:00020cbd:R	struct_field	`item_effect` +0xE `use_effect`（uint8，使用效果代碼）	00020cad,00020cbd,00020cc0,00020cc3	agent	EAX 是表項 +1 的位址，+0xD 得 +0xE；存在 BL（EBX 跨呼叫保留）並零擴展到 EAX，依序與 5～0x18 比較分派	
-S:00020cb9:W	local_var	框架 −0x14 的 dword：使用效果參數（`item_effect` +0xF 的 uint16 零擴展）	00020cb5,00020cb9	agent	ESP 為入口 −0x7C，+0x68 得 −0x14；之後在 0x20CCD、0x20DF2、0x20F40、0x20F75、0x20F90、0x20FC0 讀出當治療量、回復量、增加量或法術編號；src/ 的 effect_param	
+M:00020cb5:R	struct_field	`item_effect` +0xE `use_param`（以 uint16 讀出，使用效果參數）	00020cad,00020cb5,00020cb9	agent	依 callee 紀錄 fd2_get_item_effect_entry 回傳該筆（`type` 欄）的位址，所以 EAX+0xE 是表項 +0xE；以 word 零擴展讀出後存到框架 −0x14	
+M:00020cbd:R	struct_field	`item_effect` +0xD `use_effect`（uint8，使用效果代碼）	00020cad,00020cbd,00020cc0,00020cc3	agent	EAX 是表項的位址，+0xD 即表項 +0xD；存在 BL（EBX 跨呼叫保留）並零擴展到 EAX，依序與 5～0x18 比較分派	
+S:00020cb9:W	local_var	框架 −0x14 的 dword：使用效果參數（`item_effect` +0xE `use_param` 的 uint16 零擴展）	00020cb5,00020cb9	agent	ESP 為入口 −0x7C，+0x68 得 −0x14；之後在 0x20CCD、0x20DF2、0x20F40、0x20F75、0x20F90、0x20FC0 讀出當治療量、回復量、增加量或法術編號；src/ 的 effect_param	
 I:00020cc3:1	named_const	使用效果代碼 0x05（`item_effect` `use_effect` 的值：回復 HP 並消耗道具）；src/ 寫成字面值 0x05	00020cc0,00020cc3,00020cc6,00020ce0	agent	相等時 JZ 到 0x20CCD 呼叫 fd2_cast_group_hp_heal_spell；遊戲的效果代碼列舉值	
 I:00020cc8:1	named_const	使用效果代碼 0x0D：回復 HP、不消耗道具；src/ 寫成字面值 0x0D	00020cc8,00020ccb,00020ce0,00020ceb,00020cee	agent	與 0x05 共用 0x20CCD 的治療呼叫；之後 0x20CEB 重新比較 5，不是 5（即 0x0D）時 JNZ 到 0x21046 收尾、不經過 0x20D24 的移除道具；不相等時 JNZ 到 0x20CF6 繼續比較	
 S:00020ccd:R	local_var	框架 −0x14 的使用效果參數（基礎治療量）	00020ccd,00020ce0	agent	ESP 為入口 −0x7C，+0x68 得 −0x14；最先推入，成為 fd2_cast_group_hp_heal_spell 的第 4 個參數（依 callee 紀錄是基礎治療量）	
@@ -13,7 +13,7 @@ S:00020cd2:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標數	
 S:00020cd9:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：使用者的 `runtime_char` 索引	00020cd2,00020cd9,00020ce0	agent	推入三個值後 ESP 為入口 −0x88，+0x8C 得入口 +4；成為 fd2_cast_group_hp_heal_spell 的第 1 個參數（施法者索引）	
 I:00020ceb:1	named_const	使用效果代碼 0x05：與 0x0D 區分是否消耗道具	00020ce8,00020ceb,00020cee,00020cf4	agent	BL 是 0x20CBD 保存的效果代碼，EBX 跨呼叫保留；等於 5 時 JMP 到 0x20D24 呼叫 fd2_remove_inventory_slot_at	
 I:00020cf6:1	named_const	使用效果代碼 0x06：解除中毒並消耗道具；src/ 寫成字面值 0x06	00020cf6,00020cf9,00020d0e	agent	相等時呼叫 fd2_cast_status_cure_spell（法術 0x14、狀態位移 0x25），之後經 0x20D24 移除道具	
-I:00020cfb:0	field_offset	`runtime_char` +0x25（`status_flags_block`[4]，中毒狀態 byte）的位移，值 0x25	00020cfb,00020d0e	agent	最先推入，CALL 時在 [ESP+0x10]，成為 fd2_cast_status_cure_spell 的第 5 個參數；依 callee 紀錄是要檢查並清除的狀態 byte 在 `runtime_char` 內的位移，以值傳給欄位選擇器	
+I:00020cfb:0	field_offset	`runtime_char` +0x25（`status_turns`[3]，中毒狀態 byte）的位移，值 0x25	00020cfb,00020d0e	agent	最先推入，CALL 時在 [ESP+0x10]，成為 fd2_cast_status_cure_spell 的第 5 個參數；依 callee 紀錄是要檢查並清除的狀態 byte 在 `runtime_char` 內的位移，以值傳給欄位選擇器	
 S:00020cfe:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標數	00020cfb,00020cfd,00020cfe,00020d0e	agent	推入兩個值後 ESP 為入口 −0x84，+0x90 得入口 +0xC；成為 fd2_cast_status_cure_spell 的第 3 個參數（目標數）	
 I:00020d05:0	named_const	法術編號 0x14（解毒術）；src/ 寫成字面值 0x14，沒有具名常數	00020d05,00020d07,00020d0e	agent	成為 fd2_cast_status_cure_spell 的第 2 個參數，依 callee 紀錄是法術編號（轉給兩個動畫函式）；遊戲 ID	
 S:00020d07:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：使用者的 `runtime_char` 索引	00020d05,00020d07,00020d0e,00020d4e,00020d50	agent	效果 6 與效果 7（0x20D50 JMP 進來）都已推入四個值，ESP 為入口 −0x8C，+0x90 得入口 +4；成為 fd2_cast_status_cure_spell 的第 1 個參數（施法者索引）	
@@ -21,25 +21,25 @@ I:00020d16:1	plain_value	與 0x53EC4（`data_fd2_battle_spell_aoe_count_and_fx_q
 S:00020d24:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：使用的道具所在背包格索引	00020cf4,00020d1d,00020d1f,00020d24,00020d32,00020e4c	agent	進入點 0x20CF4（效果 5）、0x20D1D（效果 6／7）與 0x20D1F 落下（效果 6／7，以及 0x20E4C 跳進來的效果 0xB）時 ESP 都是入口 −0x7C，+0x84 得入口 +8；成為 fd2_remove_inventory_slot_at 的第 2 個參數（要移除的背包格）	
 S:00020d2b:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：使用者的 `runtime_char` 索引	00020d24,00020d2b,00020d32	agent	前一個 PUSH 後 ESP 為入口 −0x80，+0x84 得入口 +4；成為 fd2_remove_inventory_slot_at 的第 1 個參數（要移除道具的單位索引）	
 I:00020d3f:1	named_const	使用效果代碼 0x07：解除麻痺並消耗道具；src/ 寫成字面值 0x07	00020d3f,00020d42,00020d50	agent	相等時推入狀態位移 0x26、法術 0x15 後 JMP 到 0x20D07，共用 fd2_cast_status_cure_spell 呼叫與之後的移除道具	
-I:00020d44:0	field_offset	`runtime_char` +0x26（`status_paralysis_flag`，麻痺狀態 byte）的位移，值 0x26	00020d0e,00020d44,00020d50	agent	最先推入，經 0x20D50 JMP 到 0x20D07 後 CALL 時在 [ESP+0x10]，成為 fd2_cast_status_cure_spell 的第 5 個參數，以值傳給欄位選擇器	
+I:00020d44:0	field_offset	`runtime_char` +0x26（`status_turns`[4]，麻痺狀態 byte）的位移，值 0x26	00020d0e,00020d44,00020d50	agent	最先推入，經 0x20D50 JMP 到 0x20D07 後 CALL 時在 [ESP+0x10]，成為 fd2_cast_status_cure_spell 的第 5 個參數，以值傳給欄位選擇器	
 S:00020d47:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標數	00020d0e,00020d44,00020d46,00020d47	agent	推入兩個值後 ESP 為入口 −0x84，+0x90 得入口 +0xC；經 0x20D07 共用呼叫成為 fd2_cast_status_cure_spell 的第 3 個參數	
 I:00020d4e:0	named_const	法術編號 0x15（祛麻術）；src/ 寫成字面值 0x15，沒有具名常數	00020d0e,00020d4e,00020d50	agent	成為 fd2_cast_status_cure_spell 的第 2 個參數（法術編號）；遊戲 ID	
 I:00020d52:1	named_const	使用效果代碼 0x08：`runtime_char` +0x37 欄位的永久增加；src/ 寫成字面值 0x08	00020d52,00020d55,00020d72	agent	相等時推入動畫 0x11 與欄位位移 0x37 後呼叫 fd2_apply_item_stat_modifier_with_anim（由它移除道具）	
 I:00020d57:0	named_const	法術編號 0x11（魔刃術），當屬性增加演出的動畫編號；src/ 寫成字面值 0x11	00020d57,00020d72	agent	最先推入，成為 fd2_apply_item_stat_modifier_with_anim 的第 7 個參數，依 callee 紀錄是以第 2 個參數傳給兩個動畫函式的法術動畫編號；遊戲 ID	
 S:00020d5a:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標數	00020d57,00020d59,00020d5a,00020d72	agent	推入兩個值後 ESP 為入口 −0x84，+0x90 得入口 +0xC；成為 fd2_apply_item_stat_modifier_with_anim 的第 5 個參數（目標數）	
 S:00020d61:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：使用的道具所在背包格索引	00020d5a,00020d61,00020d72	agent	推入三個值後 ESP 為入口 −0x88，+0x90 得入口 +8；成為 fd2_apply_item_stat_modifier_with_anim 的第 4 個參數（要從使用者背包移除的背包格）	
-I:00020d68:0	field_offset	`runtime_char` +0x37（`combat_aux_block`[0x10] 起的 16 bit 欄位，知識庫版面記為力量）的位移，值 0x37	00020d68,00020d72	agent	成為 fd2_apply_item_stat_modifier_with_anim 的第 3 個參數，依 callee 紀錄是第一個目標 `runtime_char` 中要做 16 bit 增加的欄位位移，以值傳給欄位選擇器	
+I:00020d68:0	field_offset	`runtime_char` +0x37（`base_ap` 起的 16 bit 欄位，知識庫版面記為力量）的位移，值 0x37	00020d68,00020d72	agent	成為 fd2_apply_item_stat_modifier_with_anim 的第 3 個參數，依 callee 紀錄是第一個目標 `runtime_char` 中要做 16 bit 增加的欄位位移，以值傳給欄位選擇器	
 S:00020d6b:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：使用者的 `runtime_char` 索引	00020cb5,00020d6a,00020d6b,00020d72,00020d97,00020db1,00020ee8,00020f05	agent	效果 8、9、0xA、0x11、0x12 都推入五個值後到 0x20D6A 再推 EDX，此時 ESP 為入口 −0x94，+0x98 得入口 +4；成為 fd2_apply_item_stat_modifier_with_anim 的第 1 個參數。0x20D6A 推入的 EDX 是 0x20CB5 載入的使用效果參數（分派比較鏈只改 EAX），成為第 2 個參數（屬性增加量）	
 I:00020d7f:1	named_const	使用效果代碼 0x09：`runtime_char` +0x39 欄位的永久增加；src/ 寫成字面值 0x09	00020d7f,00020d82,00020d97	agent	相等時推入動畫 0x12 與欄位位移 0x39 後 JMP 到 0x20D6A 共用 fd2_apply_item_stat_modifier_with_anim 呼叫	
 I:00020d84:0	named_const	法術編號 0x12（魔鎧術），當屬性增加演出的動畫編號；src/ 寫成字面值 0x12	00020d72,00020d84,00020d97	agent	最先推入，經 0x20D6A 共用呼叫成為 fd2_apply_item_stat_modifier_with_anim 的第 7 個參數（法術動畫編號）；遊戲 ID	
 S:00020d87:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標數	00020d72,00020d84,00020d86,00020d87	agent	推入兩個值後 ESP 為入口 −0x84，+0x90 得入口 +0xC；成為 fd2_apply_item_stat_modifier_with_anim 的第 5 個參數（目標數）	
 S:00020d8e:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：使用的道具所在背包格索引	00020d72,00020d87,00020d8e	agent	推入三個值後 ESP 為入口 −0x88，+0x90 得入口 +8；成為 fd2_apply_item_stat_modifier_with_anim 的第 4 個參數（要移除的背包格）	
-I:00020d95:0	field_offset	`runtime_char` +0x39（`combat_aux_block`[0x12] 起的 16 bit 欄位，知識庫版面記為耐力）的位移，值 0x39	00020d72,00020d95,00020d97	agent	經 0x20D6A 共用呼叫成為 fd2_apply_item_stat_modifier_with_anim 的第 3 個參數（要做 16 bit 增加的欄位位移），以值傳給欄位選擇器	
+I:00020d95:0	field_offset	`runtime_char` +0x39（`base_dp` 起的 16 bit 欄位，知識庫版面記為耐力）的位移，值 0x39	00020d72,00020d95,00020d97	agent	經 0x20D6A 共用呼叫成為 fd2_apply_item_stat_modifier_with_anim 的第 3 個參數（要做 16 bit 增加的欄位位移），以值傳給欄位選擇器	
 I:00020d99:1	named_const	使用效果代碼 0x0A：`runtime_char` +0x3E 欄位的永久增加；src/ 寫成字面值 0x0A	00020d99,00020d9c,00020db1	agent	相等時推入動畫 0x13 與欄位位移 0x3E 後 JMP 到 0x20D6A 共用 fd2_apply_item_stat_modifier_with_anim 呼叫	
 I:00020d9e:0	named_const	法術編號 0x13（風行術），當屬性增加演出的動畫編號；src/ 寫成字面值 0x13	00020d72,00020d9e,00020db1	agent	最先推入，經 0x20D6A 共用呼叫成為 fd2_apply_item_stat_modifier_with_anim 的第 7 個參數（法術動畫編號）；遊戲 ID	
 S:00020da1:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標數	00020d72,00020d9e,00020da0,00020da1	agent	推入兩個值後 ESP 為入口 −0x84，+0x90 得入口 +0xC；成為 fd2_apply_item_stat_modifier_with_anim 的第 5 個參數（目標數）	
 S:00020da8:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：使用的道具所在背包格索引	00020d72,00020da1,00020da8	agent	推入三個值後 ESP 為入口 −0x88，+0x90 得入口 +8；成為 fd2_apply_item_stat_modifier_with_anim 的第 4 個參數（要移除的背包格）	
-I:00020daf:0	field_offset	`runtime_char` +0x3E（`ai_target_and_dx_block`[1] 起的 16 bit 欄位，src/ 註解為 dx_total，知識庫版面記為速度）的位移，值 0x3E	00020d72,00020daf,00020db1	agent	經 0x20D6A 共用呼叫成為 fd2_apply_item_stat_modifier_with_anim 的第 3 個參數（要做 16 bit 增加的欄位位移），以值傳給欄位選擇器	
+I:00020daf:0	field_offset	`runtime_char` +0x3E（`base_dx` 起的 16 bit 欄位，src/ 註解為 dx_total，知識庫版面記為速度）的位移，值 0x3E	00020d72,00020daf,00020db1	agent	經 0x20D6A 共用呼叫成為 fd2_apply_item_stat_modifier_with_anim 的第 3 個參數（要做 16 bit 增加的欄位位移），以值傳給欄位選擇器	
 I:00020db3:1	named_const	使用效果代碼 0x0B：回復 MP 並消耗道具；src/ 寫成字面值 0x0B	00020db3,00020db6,00020dcd,00020e4c	agent	相等時落入 0x20DBC 播放兩段動畫、逐目標回復 MP，最後 JMP 到 0x20D1F 播放投射路徑並移除道具；不相等時 JNZ 到 0x20E51	
 S:00020dbd:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標數	00020dbc,00020dbd,00020dcd	agent	PUSH EBP 後 ESP 為入口 −0x80，+0x8C 得入口 +0xC；成為 fd2_animate_spell_impact_per_target 的第 3 個參數（目標數）	
 I:00020dc4:0	named_const	法術編號 0x0D（治療術），當 MP 回復演出的法術編號；src/ 寫成字面值 0x0D	00020dc4,00020dcd	agent	成為 fd2_animate_spell_impact_per_target 的第 2 個參數，依 callee 紀錄是法術編號（精靈位移、畫格數、音效表的索引）；遊戲 ID	
@@ -61,7 +61,7 @@ I:00020e51:1	named_const	使用效果代碼 0x0C：速度增益、不消耗道�
 S:00020e57:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標數	00020e56,00020e57,00020e65	agent	PUSH EBP 後 ESP 為入口 −0x80，+0x8C 得入口 +0xC；成為 fd2_cast_speed_boost_spell 的第 2 個參數（目標數）	
 S:00020e5e:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：使用者的 `runtime_char` 索引	00020e57,00020e5e,00020e65	agent	推入兩個值後 ESP 為入口 −0x84，+0x88 得入口 +4；成為 fd2_cast_speed_boost_spell 的第 1 個參數（施法者索引）	
 I:00020e6f:1	named_const	使用效果代碼 0x0E：附加麻痺、不消耗道具；src/ 寫成字面值 0x0E	00020e6f,00020e72,00020e87	agent	相等時以法術 0x1B、狀態位移 0x26 呼叫 fd2_cast_status_inflict_spell	
-I:00020e74:0	field_offset	`runtime_char` +0x26（`status_paralysis_flag`，麻痺狀態 byte）的位移，值 0x26	00020e74,00020e87	agent	最先推入，CALL 時在 [ESP+0x10]，成為 fd2_cast_status_inflict_spell 的第 5 個參數；依 callee 紀錄是要附加的狀態在 `runtime_char` 內的 byte 位移，以值傳給欄位選擇器	
+I:00020e74:0	field_offset	`runtime_char` +0x26（`status_turns`[4]，麻痺狀態 byte）的位移，值 0x26	00020e74,00020e87	agent	最先推入，CALL 時在 [ESP+0x10]，成為 fd2_cast_status_inflict_spell 的第 5 個參數；依 callee 紀錄是要附加的狀態在 `runtime_char` 內的 byte 位移，以值傳給欄位選擇器	
 S:00020e77:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標數	00020e74,00020e76,00020e77,00020e87	agent	推入兩個值後 ESP 為入口 −0x84，+0x90 得入口 +0xC；成為 fd2_cast_status_inflict_spell 的第 3 個參數（目標數）	
 I:00020e7e:0	named_const	法術編號 0x1B（麻痹術）；src/ 寫成字面值 0x1B，沒有具名常數	00020e7e,00020e80,00020e87	agent	成為 fd2_cast_status_inflict_spell 的第 2 個參數，依 callee 紀錄是法術編號（轉給兩個動畫函式）；遊戲 ID	
 S:00020e80:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：使用者的 `runtime_char` 索引	00020e7e,00020e80,00020e87,00021024,00021025	agent	效果 0xE 與效果 0x16（0x21025 JMP 進來）都已推入四個值，ESP 為入口 −0x8C，+0x90 得入口 +4；成為 fd2_cast_status_inflict_spell 的第 1 個參數（施法者索引）	
@@ -85,16 +85,16 @@ I:00020f0a:1	named_const	使用效果代碼 0x13：`runtime_char` +0x3B 欄位�
 M:00020f0f:R	array_elem	第 4 個參數指向的目標索引 byte 陣列第 0 項（第一個目標的 `runtime_char` 索引）	00020f0f,00020f13-00020f23	agent	零擴展到 EDX，乘 0x50 加 0x53A45 的陣列基底得目標紀錄 EBX；與 callee 只對第 0 項增加欄位的目標相同	
 I:00020f15:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 2 把索引乘 4，再加回索引得 ×5	00020f13,00020f15,00020f18	agent	與 0x20F1A 的 SHL 4 合起來是 ×0x50，結果加到 0x53A45 的陣列基底	
 I:00020f1a:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 4 把 ×5 再乘 16 得 ×0x50	00020f18,00020f1a,00020f23	agent	接在 0x20F15 的 ×5 之後	
-M:00020f25:R	struct_field	`runtime_char` +0x3C `exp_carry`（uint8，經驗值餘數）	00020f23,00020f25,00020f29	agent	EBX 是第一個目標的紀錄；零擴展後存到框架 −0x18，呼叫後在 0x20F57 寫回；依 callee 紀錄 0x3B 的 16 bit ADD 會跨到 +0x3C，這裡保存還原讓經驗值餘數不受影響	
-S:00020f29:W	local_var	框架 −0x18 的 dword：保存的第一個目標 `runtime_char` +0x3C `exp_carry`	00020f25,00020f29,00020f53	agent	ESP 為入口 −0x7C，+0x64 得 −0x18；src/ 的 saved_exp_carry	
+M:00020f25:R	struct_field	`runtime_char` +0x3C `exp`（uint8，經驗值餘數）	00020f23,00020f25,00020f29	agent	EBX 是第一個目標的紀錄；零擴展後存到框架 −0x18，呼叫後在 0x20F57 寫回；依 callee 紀錄 0x3B 的 16 bit ADD 會跨到 +0x3C，這裡保存還原讓經驗值餘數不受影響	
+S:00020f29:W	local_var	框架 −0x18 的 dword：保存的第一個目標 `runtime_char` +0x3C `exp`	00020f25,00020f29,00020f53	agent	ESP 為入口 −0x7C，+0x64 得 −0x18；src/ 的 saved_exp_carry	
 I:00020f2d:0	named_const	法術編號 0x13（風行術），當屬性增加演出的動畫編號；src/ 寫成字面值 0x13	00020f2d,00020f4b	agent	最先推入，成為 fd2_apply_item_stat_modifier_with_anim 的第 7 個參數（法術動畫編號）；遊戲 ID	
 S:00020f30:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標數	00020f2d,00020f2f,00020f30,00020f4b	agent	推入兩個值後 ESP 為入口 −0x84，+0x90 得入口 +0xC；成為 fd2_apply_item_stat_modifier_with_anim 的第 5 個參數（目標數）	
 S:00020f37:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：使用的道具所在背包格索引	00020f30,00020f37,00020f4b	agent	推入三個值後 ESP 為入口 −0x88，+0x90 得入口 +8；成為 fd2_apply_item_stat_modifier_with_anim 的第 4 個參數（要移除的背包格）	
-I:00020f3e:0	field_offset	`runtime_char` +0x3B（`combat_aux_block`[0x14] 起的 16 bit 欄位，知識庫版面記為移動力）的位移，值 0x3B	00020f3e,00020f4b	agent	成為 fd2_apply_item_stat_modifier_with_anim 的第 3 個參數（要做 16 bit 增加的欄位位移），以值傳給欄位選擇器；word 的高 byte 是 +0x3C，所以本函式在 0x20F25／0x20F57 保存還原	
+I:00020f3e:0	field_offset	`runtime_char` +0x3B（`move_range` 起的 16 bit 欄位，知識庫版面記為移動力）的位移，值 0x3B	00020f3e,00020f4b	agent	成為 fd2_apply_item_stat_modifier_with_anim 的第 3 個參數（要做 16 bit 增加的欄位位移），以值傳給欄位選擇器；word 的高 byte 是 +0x3C，所以本函式在 0x20F25／0x20F57 保存還原	
 S:00020f40:R	local_var	框架 −0x14 的使用效果參數（屬性增加量）	00020f3e,00020f40,00020f4b	agent	推入五個值後 ESP 為入口 −0x90，+0x7C 得 −0x14；成為 fd2_apply_item_stat_modifier_with_anim 的第 2 個參數（屬性增加量）	
 S:00020f44:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：使用者的 `runtime_char` 索引	00020f40,00020f44,00020f4b	agent	推入六個值後 ESP 為入口 −0x94，+0x98 得入口 +4；成為 fd2_apply_item_stat_modifier_with_anim 的第 1 個參數	
-S:00020f53:R	local_var	框架 −0x18 保存的 `exp_carry`	00020f50,00020f53,00020f57	agent	0x20F50 清除七個參數後 ESP 回到入口 −0x7C，+0x64 得 −0x18；低 byte 寫回目標的 +0x3C	
-M:00020f57:W	struct_field	`runtime_char` +0x3C `exp_carry`（uint8，經驗值餘數）	00020f23,00020f4b,00020f53,00020f57	agent	EBX 跨呼叫保留，仍是第一個目標的紀錄；寫回呼叫前保存的值，抵銷 callee 對 +0x3B word 增加時進位到 +0x3C 的影響	
+S:00020f53:R	local_var	框架 −0x18 保存的 `exp`	00020f50,00020f53,00020f57	agent	0x20F50 清除七個參數後 ESP 回到入口 −0x7C，+0x64 得 −0x18；低 byte 寫回目標的 +0x3C	
+M:00020f57:W	struct_field	`runtime_char` +0x3C `exp`（uint8，經驗值餘數）	00020f23,00020f4b,00020f53,00020f57	agent	EBX 跨呼叫保留，仍是第一個目標的紀錄；寫回呼叫前保存的值，抵銷 callee 對 +0x3B word 增加時進位到 +0x3C 的影響	
 I:00020f5f:1	named_const	使用效果代碼 0x14：以使用效果參數為法術編號的魔法傷害、不消耗道具；src/ 寫成字面值 0x14	00020f5f,00020f62,00020f6d	agent	相等時 JZ 到 0x20F6D，以框架 −0x14 的參數當法術編號播放動畫並逐目標 fd2_calc_magic_damage	
 I:00020f64:1	named_const	使用效果代碼 0x18：與 0x14 相同的魔法傷害處理；src/ 寫成字面值 0x18	00020f64,00020f67,00020f6d	agent	相等時落入 0x20F6D，與 0x14 共用整段；不相等時 JNZ 到 0x20FF6	
 S:00020f6e:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標數	00020f6d,00020f6e,00020f80	agent	PUSH EBP 後 ESP 為入口 −0x80，+0x8C 得入口 +0xC；成為 fd2_animate_spell_impact_per_target 的第 3 個參數（目標數）	
@@ -115,7 +115,7 @@ I:00020ff6:1	named_const	使用效果代碼 0x15：以使用效果參數為法�
 S:00020ffd:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標數	00020ffb,00020ffc,00020ffd,0002100b	agent	推入 EDX 與 EBP 後 ESP 為入口 −0x84，+0x90 得入口 +0xC；成為 fd2_apply_attack_spell_damage 的第 2 個參數（目標數）	
 S:00021004:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：使用者的 `runtime_char` 索引	00020cb5,00020ffb,00020ffd,00021004,0002100b	agent	推入三個值後 ESP 為入口 −0x88，+0x8C 得入口 +4；成為 fd2_apply_attack_spell_damage 的第 1 個參數（施法者索引）；0x20FFB 的 EDX 是 0x20CB5 載入的使用效果參數，成為第 4 個參數（法術編號）	
 I:00021015:1	named_const	使用效果代碼 0x16：附加封咒、不消耗道具；src/ 寫成字面值 0x16	00021015,00021018,00021024,00021025	agent	相等時推入狀態位移 0x27，並在 0x21024 推入此時仍等於 0x16 的 EAX 當法術編號 0x16（封咒術），JMP 到 0x20E80 共用 fd2_cast_status_inflict_spell 呼叫	
-I:0002101a:0	field_offset	`runtime_char` +0x27（`combat_aux_block`[0]，src/ 註解為 silence 的封咒狀態 byte）的位移，值 0x27	00020e87,0002101a,00021025	agent	最先推入，經 0x21025 JMP 到 0x20E80 後 CALL 時在 [ESP+0x10]，成為 fd2_cast_status_inflict_spell 的第 5 個參數（要附加的狀態 byte 位移），以值傳給欄位選擇器	
+I:0002101a:0	field_offset	`runtime_char` +0x27（`status_turns`[5]，src/ 註解為 silence 的封咒狀態 byte）的位移，值 0x27	00020e87,0002101a,00021025	agent	最先推入，經 0x21025 JMP 到 0x20E80 後 CALL 時在 [ESP+0x10]，成為 fd2_cast_status_inflict_spell 的第 5 個參數（要附加的狀態 byte 位移），以值傳給欄位選擇器	
 S:0002101d:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標數	00020e87,0002101a,0002101c,0002101d	agent	推入兩個值後 ESP 為入口 −0x84，+0x90 得入口 +0xC；經 0x20E80 共用呼叫成為 fd2_cast_status_inflict_spell 的第 3 個參數（目標數）	
 I:0002102a:1	named_const	使用效果代碼 0x17：傳送、不消耗道具；src/ 寫成字面值 0x17	0002102a,0002102d,0002103e	agent	相等時呼叫 fd2_cast_spell_17_teleport；不相等（代碼不在 5～0x18 之內）時 JNZ 到 0x21046 直接收尾	
 S:00021030:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標數	0002102f,00021030,0002103e	agent	PUSH EBP 後 ESP 為入口 −0x80，+0x8C 得入口 +0xC；成為 fd2_cast_spell_17_teleport 的第 2 個參數（依 callee 紀錄是目標數、該函式不讀）	

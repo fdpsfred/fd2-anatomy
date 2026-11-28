@@ -18,9 +18,9 @@ I:0001d144:1	named_const	fd2_spell_select_input_loop 的取消結果碼 −1（�
 D:0001d150:1	local_array_elem	框架 −0x20 起 0xC byte 法術編號 byte 陣列的第 0 項（陣列位址）	0001d150,0001d157,0001d15f	agent	指令前 ESP 為入口 −0xE8，+0xC8 得 −0x20；以第 2 個參數傳給 fd2_build_usable_spell_list，依 callee 紀錄依序寫入每個已學法術的法術編號（每項 1 byte）	
 S:0001d158:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的 `runtime_char` 陣列索引	0001d157,0001d158,0001d15f	agent	推入 1 個後 [ESP+0xF0] 即入口 +4；成為 fd2_build_usable_spell_list 的第 1 個參數	
 S:0001d16c:R	local_array_elem	框架 −0x20 起法術編號陣列中以 `data_fd2_ui_menu_cursor_idx` 為索引的一項：選定的法術編號	0001d167,0001d16c,0001d174,0001d175	agent	ESP 為入口 −0xE8，+0xC8 得 −0x20；索引是確認選取時的游標；值推入成為 fd2_get_spell_effect_entry 的參數（法術編號）	
-M:0001d181:R	struct_field	`spell_effect` +4 `area`（uint8，效果範圍）	0001d175,0001d17a,0001d17f,0001d181,0001d185,0001d188	agent	EAX 是 fd2_get_spell_effect_entry 回傳的 `data_fd2_battle_spell_effect_table` 項位址；讀出後加 2 寫進 `data_fd2_battle_anim_phase`（游標疊圖模式）	
-I:0001d185:1	named_const	`area` 換成 `data_fd2_battle_anim_phase` 游標疊圖模式的基底 2（area 0～3 對應模式 2～5）；src/ 寫成字面值 2，沒有具名常數	0001d181-0001d188	agent	與其他函式 0x153AE 的同一換算同義；模式 2 只在游標格畫 sprite 1、3～5 是半徑 1～3 的菱形範圍	
-M:0001d18d:R	struct_field	`spell_effect` +3 `cast_range_flags`（uint8，施法距離代碼：低 4 bit 距離，0x10 以上為直線）	0001d17a,0001d18d-0001d193,0001d1b7,0001d1c9	agent	ESI 是法術效果項位址；為 0 時跳到 0x1D287 再到 0x1D366 的距離 0 分支；非 0 時原樣當 fd2_compute_aoe_targets 的第 4 個參數（範圍代碼）；src/ 的區域變數名 aoe_kind 與此不符	
+M:0001d181:R	struct_field	`spell_effect` +4 `area`（uint8，效果範圍）	0001d175,0001d17a,0001d17f,0001d181,0001d185,0001d188	agent	EAX 是 fd2_get_spell_effect_entry 回傳的 `data_fd2_battle_spell_effect_table` 項位址；讀出後加 2 寫進 `data_fd2_battle_cursor_overlay_mode`（游標疊圖模式）	
+I:0001d185:1	named_const	`area` 換成 `data_fd2_battle_cursor_overlay_mode` 游標疊圖模式的基底 2（area 0～3 對應模式 2～5）；src/ 寫成字面值 2，沒有具名常數	0001d181-0001d188	agent	與其他函式 0x153AE 的同一換算同義；模式 2 只在游標格畫 sprite 1、3～5 是半徑 1～3 的菱形範圍	
+M:0001d18d:R	struct_field	`spell_effect` +3 `cast_range`（uint8，施法距離代碼：低 4 bit 距離，0x10 以上為直線）	0001d17a,0001d18d-0001d193,0001d1b7,0001d1c9	agent	ESI 是法術效果項位址；為 0 時跳到 0x1D287 再到 0x1D366 的距離 0 分支；非 0 時原樣當 fd2_compute_aoe_targets 的第 4 個參數（範圍代碼）；src/ 的區域變數名 aoe_kind 與此不符	
 S:0001d19f:R	local_array_elem	框架 −0x20 起法術編號陣列中以 `data_fd2_ui_menu_cursor_idx` 為索引的一項：選定的法術編號	0001d199,0001d19f,0001d1a7	agent	ESP 為入口 −0xE8，+0xC8 得 −0x20；與 0x17 比較	
 I:0001d1a7:1	named_const	法術編號 0x17 傳送術（專有名詞識別字 TELEPORT）；src/ 寫成字面值 0x17，沒有具名常數	0001d19f-0001d1aa	agent	施法距離非 0 且為傳送術時走 0x1D1B0 的兩段選取（先選被傳送者、再選目的格）；其他法術跳 0x1D287	
 M:0001d1b0:R	struct_field	`spell_effect` +6 `target_side`（uint8，目標陣營代碼）	0001d1b0,0001d1b4,0001d1c9	agent	推入成為 fd2_compute_aoe_targets 的第 6 個參數（隊伍篩選值）	
@@ -36,9 +36,9 @@ I:0001d22e:0	plain_value	候選目標陣列位址 0（空指標）	0001d22e,0001
 S:0001d230:R	local_array_elem	框架 −0xE8 起目標 `runtime_char` 索引 byte 陣列的第 0 項：第二次 fd2_compute_aoe_targets 寫入的第一個目標	0001d22e,0001d230,0001d235,0001d238	agent	推入 1 個後 [ESP+4] 即入口 −0xE8；成為 fd2_wait_for_action_target_input 的第 2 個參數，依 callee 紀錄模式 6 時是要傳送的單位的 `runtime_char` 索引	
 I:0001d236:0	named_const	fd2_wait_for_action_target_input 的目標選取模式 6（選傳送目的格）；src/ 寫成字面值 6，沒有具名常數	0001d236,0001d238	agent	第 1 個參數；依 callee 紀錄模式 6 要求格上沒有其他存活單位且地形對被傳送者可進入	
 I:0001d242:1	named_const	fd2_wait_for_action_target_input 的取消結果碼 −1（按 Esc）；src/ 寫成字面值 -1，沒有具名常數	0001d1e4,0001d240,0001d242,0001d245	agent	EDI 是第一段（第二段未做時）或第二段選取的回傳值；−1 時跳 0x1D3B6，之後在 0x1D3C4 走取消路徑	
-I:0001d25f:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	0001d25f,0001d270	agent	記下傳送目的格後、平移游標回施法者前把疊圖模式設為 0；與其他函式寫入同一全域的模式值同義	
+I:0001d25f:1	named_const	`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	0001d25f,0001d270	agent	記下傳送目的格後、平移游標回施法者前把疊圖模式設為 0；與其他函式寫入同一全域的模式值同義	
 S:0001d269:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的 `runtime_char` 陣列索引	0001d269,0001d270	agent	ESP 為入口 −0xE8，[ESP+0xEC] 即入口 +4；成為 fd2_pan_cursor_to_char 的參數，游標平移回施法者	
-I:0001d278:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 1（只在游標格畫 sprite 0）；src/ 寫成字面值 1	0001d270,0001d278	agent	平移後恢復游標疊圖模式；其他函式的紀錄把值 1 歸為模式列舉值，不是布林	
+I:0001d278:1	named_const	`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 1（只在游標格畫 sprite 0）；src/ 寫成字面值 1	0001d270,0001d278	agent	平移後恢復游標疊圖模式；其他函式的紀錄把值 1 歸為模式列舉值，不是布林	
 S:0001d295:R	local_array_elem	框架 −0x20 起法術編號陣列中以 `data_fd2_ui_menu_cursor_idx` 為索引的一項：選定的法術編號	0001d28f,0001d295,0001d29d	agent	ESP 為入口 −0xE8，+0xC8 得 −0x20；與 0x17 比較	
 I:0001d29d:1	named_const	法術編號 0x17 傳送術（專有名詞識別字 TELEPORT）；src/ 寫成字面值 0x17，沒有具名常數	0001d1a7,0001d287-0001d2a0	agent	只有施法距離非 0 而且不是傳送術時才會走到這裡（0x1D193 的 JZ 路徑 EAX 為 0、0x1D289 已跳走），所以 0x1D2A0 的 JZ 永不成立	
 M:0001d2a6:R	struct_field	`spell_effect` +6 `target_side`（uint8，目標陣營代碼）	0001d17f,0001d2a6,0001d2aa,0001d2bf	agent	EBP 在 0x1D17F 設為法術效果項位址；推入成為 fd2_compute_aoe_targets 的第 6 個參數（隊伍篩選值）；第 4 個參數是 EAX 中的 +3 施法距離代碼	
@@ -53,12 +53,12 @@ I:0001d312:0	plain_value	內圈排除半徑 0（不排除）	0001d312,0001d32a	a
 M:0001d314:R	struct_field	`spell_effect` +4 `area`（uint8，效果範圍）	0001d314,0001d318,0001d32a,0001d332	agent	推入成為 fd2_compute_aoe_targets 的第 4 個參數（範圍代碼）；回傳的目標數存進 ESI	
 D:0001d319:1	local_array_elem	框架 −0xE8 起 0x64 byte 目標 `runtime_char` 索引 byte 陣列的第 0 項（陣列位址）	0001d311-0001d319,0001d31d,0001d32a	agent	推入 3 個後 ESP 為入口 −0xF4，+0xC 得 −0xE8；以第 3 個參數傳給 fd2_compute_aoe_targets 當輸出緩衝區	
 I:0001d339:0	flag_value	fd2_scan_chars_along_line_with_team_filter 的隊伍篩選旗標，值 1（非 0：收集 team ＝ 0 的角色）	0001d339,0001d35c	agent	第 7 個參數；依 callee 紀錄 0 收集 team ≠ 0、非 0 收集 team ＝ 0，是當布林用的旗標	
-M:0001d33b:R	struct_field	`spell_effect` +3 `cast_range_flags`（uint8，施法距離代碼）	0001d33b,0001d33f,0001d342,0001d35c	agent	減 0x10 後推入成為 fd2_scan_chars_along_line_with_team_filter 的第 6 個參數（步數）	
+M:0001d33b:R	struct_field	`spell_effect` +3 `cast_range`（uint8，施法距離代碼）	0001d33b,0001d33f,0001d342,0001d35c	agent	減 0x10 後推入成為 fd2_scan_chars_along_line_with_team_filter 的第 6 個參數（步數）	
 I:0001d33f:1	named_const	範圍代碼的直線形式基底 0x10（代碼 ≥ 0x10 時減 0x10 得直線長度）；src/ 寫成字面值 0x10，沒有具名常數	0001d33b-0001d342,0001d35c	agent	與 fd2_compute_aoe_targets 判斷範圍代碼 ≥ 0x10 為十字形並減 0x10 得半長的基底同一常數（`spell_effect` +3 的 bit4 為直線）	
 S:0001d343:R	local_var	框架 −0x14 的 uint32 區域變數：選目標前的游標 y 座標	0001d339,0001d342,0001d343,0001d35c	agent	推入 2 個後 ESP 為入口 −0xF0，+0xDC 得 −0x14；成為 fd2_scan_chars_along_line_with_team_filter 的第 5 個參數（起點 y），第 4 個參數是 ESI 中保存的游標 x	
 D:0001d34b:1	local_array_elem	框架 −0xE8 起 0x64 byte 目標 `runtime_char` 索引 byte 陣列的第 0 項（陣列位址）	0001d339-0001d34b,0001d34f,0001d35c	agent	推入 4 個後 ESP 為入口 −0xF8，+0x10 得 −0xE8；以第 3 個參數傳給 fd2_scan_chars_along_line_with_team_filter 當輸出緩衝區	
-I:0001d36b:1	named_const	`data_fd2_battle_anim_phase` 游標疊圖模式與 `area` 之間的基底 2（模式 − 2 得回 `area`）；src/ 寫成讀 `area`，沒有這個減法	0001d185,0001d188,0001d366,0001d36b,0001d37c,0001d38e	agent	0x1D188 寫入的值是 `area` + 2，這裡減 2 還原成 `area` 推入 fd2_compute_aoe_targets 的第 4 個參數；與 0x1D185 的基底 2 是同一常數	
-I:0001d36e:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 1（只在游標格畫 sprite 0）；src/ 寫成字面值 1	0001d36e	agent	施法距離為 0 的分支把疊圖模式改回 1，覆寫 0x1D188 的 `area` + 2	
+I:0001d36b:1	named_const	`data_fd2_battle_cursor_overlay_mode` 游標疊圖模式與 `area` 之間的基底 2（模式 − 2 得回 `area`）；src/ 寫成讀 `area`，沒有這個減法	0001d185,0001d188,0001d366,0001d36b,0001d37c,0001d38e	agent	0x1D188 寫入的值是 `area` + 2，這裡減 2 還原成 `area` 推入 fd2_compute_aoe_targets 的第 4 個參數；與 0x1D185 的基底 2 是同一常數	
+I:0001d36e:1	named_const	`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 1（只在游標格畫 sprite 0）；src/ 寫成字面值 1	0001d36e	agent	施法距離為 0 的分支把疊圖模式改回 1，覆寫 0x1D188 的 `area` + 2	
 I:0001d378:0	named_const	fd2_compute_aoe_targets 的隊伍篩選值 0（選 `team` 為 0 的單位）；src/ 寫成字面值 0，沒有具名常數	0001d378,0001d38e	agent	最先推入，成為第 6 個參數；依 callee 紀錄 0 選 `team` 為 0、1 選非 0、2 選 1、3 選 2	
 I:0001d37a:0	plain_value	內圈排除半徑 0（不排除）	0001d37a,0001d38e	agent	fd2_compute_aoe_targets 的第 5 個參數	
 D:0001d37d:1	local_array_elem	框架 −0xE8 起 0x64 byte 目標 `runtime_char` 索引 byte 陣列的第 0 項（陣列位址）	0001d378-0001d37d,0001d381,0001d38e	agent	推入 3 個後 ESP 為入口 −0xF4，+0xC 得 −0xE8；以第 3 個參數傳給 fd2_compute_aoe_targets 當輸出緩衝區	
@@ -66,10 +66,10 @@ I:0001d398:1	named_const	fd2_wait_for_action_target_input 的目標選取模式 
 I:0001d3a1:1	named_const	fd2_wait_for_action_target_input 的目標選取模式 5（確認鍵永不成立）；src/ 寫成字面值 5，沒有具名常數	0001d39d-0001d3a1,0001d3ab,0001d3ac	agent	範圍內沒有目標（fd2_compute_aoe_targets 回傳 0）時改成 5，只能取消	
 I:0001d3a9:0	plain_value	候選目標數 0	0001d3a9,0001d3ac	agent	fd2_wait_for_action_target_input 的第 2 個參數；依 callee 紀錄 0 表示沒有候選，不做平移與切換；第 3 個參數是 0x1D3A6 `MOV EAX,ESP` 的目標陣列位址	
 I:0001d3c4:1	named_const	fd2_wait_for_action_target_input 的取消結果碼 −1（按 Esc）；src/ 寫成字面值 -1，沒有具名常數	0001d3b4,0001d3c4,0001d3c7	agent	三個分支在 0x1D3B6 匯合後檢查 EDI；−1 時把游標平移回施法者並回傳 0	
-I:0001d3c9:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	0001d3c9,0001d3da	agent	取消路徑中平移游標回施法者前把疊圖模式設為 0	
+I:0001d3c9:1	named_const	`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	0001d3c9,0001d3da	agent	取消路徑中平移游標回施法者前把疊圖模式設為 0	
 S:0001d3d3:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的 `runtime_char` 陣列索引	0001d3d3,0001d3da	agent	ESP 為入口 −0xE8，[ESP+0xEC] 即入口 +4；成為 fd2_pan_cursor_to_char 的參數	
-I:0001d3e2:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 1（只在游標格畫 sprite 0）；src/ 寫成字面值 1	0001d3da,0001d3e2,0001d3ec	agent	取消路徑平移後恢復疊圖模式，接著 XOR EAX,EAX 回傳 0	
-I:0001d3f3:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	0001d3f3,0001d3ff	agent	確定目標後、施法動畫前把疊圖模式設為 0，接著重新合成戰場畫面	
+I:0001d3e2:1	named_const	`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 1（只在游標格畫 sprite 0）；src/ 寫成字面值 1	0001d3da,0001d3e2,0001d3ec	agent	取消路徑平移後恢復疊圖模式，接著 XOR EAX,EAX 回傳 0	
+I:0001d3f3:1	named_const	`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	0001d3f3,0001d3ff	agent	確定目標後、施法動畫前把疊圖模式設為 0，接著重新合成戰場畫面	
 I:0001d3fd:0	flag_value	fd2_composite_battle_frame 的旗標值 0（推進調色盤循環動畫）	0001d3fd,0001d3ff	agent	唯一參數；依 callee 紀錄這是當布林用的旗標，0 時呼叫 fd2_update_palette_cycle_anim	
 S:0001d40c:R	local_array_elem	框架 −0x20 起法術編號陣列中以 `data_fd2_ui_menu_cursor_idx` 為索引的一項：選定的法術編號	0001d407,0001d40c,0001d414	agent	ESP 為入口 −0xE8，+0xC8 得 −0x20；以 0x9、0x18、0x1B 分派施法路徑	
 I:0001d414:1	named_const	法術編號 0x09 咒殺術（專有名詞識別字 DEATH_CURSE），`data_fd2_battle_spell_handler_table` 分派範圍的下界；src/ 寫成字面值 9，沒有具名常數	0001d40c-0001d417,0001d423	agent	法術編號 < 9（有號 JL）時走 fd2_play_spell_cast_sequence；9 起才可能走處理表	
@@ -84,5 +84,5 @@ M:0001d479:R	array_elem	`data_fd2_battle_spell_handler_table`（0x51D01 起 28 �
 D:0001d488:1	local_array_elem	框架 −0x84 起 0x64 byte 死亡掉落紀錄陣列（每筆 3 byte）的第 0 項（陣列位址）	0001d488,0001d48c,0001d48d	agent	ESP 為入口 −0xE8，+0x64 得 −0x84；以唯一參數傳給 fd2_collect_pending_death_drops 當輸出緩衝區，回傳筆數存進 EBX	
 D:0001d49c:1	local_array_elem	框架 −0x84 起 0x64 byte 死亡掉落紀錄陣列（每筆 3 byte）的第 0 項（陣列位址）	0001d494,0001d49c,0001d4a0,0001d4a9	agent	ESP 為入口 −0xE8，+0x64 得 −0x84；以第 3 個參數傳給 fd2_process_battle_drop_entries，第 2 個參數是 EBX 中的筆數	
 S:0001d4a2:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的 `runtime_char` 陣列索引	0001d4a0-0001d4a2,0001d4a9	agent	推入 2 個後 [ESP+0xF4] 即入口 +4；成為 fd2_process_battle_drop_entries 的第 1 個參數（掉落接收者，即施法者）	
-I:0001d4b1:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 1（只在游標格畫 sprite 0）；src/ 寫成字面值 1	0001d4a9,0001d4b1	agent	施法與掉落處理後恢復疊圖模式	
+I:0001d4b1:1	named_const	`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 1（只在游標格畫 sprite 0）；src/ 寫成字面值 1	0001d4a9,0001d4b1	agent	施法與掉落處理後恢復疊圖模式	
 I:0001d4bb:1	named_const	本函式的結果碼 1（已施法）；src/ 寫成 return 1，沒有具名常數	0001d4bb,0001d4c0-0001d4ca	agent	三值結果碼：1 已施法、0 選目標時取消（0x1D3EC）、−1 法術選單取消（0x1D149）；呼叫者在 0x19017 為 0 時回 0x1900E 重新開啟法術選單、0x1901B 為 −1 時回傳 0、其餘繼續收尾	

@@ -17,9 +17,9 @@ D:00028ac3:1	compiler_idiom	LEA ESI,[EBX+EAX*1] 的倍率 1 與位移 0	00028ac3
 S:00028ac6:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：防守方單位的 `runtime_char` 陣列索引	00028ac6-00028ad4	agent	ESP 為入口 −0x40，[ESP+0x48] 即入口 +8；×0x50 加到陣列基底 EBX 得防守方紀錄	
 I:00028acc:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：索引 ×4（SHL 2）	00028aca-00028ad1	agent	EAX = 索引，SHL 2 得 idx*4，ADD EDX 得 idx*5，再 SHL 4 得 idx*0x50	
 I:00028ad1:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：idx*5 ×16（SHL 4）	00028acf,00028ad1,00028ad4	agent	idx*5*16 = idx*0x50，0x28AD4 ADD EBX,EAX 加到陣列基底	
-M:00028ad6:R	struct_field	`runtime_char` +0x07（uint8，`portrait_id`），元素為防守方	00028ad4,00028ad6,00028ada	agent	EBX 是防守方紀錄；零擴展後存到框架 −0x30，之後 ×3 當 FIGANI.DAT 資源編號並與 0x37 比較	
+M:00028ad6:R	struct_field	`runtime_char` +0x07（uint8，`form_id`），元素為防守方	00028ad4,00028ad6,00028ada	agent	EBX 是防守方紀錄；零擴展後存到框架 −0x30，之後 ×3 當 FIGANI.DAT 資源編號並與 0x37 比較	
 S:00028ada:W	local_var	框架 −0x30 的 dword 區域變數：防守方的頭像編號	00028ad6,00028ada	agent	ESP 為入口 −0x40，+0x10 得 −0x30	
-M:00028ade:R	struct_field	`runtime_char` +0x07（uint8，`portrait_id`），元素為攻擊方	00028ac3,00028ade,00028ae2	agent	ESI 是攻擊方紀錄；零擴展後存到框架 −0x34，之後 ×3 當 FIGANI.DAT 資源編號並與 0x1A、0x36 比較	
+M:00028ade:R	struct_field	`runtime_char` +0x07（uint8，`form_id`），元素為攻擊方	00028ac3,00028ade,00028ae2	agent	ESI 是攻擊方紀錄；零擴展後存到框架 −0x34，之後 ×3 當 FIGANI.DAT 資源編號並與 0x1A、0x36 比較	
 S:00028ae2:W	local_var	框架 −0x34 的 dword 區域變數：攻擊方的頭像編號	00028ade,00028ae2	agent	ESP 為入口 −0x40，+0xC 得 −0x34	
 I:00028ae6:1	plain_value	與 0 比較：`data_fd2_battle_scripted_cinematic_mode_or_terrain_idx` 為 0（一般戰鬥）時釋放三個快取緩衝區	00028ae6,00028aed,00028aef-00028b19	agent	非 0 時跳到 0x28B23；為 0 時 free 0x53A61、0x53A49、0x53A5D 並把 0x53A5D 清 0；只區分 0 與非 0	
 I:00028b19:1	plain_value	空指標 0：寫進剛釋放的 `data_fd2_battle_scene_tile_gfx_ptr`	00028b0b-00028b19,00029080	agent	0x29080 重新載入 FDSHAP.DAT 時推入它當 fd2_load_dat_resource 的舊緩衝區，0 表示不再釋放	
@@ -32,12 +32,12 @@ M:00028b67:R	array_elem	`data_fd2_chapter_combat_cinematic_mode_per_chapter` 以
 S:00028b6e:W	local_var	框架 −0x28 的 dword 區域變數：EAX 單位（攻擊方隊伍為 0 時是攻擊方，否則是防守方）的 BG.DAT 背景編號	00028b67,00028b6e	agent	ESP 為入口 −0x40，+0x18 得 −0x28；寫入章節預設值	
 M:00028b72:R	struct_field	`runtime_char` +0x20（uint8，`job_id`），元素為 EAX 單位	00028b72,00028b76,00028b79	agent	與 0x13 比較，相等時跳到 0x28B89 檢查是否保留章節預設值	
 I:00028b76:1	named_const	職業編號（job_id）0x13，龍騎士（assets/proper_nouns.md 職業表識別字 DRAGON_KNIGHT，src/ 尚無對應常數）	00028b72,00028b76,00028b79	agent	job_id 等於 0x13 時跳到 0x28B89；與 fd2_check_char_status_immunity 0x1F1B0 的同一條件	
-M:00028b7b:R	struct_field	`runtime_char` +0x1F（uint8，`archetype_flag`；值域是種族編號），元素為 EAX 單位	00028b7b,00028b7f,00028b84	agent	與 4、5 比較；任一相等時到 0x28B89，否則跳到 0x28B99 讀格屬性	
+M:00028b7b:R	struct_field	`runtime_char` +0x1F（uint8，`race_id`；值域是種族編號），元素為 EAX 單位	00028b7b,00028b7f,00028b84	agent	與 4、5 比較；任一相等時到 0x28B89，否則跳到 0x28B99 讀格屬性	
 I:00028b7f:1	named_const	種族編號（race_id）4，龍人（assets/proper_nouns.md 種族表，src/ 尚無對應常數）	00028b7f,00028b82	agent	+0x1F 等於 4 時跳到 0x28B89；與 fd2_check_char_status_immunity 0x1F1B9 同一條件	
 I:00028b84:1	named_const	種族編號（race_id）5，魔族（assets/proper_nouns.md 種族表，src/ 尚無對應常數）	00028b84,00028b87	agent	+0x1F 不等於 5 時跳到 0x28B99 讀格屬性；與 fd2_check_char_status_immunity 0x1F1BE 同一條件	
 I:00028b89:1	plain_value	與 0 比較：章節預設背景編號為 0 時改讀格屬性	00028b89,00028b8e	agent	框架 −0x28 為 0 時跳到 0x28B99 以格屬性覆寫；0 表示本章沒有預設值，只區分 0 與非 0	
 S:00028b89:R	local_var	框架 −0x28 的 dword 區域變數：EAX 單位的 BG.DAT 背景編號（此時為章節預設值）	00028b89	agent	ESP 為入口 −0x40，+0x18 得 −0x28	
-M:00028b90:R	struct_field	`runtime_char` +0x07（uint8，`portrait_id`），元素為 EAX 單位	00028b90,00028b94,00028b97	agent	不等於 0x1C 時跳到 0x28BB6，保留章節預設值；等於時落到 0x28B99 讀格屬性	
+M:00028b90:R	struct_field	`runtime_char` +0x07（uint8，`form_id`），元素為 EAX 單位	00028b90,00028b94,00028b97	agent	不等於 0x1C 時跳到 0x28BB6，保留章節預設值；等於時落到 0x28B99 讀格屬性	
 I:00028b94:1	named_const	`runtime_char` +0x07 頭像編號的值 0x1C（src/ 沒有對應的常數名稱）	00028b94,00028b97	agent	頭像編號這個 ID 空間中的特定值；fd2_check_char_status_immunity 0x1F1A7 以同一值排除免疫	
 M:00028b9c:R	struct_field	`runtime_char` +0x01（uint8，`pos_y`），元素為 EAX 單位	00028b9c,00028ba0,00028ba5	agent	推入成為 fd2_read_tile_attribute_at_pos 的第 2 個參數（callee 紀錄：y 座標）	
 M:00028ba1:R	struct_field	`runtime_char` +0x00（uint8，`pos_x`），元素為 EAX 單位	00028ba1,00028ba4,00028ba5	agent	最後推入，成為 fd2_read_tile_attribute_at_pos 的第 1 個參數（callee 紀錄：x 座標）	
@@ -49,10 +49,10 @@ M:00028bcf:R	array_elem	`data_fd2_chapter_combat_cinematic_mode_per_chapter` 以
 S:00028bd6:W	local_var	框架 −0x38 的 dword 區域變數：EBX 單位（攻擊方隊伍為 0 時是防守方，否則是攻擊方）的 BG.DAT 背景編號	00028bcf,00028bd6	agent	ESP 為入口 −0x40，+0x8 得 −0x38；寫入章節預設值；接近段旗標非 0 時在 0x28D97 當 BG.DAT 資源編號	
 M:00028bda:R	struct_field	`runtime_char` +0x20（uint8，`job_id`），元素為 EBX 單位	00028bda,00028bde,00028be1	agent	等於 0x13 時跳到 0x28BF1	
 I:00028bde:1	named_const	職業編號（job_id）0x13，龍騎士（assets/proper_nouns.md 職業表識別字 DRAGON_KNIGHT，src/ 尚無對應常數）	00028bde,00028be1	agent	job_id 等於 0x13 時跳到 0x28BF1	
-M:00028be3:R	struct_field	`runtime_char` +0x1F（uint8，`archetype_flag`；值域是種族編號），元素為 EBX 單位	00028be3,00028be7,00028bec	agent	與 4、5 比較；都不相等時跳到 0x28C0C 以格屬性覆寫	
+M:00028be3:R	struct_field	`runtime_char` +0x1F（uint8，`race_id`；值域是種族編號），元素為 EBX 單位	00028be3,00028be7,00028bec	agent	與 4、5 比較；都不相等時跳到 0x28C0C 以格屬性覆寫	
 I:00028be7:1	named_const	種族編號（race_id）4，龍人（assets/proper_nouns.md 種族表，src/ 尚無對應常數）	00028be7,00028bea	agent	相等時跳到 0x28BF1	
 I:00028bec:1	named_const	種族編號（race_id）5，魔族（assets/proper_nouns.md 種族表，src/ 尚無對應常數）	00028bec,00028bef	agent	不相等時跳到 0x28C0C	
-M:00028bf1:R	struct_field	`runtime_char` +0x07（uint8，`portrait_id`），元素為 EBX 單位	00028bf1,00028bf5,00028bf8	agent	等於 0x1C 時跳到 0x28C0C 以格屬性覆寫	
+M:00028bf1:R	struct_field	`runtime_char` +0x07（uint8，`form_id`），元素為 EBX 單位	00028bf1,00028bf5,00028bf8	agent	等於 0x1C 時跳到 0x28C0C 以格屬性覆寫	
 I:00028bf5:1	named_const	`runtime_char` +0x07 頭像編號的值 0x1C（src/ 沒有對應的常數名稱）	00028bf5,00028bf8	agent	與 0x28B94 同一值	
 I:00028bfa:1	plain_value	與 0 比較：章節預設背景編號為 0 時改讀格屬性	00028bfa,00028bff	agent	非 0 時跳到 0x28C15 保留；為 0 時 0x28C01 只覆寫框架 −0x38，EAX 保持 0 成為 TAI.DAT 資源編號	
 S:00028bfa:R	local_var	框架 −0x38 的 dword 區域變數：EBX 單位的 BG.DAT 背景編號（此時為章節預設值）	00028bfa	agent	ESP 為入口 −0x40，+0x8 得 −0x38	

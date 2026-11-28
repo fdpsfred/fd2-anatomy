@@ -1,2 +1,2 @@
 key	class	target	basis	judge	note	range
-I:0003315a:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	0003315a,00033164	agent	MOV dword ptr [0x51A83],0x0 在 fd2_init_battle_state_for_chapter 之後、經 0x33164 JMP 進共用尾段的對話與鏡頭平移之前直接寫入游標疊圖模式全域；其他函式的紀錄把同一個全域的值 0 歸為模式列舉中「無疊圖」的值，不是計數的歸零
+I:0003315a:1	named_const	`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	0003315a,00033164	agent	MOV dword ptr [0x51A83],0x0 在 fd2_init_battle_state_for_chapter 之後、經 0x33164 JMP 進共用尾段的對話與鏡頭平移之前直接寫入游標疊圖模式全域；其他函式的紀錄把同一個全域的值 0 歸為模式列舉中「無疊圖」的值，不是計數的歸零

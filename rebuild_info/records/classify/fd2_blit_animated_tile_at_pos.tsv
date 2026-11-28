@@ -1,8 +1,8 @@
 key	class	target	basis	judge	note	range
 S:00012ada:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：要重畫的圖塊在戰場地圖上的 x 座標（格）	00012ac6-00012ad1,00012ad4-00012ade	agent	__CHK 以 RET 4 取走 PUSH 0x1c 的參數，PUSH EBX 與 SUB ESP,0x4 後 ESP 為入口 −8，[ESP+0x10] 即入口 +8；與 data_fd2_battle_view_window_origin_x − 1 比較，x 小於它時跳到 0x12C08 直接返回；之後只檢查 y ≥ 0（0x12B1F），沒有檢查 x ≥ 0
-S:00012aef:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：圖塊的 x 座標（格）	00012ae4-00012af3	agent	ESP 為入口 −8，[ESP+0x10] 即入口 +8；與 data_fd2_battle_view_window_origin_x + data_fd2_battle_view_window_max_x 比較，x 大於它時直接返回，等號仍繪製
+S:00012aef:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：圖塊的 x 座標（格）	00012ae4-00012af3	agent	ESP 為入口 −8，[ESP+0x10] 即入口 +8；與 data_fd2_battle_view_window_origin_x + data_fd2_battle_view_window_width_tiles 比較，x 大於它時直接返回，等號仍繪製
 S:00012aff:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：要重畫的圖塊在戰場地圖上的 y 座標（格）	00012af9-00012b03	agent	ESP 為入口 −8，[ESP+0x14] 即入口 +0xC；與 data_fd2_battle_view_window_origin_y − 1 比較，y 小於它時直接返回
-S:00012b15:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：圖塊的 y 座標（格）	00012b09-00012b19	agent	ESP 為入口 −8，[ESP+0x14] 即入口 +0xC；與 data_fd2_battle_view_window_origin_y + data_fd2_battle_view_window_max_y + 1 比較，y 大於它時直接返回
+S:00012b15:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：圖塊的 y 座標（格）	00012b09-00012b19	agent	ESP 為入口 −8，[ESP+0x14] 即入口 +0xC；與 data_fd2_battle_view_window_origin_y + data_fd2_battle_view_window_height_tiles + 1 比較，y 大於它時直接返回
 I:00012b1f:1	plain_value	0：y 座標下限的比較值	00012b1f,00012b24	agent	CMP [ESP+0x14],0 後 JL 0x12C08，y 為負時直接返回；有號比較的 0
 S:00012b1f:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：圖塊的 y 座標（格）	00012b1f,00012b24	agent	ESP 為入口 −8，[ESP+0x14] 即入口 +0xC；以有號比較檢查 y ≥ 0
 S:00012b2a:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：圖塊的 y 座標（格），乘上地圖寬度得列起點的格索引	00012b2a,00012b2e	agent	ESP 為入口 −8，[ESP+0x14] 即入口 +0xC；載入 EAX 後 IMUL data_fd2_battle_map_width_tiles
@@ -23,7 +23,7 @@ I:00012ba7:1	stride_part	視窗內圖塊列距 0x2AC0（24 列 × 列距 0x1C8�
 I:00012bac:1	stride_part	圖塊列距 0x2AC0 的乘法分解：SHL 2 把 5d 乘 4 得 20d	00012baa-00012baf	agent	左移後減 d 得 19d
 I:00012bb1:1	stride_part	圖塊列距 0x2AC0 的乘法分解：SHL 6 把 19d 乘 64 得 0x4C0×d	00012baf-00012bb4	agent	結果存入 EBX 供 0x12BB9 相加
 I:00012bb6:1	stride_part	圖塊列距 0x2AC0 的乘法分解：SHL 3 把 0x4C0×d 乘 8，再加回 0x4C0×d 得 0x2AC0×d	00012bb4-00012bb9,00012bc5	agent	0x4C0×9 = 0x2AC0 = 24×0x1C8，即一列圖塊（24 條像素列）在目的緩衝區中的 byte 數
-S:00012bbb:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：目的緩衝區（戰場畫面工作區）的起點位址	00012bbb,00012bbf,00012bc5,00012bd4	agent	ESP 為入口 −8，[ESP+0xC] 即入口 +4；加上 0x8088、列位移與欄位移得圖塊左上角像素位址；呼叫者 0x12A0E 等處推入的是 [0x53A49]（data_fd2_large_game_state_buffer_ptr）
+S:00012bbb:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：目的緩衝區（戰場畫面工作區）的起點位址	00012bbb,00012bbf,00012bc5,00012bd4	agent	ESP 為入口 −8，[ESP+0xC] 即入口 +4；加上 0x8088、列位移與欄位移得圖塊左上角像素位址；呼叫者 0x12A0E 等處推入的是 [0x53A49]（data_fd2_graphics_work_area_ptr）
 I:00012bbf:1	named_const	目的緩衝區中視窗原點圖塊左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	00012bbb-00012bc5	agent	畫面幾何：0x48×0x1C8 + 0x48 = 0x8088，視窗內 (0,0) 格畫在緩衝區四周各留 72 像素邊界的位置
 S:00012bc7:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：圖塊的 x 座標（格），減去視窗原點 x 得視窗內的欄	00012bc7,00012bcb,00012bd1	agent	ESP 為入口 −8，[ESP+0x10] 即入口 +8；EAX = x − data_fd2_battle_view_window_origin_x 後乘 0x18
 I:00012bd1:2	stride_part	視窗內圖塊欄距 0x18：每格圖塊寬 24 像素（byte）	00012bcb-00012bd4	agent	IMUL EAX,EAX,0x18 把視窗內的欄換成 byte 位移，加到列起點得圖塊左上角

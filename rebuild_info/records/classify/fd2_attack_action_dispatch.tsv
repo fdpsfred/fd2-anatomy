@@ -6,8 +6,8 @@ I:00014f2e:1	stride_part	`runtime_char` 陣列元素大小 0x50（`RUNTIME_CHAR_
 D:00014f37:1	compiler_idiom	LEA [EBX+EAX*1] 的倍率 1 與位移 0	00014f31,00014f37	agent	只是把陣列基底與索引×0x50 兩個暫存器相加，得行動角色 `runtime_char` 位址放 EDX	
 I:00014f42:1	stride_part	`runtime_char` 陣列元素大小 0x50（`RUNTIME_CHAR_SIZE`）的組成：SHL 2 得 ×4	00014f3a-00014f4a	agent	以 `data_fd2_battle_ai_best_physical_target_idx` 為索引，SHL 2、ADD、SHL 4 合起來 ×0x50 後加陣列基底，得物理攻擊最佳目標的紀錄	
 I:00014f47:1	stride_part	`runtime_char` 陣列元素大小 0x50（`RUNTIME_CHAR_SIZE`）的組成：SHL 4 得 ×0x10	00014f3a-00014f4a	agent	與 0x14F42 合起來是 ×0x50	
-M:00014f4c:R	struct_field	行動角色 `runtime_char` +0x34（`combat_aux_block`[0xD]，低 4 bit 是 AI 行為類別）的 byte	00014f37,00014f4c-00014f52	agent	EDX 是行動角色紀錄；只取 bit 0x40 放 EBP 當平手時偏向物理攻擊的旗標，0x14FE5、0x15000 測試	
-I:00014f4f:1	named_const	`runtime_char` +0x34（`combat_aux_block`[0xD]）的 bit 6 遮罩 0x40：為 1 時同分改採物理攻擊；src/ 寫成字面 0x40，沒有具名常數	00014f4c-00014f52,00014fe5-00014fe9,00015000-00015002	agent	AND 的運算元本身是遮罩；結果在物理與法術同分（法術 ID ≥ 0xB）時非 0 跳去物理攻擊，物理與道具同分時非 0 也跳去物理攻擊	
+M:00014f4c:R	struct_field	行動角色 `runtime_char` +0x34（`ai_class`，低 4 bit 是 AI 行為類別）的 byte	00014f37,00014f4c-00014f52	agent	EDX 是行動角色紀錄；只取 bit 0x40 放 EBP 當平手時偏向物理攻擊的旗標，0x14FE5、0x15000 測試	
+I:00014f4f:1	named_const	`runtime_char` +0x34（`ai_class`）的 bit 6 遮罩 0x40：為 1 時同分改採物理攻擊；src/ 寫成字面 0x40，沒有具名常數	00014f4c-00014f52,00014fe5-00014fe9,00015000-00015002	agent	AND 的運算元本身是遮罩；結果在物理與法術同分（法術 ID ≥ 0xB）時非 0 跳去物理攻擊，物理與道具同分時非 0 也跳去物理攻擊	
 M:00014f55:R	struct_field	行動角色 `runtime_char` +0x48（`ap`，uint16 攻擊力）	00014f37,00014f55,00014f5d,00014f5f	agent	MOVZX 零擴展後減去目標 +0x4A，差存入框架 −0x14	
 M:00014f59:R	struct_field	物理攻擊最佳目標（`data_fd2_battle_ai_best_physical_target_idx` 索引）的 `runtime_char` +0x4A（`dp`，uint16 防禦力）	00014f3a-00014f4a,00014f59,00014f5d	agent	EAX 是陣列基底加目標索引×0x50；MOVZX 零擴展後由行動角色 AP 減去	
 S:00014f5f:W	local_var	框架 −0x14：行動角色 AP 減物理最佳目標 DP 的差（int32）	00014efe,00014f5d,00014f5f,00014fd4	agent	SUB ESP,4 配置的唯一區域，ESP 為入口 −0x14；只在 0x14FD4 與法術基礎傷害比較	
@@ -17,5 +17,5 @@ I:00014f74:1	named_const	AI 行動採用分數門檻 6（道具分數）；src/ 
 I:00014fc8:1	named_const	法術 ID 界限 0xB（地震術）：小於它的 0x00～0x0A（火炎術～碎岩術）以基礎傷害決定同分；src/ 寫成字面 0xB，沒有具名常數	00014fc8-00014fd7,00014fe5	agent	物理與法術同分且大於道具分數時，有號比較 `data_fd2_battle_ai_best_spell_id` < 0xB 走傷害比較，否則看 +0x34 bit 0x40；法術 ID 範圍的分界，遊戲 ID	
 M:00014fd1:R	struct_field	最佳法術的 `spell_effect` +0（`damage`，uint16 最大傷害）	00014fba-00014fc5,00014fd1-00014fd7	agent	EAX 是 fd2_get_spell_effect_entry 的回傳值（callee 紀錄：`data_fd2_battle_spell_effect_table` 中該筆的位址），ADD ESP 與 CMP 都不改 EAX；傷害小於框架 −0x14 的 AP−DP 差時改採物理攻擊，否則施法	
 S:00014fd4:R	local_var	框架 −0x14：行動角色 AP 減物理最佳目標 DP 的差	00014fc5,00014fd4,00014fd7	agent	CALL 後 ADD ESP,4 回到入口 −0x14，[ESP] 即 −0x14；有號比較，法術傷害較小時 JL 跳去物理攻擊	
-I:00015041:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	00015041	agent	所有非提早返回的路徑（含沒有執行任何動作的三方同分）都在這裡把模式寫回 0，與其他函式寫入同一全域的模式值同義	
+I:00015041:1	named_const	`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	00015041	agent	所有非提早返回的路徑（含沒有執行任何動作的三方同分）都在這裡把模式寫回 0，與其他函式寫入同一全域的模式值同義	
 I:0001504b:1	flag_value	回傳值 1：已處理（分數有達門檻）	0001504b,00015050,00014f7d	agent	與 0x14F7D 的回傳 0 成對；呼叫者 fd2_enemy_turn_action_dispatcher 只判斷是否非 0，非 0 時跳過後續行動	

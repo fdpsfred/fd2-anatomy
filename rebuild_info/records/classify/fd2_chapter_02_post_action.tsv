@@ -6,4 +6,4 @@ D:000206e7:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：LEA 
 I:000206ea:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 4 把 i×5 再乘 16 得 i×0x50	000206e7,000206ea,000206ed,000206f2	agent	乘積 EBX 與 0x206ED 讀到的 `data_fd2_battle_runtime_char_array_ptr` 指標值 EAX 相加成為第 i 個元素位址	
 M:000206f2:R	struct_field	`runtime_char` +0x05 `flags`（uint8 旗標位元組），陣列元素由迴圈索引 i（5～10）決定	000206e2-000206f2	agent	有效位址 EBX+EAX+5：EBX 是 i×0x50、EAX 是陣列基底指標，+5 是欄位位移；只以 TEST 測試位元 0	
 I:000206f2:1	named_const	`runtime_char` +0x05 `flags` 的位元 0（0x01）：死亡旗標，src/ 寫成 `CHARFLAG_DEAD`	000206f2,000206f7,000206f9	agent	位元遮罩：TEST 後 JZ 0x20705 在任何一個角色存活（位元 0 為 0）時直接返回，位元 0 為 1 時 JMP 0x206DC 檢查下一個	
-I:000206fb:1	named_const	`data_fd2_chapter_event_or_battle_end_code` 的戰鬥結束碼 1：遊戲結束（失敗），src/ 寫成字面 1	000206d0,000206e0,000206fb	agent	只有索引 5～10 的角色全部帶死亡旗標、迴圈跑完時才寫入，覆蓋 0x206D0 呼叫的 fd2_check_battle_end_condition 寫下的結束碼；與該函式的結束碼 1（主角死亡）同值，同屬 0、1、2 一組結束碼列舉值	
+I:000206fb:1	named_const	`data_fd2_battle_end_code` 的戰鬥結束碼 1：遊戲結束（失敗），src/ 寫成字面 1	000206d0,000206e0,000206fb	agent	只有索引 5～10 的角色全部帶死亡旗標、迴圈跑完時才寫入，覆蓋 0x206D0 呼叫的 fd2_check_battle_end_condition 寫下的結束碼；與該函式的結束碼 1（主角死亡）同值，同屬 0、1、2 一組結束碼列舉值	

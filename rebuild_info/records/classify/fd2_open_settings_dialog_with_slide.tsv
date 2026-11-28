@@ -2,7 +2,7 @@ key	class	target	basis	judge	note	range
 S:0001742d:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：指向 int32[4] 逐角落停用旗標陣列的指標	00017426-0001742a,0001742d,0001750b	agent	PUSH 4 個暫存器與 SUB ESP,0x18 後 ESP 為入口 −40，+0x30 得 +8；載入 EBP 後整個函式保留，0x1750B 以角落索引讀元素	
 S:00017436:W	local_var	框架 −24 的 int32：fd2_find_char_at_cursor_pos 回傳的游標格上角色索引（沒有則 −1）	00017431,00017436,00017539,00017540	agent	0x17431 呼叫的回傳值 EAX 存入；ESP 為入口 −40，+0x10 得 −24；之後在 0x17539 與 −1 比較、0x17540 推入當 fd2_paint_char_sprite_at_world_pos 的參數	
 I:0001743f:2	stride_part	游標畫面格 x 乘一格寬 0x18（24 byte）	0001743f,0001744b	agent	EDX = data_fd2_battle_cursor_screen_x × 0x18，是游標格在工作區列內的 byte 位移；0x1744B 加到工作區戰場視窗原點上	
-I:00017446:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	0001743a,00017446,0001744b	agent	畫面幾何：EAX = [0x53A49]（`data_fd2_large_game_state_buffer_ptr`）+ 0x8088 為戰場視窗原點，加上游標格欄位移與列位移後存在 EDI，作為角落精靈繪製的基準	
+I:00017446:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	0001743a,00017446,0001744b	agent	畫面幾何：EAX = [0x53A49]（`data_fd2_graphics_work_area_ptr`）+ 0x8088 為戰場視窗原點，加上游標格欄位移與列位移後存在 EDI，作為角落精靈繪製的基準	
 D:0001744b:1	compiler_idiom	LEA [EAX+EDX*1] 的倍率 1 與位移 0	0001744b	agent	只是戰場視窗原點與游標格欄位移兩個暫存器相加，沒有原始碼數值	
 I:00017456:1	stride_part	0x2AC0（一格 24 列 × 列距 0x1C8）的乘法分解：SHL 2 後加回原值得 ×5	0001744e-00017459	agent	EDX = EAX = data_fd2_battle_cursor_screen_y，SHL 2 後 ADD EDX 得 y×5	
 I:0001745b:1	stride_part	0x2AC0 的乘法分解：×5 後 SHL 2 再減回原值得 ×19	0001745b,0001745e	agent	y×5 SHL 2 得 y×20，SUB EDX 得 y×19	

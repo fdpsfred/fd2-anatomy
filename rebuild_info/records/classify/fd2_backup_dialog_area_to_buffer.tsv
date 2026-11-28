@@ -2,7 +2,7 @@ key	class	target	basis	judge	note	range
 I:000175b5:1	plain_value	`data_fd2_dialog_area_backup_buffer` 與 0（NULL）比較	000175b5,000175bc,000175be,000175c4	agent	不是 NULL 才在 0x175BE 推入舊緩衝區指標、0x175C4 呼叫 free 釋放；是 NULL 就 JZ 跳到 0x175CC 直接配置	
 I:000175cc:0	named_const	備份緩衝區大小 0x1440（5184 byte = 0x48 列 × 每列 0x48 byte）；src/ 寫成字面值 0x1440，沒有具名常數	000175cc,000175d1,000175d9	agent	等於緩衝區長度：成為 malloc（0x36D16）的唯一參數，回傳值在 0x175D9 存進 `data_fd2_dialog_area_backup_buffer`；回傳值沒有檢查 NULL	
 I:000175e4:2	named_const	戰場圖塊邊長 0x18（24 像素）：把游標畫面欄換成像素；src/ 寫成字面值 0x18，沒有具名常數	000175de,000175e3,000175e4,000175f1	agent	EAX = `data_fd2_battle_cursor_screen_x` − 1，IMUL 0x18 得欄的 byte 位移，加上工作區基底（0x175F1）；複製區左上角在游標左邊一格	
-I:000175ec:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	000175e7,000175ec,000175f1	agent	畫面幾何：EAX = [0x53A49]（`data_fd2_large_game_state_buffer_ptr`）+ 0x8088，加到欄位移成為來源列指標 ESI；0x48×0x1C8 + 0x48 = 0x8088	
+I:000175ec:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	000175e7,000175ec,000175f1	agent	畫面幾何：EAX = [0x53A49]（`data_fd2_graphics_work_area_ptr`）+ 0x8088，加到欄位移成為來源列指標 ESI；0x48×0x1C8 + 0x48 = 0x8088	
 I:000175fc:1	stride_part	0x2AC0（一格 24 列 × 列距 0x1C8）的乘法分解：SHL 2 後加回原值得 ×5	000175f3-000175ff	agent	EDX = `data_fd2_battle_cursor_screen_y` − 1；複製區頂端在游標上方一格	
 I:00017601:1	stride_part	0x2AC0（一格 24 列 × 列距 0x1C8）的乘法分解：×5 後 SHL 2 再減回得 ×19	00017601,00017604	agent	列差 ×19	
 I:00017606:1	stride_part	0x2AC0（一格 24 列 × 列距 0x1C8）的乘法分解：×19 後 SHL 6 得 ×0x4C0	00017606,00017609	agent	列差 ×0x4C0，同時存進 EDX 供下一步加回	

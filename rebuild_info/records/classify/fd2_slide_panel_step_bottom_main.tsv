@@ -15,7 +15,7 @@ D:0001b102:1	named_const	畫面高度（列數），值 0xC8 = 200（LEA 位移 
 I:0001b10a:1	stride_part	列距 0x140 的乘法分解：SHL 2 把目的列乘 4	0001b108-0001b10d	agent	EBX = 目的列，EAX 左移 2 後加 EBX 得 5×目的列
 I:0001b10f:1	stride_part	列距 0x140 的乘法分解：SHL 6 把 5×目的列乘 64 得目的列×0x140	0001b10f,0001b118	agent	結果是目的頂列的 byte 位移，0x1B118 再加 0x4B 欄得目的位移 ESI
 I:0001b112:1	named_const	來源緩衝區中面板左上角的 byte 位移，值 0xC20B = 第 0x9B 列 × 列距 0x140 + 第 0x4B 欄；src/ 寫成字面值 0xC20B，沒有具名常數	0001b112,0001b124	agent	加到第 1 個參數上得面板第 0 列的來源位址；與畫格無關，來源永遠從面板頂列開始（下緣裁切只減少列數）；面板在來源中的位置正好等於它在目的中的靜止位置；畫面幾何常數
-D:0001b118:1	named_const	面板左緣的欄位置（目的 x），值 0x4B = 75；src/ 寫成字面值 0x4B，沒有具名常數	0001b118,0001b125-0001b12c	agent	LEA ESI,[EAX+0x4B]：目的位移 = 目的列×0x140 + 0x4B，每列再加 [0x53A49]（`data_fd2_large_game_state_buffer_ptr`）成為 memmove 的第 1 個參數（目的）；與 0xC20B 內含的第 0x4B 欄相同；畫面幾何常數
+D:0001b118:1	named_const	面板左緣的欄位置（目的 x），值 0x4B = 75；src/ 寫成字面值 0x4B，沒有具名常數	0001b118,0001b125-0001b12c	agent	LEA ESI,[EAX+0x4B]：目的位移 = 目的列×0x140 + 0x4B，每列再加 [0x53A49]（`data_fd2_graphics_work_area_ptr`）成為 memmove 的第 1 個參數（目的）；與 0xC20B 內含的第 0x4B 欄相同；畫面幾何常數
 I:0001b11f:0	named_const	滑動面板的寬度（每列複製的 byte 數），值 0xAA = 170；src/ 寫成字面值 0xAA，沒有具名常數	0001b11f,0001b12d	agent	最先推入，成為迴圈內 memmove 的第 3 個參數（長度）；畫面幾何常數
 I:0001b135:1	named_const	來源緩衝區列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001b135	agent	畫面幾何：每列 memmove 後來源指標 EDI 前進 0x140 到下一列，是來源緩衝區每列的 byte 數
-I:0001b13b:1	named_const	目的緩衝區列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001b13b	agent	畫面幾何：每列 memmove 後目的位移 ESI 前進 0x140 到下一列，是 `data_fd2_large_game_state_buffer_ptr` 指向的工作區每列的 byte 數
+I:0001b13b:1	named_const	目的緩衝區列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001b13b	agent	畫面幾何：每列 memmove 後目的位移 ESI 前進 0x140 到下一列，是 `data_fd2_graphics_work_area_ptr` 指向的工作區每列的 byte 數

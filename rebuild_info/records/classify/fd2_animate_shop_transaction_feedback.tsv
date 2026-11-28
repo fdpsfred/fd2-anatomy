@@ -1,18 +1,18 @@
 key	class	target	basis	judge	note	range
-I:0002f4d1:1	named_const	`data_fd2_chapter_intro_menu_cursor_state` 的選項值 1；src/ 寫成字面值 1，沒有具名常數	0002f4d1,0002f4d8	agent	此值選擇 5 畫格精靈動畫的分支（0x2F4DA 起）；同一個全域在 fd2_load_chapter_shop_item_ids 以值 1 選 12 項清單，是城鎮選單的選項編號，屬列舉值	
+I:0002f4d1:1	named_const	`data_fd2_ui_town_menu_cursor` 的選項值 1；src/ 寫成字面值 1，沒有具名常數	0002f4d1,0002f4d8	agent	此值選擇 5 畫格精靈動畫的分支（0x2F4DA 起）；同一個全域在 fd2_load_chapter_shop_item_ids 以值 1 選 12 項清單，是城鎮選單的選項編號，屬列舉值	
 D:0002f4de:1	named_const	fd2_blit_indexed_sprite_rle 的第 4 個參數（精靈索引）的基底 0x17：本動畫第一個畫格在 `data_fd2_ui_menu_screen_sprite_atlas_buf_ptr` 精靈表中的索引；src/ 寫成字面值 0x17	0002f4de,0002f4e1,0002f4f2	agent	EBX 是 0～4 的畫格計數，加 0x17 後最先推入，成為第 4 個參數；0x17 是精靈表中的固定索引，四個分支都從它開始（0x2F51F 直接推 0x17）	
 I:0002f4e8:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0002f4e8,0002f4f2	agent	fd2_blit_indexed_sprite_rle 的第 2 個參數（目的緩衝區列距）	
 I:0002f4ed:0	named_const	VGA 畫面上的線性位址 0xA38E9（0xA0000 + 45 列 × 0x140 + 0xA9 欄）；src/ 寫成字面值 0xA38E9，沒有具名常數	0002f4ed,0002f4f2	agent	最後推入，成為 fd2_blit_indexed_sprite_rle 的第 1 個參數（目的緩衝區基底）；值 1 分支的動畫畫在這個畫面位置	
 I:0002f4fa:0	plain_value	fd2_wait_n_bios_ticks 第 1 個參數（要等待的 BIOS tick 數），值 2	0002f4fa,0002f4fc	agent	每畫一個畫格後等待 2 個 tick，時間長度的字面值	
 I:0002f505:1	plain_value	畫格計數 EBX 的上限 5（畫 5 個畫格）	0002f4da,0002f504,0002f505,0002f508	agent	EBX 從 0 起每圈加 1，JL 有號比較小於 5 時繼續；動畫畫格數，不是陣列長度	
-I:0002f50c:1	named_const	`data_fd2_chapter_intro_menu_cursor_state` 的選項值 3；src/ 寫成字面值 3，沒有具名常數	0002f50c,0002f513	agent	此值選擇單一畫格的分支（0x2F515 起）；fd2_load_chapter_shop_item_ids 也以值 3 選清單位移 0xF，是城鎮選單的選項編號	
+I:0002f50c:1	named_const	`data_fd2_ui_town_menu_cursor` 的選項值 3；src/ 寫成字面值 3，沒有具名常數	0002f50c,0002f513	agent	此值選擇單一畫格的分支（0x2F515 起）；fd2_load_chapter_shop_item_ids 也以值 3 選清單位移 0xF，是城鎮選單的選項編號	
 I:0002f515:0	plain_value	fd2_wait_n_bios_ticks 第 1 個參數（要等待的 BIOS tick 數），值 1	0002f515,0002f517	agent	值 3 分支畫精靈前先等待 1 個 tick	
 I:0002f51f:0	named_const	fd2_blit_indexed_sprite_rle 的第 4 個參數（精靈索引）0x17：`data_fd2_ui_menu_screen_sprite_atlas_buf_ptr` 精靈表中的固定畫格索引；src/ 寫成字面值 0x17	0002f51f,0002f531	agent	最先推入，成為第 4 個參數；與其他分支迴圈的基底 0x17 是同一個畫格	
 I:0002f527:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0002f527,0002f531	agent	fd2_blit_indexed_sprite_rle 的第 2 個參數（目的緩衝區列距）	
 I:0002f52c:0	named_const	VGA 畫面上的線性位址 0xA3154（0xA0000 + 39 列 × 0x140 + 0x94 欄）；src/ 寫成字面值 0xA3154，沒有具名常數	0002f52c,0002f531	agent	最後推入，成為 fd2_blit_indexed_sprite_rle 的第 1 個參數（目的緩衝區基底）；值 3 分支的畫格畫在這個畫面位置	
 I:0002f539:0	plain_value	fd2_wait_n_bios_ticks 第 1 個參數（要等待的 BIOS tick 數），值 8	0002f539,0002f53b	agent	值 3 分支畫完畫格後停留 8 個 tick；0x2F53B 的 CALL 也是值 4 分支 0x2F5FD 跳入的共用點，那條路徑以 0x2F5FB 推入的 5 當參數，這筆只在值 3 路徑上	
 I:0002f543:0	plain_value	fd2_paint_portrait_to_dialog_area 第 1 個參數（肖像畫格編號），值 0	0002f543,0002f545	agent	值 1（0x2F50A 跳來）、值 3（落下）與值 4（經 0x2F5FD→0x2F53B）三條路徑都在這裡把肖像畫回畫格 0	
-I:0002f552:1	named_const	`data_fd2_chapter_intro_menu_cursor_state` 的選項值 4；src/ 寫成字面值 4，沒有具名常數	0002f552,0002f559	agent	此值選擇肖像畫格 3、9 畫格動畫與調色盤加亮的分支（0x2F55F 起）；城鎮選單的選項編號	
+I:0002f552:1	named_const	`data_fd2_ui_town_menu_cursor` 的選項值 4；src/ 寫成字面值 4，沒有具名常數	0002f552,0002f559	agent	此值選擇肖像畫格 3、9 畫格動畫與調色盤加亮的分支（0x2F55F 起）；城鎮選單的選項編號	
 I:0002f55f:0	plain_value	fd2_paint_portrait_to_dialog_area 第 1 個參數（肖像畫格編號），值 3	0002f55f,0002f561	agent	值 4 分支開始時把肖像換成畫格 3，結束時在 0x2F543 換回畫格 0	
 I:0002f569:0	plain_value	fd2_wait_n_bios_ticks 第 1 個參數（要等待的 BIOS tick 數），值 2	0002f569,0002f56b	agent	換肖像畫格後等待 2 個 tick	
 D:0002f577:1	named_const	fd2_blit_indexed_sprite_rle 的第 4 個參數（精靈索引）的基底 0x17：本動畫第一個畫格在 `data_fd2_ui_menu_screen_sprite_atlas_buf_ptr` 精靈表中的索引；src/ 寫成字面值 0x17	0002f577,0002f57a,0002f58b	agent	EBX 是 0～8 的畫格計數，加 0x17 後最先推入，成為第 4 個參數	
@@ -32,7 +32,7 @@ I:0002f5e0:0	plain_value	色盤第一個索引，值 0	0002f5e0,0002f5e2	agent	f
 I:0002f5ea:0	plain_value	fd2_delay_ms 第 1 個參數（等待的毫秒數），值 4	0002f5ea,0002f5ec	agent	減亮每一步之後等待 4 ms	
 I:0002f5f4:1	plain_value	亮度增量 EBX 每步減 2	0002f5f4,0002f5f7,0002f5f9	agent	減到小於 0（TEST EBX,EBX 後 JGE 有號）時結束，最後一步是增量 0，色盤回到原值	
 I:0002f5fb:0	plain_value	fd2_wait_n_bios_ticks 第 1 個參數（要等待的 BIOS tick 數），值 5	0002f5fb,0002f5fd,0002f53b	agent	推入後 JMP 0x2F53B，借用值 3 分支的 CALL 與 ADD ESP,4，再於 0x2F543 畫回肖像畫格 0；減亮結束後等待 5 個 tick	
-I:0002f602:1	named_const	`data_fd2_chapter_intro_menu_cursor_state` 的選項值 5；src/ 寫成字面值 5，沒有具名常數	0002f602,0002f609	agent	此值選擇 7 畫格動畫的分支（0x2F60B 起）；src/ 的 fd2_chapter_transition_menu 在按下章節中繼資料指定的按鍵時把它設成 5，是城鎮選單的特殊選項編號	
+I:0002f602:1	named_const	`data_fd2_ui_town_menu_cursor` 的選項值 5；src/ 寫成字面值 5，沒有具名常數	0002f602,0002f609	agent	此值選擇 7 畫格動畫的分支（0x2F60B 起）；src/ 的 fd2_chapter_transition_menu 在按下章節中繼資料指定的按鍵時把它設成 5，是城鎮選單的特殊選項編號	
 D:0002f60f:1	named_const	fd2_blit_indexed_sprite_rle 的第 4 個參數（精靈索引）的基底 0x17：本動畫第一個畫格在 `data_fd2_ui_menu_screen_sprite_atlas_buf_ptr` 精靈表中的索引；src/ 寫成字面值 0x17	0002f60f,0002f612,0002f623	agent	EBX 是 0～6 的畫格計數，加 0x17 後最先推入，成為第 4 個參數	
 I:0002f619:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0002f619,0002f623	agent	fd2_blit_indexed_sprite_rle 的第 2 個參數（目的緩衝區列距）	
 I:0002f61e:0	named_const	VGA 畫面上的線性位址 0xA2383（0xA0000 + 28 列 × 0x140 + 0x83 欄）；src/ 寫成字面值 0xA2383，沒有具名常數	0002f61e,0002f623	agent	最後推入，成為 fd2_blit_indexed_sprite_rle 的第 1 個參數（目的緩衝區基底）；值 5 分支的動畫畫在這個畫面位置	

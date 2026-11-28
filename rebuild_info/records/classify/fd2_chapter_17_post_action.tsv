@@ -9,4 +9,4 @@ I:000208a5:0	named_const	對話文字字形本體的調色盤索引 0xCD；src/ 
 I:000208aa:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	000208aa,000208bc	agent	fd2_display_dialog_scene 第 4 個參數（輸出區的列距）；輸出目的是 VGA 畫面 0xA0000，所以列距是畫面寬度	
 I:000208af:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	000208af,000208bc	agent	硬體位址：fd2_display_dialog_scene 第 3 個參數（起始輸出位址），文字直接畫到畫面記憶體	
 I:000208b4:0	named_const	章節文字中的對話段落編號 2；src/ 寫成字面值 2，沒有具名常數	000208b4,000208b6,000208bc	agent	fd2_display_dialog_scene 第 2 個參數（頁編號，當章節文字資源開頭 int16 位移表的索引）；之後 0x208B6 推 `data_fd2_current_chapter_text_ptr` 當第 1 個參數；段落編號是劇情資料的識別碼，與 fd2_chapter_event_handler_14__ch6_dialog 的段落編號 1（0x347D2）同類	
-I:000208c4:1	named_const	`data_fd2_chapter_event_or_battle_end_code` 的戰鬥結束碼 1：遊戲結束（敗北），src/ 寫成字面 1	000208c1,000208c4	agent	蜜蒂不在隊中且角色 0x34 死亡時，在對話顯示後寫入，覆蓋 0x2087C `fd2_check_battle_end_condition` 寫入的結束碼；與該函式在 0x206B9 寫的主角死亡結束碼 1 是同一個值、同一組結束碼列舉值（0、1、2）	
+I:000208c4:1	named_const	`data_fd2_battle_end_code` 的戰鬥結束碼 1：遊戲結束（敗北），src/ 寫成字面 1	000208c1,000208c4	agent	蜜蒂不在隊中且角色 0x34 死亡時，在對話顯示後寫入，覆蓋 0x2087C `fd2_check_battle_end_condition` 寫入的結束碼；與該函式在 0x206B9 寫的主角死亡結束碼 1 是同一個值、同一組結束碼列舉值（0、1、2）	

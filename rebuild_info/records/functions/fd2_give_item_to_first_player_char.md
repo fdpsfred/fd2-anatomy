@@ -9,7 +9,7 @@
 - 否：入口是 `PUSH 0x14` 加 `CALL __CHK` 的編譯器序言，其餘是保存 EBX/ESI 的一般 for 迴圈、cdecl 呼叫與 `ADD ESP,0x8` 清除。依據：0001c220, 0001c225, 0001c22a, 0001c25e, 0001c266-0001c268
 
 ## 時序敏感
-- 否：只走訪 `data_fd2_battle_party_member_count` 個角色並呼叫 fd2_add_item_to_inventory，沒有直接存取硬體，呼叫者是第 2 章與第 21 章結束的章節事件。依據：0001c235, 0001c259
+- 否：只走訪 `data_fd2_battle_runtime_char_count` 個角色並呼叫 fd2_add_item_to_inventory，沒有直接存取硬體，呼叫者是第 2 章與第 21 章結束的章節事件。依據：0001c235, 0001c259
 
 ## 計算類函式
 - 否：只找第一個 `team` 為 2 且背包放得下的角色並放入道具，不計算遊戲數值。依據：0001c235-0001c264

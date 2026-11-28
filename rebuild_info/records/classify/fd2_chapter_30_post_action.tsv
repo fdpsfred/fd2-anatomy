@@ -1,8 +1,8 @@
 key	class	target	basis	judge	note	range
 I:00020bff:0	named_const	`runtime_char` 陣列索引（角色編號）0x14：第 30 章擊倒即勝利的敵方角色，src/ 寫成字面 0x14	00020bff-00020c0d	agent	以第 1 個參數傳給 `fd2_check_char_is_dead`（其紀錄：參數是 `runtime_char` 陣列索引，回傳 flags 位元 0）；回傳非 0（死亡）時 0x20C0B JZ 不成立、落到 0x20C0D 寫結束碼 2，屬遊戲劇情指定的角色編號	
-I:00020c0d:1	named_const	`data_fd2_chapter_event_or_battle_end_code` 的戰鬥結束碼 2：勝利，src/ 寫成字面 2	00020c09-00020c0d,00020c17	agent	角色 0x14 死亡時寫入；之後一律繼續到 0x20C17 的檢查，所以同一次呼叫中後面的敗北條件成立時會被 1 覆蓋；與 `fd2_check_battle_end_condition` 寫的勝利結束碼 2 同值，同屬 0、1、2 一組結束碼列舉值	
+I:00020c0d:1	named_const	`data_fd2_battle_end_code` 的戰鬥結束碼 2：勝利，src/ 寫成字面 2	00020c09-00020c0d,00020c17	agent	角色 0x14 死亡時寫入；之後一律繼續到 0x20C17 的檢查，所以同一次呼叫中後面的敗北條件成立時會被 1 覆蓋；與 `fd2_check_battle_end_condition` 寫的勝利結束碼 2 同值，同屬 0、1、2 一組結束碼列舉值	
 I:00020c17:0	named_const	`runtime_char` 陣列索引（角色編號）0：第 30 章死亡即敗北的角色，src/ 寫成字面 0	00020c17-00020c25	agent	不論角色 0x14 是否死亡都會執行到（0x20C0B JZ 的目標與 0x20C0D 寫入後的落下都是 0x20C17）；以第 1 個參數傳給 `fd2_check_char_is_dead`，回傳非 0 時落到 0x20C25 寫結束碼 1；是角色編號，不是 0 的初始化或比較	
-I:00020c25:1	named_const	`data_fd2_chapter_event_or_battle_end_code` 的戰鬥結束碼 1：遊戲結束（敗北），src/ 寫成字面 1	00020c21-00020c25,00020c2f	agent	角色 0 死亡時寫入，在 0x20C0D 的寫入之後執行，所以兩條件都成立時留下的是 1；與第 23 章回合後處理寫的敗北結束碼 1 同值，同屬 0、1、2 一組結束碼列舉值	
+I:00020c25:1	named_const	`data_fd2_battle_end_code` 的戰鬥結束碼 1：遊戲結束（敗北），src/ 寫成字面 1	00020c21-00020c25,00020c2f	agent	角色 0 死亡時寫入，在 0x20C0D 的寫入之後執行，所以兩條件都成立時留下的是 1；與第 23 章回合後處理寫的敗北結束碼 1 同值，同屬 0、1、2 一組結束碼列舉值	
 I:00020c2f:0	named_const	`runtime_char` 陣列索引（角色編號）1：第 30 章死亡即敗北並顯示對話的角色，src/ 寫成字面 1	00020c2f-00020c3d	agent	不論前兩項結果都會執行到；以第 1 個參數傳給 `fd2_check_char_is_dead`，回傳 0（存活）時 0x20C3B JZ 跳到 RET 0x20C6E，回傳非 0 時落到 0x20C3D 顯示對話並寫結束碼 1；是角色編號而非 ±1 的運算量	
 I:00020c3d:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字輸出時呼叫 fd2_portrait_blink_animation_step 的肖像眨眼旗標），值 1（真）	00020c3d,00020c5c	agent	9 次 PUSH 中第一個推入，所以是第 9 個參數；callee 紀錄寫明此參數是眨眼動畫旗標	
 I:00020c3f:0	named_const	對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	00020c3f,00020c5c	agent	fd2_display_dialog_scene 第 8 個參數（每行文字的高度，換行位移 = 列距 × 行高 × 行數）；畫面幾何，與其他對話呼叫相同	
@@ -12,4 +12,4 @@ I:00020c45:0	named_const	對話文字字形本體的調色盤索引 0xCD；src/ 
 I:00020c4a:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	00020c4a,00020c4f,00020c5c	agent	fd2_display_dialog_scene 第 4 個參數（輸出區的列距）；輸出目的是 VGA 畫面 0xA0000（0x20C4F），所以列距是畫面寬度	
 I:00020c4f:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	00020c4f,00020c5c	agent	硬體位址：fd2_display_dialog_scene 第 3 個參數（起始輸出位址），文字直接畫到畫面記憶體	
 I:00020c54:0	named_const	章節文字中的對話段落編號 7；src/ 寫成字面值 7，沒有具名常數	00020c54,00020c56,00020c5c	agent	fd2_display_dialog_scene 第 2 個參數（頁編號，當章節文字資源開頭 int16 位移表的索引）；0x20C56 再推 `data_fd2_current_chapter_text_ptr` 當第 1 個參數；段落編號是劇情資料的識別碼，角色 1 死亡時顯示	
-I:00020c64:1	named_const	`data_fd2_chapter_event_or_battle_end_code` 的戰鬥結束碼 1：遊戲結束（敗北），src/ 寫成字面 1	00020c39-00020c3b,00020c5c-00020c64	agent	角色 1 死亡、顯示段落 7 的對話後寫入，是函式最後一次寫入，覆蓋前面寫的 2 或 1；與 0x20C25 同值，同屬 0、1、2 一組結束碼列舉值	
+I:00020c64:1	named_const	`data_fd2_battle_end_code` 的戰鬥結束碼 1：遊戲結束（敗北），src/ 寫成字面 1	00020c39-00020c3b,00020c5c-00020c64	agent	角色 1 死亡、顯示段落 7 的對話後寫入，是函式最後一次寫入，覆蓋前面寫的 2 或 1；與 0x20C25 同值，同屬 0、1、2 一組結束碼列舉值	

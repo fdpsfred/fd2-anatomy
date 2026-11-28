@@ -22,9 +22,9 @@ I:000141b8:1	named_const	fd2_pathfind_to_destination 回傳的找不到路徑哨
 S:000141e2:R	local_array_elem	框架 −0x14 路徑輸出緩衝區的第 0 byte：找到的目的地 x 座標	000141df,000141e2,000141ec,00014214	agent	ADD ESP,4 後 ESP 為入口 −0x18，+4 得 −0x14；fd2_pathfind_record_destination_xy 寫入的 x，與起點 x 比較後以第 1 個參數傳給 fd2_ai_walk_to_target_tile	
 S:000141e7:R	local_array_elem	框架 −0x14 路徑輸出緩衝區的第 1 byte：找到的目的地 y 座標	000141e7,000141f0,00014213	agent	ESP 為入口 −0x18，+5 得 −0x13；fd2_pathfind_record_destination_xy 寫入的 y，與起點 y 比較後以第 2 個參數傳給 fd2_ai_walk_to_target_tile	
 S:000141f0:R	local_var	框架 −0x18：角色起點 y 座標	000141ec,000141ee,000141f0,000141f3	agent	ESP 為入口 −0x18，[ESP] 即 −0x18；x、y 都相同時跳到 0x14230 以 EBP（0）回傳，不移動	
-I:000141f5:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	000141f5,00014203	agent	MOV dword ptr [0x51A83],0x0 直接寫入游標疊圖模式全域，接著平移游標到角色；其他函式的紀錄把同一個全域的值 0 歸為模式列舉中「無疊圖」的值	
+I:000141f5:1	named_const	`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	000141f5,00014203	agent	MOV dword ptr [0x51A83],0x0 直接寫入游標疊圖模式全域，接著平移游標到角色；其他函式的紀錄把同一個全域的值 0 歸為模式列舉中「無疊圖」的值	
 S:000141ff:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：角色索引，傳給 fd2_pan_cursor_to_char	000141ff,00014203,00014208	agent	ESP 為入口 −0x18，+0x1C 得入口 +4；依 callee 紀錄取該角色的 `pos_x`、`pos_y` 當作游標平移目標	
 S:0001420b:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：隊伍選擇旗標，以第 4 個參數傳給 fd2_ai_walk_to_target_tile	0001420b,00014215	agent	ESP 為入口 −0x18，+0x20 得入口 +8；最先推入即 callee 的第 4 個參數，依 callee 紀錄原樣傳給 fd2_paint_threat_overlay_for_team 等	
 S:0001420f:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：角色索引，以第 3 個參數傳給 fd2_ai_walk_to_target_tile	0001420b,0001420f,00014215	agent	前一個 PUSH 後 ESP 為入口 −0x1C，+0x20 得入口 +4；依 callee 紀錄是走動角色的 `runtime_char` 陣列索引	
 I:00014221:1	flag_value	回傳值 1（真）：已走到目標格	0001421d,0001421f,00014221,00014230	agent	fd2_ai_walk_to_target_tile 回傳非 0 時 EBP 設為 1，經 0x14230 MOV EAX,EBP 回傳；EBP 在 0x14132 以 XOR 初始化為 0；呼叫者 fd2_enemy_turn_action_dispatcher 只以 TEST EAX,EAX 判斷（0x13B0F）	
-I:00014226:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 1（只在游標格畫 sprite 0）；src/ 寫成字面值 1	00014226	agent	走動結束後恢復游標疊圖模式；其他函式的紀錄把同一個全域的值 1 歸為「只在游標格畫 sprite 0」的模式列舉值，不是布林	
+I:00014226:1	named_const	`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 1（只在游標格畫 sprite 0）；src/ 寫成字面值 1	00014226	agent	走動結束後恢復游標疊圖模式；其他函式的紀錄把同一個全域的值 1 歸為「只在游標格畫 sprite 0」的模式列舉值，不是布林	

@@ -3,7 +3,7 @@
 判斷者：agent
 
 ## 參數
-- 第 1 個堆疊參數（入口 ESP +4，cdecl 堆疊呼叫）：角色索引，乘 0x50 後加到 `data_fd2_battle_runtime_char_array_ptr` 得該角色的 `runtime_char` 紀錄；回傳值 EAX 是 8 格 `inventory_slots` 中旗標位元 0x80（`SLOT_EMPTY`）為 0 的格數，即非空格數（0～8）。依據：0001b8b0, 0001b8b3, 0001b8c1, 0001b8c7, 0001b8db, 0001b8e0, 0001b8e3
+- 第 1 個堆疊參數（入口 ESP +4，cdecl 堆疊呼叫）：角色索引，乘 0x50 後加到 `data_fd2_battle_runtime_char_array_ptr` 得該角色的 `runtime_char` 紀錄；回傳值 EAX 是 8 格 `inventory` 中旗標位元 0x80（`SLOT_EMPTY`）為 0 的格數，即非空格數（0～8）。依據：0001b8b0, 0001b8b3, 0001b8c1, 0001b8c7, 0001b8db, 0001b8e0, 0001b8e3
 
 ## 手寫組語函式
 - 否：入口是 `PUSH 0x8` 加 `CALL __CHK` 的編譯器序言，其餘是一般的計數迴圈與 EBX 保存。依據：0001b8a6, 0001b8ab, 0001b8b0, 0001b8e5

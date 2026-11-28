@@ -10,8 +10,8 @@ S:000317ba:W	local_var	框架 −0x18（int32）：角色索引 char_idx	000317b
 S:000317bd:R	local_var	框架 −0x18（int32）：角色索引 char_idx	000317bd,000317c0,000317c6	agent	讀到 EAX 後與 data_fd2_shared_menu_party_member_count 以有號 JGE 比較，達上限跳到 0x31853 結束；未達則當 `runtime_char` 陣列索引	
 I:000317ce:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 2 得 idx*4	000317cc-000317d3	agent	EBX = idx，SHL 2 後 ADD EAX 得 idx*5，再 SHL 4 得 idx*0x50	
 I:000317d3:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 4 把 idx*5 變成 idx*0x50	000317d1,000317d3,000317d6,000317dc	agent	結果加上 data_fd2_battle_runtime_char_array_ptr 讀出的陣列起點得 &runtime_char[idx]	
-M:000317de:R	struct_field	`runtime_char` +0x07（byte，`portrait_id`）	000317d6-000317de	agent	ESI = 陣列起點 + idx*0x50；MOVZX 到 EBX 後用於三個篩選比較、計算目標頭像 ID、查表與悠妮判斷	
-M:000317e2:R	struct_field	`runtime_char` +0x21（byte，`status_flags_block` [0]：等級）	000317e2,000317e6,000317e9	agent	MOVZX 到 EAX 後與 0x14 有號比較，小於則跳過此角色	
+M:000317de:R	struct_field	`runtime_char` +0x07（byte，`form_id`）	000317d6-000317de	agent	ESI = 陣列起點 + idx*0x50；MOVZX 到 EBX 後用於三個篩選比較、計算目標頭像 ID、查表與悠妮判斷	
+M:000317e2:R	struct_field	`runtime_char` +0x21（byte，`level`：等級）	000317e2,000317e6,000317e9	agent	MOVZX 到 EAX 後與 0x14 有號比較，小於則跳過此角色	
 I:000317e6:1	named_const	可轉職的最低等級 20（0x14）；src/ 寫成字面值 0x14，沒有具名常數	000317e2,000317e6,000317e9	agent	遊戲規則數值：等級 < 20 由 JL 跳回 0x317BA 跳過	
 I:000317eb:1	named_const	基本職頭像 ID 的上限 0x12（不含）：等於 `data_fd2_ui_per_basic_portrait_class_change_key_item_id_table` 的長度 18；src/ 寫成字面值 0x12	000317eb,000317ee,0003180a	agent	portrait_id ≥ 0x12 由有號 JGE 跳過；通過的 portrait_id 在 0x3180A 當 18 筆表的索引，所以此值就是該表長度	
 I:000317f0:1	named_const	頭像 ID 7（蘭斯洛特）：排除在轉職候選之外；src/ 寫成字面值 7	000317f0,000317f3	agent	遊戲 ID：portrait_id == 7 由 JZ 跳過，其餘基本職頭像都列為候選	

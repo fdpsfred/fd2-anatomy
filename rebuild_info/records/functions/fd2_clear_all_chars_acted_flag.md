@@ -3,7 +3,7 @@
 判斷者：agent
 
 ## 參數
-- 無參數：函式只讀全域 `data_fd2_battle_runtime_char_array_ptr` 與 `data_fd2_battle_party_member_count`，沒有讀 EAX、EDX、EBX、ECX 的入口值，也沒有讀堆疊參數（EBX 先 PUSH 保存、EDX 以 XOR 清 0）。依據：00013540, 00013541, 00013550, 0001355b
+- 無參數：函式只讀全域 `data_fd2_battle_runtime_char_array_ptr` 與 `data_fd2_battle_runtime_char_count`，沒有讀 EAX、EDX、EBX、ECX 的入口值，也沒有讀堆疊參數（EBX 先 PUSH 保存、EDX 以 XOR 清 0）。依據：00013540, 00013541, 00013550, 0001355b
 
 ## 手寫組語函式
 - 否：入口是 `PUSH 0x8` 加 `CALL __CHK` 的編譯器序言，迴圈是一般的索引乘 0x50 定址與 CMP/JL 迴圈。依據：00013536, 0001353b, 00013545-00013561

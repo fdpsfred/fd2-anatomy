@@ -19,7 +19,7 @@ I:00033536:0	named_const	對話文字字形本體的調色盤索引 0xCD；src/ 
 I:0003353b:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0003353b,00033540,0003354f	agent	0x3354F CALL fd2_display_dialog_scene 的第 4 個參數（入口 +0x10，輸出區的列距）；輸出目的是 VGA 畫面 0xA0000，所以列距是畫面寬度	
 I:00033540:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	00033540,0003354f	agent	硬體位址：0x3354F CALL fd2_display_dialog_scene 的第 3 個參數（入口 +0xC，起始輸出位址）	
 D:00033545:1	plain_value	段落組內的第 2 個段落：段落組起點 +1	00033510,00033545,00033548,0003354f	agent	LEA EAX,[EBX+1] 以 0x33510 MOVZX 得到的起點 EBX 加 1，0x33548 PUSH 成為 fd2_display_dialog_scene 第 2 個參數（頁編號）；組內位置的 +1，src/ 寫成 page_base + 1	
-I:00033557:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	00033557,00033563	agent	MOV dword ptr [0x51A83],0x0 在第二段對話之後、0x33563 過場事件之前直接寫入游標疊圖模式全域；其他函式的紀錄把同一個全域的值 0 歸為模式列舉中「無疊圖」的值，不是計數的歸零	
+I:00033557:1	named_const	`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	00033557,00033563	agent	MOV dword ptr [0x51A83],0x0 在第二段對話之後、0x33563 過場事件之前直接寫入游標疊圖模式全域；其他函式的紀錄把同一個全域的值 0 歸為模式列舉中「無疊圖」的值，不是計數的歸零	
 I:00033561:0	named_const	過場事件編號 0x30；src/ 寫成字面值 0x30，沒有具名常數	00033561,00033563,00033568	agent	fd2_cutscene_event_trigger 的唯一參數（入口 +4，0x33568 ADD ESP,4 清除），依 callee 紀錄原樣傳給 fd2_get_cutscene_event_script 選出過場腳本；事件編號是劇情資料的識別碼	
 I:0003356b:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字輸出時執行肖像眨眼動畫的旗標），值 1（真）	0003356b,0003358c	agent	9 次 PUSH 中最先推入，0x3358C CALL 時位於入口 ESP +0x24；依 callee 紀錄是布林旗標	
 I:0003356d:0	named_const	對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	0003356d,0003358c	agent	0x3358C CALL fd2_display_dialog_scene 的第 8 個參數（入口 +0x20，每行文字的高度），畫面幾何	

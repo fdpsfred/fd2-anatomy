@@ -4,7 +4,7 @@
 
 ## 參數
 - 第 1 個堆疊參數（入口 ESP +4，cdecl 堆疊呼叫，唯一呼叫者 0x2D2EB）：結尾放大縮小姿勢動畫的來源位圖位址（320×200、每像素 1 byte），存進 EBP 後只以第 3 個參數傳給 fd2_blit_scaled_chapter_pose，本函式不釋放。依據：0002e352, 0002e5fa, 0002e648
-- 回傳值 EAX：`data_fd2_chapter_intro_menu_cursor_state` 為 0 時是 1，否則 0；由框架 −0x1C 讀出後 JMP 到共用尾段 0x2D9F6 返回。依據：0002e358, 0002e69e-0002e6b3
+- 回傳值 EAX：`data_fd2_ui_town_menu_cursor` 為 0 時是 1，否則 0；由框架 −0x1C 讀出後 JMP 到共用尾段 0x2D9F6 返回。依據：0002e358, 0002e69e-0002e6b3
 
 ## 手寫組語函式
 - 否：入口是 `PUSH 0x50` 加 `CALL __CHK` 的編譯器序言，其餘是一般的 cdecl 呼叫與 `ADD ESP` 清除；結尾 JMP 到另一函式的共用尾段是 Watcom 的尾段合併。依據：0002e341-0002e34f, 0002e6b3

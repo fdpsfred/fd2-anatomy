@@ -18,7 +18,7 @@
 ## 痕跡候選
 - 0x1D2A0 的 JZ 永不成立：走到 0x1D28F 必須是 `spell_effect` +3 非 0 而且法術編號不是 0x17（0x1D193 跳來時 EAX 為 0、0x1D289 已跳走），所以再比一次 0x17 的分支走不到。依據：0001d18d-0001d1aa, 0001d287-0001d2a0
 - 0x1D479 的間接呼叫只在法術編號 9～0x1B 且不是 0x18 時執行，所以本呼叫點用不到 `data_fd2_battle_spell_handler_table` 的第 0～8 項與第 0x18 項（表另外被 fd2_execute_ai_offensive_spell 0x1541F 引用）。依據：0001d40c-0001d421, 0001d479
-- 施法距離為 0 的分支先在 0x1D188 把 `data_fd2_battle_anim_phase` 寫成 `area` + 2，0x1D366 讀回減 2 當範圍代碼後在 0x1D36E 覆寫成 1，中間沒有呼叫會讀它。依據：0001d188, 0001d366-0001d36e
+- 施法距離為 0 的分支先在 0x1D188 把 `data_fd2_battle_cursor_overlay_mode` 寫成 `area` + 2，0x1D366 讀回減 2 當範圍代碼後在 0x1D36E 覆寫成 1，中間沒有呼叫會讀它。依據：0001d188, 0001d366-0001d36e
 
 ## 只以位址傳出的堆疊實體
 - 框架 −0xE8 起 0x64 byte（到 −0x84）的目標 `runtime_char` 索引 byte 陣列：位址以第 3 個參數傳給 fd2_compute_aoe_targets（0x1D1B8、0x1D200、0x1D2AE、0x1D319、0x1D37D 的 LEA）與 fd2_scan_chars_along_line_with_team_filter（0x1D34B 的 LEA），以第 3 個參數傳給 fd2_wait_for_action_target_input（0x1D1D1、0x1D2DA `MOV EBX,ESP`，0x1D3A6 `MOV EAX,ESP`），以第 4 個參數傳給 fd2_play_spell_cast_sequence（0x1D423 `MOV EAX,ESP`），以第 3 個參數傳給處理表函式（0x1D46E `MOV EBX,ESP`）；本函式自己只在 0x1D230 讀第 0 項。依據：0001d1b8, 0001d1d1, 0001d200, 0001d230, 0001d2ae, 0001d2da, 0001d319, 0001d34b, 0001d37d, 0001d3a6, 0001d423, 0001d46e

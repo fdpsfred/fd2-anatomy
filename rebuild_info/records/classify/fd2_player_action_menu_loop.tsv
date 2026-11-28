@@ -4,14 +4,14 @@ I:000188a5:1	named_const	`data_fd2_ui_player_action_menu_state_template` 的元�
 M:000188b1:R	block_range	0x53F12（`data_fd2_ui_player_action_menu_state_template`）起整段 16 byte：4 個 int32 選項停用旗標（全部為 0）	000188a5,000188ac,000188b1	agent	REP MOVSD 以 ESI=0x53F12 讀 4 個 dword 整段複製到框架；複製本身不區分個別元素，元素意義在 fd2_player_inline_action_menu_dispatch 讀框架副本時決定	len=I:000188a5:1*4
 M:000188b1:W	block_range	框架 −0x3C 起 16 byte 的 int32[4] 選項停用旗標陣列（第 0～3 項依序是攻擊、法術、道具、待機，非 0 表示停用），整段寫入	000188a5,000188aa,000188b1	agent	同一條 REP MOVSD 的寫入端；0x188AA MOV EDI,ESP 時 ESP 為入口 −0x3C，EDI 即框架 −0x3C；本函式之後只在 0x18A72 寫第 1 項，並把陣列位址以第 2 個參數傳給 fd2_player_inline_action_menu_dispatch	len=I:000188a5:1*4
 I:000188b3:1	flag_value	`data_fd2_battle_player_action_result_code` 的初始值 0（假，尚未執行行動）	000188b3,00018aa1,00018af7,00018b50	agent	進入時清為 0；其他函式在行動執行後寫 1，本函式只把它與 0 比較並以它當回傳值，當真假值使用
-I:000188bd:1	named_const	寫入 `data_fd2_battle_ai_post_action_consequence_idx` 的「沒有待處理事件」哨兵值 0xFF；src/ 寫成字面值 0xFF，沒有具名常數	000188bd	agent	行動前重設成哨兵；fd2_check_tile_event_post_action 在格事件後續紀錄符合時才寫入有效索引，其他函式的紀錄把同一全域的 0xFF 歸為「無事件」哨兵
+I:000188bd:1	named_const	寫入 `data_fd2_chapter_pending_event_handler_idx` 的「沒有待處理事件」哨兵值 0xFF；src/ 寫成字面值 0xFF，沒有具名常數	000188bd	agent	行動前重設成哨兵；fd2_check_tile_event_post_action 在格事件後續紀錄符合時才寫入有效索引，其他函式的紀錄把同一全域的 0xFF 歸為「無事件」哨兵
 I:000188c9:1	stride_part	`runtime_char` 元素大小 0x50 的分解：索引 ×4（SHL 2）	000188c7-000188d7	agent	EAX = idx；SHL 2 得 ×4，ADD EBP 得 ×5，SHL 4 得 ×0x50，加上陣列基底指標得角色紀錄位址
 I:000188ce:1	stride_part	`runtime_char` 元素大小 0x50 的分解：×5 後 ×16（SHL 4）	000188c7-000188d7	agent	與 0x188C9 的 SHL 2、0x188CC 的 ADD 合成 idx×0x50
-M:000188d9:R	struct_field	`runtime_char` +0x3B（uint8，`combat_aux_block` 第 0x14 byte）：剩餘移動步數，元素為參數索引所指的角色	000188c7-000188d7,000188d9,000188dd	agent	ESI = 基底 + idx×0x50，MOVZX 讀 byte [ESI+0x3B] 存進框架 −0x24；之後當 malloc 大小（路徑緩衝區）、flood fill 與路徑搜尋的移動步數上限
+M:000188d9:R	struct_field	`runtime_char` +0x3B（uint8，`move_range`）：剩餘移動步數，元素為參數索引所指的角色	000188c7-000188d7,000188d9,000188dd	agent	ESI = 基底 + idx×0x50，MOVZX 讀 byte [ESI+0x3B] 存進框架 −0x24；之後當 malloc 大小（路徑緩衝區）、flood fill 與路徑搜尋的移動步數上限
 S:000188dd:W	local_var	框架 −0x24 的 dword：剩餘移動步數（`runtime_char` +0x3B 零擴展）	000188d9,000188dd,00018912,0001893c,000189eb	agent	ESP 為入口 −0x3C，+0x18 得 −0x24；讀者 0x18912（malloc 大小）、0x1893C（flood fill 第 4 個參數）、0x189EB（路徑搜尋第 4 個參數）
 M:000188e1:R	struct_field	`runtime_char` +0x20（uint8，`job_id`）：預設的移動消耗列職業編號	000188e1,000188ee-00018908	agent	MOVZX 到 EBX；fd2_check_char_status_immunity 非 0 時被 0x13 取代，頭像編號 0x1C 時被 0x10 取代，再推入當 fd2_get_movement_cost_table_for_job 的參數
 I:000188f2:1	named_const	職業編號 0x13（龍騎士，assets/proper_nouns.md 識別字 DRAGON_KNIGHT）：改用它的移動消耗列；src/ 寫成字面 0x13，沒有具名常數	000188e6,000188ee,000188f0,000188f2,00018907,00018908	agent	fd2_check_char_status_immunity 回傳 1（職業 0x13 或種族 4、5，且頭像編號不是 0x1C）時以職業 0x13 的移動消耗列取代自己的職業；是職業 ID 空間中的特定值
-M:000188f9:R	struct_field	`runtime_char` +0x07（uint8，`portrait_id`）：頭像編號，元素為參數索引所指的角色	000188d7,000188f9,000188fd	agent	ESI 在 0x188D7 設為角色紀錄，callee 保留 ESI；只在 fd2_check_char_status_immunity 回傳 0 時讀取並與 0x1C 比較
+M:000188f9:R	struct_field	`runtime_char` +0x07（uint8，`form_id`）：頭像編號，元素為參數索引所指的角色	000188d7,000188f9,000188fd	agent	ESI 在 0x188D7 設為角色紀錄，callee 保留 ESI；只在 fd2_check_char_status_immunity 回傳 0 時讀取並與 0x1C 比較
 I:000188fd:1	named_const	`runtime_char` +0x07 頭像編號的值 0x1C（src/ 沒有對應的常數名稱）	000188f9,000188fd,00018900,00018902	agent	頭像編號等於 0x1C 時改用職業 0x10 的移動消耗列；值是頭像編號 ID 空間中的一個特定值，與 fd2_check_char_status_immunity 排除的頭像編號相同
 I:00018902:1	named_const	職業編號 0x10（鬥士，assets/proper_nouns.md 識別字 GLADIATOR）：改用它的移動消耗列；src/ 寫成字面 0x10，沒有具名常數	000188fd,00018900,00018902,00018907,00018908	agent	頭像編號 0x1C 的角色以職業 0x10 的移動消耗列計算移動範圍；是職業 ID 空間中的特定值
 S:00018912:R	local_var	框架 −0x24 的 dword：剩餘移動步數	00018912,00018916	agent	ESP 為入口 −0x3C，+0x18 得 −0x24；推入當 malloc（0x36D16）的大小，配置每步 1 byte 的路徑方向碼緩衝區
@@ -38,13 +38,13 @@ S:000189eb:R	local_var	框架 −0x24 的 dword：剩餘移動步數	000189eb,00
 S:000189ef:R	local_var	框架 −0x18 的 dword：出發格 y	000189ef,000189f8	agent	ESP 為入口 −0x58，+0x40 得 −0x18；成為 fd2_pathfind_to_destination 的第 3 個參數（起點 y）；目的地座標由游標全域推入
 S:000189f3:R	local_var	框架 −0x14 的 dword：出發格 x	000189f3,000189f8	agent	ESP 為入口 −0x5C，+0x48 得 −0x14；成為 fd2_pathfind_to_destination 的第 2 個參數（起點 x）
 S:00018a02:W	local_var	框架 −0x28 的 dword：fd2_pathfind_to_destination 回傳的路徑步數（0xFF 表示找不到路徑）	000189f8,000189fd,000189ff,00018a02,00018b24	agent	ADD ESP,0x28 後 ESP 為入口 −0x3C，+0x14 得 −0x28；同一個值也在 EDI，EDI 供 0x18A38～0x18A4C 判斷與走路動畫，這個槽只在 0x18B24 區分 0 與 0xFF
-I:00018a14:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	00018a14,00018a26	agent	平移游標回出發格前把疊圖模式設為 0；其他函式的紀錄把同一全域的值 0 歸為模式列舉中「無疊圖」的值
+I:00018a14:1	named_const	`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	00018a14,00018a26	agent	平移游標回出發格前把疊圖模式設為 0；其他函式的紀錄把同一全域的值 0 歸為模式列舉中「無疊圖」的值
 S:00018a1e:R	local_var	框架 −0x18 的 dword：出發格 y	00018a1e,00018a26	agent	ESP 為入口 −0x3C，+0x24 得 −0x18；fd2_pan_cursor_to_tile_animated 的第 2 個參數
 S:00018a22:R	local_var	框架 −0x14 的 dword：出發格 x	00018a22,00018a26	agent	ESP 為入口 −0x40，+0x2C 得 −0x14；fd2_pan_cursor_to_tile_animated 的第 1 個參數
-I:00018a2e:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 1（只在游標格畫 sprite 0）；src/ 寫成字面值 1	00018a26,00018a2e	agent	游標平移結束後恢復疊圖模式；其他函式的紀錄把值 1 歸為模式列舉值，不是布林
+I:00018a2e:1	named_const	`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 1（只在游標格畫 sprite 0）；src/ 寫成字面值 1	00018a26,00018a2e	agent	游標平移結束後恢復疊圖模式；其他函式的紀錄把值 1 歸為模式列舉值，不是布林
 I:00018a40:1	named_const	fd2_pathfind_to_destination 回傳的「找不到路徑」哨兵 0xFF；src/ 寫成字面 0xFF，沒有具名常數	000189fd,00018a38-00018a46	agent	步數為 0 或 0xFF 時跳到 0x18B24 不走動；其餘值當步數傳給走路動畫
 S:00018a4d:R	local_var	框架 −0x20 的 dword：路徑方向碼緩衝區指標	00018a4c,00018a4d,00018a52	agent	PUSH EDI 後 ESP 為入口 −0x40，+0x20 得 −0x20；成為 fd2_walk_path_animation_loop 的第 2 個參數（方向碼陣列），第 3 個參數是 EDI 的步數
-M:00018a5f:R	struct_field	`runtime_char` +0x07（uint8，`portrait_id`）：頭像編號，元素為參數索引所指的角色	000188d7,00018a5a,00018a5f,00018a63	agent	ESI 仍是 0x188D7 設定的角色紀錄（callee 保留 ESI）；走完路徑後與 0x12、0x13、0x22 比較
+M:00018a5f:R	struct_field	`runtime_char` +0x07（uint8，`form_id`）：頭像編號，元素為參數索引所指的角色	000188d7,00018a5a,00018a5f,00018a63	agent	ESI 仍是 0x188D7 設定的角色紀錄（callee 保留 ESI）；走完路徑後與 0x12、0x13、0x22 比較
 I:00018a63:1	named_const	`runtime_char` +0x07 頭像編號的值 0x12（src/ 沒有對應的常數名稱）	00018a5f,00018a63,00018a66,00018a7a	agent	頭像編號是 0x12、0x13、0x22 之一時移動後不停用法術選項；值是頭像編號 ID 空間中的特定值
 I:00018a68:1	named_const	`runtime_char` +0x07 頭像編號的值 0x13（src/ 沒有對應的常數名稱）	00018a68,00018a6b,00018a7a	agent	同 0x18A63，三個例外頭像編號之一
 I:00018a6d:1	named_const	`runtime_char` +0x07 頭像編號的值 0x22（src/ 沒有對應的常數名稱）	00018a6d,00018a70,00018a72	agent	同 0x18A63，三個例外頭像編號之一；不相等時落到 0x18A72 停用法術

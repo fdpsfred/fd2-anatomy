@@ -8,7 +8,7 @@ S:000190e6:R	local_var	框架 −0x14：游標所在格的圖塊屬性 byte	0001
 M:000190f6:R	array_elem	`data_fd2_field_map_tile_event_consumed_flags_ptr` 指向的格事件已觸發旗標陣列（每個事件編號 1 byte）第「格事件編號」項	000190d8,000190f1,000190f6,000190fa,000190fc	agent	EAX 是 0x190F1 從指標全域讀出的陣列起點，EDI 是 0x190D8 讀出的格事件編號；MOVZX 讀 byte 後非 0 時 JNZ 0x1951B 返回（已觸發過的格不再處理）	
 I:00019104:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 2 把索引乘 4	00019102,00019104,00019107	agent	ESI＝EBP（角色索引）後 SHL 2，0x19107 ADD ESI,EBP 得 idx×5，與 0x19109 的 SHL 4 合起來是 idx×0x50（`RUNTIME_CHAR_SIZE`）	
 I:00019109:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 4 把 idx×5 再乘 16 得 idx×0x50	00019107,00019109,0001910c,00019111	agent	乘積 ESI 在 0x19111 與 0x1910C 讀到的 `data_fd2_battle_runtime_char_array_ptr` 指標值相加，成為該角色紀錄的位址，全程保留在 ESI	
-M:00019118:R	struct_field	`runtime_char` 第「參數 1」個元素 +0x07 `portrait_id`（uint8）	00019111,00019118,0001911c,0001911d	agent	ESI 是 0x19111 算出的角色紀錄位址（fd2_clear_keyboard_buffer 以 PUSH／POP 保存 ESI）；MOVZX 讀 byte 後推入，成為 fd2_dialog_open_speaker_portrait 的第 1 個參數（其紀錄：DATO.DAT 肖像編號），以觸發格事件的角色當說話者	
+M:00019118:R	struct_field	`runtime_char` 第「參數 1」個元素 +0x07 `form_id`（uint8）	00019111,00019118,0001911c,0001911d	agent	ESI 是 0x19111 算出的角色紀錄位址（fd2_clear_keyboard_buffer 以 PUSH／POP 保存 ESI）；MOVZX 讀 byte 後推入，成為 fd2_dialog_open_speaker_portrait 的第 1 個參數（其紀錄：DATO.DAT 肖像編號），以觸發格事件的角色當說話者	
 I:00019125:1	named_const	圖塊屬性項 +0 byte 的位元 5（0x20，寶箱格；為 0 時是寶藏格）；src/ 寫成字面值 0x20，沒有具名常數	00019125,0001912a,00019143,00019161	agent	位元遮罩：TEST 的運算元本身就是遮罩；位元為 1 時顯示文字頁 0x1A5「發現寶箱，要打開嗎？」，為 0 時 JZ 0x1914A 改顯示 0x1AC「發現寶藏，要挖掘嗎？」（assets/text/global_text.md Page 421、428）	
 S:00019125:R	local_var	框架 −0x14：游標所在格的圖塊屬性 byte	00019122,00019125,0001912a	agent	0x19122 ADD ESP,0x4 後 ESP 回到入口 −0x24，[ESP+0x10] 即 −0x14；測位元 0x20 選擇詢問文字頁	
 I:0001912c:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字顯示時的肖像眨眼動畫旗標），值 1（真）	0001912c,00019148,00019166,0001916c,00019171	agent	最先推入，經 0x19148 JMP 後 0x19166 推入 [0x53A7D] 共 9 個，依 cdecl 成為第 9 個參數（callee 入口 +0x24），0x19171 ADD ESP,0x24 清除；依 callee 紀錄只當真假值使用	
@@ -62,7 +62,7 @@ I:00019259:0	flag_value	fd2_wait_for_input_dialog_with_blink 第 1 個參數（�
 I:00019272:0	plain_value	肖像畫格編號 0	00019272,00019274,00019279	agent	fd2_paint_portrait_to_dialog_area 的第 1 個參數（畫格位移表的索引）；背包已滿的路徑	
 I:0001927c:0	flag_value	fd2_wait_for_input_dialog_with_blink 第 1 個參數（等待按鍵時畫動畫游標的旗標），值 0（假）	0001927c,0001927e,00019283	agent	依 callee 紀錄只有等於 1 時畫游標，當真假值使用	
 I:0001928b:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0x64（100）	0001928b,0001928d,00019292	agent	關閉取得道具的對話框後等待 100 毫秒再開「道具滿了」對話框	
-M:00019295:R	struct_field	`runtime_char` 第「參數 1」個元素 +0x07 `portrait_id`（uint8）	00019111,00019295,00019299,0001929a	agent	ESI 仍是 0x19111 算出的角色紀錄位址（期間的 callee 都保存 ESI）；推入成為 fd2_dialog_open_speaker_portrait 的第 1 個參數（DATO.DAT 肖像編號），重新開啟對話框	
+M:00019295:R	struct_field	`runtime_char` 第「參數 1」個元素 +0x07 `form_id`（uint8）	00019111,00019295,00019299,0001929a	agent	ESI 仍是 0x19111 算出的角色紀錄位址（期間的 callee 都保存 ESI）；推入成為 fd2_dialog_open_speaker_portrait 的第 1 個參數（DATO.DAT 肖像編號），重新開啟對話框	
 I:000192a2:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字顯示時的肖像眨眼動畫旗標），值 1（真）	000192a2,000192be,000192c4,000192c9	agent	最先推入，0x192BE 推入 [0x53A7D] 後共 9 個，成為第 9 個參數（callee 入口 +0x24），0x192C9 ADD ESP,0x24 清除	
 I:000192a4:0	named_const	遊戲文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	000192a4,000192c4	agent	畫面幾何：成為 fd2_display_dialog_scene 的第 8 個參數（callee 入口 +0x20）	
 I:000192a6:0	named_const	遊戲文字的背景色盤索引 0x4A；src/ 寫成字面值 0x4A，沒有具名常數	000192a6,000192c4	agent	成為 fd2_display_dialog_scene 的第 7 個參數（callee 入口 +0x1C，字形背景的色盤索引）	
@@ -83,7 +83,7 @@ I:0001934c:1	stride_part	撿取表每項 3 byte 的乘法分解：格事件編�
 S:00019353:R	local_var	框架 −0x1C：換下的道具 ID	00019341,00019353,00019357	agent	0x19341 ADD ESP,0x8 後 ESP 為入口 −0x24，[ESP+0x8] 即 −0x1C；低 16 bit 寫到撿取表該項 +0x54	
 M:00019357:W	array_elem	`data_fd2_tile_event_data_table_ptr` 指向的 FDFIELD 章節區塊 +0x53 起每項 3 byte 的撿取表第「格事件編號」項 +1 起的 uint16（撿取參數）：改成換下的道具 ID	00019344-00019351,00019353,00019357	agent	EAX＝區塊起點 + idx×3，寫 [EAX+0x54] 的 word；種類 byte（+0x53）不改仍是 0，已觸發旗標也不寫，所以寶箱／寶藏格改裝換下的道具、仍可再次打開	
 I:0001935b:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0x64（100）	0001935b,0001935d,00019362	agent	交換完成後等待 100 毫秒再重新開啟對話框	
-M:00019365:R	struct_field	`runtime_char` 第「參數 1」個元素 +0x07 `portrait_id`（uint8）	00019111,00019365,00019369,0001936a	agent	ESI 仍是角色紀錄位址；推入成為 fd2_dialog_open_speaker_portrait 的第 1 個參數（DATO.DAT 肖像編號）	
+M:00019365:R	struct_field	`runtime_char` 第「參數 1」個元素 +0x07 `form_id`（uint8）	00019111,00019365,00019369,0001936a	agent	ESI 仍是角色紀錄位址；推入成為 fd2_dialog_open_speaker_portrait 的第 1 個參數（DATO.DAT 肖像編號）	
 S:00019372:R	local_var	框架 −0x18：換下的道具 ID	0001936f,00019372,00019376,0001937b	agent	0x1936F ADD ESP,0x4 後 ESP 為入口 −0x24，[ESP+0xC] 即 −0x18（0x19320 寫入的值）；加 0xB5 後寫進 `data_fd2_dialog_drop_swap_text_id_param`	
 I:00019376:1	named_const	遊戲文字中道具名稱的起始頁 0xB5（道具 ID + 0xB5 = 該道具名稱的文字頁）；src/ 寫成字面值 0xB5，沒有具名常數	00019372,00019376,0001937b	agent	遊戲 ID 基底：換下的道具 ID 加 0xB5 寫進 `data_fd2_dialog_drop_swap_text_id_param`，供文字頁 0x1A9 的第二個道具名稱使用；與 0x191DD 是同一常數	
 I:00019380:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字顯示時的肖像眨眼動畫旗標），值 1（真）	00019380,0001939c,000193a2,000193a7	agent	最先推入，0x1939C 推入 [0x53A7D] 後共 9 個，成為第 9 個參數（callee 入口 +0x24），0x193A7 ADD ESP,0x24 清除	
@@ -97,7 +97,7 @@ I:00019397:0	named_const	遊戲文字頁 0x1A9（「拿起〈道具 A〉，把�
 I:000193aa:0	plain_value	肖像畫格編號 0	000193aa,000193ac,000193b1	agent	fd2_paint_portrait_to_dialog_area 的第 1 個參數（畫格位移表的索引）	
 I:000193b4:0	flag_value	fd2_wait_for_input_dialog_with_blink 第 1 個參數（等待按鍵時畫動畫游標的旗標），值 0（假）	000193b4,000193b6,000193bb,00019561	agent	依 callee 紀錄只有等於 1 時畫游標；經 0x193BB JMP 後由 0x19561 ADD ESP,0x4 清除	
 I:000193c0:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0x64（100）	000193c0,000193c2,000193c7	agent	背包選擇按 Esc 取消（fd2_inventory_selection_modal_dispatch 回傳 0，0x1930E JZ）後等待 100 毫秒再重新開啟對話框	
-M:000193ca:R	struct_field	`runtime_char` 第「參數 1」個元素 +0x07 `portrait_id`（uint8）	00019111,000193ca,000193ce,000193cf	agent	ESI 仍是角色紀錄位址；推入成為 fd2_dialog_open_speaker_portrait 的第 1 個參數（DATO.DAT 肖像編號）	
+M:000193ca:R	struct_field	`runtime_char` 第「參數 1」個元素 +0x07 `form_id`（uint8）	00019111,000193ca,000193ce,000193cf	agent	ESI 仍是角色紀錄位址；推入成為 fd2_dialog_open_speaker_portrait 的第 1 個參數（DATO.DAT 肖像編號）	
 I:000193d7:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字顯示時的肖像眨眼動畫旗標），值 1（真）	000193d7,000193f3,000193f9,000193fe	agent	最先推入，0x193EE 的頁編號與 0x193F3 推入 [0x53A7D] 後共 9 個，成為第 9 個參數（callee 入口 +0x24），0x193FE ADD ESP,0x24 清除	
 I:000193d9:0	named_const	遊戲文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	000193d9,000193f9	agent	畫面幾何：成為 fd2_display_dialog_scene 的第 8 個參數（callee 入口 +0x20）	
 I:000193db:0	named_const	遊戲文字的背景色盤索引 0x4A；src/ 寫成字面值 0x4A，沒有具名常數	000193db,000193f9	agent	成為 fd2_display_dialog_scene 的第 7 個參數（callee 入口 +0x1C，字形背景的色盤索引）	
@@ -152,7 +152,7 @@ I:000194d4:0	flag_value	fd2_wait_for_input_dialog_with_blink 第 1 個參數（�
 M:000194f3:W	array_elem	`data_fd2_field_map_tile_event_consumed_flags_ptr` 指向的格事件已觸發旗標陣列第「格事件編號」項	000194ee,000194f3,000194f7	agent	EAX 是 0x194EE 重新讀出的陣列起點，EDI 是格事件編號；金錢加進 `data_fd2_shared_party_total_gold` 後寫 1，接著 JMP 0x19268 更新格事件動畫	
 I:000194f3:1	flag_value	格事件已觸發旗標值 1（真）	000194f3,000190f6,000190fc	agent	以 byte 寫進已觸發旗標陣列；0x190F6 讀同一陣列以 0／非 0 判斷	
 I:000194fc:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0xC8（200）	000194fc,00019501,00019506	agent	撿取種類不是 0 或 1 時，關閉對話框並呼叫事件處理表前等待 200 毫秒	
-M:00019511:R	array_elem	`data_fd2_battle_ai_post_action_consequence_table`（0x51B91，章節事件處理表，每項 4 byte 函式指標）第「撿取參數」項	000191cb,0001950e,00019510,00019511,00019518	agent	EAX＝EBX（0x191CB 讀出的撿取參數，MOVZX 的 uint16），讀 [EAX*4+0x51B91] 後間接呼叫，唯一參數是 0x19510 推入的角色索引 EBP，0x19518 ADD ESP,0x4 清除；索引沒有範圍檢查，表從 0x51B91 到 0x51CF5 共 0x5A 項；候選函式的紀錄都把參數當統一的事件參數，各自讀或不讀；fixup run 中 0x51B19～0x51B8D 的章節行動後處理項在基底之前，非負索引讀不到	
+M:00019511:R	array_elem	`data_fd2_chapter_event_handler_table`（0x51B91，章節事件處理表，每項 4 byte 函式指標）第「撿取參數」項	000191cb,0001950e,00019510,00019511,00019518	agent	EAX＝EBX（0x191CB 讀出的撿取參數，MOVZX 的 uint16），讀 [EAX*4+0x51B91] 後間接呼叫，唯一參數是 0x19510 推入的角色索引 EBP，0x19518 ADD ESP,0x4 清除；索引沒有範圍檢查，表從 0x51B91 到 0x51CF5 共 0x5A 項；候選函式的紀錄都把參數當統一的事件參數，各自讀或不讀；fixup run 中 0x51B19～0x51B8D 的章節行動後處理項在基底之前，非負索引讀不到	
 I:00019523:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0x64（100）	0001918d,0001919a,00019523,00019525,0001952a	agent	詢問句選否或取消後（0x1918D、0x1919A 跳來），等待 100 毫秒再顯示「是嗎？那麼就不要了」	
 I:0001952d:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字顯示時的肖像眨眼動畫旗標），值 1（真）	0001952d,00019549,0001954f,00019554	agent	最先推入，0x19549 推入 [0x53A7D] 後共 9 個，成為第 9 個參數（callee 入口 +0x24），0x19554 ADD ESP,0x24 清除	
 I:0001952f:0	named_const	遊戲文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	0001952f,0001954f	agent	畫面幾何：成為 fd2_display_dialog_scene 的第 8 個參數（callee 入口 +0x20）	

@@ -1,3 +1,3 @@
 key	class	target	basis	judge	note	range
 I:00020831:0	named_const	`runtime_char` 陣列索引（角色編號）0x40：第 15 章必須存活的角色，src/ 寫成字面 0x40	00020831-0002083d	agent	以第 1 個參數傳給 `fd2_check_char_is_dead`（其紀錄：參數是 `runtime_char` 陣列索引）；回傳非 0（死亡）時 0x2083D JZ 不成立、落到 0x2083F 寫結束碼 1，屬遊戲劇情指定的角色編號（src/ 註解記為賽可邦勒）	
-I:0002083f:1	named_const	`data_fd2_chapter_event_or_battle_end_code` 的戰鬥結束碼 1：遊戲結束（敗北），src/ 寫成字面 1	0002082c,0002083b-0002083f	agent	角色 0x40 死亡時寫入，覆蓋 0x2082C 呼叫的 `fd2_check_battle_end_condition` 寫入的結束碼；與該函式在 0x206B9 寫的主角死亡結束碼 1 同值，同屬 0、1、2 一組結束碼列舉值	
+I:0002083f:1	named_const	`data_fd2_battle_end_code` 的戰鬥結束碼 1：遊戲結束（敗北），src/ 寫成字面 1	0002082c,0002083b-0002083f	agent	角色 0x40 死亡時寫入，覆蓋 0x2082C 呼叫的 `fd2_check_battle_end_condition` 寫入的結束碼；與該函式在 0x206B9 寫的主角死亡結束碼 1 同值，同屬 0、1、2 一組結束碼列舉值	

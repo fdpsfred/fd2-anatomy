@@ -16,7 +16,7 @@ S:00012e8b:R	spill	框架 −8：圖塊編號 ×4（屬性表內的 byte 位移�
 M:00012e8e:R	array_elem	`data_fd2_tile_attribute_flags_buffer_ptr` 指向的圖塊屬性表（每個圖塊 4 byte）第「圖塊編號」項的 +0 byte	00012e8b,00012e8e,00012e90	agent	原樣複製到輸出區塊 +4；呼叫者以 AND 0x60 與比較 0x20 判斷事件格（0x1229E-0x122A4），fd2_blit_animated_tile_at_pos 對同一 byte 測位元 0x08 與 0x80
 M:00012e90:W	struct_field	參數 3 指向的 8 byte 輸出區塊 +4（byte）：圖塊屬性項 +0 byte 的複本	00012e46,00012e8e,00012e90	agent	寫入 0x12E8E 讀出的 BL；呼叫者 0x1229E、0x13A64、0x190DD 讀回 +4 測位元 0x60
 M:00012e93:R	array_elem	圖塊屬性表第「圖塊編號」項的 +1 byte	00012e8b,00012e93,00012e96	agent	EAX 仍是屬性項位址；讀 [EAX+0x1] 原樣複製到輸出區塊 +5
-M:00012e96:W	struct_field	參數 3 指向的 8 byte 輸出區塊 +5（byte）：圖塊屬性項 +1 byte 的複本	00012e46,00012e93,00012e96	agent	呼叫者 0x1EDA2、0x143EC 讀回 +5 當 data_fd2_battle_tile_attr_mv_modifier_table（0x51A12，每項 4 byte）的索引
+M:00012e96:W	struct_field	參數 3 指向的 8 byte 輸出區塊 +5（byte）：圖塊屬性項 +1 byte 的複本	00012e46,00012e93,00012e96	agent	呼叫者 0x1EDA2、0x143EC 讀回 +5 當 data_fd2_battle_tile_attr_ap_modifier_table（0x51A12，每項 4 byte）的索引
 M:00012e99:R	array_elem	圖塊屬性表第「圖塊編號」項的 +2 byte	00012e8b,00012e99,00012e9c	agent	EAX 仍是屬性項位址；讀 [EAX+0x2] 原樣複製到輸出區塊 +6
 M:00012e9c:W	struct_field	參數 3 指向的 8 byte 輸出區塊 +6（byte）：圖塊屬性項 +2 byte 的複本	00012e46,00012e99,00012e9c	agent	呼叫者 fd2_play_full_combat_cinematic 在 0x28BAD 讀回 +6（src/anim/anicine.c 的註解稱它為 BG.DAT 索引）
 M:00012e9f:R	array_elem	圖塊屬性表第「圖塊編號」項的 +3 byte	00012e8b,00012e9f,00012ea2	agent	EAX 仍是屬性項位址；讀 [EAX+0x3] 到 AL，原樣複製到輸出區塊 +7

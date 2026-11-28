@@ -1,10 +1,10 @@
 key	class	target	basis	judge	note	range
 I:000165b9:1	plain_value	與 0 比較（對話框起始列為 0 表示依目前肖像位置決定）	000165b9,000165be	agent	0 時跳到 0x166A1 依 0x53C67 選預設列	
 S:000165b9:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：對話框外框的目的列號，0 表示依肖像位置選預設	000165b6-000165b9	agent	三個 PUSH 後 ESP 為入口 −0xC，+0x18 得 +0xC	
-I:000165c4:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	000165c4,000165d6	agent	移動游標期間關閉游標疊圖	
+I:000165c4:1	named_const	`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	000165c4,000165d6	agent	移動游標期間關閉游標疊圖	
 S:000165ce:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：說話者所在格的 world Y	000165ce,000165d6	agent	ESP 為入口 −0xC，+0x14 得 +8；成為 fd2_pan_cursor_to_tile_animated 的第 2 個參數	
 S:000165d2:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：說話者所在格的 world X	000165d2,000165d6	agent	前一個 PUSH 後 ESP 為入口 −0x10，+0x14 得 +4；成為 fd2_pan_cursor_to_tile_animated 的第 1 個參數	
-I:000165de:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 1（只在游標格畫 sprite 0）；src/ 寫成字面值 1	000165de	agent	移動完游標後恢復	
+I:000165de:1	named_const	`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 1（只在游標格畫 sprite 0）；src/ 寫成字面值 1	000165de	agent	移動完游標後恢復	
 I:000165e8:2	named_const	戰場圖塊邊長 0x18（24 像素）：把游標的視窗欄換成像素；src/ 寫成字面值 0x18，沒有具名常數	000165e8,000165ef	agent	0x53AB9 游標畫面欄 ×0x18	
 I:000165ef:1	named_const	戰場視窗在畫面上的 4 像素偏移（視窗起點 0xA0504 的第 4 欄）	000165ef,000165f2	agent	得游標在畫面上的像素 x	
 S:000165f2:W	stack_param	第 1 個堆疊參數槽（入口 ESP +4）重用為游標的畫面像素 x（src/ 的 cursor_x_pixel）	000165f2	agent	ESP 為入口 −0xC，+0x10 得 +4；參數 1 在 0x165D2 用完後覆寫	

@@ -11,7 +11,7 @@
 - 否：入口是 `PUSH 0x3c` 加 `CALL __CHK` 的編譯器序言，保存 EBX／ESI／EDI／EBP 與 `SUB ESP,0x18` 框架，其餘是 ×0x50 索引計算、byte 欄位讀取、cdecl 呼叫 abs 與 callee，結尾是 Watcom 共用的 `ADD ESP,0x18`／POP／RET 尾段（其他函式也跳進 0x13FCC）。依據：00013e9c, 00013ea1, 00013ea6-00013eaa, 00013f38, 00013fcc-00013fd3
 
 ## 時序敏感
-- 否：只走訪一次 `data_fd2_battle_party_member_count` 個單位做距離比較，沒有硬體存取與等待；游標平移與走動動畫的時序在 fd2_pan_cursor_to_char 與 fd2_ai_walk_to_target_tile 內。依據：00013eee-00013f65, 00013f94, 00013fac
+- 否：只走訪一次 `data_fd2_battle_runtime_char_count` 個單位做距離比較，沒有硬體存取與等待；游標平移與走動動畫的時序在 fd2_pan_cursor_to_char 與 fd2_ai_walk_to_target_tile 內。依據：00013eee-00013f65, 00013f94, 00013fac
 
 ## 計算類函式
 - 否：只以 abs 算曼哈頓距離並挑選最小者（同距離保留先掃到的單位），不計算遊戲數值；接著呼叫游標平移與走動動畫，以整局差分驗證。依據：00013f35-00013f57, 00013f94, 00013fac

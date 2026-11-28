@@ -3,7 +3,7 @@ I:00028795:1	plain_value	空指標 0：寫進 `data_fd2_battle_combat_cinematic_
 S:0002879f:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施放者單位的 `runtime_char` 陣列索引	00028792,0002879f-000287b3	agent	__CHK 以 RET 4 取走 PUSH 0x54，PUSH EBX/ESI/EDI/EBP 與 SUB ESP,0x24 後 ESP 為入口 −0x34，[ESP+0x38] 即入口 +4；×0x50 加上 `data_fd2_battle_runtime_char_array_ptr` 得角色紀錄 EBX	
 I:000287a5:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：索引 ×4（SHL 2）	000287a3-000287aa	agent	EAX = 索引，SHL 2 得 idx*4，ADD EBX 得 idx*5，再 SHL 4 得 idx*0x50；0x50 即 `RUNTIME_CHAR_SIZE`	
 I:000287aa:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：idx*5 ×16（SHL 4）	000287a8,000287aa,000287b3	agent	接在 SHL 2、ADD EBX 之後，idx*5*16 = idx*0x50，0x287B3 加到陣列基底	
-M:000287b5:R	struct_field	`runtime_char` +0x07（uint8，`portrait_id`），元素為施放者	000287b3,000287b5,0002884c-00028855,0002886d	agent	零擴展存進 ESI，0x2884C 起 ×3 當 FIGANI.DAT 資源編號（×3 是姿勢精靈表、×3+1 是姿勢串流）	
+M:000287b5:R	struct_field	`runtime_char` +0x07（uint8，`form_id`），元素為施放者	000287b3,000287b5,0002884c-00028855,0002886d	agent	零擴展存進 ESI，0x2884C 起 ×3 當 FIGANI.DAT 資源編號（×3 是姿勢精靈表、×3+1 是姿勢串流）	
 I:000287d5:1	plain_value	空指標 0：寫進剛釋放的 `data_fd2_battle_scene_tile_gfx_ptr`	000287c7-000287d5,000289f1,000289fc	agent	0x289F1 重新載入 FDSHAP.DAT 時推入它當 fd2_load_dat_resource 的舊緩衝區，0 表示不再釋放	
 I:000287df:0	named_const	320×200 一個畫面緩衝區的 byte 數 0xFA00；src/ 寫成字面值 64000，沒有具名常數	000287df,000287e4,000287e9,000287f0	agent	malloc 的唯一參數，回傳存到框架 −0x18 與 −0x14，當列距 0x140 的 320×200 背景緩衝區	
 S:000287e9:W	local_var	框架 −0x18（指標）：320×200 背景緩衝區指標（同一回傳值的兩份複本之一）	000287e4,000287e9	agent	malloc 返回、ADD ESP 前 ESP 為入口 −0x38，+0x20 得 −0x18；同一個回傳值在 0x287F0 又存到 −0x14；本份在 0x2880A（memset）、0x288A5（fd2_flash_char_hit_sprite）、0x288B8（fd2_rle_blit_sprite）、0x288E0（fd2_play_char_intro_zoom_anim 第 6 個參數）讀出；src/ 只有一個變數 dst	

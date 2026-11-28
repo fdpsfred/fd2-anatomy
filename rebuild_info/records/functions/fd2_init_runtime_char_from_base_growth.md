@@ -3,7 +3,7 @@
 判斷者：agent
 
 ## 參數
-- 第 1 個堆疊參數（入口 ESP +4，堆疊呼叫，呼叫者以 ADD ESP 清除）：角色編號，傳給 fd2_get_char_base_entry 與 fd2_get_char_growth_entry，低 8 bit 寫入新名冊紀錄的 +0x07 `portrait_id` 與 +0x08 `char_id`。依據：000112ce, 000112d2, 000112de, 000112e2, 0001133f, 00011343, 00011346
+- 第 1 個堆疊參數（入口 ESP +4，堆疊呼叫，呼叫者以 ADD ESP 清除）：角色編號，傳給 fd2_get_char_base_entry 與 fd2_get_char_growth_entry，低 8 bit 寫入新名冊紀錄的 +0x07 `form_id` 與 +0x08 `char_id`。依據：000112ce, 000112d2, 000112de, 000112e2, 0001133f, 00011343, 00011346
 - 沒有回傳值的用途：結尾 INC 名冊人數（0x53BFB）後落入共用尾段 fd2_noop_stub_1452，EAX 是 fd2_recompute_runtime_char_total_stats 留下的值。依據：00011444, 0001144c, 00011452
 
 ## 手寫組語函式

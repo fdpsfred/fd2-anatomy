@@ -29,27 +29,27 @@ M:00029fef:R	struct_field	`runtime_char` +0x40（uint16，`hp_current`），元�
 S:00029ff3:W	local_var	框架 −0x24 的 int32 區域變數：防守方 HP，命中後成為扣傷後的 HP（src/ 的 def_hp_after）	00029fef,00029ff3,0002a1f6,0002a201,0002a260	agent	[ESP+0x28] 即入口 −0x24；只用來判斷是否擊倒以決定經驗值是否按傷害比例縮放	
 M:00029ff7:R	struct_field	`runtime_char` +0x42（uint16，`hp_max`），元素為防守方	00029ff7,00029ffb	agent	MOVZX 讀 word [EDI+0x42]，存到框架 −0x44，未擊倒時當經驗值縮放的除數	
 S:00029ffb:W	local_var	框架 −0x44 的 int32 區域變數：防守方最大 HP（src/ 的 def_hp_max）	00029ff7,00029ffb,0002a271	agent	[ESP+0x8] 即入口 −0x44；只在 0x2A271 以 IDIV 讀回	
-M:00029fff:R	struct_field	`runtime_char` +0x4C（uint16，`dx_current`，命中率），元素為攻擊方	00029fff,0002a003	agent	MOVZX 讀 word [EBP+0x4C]，存到框架 −0x38，命中骰的門檻是它減去防守方迴避	
+M:00029fff:R	struct_field	`runtime_char` +0x4C（uint16，`hit`，命中率），元素為攻擊方	00029fff,0002a003	agent	MOVZX 讀 word [EBP+0x4C]，存到框架 −0x38，命中骰的門檻是它減去防守方迴避	
 S:0002a003:W	local_var	框架 −0x38 的 int32 區域變數：攻擊方命中率（src/ 的 atk_hit）	00029fff,0002a003,0002a158	agent	[ESP+0x14] 即入口 −0x38；只在 0x2A158 讀回	
-M:0002a007:R	struct_field	`runtime_char` +0x4E（uint16，`stat4_current`，迴避率），元素為防守方	0002a007,0002a00b	agent	MOVZX 讀 word [EDI+0x4E]，存到框架 −0x40	
+M:0002a007:R	struct_field	`runtime_char` +0x4E（uint16，`evade`，迴避率），元素為防守方	0002a007,0002a00b	agent	MOVZX 讀 word [EDI+0x4E]，存到框架 −0x40	
 S:0002a00b:W	local_var	框架 −0x40 的 int32 區域變數：防守方迴避率（src/ 的 def_evade）	0002a007,0002a00b,0002a15c	agent	[ESP+0xC] 即入口 −0x40；只在 0x2A15C 從命中率中扣除	
 M:0002a00f:R	struct_field	`runtime_char` +0x20（uint8，`job_id`），元素為攻擊方	0002a00f,0002a013,0002a014	agent	MOVZX 讀 byte [EBP+0x20] 後 DEC，得暴擊率表的索引（職業編號從 1 起）	
 S:0002a014:W	local_var	框架 −0x3C 的 int32 區域變數：攻擊方職業編號 −1（src/ 的 atk_job_idx）	0002a013,0002a014,0002a0e1,0002a0e5	agent	[ESP+0x10] 即入口 −0x3C；只在 0x2A0E1 讀回當 data_fd2_battle_job_crit_rate_table 的索引	
-M:0002a018:R	struct_field	`runtime_char` +0x21（uint8，`status_flags_block`[0]，等級），元素為攻擊方	0002a018,0002a01b	agent	MOV AL 讀 byte [EBP+0x21]，存到框架 −0x14 的 byte 槽，是經驗值公式的除數	
+M:0002a018:R	struct_field	`runtime_char` +0x21（uint8，`level`，等級），元素為攻擊方	0002a018,0002a01b	agent	MOV AL 讀 byte [EBP+0x21]，存到框架 −0x14 的 byte 槽，是經驗值公式的除數	
 S:0002a01b:W	local_var	框架 −0x14 的 uint8 區域變數：攻擊方等級（src/ 的 atk_level）	0002a018,0002a01b,0002a23e,0002a24f	agent	[ESP+0x38] 即入口 −0x14，以 byte 寫入；高階職業或特定角色時加 0x1E，之後零延伸當 IDIV 除數	
-M:0002a01f:R	struct_field	`runtime_char` +0x21（uint8，`status_flags_block`[0]，等級），元素為防守方	0002a01f,0002a022	agent	MOV AL 讀 byte [EDI+0x21]，存到框架 −0x18 的 byte 槽，是經驗值公式的乘數	
+M:0002a01f:R	struct_field	`runtime_char` +0x21（uint8，`level`，等級），元素為防守方	0002a01f,0002a022	agent	MOV AL 讀 byte [EDI+0x21]，存到框架 −0x18 的 byte 槽，是經驗值公式的乘數	
 S:0002a022:W	local_var	框架 −0x18 的 uint8 區域變數：防守方等級（src/ 的 def_level）	0002a01f,0002a022,0002a247	agent	[ESP+0x34] 即入口 −0x18，以 byte 寫入；只在 0x2A247 零延伸讀回	
 I:0002a026:0	named_const	裝備類別 0：武器（依 callee 紀錄，0 時找道具 ID 小於 0x80 的已裝備格）；src/ 寫成字面 0，沒有具名常數	0002a026,0002a028,0002a02c	agent	先推入的是 fd2_find_equipped_item_by_kind 的第 2 個參數；callee 只區分 0 與非 0，0 選武器、非 0 選防具類，是兩種裝備類別的列舉值	
 S:0002a028:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：攻擊方索引，作為 fd2_find_equipped_item_by_kind 的第 1 個參數	0002a026,0002a028,0002a02c	agent	PUSH 0 後 ESP 為入口 −0x50，[ESP+0x54] 即入口 +4；callee 回傳攻擊方已裝備武器的格索引（找不到為 −1）	
 S:0002a035:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：攻擊方索引，作為 fd2_get_inventory_slot_item_id 的第 1 個參數	0002a031,0002a034,0002a035,0002a039	agent	ADD ESP,8 回到入口 −0x4C 後 PUSH EAX（格索引）使 ESP 為入口 −0x50，[ESP+0x54] 即入口 +4；callee 回傳該格的道具 ID	
-M:0002a04a:R	struct_field	`item_effect` +0x0A（uint8，`special_type`，武器特效），元素為攻擊方武器的道具效果項	0002a041,0002a042,0002a04a,0002a0f0,0002a0ff,0002a13b	agent	依 callee 紀錄 fd2_get_item_effect_entry 回傳該筆 +1（`type` 欄）的位址，所以 [EAX+9] 是項目 +0x0A；值放進 EBX，與 4、2、3 比較決定暴擊加成、中毒或連擊	
-M:0002a04e:R	struct_field	`item_effect` +0x0B（uint8，`special_chance`，特效機率 %），元素為攻擊方武器的道具效果項	0002a042,0002a04e,0002a052	agent	EAX 同上指向項目 +1，[EAX+0xA] 即項目 +0x0B；存到框架 −0x30	
+M:0002a04a:R	struct_field	`item_effect` +0x09（uint8，`special_type`，武器特效），元素為攻擊方武器的道具效果項	0002a041,0002a042,0002a04a,0002a0f0,0002a0ff,0002a13b	agent	依 callee 紀錄 fd2_get_item_effect_entry 回傳該筆（`type` 欄）的位址，所以 [EAX+9] 是項目 +0x09；值放進 EBX，與 4、2、3 比較決定暴擊加成、中毒或連擊	
+M:0002a04e:R	struct_field	`item_effect` +0x0A（uint8，`special_chance`，特效機率 %），元素為攻擊方武器的道具效果項	0002a042,0002a04e,0002a052	agent	EAX 同上指向項目起點，[EAX+0xA] 即項目 +0x0A；存到框架 −0x30	
 S:0002a052:W	local_var	框架 −0x30 的 int32 區域變數：武器特效機率（src/ 的 wpn_special_chance）	0002a04e,0002a052,0002a0f5,0002a115	agent	[ESP+0x1C] 即入口 −0x30；特效 4 時加到暴擊率，特效 2 時當中毒骰的門檻	
 S:0002a056:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：攻擊方索引，作為 fd2_check_char_status_immunity 的第 1 個參數	0002a047,0002a056,0002a05a,0002a062,0002a064	agent	ADD ESP,4 後 ESP 為入口 −0x4C，[ESP+0x50] 即入口 +4；callee 回傳 1 時跳過攻擊方的地形修正	
 M:0002a069:R	struct_field	`runtime_char` +0x01（uint8，`pos_y`），元素為攻擊方	0002a066-0002a073	agent	EBP 跨過 0x2A05A 的呼叫不變；以第 2 個參數推給 fd2_read_tile_attribute_at_pos（callee 紀錄：y 座標）	
 M:0002a06e:R	struct_field	`runtime_char` +0x00（uint8，`pos_x`），元素為攻擊方	0002a06e-0002a073	agent	最後推入，是 fd2_read_tile_attribute_at_pos 的第 1 個參數（callee 紀錄：x 座標）	
 S:0002a07b:R	local_array_elem	框架 −0x4C 起 8 byte 圖塊資訊輸出區塊的 +5 byte：攻擊方所在格圖塊屬性項 +1 byte 的複本（地形修正表索引）	0002a066,0002a073,0002a078,0002a07b,0002a080	agent	ADD ESP,0xC 後 ESP 回到入口 −0x4C，[ESP+5] 即入口 −0x47，是 0x2A066 MOV EAX,ESP 傳給 callee 的區塊 +5；依 callee 紀錄該 byte 是圖塊屬性項 +1 的複本	
-M:0002a080:R	array_elem	`data_fd2_battle_tile_attr_mv_modifier_table`（int32[6]）第「攻擊方所在格屬性索引」項：攻擊力的地形修正百分比	0002a07b,0002a080,0002a087-0002a098	agent	索引是輸出區塊 +5 的 byte，以 ×4 讀 dword；修正值乘攻擊力後有號除以 100 加回攻擊力；沒有範圍檢查	
+M:0002a080:R	array_elem	`data_fd2_battle_tile_attr_ap_modifier_table`（int32[6]）第「攻擊方所在格屬性索引」項：攻擊力的地形修正百分比	0002a07b,0002a080,0002a087-0002a098	agent	索引是輸出區塊 +5 的 byte，以 ×4 讀 dword；修正值乘攻擊力後有號除以 100 加回攻擊力；沒有範圍檢查	
 S:0002a087:R	local_var	框架 −0x28 的 int32 區域變數：攻擊方攻擊力	0002a080,0002a087	agent	修正百分比 × 攻擊力	
 I:0002a08c:1	plain_value	除數 100：百分比換算	0002a087-0002a098	agent	(修正 × 攻擊力) 有號除以 100 的商加回攻擊力；100 是百分比的單位換算	
 I:0002a093:1	compiler_idiom	有號除法前的符號擴展：SAR EDX,0x1F	0002a091-0002a096	agent	EDX 先複製乘積再算術右移 31，組成 EDX:EAX 給 IDIV ECX	
@@ -59,7 +59,7 @@ S:0002a09c:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：防守方索
 M:0002a0af:R	struct_field	`runtime_char` +0x01（uint8，`pos_y`），元素為防守方	0002a0ac-0002a0b8	agent	EDI 跨過呼叫不變；以第 2 個參數推給 fd2_read_tile_attribute_at_pos	
 M:0002a0b4:R	struct_field	`runtime_char` +0x00（uint8，`pos_x`），元素為防守方	0002a0b4-0002a0b8	agent	最後推入，是 fd2_read_tile_attribute_at_pos 的第 1 個參數	
 S:0002a0c0:R	local_array_elem	框架 −0x4C 起 8 byte 圖塊資訊輸出區塊的 +5 byte：防守方所在格圖塊屬性項 +1 byte 的複本（地形修正表索引）	0002a0ac,0002a0b8,0002a0bd,0002a0c0,0002a0c5	agent	同一個區塊在 0x2A0AC 以 MOV EAX,ESP 再次傳給 callee；ADD ESP,0xC 後 [ESP+5] 即入口 −0x47	
-M:0002a0c5:R	array_elem	`data_fd2_battle_tile_attr_def_modifier_table`（int32[6]）第「防守方所在格屬性索引」項：防禦力的地形修正百分比	0002a0c0,0002a0c5,0002a0cc-0002a0dd	agent	以 ×4 讀 dword；修正值乘防禦力後有號除以 100 加回防禦力；沒有範圍檢查	
+M:0002a0c5:R	array_elem	`data_fd2_battle_tile_attr_dp_modifier_table`（int32[6]）第「防守方所在格屬性索引」項：防禦力的地形修正百分比	0002a0c0,0002a0c5,0002a0cc-0002a0dd	agent	以 ×4 讀 dword；修正值乘防禦力後有號除以 100 加回防禦力；沒有範圍檢查	
 S:0002a0cc:R	local_var	框架 −0x20 的 int32 區域變數：防守方防禦力	0002a0c5,0002a0cc	agent	修正百分比 × 防禦力	
 I:0002a0d1:1	plain_value	除數 100：百分比換算	0002a0cc-0002a0dd	agent	(修正 × 防禦力) 有號除以 100 的商加回防禦力	
 I:0002a0d8:1	compiler_idiom	有號除法前的符號擴展：SAR EDX,0x1F	0002a0d6-0002a0db	agent	組成 EDX:EAX 給 IDIV ECX	
@@ -68,7 +68,7 @@ S:0002a0dd:W	local_var	框架 −0x20 的 int32 區域變數：防守方防禦�
 S:0002a0e1:R	local_var	框架 −0x3C 的 int32 區域變數：攻擊方職業編號 −1	0002a0aa,0002a0e1,0002a0e5	agent	兩條路徑匯合處 ESP 都是入口 −0x4C；當暴擊率表索引	
 M:0002a0e5:R	array_elem	`data_fd2_battle_job_crit_rate_table`（uint8[28]）第「攻擊方職業編號 −1」項：職業基本暴擊率 %	0002a0e1,0002a0e5,0002a0ec	agent	MOVZX 讀 byte [EAX+0x5239B]，存到框架 −0x2C 當暴擊率	
 S:0002a0ec:W	local_var	框架 −0x2C 的 int32 區域變數：暴擊率 %（src/ 的 crit_total）	0002a0e5,0002a0ec,0002a0f9,0002a17f	agent	[ESP+0x20] 即入口 −0x2C；武器特效 4 時加上特效機率，0x2A17F 當暴擊骰門檻	
-I:0002a0f0:1	named_const	道具效果 `special_type` 值 4：暴擊加成；src/ 寫成字面 4，沒有具名常數	0002a04a,0002a0f0,0002a0f3,0002a0f5-0002a0fd	agent	EBX 是武器的 item_effect +0x0A；等於 4 時把特效機率加到暴擊率，是武器特效種類的列舉值	
+I:0002a0f0:1	named_const	道具效果 `special_type` 值 4：暴擊加成；src/ 寫成字面 4，沒有具名常數	0002a04a,0002a0f0,0002a0f3,0002a0f5-0002a0fd	agent	EBX 是武器的 item_effect +0x09；等於 4 時把特效機率加到暴擊率，是武器特效種類的列舉值	
 S:0002a0f5:R	local_var	框架 −0x30 的 int32 區域變數：武器特效機率	0002a0f0,0002a0f5,0002a0f9	agent	只在特效 4 時讀，加到暴擊率	
 S:0002a0f9:R	local_var	框架 −0x2C 的 int32 區域變數：暴擊率	0002a0f5,0002a0f9	agent	ADD 記憶體運算元的讀取部分	
 S:0002a0f9:W	local_var	框架 −0x2C 的 int32 區域變數：暴擊率（加上武器特效機率）	0002a0f9,0002a17f	agent	寫回後跳到 0x2A147 的命中骰	
@@ -79,7 +79,7 @@ S:0002a115:R	local_var	框架 −0x30 的 int32 區域變數：武器特效機�
 I:0002a122:1	named_const	中毒值的取值個數 4：亂數 mod 4 加 2 得 2～5；src/ 寫成字面 4，沒有具名常數	0002a11b-0002a12f	agent	遊戲規則數值：第二次亂數有號除以 4 取餘數，與 0x2A12C 的 +2 一起決定寫進防守方 +0x25 的中毒值範圍	
 I:0002a127:1	compiler_idiom	有號除法前的符號擴展：SAR EDX,0x1F	0002a120-0002a12a	agent	組成 EDX:EAX 給 IDIV EBX	
 I:0002a12c:1	named_const	中毒值的下限 2：亂數 mod 4 加 2 得 2～5；src/ 寫成字面 2，沒有具名常數	0002a12a,0002a12c,0002a12f	agent	遊戲規則數值：加到餘數上後以 byte 寫進防守方 +0x25	
-M:0002a12f:W	struct_field	`runtime_char` +0x25（uint8，`status_flags_block`[4]，中毒），元素為防守方：寫入中毒值 2～5	0002a11b,0002a12c,0002a12f	agent	EDI 是防守方紀錄位址，跨過 0x2A104、0x2A11B 的呼叫不變（fd2_advance_rng_state 只動 EAX）；這次寫入發生在命中骰之前，所以未命中時也會中毒	
+M:0002a12f:W	struct_field	`runtime_char` +0x25（uint8，`status_turns`[3]，中毒），元素為防守方：寫入中毒值 2～5	0002a11b,0002a12c,0002a12f	agent	EDI 是防守方紀錄位址，跨過 0x2A104、0x2A11B 的呼叫不變（fd2_advance_rng_state 只動 EAX）；這次寫入發生在命中骰之前，所以未命中時也會中毒	
 M:0002a132:W	struct_field	參數 3 指向的區塊 +0x8（dword）：中毒成立旗標	0002a12f,0002a132	agent	ESI 仍是第 3 個參數；寫 1 表示中毒成立	
 I:0002a132:1	flag_value	1：中毒成立（真）	0002a132	agent	旗標值	
 I:0002a13b:1	named_const	道具效果 `special_type` 值 3：連擊；src/ 寫成字面 3，沒有具名常數	0002a13b,0002a13e,0002a140	agent	等於 3 時設結果區塊 +0x10，是武器特效種類的列舉值	
@@ -125,7 +125,7 @@ I:0002a201:1	plain_value	0：扣傷後 HP 截到 0	0002a201	agent	0 的寫入
 S:0002a201:W	local_var	框架 −0x24 的 int32 區域變數：防守方扣傷後的 HP 截到 0	0002a1ff,0002a201	agent	只在扣傷後為負時執行	
 M:0002a209:R	struct_field	`runtime_char` +0x06（uint8，`team`），元素為攻擊方	0002a162,0002a1ff,0002a209,0002a20d,0002a210	agent	未命中（0x2A162 跳來）與命中兩條路徑都到這裡；EBP 是攻擊方紀錄位址	
 I:0002a20d:1	named_const	隊伍編號 2：玩家方（src/ 寫成 `TEAM_PLAYER`）	0002a209,0002a20d,0002a210	agent	攻擊方不是玩家方時跳到 0x2A27A，不計算經驗值	
-M:0002a212:R	struct_field	`runtime_char` +0x07（uint8，`portrait_id`），元素為防守方	0002a212,0002a216,0002a219,0002a21b,0002a21e	agent	MOVZX 讀 byte [EDI+0x7] 與 0x44 比較，小於時不計算經驗值；否則減 0x44 推給 fd2_get_enemy_data_entry（callee 紀錄稱它為角色 ID，值與本欄相同）	
+M:0002a212:R	struct_field	`runtime_char` +0x07（uint8，`form_id`），元素為防守方	0002a212,0002a216,0002a219,0002a21b,0002a21e	agent	MOVZX 讀 byte [EDI+0x7] 與 0x44 比較，小於時不計算經驗值；否則減 0x44 推給 fd2_get_enemy_data_entry（callee 紀錄稱它為角色 ID，值與本欄相同）	
 I:0002a216:1	named_const	角色編號的分界 0x44：小於它的單位不計算經驗值，0x44 起是以 `enemy_data` 表建立的單位；src/ 寫成 `> 0x43`，沒有具名常數	0002a212,0002a216,0002a219	agent	CMP 後 JL（有號）跳到 0x2A27A；與 0x2A21B 的 SUB 0x44 是同一個分界	
 I:0002a21b:1	named_const	角色編號的分界 0x44：減去它得到 `enemy_data` 表的索引；src/ 寫成字面 0x44，沒有具名常數	0002a21b,0002a21e,0002a21f	agent	差值以第 1 個參數推給 fd2_get_enemy_data_entry，依 callee 紀錄它是敵方資料索引	
 M:0002a227:R	struct_field	`runtime_char` +0x20（uint8，`job_id`），元素為攻擊方	0002a227,0002a22b,0002a22e,0002a230,0002a233	agent	職業編號在 9～0x18 之間（JLE 8 不算、JL 0x19 才算）時攻擊方等級加 0x1E	
@@ -136,7 +136,7 @@ I:0002a239:1	named_const	角色編號 0x1C：不論職業都加等級的特定�
 I:0002a23e:1	named_const	等級加成 0x1E（30）：高階職業或角色 0x1C 計算經驗值時的等級加值；src/ 寫成字面 0x1E，沒有具名常數	0002a23e,0002a24f,0002a259	agent	遊戲規則數值：加到 byte 等級上（ADD byte，結果取 8 位元）後當經驗值除數，讓高階角色得到較少經驗	
 S:0002a23e:R	local_var	框架 −0x14 的 uint8 區域變數：攻擊方等級	0002a233,0002a23c,0002a23e	agent	ADD byte 記憶體運算元的讀取部分；ESP 為入口 −0x4C（0x2A224 ADD ESP,4 已還原）	
 S:0002a23e:W	local_var	框架 −0x14 的 uint8 區域變數：攻擊方等級加 0x1E	0002a23e,0002a24f	agent	byte 寫回，0x2A24F 零延伸讀出	
-M:0002a243:R	struct_field	`enemy_data` +0x09（uint8，`exp_reward`），元素為 fd2_get_enemy_data_entry 回傳的敵方資料項目	0002a21f,0002a224-0002a243,0002a24c	agent	EAX 從 0x2A21F 的回傳值到這裡都沒有被改寫（中間只用 EDX）；依 callee 紀錄它是 `data_fd2_battle_enemy_data_table` 中該筆的位址	
+M:0002a243:R	struct_field	`enemy_data` +0x09（uint8，`exp_per_level`），元素為 fd2_get_enemy_data_entry 回傳的敵方資料項目	0002a21f,0002a224-0002a243,0002a24c	agent	EAX 從 0x2A21F 的回傳值到這裡都沒有被改寫（中間只用 EDX）；依 callee 紀錄它是 `data_fd2_battle_enemy_data_table` 中該筆的位址	
 S:0002a247:R	local_var	框架 −0x18 的 uint8 區域變數：防守方等級	0002a247,0002a24c	agent	零延伸後乘每級經驗值	
 S:0002a24f:R	local_var	框架 −0x14 的 uint8 區域變數：攻擊方等級（可能已加 0x1E）	0002a24f,0002a259	agent	零延伸進 EBX 當 IDIV 除數	
 I:0002a256:1	compiler_idiom	有號除法前的符號擴展：SAR EDX,0x1F	0002a254-0002a259	agent	組成 EDX:EAX 給 IDIV EBX；商寫進 data_fd2_battle_pending_xp_credit	

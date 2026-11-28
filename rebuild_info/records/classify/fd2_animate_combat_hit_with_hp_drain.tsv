@@ -8,7 +8,7 @@ I:0001e87e:1	stride_part	`runtime_char` 元素大小 0x50 的分解：×5 之後
 I:0001e889:0	named_const	fd2_find_equipped_item_by_kind 的第 2 個參數：裝備類別 0（找道具 ID 小於 0x80 的已裝備格，即武器）；src/ 寫成字面值 0，沒有具名常數	0001e889,0001e88f	agent	PUSH 0 先推入，成為第 2 個參數；依 callee 紀錄只看是否為 0，0 選武器類道具	
 S:0001e88b:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：攻擊方在 `runtime_char` 陣列中的索引	0001e88b,0001e88f	agent	PUSH 0 後 ESP 為入口 −0x20，+0x24 得入口 +4；以第 1 個參數傳給 fd2_find_equipped_item_by_kind	
 S:0001e898:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：攻擊方在 `runtime_char` 陣列中的索引	0001e897-0001e89c	agent	PUSH EAX（格索引）後 ESP 為入口 −0x20，+0x24 得入口 +4；以第 1 個參數傳給 fd2_get_inventory_slot_item_id，第 2 個參數是 fd2_find_equipped_item_by_kind 回傳的武器格索引	
-M:0001e8ad:R	struct_field	`item_effect` +0xA `special_type`（uint8，武器特殊效果類別）	0001e8a4-0001e8ad	agent	fd2_get_item_effect_entry 回傳該筆 +1（`type` 欄）的位址，+9 即項目 +0xA；道具 ID 來自攻擊方已裝備武器	
+M:0001e8ad:R	struct_field	`item_effect` +0x9 `special_type`（uint8，武器特殊效果類別）	0001e8a4-0001e8ad	agent	fd2_get_item_effect_entry 回傳該筆（`type` 欄）的位址，+9 即項目 +0x9；道具 ID 來自攻擊方已裝備武器	
 I:0001e8b1:1	named_const	`item_effect` `special_type` 值 3（連擊）；src/ 寫成字面值 3，沒有具名常數	0001e8ad-0001e8b6	agent	相等時剩餘攻擊次數設為 2；table.h 的欄位註解記 03=double	
 I:0001e8b6:1	plain_value	剩餘攻擊次數 2（連擊武器打兩下）	0001e8b1-0001e8b6	agent	special_type 為 3 時寫入框架 −0x18	
 S:0001e8b6:W	local_var	框架 −0x18（int32）：剩餘攻擊次數	0001e8b6	agent	ESP 為入口 −0x1C，+4 得 −0x18；寫入 2	

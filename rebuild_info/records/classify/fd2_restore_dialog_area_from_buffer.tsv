@@ -1,6 +1,6 @@
 key	class	target	basis	judge	note	range
 I:00017655:2	named_const	戰場圖塊邊長 0x18（24 像素）：把游標畫面欄減 1 換成工作區內的 byte 位移；src/ 寫成字面值 0x18，沒有具名常數	0001764f,00017654,00017655,00017662	agent	畫面幾何：EAX = [0x53AB9]（`data_fd2_battle_cursor_screen_x`）− 1，IMUL ×0x18 後加到 ESI，使還原區塊從游標左邊一格開始
-I:0001765d:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	00017658,0001765d,00017662	agent	畫面幾何：[0x53A49]（`data_fd2_large_game_state_buffer_ptr`）+ 0x8088 加到 ESI，是還原目的位址的基底
+I:0001765d:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	00017658,0001765d,00017662	agent	畫面幾何：[0x53A49]（`data_fd2_graphics_work_area_ptr`）+ 0x8088 加到 ESI，是還原目的位址的基底
 I:0001766d:1	stride_part	一格列位移 0x2AC0（24 列 × 列距 0x1C8）的乘法分解：SHL 2 後加回原值得 ×5	00017664-00017670	agent	EDX = [0x53ABD]（`data_fd2_battle_cursor_screen_y`）− 1，即游標上方一格的視窗列
 I:00017672:1	stride_part	一格列位移 0x2AC0 的乘法分解：×5 後 SHL 2 再減回原值得 ×19	00017672,00017675	agent	列差 ×19
 I:00017677:1	stride_part	一格列位移 0x2AC0 的乘法分解：×19 後 SHL 6 得 ×0x4C0	00017677,0001767a	agent	列差 ×0x4C0，複製到 EDX 備用

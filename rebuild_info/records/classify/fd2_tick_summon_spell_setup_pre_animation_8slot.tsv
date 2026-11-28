@@ -9,9 +9,9 @@ M:00026179:R	block_range	同一段 7 byte 複製來源（0x523E1 起）的第 4�
 M:00026179:W	block_range	同一段 7 byte 複製目的（框架 −0x1C 起）的第 4～5 byte	00026178,00026179,0002617b	agent	MOVSW 接續 MOVSD 之後的 EDI；區塊範圍寫在 M:00026178:W	
 M:0002617b:R	block_range	同一段 7 byte 複製來源（0x523E1 起）的第 6 byte	00026178,00026179,0002617b	agent	MOVSB 讀最後 1 byte；區塊範圍寫在 M:00026178:R	
 M:0002617b:W	block_range	同一段 7 byte 複製目的（框架 −0x1C 起）的第 6 byte	00026178,00026179,0002617b	agent	MOVSB 寫最後 1 byte；區塊範圍寫在 M:00026178:W	
-I:0002617c:1	named_const	槽數 7：`data_fd2_battle_summon_spell_8slot_y_offset_table` 的項數（REP MOVSD 的 dword 次數）；src/ 寫成 memcpy 長度字面 28	0002617c,00026181,00026185,0002618a	agent	等於表的長度：7 個 int32 共 0x1C byte；與 0x261C4／0x26202／0x2627F 的迴圈上限 7 是同一個槽數	
+I:0002617c:1	named_const	槽數 7：`data_fd2_battle_summon_spell_8slot_x_offset_table` 的項數（REP MOVSD 的 dword 次數）；src/ 寫成 memcpy 長度字面 28	0002617c,00026181,00026185,0002618a	agent	等於表的長度：7 個 int32 共 0x1C byte；與 0x261C4／0x26202／0x2627F 的迴圈上限 7 是同一個槽數	
 D:00026181:1	local_array_elem	框架 −0x38 起 7 項 int32 每槽水平位移陣列的第 0 項（陣列位址）	00026181,00026185,0002618a	agent	ESP 為入口 −0x54，+0x1C 得 −0x38；REP MOVSD 從 0x523E8 複製 7 項的目的位址；陣列只在本函式內讀寫，位址沒有傳出	
-M:0002618a:R	block_range	0x523E8（`data_fd2_battle_summon_spell_8slot_y_offset_table`）起 7 項 int32 唯讀表整段：每槽相對目的基底的水平位移（40、70、120、80、50、100、70）	0002617c,00026185,0002618a	agent	整段複製，個別元素在複製中沒有各自意義；表值直接加到目的線性位址（0x2624F／0x262AB），敵方時再加 0x94，所以是水平（x）位移，與 src/ 表名中的 y_offset 不符	len=I:0002617c:1*4
+M:0002618a:R	block_range	0x523E8（`data_fd2_battle_summon_spell_8slot_x_offset_table`）起 7 項 int32 唯讀表整段：每槽相對目的基底的水平位移（40、70、120、80、50、100、70）	0002617c,00026185,0002618a	agent	整段複製，個別元素在複製中沒有各自意義；表值直接加到目的線性位址（0x2624F／0x262AB），敵方時再加 0x94，所以是水平（x）位移，與 src/ 表名中的 y_offset 不符	len=I:0002617c:1*4
 M:0002618a:W	block_range	框架 −0x38 起 7 項 int32 每槽水平位移陣列整段	0002617c,00026181,0002618a	agent	同一段複製的寫入端	len=I:0002617c:1*4
 I:0002618c:1	named_const	槽數 7：`data_fd2_battle_summon_spell_8slot_row_multiplier_table` 的項數（REP MOVSD 的 dword 次數）；src/ 寫成 memcpy 長度字面 28	0002618c,00026191,00026193,00026198	agent	等於表的長度：7 個 int32 共 0x1C byte	
 M:00026198:R	block_range	0x52404（`data_fd2_battle_summon_spell_8slot_row_multiplier_table`）起 7 項 int32 唯讀表整段：每槽的列數（0、−10、−20、0、−15、−5、0）	0002618c,00026193,00026198	agent	整段複製，個別元素在複製中沒有各自意義；表值在 0x26257／0x262B3 乘列距	len=I:0002618c:1*4

@@ -3,7 +3,7 @@
 判斷者：agent
 
 ## 參數
-- 第 1 個堆疊參數（入口 ESP +4，cdecl 堆疊呼叫、呼叫者以 ADD ESP,0xC 清除）：掉落接收者在 `runtime_char` 陣列中的索引，乘 0x50 選出接收者紀錄（讀 +0x06 `team`、+0x07 `portrait_id`），並傳給 fd2_add_item_to_inventory、fd2_inventory_selection_modal_dispatch、fd2_get_inventory_slot_item_id、fd2_remove_inventory_slot_at 與種類 2 呼叫的章節事件處理函式。依據：0001aa2e, 0001aa3d-0001aa4d, 0001aae5, 0001aaf8, 0001ab07, 0001ab11, 0001ac19, 0001accb
+- 第 1 個堆疊參數（入口 ESP +4，cdecl 堆疊呼叫、呼叫者以 ADD ESP,0xC 清除）：掉落接收者在 `runtime_char` 陣列中的索引，乘 0x50 選出接收者紀錄（讀 +0x06 `team`、+0x07 `form_id`），並傳給 fd2_add_item_to_inventory、fd2_inventory_selection_modal_dispatch、fd2_get_inventory_slot_item_id、fd2_remove_inventory_slot_at 與種類 2 呼叫的章節事件處理函式。依據：0001aa2e, 0001aa3d-0001aa4d, 0001aae5, 0001aaf8, 0001ab07, 0001ab11, 0001ac19, 0001accb
 - 第 2 個堆疊參數（入口 ESP +8）：掉落紀錄筆數；為 0 時直接返回，否則當迴圈上限（JGE 有號比較）。依據：0001aa32, 0001aa37, 0001ac52, 0001ac56
 - 第 3 個堆疊參數（入口 ESP +0xC）：掉落紀錄陣列的起點位址，每筆 3 byte：+0 種類 byte（0 道具、1 金錢、2 章節事件、3 章節對話）、+1 uint16 值；呼叫者傳自己框架內的區塊（例如 fd2_execute_ai_physical_attack 在 0x15648 以 `MOV EAX,ESP` 傳出由 fd2_collect_pending_death_drops 填好的區塊，章節事件處理函式傳複製到框架的單筆紀錄）。依據：0001ac61-0001ac68, 0001ac6c, 0001ac70, 0001562c-00015652, 00034f8d-00034f96
 - 沒有回傳值：所有離開路徑都 JMP 到共用尾段 0x22BBE（ADD ESP,4、POP EBP／EDI／ESI／EBX、RET），EAX 是最後一次 callee 呼叫或比較前載入的值，本函式沒有設定結果；呼叫者如 0x15657 呼叫後只清堆疊。依據：0001aa37, 0001ab9c, 0001ac56, 0001ac82, 00022bbe-00022bc5, 00015657

@@ -1,5 +1,5 @@
 key	class	target	basis	judge	note	range
-I:000346d2:0	named_const	要寫進 `runtime_char` +0x34（`combat_aux_block`[0xD]）低 4 bit 的 AI 行為類別值 7；src/ 寫成字面 7，沒有具名常數	000346d2,000346d8,000341ac,000341ce	agent	第 1 個 PUSH，CALL 0x346D8 時位於 [ESP+8]，即 fd2_set_combat_aux_block_byte_d_low4_for_char_range 的第 3 個參數；依 callee 紀錄是 AI 行為類別的列舉值，OR 進範圍內每個角色 +0x34 的低 4 bit	
+I:000346d2:0	named_const	要寫進 `runtime_char` +0x34（`ai_class`）低 4 bit 的 AI 行為類別值 7；src/ 寫成字面 7，沒有具名常數	000346d2,000346d8,000341ac,000341ce	agent	第 1 個 PUSH，CALL 0x346D8 時位於 [ESP+8]，即 fd2_set_combat_aux_block_byte_d_low4_for_char_range 的第 3 個參數；依 callee 紀錄是 AI 行為類別的列舉值，OR 進範圍內每個角色 +0x34 的低 4 bit	
 I:000346d4:0	named_const	角色槽編號 0x33（要改寫 AI 行為類別的範圍結束索引，含）；src/ 寫成字面 0x33，沒有具名常數	000346d4,000346d8,000341a8,000341d6	agent	第 2 個 PUSH，CALL 時位於 [ESP+4]，即 callee 第 2 個參數，callee 以有號比較當迴圈上限；第 5 章劇情指定的 `runtime_char` 陣列索引	
 I:000346d6:0	named_const	角色槽編號 0x30（要改寫 AI 行為類別的範圍起始索引）；src/ 寫成字面 0x30，沒有具名常數	000346d6,000346d8,000341b0,000341b6	agent	最後推入，CALL 時位於 [ESP]，即 callee 第 1 個參數與迴圈計數器初值；0x346DD ADD ESP,0xC 清除三個參數；第 5 章劇情指定的 `runtime_char` 陣列索引	
 I:000346e0:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字輸出時執行肖像眨眼動畫的旗標），值 1（真）	000346e0,000346ff,0001603c	agent	9 個 PUSH 中第一個推入，0x346FF CALL 時位於 [ESP+0x20]，即入口 ESP +0x24 的第 9 個參數	

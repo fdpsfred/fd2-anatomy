@@ -5,7 +5,7 @@
 ## 參數
 - 第 1 個堆疊參數（入口 ESP +4，cdecl 堆疊呼叫、唯一呼叫者 fd2_load_chapter_portraits_and_dump_tmp 以 `ADD ESP,0x8` 清除）：角色出場紀錄索引，乘 6 取 `data_fd2_chapter_char_spawn_pos_table` 的希望出場座標，乘 0x1A 加 0x83 取 `data_fd2_tile_event_data_table_ptr` 區塊中的出場紀錄；呼叫者傳入 +0x15 byte 與自己參數相同的紀錄索引。依據：00010be4-00010bf3, 00010c85, 00010d6c, 00010d79
 - 第 2 個堆疊參數（入口 ESP +8）：已開啟的肖像資源檔（FDICON.B24）FILE*，只以第 2 個參數傳給 fd2_load_portrait_to_cache。依據：00010bec, 00010ece, 00010ed6
-- 沒有回傳值：結尾 INC `data_fd2_battle_party_member_count` 後落入 fd2_noop_stub_1011 的共用結尾，EAX 是 fd2_recalculate_combat_stats 留下的值，呼叫者在 0x10BF3 之後不使用 EAX。依據：00011003, 0001100b, 00011011, 00010bf3
+- 沒有回傳值：結尾 INC `data_fd2_battle_runtime_char_count` 後落入 fd2_noop_stub_1011 的共用結尾，EAX 是 fd2_recalculate_combat_stats 留下的值，呼叫者在 0x10BF3 之後不使用 EAX。依據：00011003, 0001100b, 00011011, 00010bf3
 
 ## 手寫組語函式
 - 否：入口是 `PUSH 0x54` 加 `CALL __CHK` 的編譯器序言，保存 EBX／ESI／EDI／EBP 與 `SUB ESP,0x34` 框架，其餘是一般 cdecl 呼叫、框架變數與欄位複製，結尾落入與 fd2_ai_walk_to_target_tile 共用的 `ADD ESP,0x34`／POP／RET 尾段。依據：00010c50-00010c5e, 00010ca3-00010cb4, 0001100b, 00011011

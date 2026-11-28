@@ -10,7 +10,7 @@ S:0001f21d:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：旗幟主精
 I:0001f221:0	plain_value	fd2_render_phase_banner_frame 的第 1 個參數：水平位移 1	0001f221,0001f223	agent	第一段迴圈結束（位移 0）後再畫一格位移 1 的畫格	
 S:0001f22b:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：旗幟主精靈的精靈索引	0001f228,0001f22b,0001f231	agent	0x1F228 ADD ESP,0x8 後 ESP 回到入口 −0x10，[ESP+0x14] 即入口 +4；成為 fd2_render_phase_banner_frame 的第 2 個參數	
 I:0001f22f:0	plain_value	fd2_render_phase_banner_frame 的第 1 個參數：水平位移 0	0001f22f,0001f231	agent	位移 1 那格之後再畫一格位移 0，兩個精靈停在基準位置	
-I:0001f239:0	named_const	memmove 的第 3 個參數（複製 byte 數）：320×200 一個畫面緩衝區的 byte 數，值 0xFA00；src/ 寫成字面值 64000，沒有具名常數	0001f239-0001f245	agent	把 ESI 的畫面備份整個複製到 [0x53A49]（`data_fd2_large_game_state_buffer_ptr`）指向的緩衝區	
+I:0001f239:0	named_const	memmove 的第 3 個參數（複製 byte 數）：320×200 一個畫面緩衝區的 byte 數，值 0xFA00；src/ 寫成字面值 64000，沒有具名常數	0001f239-0001f245	agent	把 ESI 的畫面備份整個複製到 [0x53A49]（`data_fd2_graphics_work_area_ptr`）指向的緩衝區	
 I:0001f24d:0	named_const	memset 的第 3 個參數（填入 byte 數）：320×200 一個畫面緩衝區的 byte 數，值 0xFA00；src/ 寫成字面值 64000，沒有具名常數	0001f24d-0001f255	agent	把 ESI 緩衝區整個清掉，之後當第二段迴圈的合成畫面	
 I:0001f252:0	plain_value	memset 的第 2 個參數：填入值 0	0001f252,0001f255	agent	清成色盤索引 0；第二段迴圈每格由 fd2_scroll_buffer_block_with_wrap 寫入 +0x504 起的內框，外框維持 0	
 S:0001f274:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：旗幟主精靈的精靈索引	0001f271,0001f274,0001f288	agent	0x1F271 ADD ESP,0xc 後 ESP 為入口 −0x10，[ESP+0x14] 即入口 +4；最先推入，成為 fd2_alloc_and_blit_indexed_sprite_chunk 的第 6 個參數（精靈在精靈集位移表中的索引）	

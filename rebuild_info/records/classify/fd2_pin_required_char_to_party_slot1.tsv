@@ -29,4 +29,4 @@ S:000322a5:W	local_var	框架 −0x0C（uint8）：下一個輸出格的名冊�
 I:000322d6:1	plain_value	肖像快取數重設為 0	000322d6	agent	`data_fd2_resource_portrait_cache_count` 清為 0，接著依名冊順序逐筆呼叫 fd2_load_portrait_to_cache 重建快取（該函式回傳新增前的快取數並累加）	
 I:000322ed:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：索引 SHL 2 後加回原值得 ×5	000322eb-000322f2	agent	與 0x322F2 的 SHL 4 合成 ×0x50（`RUNTIME_CHAR_SIZE`）	
 I:000322f2:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：×5 後 SHL 4 得 ×0x50	000322f0,000322f2,000322f5	agent	EAX＝EBX×0x50，0x322F5 加到名冊基底 ECX	
-M:000322f5:R	struct_field	`runtime_char` +0x07（uint8，`portrait_id`），元素為 `data_fd2_shared_menu_party_roster_buffer_ptr` 名冊緩衝區第 EBX 筆	000322e4,000322e5,000322f5,000322fa,000322fb	agent	ECX 是名冊指標，EAX＝EBX×0x50，+0x7 即 `portrait_id`；零擴展後推入成 fd2_load_portrait_to_cache 的第 1 個參數（肖像編號），第 2 個參數是 0x322E4 推入的 ESI（0x322CC fopen 開啟的 FDICON.B24）	
+M:000322f5:R	struct_field	`runtime_char` +0x07（uint8，`form_id`），元素為 `data_fd2_shared_menu_party_roster_buffer_ptr` 名冊緩衝區第 EBX 筆	000322e4,000322e5,000322f5,000322fa,000322fb	agent	ECX 是名冊指標，EAX＝EBX×0x50，+0x7 即 `form_id`；零擴展後推入成 fd2_load_portrait_to_cache 的第 1 個參數（肖像編號），第 2 個參數是 0x322E4 推入的 ESI（0x322CC fopen 開啟的 FDICON.B24）	

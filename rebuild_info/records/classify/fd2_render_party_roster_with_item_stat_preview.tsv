@@ -18,9 +18,9 @@ M:0002ec5c:R	struct_field	`runtime_char` +0x48 `ap`（uint16）	0002ec54,0002ec5
 S:0002ec60:W	local_var	框架 −0x20 的區域變數：目前攻擊力（`runtime_char` +0x48）	0002ec5c,0002ec60,0002ed22,0002ed64	agent	ESP 為入口 −0x48，+0x28 即 −0x20；0x2ED22 讀回當比色第 1 個參數、0x2ED64 讀回當數字顯示值	
 M:0002ec64:R	struct_field	`runtime_char` +0x4A `dp`（uint16）	0002ec5a,0002ec64,0002ec68	agent	同一個 ESI 紀錄；零擴展後存進框架 −0x24（目前防禦力）	
 S:0002ec68:W	local_var	框架 −0x24 的區域變數：目前防禦力（`runtime_char` +0x4A）	0002ec64,0002ec68,0002edbb,0002ee02	agent	ESP 為入口 −0x48，+0x24 即 −0x24；0x2EDBB 讀回當比色第 1 個參數、0x2EE02 讀回當數字顯示值	
-M:0002ec6c:R	struct_field	`runtime_char` +0x4C `dx_current`（uint16，命中）	0002ec5a,0002ec6c,0002ec70	agent	同一個 ESI 紀錄；零擴展後存進框架 −0x18	
+M:0002ec6c:R	struct_field	`runtime_char` +0x4C `hit`（uint16，命中）	0002ec5a,0002ec6c,0002ec70	agent	同一個 ESI 紀錄；零擴展後存進框架 −0x18	
 S:0002ec70:W	local_var	框架 −0x18 的區域變數：目前命中（`runtime_char` +0x4C）	0002ec6c,0002ec70,0002ee74,0002eea7	agent	ESP 為入口 −0x48，+0x30 即 −0x18；0x2EE74 讀回當比色第 1 個參數、0x2EEA7 讀回當數字顯示值	
-M:0002ec74:R	struct_field	`runtime_char` +0x4E `stat4_current`（uint16，閃避）	0002ec5a,0002ec74,0002ec78	agent	同一個 ESI 紀錄；零擴展後存進框架 −0x1C	
+M:0002ec74:R	struct_field	`runtime_char` +0x4E `evade`（uint16，閃避）	0002ec5a,0002ec74,0002ec78	agent	同一個 ESI 紀錄；零擴展後存進框架 −0x1C	
 S:0002ec78:W	local_var	框架 −0x1C 的區域變數：目前閃避（`runtime_char` +0x4E）	0002ec74,0002ec78,0002ef01,0002ef2f	agent	ESP 為入口 −0x48，+0x2C 即 −0x1C；0x2EF01 讀回當比色第 1 個參數、0x2EF2F 讀回當數字顯示值	
 I:0002ec7c:2	named_const	名單每列的列高 0x1A（26 像素）；src/ 寫成字面值 0x1a，沒有具名常數	0002ec7c,0002ec7f,0002ec82	agent	畫面幾何：列索引 EBP × 0x1A 得該列的列偏移，與 fd2_render_party_roster_grid 0x2EB6C 的列高相同	
 I:0002ec7f:1	plain_value	第 0 列肖像的畫面列 0x75（117）	0002ec7f,0002ec82	agent	畫面座標：肖像列 = 0x75 + 列偏移，存進框架 −0x14	

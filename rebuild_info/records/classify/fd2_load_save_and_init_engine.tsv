@@ -56,8 +56,8 @@ I:0001035c:1	plain_value	0：頭像快取數歸零	0001035c	agent	寫入 0x53BDF
 S:0001036a:R	local_var	框架 −0x14：FDICON.B24 的 FILE*	0001036a,00010382	agent	ESP 為入口 −0x14；fd2_load_portrait_to_cache 第 2 個參數	
 I:0001036f:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：SHL 2 後加回原值得 ×5	0001036d-00010372	agent	迴圈索引 EBX ×5	
 I:00010374:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：×5 後 SHL 4 得 ×0x50	00010374,0001037c,00010391	agent	EDI 是元素位移，與 0x53A45 的基底以 SIB 相加	
-M:0001037c:R	struct_field	`data_fd2_battle_runtime_char_array_ptr` 陣列中第 EBX 筆 `runtime_char` +0x07 `portrait_id`	00010377,0001037c,00010381,00010382	agent	fd2_load_portrait_to_cache 第 1 個參數	
-M:00010391:W	struct_field	`data_fd2_battle_runtime_char_array_ptr` 陣列中第 EBX 筆 `runtime_char` +0x02 `sprite_state` [0]：肖像快取槽編號	00010382,00010387,0001038c,00010391	agent	fd2_load_portrait_to_cache 的回傳值	
+M:0001037c:R	struct_field	`data_fd2_battle_runtime_char_array_ptr` 陣列中第 EBX 筆 `runtime_char` +0x07 `form_id`	00010377,0001037c,00010381,00010382	agent	fd2_load_portrait_to_cache 第 1 個參數	
+M:00010391:W	struct_field	`data_fd2_battle_runtime_char_array_ptr` 陣列中第 EBX 筆 `runtime_char` +0x02 `sprite_slot`：肖像快取槽編號	00010382,00010387,0001038c,00010391	agent	fd2_load_portrait_to_cache 的回傳值	
 S:0001039e:R	local_var	框架 −0x14：FDICON.B24 的 FILE*	0001039e,000103a1	agent	ESP 為入口 −0x14；以 fclose(0x37244) 關閉	
 I:000103be:0	named_const	頭像快取的 byte 數 0x32A00	000103be,000103cb	agent	fwrite(0x3744B) 第 3 個參數：把 0x53A61 的頭像快取寫進 FD2.TMP（0x5005C）	
 I:000103c3:0	plain_value	fwrite 的元素大小 1	000103c3,000103cb	agent	以 byte 為單位	
@@ -77,7 +77,7 @@ M:00010443:R	struct_field	存檔緩衝區 +0x30C3 起的狀態區（ESI） +0x11
 I:00010462:1	plain_value	0：釋放後把出場位置表指標清空	00010454,0001045a,00010462	agent	0 的寫入	
 I:0001046c:0	named_const	AIL 樂曲播放次數 0（無限循環）	0001046c,0001047b	agent	fd2_set_bgm_track_with_fade 第 2 個參數，原樣傳給 AIL_set_sequence_loop_count	
 M:00010473:R	array_elem	`data_fd2_audio_per_chapter_player_turn_bgm_track`（0x51E63）[章號]：本章玩家回合的樂曲編號	0001046e,00010473,0001047a,0001047b	agent	fd2_set_bgm_track_with_fade 第 1 個參數	
-I:00010483:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	00010483	agent	載入動畫期間關閉游標疊圖	
+I:00010483:1	named_const	`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	00010483	agent	載入動畫期間關閉游標疊圖	
 I:00010492:0	flag_value	略過調色盤循環動畫的旗標 1（真）	00010492,00010494	agent	fd2_composite_battle_frame 第 1 個參數	
 I:000104a5:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	000104a5,000104b0	agent	fd2_cleanup_dialog_sprite_buffer 第 3 個參數；第 1 個參數是 ESI 的備份區塊	
 I:000104aa:0	named_const	VGA 模式 13h 畫面記憶體線性位址 0xA0000	000104aa,000104b0	agent	fd2_cleanup_dialog_sprite_buffer 第 2 個參數	
@@ -122,4 +122,4 @@ I:000105e1:1	plain_value	最後一步 9（目的列 0x54 + 81）	000105e1,000105
 I:000105eb:0	flag_value	不略過調色盤循環動畫的旗標 0（假）	000105eb,000105ed	agent	fd2_composite_battle_frame 第 1 個參數	
 I:000105f5:0	plain_value	結束前等待 200 毫秒	000105f5,000105fa	agent	fd2_delay_ms 的毫秒數	
 I:00010602:1	plain_value	0：目前行動角色索引歸零	00010602	agent	寫入 0x53AE9	
-I:0001060c:1	named_const	`data_fd2_battle_anim_phase` 的游標疊圖模式值 1（只在游標格畫 sprite 0）；src/ 寫成字面值 1	0001060c	agent	載入完成後開啟游標疊圖	
+I:0001060c:1	named_const	`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 1（只在游標格畫 sprite 0）；src/ 寫成字面值 1	0001060c	agent	載入完成後開啟游標疊圖	

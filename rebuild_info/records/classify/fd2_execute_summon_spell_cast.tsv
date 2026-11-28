@@ -26,7 +26,7 @@ I:000280be:0	plain_value	目的 y 座標 0x32（第 50 列）	000280be,000280c6	
 I:000280c0:0	plain_value	目的 x 位移 0	000280c0,000280c6	agent	畫面座標：成為 fd2_rle_blit_sprite 的第 2 個參數	
 S:000280c2:R	local_var	框架 −0x1C（指標）：BG.DAT 戰鬥背景圖像緩衝區指標	000280c2,000280c6	agent	五次 PUSH 後 ESP 為入口 −0x5C，+0x40 得 −0x1C；成為 fd2_rle_blit_sprite 的第 1 個參數（RLE 圖像）	
 S:000280ce:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者在 `data_fd2_battle_runtime_char_array_ptr` 指向的 `runtime_char` 陣列中的索引	000280ce,000280d3	agent	ESP 為入口 −0x48，+0x4C 得 +4；成為 fd2_flash_char_hit_sprite 的第 2 個參數（單位編號），第 1 個參數是 EBP 背景緩衝區	
-M:000280e0:R	struct_field	施法者 `runtime_char` +0x07（uint8，`portrait_id`）	000280e0-000280e9	agent	EDI 仍是施法者紀錄；乘 3 後當 FIGANI.DAT 的資源編號（0x280EB 與 0x28103 加 1 後的 0x28104）	
+M:000280e0:R	struct_field	施法者 `runtime_char` +0x07（uint8，`form_id`）	000280e0-000280e9	agent	EDI 仍是施法者紀錄；乘 3 後當 FIGANI.DAT 的資源編號（0x280EB 與 0x28103 加 1 後的 0x28104）	
 I:000280e6:1	stride_part	FIGANI.DAT 中每個 portrait_id 佔 3 個資源編號的乘法分解：SHL 2 得 4 倍，0x280E9 再減回 1 倍得 3 倍	000280e4-000280e9	agent	portrait_id×3 與 ×3+1 是同一個頭像的兩個精靈表資源	
 I:000280ec:0	plain_value	空指標 0：不釋放舊緩衝區（fd2_load_dat_resource 的第 2 個參數）	000280ec,000280f3	agent	載入 FIGANI.DAT（0x52388）第 portrait_id×3 項	
 S:000280f8:W	local_var	框架 −0x30（指標）：FIGANI.DAT 第 portrait_id×3 項精靈表指標（同一回傳值的兩份複本之一）	000280f3,000280f8	agent	呼叫後 ADD ESP 前 ESP 為入口 −0x54，+0x24 得 −0x30；同一個回傳值在 0x280FF 又存到 −0x18；本份只在 0x28163 讀出；src/ 只有一個變數 pCaster_figani_a	
@@ -150,7 +150,7 @@ S:00028457:R	local_var	框架 −0x24（指標）：BG.DAT 戰鬥背景圖像緩
 S:00028463:R	local_var	框架 −0x2C（指標）：TAI.DAT 施法背景圖像緩衝區指標	00028463,00028467	agent	ESP 為入口 −0x48，+0x1C 得 −0x2C；交給 free	
 S:00028481:R	local_var	框架 −0x18（指標）：FIGANI.DAT 第 portrait_id×3 項精靈表指標	00028481,00028485	agent	ESP 為入口 −0x48，+0x30 得 −0x18；交給 free	
 S:0002848d:R	local_var	框架 −0x28（指標）：FIGANI.DAT 第 portrait_id×3+1 項精靈表指標	0002848d,00028491	agent	ESP 為入口 −0x48，+0x20 得 −0x28；交給 free	
-I:00028499:0	named_const	戰場工作區的總 byte 數 0x25680（列距 0x1C8 × 0x150 列）；src/ 寫成字面值 0x25680，沒有具名常數	00028499,0002849e,000284a6	agent	malloc 的大小，回傳值寫回 `data_fd2_large_game_state_buffer_ptr`（0x2800C 起先釋放的那一塊）	
+I:00028499:0	named_const	戰場工作區的總 byte 數 0x25680（列距 0x1C8 × 0x150 列）；src/ 寫成字面值 0x25680，沒有具名常數	00028499,0002849e,000284a6	agent	malloc 的大小，回傳值寫回 `data_fd2_graphics_work_area_ptr`（0x2800C 起先釋放的那一塊）	
 M:000284b1:R	struct_field	`data_fd2_tile_event_data_table_ptr` 指向的戰場資料區塊 +0x00 byte：戰場圖塊組編號	000284ab-000284c2	agent	以 EBX 為指標固定位移 0 讀 byte，乘 2 當 FDSHAP.DAT（0x51A65）的資源編號，載入結果寫回 `data_fd2_battle_scene_tile_gfx_ptr`	
 S:000284cf:R	local_var	框架 −0x14（uint8）：召喚索引 法術編號−0x20（0～3）	000284cf	agent	ESP 為入口 −0x48，+0x34 得 −0x14；當三個框架表的索引	
 S:000284d4:R	local_array_elem	框架 −0x40 起 4 byte 陣列（目標色 B 分量表的複本）中第 召喚索引 byte	000284d4,000284d9,000284ef	agent	ESP 為入口 −0x48，+8＋索引得 −0x40＋索引；成為第 6 個參數（B）	
@@ -186,9 +186,9 @@ S:000285ac:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目標角
 M:000285b0:R	array_elem	第 4 個參數指向的目標索引 byte 陣列中第 EBX 項（目標的 `runtime_char` 索引）	000285a8,000285b0,000285d5-000285da	agent	EBX 從 0 遞增到目標數；讀出的索引乘 0x50 取目標紀錄	
 I:000285b6:1	stride_part	`RUNTIME_CHAR_SIZE` 0x50 的乘法分解：SHL 2 把索引乘 4，再加回索引得 5 倍	000285b4-000285b9	agent	0x285B9 ADD EDX,ESI 得 5×索引	
 I:000285bb:1	stride_part	`RUNTIME_CHAR_SIZE` 0x50 的乘法分解：SHL 4 把 5 倍再乘 16 得 0x50 倍	000285bb,000285c3	agent	加到陣列起點得目標紀錄	
-I:000285c5:0	plain_value	memset 的長度 3：目標 `runtime_char` +0x25～+0x27 的三個狀態 byte	000285c5,000285cd	agent	長度 3 不是 src/ 任何陣列或結構的長度（三個 byte 分屬 status_flags_block[4]、`status_paralysis_flag`、combat_aux_block[0]）	
+I:000285c5:0	plain_value	memset 的長度 3：目標 `runtime_char` +0x25～+0x27 的三個狀態 byte	000285c5,000285cd	agent	長度 3 不是 src/ 任何陣列或結構的長度（三個 byte 是 `status_turns`[3..5]）	
 I:000285c7:0	plain_value	memset 的填入值 0	000285c7,000285cd	agent	狀態 byte 清成 0（解除）	
-I:000285c9:1	field_offset	`runtime_char` +0x25 的欄位位移（status_flags_block[4]，毒），memset 的起點	000285be-000285cd	agent	加到目標紀錄指標上成為 memset 的目的位址，連續清除 +0x25 毒、+0x26 `status_paralysis_flag`、+0x27 封咒三個狀態	
+I:000285c9:1	field_offset	`runtime_char` +0x25 的欄位位移（status_flags_block[4]，毒），memset 的起點	000285be-000285cd	agent	加到目標紀錄指標上成為 memset 的目的位址，連續清除 +0x25 毒、+0x26 `status_turns`[4]、+0x27 封咒三個狀態	
 S:000285d6:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標數	000285d6,000285da	agent	ESP 為入口 −0x48，+0x54 得 +0xC；目標迴圈的有號上限	
 I:000285dc:0	named_const	風妖精群體治療的基礎治療量 0x320（800）；src/ 寫成字面值 0x320，沒有具名常數	000285dc,000285ed	agent	遊戲規則數值：成為 fd2_cast_group_hp_heal_spell 的第 4 個參數（基礎治療量）	
 S:000285e1:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目標角色 `runtime_char` 索引 byte 陣列的位址	000285e1,000285ed	agent	一次 PUSH 後 ESP 為入口 −0x4C，+0x5C 得 +0x10；成為 fd2_cast_group_hp_heal_spell 的第 3 個參數	
@@ -221,7 +221,7 @@ S:0002867c:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標數	
 I:00028680:0	named_const	法術 ID 0x16（封咒術，識別字 SILENCE）；src/ 寫成字面值 0x16，沒有具名常數	00028680,00028686	agent	遊戲 ID：成為 fd2_cast_status_inflict_spell 的第 2 個參數	
 S:00028682:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者在 `data_fd2_battle_runtime_char_array_ptr` 指向的 `runtime_char` 陣列中的索引	00028682,00028686	agent	四次 PUSH 後 ESP 為入口 −0x58，+0x5C 得 +4；成為第 1 個參數	
 I:0002868e:1	plain_value	寫進 0x53EC4（`data_fd2_battle_spell_aoe_count_and_fx_queue_idx`）的 0：清空效果佇列長度	0002868e,000286a8	agent	0 的初始化：第二次附加狀態後歸 0	
-I:00028698:0	field_offset	`runtime_char` +0x26 `status_paralysis_flag` 的欄位位移（麻痺），以值傳給 fd2_cast_status_inflict_spell 的第 5 個參數	00028698,000286a8	agent	callee 依此位移讀寫目標的狀態 byte	
+I:00028698:0	field_offset	`runtime_char` +0x26 `status_turns`[4] 的欄位位移（麻痺），以值傳給 fd2_cast_status_inflict_spell 的第 5 個參數	00028698,000286a8	agent	callee 依此位移讀寫目標的狀態 byte	
 S:0002869a:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目標角色 `runtime_char` 索引 byte 陣列的位址	0002869a,000286a8	agent	一次 PUSH 後 ESP 為入口 −0x4C，+0x5C 得 +0x10；成為第 4 個參數	
 S:0002869e:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標數	0002869e,000286a8	agent	兩次 PUSH 後 ESP 為入口 −0x50，+0x5C 得 +0xC；成為第 3 個參數	
 I:000286a2:0	named_const	法術 ID 0x1B（麻庳術，識別字 PARALYZE）；src/ 寫成字面值 0x1b，沒有具名常數	000286a2,000286a8	agent	遊戲 ID：成為 fd2_cast_status_inflict_spell 的第 2 個參數	

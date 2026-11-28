@@ -8,7 +8,7 @@ M:00018bbe:R	global	BIOS 資料區 0x46C 計時器 tick 計數的低 16 bit word
 I:00018bdb:0	named_const	戰場視窗的圖塊列數 8；src/ 寫成字面值 8，沒有具名常數	00018bdb,00018bef	agent	畫面幾何：fd2_composite_battle_tile_map 的第 4 個參數（要繪製的圖塊列數）	
 I:00018bdd:0	named_const	戰場視窗的圖塊欄數 0xD（13）；src/ 寫成字面值 0xD，沒有具名常數	00018bdd,00018bef	agent	畫面幾何：fd2_composite_battle_tile_map 的第 3 個參數（每列圖塊欄數）	
 I:00018bdf:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1C8，沒有具名常數	00018bdf,00018bef	agent	畫面幾何：fd2_composite_battle_tile_map 的第 2 個參數（目的緩衝區列距）	
-I:00018be9:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	00018be4,00018be9,00018bee,00018bef	agent	畫面幾何：EAX = [0x53A49]（`data_fd2_large_game_state_buffer_ptr`）+ 0x8088，推入成 fd2_composite_battle_tile_map 的第 1 個參數（目的緩衝區中戰場視窗左上角）	
+I:00018be9:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	00018be4,00018be9,00018bee,00018bef	agent	畫面幾何：EAX = [0x53A49]（`data_fd2_graphics_work_area_ptr`）+ 0x8088，推入成 fd2_composite_battle_tile_map 的第 1 個參數（目的緩衝區中戰場視窗左上角）	
 I:00018c02:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1C8，沒有具名常數	00018c02,00018c14	agent	畫面幾何：fd2_render_mini_char_status_panel 的第 2 個參數（目的緩衝區列距）	
 I:00018c0c:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088；src/ 寫成字面值 0x8088，沒有具名常數	00018c07,00018c0c,00018c11,00018c13,00018c14	agent	畫面幾何：EAX = [0x53A49] + 0x8088 + EDI（面板位移 0x984 或 0x8ED），推入成 fd2_render_mini_char_status_panel 的第 1 個參數	
 I:00018c1c:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1C8，沒有具名常數	00018c1c,00018c2c	agent	畫面幾何：fd2_render_terrain_info_hud_panel 的第 2 個參數（目的緩衝區列距）	

@@ -69,7 +69,7 @@ S:0002c5fd:R	local_var	框架 −0x20 的 dword 區域變數：角色迴圈的�
 S:0002c608:R	local_var	框架 −0x20 的 dword 區域變數：角色迴圈的索引（低 byte）	0002c608,0002c60c	agent	ESP 為入口 −0x34，+0x14 得 −0x20；索引不是 0 或 1 時取低 byte 當顯示位置	
 I:0002c611:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：位置 SHL 2 後加回原值得 ×5	0002c60f-0002c614	agent	與 0x2C616 的 SHL 4 合成 ×0x50（`RUNTIME_CHAR_SIZE`）	
 I:0002c616:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：×5 後 SHL 4 得 ×0x50	0002c614-0002c61f	agent	加到 `data_fd2_battle_runtime_char_array_ptr` 得 EBP，指向顯示位置的 `runtime_char`；0x50 即 `RUNTIME_CHAR_SIZE`	
-M:0002c621:R	struct_field	`data_fd2_battle_runtime_char_array_ptr` 陣列中顯示位置那一筆 `runtime_char` +0x07 `portrait_id`	0002c619-0002c624	agent	存到框架 −0x14，乘 3 當 FIGANI.DAT 資源編號，也當 DATO.DAT 資源編號	
+M:0002c621:R	struct_field	`data_fd2_battle_runtime_char_array_ptr` 陣列中顯示位置那一筆 `runtime_char` +0x07 `form_id`	0002c619-0002c624	agent	存到框架 −0x14，乘 3 當 FIGANI.DAT 資源編號，也當 DATO.DAT 資源編號	
 S:0002c624:W	local_var	框架 −0x14 的 byte 區域變數：顯示角色的肖像編號	0002c624	agent	ESP 為入口 −0x34，+0x20 得 −0x14；0x2C798 讀回當 DATO.DAT 資源編號	
 I:0002c62d:1	stride_part	FIGANI.DAT 每個肖像佔 3 筆資源的乘法分解：肖像編號 SHL 2 後減回原值得 ×3	0002c628-0002c635,0002c64b	agent	EBX = 肖像編號 × 3 是精靈表的資源編號，INC 後的 ×3+1 是姿勢步驟表的資源編號	
 S:0002c636:R	local_var	框架 −0x1C 的 dword 區域變數：FIGANI 姿勢步驟表緩衝區指標（上一個角色的，第一次是 0）	0002c635,0002c636,0002c63f	agent	一次 PUSH 後 ESP 為入口 −0x38，+0x1C 得 −0x1C；以第 2 個參數（要先釋放的舊緩衝區）傳給 fd2_load_dat_resource，第 1 個參數是 FIGANI.DAT 檔名、第 3 個是 肖像編號×3+1	

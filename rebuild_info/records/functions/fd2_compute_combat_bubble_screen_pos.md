@@ -4,7 +4,7 @@
 
 ## 參數
 - 第 1 個堆疊參數（入口 ESP +4，`-3s` 堆疊呼叫）：輸出用的 int32 座標對位址，+0 寫氣泡的畫面 x、+4 寫畫面 y（像素，有號）；兩個呼叫者傳入 `data_fd2_battle_combat_speech_bubble_pos_pairs` 的第 0 項（0x53A30）或第 2 項（0x53A38）。依據：0001eb17, 0001eb3d, 0001ec35, 0001ec5e, 0001ec6d
-- 第 2 個堆疊參數（入口 ESP +8）：角色在 `runtime_char` 陣列中的索引，讀取它的 `pos_x`、`pos_y` 與 `sprite_state`[1]（面向）。依據：0001ec39, 0001ec4f, 0001ec60, 0001ec70
+- 第 2 個堆疊參數（入口 ESP +8）：角色在 `runtime_char` 陣列中的索引，讀取它的 `pos_x`、`pos_y` 與 `facing`（面向）。依據：0001ec39, 0001ec4f, 0001ec60, 0001ec70
 
 ## 手寫組語函式
 - 否：入口是 `PUSH 0x8` 加 `CALL __CHK` 的編譯器序言，只保存 EBX，其餘是一般的有號整數運算與分支，三個出口各自 `POP EBX` 加 `RET`。依據：0001ec2a-0001ec34, 0001ec9b, 0001eca0, 0001ecc5

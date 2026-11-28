@@ -15,7 +15,7 @@
 - 否：只依隊伍、旗標與麻痺旗標決定是否呼叫行動分派，再呼叫事件處理表與章節行動後處理表，唯一的運算是索引乘 0x50，不計算遊戲數值。依據：0001d841-0001d851, 0001d85d-0001d872
 
 ## 痕跡候選
-- 0x1D817 在迴圈前寫 `data_fd2_battle_anim_phase` 為 0，迴圈每次開頭 0x1D832 又寫一次 0，中間沒有讀取；名單為 0 人時只有前一次寫入生效。依據：0001d817, 0001d832
+- 0x1D817 在迴圈前寫 `data_fd2_battle_cursor_overlay_mode` 為 0，迴圈每次開頭 0x1D832 又寫一次 0，中間沒有讀取；名單為 0 人時只有前一次寫入生效。依據：0001d817, 0001d832
 - EBX 在入口 PUSH、出口 POP，本體沒有使用。依據：0001d815, 0001d8b8
 - 兩個間接呼叫都推入角色索引 ESI，其中部分候選函式的紀錄（例如 fd2_chapter_02_post_action、fd2_check_battle_end_default_handler、fd2_chapter_event_handler_00__ch1_dialog_with_state）記錄它們不讀這個參數。依據：0001d88f, 0001d89f
 
