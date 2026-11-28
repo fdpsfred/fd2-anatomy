@@ -29544,93 +29544,65 @@ AIL error message "Out of timer handles\n". size=22B (incl NUL, trailing align f
 === 000512a4 [PRE]
 AIL error message "Minimum DMA buffer size too large for VDM\n". size=43B (incl NUL). caller: AIL_internal_dig_driver_configure @0x00040690/97 [READ+DATA] — copied into last_error buffer at DAT_000541f4 when DAT_00054350 (VDM-mode flag) is set AND driver's min DMA buffer size > 0x800. Copied as 10×u32 + 1×u16 + 1×byte; function returns 0 (cap mismatch). caller_pool=ail. data_kind=vendor_string (err_msg). emit_action=link_vendor (string lives inside AIL3.LIB; preserve at relink, do not regenerate).
 
-=== 000512cf [PRE]
-data_string_ail_err_cannot_alloc_driver_mem_512cf — AIL last_error msg "Could not allocate memory for driver\n\0" at 0x512D0 (string label spans 0x512CF + 38 B).
-Bytes:
-  0x512CF       1 B = 0x46 'F'        leading separator/padding byte (NOT part of error message; Watcom string-pool leftover from adjacent C literal)
-  0x512D0..0x512F5  38 B               "Could not allocate memory for driver\n\0"
-caller (byte-pattern):
-  0x409C9 [DATA]  AIL_internal_dig_driver_setup_full @ 0x409A0  (PUSH 0x512D0 immediate; last_error copy path)
-caller_pool = ail.  subsystem = audio.  emit_action = emit_c_const (link_vendor; preserve byte order; the +0 separator byte must be retained for the address-arithmetic-implicit +1 access to remain correct).
+=== 000512d0 [PLATE]
+data_ail_string_err_cannot_alloc_driver_mem_512d0 - Miles AIL error message, copied into the AIL last-error buffer (0x541F4) with REP MOVSD: "Could not allocate memory for driver\n" (38 bytes with the NUL).
+The 1 byte before it (0x512CF) is alignment padding in the AIL string pool, not part of the string.
+Referenced by:
+  0x409C8 MOV ESI,0x512d0 (AIL_internal_dig_driver_setup_full)
 
-=== 000512f6 [PRE]
-data_string_ail_err_dig_driver_required_512f6 — AIL last_error msg ".DIG driver required\n\0" at 0x512F8 (label spans 0x512F6 + 22 B).
-Bytes:
-  0x512F6..0x512F7  2 B = "; \r"             leading separator/padding bytes
-  0x512F8..0x5130D  22 B                     ".DIG driver required\n\0"
-caller:
-  0x409F0 [DATA]  AIL_internal_dig_driver_setup_full @ 0x409A0  (PUSH 0x512F8 immediate)
-caller_pool = ail.  subsystem = audio.  emit_action = emit_c_const (link_vendor; preserve padding bytes for address arithmetic).
+=== 000512f8 [PLATE]
+data_ail_string_err_dig_driver_required_512f8 - Miles AIL error message, copied into the AIL last-error buffer (0x541F4) with REP MOVSD: ".DIG driver required\n" (22 bytes with the NUL).
+The 2 bytes before it (0x512F6-0x512F7) are alignment padding in the AIL string pool, not part of the string.
+Referenced by:
+  0x409EF MOV ESI,0x512f8 (AIL_internal_dig_driver_setup_full)
 
-=== 0005130e [PRE]
-data_string_ail_err_digital_sound_hardware_not_found_5130e — AIL last_error msg "Digital sound hardware not found\n\0" at 0x51310 (label spans 0x5130E + 34 B).
-Bytes:
-  0x5130E..0x5130F  2 B = "te"           leading padding/separator
-  0x51310..0x51331  34 B                  "Digital sound hardware not found\n\0"
-caller:
-  0x40BE0 [DATA]  AIL_internal_dig_driver_setup_full @ 0x409A0  (PUSH 0x51310 immediate)
-caller_pool = ail.  subsystem = audio.  emit_action = emit_c_const (link_vendor).
+=== 00051310 [PLATE]
+data_ail_string_err_digital_sound_hardware_not_found_51310 - Miles AIL error message, copied into the AIL last-error buffer (0x541F4) with REP MOVSD: "Digital sound hardware not found\n" (34 bytes with the NUL).
+The 2 bytes before it (0x5130E-0x5130F) are alignment padding in the AIL string pool, not part of the string.
+Referenced by:
+  0x40BDF MOV ESI,0x51310 (AIL_internal_dig_driver_setup_full)
 
-=== 00051332 [PRE]
-data_string_ail_err_cannot_alloc_dma_buffers_51332 — AIL last_error msg "Could not allocate DMA buffers\n\0" at 0x51334 (label spans 0x51332 + 32 B).
-Bytes:
-  0x51332..0x51333  2 B = " l"          leading padding
-  0x51334..0x51353  32 B                 "Could not allocate DMA buffers\n\0"
-caller:
-  0x40C63 [DATA]  AIL_internal_dig_driver_setup_full @ 0x409A0  (PUSH 0x51334 immediate)
-caller_pool = ail.  subsystem = audio.  emit_action = emit_c_const (link_vendor).
+=== 00051334 [PLATE]
+data_ail_string_err_cannot_alloc_dma_buffers_51334 - Miles AIL error message, copied into the AIL last-error buffer (0x541F4) with REP MOVSD: "Could not allocate DMA buffers\n" (32 bytes with the NUL).
+The 2 bytes before it (0x51332-0x51333) are alignment padding in the AIL string pool, not part of the string.
+Referenced by:
+  0x40C62 MOV ESI,0x51334 (AIL_internal_dig_driver_setup_full)
 
 === 00051354 [PRE]
 AIL error message "Could not allocate build buffer\n". size=33B (incl NUL). caller: AIL_internal_dig_driver_setup_full @0x00040d66/6f [READ+DATA] — copied into last_error buffer at DAT_000541f4 when AIL_internal_alloc_and_commit for the mixer build buffer (size = (ptr[4]/ptr[0x10])*4 bytes) returns NULL. caller_pool=ail. data_kind=vendor_string (err_msg). emit_action=link_vendor (string lives inside AIL3.LIB; preserve at relink, do not regenerate).
 
-=== 00051375 [PRE]
-data_string_ail_err_cannot_alloc_sample_structures_51375 — AIL last_error "Could not allocate SAMPLE structures\n\0" at 0x51378 (label spans 0x51375 + 38 B).
-Bytes:
-  0x51375..0x51377  3 B = "for"        leading padding
-  0x51378..0x5139D  38 B                "Could not allocate SAMPLE structures\n\0"
-caller:
-  0x40DFA [DATA]  AIL_internal_dig_driver_setup_full @ 0x409A0  (PUSH 0x51378 immediate)
-caller_pool = ail.  subsystem = audio.  emit_action = emit_c_const (link_vendor).
+=== 00051378 [PLATE]
+data_ail_string_err_cannot_alloc_sample_structures_51378 - Miles AIL error message, copied into the AIL last-error buffer (0x541F4) with REP MOVSD: "Could not allocate SAMPLE structures\n" (38 bytes with the NUL).
+The 3 bytes before it (0x51375-0x51377) are alignment padding in the AIL string pool, not part of the string.
+Referenced by:
+  0x40DF9 MOV ESI,0x51378 (AIL_internal_dig_driver_setup_full)
 
-=== 0005139e [PRE]
-data_string_ail_err_out_of_timer_handles_5139e — AIL last_error "Out of timer handles\n\0" at 0x513A0 (label spans 0x5139E + 22 B).
-Bytes:
-  0x5139E..0x5139F  2 B = "ri"          leading padding
-  0x513A0..0x513B5  22 B                 "Out of timer handles\n\0"
-caller:
-  0x40EBE [DATA]  AIL_internal_dig_driver_setup_full @ 0x409A0  (PUSH 0x513A0 immediate)
-caller_pool = ail.  subsystem = audio.  emit_action = emit_c_const (link_vendor).
+=== 000513a0 [PLATE]
+data_ail_string_err_out_of_timer_handles_513a0 - Miles AIL error message, copied into the AIL last-error buffer (0x541F4) with REP MOVSD: "Out of timer handles\n" (22 bytes with the NUL).
+The 2 bytes before it (0x5139E-0x5139F) are alignment padding in the AIL string pool, not part of the string.
+Referenced by:
+  0x40EBD MOV ESI,0x513a0 (AIL_internal_dig_driver_setup_full)
 
-=== 000513b6 [PRE]
-data_string_ail_err_dig_driver_file_not_found_513b6 — AIL DIG-init last_error "Driver file not found\n\0" at 0x513B8 (label spans 0x513B6 + 23 B).
-Bytes:
-  0x513B6..0x513B7  2 B = "ui"          leading padding
-  0x513B8..0x513CE  23 B                 "Driver file not found\n\0"
-caller:
-  0x40FD2 [DATA]  AIL_internal_install_DIG_driver_file_inner @ 0x40FB0  (PUSH 0x513B8 immediate)
-Companion: data_string_ail_err_mdi_driver_file_not_found_51596 (MDI variant; same text content).
-caller_pool = ail.  subsystem = audio.  emit_action = emit_c_const (link_vendor).
+=== 000513b8 [PLATE]
+data_ail_string_err_dig_driver_file_not_found_513b8 - Miles AIL error message, copied into the AIL last-error buffer (0x541F4) with REP MOVSD: "Driver file not found\n" (23 bytes with the NUL).
+The 2 bytes before it (0x513B6-0x513B7) are alignment padding in the AIL string pool, not part of the string.
+Referenced by:
+  0x40FD1 MOV ESI,0x513b8 (AIL_internal_install_DIG_driver_file_inner)
 
-=== 000513cf [PRE]
-data_string_ail_filename_dig_ini_513cf — AIL config filename "DIG.INI\0" at 0x513D0 (label spans 0x513CF + 8 B).
-Bytes:
-  0x513CF        1 B = "r"            leading padding
-  0x513D0..0x513D7  8 B                 "DIG.INI\0"
-caller:
-  0x41079 [DATA]  AIL_internal_install_DIG_INI_inner @ 0x41070  (PUSH 0x513D0 immediate; fopen "DIG.INI" config)
-caller_pool = ail.  subsystem = audio.  emit_action = emit_c_const (link_vendor).
+=== 000513d0 [PLATE]
+data_ail_string_filename_dig_ini_513d0 - Miles AIL string, passed by address: "DIG.INI" (8 bytes with the NUL).
+The 1 byte before it (0x513CF) is alignment padding in the AIL string pool, not part of the string.
+Referenced by:
+  0x41078 PUSH 0x513d0 (AIL_internal_install_DIG_INI_inner)
 
 === 000513d8 [PRE]
 AIL error message "Unable to open file DIG.INI\n". size=29B (incl NUL). caller: AIL_internal_install_DIG_INI_inner @0x00041098/9d [READ+DATA] — copied into last_error buffer at DAT_000541f4 when AIL_API_read_INI("DIG.INI", ...) returns NULL (file open / parse fail). caller_pool=ail. data_kind=vendor_string (err_msg). emit_action=link_vendor (string lives inside AIL3.LIB; preserve at relink, do not regenerate).
 
-=== 000513f5 [PRE]
-data_string_ail_err_out_of_sample_handles_513f5 — AIL last_error "Out of sample handles\n\0" at 0x513F8 (label spans 0x513F5 + 23 B).
-Bytes:
-  0x513F5..0x513F7  3 B = " DM"        leading padding
-  0x513F8..0x5140E  23 B                "Out of sample handles\n\0"
-caller:
-  0x4114B [DATA]  AIL_internal_allocate_sample_handle_inner @ 0x41110  (PUSH 0x513F8 immediate)
-caller_pool = ail.  subsystem = audio.  emit_action = emit_c_const (link_vendor).
+=== 000513f8 [PLATE]
+data_ail_string_err_out_of_sample_handles_513f8 - Miles AIL error message, copied into the AIL last-error buffer (0x541F4) with REP MOVSD: "Out of sample handles\n" (23 bytes with the NUL).
+The 3 bytes before it (0x513F5-0x513F7) are alignment padding in the AIL string pool, not part of the string. The byte after the NUL (0x5140F) is padding as well.
+Referenced by:
+  0x4114A MOV ESI,0x513f8 (AIL_internal_allocate_sample_handle_inner)
 
 === 00051410 [PRE]
 data_string_ail_wav_chunk_id_fmt_51410 (5B char[5] "fmt \0", .object2 @ 0x51410)
@@ -29739,43 +29711,29 @@ Boundary split from prior 0x51494 byte[21].
 
 emit_action = link_vendor  (AIL-internal 4-byte ASCII chunk ID)
 
-=== 000514a9 [PRE]
-data_string_ail_err_internal_note_queue_overflow_514a9 — AIL MDI last_error "Internal note queue overflow\n\0" at 0x514AC (label spans 0x514A9 + 30 B).
-Bytes:
-  0x514A9..0x514AB  3 B = "ena"        leading padding
-  0x514AC..0x514C8  30 B                "Internal note queue overflow\n\0"
-caller:
-  0x43404 [DATA]  AIL_internal_sequence_timer_isr @ 0x42F1D  (PUSH 0x514AC immediate; sequence-timer ISR last_error path)
-caller_pool = ail.  subsystem = audio.  emit_action = emit_c_const (link_vendor).
+=== 000514ac [PLATE]
+data_ail_string_err_internal_note_queue_overflow_514ac - Miles AIL error message, copied into the AIL last-error buffer (0x541F4) with REP MOVSD: "Internal note queue overflow\n" (30 bytes with the NUL).
+The 3 bytes before it (0x514A9-0x514AB) are alignment padding in the AIL string pool, not part of the string.
+Referenced by:
+  0x43403 MOV ESI,0x514ac (AIL_internal_sequence_timer_isr)
 
-=== 000514ca [PRE]
-data_string_ail_err_mdi_cannot_alloc_driver_mem_514ca — AIL MDI last_error "Could not allocate memory for driver\n\0" at 0x514CC (label spans 0x514CA + 38 B).
-Bytes:
-  0x514CA..0x514CB  2 B = "(B"          leading padding
-  0x514CC..0x514F1  38 B                 "Could not allocate memory for driver\n\0"
-caller:
-  0x437A9 [DATA]  AIL_internal_mdi_driver_setup_full @ 0x43780  (PUSH 0x514CC immediate)
-Companion to data_string_ail_err_cannot_alloc_driver_mem_512cf (DIG variant; same text content but separate label for MDI side).
-caller_pool = ail.  subsystem = audio.  emit_action = emit_c_const (link_vendor).
+=== 000514cc [PLATE]
+data_ail_string_err_mdi_cannot_alloc_driver_mem_514cc - Miles AIL error message, copied into the AIL last-error buffer (0x541F4) with REP MOVSD: "Could not allocate memory for driver\n" (38 bytes with the NUL).
+The 2 bytes before it (0x514CA-0x514CB) are alignment padding in the AIL string pool, not part of the string.
+Referenced by:
+  0x437A8 MOV ESI,0x514cc (AIL_internal_mdi_driver_setup_full)
 
-=== 000514f2 [PRE]
-data_string_ail_err_mdi_driver_required_514f2 — AIL MDI last_error ".MDI driver required\n\0" at 0x514F4 (label spans 0x514F2 + 22 B).
-Bytes:
-  0x514F2..0x514F3  2 B = "ec"          leading padding
-  0x514F4..0x51509  22 B                 ".MDI driver required\n\0"
-caller:
-  0x437D1 [DATA]  AIL_internal_mdi_driver_setup_full @ 0x43780  (PUSH 0x514F4 immediate)
-Companion to data_string_ail_err_dig_driver_required_512f6 (DIG variant).
-caller_pool = ail.  subsystem = audio.  emit_action = emit_c_const (link_vendor).
+=== 000514f4 [PLATE]
+data_ail_string_err_mdi_driver_required_514f4 - Miles AIL error message, copied into the AIL last-error buffer (0x541F4) with REP MOVSD: ".MDI driver required\n" (22 bytes with the NUL).
+The 2 bytes before it (0x514F2-0x514F3) are alignment padding in the AIL string pool, not part of the string.
+Referenced by:
+  0x437D0 MOV ESI,0x514f4 (AIL_internal_mdi_driver_setup_full)
 
-=== 0005150a [PRE]
-data_string_ail_err_xmidi_sound_hardware_not_found_5150a — AIL MDI last_error "XMIDI sound hardware not found\n\0" at 0x5150C (label spans 0x5150A + 32 B).
-Bytes:
-  0x5150A..0x5150B  2 B = "le"          leading padding
-  0x5150C..0x5152D  32 B                 "XMIDI sound hardware not found\n\0"
-caller:
-  0x43A68 [DATA]  AIL_internal_mdi_driver_setup_full @ 0x43780  (PUSH 0x5150C immediate)
-caller_pool = ail.  subsystem = audio.  emit_action = emit_c_const (link_vendor).
+=== 0005150c [PLATE]
+data_ail_string_err_xmidi_sound_hardware_not_found_5150c - Miles AIL error message, copied into the AIL last-error buffer (0x541F4) with REP MOVSD: "XMIDI sound hardware not found\n" (32 bytes with the NUL).
+The 2 bytes before it (0x5150A-0x5150B) are alignment padding in the AIL string pool, not part of the string.
+Referenced by:
+  0x43A67 MOV ESI,0x5150c (AIL_internal_mdi_driver_setup_full)
 
 === 0005152c [PRE]
 AIL error message "Could not initialize instrument manager\n". size=41B (incl NUL). caller: AIL_internal_mdi_driver_setup_full @0x00043ad9/e0 [READ+DATA] — copied into last_error buffer at DAT_000541f4 when AIL_call_driver(*ptr, 0x501, ...) returns 0 (instrument-manager init failed). Copied as 10×u32 + 1×byte; function cleans up (call_driver 0x306 to stop) and returns NULL. caller_pool=ail. data_kind=vendor_string (err_msg). emit_action=link_vendor (string lives inside AIL3.LIB; preserve at relink, do not regenerate).
@@ -29804,21 +29762,17 @@ AIL error message "Could not allocate SEQUENCE structures\n". size=40B (incl NUL
 === 00051580 [PRE]
 AIL error message "Out of timer handles\n" (variant 2 — MDI variant). size=22B (incl NUL). caller: AIL_internal_mdi_driver_setup_full @0x00043c36/3d [READ+DATA] — duplicate of 0x5128c (install_driver variant) but separate .OBJ emission (mdi_driver_setup_full.OBJ has its own constant copy; Open Watcom string-pool does not deduplicate across .OBJ boundaries). Copied into last_error at DAT_000541f4 when AIL_register_timer(0x42f20) returns 0xffffffff. caller_pool=ail. data_kind=vendor_string (err_msg). emit_action=link_vendor (string lives inside AIL3.LIB; preserve at relink, do not regenerate).
 
-=== 00051596 [PRE]
-data_string_ail_err_mdi_driver_file_not_found_51596 — AIL MDI last_error "Driver file not found\n\0" at 0x51598 (label spans 0x51596 + 23 B).
-Bytes:
-  0x51596..0x51597  2 B = "me"          leading padding
-  0x51598..0x515AE  23 B                 "Driver file not found\n\0"
-caller:
-  0x43E52 [DATA]  AIL_internal_install_MDI_driver_file_inner @ 0x43E30  (PUSH 0x51598 immediate)
-Companion to data_string_ail_err_dig_driver_file_not_found_513b6 (DIG variant).
-caller_pool = ail.  subsystem = audio.  emit_action = emit_c_const (link_vendor).
+=== 00051598 [PLATE]
+data_ail_string_err_mdi_driver_file_not_found_51598 - Miles AIL error message, copied into the AIL last-error buffer (0x541F4) with REP MOVSD: "Driver file not found\n" (23 bytes with the NUL).
+The 2 bytes before it (0x51596-0x51597) are alignment padding in the AIL string pool, not part of the string.
+Referenced by:
+  0x43E51 MOV ESI,0x51598 (AIL_internal_install_MDI_driver_file_inner)
 
 === 000515af [PRE]
 final_unreachable_unknown — 1 byte 0x20 (ASCII space) in AIL string region.
 
 Layout:
-  0x51596  data_string_ail_err_mdi_driver_file_not_found_51596 (25 B)
+  0x51598  data_ail_string_err_mdi_driver_file_not_found_51598 (23 B; 0x51596-0x51597 is padding)
   0x515AF  HERE: " " single space byte
   0x515B0  data_string_ail_filename_mdi_ini_515b0 ("MDI.INI\0", 8 B)
 
@@ -29838,24 +29792,18 @@ AIL MDI INI filename literal "MDI.INI\0". size=8B (incl NUL). caller: AIL_intern
 === 000515b8 [PRE]
 AIL error message "Unable to open file MDI.INI\n". size=29B (incl NUL). caller: AIL_internal_install_MDI_INI_inner @0x00043f18/1d [READ+DATA] — copied into last_error buffer at DAT_000541f4 when AIL_API_read_INI("MDI.INI", ...) returns NULL (file open / parse fail). Counterpart to 0x513d8 (DIG.INI variant). caller_pool=ail. data_kind=vendor_string (err_msg). emit_action=link_vendor (string lives inside AIL3.LIB; preserve at relink, do not regenerate).
 
-=== 000515d5 [PRE]
-data_string_ail_err_out_of_sequence_handles_515d5 — AIL MDI last_error "Out of sequence handles\n\0" at 0x515D8 (label spans 0x515D5 + 25 B).
-Bytes:
-  0x515D5..0x515D7  3 B = "re "         leading padding
-  0x515D8..0x515F0  25 B                 "Out of sequence handles\n\0"
-caller:
-  0x4401B [DATA]  AIL_internal_allocate_sequence_handle_inner @ 0x43FE0  (PUSH 0x515D8 immediate)
-caller_pool = ail.  subsystem = audio.  emit_action = emit_c_const (link_vendor).
+=== 000515d8 [PLATE]
+data_ail_string_err_out_of_sequence_handles_515d8 - Miles AIL error message, copied into the AIL last-error buffer (0x541F4) with REP MOVSD: "Out of sequence handles\n" (25 bytes with the NUL).
+The 3 bytes before it (0x515D5-0x515D7) are alignment padding in the AIL string pool, not part of the string.
+Referenced by:
+  0x4401A MOV ESI,0x515d8 (AIL_internal_allocate_sequence_handle_inner)
 
-=== 000515f1 [PRE]
-data_string_ail_err_invalid_xmidi_sequence_515f1 — AIL MDI last_error "Invalid XMIDI sequence\n\0" at 0x515F4 (label spans 0x515F1 + 24 B).
-Bytes:
-  0x515F1..0x515F3  3 B = "ial"         leading padding
-  0x515F4..0x5160B  24 B                 "Invalid XMIDI sequence\n\0"
-callers (2):
-  0x440BD [DATA]  AIL_internal_init_sequence_inner @ 0x44080  (PUSH 0x515F4 immediate; XMIDI sequence validation 1st check)
-  0x441CB [DATA]  AIL_internal_init_sequence_inner @ 0x44080  (PUSH 0x515F4 immediate; XMIDI sequence validation 2nd check)
-caller_pool = ail.  subsystem = audio.  emit_action = emit_c_const (link_vendor).
+=== 000515f4 [PLATE]
+data_ail_string_err_invalid_xmidi_sequence_515f4 - Miles AIL error message, copied into the AIL last-error buffer (0x541F4) with REP MOVSD: "Invalid XMIDI sequence\n" (24 bytes with the NUL).
+The 3 bytes before it (0x515F1-0x515F3) are alignment padding in the AIL string pool, not part of the string.
+Referenced by:
+  0x440BC MOV ESI,0x515f4 (AIL_internal_init_sequence_inner)
+  0x441CA MOV ESI,0x515f4 (AIL_internal_init_sequence_inner)
 
 === 0005160c [PRE]
 data_string_ail_xmidi_chunk_id_timb_5160c (4B char[4] "TIMB", .object2 @ 0x5160C)
@@ -29907,32 +29855,23 @@ Boundary split from prior 0x5160C byte[21].
 
 emit_action = link_vendor  (AIL-internal 4-byte ASCII XMIDI chunk ID)
 
-=== 00051621 [PRE]
-data_string_ail_err_no_timbres_loaded_51621 — AIL MDI last_error "No timbres loaded\n\0" at 0x51624 (label spans 0x51621 + 19 B).
-Bytes:
-  0x51621..0x51623  3 B = "cat"         leading padding
-  0x51624..0x51636  19 B                 "No timbres loaded\n\0"
-caller:
-  0x44342 [DATA]  AIL_internal_init_sequence_inner @ 0x44080  (PUSH 0x51624 immediate)
-caller_pool = ail.  subsystem = audio.  emit_action = emit_c_const (link_vendor).
+=== 00051624 [PLATE]
+data_ail_string_err_no_timbres_loaded_51624 - Miles AIL error message, copied into the AIL last-error buffer (0x541F4) with four MOVSD, a MOVSW and a MOVSB (0x4434B-0x44351): "No timbres loaded\n" (19 bytes with the NUL).
+The 3 bytes before it (0x51621-0x51623) are alignment padding in the AIL string pool, not part of the string.
+Referenced by:
+  0x44341 MOV ESI,0x51624 (AIL_internal_init_sequence_inner)
 
-=== 00051637 [PRE]
-data_string_ail_err_cannot_install_timbre_bank_u_51637 — AIL MDI fprintf fmt "Driver could not install timbre bank %u\n\0" at 0x51638 (label spans 0x51637 + 40 B).
-Bytes:
-  0x51637        1 B = "e"             leading padding
-  0x51638..0x5165F  ~40 B               "Driver could not install timbre bank %u\n\0"
-caller:
-  0x44409 [DATA]  AIL_internal_init_sequence_inner @ 0x44080  (PUSH 0x51638 immediate; timbre-bank-load fprintf path)
-caller_pool = ail.  subsystem = audio.  emit_action = emit_c_const (link_vendor).
+=== 00051638 [PLATE]
+data_ail_string_err_cannot_install_timbre_bank_u_patch_u_51638 - Miles AIL string, passed by address: "Driver could not install timbre bank %u, patch %u\n" (51 bytes with the NUL).
+The 1 byte before it (0x51637) is alignment padding in the AIL string pool, not part of the string.
+Referenced by:
+  0x44408 PUSH 0x51638 (AIL_internal_init_sequence_inner)
 
-=== 0005166b [PRE]
-data_string_ail_err_cannot_install_timbre_bank_u_patch_u_5166b — AIL MDI fprintf fmt "Driver could not install timbre bank %u, patch %u\n\0" at 0x5166C (label spans 0x5166B + 50 B).
-Bytes:
-  0x5166B        1 B = "M"             leading padding
-  0x5166C..      "Driver could not install timbre bank %u, patch %u\n\0"
-caller:
-  0x4487F [DATA]  AIL_internal_install_timbre_inner @ 0x447A0  (PUSH 0x5166C immediate; timbre-patch-load fprintf path; companion to data_string_ail_err_cannot_install_timbre_bank_u_51637 for the per-bank-only fmt)
-caller_pool = ail.  subsystem = audio.  emit_action = emit_c_const (link_vendor).
+=== 0005166c [PLATE]
+data_ail_string_err_cannot_install_timbre_bank_u_patch_u_5166c - Miles AIL string, passed by address: "Driver could not install timbre bank %u, patch %u\n" (51 bytes with the NUL).
+The 1 byte before it (0x5166B) is alignment padding in the AIL string pool, not part of the string. The byte after the NUL (0x5169F) is padding as well.
+Referenced by:
+  0x4487E PUSH 0x5166c (AIL_internal_install_timbre_inner)
 
 === 000516a0 [PRE]
 AIL error message "Insufficient memory for HWAVE descriptor\n". size=42B (incl NUL, trailing align fill). caller: AIL_internal_create_wave_synthesizer_inner @0x00045afc/b01 [READ+DATA] — copied into last_error buffer at DAT_000541f4 when AIL_internal_alloc_and_commit(0x65c) for HWAVE descriptor returns NULL. caller_pool=ail. data_kind=vendor_string (err_msg). emit_action=link_vendor (string lives inside AIL3.LIB; preserve at relink, do not regenerate).
@@ -30228,75 +30167,20 @@ Split out as separate items.
 emit_action = link_vendor  (256-byte AIL-internal ctype table; comes
   from Miles AIL .obj pool)
 
-=== 00051946 [PRE]
-data_crt_time_const_31_days_max_51946 (1B byte, .object2 @ 0x51946)
+=== 00051944 [PLATE]
+data_crt_year_day_cumulative_nonleap_51944 - Watcom C runtime table of days before each month in a common year:
+13 int16 entries 0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365 (entry m = days before month m, entry 12 = days in the year).
+The leap-year table follows at 0x5195E. Accesses:
+  mktime    0x46E2D MOV ESI,0x51944 (table base; 0x46E5F loads the leap table instead), 0x46E72 reads [ESI+EBX*2]
+  __brktime 0x472A8 stores the base (0x472BB the leap base), 0x472E4 reads [EAX], 0x472D3 reads [ESI+2] (next entry)
+  __isindst 0x473C8 [EAX+0x51944] and 0x473C1 [EAX+0x51946] (entry i and i+1), 0x47491 and 0x47592 read entry 2 (0x51948, days before March)
 
-Constant value 31 used by Watcom CRT time functions. Most likely
-"max days in any month" or "max valid date" bound used in date
-validation.
-
-Callers (2):
-  __brktime  @ 0x472D3  [DATA]  — date breakdown (struct tm fill)
-  __isindst  @ 0x473C1  [DATA]  — daylight-saving check
-
-Boundary split: previously the trailing byte of byte[264] at 0x51840;
-audit identified it as a CRT-owned independent constant.
-
-emit_action = link_vendor  (1-byte CRT-internal date-validation
-  constant; comes from Watcom CRT .obj pool)
-
-=== 00051948 [PRE]
-data_crt_time_const_59_max_min_or_sec_51948 (2B word, .object2 @ 0x51948)
-
-Constant value 59 (0x003B) used by Watcom CRT __isindst (daylight-saving
-detection). Likely "max minute" (0..59) or "max second" boundary in time
-arithmetic — DST rule may check "X minutes past last hour ≤ 59".
-
-Callers (2):
-  __isindst  @ 0x47491  [READ]
-  __isindst  @ 0x47592  [READ]
-
-emit_action = link_vendor  (2-byte CRT-internal time boundary constant)
-
-=== 0005194a [PRE]
-data_crt_year_day_cumulative_nonleap_mar_to_dec_5194a (22B word[11], .object2 @ 0x5194A)
-
-CRT cumulative day-of-year table for NON-leap year, months March through
-December (10 entries + 1 zero sentinel):
-  Mar: 90    Apr: 120   May: 151   Jun: 181   Jul: 212   Aug: 243
-  Sep: 273   Oct: 304   Nov: 334   Dec: 365   [sentinel: 0]
-
-Used by __brktime and __isindst for date arithmetic. The 10-entry layout
-(starting from Mar) assumes the caller has already handled Jan/Feb
-separately (since Feb's length depends on leap-year status).
-
-No direct xref at base; referenced indirectly via month-offset indexing
-from the caller (which uses 0x51960 as the leap-year version).
-
-Boundary correction: previously byte[46]; split into 2 word arrays
-(non-leap @ 0x5194A, leap @ 0x51960).
-
-emit_action = link_vendor  (CRT-internal 22-byte day-of-year table;
-  comes from Watcom CRT .obj pool)
-
-=== 00051960 [PRE]
-data_crt_year_day_cumulative_leap_jan_to_dec_51960 (24B word[12], .object2 @ 0x51960)
-
-CRT cumulative day-of-year table for LEAP year, all 12 months
-(end-of-month cumulative day):
-  Jan: 31    Feb: 60    Mar: 91    Apr: 121   May: 152   Jun: 182
-  Jul: 213   Aug: 244   Sep: 274   Oct: 305   Nov: 335   Dec: 366
-
-Used by __brktime (date breakdown) and __isindst (DST check) for
-date arithmetic.
-
-Callers (2):
-  __brktime  @ 0x472D3  [DATA]
-  __isindst  @ 0x473B1  [DATA]
-
-Boundary split from prior 0x5194A byte[46].
-
-emit_action = link_vendor  (CRT-internal 24-byte day-of-year table)
+=== 0005195e [PLATE]
+data_crt_year_day_cumulative_leap_5195e - Watcom C runtime table of days before each month in a leap year:
+13 int16 entries 0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335, 366. Same layout as the common-year table at 0x51944. Accesses:
+  mktime    0x46E5F MOV ESI,0x5195E (table base)
+  __brktime 0x472BB stores the base, read through the same pointer as the common-year table (0x472D3, 0x472E4)
+  __isindst 0x473B8 [EAX+0x5195E] and 0x473B1 [EAX+0x51960] (entry i and i+1)
 
 === 00051978 [PRE]
 data_crt_ieee_pos_infinity_51978 (8B double, .object2 @ 0x51978)

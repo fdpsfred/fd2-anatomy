@@ -289,7 +289,6 @@ def assign_group(addr_int: int, name: str, segment: str, bucket: str,
                     or name.startswith("fix_off32_")
                     or name.startswith("switchD")
                     or name.startswith("switchdataD_")
-                    or name.startswith("LE_PAGE_")
                     or name.startswith("L_")
                     or name.startswith("LAB_"))
 

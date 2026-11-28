@@ -14,11 +14,11 @@ block .object3 | 00060000-000634d1 | r-- | init=true | 0x34d2
 block .image | .image::00000000-.image::00054a19 | --- | init=true | 0x54a1a
 
 counts.bookmarks = 50
-counts.comments = 2849
+counts.comments = 2847
 counts.dataTypes = 303
-counts.definedData = 1085
+counts.definedData = 1083
 counts.excluded.loaderFixupComments = 7892
 counts.excluded.loaderFixupLabels = 0
 counts.excluded.loaderFixupTypes = 8015
 counts.functions = 1379
-counts.labels = 1653
+counts.labels = 1630

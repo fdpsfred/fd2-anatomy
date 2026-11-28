@@ -93,7 +93,7 @@
 - 遊戲函式的另外 8 筆沒有 fixup 支持的引用是對的，保留：三處 `REP MOVSD`（ECX = 4）各讀範本起點起 16 byte，起點與起點 +4 都是實際讀到的位置；0x187F8 `MOVSD` 讀 0x51EBF 起 4 byte，0x187F9 `MOVSW` 接著讀 0x51EC3 起 2 byte（前面只有一條不帶 REP 的 MOVSD，ESI 正好前進 4）。
 - AIL 的字串複製序列（`MOV ECX,n`、`MOV EDI,0x541F4`、`MOV ESI,<字串>`、`REP MOVSD`，之後視長度接 `MOVSW`、`MOVSB`），與相鄰單位 `object2_00050c82` 記下的是同一種：`REP MOVSD` 上的兩筆引用（字串起點與起點 +4，n 最小是 5）是實際讀到的位置，保留；接在 `REP MOVSD` 後面的 `MOVSW`、`MOVSB` 上的引用是 Ghidra 把 `REP MOVSD` 當成只前進 4 byte 算出來的錯誤位址（實際讀的是起點 + n × 4 之後），刪除。本單位共 12 處帶 REP 的序列（0x437AD n=9、0x437D5 n=5、0x43A6D n=8、0x43AE0 n=10、0x43B45 n=10、0x43C3D n=5、0x43E56 n=5、0x43F1D n=7、0x4401F n=6、0x440C1 n=6、0x441D1 n=6、0x45B01 n=10），刪除的是 0x437AF、0x437D7、0x43AE2、0x43C3F、0x43E58、0x43E5A、0x43F1F、0x44021、0x45B03 這 9 筆。0x4434B-0x44351 是四條不帶 REP 的 `MOVSD` 加 `MOVSW`、`MOVSB`，每條前進的量 Ghidra 都算對（0x51624、0x51628、0x5162C、0x51630、0x51634、0x51636），6 筆保留。
 - CRT 的引用保留：0x46E72 `MOVSX EDX,word ptr [ESI+EBX*2]` 的 ESI 是 0x51944 或 0x5195E（0x46E2D、0x46E5F），0x472D3、0x472E4 以框架中的同一個表位址加索引讀取（0x472A8、0x472BB），引用指向的是實際被讀的表；0x4D599～0x4D5E1 以 EAX = 0x519BC 起、每筆前進 10 byte（0x4D5E7）讀 10 的次方表，引用的位址是第 0、1 筆的實際位置。
-- `DAT_00051944`：0x51944 是 CRT 平年累計日數表（13 個 int16：0、31、59…365，到 0x5195D）的起點，被 mktime（0x46E2D）、__brktime（0x472A8）、__isindst（0x473C8）引用，但 Ghidra 沒有定義這 2 byte，也沒有名稱；取名 `data_crt_year_day_cumulative_nonleap_51944`。同一張表的第 1、2 項與第 3 項起現在分別掛著 `data_crt_time_const_31_days_max_51946`、`data_crt_time_const_59_max_min_or_sec_51948`、`data_crt_year_day_cumulative_nonleap_mar_to_dec_5194a` 三個名不符實的標籤，閏年表（0x5195E 起 13 個 int16）的標籤落在它的第 1 項（0x51960）；這些是外部函式庫的資料定義，本單位不重建（見「交出的事項」）。
+- `DAT_00051944`：0x51944 是 CRT 平年累計日數表（13 個 int16：0、31、59…365，到 0x5195D）的起點，被 mktime（0x46E2D）、__brktime（0x472A8）、__isindst（0x473C8）引用，但 Ghidra 沒有定義這 2 byte，也沒有名稱；取名 `data_crt_year_day_cumulative_nonleap_51944`。0x51944 與 0x5195E 各定義成一個 `short[13]`；閏年表（0、31、60…366）的標籤是 `data_crt_year_day_cumulative_leap_5195e`。0x51946、0x51948、0x51960 上原有的 `data_crt_time_const_31_days_max_51946`、`data_crt_time_const_59_max_min_or_sec_51948`、`data_crt_year_day_cumulative_nonleap_mar_to_dec_5194a`、`data_crt_year_day_cumulative_leap_jan_to_dec_51960` 四個標籤名不符實，刪除：0x473C1 `[EAX+0x51946]`、0x473B1 `[EAX+0x51960]` 讀的是第 i + 1 項（與 0x473C8 `[EAX+0x51944]`、0x473B8 `[EAX+0x5195E]` 的第 i 項成對），0x47491、0x47592 讀的 0x51948 是平年表第 2 項（3 月 1 日之前的 59 天），都是表內元素的存取。
 
 ## 型別、長度、邊界與依據
 
@@ -206,7 +206,6 @@
 - 給編排者（工具、知識庫與紀錄中的舊名）：七個全域改名後，下列檔案還有舊名，套用者的提交範圍不含它們：`tools/chevt_audit/enum_live_consequence.py`、`tools/code_emit/data/emit_issues.json`、`tools/data_emit/data/data_routing.json`、`tools/src_refine/data/src_info.json`、`tools/src_refine/data/src_info_by_name.json`、`tools/src_refine/data/baseline_hash.txt`；`program_info/battle.md`、`program_info/field.md`、`program_info/ui_menu.md`、`rebuild_info/equivalence/watcom_abi.md`；`rebuild_info/records/_index.md`「全域型別」範例的 `data_fd2_battle_anim_phase`；`rebuild_info/records/classify/` 與 `functions/` 共 93 個檔的說明文字（不是 `named_const` 的 `target`）。舊名與新名一對一：`data_fd2_battle_anim_phase`→`data_fd2_battle_cursor_overlay_mode`（0x51A83）、`data_fd2_battle_view_window_max_x`→`data_fd2_battle_view_window_width_tiles`（0x51A87）、`data_fd2_battle_view_window_max_y`→`data_fd2_battle_view_window_height_tiles`（0x51A8B）、`data_fd2_battle_tile_attr_mv_modifier_table`→`data_fd2_battle_tile_attr_ap_modifier_table`（0x51A12）、`data_fd2_battle_tile_attr_def_modifier_table`→`data_fd2_battle_tile_attr_dp_modifier_table`（0x51A2A）、`data_fd2_battle_ai_post_action_consequence_idx`→`data_fd2_chapter_pending_event_handler_idx`（0x51A8F）、`data_fd2_battle_ai_post_action_consequence_table`→`data_fd2_chapter_event_handler_table`（0x51B91）。單位清單（`.scratch/src-ghidra-refine-run/data_units.tsv`）中本單位的 `name:` 種子也是舊名。
 - 初值、const 與沒有引用的資料：（1）0x51CF9、0x51CFD 兩個傳送目的格全域 `data_fd2_battle_teleport_dest_world_x`、`data_fd2_battle_teleport_dest_world_y` 在 src/ 有初值 0x12，與原版映像相同（0x51CF9 起的 8 byte 是 `12 00 00 00 12 00 00 00`）。初值可能被讀到：寫入只有 0x1BE06、0x1BE10（fd2_item_command_menu_dispatch）與 0x1D250、0x1D25A（fd2_spell_selection_menu_main），讀取只有 fd2_cast_spell_17_teleport 的 0x2220F～0x22235；fd2_execute_ai_offensive_spell 以最佳法術編號直接索引法術處理表（0x1540F-0x1541F），不經過兩個寫入點，法術編號不小於 0x0A 就走這張表（0x153DE-0x153E5、0x1540A），表的第 0x17 項是 fd2_cast_spell_17_teleport（0x2218A）（敵方是否會選中法術 0x17 是推論，未驗證）。（2）0x51A93 `data_fd2_graphics_forced_tile_anim_frame`、0x51B91 `data_fd2_chapter_event_handler_table`、0x51D01 `data_fd2_battle_spell_handler_table` 已宣告成 `const`：原版全程式對它們沒有任何寫入，只有讀取（0x12106、0x1215A）與間接呼叫（0x1199C、0x1712D、0x19511、0x1A85A、0x1AC1A、0x1D890、0x1D95C、0x1D9EC；0x1541F、0x1D479）。加上 `const` 後讀取它們的函式機器碼不變（fd2_composite_battle_tile_map 的比較沒有被編譯器折成常數），只有資料位置改變。（3）0x51EC5 起 16 byte（4 個 int32：0、1、2、3）是原版中沒有任何引用的資料，src/ 不補定義：沒有任何指令或資料引用它，鄰近的讀取也不會越界讀到（0x51E9F、0x51EAF 的複製是 ECX=4 的 `REP MOVSD`，0x16F65、0x1729C；0x51EBF 是 `MOVSD` 加 `MOVSW` 共 6 byte，0x187F8～0x187F9；0x51ED5 從自己的起點複製，0x18DB0），它只影響資料排列、不影響行為，依 `rebuild_info/equivalence/rules.md` 重建版不追求 byte-exact。（4）0x51A93 永遠是 −1，fd2_composite_battle_tile_map 中 0x1215A-0x1215F 的分支走不到（痕跡候選）。
 - 給 `consts_spell_id`（或擁有法術數常數的單位）：`spell_palette_flash_table` 三個陣列的長度 36 是法術數；`SPELL_COUNT` 改成 enum 常數並可由 `anim.h` 取得後，改用它。
-- 給編排者（Ghidra 資料定義，外部函式庫）：CRT 的兩張累計日數表（0x51944 與 0x5195E，各 13 個 int16）現在被切成 `undefined`（0x51944）、0x51946、0x51948、0x5194A（含閏年表開頭）、0x51960 五段，標籤名（「31 days max」「59 max min or sec」「mar to dec」）與內容不符；本單位只替 0x51944 取名。另外 0x514CA、0x514F2、0x5150A、0x51596、0x515D5、0x515F1、0x51621、0x51637、0x5166B 這 9 個 `data_ail_string_*` 標籤落在對齊用的填充 byte 上，程式引用的字串起點分別是 0x514CC、0x514F4、0x5150C、0x51598、0x515D8、0x515F4、0x51624、0x51638、0x5166C（引用的指令：0x437A8、0x437D0、0x43A67、0x43E51、0x4401A、0x440BC、0x44341、0x44408、0x4487E），與 `object2_00050c82` 記下的是同一種現象。
 
 ## 套用
 
@@ -234,26 +233,26 @@ const int32 data_fd2_ui_game_options_menu_slots_template[4] = { OPTIONS_SPRITE_G
 
 | 位址 | 標籤 | 處置 | src/ 寫法 | 依據 |
 | --- | --- | --- | --- | --- |
-| 000514ca | data_ail_string_err_mdi_cannot_alloc_driver_mem_514ca | 外部 | 外部函式庫 Miles AIL（libs/ailv3/ailv3.lib）的錯誤訊息字串；只被 AIL_internal_mdi_driver_setup_full 複製到錯誤訊息緩衝區 0x541F4（字串起點 0x514CC） | 000437a8, 000437ad |
-| 000514f2 | data_ail_string_err_mdi_driver_required_514f2 | 外部 | 外部函式庫 Miles AIL 的錯誤訊息字串；只被 AIL_internal_mdi_driver_setup_full 複製到 0x541F4（字串起點 0x514F4） | 000437d0, 000437d5 |
-| 0005150a | data_ail_string_err_xmidi_sound_hardware_not_found_5150a | 外部 | 外部函式庫 Miles AIL 的錯誤訊息字串；只被 AIL_internal_mdi_driver_setup_full 複製到 0x541F4（字串起點 0x5150C） | 00043a67, 00043a6d |
+| 000514cc | data_ail_string_err_mdi_cannot_alloc_driver_mem_514cc | 外部 | 外部函式庫 Miles AIL（libs/ailv3/ailv3.lib）的錯誤訊息字串；只被 AIL_internal_mdi_driver_setup_full 複製到錯誤訊息緩衝區 0x541F4 | 000437a8, 000437ad |
+| 000514f4 | data_ail_string_err_mdi_driver_required_514f4 | 外部 | 外部函式庫 Miles AIL 的錯誤訊息字串；只被 AIL_internal_mdi_driver_setup_full 複製到 0x541F4 | 000437d0, 000437d5 |
+| 0005150c | data_ail_string_err_xmidi_sound_hardware_not_found_5150c | 外部 | 外部函式庫 Miles AIL 的錯誤訊息字串；只被 AIL_internal_mdi_driver_setup_full 複製到 0x541F4 | 00043a67, 00043a6d |
 | 0005152c | data_ail_string_err_init_instrument_mgr_5152c | 外部 | 外部函式庫 Miles AIL 的錯誤訊息字串；只被 AIL_internal_mdi_driver_setup_full 複製到 0x541F4 | 00043ad9, 00043ae0 |
 | 00051548 | LE_PAGE_68 | 刪除 |  | 00043ad9 |
 | 00051555 | data_orphan_string_51555_T_space_3b_final_unreachable_unknown | 外部 | 外部函式庫 Miles AIL 兩個錯誤訊息字串之間的對齊空白（3 byte，下一個字串從 4 的倍數位址 0x51558 開始）；沒有任何引用 | 00043ad9, 00043b3f |
 | 00051558 | data_ail_string_err_alloc_sequence_struct_51558 | 外部 | 外部函式庫 Miles AIL 的錯誤訊息字串；只被 AIL_internal_mdi_driver_setup_full 複製到 0x541F4 | 00043b3f, 00043b45 |
 | 00051580 | data_ail_string_err_out_of_timer_handles_mdi_51580 | 外部 | 外部函式庫 Miles AIL 的錯誤訊息字串；只被 AIL_internal_mdi_driver_setup_full 複製到 0x541F4 | 00043c36, 00043c3d |
-| 00051596 | data_ail_string_err_mdi_driver_file_not_found_51596 | 外部 | 外部函式庫 Miles AIL 的錯誤訊息字串；只被 AIL_internal_install_MDI_driver_file_inner 複製到 0x541F4（字串起點 0x51598） | 00043e51, 00043e56 |
+| 00051598 | data_ail_string_err_mdi_driver_file_not_found_51598 | 外部 | 外部函式庫 Miles AIL 的錯誤訊息字串；只被 AIL_internal_install_MDI_driver_file_inner 複製到 0x541F4 | 00043e51, 00043e56 |
 | 000515af | data_orphan_string_515af_space_1b_final_unreachable_unknown | 外部 | 外部函式庫 Miles AIL 兩個字串之間的對齊空白（1 byte，下一個字串從 0x515B0 開始）；沒有任何引用 | 00043e51, 00043ef8 |
 | 000515b0 | data_ail_string_filename_mdi_ini_515b0 | 外部 | 外部函式庫 Miles AIL 的檔名字串 MDI.INI；只被 AIL_internal_install_MDI_INI_inner 引用 | 00043ef8 |
 | 000515b8 | data_ail_string_err_open_mdi_ini_515b8 | 外部 | 外部函式庫 Miles AIL 的錯誤訊息字串；只被 AIL_internal_install_MDI_INI_inner 複製到 0x541F4 | 00043f18, 00043f1d |
-| 000515d5 | data_ail_string_err_out_of_sequence_handles_515d5 | 外部 | 外部函式庫 Miles AIL 的錯誤訊息字串；只被 AIL_internal_allocate_sequence_handle_inner 複製到 0x541F4（字串起點 0x515D8） | 0004401a, 0004401f |
-| 000515f1 | data_ail_string_err_invalid_xmidi_sequence_515f1 | 外部 | 外部函式庫 Miles AIL 的錯誤訊息字串；只被 AIL_internal_init_sequence_inner 複製到 0x541F4（字串起點 0x515F4，兩處） | 000440bc, 000440c1, 000441ca, 000441d1 |
+| 000515d8 | data_ail_string_err_out_of_sequence_handles_515d8 | 外部 | 外部函式庫 Miles AIL 的錯誤訊息字串；只被 AIL_internal_allocate_sequence_handle_inner 複製到 0x541F4 | 0004401a, 0004401f |
+| 000515f4 | data_ail_string_err_invalid_xmidi_sequence_515f4 | 外部 | 外部函式庫 Miles AIL 的錯誤訊息字串；只被 AIL_internal_init_sequence_inner 複製到 0x541F4（兩處） | 000440bc, 000440c1, 000441ca, 000441d1 |
 | 0005160c | data_ail_string_xmidi_chunk_id_timb_5160c | 外部 | 外部函式庫 Miles AIL 的 XMIDI 區塊識別字；只被 AIL_internal_init_sequence_inner 引用 | 00044128 |
 | 00051614 | data_ail_string_xmidi_chunk_id_rbrn_51614 | 外部 | 外部函式庫 Miles AIL 的 XMIDI 區塊識別字；只被 AIL_internal_init_sequence_inner 引用 | 00044143 |
 | 0005161c | data_ail_string_xmidi_chunk_id_evnt_5161c | 外部 | 外部函式庫 Miles AIL 的 XMIDI 區塊識別字；只被 AIL_internal_init_sequence_inner 引用 | 0004415e |
-| 00051621 | data_ail_string_err_no_timbres_loaded_51621 | 外部 | 外部函式庫 Miles AIL 的錯誤訊息字串；只被 AIL_internal_init_sequence_inner 複製到 0x541F4（字串起點 0x51624） | 00044341, 0004434b-00044351 |
-| 00051637 | data_ail_string_err_cannot_install_timbre_bank_u_51637 | 外部 | 外部函式庫 Miles AIL 的錯誤訊息格式字串；只被 AIL_internal_init_sequence_inner 引用（字串起點 0x51638） | 00044408 |
-| 0005166b | data_ail_string_err_cannot_install_timbre_bank_u_patch_u_5166b | 外部 | 外部函式庫 Miles AIL 的錯誤訊息格式字串；只被 AIL_internal_install_timbre_inner 引用（字串起點 0x5166C） | 0004487e |
+| 00051624 | data_ail_string_err_no_timbres_loaded_51624 | 外部 | 外部函式庫 Miles AIL 的錯誤訊息字串；只被 AIL_internal_init_sequence_inner 複製到 0x541F4 | 00044341, 0004434b-00044351 |
+| 00051638 | data_ail_string_err_cannot_install_timbre_bank_u_patch_u_51638 | 外部 | 外部函式庫 Miles AIL 的錯誤訊息格式字串；只被 AIL_internal_init_sequence_inner 引用 | 00044408 |
+| 0005166c | data_ail_string_err_cannot_install_timbre_bank_u_patch_u_5166c | 外部 | 外部函式庫 Miles AIL 的錯誤訊息格式字串；只被 AIL_internal_install_timbre_inner 引用 | 0004487e |
 | 000516a0 | data_ail_string_err_insufficient_mem_hwave_desc_516a0 | 外部 | 外部函式庫 Miles AIL 的錯誤訊息字串；只被 AIL_internal_create_wave_synthesizer_inner 複製到 0x541F4 | 00045afc, 00045b01 |
 | 000516cc | data_crt_string_err_fp_not_loaded_516cc | 外部 | Watcom C 執行期函式庫的字串；只被 __FpAbort 引用 | 00046b43 |
 | 000516f0 | data_crt_string_tzset_env_var_tz_516f0 | 外部 | Watcom C 執行期函式庫的字串 TZ；只被 tzset 引用 | 00046f1f |
@@ -292,10 +291,11 @@ const int32 data_fd2_ui_game_options_menu_slots_template[4] = { OPTIONS_SPRITE_G
 | 00051800 | data_crt_string_ieee_text_nan_51800 | 外部 | Watcom C 執行期函式庫的字串 nan；只被 __Nan_Inf 讀取 | 0004d43b |
 | 00051804 | data_crt_string_asctime_month_wday_packed_51804 | 外部 | Watcom C 執行期函式庫的月份與星期名稱字串；只被 _asctime 引用 | 0003fc6f, 0003fc4e |
 | 00051840 | data_ail_ini_parser_ctype_table | 外部 | 外部函式庫的字元分類表；只被 AIL_internal_parse_int_with_base 與 AIL_internal_API_read_INI_inner 引用 | 0003f298, 0003f369 |
-| 00051946 | data_crt_time_const_31_days_max_51946 | 外部 | Watcom C 執行期函式庫的平年累計日數表（0x51944 起 13 個 int16）的第 1 項；只被 __brktime、__isindst 引用 | 000472d3, 000473c1 |
-| 00051948 | data_crt_time_const_59_max_min_or_sec_51948 | 外部 | Watcom C 執行期函式庫的平年累計日數表的第 2 項；只被 __isindst 引用 | 00047491 |
-| 0005194a | data_crt_year_day_cumulative_nonleap_mar_to_dec_5194a | 外部 | Watcom C 執行期函式庫的平年累計日數表的第 3 項起；資料項目還含 0x5195E 起的閏年表開頭，只被 mktime、__brktime、__isindst 引用 | 00046e5f, 00046e72 |
-| 00051960 | data_crt_year_day_cumulative_leap_jan_to_dec_51960 | 外部 | Watcom C 執行期函式庫的閏年累計日數表（0x5195E 起 13 個 int16）的第 1 項起；只被 __brktime、__isindst 引用 | 000472d3, 000473b1 |
+| 00051946 | data_crt_time_const_31_days_max_51946 | 刪除 | | 000473c1 |
+| 00051948 | data_crt_time_const_59_max_min_or_sec_51948 | 刪除 | | 00047491, 00047592 |
+| 0005194a | data_crt_year_day_cumulative_nonleap_mar_to_dec_5194a | 刪除 | | 00046e72 |
+| 0005195e | data_crt_year_day_cumulative_leap_5195e | 外部 | Watcom C 執行期函式庫的閏年累計日數表（13 個 int16：0、31、60…366）的起點；只被 mktime、__brktime、__isindst 引用 | 00046e5f, 000472bb, 000473b8 |
+| 00051960 | data_crt_year_day_cumulative_leap_jan_to_dec_51960 | 刪除 | | 000473b1 |
 | 00051978 | data_crt_ieee_pos_infinity_51978 | 外部 | Watcom C 執行期函式庫的 double 常數；只被 __math2err、strtod 讀取 | 0004970e, 0004d295 |
 | 00051980 | data_crt_matherr_error_msg_ptr_table_base_51980 | 外部 | Watcom C 執行期函式庫的 matherr 訊息指標表；只被 _matherr 引用 | 0004cd0d |
 | 00051984 | data_crt_matherr_error_msg_ptr_domain_51984 | 外部 | Watcom C 執行期函式庫的 matherr 訊息指標表（0x51980）的第 1 項 | 0004cd0d |

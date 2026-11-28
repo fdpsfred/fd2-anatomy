@@ -74,6 +74,16 @@ Ghidra MCP 的 `find_code_gaps` 對本程式無效：Ghidra 的 LE loader 沒有
 以及 0x4BA37..0x4BA86 的 80 個未定義 byte。後者內容像指令（`53 8A 78 09 51 66 8B 48 08…`），
 但沒有任何流程、參考或 fixup 指向它，是 `emu387.obj` 內走不到的部分。
 
+Ghidra 對 `__int7`（0x49D98..0x4CBCD）內部的定義有已知的不準確，刻意不整理：
+
+- 指令被定義成資料：0x4A915、0x4AAD5..0x4ACC7、0x4ADFA..0x4AEE9、0x4AF12..0x4AF72、0x4C33C..0x4C354（例如 0x4A915 的 `E9 9A F4 FF FF`）。
+- 跳躍表被反組譯成指令：0x4AF7B、0x4B184（0x4B17C `JMP CS:[EBX*4+0x4b184]` 讀的表）。
+- 常數被反組譯成指令：0x4BF35、0x4BF3A 是 10 byte 延伸精度常數 +1/5（0x4BF36..0x4BF3F）的前半。
+- 名稱與內容不符的標籤：0x4BF3B（常數的後半，不是 INT3 填充）、0x4BD47（32 個 dword 的遮罩，不是 16 個）、0x4C2F5 與 0x4C569（只有第 1 個 byte 是 NOP，其後是延伸精度常數）；各標籤的實際內容寫在 `rebuild_info/records/data/_unowned_object1.md`。
+- 以 EBP 存取 EMU387 狀態區塊（0x53924 起）、Ghidra 沒有建立引用的指令，例如 0x49F57、0x49F68、0x4A114、0x4A12C、0x4AFA7..0x4AFC2、0x4B435（`rebuild_info/records/data/object2_00053924.md`）。
+
+不整理的理由：EMU387 由 `wlink` 從 Watcom 的 `EMU387.LIB` 原樣連結（[`wlink_settings.md`](wlink_settings.md)），src/ 沒有對應的程式碼，重建版的 `__int7` 與 Ghidra 怎麼定義它無關；上列標籤都已在資料點名的紀錄中處置成 `外部`，點名通過；本節的涵蓋率判斷也不依賴這些定義（範圍屬於 `__int7`，不是遊戲程式碼）。要改正就得把含 57 個間接 `JMP` 的整個中斷處理程式重新反組譯並逐段核對，沒有任何工作會用到結果。
+
 ## 遊戲函式中沒有 fixup 的參考
 
 下列遊戲函式的參考指向程式碼物件，但指令內沒有 LE fixup 存著該目標，所以運算元不是位址，是

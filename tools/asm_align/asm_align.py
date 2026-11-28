@@ -95,7 +95,7 @@ MAP_ADDR = re.compile(r"^[0-9a-fA-F]{4}:[0-9a-fA-F]{8}")
 BODIES_SCRIPT = HERE / "OrigBodies.java"
 # Names Ghidra or its LE loader invent (not analyst names): never used as symbols.
 AUTO_NAME = re.compile(r"^(LAB_|DAT_|FUN_|SUB_|PTR_|OFF_|UNK_|BYTE_|WORD_|DWORD_|QWORD_|s_|u_|"
-                       r"switchD_|caseD_|fix_off32_|LE_PAGE_)")
+                       r"switchD_|caseD_|fix_off32_)")
 MAX_MERGE_CHAIN = 8
 
 MD = cs.Cs(cs.CS_ARCH_X86, cs.CS_MODE_32)
