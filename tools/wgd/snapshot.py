@@ -155,7 +155,10 @@ class Locator:
 
 WIDTH = {"uint8": 1, "int8": 1, "uint16": 2, "int16": 2, "uint32": 4, "int32": 4}
 DECL = re.compile(r"^extern\s+(?:const\s+)?([A-Za-z_]\w*(?:\s+[A-Za-z_]\w*)*?)\s*(\*?)\s*"
-                  r"([A-Za-z_]\w*)\s*;\s*/\*\s*(0x[0-9A-Fa-f]+)", re.M)
+                  r"([A-Za-z_]\w*)\s*;[ \t]*(?:/\*(?![ \t]*0x)(?:[^*\n]|\*(?!/))*\*/[ \t]*)*"
+                  r"/\*\s*(0x[0-9A-Fa-f]+)", re.M)
+# Between the `;` and the address comment a declaration may carry other comments on the same
+# line (`/* enum chapter_id */ /* 0x53C03 */`).
 
 
 def declarations(include: Path = INCLUDE) -> dict:

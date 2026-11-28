@@ -201,6 +201,25 @@ class LEAndSymbols(unittest.TestCase):
                 checked += 1
         self.assertGreaterEqual(checked, len(S.NAMES) - 2)
 
+    def test_every_addressed_scalar_declaration_is_read(self):
+        # Every header line that declares a scalar or pointer global and ends in an address
+        # comment is read, whatever other comments stand between the `;` and the address.
+        decl = S.declarations()
+        line = S.re.compile(r"^extern\s+(?:const\s+)?(\w+)\s*(\*?)\s*(\w+)\s*;.*"
+                            r"/\*\s*(0x[0-9A-Fa-f]+)\s*\*/\s*$")
+        seen = annotated = 0
+        for h in sorted(S.INCLUDE.glob("*.h")):
+            for text in h.read_text(encoding="utf-8").splitlines():
+                m = line.match(text)
+                if not m or not (m.group(2) or m.group(1) in S.WIDTH):
+                    continue
+                width = 4 if m.group(2) else S.WIDTH[m.group(1)]
+                self.assertEqual(decl.get(m.group(3)), (width, int(m.group(4), 16)), text)
+                seen += 1
+                annotated += text.count("/*") > 1
+        self.assertGreater(seen, 100)
+        self.assertGreater(annotated, 0)    # the headers do carry such lines
+
     def test_rebuild_layout(self):
         objects = S.le_objects(BUILD_OUT / "FD2.EXE")
         text = (BUILD_OUT / "fd2.map").read_text(encoding="latin-1")

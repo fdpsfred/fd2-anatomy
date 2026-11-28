@@ -179,7 +179,7 @@ python tools/wgd/test_wgd.py
 需要 DOSBox-X、Watcom（經 `build_fd2.py`）與 LLVM。每次先以 `build_fd2.py --map` 建置重建版，再把 CH01 戰場起點存檔在原版與重建版各跑一次短案例（讀檔後兩次 `Esc`，三個檢查點），並以 `run_original.py` 跑同一份排程，全部寫進清空的 `workspace/wgd/test/`。約 1 分鐘。
 
 - 排程文法、錯誤寫法、驗收排程的檢查點（以鍵數另行算出）；`KEYINJ.COM` 以 capstone 反組譯確認排程正好接在 `sched` 標籤、紀錄容量與組語一致、過長排程被拒。
-- LE 物件與 `tools/fd2_play/expect.py` 的獨立解析器一致（原版 EXE、FD2.LE、重建版）；原版的符號位址與寬度和 `ghidra_snapshot/data.txt` 一致（Ghidra 沒有具名資料項目的兩個指標除外）；重建版 map 中一個字串符號的位移正好落在 EXE 裡那個字串；不屬於這支 EXE 的 map 被拒；`malloc` 長度的讀法。
+- LE 物件與 `tools/fd2_play/expect.py` 的獨立解析器一致（原版 EXE、FD2.LE、重建版）；原版的符號位址與寬度和 `ghidra_snapshot/data.txt` 一致（Ghidra 沒有具名資料項目的兩個指標除外）；header 中每一行帶位址註解的純量或指標全域宣告都讀得出，`;` 與位址註解之間夾著其他註解（如 `/* enum chapter_id */`）也一樣；重建版 map 中一個字串符號的位移正好落在 EXE 裡那個字串；不屬於這支 EXE 的 map 被拒；`malloc` 長度的讀法。
 - 兩邊讀檔後的狀態對照存檔本身（以 `gen_scenario.py` 解密、依 `resource_info/save_format.md` 的位移）：runtime_char、roster、事件已觸發旗標、地圖事件表逐 byte 相同，地圖事件表長度等於測試自己解析的 FDFIELD.DAT 資源長度，地圖格標頭與長度對得上，章節 0、回合 1、play-active 1、種子 0x5885；原版另與 `extract_state.py` 以 CONST 字串定位 DGROUP 的讀法逐欄相同。
 - 緩衝區紀錄：每個鍵都讀走一次，每次送鍵的 tick 都恰好等於排程延遲推出的值（被丟掉的鍵在同一 tick 重送）；TSR 記下的最後一次讀鍵 tick 等於紀錄中最後一個鍵被讀走的 tick，也就是 `done_tick`。
 - 執行後只剩三張代表快照與 `last.sav`；`run_original.py` 每張快照都有畫面 PNG，以測試自己的 PNG 解碼（檢查 CRC、zlib）還原後與快照畫面逐 byte 相同。
