@@ -4,10 +4,10 @@ S:0004eaed:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目的緩衝
 S:0004eaf0:R	stack_param	第 3 個堆疊參數（入口 ESP +12）：目的緩衝區每列前進的 byte 數（dword）	0004eae7,0004eaf0,0004eaf3,0004eb7e	agent	整個 dword 存入 0x627BA 狀態區塊 +0，每列結束 ADD EDI 讀回	
 S:0004eaf8:R	stack_param	第 4 個堆疊參數（入口 ESP +16）的低 word：輸出寬度兼水平取樣步進	0004eae7,0004eaf8,0004eafc,0004eb54,0004eb5b,0004eb5e	agent	只讀 word 存入 0x627C4；每列以它作為輸出欄數（CX，LOOP 計數）、水平累加器初值與步進	
 S:0004eb02:R	stack_param	第 5 個堆疊參數（入口 ESP +20）的低 word：輸出列數兼垂直取樣步進	0004eae7,0004eb02,0004eb06,0004eb1e,0004eb25,0004eb40	agent	只讀 word 存入 0x627C6；同時作為垂直累加器初值、垂直步進與輸出列倒數計數初值	
-M:0004eb0e:R	struct_field	sprite 標頭 +0（uint16，來源寬度）	0004eaea,0004eb0e,0004eb10	agent	ESI 為參數 1 原值，LODSW 讀 word 後 ESI +2；值存入 `data_fd2_graphics_sprite_blit_src_width`	
-M:0004eb16:R	struct_field	sprite 標頭 +2（uint16，來源高度）	0004eb0e,0004eb16,0004eb18	agent	第二個 LODSW，ESI 前進到標頭 +4 的像素資料；值存入 `data_fd2_graphics_sprite_blit_src_height`	
-M:0004eb25:W	global	`data_fd2_graphics_sprite_blit_scaler_loop_state` +4（uint16，輸出列倒數計數）	0004eb1e,0004eb25,0004eb84,0004eb8b	agent	以 0x627C6（參數 5 的低 word）設初值；每輸出列結束 DEC word 後 JNZ 回列迴圈	
+M:0004eb0e:R	struct_field	`image_header.width`	0004eaea,0004eb0e,0004eb10	agent	ESI 為參數 1 原值，LODSW 讀 word 後 ESI +2；值存入 `data_fd2_graphics_sprite_blit_src_width` 【中性寫法】sprite 標頭 +0（uint16，來源寬度）	
+M:0004eb16:R	struct_field	`image_header.height`	0004eb0e,0004eb16,0004eb18	agent	第二個 LODSW，ESI 前進到標頭 +4 的像素資料；值存入 `data_fd2_graphics_sprite_blit_src_height` 【中性寫法】sprite 標頭 +2（uint16，來源高度）	
+M:0004eb25:W	global	`data_fd2_graphics_sprite_blit_scaler_loop_state.rows_remaining`	0004eb1e,0004eb25,0004eb84,0004eb8b	agent	以 0x627C6（參數 5 的低 word）設初值；每輸出列結束 DEC word 後 JNZ 回列迴圈 【中性寫法】`data_fd2_graphics_sprite_blit_scaler_loop_state` +4（uint16，輸出列倒數計數）	
 M:0004eb6f:R	array_elem	sprite 像素資料（標頭 +4 起，列優先、每列來源寬度 byte）中以垂直與水平累加器選出的來源像素	0004eb3e,0004eb51,0004eb66,0004eb6f,0004eb71,0004eb73	agent	ESI 由標頭 +4 起，每跨一來源列加寬度（0x4EB3E），列內每跨一來源欄 INC ESI；值 0 為透明、跳過寫入	
 M:0004eb75:W	array_elem	目的緩衝區中目前輸出列、目前輸出欄的像素 byte	0004eb50,0004eb73,0004eb75,0004eb77,0004eb7d,0004eb7e	agent	EDI 每欄 INC、每列從保存的列起點加列距；只有來源像素非 0 時寫入	
-M:0004eb84:R	global	`data_fd2_graphics_sprite_blit_scaler_loop_state` +4（uint16，輸出列倒數計數）	0004eb84,0004eb8b	agent	DEC word 的讀取半邊；結果非 0 回 0x4EB35 繼續下一輸出列	
-M:0004eb84:W	global	`data_fd2_graphics_sprite_blit_scaler_loop_state` +4（uint16，輸出列倒數計數）	0004eb84,0004eb8b	agent	DEC word 的寫回半邊	
+M:0004eb84:R	global	`data_fd2_graphics_sprite_blit_scaler_loop_state.rows_remaining`	0004eb84,0004eb8b	agent	DEC word 的讀取半邊；結果非 0 回 0x4EB35 繼續下一輸出列 【中性寫法】`data_fd2_graphics_sprite_blit_scaler_loop_state` +4（uint16，輸出列倒數計數）	
+M:0004eb84:W	global	`data_fd2_graphics_sprite_blit_scaler_loop_state.rows_remaining`	0004eb84,0004eb8b	agent	DEC word 的寫回半邊 【中性寫法】`data_fd2_graphics_sprite_blit_scaler_loop_state` +4（uint16，輸出列倒數計數）	

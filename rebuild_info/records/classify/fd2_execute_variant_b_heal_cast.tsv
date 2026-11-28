@@ -10,4 +10,4 @@ S:00021b5d:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的
 S:00021b6e:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：被治療角色的 runtime_char 索引 byte 陣列位址	00021b6d,00021b6e,00021b72,00021b7f	agent	迴圈中 PUSH EDI 後 ESP 為入口 −0x14，+0x24 即入口 +0x10；每輪重新載入 EBX，當 [ESI+EBX] 的基底	
 M:00021b72:R	array_elem	第 4 個參數指向的目標索引 byte 陣列的第 ESI 項：被治療角色的 runtime_char 索引	00021b72,00021b76,00021b77	agent	ESI 是從 0 起的迴圈索引；零擴展後推為 fd2_apply_heal_spell_to_target 的第 1 個參數（被治療單位索引），EDI 的法術編號在 0x21B6D 推為第 2 個參數	
 M:00021b7f:R	array_elem	第 4 個參數指向的目標索引 byte 陣列的第 ESI 項：被治療角色的 runtime_char 索引	00021b77,00021b7f,00021b83,00021b86,00021b87	agent	EBX 是 callee 保存的暫存器，呼叫後仍是清單基底；重讀同一項推為 fd2_show_damage_number 的第 3 個參數（目標索引），EAX 是 fd2_apply_heal_spell_to_target 回傳的實際治療量，推為第 1 個參數	
-I:00021b84:0	named_const	fd2_show_damage_number 的第 2 個參數：數字 0 圖示在精靈表中的編號，值 0x69（治療數字用的圖示組）	00021b84,00021b87	agent	依 callee 紀錄，每個顯示格的精靈編號是此值加該位數字；傷害數字用的是另一組 0x5E，是畫面資源的編號，應以名稱表示	
+I:00021b84:0	named_const	`UI_SPRITE_FLOAT_DIGITS_GREEN`	00021b84,00021b87	agent	依 callee 紀錄，每個顯示格的精靈編號是此值加該位數字；傷害數字用的是另一組 0x5E，是畫面資源的編號，應以名稱表示 【中性寫法】fd2_show_damage_number 的第 2 個參數：數字 0 圖示在精靈表中的編號，值 0x69（治療數字用的圖示組）	

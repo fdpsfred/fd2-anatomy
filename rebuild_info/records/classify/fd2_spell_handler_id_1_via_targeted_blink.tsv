@@ -1,4 +1,4 @@
 key	class	target	basis	judge	note	range
 S:00021355:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標角色 runtime_char 索引 byte 陣列的位址	0002134b,00021350,00021355,0002135f,0002121e	agent	__CHK 以 RET 4 清掉 PUSH 0x14 後 ESP 回到入口，[ESP+0xC] 即入口 +0xC；最先推入，經 JMP 進 fd2_spell_handler_id_0_via_targeted_blink 的共用尾段後成為 fd2_execute_offensive_targeted_spell 的第 4 個參數（依其紀錄是目標索引陣列位址）	
 S:00021359:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目標數	00021355,00021359,0002135f,0002121e	agent	前一次推入後 ESP 為入口 −4，+0xC 得入口 +8；成為 fd2_execute_offensive_targeted_spell 的第 3 個參數（依其紀錄是目標數）	
-I:0002135d:0	named_const	法術編號 1（烈炎術，識別字 BLAZE 的法術編號）	0002135d,0002135f,0002121e	agent	推入後 JMP 進 0x2121A，成為 fd2_execute_offensive_targeted_spell 的第 2 個參數，依其紀錄是法術編號；遊戲法術 ID	
+I:0002135d:0	named_const	`SPELL_BLAZE`	0002135d,0002135f,0002121e	agent	推入後 JMP 進 0x2121A，成為 fd2_execute_offensive_targeted_spell 的第 2 個參數，依其紀錄是法術編號；遊戲法術 ID 【中性寫法】法術編號 1（烈炎術，識別字 BLAZE 的法術編號）	

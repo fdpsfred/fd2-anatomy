@@ -1,84 +1,84 @@
 key	class	target	basis	judge	note	range
 M:0002a301:W	array_elem	`data_fd2_battle_special_cinematic_bg_layers`（0x5410B 起 3 個 uint32）的第 1 項：背景圖層 1 的 RLE 圖像指標，先清成 0	0002a2f9,0002a301	agent	EBP 在 0x2A2F9 XOR 為 0；三項依序清零，使 0x2A323 讀出的舊緩衝區為 0、fd2_load_dat_resource 不釋放	
 M:0002a307:W	array_elem	`data_fd2_battle_special_cinematic_bg_layers` 的第 2 項：背景圖層 2 的 RLE 圖像指標，先清成 0	0002a2f9,0002a307	agent	寫入 XOR 後為 0 的 EBP；0x2A33D 讀出時仍是 0	
-I:0002a321:0	named_const	BG.DAT 資源編號 1（背景圖層 1 的 RLE 圖像）；src/ 寫成字面值 1，沒有具名常數	0002a321,0002a329,0002a32e,0002a336	agent	最先推入，0x2A32E CALL fd2_load_dat_resource 時是第 3 個參數（其紀錄：資源編號）；檔名參數 0x52381 是 BG.DAT，回傳寫進背景圖層陣列第 1 項；遊戲資源 ID	
+I:0002a321:0	named_const	`BG_SPECIAL_CINEMATIC_LAYER_1`	0002a321,0002a329,0002a32e,0002a336	agent	最先推入，0x2A32E CALL fd2_load_dat_resource 時是第 3 個參數（其紀錄：資源編號）；檔名參數 0x52381 是 BG.DAT，回傳寫進背景圖層陣列第 1 項；遊戲資源 ID 【中性寫法】BG.DAT 資源編號 1（背景圖層 1 的 RLE 圖像）；src/ 寫成字面值 1，沒有具名常數	
 M:0002a323:R	array_elem	`data_fd2_battle_special_cinematic_bg_layers` 的第 1 項：要先釋放的舊緩衝區指標	0002a301,0002a323,0002a32e	agent	以第 2 個參數傳給 fd2_load_dat_resource（其紀錄：先以 free 釋放的舊緩衝區，0 時不釋放）；0x2A301 剛寫入 0，所以實際不釋放	
 M:0002a336:W	array_elem	`data_fd2_battle_special_cinematic_bg_layers` 的第 1 項：BG.DAT 資源 1 的 RLE 圖像指標	0002a32e,0002a336	agent	寫入 fd2_load_dat_resource 的回傳值 EAX（其紀錄：裝著資源內容的新堆積緩衝區）；0x2A3F9 以輪替索引讀出，0x2A58B 讀出後 free	
-I:0002a33b:0	named_const	BG.DAT 資源編號 2（背景圖層 2 的 RLE 圖像）；src/ 寫成字面值 2，沒有具名常數	0002a33b,0002a343,0002a348,0002a350	agent	最先推入，是 fd2_load_dat_resource 的第 3 個參數（資源編號）；檔名 0x52381 是 BG.DAT，回傳寫進第 2 項；遊戲資源 ID	
+I:0002a33b:0	named_const	`BG_SPECIAL_CINEMATIC_LAYER_2`	0002a33b,0002a343,0002a348,0002a350	agent	最先推入，是 fd2_load_dat_resource 的第 3 個參數（資源編號）；檔名 0x52381 是 BG.DAT，回傳寫進第 2 項；遊戲資源 ID 【中性寫法】BG.DAT 資源編號 2（背景圖層 2 的 RLE 圖像）；src/ 寫成字面值 2，沒有具名常數	
 M:0002a33d:R	array_elem	`data_fd2_battle_special_cinematic_bg_layers` 的第 2 項：要先釋放的舊緩衝區指標	0002a307,0002a33d,0002a348	agent	以第 2 個參數傳給 fd2_load_dat_resource；0x2A307 剛寫入 0，實際不釋放	
 M:0002a350:W	array_elem	`data_fd2_battle_special_cinematic_bg_layers` 的第 2 項：BG.DAT 資源 2 的 RLE 圖像指標	0002a348,0002a350	agent	寫入 fd2_load_dat_resource 的回傳值；0x2A3F9 以輪替索引讀出，0x2A599 讀出後 free	
-I:0002a355:0	named_const	合成工作區的總 byte 數 0x1F400（列距 0x280 × 0xC8 列）；src/ 寫成字面值 0x1f400，沒有具名常數	0002a355,0002a35a,0002a362	agent	malloc 的唯一參數；回傳指標放在 EDI，全程當合成工作區（memset 長度同為 0x1F400，列距 0x280），0x2A5C0 free	
+I:0002a355:0	named_const	`COMPOSITE_AREA_SIZE`	0002a355,0002a35a,0002a362	agent	malloc 的唯一參數；回傳指標放在 EDI，全程當合成工作區（memset 長度同為 0x1F400，列距 0x280），0x2A5C0 free 【中性寫法】合成工作區的總 byte 數 0x1F400（列距 0x280 × 0xC8 列）；src/ 寫成字面值 0x1f400，沒有具名常數	
 S:0002a364:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：要轉職的角色在 `data_fd2_battle_runtime_char_array_ptr` 中的索引	0002a2f2-0002a2f6,0002a364,0002a368-0002a377	agent	四次 PUSH 與 SUB ESP,0xc 後 ESP 為入口 −0x1C，[ESP+0x20] 即入口 +4；乘 0x50 後加陣列基底讀 +0x7 的頭像 ID；呼叫者 0x31550 推入 EDI	
 I:0002a36a:1	stride_part	`runtime_char` 元素大小 0x50 的乘數組成：SHL EAX,2 得索引×4，加原值得×5	0002a368,0002a36a,0002a36d	agent	與 0x2A36F 的 SHL 4 合成 索引×0x50，作為 `data_fd2_battle_runtime_char_array_ptr` 的元素位移	
 I:0002a36f:1	stride_part	`runtime_char` 元素大小 0x50 的乘數組成：×5 後 SHL EDX,4 得×0x50	0002a36d,0002a36f,0002a377	agent	結果加上陣列基底 EAX 定址元素	
-M:0002a377:R	struct_field	`runtime_char` +0x7（uint8 `form_id`）：要轉職角色的頭像 ID	0002a372,0002a377,0002a37c-0002a38a	agent	EAX 是 [0x53A45] 的陣列基底、EDX 是索引×0x50，+7 是 `form_id`；MOVZX 後×3 成為 FIGANI.DAT 的資源編號	
+M:0002a377:R	struct_field	`runtime_char.form_id`	0002a372,0002a377,0002a37c-0002a38a	agent	EAX 是 [0x53A45] 的陣列基底、EDX 是索引×0x50，+7 是 `form_id`；MOVZX 後×3 成為 FIGANI.DAT 的資源編號 【中性寫法】`runtime_char` +0x7（uint8 `form_id`）：要轉職角色的頭像 ID	
 I:0002a37e:1	stride_part	FIGANI.DAT 每個頭像佔 3 項資源的組距乘數：SHL EAX,2 得×4 後減回原值得×3	0002a37c,0002a37e,0002a381,0002a383,0002a38a	agent	頭像 ID×3 以第 3 個參數傳給 fd2_load_dat_resource（資源編號），檔名 0x52388 是 FIGANI.DAT；第 2 個參數是 EBP（0），不釋放舊緩衝區	
 S:0002a392:W	local_var	框架 −0x14 的指標區域變數：轉職前頭像的 FIGANI 動畫精靈表（FIGANI.DAT 資源 頭像 ID×3）	0002a38a,0002a392	agent	ESP 為入口 −0x1C，[ESP+0x8] 即入口 −0x14；寫入 fd2_load_dat_resource 的回傳值；之後在 0x2A417、0x2A494 當精靈表傳出，0x2A5A7 free	
 S:0002a396:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：轉職後的目標頭像 ID	0002a396,0002a39a-0002a3a8	agent	ESP 為入口 −0x1C，[ESP+0x24] 即入口 +8；×3 當 FIGANI.DAT 的資源編號，與第 1 個參數角色的 `form_id`×3 用同一種編號；呼叫者 0x3154C 推入的值在 src/ 名為 class_id，取自 fd2_build_promotion_candidates_with_targets 的目標清單（其紀錄：目標頭像 ID）	
 I:0002a39c:1	stride_part	FIGANI.DAT 每個頭像佔 3 項資源的組距乘數：SHL EAX,2 後減回原值得×3	0002a39a,0002a39c,0002a39f,0002a3a1,0002a3a8	agent	目標頭像 ID×3 以第 3 個參數傳給 fd2_load_dat_resource，檔名 0x52388 是 FIGANI.DAT	
 S:0002a3b0:W	local_var	框架 −0x18 的指標區域變數：轉職後頭像的 FIGANI 動畫精靈表（FIGANI.DAT 資源 目標頭像 ID×3）	0002a3a8,0002a3b0	agent	ESP 為入口 −0x1C，[ESP+0x4] 即入口 −0x18；寫入 fd2_load_dat_resource 的回傳值；之後在 0x2A504、0x2A546 當精靈表傳出，0x2A5B3 free	
-I:0002a3b4:0	named_const	VGA mode 13h 整個畫面的 byte 數 0xFA00（320×200）；src/ 寫成字面值 64000，沒有具名常數	0002a3b4,0002a3b9,0002a3c1	agent	malloc 的參數，配置演出前畫面的備份緩衝區	
+I:0002a3b4:0	named_const	`SCREEN_SIZE`	0002a3b4,0002a3b9,0002a3c1	agent	malloc 的參數，配置演出前畫面的備份緩衝區 【中性寫法】VGA mode 13h 整個畫面的 byte 數 0xFA00（320×200）；src/ 寫成字面值 64000，沒有具名常數	
 S:0002a3c1:W	local_var	框架 −0x1C 的指標區域變數：演出前 VGA 畫面的 0xFA00 byte 備份緩衝區	0002a3b9,0002a3c1,0002a3ce	agent	ESP 為入口 −0x1C，[ESP] 即入口 −0x1C；寫入 malloc 回傳值，同一個 EAX 立刻當 memmove 的目的；0x2A55C 讀回當還原來源，0x2A572 free	
-I:0002a3c4:0	named_const	VGA mode 13h 整個畫面的 byte 數 0xFA00（320×200）；src/ 寫成字面值 64000，沒有具名常數	0002a3c4,0002a3cf	agent	最先推入，是 memmove 的第 3 個參數（長度），把整個畫面備份起來	
-I:0002a3c9:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	0002a3c9,0002a3ce,0002a3cf	agent	memmove 的第 2 個參數（來源）；目的是 0x2A3CE 推入的備份緩衝區 EAX	
+I:0002a3c4:0	named_const	`SCREEN_SIZE`	0002a3c4,0002a3cf	agent	最先推入，是 memmove 的第 3 個參數（長度），把整個畫面備份起來 【中性寫法】VGA mode 13h 整個畫面的 byte 數 0xFA00（320×200）；src/ 寫成字面值 64000，沒有具名常數	
+I:0002a3c9:0	named_const	`SCREEN_BASE`	0002a3c9,0002a3ce,0002a3cf	agent	memmove 的第 2 個參數（來源）；目的是 0x2A3CE 推入的備份緩衝區 EAX 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	
 I:0002a3dc:0	plain_value	fd2_wait_n_bios_ticks 的第 1 個參數：等待 1 個 BIOS tick	0002a3d7,0002a3dc,0002a3de	agent	依 callee 紀錄是要等待的 tick 數；在 fd2_play_palette_fade_to_black 淡出到黑之後等待	
 I:0002a3e6:1	plain_value	第一段滑入迴圈計數 ESI 的起始值 8（從 8 遞減到 0，共 9 個畫格）	0002a3e6,0002a3eb,0002a458-0002a45b	agent	JMP 到 0x2A459 的 TEST ESI,ESI，ESI<0 時 JL 離開；ESI 在 0x2A40F ×10 當精靈 x 位移、0x2A445 ×6 當亮度減量，起點 8 對應 x 位移 80、減量 48	
-I:0002a3ed:0	named_const	fd2_rle_blit_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 0xffffffff	0002a3ed,0002a400	agent	最先推入，成為第 6 個參數；依 callee 紀錄 0xFFFFFFFF 為原色複製	
-I:0002a3ef:0	named_const	合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	0002a3ef,0002a400	agent	fd2_rle_blit_sprite 的第 5 個參數（目的列距）；第 4 個參數是 0x2A3F4 推入的 EDI（工作區）	
+I:0002a3ed:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	0002a3ed,0002a400	agent	最先推入，成為第 6 個參數；依 callee 紀錄 0xFFFFFFFF 為原色複製 【中性寫法】fd2_rle_blit_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 0xffffffff	
+I:0002a3ef:0	named_const	`COMPOSITE_AREA_PITCH`	0002a3ef,0002a400	agent	fd2_rle_blit_sprite 的第 5 個參數（目的列距）；第 4 個參數是 0x2A3F4 推入的 EDI（工作區） 【中性寫法】合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	
 I:0002a3f5:0	plain_value	背景圖層 RLE 圖像的目的 y 座標 0x32（第 50 列）	0002a3f5,0002a400	agent	fd2_rle_blit_sprite 的第 3 個參數，依 callee 紀錄乘以列距後加到起點	
 I:0002a3f7:0	plain_value	背景圖層 RLE 圖像的目的 x 位移 0	0002a3f7,0002a400	agent	fd2_rle_blit_sprite 的第 2 個參數	
 M:0002a3f9:R	array_elem	`data_fd2_battle_special_cinematic_bg_layers`（0x5410B 起 3 個 uint32）的第（EBP 輪替索引）項：背景圖層 RLE 圖像位址	0002a2f9,0002a3f9,0002a400,0002a47b-0002a48c	agent	EBP×4+0x5410B；EBP 起始 0，每個畫格前在 0x2A47B～0x2A48A 取 (EBP+1)%3，第一畫格用第 1 項；讀出值是 fd2_rle_blit_sprite 的第 1 個參數（RLE 圖像）	
-I:0002a408:0	named_const	fd2_blit_indexed_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1	0002a408,0002a41b	agent	最先推入，成為第 5 個參數；依 callee 紀錄原樣轉給 fd2_rle_blit_sprite，0xFFFFFFFF 為原色複製	
-I:0002a40a:0	named_const	合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	0002a40a,0002a41b	agent	fd2_blit_indexed_sprite 的第 4 個參數（目的列距）	
+I:0002a408:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	0002a408,0002a41b	agent	最先推入，成為第 5 個參數；依 callee 紀錄原樣轉給 fd2_rle_blit_sprite，0xFFFFFFFF 為原色複製 【中性寫法】fd2_blit_indexed_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1	
+I:0002a40a:0	named_const	`COMPOSITE_AREA_PITCH`	0002a40a,0002a41b	agent	fd2_blit_indexed_sprite 的第 4 個參數（目的列距） 【中性寫法】合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	
 I:0002a40f:2	plain_value	滑入動畫每步的水平位移 10 byte（迴圈計數 ESI ×10）	0002a40f,0002a412,0002a414,0002a41b	agent	ESI×10 加工作區 EDI 成為 fd2_blit_indexed_sprite 的第 3 個參數（目的基底），精靈 x 位移從 80 逐步減到 0，畫面座標的比例	
 I:0002a415:0	plain_value	fd2_blit_indexed_sprite 的第 2 個參數：精靈表的第 0 個精靈	0002a415,0002a41b	agent	依 callee 紀錄是精靈表中的精靈索引；滑入段固定畫 FIGANI 動畫的第一個精靈	
 S:0002a417:R	local_var	框架 −0x14 的轉職前頭像 FIGANI 精靈表指標	0002a392,0002a417,0002a41b	agent	四次 PUSH 後 ESP 為入口 −0x2C，[ESP+0x18] 即入口 −0x14；成為 fd2_blit_indexed_sprite 的第 1 個參數（精靈表起點）	
-I:0002a423:0	named_const	複製到畫面的列數 0xC8（200 列，mode 13h 畫面高度）；src/ 寫成字面值 0xc8，沒有具名常數	0002a423,0002a43d	agent	最先推入，成為 fd2_blit_rectangle 的第 6 個參數（列數）	
-I:0002a428:0	named_const	每列複製的 byte 數 0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	0002a428,0002a43d	agent	fd2_blit_rectangle 的第 5 個參數（每列 byte 數），只取工作區左邊 320 欄	
-I:0002a42d:0	named_const	合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	0002a42d,0002a43d	agent	fd2_blit_rectangle 的第 4 個參數（來源列距）；第 3 個參數是 0x2A432 推入的 EDI（工作區）	
-I:0002a433:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0002a433,0002a43d	agent	fd2_blit_rectangle 的第 2 個參數（目的列距）	
-I:0002a438:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	0002a438,0002a43d	agent	fd2_blit_rectangle 的第 1 個參數（目的位址），把合成結果推到畫面	
+I:0002a423:0	named_const	`SCREEN_HEIGHT`	0002a423,0002a43d	agent	最先推入，成為 fd2_blit_rectangle 的第 6 個參數（列數） 【中性寫法】複製到畫面的列數 0xC8（200 列，mode 13h 畫面高度）；src/ 寫成字面值 0xc8，沒有具名常數	
+I:0002a428:0	named_const	`SCREEN_WIDTH`	0002a428,0002a43d	agent	fd2_blit_rectangle 的第 5 個參數（每列 byte 數），只取工作區左邊 320 欄 【中性寫法】每列複製的 byte 數 0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	
+I:0002a42d:0	named_const	`COMPOSITE_AREA_PITCH`	0002a42d,0002a43d	agent	fd2_blit_rectangle 的第 4 個參數（來源列距）；第 3 個參數是 0x2A432 推入的 EDI（工作區） 【中性寫法】合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	
+I:0002a433:0	named_const	`SCREEN_PITCH`	0002a433,0002a43d	agent	fd2_blit_rectangle 的第 2 個參數（目的列距） 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:0002a438:0	named_const	`SCREEN_BASE`	0002a438,0002a43d	agent	fd2_blit_rectangle 的第 1 個參數（目的位址），把合成結果推到畫面 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	
 I:0002a445:2	plain_value	滑入段每步的亮度減量 6（迴圈計數 ESI ×6）	0002a445,0002a448,0002a450	agent	ESI×6 成為 fd2_set_vga_palette_range 的第 3 個參數（依 callee 紀錄：從基底色盤每個分量減去的亮度量），從 48 逐步減到 0，畫面由暗轉亮；公式中的比例	
-I:0002a449:0	named_const	色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面值 0xff，沒有具名常數	0002a449,0002a450	agent	fd2_set_vga_palette_range 的第 2 個參數（最後一個索引，包含）	
+I:0002a449:0	named_const	`VGA_DAC_LAST_INDEX`	0002a449,0002a450	agent	fd2_set_vga_palette_range 的第 2 個參數（最後一個索引，包含） 【中性寫法】色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面值 0xff，沒有具名常數	
 I:0002a44e:0	plain_value	色盤第一個索引，值 0	0002a44e,0002a450	agent	fd2_set_vga_palette_range 的第 1 個參數	
-I:0002a45d:0	named_const	合成工作區的總 byte 數 0x1F400（列距 0x280 × 0xC8 列）；src/ 寫成字面值 0x1f400，沒有具名常數	0002a45d,0002a465	agent	最先推入，成為 memset 的第 3 個參數（長度），每個滑入畫格前把工作區清成 0；第 1 個參數是 0x2A464 推入的 EDI	
+I:0002a45d:0	named_const	`COMPOSITE_AREA_SIZE`	0002a45d,0002a465	agent	最先推入，成為 memset 的第 3 個參數（長度），每個滑入畫格前把工作區清成 0；第 1 個參數是 0x2A464 推入的 EDI 【中性寫法】合成工作區的總 byte 數 0x1F400（列距 0x280 × 0xC8 列）；src/ 寫成字面值 0x1f400，沒有具名常數	
 I:0002a462:0	plain_value	memset 的填入值 0	0002a462,0002a465	agent	第 2 個參數，清空工作區	
-I:0002a46d:1	named_const	BIOS 資料區 tick 計數的線性位址 0x46C；src/ 的 `BIOS_TICK_WORD` 讀同一位址，但本函式的 src/ 沒有重現這次讀取	0002a46d,0002a472	agent	MOV EAX,0x46C 後立刻當 word 讀取的位址；硬體位址	
-M:0002a472:R	global	BIOS 資料區 0x46C 的 tick 計數（int16 讀取，以 MOVSX 有號延伸）	0002a46a,0002a46d,0002a472,0002a475,0002a47b-0002a483	agent	讀進 EAX 後沒有比較或測試：0x2A475 的 JZ 看的是 0x2A46A ADD ESP,0xc 留下的旗標（MOV、MOVSX 不改旗標），ESP 不會加成 0 所以 JZ 不成立；落到 0x2A47B 後 0x2A483 以 EDX 覆蓋 EAX，讀到的值完全沒有使用	
+I:0002a46d:1	named_const	`BIOS_TICK_WORD`	0002a46d,0002a472	agent	MOV EAX,0x46C 後立刻當 word 讀取的位址；硬體位址 【中性寫法】BIOS 資料區 tick 計數的線性位址 0x46C；src/ 的 `BIOS_TICK_WORD` 讀同一位址，但本函式的 src/ 沒有重現這次讀取	
+M:0002a472:R	global	`BIOS_TICK_WORD`	0002a46a,0002a46d,0002a472,0002a475,0002a47b-0002a483	agent	讀進 EAX 後沒有比較或測試：0x2A475 的 JZ 看的是 0x2A46A ADD ESP,0xc 留下的旗標（MOV、MOVSX 不改旗標），ESP 不會加成 0 所以 JZ 不成立；落到 0x2A47B 後 0x2A483 以 EDX 覆蓋 EAX，讀到的值完全沒有使用 【中性寫法】BIOS 資料區 0x46C 的 tick 計數（int16 讀取，以 MOVSX 有號延伸）	
 D:0002a47b:1	plain_value	背景圖層輪替索引加 1	0002a47b,0002a483-0002a48a	agent	LEA EDX,[EBP+1]，再除以 3 取餘數寫回 EBP，使三個背景圖層每畫格輪替	
-I:0002a47e:1	named_const	背景圖層指標陣列 `data_fd2_battle_special_cinematic_bg_layers` 的元素數 3；src/ 寫成字面值 % 3	0002a3f9,0002a47e,0002a488,0002a48a	agent	IDIV EBP 的除數（EBP 暫時借來放 3），餘數 EDX 寫回 EBP 當 0x2A3F9 的陣列索引	
+I:0002a47e:1	named_const	`CINEMATIC_BG_LAYER_COUNT`	0002a3f9,0002a47e,0002a488,0002a48a	agent	IDIV EBP 的除數（EBP 暫時借來放 3），餘數 EDX 寫回 EBP 當 0x2A3F9 的陣列索引 【中性寫法】背景圖層指標陣列 `data_fd2_battle_special_cinematic_bg_layers` 的元素數 3；src/ 寫成字面值 % 3	
 I:0002a485:1	compiler_idiom	有號除法前的符號擴展 SAR EDX,31	0002a483,0002a485,0002a488	agent	把被除數的符號擴展到 EDX 供 IDIV 使用，沒有原始碼數值對應	
 I:0002a491:0	plain_value	fd2_cycle_sprite_anim_with_bg_frames 的第 3 個參數：要繪製的畫格數 0x10（16）	0002a491,0002a498	agent	依 callee 紀錄是要繪製的畫格數；第 2 個參數是 EDI 工作區、第 1 個是轉職前頭像的精靈表	
 S:0002a494:R	local_var	框架 −0x14 的轉職前頭像 FIGANI 精靈表指標	0002a392,0002a494,0002a498	agent	兩次 PUSH 後 ESP 為入口 −0x24，[ESP+0x10] 即入口 −0x14；成為 fd2_cycle_sprite_anim_with_bg_frames 的第 1 個參數（精靈表）	
 I:0002a4a6:1	plain_value	閃光段每步的亮度增量 3 的乘數組成：SHL EAX,2 得 ESI×4 後減回 ESI 得×3	0002a4a4,0002a4a6,0002a4a9,0002a4ab,0002a4b3	agent	ESI×3 成為 fd2_set_vga_palette_range_with_add 的第 3 個參數（依 callee 紀錄：加到每個分量的亮度量，上限 0x3F），從 0 逐步加到 57；公式中的比例	
-I:0002a4ac:0	named_const	色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面值 0xff，沒有具名常數	0002a4ac,0002a4b3	agent	fd2_set_vga_palette_range_with_add 的第 2 個參數	
+I:0002a4ac:0	named_const	`VGA_DAC_LAST_INDEX`	0002a4ac,0002a4b3	agent	fd2_set_vga_palette_range_with_add 的第 2 個參數 【中性寫法】色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面值 0xff，沒有具名常數	
 I:0002a4b1:0	plain_value	fd2_set_vga_palette_range_with_add 第 1 個參數：色盤第一個索引，值 0	0002a4b1,0002a4b3	agent	色盤索引範圍起點	
 I:0002a4bb:0	plain_value	fd2_delay_ms 的第 1 個參數：等待 10 毫秒	0002a4bb,0002a4bd	agent	依 callee 紀錄是等待的毫秒數；閃光段每步之後等待	
 I:0002a4c6:1	plain_value	閃光段的步數 0x14（20）：迴圈計數上限	0002a4a0,0002a4c6,0002a4c9,0002a4fc	agent	ESI 從 0 起有號小於 0x14 時繼續；迴圈結束後 ESI 恆為 0x14，0x2A4FC 再以 ESI×10 當轉職後精靈的 x 位移（200）	
-I:0002a4cb:0	named_const	合成工作區的總 byte 數 0x1F400（列距 0x280 × 0xC8 列）；src/ 寫成字面值 0x1f400，沒有具名常數	0002a4cb,0002a4d3	agent	最先推入，成為 memset 的第 3 個參數（長度），畫轉職後畫面前清空工作區	
+I:0002a4cb:0	named_const	`COMPOSITE_AREA_SIZE`	0002a4cb,0002a4d3	agent	最先推入，成為 memset 的第 3 個參數（長度），畫轉職後畫面前清空工作區 【中性寫法】合成工作區的總 byte 數 0x1F400（列距 0x280 × 0xC8 列）；src/ 寫成字面值 0x1f400，沒有具名常數	
 I:0002a4d0:0	plain_value	memset 的填入值 0	0002a4d0,0002a4d3	agent	第 2 個參數，清空工作區	
-I:0002a4db:0	named_const	fd2_rle_blit_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 0xffffffff	0002a4db,0002a4ed	agent	最先推入，成為第 6 個參數；依 callee 紀錄 0xFFFFFFFF 為原色複製	
-I:0002a4dd:0	named_const	合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	0002a4dd,0002a4ed	agent	fd2_rle_blit_sprite 的第 5 個參數（目的列距）；第 4 個參數是 0x2A4E2 推入的 EDI	
+I:0002a4db:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	0002a4db,0002a4ed	agent	最先推入，成為第 6 個參數；依 callee 紀錄 0xFFFFFFFF 為原色複製 【中性寫法】fd2_rle_blit_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 0xffffffff	
+I:0002a4dd:0	named_const	`COMPOSITE_AREA_PITCH`	0002a4dd,0002a4ed	agent	fd2_rle_blit_sprite 的第 5 個參數（目的列距）；第 4 個參數是 0x2A4E2 推入的 EDI 【中性寫法】合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	
 I:0002a4e3:0	plain_value	背景圖層 RLE 圖像的目的 y 座標 0x32（第 50 列）	0002a4e3,0002a4ed	agent	fd2_rle_blit_sprite 的第 3 個參數	
 I:0002a4e5:0	plain_value	背景圖層 RLE 圖像的目的 x 位移 0	0002a4e5,0002a4ed	agent	fd2_rle_blit_sprite 的第 2 個參數；第 1 個參數是 0x2A4E7 推入的背景圖層第 0 項	
-I:0002a4f5:0	named_const	fd2_blit_indexed_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1	0002a4f5,0002a508	agent	最先推入，成為第 5 個參數	
-I:0002a4f7:0	named_const	合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	0002a4f7,0002a508	agent	fd2_blit_indexed_sprite 的第 4 個參數（目的列距）	
+I:0002a4f5:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	0002a4f5,0002a508	agent	最先推入，成為第 5 個參數 【中性寫法】fd2_blit_indexed_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1	
+I:0002a4f7:0	named_const	`COMPOSITE_AREA_PITCH`	0002a4f7,0002a508	agent	fd2_blit_indexed_sprite 的第 4 個參數（目的列距） 【中性寫法】合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	
 I:0002a4fc:2	plain_value	精靈水平位移的比例 10 byte（ESI ×10）	0002a4c6,0002a4fc,0002a4ff,0002a501,0002a508	agent	ESI 此時恆為閃光迴圈結束時的 0x14，所以 x 位移是 200；加工作區 EDI 成為 fd2_blit_indexed_sprite 的第 3 個參數（目的基底）；與滑入段同一個比例	
 I:0002a502:0	plain_value	fd2_blit_indexed_sprite 的第 2 個參數：精靈表的第 0 個精靈	0002a502,0002a508	agent	依 callee 紀錄是精靈索引；轉職後頭像 FIGANI 動畫的第一個精靈	
 S:0002a504:R	local_var	框架 −0x18 的轉職後頭像 FIGANI 精靈表指標	0002a3b0,0002a504,0002a508	agent	四次 PUSH 後 ESP 為入口 −0x2C，[ESP+0x14] 即入口 −0x18；成為 fd2_blit_indexed_sprite 的第 1 個參數	
-I:0002a510:0	named_const	複製到畫面的列數 0xC8（200 列，mode 13h 畫面高度）；src/ 寫成字面值 0xc8，沒有具名常數	0002a510,0002a52a	agent	fd2_blit_rectangle 的第 6 個參數（列數）	
-I:0002a515:0	named_const	每列複製的 byte 數 0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	0002a515,0002a52a	agent	fd2_blit_rectangle 的第 5 個參數	
-I:0002a51a:0	named_const	合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	0002a51a,0002a52a	agent	fd2_blit_rectangle 的第 4 個參數（來源列距）；第 3 個參數是 0x2A51F 推入的 EDI	
-I:0002a520:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0002a520,0002a52a	agent	fd2_blit_rectangle 的第 2 個參數（目的列距）	
-I:0002a525:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	0002a525,0002a52a	agent	fd2_blit_rectangle 的第 1 個參數（目的位址）	
+I:0002a510:0	named_const	`SCREEN_HEIGHT`	0002a510,0002a52a	agent	fd2_blit_rectangle 的第 6 個參數（列數） 【中性寫法】複製到畫面的列數 0xC8（200 列，mode 13h 畫面高度）；src/ 寫成字面值 0xc8，沒有具名常數	
+I:0002a515:0	named_const	`SCREEN_WIDTH`	0002a515,0002a52a	agent	fd2_blit_rectangle 的第 5 個參數 【中性寫法】每列複製的 byte 數 0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	
+I:0002a51a:0	named_const	`COMPOSITE_AREA_PITCH`	0002a51a,0002a52a	agent	fd2_blit_rectangle 的第 4 個參數（來源列距）；第 3 個參數是 0x2A51F 推入的 EDI 【中性寫法】合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	
+I:0002a520:0	named_const	`SCREEN_PITCH`	0002a520,0002a52a	agent	fd2_blit_rectangle 的第 2 個參數（目的列距） 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:0002a525:0	named_const	`SCREEN_BASE`	0002a525,0002a52a	agent	fd2_blit_rectangle 的第 1 個參數（目的位址） 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	
 I:0002a532:0	plain_value	fd2_set_vga_palette_range 的第 3 個參數：亮度減量 0（寫回基底色盤原色）	0002a532,0002a53b	agent	依 callee 紀錄是從每個分量減去的亮度量；閃光段加亮後還原	
-I:0002a534:0	named_const	色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面值 0xff，沒有具名常數	0002a534,0002a53b	agent	fd2_set_vga_palette_range 的第 2 個參數	
+I:0002a534:0	named_const	`VGA_DAC_LAST_INDEX`	0002a534,0002a53b	agent	fd2_set_vga_palette_range 的第 2 個參數 【中性寫法】色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面值 0xff，沒有具名常數	
 I:0002a539:0	plain_value	色盤第一個索引，值 0	0002a539,0002a53b	agent	fd2_set_vga_palette_range 的第 1 個參數	
 I:0002a543:0	plain_value	fd2_cycle_sprite_anim_with_bg_frames 的第 3 個參數：要繪製的畫格數 0x18（24）	0002a543,0002a54a	agent	依 callee 紀錄是要繪製的畫格數；第 2 個參數是 EDI 工作區	
 S:0002a546:R	local_var	框架 −0x18 的轉職後頭像 FIGANI 精靈表指標	0002a3b0,0002a546,0002a54a	agent	兩次 PUSH 後 ESP 為入口 −0x24，[ESP+0xC] 即入口 −0x18；成為 fd2_cycle_sprite_anim_with_bg_frames 的第 1 個參數	
-I:0002a557:0	named_const	VGA mode 13h 整個畫面的 byte 數 0xFA00（320×200）；src/ 寫成字面值 64000，沒有具名常數	0002a557,0002a565	agent	最先推入，是 memmove 的第 3 個參數（長度），把備份的畫面整個還原	
+I:0002a557:0	named_const	`SCREEN_SIZE`	0002a557,0002a565	agent	最先推入，是 memmove 的第 3 個參數（長度），把備份的畫面整個還原 【中性寫法】VGA mode 13h 整個畫面的 byte 數 0xFA00（320×200）；src/ 寫成字面值 64000，沒有具名常數	
 S:0002a55c:R	local_var	框架 −0x1C 的演出前畫面備份緩衝區指標	0002a3c1,0002a55c,0002a565	agent	一次 PUSH 後 ESP 為入口 −0x20，[ESP+0x4] 即入口 −0x1C；成為 memmove 的第 2 個參數（來源）	
-I:0002a560:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	0002a560,0002a565	agent	memmove 的第 1 個參數（目的），在淡出到黑後把演出前畫面寫回	
+I:0002a560:0	named_const	`SCREEN_BASE`	0002a560,0002a565	agent	memmove 的第 1 個參數（目的），在淡出到黑後把演出前畫面寫回 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	
 S:0002a572:R	local_var	框架 −0x1C 的演出前畫面備份緩衝區指標	0002a3c1,0002a572,0002a575	agent	ESP 為入口 −0x1C，[ESP] 即入口 −0x1C；以 free 釋放	
 M:0002a58b:R	array_elem	`data_fd2_battle_special_cinematic_bg_layers` 的第 1 項：背景圖層 1 的 RLE 圖像指標	0002a336,0002a58b,0002a591	agent	以 free 釋放；陣列第 0 項在 0x2A57D、第 2 項在 0x2A599 同樣釋放，指標本身沒有清零	
 M:0002a599:R	array_elem	`data_fd2_battle_special_cinematic_bg_layers` 的第 2 項：背景圖層 2 的 RLE 圖像指標	0002a350,0002a599,0002a59f	agent	以 free 釋放，指標本身沒有清零	

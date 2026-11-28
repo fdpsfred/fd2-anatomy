@@ -1,5 +1,5 @@
 key	class	target	basis	judge	note	range
-I:0001346a:1	named_const	BIOS 資料區計時器 tick 計數的線性位址 0x46C，src/ 以 `BIOS_TICK_WORD` 讀同一位址的 word	0001346a,0001346f	agent	硬體位址：迴圈每一輪都重新載入 EAX，由 0x1346F 的 MOVSX 以 word 讀取；平面模式下即 BIOS 資料區 0040:006C 的 tick 計數	
-M:0001346f:R	global	BIOS 資料區 0x46C 計時器 tick 計數的低 16 bit word（以 MOVSX 有號延伸成 int32）	0001346a,0001346f,00013472,00013478	agent	位址是硬體固定的全域位置，經 EAX 間接取得但不經任何指標或索引；有號延伸後與 `data_fd2_engine_wait_one_bios_tick_last_seen`（0x53A0C）比較，相等時 JZ 跳回 0x1346A 再讀一次，形成忙等迴圈	
-I:0001347a:1	named_const	BIOS 資料區計時器 tick 計數的線性位址 0x46C，src/ 以 `BIOS_TICK_WORD` 讀同一位址的 word	0001347a,0001347f	agent	硬體位址：離開忙等迴圈後再載入一次，由 0x1347F 的 MOVSX 以 word 讀取	
-M:0001347f:R	global	BIOS 資料區 0x46C 計時器 tick 計數的低 16 bit word（以 MOVSX 有號延伸成 int32）	0001347a,0001347f,00013482	agent	第二次讀取 tick，有號延伸後的 int32 原樣寫入 `data_fd2_engine_wait_one_bios_tick_last_seen`（0x53A0C）；asm 重讀而不是沿用 0x1346F 讀到的值，兩次之間 tick 若再改變，存下的是第二次讀到的值（src/ 同樣讀兩次 `BIOS_TICK_WORD`）	
+I:0001346a:1	named_const	`BIOS_TICK_WORD`	0001346a,0001346f	agent	硬體位址：迴圈每一輪都重新載入 EAX，由 0x1346F 的 MOVSX 以 word 讀取；平面模式下即 BIOS 資料區 0040:006C 的 tick 計數 【中性寫法】BIOS 資料區計時器 tick 計數的線性位址 0x46C，src/ 以 `BIOS_TICK_WORD` 讀同一位址的 word	
+M:0001346f:R	global	`BIOS_TICK_WORD`	0001346a,0001346f,00013472,00013478	agent	位址是硬體固定的全域位置，經 EAX 間接取得但不經任何指標或索引；有號延伸後與 `data_fd2_engine_wait_one_bios_tick_last_seen`（0x53A0C）比較，相等時 JZ 跳回 0x1346A 再讀一次，形成忙等迴圈 【中性寫法】BIOS 資料區 0x46C 計時器 tick 計數的低 16 bit word（以 MOVSX 有號延伸成 int32）	
+I:0001347a:1	named_const	`BIOS_TICK_WORD`	0001347a,0001347f	agent	硬體位址：離開忙等迴圈後再載入一次，由 0x1347F 的 MOVSX 以 word 讀取 【中性寫法】BIOS 資料區計時器 tick 計數的線性位址 0x46C，src/ 以 `BIOS_TICK_WORD` 讀同一位址的 word	
+M:0001347f:R	global	`BIOS_TICK_WORD`	0001347a,0001347f,00013482	agent	第二次讀取 tick，有號延伸後的 int32 原樣寫入 `data_fd2_engine_wait_one_bios_tick_last_seen`（0x53A0C）；asm 重讀而不是沿用 0x1346F 讀到的值，兩次之間 tick 若再改變，存下的是第二次讀到的值（src/ 同樣讀兩次 `BIOS_TICK_WORD`） 【中性寫法】BIOS 資料區 0x46C 計時器 tick 計數的低 16 bit word（以 MOVSX 有號延伸成 int32）	

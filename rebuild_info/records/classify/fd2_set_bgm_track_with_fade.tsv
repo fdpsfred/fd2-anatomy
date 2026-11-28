@@ -1,24 +1,24 @@
 key	class	target	basis	judge	note	range
 S:00025989:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：FDMUS.DAT 樂曲編號，−1 表示淡出停止	00025981,00025982,00025989,0002598d	agent	PUSH EBX 後 [ESP+8] 即入口 +4；與 0x51A11（上次設定的樂曲編號 byte，零擴展）比較，相等就直接返回	
 S:00025993:R	stack_param	第 1 個堆疊參數（入口 ESP +4）的低 8 bit：樂曲編號	00025993,00025997	agent	寫回 0x51A11 當上次設定的樂曲編號	
-I:0002599c:1	named_const	樂曲編號哨兵 −1（淡出並停止背景音樂）	0002599c,000259a1,000259a3-000259b9	agent	等於 −1 時以 4000 毫秒把音量降到 0 後返回	
+I:0002599c:1	named_const	`BGM_TRACK_STOP`	0002599c,000259a1,000259a3-000259b9	agent	等於 −1 時以 4000 毫秒把音量降到 0 後返回 【中性寫法】樂曲編號哨兵 −1（淡出並停止背景音樂）	
 S:0002599c:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：樂曲編號	0002599c,000259a1	agent	ESP 為入口 −4，+8 得 +4	
 I:000259a3:0	plain_value	音量變化時間 4000 毫秒	000259a3,000259b0	agent	AIL_set_sequence_volume(0x3ADD4) 第 3 個參數，淡出長度	
 I:000259a8:0	plain_value	目標音量 0	000259a8,000259b0	agent	AIL_set_sequence_volume 第 2 個參數，靜音	
 I:000259c9:1	plain_value	與 0 比較（尚未載入樂曲資料）	000259c9,000259d0,000259d2,000259d8	agent	0x53EE0 樂曲資料緩衝區非 0 時先以 AIL_stop_sequence(0x3AC0B) 停止目前樂曲	
-I:000259e0:1	named_const	樂曲編號哨兵 −1（停止）	000259e0,000259e5	agent	第二次與 −1 比較；−1 已在 0x259A1 返回，這裡恆不相等	
+I:000259e0:1	named_const	`BGM_TRACK_STOP`	000259e0,000259e5	agent	第二次與 −1 比較；−1 已在 0x259A1 返回，這裡恆不相等 【中性寫法】樂曲編號哨兵 −1（停止）	
 S:000259e0:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：樂曲編號	000259e0,000259e5	agent	ESP 為入口 −4，+8 得 +4	
 S:000259eb:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：樂曲編號，作為 FDMUS.DAT 的資源編號	000259eb,000259f5,000259fa	agent	ESP 為入口 −4，+8 得 +4；fd2_load_dat_resource 第 3 個參數，檔名 0x51A79、舊緩衝區 0x53EE0	
 I:00025a16:0	plain_value	XMIDI 檔中的樂曲序號 0	00025a16,00025a24	agent	AIL_init_sequence(0x3AAA5) 第 3 個參數，取第一首	
 I:00025a3a:1	plain_value	與 0 比較（背景音樂關閉）	00025a3a,00025a41,00025a70,00025a72	agent	0x51E61 為 0 時以音量 0、時間 0 開始	
-I:00025a43:1	named_const	樂曲編號 0x10（不做淡入、直接全音量的樂曲）	00025a43,00025a48,00025a6c	agent	遊戲資源 ID；等於它時以音量 0x7F、時間 0 設定	
+I:00025a43:1	named_const	`BGM_TRACK_PROMOTION`	00025a43,00025a48,00025a6c	agent	遊戲資源 ID；等於它時以音量 0x7F、時間 0 設定 【中性寫法】樂曲編號 0x10（不做淡入、直接全音量的樂曲）	
 S:00025a43:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：樂曲編號	00025a43,00025a48	agent	ESP 為入口 −4，+8 得 +4	
-I:00025a4a:1	named_const	樂曲編號 0x11（不做淡入、直接全音量的樂曲）	00025a4a,00025a4f,00025a6c	agent	遊戲資源 ID	
+I:00025a4a:1	named_const	`BGM_TRACK_REVIVE`	00025a4a,00025a4f,00025a6c	agent	遊戲資源 ID 【中性寫法】樂曲編號 0x11（不做淡入、直接全音量的樂曲）	
 S:00025a4a:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：樂曲編號	00025a4a,00025a4f	agent	ESP 為入口 −4，+8 得 +4	
 I:00025a51:0	plain_value	音量變化時間 0（立即）	00025a51,00025a5b	agent	AIL_set_sequence_volume 第 3 個參數；淡入前先把音量設 0	
 I:00025a53:0	plain_value	目標音量 0	00025a53,00025a5b	agent	AIL_set_sequence_volume 第 2 個參數	
 I:00025a63:0	plain_value	音量變化時間 2000 毫秒	00025a63,00025a7a	agent	AIL_set_sequence_volume 第 3 個參數，淡入長度	
-I:00025a68:0	named_const	MIDI 最大音量 0x7F	00025a68,00025a7a	agent	AIL_set_sequence_volume 第 2 個參數，0x25A6C 路徑也跳到這裡	
+I:00025a68:0	named_const	`BGM_VOLUME_FULL`	00025a68,00025a7a	agent	AIL_set_sequence_volume 第 2 個參數，0x25A6C 路徑也跳到這裡 【中性寫法】MIDI 最大音量 0x7F	
 I:00025a6c:0	plain_value	音量變化時間 0（立即）	00025a6c,00025a6e,00025a7a	agent	樂曲 0x10／0x11 的路徑，接著 JMP 0x25A68 推入音量 0x7F	
 I:00025a70:0	plain_value	音量變化時間 0（立即）	00025a70,00025a7a	agent	背景音樂關閉的路徑	
 I:00025a72:0	plain_value	目標音量 0	00025a72,00025a7a	agent	背景音樂關閉時靜音播放	

@@ -3,25 +3,25 @@ S:0001cf01:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的
 S:0001cf0d:W	local_var	框架 −0x14 的 dword 區域變數：已學法術數（迴圈上限）	0001cf05,0001cf0a,0001cf0d,0001cfa4	agent	ADD ESP,8 後 ESP 為入口 −0x34，+0x20 得 −0x14；存入 fd2_build_usable_spell_list 的回傳值（已學法術數），0x1CFA4 與迴圈索引比較	
 I:0001cf18:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字輸出時執行肖像眨眼動畫的旗標），值 0（假）	0001cf18,0001cf4a	agent	九個參數中最先推入的是第 9 個；法術名稱不做肖像眨眼	
 I:0001cf1a:0	plain_value	fd2_display_dialog_scene 第 8 個參數（每行文字高度），值 0	0001cf1a,0001cf4a	agent	法術名稱只有一行，不需要換行位移，行高寫 0	
-I:0001cf1c:0	named_const	fd2_display_dialog_scene 第 7 個參數（字形背景色盤索引）：0，不填背景的哨兵；src/ 寫成字面值 0，沒有具名常數	0001cf1c,0001cf4a	agent	fd2_blit_glyph_1bpp_with_outline 在背景色 0 時不填 16×16 背景，名稱直接疊在清單底圖上	
-I:0001cf1e:0	named_const	fd2_display_dialog_scene 第 6 個參數（字形陰影色盤索引）：0x4C；src/ 寫成字面值 0x4c，沒有具名常數	0001cf1e,0001cf4a	agent	與其他對話文字相同的陰影顏色	
-I:0001cf21:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001cf21,0001cf4a	agent	fd2_display_dialog_scene 第 4 個參數（輸出區列距）；第 5 個參數是 0x1CF20 推入的 EAX（顏色 0xCD／0xC9）	
+I:0001cf1c:0	named_const	`DIALOG_TEXT_BG_NONE`	0001cf1c,0001cf4a	agent	fd2_blit_glyph_1bpp_with_outline 在背景色 0 時不填 16×16 背景，名稱直接疊在清單底圖上 【中性寫法】fd2_display_dialog_scene 第 7 個參數（字形背景色盤索引）：0，不填背景的哨兵；src/ 寫成字面值 0，沒有具名常數	
+I:0001cf1e:0	named_const	`DIALOG_TEXT_SHADOW_COLOR`	0001cf1e,0001cf4a	agent	與其他對話文字相同的陰影顏色 【中性寫法】fd2_display_dialog_scene 第 6 個參數（字形陰影色盤索引）：0x4C；src/ 寫成字面值 0x4c，沒有具名常數	
+I:0001cf21:0	named_const	`SCREEN_PITCH`	0001cf21,0001cf4a	agent	fd2_display_dialog_scene 第 4 個參數（輸出區列距）；第 5 個參數是 0x1CF20 推入的 EAX（顏色 0xCD／0xC9） 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
 S:0001cf26:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：繪製目的緩衝區的起點位址	0001cf21,0001cf26,0001cf2a	agent	已推入 6 個參數，ESP 為入口 −0x4C，+0x58 得入口 +0xC；加上欄起點 EBX 得本格的 x 基底 EDI	
 I:0001cf2e:1	stride_part	畫面列距 0x140 的乘法組成：SHL 2 後加回原值得 ×5	0001cf2c-0001cf33	agent	EBP（列的 y 座標）×5，再 SHL 6 得 ×0x140	
 I:0001cf33:1	stride_part	畫面列距 0x140 的乘法組成：×5 後 SHL 6 得 ×0x140	0001cf2e-0001cf38	agent	y 座標 ×320 加上 EDI 得法術名稱的輸出位址，以第 3 個參數傳給 fd2_display_dialog_scene	
 S:0001cf39:R	local_array_elem	框架 −0x34 起 0x20 byte 法術 ID 陣列中第 ESI 個元素（uint8，法術 ID）	0001cefe,0001cf38,0001cf39	agent	已推入 7 個參數，ESP 為入口 −0x50，+0x1C 得 −0x34；ESI 是迴圈索引，陣列由 fd2_build_usable_spell_list 填入	
-I:0001cf3e:1	named_const	遊戲文字中法術名稱的起始頁 0x1B9（法術編號 + 0x1B9 = 該法術名稱的文字頁）；src/ 寫成字面值 0x1b9，沒有具名常數	0001cf39-0001cf43,0001cf4a	agent	結果以第 2 個參數（頁編號）傳給 fd2_display_dialog_scene，文字基底是 data_fd2_all_game_text_ptr	
-I:0001cf52:0	named_const	UI 動畫精靈表中 MP 圖示的精靈索引 0x5C；src/ 寫成字面值 0x5c，沒有具名常數	0001cf52,0001cf54,0001cf72	agent	fd2_blit_sheet_sprite_at_offset 第 4 個參數（精靈索引），精靈表是 data_fd2_ui_anim_sprite_sheet_ptr	
-I:0001cf5a:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001cf5a,0001cf72	agent	fd2_blit_sheet_sprite_at_offset 第 2 個參數（目的區列距）	
+I:0001cf3e:1	named_const	`GAME_TEXT_SPELL_NAME_BASE`	0001cf39-0001cf43,0001cf4a	agent	結果以第 2 個參數（頁編號）傳給 fd2_display_dialog_scene，文字基底是 data_fd2_all_game_text_ptr 【中性寫法】遊戲文字中法術名稱的起始頁 0x1B9（法術編號 + 0x1B9 = 該法術名稱的文字頁）；src/ 寫成字面值 0x1b9，沒有具名常數	
+I:0001cf52:0	named_const	`UI_SPRITE_SPELL_LIST_MP`	0001cf52,0001cf54,0001cf72	agent	fd2_blit_sheet_sprite_at_offset 第 4 個參數（精靈索引），精靈表是 data_fd2_ui_anim_sprite_sheet_ptr 【中性寫法】UI 動畫精靈表中 MP 圖示的精靈索引 0x5C；src/ 寫成字面值 0x5c，沒有具名常數	
+I:0001cf5a:0	named_const	`SCREEN_PITCH`	0001cf5a,0001cf72	agent	fd2_blit_sheet_sprite_at_offset 第 2 個參數（目的區列距） 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
 D:0001cf5f:1	plain_value	MP 圖示與數字列相對法術名稱列的 y 位移 5（名稱 y +5）	0001cf5f,0001cf62	agent	EBP 是名稱的 y 座標（格內位移 +0x67），+5 得 0x6C 起的 MP 列 y 座標；畫面座標	
 I:0001cf64:1	stride_part	畫面列距 0x140 的乘法組成：SHL 2 後加回原值得 ×5	0001cf62-0001cf69	agent	MP 列 y 座標 ×5，再 SHL 6 得 ×0x140	
 I:0001cf69:1	stride_part	畫面列距 0x140 的乘法組成：×5 後 SHL 6 得 ×0x140	0001cf64-0001cf6f,0001cf98	agent	EBP 成為 MP 列的列位移，供 MP 圖示與 MP 數字共用	
 D:0001cf6c:1	plain_value	MP 圖示在格內的 x 位移 0x32（格 x 基底 +0x32）	0001cf6c-0001cf72	agent	EDI 是格的 x 基底位址，加上 0x32 與列位移得 MP 圖示位址，以第 1 個參數傳給 fd2_blit_sheet_sprite_at_offset；畫面座標	
 S:0001cf7a:R	local_array_elem	框架 −0x34 起 0x20 byte 法術 ID 陣列中第 ESI 個元素（uint8，法術 ID）	0001cf77,0001cf7a,0001cf7e,0001cf7f	agent	ADD ESP,0x10 後 ESP 為入口 −0x34；值以第 1 個參數（法術編號）傳給 fd2_get_spell_effect_entry	
 I:0001cf87:0	plain_value	fd2_render_decimal_number_to_buffer 第 5 個參數（顯示位數），值 2	0001cf87,0001cf9b	agent	MP 消耗以 2 位數顯示；callee 對位數 2 時超過 99 改畫溢位圖示	
-I:0001cf89:0	named_const	UI 精靈表中數字 '0' 圖示的基底索引 0x2A；src/ 寫成字面值 0x2a，沒有具名常數	0001cf89,0001cf9b	agent	fd2_render_decimal_number_to_buffer 第 4 個參數（數字圖示基底索引）	
-M:0001cf8b:R	struct_field	`spell_effect` +5 `mp_cost`（uint8，MP 消耗）	0001cf7f,0001cf8b,0001cf8f,0001cf9b	agent	EAX 是 fd2_get_spell_effect_entry 回傳的 `data_fd2_battle_spell_effect_table` 中該法術的項目位址；值以第 3 個參數（要顯示的整數）傳給 fd2_render_decimal_number_to_buffer	
-I:0001cf90:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001cf90,0001cf9b	agent	fd2_render_decimal_number_to_buffer 第 2 個參數（目的緩衝區列距）	
+I:0001cf89:0	named_const	`UI_SPRITE_DIGITS_GREEN`	0001cf89,0001cf9b	agent	fd2_render_decimal_number_to_buffer 第 4 個參數（數字圖示基底索引） 【中性寫法】UI 精靈表中數字 '0' 圖示的基底索引 0x2A；src/ 寫成字面值 0x2a，沒有具名常數	
+M:0001cf8b:R	struct_field	`spell_effect.mp_cost`	0001cf7f,0001cf8b,0001cf8f,0001cf9b	agent	EAX 是 fd2_get_spell_effect_entry 回傳的 `data_fd2_battle_spell_effect_table` 中該法術的項目位址；值以第 3 個參數（要顯示的整數）傳給 fd2_render_decimal_number_to_buffer 【中性寫法】`spell_effect` +5 `mp_cost`（uint8，MP 消耗）	
+I:0001cf90:0	named_const	`SCREEN_PITCH`	0001cf90,0001cf9b	agent	fd2_render_decimal_number_to_buffer 第 2 個參數（目的緩衝區列距） 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
 I:0001cf95:1	plain_value	MP 數字在格內的 x 位移 0x49（格 x 基底 +0x49）	0001cf95-0001cf9b	agent	EDI 加 0x49 與 MP 列位移 EBP 得數字起點，以第 1 個參數傳給 fd2_render_decimal_number_to_buffer；畫面座標	
 S:0001cfa4:R	local_var	框架 −0x14 的 dword 區域變數：已學法術數（迴圈上限）	0001cfa3,0001cfa4,0001cfa8	agent	ESP 為入口 −0x34，+0x20 得 −0x14；ESI ≥ 法術數（有號）時離開迴圈，JGE 跳進 fd2_display_dialog_scene 的共用尾段 0x15309	
 I:0001cfb2:1	compiler_idiom	有號除以 4 前取符號的 SAR 31	0001cfae-0001cfba	agent	與 SHL 2、SBB 組成向 0 取整的有號除法	
@@ -33,6 +33,6 @@ I:0001cfc3:1	plain_value	除數 4：迴圈索引對 4 取餘數得欄內列號	0
 I:0001cfcc:1	compiler_idiom	有號除法 IDIV 前取符號的 SAR 31	0001cfca-0001cfcf	agent	以 EDX 符號擴展迴圈索引供 IDIV 使用	
 I:0001cfd1:2	plain_value	列距 0x16（22 像素）：欄內列號 ×0x16	0001cfcf-0001cfd4	agent	畫面座標的列間距	
 D:0001cfd4:1	plain_value	第 0 列法術名稱的 y 起點 0x67	0001cfd1,0001cfd4,0001cf2c	agent	EBP = 列號 ×0x16 + 0x67，是法術名稱列的 y 座標；畫面座標	
-I:0001cfd7:1	named_const	fd2_display_dialog_scene 第 5 個參數（字形本體色盤索引）：0xCD，非選取格的名稱顏色；src/ 寫成字面值 0xcd，沒有具名常數	0001cfd7,0001cfdc,0001cfe0,0001cf20	agent	EAX 預設 0xCD，迴圈索引不等於選取索引時直接跳回 0x1CF18 推入	
+I:0001cfd7:1	named_const	`DIALOG_TEXT_FILL_COLOR`	0001cfd7,0001cfdc,0001cfe0,0001cf20	agent	EAX 預設 0xCD，迴圈索引不等於選取索引時直接跳回 0x1CF18 推入 【中性寫法】fd2_display_dialog_scene 第 5 個參數（字形本體色盤索引）：0xCD，非選取格的名稱顏色；src/ 寫成字面值 0xcd，沒有具名常數	
 S:0001cfdc:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：要以選取顏色顯示的清單索引，0xFFFFFFFF 時沒有選取格	0001cfdc,0001cfe0,0001cfe6	agent	ESP 為入口 −0x34，+0x3C 得入口 +8；等於迴圈索引時名稱顏色改為 0xC9；fd2_open_char_status_screen（0x17C3E）與 fd2_spell_selection_menu_main（0x1D086）以 PUSH −1 傳入，fd2_spell_select_input_loop（0x1D532）傳 data_fd2_ui_menu_cursor_idx	
-I:0001cfe6:1	named_const	fd2_display_dialog_scene 第 5 個參數（字形本體色盤索引）：0xC9，選取格的名稱顏色；src/ 寫成字面值 0xc9，沒有具名常數	0001cfe6,0001cfeb,0001cf20	agent	迴圈索引等於本函式的第 2 個堆疊參數（0x1CFDC 比較 [ESP+0x3C]，即入口 ESP +8）時 EAX 改為 0xC9 再跳回 0x1CF18；0x1CF20 的 PUSH EAX 在 0x1CF4A 呼叫前依序推入的 9 個 dword 中倒數第 5 個（之後推入目的位址、0x140、0x1B9 起的字形索引、[0x53A7D]），所以是 fd2_display_dialog_scene 的第 5 個參數	
+I:0001cfe6:1	named_const	`DIALOG_TEXT_SELECTED_FILL_COLOR`	0001cfe6,0001cfeb,0001cf20	agent	迴圈索引等於本函式的第 2 個堆疊參數（0x1CFDC 比較 [ESP+0x3C]，即入口 ESP +8）時 EAX 改為 0xC9 再跳回 0x1CF18；0x1CF20 的 PUSH EAX 在 0x1CF4A 呼叫前依序推入的 9 個 dword 中倒數第 5 個（之後推入目的位址、0x140、0x1B9 起的字形索引、[0x53A7D]），所以是 fd2_display_dialog_scene 的第 5 個參數 【中性寫法】fd2_display_dialog_scene 第 5 個參數（字形本體色盤索引）：0xC9，選取格的名稱顏色；src/ 寫成字面值 0xc9，沒有具名常數	

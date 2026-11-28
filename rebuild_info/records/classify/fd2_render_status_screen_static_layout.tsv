@@ -1,24 +1,24 @@
 key	class	target	basis	judge	note	range
-I:00017efa:1	named_const	`data_fd2_dialog_active_portrait_blit_offset` 的肖像位置值 0xC88（狀態畫面的肖像，第 10 列、第 8 欄）	00017efa,00017f59,00017f5d	agent	寫入 0x53C67，之後加到面板基底當肖像的目的位址	
+I:00017efa:1	named_const	`PIXEL_ADDR(0, SCREEN_PITCH, 8, 10)`	00017efa,00017f59,00017f5d	agent	寫入 0x53C67，之後加到面板基底當肖像的目的位址 【中性寫法】`data_fd2_dialog_active_portrait_blit_offset` 的肖像位置值 0xC88（狀態畫面的肖像，第 10 列、第 8 欄）	
 S:00017f04:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：戰場 `runtime_char` 陣列索引	00017ef9,00017f04,00017f08	agent	PUSH EBX 後 [ESP+8] 即入口 +4	
 I:00017f0a:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：SHL 2 後加回原值得 ×5	00017f08-00017f0d	agent	索引 ×5	
 I:00017f0f:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：×5 後 SHL 4 得 ×0x50	00017f0f,00017f17	agent	與 0x53A45 相加（SIB）得角色紀錄	
-M:00017f17:R	struct_field	`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x07 `form_id`	00017f12,00017f17,00017f1c,00017f28	agent	當 DATO.DAT（0x51A70）的資源編號，結果寫入 0x53A85	
-M:00017f35:R	struct_field	`data_fd2_portrait_sprite_buf_ptr` 肖像資源 +0x00 byte：肖像精靈相對資源起點的位移	00017f30,00017f35,00017f38,00017f58	agent	加上資源起點得精靈標頭，當 fd2_dialog_sprite_blit_normal 第 2 個參數	
-I:00017f3a:0	plain_value	肖像外框高度 5 格	00017f3a,00017f4b	agent	fd2_assemble_dialog_frame_layered 第 6 個參數	
-I:00017f3c:0	plain_value	肖像外框寬度 5 格	00017f3c,00017f4b	agent	fd2_assemble_dialog_frame_layered 第 5 個參數	
-I:00017f3e:0	plain_value	肖像外框的目的列號 7	00017f3e,00017f4b	agent	fd2_assemble_dialog_frame_layered 第 4 個參數	
+M:00017f17:R	struct_field	`runtime_char.form_id`	00017f12,00017f17,00017f1c,00017f28	agent	當 DATO.DAT（0x51A70）的資源編號，結果寫入 0x53A85 【中性寫法】`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x07 `form_id`	
+M:00017f35:R	struct_field	`data_fd2_portrait_sprite_buf_ptr`	00017f30,00017f35,00017f38,00017f58	agent	加上資源起點得精靈標頭，當 fd2_dialog_sprite_blit_normal 第 2 個參數 【中性寫法】`data_fd2_portrait_sprite_buf_ptr` 肖像資源 +0x00 byte：肖像精靈相對資源起點的位移	
+I:00017f3a:0	plain_value	`PORTRAIT_FRAME_CELLS`	00017f3a,00017f4b	agent	fd2_assemble_dialog_frame_layered 第 6 個參數 【中性寫法】肖像外框高度 5 格	
+I:00017f3c:0	plain_value	`PORTRAIT_FRAME_CELLS`	00017f3c,00017f4b	agent	fd2_assemble_dialog_frame_layered 第 5 個參數 【中性寫法】肖像外框寬度 5 格	
+I:00017f3e:0	plain_value	`PORTRAIT_FRAME_TOP_ROW`	00017f3e,00017f4b	agent	fd2_assemble_dialog_frame_layered 第 4 個參數 【中性寫法】肖像外框的目的列號 7	
 I:00017f40:0	plain_value	肖像外框的目的 x 5	00017f40,00017f4b	agent	fd2_assemble_dialog_frame_layered 第 3 個參數	
-I:00017f42:0	named_const	面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	00017f42,00017f4b	agent	fd2_assemble_dialog_frame_layered 第 2 個參數	
+I:00017f42:0	named_const	`SCREEN_PITCH`	00017f42,00017f4b	agent	fd2_assemble_dialog_frame_layered 第 2 個參數 【中性寫法】面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
 S:00017f47:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：狀態面板的目的緩衝區基底位址	00017f47,00017f4b	agent	五個 PUSH 後 ESP 為入口 −0x18，+0x20 得 +8；fd2_assemble_dialog_frame_layered 第 1 個參數	
-I:00017f53:0	named_const	面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	00017f53,00017f64	agent	fd2_dialog_sprite_blit_normal 第 3 個參數	
+I:00017f53:0	named_const	`SCREEN_PITCH`	00017f53,00017f64	agent	fd2_dialog_sprite_blit_normal 第 3 個參數 【中性寫法】面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
 S:00017f59:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：狀態面板的目的緩衝區基底位址	00017f59,00017f5d,00017f64	agent	兩個 PUSH 後 ESP 為入口 −0xC，+0x14 得 +8；加上肖像位置當 fd2_dialog_sprite_blit_normal 第 1 個參數	
 M:00017f72:R	array_elem	`data_fd2_ui_anim_sprite_sheet_ptr` 精靈表 +0x06 起位移表的第 0x14 項（+0x56）：精靈 0x14 相對精靈表起點的位移	00017f6c,00017f72,00017f7a	agent	加上精靈表起點得精靈 0x14 的標頭	
-I:00017f75:0	named_const	面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	00017f75,00017f85	agent	fd2_dialog_sprite_blit_normal 第 3 個參數	
+I:00017f75:0	named_const	`SCREEN_PITCH`	00017f75,00017f85	agent	fd2_dialog_sprite_blit_normal 第 3 個參數 【中性寫法】面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
 S:00017f7b:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：狀態面板的目的緩衝區基底位址	00017f7b,00017f7f,00017f84	agent	兩個 PUSH 後 ESP 為入口 −0xC，+0x14 得 +8	
-I:00017f7f:1	plain_value	面板內精靈 0x14 的位移 0x91C（第 7 列、第 92 欄）	00017f7f,00017f84,00017f85	agent	加到本函式第 2 個參數（入口 +8，面板緩衝區基底）上，列距 0x140 下 7×0x140+0x5C；0x17F84 最後推入，成為 fd2_dialog_sprite_blit_normal 的第 1 個參數（目的位址）	
+I:00017f7f:1	plain_value	`PIXEL_ADDR(0, SCREEN_PITCH, 0x5c, 7)`	00017f7f,00017f84,00017f85	agent	加到本函式第 2 個參數（入口 +8，面板緩衝區基底）上，列距 0x140 下 7×0x140+0x5C；0x17F84 最後推入，成為 fd2_dialog_sprite_blit_normal 的第 1 個參數（目的位址） 【中性寫法】面板內精靈 0x14 的位移 0x91C（第 7 列、第 92 欄）	
 M:00017f93:R	array_elem	`data_fd2_ui_anim_sprite_sheet_ptr` 精靈表 +0x06 起位移表的第 0x15 項（+0x5A）：精靈 0x15 相對精靈表起點的位移	00017f8d,00017f93,00017f9b	agent	加上精靈表起點得精靈 0x15 的標頭	
-I:00017f96:0	named_const	面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	00017f96,00017fa6	agent	fd2_dialog_sprite_blit_normal 第 3 個參數	
+I:00017f96:0	named_const	`SCREEN_PITCH`	00017f96,00017fa6	agent	fd2_dialog_sprite_blit_normal 第 3 個參數 【中性寫法】面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
 S:00017f9c:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：狀態面板的目的緩衝區基底位址	00017f9c,00017fa0,00017fa5	agent	兩個 PUSH 後 ESP 為入口 −0xC，+0x14 得 +8	
 I:00017fa0:1	plain_value	面板內精靈 0x15 的位移 0x7585（第 94 列、第 5 欄）	00017fa0,00017fa5,00017fa6	agent	加到本函式第 2 個參數（入口 +8，面板緩衝區基底）上，列距 0x140 下 0x5E×0x140+5；0x17FA5 最後推入，成為 fd2_dialog_sprite_blit_normal 的第 1 個參數（目的位址）	
 S:00017fae:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：狀態面板的目的緩衝區基底位址	00017fae,00017fb6	agent	ESP 為入口 −4，+0xC 得 +8；fd2_render_full_char_stat_panel 第 2 個參數	

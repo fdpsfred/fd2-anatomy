@@ -1,9 +1,9 @@
 key	class	target	basis	judge	note	range
 I:00021aa8:0	plain_value	播放次數 1	00021aa8,00021ab2	agent	fd2_play_sfx_with_handle 第 3 個參數（依其紀錄是播放次數）	
-I:00021aaa:0	named_const	0x53B13 音效庫中的音效索引 2	00021aaa,00021aac,00021ab2	agent	fd2_play_sfx_with_handle 第 2 個參數（音效索引），第 1 個參數是 0x53B13 的音效庫指標；與 fd2_cast_spell_0b_with_prefx 0x2186B 相同	
+I:00021aaa:0	named_const	`2`	00021aaa,00021aac,00021ab2	agent	fd2_play_sfx_with_handle 第 2 個參數（音效索引），第 1 個參數是 0x53B13 的音效庫指標；與 fd2_cast_spell_0b_with_prefx 0x2186B 相同 【中性寫法】0x53B13 音效庫中的音效索引 2	
 I:00021aba:0	plain_value	每畫格的圓半徑增量 0x10	00021aba,00021ac2	agent	fd2_play_rising_pre_cast_effect 第 3 個參數（依其紀錄是每畫格加到半徑上的增量）；本法術專用的動畫尺寸字面值	
 I:00021abc:0	plain_value	第 0 畫格的圓半徑 0x1E	00021abc,00021ac2	agent	fd2_play_rising_pre_cast_effect 第 2 個參數（依其紀錄是第 0 畫格的圓半徑）；本法術專用的動畫尺寸字面值	
 S:00021abe:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的角色索引	00021a9e,00021aa3,00021aba,00021abc,00021abe,00021ac2	agent	__CHK 以 RET 4 清掉 PUSH 0x14 後 ESP 回到入口；兩次推入後 ESP 為入口 −8，+0xC 得入口 +4；成為 fd2_play_rising_pre_cast_effect 的第 1 個參數（施法者的戰場 runtime_char 索引）	
 S:00021aca:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標角色 runtime_char 索引 byte 陣列的位址	00021ac7,00021aca,00021ad4,0002153f	agent	ADD ESP,0xC 後 ESP 回到入口，[ESP+0xC] 即入口 +0xC；最先推入，JMP 進 fd2_cast_spell_0a_basic 的 0x2153B 後成為 fd2_cast_earthquake_spell_with_screen_shake 的第 4 個參數（目標索引陣列位址）	
 S:00021ace:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目標數	00021aca,00021ace,00021ad4,0002153f	agent	前一次推入後 ESP 為入口 −4，+0xC 得入口 +8；成為 fd2_cast_earthquake_spell_with_screen_shake 的第 3 個參數（目標數）	
-I:00021ad2:0	named_const	法術編號 0xC（裂地術，識別字 FISSURE 的法術編號）	00021ad2,00021ad4,0002153f	agent	推入後 JMP 進 0x2153B，成為 fd2_cast_earthquake_spell_with_screen_shake 的第 2 個參數（法術編號）；遊戲法術 ID	
+I:00021ad2:0	named_const	`SPELL_FISSURE`	00021ad2,00021ad4,0002153f	agent	推入後 JMP 進 0x2153B，成為 fd2_cast_earthquake_spell_with_screen_shake 的第 2 個參數（法術編號）；遊戲法術 ID 【中性寫法】法術編號 0xC（裂地術，識別字 FISSURE 的法術編號）	

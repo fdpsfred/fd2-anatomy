@@ -1,5 +1,5 @@
 key	class	target	basis	judge	note	range
 S:0004dbbe:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：要加總的 byte 緩衝區位址（呼叫者傳入的存檔緩衝區）	0004dbb9,0004dbba,0004dbbe,0004dbcd	agent	PUSH EBP 後 MOV EBP,ESP，[EBP+0x8] 即入口 +4；載入 ESI 當 LODSB 的讀取游標。4 個呼叫者都以 PUSH 0x59CB／PUSH 緩衝區位址呼叫並以 ADD ESP,0x8 清除（例如 0x30132-0x30138）	
 S:0004dbc3:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：緩衝區總長度，含尾端 4 byte 檢查碼欄位	0004dbba,0004dbc3,0004dbc6,0004dbd0	agent	[EBP+0xC] 即入口 +8；減 4 後放進 ECX 當 LOOP 次數。呼叫者一律傳 0x59CB，檢查碼欄位在 +0x59C7（0x3013B、0x100B5）	
-I:0004dbc6:1	named_const	尾端 uint32 檢查碼欄位的長度 4（src/ 寫成 `size - 4`，等於 sizeof(uint32)）	0004dbc3,0004dbc6	agent	從總長度扣掉放檢查碼本身的 4 byte，使加總不含檢查碼欄位；呼叫者把回傳值寫到或比對緩衝區 +0x59C7 = 0x59CB − 4 的 uint32（0x3013B、0x100B5），值等於該欄位的大小	
+I:0004dbc6:1	named_const	`4`	0004dbc3,0004dbc6	agent	從總長度扣掉放檢查碼本身的 4 byte，使加總不含檢查碼欄位；呼叫者把回傳值寫到或比對緩衝區 +0x59C7 = 0x59CB − 4 的 uint32（0x3013B、0x100B5），值等於該欄位的大小 【中性寫法】尾端 uint32 檢查碼欄位的長度 4（src/ 寫成 `size - 4`，等於 sizeof(uint32)）	
 M:0004dbcd:R	array_elem	第 1 個參數指向的緩衝區的第 i byte（ESI 游標從緩衝區起點逐 byte 前進，i = 0～長度−5）	0004dbbe,0004dbcb,0004dbcd,0004dbce,0004dbd0	agent	LODSB 讀進 AL（EAX 高位已由 XOR EAX,EAX 清零）後加到 EBX，ESI 每次 +1；讀取 byte 數為第 2 個參數 −4，由 LOOP 控制，先讀再判斷。每個 byte 都只被加總，作為存檔資料流的元素逐一讀取	

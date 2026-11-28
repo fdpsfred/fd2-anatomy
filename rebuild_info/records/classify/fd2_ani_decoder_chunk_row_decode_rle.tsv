@@ -1,8 +1,8 @@
 key	class	target	basis	judge	note	range
 M:00036be9:R	array_elem	ESI 指向的 ANI 畫格 chunk 串流中 ESI 目前位置的 byte：RLE 命令 byte（高 2 bit 都是 1 時是 run 標頭、低 6 bit 為 run 長度，否則本身就是要寫入的字面像素）	00036be9,00036bea,00036bec,00036bef,00036bf2,00036bf8,00036c0d	agent	LODSB 讀入 AL、ESI 加 1；AH 複製後以 AND/CMP 0xC0 判斷種類；run 時 AND AL,0x3F 取長度，字面時 0x36C0D 以 STOSB 原樣寫出；格式與 fd2_ani_decoder_chunk_palette_load_rle 相同
-I:00036bec:1	named_const	RLE 命令 byte 的 run 標頭位元遮罩 0xC0（bit 7、bit 6）；src/ 寫成字面值 0xC0，沒有具名常數	00036bea,00036bec,00036bef,00036bf2	agent	位元遮罩：AND 的運算元本身就是遮罩，取出命令 byte 的高 2 bit 供下一條 CMP 判斷；與 0x36B2A 同一個 RLE 格式
-I:00036bef:1	named_const	RLE run 標頭的判斷值 0xC0（高 2 bit 都是 1）；src/ 寫成字面值 0xC0，沒有具名常數	00036bec,00036bef,00036bf2	agent	遮罩後等於 0xC0 才是 run 標頭，不等時 JNZ 跳到 0x36C0D 當字面像素；與 0x36BEC 的遮罩同值，意義是比較值
-I:00036bf8:1	named_const	RLE run 標頭的長度欄遮罩 0x3F（低 6 bit）；src/ 寫成字面值 0x3F，沒有具名常數	00036bf8,00036bfa,00036bfc	agent	位元遮罩：AND AL,0x3F 取出 run 長度（0～0x3F），放進 CL（ECX 高位在 0x36BD7 清 0）並加到 BX 的已寫入數
+I:00036bec:1	named_const	`ANI_RLE_RUN_TAG`	00036bea,00036bec,00036bef,00036bf2	agent	位元遮罩：AND 的運算元本身就是遮罩，取出命令 byte 的高 2 bit 供下一條 CMP 判斷；與 0x36B2A 同一個 RLE 格式 【中性寫法】RLE 命令 byte 的 run 標頭位元遮罩 0xC0（bit 7、bit 6）；src/ 寫成字面值 0xC0，沒有具名常數
+I:00036bef:1	named_const	`ANI_RLE_RUN_TAG`	00036bec,00036bef,00036bf2	agent	遮罩後等於 0xC0 才是 run 標頭，不等時 JNZ 跳到 0x36C0D 當字面像素；與 0x36BEC 的遮罩同值，意義是比較值 【中性寫法】RLE run 標頭的判斷值 0xC0（高 2 bit 都是 1）；src/ 寫成字面值 0xC0，沒有具名常數
+I:00036bf8:1	named_const	`ANI_RLE_RUN_LENGTH_MASK`	00036bf8,00036bfa,00036bfc	agent	位元遮罩：AND AL,0x3F 取出 run 長度（0～0x3F），放進 CL（ECX 高位在 0x36BD7 清 0）並加到 BX 的已寫入數 【中性寫法】RLE run 標頭的長度欄遮罩 0x3F（低 6 bit）；src/ 寫成字面值 0x3F，沒有具名常數
 M:00036bff:R	array_elem	ESI 指向的 ANI 畫格 chunk 串流中 run 標頭之後的 1 byte：run 的像素值	00036bff,00036c00,00036c04,00036c09	agent	LODSB 讀入 AL、ESI 加 1，MOV AH,AL 組成兩個相同 byte 供 REP STOSW 與 REP STOSB 寫入
 I:00036c02:1	compiler_idiom	移位數 1：SHR ECX,1 把 run 長度換成 word 次數，最低位移入 CF 留給 0x36C07	00036c02,00036c04,00036c07,00036c09	agent	手寫組語以 REP STOSW 加 REP STOSB 寫 run 的編碼產物；src/ 以 memset 的長度 run_len 表示，原始碼沒有對應的 1
 M:00036c04:W	block_range	0x52762（`data_fd2_animation_ani_decoder_dst_buf`）所存位址起的輸出區中 EDI 起連續 (cmd & 0x3F) / 2 個 word：run 的前段（偶數部分）	00036bce,00036bf8,00036bfa,00036c02,00036c04	agent	REP STOSW 寫 ECX 個相同 word，EDI 前進同數；整段填同一值，個別 byte 沒有各自意義；與 0x36C09 的 0 或 1 byte 合起來是 (cmd & 0x3F) byte 的 run；長度是命令 byte（M:00036be9:R）低 6 bit 的計算結果，不等於任何單一 key 的值，所以 range 無法以 len= 格式寫出而留空

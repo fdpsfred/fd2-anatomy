@@ -1,6 +1,6 @@
 key	class	target	basis	judge	note	range
 S:00018da0:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：行動角色的 `runtime_char` 陣列索引	00018d96-00018da0	agent	PUSH 4 個暫存器加 SUB ESP,0x84 後 ESP 為入口 −0x94，+0x98 得入口 +4；載入 EBP 後全程不變，傳給每個以角色索引為參數的 callee，並在 0x18EA7-0x18EB7 乘 0x50 取得角色紀錄	
-I:00018da7:1	named_const	`data_fd2_ui_inline_action_menu_template` 的元素數 4（REP MOVSD 的 dword 個數）；src/ 寫成四個逐項指定，沒有具名常數	00018da7,00018db0,00018db5	agent	等於陣列長度的數：ECX=4 讓 REP MOVSD 複製 4 個 int32，即 0x51ED5 的整個 16 byte 表	
+I:00018da7:1	named_const	`sizeof(data_fd2_ui_inline_action_menu_template) / sizeof(int32)`	00018da7,00018db0,00018db5	agent	等於陣列長度的數：ECX=4 讓 REP MOVSD 複製 4 個 int32，即 0x51ED5 的整個 16 byte 表 【中性寫法】`data_fd2_ui_inline_action_menu_template` 的元素數 4（REP MOVSD 的 dword 個數）；src/ 寫成四個逐項指定，沒有具名常數	
 D:00018dac:1	local_array_elem	框架 −0x30 起 16 byte 的 int32[4] 選單精靈組編號陣列（選項範本副本）的位址	00018d9a,00018dac,00018db5	agent	ESP 為入口 −0x94，+0x64 得 −0x30；當 REP MOVSD 的目的位址	
 M:00018db5:R	block_range	0x51ED5（`data_fd2_ui_inline_action_menu_template`）起整段 16 byte：4 個 int32 選項精靈組編號（值 0、1、2、3）	00018da7,00018db0,00018db5	agent	REP MOVSD 以 ESI=0x51ED5 讀 4 個 dword 整段複製到框架；複製本身不區分個別元素，元素意義在 callee 讀框架副本時決定（fd2_open_settings_dialog_with_slide 紀錄中為每個角落的精靈組編號）	len=I:00018da7:1*4
 M:00018db5:W	block_range	框架 −0x30 起 16 byte 的 int32[4] 選單精靈組編號陣列（整段寫入）	00018da7,00018dac,00018db5	agent	同一條 REP MOVSD 的寫入端；之後只以位址傳給 fd2_open_settings_dialog_with_slide、fd2_settings_menu_input_step、fd2_close_settings_dialog_with_slide 當第 1 個參數	len=I:00018da7:1*4
@@ -8,16 +8,16 @@ S:00018db7:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：選項停用
 M:00018dbe:W	array_elem	參數 2 指向的區塊 +0：int32[4] 選項停用旗標陣列的第 0 項（攻擊）	00018db7,00018dbe	agent	EAX 是第 2 個參數；先清為可選，後面依武器與目標數再設 1	
 I:00018dbe:1	flag_value	選項停用旗標 0（假）：第 0 項「攻擊」先設為可選	00018dbe	agent	依 fd2_settings_menu_input_step 紀錄 0 表示該方向槽可選	
 I:00018dc4:1	plain_value	0：`data_fd2_battle_pending_xp_credit` 的初始化	00018dc4	agent	每次開選單先清 0；法術分支在 0x19039-0x19045 把它除以施法者的除數，道具分支在 0x1906B 再清 0	
-I:00018dce:0	named_const	fd2_find_equipped_item_by_kind 第 2 個參數的裝備類別 0：找道具 ID 小於 0x80 的已裝備格（武器）；src/ 寫成字面 0，沒有具名常數	00018dce-00018dd1	agent	依 callee 紀錄只看是否為 0，0 時找武器	
-I:00018dd9:1	named_const	fd2_find_equipped_item_by_kind 的哨兵回傳值 −1（沒有已裝備的武器）；src/ 寫成字面 0xffffffff，沒有具名常數	00018dd1,00018dd9,00018ddc	agent	依 callee 紀錄都不符合時回傳 −1；相等時停用攻擊並跳過武器範圍計算	
+I:00018dce:0	named_const	`EQUIP_CLASS_WEAPON`	00018dce-00018dd1	agent	依 callee 紀錄只看是否為 0，0 時找武器 【中性寫法】fd2_find_equipped_item_by_kind 第 2 個參數的裝備類別 0：找道具 ID 小於 0x80 的已裝備格（武器）；src/ 寫成字面 0，沒有具名常數	
+I:00018dd9:1	named_const	`EQUIPPED_SLOT_NONE`	00018dd1,00018dd9,00018ddc	agent	依 callee 紀錄都不符合時回傳 −1；相等時停用攻擊並跳過武器範圍計算 【中性寫法】fd2_find_equipped_item_by_kind 的哨兵回傳值 −1（沒有已裝備的武器）；src/ 寫成字面 0xffffffff，沒有具名常數	
 S:00018dde:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：選項停用旗標 int32[4] 的指標	00018dde,00018de5	agent	ESP 為入口 −0x94，+0x9C 得入口 +8	
 M:00018de5:W	array_elem	參數 2 指向的區塊 +0：int32[4] 選項停用旗標陣列的第 0 項（攻擊）	00018dd9-00018de5	agent	沒有已裝備的武器時停用攻擊	
 I:00018de5:1	flag_value	選項停用旗標 1（真）：第 0 項「攻擊」停用	00018de5	agent	依 fd2_settings_menu_input_step 紀錄非 0 表示該方向槽不可選	
-M:00018e00:R	struct_field	`item_effect` +0xB `range_min`（uint8，武器的最小射程）	00018def,00018df8,00018e00	agent	EAX 是 fd2_get_item_effect_entry 的回傳值，依它的紀錄指向該筆的起點（0x4E579 的基底是 0x602AD），所以 +0xB 是表項 +0xB；值存到框架 −0x14，以第 5 個參數（內圈排除半徑）傳給 fd2_compute_aoe_targets	
+M:00018e00:R	struct_field	`item_effect.range_min`	00018def,00018df8,00018e00	agent	EAX 是 fd2_get_item_effect_entry 的回傳值，依它的紀錄指向該筆的起點（0x4E579 的基底是 0x602AD），所以 +0xB 是表項 +0xB；值存到框架 −0x14，以第 5 個參數（內圈排除半徑）傳給 fd2_compute_aoe_targets 【中性寫法】`item_effect` +0xB `range_min`（uint8，武器的最小射程）	
 S:00018e04:W	local_var	框架 −0x14：武器的 `range_min`（fd2_compute_aoe_targets 的內圈排除半徑）	00018e00,00018e04,00018f4f	agent	ESP 為入口 −0x94，+0x80 得 −0x14；攻擊分支在 0x18F4F 讀回當第 5 個參數	
-M:00018e0b:R	struct_field	`item_effect` +0xC `range_max`（uint8，武器的最大射程）	00018df8,00018e0b	agent	EAX 仍是指向表項起點的指標，+0xC 是表項 +0xC；值存到框架 −0x18，以第 4 個參數（範圍代碼）傳給 fd2_compute_aoe_targets	
+M:00018e0b:R	struct_field	`item_effect.range_max`	00018df8,00018e0b	agent	EAX 仍是指向表項起點的指標，+0xC 是表項 +0xC；值存到框架 −0x18，以第 4 個參數（範圍代碼）傳給 fd2_compute_aoe_targets 【中性寫法】`item_effect` +0xC `range_max`（uint8，武器的最大射程）	
 S:00018e0f:W	local_var	框架 −0x18：武器的 `range_max`（fd2_compute_aoe_targets 的範圍代碼）	00018e0b,00018e0f,00018f56	agent	ESP 為入口 −0x94，+0x7C 得 −0x18；攻擊分支在 0x18F56 讀回當第 4 個參數	
-I:00018e13:0	named_const	fd2_compute_aoe_targets 第 6 個參數的隊伍篩選值 0（選 `team` 為 0，即 `TEAM_ENEMY` 的單位）；src/ 寫成字面 0	00018e13,00018e25	agent	依 callee 紀錄 0 選 team 為 0 的單位；判斷武器範圍內有沒有敵人	
+I:00018e13:0	named_const	`TEAM_FILTER_ENEMY`	00018e13,00018e25	agent	依 callee 紀錄 0 選 team 為 0 的單位；判斷武器範圍內有沒有敵人 【中性寫法】fd2_compute_aoe_targets 第 6 個參數的隊伍篩選值 0（選 `team` 為 0，即 `TEAM_ENEMY` 的單位）；src/ 寫成字面 0	
 I:00018e17:0	plain_value	空指標 0：fd2_compute_aoe_targets 的輸出緩衝區參數（只計數不寫）	00018e17,00018e25,00018e2d	agent	依 callee 紀錄第 3 個參數為 0 時只計數；回傳值只看是否為 0	
 S:00018e31:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：選項停用旗標 int32[4] 的指標	00018e2a,00018e31,00018e38	agent	ADD ESP,0x18 後 ESP 為入口 −0x94，+0x9C 得入口 +8	
 M:00018e38:W	array_elem	參數 2 指向的區塊 +0：int32[4] 選項停用旗標陣列的第 0 項（攻擊）	00018e2d-00018e38	agent	武器範圍內沒有敵人（目標數為 0）時停用攻擊	
@@ -34,7 +34,7 @@ M:00018ea0:W	array_elem	參數 2 指向的區塊 +4：int32[4] 選項停用旗�
 I:00018ea0:1	flag_value	選項停用旗標 1（真）：第 1 項「法術」停用	00018ea0	agent	沒有已學法術	
 I:00018ea9:1	stride_part	`runtime_char` 元素大小 0x50 的組成：SHL 2（×4）	00018ea7-00018eb7	agent	EAX=idx×4，加 idx 得 ×5，再 SHL 4 得 ×0x50，加到 0x53A45 讀出的陣列基底	
 I:00018eae:1	stride_part	`runtime_char` 元素大小 0x50 的組成：SHL 4（×16）	00018ea7-00018eb7	agent	接在 ×5 之後，合計 ×0x50	
-M:00018eb9:R	struct_field	`runtime_char` +0x27 `status_turns`[5]（uint8，沉默狀態）	00018eb1-00018ebf	agent	ESI 是行動角色的紀錄；非 0 時停用法術。ESI 在 Watcom 呼叫慣例中由 callee 保存，法術分支在 0x19029、0x1902D 沿用	
+M:00018eb9:R	struct_field	`runtime_char.status_turns[STATUS_SILENCE]`	00018eb1-00018ebf	agent	ESI 是行動角色的紀錄；非 0 時停用法術。ESI 在 Watcom 呼叫慣例中由 callee 保存，法術分支在 0x19029、0x1902D 沿用 【中性寫法】`runtime_char` +0x27 `status_turns`[5]（uint8，沉默狀態）	
 S:00018ec1:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：選項停用旗標 int32[4] 的指標	00018ec1,00018ec8	agent	ESP 為入口 −0x94，+0x9C 得入口 +8	
 M:00018ec8:W	array_elem	參數 2 指向的區塊 +4：int32[4] 選項停用旗標陣列的第 1 項（法術）	00018eb9-00018ec8	agent	角色在沉默狀態時停用法術	
 I:00018ec8:1	flag_value	選項停用旗標 1（真）：第 1 項「法術」停用	00018ec8	agent	沉默狀態	
@@ -44,28 +44,28 @@ D:00018ee5:1	local_array_elem	框架 −0x30 起 int32[4] 選單精靈組編號�
 S:00018ef8:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：選項停用旗標 int32[4] 的指標	00018ef8,00018f03,00018f04	agent	ESP 為入口 −0x94，+0x9C 得入口 +8；成為 fd2_close_settings_dialog_with_slide 的第 2 個參數	
 D:00018eff:1	local_array_elem	框架 −0x30 起 int32[4] 選單精靈組編號陣列的位址	00018ef8,00018eff,00018f03,00018f04	agent	一次 PUSH 後 ESP 為入口 −0x98，+0x68 得 −0x30；成為 fd2_close_settings_dialog_with_slide 的第 1 個參數	
 I:00018f0c:0	flag_value	fd2_composite_battle_frame 第 1 個參數：略過調色盤循環的旗標 0（假，推進調色盤循環動畫）	00018f0c,00018f0e	agent	依 callee 紀錄為 0 時呼叫 fd2_update_palette_cycle_anim，當布林使用	
-I:00018f16:1	named_const	fd2_settings_menu_input_step 的結果碼 −1（按 Esc 取消）；src/ 寫成字面 -1，沒有具名常數	00018eea,00018eef,00018f16-00018f1d	agent	EBX 是選單輸入的結果（0 時 0x18EF6 重新輪詢）；−1 時原樣以 EAX 回傳 −1，成為本函式的「整個取消」結果碼	
-I:00018f22:1	named_const	`data_fd2_ui_menu_cursor_idx` 的選項編號 0（攻擊）；src/ 寫成字面 0，沒有具名常數	00018f22,00018f29	agent	選單游標槽 0 是攻擊；不是 0 時跳到 0x19005 比較其他選項	
+I:00018f16:1	named_const	`MENU_SELECT_CANCELLED`	00018eea,00018eef,00018f16-00018f1d	agent	EBX 是選單輸入的結果（0 時 0x18EF6 重新輪詢）；−1 時原樣以 EAX 回傳 −1，成為本函式的「整個取消」結果碼 【中性寫法】fd2_settings_menu_input_step 的結果碼 −1（按 Esc 取消）；src/ 寫成字面 -1，沒有具名常數	
+I:00018f22:1	named_const	`MENU_SLOT_UP`	00018f22,00018f29	agent	選單游標槽 0 是攻擊；不是 0 時跳到 0x19005 比較其他選項 【中性寫法】`data_fd2_ui_menu_cursor_idx` 的選項編號 0（攻擊）；src/ 寫成字面 0，沒有具名常數	
 S:00018f34:W	local_var	框架 −0x1C：選目標前保存的 `data_fd2_battle_cursor_world_x`	00018f2f,00018f34,00018fa0	agent	ESP 為入口 −0x94，+0x78 得 −0x1C；取消選目標時在 0x18FA0 讀回當 fd2_pan_cursor_to_tile_animated 的第 1 個參數（world X）	
 S:00018f3d:W	local_var	框架 −0x20：選目標前保存的 `data_fd2_battle_cursor_world_y`	00018f38,00018f3d,00018f9c	agent	ESP 為入口 −0x94，+0x74 得 −0x20；取消選目標時在 0x18F9C 讀回當 fd2_pan_cursor_to_tile_animated 的第 2 個參數（world Y）	
-I:00018f41:0	named_const	候選目標緩衝區的大小 0x64 byte（每項 1 byte 的 `runtime_char` 索引）；src/ 寫成字面 100，沒有具名常數	00018f41,00018f43,00018f48,00018f5d,00018f72,00018f8e,00018f8f	agent	malloc 的大小；回傳的位址放 ESI，當 fd2_compute_aoe_targets 的輸出緩衝區與 fd2_wait_for_action_target_input 的候選陣列，用完以 0x18F8F free 釋放	
-I:00018f4d:0	named_const	fd2_compute_aoe_targets 第 6 個參數的隊伍篩選值 0（選 `team` 為 0，即 `TEAM_ENEMY` 的單位）；src/ 寫成字面 0	00018f4d,00018f6a	agent	依 callee 紀錄 0 選 team 為 0 的單位；收集武器範圍內的敵人當候選目標	
+I:00018f41:0	named_const	`TARGET_CANDIDATE_BUFFER_SIZE`	00018f41,00018f43,00018f48,00018f5d,00018f72,00018f8e,00018f8f	agent	malloc 的大小；回傳的位址放 ESI，當 fd2_compute_aoe_targets 的輸出緩衝區與 fd2_wait_for_action_target_input 的候選陣列，用完以 0x18F8F free 釋放 【中性寫法】候選目標緩衝區的大小 0x64 byte（每項 1 byte 的 `runtime_char` 索引）；src/ 寫成字面 100，沒有具名常數	
+I:00018f4d:0	named_const	`TEAM_FILTER_ENEMY`	00018f4d,00018f6a	agent	依 callee 紀錄 0 選 team 為 0 的單位；收集武器範圍內的敵人當候選目標 【中性寫法】fd2_compute_aoe_targets 第 6 個參數的隊伍篩選值 0（選 `team` 為 0，即 `TEAM_ENEMY` 的單位）；src/ 寫成字面 0	
 S:00018f4f:R	local_var	框架 −0x14：武器的 `range_min`（內圈排除半徑）	00018f4d,00018f4f,00018f6a	agent	一次 PUSH 後 ESP 為入口 −0x98，+0x84 得 −0x14；成為 fd2_compute_aoe_targets 的第 5 個參數	
 S:00018f56:R	local_var	框架 −0x18：武器的 `range_max`（範圍代碼）	00018f4f,00018f56,00018f6a	agent	兩次 PUSH 後 ESP 為入口 −0x9C，+0x84 得 −0x18；成為 fd2_compute_aoe_targets 的第 4 個參數	
-I:00018f74:0	named_const	fd2_wait_for_action_target_input 第 1 個參數的目標選取模式 0（隊伍篩選值 0，選 `team` 為 0 的單位）；src/ 寫成字面值 0，沒有具名常數	00018f72-00018f76	agent	0x18F74 是 CALL 前最後推入的值，即第 1 個參數；依 callee 紀錄 0～3 原樣當隊伍篩選值；另外兩個參數依推入順序是 0x18F73 推入的 EAX（fd2_compute_aoe_targets 回傳的候選數，第 2 個參數）與 0x18F72 推入的 ESI（候選緩衝區，第 3 個參數）	
-I:00018f97:1	named_const	fd2_wait_for_action_target_input 的結果碼 −1（按 Esc 取消）；src/ 寫成字面 -1，沒有具名常數	00018f76,00018f7b,00018f97-00018fae	agent	EDI 是選目標的結果；−1 時把游標平移回保存的格並回傳 0（重開選單）	
+I:00018f74:0	named_const	`TEAM_FILTER_ENEMY`	00018f72-00018f76	agent	0x18F74 是 CALL 前最後推入的值，即第 1 個參數；依 callee 紀錄 0～3 原樣當隊伍篩選值；另外兩個參數依推入順序是 0x18F73 推入的 EAX（fd2_compute_aoe_targets 回傳的候選數，第 2 個參數）與 0x18F72 推入的 ESI（候選緩衝區，第 3 個參數） 【中性寫法】fd2_wait_for_action_target_input 第 1 個參數的目標選取模式 0（隊伍篩選值 0，選 `team` 為 0 的單位）；src/ 寫成字面值 0，沒有具名常數	
+I:00018f97:1	named_const	`TARGET_RESULT_CANCELLED`	00018f76,00018f7b,00018f97-00018fae	agent	EDI 是選目標的結果；−1 時把游標平移回保存的格並回傳 0（重開選單） 【中性寫法】fd2_wait_for_action_target_input 的結果碼 −1（按 Esc 取消）；src/ 寫成字面 -1，沒有具名常數	
 S:00018f9c:R	local_var	框架 −0x20：保存的游標 world Y	00018f9c,00018fa4	agent	ESP 為入口 −0x94，+0x74 得 −0x20；先推入，成為 fd2_pan_cursor_to_tile_animated 的第 2 個參數	
 S:00018fa0:R	local_var	框架 −0x1C：保存的游標 world X	00018f9c,00018fa0,00018fa4	agent	一次 PUSH 後 ESP 為入口 −0x98，+0x7C 得 −0x1C；成為 fd2_pan_cursor_to_tile_animated 的第 1 個參數	
-I:00019005:1	named_const	`data_fd2_ui_menu_cursor_idx` 的選項編號 1（法術）；src/ 寫成字面 1，沒有具名常數	00019005,0001900c	agent	選單游標槽 1 是法術；不是時跳到 0x1904C	
-I:0001901b:1	named_const	fd2_spell_selection_menu_main 的結果碼 −1（在法術清單按 Esc）；src/ 寫成字面 -1，沒有具名常數	0001900f,00019017-0001901e,00018fac	agent	依 callee 紀錄 −1 表示在法術清單按 Esc、0 表示選目標時取消（0x19019 重開）；−1 時跳到 0x18FAC 回傳 0（重開本選單）	
-M:00019029:R	struct_field	`runtime_char` +0x21 `level`（uint8，等級）	00018eb1,00018eb7,00019029	agent	ESI 是 0x18EB7 算出的行動角色紀錄（法術分支不經過 0x18F48 的 MOV ESI,EAX，callee 保存 ESI）；值當經驗值額度的除數	
-M:0001902d:R	struct_field	`runtime_char` +0x20 `job_id`（uint8，職業編號）	00018eb7,0001902d,00019031,00019034	agent	ESI 同上；有號比較大於 8 時除數加 0x1E	
-I:00019031:1	named_const	職業編號界線 8：`job_id` 大於 8 的職業除數加 0x1E；src/ 寫成字面 8，沒有具名常數	0001902d-00019036	agent	遊戲規則數值：以 JLE 有號比較，職業編號 9 以上走加 0x1E 的分支	
-I:00019036:1	named_const	施法經驗值除數的職業加值 0x1E（30）；src/ 寫成字面 0x1e，沒有具名常數	00019031-00019043	agent	遊戲規則數值：job_id 大於 8 時等級加 30 當除數，再以 IDIV 除 `data_fd2_battle_pending_xp_credit`	
+I:00019005:1	named_const	`MENU_SLOT_LEFT`	00019005,0001900c	agent	選單游標槽 1 是法術；不是時跳到 0x1904C 【中性寫法】`data_fd2_ui_menu_cursor_idx` 的選項編號 1（法術）；src/ 寫成字面 1，沒有具名常數	
+I:0001901b:1	named_const	`SPELL_MENU_CANCELLED`	0001900f,00019017-0001901e,00018fac	agent	依 callee 紀錄 −1 表示在法術清單按 Esc、0 表示選目標時取消（0x19019 重開）；−1 時跳到 0x18FAC 回傳 0（重開本選單） 【中性寫法】fd2_spell_selection_menu_main 的結果碼 −1（在法術清單按 Esc）；src/ 寫成字面 -1，沒有具名常數	
+M:00019029:R	struct_field	`runtime_char.level`	00018eb1,00018eb7,00019029	agent	ESI 是 0x18EB7 算出的行動角色紀錄（法術分支不經過 0x18F48 的 MOV ESI,EAX，callee 保存 ESI）；值當經驗值額度的除數 【中性寫法】`runtime_char` +0x21 `level`（uint8，等級）	
+M:0001902d:R	struct_field	`runtime_char.job_id`	00018eb7,0001902d,00019031,00019034	agent	ESI 同上；有號比較大於 8 時除數加 0x1E 【中性寫法】`runtime_char` +0x20 `job_id`（uint8，職業編號）	
+I:00019031:1	named_const	`JOB_BASIC_LAST`	0001902d-00019036	agent	遊戲規則數值：以 JLE 有號比較，職業編號 9 以上走加 0x1E 的分支 【中性寫法】職業編號界線 8：`job_id` 大於 8 的職業除數加 0x1E；src/ 寫成字面 8，沒有具名常數	
+I:00019036:1	named_const	`ADVANCED_JOB_LEVEL_BONUS`	00019031-00019043	agent	遊戲規則數值：job_id 大於 8 時等級加 30 當除數，再以 IDIV 除 `data_fd2_battle_pending_xp_credit` 【中性寫法】施法經驗值除數的職業加值 0x1E（30）；src/ 寫成字面 0x1e，沒有具名常數	
 I:00019040:1	compiler_idiom	IDIV 前的 SAR 31 符號擴展（EDX:EAX）	00019039-00019045	agent	有號除法 `data_fd2_battle_pending_xp_credit` ÷ 除數的編碼產物，商寫回該全域	
-I:0001904c:1	named_const	`data_fd2_ui_menu_cursor_idx` 的選項編號 2（道具）；src/ 寫成字面 2，沒有具名常數	0001904c,00019053	agent	選單游標槽 2 是道具；不是時（槽 3 待機）跳到 0x19077	
-I:00019062:1	named_const	fd2_item_command_menu_dispatch 的結果碼 −1（沒有可用道具或在選單按 Esc）；src/ 寫成字面 -1，沒有具名常數	00019056,0001905e-00019065,00018fac	agent	依 callee 紀錄 0 時重開（0x19060），−1 時跳到 0x18FAC 回傳 0	
+I:0001904c:1	named_const	`MENU_SLOT_RIGHT`	0001904c,00019053	agent	選單游標槽 2 是道具；不是時（槽 3 待機）跳到 0x19077 【中性寫法】`data_fd2_ui_menu_cursor_idx` 的選項編號 2（道具）；src/ 寫成字面 2，沒有具名常數	
+I:00019062:1	named_const	`ITEM_MENU_CANCELLED`	00019056,0001905e-00019065,00018fac	agent	依 callee 紀錄 0 時重開（0x19060），−1 時跳到 0x18FAC 回傳 0 【中性寫法】fd2_item_command_menu_dispatch 的結果碼 −1（沒有可用道具或在選單按 Esc）；src/ 寫成字面 -1，沒有具名常數	
 I:0001906b:1	plain_value	0：使用道具後把 `data_fd2_battle_pending_xp_credit` 清 0	0001906b	agent	道具分支不給經驗值額度	
 I:00019077:1	flag_value	與第 3 個參數比較的值 0（假：本回合沒有移動）	00019077,0001907f,00019082	agent	為 0 時呼叫 fd2_ai_pass_turn_with_heal 休息回復；非 0 時略過	
 S:00019077:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：本回合是否已經移動的旗標	00019077,0001907f	agent	ESP 為入口 −0x94，+0xA0 得入口 +0xC；只在待機分支讀取，0 時才休息回復	
-I:0001909c:1	named_const	本函式的結果碼 1（已執行行動）；src/ 寫成字面 1，沒有具名常數	00018ffb-00019000,0001904a,00019075,00019099,0001909c,000190a1-000190ab	agent	攻擊、法術、道具、待機四條完成路徑都到 0x1909C 回傳 1；取消路徑回傳 0（0x18FAC），選單 Esc 回傳 −1（0x18F1B）	
+I:0001909c:1	named_const	`INLINE_ACTION_DONE`	00018ffb-00019000,0001904a,00019075,00019099,0001909c,000190a1-000190ab	agent	攻擊、法術、道具、待機四條完成路徑都到 0x1909C 回傳 1；取消路徑回傳 0（0x18FAC），選單 Esc 回傳 −1（0x18F1B） 【中性寫法】本函式的結果碼 1（已執行行動）；src/ 寫成字面 1，沒有具名常數	

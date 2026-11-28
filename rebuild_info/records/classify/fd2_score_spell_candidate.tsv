@@ -1,38 +1,38 @@
 key	class	target	basis	judge	note	range
 S:00015b88:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標單位編號陣列（uint8）的位址	00015b85,00015b88	agent	四次 PUSH 與 SUB ESP,0x10 後 ESP 為入口 −0x20，[ESP+0x2c] 即入口 +0xC；存進 EBP，之後各迴圈以 [ESI+EBP] 逐項讀出目標編號，0x15D89 也把它推入當 fd2_tally_chars_with_zero_at_field 的第 2 個參數
 S:00015b8e:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：法術編號	00015b85,00015b8e,00015b92	agent	此處 ESP 為入口 −0x20，[ESP+0x24] 即入口 +4；推入後成為 fd2_get_spell_effect_entry 的第 1 個參數（該函式紀錄中為法術編號）
-M:00015b9a:R	struct_field	`data_fd2_battle_spell_effect_table` 中該法術那一筆的 +0 word（`spell_effect` `damage`，最大傷害／恢復力）	00015b92,00015b9a,00015b9d	agent	EAX 是 fd2_get_spell_effect_entry 回傳的表格項目位址；零延伸讀出 word 存進框架 −0x20，攻擊法術分支在 0x15C12 與目標目前 HP 比較
+M:00015b9a:R	struct_field	`spell_effect.damage`	00015b92,00015b9a,00015b9d	agent	EAX 是 fd2_get_spell_effect_entry 回傳的表格項目位址；零延伸讀出 word 存進框架 −0x20，攻擊法術分支在 0x15C12 與目標目前 HP 比較 【中性寫法】`data_fd2_battle_spell_effect_table` 中該法術那一筆的 +0 word（`spell_effect` `damage`，最大傷害／恢復力）
 S:00015b9d:W	local_var	框架 −0x20 的 dword 區域變數：法術表該筆的 damage（src/ 的 spell_damage）	00015b9a,00015b9d,00015c12	agent	此處 ESP 為入口 −0x20，[ESP] 即 −0x20；只在攻擊法術分支 0x15C12 讀回與目標 hp_current 比較
-I:00015ba0:1	named_const	法術編號 0xD（治療術 HEAL）：攻擊法術區間 0x00～0x0C 的上界；src/ 寫成字面 0xd，沒有具名常數	00015ba0,00015ba5	agent	法術編號小於 0xD 時走攻擊法術計分迴圈，否則跳到 0x15C21 判斷回復法術區間；是法術 ID 的區間界線
+I:00015ba0:1	named_const	`SPELL_HEAL`	00015ba0,00015ba5	agent	法術編號小於 0xD 時走攻擊法術計分迴圈，否則跳到 0x15C21 判斷回復法術區間；是法術 ID 的區間界線 【中性寫法】法術編號 0xD（治療術 HEAL）：攻擊法術區間 0x00～0x0C 的上界；src/ 寫成字面 0xd，沒有具名常數
 S:00015ba0:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：法術編號	00015ba0,00015ba5	agent	此處 ESP 為入口 −0x20，[ESP+0x24] 即入口 +4；以有號 JGE 與 0xD 比較分派
-I:00015baf:1	named_const	AI 法術計分權重 8：法術傷害不大於目標目前 HP（打不倒）時的單一目標分數	00015c0e-00015c15,00015baf,00015bd2	agent	0x15C15 JGE（hp_current ≥ damage，有號比較）成立時跳到此處寫 8；之後可能 ×1.5，再加進 EDI 的總分；是 AI 計分規則的數值
+I:00015baf:1	named_const	`AI_SCORE_SPELL_DAMAGE_TARGET`	00015c0e-00015c15,00015baf,00015bd2	agent	0x15C15 JGE（hp_current ≥ damage，有號比較）成立時跳到此處寫 8；之後可能 ×1.5，再加進 EDI 的總分；是 AI 計分規則的數值 【中性寫法】AI 法術計分權重 8：法術傷害不大於目標目前 HP（打不倒）時的單一目標分數
 S:00015baf:W	local_var	框架 −0x18 的 dword 區域變數：單一目標分數（src/ 的 per_score）	00015baf,00015bd2	agent	此處 ESP 為入口 −0x20，[ESP+0x8] 即 −0x18；寫入打不倒時的分數 8
-M:00015bb7:R	struct_field	runtime_char +0x08（uint8，`char_id`），元素為目前目標	00015bf9-00015c0c,00015bb7-00015bbd	agent	EBX 是 data_fd2_battle_runtime_char_array_ptr 指向的陣列第「目標編號」筆；char_id 為 0 時把單一目標分數乘 1.5
+M:00015bb7:R	struct_field	`runtime_char.char_id`	00015bf9-00015c0c,00015bb7-00015bbd	agent	EBX 是 data_fd2_battle_runtime_char_array_ptr 指向的陣列第「目標編號」筆；char_id 為 0 時把單一目標分數乘 1.5 【中性寫法】runtime_char +0x08（uint8，`char_id`），元素為目前目標
 S:00015bbf:R	local_var	框架 −0x18 的 dword 區域變數：單一目標分數（per_score）	00015bbf,00015bc3,00015bc9,00015bce	agent	char_id 為 0 時以 FILD 載入分數、乘 0x50144 的 double 1.5（`data_fd2_battle_ai_enemy_spell_score_multiplier_15`），呼叫 __CHP 設定向零截斷後 FISTP 寫回
 S:00015bce:W	local_var	框架 −0x18 的 dword 區域變數：單一目標分數（per_score）	00015bc3,00015bc9,00015bce	agent	寫回乘 1.5 並以 __CHP 向零截斷後的分數（8 成為 12、0x18 成為 36）
 S:00015bd2:R	local_var	框架 −0x18 的 dword 區域變數：單一目標分數（per_score）	00015bd2	agent	把單一目標分數加進 EDI 的總分（EDI 在 0x15B8C 清 0）
 S:00015bd7:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目標數	00015bd7,00015bdb	agent	此處 ESP 為入口 −0x20，[ESP+0x28] 即入口 +8；與迴圈索引 ESI 以有號 JGE 比較，達到時跳到 0x15D98 回傳總分
-I:00015be1:1	named_const	法術編號 0xA（碎岩術 STONE_BREAK）：需要先檢查目標免疫的攻擊法術區間 0x0A～0x0C 的下界；src/ 寫成字面 10，沒有具名常數	00015be1,00015be6,00015bed,00015bf7	agent	法術編號 ≥ 0xA（且已知 < 0xD）時先呼叫 fd2_check_char_status_immunity，回傳非 0 的目標跳過不計分；是法術 ID 的區間界線
+I:00015be1:1	named_const	`SPELL_STONE_BREAK`	00015be1,00015be6,00015bed,00015bf7	agent	法術編號 ≥ 0xA（且已知 < 0xD）時先呼叫 fd2_check_char_status_immunity，回傳非 0 的目標跳過不計分；是法術 ID 的區間界線 【中性寫法】法術編號 0xA（碎岩術 STONE_BREAK）：需要先檢查目標免疫的攻擊法術區間 0x0A～0x0C 的下界；src/ 寫成字面 10，沒有具名常數
 S:00015be1:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：法術編號	00015be1,00015be6	agent	此處 ESP 為入口 −0x20，[ESP+0x24] 即入口 +4；以有號 JL 與 0xA 比較
 M:00015be8:R	array_elem	第 3 個堆疊參數指向的 uint8 陣列第 ESI 項：目標單位編號	00015b88,00015be8,00015bec,00015bed	agent	推入後成為 fd2_check_char_status_immunity 的第 1 個參數（該函式紀錄中為 runtime_char 陣列的單位索引）；回傳非 0 時 0x15BF7 JNZ 跳到 0x15BD6 略過這個目標
 M:00015bf9:R	array_elem	第 3 個堆疊參數指向的 uint8 陣列第 ESI 項：目標單位編號	00015b88,00015bf9-00015c0c	agent	乘 0x50 加上 0x53A45 的陣列基底指標，取得目標的 runtime_char
 I:00015bff:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：目標編號 ×4（SHL 2）	00015bfd-00015c04	agent	EBX=ECX=目標編號，SHL 2 後 ADD ECX 得 ×5，接著 0x15C04 SHL 4 得 ×0x50（`RUNTIME_CHAR_SIZE`）
 I:00015c04:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：×5 再 ×16（SHL 4）	00015c02-00015c0c	agent	目標編號×5 左移 4 得 ×0x50，0x15C0C 加上 0x15C07 讀出的陣列基底指標
-M:00015c0e:R	struct_field	runtime_char +0x40（uint16，`hp_current`），元素為目前目標	00015c0c-00015c15	agent	零延伸後與框架 −0x20 的法術 damage 以有號比較：hp_current ≥ damage 時分數 8，否則 0x18
+M:00015c0e:R	struct_field	`runtime_char.hp_current`	00015c0c-00015c15	agent	零延伸後與框架 −0x20 的法術 damage 以有號比較：hp_current ≥ damage 時分數 8，否則 0x18 【中性寫法】runtime_char +0x40（uint16，`hp_current`），元素為目前目標
 S:00015c12:R	local_var	框架 −0x20 的 dword 區域變數：法術表該筆的 damage（spell_damage）	00015c12,00015c15	agent	此處 ESP 為入口 −0x20，[ESP] 即 −0x20；與目標 hp_current 比較
-I:00015c17:1	named_const	AI 法術計分權重 0x18：法術傷害大於目標目前 HP（可打倒）時的單一目標分數	00015c15,00015c17,00015c1f	agent	0x15C15 JGE 不成立（hp_current < damage）時寫 0x18，跳到 0x15BB7 判斷是否 ×1.5；是 AI 計分規則的數值
+I:00015c17:1	named_const	`AI_SCORE_SPELL_KO_TARGET`	00015c15,00015c17,00015c1f	agent	0x15C15 JGE 不成立（hp_current < damage）時寫 0x18，跳到 0x15BB7 判斷是否 ×1.5；是 AI 計分規則的數值 【中性寫法】AI 法術計分權重 0x18：法術傷害大於目標目前 HP（可打倒）時的單一目標分數
 S:00015c17:W	local_var	框架 −0x18 的 dword 區域變數：單一目標分數（per_score）	00015c17,00015c1f	agent	寫入可打倒時的分數 0x18
-I:00015c21:1	named_const	法術編號 0x11（魔刃術 MAGIC_BLADE）：回復法術區間 0x0D～0x10 的上界；src/ 寫成字面 0x11，沒有具名常數	00015c21,00015c26	agent	法術編號小於 0x11 時走依 HP 比例計分的回復迴圈，否則跳到 0x15CB0；是法術 ID 的區間界線
+I:00015c21:1	named_const	`SPELL_MAGIC_BLADE`	00015c21,00015c26	agent	法術編號小於 0x11 時走依 HP 比例計分的回復迴圈，否則跳到 0x15CB0；是法術 ID 的區間界線 【中性寫法】法術編號 0x11（魔刃術 MAGIC_BLADE）：回復法術區間 0x0D～0x10 的上界；src/ 寫成字面 0x11，沒有具名常數
 S:00015c21:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：法術編號	00015c21,00015c26	agent	此處 ESP 為入口 −0x20，[ESP+0x24] 即入口 +4；以有號 JGE 與 0x11 比較
 I:00015c34:1	compiler_idiom	有號除以 2 前取被除數符號的 SAR 31	00015c30-00015c39	agent	EDX=ECX（hp_max）算術右移 31 得 0 或 −1，EAX 減去後再 SAR 1，是 Watcom 把有號 /2 編成向零取整移位的寫法，沒有原始碼數值對應
 I:00015c39:1	plain_value	移位量 1：最大 HP ÷2 的門檻（hp_max/2）	00015c39,00015c3b,00015c3f	agent	SAR EAX,1 把 hp_max 除以 2，0x15C3B 以有號比較 hp_max/2 是否大於目前 HP；2 是公式中的比例
 S:00015c3b:R	local_var	框架 −0x1C 的 dword 區域變數：目標目前 HP（src/ 的 hp_current）	00015c3b,00015c3f	agent	此處 ESP 為入口 −0x20，[ESP+0x4] 即 −0x1C；hp_max/2 大於它時分數 3，否則 0
-I:00015c41:1	named_const	AI 法術計分權重 3：目標目前 HP 不小於最大 HP/3、但小於最大 HP/2 時的單一目標分數	00015c3f,00015c41,00015c49	agent	0x15C3F JLE 不成立（hp_max/2 > hp_current）時寫 3，跳到 0x15C53 判斷是否 ×2；是 AI 計分規則的數值
+I:00015c41:1	named_const	`AI_SCORE_SPELL_HEAL_HALF_TARGET`	00015c3f,00015c41,00015c49	agent	0x15C3F JLE 不成立（hp_max/2 > hp_current）時寫 3，跳到 0x15C53 判斷是否 ×2；是 AI 計分規則的數值 【中性寫法】AI 法術計分權重 3：目標目前 HP 不小於最大 HP/3、但小於最大 HP/2 時的單一目標分數
 S:00015c41:W	local_var	框架 −0x18 的 dword 區域變數：單一目標分數（per_score）	00015c41	agent	寫入中度受傷時的分數 3
 I:00015c4b:1	plain_value	單一目標分數 0：目標目前 HP 不小於最大 HP/2 時不加分	00015c3f,00015c4b	agent	0x15C3F JLE 成立（hp_max/2 ≤ hp_current）時寫 0，代表這個目標沒有回復的必要；0 的初始化寫成字面即可
 S:00015c4b:W	local_var	框架 −0x18 的 dword 區域變數：單一目標分數（per_score）	00015c4b	agent	寫入不需回復時的分數 0
-M:00015c53:R	struct_field	runtime_char +0x34（uint8，`ai_class`）的 bit 0，元素為目前目標	00015c53,00015c57,00015c59	agent	EBX 是目標的 runtime_char；bit 0 成立時單一目標分數 ×2。此 byte 低 4 bit 是 AI 行為類別（其他函式紀錄），本函式只測 bit 0，它代表的意義（類別值為奇數，或另有用途的位元）本函式看不出
-I:00015c53:1	named_const	`runtime_char` +0x34（`ai_class`）的位元 0x01 遮罩：成立時回復法術對該目標的分數 ×2	00015c53,00015c57,00015c59	agent	TEST 的立即數本身就是遮罩；不成立時 JZ 跳過 0x15C59 的左移
+M:00015c53:R	struct_field	`runtime_char.ai_class`	00015c53,00015c57,00015c59	agent	EBX 是目標的 runtime_char；bit 0 成立時單一目標分數 ×2。此 byte 低 4 bit 是 AI 行為類別（其他函式紀錄），本函式只測 bit 0，它代表的意義（類別值為奇數，或另有用途的位元）本函式看不出 【中性寫法】runtime_char +0x34（uint8，`ai_class`）的 bit 0，元素為目前目標
+I:00015c53:1	named_const	`0x01`	00015c53,00015c57,00015c59	agent	TEST 的立即數本身就是遮罩；不成立時 JZ 跳過 0x15C59 的左移 【中性寫法】`runtime_char` +0x34（`ai_class`）的位元 0x01 遮罩：成立時回復法術對該目標的分數 ×2
 I:00015c59:1	plain_value	移位量 1：單一目標分數 ×2	00015c59,00015c5d	agent	SHL 1 等於乘 2，src/ 寫成 per_score <<= 1；2 是計分公式中的倍率
 S:00015c59:R	local_var	框架 −0x18 的 dword 區域變數：單一目標分數（per_score）	00015c59	agent	此處 ESP 為入口 −0x20，[ESP+0x8] 即 −0x18；記憶體運算元左移的讀取
 S:00015c59:W	local_var	框架 −0x18 的 dword 區域變數：單一目標分數（per_score）	00015c59	agent	記憶體運算元左移的寫回：分數 ×2
@@ -41,49 +41,49 @@ S:00015c62:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目標數	00
 M:00015c6c:R	array_elem	第 3 個堆疊參數指向的 uint8 陣列第 ESI 項：目標單位編號	00015b88,00015c6c-00015c7f	agent	乘 0x50 加上 0x53A45 的陣列基底指標，取得目標的 runtime_char
 I:00015c72:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：目標編號 ×4（SHL 2）	00015c70-00015c77	agent	EBX=ECX=目標編號，SHL 2 後 ADD ECX 得 ×5，接著 0x15C77 SHL 4 得 ×0x50（`RUNTIME_CHAR_SIZE`）
 I:00015c77:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：×5 再 ×16（SHL 4）	00015c75-00015c7f	agent	目標編號×5 左移 4 得 ×0x50，0x15C7F 加上 0x15C7A 讀出的陣列基底指標
-M:00015c81:R	struct_field	runtime_char +0x40（uint16，`hp_current`），元素為目前目標	00015c7f,00015c81,00015c85	agent	零延伸後存進框架 −0x1C，在 0x15CA0 與 hp_max/3、0x15C3B 與 hp_max/2 比較
+M:00015c81:R	struct_field	`runtime_char.hp_current`	00015c7f,00015c81,00015c85	agent	零延伸後存進框架 −0x1C，在 0x15CA0 與 hp_max/3、0x15C3B 與 hp_max/2 比較 【中性寫法】runtime_char +0x40（uint16，`hp_current`），元素為目前目標
 S:00015c85:W	local_var	框架 −0x1C 的 dword 區域變數：目標目前 HP（hp_current）	00015c85,00015ca0,00015c3b	agent	此處 ESP 為入口 −0x20，[ESP+0x4] 即 −0x1C
-M:00015c89:R	struct_field	runtime_char +0x42（uint16，`hp_max`），元素為目前目標	00015c89,00015c95-00015c9c,00015c30-00015c39	agent	零延伸到 ECX，先 ÷3 與目前 HP 比較，不成立時在 0x15C30 起再 ÷2 比較
+M:00015c89:R	struct_field	`runtime_char.hp_max`	00015c89,00015c95-00015c9c,00015c30-00015c39	agent	零延伸到 ECX，先 ÷3 與目前 HP 比較，不成立時在 0x15C30 起再 ÷2 比較 【中性寫法】runtime_char +0x42（uint16，`hp_max`），元素為目前目標
 I:00015c8d:1	plain_value	除數 3：最大 HP ÷3 的門檻（hp_max/3）	00015c8d,00015c9c	agent	常數 3 先寫進框架暫存槽，再由 IDIV dword ptr [ESP+0xc] 當除數；3 是公式中的比例
 S:00015c8d:W	spill	框架 −0x14 的 4 byte 暫存槽：IDIV 的除數 3	00015c8d,00015c9c	agent	此處 ESP 為入口 −0x20，[ESP+0xc] 即 −0x14；只用來讓 IDIV 以記憶體運算元除以常數 3，src/ 沒有對應變數
 I:00015c99:1	compiler_idiom	IDIV 前把被除數符號擴展到 EDX 的 SAR 31	00015c95-00015c9c	agent	EDX=ECX 算術右移 31 等同 CDQ，是有號除法的編碼，沒有原始碼數值對應
 S:00015c9c:R	spill	框架 −0x14 的 4 byte 暫存槽：IDIV 的除數 3	00015c8d,00015c9c	agent	讀回 0x15C8D 剛寫入的常數 3 當除數，商 EAX=hp_max/3；src/ 沒有對應變數
 S:00015ca0:R	local_var	框架 −0x1C 的 dword 區域變數：目標目前 HP（hp_current）	00015ca0,00015ca4	agent	hp_max/3 ≤ hp_current 時 JLE 跳到 0x15C30 改比 hp_max/2，否則分數 8
-I:00015ca6:1	named_const	AI 法術計分權重 8：目標目前 HP 小於最大 HP/3 時的單一目標分數	00015ca4,00015ca6,00015cae	agent	0x15CA4 JLE 不成立（hp_max/3 > hp_current）時寫 8，跳到 0x15C53 判斷是否 ×2；是 AI 計分規則的數值
+I:00015ca6:1	named_const	`AI_SCORE_SPELL_HEAL_LOW_TARGET`	00015ca4,00015ca6,00015cae	agent	0x15CA4 JLE 不成立（hp_max/3 > hp_current）時寫 8，跳到 0x15C53 判斷是否 ×2；是 AI 計分規則的數值 【中性寫法】AI 法術計分權重 8：目標目前 HP 小於最大 HP/3 時的單一目標分數
 S:00015ca6:W	local_var	框架 −0x18 的 dword 區域變數：單一目標分數（per_score）	00015ca6	agent	寫入重度受傷時的分數 8
-I:00015cb0:1	named_const	法術編號 0x14（解毒術 CURE_POISON）：增益法術區間 0x11～0x13 的上界，也是解毒術本身的比較值；src/ 寫成字面 0x14，沒有具名常數	00015cb0,00015cb5,00015cc6	agent	小於 0x14 時走 fd2_tally_chars_with_zero_at_field；0x15CC6 JNZ 沿用同一次比較的旗標，等於 0x14 時走中毒目標計分迴圈
+I:00015cb0:1	named_const	`SPELL_CURE_POISON`	00015cb0,00015cb5,00015cc6	agent	小於 0x14 時走 fd2_tally_chars_with_zero_at_field；0x15CC6 JNZ 沿用同一次比較的旗標，等於 0x14 時走中毒目標計分迴圈 【中性寫法】法術編號 0x14（解毒術 CURE_POISON）：增益法術區間 0x11～0x13 的上界，也是解毒術本身的比較值；src/ 寫成字面 0x14，沒有具名常數
 S:00015cb0:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：法術編號	00015cb0,00015cb5	agent	此處 ESP 為入口 −0x20，[ESP+0x24] 即入口 +4
-I:00015cb7:0	named_const	AI 法術計分權重 3：增益法術對每個尚未有該增益的目標所加的分數	00015cb7,00015d89,00015d8e	agent	第 1 個 PUSH，CALL 0x15DA2 時位於 [ESP+0xC]，即 fd2_tally_chars_with_zero_at_field 的第 4 個參數（該函式紀錄中為每個欄位為 0 的角色所加的分數）；是 AI 計分規則的數值
+I:00015cb7:0	named_const	`AI_SCORE_SPELL_BUFF_TARGET`	00015cb7,00015d89,00015d8e	agent	第 1 個 PUSH，CALL 0x15DA2 時位於 [ESP+0xC]，即 fd2_tally_chars_with_zero_at_field 的第 4 個參數（該函式紀錄中為每個欄位為 0 的角色所加的分數）；是 AI 計分規則的數值 【中性寫法】AI 法術計分權重 3：增益法術對每個尚未有該增益的目標所加的分數
 S:00015cb9:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：法術編號	00015cb7,00015cb9,00015cbd,00015cc0	agent	PUSH 0x3 後 ESP 為入口 −0x24，[ESP+0x28] 即入口 +4；加 0x11 後推入當欄位位移
-I:00015cbd:1	field_offset	`runtime_char` 欄位位移的基準 0x11：法術編號 0x11～0x13 加 0x11 得 +0x22～+0x24（`status_turns`[0..2]，AP／DP／DX 增益）	00015cb9,00015cbd,00015cc0,00015d89,00015d8e	agent	0x11 加在 0x15CB9 讀出的本函式第 1 個堆疊參數（入口 ESP +4，法術編號）上；和在 0x15CC0 以第 2 個 PUSH 推入（前有 0x15CB7 PUSH 3，後有 0x15D89 PUSH EBP 與 0x15D8A 推入目標數），CALL 0x15DA2 時位於 [ESP+0x8]，即 fd2_tally_chars_with_zero_at_field 的第 3 個參數（該函式紀錄中為 runtime_char 內要檢查的 byte 欄位位移），是以值傳給欄位選擇器的位移
+I:00015cbd:1	field_offset	`offsetof(runtime_char, status_turns) - SPELL_MAGIC_BLADE`	00015cb9,00015cbd,00015cc0,00015d89,00015d8e	agent	0x11 加在 0x15CB9 讀出的本函式第 1 個堆疊參數（入口 ESP +4，法術編號）上；和在 0x15CC0 以第 2 個 PUSH 推入（前有 0x15CB7 PUSH 3，後有 0x15D89 PUSH EBP 與 0x15D8A 推入目標數），CALL 0x15DA2 時位於 [ESP+0x8]，即 fd2_tally_chars_with_zero_at_field 的第 3 個參數（該函式紀錄中為 runtime_char 內要檢查的 byte 欄位位移），是以值傳給欄位選擇器的位移 【中性寫法】`runtime_char` 欄位位移的基準 0x11：法術編號 0x11～0x13 加 0x11 得 +0x22～+0x24（`status_turns`[0..2]，AP／DP／DX 增益）
 S:00015ccd:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目標數	00015ccd,00015cd1	agent	此處 ESP 為入口 −0x20，[ESP+0x28] 即入口 +8；與迴圈索引 ESI 以有號 JGE 比較，達到時跳到 0x15D98 回傳總分
 M:00015cd7:R	array_elem	第 3 個堆疊參數指向的 uint8 陣列第 ESI 項：目標單位編號	00015b88,00015cd7-00015ceb	agent	乘 0x50 後以 [EBX+EAX*1+0x25] 加上陣列基底指標讀目標的中毒欄
 I:00015cdd:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：目標編號 ×4（SHL 2）	00015cdb-00015ce2	agent	EBX=EAX=目標編號，EBX SHL 2 後 ADD EAX,EBX 得 ×5，接著 0x15CE2 SHL 4 得 ×0x50（`RUNTIME_CHAR_SIZE`）
 I:00015ce2:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：×5 再 ×16（SHL 4）	00015ce0-00015ceb	agent	目標編號×5 左移 4 得 ×0x50，0x15CEB 以 [EBX+EAX*1+0x25] 加上 0x15CE5 讀出的陣列基底
-M:00015ceb:R	struct_field	runtime_char +0x25（uint8，`status_turns`[3]，中毒），元素為目前目標	00015ceb-00015cf4	agent	非 0（中毒中）時總分加 6
-I:00015cf4:1	named_const	AI 法術計分權重 6：解毒術對每個中毒目標所加的分數	00015cf2,00015cf4	agent	+0x25 非 0 時 ADD EDI,6 直接加進總分；是 AI 計分規則的數值
-I:00015cf9:1	named_const	法術編號 0x15（袪麻術 CURE_PARALYSIS）；src/ 寫成字面 0x15，沒有具名常數	00015cf9,00015cfe	agent	等於 0x15 時走麻痺目標計分迴圈，否則跳到 0x15D30
+M:00015ceb:R	struct_field	`runtime_char.status_turns[STATUS_POISON]`	00015ceb-00015cf4	agent	非 0（中毒中）時總分加 6 【中性寫法】runtime_char +0x25（uint8，`status_turns`[3]，中毒），元素為目前目標
+I:00015cf4:1	named_const	`AI_SCORE_SPELL_CURE_TARGET`	00015cf2,00015cf4	agent	+0x25 非 0 時 ADD EDI,6 直接加進總分；是 AI 計分規則的數值 【中性寫法】AI 法術計分權重 6：解毒術對每個中毒目標所加的分數
+I:00015cf9:1	named_const	`SPELL_CURE_PARALYSIS`	00015cf9,00015cfe	agent	等於 0x15 時走麻痺目標計分迴圈，否則跳到 0x15D30 【中性寫法】法術編號 0x15（袪麻術 CURE_PARALYSIS）；src/ 寫成字面 0x15，沒有具名常數
 S:00015cf9:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：法術編號	00015cf9,00015cfe	agent	此處 ESP 為入口 −0x20，[ESP+0x24] 即入口 +4
 S:00015d05:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目標數	00015d05,00015d09	agent	此處 ESP 為入口 −0x20，[ESP+0x28] 即入口 +8；與迴圈索引 ESI 以有號 JGE 比較，達到時跳到 0x15D98 回傳總分
 M:00015d0f:R	array_elem	第 3 個堆疊參數指向的 uint8 陣列第 ESI 項：目標單位編號	00015b88,00015d0f-00015d22	agent	乘 0x50 後以 [EBX+EAX*1+0x26] 加上陣列基底指標讀目標的麻痺欄
 I:00015d15:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：目標編號 ×4（SHL 2）	00015d13-00015d1a	agent	EBX=EAX=目標編號，SHL 2 後 ADD EAX 得 ×5，接著 0x15D1A SHL 4 得 ×0x50（`RUNTIME_CHAR_SIZE`）
 I:00015d1a:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：×5 再 ×16（SHL 4）	00015d18-00015d22	agent	目標編號×5 左移 4 得 ×0x50，0x15D22 以 [EBX+EAX*1+0x26] 加上 0x15D1D 讀出的陣列基底
-M:00015d22:R	struct_field	runtime_char +0x26（uint8，`status_turns`[4]），元素為目前目標	00015d22-00015d2b	agent	非 0（麻痺中）時總分加 6
-I:00015d2b:1	named_const	AI 法術計分權重 6：袪麻術對每個麻痺目標所加的分數	00015d29,00015d2b	agent	+0x26 非 0 時 ADD EDI,6 直接加進總分；是 AI 計分規則的數值
-I:00015d30:1	named_const	法術編號 0x16（封咒術 SILENCE）；src/ 寫成字面 0x16，沒有具名常數	00015d30,00015d35	agent	等於 0x16 時走封咒目標計分迴圈，否則跳到 0x15D71
+M:00015d22:R	struct_field	`runtime_char.status_turns[STATUS_PARALYSIS]`	00015d22-00015d2b	agent	非 0（麻痺中）時總分加 6 【中性寫法】runtime_char +0x26（uint8，`status_turns`[4]），元素為目前目標
+I:00015d2b:1	named_const	`AI_SCORE_SPELL_CURE_TARGET`	00015d29,00015d2b	agent	+0x26 非 0 時 ADD EDI,6 直接加進總分；是 AI 計分規則的數值 【中性寫法】AI 法術計分權重 6：袪麻術對每個麻痺目標所加的分數
+I:00015d30:1	named_const	`SPELL_SILENCE`	00015d30,00015d35	agent	等於 0x16 時走封咒目標計分迴圈，否則跳到 0x15D71 【中性寫法】法術編號 0x16（封咒術 SILENCE）；src/ 寫成字面 0x16，沒有具名常數
 S:00015d30:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：法術編號	00015d30,00015d35	agent	此處 ESP 為入口 −0x20，[ESP+0x24] 即入口 +4
 S:00015d3c:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目標數	00015d3c,00015d40	agent	此處 ESP 為入口 −0x20，[ESP+0x28] 即入口 +8；與迴圈索引 ESI 以有號 JGE 比較，達到時跳到 0x15D98 回傳總分
 M:00015d42:R	array_elem	第 3 個堆疊參數指向的 uint8 陣列第 ESI 項：目標單位編號	00015b88,00015d42-00015d55,00015d5f	agent	乘 0x50 後讀目標的封咒欄；ECX 保留目標編號，0x15D5F 推入成為 fd2_build_usable_spell_list 的第 1 個參數（該函式紀錄中為 runtime_char 陣列索引）
 I:00015d48:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：目標編號 ×4（SHL 2）	00015d46-00015d4d	agent	EBX=ECX=目標編號，SHL 2 後 ADD ECX 得 ×5，接著 0x15D4D SHL 4 得 ×0x50（`RUNTIME_CHAR_SIZE`）
 I:00015d4d:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：×5 再 ×16（SHL 4）	00015d4b-00015d55	agent	目標編號×5 左移 4 得 ×0x50，0x15D55 以 [EBX+EAX*1+0x27] 加上 0x15D50 讀出的陣列基底
-M:00015d55:R	struct_field	runtime_char +0x27（uint8，`status_turns`[5]，封咒），元素為目前目標	00015d55-00015d6c	agent	非 0（已被封咒）時跳過；為 0 時以這個 0 值推入（0x15D5E PUSH EAX）當 fd2_build_usable_spell_list 的第 2 個參數（輸出緩衝區為 0，只計數），回傳的已學法術數非 0 時總分加 6
-I:00015d6c:1	named_const	AI 法術計分權重 6：封咒術對每個尚未被封咒且已學有法術的目標所加的分數	00015d68,00015d6a,00015d6c	agent	fd2_build_usable_spell_list 回傳非 0 時 ADD EDI,6 直接加進總分；是 AI 計分規則的數值
-I:00015d71:1	named_const	法術編號 0x1A（毒擊術 POISON_STRIKE）；src/ 寫成字面 0x1a，沒有具名常數	00015d71,00015d76	agent	等於 0x1A 時以欄位 0x25、權重 4 呼叫 fd2_tally_chars_with_zero_at_field，否則跳到 0x15D7E
+M:00015d55:R	struct_field	`runtime_char.status_turns[STATUS_SILENCE]`	00015d55-00015d6c	agent	非 0（已被封咒）時跳過；為 0 時以這個 0 值推入（0x15D5E PUSH EAX）當 fd2_build_usable_spell_list 的第 2 個參數（輸出緩衝區為 0，只計數），回傳的已學法術數非 0 時總分加 6 【中性寫法】runtime_char +0x27（uint8，`status_turns`[5]，封咒），元素為目前目標
+I:00015d6c:1	named_const	`AI_SCORE_SPELL_SILENCE_TARGET`	00015d68,00015d6a,00015d6c	agent	fd2_build_usable_spell_list 回傳非 0 時 ADD EDI,6 直接加進總分；是 AI 計分規則的數值 【中性寫法】AI 法術計分權重 6：封咒術對每個尚未被封咒且已學有法術的目標所加的分數
+I:00015d71:1	named_const	`SPELL_POISON_STRIKE`	00015d71,00015d76	agent	等於 0x1A 時以欄位 0x25、權重 4 呼叫 fd2_tally_chars_with_zero_at_field，否則跳到 0x15D7E 【中性寫法】法術編號 0x1A（毒擊術 POISON_STRIKE）；src/ 寫成字面 0x1a，沒有具名常數
 S:00015d71:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：法術編號	00015d71,00015d76	agent	此處 ESP 為入口 −0x20，[ESP+0x24] 即入口 +4
-I:00015d78:0	named_const	AI 法術計分權重 4：毒擊術對每個尚未中毒的目標所加的分數	00015d78,00015d89,00015d8e	agent	第 1 個 PUSH，CALL 0x15DA2 時位於 [ESP+0xC]，即 fd2_tally_chars_with_zero_at_field 的第 4 個參數（每個欄位為 0 的角色所加的分數）；是 AI 計分規則的數值
-I:00015d7a:0	field_offset	`runtime_char` 欄位位移 0x25（`status_turns`[3]，中毒）	00015d7a,00015d89,00015d8e	agent	第 2 個 PUSH，CALL 0x15DA2 時位於 [ESP+0x8]，即 fd2_tally_chars_with_zero_at_field 的第 3 個參數（要檢查的 byte 欄位位移），是以值傳給欄位選擇器的位移
-I:00015d7e:1	named_const	法術編號 0x1B（麻庳術 PARALYZE）；src/ 寫成字面 0x1b，沒有具名常數	00015d7e,00015d83	agent	等於 0x1B 時以欄位 0x26、權重 4 呼叫 fd2_tally_chars_with_zero_at_field；其餘法術編號（0x17～0x19、≥0x1C）JNZ 跳到 0x15D98 回傳 EDI 的 0
+I:00015d78:0	named_const	`AI_SCORE_SPELL_AILMENT_TARGET`	00015d78,00015d89,00015d8e	agent	第 1 個 PUSH，CALL 0x15DA2 時位於 [ESP+0xC]，即 fd2_tally_chars_with_zero_at_field 的第 4 個參數（每個欄位為 0 的角色所加的分數）；是 AI 計分規則的數值 【中性寫法】AI 法術計分權重 4：毒擊術對每個尚未中毒的目標所加的分數
+I:00015d7a:0	field_offset	`offsetof(runtime_char, status_turns[STATUS_POISON])`	00015d7a,00015d89,00015d8e	agent	第 2 個 PUSH，CALL 0x15DA2 時位於 [ESP+0x8]，即 fd2_tally_chars_with_zero_at_field 的第 3 個參數（要檢查的 byte 欄位位移），是以值傳給欄位選擇器的位移 【中性寫法】`runtime_char` 欄位位移 0x25（`status_turns`[3]，中毒）
+I:00015d7e:1	named_const	`SPELL_PARALYZE`	00015d7e,00015d83	agent	等於 0x1B 時以欄位 0x26、權重 4 呼叫 fd2_tally_chars_with_zero_at_field；其餘法術編號（0x17～0x19、≥0x1C）JNZ 跳到 0x15D98 回傳 EDI 的 0 【中性寫法】法術編號 0x1B（麻庳術 PARALYZE）；src/ 寫成字面 0x1b，沒有具名常數
 S:00015d7e:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：法術編號	00015d7e,00015d83	agent	此處 ESP 為入口 −0x20，[ESP+0x24] 即入口 +4
-I:00015d85:0	named_const	AI 法術計分權重 4：麻庳術對每個尚未麻痺的目標所加的分數	00015d85,00015d89,00015d8e	agent	第 1 個 PUSH，CALL 0x15DA2 時位於 [ESP+0xC]，即 fd2_tally_chars_with_zero_at_field 的第 4 個參數；是 AI 計分規則的數值
-I:00015d87:0	field_offset	`runtime_char` 欄位位移 0x26（`status_turns`[4]，麻痺）	00015d87,00015d89,00015d8e	agent	第 2 個 PUSH，CALL 0x15DA2 時位於 [ESP+0x8]，即 fd2_tally_chars_with_zero_at_field 的第 3 個參數（要檢查的 byte 欄位位移），是以值傳給欄位選擇器的位移
+I:00015d85:0	named_const	`AI_SCORE_SPELL_AILMENT_TARGET`	00015d85,00015d89,00015d8e	agent	第 1 個 PUSH，CALL 0x15DA2 時位於 [ESP+0xC]，即 fd2_tally_chars_with_zero_at_field 的第 4 個參數；是 AI 計分規則的數值 【中性寫法】AI 法術計分權重 4：麻庳術對每個尚未麻痺的目標所加的分數
+I:00015d87:0	field_offset	`offsetof(runtime_char, status_turns[STATUS_PARALYSIS])`	00015d87,00015d89,00015d8e	agent	第 2 個 PUSH，CALL 0x15DA2 時位於 [ESP+0x8]，即 fd2_tally_chars_with_zero_at_field 的第 3 個參數（要檢查的 byte 欄位位移），是以值傳給欄位選擇器的位移 【中性寫法】`runtime_char` 欄位位移 0x26（`status_turns`[4]，麻痺）
 S:00015d8a:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目標數	00015d89,00015d8a,00015d8e,00015d96	agent	三條進入路徑（0x15CC1 與 0x15D7C 跳入、0x15D87 落入）都已推入兩個值再加 0x15D89 PUSH EBP，ESP 為入口 −0x2C，[ESP+0x34] 即入口 +8；推入後成為 fd2_tally_chars_with_zero_at_field 的第 1 個參數（要檢查的角色數），回傳值寫進 EDI 當總分

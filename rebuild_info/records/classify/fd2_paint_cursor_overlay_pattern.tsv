@@ -1,70 +1,70 @@
 key	class	target	basis	judge	note	range
-I:000122e6:1	named_const	`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 1（只在游標格畫 sprite 0）；src/ 寫成 switch 的 case 字面值	000122e6,000122ed,000122ef	agent	模式比較值：CMP 後 JNZ 到下一個比較，相等時推入 sprite 索引 0 並在游標格畫一次後返回；寫入者在 src/ 對它賦值 0、1、6 與道具／法術範圍欄 +2，值是有意義的列舉	
-I:000122ef:0	named_const	游標 sprite 表（`data_fd2_cursor_highlight_sprite_sheet_ptr` 指向）的 sprite 索引 0：模式 1 的單格游標；src/ 寫成字面值	000122ef,000122f1,000122f7,00012376,0001237c	agent	PUSH 0 後在共用尾段推入 [0x53AB5]（y）、經 0x122F7 JMP 到 0x12376 推入 [0x53AB1]（x），以第 3 個參數傳給 fd2_blit_24x24_at_window_relative_pos；該函式紀錄中第 3 個參數是游標 sprite 表的 sprite 索引，所以是資源表索引而不是數量	
-I:000122fc:1	named_const	`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 2（只在游標格畫 sprite 1）；src/ 寫成 switch 的 case 字面值	000122fc,00012303,00012305	agent	相等時推入 sprite 索引 1 後跳到 0x122F1 共用尾段，在游標格畫一次後返回	
-I:00012305:0	named_const	游標 sprite 表的 sprite 索引 1：模式 2 的單格游標（模式 4、5 的中心格也用它）；src/ 寫成字面值	00012305,00012307,000122f1,000122f7,00012376,0001237c	agent	PUSH 1 後經 0x12307 JMP 到 0x122F1 推入 y、經 0x122F7 JMP 到 0x12376 推入 x，再呼叫 fd2_blit_24x24_at_window_relative_pos（第 3 個參數是 sprite 索引）	
-I:00012309:1	named_const	`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 3（半徑 1 的菱形範圍，5 格）；src/ 寫成 switch 的 case 字面值	00012309,00012310,00012312	agent	相等時依序畫中心與上左右下 4 格（0x12312-0x12384）後返回	
-I:00012312:0	named_const	游標 sprite 表的 sprite 索引 0xE：模式 3（半徑 1）的中心格；src/ 寫成字面值	00012312,00012314,0001231a,00012320	agent	推入 0xE、[0x53AB5]（y）、[0x53AB1]（x），即在游標格 (x,y) 畫 sprite 0xE；模式 4、5 的中心格改用 sprite 1	
-I:00012328:0	named_const	游標 sprite 表的 sprite 索引 2：菱形範圍上端頂點格；src/ 寫成字面值	00012328,0001232a,0001232f,00012330,00012331,00012337	agent	模式 3：推入 2、y−1（0x1232F DEC）、x，畫在 (x,y−1)，即半徑 1 菱形的上端	
-I:0001233f:0	named_const	游標 sprite 表的 sprite 索引 3：菱形範圍左端頂點格；src/ 寫成字面值	0001233f,00012341,00012347,0001234c,0001234d,0001234e	agent	模式 3：推入 3、y、x−1（0x1234C DEC），畫在 (x−1,y)	
-I:00012356:0	named_const	游標 sprite 表的 sprite 索引 4：菱形範圍右端頂點格；src/ 寫成字面值	00012356,00012358,0001235e,00012363,00012364,00012365	agent	模式 3：推入 4、y、x+1（0x12363 INC），畫在 (x+1,y)	
-I:0001236d:0	named_const	游標 sprite 表的 sprite 索引 5：菱形範圍下端頂點格；src/ 寫成字面值	0001236d,0001236f,00012374,00012375,00012376,0001237c	agent	模式 3：推入 5、y+1（0x12374 INC）、x，畫在 (x,y+1)；0x1236F 起是模式 4 經 0x124B3 跳進來共用的尾段，模式 4 在此推入的是 0xD	
-I:00012385:1	named_const	`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 4（半徑 2 的菱形範圍，13 格）；src/ 寫成 switch 的 case 字面值	00012385,0001238c,00012392	agent	相等時畫 13 格（0x12392-0x124B3，最後一格經共用尾段 0x1236F-0x12384）後返回	
-I:00012392:0	named_const	游標 sprite 表的 sprite 索引 1：模式 4（半徑 2）的中心格；src/ 寫成字面值	00012392,00012394,0001239a,000123a0	agent	推入 1、y、x，畫在游標格 (x,y)	
-I:000123a8:0	named_const	游標 sprite 表的 sprite 索引 2：菱形範圍上端頂點格；src/ 寫成字面值	000123a8,000123aa,000123af,000123b2,000123b3,000123b9	agent	模式 4：推入 2、y−2、x，畫在 (x,y−2)	
+I:000122e6:1	named_const	`CURSOR_OVERLAY_CURSOR_ONLY`	000122e6,000122ed,000122ef	agent	模式比較值：CMP 後 JNZ 到下一個比較，相等時推入 sprite 索引 0 並在游標格畫一次後返回；寫入者在 src/ 對它賦值 0、1、6 與道具／法術範圍欄 +2，值是有意義的列舉 【中性寫法】`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 1（只在游標格畫 sprite 0）；src/ 寫成 switch 的 case 字面值	
+I:000122ef:0	named_const	`CURSOR_SPRITE_BRACKETS`	000122ef,000122f1,000122f7,00012376,0001237c	agent	PUSH 0 後在共用尾段推入 [0x53AB5]（y）、經 0x122F7 JMP 到 0x12376 推入 [0x53AB1]（x），以第 3 個參數傳給 fd2_blit_24x24_at_window_relative_pos；該函式紀錄中第 3 個參數是游標 sprite 表的 sprite 索引，所以是資源表索引而不是數量 【中性寫法】游標 sprite 表（`data_fd2_cursor_highlight_sprite_sheet_ptr` 指向）的 sprite 索引 0：模式 1 的單格游標；src/ 寫成字面值	
+I:000122fc:1	named_const	`CURSOR_OVERLAY_AREA_0`	000122fc,00012303,00012305	agent	相等時推入 sprite 索引 1 後跳到 0x122F1 共用尾段，在游標格畫一次後返回 【中性寫法】`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 2（只在游標格畫 sprite 1）；src/ 寫成 switch 的 case 字面值	
+I:00012305:0	named_const	`CURSOR_SPRITE_BOX`	00012305,00012307,000122f1,000122f7,00012376,0001237c	agent	PUSH 1 後經 0x12307 JMP 到 0x122F1 推入 y、經 0x122F7 JMP 到 0x12376 推入 x，再呼叫 fd2_blit_24x24_at_window_relative_pos（第 3 個參數是 sprite 索引） 【中性寫法】游標 sprite 表的 sprite 索引 1：模式 2 的單格游標（模式 4、5 的中心格也用它）；src/ 寫成字面值	
+I:00012309:1	named_const	`CURSOR_OVERLAY_AREA_1`	00012309,00012310,00012312	agent	相等時依序畫中心與上左右下 4 格（0x12312-0x12384）後返回 【中性寫法】`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 3（半徑 1 的菱形範圍，5 格）；src/ 寫成 switch 的 case 字面值	
+I:00012312:0	named_const	`CURSOR_SPRITE_CORNERS_ALL`	00012312,00012314,0001231a,00012320	agent	推入 0xE、[0x53AB5]（y）、[0x53AB1]（x），即在游標格 (x,y) 畫 sprite 0xE；模式 4、5 的中心格改用 sprite 1 【中性寫法】游標 sprite 表的 sprite 索引 0xE：模式 3（半徑 1）的中心格；src/ 寫成字面值	
+I:00012328:0	named_const	`CURSOR_SPRITE_OPEN_BOTTOM`	00012328,0001232a,0001232f,00012330,00012331,00012337	agent	模式 3：推入 2、y−1（0x1232F DEC）、x，畫在 (x,y−1)，即半徑 1 菱形的上端 【中性寫法】游標 sprite 表的 sprite 索引 2：菱形範圍上端頂點格；src/ 寫成字面值	
+I:0001233f:0	named_const	`CURSOR_SPRITE_OPEN_RIGHT`	0001233f,00012341,00012347,0001234c,0001234d,0001234e	agent	模式 3：推入 3、y、x−1（0x1234C DEC），畫在 (x−1,y) 【中性寫法】游標 sprite 表的 sprite 索引 3：菱形範圍左端頂點格；src/ 寫成字面值	
+I:00012356:0	named_const	`CURSOR_SPRITE_OPEN_LEFT`	00012356,00012358,0001235e,00012363,00012364,00012365	agent	模式 3：推入 4、y、x+1（0x12363 INC），畫在 (x+1,y) 【中性寫法】游標 sprite 表的 sprite 索引 4：菱形範圍右端頂點格；src/ 寫成字面值	
+I:0001236d:0	named_const	`CURSOR_SPRITE_OPEN_TOP`	0001236d,0001236f,00012374,00012375,00012376,0001237c	agent	模式 3：推入 5、y+1（0x12374 INC）、x，畫在 (x,y+1)；0x1236F 起是模式 4 經 0x124B3 跳進來共用的尾段，模式 4 在此推入的是 0xD 【中性寫法】游標 sprite 表的 sprite 索引 5：菱形範圍下端頂點格；src/ 寫成字面值	
+I:00012385:1	named_const	`CURSOR_OVERLAY_AREA_2`	00012385,0001238c,00012392	agent	相等時畫 13 格（0x12392-0x124B3，最後一格經共用尾段 0x1236F-0x12384）後返回 【中性寫法】`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 4（半徑 2 的菱形範圍，13 格）；src/ 寫成 switch 的 case 字面值	
+I:00012392:0	named_const	`CURSOR_SPRITE_BOX`	00012392,00012394,0001239a,000123a0	agent	推入 1、y、x，畫在游標格 (x,y) 【中性寫法】游標 sprite 表的 sprite 索引 1：模式 4（半徑 2）的中心格；src/ 寫成字面值	
+I:000123a8:0	named_const	`CURSOR_SPRITE_OPEN_BOTTOM`	000123a8,000123aa,000123af,000123b2,000123b3,000123b9	agent	模式 4：推入 2、y−2、x，畫在 (x,y−2) 【中性寫法】游標 sprite 表的 sprite 索引 2：菱形範圍上端頂點格；src/ 寫成字面值	
 I:000123af:1	plain_value	座標位移 2：半徑 2 菱形頂點格相對游標的 y 距離（y−2）	000123aa,000123af,000123b2	agent	EAX = [0x53AB5] − 2 後推入成第 2 個參數（y）；等於模式 4 的範圍半徑，src/ 寫成 y - 2	
-I:000123c1:0	named_const	游標 sprite 表的 sprite 索引 3：菱形範圍左端頂點格；src/ 寫成字面值	000123c1,000123c3,000123c9,000123ce,000123d1,000123d2	agent	模式 4：推入 3、y、x−2，畫在 (x−2,y)	
+I:000123c1:0	named_const	`CURSOR_SPRITE_OPEN_RIGHT`	000123c1,000123c3,000123c9,000123ce,000123d1,000123d2	agent	模式 4：推入 3、y、x−2，畫在 (x−2,y) 【中性寫法】游標 sprite 表的 sprite 索引 3：菱形範圍左端頂點格；src/ 寫成字面值	
 I:000123ce:1	plain_value	座標位移 2：半徑 2 菱形頂點格相對游標的 x 距離（x−2）	000123c9,000123ce,000123d1	agent	EAX = [0x53AB1] − 2 後推入成第 1 個參數（x）；src/ 寫成 x - 2	
-I:000123da:0	named_const	游標 sprite 表的 sprite 索引 4：菱形範圍右端頂點格；src/ 寫成字面值	000123da,000123dc,000123e2,000123e7,000123ea,000123eb	agent	模式 4：推入 4、y、x+2，畫在 (x+2,y)	
+I:000123da:0	named_const	`CURSOR_SPRITE_OPEN_LEFT`	000123da,000123dc,000123e2,000123e7,000123ea,000123eb	agent	模式 4：推入 4、y、x+2，畫在 (x+2,y) 【中性寫法】游標 sprite 表的 sprite 索引 4：菱形範圍右端頂點格；src/ 寫成字面值	
 I:000123e7:1	plain_value	座標位移 2：半徑 2 菱形頂點格相對游標的 x 距離（x+2）	000123e2,000123e7,000123ea	agent	EAX = [0x53AB1] + 2 後推入成第 1 個參數（x）；src/ 寫成 x + 2	
-I:000123f3:0	named_const	游標 sprite 表的 sprite 索引 5：菱形範圍下端頂點格；src/ 寫成字面值	000123f3,000123f5,000123fa,000123fd,000123fe,00012404	agent	模式 4：推入 5、y+2、x，畫在 (x,y+2)	
+I:000123f3:0	named_const	`CURSOR_SPRITE_OPEN_TOP`	000123f3,000123f5,000123fa,000123fd,000123fe,00012404	agent	模式 4：推入 5、y+2、x，畫在 (x,y+2) 【中性寫法】游標 sprite 表的 sprite 索引 5：菱形範圍下端頂點格；src/ 寫成字面值	
 I:000123fa:1	plain_value	座標位移 2：半徑 2 菱形頂點格相對游標的 y 距離（y+2）	000123f5,000123fa,000123fd	agent	EAX = [0x53AB5] + 2 後推入成第 2 個參數（y）；src/ 寫成 y + 2	
-I:0001240c:0	named_const	游標 sprite 表的 sprite 索引 6：菱形範圍左上斜邊格；src/ 寫成字面值	0001240c,0001240e,00012413,00012414,00012415,0001241a,0001241b,0001241c	agent	模式 4：推入 6、y−1、x−1，畫在 (x−1,y−1)，位於半徑 2 菱形的左上邊界	
-I:00012424:0	named_const	游標 sprite 表的 sprite 索引 7：菱形範圍右上斜邊格；src/ 寫成字面值	00012424,00012426,0001242b,0001242c,0001242d,00012432,00012433,00012434	agent	模式 4：推入 7、y−1、x+1，畫在 (x+1,y−1)	
-I:0001243c:0	named_const	游標 sprite 表的 sprite 索引 8：菱形範圍左下斜邊格；src/ 寫成字面值	0001243c,0001243e,00012443,00012444,00012445,0001244a,0001244b,0001244c	agent	模式 4：推入 8、y+1、x−1，畫在 (x−1,y+1)	
-I:00012454:0	named_const	游標 sprite 表的 sprite 索引 9：菱形範圍右下斜邊格；src/ 寫成字面值	00012454,00012456,0001245b,0001245c,0001245d,00012462,00012463,00012464	agent	模式 4：推入 9、y+1、x+1，畫在 (x+1,y+1)	
-I:0001246c:0	named_const	游標 sprite 表的 sprite 索引 0xA：菱形範圍內部上方軸線格；src/ 寫成字面值	0001246c,0001246e,00012473,00012474,00012475,0001247b	agent	模式 4：推入 0xA、y−1、x，畫在 (x,y−1)，在中心與上端頂點之間	
-I:00012483:0	named_const	游標 sprite 表的 sprite 索引 0xB：菱形範圍內部左方軸線格；src/ 寫成字面值	00012483,00012485,0001248b,00012490,00012491,00012492	agent	模式 4：推入 0xB、y、x−1，畫在 (x−1,y)	
-I:0001249a:0	named_const	游標 sprite 表的 sprite 索引 0xC：菱形範圍內部右方軸線格；src/ 寫成字面值	0001249a,0001249c,000124a2,000124a7,000124a8,000124a9	agent	模式 4：推入 0xC、y、x+1，畫在 (x+1,y)	
-I:000124b1:0	named_const	游標 sprite 表的 sprite 索引 0xD：菱形範圍內部下方軸線格；src/ 寫成字面值	000124b1,000124b3,0001236f,00012374,00012375,00012376,0001237c	agent	模式 4：推入 0xD 後 JMP 到模式 3 的尾段 0x1236F，推入 y+1 與 x，畫在 (x,y+1) 後在 0x12384 返回	
-I:000124b8:1	named_const	`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 5（半徑 3 的菱形範圍，21 格）；src/ 寫成 switch 的 case 字面值	000124b8,000124bf,000124c5	agent	相等時畫 21 格（0x124C5-0x126CB，最後一格經 JMP 到 0x1237C 呼叫）後返回	
-I:000124c5:0	named_const	游標 sprite 表的 sprite 索引 1：模式 5（半徑 3）的中心格；src/ 寫成字面值	000124c5,000124c7,000124cd,000124d3	agent	推入 1、y、x，畫在游標格 (x,y)	
-I:000124db:0	named_const	游標 sprite 表的 sprite 索引 2：菱形範圍上端頂點格；src/ 寫成字面值	000124db,000124dd,000124e2,000124e5,000124e6,000124ec	agent	模式 5：推入 2、y−3、x，畫在 (x,y−3)	
+I:0001240c:0	named_const	`CURSOR_SPRITE_EDGES_TOP_LEFT`	0001240c,0001240e,00012413,00012414,00012415,0001241a,0001241b,0001241c	agent	模式 4：推入 6、y−1、x−1，畫在 (x−1,y−1)，位於半徑 2 菱形的左上邊界 【中性寫法】游標 sprite 表的 sprite 索引 6：菱形範圍左上斜邊格；src/ 寫成字面值	
+I:00012424:0	named_const	`CURSOR_SPRITE_EDGES_TOP_RIGHT`	00012424,00012426,0001242b,0001242c,0001242d,00012432,00012433,00012434	agent	模式 4：推入 7、y−1、x+1，畫在 (x+1,y−1) 【中性寫法】游標 sprite 表的 sprite 索引 7：菱形範圍右上斜邊格；src/ 寫成字面值	
+I:0001243c:0	named_const	`CURSOR_SPRITE_EDGES_BOTTOM_LEFT`	0001243c,0001243e,00012443,00012444,00012445,0001244a,0001244b,0001244c	agent	模式 4：推入 8、y+1、x−1，畫在 (x−1,y+1) 【中性寫法】游標 sprite 表的 sprite 索引 8：菱形範圍左下斜邊格；src/ 寫成字面值	
+I:00012454:0	named_const	`CURSOR_SPRITE_EDGES_BOTTOM_RIGHT`	00012454,00012456,0001245b,0001245c,0001245d,00012462,00012463,00012464	agent	模式 4：推入 9、y+1、x+1，畫在 (x+1,y+1) 【中性寫法】游標 sprite 表的 sprite 索引 9：菱形範圍右下斜邊格；src/ 寫成字面值	
+I:0001246c:0	named_const	`CURSOR_SPRITE_CORNERS_TOP`	0001246c,0001246e,00012473,00012474,00012475,0001247b	agent	模式 4：推入 0xA、y−1、x，畫在 (x,y−1)，在中心與上端頂點之間 【中性寫法】游標 sprite 表的 sprite 索引 0xA：菱形範圍內部上方軸線格；src/ 寫成字面值	
+I:00012483:0	named_const	`CURSOR_SPRITE_CORNERS_LEFT`	00012483,00012485,0001248b,00012490,00012491,00012492	agent	模式 4：推入 0xB、y、x−1，畫在 (x−1,y) 【中性寫法】游標 sprite 表的 sprite 索引 0xB：菱形範圍內部左方軸線格；src/ 寫成字面值	
+I:0001249a:0	named_const	`CURSOR_SPRITE_CORNERS_RIGHT`	0001249a,0001249c,000124a2,000124a7,000124a8,000124a9	agent	模式 4：推入 0xC、y、x+1，畫在 (x+1,y) 【中性寫法】游標 sprite 表的 sprite 索引 0xC：菱形範圍內部右方軸線格；src/ 寫成字面值	
+I:000124b1:0	named_const	`CURSOR_SPRITE_CORNERS_BOTTOM`	000124b1,000124b3,0001236f,00012374,00012375,00012376,0001237c	agent	模式 4：推入 0xD 後 JMP 到模式 3 的尾段 0x1236F，推入 y+1 與 x，畫在 (x,y+1) 後在 0x12384 返回 【中性寫法】游標 sprite 表的 sprite 索引 0xD：菱形範圍內部下方軸線格；src/ 寫成字面值	
+I:000124b8:1	named_const	`CURSOR_OVERLAY_AREA_3`	000124b8,000124bf,000124c5	agent	相等時畫 21 格（0x124C5-0x126CB，最後一格經 JMP 到 0x1237C 呼叫）後返回 【中性寫法】`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 5（半徑 3 的菱形範圍，21 格）；src/ 寫成 switch 的 case 字面值	
+I:000124c5:0	named_const	`CURSOR_SPRITE_BOX`	000124c5,000124c7,000124cd,000124d3	agent	推入 1、y、x，畫在游標格 (x,y) 【中性寫法】游標 sprite 表的 sprite 索引 1：模式 5（半徑 3）的中心格；src/ 寫成字面值	
+I:000124db:0	named_const	`CURSOR_SPRITE_OPEN_BOTTOM`	000124db,000124dd,000124e2,000124e5,000124e6,000124ec	agent	模式 5：推入 2、y−3、x，畫在 (x,y−3) 【中性寫法】游標 sprite 表的 sprite 索引 2：菱形範圍上端頂點格；src/ 寫成字面值	
 I:000124e2:1	plain_value	座標位移 3：半徑 3 菱形頂點格相對游標的 y 距離（y−3）	000124dd,000124e2,000124e5	agent	EAX = [0x53AB5] − 3 後推入成第 2 個參數（y）；等於模式 5 的範圍半徑，src/ 寫成 y - 3	
-I:000124f4:0	named_const	游標 sprite 表的 sprite 索引 3：菱形範圍左端頂點格；src/ 寫成字面值	000124f4,000124f6,000124fc,00012501,00012504,00012505	agent	模式 5：推入 3、y、x−3，畫在 (x−3,y)	
+I:000124f4:0	named_const	`CURSOR_SPRITE_OPEN_RIGHT`	000124f4,000124f6,000124fc,00012501,00012504,00012505	agent	模式 5：推入 3、y、x−3，畫在 (x−3,y) 【中性寫法】游標 sprite 表的 sprite 索引 3：菱形範圍左端頂點格；src/ 寫成字面值	
 I:00012501:1	plain_value	座標位移 3：半徑 3 菱形頂點格相對游標的 x 距離（x−3）	000124fc,00012501,00012504	agent	EAX = [0x53AB1] − 3 後推入成第 1 個參數（x）；src/ 寫成 x - 3	
-I:0001250d:0	named_const	游標 sprite 表的 sprite 索引 4：菱形範圍右端頂點格；src/ 寫成字面值	0001250d,0001250f,00012515,0001251a,0001251d,0001251e	agent	模式 5：推入 4、y、x+3，畫在 (x+3,y)	
+I:0001250d:0	named_const	`CURSOR_SPRITE_OPEN_LEFT`	0001250d,0001250f,00012515,0001251a,0001251d,0001251e	agent	模式 5：推入 4、y、x+3，畫在 (x+3,y) 【中性寫法】游標 sprite 表的 sprite 索引 4：菱形範圍右端頂點格；src/ 寫成字面值	
 I:0001251a:1	plain_value	座標位移 3：半徑 3 菱形頂點格相對游標的 x 距離（x+3）	00012515,0001251a,0001251d	agent	EAX = [0x53AB1] + 3 後推入成第 1 個參數（x）；src/ 寫成 x + 3	
-I:00012526:0	named_const	游標 sprite 表的 sprite 索引 5：菱形範圍下端頂點格；src/ 寫成字面值	00012526,00012528,0001252d,00012530,00012531,00012537	agent	模式 5：推入 5、y+3、x，畫在 (x,y+3)	
+I:00012526:0	named_const	`CURSOR_SPRITE_OPEN_TOP`	00012526,00012528,0001252d,00012530,00012531,00012537	agent	模式 5：推入 5、y+3、x，畫在 (x,y+3) 【中性寫法】游標 sprite 表的 sprite 索引 5：菱形範圍下端頂點格；src/ 寫成字面值	
 I:0001252d:1	plain_value	座標位移 3：半徑 3 菱形頂點格相對游標的 y 距離（y+3）	00012528,0001252d,00012530	agent	EAX = [0x53AB5] + 3 後推入成第 2 個參數（y）；src/ 寫成 y + 3	
-I:0001253f:0	named_const	游標 sprite 表的 sprite 索引 6：菱形範圍左上斜邊格（第 1 格）；src/ 寫成字面值	0001253f,00012541,00012546,00012549,0001254a,0001254f,00012550,00012551	agent	模式 5：推入 6、y−2、x−1，畫在 (x−1,y−2)	
+I:0001253f:0	named_const	`CURSOR_SPRITE_EDGES_TOP_LEFT`	0001253f,00012541,00012546,00012549,0001254a,0001254f,00012550,00012551	agent	模式 5：推入 6、y−2、x−1，畫在 (x−1,y−2) 【中性寫法】游標 sprite 表的 sprite 索引 6：菱形範圍左上斜邊格（第 1 格）；src/ 寫成字面值	
 I:00012546:1	plain_value	座標位移 2：半徑 3 菱形左上斜邊格相對游標的 y 距離（y−2）	00012541,00012546,00012549	agent	EAX = [0x53AB5] − 2 後推入成第 2 個參數（y），配合 x−1 落在曼哈頓距離 3 的邊界；src/ 寫成 y - 2	
-I:00012559:0	named_const	游標 sprite 表的 sprite 索引 6：菱形範圍左上斜邊格（第 2 格）；src/ 寫成字面值	00012559,0001255b,00012560,00012561,00012562,00012567,0001256a,0001256b	agent	模式 5：推入 6、y−1、x−2，畫在 (x−2,y−1)；同一個 sprite 在左上斜邊用兩次	
+I:00012559:0	named_const	`CURSOR_SPRITE_EDGES_TOP_LEFT`	00012559,0001255b,00012560,00012561,00012562,00012567,0001256a,0001256b	agent	模式 5：推入 6、y−1、x−2，畫在 (x−2,y−1)；同一個 sprite 在左上斜邊用兩次 【中性寫法】游標 sprite 表的 sprite 索引 6：菱形範圍左上斜邊格（第 2 格）；src/ 寫成字面值	
 I:00012567:1	plain_value	座標位移 2：半徑 3 菱形左上斜邊格相對游標的 x 距離（x−2）	00012562,00012567,0001256a	agent	EAX = [0x53AB1] − 2 後推入成第 1 個參數（x），配合 y−1；src/ 寫成 x - 2	
-I:00012573:0	named_const	游標 sprite 表的 sprite 索引 7：菱形範圍右上斜邊格（第 1 格）；src/ 寫成字面值	00012573,00012575,0001257a,0001257d,0001257e,00012583,00012584,00012585	agent	模式 5：推入 7、y−2、x+1，畫在 (x+1,y−2)	
+I:00012573:0	named_const	`CURSOR_SPRITE_EDGES_TOP_RIGHT`	00012573,00012575,0001257a,0001257d,0001257e,00012583,00012584,00012585	agent	模式 5：推入 7、y−2、x+1，畫在 (x+1,y−2) 【中性寫法】游標 sprite 表的 sprite 索引 7：菱形範圍右上斜邊格（第 1 格）；src/ 寫成字面值	
 I:0001257a:1	plain_value	座標位移 2：半徑 3 菱形右上斜邊格相對游標的 y 距離（y−2）	00012575,0001257a,0001257d	agent	EAX = [0x53AB5] − 2 後推入成第 2 個參數（y），配合 x+1；src/ 寫成 y - 2	
-I:0001258d:0	named_const	游標 sprite 表的 sprite 索引 7：菱形範圍右上斜邊格（第 2 格）；src/ 寫成字面值	0001258d,0001258f,00012594,00012595,00012596,0001259b,0001259e,0001259f	agent	模式 5：推入 7、y−1、x+2，畫在 (x+2,y−1)	
+I:0001258d:0	named_const	`CURSOR_SPRITE_EDGES_TOP_RIGHT`	0001258d,0001258f,00012594,00012595,00012596,0001259b,0001259e,0001259f	agent	模式 5：推入 7、y−1、x+2，畫在 (x+2,y−1) 【中性寫法】游標 sprite 表的 sprite 索引 7：菱形範圍右上斜邊格（第 2 格）；src/ 寫成字面值	
 I:0001259b:1	plain_value	座標位移 2：半徑 3 菱形右上斜邊格相對游標的 x 距離（x+2）	00012596,0001259b,0001259e	agent	EAX = [0x53AB1] + 2 後推入成第 1 個參數（x），配合 y−1；src/ 寫成 x + 2	
-I:000125a7:0	named_const	游標 sprite 表的 sprite 索引 8：菱形範圍左下斜邊格（第 1 格）；src/ 寫成字面值	000125a7,000125a9,000125ae,000125b1,000125b2,000125b7,000125b8,000125b9	agent	模式 5：推入 8、y+2、x−1，畫在 (x−1,y+2)	
+I:000125a7:0	named_const	`CURSOR_SPRITE_EDGES_BOTTOM_LEFT`	000125a7,000125a9,000125ae,000125b1,000125b2,000125b7,000125b8,000125b9	agent	模式 5：推入 8、y+2、x−1，畫在 (x−1,y+2) 【中性寫法】游標 sprite 表的 sprite 索引 8：菱形範圍左下斜邊格（第 1 格）；src/ 寫成字面值	
 I:000125ae:1	plain_value	座標位移 2：半徑 3 菱形左下斜邊格相對游標的 y 距離（y+2）	000125a9,000125ae,000125b1	agent	EAX = [0x53AB5] + 2 後推入成第 2 個參數（y），配合 x−1；src/ 寫成 y + 2	
-I:000125c1:0	named_const	游標 sprite 表的 sprite 索引 8：菱形範圍左下斜邊格（第 2 格）；src/ 寫成字面值	000125c1,000125c3,000125c8,000125c9,000125ca,000125cf,000125d2,000125d3	agent	模式 5：推入 8、y+1、x−2，畫在 (x−2,y+1)	
+I:000125c1:0	named_const	`CURSOR_SPRITE_EDGES_BOTTOM_LEFT`	000125c1,000125c3,000125c8,000125c9,000125ca,000125cf,000125d2,000125d3	agent	模式 5：推入 8、y+1、x−2，畫在 (x−2,y+1) 【中性寫法】游標 sprite 表的 sprite 索引 8：菱形範圍左下斜邊格（第 2 格）；src/ 寫成字面值	
 I:000125cf:1	plain_value	座標位移 2：半徑 3 菱形左下斜邊格相對游標的 x 距離（x−2）	000125ca,000125cf,000125d2	agent	EAX = [0x53AB1] − 2 後推入成第 1 個參數（x），配合 y+1；src/ 寫成 x - 2	
-I:000125db:0	named_const	游標 sprite 表的 sprite 索引 9：菱形範圍右下斜邊格（第 1 格）；src/ 寫成字面值	000125db,000125dd,000125e2,000125e5,000125e6,000125eb,000125ec,000125ed	agent	模式 5：推入 9、y+2、x+1，畫在 (x+1,y+2)	
+I:000125db:0	named_const	`CURSOR_SPRITE_EDGES_BOTTOM_RIGHT`	000125db,000125dd,000125e2,000125e5,000125e6,000125eb,000125ec,000125ed	agent	模式 5：推入 9、y+2、x+1，畫在 (x+1,y+2) 【中性寫法】游標 sprite 表的 sprite 索引 9：菱形範圍右下斜邊格（第 1 格）；src/ 寫成字面值	
 I:000125e2:1	plain_value	座標位移 2：半徑 3 菱形右下斜邊格相對游標的 y 距離（y+2）	000125dd,000125e2,000125e5	agent	EAX = [0x53AB5] + 2 後推入成第 2 個參數（y），配合 x+1；src/ 寫成 y + 2	
-I:000125f5:0	named_const	游標 sprite 表的 sprite 索引 9：菱形範圍右下斜邊格（第 2 格）；src/ 寫成字面值	000125f5,000125f7,000125fc,000125fd,000125fe,00012603,00012606,00012607	agent	模式 5：推入 9、y+1、x+2，畫在 (x+2,y+1)	
+I:000125f5:0	named_const	`CURSOR_SPRITE_EDGES_BOTTOM_RIGHT`	000125f5,000125f7,000125fc,000125fd,000125fe,00012603,00012606,00012607	agent	模式 5：推入 9、y+1、x+2，畫在 (x+2,y+1) 【中性寫法】游標 sprite 表的 sprite 索引 9：菱形範圍右下斜邊格（第 2 格）；src/ 寫成字面值	
 I:00012603:1	plain_value	座標位移 2：半徑 3 菱形右下斜邊格相對游標的 x 距離（x+2）	000125fe,00012603,00012606	agent	EAX = [0x53AB1] + 2 後推入成第 1 個參數（x），配合 y+1；src/ 寫成 x + 2	
-I:0001260f:0	named_const	游標 sprite 表的 sprite 索引 0xA：菱形範圍內部上方軸線格；src/ 寫成字面值	0001260f,00012611,00012616,00012619,0001261a,00012620	agent	模式 5：推入 0xA、y−2、x，畫在 (x,y−2)，在中心與上端頂點之間	
+I:0001260f:0	named_const	`CURSOR_SPRITE_CORNERS_TOP`	0001260f,00012611,00012616,00012619,0001261a,00012620	agent	模式 5：推入 0xA、y−2、x，畫在 (x,y−2)，在中心與上端頂點之間 【中性寫法】游標 sprite 表的 sprite 索引 0xA：菱形範圍內部上方軸線格；src/ 寫成字面值	
 I:00012616:1	plain_value	座標位移 2：半徑 3 菱形內部上方軸線格相對游標的 y 距離（y−2）	00012611,00012616,00012619	agent	EAX = [0x53AB5] − 2 後推入成第 2 個參數（y）；src/ 寫成 y - 2	
-I:00012628:0	named_const	游標 sprite 表的 sprite 索引 0xB：菱形範圍內部左方軸線格；src/ 寫成字面值	00012628,0001262a,00012630,00012635,00012638,00012639	agent	模式 5：推入 0xB、y、x−2，畫在 (x−2,y)	
+I:00012628:0	named_const	`CURSOR_SPRITE_CORNERS_LEFT`	00012628,0001262a,00012630,00012635,00012638,00012639	agent	模式 5：推入 0xB、y、x−2，畫在 (x−2,y) 【中性寫法】游標 sprite 表的 sprite 索引 0xB：菱形範圍內部左方軸線格；src/ 寫成字面值	
 I:00012635:1	plain_value	座標位移 2：半徑 3 菱形內部左方軸線格相對游標的 x 距離（x−2）	00012630,00012635,00012638	agent	EAX = [0x53AB1] − 2 後推入成第 1 個參數（x）；src/ 寫成 x - 2	
-I:00012641:0	named_const	游標 sprite 表的 sprite 索引 0xC：菱形範圍內部右方軸線格；src/ 寫成字面值	00012641,00012643,00012649,0001264e,00012651,00012652	agent	模式 5：推入 0xC、y、x+2，畫在 (x+2,y)	
+I:00012641:0	named_const	`CURSOR_SPRITE_CORNERS_RIGHT`	00012641,00012643,00012649,0001264e,00012651,00012652	agent	模式 5：推入 0xC、y、x+2，畫在 (x+2,y) 【中性寫法】游標 sprite 表的 sprite 索引 0xC：菱形範圍內部右方軸線格；src/ 寫成字面值	
 I:0001264e:1	plain_value	座標位移 2：半徑 3 菱形內部右方軸線格相對游標的 x 距離（x+2）	00012649,0001264e,00012651	agent	EAX = [0x53AB1] + 2 後推入成第 1 個參數（x）；src/ 寫成 x + 2	
-I:0001265a:0	named_const	游標 sprite 表的 sprite 索引 0xD：菱形範圍內部下方軸線格；src/ 寫成字面值	0001265a,0001265c,00012661,00012664,00012665,0001266b	agent	模式 5：推入 0xD、y+2、x，畫在 (x,y+2)	
+I:0001265a:0	named_const	`CURSOR_SPRITE_CORNERS_BOTTOM`	0001265a,0001265c,00012661,00012664,00012665,0001266b	agent	模式 5：推入 0xD、y+2、x，畫在 (x,y+2) 【中性寫法】游標 sprite 表的 sprite 索引 0xD：菱形範圍內部下方軸線格；src/ 寫成字面值	
 I:00012661:1	plain_value	座標位移 2：半徑 3 菱形內部下方軸線格相對游標的 y 距離（y+2）	0001265c,00012661,00012664	agent	EAX = [0x53AB5] + 2 後推入成第 2 個參數（y）；src/ 寫成 y + 2	
-I:00012673:0	named_const	游標 sprite 表的 sprite 索引 0xF：半徑 3 菱形內部左上斜角格；src/ 寫成字面值	00012673,00012675,0001267a,0001267b,0001267c,00012681,00012682,00012683	agent	模式 5：推入 0xF、y−1、x−1，畫在 (x−1,y−1)；模式 4 的同一位置是邊界，用 sprite 6	
-I:0001268b:0	named_const	游標 sprite 表的 sprite 索引 0x10：半徑 3 菱形內部右上斜角格；src/ 寫成字面值	0001268b,0001268d,00012692,00012693,00012694,00012699,0001269a,0001269b	agent	模式 5：推入 0x10、y−1、x+1，畫在 (x+1,y−1)	
-I:000126a3:0	named_const	游標 sprite 表的 sprite 索引 0x11：半徑 3 菱形內部左下斜角格；src/ 寫成字面值	000126a3,000126a5,000126aa,000126ab,000126ac,000126b1,000126b2,000126b3	agent	模式 5：推入 0x11、y+1、x−1，畫在 (x−1,y+1)	
-I:000126bb:0	named_const	游標 sprite 表的 sprite 索引 0x12：半徑 3 菱形內部右下斜角格；src/ 寫成字面值	000126bb,000126bd,000126c2,000126c3,000126c4,000126c9,000126ca,000126cb,0001237c	agent	模式 5：推入 0x12、y+1、x+1 後 JMP 到 0x1237C 呼叫，畫在 (x+1,y+1)，0x12381 清堆疊、0x12384 返回；0x12 是傳給 callee 第 3 個參數的最大值	
-I:000126d0:1	named_const	`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 6（不畫 sprite，清除游標格 tile map 格的 +3 byte）；src/ 寫成 switch 的 case 字面值	000126d0,000126d7,000126d9	agent	相等時寫游標格的 tile map 格 byte 後返回；不等（0 或 1～6 以外）時 JNZ 到 0x126F6 直接返回，什麼都不做	
+I:00012673:0	named_const	`CURSOR_SPRITE_CORNER_TOP_LEFT`	00012673,00012675,0001267a,0001267b,0001267c,00012681,00012682,00012683	agent	模式 5：推入 0xF、y−1、x−1，畫在 (x−1,y−1)；模式 4 的同一位置是邊界，用 sprite 6 【中性寫法】游標 sprite 表的 sprite 索引 0xF：半徑 3 菱形內部左上斜角格；src/ 寫成字面值	
+I:0001268b:0	named_const	`CURSOR_SPRITE_CORNER_TOP_RIGHT`	0001268b,0001268d,00012692,00012693,00012694,00012699,0001269a,0001269b	agent	模式 5：推入 0x10、y−1、x+1，畫在 (x+1,y−1) 【中性寫法】游標 sprite 表的 sprite 索引 0x10：半徑 3 菱形內部右上斜角格；src/ 寫成字面值	
+I:000126a3:0	named_const	`CURSOR_SPRITE_CORNER_BOTTOM_LEFT`	000126a3,000126a5,000126aa,000126ab,000126ac,000126b1,000126b2,000126b3	agent	模式 5：推入 0x11、y+1、x−1，畫在 (x−1,y+1) 【中性寫法】游標 sprite 表的 sprite 索引 0x11：半徑 3 菱形內部左下斜角格；src/ 寫成字面值	
+I:000126bb:0	named_const	`CURSOR_SPRITE_CORNER_BOTTOM_RIGHT`	000126bb,000126bd,000126c2,000126c3,000126c4,000126c9,000126ca,000126cb,0001237c	agent	模式 5：推入 0x12、y+1、x+1 後 JMP 到 0x1237C 呼叫，畫在 (x+1,y+1)，0x12381 清堆疊、0x12384 返回；0x12 是傳給 callee 第 3 個參數的最大值 【中性寫法】游標 sprite 表的 sprite 索引 0x12：半徑 3 菱形內部右下斜角格；src/ 寫成字面值	
+I:000126d0:1	named_const	`CURSOR_OVERLAY_CLEAR_MARK`	000126d0,000126d7,000126d9	agent	相等時寫游標格的 tile map 格 byte 後返回；不等（0 或 1～6 以外）時 JNZ 到 0x126F6 直接返回，什麼都不做 【中性寫法】`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 6（不畫 sprite，清除游標格 tile map 格的 +3 byte）；src/ 寫成 switch 的 case 字面值	
 M:000126f1:W	array_elem	`data_fd2_battle_tile_map_ptr` 指向的 tile map 格陣列（4 byte header 後每格 4 byte）第 (游標 y × 地圖寬 + 游標 x) 格的 +3 byte	000126d9,000126de,000126e5,000126eb,000126f1	agent	EAX = [0x53AB5] × [0x53AC1] + [0x53AB1] 為格索引，EDX 為 tile map 起點，[EDX+EAX*4+7] 即起點 +4 header 後該格的 +3 byte；與 fd2_flood_fill_neighbor_step 紀錄的格 +3 殘餘步數標記 byte 是同一個位置（該處以 EBX 指向格 +3，0x4E18D、0x4E1A0）；函式內沒有座標邊界檢查	
 I:000126f1:1	plain_value	寫入值 0：把游標格的 +3 byte 清為 0	000126f1	agent	MOV byte 的立即數 0，單純清除，src/ 寫成 = 0	

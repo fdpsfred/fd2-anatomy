@@ -1,15 +1,15 @@
 key	class	target	basis	judge	note	range
-I:00017e16:0	named_const	320×200 畫面的 byte 數 0xFA00	00017e16,00017e1b,00017e23	agent	malloc 大小，結果寫入 0x53C5B（滑動動畫的工作緩衝區）	
-I:00017e28:0	named_const	320×200 畫面的 byte 數 0xFA00	00017e28,00017e2d,00017e35	agent	malloc 大小，結果寫入 0x53C5F（背景快照）	
-I:00017e3a:0	named_const	320×200 畫面的 byte 數 0xFA00	00017e3a,00017e3f,00017e47	agent	malloc 大小，結果寫入 0x53C63（面板來源）	
-I:00017e4c:0	named_const	320×200 畫面的 byte 數 0xFA00	00017e4c,00017e5c	agent	memmove(0x373C4) 第 3 個參數：把整個畫面複製到背景快照	
-I:00017e51:0	named_const	VGA 模式 13h 畫面記憶體線性位址 0xA0000	00017e51,00017e5c	agent	memmove 第 2 個參數（來源）	
-I:00017e64:0	named_const	320×200 畫面的 byte 數 0xFA00	00017e64,00017e75	agent	memmove 第 3 個參數：背景快照再複製到面板來源	
+I:00017e16:0	named_const	`SCREEN_SIZE`	00017e16,00017e1b,00017e23	agent	malloc 大小，結果寫入 0x53C5B（滑動動畫的工作緩衝區） 【中性寫法】320×200 畫面的 byte 數 0xFA00	
+I:00017e28:0	named_const	`SCREEN_SIZE`	00017e28,00017e2d,00017e35	agent	malloc 大小，結果寫入 0x53C5F（背景快照） 【中性寫法】320×200 畫面的 byte 數 0xFA00	
+I:00017e3a:0	named_const	`SCREEN_SIZE`	00017e3a,00017e3f,00017e47	agent	malloc 大小，結果寫入 0x53C63（面板來源） 【中性寫法】320×200 畫面的 byte 數 0xFA00	
+I:00017e4c:0	named_const	`SCREEN_SIZE`	00017e4c,00017e5c	agent	memmove(0x373C4) 第 3 個參數：把整個畫面複製到背景快照 【中性寫法】320×200 畫面的 byte 數 0xFA00	
+I:00017e51:0	named_const	`SCREEN_BASE`	00017e51,00017e5c	agent	memmove 第 2 個參數（來源） 【中性寫法】VGA 模式 13h 畫面記憶體線性位址 0xA0000	
+I:00017e64:0	named_const	`SCREEN_SIZE`	00017e64,00017e75	agent	memmove 第 3 個參數：背景快照再複製到面板來源 【中性寫法】320×200 畫面的 byte 數 0xFA00	
 S:00017e83:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：戰場 `runtime_char` 陣列索引	00017e15,00017e7d,00017e83,00017e87	agent	PUSH EBX 與一個 PUSH 後 ESP 為入口 −8，+0xC 得 +4；fd2_render_status_screen_static_layout 第 1 個參數	
-I:00017e95:0	named_const	不醒目顯示任何背包格的哨兵 −1	00017e95,00017e9b	agent	fd2_render_inventory_item_grid 第 2 個參數；沒有格號等於 −1	
+I:00017e95:0	named_const	`INVENTORY_GRID_NO_HIGHLIGHT`	00017e95,00017e9b	agent	fd2_render_inventory_item_grid 第 2 個參數；沒有格號等於 −1 【中性寫法】不醒目顯示任何背包格的哨兵 −1	
 S:00017e97:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：戰場 `runtime_char` 陣列索引	00017e97,00017e9b	agent	兩個 PUSH 後 ESP 為入口 −0xC，+0x10 得 +4；fd2_render_inventory_item_grid 第 1 個參數	
-I:00017ea3:1	named_const	狀態畫面滑入動畫的起始畫格 0xB（共 12 格，倒數到 0）	00017ea3,00017ec5,00017ec6,00017ec8	agent	EBX 從 0xB 遞減，小於 0 時 JL 到 fd2_wrapper_clear_keyboard_buffer；fd2_render_status_screen_slide_frame 接受 0～0xB	
-I:00017eca:1	named_const	狀態畫面滑入動畫的起始畫格 0xB（播放音效的畫格之一）	00017eca,00017ecd,00017ed4	agent	第一個畫格播放音效	
+I:00017ea3:1	named_const	`STATUS_SLIDE_FRAME_COUNT - 1`	00017ea3,00017ec5,00017ec6,00017ec8	agent	EBX 從 0xB 遞減，小於 0 時 JL 到 fd2_wrapper_clear_keyboard_buffer；fd2_render_status_screen_slide_frame 接受 0～0xB 【中性寫法】狀態畫面滑入動畫的起始畫格 0xB（共 12 格，倒數到 0）	
+I:00017eca:1	named_const	`STATUS_SLIDE_FRAME_COUNT - 1`	00017eca,00017ecd,00017ed4	agent	第一個畫格播放音效 【中性寫法】狀態畫面滑入動畫的起始畫格 0xB（播放音效的畫格之一）	
 I:00017ecf:1	plain_value	播放第二次音效的畫格 5	00017ecf,00017ed2,00017ed4	agent	中間面板開始出現的畫格；依 fd2_render_status_screen_slide_frame 的紀錄畫格小於 6 時畫中間面板	
 I:00017ed4:0	plain_value	播放次數 1	00017ed4,00017ede	agent	fd2_play_sfx_with_handle 第 3 個參數	
-I:00017ed6:0	named_const	0x53EEC 音效庫中的音效索引 5（面板滑動音效）	00017ed6,00017ed8,00017ede	agent	fd2_play_sfx_with_handle 第 2 個參數，第 1 個參數是 0x53EEC	
+I:00017ed6:0	named_const	`COMMON_SFX_PANEL_SLIDE_IN`	00017ed6,00017ed8,00017ede	agent	fd2_play_sfx_with_handle 第 2 個參數，第 1 個參數是 0x53EEC 【中性寫法】0x53EEC 音效庫中的音效索引 5（面板滑動音效）	

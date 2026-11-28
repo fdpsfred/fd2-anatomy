@@ -1,27 +1,27 @@
 key	class	target	basis	judge	note	range
-I:00016e31:1	named_const	肖像槽位移 0x728（5×0x140 + 232：第 5 列第 232 欄），與 `data_fd2_dialog_active_portrait_blit_offset` 比較；src/ 寫成字面值 0x728，沒有具名常數	00016e31,00016e3b	agent	肖像槽位移相等就跳到 0x16E4D 進入捲動，否則在 0x16E3D 再比 0x9017；與 fd2_display_dialog_scene 設定的槽值相同	
-I:00016e3d:1	named_const	以鏡像繪製的肖像槽位移 0x9017（115×0x140 + 87：第 115 列第 87 欄），與 `data_fd2_dialog_active_portrait_blit_offset` 比較；src/ 寫成字面值 0x9017，沒有具名常數	00016e3d,00016e47	agent	兩個槽值都不符時 JNZ 跳到 0x16F07 直接 POP 返回，不捲動	
-I:00016e4d:1	named_const	肖像槽位移 0x728，與 `data_fd2_dialog_active_portrait_blit_offset` 比較；src/ 寫成字面值 0x728，沒有具名常數	00016e4d,00016e57,00016e59,00016e60	agent	第二次比較同一個槽值，決定文字區基底：等於 0x728 選 0xA0B4F，否則（此時只可能是 0x9017）選 0xA951F	
-I:00016e59:1	named_const	槽位移 0x728 時文字區的 VGA 畫面位址 0xA0B4F（0xA0000 + 9×0x140 + 15：第 9 列第 15 欄）；src/ 寫成字面值 0xa0b4f，沒有具名常數	00016e59,00016e7b,00016e89,00016ea2,00016ef8	agent	硬體位址：存進 ESI；每列 memmove 的目的與來源是 列×0x140 + ESI − 1（第 14 欄起），memset 的目的是 ESI + 0x5A00（第 81 列第 15 欄起），比 memmove 的欄位起點右移 1 byte	
-I:00016e60:1	named_const	槽位移 0x9017 時文字區的 VGA 畫面位址 0xA951F（0xA0000 + 119×0x140 + 95：第 119 列第 95 欄）；src/ 寫成字面值 0xa951f，沒有具名常數	00016e60,00016e7b,00016e89,00016ea2,00016ef8	agent	硬體位址：存進 ESI，用法同 0xA0B4F；memmove 從第 94 欄起，memset 從第 191 列第 95 欄起	
-I:00016e69:0	named_const	對話文字區每列寬度 0xD0（208 byte）；src/ 寫成字面值 0xd0，沒有具名常數	00016e69,00016e8d	agent	畫面幾何：最先推入，成為 memmove 的第 3 個參數 n（每列搬移的 byte 數）	
+I:00016e31:1	named_const	`DIALOG_PORTRAIT_POS_TOP`	00016e31,00016e3b	agent	肖像槽位移相等就跳到 0x16E4D 進入捲動，否則在 0x16E3D 再比 0x9017；與 fd2_display_dialog_scene 設定的槽值相同 【中性寫法】肖像槽位移 0x728（5×0x140 + 232：第 5 列第 232 欄），與 `data_fd2_dialog_active_portrait_blit_offset` 比較；src/ 寫成字面值 0x728，沒有具名常數	
+I:00016e3d:1	named_const	`DIALOG_PORTRAIT_POS_BOTTOM`	00016e3d,00016e47	agent	兩個槽值都不符時 JNZ 跳到 0x16F07 直接 POP 返回，不捲動 【中性寫法】以鏡像繪製的肖像槽位移 0x9017（115×0x140 + 87：第 115 列第 87 欄），與 `data_fd2_dialog_active_portrait_blit_offset` 比較；src/ 寫成字面值 0x9017，沒有具名常數	
+I:00016e4d:1	named_const	`DIALOG_PORTRAIT_POS_TOP`	00016e4d,00016e57,00016e59,00016e60	agent	第二次比較同一個槽值，決定文字區基底：等於 0x728 選 0xA0B4F，否則（此時只可能是 0x9017）選 0xA951F 【中性寫法】肖像槽位移 0x728，與 `data_fd2_dialog_active_portrait_blit_offset` 比較；src/ 寫成字面值 0x728，沒有具名常數	
+I:00016e59:1	named_const	`PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 15, 9)`	00016e59,00016e7b,00016e89,00016ea2,00016ef8	agent	硬體位址：存進 ESI；每列 memmove 的目的與來源是 列×0x140 + ESI − 1（第 14 欄起），memset 的目的是 ESI + 0x5A00（第 81 列第 15 欄起），比 memmove 的欄位起點右移 1 byte 【中性寫法】槽位移 0x728 時文字區的 VGA 畫面位址 0xA0B4F（0xA0000 + 9×0x140 + 15：第 9 列第 15 欄）；src/ 寫成字面值 0xa0b4f，沒有具名常數	
+I:00016e60:1	named_const	`PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119)`	00016e60,00016e7b,00016e89,00016ea2,00016ef8	agent	硬體位址：存進 ESI，用法同 0xA0B4F；memmove 從第 94 欄起，memset 從第 191 列第 95 欄起 【中性寫法】槽位移 0x9017 時文字區的 VGA 畫面位址 0xA951F（0xA0000 + 119×0x140 + 95：第 119 列第 95 欄）；src/ 寫成字面值 0xa951f，沒有具名常數	
+I:00016e69:0	named_const	`PORTRAIT_DIALOG_TEXT_WIDTH`	00016e69,00016e8d	agent	畫面幾何：最先推入，成為 memmove 的第 3 個參數 n（每列搬移的 byte 數） 【中性寫法】對話文字區每列寬度 0xD0（208 byte）；src/ 寫成字面值 0xd0，沒有具名常數	
 D:00016e6e:1	plain_value	每趟捲動的列數 3：來源列是目的列 +3	00016e6e-00016e7e,00016e8d	agent	LEA EDX,[EBX+3] 後乘 0x140、加 ESI、減 1，第二個推入，成為 memmove 的第 2 個參數 src；EBX 是目的列索引，所以畫面內容每趟上移 3 列	
 I:00016e73:1	stride_part	畫面列距 0x140 的乘法組成：×4（SHL 2）	00016e71-00016e78	agent	(列+3)×4 + (列+3) 得 ×5，再 SHL 6 得 ×0x140（320 byte 列距），計算 memmove 的來源列位移	
 I:00016e78:1	stride_part	畫面列距 0x140 的乘法組成：×64（SHL 6）	00016e73-00016e7b	agent	接在 ×5 之後，合計 ×0x140，計算 memmove 的來源列位移	
 I:00016e81:1	stride_part	畫面列距 0x140 的乘法組成：×4（SHL 2）	00016e7f-00016e86	agent	列×4 + 列 得 ×5，再 SHL 6 得 ×0x140，計算 memmove 的目的列位移	
 I:00016e86:1	stride_part	畫面列距 0x140 的乘法組成：×64（SHL 6）	00016e81-00016e8c	agent	接在 ×5 之後，合計 ×0x140，加 ESI 減 1 後推入成為 memmove 的第 1 個參數 dst	
-I:00016e96:1	named_const	每趟搬移的列數 0x48（72 列）；src/ 寫成字面值 0x48，沒有具名常數	00016e95-00016e99,00016eb7,00016eb9	agent	畫面幾何：EBX 是目的列索引，從 0 數到 0x47，每列 memmove 一次；0x5A00 = 0x48×0x140 是緊接其後的那一列	
-I:00016e9b:0	named_const	對話文字區每列寬度 0xD0（208 byte）；src/ 寫成字面值 0xd0，沒有具名常數	00016e9b,00016ea9	agent	畫面幾何：最先推入，成為 memset 的第 3 個參數 n	
-I:00016ea0:0	named_const	對話文字區底色的調色盤索引 0x4A；src/ 寫成字面值 0x4a，沒有具名常數	00016ea0,00016ea9	agent	第二個推入，成為 memset 的第 2 個參數（填入值），把搬移後最下方的那一列清成底色；src/ 的呼叫者傳給 fd2_display_dialog_scene 的 glyph_bg_color 也是 0x4a	
-D:00016ea2:1	named_const	文字區基底到第 0x48 列的位移 0x5A00（0x48 列 × 0x140 列距）；src/ 寫成字面值 0x5a00，沒有具名常數	00016ea2-00016ea9	agent	畫面幾何：LEA EAX,[ESI+0x5A00] 後推入，成為 memset 的第 1 個參數 dst；注意加在 ESI 本身而不是 ESI−1，所以清除的欄位比 memmove 的範圍右移 1 byte	
+I:00016e96:1	named_const	`PORTRAIT_DIALOG_TEXT_SCROLL_ROWS`	00016e95-00016e99,00016eb7,00016eb9	agent	畫面幾何：EBX 是目的列索引，從 0 數到 0x47，每列 memmove 一次；0x5A00 = 0x48×0x140 是緊接其後的那一列 【中性寫法】每趟搬移的列數 0x48（72 列）；src/ 寫成字面值 0x48，沒有具名常數	
+I:00016e9b:0	named_const	`PORTRAIT_DIALOG_TEXT_WIDTH`	00016e9b,00016ea9	agent	畫面幾何：最先推入，成為 memset 的第 3 個參數 n 【中性寫法】對話文字區每列寬度 0xD0（208 byte）；src/ 寫成字面值 0xd0，沒有具名常數	
+I:00016ea0:0	named_const	`DIALOG_TEXT_BG_COLOR`	00016ea0,00016ea9	agent	第二個推入，成為 memset 的第 2 個參數（填入值），把搬移後最下方的那一列清成底色；src/ 的呼叫者傳給 fd2_display_dialog_scene 的 glyph_bg_color 也是 0x4a 【中性寫法】對話文字區底色的調色盤索引 0x4A；src/ 寫成字面值 0x4a，沒有具名常數	
+D:00016ea2:1	named_const	`PORTRAIT_DIALOG_TEXT_SCROLL_ROWS * SCREEN_PITCH`	00016ea2-00016ea9	agent	畫面幾何：LEA EAX,[ESI+0x5A00] 後推入，成為 memset 的第 1 個參數 dst；注意加在 ESI 本身而不是 ESI−1，所以清除的欄位比 memmove 的範圍右移 1 byte 【中性寫法】文字區基底到第 0x48 列的位移 0x5A00（0x48 列 × 0x140 列距）；src/ 寫成字面值 0x5a00，沒有具名常數	
 I:00016eb2:1	plain_value	每次上移 3 列的趟數 5	00016e65,00016e67,00016eb1-00016eb5	agent	EDI 從 0 數到 4，每趟執行一次 72 列 memmove 加一次 memset；5 趟 ×3 列 加上之後一趟 4 列，共上移 19 列（一行文字）	
-I:00016ebf:0	named_const	對話文字區每列寬度 0xD0（208 byte）；src/ 寫成字面值 0xd0，沒有具名常數	00016ebf,00016ee3	agent	畫面幾何：最先推入，成為最後一趟 memmove 的第 3 個參數 n	
+I:00016ebf:0	named_const	`PORTRAIT_DIALOG_TEXT_WIDTH`	00016ebf,00016ee3	agent	畫面幾何：最先推入，成為最後一趟 memmove 的第 3 個參數 n 【中性寫法】對話文字區每列寬度 0xD0（208 byte）；src/ 寫成字面值 0xd0，沒有具名常數	
 D:00016ec4:1	plain_value	最後一趟捲動的列數 4：來源列是目的列 +4	00016ec4-00016ed4,00016ee3	agent	LEA EDX,[EBX+4] 後乘 0x140、加 ESI、減 1，成為 memmove 的第 2 個參數 src；補足 5×3 之後的 4 列	
 I:00016ec9:1	stride_part	畫面列距 0x140 的乘法組成：×4（SHL 2）	00016ec7-00016ece	agent	(列+4)×5 再 ×64 得 ×0x140，計算 memmove 的來源列位移	
 I:00016ece:1	stride_part	畫面列距 0x140 的乘法組成：×64（SHL 6）	00016ec9-00016ed1	agent	接在 ×5 之後，合計 ×0x140，計算 memmove 的來源列位移	
 I:00016ed7:1	stride_part	畫面列距 0x140 的乘法組成：×4（SHL 2）	00016ed5-00016edc	agent	列×5 再 ×64 得 ×0x140，計算 memmove 的目的列位移	
 I:00016edc:1	stride_part	畫面列距 0x140 的乘法組成：×64（SHL 6）	00016ed7-00016ee2	agent	接在 ×5 之後，合計 ×0x140，加 ESI 減 1 後推入成為 memmove 的第 1 個參數 dst	
-I:00016eec:1	named_const	每趟搬移的列數 0x48（72 列）；src/ 寫成字面值 0x48，沒有具名常數	00016ebb,00016ebd,00016eeb-00016eef	agent	畫面幾何：最後一趟的列迴圈，EBX 從 0 數到 0x47	
-I:00016ef1:0	named_const	對話文字區每列寬度 0xD0（208 byte）；src/ 寫成字面值 0xd0，沒有具名常數	00016ef1,00016eff	agent	畫面幾何：最先推入，成為 memset 的第 3 個參數 n	
-I:00016ef6:0	named_const	對話文字區底色的調色盤索引 0x4A；src/ 寫成字面值 0x4a，沒有具名常數	00016ef6,00016eff	agent	第二個推入，成為 memset 的第 2 個參數（填入值），清除最後一趟搬移後第 0x48 列	
-I:00016ef8:1	named_const	文字區基底到第 0x48 列的位移 0x5A00（0x48 列 × 0x140 列距）；src/ 寫成字面值 0x5a00，沒有具名常數	00016ef8-00016eff	agent	畫面幾何：ADD ESI,0x5A00 後推入，成為 memset 的第 1 個參數 dst；ESI 之後不再使用（0x16F04 後直接 POP 返回）	
+I:00016eec:1	named_const	`PORTRAIT_DIALOG_TEXT_SCROLL_ROWS`	00016ebb,00016ebd,00016eeb-00016eef	agent	畫面幾何：最後一趟的列迴圈，EBX 從 0 數到 0x47 【中性寫法】每趟搬移的列數 0x48（72 列）；src/ 寫成字面值 0x48，沒有具名常數	
+I:00016ef1:0	named_const	`PORTRAIT_DIALOG_TEXT_WIDTH`	00016ef1,00016eff	agent	畫面幾何：最先推入，成為 memset 的第 3 個參數 n 【中性寫法】對話文字區每列寬度 0xD0（208 byte）；src/ 寫成字面值 0xd0，沒有具名常數	
+I:00016ef6:0	named_const	`DIALOG_TEXT_BG_COLOR`	00016ef6,00016eff	agent	第二個推入，成為 memset 的第 2 個參數（填入值），清除最後一趟搬移後第 0x48 列 【中性寫法】對話文字區底色的調色盤索引 0x4A；src/ 寫成字面值 0x4a，沒有具名常數	
+I:00016ef8:1	named_const	`PORTRAIT_DIALOG_TEXT_SCROLL_ROWS * SCREEN_PITCH`	00016ef8-00016eff	agent	畫面幾何：ADD ESI,0x5A00 後推入，成為 memset 的第 1 個參數 dst；ESI 之後不再使用（0x16F04 後直接 POP 返回） 【中性寫法】文字區基底到第 0x48 列的位移 0x5A00（0x48 列 × 0x140 列距）；src/ 寫成字面值 0x5a00，沒有具名常數	

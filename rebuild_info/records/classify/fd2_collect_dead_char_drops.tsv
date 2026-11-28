@@ -2,11 +2,11 @@ key	class	target	basis	judge	note	range
 S:0001b660:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：呼叫者提供的掉落紀錄輸出緩衝區位址（每筆 3 byte）	0001b65d-0001b660,0001b6a9,0001b6ab	agent	PUSH EBX/ESI/EDI 三次後 [ESP+0x10] 即入口 +4；存進 EDI，每筆以 EDI + 筆數×3 當 memmove 的第 1 個參數 dst；唯一呼叫者 0x15433 傳的是自己框架內緩衝區位址（0x1542E LEA EAX,[ESP+0x20]）	
 I:0001b675:1	stride_part	`runtime_char` 大小 0x50 的乘法分解：索引 SHL 2 加索引得 ×5	0001b673-0001b67a,0001b683	agent	×5 後 0x1B67A 再 SHL 4 得 ×0x50（`RUNTIME_CHAR_SIZE`），加上 `data_fd2_battle_runtime_char_array_ptr` 得第 EBX 個角色	
 I:0001b67a:1	stride_part	`runtime_char` 大小 0x50 的乘法分解：×5 後 SHL 4 得 ×0x50	0001b673-0001b67a,0001b683	agent	與 0x1B675 合成 ×0x50（`RUNTIME_CHAR_SIZE`）	
-M:0001b685:R	struct_field	`runtime_char` +0x05（uint8，`flags`）	0001b683,0001b685,0001b689	agent	測試 bit0 死亡旗標，已設的角色跳過（JNZ 回 0x1B66A 遞增）	
-I:0001b685:1	named_const	死亡旗標位元遮罩 1；src/ 寫成 `CHARFLAG_DEAD`	0001b685,0001b689	agent	位元遮罩：TEST 的運算元本身就是遮罩，設了就跳過該角色	
-M:0001b68b:R	struct_field	`runtime_char` +0x31（uint8，`drop.kind`）：3 byte 掉落紀錄的第 0 byte（掉落種類）	0001b68b,0001b68f,0001b692	agent	不等於 3 的角色跳過；等於 3 時連同後 2 byte 整筆複製到輸出緩衝區	
-I:0001b68f:1	named_const	掉落種類值 3（劇本對白）；src/ 寫成字面值 3，沒有具名常數	0001b68b-0001b692,0001ac26-0001ac49	agent	列舉值：fd2_process_battle_drop_entries 在 0x1AC26 以 CMP EAX,0x3 分派到以 [0x53A79] 文字與紀錄值為頁號的 0x15F84 對白顯示呼叫（0x1AC49）；本函式只收集種類 3 的紀錄	
-M:0001b694:R	struct_field	`runtime_char` +0x40（uint16，`hp_current`）	0001b694-0001b69a	agent	MOVZX 後 TEST/JG：大於 0（無號擴展後即不為 0）跳過，只收集 HP 為 0 的角色	
-I:0001b69c:0	named_const	掉落紀錄的大小 3 byte（等於每筆紀錄長度）；src/ 寫成字面值 3，沒有具名常數	0001b69c,0001b6ac	agent	推入成為 memmove 的第 3 個參數 n；與 0x1B6A4 的 ×3 輸出列距相同	
-I:0001b69e:1	field_offset	`runtime_char` +0x31（`drop`）掉落紀錄起點的欄位位移	0001b69e,0001b6a1,0001b6ac	agent	EAX 此時是角色指標，加 0x31 後推入成為 memmove 的第 2 個參數 src	
+M:0001b685:R	struct_field	`runtime_char.flags`	0001b683,0001b685,0001b689	agent	測試 bit0 死亡旗標，已設的角色跳過（JNZ 回 0x1B66A 遞增） 【中性寫法】`runtime_char` +0x05（uint8，`flags`）	
+I:0001b685:1	named_const	`CHARFLAG_DEAD`	0001b685,0001b689	agent	位元遮罩：TEST 的運算元本身就是遮罩，設了就跳過該角色 【中性寫法】死亡旗標位元遮罩 1；src/ 寫成 `CHARFLAG_DEAD`	
+M:0001b68b:R	struct_field	`runtime_char.drop.kind`	0001b68b,0001b68f,0001b692	agent	不等於 3 的角色跳過；等於 3 時連同後 2 byte 整筆複製到輸出緩衝區 【中性寫法】`runtime_char` +0x31（uint8，`drop.kind`）：3 byte 掉落紀錄的第 0 byte（掉落種類）	
+I:0001b68f:1	named_const	`DROP_DIALOG`	0001b68b-0001b692,0001ac26-0001ac49	agent	列舉值：fd2_process_battle_drop_entries 在 0x1AC26 以 CMP EAX,0x3 分派到以 [0x53A79] 文字與紀錄值為頁號的 0x15F84 對白顯示呼叫（0x1AC49）；本函式只收集種類 3 的紀錄 【中性寫法】掉落種類值 3（劇本對白）；src/ 寫成字面值 3，沒有具名常數	
+M:0001b694:R	struct_field	`runtime_char.hp_current`	0001b694-0001b69a	agent	MOVZX 後 TEST/JG：大於 0（無號擴展後即不為 0）跳過，只收集 HP 為 0 的角色 【中性寫法】`runtime_char` +0x40（uint16，`hp_current`）	
+I:0001b69c:0	named_const	`sizeof(drop_record)`	0001b69c,0001b6ac	agent	推入成為 memmove 的第 3 個參數 n；與 0x1B6A4 的 ×3 輸出列距相同 【中性寫法】掉落紀錄的大小 3 byte（等於每筆紀錄長度）；src/ 寫成字面值 3，沒有具名常數	
+I:0001b69e:1	field_offset	`offsetof(runtime_char, drop)`	0001b69e,0001b6a1,0001b6ac	agent	EAX 此時是角色指標，加 0x31 後推入成為 memmove 的第 2 個參數 src 【中性寫法】`runtime_char` +0x31（`drop`）掉落紀錄起點的欄位位移	
 I:0001b6a4:1	stride_part	輸出緩衝區每筆 3 byte 的乘法分解：筆數 SHL 2 後減筆數得 ×3	0001b6a2-0001b6ab	agent	ESI（已收集筆數）×3 加 EDI（輸出緩衝區）推入成為 memmove 的第 1 個參數 dst	

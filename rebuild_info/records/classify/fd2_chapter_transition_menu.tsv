@@ -22,96 +22,96 @@ I:0002cb88:1	plain_value	與空指標 0 比較：`data_fd2_portrait_sprite_cache
 I:0002cbb3:1	plain_value	0：`data_fd2_resource_portrait_cache_count`（肖像快取數）歸零	0002cbb3,0002cbd8	agent	重建快取前把計數清為 0；依 fd2_load_portrait_to_cache 紀錄，未命中時新增到「新增前的快取數」那一槽	
 I:0002cbca:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：EBX×4（SHL 2），加回 EBX 得 ×5	0002cbc8-0002cbd2	agent	EAX = ((EBX<<2)+EBX)<<4 = EBX×0x50，是 `data_fd2_shared_menu_party_roster_buffer_ptr` 指向的名單第 EBX 個元素的位移	
 I:0002cbcf:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：×5 後再 ×16（SHL 4）	0002cbc8-0002cbd2	agent	與 0x2CBCA 合起來得 ×0x50	
-M:0002cbd2:R	struct_field	`data_fd2_shared_menu_party_roster_buffer_ptr` 指向的名單（`runtime_char` 陣列）第 EBX 個元素 +0x07 `form_id`（uint8）	0002cbbd,0002cbc1-0002cbd8,0002cbe0-0002cbe7	agent	ECX = 名單指標、EAX = EBX×0x50；EBX 從 0 到 `data_fd2_shared_menu_party_member_count`（0x53BFB）− 1；零擴展後推入成 fd2_load_portrait_to_cache 第 1 個參數（肖像編號），第 2 個參數是 ESI 的 FDICON.B24 FILE*	
+M:0002cbd2:R	struct_field	`runtime_char.form_id`	0002cbbd,0002cbc1-0002cbd8,0002cbe0-0002cbe7	agent	ECX = 名單指標、EAX = EBX×0x50；EBX 從 0 到 `data_fd2_shared_menu_party_member_count`（0x53BFB）− 1；零擴展後推入成 fd2_load_portrait_to_cache 第 1 個參數（肖像編號），第 2 個參數是 ESI 的 FDICON.B24 FILE* 【中性寫法】`data_fd2_shared_menu_party_roster_buffer_ptr` 指向的名單（`runtime_char` 陣列）第 EBX 個元素 +0x07 `form_id`（uint8）	
 M:0002cbf7:R	array_elem	`data_fd2_chapter_per_chapter_category_table` 第 `data_fd2_chapter_current_chapter_id` 項（uint8）：本章的章節分類	0002cbf2,0002cbf7,0002cbfe	agent	EAX = 0x53C03 的 dword；為 0 時跳到 0x2CD04 走開場選單分支，非 0 時落到 0x2CC04 走存檔詢問與招募畫面分支；表中第 22～24、27～29 項為 1，其餘為 0	
 I:0002cbf7:1	plain_value	章節分類 byte 與 0 比較	0002cbf7,0002cbfe	agent	0 跳開場選單分支、非 0 走存檔詢問分支；與 fd2_save_current_state_to_slot 0x3017C 對同一張表的 0 比較相同	
-I:0002cc04:0	named_const	320×200 畫面的 byte 數 0xFA00；src/ 寫成字面值 64000，沒有具名常數	0002cc04,0002cc10	agent	最先推入，成為 memset（0x375C0）第 3 個參數（長度），把整個 VGA 畫面清成 0	
+I:0002cc04:0	named_const	`SCREEN_SIZE`	0002cc04,0002cc10	agent	最先推入，成為 memset（0x375C0）第 3 個參數（長度），把整個 VGA 畫面清成 0 【中性寫法】320×200 畫面的 byte 數 0xFA00；src/ 寫成字面值 64000，沒有具名常數	
 I:0002cc09:0	plain_value	memset 第 2 個參數：填入值 0	0002cc09,0002cc10	agent	把畫面清成色盤索引 0	
-I:0002cc0b:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	0002cc0b,0002cc10	agent	硬體位址：最後推入，成為 memset 第 1 個參數（目的位址）	
+I:0002cc0b:0	named_const	`SCREEN_BASE`	0002cc0b,0002cc10	agent	硬體位址：最後推入，成為 memset 第 1 個參數（目的位址） 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	
 I:0002cc18:0	plain_value	fd2_set_vga_palette_range 第 3 個參數：亮度減量 0（套用原色）	0002cc18,0002cc21	agent	依 callee 紀錄第 3 個參數是從基底調色盤每個分量減去的量；最先推入	
-I:0002cc1a:0	named_const	色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面值 0xff，沒有具名常數	0002cc1a,0002cc21	agent	fd2_set_vga_palette_range 第 2 個參數	
+I:0002cc1a:0	named_const	`VGA_DAC_LAST_INDEX`	0002cc1a,0002cc21	agent	fd2_set_vga_palette_range 第 2 個參數 【中性寫法】色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面值 0xff，沒有具名常數	
 I:0002cc1f:0	plain_value	fd2_set_vga_palette_range 第 1 個參數：色盤第一個索引，值 0	0002cc1f,0002cc21	agent	最後推入	
-I:0002cc29:0	named_const	DATO.DAT 肖像編號 0x4B；src/ 寫成字面值 0x4b，沒有具名常數	0002cc29,0002cc2b	agent	fd2_dialog_open_speaker_portrait 第 1 個參數；依其紀錄 0x80～0x84 以外的值用預設位置並當資源編號；fd2_chapter_transition_with_intro 0x2D0D1 開同一個說話者對話框	
+I:0002cc29:0	named_const	`UNIT_UNUSED_4B`	0002cc29,0002cc2b	agent	fd2_dialog_open_speaker_portrait 第 1 個參數；依其紀錄 0x80～0x84 以外的值用預設位置並當資源編號；fd2_chapter_transition_with_intro 0x2D0D1 開同一個說話者對話框 【中性寫法】DATO.DAT 肖像編號 0x4B；src/ 寫成字面值 0x4b，沒有具名常數	
 I:0002cc33:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字輸出時執行肖像眨眼動畫的旗標），值 1（真）	0002cc33,0002cc55	agent	九個參數由後往前推入，第 1 個推入的是第 9 個參數	
-I:0002cc35:0	named_const	對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	0002cc35,0002cc55	agent	fd2_display_dialog_scene 第 8 個參數（行高）	
-I:0002cc37:0	named_const	對話文字的背景填色調色盤索引 0x4A；src/ 寫成字面值 0x4a，沒有具名常數	0002cc37,0002cc55	agent	fd2_display_dialog_scene 第 7 個參數（字形背景色盤索引）	
-I:0002cc39:0	named_const	對話文字字形陰影的調色盤索引 0x4C；src/ 寫成字面值 0x4c，沒有具名常數	0002cc39,0002cc55	agent	fd2_display_dialog_scene 第 6 個參數	
-I:0002cc3b:0	named_const	對話文字字形本體的調色盤索引 0xCD；src/ 寫成字面值 0xcd，沒有具名常數	0002cc3b,0002cc55	agent	fd2_display_dialog_scene 第 5 個參數	
-I:0002cc40:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0002cc40,0002cc55	agent	fd2_display_dialog_scene 第 4 個參數（輸出區列距），輸出目的是 VGA 畫面	
-I:0002cc45:0	named_const	下方對話框文字起點的 VGA 位址 0xA9524（0xA0000 + 0x77×0x140 + 0x64）；src/ 寫成字面值 0xa9524，沒有具名常數	0002cc45,0002cc55	agent	fd2_display_dialog_scene 第 3 個參數（起始輸出位址），第 0x77 列、第 0x64 欄；依 callee 紀錄開啟肖像對話框時該槽會改寫成 0xA0B4F 或 0xA951F；fd2_chapter_transition_with_intro 0x2D0ED 推的是 0xA951F	
-I:0002cc4a:0	named_const	全域文字資源的頁編號 0x19A（存檔詢問對話）；src/ 寫成字面值 0x19a，沒有具名常數	0002cc4a,0002cc4f,0002cc55,0002cc71,0002cc8c-0002ccb6	agent	fd2_display_dialog_scene 第 2 個參數（頁編號），第 1 個參數是 0x53A7D `data_fd2_all_game_text_ptr`；之後 fd2_text_dialog_typewriter_loop 取得是／否，沒有取消而且選左框時呼叫 fd2_save_current_state_to_slot	
+I:0002cc35:0	named_const	`DIALOG_LINE_HEIGHT`	0002cc35,0002cc55	agent	fd2_display_dialog_scene 第 8 個參數（行高） 【中性寫法】對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	
+I:0002cc37:0	named_const	`DIALOG_TEXT_BG_COLOR`	0002cc37,0002cc55	agent	fd2_display_dialog_scene 第 7 個參數（字形背景色盤索引） 【中性寫法】對話文字的背景填色調色盤索引 0x4A；src/ 寫成字面值 0x4a，沒有具名常數	
+I:0002cc39:0	named_const	`DIALOG_TEXT_SHADOW_COLOR`	0002cc39,0002cc55	agent	fd2_display_dialog_scene 第 6 個參數 【中性寫法】對話文字字形陰影的調色盤索引 0x4C；src/ 寫成字面值 0x4c，沒有具名常數	
+I:0002cc3b:0	named_const	`DIALOG_TEXT_FILL_COLOR`	0002cc3b,0002cc55	agent	fd2_display_dialog_scene 第 5 個參數 【中性寫法】對話文字字形本體的調色盤索引 0xCD；src/ 寫成字面值 0xcd，沒有具名常數	
+I:0002cc40:0	named_const	`SCREEN_PITCH`	0002cc40,0002cc55	agent	fd2_display_dialog_scene 第 4 個參數（輸出區列距），輸出目的是 VGA 畫面 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:0002cc45:0	named_const	`PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 100, 119)`	0002cc45,0002cc55	agent	fd2_display_dialog_scene 第 3 個參數（起始輸出位址），第 0x77 列、第 0x64 欄；依 callee 紀錄開啟肖像對話框時該槽會改寫成 0xA0B4F 或 0xA951F；fd2_chapter_transition_with_intro 0x2D0ED 推的是 0xA951F 【中性寫法】下方對話框文字起點的 VGA 位址 0xA9524（0xA0000 + 0x77×0x140 + 0x64）；src/ 寫成字面值 0xa9524，沒有具名常數	
+I:0002cc4a:0	named_const	`GAME_TEXT_BATTLE_SAVE_PROMPT`	0002cc4a,0002cc4f,0002cc55,0002cc71,0002cc8c-0002ccb6	agent	fd2_display_dialog_scene 第 2 個參數（頁編號），第 1 個參數是 0x53A7D `data_fd2_all_game_text_ptr`；之後 fd2_text_dialog_typewriter_loop 取得是／否，沒有取消而且選左框時呼叫 fd2_save_current_state_to_slot 【中性寫法】全域文字資源的頁編號 0x19A（存檔詢問對話）；src/ 寫成字面值 0x19a，沒有具名常數	
 I:0002cc5d:0	plain_value	fd2_paint_portrait_to_dialog_area 第 1 個參數：肖像畫格編號 0	0002cc5d,0002cc5f	agent	依 callee 紀錄是肖像精靈畫格位移表的索引；呼叫者傳 0 或 3	
-I:0002cc67:1	named_const	`data_fd2_battle_tile_map_ptr` 的哨兵值 1（沒有載入 tile map 但標成非零）；src/ 寫成字面值 1，沒有具名常數	0002cc67,0002cc71,0002cc78	agent	只在 fd2_text_dialog_typewriter_loop 執行期間為 1，返回後 0x2CC78 寫回 0；與 fd2_chapter_transition_with_intro 0x2D105 相同的用法	
+I:0002cc67:1	named_const	`BATTLE_TILE_MAP_DIALOG_ONLY`	0002cc67,0002cc71,0002cc78	agent	只在 fd2_text_dialog_typewriter_loop 執行期間為 1，返回後 0x2CC78 寫回 0；與 fd2_chapter_transition_with_intro 0x2D105 相同的用法 【中性寫法】`data_fd2_battle_tile_map_ptr` 的哨兵值 1（沒有載入 tile map 但標成非零）；src/ 寫成字面值 1，沒有具名常數	
 I:0002cc78:1	plain_value	0：`data_fd2_battle_tile_map_ptr` 清回空指標	0002cc76,0002cc78	agent	回傳值已先存進 EBX	
-I:0002cc8c:1	named_const	fd2_text_dialog_typewriter_loop 的取消回傳值 −1；src/ 寫成字面值 -1，沒有具名常數	0002cc71,0002cc76,0002cc8c,0002cc8f	agent	依 callee 紀錄按取消鍵時回傳 −1、確認時回傳 1；等於 −1 時跳到 0x2CCCC 不存檔	
-I:0002cc91:1	named_const	是／否框的選項值 0（左框「是」）；src/ 寫成字面值 0，沒有具名常數	0002cc91,0002cc98	agent	依 fd2_text_dialog_typewriter_loop 紀錄選中的框留在 0x53C57 `data_fd2_ui_menu_cursor_idx`（0 左框、1 右框）；非 0 時跳到 0x2CCCC 不存檔	
-I:0002cc9a:0	named_const	FDOTHER.DAT 資源編號 0xD（存檔畫面用的選單精靈圖集）；src/ 寫成字面值 0xd，沒有具名常數	0002cc9a,0002cc9c,0002cca2,0002cca7,0002ccaf	agent	fd2_load_dat_resource 第 3 個參數；第 1 個參數 0x51A4D 是字串 "FDOTHER.DAT"，第 2 個參數是 `data_fd2_ui_menu_screen_sprite_atlas_buf_ptr` 的舊值（先釋放）；結果存回同一全域，fd2_save_current_state_to_slot 返回後 0x2CCC4 釋放	
+I:0002cc8c:1	named_const	`DIALOG_PROMPT_CANCELLED`	0002cc71,0002cc76,0002cc8c,0002cc8f	agent	依 callee 紀錄按取消鍵時回傳 −1、確認時回傳 1；等於 −1 時跳到 0x2CCCC 不存檔 【中性寫法】fd2_text_dialog_typewriter_loop 的取消回傳值 −1；src/ 寫成字面值 -1，沒有具名常數	
+I:0002cc91:1	named_const	`DIALOG_CHOICE_YES`	0002cc91,0002cc98	agent	依 fd2_text_dialog_typewriter_loop 紀錄選中的框留在 0x53C57 `data_fd2_ui_menu_cursor_idx`（0 左框、1 右框）；非 0 時跳到 0x2CCCC 不存檔 【中性寫法】是／否框的選項值 0（左框「是」）；src/ 寫成字面值 0，沒有具名常數	
+I:0002cc9a:0	named_const	`FDOTHER_CAMP_MENU_ATLAS`	0002cc9a,0002cc9c,0002cca2,0002cca7,0002ccaf	agent	fd2_load_dat_resource 第 3 個參數；第 1 個參數 0x51A4D 是字串 "FDOTHER.DAT"，第 2 個參數是 `data_fd2_ui_menu_screen_sprite_atlas_buf_ptr` 的舊值（先釋放）；結果存回同一全域，fd2_save_current_state_to_slot 返回後 0x2CCC4 釋放 【中性寫法】FDOTHER.DAT 資源編號 0xD（存檔畫面用的選單精靈圖集）；src/ 寫成字面值 0xd，沒有具名常數	
 I:0002ccb4:0	flag_value	fd2_save_current_state_to_slot 第 1 個參數：讀鍵方式旗標 0（假：直接以 INT 16h 讀鍵）	0002ccb4,0002ccb6	agent	依 callee 紀錄只取低 byte，原樣當 fd2_save_slot_selector_ui 的讀鍵方式旗標，0 時直接以 INT 16h 讀鍵；callee 紀錄也點名本呼叫在 0x2CCB4 推 0	
 I:0002ccdb:1	plain_value	0：`data_fd2_battle_runtime_char_array_ptr` 清回空指標	0002cccc-0002ccdb	agent	0x2CCD1 把 `data_fd2_shared_menu_party_roster_buffer_ptr` 借給 runtime_char 指標供招募畫面使用，fd2_run_recruitment_or_branch_screen 返回後立即清回 0；回傳值（EAX）保留給 0x2CCE5 測試	
-I:0002cce9:0	named_const	fd2_set_vga_palette_range 第 3 個參數：亮度減量 0xFF（每個分量都截到 0，全黑）；src/ 寫成字面值 0xff，沒有具名常數	0002cce9,0002ccf5	agent	依 callee 紀錄減去後小於 0 時寫 0；VGA DAC 分量只有 6 bit，減 0xFF 使整個色盤變黑；最先推入	
-I:0002ccee:0	named_const	色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面值 0xff，沒有具名常數	0002ccee,0002ccf5	agent	fd2_set_vga_palette_range 第 2 個參數	
+I:0002cce9:0	named_const	`0xff`	0002cce9,0002ccf5	agent	依 callee 紀錄減去後小於 0 時寫 0；VGA DAC 分量只有 6 bit，減 0xFF 使整個色盤變黑；最先推入 【中性寫法】fd2_set_vga_palette_range 第 3 個參數：亮度減量 0xFF（每個分量都截到 0，全黑）；src/ 寫成字面值 0xff，沒有具名常數	
+I:0002ccee:0	named_const	`VGA_DAC_LAST_INDEX`	0002ccee,0002ccf5	agent	fd2_set_vga_palette_range 第 2 個參數 【中性寫法】色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面值 0xff，沒有具名常數	
 I:0002ccf3:0	plain_value	fd2_set_vga_palette_range 第 1 個參數：色盤第一個索引，值 0	0002ccf3,0002ccf5	agent	最後推入	
-I:0002cd04:0	named_const	戰場工作區的總 byte 數 0x25680（列距 0x1C8 × 0x150 列）；src/ 寫成字面值 0x25680，沒有具名常數	0002cd04,0002cd09,0002cd11	agent	malloc（0x36D16）第 1 個參數；結果存進 0x53A5D `data_fd2_battle_scene_tile_gfx_ptr`，0x2CD6E 以 +0x8088 當開場面板的繪製目的	
-M:0002cd29:R	struct_field	fd2_get_chapter_intro_metadata_entry 回傳的章節開場中繼資料項目（`data_fd2_chapter_intro_metadata_table` 中 0x1F byte 一筆）+0x00（uint8）：章節類別碼（0～2）	0002cd16-0002cd29,0002cd46,0002cd49	agent	第 1 個參數是 0x53C03 `data_fd2_chapter_current_chapter_id`，EAX 是 callee 依其紀錄回傳的本章項目位址（同時存進 0x54137）；讀進 BL，0x2CD46 零擴展後當框架 −0x18 的 3 byte 區域陣列索引	
-I:0002cd30:0	named_const	fd2_set_bgm_track_with_fade 第 2 個參數：AIL 樂曲播放次數 0（無限循環）；src/ 寫成字面值 0，沒有具名常數	0002cd30,0002cd34	agent	依 callee 紀錄原樣傳給 AIL_set_sequence_loop_count	
-I:0002cd32:0	named_const	FDMUS.DAT 樂曲編號 0xA（章節開場選單的樂曲）；src/ 寫成字面值 10，沒有具名常數	0002cd32,0002cd34	agent	fd2_set_bgm_track_with_fade 第 1 個參數	
+I:0002cd04:0	named_const	`WORK_AREA_SIZE`	0002cd04,0002cd09,0002cd11	agent	malloc（0x36D16）第 1 個參數；結果存進 0x53A5D `data_fd2_battle_scene_tile_gfx_ptr`，0x2CD6E 以 +0x8088 當開場面板的繪製目的 【中性寫法】戰場工作區的總 byte 數 0x25680（列距 0x1C8 × 0x150 列）；src/ 寫成字面值 0x25680，沒有具名常數	
+M:0002cd29:R	struct_field	`chapter_intro_metadata_entry.category`	0002cd16-0002cd29,0002cd46,0002cd49	agent	第 1 個參數是 0x53C03 `data_fd2_chapter_current_chapter_id`，EAX 是 callee 依其紀錄回傳的本章項目位址（同時存進 0x54137）；讀進 BL，0x2CD46 零擴展後當框架 −0x18 的 3 byte 區域陣列索引 【中性寫法】fd2_get_chapter_intro_metadata_entry 回傳的章節開場中繼資料項目（`data_fd2_chapter_intro_metadata_table` 中 0x1F byte 一筆）+0x00（uint8）：章節類別碼（0～2）	
+I:0002cd30:0	named_const	`BGM_LOOP_FOREVER`	0002cd30,0002cd34	agent	依 callee 紀錄原樣傳給 AIL_set_sequence_loop_count 【中性寫法】fd2_set_bgm_track_with_fade 第 2 個參數：AIL 樂曲播放次數 0（無限循環）；src/ 寫成字面值 0，沒有具名常數	
+I:0002cd32:0	named_const	`BGM_TRACK_CHAPTER_INTRO`	0002cd32,0002cd34	agent	fd2_set_bgm_track_with_fade 第 1 個參數 【中性寫法】FDMUS.DAT 樂曲編號 0xA（章節開場選單的樂曲）；src/ 寫成字面值 10，沒有具名常數	
 I:0002cd3c:1	plain_value	`data_fd2_ui_town_menu_cursor` 的初值 0（第一個選項）	0002cd3c	agent	進入開場選單時游標從選項 0 開始；0 的初始化	
 S:0002cd49:R	local_array_elem	框架 −0x18 起 3 byte 區域陣列（`data_fd2_chapter_intro_panel_resource_idx_per_metadata_category_table` 的堆疊複本）第「章節類別碼」項（uint8）：開場面板的 FDOTHER.DAT 資源編號	0002cd29,0002cd46,0002cd49,0002cd4e,0002cd58	agent	指令時 ESP 為入口 −0x1C，[ESP+EAX+4] 即 −0x18 + 類別碼；複本內容是 0x0B、0x3D、0x3E；推入成 fd2_load_dat_resource 第 3 個參數（資源編號）	
 S:0002cd4f:R	local_var	框架 −0x1C（dword）：傳給 fd2_load_dat_resource 的「要先釋放的舊緩衝區」指標，值固定 0	0002cd4e,0002cd4f,0002cd58	agent	前一條 PUSH 後 ESP 為入口 −0x20，[ESP+4] 即 −0x1C（0x2CAEC 寫入 0）；成為第 2 個參數，依 callee 紀錄 0 時不釋放	
-I:0002cd62:0	named_const	fd2_rle_blit_sprite 第 6 個參數：繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 0xffffffff，沒有具名常數	0002cd62,0002cd79	agent	依 callee 紀錄 0xFFFFFFFF 為原色複製；最先推入	
-I:0002cd64:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數	0002cd64,0002cd79	agent	畫面幾何：fd2_rle_blit_sprite 第 5 個參數（目的緩衝區列距）	
-I:0002cd6e:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	0002cd69,0002cd6e,0002cd73,0002cd79	agent	畫面幾何：EAX = [0x53A5D]（`data_fd2_battle_scene_tile_gfx_ptr`，0x2CD11 新配置的 0x25680 byte 緩衝區）+ 0x8088，推入成 fd2_rle_blit_sprite 第 4 個參數（目的緩衝區基底）	
+I:0002cd62:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	0002cd62,0002cd79	agent	依 callee 紀錄 0xFFFFFFFF 為原色複製；最先推入 【中性寫法】fd2_rle_blit_sprite 第 6 個參數：繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 0xffffffff，沒有具名常數	
+I:0002cd64:0	named_const	`WORK_AREA_PITCH`	0002cd64,0002cd79	agent	畫面幾何：fd2_rle_blit_sprite 第 5 個參數（目的緩衝區列距） 【中性寫法】工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數	
+I:0002cd6e:1	named_const	`WORK_AREA_VIEW_OFFSET`	0002cd69,0002cd6e,0002cd73,0002cd79	agent	畫面幾何：EAX = [0x53A5D]（`data_fd2_battle_scene_tile_gfx_ptr`，0x2CD11 新配置的 0x25680 byte 緩衝區）+ 0x8088，推入成 fd2_rle_blit_sprite 第 4 個參數（目的緩衝區基底） 【中性寫法】工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	
 I:0002cd74:0	plain_value	fd2_rle_blit_sprite 第 3 個參數：目的 y（列號）0	0002cd74,0002cd79	agent	畫面座標	
 I:0002cd76:0	plain_value	fd2_rle_blit_sprite 第 2 個參數：目的 x 位移 0	0002cd76,0002cd79	agent	畫面座標；第 1 個參數是 ESI（0x2CD5D 存的開場面板 RLE 資源）	
 I:0002cd8a:1	plain_value	0：`data_fd2_chapter_intro_menu_overlay_buf_ptr` 先設成空指標	0002cd8a,0002cd98,0002cda5	agent	隨即在 0x2CDA5 存入 fd2_load_dat_resource 的結果；第 2 個參數直接推 0、沒有讀這個全域	
-I:0002cd94:0	named_const	FDOTHER.DAT 資源編號 0xA（開場選單的疊加圖）；src/ 寫成字面值 10，沒有具名常數	0002cd94,0002cd98,0002cd9d,0002cda5	agent	fd2_load_dat_resource 第 3 個參數，第 1 個參數 0x51A4D 是 "FDOTHER.DAT"；結果存進 `data_fd2_chapter_intro_menu_overlay_buf_ptr`，0x2CF50 釋放	
+I:0002cd94:0	named_const	`FDOTHER_CHAPTER_INTRO_OVERLAY_SPRITES`	0002cd94,0002cd98,0002cd9d,0002cda5	agent	fd2_load_dat_resource 第 3 個參數，第 1 個參數 0x51A4D 是 "FDOTHER.DAT"；結果存進 `data_fd2_chapter_intro_menu_overlay_buf_ptr`，0x2CF50 釋放 【中性寫法】FDOTHER.DAT 資源編號 0xA（開場選單的疊加圖）；src/ 寫成字面值 10，沒有具名常數	
 I:0002cd96:0	plain_value	fd2_load_dat_resource 第 2 個參數：舊緩衝區指標 0（不釋放）	0002cd96,0002cd9d	agent	依 callee 紀錄 0 時不釋放	
-I:0002cdbe:1	named_const	BIOS 資料區計時器 tick 計數的線性位址 0x46C，src/ 以 `BIOS_TICK_WORD` 讀同一位址的 word	0002cdbe,0002cdc3	agent	硬體位址：載入 EBX 後由 0x2CDC3 以 word 讀取	
-M:0002cdc3:R	global	BIOS 資料區 0x46C 計時器 tick 計數的低 16 bit word	0002cdbe,0002cdc3,0002cdda	agent	位址是硬體固定的全域位置，經 EBX 間接取得但不經指標或索引；BX 是本輪的基準 tick，0x2CDDA 以 MOVSX 有號延伸後與目前 tick 相減	
-I:0002cdcf:1	named_const	BIOS 資料區計時器 tick 計數的線性位址 0x46C，src/ 以 `BIOS_TICK_WORD` 讀同一位址的 word	0002cdcf,0002cdd4	agent	硬體位址：沒有按鍵時每輪重新載入	
-M:0002cdd4:R	global	BIOS 資料區 0x46C 計時器 tick 計數的低 16 bit word	0002cdcf,0002cdd4-0002cde8	agent	讀到的目前 tick 以 MOVSX 有號延伸後減去基準 tick；差值 ≥4 或為負時推進畫格並重畫	
-I:0002cde1:1	named_const	開場選單動畫推進一格的 tick 間隔 4（約 0.22 秒）；src/ 寫成 `> 3`，沒有具名常數	0002cddd-0002cdea	agent	EDX = 目前 tick − 基準 tick，有號比較 JGE 4 時跳到 0x2CDEA 推進；小於 4 且不為負時跳回 0x2CDC6 繼續輪詢；遊戲時序數值	
-I:0002cdf0:1	named_const	`data_fd2_chapter_intro_dialog_anim_frame_idx` 的畫格數 4（畫格 0～3 循環）；src/ 寫成字面值 4，沒有具名常數	0002cdea,0002cdf0,0002cdf7	agent	遞增後等於 4 時清為 0；fd2_render_chapter_intro_overlay 依這個索引畫動畫畫格	
+I:0002cdbe:1	named_const	`BIOS_TICK_WORD`	0002cdbe,0002cdc3	agent	硬體位址：載入 EBX 後由 0x2CDC3 以 word 讀取 【中性寫法】BIOS 資料區計時器 tick 計數的線性位址 0x46C，src/ 以 `BIOS_TICK_WORD` 讀同一位址的 word	
+M:0002cdc3:R	global	`BIOS_TICK_WORD`	0002cdbe,0002cdc3,0002cdda	agent	位址是硬體固定的全域位置，經 EBX 間接取得但不經指標或索引；BX 是本輪的基準 tick，0x2CDDA 以 MOVSX 有號延伸後與目前 tick 相減 【中性寫法】BIOS 資料區 0x46C 計時器 tick 計數的低 16 bit word	
+I:0002cdcf:1	named_const	`BIOS_TICK_WORD`	0002cdcf,0002cdd4	agent	硬體位址：沒有按鍵時每輪重新載入 【中性寫法】BIOS 資料區計時器 tick 計數的線性位址 0x46C，src/ 以 `BIOS_TICK_WORD` 讀同一位址的 word	
+M:0002cdd4:R	global	`BIOS_TICK_WORD`	0002cdcf,0002cdd4-0002cde8	agent	讀到的目前 tick 以 MOVSX 有號延伸後減去基準 tick；差值 ≥4 或為負時推進畫格並重畫 【中性寫法】BIOS 資料區 0x46C 計時器 tick 計數的低 16 bit word	
+I:0002cde1:1	named_const	`3`	0002cddd-0002cdea	agent	EDX = 目前 tick − 基準 tick，有號比較 JGE 4 時跳到 0x2CDEA 推進；小於 4 且不為負時跳回 0x2CDC6 繼續輪詢；遊戲時序數值 【中性寫法】開場選單動畫推進一格的 tick 間隔 4（約 0.22 秒）；src/ 寫成 `> 3`，沒有具名常數	
+I:0002cdf0:1	named_const	`4`	0002cdea,0002cdf0,0002cdf7	agent	遞增後等於 4 時清為 0；fd2_render_chapter_intro_overlay 依這個索引畫動畫畫格 【中性寫法】`data_fd2_chapter_intro_dialog_anim_frame_idx` 的畫格數 4（畫格 0～3 循環）；src/ 寫成字面值 4，沒有具名常數	
 I:0002cdf9:1	plain_value	0：動畫畫格索引繞回第一格	0002cdf9	agent	循環計數的繞回	
-I:0002ce08:1	named_const	BIOS 資料區計時器 tick 計數的線性位址 0x46C，src/ 以 `BIOS_TICK_WORD` 讀同一位址的 word	0002ce08,0002ce0d	agent	硬體位址：重畫後再載入一次	
-M:0002ce0d:R	global	BIOS 資料區 0x46C 計時器 tick 計數的低 16 bit word	0002ce03,0002ce08,0002ce0d,0002ce10	agent	在 0x2CE03 呼叫 fd2_render_chapter_intro_overlay 之後重讀 tick 當新的基準 BX；沒有沿用 0x2CDD4 讀到的值，重畫期間 tick 改變時存的是重畫後的值（src/ 也在呼叫後重讀 `BIOS_TICK_WORD`）	
-M:0002ce12:W	global	`data_fd2_input_int16_regs`（0x53A8D，Watcom union REGS）+1 的 AH byte（`h.ah`）：INT 16h 的輸入 AH（功能號）	0002cdcd,0002ce12,0002ce19,0002ce1e,0002ce23,0002ce25	agent	1 byte 寫入立即數 0x10（讀取延伸鍵盤按鍵）；fd2_check_keyboard_buffer_nonempty 回傳非 0（0x2CDCD 跳來）後寫入，隨即以 int386(0x16, 0x53A8D, 0x53A8D) 呼叫（0x36D98）	
-I:0002ce12:1	named_const	INT 16h 功能號 0x10（讀取延伸鍵盤按鍵），寫進 `data_fd2_input_key_input_mode`（`data_fd2_input_int16_regs` 的 AH）；src/ 寫成字面值 0x10，沒有具名常數	0002cdcd,0002ce12,0002ce19-0002ce25	agent	系統服務編號：fd2_check_keyboard_buffer_nonempty 回傳非 0 時跳來，寫進 REGS 的 AH 後以 int386(0x16, …) 呼叫，返回時 AH 是掃描碼、AL 是 ASCII	
-I:0002ce23:0	named_const	中斷號 0x16（BIOS 鍵盤服務 INT 16h），int386 的第 1 個參數；src/ 寫成字面值 0x16，沒有具名常數	0002ce19,0002ce1e,0002ce23,0002ce25,0002ce2a	agent	最後推入，成為 int386（0x36D98）的 int_no；另兩個參數都是 `data_fd2_input_int16_regs`（0x53A8D）	
-M:0002ce2d:R	global	`data_fd2_input_int16_regs`（0x53A8D，Watcom union REGS）+1 的 AH byte（`h.ah`）：INT 16h 返回的 AH（按鍵掃描碼）	0002ce2a,0002ce2d,0002ce34,0002ce3a,0002ce3c,0002ce3f,0002ce4d,0002ce7a,0002ceac,0002cee7	agent	int386 返回後以 MOVZX 讀 1 byte 掃描碼到 EDX：0xE0、0x52 到 0x2CE41 改寫成 Enter；0x22（G）切換顯示、0x4D／0x4B 移動 0x5412B 選項，其他鍵與 0x54137 指向資料 +2 的 byte 比較	
-I:0002ce34:1	named_const	INT 16h AH=10h 回傳的 AH 值 0xE0（延伸鍵區的鍵，例如數字鍵盤的 Enter）；src/ 寫成字面值 0xe0，沒有具名常數	0002ce2d,0002ce34,0002ce3a,0002ce41	agent	掃描碼：等於 0xE0 時跳到 0x2CE41 改成 0x1C	
-I:0002ce3c:1	named_const	Insert 鍵的掃描碼 0x52；src/ 寫成字面值 0x52，沒有具名常數	0002ce3c,0002ce3f,0002ce41	agent	掃描碼：等於 0x52 時也落到 0x2CE41 改成 0x1C	
-M:0002ce41:W	global	`data_fd2_input_int16_regs`（0x53A8D，Watcom union REGS）+1 的 AH byte（`h.ah`）：改寫後的按鍵掃描碼	0002ce3a,0002ce3f,0002ce41,0002ce48	agent	1 byte 寫入立即數 0x1C（Enter）：把 0xE0、0x52 改寫成確認鍵，隨即 JMP 0x2CF01 重新讀回	
-I:0002ce41:1	named_const	Enter 鍵的掃描碼 0x1C，寫進 `data_fd2_input_key_input_mode`；src/ 寫成字面值 0x1c，沒有具名常數	0002ce41,0002ce48,0002cf01,0002cf08	agent	掃描碼：0xE0 與 0x52 改寫成 Enter 後跳到 0x2CF01 的確認判斷	
-I:0002ce4d:1	named_const	G 鍵的掃描碼 0x22；src/ 寫成字面值 0x22，沒有具名常數	0002ce4d,0002ce50,0002ce52-0002ce6d	agent	掃描碼：等於 0x22 時輪替框架 −0x10 的樂曲索引（0～9）並以 fd2_set_bgm_track_with_fade 播放；src/ 註解寫成 F8，但 F8 的掃描碼是 0x42	
+I:0002ce08:1	named_const	`BIOS_TICK_WORD`	0002ce08,0002ce0d	agent	硬體位址：重畫後再載入一次 【中性寫法】BIOS 資料區計時器 tick 計數的線性位址 0x46C，src/ 以 `BIOS_TICK_WORD` 讀同一位址的 word	
+M:0002ce0d:R	global	`BIOS_TICK_WORD`	0002ce03,0002ce08,0002ce0d,0002ce10	agent	在 0x2CE03 呼叫 fd2_render_chapter_intro_overlay 之後重讀 tick 當新的基準 BX；沒有沿用 0x2CDD4 讀到的值，重畫期間 tick 改變時存的是重畫後的值（src/ 也在呼叫後重讀 `BIOS_TICK_WORD`） 【中性寫法】BIOS 資料區 0x46C 計時器 tick 計數的低 16 bit word	
+M:0002ce12:W	global	`data_fd2_input_key_input_mode`	0002cdcd,0002ce12,0002ce19,0002ce1e,0002ce23,0002ce25	agent	1 byte 寫入立即數 0x10（讀取延伸鍵盤按鍵）；fd2_check_keyboard_buffer_nonempty 回傳非 0（0x2CDCD 跳來）後寫入，隨即以 int386(0x16, 0x53A8D, 0x53A8D) 呼叫（0x36D98） 【中性寫法】`data_fd2_input_int16_regs`（0x53A8D，Watcom union REGS）+1 的 AH byte（`h.ah`）：INT 16h 的輸入 AH（功能號）	
+I:0002ce12:1	named_const	`BIOS_KBD_READ_EXTENDED_KEY`	0002cdcd,0002ce12,0002ce19-0002ce25	agent	系統服務編號：fd2_check_keyboard_buffer_nonempty 回傳非 0 時跳來，寫進 REGS 的 AH 後以 int386(0x16, …) 呼叫，返回時 AH 是掃描碼、AL 是 ASCII 【中性寫法】INT 16h 功能號 0x10（讀取延伸鍵盤按鍵），寫進 `data_fd2_input_key_input_mode`（`data_fd2_input_int16_regs` 的 AH）；src/ 寫成字面值 0x10，沒有具名常數	
+I:0002ce23:0	named_const	`INT_BIOS_KEYBOARD`	0002ce19,0002ce1e,0002ce23,0002ce25,0002ce2a	agent	最後推入，成為 int386（0x36D98）的 int_no；另兩個參數都是 `data_fd2_input_int16_regs`（0x53A8D） 【中性寫法】中斷號 0x16（BIOS 鍵盤服務 INT 16h），int386 的第 1 個參數；src/ 寫成字面值 0x16，沒有具名常數	
+M:0002ce2d:R	global	`data_fd2_input_key_input_mode`	0002ce2a,0002ce2d,0002ce34,0002ce3a,0002ce3c,0002ce3f,0002ce4d,0002ce7a,0002ceac,0002cee7	agent	int386 返回後以 MOVZX 讀 1 byte 掃描碼到 EDX：0xE0、0x52 到 0x2CE41 改寫成 Enter；0x22（G）切換顯示、0x4D／0x4B 移動 0x5412B 選項，其他鍵與 0x54137 指向資料 +2 的 byte 比較 【中性寫法】`data_fd2_input_int16_regs`（0x53A8D，Watcom union REGS）+1 的 AH byte（`h.ah`）：INT 16h 返回的 AH（按鍵掃描碼）	
+I:0002ce34:1	named_const	`SCANCODE_KEYPAD_ENTER`	0002ce2d,0002ce34,0002ce3a,0002ce41	agent	掃描碼：等於 0xE0 時跳到 0x2CE41 改成 0x1C 【中性寫法】INT 16h AH=10h 回傳的 AH 值 0xE0（延伸鍵區的鍵，例如數字鍵盤的 Enter）；src/ 寫成字面值 0xe0，沒有具名常數	
+I:0002ce3c:1	named_const	`SCANCODE_INSERT`	0002ce3c,0002ce3f,0002ce41	agent	掃描碼：等於 0x52 時也落到 0x2CE41 改成 0x1C 【中性寫法】Insert 鍵的掃描碼 0x52；src/ 寫成字面值 0x52，沒有具名常數	
+M:0002ce41:W	global	`data_fd2_input_key_input_mode`	0002ce3a,0002ce3f,0002ce41,0002ce48	agent	1 byte 寫入立即數 0x1C（Enter）：把 0xE0、0x52 改寫成確認鍵，隨即 JMP 0x2CF01 重新讀回 【中性寫法】`data_fd2_input_int16_regs`（0x53A8D，Watcom union REGS）+1 的 AH byte（`h.ah`）：改寫後的按鍵掃描碼	
+I:0002ce41:1	named_const	`SCANCODE_ENTER`	0002ce41,0002ce48,0002cf01,0002cf08	agent	掃描碼：0xE0 與 0x52 改寫成 Enter 後跳到 0x2CF01 的確認判斷 【中性寫法】Enter 鍵的掃描碼 0x1C，寫進 `data_fd2_input_key_input_mode`；src/ 寫成字面值 0x1c，沒有具名常數	
+I:0002ce4d:1	named_const	`SCANCODE_G`	0002ce4d,0002ce50,0002ce52-0002ce6d	agent	掃描碼：等於 0x22 時輪替框架 −0x10 的樂曲索引（0～9）並以 fd2_set_bgm_track_with_fade 播放；src/ 註解寫成 F8，但 F8 的掃描碼是 0x42 【中性寫法】G 鍵的掃描碼 0x22；src/ 寫成字面值 0x22，沒有具名常數	
 S:0002ce52:R	local_var	框架 −0x10（uint8）：輪替播放的樂曲索引	0002ce52	agent	INC byte 的讀取端；指令時 ESP 為入口 −0x1C，[ESP+0xC] 即 −0x10	
 S:0002ce52:W	local_var	框架 −0x10（uint8）：輪替播放的樂曲索引	0002ce52	agent	INC byte 的寫入端，遞增 1	
 S:0002ce56:R	local_var	框架 −0x10（uint8）：輪替播放的樂曲索引	0002ce56,0002ce5b	agent	零擴展後與 10 比較	
-I:0002ce5b:1	named_const	輪替播放的樂曲數 0xA（索引 0～9）；src/ 寫成字面值 10，沒有具名常數	0002ce56,0002ce5b,0002ce5e,0002ce60	agent	遞增後等於 10 時清為 0，所以只輪替 FDMUS.DAT 樂曲 0～9	
+I:0002ce5b:1	named_const	`TOWN_DEBUG_BGM_TRACK_COUNT`	0002ce56,0002ce5b,0002ce5e,0002ce60	agent	遞增後等於 10 時清為 0，所以只輪替 FDMUS.DAT 樂曲 0～9 【中性寫法】輪替播放的樂曲數 0xA（索引 0～9）；src/ 寫成字面值 10，沒有具名常數	
 I:0002ce60:1	plain_value	0：樂曲索引繞回 0	0002ce60	agent	循環計數的繞回	
 S:0002ce60:W	local_var	框架 −0x10（uint8）：輪替播放的樂曲索引	0002ce60	agent	等於 10 時寫 0	
-I:0002ce65:0	named_const	fd2_set_bgm_track_with_fade 第 2 個參數：AIL 樂曲播放次數 0（無限循環）；src/ 寫成字面值 0，沒有具名常數	0002ce65,0002ce6d	agent	依 callee 紀錄原樣傳給 AIL_set_sequence_loop_count；最先推入	
+I:0002ce65:0	named_const	`BGM_LOOP_FOREVER`	0002ce65,0002ce6d	agent	依 callee 紀錄原樣傳給 AIL_set_sequence_loop_count；最先推入 【中性寫法】fd2_set_bgm_track_with_fade 第 2 個參數：AIL 樂曲播放次數 0（無限循環）；src/ 寫成字面值 0，沒有具名常數	
 S:0002ce67:R	local_var	框架 −0x10（uint8）：輪替播放的樂曲索引	0002ce65,0002ce67,0002ce6c,0002ce6d	agent	PUSH 0 後 ESP 為入口 −0x20，[ESP+0x10] 即 −0x10；零擴展後推入成 fd2_set_bgm_track_with_fade 第 1 個參數（樂曲編號）	
-I:0002ce7a:1	named_const	→ 鍵的掃描碼 0x4D；src/ 寫成字面值 0x4d，沒有具名常數	0002ce7a,0002ce7d,0002ce91	agent	掃描碼：等於 0x4D 時播音效並把 `data_fd2_ui_town_menu_cursor` 減 1	
+I:0002ce7a:1	named_const	`SCANCODE_RIGHT`	0002ce7a,0002ce7d,0002ce91	agent	掃描碼：等於 0x4D 時播音效並把 `data_fd2_ui_town_menu_cursor` 減 1 【中性寫法】→ 鍵的掃描碼 0x4D；src/ 寫成字面值 0x4d，沒有具名常數	
 I:0002ce7f:0	plain_value	fd2_play_sfx_with_handle 第 3 個參數：播放次數 1	0002ce7f,0002ce89	agent	最先推入	
-I:0002ce81:0	named_const	0x53EEC（`data_fd2_audio_fdother_sfx_bank_buf_ptr`）音效庫中的音效索引 0（選單游標移動音效）；src/ 寫成字面值 0，沒有具名常數	0002ce81,0002ce83,0002ce89	agent	fd2_play_sfx_with_handle 第 2 個參數，第 1 個參數是 0x53EEC 的音效庫	
+I:0002ce81:0	named_const	`COMMON_SFX_CURSOR_MOVE`	0002ce81,0002ce83,0002ce89	agent	fd2_play_sfx_with_handle 第 2 個參數，第 1 個參數是 0x53EEC 的音效庫 【中性寫法】0x53EEC（`data_fd2_audio_fdother_sfx_bank_buf_ptr`）音效庫中的音效索引 0（選單游標移動音效）；src/ 寫成字面值 0，沒有具名常數	
 I:0002ce97:1	plain_value	游標值與 0 比較（減 1 後是否小於第一個選項）	0002ce91,0002ce97,0002ce9e	agent	有號比較 JGE：不小於 0 時跳到 0x2CF01；0 的比較	
-I:0002cea0:1	named_const	`data_fd2_ui_town_menu_cursor` 的最後一個一般選項值 4；src/ 寫成字面值 4，沒有具名常數	0002cea0	agent	小於 0 時繞回 4，選項 0～4 循環；fd2_render_chapter_intro_overlay 以 0x1EF + 游標取商店招牌頁（5 頁）	
-I:0002ceac:1	named_const	← 鍵的掃描碼 0x4B；src/ 寫成字面值 0x4b，沒有具名常數	0002ceac,0002ceaf,0002cec3	agent	掃描碼：等於 0x4B 時播音效並把游標加 1	
+I:0002cea0:1	named_const	`TOWN_MENU_CYCLE_LAST`	0002cea0	agent	小於 0 時繞回 4，選項 0～4 循環；fd2_render_chapter_intro_overlay 以 0x1EF + 游標取商店招牌頁（5 頁） 【中性寫法】`data_fd2_ui_town_menu_cursor` 的最後一個一般選項值 4；src/ 寫成字面值 4，沒有具名常數	
+I:0002ceac:1	named_const	`SCANCODE_LEFT`	0002ceac,0002ceaf,0002cec3	agent	掃描碼：等於 0x4B 時播音效並把游標加 1 【中性寫法】← 鍵的掃描碼 0x4B；src/ 寫成字面值 0x4b，沒有具名常數	
 I:0002ceb1:0	plain_value	fd2_play_sfx_with_handle 第 3 個參數：播放次數 1	0002ceb1,0002cebb	agent	最先推入	
-I:0002ceb3:0	named_const	0x53EEC（`data_fd2_audio_fdother_sfx_bank_buf_ptr`）音效庫中的音效索引 0（選單游標移動音效）；src/ 寫成字面值 0，沒有具名常數	0002ceb3,0002ceb5,0002cebb	agent	fd2_play_sfx_with_handle 第 2 個參數	
-I:0002cec9:1	named_const	`data_fd2_ui_town_menu_cursor` 的最後一個一般選項值 4；src/ 寫成字面值 4，沒有具名常數	0002cec3,0002cec9,0002ced0	agent	有號比較 JLE：不大於 4 時跳到 0x2CF01，大於時繞回 0	
+I:0002ceb3:0	named_const	`COMMON_SFX_CURSOR_MOVE`	0002ceb3,0002ceb5,0002cebb	agent	fd2_play_sfx_with_handle 第 2 個參數 【中性寫法】0x53EEC（`data_fd2_audio_fdother_sfx_bank_buf_ptr`）音效庫中的音效索引 0（選單游標移動音效）；src/ 寫成字面值 0，沒有具名常數	
+I:0002cec9:1	named_const	`TOWN_MENU_CYCLE_LAST`	0002cec3,0002cec9,0002ced0	agent	有號比較 JLE：不大於 4 時跳到 0x2CF01，大於時繞回 0 【中性寫法】`data_fd2_ui_town_menu_cursor` 的最後一個一般選項值 4；src/ 寫成字面值 4，沒有具名常數	
 I:0002ced2:1	plain_value	0：游標繞回第一個選項	0002ced2	agent	循環計數的繞回	
-M:0002cee3:R	struct_field	`data_fd2_chapter_intro_active_metadata_entry_ptr` 指向的章節開場中繼資料項目 +0x02（uint8）：隱藏選項的熱鍵掃描碼	0002cede,0002cee3,0002cee7,0002cee9	agent	EAX = 0x54137（0x2CD24 存的本章項目位址）；零擴展後與本次按鍵掃描碼 EDX 比較，不等時跳到 0x2CF01	
-M:0002ceeb:R	struct_field	`data_fd2_chapter_intro_active_metadata_entry_ptr` 指向的章節開場中繼資料項目 +0x01（uint8）：熱鍵生效時游標必須所在的選項值	0002ceeb,0002ceef,0002cef5,0002cef7	agent	掃描碼相符後零擴展與 `data_fd2_ui_town_menu_cursor` 比較，相等時把游標設成 5	
-I:0002cef7:1	named_const	`data_fd2_ui_town_menu_cursor` 的隱藏選項值 5；src/ 寫成字面值 5，沒有具名常數	0002cee7-0002cef7	agent	只有中繼資料 +0x02 的熱鍵在游標等於 +0x01 時按下才會設成 5；之後不會自動確認，要等下一次 Enter／空白	
-M:0002cf01:R	global	`data_fd2_input_int16_regs`（0x53A8D，Watcom union REGS）+1 的 AH byte（`h.ah`）：按鍵掃描碼（重新讀回）	0002cf01,0002cf08,0002cf0b,0002cf0d,0002cf17	agent	MOVZX 重新讀回 1 byte（0x2CE48 跳來時是改寫後的 0x1C，其他分支是原掃描碼），與 0x1C（Enter）比較；不等時改讀 0x53A8D 的 AL 與 0x20（空白鍵）比較，兩者之一成立才確認選項	
-I:0002cf08:1	named_const	Enter 鍵的掃描碼 0x1C；src/ 寫成字面值 0x1c，沒有具名常數	0002cf01,0002cf08,0002cf0b,0002cf19	agent	掃描碼：`data_fd2_input_key_input_mode`（AH）等於 0x1C 時跳到 0x2CF19 確認	
-I:0002cf14:1	named_const	空白鍵的 ASCII 值 0x20；src/ 寫成字元字面 ' '，沒有具名常數	0002cf0d,0002cf14,0002cf17	agent	讀 0x53A8D `data_fd2_input_int16_regs` 的低 byte（INT 16h 回傳的 AL，ASCII）；不等於 0x20 時跳到 0x2CF3D 不確認	
-I:0002cf19:1	named_const	`data_fd2_ui_town_menu_cursor` 的選項值 2（出口：進入下一章）；src/ 寫成字面值 2，沒有具名常數	0002cf19,0002cf20,0002cf22-0002cf2c	agent	不等於 2 時先播確認音效，等於 2 時直接呼叫 fd2_chapter_transition_with_intro（由它開確認對話）	
+M:0002cee3:R	struct_field	`chapter_intro_metadata_entry.hotkey_scancode`	0002cede,0002cee3,0002cee7,0002cee9	agent	EAX = 0x54137（0x2CD24 存的本章項目位址）；零擴展後與本次按鍵掃描碼 EDX 比較，不等時跳到 0x2CF01 【中性寫法】`data_fd2_chapter_intro_active_metadata_entry_ptr` 指向的章節開場中繼資料項目 +0x02（uint8）：隱藏選項的熱鍵掃描碼	
+M:0002ceeb:R	struct_field	`chapter_intro_metadata_entry.hotkey_cursor`	0002ceeb,0002ceef,0002cef5,0002cef7	agent	掃描碼相符後零擴展與 `data_fd2_ui_town_menu_cursor` 比較，相等時把游標設成 5 【中性寫法】`data_fd2_chapter_intro_active_metadata_entry_ptr` 指向的章節開場中繼資料項目 +0x01（uint8）：熱鍵生效時游標必須所在的選項值	
+I:0002cef7:1	named_const	`TOWN_MENU_MYSTERY_SHOP`	0002cee7-0002cef7	agent	只有中繼資料 +0x02 的熱鍵在游標等於 +0x01 時按下才會設成 5；之後不會自動確認，要等下一次 Enter／空白 【中性寫法】`data_fd2_ui_town_menu_cursor` 的隱藏選項值 5；src/ 寫成字面值 5，沒有具名常數	
+M:0002cf01:R	global	`data_fd2_input_key_input_mode`	0002cf01,0002cf08,0002cf0b,0002cf0d,0002cf17	agent	MOVZX 重新讀回 1 byte（0x2CE48 跳來時是改寫後的 0x1C，其他分支是原掃描碼），與 0x1C（Enter）比較；不等時改讀 0x53A8D 的 AL 與 0x20（空白鍵）比較，兩者之一成立才確認選項 【中性寫法】`data_fd2_input_int16_regs`（0x53A8D，Watcom union REGS）+1 的 AH byte（`h.ah`）：按鍵掃描碼（重新讀回）	
+I:0002cf08:1	named_const	`SCANCODE_ENTER`	0002cf01,0002cf08,0002cf0b,0002cf19	agent	掃描碼：`data_fd2_input_key_input_mode`（AH）等於 0x1C 時跳到 0x2CF19 確認 【中性寫法】Enter 鍵的掃描碼 0x1C；src/ 寫成字面值 0x1c，沒有具名常數	
+I:0002cf14:1	named_const	`' '`	0002cf0d,0002cf14,0002cf17	agent	讀 0x53A8D `data_fd2_input_int16_regs` 的低 byte（INT 16h 回傳的 AL，ASCII）；不等於 0x20 時跳到 0x2CF3D 不確認 【中性寫法】空白鍵的 ASCII 值 0x20；src/ 寫成字元字面 ' '，沒有具名常數	
+I:0002cf19:1	named_const	`TOWN_MENU_EXIT`	0002cf19,0002cf20,0002cf22-0002cf2c	agent	不等於 2 時先播確認音效，等於 2 時直接呼叫 fd2_chapter_transition_with_intro（由它開確認對話） 【中性寫法】`data_fd2_ui_town_menu_cursor` 的選項值 2（出口：進入下一章）；src/ 寫成字面值 2，沒有具名常數	
 I:0002cf22:0	plain_value	fd2_play_sfx_with_handle 第 3 個參數：播放次數 3	0002cf22,0002cf2c	agent	依 callee 紀錄原樣當 AIL_set_sample_loop_count 的第 2 個參數；最先推入	
-I:0002cf24:0	named_const	0x53EEC（`data_fd2_audio_fdother_sfx_bank_buf_ptr`）音效庫中的音效索引 1（選單確認音效）；src/ 寫成字面值 1，沒有具名常數	0002cf24,0002cf26,0002cf2c	agent	fd2_play_sfx_with_handle 第 2 個參數；選項 2 以外確認時播放	
+I:0002cf24:0	named_const	`COMMON_SFX_CONFIRM`	0002cf24,0002cf26,0002cf2c	agent	fd2_play_sfx_with_handle 第 2 個參數；選項 2 以外確認時播放 【中性寫法】0x53EEC（`data_fd2_audio_fdother_sfx_bank_buf_ptr`）音效庫中的音效索引 1（選單確認音效）；src/ 寫成字面值 1，沒有具名常數	
 S:0002cf39:W	local_var	框架 −0x14（uint8）：fd2_chapter_transition_with_intro 回傳的確認結果	0002cf34,0002cf39	agent	指令時 ESP 為入口 −0x1C，[ESP+8] 即 −0x14；只存 AL；依 callee 紀錄回傳 0／1 當布林	
 S:0002cf3d:R	local_var	框架 −0x14（uint8）：確認結果	0002cf3d,0002cf42,0002cf44	agent	每輪按鍵處理後都讀；為 0 時跳回 0x2CDB9 重畫並等下一個鍵，非 0 時離開選單迴圈	
-I:0002cf58:1	named_const	`data_fd2_ui_town_menu_cursor` 的選項值 2（出口：進入下一章）；src/ 寫成字面值 2，沒有具名常數	0002cf4a-0002cf5f,0002cf65	agent	釋放疊加圖後，等於 2 時跳到 0x2CCFD 回傳 0（呼叫者接著跑章節初始化），否則回傳 1	
+I:0002cf58:1	named_const	`TOWN_MENU_EXIT`	0002cf4a-0002cf5f,0002cf65	agent	釋放疊加圖後，等於 2 時跳到 0x2CCFD 回傳 0（呼叫者接著跑章節初始化），否則回傳 1 【中性寫法】`data_fd2_ui_town_menu_cursor` 的選項值 2（出口：進入下一章）；src/ 寫成字面值 2，沒有具名常數	
 I:0002cf65:1	flag_value	本函式回傳值 1（真：不進入章節初始化）	0002cf65,0002cf6a,0002cf70,00025e2a-00025e33,000260e5-000260ee	agent	兩個呼叫者都以 TEST EAX 判斷，0 時以 `data_fd2_chapter_current_chapter_id` 查 0x51D71 的表呼叫章節初始化，非 0 時跳過；另一個回傳值是 0x2CCFD 的 XOR EAX,EAX	

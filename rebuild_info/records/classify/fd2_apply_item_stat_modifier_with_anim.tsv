@@ -11,10 +11,10 @@ I:000210c0:1	stride_part	`runtime_char` 元素大小 0x50 的組成：SHL 2	0002
 I:000210c5:1	stride_part	`runtime_char` 元素大小 0x50 的組成：SHL 4	000210bb-000210c5	agent	×5 的結果再 ×16 得 ×0x50
 S:000210d0:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：要增加的 `runtime_char` 欄位位移	000210d0,000210d8	agent	ESP 為入口 −4，+0x10 得入口 +0xC；加到目標紀錄位址上當 16 bit ADD 的位置；呼叫者傳 0x37、0x39、0x3B、0x3E、0x42、0x46
 S:000210d4:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：屬性增加量	000210d4,000210d8,000210e1	agent	ESP 為入口 −4，+0xC 得入口 +8；低 16 bit 加到選定欄位，並在 0x210E1 以第 1 個參數傳給 fd2_show_damage_number 顯示
-M:000210d8:R	field_selector	第一個目標 `runtime_char` 中由第 3 個參數選擇的 16 bit 欄位（讀）	000210bb-000210d8	agent	位址是 data_fd2_battle_runtime_char_array_ptr + 索引×0x50 + 第 3 個參數；ADD word ptr 先讀後寫；呼叫者 0x20F3E 傳 0x3B 時這個 word 跨到 +0x3C exp_carry，呼叫者在 0x20F25/0x20F57 自行保存還原
-M:000210d8:W	field_selector	第一個目標 `runtime_char` 中由第 3 個參數選擇的 16 bit 欄位（寫）	000210bb-000210d8	agent	同一條 ADD word ptr [EAX],DX 寫回加上第 2 個參數低 16 bit 的結果，不檢查上限
+M:000210d8:R	field_selector	`runtime_char`	000210bb-000210d8	agent	位址是 data_fd2_battle_runtime_char_array_ptr + 索引×0x50 + 第 3 個參數；ADD word ptr 先讀後寫；呼叫者 0x20F3E 傳 0x3B 時這個 word 跨到 +0x3C exp_carry，呼叫者在 0x20F25/0x20F57 自行保存還原 【中性寫法】第一個目標 `runtime_char` 中由第 3 個參數選擇的 16 bit 欄位（讀）
+M:000210d8:W	field_selector	`runtime_char`	000210bb-000210d8	agent	同一條 ADD word ptr [EAX],DX 寫回加上第 2 個參數低 16 bit 的結果，不檢查上限 【中性寫法】第一個目標 `runtime_char` 中由第 3 個參數選擇的 16 bit 欄位（寫）
 M:000210db:R	array_elem	第 6 個參數指向的目標索引 byte 陣列第 0 項（第一個目標的 `runtime_char` 索引）	000210db,000210de,000210e5	agent	重新讀同一 byte，零擴展後以第 3 個參數傳給 fd2_show_damage_number（目標角色的 runtime_char 索引）
-I:000210df:0	named_const	數字 0 圖示在精靈表中的編號，值 0x5E	000210df,000210e5	agent	以第 2 個參數傳給 fd2_show_damage_number，依其紀錄是數字 0 的精靈編號；同值也用在法術傷害顯示，是同一組數字精靈的選擇
+I:000210df:0	named_const	`UI_SPRITE_FLOAT_DIGITS_WHITE`	000210df,000210e5	agent	以第 2 個參數傳給 fd2_show_damage_number，依其紀錄是數字 0 的精靈編號；同值也用在法術傷害顯示，是同一組數字精靈的選擇 【中性寫法】數字 0 圖示在精靈表中的編號，值 0x5E
 S:000210e1:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：屬性增加量	000210de-000210e5	agent	PUSH EAX、PUSH 0x5E 後 ESP 為入口 −0xC，+0x14 得入口 +8；以第 1 個參數傳給 fd2_show_damage_number（要顯示的數值）
 I:000210ed:0	flag_value	fd2_composite_battle_frame 的布林旗標，值 0（假）	000210ed,000210ef	agent	依 fd2_composite_battle_frame 紀錄，旗標為 0 時推進調色盤循環動畫
 S:000210fc:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：使用者的 `runtime_char` 索引	000210fc,00021100	agent	ADD ESP,0x4 後 ESP 為入口 −4，+8 得入口 +4；以第 1 個參數傳給 fd2_recalculate_combat_stats，重算的是使用者而不是 0x210D8 改過欄位的第一個目標

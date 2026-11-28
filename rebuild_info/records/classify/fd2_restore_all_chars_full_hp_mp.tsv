@@ -1,9 +1,9 @@
 key	class	target	basis	judge	note	range
 I:0002509a:1	stride_part	runtime_char 陣列元素大小 0x50 的組成：i*4	00025098-0002509f	agent	MOV EDX,EAX；SHL EAX,2；ADD EDX,EAX 得 i*5，再 SHL EDX,4 得 i*0x50（`RUNTIME_CHAR_SIZE`）	
 I:0002509f:1	stride_part	runtime_char 陣列元素大小 0x50 的組成：(i*5)<<4	00025098-000250a7	agent	與 0x2509A 的 SHL 2 合成 i*0x50（`RUNTIME_CHAR_SIZE`），加到 data_fd2_shared_menu_party_roster_buffer_ptr 取得第 i 筆角色	
-M:000250a9:W	struct_field	`runtime_char` +0x05 `flags`（uint8，狀態位元）	000250a2-000250a9	agent	EAX 是名單緩衝區第 BL 筆 runtime_char；整個 byte 寫 0，清除全部狀態位元	
+M:000250a9:W	struct_field	`runtime_char.flags`	000250a2-000250a9	agent	EAX 是名單緩衝區第 BL 筆 runtime_char；整個 byte 寫 0，清除全部狀態位元 【中性寫法】`runtime_char` +0x05 `flags`（uint8，狀態位元）	
 I:000250a9:1	plain_value	寫入 `runtime_char` +0x05 `flags` 的值 0	000250a9	agent	整個旗標 byte 清為 0 的初始化，不是單一位元的遮罩	
-M:000250ad:R	struct_field	`runtime_char` +0x42 `hp_max`（uint16）	000250ad	agent	讀最大 HP，下一條寫到 +0x40	
-M:000250b1:W	struct_field	`runtime_char` +0x40 `hp_current`（uint16）	000250ad-000250b1	agent	目前 HP 設為最大 HP	
-M:000250b5:R	struct_field	`runtime_char` +0x46 `mp_max`（uint16）	000250b5	agent	讀最大 MP，下一條寫到 +0x44	
-M:000250b9:W	struct_field	`runtime_char` +0x44 `mp_current`（uint16）	000250b5-000250b9	agent	目前 MP 設為最大 MP	
+M:000250ad:R	struct_field	`runtime_char.hp_max`	000250ad	agent	讀最大 HP，下一條寫到 +0x40 【中性寫法】`runtime_char` +0x42 `hp_max`（uint16）	
+M:000250b1:W	struct_field	`runtime_char.hp_current`	000250ad-000250b1	agent	目前 HP 設為最大 HP 【中性寫法】`runtime_char` +0x40 `hp_current`（uint16）	
+M:000250b5:R	struct_field	`runtime_char.mp_max`	000250b5	agent	讀最大 MP，下一條寫到 +0x44 【中性寫法】`runtime_char` +0x46 `mp_max`（uint16）	
+M:000250b9:W	struct_field	`runtime_char.mp_current`	000250b5-000250b9	agent	目前 MP 設為最大 MP 【中性寫法】`runtime_char` +0x44 `mp_current`（uint16）	

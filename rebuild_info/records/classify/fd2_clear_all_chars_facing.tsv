@@ -1,5 +1,5 @@
 key	class	target	basis	judge	note	range
-M:000134f7:W	struct_field	`runtime_char` +0x03 `facing`（uint8），陣列元素由迴圈游標決定：面向	000134ee,000134f7,000134fb,000134ff	agent	EAX 從 0x134EE 讀出的 `data_fd2_battle_runtime_char_array_ptr` 基底開始，每輪以 0x134FB 的 ADD EAX,0x50 前進一個元素，對 0x53BEB 的 `data_fd2_battle_runtime_char_count` 筆元素逐一把 +0x03 寫成 0；+0x03 在 fd2_play_death_animation_and_mark_dead 等函式的紀錄中是面向	
-I:000134f7:1	named_const	`runtime_char` +0x03 面向值 0（朝下）；src/ 寫成字面值 0，沒有具名常數	000134f7	agent	遊戲列舉值：寫進面向欄位的 byte 立即數，0 是四個面向值（0 下、1 左、2 上、3 右）中的朝下，與走步函式寫入 +0x03 的方向碼一致	
-I:000134fb:1	named_const	`runtime_char` 元素大小 0x50，指標前進一個元素（src/ 寫成 `RUNTIME_CHAR_SIZE`）	000134ee,000134fb,000134fe	agent	EAX 從 0x134EE 讀出的陣列基底指標開始，每輪以 ADD EAX,0x50 前進一個元素並與 0x134FE 的 INC EDX 索引同步，值等於 runtime_char 結構大小	
+M:000134f7:W	struct_field	`runtime_char.facing`	000134ee,000134f7,000134fb,000134ff	agent	EAX 從 0x134EE 讀出的 `data_fd2_battle_runtime_char_array_ptr` 基底開始，每輪以 0x134FB 的 ADD EAX,0x50 前進一個元素，對 0x53BEB 的 `data_fd2_battle_runtime_char_count` 筆元素逐一把 +0x03 寫成 0；+0x03 在 fd2_play_death_animation_and_mark_dead 等函式的紀錄中是面向 【中性寫法】`runtime_char` +0x03 `facing`（uint8），陣列元素由迴圈游標決定：面向	
+I:000134f7:1	named_const	`FACING_DOWN`	000134f7	agent	遊戲列舉值：寫進面向欄位的 byte 立即數，0 是四個面向值（0 下、1 左、2 上、3 右）中的朝下，與走步函式寫入 +0x03 的方向碼一致 【中性寫法】`runtime_char` +0x03 面向值 0（朝下）；src/ 寫成字面值 0，沒有具名常數	
+I:000134fb:1	named_const	`RUNTIME_CHAR_SIZE`	000134ee,000134fb,000134fe	agent	EAX 從 0x134EE 讀出的陣列基底指標開始，每輪以 ADD EAX,0x50 前進一個元素並與 0x134FE 的 INC EDX 索引同步，值等於 runtime_char 結構大小 【中性寫法】`runtime_char` 元素大小 0x50，指標前進一個元素（src/ 寫成 `RUNTIME_CHAR_SIZE`）	
 I:00013507:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0x14（20）	00013507,00013509,0001350e	agent	以 PUSH 作為第 1 個堆疊參數傳給 fd2_delay_ms、呼叫後 ADD ESP,0x4 清除；依 fd2_delay_ms 的紀錄是等待的毫秒數，是呼叫延遲函式時的字面數值	

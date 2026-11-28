@@ -2,8 +2,8 @@ key	class	target	basis	judge	note	range
 S:0001c927:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：被治療單位在 `runtime_char` 陣列中的索引	0001c924,0001c927-0001c93a	agent	入口保存 EBX/ESI/EDI/EBP 並 SUB ESP,0x4 後 ESP 為入口 −0x14，[ESP+0x18] 即入口 +4；ESI = idx×5×16 = idx×0x50 加上 data_fd2_battle_runtime_char_array_ptr，得到該單位的元素位址；呼叫者 0x1C8F8～0x1C90C 推入的第 1 個參數是自己收到的目標索引	
 I:0001c92d:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 2 把索引乘 4，再加回索引得 ×5	0001c92b-0001c930	agent	與 0x1C932 的 SHL 4 合起來是 idx×0x50，即 `runtime_char` 陣列的元素大小	
 I:0001c932:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 4 把 idx×5 再乘 16 得 idx×0x50	0001c930-0001c93a	agent	接在 0x1C92D 的 ×5 之後，乘積加上 0x1C935 讀到的陣列基底成為元素位址 ESI	
-M:0001c93c:R	struct_field	`runtime_char` +0x40（uint16，`hp_current`），元素為參數 1 所指的單位：治療前的 HP	0001c93a,0001c93c,0001c984,0001c986	agent	MOVZX 讀 word [ESI+0x40] 進 EDI，之後加上 9 成基礎治療量與浮動量，成為治療後 HP 的候選值	
-M:0001c940:R	struct_field	`runtime_char` +0x42（uint16，`hp_max`），元素為參數 1 所指的單位	0001c940,0001c944	agent	MOVZX 讀 word [ESI+0x42] 後存進框架 −0x14 的區域槽，作為 HP 上限與經驗值比例的分母	
+M:0001c93c:R	struct_field	`runtime_char.hp_current`	0001c93a,0001c93c,0001c984,0001c986	agent	MOVZX 讀 word [ESI+0x40] 進 EDI，之後加上 9 成基礎治療量與浮動量，成為治療後 HP 的候選值 【中性寫法】`runtime_char` +0x40（uint16，`hp_current`），元素為參數 1 所指的單位：治療前的 HP	
+M:0001c940:R	struct_field	`runtime_char.hp_max`	0001c940,0001c944	agent	MOVZX 讀 word [ESI+0x42] 後存進框架 −0x14 的區域槽，作為 HP 上限與經驗值比例的分母 【中性寫法】`runtime_char` +0x42（uint16，`hp_max`），元素為參數 1 所指的單位	
 S:0001c944:W	local_var	框架 −0x14 的 int32 區域變數：目標的最大 HP（src/ 的 hp_max，零擴充成 32 位元）	0001c924,0001c940,0001c944	agent	SUB ESP,0x4 配置的唯一槽，此處 ESP 為入口 −0x14，[ESP] 即 −0x14；在 0x1C988、0x1C98D 當上限比較與截斷值，在共用尾段 0x1C9CC 當經驗值比例的除數	
 S:0001c947:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：基礎治療量	0001c947-0001c95e	agent	ESP 為入口 −0x14，[ESP+0x1C] 即入口 +8；乘 9 後有號除以 10 得到基礎治療量的 9 成，放進 EBP；呼叫者 0x1C904～0x1C907 推入的是法術效果表項目 +0 的有號 word（MOVSX）	
 I:0001c94d:1	plain_value	乘數 9 的乘法分解：SHL 3 把基礎治療量乘 8，再加回自己得 ×9（基礎治療量 9/10 的分子）	0001c94b-0001c950	agent	與 0x1C952 的除數 10 合起來是公式中的比例 9/10，不是陣列元素大小；src/ 寫成 base_heal * 9	
@@ -16,15 +16,15 @@ I:0001c976:1	plain_value	除數 1000：(亂數 mod 100)×基礎治療量 ÷1000 
 I:0001c97d:1	compiler_idiom	有號除法前的符號擴展：SAR EDX,0x1F 把乘積的符號位填滿 EDX	0001c971,0001c97b,0001c97d,0001c980	agent	乘積移到 EAX、EDX 算術右移 31，組成 EDX:EAX 給 0x1C980 的 IDIV	
 S:0001c988:R	local_var	框架 −0x14 的 int32 區域變數：目標的最大 HP（src/ 的 hp_max）	0001c944,0001c984-0001c98b	agent	EDI = 治療前 HP + 9 成基礎量 + 浮動量，與最大 HP 有號比較（JLE），不大於時保留 EDI	
 S:0001c98d:R	local_var	框架 −0x14 的 int32 區域變數：目標的最大 HP（src/ 的 hp_max）	0001c988,0001c98b,0001c98d	agent	有號大於最大 HP 時以 MOV EDI,[ESP] 把治療後 HP 截成最大 HP	
-M:0001c990:R	struct_field	`runtime_char` +0x40（uint16，`hp_current`），元素為參數 1 所指的單位：再讀一次治療前的 HP	0001c990-0001c996	agent	ESI 跨過 0x1C960 的呼叫保持不變（呼叫前後沒有寫入 ESI）；ECX = 截斷後 HP − 這次讀到的 HP，即實際回復量，供經驗值計算	
-M:0001c998:W	struct_field	`runtime_char` +0x40（uint16，`hp_current`），元素為參數 1 所指的單位：寫回治療後的 HP	0001c98d,0001c990,0001c998	agent	以 word 寫入截斷到最大 HP 的 EDI 低 16 位元	
-M:0001c99c:R	struct_field	`runtime_char` +0x21（uint8，`level`，等級），元素為參數 1 所指的單位	0001c99c,0001c9ae,0001c9ba-0001c9c1	agent	MOVZX 讀 byte [ESI+0x21] 進 EAX，進階職業時加 0x1E，之後乘 40 作為經驗值係數；無條件讀取，即使之後 0x1C9B8 跳過經驗值累加	
-M:0001c9a0:R	struct_field	`runtime_char` +0x20（uint8，`job_id`），元素為參數 1 所指的單位	0001c9a0-0001c9ac	agent	MOVZX 讀 byte [ESI+0x20] 進 EDX，與 8、0x19 有號比較，落在 9～0x18 時把等級加 0x1E	
-I:0001c9a4:1	named_const	職業編號的下界 8：大於它（9 起，劍聖）才是等級加 0x1E 的進階職業；src/ 寫成 `8 <` 的字面值，沒有具名常數	0001c9a0,0001c9a4,0001c9a7	agent	CMP EDX,0x8 後 JLE 跳過加成；職業 8 是武者，9～0x18 是劍聖到武聖；遊戲 ID 類的範圍邊界，src/ 的 battle.c、spelleff.c 多處用同一組 8 與 0x19 判斷	
-I:0001c9a9:1	named_const	職業編號的上界 0x19：小於它（到 0x18，武聖）才是等級加 0x1E 的進階職業；src/ 寫成 `< 0x19` 的字面值，沒有具名常數	0001c9a9,0001c9ac	agent	CMP EDX,0x19 後 JGE 跳過加成；職業 0x19 是機兵，不在進階職業範圍內；與 0x1C9A4 的 8 是同一組範圍邊界	
-I:0001c9ae:1	named_const	進階職業的等級加成 0x1E（30）：職業 9～0x18 的單位以等級 +30 計算經驗值；src/ 寫成字面值 0x1e，沒有具名常數	0001c9a4-0001c9ae,0001c9ba	agent	ADD EAX,0x1E 加到 0x1C99C 讀到的等級上；遊戲規則數值，src/ 的 battle.c、spelleff.c 在同一個職業範圍判斷後也加同一個值	
-M:0001c9b1:R	struct_field	`runtime_char` +0x07（uint8，`form_id`），元素為參數 1 所指的單位	0001c9b1,0001c9b5,0001c9b8	agent	MOVZX 讀 byte [ESI+0x7] 後與 0x4B 有號比較，不小於時跳到 0x1C9D5 跳過經驗值累加	
-I:0001c9b5:1	named_const	`runtime_char` +0x07 `form_id` 的分界 0x4B：被治療單位的編號小於它才累加經驗值；src/ 寫成 `< 0x4b` 的字面值，沒有具名常數	0001c9b1,0001c9b5,0001c9b8	agent	CMP EDX,0x4B 後 JGE 跳到 0x1C9D5 直接返回；遊戲 ID 類的分界；與 fd2_apply_damage_and_award_xp 以 0x44 區分角色表與 `enemy_data` 表不同，這裡用的是 0x4B，MP 版 0x1CA6A 用同一個值	
+M:0001c990:R	struct_field	`runtime_char.hp_current`	0001c990-0001c996	agent	ESI 跨過 0x1C960 的呼叫保持不變（呼叫前後沒有寫入 ESI）；ECX = 截斷後 HP − 這次讀到的 HP，即實際回復量，供經驗值計算 【中性寫法】`runtime_char` +0x40（uint16，`hp_current`），元素為參數 1 所指的單位：再讀一次治療前的 HP	
+M:0001c998:W	struct_field	`runtime_char.hp_current`	0001c98d,0001c990,0001c998	agent	以 word 寫入截斷到最大 HP 的 EDI 低 16 位元 【中性寫法】`runtime_char` +0x40（uint16，`hp_current`），元素為參數 1 所指的單位：寫回治療後的 HP	
+M:0001c99c:R	struct_field	`runtime_char.level`	0001c99c,0001c9ae,0001c9ba-0001c9c1	agent	MOVZX 讀 byte [ESI+0x21] 進 EAX，進階職業時加 0x1E，之後乘 40 作為經驗值係數；無條件讀取，即使之後 0x1C9B8 跳過經驗值累加 【中性寫法】`runtime_char` +0x21（uint8，`level`，等級），元素為參數 1 所指的單位	
+M:0001c9a0:R	struct_field	`runtime_char.job_id`	0001c9a0-0001c9ac	agent	MOVZX 讀 byte [ESI+0x20] 進 EDX，與 8、0x19 有號比較，落在 9～0x18 時把等級加 0x1E 【中性寫法】`runtime_char` +0x20（uint8，`job_id`），元素為參數 1 所指的單位	
+I:0001c9a4:1	named_const	`JOB_BASIC_LAST`	0001c9a0,0001c9a4,0001c9a7	agent	CMP EDX,0x8 後 JLE 跳過加成；職業 8 是武者，9～0x18 是劍聖到武聖；遊戲 ID 類的範圍邊界，src/ 的 battle.c、spelleff.c 多處用同一組 8 與 0x19 判斷 【中性寫法】職業編號的下界 8：大於它（9 起，劍聖）才是等級加 0x1E 的進階職業；src/ 寫成 `8 <` 的字面值，沒有具名常數	
+I:0001c9a9:1	named_const	`JOB_ADVANCED_END`	0001c9a9,0001c9ac	agent	CMP EDX,0x19 後 JGE 跳過加成；職業 0x19 是機兵，不在進階職業範圍內；與 0x1C9A4 的 8 是同一組範圍邊界 【中性寫法】職業編號的上界 0x19：小於它（到 0x18，武聖）才是等級加 0x1E 的進階職業；src/ 寫成 `< 0x19` 的字面值，沒有具名常數	
+I:0001c9ae:1	named_const	`ADVANCED_JOB_LEVEL_BONUS`	0001c9a4-0001c9ae,0001c9ba	agent	ADD EAX,0x1E 加到 0x1C99C 讀到的等級上；遊戲規則數值，src/ 的 battle.c、spelleff.c 在同一個職業範圍判斷後也加同一個值 【中性寫法】進階職業的等級加成 0x1E（30）：職業 9～0x18 的單位以等級 +30 計算經驗值；src/ 寫成字面值 0x1e，沒有具名常數	
+M:0001c9b1:R	struct_field	`runtime_char.form_id`	0001c9b1,0001c9b5,0001c9b8	agent	MOVZX 讀 byte [ESI+0x7] 後與 0x4B 有號比較，不小於時跳到 0x1C9D5 跳過經驗值累加 【中性寫法】`runtime_char` +0x07（uint8，`form_id`），元素為參數 1 所指的單位	
+I:0001c9b5:1	named_const	`UNIT_ALLY_END`	0001c9b1,0001c9b5,0001c9b8	agent	CMP EDX,0x4B 後 JGE 跳到 0x1C9D5 直接返回；遊戲 ID 類的分界；與 fd2_apply_damage_and_award_xp 以 0x44 區分角色表與 `enemy_data` 表不同，這裡用的是 0x4B，MP 版 0x1CA6A 用同一個值 【中性寫法】`runtime_char` +0x07 `form_id` 的分界 0x4B：被治療單位的編號小於它才累加經驗值；src/ 寫成 `< 0x4b` 的字面值，沒有具名常數	
 I:0001c9bc:1	plain_value	經驗值係數 40（0x28）的乘法分解：SHL 2 把等級乘 4，再加回等級得 ×5	0001c9ba-0001c9bf	agent	與 0x1C9C1 的 SHL 3 合起來是等級×40；完全回復時經驗值 = 等級×40，是公式中的比例；移位數 2 本身沒有對應的原始碼數值，src/ 寫成 level_mod * 0x28	
 I:0001c9c1:1	plain_value	經驗值係數 40（0x28）的乘法分解：SHL 3 把等級×5 再乘 8 得 ×40	0001c9bf-0001c9c4	agent	接在 0x1C9BC 的 ×5 之後，再以 IMUL EDX,ECX 乘上實際回復量；移位數 3 本身沒有對應的原始碼數值	
 I:0001c9c9:1	compiler_idiom	有號除法前的符號擴展：SAR EDX,0x1F 把經驗值係數×回復量的符號位填滿 EDX	0001c9c4,0001c9c7-0001c9cc,0001ca81,0001ca84	agent	共用尾段：HP 版從 0x1C9C4 順序到達（EDX = 等級係數×HP 回復量），MP 版從 0x1CA84 跳入（EDX = 等級×40×MP 回復量）；乘積移到 EAX、EDX 算術右移 31 組成 EDX:EAX 給 0x1C9CC 的 IDIV	

@@ -1,5 +1,5 @@
 key	class	target	basis	judge	note	range
-I:0001d52d:0	named_const	VGA mode 13h 畫面記憶體起點 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	0001d52d,0001d53c	agent	最先推入，成為 fd2_draw_spell_selection_list 的第 3 個參數（繪製目的緩衝區起點，列距 0x140），清單直接畫到 VGA 畫面；硬體位址	
+I:0001d52d:0	named_const	`SCREEN_BASE`	0001d52d,0001d53c	agent	最先推入，成為 fd2_draw_spell_selection_list 的第 3 個參數（繪製目的緩衝區起點，列距 0x140），清單直接畫到 VGA 畫面；硬體位址 【中性寫法】VGA mode 13h 畫面記憶體起點 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	
 S:0001d538:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的 `runtime_char` 陣列索引	0001d522-0001d52a,0001d538,0001d53c	agent	__CHK 以 RET 4 取走 PUSH 0x28，3 次 PUSH 與 SUB ESP,0xC 後 ESP 為入口 −0x18，再推 2 個 dword 為 −0x20，+0x24 得入口 +4；推成 fd2_draw_spell_selection_list 的第 1 個參數（依其紀錄是施法者的 `runtime_char` 陣列索引）	
 S:0001d544:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的 `runtime_char` 陣列索引	0001d541,0001d544-0001d55d	agent	ADD ESP,0xC 後 ESP 為入口 −0x18，+0x1C 得入口 +4；載入 EBX 後 ×0x50 加到 `data_fd2_battle_runtime_char_array_ptr` 得施法者 ESI，並推成 fd2_build_usable_spell_list 的第 1 個參數	
 I:0001d54a:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：索引 SHL 2 後加回原值得 ×5	0001d548-0001d54d	agent	與 0x1D54F 的 SHL 4 合成 ×0x50（`RUNTIME_CHAR_SIZE`），作為 `data_fd2_battle_runtime_char_array_ptr` 的元素位移	
@@ -7,34 +7,34 @@ I:0001d54f:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：×5 
 I:0001d55a:0	plain_value	空指標 0：fd2_build_usable_spell_list 不寫輸出緩衝區、只計數	0001d55a,0001d55d,0001d562	agent	最先推入，成為第 2 個參數（輸出緩衝區位址）；依 callee 紀錄，為 0 時只回傳已學法術數，回傳值存入 EBX	
 I:0001d567:0	flag_value	等待按鍵時畫動畫游標的旗標 0（假）	0001d567,0001d569	agent	fd2_wait_for_input_dialog_with_blink 第 1 個參數（其紀錄：等於 1 才畫游標，呼叫者只傳 0 或 1）；回傳的掃描碼 EAX 在 0x1D574 起逐一比較	
 D:0001d571:1	plain_value	已學法術數 −1：清單最後一格的索引	0001d562,0001d571,0001d594,0001d5c3	agent	LEA EDI,[EBX−1]，EBX 是 fd2_build_usable_spell_list 的回傳值（已學法術數）；↑ 在游標為 0 時把游標設成 EDI（繞到最後一格），↓ 以 EDI 比較游標是否在最後一格	
-I:0001d574:1	named_const	INT 16h 掃描碼 0x48（↑）	0001d574,0001d577	agent	遊戲按鍵：fd2_wait_for_input_dialog_with_blink 回傳的掃描碼；游標往上，在 0 時繞到最後一格	
+I:0001d574:1	named_const	`SCANCODE_UP`	0001d574,0001d577	agent	遊戲按鍵：fd2_wait_for_input_dialog_with_blink 回傳的掃描碼；游標往上，在 0 時繞到最後一格 【中性寫法】INT 16h 掃描碼 0x48（↑）	
 I:0001d579:1	plain_value	選單游標的比較值 0（第一格）	0001d579,0001d580	agent	CMP `data_fd2_ui_menu_cursor_idx`,0 不等時 JNZ 0x1D59F 減 1；等於 0 時繞到最後一格	
 I:0001d582:0	plain_value	fd2_play_sfx_with_handle 第 3 個參數（播放次數），值 1	0001d582,0001d58c	agent	最先推入，依 callee 紀錄原樣傳給 AIL_set_sample_loop_count，播放 1 次	
-I:0001d584:0	named_const	0x53EEC（`data_fd2_audio_fdother_sfx_bank_buf_ptr`）音效庫中的音效索引 0（選單游標移動音效）；src/ 寫成字面值 0，沒有具名常數	0001d584,0001d586,0001d58c	agent	遊戲 ID：fd2_play_sfx_with_handle 的第 2 個參數，依 callee 紀錄是音效庫內的樣本索引；第 1 個參數是 0x53EEC 的音效庫指標；↑ 繞到最後一格時播放	
+I:0001d584:0	named_const	`COMMON_SFX_CURSOR_MOVE`	0001d584,0001d586,0001d58c	agent	遊戲 ID：fd2_play_sfx_with_handle 的第 2 個參數，依 callee 紀錄是音效庫內的樣本索引；第 1 個參數是 0x53EEC 的音效庫指標；↑ 繞到最後一格時播放 【中性寫法】0x53EEC（`data_fd2_audio_fdother_sfx_bank_buf_ptr`）音效庫中的音效索引 0（選單游標移動音效）；src/ 寫成字面值 0，沒有具名常數	
 I:0001d59f:0	plain_value	fd2_play_sfx_with_handle 第 3 個參數（播放次數），值 1	0001d59f,0001d5a9	agent	最先推入，依 callee 紀錄是播放次數	
-I:0001d5a1:0	named_const	0x53EEC（`data_fd2_audio_fdother_sfx_bank_buf_ptr`）音效庫中的音效索引 0（選單游標移動音效）；src/ 寫成字面值 0，沒有具名常數	0001d5a1,0001d5a3,0001d5a9	agent	遊戲 ID：fd2_play_sfx_with_handle 的第 2 個參數（樣本索引）；↑ 游標減 1 時播放	
-I:0001d5be:1	named_const	INT 16h 掃描碼 0x50（↓）	0001d5be,0001d5c1	agent	遊戲按鍵：游標往下，在最後一格時繞回 0	
+I:0001d5a1:0	named_const	`COMMON_SFX_CURSOR_MOVE`	0001d5a1,0001d5a3,0001d5a9	agent	遊戲 ID：fd2_play_sfx_with_handle 的第 2 個參數（樣本索引）；↑ 游標減 1 時播放 【中性寫法】0x53EEC（`data_fd2_audio_fdother_sfx_bank_buf_ptr`）音效庫中的音效索引 0（選單游標移動音效）；src/ 寫成字面值 0，沒有具名常數	
+I:0001d5be:1	named_const	`SCANCODE_DOWN`	0001d5be,0001d5c1	agent	遊戲按鍵：游標往下，在最後一格時繞回 0 【中性寫法】INT 16h 掃描碼 0x50（↓）	
 I:0001d5cb:0	plain_value	fd2_play_sfx_with_handle 第 3 個參數（播放次數），值 1	0001d5cb,0001d5d5	agent	最先推入，依 callee 紀錄是播放次數	
-I:0001d5cd:0	named_const	0x53EEC（`data_fd2_audio_fdother_sfx_bank_buf_ptr`）音效庫中的音效索引 0（選單游標移動音效）；src/ 寫成字面值 0，沒有具名常數	0001d5cd,0001d5cf,0001d5d5	agent	遊戲 ID：fd2_play_sfx_with_handle 的第 2 個參數（樣本索引）；↓ 繞回第一格時播放	
+I:0001d5cd:0	named_const	`COMMON_SFX_CURSOR_MOVE`	0001d5cd,0001d5cf,0001d5d5	agent	遊戲 ID：fd2_play_sfx_with_handle 的第 2 個參數（樣本索引）；↓ 繞回第一格時播放 【中性寫法】0x53EEC（`data_fd2_audio_fdother_sfx_bank_buf_ptr`）音效庫中的音效索引 0（選單游標移動音效）；src/ 寫成字面值 0，沒有具名常數	
 I:0001d5dd:1	plain_value	選單游標的新值 0（第一格）	0001d5c3,0001d5c9,0001d5dd	agent	游標等於最後一格索引 EDI 時寫入 0，繞回清單第一格，之後 JMP 0x1D6C1 回傳 0	
 I:0001d5ec:0	plain_value	fd2_play_sfx_with_handle 第 3 個參數（播放次數），值 1	0001d5ec,0001d5f6	agent	最先推入，依 callee 紀錄是播放次數	
-I:0001d5ee:0	named_const	0x53EEC（`data_fd2_audio_fdother_sfx_bank_buf_ptr`）音效庫中的音效索引 0（選單游標移動音效）；src/ 寫成字面值 0，沒有具名常數	0001d5ee,0001d5f0,0001d5f6	agent	遊戲 ID：fd2_play_sfx_with_handle 的第 2 個參數（樣本索引）；↓ 游標加 1 時播放	
-I:0001d60b:1	named_const	INT 16h 掃描碼 0x4B（←）	0001d60b,0001d60e	agent	遊戲按鍵：游標往左一欄（減 4）	
+I:0001d5ee:0	named_const	`COMMON_SFX_CURSOR_MOVE`	0001d5ee,0001d5f0,0001d5f6	agent	遊戲 ID：fd2_play_sfx_with_handle 的第 2 個參數（樣本索引）；↓ 游標加 1 時播放 【中性寫法】0x53EEC（`data_fd2_audio_fdother_sfx_bank_buf_ptr`）音效庫中的音效索引 0（選單游標移動音效）；src/ 寫成字面值 0，沒有具名常數	
+I:0001d60b:1	named_const	`SCANCODE_LEFT`	0001d60b,0001d60e	agent	遊戲按鍵：游標往左一欄（減 4） 【中性寫法】INT 16h 掃描碼 0x4B（←）	
 I:0001d610:1	plain_value	每欄 4 個法術：游標至少 4 才能往左一欄	0001d610,0001d617	agent	CMP `data_fd2_ui_menu_cursor_idx`,4 後 JL（有號）跳到 0x1D6C1 不移動、回傳 0；與 fd2_draw_spell_selection_list 以 4 求欄號（0x1CFBA）的每欄格數相同	
 I:0001d61d:0	plain_value	fd2_play_sfx_with_handle 第 3 個參數（播放次數），值 1	0001d61d,0001d627	agent	最先推入，依 callee 紀錄是播放次數	
-I:0001d61f:0	named_const	0x53EEC（`data_fd2_audio_fdother_sfx_bank_buf_ptr`）音效庫中的音效索引 0（選單游標移動音效）；src/ 寫成字面值 0，沒有具名常數	0001d61f,0001d621,0001d627	agent	遊戲 ID：fd2_play_sfx_with_handle 的第 2 個參數（樣本索引）；← 移動時播放	
+I:0001d61f:0	named_const	`COMMON_SFX_CURSOR_MOVE`	0001d61f,0001d621,0001d627	agent	遊戲 ID：fd2_play_sfx_with_handle 的第 2 個參數（樣本索引）；← 移動時播放 【中性寫法】0x53EEC（`data_fd2_audio_fdother_sfx_bank_buf_ptr`）音效庫中的音效索引 0（選單游標移動音效）；src/ 寫成字面值 0，沒有具名常數	
 I:0001d631:1	plain_value	每欄 4 個法術：游標減 4 往左一欄	0001d631	agent	SUB `data_fd2_ui_menu_cursor_idx`,4 後 JMP 共用收尾回傳 EAX＝0（0x1D62F XOR）	
-I:0001d63d:1	named_const	INT 16h 掃描碼 0x4D（→）	0001d63d,0001d640	agent	遊戲按鍵：游標往右一欄（加 4）	
+I:0001d63d:1	named_const	`SCANCODE_RIGHT`	0001d63d,0001d640	agent	遊戲按鍵：游標往右一欄（加 4） 【中性寫法】INT 16h 掃描碼 0x4D（→）	
 I:0001d642:1	plain_value	每欄 4 個法術：已學法術數 −4 是能往右一欄的游標上限（不含）	0001d642,0001d645,0001d64b	agent	SUB EBX,4（EBX 是 fd2_build_usable_spell_list 回傳的已學法術數）後 CMP EBX,游標，JLE（有號）不移動；游標 < 法術數 −4 才加 4	
 I:0001d651:0	plain_value	fd2_play_sfx_with_handle 第 3 個參數（播放次數），值 1	0001d651,0001d65b	agent	最先推入，依 callee 紀錄是播放次數	
-I:0001d653:0	named_const	0x53EEC（`data_fd2_audio_fdother_sfx_bank_buf_ptr`）音效庫中的音效索引 0（選單游標移動音效）；src/ 寫成字面值 0，沒有具名常數	0001d653,0001d655,0001d65b	agent	遊戲 ID：fd2_play_sfx_with_handle 的第 2 個參數（樣本索引）；→ 移動時播放	
+I:0001d653:0	named_const	`COMMON_SFX_CURSOR_MOVE`	0001d653,0001d655,0001d65b	agent	遊戲 ID：fd2_play_sfx_with_handle 的第 2 個參數（樣本索引）；→ 移動時播放 【中性寫法】0x53EEC（`data_fd2_audio_fdother_sfx_bank_buf_ptr`）音效庫中的音效索引 0（選單游標移動音效）；src/ 寫成字面值 0，沒有具名常數	
 I:0001d665:1	plain_value	每欄 4 個法術：游標加 4 往右一欄	0001d665	agent	ADD `data_fd2_ui_menu_cursor_idx`,4 後 JMP 共用收尾回傳 EAX＝0（0x1D663 XOR）	
-I:0001d671:1	named_const	INT 16h 掃描碼 0x1C（Enter）	0001d671,0001d674	agent	遊戲按鍵：確認選取，JZ 0x1D67B 進入 MP 檢查；fd2_wait_for_input_dialog_with_blink 也把 0xE0 與 Insert 轉成 0x1C	
-I:0001d676:1	named_const	INT 16h 掃描碼 0x39（空白鍵）	0001d676,0001d679	agent	遊戲按鍵：與 Enter 相同的確認選取；不等時 JNZ 0x1D6B2 檢查 Esc	
+I:0001d671:1	named_const	`SCANCODE_ENTER`	0001d671,0001d674	agent	遊戲按鍵：確認選取，JZ 0x1D67B 進入 MP 檢查；fd2_wait_for_input_dialog_with_blink 也把 0xE0 與 Insert 轉成 0x1C 【中性寫法】INT 16h 掃描碼 0x1C（Enter）	
+I:0001d676:1	named_const	`SCANCODE_SPACE`	0001d676,0001d679	agent	遊戲按鍵：與 Enter 相同的確認選取；不等時 JNZ 0x1D6B2 檢查 Esc 【中性寫法】INT 16h 掃描碼 0x39（空白鍵）	
 S:0001d67e:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的 `runtime_char` 陣列索引	0001d67b,0001d67d,0001d67e,0001d682	agent	0x1D67B 時 ESP 為入口 −0x18，PUSH EAX 後 −0x1C，+0x20 得入口 +4；推成 fd2_build_usable_spell_list 的第 1 個參數	
-M:0001d68a:R	struct_field	施法者 `runtime_char` +0x44 `mp_current`（uint16 目前 MP）	0001d552,0001d558,0001d68a,0001d6a4,0001d6a6	agent	ESI 是 0x1D558 求出的施法者指標，MOVZX 16 bit 讀出後與法術 MP 消耗比較，小於消耗（JL）時不確認	
+M:0001d68a:R	struct_field	`runtime_char.mp_current`	0001d552,0001d558,0001d68a,0001d6a4,0001d6a6	agent	ESI 是 0x1D558 求出的施法者指標，MOVZX 16 bit 讀出後與法術 MP 消耗比較，小於消耗（JL）時不確認 【中性寫法】施法者 `runtime_char` +0x44 `mp_current`（uint16 目前 MP）	
 S:0001d693:R	local_array_elem	框架 −0x18 起 0xC byte 法術 ID 陣列的第 `data_fd2_ui_menu_cursor_idx` 項（uint8 法術 ID）	0001d687,0001d68e,0001d693,0001d697,0001d698	agent	ADD ESP,8 後 ESP 為入口 −0x18，EAX 是游標；讀出的法術 ID 推成 fd2_get_spell_effect_entry 的第 1 個參數；索引沒有範圍檢查	
-M:0001d6a0:R	struct_field	`spell_effect` +5 `mp_cost`（uint8 法術 MP 消耗）	0001d698,0001d6a0,0001d6a4,0001d6a6	agent	EAX 是 fd2_get_spell_effect_entry 回傳的 `data_fd2_battle_spell_effect_table` 該筆位址（依其紀錄）；目前 MP（ESI）有號小於它時 JL 0x1D6C1 回傳 0	
-I:0001d6a8:1	named_const	選取結果碼 1：確認選取目前游標的法術；src/ 寫成字面值 1，沒有具名常數	0001d6a8,0001d6ad	agent	回傳值：MP 足夠時以 EAX＝1 經 0x16F04 共用收尾返回；與 0（留在選單）、−1（取消）組成三值結果，呼叫者 fd2_spell_selection_menu_main 重複呼叫直到非 0	
-I:0001d6b2:1	named_const	INT 16h 掃描碼 0x01（Esc）	0001d6b2,0001d6b5	agent	遊戲按鍵：取消；fd2_wait_for_input_dialog_with_blink 也把 Delete 轉成 0x01；不等時 JNZ 0x1D6C1 回傳 0	
-I:0001d6b7:1	named_const	選取結果碼 −1（0xFFFFFFFF）：取消法術選單；src/ 寫成字面值 -1，沒有具名常數	0001d6b7,0001d6bc	agent	回傳值：按 Esc 時以 EAX＝−1 經 0x16F04 共用收尾返回；與 1（確認）、0（留在選單）組成三值結果	
+M:0001d6a0:R	struct_field	`spell_effect.mp_cost`	0001d698,0001d6a0,0001d6a4,0001d6a6	agent	EAX 是 fd2_get_spell_effect_entry 回傳的 `data_fd2_battle_spell_effect_table` 該筆位址（依其紀錄）；目前 MP（ESI）有號小於它時 JL 0x1D6C1 回傳 0 【中性寫法】`spell_effect` +5 `mp_cost`（uint8 法術 MP 消耗）	
+I:0001d6a8:1	named_const	`SPELL_SELECT_CONFIRMED`	0001d6a8,0001d6ad	agent	回傳值：MP 足夠時以 EAX＝1 經 0x16F04 共用收尾返回；與 0（留在選單）、−1（取消）組成三值結果，呼叫者 fd2_spell_selection_menu_main 重複呼叫直到非 0 【中性寫法】選取結果碼 1：確認選取目前游標的法術；src/ 寫成字面值 1，沒有具名常數	
+I:0001d6b2:1	named_const	`SCANCODE_ESC`	0001d6b2,0001d6b5	agent	遊戲按鍵：取消；fd2_wait_for_input_dialog_with_blink 也把 Delete 轉成 0x01；不等時 JNZ 0x1D6C1 回傳 0 【中性寫法】INT 16h 掃描碼 0x01（Esc）	
+I:0001d6b7:1	named_const	`SPELL_SELECT_CANCELLED`	0001d6b7,0001d6bc	agent	回傳值：按 Esc 時以 EAX＝−1 經 0x16F04 共用收尾返回；與 1（確認）、0（留在選單）組成三值結果 【中性寫法】選取結果碼 −1（0xFFFFFFFF）：取消法術選單；src/ 寫成字面值 -1，沒有具名常數	

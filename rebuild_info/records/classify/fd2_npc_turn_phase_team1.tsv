@@ -3,13 +3,13 @@ I:0001d817:1	plain_value	寫入 `data_fd2_battle_cursor_overlay_mode` 的值 0�
 I:0001d832:1	plain_value	寫入 `data_fd2_battle_cursor_overlay_mode` 的值 0（每個角色處理前重設）	0001d832	agent	每次迭代開頭再把動畫相位清成 0，是 0 的初始化字面	
 I:0001d843:1	stride_part	角色索引乘 `RUNTIME_CHAR_SIZE`（0x50）分解中的 SHL 2（×4）	0001d841,0001d843,0001d846,0001d848,0001d84b,0001d851	agent	ESI×4＋ESI＝×5，再 SHL 4 成 ×0x50，加上 `data_fd2_battle_runtime_char_array_ptr` 得到第 ESI 個 `runtime_char`	
 I:0001d848:1	stride_part	角色索引乘 `RUNTIME_CHAR_SIZE`（0x50）分解中的 SHL 4（×16）	0001d841,0001d843,0001d846,0001d848,0001d84b,0001d851	agent	接在 SHL 2／ADD ESI 的 ×5 之後，合成 ×0x50 的 `runtime_char` 元素大小	
-I:0001d853:1	named_const	寫入 `data_fd2_chapter_pending_event_handler_idx` 的哨兵值 0xFF（沒有待處理的事件）	0001d853,0001d87e,0001d888	agent	行動前設成 0xFF，行動後與 0xFF 比較，不相等才以它為索引呼叫 0x51B91 表，是「無事件」哨兵	
-M:0001d85d:R	struct_field	`runtime_char` +0x06 `team`（uint8，隊伍編號）	0001d84b,0001d851,0001d85d,0001d861	agent	EAX 是第 ESI 個 runtime_char 的位址，MOVZX 讀 +6 byte 後與 1 比較	
-I:0001d861:1	named_const	隊伍編號 `TEAM_NPC`（值 1）	0001d85d,0001d861,0001d864,0001d874	agent	只有 team 等於 1 的角色才行動；相等時 EDX 仍是 1，在 0x1D874 推給 fd2_enemy_turn_action_dispatcher 當第 2 個參數（行動方的隊伍選擇旗標）	
-M:0001d866:R	struct_field	`runtime_char` +0x05 `flags`（uint8，角色狀態旗標）	0001d866,0001d86a	agent	TEST 該 byte 與 0x81，任一位元成立就跳過行動	
-I:0001d866:1	named_const	旗標遮罩 `CHARFLAG_DEAD` | `CHARFLAG_ACTED`（0x81）	0001d866,0001d86a	agent	TEST 的立即數是遮罩：bit0 死亡、bit7 本回合已行動，任一成立都不呼叫行動分派	
-M:0001d86c:R	struct_field	`runtime_char` +0x26 `status_turns`[4]（uint8，麻痺旗標）	0001d86c,0001d870,0001d872	agent	MOVZX 讀 +0x26，非 0 就跳過行動	
-I:0001d87e:1	named_const	`data_fd2_chapter_pending_event_handler_idx` 的哨兵值 0xFF（沒有待處理的事件）	0001d853,0001d87e,0001d888	agent	與 0x1D853 寫入的同一個哨兵比較，等於 0xFF 時跳過事件處理表呼叫	
-M:0001d890:R	array_elem	`data_fd2_chapter_event_handler_table`（0x51B91，章節事件處理函式指標表，每項 4 byte）第 `data_fd2_chapter_pending_event_handler_idx` 項：要呼叫的章節事件處理函式	0001d88a,0001d88f,0001d890,0001d897	agent	EAX 是 0x1D88A 讀出的事件索引（已確認不等於 0xFF），讀函式指標後間接呼叫，唯一參數是 0x1D88F 推入的角色索引 ESI，0x1D897 ADD ESP,4 清除；候選函式的紀錄都把第 1 個堆疊參數記為事件參數	
+I:0001d853:1	named_const	`CHAPTER_EVENT_HANDLER_NONE`	0001d853,0001d87e,0001d888	agent	行動前設成 0xFF，行動後與 0xFF 比較，不相等才以它為索引呼叫 0x51B91 表，是「無事件」哨兵 【中性寫法】寫入 `data_fd2_chapter_pending_event_handler_idx` 的哨兵值 0xFF（沒有待處理的事件）	
+M:0001d85d:R	struct_field	`runtime_char.team`	0001d84b,0001d851,0001d85d,0001d861	agent	EAX 是第 ESI 個 runtime_char 的位址，MOVZX 讀 +6 byte 後與 1 比較 【中性寫法】`runtime_char` +0x06 `team`（uint8，隊伍編號）	
+I:0001d861:1	named_const	`TEAM_NPC`	0001d85d,0001d861,0001d864,0001d874	agent	只有 team 等於 1 的角色才行動；相等時 EDX 仍是 1，在 0x1D874 推給 fd2_enemy_turn_action_dispatcher 當第 2 個參數（行動方的隊伍選擇旗標） 【中性寫法】隊伍編號 `TEAM_NPC`（值 1）	
+M:0001d866:R	struct_field	`runtime_char.flags`	0001d866,0001d86a	agent	TEST 該 byte 與 0x81，任一位元成立就跳過行動 【中性寫法】`runtime_char` +0x05 `flags`（uint8，角色狀態旗標）	
+I:0001d866:1	named_const	`CHARFLAG_DEAD | CHARFLAG_ACTED`	0001d866,0001d86a	agent	TEST 的立即數是遮罩：bit0 死亡、bit7 本回合已行動，任一成立都不呼叫行動分派 【中性寫法】旗標遮罩 `CHARFLAG_DEAD` | `CHARFLAG_ACTED`（0x81）	
+M:0001d86c:R	struct_field	`runtime_char.status_turns[STATUS_PARALYSIS]`	0001d86c,0001d870,0001d872	agent	MOVZX 讀 +0x26，非 0 就跳過行動 【中性寫法】`runtime_char` +0x26 `status_turns`[4]（uint8，麻痺旗標）	
+I:0001d87e:1	named_const	`CHAPTER_EVENT_HANDLER_NONE`	0001d853,0001d87e,0001d888	agent	與 0x1D853 寫入的同一個哨兵比較，等於 0xFF 時跳過事件處理表呼叫 【中性寫法】`data_fd2_chapter_pending_event_handler_idx` 的哨兵值 0xFF（沒有待處理的事件）	
+M:0001d890:R	array_elem	`data_fd2_chapter_event_handler_table`	0001d88a,0001d88f,0001d890,0001d897	agent	EAX 是 0x1D88A 讀出的事件索引（已確認不等於 0xFF），讀函式指標後間接呼叫，唯一參數是 0x1D88F 推入的角色索引 ESI，0x1D897 ADD ESP,4 清除；候選函式的紀錄都把第 1 個堆疊參數記為事件參數 【中性寫法】`data_fd2_chapter_event_handler_table`（0x51B91，章節事件處理函式指標表，每項 4 byte）第 `data_fd2_chapter_pending_event_handler_idx` 項：要呼叫的章節事件處理函式	
 M:0001d8a0:R	array_elem	`data_fd2_chapter_post_action_handler_table`（0x51B19，章節行動後處理函式指標表，每項 4 byte）第 `data_fd2_chapter_current_chapter_id` 項：目前章節的行動後處理函式	0001d89a,0001d89f,0001d8a0,0001d8a7	agent	EAX 是 0x1D89A 讀出的章節編號，讀函式指標後間接呼叫，唯一參數是 0x1D89F 推入的角色索引 ESI，0x1D8A7 ADD ESP,4 清除；不論角色是否行動都會呼叫	
 I:0001d8aa:1	plain_value	與 `data_fd2_battle_end_code` 比較的 0	0001d8aa,0001d8b1	agent	結束碼等於 0 才回到 0x1D825 處理下一個角色，非 0 就結束迴圈；是 0 比較	

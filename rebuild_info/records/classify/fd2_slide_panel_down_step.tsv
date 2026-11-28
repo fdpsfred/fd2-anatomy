@@ -1,21 +1,21 @@
 key	class	target	basis	judge	note	range
 S:00019759:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：面板在畫面上的起始列（y）	00019756-00019759,0001977c,000197aa-000197b1	agent	三個 PUSH 後 ESP 為入口 −0xC，[ESP+0x10] 即入口 +4；載入 EDI 後用來限制列數（0x19779）並乘列距 0x140 得目的列位移（0x197aa-0x197b1）	
-I:0001975d:1	named_const	滑動面板的高度（列數），值 0x56 = 86	0001975d,00019779-00019783,000197c9	agent	ESI 是迴圈上限，預設複製 0x56 列；畫面幾何常數	
-I:00019762:0	named_const	320×200 一個畫面緩衝區的 byte 數，值 0xFA00	00019762-00019771	agent	memmove 的第 3 個參數（長度）：把背景快照整個複製到工作區；等於畫面緩衝區長度	
+I:0001975d:1	named_const	`DIALOG_BAND_HEIGHT`	0001975d,00019779-00019783,000197c9	agent	ESI 是迴圈上限，預設複製 0x56 列；畫面幾何常數 【中性寫法】滑動面板的高度（列數），值 0x56 = 86	
+I:00019762:0	named_const	`SCREEN_SIZE`	00019762-00019771	agent	memmove 的第 3 個參數（長度）：把背景快照整個複製到工作區；等於畫面緩衝區長度 【中性寫法】320×200 一個畫面緩衝區的 byte 數，值 0xFA00	
 S:0001976d:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：0xFA00 byte 的畫面工作區	00019762,00019767,0001976d,00019771	agent	兩個 PUSH 後 ESP 為入口 −0x14，[ESP+0x1C] 即入口 +8；最後推入，成為 memmove 的第 1 個參數（目的），以 `data_fd2_ui_slide_bg_snapshot_buf_ptr` 的背景快照覆蓋整個工作區	
 D:00019779:1	compiler_idiom	LEA EAX,[EDI+ESI*1] 的 SIB 倍率 1：起始列＋面板高度	00019779,0001977c	agent	倍率 1 只是以 LEA 做兩暫存器相加的編碼，位移 0；結果與畫面高度比較	
-I:0001977c:1	named_const	畫面高度（列數），值 0xC8 = 200	0001977c,00019781	agent	有號比較 y+0x56 與 200，JL 不成立（面板會超出畫面底端）時改用 200−y 列；畫面幾何常數	
-I:00019783:1	named_const	畫面高度（列數），值 0xC8 = 200	00019783,00019788	agent	ESI = 200 − y，列數截到畫面底端；畫面幾何常數	
-I:0001978e:0	named_const	滑動面板的寬度（每列複製的 byte 數），值 0x136 = 310	0001978e,000197c0	agent	迴圈內 memmove 的第 3 個參數（長度）；畫面幾何常數	
+I:0001977c:1	named_const	`SCREEN_HEIGHT`	0001977c,00019781	agent	有號比較 y+0x56 與 200，JL 不成立（面板會超出畫面底端）時改用 200−y 列；畫面幾何常數 【中性寫法】畫面高度（列數），值 0xC8 = 200	
+I:00019783:1	named_const	`SCREEN_HEIGHT`	00019783,00019788	agent	ESI = 200 − y，列數截到畫面底端；畫面幾何常數 【中性寫法】畫面高度（列數），值 0xC8 = 200	
+I:0001978e:0	named_const	`WIDE_PANEL_WIDTH`	0001978e,000197c0	agent	迴圈內 memmove 的第 3 個參數（長度）；畫面幾何常數 【中性寫法】滑動面板的寬度（每列複製的 byte 數），值 0x136 = 310	
 I:00019795:1	stride_part	列距 0x140 的乘法分解：SHL 2 把列索引乘 4	00019793-00019795	agent	EAX = 列索引 EBX，左移 2 得 4×列	
 D:00019798:1	compiler_idiom	LEA EDX,[EBX+EAX*1] 的 SIB 倍率 1：列索引＋4×列索引 = 5×列索引	00019795-0001979b	agent	倍率 1 只是以 LEA 做兩暫存器相加的編碼，位移 0；是列距 0x140 = 5×64 分解中的加法步驟	
 I:0001979b:1	stride_part	列距 0x140 的乘法分解：SHL 6 把 5×列索引乘 64 得列索引×0x140	0001979b	agent	EDX 是本列相對面板起點的 byte 位移，來源與目的都加上它（0x197a7、0x197bd）	
 S:0001979e:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：320 byte 列距的來源畫面緩衝區，面板畫在其中第 0x70 列、第 5 欄	0001978e,0001979e-000197a9,000197c0	agent	PUSH 0x136 後 ESP 為入口 −0x10，[ESP+0x1C] 即入口 +0xC；加 0x8C05 與列位移後推入，成為 memmove 的第 2 個參數（來源）	
-I:000197a2:1	named_const	來源緩衝區中面板左上角的位移，值 0x8C05 = 0x70×0x140 + 5（第 0x70 列、第 5 欄）	000197a2,000197a7	agent	畫面幾何常數；加到第 3 個參數上得到面板第 0 列的來源位址	
+I:000197a2:1	named_const	`PIXEL_ADDR(0, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x70)`	000197a2,000197a7	agent	畫面幾何常數；加到第 3 個參數上得到面板第 0 列的來源位址 【中性寫法】來源緩衝區中面板左上角的位移，值 0x8C05 = 0x70×0x140 + 5（第 0x70 列、第 5 欄）	
 I:000197ac:1	stride_part	列距 0x140 的乘法分解：SHL 2 把起始列 y 乘 4	000197aa-000197af	agent	EAX = y（EDI），左移 2 後加 y 得 5y	
 I:000197b1:1	stride_part	列距 0x140 的乘法分解：SHL 6 把 5y 乘 64 得 y×0x140	000197b1	agent	結果是目的起始列的 byte 位移	
 S:000197b4:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：0xFA00 byte 的畫面工作區	000197a9,000197b4-000197bf,000197c0	agent	PUSH EAX 後 ESP 為入口 −0x14，[ESP+0x1C] 即入口 +8；加 5、y×0x140 與列位移後推入，成為 memmove 的第 1 個參數（目的）	
-I:000197b8:1	named_const	面板左緣的欄位置，值 5	000197b8,000197bb	agent	目的位址的欄位移；與來源位移 0x8C05 內含的第 5 欄相同；畫面幾何常數	
-I:000197cd:0	named_const	320×200 一個畫面緩衝區的 byte 數，值 0xFA00	000197cd-000197db	agent	memmove 的第 3 個參數（長度）：把整個工作區複製到 VGA 顯示記憶體	
+I:000197b8:1	named_const	`WIDE_PANEL_MARGIN`	000197b8,000197bb	agent	目的位址的欄位移；與來源位移 0x8C05 內含的第 5 欄相同；畫面幾何常數 【中性寫法】面板左緣的欄位置，值 5	
+I:000197cd:0	named_const	`SCREEN_SIZE`	000197cd-000197db	agent	memmove 的第 3 個參數（長度）：把整個工作區複製到 VGA 顯示記憶體 【中性寫法】320×200 一個畫面緩衝區的 byte 數，值 0xFA00	
 S:000197d2:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：0xFA00 byte 的畫面工作區	000197cd,000197d2,000197db	agent	PUSH 0xFA00 後 ESP 為入口 −0x10，[ESP+0x18] 即入口 +8；成為 memmove 的第 2 個參數（來源）	
-I:000197d6:0	named_const	mode 13h VGA 顯示記憶體位址，值 0xA0000	000197d6,000197db	agent	memmove 的第 1 個參數（目的）；硬體位址	
+I:000197d6:0	named_const	`SCREEN_BASE`	000197d6,000197db	agent	memmove 的第 1 個參數（目的）；硬體位址 【中性寫法】mode 13h VGA 顯示記憶體位址，值 0xA0000	

@@ -1,26 +1,26 @@
 key	class	target	basis	judge	note	range
-I:0001ff83:1	named_const	呼叫者精靈表中的精靈索引 1：第 0 段未選取時的圖；src/ 寫成字面值 1，沒有具名常數	0001ff83,0001ff94	agent	第 0 段的預設精靈索引，參數 2 不等於 0 時保留，0x1FF94 PUSH EAX 成為 fd2_blit_indexed_sprite_rle 的第 4 個參數（該函式紀錄中為精靈表中的精靈索引）；遊戲資源編號，第 i 段的未選取圖是 2i+1	
+I:0001ff83:1	named_const	`TITLE_MENU_SPRITE_NEW_GAME`	0001ff83,0001ff94	agent	第 0 段的預設精靈索引，參數 2 不等於 0 時保留，0x1FF94 PUSH EAX 成為 fd2_blit_indexed_sprite_rle 的第 4 個參數（該函式紀錄中為精靈表中的精靈索引）；遊戲資源編號，第 i 段的未選取圖是 2i+1 【中性寫法】呼叫者精靈表中的精靈索引 1：第 0 段未選取時的圖；src/ 寫成字面值 1，沒有具名常數	
 I:0001ff88:1	plain_value	第 0 段的段序號 0，與參數 2 比較	0001ff88,0001ff8d	agent	CMP 後 JNZ（相等比較）：參數 2 等於 0 時第 0 段改用選取圖 2；段序號與繪製順序、目的位置一一對應，是位置序號，不是另有意義的 ID	
 S:0001ff88:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目前選取的段序號（0～2；不在 0～2 時沒有任何段畫成選取圖）	0001ff7e,0001ff88,0001ffb7,0001ffe6	agent	__CHK 以 RET 4 取走 PUSH 0x14 的參數後 ESP 回到入口，[ESP+0x8] 即入口 +8；三處分別與 0、1、2 做相等比較決定各段用選取圖或未選取圖；唯一呼叫者 fd2_title_attract_and_main_menu 傳 EBP 的游標（0x1FE1F、0x1FE3B、0x1FF14）或 −1（0x1FEF8，閃爍時全部畫成未選取）	
-I:0001ff8f:1	named_const	呼叫者精靈表中的精靈索引 2：第 0 段被選取時的圖；src/ 寫成字面值 2，沒有具名常數	0001ff8f,0001ff94	agent	參數 2 等於 0 時把 EAX 改成 2，0x1FF94 推入成為 fd2_blit_indexed_sprite_rle 的第 4 個參數（精靈索引）；第 i 段的選取圖是 2i+2	
+I:0001ff8f:1	named_const	`TITLE_MENU_SPRITE_NEW_GAME_SELECTED`	0001ff8f,0001ff94	agent	參數 2 等於 0 時把 EAX 改成 2，0x1FF94 推入成為 fd2_blit_indexed_sprite_rle 的第 4 個參數（精靈索引）；第 i 段的選取圖是 2i+2 【中性寫法】呼叫者精靈表中的精靈索引 2：第 0 段被選取時的圖；src/ 寫成字面值 2，沒有具名常數	
 S:0001ff95:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：三段圖所在的精靈表起點位址	0001ff94,0001ff95,0001ffa3	agent	PUSH EAX 後 ESP 為入口 −4，[ESP+0x8] 即入口 +4；原樣推入成為 fd2_blit_indexed_sprite_rle 的第 3 個參數（精靈表起點）；唯一呼叫者推入的是它在 0x1FCB6～0x1FCCB 以 fd2_load_dat_resource 載入 0x51A4D 檔第 7 項後存到框架的指標（同一表的索引 0 由呼叫者在 0x1FD3D 畫到 0xA0000）	
-I:0001ff99:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001ff99,0001ffa3	agent	畫面幾何：推入成為 fd2_blit_indexed_sprite_rle 的第 2 個參數（目的緩衝區的列距），目的是 VGA 畫面	
-I:0001ff9e:0	named_const	VGA 畫面中第 0 段左上角的線性位址 0xACD81（0xA0000 + 第 164 列 × 0x140 + 第 129 欄）；src/ 寫成字面值 0xacd81，沒有具名常數	0001ff9e,0001ffa3	agent	硬體位址：最後推入，成為 fd2_blit_indexed_sprite_rle 的第 1 個參數（目的緩衝區的基底線性位址）；0xCD81 = 164×320 + 129	
+I:0001ff99:0	named_const	`SCREEN_PITCH`	0001ff99,0001ffa3	agent	畫面幾何：推入成為 fd2_blit_indexed_sprite_rle 的第 2 個參數（目的緩衝區的列距），目的是 VGA 畫面 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:0001ff9e:0	named_const	`PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 129, 164)`	0001ff9e,0001ffa3	agent	硬體位址：最後推入，成為 fd2_blit_indexed_sprite_rle 的第 1 個參數（目的緩衝區的基底線性位址）；0xCD81 = 164×320 + 129 【中性寫法】VGA 畫面中第 0 段左上角的線性位址 0xACD81（0xA0000 + 第 164 列 × 0x140 + 第 129 欄）；src/ 寫成字面值 0xacd81，沒有具名常數	
 I:0001ffab:1	plain_value	段數門檻 1：段數大於 1 才畫第 1 段	0001ffab,0001ffb0	agent	CMP 後 JLE 有號比較：參數 3 ≤ 1 時跳過第 1 段到 0x1FFDA；計數比較	
 S:0001ffab:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：要畫的段數（1～3），以有號比較決定畫幾段	0001ffa8,0001ffab,0001ffda	agent	ADD ESP,0x10 清除參數後 ESP 回到入口，[ESP+0xC] 即入口 +0xC；與 1、2 做有號 JLE 比較；唯一呼叫者推入它框架中的選項數（初值 1，0x1FDF4 存檔核對成功時設 2、0x1FE07 再依存檔 +0x30C5 不是 0xFF 時設 3）	
-I:0001ffb2:1	named_const	呼叫者精靈表中的精靈索引 3：第 1 段未選取時的圖；src/ 寫成字面值 3，沒有具名常數	0001ffb2,0001ffc3	agent	第 1 段的預設精靈索引，參數 2 不等於 1 時保留，0x1FFC3 推入成為 fd2_blit_indexed_sprite_rle 的第 4 個參數（精靈索引）	
+I:0001ffb2:1	named_const	`TITLE_MENU_SPRITE_LOAD_SLOT`	0001ffb2,0001ffc3	agent	第 1 段的預設精靈索引，參數 2 不等於 1 時保留，0x1FFC3 推入成為 fd2_blit_indexed_sprite_rle 的第 4 個參數（精靈索引） 【中性寫法】呼叫者精靈表中的精靈索引 3：第 1 段未選取時的圖；src/ 寫成字面值 3，沒有具名常數	
 I:0001ffb7:1	plain_value	第 1 段的段序號 1，與參數 2 比較	0001ffb7,0001ffbc	agent	CMP 後 JNZ（相等比較）：參數 2 等於 1 時第 1 段改用選取圖 4；位置序號	
 S:0001ffb7:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目前選取的段序號	0001ffa8,0001ffb7	agent	ADD ESP,0x10 後 ESP 回到入口，[ESP+0x8] 即入口 +8；與 1 做相等比較	
-I:0001ffbe:1	named_const	呼叫者精靈表中的精靈索引 4：第 1 段被選取時的圖；src/ 寫成字面值 4，沒有具名常數	0001ffbe,0001ffc3	agent	參數 2 等於 1 時把 EAX 改成 4，0x1FFC3 推入成為 fd2_blit_indexed_sprite_rle 的第 4 個參數（精靈索引）	
+I:0001ffbe:1	named_const	`TITLE_MENU_SPRITE_LOAD_SLOT_SELECTED`	0001ffbe,0001ffc3	agent	參數 2 等於 1 時把 EAX 改成 4，0x1FFC3 推入成為 fd2_blit_indexed_sprite_rle 的第 4 個參數（精靈索引） 【中性寫法】呼叫者精靈表中的精靈索引 4：第 1 段被選取時的圖；src/ 寫成字面值 4，沒有具名常數	
 S:0001ffc4:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：精靈表起點位址	0001ffc3,0001ffc4,0001ffd2	agent	PUSH EAX 後 ESP 為入口 −4，[ESP+0x8] 即入口 +4；原樣推入成為 fd2_blit_indexed_sprite_rle 的第 3 個參數（精靈表起點）	
-I:0001ffc8:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001ffc8,0001ffd2	agent	畫面幾何：推入成為 fd2_blit_indexed_sprite_rle 的第 2 個參數（目的緩衝區的列距）	
-I:0001ffcd:0	named_const	VGA 畫面中第 1 段左上角的線性位址 0xAD8C1（0xA0000 + 第 173 列 × 0x140 + 第 129 欄）；src/ 寫成字面值 0xad8c1，沒有具名常數	0001ffcd,0001ffd2	agent	硬體位址：最後推入，成為 fd2_blit_indexed_sprite_rle 的第 1 個參數（目的基底線性位址）；0xD8C1 = 173×320 + 129，比第 0 段低 9 列（0xB40）	
+I:0001ffc8:0	named_const	`SCREEN_PITCH`	0001ffc8,0001ffd2	agent	畫面幾何：推入成為 fd2_blit_indexed_sprite_rle 的第 2 個參數（目的緩衝區的列距） 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:0001ffcd:0	named_const	`PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 129, 173)`	0001ffcd,0001ffd2	agent	硬體位址：最後推入，成為 fd2_blit_indexed_sprite_rle 的第 1 個參數（目的基底線性位址）；0xD8C1 = 173×320 + 129，比第 0 段低 9 列（0xB40） 【中性寫法】VGA 畫面中第 1 段左上角的線性位址 0xAD8C1（0xA0000 + 第 173 列 × 0x140 + 第 129 欄）；src/ 寫成字面值 0xad8c1，沒有具名常數	
 I:0001ffda:1	plain_value	段數門檻 2：段數大於 2 才畫第 2 段	0001ffda,0001ffdf	agent	CMP 後 JLE 有號比較：參數 3 ≤ 2 時跳到 0x20009 的 RET；計數比較	
 S:0001ffda:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：要畫的段數	0001ffb0,0001ffd7,0001ffda	agent	兩條進入路徑（0x1FFB0 的 JLE 與 0x1FFD7 ADD ESP,0x10 後落入）ESP 都等於入口，[ESP+0xC] 即入口 +0xC；與 2 做有號比較	
-I:0001ffe1:1	named_const	呼叫者精靈表中的精靈索引 5：第 2 段未選取時的圖；src/ 寫成字面值 5，沒有具名常數	0001ffe1,0001fff2	agent	第 2 段的預設精靈索引，參數 2 不等於 2 時保留，0x1FFF2 推入成為 fd2_blit_indexed_sprite_rle 的第 4 個參數（精靈索引）	
+I:0001ffe1:1	named_const	`TITLE_MENU_SPRITE_LOAD_BATTLE_SAVE`	0001ffe1,0001fff2	agent	第 2 段的預設精靈索引，參數 2 不等於 2 時保留，0x1FFF2 推入成為 fd2_blit_indexed_sprite_rle 的第 4 個參數（精靈索引） 【中性寫法】呼叫者精靈表中的精靈索引 5：第 2 段未選取時的圖；src/ 寫成字面值 5，沒有具名常數	
 I:0001ffe6:1	plain_value	第 2 段的段序號 2，與參數 2 比較	0001ffe6,0001ffeb	agent	CMP 後 JNZ（相等比較）：參數 2 等於 2 時第 2 段改用選取圖 6；位置序號	
 S:0001ffe6:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目前選取的段序號	0001ffdf,0001ffe6	agent	ESP 等於入口，[ESP+0x8] 即入口 +8；與 2 做相等比較	
-I:0001ffed:1	named_const	呼叫者精靈表中的精靈索引 6：第 2 段被選取時的圖；src/ 寫成字面值 6，沒有具名常數	0001ffed,0001fff2	agent	參數 2 等於 2 時把 EAX 改成 6，0x1FFF2 推入成為 fd2_blit_indexed_sprite_rle 的第 4 個參數（精靈索引）	
+I:0001ffed:1	named_const	`TITLE_MENU_SPRITE_LOAD_BATTLE_SAVE_SELECTED`	0001ffed,0001fff2	agent	參數 2 等於 2 時把 EAX 改成 6，0x1FFF2 推入成為 fd2_blit_indexed_sprite_rle 的第 4 個參數（精靈索引） 【中性寫法】呼叫者精靈表中的精靈索引 6：第 2 段被選取時的圖；src/ 寫成字面值 6，沒有具名常數	
 S:0001fff3:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：精靈表起點位址	0001fff2,0001fff3,00020001	agent	PUSH EAX 後 ESP 為入口 −4，[ESP+0x8] 即入口 +4；原樣推入成為 fd2_blit_indexed_sprite_rle 的第 3 個參數（精靈表起點）	
-I:0001fff7:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001fff7,00020001	agent	畫面幾何：推入成為 fd2_blit_indexed_sprite_rle 的第 2 個參數（目的緩衝區的列距）	
-I:0001fffc:0	named_const	VGA 畫面中第 2 段左上角的線性位址 0xAE401（0xA0000 + 第 182 列 × 0x140 + 第 129 欄）；src/ 寫成字面值 0xae401，沒有具名常數	0001fffc,00020001	agent	硬體位址：最後推入，成為 fd2_blit_indexed_sprite_rle 的第 1 個參數（目的基底線性位址）；0xE401 = 182×320 + 129，比第 1 段低 9 列	
+I:0001fff7:0	named_const	`SCREEN_PITCH`	0001fff7,00020001	agent	畫面幾何：推入成為 fd2_blit_indexed_sprite_rle 的第 2 個參數（目的緩衝區的列距） 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:0001fffc:0	named_const	`PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 129, 182)`	0001fffc,00020001	agent	硬體位址：最後推入，成為 fd2_blit_indexed_sprite_rle 的第 1 個參數（目的基底線性位址）；0xE401 = 182×320 + 129，比第 1 段低 9 列 【中性寫法】VGA 畫面中第 2 段左上角的線性位址 0xAE401（0xA0000 + 第 182 列 × 0x140 + 第 129 欄）；src/ 寫成字面值 0xae401，沒有具名常數	

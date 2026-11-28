@@ -2,9 +2,9 @@ key	class	target	basis	judge	note	range
 S:0004dee0:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：24×24 RLE 圖塊來源串流的起始位址	0004deda,0004dedb,0004dee0,0004def2	agent	PUSH EBP 後 MOV EBP,ESP，EBP 為入口 −4，[EBP+0x8] 即入口 +4；載入 ESI 後由 LODSB／MOVSB 逐 byte 讀取命令與像素	
 S:0004dee3:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目的緩衝區第 0 列第 0 欄的線性位址	0004dedb,0004dee3,0004df05,0004df41	agent	[EBP+0xC] 即入口 +8；載入 EDI 後由 STOSB／MOVSB 寫入、由 ADD EDI 前進	
 S:0004dee6:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目的緩衝區的列距（byte）	0004dedb,0004dee6,0004dee9,0004df41	agent	[EBP+0x10] 即入口 +0xC；減去 0x18 後存在 EDX，每列結束時加到 EDI 以前進到下一列起點	
-I:0004dee9:1	named_const	24×24 圖塊的寬度 24 像素；src/ 寫成字面值 0x18（stride - 0x18），沒有具名常數	0004dee6,0004dee9,0004df41	agent	畫面幾何：列距減去圖塊寬度得每列畫完後 EDI 的前進量（EDI 此時已前進 24 byte）	
-I:0004deee:1	named_const	24×24 圖塊的高度 24 列；src/ 寫成字面值 0x18（列計數的初值），沒有具名常數	0004deee,0004df43,0004df45	agent	畫面幾何：BL 為剩餘列數，每列結束 DEC BL，為 0 時結束，共畫 24 列	
-I:0004def0:1	named_const	24×24 圖塊的寬度 24 像素，作為每列剩餘欄數的初值；src/ 寫成字面值 0x18，沒有具名常數	0004def0,0004df02,0004df07,0004df45	agent	畫面幾何：BH 為本列剩餘欄數，每個命令依其涵蓋的像素數遞減，為 0 時換列；每列由 0x4DF45 跳回 0x4DEF0 重設	
+I:0004dee9:1	named_const	`TILE_SIZE`	0004dee6,0004dee9,0004df41	agent	畫面幾何：列距減去圖塊寬度得每列畫完後 EDI 的前進量（EDI 此時已前進 24 byte） 【中性寫法】24×24 圖塊的寬度 24 像素；src/ 寫成字面值 0x18（stride - 0x18），沒有具名常數	
+I:0004deee:1	named_const	`TILE_SIZE`	0004deee,0004df43,0004df45	agent	畫面幾何：BL 為剩餘列數，每列結束 DEC BL，為 0 時結束，共畫 24 列 【中性寫法】24×24 圖塊的高度 24 列；src/ 寫成字面值 0x18（列計數的初值），沒有具名常數	
+I:0004def0:1	named_const	`TILE_SIZE`	0004def0,0004df02,0004df07,0004df45	agent	畫面幾何：BH 為本列剩餘欄數，每個命令依其涵蓋的像素數遞減，為 0 時換列；每列由 0x4DF45 跳回 0x4DEF0 重設 【中性寫法】24×24 圖塊的寬度 24 像素，作為每列剩餘欄數的初值；src/ 寫成字面值 0x18，沒有具名常數	
 M:0004def2:R	array_elem	參數 1 指向的 RLE 串流中 ESI 目前位置的 byte：命令 byte（bit 7、bit 6 選模式，低 6 bit 加 1 為長度）	0004dee0,0004def2,0004def3,0004def5,0004def9,0004df21	agent	LODSB 讀入 AL 並使 ESI 加 1；MOV CL,AL 後以移位取出模式位元與長度；每個命令 byte 各自決定一段像素的處理方式	
 I:0004def5:1	plain_value	移位數 1：SHL CL,1 把命令 byte 的 bit 7 移入 CF 供 JC 測試	0004def3,0004def5,0004def7	agent	以移位測試位元的移位數；JC 在 bit 7 為 1 時跳到 0x4DF21（字面複製或跳過），為 0 時往下走（連續或隔 byte 填色）；對應的遮罩意義是 RLE 命令 byte 的模式位元 bit 7，src/ 寫成 cmd & 0x80	
 I:0004def9:1	plain_value	移位數 1：CL 已左移 1 後再 SHL CL,1，把命令 byte 原 bit 6 移入 CF 供 JC 測試（bit 7 為 0 的分支）	0004def5,0004def9,0004defb	agent	以移位測試位元的移位數；JC 在 bit 6 為 1 時跳到 0x4DF0D（隔 byte 填色），為 0 時往下走（連續填色）；對應的遮罩意義是模式位元 bit 6，src/ 寫成 cmd & 0x40	

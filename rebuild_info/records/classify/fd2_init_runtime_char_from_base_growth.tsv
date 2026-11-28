@@ -4,91 +4,91 @@ I:000112c3:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：×5 
 S:000112ce:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：角色編號	000112b3,000112ce,000112d2	agent	SUB ESP,0x20 後 ESP 為入口 −0x30，+0x34 得 +4；傳給 fd2_get_char_base_entry	
 S:000112de:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：角色編號	000112d9,000112de,000112e2	agent	ESP 為入口 −0x30，+0x34 得 +4；傳給 fd2_get_char_growth_entry	
 S:000112ea:W	local_var	框架 −0x14：fd2_get_char_growth_entry 回傳的 `character_growth` 紀錄指標	000112e2,000112ea	agent	ESP 為入口 −0x30，+0x1C 得 −0x14	
-M:000112ee:R	struct_field	fd2_get_char_base_entry 回傳的 `character_base` 紀錄（每筆 0x18 byte） +0x02 `level`（uint8，初始等級）	000112d7,000112ee,000112f2	agent	EBP 是 fd2_get_char_base_entry 的回傳值	
+M:000112ee:R	struct_field	`character_base.level`	000112d7,000112ee,000112f2	agent	EBP 是 fd2_get_char_base_entry 的回傳值 【中性寫法】fd2_get_char_base_entry 回傳的 `character_base` 紀錄（每筆 0x18 byte） +0x02 `level`（uint8，初始等級）	
 S:000112f2:W	local_var	框架 −0x1C：等級	000112ee,000112f2	agent	ESP 為入口 −0x30，+0x14 得 −0x1C	
-M:000112f6:R	struct_field	fd2_get_char_growth_entry 回傳的 `character_growth` 紀錄（每筆 0xB byte） +0x06 `hp.min`	000112ea,000112f6,000112fa,000112fb	agent	EAX 仍是 fd2_get_char_growth_entry 的回傳值；乘（等級 −1）	
+M:000112f6:R	struct_field	`character_growth.hp.min`	000112ea,000112f6,000112fa,000112fb	agent	EAX 仍是 fd2_get_char_growth_entry 的回傳值；乘（等級 −1） 【中性寫法】fd2_get_char_growth_entry 回傳的 `character_growth` 紀錄（每筆 0xB byte） +0x06 `hp.min`	
 S:000112fe:W	spill	框架 −0x30：`hp.min` ×（等級 −1）的暫存	000112fb,000112fe	agent	ESP 為入口 −0x30，+0 即 −0x30；src/ 直接在算式中算出 HP 總值，沒有對應變數	
-M:00011301:R	struct_field	fd2_get_char_base_entry 回傳的 `character_base` 紀錄（每筆 0x18 byte） +0x03 `hp`（uint16）	00011301,00011308	agent	加上成長部分得 HP 總值	
+M:00011301:R	struct_field	`character_base.hp`	00011301,00011308	agent	加上成長部分得 HP 總值 【中性寫法】fd2_get_char_base_entry 回傳的 `character_base` 紀錄（每筆 0x18 byte） +0x03 `hp`（uint16）	
 S:00011305:R	spill	框架 −0x30：`hp.min` ×（等級 −1）的暫存	00011305,00011308	agent	ESP 為入口 −0x30	
 S:0001130a:W	local_var	框架 −0x2C：HP 總值（寫入 +0x40、+0x42）	00011308,0001130a	agent	ESP 為入口 −0x30，+4 得 −0x2C	
-M:0001130e:R	struct_field	fd2_get_char_growth_entry 回傳的 `character_growth` 紀錄（每筆 0xB byte） +0x08 `mp.min`	0001130e,00011312	agent	乘 EDX（等級 −1）	
-M:00011315:R	struct_field	fd2_get_char_base_entry 回傳的 `character_base` 紀錄（每筆 0x18 byte） +0x05 `mp`（uint16）	00011315,00011319	agent	加上成長部分得 MP 總值	
+M:0001130e:R	struct_field	`character_growth.mp.min`	0001130e,00011312	agent	乘 EDX（等級 −1） 【中性寫法】fd2_get_char_growth_entry 回傳的 `character_growth` 紀錄（每筆 0xB byte） +0x08 `mp.min`	
+M:00011315:R	struct_field	`character_base.mp`	00011315,00011319	agent	加上成長部分得 MP 總值 【中性寫法】fd2_get_char_base_entry 回傳的 `character_base` 紀錄（每筆 0x18 byte） +0x05 `mp`（uint16）	
 S:0001131b:W	local_var	框架 −0x18：MP 總值（寫入 +0x44、+0x46）	00011319,0001131b	agent	ESP 為入口 −0x30，+0x18 得 −0x18	
-M:0001131f:R	struct_field	fd2_get_char_base_entry 回傳的 `character_base` 紀錄（每筆 0x18 byte） +0x12 `ap`（uint16）	0001131f,00011323	agent	存框架 −0x28	
+M:0001131f:R	struct_field	`character_base.ap`	0001131f,00011323	agent	存框架 −0x28 【中性寫法】fd2_get_char_base_entry 回傳的 `character_base` 紀錄（每筆 0x18 byte） +0x12 `ap`（uint16）	
 S:00011323:W	local_var	框架 −0x28：base `ap`	0001131f,00011323	agent	ESP 為入口 −0x30，+8 得 −0x28	
-M:00011327:R	struct_field	fd2_get_char_base_entry 回傳的 `character_base` 紀錄（每筆 0x18 byte） +0x14 `dp`（uint16）	00011327,0001132b	agent	存框架 −0x20	
+M:00011327:R	struct_field	`character_base.dp`	00011327,0001132b	agent	存框架 −0x20 【中性寫法】fd2_get_char_base_entry 回傳的 `character_base` 紀錄（每筆 0x18 byte） +0x14 `dp`（uint16）	
 S:0001132b:W	local_var	框架 −0x20：base `dp`	00011327,0001132b	agent	ESP 為入口 −0x30，+0x10 得 −0x20	
-M:0001132f:R	struct_field	fd2_get_char_base_entry 回傳的 `character_base` 紀錄（每筆 0x18 byte） +0x16 `dx`（uint16）	0001132f,00011333	agent	存框架 −0x24	
+M:0001132f:R	struct_field	`character_base.dx`	0001132f,00011333	agent	存框架 −0x24 【中性寫法】fd2_get_char_base_entry 回傳的 `character_base` 紀錄（每筆 0x18 byte） +0x16 `dx`（uint16）	
 S:00011333:W	local_var	框架 −0x24：base `dx`	0001132f,00011333	agent	ESP 為入口 −0x30，+0xC 得 −0x24	
-M:00011337:W	struct_field	`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x05 `flags`：清為 0	000112cc,00011337	agent	ESI 是新紀錄位址	
+M:00011337:W	struct_field	`runtime_char.flags`	000112cc,00011337	agent	ESI 是新紀錄位址 【中性寫法】`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x05 `flags`：清為 0	
 I:00011337:1	plain_value	0：清除全部旗標	00011337	agent	0 的初始化	
-M:0001133b:W	struct_field	`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x06 `team`：隊伍編號	0001133b	agent	寫入常數 2	
-I:0001133b:1	named_const	隊伍編號 2：玩家方（src/ 寫成字面 2，對應 `TEAM_PLAYER`）	0001133b	agent	加入名冊的角色一律是玩家方	
+M:0001133b:W	struct_field	`runtime_char.team`	0001133b	agent	寫入常數 2 【中性寫法】`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x06 `team`：隊伍編號	
+I:0001133b:1	named_const	`TEAM_PLAYER`	0001133b	agent	加入名冊的角色一律是玩家方 【中性寫法】隊伍編號 2：玩家方（src/ 寫成字面 2，對應 `TEAM_PLAYER`）	
 S:0001133f:R	stack_param	第 1 個堆疊參數（入口 ESP +4）的低 8 bit：角色編號	0001133f,00011343,00011346	agent	ESP 為入口 −0x30，+0x34 得 +4	
-M:00011343:W	struct_field	`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x07 `form_id`：寫入角色編號	0001133f,00011343	agent	頭像編號與角色編號相同	
-M:00011346:W	struct_field	`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x08 `char_id`：寫入角色編號	00011346	agent	同一個 AL	
-M:00011349:W	struct_field	`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x09 `reserved_09`：清為 0	00011349	agent	寫入常數 0	
+M:00011343:W	struct_field	`runtime_char.form_id`	0001133f,00011343	agent	頭像編號與角色編號相同 【中性寫法】`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x07 `form_id`：寫入角色編號	
+M:00011346:W	struct_field	`runtime_char.char_id`	00011346	agent	同一個 AL 【中性寫法】`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x08 `char_id`：寫入角色編號	
+M:00011349:W	struct_field	`runtime_char.reserved_09`	00011349	agent	寫入常數 0 【中性寫法】`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x09 `reserved_09`：清為 0	
 I:00011349:1	plain_value	0：清除 +0x09	00011349	agent	0 的初始化	
-M:0001134d:W	struct_field	`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x0A `inventory` 第 0 格的旗標 byte	0001134d	agent	寫入已裝備位元	
-I:0001134d:1	named_const	背包格旗標的已裝備位元 0x40（src/ 寫成字面 0x40，對應 `SLOT_EQUIPPED`）	0001134d	agent	第 0 格固定是已裝備	
-M:00011351:R	struct_field	fd2_get_char_base_entry 回傳的 `character_base` 紀錄（每筆 0x18 byte） +0x0C `equipped_items`[0]：第一個初始道具編號	00011351,00011354	agent	原樣寫入背包第 0 格	
-M:00011354:W	struct_field	`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x0B `inventory` 第 0 格的道具編號	00011354	agent	不檢查 0xFF	
-M:00011357:W	struct_field	`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x0C `inventory` 第 1 格的旗標 byte	00011357	agent	寫入已裝備位元	
-I:00011357:1	named_const	背包格旗標的已裝備位元 0x40（src/ 寫成字面 0x40，對應 `SLOT_EQUIPPED`）	00011357	agent	第 1 格固定是已裝備	
-M:0001135b:R	struct_field	fd2_get_char_base_entry 回傳的 `character_base` 紀錄（每筆 0x18 byte） +0x0D `equipped_items`[1]：第二個初始道具編號	0001135b,0001135e	agent	原樣寫入背包第 1 格	
-M:0001135e:W	struct_field	`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x0D `inventory` 第 1 格的道具編號	0001135e	agent	不檢查 0xFF	
-M:00011365:W	array_elem	`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） `inventory` 第（2 + i）格的旗標 byte（+0x0E + 2i）	0001137e,00011381,00011383,00011389,00011365	agent	EDX = 紀錄位址 + 2i；base +0x0E + i 是 0xFF 時寫入	
-I:00011365:1	named_const	背包格旗標的空格位元 0x80（src/ 寫成字面 0x80，對應 `SLOT_EMPTY`）	00011365	agent	初始道具是空值時標成空格	
-M:0001136b:R	array_elem	fd2_get_char_base_entry 回傳的 `character_base` 紀錄（每筆 0x18 byte） +0x0E 起 4 個初始道具編號（`carried_items`）中的第 i 個	00011369,0001136b,0001136f	agent	EAX 是 i；0xFF 表示沒有	
-M:0001136f:W	array_elem	`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） `inventory` 第（2 + i）格的道具編號（+0x0F + 2i）	00011369,0001136f	agent	EDX = i，倍率 2；空格時寫入的是 0xFF	
-I:00011374:1	named_const	背包第 2～5 格的格數 4（`carried_items` 的 4 項）；src/ 寫成字面 4	00011361,00011373,00011374,00011377	agent	i 從 0 到 3，對應 base +0x0E～+0x11	
-M:00011379:R	array_elem	fd2_get_char_base_entry 回傳的 `character_base` 紀錄（每筆 0x18 byte） +0x0E 起 4 個初始道具編號中的第 i 個	00011379,00011383	agent	與 0xFF 比較決定格旗標	
+M:0001134d:W	struct_field	`runtime_char.inventory[0].flags`	0001134d	agent	寫入已裝備位元 【中性寫法】`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x0A `inventory` 第 0 格的旗標 byte	
+I:0001134d:1	named_const	`SLOT_EQUIPPED`	0001134d	agent	第 0 格固定是已裝備 【中性寫法】背包格旗標的已裝備位元 0x40（src/ 寫成字面 0x40，對應 `SLOT_EQUIPPED`）	
+M:00011351:R	struct_field	`character_base.equipped_items[0]`	00011351,00011354	agent	原樣寫入背包第 0 格 【中性寫法】fd2_get_char_base_entry 回傳的 `character_base` 紀錄（每筆 0x18 byte） +0x0C `equipped_items`[0]：第一個初始道具編號	
+M:00011354:W	struct_field	`runtime_char.inventory[0].item_id`	00011354	agent	不檢查 0xFF 【中性寫法】`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x0B `inventory` 第 0 格的道具編號	
+M:00011357:W	struct_field	`runtime_char.inventory[1].flags`	00011357	agent	寫入已裝備位元 【中性寫法】`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x0C `inventory` 第 1 格的旗標 byte	
+I:00011357:1	named_const	`SLOT_EQUIPPED`	00011357	agent	第 1 格固定是已裝備 【中性寫法】背包格旗標的已裝備位元 0x40（src/ 寫成字面 0x40，對應 `SLOT_EQUIPPED`）	
+M:0001135b:R	struct_field	`character_base.equipped_items[1]`	0001135b,0001135e	agent	原樣寫入背包第 1 格 【中性寫法】fd2_get_char_base_entry 回傳的 `character_base` 紀錄（每筆 0x18 byte） +0x0D `equipped_items`[1]：第二個初始道具編號	
+M:0001135e:W	struct_field	`runtime_char.inventory[1].item_id`	0001135e	agent	不檢查 0xFF 【中性寫法】`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x0D `inventory` 第 1 格的道具編號	
+M:00011365:W	array_elem	`inventory_slot.flags`	0001137e,00011381,00011383,00011389,00011365	agent	EDX = 紀錄位址 + 2i；base +0x0E + i 是 0xFF 時寫入 【中性寫法】`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） `inventory` 第（2 + i）格的旗標 byte（+0x0E + 2i）	
+I:00011365:1	named_const	`SLOT_EMPTY`	00011365	agent	初始道具是空值時標成空格 【中性寫法】背包格旗標的空格位元 0x80（src/ 寫成字面 0x80，對應 `SLOT_EMPTY`）	
+M:0001136b:R	array_elem	`character_base.carried_items`	00011369,0001136b,0001136f	agent	EAX 是 i；0xFF 表示沒有 【中性寫法】fd2_get_char_base_entry 回傳的 `character_base` 紀錄（每筆 0x18 byte） +0x0E 起 4 個初始道具編號（`carried_items`）中的第 i 個	
+M:0001136f:W	array_elem	`inventory_slot.item_id`	00011369,0001136f	agent	EDX = i，倍率 2；空格時寫入的是 0xFF 【中性寫法】`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） `inventory` 第（2 + i）格的道具編號（+0x0F + 2i）	
+I:00011374:1	named_const	`CHARACTER_BASE_CARRIED_SLOTS`	00011361,00011373,00011374,00011377	agent	i 從 0 到 3，對應 base +0x0E～+0x11 【中性寫法】背包第 2～5 格的格數 4（`carried_items` 的 4 項）；src/ 寫成字面 4	
+M:00011379:R	array_elem	`character_base.carried_items`	00011379,00011383	agent	與 0xFF 比較決定格旗標 【中性寫法】fd2_get_char_base_entry 回傳的 `character_base` 紀錄（每筆 0x18 byte） +0x0E 起 4 個初始道具編號中的第 i 個	
 D:0001137e:1	stride_part	背包每格 2 byte（旗標、道具編號）的步距：LEA [EAX+EAX] 把 i 乘 2	0001137e,00011381	agent	加上紀錄位址得 EDX	
-I:00011383:1	named_const	初始道具欄的空值哨兵 0xFF	00011383,00011389	agent	src/ 以 (int8) == -1 比較，沒有具名常數	
-M:0001138b:W	array_elem	`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） `inventory` 第（2 + i）格的旗標 byte（+0x0E + 2i）	0001138b	agent	道具編號不是 0xFF 時寫入	
+I:00011383:1	named_const	`(int)(int8)ITEM_ID_EMPTY`	00011383,00011389	agent	src/ 以 (int8) == -1 比較，沒有具名常數 【中性寫法】初始道具欄的空值哨兵 0xFF	
+M:0001138b:W	array_elem	`inventory_slot.flags`	0001138b	agent	道具編號不是 0xFF 時寫入 【中性寫法】`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） `inventory` 第（2 + i）格的旗標 byte（+0x0E + 2i）	
 I:0001138b:1	plain_value	0：背包格旗標沒有任何位元（有道具、未裝備）	0001138b	agent	0 的寫入	
-M:00011391:W	struct_field	`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x16 `inventory` 第 6 格的旗標 byte	00011391	agent	這兩格沒有初始道具；道具編號 byte 不寫	
-I:00011391:1	named_const	背包格旗標的空格位元 0x80（src/ 寫成字面 0x80，對應 `SLOT_EMPTY`）	00011391	agent	第 6 格標成空格	
-M:00011395:W	struct_field	`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x18 `inventory` 第 7 格的旗標 byte	00011395	agent	道具編號 byte 不寫	
-I:00011395:1	named_const	背包格旗標的空格位元 0x80（src/ 寫成字面 0x80，對應 `SLOT_EMPTY`）	00011395	agent	第 7 格標成空格	
-I:00011399:0	named_const	`character_base` +0x08 `initial_spell_bitmap` 的長度 4 byte；src/ 寫成字面 4	00011399,000113a3	agent	memmove(0x373C4) 第 3 個參數；`spells_known_bitmap` 是 5 byte，第 5 個 byte 由 0x113AB 另外清 0	
-D:0001139b:1	field_offset	`character_base` +0x08 `initial_spell_bitmap` 的位移	0001139b,0001139e,000113a3	agent	以第 2 個參數傳給 memmove，4 byte 原樣當法術位元圖複製	
-D:0001139f:1	field_offset	`runtime_char` +0x1A `spells_known_bitmap` 的位移	0001139f,000113a2,000113a3	agent	以第 1 個參數傳給 memmove	
-M:000113ab:W	struct_field	`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x1E `spells_known_bitmap` [4]：清為 0	000113ab	agent	前 4 byte 由 memmove 從 base 複製	
+M:00011391:W	struct_field	`runtime_char.inventory[6].flags`	00011391	agent	這兩格沒有初始道具；道具編號 byte 不寫 【中性寫法】`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x16 `inventory` 第 6 格的旗標 byte	
+I:00011391:1	named_const	`SLOT_EMPTY`	00011391	agent	第 6 格標成空格 【中性寫法】背包格旗標的空格位元 0x80（src/ 寫成字面 0x80，對應 `SLOT_EMPTY`）	
+M:00011395:W	struct_field	`runtime_char.inventory[7].flags`	00011395	agent	道具編號 byte 不寫 【中性寫法】`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x18 `inventory` 第 7 格的旗標 byte	
+I:00011395:1	named_const	`SLOT_EMPTY`	00011395	agent	第 7 格標成空格 【中性寫法】背包格旗標的空格位元 0x80（src/ 寫成字面 0x80，對應 `SLOT_EMPTY`）	
+I:00011399:0	named_const	`CHARACTER_BASE_SPELL_BITMAP_SIZE`	00011399,000113a3	agent	memmove(0x373C4) 第 3 個參數；`spells_known_bitmap` 是 5 byte，第 5 個 byte 由 0x113AB 另外清 0 【中性寫法】`character_base` +0x08 `initial_spell_bitmap` 的長度 4 byte；src/ 寫成字面 4	
+D:0001139b:1	field_offset	`character_base.initial_spell_bitmap`	0001139b,0001139e,000113a3	agent	以第 2 個參數傳給 memmove，4 byte 原樣當法術位元圖複製 【中性寫法】`character_base` +0x08 `initial_spell_bitmap` 的位移	
+D:0001139f:1	field_offset	`offsetof(runtime_char, spells_known_bitmap)`	0001139f,000113a2,000113a3	agent	以第 1 個參數傳給 memmove 【中性寫法】`runtime_char` +0x1A `spells_known_bitmap` 的位移	
+M:000113ab:W	struct_field	`runtime_char.spells_known_bitmap[4]`	000113ab	agent	前 4 byte 由 memmove 從 base 複製 【中性寫法】`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x1E `spells_known_bitmap` [4]：清為 0	
 I:000113ab:1	plain_value	0：清除法術位元圖第 5 個 byte	000113ab	agent	0 的寫入	
-M:000113af:R	struct_field	fd2_get_char_base_entry 回傳的 `character_base` 紀錄（每筆 0x18 byte） +0x00 `race_id`	000113af,000113b1	agent	原樣複製	
-M:000113b1:W	struct_field	`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x1F `race_id`：寫入 base +0 `race_id`	000113b1	agent	直接寫入，沒有其他運算	
-M:000113b4:R	struct_field	fd2_get_char_base_entry 回傳的 `character_base` 紀錄（每筆 0x18 byte） +0x01 `job_id`	000113b4,000113b7	agent	原樣複製	
-M:000113b7:W	struct_field	`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x20 `job_id`：寫入 base +1 `job_id`	000113b7	agent	直接寫入，沒有其他運算	
+M:000113af:R	struct_field	`character_base.race_id`	000113af,000113b1	agent	原樣複製 【中性寫法】fd2_get_char_base_entry 回傳的 `character_base` 紀錄（每筆 0x18 byte） +0x00 `race_id`	
+M:000113b1:W	struct_field	`runtime_char.race_id`	000113b1	agent	直接寫入，沒有其他運算 【中性寫法】`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x1F `race_id`：寫入 base +0 `race_id`	
+M:000113b4:R	struct_field	`character_base.job_id`	000113b4,000113b7	agent	原樣複製 【中性寫法】fd2_get_char_base_entry 回傳的 `character_base` 紀錄（每筆 0x18 byte） +0x01 `job_id`	
+M:000113b7:W	struct_field	`runtime_char.job_id`	000113b7	agent	直接寫入，沒有其他運算 【中性寫法】`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x20 `job_id`：寫入 base +1 `job_id`	
 S:000113ba:R	local_var	框架 −0x1C：等級（只取低 byte）	000113ba,000113be	agent	ESP 為入口 −0x30，+0x14 得 −0x1C	
-M:000113be:W	struct_field	`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x21 `level`：等級	000113be	agent	直接寫入，沒有其他運算	
+M:000113be:W	struct_field	`runtime_char.level`	000113be	agent	直接寫入，沒有其他運算 【中性寫法】`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x21 `level`：等級	
 I:000113c1:0	plain_value	memset 的長度 6：清除 runtime_char +0x22～+0x27	000113c1,000113c9	agent	範圍是 `status_turns` 的全部 6 項（+0x22～+0x27）；src/ 的寫法見 data/runtime_char.md	
 I:000113c3:0	plain_value	memset 的填入值 0	000113c3,000113c9	agent	以第 2 個參數傳給 memset	
-D:000113c5:1	field_offset	`runtime_char` +0x22 的位移（`status_turns`[0]）	000113c5,000113c8,000113c9	agent	以第 1 個參數傳給 memset(0x375C0)	
-M:000113d1:W	struct_field	`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x31（uint8，`drop.kind`：陣亡掉落種類）	000113d1	agent	寫 0xFF；fd2_collect_pending_death_drops 以不等於 0xFF 判斷有無掉落	
-I:000113d1:1	named_const	掉落種類的「沒有」哨兵 0xFF；src/ 寫成字面 0xff	000113d1	agent	名冊角色沒有陣亡掉落	
+D:000113c5:1	field_offset	`offsetof(runtime_char, status_turns)`	000113c5,000113c8,000113c9	agent	以第 1 個參數傳給 memset(0x375C0) 【中性寫法】`runtime_char` +0x22 的位移（`status_turns`[0]）	
+M:000113d1:W	struct_field	`runtime_char.drop.kind`	000113d1	agent	寫 0xFF；fd2_collect_pending_death_drops 以不等於 0xFF 判斷有無掉落 【中性寫法】`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x31（uint8，`drop.kind`：陣亡掉落種類）	
+I:000113d1:1	named_const	`DROP_NONE`	000113d1	agent	名冊角色沒有陣亡掉落 【中性寫法】掉落種類的「沒有」哨兵 0xFF；src/ 寫成字面 0xff	
 S:000113d5:R	local_var	框架 −0x14：`character_growth` 紀錄指標	000113d5,000113d9	agent	ESP 為入口 −0x30，+0x1C 得 −0x14	
-M:000113d9:R	struct_field	fd2_get_char_growth_entry 回傳的 `character_growth` 紀錄（每筆 0xB byte） +0x00 `ap.min`	000113d9,000113dd	agent	乘等級（不是等級 −1）	
+M:000113d9:R	struct_field	`character_growth.ap.min`	000113d9,000113dd	agent	乘等級（不是等級 −1） 【中性寫法】fd2_get_char_growth_entry 回傳的 `character_growth` 紀錄（每筆 0xB byte） +0x00 `ap.min`	
 S:000113dd:R	local_var	框架 −0x1C：等級	000113dd	agent	ESP 為入口 −0x30，+0x14 得 −0x1C	
 S:000113e2:R	local_var	框架 −0x28：base `ap`	000113e2,000113e6	agent	ESP 為入口 −0x30，+8 得 −0x28	
-M:000113e8:W	struct_field	`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x37（uint16，`base_ap`）：AP 基值	000113e6,000113e8	agent	base `ap` + `ap.min` × 等級	
+M:000113e8:W	struct_field	`runtime_char.base_ap`	000113e6,000113e8	agent	base `ap` + `ap.min` × 等級 【中性寫法】`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x37（uint16，`base_ap`）：AP 基值	
 S:000113ec:R	local_var	框架 −0x14：`character_growth` 紀錄指標	000113ec,000113f0	agent	ESP 為入口 −0x30	
-M:000113f0:R	struct_field	fd2_get_char_growth_entry 回傳的 `character_growth` 紀錄（每筆 0xB byte） +0x02 `dp.min`	000113f0,000113f5	agent	乘等級	
+M:000113f0:R	struct_field	`character_growth.dp.min`	000113f0,000113f5	agent	乘等級 【中性寫法】fd2_get_char_growth_entry 回傳的 `character_growth` 紀錄（每筆 0xB byte） +0x02 `dp.min`	
 S:000113f5:R	local_var	框架 −0x1C：等級	000113f5	agent	ESP 為入口 −0x30	
 S:000113fa:R	local_var	框架 −0x20：base `dp`	000113fa,000113fe	agent	ESP 為入口 −0x30，+0x10 得 −0x20	
-M:00011400:W	struct_field	`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x39（uint16，`base_dp`）：DP 基值	000113fe,00011400	agent	base `dp` + `dp.min` × 等級	
-M:00011404:R	struct_field	fd2_get_char_base_entry 回傳的 `character_base` 紀錄（每筆 0x18 byte） +0x07 `move_range`	00011404,00011407	agent	原樣複製	
-M:00011407:W	struct_field	`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x3B（uint8，`move_range`）：移動力	00011407	agent	直接寫入，沒有其他運算	
-M:0001140a:W	struct_field	`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x3C `exp`：清為 0	0001140a	agent	直接寫入，沒有其他運算	
+M:00011400:W	struct_field	`runtime_char.base_dp`	000113fe,00011400	agent	base `dp` + `dp.min` × 等級 【中性寫法】`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x39（uint16，`base_dp`）：DP 基值	
+M:00011404:R	struct_field	`character_base.move_range`	00011404,00011407	agent	原樣複製 【中性寫法】fd2_get_char_base_entry 回傳的 `character_base` 紀錄（每筆 0x18 byte） +0x07 `move_range`	
+M:00011407:W	struct_field	`runtime_char.move_range`	00011407	agent	直接寫入，沒有其他運算 【中性寫法】`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x3B（uint8，`move_range`）：移動力	
+M:0001140a:W	struct_field	`runtime_char.exp`	0001140a	agent	直接寫入，沒有其他運算 【中性寫法】`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x3C `exp`：清為 0	
 I:0001140a:1	plain_value	0：EX 經驗餘額初值	0001140a	agent	0 的寫入	
 S:0001140e:R	local_var	框架 −0x14：`character_growth` 紀錄指標	0001140e,00011412	agent	ESP 為入口 −0x30	
-M:00011412:R	struct_field	fd2_get_char_growth_entry 回傳的 `character_growth` 紀錄（每筆 0xB byte） +0x04 `dx.min`	00011412,00011417	agent	乘等級	
+M:00011412:R	struct_field	`character_growth.dx.min`	00011412,00011417	agent	乘等級 【中性寫法】fd2_get_char_growth_entry 回傳的 `character_growth` 紀錄（每筆 0xB byte） +0x04 `dx.min`	
 S:00011417:R	local_var	框架 −0x1C：等級	00011417	agent	ESP 為入口 −0x30	
 S:0001141c:R	local_var	框架 −0x24：base `dx`	0001141c,00011420	agent	ESP 為入口 −0x30，+0xC 得 −0x24	
-M:00011422:W	struct_field	`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x3E（uint16，`base_dx`）：DX 基值	00011420,00011422	agent	base `dx` + `dx.min` × 等級	
+M:00011422:W	struct_field	`runtime_char.base_dx`	00011420,00011422	agent	base `dx` + `dx.min` × 等級 【中性寫法】`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x3E（uint16，`base_dx`）：DX 基值	
 S:00011426:R	local_var	框架 −0x2C：HP 總值	00011426,0001142a,0001142e	agent	ESP 為入口 −0x30，+4 得 −0x2C	
-M:0001142a:W	struct_field	`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x40 `hp_current`（uint16）	0001142a	agent	直接寫入，沒有其他運算	
-M:0001142e:W	struct_field	`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x42 `hp_max`（uint16）	0001142e	agent	直接寫入，沒有其他運算	
+M:0001142a:W	struct_field	`runtime_char.hp_current`	0001142a	agent	直接寫入，沒有其他運算 【中性寫法】`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x40 `hp_current`（uint16）	
+M:0001142e:W	struct_field	`runtime_char.hp_max`	0001142e	agent	直接寫入，沒有其他運算 【中性寫法】`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x42 `hp_max`（uint16）	
 S:00011432:R	local_var	框架 −0x18：MP 總值	00011432,00011436,0001143a	agent	ESP 為入口 −0x30，+0x18 得 −0x18	
-M:00011436:W	struct_field	`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x44 `mp_current`（uint16）	00011436	agent	直接寫入，沒有其他運算	
-M:0001143a:W	struct_field	`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x46 `mp_max`（uint16）	0001143a	agent	直接寫入，沒有其他運算	
+M:00011436:W	struct_field	`runtime_char.mp_current`	00011436	agent	直接寫入，沒有其他運算 【中性寫法】`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x44 `mp_current`（uint16）	
+M:0001143a:W	struct_field	`runtime_char.mp_max`	0001143a	agent	直接寫入，沒有其他運算 【中性寫法】`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x46 `mp_max`（uint16）	

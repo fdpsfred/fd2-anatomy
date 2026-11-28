@@ -1,3 +1,3 @@
 key	class	target	basis	judge	note	range
-I:00020859:0	named_const	`runtime_char` 陣列索引（角色編號）0x41：第 16 章必須存活的角色，src/ 寫成字面 0x41	00020859-00020860	agent	以第 1 個參數傳給 `fd2_check_char_is_dead`（其紀錄：參數是 `runtime_char` 陣列索引），0x20860 `ADD ESP,0x4` 清除；回傳非 0（死亡）時 0x20865 JZ 不跳、走到 0x20867 寫結束碼 1，屬遊戲劇情指定的角色編號	
-I:00020867:1	named_const	`data_fd2_battle_end_code` 的戰鬥結束碼 1：遊戲結束（敗北），src/ 寫成字面 1	00020863-00020867	agent	角色 0x41 死亡時寫入，覆蓋 0x20854 `fd2_check_battle_end_condition` 寫入的結束碼；與該函式在 0x206B9 寫的主角死亡結束碼 1 是同一個值、同一組結束碼列舉值（0、1、2）	
+I:00020859:0	named_const	`0x41`	00020859-00020860	agent	以第 1 個參數傳給 `fd2_check_char_is_dead`（其紀錄：參數是 `runtime_char` 陣列索引），0x20860 `ADD ESP,0x4` 清除；回傳非 0（死亡）時 0x20865 JZ 不跳、走到 0x20867 寫結束碼 1，屬遊戲劇情指定的角色編號 【中性寫法】`runtime_char` 陣列索引（角色編號）0x41：第 16 章必須存活的角色，src/ 寫成字面 0x41	
+I:00020867:1	named_const	`BATTLE_END_DEFEAT`	00020863-00020867	agent	角色 0x41 死亡時寫入，覆蓋 0x20854 `fd2_check_battle_end_condition` 寫入的結束碼；與該函式在 0x206B9 寫的主角死亡結束碼 1 是同一個值、同一組結束碼列舉值（0、1、2） 【中性寫法】`data_fd2_battle_end_code` 的戰鬥結束碼 1：遊戲結束（敗北），src/ 寫成字面 1	

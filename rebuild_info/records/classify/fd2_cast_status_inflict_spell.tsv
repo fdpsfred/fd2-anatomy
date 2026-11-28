@@ -18,23 +18,23 @@ S:00022d81:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目標的
 M:00022d87:R	array_elem	參數 4 所指目標索引 byte 陣列的第「迴圈索引」項（目標的 `runtime_char` 索引）	00022d81-00022d87,00022d8a-00022d9a	agent	MOVZX 讀出 byte，乘 0x50 加上 data_fd2_battle_runtime_char_array_ptr 得到目標紀錄 EDI
 I:00022d8c:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 2 把索引乘 4，再加回索引得 ×5	00022d8a-00022d8f	agent	與 0x22D91 的 SHL 4 合起來是 ×0x50（RUNTIME_CHAR_SIZE）
 I:00022d91:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 4 把 ×5 再乘 16 得 ×0x50	00022d8f-00022d9a	agent	結果加上 [0x53A45] 的陣列起點得目標紀錄位址 EDI
-M:00022d9c:R	struct_field	`runtime_char` +0x20（uint8，`job_id`），元素為本輪目標	00022d9c,00022dad,00022db0,00022db5	agent	讀進 DL，在狀態 byte 為 0 時以 MOVZX 擴展後與 0x19、0x1A 比較，相等就走未命中路徑
+M:00022d9c:R	struct_field	`runtime_char.job_id`	00022d9c,00022dad,00022db0,00022db5	agent	讀進 DL，在狀態 byte 為 0 時以 MOVZX 擴展後與 0x19、0x1A 比較，相等就走未命中路徑 【中性寫法】`runtime_char` +0x20（uint8，`job_id`），元素為本輪目標
 S:00022d9f:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：要附加的狀態在 `runtime_char` 內的 byte 位移	00022d9f,00022da3,00022da5	agent	ESP 為入口 −0x14，[ESP+0x28] 即入口 +0x14；加到目標紀錄位址 EDI 得 EBP，指向要讀寫的狀態 byte；呼叫者傳 0x25、0x26、0x27
-M:00022da5:R	field_selector	`runtime_char` 中由參數 5 選定位移的狀態 byte（呼叫者傳 0x25 `status_turns`[3]、0x26 `status_turns`[4]、0x27 `status_turns`[5]），元素為本輪目標	00022d9f-00022dab	agent	EBP = 目標紀錄 + 參數 5；MOVZX 讀出後 TEST，不為 0（已帶這個狀態）就跳到 0x22E16 的未命中路徑
-I:00022db0:1	named_const	職業編號 0x19（機兵）：狀態無效的職業之一；src/ 寫成字面值 0x19，沒有具名常數	00022dad-00022db3	agent	CMP EAX,0x19 後 JZ 跳到 0x22E16 顯示未命中；遊戲 ID
-I:00022db5:1	named_const	職業編號 0x1A（？？？）：狀態無效的職業之一；src/ 寫成字面值 0x1a，沒有具名常數	00022db5,00022db8	agent	CMP EAX,0x1A 後 JZ 跳到 0x22E16 顯示未命中；遊戲 ID，職業名在遊戲資料中是「？？？」
+M:00022da5:R	field_selector	`runtime_char.status_turns`	00022d9f-00022dab	agent	EBP = 目標紀錄 + 參數 5；MOVZX 讀出後 TEST，不為 0（已帶這個狀態）就跳到 0x22E16 的未命中路徑 【中性寫法】`runtime_char` 中由參數 5 選定位移的狀態 byte（呼叫者傳 0x25 `status_turns`[3]、0x26 `status_turns`[4]、0x27 `status_turns`[5]），元素為本輪目標
+I:00022db0:1	named_const	`JOB_MECH`	00022dad-00022db3	agent	CMP EAX,0x19 後 JZ 跳到 0x22E16 顯示未命中；遊戲 ID 【中性寫法】職業編號 0x19（機兵）：狀態無效的職業之一；src/ 寫成字面值 0x19，沒有具名常數
+I:00022db5:1	named_const	`JOB_UNKNOWN`	00022db5,00022db8	agent	CMP EAX,0x1A 後 JZ 跳到 0x22E16 顯示未命中；遊戲 ID，職業名在遊戲資料中是「？？？」 【中性寫法】職業編號 0x1A（？？？）：狀態無效的職業之一；src/ 寫成字面值 0x1a，沒有具名常數
 I:00022dc1:1	plain_value	除數 100：亂數取 0～99 的餘數	00022dba-00022dc9	agent	fd2_advance_rng_state 的回傳值（依 callee 紀錄是高 16 位元為 0 的新種子）MOV EDX,EAX、SAR、IDIV EBX 有號除以 100，餘數 EDX 當百分比判定；百分比的單位換算
 I:00022dc6:1	compiler_idiom	有號除法前的符號擴展 SAR 31	00022dbf-00022dc9	agent	EDX 由亂數值算術右移 31，組成 EDX:EAX 給 IDIV
-I:00022dcb:1	named_const	狀態附加的成功率門檻 0x32（50%）：亂數餘數小於 50 才附加；src/ 寫成 `< 0x32` 的字面值，沒有具名常數	00022dcb,00022dce	agent	CMP EDX,0x32 後有號 JGE 跳到 0x22D65 顯示未命中；遊戲規則數值
-I:00022dd0:0	named_const	狀態法術附帶的基礎傷害 0xA（10）；src/ 寫成字面值 10，沒有具名常數	00022dd0,00022dd6	agent	最先推入，成為 fd2_apply_damage_and_award_xp 的第 2 個參數（依 callee 紀錄是基礎傷害值，實際傷害 = base×9/10 + (亂數 mod 100)×base/1000，此處恆為 9）；遊戲規則數值
+I:00022dcb:1	named_const	`STATUS_INFLICT_CHANCE_PERCENT`	00022dcb,00022dce	agent	CMP EDX,0x32 後有號 JGE 跳到 0x22D65 顯示未命中；遊戲規則數值 【中性寫法】狀態附加的成功率門檻 0x32（50%）：亂數餘數小於 50 才附加；src/ 寫成 `< 0x32` 的字面值，沒有具名常數
+I:00022dd0:0	named_const	`STATUS_INFLICT_DAMAGE_BASE`	00022dd0,00022dd6	agent	最先推入，成為 fd2_apply_damage_and_award_xp 的第 2 個參數（依 callee 紀錄是基礎傷害值，實際傷害 = base×9/10 + (亂數 mod 100)×base/1000，此處恆為 9）；遊戲規則數值 【中性寫法】狀態法術附帶的基礎傷害 0xA（10）；src/ 寫成字面值 10，沒有具名常數
 M:00022dd2:R	array_elem	參數 4 所指目標索引 byte 陣列的第「迴圈索引」項（目標的 `runtime_char` 索引）	00022dd2,00022dd5,00022dd6	agent	ESI 仍是 0x22D85 算出的陣列項位址；MOVZX 讀出後推入成為 fd2_apply_damage_and_award_xp 的第 1 個參數（依 callee 紀錄是受傷單位的 runtime_char 索引）
 M:00022dde:R	array_elem	參數 4 所指目標索引 byte 陣列的第「迴圈索引」項（目標的 `runtime_char` 索引）	00022dde,00022de1,00022de5	agent	最先推入，成為 fd2_show_damage_number 的第 3 個參數（依 callee 紀錄是目標角色的 runtime_char 索引）；第 1 個參數是 0x22DE4 推入的 EAX，即 fd2_apply_damage_and_award_xp 回傳的實際傷害
-I:00022de2:0	named_const	數字 0 圖示的精靈編號 0x5E：傷害用的數字精靈組；src/ 寫成字面值 0x5e，沒有具名常數	00022de2,00022de5	agent	成為 fd2_show_damage_number 的第 2 個參數，依 callee 紀錄是數字 0 圖示在精靈表中的編號，每格精靈是它加上該位數字；src/ 註解寫成 glyph '^'，與 callee 紀錄的意義不同
+I:00022de2:0	named_const	`UI_SPRITE_FLOAT_DIGITS_WHITE`	00022de2,00022de5	agent	成為 fd2_show_damage_number 的第 2 個參數，依 callee 紀錄是數字 0 圖示在精靈表中的編號，每格精靈是它加上該位數字；src/ 註解寫成 glyph '^'，與 callee 紀錄的意義不同 【中性寫法】數字 0 圖示的精靈編號 0x5E：傷害用的數字精靈組；src/ 寫成字面值 0x5e，沒有具名常數
 I:00022df4:1	plain_value	除數 4：亂數取 0～3 的餘數，狀態計時回合數 = 餘數 +2	00022ded-00022dfc	agent	fd2_advance_rng_state 的回傳值 MOV EDX,EAX、SAR、IDIV EBX 有號除以 4；與 fd2_cast_ap_boost_spell 0x227C3 的同一公式
 I:00022df9:1	compiler_idiom	有號除法前的符號擴展 SAR 31	00022df2-00022dfc	agent	EDX 由亂數值算術右移 31，組成 EDX:EAX 給 IDIV
 I:00022dfe:1	plain_value	狀態計時回合數的下限 2：亂數餘數 0～3 加 2 得 2～5 回合	00022dfe,00022e01	agent	ADD EDX,2 後以 DL 寫進參數 5 選定的狀態 byte
-M:00022e01:W	field_selector	`runtime_char` 中由參數 5 選定位移的狀態 byte（呼叫者傳 0x25、0x26、0x27），元素為本輪目標；寫入 2～5 的回合計時	00022d9f,00022da3,00022dfe,00022e01	agent	EBP 是 0x22DA3 算出的目標紀錄 + 參數 5，兩次 CALL 之間沒有被改寫（callee 依 Watcom 慣例保存 EBP）
-M:00022e04:R	struct_field	`runtime_char` +0x21（uint8，`level`，等級），元素為本輪目標	00022e04,00022e08,00022e0b	agent	EDI 是 0x22D9A 的目標紀錄位址，跨過呼叫保存；MOVZX 讀出等級乘 8 後加到 data_fd2_battle_pending_xp_credit
+M:00022e01:W	field_selector	`runtime_char.status_turns`	00022d9f,00022da3,00022dfe,00022e01	agent	EBP 是 0x22DA3 算出的目標紀錄 + 參數 5，兩次 CALL 之間沒有被改寫（callee 依 Watcom 慣例保存 EBP） 【中性寫法】`runtime_char` 中由參數 5 選定位移的狀態 byte（呼叫者傳 0x25、0x26、0x27），元素為本輪目標；寫入 2～5 的回合計時
+M:00022e04:R	struct_field	`runtime_char.level`	00022e04,00022e08,00022e0b	agent	EDI 是 0x22D9A 的目標紀錄位址，跨過呼叫保存；MOVZX 讀出等級乘 8 後加到 data_fd2_battle_pending_xp_credit 【中性寫法】`runtime_char` +0x21（uint8，`level`，等級），元素為本輪目標
 I:00022e08:1	plain_value	經驗值係數 8：SHL 3 把目標等級乘 8	00022e04-00022e0b	agent	附加成功時經驗值 = 目標等級×8，累加到 data_fd2_battle_pending_xp_credit；公式中的比例，移位數 3 對應 ×8
 S:00022e16:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目標的 `runtime_char` 索引 byte 陣列位址	00022dab,00022db3,00022db8,00022e16,00022e1a	agent	由狀態 byte 不為 0 或職業 0x19／0x1A 三處 JZ／JNZ 到達，此時 ESP 為入口 −0x14，[ESP+0x24] 即入口 +0x10
 S:00022e1a:R	local_var	區域變數：目標迴圈索引（框架 −0x14）	00022e1a,00022e1d	agent	加到陣列起點取本輪目標項

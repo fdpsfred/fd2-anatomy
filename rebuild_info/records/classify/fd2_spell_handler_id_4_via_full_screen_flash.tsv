@@ -1,5 +1,5 @@
 key	class	target	basis	judge	note	range
 S:000213a0:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標角色 runtime_char 索引 byte 陣列的位址	00021396,0002139b,000213a0,000213ae	agent	__CHK 以 RET 4 清掉 PUSH 0x14 後 ESP 回到入口，[ESP+0xC] 即入口 +0xC；最先推入，成為 fd2_execute_offensive_full_screen_flash_spell 的第 4 個參數（依其紀錄是目標索引 byte 陣列位址）	
 S:000213a4:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目標數	000213a0,000213a4,000213ae	agent	前一次推入後 ESP 為入口 −4，+0xC 得入口 +8；成為 fd2_execute_offensive_full_screen_flash_spell 的第 3 個參數（依其紀錄是目標數，也是目標迴圈上限）	
-I:000213a8:0	named_const	法術編號 4（電擊術，識別字 SHOCK 的法術編號）	000213a8,000213ae	agent	推入成為 fd2_execute_offensive_full_screen_flash_spell 的第 2 個參數，依其紀錄是法術編號；遊戲法術 ID	
+I:000213a8:0	named_const	`SPELL_SHOCK`	000213a8,000213ae	agent	推入成為 fd2_execute_offensive_full_screen_flash_spell 的第 2 個參數，依其紀錄是法術編號；遊戲法術 ID 【中性寫法】法術編號 4（電擊術，識別字 SHOCK 的法術編號）	
 S:000213aa:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的 runtime_char 索引	000213a0-000213a8,000213aa,000213ae,0002145d,00021476,0002148f	agent	本函式路徑上三次推入後 ESP 為入口 −0xC，+0x10 得入口 +4；這條指令也是 fd2_spell_handler_id_5/6/7_via_full_screen_flash 以 JMP 進入的共用尾段，三個進入者在 JMP 時同樣是 ESP 入口 −0xC，所以各自讀到自己的入口 +4；成為 fd2_execute_offensive_full_screen_flash_spell 的第 1 個參數（依其紀錄是施法者索引）	

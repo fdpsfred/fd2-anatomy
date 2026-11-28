@@ -1,42 +1,42 @@
 key	class	target	basis	judge	note	range
-I:0001b1f7:0	named_const	320×200 畫面的 byte 數 0xFA00	0001b1f7,0001b1fc,0001b201,0001b206	agent	malloc 大小；結果存 EBX 與 EDI（背景快照）	
-I:0001b208:0	named_const	320×200 畫面的 byte 數 0xFA00	0001b208,0001b20d,0001b215	agent	malloc 大小；結果存 ESI（面板緩衝區）	
-I:0001b217:0	named_const	320×200 畫面的 byte 數 0xFA00	0001b217,0001b21f	agent	memset(0x375C0) 第 3 個參數：清空整個背景快照	
+I:0001b1f7:0	named_const	`SCREEN_SIZE`	0001b1f7,0001b1fc,0001b201,0001b206	agent	malloc 大小；結果存 EBX 與 EDI（背景快照） 【中性寫法】320×200 畫面的 byte 數 0xFA00	
+I:0001b208:0	named_const	`SCREEN_SIZE`	0001b208,0001b20d,0001b215	agent	malloc 大小；結果存 ESI（面板緩衝區） 【中性寫法】320×200 畫面的 byte 數 0xFA00	
+I:0001b217:0	named_const	`SCREEN_SIZE`	0001b217,0001b21f	agent	memset(0x375C0) 第 3 個參數：清空整個背景快照 【中性寫法】320×200 畫面的 byte 數 0xFA00	
 I:0001b21c:0	plain_value	memset 的填入值 0	0001b21c,0001b21f	agent	背景快照的邊框保持黑色	
-I:0001b233:0	named_const	戰場視窗的圖塊列數 8	0001b233,0001b247	agent	fd2_composite_battle_tile_map 第 4 個參數；第 5、6 個參數是視窗原點 0x53AA9、0x53AAD	
-I:0001b235:0	named_const	戰場視窗的圖塊欄數 0xD	0001b235,0001b247	agent	fd2_composite_battle_tile_map 第 3 個參數	
-I:0001b237:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數	0001b237,0001b247	agent	fd2_composite_battle_tile_map 第 2 個參數	
-I:0001b241:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	0001b23c,0001b241,0001b246,0001b247	agent	加到 0x53A49 的工作區，當 fd2_composite_battle_tile_map 第 1 個參數	
-I:0001b254:0	named_const	複製到畫面的列數 0xC0（192 列，戰場視窗 8 格 × 24）；src/ 寫成字面值 0xc0，沒有具名常數	0001b254,0001b27a	agent	fd2_blit_rectangle 第 6 個參數	
-I:0001b259:0	named_const	每列複製到畫面的 byte 數 0x138（312，戰場視窗 13 格 × 24）；src/ 寫成字面值 0x138，沒有具名常數	0001b259,0001b27a	agent	fd2_blit_rectangle 第 5 個參數	
-I:0001b25e:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數	0001b25e,0001b27a	agent	fd2_blit_rectangle 第 4 個參數（來源列距）	
-I:0001b268:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	0001b263,0001b268,0001b26d,0001b27a	agent	fd2_blit_rectangle 第 3 個參數（來源）	
-I:0001b26e:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001b26e,0001b27a	agent	fd2_blit_rectangle 第 2 個參數（目的列距）	
-I:0001b273:1	named_const	畫面中戰場視窗左上角的位移 0x504（4×0x140 + 4）	0001b273,0001b279,0001b27a	agent	背景快照 + 0x504 當 fd2_blit_rectangle 第 1 個參數；與 VGA 位址 0xA0504 同一位置	
-I:0001b282:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001b282,0001b288	agent	fd2_render_party_status_overview_content 第 2 個參數；第 1 個參數是面板緩衝區 ESI	
-I:0001b294:0	named_const	320×200 畫面的 byte 數 0xFA00	0001b294,0001b2a0	agent	memmove 第 3 個參數：每格先以背景快照覆蓋工作區	
-I:0001b2d0:0	named_const	320×200 畫面的 byte 數 0xFA00	0001b2d0,0001b2e0	agent	memmove 第 3 個參數：把工作區複製到畫面	
-I:0001b2db:0	named_const	VGA 模式 13h 畫面記憶體線性位址 0xA0000	0001b2db,0001b2e0	agent	memmove 第 1 個參數（目的）	
-I:0001b2e9:1	named_const	總覽面板滑動動畫的畫格數 0xC（0～0xB）	0001b290,0001b2e8,0001b2e9,0001b2ec	agent	EBX 是畫格索引，傳給四個面板滑動函式第 2 個參數	
+I:0001b233:0	named_const	`BATTLE_VIEW_ROWS`	0001b233,0001b247	agent	fd2_composite_battle_tile_map 第 4 個參數；第 5、6 個參數是視窗原點 0x53AA9、0x53AAD 【中性寫法】戰場視窗的圖塊列數 8	
+I:0001b235:0	named_const	`BATTLE_VIEW_COLS`	0001b235,0001b247	agent	fd2_composite_battle_tile_map 第 3 個參數 【中性寫法】戰場視窗的圖塊欄數 0xD	
+I:0001b237:0	named_const	`WORK_AREA_PITCH`	0001b237,0001b247	agent	fd2_composite_battle_tile_map 第 2 個參數 【中性寫法】工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數	
+I:0001b241:1	named_const	`WORK_AREA_VIEW_OFFSET`	0001b23c,0001b241,0001b246,0001b247	agent	加到 0x53A49 的工作區，當 fd2_composite_battle_tile_map 第 1 個參數 【中性寫法】工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	
+I:0001b254:0	named_const	`BATTLE_VIEW_HEIGHT`	0001b254,0001b27a	agent	fd2_blit_rectangle 第 6 個參數 【中性寫法】複製到畫面的列數 0xC0（192 列，戰場視窗 8 格 × 24）；src/ 寫成字面值 0xc0，沒有具名常數	
+I:0001b259:0	named_const	`BATTLE_VIEW_WIDTH`	0001b259,0001b27a	agent	fd2_blit_rectangle 第 5 個參數 【中性寫法】每列複製到畫面的 byte 數 0x138（312，戰場視窗 13 格 × 24）；src/ 寫成字面值 0x138，沒有具名常數	
+I:0001b25e:0	named_const	`WORK_AREA_PITCH`	0001b25e,0001b27a	agent	fd2_blit_rectangle 第 4 個參數（來源列距） 【中性寫法】工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數	
+I:0001b268:1	named_const	`WORK_AREA_VIEW_OFFSET`	0001b263,0001b268,0001b26d,0001b27a	agent	fd2_blit_rectangle 第 3 個參數（來源） 【中性寫法】工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	
+I:0001b26e:0	named_const	`SCREEN_PITCH`	0001b26e,0001b27a	agent	fd2_blit_rectangle 第 2 個參數（目的列距） 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:0001b273:1	named_const	`BATTLE_VIEW_SCREEN_OFFSET`	0001b273,0001b279,0001b27a	agent	背景快照 + 0x504 當 fd2_blit_rectangle 第 1 個參數；與 VGA 位址 0xA0504 同一位置 【中性寫法】畫面中戰場視窗左上角的位移 0x504（4×0x140 + 4）	
+I:0001b282:0	named_const	`SCREEN_PITCH`	0001b282,0001b288	agent	fd2_render_party_status_overview_content 第 2 個參數；第 1 個參數是面板緩衝區 ESI 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:0001b294:0	named_const	`SCREEN_SIZE`	0001b294,0001b2a0	agent	memmove 第 3 個參數：每格先以背景快照覆蓋工作區 【中性寫法】320×200 畫面的 byte 數 0xFA00	
+I:0001b2d0:0	named_const	`SCREEN_SIZE`	0001b2d0,0001b2e0	agent	memmove 第 3 個參數：把工作區複製到畫面 【中性寫法】320×200 畫面的 byte 數 0xFA00	
+I:0001b2db:0	named_const	`SCREEN_BASE`	0001b2db,0001b2e0	agent	memmove 第 1 個參數（目的） 【中性寫法】VGA 模式 13h 畫面記憶體線性位址 0xA0000	
+I:0001b2e9:1	named_const	`PARTY_OVERVIEW_SLIDE_FRAME_COUNT`	0001b290,0001b2e8,0001b2e9,0001b2ec	agent	EBX 是畫格索引，傳給四個面板滑動函式第 2 個參數 【中性寫法】總覽面板滑動動畫的畫格數 0xC（0～0xB）	
 S:0001b2f3:W	local_var	框架 −0x10 的 byte：鍵盤緩衝區是否有按鍵（src/ 的 kbd_pending）	0001b2ee,0001b2f3	agent	SUB ESP,4 後 ESP 為入口 −0x10，+0 即 −0x10；fd2_check_keyboard_buffer_nonempty 回傳值的低 byte	
-I:0001b2f6:1	named_const	BIOS 資料區計時器 tick 計數的線性位址 0x46C，src/ 以 `BIOS_TICK_WORD` 讀同一位址的 word	0001b2f6,0001b2fb	agent	EBX 當指標	
-M:0001b2fb:R	global	BIOS 資料區 0x46C 計時器 tick 計數的低 16 bit word（以 MOVSX 有號延伸成 int32）	0001b2fb,0001b2fe,0001b300	agent	與 EBP 比較；EBP 在本函式中沒有寫入，是呼叫者留下的值	
-I:0001b318:0	named_const	戰場視窗的圖塊列數 8	0001b318,0001b32c	agent	fd2_composite_battle_tile_map 第 4 個參數	
-I:0001b31a:0	named_const	戰場視窗的圖塊欄數 0xD	0001b31a,0001b32c	agent	fd2_composite_battle_tile_map 第 3 個參數	
-I:0001b31c:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數	0001b31c,0001b32c	agent	fd2_composite_battle_tile_map 第 2 個參數	
-I:0001b326:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	0001b321,0001b326,0001b32b,0001b32c	agent	fd2_composite_battle_tile_map 第 1 個參數	
-I:0001b339:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數	0001b339,0001b349	agent	fd2_render_party_status_overview_content 第 2 個參數（列距）	
-I:0001b343:1	named_const	工作區中戰場視窗往左上各退 4 像素的位移 0x7964（0x8088 − 4×0x1C8 − 4）	0001b33e,0001b343,0001b348,0001b349	agent	fd2_render_party_status_overview_content 第 1 個參數；內容座標以畫面 (0,0) 為準，對齊後落在視窗內	
-I:0001b351:0	named_const	複製到畫面的列數 0xC0（192 列，戰場視窗 8 格 × 24）；src/ 寫成字面值 0xc0，沒有具名常數	0001b351,0001b375	agent	fd2_blit_rectangle 第 6 個參數	
-I:0001b356:0	named_const	每列複製到畫面的 byte 數 0x138（312，戰場視窗 13 格 × 24）；src/ 寫成字面值 0x138，沒有具名常數	0001b356,0001b375	agent	fd2_blit_rectangle 第 5 個參數	
-I:0001b35b:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數	0001b35b,0001b375	agent	fd2_blit_rectangle 第 4 個參數	
-I:0001b365:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	0001b360,0001b365,0001b36a,0001b375	agent	fd2_blit_rectangle 第 3 個參數	
-I:0001b36b:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001b36b,0001b375	agent	fd2_blit_rectangle 第 2 個參數	
-I:0001b370:0	named_const	VGA 畫面中戰場視窗左上角的線性位址 0xA0504（0xA0000 + 第 4 列 × 0x140 + 第 4 欄）；src/ 寫成字面值 0xa0504，沒有具名常數	0001b370,0001b375	agent	fd2_blit_rectangle 第 1 個參數	
+I:0001b2f6:1	named_const	`BIOS_TICK_WORD`	0001b2f6,0001b2fb	agent	EBX 當指標 【中性寫法】BIOS 資料區計時器 tick 計數的線性位址 0x46C，src/ 以 `BIOS_TICK_WORD` 讀同一位址的 word	
+M:0001b2fb:R	global	`BIOS_TICK_WORD`	0001b2fb,0001b2fe,0001b300	agent	與 EBP 比較；EBP 在本函式中沒有寫入，是呼叫者留下的值 【中性寫法】BIOS 資料區 0x46C 計時器 tick 計數的低 16 bit word（以 MOVSX 有號延伸成 int32）	
+I:0001b318:0	named_const	`BATTLE_VIEW_ROWS`	0001b318,0001b32c	agent	fd2_composite_battle_tile_map 第 4 個參數 【中性寫法】戰場視窗的圖塊列數 8	
+I:0001b31a:0	named_const	`BATTLE_VIEW_COLS`	0001b31a,0001b32c	agent	fd2_composite_battle_tile_map 第 3 個參數 【中性寫法】戰場視窗的圖塊欄數 0xD	
+I:0001b31c:0	named_const	`WORK_AREA_PITCH`	0001b31c,0001b32c	agent	fd2_composite_battle_tile_map 第 2 個參數 【中性寫法】工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數	
+I:0001b326:1	named_const	`WORK_AREA_VIEW_OFFSET`	0001b321,0001b326,0001b32b,0001b32c	agent	fd2_composite_battle_tile_map 第 1 個參數 【中性寫法】工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	
+I:0001b339:0	named_const	`WORK_AREA_PITCH`	0001b339,0001b349	agent	fd2_render_party_status_overview_content 第 2 個參數（列距） 【中性寫法】工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數	
+I:0001b343:1	named_const	`WORK_AREA_SCREEN_OFFSET`	0001b33e,0001b343,0001b348,0001b349	agent	fd2_render_party_status_overview_content 第 1 個參數；內容座標以畫面 (0,0) 為準，對齊後落在視窗內 【中性寫法】工作區中戰場視窗往左上各退 4 像素的位移 0x7964（0x8088 − 4×0x1C8 − 4）	
+I:0001b351:0	named_const	`BATTLE_VIEW_HEIGHT`	0001b351,0001b375	agent	fd2_blit_rectangle 第 6 個參數 【中性寫法】複製到畫面的列數 0xC0（192 列，戰場視窗 8 格 × 24）；src/ 寫成字面值 0xc0，沒有具名常數	
+I:0001b356:0	named_const	`BATTLE_VIEW_WIDTH`	0001b356,0001b375	agent	fd2_blit_rectangle 第 5 個參數 【中性寫法】每列複製到畫面的 byte 數 0x138（312，戰場視窗 13 格 × 24）；src/ 寫成字面值 0x138，沒有具名常數	
+I:0001b35b:0	named_const	`WORK_AREA_PITCH`	0001b35b,0001b375	agent	fd2_blit_rectangle 第 4 個參數 【中性寫法】工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數	
+I:0001b365:1	named_const	`WORK_AREA_VIEW_OFFSET`	0001b360,0001b365,0001b36a,0001b375	agent	fd2_blit_rectangle 第 3 個參數 【中性寫法】工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	
+I:0001b36b:0	named_const	`SCREEN_PITCH`	0001b36b,0001b375	agent	fd2_blit_rectangle 第 2 個參數 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:0001b370:0	named_const	`SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET`	0001b370,0001b375	agent	fd2_blit_rectangle 第 1 個參數 【中性寫法】VGA 畫面中戰場視窗左上角的線性位址 0xA0504（0xA0000 + 第 4 列 × 0x140 + 第 4 欄）；src/ 寫成字面值 0xa0504，沒有具名常數	
 S:0001b37d:R	local_var	框架 −0x10 的 byte：鍵盤緩衝區是否有按鍵	0001b37d,0001b381,0001b383	agent	ESP 為入口 −0x10；為 0 時繼續等待	
-I:0001b38e:1	named_const	總覽面板滑出動畫的起始畫格 0xB（倒數到 0）	0001b38e,0001b3e9,0001b3ea,0001b3ec	agent	EBX 是畫格索引	
-I:0001b395:0	named_const	320×200 畫面的 byte 數 0xFA00	0001b395,0001b3a1	agent	memmove 第 3 個參數：每格先以背景快照覆蓋工作區	
-I:0001b3d1:0	named_const	320×200 畫面的 byte 數 0xFA00	0001b3d1,0001b3e1	agent	memmove 第 3 個參數：把工作區複製到畫面	
-I:0001b3dc:0	named_const	VGA 模式 13h 畫面記憶體線性位址 0xA0000	0001b3dc,0001b3e1	agent	memmove 第 1 個參數（目的）	
-I:0001b3ee:0	named_const	320×200 畫面的 byte 數 0xFA00	0001b3ee,0001b3f9	agent	memmove 第 3 個參數：以背景快照還原整個畫面	
-I:0001b3f4:0	named_const	VGA 模式 13h 畫面記憶體線性位址 0xA0000	0001b3f4,0001b3f9	agent	memmove 第 1 個參數（目的）	
+I:0001b38e:1	named_const	`PARTY_OVERVIEW_SLIDE_FRAME_COUNT - 1`	0001b38e,0001b3e9,0001b3ea,0001b3ec	agent	EBX 是畫格索引 【中性寫法】總覽面板滑出動畫的起始畫格 0xB（倒數到 0）	
+I:0001b395:0	named_const	`SCREEN_SIZE`	0001b395,0001b3a1	agent	memmove 第 3 個參數：每格先以背景快照覆蓋工作區 【中性寫法】320×200 畫面的 byte 數 0xFA00	
+I:0001b3d1:0	named_const	`SCREEN_SIZE`	0001b3d1,0001b3e1	agent	memmove 第 3 個參數：把工作區複製到畫面 【中性寫法】320×200 畫面的 byte 數 0xFA00	
+I:0001b3dc:0	named_const	`SCREEN_BASE`	0001b3dc,0001b3e1	agent	memmove 第 1 個參數（目的） 【中性寫法】VGA 模式 13h 畫面記憶體線性位址 0xA0000	
+I:0001b3ee:0	named_const	`SCREEN_SIZE`	0001b3ee,0001b3f9	agent	memmove 第 3 個參數：以背景快照還原整個畫面 【中性寫法】320×200 畫面的 byte 數 0xFA00	
+I:0001b3f4:0	named_const	`SCREEN_BASE`	0001b3f4,0001b3f9	agent	memmove 第 1 個參數（目的） 【中性寫法】VGA 模式 13h 畫面記憶體線性位址 0xA0000	

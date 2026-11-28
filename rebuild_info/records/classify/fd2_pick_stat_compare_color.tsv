@@ -1,6 +1,6 @@
 key	class	target	basis	judge	note	range
 S:0002ef99:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：目前的能力值（int，有號比較）	0002ef99,0002ef9d,0002efa1,0002efa9	agent	__CHK 序言結束後 ESP 回到入口，[ESP+4] 即入口 +4；呼叫者 0x2ED22 最後推入、0x2ED64 同一槽位的值以第 3 個參數畫在 +0x89 的目前值欄位	
 S:0002ef9d:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：裝上預覽道具後的能力值（int，有號比較）	0002ef9d,0002efa1,0002efa9	agent	CMP 第 1 參數與 [ESP+8]，JNZ 判斷相等、JGE 以有號判斷大小；呼叫者 0x2ED1F 先推入的值即畫在 +0xA5 的預覽值欄位	
-I:0002efa3:1	named_const	數字圖示在 UI 精靈表中的基底索引，值 0x1F（兩值相等時）	0002ef9d,0002efa1,0002efa3,0002efa8	agent	回傳值在呼叫者 0x2ED2B 存入 EDI，0x2ED63 以第 4 個參數傳給 fd2_render_decimal_number_to_buffer，依其紀錄是數字 '0' 圖示的精靈基底索引；是一組數字圖示的起點，屬精靈表 ID	
-I:0002efab:1	named_const	數字圖示在 UI 精靈表中的基底索引，值 0x2A（第 1 參數小於第 2 參數時）	0002efa9,0002efab,0002efb0	agent	JGE 不成立（有號小於）時回傳；回傳值同 0x1F 一筆，作為 fd2_render_decimal_number_to_buffer 第 4 個參數的數字圖示基底索引	
-I:0002efb1:1	named_const	數字圖示在 UI 精靈表中的基底索引，值 0x77（第 1 參數大於第 2 參數時）	0002efa9,0002efb1,0002efb6	agent	JGE 成立且已知不相等（有號大於）時回傳；回傳值同 0x1F 一筆，作為 fd2_render_decimal_number_to_buffer 第 4 個參數的數字圖示基底索引	
+I:0002efa3:1	named_const	`UI_SPRITE_DIGITS_WHITE`	0002ef9d,0002efa1,0002efa3,0002efa8	agent	回傳值在呼叫者 0x2ED2B 存入 EDI，0x2ED63 以第 4 個參數傳給 fd2_render_decimal_number_to_buffer，依其紀錄是數字 '0' 圖示的精靈基底索引；是一組數字圖示的起點，屬精靈表 ID 【中性寫法】數字圖示在 UI 精靈表中的基底索引，值 0x1F（兩值相等時）	
+I:0002efab:1	named_const	`UI_SPRITE_DIGITS_GREEN`	0002efa9,0002efab,0002efb0	agent	JGE 不成立（有號小於）時回傳；回傳值同 0x1F 一筆，作為 fd2_render_decimal_number_to_buffer 第 4 個參數的數字圖示基底索引 【中性寫法】數字圖示在 UI 精靈表中的基底索引，值 0x2A（第 1 參數小於第 2 參數時）	
+I:0002efb1:1	named_const	`UI_SPRITE_DIGITS_YELLOW`	0002efa9,0002efb1,0002efb6	agent	JGE 成立且已知不相等（有號大於）時回傳；回傳值同 0x1F 一筆，作為 fd2_render_decimal_number_to_buffer 第 4 個參數的數字圖示基底索引 【中性寫法】數字圖示在 UI 精靈表中的基底索引，值 0x77（第 1 參數大於第 2 參數時）	

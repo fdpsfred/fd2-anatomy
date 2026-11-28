@@ -1,14 +1,14 @@
 key	class	target	basis	judge	note	range
 I:00022264:1	flag_value	框架 −0x14 byte 旗標的初值 0：「寫入角色的新座標與動畫所在格不同」	00022264,0002231a,00022321,00022326	agent	旗標先設 0，0x22306-0x22318 兩組比較都相等才改 1；之後以 MOVZX 取出當 fd2_play_sfx_with_handle 的第 2 個參數（音效索引），所以旗標值同時就是音效庫中的樣本索引 0（新座標與動畫格不同，例如 fd2_cast_spell_17_teleport 在 0x221FD 以新座標 0xFF 呼叫的離開動畫）	
 S:00022264:W	local_var	框架 −0x14（byte）：新座標與動畫所在格相同的旗標，也當音效索引	00022261,00022264,0002231a,00022321	agent	SUB ESP,0x1C 後 ESP 為入口 −0x2C，+0x18 得 −0x14；只在 0x2231A 改寫、0x22321 讀出	
-I:00022269:0	named_const	FDOTHER.DAT 資源編號 0x51（傳送動畫用的音效庫）；src/ 寫成字面值 0x51，沒有具名常數	00022269,0002226d,00022272,0002227a,0002232b	agent	第一個推入、成為 fd2_load_dat_resource 的第 3 個參數（資源編號），檔名 0x51A4D；回傳的緩衝區存在框架 −0x24，在 0x2232B 當 fd2_play_sfx_with_handle 的音效庫	
+I:00022269:0	named_const	`FDOTHER_WARP_SFX_BANK`	00022269,0002226d,00022272,0002227a,0002232b	agent	第一個推入、成為 fd2_load_dat_resource 的第 3 個參數（資源編號），檔名 0x51A4D；回傳的緩衝區存在框架 −0x24，在 0x2232B 當 fd2_play_sfx_with_handle 的音效庫 【中性寫法】FDOTHER.DAT 資源編號 0x51（傳送動畫用的音效庫）；src/ 寫成字面值 0x51，沒有具名常數	
 I:0002226b:0	plain_value	沒有要先釋放的舊緩衝區（空指標 0）	0002226b,00022272	agent	成為 fd2_load_dat_resource 的第 2 個參數，依 callee 紀錄 0 時不呼叫 free（0x111C7-0x111D0）	
 S:0002227a:W	local_var	框架 −0x24：FDOTHER.DAT 資源 0x51 音效庫緩衝區指標（fd2_load_dat_resource 的回傳值）	00022272,0002227a,00022327,0002245f,00022463	agent	指令前 ESP 為入口 −0x2C，+8 得 −0x24；0x22327 推入當 fd2_play_sfx_with_handle 的第 1 個參數，0x2245F 推入後以 free（0x37416）釋放	
-I:0002227e:0	named_const	戰場工作區的總 byte 數 0x25680（列距 0x1C8 × 0x150 列）；src/ 寫成字面值 0x25680，沒有具名常數	0002227e,00022283,00022288,0002228d	agent	malloc 的大小；回傳的背景快照緩衝區存在 ESI 與 EBP，與工作區同版面，之後整個以 memmove 複製回工作區（0x22362）	
-I:0002229b:0	named_const	要繪製的圖塊列數 8（戰場視窗高 8 格）；src/ 寫成字面值 8，沒有具名常數	0002229b,000222aa	agent	fd2_composite_battle_tile_map 的第 4 個參數（列數），與 fd2_composite_battle_frame 0x11CD4 的值相同	
-I:0002229d:0	named_const	每列要繪製的圖塊欄數 0xD（戰場視窗寬 13 格）；src/ 寫成字面值 0xd，沒有具名常數	0002229d,000222aa	agent	fd2_composite_battle_tile_map 的第 3 個參數（欄數）	
-I:0002229f:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數	0002229f,000222aa	agent	fd2_composite_battle_tile_map 的第 2 個參數（目的緩衝區列距）；快照緩衝區與工作區同版面	
-I:000222a4:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	00022283,000222a4,000222a9,000222aa	agent	加到 malloc 回傳的快照緩衝區上，當 fd2_composite_battle_tile_map 的第 1 個參數（目的緩衝區中戰場視窗左上角）	
+I:0002227e:0	named_const	`WORK_AREA_SIZE`	0002227e,00022283,00022288,0002228d	agent	malloc 的大小；回傳的背景快照緩衝區存在 ESI 與 EBP，與工作區同版面，之後整個以 memmove 複製回工作區（0x22362） 【中性寫法】戰場工作區的總 byte 數 0x25680（列距 0x1C8 × 0x150 列）；src/ 寫成字面值 0x25680，沒有具名常數	
+I:0002229b:0	named_const	`BATTLE_VIEW_ROWS`	0002229b,000222aa	agent	fd2_composite_battle_tile_map 的第 4 個參數（列數），與 fd2_composite_battle_frame 0x11CD4 的值相同 【中性寫法】要繪製的圖塊列數 8（戰場視窗高 8 格）；src/ 寫成字面值 8，沒有具名常數	
+I:0002229d:0	named_const	`BATTLE_VIEW_COLS`	0002229d,000222aa	agent	fd2_composite_battle_tile_map 的第 3 個參數（欄數） 【中性寫法】每列要繪製的圖塊欄數 0xD（戰場視窗寬 13 格）；src/ 寫成字面值 0xd，沒有具名常數	
+I:0002229f:0	named_const	`WORK_AREA_PITCH`	0002229f,000222aa	agent	fd2_composite_battle_tile_map 的第 2 個參數（目的緩衝區列距）；快照緩衝區與工作區同版面 【中性寫法】工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數	
+I:000222a4:1	named_const	`WORK_AREA_VIEW_OFFSET`	00022283,000222a4,000222a9,000222aa	agent	加到 malloc 回傳的快照緩衝區上，當 fd2_composite_battle_tile_map 的第 1 個參數（目的緩衝區中戰場視窗左上角） 【中性寫法】工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	
 S:000222b2:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：要移動的角色在戰場 runtime_char 陣列中的索引	00022261,000222b2-000222c6	agent	ESP 為入口 −0x2C，+0x30 得 +4；×0x50 後加到 data_fd2_battle_runtime_char_array_ptr，EBX 成為該角色的 `runtime_char` 指標	
 I:000222b8:1	stride_part	`runtime_char` 大小 0x50 的乘法分解：SHL 2 得 idx×4，再加 idx 得 5×idx	000222b6-000222bd	agent	MOV EAX,EBX; SHL EAX,2; ADD EAX,EBX 得 5×idx	
 I:000222bd:1	stride_part	`runtime_char` 大小 0x50 的乘法分解：SHL 4 把 5×idx 乘 16 得 0x50×idx	000222bb,000222bd,000222c0,000222c6	agent	結果加上 data_fd2_battle_runtime_char_array_ptr 得第 idx 個角色的位址	
@@ -16,10 +16,10 @@ S:000222c9:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：動畫所
 S:000222cd:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：動畫所在格的戰場 x 座標（格）	000222c9,000222cd,000222d1	agent	前一個 PUSH 後 ESP 為入口 −0x34，+0x44 得 +0x10；成為 fd2_animate_warp_portal_open_at 的第 1 個參數（傳送門所在的戰場 x 座標）	
 M:000222de:R	array_elem	`data_fd2_resource_portrait_sheet_ptr` 指向的精靈表 +6 起每項 4 byte 位移表的第 0x7C 項（+0x1F6，32 位元，從精靈表起點到該精靈資料的 byte 位移）	000222d9,000222de,000222e4,000222e6	agent	(0x1F6 − 6) / 4 = 0x7C；讀出的位移加回表起點得精靈位址存到框架 −0x28；依 fd2_animate_warp_out_collapse 的紀錄，第 0x7C 項是傳送門開啟動畫（精靈 0x72～0x7C）的最後一個畫格	
 S:000222e6:W	local_var	框架 −0x28：portrait sheet 精靈表第 0x7C 項的精靈位址（傳送門開啟動畫最後一個畫格）	000222de,000222e4,000222e6,00022333,00022348,00022439,0002244e	agent	ESP 為入口 −0x2C，+4 得 −0x28；以第 6 個參數傳給 fd2_animate_warp_out_collapse 與 fd2_animate_warp_in_expand	
-I:000222ea:2	named_const	戰場圖塊邊長 0x18（24 像素）：把游標的視窗欄換成像素；src/ 寫成字面值 0x18，沒有具名常數	000222ea	agent	0x53AB9 游標畫面欄 ×0x18	
+I:000222ea:2	named_const	`TILE_SIZE`	000222ea	agent	0x53AB9 游標畫面欄 ×0x18 【中性寫法】戰場圖塊邊長 0x18（24 像素）：把游標的視窗欄換成像素；src/ 寫成字面值 0x18，沒有具名常數	
 I:000222f1:1	plain_value	圓心在格內的水平偏移 0xC（格寬的一半）	000222ea,000222f1,000222f4	agent	游標畫面欄 ×0x18 + 0xC 得圓心 x，存到框架 −0x1C	
 S:000222f4:W	local_var	框架 −0x1C：圓形帶狀動畫的圓心欄座標 cx（游標畫面欄 ×0x18 + 0xC）	000222f1,000222f4,0002233b,00022384,00022441	agent	ESP 為入口 −0x2C，+0x10 得 −0x1C；以第 4 個參數傳給 fd2_animate_warp_out_collapse 與 fd2_animate_warp_in_expand、以第 1 個參數傳給 fd2_render_filled_circle_band_anim	
-I:000222f8:2	named_const	戰場圖塊邊長 0x18（24 像素）：把游標的視窗列換成像素；src/ 寫成字面值 0x18，沒有具名常數	000222f8	agent	0x53ABD 游標畫面列 ×0x18	
+I:000222f8:2	named_const	`TILE_SIZE`	000222f8	agent	0x53ABD 游標畫面列 ×0x18 【中性寫法】戰場圖塊邊長 0x18（24 像素）：把游標的視窗列換成像素；src/ 寫成字面值 0x18，沒有具名常數	
 I:000222ff:1	plain_value	圓心在格內的垂直偏移 0xF	000222f8,000222ff,00022302	agent	游標畫面列 ×0x18 + 0xF 得圓心 y，存到框架 −0x20	
 S:00022302:W	local_var	框架 −0x20：圓形帶狀動畫的圓心列座標 cy（游標畫面列 ×0x18 + 0xF）	000222ff,00022302,00022337,00022380,0002243d	agent	ESP 為入口 −0x2C，+0xC 得 −0x20；以第 5 個參數傳給 fd2_animate_warp_out_collapse 與 fd2_animate_warp_in_expand、以第 2 個參數傳給 fd2_render_filled_circle_band_anim	
 S:00022306:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：寫入角色的新 x 座標（格）	00022306,0002230a,0002230e	agent	ESP 為入口 −0x2C，+0x34 得 +8；與第 4 個參數比較，不相等就跳過旗標設 1	
@@ -38,39 +38,39 @@ S:00022340:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：動畫所
 S:00022344:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：動畫所在格的戰場 x 座標（格）	00022344,00022348	agent	ESP 為入口 −0x40，+0x50 得 +0x10；fd2_animate_warp_out_collapse 的第 1 個參數（傳送門所在的戰場 x 座標）	
 S:00022352:W	local_var	框架 −0x2C：fd2_animate_warp_out_collapse 回傳的換色表位址	00022348,0002234d,00022352,00022376,00022388,00022436,0002244e	agent	ADD ESP,0x18 後 ESP 為入口 −0x2C，[ESP] 即 −0x2C；同值也在 ESI，0x22376 推入當 fd2_render_filled_circle_band_anim 的第 6 個參數（換色表），0x22436 推入當 fd2_animate_warp_in_expand 的第 7 個參數	
 S:00022355:R	stack_param	第 2 個堆疊參數（入口 ESP +8）的低 byte：寫入角色的新 x 座標	00022355,00022359	agent	+0x34 得 +8；以 byte 寫入 `runtime_char` +0x00	
-M:00022359:W	struct_field	`runtime_char` +0x00 `pos_x`（uint8）	000222c0,000222c6,00022355,00022359	agent	EBX 是 0x222C6 算出的第 1 個參數所指角色；寫入第 2 個參數的低 byte	
+M:00022359:W	struct_field	`runtime_char.pos_x`	000222c0,000222c6,00022355,00022359	agent	EBX 是 0x222C6 算出的第 1 個參數所指角色；寫入第 2 個參數的低 byte 【中性寫法】`runtime_char` +0x00 `pos_x`（uint8）	
 S:0002235b:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）的低 byte：寫入角色的新 y 座標	0002235b,0002235f	agent	+0x38 得 +0xC；以 byte 寫入 `runtime_char` +0x01	
-M:0002235f:W	struct_field	`runtime_char` +0x01 `pos_y`（uint8）	000222c6,0002235b,0002235f	agent	同一個角色指標 EBX +1；寫入第 3 個參數的低 byte	
-I:00022362:0	named_const	戰場工作區的總 byte 數 0x25680（列距 0x1C8 × 0x150 列）；src/ 寫成字面值 0x25680，沒有具名常數	00022362,00022367,00022368,0002236e	agent	memmove（0x373C4）的第 3 個參數：把快照緩衝區 EBP 整個複製回工作區 [0x53A49]	
-I:00022377:0	named_const	圓形區段的結束列 0xC0（192 列，戰場視窗 8 格 × 24）；src/ 寫成字面值 0xc0，沒有具名常數	00022377,00022388	agent	fd2_render_filled_circle_band_anim 的第 5 個參數	
+M:0002235f:W	struct_field	`runtime_char.pos_y`	000222c6,0002235b,0002235f	agent	同一個角色指標 EBX +1；寫入第 3 個參數的低 byte 【中性寫法】`runtime_char` +0x01 `pos_y`（uint8）	
+I:00022362:0	named_const	`WORK_AREA_SIZE`	00022362,00022367,00022368,0002236e	agent	memmove（0x373C4）的第 3 個參數：把快照緩衝區 EBP 整個複製回工作區 [0x53A49] 【中性寫法】戰場工作區的總 byte 數 0x25680（列距 0x1C8 × 0x150 列）；src/ 寫成字面值 0x25680，沒有具名常數	
+I:00022377:0	named_const	`BATTLE_VIEW_HEIGHT`	00022377,00022388	agent	fd2_render_filled_circle_band_anim 的第 5 個參數 【中性寫法】圓形區段的結束列 0xC0（192 列，戰場視窗 8 格 × 24）；src/ 寫成字面值 0xc0，沒有具名常數	
 I:0002237c:0	plain_value	帶狀區的起始列 0（戰場視窗第 0 列）	0002237c,00022388	agent	fd2_render_filled_circle_band_anim 的第 4 個參數（起始列）	
-I:0002237e:0	named_const	傳送光圈的圓半徑 0xB（11 像素）；src/ 寫成字面值 0xb，沒有具名常數	0002237e,00022388	agent	fd2_render_filled_circle_band_anim 的第 3 個參數（半徑），與 fd2_animate_warp_out_collapse 0x225EF、fd2_animate_warp_in_expand 0x2269A 推入的半徑相同	
+I:0002237e:0	named_const	`WARP_CIRCLE_RADIUS`	0002237e,00022388	agent	fd2_render_filled_circle_band_anim 的第 3 個參數（半徑），與 fd2_animate_warp_out_collapse 0x225EF、fd2_animate_warp_in_expand 0x2269A 推入的半徑相同 【中性寫法】傳送光圈的圓半徑 0xB（11 像素）；src/ 寫成字面值 0xb，沒有具名常數	
 S:00022380:R	local_var	框架 −0x20：圓心列座標 cy	00022376-0002237e,00022380,00022388	agent	四個 PUSH 後 ESP 為入口 −0x3C，+0x1C 得 −0x20；fd2_render_filled_circle_band_anim 的第 2 個參數	
 S:00022384:R	local_var	框架 −0x1C：圓心欄座標 cx	00022384,00022388	agent	ESP 為入口 −0x40，+0x24 得 −0x1C；fd2_render_filled_circle_band_anim 的第 1 個參數	
 S:00022390:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：動畫所在格的戰場 x 座標（格）	0002238d,00022390,00022394,0002239a	agent	ADD ESP,0x18 後 ESP 為入口 −0x2C，+0x3C 得 +0x10；減去 data_fd2_battle_view_window_origin_x 後 ×0x18 得欄位移	
 I:0002239a:2	stride_part	視窗內圖塊欄距 0x18：每格圖塊寬 24 像素（byte）	00022394,0002239a,000223a7,000223dc	agent	（x − 視窗原點 x）×0x18 得欄位移，同時用在工作區來源（0x223A7）與 VGA 目的（0x223DC），兩邊每像素都是 1 byte	
-I:000223a2:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	0002239d,000223a2,000223a7	agent	工作區 [0x53A49] + 0x8088 是視窗原點，再加欄位移	
+I:000223a2:1	named_const	`WORK_AREA_VIEW_OFFSET`	0002239d,000223a2,000223a7	agent	工作區 [0x53A49] + 0x8088 是視窗原點，再加欄位移 【中性寫法】工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	
 D:000223a7:1	compiler_idiom	LEA EDX,[EAX+EDI*1] 的 SIB 倍率 1：工作區視窗原點 + 欄位移	000223a7	agent	倍率 1 只是兩個暫存器相加的編碼	
 S:000223aa:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：動畫所在格的戰場 y 座標（格）	000223aa,000223ae	agent	ESP 為入口 −0x2C，+0x40 得 +0x14；減去 data_fd2_battle_view_window_origin_y 得視窗內列差 d，之後 ×0x2AC0 與 ×0x1E00	
 I:000223b6:1	stride_part	視窗內圖塊列距 0x2AC0（24 條像素列 × 列距 0x1C8）的乘法分解：SHL 2 得 d×4	000223b4,000223b6,000223b9	agent	之後加 d 得 5d	
 I:000223bb:1	stride_part	圖塊列距 0x2AC0 的乘法分解：SHL 2 把 5d 乘 4 得 20d	000223bb,000223be	agent	之後減 d 得 19d	
 I:000223c0:1	stride_part	圖塊列距 0x2AC0 的乘法分解：SHL 6 把 19d 乘 64 得 0x4C0×d	000223c0,000223c3	agent	結果另存 EBX	
 I:000223c5:1	stride_part	圖塊列距 0x2AC0 的乘法分解：SHL 3 把 0x4C0×d 乘 8，再加回 0x4C0×d 得 0x2AC0×d	000223c5,000223c8,000223ca	agent	再加上 EDX（視窗原點 + 欄位移）得工作區中動畫格左上角	
-D:000223cc:1	named_const	工作區 6 條像素列的負位移 −0xAB0（6 × 列距 0x1C8）：複製起點從格的頂端往上 6 列；src/ 寫成字面值 0xab0 的減法，沒有具名常數	000223ca,000223cc,000223fa	agent	LEA EBX,[EAX−0xAB0]；動畫格在視窗頂列時 0x223FA 再加回 0xAB0，從格的頂端開始	
+D:000223cc:1	named_const	`6 * WORK_AREA_PITCH`	000223ca,000223cc,000223fa	agent	LEA EBX,[EAX−0xAB0]；動畫格在視窗頂列時 0x223FA 再加回 0xAB0，從格的頂端開始 【中性寫法】工作區 6 條像素列的負位移 −0xAB0（6 × 列距 0x1C8）：複製起點從格的頂端往上 6 列；src/ 寫成字面值 0xab0 的減法，沒有具名常數	
 I:000223d4:1	stride_part	VGA 畫面上一格圖塊的列距 0x1E00（24 列 × 0x140）的乘法分解：SHL 4 得 16d，再減 d 得 15d	000223d2,000223d4,000223d7	agent	d 是 0x223AE 算出的視窗內列差	
 I:000223d9:1	stride_part	VGA 圖塊列距 0x1E00 的乘法分解：SHL 9 把 15d 乘 512 得 0x1E00×d	000223d9,000223e2	agent	加到 ESI 得 VGA 目的位址	
-D:000223dc:1	named_const	VGA 畫面上戰場視窗起點 0xA0504 往上 6 列的位址 0x9FD84（0xA0504 − 6×0x140）；src/ 寫成字面值 0x9fd84，沒有具名常數	000223dc,000223e2,00022400	agent	LEA ESI,[EDI+0x9FD84] 加欄位移，0x223E2 再加 0x1E00×d；動畫格在視窗頂列時 0x22400 加回 0x780（6 列）	
-I:000223e4:1	named_const	逐列複製的列數 0x18（24 列，從格頂端往上 6 列起到格的第 17 列）；src/ 寫成字面值 0x18，沒有具名常數	000223e4,0002242d,00022432,00022434	agent	寫入框架 −0x18 的 byte，當迴圈 EDI 有號比較的上限	
+D:000223dc:1	named_const	`SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET - 6 * SCREEN_PITCH`	000223dc,000223e2,00022400	agent	LEA ESI,[EDI+0x9FD84] 加欄位移，0x223E2 再加 0x1E00×d；動畫格在視窗頂列時 0x22400 加回 0x780（6 列） 【中性寫法】VGA 畫面上戰場視窗起點 0xA0504 往上 6 列的位址 0x9FD84（0xA0504 − 6×0x140）；src/ 寫成字面值 0x9fd84，沒有具名常數	
+I:000223e4:1	named_const	`TILE_SIZE`	000223e4,0002242d,00022432,00022434	agent	寫入框架 −0x18 的 byte，當迴圈 EDI 有號比較的上限 【中性寫法】逐列複製的列數 0x18（24 列，從格頂端往上 6 列起到格的第 17 列）；src/ 寫成字面值 0x18，沒有具名常數	
 S:000223e4:W	local_var	框架 −0x18（byte）：逐列複製的列數	000223e4,0002242d	agent	ESP 為入口 −0x2C，+0x14 得 −0x18	
 S:000223e9:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：動畫所在格的戰場 y 座標（格）	000223e9,000223ed,000223f3	agent	+0x40 得 +0x14；與 data_fd2_battle_view_window_origin_y 比較，相等（格在視窗頂列）時改用 18 列並調整起點	
-I:000223f5:1	named_const	動畫格在視窗頂列時逐列複製的列數 0x12（18 列，少掉格頂端上方的 6 列）；src/ 寫成字面值 0x12，沒有具名常數	000223ed-000223f3,000223f5,0002242d	agent	寫入框架 −0x18 的 byte，取代 0x18	
+I:000223f5:1	named_const	`TILE_SIZE - 6`	000223ed-000223f3,000223f5,0002242d	agent	寫入框架 −0x18 的 byte，取代 0x18 【中性寫法】動畫格在視窗頂列時逐列複製的列數 0x12（18 列，少掉格頂端上方的 6 列）；src/ 寫成字面值 0x12，沒有具名常數	
 S:000223f5:W	local_var	框架 −0x18（byte）：逐列複製的列數	000223f5	agent	同 0x223E4 的槽	
-I:000223fa:1	named_const	工作區 6 條像素列的位移 0xAB0（6 × 列距 0x1C8）；src/ 寫成字面值 0xab0，沒有具名常數	000223cc,000223fa	agent	格在視窗頂列時把 0x223CC 減掉的 6 列加回，來源從格的頂端開始	
-I:00022400:1	named_const	VGA 畫面 6 列的位移 0x780（6 × 0x140）；src/ 寫成字面值 0x780，沒有具名常數	000223dc,00022400	agent	格在視窗頂列時把 0x9FD84 少掉的 6 列加回，目的從格的頂端開始	
-I:0002240a:0	named_const	每列複製的 byte 數 0x18（一格圖塊寬 24 像素）；src/ 寫成字面值 0x18，沒有具名常數	0002240a-0002240e	agent	memmove 的第 3 個參數；目的 ESI 是 VGA 畫面、來源 EBX 是工作區	
+I:000223fa:1	named_const	`6 * WORK_AREA_PITCH`	000223cc,000223fa	agent	格在視窗頂列時把 0x223CC 減掉的 6 列加回，來源從格的頂端開始 【中性寫法】工作區 6 條像素列的位移 0xAB0（6 × 列距 0x1C8）；src/ 寫成字面值 0xab0，沒有具名常數	
+I:00022400:1	named_const	`6 * SCREEN_PITCH`	000223dc,00022400	agent	格在視窗頂列時把 0x9FD84 少掉的 6 列加回，目的從格的頂端開始 【中性寫法】VGA 畫面 6 列的位移 0x780（6 × 0x140）；src/ 寫成字面值 0x780，沒有具名常數	
+I:0002240a:0	named_const	`TILE_SIZE`	0002240a-0002240e	agent	memmove 的第 3 個參數；目的 ESI 是 VGA 畫面、來源 EBX 是工作區 【中性寫法】每列複製的 byte 數 0x18（一格圖塊寬 24 像素）；src/ 寫成字面值 0x18，沒有具名常數	
 I:00022416:0	plain_value	fd2_delay_ms 的第 1 個參數：每列等待 10 毫秒	00022416,00022424	agent	每複製一列等待一次	
-I:00022418:1	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	00022418	agent	目的位址前進一列	
-I:0002241e:1	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數	0002241e	agent	來源位址前進一列	
+I:00022418:1	named_const	`SCREEN_PITCH`	00022418	agent	目的位址前進一列 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:0002241e:1	named_const	`WORK_AREA_PITCH`	0002241e	agent	來源位址前進一列 【中性寫法】工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數	
 S:0002242d:R	local_var	框架 −0x18（byte）：逐列複製的列數	0002242d,00022432,00022434	agent	ESP 為入口 −0x2C，+0x14 得 −0x18；零擴展後與 EDI 有號比較	
 S:00022436:R	local_var	框架 −0x2C：fd2_animate_warp_out_collapse 回傳的換色表位址	00022436,0002244e	agent	[ESP] 即 −0x2C；fd2_animate_warp_in_expand 的第 7 個參數，依 callee 紀錄本體沒有讀取	
 S:00022439:R	local_var	框架 −0x28：portrait sheet 第 0x7C 項的精靈位址	00022439,0002244e	agent	ESP 為入口 −0x30，+8 得 −0x28；fd2_animate_warp_in_expand 的第 6 個參數，依 callee 紀錄本體沒有讀取	

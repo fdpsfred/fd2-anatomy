@@ -3,82 +3,82 @@ S:00013ab0:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：行動角色
 S:00013ab4:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：行動方的隊伍選擇旗標	00013ab4,00013af3,00013bad,00013bf4	agent	[ESP+0x24] 即入口 +8；載入 EDI，本函式不判斷它的值，只原樣當 fd2_attack_action_dispatch 等評分／移動 callee 的第 2 個參數與 fd2_ai_walk_to_target_tile 的第 4 個參數；類別 5 路徑在 0x13CB2 改寫 EDI 後不再使用它	
 I:00013aba:1	stride_part	`runtime_char` 大小 0x50 的乘法分解：索引 SHL 2 加索引得 ×5	00013ab8-00013ac8	agent	×5 後 0x13ABF 再 SHL 4 得 ×0x50（`RUNTIME_CHAR_SIZE`），加上 `data_fd2_battle_runtime_char_array_ptr` 得行動角色紀錄	
 I:00013abf:1	stride_part	`runtime_char` 大小 0x50 的乘法分解：×5 後 SHL 4 得 ×0x50	00013abf-00013ac8	agent	與 0x13ABA 合成 ×0x50（`RUNTIME_CHAR_SIZE`）	
-M:00013aca:R	struct_field	行動角色 `runtime_char` +0x05 `flags`（uint8 旗標位元組）	00013ac2-00013ace	agent	EBX 是行動角色紀錄；與 0x05 TEST，任一位元設了就跳到 0x1317D 的共用尾段直接返回，不做任何行動與收尾	
-I:00013aca:1	named_const	`runtime_char` +0x05 `flags` 的遮罩 0x05（`CHARFLAG_DEAD` 與 `CHARFLAG_CANNOT_ACT` 兩個位元）；src/ 寫成字面 0x05	00013aca,00013ace	agent	TEST 的運算元本身是遮罩：死亡（bit 0）或不能行動（bit 2）時不行動	
-M:00013ad4:R	struct_field	行動角色 `runtime_char` +0x34（uint8，`ai_class`，低 4 bit 是 AI 行為類別）	00013ad4-00013ad9	agent	取低 4 bit 後零擴展到 EAX，0x13AEF 起依值 0～0xB 分派；高 4 bit（含 fd2_attack_action_dispatch 讀的 bit 6）在這裡被遮掉	
-I:00013ad7:1	named_const	`runtime_char` +0x34 的 AI 行為類別欄遮罩 0x0F（低 4 bit）；src/ 寫成字面 0x0F，沒有具名常數	00013ad7	agent	AND 的運算元本身是遮罩，取出類別值後一連串 CMP 分派	
-M:00013adc:R	struct_field	行動角色 `runtime_char` +0x35（uint8，`ai_param1`：AI 參數 1，類別 3／9 是目標角色編號、類別 4／7／10 是目的格 x）	00013adc,00013ae0	agent	零擴展後存進框架 −0x18；類別 3／9 在 0x13B7D、0x13DA5 推給 fd2_find_char_by_id_or_template，類別 4／7／10 在 0x13BFA、0x13D47 當 fd2_ai_walk_to_target_tile 的第 1 個參數	
+M:00013aca:R	struct_field	`runtime_char.flags`	00013ac2-00013ace	agent	EBX 是行動角色紀錄；與 0x05 TEST，任一位元設了就跳到 0x1317D 的共用尾段直接返回，不做任何行動與收尾 【中性寫法】行動角色 `runtime_char` +0x05 `flags`（uint8 旗標位元組）	
+I:00013aca:1	named_const	`CHARFLAG_DEAD | CHARFLAG_CANNOT_ACT`	00013aca,00013ace	agent	TEST 的運算元本身是遮罩：死亡（bit 0）或不能行動（bit 2）時不行動 【中性寫法】`runtime_char` +0x05 `flags` 的遮罩 0x05（`CHARFLAG_DEAD` 與 `CHARFLAG_CANNOT_ACT` 兩個位元）；src/ 寫成字面 0x05	
+M:00013ad4:R	struct_field	`runtime_char.ai_class`	00013ad4-00013ad9	agent	取低 4 bit 後零擴展到 EAX，0x13AEF 起依值 0～0xB 分派；高 4 bit（含 fd2_attack_action_dispatch 讀的 bit 6）在這裡被遮掉 【中性寫法】行動角色 `runtime_char` +0x34（uint8，`ai_class`，低 4 bit 是 AI 行為類別）	
+I:00013ad7:1	named_const	`AI_CLASS_MASK`	00013ad7	agent	AND 的運算元本身是遮罩，取出類別值後一連串 CMP 分派 【中性寫法】`runtime_char` +0x34 的 AI 行為類別欄遮罩 0x0F（低 4 bit）；src/ 寫成字面 0x0F，沒有具名常數	
+M:00013adc:R	struct_field	`runtime_char.ai_param1`	00013adc,00013ae0	agent	零擴展後存進框架 −0x18；類別 3／9 在 0x13B7D、0x13DA5 推給 fd2_find_char_by_id_or_template，類別 4／7／10 在 0x13BFA、0x13D47 當 fd2_ai_walk_to_target_tile 的第 1 個參數 【中性寫法】行動角色 `runtime_char` +0x35（uint8，`ai_param1`：AI 參數 1，類別 3／9 是目標角色編號、類別 4／7／10 是目的格 x）	
 S:00013ae0:W	local_var	框架 −0x18：AI 參數 1（`runtime_char` +0x35 的零擴展值：目標角色編號或目的格 x）	00013aad,00013adc,00013ae0	agent	ESP 為入口 −0x1C，+4 得 −0x18；類別 5 路徑在 0x13CD2 以同一個槽存撿取種類（編譯器共用槽）	
-M:00013ae4:R	struct_field	行動角色 `runtime_char` +0x36（uint8，`ai_param2`：AI 參數 2，類別 4／7／10 的目的格 y）	00013ae4,00013ae8	agent	零擴展後存進框架 −0x1C；在 0x13BF6、0x13D43 當 fd2_ai_walk_to_target_tile 的第 2 個參數，類別 7 在 0x13D83 與到達後的 `pos_y` 比較	
+M:00013ae4:R	struct_field	`runtime_char.ai_param2`	00013ae4,00013ae8	agent	零擴展後存進框架 −0x1C；在 0x13BF6、0x13D43 當 fd2_ai_walk_to_target_tile 的第 2 個參數，類別 7 在 0x13D83 與到達後的 `pos_y` 比較 【中性寫法】行動角色 `runtime_char` +0x36（uint8，`ai_param2`：AI 參數 2，類別 4／7／10 的目的格 y）	
 S:00013ae8:W	local_var	框架 −0x1C：AI 參數 2（`runtime_char` +0x36 的零擴展值：目的格 y）	00013aad,00013ae4,00013ae8	agent	[ESP] 即入口 −0x1C；類別 5 路徑在 0x13CDA 以同一個槽存撿取參數（編譯器共用槽）	
-M:00013aeb:R	struct_field	行動角色 `runtime_char` +0x3D（uint8，`ai_tile_event`：AI 目標格事件編號）	00013aeb,00013c47,00013c58,00013cc5	agent	零擴展進 EBP（整個函式保留）；只有類別 5 使用：當格事件已觸發旗標陣列的索引、fd2_find_tile_with_attribute_match 的第 1 個參數（要找的格事件編號）與撿取表的索引	
-I:00013b26:1	named_const	AI 行為類別值 1：先試攻擊，沒有行動就移到最佳位置；src/ 寫成字面 1，沒有具名常數	00013b26-00013b44,00013b1e-00013b21,00013c06	agent	列舉值：fd2_attack_action_dispatch 回 0 時呼叫 fd2_ai_seek_optimal_position，以它的回傳值決定是否休息	
-I:00013b46:1	named_const	AI 行為類別值 2：先試攻擊，沒有行動就再評估物理攻擊；src/ 寫成字面 2，沒有具名常數	00013b46-00013b64,00013b1e-00013b21,00013c06	agent	列舉值：fd2_attack_action_dispatch 回 0 時呼叫 fd2_ai_score_physical_attack，以它的 EAX 決定是否休息（該函式紀錄中 EAX 固定為 0，所以必定休息）	
-I:00013b66:1	named_const	AI 行為類別值 3：先試攻擊，沒有行動就走向編號為 AI 參數 1 的角色；src/ 寫成字面 3，沒有具名常數	00013b66-00013bd7	agent	列舉值：找不到目標角色時改走類別 0 的移動段（0x13B05）	
+M:00013aeb:R	struct_field	`runtime_char.ai_tile_event`	00013aeb,00013c47,00013c58,00013cc5	agent	零擴展進 EBP（整個函式保留）；只有類別 5 使用：當格事件已觸發旗標陣列的索引、fd2_find_tile_with_attribute_match 的第 1 個參數（要找的格事件編號）與撿取表的索引 【中性寫法】行動角色 `runtime_char` +0x3D（uint8，`ai_tile_event`：AI 目標格事件編號）	
+I:00013b26:1	named_const	`AI_CLASS_ATTACK_SEEK`	00013b26-00013b44,00013b1e-00013b21,00013c06	agent	列舉值：fd2_attack_action_dispatch 回 0 時呼叫 fd2_ai_seek_optimal_position，以它的回傳值決定是否休息 【中性寫法】AI 行為類別值 1：先試攻擊，沒有行動就移到最佳位置；src/ 寫成字面 1，沒有具名常數	
+I:00013b46:1	named_const	`AI_CLASS_ATTACK_ONLY`	00013b46-00013b64,00013b1e-00013b21,00013c06	agent	列舉值：fd2_attack_action_dispatch 回 0 時呼叫 fd2_ai_score_physical_attack，以它的 EAX 決定是否休息（該函式紀錄中 EAX 固定為 0，所以必定休息） 【中性寫法】AI 行為類別值 2：先試攻擊，沒有行動就再評估物理攻擊；src/ 寫成字面 2，沒有具名常數	
+I:00013b66:1	named_const	`AI_CLASS_ATTACK_CHASE_CHAR`	00013b66-00013bd7	agent	列舉值：找不到目標角色時改走類別 0 的移動段（0x13B05） 【中性寫法】AI 行為類別值 3：先試攻擊，沒有行動就走向編號為 AI 參數 1 的角色；src/ 寫成字面 3，沒有具名常數	
 S:00013b7d:R	local_var	框架 −0x18：AI 參數 1（目標角色編號）	00013b7d,00013b81	agent	ESP 為入口 −0x1C，+4 得 −0x18；推入成為 fd2_find_char_by_id_or_template 的第 1 個參數（要尋找的角色編號）	
-I:00013b89:1	named_const	fd2_find_char_by_id_or_template 的「找不到」回傳值 −1（哨兵）；src/ 寫成字面 -1，沒有具名常數	00013b81,00013b89,00013b8c	agent	等於 −1 時跳到 0x13B05（找最佳位置／前進到最近目標）	
+I:00013b89:1	named_const	`CHAR_IDX_NONE`	00013b81,00013b89,00013b8c	agent	等於 −1 時跳到 0x13B05（找最佳位置／前進到最近目標） 【中性寫法】fd2_find_char_by_id_or_template 的「找不到」回傳值 −1（哨兵）；src/ 寫成字面 -1，沒有具名常數	
 I:00013b94:1	stride_part	`runtime_char` 大小 0x50 的乘法分解：找到的索引 SHL 2 加索引得 ×5	00013b92-00013ba2	agent	×5 後 0x13B99 再 SHL 4 得 ×0x50（`RUNTIME_CHAR_SIZE`），加陣列基底得目標角色紀錄	
 I:00013b99:1	stride_part	`runtime_char` 大小 0x50 的乘法分解：×5 後 SHL 4 得 ×0x50	00013b99-00013ba2	agent	與 0x13B94 合成 ×0x50（`RUNTIME_CHAR_SIZE`）	
-M:00013baf:R	struct_field	目標角色 `runtime_char` +0x01 `pos_y`	00013b92-00013ba2,00013ba5,00013baf,00013bb8	agent	EBX 是 fd2_find_char_by_id_or_template 找到的角色紀錄，跨 fd2_pan_cursor_to_char 呼叫保留；推入成為 fd2_ai_walk_to_target_tile 的第 2 個參數（目標格 y）	
-M:00013bb4:R	struct_field	目標角色 `runtime_char` +0x00 `pos_x`	00013bb4,00013bb8	agent	最後推入，成為 fd2_ai_walk_to_target_tile 的第 1 個參數（目標格 x）	
-I:00013bcd:1	named_const	`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	00013bcd	agent	類別 3 走完（或休息）後重設	
-I:00013bdc:1	named_const	AI 行為類別值 4：不攻擊，直接走向 AI 參數指定的格（x=+0x35、y=+0x36）；src/ 寫成字面 4，沒有具名常數	00013bdc-00013c14	agent	列舉值	
-I:00013be1:1	named_const	`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	00013be1	agent	類別 4 在平移游標前重設	
+M:00013baf:R	struct_field	`runtime_char.pos_y`	00013b92-00013ba2,00013ba5,00013baf,00013bb8	agent	EBX 是 fd2_find_char_by_id_or_template 找到的角色紀錄，跨 fd2_pan_cursor_to_char 呼叫保留；推入成為 fd2_ai_walk_to_target_tile 的第 2 個參數（目標格 y） 【中性寫法】目標角色 `runtime_char` +0x01 `pos_y`	
+M:00013bb4:R	struct_field	`runtime_char.pos_x`	00013bb4,00013bb8	agent	最後推入，成為 fd2_ai_walk_to_target_tile 的第 1 個參數（目標格 x） 【中性寫法】目標角色 `runtime_char` +0x00 `pos_x`	
+I:00013bcd:1	named_const	`CURSOR_OVERLAY_NONE`	00013bcd	agent	類別 3 走完（或休息）後重設 【中性寫法】`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	
+I:00013bdc:1	named_const	`AI_CLASS_MOVE_TO_TILE`	00013bdc-00013c14	agent	列舉值 【中性寫法】AI 行為類別值 4：不攻擊，直接走向 AI 參數指定的格（x=+0x35、y=+0x36）；src/ 寫成字面 4，沒有具名常數	
+I:00013be1:1	named_const	`CURSOR_OVERLAY_NONE`	00013be1	agent	類別 4 在平移游標前重設 【中性寫法】`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	
 S:00013bf6:R	local_var	框架 −0x1C：AI 參數 2（目的格 y）	00013bf4,00013bf6,00013bfe	agent	ADD ESP,4 後 ESP 為入口 −0x1C，推 EDI、ESI 後為 −0x24，+8 得 −0x1C；推入成為 fd2_ai_walk_to_target_tile 的第 2 個參數（目標格 y）；類別 10 經 0x13DFD 跳進同一段，ESP 相同	
 S:00013bfa:R	local_var	框架 −0x18：AI 參數 1（目的格 x）	00013bfa,00013bfe	agent	ESP 為入口 −0x28，+0x10 得 −0x18；推入成為 fd2_ai_walk_to_target_tile 的第 1 個參數（目標格 x）	
-I:00013c19:1	named_const	AI 行為類別值 5：先試攻擊，沒有行動就走去撿 +0x3D 指定格事件的寶物；src/ 寫成字面 5，沒有具名常數	00013c19-00013d24	agent	列舉值：格事件已觸發或找不到格時改走 0x13B05 的移動段；撿到後把類別改成 7	
+I:00013c19:1	named_const	`AI_CLASS_ATTACK_LOOT_TILE`	00013c19-00013d24	agent	列舉值：格事件已觸發或找不到格時改走 0x13B05 的移動段；撿到後把類別改成 7 【中性寫法】AI 行為類別值 5：先試攻擊，沒有行動就走去撿 +0x3D 指定格事件的寶物；src/ 寫成字面 5，沒有具名常數	
 M:00013c47:R	array_elem	`data_fd2_field_map_tile_event_consumed_flags_ptr` 指向的格事件已觸發旗標陣列（每個事件編號 1 byte）第 EBP 項（EBP 為 `runtime_char` +0x3D 的格事件編號）	00013c42-00013c4d	agent	非 0（已被取走）時跳到 0x13B05 不去撿	
 D:00013c53:1	local_array_elem	框架 −0x14 起 2 byte 格座標輸出區塊的第 0 byte（區塊位址）	00013c3f,00013c53,00013c57,00013c59	agent	ADD ESP,4 後 ESP 為入口 −0x1C，+8 得 −0x14；推入成為 fd2_find_tile_with_attribute_match 的第 2 個參數（該函式紀錄中為 2 byte 輸出區塊：+0 x、+1 y）	
 S:00013c6b:R	local_array_elem	框架 −0x14 起 2 byte 格座標輸出區塊的 +1 byte（找到的格 y）	00013c69-00013c6b,00013c77	agent	ESP 為入口 −0x24，+0x11 得 −0x13；推入成為 fd2_ai_walk_to_target_tile 的第 2 個參數	
 S:00013c71:R	local_array_elem	框架 −0x14 起 2 byte 格座標輸出區塊的 +0 byte（找到的格 x）	00013c70-00013c71,00013c77	agent	ESP 為入口 −0x28，+0x14 得 −0x14；推入成為 fd2_ai_walk_to_target_tile 的第 1 個參數	
 I:00013c8e:1	stride_part	`runtime_char` 大小 0x50 的乘法分解：索引 SHL 2 加索引得 ×5	00013c8c-00013c9c	agent	走完後重新取行動角色紀錄；×5 後 0x13C93 再 SHL 4 得 ×0x50（`RUNTIME_CHAR_SIZE`）	
 I:00013c93:1	stride_part	`runtime_char` 大小 0x50 的乘法分解：×5 後 SHL 4 得 ×0x50	00013c93-00013c9c	agent	與 0x13C8E 合成 ×0x50（`RUNTIME_CHAR_SIZE`）	
-M:00013c9e:R	struct_field	行動角色 `runtime_char` +0x00 `pos_x`	00013c8c-00013ca8	agent	與輸出區塊 +0 的寶物格 x 比較，不同就跳到收尾	
+M:00013c9e:R	struct_field	`runtime_char.pos_x`	00013c8c-00013ca8	agent	與輸出區塊 +0 的寶物格 x 比較，不同就跳到收尾 【中性寫法】行動角色 `runtime_char` +0x00 `pos_x`	
 S:00013ca1:R	local_array_elem	框架 −0x14 起 2 byte 格座標輸出區塊的 +0 byte（寶物格 x）	00013c89,00013ca1-00013ca8	agent	ESP 為入口 −0x1C，+8 得 −0x14	
-M:00013cae:R	struct_field	行動角色 `runtime_char` +0x01 `pos_y`	00013cae-00013cb9	agent	與輸出區塊 +1 的寶物格 y 比較，不同就跳到收尾	
+M:00013cae:R	struct_field	`runtime_char.pos_y`	00013cae-00013cb9	agent	與輸出區塊 +1 的寶物格 y 比較，不同就跳到收尾 【中性寫法】行動角色 `runtime_char` +0x01 `pos_y`	
 S:00013cb2:R	local_array_elem	框架 −0x14 起 2 byte 格座標輸出區塊的 +1 byte（寶物格 y）	00013cb2-00013cb9	agent	ESP 為入口 −0x1C，+9 得 −0x13；讀進 EDI 覆寫了隊伍旗標，之後收尾段不再用 EDI	
 I:00013cc7:1	stride_part	撿取表每項 3 byte 的乘法分解：格事件編號 SHL 2 後減編號得 ×3	00013cc5-00013ccc	agent	EBP×3 加 `data_fd2_tile_event_data_table_ptr` 區塊起點，再以 +0x53／+0x54 取該項	
 M:00013cce:R	array_elem	`data_fd2_tile_event_data_table_ptr` 指向的 FDFIELD 章節區塊 +0x53 起每項 3 byte 的撿取表第 EBP 項 +0 byte（撿取種類）	00013cbf-00013cd2	agent	EAX = 區塊起點 + 格事件編號×3；零擴展後存進框架 −0x18，0x13CDD 與 2 比較	
 S:00013cd2:W	local_var	框架 −0x18：撿取種類（撿取表項 +0 byte 的零擴展值）	00013cd2	agent	ESP 為入口 −0x1C，+4 得 −0x18；與 AI 參數 1 共用同一個槽（類別 5 路徑不再用 AI 參數 1）	
 M:00013cd6:R	array_elem	`data_fd2_tile_event_data_table_ptr` 指向的 FDFIELD 章節區塊 +0x53 起每項 3 byte 的撿取表第 EBP 項 +1 起的 uint16（撿取參數）	00013cd6,00013cda	agent	零擴展後存進框架 −0x1C；種類 0 時當道具 ID 傳給 fd2_add_item_to_inventory	
 S:00013cda:W	local_var	框架 −0x1C：撿取參數（撿取表項 +1 uint16 的零擴展值）	00013cda	agent	[ESP] 即入口 −0x1C；與 AI 參數 2 共用同一個槽	
-I:00013cdd:1	named_const	撿取種類界限 2：有號小於 2 的種類 0、1 才複製到角色的陣亡掉落紀錄；src/ 寫成字面 2，沒有具名常數	00013cdd,00013ce0	agent	遊戲規則值：≥2 的種類只標記已觸發、不複製	
+I:00013cdd:1	named_const	`DROP_EVENT`	00013cdd,00013ce0	agent	遊戲規則值：≥2 的種類只標記已觸發、不複製 【中性寫法】撿取種類界限 2：有號小於 2 的種類 0、1 才複製到角色的陣亡掉落紀錄；src/ 寫成字面 2，沒有具名常數	
 S:00013ce2:R	local_var	框架 −0x18：撿取種類的低 byte	00013ce2,00013ce6	agent	ESP 為入口 −0x1C，+4 得 −0x18；寫進行動角色 +0x31	
-M:00013ce6:W	struct_field	行動角色 `runtime_char` +0x31（uint8，`drop.kind`：陣亡掉落種類）	00013c9c,00013ce6	agent	EBX 是 0x13C96 重新取得的行動角色紀錄；寫入撿到的種類，角色陣亡時由掉落流程讀回	
+M:00013ce6:W	struct_field	`runtime_char.drop.kind`	00013c9c,00013ce6	agent	EBX 是 0x13C96 重新取得的行動角色紀錄；寫入撿到的種類，角色陣亡時由掉落流程讀回 【中性寫法】行動角色 `runtime_char` +0x31（uint8，`drop.kind`：陣亡掉落種類）	
 S:00013ce9:R	local_var	框架 −0x1C：撿取參數	00013ce9,00013cec	agent	[ESP] 即入口 −0x1C；低 16 bit 寫進行動角色 +0x32	
-M:00013cec:W	struct_field	行動角色 `runtime_char` +0x32（uint16，`drop.param`：陣亡掉落參數）	00013cec	agent	寫入撿到的參數，與 +0x31 組成 3 byte 掉落紀錄	
+M:00013cec:W	struct_field	`runtime_char.drop.param`	00013cec	agent	寫入撿到的參數，與 +0x31 組成 3 byte 掉落紀錄 【中性寫法】行動角色 `runtime_char` +0x32（uint16，`drop.param`：陣亡掉落參數）	
 S:00013cf4:R	local_var	框架 −0x1C：撿取參數（道具 ID）	00013cf0-00013cf4,00013cf8	agent	只在種類為 0 時執行；ESP 為入口 −0x1C，推入成為 fd2_add_item_to_inventory 的第 2 個參數（道具 ID）	
 M:00013d05:W	array_elem	`data_fd2_field_map_tile_event_consumed_flags_ptr` 指向的格事件已觸發旗標陣列第 EBP 項（`runtime_char` +0x3D 的格事件編號）	00013d00,00013d05	agent	站上寶物格後不論種類都標記為已取走	
 I:00013d05:1	flag_value	寫進格事件已觸發旗標陣列的值 1（已取走）	00013d05	agent	與 0x13C47 的非 0 判斷配對	
 I:00013d09:0	plain_value	fd2_play_sfx_sample_from_bank 第 3 個參數：播放次數 1	00013d09,00013d13	agent		
-I:00013d0b:0	named_const	`data_fd2_audio_fdother_sfx_bank_buf_ptr` 音效庫中的音效索引 0xC（撿到寶物的音效）；src/ 寫成字面值 0xc，沒有具名常數	00013d0b,00013d0d,00013d13	agent	推入成為第 2 個參數（音效索引）	
-M:00013d20:W	struct_field	行動角色 `runtime_char` +0x34（uint8，`ai_class`：AI 行為類別）	00013d1b,00013d20	agent	EBX 跨三個呼叫保留（callee 以 PUSH EBX 保存）；整個 byte 寫成 7，高 4 bit 一併清掉	
-I:00013d20:1	named_const	AI 行為類別值 7（走向目的格後離場）；src/ 寫成字面 7，沒有具名常數	00013d20	agent	撿到寶物後把角色改成類別 7，下一回合走向 +0x35／+0x36 的格	
-I:00013d29:1	named_const	AI 行為類別值 7：不攻擊，走向 AI 參數指定的格，到達時以 fd2_mark_char_as_dead 移出戰場；src/ 寫成字面 7，沒有具名常數	00013d29-00013d92	agent	列舉值	
-I:00013d2e:1	named_const	`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	00013d2e	agent	類別 7 在平移游標前重設	
+I:00013d0b:0	named_const	`COMMON_SFX_TREASURE`	00013d0b,00013d0d,00013d13	agent	推入成為第 2 個參數（音效索引） 【中性寫法】`data_fd2_audio_fdother_sfx_bank_buf_ptr` 音效庫中的音效索引 0xC（撿到寶物的音效）；src/ 寫成字面值 0xc，沒有具名常數	
+M:00013d20:W	struct_field	`runtime_char.ai_class`	00013d1b,00013d20	agent	EBX 跨三個呼叫保留（callee 以 PUSH EBX 保存）；整個 byte 寫成 7，高 4 bit 一併清掉 【中性寫法】行動角色 `runtime_char` +0x34（uint8，`ai_class`：AI 行為類別）	
+I:00013d20:1	named_const	`AI_CLASS_ESCAPE_AT_TILE`	00013d20	agent	撿到寶物後把角色改成類別 7，下一回合走向 +0x35／+0x36 的格 【中性寫法】AI 行為類別值 7（走向目的格後離場）；src/ 寫成字面 7，沒有具名常數	
+I:00013d29:1	named_const	`AI_CLASS_ESCAPE_AT_TILE`	00013d29-00013d92	agent	列舉值 【中性寫法】AI 行為類別值 7：不攻擊，走向 AI 參數指定的格，到達時以 fd2_mark_char_as_dead 移出戰場；src/ 寫成字面 7，沒有具名常數	
+I:00013d2e:1	named_const	`CURSOR_OVERLAY_NONE`	00013d2e	agent	類別 7 在平移游標前重設 【中性寫法】`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	
 S:00013d43:R	local_var	框架 −0x1C：AI 參數 2（目的格 y）	00013d3e-00013d43,00013d4b	agent	ESP 為入口 −0x24，+8 得 −0x1C；推入成為 fd2_ai_walk_to_target_tile 的第 2 個參數	
 S:00013d47:R	local_var	框架 −0x18：AI 參數 1（目的格 x）	00013d47,00013d4b	agent	ESP 為入口 −0x28，+0x10 得 −0x18；推入成為 fd2_ai_walk_to_target_tile 的第 1 個參數	
 I:00013d62:1	stride_part	`runtime_char` 大小 0x50 的乘法分解：索引 SHL 2 加索引得 ×5	00013d60-00013d70	agent	走完後重新取行動角色紀錄；×5 後 0x13D67 再 SHL 4 得 ×0x50（`RUNTIME_CHAR_SIZE`）	
 I:00013d67:1	stride_part	`runtime_char` 大小 0x50 的乘法分解：×5 後 SHL 4 得 ×0x50	00013d67-00013d70	agent	與 0x13D62 合成 ×0x50（`RUNTIME_CHAR_SIZE`）	
-M:00013d72:R	struct_field	行動角色 `runtime_char` +0x00 `pos_x`	00013d72-00013d79	agent	與框架 −0x18 的目的格 x 比較，不同就跳到收尾	
+M:00013d72:R	struct_field	`runtime_char.pos_x`	00013d72-00013d79	agent	與框架 −0x18 的目的格 x 比較，不同就跳到收尾 【中性寫法】行動角色 `runtime_char` +0x00 `pos_x`	
 S:00013d75:R	local_var	框架 −0x18：AI 參數 1（目的格 x）	00013d5d,00013d75,00013d79	agent	ESP 為入口 −0x1C，+4 得 −0x18	
-M:00013d7f:R	struct_field	行動角色 `runtime_char` +0x01 `pos_y`	00013d7f-00013d86	agent	與框架 −0x1C 的目的格 y 比較，相同才呼叫 fd2_mark_char_as_dead	
+M:00013d7f:R	struct_field	`runtime_char.pos_y`	00013d7f-00013d86	agent	與框架 −0x1C 的目的格 y 比較，相同才呼叫 fd2_mark_char_as_dead 【中性寫法】行動角色 `runtime_char` +0x01 `pos_y`	
 S:00013d83:R	local_var	框架 −0x1C：AI 參數 2（目的格 y）	00013d83,00013d86	agent	[ESP] 即入口 −0x1C	
-I:00013d97:1	named_const	AI 行為類別值 8：完全不行動，直接返回（不做收尾）；src/ 寫成字面 8，沒有具名常數	00013d97,00013d9a	agent	列舉值：JZ 到 0x1317D 的共用尾段，跳過 fd2_check_tile_event_post_action、行動完畢標記與重繪	
-I:00013da0:1	named_const	AI 行為類別值 9：不先攻擊，走向編號為 AI 參數 1 的角色；src/ 寫成字面 9，沒有具名常數	00013da0-00013de0	agent	列舉值：找不到目標角色時改走類別 0（0x13AF3）	
+I:00013d97:1	named_const	`AI_CLASS_SKIP_TURN`	00013d97,00013d9a	agent	列舉值：JZ 到 0x1317D 的共用尾段，跳過 fd2_check_tile_event_post_action、行動完畢標記與重繪 【中性寫法】AI 行為類別值 8：完全不行動，直接返回（不做收尾）；src/ 寫成字面 8，沒有具名常數	
+I:00013da0:1	named_const	`AI_CLASS_FOLLOW_CHAR`	00013da0-00013de0	agent	列舉值：找不到目標角色時改走類別 0（0x13AF3） 【中性寫法】AI 行為類別值 9：不先攻擊，走向編號為 AI 參數 1 的角色；src/ 寫成字面 9，沒有具名常數	
 S:00013da5:R	local_var	框架 −0x18：AI 參數 1（目標角色編號）	00013da5,00013da9	agent	ESP 為入口 −0x1C，+4 得 −0x18；推入成為 fd2_find_char_by_id_or_template 的第 1 個參數	
-I:00013db1:1	named_const	fd2_find_char_by_id_or_template 的「找不到」回傳值 −1（哨兵）；src/ 寫成字面 -1，沒有具名常數	00013da9,00013db1,00013db4	agent	等於 −1 時跳到 0x13AF3（類別 0 的攻擊與移動）	
+I:00013db1:1	named_const	`CHAR_IDX_NONE`	00013da9,00013db1,00013db4	agent	等於 −1 時跳到 0x13AF3（類別 0 的攻擊與移動） 【中性寫法】fd2_find_char_by_id_or_template 的「找不到」回傳值 −1（哨兵）；src/ 寫成字面 -1，沒有具名常數	
 I:00013dbc:1	stride_part	`runtime_char` 大小 0x50 的乘法分解：找到的索引 SHL 2 加索引得 ×5	00013dba-00013dca	agent	×5 後 0x13DC1 再 SHL 4 得 ×0x50（`RUNTIME_CHAR_SIZE`）	
 I:00013dc1:1	stride_part	`runtime_char` 大小 0x50 的乘法分解：×5 後 SHL 4 得 ×0x50	00013dc1-00013dca	agent	與 0x13DBC 合成 ×0x50（`RUNTIME_CHAR_SIZE`）	
-M:00013dd7:R	struct_field	目標角色 `runtime_char` +0x01 `pos_y`	00013dca,00013dcd,00013dd7,00013de0,00013bfe	agent	EBX 是找到的角色紀錄，跨 fd2_pan_cursor_to_char 保留；推入後 JMP 0x13BFE，成為 fd2_ai_walk_to_target_tile 的第 2 個參數	
-M:00013ddc:R	struct_field	目標角色 `runtime_char` +0x00 `pos_x`	00013ddc,00013de0,00013bfe	agent	最後推入，成為 fd2_ai_walk_to_target_tile 的第 1 個參數	
-I:00013de5:1	named_const	AI 行為類別值 10：先試攻擊，沒有行動就走向 AI 參數指定的格；src/ 寫成字面 0xA，沒有具名常數	00013de5-00013dfd	agent	列舉值：攻擊沒有行動時把 `data_fd2_battle_cursor_overlay_mode` 寫成 0（EAX）後跳到類別 4 的 0x13BEB	
-I:00013e02:1	named_const	AI 行為類別值 11：依序評估並執行法術與物理攻擊，物理分數不足時移到最佳位置；src/ 寫成字面 0xB，沒有具名常數	00013e02-00013e52	agent	列舉值：類別 6 與 12～15 在 0x13E05 不相等時直接跳到收尾	
-I:00013e11:1	named_const	AI 行動採用分數門檻 6（法術分數）：`data_fd2_battle_ai_best_spell_score` 有號 ≥6 才執行法術；src/ 寫成字面 6，沒有具名常數	00013e09,00013e11,00013e18	agent	遊戲規則值，與 fd2_attack_action_dispatch 的門檻相同	
-I:00013e2e:1	named_const	AI 行動採用分數門檻 6（物理攻擊分數）：`data_fd2_battle_ai_best_physical_score` 有號 ≥6 才執行物理攻擊；src/ 寫成字面 6，沒有具名常數	00013e26,00013e2e,00013e35	agent	小於 6 時改呼叫 fd2_ai_seek_optimal_position	
+M:00013dd7:R	struct_field	`runtime_char.pos_y`	00013dca,00013dcd,00013dd7,00013de0,00013bfe	agent	EBX 是找到的角色紀錄，跨 fd2_pan_cursor_to_char 保留；推入後 JMP 0x13BFE，成為 fd2_ai_walk_to_target_tile 的第 2 個參數 【中性寫法】目標角色 `runtime_char` +0x01 `pos_y`	
+M:00013ddc:R	struct_field	`runtime_char.pos_x`	00013ddc,00013de0,00013bfe	agent	最後推入，成為 fd2_ai_walk_to_target_tile 的第 1 個參數 【中性寫法】目標角色 `runtime_char` +0x00 `pos_x`	
+I:00013de5:1	named_const	`AI_CLASS_ATTACK_MOVE_TO_TILE`	00013de5-00013dfd	agent	列舉值：攻擊沒有行動時把 `data_fd2_battle_cursor_overlay_mode` 寫成 0（EAX）後跳到類別 4 的 0x13BEB 【中性寫法】AI 行為類別值 10：先試攻擊，沒有行動就走向 AI 參數指定的格；src/ 寫成字面 0xA，沒有具名常數	
+I:00013e02:1	named_const	`AI_CLASS_SCORED_ACTION`	00013e02-00013e52	agent	列舉值：類別 6 與 12～15 在 0x13E05 不相等時直接跳到收尾 【中性寫法】AI 行為類別值 11：依序評估並執行法術與物理攻擊，物理分數不足時移到最佳位置；src/ 寫成字面 0xB，沒有具名常數	
+I:00013e11:1	named_const	`AI_SCORE_ACTION_THRESHOLD`	00013e09,00013e11,00013e18	agent	遊戲規則值，與 fd2_attack_action_dispatch 的門檻相同 【中性寫法】AI 行動採用分數門檻 6（法術分數）：`data_fd2_battle_ai_best_spell_score` 有號 ≥6 才執行法術；src/ 寫成字面 6，沒有具名常數	
+I:00013e2e:1	named_const	`AI_SCORE_ACTION_THRESHOLD`	00013e26,00013e2e,00013e35	agent	小於 6 時改呼叫 fd2_ai_seek_optimal_position 【中性寫法】AI 行動採用分數門檻 6（物理攻擊分數）：`data_fd2_battle_ai_best_physical_score` 有號 ≥6 才執行物理攻擊；src/ 寫成字面 6，沒有具名常數	
 I:00013e5c:1	stride_part	`runtime_char` 大小 0x50 的乘法分解：索引 SHL 2 加索引得 ×5	00013e5a-00013e6a	agent	收尾段重新取行動角色紀錄；×5 後 0x13E61 再 SHL 4 得 ×0x50（`RUNTIME_CHAR_SIZE`）	
 I:00013e61:1	stride_part	`runtime_char` 大小 0x50 的乘法分解：×5 後 SHL 4 得 ×0x50	00013e61-00013e6a	agent	與 0x13E5C 合成 ×0x50（`RUNTIME_CHAR_SIZE`）	
-I:00013e6c:0	named_const	fd2_check_tile_event_post_action 的觸發來源 1（在格上行動）；src/ 寫成字面值 1，沒有具名常數	00013e6c,00013e77	agent	推入成為第 3 個參數	
-M:00013e6e:R	struct_field	行動角色 `runtime_char` +0x01 `pos_y`	00013e6e,00013e72,00013e77	agent	推入成為 fd2_check_tile_event_post_action 的第 2 個參數（y 座標）	
-M:00013e73:R	struct_field	行動角色 `runtime_char` +0x00 `pos_x`	00013e73,00013e76,00013e77	agent	推入成為 fd2_check_tile_event_post_action 的第 1 個參數（x 座標）	
+I:00013e6c:0	named_const	`TILE_EVENT_TRIGGER_ACTION`	00013e6c,00013e77	agent	推入成為第 3 個參數 【中性寫法】fd2_check_tile_event_post_action 的觸發來源 1（在格上行動）；src/ 寫成字面值 1，沒有具名常數	
+M:00013e6e:R	struct_field	`runtime_char.pos_y`	00013e6e,00013e72,00013e77	agent	推入成為 fd2_check_tile_event_post_action 的第 2 個參數（y 座標） 【中性寫法】行動角色 `runtime_char` +0x01 `pos_y`	
+M:00013e73:R	struct_field	`runtime_char.pos_x`	00013e73,00013e76,00013e77	agent	推入成為 fd2_check_tile_event_post_action 的第 1 個參數（x 座標） 【中性寫法】行動角色 `runtime_char` +0x00 `pos_x`	
 I:00013e8d:0	flag_value	fd2_composite_battle_frame 的旗標參數，值 0（不略過調色盤循環動畫）	00013e8d,00013e8f	agent		

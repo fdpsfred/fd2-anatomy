@@ -3,22 +3,22 @@ S:0001f439:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：第一個精
 I:0001f43d:0	plain_value	第一個精靈的目的列索引 0x52（相對於工作區戰場視窗原點的第 82 列）	0001f43d,0001f454,0001f461	agent	畫面座標：推入成為 fd2_alloc_and_blit_indexed_sprite_chunk 的第 5 個參數（目的位置的列索引，乘列距 0x1C8 後加到目的基底 [0x53A49]+0x8088 上）
 I:0001f43f:1	plain_value	第一個精靈目的欄位移的基準值 0x55（減去第 1 個參數得到欄位移）	0001f43f,0001f444,0001f448,0001f461	agent	畫面座標：EBX = 0x55 − 第 1 個參數，推入成為 fd2_alloc_and_blit_indexed_sprite_chunk 的第 4 個參數（目的位置在列內的欄位移，byte）；第 1 個參數越大，第一個精靈越往左
 S:0001f444:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：兩個精靈相對基準欄的水平位移（byte）	0001f437,0001f438,0001f439,0001f43d,0001f444,0001f448	agent	兩個 PUSH 參數後 ESP 為入口 −0x10，[ESP+0x14] 即入口 +4；從 0x55 減去它得到第一個精靈的欄位移
-I:0001f449:0	named_const	工作區列距 0x1C8；src/ 寫成字面值 0x1c8，沒有具名常數	0001f449,0001f461	agent	畫面幾何：fd2_alloc_and_blit_indexed_sprite_chunk 的第 3 個參數（目的緩衝區的列距）
-I:0001f454:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	0001f44e,0001f454,0001f45a,0001f461	agent	畫面幾何：EBX = [0x53A49]（`data_fd2_graphics_work_area_ptr`）+ 0x8088，推入成為 fd2_alloc_and_blit_indexed_sprite_chunk 的第 2 個參數（目的緩衝區的基底位址）
-I:0001f46b:0	named_const	`data_fd2_ui_anim_sprite_sheet_ptr` 精靈集中的精靈索引 0x51：第二個精靈；src/ 寫成字面值 0x51，沒有具名常數	0001f46b,0001f489,0001f48f	agent	精靈 ID：最先推入，成為 fd2_alloc_and_blit_indexed_sprite_chunk 的第 6 個參數（精靈在精靈集位移表中的索引），與參數無關、固定
+I:0001f449:0	named_const	`WORK_AREA_PITCH`	0001f449,0001f461	agent	畫面幾何：fd2_alloc_and_blit_indexed_sprite_chunk 的第 3 個參數（目的緩衝區的列距） 【中性寫法】工作區列距 0x1C8；src/ 寫成字面值 0x1c8，沒有具名常數
+I:0001f454:1	named_const	`WORK_AREA_VIEW_OFFSET`	0001f44e,0001f454,0001f45a,0001f461	agent	畫面幾何：EBX = [0x53A49]（`data_fd2_graphics_work_area_ptr`）+ 0x8088，推入成為 fd2_alloc_and_blit_indexed_sprite_chunk 的第 2 個參數（目的緩衝區的基底位址） 【中性寫法】工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數
+I:0001f46b:0	named_const	`UI_SPRITE_PHASE_BANNER_RIGHT`	0001f46b,0001f489,0001f48f	agent	精靈 ID：最先推入，成為 fd2_alloc_and_blit_indexed_sprite_chunk 的第 6 個參數（精靈在精靈集位移表中的索引），與參數無關、固定 【中性寫法】`data_fd2_ui_anim_sprite_sheet_ptr` 精靈集中的精靈索引 0x51：第二個精靈；src/ 寫成字面值 0x51，沒有具名常數
 I:0001f46d:0	plain_value	第二個精靈的目的列索引 0x52（相對於工作區戰場視窗原點的第 82 列，與第一個精靈同列）	0001f46d,0001f48f	agent	畫面座標：fd2_alloc_and_blit_indexed_sprite_chunk 的第 5 個參數（目的位置的列索引）
 S:0001f46f:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：兩個精靈相對基準欄的水平位移（byte）	0001f468,0001f46b,0001f46d,0001f46f,0001f473,0001f478	agent	0x1F468 ADD ESP,0x18 後 ESP 回到入口 −8，兩個 PUSH 後為 −0x10，[ESP+0x14] 即入口 +4；加上 0xA5 得到第二個精靈的欄位移
 I:0001f473:1	plain_value	第二個精靈目的欄位移的基準值 0xA5（加上第 1 個參數得到欄位移）	0001f46f,0001f473,0001f478,0001f48f	agent	畫面座標：EAX = 第 1 個參數 + 0xA5，推入成為 fd2_alloc_and_blit_indexed_sprite_chunk 的第 4 個參數（目的位置在列內的欄位移）；第 1 個參數越大，第二個精靈越往右，與第一個精靈對稱分開
-I:0001f479:0	named_const	工作區列距 0x1C8；src/ 寫成字面值 0x1c8，沒有具名常數	0001f479,0001f48f	agent	畫面幾何：fd2_alloc_and_blit_indexed_sprite_chunk 的第 3 個參數（目的緩衝區的列距）
-I:0001f483:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088；src/ 寫成字面值 0x8088，沒有具名常數	0001f47e,0001f483,0001f488,0001f48f	agent	畫面幾何：EAX = [0x53A49] + 0x8088，推入成為 fd2_alloc_and_blit_indexed_sprite_chunk 的第 2 個參數（目的緩衝區的基底位址）
-I:0001f499:0	named_const	複製的列數 0xC0（192，戰場視窗 8 格 × 24）；src/ 寫成字面值 0xc0，沒有具名常數	0001f499,0001f4bd	agent	畫面幾何：最先推入，fd2_blit_rectangle 的第 6 個參數（列數）
-I:0001f49e:0	named_const	每列複製到畫面的 byte 數 0x138（312，戰場視窗 13 格 × 24）；src/ 寫成字面值 0x138，沒有具名常數	0001f49e,0001f4bd	agent	畫面幾何：fd2_blit_rectangle 的第 5 個參數（每列 byte 數）
-I:0001f4a3:0	named_const	工作區列距 0x1C8；src/ 寫成字面值 0x1c8，沒有具名常數	0001f4a3,0001f4bd	agent	畫面幾何：fd2_blit_rectangle 的第 4 個參數（來源列距）
-I:0001f4ad:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088；src/ 寫成字面值 0x8088，沒有具名常數	0001f4a8,0001f4ad,0001f4b2,0001f4bd	agent	畫面幾何：EAX = [0x53A49] + 0x8088，推入成為 fd2_blit_rectangle 的第 3 個參數（來源矩形左上角位址）
-I:0001f4b3:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001f4b3,0001f4bd	agent	畫面幾何：fd2_blit_rectangle 的第 2 個參數（目的地列距）
-I:0001f4b8:0	named_const	VGA 畫面 0xA0000 往下 4 列、往右 4 byte 的位址 0xA0504（4×0x140 + 4）；src/ 寫成字面值 0xa0504，沒有具名常數	0001f4b8,0001f4bd	agent	硬體位址：最後推入，fd2_blit_rectangle 的第 1 個參數（目的地矩形左上角），把畫好兩個精靈的工作區戰場視窗推到畫面 (4,4) 起的 312×192 區域
+I:0001f479:0	named_const	`WORK_AREA_PITCH`	0001f479,0001f48f	agent	畫面幾何：fd2_alloc_and_blit_indexed_sprite_chunk 的第 3 個參數（目的緩衝區的列距） 【中性寫法】工作區列距 0x1C8；src/ 寫成字面值 0x1c8，沒有具名常數
+I:0001f483:1	named_const	`WORK_AREA_VIEW_OFFSET`	0001f47e,0001f483,0001f488,0001f48f	agent	畫面幾何：EAX = [0x53A49] + 0x8088，推入成為 fd2_alloc_and_blit_indexed_sprite_chunk 的第 2 個參數（目的緩衝區的基底位址） 【中性寫法】工作區中戰場視窗左上角的 byte 位移 0x8088；src/ 寫成字面值 0x8088，沒有具名常數
+I:0001f499:0	named_const	`BATTLE_VIEW_HEIGHT`	0001f499,0001f4bd	agent	畫面幾何：最先推入，fd2_blit_rectangle 的第 6 個參數（列數） 【中性寫法】複製的列數 0xC0（192，戰場視窗 8 格 × 24）；src/ 寫成字面值 0xc0，沒有具名常數
+I:0001f49e:0	named_const	`BATTLE_VIEW_WIDTH`	0001f49e,0001f4bd	agent	畫面幾何：fd2_blit_rectangle 的第 5 個參數（每列 byte 數） 【中性寫法】每列複製到畫面的 byte 數 0x138（312，戰場視窗 13 格 × 24）；src/ 寫成字面值 0x138，沒有具名常數
+I:0001f4a3:0	named_const	`WORK_AREA_PITCH`	0001f4a3,0001f4bd	agent	畫面幾何：fd2_blit_rectangle 的第 4 個參數（來源列距） 【中性寫法】工作區列距 0x1C8；src/ 寫成字面值 0x1c8，沒有具名常數
+I:0001f4ad:1	named_const	`WORK_AREA_VIEW_OFFSET`	0001f4a8,0001f4ad,0001f4b2,0001f4bd	agent	畫面幾何：EAX = [0x53A49] + 0x8088，推入成為 fd2_blit_rectangle 的第 3 個參數（來源矩形左上角位址） 【中性寫法】工作區中戰場視窗左上角的 byte 位移 0x8088；src/ 寫成字面值 0x8088，沒有具名常數
+I:0001f4b3:0	named_const	`SCREEN_PITCH`	0001f4b3,0001f4bd	agent	畫面幾何：fd2_blit_rectangle 的第 2 個參數（目的地列距） 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數
+I:0001f4b8:0	named_const	`SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET`	0001f4b8,0001f4bd	agent	硬體位址：最後推入，fd2_blit_rectangle 的第 1 個參數（目的地矩形左上角），把畫好兩個精靈的工作區戰場視窗推到畫面 (4,4) 起的 312×192 區域 【中性寫法】VGA 畫面 0xA0000 往下 4 列、往右 4 byte 的位址 0xA0504（4×0x140 + 4）；src/ 寫成字面值 0xa0504，沒有具名常數
 I:0001f4c5:0	plain_value	fd2_wait_n_bios_ticks 的第 1 個參數：等待 1 個 BIOS tick	0001f4c5,0001f4c7	agent	每畫格在推到畫面後等待 1 個 tick
-I:0001f4cf:0	named_const	工作區列距 0x1C8；src/ 寫成字面值 0x1c8，沒有具名常數	0001f4cf,0001f4df,0001f4e0	agent	畫面幾何：fd2_cleanup_dialog_sprite_buffer 的第 3 個參數（目的每列的列距）；第 1 個參數 ESI 是 0x1F466 保存的第一個精靈的備份緩衝區
-I:0001f4d9:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088；src/ 寫成字面值 0x8088，沒有具名常數	0001f4d4,0001f4d9,0001f4de,0001f4e0	agent	畫面幾何：EAX = [0x53A49] + 0x8088，推入成為 fd2_cleanup_dialog_sprite_buffer 的第 2 個參數（目的像素區的基底位址），把第一個精靈蓋住的工作區還原
-I:0001f4e8:0	named_const	工作區列距 0x1C8；src/ 寫成字面值 0x1c8，沒有具名常數	0001f4e8,0001f4f8,0001f4f9	agent	畫面幾何：fd2_cleanup_dialog_sprite_buffer 的第 3 個參數；第 1 個參數 EBX 是 0x1F494 保存的第二個精靈的備份緩衝區；這次呼叫的 3 個參數由 0x184BA 共用尾段的 ADD ESP,0xC 清除
-I:0001f4f2:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088；src/ 寫成字面值 0x8088，沒有具名常數	0001f4ed,0001f4f2,0001f4f7,0001f4f9	agent	畫面幾何：EAX = [0x53A49] + 0x8088，fd2_cleanup_dialog_sprite_buffer 的第 2 個參數，把第二個精靈蓋住的工作區還原
+I:0001f4cf:0	named_const	`WORK_AREA_PITCH`	0001f4cf,0001f4df,0001f4e0	agent	畫面幾何：fd2_cleanup_dialog_sprite_buffer 的第 3 個參數（目的每列的列距）；第 1 個參數 ESI 是 0x1F466 保存的第一個精靈的備份緩衝區 【中性寫法】工作區列距 0x1C8；src/ 寫成字面值 0x1c8，沒有具名常數
+I:0001f4d9:1	named_const	`WORK_AREA_VIEW_OFFSET`	0001f4d4,0001f4d9,0001f4de,0001f4e0	agent	畫面幾何：EAX = [0x53A49] + 0x8088，推入成為 fd2_cleanup_dialog_sprite_buffer 的第 2 個參數（目的像素區的基底位址），把第一個精靈蓋住的工作區還原 【中性寫法】工作區中戰場視窗左上角的 byte 位移 0x8088；src/ 寫成字面值 0x8088，沒有具名常數
+I:0001f4e8:0	named_const	`WORK_AREA_PITCH`	0001f4e8,0001f4f8,0001f4f9	agent	畫面幾何：fd2_cleanup_dialog_sprite_buffer 的第 3 個參數；第 1 個參數 EBX 是 0x1F494 保存的第二個精靈的備份緩衝區；這次呼叫的 3 個參數由 0x184BA 共用尾段的 ADD ESP,0xC 清除 【中性寫法】工作區列距 0x1C8；src/ 寫成字面值 0x1c8，沒有具名常數
+I:0001f4f2:1	named_const	`WORK_AREA_VIEW_OFFSET`	0001f4ed,0001f4f2,0001f4f7,0001f4f9	agent	畫面幾何：EAX = [0x53A49] + 0x8088，fd2_cleanup_dialog_sprite_buffer 的第 2 個參數，把第二個精靈蓋住的工作區還原 【中性寫法】工作區中戰場視窗左上角的 byte 位移 0x8088；src/ 寫成字面值 0x8088，沒有具名常數

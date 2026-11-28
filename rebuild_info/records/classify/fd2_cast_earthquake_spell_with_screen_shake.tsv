@@ -24,24 +24,24 @@ S:00021582:W	local_var	框架 −0x14 的 dword：呼叫前 `data_fd2_battle_sce
 I:00021590:1	plain_value	0 的初始化：把 `data_fd2_battle_spell_aoe_count_and_fx_queue_idx`（0x53EC4）的效果佇列長度清為 0	00021590,00021811,0002183e,00021852	agent	佇列由之後的 fd2_show_damage_number／fd2_show_miss_indicator 逐目標加入，最後由 fd2_animate_spell_projectile_paths 依 0x53EC4 的佇列長度播放（該函式紀錄）	
 S:0002159a:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：法術編號	0002159a,000215a2	agent	ESP 為入口 −0x50，+0x58 得入口 +8；最先推入，成為 fd2_deduct_caster_mp 的第 2 個參數（該函式紀錄中為法術編號，讀其 MP 消耗）	
 S:0002159e:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的角色索引	0002159a,0002159e,000215a2	agent	上一個 PUSH 後 ESP 為入口 −0x54，+0x58 得入口 +4；成為 fd2_deduct_caster_mp 的第 1 個參數（該函式紀錄中為施法者的角色索引，扣其目前 MP）；本函式其他地方不再讀它	
-I:000215aa:0	named_const	320×200 畫面緩衝區的 byte 數 0xFA00（64000）；src/ 寫成 malloc(64000)，沒有具名常數	000215aa,000215af,000215b7	agent	等於 mode 13h 整個畫面的大小：malloc 的參數，回傳值存入 EBP，之後在 0x21675 暫時設為 `data_fd2_graphics_work_area_ptr` 供 fd2_blit_scaled_tile_map_view 繪製，再以列距 0x140 讀出	
-I:000215bd:0	named_const	戰場工作區的總 byte 數 0x25680（列距 0x1C8 × 0x150 列）；src/ 寫成字面值 0x25680，沒有具名常數	000215bd,000215c2,000215ca	agent	malloc 大小：配置第 1 個額外工作區，存入框架 −0x4C；與 0x53A49 的工作區同大小，之後以 +0x8088 與列距 0x1C8 寫入戰場視窗	
+I:000215aa:0	named_const	`SCREEN_SIZE`	000215aa,000215af,000215b7	agent	等於 mode 13h 整個畫面的大小：malloc 的參數，回傳值存入 EBP，之後在 0x21675 暫時設為 `data_fd2_graphics_work_area_ptr` 供 fd2_blit_scaled_tile_map_view 繪製，再以列距 0x140 讀出 【中性寫法】320×200 畫面緩衝區的 byte 數 0xFA00（64000）；src/ 寫成 malloc(64000)，沒有具名常數	
+I:000215bd:0	named_const	`WORK_AREA_SIZE`	000215bd,000215c2,000215ca	agent	malloc 大小：配置第 1 個額外工作區，存入框架 −0x4C；與 0x53A49 的工作區同大小，之後以 +0x8088 與列距 0x1C8 寫入戰場視窗 【中性寫法】戰場工作區的總 byte 數 0x25680（列距 0x1C8 × 0x150 列）；src/ 寫成字面值 0x25680，沒有具名常數	
 S:000215ca:W	local_array_elem	框架 −0x50 起 4 個 dword 的工作區指標陣列第 1 項（−0x4C）：第 1 個額外工作區（0x25680 byte）的指標	000215c2,000215ca,00021603,00021607,000217c5	agent	ESP 為入口 −0x50，+4 得 −0x4C；存 malloc 回傳值；0x21603 讀出複製到第 3 項，0x21709／0x216F7／0x21765 以索引讀取，0x217C5 傳給 free	
-I:000215d2:0	named_const	戰場工作區的總 byte 數 0x25680（列距 0x1C8 × 0x150 列）；src/ 寫成字面值 0x25680，沒有具名常數	000215d2,000215d7,000215df	agent	malloc 大小：配置第 2 個額外工作區，存入框架 −0x48	
+I:000215d2:0	named_const	`WORK_AREA_SIZE`	000215d2,000215d7,000215df	agent	malloc 大小：配置第 2 個額外工作區，存入框架 −0x48 【中性寫法】戰場工作區的總 byte 數 0x25680（列距 0x1C8 × 0x150 列）；src/ 寫成字面值 0x25680，沒有具名常數	
 S:000215df:W	local_array_elem	工作區指標陣列第 2 項（−0x48）：第 2 個額外工作區（0x25680 byte）的指標	000215d7,000215df,000217d1	agent	ESP 為入口 −0x50，+8 得 −0x48；存 malloc 回傳值，之後以索引讀取，0x217D1 傳給 free	
 I:000215f4:0	plain_value	exit 的結束碼 0	000215e7,000215ec,000215f4,000215f6	agent	配置失敗路徑：0x215EC 以 printf 印出 0x501CF 的訊息後推入 0，0x215F6 以 JMP 進入 CRT exit（0x36DE4），推入的 0 即 exit 的參數；src/ 寫成 exit(0)	
-S:00021600:W	local_array_elem	工作區指標陣列第 0 項（−0x50）：呼叫前 `data_fd2_graphics_work_area_ptr`（0x53A49）的原值（原本的戰場工作區）	000215fb,00021600,000217dd,000217e0	agent	ESP 為入口 −0x50，[ESP] 即 −0x50；0x217DD 讀回並在 0x217E0 還原全域；慢速抖動第 0 格與快速抖動以索引讀它	
+S:00021600:W	local_array_elem	`data_fd2_graphics_work_area_ptr`	000215fb,00021600,000217dd,000217e0	agent	ESP 為入口 −0x50，[ESP] 即 −0x50；0x217DD 讀回並在 0x217E0 還原全域；慢速抖動第 0 格與快速抖動以索引讀它 【中性寫法】工作區指標陣列第 0 項（−0x50）：呼叫前 `data_fd2_graphics_work_area_ptr`（0x53A49）的原值（原本的戰場工作區）	
 S:00021603:R	local_array_elem	工作區指標陣列第 1 項（−0x4C）：第 1 個額外工作區指標	00021603,00021607	agent	讀出後原樣寫到第 3 項	
 S:00021607:W	local_array_elem	工作區指標陣列第 3 項（−0x44）：第 1 個額外工作區指標的複本	00021603,00021607,00021765	agent	陣列成為 {原工作區, 額外工作區 1, 額外工作區 2, 額外工作區 1}；只有快速抖動 0x21765 以畫格計數 mod 4 讀到第 3 項，使第 4 格重複第 1 格的畫面	
-I:0002160b:0	named_const	圖塊指標表的 byte 數 0x4000（每列 0x40 項 × 0x40 列 × 4 byte）；src/ 寫成 malloc(0x4000)，沒有具名常數	0002160b,00021610,00021618,0002164e,0002167b	agent	0x4000 是 malloc 的第 1 個參數（配置的 byte 數），等於表的長度：回傳值存入 EDI，0x2164E 以 y×0x40+x 寫入每項 4 byte，0x2167B 先推入 EDI，成為 fd2_blit_scaled_tile_map_view 的第 4 個參數，即該函式紀錄所說每列 0x40 項、每項 4 byte 的圖塊指標表	
+I:0002160b:0	named_const	`SCALED_TILE_TABLE_SIZE`	0002160b,00021610,00021618,0002164e,0002167b	agent	0x4000 是 malloc 的第 1 個參數（配置的 byte 數），等於表的長度：回傳值存入 EDI，0x2164E 以 y×0x40+x 寫入每項 4 byte，0x2167B 先推入 EDI，成為 fd2_blit_scaled_tile_map_view 的第 4 個參數，即該函式紀錄所說每列 0x40 項、每項 4 byte 的圖塊指標表 【中性寫法】圖塊指標表的 byte 數 0x4000（每列 0x40 項 × 0x40 列 × 4 byte）；src/ 寫成 malloc(0x4000)，沒有具名常數	
 D:0002161e:1	local_array_elem	框架 −0x1C 起 8 byte 圖塊屬性輸出區塊的第 0 byte（區塊位址）	0002161e,00021622,00021625,0002162d	agent	ESP 為入口 −0x50，+0x34 得 −0x1C；推入成為 fd2_read_tile_attribute_at_pos 的第 3 個參數（該函式紀錄中為 8 byte 輸出區塊位址：+0 word 圖塊編號、+2 word 格事件編號、+4～+7 圖塊屬性複本）	
 S:0002162d:R	local_array_elem	框架 −0x1C 起 8 byte 輸出區塊的 +0 word：該格的圖塊編號	00021625,0002162a,0002162d,0002163f,00021645	agent	ADD ESP,0xC 後 ESP 為入口 −0x50，+0x34 得 −0x1C；fd2_read_tile_attribute_at_pos 寫入的圖塊編號，乘 0x240 加到圖塊庫 +6 得該圖塊像素起點	
 I:0002163a:1	stride_part	圖塊大小 0x240 byte 的乘數組成：SHL 3 得圖塊編號 ×8，加回原值得 ×9	00021638,0002163a,0002163d	agent	組成陣列元素大小：fd2_convert_battle_tiles_to_24px 產生的圖塊庫每個圖塊 0x240 byte（24×24，該函式紀錄），0x2163F 再 SHL 6 得 ×0x240	
 I:0002163f:1	stride_part	圖塊大小 0x240 byte 的乘數組成：SHL 6 把 ×9 乘 64 得 ×0x240	0002163d,0002163f,00021645	agent	接在 0x2163D 的 ×9 之後，得圖塊編號在圖塊庫資料區中的 byte 位移	
-D:00021642:1	field_offset	圖塊庫緩衝區 +6：6 byte 檔頭之後第 0 個圖塊像素資料的起點	00021632,00021642,00021645,0002164e	agent	ECX = [0x53A5D]（此時是 fd2_convert_battle_tiles_to_24px 回傳的圖塊庫，該函式紀錄中檔頭為寬、高、圖塊數共 6 byte）；EAX = 圖塊庫 + 6，加上編號 ×0x240 得該圖塊像素起點，寫入圖塊指標表	
+D:00021642:1	field_offset	`sizeof(tile_sheet_header)`	00021632,00021642,00021645,0002164e	agent	ECX = [0x53A5D]（此時是 fd2_convert_battle_tiles_to_24px 回傳的圖塊庫，該函式紀錄中檔頭為寬、高、圖塊數共 6 byte）；EAX = 圖塊庫 + 6，加上編號 ×0x240 得該圖塊像素起點，寫入圖塊指標表 【中性寫法】圖塊庫緩衝區 +6：6 byte 檔頭之後第 0 個圖塊像素資料的起點	
 I:00021649:1	stride_part	圖塊指標表每列 0x40 項的移位量：y SHL 6	00021647,00021649,0002164c,0002164e	agent	組成列距：EAX = y×0x40 + x，再以 SIB 倍率 4 存取 dword 項；與 fd2_blit_scaled_tile_map_view 紀錄中每列 0x40 項一致	
 M:0002164e:W	array_elem	EDI 指向的 0x4000 byte 圖塊指標表第 y×0x40+x 項（dword）：地圖格 (x, y) 的 24×24 圖塊像素起點指標	00021618,00021647-0002164e	agent	EBX 為列 y（0～`data_fd2_battle_map_height_tiles`−1）、ESI 為欄 x（0～`data_fd2_battle_map_width_tiles`−1）；表的位址之後在 0x2167B 傳給 fd2_blit_scaled_tile_map_view 的第 4 個參數	
-I:0002166c:1	named_const	慢速抖動的畫格數 3（等於 x 偏移、y 偏移、縮放步長三個框架陣列各自的項數）；src/ 寫成字面值 3，沒有具名常數	00021667,0002166b,0002166c,0002166f	agent	等於陣列長度：ESI 從 0 起，<3 時以 ESI 為索引讀三個陣列與工作區指標陣列第 0～2 項	
+I:0002166c:1	named_const	`EARTHQUAKE_SLOW_SHAKE_FRAME_COUNT`	00021667,0002166b,0002166c,0002166f	agent	等於陣列長度：ESI 從 0 起，<3 時以 ESI 為索引讀三個陣列與工作區指標陣列第 0～2 項 【中性寫法】慢速抖動的畫格數 3（等於 x 偏移、y 偏移、縮放步長三個框架陣列各自的項數）；src/ 寫成字面值 3，沒有具名常數	
 S:0002167e:R	local_array_elem	框架 −0x40 起縮放步長陣列第 ESI 項：本格的來源步長	0002167b,0002167e,000216d0	agent	PUSH EDI 後 ESP 為入口 −0x54，+0x14 得 −0x40；推入成為 fd2_blit_scaled_tile_map_view 的第 3 個參數（每輸出像素的來源定點步長）	
 I:0002168a:1	compiler_idiom	`data_fd2_battle_view_window_origin_y` ×0xC00 的乘法分解：SHL 2 得 ×4，再減原值得 ×3	00021682-0002168d	agent	原始碼是視窗原點 y（格）乘一格圖塊的定點長度 0xC00（24 像素 × 0x80，fd2_blit_scaled_tile_map_view 紀錄中的單位）；移位數 2 沒有原始碼數值對應	
 I:0002168f:1	compiler_idiom	`data_fd2_battle_view_window_origin_y` ×0xC00 的乘法分解：SHL 0xA 把 ×3 乘 1024 得 ×0xC00	0002168d,0002168f,000216a2	agent	接在 0x2168D 的 ×3 之後；移位數 0xA 沒有原始碼數值對應	
@@ -53,41 +53,41 @@ I:000216b6:1	compiler_idiom	`data_fd2_battle_view_window_origin_x` ×0xC00 的�
 I:000216c1:1	compiler_idiom	`data_fd2_battle_view_window_width_tiles`（0x51A87，值 0xD）×0x600 的乘法分解：SHL 2 得 ×4，再減原值得 ×3	000216b9-000216c4	agent	原始碼是視窗寬度格數乘半格定點長度 0x600，得視窗中心相對原點的定點 x；移位數 2 沒有原始碼數值對應	
 I:000216c6:1	compiler_idiom	`data_fd2_battle_view_window_width_tiles` ×0x600 的乘法分解：SHL 9 把 ×3 乘 512 得 ×0x600	000216c4,000216c6,000216c9	agent	接在 0x216C4 的 ×3 之後；移位數 9 沒有原始碼數值對應	
 S:000216cb:R	local_array_elem	框架 −0x34 起 x 偏移陣列第 ESI 項：本格的來源 x 定點偏移	000216c9,000216cb,000216cf,000216d0	agent	ESP 為入口 −0x5C，+0x28 得 −0x34；EAX = 原點 x×0xC00 + 視窗寬×0x600 + 偏移，推入成為 fd2_blit_scaled_tile_map_view 的第 1 個參數（畫面中心來源 x 定點座標）	
-I:000216d8:0	named_const	複製的列數 0xC0（192 列，戰場視窗 8 格 × 24）；src/ 寫成字面值 0xC0，沒有具名常數	000216d8,00021701	agent	畫面幾何：最先推入、成為 fd2_blit_rectangle 的第 6 個參數（列數）	
-I:000216dd:0	named_const	每列複製的 byte 數 0x138（312，戰場視窗 13 格 × 24）；src/ 寫成字面值 0x138，沒有具名常數	000216dd,00021701	agent	畫面幾何：成為 fd2_blit_rectangle 的第 5 個參數（每列 byte 數）	
-I:000216e2:0	named_const	320×200 畫面緩衝區列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	000216e2,00021701	agent	畫面幾何：成為 fd2_blit_rectangle 的第 4 個參數（來源列距）；來源是 0x215AF 配置的 64000 byte 畫面緩衝區	
-I:000216ec:1	named_const	320 寬畫面緩衝區中戰場視窗左上角的 byte 位移 0x504（第 4 列 × 0x140 + 第 4 欄）；src/ 寫成字面值 0x504，沒有具名常數	000216e7,000216ec,000216f1,00021701	agent	畫面幾何：EAX = [0x53A49]（此時是 0x21675 設入的畫面緩衝區 EBP）+ 0x504，推入成為 fd2_blit_rectangle 的第 3 個參數（來源左上角）；與 VGA 目的地 0xA0504 的位移相同	
-I:000216f2:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1C8，沒有具名常數	000216f2,00021701	agent	畫面幾何：成為 fd2_blit_rectangle 的第 2 個參數（目的地列距）	
+I:000216d8:0	named_const	`BATTLE_VIEW_HEIGHT`	000216d8,00021701	agent	畫面幾何：最先推入、成為 fd2_blit_rectangle 的第 6 個參數（列數） 【中性寫法】複製的列數 0xC0（192 列，戰場視窗 8 格 × 24）；src/ 寫成字面值 0xC0，沒有具名常數	
+I:000216dd:0	named_const	`BATTLE_VIEW_WIDTH`	000216dd,00021701	agent	畫面幾何：成為 fd2_blit_rectangle 的第 5 個參數（每列 byte 數） 【中性寫法】每列複製的 byte 數 0x138（312，戰場視窗 13 格 × 24）；src/ 寫成字面值 0x138，沒有具名常數	
+I:000216e2:0	named_const	`SCREEN_PITCH`	000216e2,00021701	agent	畫面幾何：成為 fd2_blit_rectangle 的第 4 個參數（來源列距）；來源是 0x215AF 配置的 64000 byte 畫面緩衝區 【中性寫法】320×200 畫面緩衝區列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:000216ec:1	named_const	`BATTLE_VIEW_SCREEN_OFFSET`	000216e7,000216ec,000216f1,00021701	agent	畫面幾何：EAX = [0x53A49]（此時是 0x21675 設入的畫面緩衝區 EBP）+ 0x504，推入成為 fd2_blit_rectangle 的第 3 個參數（來源左上角）；與 VGA 目的地 0xA0504 的位移相同 【中性寫法】320 寬畫面緩衝區中戰場視窗左上角的 byte 位移 0x504（第 4 列 × 0x140 + 第 4 欄）；src/ 寫成字面值 0x504，沒有具名常數	
+I:000216f2:0	named_const	`WORK_AREA_PITCH`	000216f2,00021701	agent	畫面幾何：成為 fd2_blit_rectangle 的第 2 個參數（目的地列距） 【中性寫法】工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1C8，沒有具名常數	
 S:000216f7:R	local_array_elem	框架 −0x50 起工作區指標陣列第 ESI 項（0～2）：本格要寫入的工作區	000216f7,000216fb,00021700,00021701	agent	5 個 PUSH 後 ESP 為入口 −0x64，+0x14 得 −0x50；加 0x8088 後推入成為 fd2_blit_rectangle 的第 1 個參數（目的地左上角）	
-I:000216fb:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	000216f7,000216fb,00021700	agent	畫面幾何：0x48×0x1C8 + 0x48 = 0x8088，加到工作區指標後成為 fd2_blit_rectangle 的目的地	
+I:000216fb:1	named_const	`WORK_AREA_VIEW_OFFSET`	000216f7,000216fb,00021700	agent	畫面幾何：0x48×0x1C8 + 0x48 = 0x8088，加到工作區指標後成為 fd2_blit_rectangle 的目的地 【中性寫法】工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	
 S:00021709:R	local_array_elem	工作區指標陣列第 ESI 項（0～2）：本格的工作區	00021709,0002170c,0002173a	agent	ADD ESP,0x18 後 ESP 為入口 −0x50，[ESP+ESI*4] 即 −0x50 + ESI×4；寫入 `data_fd2_graphics_work_area_ptr`，使接下來 fd2_paint_char_sprite_at_world_pos 把角色畫進這個工作區	
 I:00021724:1	stride_part	runtime_char 元素大小 0x50 的乘數組成：SHL 2 得索引 ×4，加回原值得 ×5	00021722-00021727	agent	組成陣列元素大小：`runtime_char` 每筆 0x50 byte，0x21729 再 SHL 4 得 ×0x50	
 I:00021729:1	stride_part	runtime_char 元素大小 0x50 的乘數組成：SHL 4 把 ×5 乘 16 得 ×0x50	00021727,00021729,00021732	agent	接在 0x21727 的 ×5 之後，加上 `data_fd2_battle_runtime_char_array_ptr` 得第 EBX 個角色	
-M:00021732:R	struct_field	`runtime_char` +0x05 `flags`（uint8）	0002172c,00021732,00021737	agent	EDX = [0x53A45]（`data_fd2_battle_runtime_char_array_ptr`），EAX = 角色索引 ×0x50；測 bit 0，設定時跳過，不設定時呼叫 fd2_paint_char_sprite_at_world_pos 畫該角色	
-I:00021732:1	named_const	`runtime_char` +0x05 flags 的 bit 0（死亡）遮罩 1；src/ 寫成 (flags & 1)，沒有具名常數	00021732,00021737,00021739,0002173a	agent	位元遮罩：common.h 的 flags 註解為 bit0=dead；已死亡的角色不重畫	
-I:00021748:0	named_const	複製的列數 0xC0（192 列，戰場視窗 8 格 × 24）；src/ 寫成字面值 0xC0，沒有具名常數	00021748,00021779	agent	畫面幾何：最先推入、成為 fd2_blit_rectangle 的第 6 個參數（列數）	
-I:0002174d:0	named_const	每列複製的 byte 數 0x138（312，戰場視窗 13 格 × 24）；src/ 寫成字面值 0x138，沒有具名常數	0002174d,00021779	agent	畫面幾何：成為 fd2_blit_rectangle 的第 5 個參數（每列 byte 數）	
-I:00021752:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1C8，沒有具名常數	00021752,00021779	agent	畫面幾何：成為 fd2_blit_rectangle 的第 4 個參數（來源列距）	
-I:00021757:1	named_const	工作區指標陣列的項數 4（快速抖動以畫格計數 mod 4 輪替）；src/ 寫成 i % 4，沒有具名常數	00021757,0002175c-00021765	agent	等於陣列長度：EBX 有號除以 ECX=4 的餘數 EDX 當框架 −0x50 起 4 項陣列的索引	
+M:00021732:R	struct_field	`runtime_char.flags`	0002172c,00021732,00021737	agent	EDX = [0x53A45]（`data_fd2_battle_runtime_char_array_ptr`），EAX = 角色索引 ×0x50；測 bit 0，設定時跳過，不設定時呼叫 fd2_paint_char_sprite_at_world_pos 畫該角色 【中性寫法】`runtime_char` +0x05 `flags`（uint8）	
+I:00021732:1	named_const	`CHARFLAG_DEAD`	00021732,00021737,00021739,0002173a	agent	位元遮罩：common.h 的 flags 註解為 bit0=dead；已死亡的角色不重畫 【中性寫法】`runtime_char` +0x05 flags 的 bit 0（死亡）遮罩 1；src/ 寫成 (flags & 1)，沒有具名常數	
+I:00021748:0	named_const	`BATTLE_VIEW_HEIGHT`	00021748,00021779	agent	畫面幾何：最先推入、成為 fd2_blit_rectangle 的第 6 個參數（列數） 【中性寫法】複製的列數 0xC0（192 列，戰場視窗 8 格 × 24）；src/ 寫成字面值 0xC0，沒有具名常數	
+I:0002174d:0	named_const	`BATTLE_VIEW_WIDTH`	0002174d,00021779	agent	畫面幾何：成為 fd2_blit_rectangle 的第 5 個參數（每列 byte 數） 【中性寫法】每列複製的 byte 數 0x138（312，戰場視窗 13 格 × 24）；src/ 寫成字面值 0x138，沒有具名常數	
+I:00021752:0	named_const	`WORK_AREA_PITCH`	00021752,00021779	agent	畫面幾何：成為 fd2_blit_rectangle 的第 4 個參數（來源列距） 【中性寫法】工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1C8，沒有具名常數	
+I:00021757:1	named_const	`EARTHQUAKE_TREMOR_CYCLE`	00021757,0002175c-00021765	agent	等於陣列長度：EBX 有號除以 ECX=4 的餘數 EDX 當框架 −0x50 起 4 項陣列的索引 【中性寫法】工作區指標陣列的項數 4（快速抖動以畫格計數 mod 4 輪替）；src/ 寫成 i % 4，沒有具名常數	
 I:00021760:1	compiler_idiom	有號除法前的符號擴展 SAR EDX,0x1F	0002175e,00021760,00021763	agent	IDIV 前把 EBX 的符號延伸到 EDX，原始碼沒有對應的 0x1F	
 S:00021765:R	local_array_elem	框架 −0x50 起工作區指標陣列第（畫格計數 mod 4）項：本畫格要顯示的工作區	00021763,00021765,00021769,0002176e,00021779	agent	3 個 PUSH 後 ESP 為入口 −0x5C，+0xC 得 −0x50；加 0x8088 後推入成為 fd2_blit_rectangle 的第 3 個參數（來源左上角）；輪替順序為原工作區、額外工作區 1、額外工作區 2、額外工作區 1	
-I:00021769:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	00021765,00021769,0002176e	agent	畫面幾何：加到工作區指標後成為 fd2_blit_rectangle 的來源	
-I:0002176f:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0002176f,00021779	agent	畫面幾何：成為 fd2_blit_rectangle 的第 2 個參數（目的地列距）	
-I:00021774:0	named_const	VGA 畫面 0xA0000 往下 4 列、往右 4 byte 的位址 0xA0504（4×0x140 + 4 = 0x504）；src/ 寫成字面值 0xA0504，沒有具名常數	00021774,00021779	agent	硬體位址：最後推入、成為 fd2_blit_rectangle 的第 1 個參數（目的地左上角），與 fd2_composite_battle_frame 的目的地相同	
+I:00021769:1	named_const	`WORK_AREA_VIEW_OFFSET`	00021765,00021769,0002176e	agent	畫面幾何：加到工作區指標後成為 fd2_blit_rectangle 的來源 【中性寫法】工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	
+I:0002176f:0	named_const	`SCREEN_PITCH`	0002176f,00021779	agent	畫面幾何：成為 fd2_blit_rectangle 的第 2 個參數（目的地列距） 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:00021774:0	named_const	`SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET`	00021774,00021779	agent	硬體位址：最後推入、成為 fd2_blit_rectangle 的第 1 個參數（目的地左上角），與 fd2_composite_battle_frame 的目的地相同 【中性寫法】VGA 畫面 0xA0000 往下 4 列、往右 4 byte 的位址 0xA0504（4×0x140 + 4 = 0x504）；src/ 寫成字面值 0xA0504，沒有具名常數	
 I:00021781:0	plain_value	fd2_delay_ms 的第 1 個參數：每畫格等待 10（0xA）毫秒	00021781,00021783	agent	成為 fd2_delay_ms 的第 1 個參數（該函式紀錄中為等待的毫秒數）；每個快速抖動畫格顯示後等待一次	
 I:0002178c:1	plain_value	快速抖動的畫格數 0x3C（60）	00021744,0002178c,0002178f	agent	EBX 從 0 起，≥0x3C 時結束；不等於任何陣列長度，是動畫長度	
 I:00021791:1	plain_value	播放音效的畫格上限 0x2B：畫格計數 < 0x2B 時才可能播放音效	00021791,00021794	agent	有號比較 JGE 跳過音效；配合 0x21796 的每 6 格，畫格 0、6、…、0x2A 共 8 次	
 I:00021796:1	plain_value	音效播放間隔 6 畫格（畫格計數 mod 6 為 0 時播放）	00021796-000217a6	agent	IDIV ECX=6 的餘數 EDX 為 0 時繼續到 0x217A8 播放音效	
 I:0002179f:1	compiler_idiom	有號除法前的符號擴展 SAR EDX,0x1F	0002179d,0002179f,000217a2	agent	IDIV 前把 EBX 的符號延伸到 EDX，原始碼沒有對應的 0x1F	
 I:000217a8:0	plain_value	fd2_play_sfx_with_handle 的第 3 個參數：播放次數 1	000217a8,000217b2	agent	最先推入、成為第 3 個參數（該函式紀錄中為播放次數，原樣傳給 AIL_set_sample_loop_count）	
-I:000217aa:0	named_const	`data_fd2_audio_status_effect_sfx_handle_ptr`（0x53B13）音效庫中的音效索引 0xD；src/ 寫成字面值 0xd，沒有具名常數	000217aa,000217ac,000217b2	agent	遊戲資源編號：成為 fd2_play_sfx_with_handle 的第 2 個參數（音效索引），第 1 個參數是 0x217AC 推入的 0x53B13 音效庫	
+I:000217aa:0	named_const	`0xd`	000217aa,000217ac,000217b2	agent	遊戲資源編號：成為 fd2_play_sfx_with_handle 的第 2 個參數（音效索引），第 1 個參數是 0x217AC 推入的 0x53B13 音效庫 【中性寫法】`data_fd2_audio_status_effect_sfx_handle_ptr`（0x53B13）音效庫中的音效索引 0xD；src/ 寫成字面值 0xd，沒有具名常數	
 S:000217c5:R	local_array_elem	工作區指標陣列第 1 項（−0x4C）：第 1 個額外工作區指標	000217c2,000217c5,000217c9	agent	ADD ESP,4 後 ESP 為入口 −0x50，+4 得 −0x4C；推入成為 free 的參數	
 S:000217d1:R	local_array_elem	工作區指標陣列第 2 項（−0x48）：第 2 個額外工作區指標	000217ce,000217d1,000217d5	agent	ESP 為入口 −0x50，+8 得 −0x48；推入成為 free 的參數	
-S:000217dd:R	local_array_elem	工作區指標陣列第 0 項（−0x50）：原本的 `data_fd2_graphics_work_area_ptr` 值	000217da,000217dd,000217e0	agent	ESP 為入口 −0x50；寫回 0x53A49 還原工作區指標	
+S:000217dd:R	local_array_elem	`data_fd2_graphics_work_area_ptr`	000217da,000217dd,000217e0	agent	ESP 為入口 −0x50；寫回 0x53A49 還原工作區指標 【中性寫法】工作區指標陣列第 0 項（−0x50）：原本的 `data_fd2_graphics_work_area_ptr` 值	
 S:000217f3:R	local_var	框架 −0x14 的 dword：原本的 `data_fd2_battle_scene_tile_gfx_ptr` 值	000217f0,000217f3,000217f7	agent	ESP 為入口 −0x50，+0x3C 得 −0x14；0x217EB 先 free 24px 圖塊庫，再把原值寫回 0x53A5D	
 I:000217fc:0	flag_value	fd2_composite_battle_frame 的旗標參數，值 0（不略過調色盤循環動畫）	000217fc,000217fe	agent	成為 fd2_composite_battle_frame 的第 1 個參數（該函式紀錄中為當布林用的旗標）；還原兩個全域後重新合成一次正常畫面	
 M:0002180a:R	array_elem	第 4 個參數指向的目標索引 byte 陣列第 EBX 項：本目標的 runtime_char 索引	0002180a,0002180d,00021811,00021824,00021828,00021838	agent	ESI = 第 4 個參數 + EBX 在 0x21824～0x21828 設定，fd2_calc_magic_damage 回傳非 0 時重讀同一 byte，推入成為 fd2_show_damage_number 的第 3 個參數（目標角色索引）；第 1 個參數 EAX 是傷害值	
-I:0002180e:0	named_const	傷害數字精靈中數字 0 的精靈編號 0x5E；src/ 寫成字面值 0x5e，沒有具名常數	0002180e,00021811	agent	遊戲資源編號：成為 fd2_show_damage_number 的第 2 個參數（該函式紀錄中為數字 0 圖示在精靈表中的編號，每位精靈編號是它加上該位數字）	
+I:0002180e:0	named_const	`UI_SPRITE_FLOAT_DIGITS_WHITE`	0002180e,00021811	agent	遊戲資源編號：成為 fd2_show_damage_number 的第 2 個參數（該函式紀錄中為數字 0 圖示在精靈表中的編號，每位精靈編號是它加上該位數字） 【中性寫法】傷害數字精靈中數字 0 的精靈編號 0x5E；src/ 寫成字面值 0x5e，沒有具名常數	
 S:0002181a:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標數	00021806,0002181a,0002181e	agent	ESP 為入口 −0x50，+0x5C 得入口 +0xC；與目標迴圈計數 EBX 有號比較，≤ 0 時不處理任何目標	
 S:00021820:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：法術編號	00021820,0002182e	agent	ESP 為入口 −0x50，+0x58 得入口 +8；最先推入，成為 fd2_calc_magic_damage 的第 2 個參數（該函式紀錄中為法術編號）	
 S:00021824:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目標的 runtime_char 索引 byte 陣列位址	00021820,00021824,00021828	agent	上一個 PUSH 後 ESP 為入口 −0x54，+0x64 得入口 +0x10；加上 EBX 得本目標那一 byte 的位址	

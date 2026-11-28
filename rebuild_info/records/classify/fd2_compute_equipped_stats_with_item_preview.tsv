@@ -1,54 +1,54 @@
 key	class	target	basis	judge	note	range
 S:0002efc8:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：預覽道具的道具編號	0002efb7-0002efc5,0002efc8,0002efcc	agent	PUSH 0x2C／CALL __CHK 返回後 PUSH 四個暫存器、SUB ESP,0x14，ESP 為入口 −0x24，[ESP+0x2C] 即入口 +8；推入成為 fd2_get_item_effect_entry 的第 1 個參數（道具編號），0x2EFD1 ADD ESP,4 清除	
-M:0002efd4:R	struct_field	預覽道具在 `data_fd2_battle_item_effect_table` 的那筆 +0（uint8，`item_effect` `type`）：預覽道具的類型	0002efcc,0002efd4,0002efd7	agent	依 fd2_get_item_effect_entry 的紀錄，回傳 EAX 是該筆（`type` 欄）的位址，[EAX] 即 `type`；MOVZX 後存到框架 −0x20	
+M:0002efd4:R	struct_field	`item_effect.type`	0002efcc,0002efd4,0002efd7	agent	依 fd2_get_item_effect_entry 的紀錄，回傳 EAX 是該筆（`type` 欄）的位址，[EAX] 即 `type`；MOVZX 後存到框架 −0x20 【中性寫法】預覽道具在 `data_fd2_battle_item_effect_table` 的那筆 +0（uint8，`item_effect` `type`）：預覽道具的類型	
 S:0002efd7:W	local_var	框架 −0x20 的 int：預覽道具的類型（`item_effect` `type`）	0002efd7,0002f052,0002f061	agent	ESP 為入口 −0x24，[ESP+4] 即 −0x20；迴圈中 0x2F052、0x2F061 與 0x14 比較，決定加總哪一類已裝備道具	
 S:0002efdb:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：角色索引 char_idx（`data_fd2_battle_runtime_char_array_ptr` 的筆索引）	0002efdb-0002efef	agent	[ESP+0x28] 即入口 +4；值乘 0x50 後加到 0x53A45 讀出的 runtime_char 陣列指標，得該角色紀錄的位址；不檢查範圍	
 I:0002efe1:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：索引 ×4（SHL 2）	0002efdf-0002efe4	agent	EDX=索引 SHL 2 得 idx*4，0x2EFE4 ADD ESI,EDX 得 idx*5，再由 0x2EFE6 SHL 4 得 idx*0x50；0x50 即 `RUNTIME_CHAR_SIZE`	
 I:0002efe6:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：idx*5 ×16（SHL 4）	0002efe4,0002efe6,0002efe9,0002efef	agent	ESI=idx*5 左移 4 得 idx*0x50，0x2EFEF 加到 runtime_char 陣列指標得第 idx 筆的位址	
 S:0002eff1:W	spill	框架 −0x24 的指標：第 char_idx 筆 `runtime_char` 紀錄的位址	0002efef,0002eff1,0002f002,0002f00f,0002f038	agent	[ESP] 即入口 −0x24；編譯器把 陣列指標+idx*0x50 的共同子運算式存在堆疊，後續 0x2F002、0x2F00F、0x2F038 讀回；src/ 只有陣列指標變數 `rc` 並以 rc[char_idx] 索引，沒有對應這個紀錄位址的變數	
-M:0002eff4:R	struct_field	`data_fd2_battle_runtime_char_array_ptr` 第 char_idx 筆 +0x37（int16，`runtime_char` `base_ap`）：未含裝備的 AP 基值	0002efef,0002eff4,0002effc,0002effe	agent	MOVSX 後加上預覽道具的 `ap`，作為 AP 合計初值存到框架 −0x18；與 fd2_recompute_runtime_char_total_stats 讀同一欄當 AP 基值	
-M:0002eff8:R	struct_field	預覽道具在 `data_fd2_battle_item_effect_table` 的那筆 +1（int16，`item_effect` `ap`）：攻擊加成	0002efcc,0002eff8,0002effc	agent	回傳指標是該筆的位址，[EAX+1] 即 +1 `ap`；加到 AP 基值	
+M:0002eff4:R	struct_field	`runtime_char.base_ap`	0002efef,0002eff4,0002effc,0002effe	agent	MOVSX 後加上預覽道具的 `ap`，作為 AP 合計初值存到框架 −0x18；與 fd2_recompute_runtime_char_total_stats 讀同一欄當 AP 基值 【中性寫法】`data_fd2_battle_runtime_char_array_ptr` 第 char_idx 筆 +0x37（int16，`runtime_char` `base_ap`）：未含裝備的 AP 基值	
+M:0002eff8:R	struct_field	`item_effect.ap`	0002efcc,0002eff8,0002effc	agent	回傳指標是該筆的位址，[EAX+1] 即 +1 `ap`；加到 AP 基值 【中性寫法】預覽道具在 `data_fd2_battle_item_effect_table` 的那筆 +1（int16，`item_effect` `ap`）：攻擊加成	
 S:0002effe:W	local_var	框架 −0x18 的 int：AP 合計（+0x37 基值加預覽道具與另一類已裝備道具的 `ap`，最後寫到輸出區塊 +0）	0002effe,0002f074,0002f090,0002f098	agent	[ESP+0xC] 即入口 −0x18；迴圈中 0x2F074 累加，迴圈後 0x2F090 讀出寫到第 3 個參數指向的區塊 +0	
 S:0002f002:R	spill	框架 −0x24 的指標：第 char_idx 筆 `runtime_char` 紀錄的位址（讀回）	0002eff1,0002f002,0002f005	agent	讀回 0x2EFF1 存的紀錄位址到 EBP，用來讀 +0x39	
-M:0002f005:R	struct_field	`data_fd2_battle_runtime_char_array_ptr` 第 char_idx 筆 +0x39（int16，`runtime_char` `base_dp`）：未含裝備的 DP 基值	0002f002,0002f005,0002f00d	agent	MOVSX 到 EBP 後加上預覽道具 `dp`；DP 合計整個函式都放在 EBP，沒有存到堆疊	
-M:0002f009:R	struct_field	預覽道具在 `data_fd2_battle_item_effect_table` 的那筆 +5（int16，`item_effect` `dp`）：防禦加成	0002efcc,0002f009,0002f00d	agent	[EAX+5] 即 +5 `dp`；加到 EBP 的 DP 合計	
+M:0002f005:R	struct_field	`runtime_char.base_dp`	0002f002,0002f005,0002f00d	agent	MOVSX 到 EBP 後加上預覽道具 `dp`；DP 合計整個函式都放在 EBP，沒有存到堆疊 【中性寫法】`data_fd2_battle_runtime_char_array_ptr` 第 char_idx 筆 +0x39（int16，`runtime_char` `base_dp`）：未含裝備的 DP 基值	
+M:0002f009:R	struct_field	`item_effect.dp`	0002efcc,0002f009,0002f00d	agent	[EAX+5] 即 +5 `dp`；加到 EBP 的 DP 合計 【中性寫法】預覽道具在 `data_fd2_battle_item_effect_table` 的那筆 +5（int16，`item_effect` `dp`）：防禦加成	
 S:0002f00f:R	spill	框架 −0x24 的指標：第 char_idx 筆 `runtime_char` 紀錄的位址（讀回）	0002eff1,0002f00f,0002f012	agent	讀回紀錄位址到 EDX，用來讀 +0x3E	
-M:0002f012:R	struct_field	`data_fd2_battle_runtime_char_array_ptr` 第 char_idx 筆 +0x3E（int16，`runtime_char` `base_dx`）：未含裝備的 DX 基值	0002f00f,0002f012,0002f01a,0002f025	agent	MOVSX 後的同一個值同時作為命中合計（加預覽道具 `ht`，0x2F01A）與閃避合計（加預覽道具 `ev`，0x2F025）的基值；與 fd2_recompute_runtime_char_total_stats 相同，閃避沒有獨立基值	
-M:0002f016:R	struct_field	預覽道具在 `data_fd2_battle_item_effect_table` 的那筆 +3（int16，`item_effect` `ht`）：命中加成	0002efcc,0002f016,0002f01a	agent	[EAX+3] 即 +3 `ht`；以 LEA 加到 DX 基值	
+M:0002f012:R	struct_field	`runtime_char.base_dx`	0002f00f,0002f012,0002f01a,0002f025	agent	MOVSX 後的同一個值同時作為命中合計（加預覽道具 `ht`，0x2F01A）與閃避合計（加預覽道具 `ev`，0x2F025）的基值；與 fd2_recompute_runtime_char_total_stats 相同，閃避沒有獨立基值 【中性寫法】`data_fd2_battle_runtime_char_array_ptr` 第 char_idx 筆 +0x3E（int16，`runtime_char` `base_dx`）：未含裝備的 DX 基值	
+M:0002f016:R	struct_field	`item_effect.ht`	0002efcc,0002f016,0002f01a	agent	[EAX+3] 即 +3 `ht`；以 LEA 加到 DX 基值 【中性寫法】預覽道具在 `data_fd2_battle_item_effect_table` 的那筆 +3（int16，`item_effect` `ht`）：命中加成	
 D:0002f01a:1	compiler_idiom	LEA EDI,[EDX+ESI*1] 的位移 0（以 LEA 做兩暫存器相加）	0002f01a,0002f01d	agent	位移 0、倍率 1 的 LEA 只是 EDX+ESI 的加法編碼，結果是命中合計初值，原始碼沒有對應的數值	
 S:0002f01d:W	local_var	框架 −0x14 的 int：命中合計（+0x3E 基值加預覽道具與另一類已裝備道具的 `ht`，最後寫到輸出區塊 +8）	0002f01d,0002f082,0002f09d,0002f0a1	agent	[ESP+0x10] 即入口 −0x14；迴圈中 0x2F082 累加，迴圈後 0x2F09D 讀出寫到輸出區塊 +8；EDI 在 0x2F02B 隨即被清成迴圈游標	
-M:0002f021:R	struct_field	預覽道具在 `data_fd2_battle_item_effect_table` 的那筆 +7（int16，`item_effect` `ev`）：閃避加成	0002efcc,0002f021,0002f025	agent	[EAX+7] 即 +7 `ev`；加到 EDX 仍保有的 DX 基值	
+M:0002f021:R	struct_field	`item_effect.ev`	0002efcc,0002f021,0002f025	agent	[EAX+7] 即 +7 `ev`；加到 EDX 仍保有的 DX 基值 【中性寫法】預覽道具在 `data_fd2_battle_item_effect_table` 的那筆 +7（int16，`item_effect` `ev`）：閃避加成	
 S:0002f027:W	local_var	框架 −0x1C 的 int：閃避合計（+0x3E 基值加預覽道具與另一類已裝備道具的 `ev`，最後寫到輸出區塊 +0xC）	0002f025,0002f027,0002f08a,0002f0a4,0002f0a8	agent	[ESP+8] 即入口 −0x1C；迴圈中 0x2F08A 累加，迴圈後 0x2F0A4 讀出寫到輸出區塊 +0xC	
-I:0002f030:1	named_const	`INVENTORY_SLOT_COUNT`（背包格數 8）	0002f02b-0002f033	agent	EDI 從 0 起逐格 INC，CMP EDI,8 後 JGE 有號比較跳出迴圈；8 等於 `inventory` 的格數	
+I:0002f030:1	named_const	`INVENTORY_SLOT_COUNT`	0002f02b-0002f033	agent	EDI 從 0 起逐格 INC，CMP EDI,8 後 JGE 有號比較跳出迴圈；8 等於 `inventory` 的格數 【中性寫法】`INVENTORY_SLOT_COUNT`（背包格數 8）	
 D:0002f035:1	stride_part	背包格每格 2 byte 的步距：LEA EAX,[EDI+EDI*1] 得 格索引×2	0002f035,0002f038,0002f03b	agent	基底與索引同為 EDI、倍率 1，相加即乘 2，對應 `inventory` 每格（旗標, 道具 ID）2 byte；再加紀錄位址與 0xA 得該格位址	
 S:0002f038:R	spill	框架 −0x24 的指標：第 char_idx 筆 `runtime_char` 紀錄的位址（讀回）	0002eff1,0002f038,0002f03b	agent	迴圈每格讀回紀錄位址加上 格索引×2	
-D:0002f03b:1	field_offset	`runtime_char` +0x0A：`inventory` 欄位起點	0002f035-0002f03b,0002f03e,0002f04d	agent	ESI = 紀錄位址 + 格索引×2 + 0xA，即第 slot 格的第 0 byte；0x2F03E 以 +1 讀道具 ID、0x2F04D 讀旗標	
+D:0002f03b:1	field_offset	`offsetof(runtime_char, inventory)`	0002f035-0002f03b,0002f03e,0002f04d	agent	ESI = 紀錄位址 + 格索引×2 + 0xA，即第 slot 格的第 0 byte；0x2F03E 以 +1 讀道具 ID、0x2F04D 讀旗標 【中性寫法】`runtime_char` +0x0A：`inventory` 欄位起點	
 M:0002f03e:R	array_elem	`data_fd2_battle_runtime_char_array_ptr` 第 char_idx 筆 +0x0A 起 `inventory`（8 格 × 2 byte）第 slot 格的第 1 byte：該格的道具 ID	0002f03b,0002f03e,0002f042,0002f043	agent	元素由迴圈游標 EDI 決定；MOVZX 後 PUSH 成為 fd2_get_item_effect_entry 的第 1 個參數，0x2F04A ADD ESP,4 清除；不論該格是否已裝備都會先呼叫	
 M:0002f04d:R	array_elem	`data_fd2_battle_runtime_char_array_ptr` 第 char_idx 筆 `inventory` 第 slot 格的第 0 byte：該格旗標	0002f03b,0002f04d,0002f050	agent	TEST 0x40 為 0 時 JZ 跳到 0x2F02F 換下一格	
-I:0002f04d:1	named_const	`SLOT_EQUIPPED`（背包格旗標的位元 0x40，已裝備）	0002f04d,0002f050	agent	TEST 的遮罩；只有已裝備的格才進入類型比較	
-I:0002f052:1	named_const	道具類型的武器／防具分界 0x14（`item_effect` `type` ≤0x14 為武器類、>0x14 為防具類）；src/ 寫成字面值 0x14，沒有具名常數	0002f052,0002f057	agent	預覽道具類型 >0x14（JG 有號）時跳到 0x2F061 的防具分支；武器類型碼由 0x01 起、`job_allowed_items` 中防具類型為 0x15 起，0x14 是兩類的界線（遊戲規則數值）	
+I:0002f04d:1	named_const	`SLOT_EQUIPPED`	0002f04d,0002f050	agent	TEST 的遮罩；只有已裝備的格才進入類型比較 【中性寫法】`SLOT_EQUIPPED`（背包格旗標的位元 0x40，已裝備）	
+I:0002f052:1	named_const	`ITEM_TYPE_WEAPON_LAST`	0002f052,0002f057	agent	預覽道具類型 >0x14（JG 有號）時跳到 0x2F061 的防具分支；武器類型碼由 0x01 起、`job_allowed_items` 中防具類型為 0x15 起，0x14 是兩類的界線（遊戲規則數值） 【中性寫法】道具類型的武器／防具分界 0x14（`item_effect` `type` ≤0x14 為武器類、>0x14 為防具類）；src/ 寫成字面值 0x14，沒有具名常數	
 S:0002f052:R	local_var	框架 −0x20 的 int：預覽道具的類型（讀出比較）	0002efd7,0002f052	agent	[ESP+4] 即入口 −0x20；0x2F04A ADD ESP,4 後 ESP 回到入口 −0x24	
-M:0002f059:R	struct_field	第 slot 格道具在 `data_fd2_battle_item_effect_table` 的那筆 +0（uint8，`item_effect` `type`）：已裝備道具的類型	0002f043,0002f048,0002f059,0002f05c	agent	迴圈中 fd2_get_item_effect_entry 的回傳 EAX 指向該筆的起點；預覽為武器類時讀出比較是否為防具類	
-I:0002f05c:1	named_const	道具類型的武器／防具分界 0x14；src/ 寫成字面值 0x14，沒有具名常數	0002f05c,0002f05f	agent	預覽為武器類（≤0x14）時，已裝備道具類型 >0x14（防具類）就 JG 跳到 0x2F070 加總；否則順流到 0x2F061 再判斷	
-I:0002f061:1	named_const	道具類型的武器／防具分界 0x14；src/ 寫成字面值 0x14，沒有具名常數	0002f061,0002f066	agent	預覽道具類型 ≤0x14 時 JLE 跳到 0x2F02F 換下一格（武器類預覽、已裝備的也是武器類時不加總，視為被預覽道具取代）	
+M:0002f059:R	struct_field	`item_effect.type`	0002f043,0002f048,0002f059,0002f05c	agent	迴圈中 fd2_get_item_effect_entry 的回傳 EAX 指向該筆的起點；預覽為武器類時讀出比較是否為防具類 【中性寫法】第 slot 格道具在 `data_fd2_battle_item_effect_table` 的那筆 +0（uint8，`item_effect` `type`）：已裝備道具的類型	
+I:0002f05c:1	named_const	`ITEM_TYPE_WEAPON_LAST`	0002f05c,0002f05f	agent	預覽為武器類（≤0x14）時，已裝備道具類型 >0x14（防具類）就 JG 跳到 0x2F070 加總；否則順流到 0x2F061 再判斷 【中性寫法】道具類型的武器／防具分界 0x14；src/ 寫成字面值 0x14，沒有具名常數	
+I:0002f061:1	named_const	`ITEM_TYPE_WEAPON_LAST`	0002f061,0002f066	agent	預覽道具類型 ≤0x14 時 JLE 跳到 0x2F02F 換下一格（武器類預覽、已裝備的也是武器類時不加總，視為被預覽道具取代） 【中性寫法】道具類型的武器／防具分界 0x14；src/ 寫成字面值 0x14，沒有具名常數	
 S:0002f061:R	local_var	框架 −0x20 的 int：預覽道具的類型（讀出比較）	0002efd7,0002f061	agent	[ESP+4] 即入口 −0x20；兩條進入路徑（0x2F057 跳入與 0x2F05F 順流）ESP 都是入口 −0x24	
-M:0002f068:R	struct_field	第 slot 格道具在 `data_fd2_battle_item_effect_table` 的那筆 +0（uint8，`item_effect` `type`）：已裝備道具的類型	0002f043,0002f068,0002f06b	agent	預覽為防具類時讀出比較是否為武器類	
-I:0002f06b:1	named_const	道具類型的武器／防具分界 0x14；src/ 寫成字面值 0x14，沒有具名常數	0002f06b,0002f06e	agent	預覽為防具類時，已裝備道具類型 >0x14（同為防具類）就 JG 跳到 0x2F02F 不加總；≤0x14（武器類）順流到 0x2F070 加總	
-M:0002f070:R	struct_field	第 slot 格道具在 `data_fd2_battle_item_effect_table` 的那筆 +1（int16，`item_effect` `ap`）：攻擊加成	0002f043,0002f070,0002f074	agent	[EAX+1] 即 +1 `ap`；加到框架 −0x18 的 AP 合計	
+M:0002f068:R	struct_field	`item_effect.type`	0002f043,0002f068,0002f06b	agent	預覽為防具類時讀出比較是否為武器類 【中性寫法】第 slot 格道具在 `data_fd2_battle_item_effect_table` 的那筆 +0（uint8，`item_effect` `type`）：已裝備道具的類型	
+I:0002f06b:1	named_const	`ITEM_TYPE_WEAPON_LAST`	0002f06b,0002f06e	agent	預覽為防具類時，已裝備道具類型 >0x14（同為防具類）就 JG 跳到 0x2F02F 不加總；≤0x14（武器類）順流到 0x2F070 加總 【中性寫法】道具類型的武器／防具分界 0x14；src/ 寫成字面值 0x14，沒有具名常數	
+M:0002f070:R	struct_field	`item_effect.ap`	0002f043,0002f070,0002f074	agent	[EAX+1] 即 +1 `ap`；加到框架 −0x18 的 AP 合計 【中性寫法】第 slot 格道具在 `data_fd2_battle_item_effect_table` 的那筆 +1（int16，`item_effect` `ap`）：攻擊加成	
 S:0002f074:R	local_var	框架 −0x18 的 int：AP 合計（讀出累加）	0002f074	agent	[ESP+0xC] 即入口 −0x18	
 S:0002f074:W	local_var	框架 −0x18 的 int：AP 合計（寫回累加結果）	0002f074	agent	ADD 記憶體運算元的寫回，加上另一類已裝備道具的 `ap`	
-M:0002f078:R	struct_field	第 slot 格道具在 `data_fd2_battle_item_effect_table` 的那筆 +5（int16，`item_effect` `dp`）：防禦加成	0002f043,0002f078,0002f07c	agent	[EAX+5] 即 +5 `dp`；加到 EBP 的 DP 合計	
-M:0002f07e:R	struct_field	第 slot 格道具在 `data_fd2_battle_item_effect_table` 的那筆 +3（int16，`item_effect` `ht`）：命中加成	0002f043,0002f07e,0002f082	agent	[EAX+3] 即 +3 `ht`；加到框架 −0x14 的命中合計	
+M:0002f078:R	struct_field	`item_effect.dp`	0002f043,0002f078,0002f07c	agent	[EAX+5] 即 +5 `dp`；加到 EBP 的 DP 合計 【中性寫法】第 slot 格道具在 `data_fd2_battle_item_effect_table` 的那筆 +5（int16，`item_effect` `dp`）：防禦加成	
+M:0002f07e:R	struct_field	`item_effect.ht`	0002f043,0002f07e,0002f082	agent	[EAX+3] 即 +3 `ht`；加到框架 −0x14 的命中合計 【中性寫法】第 slot 格道具在 `data_fd2_battle_item_effect_table` 的那筆 +3（int16，`item_effect` `ht`）：命中加成	
 S:0002f082:R	local_var	框架 −0x14 的 int：命中合計（讀出累加）	0002f082	agent	[ESP+0x10] 即入口 −0x14	
 S:0002f082:W	local_var	框架 −0x14 的 int：命中合計（寫回累加結果）	0002f082	agent	加上道具 `ht` 後寫回	
-M:0002f086:R	struct_field	第 slot 格道具在 `data_fd2_battle_item_effect_table` 的那筆 +7（int16，`item_effect` `ev`）：閃避加成	0002f043,0002f086,0002f08a	agent	[EAX+7] 即 +7 `ev`；加到框架 −0x1C 的閃避合計	
+M:0002f086:R	struct_field	`item_effect.ev`	0002f043,0002f086,0002f08a	agent	[EAX+7] 即 +7 `ev`；加到框架 −0x1C 的閃避合計 【中性寫法】第 slot 格道具在 `data_fd2_battle_item_effect_table` 的那筆 +7（int16，`item_effect` `ev`）：閃避加成	
 S:0002f08a:R	local_var	框架 −0x1C 的 int：閃避合計（讀出累加）	0002f08a	agent	[ESP+8] 即入口 −0x1C	
 S:0002f08a:W	local_var	框架 −0x1C 的 int：閃避合計（寫回累加結果）	0002f08a,0002f08e	agent	加上道具 `ev` 後寫回，JMP 回 0x2F02F 換下一格	
 S:0002f090:R	local_var	框架 −0x18 的 int：AP 合計（迴圈結束後讀出）	0002f033,0002f090,0002f098	agent	EDI 達 8 時 JGE 跳到這裡；讀出後寫到輸出區塊 +0	
 S:0002f094:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：輸出區塊的位址（4 個 int32：AP、DP、命中、閃避）	0002f094,0002f098-0002f0a8	agent	[ESP+0x30] 即入口 +0xC；唯一的呼叫者 fd2_render_party_roster_with_item_stat_preview 在 0x2EC3A 以 MOV EAX,ESP 取自己的堆疊位址，0x2EC3C 推入成為這個參數	
-M:0002f098:W	struct_field	參數 3 指向的區塊 +0（int32）：含預覽道具的 AP	0002f090,0002f094,0002f098	agent	寫入框架 −0x18 的 AP 合計（32 bit，不截成 16 bit）	
-M:0002f09a:W	struct_field	參數 3 指向的區塊 +4（int32）：含預覽道具的 DP	0002f00d,0002f07c,0002f094,0002f09a	agent	寫入 EBP 中的 DP 合計	
+M:0002f098:W	struct_field	`equip_preview_stats.ap`	0002f090,0002f094,0002f098	agent	寫入框架 −0x18 的 AP 合計（32 bit，不截成 16 bit） 【中性寫法】參數 3 指向的區塊 +0（int32）：含預覽道具的 AP	
+M:0002f09a:W	struct_field	`equip_preview_stats.dp`	0002f00d,0002f07c,0002f094,0002f09a	agent	寫入 EBP 中的 DP 合計 【中性寫法】參數 3 指向的區塊 +4（int32）：含預覽道具的 DP	
 S:0002f09d:R	local_var	框架 −0x14 的 int：命中合計（迴圈結束後讀出）	0002f09d,0002f0a1	agent	讀出後寫到輸出區塊 +8	
-M:0002f0a1:W	struct_field	參數 3 指向的區塊 +8（int32）：含預覽道具的命中	0002f094,0002f09d,0002f0a1	agent	寫入框架 −0x14 的命中合計	
+M:0002f0a1:W	struct_field	`equip_preview_stats.hit`	0002f094,0002f09d,0002f0a1	agent	寫入框架 −0x14 的命中合計 【中性寫法】參數 3 指向的區塊 +8（int32）：含預覽道具的命中	
 S:0002f0a4:R	local_var	框架 −0x1C 的 int：閃避合計（迴圈結束後讀出）	0002f0a4,0002f0a8	agent	讀出後寫到輸出區塊 +0xC	
-M:0002f0a8:W	struct_field	參數 3 指向的區塊 +0xC（int32）：含預覽道具的閃避	0002f094,0002f0a4,0002f0a8	agent	寫入框架 −0x1C 的閃避合計；之後 0x2F0AB JMP 到 0x2D7B5 的共用尾段 ADD ESP,0x14、POP 四個暫存器、RET	
+M:0002f0a8:W	struct_field	`equip_preview_stats.evade`	0002f094,0002f0a4,0002f0a8	agent	寫入框架 −0x1C 的閃避合計；之後 0x2F0AB JMP 到 0x2D7B5 的共用尾段 ADD ESP,0x14、POP 四個暫存器、RET 【中性寫法】參數 3 指向的區塊 +0xC（int32）：含預覽道具的閃避	

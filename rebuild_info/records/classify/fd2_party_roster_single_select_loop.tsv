@@ -1,40 +1,40 @@
 key	class	target	basis	judge	note	range
-I:0002e6c6:0	named_const	malloc 的第 1 個參數（配置 byte 數）：320×200 一個畫面緩衝區的 byte 數，值 0xFA00；src/ 寫成字面值 64000	0002e6c6,0002e6cb,0002e6d3	agent	回傳指標存入 `data_fd2_ui_slide_anim_accumulator_buf_ptr`，之後以第 2 個參數傳給 fd2_slide_panel_down_step 當 0xFA00 byte 畫面工作區（0x2E77B）	
-I:0002e6d8:0	named_const	malloc 的第 1 個參數（配置 byte 數）：320×200 一個畫面緩衝區的 byte 數，值 0xFA00；src/ 寫成字面值 64000	0002e6d8,0002e6dd,0002e6e5	agent	回傳指標存入 `data_fd2_ui_slide_bg_snapshot_buf_ptr`，隨即以 memmove 從 VGA 複製整個畫面進去	
-I:0002e6ea:0	named_const	malloc 的第 1 個參數（配置 byte 數）：320×200 一個畫面緩衝區的 byte 數，值 0xFA00；src/ 寫成字面值 64000	0002e6ea,0002e6ef,0002e6f7	agent	回傳指標存入 `data_fd2_ui_slide_composed_target_buf_ptr`，之後當名單面板的合成畫面	
-I:0002e6fc:0	named_const	memmove 的第 3 個參數（複製 byte 數）：320×200 一個畫面緩衝區的 byte 數，值 0xFA00；src/ 寫成字面值 64000	0002e6fc,0002e70c	agent	最先推入成為第 3 個參數；把整個 VGA 畫面複製到背景快照緩衝區	
-I:0002e701:0	named_const	memmove 的第 2 個參數（來源）：mode 13h VGA 顯示記憶體位址，值 0xA0000；src/ 寫成字面值 0xa0000	0002e701,0002e706,0002e70c	agent	第 1 個參數是 0x2E706 推入的 `data_fd2_ui_slide_bg_snapshot_buf_ptr`，即把目前畫面存成背景快照	
-I:0002e714:0	named_const	memmove 的第 3 個參數（複製 byte 數）：320×200 一個畫面緩衝區的 byte 數，值 0xFA00；src/ 寫成字面值 64000	0002e714,0002e719,0002e71f,0002e725	agent	來源是背景快照（0x2E719）、目的是合成緩衝區（0x2E71F），合成畫面以目前畫面為底	
+I:0002e6c6:0	named_const	`SCREEN_SIZE`	0002e6c6,0002e6cb,0002e6d3	agent	回傳指標存入 `data_fd2_ui_slide_anim_accumulator_buf_ptr`，之後以第 2 個參數傳給 fd2_slide_panel_down_step 當 0xFA00 byte 畫面工作區（0x2E77B） 【中性寫法】malloc 的第 1 個參數（配置 byte 數）：320×200 一個畫面緩衝區的 byte 數，值 0xFA00；src/ 寫成字面值 64000	
+I:0002e6d8:0	named_const	`SCREEN_SIZE`	0002e6d8,0002e6dd,0002e6e5	agent	回傳指標存入 `data_fd2_ui_slide_bg_snapshot_buf_ptr`，隨即以 memmove 從 VGA 複製整個畫面進去 【中性寫法】malloc 的第 1 個參數（配置 byte 數）：320×200 一個畫面緩衝區的 byte 數，值 0xFA00；src/ 寫成字面值 64000	
+I:0002e6ea:0	named_const	`SCREEN_SIZE`	0002e6ea,0002e6ef,0002e6f7	agent	回傳指標存入 `data_fd2_ui_slide_composed_target_buf_ptr`，之後當名單面板的合成畫面 【中性寫法】malloc 的第 1 個參數（配置 byte 數）：320×200 一個畫面緩衝區的 byte 數，值 0xFA00；src/ 寫成字面值 64000	
+I:0002e6fc:0	named_const	`SCREEN_SIZE`	0002e6fc,0002e70c	agent	最先推入成為第 3 個參數；把整個 VGA 畫面複製到背景快照緩衝區 【中性寫法】memmove 的第 3 個參數（複製 byte 數）：320×200 一個畫面緩衝區的 byte 數，值 0xFA00；src/ 寫成字面值 64000	
+I:0002e701:0	named_const	`SCREEN_BASE`	0002e701,0002e706,0002e70c	agent	第 1 個參數是 0x2E706 推入的 `data_fd2_ui_slide_bg_snapshot_buf_ptr`，即把目前畫面存成背景快照 【中性寫法】memmove 的第 2 個參數（來源）：mode 13h VGA 顯示記憶體位址，值 0xA0000；src/ 寫成字面值 0xa0000	
+I:0002e714:0	named_const	`SCREEN_SIZE`	0002e714,0002e719,0002e71f,0002e725	agent	來源是背景快照（0x2E719）、目的是合成緩衝區（0x2E71F），合成畫面以目前畫面為底 【中性寫法】memmove 的第 3 個參數（複製 byte 數）：320×200 一個畫面緩衝區的 byte 數，值 0xFA00；src/ 寫成字面值 64000	
 M:0002e73e:R	array_elem	`data_fd2_ui_menu_screen_sprite_atlas_buf_ptr` 指向的選單精靈圖集 +6 起的位移表第 0x10 項（+0x46，從圖集起點到名單面板底圖精靈資料的 byte 位移）	0002e739,0002e73e,0002e746,0002e752	agent	+0x46 = 6 + 0x10×4，與 fd2_open_shop_dialog_panel 0x2E134 對同一位移表同一項的存取一致；ADD 把位移加回 0x2E739 讀出的圖集起點，以 PUSH EAX 成為 fd2_dialog_sprite_blit_normal 的第 2 個參數（精靈資料指標）	
-I:0002e741:0	named_const	fd2_dialog_sprite_blit_normal 的第 3 個參數（目的列距）：畫面寬度 320 byte，值 0x140；src/ 寫成字面值 0x140	0002e741,0002e752	agent	目的緩衝區是 320×200 的合成緩衝區，列距等於畫面寬度	
-I:0002e74c:1	named_const	合成緩衝區中面板左上角的位移，值 0x8C05 = 0x70×0x140 + 5（第 0x70 列、第 5 欄）；src/ 寫成字面值 0x8c05	0002e747,0002e74c,0002e751,0002e752	agent	加到 0x2E747 讀出的 `data_fd2_ui_slide_composed_target_buf_ptr` 上，成為 fd2_dialog_sprite_blit_normal 的第 1 個參數（目的位址）；與 fd2_slide_panel_down_step 取面板來源的位移 0x8C05 相同	
+I:0002e741:0	named_const	`SCREEN_PITCH`	0002e741,0002e752	agent	目的緩衝區是 320×200 的合成緩衝區，列距等於畫面寬度 【中性寫法】fd2_dialog_sprite_blit_normal 的第 3 個參數（目的列距）：畫面寬度 320 byte，值 0x140；src/ 寫成字面值 0x140	
+I:0002e74c:1	named_const	`PIXEL_ADDR(0, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x70)`	0002e747,0002e74c,0002e751,0002e752	agent	加到 0x2E747 讀出的 `data_fd2_ui_slide_composed_target_buf_ptr` 上，成為 fd2_dialog_sprite_blit_normal 的第 1 個參數（目的位址）；與 fd2_slide_panel_down_step 取面板來源的位移 0x8C05 相同 【中性寫法】合成緩衝區中面板左上角的位移，值 0x8C05 = 0x70×0x140 + 5（第 0x70 列、第 5 欄）；src/ 寫成字面值 0x8c05	
 I:0002e76e:1	plain_value	滑動畫格計數 EBX 的初值 5（畫格 5 到 0 共 6 格）	0002e76e,0002e773,0002e790-0002e793	agent	迴圈以 DEC EBX、TEST EBX,EBX、JGE 從 5 遞減到 0；是不等於陣列長度的計數	
-I:0002e781:2	plain_value	每畫格面板起始列的位移量，值 0xD（13 列）	0002e781,0002e784,0002e787,0002e788	agent	畫格計數 ×0xD + 0x70 成為 fd2_slide_panel_down_step 的第 1 個參數（面板起始列 y），依序為 0xB1、0xA4、0x97、0x8A、0x7D、0x70；是公式中的比例係數	
-I:0002e784:1	named_const	面板最終停留的起始列，值 0x70（與合成緩衝區面板位移 0x8C05 的第 0x70 列相同）；src/ 寫成字面值 0x70	0002e781,0002e784,0002e787,0002e788	agent	最後一格（EBX=0）的 y 正好是 0x70，面板滑到它在合成畫面中的位置；畫面幾何。第 2、3 個參數是 0x2E77B 的工作區與 0x2E775 的合成緩衝區	
-I:0002e795:0	named_const	fd2_wait_input_with_chapter_dialog_blink 的第 1 個參數（繪製模式）：3，名單格子加箭頭；src/ 寫成字面值 3，沒有具名常數	0002e795,0002e797,0002e79c	agent	依 callee 紀錄繪製模式原樣傳給 fd2_render_chapter_intro_dialog_panels，3 是名單格子加箭頭；列舉值	
-I:0002e79f:1	named_const	INT 16h 掃描碼 0x4D（→）	0002e797,0002e79f,0002e7a2	agent	遊戲按鍵；比較 fd2_wait_input_with_chapter_dialog_blink 回傳的掃描碼，游標在不是最後一格（`data_fd2_shared_menu_party_member_count` − 1，0x2E7A4-0x2E7AA）時加 1	
+I:0002e781:2	plain_value	`DIALOG_SLIDE_ROWS_PER_FRAME`	0002e781,0002e784,0002e787,0002e788	agent	畫格計數 ×0xD + 0x70 成為 fd2_slide_panel_down_step 的第 1 個參數（面板起始列 y），依序為 0xB1、0xA4、0x97、0x8A、0x7D、0x70；是公式中的比例係數 【中性寫法】每畫格面板起始列的位移量，值 0xD（13 列）	
+I:0002e784:1	named_const	`DIALOG_FRAME_BOTTOM_ROW`	0002e781,0002e784,0002e787,0002e788	agent	最後一格（EBX=0）的 y 正好是 0x70，面板滑到它在合成畫面中的位置；畫面幾何。第 2、3 個參數是 0x2E77B 的工作區與 0x2E775 的合成緩衝區 【中性寫法】面板最終停留的起始列，值 0x70（與合成緩衝區面板位移 0x8C05 的第 0x70 列相同）；src/ 寫成字面值 0x70	
+I:0002e795:0	named_const	`MENU_PANEL_ROSTER_GRID`	0002e795,0002e797,0002e79c	agent	依 callee 紀錄繪製模式原樣傳給 fd2_render_chapter_intro_dialog_panels，3 是名單格子加箭頭；列舉值 【中性寫法】fd2_wait_input_with_chapter_dialog_blink 的第 1 個參數（繪製模式）：3，名單格子加箭頭；src/ 寫成字面值 3，沒有具名常數	
+I:0002e79f:1	named_const	`SCANCODE_RIGHT`	0002e797,0002e79f,0002e7a2	agent	遊戲按鍵；比較 fd2_wait_input_with_chapter_dialog_blink 回傳的掃描碼，游標在不是最後一格（`data_fd2_shared_menu_party_member_count` − 1，0x2E7A4-0x2E7AA）時加 1 【中性寫法】INT 16h 掃描碼 0x4D（→）	
 I:0002e7b6:0	plain_value	fd2_play_sfx_with_handle 的第 3 個參數：播放次數 1	0002e7b6,0002e7c0	agent	最先推入；依 callee 紀錄第 3 個參數原樣當 AIL_set_sample_loop_count 的次數	
-I:0002e7b8:0	named_const	0x53EEC（`data_fd2_audio_fdother_sfx_bank_buf_ptr`）音效庫中的音效索引 0（游標移動音效）；src/ 寫成字面值 0，沒有具名常數	0002e7b8,0002e7ba,0002e7c0	agent	遊戲 ID：fd2_play_sfx_with_handle 的第 2 個參數，依 callee 紀錄是音效庫內的樣本索引；音效庫是 0x2E7BA 推入的第 1 個參數	
-I:0002e7d9:1	named_const	名單格子一頁可見的格數 6（2 欄 × 3 列）；src/ 寫成字面值 5（以 > 5 比較），沒有具名常數	0002e7ce,0002e7d3,0002e7d9,0002e7dc	agent	游標 − 捲動位移 `data_fd2_ui_menu_scroll_offset` 達到 6（JL 不成立）表示游標移出可見區下緣，捲動位移加 2 並播放往上捲動；與 fd2_render_party_roster_grid 0x2EABE 的可見格數 6 相同	
-I:0002e7de:1	named_const	名單格子的欄數 2（捲動位移每次前進一列 = 2 格）；src/ 寫成字面值 2，沒有具名常數	0002e7de,0002e7e5	agent	捲動位移以格為單位，一列有 2 格（fd2_render_party_roster_grid 0x2EB49 的欄數 2）；加 2 後呼叫 fd2_animate_scroll_up_in_shop_dialog 播一列的捲動動畫	
-I:0002e7ea:0	named_const	fd2_render_party_roster_grid 的第 2 個參數（目的畫面基底）：mode 13h VGA 顯示記憶體位址，值 0xA0000；src/ 寫成字面值 0xa0000	0002e7ea,0002e7ef,0002e7f5	agent	依 callee 紀錄第 2 個參數是目的畫面基底；游標移動後直接重畫到 VGA，第 1 個參數是 0x2E7EF 推入的游標 `data_fd2_ui_menu_cursor_idx`	
-I:0002e802:1	named_const	INT 16h 掃描碼 0x4B（←）	0002e802,0002e805	agent	遊戲按鍵；游標不為 0（0x2E807）時減 1	
+I:0002e7b8:0	named_const	`COMMON_SFX_CURSOR_MOVE`	0002e7b8,0002e7ba,0002e7c0	agent	遊戲 ID：fd2_play_sfx_with_handle 的第 2 個參數，依 callee 紀錄是音效庫內的樣本索引；音效庫是 0x2E7BA 推入的第 1 個參數 【中性寫法】0x53EEC（`data_fd2_audio_fdother_sfx_bank_buf_ptr`）音效庫中的音效索引 0（游標移動音效）；src/ 寫成字面值 0，沒有具名常數	
+I:0002e7d9:1	named_const	`MENU_GRID_VISIBLE_CELLS`	0002e7ce,0002e7d3,0002e7d9,0002e7dc	agent	游標 − 捲動位移 `data_fd2_ui_menu_scroll_offset` 達到 6（JL 不成立）表示游標移出可見區下緣，捲動位移加 2 並播放往上捲動；與 fd2_render_party_roster_grid 0x2EABE 的可見格數 6 相同 【中性寫法】名單格子一頁可見的格數 6（2 欄 × 3 列）；src/ 寫成字面值 5（以 > 5 比較），沒有具名常數	
+I:0002e7de:1	named_const	`MENU_GRID_COLUMNS`	0002e7de,0002e7e5	agent	捲動位移以格為單位，一列有 2 格（fd2_render_party_roster_grid 0x2EB49 的欄數 2）；加 2 後呼叫 fd2_animate_scroll_up_in_shop_dialog 播一列的捲動動畫 【中性寫法】名單格子的欄數 2（捲動位移每次前進一列 = 2 格）；src/ 寫成字面值 2，沒有具名常數	
+I:0002e7ea:0	named_const	`SCREEN_BASE`	0002e7ea,0002e7ef,0002e7f5	agent	依 callee 紀錄第 2 個參數是目的畫面基底；游標移動後直接重畫到 VGA，第 1 個參數是 0x2E7EF 推入的游標 `data_fd2_ui_menu_cursor_idx` 【中性寫法】fd2_render_party_roster_grid 的第 2 個參數（目的畫面基底）：mode 13h VGA 顯示記憶體位址，值 0xA0000；src/ 寫成字面值 0xa0000	
+I:0002e802:1	named_const	`SCANCODE_LEFT`	0002e802,0002e805	agent	遊戲按鍵；游標不為 0（0x2E807）時減 1 【中性寫法】INT 16h 掃描碼 0x4B（←）	
 I:0002e807:1	plain_value	游標 `data_fd2_ui_menu_cursor_idx` 與 0 比較（第一格）	0002e807,0002e80e	agent	等於 0 時 ← 不動作，直接跳到 0x2E8C2 的迴圈條件；0 的比較	
 I:0002e814:0	plain_value	fd2_play_sfx_with_handle 的第 3 個參數：播放次數 1	0002e814,0002e81e	agent	最先推入；依 callee 紀錄第 3 個參數是播放次數	
-I:0002e816:0	named_const	0x53EEC（`data_fd2_audio_fdother_sfx_bank_buf_ptr`）音效庫中的音效索引 0（游標移動音效）；src/ 寫成字面值 0，沒有具名常數	0002e816,0002e818,0002e81e	agent	遊戲 ID：fd2_play_sfx_with_handle 的第 2 個參數，依 callee 紀錄是樣本索引	
-I:0002e839:1	named_const	名單格子的欄數 2（捲動位移每次後退一列 = 2 格）；src/ 寫成字面值 2，沒有具名常數	0002e82c,0002e831,0002e837,0002e839,0002e840	agent	游標小於捲動位移（JGE 不成立，有號）表示游標移出可見區上緣，捲動位移減 2 後呼叫 fd2_animate_scroll_down_in_shop_dialog 播一列的捲動動畫	
-I:0002e847:1	named_const	INT 16h 掃描碼 0x48（↑）	0002e847,0002e84a	agent	遊戲按鍵；游標不小於 2（0x2E84C）時減 2，跳到 0x2E82C 的捲動檢查	
-I:0002e84c:1	named_const	名單格子的欄數 2（游標在第 0 列時 ↑ 不動作）；src/ 寫成 > 1 的比較，沒有具名常數	0002e84c,0002e853	agent	有號比較游標 < 2 即在第一列（2 欄），JL 直接跳到迴圈條件；與 0x2E86B 每次減的 2 是同一欄數	
+I:0002e816:0	named_const	`COMMON_SFX_CURSOR_MOVE`	0002e816,0002e818,0002e81e	agent	遊戲 ID：fd2_play_sfx_with_handle 的第 2 個參數，依 callee 紀錄是樣本索引 【中性寫法】0x53EEC（`data_fd2_audio_fdother_sfx_bank_buf_ptr`）音效庫中的音效索引 0（游標移動音效）；src/ 寫成字面值 0，沒有具名常數	
+I:0002e839:1	named_const	`MENU_GRID_COLUMNS`	0002e82c,0002e831,0002e837,0002e839,0002e840	agent	游標小於捲動位移（JGE 不成立，有號）表示游標移出可見區上緣，捲動位移減 2 後呼叫 fd2_animate_scroll_down_in_shop_dialog 播一列的捲動動畫 【中性寫法】名單格子的欄數 2（捲動位移每次後退一列 = 2 格）；src/ 寫成字面值 2，沒有具名常數	
+I:0002e847:1	named_const	`SCANCODE_UP`	0002e847,0002e84a	agent	遊戲按鍵；游標不小於 2（0x2E84C）時減 2，跳到 0x2E82C 的捲動檢查 【中性寫法】INT 16h 掃描碼 0x48（↑）	
+I:0002e84c:1	named_const	`MENU_GRID_COLUMNS`	0002e84c,0002e853	agent	有號比較游標 < 2 即在第一列（2 欄），JL 直接跳到迴圈條件；與 0x2E86B 每次減的 2 是同一欄數 【中性寫法】名單格子的欄數 2（游標在第 0 列時 ↑ 不動作）；src/ 寫成 > 1 的比較，沒有具名常數	
 I:0002e859:0	plain_value	fd2_play_sfx_with_handle 的第 3 個參數：播放次數 1	0002e859,0002e863	agent	最先推入；依 callee 紀錄第 3 個參數是播放次數	
-I:0002e85b:0	named_const	0x53EEC（`data_fd2_audio_fdother_sfx_bank_buf_ptr`）音效庫中的音效索引 0（游標移動音效）；src/ 寫成字面值 0，沒有具名常數	0002e85b,0002e85d,0002e863	agent	遊戲 ID：fd2_play_sfx_with_handle 的第 2 個參數，依 callee 紀錄是樣本索引	
-I:0002e86b:1	named_const	名單格子的欄數 2（↑ 一次移動一列 = 2 格）；src/ 寫成字面值 2，沒有具名常數	0002e86b,0002e872	agent	游標減 2 後 JMP 到 0x2E82C 與 ← 共用的上緣捲動檢查	
-I:0002e874:1	named_const	INT 16h 掃描碼 0x50（↓）	0002e874,0002e877	agent	遊戲按鍵；游標小於名單人數 − 2（0x2E879-0x2E887）時加 2，跳到 0x2E7CE 的捲動檢查	
-I:0002e87e:1	named_const	名單格子的欄數 2（↓ 要下一列仍有對應格）；src/ 寫成 count - 2，沒有具名常數	0002e879,0002e87e,0002e881,0002e887	agent	`data_fd2_shared_menu_party_member_count` − 2 ≤ 游標（有號 JLE）時不動作，即游標 + 2 必須小於人數；與 0x2E89B 加的 2 是同一欄數	
+I:0002e85b:0	named_const	`COMMON_SFX_CURSOR_MOVE`	0002e85b,0002e85d,0002e863	agent	遊戲 ID：fd2_play_sfx_with_handle 的第 2 個參數，依 callee 紀錄是樣本索引 【中性寫法】0x53EEC（`data_fd2_audio_fdother_sfx_bank_buf_ptr`）音效庫中的音效索引 0（游標移動音效）；src/ 寫成字面值 0，沒有具名常數	
+I:0002e86b:1	named_const	`MENU_GRID_COLUMNS`	0002e86b,0002e872	agent	游標減 2 後 JMP 到 0x2E82C 與 ← 共用的上緣捲動檢查 【中性寫法】名單格子的欄數 2（↑ 一次移動一列 = 2 格）；src/ 寫成字面值 2，沒有具名常數	
+I:0002e874:1	named_const	`SCANCODE_DOWN`	0002e874,0002e877	agent	遊戲按鍵；游標小於名單人數 − 2（0x2E879-0x2E887）時加 2，跳到 0x2E7CE 的捲動檢查 【中性寫法】INT 16h 掃描碼 0x50（↓）	
+I:0002e87e:1	named_const	`MENU_GRID_COLUMNS`	0002e879,0002e87e,0002e881,0002e887	agent	`data_fd2_shared_menu_party_member_count` − 2 ≤ 游標（有號 JLE）時不動作，即游標 + 2 必須小於人數；與 0x2E89B 加的 2 是同一欄數 【中性寫法】名單格子的欄數 2（↓ 要下一列仍有對應格）；src/ 寫成 count - 2，沒有具名常數	
 I:0002e889:0	plain_value	fd2_play_sfx_with_handle 的第 3 個參數：播放次數 1	0002e889,0002e893	agent	最先推入；依 callee 紀錄第 3 個參數是播放次數	
-I:0002e88b:0	named_const	0x53EEC（`data_fd2_audio_fdother_sfx_bank_buf_ptr`）音效庫中的音效索引 0（游標移動音效）；src/ 寫成字面值 0，沒有具名常數	0002e88b,0002e88d,0002e893	agent	遊戲 ID：fd2_play_sfx_with_handle 的第 2 個參數，依 callee 紀錄是樣本索引	
-I:0002e89b:1	named_const	名單格子的欄數 2（↓ 一次移動一列 = 2 格）；src/ 寫成字面值 2，沒有具名常數	0002e89b,0002e8a2	agent	游標加 2 後 JMP 到 0x2E7CE 與 → 共用的下緣捲動檢查	
-I:0002e8a7:1	named_const	INT 16h 掃描碼 0x1C（Enter）	0002e8a7,0002e8aa,0002e8b1	agent	遊戲按鍵；與 0x39 相同，回傳值設為 1（確定）。依 callee 紀錄 0xE0 與 Insert 也被改成 0x1C	
-I:0002e8ac:1	named_const	INT 16h 掃描碼 0x39（空白鍵）	0002e8ac,0002e8af,0002e8b1	agent	遊戲按鍵；與 Enter 相同，回傳值設為 1（確定）	
-I:0002e8b1:1	named_const	回傳的選擇結果碼 1：確定選取（游標所指的名單槽留在 `data_fd2_ui_menu_cursor_idx`）；src/ 寫成字面值 1，沒有具名常數	0002e8b1,0002e8b6,0002e8c2,0002e8c4,0002e8ca	agent	ESI 是結果，0 時繼續迴圈；結果有 0、1、−1 三種值，不是布林，1 與 −1 是呼叫者區分確定與取消的結果碼，最後 MOV EAX,ESI 回傳	
-I:0002e8b8:1	named_const	INT 16h 掃描碼 0x01（Esc）	0002e8b8,0002e8bb,0002e8bd	agent	遊戲按鍵；回傳值設為 −1（取消）。依 callee 紀錄 Delete 也被改成 0x01	
-I:0002e8bd:1	named_const	回傳的選擇結果碼 −1：取消；src/ 寫成字面值 -1，沒有具名常數	0002e8bd,0002e8c2,0002e8c4,0002e8ca	agent	哨兵值：ESI 非 0 結束迴圈，MOV EAX,ESI 回傳 −1 表示取消	
+I:0002e88b:0	named_const	`COMMON_SFX_CURSOR_MOVE`	0002e88b,0002e88d,0002e893	agent	遊戲 ID：fd2_play_sfx_with_handle 的第 2 個參數，依 callee 紀錄是樣本索引 【中性寫法】0x53EEC（`data_fd2_audio_fdother_sfx_bank_buf_ptr`）音效庫中的音效索引 0（游標移動音效）；src/ 寫成字面值 0，沒有具名常數	
+I:0002e89b:1	named_const	`MENU_GRID_COLUMNS`	0002e89b,0002e8a2	agent	游標加 2 後 JMP 到 0x2E7CE 與 → 共用的下緣捲動檢查 【中性寫法】名單格子的欄數 2（↓ 一次移動一列 = 2 格）；src/ 寫成字面值 2，沒有具名常數	
+I:0002e8a7:1	named_const	`SCANCODE_ENTER`	0002e8a7,0002e8aa,0002e8b1	agent	遊戲按鍵；與 0x39 相同，回傳值設為 1（確定）。依 callee 紀錄 0xE0 與 Insert 也被改成 0x1C 【中性寫法】INT 16h 掃描碼 0x1C（Enter）	
+I:0002e8ac:1	named_const	`SCANCODE_SPACE`	0002e8ac,0002e8af,0002e8b1	agent	遊戲按鍵；與 Enter 相同，回傳值設為 1（確定） 【中性寫法】INT 16h 掃描碼 0x39（空白鍵）	
+I:0002e8b1:1	named_const	`MENU_SELECT_CONFIRMED`	0002e8b1,0002e8b6,0002e8c2,0002e8c4,0002e8ca	agent	ESI 是結果，0 時繼續迴圈；結果有 0、1、−1 三種值，不是布林，1 與 −1 是呼叫者區分確定與取消的結果碼，最後 MOV EAX,ESI 回傳 【中性寫法】回傳的選擇結果碼 1：確定選取（游標所指的名單槽留在 `data_fd2_ui_menu_cursor_idx`）；src/ 寫成字面值 1，沒有具名常數	
+I:0002e8b8:1	named_const	`SCANCODE_ESC`	0002e8b8,0002e8bb,0002e8bd	agent	遊戲按鍵；回傳值設為 −1（取消）。依 callee 紀錄 Delete 也被改成 0x01 【中性寫法】INT 16h 掃描碼 0x01（Esc）	
+I:0002e8bd:1	named_const	`MENU_SELECT_CANCELLED`	0002e8bd,0002e8c2,0002e8c4,0002e8ca	agent	哨兵值：ESI 非 0 結束迴圈，MOV EAX,ESI 回傳 −1 表示取消 【中性寫法】回傳的選擇結果碼 −1：取消；src/ 寫成字面值 -1，沒有具名常數	

@@ -1,10 +1,10 @@
 key	class	target	basis	judge	note	range
-I:000164f8:1	named_const	嘴形動畫的子 tick 分頻週期 2：每呼叫 2 次才前進一個動畫畫格，與 `data_fd2_dialog_portrait_blink_subtick_counter` 比較；src/ 寫成字面值 2，沒有具名常數	000164f2,000164f8,000164ff	agent	INC 後等於 2 才進入更新畫格的分支，否則直接跳到 0x1653C 播放音效；值決定動畫速度，是規則數值	
-I:00016507:1	named_const	嘴形動畫內部畫格計數的循環長度 4（計數 0～3）：與 `data_fd2_dialog_portrait_blink_frame_idx` 比較，等於 4 就歸 0；src/ 寫成字面值 4，沒有具名常數	00016501,00016507,0001650e,00016510	agent	INC 後等於 4 時改寫為 0，計數在 0、1、2、3 之間循環	
+I:000164f8:1	named_const	`PORTRAIT_BLINK_CALLS_PER_PHASE`	000164f2,000164f8,000164ff	agent	INC 後等於 2 才進入更新畫格的分支，否則直接跳到 0x1653C 播放音效；值決定動畫速度，是規則數值 【中性寫法】嘴形動畫的子 tick 分頻週期 2：每呼叫 2 次才前進一個動畫畫格，與 `data_fd2_dialog_portrait_blink_subtick_counter` 比較；src/ 寫成字面值 2，沒有具名常數	
+I:00016507:1	named_const	`PORTRAIT_BLINK_PHASE_COUNT`	00016501,00016507,0001650e,00016510	agent	INC 後等於 4 時改寫為 0，計數在 0、1、2、3 之間循環 【中性寫法】嘴形動畫內部畫格計數的循環長度 4（計數 0～3）：與 `data_fd2_dialog_portrait_blink_frame_idx` 比較，等於 4 就歸 0；src/ 寫成字面值 4，沒有具名常數	
 I:00016510:1	plain_value	內部畫格計數歸 0 的初始值 0，寫入 `data_fd2_dialog_portrait_blink_frame_idx`	00016507,0001650e,00016510	agent	計數達循環長度 4 時重設為 0	
-I:0001651f:1	named_const	內部畫格計數值 3：這一步改畫肖像畫格 1，使畫出的畫格依序為 0、1、2、1；src/ 寫成字面值 3，沒有具名常數	0001651a,0001651f,00016522,00016524	agent	EAX 載入計數後與 3 比較，相等才把要畫的畫格改成 1，不相等則原樣把計數當畫格編號傳出	
-I:00016524:1	named_const	肖像精靈畫格編號 1，當 fd2_paint_portrait_to_dialog_area 的第 1 個參數（畫格編號，畫格位移表的索引）；src/ 寫成字面值 1，沒有具名常數	00016524,00016529,0001652a	agent	計數為 3 時以 EAX=1 取代，0x16529 PUSH EAX 成為 callee 唯一的堆疊參數；依 callee 紀錄這是肖像精靈畫格位移表的索引	
+I:0001651f:1	named_const	`PORTRAIT_BLINK_PHASE_COUNT - 1`	0001651a,0001651f,00016522,00016524	agent	EAX 載入計數後與 3 比較，相等才把要畫的畫格改成 1，不相等則原樣把計數當畫格編號傳出 【中性寫法】內部畫格計數值 3：這一步改畫肖像畫格 1，使畫出的畫格依序為 0、1、2、1；src/ 寫成字面值 3，沒有具名常數	
+I:00016524:1	named_const	`1`	00016524,00016529,0001652a	agent	計數為 3 時以 EAX=1 取代，0x16529 PUSH EAX 成為 callee 唯一的堆疊參數；依 callee 紀錄這是肖像精靈畫格位移表的索引 【中性寫法】肖像精靈畫格編號 1，當 fd2_paint_portrait_to_dialog_area 的第 1 個參數（畫格編號，畫格位移表的索引）；src/ 寫成字面值 1，沒有具名常數	
 I:00016532:1	plain_value	子 tick 分頻計數歸 0 的初始值 0，寫入 `data_fd2_dialog_portrait_blink_subtick_counter`	0001652f,00016532	agent	畫完畫格後重設分頻計數，下一次從 0 再數到 2	
 I:0001653c:0	plain_value	播放次數 1（fd2_play_sfx_with_handle 的第 3 個參數）	0001653c,00016546	agent	最先推入，依 cdecl 是第 3 個參數；依 callee 紀錄原樣傳給 AIL_set_sample_loop_count 作播放次數	
-I:0001653e:0	named_const	音效庫內的音效索引 2（對話逐字顯示的音效），當 fd2_play_sfx_with_handle 的第 2 個參數；src/ 寫成字面值 2，沒有具名常數	0001653e,00016540,00016546	agent	第 2 個推入，依 cdecl 是第 2 個參數（音效索引）；第 1 個參數是 0x16540 推入的 `data_fd2_audio_fdother_sfx_bank_buf_ptr` 音效庫位址	
+I:0001653e:0	named_const	`COMMON_SFX_TEXT_TICK`	0001653e,00016540,00016546	agent	第 2 個推入，依 cdecl 是第 2 個參數（音效索引）；第 1 個參數是 0x16540 推入的 `data_fd2_audio_fdother_sfx_bank_buf_ptr` 音效庫位址 【中性寫法】音效庫內的音效索引 2（對話逐字顯示的音效），當 fd2_play_sfx_with_handle 的第 2 個參數；src/ 寫成字面值 2，沒有具名常數	
 I:0001654e:0	plain_value	要等待的 BIOS tick 數 1（fd2_wait_n_bios_ticks 的第 1 個參數）	0001654e,00016550	agent	每呼叫一次本函式等待 1 個 BIOS tick，決定逐字顯示的速度；依 callee 紀錄是等待的 tick 數	

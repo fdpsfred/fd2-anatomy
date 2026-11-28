@@ -13,18 +13,18 @@ S:00022b4b:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目標索
 M:00022b4f:R	array_elem	第 4 個參數指向的目標索引 byte 陣列第 EDI 項（目前目標的 `runtime_char` 索引）	00022b4b,00022b4f,00022b53-00022b62	agent	零擴展的 byte 乘 0x50 加到 [0x53A45] 的 `data_fd2_battle_runtime_char_array_ptr` 陣列基底得目標紀錄 EBX	
 I:00022b55:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 2 把索引乘 4，再加回索引得 ×5	00022b53-00022b58	agent	與 0x22B5A 的 SHL 4 合起來是 ×0x50（`RUNTIME_CHAR_SIZE`），結果加到陣列基底	
 I:00022b5a:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 4 把 ×5 再乘 16 得 ×0x50	00022b58,00022b5a,00022b5d,00022b62	agent	接在 0x22B55 的 ×5 之後，0x22B62 加上 0x53A45 讀出的陣列基底；0x50 即 `RUNTIME_CHAR_SIZE`	
-M:00022b64:R	struct_field	`runtime_char` +0x21 `level`（uint8，等級）	00022b62,00022b64,00022b76,00022bac,00022baf	agent	EBX 是目標紀錄；零擴展到 EBP 當經驗值用的等級，治癒時 ×4 加到 0x53EC8；src/ common.h 註解 [0]=level	
-M:00022b68:R	struct_field	`runtime_char` +0x20 `job_id`（uint8，職業編號）	00022b68,00022b6c,00022b71	agent	零擴展後與 8、0x19 有號比較，決定等級是否加 30	
-I:00022b6c:1	named_const	職業編號的下界 8：大於它（9 起，劍聖）才是等級加 0x1E 的進階職業；src/ 寫成 `> 8` 的字面值，沒有具名常數	00022b6c,00022b6f	agent	CMP EAX,0x8 後 JLE 跳過加成；與 fd2_apply_hp_heal_and_award_xp、fd2_cast_ap_boost_spell 用同一組範圍邊界；遊戲 ID 範圍邊界	
-I:00022b71:1	named_const	職業編號的上界 0x19：小於它（到 0x18，武聖）才是等級加 0x1E 的進階職業；src/ 寫成 `< 0x19` 的字面值，沒有具名常數	00022b71,00022b74	agent	CMP EAX,0x19 後 JGE 跳過加成；與 0x22B6C 的 8 是同一組範圍邊界	
-I:00022b76:1	named_const	進階職業的等級加成 0x1E（30）：職業 9～0x18 的單位以等級 +30 計算經驗值；src/ 寫成字面值 0x1e，沒有具名常數	00022b76	agent	ADD EBP,0x1E 加到等級上；遊戲規則數值，與 fd2_apply_hp_heal_and_award_xp 的同一個加成相同；每個目標都會算，但只有治癒路徑在 0x22BAC 使用	
+M:00022b64:R	struct_field	`runtime_char.level`	00022b62,00022b64,00022b76,00022bac,00022baf	agent	EBX 是目標紀錄；零擴展到 EBP 當經驗值用的等級，治癒時 ×4 加到 0x53EC8；src/ common.h 註解 [0]=level 【中性寫法】`runtime_char` +0x21 `level`（uint8，等級）	
+M:00022b68:R	struct_field	`runtime_char.job_id`	00022b68,00022b6c,00022b71	agent	零擴展後與 8、0x19 有號比較，決定等級是否加 30 【中性寫法】`runtime_char` +0x20 `job_id`（uint8，職業編號）	
+I:00022b6c:1	named_const	`JOB_BASIC_LAST`	00022b6c,00022b6f	agent	CMP EAX,0x8 後 JLE 跳過加成；與 fd2_apply_hp_heal_and_award_xp、fd2_cast_ap_boost_spell 用同一組範圍邊界；遊戲 ID 範圍邊界 【中性寫法】職業編號的下界 8：大於它（9 起，劍聖）才是等級加 0x1E 的進階職業；src/ 寫成 `> 8` 的字面值，沒有具名常數	
+I:00022b71:1	named_const	`JOB_ADVANCED_END`	00022b71,00022b74	agent	CMP EAX,0x19 後 JGE 跳過加成；與 0x22B6C 的 8 是同一組範圍邊界 【中性寫法】職業編號的上界 0x19：小於它（到 0x18，武聖）才是等級加 0x1E 的進階職業；src/ 寫成 `< 0x19` 的字面值，沒有具名常數	
+I:00022b76:1	named_const	`ADVANCED_JOB_LEVEL_BONUS`	00022b76	agent	ADD EBP,0x1E 加到等級上；遊戲規則數值，與 fd2_apply_hp_heal_and_award_xp 的同一個加成相同；每個目標都會算，但只有治癒路徑在 0x22BAC 使用 【中性寫法】進階職業的等級加成 0x1E（30）：職業 9～0x18 的單位以等級 +30 計算經驗值；src/ 寫成字面值 0x1e，沒有具名常數	
 S:00022b79:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：要檢查並清除的狀態 byte 在 `runtime_char` 內的位移	00022b79,00022b7d,00022b7f	agent	ESP 為入口 −0x10，+0x24 得入口 +0x14；加到目標紀錄位址 EBX 得狀態 byte 位址 ESI；位移由呼叫者決定（src/ 的呼叫者傳 0x25 中毒、0x26 麻痺）	
-M:00022b7f:R	field_selector	目標 `runtime_char` +（第 5 個參數）的狀態 byte（uint8）	00022b79,00022b7d,00022b7f,00022b88,00022b8a	agent	ESI = 目標紀錄 + 第 5 個參數，欄位由呼叫者選擇；零擴展後 TEST，為 0（沒有該狀態）時 JZ 到 0x22B38 顯示未命中，不為 0 時往下治癒	
+M:00022b7f:R	field_selector	`runtime_char.status_turns`	00022b79,00022b7d,00022b7f,00022b88,00022b8a	agent	ESI = 目標紀錄 + 第 5 個參數，欄位由呼叫者選擇；零擴展後 TEST，為 0（沒有該狀態）時 JZ 到 0x22B38 顯示未命中，不為 0 時往下治癒 【中性寫法】目標 `runtime_char` +（第 5 個參數）的狀態 byte（uint8）	
 S:00022b82:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目標索引 byte 陣列位址	00022b82,00022b86	agent	ESP 為入口 −0x10，+0x20 得入口 +0x10；加上 EDI 得目前目標索引 byte 的位址 EBX，兩條分支都由 [EBX] 讀目標索引	
-I:00022b8c:0	named_const	狀態治癒附帶的基礎治療量 10；src/ 寫成字面值 10，沒有具名常數	00022b8c,00022b92	agent	最先推入，成為 fd2_apply_hp_heal_and_award_xp 的第 2 個參數，依 callee 紀錄是基礎治療量（實際量 = base×9/10 + 浮動）；遊戲規則數值	
+I:00022b8c:0	named_const	`STATUS_CURE_HEAL_BASE`	00022b8c,00022b92	agent	最先推入，成為 fd2_apply_hp_heal_and_award_xp 的第 2 個參數，依 callee 紀錄是基礎治療量（實際量 = base×9/10 + 浮動）；遊戲規則數值 【中性寫法】狀態治癒附帶的基礎治療量 10；src/ 寫成字面值 10，沒有具名常數	
 M:00022b8e:R	array_elem	第 4 個參數指向的目標索引 byte 陣列第 EDI 項（目前目標的 `runtime_char` 索引）	00022b82,00022b86,00022b8e,00022b91,00022b92	agent	零擴展後以第 1 個參數傳給 fd2_apply_hp_heal_and_award_xp（依 callee 紀錄是被治療單位的 runtime_char 索引）	
 M:00022b9a:R	array_elem	第 4 個參數指向的目標索引 byte 陣列第 EDI 項（目前目標的 `runtime_char` 索引）	00022b86,00022b9a,00022b9d,00022ba1	agent	EBX 跨過 0x22B92 的呼叫不變（callee 以 POP 還原）；零擴展後最先推入，成為 fd2_show_damage_number 的第 3 個參數（依 callee 紀錄是目標的 runtime_char 索引）；第 1 個參數是 0x22BA0 推入的 EAX，即 fd2_apply_hp_heal_and_award_xp 回傳的治療量	
-I:00022b9e:0	named_const	數字 0 圖示的精靈編號 0x69；src/ 寫成字面值 0x69，沒有具名常數	00022b9e,00022ba1	agent	成為 fd2_show_damage_number 的第 2 個參數，依 callee 紀錄是數字 0 圖示在精靈表中的編號，每格精靈是它加上該位數字；src/ 註解寫成 glyph 'i'，與 callee 紀錄的意義不同	
-M:00022ba9:W	field_selector	目標 `runtime_char` +（第 5 個參數）的狀態 byte（uint8）	00022b7d,00022ba9	agent	ESI 跨過兩個呼叫不變；寫入 0 清除該狀態	
+I:00022b9e:0	named_const	`UI_SPRITE_FLOAT_DIGITS_GREEN`	00022b9e,00022ba1	agent	成為 fd2_show_damage_number 的第 2 個參數，依 callee 紀錄是數字 0 圖示在精靈表中的編號，每格精靈是它加上該位數字；src/ 註解寫成 glyph 'i'，與 callee 紀錄的意義不同 【中性寫法】數字 0 圖示的精靈編號 0x69；src/ 寫成字面值 0x69，沒有具名常數	
+M:00022ba9:W	field_selector	`runtime_char.status_turns`	00022b7d,00022ba9	agent	ESI 跨過兩個呼叫不變；寫入 0 清除該狀態 【中性寫法】目標 `runtime_char` +（第 5 個參數）的狀態 byte（uint8）	
 I:00022ba9:1	plain_value	0：清除狀態 byte（沒有該狀態）	00022ba9	agent	寫進第 5 個參數選的狀態 byte；中毒 byte 存放 2～5 的值、麻痺 byte 當旗標，兩者都以 0 表示沒有該狀態，這裡是清成 0 的字面值	
 I:00022bac:1	plain_value	經驗值倍率 ×4 的移位數 2：（等級，進階職業再加 30）×4 加到 `data_fd2_battle_pending_xp_credit`	00022bac,00022baf	agent	SHL EBP,2 後 ADD 到 0x53EC8；公式中的倍率，src/ 寫成 level_mod * 4	

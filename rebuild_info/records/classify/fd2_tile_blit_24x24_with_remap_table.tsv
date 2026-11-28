@@ -3,9 +3,9 @@ S:0004dd58:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：RLE 編碼�
 S:0004dd5b:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目的緩衝區中圖塊左上角像素的位址	0004dd53,0004dd5b,0004dd86,0004dd9d,0004ddb6,0004ddc4,0004ddcc	agent	[EBP+0xC] 即入口 +8；載入 EDI 後由 STOSB 寫入像素、由 ADD EDI 前進
 S:0004dd5e:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目的緩衝區每列的 byte 數（列距）	0004dd53,0004dd5e,0004dd64,0004ddcc	agent	[EBP+0x10] 即入口 +0xC；減去圖塊寬度 0x18 後，每畫完一列加到 EDI，移到下一列列首
 S:0004dd61:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：256 byte 調色盤轉換表的位址	0004dd53,0004dd61,0004dd82,0004dd98,0004ddb2	agent	[EBP+0x14] 即入口 +0x10；這條指令以參數覆寫 EBP，之後 EBP 不再是框架指標，而是以來源像素值為索引的轉換表基底
-I:0004dd64:1	named_const	24×24 圖塊的寬度 24 像素，值 0x18（畫面幾何；src/ 尚無常數名，寫成字面 0x18）	0004dd5e,0004dd64,0004ddcc	agent	列距減 0x18 得到從一列的列尾（剛寫完第 24 個像素之後）到下一列列首的前進量，於 0x4DDCC 加到 EDI
-I:0004dd6b:1	named_const	24×24 圖塊的高度 24 列，值 0x18（畫面幾何；src/ 尚無常數名，寫成字面 0x18），作為 BL 剩餘列數計數器的初值	0004dd6b,0004ddce,0004ddd0	agent	BL 只在函式開頭設定一次，每列結束 DEC BL，歸零時離開
-I:0004dd6d:1	named_const	24×24 圖塊的寬度 24 像素，值 0x18（畫面幾何；src/ 尚無常數名，寫成字面 0x18），作為 BH 本列剩餘像素數的初值	0004dd6d,0004dd7f,0004dd93,0004dd95,0004ddaf,0004ddc6,0004ddd0	agent	每列開頭（0x4DDD0 跳回 0x4DD6D）重設；每個指令依消耗的像素數減 BH，歸零時結束該列
+I:0004dd64:1	named_const	`TILE_SIZE`	0004dd5e,0004dd64,0004ddcc	agent	列距減 0x18 得到從一列的列尾（剛寫完第 24 個像素之後）到下一列列首的前進量，於 0x4DDCC 加到 EDI 【中性寫法】24×24 圖塊的寬度 24 像素，值 0x18（畫面幾何；src/ 尚無常數名，寫成字面 0x18）
+I:0004dd6b:1	named_const	`TILE_SIZE`	0004dd6b,0004ddce,0004ddd0	agent	BL 只在函式開頭設定一次，每列結束 DEC BL，歸零時離開 【中性寫法】24×24 圖塊的高度 24 列，值 0x18（畫面幾何；src/ 尚無常數名，寫成字面 0x18），作為 BL 剩餘列數計數器的初值
+I:0004dd6d:1	named_const	`TILE_SIZE`	0004dd6d,0004dd7f,0004dd93,0004dd95,0004ddaf,0004ddc6,0004ddd0	agent	每列開頭（0x4DDD0 跳回 0x4DD6D）重設；每個指令依消耗的像素數減 BH，歸零時結束該列 【中性寫法】24×24 圖塊的寬度 24 像素，值 0x18（畫面幾何；src/ 尚無常數名，寫成字面 0x18），作為 BH 本列剩餘像素數的初值
 M:0004dd6f:R	array_elem	參數 1 指向的 RLE 串流目前位置的 byte：指令 byte（bit 7、bit 6 選模式，低 6 bit 加 1 是長度）	0004dd58,0004dd6f,0004dd70	agent	LODSB 讀出後 ESI 加 1，複製到 CL 解碼；每個指令都從這裡開始
 I:0004dd72:1	plain_value	移位 1 位：把指令 byte 的 bit 7（模式位元，src/ 寫成 cmd & 0x80）移入 CF	0004dd70,0004dd72,0004dd74	agent	CF=1（bit 7 為 1）跳到 0x4DDA6 處理逐像素轉換或略過；CF=0 繼續測 bit 6
 I:0004dd76:1	plain_value	移位 1 位：bit 7 為 0 時再左移 1 位，把指令 byte 原本的 bit 6（模式位元，src/ 寫成 cmd & 0x40）移入 CF	0004dd72,0004dd76,0004dd78	agent	CF=1（指令 0x40～0x7F）跳到 0x4DD8E 的隔一 byte 寫入；CF=0（指令 0x00～0x3F）落到連續填色

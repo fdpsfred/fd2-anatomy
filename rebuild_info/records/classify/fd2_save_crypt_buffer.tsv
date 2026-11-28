@@ -1,8 +1,8 @@
 key	class	target	basis	judge	note	range
 S:0004dbdd:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：要就地加解密的存檔緩衝區位址	0004dbd8,0004dbd9,0004dbdd,0004dbe0	agent	PUSH EBP 後 MOV EBP,ESP（0x4DBD9），EBP 為入口 −4，[EBP+8] 即入口 +4；載入 ESI 後複製到 EDI（0x4DBE0），同時當 LODSB 的來源與 STOSB 的目的，因此是就地改寫；呼叫者推入存檔緩衝區（例如 0x3005F PUSH EBX、0x10098 PUSH EBP）	
 S:0004dbe2:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：要處理的 byte 數	0004dbd9,0004dbe2,0004dbf6	agent	[EBP+0xC] 即入口 +8，載入 ECX 當 LOOP 的次數；迴圈先處理一個 byte 再遞減判斷，沒有 0 的檢查，傳 0 會跑 2^32 次；全部 9 個呼叫點都推入 0x59CB（例如 0x3005A、0x10093）	
-I:0004dbe5:1	named_const	存檔加密金鑰流的 16 bit 初始狀態 0xA5（src/ 寫成字面 0xa5）	0004dbe5,0004dbea,0004dbef,0004dbf3	agent	DX 在迴圈前設為 0xA5，之後每個 byte 先加 0x9014、再左旋 3 bit，取 DL 與資料 XOR；這個種子決定整條金鑰流，改變它就讀不懂 FD2.SAV，屬存檔格式的固定參數	
+I:0004dbe5:1	named_const	`0xa5`	0004dbe5,0004dbea,0004dbef,0004dbf3	agent	DX 在迴圈前設為 0xA5，之後每個 byte 先加 0x9014、再左旋 3 bit，取 DL 與資料 XOR；這個種子決定整條金鑰流，改變它就讀不懂 FD2.SAV，屬存檔格式的固定參數 【中性寫法】存檔加密金鑰流的 16 bit 初始狀態 0xA5（src/ 寫成字面 0xa5）	
 M:0004dbe9:R	array_elem	參數 1 指向的存檔緩衝區中游標 ESI 所指的 byte（處理前的值）	0004dbdd,0004dbe0,0004dbe9,0004dbf3	agent	LODSB 讀入 AL 並使 ESI 前進 1，隨即與金鑰流低 byte DL 做 XOR；本函式對每個 byte 一視同仁，但游標所指的是存檔資料中各自有意義的 byte	
-I:0004dbea:1	named_const	存檔加密金鑰流每步加上的 16 bit 增量 0x9014（src/ 寫成字面 0x9014）	0004dbea,0004dbef	agent	每處理一個 byte，DX 先以 16 bit ADD 加 0x9014（高位溢出捨去）再左旋；與種子、旋轉數一起構成存檔加密的金鑰流演算法，屬存檔格式的固定參數	
-I:0004dbef:1	named_const	存檔加密金鑰流每步左旋的 bit 數 3（16 bit 旋轉；src/ 的 portable C 寫成左移 3 與右移 0xd 再 OR）	0004dbea,0004dbef,0004dbf3	agent	ROL DX,3 是 16 bit 循環左移，旋轉後的 DL 才與資料 XOR；旋轉數是金鑰流演算法的參數，改變它同樣讀不懂存檔，不是測位元或取欄位的移位數	
+I:0004dbea:1	named_const	`0x9014`	0004dbea,0004dbef	agent	每處理一個 byte，DX 先以 16 bit ADD 加 0x9014（高位溢出捨去）再左旋；與種子、旋轉數一起構成存檔加密的金鑰流演算法，屬存檔格式的固定參數 【中性寫法】存檔加密金鑰流每步加上的 16 bit 增量 0x9014（src/ 寫成字面 0x9014）	
+I:0004dbef:1	named_const	`3`	0004dbea,0004dbef,0004dbf3	agent	ROL DX,3 是 16 bit 循環左移，旋轉後的 DL 才與資料 XOR；旋轉數是金鑰流演算法的參數，改變它同樣讀不懂存檔，不是測位元或取欄位的移位數 【中性寫法】存檔加密金鑰流每步左旋的 bit 數 3（16 bit 旋轉；src/ 的 portable C 寫成左移 3 與右移 0xd 再 OR）	
 M:0004dbf5:W	array_elem	參數 1 指向的存檔緩衝區中游標 EDI 所指的 byte（寫回 XOR 後的值）	0004dbe0,0004dbf3,0004dbf5,0004dbf6	agent	EDI 與 ESI 從同一起點出發（0x4DBE0）、每次各前進 1，所以寫回的是剛讀出的同一個 byte；XOR 金鑰流可自我反轉，同一函式在寫檔前加密、讀檔後解密	

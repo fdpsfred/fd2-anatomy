@@ -2,16 +2,16 @@ key	class	target	basis	judge	note	range
 S:000111c7:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：要先釋放的舊資源緩衝區指標，0 表示沒有	000111c4-000111c7,000111cb,000111cd,000111cf,000111d0	agent	三個 PUSH 後 [ESP+0x14] 即入口 +8；非 0 時以 free(0x37416) 釋放	
 S:000111dd:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：DAT 檔名字串指標	000111d8,000111dd,000111e1	agent	PUSH 0x500de（模式字串）後 ESP 為入口 −0x10，+0x14 得 +4；作為 fopen(0x36FCC) 的第 1 個參數	
 S:000111ef:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：DAT 檔名字串指標	000111ef,000111f3,000111f8	agent	fopen 失敗路徑，ESP 為入口 −0xC，+0x10 得 +4；作為 printf(0x36DC1) 格式字串 0x500E1 後的檔名參數，之後 JMP 0x1005E 共用的結束程式	
-I:00011205:0	named_const	DAT 檔 TOC 兩項（資源起點與下一項起點，各 4 byte）的 byte 數 8；src/ 寫 malloc(8)	00011205,00011207,00011235,00011237	agent	malloc 的大小參數，配置的緩衝區正好放第 idx 與 idx+1 兩個 TOC 偏移，等於該結構的長度	
-I:00011211:0	named_const	fseek 的起點模式 SEEK_SET（0，stdio.h）	00011211,0001121f	agent	fseek(0x375F0) 第 3 個參數，從檔頭算起	
+I:00011205:0	named_const	`2 * sizeof(uint32)`	00011205,00011207,00011235,00011237	agent	malloc 的大小參數，配置的緩衝區正好放第 idx 與 idx+1 兩個 TOC 偏移，等於該結構的長度 【中性寫法】DAT 檔 TOC 兩項（資源起點與下一項起點，各 4 byte）的 byte 數 8；src/ 寫 malloc(8)	
+I:00011211:0	named_const	`SEEK_SET`	00011211,0001121f	agent	fseek(0x375F0) 第 3 個參數，從檔頭算起 【中性寫法】fseek 的起點模式 SEEK_SET（0，stdio.h）	
 S:00011213:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：要載入的資源編號	00011211,00011213,00011217,0001121a,0001121d	agent	PUSH 0 後 ESP 為入口 −0x10，+0x1C 得 +0xC；乘 4 加 6 得 TOC 項的檔案位移	
 I:00011217:1	stride_part	TOC 項大小 4 byte 的移位量（資源編號 ×4）	00011213,00011217	agent	資源編號左移 2 得 TOC 中的 byte 位移	
-I:0001121a:1	named_const	DAT 檔頭 6 byte 前綴的長度，TOC 從檔案位移 6 開始	0001121a,0001121d,0001121f	agent	加到 idx×4 後作為 fseek 的位移，是 DAT 封裝格式的固定位置	
-I:00011228:0	named_const	DAT 檔 TOC 兩項的 byte 數 8（fread 的個數）	00011228,0001122d	agent	fread(0x37072) 第 3 個參數；與 0x11205 的 malloc(8) 是同一個長度	
+I:0001121a:1	named_const	`DAT_OFFSET_TABLE_POS`	0001121a,0001121d,0001121f	agent	加到 idx×4 後作為 fseek 的位移，是 DAT 封裝格式的固定位置 【中性寫法】DAT 檔頭 6 byte 前綴的長度，TOC 從檔案位移 6 開始	
+I:00011228:0	named_const	`2 * sizeof(uint32)`	00011228,0001122d	agent	fread(0x37072) 第 3 個參數；與 0x11205 的 malloc(8) 是同一個長度 【中性寫法】DAT 檔 TOC 兩項的 byte 數 8（fread 的個數）	
 I:0001122a:0	plain_value	fread 的元素大小 1	0001122a,0001122d	agent	以 byte 為單位讀取	
 M:00011235:R	array_elem	DAT 檔 TOC 第 idx 項（資源起點的絕對檔案位移，uint32），讀進 8 byte 堆積緩衝區的第 0 項	0001120c,0001122d,00011235,0001127a	agent	EBX 是 malloc(8) 的緩衝區；值存 EDI 作為之後 fseek 的位移	
 M:00011237:R	array_elem	DAT 檔 TOC 第 idx+1 項（下一個資源的起點，即本資源終點，uint32），8 byte 堆積緩衝區的第 1 項	00011237,0001123a,0001123c	agent	減去起點得資源大小，寫入 0x53BFF	
 S:0001125e:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：資源編號	0001125e,00011262,00011266,0001126b	agent	malloc 失敗路徑，ESP 為入口 −0xC，+0x18 得 +0xC；作為 printf 格式字串 0x500FC 的第 2 個值	
 S:00011262:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：DAT 檔名字串指標	0001125e,00011262,0001126b	agent	前一個 PUSH 後 ESP 為入口 −0x10，+0x14 得 +4；作為 printf 的檔名值，之後 JMP 0x1005E	
-I:00011278:0	named_const	fseek 的起點模式 SEEK_SET（0，stdio.h）	00011278,0001127c	agent	移到資源起點	
+I:00011278:0	named_const	`SEEK_SET`	00011278,0001127c	agent	移到資源起點 【中性寫法】fseek 的起點模式 SEEK_SET（0，stdio.h）	
 I:0001128b:0	plain_value	fread 的元素大小 1	0001128b,0001128e	agent	以 byte 為單位讀取，個數為 0x53BFF 的資源大小	

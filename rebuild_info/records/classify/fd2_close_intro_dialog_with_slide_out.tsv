@@ -1,7 +1,7 @@
 key	class	target	basis	judge	note	range
 I:0002d326:1	plain_value	滑出迴圈畫格計數 EBX 的起始值 1	0002d326,0002d32b,0002d348-0002d34c	agent	EBX 從 1 遞增到 5（JMP 先到 0x2D349 比較）；畫格 0 對應面板頂列 0x70（完全顯示的停駐位置），本迴圈不畫，從下一格開始；迴圈起點的字面數值	
-I:0002d339:2	named_const	滑動面板每畫格的垂直位移列數，值 0xD = 13；src/ 寫成乘以字面值 0xd，沒有具名常數	0002d339-0002d340	agent	IMUL EAX,EBX,0xD 把畫格計數換成往下的列位移，加 0x70 得面板頂列，推入成為 fd2_slide_panel_down_step 的第 1 個參數（面板起始列 y）；畫格 1～5 依序為 0x7D、0x8A、0x97、0xA4、0xB1，callee 依 200 列裁切；與 fd2_close_status_screen_with_slide_out 0x196E9 同值；動畫幾何常數	
-I:0002d33c:1	named_const	滑動面板停駐時的頂列 y，值 0x70 = 112；src/ 寫成字面值 0x70，沒有具名常數	0002d33c-0002d340	agent	加到畫格位移上得面板起始列；與 fd2_slide_panel_down_step 來源位移 0x8C05（第 0x70 列、第 5 欄，0x197A2）是同一個停駐位置；畫面幾何常數	
-I:0002d349:1	named_const	滑出動畫的畫格上限 6（畫格 1～5，共 5 格）；src/ 寫成字面值 6，沒有具名常數	0002d349,0002d34c	agent	CMP EBX,6 / JL 有號比較，EBX<6 時再畫一格；最後一格（畫格 5）頂列 0xB1，只剩 200−0xB1 = 0x17 列在畫面內；動畫時序常數，與 fd2_close_status_screen_with_slide_out 0x196F9 同值	
-I:0002d34e:0	named_const	320×200 一個畫面緩衝區的 byte 數，值 0xFA00；src/ 寫成字面值 64000，沒有具名常數	0002d34e-0002d35e	agent	最先推入，成為 memmove 的第 3 個參數（長度）：把背景快照整個複製回 VGA；等於畫面緩衝區長度	
-I:0002d359:0	named_const	mode 13h VGA 顯示記憶體位址，值 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	0002d353,0002d359,0002d35e	agent	最後推入，成為 memmove 的第 1 個參數（目的）；來源是 `data_fd2_ui_slide_bg_snapshot_buf_ptr` 的背景快照（0x2D353 推入的第 2 個參數）；硬體位址	
+I:0002d339:2	named_const	`DIALOG_SLIDE_ROWS_PER_FRAME`	0002d339-0002d340	agent	IMUL EAX,EBX,0xD 把畫格計數換成往下的列位移，加 0x70 得面板頂列，推入成為 fd2_slide_panel_down_step 的第 1 個參數（面板起始列 y）；畫格 1～5 依序為 0x7D、0x8A、0x97、0xA4、0xB1，callee 依 200 列裁切；與 fd2_close_status_screen_with_slide_out 0x196E9 同值；動畫幾何常數 【中性寫法】滑動面板每畫格的垂直位移列數，值 0xD = 13；src/ 寫成乘以字面值 0xd，沒有具名常數	
+I:0002d33c:1	named_const	`DIALOG_FRAME_BOTTOM_ROW`	0002d33c-0002d340	agent	加到畫格位移上得面板起始列；與 fd2_slide_panel_down_step 來源位移 0x8C05（第 0x70 列、第 5 欄，0x197A2）是同一個停駐位置；畫面幾何常數 【中性寫法】滑動面板停駐時的頂列 y，值 0x70 = 112；src/ 寫成字面值 0x70，沒有具名常數	
+I:0002d349:1	named_const	`DIALOG_SLIDE_OUT_FRAME_END`	0002d349,0002d34c	agent	CMP EBX,6 / JL 有號比較，EBX<6 時再畫一格；最後一格（畫格 5）頂列 0xB1，只剩 200−0xB1 = 0x17 列在畫面內；動畫時序常數，與 fd2_close_status_screen_with_slide_out 0x196F9 同值 【中性寫法】滑出動畫的畫格上限 6（畫格 1～5，共 5 格）；src/ 寫成字面值 6，沒有具名常數	
+I:0002d34e:0	named_const	`SCREEN_SIZE`	0002d34e-0002d35e	agent	最先推入，成為 memmove 的第 3 個參數（長度）：把背景快照整個複製回 VGA；等於畫面緩衝區長度 【中性寫法】320×200 一個畫面緩衝區的 byte 數，值 0xFA00；src/ 寫成字面值 64000，沒有具名常數	
+I:0002d359:0	named_const	`SCREEN_BASE`	0002d353,0002d359,0002d35e	agent	最後推入，成為 memmove 的第 1 個參數（目的）；來源是 `data_fd2_ui_slide_bg_snapshot_buf_ptr` 的背景快照（0x2D353 推入的第 2 個參數）；硬體位址 【中性寫法】mode 13h VGA 顯示記憶體位址，值 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	

@@ -4,7 +4,7 @@ S:0001f701:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：方塊邊
 S:0001f705:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：方塊左上角的畫面 y 座標（列）	0001f705-0001f713	agent	[ESP+0x18] 即入口 +8；乘 320（×5 再 <<6）後加上 VGA 位址 0xA0000，得該列起點	
 I:0001f70b:1	stride_part	y×320 的分解：先 y<<2 再加 y 得 y×5	0001f709,0001f70b,0001f70e,0001f710	agent	SHL 2 加原值得 ×5，與 0x1F710 的 SHL 6 合成 ×320（VGA mode 13h 列距 0x140）；src/ 寫成 y * 0x140	
 I:0001f710:1	stride_part	y×320 的分解：(y×5)<<6	0001f70e,0001f710,0001f713	agent	與 0x1F70B 合成列距 320 byte 的乘數；src/ 寫成 y * 0x140	
-D:0001f713:1	named_const	VGA mode 13h 畫面記憶體位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	0001f713,0001f719,0001f723,0001f724	agent	硬體位址：LEA 把 y×320 加上 0xA0000 得畫面列起點，再加 x 成為 memset 的目的位址（第 1 個參數），直接寫入 VGA、沒有後備緩衝區	
+D:0001f713:1	named_const	`SCREEN_BASE`	0001f713,0001f719,0001f723,0001f724	agent	硬體位址：LEA 把 y×320 加上 0xA0000 得畫面列起點，再加 x 成為 memset 的目的位址（第 1 個參數），直接寫入 VGA、沒有後備緩衝區 【中性寫法】VGA mode 13h 畫面記憶體位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	
 S:0001f719:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：方塊左上角的畫面 x 座標（byte 位移）	0001f719,0001f723,0001f724	agent	[ESP+0x14] 即入口 +4；加到列起點得第一列的目的位址	
-I:0001f72c:1	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001f72c,0001f723,0001f724	agent	畫面幾何：每填完一列，目的位址前進一個畫面列距	
+I:0001f72c:1	named_const	`SCREEN_PITCH`	0001f72c,0001f723,0001f724	agent	畫面幾何：每填完一列，目的位址前進一個畫面列距 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
 D:0001f733:1	plain_value	邊長參數 − 1 的 −1	0001f733,0001f736,0001f738,0001f721,0001f724	agent	LEA EAX,[EBP−1]：同一個值當列數上限與每列填入的 byte 數；src/ 寫成 size - 1	

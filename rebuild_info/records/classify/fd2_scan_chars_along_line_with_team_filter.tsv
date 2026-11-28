@@ -23,13 +23,13 @@ S:00014a74:R	stack_param	第 5 個堆疊參數（入口 ESP +20）：起點 Y �
 S:00014a82:R	stack_param	第 6 個堆疊參數（入口 ESP +24）：步數	00014a7d,00014a82,00014a86	agent	[ESP+0x34]＝入口 +0x18；ESI 從 0 起有號比較，ESI ≥ 步數時結束迴圈	
 S:00014a8c:R	local_var	框架 −0x14（int32）：水平步進量	00014a8c,00014a90	agent	每輪加到游標 X	
 S:00014a96:R	local_var	框架 −0x10（int32）：垂直步進量	00014a96,00014a9a	agent	每輪加到游標 Y	
-I:00014acb:1	named_const	fd2_find_char_at_cursor_pos 回傳的「游標處沒有角色」哨兵 −1	00014ac2,00014acb,00014ace	agent	依 fd2_find_char_at_cursor_pos 的紀錄，沒有符合的角色時回傳 −1；等於 −1 時略過這一步	
+I:00014acb:1	named_const	`CHAR_IDX_NONE`	00014ac2,00014acb,00014ace	agent	依 fd2_find_char_at_cursor_pos 的紀錄，沒有符合的角色時回傳 −1；等於 −1 時略過這一步 【中性寫法】fd2_find_char_at_cursor_pos 回傳的「游標處沒有角色」哨兵 −1	
 I:00014ad0:1	stride_part	角色索引 ×5 的移位量（SHL 2 後加回自身）	00014ad0,00014ad3	agent	與 0x14AD5 的 SHL 4 合成 ×0x50，即 `RUNTIME_CHAR_SIZE`	
 I:00014ad5:1	stride_part	×16 的移位量，與前面的 ×5 合成 runtime_char 元素大小 0x50	00014ad5,00014ad8,00014ade	agent	索引 ×0x50 加上 data_fd2_battle_runtime_char_array_ptr 得到角色記錄位址	
-M:00014ae4:R	struct_field	`runtime_char` +0x06 `team`（uint8，隊伍編號）	00014ad8-00014ae4	agent	EAX＝data_fd2_battle_runtime_char_array_ptr＋索引×0x50；篩選旗標為 0 時這一路比較 team 是否為 0	
-I:00014ae4:1	named_const	隊伍編號 `TEAM_ENEMY`（0）	00014ae4,00014ae8	agent	篩選旗標為 0 時，team ≠ 0（非敵方）才收集	
-M:00014aee:R	struct_field	`runtime_char` +0x06 `team`（uint8，隊伍編號）	00014aea-00014aee	agent	篩選旗標非 0 時這一路比較 team 是否為 0	
-I:00014aee:1	named_const	隊伍編號 `TEAM_ENEMY`（0）	00014aee,00014af2	agent	篩選旗標非 0 時，team ＝ 0（敵方）才收集	
+M:00014ae4:R	struct_field	`runtime_char.team`	00014ad8-00014ae4	agent	EAX＝data_fd2_battle_runtime_char_array_ptr＋索引×0x50；篩選旗標為 0 時這一路比較 team 是否為 0 【中性寫法】`runtime_char` +0x06 `team`（uint8，隊伍編號）	
+I:00014ae4:1	named_const	`TEAM_ENEMY`	00014ae4,00014ae8	agent	篩選旗標為 0 時，team ≠ 0（非敵方）才收集 【中性寫法】隊伍編號 `TEAM_ENEMY`（0）	
+M:00014aee:R	struct_field	`runtime_char.team`	00014aea-00014aee	agent	篩選旗標非 0 時這一路比較 team 是否為 0 【中性寫法】`runtime_char` +0x06 `team`（uint8，隊伍編號）	
+I:00014aee:1	named_const	`TEAM_ENEMY`	00014aee,00014af2	agent	篩選旗標非 0 時，team ＝ 0（敵方）才收集 【中性寫法】隊伍編號 `TEAM_ENEMY`（0）	
 S:00014af4:R	stack_param	第 3 個堆疊參數（入口 ESP +12）：收集角色索引的 byte 輸出緩衝區位址	00014af4,00014af8	agent	[ESP+0x28]＝入口 +0xC；呼叫者（例如 0x150E0）傳入自己框架內緩衝區的位址	
 M:00014af8:W	array_elem	參數 3 指向的 byte 陣列第 EBX 個元素（EBX 為命中計數）：命中角色的索引	00014ac9,00014af4,00014af8,00014afb	agent	CL 是 fd2_find_char_at_cursor_pos 回傳的角色索引的低 byte；寫入後 EBX 遞增，最後以 EAX 回傳	
 S:00014afe:R	local_var	框架 −0x1C（int32）：保存的游標 X	00014afe,00014b01	agent	還原 data_fd2_battle_cursor_world_x	

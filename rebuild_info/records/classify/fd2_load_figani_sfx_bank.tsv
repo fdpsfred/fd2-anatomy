@@ -4,7 +4,7 @@ M:0002bcb6:R	block_range	`data_fd2_audio_figani_sfx_bank_fdother_index_lut`（0x
 M:0002bcb6:W	block_range	框架 −0x10 起 8 byte 區域陣列（FDOTHER 編號對照表的堆疊複本）的前 4 byte	0002bca6,0002bcaf,0002bcb6	agent	0x2BCAF MOV EDI,ESP 時 ESP 為入口 −0x10，EDI 即框架 −0x10；同一條 MOVSD 的寫入端，寫完 EDI 前進到 −0xC 留給 MOVSW	len=0x4
 M:0002bcb7:R	block_range	`data_fd2_audio_figani_sfx_bank_fdother_index_lut` +4 起 2 byte：對照表的最後 2 項	0002bcb6,0002bcb7	agent	MOVSW 接續 MOVSD 留下的 ESI 讀 1 個 word，補齊 6 byte 表長；個別 byte 在這次搬移中沒有各自意義	len=0x2
 M:0002bcb7:W	block_range	框架 −0x10 起區域陣列的 +4 起 2 byte（框架 −0xC～−0xB）	0002bcb6,0002bcb7	agent	同一條 MOVSW 的寫入端，EDI 接續 MOVSD 留下的框架 −0xC；陣列 +6、+7 兩 byte 沒有寫入	len=0x2
-M:0002bcbd:R	struct_field	參數指向的 FIGANI 動畫資料 +4（uint8，音效庫編號，1 起算，0 表示沒有音效庫）	0002bca9,0002bcbd,0002bcc1	agent	CMP byte ptr [EAX+0x4],0 為 0 時跳到 0x2BCDD 回傳 0，不載入音效庫；固定位移的資料頭 byte	
+M:0002bcbd:R	struct_field	`anim_sheet.sfx_bank_id`	0002bca9,0002bcbd,0002bcc1	agent	CMP byte ptr [EAX+0x4],0 為 0 時跳到 0x2BCDD 回傳 0，不載入音效庫；固定位移的資料頭 byte 【中性寫法】參數指向的 FIGANI 動畫資料 +4（uint8，音效庫編號，1 起算，0 表示沒有音效庫）	
 I:0002bcbd:1	plain_value	0：音效庫編號為 0 的比較	0002bcbd,0002bcc1	agent	與 0 比較，相等時走回傳 0 的路徑；0 的比較寫成字面	
-M:0002bcc3:R	struct_field	參數指向的 FIGANI 動畫資料 +4（uint8，音效庫編號，1 起算）	0002bcc3,0002bcc7	agent	MOVZX 零擴展後當作 0x2BCC7 讀區域對照表的索引（減 1 後取元素）	
+M:0002bcc3:R	struct_field	`anim_sheet.sfx_bank_id`	0002bcc3,0002bcc7	agent	MOVZX 零擴展後當作 0x2BCC7 讀區域對照表的索引（減 1 後取元素） 【中性寫法】參數指向的 FIGANI 動畫資料 +4（uint8，音效庫編號，1 起算）	
 S:0002bcc7:R	local_array_elem	框架 −0x10 起 8 byte 區域陣列（FDOTHER 編號對照表的堆疊複本）的第 音效庫編號−1 個元素（uint8，FDOTHER.DAT 資源編號）	0002bcaf,0002bcc3,0002bcc7,0002bccc,0002bcd3	agent	[ESP+EAX*1−1] 時 ESP 為入口 −0x10，即陣列[編號−1]；MOVZX 零擴展後 PUSH 成 fd2_load_dat_resource 的第 3 個參數（資源編號），沒有上界檢查	

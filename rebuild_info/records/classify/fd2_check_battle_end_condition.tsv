@@ -1,10 +1,10 @@
 key	class	target	basis	judge	note	range
-I:000205c9:1	named_const	`data_fd2_battle_end_code` 的戰鬥結束碼 2：勝利（敵方全滅），src/ 寫成字面 2	000205c9	agent	掃描前先假定勝利寫入 2；迴圈中遇到存活的敵方角色改寫成 0（0x206A6），最後主角死亡改寫成 1（0x206B9）；與 1、0 同屬一組結束碼列舉值	
+I:000205c9:1	named_const	`BATTLE_END_VICTORY`	000205c9	agent	掃描前先假定勝利寫入 2；迴圈中遇到存活的敵方角色改寫成 0（0x206A6），最後主角死亡改寫成 1（0x206B9）；與 1、0 同屬一組結束碼列舉值 【中性寫法】`data_fd2_battle_end_code` 的戰鬥結束碼 2：勝利（敵方全滅），src/ 寫成字面 2	
 I:00020688:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 2 把索引乘 4，再加回索引得 ×5	00020686-0002068b	agent	EAX 是迴圈索引 EDX 的複本；與 0x2068D 的 SHL 4 合起來是 i×0x50（`RUNTIME_CHAR_SIZE`）	
 I:0002068d:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 4 把 i×5 再乘 16 得 i×0x50	0002068b-00020696	agent	接在 0x20688／0x2068B 的 ×5 之後，乘積加上 0x20690 讀到的 `data_fd2_battle_runtime_char_array_ptr` 指標值成為第 i 個元素位址	
-M:00020698:R	struct_field	`runtime_char` +0x06 `team`（uint8 隊伍編號），陣列元素由迴圈索引 i 決定	00020686-0002069e	agent	EAX 是第 i 個元素位址；讀出的 byte 零擴展進 EBX，TEST EBX,EBX／JNZ 只讓隊伍 0（`TEAM_ENEMY`）繼續往下檢查；EBX 在 0x206A6 被直接當成 0 寫進結束碼	
-M:000206a0:R	struct_field	`runtime_char` +0x05 `flags`（uint8 旗標位元組），陣列元素由迴圈索引 i 決定	00020696, 000206a0-000206a6	agent	同一個元素位址 EAX；只有敵方角色走到這裡，位元 0 為 0（存活）時落到 0x206A6 把結束碼寫成 0	
-I:000206a0:1	named_const	`runtime_char` +0x05 `flags` 的位元 0（0x01）：死亡旗標，src/ 寫成 `CHARFLAG_DEAD`	000206a0-000206a4	agent	位元遮罩：TEST byte ptr [EAX+0x5],0x1 後 JNZ 跳過已死亡的敵方角色	
-M:000206b3:R	struct_field	`runtime_char` +0x05 `flags`（uint8 旗標位元組），陣列第 0 個元素（src/ 註解為主角）	000206ae-000206b7	agent	迴圈結束後 EAX 直接取 `data_fd2_battle_runtime_char_array_ptr` 指標值，不加索引位移，即第 0 個元素；位元 0 為 1 時寫結束碼 1	
-I:000206b3:1	named_const	`runtime_char` +0x05 `flags` 的位元 0（0x01）：死亡旗標，src/ 寫成 `CHARFLAG_DEAD`	000206b3-000206b9	agent	位元遮罩：TEST 後 JZ 跳過；第 0 個角色死亡時才寫結束碼 1	
-I:000206b9:1	named_const	`data_fd2_battle_end_code` 的戰鬥結束碼 1：主角死亡（遊戲結束），src/ 寫成字面 1	000206b3-000206b9	agent	在敵方全滅判斷之後寫入，所以主角死亡優先於勝利（2）與繼續（0）；與 2、0 同屬一組結束碼列舉值	
+M:00020698:R	struct_field	`runtime_char.team`	00020686-0002069e	agent	EAX 是第 i 個元素位址；讀出的 byte 零擴展進 EBX，TEST EBX,EBX／JNZ 只讓隊伍 0（`TEAM_ENEMY`）繼續往下檢查；EBX 在 0x206A6 被直接當成 0 寫進結束碼 【中性寫法】`runtime_char` +0x06 `team`（uint8 隊伍編號），陣列元素由迴圈索引 i 決定	
+M:000206a0:R	struct_field	`runtime_char.flags`	00020696, 000206a0-000206a6	agent	同一個元素位址 EAX；只有敵方角色走到這裡，位元 0 為 0（存活）時落到 0x206A6 把結束碼寫成 0 【中性寫法】`runtime_char` +0x05 `flags`（uint8 旗標位元組），陣列元素由迴圈索引 i 決定	
+I:000206a0:1	named_const	`CHARFLAG_DEAD`	000206a0-000206a4	agent	位元遮罩：TEST byte ptr [EAX+0x5],0x1 後 JNZ 跳過已死亡的敵方角色 【中性寫法】`runtime_char` +0x05 `flags` 的位元 0（0x01）：死亡旗標，src/ 寫成 `CHARFLAG_DEAD`	
+M:000206b3:R	struct_field	`runtime_char.flags`	000206ae-000206b7	agent	迴圈結束後 EAX 直接取 `data_fd2_battle_runtime_char_array_ptr` 指標值，不加索引位移，即第 0 個元素；位元 0 為 1 時寫結束碼 1 【中性寫法】`runtime_char` +0x05 `flags`（uint8 旗標位元組），陣列第 0 個元素（src/ 註解為主角）	
+I:000206b3:1	named_const	`CHARFLAG_DEAD`	000206b3-000206b9	agent	位元遮罩：TEST 後 JZ 跳過；第 0 個角色死亡時才寫結束碼 1 【中性寫法】`runtime_char` +0x05 `flags` 的位元 0（0x01）：死亡旗標，src/ 寫成 `CHARFLAG_DEAD`	
+I:000206b9:1	named_const	`BATTLE_END_DEFEAT`	000206b3-000206b9	agent	在敵方全滅判斷之後寫入，所以主角死亡優先於勝利（2）與繼續（0）；與 2、0 同屬一組結束碼列舉值 【中性寫法】`data_fd2_battle_end_code` 的戰鬥結束碼 1：主角死亡（遊戲結束），src/ 寫成字面 1	

@@ -3,27 +3,27 @@ S:000184d1:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：戰場 `runt
 I:000184d7:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：SHL 2 後加回原值得 ×5	000184d5-000184da	agent	索引 ×5	
 I:000184dc:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：×5 後 SHL 4 得 ×0x50	000184dc,000184df,000184e5	agent	加上 0x53A45 得角色紀錄	
 S:000184e7:W	local_var	框架 −0x2C：角色紀錄位址（src/ 的 rc）	000184e5,000184e7	agent	ESP 為入口 −0x30，+4 得 −0x2C	
-I:000184f4:1	named_const	`item_effect` `type` 的分界 0x20（0x20 起是消耗品等其他道具）	000184f4,000184f7,000184f9,00018500	agent	0x15～0x1F 用背景圖示 0x3C，0x20 起用 0x3D	
-I:000184f9:1	named_const	UI 精靈表（`data_fd2_ui_anim_sprite_sheet_ptr`）的精靈索引 0x3C（防具類道具格的背景圖示）	000184f9,0001850f	agent	已裝備時加 3	
-I:00018500:1	named_const	UI 精靈表（`data_fd2_ui_anim_sprite_sheet_ptr`）的精靈索引 0x3D（其他道具格的背景圖示）	00018500,0001850f	agent	已裝備時加 3	
-I:00018505:1	named_const	背包格旗標的已裝備位元 0x40（src/ 寫成字面 0x40，對應 `SLOT_EQUIPPED`）	00018505,0001850a,0001850c	agent	TEST 的遮罩	
+I:000184f4:1	named_const	`ITEM_TYPE_CONSUMABLE`	000184f4,000184f7,000184f9,00018500	agent	0x15～0x1F 用背景圖示 0x3C，0x20 起用 0x3D 【中性寫法】`item_effect` `type` 的分界 0x20（0x20 起是消耗品等其他道具）	
+I:000184f9:1	named_const	`UI_SPRITE_ITEM_BOX_ARMOR`	000184f9,0001850f	agent	已裝備時加 3 【中性寫法】UI 精靈表（`data_fd2_ui_anim_sprite_sheet_ptr`）的精靈索引 0x3C（防具類道具格的背景圖示）	
+I:00018500:1	named_const	`UI_SPRITE_ITEM_BOX_OTHER`	00018500,0001850f	agent	已裝備時加 3 【中性寫法】UI 精靈表（`data_fd2_ui_anim_sprite_sheet_ptr`）的精靈索引 0x3D（其他道具格的背景圖示）	
+I:00018505:1	named_const	`SLOT_EQUIPPED`	00018505,0001850a,0001850c	agent	TEST 的遮罩 【中性寫法】背包格旗標的已裝備位元 0x40（src/ 寫成字面 0x40，對應 `SLOT_EQUIPPED`）	
 S:00018505:R	local_var	框架 −0x20：目前背包格的旗標 byte（src/ 的 slot_flag）	00018505	agent	ESP 為入口 −0x30，+0x10 得 −0x20	
-I:0001850c:1	named_const	已裝備背景圖示相對未裝備圖示的精靈索引差 3	0001850c,0001850f	agent	0x3B／0x3C／0x3D 對應 0x3E／0x3F／0x40	
-I:00018516:0	named_const	面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	00018516,00018536	agent	fd2_blit_sheet_sprite_at_offset 第 2 個參數	
+I:0001850c:1	named_const	`UI_ITEM_BOX_EQUIPPED_OFFSET`	0001850c,0001850f	agent	0x3B／0x3C／0x3D 對應 0x3E／0x3F／0x40 【中性寫法】已裝備背景圖示相對未裝備圖示的精靈索引差 3	
+I:00018516:0	named_const	`SCREEN_PITCH`	00018516,00018536	agent	fd2_blit_sheet_sprite_at_offset 第 2 個參數 【中性寫法】面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
 S:0001851b:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：面板目的緩衝區的基底位址	0001851b,0001851f	agent	三個 PUSH 後 ESP 為入口 −0x3C，+0x48 得 +0xC	
 S:0001851f:R	local_var	框架 −0x14：目前格的欄起點 x（src/ 的 col_x）	0001851f	agent	ESP 為入口 −0x3C，+0x28 得 −0x14	
 D:00018523:1	plain_value	背景圖示在名稱列上方 2 列	00018523,00018526	agent	（名稱列 −2）×0x140	
 I:00018528:1	stride_part	畫面列距 0x140 的乘法組成：SHL 2 後加回原值得 ×5	00018526-0001852b	agent	列號 ×5	
 I:0001852d:1	stride_part	畫面列距 0x140 的乘法組成：×5 後 SHL 6 得 ×0x140	0001852d,00018533	agent	列號 ×0x140	
 D:00018530:1	plain_value	背景圖示在欄起點左方 0x1D 像素	00018530,00018533,00018535	agent	基底 + 欄 x − 0x1D + 列位移，當 fd2_blit_sheet_sprite_at_offset 第 1 個參數	
-I:0001853e:1	named_const	遊戲文字的字形色盤索引 0xCD	0001853e,00018556	agent	fd2_display_dialog_scene 第 5 個參數（字形本體色）	
+I:0001853e:1	named_const	`DIALOG_TEXT_FILL_COLOR`	0001853e,00018556	agent	fd2_display_dialog_scene 第 5 個參數（字形本體色） 【中性寫法】遊戲文字的字形色盤索引 0xCD	
 S:00018543:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：要醒目顯示的背包格索引（原始 0～7 的格號）	00018543,00018547	agent	ESP 為入口 −0x30，+0x38 得 +8；等於目前格 EBP 時字色改 0xC9	
-I:00018549:1	named_const	醒目顯示的字形色盤索引 0xC9	00018549,00018556	agent	fd2_display_dialog_scene 第 5 個參數；src/ 註解稱為 border_sprite	
+I:00018549:1	named_const	`DIALOG_TEXT_SELECTED_FILL_COLOR`	00018549,00018556	agent	fd2_display_dialog_scene 第 5 個參數；src/ 註解稱為 border_sprite 【中性寫法】醒目顯示的字形色盤索引 0xC9	
 I:0001854e:0	flag_value	眨眼旗標 0（假）	0001854e,00018587	agent	fd2_display_dialog_scene 第 9 個參數	
 I:00018550:0	plain_value	行高 0（單行文字，不換行）	00018550,00018587	agent	fd2_display_dialog_scene 第 8 個參數	
-I:00018552:0	plain_value	字形背景色 0（不填背景）	00018552,00018587	agent	fd2_display_dialog_scene 第 7 個參數	
-I:00018554:0	named_const	遊戲文字的陰影色盤索引 0x4C	00018554,00018587	agent	fd2_display_dialog_scene 第 6 個參數	
-I:00018557:0	named_const	面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	00018557,00018587	agent	fd2_display_dialog_scene 第 4 個參數	
+I:00018552:0	plain_value	`DIALOG_TEXT_BG_NONE`	00018552,00018587	agent	fd2_display_dialog_scene 第 7 個參數 【中性寫法】字形背景色 0（不填背景）	
+I:00018554:0	named_const	`DIALOG_TEXT_SHADOW_COLOR`	00018554,00018587	agent	fd2_display_dialog_scene 第 6 個參數 【中性寫法】遊戲文字的陰影色盤索引 0x4C	
+I:00018557:0	named_const	`SCREEN_PITCH`	00018557,00018587	agent	fd2_display_dialog_scene 第 4 個參數 【中性寫法】面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
 S:0001855c:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：面板目的緩衝區的基底位址	0001855c,00018560	agent	六個 PUSH 後 ESP 為入口 −0x48，+0x54 得 +0xC	
 S:00018560:R	local_var	框架 −0x14：目前格的欄起點 x（src/ 的 col_x）	00018560	agent	ESP 為入口 −0x48，+0x34 得 −0x14	
 S:00018564:W	spill	框架 −0x30 的暫存：基底 + 欄 x	00018564	agent	ESP 為入口 −0x48，+0x18 得 −0x30；src/ 在算式中直接相加	
@@ -31,8 +31,8 @@ I:0001856a:1	stride_part	畫面列距 0x140 的乘法組成：SHL 2 後加回原
 I:0001856f:1	stride_part	畫面列距 0x140 的乘法組成：×5 後 SHL 6 得 ×0x140	0001856f	agent	名稱列 ×0x140	
 S:00018572:R	spill	框架 −0x30 的暫存：基底 + 欄 x	00018572,00018576	agent	加上列位移當 fd2_display_dialog_scene 第 3 個參數	
 S:00018577:R	local_var	框架 −0x1C：道具編號（src/ 的 item_id）	00018577,0001857b	agent	七個 PUSH 後 ESP 為入口 −0x4C，+0x30 得 −0x1C	
-I:0001857b:1	named_const	遊戲文字中道具名稱的起始頁 0xB5	0001857b,00018580,00018587	agent	道具編號 + 0xB5 當 fd2_display_dialog_scene 第 2 個參數，文字資源 0x53A7D	
-M:0001858f:R	struct_field	fd2_get_item_effect_entry 回傳的 `item_effect` 紀錄（EBX） +0x00 `type`	0001858f,000185c3,000185fd	agent	決定數值欄顯示什麼	
+I:0001857b:1	named_const	`GAME_TEXT_ITEM_NAME_BASE`	0001857b,00018580,00018587	agent	道具編號 + 0xB5 當 fd2_display_dialog_scene 第 2 個參數，文字資源 0x53A7D 【中性寫法】遊戲文字中道具名稱的起始頁 0xB5	
+M:0001858f:R	struct_field	`item_effect.type`	0001858f,000185c3,000185fd	agent	決定數值欄顯示什麼 【中性寫法】fd2_get_item_effect_entry 回傳的 `item_effect` 紀錄（EBX） +0x00 `type`	
 D:00018592:1	plain_value	數值列在名稱列下方 4 列	00018592,000185a9	agent	EAX = 名稱列 + 4	
 S:00018595:R	spill	框架 −0x30 的暫存：基底 + 欄 x	00018595,00018598	agent	ESP 為入口 −0x30，+0 即 −0x30	
 I:00018598:1	plain_value	數值數字在欄起點右方 0x5D 像素	00018598,0001859b	agent	數字的 x 位移	
@@ -47,33 +47,33 @@ I:000185b2:1	stride_part	畫面列距 0x140 的乘法組成：×5 後 SHL 6 得 
 S:000185b5:R	spill	框架 −0x24：基底 + 欄 x + 0x5D	000185b5,000185b9	agent	加上列位移得數字位址	
 S:000185bb:W	local_var	框架 −0x18：數值數字的目的位址（src/ 的 value_blit_addr）	000185bb	agent	ESP 為入口 −0x30，+0x18 得 −0x18	
 S:000185bf:R	spill	框架 −0x28：基底 + 欄 x + 0x44	000185bf	agent	EAX 成為數值圖示位址（src/ 的 label_blit_addr）	
-I:000185c3:1	named_const	`item_effect` `type` 的分界 0x15（小於它是武器類）	000185c3,000185c6	agent	武器類顯示攻擊力	
-I:000185c8:0	named_const	UI 精靈表（`data_fd2_ui_anim_sprite_sheet_ptr`）的精靈索引 0x40（攻擊力圖示）	000185c8,000185d6	agent	fd2_blit_sheet_sprite_at_offset 第 4 個參數	
-I:000185d0:0	named_const	面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	000185d0,000185d6	agent	fd2_blit_sheet_sprite_at_offset 第 2 個參數	
+I:000185c3:1	named_const	`ITEM_TYPE_ARMOR_FIRST`	000185c3,000185c6	agent	武器類顯示攻擊力 【中性寫法】`item_effect` `type` 的分界 0x15（小於它是武器類）	
+I:000185c8:0	named_const	`UI_SPRITE_ICON_AP`	000185c8,000185d6	agent	fd2_blit_sheet_sprite_at_offset 第 4 個參數 【中性寫法】UI 精靈表（`data_fd2_ui_anim_sprite_sheet_ptr`）的精靈索引 0x40（攻擊力圖示）	
+I:000185d0:0	named_const	`SCREEN_PITCH`	000185d0,000185d6	agent	fd2_blit_sheet_sprite_at_offset 第 2 個參數 【中性寫法】面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
 I:000185de:0	plain_value	顯示位數 3	000185de,000185f0	agent	fd2_render_decimal_number_to_buffer 第 5 個參數；四條路徑共用 0x185E6 之後的呼叫	
-I:000185e0:0	named_const	數字圖示在 UI 精靈表中的基底索引 0x2A（一般顏色的數字）	000185e0,000185f0	agent	fd2_render_decimal_number_to_buffer 第 4 個參數	
-M:000185e2:R	struct_field	fd2_get_item_effect_entry 回傳的 `item_effect` 紀錄（EBX） +0x01 `ap`（int16）	000185e2,000185e6,000185f0	agent	fd2_render_decimal_number_to_buffer 第 3 個參數	
-I:000185e7:0	named_const	面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	000185e7,000185f0	agent	fd2_render_decimal_number_to_buffer 第 2 個參數	
+I:000185e0:0	named_const	`UI_SPRITE_DIGITS_GREEN`	000185e0,000185f0	agent	fd2_render_decimal_number_to_buffer 第 4 個參數 【中性寫法】數字圖示在 UI 精靈表中的基底索引 0x2A（一般顏色的數字）	
+M:000185e2:R	struct_field	`item_effect.ap`	000185e2,000185e6,000185f0	agent	fd2_render_decimal_number_to_buffer 第 3 個參數 【中性寫法】fd2_get_item_effect_entry 回傳的 `item_effect` 紀錄（EBX） +0x01 `ap`（int16）	
+I:000185e7:0	named_const	`SCREEN_PITCH`	000185e7,000185f0	agent	fd2_render_decimal_number_to_buffer 第 2 個參數 【中性寫法】面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
 S:000185ec:R	local_var	框架 −0x18：數值數字的目的位址	000185ec,000185f0	agent	四個 PUSH 後 ESP 為入口 −0x40，+0x28 得 −0x18；fd2_render_decimal_number_to_buffer 第 1 個參數	
-I:000185fd:1	named_const	`item_effect` `type` 的分界 0x20（小於它是防具類）	000185fd,00018600,00018622	agent	防具類顯示防禦力；等於 0x20 時再看 +0x0D	
-I:00018602:0	named_const	UI 精靈表（`data_fd2_ui_anim_sprite_sheet_ptr`）的精靈索引 0x41（防禦力圖示）	00018602,00018610	agent	fd2_blit_sheet_sprite_at_offset 第 4 個參數	
-I:0001860a:0	named_const	面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	0001860a,00018610	agent	fd2_blit_sheet_sprite_at_offset 第 2 個參數	
+I:000185fd:1	named_const	`ITEM_TYPE_CONSUMABLE`	000185fd,00018600,00018622	agent	防具類顯示防禦力；等於 0x20 時再看 +0x0D 【中性寫法】`item_effect` `type` 的分界 0x20（小於它是防具類）	
+I:00018602:0	named_const	`UI_SPRITE_ICON_DP`	00018602,00018610	agent	fd2_blit_sheet_sprite_at_offset 第 4 個參數 【中性寫法】UI 精靈表（`data_fd2_ui_anim_sprite_sheet_ptr`）的精靈索引 0x41（防禦力圖示）	
+I:0001860a:0	named_const	`SCREEN_PITCH`	0001860a,00018610	agent	fd2_blit_sheet_sprite_at_offset 第 2 個參數 【中性寫法】面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
 I:00018618:0	plain_value	顯示位數 3	00018618,000185f0	agent	fd2_render_decimal_number_to_buffer 第 5 個參數	
-I:0001861a:0	named_const	數字圖示在 UI 精靈表中的基底索引 0x2A（一般顏色的數字）	0001861a,000185f0	agent	fd2_render_decimal_number_to_buffer 第 4 個參數	
-M:0001861c:R	struct_field	fd2_get_item_effect_entry 回傳的 `item_effect` 紀錄（EBX） +0x05 `dp`（int16）	0001861c,00018620,000185e6	agent	fd2_render_decimal_number_to_buffer 第 3 個參數	
-M:00018624:R	struct_field	fd2_get_item_effect_entry 回傳的 `item_effect` 紀錄（EBX） +0x0D `use_effect`	00018624,00018628,0001862b	agent	等於 5 時顯示圖示 0x42 與 +0x0E 的數值	
-I:00018628:1	named_const	`item_effect` `use_effect` 的值 5（顯示 0x42 圖示與使用效果數值的消耗品）	00018628,0001862b	agent	遊戲道具效果種類	
-I:0001862d:0	named_const	UI 精靈表（`data_fd2_ui_anim_sprite_sheet_ptr`）的精靈索引 0x42（使用效果 5 的數值圖示）	0001862d,0001863b	agent	fd2_blit_sheet_sprite_at_offset 第 4 個參數	
-I:00018635:0	named_const	面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	00018635,0001863b	agent	fd2_blit_sheet_sprite_at_offset 第 2 個參數	
+I:0001861a:0	named_const	`UI_SPRITE_DIGITS_GREEN`	0001861a,000185f0	agent	fd2_render_decimal_number_to_buffer 第 4 個參數 【中性寫法】數字圖示在 UI 精靈表中的基底索引 0x2A（一般顏色的數字）	
+M:0001861c:R	struct_field	`item_effect.dp`	0001861c,00018620,000185e6	agent	fd2_render_decimal_number_to_buffer 第 3 個參數 【中性寫法】fd2_get_item_effect_entry 回傳的 `item_effect` 紀錄（EBX） +0x05 `dp`（int16）	
+M:00018624:R	struct_field	`item_effect.use_effect`	00018624,00018628,0001862b	agent	等於 5 時顯示圖示 0x42 與 +0x0E 的數值 【中性寫法】fd2_get_item_effect_entry 回傳的 `item_effect` 紀錄（EBX） +0x0D `use_effect`	
+I:00018628:1	named_const	`USE_EFFECT_HEAL_HP`	00018628,0001862b	agent	遊戲道具效果種類 【中性寫法】`item_effect` `use_effect` 的值 5（顯示 0x42 圖示與使用效果數值的消耗品）	
+I:0001862d:0	named_const	`UI_SPRITE_ICON_HP`	0001862d,0001863b	agent	fd2_blit_sheet_sprite_at_offset 第 4 個參數 【中性寫法】UI 精靈表（`data_fd2_ui_anim_sprite_sheet_ptr`）的精靈索引 0x42（使用效果 5 的數值圖示）	
+I:00018635:0	named_const	`SCREEN_PITCH`	00018635,0001863b	agent	fd2_blit_sheet_sprite_at_offset 第 2 個參數 【中性寫法】面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
 I:00018643:0	plain_value	顯示位數 3	00018643,000185f0	agent	fd2_render_decimal_number_to_buffer 第 5 個參數	
-I:00018645:0	named_const	數字圖示在 UI 精靈表中的基底索引 0x2A（一般顏色的數字）	00018645,000185f0	agent	fd2_render_decimal_number_to_buffer 第 4 個參數	
-M:00018647:R	struct_field	fd2_get_item_effect_entry 回傳的 `item_effect` 紀錄（EBX） +0x0E `use_param`（以 int16 讀取）	00018647,0001864b,000185e6	agent	fd2_render_decimal_number_to_buffer 第 3 個參數	
-M:0001864d:R	struct_field	fd2_get_item_effect_entry 回傳的 `item_effect` 紀錄（EBX） +0x00 `type`	0001864d,00018650,00018653	agent	再讀一次 type 判斷是否是 0x20	
-I:00018650:1	named_const	`item_effect` `type` 值 0x20（消耗品）	00018650,00018653	agent	不等於時畫佔位精靈 0x29	
-M:00018655:R	struct_field	fd2_get_item_effect_entry 回傳的 `item_effect` 紀錄（EBX） +0x0D `use_effect`	00018655,00018659,0001865c	agent	等於 0xB 時顯示圖示 0x43 與 +0x0E 的數值	
-I:00018659:1	named_const	`item_effect` `use_effect` 的值 0xB（顯示 0x43 圖示與使用效果數值的消耗品）	00018659,0001865c	agent	遊戲道具效果種類	
-I:0001865e:0	named_const	UI 精靈表（`data_fd2_ui_anim_sprite_sheet_ptr`）的精靈索引 0x43（使用效果 0xB 的數值圖示）	0001865e,0001868a	agent	fd2_blit_sheet_sprite_at_offset 第 4 個參數	
-I:00018666:0	named_const	面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	00018666,0001868a	agent	fd2_blit_sheet_sprite_at_offset 第 2 個參數	
+I:00018645:0	named_const	`UI_SPRITE_DIGITS_GREEN`	00018645,000185f0	agent	fd2_render_decimal_number_to_buffer 第 4 個參數 【中性寫法】數字圖示在 UI 精靈表中的基底索引 0x2A（一般顏色的數字）	
+M:00018647:R	struct_field	`item_effect.use_param`	00018647,0001864b,000185e6	agent	fd2_render_decimal_number_to_buffer 第 3 個參數 【中性寫法】fd2_get_item_effect_entry 回傳的 `item_effect` 紀錄（EBX） +0x0E `use_param`（以 int16 讀取）	
+M:0001864d:R	struct_field	`item_effect.type`	0001864d,00018650,00018653	agent	再讀一次 type 判斷是否是 0x20 【中性寫法】fd2_get_item_effect_entry 回傳的 `item_effect` 紀錄（EBX） +0x00 `type`	
+I:00018650:1	named_const	`ITEM_TYPE_CONSUMABLE`	00018650,00018653	agent	不等於時畫佔位精靈 0x29 【中性寫法】`item_effect` `type` 值 0x20（消耗品）	
+M:00018655:R	struct_field	`item_effect.use_effect`	00018655,00018659,0001865c	agent	等於 0xB 時顯示圖示 0x43 與 +0x0E 的數值 【中性寫法】fd2_get_item_effect_entry 回傳的 `item_effect` 紀錄（EBX） +0x0D `use_effect`	
+I:00018659:1	named_const	`USE_EFFECT_RESTORE_MP`	00018659,0001865c	agent	遊戲道具效果種類 【中性寫法】`item_effect` `use_effect` 的值 0xB（顯示 0x43 圖示與使用效果數值的消耗品）	
+I:0001865e:0	named_const	`UI_SPRITE_ICON_MP`	0001865e,0001868a	agent	fd2_blit_sheet_sprite_at_offset 第 4 個參數 【中性寫法】UI 精靈表（`data_fd2_ui_anim_sprite_sheet_ptr`）的精靈索引 0x43（使用效果 0xB 的數值圖示）	
+I:00018666:0	named_const	`SCREEN_PITCH`	00018666,0001868a	agent	fd2_blit_sheet_sprite_at_offset 第 2 個參數 【中性寫法】面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
 S:0001866b:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：面板目的緩衝區的基底位址	0001866b,0001866f	agent	三個 PUSH 後 ESP 為入口 −0x3C，+0x48 得 +0xC	
 S:0001866f:R	local_var	框架 −0x14：目前格的欄起點 x（src/ 的 col_x）	0001866f	agent	ESP 為入口 −0x3C，+0x28 得 −0x14	
 S:00018673:W	spill	框架 −0x30 的暫存：基底 + 欄 x	00018673	agent	ESP 為入口 −0x3C，+0xC 得 −0x30	
@@ -82,25 +82,25 @@ I:0001867c:1	stride_part	畫面列距 0x140 的乘法組成：SHL 2 後加回原
 I:00018681:1	stride_part	畫面列距 0x140 的乘法組成：×5 後 SHL 6 得 ×0x140	00018681,00018687	agent	EDI = 數值列 ×0x140	
 I:00018684:1	plain_value	數值圖示在欄起點右方 0x44 像素	00018684,00018687,00018689	agent	fd2_blit_sheet_sprite_at_offset 第 1 個參數	
 I:00018692:0	plain_value	顯示位數 3	00018692,000185f0	agent	fd2_render_decimal_number_to_buffer 第 5 個參數，跳到 0x185F0 呼叫	
-I:00018694:0	named_const	數字圖示在 UI 精靈表中的基底索引 0x2A（一般顏色的數字）	00018694,000185f0	agent	fd2_render_decimal_number_to_buffer 第 4 個參數	
-M:00018696:R	struct_field	fd2_get_item_effect_entry 回傳的 `item_effect` 紀錄（EBX） +0x0E `use_param`（以 int16 讀取）	00018696,0001869a,000185f0	agent	fd2_render_decimal_number_to_buffer 第 3 個參數	
-I:0001869b:0	named_const	面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	0001869b,000185f0	agent	fd2_render_decimal_number_to_buffer 第 2 個參數	
+I:00018694:0	named_const	`UI_SPRITE_DIGITS_GREEN`	00018694,000185f0	agent	fd2_render_decimal_number_to_buffer 第 4 個參數 【中性寫法】數字圖示在 UI 精靈表中的基底索引 0x2A（一般顏色的數字）	
+M:00018696:R	struct_field	`item_effect.use_param`	00018696,0001869a,000185f0	agent	fd2_render_decimal_number_to_buffer 第 3 個參數 【中性寫法】fd2_get_item_effect_entry 回傳的 `item_effect` 紀錄（EBX） +0x0E `use_param`（以 int16 讀取）	
+I:0001869b:0	named_const	`SCREEN_PITCH`	0001869b,000185f0	agent	fd2_render_decimal_number_to_buffer 第 2 個參數 【中性寫法】面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
 S:000186a0:R	spill	框架 −0x30 的暫存：基底 + 欄 x	000186a0,000186a4	agent	四個 PUSH 後 ESP 為入口 −0x40，+0x10 得 −0x30	
 I:000186a4:1	plain_value	數值數字在欄起點右方 0x5D 像素	000186a4,000186a7,000186a9	agent	加上 EDI 當 fd2_render_decimal_number_to_buffer 第 1 個參數	
-I:000186af:0	named_const	UI 精靈表（`data_fd2_ui_anim_sprite_sheet_ptr`）的精靈索引 0x29（沒有數值時的佔位精靈）	000186af,000186d7	agent	fd2_blit_indexed_sprite_rle 第 4 個參數	
-I:000186b7:0	named_const	面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	000186b7,000186d7	agent	fd2_blit_indexed_sprite_rle 第 2 個參數	
+I:000186af:0	named_const	`UI_SPRITE_VALUE_UNKNOWN`	000186af,000186d7	agent	fd2_blit_indexed_sprite_rle 第 4 個參數 【中性寫法】UI 精靈表（`data_fd2_ui_anim_sprite_sheet_ptr`）的精靈索引 0x29（沒有數值時的佔位精靈）	
+I:000186b7:0	named_const	`SCREEN_PITCH`	000186b7,000186d7	agent	fd2_blit_indexed_sprite_rle 第 2 個參數 【中性寫法】面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
 S:000186bc:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：面板目的緩衝區的基底位址	000186bc,000186c0	agent	三個 PUSH 後 ESP 為入口 −0x3C，+0x48 得 +0xC	
 S:000186c0:R	local_var	框架 −0x14：目前格的欄起點 x（src/ 的 col_x）	000186c0	agent	ESP 為入口 −0x3C，+0x28 得 −0x14	
 D:000186c4:1	plain_value	數值列在名稱列下方 4 列	000186c4,000186c7	agent	EBX = 名稱列 + 4	
 I:000186c9:1	stride_part	畫面列距 0x140 的乘法組成：SHL 2 後加回原值得 ×5	000186c7-000186cc	agent	數值列 ×5	
 I:000186ce:1	stride_part	畫面列距 0x140 的乘法組成：×5 後 SHL 6 得 ×0x140	000186ce,000186d4	agent	數值列 ×0x140	
 I:000186d1:1	plain_value	數值圖示在欄起點右方 0x44 像素	000186d1,000186d4,000186d6	agent	fd2_blit_indexed_sprite_rle 第 1 個參數	
-I:000186e1:1	named_const	背包格數 8（`INVENTORY_SLOT_COUNT`）	000186df,000186e0,000186e1,000186e4	agent	EBP 從 0 到 7，達到時 JGE 到共用尾段 0x11452	
+I:000186e1:1	named_const	`INVENTORY_SLOT_COUNT`	000186df,000186e0,000186e1,000186e4	agent	EBP 從 0 到 7，達到時 JGE 到共用尾段 0x11452 【中性寫法】背包格數 8（`INVENTORY_SLOT_COUNT`）	
 D:000186ea:1	stride_part	背包每格 2 byte（旗標、道具編號）的步距：LEA [EBP+EBP] 把格號乘 2	000186ea,000186f2	agent	加上角色紀錄位址	
 S:000186ee:R	local_var	框架 −0x2C：角色紀錄位址	000186ee,000186f2	agent	ESP 為入口 −0x30，+4 得 −0x2C	
-M:000186f4:R	array_elem	角色紀錄 `runtime_char` `inventory` 第 EBP 格的旗標 byte（+0x0A + 2×EBP）	000186f2,000186f4,000186f8	agent	ECX = 紀錄 + 2×格號	
+M:000186f4:R	array_elem	`inventory_slot.flags`	000186f2,000186f4,000186f8	agent	ECX = 紀錄 + 2×格號 【中性寫法】角色紀錄 `runtime_char` `inventory` 第 EBP 格的旗標 byte（+0x0A + 2×EBP）	
 S:000186f8:W	local_var	框架 −0x20：目前背包格的旗標 byte	000186f8	agent	ESP 為入口 −0x30，+0x10 得 −0x20	
-I:000186fc:1	named_const	背包格旗標的空格位元 0x80（src/ 寫成字面 0x80，對應 `SLOT_EMPTY`）	000186fc,00018701	agent	空格不畫、也不佔顯示位置	
+I:000186fc:1	named_const	`SLOT_EMPTY`	000186fc,00018701	agent	空格不畫、也不佔顯示位置 【中性寫法】背包格旗標的空格位元 0x80（src/ 寫成字面 0x80，對應 `SLOT_EMPTY`）	
 S:000186fc:R	local_var	框架 −0x20：目前背包格的旗標 byte	000186fc	agent	ESP 為入口 −0x30	
 I:00018707:1	compiler_idiom	有號除以 4 前取符號的 SAR 31	00018703-0001870f	agent	與 SHL 2、SBB 組成向 0 取整的有號除法	
 I:0001870a:1	compiler_idiom	有號除以 4 的取整修正：符號位 SHL 2 後以 SBB 加回	0001870a,0001870d	agent	編譯器的除法編碼，沒有原始碼數值	
@@ -109,11 +109,11 @@ I:00018714:1	stride_part	欄寬 0x96 的乘法組成：SHL 2 後加回原值得 
 I:0001871d:1	stride_part	欄寬 0x96 的乘法組成：×10 後 SHL 4 再減回得 ×0x96	0001871b-00018720	agent	欄號 ×150	
 I:00018722:1	plain_value	第一欄的起點 x 0x2A	00018722,00018725	agent	欄 x = 欄號 ×0x96 + 0x2A	
 S:00018725:W	local_var	框架 −0x14：目前格的欄起點 x（src/ 的 col_x）	00018725	agent	ESP 為入口 −0x30，+0x1C 得 −0x14	
-I:0001872b:1	named_const	顯示序號取每欄 4 格內位置的遮罩 3	00018729,0001872b,0001872e	agent	AND 的遮罩，src/ 寫成 active_slot_count & 3	
+I:0001872b:1	named_const	`3`	00018729,0001872b,0001872e	agent	AND 的遮罩，src/ 寫成 active_slot_count & 3 【中性寫法】顯示序號取每欄 4 格內位置的遮罩 3	
 I:0001872e:2	stride_part	每格列高 0x16 的乘數	0001872e,00018731	agent	格內位置 ×0x16	
 I:00018731:1	plain_value	第一格名稱列的起點 y 0x67	00018731	agent	EDI = 格內位置 ×0x16 + 0x67	
-M:00018734:R	array_elem	角色紀錄 `runtime_char` `inventory` 第 EBP 格的道具編號（+0x0B + 2×EBP）	00018734,00018738,0001873c,0001873d	agent	傳給 fd2_get_item_effect_entry	
+M:00018734:R	array_elem	`inventory_slot.item_id`	00018734,00018738,0001873c,0001873d	agent	傳給 fd2_get_item_effect_entry 【中性寫法】角色紀錄 `runtime_char` `inventory` 第 EBP 格的道具編號（+0x0B + 2×EBP）	
 S:00018738:W	local_var	框架 −0x1C：道具編號	00018738	agent	ESP 為入口 −0x30，+0x14 得 −0x1C	
-M:00018747:R	struct_field	fd2_get_item_effect_entry 回傳的 `item_effect` 紀錄（EBX） +0x00 `type`	00018745,00018747,0001874a	agent	選背景圖示	
-I:0001874a:1	named_const	`item_effect` `type` 的分界 0x15（小於它是武器類）	0001874a,0001874d,00018753	agent	小於時用背景圖示 0x3B	
-I:00018753:1	named_const	UI 精靈表（`data_fd2_ui_anim_sprite_sheet_ptr`）的精靈索引 0x3B（武器類道具格的背景圖示）	00018753,00018758,0001850f	agent	JMP 到 0x18505 判斷是否加 3	
+M:00018747:R	struct_field	`item_effect.type`	00018745,00018747,0001874a	agent	選背景圖示 【中性寫法】fd2_get_item_effect_entry 回傳的 `item_effect` 紀錄（EBX） +0x00 `type`	
+I:0001874a:1	named_const	`ITEM_TYPE_ARMOR_FIRST`	0001874a,0001874d,00018753	agent	小於時用背景圖示 0x3B 【中性寫法】`item_effect` `type` 的分界 0x15（小於它是武器類）	
+I:00018753:1	named_const	`UI_SPRITE_ITEM_BOX_WEAPON`	00018753,00018758,0001850f	agent	JMP 到 0x18505 判斷是否加 3 【中性寫法】UI 精靈表（`data_fd2_ui_anim_sprite_sheet_ptr`）的精靈索引 0x3B（武器類道具格的背景圖示）	

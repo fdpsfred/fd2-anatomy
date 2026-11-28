@@ -6,12 +6,12 @@ I:0001c28b:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：×16
 S:0001c296:W	local_var	框架 −0x14 的 dword 區域變數：法術位元圖 byte 索引（外層迴圈計數），初值 0	0001c27e,0001c296	agent	SUB ESP,4 配置的唯一區域；以 EBX（0x1C27E 清 0）初始化	
 S:0001c29b:R	local_var	框架 −0x14 的法術位元圖 byte 索引（外層迴圈計數）	0001c29b	agent	外層迴圈遞增（內層迴圈 0x1C2B4 結束時跳到這裡）	
 S:0001c29b:W	local_var	框架 −0x14 的法術位元圖 byte 索引（外層迴圈計數）	0001c29b	agent	外層迴圈遞增的寫回	
-I:0001c29e:1	named_const	`runtime_char` 的 `spells_known_bitmap` 陣列長度 5 byte；src/ 寫成字面 5	0001c29e,0001c2a2,0001c2a7	agent	外層迴圈上界，有號比較 JGE 離開；索引用於讀 +0x1A 起的位元圖 byte，等於陣列長度	
+I:0001c29e:1	named_const	`SPELLS_KNOWN_BITMAP_SIZE`	0001c29e,0001c2a2,0001c2a7	agent	外層迴圈上界，有號比較 JGE 離開；索引用於讀 +0x1A 起的位元圖 byte，等於陣列長度 【中性寫法】`runtime_char` 的 `spells_known_bitmap` 陣列長度 5 byte；src/ 寫成字面 5	
 S:0001c29e:R	local_var	框架 −0x14 的法術位元圖 byte 索引（外層迴圈計數）	0001c29e	agent	與 5 比較的迴圈條件	
 S:0001c2a4:R	local_var	框架 −0x14 的法術位元圖 byte 索引（外層迴圈計數）	0001c2a4,0001c2a7	agent	載入 EDI 作為讀位元圖的索引	
 M:0001c2a7:R	array_elem	`runtime_char` +0x1A `spells_known_bitmap`[byte 索引]（uint8，8 個法術的已學位元）	0001c280-0001c294,0001c2a4,0001c2a7	agent	EBP 是第 1 個參數所指角色的 `runtime_char` 位址，EDI 是外層 byte 索引；零擴展讀入後逐位元測試；索引由迴圈決定，每個 byte 對應不同的 8 個法術 ID	
 I:0001c2b1:1	plain_value	8：每個位元圖 byte 的位元數（內層迴圈上界）	0001c2ac,0001c2b0-0001c2b4	agent	EAX 從 0 遞增到 8 逐位元測試；位元數是單位換算數，不是陣列長度	
-I:0001c2bc:1	named_const	最低位元遮罩 1：測試右移後的位元圖 byte 第 0 位；src/ 寫成 `& 1`	0001c2b6-0001c2bf	agent	EDX=位元圖 byte 以 CL（位元索引）SAR 後 TEST DL,1，為 0 時跳過這個位元；運算元本身是遮罩	
+I:0001c2bc:1	named_const	`1`	0001c2b6-0001c2bf	agent	EDX=位元圖 byte 以 CL（位元索引）SAR 後 TEST DL,1，為 0 時跳過這個位元；運算元本身是遮罩 【中性寫法】最低位元遮罩 1：測試右移後的位元圖 byte 第 0 位；src/ 寫成 `& 1`	
 S:0001c2c5:R	local_var	框架 −0x14 的法術位元圖 byte 索引（外層迴圈計數）	0001c2c5-0001c2cb	agent	取低 byte 計算法術 ID = byte 索引*8 + 位元索引	
 I:0001c2c8:1	plain_value	3：左移 3 即 ×8，把位元圖 byte 索引換成該 byte 第 0 位的法術 ID	0001c2c5-0001c2cd	agent	法術 ID = byte 索引<<3 + 位元索引（AL）；×8 是每 byte 位元數的單位換算	
 M:0001c2cd:W	array_elem	參數 2（入口 ESP +8）指向的區塊第 EBX byte：第 EBX 個已學法術的法術 ID（uint8）	0001c27a,0001c2c1,0001c2c3,0001c2cd,0001c2d0	agent	ESI 是第 2 個參數、EBX 是目前已找到的法術數（0x1C27E 清 0、0x1C2D0 遞增）；ESI 為 0 時跳過寫入但仍計數	

@@ -1,5 +1,5 @@
 key	class	target	basis	judge	note	range
-I:00012c23:1	named_const	`runtime_char` 元素大小 0x50，指標前進一個元素（src/ 寫成 `RUNTIME_CHAR_SIZE`）	00012c19,00012c23,00012c26	agent	EBX 從 0x12C19 讀出的 runtime_char 陣列基底指標開始，每次迴圈以 ADD EBX,0x50 前進一個元素並與 0x12C26 的 INC ESI 索引同步，值等於 runtime_char 結構大小
-M:00012c2f:R	struct_field	`runtime_char` +0x00 `pos_x`（uint8 地圖座標 x），元素由迴圈游標 EBX 決定	00012c19,00012c23,00012c2f,00012c36	agent	EBX 指向第 ESI 個 runtime_char 元素；零延伸後在 0x12C36 與 data_fd2_battle_cursor_world_x（dword）比較
-M:00012c32:R	struct_field	`runtime_char` +0x01 `pos_y`（uint8 地圖座標 y），元素由迴圈游標 EBX 決定	00012c19,00012c23,00012c32,00012c3e	agent	同一元素的 +0x01 byte；零延伸後在 0x12C3E 與 data_fd2_battle_cursor_world_y（dword）比較
-I:00012c58:1	named_const	回傳值的哨兵值 0xFFFFFFFF（−1）：游標位置上沒有存活角色；src/ 寫成字面值 -1，沒有具名常數	00012c2d,00012c58	agent	ESI 達到 data_fd2_battle_runtime_char_count 時 JGE 跳到 0x12C58 以 EAX=-1 返回；呼叫者例如 fd2_game_main_loop 在 0x118BC 以 CMP EAX,-0x1 判斷沒有找到，屬哨兵值
+I:00012c23:1	named_const	`RUNTIME_CHAR_SIZE`	00012c19,00012c23,00012c26	agent	EBX 從 0x12C19 讀出的 runtime_char 陣列基底指標開始，每次迴圈以 ADD EBX,0x50 前進一個元素並與 0x12C26 的 INC ESI 索引同步，值等於 runtime_char 結構大小 【中性寫法】`runtime_char` 元素大小 0x50，指標前進一個元素（src/ 寫成 `RUNTIME_CHAR_SIZE`）
+M:00012c2f:R	struct_field	`runtime_char.pos_x`	00012c19,00012c23,00012c2f,00012c36	agent	EBX 指向第 ESI 個 runtime_char 元素；零延伸後在 0x12C36 與 data_fd2_battle_cursor_world_x（dword）比較 【中性寫法】`runtime_char` +0x00 `pos_x`（uint8 地圖座標 x），元素由迴圈游標 EBX 決定
+M:00012c32:R	struct_field	`runtime_char.pos_y`	00012c19,00012c23,00012c32,00012c3e	agent	同一元素的 +0x01 byte；零延伸後在 0x12C3E 與 data_fd2_battle_cursor_world_y（dword）比較 【中性寫法】`runtime_char` +0x01 `pos_y`（uint8 地圖座標 y），元素由迴圈游標 EBX 決定
+I:00012c58:1	named_const	`CHAR_IDX_NONE`	00012c2d,00012c58	agent	ESI 達到 data_fd2_battle_runtime_char_count 時 JGE 跳到 0x12C58 以 EAX=-1 返回；呼叫者例如 fd2_game_main_loop 在 0x118BC 以 CMP EAX,-0x1 判斷沒有找到，屬哨兵值 【中性寫法】回傳值的哨兵值 0xFFFFFFFF（−1）：游標位置上沒有存活角色；src/ 寫成字面值 -1，沒有具名常數

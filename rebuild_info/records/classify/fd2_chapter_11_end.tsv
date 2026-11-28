@@ -1,10 +1,10 @@
 key	class	target	basis	judge	note	range
 I:0002379a:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字輸出時呼叫 fd2_portrait_blink_animation_step 的肖像眨眼旗標），值 1（真）	0002379a,000237b9	agent	9 次 PUSH 中最先推入，呼叫時位於入口 ESP +0x24；依 fd2_display_dialog_scene 的紀錄是布林旗標。工作清單的 #8 是由 0 起算的參數序號	
-I:0002379c:0	named_const	對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	0002379c,000237b9	agent	fd2_display_dialog_scene 第 8 個參數（每行文字的高度，換行位移 = 列距 × 行高 × 行數），畫面幾何，與其他章節結束對話呼叫相同	
-I:0002379e:0	named_const	對話文字的背景填色調色盤索引 0x4A；src/ 寫成字面值 0x4A，沒有具名常數	0002379e,000237b9	agent	fd2_display_dialog_scene 第 7 個參數（字形背景的色盤索引，原樣傳給 fd2_blit_glyph_1bpp_with_outline 第 7 個參數）	
-I:000237a0:0	named_const	對話文字字形陰影的調色盤索引 0x4C；src/ 寫成字面值 0x4C，沒有具名常數	000237a0,000237b9	agent	fd2_display_dialog_scene 第 6 個參數（字形陰影的色盤索引）	
-I:000237a2:0	named_const	對話文字字形本體的調色盤索引 0xCD；src/ 寫成字面值 0xCD，沒有具名常數	000237a2,000237b9	agent	fd2_display_dialog_scene 第 5 個參數（字形本體的色盤索引）	
-I:000237a7:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	000237a7,000237ac,000237b9	agent	fd2_display_dialog_scene 第 4 個參數（輸出區的列距）；輸出目的是 VGA 畫面 0xA0000（0x237AC），所以列距是畫面寬度	
-I:000237ac:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	000237ac,000237b9	agent	硬體位址：fd2_display_dialog_scene 第 3 個參數（起始輸出位址），文字直接畫到畫面記憶體	
-I:000237b1:0	named_const	章節文字中的對話段落編號 3；src/ 寫成字面值 3，沒有具名常數	000237b1,000237b3,000237b9	agent	fd2_display_dialog_scene 第 2 個參數（頁編號，當章節文字資源開頭 int16 位移表的索引）；0x237B3 推入的 [0x53A79]（`data_fd2_current_chapter_text_ptr`）是第 1 個參數；段落編號是劇情資料的識別碼	
-I:000237c6:0	named_const	角色編號 0xE（珊，專有名詞對照表的 SHAN）；src/ 寫成字面值 0xe，header 沒有具名常數	000237c6,000237c8	agent	以第 1 個參數傳給 fd2_init_runtime_char_from_base_growth（其紀錄：角色編號，傳給 fd2_get_char_base_entry／fd2_get_char_growth_entry 並寫入新名冊紀錄的 portrait_id 與 char_id），是遊戲角色 ID；0x237C8 也是 fd2_chapter_13_end、fd2_chapter_15_end、fd2_chapter_25_end 跳入的共用尾段，那些路徑各自推入角色編號，不經過本指令	
+I:0002379c:0	named_const	`DIALOG_LINE_HEIGHT`	0002379c,000237b9	agent	fd2_display_dialog_scene 第 8 個參數（每行文字的高度，換行位移 = 列距 × 行高 × 行數），畫面幾何，與其他章節結束對話呼叫相同 【中性寫法】對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	
+I:0002379e:0	named_const	`DIALOG_TEXT_BG_COLOR`	0002379e,000237b9	agent	fd2_display_dialog_scene 第 7 個參數（字形背景的色盤索引，原樣傳給 fd2_blit_glyph_1bpp_with_outline 第 7 個參數） 【中性寫法】對話文字的背景填色調色盤索引 0x4A；src/ 寫成字面值 0x4A，沒有具名常數	
+I:000237a0:0	named_const	`DIALOG_TEXT_SHADOW_COLOR`	000237a0,000237b9	agent	fd2_display_dialog_scene 第 6 個參數（字形陰影的色盤索引） 【中性寫法】對話文字字形陰影的調色盤索引 0x4C；src/ 寫成字面值 0x4C，沒有具名常數	
+I:000237a2:0	named_const	`DIALOG_TEXT_FILL_COLOR`	000237a2,000237b9	agent	fd2_display_dialog_scene 第 5 個參數（字形本體的色盤索引） 【中性寫法】對話文字字形本體的調色盤索引 0xCD；src/ 寫成字面值 0xCD，沒有具名常數	
+I:000237a7:0	named_const	`SCREEN_PITCH`	000237a7,000237ac,000237b9	agent	fd2_display_dialog_scene 第 4 個參數（輸出區的列距）；輸出目的是 VGA 畫面 0xA0000（0x237AC），所以列距是畫面寬度 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:000237ac:0	named_const	`SCREEN_BASE`	000237ac,000237b9	agent	硬體位址：fd2_display_dialog_scene 第 3 個參數（起始輸出位址），文字直接畫到畫面記憶體 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	
+I:000237b1:0	named_const	`3`	000237b1,000237b3,000237b9	agent	fd2_display_dialog_scene 第 2 個參數（頁編號，當章節文字資源開頭 int16 位移表的索引）；0x237B3 推入的 [0x53A79]（`data_fd2_current_chapter_text_ptr`）是第 1 個參數；段落編號是劇情資料的識別碼 【中性寫法】章節文字中的對話段落編號 3；src/ 寫成字面值 3，沒有具名常數	
+I:000237c6:0	named_const	`CHAR_SHAN`	000237c6,000237c8	agent	以第 1 個參數傳給 fd2_init_runtime_char_from_base_growth（其紀錄：角色編號，傳給 fd2_get_char_base_entry／fd2_get_char_growth_entry 並寫入新名冊紀錄的 portrait_id 與 char_id），是遊戲角色 ID；0x237C8 也是 fd2_chapter_13_end、fd2_chapter_15_end、fd2_chapter_25_end 跳入的共用尾段，那些路徑各自推入角色編號，不經過本指令 【中性寫法】角色編號 0xE（珊，專有名詞對照表的 SHAN）；src/ 寫成字面值 0xe，header 沒有具名常數	

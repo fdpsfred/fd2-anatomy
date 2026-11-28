@@ -11,7 +11,7 @@ S:0001d7cf:W	local_var	框架 −0x14 的指標區域變數：第 char_idx 筆 r
 I:0001d7d7:1	compiler_idiom	有號除以 8 前的符號擴展 SAR EDX,0x1F	0001d7d5,0001d7d7,0001d7da,0001d7dd	agent	EDX = spell_id 的符號位元填滿（0 或 −1），供後續偏差修正；src/ 的 / 8 沒有對應數值	
 I:0001d7da:1	compiler_idiom	有號除以 8 的向零取整偏差修正中的 SHL EDX,3	0001d7d7,0001d7da,0001d7dd,0001d7df	agent	EDX 為 −1 時 SHL 3 得 −8 且 CF=1，SBB EAX,EDX 使負數被除數加 7；EDX 為 0 時不變；這是編譯器把有號 /8 換成移位時的偏差，src/ 沒有對應數值	
 I:0001d7df:1	plain_value	除以 8 的移位數 3：位元索引換算成位元組索引	0001d7dd,0001d7df,0001d7e2,0001d7fb	agent	EAX=(spell_id+偏差)>>3 = spell_id/8，存 ECX 當 spells_known_bitmap 的位元組索引；每 byte 8 個位元的單位換算，src/ 寫成 / 8	
-I:0001d7e4:1	named_const	取模的除數 8，等於 0x52024 位元遮罩表（src/spell/spellsel.c 的 static 陣列 data_fd2_battle_spell_bit_mask_lookup_table）的元素數（每 byte 位元數）；src/ 寫成字面值 % 8	0001d7e4,0001d7f3,0001d7ff	agent	寫入框架 −0x10 供 IDIV 以記憶體運算元除；餘數 EDX 當 8 項遮罩表副本的索引	
+I:0001d7e4:1	named_const	`8`	0001d7e4,0001d7f3,0001d7ff	agent	寫入框架 −0x10 供 IDIV 以記憶體運算元除；餘數 EDX 當 8 項遮罩表副本的索引 【中性寫法】取模的除數 8，等於 0x52024 位元遮罩表（src/spell/spellsel.c 的 static 陣列 data_fd2_battle_spell_bit_mask_lookup_table）的元素數（每 byte 位元數）；src/ 寫成字面值 % 8	
 S:0001d7e4:W	spill	框架 −0x10 的 4 byte 暫存槽：IDIV 的除數 8	0001d7e4,0001d7f3	agent	ESP 為入口 −0x1C，[ESP+0xC] 即 −0x10；只用來讓 IDIV 以記憶體運算元除以常數，src/ 沒有對應變數	
 I:0001d7f0:1	compiler_idiom	有號除法前的符號擴展 SAR EDX,0x1F	0001d7ee,0001d7f0,0001d7f3	agent	EDX = spell_id 右移 31 把符號位填滿 EDX，與 EAX 組成 IDIV 的被除數；src/ 的 % 運算沒有對應數值	
 S:0001d7f3:R	spill	框架 −0x10 的 4 byte 暫存槽：IDIV 的除數 8	0001d7e4,0001d7f3	agent	讀回 0x1D7E4 剛寫入的 8；商 EAX 隨即被 0x1D7F7 覆寫，只用餘數 EDX = spell_id % 8	

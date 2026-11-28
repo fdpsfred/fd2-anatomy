@@ -2,11 +2,11 @@ key	class	target	basis	judge	note	range
 S:0001f18d:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：`runtime_char` 陣列的單位索引（uint32）	0001f183,0001f188,0001f18d,0001f191-0001f1a1	agent	PUSH 0x4 與 __CHK 的 RET 4 互相抵銷，0x1F18D 時 ESP 等於入口，[ESP+0x4] 即入口 +4；整個 dword 讀進 EDX 後乘 0x50 加上陣列基底，作為單位索引	
 I:0001f193:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：索引 ×4（SHL 2）	0001f191-0001f198	agent	EAX=idx，SHL 2 得 idx*4，ADD EDX 得 idx*5，再 SHL 4 得 idx*0x50；0x50 即 `RUNTIME_CHAR_SIZE`	
 I:0001f198:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：idx*5 ×16（SHL 4）	0001f191-0001f1a1	agent	接在 SHL 2、ADD EDX 之後，idx*5*16=idx*0x50，隨後加上 0x53A45 讀出的陣列基底指標	
-M:0001f1a3:R	struct_field	`runtime_char` +0x07（uint8，`form_id`），元素為參數索引所指的單位	0001f19b,0001f1a1,0001f1a3,0001f1a7	agent	EAX = 陣列基底 + idx*0x50，MOVZX 讀 byte [EAX+0x7]，與 0x1C 比較	
-I:0001f1a7:1	named_const	`runtime_char` +0x07 頭像編號的值 0x1C（src/ 沒有對應的常數名稱）	0001f1a3,0001f1a7,0001f1aa,0001f1c9	agent	頭像編號等於 0x1C 時直接跳到 0x1F1C9 回 0，優先於後面的職業與種族條件；值是頭像編號這個 ID 空間中的一個特定值	
-M:0001f1ac:R	struct_field	`runtime_char` +0x20（uint8，`job_id`），元素為參數索引所指的單位	0001f1a1,0001f1ac,0001f1b0	agent	同一個元素指標 EAX，MOVZX 讀 byte [EAX+0x20]，與 0x13 比較	
-I:0001f1b0:1	named_const	職業編號（job_id）0x13，龍騎士（assets/proper_nouns.md 職業表識別字 DRAGON_KNIGHT，src/ 尚無對應常數）	0001f1ac,0001f1b0,0001f1b3,0001f1c3	agent	job_id 等於 0x13 時跳到 0x1F1C3 回 1	
-M:0001f1b5:R	struct_field	`runtime_char` +0x1F（uint8，`race_id`，由種族 race_id 複製而來），元素為參數索引所指的單位	0001f1a1,0001f1b5,0001f1b9,0001f1be	agent	同一個元素指標 EAX，MOVZX 讀 byte [EAX+0x1F] 覆寫 EAX，接著與 4、5 比較	
-I:0001f1b9:1	named_const	種族編號（race_id）4，龍人（assets/proper_nouns.md 種族表，src/ 尚無對應常數）	0001f1b5,0001f1b9,0001f1bc,0001f1c3	agent	+0x1F 等於 4 時跳到 0x1F1C3 回 1；+0x1F 的值域是 race_id（assets/races.md）	
-I:0001f1be:1	named_const	種族編號（race_id）5，魔族（assets/proper_nouns.md 種族表，src/ 尚無對應常數）	0001f1b5,0001f1be,0001f1c1,0001f1c3	agent	+0x1F 等於 5 時落到 0x1F1C3 回 1，否則跳到 0x1F1C9 回 0	
+M:0001f1a3:R	struct_field	`runtime_char.form_id`	0001f19b,0001f1a1,0001f1a3,0001f1a7	agent	EAX = 陣列基底 + idx*0x50，MOVZX 讀 byte [EAX+0x7]，與 0x1C 比較 【中性寫法】`runtime_char` +0x07（uint8，`form_id`），元素為參數索引所指的單位	
+I:0001f1a7:1	named_const	`CHAR_DAKSE`	0001f1a3,0001f1a7,0001f1aa,0001f1c9	agent	頭像編號等於 0x1C 時直接跳到 0x1F1C9 回 0，優先於後面的職業與種族條件；值是頭像編號這個 ID 空間中的一個特定值 【中性寫法】`runtime_char` +0x07 頭像編號的值 0x1C（src/ 沒有對應的常數名稱）	
+M:0001f1ac:R	struct_field	`runtime_char.job_id`	0001f1a1,0001f1ac,0001f1b0	agent	同一個元素指標 EAX，MOVZX 讀 byte [EAX+0x20]，與 0x13 比較 【中性寫法】`runtime_char` +0x20（uint8，`job_id`），元素為參數索引所指的單位	
+I:0001f1b0:1	named_const	`JOB_DRAGON_KNIGHT`	0001f1ac,0001f1b0,0001f1b3,0001f1c3	agent	job_id 等於 0x13 時跳到 0x1F1C3 回 1 【中性寫法】職業編號（job_id）0x13，龍騎士（assets/proper_nouns.md 職業表識別字 DRAGON_KNIGHT，src/ 尚無對應常數）	
+M:0001f1b5:R	struct_field	`runtime_char.race_id`	0001f1a1,0001f1b5,0001f1b9,0001f1be	agent	同一個元素指標 EAX，MOVZX 讀 byte [EAX+0x1F] 覆寫 EAX，接著與 4、5 比較 【中性寫法】`runtime_char` +0x1F（uint8，`race_id`，由種族 race_id 複製而來），元素為參數索引所指的單位	
+I:0001f1b9:1	named_const	`RACE_DRAGONKIN`	0001f1b5,0001f1b9,0001f1bc,0001f1c3	agent	+0x1F 等於 4 時跳到 0x1F1C3 回 1；+0x1F 的值域是 race_id（assets/races.md） 【中性寫法】種族編號（race_id）4，龍人（assets/proper_nouns.md 種族表，src/ 尚無對應常數）	
+I:0001f1be:1	named_const	`RACE_DEMON`	0001f1b5,0001f1be,0001f1c1,0001f1c3	agent	+0x1F 等於 5 時落到 0x1F1C3 回 1，否則跳到 0x1F1C9 回 0 【中性寫法】種族編號（race_id）5，魔族（assets/proper_nouns.md 種族表，src/ 尚無對應常數）	
 I:0001f1c3:1	flag_value	回傳值 1：條件成立（真）	0001f1c3,0001f1c8	agent	三個成立分支（job_id 0x13、種族 4、種族 5）匯集到此，EAX=1 後 RET；不成立的路徑在 0x1F1C9 以 XOR EAX,EAX 回 0	

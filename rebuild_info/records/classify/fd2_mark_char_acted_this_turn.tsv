@@ -2,6 +2,6 @@ key	class	target	basis	judge	note	range
 S:0001351c:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：角色索引（`runtime_char` 陣列的元素編號）	00013512,0001351c-00013530	agent	PUSH 0x4／CALL __CHK 後 ESP 回到入口，[ESP+0x4] 即入口 +4；值乘 0x50 後當 `data_fd2_battle_runtime_char_array_ptr` 陣列的位移；呼叫者以 PUSH 傳入並 ADD ESP,0x4 清除（例如 0x13E7F-0x13E85、0x1A476-0x1A47C）	
 I:00013522:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 2 把索引乘 4，再加回索引得 ×5	00013520-00013525	agent	與 0x13527 的 SHL 4 合起來是 idx×0x50（`RUNTIME_CHAR_SIZE`）	
 I:00013527:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 4 把 idx×5 再乘 16 得 idx×0x50	00013525-00013530	agent	接在 0x13522／0x13525 的 ×5 之後，乘積加上 `data_fd2_battle_runtime_char_array_ptr` 的指標值成為元素位址	
-M:00013530:R	struct_field	`runtime_char` +0x05 `flags`（uint8 旗標位元組），陣列元素由參數索引	0001351c-00013530	agent	EDX 是 0x1352A 讀到的 `data_fd2_battle_runtime_char_array_ptr` 指標值，EAX=idx×0x50，+0x5 落在第 idx 個元素的 +0x05 byte；OR 的讀取半邊	
-M:00013530:W	struct_field	`runtime_char` +0x05 `flags`（uint8 旗標位元組），陣列元素由參數索引	0001351c-00013530	agent	OR 的寫回半邊：同一 byte 設上位元 7 後寫回	
-I:00013530:1	named_const	`runtime_char` +0x05 `flags` 的位元 7（0x80）：本回合已行動旗標，src/ 寫成 `CHARFLAG_ACTED`	00013530	agent	位元遮罩：OR byte ptr [EDX+EAX+0x5],0x80 只設位元 7、其餘位元不動	
+M:00013530:R	struct_field	`runtime_char.flags`	0001351c-00013530	agent	EDX 是 0x1352A 讀到的 `data_fd2_battle_runtime_char_array_ptr` 指標值，EAX=idx×0x50，+0x5 落在第 idx 個元素的 +0x05 byte；OR 的讀取半邊 【中性寫法】`runtime_char` +0x05 `flags`（uint8 旗標位元組），陣列元素由參數索引	
+M:00013530:W	struct_field	`runtime_char.flags`	0001351c-00013530	agent	OR 的寫回半邊：同一 byte 設上位元 7 後寫回 【中性寫法】`runtime_char` +0x05 `flags`（uint8 旗標位元組），陣列元素由參數索引	
+I:00013530:1	named_const	`CHARFLAG_ACTED`	00013530	agent	位元遮罩：OR byte ptr [EDX+EAX+0x5],0x80 只設位元 7、其餘位元不動 【中性寫法】`runtime_char` +0x05 `flags` 的位元 7（0x80）：本回合已行動旗標，src/ 寫成 `CHARFLAG_ACTED`	

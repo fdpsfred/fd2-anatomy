@@ -1,62 +1,62 @@
 key	class	target	basis	judge	note	range
 S:00029dfb:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：列距 0x280、640×200（0x1F400 byte）的合成工作區起點位址	00029df7-00029dfa,00029dfb,00029e43,00029e59,00029e6b,00029f18,00029f51,00029f53	agent	四次 PUSH 後 ESP 為入口 −0x10，[ESP+0x24] 即入口 +0x14；讀進 EBP 後全程保存：加上 0x140 當第一段與合成的目的基底、加上計數 ×0x20 當推到畫面的來源、以 memset 清 0x1F400 byte、在第三段直接當 fd2_rle_blit_sprite 的目的基底	
 I:00029dff:1	plain_value	第一段捲動畫格計數的起始值 1（計數 1～9，共 9 個畫格）	00029dff,00029e04,00029e58,00029e5f,00029e62	agent	ESI 設 1 後跳到 0x29E59 的迴圈條件，每畫格結束 INC，有號小於 10 時回到 0x29E06；計數同時當圖層索引（÷3 的餘數）與捲動位移（×0x20），是單純的迴圈起點	
-I:00029e06:0	named_const	fd2_rle_blit_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 0xFFFFFFFF	00029e06,00029e27	agent	最先推入，成為 fd2_rle_blit_sprite 的第 6 個參數；該函式紀錄中 0xFFFFFFFF 是原色複製模式，屬列舉值	
-I:00029e08:0	named_const	合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	00029e08,00029e27	agent	畫面幾何：成為 fd2_rle_blit_sprite 的第 5 個參數（目的緩衝區列距），目的是 0x29E0D 推入的工作區右半邊起點 EDI	
+I:00029e06:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	00029e06,00029e27	agent	最先推入，成為 fd2_rle_blit_sprite 的第 6 個參數；該函式紀錄中 0xFFFFFFFF 是原色複製模式，屬列舉值 【中性寫法】fd2_rle_blit_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 0xFFFFFFFF	
+I:00029e08:0	named_const	`COMPOSITE_AREA_PITCH`	00029e08,00029e27	agent	畫面幾何：成為 fd2_rle_blit_sprite 的第 5 個參數（目的緩衝區列距），目的是 0x29E0D 推入的工作區右半邊起點 EDI 【中性寫法】合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	
 I:00029e0e:0	plain_value	RLE 圖像的目的 y 座標 0x32（第 50 列）	00029e0e,00029e27	agent	成為 fd2_rle_blit_sprite 的第 3 個參數（目的 y），畫面座標	
 I:00029e10:0	plain_value	RLE 圖像的目的 x 位移 0	00029e10,00029e27	agent	成為 fd2_rle_blit_sprite 的第 2 個參數（目的 x 位移），圖層從目的基底的第 0 欄畫起	
-I:00029e12:1	named_const	`data_fd2_battle_special_cinematic_bg_layers` 的元素數 3（取模的除數）；src/ 寫成字面值 3，沒有具名常數	00029e12-00029e1e,00029e20	agent	EBX=3，EAX=EDX=計數後 SAR 31 符號擴展、有號 IDIV，餘數 EDX 乘 4 當 0x5410B 起 3 個 dword 的索引；除數等於圖層陣列的長度，使三個圖層依序循環	
+I:00029e12:1	named_const	`CINEMATIC_BG_LAYER_COUNT`	00029e12-00029e1e,00029e20	agent	EBX=3，EAX=EDX=計數後 SAR 31 符號擴展、有號 IDIV，餘數 EDX 乘 4 當 0x5410B 起 3 個 dword 的索引；除數等於圖層陣列的長度，使三個圖層依序循環 【中性寫法】`data_fd2_battle_special_cinematic_bg_layers` 的元素數 3（取模的除數）；src/ 寫成字面值 3，沒有具名常數	
 I:00029e1b:1	compiler_idiom	有號除法前的符號擴展 SAR EDX,0x1F	00029e19,00029e1b,00029e1e	agent	EDX = ESI 後右移 31 把符號位填滿 EDX，供 IDIV EBX 使用；src/ 的 % 運算沒有對應數值	
 M:00029e20:R	array_elem	`data_fd2_battle_special_cinematic_bg_layers` 的元素（uint32 背景圖層 RLE 圖像位址），索引為畫格計數 ÷3 的餘數	00029e17-00029e1e,00029e20,00029e27	agent	以 [EDX*4+0x5410B] 讀出，EDX 是 0x29E1E IDIV 的餘數 0～2；直接推入成為 fd2_rle_blit_sprite 的第 1 個參數（RLE 圖像位址），每畫格換下一個圖層	
-I:00029e2f:0	named_const	複製到畫面的列數 0xC8（200 列，mode 13h 畫面高度）；src/ 寫成字面值 0xC8，沒有具名常數	00029e2f,00029e50	agent	畫面幾何：最先推入，成為 fd2_blit_rectangle 的第 6 個參數（列數）	
-I:00029e34:0	named_const	每列複製的 byte 數 0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	00029e34,00029e50	agent	畫面幾何：成為 fd2_blit_rectangle 的第 5 個參數（每列複製的 byte 數）	
-I:00029e39:0	named_const	合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	00029e39,00029e50	agent	畫面幾何：成為 fd2_blit_rectangle 的第 4 個參數（來源列距），來源是 0x29E45 推入的工作區 + 計數 ×0x20	
+I:00029e2f:0	named_const	`SCREEN_HEIGHT`	00029e2f,00029e50	agent	畫面幾何：最先推入，成為 fd2_blit_rectangle 的第 6 個參數（列數） 【中性寫法】複製到畫面的列數 0xC8（200 列，mode 13h 畫面高度）；src/ 寫成字面值 0xC8，沒有具名常數	
+I:00029e34:0	named_const	`SCREEN_WIDTH`	00029e34,00029e50	agent	畫面幾何：成為 fd2_blit_rectangle 的第 5 個參數（每列複製的 byte 數） 【中性寫法】每列複製的 byte 數 0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	
+I:00029e39:0	named_const	`COMPOSITE_AREA_PITCH`	00029e39,00029e50	agent	畫面幾何：成為 fd2_blit_rectangle 的第 4 個參數（來源列距），來源是 0x29E45 推入的工作區 + 計數 ×0x20 【中性寫法】合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	
 I:00029e40:1	plain_value	每畫格的水平捲動量 0x20 byte（畫格計數 SHL 5，即 ×32）	00029e3e-00029e45,00029e50	agent	EAX = 計數 ×0x20 + 工作區起點，推入成為 fd2_blit_rectangle 的第 3 個參數（來源左上角）；計數 1～9 時視窗從第 32 欄移到第 288 欄，是動畫位移的比例係數	
-I:00029e46:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	00029e46,00029e50	agent	畫面幾何：成為 fd2_blit_rectangle 的第 2 個參數（目的地列距）	
-I:00029e4b:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	00029e4b,00029e50	agent	硬體位址：最後推入，成為 fd2_blit_rectangle 的第 1 個參數（目的地矩形左上角），每畫格把工作區中 320×200 的視窗推到畫面	
-D:00029e59:1	named_const	工作區右半邊的起點欄位移 0x140（320 byte，等於 mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	00029e0d,00029e27,00029e59,00029eeb,00029eec,00029efb,00029f02	agent	畫面幾何：EDI = 工作區起點 + 0x140，在列距 0x280 的工作區中是第 0 列第 320 欄；第一段每畫格推入成為 fd2_rle_blit_sprite 的第 4 個參數（目的基底），迴圈結束後保留在 EDI（fd2_rle_blit_sprite 以 PUSH／POP EDI 保存，0x4E640、0x4E6F8），再當 fd2_blit_rectangle 的第 1 個參數（目的）與 fd2_blit_indexed_sprite 的第 3 個參數（目的基底）	
+I:00029e46:0	named_const	`SCREEN_PITCH`	00029e46,00029e50	agent	畫面幾何：成為 fd2_blit_rectangle 的第 2 個參數（目的地列距） 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:00029e4b:0	named_const	`SCREEN_BASE`	00029e4b,00029e50	agent	硬體位址：最後推入，成為 fd2_blit_rectangle 的第 1 個參數（目的地矩形左上角），每畫格把工作區中 320×200 的視窗推到畫面 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	
+D:00029e59:1	named_const	`SCREEN_WIDTH`	00029e0d,00029e27,00029e59,00029eeb,00029eec,00029efb,00029f02	agent	畫面幾何：EDI = 工作區起點 + 0x140，在列距 0x280 的工作區中是第 0 列第 320 欄；第一段每畫格推入成為 fd2_rle_blit_sprite 的第 4 個參數（目的基底），迴圈結束後保留在 EDI（fd2_rle_blit_sprite 以 PUSH／POP EDI 保存，0x4E640、0x4E6F8），再當 fd2_blit_rectangle 的第 1 個參數（目的）與 fd2_blit_indexed_sprite 的第 3 個參數（目的基底） 【中性寫法】工作區右半邊的起點欄位移 0x140（320 byte，等於 mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	
 I:00029e5f:1	plain_value	第一段捲動畫格計數的上界 10（有號小於 10 時繼續，共 9 個畫格）	00029e5f,00029e62	agent	CMP ESI,0xA 後 JL 回到 0x29E06；不等於陣列長度的計數	
-I:00029e64:0	named_const	合成工作區的 byte 數 0x1F400（640×200）；src/ 寫成字面值 0x1f400，沒有具名常數	00029e64,00029e6b,00029e6c	agent	最先推入，成為 memset（0x375C0）的第 3 個參數（長度），目的是 0x29E6B 推入的工作區起點 EBP；等於工作區長度（列距 0x280 × 0xC8 列）	
+I:00029e64:0	named_const	`COMPOSITE_AREA_SIZE`	00029e64,00029e6b,00029e6c	agent	最先推入，成為 memset（0x375C0）的第 3 個參數（長度），目的是 0x29E6B 推入的工作區起點 EBP；等於工作區長度（列距 0x280 × 0xC8 列） 【中性寫法】合成工作區的 byte 數 0x1F400（640×200）；src/ 寫成字面值 0x1f400，沒有具名常數	
 I:00029e69:0	plain_value	memset 的填入值 0	00029e69,00029e6c	agent	成為 memset 的第 2 個參數，把工作區清為 0	
-I:00029e74:0	named_const	320×200 一個畫面緩衝區的 byte 數 0xFA00；src/ 寫成字面值 64000，沒有具名常數	00029e74,00029e7f	agent	最先推入，成為 memset（0x375C0）的第 3 個參數（長度），清除第 4 個參數的整個緩衝區；等於緩衝區長度	
+I:00029e74:0	named_const	`SCREEN_SIZE`	00029e74,00029e7f	agent	最先推入，成為 memset（0x375C0）的第 3 個參數（長度），清除第 4 個參數的整個緩衝區；等於緩衝區長度 【中性寫法】320×200 一個畫面緩衝區的 byte 數 0xFA00；src/ 寫成字面值 64000，沒有具名常數	
 I:00029e79:0	plain_value	memset 的填入值 0	00029e79,00029e7f	agent	成為 memset 的第 2 個參數，把第 4 個參數的緩衝區清為 0	
 S:00029e7b:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：列距 0x140、320×200（0xFA00 byte）的合成緩衝區位址	00029e74,00029e79,00029e7b,00029e7f	agent	入口 −0x10 再兩次 PUSH 後 ESP 為入口 −0x18，[ESP+0x28] 即入口 +0x10；最後推入，成為 memset 的第 1 個參數（目的），先把整個緩衝區清為 0	
-I:00029e87:0	named_const	fd2_rle_blit_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 0xFFFFFFFF	00029e87,00029e9a	agent	最先推入，成為 fd2_rle_blit_sprite 的第 6 個參數（繪製模式），屬列舉值	
-I:00029e89:0	named_const	320×200 緩衝區列距 0x140（320 byte，與 mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	00029e89,00029e9a	agent	畫面幾何：成為 fd2_rle_blit_sprite 的第 5 個參數（目的列距），目的是第 4 個參數的緩衝區	
+I:00029e87:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	00029e87,00029e9a	agent	最先推入，成為 fd2_rle_blit_sprite 的第 6 個參數（繪製模式），屬列舉值 【中性寫法】fd2_rle_blit_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 0xFFFFFFFF	
+I:00029e89:0	named_const	`SCREEN_PITCH`	00029e89,00029e9a	agent	畫面幾何：成為 fd2_rle_blit_sprite 的第 5 個參數（目的列距），目的是第 4 個參數的緩衝區 【中性寫法】320×200 緩衝區列距 0x140（320 byte，與 mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
 S:00029e8e:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：合成緩衝區位址，當 RLE 圖像的目的基底	00029e87,00029e89,00029e8e,00029e9a	agent	入口 −0x10 再兩次 PUSH 後 ESP 為入口 −0x18，[ESP+0x28] 即入口 +0x10；成為 fd2_rle_blit_sprite 的第 4 個參數（目的緩衝區基底）	
 I:00029e92:0	plain_value	RLE 圖像的目的 y 座標 0x32（第 50 列）	00029e92,00029e9a	agent	成為 fd2_rle_blit_sprite 的第 3 個參數（目的 y），畫面座標，與第一段圖層同一列	
 I:00029e94:0	plain_value	RLE 圖像的目的 x 位移 0	00029e94,00029e9a	agent	成為 fd2_rle_blit_sprite 的第 2 個參數（目的 x 位移）	
 S:00029e96:R	stack_param	第 6 個堆疊參數（入口 ESP +0x18）：畫在合成緩衝區 (0, 0x32) 的 RLE 圖像位址	000296d4,00029bde,00029e87-00029e94,00029e96,00029e9a	agent	入口 −0x10 再五次 PUSH 後 ESP 為入口 −0x24，[ESP+0x3C] 即入口 +0x18；最後推入，成為 fd2_rle_blit_sprite 的第 1 個參數（RLE 圖像位址）；兩個呼叫點分別推入 [0x54107] 與 [0x54103] 的值	
-I:00029ea2:0	named_const	fd2_rle_blit_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 0xFFFFFFFF	00029ea2,00029ebb	agent	最先推入，成為 fd2_rle_blit_sprite 的第 6 個參數（繪製模式），屬列舉值	
-I:00029ea4:0	named_const	320×200 緩衝區列距 0x140（320 byte，與 mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	00029ea4,00029ebb	agent	畫面幾何：成為 fd2_rle_blit_sprite 的第 5 個參數（目的列距），目的是第 4 個參數的緩衝區	
+I:00029ea2:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	00029ea2,00029ebb	agent	最先推入，成為 fd2_rle_blit_sprite 的第 6 個參數（繪製模式），屬列舉值 【中性寫法】fd2_rle_blit_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 0xFFFFFFFF	
+I:00029ea4:0	named_const	`SCREEN_PITCH`	00029ea4,00029ebb	agent	畫面幾何：成為 fd2_rle_blit_sprite 的第 5 個參數（目的列距），目的是第 4 個參數的緩衝區 【中性寫法】320×200 緩衝區列距 0x140（320 byte，與 mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
 S:00029ea9:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：合成緩衝區位址，當 RLE 圖像的目的基底	00029ea2,00029ea4,00029ea9,00029ebb	agent	入口 −0x10 再兩次 PUSH 後 ESP 為入口 −0x18，[ESP+0x28] 即入口 +0x10；成為 fd2_rle_blit_sprite 的第 4 個參數（目的緩衝區基底）	
 I:00029ead:0	plain_value	RLE 圖像的目的 y 座標 0x9D（第 157 列）	00029ead,00029ebb	agent	成為 fd2_rle_blit_sprite 的第 3 個參數（目的 y），畫面座標	
 I:00029eb2:0	plain_value	RLE 圖像的目的 x 座標 0xA4（第 164 欄）	00029eb2,00029ebb	agent	成為 fd2_rle_blit_sprite 的第 2 個參數（目的 x 位移），畫面座標	
 S:00029eb7:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：畫在合成緩衝區 (0xA4, 0x9D) 的 RLE 圖像位址	00029ea2-00029eb2,00029eb7,00029ebb	agent	入口 −0x10 再五次 PUSH 後 ESP 為入口 −0x24，[ESP+0x30] 即入口 +0xC；最後推入，成為 fd2_rle_blit_sprite 的第 1 個參數（RLE 圖像位址）	
 S:00029ec3:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：單位編號（runtime_char 陣列索引）	00029ec3,00029ec7,00029ecb	agent	ESP 為入口 −0x10，[ESP+0x14] 即入口 +4；先推入，成為 fd2_flash_char_hit_sprite 的第 2 個參數，該函式紀錄中是單位編號，用來讀 `runtime_char` 的 `team` 並傳給迷你狀態面板繪製	
 S:00029ec7:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：合成緩衝區位址，當迷你狀態面板的目的基底	00029ec3,00029ec7,00029ecb	agent	入口 −0x10 再一次 PUSH 後 ESP 為入口 −0x14，[ESP+0x24] 即入口 +0x10；最後推入，成為 fd2_flash_char_hit_sprite 的第 1 個參數，該函式紀錄中是列距 0x140 的目的緩衝區基底，與這裡的緩衝區列距一致	
-I:00029ed3:0	named_const	複製的列數 0xC8（200 列，mode 13h 畫面高度）；src/ 寫成字面值 0xC8，沒有具名常數	00029ed3,00029eec	agent	畫面幾何：最先推入，成為 fd2_blit_rectangle 的第 6 個參數（列數）	
-I:00029ed8:0	named_const	每列複製的 byte 數 0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	00029ed8,00029eec	agent	畫面幾何：成為 fd2_blit_rectangle 的第 5 個參數（每列複製的 byte 數）	
-I:00029edd:0	named_const	320×200 緩衝區列距 0x140（320 byte，與 mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	00029edd,00029eec	agent	畫面幾何：成為 fd2_blit_rectangle 的第 4 個參數（來源列距），來源是第 4 個參數的合成緩衝區	
+I:00029ed3:0	named_const	`SCREEN_HEIGHT`	00029ed3,00029eec	agent	畫面幾何：最先推入，成為 fd2_blit_rectangle 的第 6 個參數（列數） 【中性寫法】複製的列數 0xC8（200 列，mode 13h 畫面高度）；src/ 寫成字面值 0xC8，沒有具名常數	
+I:00029ed8:0	named_const	`SCREEN_WIDTH`	00029ed8,00029eec	agent	畫面幾何：成為 fd2_blit_rectangle 的第 5 個參數（每列複製的 byte 數） 【中性寫法】每列複製的 byte 數 0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	
+I:00029edd:0	named_const	`SCREEN_PITCH`	00029edd,00029eec	agent	畫面幾何：成為 fd2_blit_rectangle 的第 4 個參數（來源列距），來源是第 4 個參數的合成緩衝區 【中性寫法】320×200 緩衝區列距 0x140（320 byte，與 mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
 S:00029ee2:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：合成緩衝區位址，當複製進工作區右半邊的來源	00029ed3-00029edd,00029ee2,00029eec	agent	入口 −0x10 再三次 PUSH 後 ESP 為入口 −0x1C，[ESP+0x2C] 即入口 +0x10；成為 fd2_blit_rectangle 的第 3 個參數（來源左上角），把合成好的 320×200 畫面複製到工作區右半邊	
-I:00029ee6:0	named_const	合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	00029ee6,00029eec	agent	畫面幾何：成為 fd2_blit_rectangle 的第 2 個參數（目的地列距），目的是 0x29EEB 推入的工作區右半邊起點 EDI	
-I:00029ef4:0	named_const	fd2_blit_indexed_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1	00029ef4,00029f02	agent	最先推入，成為 fd2_blit_indexed_sprite 的第 5 個參數，該函式原樣轉給 fd2_rle_blit_sprite 的模式參數，0xFFFFFFFF 是原色複製，屬列舉值	
-I:00029ef6:0	named_const	合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	00029ef6,00029f02	agent	畫面幾何：成為 fd2_blit_indexed_sprite 的第 4 個參數（目的緩衝區列距），目的是 0x29EFB 推入的工作區右半邊起點 EDI	
+I:00029ee6:0	named_const	`COMPOSITE_AREA_PITCH`	00029ee6,00029eec	agent	畫面幾何：成為 fd2_blit_rectangle 的第 2 個參數（目的地列距），目的是 0x29EEB 推入的工作區右半邊起點 EDI 【中性寫法】合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	
+I:00029ef4:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	00029ef4,00029f02	agent	最先推入，成為 fd2_blit_indexed_sprite 的第 5 個參數，該函式原樣轉給 fd2_rle_blit_sprite 的模式參數，0xFFFFFFFF 是原色複製，屬列舉值 【中性寫法】fd2_blit_indexed_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1	
+I:00029ef6:0	named_const	`COMPOSITE_AREA_PITCH`	00029ef6,00029f02	agent	畫面幾何：成為 fd2_blit_indexed_sprite 的第 4 個參數（目的緩衝區列距），目的是 0x29EFB 推入的工作區右半邊起點 EDI 【中性寫法】合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	
 I:00029efc:0	plain_value	精靈表中的精靈索引 0	00029efc,00029f02	agent	成為 fd2_blit_indexed_sprite 的第 2 個參數（精靈索引），取表中第一個精靈	
 S:00029efe:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：精靈表（fd2_blit_indexed_sprite 格式）位址，第 0 個精靈畫在工作區右半邊	00029ef4-00029efc,00029efe,00029f02	agent	入口 −0x10 再四次 PUSH 後 ESP 為入口 −0x20，[ESP+0x28] 即入口 +8；最後推入，成為 fd2_blit_indexed_sprite 的第 1 個參數（精靈表起點）	
 I:00029f0a:1	plain_value	第三段捲動畫格計數的起始值 1（計數 1～10，共 10 個畫格）	00029f0a,00029f0f,00029f66,00029f68,00029f6b	agent	ESI 設 1 後跳到 0x29F68 的迴圈條件，每畫格結束以 0x29F66 MOV ESI,EDI 加 1，有號小於等於 10 時回到 0x29F11；是單純的迴圈起點	
-I:00029f11:0	named_const	fd2_rle_blit_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 0xFFFFFFFF	00029f11,00029f35	agent	最先推入，成為 fd2_rle_blit_sprite 的第 6 個參數（繪製模式），屬列舉值	
-I:00029f13:0	named_const	合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	00029f13,00029f35	agent	畫面幾何：成為 fd2_rle_blit_sprite 的第 5 個參數（目的緩衝區列距），目的是 0x29F18 推入的工作區起點 EBP（左半邊）	
+I:00029f11:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	00029f11,00029f35	agent	最先推入，成為 fd2_rle_blit_sprite 的第 6 個參數（繪製模式），屬列舉值 【中性寫法】fd2_rle_blit_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 0xFFFFFFFF	
+I:00029f13:0	named_const	`COMPOSITE_AREA_PITCH`	00029f13,00029f35	agent	畫面幾何：成為 fd2_rle_blit_sprite 的第 5 個參數（目的緩衝區列距），目的是 0x29F18 推入的工作區起點 EBP（左半邊） 【中性寫法】合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	
 I:00029f19:0	plain_value	RLE 圖像的目的 y 座標 0x32（第 50 列）	00029f19,00029f35	agent	成為 fd2_rle_blit_sprite 的第 3 個參數（目的 y），畫面座標	
 I:00029f1b:0	plain_value	RLE 圖像的目的 x 位移 0	00029f1b,00029f35	agent	成為 fd2_rle_blit_sprite 的第 2 個參數（目的 x 位移）	
 D:00029f1d:1	plain_value	畫格計數加 1（下一個計數，同時當圖層索引的輪替位移）	00029f1d,00029f25,00029f27,00029f2c,00029f66	agent	EDI = 計數 + 1：先當被除數取 ÷3 的餘數選圖層（與第一段相比圖層往後錯一個），畫格結束時 0x29F66 MOV ESI,EDI 當迴圈遞增	
-I:00029f20:1	named_const	`data_fd2_battle_special_cinematic_bg_layers` 的元素數 3（取模的除數）；src/ 寫成字面值 3，沒有具名常數	00029f20-00029f2c,00029f2e	agent	EBX=3，EAX=EDX=計數+1 後 SAR 31 符號擴展、有號 IDIV，餘數 EDX 乘 4 當 0x5410B 起 3 個 dword 的索引；除數等於圖層陣列的長度	
+I:00029f20:1	named_const	`CINEMATIC_BG_LAYER_COUNT`	00029f20-00029f2c,00029f2e	agent	EBX=3，EAX=EDX=計數+1 後 SAR 31 符號擴展、有號 IDIV，餘數 EDX 乘 4 當 0x5410B 起 3 個 dword 的索引；除數等於圖層陣列的長度 【中性寫法】`data_fd2_battle_special_cinematic_bg_layers` 的元素數 3（取模的除數）；src/ 寫成字面值 3，沒有具名常數	
 I:00029f29:1	compiler_idiom	有號除法前的符號擴展 SAR EDX,0x1F	00029f27,00029f29,00029f2c	agent	EDX = EDI 後右移 31 把符號位填滿 EDX，供 IDIV EBX 使用；src/ 的 % 運算沒有對應數值	
 M:00029f2e:R	array_elem	`data_fd2_battle_special_cinematic_bg_layers` 的元素（uint32 背景圖層 RLE 圖像位址），索引為（畫格計數 + 1）÷3 的餘數	00029f1d,00029f25-00029f2c,00029f2e,00029f35	agent	以 [EDX*4+0x5410B] 讀出，EDX 是 0x29F2C IDIV 的餘數 0～2；直接推入成為 fd2_rle_blit_sprite 的第 1 個參數（RLE 圖像位址），畫在工作區左半邊	
-I:00029f3d:0	named_const	複製到畫面的列數 0xC8（200 列，mode 13h 畫面高度）；src/ 寫成字面值 0xC8，沒有具名常數	00029f3d,00029f5e	agent	畫面幾何：最先推入，成為 fd2_blit_rectangle 的第 6 個參數（列數）	
-I:00029f42:0	named_const	每列複製的 byte 數 0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	00029f42,00029f5e	agent	畫面幾何：成為 fd2_blit_rectangle 的第 5 個參數（每列複製的 byte 數）	
-I:00029f47:0	named_const	合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	00029f47,00029f5e	agent	畫面幾何：成為 fd2_blit_rectangle 的第 4 個參數（來源列距），來源是 0x29F53 推入的工作區 + 計數 ×0x20	
+I:00029f3d:0	named_const	`SCREEN_HEIGHT`	00029f3d,00029f5e	agent	畫面幾何：最先推入，成為 fd2_blit_rectangle 的第 6 個參數（列數） 【中性寫法】複製到畫面的列數 0xC8（200 列，mode 13h 畫面高度）；src/ 寫成字面值 0xC8，沒有具名常數	
+I:00029f42:0	named_const	`SCREEN_WIDTH`	00029f42,00029f5e	agent	畫面幾何：成為 fd2_blit_rectangle 的第 5 個參數（每列複製的 byte 數） 【中性寫法】每列複製的 byte 數 0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	
+I:00029f47:0	named_const	`COMPOSITE_AREA_PITCH`	00029f47,00029f5e	agent	畫面幾何：成為 fd2_blit_rectangle 的第 4 個參數（來源列距），來源是 0x29F53 推入的工作區 + 計數 ×0x20 【中性寫法】合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	
 I:00029f4e:1	plain_value	每畫格的水平捲動量 0x20 byte（畫格計數 SHL 5，即 ×32）	00029f4c-00029f53,00029f5e	agent	EAX = 計數 ×0x20 + 工作區起點，推入成為 fd2_blit_rectangle 的第 3 個參數（來源左上角）；計數 1～10 時視窗從第 32 欄移到第 320 欄，最後一格正好是工作區右半邊，是動畫位移的比例係數	
-I:00029f54:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	00029f54,00029f5e	agent	畫面幾何：成為 fd2_blit_rectangle 的第 2 個參數（目的地列距）	
-I:00029f59:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	00029f59,00029f5e	agent	硬體位址：最後推入，成為 fd2_blit_rectangle 的第 1 個參數（目的地矩形左上角），每畫格把工作區中 320×200 的視窗推到畫面	
+I:00029f54:0	named_const	`SCREEN_PITCH`	00029f54,00029f5e	agent	畫面幾何：成為 fd2_blit_rectangle 的第 2 個參數（目的地列距） 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:00029f59:0	named_const	`SCREEN_BASE`	00029f59,00029f5e	agent	硬體位址：最後推入，成為 fd2_blit_rectangle 的第 1 個參數（目的地矩形左上角），每畫格把工作區中 320×200 的視窗推到畫面 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	
 I:00029f68:1	plain_value	第三段捲動畫格計數的上界 10（有號小於等於 10 時繼續，共 10 個畫格）	00029f68,00029f6b	agent	CMP ESI,0xA 後 JLE 回到 0x29F11；不等於陣列長度的計數	

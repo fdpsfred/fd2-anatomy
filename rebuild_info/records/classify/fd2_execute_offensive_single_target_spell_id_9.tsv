@@ -2,13 +2,13 @@ key	class	target	basis	judge	note	range
 S:000214b8:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標角色的 runtime_char 索引 byte 陣列位址	000214b7,000214b8,000214e9,000214f9,00021507	agent	PUSH EBX 後 ESP 為入口 −4，+0x10 即入口 +0xC；載入 EBX 後推為 fd2_animate_spell_impact_per_target 的第 4 個參數（目標索引清單位址），並以 [EBX] 讀出第 0 項目標索引	
 I:000214bc:1	plain_value	寫進 0x53EC4（`data_fd2_battle_spell_aoe_count_and_fx_queue_idx`）的 0：清空效果佇列長度	000214bc,000214fd,0002150e,00021520	agent	0 的初始化；之後 fd2_show_miss_indicator／fd2_show_damage_number 把目標加入效果佇列，最後 fd2_animate_spell_projectile_paths 依 0x53EC4 播放，所以施法前先歸 0	
 S:000214c7:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：選取的目標數	000214c6,000214c7,000214d1	agent	PUSH EBX、PUSH EBX 後 ESP 為入口 −8，+0x10 即入口 +8；推為 fd2_animate_spell_impact_per_target 的第 3 個參數，依 callee 紀錄是每畫格目標迴圈的上限；本函式其餘部分只處理第 0 項目標	
-I:000214cb:0	named_const	法術編號 9（咒殺術，專有名詞識別字 DEATH_CURSE；src/ 寫成字面值 9）	000214cb,000214d1	agent	推為 fd2_animate_spell_impact_per_target 的第 2 個參數，依 callee 紀錄是法術編號；本函式是法術處理表第 9 項，法術編號寫死在本體內，是遊戲 ID	
+I:000214cb:0	named_const	`SPELL_DEATH_CURSE`	000214cb,000214d1	agent	推為 fd2_animate_spell_impact_per_target 的第 2 個參數，依 callee 紀錄是法術編號；本函式是法術處理表第 9 項，法術編號寫死在本體內，是遊戲 ID 【中性寫法】法術編號 9（咒殺術，專有名詞識別字 DEATH_CURSE；src/ 寫成字面值 9）	
 S:000214cd:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的 runtime_char 索引	000214c6-000214cb,000214cd,000214d1	agent	推入三個值後 ESP 為入口 −0x10，+0x14 即入口 +4；推為 fd2_animate_spell_impact_per_target 的第 1 個參數，依 callee 紀錄該參數本體不讀	
-I:000214d9:0	named_const	法術編號 9（咒殺術，專有名詞識別字 DEATH_CURSE；src/ 寫成字面值 9）	000214d9,000214df	agent	推為 fd2_deduct_caster_mp 的第 2 個參數，依 callee 紀錄是法術編號，用來取法術效果表的 MP 消耗	
+I:000214d9:0	named_const	`SPELL_DEATH_CURSE`	000214d9,000214df	agent	推為 fd2_deduct_caster_mp 的第 2 個參數，依 callee 紀錄是法術編號，用來取法術效果表的 MP 消耗 【中性寫法】法術編號 9（咒殺術，專有名詞識別字 DEATH_CURSE；src/ 寫成字面值 9）	
 S:000214db:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的 runtime_char 索引	000214d6,000214d9,000214db,000214df	agent	ADD ESP,0x10 後 ESP 為入口 −4，PUSH 0x9 後為 −8，+0xC 即入口 +4；推為 fd2_deduct_caster_mp 的第 1 個參數，依 callee 紀錄是扣 MP 的施法者索引	
-I:000214e7:0	named_const	法術編號 9（咒殺術，專有名詞識別字 DEATH_CURSE；src/ 寫成字面值 9）	000214e7,000214ed	agent	推為 fd2_calc_magic_damage 的第 2 個參數，依 callee 紀錄是法術編號	
+I:000214e7:0	named_const	`SPELL_DEATH_CURSE`	000214e7,000214ed	agent	推為 fd2_calc_magic_damage 的第 2 個參數，依 callee 紀錄是法術編號 【中性寫法】法術編號 9（咒殺術，專有名詞識別字 DEATH_CURSE；src/ 寫成字面值 9）	
 M:000214e9:R	array_elem	第 3 個參數指向的目標索引 byte 陣列的第 0 項：目標角色的 runtime_char 索引	000214b8,000214e9,000214ec,000214ed	agent	EBX 是第 3 個參數（目標清單位址）；零擴展後推為 fd2_calc_magic_damage 的第 1 個參數（目標索引），回傳值 EAX 是傷害，0 表示免疫或未命中	
 M:000214f9:R	array_elem	第 3 個參數指向的目標索引 byte 陣列的第 0 項：目標角色的 runtime_char 索引	000214f5,000214f7,000214f9,000214fc,000214fd	agent	fd2_calc_magic_damage 回傳 0 時不跳，重讀該項推為 fd2_show_miss_indicator 的第 1 個參數；EBX 是 callee 保存的暫存器所以仍是清單位址	
 M:00021507:R	array_elem	第 3 個參數指向的目標索引 byte 陣列的第 0 項：目標角色的 runtime_char 索引	000214f7,00021507,0002150a,0002150e	agent	回傳非 0 時 JNZ 到此，重讀該項推為 fd2_show_damage_number 的第 3 個參數（目標索引）；EAX 的傷害在 0x2150D 推為第 1 個參數	
-I:0002150b:0	named_const	fd2_show_damage_number 的第 2 個參數：數字 0 圖示在精靈表中的編號，值 0x5E（傷害數字用的圖示組）；src/ 寫成字面值 0x5E	0002150b,0002150e	agent	依 callee 紀錄，每個顯示格的精靈編號是此值加該位數字；治療數字用另一組 0x69，是畫面資源編號，應以名稱表示	
+I:0002150b:0	named_const	`UI_SPRITE_FLOAT_DIGITS_WHITE`	0002150b,0002150e	agent	依 callee 紀錄，每個顯示格的精靈編號是此值加該位數字；治療數字用另一組 0x69，是畫面資源編號，應以名稱表示 【中性寫法】fd2_show_damage_number 的第 2 個參數：數字 0 圖示在精靈表中的編號，值 0x5E（傷害數字用的圖示組）；src/ 寫成字面值 0x5E	
 I:00021516:0	flag_value	fd2_composite_battle_frame 的第 1 個參數：布林旗標假（0），要推進調色盤循環動畫	00021516,00021518	agent	依 callee 紀錄，第 1 個參數是當布林用的旗標，為 0 時呼叫 fd2_update_palette_cycle_anim	

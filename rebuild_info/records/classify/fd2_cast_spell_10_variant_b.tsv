@@ -1,8 +1,8 @@
 key	class	target	basis	judge	note	range
 I:0002215d:0	plain_value	播放次數 1	0002215d,00022167	agent	最先推入，成為 fd2_play_sfx_with_handle 的第 3 個參數（依其紀錄是播放次數，原樣交給 AIL_set_sample_loop_count）
-I:0002215f:0	named_const	0x53B13 音效庫中的音效索引 0xB	0002215f,00022161,00022167	agent	成為 fd2_play_sfx_with_handle 的第 2 個參數（音效索引），第 1 個參數是 0x53B13 的音效庫指標；指定音效庫中哪一個樣本的遊戲資源編號
+I:0002215f:0	named_const	`0xb`	0002215f,00022161,00022167	agent	成為 fd2_play_sfx_with_handle 的第 2 個參數（音效索引），第 1 個參數是 0x53B13 的音效庫指標；指定音效庫中哪一個樣本的遊戲資源編號 【中性寫法】0x53B13 音效庫中的音效索引 0xB
 I:0002216f:0	plain_value	每畫格的圓半徑增量 6	0002216f,00022173	agent	先推入，成為 fd2_play_variant_b_slide_pre_effect 的第 2 個參數（依其紀錄是第一階段每畫格加到半徑上的增量）；本法術專用的動畫尺寸字面值
 I:00022171:0	plain_value	第 0 畫格的圓半徑 6	00022171,00022173	agent	後推入，成為 fd2_play_variant_b_slide_pre_effect 的第 1 個參數（依其紀錄是第一階段第 0 畫格的圓半徑）；本法術專用的動畫尺寸字面值
 S:0002217b:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標角色 runtime_char 索引 byte 陣列的位址	00022153,00022158,00022178,0002217b,00022185,00021b0f	agent	__CHK 以 RET 4 清掉 PUSH 0x14、ADD ESP,0x8 清掉前一次呼叫的參數後 ESP 回到入口，[ESP+0xC] 即入口 +0xC；最先推入，JMP 進 fd2_cast_spell_0d_variant_b 的 0x21B0B 後成為 fd2_execute_variant_b_heal_cast 的第 4 個參數（被治療角色索引陣列位址）
 S:0002217f:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目標數	0002217b,0002217f,00022185,00021b0f	agent	前一次推入後 ESP 為入口 −4，+0xC 得入口 +8；成為 fd2_execute_variant_b_heal_cast 的第 3 個參數（目標數）
-I:00022183:0	named_const	法術編號 0x10（神恩術，識別字 DIVINE_GRACE 的法術編號）	00022183,00022185,00021b0f	agent	推入後 JMP 進 0x21B0B，成為 fd2_execute_variant_b_heal_cast 的第 2 個參數（法術編號）；遊戲法術 ID。法術表 0x51D61（第 0x18 項）也指向本函式，法術 0x18 經此同樣以法術編號 0x10 執行
+I:00022183:0	named_const	`SPELL_DIVINE_GRACE`	00022183,00022185,00021b0f	agent	推入後 JMP 進 0x21B0B，成為 fd2_execute_variant_b_heal_cast 的第 2 個參數（法術編號）；遊戲法術 ID。法術表 0x51D61（第 0x18 項）也指向本函式，法術 0x18 經此同樣以法術編號 0x10 執行 【中性寫法】法術編號 0x10（神恩術，識別字 DIVINE_GRACE 的法術編號）

@@ -1,5 +1,5 @@
 key	class	target	basis	judge	note	range
 S:00021531:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標角色 runtime_char 索引 byte 陣列的位址	00021527,0002152c,00021531,0002153f	agent	__CHK 以 RET 4 清掉 PUSH 0x14 後 ESP 回到入口，[ESP+0xC] 即入口 +0xC；最先推入，成為 fd2_cast_earthquake_spell_with_screen_shake 的第 4 個參數（依其紀錄是目標索引 byte 陣列位址）	
 S:00021535:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目標數	00021531,00021535,0002153f	agent	前一次推入後 ESP 為入口 −4，+0xC 得入口 +8；成為 fd2_cast_earthquake_spell_with_screen_shake 的第 3 個參數（依其紀錄是目標數）	
-I:00021539:0	named_const	法術編號 0xA（碎岩術，識別字 STONE_BREAK 的法術編號）	00021539,0002153f	agent	成為 fd2_cast_earthquake_spell_with_screen_shake 的第 2 個參數，依其紀錄是法術編號（扣 MP 與計算傷害用）；遊戲法術 ID	
+I:00021539:0	named_const	`SPELL_STONE_BREAK`	00021539,0002153f	agent	成為 fd2_cast_earthquake_spell_with_screen_shake 的第 2 個參數，依其紀錄是法術編號（扣 MP 與計算傷害用）；遊戲法術 ID 【中性寫法】法術編號 0xA（碎岩術，識別字 STONE_BREAK 的法術編號）	
 S:0002153b:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的角色索引	00021539,0002153b,0002153f,00021895,00021ad4	agent	三次推入後 ESP 為入口 −0xC，+0x10 得入口 +4；成為 fd2_cast_earthquake_spell_with_screen_shake 的第 1 個參數（依其紀錄是施法者索引）。fd2_cast_spell_0b_with_prefx（0x21895）與 fd2_cast_spell_0c_with_prefx（0x21AD4）以 ESP 入口 −0xC JMP 進這條指令，從它們的入口看同樣是入口 +4 的第 1 個參數	

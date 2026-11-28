@@ -1,47 +1,47 @@
 key	class	target	basis	judge	note	range
-I:0003044c:1	named_const	遊戲文字的字形色盤索引 0xCD（非選取的存檔 slot）	0003044c,00030465,000304ab,0003050b,00030531	agent	fd2_display_dialog_scene 第 5 個參數（字形本體色盤索引）；EBX 不等於第 1 個參數時載入，四次呼叫都以 PUSH EDI 傳入	
+I:0003044c:1	named_const	`DIALOG_TEXT_FILL_COLOR`	0003044c,00030465,000304ab,0003050b,00030531	agent	fd2_display_dialog_scene 第 5 個參數（字形本體色盤索引）；EBX 不等於第 1 個參數時載入，四次呼叫都以 PUSH EDI 傳入 【中性寫法】遊戲文字的字形色盤索引 0xCD（非選取的存檔 slot）	
 I:00030451:2	plain_value	每個存檔 slot 在畫面上的垂直間距 0x13 像素列	00030451,0003046b-0003047c	agent	slot 索引 ×0x13 + 0x77 得該 slot 的畫面列號，再 ×0x140 加上第 2 個參數得列首位址；版面座標的間距，數值等於遊戲文字的行高	
 D:00030454:1	plain_value	+1：存檔 slot 索引轉成畫面上顯示的 1 起算編號	00030454,00030457,00030482	agent	EBX+1 寫進 0x53AE1（data_fd2_dialog_last_action_value_param），隨後顯示的第 0x225 頁以控制碼 −6 把它印成數字	
 I:0003045d:0	flag_value	fd2_display_dialog_scene 第 9 個參數：肖像眨眼旗標 0（假）	0003045d,0003048d	agent	第一次 PUSH 是第 9 個參數；不執行眨眼動畫	
 I:0003045f:0	plain_value	fd2_display_dialog_scene 第 8 個參數：行高 0	0003045f,0003048d	agent	第 0x225 頁只有一行（數字與「）」），沒有換行控制碼，行高不會被用到	
-I:00030461:0	named_const	fd2_display_dialog_scene 第 7 個參數：背景色盤索引 0（不填 16×16 背景）	00030461,0003048d	agent	callee 原樣傳給 fd2_blit_glyph_1bpp_with_outline 第 7 個參數，該函式以 0 為不填背景的特殊值	
-I:00030463:0	named_const	遊戲文字的陰影色盤索引 0x4C	00030463,0003048d	agent	fd2_display_dialog_scene 第 6 個參數（字形陰影色盤索引）	
-I:00030466:0	named_const	畫面每列 0x140 byte（320 像素）的列距	00030466,0003048d	agent	fd2_display_dialog_scene 第 4 個參數（輸出區列距）；目的區是 320×200 的畫面或同尺寸的組合緩衝區	
+I:00030461:0	named_const	`DIALOG_TEXT_BG_NONE`	00030461,0003048d	agent	callee 原樣傳給 fd2_blit_glyph_1bpp_with_outline 第 7 個參數，該函式以 0 為不填背景的特殊值 【中性寫法】fd2_display_dialog_scene 第 7 個參數：背景色盤索引 0（不填 16×16 背景）	
+I:00030463:0	named_const	`DIALOG_TEXT_SHADOW_COLOR`	00030463,0003048d	agent	fd2_display_dialog_scene 第 6 個參數（字形陰影色盤索引） 【中性寫法】遊戲文字的陰影色盤索引 0x4C	
+I:00030466:0	named_const	`SCREEN_PITCH`	00030466,0003048d	agent	fd2_display_dialog_scene 第 4 個參數（輸出區列距）；目的區是 320×200 的畫面或同尺寸的組合緩衝區 【中性寫法】畫面每列 0x140 byte（320 像素）的列距	
 D:0003046b:1	plain_value	第 0 個存檔 slot 的畫面列號 0x77	0003046b-0003047c	agent	(slot 索引 ×0x13 + 0x77) ×0x140：版面座標	
 I:00030470:1	stride_part	列號 ×0x140 的一部分：SHL 2 後加原值得 ×5	0003046e-00030475	agent	EAX=列號，SHL 2 + 列號 = ×5，再 SHL 6 = ×0x140（畫面列距）	
 I:00030475:1	stride_part	列號 ×0x140 的一部分：×5 之後 SHL 6	00030470-00030475	agent	×5 再 ×0x40 得 ×0x140（畫面列距）	
 S:00030478:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目的畫面緩衝區的基底位址	00030441-00030444,0003045d-00030466,00030478,0003047c	agent	4 個 PUSH 加 6 個參數 PUSH 後 ESP 為入口 −0x28，+0x30 得入口 +8；加上列偏移得該 slot 的列首位址（EBP）	
 D:0003047e:1	plain_value	slot 編號文字的水平座標 x=0xA	0003047e,00030481	agent	列首位址 +0xA 當 fd2_display_dialog_scene 第 3 個參數（起始輸出位址）；版面座標	
-I:00030482:0	named_const	全域文字資源的頁編號 0x225（「[數字]）」：以 0x53AE1 的值印出 slot 編號）	00030482,00030487,0003048d	agent	fd2_display_dialog_scene 第 2 個參數；第 1 個參數是 data_fd2_all_game_text_ptr（FDTXT entry 0），該頁內容是控制碼 −6 加「）」	
-M:00030495:R	struct_field	存檔 slot 紀錄（每筆 0xA28 byte）+0xA00 的 u8：該 slot 存的章節 ID，0xFF 表示空 slot	00030495,000304d2-000304ed	agent	ESI = 第 3 個參數 + 0x312B + slot 索引 ×0xA28，是解密後 SAV 緩衝區中第 slot 索引筆存檔紀錄的起點；+0xA00 是固定欄位位移	
-I:0003049c:1	named_const	空存檔 slot 的哨兵值 0xFF	0003049c,000304a1	agent	章節 ID 等於 0xFF 時不畫章名，只畫第 0x202 頁的「〈無儲存記錄〉」	
+I:00030482:0	named_const	`GAME_TEXT_SAVE_SLOT_NUMBER`	00030482,00030487,0003048d	agent	fd2_display_dialog_scene 第 2 個參數；第 1 個參數是 data_fd2_all_game_text_ptr（FDTXT entry 0），該頁內容是控制碼 −6 加「）」 【中性寫法】全域文字資源的頁編號 0x225（「[數字]）」：以 0x53AE1 的值印出 slot 編號）	
+M:00030495:R	struct_field	`save_slot_record.chapter_id`	00030495,000304d2-000304ed	agent	ESI = 第 3 個參數 + 0x312B + slot 索引 ×0xA28，是解密後 SAV 緩衝區中第 slot 索引筆存檔紀錄的起點；+0xA00 是固定欄位位移 【中性寫法】存檔 slot 紀錄（每筆 0xA28 byte）+0xA00 的 u8：該 slot 存的章節 ID，0xFF 表示空 slot	
+I:0003049c:1	named_const	`SAVE_SLOT_EMPTY`	0003049c,000304a1	agent	章節 ID 等於 0xFF 時不畫章名，只畫第 0x202 頁的「〈無儲存記錄〉」 【中性寫法】空存檔 slot 的哨兵值 0xFF	
 I:000304a3:0	flag_value	fd2_display_dialog_scene 第 9 個參數：肖像眨眼旗標 0（假）	000304a3,000304c0	agent	空 slot 路徑的呼叫；JMP 進 0x304BA 的章節路徑也用這條 CALL，但那一路的參數由 0x30529 起推入	
 I:000304a5:0	plain_value	fd2_display_dialog_scene 第 8 個參數：行高 0	000304a5,000304c0	agent	第 0x202 頁只有一行，行高不會被用到	
-I:000304a7:0	named_const	fd2_display_dialog_scene 第 7 個參數：背景色盤索引 0（不填 16×16 背景）	000304a7,000304c0	agent	經 callee 傳給 fd2_blit_glyph_1bpp_with_outline 第 7 個參數，0 為不填背景的特殊值	
-I:000304a9:0	named_const	遊戲文字的陰影色盤索引 0x4C	000304a9,000304c0	agent	fd2_display_dialog_scene 第 6 個參數	
-I:000304ac:0	named_const	畫面每列 0x140 byte（320 像素）的列距	000304ac,000304c0	agent	fd2_display_dialog_scene 第 4 個參數	
+I:000304a7:0	named_const	`DIALOG_TEXT_BG_NONE`	000304a7,000304c0	agent	經 callee 傳給 fd2_blit_glyph_1bpp_with_outline 第 7 個參數，0 為不填背景的特殊值 【中性寫法】fd2_display_dialog_scene 第 7 個參數：背景色盤索引 0（不填 16×16 背景）	
+I:000304a9:0	named_const	`DIALOG_TEXT_SHADOW_COLOR`	000304a9,000304c0	agent	fd2_display_dialog_scene 第 6 個參數 【中性寫法】遊戲文字的陰影色盤索引 0x4C	
+I:000304ac:0	named_const	`SCREEN_PITCH`	000304ac,000304c0	agent	fd2_display_dialog_scene 第 4 個參數 【中性寫法】畫面每列 0x140 byte（320 像素）的列距	
 I:000304b1:1	plain_value	「〈無儲存記錄〉」文字的水平座標 x=0x58	000304b1,000304b4	agent	EBP（列首位址）+0x58 當 fd2_display_dialog_scene 第 3 個參數；版面座標	
-I:000304b5:0	named_const	全域文字資源的頁編號 0x202（「〈無儲存記錄〉」）	000304b5,000304ba,000304c0	agent	fd2_display_dialog_scene 第 2 個參數，空 slot 時顯示；同一個值也是章名頁的基底（見 0x30515）	
-I:000304c9:1	named_const	存檔 slot 數 4	00030445,000304c9,000304cc	agent	EBX 由 0 到 3 逐 slot 處理，EBX ≥ 4 時 JGE 到共用尾段 0x2F4C1 返回	
+I:000304b5:0	named_const	`GAME_TEXT_NO_SAVE_RECORD`	000304b5,000304ba,000304c0	agent	fd2_display_dialog_scene 第 2 個參數，空 slot 時顯示；同一個值也是章名頁的基底（見 0x30515） 【中性寫法】全域文字資源的頁編號 0x202（「〈無儲存記錄〉」）	
+I:000304c9:1	named_const	`SAVE_SLOT_COUNT`	00030445,000304c9,000304cc	agent	EBX 由 0 到 3 逐 slot 處理，EBX ≥ 4 時 JGE 到共用尾段 0x2F4C1 返回 【中性寫法】存檔 slot 數 4	
 I:000304d4:1	stride_part	slot 索引 ×0xA28 的一部分：SHL 2 後加原值得 ×5	000304d2-000304ed	agent	EAX=EBX，SHL 2 + EBX = ×5	
 I:000304d9:1	stride_part	slot 索引 ×0xA28 的一部分：×5 之後 SHL 3 得 ×0x28	000304d9,000304dc	agent	×0x28 的結果另存在 ESI	
 I:000304de:1	stride_part	slot 索引 ×0xA28 的一部分：×0x28 之後 SHL 6 得 ×0xA00	000304de,000304e1	agent	×0xA00 + ×0x28 = ×0xA28（每筆存檔 slot 紀錄的長度）	
 S:000304e3:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：解密後的 SAV 檔緩衝區	00030441-00030444,000304e3	agent	4 個 PUSH 後 ESP 為入口 −0x10，+0x1C 得入口 +0xC	
-I:000304e7:1	field_offset	SAV 緩衝區中存檔 slot 區的起始位移 0x312B	000304e3-000304ed	agent	加到 SAV 緩衝區指標上，前面 0x312B byte 是目前狀態的序列化區，之後是 4 筆 0xA28 byte 的存檔 slot 紀錄	
+I:000304e7:1	field_offset	`SAVE_SLOT_AREA_OFFSET`	000304e3-000304ed	agent	加到 SAV 緩衝區指標上，前面 0x312B byte 是目前狀態的序列化區，之後是 4 筆 0xA28 byte 的存檔 slot 紀錄 【中性寫法】SAV 緩衝區中存檔 slot 區的起始位移 0x312B	
 S:000304ef:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：要以選取色畫出的 slot 索引	00030441-00030444,000304ef,000304f3	agent	4 個 PUSH 後 ESP 為入口 −0x10，+0x14 得入口 +4；等於 EBX 時字形色改用 0xC9	
-I:000304f9:1	named_const	選取中存檔 slot 的字形色盤索引 0xC9	000304f9,000304fe	agent	fd2_display_dialog_scene 第 5 個參數；EBX 等於第 1 個參數時載入後 JMP 0x30451	
+I:000304f9:1	named_const	`DIALOG_TEXT_SELECTED_FILL_COLOR`	000304f9,000304fe	agent	fd2_display_dialog_scene 第 5 個參數；EBX 等於第 1 個參數時載入後 JMP 0x30451 【中性寫法】選取中存檔 slot 的字形色盤索引 0xC9	
 I:00030503:0	flag_value	fd2_display_dialog_scene 第 9 個參數：肖像眨眼旗標 0（假）	00030503,00030521	agent	章節路徑的章名呼叫	
 I:00030505:0	plain_value	fd2_display_dialog_scene 第 8 個參數：行高 0	00030505,00030521	agent	章名頁只有一行，行高不會被用到	
-I:00030507:0	named_const	fd2_display_dialog_scene 第 7 個參數：背景色盤索引 0（不填 16×16 背景）	00030507,00030521	agent	經 callee 傳給 fd2_blit_glyph_1bpp_with_outline 第 7 個參數，0 為不填背景的特殊值	
-I:00030509:0	named_const	遊戲文字的陰影色盤索引 0x4C	00030509,00030521	agent	fd2_display_dialog_scene 第 6 個參數	
-I:0003050c:0	named_const	畫面每列 0x140 byte（320 像素）的列距	0003050c,00030521	agent	fd2_display_dialog_scene 第 4 個參數	
+I:00030507:0	named_const	`DIALOG_TEXT_BG_NONE`	00030507,00030521	agent	經 callee 傳給 fd2_blit_glyph_1bpp_with_outline 第 7 個參數，0 為不填背景的特殊值 【中性寫法】fd2_display_dialog_scene 第 7 個參數：背景色盤索引 0（不填 16×16 背景）	
+I:00030509:0	named_const	`DIALOG_TEXT_SHADOW_COLOR`	00030509,00030521	agent	fd2_display_dialog_scene 第 6 個參數 【中性寫法】遊戲文字的陰影色盤索引 0x4C	
+I:0003050c:0	named_const	`SCREEN_PITCH`	0003050c,00030521	agent	fd2_display_dialog_scene 第 4 個參數 【中性寫法】畫面每列 0x140 byte（320 像素）的列距	
 D:00030511:1	plain_value	章名文字的水平座標 x=0x28	00030511,00030514	agent	EBP（列首位址）+0x28 當 fd2_display_dialog_scene 第 3 個參數；版面座標	
-I:00030515:1	named_const	全域文字資源的章名頁基底 0x202（頁編號 = 章節 ID + 0x202，0x203 是「第　二　章」）	00030495,00030515,0003051a,00030521	agent	EAX 仍是 0x30495 讀出的章節 ID（CMP 不改 EAX）；fd2_display_dialog_scene 第 2 個參數	
+I:00030515:1	named_const	`GAME_TEXT_CHAPTER_TITLE_BASE`	00030495,00030515,0003051a,00030521	agent	EAX 仍是 0x30495 讀出的章節 ID（CMP 不改 EAX）；fd2_display_dialog_scene 第 2 個參數 【中性寫法】全域文字資源的章名頁基底 0x202（頁編號 = 章節 ID + 0x202，0x203 是「第　二　章」）	
 I:00030529:0	flag_value	fd2_display_dialog_scene 第 9 個參數：肖像眨眼旗標 0（假）	000304c0,00030529,0003054b	agent	章節路徑的地名呼叫，參數推完後 JMP 0x304BA 推入文字資源並共用 0x304C0 的 CALL	
 I:0003052b:0	plain_value	fd2_display_dialog_scene 第 8 個參數：行高 0	000304c0,0003052b,0003054b	agent	地名頁只有一行，行高不會被用到	
-I:0003052d:0	named_const	fd2_display_dialog_scene 第 7 個參數：背景色盤索引 0（不填 16×16 背景）	000304c0,0003052d,0003054b	agent	經 callee 傳給 fd2_blit_glyph_1bpp_with_outline 第 7 個參數，0 為不填背景的特殊值	
-I:0003052f:0	named_const	遊戲文字的陰影色盤索引 0x4C	000304c0,0003052f,0003054b	agent	fd2_display_dialog_scene 第 6 個參數	
-I:00030532:0	named_const	畫面每列 0x140 byte（320 像素）的列距	000304c0,00030532,0003054b	agent	fd2_display_dialog_scene 第 4 個參數	
+I:0003052d:0	named_const	`DIALOG_TEXT_BG_NONE`	000304c0,0003052d,0003054b	agent	經 callee 傳給 fd2_blit_glyph_1bpp_with_outline 第 7 個參數，0 為不填背景的特殊值 【中性寫法】fd2_display_dialog_scene 第 7 個參數：背景色盤索引 0（不填 16×16 背景）	
+I:0003052f:0	named_const	`DIALOG_TEXT_SHADOW_COLOR`	000304c0,0003052f,0003054b	agent	fd2_display_dialog_scene 第 6 個參數 【中性寫法】遊戲文字的陰影色盤索引 0x4C	
+I:00030532:0	named_const	`SCREEN_PITCH`	000304c0,00030532,0003054b	agent	fd2_display_dialog_scene 第 4 個參數 【中性寫法】畫面每列 0x140 byte（320 像素）的列距	
 I:00030537:1	plain_value	地名文字的水平座標 x=0x82	00030537,0003053d	agent	EBP（列首位址）+0x82 當 fd2_display_dialog_scene 第 3 個參數；版面座標	
-M:0003053e:R	struct_field	存檔 slot 紀錄（每筆 0xA28 byte）+0xA00 的 u8：該 slot 存的章節 ID	000304d2-000304ed,0003053e	agent	ESI 在 0x304ED 算好後跨過 fd2_display_dialog_scene 呼叫保持不變（callee 保存暫存器），再讀一次同一欄位	
-I:00030545:1	named_const	全域文字資源的地名頁基底 0x226（頁編號 = 章節 ID + 0x226，0x226 是「孤島」、0x227 是「羅德鎮」）	000304c0,0003053e,00030545,0003054a,0003054b	agent	fd2_display_dialog_scene 第 2 個參數，經 0x304BA 推入文字資源後在 0x304C0 呼叫	
+M:0003053e:R	struct_field	`save_slot_record.chapter_id`	000304d2-000304ed,0003053e	agent	ESI 在 0x304ED 算好後跨過 fd2_display_dialog_scene 呼叫保持不變（callee 保存暫存器），再讀一次同一欄位 【中性寫法】存檔 slot 紀錄（每筆 0xA28 byte）+0xA00 的 u8：該 slot 存的章節 ID	
+I:00030545:1	named_const	`GAME_TEXT_CHAPTER_SUBTITLE_BASE`	000304c0,0003053e,00030545,0003054a,0003054b	agent	fd2_display_dialog_scene 第 2 個參數，經 0x304BA 推入文字資源後在 0x304C0 呼叫 【中性寫法】全域文字資源的地名頁基底 0x226（頁編號 = 章節 ID + 0x226，0x226 是「孤島」、0x227 是「羅德鎮」）	

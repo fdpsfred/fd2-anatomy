@@ -1,35 +1,35 @@
 key	class	target	basis	judge	note	range
 I:0001599b:1	plain_value	`data_fd2_battle_ai_best_spell_score` 的初始值 0	0001599b,00015ae2	agent	函式開頭把最佳法術分數清 0，之後每個候選以有號 JG 與它比較；0 的初始化
-I:000159a5:0	named_const	職業編號 0（取 `data_fd2_battle_movement_cost_table` 第 0 列的移動消耗列）	000159a5,000159a7,000159af	agent	依 fd2_get_movement_cost_table_for_job 紀錄，第 1 個參數是職業編號、回傳該職業移動消耗列位址；這裡固定取職業 0 的列，結果存到框架 −0x2C 再交給洪水填充，是遊戲 ID
+I:000159a5:0	named_const	`JOB_DRAGON`	000159a5,000159a7,000159af	agent	依 fd2_get_movement_cost_table_for_job 紀錄，第 1 個參數是職業編號、回傳該職業移動消耗列位址；這裡固定取職業 0 的列，結果存到框架 −0x2C 再交給洪水填充，是遊戲 ID 【中性寫法】職業編號 0（取 `data_fd2_battle_movement_cost_table` 第 0 列的移動消耗列）
 S:000159af:W	local_var	框架 −0x2C：職業 0 的移動消耗列位址	000159a7,000159af,00015a5c,00015a60	agent	SUB ESP,0x58 後 ESP 為入口 −0x68，+0x3C 得 −0x2C；存 fd2_get_movement_cost_table_for_job 的回傳值，0x15A5C 推成 fd2_init_movement_range_floodfill 的第 1 個參數
 S:000159b3:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的 `runtime_char` 陣列索引	000159b3-000159c7	agent	ESP 為入口 −0x68，+0x6C 得 +4；乘 0x50 後加到 `data_fd2_battle_runtime_char_array_ptr` 得到施法者紀錄
 I:000159b9:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 2 得 idx*4	000159b7-000159be	agent	idx*4 加 idx 得 idx*5，再 SHL 4 得 idx*0x50（`RUNTIME_CHAR_SIZE`）
 I:000159be:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 4 把 idx*5 變成 idx*0x50	000159bc-000159c7	agent	接在 SHL 2 與 ADD 之後，結果加到陣列基底
-M:000159c9:R	struct_field	施法者 `runtime_char` +0x00（`pos_x`，uint8）	000159c7,000159c9,000159cc	agent	ESI 是施法者紀錄位址；讀出存到框架 −0x30 當洪水填充起點 x
+M:000159c9:R	struct_field	`runtime_char.pos_x`	000159c7,000159c9,000159cc	agent	ESI 是施法者紀錄位址；讀出存到框架 −0x30 當洪水填充起點 x 【中性寫法】施法者 `runtime_char` +0x00（`pos_x`，uint8）
 S:000159cc:W	local_var	框架 −0x30：施法者所在格 x 座標	000159cc,00015a58	agent	ESP 為入口 −0x68，+0x38 得 −0x30；0x15A58 在 ESP 為入口 −0x78 時以 +0x48 讀出，推成 fd2_init_movement_range_floodfill 的第 2 個參數（起點 x）
-M:000159d0:R	struct_field	施法者 `runtime_char` +0x01（`pos_y`，uint8）	000159d0,000159d4	agent	讀出存到框架 −0x34 當洪水填充起點 y
+M:000159d0:R	struct_field	`runtime_char.pos_y`	000159d0,000159d4	agent	讀出存到框架 −0x34 當洪水填充起點 y 【中性寫法】施法者 `runtime_char` +0x01（`pos_y`，uint8）
 S:000159d4:W	local_var	框架 −0x34：施法者所在格 y 座標	000159d4,00015a54	agent	ESP 為入口 −0x68，+0x34 得 −0x34；0x15A54 在 ESP 為入口 −0x74 時以 +0x40 讀出，推成 fd2_init_movement_range_floodfill 的第 3 個參數（起點 y）
-I:000159d8:0	named_const	可施法格座標緩衝區的大小 400 byte（每項 2 byte 的 x、y，共 200 項）	000159d8,000159dd,000159e5	agent	malloc 的唯一參數；配置的緩衝區交給 fd2_collect_unmarked_tile_positions 寫入每項 2 byte 的格座標，值等於這個緩衝區的長度
+I:000159d8:0	named_const	`AI_USE_RANGE_TILE_POS_BUFFER_SIZE`	000159d8,000159dd,000159e5	agent	malloc 的唯一參數；配置的緩衝區交給 fd2_collect_unmarked_tile_positions 寫入每項 2 byte 的格座標，值等於這個緩衝區的長度 【中性寫法】可施法格座標緩衝區的大小 400 byte（每項 2 byte 的 x、y，共 200 項）
 S:000159e5:W	local_var	框架 −0x24：malloc 配置的格座標緩衝區位址	000159dd,000159e5,00015a68,00015b2d,00015b61	agent	ESP 為入口 −0x68，+0x44 得 −0x24；之後傳給 fd2_collect_unmarked_tile_positions、逐項讀取，最後傳給 free
-M:000159e9:R	struct_field	施法者 `runtime_char` +0x44（`mp_current`，uint16）	000159e9,000159ed	agent	ESI 仍是施法者紀錄（malloc 呼叫後 ESI 由被呼叫者保存）；MOVZX word 讀出存到框架 −0x3C
+M:000159e9:R	struct_field	`runtime_char.mp_current`	000159e9,000159ed	agent	ESI 仍是施法者紀錄（malloc 呼叫後 ESI 由被呼叫者保存）；MOVZX word 讀出存到框架 −0x3C 【中性寫法】施法者 `runtime_char` +0x44（`mp_current`，uint16）
 S:000159ed:W	local_var	框架 −0x3C：施法者目前 MP	000159ed,00015a3d	agent	ESP 為入口 −0x68，+0x2C 得 −0x3C；與每個法術的 MP 消耗比較
 D:000159f1:1	local_array_elem	框架 −0x48 起 0x10 byte 法術 ID 陣列的第 0 byte（陣列位址）	000159f1,000159f5,000159fa	agent	ESP 為入口 −0x68，+0x20 得 −0x48；位址以第 2 個參數傳給 fd2_build_usable_spell_list，依其紀錄每項 1 byte 寫入已學法術 ID；陣列到 −0x38 的計數變數為止共 0x10 byte
 S:000159f6:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的 `runtime_char` 陣列索引	000159f5,000159f6,000159fa	agent	PUSH EAX 後 ESP 為入口 −0x6C，+0x70 得 +4；推成 fd2_build_usable_spell_list 的第 1 個參數（角色編號）
 S:00015a02:W	local_var	框架 −0x38：可用法術數	000159fa,00015a02-00015a08,00015a1f	agent	ESP 為入口 −0x68，+0x30 得 −0x38；存 fd2_build_usable_spell_list 回傳的已學法術數，為 0 時直接跳到結尾；之後當法術迴圈上限
-M:00015a0e:R	struct_field	施法者 `runtime_char` +0x27（`status_turns`[5]，封咒狀態 byte）	00015a0e-00015a14	agent	非 0 時跳到 0x15B6D 結束，不評估任何法術；common.h 註解 [0]=silence
+M:00015a0e:R	struct_field	`runtime_char.status_turns[STATUS_SILENCE]`	00015a0e-00015a14	agent	非 0 時跳到 0x15B6D 結束，不評估任何法術；common.h 註解 [0]=silence 【中性寫法】施法者 `runtime_char` +0x27（`status_turns`[5]，封咒狀態 byte）
 S:00015a1f:R	local_var	框架 −0x38：可用法術數	00015a1f,00015a23	agent	ESP 為入口 −0x68，+0x30 得 −0x38；EDI 法術索引的有號上限（JGE 離開迴圈）
 S:00015a29:R	local_array_elem	框架 −0x48 法術 ID 陣列的第 EDI 項（uint8 法術 ID）	00015a29-00015a2f	agent	ESP 為入口 −0x68，+0x20 得 −0x48，EDI 是法術索引；讀出的 ID 推成 fd2_get_spell_effect_entry 的第 1 個參數
-M:00015a39:R	struct_field	`spell_effect` +5（`mp_cost`，uint8）	00015a2f,00015a37,00015a39-00015a41	agent	EAX 是 fd2_get_spell_effect_entry 回傳的法術表該筆位址；MP 消耗大於施法者目前 MP（有號 JG）就跳過這個法術
+M:00015a39:R	struct_field	`spell_effect.mp_cost`	00015a2f,00015a37,00015a39-00015a41	agent	EAX 是 fd2_get_spell_effect_entry 回傳的法術表該筆位址；MP 消耗大於施法者目前 MP（有號 JG）就跳過這個法術 【中性寫法】`spell_effect` +5（`mp_cost`，uint8）
 S:00015a3d:R	local_var	框架 −0x3C：施法者目前 MP	00015a3d,00015a41	agent	ESP 為入口 −0x68，+0x2C 得 −0x3C
-M:00015a4f:R	struct_field	`spell_effect` +3（`cast_range`，uint8）	00015a4f,00015a53,00015a60	agent	整個 byte 推成 fd2_init_movement_range_floodfill 的第 4 個參數（移動步數上限），即施法距離；asm 沒有遮掉 common.h 註解的 bit4，整個 byte 直接當步數上限
+M:00015a4f:R	struct_field	`spell_effect.cast_range`	00015a4f,00015a53,00015a60	agent	整個 byte 推成 fd2_init_movement_range_floodfill 的第 4 個參數（移動步數上限），即施法距離；asm 沒有遮掉 common.h 註解的 bit4，整個 byte 直接當步數上限 【中性寫法】`spell_effect` +3（`cast_range`，uint8）
 S:00015a54:R	local_var	框架 −0x34：施法者所在格 y 座標	00015a43-00015a54,00015a60	agent	前面已推 3 個 dword，ESP 為入口 −0x74，+0x40 得 −0x34；成為 fd2_init_movement_range_floodfill 的第 3 個參數（起點 y）
 S:00015a58:R	local_var	框架 −0x30：施法者所在格 x 座標	00015a58,00015a60	agent	ESP 為入口 −0x78，+0x48 得 −0x30；成為第 2 個參數（起點 x）
 S:00015a5c:R	local_var	框架 −0x2C：職業 0 的移動消耗列位址	00015a5c,00015a60	agent	ESP 為入口 −0x7C，+0x50 得 −0x2C；成為第 1 個參數（職業移動消耗列）
 S:00015a68:R	local_var	框架 −0x24：格座標緩衝區位址	00015a65,00015a68,00015a6c	agent	ADD ESP,0x18 後 ESP 回到入口 −0x68，+0x44 得 −0x24；推成 fd2_collect_unmarked_tile_positions 的第 1 個參數（輸出緩衝區）
 S:00015a74:W	local_var	框架 −0x28：可施法格數	00015a6c,00015a74,00015b1f	agent	ESP 為入口 −0x68，+0x40 得 −0x28；存 fd2_collect_unmarked_tile_positions 回傳的寫入項數，當格迴圈 EBP 的上限
-M:00015a91:R	struct_field	`spell_effect` +6（`target_side`，uint8）	00015a91,00015a95,00015b40,00015b45	agent	第 2 個參數非 0 時走這裡，把 target_side 原值推成 fd2_compute_aoe_targets 的第 6 個參數（隊伍篩選值）；ESI 是法術表該筆
+M:00015a91:R	struct_field	`spell_effect.target_side`	00015a91,00015a95,00015b40,00015b45	agent	第 2 個參數非 0 時走這裡，把 target_side 原值推成 fd2_compute_aoe_targets 的第 6 個參數（隊伍篩選值）；ESI 是法術表該筆 【中性寫法】`spell_effect` +6（`target_side`，uint8）
 I:00015a96:0	plain_value	fd2_compute_aoe_targets 第 5 個參數（內圈排除半徑）的值 0	00015a96,00015aaa	agent	依 callee 紀錄，非 0 時才排除與中心距離小於它的格；這裡固定 0，即不排除
-M:00015a98:R	struct_field	`spell_effect` +4（`area`，uint8）	00015a98,00015a9c,00015aaa	agent	推成 fd2_compute_aoe_targets 的第 4 個參數（範圍代碼）
+M:00015a98:R	struct_field	`spell_effect.area`	00015a98,00015a9c,00015aaa	agent	推成 fd2_compute_aoe_targets 的第 4 個參數（範圍代碼） 【中性寫法】`spell_effect` +4（`area`，uint8）
 D:00015a9d:1	local_array_elem	框架 −0x68 起 0x20 byte 目標單位索引陣列的第 0 byte（陣列位址）	00015a95-00015a9d,00015aa1,00015aaa	agent	已推 3 個 dword，ESP 為入口 −0x74，+0xC 得 −0x68；位址以第 3 個參數傳給 fd2_compute_aoe_targets，依其紀錄每個符合的單位寫 1 byte 的 `runtime_char` 陣列索引；區域到 −0x48 的法術 ID 陣列為止共 0x20 byte
 S:00015aa2:R	local_var	框架 −0x1C：目前候選格 y 座標	00015aa2,00015aaa	agent	ESP 為入口 −0x78，+0x5C 得 −0x1C；成為 fd2_compute_aoe_targets 的第 2 個參數（中心格 y）
 S:00015aa6:R	local_var	框架 −0x14：目前候選格 x 座標	00015aa6,00015aaa	agent	ESP 為入口 −0x7C，+0x68 得 −0x14；成為第 1 個參數（中心格 x）
@@ -38,12 +38,12 @@ I:00015ac4:1	plain_value	目標數與 0 比較	00015ac4,00015ac9	agent	沒有目
 S:00015ac4:R	local_var	框架 −0x18：目前候選格的目標數	00015ab3,00015ac1,00015ac4	agent	兩次 ADD ESP 後 ESP 回到入口 −0x68，+0x50 得 −0x18
 S:00015ace:R	local_var	框架 −0x18：目前候選格的目標數	00015acd,00015ace,00015ad8	agent	PUSH EAX 後 ESP 為入口 −0x6C，+0x54 得 −0x18；成為 fd2_score_spell_candidate 的第 2 個參數（目標數）
 S:00015ad2:R	local_array_elem	框架 −0x48 法術 ID 陣列的第 EDI 項（uint8 法術 ID）	00015ad2,00015ad7,00015ad8	agent	ESP 為入口 −0x70，+0x28 得 −0x48；成為 fd2_score_spell_candidate 的第 1 個參數（法術編號）
-M:00015aec:R	struct_field	`spell_effect` +0（`damage`，uint16）	00015ae2-00015af3	agent	分數與最佳分數相等時，以法術 damage 有號大於框架 −0x20 的值作為取代條件（JLE 就不取代）；ESI 是法術表該筆
+M:00015aec:R	struct_field	`spell_effect.damage`	00015ae2-00015af3	agent	分數與最佳分數相等時，以法術 damage 有號大於框架 −0x20 的值作為取代條件（JLE 就不取代）；ESI 是法術表該筆 【中性寫法】`spell_effect` +0（`damage`，uint16）
 S:00015aef:R	local_var	框架 −0x20：目前最佳候選法術的 damage	00015aef,00015af3	agent	ESP 為入口 −0x68，+0x48 得 −0x20；只在 0x15B1A 寫入，函式內沒有初始化，第一次以同分走到這裡時讀到的是未寫過的堆疊內容
 S:00015afb:R	local_var	框架 −0x14：目前候選格 x 座標	00015afb,00015aff	agent	ESP 為入口 −0x68，+0x54 得 −0x14；寫進 `data_fd2_battle_ai_best_spell_target_x`
 S:00015b04:R	local_var	框架 −0x1C：目前候選格 y 座標	00015b04,00015b08	agent	ESP 為入口 −0x68，+0x4C 得 −0x1C；寫進 `data_fd2_battle_ai_best_spell_target_y`
 S:00015b0d:R	local_array_elem	框架 −0x48 法術 ID 陣列的第 EDI 項（uint8 法術 ID）	00015b0d,00015b12	agent	ESP 為入口 −0x68，+0x20 得 −0x48；寫進 `data_fd2_battle_ai_best_spell_id`
-M:00015b17:R	struct_field	`spell_effect` +0（`damage`，uint16）	00015b17,00015b1a	agent	取代最佳候選時把這個法術的 damage 存到框架 −0x20，供之後同分比較
+M:00015b17:R	struct_field	`spell_effect.damage`	00015b17,00015b1a	agent	取代最佳候選時把這個法術的 damage 存到框架 −0x20，供之後同分比較 【中性寫法】`spell_effect` +0（`damage`，uint16）
 S:00015b1a:W	local_var	框架 −0x20：目前最佳候選法術的 damage	00015b1a	agent	ESP 為入口 −0x68，+0x48 得 −0x20；函式內唯一寫入點
 S:00015b1f:R	local_var	框架 −0x28：可施法格數	00015b1f,00015b23	agent	ESP 為入口 −0x68，+0x40 得 −0x28；EBP 格索引的有號上限，到達就回到 0x15A1E 換下一個法術
 D:00015b29:1	stride_part	格座標緩衝區每項 2 byte 的步距：LEA EAX,[EBP+EBP*1] 得 格索引×2	00015b29,00015b2d	agent	基底與索引同為格索引 EBP、倍率 1、位移 0，相加即乘 2，對應 fd2_collect_unmarked_tile_positions 每項 2 byte（+0 x、+1 y）；再加緩衝區位址
@@ -54,6 +54,6 @@ M:00015b38:R	array_elem	格座標緩衝區第 EBP 項 +1（y 座標，uint8）	0
 S:00015b3c:W	local_var	框架 −0x1C：目前候選格 y 座標	00015b3c,00015aa2,00015b04	agent	ESP 為入口 −0x68，+0x4C 得 −0x1C
 I:00015b40:1	plain_value	第 2 個參數與 0 比較	00015b40,00015b45	agent	非 0 時把 `target_side` 原值當隊伍篩選值，為 0 時改用反轉後的 0／1
 S:00015b40:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：施法者陣營值，決定 fd2_compute_aoe_targets 隊伍篩選值的算法	00015a91,00015b40,00015b45,00015b4b-00015b5c	agent	ESP 為入口 −0x68，+0x70 得 +8；非 0 時篩選值取 `target_side` 原值，為 0 時取 `target_side` 為 0 則 1、否則 0
-M:00015b4b:R	struct_field	`spell_effect` +6（`target_side`，uint8）	00015a8d,00015a95,00015b4b-00015b5c	agent	第 2 個參數為 0 時走這裡：非 0 就以 0（0x15A8D XOR）、為 0 就以 1 當 fd2_compute_aoe_targets 的第 6 個參數
-I:00015b57:1	named_const	fd2_compute_aoe_targets 第 6 個參數（隊伍篩選值）1（選 `team` 非 0 的單位）	00015a95,00015aaa,00015b40,00015b4b-00015b5c	agent	本函式第 2 個堆疊參數（0x15B40 讀 [ESP+0x70]，此時 ESP 為入口 −0x68，即入口 +8）為 0 且 `target_side` 為 0 時的篩選值；依 callee 紀錄 1 選 `team` 非 0 的單位，是 callee 的列舉選擇值。另一分支 0x15A8D 以 XOR 得 0（選 `team` 為 0），組合起來等於 `target_side` 的邏輯反轉；0x15A95 第一個推入，是 fd2_compute_aoe_targets 的第 6 個參數
+M:00015b4b:R	struct_field	`spell_effect.target_side`	00015a8d,00015a95,00015b4b-00015b5c	agent	第 2 個參數為 0 時走這裡：非 0 就以 0（0x15A8D XOR）、為 0 就以 1 當 fd2_compute_aoe_targets 的第 6 個參數 【中性寫法】`spell_effect` +6（`target_side`，uint8）
+I:00015b57:1	named_const	`TEAM_FILTER_NOT_ENEMY`	00015a95,00015aaa,00015b40,00015b4b-00015b5c	agent	本函式第 2 個堆疊參數（0x15B40 讀 [ESP+0x70]，此時 ESP 為入口 −0x68，即入口 +8）為 0 且 `target_side` 為 0 時的篩選值；依 callee 紀錄 1 選 `team` 非 0 的單位，是 callee 的列舉選擇值。另一分支 0x15A8D 以 XOR 得 0（選 `team` 為 0），組合起來等於 `target_side` 的邏輯反轉；0x15A95 第一個推入，是 fd2_compute_aoe_targets 的第 6 個參數 【中性寫法】fd2_compute_aoe_targets 第 6 個參數（隊伍篩選值）1（選 `team` 非 0 的單位）
 S:00015b61:R	local_var	框架 −0x24：格座標緩衝區位址	00015b61,00015b65	agent	法術迴圈結束時 ESP 為入口 −0x68，+0x44 得 −0x24；推成 free 的參數釋放緩衝區

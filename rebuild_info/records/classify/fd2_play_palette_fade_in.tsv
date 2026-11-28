@@ -1,5 +1,5 @@
 key	class	target	basis	judge	note	range
-I:0001f530:1	named_const	淡入迴圈計數的起始值 0x40：從基底調色盤每個分量減去的亮度量，等於 VGA DAC 6 bit 分量的級數（上限 0x3F 加 1），減去後每個分量都截到 0（全黑）	0001f530,0001f537,0001f53f,00011d91	agent	EBX 是迴圈計數，以 PUSH EBX 作為 fd2_set_vga_palette_range 的第 3 個參數（亮度減量）；0x1F551 DEC EBX、0x1F552 TEST、0x1F554 JGE 使它從 0x40 遞減到 0（含），共 65 步，由全黑到原色。值由 VGA DAC 分量寬度決定，屬於硬體幾何常數	
-I:0001f538:0	named_const	色盤最後一個索引 0xFF（256 色色盤的最大索引）	0001f538,0001f53f	agent	以第 2 個參數傳給 fd2_set_vga_palette_range，依其紀錄是最後一個要寫入的色盤索引（包含）；與第 1 個參數 0 合起來寫整個 256 色色盤	
+I:0001f530:1	named_const	`VGA_DAC_LEVEL_COUNT`	0001f530,0001f537,0001f53f,00011d91	agent	EBX 是迴圈計數，以 PUSH EBX 作為 fd2_set_vga_palette_range 的第 3 個參數（亮度減量）；0x1F551 DEC EBX、0x1F552 TEST、0x1F554 JGE 使它從 0x40 遞減到 0（含），共 65 步，由全黑到原色。值由 VGA DAC 分量寬度決定，屬於硬體幾何常數 【中性寫法】淡入迴圈計數的起始值 0x40：從基底調色盤每個分量減去的亮度量，等於 VGA DAC 6 bit 分量的級數（上限 0x3F 加 1），減去後每個分量都截到 0（全黑）	
+I:0001f538:0	named_const	`VGA_DAC_LAST_INDEX`	0001f538,0001f53f	agent	以第 2 個參數傳給 fd2_set_vga_palette_range，依其紀錄是最後一個要寫入的色盤索引（包含）；與第 1 個參數 0 合起來寫整個 256 色色盤 【中性寫法】色盤最後一個索引 0xFF（256 色色盤的最大索引）	
 I:0001f53d:0	plain_value	色盤第一個索引，值 0	0001f53d,0001f53f	agent	以第 1 個參數傳給 fd2_set_vga_palette_range，依其紀錄是第一個要寫入的色盤索引（迴圈起點）；從索引 0 開始寫整個色盤	
 I:0001f547:0	plain_value	每步等待的毫秒數，值 2	0001f547,0001f549	agent	以第 1 個參數傳給 fd2_delay_ms，依其紀錄是等待的毫秒數（轉交 CRT __delay）；每寫一次色盤等待 2 毫秒，是呼叫延遲函式時的字面數值	

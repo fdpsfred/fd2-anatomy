@@ -1,125 +1,125 @@
 key	class	target	basis	judge	note	range
-I:00010021:0	named_const	FD2.SAV 存檔的 byte 數 0x59CB（含尾端 4 byte 檢查碼）	00010021,00010026,0001002e	agent	malloc 大小，結果存 EBP	
-M:00010034:W	global	`data_fd2_input_int16_regs`（0x53A8D，Watcom union REGS）+0 的 AX word：INT 10h 的輸入 AX	00010034,0001003d,00010042,00010049	agent	malloc 失敗路徑；以 int386(0x10, &regs, &regs) 呼叫（0x36D98）後印訊息 0x50004	
-I:00010034:1	named_const	INT 10h AX=0x0003：AH=0 設定顯示模式、AL=3 為 80×25 文字模式	00010034,00010047,00010049	agent	印錯誤訊息前切回文字模式	
-I:00010047:0	named_const	中斷號 0x10（BIOS 視訊服務 INT 10h），int386 的第 1 個參數	00010047,00010049	agent	最後推入成為 int386 的中斷號	
+I:00010021:0	named_const	`SAVE_FILE_SIZE`	00010021,00010026,0001002e	agent	malloc 大小，結果存 EBP 【中性寫法】FD2.SAV 存檔的 byte 數 0x59CB（含尾端 4 byte 檢查碼）	
+M:00010034:W	global	`data_fd2_input_int16_regs.w.ax`	00010034,0001003d,00010042,00010049	agent	malloc 失敗路徑；以 int386(0x10, &regs, &regs) 呼叫（0x36D98）後印訊息 0x50004 【中性寫法】`data_fd2_input_int16_regs`（0x53A8D，Watcom union REGS）+0 的 AX word：INT 10h 的輸入 AX	
+I:00010034:1	named_const	`VIDEO_MODE_TEXT_80X25`	00010034,00010047,00010049	agent	印錯誤訊息前切回文字模式 【中性寫法】INT 10h AX=0x0003：AH=0 設定顯示模式、AL=3 為 80×25 文字模式	
+I:00010047:0	named_const	`INT_BIOS_VIDEO`	00010047,00010049	agent	最後推入成為 int386 的中斷號 【中性寫法】中斷號 0x10（BIOS 視訊服務 INT 10h），int386 的第 1 個參數	
 I:0001005e:0	plain_value	exit 的結束碼 1	0001005e,00010060	agent	0x10056 起是 printf(訊息) 後 exit(1) 的共用錯誤出口；本函式與 fd2_load_dat_resource、fd2_load_chapter_battle_data 等以 JMP 跳入	
-I:0001007a:0	named_const	FD2.SAV 存檔的 byte 數 0x59CB（含尾端 4 byte 檢查碼）	0001007a,00010082	agent	fread(0x37072) 第 3 個參數：讀整個存檔	
+I:0001007a:0	named_const	`SAVE_FILE_SIZE`	0001007a,00010082	agent	fread(0x37072) 第 3 個參數：讀整個存檔 【中性寫法】FD2.SAV 存檔的 byte 數 0x59CB（含尾端 4 byte 檢查碼）	
 I:0001007f:0	plain_value	fread 的元素大小 1	0001007f,00010082	agent	以 byte 為單位	
-I:00010093:0	named_const	FD2.SAV 存檔的 byte 數 0x59CB（含尾端 4 byte 檢查碼）	00010093,00010099	agent	fd2_save_crypt_buffer 第 2 個參數（處理 byte 數）	
-D:000100a1:1	field_offset	存檔緩衝區（EBP，malloc 0x59CB byte，FD2.SAV 解密後的內容） 中狀態區的位移 0x30C3	000100a1,00010143,00010296,000103dc	agent	ESI = 存檔 + 0x30C3，之後以 ESI +k 讀各個狀態欄	
-I:000100a7:0	named_const	FD2.SAV 存檔的 byte 數 0x59CB（含尾端 4 byte 檢查碼）	000100a7,000100ad	agent	fd2_save_compute_checksum 第 2 個參數（含檢查碼欄位的總長度）	
-M:000100b5:R	struct_field	存檔緩衝區（EBP，malloc 0x59CB byte，FD2.SAV 解密後的內容） +0x59C7（uint32，存檔檢查碼）	000100ad,000100b5,000100bb	agent	與 fd2_save_compute_checksum 的回傳值比較；不相等時顯示錯誤對話後仍繼續載入	
-I:000100bd:0	named_const	DATO.DAT 肖像編號 0x4B（存檔錯誤訊息的說話者）	000100bd,000100bf	agent	fd2_dialog_open_speaker_portrait 第 1 個參數	
+I:00010093:0	named_const	`SAVE_FILE_SIZE`	00010093,00010099	agent	fd2_save_crypt_buffer 第 2 個參數（處理 byte 數） 【中性寫法】FD2.SAV 存檔的 byte 數 0x59CB（含尾端 4 byte 檢查碼）	
+D:000100a1:1	field_offset	`offsetof(save_battle_state, scalars)`	000100a1,00010143,00010296,000103dc	agent	ESI = 存檔 + 0x30C3，之後以 ESI +k 讀各個狀態欄 【中性寫法】存檔緩衝區（EBP，malloc 0x59CB byte，FD2.SAV 解密後的內容） 中狀態區的位移 0x30C3	
+I:000100a7:0	named_const	`SAVE_FILE_SIZE`	000100a7,000100ad	agent	fd2_save_compute_checksum 第 2 個參數（含檢查碼欄位的總長度） 【中性寫法】FD2.SAV 存檔的 byte 數 0x59CB（含尾端 4 byte 檢查碼）	
+M:000100b5:R	struct_field	`SAVE_FILE_CHECKSUM_OFFSET`	000100ad,000100b5,000100bb	agent	與 fd2_save_compute_checksum 的回傳值比較；不相等時顯示錯誤對話後仍繼續載入 【中性寫法】存檔緩衝區（EBP，malloc 0x59CB byte，FD2.SAV 解密後的內容） +0x59C7（uint32，存檔檢查碼）	
+I:000100bd:0	named_const	`UNIT_UNUSED_4B`	000100bd,000100bf	agent	fd2_dialog_open_speaker_portrait 第 1 個參數 【中性寫法】DATO.DAT 肖像編號 0x4B（存檔錯誤訊息的說話者）	
 I:000100c7:0	flag_value	眨眼旗標 1（真）	000100c7,000100e9	agent	fd2_display_dialog_scene 第 9 個參數	
-I:000100c9:0	named_const	遊戲文字的行高 0x13 列	000100c9,000100e9	agent	fd2_display_dialog_scene 第 8 個參數	
-I:000100cb:0	named_const	遊戲文字的背景色盤索引 0x4A	000100cb,000100e9	agent	fd2_display_dialog_scene 第 7 個參數	
-I:000100cd:0	named_const	遊戲文字的陰影色盤索引 0x4C	000100cd,000100e9	agent	fd2_display_dialog_scene 第 6 個參數	
-I:000100cf:0	named_const	遊戲文字的字形色盤索引 0xCD	000100cf,000100e9	agent	fd2_display_dialog_scene 第 5 個參數	
-I:000100d4:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	000100d4,000100e9	agent	fd2_display_dialog_scene 第 4 個參數	
-I:000100d9:0	named_const	肖像對話框文字起點的 VGA 位址 0xA9F23（0xA0000 + 0x7F×0x140 + 0x63）	000100d9,000100e9	agent	fd2_display_dialog_scene 第 3 個參數；fd2_dialog_open_speaker_portrait 把對話框畫在列 0x70	
-I:000100de:0	named_const	遊戲文字頁 0x1B4（存檔錯誤訊息）	000100de,000100e9	agent	fd2_display_dialog_scene 第 2 個參數，文字資源 0x53A7D	
+I:000100c9:0	named_const	`DIALOG_LINE_HEIGHT`	000100c9,000100e9	agent	fd2_display_dialog_scene 第 8 個參數 【中性寫法】遊戲文字的行高 0x13 列	
+I:000100cb:0	named_const	`DIALOG_TEXT_BG_COLOR`	000100cb,000100e9	agent	fd2_display_dialog_scene 第 7 個參數 【中性寫法】遊戲文字的背景色盤索引 0x4A	
+I:000100cd:0	named_const	`DIALOG_TEXT_SHADOW_COLOR`	000100cd,000100e9	agent	fd2_display_dialog_scene 第 6 個參數 【中性寫法】遊戲文字的陰影色盤索引 0x4C	
+I:000100cf:0	named_const	`DIALOG_TEXT_FILL_COLOR`	000100cf,000100e9	agent	fd2_display_dialog_scene 第 5 個參數 【中性寫法】遊戲文字的字形色盤索引 0xCD	
+I:000100d4:0	named_const	`SCREEN_PITCH`	000100d4,000100e9	agent	fd2_display_dialog_scene 第 4 個參數 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:000100d9:0	named_const	`PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127)`	000100d9,000100e9	agent	fd2_display_dialog_scene 第 3 個參數；fd2_dialog_open_speaker_portrait 把對話框畫在列 0x70 【中性寫法】肖像對話框文字起點的 VGA 位址 0xA9F23（0xA0000 + 0x7F×0x140 + 0x63）	
+I:000100de:0	named_const	`GAME_TEXT_BATTLE_SAVE_CORRUPTED`	000100de,000100e9	agent	fd2_display_dialog_scene 第 2 個參數，文字資源 0x53A7D 【中性寫法】遊戲文字頁 0x1B4（存檔錯誤訊息）	
 I:000100f1:0	plain_value	肖像畫格編號 0	000100f1,000100f3	agent	fd2_paint_portrait_to_dialog_area 第 1 個參數	
 I:000100fb:0	flag_value	等待按鍵時畫動畫游標的旗標 0（假）	000100fb,000100fd	agent	fd2_wait_for_input_dialog_with_blink 第 1 個參數	
-I:0001010f:0	named_const	名冊區塊的 byte 數 0xA00（0x20 筆 × `RUNTIME_CHAR_SIZE`）	0001010f,00010121	agent	memmove(0x373C4) 第 3 個參數：存檔 +0x8A3 複製到 0x53BF7 的名冊緩衝區	
-D:00010114:1	field_offset	存檔緩衝區（EBP，malloc 0x59CB byte，FD2.SAV 解密後的內容） 中名冊區塊的位移 0x8A3	00010114,0001011a,00010121	agent	memmove 第 2 個參數	
-I:00010129:0	named_const	FDOTHER.DAT 資源編號 0（調色盤）	00010129,00010136,0001013e	agent	fd2_load_dat_resource 第 3 個參數，結果寫入 0x53A65	
-M:00010143:R	struct_field	存檔緩衝區 +0x30C3 起的狀態區（ESI） +0x02 byte：章號	00010143,00010147	agent	寫入 0x53C03，也乘 3 加 2 當出場位置表的資源編號	
+I:0001010f:0	named_const	`ROSTER_CHAR_CAPACITY * RUNTIME_CHAR_SIZE`	0001010f,00010121	agent	memmove(0x373C4) 第 3 個參數：存檔 +0x8A3 複製到 0x53BF7 的名冊緩衝區 【中性寫法】名冊區塊的 byte 數 0xA00（0x20 筆 × `RUNTIME_CHAR_SIZE`）	
+D:00010114:1	field_offset	`offsetof(save_battle_state, roster)`	00010114,0001011a,00010121	agent	memmove 第 2 個參數 【中性寫法】存檔緩衝區（EBP，malloc 0x59CB byte，FD2.SAV 解密後的內容） 中名冊區塊的位移 0x8A3	
+I:00010129:0	named_const	`FDOTHER_BASE_PALETTE`	00010129,00010136,0001013e	agent	fd2_load_dat_resource 第 3 個參數，結果寫入 0x53A65 【中性寫法】FDOTHER.DAT 資源編號 0（調色盤）	
+M:00010143:R	struct_field	`offsetof(save_battle_scalars, chapter_id)`	00010143,00010147	agent	寫入 0x53C03，也乘 3 加 2 當出場位置表的資源編號 【中性寫法】存檔緩衝區 +0x30C3 起的狀態區（ESI） +0x02 byte：章號	
 I:0001014e:1	stride_part	FDFIELD.DAT 每章 3 個資源的乘數組成：SHL 2 後減回原值得 ×3	0001014c-00010151	agent	章號 ×3	
-I:00010153:1	named_const	FDFIELD.DAT 每章資源組中的第 2 項（角色出場位置表）	00010153,00010156,00010162,0001016a	agent	fd2_load_dat_resource 的資源編號，結果寫入 0x53A59	
+I:00010153:1	named_const	`FDFIELD_SPAWN_POS_TABLE`	00010153,00010156,00010162,0001016a	agent	fd2_load_dat_resource 的資源編號，結果寫入 0x53A59 【中性寫法】FDFIELD.DAT 每章資源組中的第 2 項（角色出場位置表）	
 I:0001016f:1	plain_value	與 0 比較（戰場資料區塊尚未配置）	0001016f,00010176,00010178,0001017e	agent	非 0 時以 free 釋放 0x53A55	
-I:00010186:0	named_const	戰場資料區塊的 byte 數 0x8A3（存檔開頭的區塊）	00010186,0001018b,00010193	agent	malloc 大小，結果寫入 0x53A55	
-M:0001019c:W	global	`data_fd2_input_int16_regs`（0x53A8D，Watcom union REGS）+0 的 AX word：INT 10h 的輸入 AX	0001019c,000101a5,000101aa,000101b1	agent	malloc 失敗路徑；之後推入訊息 0x50023 並 JMP 0x10056	
-I:0001019c:1	named_const	INT 10h AX=0x0003：AH=0 設定顯示模式、AL=3 為 80×25 文字模式	0001019c,000101af,000101b1	agent	印錯誤訊息前切回文字模式	
-I:000101af:0	named_const	中斷號 0x10（BIOS 視訊服務 INT 10h），int386 的第 1 個參數	000101af,000101b1	agent	最後推入成為 int386 的中斷號	
-I:000101c3:0	named_const	戰場資料區塊的 byte 數 0x8A3	000101c3,000101cf	agent	memmove 第 3 個參數：存檔 +0 複製到 0x53A55	
+I:00010186:0	named_const	`sizeof(chapter_battle_setup)`	00010186,0001018b,00010193	agent	malloc 大小，結果寫入 0x53A55 【中性寫法】戰場資料區塊的 byte 數 0x8A3（存檔開頭的區塊）	
+M:0001019c:W	global	`data_fd2_input_int16_regs.w.ax`	0001019c,000101a5,000101aa,000101b1	agent	malloc 失敗路徑；之後推入訊息 0x50023 並 JMP 0x10056 【中性寫法】`data_fd2_input_int16_regs`（0x53A8D，Watcom union REGS）+0 的 AX word：INT 10h 的輸入 AX	
+I:0001019c:1	named_const	`VIDEO_MODE_TEXT_80X25`	0001019c,000101af,000101b1	agent	印錯誤訊息前切回文字模式 【中性寫法】INT 10h AX=0x0003：AH=0 設定顯示模式、AL=3 為 80×25 文字模式	
+I:000101af:0	named_const	`INT_BIOS_VIDEO`	000101af,000101b1	agent	最後推入成為 int386 的中斷號 【中性寫法】中斷號 0x10（BIOS 視訊服務 INT 10h），int386 的第 1 個參數	
+I:000101c3:0	named_const	`sizeof(chapter_battle_setup)`	000101c3,000101cf	agent	memmove 第 3 個參數：存檔 +0 複製到 0x53A55 【中性寫法】戰場資料區塊的 byte 數 0x8A3	
 I:00010203:1	stride_part	FDFIELD.DAT 每章 3 個資源的乘數組成：SHL 2 後減回原值得 ×3	000101fb-00010206,00010208,00010214	agent	章號 ×3 是本章 tile map 的資源編號，結果寫入 0x53A51	
-M:00010221:R	struct_field	`data_fd2_battle_tile_map_ptr` 指向的 tile map +0x00（int16，地圖寬度格數）	0001021c,00010221,00010224	agent	有號擴展後寫入 0x53AC1	
-M:0001022a:R	struct_field	`data_fd2_battle_tile_map_ptr` 指向的 tile map +0x02（int16，地圖高度格數）	0001022a,0001022e	agent	有號擴展後寫入 0x53AC5	
-M:00010238:R	struct_field	`data_fd2_tile_event_data_table_ptr` 指向的戰場資料區塊 +0x00 byte：戰場圖塊組編號	00010233,00010238,0001023b,00010256	agent	×2 與 ×2+1 當 FDSHAP.DAT 的資源編號	
-M:00010283:R	struct_field	`data_fd2_tile_event_data_table_ptr` 指向的戰場資料區塊 +0x01 byte：本章戰場角色欄位數	0001027e,00010283,00010287	agent	寫入 0x53BE7	
-M:0001028d:R	struct_field	`data_fd2_tile_event_data_table_ptr` 指向的戰場資料區塊 +0x02 byte：角色出場紀錄數	0001028d,00010291	agent	寫入 0x53BE3	
-M:00010296:R	struct_field	存檔緩衝區 +0x30C3 起的狀態區（ESI） +0x01 byte：戰場角色數	00010296,0001029a	agent	寫入 0x53BEB，也決定複製的 runtime_char 筆數與肖像載入次數	
+M:00010221:R	struct_field	`battle_tile_map.width`	0001021c,00010221,00010224	agent	有號擴展後寫入 0x53AC1 【中性寫法】`data_fd2_battle_tile_map_ptr` 指向的 tile map +0x00（int16，地圖寬度格數）	
+M:0001022a:R	struct_field	`battle_tile_map.height`	0001022a,0001022e	agent	有號擴展後寫入 0x53AC5 【中性寫法】`data_fd2_battle_tile_map_ptr` 指向的 tile map +0x02（int16，地圖高度格數）	
+M:00010238:R	struct_field	`chapter_battle_setup.tile_set_id`	00010233,00010238,0001023b,00010256	agent	×2 與 ×2+1 當 FDSHAP.DAT 的資源編號 【中性寫法】`data_fd2_tile_event_data_table_ptr` 指向的戰場資料區塊 +0x00 byte：戰場圖塊組編號	
+M:00010283:R	struct_field	`chapter_battle_setup.party_slot_count`	0001027e,00010283,00010287	agent	寫入 0x53BE7 【中性寫法】`data_fd2_tile_event_data_table_ptr` 指向的戰場資料區塊 +0x01 byte：本章戰場角色欄位數	
+M:0001028d:R	struct_field	`chapter_battle_setup.spawn_record_count`	0001028d,00010291	agent	寫入 0x53BE3 【中性寫法】`data_fd2_tile_event_data_table_ptr` 指向的戰場資料區塊 +0x02 byte：角色出場紀錄數	
+M:00010296:R	struct_field	`offsetof(save_battle_scalars, runtime_char_count)`	00010296,0001029a	agent	寫入 0x53BEB，也決定複製的 runtime_char 筆數與肖像載入次數 【中性寫法】存檔緩衝區 +0x30C3 起的狀態區（ESI） +0x01 byte：戰場角色數	
 I:0001029f:1	plain_value	與 0 比較（runtime_char 陣列尚未配置）	0001029f,000102a6,000102a8,000102ae	agent	非 0 時以 free 釋放 0x53A45	
-I:000102b6:0	named_const	runtime_char 陣列的 byte 數 0x1E00（0x60 筆 × `RUNTIME_CHAR_SIZE`）	000102b6,000102bb,000102c3	agent	malloc 大小，結果寫入 0x53A45	
-M:000102cc:W	global	`data_fd2_input_int16_regs`（0x53A8D，Watcom union REGS）+0 的 AX word：INT 10h 的輸入 AX	000102cc,000102d5,000102da,000102e1	agent	malloc 失敗路徑；之後推入訊息 0x50037 並 JMP 0x10056	
-I:000102cc:1	named_const	INT 10h AX=0x0003：AH=0 設定顯示模式、AL=3 為 80×25 文字模式	000102cc,000102df,000102e1	agent	印錯誤訊息前切回文字模式	
-I:000102df:0	named_const	中斷號 0x10（BIOS 視訊服務 INT 10h），int386 的第 1 個參數	000102df,000102e1	agent	最後推入成為 int386 的中斷號	
+I:000102b6:0	named_const	`BATTLE_CHAR_CAPACITY * RUNTIME_CHAR_SIZE`	000102b6,000102bb,000102c3	agent	malloc 大小，結果寫入 0x53A45 【中性寫法】runtime_char 陣列的 byte 數 0x1E00（0x60 筆 × `RUNTIME_CHAR_SIZE`）	
+M:000102cc:W	global	`data_fd2_input_int16_regs.w.ax`	000102cc,000102d5,000102da,000102e1	agent	malloc 失敗路徑；之後推入訊息 0x50037 並 JMP 0x10056 【中性寫法】`data_fd2_input_int16_regs`（0x53A8D，Watcom union REGS）+0 的 AX word：INT 10h 的輸入 AX	
+I:000102cc:1	named_const	`VIDEO_MODE_TEXT_80X25`	000102cc,000102df,000102e1	agent	印錯誤訊息前切回文字模式 【中性寫法】INT 10h AX=0x0003：AH=0 設定顯示模式、AL=3 為 80×25 文字模式	
+I:000102df:0	named_const	`INT_BIOS_VIDEO`	000102df,000102e1	agent	最後推入成為 int386 的中斷號 【中性寫法】中斷號 0x10（BIOS 視訊服務 INT 10h），int386 的第 1 個參數	
 I:000102fb:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：SHL 2 後加回原值得 ×5	000102f3-000102fe	agent	戰場角色數 ×5	
 I:00010300:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：×5 後 SHL 4 得 ×0x50	00010300,00010303,00010311	agent	memmove 第 3 個參數（複製的 byte 數）	
-D:00010304:1	field_offset	存檔緩衝區（EBP，malloc 0x59CB byte，FD2.SAV 解密後的內容） 中戰場 runtime_char 區塊的位移 0x12A3	00010304,0001030a,00010311	agent	memmove 第 2 個參數，目的是新配置的 0x53A45	
-I:00010319:0	named_const	`data_fd2_field_map_tile_event_consumed_flags_ptr` 指向的已觸發事件旗標緩衝區長度 0x20 byte	00010319,00010328	agent	memmove 第 3 個參數；fd2_init_battle_state_for_chapter 以同一長度清除	
-D:0001031b:1	field_offset	存檔緩衝區（EBP，malloc 0x59CB byte，FD2.SAV 解密後的內容） 中已觸發事件旗標的位移 0x30A3	0001031b,00010321,00010328	agent	memmove 第 2 個參數，目的是 0x53AD5	
+D:00010304:1	field_offset	`offsetof(save_battle_state, battle_chars)`	00010304,0001030a,00010311	agent	memmove 第 2 個參數，目的是新配置的 0x53A45 【中性寫法】存檔緩衝區（EBP，malloc 0x59CB byte，FD2.SAV 解密後的內容） 中戰場 runtime_char 區塊的位移 0x12A3	
+I:00010319:0	named_const	`TILE_EVENT_FLAGS_SIZE`	00010319,00010328	agent	memmove 第 3 個參數；fd2_init_battle_state_for_chapter 以同一長度清除 【中性寫法】`data_fd2_field_map_tile_event_consumed_flags_ptr` 指向的已觸發事件旗標緩衝區長度 0x20 byte	
+D:0001031b:1	field_offset	`offsetof(save_battle_state, tile_event_flags)`	0001031b,00010321,00010328	agent	memmove 第 2 個參數，目的是 0x53AD5 【中性寫法】存檔緩衝區（EBP，malloc 0x59CB byte，FD2.SAV 解密後的內容） 中已觸發事件旗標的位移 0x30A3	
 I:00010330:1	plain_value	與 0 比較（頭像快取尚未配置）	00010330,00010337,00010339,0001033f	agent	非 0 時以 free 釋放 0x53A61	
 S:00010359:W	local_var	框架 −0x14：FDICON.B24 的 FILE*	00010351,00010359	agent	SUB ESP,4 後 ESP 為入口 −0x14，+0 即 −0x14；fopen(0x5004E,"rb") 的回傳值	
 I:0001035c:1	plain_value	0：頭像快取數歸零	0001035c	agent	寫入 0x53BDF；之後由 fd2_load_portrait_to_cache 遞增	
 S:0001036a:R	local_var	框架 −0x14：FDICON.B24 的 FILE*	0001036a,00010382	agent	ESP 為入口 −0x14；fd2_load_portrait_to_cache 第 2 個參數	
 I:0001036f:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：SHL 2 後加回原值得 ×5	0001036d-00010372	agent	迴圈索引 EBX ×5	
 I:00010374:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：×5 後 SHL 4 得 ×0x50	00010374,0001037c,00010391	agent	EDI 是元素位移，與 0x53A45 的基底以 SIB 相加	
-M:0001037c:R	struct_field	`data_fd2_battle_runtime_char_array_ptr` 陣列中第 EBX 筆 `runtime_char` +0x07 `form_id`	00010377,0001037c,00010381,00010382	agent	fd2_load_portrait_to_cache 第 1 個參數	
-M:00010391:W	struct_field	`data_fd2_battle_runtime_char_array_ptr` 陣列中第 EBX 筆 `runtime_char` +0x02 `sprite_slot`：肖像快取槽編號	00010382,00010387,0001038c,00010391	agent	fd2_load_portrait_to_cache 的回傳值	
+M:0001037c:R	struct_field	`runtime_char.form_id`	00010377,0001037c,00010381,00010382	agent	fd2_load_portrait_to_cache 第 1 個參數 【中性寫法】`data_fd2_battle_runtime_char_array_ptr` 陣列中第 EBX 筆 `runtime_char` +0x07 `form_id`	
+M:00010391:W	struct_field	`runtime_char.sprite_slot`	00010382,00010387,0001038c,00010391	agent	fd2_load_portrait_to_cache 的回傳值 【中性寫法】`data_fd2_battle_runtime_char_array_ptr` 陣列中第 EBX 筆 `runtime_char` +0x02 `sprite_slot`：肖像快取槽編號	
 S:0001039e:R	local_var	框架 −0x14：FDICON.B24 的 FILE*	0001039e,000103a1	agent	ESP 為入口 −0x14；以 fclose(0x37244) 關閉	
-I:000103be:0	named_const	頭像快取的 byte 數 0x32A00	000103be,000103cb	agent	fwrite(0x3744B) 第 3 個參數：把 0x53A61 的頭像快取寫進 FD2.TMP（0x5005C）	
+I:000103be:0	named_const	`PORTRAIT_CACHE_SIZE`	000103be,000103cb	agent	fwrite(0x3744B) 第 3 個參數：把 0x53A61 的頭像快取寫進 FD2.TMP（0x5005C） 【中性寫法】頭像快取的 byte 數 0x32A00	
 I:000103c3:0	plain_value	fwrite 的元素大小 1	000103c3,000103cb	agent	以 byte 為單位	
-M:000103dc:R	struct_field	存檔緩衝區 +0x30C3 起的狀態區（ESI） +0x00 byte：回合數	000103dc,000103df	agent	寫入 0x53BEF	
-M:000103e4:R	struct_field	存檔緩衝區 +0x30C3 起的狀態區（ESI） +0x03 byte：視窗原點 x	000103e4,000103e8	agent	寫入 0x53AA9	
-M:000103ed:R	struct_field	存檔緩衝區 +0x30C3 起的狀態區（ESI） +0x04 byte：視窗原點 y	000103ed,000103f1	agent	寫入 0x53AAD	
-M:000103f6:R	struct_field	存檔緩衝區 +0x30C3 起的狀態區（ESI） +0x05 byte：游標世界 x	000103f6,000103fa	agent	寫入 0x53AB1	
-M:000103ff:R	struct_field	存檔緩衝區 +0x30C3 起的狀態區（ESI） +0x06 byte：游標世界 y	000103ff,00010403	agent	寫入 0x53AB5	
-M:00010408:R	struct_field	存檔緩衝區 +0x30C3 起的狀態區（ESI） +0x07 byte：游標畫面 x	00010408,0001040c	agent	寫入 0x53AB9	
-M:00010411:R	struct_field	存檔緩衝區 +0x30C3 起的狀態區（ESI） +0x08 byte：游標畫面 y	00010411,00010415	agent	寫入 0x53ABD	
-M:0001041a:R	struct_field	存檔緩衝區 +0x30C3 起的狀態區（ESI） +0x09 byte：名冊人數	0001041a,0001041e	agent	寫入 0x53BFB	
-M:00010423:R	struct_field	存檔緩衝區 +0x30C3 起的狀態區（ESI） +0x0A（uint32）：隊伍金錢	00010423,00010426	agent	寫入 0x53BF3	
-M:0001042b:R	struct_field	存檔緩衝區 +0x30C3 起的狀態區（ESI） +0x0E byte：遊戲速度設定	0001042b,0001042e	agent	寫入 0x53AF9	
-M:00010433:R	struct_field	存檔緩衝區 +0x30C3 起的狀態區（ESI） +0x0F byte：地形資訊顯示設定	00010433,00010436	agent	寫入 0x51AAB	
-M:0001043b:R	struct_field	存檔緩衝區 +0x30C3 起的狀態區（ESI） +0x10 byte：背景音樂開關	0001043b,0001043e	agent	寫入 0x51E61（fd2_set_bgm_track_with_fade 讀它決定是否靜音）	
-M:00010443:R	struct_field	存檔緩衝區 +0x30C3 起的狀態區（ESI） +0x11 byte：音效開關	00010443,00010446	agent	寫入 0x51E62	
+M:000103dc:R	struct_field	`offsetof(save_battle_scalars, turn_counter)`	000103dc,000103df	agent	寫入 0x53BEF 【中性寫法】存檔緩衝區 +0x30C3 起的狀態區（ESI） +0x00 byte：回合數	
+M:000103e4:R	struct_field	`offsetof(save_battle_scalars, view_window_origin_x)`	000103e4,000103e8	agent	寫入 0x53AA9 【中性寫法】存檔緩衝區 +0x30C3 起的狀態區（ESI） +0x03 byte：視窗原點 x	
+M:000103ed:R	struct_field	`offsetof(save_battle_scalars, view_window_origin_y)`	000103ed,000103f1	agent	寫入 0x53AAD 【中性寫法】存檔緩衝區 +0x30C3 起的狀態區（ESI） +0x04 byte：視窗原點 y	
+M:000103f6:R	struct_field	`offsetof(save_battle_scalars, cursor_world_x)`	000103f6,000103fa	agent	寫入 0x53AB1 【中性寫法】存檔緩衝區 +0x30C3 起的狀態區（ESI） +0x05 byte：游標世界 x	
+M:000103ff:R	struct_field	`offsetof(save_battle_scalars, cursor_world_y)`	000103ff,00010403	agent	寫入 0x53AB5 【中性寫法】存檔緩衝區 +0x30C3 起的狀態區（ESI） +0x06 byte：游標世界 y	
+M:00010408:R	struct_field	`offsetof(save_battle_scalars, cursor_screen_x)`	00010408,0001040c	agent	寫入 0x53AB9 【中性寫法】存檔緩衝區 +0x30C3 起的狀態區（ESI） +0x07 byte：游標畫面 x	
+M:00010411:R	struct_field	`offsetof(save_battle_scalars, cursor_screen_y)`	00010411,00010415	agent	寫入 0x53ABD 【中性寫法】存檔緩衝區 +0x30C3 起的狀態區（ESI） +0x08 byte：游標畫面 y	
+M:0001041a:R	struct_field	`offsetof(save_battle_scalars, party_member_count)`	0001041a,0001041e	agent	寫入 0x53BFB 【中性寫法】存檔緩衝區 +0x30C3 起的狀態區（ESI） +0x09 byte：名冊人數	
+M:00010423:R	struct_field	`offsetof(save_battle_scalars, party_gold)`	00010423,00010426	agent	寫入 0x53BF3 【中性寫法】存檔緩衝區 +0x30C3 起的狀態區（ESI） +0x0A（uint32）：隊伍金錢	
+M:0001042b:R	struct_field	`offsetof(save_battle_scalars, game_speed_flag)`	0001042b,0001042e	agent	寫入 0x53AF9 【中性寫法】存檔緩衝區 +0x30C3 起的狀態區（ESI） +0x0E byte：遊戲速度設定	
+M:00010433:R	struct_field	`offsetof(save_battle_scalars, terrain_hud_user_enabled)`	00010433,00010436	agent	寫入 0x51AAB 【中性寫法】存檔緩衝區 +0x30C3 起的狀態區（ESI） +0x0F byte：地形資訊顯示設定	
+M:0001043b:R	struct_field	`offsetof(save_battle_scalars, bgm_enabled_flag)`	0001043b,0001043e	agent	寫入 0x51E61（fd2_set_bgm_track_with_fade 讀它決定是否靜音） 【中性寫法】存檔緩衝區 +0x30C3 起的狀態區（ESI） +0x10 byte：背景音樂開關	
+M:00010443:R	struct_field	`offsetof(save_battle_scalars, sfx_enabled_flag)`	00010443,00010446	agent	寫入 0x51E62 【中性寫法】存檔緩衝區 +0x30C3 起的狀態區（ESI） +0x11 byte：音效開關	
 I:00010462:1	plain_value	0：釋放後把出場位置表指標清空	00010454,0001045a,00010462	agent	0 的寫入	
-I:0001046c:0	named_const	AIL 樂曲播放次數 0（無限循環）	0001046c,0001047b	agent	fd2_set_bgm_track_with_fade 第 2 個參數，原樣傳給 AIL_set_sequence_loop_count	
+I:0001046c:0	named_const	`BGM_LOOP_FOREVER`	0001046c,0001047b	agent	fd2_set_bgm_track_with_fade 第 2 個參數，原樣傳給 AIL_set_sequence_loop_count 【中性寫法】AIL 樂曲播放次數 0（無限循環）	
 M:00010473:R	array_elem	`data_fd2_audio_per_chapter_player_turn_bgm_track`（0x51E63）[章號]：本章玩家回合的樂曲編號	0001046e,00010473,0001047a,0001047b	agent	fd2_set_bgm_track_with_fade 第 1 個參數	
-I:00010483:1	named_const	`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	00010483	agent	載入動畫期間關閉游標疊圖	
+I:00010483:1	named_const	`CURSOR_OVERLAY_NONE`	00010483	agent	載入動畫期間關閉游標疊圖 【中性寫法】`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	
 I:00010492:0	flag_value	略過調色盤循環動畫的旗標 1（真）	00010492,00010494	agent	fd2_composite_battle_frame 第 1 個參數	
-I:000104a5:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	000104a5,000104b0	agent	fd2_cleanup_dialog_sprite_buffer 第 3 個參數；第 1 個參數是 ESI 的備份區塊	
-I:000104aa:0	named_const	VGA 模式 13h 畫面記憶體線性位址 0xA0000	000104aa,000104b0	agent	fd2_cleanup_dialog_sprite_buffer 第 2 個參數	
+I:000104a5:0	named_const	`SCREEN_PITCH`	000104a5,000104b0	agent	fd2_cleanup_dialog_sprite_buffer 第 3 個參數；第 1 個參數是 ESI 的備份區塊 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:000104aa:0	named_const	`SCREEN_BASE`	000104aa,000104b0	agent	fd2_cleanup_dialog_sprite_buffer 第 2 個參數 【中性寫法】VGA 模式 13h 畫面記憶體線性位址 0xA0000	
 I:000104b9:1	plain_value	第一段動畫的畫格數 9	000104a1,000104b8,000104b9,000104bc	agent	EBX 從 0 到 8	
-D:000104be:1	named_const	UI 精靈表中載入動畫第一個精靈的索引 0x53	000104be,000104c1,000104d6	agent	第 EBX 畫格畫精靈 0x53+EBX，fd2_alloc_and_blit_indexed_sprite_chunk 第 6 個參數	
+D:000104be:1	named_const	`UI_SPRITE_TURN_BANNER_FIRST`	000104be,000104c1,000104d6	agent	第 EBX 畫格畫精靈 0x53+EBX，fd2_alloc_and_blit_indexed_sprite_chunk 第 6 個參數 【中性寫法】UI 精靈表中載入動畫第一個精靈的索引 0x53	
 I:000104c2:0	plain_value	精靈的目的列 0x54	000104c2,000104d6	agent	fd2_alloc_and_blit_indexed_sprite_chunk 第 5 個參數	
 I:000104c4:0	plain_value	精靈的目的 x 0x78	000104c4,000104d6	agent	fd2_alloc_and_blit_indexed_sprite_chunk 第 4 個參數	
-I:000104c6:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	000104c6,000104d6	agent	fd2_alloc_and_blit_indexed_sprite_chunk 第 3 個參數	
-I:000104cb:0	named_const	VGA 模式 13h 畫面記憶體線性位址 0xA0000	000104cb,000104d6	agent	fd2_alloc_and_blit_indexed_sprite_chunk 第 2 個參數；第 1 個參數是 0x53A81 精靈表	
+I:000104c6:0	named_const	`SCREEN_PITCH`	000104c6,000104d6	agent	fd2_alloc_and_blit_indexed_sprite_chunk 第 3 個參數 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:000104cb:0	named_const	`SCREEN_BASE`	000104cb,000104d6	agent	fd2_alloc_and_blit_indexed_sprite_chunk 第 2 個參數；第 1 個參數是 0x53A81 精靈表 【中性寫法】VGA 模式 13h 畫面記憶體線性位址 0xA0000	
 I:000104e0:1	plain_value	畫格 6：之後的畫格才疊上回合數	000104e0,000104e3	agent	EBX 大於 6 時呼叫 fd2_render_decimal_number_to_buffer	
 I:000104e5:0	plain_value	顯示位數 3	000104e5,000104f9	agent	fd2_render_decimal_number_to_buffer 第 5 個參數	
-I:000104e7:0	named_const	數字圖示在 UI 精靈表中的基底索引 0x2A（一般顏色的數字）	000104e7,000104f9	agent	fd2_render_decimal_number_to_buffer 第 4 個參數；第 3 個參數是 0x53BEF 的回合數	
-I:000104ef:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	000104ef,000104f9	agent	fd2_render_decimal_number_to_buffer 第 2 個參數	
-I:000104f4:0	named_const	回合數字的 VGA 位址 0xA726B（0xA0000 + 0x5B×0x140 + 0xAB）	000104f4,000104f9	agent	fd2_render_decimal_number_to_buffer 第 1 個參數	
+I:000104e7:0	named_const	`UI_SPRITE_DIGITS_GREEN`	000104e7,000104f9	agent	fd2_render_decimal_number_to_buffer 第 4 個參數；第 3 個參數是 0x53BEF 的回合數 【中性寫法】數字圖示在 UI 精靈表中的基底索引 0x2A（一般顏色的數字）	
+I:000104ef:0	named_const	`SCREEN_PITCH`	000104ef,000104f9	agent	fd2_render_decimal_number_to_buffer 第 2 個參數 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:000104f4:0	named_const	`PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 171, 91)`	000104f4,000104f9	agent	fd2_render_decimal_number_to_buffer 第 1 個參數 【中性寫法】回合數字的 VGA 位址 0xA726B（0xA0000 + 0x5B×0x140 + 0xAB）	
 I:00010501:0	plain_value	每畫格等待 0x46（70）毫秒	00010501,00010503	agent	fd2_delay_ms 的毫秒數	
 I:0001050b:1	plain_value	最後一個畫格 8	0001050b,0001050e,00010510	agent	最後一格多等 500 毫秒	
 I:00010510:0	plain_value	最後一格額外等待 500 毫秒	00010510,00010515	agent	fd2_delay_ms 的毫秒數	
 I:0001051f:1	plain_value	第二段動畫的起始步 2	0001051f,000105d2,000105d3	agent	EBX 依序為 2、3、4、9（5 時改成 9）	
-I:0001052e:0	named_const	UI 精靈表索引 0x5B（第一段最後一格的精靈）	0001052e,0001054c	agent	fd2_alloc_and_blit_indexed_sprite_chunk 第 6 個參數	
+I:0001052e:0	named_const	`UI_SPRITE_TURN_BANNER_LAST`	0001052e,0001054c	agent	fd2_alloc_and_blit_indexed_sprite_chunk 第 6 個參數 【中性寫法】UI 精靈表索引 0x5B（第一段最後一格的精靈）	
 D:00010530:1	plain_value	精靈的目的列基準 0x54（加上步數平方）	00010529-00010530,00010533,0001054c	agent	目的列 = EBX² + 0x54，fd2_alloc_and_blit_indexed_sprite_chunk 第 5 個參數	
 I:00010534:0	plain_value	精靈的目的 x 0x74	00010534,0001054c	agent	fd2_alloc_and_blit_indexed_sprite_chunk 第 4 個參數	
-I:00010536:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數	00010536,0001054c	agent	fd2_alloc_and_blit_indexed_sprite_chunk 第 3 個參數	
-I:00010540:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	0001053b,00010540,00010545,0001054c	agent	0x53A49 工作區 + 0x8088 當 fd2_alloc_and_blit_indexed_sprite_chunk 第 2 個參數	
+I:00010536:0	named_const	`WORK_AREA_PITCH`	00010536,0001054c	agent	fd2_alloc_and_blit_indexed_sprite_chunk 第 3 個參數 【中性寫法】工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數	
+I:00010540:1	named_const	`WORK_AREA_VIEW_OFFSET`	0001053b,00010540,00010545,0001054c	agent	0x53A49 工作區 + 0x8088 當 fd2_alloc_and_blit_indexed_sprite_chunk 第 2 個參數 【中性寫法】工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	
 I:00010556:0	plain_value	顯示位數 3	00010556,0001057b	agent	fd2_render_decimal_number_to_buffer 第 5 個參數	
-I:00010558:0	named_const	數字圖示在 UI 精靈表中的基底索引 0x2A（一般顏色的數字）	00010558,0001057b	agent	fd2_render_decimal_number_to_buffer 第 4 個參數	
-I:00010560:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數	00010560,0001057b	agent	fd2_render_decimal_number_to_buffer 第 2 個參數	
+I:00010558:0	named_const	`UI_SPRITE_DIGITS_GREEN`	00010558,0001057b	agent	fd2_render_decimal_number_to_buffer 第 4 個參數 【中性寫法】數字圖示在 UI 精靈表中的基底索引 0x2A（一般顏色的數字）	
+I:00010560:0	named_const	`WORK_AREA_PITCH`	00010560,0001057b	agent	fd2_render_decimal_number_to_buffer 第 2 個參數 【中性寫法】工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數	
 D:00010565:1	plain_value	回合數字的目的列基準 0x5A（加上步數平方）	00010565,00010568	agent	（EBX² + 0x5A）× 列距	
 I:00010568:2	stride_part	工作區列距 0x1C8 的乘數：列號換成 byte 位移	00010568,00010578	agent	加到數字目的位址	
-I:00010573:1	named_const	工作區中戰場視窗原點往右 0xA7 的位移 0x812F（0x8088 + 0xA7）	0001056e,00010573,00010578,0001057a	agent	fd2_render_decimal_number_to_buffer 第 1 個參數的基底	
-I:00010583:0	named_const	複製到畫面的列數 0xC0（192 列，戰場視窗 8 格 × 24）；src/ 寫成字面值 0xc0，沒有具名常數	00010583,000105a7	agent	fd2_blit_rectangle 第 6 個參數	
-I:00010588:0	named_const	每列複製到畫面的 byte 數 0x138（312，戰場視窗 13 格 × 24）；src/ 寫成字面值 0x138，沒有具名常數	00010588,000105a7	agent	fd2_blit_rectangle 第 5 個參數	
-I:0001058d:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數	0001058d,000105a7	agent	fd2_blit_rectangle 第 4 個參數	
-I:00010597:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	00010592,00010597,0001059c,000105a7	agent	fd2_blit_rectangle 第 3 個參數	
-I:0001059d:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001059d,000105a7	agent	fd2_blit_rectangle 第 2 個參數	
-I:000105a2:0	named_const	VGA 畫面中戰場視窗左上角的線性位址 0xA0504（0xA0000 + 第 4 列 × 0x140 + 第 4 欄）；src/ 寫成字面值 0xa0504，沒有具名常數	000105a2,000105a7	agent	fd2_blit_rectangle 第 1 個參數	
+I:00010573:1	named_const	`WORK_AREA_VIEW_OFFSET + 0xA7`	0001056e,00010573,00010578,0001057a	agent	fd2_render_decimal_number_to_buffer 第 1 個參數的基底 【中性寫法】工作區中戰場視窗原點往右 0xA7 的位移 0x812F（0x8088 + 0xA7）	
+I:00010583:0	named_const	`BATTLE_VIEW_HEIGHT`	00010583,000105a7	agent	fd2_blit_rectangle 第 6 個參數 【中性寫法】複製到畫面的列數 0xC0（192 列，戰場視窗 8 格 × 24）；src/ 寫成字面值 0xc0，沒有具名常數	
+I:00010588:0	named_const	`BATTLE_VIEW_WIDTH`	00010588,000105a7	agent	fd2_blit_rectangle 第 5 個參數 【中性寫法】每列複製到畫面的 byte 數 0x138（312，戰場視窗 13 格 × 24）；src/ 寫成字面值 0x138，沒有具名常數	
+I:0001058d:0	named_const	`WORK_AREA_PITCH`	0001058d,000105a7	agent	fd2_blit_rectangle 第 4 個參數 【中性寫法】工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數	
+I:00010597:1	named_const	`WORK_AREA_VIEW_OFFSET`	00010592,00010597,0001059c,000105a7	agent	fd2_blit_rectangle 第 3 個參數 【中性寫法】工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	
+I:0001059d:0	named_const	`SCREEN_PITCH`	0001059d,000105a7	agent	fd2_blit_rectangle 第 2 個參數 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:000105a2:0	named_const	`SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET`	000105a2,000105a7	agent	fd2_blit_rectangle 第 1 個參數 【中性寫法】VGA 畫面中戰場視窗左上角的線性位址 0xA0504（0xA0000 + 第 4 列 × 0x140 + 第 4 欄）；src/ 寫成字面值 0xa0504，沒有具名常數	
 I:000105af:0	plain_value	每步等待 1 個 BIOS tick	000105af,000105b1	agent	fd2_wait_n_bios_ticks 的 tick 數	
-I:000105b9:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數	000105b9,000105ca	agent	fd2_cleanup_dialog_sprite_buffer 第 3 個參數；第 1 個參數是 EDI 的備份區塊	
-I:000105c3:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	000105be,000105c3,000105c8,000105ca	agent	fd2_cleanup_dialog_sprite_buffer 第 2 個參數	
+I:000105b9:0	named_const	`WORK_AREA_PITCH`	000105b9,000105ca	agent	fd2_cleanup_dialog_sprite_buffer 第 3 個參數；第 1 個參數是 EDI 的備份區塊 【中性寫法】工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數	
+I:000105c3:1	named_const	`WORK_AREA_VIEW_OFFSET`	000105be,000105c3,000105c8,000105ca	agent	fd2_cleanup_dialog_sprite_buffer 第 2 個參數 【中性寫法】工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	
 I:000105d3:1	plain_value	第二段動畫的步數上限 6（不含）	000105d3,000105d6	agent	EBX 達到 6 時結束	
 I:000105d8:1	plain_value	步數 5：跳到最後一步	000105d8,000105db,000105e1	agent	等於 5 時改成 9	
 I:000105e1:1	plain_value	最後一步 9（目的列 0x54 + 81）	000105e1,000105e6	agent	畫完後 INC 成 10，大於 6 而結束	
 I:000105eb:0	flag_value	不略過調色盤循環動畫的旗標 0（假）	000105eb,000105ed	agent	fd2_composite_battle_frame 第 1 個參數	
 I:000105f5:0	plain_value	結束前等待 200 毫秒	000105f5,000105fa	agent	fd2_delay_ms 的毫秒數	
 I:00010602:1	plain_value	0：目前行動角色索引歸零	00010602	agent	寫入 0x53AE9	
-I:0001060c:1	named_const	`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 1（只在游標格畫 sprite 0）；src/ 寫成字面值 1	0001060c	agent	載入完成後開啟游標疊圖	
+I:0001060c:1	named_const	`CURSOR_OVERLAY_CURSOR_ONLY`	0001060c	agent	載入完成後開啟游標疊圖 【中性寫法】`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 1（只在游標格畫 sprite 0）；src/ 寫成字面值 1	

@@ -1,18 +1,18 @@
 key	class	target	basis	judge	note	range
 S:0001afa7:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：0xFA00 byte、列距 0x140 的來源面板緩衝區	0001afa3-0001afa7,0001afe2,0001aff1	agent	四個 PUSH 後 ESP 為入口 −0x10，[ESP+0x14] 即入口 +4；載入 EDI 後加 0x2E8B 得面板第 0 列的來源位址，以第 2 個參數（來源）傳給 memmove	
-I:0001afab:1	named_const	面板寬度（每列複製的 byte 數）0xAA = 170；src/ 寫成字面值 0xAA，沒有具名常數	0001afab,0001aff0,0001affa	agent	EBP 是 memmove 的第 3 個參數（長度）；面板沒有超出右緣時整列複製 0xAA byte；畫面幾何常數	
-I:0001afb0:1	named_const	面板抵達靜止位置的畫格索引 4；src/ 寫成字面值 4，沒有具名常數	0001afb0,0001afb5,0001afb7	agent	有號比較第 2 個參數與 4，大於 4（JLE 不成立）時面板固定在第 0x4B 欄；與 0x1AFBE 的 4 − 畫格索引是同一個動畫常數	
+I:0001afab:1	named_const	`PARTY_OVERVIEW_WIDE_PANEL_WIDTH`	0001afab,0001aff0,0001affa	agent	EBP 是 memmove 的第 3 個參數（長度）；面板沒有超出右緣時整列複製 0xAA byte；畫面幾何常數 【中性寫法】面板寬度（每列複製的 byte 數）0xAA = 170；src/ 寫成字面值 0xAA，沒有具名常數	
+I:0001afb0:1	named_const	`4`	0001afb0,0001afb5,0001afb7	agent	有號比較第 2 個參數與 4，大於 4（JLE 不成立）時面板固定在第 0x4B 欄；與 0x1AFBE 的 4 − 畫格索引是同一個動畫常數 【中性寫法】面板抵達靜止位置的畫格索引 4；src/ 寫成字面值 4，沒有具名常數	
 S:0001afb0:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：滑入動畫的畫格索引	0001afa3-0001afa6,0001afb0,0001afb5	agent	四個 PUSH 後 ESP 為入口 −0x10，[ESP+0x18] 即入口 +8；與 4 做有號比較決定面板是否已到靜止位置	
-I:0001afb7:1	named_const	面板靜止時的左緣欄 0x4B = 75；src/ 寫成字面值 0x4B，沒有具名常數	0001afb7,0001afbc,0001afe8,0001aff7	agent	畫格索引大於 4 時的目的欄；加 0x2E40 後成為目的位移；畫面幾何常數	
-I:0001afbe:1	named_const	面板抵達靜止位置的畫格索引 4；src/ 寫成字面值 4，沒有具名常數	0001afbe,0001afc3,0001afc7	agent	EAX = 4 − 畫格索引，即距離抵達靜止位置還剩的畫格數，再乘每格位移 0x32；與 0x1AFB0 的比較值是同一個常數	
+I:0001afb7:1	named_const	`0x4B`	0001afb7,0001afbc,0001afe8,0001aff7	agent	畫格索引大於 4 時的目的欄；加 0x2E40 後成為目的位移；畫面幾何常數 【中性寫法】面板靜止時的左緣欄 0x4B = 75；src/ 寫成字面值 0x4B，沒有具名常數	
+I:0001afbe:1	named_const	`4`	0001afbe,0001afc3,0001afc7	agent	EAX = 4 − 畫格索引，即距離抵達靜止位置還剩的畫格數，再乘每格位移 0x32；與 0x1AFB0 的比較值是同一個常數 【中性寫法】面板抵達靜止位置的畫格索引 4；src/ 寫成字面值 4，沒有具名常數	
 S:0001afc3:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：滑入動畫的畫格索引	0001afbe,0001afc3	agent	ESP 仍為入口 −0x10，[ESP+0x18] 即入口 +8；被 4 減去	
-I:0001afc7:2	named_const	面板每個畫格向左移動的欄數 0x32 = 50；src/ 寫成字面值 0x32，沒有具名常數	0001afc7,0001afca	agent	IMUL EAX,EAX,0x32 得面板相對靜止位置的右移量；動畫速度常數	
-D:0001afca:1	named_const	面板靜止時的左緣欄 0x4B = 75；src/ 寫成字面值 0x4B，沒有具名常數	0001afca,0001afde,0001afe8	agent	LEA EBX,[EAX+0x4B]：目的欄 = 右移量 + 0x4B；與 0x1AFB7 的 0x4B 同義；畫面幾何常數	
-I:0001afcd:1	named_const	面板靜止時的右緣（不含）欄 0xF5 = 0x4B + 0xAA；src/ 寫成字面值 0xF5，沒有具名常數	0001afcd,0001afd2,0001afd7	agent	EAX = 右移量 + 0xF5 即目前畫格面板的右緣欄，用來判斷面板是否超出畫面右緣	
-I:0001afd2:1	named_const	畫面寬度 0x140 = 320；src/ 寫成字面值 0x140，沒有具名常數	0001afd2,0001afd7	agent	有號比較面板右緣與 320，大於時（JLE 不成立）裁切複製寬度；畫面幾何常數	
-I:0001afd9:1	named_const	畫面寬度 0x140 = 320；src/ 寫成字面值 0x140，沒有具名常數	0001afd9,0001afde	agent	EBP = 320 − 目的欄，面板超出右緣時只複製到畫面右緣為止	
-I:0001afe2:1	named_const	來源緩衝區中面板左上角的 byte 位移 0x2E8B = 第 0x25 列 × 列距 0x140 + 第 0x4B 欄；src/ 寫成字面值 0x2E8B，沒有具名常數	0001afe2,0001aff1	agent	加到第 1 個參數上得來源位址；與裁切無關，來源永遠從面板左緣開始（右緣裁切只縮短長度）；畫面幾何常數	
-I:0001afe8:1	named_const	目的緩衝區中面板頂列第 0 欄的 byte 位移 0x2E40 = 第 0x25 列 × 列距 0x140；src/ 寫成字面值 0x2E40，沒有具名常數	0001afe8,0001aff2-0001aff9	agent	加到目的欄上得相對 `data_fd2_graphics_work_area_ptr` 的目的位移；畫面幾何常數	
-I:0001b002:1	named_const	畫面緩衝區列距 0x140 = 320；src/ 寫成字面值 0x140，沒有具名常數	0001b002	agent	每複製一列後來源指標前進一列；等於 320 byte 的列長	
-I:0001b008:1	named_const	畫面緩衝區列距 0x140 = 320；src/ 寫成字面值 0x140，沒有具名常數	0001b008	agent	每複製一列後目的位移前進一列；等於 320 byte 的列長	
-I:0001b00f:1	named_const	面板高度（列數）0x75 = 117；src/ 寫成字面值 0x75，沒有具名常數	0001afe0,0001b00e-0001b012	agent	ESI 是列迴圈計數，從 0 有號比較到 0x75；畫面幾何常數	
+I:0001afc7:2	named_const	`0x32`	0001afc7,0001afca	agent	IMUL EAX,EAX,0x32 得面板相對靜止位置的右移量；動畫速度常數 【中性寫法】面板每個畫格向左移動的欄數 0x32 = 50；src/ 寫成字面值 0x32，沒有具名常數	
+D:0001afca:1	named_const	`0x4B`	0001afca,0001afde,0001afe8	agent	LEA EBX,[EAX+0x4B]：目的欄 = 右移量 + 0x4B；與 0x1AFB7 的 0x4B 同義；畫面幾何常數 【中性寫法】面板靜止時的左緣欄 0x4B = 75；src/ 寫成字面值 0x4B，沒有具名常數	
+I:0001afcd:1	named_const	`0x4B + PARTY_OVERVIEW_WIDE_PANEL_WIDTH`	0001afcd,0001afd2,0001afd7	agent	EAX = 右移量 + 0xF5 即目前畫格面板的右緣欄，用來判斷面板是否超出畫面右緣 【中性寫法】面板靜止時的右緣（不含）欄 0xF5 = 0x4B + 0xAA；src/ 寫成字面值 0xF5，沒有具名常數	
+I:0001afd2:1	named_const	`SCREEN_WIDTH`	0001afd2,0001afd7	agent	有號比較面板右緣與 320，大於時（JLE 不成立）裁切複製寬度；畫面幾何常數 【中性寫法】畫面寬度 0x140 = 320；src/ 寫成字面值 0x140，沒有具名常數	
+I:0001afd9:1	named_const	`SCREEN_WIDTH`	0001afd9,0001afde	agent	EBP = 320 − 目的欄，面板超出右緣時只複製到畫面右緣為止 【中性寫法】畫面寬度 0x140 = 320；src/ 寫成字面值 0x140，沒有具名常數	
+I:0001afe2:1	named_const	`PIXEL_ADDR(0, SCREEN_PITCH, 0x4B, 0x25)`	0001afe2,0001aff1	agent	加到第 1 個參數上得來源位址；與裁切無關，來源永遠從面板左緣開始（右緣裁切只縮短長度）；畫面幾何常數 【中性寫法】來源緩衝區中面板左上角的 byte 位移 0x2E8B = 第 0x25 列 × 列距 0x140 + 第 0x4B 欄；src/ 寫成字面值 0x2E8B，沒有具名常數	
+I:0001afe8:1	named_const	`0x25 * SCREEN_PITCH`	0001afe8,0001aff2-0001aff9	agent	加到目的欄上得相對 `data_fd2_graphics_work_area_ptr` 的目的位移；畫面幾何常數 【中性寫法】目的緩衝區中面板頂列第 0 欄的 byte 位移 0x2E40 = 第 0x25 列 × 列距 0x140；src/ 寫成字面值 0x2E40，沒有具名常數	
+I:0001b002:1	named_const	`SCREEN_PITCH`	0001b002	agent	每複製一列後來源指標前進一列；等於 320 byte 的列長 【中性寫法】畫面緩衝區列距 0x140 = 320；src/ 寫成字面值 0x140，沒有具名常數	
+I:0001b008:1	named_const	`SCREEN_PITCH`	0001b008	agent	每複製一列後目的位移前進一列；等於 320 byte 的列長 【中性寫法】畫面緩衝區列距 0x140 = 320；src/ 寫成字面值 0x140，沒有具名常數	
+I:0001b00f:1	named_const	`PARTY_OVERVIEW_MAIN_PANEL_HEIGHT`	0001afe0,0001b00e-0001b012	agent	ESI 是列迴圈計數，從 0 有號比較到 0x75；畫面幾何常數 【中性寫法】面板高度（列數）0x75 = 117；src/ 寫成字面值 0x75，沒有具名常數	

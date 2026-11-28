@@ -2,14 +2,14 @@ key	class	target	basis	judge	note	range
 S:00015f1f:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：精靈集（sprite sheet）的基底位址	00015f0e-00015f1c,00015f1f,00015f27	agent	__CHK 以 RET 4 取走 PUSH 0x30，再 4 次 PUSH 與 SUB ESP,0x4 後 ESP 為入口 −0x14，[ESP+0x18] 即入口 +4；放進 ESI 後在 0x15F27 加上位移表的值，成為精靈標頭位址
 S:00015f23:R	stack_param	第 6 個堆疊參數（入口 ESP +0x18）：精靈在精靈集位移表中的索引	00015f23,00015f27	agent	ESP 為入口 −0x14，[ESP+0x2c] 即入口 +0x18；放進 EDI 後以 ×4 倍率索引精靈集 +6 起的位移表
 M:00015f27:R	array_elem	參數 1 指向的精靈集 +6 起每項 4 byte 的位移表，第（參數 6）項：該精靈標頭相對精靈集基底的 byte 位移	00015f1f-00015f27	agent	[ESI+EDI*4+6]：ESI=精靈集基底、EDI=索引、倍率 4 是每項 4 byte；讀出的 dword 加回 ESI，得到該精靈標頭的位址
-M:00015f2b:R	struct_field	精靈標頭 +0：寬度（int16，每列像素數）	00015f27,00015f2b,00015f2e	agent	ESI 是 0x15F27 算出的精靈標頭位址；MOVSX 有號擴展後存進框架 −0x14，之後當備份區塊寬度與 malloc 大小的因數
+M:00015f2b:R	struct_field	`image_header.width`	00015f27,00015f2b,00015f2e	agent	ESI 是 0x15F27 算出的精靈標頭位址；MOVSX 有號擴展後存進框架 −0x14，之後當備份區塊寬度與 malloc 大小的因數 【中性寫法】精靈標頭 +0：寬度（int16，每列像素數）
 S:00015f2e:W	local_var	框架 −0x14 的區域變數：精靈寬度（int32）	00015f1c,00015f2e,00015f42,00015f60	agent	SUB ESP,0x4 配置的唯一區域槽，此處 ESP 為入口 −0x14，[ESP] 即 −0x14；0x15F42 讀回乘高度算 malloc 大小，0x15F60 推入當 fd2_save_screen_block_to_buffer 的第 2 個參數（區塊寬度）
-M:00015f31:R	struct_field	精靈標頭 +2：高度（int16，列數）	00015f31,00015f45,00015f5f	agent	MOVSX 有號擴展到 EBX；0x15F45 乘寬度算 malloc 大小，0x15F5F 推入當 fd2_save_screen_block_to_buffer 的第 3 個參數（區塊高度）
+M:00015f31:R	struct_field	`image_header.height`	00015f31,00015f45,00015f5f	agent	MOVSX 有號擴展到 EBX；0x15F45 乘寬度算 malloc 大小，0x15F5F 推入當 fd2_save_screen_block_to_buffer 的第 3 個參數（區塊高度） 【中性寫法】精靈標頭 +2：高度（int16，列數）
 S:00015f35:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：目的位置的列索引	00015f35,00015f39,00015f3e	agent	ESP 為入口 −0x14，[ESP+0x28] 即入口 +0x14；載入 EBP 後乘列距再加欄位移，得到目的區塊相對目的基底的位移
 S:00015f39:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目的緩衝區的列距（byte）	00015f35,00015f39	agent	ESP 為入口 −0x14，[ESP+0x20] 即入口 +0xC；IMUL 把列索引換成 byte 位移
 S:00015f3e:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目的位置在列內的欄位移（byte）	00015f3e	agent	ESP 為入口 −0x14，[ESP+0x24] 即入口 +0x10；加到列索引×列距上，EBP 成為目的區塊位移
 S:00015f42:R	local_var	框架 −0x14 的區域變數：精靈寬度（int32）	00015f2e,00015f42,00015f45	agent	讀回 0x15F2E 存的寬度，乘 EBX（高度）得到像素 byte 數
-I:00015f48:1	named_const	fd2_save_screen_block_to_buffer 寫入的備份緩衝區檔頭長度 8 byte（+0 寬度 uint16、+2 高度 uint16、+4 位移 uint32）	00015f42-00015f4c,00015f65	agent	寬×高加 8 作為 malloc 的大小；fd2_save_screen_block_to_buffer 的紀錄中第 1 個參數的緩衝區先寫 8 byte 檔頭、像素從 +8 起寫入，8 等於檔頭結構長度
+I:00015f48:1	named_const	`sizeof(saved_screen_block_header)`	00015f42-00015f4c,00015f65	agent	寬×高加 8 作為 malloc 的大小；fd2_save_screen_block_to_buffer 的紀錄中第 1 個參數的緩衝區先寫 8 byte 檔頭、像素從 +8 起寫入，8 等於檔頭結構長度 【中性寫法】fd2_save_screen_block_to_buffer 寫入的備份緩衝區檔頭長度 8 byte（+0 寬度 uint16、+2 高度 uint16、+4 位移 uint32）
 S:00015f56:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目的緩衝區的列距（byte）	00015f53,00015f56,00015f65	agent	ADD ESP,0x4 後 ESP 回到入口 −0x14，[ESP+0x20] 即入口 +0xC；第一個推入，成為 fd2_save_screen_block_to_buffer 的第 6 個參數（來源每列的列距）
 S:00015f5b:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目的緩衝區（畫面或工作緩衝區）的基底位址	00015f56,00015f5a,00015f5b,00015f65	agent	已推入兩個 dword，ESP 為入口 −0x1C，[ESP+0x24] 即入口 +8；成為 fd2_save_screen_block_to_buffer 的第 4 個參數（來源像素區的基底位址），之前推入的 EBP 是第 5 個參數（區塊位移）
 S:00015f60:R	local_var	框架 −0x14 的區域變數：精靈寬度（int32）	00015f5f,00015f60,00015f65	agent	已推入四個 dword，ESP 為入口 −0x24，[ESP+0x10] 即 −0x14；成為 fd2_save_screen_block_to_buffer 的第 2 個參數（區塊寬度），之後推入的 EAX（malloc 回傳值）是第 1 個參數

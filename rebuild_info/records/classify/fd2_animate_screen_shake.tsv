@@ -1,16 +1,16 @@
 key	class	target	basis	judge	note	range
 S:00024b59:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：要播放的抖動畫格數，迴圈計數 EBX 有號比較的上限	00024b52,00024b57,00024b58,00024b59,00024bd7,00024bd9	agent	__CHK 以 RET 4 取走 PUSH 0x24 的參數，PUSH EBX、PUSH ESI 後 ESP 為入口 −8，[ESP+0xC] 即入口 +4；載入 ESI 後只在 0x24BD7 與 EBX 比較，JL 為有號比較，≤ 0 時不進迴圈	
-I:00024b69:0	named_const	要繪製的圖塊列數 9（戰場視窗高 8 格再多 1 格）；src/ 寫成字面值 9，沒有具名常數	00024b69,00024b7d	agent	畫面幾何：第 3 個推入、成為 fd2_composite_battle_tile_map 的第 4 個參數（該函式紀錄中為要繪製的圖塊列數）；fd2_composite_battle_frame 在 0x11CD4 傳 8，這裡多畫 1 列圖塊，使奇數畫格來源往下 1 列（0x24BA7）時複製的 0xC0 列仍落在已繪製的 9×24 = 216 列內	
-I:00024b6b:0	named_const	每列要繪製的圖塊欄數 0xD（戰場視窗寬 13 格）；src/ 寫成字面值 0xD，沒有具名常數	00024b6b,00024b7d	agent	畫面幾何：成為 fd2_composite_battle_tile_map 的第 3 個參數（該函式紀錄中為每列要繪製的圖塊欄數）；13×24 = 0x138 與 0x24B98 每列複製的 byte 數一致	
-I:00024b6d:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1C8，沒有具名常數	00024b6d,00024b7d	agent	畫面幾何：成為 fd2_composite_battle_tile_map 的第 2 個參數（該函式紀錄中為目的緩衝區的列距）	
-I:00024b77:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	00024b72,00024b77,00024b7c,00024b7d	agent	畫面幾何：EAX = [0x53A49]（`data_fd2_graphics_work_area_ptr`）+ 0x8088，推入成為 fd2_composite_battle_tile_map 的第 1 個參數（該函式紀錄中為目的緩衝區中戰場視窗左上角的位址）；0x48×0x1C8 + 0x48 = 0x8088	
+I:00024b69:0	named_const	`BATTLE_VIEW_ROWS + 1`	00024b69,00024b7d	agent	畫面幾何：第 3 個推入、成為 fd2_composite_battle_tile_map 的第 4 個參數（該函式紀錄中為要繪製的圖塊列數）；fd2_composite_battle_frame 在 0x11CD4 傳 8，這裡多畫 1 列圖塊，使奇數畫格來源往下 1 列（0x24BA7）時複製的 0xC0 列仍落在已繪製的 9×24 = 216 列內 【中性寫法】要繪製的圖塊列數 9（戰場視窗高 8 格再多 1 格）；src/ 寫成字面值 9，沒有具名常數	
+I:00024b6b:0	named_const	`BATTLE_VIEW_COLS`	00024b6b,00024b7d	agent	畫面幾何：成為 fd2_composite_battle_tile_map 的第 3 個參數（該函式紀錄中為每列要繪製的圖塊欄數）；13×24 = 0x138 與 0x24B98 每列複製的 byte 數一致 【中性寫法】每列要繪製的圖塊欄數 0xD（戰場視窗寬 13 格）；src/ 寫成字面值 0xD，沒有具名常數	
+I:00024b6d:0	named_const	`WORK_AREA_PITCH`	00024b6d,00024b7d	agent	畫面幾何：成為 fd2_composite_battle_tile_map 的第 2 個參數（該函式紀錄中為目的緩衝區的列距） 【中性寫法】工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1C8，沒有具名常數	
+I:00024b77:1	named_const	`WORK_AREA_VIEW_OFFSET`	00024b72,00024b77,00024b7c,00024b7d	agent	畫面幾何：EAX = [0x53A49]（`data_fd2_graphics_work_area_ptr`）+ 0x8088，推入成為 fd2_composite_battle_tile_map 的第 1 個參數（該函式紀錄中為目的緩衝區中戰場視窗左上角的位址）；0x48×0x1C8 + 0x48 = 0x8088 【中性寫法】工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	
 I:00024b85:0	flag_value	fd2_composite_battle_frame 的旗標參數，值 0（不略過調色盤循環動畫）	00024b85,00024b87	agent	成為 fd2_composite_battle_frame 的第 1 個參數，該函式紀錄中為當布林用的旗標，為 0 時呼叫 fd2_update_palette_cycle_anim；這次呼叫先把完整的戰場畫格合成並複製到畫面	
-I:00024b93:0	named_const	複製到畫面的列數 0xC0（192 列，戰場視窗 8 格 × 24）；src/ 寫成字面值 0xC0，沒有具名常數	00024b93,00024bc4	agent	畫面幾何：最先推入、成為 fd2_blit_rectangle 的第 6 個參數（該函式紀錄中為列數）	
-I:00024b98:0	named_const	每列複製到畫面的 byte 數 0x138（312，戰場視窗 13 格 × 24）；src/ 寫成字面值 0x138，沒有具名常數	00024b98,00024bc4	agent	畫面幾何：成為 fd2_blit_rectangle 的第 5 個參數（該函式紀錄中為每列複製的 byte 數）	
-I:00024b9d:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1C8，沒有具名常數	00024b9d,00024bc4	agent	畫面幾何：成為 fd2_blit_rectangle 的第 4 個參數（該函式紀錄中為來源列距）	
-I:00024ba4:1	named_const	取畫格計數奇偶的位元遮罩 1；src/ 寫成 (i & 1)	00024ba2,00024ba4,00024ba7	agent	位元遮罩：EDX = 畫格計數 EBX & 1，奇數畫格得 1、偶數得 0，接著乘列距決定來源是否往下 1 列	
+I:00024b93:0	named_const	`BATTLE_VIEW_HEIGHT`	00024b93,00024bc4	agent	畫面幾何：最先推入、成為 fd2_blit_rectangle 的第 6 個參數（該函式紀錄中為列數） 【中性寫法】複製到畫面的列數 0xC0（192 列，戰場視窗 8 格 × 24）；src/ 寫成字面值 0xC0，沒有具名常數	
+I:00024b98:0	named_const	`BATTLE_VIEW_WIDTH`	00024b98,00024bc4	agent	畫面幾何：成為 fd2_blit_rectangle 的第 5 個參數（該函式紀錄中為每列複製的 byte 數） 【中性寫法】每列複製到畫面的 byte 數 0x138（312，戰場視窗 13 格 × 24）；src/ 寫成字面值 0x138，沒有具名常數	
+I:00024b9d:0	named_const	`WORK_AREA_PITCH`	00024b9d,00024bc4	agent	畫面幾何：成為 fd2_blit_rectangle 的第 4 個參數（該函式紀錄中為來源列距） 【中性寫法】工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1C8，沒有具名常數	
+I:00024ba4:1	named_const	`1`	00024ba2,00024ba4,00024ba7	agent	位元遮罩：EDX = 畫格計數 EBX & 1，奇數畫格得 1、偶數得 0，接著乘列距決定來源是否往下 1 列 【中性寫法】取畫格計數奇偶的位元遮罩 1；src/ 寫成 (i & 1)	
 I:00024ba7:2	stride_part	畫格奇偶 × 工作區列距 0x1C8 的乘數；src/ 寫成 (i & 1) * 0x1C8	00024ba7,00024bb7	agent	IMUL EDX,EDX,0x1C8 把 0/1 換成 0 或 1 列的 byte 數，加到來源位址（0x24BB7），奇數畫格來源往下 1 列造成上下抖動	
-I:00024bb2:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088；src/ 寫成字面值 0x8088，沒有具名常數	00024bad,00024bb2,00024bb7,00024bb9,00024bc4	agent	畫面幾何：EAX = [0x53A49] + 0x8088 + 奇偶列位移，推入成為 fd2_blit_rectangle 的第 3 個參數（該函式紀錄中為來源矩形左上角的線性位址）	
-I:00024bba:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	00024bba,00024bc4	agent	畫面幾何：成為 fd2_blit_rectangle 的第 2 個參數（目的地列距）	
-I:00024bbf:0	named_const	VGA 畫面 0xA0000 往下 4 列、往右 4 byte 的位址 0xA0504（4×0x140 + 4 = 0x504）；src/ 寫成字面值 0xA0504，沒有具名常數	00024bbf,00024bc4	agent	硬體位址：最後推入、成為 fd2_blit_rectangle 的第 1 個參數（目的地矩形左上角的線性位址），與 fd2_composite_battle_frame 在 0x11D31 的目的地相同	
+I:00024bb2:1	named_const	`WORK_AREA_VIEW_OFFSET`	00024bad,00024bb2,00024bb7,00024bb9,00024bc4	agent	畫面幾何：EAX = [0x53A49] + 0x8088 + 奇偶列位移，推入成為 fd2_blit_rectangle 的第 3 個參數（該函式紀錄中為來源矩形左上角的線性位址） 【中性寫法】工作區中戰場視窗左上角的 byte 位移 0x8088；src/ 寫成字面值 0x8088，沒有具名常數	
+I:00024bba:0	named_const	`SCREEN_PITCH`	00024bba,00024bc4	agent	畫面幾何：成為 fd2_blit_rectangle 的第 2 個參數（目的地列距） 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:00024bbf:0	named_const	`SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET`	00024bbf,00024bc4	agent	硬體位址：最後推入、成為 fd2_blit_rectangle 的第 1 個參數（目的地矩形左上角的線性位址），與 fd2_composite_battle_frame 在 0x11D31 的目的地相同 【中性寫法】VGA 畫面 0xA0000 往下 4 列、往右 4 byte 的位址 0xA0504（4×0x140 + 4 = 0x504）；src/ 寫成字面值 0xA0504，沒有具名常數	
 I:00024bcc:0	plain_value	fd2_delay_ms 的第 1 個參數：每畫格等待 20（0x14）毫秒	00024bcc,00024bce	agent	成為 fd2_delay_ms 的第 1 個參數（該函式紀錄中為等待的毫秒數）；每個抖動畫格複製後等待一次	

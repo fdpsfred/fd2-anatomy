@@ -6,7 +6,7 @@ S:00021136:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的
 S:00021143:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目標數	0002113f,00021142,00021143,0002114c	agent	前一呼叫以 ADD ESP,0x10 清除後 ESP 回到入口 −0x10，PUSH EDI 後為 −0x14，+0x1C 即入口 +8；成為 fd2_animate_spell_full_screen_flash 的第 3 個參數（目標數）	
 S:00021148:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的 runtime_char 索引	00021147,00021148,0002114c	agent	ESP 為入口 −0x1C，+0x20 即入口 +4；成為 fd2_animate_spell_full_screen_flash 的第 1 個參數，依 callee 紀錄該參數本體不讀	
 M:00021158:R	array_elem	第 3 個參數指向的目標索引 byte 陣列的第 ESI 項：目標角色的 runtime_char 索引	00021158,0002115b,0002115f,0002116f,00021180	agent	EBX 是 0x2116F 算出的 清單基底+ESI，fd2_calc_magic_damage 回傳非 0 時重讀該項，推為 fd2_show_damage_number 的第 3 個參數（目標索引）；EAX 是 calc 的回傳傷害，推為第 1 個參數	
-I:0002115c:0	named_const	fd2_show_damage_number 的第 2 個參數：數字 0 圖示在精靈表中的編號，值 0x5E（傷害數字用的圖示組）	0002115c,0002115f	agent	依 callee 紀錄，每個顯示格的精靈編號是此值加該位數字；治療數字用的是另一組 0x69，是畫面資源的編號，應以名稱表示	
+I:0002115c:0	named_const	`UI_SPRITE_FLOAT_DIGITS_WHITE`	0002115c,0002115f	agent	依 callee 紀錄，每個顯示格的精靈編號是此值加該位數字；治療數字用的是另一組 0x69，是畫面資源的編號，應以名稱表示 【中性寫法】fd2_show_damage_number 的第 2 個參數：數字 0 圖示在精靈表中的編號，值 0x5E（傷害數字用的圖示組）	
 S:00021168:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目標數，目標迴圈的上限	00021154,00021168,0002116c	agent	迴圈頂 ESP 為入口 −0x10，+0x18 即入口 +8；ESI 從 0 起，有號 JGE 到上限時跳到共用尾段 0x21190	
 D:0002116f:1	compiler_idiom	LEA EBX,[EDI+ESI*1] 的倍率 1 與位移 0	0002116f	agent	只是把清單基底 EDI 與索引 ESI 兩個暫存器相加得到第 ESI 項的位址	
 M:00021172:R	array_elem	第 3 個參數指向的目標索引 byte 陣列的第 ESI 項：目標角色的 runtime_char 索引	0002116f,00021172,00021175,00021176	agent	零擴展後推為 fd2_calc_magic_damage 的第 1 個參數（目標索引），EBP 的法術編號在前一條 0x2116E 推為第 2 個參數	

@@ -3,5 +3,5 @@ S:00013496:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：走動單位
 S:0001349a:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：方向碼 byte 陣列（路徑緩衝區）的位址	00013492-00013495,0001349a,000134af	agent	[ESP+0x18] 即入口 +8；載入 EBP 後當基底，以步數索引 EBX 逐 byte 讀出方向碼；呼叫者 fd2_ai_walk_to_target_tile（0x14EBC）與 fd2_player_action_menu_loop（0x18A4D）傳入的是路徑搜尋寫好的配置緩衝區	
 S:0001349e:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：路徑步數	00013492-00013495,0001349e,000134a7,000134a9	agent	[ESP+0x1C] 即入口 +0xC；載入 EDI 後與從 0 起遞增的步數索引 EBX 以有號比較（JGE），EBX ≥ 步數時離開迴圈；步數為 0 或負時一步都不走	
 M:000134af:R	array_elem	參數 2 指向的方向碼陣列中第 EBX 個 byte（第 EBX 步的方向碼）	000134a2,000134a6,000134af,000134b3,000134c2,000134cf	agent	EBP 是第 2 個參數、EBX 是從 0 起每步加 1 的索引；零擴展讀出的 byte 依值分派：0 呼叫 fd2_walk_step_down、1 呼叫 fd2_walk_step_left、2 呼叫 fd2_walk_step_up、其他值呼叫 fd2_walk_step_right	
-I:000134c2:1	named_const	方向碼 1（向左走一步，src/ 沒有對應的具名常數，目前寫成字面 1）	000134af,000134c2,000134c5,000134c8	agent	與讀出的方向碼比較，相等時呼叫 fd2_walk_step_left；方向碼是 0～3 的列舉值（0 下、1 左、2 上、3 右，依分派的 callee 判定）	
-I:000134cf:1	named_const	方向碼 2（向上走一步，src/ 沒有對應的具名常數，目前寫成字面 2）	000134af,000134cf,000134d2,000134d5	agent	與讀出的方向碼比較，相等時呼叫 fd2_walk_step_up；不等時落到 0x134DC 呼叫 fd2_walk_step_right，所以 3 以及任何 3 以上的值都向右走	
+I:000134c2:1	named_const	`FACING_LEFT`	000134af,000134c2,000134c5,000134c8	agent	與讀出的方向碼比較，相等時呼叫 fd2_walk_step_left；方向碼是 0～3 的列舉值（0 下、1 左、2 上、3 右，依分派的 callee 判定） 【中性寫法】方向碼 1（向左走一步，src/ 沒有對應的具名常數，目前寫成字面 1）	
+I:000134cf:1	named_const	`FACING_UP`	000134af,000134cf,000134d2,000134d5	agent	與讀出的方向碼比較，相等時呼叫 fd2_walk_step_up；不等時落到 0x134DC 呼叫 fd2_walk_step_right，所以 3 以及任何 3 以上的值都向右走 【中性寫法】方向碼 2（向上走一步，src/ 沒有對應的具名常數，目前寫成字面 2）	

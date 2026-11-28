@@ -1,25 +1,34 @@
-"""Dry run of the transcription that ends the vocabulary design (stage 2): checks, writes no record.
+"""The transcription that ends the vocabulary design (stage 2): a dry run, and with --write the records.
 
     python tools/data_design/transcribe.py [--unit U] [--complete] [--out DIR]
+    python tools/data_design/transcribe.py --write [--out DIR]
 
 At the end of stage 2 the transcription replaces the neutral `target` of every classification record
 (rebuild_info/records/classify/<func>.tsv) that a data object claims with the src/ writing of the
-claim ('## 紀錄對應' of rebuild_info/records/data/<unit>.md), in backticks. This tool does the same on
-a copy under workspace/ and runs the roll-call (tools/rollcall/) on the copy, so that a writing the
-roll-call will not accept is found when its unit is committed. It never writes into
-rebuild_info/records/ and never decides a writing: it copies what the judges wrote.
+claim ('## 紀錄對應' of rebuild_info/records/data/<unit>.md), in backticks, and keeps the neutral
+writing at the end of the record's note behind the marker 【中性寫法】. This tool does that on a copy
+under workspace/ and runs the roll-call (tools/rollcall/) on the copy, so that a writing the
+roll-call will not accept is found when its unit is committed. Without --write it never writes into
+rebuild_info/records/. With --write (which implies --complete) the classification files the dry run
+changed are copied over rebuild_info/records/classify/, and only when the dry run has no failure:
+what is written is the dry run's copy, byte for byte. The tool never decides a writing: it copies
+what the judges wrote.
 
 Records read: rebuild_info/records/ as committed in HEAD plus, with --unit, that unit's working
 files (unit.py's records_copy, the records unit.py check reads). Ghidra with FD2.LE open, Ghidra MCP
 on 127.0.0.1:8089; the facts come from unit.py's cache (facts_for).
 
 Every claim row whose src/ writing is not '-' is transcribed: the whole target cell becomes
-`<src/ writing>` (a literal the judge decided to keep, such as 8 or 0x13, included); no other byte
-of the copy changes. Reported, and exit 1 when there is any:
+`<src/ writing>` (a literal the judge decided to keep, such as 8 or 0x13, included) and the target
+it replaces is appended to the note cell as 【中性寫法】<old target> (after a space when the note is
+not empty); no other byte of the copy changes. A record whose target already is that writing is
+left as it is, and a note that already holds the marker is not given a second one (a claim whose
+writing changed after a transcription), so transcribing transcribed records changes nothing.
+Reported, and exit 1 when there is any:
 
 - rows that cannot be transcribed: the key is not the key of a classification record, the key is
   claimed by more than one row, the writing is empty, holds a backtick, a tab or any character
-  outside printable ASCII, or the record's line has no target cell;
+  outside printable ASCII, or the record's line has no target or no note cell;
 - the failures of the roll-call (with --overlap, as the data roll-call runs it) on the transcribed
   copy that the records did not have before, with the rule "the whole target is one src/ writing in
   backticks" (--transcribed) on the named_const records that were transcribed; --complete puts that
@@ -61,6 +70,8 @@ HEAD_ONLY = "_head"                 # the output folder of a run without --unit
 SUBJECT = re.compile(r"^\d+\. classify/\S+ ([MSID]:[0-9a-f]{8}:[RW0-9]+)[: ]")
 ROW_COLS = ("key", "record", "line", "func", "class", "old", "new")
 TARGET = R.CLASSIFY_COLS.index("target")
+NOTE = R.CLASSIFY_COLS.index("note")
+NEUTRAL = "【中性寫法】"            # in a note: what follows is the neutral target the transcription replaced
 PREFIX = "transcription dry run: "
 
 
@@ -138,8 +149,11 @@ def plan_of(claims: list, recs: dict[str, dict]) -> tuple[dict, list[Skip]]:
 
 def rewrite_classify(classify: Path, plan: dict, recs: dict[str, dict]) -> tuple[list[dict], list[Skip]]:
     """Replaces, in the classification files under classify (a copy inside workspace/), the target
-    cell of every planned key with its src/ writing in backticks; every other byte stays. Returns
-    the transcribed records (ROW_COLS) and the rows whose line has no target cell."""
+    cell of every planned key with its src/ writing in backticks and appends the replaced target to
+    the note cell behind NEUTRAL (unless the note already holds the marker); every other byte
+    stays, and a line whose target already is the writing stays whole. Returns the records of the
+    planned keys (ROW_COLS; old equals new for the ones left as they are) and the rows whose line
+    has no target or no note cell."""
     inside_workspace(classify)
     by_file = collections.defaultdict(dict)
     for key, c in plan.items():
@@ -161,13 +175,18 @@ def rewrite_classify(classify: Path, plan: dict, recs: dict[str, dict]) -> tuple
             c = todo.pop(cells[0], None)           # the first row of a key is the roll-call's record
             if c is None:
                 continue
-            if len(cells) <= TARGET:
-                skipped.append(Skip(c.file, c.line, c.key, f"its record in classify/{name} has no target cell"))
+            if len(cells) <= NOTE:
+                skipped.append(Skip(c.file, c.line, c.key, f"its record in classify/{name} has no "
+                                    f"{'target' if len(cells) <= TARGET else 'note'} cell"))
                 continue
-            old, cells[TARGET] = cells[TARGET], f"`{c.src}`"
-            parts[i] = "\t".join(cells) + line[len(body):]
+            old, new = cells[TARGET], f"`{c.src}`"
+            if old != new:
+                cells[TARGET] = new
+                if NEUTRAL not in cells[NOTE]:
+                    cells[NOTE] = (cells[NOTE] + " " if cells[NOTE].strip() else "") + NEUTRAL + old
+                parts[i] = "\t".join(cells) + line[len(body):]
             rows.append({"key": c.key, "record": c.file, "line": c.line, "func": p.stem,
-                         "class": cells[R.CLASSIFY_COLS.index("class")], "old": old, "new": cells[TARGET]})
+                         "class": cells[R.CLASSIFY_COLS.index("class")], "old": old, "new": new})
         if todo:
             raise RuntimeError(f"classify/{name}: no row for {sorted(todo)} that the roll-call read there")
         p.write_bytes("\n".join(parts).encode("utf-8"))
@@ -207,6 +226,22 @@ def dry_run(fx: "R.Facts", rec_dir: Path, out: Path, headers: set[str] | None = 
     return res
 
 
+def write_back(src: Path, copy: Path, dest: Path) -> list[str]:
+    """Copies every classification file of copy (a dry run's transcribed records/classify) that
+    differs from its input in src (the records/classify the dry run read) over the file of that name
+    in dest, and returns the names. Nothing is written unless every one of those files in dest still
+    holds the bytes the dry run read: the transcription was checked on those bytes only."""
+    inside_workspace(copy)
+    changed = [p.name for p in sorted(copy.glob("*.tsv")) if p.read_bytes() != (src / p.name).read_bytes()]
+    moved = [n for n in changed if not (dest / n).is_file() or (dest / n).read_bytes() != (src / n).read_bytes()]
+    if moved:
+        raise RuntimeError(f"{dest}: {len(moved)} files are not the ones the dry run read "
+                           f"({', '.join(moved[:5])}{', ...' if len(moved) > 5 else ''}); nothing written")
+    for n in changed:
+        (dest / n).write_bytes((copy / n).read_bytes())
+    return changed
+
+
 def subject(message: str) -> str:
     """The key of the classification record a roll-call failure is about ("" when it names none)."""
     m = SUBJECT.match(message)
@@ -236,7 +271,8 @@ def report(res: Result, rec_dir: Path, claims: int, complete: bool) -> None:
     def out(s: str = "") -> None:
         res.lines.append(s)
     out(f"records: {rec_dir.relative_to(REPO).as_posix() if rec_dir.is_relative_to(REPO) else rec_dir.as_posix()}")
-    out(f"claim rows {claims}: released {res.released}, transcribed {len(res.rows)}, not transcribable "
+    out(f"claim rows {claims}: released {res.released}, transcribed {len(res.rows)} (of them already "
+        f"written so {sum(1 for r in res.rows if r['old'] == r['new'])}), not transcribable "
         f"{len(res.skipped)}; malformed claim tables {len(res.table_fails)}")
     per = collections.Counter((r["record"], r["class"]) for r in res.rows)
     for (rec, cls), n in sorted(per.items()):
@@ -257,8 +293,13 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--unit", help="also read this unit's working files (as unit.py check does)")
     ap.add_argument("--complete", action="store_true",
                     help="require every named_const record to be transcribed (the end of stage 2)")
+    ap.add_argument("--write", action="store_true",
+                    help="copy the transcribed classification files over rebuild_info/records/classify/ when "
+                         "the dry run has no failure (implies --complete; not with --unit)")
     ap.add_argument("--out", type=Path, help="output directory inside workspace/ (emptied first)")
     a = ap.parse_args(argv)
+    if a.write and a.unit is not None:
+        ap.error("--write transcribes the committed records: not with --unit")
     sys.path.insert(0, str(HERE))
     import unit as U
     if a.unit is not None and not U.UNIT_NAME.match(a.unit):
@@ -271,12 +312,19 @@ def main(argv: list[str]) -> int:
         print(f"FAIL no record data/{a.unit}.md")
         return 1
     f = U.facts_for(d / "facts")
-    res = dry_run(f.fx, rec, d, complete=a.complete)
+    res = dry_run(f.fx, rec, d, complete=a.complete or a.write)
     sys.stdout.write("\n".join(res.lines) + "\n")
     if a.unit:
         print(f"of them the unit {a.unit}'s: {len(unit_failures(res, a.unit))}")
     print(f"wrote {d / 'report.txt'}, transcribed.tsv; the transcribed copy is {d / 'records'}")
-    return 1 if res.failures() else 0
+    if res.failures():
+        if a.write:
+            print("nothing written to rebuild_info/records/: the dry run has failures")
+        return 1
+    if a.write:
+        names = write_back(rec / "classify", d / "records" / "classify", U.REPO / U.RECORDS_REL / "classify")
+        print(f"wrote {len(names)} files of rebuild_info/records/classify/")
+    return 0
 
 
 if __name__ == "__main__":

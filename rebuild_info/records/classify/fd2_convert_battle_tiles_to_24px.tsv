@@ -1,23 +1,23 @@
 key	class	target	basis	judge	note	range
-M:000139b1:R	struct_field	`data_fd2_battle_scene_tile_gfx_ptr` 指向的戰場圖塊資料 +0x04（uint16，圖塊數）	000139ac,000139b1,000139b5	agent	存框架 −0x10 當配置大小、檔頭與迴圈上限	
+M:000139b1:R	struct_field	`tile_sheet_header.tile_count`	000139ac,000139b1,000139b5	agent	存框架 −0x10 當配置大小、檔頭與迴圈上限 【中性寫法】`data_fd2_battle_scene_tile_gfx_ptr` 指向的戰場圖塊資料 +0x04（uint16，圖塊數）	
 S:000139b5:W	local_var	框架 −0x10：圖塊數	000139a9,000139b5	agent	SUB ESP,4 後 ESP 為入口 −0x10	
 I:000139ba:1	stride_part	每個圖塊 0x240 byte（24×24）的組成移位：SHL 3 後加回原值得 ×9	000139b8-000139bd	agent	圖塊數 ×9	
 I:000139bf:1	stride_part	每個圖塊 0x240 byte 的組成移位：×9 後 SHL 6 得 ×0x240	000139bf	agent	圖塊數 ×0x240	
-I:000139c2:1	named_const	圖塊庫檔頭長度 6 byte（寬、高、圖塊數各 uint16）	000139c2,000139c5,000139c6	agent	加到圖塊資料大小後當 malloc 大小	
-M:000139de:W	struct_field	新配置的 24×24 圖塊庫緩衝區 +0x00（uint16，圖塊寬）	000139ce,000139de	agent	EDI 是 malloc 的回傳值	
-I:000139de:1	named_const	圖塊寬 0x18（24 像素）	000139de	agent	戰場圖塊的固定尺寸	
-M:000139e3:W	struct_field	新配置的 24×24 圖塊庫緩衝區 +0x02（uint16，圖塊高）	000139e3	agent	寫入 0x18	
-I:000139e3:1	named_const	圖塊高 0x18（24 像素）	000139e3	agent	戰場圖塊的固定尺寸	
+I:000139c2:1	named_const	`sizeof(tile_sheet_header)`	000139c2,000139c5,000139c6	agent	加到圖塊資料大小後當 malloc 大小 【中性寫法】圖塊庫檔頭長度 6 byte（寬、高、圖塊數各 uint16）	
+M:000139de:W	struct_field	`tile_sheet_header.tile_width`	000139ce,000139de	agent	EDI 是 malloc 的回傳值 【中性寫法】新配置的 24×24 圖塊庫緩衝區 +0x00（uint16，圖塊寬）	
+I:000139de:1	named_const	`TILE_SIZE`	000139de	agent	戰場圖塊的固定尺寸 【中性寫法】圖塊寬 0x18（24 像素）	
+M:000139e3:W	struct_field	`tile_sheet_header.tile_height`	000139e3	agent	寫入 0x18 【中性寫法】新配置的 24×24 圖塊庫緩衝區 +0x02（uint16，圖塊高）	
+I:000139e3:1	named_const	`TILE_SIZE`	000139e3	agent	戰場圖塊的固定尺寸 【中性寫法】圖塊高 0x18（24 像素）	
 S:000139e9:R	local_var	框架 −0x10：圖塊數	000139e9,000139ec	agent	ESP 為入口 −0x10	
-M:000139ec:W	struct_field	新配置的 24×24 圖塊庫緩衝區 +0x04（uint16，圖塊數）	000139ec	agent	複製來源的圖塊數	
+M:000139ec:W	struct_field	`tile_sheet_header.tile_count`	000139ec	agent	複製來源的圖塊數 【中性寫法】新配置的 24×24 圖塊庫緩衝區 +0x04（uint16，圖塊數）	
 S:000139f0:R	local_var	框架 −0x10：圖塊數	000139f0,000139f3	agent	ESP 為入口 −0x10	
 I:000139f5:1	stride_part	每個圖塊 0x240 byte 的組成移位：SHL 3 後加回原值得 ×9	000139f3-000139f8	agent	計算要清 0 的 byte 數	
 I:000139fa:1	stride_part	每個圖塊 0x240 byte 的組成移位：×9 後 SHL 6 得 ×0x240	000139fa,000139fd,00013a04	agent	memset 第 3 個參數	
 I:000139fe:0	plain_value	memset 的填入值 0	000139fe,00013a04	agent	以第 2 個參數傳給 memset(0x375C0)	
-D:00013a00:1	field_offset	圖塊庫檔頭之後第一個圖塊的位移 6	00013a00,00013a03,00013a04	agent	以第 1 個參數傳給 memset	
+D:00013a00:1	field_offset	`sizeof(tile_sheet_header)`	00013a00,00013a03,00013a04	agent	以第 1 個參數傳給 memset 【中性寫法】圖塊庫檔頭之後第一個圖塊的位移 6	
 M:00013a18:R	array_elem	`data_fd2_battle_scene_tile_gfx_ptr` 指向的戰場圖塊資料 +0x06 起每項 4 byte 的偏移表第 i 項（第 i 個圖塊 RLE 串流相對於資料起點的位移）	00013a10,00013a16,00013a18,00013a1c	agent	ESI 是 i；加上資料起點得 RLE 串流位址	
-I:00013a1e:0	named_const	圖塊庫的列距 0x18（每列 24 byte，緊密排列）	00013a1e,00013a2f	agent	fd2_tile_blit_24x24_passthrough 第 3 個參數（目的列距）	
+I:00013a1e:0	named_const	`TILE_SIZE`	00013a1e,00013a2f	agent	fd2_tile_blit_24x24_passthrough 第 3 個參數（目的列距） 【中性寫法】圖塊庫的列距 0x18（每列 24 byte，緊密排列）	
 I:00013a20:1	stride_part	每個圖塊 0x240 byte 的組成移位：SHL 3 後加回原值得 ×9	00013a16,00013a20,00013a23	agent	i ×9	
 I:00013a25:1	stride_part	每個圖塊 0x240 byte 的組成移位：×9 後 SHL 6 得 ×0x240	00013a25,00013a28	agent	加上圖塊庫位址	
-I:00013a2a:1	field_offset	圖塊庫檔頭之後第一個圖塊的位移 6	00013a2a,00013a2d,00013a2f	agent	第 i 個圖塊的目的位址，fd2_tile_blit_24x24_passthrough 第 2 個參數	
+I:00013a2a:1	field_offset	`sizeof(tile_sheet_header)`	00013a2a,00013a2d,00013a2f	agent	第 i 個圖塊的目的位址，fd2_tile_blit_24x24_passthrough 第 2 個參數 【中性寫法】圖塊庫檔頭之後第一個圖塊的位移 6	
 S:00013a38:R	local_var	框架 −0x10：圖塊數	00013a38,00013a3b	agent	ESP 為入口 −0x10；i 小於它就繼續	

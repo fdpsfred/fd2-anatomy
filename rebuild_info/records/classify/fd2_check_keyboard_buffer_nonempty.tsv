@@ -1,8 +1,8 @@
 key	class	target	basis	judge	note	range
-I:0001062f:1	named_const	`BIOS_KBD_HEAD` 的位址：BIOS 資料區鍵盤緩衝區 head 指標所在的硬體位址 0x41A	0001062f,00010634	agent	立即數載入 EAX 後立刻當 word 位址讀取，是 BIOS 資料區 0040:001A 的平面位址，屬硬體位址	
-M:00010634:R	global	BIOS 資料區 0x41A 的 word（鍵盤緩衝區 head 指標，`BIOS_KBD_HEAD`）	0001062f,00010634,00010637	agent	以 0x41A 常數位址讀 word 本身，不經它指向其他物件；MOVSX 以有號 16 bit 擴展後存入堆疊暫存，只用於相等比較	
+I:0001062f:1	named_const	`BIOS_KBD_HEAD`	0001062f,00010634	agent	立即數載入 EAX 後立刻當 word 位址讀取，是 BIOS 資料區 0040:001A 的平面位址，屬硬體位址 【中性寫法】`BIOS_KBD_HEAD` 的位址：BIOS 資料區鍵盤緩衝區 head 指標所在的硬體位址 0x41A	
+M:00010634:R	global	`BIOS_KBD_HEAD`	0001062f,00010634,00010637	agent	以 0x41A 常數位址讀 word 本身，不經它指向其他物件；MOVSX 以有號 16 bit 擴展後存入堆疊暫存，只用於相等比較 【中性寫法】BIOS 資料區 0x41A 的 word（鍵盤緩衝區 head 指標，`BIOS_KBD_HEAD`）	
 S:00010637:W	spill	框架 −4 的 dword 暫存：head 指標讀值	0001062a,00010637,00010642	agent	SUB ESP,0x4 配置的唯一槽，只暫存 head 值供 0x10642 與 tail 比較；src/ 的 `BIOS_KBD_TAIL != BIOS_KBD_HEAD` 沒有對應變數	
-I:0001063a:1	named_const	`BIOS_KBD_TAIL` 的位址：BIOS 資料區鍵盤緩衝區 tail 指標所在的硬體位址 0x41C	0001063a,0001063f	agent	立即數載入 EAX 後立刻當 word 位址讀取，是 BIOS 資料區 0040:001C 的平面位址，屬硬體位址	
-M:0001063f:R	global	BIOS 資料區 0x41C 的 word（鍵盤緩衝區 tail 指標，`BIOS_KBD_TAIL`）	0001063a,0001063f,00010642	agent	以 0x41C 常數位址讀 word 本身；MOVSX 擴展後直接與堆疊暫存的 head 值比較	
+I:0001063a:1	named_const	`BIOS_KBD_TAIL`	0001063a,0001063f	agent	立即數載入 EAX 後立刻當 word 位址讀取，是 BIOS 資料區 0040:001C 的平面位址，屬硬體位址 【中性寫法】`BIOS_KBD_TAIL` 的位址：BIOS 資料區鍵盤緩衝區 tail 指標所在的硬體位址 0x41C	
+M:0001063f:R	global	`BIOS_KBD_TAIL`	0001063a,0001063f,00010642	agent	以 0x41C 常數位址讀 word 本身；MOVSX 擴展後直接與堆疊暫存的 head 值比較 【中性寫法】BIOS 資料區 0x41C 的 word（鍵盤緩衝區 tail 指標，`BIOS_KBD_TAIL`）	
 S:00010642:R	spill	框架 −4 的 dword 暫存：head 指標讀值	00010637,00010642,00010645	agent	讀回 0x10637 寫入的 head 值與 tail 比較，相等時 JZ 跳過設 1	
 I:00010647:1	flag_value	回傳值真：鍵盤緩衝區有待讀按鍵	0001062d,00010645,00010647,0001064c	agent	EDX 先以 XOR 設 0，head 與 tail 不等時設 1，再經 0x1064C 移入 EAX 回傳，呼叫者只當布林判斷	

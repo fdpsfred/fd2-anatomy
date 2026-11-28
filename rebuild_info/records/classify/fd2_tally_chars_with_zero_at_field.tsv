@@ -6,4 +6,4 @@ S:00015dc7:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：角色槽編
 M:00015dcb:R	array_elem	第 2 個堆疊參數指向的 byte 陣列第 EDX 項：角色槽編號	00015dc7,00015dcb,00015dcf-00015dde	agent	EDX 是 0 到參數 1−1 的迴圈計數；讀出的 byte 乘 0x50 後當 runtime_char 陣列索引	
 I:00015dd1:1	stride_part	`runtime_char` 元素大小 0x50 的組成：角色槽編號 ×4（再加原值得 ×5）	00015dcf-00015dd6	agent	EAX=idx<<2，ADD EBX,EAX 得 idx*5，再 SHL 4 得 idx*0x50（`RUNTIME_CHAR_SIZE`）	
 I:00015dd6:1	stride_part	`runtime_char` 元素大小 0x50 的組成：×5 後再 ×16	00015dd4,00015dd6	agent	idx*5<<4 = idx*0x50，配合 0x15DD1 的 SHL 2 組成元素大小	
-M:00015de0:R	field_selector	`data_fd2_battle_runtime_char_array_ptr` 指向的 `runtime_char` 陣列第 idx 項 + 參數 3 位移的 byte 欄位	00015dd9,00015dde,00015de0-00015dea	agent	位移由呼叫者以第 3 個參數選擇；byte 為 0 時累計加上參數 4，非 0 跳過	
+M:00015de0:R	field_selector	`runtime_char.status_turns`	00015dd9,00015dde,00015de0-00015dea	agent	位移由呼叫者以第 3 個參數選擇；byte 為 0 時累計加上參數 4，非 0 跳過 【中性寫法】`data_fd2_battle_runtime_char_array_ptr` 指向的 `runtime_char` 陣列第 idx 項 + 參數 3 位移的 byte 欄位	

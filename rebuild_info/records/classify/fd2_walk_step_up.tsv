@@ -3,47 +3,47 @@ S:00013198:W	local_var	框架 −0x14 的區域變數：視窗捲動格數（0 �
 S:0001319c:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：走動單位在 `runtime_char` 陣列中的索引	0001319c,000131a0-000131b0	agent	ESP 為入口 −0x1C，[ESP+0x20] 即入口 +4；乘 0x50 後加 0x53A45 的陣列基底指標得單位紀錄指標 ESI；呼叫者 fd2_walk_path_animation_loop 在 0x134D4 推入單位索引	
 I:000131a2:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 2 得 4×索引	000131a0-000131a5	agent	EAX=ESI=索引，左移 2 得 4×索引，0x131A5 再加回索引得 5×索引	
 I:000131a7:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 4 把 5×索引乘 16 得 0x50×索引	000131a5,000131a7,000131aa-000131b0	agent	5×16 = 0x50 = `RUNTIME_CHAR_SIZE`，結果加到 0x53A45 的陣列基底指標上	
-M:000131b2:R	struct_field	`runtime_char` +0x01 `pos_y`（uint8，地圖格 Y）	000131b0,000131b2,000131b6	agent	以 MOVZX 讀出移動前的 Y，存到框架 −0x18，0x131DE 讀回後減去視窗原點 Y 判斷是否要捲動	
+M:000131b2:R	struct_field	`runtime_char.pos_y`	000131b0,000131b2,000131b6	agent	以 MOVZX 讀出移動前的 Y，存到框架 −0x18，0x131DE 讀回後減去視窗原點 Y 判斷是否要捲動 【中性寫法】`runtime_char` +0x01 `pos_y`（uint8，地圖格 Y）	
 S:000131b6:W	local_var	框架 −0x18 的區域變數：移動前的 `runtime_char` +0x01 pos_y（src 的 saved_pos_y）	000131b2,000131b6,000131de,000132f5,000132f9,000132fd	agent	ESP 為入口 −0x1C，[ESP+0x4] 即 −0x18；0x131DE 讀回做捲動判斷，迴圈結束後 0x132F5 減 1，再以 byte 寫回 +0x01	
-M:000131ba:W	struct_field	`runtime_char` +0x03 `facing`（uint8，朝向）	000131b0,000131ba	agent	固定位移寫入，值 2 為朝上；fd2_walk_path_animation_loop 的方向碼 2 也是呼叫本函式（0x134CF-0x134D5）	
-I:000131ba:1	named_const	`runtime_char` +0x03 朝向值 2（朝上）；src/ 寫成字面值 2，沒有具名常數	000131ba,000134cf-000134d5	agent	遊戲列舉值：四個走步函式分別寫 0（下）、1（左）、2（上）、3（右），與 fd2_walk_path_animation_loop 的方向碼一致	
-I:000131be:1	named_const	工作區中戰場視窗原點圖塊左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	000131be,00013241,00013252-00013259	agent	畫面幾何：EDI 是 blit 來源相對 [0x53A49] 的位移初值，每畫格加上捲動位移 EBP 後與工作區指標相加，以第 3 個參數傳給 fd2_blit_rectangle（來源矩形左上角）	
+M:000131ba:W	struct_field	`runtime_char.facing`	000131b0,000131ba	agent	固定位移寫入，值 2 為朝上；fd2_walk_path_animation_loop 的方向碼 2 也是呼叫本函式（0x134CF-0x134D5） 【中性寫法】`runtime_char` +0x03 `facing`（uint8，朝向）	
+I:000131ba:1	named_const	`FACING_UP`	000131ba,000134cf-000134d5	agent	遊戲列舉值：四個走步函式分別寫 0（下）、1（左）、2（上）、3（右），與 fd2_walk_path_animation_loop 的方向碼一致 【中性寫法】`runtime_char` +0x03 朝向值 2（朝上）；src/ 寫成字面值 2，沒有具名常數	
+I:000131be:1	named_const	`WORK_AREA_VIEW_OFFSET`	000131be,00013241,00013252-00013259	agent	畫面幾何：EDI 是 blit 來源相對 [0x53A49] 的位移初值，每畫格加上捲動位移 EBP 後與工作區指標相加，以第 3 個參數傳給 fd2_blit_rectangle（來源矩形左上角） 【中性寫法】工作區中戰場視窗原點圖塊左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	
 I:000131c3:1	plain_value	與 0 比較：視窗原點 Y 為 0 表示已在地圖上緣	000131c3,000131ca	agent	0 的比較：不為 0 時 0x53B0B 設 6，為 0 時 JZ 到 0x131D8 設 0	
-I:000131cc:1	named_const	`data_fd2_battle_walk_anim_y_scroll_rows` 的初值 6（行走一步的畫格數）；src/ 寫成字面值 6，沒有具名常數	00012ffe,000131c3-000131cc,0001329c-000132a0	agent	動畫畫格數：視窗原點 Y 不為 0 時寫入；捲動時每畫格加 −1，從 6 遞減到 0；fd2_composite_battle_tile_map 在 0x12064 把它有號除以 3 用在視差背景的縱向位移；結束時在共用尾段 0x12FFE 清回 0	
+I:000131cc:1	named_const	`WALK_STEP_FRAME_COUNT`	00012ffe,000131c3-000131cc,0001329c-000132a0	agent	動畫畫格數：視窗原點 Y 不為 0 時寫入；捲動時每畫格加 −1，從 6 遞減到 0；fd2_composite_battle_tile_map 在 0x12064 把它有號除以 3 用在視差背景的縱向位移；結束時在共用尾段 0x12FFE 清回 0 【中性寫法】`data_fd2_battle_walk_anim_y_scroll_rows` 的初值 6（行走一步的畫格數）；src/ 寫成字面值 6，沒有具名常數	
 S:000131de:R	local_var	框架 −0x18 的區域變數：移動前的 pos_y（src 的 saved_pos_y）	000131de,000131e2	agent	ESP 為入口 −0x1C，[ESP+0x4] 即 −0x18；讀回後減去視窗原點 Y（0x53AAD）	
-I:000131e8:1	named_const	視窗上緣捲動門檻 2：pos_y − 視窗原點 Y 有號小於 2 才捲動（視窗上緣留 2 列）；src/ 寫成字面值 2，沒有具名常數	000131de-000131eb	agent	畫面幾何：差值 ≥ 2 時 JGE 到 0x13205 只移動畫面游標；小於 2 時再檢查視窗是否已在地圖上緣	
+I:000131e8:1	named_const	`BATTLE_CURSOR_SCROLL_MARGIN`	000131de-000131eb	agent	畫面幾何：差值 ≥ 2 時 JGE 到 0x13205 只移動畫面游標；小於 2 時再檢查視窗是否已在地圖上緣 【中性寫法】視窗上緣捲動門檻 2：pos_y − 視窗原點 Y 有號小於 2 才捲動（視窗上緣留 2 列）；src/ 寫成字面值 2，沒有具名常數	
 I:000131ed:1	plain_value	與 0 比較：視窗原點 Y 為 0 表示已在地圖上緣	000131ed,000131f4	agent	0 的比較：等於 0 時不捲動，JZ 到 0x13205 只移動畫面游標	
-I:000131f6:1	named_const	每畫格垂直捲動的 byte 位移 −0x720（4 像素列 × 列距 0x1C8）；src/ 寫成字面值 0xFFFFF8E0，沒有具名常數	000131f6,00013241,00013296	agent	畫面幾何：EBP 每畫格加到 blit 來源位移 EDI 與 0x53AF5；6 個畫格共 −24 像素列，正好一列圖塊	
+I:000131f6:1	named_const	`-WALK_STEP_PIXELS_PER_FRAME * WORK_AREA_PITCH`	000131f6,00013241,00013296	agent	畫面幾何：EBP 每畫格加到 blit 來源位移 EDI 與 0x53AF5；6 個畫格共 −24 像素列，正好一列圖塊 【中性寫法】每畫格垂直捲動的 byte 位移 −0x720（4 像素列 × 列距 0x1C8）；src/ 寫成字面值 0xFFFFF8E0，沒有具名常數	
 I:000131fb:1	plain_value	視窗捲動一格的步長 −1	000131fb,0001329c-000132a0,00013300-00013304	agent	寫入框架 −0x14；每畫格加到 0x53B0B、結束時加到視窗原點 Y（0x53AAD），都是 −1	
 S:000131fb:W	local_var	框架 −0x14 的區域變數：視窗捲動格數（src 的 scroll_window_flag）	000131fb,0001329c,00013300	agent	ESP 為入口 −0x1C，[ESP+0x8] 即 −0x14；需要捲動的路徑覆寫為 −1	
 I:0001320b:1	plain_value	畫格計數器初值 1	0001320b,00013274,0001328b-0001328e	agent	迴圈從畫格 1 開始，計數值同時寫入 +0x04 行走相位	
 S:0001320b:W	local_var	框架 −0x1C 的區域變數：畫格計數器（src 的 frame）	0001320b,00013271,00013274,0001328b	agent	ESP 為入口 −0x1C，[ESP] 即 −0x1C	
-I:00013220:0	named_const	合成的圖塊列數 9（戰場視窗 8 列再多一列）；src/ 寫成字面值 9，沒有具名常數	00013220,00013234,000132a6-000132ad	agent	畫面幾何：視窗原點 Y 為 0 的路徑推入成為 fd2_composite_battle_tile_map 的第 4 個參數（圖塊列數）	
-I:00013222:0	named_const	合成的圖塊欄數 0xD（戰場視窗 13 欄）；src/ 寫成字面值 0xD，沒有具名常數	00013222,00013234	agent	畫面幾何：成為 fd2_composite_battle_tile_map 的第 3 個參數（每列圖塊欄數）	
-I:00013224:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1C8，沒有具名常數	00013224,00013234	agent	畫面幾何：成為 fd2_composite_battle_tile_map 的第 2 個參數（目的緩衝區列距）	
-I:0001322e:1	named_const	工作區中戰場視窗原點圖塊左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	00013229-00013234	agent	畫面幾何：[0x53A49] + 0x8088 以第 1 個參數傳給 fd2_composite_battle_tile_map（目的緩衝區中戰場視窗左上角）	
-I:00013243:0	named_const	blit 的列數 0xC0（192 列 = 戰場視窗 8 列圖塊 × 24）；src/ 寫成字面值 0xC0，沒有具名常數	00013243,00013264	agent	畫面幾何：最先推入成為 fd2_blit_rectangle 的第 6 個參數（列數）	
-I:00013248:0	named_const	blit 每列複製的 byte 數 0x138（312 = 戰場視窗 13 欄圖塊 × 24）；src/ 寫成字面值 0x138，沒有具名常數	00013248,00013264	agent	畫面幾何：成為 fd2_blit_rectangle 的第 5 個參數（每列 byte 數）	
-I:0001324d:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1C8，沒有具名常數	0001324d,00013264	agent	畫面幾何：成為 fd2_blit_rectangle 的第 4 個參數（來源列距），來源是 0x13259 推入的工作區位址	
-I:0001325a:0	named_const	VGA 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001325a,00013264	agent	畫面幾何：成為 fd2_blit_rectangle 的第 2 個參數（目的地列距）	
-I:0001325f:0	named_const	VGA 畫面中戰場視窗左上角的線性位址 0xA0504（0xA0000 + 第 4 列 × 0x140 + 第 4 欄）；src/ 寫成字面值 0xA0504，沒有具名常數	0001325f,00013264	agent	硬體位址與畫面幾何：成為 fd2_blit_rectangle 的第 1 個參數（目的地左上角）	
+I:00013220:0	named_const	`BATTLE_VIEW_ROWS + 1`	00013220,00013234,000132a6-000132ad	agent	畫面幾何：視窗原點 Y 為 0 的路徑推入成為 fd2_composite_battle_tile_map 的第 4 個參數（圖塊列數） 【中性寫法】合成的圖塊列數 9（戰場視窗 8 列再多一列）；src/ 寫成字面值 9，沒有具名常數	
+I:00013222:0	named_const	`BATTLE_VIEW_COLS`	00013222,00013234	agent	畫面幾何：成為 fd2_composite_battle_tile_map 的第 3 個參數（每列圖塊欄數） 【中性寫法】合成的圖塊欄數 0xD（戰場視窗 13 欄）；src/ 寫成字面值 0xD，沒有具名常數	
+I:00013224:0	named_const	`WORK_AREA_PITCH`	00013224,00013234	agent	畫面幾何：成為 fd2_composite_battle_tile_map 的第 2 個參數（目的緩衝區列距） 【中性寫法】工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1C8，沒有具名常數	
+I:0001322e:1	named_const	`WORK_AREA_VIEW_OFFSET`	00013229-00013234	agent	畫面幾何：[0x53A49] + 0x8088 以第 1 個參數傳給 fd2_composite_battle_tile_map（目的緩衝區中戰場視窗左上角） 【中性寫法】工作區中戰場視窗原點圖塊左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	
+I:00013243:0	named_const	`BATTLE_VIEW_HEIGHT`	00013243,00013264	agent	畫面幾何：最先推入成為 fd2_blit_rectangle 的第 6 個參數（列數） 【中性寫法】blit 的列數 0xC0（192 列 = 戰場視窗 8 列圖塊 × 24）；src/ 寫成字面值 0xC0，沒有具名常數	
+I:00013248:0	named_const	`BATTLE_VIEW_WIDTH`	00013248,00013264	agent	畫面幾何：成為 fd2_blit_rectangle 的第 5 個參數（每列 byte 數） 【中性寫法】blit 每列複製的 byte 數 0x138（312 = 戰場視窗 13 欄圖塊 × 24）；src/ 寫成字面值 0x138，沒有具名常數	
+I:0001324d:0	named_const	`WORK_AREA_PITCH`	0001324d,00013264	agent	畫面幾何：成為 fd2_blit_rectangle 的第 4 個參數（來源列距），來源是 0x13259 推入的工作區位址 【中性寫法】工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1C8，沒有具名常數	
+I:0001325a:0	named_const	`SCREEN_PITCH`	0001325a,00013264	agent	畫面幾何：成為 fd2_blit_rectangle 的第 2 個參數（目的地列距） 【中性寫法】VGA 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:0001325f:0	named_const	`SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET`	0001325f,00013264	agent	硬體位址與畫面幾何：成為 fd2_blit_rectangle 的第 1 個參數（目的地左上角） 【中性寫法】VGA 畫面中戰場視窗左上角的線性位址 0xA0504（0xA0000 + 第 4 列 × 0x140 + 第 4 欄）；src/ 寫成字面值 0xA0504，沒有具名常數	
 S:00013271:R	local_var	框架 −0x1C 的區域變數：畫格計數器（src 的 frame）	00013269,00013271	agent	ADD ESP,0x18 後 ESP 為入口 −0x1C，[ESP] 即 −0x1C；每畫格結束時加 1	
 S:00013271:W	local_var	框架 −0x1C 的區域變數：畫格計數器（src 的 frame）	00013271,00013274	agent	INC 的寫入端	
-I:00013274:1	named_const	行走一步的畫格數上限 7（畫格 1～6，每畫格移動 4 像素，6 畫格合 24 像素即一格）；src/ 寫成字面值 7，沒有具名常數	00013274,00013278	agent	動畫畫格數：計數器有號 ≥ 7 時 JGE 離開迴圈，迴圈體執行 6 次	
+I:00013274:1	named_const	`WALK_STEP_FRAME_COUNT + 1`	00013274,00013278	agent	動畫畫格數：計數器有號 ≥ 7 時 JGE 離開迴圈，迴圈體執行 6 次 【中性寫法】行走一步的畫格數上限 7（畫格 1～6，每畫格移動 4 像素，6 畫格合 24 像素即一格）；src/ 寫成字面值 7，沒有具名常數	
 S:00013274:R	local_var	框架 −0x1C 的區域變數：畫格計數器（src 的 frame）	00013274,00013278	agent	迴圈入口 0x13212 跳來與每畫格結束後都經過這裡，ESP 都是入口 −0x1C	
 S:0001327a:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：走動單位索引，原樣轉傳	0001327a,0001327e	agent	ESP 為入口 −0x1C，[ESP+0x20] 即入口 +4；推入成為 fd2_tick_walk_step_footstep_sfx 的第 1 個參數（該函式紀錄中是走動單位在 `runtime_char` 陣列中的索引）	
 S:0001328b:R	local_var	框架 −0x1C 的區域變數：畫格計數器（src 的 frame）	00013283,0001328b,0001328e	agent	ADD ESP,0x4 後 ESP 為入口 −0x1C；取低 byte 寫入 +0x04 行走相位	
-M:0001328e:W	struct_field	`runtime_char` +0x04 `walk_phase`（uint8，行走相位）	0001328b,0001328e	agent	寫入目前畫格 1～6；繪圖端以它乘朝向位移得逐像素的行走位置	
+M:0001328e:W	struct_field	`runtime_char.walk_phase`	0001328b,0001328e	agent	寫入目前畫格 1～6；繪圖端以它乘朝向位移得逐像素的行走位置 【中性寫法】`runtime_char` +0x04 `walk_phase`（uint8，行走相位）	
 S:0001329c:R	local_var	框架 −0x14 的區域變數：視窗捲動格數（src 的 scroll_window_flag）	0001329c,000132a0	agent	ESP 為入口 −0x1C，[ESP+0x8] 即 −0x14；加到 0x53B0B（`data_fd2_battle_walk_anim_y_scroll_rows`）	
 I:000132a6:1	plain_value	與 0 比較：視窗原點 Y 為 0 時合成從第 0 列起畫	000132a6,000132ad	agent	0 的比較：等於 0 時 JZ 到 0x13214 以原點 Y 與 0x8088 合成；不為 0 時從原點 Y − 1 與 0x55C8 合成	
-I:000132b3:1	named_const	`data_fd2_battle_compose_parallax_scroll_y_rows` 設為 0x18（一列圖塊高 24 像素列）；src/ 寫成字面值 0x18，沒有具名常數	000132b3,000132d8,000132de,000132e6	agent	畫面幾何：合成時目的地往上移一列圖塊（0x55C8 = 0x8088 − 24×0x1C8）、從原點 Y − 1 起畫，fd2_composite_battle_tile_map 的背景分支把這個值乘 0x1C8 加回背景的目的地；呼叫後在 0x132E6 清回 0	
-I:000132ca:0	named_const	合成的圖塊列數 9（戰場視窗 8 列再多上方一列）；src/ 寫成字面值 9，沒有具名常數	000132bd-000132c3,000132ca,000132de	agent	畫面幾何：視窗原點 Y 不為 0 的路徑推入成為 fd2_composite_battle_tile_map 的第 4 個參數（圖塊列數），第 6 個參數是原點 Y − 1	
-I:000132cc:0	named_const	合成的圖塊欄數 0xD（戰場視窗 13 欄）；src/ 寫成字面值 0xD，沒有具名常數	000132cc,000132de	agent	畫面幾何：成為 fd2_composite_battle_tile_map 的第 3 個參數（每列圖塊欄數）	
-I:000132ce:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1C8，沒有具名常數	000132ce,000132de	agent	畫面幾何：成為 fd2_composite_battle_tile_map 的第 2 個參數（目的緩衝區列距）	
-I:000132d8:1	named_const	工作區中戰場視窗原點上方一列圖塊的 byte 位移 0x55C8（0x8088 − 24 × 0x1C8）；src/ 寫成字面值 0x55C8，沒有具名常數	000132d3-000132de	agent	畫面幾何：[0x53A49] + 0x55C8 以第 1 個參數傳給 fd2_composite_battle_tile_map（目的緩衝區中合成區左上角），配合第 6 個參數原點 Y − 1	
+I:000132b3:1	named_const	`TILE_SIZE`	000132b3,000132d8,000132de,000132e6	agent	畫面幾何：合成時目的地往上移一列圖塊（0x55C8 = 0x8088 − 24×0x1C8）、從原點 Y − 1 起畫，fd2_composite_battle_tile_map 的背景分支把這個值乘 0x1C8 加回背景的目的地；呼叫後在 0x132E6 清回 0 【中性寫法】`data_fd2_battle_compose_parallax_scroll_y_rows` 設為 0x18（一列圖塊高 24 像素列）；src/ 寫成字面值 0x18，沒有具名常數	
+I:000132ca:0	named_const	`BATTLE_VIEW_ROWS + 1`	000132bd-000132c3,000132ca,000132de	agent	畫面幾何：視窗原點 Y 不為 0 的路徑推入成為 fd2_composite_battle_tile_map 的第 4 個參數（圖塊列數），第 6 個參數是原點 Y − 1 【中性寫法】合成的圖塊列數 9（戰場視窗 8 列再多上方一列）；src/ 寫成字面值 9，沒有具名常數	
+I:000132cc:0	named_const	`BATTLE_VIEW_COLS`	000132cc,000132de	agent	畫面幾何：成為 fd2_composite_battle_tile_map 的第 3 個參數（每列圖塊欄數） 【中性寫法】合成的圖塊欄數 0xD（戰場視窗 13 欄）；src/ 寫成字面值 0xD，沒有具名常數	
+I:000132ce:0	named_const	`WORK_AREA_PITCH`	000132ce,000132de	agent	畫面幾何：成為 fd2_composite_battle_tile_map 的第 2 個參數（目的緩衝區列距） 【中性寫法】工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1C8，沒有具名常數	
+I:000132d8:1	named_const	`WORK_AREA_VIEW_OFFSET - TILE_SIZE * WORK_AREA_PITCH`	000132d3-000132de	agent	畫面幾何：[0x53A49] + 0x55C8 以第 1 個參數傳給 fd2_composite_battle_tile_map（目的緩衝區中合成區左上角），配合第 6 個參數原點 Y − 1 【中性寫法】工作區中戰場視窗原點上方一列圖塊的 byte 位移 0x55C8（0x8088 − 24 × 0x1C8）；src/ 寫成字面值 0x55C8，沒有具名常數	
 I:000132e6:1	plain_value	`data_fd2_battle_compose_parallax_scroll_y_rows` 清為 0	000132b3,000132e6	agent	0 的初始化：合成呼叫結束後還原，只在本次合成時生效	
 S:000132f5:R	local_var	框架 −0x18 的區域變數：移動前的 pos_y（src 的 saved_pos_y）	000132f5	agent	迴圈結束 JGE 跳來時 ESP 為入口 −0x1C，[ESP+0x4] 即 −0x18；減 1 成為新的 Y	
 S:000132f5:W	local_var	框架 −0x18 的區域變數：移動後的 pos_y（src 的 saved_pos_y）	000132f5,000132f9	agent	DEC 的寫入端	
 S:000132f9:R	local_var	框架 −0x18 的區域變數：移動後的 pos_y（src 的 saved_pos_y）	000132f9,000132fd	agent	取低 byte 寫回 +0x01	
-M:000132fd:W	struct_field	`runtime_char` +0x01 `pos_y`（uint8，地圖格 Y）	000132f9,000132fd	agent	寫入移動後的 Y（原值 − 1）	
+M:000132fd:W	struct_field	`runtime_char.pos_y`	000132f9,000132fd	agent	寫入移動後的 Y（原值 − 1） 【中性寫法】`runtime_char` +0x01 `pos_y`（uint8，地圖格 Y）	
 S:00013300:R	local_var	框架 −0x14 的區域變數：視窗捲動格數（src 的 scroll_window_flag）	00013300,00013304	agent	ESP 為入口 −0x1C，[ESP+0x8] 即 −0x14；加到視窗原點 Y（0x53AAD），之後 0x13310 跳到 fd2_walk_step_down 的共用尾段 0x12FF0	

@@ -1,4 +1,4 @@
 key	class	target	basis	judge	note	range
 I:0001d4d5:1	plain_value	寫進 0x53B13（status effect 音效樣本庫緩衝區指標）的值 0：空指標初始化	0001d4d5,0001d4f0	agent	MOV dword ptr [0x53B13],0 把指標清成 0，0x1D4F0 再以 fd2_load_dat_resource 的回傳值覆寫；0 是空指標的字面初始化，不需名稱	
-I:0001d4df:0	named_const	fd2_load_dat_resource 第 3 個參數：FDOTHER.DAT 的資源編號 0x50（status effect／法術音效樣本庫）	0001d4df,0001d4e3,0001d4e8	agent	依推入順序為第 3 個堆疊參數，fd2_load_dat_resource 的紀錄記為資源編號（TOC 項位於 編號×4＋6）；檔名參數 0x51A4D 是 FDOTHER.DAT 字串，資源編號是遊戲資源 ID	
+I:0001d4df:0	named_const	`FDOTHER_SPELL_SFX_BANK`	0001d4df,0001d4e3,0001d4e8	agent	依推入順序為第 3 個堆疊參數，fd2_load_dat_resource 的紀錄記為資源編號（TOC 項位於 編號×4＋6）；檔名參數 0x51A4D 是 FDOTHER.DAT 字串，資源編號是遊戲資源 ID 【中性寫法】fd2_load_dat_resource 第 3 個參數：FDOTHER.DAT 的資源編號 0x50（status effect／法術音效樣本庫）	
 I:0001d4e1:0	plain_value	fd2_load_dat_resource 第 2 個參數：要先釋放的舊緩衝區指標，值 0（不釋放）	0001d4e1,0001d4e8	agent	依推入順序為第 2 個堆疊參數，fd2_load_dat_resource 在 0x111CB 判斷為 0 時不呼叫 free；這裡傳空指標字面值，不是 0x53B13 目前的值	

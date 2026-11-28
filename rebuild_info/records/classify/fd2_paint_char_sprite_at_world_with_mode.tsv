@@ -2,38 +2,38 @@ key	class	target	basis	judge	note	range
 S:0001da27:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：要繪製的角色在 runtime_char 陣列中的索引	0001da16,0001da20-0001da24,0001da27,0001da2b-0001da3b	agent	__CHK 以 RET 4 取走 PUSH 0x28 的參數，四個 PUSH 與 SUB ESP,0x4 後 ESP 為入口 −0x14，[ESP+0x20] 即入口 +0xC；乘 0x50 加上 data_fd2_battle_runtime_char_array_ptr 得該角色的 runtime_char 位址；呼叫者 0x1404C、0x1A382、0x1EA4E 推入的都是角色索引	
 I:0001da2d:1	stride_part	runtime_char 元素大小 0x50 的乘法分解：SHL 2 得 idx×4，加回 idx 得 5×idx	0001da27-0001da30	agent	EDX=EAX=idx，EAX 左移 2 後 ADD EAX,EDX	
 I:0001da32:1	stride_part	runtime_char 元素大小 0x50 的乘法分解：SHL 4 把 5×idx 乘 16 得 idx×0x50	0001da30-0001da3b	agent	EAX = idx×0x50 加上 [0x53A45] 的陣列起點得第 idx 個元素位址，供之後五個欄位讀取	
-M:0001da3d:R	struct_field	`runtime_char` +0x00 `pos_x`（uint8），陣列元素由參數索引：角色的戰場 x 座標（格）	0001da3b,0001da3d,0001da53-0001da6e,0001db16,0001db1c	agent	EAX 是陣列起點 + idx×0x50；讀進 ESI 後以有號比較檢查 視窗原點 x − 1 ≤ x ≤ 視窗原點 x + data_fd2_battle_view_window_width_tiles，超出就跳到共用尾段 0x22BBE 不畫；之後減去原點 x 乘 0x18 得欄位移	
-M:0001da40:R	struct_field	`runtime_char` +0x01 `pos_y`（uint8），陣列元素由參數索引：角色的戰場 y 座標（格）	0001da40,0001da74-0001da90,0001daf8-0001db05	agent	讀進 EBP 後以有號比較檢查 視窗原點 y − 1 ≤ y ≤ 視窗原點 y + data_fd2_battle_view_window_height_tiles + 1，超出就不畫；之後減去原點 y、乘列距再乘 0x18 得列位移	
-M:0001da44:R	struct_field	`runtime_char` +0x02 `sprite_slot`（uint8），陣列元素由參數索引：角色在 sprite 快取中的圖像編號	0001da44,0001dadf,0001dae9	agent	讀進 EDI 後乘 0xC（每個圖像 4 面向 × 3 畫格的 12 項）加到 sprite 位移表索引	
-M:0001da48:R	struct_field	`runtime_char` +0x03 `facing`（uint8），陣列元素由參數索引：面向（0 下、1 左、2 上、3 右）	0001da48,0001da96-0001dabc,0001dae2-0001dae9	agent	讀進 EDX；0 選 列距×4、1 選 −4、2 選 −列距×4，其他值選 +4 作為每一行走相位的位移，依位移方向對應下、左、上、右；之後乘 3 加到 sprite 位移表索引	
-M:0001da4c:R	struct_field	`runtime_char` +0x04 `walk_phase`（uint8），陣列元素由參數索引：行走相位	0001da4c,0001da50	agent	讀進 EAX 後立刻存到框架 −0x14，供選畫格計數（0x1DAC1）與乘上面向位移（0x1DB21）兩處讀回	
+M:0001da3d:R	struct_field	`runtime_char.pos_x`	0001da3b,0001da3d,0001da53-0001da6e,0001db16,0001db1c	agent	EAX 是陣列起點 + idx×0x50；讀進 ESI 後以有號比較檢查 視窗原點 x − 1 ≤ x ≤ 視窗原點 x + data_fd2_battle_view_window_width_tiles，超出就跳到共用尾段 0x22BBE 不畫；之後減去原點 x 乘 0x18 得欄位移 【中性寫法】`runtime_char` +0x00 `pos_x`（uint8），陣列元素由參數索引：角色的戰場 x 座標（格）	
+M:0001da40:R	struct_field	`runtime_char.pos_y`	0001da40,0001da74-0001da90,0001daf8-0001db05	agent	讀進 EBP 後以有號比較檢查 視窗原點 y − 1 ≤ y ≤ 視窗原點 y + data_fd2_battle_view_window_height_tiles + 1，超出就不畫；之後減去原點 y、乘列距再乘 0x18 得列位移 【中性寫法】`runtime_char` +0x01 `pos_y`（uint8），陣列元素由參數索引：角色的戰場 y 座標（格）	
+M:0001da44:R	struct_field	`runtime_char.sprite_slot`	0001da44,0001dadf,0001dae9	agent	讀進 EDI 後乘 0xC（每個圖像 4 面向 × 3 畫格的 12 項）加到 sprite 位移表索引 【中性寫法】`runtime_char` +0x02 `sprite_slot`（uint8），陣列元素由參數索引：角色在 sprite 快取中的圖像編號	
+M:0001da48:R	struct_field	`runtime_char.facing`	0001da48,0001da96-0001dabc,0001dae2-0001dae9	agent	讀進 EDX；0 選 列距×4、1 選 −4、2 選 −列距×4，其他值選 +4 作為每一行走相位的位移，依位移方向對應下、左、上、右；之後乘 3 加到 sprite 位移表索引 【中性寫法】`runtime_char` +0x03 `facing`（uint8），陣列元素由參數索引：面向（0 下、1 左、2 上、3 右）	
+M:0001da4c:R	struct_field	`runtime_char.walk_phase`	0001da4c,0001da50	agent	讀進 EAX 後立刻存到框架 −0x14，供選畫格計數（0x1DAC1）與乘上面向位移（0x1DB21）兩處讀回 【中性寫法】`runtime_char` +0x04 `walk_phase`（uint8），陣列元素由參數索引：行走相位	
 S:0001da50:W	local_var	框架 −0x14：runtime_char +0x04 行走相位	0001da24,0001da4c,0001da50,0001dac1,0001db21	agent	SUB ESP,0x4 後 ESP 為入口 −0x14，[ESP] 即框架 −0x14（SUB ESP,0x4 配置的唯一區域槽）；src/ 以區域變數 walk_phase 保存同一個值	
 S:0001da9a:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目的緩衝區的列距（byte）	0001da96-0001da9e,0001dac1	agent	ESP 為入口 −0x14，[ESP+0x1C] 即入口 +8；面向 0 時讀進 ECX 左移 2 得 列距×4，即每一行走相位向下 4 條像素列的位移	
-I:0001da9e:1	named_const	面向 0／2 時每一行走相位的垂直位移 4 條像素列：SHL 2 把（正或負的）列距乘 4；src/ 寫成 `<< 2`，沒有具名常數	0001da9a,0001da9e,0001dab4-0001daba,0001db21,0001db24	agent	畫面幾何：面向 0 直接到這裡、面向 2 先 NEG 再跳回這裡，得 ±列距×4，與面向 1／3 的 ∓4 像素同為每一相位 4 像素的行走步距；之後在 0x1DB24 乘上行走相位	
-I:0001daa3:1	named_const	面向值 1（向左）；src/ 寫成字面值 1，沒有具名常數	0001daa3,0001daa6,0001daa8	agent	列舉值：CMP EDX,0x1 成立時選 −4（向左 4 像素）的行走位移	
-I:0001daa8:1	named_const	面向 1（向左）時每一行走相位的目的位移 −4（4 像素）；src/ 寫成字面值 0xfffffffc，沒有具名常數	0001daa8,0001daad,0001db24	agent	畫面幾何：0xFFFFFFFC 即 −4，在 0x1DB24 乘上行走相位使角色每一相位向左偏移 4 像素	
-I:0001daaf:1	named_const	面向值 2（向上）；src/ 寫成字面值 2，沒有具名常數	0001daaf,0001dab2,0001dab4	agent	列舉值：CMP EDX,0x2 成立時把列距取負再左移 2，得 −列距×4（向上 4 條像素列）	
+I:0001da9e:1	named_const	`2`	0001da9a,0001da9e,0001dab4-0001daba,0001db21,0001db24	agent	畫面幾何：面向 0 直接到這裡、面向 2 先 NEG 再跳回這裡，得 ±列距×4，與面向 1／3 的 ∓4 像素同為每一相位 4 像素的行走步距；之後在 0x1DB24 乘上行走相位 【中性寫法】面向 0／2 時每一行走相位的垂直位移 4 條像素列：SHL 2 把（正或負的）列距乘 4；src/ 寫成 `<< 2`，沒有具名常數	
+I:0001daa3:1	named_const	`FACING_LEFT`	0001daa3,0001daa6,0001daa8	agent	列舉值：CMP EDX,0x1 成立時選 −4（向左 4 像素）的行走位移 【中性寫法】面向值 1（向左）；src/ 寫成字面值 1，沒有具名常數	
+I:0001daa8:1	named_const	`-WALK_STEP_PIXELS_PER_FRAME`	0001daa8,0001daad,0001db24	agent	畫面幾何：0xFFFFFFFC 即 −4，在 0x1DB24 乘上行走相位使角色每一相位向左偏移 4 像素 【中性寫法】面向 1（向左）時每一行走相位的目的位移 −4（4 像素）；src/ 寫成字面值 0xfffffffc，沒有具名常數	
+I:0001daaf:1	named_const	`FACING_UP`	0001daaf,0001dab2,0001dab4	agent	列舉值：CMP EDX,0x2 成立時把列距取負再左移 2，得 −列距×4（向上 4 條像素列） 【中性寫法】面向值 2（向上）；src/ 寫成字面值 2，沒有具名常數	
 S:0001dab4:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目的緩衝區的列距（byte）	0001da9e,0001dab4,0001dab8,0001daba	agent	ESP 為入口 −0x14，[ESP+0x1C] 即入口 +8；面向 2 時讀進 ECX、NEG 後跳回 0x1DA9E 左移 2，得 −列距×4	
-I:0001dabc:1	named_const	面向 3（向右，以及 0～2 以外的任何值）時每一行走相位的目的位移 +4（4 像素）；src/ 寫成字面值 4，沒有具名常數	0001dab2,0001dabc,0001db24	agent	畫面幾何：面向不是 0、1、2 時落到這裡，乘上行走相位使角色每一相位向右偏移 4 像素	
+I:0001dabc:1	named_const	`WALK_STEP_PIXELS_PER_FRAME`	0001dab2,0001dabc,0001db24	agent	畫面幾何：面向不是 0、1、2 時落到這裡，乘上行走相位使角色每一相位向右偏移 4 像素 【中性寫法】面向 3（向右，以及 0～2 以外的任何值）時每一行走相位的目的位移 +4（4 像素）；src/ 寫成字面值 4，沒有具名常數	
 I:0001dac1:1	plain_value	0：行走相位是否為 0 的比較值	0001dac1,0001dac5	agent	CMP [ESP],0 後 JNZ；相位為 0 用 data_fd2_graphics_chapter_ambient_palette_anim_idx，否則用 data_fd2_graphics_chapter_walk_anim_alt_palette_idx	
 S:0001dac1:R	local_var	框架 −0x14：runtime_char +0x04 行走相位	0001da50,0001dac1,0001dac5	agent	ESP 為入口 −0x14，[ESP] 即框架 −0x14；決定畫格計數取哪一個 0～3 循環的全域	
-I:0001dad5:1	named_const	畫格計數值 3（每個面向的 sprite 畫格數，0～3 循環計數的折返點）；src/ 寫成字面值 3，沒有具名常數	0001dac7-0001dad8,0001daeb	agent	等於陣列長度：sprite 位移表每個面向 3 項（0x1DAE2-0x1DAE7 乘 3），計數 0～3 中的 3 超出範圍，折返成 1，形成 0、1、2、1 的循環	
+I:0001dad5:1	named_const	`CHAR_SPRITE_FRAMES_PER_FACING`	0001dac7-0001dad8,0001daeb	agent	等於陣列長度：sprite 位移表每個面向 3 項（0x1DAE2-0x1DAE7 乘 3），計數 0～3 中的 3 超出範圍，折返成 1，形成 0、1、2、1 的循環 【中性寫法】畫格計數值 3（每個面向的 sprite 畫格數，0～3 循環計數的折返點）；src/ 寫成字面值 3，沒有具名常數	
 I:0001dada:1	plain_value	1：計數值 3 折返後使用的畫格索引	0001dada,0001daeb	agent	0、1、2、1 來回循環中的中間畫格，直接加到 sprite 位移表索引	
 I:0001dadf:2	stride_part	sprite 位移表每個圖像 0xC 項（4 面向 × 3 畫格）	0001dadf,0001dae9	agent	EDI 是 runtime_char +0x02 的圖像編號，乘 0xC 後加到索引	
 I:0001dae4:1	stride_part	每個面向 3 項的乘法分解：SHL 2 得 facing×4，減 facing 得 facing×3	0001dae2-0001dae9	agent	EAX=EDX=面向，左移 2 後 SUB EAX,EDX	
 M:0001daf3:R	array_elem	`data_fd2_portrait_sprite_cache` 指向的 sprite 快取開頭的位移表（每項 4 byte，從快取起點到該 sprite RLE 串流的 byte 位移），第「圖像編號×0xC + 面向×3 + 畫格」項	0001dadf-0001daf6,0001db35,0001db57	agent	讀 [EDX+EAX*4]，EDX 是 [0x53A61] 的快取起點；加回起點得 RLE 串流位址，以第 1 個參數傳給兩個繪圖函式（兩者紀錄中第 1 個參數都是 24×24 RLE 來源串流）	
 S:0001db00:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目的緩衝區的列距（byte）	0001daf8-0001db05	agent	ESP 為入口 −0x14，[ESP+0x1C] 即入口 +8；(y − 視窗原點 y) 乘列距，再乘 0x18 得視窗內圖塊列位移	
 I:0001db05:2	stride_part	視窗內圖塊列距 24×列距：每格圖塊高 24 條像素列	0001db00,0001db05,0001db13	agent	EDX =（y − 原點 y）× 列距，IMUL 0x18 得列位移存進 EBX，在 0x1DB13 加到基底	
-I:0001db08:2	named_const	角色 sprite 畫在所在格上方 6 條像素列：列距乘 6 後從目的緩衝區基底減去；src/ 寫成 `dst_stride * 6`，沒有具名常數	0001db08,0001db0d,0001db11	agent	畫面幾何：與 fd2_paint_char_sprite_at_world_pos 的 0x75D8（比地形圖塊位移 0x8088 少 6 條像素列）是同一個 6 像素的上移	
+I:0001db08:2	named_const	`6`	0001db08,0001db0d,0001db11	agent	畫面幾何：與 fd2_paint_char_sprite_at_world_pos 的 0x75D8（比地形圖塊位移 0x8088 少 6 條像素列）是同一個 6 像素的上移 【中性寫法】角色 sprite 畫在所在格上方 6 條像素列：列距乘 6 後從目的緩衝區基底減去；src/ 寫成 `dst_stride * 6`，沒有具名常數	
 S:0001db08:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目的緩衝區的列距（byte）	0001db08,0001db11	agent	ESP 為入口 −0x14，[ESP+0x1C] 即入口 +8；乘 6 得上移 6 條像素列的 byte 數	
 S:0001db0d:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：目的緩衝區中戰場視窗原點格左上角的線性位址	0001db0d,0001db11,0001db13,0001db1f,0001db27,0001db34,0001db56	agent	ESP 為入口 −0x14，[ESP+0x18] 即入口 +4；減去 列距×6 後加上列、欄與行走位移，得到以第 2 個參數傳給繪圖函式的目的位址；呼叫者傳 [0x53A49]+0x8088（列距 0x1C8 的工作區，0x14055-0x1405F）或 0xA0504（VGA 畫面，列距 0x140，0x1EA54）	
 D:0001db13:1	compiler_idiom	LEA EDX,[EDI+EBX*1] 的 SIB 倍率 1 與位移 0：基底減上移量 + 圖塊列位移	0001db11,0001db13,0001db1f	agent	倍率 1 與位移 0 只是以 LEA 做兩暫存器相加的編碼，沒有原始碼數值	
 I:0001db1c:2	stride_part	視窗內圖塊欄距 0x18：每格圖塊寬 24 像素（byte）	0001db16-0001db1f	agent	ESI = x − data_fd2_battle_view_window_origin_x，IMUL 0x18 換成 byte 位移後加到列位移	
 S:0001db21:R	local_var	框架 −0x14：runtime_char +0x04 行走相位	0001da50,0001db21,0001db24,0001db27	agent	ESP 為入口 −0x14，[ESP] 即框架 −0x14；IMUL EDX,ECX 乘上依面向選的位移後加到目的位址	
-I:0001db29:1	named_const	繪製模式 0：以 fd2_tile_blit_24x24_passthrough 照原色繪製；src/ 寫成字面值 0，沒有具名常數	0001db29,0001db2e,0001db36	agent	列舉值：第 4 參數等於 0 時呼叫照原色繪圖函式，不等於 0 時再比較 2	
+I:0001db29:1	named_const	`CHAR_SPRITE_PAINT_NORMAL`	0001db29,0001db2e,0001db36	agent	列舉值：第 4 參數等於 0 時呼叫照原色繪圖函式，不等於 0 時再比較 2 【中性寫法】繪製模式 0：以 fd2_tile_blit_24x24_passthrough 照原色繪製；src/ 寫成字面值 0，沒有具名常數	
 S:0001db29:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：繪製模式（0 照原色、2 單色剪影、其他值不畫）	0001db29,0001db2e,0001db43,0001db48	agent	ESP 為入口 −0x14，[ESP+0x24] 即入口 +0x10；呼叫者推入 2（0x1404A、0x1A380、0x1EA4C）或 0（0x140A0、0x1A45B、0x1EAFE）	
 S:0001db30:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目的緩衝區的列距（byte）	0001db30-0001db36	agent	推入前 ESP 為入口 −0x14，[ESP+0x1C] 即入口 +8；成為 fd2_tile_blit_24x24_passthrough 的第 3 個參數，該函式紀錄中第 3 個參數是目的緩衝區的列距	
-I:0001db43:1	named_const	繪製模式 2：以 fd2_tile_blit_24x24_solid_color 畫單色剪影；src/ 寫成字面值 2，沒有具名常數	0001db43,0001db48,0001db58	agent	列舉值：第 4 參數等於 2 時呼叫單色繪圖函式，其他值跳到共用尾段 0x22BBE 不畫	
+I:0001db43:1	named_const	`CHAR_SPRITE_PAINT_SILHOUETTE`	0001db43,0001db48,0001db58	agent	列舉值：第 4 參數等於 2 時呼叫單色繪圖函式，其他值跳到共用尾段 0x22BBE 不畫 【中性寫法】繪製模式 2：以 fd2_tile_blit_24x24_solid_color 畫單色剪影；src/ 寫成字面值 2，沒有具名常數	
 S:0001db43:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：繪製模式	0001db43,0001db48	agent	ESP 為入口 −0x14，[ESP+0x24] 即入口 +0x10；不是 0 的路徑上再與 2 比較	
 S:0001db4e:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：原樣推入成 fd2_tile_blit_24x24_solid_color 的第 4 個參數，該函式從不讀取	0001db4e,0001db58,0001db5d	agent	推入前 ESP 為入口 −0x14，[ESP+0x28] 即入口 +0x14；solid_color 紀錄中第 4 參數從不被讀，填色取自第 3 參數（列距）的低 byte；呼叫者在模式 2 推入 0xFD（0x14045、0x1A37B、0x1EA47），模式 0 推入 0	
 S:0001db52:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目的緩衝區的列距（byte），同時決定單色剪影的填色	0001db4e,0001db52,0001db58	agent	PUSH [ESP+0x28] 後 ESP 為入口 −0x18，[ESP+0x20] 即入口 +8；成為 solid_color 的第 3 個參數，該函式紀錄中它是列距、低 byte 是填色值，所以實際填色是 0xC8（列距 0x1C8）或 0x40（列距 0x140）	

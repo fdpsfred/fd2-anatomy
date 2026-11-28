@@ -1,7 +1,7 @@
 key	class	target	basis	judge	note	range
 S:0004e589:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：RLE 圖像的位址，圖像 +0x0 是 uint16 每列像素數、+0x2 是 uint16 列數、+0x4 起是命令 byte 串流	0004e583,0004e584,0004e589,0004e58c,0004e594,0004e5c8	agent	PUSH EBP 與 MOV EBP,ESP 後 EBP 為入口 −4，[EBP+0x8] 即入口 +4；載入 ESI 後以 LODSW 讀兩個 word，再以 LODSB 讀命令串流	
-M:0004e58c:R	struct_field	參數 1 指向的 RLE 圖像 +0x0（uint16，每列像素數）	0004e58c,0004e58e,0004e5b1,0004e5b8,0004e5c1	agent	LODSW 讀入 AX 後存進 0x627B4，之後零擴展用來算換列跳躍量（列距減寬度），每列開頭也從 0x627B4 重載進 BX 當本列剩餘寬度	
-M:0004e594:R	struct_field	參數 1 指向的 RLE 圖像 +0x2（uint16，列數）	0004e594,0004e596,0004e62f,0004e636	agent	LODSW 讀入 AX 後存進 0x627B6，每畫完一列以 DEC word 遞減，減到 0 結束；ESI 此後指向圖像 +0x4 的命令串流	
+M:0004e58c:R	struct_field	`image_header.width`	0004e58c,0004e58e,0004e5b1,0004e5b8,0004e5c1	agent	LODSW 讀入 AX 後存進 0x627B4，之後零擴展用來算換列跳躍量（列距減寬度），每列開頭也從 0x627B4 重載進 BX 當本列剩餘寬度 【中性寫法】參數 1 指向的 RLE 圖像 +0x0（uint16，每列像素數）	
+M:0004e594:R	struct_field	`image_header.height`	0004e594,0004e596,0004e62f,0004e636	agent	LODSW 讀入 AX 後存進 0x627B6，每畫完一列以 DEC word 遞減，減到 0 結束；ESI 此後指向圖像 +0x4 的命令串流 【中性寫法】參數 1 指向的 RLE 圖像 +0x2（uint16，列數）	
 S:0004e59c:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目的 x 位移（以 byte 計，直接加到起點位址）	0004e59c,0004e5ad	agent	[EBP+0xC] 即入口 +8；載入 ECX 後直接加到 EDI	
 S:0004e59f:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目的 y（列號，乘以列距）	0004e59f,0004e5a9,0004e5ab	agent	[EBP+0x10] 即入口 +0xC；載入 EAX 後以 MUL EDX 乘第 5 個參數，積加到 EDI	
 S:0004e5a2:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目的緩衝區的基底線性位址	0004e5a2,0004e5ab,0004e5ad	agent	[EBP+0x14] 即入口 +0x10；起點 EDI = 參數 4 + 參數 3 × 參數 5 + 參數 2，之後由 STOSB／REP STOSB 寫入	

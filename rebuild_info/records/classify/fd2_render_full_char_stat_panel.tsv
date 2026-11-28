@@ -3,113 +3,113 @@ S:00017fd1:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：面板目的
 S:00017fd5:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：戰場 `runtime_char` 陣列索引	00017fd5,00017fd9	agent	ESP 為入口 −0x18，+0x1C 得 +4	
 I:00017fdb:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：SHL 2 後加回原值得 ×5	00017fd9-00017fde	agent	索引 ×5	
 I:00017fe0:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：×5 後 SHL 4 得 ×0x50	00017fe0,00017fe3,00017fe9	agent	加上 0x53A45 得角色紀錄 EBX	
-M:00017feb:R	struct_field	`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x40 `hp_current`（以 MOVSX 有號擴展）	00017feb,00017fef	agent	存框架 −0x14	
+M:00017feb:R	struct_field	`runtime_char.hp_current`	00017feb,00017fef	agent	存框架 −0x14 【中性寫法】`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x40 `hp_current`（以 MOVSX 有號擴展）	
 S:00017fef:W	local_var	框架 −0x14：目前 HP	00017fef	agent	ESP 為入口 −0x18，+4 得 −0x14	
-M:00017ff3:R	struct_field	`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x42 `hp_max`（有號擴展）	00017ff3,00018002,0001803a,00018055,00018056	agent	存 ESI	
-M:00017ff7:R	struct_field	`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x44 `mp_current`（有號擴展）	00017ff7,00017ffb	agent	存框架 −0x18	
+M:00017ff3:R	struct_field	`runtime_char.hp_max`	00017ff3,00018002,0001803a,00018055,00018056	agent	存 ESI 【中性寫法】`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x42 `hp_max`（有號擴展）	
+M:00017ff7:R	struct_field	`runtime_char.mp_current`	00017ff7,00017ffb	agent	存框架 −0x18 【中性寫法】`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x44 `mp_current`（有號擴展）	
 S:00017ffb:W	local_var	框架 −0x18：目前 MP	00017ffb	agent	ESP 為入口 −0x18，+0 即 −0x18	
-M:00017ffe:R	struct_field	`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x46 `mp_max`（有號擴展）	00017ffe,0001801d,0001806d,00018088,00018089	agent	存 EBP	
+M:00017ffe:R	struct_field	`runtime_char.mp_max`	00017ffe,0001801d,0001806d,00018088,00018089	agent	存 EBP 【中性寫法】`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x46 `mp_max`（有號擴展）	
 S:00018003:R	local_var	框架 −0x14：目前 HP	00018002,00018003,00018015	agent	PUSH ESI 後 ESP 為入口 −0x1C，+8 得 −0x14；fd2_render_hp_or_mp_bar_proportional 第 4 個參數，第 5 個是 HP 上限	
-I:00018007:0	named_const	HP 橫條填滿精靈的起始索引 0x17	00018007,00018015	agent	fd2_render_hp_or_mp_bar_proportional 第 3 個參數	
-I:00018009:0	named_const	面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	00018009,00018015	agent	fd2_render_hp_or_mp_bar_proportional 第 2 個參數	
+I:00018007:0	named_const	`UI_SPRITE_HP_BAR_START`	00018007,00018015	agent	fd2_render_hp_or_mp_bar_proportional 第 3 個參數 【中性寫法】HP 橫條填滿精靈的起始索引 0x17	
+I:00018009:0	named_const	`SCREEN_PITCH`	00018009,00018015	agent	fd2_render_hp_or_mp_bar_proportional 第 2 個參數 【中性寫法】面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
 D:0001800e:1	plain_value	面板內 HP 橫條的位移 0x2A06（第 33 列、第 198 欄）	0001800e,00018014,00018015	agent	fd2_render_hp_or_mp_bar_proportional 第 1 個參數	
 S:0001801e:R	local_var	框架 −0x18：目前 MP	0001801d,0001801e,00018030	agent	PUSH EBP 後 ESP 為入口 −0x1C，+4 得 −0x18；fd2_render_hp_or_mp_bar_proportional 第 4 個參數	
-I:00018022:0	named_const	MP 橫條填滿精靈的起始索引 0x1A	00018022,00018030	agent	fd2_render_hp_or_mp_bar_proportional 第 3 個參數	
-I:00018024:0	named_const	面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	00018024,00018030	agent	fd2_render_hp_or_mp_bar_proportional 第 2 個參數	
+I:00018022:0	named_const	`UI_SPRITE_MP_BAR_START`	00018022,00018030	agent	fd2_render_hp_or_mp_bar_proportional 第 3 個參數 【中性寫法】MP 橫條填滿精靈的起始索引 0x1A	
+I:00018024:0	named_const	`SCREEN_PITCH`	00018024,00018030	agent	fd2_render_hp_or_mp_bar_proportional 第 2 個參數 【中性寫法】面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
 D:00018029:1	plain_value	面板內 MP 橫條的位移 0x41C6（第 52 列、第 198 欄）	00018029,0001802f,00018030	agent	fd2_render_hp_or_mp_bar_proportional 第 1 個參數	
 I:00018038:0	plain_value	顯示位數 3	00018038,0001804b	agent	fd2_render_number_red_when_full 第 5 個參數	
 S:0001803b:R	local_var	框架 −0x14：目前 HP	0001803b,0001804b	agent	兩個 PUSH 後 ESP 為入口 −0x20，+0xC 得 −0x14；fd2_render_number_red_when_full 第 3 個參數，第 4 個是 HP 上限	
-I:0001803f:0	named_const	面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	0001803f,0001804b	agent	fd2_render_number_red_when_full 第 2 個參數	
+I:0001803f:0	named_const	`SCREEN_PITCH`	0001803f,0001804b	agent	fd2_render_number_red_when_full 第 2 個參數 【中性寫法】面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
 D:00018044:1	plain_value	面板內目前 HP 數字的位移 0x344B（第 41 列、第 267 欄）	00018044,0001804a,0001804b	agent	fd2_render_number_red_when_full 第 1 個參數	
 I:00018053:0	plain_value	顯示位數 3	00018053,00018063	agent	fd2_render_number_red_when_full 第 5 個參數；第 3、4 個參數都是 HP 上限，所以一定用紅色圖示	
-I:00018057:0	named_const	面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	00018057,00018063	agent	fd2_render_number_red_when_full 第 2 個參數	
+I:00018057:0	named_const	`SCREEN_PITCH`	00018057,00018063	agent	fd2_render_number_red_when_full 第 2 個參數 【中性寫法】面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
 D:0001805c:1	plain_value	面板內 HP 上限數字的位移 0x3465（第 41 列、第 293 欄）	0001805c,00018062,00018063	agent	fd2_render_number_red_when_full 第 1 個參數	
 I:0001806b:0	plain_value	顯示位數 3	0001806b,0001807e	agent	fd2_render_number_red_when_full 第 5 個參數	
 S:0001806e:R	local_var	框架 −0x18：目前 MP	0001806e,0001807e	agent	兩個 PUSH 後 ESP 為入口 −0x20，+8 得 −0x18；fd2_render_number_red_when_full 第 3 個參數，第 4 個是 MP 上限	
-I:00018072:0	named_const	面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	00018072,0001807e	agent	fd2_render_number_red_when_full 第 2 個參數	
+I:00018072:0	named_const	`SCREEN_PITCH`	00018072,0001807e	agent	fd2_render_number_red_when_full 第 2 個參數 【中性寫法】面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
 D:00018077:1	plain_value	面板內目前 MP 數字的位移 0x4ACB（第 59 列、第 267 欄）	00018077,0001807d,0001807e	agent	fd2_render_number_red_when_full 第 1 個參數	
 I:00018086:0	plain_value	顯示位數 3	00018086,00018096	agent	fd2_render_number_red_when_full 第 5 個參數；第 3、4 個參數都是 MP 上限	
-I:0001808a:0	named_const	面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	0001808a,00018096	agent	fd2_render_number_red_when_full 第 2 個參數	
+I:0001808a:0	named_const	`SCREEN_PITCH`	0001808a,00018096	agent	fd2_render_number_red_when_full 第 2 個參數 【中性寫法】面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
 D:0001808f:1	plain_value	面板內 MP 上限數字的位移 0x4AE5（第 59 列、第 293 欄）	0001808f,00018095,00018096	agent	fd2_render_number_red_when_full 第 1 個參數	
 I:0001809e:0	plain_value	顯示位數 2	0001809e,000180b3	agent	fd2_render_decimal_number_to_buffer 第 5 個參數	
-I:000180a0:0	named_const	數字圖示在 UI 精靈表中的基底索引 0x2A（一般顏色的數字）	000180a0,000180b3	agent	fd2_render_decimal_number_to_buffer 第 4 個參數	
-M:000180a2:R	struct_field	`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x21 `level`：等級	000180a2,000180a6,000180b3	agent	fd2_render_decimal_number_to_buffer 第 3 個參數	
-I:000180a7:0	named_const	面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	000180a7,000180b3	agent	fd2_render_decimal_number_to_buffer 第 2 個參數	
+I:000180a0:0	named_const	`UI_SPRITE_DIGITS_GREEN`	000180a0,000180b3	agent	fd2_render_decimal_number_to_buffer 第 4 個參數 【中性寫法】數字圖示在 UI 精靈表中的基底索引 0x2A（一般顏色的數字）	
+M:000180a2:R	struct_field	`runtime_char.level`	000180a2,000180a6,000180b3	agent	fd2_render_decimal_number_to_buffer 第 3 個參數 【中性寫法】`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x21 `level`：等級	
+I:000180a7:0	named_const	`SCREEN_PITCH`	000180a7,000180b3	agent	fd2_render_decimal_number_to_buffer 第 2 個參數 【中性寫法】面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
 D:000180ac:1	plain_value	面板內等級數字的位移 0x29DD（第 33 列、第 157 欄）	000180ac,000180b2,000180b3	agent	fd2_render_decimal_number_to_buffer 第 1 個參數	
 I:000180bb:0	plain_value	顯示位數 2	000180bb,000180d0	agent	fd2_render_decimal_number_to_buffer 第 5 個參數	
-I:000180bd:0	named_const	數字圖示在 UI 精靈表中的基底索引 0x2A（一般顏色的數字）	000180bd,000180d0	agent	fd2_render_decimal_number_to_buffer 第 4 個參數	
-M:000180bf:R	struct_field	`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x3C `exp`：EX 經驗餘額	000180bf,000180c3,000180d0	agent	fd2_render_decimal_number_to_buffer 第 3 個參數	
-I:000180c4:0	named_const	面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	000180c4,000180d0	agent	fd2_render_decimal_number_to_buffer 第 2 個參數	
+I:000180bd:0	named_const	`UI_SPRITE_DIGITS_GREEN`	000180bd,000180d0	agent	fd2_render_decimal_number_to_buffer 第 4 個參數 【中性寫法】數字圖示在 UI 精靈表中的基底索引 0x2A（一般顏色的數字）	
+M:000180bf:R	struct_field	`runtime_char.exp`	000180bf,000180c3,000180d0	agent	fd2_render_decimal_number_to_buffer 第 3 個參數 【中性寫法】`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x3C `exp`：EX 經驗餘額	
+I:000180c4:0	named_const	`SCREEN_PITCH`	000180c4,000180d0	agent	fd2_render_decimal_number_to_buffer 第 2 個參數 【中性寫法】面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
 D:000180c9:1	plain_value	面板內 EX 數字的位移 0x379D（第 44 列、第 157 欄）	000180c9,000180cf,000180d0	agent	fd2_render_decimal_number_to_buffer 第 1 個參數	
 I:000180d8:0	plain_value	顯示位數 2	000180d8,000180ed	agent	fd2_render_decimal_number_to_buffer 第 5 個參數	
-I:000180da:0	named_const	數字圖示在 UI 精靈表中的基底索引 0x2A（一般顏色的數字）	000180da,000180ed	agent	fd2_render_decimal_number_to_buffer 第 4 個參數	
-M:000180dc:R	struct_field	`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x3B（uint8，`move_range`）：移動力	000180dc,000180e0,000180ed	agent	fd2_render_decimal_number_to_buffer 第 3 個參數	
-I:000180e1:0	named_const	面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	000180e1,000180ed	agent	fd2_render_decimal_number_to_buffer 第 2 個參數	
+I:000180da:0	named_const	`UI_SPRITE_DIGITS_GREEN`	000180da,000180ed	agent	fd2_render_decimal_number_to_buffer 第 4 個參數 【中性寫法】數字圖示在 UI 精靈表中的基底索引 0x2A（一般顏色的數字）	
+M:000180dc:R	struct_field	`runtime_char.move_range`	000180dc,000180e0,000180ed	agent	fd2_render_decimal_number_to_buffer 第 3 個參數 【中性寫法】`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x3B（uint8，`move_range`）：移動力	
+I:000180e1:0	named_const	`SCREEN_PITCH`	000180e1,000180ed	agent	fd2_render_decimal_number_to_buffer 第 2 個參數 【中性寫法】面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
 D:000180e6:1	plain_value	面板內移動力數字的位移 0x455D（第 55 列、第 157 欄）	000180e6,000180ec,000180ed	agent	fd2_render_decimal_number_to_buffer 第 1 個參數	
-M:000180f5:R	struct_field	`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x22 `status_turns`[0]：AP 加成狀態	000180f5,000180f9,000180fb	agent	非 0 時 AP 數字改用 0x77 的圖示	
-I:000180fd:1	named_const	數字圖示在 UI 精靈表中的基底索引 0x2A（一般顏色的數字）	000180fd,00018105,00018108	agent	沒有加成時	
-I:00018101:1	named_const	數字圖示在 UI 精靈表中的基底索引 0x77（有狀態加成時的另一種顏色的數字）	00018101,00018105,00018108	agent	有加成時	
+M:000180f5:R	struct_field	`runtime_char.status_turns[STATUS_AP_UP]`	000180f5,000180f9,000180fb	agent	非 0 時 AP 數字改用 0x77 的圖示 【中性寫法】`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x22 `status_turns`[0]：AP 加成狀態	
+I:000180fd:1	named_const	`UI_SPRITE_DIGITS_GREEN`	000180fd,00018105,00018108	agent	沒有加成時 【中性寫法】數字圖示在 UI 精靈表中的基底索引 0x2A（一般顏色的數字）	
+I:00018101:1	named_const	`UI_SPRITE_DIGITS_YELLOW`	00018101,00018105,00018108	agent	有加成時 【中性寫法】數字圖示在 UI 精靈表中的基底索引 0x77（有狀態加成時的另一種顏色的數字）	
 I:00018103:0	plain_value	顯示位數 3	00018103,0001811a	agent	fd2_render_decimal_number_to_buffer 第 5 個參數	
-M:00018109:R	struct_field	`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x48 `ap`（有號擴展）	00018109,0001810d,0001811a	agent	fd2_render_decimal_number_to_buffer 第 3 個參數	
-I:0001810e:0	named_const	面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	0001810e,0001811a	agent	fd2_render_decimal_number_to_buffer 第 2 個參數	
+M:00018109:R	struct_field	`runtime_char.ap`	00018109,0001810d,0001811a	agent	fd2_render_decimal_number_to_buffer 第 3 個參數 【中性寫法】`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x48 `ap`（有號擴展）	
+I:0001810e:0	named_const	`SCREEN_PITCH`	0001810e,0001811a	agent	fd2_render_decimal_number_to_buffer 第 2 個參數 【中性寫法】面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
 D:00018113:1	plain_value	面板內 AP 數字的位移 0x545D（第 67 列、第 157 欄）	00018113,00018119,0001811a	agent	fd2_render_decimal_number_to_buffer 第 1 個參數	
-M:00018122:R	struct_field	`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x23 `status_turns`[1]：DP 加成狀態	00018122,00018126,00018128	agent	非 0 時 DP 數字改用 0x77 的圖示	
-I:0001812a:1	named_const	數字圖示在 UI 精靈表中的基底索引 0x2A（一般顏色的數字）	0001812a,00018132,00018135	agent	沒有加成時	
-I:0001812e:1	named_const	數字圖示在 UI 精靈表中的基底索引 0x77（有狀態加成時的另一種顏色的數字）	0001812e,00018132,00018135	agent	有加成時	
+M:00018122:R	struct_field	`runtime_char.status_turns[STATUS_DP_UP]`	00018122,00018126,00018128	agent	非 0 時 DP 數字改用 0x77 的圖示 【中性寫法】`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x23 `status_turns`[1]：DP 加成狀態	
+I:0001812a:1	named_const	`UI_SPRITE_DIGITS_GREEN`	0001812a,00018132,00018135	agent	沒有加成時 【中性寫法】數字圖示在 UI 精靈表中的基底索引 0x2A（一般顏色的數字）	
+I:0001812e:1	named_const	`UI_SPRITE_DIGITS_YELLOW`	0001812e,00018132,00018135	agent	有加成時 【中性寫法】數字圖示在 UI 精靈表中的基底索引 0x77（有狀態加成時的另一種顏色的數字）	
 I:00018130:0	plain_value	顯示位數 3	00018130,00018147	agent	fd2_render_decimal_number_to_buffer 第 5 個參數	
-M:00018136:R	struct_field	`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x4A `dp`（有號擴展）	00018136,0001813a,00018147	agent	fd2_render_decimal_number_to_buffer 第 3 個參數	
-I:0001813b:0	named_const	面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	0001813b,00018147	agent	fd2_render_decimal_number_to_buffer 第 2 個參數	
+M:00018136:R	struct_field	`runtime_char.dp`	00018136,0001813a,00018147	agent	fd2_render_decimal_number_to_buffer 第 3 個參數 【中性寫法】`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x4A `dp`（有號擴展）	
+I:0001813b:0	named_const	`SCREEN_PITCH`	0001813b,00018147	agent	fd2_render_decimal_number_to_buffer 第 2 個參數 【中性寫法】面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
 D:00018140:1	plain_value	面板內 DP 數字的位移 0x635D（第 79 列、第 157 欄）	00018140,00018146,00018147	agent	fd2_render_decimal_number_to_buffer 第 1 個參數	
 I:0001814f:0	plain_value	顯示位數 3	0001814f,00018164	agent	fd2_render_decimal_number_to_buffer 第 5 個參數	
-I:00018151:0	named_const	數字圖示在 UI 精靈表中的基底索引 0x2A（一般顏色的數字）	00018151,00018164	agent	fd2_render_decimal_number_to_buffer 第 4 個參數；這一欄不看加成狀態	
-M:00018153:R	struct_field	`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x3E（uint16，`base_dx`，以 MOVSX 有號擴展）：DX 基值	00018153,00018157,00018164	agent	fd2_render_decimal_number_to_buffer 第 3 個參數	
-I:00018158:0	named_const	面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	00018158,00018164	agent	fd2_render_decimal_number_to_buffer 第 2 個參數	
+I:00018151:0	named_const	`UI_SPRITE_DIGITS_GREEN`	00018151,00018164	agent	fd2_render_decimal_number_to_buffer 第 4 個參數；這一欄不看加成狀態 【中性寫法】數字圖示在 UI 精靈表中的基底索引 0x2A（一般顏色的數字）	
+M:00018153:R	struct_field	`runtime_char.base_dx`	00018153,00018157,00018164	agent	fd2_render_decimal_number_to_buffer 第 3 個參數 【中性寫法】`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x3E（uint16，`base_dx`，以 MOVSX 有號擴展）：DX 基值	
+I:00018158:0	named_const	`SCREEN_PITCH`	00018158,00018164	agent	fd2_render_decimal_number_to_buffer 第 2 個參數 【中性寫法】面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
 D:0001815d:1	plain_value	面板內 DX 基值數字的位移 0x4535（第 55 列、第 117 欄）	0001815d,00018163,00018164	agent	fd2_render_decimal_number_to_buffer 第 1 個參數	
-M:0001816c:R	struct_field	`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x24 `status_turns`[2]：DX 加成狀態	0001816c,00018170,00018172	agent	非 0 時命中與迴避兩個數字都改用 0x77 的圖示（ESI 保留給第二次呼叫）	
-I:00018174:1	named_const	數字圖示在 UI 精靈表中的基底索引 0x2A（一般顏色的數字）	00018174,0001817c	agent	沒有加成時	
-I:00018178:1	named_const	數字圖示在 UI 精靈表中的基底索引 0x77（有狀態加成時的另一種顏色的數字）	00018178,0001817c	agent	有加成時	
+M:0001816c:R	struct_field	`runtime_char.status_turns[STATUS_DX_UP]`	0001816c,00018170,00018172	agent	非 0 時命中與迴避兩個數字都改用 0x77 的圖示（ESI 保留給第二次呼叫） 【中性寫法】`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x24 `status_turns`[2]：DX 加成狀態	
+I:00018174:1	named_const	`UI_SPRITE_DIGITS_GREEN`	00018174,0001817c	agent	沒有加成時 【中性寫法】數字圖示在 UI 精靈表中的基底索引 0x2A（一般顏色的數字）	
+I:00018178:1	named_const	`UI_SPRITE_DIGITS_YELLOW`	00018178,0001817c	agent	有加成時 【中性寫法】數字圖示在 UI 精靈表中的基底索引 0x77（有狀態加成時的另一種顏色的數字）	
 I:0001817a:0	plain_value	顯示位數 3	0001817a,00018191	agent	fd2_render_decimal_number_to_buffer 第 5 個參數	
-M:00018180:R	struct_field	`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x4C `hit`（命中率，有號擴展）	00018180,00018184,00018191	agent	fd2_render_decimal_number_to_buffer 第 3 個參數	
-I:00018185:0	named_const	面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	00018185,00018191	agent	fd2_render_decimal_number_to_buffer 第 2 個參數	
+M:00018180:R	struct_field	`runtime_char.hit`	00018180,00018184,00018191	agent	fd2_render_decimal_number_to_buffer 第 3 個參數 【中性寫法】`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x4C `hit`（命中率，有號擴展）	
+I:00018185:0	named_const	`SCREEN_PITCH`	00018185,00018191	agent	fd2_render_decimal_number_to_buffer 第 2 個參數 【中性寫法】面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
 D:0001818a:1	plain_value	面板內命中數字的位移 0x5435（第 67 列、第 117 欄）	0001818a,00018190,00018191	agent	fd2_render_decimal_number_to_buffer 第 1 個參數	
 I:00018199:0	plain_value	顯示位數 3	00018199,000181ad	agent	fd2_render_decimal_number_to_buffer 第 5 個參數；第 4 個參數沿用 ESI	
-M:0001819c:R	struct_field	`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x4E `evade`（迴避率，有號擴展）	0001819c,000181a0,000181ad	agent	fd2_render_decimal_number_to_buffer 第 3 個參數	
-I:000181a1:0	named_const	面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	000181a1,000181ad	agent	fd2_render_decimal_number_to_buffer 第 2 個參數	
+M:0001819c:R	struct_field	`runtime_char.evade`	0001819c,000181a0,000181ad	agent	fd2_render_decimal_number_to_buffer 第 3 個參數 【中性寫法】`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x4E `evade`（迴避率，有號擴展）	
+I:000181a1:0	named_const	`SCREEN_PITCH`	000181a1,000181ad	agent	fd2_render_decimal_number_to_buffer 第 2 個參數 【中性寫法】面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
 D:000181a6:1	plain_value	面板內迴避數字的位移 0x6335（第 79 列、第 117 欄）	000181a6,000181ac,000181ad	agent	fd2_render_decimal_number_to_buffer 第 1 個參數	
 I:000181b5:0	flag_value	眨眼旗標 0（假）	000181b5,000181da	agent	fd2_display_dialog_scene 第 9 個參數	
 I:000181b7:0	plain_value	行高 0（單行文字，不換行）	000181b7,000181da	agent	fd2_display_dialog_scene 第 8 個參數	
-I:000181b9:0	plain_value	字形背景色 0（不填背景）	000181b9,000181da	agent	fd2_display_dialog_scene 第 7 個參數；依 fd2_blit_glyph_1bpp_with_outline 的紀錄 0 時不填背景	
-I:000181bb:0	named_const	遊戲文字的陰影色盤索引 0x4C	000181bb,000181da	agent	fd2_display_dialog_scene 第 6 個參數	
-I:000181bd:0	named_const	遊戲文字的字形色盤索引 0xCD	000181bd,000181da	agent	fd2_display_dialog_scene 第 5 個參數	
-I:000181c2:0	named_const	面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	000181c2,000181da	agent	fd2_display_dialog_scene 第 4 個參數	
+I:000181b9:0	plain_value	`DIALOG_TEXT_BG_NONE`	000181b9,000181da	agent	fd2_display_dialog_scene 第 7 個參數；依 fd2_blit_glyph_1bpp_with_outline 的紀錄 0 時不填背景 【中性寫法】字形背景色 0（不填背景）	
+I:000181bb:0	named_const	`DIALOG_TEXT_SHADOW_COLOR`	000181bb,000181da	agent	fd2_display_dialog_scene 第 6 個參數 【中性寫法】遊戲文字的陰影色盤索引 0x4C	
+I:000181bd:0	named_const	`DIALOG_TEXT_FILL_COLOR`	000181bd,000181da	agent	fd2_display_dialog_scene 第 5 個參數 【中性寫法】遊戲文字的字形色盤索引 0xCD	
+I:000181c2:0	named_const	`SCREEN_PITCH`	000181c2,000181da	agent	fd2_display_dialog_scene 第 4 個參數 【中性寫法】面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
 D:000181c7:1	plain_value	面板內角色名稱的位移 0x10A3（第 13 列、第 99 欄）	000181c7,000181cd,000181da	agent	fd2_display_dialog_scene 第 3 個參數	
-M:000181ce:R	struct_field	`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x08 `char_id`	000181ce,000181d2,000181d3,000181da	agent	加 1 當 0x53A7D 遊戲文字的頁編號（角色名稱）	
+M:000181ce:R	struct_field	`runtime_char.char_id`	000181ce,000181d2,000181d3,000181da	agent	加 1 當 0x53A7D 遊戲文字的頁編號（角色名稱） 【中性寫法】`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x08 `char_id`	
 I:000181e2:0	flag_value	眨眼旗標 0（假）	000181e2,0001820b	agent	fd2_display_dialog_scene 第 9 個參數	
 I:000181e4:0	plain_value	行高 0（單行文字，不換行）	000181e4,0001820b	agent	fd2_display_dialog_scene 第 8 個參數	
-I:000181e6:0	plain_value	字形背景色 0（不填背景）	000181e6,0001820b	agent	fd2_display_dialog_scene 第 7 個參數	
-I:000181e8:0	named_const	遊戲文字的陰影色盤索引 0x4C	000181e8,0001820b	agent	fd2_display_dialog_scene 第 6 個參數	
-I:000181ea:0	named_const	遊戲文字的字形色盤索引 0xCD	000181ea,0001820b	agent	fd2_display_dialog_scene 第 5 個參數	
-I:000181ef:0	named_const	面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	000181ef,0001820b	agent	fd2_display_dialog_scene 第 4 個參數	
+I:000181e6:0	plain_value	`DIALOG_TEXT_BG_NONE`	000181e6,0001820b	agent	fd2_display_dialog_scene 第 7 個參數 【中性寫法】字形背景色 0（不填背景）	
+I:000181e8:0	named_const	`DIALOG_TEXT_SHADOW_COLOR`	000181e8,0001820b	agent	fd2_display_dialog_scene 第 6 個參數 【中性寫法】遊戲文字的陰影色盤索引 0x4C	
+I:000181ea:0	named_const	`DIALOG_TEXT_FILL_COLOR`	000181ea,0001820b	agent	fd2_display_dialog_scene 第 5 個參數 【中性寫法】遊戲文字的字形色盤索引 0xCD	
+I:000181ef:0	named_const	`SCREEN_PITCH`	000181ef,0001820b	agent	fd2_display_dialog_scene 第 4 個參數 【中性寫法】面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
 D:000181f4:1	plain_value	面板內種族名稱的位移 0x1113（第 13 列、第 211 欄）	000181f4,000181fa,0001820b	agent	fd2_display_dialog_scene 第 3 個參數	
-M:000181fb:R	struct_field	`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x1F `race_id`（種族編號）	000181fb,000181ff,0001820b	agent	加 0x8C 當遊戲文字的頁編號	
-I:000181ff:1	named_const	遊戲文字中種族名稱的起始頁 0x8C	000181ff,00018204,0001820b	agent	種族編號 + 0x8C 是種族名稱頁	
+M:000181fb:R	struct_field	`runtime_char.race_id`	000181fb,000181ff,0001820b	agent	加 0x8C 當遊戲文字的頁編號 【中性寫法】`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x1F `race_id`（種族編號）	
+I:000181ff:1	named_const	`GAME_TEXT_RACE_NAME_BASE`	000181ff,00018204,0001820b	agent	種族編號 + 0x8C 是種族名稱頁 【中性寫法】遊戲文字中種族名稱的起始頁 0x8C	
 I:00018213:0	flag_value	眨眼旗標 0（假）	00018213,0001823c	agent	fd2_display_dialog_scene 第 9 個參數	
 I:00018215:0	plain_value	行高 0（單行文字，不換行）	00018215,0001823c	agent	fd2_display_dialog_scene 第 8 個參數	
-I:00018217:0	plain_value	字形背景色 0（不填背景）	00018217,0001823c	agent	fd2_display_dialog_scene 第 7 個參數	
-I:00018219:0	named_const	遊戲文字的陰影色盤索引 0x4C	00018219,0001823c	agent	fd2_display_dialog_scene 第 6 個參數	
-I:0001821b:0	named_const	遊戲文字的字形色盤索引 0xCD	0001821b,0001823c	agent	fd2_display_dialog_scene 第 5 個參數	
-I:00018220:0	named_const	面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	00018220,0001823c	agent	fd2_display_dialog_scene 第 4 個參數	
+I:00018217:0	plain_value	`DIALOG_TEXT_BG_NONE`	00018217,0001823c	agent	fd2_display_dialog_scene 第 7 個參數 【中性寫法】字形背景色 0（不填背景）	
+I:00018219:0	named_const	`DIALOG_TEXT_SHADOW_COLOR`	00018219,0001823c	agent	fd2_display_dialog_scene 第 6 個參數 【中性寫法】遊戲文字的陰影色盤索引 0x4C	
+I:0001821b:0	named_const	`DIALOG_TEXT_FILL_COLOR`	0001821b,0001823c	agent	fd2_display_dialog_scene 第 5 個參數 【中性寫法】遊戲文字的字形色盤索引 0xCD	
+I:00018220:0	named_const	`SCREEN_PITCH`	00018220,0001823c	agent	fd2_display_dialog_scene 第 4 個參數 【中性寫法】面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
 D:00018225:1	plain_value	面板內職業名稱的位移 0x113B（第 13 列、第 251 欄）	00018225,0001822b,0001823c	agent	fd2_display_dialog_scene 第 3 個參數	
-M:0001822c:R	struct_field	`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x20 `job_id`	0001822c,00018230,0001823c	agent	加 0x96 當遊戲文字的頁編號	
-I:00018230:1	named_const	遊戲文字中職業名稱的起始頁 0x96	00018230,00018235,0001823c	agent	職業編號 + 0x96 是職業名稱頁	
-I:00018244:1	named_const	UI 精靈表索引 0x35（非敵方角色的隊伍圖示）	00018244,00018256,00018269	agent	`team` 不為 0 時用它	
-M:00018249:R	struct_field	`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x06 `team`	00018249,0001824d,0001824f	agent	0（敵方）時改用精靈 0x36	
-I:00018251:1	named_const	UI 精靈表索引 0x36（敵方角色的隊伍圖示）	00018251,00018256,00018269	agent	fd2_blit_sheet_sprite_at_offset 第 4 個參數	
-I:0001825d:0	named_const	面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	0001825d,00018269	agent	fd2_blit_sheet_sprite_at_offset 第 2 個參數；第 3 個參數是 0x53A81 精靈表	
+M:0001822c:R	struct_field	`runtime_char.job_id`	0001822c,00018230,0001823c	agent	加 0x96 當遊戲文字的頁編號 【中性寫法】`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x20 `job_id`	
+I:00018230:1	named_const	`GAME_TEXT_JOB_NAME_BASE`	00018230,00018235,0001823c	agent	職業編號 + 0x96 是職業名稱頁 【中性寫法】遊戲文字中職業名稱的起始頁 0x96	
+I:00018244:1	named_const	`UI_SPRITE_TEAM_FLAG_ALLY`	00018244,00018256,00018269	agent	`team` 不為 0 時用它 【中性寫法】UI 精靈表索引 0x35（非敵方角色的隊伍圖示）	
+M:00018249:R	struct_field	`runtime_char.team`	00018249,0001824d,0001824f	agent	0（敵方）時改用精靈 0x36 【中性寫法】`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x06 `team`	
+I:00018251:1	named_const	`UI_SPRITE_TEAM_FLAG_ENEMY`	00018251,00018256,00018269	agent	fd2_blit_sheet_sprite_at_offset 第 4 個參數 【中性寫法】UI 精靈表索引 0x36（敵方角色的隊伍圖示）	
+I:0001825d:0	named_const	`SCREEN_PITCH`	0001825d,00018269	agent	fd2_blit_sheet_sprite_at_offset 第 2 個參數；第 3 個參數是 0x53A81 精靈表 【中性寫法】面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
 D:00018262:1	plain_value	面板內隊伍圖示的位移 0x25E5（第 30 列、第 101 欄）	00018262,00018268,00018269	agent	fd2_blit_sheet_sprite_at_offset 第 1 個參數	
-I:00018276:1	named_const	異常狀態欄的個數 3（`runtime_char` +0x25～+0x27）	00018271,00018275,00018276,00018279	agent	ESI 從 0 到 2，達到時 JGE 到共用尾段 0x10B46	
-M:0001827f:R	array_elem	`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x25 起 3 個異常狀態 byte（`status_turns`[3..5]）的第 ESI 個	0001827f,00018284,00018286	agent	非 0 時畫第 ESI 個狀態圖示	
-D:00018288:1	named_const	UI 精靈表中異常狀態圖示的起始索引 0x37	00018288,0001828b,000182a3	agent	第 ESI 個狀態畫精靈 0x37+ESI	
-I:00018292:0	named_const	面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	00018292,000182a3	agent	fd2_blit_sheet_sprite_at_offset 第 2 個參數	
+I:00018276:1	named_const	`STATUS_SLOT_COUNT - STATUS_POISON`	00018271,00018275,00018276,00018279	agent	ESI 從 0 到 2，達到時 JGE 到共用尾段 0x10B46 【中性寫法】異常狀態欄的個數 3（`runtime_char` +0x25～+0x27）	
+M:0001827f:R	array_elem	`runtime_char.status_turns`	0001827f,00018284,00018286	agent	非 0 時畫第 ESI 個狀態圖示 【中性寫法】`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x25 起 3 個異常狀態 byte（`status_turns`[3..5]）的第 ESI 個	
+D:00018288:1	named_const	`UI_SPRITE_STATUS_ICON_FIRST`	00018288,0001828b,000182a3	agent	第 ESI 個狀態畫精靈 0x37+ESI 【中性寫法】UI 精靈表中異常狀態圖示的起始索引 0x37	
+I:00018292:0	named_const	`SCREEN_PITCH`	00018292,000182a3	agent	fd2_blit_sheet_sprite_at_offset 第 2 個參數 【中性寫法】面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
 I:00018297:2	plain_value	異常狀態圖示的水平間距 0x23 像素	00018297,000182a0	agent	第 ESI 個圖示畫在起點 + ESI×0x23	
 D:0001829a:1	plain_value	面板內第一個異常狀態圖示的位移 0x55C2（第 68 列、第 194 欄）	0001829a,000182a0,000182a2,000182a3	agent	fd2_blit_sheet_sprite_at_offset 第 1 個參數	

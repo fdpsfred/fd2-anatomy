@@ -1,14 +1,14 @@
 key	class	target	basis	judge	note	range
-I:0001f569:2	named_const	輸出區寬 0x138 欄的一半 0x9C（156）；src/ 寫成 scale * -0x9C，沒有具名常數	0001f569,0001f575	agent	IMUL EBX,[入口+0xC],0x9C 後 0x1F575 由第 1 個參數減去，得左上角來源 x；是畫面幾何（0x1F612 的欄數 0x138 的一半）	
+I:0001f569:2	named_const	`BATTLE_VIEW_WIDTH / 2`	0001f569,0001f575	agent	IMUL EBX,[入口+0xC],0x9C 後 0x1F575 由第 1 個參數減去，得左上角來源 x；是畫面幾何（0x1F612 的欄數 0x138 的一半） 【中性寫法】輸出區寬 0x138 欄的一半 0x9C（156）；src/ 寫成 scale * -0x9C，沒有具名常數	
 S:0001f569:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：每個輸出像素在來源上前進的定點步長（縮放倍率，0x80 為 1:1）	0001f566,0001f569	agent	SUB ESP,0x1C 後 ESP = 入口 −0x2C，[ESP+0x38] 即入口 +0xC；乘 0x9C 得半寬對應的來源距離	
 S:0001f571:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：畫面中心對應的來源 x 定點座標（0xC00 = 一格圖塊，0x80 = 一個來源像素）	0001f571,0001f575,0001f577	agent	[ESP+0x30] 即入口 +4；減去 scale×0x9C 後放入 EBX，成為左上角來源 x	
 S:0001f579:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：每個輸出像素在來源上前進的定點步長（縮放倍率，0x80 為 1:1）	0001f579-0001f584	agent	[ESP+0x38] 即入口 +0xC；以移位與減法乘 0x60 得半高對應的來源距離	
 I:0001f57f:1	compiler_idiom	scale×0x60 的乘法分解：SHL 2 得 scale×4，再減 scale 得 ×3	0001f57d,0001f57f,0001f582	agent	原始碼是 scale * -0x60（0x60 是輸出 0xC0 列的一半，畫面幾何），移位數 2 沒有原始碼數值對應，是編譯器把乘 0x60 改寫成移位減法的產物	
 I:0001f584:1	compiler_idiom	scale×0x60 的乘法分解：SHL 5 把 scale×3 乘 32 得 ×0x60	0001f584,0001f58b	agent	接在 0x1F582 的 ×3 之後，0x1F58B 由第 2 個參數減去得左上角來源 y；移位數 5 沒有原始碼數值對應	
 S:0001f587:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：畫面中心對應的來源 y 定點座標（單位同 x）	0001f587,0001f58b	agent	[ESP+0x34] 即入口 +8；減去 scale×0x60 後放入 ECX，成為左上角來源 y	
-I:0001f58d:1	named_const	一格圖塊在定點座標中的長度 0xC00（24 像素 × 0x80）；src/ 寫成字面值 0xC00，沒有具名常數	0001f58d,0001f599,0001f59b	agent	ESI=0xC00 後 IDIV ESI，商即左上角來源 x 的圖塊欄號（0x1F59B 存回 ESI）	
+I:0001f58d:1	named_const	`SCALED_BLIT_FP_TILE`	0001f58d,0001f599,0001f59b	agent	ESI=0xC00 後 IDIV ESI，商即左上角來源 x 的圖塊欄號（0x1F59B 存回 ESI） 【中性寫法】一格圖塊在定點座標中的長度 0xC00（24 像素 × 0x80）；src/ 寫成字面值 0xC00，沒有具名常數	
 I:0001f596:1	compiler_idiom	有號除法前的符號擴展 SAR EDX,0x1F	0001f594,0001f596,0001f599	agent	EDX=EBX 後右移 31 填滿符號位，供 0x1F599 IDIV ESI 使用，沒有原始碼數值	
-I:0001f59d:1	named_const	一格圖塊在定點座標中的長度 0xC00（24 像素 × 0x80）；src/ 寫成字面值 0xC00，沒有具名常數	0001f59d,0001f5a9,0001f5b4,0001f5c1,0001f5cb	agent	EDI=0xC00 被重複使用：0x1F5A9 取 x 餘數（圖塊內 x 位移），0x1F5B4 取 y 的商（圖塊列號），0x1F5C1 取 y 餘數，0x1F5CB 在 y 餘數為負時加回一格	
+I:0001f59d:1	named_const	`SCALED_BLIT_FP_TILE`	0001f59d,0001f5a9,0001f5b4,0001f5c1,0001f5cb	agent	EDI=0xC00 被重複使用：0x1F5A9 取 x 餘數（圖塊內 x 位移），0x1F5B4 取 y 的商（圖塊列號），0x1F5C1 取 y 餘數，0x1F5CB 在 y 餘數為負時加回一格 【中性寫法】一格圖塊在定點座標中的長度 0xC00（24 像素 × 0x80）；src/ 寫成字面值 0xC00，沒有具名常數	
 I:0001f5a6:1	compiler_idiom	有號除法前的符號擴展 SAR EDX,0x1F	0001f5a4,0001f5a6,0001f5a9	agent	EDX=EBX 後右移 31，供 0x1F5A9 IDIV EDI 使用，沒有原始碼數值	
 I:0001f5b1:1	compiler_idiom	有號除法前的符號擴展 SAR EDX,0x1F	0001f5af,0001f5b1,0001f5b4	agent	EDX=ECX 後右移 31，供 0x1F5B4 IDIV EDI 使用，沒有原始碼數值	
 S:0001f5b6:W	local_var	框架 −0x14 的 int32：目前輸出列所在的圖塊列號 tile_y（可為負或超出地圖高度）	0001f5b4,0001f5b6	agent	[ESP+0x18] 即入口 −0x14；寫入左上角來源 y 除以 0xC00 的商（向零取整，0x1F5CF 再修正為向下取整）	
@@ -18,16 +18,16 @@ S:0001f5cb:R	local_var	框架 −0x20 的 int32：目前輸出列在圖塊內的
 S:0001f5cb:W	local_var	框架 −0x20 的 int32：目前輸出列在圖塊內的 y 定點位移（0～0xBFF）	0001f5cb	agent	同一條 ADD 的寫回	
 S:0001f5cf:R	local_var	框架 −0x14 的 int32：目前輸出列所在的圖塊列號 tile_y（可為負或超出地圖高度）	0001f5cb,0001f5cf	agent	y 餘數為負時圖塊列號減 1，配合 0x1F5CB 把向零取整改成向下取整	
 S:0001f5cf:W	local_var	框架 −0x14 的 int32：目前輸出列所在的圖塊列號 tile_y（可為負或超出地圖高度）	0001f5cf	agent	同一條 DEC 的寫回	
-I:0001f5d7:1	named_const	一格圖塊在定點座標中的長度 0xC00（24 像素 × 0x80）；src/ 寫成字面值 0xC00，沒有具名常數	0001f5d3,0001f5d5,0001f5d7,0001f5dd	agent	x 餘數（EBX）為負時加上一格長度，0x1F5DD 把圖塊欄號 ESI 減 1，向下取整	
+I:0001f5d7:1	named_const	`SCALED_BLIT_FP_TILE`	0001f5d3,0001f5d5,0001f5d7,0001f5dd	agent	x 餘數（EBX）為負時加上一格長度，0x1F5DD 把圖塊欄號 ESI 減 1，向下取整 【中性寫法】一格圖塊在定點座標中的長度 0xC00（24 像素 × 0x80）；src/ 寫成字面值 0xC00，沒有具名常數	
 S:0001f5de:W	local_var	框架 −0x28 的 int32：左上角來源所在的圖塊欄號 tile_x（每列開始時重新載入）	0001f5de	agent	[ESP+4] 即入口 −0x28；存入修正後的圖塊欄號 ESI，0x1F66C 每列開始時讀回 ESI	
 S:0001f5e2:W	local_var	框架 −0x2C 的 int32：左上角來源在圖塊內的 x 定點位移（0～0xBFF，每列開始時重新載入）	0001f5e2	agent	[ESP] 即入口 −0x2C；存入修正後的圖塊內 x 位移 EBX，0x1F670 每列開始時讀回 EBX	
-D:0001f5ea:1	named_const	輸出區左上角在 320 寬畫面緩衝區中的 byte 位移 0x504（第 4 列第 4 欄：4×0x140+4）；src/ 寫成字面值 0x504，沒有具名常數	0001f5ea,0001f5f0	agent	畫面幾何：312×192 的輸出區放在 (4,4)；呼叫者 fd2_cast_earthquake_spell_with_screen_shake 也以同一位移從緩衝區取出這塊區域	
+D:0001f5ea:1	named_const	`BATTLE_VIEW_SCREEN_OFFSET`	0001f5ea,0001f5f0	agent	畫面幾何：312×192 的輸出區放在 (4,4)；呼叫者 fd2_cast_earthquake_spell_with_screen_shake 也以同一位移從緩衝區取出這塊區域 【中性寫法】輸出區左上角在 320 寬畫面緩衝區中的 byte 位移 0x504（第 4 列第 4 欄：4×0x140+4）；src/ 寫成字面值 0x504，沒有具名常數	
 S:0001f5f0:W	local_var	框架 −0x18 的 int32：目前輸出列在畫面緩衝區中的起點指標	0001f5ea,0001f5f0	agent	[ESP+0x14] 即入口 −0x18；初值為緩衝區 +0x504，0x1F691 每列加 0x140	
-I:0001f5f4:0	named_const	320×200 畫面緩衝區的 byte 數 0xFA00；src/ 寫成字面值 64000，沒有具名常數	0001f5f4,0001f5fc	agent	最先推入，成為 memset（0x375C0）的第 3 個參數（長度），清除整個畫面緩衝區	
+I:0001f5f4:0	named_const	`SCREEN_SIZE`	0001f5f4,0001f5fc	agent	最先推入，成為 memset（0x375C0）的第 3 個參數（長度），清除整個畫面緩衝區 【中性寫法】320×200 畫面緩衝區的 byte 數 0xFA00；src/ 寫成字面值 64000，沒有具名常數	
 I:0001f5f9:0	plain_value	填入值 0	0001f5f9,0001f5fc	agent	memset 的第 2 個參數；把緩衝區清成色號 0，地圖外的像素保持這個底色	
 I:0001f604:1	plain_value	輸出列計數的初值 0	0001f604	agent	for 迴圈從第 0 列開始	
 S:0001f604:W	local_var	框架 −0x24 的 int32：輸出列計數 out_row（0～0xBF）	0001f604,0001f60c	agent	[ESP+8] 即入口 −0x24；初始化為 0 後跳到 0x1F69D 的迴圈條件	
-I:0001f612:1	named_const	輸出區寬 0x138（312 欄）；src/ 寫成字面值 0x138，沒有具名常數	0001f611,0001f612,0001f618	agent	ECX 是欄計數，達 0x138 時結束本列；畫面幾何	
+I:0001f612:1	named_const	`BATTLE_VIEW_WIDTH`	0001f611,0001f612,0001f618	agent	ECX 是欄計數，達 0x138 時結束本列；畫面幾何 【中性寫法】輸出區寬 0x138（312 欄）；src/ 寫成字面值 0x138，沒有具名常數	
 I:0001f62a:1	compiler_idiom	有號除以 0x80 的符號擴展 SAR EDX,0x1F	0001f626-0001f632	agent	EAX=EDX=圖塊內 x 位移；SAR 31 取符號，供後續 SHL 7／SBB 在負數時加上 0x7F 偏移	
 I:0001f62d:1	compiler_idiom	有號除以 0x80 的取整偏移：SHL EDX,7 後 SBB 使負數加 0x7F	0001f62d,0001f630	agent	負數時 EDX=0xFFFFFF80 且 CF=1，SBB EAX,EDX 等於加 0x7F，使 SAR 向零取整；移位數 7 沒有原始碼數值對應	
 I:0001f632:1	plain_value	除以 0x80 的移位數 7：定點位移換成來源像素（0x80 = 一個來源像素）	0001f632,0001f635	agent	原始碼是 src_x_step / 0x80，單位換算係數；結果 0～23 是圖塊精靈列內的 byte 位移，0x1F635 加到 EBP	
@@ -36,10 +36,10 @@ S:0001f638:R	local_var	框架 −0x18 的 int32：目前輸出列在畫面緩衝
 M:0001f63c:R	array_elem	目前圖塊的 24×24 精靈像素資料中，第 (y 位移/0x80) 列、第 (x 位移/0x80) 欄的 byte	0001f635,0001f63c	agent	EDI = 表項所指精靈資料 + 列 byte 位移（框架 −0x1C）+ x/0x80；表項由呼叫者填入圖塊圖像 +6 的像素資料起點	
 M:0001f63e:W	array_elem	輸出畫面緩衝區中本列起點 +out_col 的像素 byte	0001f638,0001f63e	agent	ECX = 欄計數，EAX = 本列起點；只在圖塊欄號 ESI 落在 0～地圖寬度−1 時寫入（0x1F61A-0x1F624 的檢查）	
 S:0001f641:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：每個輸出像素在來源上前進的定點步長（縮放倍率，0x80 為 1:1）	0001f641,0001f645	agent	每畫一欄，圖塊內 x 位移 EBX 加上步長	
-I:0001f645:1	named_const	一格圖塊在定點座標中的長度 0xC00（24 像素 × 0x80）；src/ 寫成字面值 0xC00，沒有具名常數	0001f645,0001f64b	agent	x 位移未達一格時繼續下一欄；達到時換到下一格圖塊	
+I:0001f645:1	named_const	`SCALED_BLIT_FP_TILE - 1`	0001f645,0001f64b	agent	x 位移未達一格時繼續下一欄；達到時換到下一格圖塊 【中性寫法】一格圖塊在定點座標中的長度 0xC00（24 像素 × 0x80）；src/ 寫成字面值 0xC00，沒有具名常數	
 S:0001f64d:R	local_var	框架 −0x14 的 int32：目前輸出列所在的圖塊列號 tile_y（可為負或超出地圖高度）	0001f64d,0001f651	agent	換到右邊下一格時，以本列的圖塊列號重新查表	
-I:0001f651:1	stride_part	圖塊指標表每列 0x40 項：SHL 6 把圖塊列號乘 64	0001f651,0001f65b	agent	0x1F65B 加上新的圖塊欄號 ESI，得表項索引 tile_y×0x40+tile_x	
-I:0001f655:1	named_const	一格圖塊在定點座標中的長度 0xC00（24 像素 × 0x80）；src/ 寫成字面值 0xC00，沒有具名常數	0001f655	agent	x 位移減去一格長度，回到 0～0xBFF；src/ 寫成 src_x_step - 0xC00	
+I:0001f651:1	stride_part	`SCALED_TILE_TABLE_COLS`	0001f651,0001f65b	agent	0x1F65B 加上新的圖塊欄號 ESI，得表項索引 tile_y×0x40+tile_x 【中性寫法】圖塊指標表每列 0x40 項：SHL 6 把圖塊列號乘 64	
+I:0001f655:1	named_const	`SCALED_BLIT_FP_TILE`	0001f655	agent	x 位移減去一格長度，回到 0～0xBFF；src/ 寫成 src_x_step - 0xC00 【中性寫法】一格圖塊在定點座標中的長度 0xC00（24 像素 × 0x80）；src/ 寫成字面值 0xC00，沒有具名常數	
 I:0001f65d:1	stride_part	圖塊指標表每項 4 byte：SHL 2 把表項索引換成 byte 位移	0001f65d,0001f660	agent	再加上第 4 個參數的表位址	
 S:0001f660:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：呼叫者配置的 64×64 dword 圖塊指標表的位址	0001f660,0001f664	agent	[ESP+0x3C] 即入口 +0x10；加上表項 byte 位移後在 0x1F664 讀出表項	
 M:0001f664:R	array_elem	參數 4 指向的圖塊指標表中第 tile_y×0x40+tile_x 項（dword）：該格圖塊精靈像素資料的起點指標	0001f64d-0001f664	agent	表由呼叫者以 malloc(0x4000) 配置，每格填入圖塊圖像位址 +6；tile_x 可能已超出地圖寬度，此時讀到的值只在 0x1F61E 檢查通過後才會被使用	
@@ -49,19 +49,19 @@ S:0001f670:R	local_var	框架 −0x2C 的 int32：左上角來源在圖塊內的
 S:0001f673:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：每個輸出像素在來源上前進的定點步長（縮放倍率，0x80 為 1:1）	0001f673,0001f677	agent	每畫一列，圖塊內 y 位移加上步長	
 S:0001f677:R	local_var	框架 −0x20 的 int32：目前輸出列在圖塊內的 y 定點位移（0～0xBFF）	0001f673,0001f677	agent	y 位移加上步長	
 S:0001f677:W	local_var	框架 −0x20 的 int32：目前輸出列在圖塊內的 y 定點位移（0～0xBFF）	0001f677	agent	同一條 ADD 的寫回	
-I:0001f67b:1	named_const	一格圖塊在定點座標中的長度 0xC00（24 像素 × 0x80）；src/ 寫成字面值 0xC00，沒有具名常數	0001f67b,0001f683	agent	y 位移未達一格時不換圖塊列	
+I:0001f67b:1	named_const	`SCALED_BLIT_FP_TILE - 1`	0001f67b,0001f683	agent	y 位移未達一格時不換圖塊列 【中性寫法】一格圖塊在定點座標中的長度 0xC00（24 像素 × 0x80）；src/ 寫成字面值 0xC00，沒有具名常數	
 S:0001f67b:R	local_var	框架 −0x20 的 int32：目前輸出列在圖塊內的 y 定點位移（0～0xBFF）	0001f67b	agent	與一格長度比較	
 S:0001f685:R	local_var	框架 −0x14 的 int32：目前輸出列所在的圖塊列號 tile_y（可為負或超出地圖高度）	0001f683,0001f685	agent	y 位移達一格時圖塊列號加 1	
 S:0001f685:W	local_var	框架 −0x14 的 int32：目前輸出列所在的圖塊列號 tile_y（可為負或超出地圖高度）	0001f685	agent	同一條 INC 的寫回	
-I:0001f689:1	named_const	一格圖塊在定點座標中的長度 0xC00（24 像素 × 0x80）；src/ 寫成字面值 0xC00，沒有具名常數	0001f689	agent	y 位移減去一格長度，回到 0～0xBFF；src/ 寫成 src_y_fp - 0xC00	
+I:0001f689:1	named_const	`SCALED_BLIT_FP_TILE`	0001f689	agent	y 位移減去一格長度，回到 0～0xBFF；src/ 寫成 src_y_fp - 0xC00 【中性寫法】一格圖塊在定點座標中的長度 0xC00（24 像素 × 0x80）；src/ 寫成字面值 0xC00，沒有具名常數	
 S:0001f689:R	local_var	框架 −0x20 的 int32：目前輸出列在圖塊內的 y 定點位移（0～0xBFF）	0001f689	agent	減去一格長度	
 S:0001f689:W	local_var	框架 −0x20 的 int32：目前輸出列在圖塊內的 y 定點位移（0～0xBFF）	0001f689	agent	同一條 SUB 的寫回	
-I:0001f691:1	named_const	畫面緩衝區列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001f691	agent	本列起點前進一列；畫面幾何	
+I:0001f691:1	named_const	`SCREEN_PITCH`	0001f691	agent	本列起點前進一列；畫面幾何 【中性寫法】畫面緩衝區列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
 S:0001f691:R	local_var	框架 −0x18 的 int32：目前輸出列在畫面緩衝區中的起點指標	0001f691	agent	加上列距	
 S:0001f691:W	local_var	框架 −0x18 的 int32：目前輸出列在畫面緩衝區中的起點指標	0001f691	agent	同一條 ADD 的寫回	
 S:0001f699:R	local_var	框架 −0x24 的 int32：輸出列計數 out_row（0～0xBF）	0001f699	agent	輸出列計數加 1	
 S:0001f699:W	local_var	框架 −0x24 的 int32：輸出列計數 out_row（0～0xBF）	0001f699	agent	同一條 INC 的寫回	
-I:0001f69d:1	named_const	輸出區高 0xC0（192 列）；src/ 寫成字面值 0xC0，沒有具名常數	0001f69d,0001f6a5	agent	達 0xC0 列時以 JGE 跳到共用尾段 0x18888 結束；畫面幾何	
+I:0001f69d:1	named_const	`BATTLE_VIEW_HEIGHT`	0001f69d,0001f6a5	agent	達 0xC0 列時以 JGE 跳到共用尾段 0x18888 結束；畫面幾何 【中性寫法】輸出區高 0xC0（192 列）；src/ 寫成字面值 0xC0，沒有具名常數	
 S:0001f69d:R	local_var	框架 −0x24 的 int32：輸出列計數 out_row（0～0xBF）	0001f69d,0001f6a5	agent	與 0xC0 比較	
 S:0001f6ab:R	local_var	框架 −0x20 的 int32：目前輸出列在圖塊內的 y 定點位移（0～0xBFF）	0001f6ab-0001f6b9	agent	取圖塊內 y 位移，以有號除以 0x80 換成來源像素列	
 I:0001f6b1:1	compiler_idiom	有號除以 0x80 的符號擴展 SAR EDX,0x1F	0001f6af,0001f6b1	agent	EDX=y 位移後右移 31，供 0x1F6B4／0x1F6B7 的取整偏移使用	
@@ -72,7 +72,7 @@ S:0001f6bf:W	local_var	框架 −0x1C 的 int32：本列在 24×24 圖塊精靈�
 I:0001f6c3:1	plain_value	圖塊列號下限 0	0001f6c3,0001f6c8	agent	tile_y 為負時整列跳過，保持清除後的底色	
 S:0001f6c3:R	local_var	框架 −0x14 的 int32：目前輸出列所在的圖塊列號 tile_y（可為負或超出地圖高度）	0001f6c3,0001f6c8	agent	與 0 有號比較	
 S:0001f6ca:R	local_var	框架 −0x14 的 int32：目前輸出列所在的圖塊列號 tile_y（可為負或超出地圖高度）	0001f6ca,0001f6ce,0001f6d4	agent	與 0x53AC5（`data_fd2_battle_map_height_tiles`）有號比較，超出地圖高度時整列跳過	
-I:0001f6d6:1	stride_part	圖塊指標表每列 0x40 項：SHL 6 把圖塊列號乘 64	0001f6d6,0001f6d9	agent	0x1F6D9 加上圖塊欄號 ESI，得表項索引	
+I:0001f6d6:1	stride_part	`SCALED_TILE_TABLE_COLS`	0001f6d6,0001f6d9	agent	0x1F6D9 加上圖塊欄號 ESI，得表項索引 【中性寫法】圖塊指標表每列 0x40 項：SHL 6 把圖塊列號乘 64	
 I:0001f6db:1	stride_part	圖塊指標表每項 4 byte：SHL 2 把表項索引換成 byte 位移	0001f6db,0001f6de	agent	再加上第 4 個參數的表位址	
 S:0001f6de:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：呼叫者配置的 64×64 dword 圖塊指標表的位址	0001f6de,0001f6e2	agent	[ESP+0x3C] 即入口 +0x10；加上表項 byte 位移後在 0x1F6E2 讀出表項	
 M:0001f6e2:R	array_elem	參數 4 指向的圖塊指標表中第 tile_y×0x40+tile_x 項（dword）：本列第一格圖塊精靈像素資料的起點指標	0001f6ca-0001f6e2	agent	tile_y 已檢查在地圖內；tile_x 可能為負或超出寬度，此時讀到的值不會被使用（0x1F61A-0x1F624 的檢查）	

@@ -13,68 +13,68 @@ S:000168f1:W	local_var	框架 −0x14：列距 ×3（src/ 的 pitch3）	000168ef
 S:000168f5:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：外框左上角的目的列號	000168f5,000168f9	agent	ESP 為入口 −0x30，+0x40 得 +0x10；乘列距	
 S:000168fc:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：目的緩衝區的基底位址	000168fc	agent	ESP 為入口 −0x30，+0x34 得 +4	
 S:00016900:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：外框左上角的目的 x（byte）	00016900,00016904	agent	ESP 為入口 −0x30，+0x3C 得 +0xC；EBP = 基底 + 列號×列距 + x，是外框左上角位址	
-I:00016906:0	named_const	`data_fd2_ui_anim_sprite_sheet_ptr`（0x53A81）精靈表的對話框外框精靈索引 1（外框上方左角）	00016906,00016910	agent	fd2_blit_sheet_sprite_at_offset 第 4 個參數（精靈索引）；畫在左上角位址	
-I:00016918:0	named_const	`data_fd2_ui_anim_sprite_sheet_ptr`（0x53A81）精靈表的對話框外框精靈索引 2（外框上方右角）	00016918,00016936	agent	fd2_blit_sheet_sprite_at_offset 第 4 個參數（精靈索引）	
+I:00016906:0	named_const	`UI_SPRITE_FRAME_CORNER_TOP_LEFT`	00016906,00016910	agent	fd2_blit_sheet_sprite_at_offset 第 4 個參數（精靈索引）；畫在左上角位址 【中性寫法】`data_fd2_ui_anim_sprite_sheet_ptr`（0x53A81）精靈表的對話框外框精靈索引 1（外框上方左角）	
+I:00016918:0	named_const	`UI_SPRITE_FRAME_CORNER_TOP_RIGHT`	00016918,00016936	agent	fd2_blit_sheet_sprite_at_offset 第 4 個參數（精靈索引） 【中性寫法】`data_fd2_ui_anim_sprite_sheet_ptr`（0x53A81）精靈表的對話框外框精靈索引 2（外框上方右角）	
 S:00016921:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：外框寬度（格數）	00016921,00016925	agent	三個 PUSH 後 ESP 為入口 −0x3C，+0x50 得 +0x14	
 I:00016925:1	stride_part	每格 16 像素寬：寬度 SHL 4	00016921,00016925,0001692f	agent	格數換成 byte 位移	
 D:00016928:1	plain_value	外框內側 3 像素的水平偏移	00016928,0001692b	agent	左上角位址 +3	
 S:0001692b:W	local_var	框架 −0x30：左上角位址 +3（src/ 的 p）	00016928,0001692b	agent	ESP 為入口 −0x3C，+0xC 得 −0x30	
 S:00016931:W	spill	框架 −0x2C：左上角 +3 + 寬度×16（精靈 2 的位址）的暫存	0001692f,00016931,00016935	agent	ESP 為入口 −0x3C，+0x10 得 −0x2C；src/ 在呼叫參數中直接計算	
-I:0001693e:0	named_const	`data_fd2_ui_anim_sprite_sheet_ptr`（0x53A81）精靈表的對話框外框精靈索引 3（外框下方左角）	0001693e,0001695a	agent	fd2_blit_sheet_sprite_at_offset 第 4 個參數（精靈索引）	
+I:0001693e:0	named_const	`UI_SPRITE_FRAME_CORNER_BOTTOM_LEFT`	0001693e,0001695a	agent	fd2_blit_sheet_sprite_at_offset 第 4 個參數（精靈索引） 【中性寫法】`data_fd2_ui_anim_sprite_sheet_ptr`（0x53A81）精靈表的對話框外框精靈索引 3（外框下方左角）	
 S:00016947:R	local_var	框架 −0x14：列距 ×3	00016947,0001694b	agent	ESP 為入口 −0x3C，+0x28 得 −0x14；EDI = 左上角 + 列距×3（src/ 的 inner_top）	
 S:0001694d:R	local_var	框架 −0x18：列距 ×16	0001694d,00016951	agent	ESP 為入口 −0x3C，+0x24 得 −0x18	
 S:00016951:R	stack_param	第 6 個堆疊參數（入口 ESP +0x18）：外框高度（格數）	00016951,00016956	agent	ESP 為入口 −0x3C，+0x54 得 +0x18；EBX = 列距×16×高度（src/ 的 bottom_full）	
 D:00016956:1	compiler_idiom	LEA [EDI+EBX*1] 的倍率 1 與位移 0	00016956,00016959	agent	只是兩個暫存器相加，沒有原始碼數值	
-I:00016962:0	named_const	`data_fd2_ui_anim_sprite_sheet_ptr`（0x53A81）精靈表的對話框外框精靈索引 4（外框下方右角）	00016962,00016976	agent	fd2_blit_sheet_sprite_at_offset 第 4 個參數（精靈索引）	
+I:00016962:0	named_const	`UI_SPRITE_FRAME_CORNER_BOTTOM_RIGHT`	00016962,00016976	agent	fd2_blit_sheet_sprite_at_offset 第 4 個參數（精靈索引） 【中性寫法】`data_fd2_ui_anim_sprite_sheet_ptr`（0x53A81）精靈表的對話框外框精靈索引 4（外框下方右角）	
 S:0001696b:R	spill	框架 −0x2C：精靈 2 的位址	0001696b,00016973	agent	ESP 為入口 −0x3C，+0x10 得 −0x2C；加上列距×3 與 bottom_full 得精靈 4 的位址	
 S:0001696f:R	local_var	框架 −0x14：列距 ×3	0001696f	agent	ESP 為入口 −0x3C，+0x28 得 −0x14	
-I:0001697e:0	named_const	`data_fd2_ui_anim_sprite_sheet_ptr`（0x53A81）精靈表的對話框外框精靈索引 5（內側左上角）	0001697e,0001698b	agent	fd2_blit_sheet_sprite_at_offset 第 4 個參數（精靈索引）	
+I:0001697e:0	named_const	`UI_SPRITE_FRAME_TOP_FIRST`	0001697e,0001698b	agent	fd2_blit_sheet_sprite_at_offset 第 4 個參數（精靈索引） 【中性寫法】`data_fd2_ui_anim_sprite_sheet_ptr`（0x53A81）精靈表的對話框外框精靈索引 5（內側左上角）	
 S:00016987:R	local_var	框架 −0x30：左上角位址 +3	00016987,0001698b	agent	三個 PUSH 後 ESP 為入口 −0x3C，+0xC 得 −0x30；直接當精靈 5 的位址	
-I:00016993:0	named_const	`data_fd2_ui_anim_sprite_sheet_ptr`（0x53A81）精靈表的對話框外框精靈索引 6（內側右上角）	00016993,000169b5	agent	fd2_blit_sheet_sprite_at_offset 第 4 個參數（精靈索引）	
+I:00016993:0	named_const	`UI_SPRITE_FRAME_TOP_LAST`	00016993,000169b5	agent	fd2_blit_sheet_sprite_at_offset 第 4 個參數（精靈索引） 【中性寫法】`data_fd2_ui_anim_sprite_sheet_ptr`（0x53A81）精靈表的對話框外框精靈索引 6（內側右上角）	
 S:0001699c:R	local_var	框架 −0x1C：寬度 −2	0001699c,000169a0	agent	ESP 為入口 −0x3C，+0x20 得 −0x1C	
 I:000169a0:1	stride_part	每格 16 像素寬：（寬度 −2）SHL 4	000169a0,000169a3	agent	格數換成 byte 位移	
 S:000169a3:W	spill	框架 −0x28：（寬度 −2）×16 的暫存	000169a3	agent	ESP 為入口 −0x3C，+0x14 得 −0x28；src/ 在算式中直接寫 n_cols_minus_2 * 0x10	
 D:000169a7:1	plain_value	內側右上角的水平偏移 0x13（3 像素邊 + 一格 16 像素）	000169a7,000169ae	agent	左上角位址 +0x13	
 S:000169aa:R	spill	框架 −0x28：（寬度 −2）×16	000169aa,000169ae	agent	ESP 為入口 −0x3C，+0x14 得 −0x28	
 S:000169b0:W	local_var	框架 −0x24：精靈 6 的位址（src/ 的 inner_top_right）	000169ae,000169b0,000169b4	agent	ESP 為入口 −0x3C，+0x18 得 −0x24	
-I:000169bd:0	named_const	`data_fd2_ui_anim_sprite_sheet_ptr`（0x53A81）精靈表的對話框外框精靈索引 7（內側左下角）	000169bd,000169d1	agent	fd2_blit_sheet_sprite_at_offset 第 4 個參數（精靈索引）	
+I:000169bd:0	named_const	`UI_SPRITE_FRAME_BOTTOM_FIRST`	000169bd,000169d1	agent	fd2_blit_sheet_sprite_at_offset 第 4 個參數（精靈索引） 【中性寫法】`data_fd2_ui_anim_sprite_sheet_ptr`（0x53A81）精靈表的對話框外框精靈索引 7（內側左下角）	
 S:000169c6:R	local_var	框架 −0x30：左上角位址 +3	000169c6,000169ce	agent	ESP 為入口 −0x3C，+0xC 得 −0x30	
 S:000169ca:R	local_var	框架 −0x14：列距 ×3	000169ca	agent	ESP 為入口 −0x3C，+0x28 得 −0x14	
-I:000169d9:0	named_const	`data_fd2_ui_anim_sprite_sheet_ptr`（0x53A81）精靈表的對話框外框精靈索引 8（內側右下角）	000169d9,000169ed	agent	fd2_blit_sheet_sprite_at_offset 第 4 個參數（精靈索引）	
+I:000169d9:0	named_const	`UI_SPRITE_FRAME_BOTTOM_LAST`	000169d9,000169ed	agent	fd2_blit_sheet_sprite_at_offset 第 4 個參數（精靈索引） 【中性寫法】`data_fd2_ui_anim_sprite_sheet_ptr`（0x53A81）精靈表的對話框外框精靈索引 8（內側右下角）	
 S:000169e2:R	local_var	框架 −0x24：精靈 6 的位址	000169e2,000169ea	agent	ESP 為入口 −0x3C，+0x18 得 −0x24	
 S:000169e6:R	local_var	框架 −0x14：列距 ×3	000169e6	agent	ESP 為入口 −0x3C，+0x28 得 −0x14	
-I:000169f5:0	named_const	`data_fd2_ui_anim_sprite_sheet_ptr`（0x53A81）精靈表的對話框外框精靈索引 0xE（中段左邊）	000169f5,000169fe,000169ff	agent	fd2_blit_sheet_sprite_at_offset 第 4 個參數（精靈索引）；位址是 EDI（左上角 + 列距×3）	
-I:00016a07:0	named_const	`data_fd2_ui_anim_sprite_sheet_ptr`（0x53A81）精靈表的對話框外框精靈索引 0xF（中段右邊）	00016a07,00016a18	agent	fd2_blit_sheet_sprite_at_offset 第 4 個參數（精靈索引）	
+I:000169f5:0	named_const	`UI_SPRITE_FRAME_LEFT_FIRST`	000169f5,000169fe,000169ff	agent	fd2_blit_sheet_sprite_at_offset 第 4 個參數（精靈索引）；位址是 EDI（左上角 + 列距×3） 【中性寫法】`data_fd2_ui_anim_sprite_sheet_ptr`（0x53A81）精靈表的對話框外框精靈索引 0xE（中段左邊）	
+I:00016a07:0	named_const	`UI_SPRITE_FRAME_RIGHT_FIRST`	00016a07,00016a18	agent	fd2_blit_sheet_sprite_at_offset 第 4 個參數（精靈索引） 【中性寫法】`data_fd2_ui_anim_sprite_sheet_ptr`（0x53A81）精靈表的對話框外框精靈索引 0xF（中段右邊）	
 D:00016a10:1	plain_value	中段右邊的水平偏移 0x23（3 像素邊 + 兩格 16 像素）	00016a10,00016a13	agent	EDI +0x23 +（寬度 −2）×16	
 S:00016a13:R	spill	框架 −0x28：（寬度 −2）×16	00016a13	agent	ESP 為入口 −0x3C，+0x14 得 −0x28；EBX 成為 src/ 第二次的 inner_top_right	
-I:00016a20:0	named_const	`data_fd2_ui_anim_sprite_sheet_ptr`（0x53A81）精靈表的對話框外框精靈索引 0x10（底列左側的次要角）	00016a20,00016a3c	agent	fd2_blit_sheet_sprite_at_offset 第 4 個參數（精靈索引）	
+I:00016a20:0	named_const	`UI_SPRITE_FRAME_LEFT_LAST`	00016a20,00016a3c	agent	fd2_blit_sheet_sprite_at_offset 第 4 個參數（精靈索引） 【中性寫法】`data_fd2_ui_anim_sprite_sheet_ptr`（0x53A81）精靈表的對話框外框精靈索引 0x10（底列左側的次要角）	
 S:00016a29:R	spill	框架 −0x20：高度 −2	00016a29,00016a2d	agent	ESP 為入口 −0x3C，+0x1C 得 −0x20；加 1 得高度 −1	
 S:00016a2e:R	local_var	框架 −0x18：列距 ×16	00016a2e,00016a32	agent	ESP 為入口 −0x3C，+0x24 得 −0x18	
 S:00016a35:W	local_var	框架 −0x2C：列距×16×（高度 −1）（src/ 的 bottom_row_ofs）	00016a32,00016a35,00016a39	agent	ESP 為入口 −0x3C，+0x10 得 −0x2C；這個槽先前存精靈 2 的位址	
-I:00016a44:0	named_const	`data_fd2_ui_anim_sprite_sheet_ptr`（0x53A81）精靈表的對話框外框精靈索引 0x11（底列右側的次要角）	00016a44,00016a52	agent	fd2_blit_sheet_sprite_at_offset 第 4 個參數（精靈索引）	
+I:00016a44:0	named_const	`UI_SPRITE_FRAME_RIGHT_LAST`	00016a44,00016a52	agent	fd2_blit_sheet_sprite_at_offset 第 4 個參數（精靈索引） 【中性寫法】`data_fd2_ui_anim_sprite_sheet_ptr`（0x53A81）精靈表的對話框外框精靈索引 0x11（底列右側的次要角）	
 S:00016a4d:R	local_var	框架 −0x2C：列距×16×（高度 −1）	00016a4d,00016a51	agent	ESP 為入口 −0x3C，+0x10 得 −0x2C	
 I:00016a5a:1	plain_value	與 0 比較（沒有中間格）	00016a5a,00016a5f	agent	寬度 −2 小於等於 0 時跳過上下邊迴圈	
 S:00016a5a:R	local_var	框架 −0x1C：寬度 −2	00016a5a	agent	ESP 為入口 −0x30，+0x14 得 −0x1C	
-I:00016a65:0	named_const	`data_fd2_ui_anim_sprite_sheet_ptr`（0x53A81）精靈表的對話框外框精靈索引 9（上邊中段，重複）	00016a65,00016a79	agent	fd2_blit_sheet_sprite_at_offset 第 4 個參數（精靈索引）	
+I:00016a65:0	named_const	`UI_SPRITE_FRAME_TOP`	00016a65,00016a79	agent	fd2_blit_sheet_sprite_at_offset 第 4 個參數（精靈索引） 【中性寫法】`data_fd2_ui_anim_sprite_sheet_ptr`（0x53A81）精靈表的對話框外框精靈索引 9（上邊中段，重複）	
 I:00016a70:1	stride_part	每格 16 像素寬：格索引 SHL 4	00016a6e,00016a70,00016a76	agent	EBX 是格索引	
 D:00016a73:1	plain_value	上邊第一個中段格的水平偏移 0x13	00016a73,00016a76,00016a78	agent	左上角位址 +0x13 + 格索引×16	
-I:00016a81:0	named_const	`data_fd2_ui_anim_sprite_sheet_ptr`（0x53A81）精靈表的對話框外框精靈索引 0xC（下邊中段，重複）	00016a81,00016a9a	agent	fd2_blit_sheet_sprite_at_offset 第 4 個參數（精靈索引）	
+I:00016a81:0	named_const	`UI_SPRITE_FRAME_BOTTOM`	00016a81,00016a9a	agent	fd2_blit_sheet_sprite_at_offset 第 4 個參數（精靈索引） 【中性寫法】`data_fd2_ui_anim_sprite_sheet_ptr`（0x53A81）精靈表的對話框外框精靈索引 0xC（下邊中段，重複）	
 S:00016a8a:R	local_var	框架 −0x18：列距 ×16	00016a8a,00016a8e	agent	ESP 為入口 −0x3C，+0x24 得 −0x18	
 S:00016a8e:R	stack_param	第 6 個堆疊參數（入口 ESP +0x18）：外框高度（格數）	00016a8e,00016a93	agent	ESP 為入口 −0x3C，+0x54 得 +0x18	
 S:00016a95:R	local_var	框架 −0x14：列距 ×3	00016a95,00016a99	agent	ESP 為入口 −0x3C，+0x28 得 −0x14	
 S:00016aa3:R	local_var	框架 −0x1C：寬度 −2	00016aa3,00016aa7	agent	ESP 為入口 −0x30，+0x14 得 −0x1C；迴圈上限	
 I:00016aa9:1	plain_value	與 0 比較（沒有中間列）	00016aa9,00016aae	agent	高度 −2 小於等於 0 時跳過左右邊迴圈	
 S:00016aa9:R	spill	框架 −0x20：高度 −2	00016aa9	agent	ESP 為入口 −0x30，+0x10 得 −0x20	
-I:00016ab4:0	named_const	`data_fd2_ui_anim_sprite_sheet_ptr`（0x53A81）精靈表的對話框外框精靈索引 0xA（左邊中段，重複）	00016ab4,00016ad0	agent	fd2_blit_sheet_sprite_at_offset 第 4 個參數（精靈索引）	
+I:00016ab4:0	named_const	`UI_SPRITE_FRAME_LEFT`	00016ab4,00016ad0	agent	fd2_blit_sheet_sprite_at_offset 第 4 個參數（精靈索引） 【中性寫法】`data_fd2_ui_anim_sprite_sheet_ptr`（0x53A81）精靈表的對話框外框精靈索引 0xA（左邊中段，重複）	
 D:00016abd:1	plain_value	列索引 +1（第一列是角，從第 1 格列開始）	00016abd,00016ac4,00016af6	agent	EDI = 列索引 +1，也是下一輪的列索引	
 S:00016ac0:R	local_var	框架 −0x18：列距 ×16	00016ac0,00016ac4	agent	ESP 為入口 −0x3C，+0x24 得 −0x18	
 S:00016ac7:R	local_var	框架 −0x14：列距 ×3	00016ac7,00016acb,00016acd	agent	ESP 為入口 −0x3C，+0x28 得 −0x14	
-I:00016ad8:0	named_const	`data_fd2_ui_anim_sprite_sheet_ptr`（0x53A81）精靈表的對話框外框精靈索引 0xB（右邊中段，重複）	00016ad8,00016aee	agent	fd2_blit_sheet_sprite_at_offset 第 4 個參數（精靈索引）	
+I:00016ad8:0	named_const	`UI_SPRITE_FRAME_RIGHT`	00016ad8,00016aee	agent	fd2_blit_sheet_sprite_at_offset 第 4 個參數（精靈索引） 【中性寫法】`data_fd2_ui_anim_sprite_sheet_ptr`（0x53A81）精靈表的對話框外框精靈索引 0xB（右邊中段，重複）	
 S:00016ae1:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：外框寬度（格數）	00016ae1,00016ae5	agent	ESP 為入口 −0x3C，+0x50 得 +0x14	
 I:00016ae5:1	stride_part	每格 16 像素寬：寬度 SHL 4	00016ae5,00016ae8	agent	格數換成 byte 位移	
 I:00016aea:1	plain_value	外框內側 3 像素的水平偏移	00016aea,00016aed	agent	右邊中段格在左邊格 + 寬度×16 + 3	
 S:00016af8:R	spill	框架 −0x20：高度 −2	00016af8,00016afc	agent	ESP 為入口 −0x30，+0x10 得 −0x20；迴圈上限	
-I:00016b02:0	named_const	`data_fd2_ui_anim_sprite_sheet_ptr`（0x53A81）精靈表的對話框外框精靈索引 0xD（內部底色，鋪滿整個內部）	00016b02,00016b25	agent	fd2_blit_sheet_sprite_at_offset 第 4 個參數（精靈索引）	
+I:00016b02:0	named_const	`UI_SPRITE_FRAME_FILL`	00016b02,00016b25	agent	fd2_blit_sheet_sprite_at_offset 第 4 個參數（精靈索引） 【中性寫法】`data_fd2_ui_anim_sprite_sheet_ptr`（0x53A81）精靈表的對話框外框精靈索引 0xD（內部底色，鋪滿整個內部）	
 S:00016b0b:R	local_var	框架 −0x14：列距 ×3	00016b0b,00016b0f	agent	ESP 為入口 −0x3C，+0x28 得 −0x14	
 I:00016b13:1	stride_part	每格 16 像素寬：格索引 SHL 4	00016b11,00016b13,00016b16	agent	EBX 是格索引	
 S:00016b18:R	local_var	框架 −0x18：列距 ×16	00016b18,00016b1c	agent	ESP 為入口 −0x3C，+0x24 得 −0x18；乘列索引 EDI	

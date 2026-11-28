@@ -1,37 +1,37 @@
 key	class	target	basis	judge	note	range
 I:00024344:0	plain_value	視窗平移的目標 Y 8（tile 單位）	00024344,00024348	agent	最先推入，成為 fd2_pan_cursor_and_window 的第 2 個參數，依 callee 紀錄是視窗原點要平移到的目標 Y；本章演出固定的地圖座標，src/ 寫成字面值 8	
 I:00024346:0	plain_value	視窗平移的目標 X 0xE（14，tile 單位）	00024346,00024348	agent	成為 fd2_pan_cursor_and_window 的第 1 個參數，依 callee 紀錄是視窗原點要平移到的目標 X；本章演出固定的地圖座標，src/ 寫成字面值 0xE	
-I:00024350:0	named_const	320×200 畫面緩衝區的總 byte 數 0xFA00（64000，mode 13h 畫面大小）；src/ 寫成字面值 64000，沒有具名常數	00024350,00024355,0002435a,0002435f	agent	唯一參數傳給 malloc，配置一個整畫面大小的工作區，回傳指標同時存到 ESI 與 EBP；等於緩衝區長度	
-I:00024361:0	named_const	320×200 畫面緩衝區的總 byte 數 0xFA00（64000，mode 13h 畫面大小）；src/ 寫成字面值 64000，沒有具名常數	00024361,0002436c	agent	最先推入，成為 memmove 的第 3 個參數（長度），把整個 VGA 畫面複製進工作區	
-I:00024366:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	00024366,0002436b,0002436c	agent	硬體位址：成為 memmove 的第 2 個參數（來源），第 1 個參數是 0x2436B 推入的工作區 EAX，即把目前畫面存進工作區	
-I:00024374:0	named_const	FDOTHER.DAT 資源編號 0x22（本段演出的精靈表，至少 0x65 張精靈）；src/ 寫成字面值 0x22，沒有具名常數	00024374,00024378,0002437d	agent	最先推入，成為 fd2_load_dat_resource 的第 3 個參數，依 callee 紀錄是資源編號；第 1 個參數 0x51A4D 是檔名字串（src/ 的 `data_fd2_string_resource_filename_fdother_dat`）；回傳的精靈表指標存到 EDI	
+I:00024350:0	named_const	`SCREEN_SIZE`	00024350,00024355,0002435a,0002435f	agent	唯一參數傳給 malloc，配置一個整畫面大小的工作區，回傳指標同時存到 ESI 與 EBP；等於緩衝區長度 【中性寫法】320×200 畫面緩衝區的總 byte 數 0xFA00（64000，mode 13h 畫面大小）；src/ 寫成字面值 64000，沒有具名常數	
+I:00024361:0	named_const	`SCREEN_SIZE`	00024361,0002436c	agent	最先推入，成為 memmove 的第 3 個參數（長度），把整個 VGA 畫面複製進工作區 【中性寫法】320×200 畫面緩衝區的總 byte 數 0xFA00（64000，mode 13h 畫面大小）；src/ 寫成字面值 64000，沒有具名常數	
+I:00024366:0	named_const	`SCREEN_BASE`	00024366,0002436b,0002436c	agent	硬體位址：成為 memmove 的第 2 個參數（來源），第 1 個參數是 0x2436B 推入的工作區 EAX，即把目前畫面存進工作區 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	
+I:00024374:0	named_const	`FDOTHER_HIDDEN_STAGE_UNLOCK_ANIM`	00024374,00024378,0002437d	agent	最先推入，成為 fd2_load_dat_resource 的第 3 個參數，依 callee 紀錄是資源編號；第 1 個參數 0x51A4D 是檔名字串（src/ 的 `data_fd2_string_resource_filename_fdother_dat`）；回傳的精靈表指標存到 EDI 【中性寫法】FDOTHER.DAT 資源編號 0x22（本段演出的精靈表，至少 0x65 張精靈）；src/ 寫成字面值 0x22，沒有具名常數	
 I:00024376:0	plain_value	空指標 0：不釋放舊緩衝區	00024376,0002437d	agent	成為 fd2_load_dat_resource 的第 2 個參數，依 callee 紀錄 0 時不呼叫 free	
-I:00024387:0	named_const	fd2_blit_indexed_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1，沒有具名常數	00024387,00024392	agent	最先推入，成為 fd2_blit_indexed_sprite 的第 5 個參數，依 callee 紀錄 0xFFFFFFFF 是原色複製	
-I:00024389:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	00024389,0002438e,00024392	agent	成為 fd2_blit_indexed_sprite 的第 4 個參數（目的緩衝區列距）；第 3 個參數是 0x2438E 推入的工作區 ESI	
+I:00024387:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	00024387,00024392	agent	最先推入，成為 fd2_blit_indexed_sprite 的第 5 個參數，依 callee 紀錄 0xFFFFFFFF 是原色複製 【中性寫法】fd2_blit_indexed_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1，沒有具名常數	
+I:00024389:0	named_const	`SCREEN_PITCH`	00024389,0002438e,00024392	agent	成為 fd2_blit_indexed_sprite 的第 4 個參數（目的緩衝區列距）；第 3 個參數是 0x2438E 推入的工作區 ESI 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
 I:0002438f:0	plain_value	精靈表中的精靈索引 0（底圖）	0002438f,00024391,00024392	agent	成為 fd2_blit_indexed_sprite 的第 2 個參數，第 1 個參數是 0x24391 推入的精靈表 EAX；把第 0 張精靈畫進工作區當每畫格還原用的底圖	
 I:0002439a:1	plain_value	畫格迴圈的起始精靈索引 1	0002439a,0002439f,000243f9	agent	MOV ESI,1 後 JMP 到 0x243F9 的條件檢查；第 0 張已在 0x24392 畫成底圖，第一段從第 1 張開始	
-I:000243a1:0	named_const	320×200 畫面緩衝區的總 byte 數 0xFA00（64000，mode 13h 畫面大小）；src/ 寫成字面值 64000，沒有具名常數	000243a1,000243a6,000243a7,000243ad	agent	第一段每畫格：最先推入，成為 memmove 的第 3 個參數（長度）；第 2 個參數是 EBP 的工作區、第 1 個參數是 [0x53A49] 的 `data_fd2_graphics_work_area_ptr`，用底圖還原合成緩衝區	
-I:000243b5:0	named_const	fd2_blit_indexed_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1，沒有具名常數	000243b5,000243c4	agent	第一段每畫格：成為 fd2_blit_indexed_sprite 的第 5 個參數	
-I:000243b7:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	000243b7,000243bc,000243c2,000243c3,000243c4	agent	成為 fd2_blit_indexed_sprite 的第 4 個參數；目的是 [0x53A49] 的合成緩衝區，第 2 個參數是精靈索引 ESI，第 1 個參數是精靈表 EDI	
-I:000243cc:0	named_const	320×200 畫面緩衝區的總 byte 數 0xFA00（64000，mode 13h 畫面大小）；src/ 寫成字面值 64000，沒有具名常數	000243cc,000243d1,000243dc	agent	第一段每畫格：最先推入，成為 memmove 的第 3 個參數（長度）；來源是 [0x53A49] 的合成緩衝區	
-I:000243d7:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	000243d7,000243dc	agent	硬體位址：最後推入，成為 memmove 的第 1 個參數（目的地），把合成好的畫格整個推到 VGA	
+I:000243a1:0	named_const	`SCREEN_SIZE`	000243a1,000243a6,000243a7,000243ad	agent	第一段每畫格：最先推入，成為 memmove 的第 3 個參數（長度）；第 2 個參數是 EBP 的工作區、第 1 個參數是 [0x53A49] 的 `data_fd2_graphics_work_area_ptr`，用底圖還原合成緩衝區 【中性寫法】320×200 畫面緩衝區的總 byte 數 0xFA00（64000，mode 13h 畫面大小）；src/ 寫成字面值 64000，沒有具名常數	
+I:000243b5:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	000243b5,000243c4	agent	第一段每畫格：成為 fd2_blit_indexed_sprite 的第 5 個參數 【中性寫法】fd2_blit_indexed_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1，沒有具名常數	
+I:000243b7:0	named_const	`SCREEN_PITCH`	000243b7,000243bc,000243c2,000243c3,000243c4	agent	成為 fd2_blit_indexed_sprite 的第 4 個參數；目的是 [0x53A49] 的合成緩衝區，第 2 個參數是精靈索引 ESI，第 1 個參數是精靈表 EDI 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:000243cc:0	named_const	`SCREEN_SIZE`	000243cc,000243d1,000243dc	agent	第一段每畫格：最先推入，成為 memmove 的第 3 個參數（長度）；來源是 [0x53A49] 的合成緩衝區 【中性寫法】320×200 畫面緩衝區的總 byte 數 0xFA00（64000，mode 13h 畫面大小）；src/ 寫成字面值 64000，沒有具名常數	
+I:000243d7:0	named_const	`SCREEN_BASE`	000243d7,000243dc	agent	硬體位址：最後推入，成為 memmove 的第 1 個參數（目的地），把合成好的畫格整個推到 VGA 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	
 I:000243e9:0	plain_value	fd2_wait_n_bios_ticks 的第 1 個參數：每畫格等待 3 個 BIOS tick	000243e4,000243e9,000243eb	agent	第一段每畫格在 fd2_update_palette_cycle_anim 之後等待；依 callee 紀錄是要等待的 tick 數	
-I:000243f9:1	named_const	第一段結束、第二段開始的精靈索引 0x45：第 1～0x44 張伴隨調色盤循環；src/ 寫成字面值 0x45，沒有具名常數	000243f8,000243f9,000243fc	agent	CMP ESI,0x45 後 JL 回到 0x243A1；離開時 ESI = 0x45 直接延續到第二段迴圈；精靈表內容的分段邊界	
+I:000243f9:1	named_const	`0x45`	000243f8,000243f9,000243fc	agent	CMP ESI,0x45 後 JL 回到 0x243A1；離開時 ESI = 0x45 直接延續到第二段迴圈；精靈表內容的分段邊界 【中性寫法】第一段結束、第二段開始的精靈索引 0x45：第 1～0x44 張伴隨調色盤循環；src/ 寫成字面值 0x45，沒有具名常數	
 I:000243fe:0	flag_value	fd2_play_ani_file_animation_sequence 的第 3 個參數：旗標假（0），每畫格後清除鍵盤緩衝區、不因按鍵提前結束	000243fe,00024404	agent	最先推入；依 callee 紀錄非 0 時有按鍵就提前結束，其餘情況每畫格後清除鍵盤緩衝區	
 I:00024400:0	plain_value	每畫格之後等待的毫秒數 0xF（15）	00024400,00024404	agent	成為 fd2_play_ani_file_animation_sequence 的第 2 個參數，依 callee 紀錄原樣傳給 fd2_delay_ms	
-I:00024402:0	named_const	ANI.DAT 動畫編號 0；src/ 寫成字面值 0，沒有具名常數	00024402,00024404	agent	成為 fd2_play_ani_file_animation_sequence 的第 1 個參數，依 callee 紀錄是 ANI.DAT 動畫編號；遊戲資源 ID	
-I:0002440c:0	named_const	亮度增量 0x3F：VGA DAC 6 bit 分量上限，加上後每個分量都被截到 0x3F，整個色盤成為全白；src/ 寫成字面值 0x3F，沒有具名常數	0002440c,00024415	agent	最先推入，成為 fd2_set_vga_palette_range_with_add 的第 3 個參數，依 callee 紀錄相加結果大於 0x3F 時寫 0x3F；白光閃一下	
-I:0002440e:0	named_const	色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面值 0xFF，沒有具名常數	0002440e,00024415	agent	成為 fd2_set_vga_palette_range_with_add 的第 2 個參數（最後一個要寫入的色盤索引，包含）	
+I:00024402:0	named_const	`ANI_HIDDEN_STAGE_UNLOCK`	00024402,00024404	agent	成為 fd2_play_ani_file_animation_sequence 的第 1 個參數，依 callee 紀錄是 ANI.DAT 動畫編號；遊戲資源 ID 【中性寫法】ANI.DAT 動畫編號 0；src/ 寫成字面值 0，沒有具名常數	
+I:0002440c:0	named_const	`VGA_DAC_COMPONENT_MAX`	0002440c,00024415	agent	最先推入，成為 fd2_set_vga_palette_range_with_add 的第 3 個參數，依 callee 紀錄相加結果大於 0x3F 時寫 0x3F；白光閃一下 【中性寫法】亮度增量 0x3F：VGA DAC 6 bit 分量上限，加上後每個分量都被截到 0x3F，整個色盤成為全白；src/ 寫成字面值 0x3F，沒有具名常數	
+I:0002440e:0	named_const	`VGA_DAC_LAST_INDEX`	0002440e,00024415	agent	成為 fd2_set_vga_palette_range_with_add 的第 2 個參數（最後一個要寫入的色盤索引，包含） 【中性寫法】色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面值 0xFF，沒有具名常數	
 I:00024413:0	plain_value	色盤第一個索引，值 0	00024413,00024415	agent	成為 fd2_set_vga_palette_range_with_add 的第 1 個參數（第一個要寫入的色盤索引）	
 I:0002441d:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0x64（100）	0002441d,0002441f	agent	全白色盤保持的時間；依 callee 紀錄是等待的毫秒數	
 I:00024427:0	plain_value	亮度增量 0：不加亮，寫回基底調色盤原色	00024427,00024430	agent	最先推入，成為 fd2_set_vga_palette_range_with_add 的第 3 個參數；結束白光	
-I:00024429:0	named_const	色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面值 0xFF，沒有具名常數	00024429,00024430	agent	成為 fd2_set_vga_palette_range_with_add 的第 2 個參數	
+I:00024429:0	named_const	`VGA_DAC_LAST_INDEX`	00024429,00024430	agent	成為 fd2_set_vga_palette_range_with_add 的第 2 個參數 【中性寫法】色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面值 0xFF，沒有具名常數	
 I:0002442e:0	plain_value	色盤第一個索引，值 0	0002442e,00024430	agent	成為 fd2_set_vga_palette_range_with_add 的第 1 個參數	
 I:00024438:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0x1F4（500）	00024438,0002443d	agent	恢復原色後、第二段開始前的停頓	
-I:00024447:0	named_const	320×200 畫面緩衝區的總 byte 數 0xFA00（64000，mode 13h 畫面大小）；src/ 寫成字面值 64000，沒有具名常數	00024447,0002444c,0002444d,00024453	agent	第二段每畫格：最先推入，成為 memmove 的第 3 個參數（長度）；以 EBP 的工作區還原 [0x53A49] 的合成緩衝區	
-I:0002445b:0	named_const	fd2_blit_indexed_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1，沒有具名常數	0002445b,0002446a	agent	第二段每畫格：成為 fd2_blit_indexed_sprite 的第 5 個參數	
-I:0002445d:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0002445d,00024462,00024468,00024469,0002446a	agent	成為 fd2_blit_indexed_sprite 的第 4 個參數；目的是 [0x53A49] 的合成緩衝區，精靈索引 ESI、精靈表 EDI	
-I:00024472:0	named_const	320×200 畫面緩衝區的總 byte 數 0xFA00（64000，mode 13h 畫面大小）；src/ 寫成字面值 64000，沒有具名常數	00024472,00024477,00024482	agent	第二段每畫格：最先推入，成為 memmove 的第 3 個參數（長度）；來源是合成緩衝區	
-I:0002447d:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	0002447d,00024482	agent	硬體位址：成為 memmove 的第 1 個參數（目的地），把畫格推到 VGA	
+I:00024447:0	named_const	`SCREEN_SIZE`	00024447,0002444c,0002444d,00024453	agent	第二段每畫格：最先推入，成為 memmove 的第 3 個參數（長度）；以 EBP 的工作區還原 [0x53A49] 的合成緩衝區 【中性寫法】320×200 畫面緩衝區的總 byte 數 0xFA00（64000，mode 13h 畫面大小）；src/ 寫成字面值 64000，沒有具名常數	
+I:0002445b:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	0002445b,0002446a	agent	第二段每畫格：成為 fd2_blit_indexed_sprite 的第 5 個參數 【中性寫法】fd2_blit_indexed_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1，沒有具名常數	
+I:0002445d:0	named_const	`SCREEN_PITCH`	0002445d,00024462,00024468,00024469,0002446a	agent	成為 fd2_blit_indexed_sprite 的第 4 個參數；目的是 [0x53A49] 的合成緩衝區，精靈索引 ESI、精靈表 EDI 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:00024472:0	named_const	`SCREEN_SIZE`	00024472,00024477,00024482	agent	第二段每畫格：最先推入，成為 memmove 的第 3 個參數（長度）；來源是合成緩衝區 【中性寫法】320×200 畫面緩衝區的總 byte 數 0xFA00（64000，mode 13h 畫面大小）；src/ 寫成字面值 64000，沒有具名常數	
+I:0002447d:0	named_const	`SCREEN_BASE`	0002447d,00024482	agent	硬體位址：成為 memmove 的第 1 個參數（目的地），把畫格推到 VGA 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	
 I:0002448a:0	plain_value	fd2_wait_n_bios_ticks 的第 1 個參數：每畫格等待 3 個 BIOS tick	0002448a,0002448c	agent	第二段每畫格等待；第二段不呼叫 fd2_update_palette_cycle_anim	
-I:0002449a:1	named_const	精靈索引上限 0x65（101）：第二段畫到第 0x64 張為止，等於本段精靈表使用的精靈數；src/ 寫成字面值 0x65，沒有具名常數	00024499,0002449a,0002449d	agent	CMP ESI,0x65 後 JL 回到 0x24447；起點延續第一段結束時的 ESI = 0x45（0x24445 JMP 進來時 ESI 未被改寫）	
+I:0002449a:1	named_const	`0x65`	00024499,0002449a,0002449d	agent	CMP ESI,0x65 後 JL 回到 0x24447；起點延續第一段結束時的 ESI = 0x45（0x24445 JMP 進來時 ESI 未被改寫） 【中性寫法】精靈索引上限 0x65（101）：第二段畫到第 0x64 張為止，等於本段精靈表使用的精靈數；src/ 寫成字面值 0x65，沒有具名常數	

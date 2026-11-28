@@ -1,36 +1,36 @@
 key	class	target	basis	judge	note	range
 D:0002d41a:1	local_array_elem	框架 −0x34 起 0x14 byte 數字緩衝區（加總前金額的 8 位數字）的第 0 byte（緩衝區位址）	0002d40c,0002d40f,0002d415,0002d41a,0002d41e,0002d41f	agent	SUB ESP,0x3C 後 ESP 為入口 −0x48，兩個 PUSH 後 −0x50，+0x1C 得 −0x34；位址以第 1 個參數傳給 sprintf，格式字串 0x50254 是 "%0.8d"，第 3 個參數是 0x53BF3 的隊伍金錢	
-I:0002d42b:1	named_const	字元 '0' 的 ASCII 碼 0x30：把數字字元換成數值 0～9；src/ 寫成字面值 0x30	0002d42b	agent	從框架 −0x34 緩衝區第 i byte 減去，迴圈 0x2D427-0x2D434 對 8 位各做一次	
+I:0002d42b:1	named_const	`'0'`	0002d42b	agent	從框架 −0x34 緩衝區第 i byte 減去，迴圈 0x2D427-0x2D434 對 8 位各做一次 【中性寫法】字元 '0' 的 ASCII 碼 0x30：把數字字元換成數值 0～9；src/ 寫成字面值 0x30	
 S:0002d42b:R	local_array_elem	框架 −0x34 起 0x14 byte 數字緩衝區的第 i byte（加總前金額的第 i 位，i 是 ESI）	0002d427,0002d42b,0002d430,0002d431,0002d434	agent	ESP 為入口 −0x48，[ESP+ESI+0x14] 即 −0x34+i；SUB byte 讀出 sprintf 寫入的數字字元	
 S:0002d42b:W	local_array_elem	框架 −0x34 起 0x14 byte 數字緩衝區的第 i byte（加總前金額的第 i 位，i 是 ESI）	0002d427,0002d42b,0002d430,0002d431,0002d434	agent	同一條 SUB byte 寫回減去 '0' 後的數值 0～9	
-I:0002d431:1	named_const	金錢顯示位數 8（等於格式字串 "%0.8d" 的精確度）；src/ 寫成字面值 8	0002d427,0002d431,0002d434	agent	ESI 從 0 起，有號比較 JL 時重複，轉換 8 位數字；不等於緩衝區長度 0x14，是金錢顯示的位數	
+I:0002d431:1	named_const	`GOLD_DISPLAY_DIGITS`	0002d427,0002d431,0002d434	agent	ESI 從 0 起，有號比較 JL 時重複，轉換 8 位數字；不等於緩衝區長度 0x14，是金錢顯示的位數 【中性寫法】金錢顯示位數 8（等於格式字串 "%0.8d" 的精確度）；src/ 寫成字面值 8	
 S:0002d436:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：要加到隊伍金錢的增量	0002d409-0002d40c,0002d436,0002d43a	agent	三個 PUSH 加 SUB ESP,0x3C 後 ESP 為入口 −0x48，[ESP+0x4C] 即入口 +4；以 ADD dword 加到 0x53BF3 的隊伍金錢	
 D:0002d44b:1	local_array_elem	框架 −0x48 起 0x14 byte 數字緩衝區（加總後金額的 8 位數字）的第 0 byte（緩衝區位址）	0002d440,0002d446,0002d44b,0002d44f,0002d450	agent	兩個 PUSH 後 ESP 為入口 −0x50，+8 得 −0x48；位址以第 1 個參數傳給 sprintf，格式字串 0x5025A 是 "%0.8d"，第 3 個參數是加總後的隊伍金錢	
-I:0002d45c:1	named_const	字元 '0' 的 ASCII 碼 0x30：把數字字元換成數值 0～9；src/ 寫成字面值 0x30	0002d45c	agent	從框架 −0x48 緩衝區第 i byte 減去，迴圈 0x2D458-0x2D464 對 8 位各做一次	
+I:0002d45c:1	named_const	`'0'`	0002d45c	agent	從框架 −0x48 緩衝區第 i byte 減去，迴圈 0x2D458-0x2D464 對 8 位各做一次 【中性寫法】字元 '0' 的 ASCII 碼 0x30：把數字字元換成數值 0～9；src/ 寫成字面值 0x30	
 S:0002d45c:R	local_array_elem	框架 −0x48 起 0x14 byte 數字緩衝區的第 i byte（加總後金額的第 i 位，i 是 ESI）	0002d458,0002d45c,0002d460,0002d461,0002d464	agent	ESP 為入口 −0x48，[ESP+ESI] 即 −0x48+i；SUB byte 讀出 sprintf 寫入的數字字元	
 S:0002d45c:W	local_array_elem	框架 −0x48 起 0x14 byte 數字緩衝區的第 i byte（加總後金額的第 i 位，i 是 ESI）	0002d458,0002d45c,0002d460,0002d461,0002d464	agent	同一條 SUB byte 寫回減去 '0' 後的數值 0～9	
-I:0002d461:1	named_const	金錢顯示位數 8（等於格式字串 "%0.8d" 的精確度）；src/ 寫成字面值 8	0002d458,0002d461,0002d464	agent	ESI 從 0 起，有號比較 JL 時重複，轉換 8 位數字	
+I:0002d461:1	named_const	`GOLD_DISPLAY_DIGITS`	0002d458,0002d461,0002d464	agent	ESI 從 0 起，有號比較 JL 時重複，轉換 8 位數字 【中性寫法】金錢顯示位數 8（等於格式字串 "%0.8d" 的精確度）；src/ 寫成字面值 8	
 I:0002d466:1	flag_value	「目前位數全部等於目標位數」旗標的初值 1（真），放在 EDI	0002d466,0002d48c,0002d490,0002d492,0002d507,0002d509	agent	每輪比對前設為 1，有一位不同時 0x2D48C 清為 0；0x2D490 為真時跳過捲動，0x2D507 為假時回到 0x2D466 重新比對	
 I:0002d46f:1	plain_value	框架 −0x20 捲動畫格陣列第 i byte 的值 0：這一位不捲動	0002d46f,0002d4b6,0002d4bb,0002d4bd	agent	兩邊數字相同時寫 0；捲動迴圈讀到 0 就跳過這一位，src/ 寫成字面值 0	
 S:0002d46f:W	local_array_elem	框架 −0x20 起 0x14 byte 捲動畫格陣列的第 i byte（第 i 位的捲動畫格，i 是 ESI）	0002d46b,0002d46f,0002d474,0002d475,0002d478	agent	ESP 為入口 −0x48，[ESP+ESI+0x28] 即 −0x20+i	
-I:0002d475:1	named_const	金錢顯示位數 8；src/ 寫成字面值 8	0002d46b,0002d475,0002d478	agent	ESI 從 0 起，有號比較 JGE 時結束，逐位比對 8 位數字	
+I:0002d475:1	named_const	`GOLD_DISPLAY_DIGITS`	0002d46b,0002d475,0002d478	agent	ESI 從 0 起，有號比較 JGE 時結束，逐位比對 8 位數字 【中性寫法】金錢顯示位數 8；src/ 寫成字面值 8	
 S:0002d47a:R	local_array_elem	框架 −0x34 起 0x14 byte 數字緩衝區的第 i byte（目前顯示的第 i 位數值）	0002d47a,0002d483,0002d485	agent	[ESP+ESI+0x14] 即 −0x34+i；與加總後金額的第 i 位比較	
 S:0002d47f:R	local_array_elem	框架 −0x48 起 0x14 byte 數字緩衝區的第 i byte（加總後金額的第 i 位數值）	0002d47f,0002d483,0002d485	agent	[ESP+ESI] 即 −0x48+i；相等時跳到 0x2D46F 寫 0，否則落到 0x2D487 寫 1	
 I:0002d487:1	plain_value	框架 −0x20 捲動畫格陣列第 i byte 的起始值 1：這一位從第 1 個捲動畫格開始	0002d487,0002d4cb,0002d4e4	agent	兩邊數字不同時寫 1；捲動迴圈把它加到數字值 ×9 上作為精靈起始列，每畫一格加 1；src/ 寫成字面值 1	
 S:0002d487:W	local_array_elem	框架 −0x20 起 0x14 byte 捲動畫格陣列的第 i byte（第 i 位的捲動畫格，i 是 ESI）	0002d487,0002d48c	agent	[ESP+ESI+0x28] 即 −0x20+i	
 I:0002d49c:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0xA（10）	0002d49c,0002d49e	agent	依 fd2_delay_ms 紀錄是等待的毫秒數；每畫完一個捲動畫格（全部變動中的位數）等待一次	
-I:0002d4a7:1	named_const	每次推進一位數字的捲動畫格數 9（等於數字精靈高度 9 列）；src/ 寫成字面值 9	0002d498,0002d4a6,0002d4a7,0002d4aa	agent	ESI 從 0 起，有號比較 JGE 時結束，每輪畫 9 格；畫格 1～9 配合 fd2_blit_money_digit_sprite 每次複製 9 列，第 9 格時畫出的正好是下一個數字	
-I:0002d4b1:1	named_const	金錢顯示位數 8；src/ 寫成字面值 8	0002d4ac,0002d4b0,0002d4b1,0002d4b4	agent	EBX 從 0 起，有號比較 JGE 時跳到 0x2D49C 的延遲，每格走訪 8 位	
+I:0002d4a7:1	named_const	`MONEY_DIGIT_HEIGHT`	0002d498,0002d4a6,0002d4a7,0002d4aa	agent	ESI 從 0 起，有號比較 JGE 時結束，每輪畫 9 格；畫格 1～9 配合 fd2_blit_money_digit_sprite 每次複製 9 列，第 9 格時畫出的正好是下一個數字 【中性寫法】每次推進一位數字的捲動畫格數 9（等於數字精靈高度 9 列）；src/ 寫成字面值 9	
+I:0002d4b1:1	named_const	`GOLD_DISPLAY_DIGITS`	0002d4ac,0002d4b0,0002d4b1,0002d4b4	agent	EBX 從 0 起，有號比較 JGE 時跳到 0x2D49C 的延遲，每格走訪 8 位 【中性寫法】金錢顯示位數 8；src/ 寫成字面值 8	
 S:0002d4b6:R	local_array_elem	框架 −0x20 起 0x14 byte 捲動畫格陣列的第 j byte（第 j 位目前的捲動畫格，j 是 EBX）	0002d4b6,0002d4bb,0002d4bd,0002d4cb	agent	ESP 為入口 −0x48，[ESP+EBX+0x28] 即 −0x20+j；值 0 時跳過這一位，否則加到精靈起始列	
 S:0002d4bf:R	local_array_elem	框架 −0x34 起 0x14 byte 數字緩衝區的第 j byte（第 j 位目前顯示的數值）	0002d4bf,0002d4c4-0002d4cd	agent	[ESP+EBX+0x14] 即 −0x34+j；乘 9 加捲動畫格後以第 3 個參數傳給 fd2_blit_money_digit_sprite	
 I:0002d4c6:1	stride_part	數字值 ×9 的移位部分（先 ×8 再加一次原值）：數字精靈每個數字佔 9 列	0002d4c4,0002d4c6,0002d4c9,0002d4cb,0002d4cd	agent	結果加上捲動畫格後以第 3 個參數傳給 fd2_blit_money_digit_sprite，依其紀錄是精靈像素資料的起始列索引（數字值 ×9 + 捲動畫格）	
-I:0002d4ce:0	named_const	VGA 畫面寬度 0x140（320，目的列距）；src/ 寫成字面值 0x140，沒有具名常數	0002d4ce,0002d4dc	agent	以第 2 個參數傳給 fd2_blit_money_digit_sprite，依其紀錄是目的緩衝區列距；目的是 VGA 畫面	
+I:0002d4ce:0	named_const	`SCREEN_PITCH`	0002d4ce,0002d4dc	agent	以第 2 個參數傳給 fd2_blit_money_digit_sprite，依其紀錄是目的緩衝區列距；目的是 VGA 畫面 【中性寫法】VGA 畫面寬度 0x140（320，目的列距）；src/ 寫成字面值 0x140，沒有具名常數	
 I:0002d4d3:2	stride_part	畫面上相鄰兩位數字的間距 6 byte（數字精靈寬度 6 像素），乘上位數索引 j	0002d4d3,0002d4d6,0002d4db	agent	IMUL 把位數索引乘 6 再加畫面起點 0xA7A90，以第 1 個參數傳給 fd2_blit_money_digit_sprite；8 位數字在同一列上每位相隔 6 像素	
-I:0002d4d6:1	named_const	金錢最高位數字在 VGA 畫面上的線性位址 0xA7A90（0xA0000 + 98×320 + 16，第 98 列第 16 欄）；src/ 寫成字面值 0xA7A90，沒有具名常數	0002d4d3,0002d4d6,0002d4db,0002d4dc	agent	加上位數索引 ×6 後以第 1 個參數傳給 fd2_blit_money_digit_sprite，依其紀錄是目的緩衝區起點線性位址；是硬體位址加畫面座標	
+I:0002d4d6:1	named_const	`PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 16, 98)`	0002d4d3,0002d4d6,0002d4db,0002d4dc	agent	加上位數索引 ×6 後以第 1 個參數傳給 fd2_blit_money_digit_sprite，依其紀錄是目的緩衝區起點線性位址；是硬體位址加畫面座標 【中性寫法】金錢最高位數字在 VGA 畫面上的線性位址 0xA7A90（0xA0000 + 98×320 + 16，第 98 列第 16 欄）；src/ 寫成字面值 0xA7A90，沒有具名常數	
 S:0002d4e4:R	local_array_elem	框架 −0x20 起 0x14 byte 捲動畫格陣列的第 j byte（第 j 位的捲動畫格）	0002d4e4,0002d4e8	agent	CALL 返回、ADD ESP,0xC 後 ESP 回到入口 −0x48，[ESP+EBX+0x28] 即 −0x20+j；INC byte 推進到下一格	
 S:0002d4e4:W	local_array_elem	框架 −0x20 起 0x14 byte 捲動畫格陣列的第 j byte（第 j 位的捲動畫格）	0002d4e1,0002d4e4,0002d4e8	agent	同一條 INC byte 寫回加 1 後的畫格	
 S:0002d4e8:R	local_array_elem	框架 −0x20 起 0x14 byte 捲動畫格陣列的第 j byte（第 j 位推進後的捲動畫格）	0002d4e8,0002d4ed,0002d4f0	agent	讀回剛加 1 的值與 10 比較	
-I:0002d4ed:1	named_const	捲動完成值 10（每步捲動畫格數 9 加 1）：畫格 1～9 都畫過後這一位推進一個數字；src/ 寫成字面值 10	0002d4e4,0002d4e8,0002d4ed,0002d4f0,0002d4f2	agent	值不等於 10 時跳回 0x2D4B0 下一位；等於 10 時 0x2D4F2 把目前數值加 1；畫格從 1 起每格加 1，在第 9 格畫完時正好到 10，之後回到外層重新比對時重設	
+I:0002d4ed:1	named_const	`MONEY_DIGIT_HEIGHT + 1`	0002d4e4,0002d4e8,0002d4ed,0002d4f0,0002d4f2	agent	值不等於 10 時跳回 0x2D4B0 下一位；等於 10 時 0x2D4F2 把目前數值加 1；畫格從 1 起每格加 1，在第 9 格畫完時正好到 10，之後回到外層重新比對時重設 【中性寫法】捲動完成值 10（每步捲動畫格數 9 加 1）：畫格 1～9 都畫過後這一位推進一個數字；src/ 寫成字面值 10	
 S:0002d4f2:R	local_array_elem	框架 −0x34 起 0x14 byte 數字緩衝區的第 j byte（第 j 位目前顯示的數值）	0002d4f2,0002d4f6	agent	[ESP+EBX+0x14] 即 −0x34+j；INC byte 讀出目前數值	
 S:0002d4f2:W	local_array_elem	框架 −0x34 起 0x14 byte 數字緩衝區的第 j byte（第 j 位目前顯示的數值）	0002d4f2,0002d4f6	agent	同一條 INC byte 寫回加 1 後的數值	
 S:0002d4f6:R	local_array_elem	框架 −0x34 起 0x14 byte 數字緩衝區的第 j byte（第 j 位加 1 後的數值）	0002d4f6,0002d4fb,0002d4fe	agent	讀回剛加 1 的值與 10 比較	

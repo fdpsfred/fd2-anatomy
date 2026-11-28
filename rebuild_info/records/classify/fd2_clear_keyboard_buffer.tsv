@@ -1,4 +1,4 @@
 key	class	target	basis	judge	note	range
-I:0004e032:1	named_const	`BIOS_KBD_HEAD` 的位址：BIOS 資料區鍵盤緩衝區 head 指標所在的硬體位址 0x41A（tail 指標 `BIOS_KBD_TAIL` 在其 +2）	0004e032,0004e037,0004e03a	agent	立即數載入 ESI 作為基底，0x4E037 以 [ESI] 讀 head word、0x4E03A 以 [ESI+0x2] 寫 0x41C 的 tail word；是 BIOS 資料區 0040:001A 的平面位址，屬硬體位址	
-M:0004e037:R	global	BIOS 資料區 0x41A 的 word（鍵盤緩衝區 head 指標，`BIOS_KBD_HEAD`）	0004e032,0004e037,0004e03a	agent	以固定硬體位址經 ESI 讀 word 本身，不經指標或索引；讀到的 AX 直接寫進 tail	
-M:0004e03a:W	global	BIOS 資料區 0x41C 的 word（鍵盤緩衝區 tail 指標，`BIOS_KBD_TAIL`）	0004e032,0004e037,0004e03a	agent	ESI=0x41A 加位移 2 得固定位址 0x41C，寫入剛讀到的 head 值，使 tail 等於 head 而清空 BIOS 鍵盤緩衝區；對應 src/ 的 `BIOS_KBD_TAIL = BIOS_KBD_HEAD`	
+I:0004e032:1	named_const	`BIOS_KBD_HEAD`	0004e032,0004e037,0004e03a	agent	立即數載入 ESI 作為基底，0x4E037 以 [ESI] 讀 head word、0x4E03A 以 [ESI+0x2] 寫 0x41C 的 tail word；是 BIOS 資料區 0040:001A 的平面位址，屬硬體位址 【中性寫法】`BIOS_KBD_HEAD` 的位址：BIOS 資料區鍵盤緩衝區 head 指標所在的硬體位址 0x41A（tail 指標 `BIOS_KBD_TAIL` 在其 +2）	
+M:0004e037:R	global	`BIOS_KBD_HEAD`	0004e032,0004e037,0004e03a	agent	以固定硬體位址經 ESI 讀 word 本身，不經指標或索引；讀到的 AX 直接寫進 tail 【中性寫法】BIOS 資料區 0x41A 的 word（鍵盤緩衝區 head 指標，`BIOS_KBD_HEAD`）	
+M:0004e03a:W	global	`BIOS_KBD_TAIL`	0004e032,0004e037,0004e03a	agent	ESI=0x41A 加位移 2 得固定位址 0x41C，寫入剛讀到的 head 值，使 tail 等於 head 而清空 BIOS 鍵盤緩衝區；對應 src/ 的 `BIOS_KBD_TAIL = BIOS_KBD_HEAD` 【中性寫法】BIOS 資料區 0x41C 的 word（鍵盤緩衝區 tail 指標，`BIOS_KBD_TAIL`）	

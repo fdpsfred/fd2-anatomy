@@ -1,48 +1,48 @@
 key	class	target	basis	judge	note	range
-I:00010660:1	named_const	兩層拼接背景的預設寬度（列距）0x1CE byte	00010660,00010736,00010738,00010767	agent	EDI 當 malloc 大小的一個因子，也當 fd2_rle_blit_sprite 第 5 個參數（列距）；章號 0x11、0x1B 沿用	
-I:00010665:1	named_const	兩層拼接背景的預設高度 0xE2 列	00010665,00010738,000107a0-000107ab	agent	ESI 乘寬度得緩衝區大小，除 2 得下半層的起始列；章號 0x11 沿用	
-I:0001066a:1	named_const	FDOTHER.DAT 資源編號 0x10（兩層背景上半層的預設資源，下一個編號是下半層）	0001066a,00010749,0001074c,00010758,0001077b	agent	BL 擴展成 EBP 後當 fd2_load_dat_resource 的資源編號；只在兩層背景路徑使用	
+I:00010660:1	named_const	`PARALLAX_BG_WIDTH_CH18_CH28`	00010660,00010736,00010738,00010767	agent	EDI 當 malloc 大小的一個因子，也當 fd2_rle_blit_sprite 第 5 個參數（列距）；章號 0x11、0x1B 沿用 【中性寫法】兩層拼接背景的預設寬度（列距）0x1CE byte	
+I:00010665:1	named_const	`PARALLAX_BG_HEIGHT_CH18`	00010665,00010738,000107a0-000107ab	agent	ESI 乘寬度得緩衝區大小，除 2 得下半層的起始列；章號 0x11 沿用 【中性寫法】兩層拼接背景的預設高度 0xE2 列	
+I:0001066a:1	named_const	`FDOTHER_CH18_BG_TOP`	0001066a,00010749,0001074c,00010758,0001077b	agent	BL 擴展成 EBP 後當 fd2_load_dat_resource 的資源編號；只在兩層背景路徑使用 【中性寫法】FDOTHER.DAT 資源編號 0x10（兩層背景上半層的預設資源，下一個編號是下半層）	
 I:0001066c:1	plain_value	與 0 比較（靜態背景緩衝區尚未配置）	0001066c,00010673,00010675,0001067b	agent	非 0 時以 free 釋放 0x53AFF	
 I:00010683:1	plain_value	0：釋放後清空靜態背景緩衝區指標	00010683	agent	0 的寫入	
 I:0001068d:1	plain_value	與 0 比較（動態背景緩衝區尚未配置）	0001068d,00010694,00010696,0001069c	agent	非 0 時以 free 釋放 0x53B03	
 I:000106a4:1	plain_value	0：釋放後清空動態背景緩衝區指標	000106a4	agent	0 的寫入	
-I:000106ae:1	named_const	章號（`data_fd2_chapter_current_chapter_id`，0x53C03） 9	000106ae,000106b5,000106c9	agent	與 0x18、0x19 同組：以 FDOTHER.DAT 0xF 當單張背景	
-I:000106b7:1	named_const	章號（`data_fd2_chapter_current_chapter_id`，0x53C03） 0x18	000106b7,000106be	agent	單張背景 0xF 的章節之一	
-I:000106c0:1	named_const	章號（`data_fd2_chapter_current_chapter_id`，0x53C03） 0x19	000106c0,000106c7	agent	單張背景 0xF 的章節之一	
-I:000106c9:0	named_const	FDOTHER.DAT 資源編號 0xF（章號 9、0x18、0x19 的單張背景）	000106c9,000106cb,0001085e,00010869,00010871	agent	JMP 到共用的載入程式，作為 fd2_load_dat_resource 第 3 個參數，結果寫入 0x53AFF	
-I:000106d0:1	named_const	章號（`data_fd2_chapter_current_chapter_id`，0x53C03） 0x11	000106d0,000106d7	agent	兩層背景的章節之一，用預設尺寸與資源 0x10	
-I:000106d9:1	named_const	章號（`data_fd2_chapter_current_chapter_id`，0x53C03） 0x15	000106d9,000106e0	agent	兩層背景的章節之一	
-I:000106e2:1	named_const	章號（`data_fd2_chapter_current_chapter_id`，0x53C03） 0x16	000106e2,000106e9	agent	兩層背景的章節之一	
-I:000106eb:1	named_const	章號（`data_fd2_chapter_current_chapter_id`，0x53C03） 0x1B	000106eb,000106f2	agent	兩層背景的章節之一；都不是時跳到 0x107D4	
-I:000106f8:1	named_const	章號（`data_fd2_chapter_current_chapter_id`，0x53C03） 0x15	000106f8,000106ff	agent	選章號 0x15 的背景尺寸與資源	
-I:00010701:1	named_const	章號 0x15 背景的寬度（列距）0x198 byte	00010701,00010738,00010767	agent	EDI	
-I:00010706:1	named_const	章號 0x15 背景的高度 0x114 列	00010706,00010738	agent	ESI	
-I:0001070b:1	named_const	FDOTHER.DAT 資源編號 0x23（章號 0x15 背景上半層，0x24 是下半層）	0001070b,00010749	agent	BL	
-I:0001070f:1	named_const	章號（`data_fd2_chapter_current_chapter_id`，0x53C03） 0x16	0001070f,00010716	agent	選章號 0x16 的背景尺寸與資源	
-I:00010718:1	named_const	章號 0x16 背景的寬度（列距）0x198 byte	00010718,00010738	agent	EDI	
-I:0001071d:1	named_const	章號 0x16 背景的高度 0x100 列	0001071d,00010738	agent	ESI	
-I:00010722:1	named_const	FDOTHER.DAT 資源編號 0x28（章號 0x16 背景上半層，0x29 是下半層）	00010722,00010749	agent	BL	
-I:00010726:1	named_const	章號（`data_fd2_chapter_current_chapter_id`，0x53C03） 0x1B	00010726,0001072d	agent	選章號 0x1B 的背景高度與資源，寬度沿用 0x1CE	
-I:0001072f:1	named_const	章號 0x1B 背景的高度 0xF4 列	0001072f,00010738	agent	ESI	
-I:00010734:1	named_const	FDOTHER.DAT 資源編號 0x2E（章號 0x1B 背景上半層，0x2F 是下半層）	00010734,00010749	agent	BL	
-I:00010765:0	named_const	fd2_rle_blit_sprite 的繪製模式 0xFFFFFFFF（原色複製）	00010765,00010773	agent	第 6 個參數的模式哨兵	
+I:000106ae:1	named_const	`CH10`	000106ae,000106b5,000106c9	agent	與 0x18、0x19 同組：以 FDOTHER.DAT 0xF 當單張背景 【中性寫法】章號（`data_fd2_chapter_current_chapter_id`，0x53C03） 9	
+I:000106b7:1	named_const	`CH25`	000106b7,000106be	agent	單張背景 0xF 的章節之一 【中性寫法】章號（`data_fd2_chapter_current_chapter_id`，0x53C03） 0x18	
+I:000106c0:1	named_const	`CH26`	000106c0,000106c7	agent	單張背景 0xF 的章節之一 【中性寫法】章號（`data_fd2_chapter_current_chapter_id`，0x53C03） 0x19	
+I:000106c9:0	named_const	`FDOTHER_CH10_BG`	000106c9,000106cb,0001085e,00010869,00010871	agent	JMP 到共用的載入程式，作為 fd2_load_dat_resource 第 3 個參數，結果寫入 0x53AFF 【中性寫法】FDOTHER.DAT 資源編號 0xF（章號 9、0x18、0x19 的單張背景）	
+I:000106d0:1	named_const	`CH18`	000106d0,000106d7	agent	兩層背景的章節之一，用預設尺寸與資源 0x10 【中性寫法】章號（`data_fd2_chapter_current_chapter_id`，0x53C03） 0x11	
+I:000106d9:1	named_const	`CH22`	000106d9,000106e0	agent	兩層背景的章節之一 【中性寫法】章號（`data_fd2_chapter_current_chapter_id`，0x53C03） 0x15	
+I:000106e2:1	named_const	`CH23`	000106e2,000106e9	agent	兩層背景的章節之一 【中性寫法】章號（`data_fd2_chapter_current_chapter_id`，0x53C03） 0x16	
+I:000106eb:1	named_const	`CH28`	000106eb,000106f2	agent	兩層背景的章節之一；都不是時跳到 0x107D4 【中性寫法】章號（`data_fd2_chapter_current_chapter_id`，0x53C03） 0x1B	
+I:000106f8:1	named_const	`CH22`	000106f8,000106ff	agent	選章號 0x15 的背景尺寸與資源 【中性寫法】章號（`data_fd2_chapter_current_chapter_id`，0x53C03） 0x15	
+I:00010701:1	named_const	`PARALLAX_BG_WIDTH_CH22_CH23`	00010701,00010738,00010767	agent	EDI 【中性寫法】章號 0x15 背景的寬度（列距）0x198 byte	
+I:00010706:1	named_const	`PARALLAX_BG_HEIGHT_CH22`	00010706,00010738	agent	ESI 【中性寫法】章號 0x15 背景的高度 0x114 列	
+I:0001070b:1	named_const	`FDOTHER_CH22_BG_TOP`	0001070b,00010749	agent	BL 【中性寫法】FDOTHER.DAT 資源編號 0x23（章號 0x15 背景上半層，0x24 是下半層）	
+I:0001070f:1	named_const	`CH23`	0001070f,00010716	agent	選章號 0x16 的背景尺寸與資源 【中性寫法】章號（`data_fd2_chapter_current_chapter_id`，0x53C03） 0x16	
+I:00010718:1	named_const	`PARALLAX_BG_WIDTH_CH22_CH23`	00010718,00010738	agent	EDI 【中性寫法】章號 0x16 背景的寬度（列距）0x198 byte	
+I:0001071d:1	named_const	`PARALLAX_BG_HEIGHT_CH23`	0001071d,00010738	agent	ESI 【中性寫法】章號 0x16 背景的高度 0x100 列	
+I:00010722:1	named_const	`FDOTHER_CH23_BG_TOP`	00010722,00010749	agent	BL 【中性寫法】FDOTHER.DAT 資源編號 0x28（章號 0x16 背景上半層，0x29 是下半層）	
+I:00010726:1	named_const	`CH28`	00010726,0001072d	agent	選章號 0x1B 的背景高度與資源，寬度沿用 0x1CE 【中性寫法】章號（`data_fd2_chapter_current_chapter_id`，0x53C03） 0x1B	
+I:0001072f:1	named_const	`PARALLAX_BG_HEIGHT_CH28`	0001072f,00010738	agent	ESI 【中性寫法】章號 0x1B 背景的高度 0xF4 列	
+I:00010734:1	named_const	`FDOTHER_CH28_BG_TOP`	00010734,00010749	agent	BL 【中性寫法】FDOTHER.DAT 資源編號 0x2E（章號 0x1B 背景上半層，0x2F 是下半層）	
+I:00010765:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	00010765,00010773	agent	第 6 個參數的模式哨兵 【中性寫法】fd2_rle_blit_sprite 的繪製模式 0xFFFFFFFF（原色複製）	
 I:0001076e:0	plain_value	目的 y 0（上半層從第 0 列開始）	0001076e,00010773	agent	fd2_rle_blit_sprite 第 3 個參數；第 4 個參數是 0x53AFF 的靜態背景緩衝區	
 I:00010770:0	plain_value	目的 x 0	00010770,00010773	agent	fd2_rle_blit_sprite 第 2 個參數	
-I:00010797:0	named_const	fd2_rle_blit_sprite 的繪製模式 0xFFFFFFFF（原色複製）	00010797,000107af	agent	第 6 個參數的模式哨兵	
+I:00010797:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	00010797,000107af	agent	第 6 個參數的模式哨兵 【中性寫法】fd2_rle_blit_sprite 的繪製模式 0xFFFFFFFF（原色複製）	
 I:000107a4:1	compiler_idiom	有號除以 2 前取符號的 SAR 31	000107a0-000107a9	agent	高度 −（高度 >> 31）再 SAR 1，是有號除法向 0 取整的編碼	
 I:000107a9:1	plain_value	高度除以 2 的移位數 1：下半層的起始列	000107a9,000107ab,000107af	agent	fd2_rle_blit_sprite 第 3 個參數（目的 y）	
 I:000107ac:0	plain_value	目的 x 0	000107ac,000107af	agent	fd2_rle_blit_sprite 第 2 個參數	
 I:000107c5:1	plain_value	0：釋放後清空動態背景緩衝區指標	000107b7,000107bd,000107c5	agent	兩層圖像都畫完後釋放暫存的圖像資源	
-I:000107d4:1	named_const	章號（`data_fd2_chapter_current_chapter_id`，0x53C03） 0x17	000107d4,000107db	agent	文字捲動背景的章節	
-I:000107dd:0	named_const	文字捲動背景緩衝區的 byte 數 0xEA00（0x138 byte × 0xC0 列）	000107dd,000107e2,000107ea	agent	malloc 大小，結果寫入 0x53AFF；fd2_scroll_text_screen_up_by_lines 以 0xC0 列 × 0x138 byte 處理這個緩衝區	
-I:000107ef:0	named_const	FDOTHER.DAT 資源編號 0x2A（章號 0x17 的文字捲動背景圖）	000107ef,000107fc,00010804	agent	fd2_load_dat_resource 第 3 個參數	
-I:00010809:0	named_const	fd2_rle_blit_sprite 的繪製模式 0xFFFFFFFF（原色複製）	00010809,0001081b	agent	第 6 個參數的模式哨兵	
-I:0001080b:0	named_const	文字捲動背景緩衝區的列距 0x138 byte	0001080b,0001081b	agent	fd2_rle_blit_sprite 第 5 個參數	
+I:000107d4:1	named_const	`CH24`	000107d4,000107db	agent	文字捲動背景的章節 【中性寫法】章號（`data_fd2_chapter_current_chapter_id`，0x53C03） 0x17	
+I:000107dd:0	named_const	`BATTLE_VIEW_PITCH * BATTLE_VIEW_HEIGHT`	000107dd,000107e2,000107ea	agent	malloc 大小，結果寫入 0x53AFF；fd2_scroll_text_screen_up_by_lines 以 0xC0 列 × 0x138 byte 處理這個緩衝區 【中性寫法】文字捲動背景緩衝區的 byte 數 0xEA00（0x138 byte × 0xC0 列）	
+I:000107ef:0	named_const	`FDOTHER_CH24_BG`	000107ef,000107fc,00010804	agent	fd2_load_dat_resource 第 3 個參數 【中性寫法】FDOTHER.DAT 資源編號 0x2A（章號 0x17 的文字捲動背景圖）	
+I:00010809:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	00010809,0001081b	agent	第 6 個參數的模式哨兵 【中性寫法】fd2_rle_blit_sprite 的繪製模式 0xFFFFFFFF（原色複製）	
+I:0001080b:0	named_const	`BATTLE_VIEW_PITCH`	0001080b,0001081b	agent	fd2_rle_blit_sprite 第 5 個參數 【中性寫法】文字捲動背景緩衝區的列距 0x138 byte	
 I:00010816:0	plain_value	目的 y 0	00010816,0001081b	agent	fd2_rle_blit_sprite 第 3 個參數	
 I:00010818:0	plain_value	目的 x 0	00010818,0001081b	agent	fd2_rle_blit_sprite 第 2 個參數	
 I:00010831:1	plain_value	0：釋放後清空動態背景緩衝區指標	00010823,00010829,00010831	agent	0 的寫入	
-I:0001083b:0	plain_value	行數 0：不設定新行數，改以目前的待捲行數對背景緩衝區做一次循環移動	0001083b,0001083d	agent	fd2_scroll_text_screen_up_by_lines 第 1 個參數；依 callee 紀錄，0 時執行移動、非 0 時只記下行數	
-I:0001084a:1	named_const	章號（`data_fd2_chapter_current_chapter_id`，0x53C03） 0x1C	0001084a,00010851	agent	以 FDOTHER.DAT 0x37 當單張背景的章節之一	
-I:00010853:1	named_const	章號（`data_fd2_chapter_current_chapter_id`，0x53C03） 0x1D	00010853,0001085a	agent	以 FDOTHER.DAT 0x37 當單張背景的章節之一；其他章號不載入任何背景直接返回	
-I:0001085c:0	named_const	FDOTHER.DAT 資源編號 0x37（章號 0x1C、0x1D 的單張背景）	0001085c,00010869,00010871	agent	fd2_load_dat_resource 第 3 個參數，結果寫入 0x53AFF	
-I:00010876:0	named_const	320×200 畫面的 byte 數 0xFA00	00010876,0001087b,00010883	agent	malloc 大小，結果寫入 0x53B03 當單張背景章節的工作緩衝區	
+I:0001083b:0	plain_value	`TEXT_SCROLL_RUN_PENDING`	0001083b,0001083d	agent	fd2_scroll_text_screen_up_by_lines 第 1 個參數；依 callee 紀錄，0 時執行移動、非 0 時只記下行數 【中性寫法】行數 0：不設定新行數，改以目前的待捲行數對背景緩衝區做一次循環移動	
+I:0001084a:1	named_const	`CH29`	0001084a,00010851	agent	以 FDOTHER.DAT 0x37 當單張背景的章節之一 【中性寫法】章號（`data_fd2_chapter_current_chapter_id`，0x53C03） 0x1C	
+I:00010853:1	named_const	`CH30`	00010853,0001085a	agent	以 FDOTHER.DAT 0x37 當單張背景的章節之一；其他章號不載入任何背景直接返回 【中性寫法】章號（`data_fd2_chapter_current_chapter_id`，0x53C03） 0x1D	
+I:0001085c:0	named_const	`FDOTHER_CH29_BG`	0001085c,00010869,00010871	agent	fd2_load_dat_resource 第 3 個參數，結果寫入 0x53AFF 【中性寫法】FDOTHER.DAT 資源編號 0x37（章號 0x1C、0x1D 的單張背景）	
+I:00010876:0	named_const	`SCREEN_SIZE`	00010876,0001087b,00010883	agent	malloc 大小，結果寫入 0x53B03 當單張背景章節的工作緩衝區 【中性寫法】320×200 畫面的 byte 數 0xFA00	

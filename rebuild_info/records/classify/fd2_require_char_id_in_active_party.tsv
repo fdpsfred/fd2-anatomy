@@ -5,23 +5,23 @@ S:00031dd0:W	local_var	框架 −8 的 byte 區域變數：是否在名單中找
 D:00031ddd:1	plain_value	迴圈索引加 1：從名單第 1 格起檢查（第 0 格不檢查）	00031dd4,00031ddd-00031def	agent	EDX 是 0 起的迴圈索引，EBX = EDX+1 再乘 0x50 得名單格的 byte 位移	
 I:00031de2:1	stride_part	`RUNTIME_CHAR_SIZE` 0x50 的分解：SHL 2 得 ×4，加回原值成 ×5	00031ddd-00031de7	agent	EAX = (EDX+1)<<2，ADD EBX,EAX 得 ×5，再 SHL 4 得 ×0x50	
 I:00031de7:1	stride_part	`RUNTIME_CHAR_SIZE` 0x50 的分解：SHL 4 把 ×5 乘成 ×0x50	00031ddd-00031def	agent	×5 後再 <<4 得 (EDX+1)×0x50，當名單格的 byte 位移	
-M:00031def:R	struct_field	`runtime_char` +0x08 `char_id`（uint8）：名單第 EDX+1 格的角色編號	00031dea,00031def,00031df4-00031dfb	agent	EAX 是 `data_fd2_battle_runtime_char_array_ptr`，EBX 是格位移；MOVZX 後與參數 2 的低 byte 比較，相等時設找到旗標	
+M:00031def:R	struct_field	`runtime_char.char_id`	00031dea,00031def,00031df4-00031dfb	agent	EAX 是 `data_fd2_battle_runtime_char_array_ptr`，EBX 是格位移；MOVZX 後與參數 2 的低 byte 比較，相等時設找到旗標 【中性寫法】`runtime_char` +0x08 `char_id`（uint8）：名單第 EDX+1 格的角色編號	
 S:00031df4:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：要求必須在名單中的角色編號（只用低 byte）	00031dc9,00031df4,00031df9	agent	ESP 為入口 −8，[ESP+0x10] 即入口 +8；MOVZX byte 後與名單格的 char_id 比較	
 I:00031dfd:1	flag_value	真（1）：找到指定角色	00031df9-00031e01	agent	相符時寫進找到旗標，之後仍繼續迴圈，不提早離開	
 S:00031dfd:W	local_var	框架 −8 的 byte 區域變數：找到旗標	00031dfd	agent	同 0x31DD0 的區域變數，寫入 1	
 S:00031e03:R	local_var	框架 −8 的 byte 區域變數：找到旗標	00031e03-00031e09	agent	迴圈結束後讀取；不是 0 時跳到 0x31E77 直接返回，略過錯誤對話框	
-I:00031e0b:0	named_const	DATO.DAT 肖像編號 0x4B（錯誤訊息對話框使用的肖像）；src/ 寫成字面值 0x4B，沒有具名常數	00031e0b,00031e0d	agent	遊戲資源 ID：fd2_dialog_open_speaker_portrait 第 1 個參數（其紀錄：DATO.DAT 肖像編號，非 0x80～0x84 時也當 fd2_load_dat_resource 的資源編號）	
+I:00031e0b:0	named_const	`UNIT_UNUSED_4B`	00031e0b,00031e0d	agent	遊戲資源 ID：fd2_dialog_open_speaker_portrait 第 1 個參數（其紀錄：DATO.DAT 肖像編號，非 0x80～0x84 時也當 fd2_load_dat_resource 的資源編號） 【中性寫法】DATO.DAT 肖像編號 0x4B（錯誤訊息對話框使用的肖像）；src/ 寫成字面值 0x4B，沒有具名常數	
 S:00031e15:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：要求的角色編號（低 byte）	00031e12,00031e15-00031e1b	agent	ADD ESP,4 後 ESP 回到入口 −8，[ESP+0x10] 即入口 +8；MOVZX 後加 1 寫進 `data_fd2_dialog_last_action_text_id_param`，成為角色名稱的文字頁（頁 1 起依角色編號排列的名稱），供頁 0x291 插入	
 I:00031e20:0	flag_value	真（1）：輸出字元時執行肖像眨眼動畫	00031e20,00031e42	agent	fd2_display_dialog_scene 第 9 個參數（肖像眨眼動畫旗標）	
-I:00031e22:0	named_const	對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	00031e22,00031e42	agent	fd2_display_dialog_scene 第 8 個參數（每行文字的高度）；與 0x17C0 = 0x13 × 0x140 的行距一致	
-I:00031e24:0	named_const	對話文字的背景填色調色盤索引 0x4A；src/ 寫成字面值 0x4A，沒有具名常數	00031e24,00031e42	agent	fd2_display_dialog_scene 第 7 個參數（字形背景的色盤索引）	
-I:00031e26:0	named_const	對話文字字形陰影的調色盤索引 0x4C；src/ 寫成字面值 0x4C，沒有具名常數	00031e26,00031e42	agent	fd2_display_dialog_scene 第 6 個參數（字形陰影的色盤索引）	
-I:00031e28:0	named_const	對話文字字形本體的調色盤索引 0xCD；src/ 寫成字面值 0xCD，沒有具名常數	00031e28,00031e42	agent	fd2_display_dialog_scene 第 5 個參數（字形本體的色盤索引）	
-I:00031e2d:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	00031e2d,00031e42	agent	fd2_display_dialog_scene 第 4 個參數（輸出區的列距）；輸出目的是 VGA 畫面 0xA951F 起	
-I:00031e32:0	named_const	右側肖像對話框文字區第 0 行的 VGA 畫面位址 0xA951F（0xA0000 + 第 119 列 × 0x140 + 第 95 欄）；src/ 寫成字面值 0xA951F，沒有具名常數	00031e32,00031e42	agent	fd2_display_dialog_scene 第 3 個參數（起始輸出位址）；硬體畫面位址	
-I:00031e37:0	named_const	遊戲文字頁 0x291（「本章〈角色名〉必須出場！」，角色名取自 `data_fd2_dialog_last_action_text_id_param`）；src/ 寫成字面值 0x291，沒有具名常數	00031e1b,00031e37,00031e3c,00031e42	agent	遊戲 ID：fd2_display_dialog_scene 第 2 個參數（頁編號），第 1 個參數是 0x31E3C 推入的 `data_fd2_all_game_text_ptr`；文字內容見 assets/text/global_text.md Page 657（[SUB_DIALOG_A] 插入名稱）；呼叫前 0x31E1B 寫入角色編號 + 1	
+I:00031e22:0	named_const	`DIALOG_LINE_HEIGHT`	00031e22,00031e42	agent	fd2_display_dialog_scene 第 8 個參數（每行文字的高度）；與 0x17C0 = 0x13 × 0x140 的行距一致 【中性寫法】對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	
+I:00031e24:0	named_const	`DIALOG_TEXT_BG_COLOR`	00031e24,00031e42	agent	fd2_display_dialog_scene 第 7 個參數（字形背景的色盤索引） 【中性寫法】對話文字的背景填色調色盤索引 0x4A；src/ 寫成字面值 0x4A，沒有具名常數	
+I:00031e26:0	named_const	`DIALOG_TEXT_SHADOW_COLOR`	00031e26,00031e42	agent	fd2_display_dialog_scene 第 6 個參數（字形陰影的色盤索引） 【中性寫法】對話文字字形陰影的調色盤索引 0x4C；src/ 寫成字面值 0x4C，沒有具名常數	
+I:00031e28:0	named_const	`DIALOG_TEXT_FILL_COLOR`	00031e28,00031e42	agent	fd2_display_dialog_scene 第 5 個參數（字形本體的色盤索引） 【中性寫法】對話文字字形本體的調色盤索引 0xCD；src/ 寫成字面值 0xCD，沒有具名常數	
+I:00031e2d:0	named_const	`SCREEN_PITCH`	00031e2d,00031e42	agent	fd2_display_dialog_scene 第 4 個參數（輸出區的列距）；輸出目的是 VGA 畫面 0xA951F 起 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:00031e32:0	named_const	`PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119)`	00031e32,00031e42	agent	fd2_display_dialog_scene 第 3 個參數（起始輸出位址）；硬體畫面位址 【中性寫法】右側肖像對話框文字區第 0 行的 VGA 畫面位址 0xA951F（0xA0000 + 第 119 列 × 0x140 + 第 95 欄）；src/ 寫成字面值 0xA951F，沒有具名常數	
+I:00031e37:0	named_const	`GAME_TEXT_CHAR_MUST_DEPLOY`	00031e1b,00031e37,00031e3c,00031e42	agent	遊戲 ID：fd2_display_dialog_scene 第 2 個參數（頁編號），第 1 個參數是 0x31E3C 推入的 `data_fd2_all_game_text_ptr`；文字內容見 assets/text/global_text.md Page 657（[SUB_DIALOG_A] 插入名稱）；呼叫前 0x31E1B 寫入角色編號 + 1 【中性寫法】遊戲文字頁 0x291（「本章〈角色名〉必須出場！」，角色名取自 `data_fd2_dialog_last_action_text_id_param`）；src/ 寫成字面值 0x291，沒有具名常數	
 I:00031e4a:0	plain_value	肖像畫格編號 0	00031e4a,00031e4c	agent	fd2_paint_portrait_to_dialog_area 第 1 個參數（畫格編號），畫出第 0 格	
-I:00031e54:1	named_const	`data_fd2_battle_tile_map_ptr` 的哨兵值 1（沒有載入 tile map 但標成非零）；src/ 寫成字面值 1，沒有具名常數	00031e54,00031e60,00031e68	agent	哨兵值：寫入後呼叫 fd2_wait_for_input_dialog_with_blink（其 0x16C7C 依 0x53A51 是否為 0 選擇游標位移 0x47A0 或 0x4770），呼叫後 0x31E68 寫回 0	
+I:00031e54:1	named_const	`BATTLE_TILE_MAP_DIALOG_ONLY`	00031e54,00031e60,00031e68	agent	哨兵值：寫入後呼叫 fd2_wait_for_input_dialog_with_blink（其 0x16C7C 依 0x53A51 是否為 0 選擇游標位移 0x47A0 或 0x4770），呼叫後 0x31E68 寫回 0 【中性寫法】`data_fd2_battle_tile_map_ptr` 的哨兵值 1（沒有載入 tile map 但標成非零）；src/ 寫成字面值 1，沒有具名常數	
 I:00031e5e:0	flag_value	假（0）：不畫動畫游標	00031e5e,00031e60	agent	fd2_wait_for_input_dialog_with_blink 第 1 個參數（是否畫動畫游標的旗標，等於 1 才畫）；回傳的掃描碼沒有使用	
 I:00031e68:1	plain_value	0：把 `data_fd2_battle_tile_map_ptr` 設成空指標	00031e68	agent	等待按鍵後清回 0，不是還原寫入哨兵前的值	
 S:00031e77:R	local_var	框架 −8 的 byte 區域變數：找到旗標，當回傳值	00031e77-00031e7f	agent	MOVZX 到 EAX 後 ADD ESP,4、POP EBX、RET 返回；找到時 1，沒找到時 0	

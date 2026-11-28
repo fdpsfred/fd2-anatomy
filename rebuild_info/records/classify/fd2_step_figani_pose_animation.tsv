@@ -1,13 +1,13 @@
 key	class	target	basis	judge	note	range
 S:0002b9ac:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：精靈表起點位址（FIGANI 資料），存入 EBX	0002b9ab,0002b9ac,0002b9d4	agent	PUSH EBX 後 ESP 為入口 −4，[ESP+8] 即入口 +4；EBX 以第 1 個參數傳給 fd2_blit_indexed_sprite（其紀錄：精靈表起點），並在 0x2B9E4、0x2BA12 以它讀位移表與 +0x0 的精靈數	
 S:0002b9b0:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：繪製模式；值 0 表示不繪製、把兩個計數器歸零	0002b9ab,0002b9b0,0002b9b5	agent	[ESP+0xC] 在 PUSH EBX 後即入口 +8；與 0 比較，等於 0 時跳過繪製直接走 0x2B9B7、0x2BA19 的歸零	
-I:0002b9b0:1	named_const	繪製模式參數的「重設」哨兵值 0：不繪製、兩個計數器歸零	0002b9b0,0002b9b5,0002b9b7,0002b9be,0002ba19	agent	0 不是當一般數值比較：本函式把模式 0 當成倒回動畫開頭的命令，攔下不傳給 fd2_blit_indexed_sprite（該函式的模式 0 原本是以顏色 0 畫單色剪影）；呼叫者在 0x27BD5、0x2AC3C、0x2B0CF、0x2C683 推入 0 作重設呼叫	
+I:0002b9b0:1	named_const	`FIGANI_POSE_ANIM_REWIND`	0002b9b0,0002b9b5,0002b9b7,0002b9be,0002ba19	agent	0 不是當一般數值比較：本函式把模式 0 當成倒回動畫開頭的命令，攔下不傳給 fd2_blit_indexed_sprite（該函式的模式 0 原本是以顏色 0 畫單色剪影）；呼叫者在 0x27BD5、0x2AC3C、0x2B0CF、0x2C683 推入 0 作重設呼叫 【中性寫法】繪製模式參數的「重設」哨兵值 0：不繪製、兩個計數器歸零	
 I:0002b9b7:1	plain_value	值 0：寫入畫格計數 byte（0x540FC，`data_fd2_graphics_figani_pose_anim_subframe_idx`）的歸零	0002b9b7,0002b9be	agent	模式 0 的重設路徑，接著跳到 0x2BA19 把姿勢計數也歸零；0 的初始化	
 S:0002b9c0:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：繪製模式，原樣推入成為 fd2_blit_indexed_sprite 的第 5 個參數	0002b9ab,0002b9c0,0002b9d5	agent	PUSH EBX 後 ESP 為入口 −4，[ESP+0xC] 即入口 +8；是五個推入中的第 1 個，對應 callee 第 5 個參數（繪製模式：0xFFFFFFFF 原色、低 16 bit 大於 0xFF 疊色、否則單色剪影）	
 S:0002b9c4:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目的緩衝區列距（byte），原樣推入成為 fd2_blit_indexed_sprite 的第 4 個參數	0002b9c0,0002b9c4,0002b9d5	agent	前一個 PUSH 後 ESP 為入口 −8，[ESP+0x18] 即入口 +0x10；呼叫者推入 0x140 或 0x280	
 S:0002b9c8:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目的緩衝區基底線性位址，原樣推入成為 fd2_blit_indexed_sprite 的第 3 個參數	0002b9c4,0002b9c8,0002b9d5	agent	前兩個 PUSH 後 ESP 為入口 −0xC，[ESP+0x18] 即入口 +0xC	
-M:0002b9e4:R	array_elem	參數 1 精靈表 +0x8 起每項 4 byte 位移表的元素（int32，精靈表起點到該精靈資料塊的 byte 位移），以姿勢計數 byte 0x540FD 為索引	0002b9dd,0002b9e4	agent	索引是剛繪製的姿勢（精靈）編號，與傳給 fd2_blit_indexed_sprite 的第 2 個參數同值（0x2B9CC）；callee 紀錄的位移表格式相同	
-M:0002b9e8:R	struct_field	精靈資料塊 +0x6（uint8，該姿勢要持續的畫格數）	0002b9e4,0002b9e8,0002b9ed-0002b9fc	agent	位址是精靈表起點加位移表的值再加固定位移 6；讀出值與遞增後的畫格計數比較（JL 時保持同一姿勢）	
+M:0002b9e4:R	array_elem	`anim_sheet.frame_offsets`	0002b9dd,0002b9e4	agent	索引是剛繪製的姿勢（精靈）編號，與傳給 fd2_blit_indexed_sprite 的第 2 個參數同值（0x2B9CC）；callee 紀錄的位移表格式相同 【中性寫法】參數 1 精靈表 +0x8 起每項 4 byte 位移表的元素（int32，精靈表起點到該精靈資料塊的 byte 位移），以姿勢計數 byte 0x540FD 為索引	
+M:0002b9e8:R	struct_field	`anim_frame.hold_count`	0002b9e4,0002b9e8,0002b9ed-0002b9fc	agent	位址是精靈表起點加位移表的值再加固定位移 6；讀出值與遞增後的畫格計數比較（JL 時保持同一姿勢） 【中性寫法】精靈資料塊 +0x6（uint8，該姿勢要持續的畫格數）	
 I:0002b9fe:1	plain_value	值 0：寫入畫格計數 byte（0x540FC，`data_fd2_graphics_figani_pose_anim_subframe_idx`）的歸零	0002b9fa,0002b9fc,0002b9fe	agent	畫格計數已達該姿勢的畫格數時歸零，再遞增姿勢計數；0 的初始化	
-M:0002ba12:R	struct_field	參數 1 精靈表 +0x0（uint8，精靈／姿勢總數）	0002ba05-0002ba17	agent	與遞增後的姿勢計數比較，未達總數就返回，否則落到 0x2BA19 把姿勢計數歸零（循環播放）	
+M:0002ba12:R	struct_field	`anim_sheet.frame_count`	0002ba05-0002ba17	agent	與遞增後的姿勢計數比較，未達總數就返回，否則落到 0x2BA19 把姿勢計數歸零（循環播放） 【中性寫法】參數 1 精靈表 +0x0（uint8，精靈／姿勢總數）	
 I:0002ba19:1	plain_value	值 0：寫入姿勢計數 byte（0x540FD，`data_fd2_graphics_figani_pose_anim_pose_idx`）的歸零	0002b9be,0002ba17,0002ba19	agent	兩條路徑共用：模式 0 的重設（從 0x2B9BE 跳來）與姿勢計數達總數後的循環；0 的初始化。證據清單的主體寫成 0x540FC 的畫格計數，但指令寫的是 0x540FD	

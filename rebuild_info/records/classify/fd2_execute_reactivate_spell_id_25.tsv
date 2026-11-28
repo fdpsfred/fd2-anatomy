@@ -2,26 +2,26 @@ key	class	target	basis	judge	note	range
 S:00022c11:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目標數，逐目標迴圈的上限	00022c0e-00022c11,00022c31,00022c41,00022c5f,00022c61	agent	PUSH 三個暫存器後 ESP 為入口 −0xC，[ESP+0x14] 即入口 +8；放進 EDI，推入成為 fd2_animate_spell_impact_per_target 與 fd2_animate_status_effect_overlay_flicker 的第 3 個參數（兩者紀錄都是目標數），並在 0x22C5F 與從 0 起的索引 EBX 有號比較（JGE 離開）
 S:00022c15:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標的 `runtime_char` 索引 byte 陣列位址	00022c15,00022c31,00022c41,00022c63	agent	ESP 為入口 −0xC，[ESP+0x18] 即入口 +0xC；放進 ESI，推入成為兩個動畫函式的第 4 個參數（兩者紀錄都是目標角色索引 byte 陣列位址），0x22C63 以 [ESI+EBX] 逐項讀出
 I:00022c19:1	plain_value	寫進 0x53EC4（`data_fd2_battle_spell_aoe_count_and_fx_queue_idx`）的 0：清空效果佇列長度	00022c19,00022c56,00022cad,00022cb6	agent	0 的初始化；逐目標呼叫 fd2_show_miss_indicator 時佇列長度往上加，收尾在 0x22CAD 與 0 比較決定是否呼叫 fd2_animate_spell_projectile_paths，所以施法前先歸 0
-I:00022c23:0	named_const	法術編號 0x19（行動術）；src/ 寫成字面值 0x19，沒有具名常數	00022c23,00022c29	agent	最先推入，成為 fd2_deduct_caster_mp 的第 2 個參數，依 callee 紀錄是法術編號，用來取法術效果表元素的 MP 消耗；遊戲 ID
+I:00022c23:0	named_const	`SPELL_REACTIVATE`	00022c23,00022c29	agent	最先推入，成為 fd2_deduct_caster_mp 的第 2 個參數，依 callee 紀錄是法術編號，用來取法術效果表元素的 MP 消耗；遊戲 ID 【中性寫法】法術編號 0x19（行動術）；src/ 寫成字面值 0x19，沒有具名常數
 S:00022c25:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的 `runtime_char` 索引	00022c23,00022c25,00022c29	agent	PUSH 0x19 後 ESP 為入口 −0x10，[ESP+0x14] 即入口 +4；成為 fd2_deduct_caster_mp 的第 1 個參數，依 callee 紀錄是施法者的角色索引，扣它的目前 MP
-I:00022c33:0	named_const	法術編號 0x19（行動術）；src/ 寫成字面值 0x19，沒有具名常數	00022c33,00022c39	agent	成為 fd2_animate_spell_impact_per_target 的第 2 個參數，依 callee 紀錄是法術編號，當精靈位移、畫格數、音效三個表的索引；遊戲 ID
+I:00022c33:0	named_const	`SPELL_REACTIVATE`	00022c33,00022c39	agent	成為 fd2_animate_spell_impact_per_target 的第 2 個參數，依 callee 紀錄是法術編號，當精靈位移、畫格數、音效三個表的索引；遊戲 ID 【中性寫法】法術編號 0x19（行動術）；src/ 寫成字面值 0x19，沒有具名常數
 S:00022c35:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的 `runtime_char` 索引	00022c31-00022c35,00022c39	agent	推入 ESI、EDI、0x19 後 ESP 為入口 −0x18，[ESP+0x1C] 即入口 +4；成為 fd2_animate_spell_impact_per_target 的第 1 個參數，依 callee 紀錄該函式不讀它
-I:00022c43:0	named_const	法術編號 0x19（行動術）當狀態種類索引；src/ 寫成字面值 0x19，沒有具名常數	00022c43,00022c49	agent	成為 fd2_animate_status_effect_overlay_flicker 的第 2 個參數；依 callee 紀錄它選 30 byte 顏色範本中的一個 byte，最後不影響畫面；值與 0x22C33 的法術編號相同
+I:00022c43:0	named_const	`SPELL_REACTIVATE`	00022c43,00022c49	agent	成為 fd2_animate_status_effect_overlay_flicker 的第 2 個參數；依 callee 紀錄它選 30 byte 顏色範本中的一個 byte，最後不影響畫面；值與 0x22C33 的法術編號相同 【中性寫法】法術編號 0x19（行動術）當狀態種類索引；src/ 寫成字面值 0x19，沒有具名常數
 S:00022c45:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的 `runtime_char` 索引	00022c3e-00022c45,00022c49	agent	ADD ESP,0x10 後回到入口 −0xC，再推入 ESI、EDI、0x19 得入口 −0x18，[ESP+0x1C] 即入口 +4；成為 fd2_animate_status_effect_overlay_flicker 的第 1 個參數，依 callee 紀錄該函式不讀它
 M:00022c63:R	array_elem	參數 3 所指目標索引 byte 陣列的第 EBX 項（本輪目標的 `runtime_char` 索引）	00022c51,00022c55,00022c56,00022c5e,00022c63	agent	EBX 是 0x22C51 起由 0 遞增的迴圈索引；MOVZX 讀進 ECX 後乘 0x50 選目標紀錄；未行動路徑在 0x22C55 把同一個 ECX 推入成為 fd2_show_miss_indicator 的第 1 個參數（依 callee 紀錄是目標的 runtime_char 索引），中間的指令沒有改寫 ECX
 I:00022c69:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 2 把索引乘 4	00022c67,00022c69	agent	與 0x22C6C 的 LEA 合起來得 ×5，再由 0x22C6F 的 SHL 4 成為 ×0x50
 D:00022c6c:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：LEA EDX,[ECX+EAX*1] 把索引與索引×4 相加得索引×5	00022c6c	agent	倍率 1、位移 0 的 LEA 做加法，結果再 SHL 4 成為索引×0x50
 I:00022c6f:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 4 把 ×5 再乘 16 得 ×0x50	00022c6f,00022c72,00022c77	agent	結果加上 [0x53A45] 的陣列起點得本輪目標紀錄位址 EAX
-M:00022c79:R	struct_field	`runtime_char` +0x05（uint8，`flags`），元素為本輪目標	00022c72-00022c7d	agent	TEST 位元 7；為 0（本回合未行動）時 JZ 到 0x22C55 顯示未命中
-I:00022c79:1	named_const	`runtime_char` +0x05 `flags` 的位元 7（0x80）：本回合已行動旗標，src/ 寫成 `CHARFLAG_ACTED` 的值（spelleff.c 此處寫字面 0x80）	00022c79,00022c7d	agent	TEST 的遮罩；已行動的目標才是行動術的有效目標
-M:00022c7f:R	struct_field	`runtime_char` +0x05（uint8，`flags`），元素為本輪目標	00022c7f	agent	AND 讀改寫：清除已行動位元
-M:00022c7f:W	struct_field	`runtime_char` +0x05（uint8，`flags`），元素為本輪目標；寫回清除位元 7 後的值	00022c7f	agent	清除已行動旗標，使目標可以再次行動
-I:00022c7f:1	named_const	`runtime_char` +0x05 `flags` 清除位元 7 的遮罩 0x7F，即 ~`CHARFLAG_ACTED`；src/ 寫字面 0x7f	00022c7f	agent	AND 的遮罩，只清本回合已行動旗標，其餘位元保留
-M:00022c83:R	struct_field	`runtime_char` +0x21（uint8，`level`，等級），元素為本輪目標	00022c83,00022c95,00022c98,00022c9b	agent	MOVZX 讀進 EDX；進階職業時加 0x1E，之後乘 8 累加到 data_fd2_battle_pending_xp_credit
-M:00022c87:R	struct_field	`runtime_char` +0x20（uint8，`job_id`），元素為本輪目標	00022c87-00022c93	agent	MOVZX 讀進 EAX（覆蓋紀錄位址），與 8、0x19 有號比較，落在 9～0x18 時把等級加 0x1E
-I:00022c8b:1	named_const	職業編號的下界 8：大於它（9 起，劍聖）才是等級加 0x1E 的進階職業；src/ 寫成 `> 8` 的字面值，沒有具名常數	00022c8b,00022c8e	agent	CMP EAX,0x8 後 JLE 跳過加成；與 fd2_apply_hp_heal_and_award_xp、fd2_cast_ap_boost_spell 用同一組範圍邊界；遊戲 ID 範圍邊界
-I:00022c90:1	named_const	職業編號的上界 0x19：小於它（到 0x18，武聖）才是等級加 0x1E 的進階職業；src/ 寫成 `< 0x19` 的字面值，沒有具名常數	00022c90,00022c93	agent	CMP EAX,0x19 後 JGE 跳過加成；職業 0x19 是機兵，不在進階職業範圍；與 0x22C8B 的 8 是同一組範圍邊界
-I:00022c95:1	named_const	進階職業的等級加成 0x1E（30）：職業 9～0x18 的目標以等級 +30 計算經驗值；src/ 寫成字面值 0x1e，沒有具名常數	00022c95	agent	ADD EDX,0x1E 加到 0x22C83 讀到的等級上；遊戲規則數值，與 fd2_apply_hp_heal_and_award_xp 的同一個加成相同
+M:00022c79:R	struct_field	`runtime_char.flags`	00022c72-00022c7d	agent	TEST 位元 7；為 0（本回合未行動）時 JZ 到 0x22C55 顯示未命中 【中性寫法】`runtime_char` +0x05（uint8，`flags`），元素為本輪目標
+I:00022c79:1	named_const	`CHARFLAG_ACTED`	00022c79,00022c7d	agent	TEST 的遮罩；已行動的目標才是行動術的有效目標 【中性寫法】`runtime_char` +0x05 `flags` 的位元 7（0x80）：本回合已行動旗標，src/ 寫成 `CHARFLAG_ACTED` 的值（spelleff.c 此處寫字面 0x80）
+M:00022c7f:R	struct_field	`runtime_char.flags`	00022c7f	agent	AND 讀改寫：清除已行動位元 【中性寫法】`runtime_char` +0x05（uint8，`flags`），元素為本輪目標
+M:00022c7f:W	struct_field	`runtime_char.flags`	00022c7f	agent	清除已行動旗標，使目標可以再次行動 【中性寫法】`runtime_char` +0x05（uint8，`flags`），元素為本輪目標；寫回清除位元 7 後的值
+I:00022c7f:1	named_const	`~CHARFLAG_ACTED`	00022c7f	agent	AND 的遮罩，只清本回合已行動旗標，其餘位元保留 【中性寫法】`runtime_char` +0x05 `flags` 清除位元 7 的遮罩 0x7F，即 ~`CHARFLAG_ACTED`；src/ 寫字面 0x7f
+M:00022c83:R	struct_field	`runtime_char.level`	00022c83,00022c95,00022c98,00022c9b	agent	MOVZX 讀進 EDX；進階職業時加 0x1E，之後乘 8 累加到 data_fd2_battle_pending_xp_credit 【中性寫法】`runtime_char` +0x21（uint8，`level`，等級），元素為本輪目標
+M:00022c87:R	struct_field	`runtime_char.job_id`	00022c87-00022c93	agent	MOVZX 讀進 EAX（覆蓋紀錄位址），與 8、0x19 有號比較，落在 9～0x18 時把等級加 0x1E 【中性寫法】`runtime_char` +0x20（uint8，`job_id`），元素為本輪目標
+I:00022c8b:1	named_const	`JOB_BASIC_LAST`	00022c8b,00022c8e	agent	CMP EAX,0x8 後 JLE 跳過加成；與 fd2_apply_hp_heal_and_award_xp、fd2_cast_ap_boost_spell 用同一組範圍邊界；遊戲 ID 範圍邊界 【中性寫法】職業編號的下界 8：大於它（9 起，劍聖）才是等級加 0x1E 的進階職業；src/ 寫成 `> 8` 的字面值，沒有具名常數
+I:00022c90:1	named_const	`JOB_ADVANCED_END`	00022c90,00022c93	agent	CMP EAX,0x19 後 JGE 跳過加成；職業 0x19 是機兵，不在進階職業範圍；與 0x22C8B 的 8 是同一組範圍邊界 【中性寫法】職業編號的上界 0x19：小於它（到 0x18，武聖）才是等級加 0x1E 的進階職業；src/ 寫成 `< 0x19` 的字面值，沒有具名常數
+I:00022c95:1	named_const	`ADVANCED_JOB_LEVEL_BONUS`	00022c95	agent	ADD EDX,0x1E 加到 0x22C83 讀到的等級上；遊戲規則數值，與 fd2_apply_hp_heal_and_award_xp 的同一個加成相同 【中性寫法】進階職業的等級加成 0x1E（30）：職業 9～0x18 的目標以等級 +30 計算經驗值；src/ 寫成字面值 0x1e，沒有具名常數
 I:00022c98:1	plain_value	經驗值係數 8：SHL 3 把（加成後的）目標等級乘 8	00022c98,00022c9b	agent	成功時經驗值 = 等級×8，ADD 累加到 data_fd2_battle_pending_xp_credit；公式中的比例，移位數 3 對應 ×8；與 fd2_cast_status_inflict_spell 0x22E08 的係數相同
 I:00022ca3:0	flag_value	傳給 fd2_composite_battle_frame 的旗標 0：要推進調色盤循環動畫	00022ca3,00022ca5	agent	依 callee 紀錄第 1 個參數為 0 時呼叫 fd2_update_palette_cycle_anim
 I:00022cad:1	plain_value	與 0 比較：data_fd2_battle_spell_aoe_count_and_fx_queue_idx 為 0 時略過投射路徑動畫	00022cad,00022cb4,00022cb6	agent	等於 0 時 JZ 到 0x22CBB 的 POP、RET；不為 0 時呼叫 fd2_animate_spell_projectile_paths

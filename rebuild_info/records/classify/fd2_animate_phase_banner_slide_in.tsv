@@ -1,8 +1,8 @@
 key	class	target	basis	judge	note	range
 I:0001f1da:1	plain_value	第二段迴圈的馬賽克方塊邊長起始值 1（EBP）	0001f1da,0001f26b,0001f2ec	agent	EBP 在第二段迴圈每次以第 1 個參數推給 fd2_scroll_buffer_block_with_wrap（馬賽克方塊邊長），每圈 INC EBP，所以依序是 1～0x10；起始值 1 是不放大的原樣取樣	
-I:0001f1df:0	named_const	malloc 的第 1 個參數（配置 byte 數）：320×200 一個畫面緩衝區的 byte 數，值 0xFA00；src/ 寫成字面值 64000，沒有具名常數	0001f1df,0001f1e4,0001f1ec	agent	配置的緩衝區位址存進 ESI，整個函式當畫面快照與合成用的畫面緩衝區	
-I:0001f1ee:0	named_const	memmove 的第 3 個參數（複製 byte 數）：320×200 一個畫面緩衝區的 byte 數，值 0xFA00；src/ 寫成字面值 64000，沒有具名常數	0001f1ee-0001f1f9	agent	把目前的 VGA 畫面整個備份到 ESI 緩衝區	
-I:0001f1f3:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	0001f1f3-0001f1f9	agent	硬體位址：memmove 的第 2 個參數（來源），第 1 個參數是 malloc 回傳的 EAX	
+I:0001f1df:0	named_const	`SCREEN_SIZE`	0001f1df,0001f1e4,0001f1ec	agent	配置的緩衝區位址存進 ESI，整個函式當畫面快照與合成用的畫面緩衝區 【中性寫法】malloc 的第 1 個參數（配置 byte 數）：320×200 一個畫面緩衝區的 byte 數，值 0xFA00；src/ 寫成字面值 64000，沒有具名常數	
+I:0001f1ee:0	named_const	`SCREEN_SIZE`	0001f1ee-0001f1f9	agent	把目前的 VGA 畫面整個備份到 ESI 緩衝區 【中性寫法】memmove 的第 3 個參數（複製 byte 數）：320×200 一個畫面緩衝區的 byte 數，值 0xFA00；src/ 寫成字面值 64000，沒有具名常數	
+I:0001f1f3:0	named_const	`SCREEN_BASE`	0001f1f3-0001f1f9	agent	硬體位址：memmove 的第 2 個參數（來源），第 1 個參數是 malloc 回傳的 EAX 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	
 I:0001f201:1	plain_value	第一段迴圈計數 EBX 的起始值 4	0001f201,0001f20c,0001f218-0001f21b	agent	EBX 從 4 遞減到 0（TEST EBX,EBX；JGE），共 5 圈；每圈以 EBX×0x19 當兩個精靈的水平位移，依序 0x64、0x4B、0x32、0x19、0	
 S:0001f208:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：旗幟主精靈在 `data_fd2_ui_anim_sprite_sheet_ptr` 精靈集中的索引	0001f1cc,0001f1d6-0001f1d9,0001f208,0001f210	agent	__CHK 以 RET 4 清掉 PUSH 0x2c，四個 PUSH 後 ESP 為入口 −0x10，[ESP+0x14] 即入口 +4；先推入，成為 fd2_render_phase_banner_frame 的第 2 個參數（第一個精靈的索引）	
 I:0001f20c:2	plain_value	每畫格水平位移的步長 0x19（25 byte），乘迴圈計數得 fd2_render_phase_banner_frame 的第 1 個參數	0001f20c-0001f210	agent	EAX = EBX×0x19 推入成為 fd2_render_phase_banner_frame 的第 1 個參數（兩個精靈離基準欄的水平位移）；公式中的比例係數	
@@ -10,20 +10,20 @@ S:0001f21d:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：旗幟主精
 I:0001f221:0	plain_value	fd2_render_phase_banner_frame 的第 1 個參數：水平位移 1	0001f221,0001f223	agent	第一段迴圈結束（位移 0）後再畫一格位移 1 的畫格	
 S:0001f22b:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：旗幟主精靈的精靈索引	0001f228,0001f22b,0001f231	agent	0x1F228 ADD ESP,0x8 後 ESP 回到入口 −0x10，[ESP+0x14] 即入口 +4；成為 fd2_render_phase_banner_frame 的第 2 個參數	
 I:0001f22f:0	plain_value	fd2_render_phase_banner_frame 的第 1 個參數：水平位移 0	0001f22f,0001f231	agent	位移 1 那格之後再畫一格位移 0，兩個精靈停在基準位置	
-I:0001f239:0	named_const	memmove 的第 3 個參數（複製 byte 數）：320×200 一個畫面緩衝區的 byte 數，值 0xFA00；src/ 寫成字面值 64000，沒有具名常數	0001f239-0001f245	agent	把 ESI 的畫面備份整個複製到 [0x53A49]（`data_fd2_graphics_work_area_ptr`）指向的緩衝區	
-I:0001f24d:0	named_const	memset 的第 3 個參數（填入 byte 數）：320×200 一個畫面緩衝區的 byte 數，值 0xFA00；src/ 寫成字面值 64000，沒有具名常數	0001f24d-0001f255	agent	把 ESI 緩衝區整個清掉，之後當第二段迴圈的合成畫面	
+I:0001f239:0	named_const	`SCREEN_SIZE`	0001f239-0001f245	agent	把 ESI 的畫面備份整個複製到 [0x53A49]（`data_fd2_graphics_work_area_ptr`）指向的緩衝區 【中性寫法】memmove 的第 3 個參數（複製 byte 數）：320×200 一個畫面緩衝區的 byte 數，值 0xFA00；src/ 寫成字面值 64000，沒有具名常數	
+I:0001f24d:0	named_const	`SCREEN_SIZE`	0001f24d-0001f255	agent	把 ESI 緩衝區整個清掉，之後當第二段迴圈的合成畫面 【中性寫法】memset 的第 3 個參數（填入 byte 數）：320×200 一個畫面緩衝區的 byte 數，值 0xFA00；src/ 寫成字面值 64000，沒有具名常數	
 I:0001f252:0	plain_value	memset 的第 2 個參數：填入值 0	0001f252,0001f255	agent	清成色盤索引 0；第二段迴圈每格由 fd2_scroll_buffer_block_with_wrap 寫入 +0x504 起的內框，外框維持 0	
 S:0001f274:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：旗幟主精靈的精靈索引	0001f271,0001f274,0001f288	agent	0x1F271 ADD ESP,0xc 後 ESP 為入口 −0x10，[ESP+0x14] 即入口 +4；最先推入，成為 fd2_alloc_and_blit_indexed_sprite_chunk 的第 6 個參數（精靈在精靈集位移表中的索引）	
 I:0001f278:0	plain_value	主精靈的目的列索引 0x56（畫面第 86 列）	0001f278,0001f288	agent	畫面座標：fd2_alloc_and_blit_indexed_sprite_chunk 的第 5 個參數（目的位置的列索引）；目的緩衝區是 ESI 的 320×200 畫面，等於 fd2_render_phase_banner_frame 在戰場視窗內的列 0x52 加上視窗原點的 4 列	
 I:0001f27a:0	plain_value	主精靈的目的欄位移 0x59（畫面第 89 欄）	0001f27a,0001f288	agent	畫面座標：fd2_alloc_and_blit_indexed_sprite_chunk 的第 4 個參數（目的位置在列內的欄位移）；等於 fd2_render_phase_banner_frame 位移 0 時的欄 0x55 加上視窗原點的 4 欄	
-I:0001f27c:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001f27c,0001f281,0001f288	agent	畫面幾何：fd2_alloc_and_blit_indexed_sprite_chunk 的第 3 個參數（目的緩衝區的列距）；第 2 個參數是 ESI 的 320×200 畫面緩衝區	
-I:0001f299:0	named_const	`data_fd2_ui_anim_sprite_sheet_ptr` 精靈集中的精靈索引 0x51：旗幟的第二個精靈；src/ 寫成字面值 0x51，沒有具名常數	0001f299,0001f2ae	agent	精靈 ID：最先推入，成為 fd2_alloc_and_blit_indexed_sprite_chunk 的第 6 個參數；與 fd2_render_phase_banner_frame 0x1F46B 固定畫的第二個精靈相同	
+I:0001f27c:0	named_const	`SCREEN_PITCH`	0001f27c,0001f281,0001f288	agent	畫面幾何：fd2_alloc_and_blit_indexed_sprite_chunk 的第 3 個參數（目的緩衝區的列距）；第 2 個參數是 ESI 的 320×200 畫面緩衝區 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:0001f299:0	named_const	`UI_SPRITE_PHASE_BANNER_RIGHT`	0001f299,0001f2ae	agent	精靈 ID：最先推入，成為 fd2_alloc_and_blit_indexed_sprite_chunk 的第 6 個參數；與 fd2_render_phase_banner_frame 0x1F46B 固定畫的第二個精靈相同 【中性寫法】`data_fd2_ui_anim_sprite_sheet_ptr` 精靈集中的精靈索引 0x51：旗幟的第二個精靈；src/ 寫成字面值 0x51，沒有具名常數	
 I:0001f29b:0	plain_value	第二個精靈的目的列索引 0x56（畫面第 86 列，與主精靈同列）	0001f29b,0001f2ae	agent	畫面座標：fd2_alloc_and_blit_indexed_sprite_chunk 的第 5 個參數（目的位置的列索引）	
 I:0001f29d:0	plain_value	第二個精靈的目的欄位移 0xA9（畫面第 169 欄）	0001f29d,0001f2ae	agent	畫面座標：fd2_alloc_and_blit_indexed_sprite_chunk 的第 4 個參數；等於 fd2_render_phase_banner_frame 位移 0 時的欄 0xA5 加上視窗原點的 4 欄	
-I:0001f2a2:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001f2a2,0001f2a7,0001f2ae	agent	畫面幾何：fd2_alloc_and_blit_indexed_sprite_chunk 的第 3 個參數（目的緩衝區的列距）	
-I:0001f2c0:0	named_const	色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面值 0xff，沒有具名常數	0001f2c0,0001f2c7	agent	fd2_set_vga_palette_range 的第 2 個參數（最後一個要寫入的色盤索引，包含）	
-I:0001f2c5:0	named_const	要調暗的第一個色盤索引 0x10（索引 0～0xF 不受影響）；src/ 寫成字面值 0x10，沒有具名常數	0001f2bf-0001f2c7	agent	fd2_set_vga_palette_range 的第 1 個參數（第一個要寫入的色盤索引）；第 3 個參數是迴圈計數 EDI（0～0xF，從基底色盤分量減去的量），所以只有索引 0x10～0xFF 隨畫格逐步變暗，前 16 色保持原色	
-I:0001f2cf:0	named_const	memmove 的第 3 個參數（複製 byte 數）：320×200 一個畫面緩衝區的 byte 數，值 0xFA00；src/ 寫成字面值 64000，沒有具名常數	0001f2cf-0001f2da	agent	把合成好的 ESI 緩衝區整個推到 VGA 畫面	
-I:0001f2d5:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	0001f2d5,0001f2da	agent	硬體位址：memmove 的第 1 個參數（目的），來源是 ESI	
+I:0001f2a2:0	named_const	`SCREEN_PITCH`	0001f2a2,0001f2a7,0001f2ae	agent	畫面幾何：fd2_alloc_and_blit_indexed_sprite_chunk 的第 3 個參數（目的緩衝區的列距） 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:0001f2c0:0	named_const	`VGA_DAC_LAST_INDEX`	0001f2c0,0001f2c7	agent	fd2_set_vga_palette_range 的第 2 個參數（最後一個要寫入的色盤索引，包含） 【中性寫法】色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面值 0xff，沒有具名常數	
+I:0001f2c5:0	named_const	`PHASE_BANNER_FADE_FIRST_INDEX`	0001f2bf-0001f2c7	agent	fd2_set_vga_palette_range 的第 1 個參數（第一個要寫入的色盤索引）；第 3 個參數是迴圈計數 EDI（0～0xF，從基底色盤分量減去的量），所以只有索引 0x10～0xFF 隨畫格逐步變暗，前 16 色保持原色 【中性寫法】要調暗的第一個色盤索引 0x10（索引 0～0xF 不受影響）；src/ 寫成字面值 0x10，沒有具名常數	
+I:0001f2cf:0	named_const	`SCREEN_SIZE`	0001f2cf-0001f2da	agent	把合成好的 ESI 緩衝區整個推到 VGA 畫面 【中性寫法】memmove 的第 3 個參數（複製 byte 數）：320×200 一個畫面緩衝區的 byte 數，值 0xFA00；src/ 寫成字面值 64000，沒有具名常數	
+I:0001f2d5:0	named_const	`SCREEN_BASE`	0001f2d5,0001f2da	agent	硬體位址：memmove 的第 1 個參數（目的），來源是 ESI 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	
 I:0001f2e2:0	plain_value	fd2_wait_n_bios_ticks 的第 1 個參數：等待 1 個 BIOS tick	0001f2e2,0001f2e4	agent	第二段迴圈每格推到畫面後等待 1 個 tick	
 I:0001f2ee:1	plain_value	第二段迴圈的圈數上限 0x10（EDI 從 0 到 0xF，共 16 格）	0001f25d,0001f2ec-0001f2f1	agent	有號 CMP EDI,0x10；JL 回到 0x1F264；EDI 同時是色盤減量，EBP 同步從 1 增到 0x10；畫格數，不等於陣列長度	

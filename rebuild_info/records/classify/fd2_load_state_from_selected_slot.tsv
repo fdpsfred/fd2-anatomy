@@ -1,52 +1,52 @@
 key	class	target	basis	judge	note	range
-I:00030201:0	named_const	FD2.SAV 存檔的 byte 數 0x59CB（含尾端 4 byte 檢查碼）；src/ 寫成字面值 0x59cb，沒有具名常數	00030201,00030206	agent	malloc 的大小參數；回傳的緩衝區存在 EBX 與 EDI，整個函式以 EDI 當存檔緩衝區
-I:0003022b:0	named_const	FD2.SAV 存檔的 byte 數 0x59CB（含尾端 4 byte 檢查碼）	0003022a-00030233	agent	fread(EBX, 1, 0x59CB, fp) 的元素個數（第 3 個參數）；fp 是 0x3021C fopen 的回傳值
+I:00030201:0	named_const	`SAVE_FILE_SIZE`	00030201,00030206	agent	malloc 的大小參數；回傳的緩衝區存在 EBX 與 EDI，整個函式以 EDI 當存檔緩衝區 【中性寫法】FD2.SAV 存檔的 byte 數 0x59CB（含尾端 4 byte 檢查碼）；src/ 寫成字面值 0x59cb，沒有具名常數
+I:0003022b:0	named_const	`SAVE_FILE_SIZE`	0003022a-00030233	agent	fread(EBX, 1, 0x59CB, fp) 的元素個數（第 3 個參數）；fp 是 0x3021C fopen 的回傳值 【中性寫法】FD2.SAV 存檔的 byte 數 0x59CB（含尾端 4 byte 檢查碼）
 I:00030230:0	plain_value	fread 的元素大小 1	00030230,00030233	agent	fread 第 2 個參數，以 byte 為單位讀入
-I:0003023b:0	named_const	FD2.SAV 存檔的 byte 數 0x59CB（含尾端 4 byte 檢查碼）	0003023b-00030241	agent	fd2_save_crypt_buffer 第 2 個參數（要處理的 byte 數），第 1 個參數是存檔緩衝區 EBX；讀入後就地解密
-I:00030254:0	named_const	FD2.SAV 存檔的 byte 數 0x59CB（含尾端 4 byte 檢查碼）	00030228,00030254-0003025f	agent	fopen 失敗（0x30228 JZ）時 memset 的長度（第 3 個參數）
-I:00030259:0	named_const	空存檔 slot 的哨兵值 0xFF（以 memset 填滿整個存檔緩衝區）	00030259,0003025f,000302b4	agent	memset 第 2 個參數；填滿後每個 slot 紀錄 +0xA00 的章節 ID 都是 0xFF，0x302B4 以同一值判定空 slot
+I:0003023b:0	named_const	`SAVE_FILE_SIZE`	0003023b-00030241	agent	fd2_save_crypt_buffer 第 2 個參數（要處理的 byte 數），第 1 個參數是存檔緩衝區 EBX；讀入後就地解密 【中性寫法】FD2.SAV 存檔的 byte 數 0x59CB（含尾端 4 byte 檢查碼）
+I:00030254:0	named_const	`SAVE_FILE_SIZE`	00030228,00030254-0003025f	agent	fopen 失敗（0x30228 JZ）時 memset 的長度（第 3 個參數） 【中性寫法】FD2.SAV 存檔的 byte 數 0x59CB（含尾端 4 byte 檢查碼）
+I:00030259:0	named_const	`SAVE_SLOT_EMPTY`	00030259,0003025f,000302b4	agent	memset 第 2 個參數；填滿後每個 slot 紀錄 +0xA00 的章節 ID 都是 0xFF，0x302B4 以同一值判定空 slot 【中性寫法】空存檔 slot 的哨兵值 0xFF（以 memset 填滿整個存檔緩衝區）
 I:00030267:1	plain_value	選單游標的初始值 0（第 0 個存檔 slot）	00030267	agent	寫進 0x53C57 `data_fd2_ui_menu_cursor_idx`；只在進入迴圈前寫一次，之後由 fd2_save_slot_selector_ui 留下使用者選的 slot
 I:00030271:0	flag_value	fd2_save_slot_selector_ui 第 2 個參數：讀鍵方式旗標 1（真，用 fd2_wait_for_input_dialog_with_blink 讀鍵）	00030271-00030274	agent	第 1 個參數是存檔緩衝區 EDI；依 callee 紀錄，非 0 時呼叫 fd2_wait_for_input_dialog_with_blink(0)，0 時直接 INT 16h 讀鍵
-I:00030285:1	named_const	fd2_save_slot_selector_ui 的選取結果碼 −1（取消）；src/ 寫成字面值 0xffffffff，沒有具名常數	00030279,00030285,00030288	agent	回傳值存進 EBX 與 ESI；等於 −1 時跳到 0x30421，ESI 也是 −1，迴圈結束
+I:00030285:1	named_const	`MENU_SELECT_CANCELLED`	00030279,00030285,00030288	agent	回傳值存進 EBX 與 ESI；等於 −1 時跳到 0x30421，ESI 也是 −1，迴圈結束 【中性寫法】fd2_save_slot_selector_ui 的選取結果碼 −1（取消）；src/ 寫成字面值 0xffffffff，沒有具名常數
 I:00030296:1	stride_part	slot 索引 ×0xA28 的一部分：SHL 2 後加原值得 ×5	0003028e-00030299	agent	EDX = `data_fd2_ui_menu_cursor_idx`，EAX=EDX，SHL 2 + EDX = ×5
 I:0003029b:1	stride_part	slot 索引 ×0xA28 的一部分：×5 之後 SHL 3 得 ×0x28	0003029b,0003029e	agent	×0x28 的結果另存在 EDX
 I:000302a0:1	stride_part	slot 索引 ×0xA28 的一部分：×0x28 之後 SHL 6 得 ×0xA00	000302a0,000302a3	agent	×0xA00 + ×0x28 = ×0xA28（每筆存檔 slot 紀錄的長度）
-D:000302a5:1	field_offset	存檔緩衝區中存檔 slot 區的起始位移 0x312B	000302a5,000302ab	agent	EBX = EDI（存檔緩衝區）+ 0x312B + slot 索引 ×0xA28，是選定 slot 紀錄的起點
-M:000302ad:R	struct_field	存檔 slot 紀錄（每筆 0xA28 byte）+0xA00 的 u8：該 slot 存的章節 ID，0xFF 表示空 slot	000302ab,000302ad	agent	EBX 是 slot 紀錄起點，+0xA00 是固定欄位位移；以 MOVZX 讀入 EAX，接著當 0x526B9 表的索引
-I:000302b4:1	named_const	空存檔 slot 的哨兵值 0xFF（章節 ID 欄位）	000302b4,000302b9,00030421	agent	等於 0xFF 時跳到 0x30421，此時 ESI 是 selector 回傳的 1，迴圈回到 0x30271 重新選擇，不顯示訊息
+D:000302a5:1	field_offset	`SAVE_SLOT_AREA_OFFSET`	000302a5,000302ab	agent	EBX = EDI（存檔緩衝區）+ 0x312B + slot 索引 ×0xA28，是選定 slot 紀錄的起點 【中性寫法】存檔緩衝區中存檔 slot 區的起始位移 0x312B
+M:000302ad:R	struct_field	`save_slot_record.chapter_id`	000302ab,000302ad	agent	EBX 是 slot 紀錄起點，+0xA00 是固定欄位位移；以 MOVZX 讀入 EAX，接著當 0x526B9 表的索引 【中性寫法】存檔 slot 紀錄（每筆 0xA28 byte）+0xA00 的 u8：該 slot 存的章節 ID，0xFF 表示空 slot
+I:000302b4:1	named_const	`SAVE_SLOT_EMPTY`	000302b4,000302b9,00030421	agent	等於 0xFF 時跳到 0x30421，此時 ESI 是 selector 回傳的 1，迴圈回到 0x30271 重新選擇，不顯示訊息 【中性寫法】空存檔 slot 的哨兵值 0xFF（章節 ID 欄位）
 M:000302bf:R	array_elem	`data_fd2_chapter_per_chapter_category_table` 的 u8 元素，索引為選定 slot 存的章節 ID	000302ad,000302bf,000302c6	agent	EAX 是 slot +0xA00 的章節 ID；元素為 0（故事章節）時跳 0x302F9 載入，非 0 時落到 0x302C8 顯示第 0x1DF 頁訊息
 I:000302bf:1	plain_value	章節分類 byte 與 0 比較	000302bf,000302c6	agent	0 表示可以讀取的章節（跳 0x302F9），非 0 表示不能在這裡讀取
 I:000302d8:0	flag_value	fd2_display_dialog_scene 第 9 個參數：肖像眨眼旗標 1（真）	000302d8,000302f4,00030400	agent	不能讀取的路徑在 0x302D8～0x302EF 推入第 9～2 個參數後 JMP 0x303FA 推第 1 個參數並呼叫
-I:000302da:0	named_const	遊戲文字的行高 0x13 列	000302da,000302f4,00030400	agent	fd2_display_dialog_scene 第 8 個參數（每行文字的高度）
-I:000302dc:0	named_const	遊戲文字的背景色盤索引 0x4A	000302dc,000302f4,00030400	agent	fd2_display_dialog_scene 第 7 個參數（字形背景色盤索引）
-I:000302de:0	named_const	遊戲文字的陰影色盤索引 0x4C	000302de,000302f4,00030400	agent	fd2_display_dialog_scene 第 6 個參數（字形陰影色盤索引）
-I:000302e0:0	named_const	遊戲文字的字形色盤索引 0xCD	000302e0,000302f4,00030400	agent	fd2_display_dialog_scene 第 5 個參數（字形本體色盤索引）
-I:000302e5:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	000302e5,000302f4,00030400	agent	fd2_display_dialog_scene 第 4 個參數（輸出區列距）
-I:000302ea:0	named_const	下方對話框文字起點的 VGA 位址 0xA94CC（0xA0000 + 0x77×0x140 + 0xC）	000302ea,000302f4,00030400	agent	fd2_display_dialog_scene 第 3 個參數（起始輸出位址）
-I:000302ef:0	named_const	全域文字資源的頁編號 0x1DF（「本章不能由商店內讀取！」）	000302ef,000302f4,000303fa,00030400	agent	fd2_display_dialog_scene 第 2 個參數；第 1 個參數是 0x303FA 推入的 `data_fd2_all_game_text_ptr`；頁內容見 assets/text/global_text.md 第 479 頁
-I:000302f9:0	named_const	名冊區塊的 byte 數 0xA00（0x20 筆 × `RUNTIME_CHAR_SIZE`）	000302f9-00030305	agent	memmove(`data_fd2_shared_menu_party_roster_buffer_ptr`, slot 紀錄起點 EBX, 0xA00)：cdecl 由右往左推入，目的是名冊緩衝區、來源是 slot 紀錄
-I:0003030d:1	field_offset	存檔 slot 紀錄中純量欄位區的起始位移 0xA00（緊接 0xA00 byte 的名冊區塊之後）	0003030d	agent	EBX 在 memmove 呼叫後保持不變（callee 保存暫存器），加 0xA00 後指向章節 ID 欄位，以下各欄位以它為基底
-M:00030313:R	struct_field	存檔 slot 紀錄（每筆 0xA28 byte）+0xA00 的 u8：該 slot 存的章節 ID	0003030d,00030313,00030316	agent	MOVZX 讀入後寫進 0x53C03 `data_fd2_chapter_current_chapter_id`
-M:0003031b:R	struct_field	存檔 slot 紀錄 +0xA01 的 u8：隊伍成員數	0003031b,0003031f	agent	MOVZX 讀入後寫進 0x53BFB `data_fd2_shared_menu_party_member_count`
-M:00030324:R	struct_field	存檔 slot 紀錄 +0xA02 的 u32：隊伍持有金錢	00030324,00030327	agent	dword 讀入後寫進 0x53BF3 `data_fd2_shared_party_total_gold`；位移 +0xA02 不對齊
-M:0003032c:R	struct_field	存檔 slot 紀錄 +0xA06 的 u8：地形資訊 HUD 的使用者開關	0003032c,0003032f	agent	寫進 0x51AAB `data_fd2_ui_terrain_hud_user_enabled`
-M:00030334:R	struct_field	存檔 slot 紀錄 +0xA07 的 u8：遊戲速度旗標	00030334,00030337	agent	寫進 0x53AF9 `data_fd2_ui_game_speed_flag`
-M:0003033c:R	struct_field	存檔 slot 紀錄 +0xA08 的 u8：背景音樂開關	0003033c,0003033f	agent	寫進 0x51E61 `data_fd2_audio_bgm_enabled_flag`
-M:00030344:R	struct_field	存檔 slot 紀錄 +0xA09 的 u8：音效開關	00030344,00030347	agent	寫進 0x51E62 `data_fd2_audio_sfx_enabled_flag`
+I:000302da:0	named_const	`DIALOG_LINE_HEIGHT`	000302da,000302f4,00030400	agent	fd2_display_dialog_scene 第 8 個參數（每行文字的高度） 【中性寫法】遊戲文字的行高 0x13 列
+I:000302dc:0	named_const	`DIALOG_TEXT_BG_COLOR`	000302dc,000302f4,00030400	agent	fd2_display_dialog_scene 第 7 個參數（字形背景色盤索引） 【中性寫法】遊戲文字的背景色盤索引 0x4A
+I:000302de:0	named_const	`DIALOG_TEXT_SHADOW_COLOR`	000302de,000302f4,00030400	agent	fd2_display_dialog_scene 第 6 個參數（字形陰影色盤索引） 【中性寫法】遊戲文字的陰影色盤索引 0x4C
+I:000302e0:0	named_const	`DIALOG_TEXT_FILL_COLOR`	000302e0,000302f4,00030400	agent	fd2_display_dialog_scene 第 5 個參數（字形本體色盤索引） 【中性寫法】遊戲文字的字形色盤索引 0xCD
+I:000302e5:0	named_const	`SCREEN_PITCH`	000302e5,000302f4,00030400	agent	fd2_display_dialog_scene 第 4 個參數（輸出區列距） 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數
+I:000302ea:0	named_const	`PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119)`	000302ea,000302f4,00030400	agent	fd2_display_dialog_scene 第 3 個參數（起始輸出位址） 【中性寫法】下方對話框文字起點的 VGA 位址 0xA94CC（0xA0000 + 0x77×0x140 + 0xC）
+I:000302ef:0	named_const	`GAME_TEXT_LOAD_NOT_IN_SHOP`	000302ef,000302f4,000303fa,00030400	agent	fd2_display_dialog_scene 第 2 個參數；第 1 個參數是 0x303FA 推入的 `data_fd2_all_game_text_ptr`；頁內容見 assets/text/global_text.md 第 479 頁 【中性寫法】全域文字資源的頁編號 0x1DF（「本章不能由商店內讀取！」）
+I:000302f9:0	named_const	`ROSTER_CHAR_CAPACITY * RUNTIME_CHAR_SIZE`	000302f9-00030305	agent	memmove(`data_fd2_shared_menu_party_roster_buffer_ptr`, slot 紀錄起點 EBX, 0xA00)：cdecl 由右往左推入，目的是名冊緩衝區、來源是 slot 紀錄 【中性寫法】名冊區塊的 byte 數 0xA00（0x20 筆 × `RUNTIME_CHAR_SIZE`）
+I:0003030d:1	field_offset	`offsetof(save_slot_record, chapter_id)`	0003030d	agent	EBX 在 memmove 呼叫後保持不變（callee 保存暫存器），加 0xA00 後指向章節 ID 欄位，以下各欄位以它為基底 【中性寫法】存檔 slot 紀錄中純量欄位區的起始位移 0xA00（緊接 0xA00 byte 的名冊區塊之後）
+M:00030313:R	struct_field	`save_slot_record.chapter_id`	0003030d,00030313,00030316	agent	MOVZX 讀入後寫進 0x53C03 `data_fd2_chapter_current_chapter_id` 【中性寫法】存檔 slot 紀錄（每筆 0xA28 byte）+0xA00 的 u8：該 slot 存的章節 ID
+M:0003031b:R	struct_field	`save_slot_record.party_member_count`	0003031b,0003031f	agent	MOVZX 讀入後寫進 0x53BFB `data_fd2_shared_menu_party_member_count` 【中性寫法】存檔 slot 紀錄 +0xA01 的 u8：隊伍成員數
+M:00030324:R	struct_field	`save_slot_record.party_gold`	00030324,00030327	agent	dword 讀入後寫進 0x53BF3 `data_fd2_shared_party_total_gold`；位移 +0xA02 不對齊 【中性寫法】存檔 slot 紀錄 +0xA02 的 u32：隊伍持有金錢
+M:0003032c:R	struct_field	`save_slot_record.terrain_hud_user_enabled`	0003032c,0003032f	agent	寫進 0x51AAB `data_fd2_ui_terrain_hud_user_enabled` 【中性寫法】存檔 slot 紀錄 +0xA06 的 u8：地形資訊 HUD 的使用者開關
+M:00030334:R	struct_field	`save_slot_record.game_speed_flag`	00030334,00030337	agent	寫進 0x53AF9 `data_fd2_ui_game_speed_flag` 【中性寫法】存檔 slot 紀錄 +0xA07 的 u8：遊戲速度旗標
+M:0003033c:R	struct_field	`save_slot_record.bgm_enabled_flag`	0003033c,0003033f	agent	寫進 0x51E61 `data_fd2_audio_bgm_enabled_flag` 【中性寫法】存檔 slot 紀錄 +0xA08 的 u8：背景音樂開關
+M:00030344:R	struct_field	`save_slot_record.sfx_enabled_flag`	00030344,00030347	agent	寫進 0x51E62 `data_fd2_audio_sfx_enabled_flag` 【中性寫法】存檔 slot 紀錄 +0xA09 的 u8：音效開關
 I:0003034c:1	plain_value	肖像精靈快取指標與 0（NULL）比較	0003034c,00030353,0003035b	agent	`data_fd2_portrait_sprite_cache` 非 0 時推入並呼叫 free（0x37416），為 0 時跳過
 I:00030377:1	plain_value	肖像快取數的初始值 0	00030377	agent	寫進 0x53BDF `data_fd2_resource_portrait_cache_count`，接著逐個成員重新以 fd2_load_portrait_to_cache 填快取
 I:0003038e:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：索引 ×4（SHL 2）	0003038c-00030391	agent	EBX 是迴圈索引，SHL 2 + EBX = ×5
 I:00030393:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：×5 之後 SHL 4 得 ×0x50	00030393,00030396	agent	×0x50 即 `RUNTIME_CHAR_SIZE`，當 [ECX+EAX+7] 的索引項
-M:00030396:R	struct_field	`runtime_char` +0x07（uint8，`form_id`），元素為名冊緩衝區第 EBX 筆	00030386,00030396,0003039b,0003039c	agent	ECX = `data_fd2_shared_menu_party_roster_buffer_ptr`，EAX = EBX×0x50；讀到的肖像編號推為 fd2_load_portrait_to_cache 第 1 個參數，第 2 個參數 ESI 是 0x3036D 開啟的 FDICON.B24 FILE*；迴圈到 `data_fd2_shared_menu_party_member_count` 為止（0x303A5 有號比較）
-I:000303c9:1	named_const	fd2_save_slot_selector_ui 的選取結果碼 −1（取消），在這裡當迴圈結束值；src/ 寫成字面值 0xffffffff，沒有具名常數	000303c9,00030421,00030424	agent	讀取成功後把 ESI 設成 −1，顯示訊息後在 0x30421 與 −1 比較而離開迴圈
+M:00030396:R	struct_field	`runtime_char.form_id`	00030386,00030396,0003039b,0003039c	agent	ECX = `data_fd2_shared_menu_party_roster_buffer_ptr`，EAX = EBX×0x50；讀到的肖像編號推為 fd2_load_portrait_to_cache 第 1 個參數，第 2 個參數 ESI 是 0x3036D 開啟的 FDICON.B24 FILE*；迴圈到 `data_fd2_shared_menu_party_member_count` 為止（0x303A5 有號比較） 【中性寫法】`runtime_char` +0x07（uint8，`form_id`），元素為名冊緩衝區第 EBX 筆
+I:000303c9:1	named_const	`MENU_SELECT_CANCELLED`	000303c9,00030421,00030424	agent	讀取成功後把 ESI 設成 −1，顯示訊息後在 0x30421 與 −1 比較而離開迴圈 【中性寫法】fd2_save_slot_selector_ui 的選取結果碼 −1（取消），在這裡當迴圈結束值；src/ 寫成字面值 0xffffffff，沒有具名常數
 I:000303de:0	flag_value	fd2_display_dialog_scene 第 9 個參數：肖像眨眼旗標 1（真）	000303de,00030400	agent	讀取成功路徑，接著推第 8～2 個參數再落到 0x303FA
-I:000303e0:0	named_const	遊戲文字的行高 0x13 列	000303e0,00030400	agent	fd2_display_dialog_scene 第 8 個參數（每行文字的高度）
-I:000303e2:0	named_const	遊戲文字的背景色盤索引 0x4A	000303e2,00030400	agent	fd2_display_dialog_scene 第 7 個參數（字形背景色盤索引）
-I:000303e4:0	named_const	遊戲文字的陰影色盤索引 0x4C	000303e4,00030400	agent	fd2_display_dialog_scene 第 6 個參數（字形陰影色盤索引）
-I:000303e6:0	named_const	遊戲文字的字形色盤索引 0xCD	000303e6,00030400	agent	fd2_display_dialog_scene 第 5 個參數（字形本體色盤索引）
-I:000303eb:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	000303eb,00030400	agent	fd2_display_dialog_scene 第 4 個參數（輸出區列距）
-I:000303f0:0	named_const	下方對話框文字起點的 VGA 位址 0xA94CC（0xA0000 + 0x77×0x140 + 0xC）	000303f0,00030400	agent	fd2_display_dialog_scene 第 3 個參數（起始輸出位址）
-I:000303f5:0	named_const	全域文字資源的頁編號 0x1DE（「記錄讀取完畢！」）	000303f5,000303fa,00030400	agent	fd2_display_dialog_scene 第 2 個參數；第 1 個參數是 `data_fd2_all_game_text_ptr`；頁內容見 assets/text/global_text.md 第 478 頁
+I:000303e0:0	named_const	`DIALOG_LINE_HEIGHT`	000303e0,00030400	agent	fd2_display_dialog_scene 第 8 個參數（每行文字的高度） 【中性寫法】遊戲文字的行高 0x13 列
+I:000303e2:0	named_const	`DIALOG_TEXT_BG_COLOR`	000303e2,00030400	agent	fd2_display_dialog_scene 第 7 個參數（字形背景色盤索引） 【中性寫法】遊戲文字的背景色盤索引 0x4A
+I:000303e4:0	named_const	`DIALOG_TEXT_SHADOW_COLOR`	000303e4,00030400	agent	fd2_display_dialog_scene 第 6 個參數（字形陰影色盤索引） 【中性寫法】遊戲文字的陰影色盤索引 0x4C
+I:000303e6:0	named_const	`DIALOG_TEXT_FILL_COLOR`	000303e6,00030400	agent	fd2_display_dialog_scene 第 5 個參數（字形本體色盤索引） 【中性寫法】遊戲文字的字形色盤索引 0xCD
+I:000303eb:0	named_const	`SCREEN_PITCH`	000303eb,00030400	agent	fd2_display_dialog_scene 第 4 個參數（輸出區列距） 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數
+I:000303f0:0	named_const	`PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119)`	000303f0,00030400	agent	fd2_display_dialog_scene 第 3 個參數（起始輸出位址） 【中性寫法】下方對話框文字起點的 VGA 位址 0xA94CC（0xA0000 + 0x77×0x140 + 0xC）
+I:000303f5:0	named_const	`GAME_TEXT_RECORD_LOADED`	000303f5,000303fa,00030400	agent	fd2_display_dialog_scene 第 2 個參數；第 1 個參數是 `data_fd2_all_game_text_ptr`；頁內容見 assets/text/global_text.md 第 478 頁 【中性寫法】全域文字資源的頁編號 0x1DE（「記錄讀取完畢！」）
 I:00030408:0	plain_value	肖像畫格編號 0	00030408,0003040a	agent	fd2_paint_portrait_to_dialog_area 第 1 個參數；兩條訊息路徑在 0x303FA 會合後共用
 I:00030412:0	flag_value	等待按鍵時畫動畫游標的旗標 0（假）	00030412,00030414	agent	fd2_wait_for_input_dialog_with_blink 第 1 個參數，0 不畫游標；回傳的掃描碼沒有被使用
-I:00030421:1	named_const	fd2_save_slot_selector_ui 的選取結果碼 −1（取消，或讀取成功後設的結束值）；src/ 寫成字面值 0xffffffff，沒有具名常數	00030421,00030424	agent	ESI 不等於 −1 時跳回 0x30271 再選一次；空 slot、不能讀取的章節都走這條回頭路徑
+I:00030421:1	named_const	`MENU_SELECT_CANCELLED`	00030421,00030424	agent	ESI 不等於 −1 時跳回 0x30271 再選一次；空 slot、不能讀取的章節都走這條回頭路徑 【中性寫法】fd2_save_slot_selector_ui 的選取結果碼 −1（取消，或讀取成功後設的結束值）；src/ 寫成字面值 0xffffffff，沒有具名常數

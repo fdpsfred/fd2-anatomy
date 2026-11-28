@@ -1,41 +1,41 @@
 key	class	target	basis	judge	note	range
 S:0001e99d:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：防禦者在 `runtime_char` 陣列中的索引	0001e99a,0001e99d,0001e9da-0001e9e2,0001ea4e	agent	4 個 PUSH 與 SUB ESP,0xC 後 ESP 為入口 −0x1C，+0x24 得入口 +8；載入 EBP 後乘 0x50 取防禦者座標，並在 0x1EA4E 以第 3 個參數傳給 fd2_paint_char_sprite_at_world_with_mode（要繪製的角色索引）	
-I:0001e9a1:0	named_const	裝備類別 0：武器（依 callee 紀錄，0 時找道具 ID 小於 0x80 的已裝備格）；src/ 寫成字面 0，沒有具名常數	0001e9a1,0001e9a7	agent	fd2_find_equipped_item_by_kind 的第 2 個參數	
+I:0001e9a1:0	named_const	`EQUIP_CLASS_WEAPON`	0001e9a1,0001e9a7	agent	fd2_find_equipped_item_by_kind 的第 2 個參數 【中性寫法】裝備類別 0：武器（依 callee 紀錄，0 時找道具 ID 小於 0x80 的已裝備格）；src/ 寫成字面 0，沒有具名常數	
 S:0001e9a3:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：攻擊者在 `runtime_char` 陣列中的索引	0001e9a1,0001e9a3,0001e9a7	agent	PUSH 0 後 ESP 為入口 −0x20，+0x24 得入口 +4；以第 1 個參數傳給 fd2_find_equipped_item_by_kind，找攻擊者已裝備的武器格	
 S:0001e9b0:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：攻擊者在 `runtime_char` 陣列中的索引	0001e9af,0001e9b0,0001e9b4	agent	PUSH EAX（武器格索引）後 ESP 為入口 −0x20，+0x24 得入口 +4；以第 1 個參數傳給 fd2_get_inventory_slot_item_id，第 2 個參數是上一步回傳的格索引。fd2_find_equipped_item_by_kind 回傳 −1（沒有裝備武器）時這裡沒有檢查，直接以 −1 當格索引	
-M:0001e9c5:R	struct_field	`item_effect` +0x00 `type`（武器的道具種類，1 byte）	0001e9bd,0001e9c5,0001e9c8,0001e9c9	agent	fd2_get_item_effect_entry 回傳該道具 `item_effect` 的位址，MOVZX 讀 1 byte 後以第 1 個參數傳給 fd2_get_attack_anim_pattern_for_weapon	
-M:0001e9d3:R	struct_field	攻擊動畫腳本紀錄 +0x00：步數（1 byte）	0001e9c9,0001e9d1,0001e9d3,0001e9d6	agent	fd2_get_attack_anim_pattern_for_weapon 回傳指向腳本池一筆紀錄的指標（存進 EDI）；紀錄 +0 是步數，其後每步 2 byte（精靈索引, 音效索引）	
+M:0001e9c5:R	struct_field	`item_effect.type`	0001e9bd,0001e9c5,0001e9c8,0001e9c9	agent	fd2_get_item_effect_entry 回傳該道具 `item_effect` 的位址，MOVZX 讀 1 byte 後以第 1 個參數傳給 fd2_get_attack_anim_pattern_for_weapon 【中性寫法】`item_effect` +0x00 `type`（武器的道具種類，1 byte）	
+M:0001e9d3:R	struct_field	`attack_anim_script.step_count`	0001e9c9,0001e9d1,0001e9d3,0001e9d6	agent	fd2_get_attack_anim_pattern_for_weapon 回傳指向腳本池一筆紀錄的指標（存進 EDI）；紀錄 +0 是步數，其後每步 2 byte（精靈索引, 音效索引） 【中性寫法】攻擊動畫腳本紀錄 +0x00：步數（1 byte）	
 S:0001e9d6:W	local_var	框架 −0x14：步數（腳本紀錄 +0 零延伸）	0001e9d3,0001e9d6,0001eaa9	agent	SUB ESP,0xC 後 ESP 為入口 −0x1C，+8 得 −0x14；迴圈每次在 0x1EAA9 與步數游標 EBX 比較	
 I:0001e9dc:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：索引 SHL 2	0001e9da,0001e9dc,0001e9df,0001e9e2	agent	idx*4 加 idx 得 idx*5，再 SHL 4 得 idx*0x50	
 D:0001e9df:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：LEA EBX,[EAX+EBP*1] 把 idx*4 與 idx 相加得 idx*5	0001e9dc,0001e9df,0001e9e2	agent	倍率 1、位移 0 的 LEA 做加法，結果再 SHL 4 成為 idx*0x50	
 I:0001e9e2:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：idx*5 SHL 4	0001e9df,0001e9e2,0001e9e5,0001e9ea	agent	結果加上 0x53A45 讀出的陣列基底指標得防禦者紀錄位址	
-M:0001e9ec:R	struct_field	`runtime_char` +0x00 `pos_x`（防禦者的格欄座標）	0001e9e5-0001e9ec,0001e9ef	agent	減去 0x53AA9 的視窗原點欄後乘圖塊邊長	
-I:0001e9f5:2	named_const	戰場圖塊邊長 0x18（24 像素）；src/ 寫成字面值 0x18，沒有具名常數	0001e9ef,0001e9f5	agent	把相對視窗的格欄數換成像素	
+M:0001e9ec:R	struct_field	`runtime_char.pos_x`	0001e9e5-0001e9ec,0001e9ef	agent	減去 0x53AA9 的視窗原點欄後乘圖塊邊長 【中性寫法】`runtime_char` +0x00 `pos_x`（防禦者的格欄座標）	
+I:0001e9f5:2	named_const	`TILE_SIZE`	0001e9ef,0001e9f5	agent	把相對視窗的格欄數換成像素 【中性寫法】戰場圖塊邊長 0x18（24 像素）；src/ 寫成字面值 0x18，沒有具名常數	
 I:0001e9f8:1	plain_value	像素偏移 +4（欄方向）	0001e9f5,0001e9f8,0001e9fb	agent	加到欄像素位置上；與 0xA0504 的視窗起點欄 4 相同，但列方向 0x1EA09 沒有對應的 +4	
 S:0001e9fb:W	local_var	框架 −0x18：命中精靈的目的欄位移（byte）	0001e9f8,0001e9fb,0001ea6d	agent	ESP 為入口 −0x1C，+4 得 −0x18；在 0x1EA6D 以第 4 個參數傳給 fd2_alloc_and_blit_indexed_sprite_chunk	
-M:0001e9ff:R	struct_field	`runtime_char` +0x01 `pos_y`（防禦者的格列座標）	0001e9ea,0001e9ff,0001ea03	agent	EAX 仍是 0x1E9EA 算出的防禦者紀錄位址；減去 0x53AAD 的視窗原點列後乘圖塊邊長	
-I:0001ea09:2	named_const	戰場圖塊邊長 0x18（24 像素）；src/ 寫成字面值 0x18，沒有具名常數	0001ea03,0001ea09	agent	把相對視窗的格列數換成像素列	
+M:0001e9ff:R	struct_field	`runtime_char.pos_y`	0001e9ea,0001e9ff,0001ea03	agent	EAX 仍是 0x1E9EA 算出的防禦者紀錄位址；減去 0x53AAD 的視窗原點列後乘圖塊邊長 【中性寫法】`runtime_char` +0x01 `pos_y`（防禦者的格列座標）	
+I:0001ea09:2	named_const	`TILE_SIZE`	0001ea03,0001ea09	agent	把相對視窗的格列數換成像素列 【中性寫法】戰場圖塊邊長 0x18（24 像素）；src/ 寫成字面值 0x18，沒有具名常數	
 S:0001ea0c:W	local_var	框架 −0x1C：命中精靈的目的列索引	0001ea09,0001ea0c,0001ea69	agent	ESP 為入口 −0x1C，+0 得 −0x1C；在 0x1EA69 以第 5 個參數傳給 fd2_alloc_and_blit_indexed_sprite_chunk	
 I:0001ea16:0	plain_value	播放次數 1	0001eacc,0001ea16,0001ea20	agent	沒有命中（0x53C6B 非 0）的路徑以第 3 個參數傳給 fd2_play_sfx_with_handle	
-I:0001ea18:0	named_const	0x53B0F 音效庫中的音效索引 4（沒有命中時取代腳本音效）；src/ 寫成字面值 4，沒有具名常數	0001eac5,0001eacc,0001ea18,0001ea1a,0001ea20	agent	0x53C6B 非 0 時不用腳本中的音效索引，改以第 2 個參數傳 4	
+I:0001ea18:0	named_const	`4`	0001eac5,0001eacc,0001ea18,0001ea1a,0001ea20	agent	0x53C6B 非 0 時不用腳本中的音效索引，改以第 2 個參數傳 4 【中性寫法】0x53B0F 音效庫中的音效索引 4（沒有命中時取代腳本音效）；src/ 寫成字面值 4，沒有具名常數	
 I:0001ea32:1	plain_value	與 0 比較：0x53C6B 的命中旗標為 0（命中）	0001ea32,0001ea39,0001ea3f,0001ea41	agent	SETZ 得「命中」條件，與「步數游標為 0」相 AND，成立時以模式 2 繪製防禦者	
 I:0001ea47:0	plain_value	fd2_paint_char_sprite_at_world_with_mode 的第 5 個參數，值 0xFD	0001ea47,0001ea59	agent	依 callee 紀錄，第 5 個參數只在模式 2 原樣傳給 fd2_tile_blit_24x24_solid_color 的第 4 個參數，而該函式從不讀取；值本身沒有作用	
-I:0001ea4c:0	named_const	fd2_paint_char_sprite_at_world_with_mode 的繪製模式 2：單色剪影；src/ 寫成字面值 2，沒有具名常數	0001ea4c,0001ea59	agent	第 0 步且命中時傳給第 4 個參數	
-I:0001ea4f:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001ea4f,0001ea59	agent	fd2_paint_char_sprite_at_world_with_mode 的第 2 個參數；兩條繪製路徑（0x1EA47、0x1EAFC）都匯入這裡	
-I:0001ea54:0	named_const	VGA 畫面上戰場視窗原點格左上角的線性位址 0xA0504（0xA0000 + 4 列 × 0x140 + 4 欄）；src/ 寫成字面值 0xa0504，沒有具名常數	0001ea54,0001ea59	agent	fd2_paint_char_sprite_at_world_with_mode 的第 1 個參數	
-M:0001ea63:R	array_elem	攻擊動畫腳本紀錄 +0x01 起每步 2 byte 的第（步數游標）筆 +0：精靈索引	0001ea61,0001ea63,0001ea68,0001ea81	agent	EDI 是腳本紀錄位址、EAX 是步數游標，位址 EDI+游標*2+1；零延伸後以第 6 個參數傳給 fd2_alloc_and_blit_indexed_sprite_chunk（精靈在精靈集位移表中的索引）	
+I:0001ea4c:0	named_const	`CHAR_SPRITE_PAINT_SILHOUETTE`	0001ea4c,0001ea59	agent	第 0 步且命中時傳給第 4 個參數 【中性寫法】fd2_paint_char_sprite_at_world_with_mode 的繪製模式 2：單色剪影；src/ 寫成字面值 2，沒有具名常數	
+I:0001ea4f:0	named_const	`SCREEN_PITCH`	0001ea4f,0001ea59	agent	fd2_paint_char_sprite_at_world_with_mode 的第 2 個參數；兩條繪製路徑（0x1EA47、0x1EAFC）都匯入這裡 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:0001ea54:0	named_const	`SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET`	0001ea54,0001ea59	agent	fd2_paint_char_sprite_at_world_with_mode 的第 1 個參數 【中性寫法】VGA 畫面上戰場視窗原點格左上角的線性位址 0xA0504（0xA0000 + 4 列 × 0x140 + 4 欄）；src/ 寫成字面值 0xa0504，沒有具名常數	
+M:0001ea63:R	array_elem	`attack_anim_step.sprite_id`	0001ea61,0001ea63,0001ea68,0001ea81	agent	EDI 是腳本紀錄位址、EAX 是步數游標，位址 EDI+游標*2+1；零延伸後以第 6 個參數傳給 fd2_alloc_and_blit_indexed_sprite_chunk（精靈在精靈集位移表中的索引） 【中性寫法】攻擊動畫腳本紀錄 +0x01 起每步 2 byte 的第（步數游標）筆 +0：精靈索引	
 S:0001ea69:R	local_var	框架 −0x1C：命中精靈的目的列索引	0001ea68,0001ea69,0001ea81	agent	PUSH EAX 後 ESP 為入口 −0x20，+4 得 −0x1C；第 5 個參數	
 S:0001ea6d:R	local_var	框架 −0x18：命中精靈的目的欄位移（byte）	0001ea69,0001ea6d,0001ea81	agent	兩個 PUSH 後 ESP 為入口 −0x24，+0xC 得 −0x18；第 4 個參數	
-I:0001ea71:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001ea71,0001ea81	agent	fd2_alloc_and_blit_indexed_sprite_chunk 的第 3 個參數	
-I:0001ea76:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	0001ea76,0001ea81	agent	fd2_alloc_and_blit_indexed_sprite_chunk 的第 2 個參數（目的緩衝區基底）	
+I:0001ea71:0	named_const	`SCREEN_PITCH`	0001ea71,0001ea81	agent	fd2_alloc_and_blit_indexed_sprite_chunk 的第 3 個參數 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:0001ea76:0	named_const	`SCREEN_BASE`	0001ea76,0001ea81	agent	fd2_alloc_and_blit_indexed_sprite_chunk 的第 2 個參數（目的緩衝區基底） 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	
 I:0001ea8b:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0x50（80）	0001ea8b,0001ea8d	agent	畫上命中精靈後停留的時間	
-I:0001ea95:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001ea95,0001eaa0	agent	fd2_cleanup_dialog_sprite_buffer 的第 3 個參數	
-I:0001ea9a:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	0001ea9a,0001eaa0	agent	fd2_cleanup_dialog_sprite_buffer 的第 2 個參數；第 1 個參數是 0x1EA86 存進 ESI 的備份緩衝區（fd2_alloc_and_blit_indexed_sprite_chunk 的回傳值）	
+I:0001ea95:0	named_const	`SCREEN_PITCH`	0001ea95,0001eaa0	agent	fd2_cleanup_dialog_sprite_buffer 的第 3 個參數 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:0001ea9a:0	named_const	`SCREEN_BASE`	0001ea9a,0001eaa0	agent	fd2_cleanup_dialog_sprite_buffer 的第 2 個參數；第 1 個參數是 0x1EA86 存進 ESI 的備份緩衝區（fd2_alloc_and_blit_indexed_sprite_chunk 的回傳值） 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	
 S:0001eaa9:R	local_var	框架 −0x14：步數	0001e9d6,0001eaa9,0001eaad	agent	ESP 為入口 −0x1C，+8 得 −0x14；步數游標 EBX 大於等於它時跳到共用尾段 0x1317d 返回	
-M:0001eab5:R	array_elem	攻擊動畫腳本紀錄 +0x01 起每步 2 byte 的第（步數游標）筆 +1：音效索引	0001eab3,0001eab5,0001eaba,0001ead4	agent	EDI 是腳本紀錄位址，位址 EDI+游標*2+2；0xFF 表示不播放，其他值在命中時以第 2 個參數傳給 fd2_play_sfx_with_handle	
-I:0001eaba:1	named_const	攻擊動畫腳本的「這一步不播音效」哨兵值 0xFF；src/ 寫成字面值 0xff，沒有具名常數	0001eaba,0001eabf	agent	等於時跳過音效直接到 0x1EA28 的繪製判斷	
+M:0001eab5:R	array_elem	`attack_anim_step.sfx_id`	0001eab3,0001eab5,0001eaba,0001ead4	agent	EDI 是腳本紀錄位址，位址 EDI+游標*2+2；0xFF 表示不播放，其他值在命中時以第 2 個參數傳給 fd2_play_sfx_with_handle 【中性寫法】攻擊動畫腳本紀錄 +0x01 起每步 2 byte 的第（步數游標）筆 +1：音效索引	
+I:0001eaba:1	named_const	`ATTACK_ANIM_NO_SFX`	0001eaba,0001eabf	agent	等於時跳過音效直接到 0x1EA28 的繪製判斷 【中性寫法】攻擊動畫腳本的「這一步不播音效」哨兵值 0xFF；src/ 寫成字面值 0xff，沒有具名常數	
 I:0001eac5:1	plain_value	與 0 比較：0x53C6B 的命中旗標為 0（命中）	0001eac5,0001eacc,0001ead2-0001ead5	agent	非 0（沒有命中）時改播音效 4，為 0 時播腳本中的音效	
 I:0001ead2:0	plain_value	播放次數 1	0001ead2,0001ead5,0001ea1a,0001ea20	agent	命中路徑以第 3 個參數傳給 fd2_play_sfx_with_handle	
 I:0001eaeb:1	plain_value	步數游標與 1 比較：第 1 步	0001eada-0001eaf6	agent	第 1 步且命中（0x53C6B 為 0）時以模式 0 重畫防禦者	
 I:0001eafc:0	plain_value	fd2_paint_char_sprite_at_world_with_mode 的第 5 個參數，值 0	0001eafc,0001eb00,0001ea4e,0001ea59	agent	依 callee 紀錄，第 5 個參數只在模式 2 使用，模式 0 時不讀取	
-I:0001eafe:0	named_const	fd2_paint_char_sprite_at_world_with_mode 的繪製模式 0：照原色繪製；src/ 寫成字面值 0，沒有具名常數	0001eafe,0001eb00,0001ea4e,0001ea59	agent	第 1 步且命中時傳給第 4 個參數，把模式 2 畫成的剪影重畫回原色	
+I:0001eafe:0	named_const	`CHAR_SPRITE_PAINT_NORMAL`	0001eafe,0001eb00,0001ea4e,0001ea59	agent	第 1 步且命中時傳給第 4 個參數，把模式 2 畫成的剪影重畫回原色 【中性寫法】fd2_paint_char_sprite_at_world_with_mode 的繪製模式 0：照原色繪製；src/ 寫成字面值 0，沒有具名常數	

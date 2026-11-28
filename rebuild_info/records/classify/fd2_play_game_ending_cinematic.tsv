@@ -18,97 +18,97 @@ M:0002bd34:W	block_range	框架 −0x50 起 0x14 byte 的下方（防守方）�
 I:0002bd36:1	compiler_idiom	20 byte 表複製的 REP MOVSD dword 數 5（5 × 4 = 0x14 byte）	0002bd36,0002bd42	agent	編譯器把 20 byte 區域陣列的初值複製拆成 5 個 dword 的產物；src/ 以 20 次的逐 byte 迴圈表示	
 M:0002bd42:R	block_range	`data_fd2_chapter_ending_credit_roll_scripted_outcome_table`（0x52604）整張 0x14 byte	0002bd36,0002bd3d,0002bd42	agent	整張表一次複製到堆疊	len=I:0002bd36:1*4
 M:0002bd42:W	block_range	框架 −0x64 起 0x14 byte 的每場決鬥演出模式表複本	0002bd36,0002bd3b,0002bd42	agent	目的 EDI 由 0x2BD3B MOV EDI,ESP 取得，此時 ESP 為入口 −0x64；之後 0x2C29C 以 EBX 索引逐 byte 讀出	len=I:0002bd36:1*4
-I:0002bd44:0	named_const	合成工作區的總 byte 數 0x1F400（列距 0x280 × 0xC8 列）；src/ 寫成字面值 0x1F400，沒有具名常數	0002bd44,0002bd49,0002bd4e	agent	malloc 的唯一參數，回傳存 ESI；捲動迴圈以列距 0x280 使用，0x2C173 釋放	
-I:0002bd53:0	named_const	VGA 畫面的總 byte 數 0xFA00（64000 = 320 × 200）；src/ 寫成字面值 64000，沒有具名常數	0002bd53,0002bd58,0002bd62	agent	malloc 的唯一參數，回傳存 EBX 與框架 −0x1C，是標題畫面的備份緩衝區	
+I:0002bd44:0	named_const	`COMPOSITE_AREA_SIZE`	0002bd44,0002bd49,0002bd4e	agent	malloc 的唯一參數，回傳存 ESI；捲動迴圈以列距 0x280 使用，0x2C173 釋放 【中性寫法】合成工作區的總 byte 數 0x1F400（列距 0x280 × 0xC8 列）；src/ 寫成字面值 0x1F400，沒有具名常數	
+I:0002bd53:0	named_const	`SCREEN_SIZE`	0002bd53,0002bd58,0002bd62	agent	malloc 的唯一參數，回傳存 EBX 與框架 −0x1C，是標題畫面的備份緩衝區 【中性寫法】VGA 畫面的總 byte 數 0xFA00（64000 = 320 × 200）；src/ 寫成字面值 64000，沒有具名常數	
 S:0002bd62:W	local_var	框架 −0x1C：64000 byte 標題畫面備份緩衝區的指標（src/ 的 vga_backup）	0002bd58,0002bd62,0002bf0b,0002bfab,0002c02b,0002c0e7	agent	[ESP+0x48] 即 −0x1C；之後當 memmove 與 fd2_blit_rectangle 的來源；本函式沒有釋放它	
-I:0002bd66:0	named_const	VGA 畫面的總 byte 數 0xFA00（64000 = 320 × 200）；src/ 寫成字面值 64000，沒有具名常數	0002bd66,0002bd6e	agent	memset 第 3 個參數（長度），把備份緩衝區整段清 0	
+I:0002bd66:0	named_const	`SCREEN_SIZE`	0002bd66,0002bd6e	agent	memset 第 3 個參數（長度），把備份緩衝區整段清 0 【中性寫法】VGA 畫面的總 byte 數 0xFA00（64000 = 320 × 200）；src/ 寫成字面值 64000，沒有具名常數	
 I:0002bd6b:0	plain_value	memset 的填入值 0	0002bd6b,0002bd6e	agent	memset 第 2 個參數；0x2BD73 ADD ESP,0xC 清除	
-I:0002bd76:0	named_const	FDOTHER.DAT 資源編號 0x36（結局角色圖集精靈表）；src/ 寫成字面值 0x36，沒有具名常數	0002bd76,0002bd7f,0002bd84,0002bd89	agent	fd2_load_dat_resource 第 3 個參數（資源編號）；回傳存 EDI 與 EBP，當之後每次 fd2_blit_indexed_sprite 的精靈表	
+I:0002bd76:0	named_const	`FDOTHER_ENDING_SPRITES`	0002bd76,0002bd7f,0002bd84,0002bd89	agent	fd2_load_dat_resource 第 3 個參數（資源編號）；回傳存 EDI 與 EBP，當之後每次 fd2_blit_indexed_sprite 的精靈表 【中性寫法】FDOTHER.DAT 資源編號 0x36（結局角色圖集精靈表）；src/ 寫成字面值 0x36，沒有具名常數	
 I:0002bd78:0	plain_value	空指標 0：不釋放舊緩衝區	0002bd78,0002bd7f	agent	fd2_load_dat_resource 第 2 個參數（要先釋放的舊緩衝區），0 表示不釋放	
-I:0002bd8b:0	named_const	fd2_blit_indexed_sprite 第 5 個參數繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1	0002bd8b,0002bd96	agent	依 fd2_blit_indexed_sprite 的紀錄，0xFFFFFFFF 是原色複製模式	
-I:0002bd8d:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0002bd8d,0002bd96	agent	fd2_blit_indexed_sprite 第 4 個參數（目的列距），目的是 320 byte 列距的備份緩衝區	
+I:0002bd8b:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	0002bd8b,0002bd96	agent	依 fd2_blit_indexed_sprite 的紀錄，0xFFFFFFFF 是原色複製模式 【中性寫法】fd2_blit_indexed_sprite 第 5 個參數繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1	
+I:0002bd8d:0	named_const	`SCREEN_PITCH`	0002bd8d,0002bd96	agent	fd2_blit_indexed_sprite 第 4 個參數（目的列距），目的是 320 byte 列距的備份緩衝區 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
 I:0002bd93:0	plain_value	精靈表中的精靈索引 0	0002bd93,0002bd96	agent	fd2_blit_indexed_sprite 第 2 個參數，把圖集第 0 張（標題畫面）畫進 EBX 的備份緩衝區（第 3 個參數）	
-I:0002bda3:0	named_const	VGA 畫面的總 byte 數 0xFA00（64000 = 320 × 200）；src/ 寫成字面值 64000，沒有具名常數	0002bda3,0002bdae	agent	memmove 第 3 個參數（長度），把備份緩衝區整個複製到畫面	
-I:0002bda9:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	0002bda9,0002bdae	agent	硬體位址：memmove 第 1 個參數（目的），來源是 0x2BDA8 推入的 EBX 備份緩衝區	
+I:0002bda3:0	named_const	`SCREEN_SIZE`	0002bda3,0002bdae	agent	memmove 第 3 個參數（長度），把備份緩衝區整個複製到畫面 【中性寫法】VGA 畫面的總 byte 數 0xFA00（64000 = 320 × 200）；src/ 寫成字面值 64000，沒有具名常數	
+I:0002bda9:0	named_const	`SCREEN_BASE`	0002bda9,0002bdae	agent	硬體位址：memmove 第 1 個參數（目的），來源是 0x2BDA8 推入的 EBX 備份緩衝區 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	
 I:0002bdbb:0	plain_value	等待的毫秒數 0x3E8（1000）	0002bdbb,0002bdc0	agent	fd2_delay_ms 的唯一參數；淡入後停留	
 I:0002bdc8:0	flag_value	按鍵中止旗標為假（0）	0002bdc8,0002bdce	agent	fd2_play_ani_file_animation_sequence 第 3 個參數，依 callee 紀錄 0 表示不因按鍵提前結束、每畫格後清除鍵盤緩衝區	
 I:0002bdca:0	plain_value	每畫格之後等待的毫秒數 0x64（100）	0002bdca,0002bdce	agent	fd2_play_ani_file_animation_sequence 第 2 個參數，依 callee 紀錄原樣傳給 fd2_delay_ms	
-I:0002bdcc:0	named_const	ANI.DAT 動畫編號 2；src/ 寫成字面值 2，沒有具名常數	0002bdcc,0002bdce	agent	fd2_play_ani_file_animation_sequence 第 1 個參數；遊戲資源 ID；0x2BDD3 ADD ESP,0xC 清除	
-I:0002bdd6:0	named_const	VGA DAC 分量最大值 0x3F（加亮到全白）；src/ 寫成字面值 0x3F，沒有具名常數	0002bdd6,0002bddf	agent	fd2_set_vga_palette_range_with_add 第 3 個參數（加到每個分量的亮度量），依 callee 紀錄結果大於 0x3F 時寫 0x3F，加 0x3F 使整個色盤成白色	
-I:0002bdd8:0	named_const	最後一個色盤索引 0xFF；src/ 寫成字面值 0xFF，沒有具名常數	0002bdd8,0002bddf	agent	fd2_set_vga_palette_range_with_add 第 2 個參數（最後一個色盤索引，包含）	
+I:0002bdcc:0	named_const	`ANI_GAME_ENDING`	0002bdcc,0002bdce	agent	fd2_play_ani_file_animation_sequence 第 1 個參數；遊戲資源 ID；0x2BDD3 ADD ESP,0xC 清除 【中性寫法】ANI.DAT 動畫編號 2；src/ 寫成字面值 2，沒有具名常數	
+I:0002bdd6:0	named_const	`VGA_DAC_COMPONENT_MAX`	0002bdd6,0002bddf	agent	fd2_set_vga_palette_range_with_add 第 3 個參數（加到每個分量的亮度量），依 callee 紀錄結果大於 0x3F 時寫 0x3F，加 0x3F 使整個色盤成白色 【中性寫法】VGA DAC 分量最大值 0x3F（加亮到全白）；src/ 寫成字面值 0x3F，沒有具名常數	
+I:0002bdd8:0	named_const	`VGA_DAC_LAST_INDEX`	0002bdd8,0002bddf	agent	fd2_set_vga_palette_range_with_add 第 2 個參數（最後一個色盤索引，包含） 【中性寫法】最後一個色盤索引 0xFF；src/ 寫成字面值 0xFF，沒有具名常數	
 I:0002bddd:0	plain_value	第一個色盤索引 0	0002bddd,0002bddf	agent	fd2_set_vga_palette_range_with_add 第 1 個參數（迴圈起點）	
-I:0002bde7:0	named_const	VGA 畫面的總 byte 數 0xFA00（64000 = 320 × 200）；src/ 寫成字面值 64000，沒有具名常數	0002bde7,0002bdf2	agent	memmove 第 3 個參數（長度）	
-I:0002bded:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	0002bded,0002bdf2	agent	硬體位址：memmove 第 1 個參數（目的），來源是 0x2BDEC 推入的 EBX 備份緩衝區	
-I:0002bdfa:0	named_const	fd2_blit_indexed_sprite 第 5 個參數繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1	0002bdfa,0002be09	agent	依 fd2_blit_indexed_sprite 的紀錄，0xFFFFFFFF 是原色複製模式	
-I:0002bdfc:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0002bdfc,0002be09	agent	fd2_blit_indexed_sprite 第 4 個參數（目的列距）	
-I:0002be01:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	0002be01,0002be09	agent	硬體位址：fd2_blit_indexed_sprite 第 3 個參數（目的緩衝區基底）	
+I:0002bde7:0	named_const	`SCREEN_SIZE`	0002bde7,0002bdf2	agent	memmove 第 3 個參數（長度） 【中性寫法】VGA 畫面的總 byte 數 0xFA00（64000 = 320 × 200）；src/ 寫成字面值 64000，沒有具名常數	
+I:0002bded:0	named_const	`SCREEN_BASE`	0002bded,0002bdf2	agent	硬體位址：memmove 第 1 個參數（目的），來源是 0x2BDEC 推入的 EBX 備份緩衝區 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	
+I:0002bdfa:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	0002bdfa,0002be09	agent	依 fd2_blit_indexed_sprite 的紀錄，0xFFFFFFFF 是原色複製模式 【中性寫法】fd2_blit_indexed_sprite 第 5 個參數繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1	
+I:0002bdfc:0	named_const	`SCREEN_PITCH`	0002bdfc,0002be09	agent	fd2_blit_indexed_sprite 第 4 個參數（目的列距） 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:0002be01:0	named_const	`SCREEN_BASE`	0002be01,0002be09	agent	硬體位址：fd2_blit_indexed_sprite 第 3 個參數（目的緩衝區基底） 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	
 I:0002be06:0	plain_value	精靈表中的精靈索引 9	0002be06,0002be08,0002be09	agent	fd2_blit_indexed_sprite 第 2 個參數；第 1 個參數是 0x2BE08 推入的 EDI 圖集	
-I:0002be11:1	named_const	VGA DAC 分量最大值 0x3F：從全白往下降的亮度量起點；src/ 寫成字面值 0x3F，沒有具名常數	0002be11,0002be18,0002be20,0002be32-0002be35	agent	EBX 是亮度量，以第 3 個參數傳給 fd2_set_vga_palette_range_with_add，每步 DEC，到 −1 時 JGE 不成立結束；共 0x40 步	
-I:0002be19:0	named_const	最後一個色盤索引 0xFF；src/ 寫成字面值 0xFF，沒有具名常數	0002be19,0002be20	agent	fd2_set_vga_palette_range_with_add 第 2 個參數	
+I:0002be11:1	named_const	`VGA_DAC_COMPONENT_MAX`	0002be11,0002be18,0002be20,0002be32-0002be35	agent	EBX 是亮度量，以第 3 個參數傳給 fd2_set_vga_palette_range_with_add，每步 DEC，到 −1 時 JGE 不成立結束；共 0x40 步 【中性寫法】VGA DAC 分量最大值 0x3F：從全白往下降的亮度量起點；src/ 寫成字面值 0x3F，沒有具名常數	
+I:0002be19:0	named_const	`VGA_DAC_LAST_INDEX`	0002be19,0002be20	agent	fd2_set_vga_palette_range_with_add 第 2 個參數 【中性寫法】最後一個色盤索引 0xFF；src/ 寫成字面值 0xFF，沒有具名常數	
 I:0002be1e:0	plain_value	第一個色盤索引 0	0002be1e,0002be20	agent	fd2_set_vga_palette_range_with_add 第 1 個參數	
 I:0002be28:0	plain_value	每步之後等待的毫秒數 4	0002be28,0002be2a	agent	fd2_delay_ms 的唯一參數，控制降亮步調	
 I:0002be37:0	plain_value	等待的毫秒數 0x7D0（2000）	0002be37,0002be3c	agent	fd2_delay_ms 的唯一參數	
-I:0002be44:1	named_const	0 起算的章節索引 0x1A（第 27 章）；src/ 寫成字面值 0x1A，沒有具名常數	0002be44,0002be4b	agent	遊戲 ID：與 `data_fd2_chapter_current_chapter_id` 比較，相等時只顯示一段對話（0x2BE4D 起），不等時 JNZ 到 0x2BE53 顯示五段	
-I:0002be4d:0	named_const	章節文字的對話段落編號 0x11；src/ 寫成字面值，沒有具名常數	0002be4d,0002be87	agent	fd2_show_portrait_dialog_with_input 第 2 個參數，依 callee 紀錄是對話段落（頁）編號，原樣傳給 fd2_display_dialog_scene；第 27 章分支，0x2BE51 JMP 到共用的 0x2BE87 呼叫；src/ 把這個值存進名為 portrait_id／dialog_id 的變數，兩個名稱與 callee 的參數意義相反	
-I:0002be4f:0	named_const	DATO.DAT 肖像編號 4；src/ 寫成字面值，沒有具名常數	0002be4f,0002be87	agent	最後推入，成為 fd2_show_portrait_dialog_with_input 第 1 個參數，依 callee 紀錄是 DATO.DAT 肖像編號；遊戲 ID；第 27 章分支；src/ 把這個值存進名為 portrait_id／dialog_id 的變數，兩個名稱與 callee 的參數意義相反	
-I:0002be53:0	named_const	章節文字的對話段落編號 2；src/ 寫成字面值，沒有具名常數	0002be53,0002be57	agent	fd2_show_portrait_dialog_with_input 第 2 個參數，依 callee 紀錄是對話段落（頁）編號，原樣傳給 fd2_display_dialog_scene	
-I:0002be55:0	named_const	DATO.DAT 肖像編號 0x25；src/ 寫成字面值，沒有具名常數	0002be55,0002be57	agent	最後推入，成為 fd2_show_portrait_dialog_with_input 第 1 個參數，依 callee 紀錄是 DATO.DAT 肖像編號；遊戲 ID	
-I:0002be5f:0	named_const	章節文字的對話段落編號 3；src/ 寫成字面值，沒有具名常數	0002be5f,0002be63	agent	fd2_show_portrait_dialog_with_input 第 2 個參數，依 callee 紀錄是對話段落（頁）編號，原樣傳給 fd2_display_dialog_scene	
-I:0002be61:0	named_const	DATO.DAT 肖像編號 0x15；src/ 寫成字面值，沒有具名常數	0002be61,0002be63	agent	最後推入，成為 fd2_show_portrait_dialog_with_input 第 1 個參數，依 callee 紀錄是 DATO.DAT 肖像編號；遊戲 ID	
-I:0002be6b:0	named_const	章節文字的對話段落編號 4；src/ 寫成字面值，沒有具名常數	0002be6b,0002be6f	agent	fd2_show_portrait_dialog_with_input 第 2 個參數，依 callee 紀錄是對話段落（頁）編號，原樣傳給 fd2_display_dialog_scene	
-I:0002be6d:0	named_const	DATO.DAT 肖像編號 0x1A；src/ 寫成字面值，沒有具名常數	0002be6d,0002be6f	agent	最後推入，成為 fd2_show_portrait_dialog_with_input 第 1 個參數，依 callee 紀錄是 DATO.DAT 肖像編號；遊戲 ID	
-I:0002be77:0	named_const	章節文字的對話段落編號 5；src/ 寫成字面值，沒有具名常數	0002be77,0002be7b	agent	fd2_show_portrait_dialog_with_input 第 2 個參數，依 callee 紀錄是對話段落（頁）編號，原樣傳給 fd2_display_dialog_scene	
-I:0002be79:0	named_const	DATO.DAT 肖像編號 0x69；src/ 寫成字面值，沒有具名常數	0002be79,0002be7b	agent	最後推入，成為 fd2_show_portrait_dialog_with_input 第 1 個參數，依 callee 紀錄是 DATO.DAT 肖像編號；遊戲 ID	
-I:0002be83:0	named_const	章節文字的對話段落編號 6；src/ 寫成字面值，沒有具名常數	0002be83,0002be87	agent	fd2_show_portrait_dialog_with_input 第 2 個參數，依 callee 紀錄是對話段落（頁）編號，原樣傳給 fd2_display_dialog_scene；落入兩條分支共用的 0x2BE87 呼叫；src/ 把這個值存進名為 portrait_id／dialog_id 的變數，兩個名稱與 callee 的參數意義相反	
-I:0002be85:0	named_const	DATO.DAT 肖像編號 0x20；src/ 寫成字面值，沒有具名常數	0002be85,0002be87	agent	最後推入，成為 fd2_show_portrait_dialog_with_input 第 1 個參數，依 callee 紀錄是 DATO.DAT 肖像編號；遊戲 ID；src/ 把這個值存進名為 portrait_id／dialog_id 的變數，兩個名稱與 callee 的參數意義相反	
+I:0002be44:1	named_const	`CH27`	0002be44,0002be4b	agent	遊戲 ID：與 `data_fd2_chapter_current_chapter_id` 比較，相等時只顯示一段對話（0x2BE4D 起），不等時 JNZ 到 0x2BE53 顯示五段 【中性寫法】0 起算的章節索引 0x1A（第 27 章）；src/ 寫成字面值 0x1A，沒有具名常數	
+I:0002be4d:0	named_const	`0x11`	0002be4d,0002be87	agent	fd2_show_portrait_dialog_with_input 第 2 個參數，依 callee 紀錄是對話段落（頁）編號，原樣傳給 fd2_display_dialog_scene；第 27 章分支，0x2BE51 JMP 到共用的 0x2BE87 呼叫；src/ 把這個值存進名為 portrait_id／dialog_id 的變數，兩個名稱與 callee 的參數意義相反 【中性寫法】章節文字的對話段落編號 0x11；src/ 寫成字面值，沒有具名常數	
+I:0002be4f:0	named_const	`CHAR_ARES`	0002be4f,0002be87	agent	最後推入，成為 fd2_show_portrait_dialog_with_input 第 1 個參數，依 callee 紀錄是 DATO.DAT 肖像編號；遊戲 ID；第 27 章分支；src/ 把這個值存進名為 portrait_id／dialog_id 的變數，兩個名稱與 callee 的參數意義相反 【中性寫法】DATO.DAT 肖像編號 4；src/ 寫成字面值，沒有具名常數	
+I:0002be53:0	named_const	`2`	0002be53,0002be57	agent	fd2_show_portrait_dialog_with_input 第 2 個參數，依 callee 紀錄是對話段落（頁）編號，原樣傳給 fd2_display_dialog_scene 【中性寫法】章節文字的對話段落編號 2；src/ 寫成字面值，沒有具名常數	
+I:0002be55:0	named_const	`CHAR_LORNA_HOLY_KNIGHT`	0002be55,0002be57	agent	最後推入，成為 fd2_show_portrait_dialog_with_input 第 1 個參數，依 callee 紀錄是 DATO.DAT 肖像編號；遊戲 ID 【中性寫法】DATO.DAT 肖像編號 0x25；src/ 寫成字面值，沒有具名常數	
+I:0002be5f:0	named_const	`3`	0002be5f,0002be63	agent	fd2_show_portrait_dialog_with_input 第 2 個參數，依 callee 紀錄是對話段落（頁）編號，原樣傳給 fd2_display_dialog_scene 【中性寫法】章節文字的對話段落編號 3；src/ 寫成字面值，沒有具名常數	
+I:0002be61:0	named_const	`CHAR_JONAH`	0002be61,0002be63	agent	最後推入，成為 fd2_show_portrait_dialog_with_input 第 1 個參數，依 callee 紀錄是 DATO.DAT 肖像編號；遊戲 ID 【中性寫法】DATO.DAT 肖像編號 0x15；src/ 寫成字面值，沒有具名常數	
+I:0002be6b:0	named_const	`4`	0002be6b,0002be6f	agent	fd2_show_portrait_dialog_with_input 第 2 個參數，依 callee 紀錄是對話段落（頁）編號，原樣傳給 fd2_display_dialog_scene 【中性寫法】章節文字的對話段落編號 4；src/ 寫成字面值，沒有具名常數	
+I:0002be6d:0	named_const	`CHAR_SAINT_KOLAS`	0002be6d,0002be6f	agent	最後推入，成為 fd2_show_portrait_dialog_with_input 第 1 個參數，依 callee 紀錄是 DATO.DAT 肖像編號；遊戲 ID 【中性寫法】DATO.DAT 肖像編號 0x1A；src/ 寫成字面值，沒有具名常數	
+I:0002be77:0	named_const	`5`	0002be77,0002be7b	agent	fd2_show_portrait_dialog_with_input 第 2 個參數，依 callee 紀錄是對話段落（頁）編號，原樣傳給 fd2_display_dialog_scene 【中性寫法】章節文字的對話段落編號 5；src/ 寫成字面值，沒有具名常數	
+I:0002be79:0	named_const	`UNIT_THUNDER_DRAGON`	0002be79,0002be7b	agent	最後推入，成為 fd2_show_portrait_dialog_with_input 第 1 個參數，依 callee 紀錄是 DATO.DAT 肖像編號；遊戲 ID 【中性寫法】DATO.DAT 肖像編號 0x69；src/ 寫成字面值，沒有具名常數	
+I:0002be83:0	named_const	`6`	0002be83,0002be87	agent	fd2_show_portrait_dialog_with_input 第 2 個參數，依 callee 紀錄是對話段落（頁）編號，原樣傳給 fd2_display_dialog_scene；落入兩條分支共用的 0x2BE87 呼叫；src/ 把這個值存進名為 portrait_id／dialog_id 的變數，兩個名稱與 callee 的參數意義相反 【中性寫法】章節文字的對話段落編號 6；src/ 寫成字面值，沒有具名常數	
+I:0002be85:0	named_const	`CHAR_SOL_SWORD_MASTER`	0002be85,0002be87	agent	最後推入，成為 fd2_show_portrait_dialog_with_input 第 1 個參數，依 callee 紀錄是 DATO.DAT 肖像編號；遊戲 ID；src/ 把這個值存進名為 portrait_id／dialog_id 的變數，兩個名稱與 callee 的參數意義相反 【中性寫法】DATO.DAT 肖像編號 0x20；src/ 寫成字面值，沒有具名常數	
 I:0002be8f:0	plain_value	等待的毫秒數 0x1F4（500）	0002be8f,0002be94	agent	fd2_delay_ms 的唯一參數	
-I:0002bea1:0	named_const	最後一個色盤索引 0xFF；src/ 寫成字面值 0xFF，沒有具名常數	0002bea1,0002bea8	agent	fd2_set_vga_palette_range_with_add 第 2 個參數	
+I:0002bea1:0	named_const	`VGA_DAC_LAST_INDEX`	0002bea1,0002bea8	agent	fd2_set_vga_palette_range_with_add 第 2 個參數 【中性寫法】最後一個色盤索引 0xFF；src/ 寫成字面值 0xFF，沒有具名常數	
 I:0002bea6:0	plain_value	第一個色盤索引 0	0002bea6,0002bea8	agent	fd2_set_vga_palette_range_with_add 第 1 個參數；第 3 個參數是 0x2BEA0 推入的亮度量 EBX	
 I:0002beb0:0	plain_value	每步之後等待的毫秒數 4	0002beb0,0002beb2	agent	fd2_delay_ms 的唯一參數	
 I:0002bebf:0	plain_value	每輪降亮後停留的毫秒數 0xC8（200）	0002bebf,0002bec4	agent	fd2_delay_ms 的唯一參數	
 I:0002becd:1	plain_value	從全白降亮的重複次數 3	0002be9c,0002becc,0002becd,0002bed0	agent	EDI 從 0 起，有號比較 EDI ≥ 3 時 JGE 到 0x2BED9 結束	
-I:0002bed2:1	named_const	VGA DAC 分量最大值 0x3F：每輪降亮的亮度量起點；src/ 寫成字面值 0x3F，沒有具名常數	0002bed2,0002bed7,0002bebb,0002bea0,0002bea8	agent	EBX 以第 3 個參數傳給 fd2_set_vga_palette_range_with_add，每步 DEC 到 −1 為止；第 2 個參數是 0xFF	
+I:0002bed2:1	named_const	`VGA_DAC_COMPONENT_MAX`	0002bed2,0002bed7,0002bebb,0002bea0,0002bea8	agent	EBX 以第 3 個參數傳給 fd2_set_vga_palette_range_with_add，每步 DEC 到 −1 為止；第 2 個參數是 0xFF 【中性寫法】VGA DAC 分量最大值 0x3F：每輪降亮的亮度量起點；src/ 寫成字面值 0x3F，沒有具名常數	
 I:0002bed9:1	plain_value	圖集精靈索引的起點 0xC	0002bed9,0002beec,0002beee	agent	EBX 以第 2 個參數傳給 fd2_blit_indexed_sprite，逐張畫到 0x6C	
-I:0002bee0:0	named_const	fd2_blit_indexed_sprite 第 5 個參數繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1	0002bee0,0002beee	agent	依 fd2_blit_indexed_sprite 的紀錄，0xFFFFFFFF 是原色複製模式	
-I:0002bee2:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0002bee2,0002beee	agent	fd2_blit_indexed_sprite 第 4 個參數（目的列距）	
-I:0002bee7:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	0002bee7,0002beee	agent	硬體位址：fd2_blit_indexed_sprite 第 3 個參數；第 1 個參數是 0x2BEED 推入的 EBP 圖集	
+I:0002bee0:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	0002bee0,0002beee	agent	依 fd2_blit_indexed_sprite 的紀錄，0xFFFFFFFF 是原色複製模式 【中性寫法】fd2_blit_indexed_sprite 第 5 個參數繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1	
+I:0002bee2:0	named_const	`SCREEN_PITCH`	0002bee2,0002beee	agent	fd2_blit_indexed_sprite 第 4 個參數（目的列距） 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:0002bee7:0	named_const	`SCREEN_BASE`	0002bee7,0002beee	agent	硬體位址：fd2_blit_indexed_sprite 第 3 個參數；第 1 個參數是 0x2BEED 推入的 EBP 圖集 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	
 I:0002bef6:0	plain_value	每張之後等待的毫秒數 0x14（20）	0002bef6,0002bef8	agent	fd2_delay_ms 的唯一參數	
 I:0002bf01:1	plain_value	圖集精靈索引的上限 0x6D（不含）	0002bf00,0002bf01,0002bf04	agent	有號比較 EBX < 0x6D 時 JL 回 0x2BEE0；畫索引 0xC～0x6C 共 0x61 張	
-I:0002bf06:0	named_const	VGA 畫面的總 byte 數 0xFA00（64000 = 320 × 200）；src/ 寫成字面值 64000，沒有具名常數	0002bf06,0002bf14	agent	memmove 第 3 個參數（長度）	
+I:0002bf06:0	named_const	`SCREEN_SIZE`	0002bf06,0002bf14	agent	memmove 第 3 個參數（長度） 【中性寫法】VGA 畫面的總 byte 數 0xFA00（64000 = 320 × 200）；src/ 寫成字面值 64000，沒有具名常數	
 S:0002bf0b:R	local_var	框架 −0x1C：標題畫面備份緩衝區的指標	0002bf06,0002bf0b,0002bf14	agent	一次 PUSH 後 ESP 為入口 −0x68，+0x4C 得 −0x1C；推入成為 memmove 第 2 個參數（來源），把標題畫面還原到 VGA	
-I:0002bf0f:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	0002bf0f,0002bf14	agent	硬體位址：memmove 第 1 個參數（目的）	
-I:0002bf1c:1	named_const	0 起算的章節索引 0x1A（第 27 章）；src/ 寫成字面值 0x1A，沒有具名常數	0002bf1c,0002bf23	agent	遊戲 ID：與 `data_fd2_chapter_current_chapter_id` 比較，相等時顯示三段對話，不等時 JNZ 到 0x2BF43 只顯示一段	
-I:0002bf25:0	named_const	章節文字的對話段落編號 0x12；src/ 寫成字面值，沒有具名常數	0002bf25,0002bf29	agent	fd2_show_portrait_dialog_with_input 第 2 個參數，依 callee 紀錄是對話段落（頁）編號，原樣傳給 fd2_display_dialog_scene	
-I:0002bf27:0	named_const	DATO.DAT 肖像編號 0x15；src/ 寫成字面值，沒有具名常數	0002bf27,0002bf29	agent	最後推入，成為 fd2_show_portrait_dialog_with_input 第 1 個參數，依 callee 紀錄是 DATO.DAT 肖像編號；遊戲 ID	
-I:0002bf31:0	named_const	章節文字的對話段落編號 0x13；src/ 寫成字面值，沒有具名常數	0002bf31,0002bf35	agent	fd2_show_portrait_dialog_with_input 第 2 個參數，依 callee 紀錄是對話段落（頁）編號，原樣傳給 fd2_display_dialog_scene	
-I:0002bf33:0	named_const	DATO.DAT 肖像編號 0x18；src/ 寫成字面值，沒有具名常數	0002bf33,0002bf35	agent	最後推入，成為 fd2_show_portrait_dialog_with_input 第 1 個參數，依 callee 紀錄是 DATO.DAT 肖像編號；遊戲 ID	
-I:0002bf3d:0	named_const	章節文字的對話段落編號 0x14；src/ 寫成字面值，沒有具名常數	0002bf3d,0002bf47	agent	fd2_show_portrait_dialog_with_input 第 2 個參數，依 callee 紀錄是對話段落（頁）編號，原樣傳給 fd2_display_dialog_scene；第 27 章分支，0x2BF41 JMP 到共用的 0x2BF47 呼叫；src/ 把這個值存進名為 portrait_id／dialog_id 的變數，兩個名稱與 callee 的參數意義相反	
-I:0002bf3f:0	named_const	DATO.DAT 肖像編號 0x1A；src/ 寫成字面值，沒有具名常數	0002bf3f,0002bf47	agent	最後推入，成為 fd2_show_portrait_dialog_with_input 第 1 個參數，依 callee 紀錄是 DATO.DAT 肖像編號；遊戲 ID；src/ 把這個值存進名為 portrait_id／dialog_id 的變數，兩個名稱與 callee 的參數意義相反	
-I:0002bf43:0	named_const	章節文字的對話段落編號 7；src/ 寫成字面值，沒有具名常數	0002bf43,0002bf47	agent	fd2_show_portrait_dialog_with_input 第 2 個參數，依 callee 紀錄是對話段落（頁）編號，原樣傳給 fd2_display_dialog_scene；src/ 把這個值存進名為 portrait_id／dialog_id 的變數，兩個名稱與 callee 的參數意義相反	
-I:0002bf45:0	named_const	DATO.DAT 肖像編號 0x2D；src/ 寫成字面值，沒有具名常數	0002bf45,0002bf47	agent	最後推入，成為 fd2_show_portrait_dialog_with_input 第 1 個參數，依 callee 紀錄是 DATO.DAT 肖像編號；遊戲 ID；src/ 把這個值存進名為 portrait_id／dialog_id 的變數，兩個名稱與 callee 的參數意義相反	
+I:0002bf0f:0	named_const	`SCREEN_BASE`	0002bf0f,0002bf14	agent	硬體位址：memmove 第 1 個參數（目的） 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	
+I:0002bf1c:1	named_const	`CH27`	0002bf1c,0002bf23	agent	遊戲 ID：與 `data_fd2_chapter_current_chapter_id` 比較，相等時顯示三段對話，不等時 JNZ 到 0x2BF43 只顯示一段 【中性寫法】0 起算的章節索引 0x1A（第 27 章）；src/ 寫成字面值 0x1A，沒有具名常數	
+I:0002bf25:0	named_const	`0x12`	0002bf25,0002bf29	agent	fd2_show_portrait_dialog_with_input 第 2 個參數，依 callee 紀錄是對話段落（頁）編號，原樣傳給 fd2_display_dialog_scene 【中性寫法】章節文字的對話段落編號 0x12；src/ 寫成字面值，沒有具名常數	
+I:0002bf27:0	named_const	`CHAR_JONAH`	0002bf27,0002bf29	agent	最後推入，成為 fd2_show_portrait_dialog_with_input 第 1 個參數，依 callee 紀錄是 DATO.DAT 肖像編號；遊戲 ID 【中性寫法】DATO.DAT 肖像編號 0x15；src/ 寫成字面值，沒有具名常數	
+I:0002bf31:0	named_const	`0x13`	0002bf31,0002bf35	agent	fd2_show_portrait_dialog_with_input 第 2 個參數，依 callee 紀錄是對話段落（頁）編號，原樣傳給 fd2_display_dialog_scene 【中性寫法】章節文字的對話段落編號 0x13；src/ 寫成字面值，沒有具名常數	
+I:0002bf33:0	named_const	`CHAR_SYLPHA`	0002bf33,0002bf35	agent	最後推入，成為 fd2_show_portrait_dialog_with_input 第 1 個參數，依 callee 紀錄是 DATO.DAT 肖像編號；遊戲 ID 【中性寫法】DATO.DAT 肖像編號 0x18；src/ 寫成字面值，沒有具名常數	
+I:0002bf3d:0	named_const	`0x14`	0002bf3d,0002bf47	agent	fd2_show_portrait_dialog_with_input 第 2 個參數，依 callee 紀錄是對話段落（頁）編號，原樣傳給 fd2_display_dialog_scene；第 27 章分支，0x2BF41 JMP 到共用的 0x2BF47 呼叫；src/ 把這個值存進名為 portrait_id／dialog_id 的變數，兩個名稱與 callee 的參數意義相反 【中性寫法】章節文字的對話段落編號 0x14；src/ 寫成字面值，沒有具名常數	
+I:0002bf3f:0	named_const	`CHAR_SAINT_KOLAS`	0002bf3f,0002bf47	agent	最後推入，成為 fd2_show_portrait_dialog_with_input 第 1 個參數，依 callee 紀錄是 DATO.DAT 肖像編號；遊戲 ID；src/ 把這個值存進名為 portrait_id／dialog_id 的變數，兩個名稱與 callee 的參數意義相反 【中性寫法】DATO.DAT 肖像編號 0x1A；src/ 寫成字面值，沒有具名常數	
+I:0002bf43:0	named_const	`7`	0002bf43,0002bf47	agent	fd2_show_portrait_dialog_with_input 第 2 個參數，依 callee 紀錄是對話段落（頁）編號，原樣傳給 fd2_display_dialog_scene；src/ 把這個值存進名為 portrait_id／dialog_id 的變數，兩個名稱與 callee 的參數意義相反 【中性寫法】章節文字的對話段落編號 7；src/ 寫成字面值，沒有具名常數	
+I:0002bf45:0	named_const	`CHAR_BECKWITH_SNIPER`	0002bf45,0002bf47	agent	最後推入，成為 fd2_show_portrait_dialog_with_input 第 1 個參數，依 callee 紀錄是 DATO.DAT 肖像編號；遊戲 ID；src/ 把這個值存進名為 portrait_id／dialog_id 的變數，兩個名稱與 callee 的參數意義相反 【中性寫法】DATO.DAT 肖像編號 0x2D；src/ 寫成字面值，沒有具名常數	
 I:0002bf4f:0	plain_value	等待的毫秒數 0x7D0（2000）	0002bf4f,0002bf54	agent	fd2_delay_ms 的唯一參數	
 I:0002bf60:0	plain_value	每畫格等待的毫秒數 0x14（20）	0002bf60,0002bf62	agent	fd2_delay_ms 的唯一參數；位於捲動迴圈尾段，每畫格畫完兩個精靈後等待	
-I:0002bf6a:0	named_const	畫面高度 0xC8（200 列）；src/ 寫成字面值 0xC8，沒有具名常數	0002bf6a,0002bf8a	agent	fd2_blit_rectangle 第 6 個參數（列數）	
-I:0002bf6f:0	named_const	畫面寬度 0x140（每列複製 320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0002bf6f,0002bf8a	agent	fd2_blit_rectangle 第 5 個參數（每列 byte 數）	
-I:0002bf74:0	named_const	合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	0002bf74,0002bf8a	agent	fd2_blit_rectangle 第 4 個參數（來源列距），來源是 640 byte 列距的合成工作區	
-D:0002bf79:1	named_const	合成工作區中畫面視窗的 x 位移 0xA0（160 byte，640 寬工作區的中央 320 欄）；src/ 寫成字面值 0xA0，沒有具名常數	0002bf79,0002bf7f,0002bf8a	agent	畫面幾何：ECX = ESI（工作區起點）+ 0xA0，推入成為 fd2_blit_rectangle 第 3 個參數（來源左上角）	
-I:0002bf80:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0002bf80,0002bf8a	agent	fd2_blit_rectangle 第 2 個參數（目的地列距）	
-I:0002bf85:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	0002bf85,0002bf8a	agent	硬體位址：最後推入，成為 fd2_blit_rectangle 第 1 個參數（目的地左上角）；0x2BF8F ADD ESP,0x18 清除	
+I:0002bf6a:0	named_const	`SCREEN_HEIGHT`	0002bf6a,0002bf8a	agent	fd2_blit_rectangle 第 6 個參數（列數） 【中性寫法】畫面高度 0xC8（200 列）；src/ 寫成字面值 0xC8，沒有具名常數	
+I:0002bf6f:0	named_const	`SCREEN_WIDTH`	0002bf6f,0002bf8a	agent	fd2_blit_rectangle 第 5 個參數（每列 byte 數） 【中性寫法】畫面寬度 0x140（每列複製 320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:0002bf74:0	named_const	`COMPOSITE_AREA_PITCH`	0002bf74,0002bf8a	agent	fd2_blit_rectangle 第 4 個參數（來源列距），來源是 640 byte 列距的合成工作區 【中性寫法】合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	
+D:0002bf79:1	named_const	`PIXEL_ADDR(0, COMPOSITE_AREA_PITCH, SCREEN_WIDTH / 2, 0)`	0002bf79,0002bf7f,0002bf8a	agent	畫面幾何：ECX = ESI（工作區起點）+ 0xA0，推入成為 fd2_blit_rectangle 第 3 個參數（來源左上角） 【中性寫法】合成工作區中畫面視窗的 x 位移 0xA0（160 byte，640 寬工作區的中央 320 欄）；src/ 寫成字面值 0xA0，沒有具名常數	
+I:0002bf80:0	named_const	`SCREEN_PITCH`	0002bf80,0002bf8a	agent	fd2_blit_rectangle 第 2 個參數（目的地列距） 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:0002bf85:0	named_const	`SCREEN_BASE`	0002bf85,0002bf8a	agent	硬體位址：最後推入，成為 fd2_blit_rectangle 第 1 個參數（目的地左上角）；0x2BF8F ADD ESP,0x18 清除 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	
 I:0002bf93:1	plain_value	捲動迴圈的畫格數 0x28（40）	0002bf5c,0002bf92,0002bf93,0002bf96	agent	EBX 從 0 起，有號比較 EBX ≥ 0x28 時 JGE 到 0x2C026 結束	
-I:0002bf9c:0	named_const	畫面高度 0xC8（200 列）；src/ 寫成字面值 0xC8，沒有具名常數	0002bf9c,0002bfbb	agent	fd2_blit_rectangle 第 6 個參數（列數）	
-I:0002bfa1:0	named_const	畫面寬度 0x140（每列複製 320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0002bfa1,0002bfbb	agent	fd2_blit_rectangle 第 5 個參數（每列 byte 數）	
-I:0002bfa6:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0002bfa6,0002bfbb	agent	fd2_blit_rectangle 第 4 個參數（來源列距），來源是 320 byte 列距的備份緩衝區	
+I:0002bf9c:0	named_const	`SCREEN_HEIGHT`	0002bf9c,0002bfbb	agent	fd2_blit_rectangle 第 6 個參數（列數） 【中性寫法】畫面高度 0xC8（200 列）；src/ 寫成字面值 0xC8，沒有具名常數	
+I:0002bfa1:0	named_const	`SCREEN_WIDTH`	0002bfa1,0002bfbb	agent	fd2_blit_rectangle 第 5 個參數（每列 byte 數） 【中性寫法】畫面寬度 0x140（每列複製 320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:0002bfa6:0	named_const	`SCREEN_PITCH`	0002bfa6,0002bfbb	agent	fd2_blit_rectangle 第 4 個參數（來源列距），來源是 320 byte 列距的備份緩衝區 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
 S:0002bfab:R	local_var	框架 −0x1C：標題畫面備份緩衝區的指標	0002bf9c-0002bfa6,0002bfab,0002bfbb	agent	三次 PUSH 後 ESP 為入口 −0x70，+0x54 得 −0x1C；推入成為 fd2_blit_rectangle 第 3 個參數（來源左上角）	
-I:0002bfaf:0	named_const	合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	0002bfaf,0002bfbb	agent	fd2_blit_rectangle 第 2 個參數（目的地列距），目的是 640 byte 列距的合成工作區	
-D:0002bfb4:1	named_const	合成工作區中畫面視窗的 x 位移 0xA0（160 byte）；src/ 寫成字面值 0xA0，沒有具名常數	0002bfb4,0002bfba,0002bfbb	agent	畫面幾何：ECX = ESI + 0xA0，推入成為 fd2_blit_rectangle 第 1 個參數（目的地左上角），把標題畫面貼到工作區中央	
-I:0002bfc3:0	named_const	fd2_blit_indexed_sprite 第 5 個參數繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1	0002bfc3,0002bfe6	agent	依 fd2_blit_indexed_sprite 的紀錄，0xFFFFFFFF 是原色複製模式	
-I:0002bfc5:0	named_const	合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	0002bfc5,0002bfe6	agent	fd2_blit_indexed_sprite 第 4 個參數（目的列距），目的是合成工作區	
+I:0002bfaf:0	named_const	`COMPOSITE_AREA_PITCH`	0002bfaf,0002bfbb	agent	fd2_blit_rectangle 第 2 個參數（目的地列距），目的是 640 byte 列距的合成工作區 【中性寫法】合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	
+D:0002bfb4:1	named_const	`PIXEL_ADDR(0, COMPOSITE_AREA_PITCH, SCREEN_WIDTH / 2, 0)`	0002bfb4,0002bfba,0002bfbb	agent	畫面幾何：ECX = ESI + 0xA0，推入成為 fd2_blit_rectangle 第 1 個參數（目的地左上角），把標題畫面貼到工作區中央 【中性寫法】合成工作區中畫面視窗的 x 位移 0xA0（160 byte）；src/ 寫成字面值 0xA0，沒有具名常數	
+I:0002bfc3:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	0002bfc3,0002bfe6	agent	依 fd2_blit_indexed_sprite 的紀錄，0xFFFFFFFF 是原色複製模式 【中性寫法】fd2_blit_indexed_sprite 第 5 個參數繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1	
+I:0002bfc5:0	named_const	`COMPOSITE_AREA_PITCH`	0002bfc5,0002bfe6	agent	fd2_blit_indexed_sprite 第 4 個參數（目的列距），目的是合成工作區 【中性寫法】合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	
 S:0002bfca:R	local_var	框架 −0x14：下降精靈的 x 位移	0002bfc3,0002bfc5,0002bfca-0002bfd0,0002bfe6	agent	兩次 PUSH 後 ESP 為入口 −0x6C，+0x58 得 −0x14；加 ESI 後推入成為 fd2_blit_indexed_sprite 第 3 個參數（目的位址）	
 I:0002bfd1:1	plain_value	走路畫格的循環長度 4（i % 4）	0002bfd1,0002bfd6-0002bfdf	agent	IDIV 除數；餘數 EDX 存 EDI，加 1 與加 5 成為兩個精靈的索引	
 I:0002bfda:1	compiler_idiom	IDIV 前的符號擴展 SAR 31	0002bfd8,0002bfda,0002bfdd	agent	EDX = EAX 的符號，組成 EDX:EAX 被除數；原始碼的 i % 4	
 D:0002bfe1:1	plain_value	第一組走路精靈的索引基底 1（i % 4 + 1）	0002bfe1,0002bfe4,0002bfe6	agent	ECX = 餘數 + 1，推入成為 fd2_blit_indexed_sprite 第 2 個參數，在圖集索引 1～4 間循環	
-I:0002bfee:0	named_const	fd2_blit_indexed_sprite 第 5 個參數繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1	0002bfee,0002c001	agent	依 fd2_blit_indexed_sprite 的紀錄，0xFFFFFFFF 是原色複製模式	
-I:0002bff0:0	named_const	合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	0002bff0,0002c001	agent	fd2_blit_indexed_sprite 第 4 個參數（目的列距）	
+I:0002bfee:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	0002bfee,0002c001	agent	依 fd2_blit_indexed_sprite 的紀錄，0xFFFFFFFF 是原色複製模式 【中性寫法】fd2_blit_indexed_sprite 第 5 個參數繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1	
+I:0002bff0:0	named_const	`COMPOSITE_AREA_PITCH`	0002bff0,0002c001	agent	fd2_blit_indexed_sprite 第 4 個參數（目的列距） 【中性寫法】合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	
 S:0002bff5:R	local_var	框架 −0x18：上升精靈的 x 位移	0002bfee,0002bff0,0002bff5-0002bffb,0002c001	agent	兩次 PUSH 後 ESP 為入口 −0x6C，+0x54 得 −0x18；加 ESI 後推入成為 fd2_blit_indexed_sprite 第 3 個參數	
 I:0002bffc:1	plain_value	第二組走路精靈的索引基底 5（i % 4 + 5）	0002bfdf,0002bffc,0002bfff,0002c001	agent	EDI 是 0x2BFDF 存的餘數，加 5 後推入成為 fd2_blit_indexed_sprite 第 2 個參數，在圖集索引 5～8 間循環	
 I:0002c009:1	plain_value	上升精靈每畫格的 x 增量 2	0002c009	agent	框架 −0x18 每畫格加 2	
@@ -121,118 +121,118 @@ I:0002c013:1	plain_value	下降精靈改為慢速的畫格界限 0x19（25）	00
 I:0002c01c:1	plain_value	前 25 畫格額外的 x 減量 2	0002c01c	agent	與 0x2C00E 合起來每格減 4	
 S:0002c01c:R	local_var	框架 −0x14：下降精靈的 x 位移	0002c01c	agent	[ESP+0x50] 即 −0x14；讀改寫	
 S:0002c01c:W	local_var	框架 −0x14：下降精靈的 x 位移	0002c01c	agent	同一條 SUB 的寫回	
-I:0002c026:0	named_const	VGA 畫面的總 byte 數 0xFA00（64000 = 320 × 200）；src/ 寫成字面值 64000，沒有具名常數	0002c026,0002c030	agent	memmove 第 3 個參數（長度）	
+I:0002c026:0	named_const	`SCREEN_SIZE`	0002c026,0002c030	agent	memmove 第 3 個參數（長度） 【中性寫法】VGA 畫面的總 byte 數 0xFA00（64000 = 320 × 200）；src/ 寫成字面值 64000，沒有具名常數	
 S:0002c02b:R	local_var	框架 −0x1C：標題畫面備份緩衝區的指標	0002c026,0002c02b,0002c030	agent	一次 PUSH 後 [ESP+0x4C] 即 −0x1C；推入成為 memmove 第 2 個參數（來源），第 1 個參數是 0x2C02F 推入的 ESI 工作區	
-I:0002c038:0	named_const	fd2_blit_indexed_sprite 第 5 個參數繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1	0002c038,0002c043	agent	依 fd2_blit_indexed_sprite 的紀錄，0xFFFFFFFF 是原色複製模式	
-I:0002c03a:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0002c03a,0002c043	agent	fd2_blit_indexed_sprite 第 4 個參數（目的列距）；工作區在這裡以 320 byte 列距使用	
+I:0002c038:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	0002c038,0002c043	agent	依 fd2_blit_indexed_sprite 的紀錄，0xFFFFFFFF 是原色複製模式 【中性寫法】fd2_blit_indexed_sprite 第 5 個參數繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1	
+I:0002c03a:0	named_const	`SCREEN_PITCH`	0002c03a,0002c043	agent	fd2_blit_indexed_sprite 第 4 個參數（目的列距）；工作區在這裡以 320 byte 列距使用 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
 I:0002c040:0	plain_value	精靈表中的精靈索引 1	0002c040,0002c043	agent	fd2_blit_indexed_sprite 第 2 個參數；第 3 個參數是 0x2C03F 推入的 ESI 工作區	
-I:0002c04b:0	named_const	fd2_blit_indexed_sprite 第 5 個參數繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1	0002c04b,0002c056	agent	依 fd2_blit_indexed_sprite 的紀錄，0xFFFFFFFF 是原色複製模式	
-I:0002c04d:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0002c04d,0002c056	agent	fd2_blit_indexed_sprite 第 4 個參數（目的列距）	
+I:0002c04b:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	0002c04b,0002c056	agent	依 fd2_blit_indexed_sprite 的紀錄，0xFFFFFFFF 是原色複製模式 【中性寫法】fd2_blit_indexed_sprite 第 5 個參數繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1	
+I:0002c04d:0	named_const	`SCREEN_PITCH`	0002c04d,0002c056	agent	fd2_blit_indexed_sprite 第 4 個參數（目的列距） 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
 I:0002c053:0	plain_value	精靈表中的精靈索引 5	0002c053,0002c056	agent	fd2_blit_indexed_sprite 第 2 個參數	
-I:0002c05e:0	named_const	畫面高度 0xC8（200 列）；src/ 寫成字面值 0xC8，沒有具名常數	0002c05e,0002c078	agent	fd2_blit_rectangle 第 6 個參數（列數）	
-I:0002c063:0	named_const	畫面寬度 0x140（每列複製 320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0002c063,0002c078	agent	fd2_blit_rectangle 第 5 個參數（每列 byte 數）	
-I:0002c068:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0002c068,0002c078	agent	fd2_blit_rectangle 第 4 個參數（來源列距）；第 3 個參數是 0x2C06D 推入的 ESI 工作區	
-I:0002c06e:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0002c06e,0002c078	agent	fd2_blit_rectangle 第 2 個參數（目的地列距）	
-I:0002c073:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	0002c073,0002c078	agent	硬體位址：fd2_blit_rectangle 第 1 個參數（目的地左上角）	
-I:0002c080:1	named_const	0 起算的章節索引 0x1A（第 27 章）；src/ 寫成字面值 0x1A，沒有具名常數	0002c080,0002c087	agent	遊戲 ID：與 `data_fd2_chapter_current_chapter_id` 比較，相等時顯示三段對話，不等時 JNZ 到 0x2C0A7 顯示兩段	
-I:0002c089:0	named_const	章節文字的對話段落編號 0x15；src/ 寫成字面值，沒有具名常數	0002c089,0002c08d	agent	fd2_show_portrait_dialog_with_input 第 2 個參數，依 callee 紀錄是對話段落（頁）編號，原樣傳給 fd2_display_dialog_scene	
-I:0002c08b:0	named_const	DATO.DAT 肖像編號 0x20；src/ 寫成字面值，沒有具名常數	0002c08b,0002c08d	agent	最後推入，成為 fd2_show_portrait_dialog_with_input 第 1 個參數，依 callee 紀錄是 DATO.DAT 肖像編號；遊戲 ID	
-I:0002c095:0	named_const	章節文字的對話段落編號 0x16；src/ 寫成字面值，沒有具名常數	0002c095,0002c099	agent	fd2_show_portrait_dialog_with_input 第 2 個參數，依 callee 紀錄是對話段落（頁）編號，原樣傳給 fd2_display_dialog_scene	
-I:0002c097:0	named_const	DATO.DAT 肖像編號 0x24；src/ 寫成字面值，沒有具名常數	0002c097,0002c099	agent	最後推入，成為 fd2_show_portrait_dialog_with_input 第 1 個參數，依 callee 紀錄是 DATO.DAT 肖像編號；遊戲 ID	
-I:0002c0a1:0	named_const	章節文字的對話段落編號 0x17；src/ 寫成字面值，沒有具名常數	0002c0a1,0002c0b7	agent	fd2_show_portrait_dialog_with_input 第 2 個參數，依 callee 紀錄是對話段落（頁）編號，原樣傳給 fd2_display_dialog_scene；第 27 章分支，0x2C0A5 JMP 到共用的 0x2C0B7 呼叫；src/ 把這個值存進名為 portrait_id／dialog_id 的變數，兩個名稱與 callee 的參數意義相反	
-I:0002c0a3:0	named_const	DATO.DAT 肖像編號 0x20；src/ 寫成字面值，沒有具名常數	0002c0a3,0002c0b7	agent	最後推入，成為 fd2_show_portrait_dialog_with_input 第 1 個參數，依 callee 紀錄是 DATO.DAT 肖像編號；遊戲 ID；src/ 把這個值存進名為 portrait_id／dialog_id 的變數，兩個名稱與 callee 的參數意義相反	
-I:0002c0a7:0	named_const	章節文字的對話段落編號 8；src/ 寫成字面值，沒有具名常數	0002c0a7,0002c0ab	agent	fd2_show_portrait_dialog_with_input 第 2 個參數，依 callee 紀錄是對話段落（頁）編號，原樣傳給 fd2_display_dialog_scene	
-I:0002c0a9:0	named_const	DATO.DAT 肖像編號 0x20；src/ 寫成字面值，沒有具名常數	0002c0a9,0002c0ab	agent	最後推入，成為 fd2_show_portrait_dialog_with_input 第 1 個參數，依 callee 紀錄是 DATO.DAT 肖像編號；遊戲 ID	
-I:0002c0b3:0	named_const	章節文字的對話段落編號 9；src/ 寫成字面值，沒有具名常數	0002c0b3,0002c0b7	agent	fd2_show_portrait_dialog_with_input 第 2 個參數，依 callee 紀錄是對話段落（頁）編號，原樣傳給 fd2_display_dialog_scene；src/ 把這個值存進名為 portrait_id／dialog_id 的變數，兩個名稱與 callee 的參數意義相反	
-I:0002c0b5:0	named_const	DATO.DAT 肖像編號 0x24；src/ 寫成字面值，沒有具名常數	0002c0b5,0002c0b7	agent	最後推入，成為 fd2_show_portrait_dialog_with_input 第 1 個參數，依 callee 紀錄是 DATO.DAT 肖像編號；遊戲 ID；src/ 把這個值存進名為 portrait_id／dialog_id 的變數，兩個名稱與 callee 的參數意義相反	
-I:0002c0c6:0	named_const	最後一個色盤索引 0xFF；src/ 寫成字面值 0xFF，沒有具名常數	0002c0c6,0002c0cd	agent	fd2_set_vga_palette_range 第 2 個參數；第 3 個參數是 0x2C0C5 推入的減亮量 EDI	
+I:0002c05e:0	named_const	`SCREEN_HEIGHT`	0002c05e,0002c078	agent	fd2_blit_rectangle 第 6 個參數（列數） 【中性寫法】畫面高度 0xC8（200 列）；src/ 寫成字面值 0xC8，沒有具名常數	
+I:0002c063:0	named_const	`SCREEN_WIDTH`	0002c063,0002c078	agent	fd2_blit_rectangle 第 5 個參數（每列 byte 數） 【中性寫法】畫面寬度 0x140（每列複製 320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:0002c068:0	named_const	`SCREEN_PITCH`	0002c068,0002c078	agent	fd2_blit_rectangle 第 4 個參數（來源列距）；第 3 個參數是 0x2C06D 推入的 ESI 工作區 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:0002c06e:0	named_const	`SCREEN_PITCH`	0002c06e,0002c078	agent	fd2_blit_rectangle 第 2 個參數（目的地列距） 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:0002c073:0	named_const	`SCREEN_BASE`	0002c073,0002c078	agent	硬體位址：fd2_blit_rectangle 第 1 個參數（目的地左上角） 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	
+I:0002c080:1	named_const	`CH27`	0002c080,0002c087	agent	遊戲 ID：與 `data_fd2_chapter_current_chapter_id` 比較，相等時顯示三段對話，不等時 JNZ 到 0x2C0A7 顯示兩段 【中性寫法】0 起算的章節索引 0x1A（第 27 章）；src/ 寫成字面值 0x1A，沒有具名常數	
+I:0002c089:0	named_const	`0x15`	0002c089,0002c08d	agent	fd2_show_portrait_dialog_with_input 第 2 個參數，依 callee 紀錄是對話段落（頁）編號，原樣傳給 fd2_display_dialog_scene 【中性寫法】章節文字的對話段落編號 0x15；src/ 寫成字面值，沒有具名常數	
+I:0002c08b:0	named_const	`CHAR_SOL_SWORD_MASTER`	0002c08b,0002c08d	agent	最後推入，成為 fd2_show_portrait_dialog_with_input 第 1 個參數，依 callee 紀錄是 DATO.DAT 肖像編號；遊戲 ID 【中性寫法】DATO.DAT 肖像編號 0x20；src/ 寫成字面值，沒有具名常數	
+I:0002c095:0	named_const	`0x16`	0002c095,0002c099	agent	fd2_show_portrait_dialog_with_input 第 2 個參數，依 callee 紀錄是對話段落（頁）編號，原樣傳給 fd2_display_dialog_scene 【中性寫法】章節文字的對話段落編號 0x16；src/ 寫成字面值，沒有具名常數	
+I:0002c097:0	named_const	`CHAR_ARES_HOLY_KNIGHT`	0002c097,0002c099	agent	最後推入，成為 fd2_show_portrait_dialog_with_input 第 1 個參數，依 callee 紀錄是 DATO.DAT 肖像編號；遊戲 ID 【中性寫法】DATO.DAT 肖像編號 0x24；src/ 寫成字面值，沒有具名常數	
+I:0002c0a1:0	named_const	`0x17`	0002c0a1,0002c0b7	agent	fd2_show_portrait_dialog_with_input 第 2 個參數，依 callee 紀錄是對話段落（頁）編號，原樣傳給 fd2_display_dialog_scene；第 27 章分支，0x2C0A5 JMP 到共用的 0x2C0B7 呼叫；src/ 把這個值存進名為 portrait_id／dialog_id 的變數，兩個名稱與 callee 的參數意義相反 【中性寫法】章節文字的對話段落編號 0x17；src/ 寫成字面值，沒有具名常數	
+I:0002c0a3:0	named_const	`CHAR_SOL_SWORD_MASTER`	0002c0a3,0002c0b7	agent	最後推入，成為 fd2_show_portrait_dialog_with_input 第 1 個參數，依 callee 紀錄是 DATO.DAT 肖像編號；遊戲 ID；src/ 把這個值存進名為 portrait_id／dialog_id 的變數，兩個名稱與 callee 的參數意義相反 【中性寫法】DATO.DAT 肖像編號 0x20；src/ 寫成字面值，沒有具名常數	
+I:0002c0a7:0	named_const	`8`	0002c0a7,0002c0ab	agent	fd2_show_portrait_dialog_with_input 第 2 個參數，依 callee 紀錄是對話段落（頁）編號，原樣傳給 fd2_display_dialog_scene 【中性寫法】章節文字的對話段落編號 8；src/ 寫成字面值，沒有具名常數	
+I:0002c0a9:0	named_const	`CHAR_SOL_SWORD_MASTER`	0002c0a9,0002c0ab	agent	最後推入，成為 fd2_show_portrait_dialog_with_input 第 1 個參數，依 callee 紀錄是 DATO.DAT 肖像編號；遊戲 ID 【中性寫法】DATO.DAT 肖像編號 0x20；src/ 寫成字面值，沒有具名常數	
+I:0002c0b3:0	named_const	`9`	0002c0b3,0002c0b7	agent	fd2_show_portrait_dialog_with_input 第 2 個參數，依 callee 紀錄是對話段落（頁）編號，原樣傳給 fd2_display_dialog_scene；src/ 把這個值存進名為 portrait_id／dialog_id 的變數，兩個名稱與 callee 的參數意義相反 【中性寫法】章節文字的對話段落編號 9；src/ 寫成字面值，沒有具名常數	
+I:0002c0b5:0	named_const	`CHAR_ARES_HOLY_KNIGHT`	0002c0b5,0002c0b7	agent	最後推入，成為 fd2_show_portrait_dialog_with_input 第 1 個參數，依 callee 紀錄是 DATO.DAT 肖像編號；遊戲 ID；src/ 把這個值存進名為 portrait_id／dialog_id 的變數，兩個名稱與 callee 的參數意義相反 【中性寫法】DATO.DAT 肖像編號 0x24；src/ 寫成字面值，沒有具名常數	
+I:0002c0c6:0	named_const	`VGA_DAC_LAST_INDEX`	0002c0c6,0002c0cd	agent	fd2_set_vga_palette_range 第 2 個參數；第 3 個參數是 0x2C0C5 推入的減亮量 EDI 【中性寫法】最後一個色盤索引 0xFF；src/ 寫成字面值 0xFF，沒有具名常數	
 I:0002c0cb:0	plain_value	第一個色盤索引 0	0002c0cb,0002c0cd	agent	fd2_set_vga_palette_range 第 1 個參數	
 I:0002c0d6:1	plain_value	收尾迴圈的畫格數 0xC8（200）	0002c0c1,0002c0d5,0002c0d6,0002c0dc	agent	EBX 從 0 起，有號比較 EBX ≥ 200 時 JGE 到 0x2C172 結束；畫格數，不是畫面幾何	
-I:0002c0e2:0	named_const	VGA 畫面的總 byte 數 0xFA00（64000 = 320 × 200）；src/ 寫成字面值 64000，沒有具名常數	0002c0e2,0002c0ec	agent	memmove 第 3 個參數（長度）	
+I:0002c0e2:0	named_const	`SCREEN_SIZE`	0002c0e2,0002c0ec	agent	memmove 第 3 個參數（長度） 【中性寫法】VGA 畫面的總 byte 數 0xFA00（64000 = 320 × 200）；src/ 寫成字面值 64000，沒有具名常數	
 S:0002c0e7:R	local_var	框架 −0x1C：標題畫面備份緩衝區的指標	0002c0e2,0002c0e7,0002c0ec	agent	一次 PUSH 後 [ESP+0x4C] 即 −0x1C；推入成為 memmove 第 2 個參數（來源），目的是 0x2C0EB 推入的 ESI 工作區	
-I:0002c0f4:0	named_const	fd2_blit_indexed_sprite 第 5 個參數繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1	0002c0f4,0002c113	agent	依 fd2_blit_indexed_sprite 的紀錄，0xFFFFFFFF 是原色複製模式	
-I:0002c0f6:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0002c0f6,0002c113	agent	fd2_blit_indexed_sprite 第 4 個參數（目的列距）	
+I:0002c0f4:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	0002c0f4,0002c113	agent	依 fd2_blit_indexed_sprite 的紀錄，0xFFFFFFFF 是原色複製模式 【中性寫法】fd2_blit_indexed_sprite 第 5 個參數繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1	
+I:0002c0f6:0	named_const	`SCREEN_PITCH`	0002c0f6,0002c113	agent	fd2_blit_indexed_sprite 第 4 個參數（目的列距） 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
 I:0002c0fc:1	plain_value	走路畫格的循環長度 4（i % 4）	0002c0fc,0002c101-0002c10a	agent	IDIV 除數；餘數 EDX 存框架 −0x28，加 1 與加 5 成為兩個精靈的索引	
 I:0002c105:1	compiler_idiom	IDIV 前的符號擴展 SAR 31	0002c103,0002c105,0002c108	agent	EDX = EAX 的符號，組成 EDX:EAX 被除數；原始碼的 i % 4	
 S:0002c10a:W	spill	框架 −0x28：i % 4 的暫存（src/ 沒有對應變數，直接寫兩次 i % 4）	0002c0f4-0002c0fb,0002c108,0002c10a,0002c123	agent	三次 PUSH 後 ESP 為入口 −0x70，+0x48 得 −0x28；EDI 在這個迴圈被減亮量佔用，餘數存到堆疊，0x2C123 讀回加 5	
 D:0002c10e:1	plain_value	第一組走路精靈的索引基底 1（i % 4 + 1）	0002c10e,0002c111,0002c113	agent	ECX = 餘數 + 1，推入成為 fd2_blit_indexed_sprite 第 2 個參數	
-I:0002c11b:0	named_const	fd2_blit_indexed_sprite 第 5 個參數繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1	0002c11b,0002c12c	agent	依 fd2_blit_indexed_sprite 的紀錄，0xFFFFFFFF 是原色複製模式	
-I:0002c11d:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0002c11d,0002c12c	agent	fd2_blit_indexed_sprite 第 4 個參數（目的列距）	
+I:0002c11b:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	0002c11b,0002c12c	agent	依 fd2_blit_indexed_sprite 的紀錄，0xFFFFFFFF 是原色複製模式 【中性寫法】fd2_blit_indexed_sprite 第 5 個參數繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1	
+I:0002c11d:0	named_const	`SCREEN_PITCH`	0002c11d,0002c12c	agent	fd2_blit_indexed_sprite 第 4 個參數（目的列距） 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
 S:0002c123:R	spill	框架 −0x28：i % 4 的暫存	0002c11b-0002c122,0002c123,0002c127,0002c12a	agent	三次 PUSH 後 [ESP+0x48] 即 −0x28；讀回 0x2C10A 存的餘數	
 I:0002c127:1	plain_value	第二組走路精靈的索引基底 5（i % 4 + 5）	0002c127,0002c12a,0002c12c	agent	ECX = 餘數 + 5，推入成為 fd2_blit_indexed_sprite 第 2 個參數	
 I:0002c134:0	plain_value	每畫格等待的毫秒數 0x14（20）	0002c134,0002c136	agent	fd2_delay_ms 的唯一參數	
-I:0002c13e:0	named_const	畫面高度 0xC8（200 列）；src/ 寫成字面值 0xC8，沒有具名常數	0002c13e,0002c158	agent	fd2_blit_rectangle 第 6 個參數（列數）	
-I:0002c143:0	named_const	畫面寬度 0x140（每列複製 320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0002c143,0002c158	agent	fd2_blit_rectangle 第 5 個參數（每列 byte 數）	
-I:0002c148:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0002c148,0002c158	agent	fd2_blit_rectangle 第 4 個參數（來源列距）；第 3 個參數是 0x2C14D 推入的 ESI 工作區	
-I:0002c14e:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0002c14e,0002c158	agent	fd2_blit_rectangle 第 2 個參數（目的地列距）	
-I:0002c153:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	0002c153,0002c158	agent	硬體位址：fd2_blit_rectangle 第 1 個參數（目的地左上角）	
+I:0002c13e:0	named_const	`SCREEN_HEIGHT`	0002c13e,0002c158	agent	fd2_blit_rectangle 第 6 個參數（列數） 【中性寫法】畫面高度 0xC8（200 列）；src/ 寫成字面值 0xC8，沒有具名常數	
+I:0002c143:0	named_const	`SCREEN_WIDTH`	0002c143,0002c158	agent	fd2_blit_rectangle 第 5 個參數（每列 byte 數） 【中性寫法】畫面寬度 0x140（每列複製 320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:0002c148:0	named_const	`SCREEN_PITCH`	0002c148,0002c158	agent	fd2_blit_rectangle 第 4 個參數（來源列距）；第 3 個參數是 0x2C14D 推入的 ESI 工作區 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:0002c14e:0	named_const	`SCREEN_PITCH`	0002c14e,0002c158	agent	fd2_blit_rectangle 第 2 個參數（目的地列距） 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:0002c153:0	named_const	`SCREEN_BASE`	0002c153,0002c158	agent	硬體位址：fd2_blit_rectangle 第 1 個參數（目的地左上角） 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	
 I:0002c160:1	plain_value	開始減亮的畫格界限 0x87（135）	0002c160,0002c166,0002c16c,0002c0c5,0002c0cd	agent	有號比較 i ≤ 0x87 時 JLE 跳過 INC EDI；之後每格減亮量加 1，到 i = 199 時為 64，以第 3 個參數傳給 fd2_set_vga_palette_range	
-I:0002c17b:0	named_const	VGA 畫面的總 byte 數 0xFA00（64000 = 320 × 200）；src/ 寫成字面值 64000，沒有具名常數	0002c17b,0002c187	agent	memset 第 3 個參數（長度），把整個畫面清 0	
+I:0002c17b:0	named_const	`SCREEN_SIZE`	0002c17b,0002c187	agent	memset 第 3 個參數（長度），把整個畫面清 0 【中性寫法】VGA 畫面的總 byte 數 0xFA00（64000 = 320 × 200）；src/ 寫成字面值 64000，沒有具名常數	
 I:0002c180:0	plain_value	memset 的填入值 0	0002c180,0002c187	agent	memset 第 2 個參數	
-I:0002c182:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	0002c182,0002c187	agent	硬體位址：memset 第 1 個參數（目的）	
-I:0002c194:0	named_const	VGA 畫面的總 byte 數 0xFA00（64000 = 320 × 200）；src/ 寫成字面值 64000，沒有具名常數	0002c194,0002c1a0	agent	memset 第 3 個參數（長度）	
+I:0002c182:0	named_const	`SCREEN_BASE`	0002c182,0002c187	agent	硬體位址：memset 第 1 個參數（目的） 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	
+I:0002c194:0	named_const	`SCREEN_SIZE`	0002c194,0002c1a0	agent	memset 第 3 個參數（長度） 【中性寫法】VGA 畫面的總 byte 數 0xFA00（64000 = 320 × 200）；src/ 寫成字面值 64000，沒有具名常數	
 I:0002c199:0	plain_value	memset 的填入值 0	0002c199,0002c1a0	agent	memset 第 2 個參數	
-I:0002c19b:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	0002c19b,0002c1a0	agent	硬體位址：memset 第 1 個參數（目的）	
+I:0002c19b:0	named_const	`SCREEN_BASE`	0002c19b,0002c1a0	agent	硬體位址：memset 第 1 個參數（目的） 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	
 I:0002c1a8:0	plain_value	樂曲的播放次數 1	0002c1a8,0002c1ac	agent	fd2_set_bgm_track_with_fade 第 2 個參數，依 callee 紀錄原樣傳給 AIL_set_sequence_loop_count；第 1 個參數是 0x2C1AA 推入的 −1	
-I:0002c1aa:0	named_const	樂曲編號哨兵值 −1（以淡出停止 BGM）；src/ 寫成字面值 0xFFFFFFFF，沒有具名常數	0002c1aa,0002c1ac	agent	fd2_set_bgm_track_with_fade 第 1 個參數，依 callee 紀錄 −1 表示以 4000 毫秒淡出停止	
+I:0002c1aa:0	named_const	`BGM_TRACK_STOP`	0002c1aa,0002c1ac	agent	fd2_set_bgm_track_with_fade 第 1 個參數，依 callee 紀錄 −1 表示以 4000 毫秒淡出停止 【中性寫法】樂曲編號哨兵值 −1（以淡出停止 BGM）；src/ 寫成字面值 0xFFFFFFFF，沒有具名常數	
 I:0002c1b4:0	plain_value	等待的 BIOS tick 數 0x32（50）	0002c1b4,0002c1b6	agent	fd2_wait_n_bios_ticks 的唯一參數	
-I:0002c1be:0	named_const	FDOTHER.DAT 資源編號 0x3C（片尾名單前的轉場圖）；src/ 寫成字面值 0x3C，沒有具名常數	0002c1be,0002c1c9,0002c1ce,0002c1e4	agent	fd2_load_dat_resource 第 3 個參數；回傳存 ESI，0x2C1E4 當 fd2_rle_blit_sprite 的 RLE 圖像，0x2C222 再當載入 0x3A 時要釋放的舊緩衝區	
+I:0002c1be:0	named_const	`FDOTHER_ENDING_CREDITS_INTRO_IMAGE`	0002c1be,0002c1c9,0002c1ce,0002c1e4	agent	fd2_load_dat_resource 第 3 個參數；回傳存 ESI，0x2C1E4 當 fd2_rle_blit_sprite 的 RLE 圖像，0x2C222 再當載入 0x3A 時要釋放的舊緩衝區 【中性寫法】FDOTHER.DAT 資源編號 0x3C（片尾名單前的轉場圖）；src/ 寫成字面值 0x3C，沒有具名常數	
 S:0002c1c0:R	local_var	框架 −0x20：0x3A 資源緩衝區指標，此時仍是初值 0	0002bd0e,0002c1be,0002c1c0,0002c1c9	agent	一次 PUSH 後 ESP 為入口 −0x68，+0x48 得 −0x20；推入成為 fd2_load_dat_resource 第 2 個參數（要先釋放的舊緩衝區），值 0 所以不釋放；src/ 寫成字面值 0，行為相同	
-I:0002c1d3:0	named_const	fd2_rle_blit_sprite 第 6 個參數繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 0xFFFFFFFF	0002c1d3,0002c1e4	agent	依 fd2_rle_blit_sprite 的紀錄，0xFFFFFFFF 是原色複製模式	
-I:0002c1d5:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0002c1d5,0002c1e4	agent	fd2_rle_blit_sprite 第 5 個參數（目的列距）	
-I:0002c1da:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	0002c1da,0002c1e4	agent	硬體位址：fd2_rle_blit_sprite 第 4 個參數（目的緩衝區基底）	
+I:0002c1d3:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	0002c1d3,0002c1e4	agent	依 fd2_rle_blit_sprite 的紀錄，0xFFFFFFFF 是原色複製模式 【中性寫法】fd2_rle_blit_sprite 第 6 個參數繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 0xFFFFFFFF	
+I:0002c1d5:0	named_const	`SCREEN_PITCH`	0002c1d5,0002c1e4	agent	fd2_rle_blit_sprite 第 5 個參數（目的列距） 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:0002c1da:0	named_const	`SCREEN_BASE`	0002c1da,0002c1e4	agent	硬體位址：fd2_rle_blit_sprite 第 4 個參數（目的緩衝區基底） 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	
 I:0002c1df:0	plain_value	fd2_rle_blit_sprite 第 3 個參數：目的 y（列號）0	0002c1df,0002c1e4	agent	畫面座標，從畫面第 0 列開始	
 I:0002c1e1:0	plain_value	fd2_rle_blit_sprite 第 2 個參數：目的 x 位移 0	0002c1e1,0002c1e4	agent	畫面座標，從畫面第 0 欄開始；第 1 個參數是 0x2C1E3 推入的 EAX 圖像	
-I:0002c1f1:0	named_const	AIL 樂曲播放次數 0（無限循環）；src/ 寫成字面值 0，沒有具名常數	0002c1f1,0002c1f5	agent	fd2_set_bgm_track_with_fade 第 2 個參數，原樣傳給 AIL_set_sequence_loop_count	
-I:0002c1f3:0	named_const	FDMUS.DAT 樂曲編號 0x12（片尾名單音樂）；src/ 寫成字面值 0x12，沒有具名常數	0002c1f3,0002c1f5	agent	fd2_set_bgm_track_with_fade 第 1 個參數（樂曲編號）	
+I:0002c1f1:0	named_const	`BGM_LOOP_FOREVER`	0002c1f1,0002c1f5	agent	fd2_set_bgm_track_with_fade 第 2 個參數，原樣傳給 AIL_set_sequence_loop_count 【中性寫法】AIL 樂曲播放次數 0（無限循環）；src/ 寫成字面值 0，沒有具名常數	
+I:0002c1f3:0	named_const	`BGM_TRACK_TITLE`	0002c1f3,0002c1f5	agent	fd2_set_bgm_track_with_fade 第 1 個參數（樂曲編號） 【中性寫法】FDMUS.DAT 樂曲編號 0x12（片尾名單音樂）；src/ 寫成字面值 0x12，沒有具名常數	
 I:0002c1fd:0	plain_value	等待的 BIOS tick 數 0x50（80）	0002c1fd,0002c1ff	agent	fd2_wait_n_bios_ticks 的唯一參數	
-I:0002c20c:0	named_const	VGA 畫面的總 byte 數 0xFA00（64000 = 320 × 200）；src/ 寫成字面值 64000，沒有具名常數	0002c20c,0002c218	agent	memset 第 3 個參數（長度）	
+I:0002c20c:0	named_const	`SCREEN_SIZE`	0002c20c,0002c218	agent	memset 第 3 個參數（長度） 【中性寫法】VGA 畫面的總 byte 數 0xFA00（64000 = 320 × 200）；src/ 寫成字面值 64000，沒有具名常數	
 I:0002c211:0	plain_value	memset 的填入值 0	0002c211,0002c218	agent	memset 第 2 個參數	
-I:0002c213:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	0002c213,0002c218	agent	硬體位址：memset 第 1 個參數（目的）	
-I:0002c220:0	named_const	FDOTHER.DAT 資源編號 0x3A（片尾名單每位角色的精靈表）；src/ 寫成字面值 0x3A，沒有具名常數	0002c220,0002c222,0002c228,0002c230	agent	fd2_load_dat_resource 第 3 個參數；第 2 個參數是 0x2C222 推入的 ESI（0x3C 圖像，先被釋放）；回傳存框架 −0x20	
+I:0002c213:0	named_const	`SCREEN_BASE`	0002c213,0002c218	agent	硬體位址：memset 第 1 個參數（目的） 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	
+I:0002c220:0	named_const	`FDOTHER_ENDING_CREDITS_SPRITES`	0002c220,0002c222,0002c228,0002c230	agent	fd2_load_dat_resource 第 3 個參數；第 2 個參數是 0x2C222 推入的 ESI（0x3C 圖像，先被釋放）；回傳存框架 −0x20 【中性寫法】FDOTHER.DAT 資源編號 0x3A（片尾名單每位角色的精靈表）；src/ 寫成字面值 0x3A，沒有具名常數	
 S:0002c230:W	local_var	框架 −0x20：0x3A 資源（片尾名單精靈表）的緩衝區指標	0002c228,0002c230,0002c2e3,0002c359	agent	[ESP+0x44] 即 −0x20；存 fd2_load_dat_resource 的回傳值	
-I:0002c234:0	named_const	FDOTHER.DAT 資源編號 0x39（片尾名單畫面的色盤資料）；src/ 寫成字面值 0x39，沒有具名常數	0002c234,0002c23f,0002c247,0002c2b6	agent	fd2_load_dat_resource 第 3 個參數；回傳存框架 −0x24，迴圈中寫進 `data_fd2_vga_palette_data_ptr` 當基底色盤	
+I:0002c234:0	named_const	`FDOTHER_ENDING_CREDITS_PALETTE`	0002c234,0002c23f,0002c247,0002c2b6	agent	fd2_load_dat_resource 第 3 個參數；回傳存框架 −0x24，迴圈中寫進 `data_fd2_vga_palette_data_ptr` 當基底色盤 【中性寫法】FDOTHER.DAT 資源編號 0x39（片尾名單畫面的色盤資料）；src/ 寫成字面值 0x39，沒有具名常數	
 S:0002c236:R	local_var	框架 −0x24：0x39 資源緩衝區指標，此時仍是初值 0	0002bd06,0002c234,0002c236,0002c23f	agent	一次 PUSH 後 [ESP+0x44] 即 −0x24；推入成為 fd2_load_dat_resource 第 2 個參數，值 0 所以不釋放	
 S:0002c247:W	local_var	框架 −0x24：0x39 資源（色盤資料）的緩衝區指標	0002c23f,0002c247,0002c2b2,0002c341	agent	[ESP+0x40] 即 −0x24；存 fd2_load_dat_resource 的回傳值	
-M:0002c25e:W	struct_field	`runtime_char` 陣列第 0 項 +0x06 `team`（攻擊方）	0002c258,0002c25e	agent	ESI = `data_fd2_battle_runtime_char_array_ptr`；上方肖像編號 ≥ 0x4C 時（0x2C326 JGE）寫入	
-I:0002c25e:1	named_const	`TEAM_ENEMY`（0）	0002c323,0002c326,0002c25e	agent	上方肖像編號 ≥ 0x4C 時寫進攻擊方的 `team`	
+M:0002c25e:W	struct_field	`runtime_char.team`	0002c258,0002c25e	agent	ESI = `data_fd2_battle_runtime_char_array_ptr`；上方肖像編號 ≥ 0x4C 時（0x2C326 JGE）寫入 【中性寫法】`runtime_char` 陣列第 0 項 +0x06 `team`（攻擊方）	
+I:0002c25e:1	named_const	`TEAM_ENEMY`	0002c323,0002c326,0002c25e	agent	上方肖像編號 ≥ 0x4C 時寫進攻擊方的 `team` 【中性寫法】`TEAM_ENEMY`（0）	
 S:0002c268:R	local_array_elem	框架 −0x3C 起上方（攻擊方）肖像編號表複本的第 EBX 項（byte）	0002c268,0002c26c	agent	EBX 是名單序號 0～0x13；讀出的值原樣寫進攻擊方 +0x07	
-M:0002c26c:W	struct_field	`runtime_char` 陣列第 0 項 +0x07 `form_id`（攻擊方）	0002c262,0002c26c	agent	ESI = `data_fd2_battle_runtime_char_array_ptr`；值為上方表第 EBX 項	
+M:0002c26c:W	struct_field	`runtime_char.form_id`	0002c262,0002c26c	agent	ESI = `data_fd2_battle_runtime_char_array_ptr`；值為上方表第 EBX 項 【中性寫法】`runtime_char` 陣列第 0 項 +0x07 `form_id`（攻擊方）	
 S:0002c26f:R	local_array_elem	框架 −0x50 起下方（防守方）肖像編號表複本的第 EBX 項（byte）	0002c26f,0002c274	agent	零延伸後與 0x4C 比較決定防守方的 `team`	
-I:0002c274:1	named_const	肖像編號分界 0x4C：小於它的單位設為 `TEAM_PLAYER`，否則 `TEAM_ENEMY`；src/ 寫成字面值 0x4C，沒有具名常數	0002c274,0002c277,0002c27f,0002c28b	agent	遊戲 ID 分界：無號零延伸後有號比較，≥ 0x4C 時 JGE 到 0x2C285 寫 0	
-M:0002c27f:W	struct_field	`runtime_char` 陣列第 1 項 +0x06 `team`（防守方，基底 +0x56）	0002c279,0002c27f	agent	ESI = `data_fd2_battle_runtime_char_array_ptr`，+0x56 = 0x50 + 0x06；下方肖像編號 < 0x4C 時寫入	
-I:0002c27f:1	named_const	`TEAM_PLAYER`（2）	0002c274,0002c277,0002c27f	agent	下方肖像編號 < 0x4C 時寫進防守方的 `team`	
-M:0002c28b:W	struct_field	`runtime_char` 陣列第 1 項 +0x06 `team`（防守方，基底 +0x56）	0002c285,0002c28b	agent	下方肖像編號 ≥ 0x4C 時寫入	
-I:0002c28b:1	named_const	`TEAM_ENEMY`（0）	0002c277,0002c28b	agent	下方肖像編號 ≥ 0x4C 時寫進防守方的 `team`	
+I:0002c274:1	named_const	`(int)UNIT_ENEMY_ID_BASE`	0002c274,0002c277,0002c27f,0002c28b	agent	遊戲 ID 分界：無號零延伸後有號比較，≥ 0x4C 時 JGE 到 0x2C285 寫 0 【中性寫法】肖像編號分界 0x4C：小於它的單位設為 `TEAM_PLAYER`，否則 `TEAM_ENEMY`；src/ 寫成字面值 0x4C，沒有具名常數	
+M:0002c27f:W	struct_field	`runtime_char.team`	0002c279,0002c27f	agent	ESI = `data_fd2_battle_runtime_char_array_ptr`，+0x56 = 0x50 + 0x06；下方肖像編號 < 0x4C 時寫入 【中性寫法】`runtime_char` 陣列第 1 項 +0x06 `team`（防守方，基底 +0x56）	
+I:0002c27f:1	named_const	`TEAM_PLAYER`	0002c274,0002c277,0002c27f	agent	下方肖像編號 < 0x4C 時寫進防守方的 `team` 【中性寫法】`TEAM_PLAYER`（2）	
+M:0002c28b:W	struct_field	`runtime_char.team`	0002c285,0002c28b	agent	下方肖像編號 ≥ 0x4C 時寫入 【中性寫法】`runtime_char` 陣列第 1 項 +0x06 `team`（防守方，基底 +0x56）	
+I:0002c28b:1	named_const	`TEAM_ENEMY`	0002c277,0002c28b	agent	下方肖像編號 ≥ 0x4C 時寫進防守方的 `team` 【中性寫法】`TEAM_ENEMY`（0）	
 S:0002c295:R	local_array_elem	框架 −0x50 起下方（防守方）肖像編號表複本的第 EBX 項（byte）	0002c295,0002c299	agent	讀出的值原樣寫進防守方 +0x07	
-M:0002c299:W	struct_field	`runtime_char` 陣列第 1 項 +0x07 `form_id`（防守方，基底 +0x57）	0002c28f,0002c299	agent	ESI = `data_fd2_battle_runtime_char_array_ptr`，+0x57 = 0x50 + 0x07	
+M:0002c299:W	struct_field	`runtime_char.form_id`	0002c28f,0002c299	agent	ESI = `data_fd2_battle_runtime_char_array_ptr`，+0x57 = 0x50 + 0x07 【中性寫法】`runtime_char` 陣列第 1 項 +0x07 `form_id`（防守方，基底 +0x57）	
 S:0002c29c:R	local_array_elem	框架 −0x64 起每場決鬥演出模式表複本的第 EBX 項（byte）	0002c29c,0002c2a0	agent	零延伸後寫進 `data_fd2_battle_scripted_cinematic_mode_or_terrain_idx`，供 fd2_play_full_combat_cinematic 使用	
 I:0002c2a6:0	plain_value	防守方的 `runtime_char` 陣列索引 1	0002c2a6,0002c2aa	agent	fd2_play_full_combat_cinematic 第 2 個參數，依 callee 紀錄是防守方的陣列索引；與 +0x56／+0x57 寫入的第 1 項一致	
 I:0002c2a8:0	plain_value	攻擊方的 `runtime_char` 陣列索引 0	0002c2a8,0002c2aa	agent	fd2_play_full_combat_cinematic 第 1 個參數，依 callee 紀錄是攻擊方的陣列索引；與 +0x06／+0x07 寫入的第 0 項一致	
 S:0002c2b2:R	local_var	框架 −0x24：0x39 資源（色盤資料）的緩衝區指標	0002c2b2,0002c2b6	agent	[ESP+0x40] 即 −0x24；寫進 `data_fd2_vga_palette_data_ptr` 當基底色盤	
 I:0002c2bb:0	plain_value	減亮量 0（原色）	0002c2bb,0002c2c4	agent	fd2_set_vga_palette_range 第 3 個參數，依 callee 紀錄是從基底色盤減去的亮度量	
-I:0002c2bd:0	named_const	最後一個色盤索引 0xFF；src/ 寫成字面值 0xFF，沒有具名常數	0002c2bd,0002c2c4	agent	fd2_set_vga_palette_range 第 2 個參數	
+I:0002c2bd:0	named_const	`VGA_DAC_LAST_INDEX`	0002c2bd,0002c2c4	agent	fd2_set_vga_palette_range 第 2 個參數 【中性寫法】最後一個色盤索引 0xFF；src/ 寫成字面值 0xFF，沒有具名常數	
 I:0002c2c2:0	plain_value	第一個色盤索引 0	0002c2c2,0002c2c4	agent	fd2_set_vga_palette_range 第 1 個參數	
 I:0002c2cc:0	plain_value	等待的 BIOS tick 數 0x14（20）	0002c2cc,0002c2ce	agent	fd2_wait_n_bios_ticks 的唯一參數	
-I:0002c2d6:0	named_const	fd2_blit_indexed_sprite 第 5 個參數繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1	0002c2d6,0002c2e7	agent	依 fd2_blit_indexed_sprite 的紀錄，0xFFFFFFFF 是原色複製模式	
-I:0002c2d8:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0002c2d8,0002c2e7	agent	fd2_blit_indexed_sprite 第 4 個參數（目的列距）	
-I:0002c2dd:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	0002c2dd,0002c2e7	agent	硬體位址：fd2_blit_indexed_sprite 第 3 個參數；第 2 個參數是 0x2C2E2 推入的名單序號 EBX	
+I:0002c2d6:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	0002c2d6,0002c2e7	agent	依 fd2_blit_indexed_sprite 的紀錄，0xFFFFFFFF 是原色複製模式 【中性寫法】fd2_blit_indexed_sprite 第 5 個參數繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1	
+I:0002c2d8:0	named_const	`SCREEN_PITCH`	0002c2d8,0002c2e7	agent	fd2_blit_indexed_sprite 第 4 個參數（目的列距） 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:0002c2dd:0	named_const	`SCREEN_BASE`	0002c2dd,0002c2e7	agent	硬體位址：fd2_blit_indexed_sprite 第 3 個參數；第 2 個參數是 0x2C2E2 推入的名單序號 EBX 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	
 S:0002c2e3:R	local_var	框架 −0x20：0x3A 資源（片尾名單精靈表）的緩衝區指標	0002c2d6-0002c2e2,0002c2e3,0002c2e7	agent	四次 PUSH 後 ESP 為入口 −0x74，+0x54 得 −0x20；推入成為 fd2_blit_indexed_sprite 第 1 個參數（精靈表）	
 I:0002c2ef:0	plain_value	等待的 BIOS tick 數 0x4E（78）	0002c2ef,0002c2f1	agent	fd2_wait_n_bios_ticks 的唯一參數；名單畫面停留	
-I:0002c2fe:0	named_const	VGA 畫面的總 byte 數 0xFA00（64000 = 320 × 200）；src/ 寫成字面值 64000，沒有具名常數	0002c2fe,0002c30a	agent	memset 第 3 個參數（長度）	
+I:0002c2fe:0	named_const	`SCREEN_SIZE`	0002c2fe,0002c30a	agent	memset 第 3 個參數（長度） 【中性寫法】VGA 畫面的總 byte 數 0xFA00（64000 = 320 × 200）；src/ 寫成字面值 64000，沒有具名常數	
 I:0002c303:0	plain_value	memset 的填入值 0	0002c303,0002c30a	agent	memset 第 2 個參數	
-I:0002c305:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	0002c305,0002c30a	agent	硬體位址：memset 第 1 個參數（目的）	
-I:0002c313:1	named_const	片尾名單的場數 0x14（20），等於三張每場決鬥表的長度；src/ 寫成字面值 0x14，沒有具名常數	0002c251,0002c312,0002c313,0002c316	agent	等於陣列長度：EBX 從 0 起，有號比較 EBX ≥ 0x14 時 JGE 到 0x2C33B 結束	
+I:0002c305:0	named_const	`SCREEN_BASE`	0002c305,0002c30a	agent	硬體位址：memset 第 1 個參數（目的） 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	
+I:0002c313:1	named_const	`(int)sizeof(data_fd2_chapter_ending_credit_roll_top_portrait_id_table)`	0002c251,0002c312,0002c313,0002c316	agent	等於陣列長度：EBX 從 0 起，有號比較 EBX ≥ 0x14 時 JGE 到 0x2C33B 結束 【中性寫法】片尾名單的場數 0x14（20），等於三張每場決鬥表的長度；src/ 寫成字面值 0x14，沒有具名常數	
 S:0002c31e:R	local_array_elem	框架 −0x3C 起上方（攻擊方）肖像編號表複本的第 EBX 項（byte）	0002c31e,0002c323	agent	零延伸後與 0x4C 比較決定攻擊方的 `team`	
-I:0002c323:1	named_const	肖像編號分界 0x4C：小於它的單位設為 `TEAM_PLAYER`，否則 `TEAM_ENEMY`；src/ 寫成字面值 0x4C，沒有具名常數	0002c323,0002c326,0002c332,0002c25e	agent	遊戲 ID 分界：有號比較 ≥ 0x4C 時 JGE 到 0x2C258 寫 0，否則 0x2C332 寫 2	
-M:0002c332:W	struct_field	`runtime_char` 陣列第 0 項 +0x06 `team`（攻擊方）	0002c32c,0002c332	agent	ESI = `data_fd2_battle_runtime_char_array_ptr`；上方肖像編號 < 0x4C 時寫入	
-I:0002c332:1	named_const	`TEAM_PLAYER`（2）	0002c323,0002c326,0002c332	agent	上方肖像編號 < 0x4C 時寫進攻擊方的 `team`	
+I:0002c323:1	named_const	`(int)UNIT_ENEMY_ID_BASE`	0002c323,0002c326,0002c332,0002c25e	agent	遊戲 ID 分界：有號比較 ≥ 0x4C 時 JGE 到 0x2C258 寫 0，否則 0x2C332 寫 2 【中性寫法】肖像編號分界 0x4C：小於它的單位設為 `TEAM_PLAYER`，否則 `TEAM_ENEMY`；src/ 寫成字面值 0x4C，沒有具名常數	
+M:0002c332:W	struct_field	`runtime_char.team`	0002c32c,0002c332	agent	ESI = `data_fd2_battle_runtime_char_array_ptr`；上方肖像編號 < 0x4C 時寫入 【中性寫法】`runtime_char` 陣列第 0 項 +0x06 `team`（攻擊方）	
+I:0002c332:1	named_const	`TEAM_PLAYER`	0002c323,0002c326,0002c332	agent	上方肖像編號 < 0x4C 時寫進攻擊方的 `team` 【中性寫法】`TEAM_PLAYER`（2）	
 S:0002c341:R	local_var	框架 −0x24：0x39 資源（色盤資料）的緩衝區指標	0002c341,0002c345	agent	[ESP+0x40] 即 −0x24；推入成為 free 的唯一參數，先在 0x2C33B 把 `data_fd2_vga_palette_data_ptr` 還原	
 I:0002c34d:0	plain_value	等待的 BIOS tick 數 0x32（50）	0002c34d,0002c34f	agent	fd2_wait_n_bios_ticks 的唯一參數	
-I:0002c357:0	named_const	FDOTHER.DAT 資源編號 0x3B（最後的結局圖）；src/ 寫成字面值 0x3B，沒有具名常數	0002c357,0002c362,0002c367,0002c37d,0002c38b	agent	fd2_load_dat_resource 第 3 個參數；回傳存 ESI，畫出後在 0x2C38B 釋放	
+I:0002c357:0	named_const	`FDOTHER_ENDING_FINAL_IMAGE`	0002c357,0002c362,0002c367,0002c37d,0002c38b	agent	fd2_load_dat_resource 第 3 個參數；回傳存 ESI，畫出後在 0x2C38B 釋放 【中性寫法】FDOTHER.DAT 資源編號 0x3B（最後的結局圖）；src/ 寫成字面值 0x3B，沒有具名常數	
 S:0002c359:R	local_var	框架 −0x20：0x3A 資源（片尾名單精靈表）的緩衝區指標	0002c357,0002c359,0002c362	agent	一次 PUSH 後 [ESP+0x48] 即 −0x20；推入成為 fd2_load_dat_resource 第 2 個參數，依 callee 紀錄這個舊緩衝區會先被 free	
-I:0002c36c:0	named_const	fd2_rle_blit_sprite 第 6 個參數繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 0xFFFFFFFF	0002c36c,0002c37d	agent	依 fd2_rle_blit_sprite 的紀錄，0xFFFFFFFF 是原色複製模式	
-I:0002c36e:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0002c36e,0002c37d	agent	fd2_rle_blit_sprite 第 5 個參數（目的列距）	
-I:0002c373:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	0002c373,0002c37d	agent	硬體位址：fd2_rle_blit_sprite 第 4 個參數（目的緩衝區基底）	
+I:0002c36c:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	0002c36c,0002c37d	agent	依 fd2_rle_blit_sprite 的紀錄，0xFFFFFFFF 是原色複製模式 【中性寫法】fd2_rle_blit_sprite 第 6 個參數繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 0xFFFFFFFF	
+I:0002c36e:0	named_const	`SCREEN_PITCH`	0002c36e,0002c37d	agent	fd2_rle_blit_sprite 第 5 個參數（目的列距） 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:0002c373:0	named_const	`SCREEN_BASE`	0002c373,0002c37d	agent	硬體位址：fd2_rle_blit_sprite 第 4 個參數（目的緩衝區基底） 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	
 I:0002c378:0	plain_value	fd2_rle_blit_sprite 第 3 個參數：目的 y（列號）0	0002c378,0002c37d	agent	畫面座標	
 I:0002c37a:0	plain_value	fd2_rle_blit_sprite 第 2 個參數：目的 x 位移 0	0002c37a,0002c37d	agent	畫面座標；第 1 個參數是 0x2C37C 推入的 EAX 圖像	

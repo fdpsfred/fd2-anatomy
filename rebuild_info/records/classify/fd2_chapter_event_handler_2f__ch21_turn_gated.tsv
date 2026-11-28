@@ -14,12 +14,12 @@ I:00035175:0	plain_value	fd2_wait_n_bios_ticks 第 1 個參數（要等待的 BI
 I:0003517f:0	plain_value	fd2_pan_cursor_and_window 第 2 個參數（目標視窗原點 Y），值 0x20	0003517f,00035183	agent	第一個 PUSH，CALL 0x35183 時位於 [ESP+4]；與 X=0 合起來是左下角，畫面座標	
 I:00035181:0	plain_value	fd2_pan_cursor_and_window 第 1 個參數（目標視窗原點 X），值 0	00035181,00035183	agent	最後一個 PUSH，CALL 0x35183 時位於 [ESP]；左下角的 X 座標，畫面座標	
 I:0003518b:0	plain_value	fd2_wait_n_bios_ticks 第 1 個參數（要等待的 BIOS tick 數），值 8	0003518b,0003518d	agent	CALL 0x3518D 時位於 [ESP]；平移到左下角後停留的 tick 數	
-I:00035195:1	named_const	`data_fd2_battle_turn_counter` 的回合門檻 2：只有第 2 回合觸發時才顯示對話，src/ 寫成字面 2	00035195,0003519c	agent	CMP dword 後 JNZ 0x351C5 在回合數不等於 2 時直接 RET、略過 0x351BD 的對話；遊戲規則數值（劇情觸發回合），與其他章節的回合門檻同類	
+I:00035195:1	named_const	`2`	00035195,0003519c	agent	CMP dword 後 JNZ 0x351C5 在回合數不等於 2 時直接 RET、略過 0x351BD 的對話；遊戲規則數值（劇情觸發回合），與其他章節的回合門檻同類 【中性寫法】`data_fd2_battle_turn_counter` 的回合門檻 2：只有第 2 回合觸發時才顯示對話，src/ 寫成字面 2	
 I:0003519e:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字輸出時呼叫 fd2_portrait_blink_animation_step 的肖像眨眼旗標），值 1（真）	0003519e,000351bd	agent	第一個推入的值，到 0x351BD 的 CALL 前共推 9 個 dword，所以是第 9 個參數（入口 ESP +0x24）；工作清單標成 #8 是從 0 起算，依 asm 是第 9 個；當布林用	
-I:000351a0:0	named_const	對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	000351a0,000351bd	agent	fd2_display_dialog_scene 第 8 個參數（每行文字的高度，換行位移 = 列距 × 行高 × 行數）；畫面幾何，與其他章節事件的對話呼叫相同	
-I:000351a2:0	named_const	對話文字的背景填色調色盤索引 0x4A；src/ 寫成字面值 0x4A，沒有具名常數	000351a2,000351bd	agent	fd2_display_dialog_scene 第 7 個參數（字形背景的色盤索引，原樣傳給 fd2_blit_glyph_1bpp_with_outline 第 7 個參數）	
-I:000351a4:0	named_const	對話文字字形陰影的調色盤索引 0x4C；src/ 寫成字面值 0x4C，沒有具名常數	000351a4,000351bd	agent	fd2_display_dialog_scene 第 6 個參數（字形陰影的色盤索引，原樣傳給 fd2_blit_glyph_1bpp_with_outline 第 6 個參數）	
-I:000351a6:0	named_const	對話文字字形本體的調色盤索引 0xCD；src/ 寫成字面值 0xCD，沒有具名常數	000351a6,000351bd	agent	fd2_display_dialog_scene 第 5 個參數（字形本體的色盤索引，原樣傳給 fd2_blit_glyph_1bpp_with_outline 第 5 個參數）	
-I:000351ab:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	000351ab,000351bd	agent	fd2_display_dialog_scene 第 4 個參數（輸出區的列距）；輸出目的是 VGA 畫面 0xA0000，所以列距是畫面寬度	
-I:000351b0:0	named_const	VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	000351b0,000351bd	agent	硬體位址：fd2_display_dialog_scene 第 3 個參數（起始輸出位址），文字直接畫到畫面記憶體	
-I:000351b5:0	named_const	章節文字中的對話段落編號 3；src/ 寫成字面值 3，沒有具名常數	000351b5,000351b7,000351bd	agent	fd2_display_dialog_scene 第 2 個參數（頁編號，當章節文字資源開頭 int16 位移表的索引）；之後 0x351B7 推入 `data_fd2_current_chapter_text_ptr` 當第 1 個參數；段落編號是劇情資料的識別碼	
+I:000351a0:0	named_const	`DIALOG_LINE_HEIGHT`	000351a0,000351bd	agent	fd2_display_dialog_scene 第 8 個參數（每行文字的高度，換行位移 = 列距 × 行高 × 行數）；畫面幾何，與其他章節事件的對話呼叫相同 【中性寫法】對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	
+I:000351a2:0	named_const	`DIALOG_TEXT_BG_COLOR`	000351a2,000351bd	agent	fd2_display_dialog_scene 第 7 個參數（字形背景的色盤索引，原樣傳給 fd2_blit_glyph_1bpp_with_outline 第 7 個參數） 【中性寫法】對話文字的背景填色調色盤索引 0x4A；src/ 寫成字面值 0x4A，沒有具名常數	
+I:000351a4:0	named_const	`DIALOG_TEXT_SHADOW_COLOR`	000351a4,000351bd	agent	fd2_display_dialog_scene 第 6 個參數（字形陰影的色盤索引，原樣傳給 fd2_blit_glyph_1bpp_with_outline 第 6 個參數） 【中性寫法】對話文字字形陰影的調色盤索引 0x4C；src/ 寫成字面值 0x4C，沒有具名常數	
+I:000351a6:0	named_const	`DIALOG_TEXT_FILL_COLOR`	000351a6,000351bd	agent	fd2_display_dialog_scene 第 5 個參數（字形本體的色盤索引，原樣傳給 fd2_blit_glyph_1bpp_with_outline 第 5 個參數） 【中性寫法】對話文字字形本體的調色盤索引 0xCD；src/ 寫成字面值 0xCD，沒有具名常數	
+I:000351ab:0	named_const	`SCREEN_PITCH`	000351ab,000351bd	agent	fd2_display_dialog_scene 第 4 個參數（輸出區的列距）；輸出目的是 VGA 畫面 0xA0000，所以列距是畫面寬度 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:000351b0:0	named_const	`SCREEN_BASE`	000351b0,000351bd	agent	硬體位址：fd2_display_dialog_scene 第 3 個參數（起始輸出位址），文字直接畫到畫面記憶體 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	
+I:000351b5:0	named_const	`3`	000351b5,000351b7,000351bd	agent	fd2_display_dialog_scene 第 2 個參數（頁編號，當章節文字資源開頭 int16 位移表的索引）；之後 0x351B7 推入 `data_fd2_current_chapter_text_ptr` 當第 1 個參數；段落編號是劇情資料的識別碼 【中性寫法】章節文字中的對話段落編號 3；src/ 寫成字面值 3，沒有具名常數	

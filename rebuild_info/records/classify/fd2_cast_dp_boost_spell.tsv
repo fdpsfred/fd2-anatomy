@@ -1,11 +1,11 @@
 key	class	target	basis	judge	note	range
 S:00022877:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標的戰場 `runtime_char` 索引 byte 陣列位址	00022870-00022874,00022877,00022885	agent	四個 PUSH 加 SUB ESP,0xC 後 ESP 為入口 −0x1C，+0x28 得入口 +0xC；推入後成為 fd2_animate_spell_impact_per_target 的第 4 個參數（依 callee 紀錄是目標索引 byte 陣列）
 S:0002287b:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目標數	00022877,0002287b,00022885	agent	前一個 PUSH 後 ESP 為入口 −0x20，+0x28 得入口 +8；成為 fd2_animate_spell_impact_per_target 的第 3 個參數（依 callee 紀錄是目標數）
-I:0002287f:0	named_const	法術編號 0x12（魔鎧術，防禦力提升）；src/ 寫成字面值 0x12，沒有具名常數	0002287f,00022885	agent	成為 fd2_animate_spell_impact_per_target 的第 2 個參數，依 callee 紀錄是法術編號，當精靈位移、畫格數、音效表的索引；遊戲 ID
+I:0002287f:0	named_const	`SPELL_MAGIC_ARMOR`	0002287f,00022885	agent	成為 fd2_animate_spell_impact_per_target 的第 2 個參數，依 callee 紀錄是法術編號，當精靈位移、畫格數、音效表的索引；遊戲 ID 【中性寫法】法術編號 0x12（魔鎧術，防禦力提升）；src/ 寫成字面值 0x12，沒有具名常數
 S:00022881:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的 `runtime_char` 索引，只原樣轉傳	0002287f,00022881,00022885	agent	三個 PUSH 後 ESP 為入口 −0x28，+0x2C 得入口 +4；成為 fd2_animate_spell_impact_per_target 的第 1 個參數，依 callee 紀錄 callee 從不讀它
 S:0002288d:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標索引 byte 陣列位址	0002288a,0002288d,0002289b	agent	ADD ESP,0x10 後 ESP 回到入口 −0x1C，+0x28 得入口 +0xC；成為 fd2_animate_status_effect_overlay_flicker 的第 4 個參數（依 callee 紀錄是目標角色索引 byte 陣列起點）
 S:00022891:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目標數	0002288d,00022891,0002289b	agent	ESP 為入口 −0x20，+0x28 得入口 +8；成為 fd2_animate_status_effect_overlay_flicker 的第 3 個參數（依 callee 紀錄是目標個數）
-I:00022895:0	named_const	法術編號 0x12（魔鎧術）當狀態種類索引；src/ 寫成字面值 0x12，沒有具名常數	00022895,0002289b	agent	成為 fd2_animate_status_effect_overlay_flicker 的第 2 個參數；依 callee 紀錄它選 30 byte 顏色範本中的一個 byte，最後不影響畫面；值與 0x2287F 的法術編號相同
+I:00022895:0	named_const	`SPELL_MAGIC_ARMOR`	00022895,0002289b	agent	成為 fd2_animate_status_effect_overlay_flicker 的第 2 個參數；依 callee 紀錄它選 30 byte 顏色範本中的一個 byte，最後不影響畫面；值與 0x2287F 的法術編號相同 【中性寫法】法術編號 0x12（魔鎧術）當狀態種類索引；src/ 寫成字面值 0x12，沒有具名常數
 S:00022897:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者索引，只原樣轉傳	00022895,00022897,0002289b	agent	ESP 為入口 −0x28，+0x2C 得入口 +4；成為 fd2_animate_status_effect_overlay_flicker 的第 1 個參數，依 callee 紀錄 callee 從不讀它
 M:000228a7:R	array_elem	第 3 個參數指向的目標索引 byte 陣列第 EBP 項（目前目標的 `runtime_char` 索引）	000228a7,000228aa,000228ab,000228f7,000228fb,000228ff	agent	EDI 在 0x228F7/0x228FB 設成陣列基底加迴圈索引；增益計時已不為 0 時 JNZ 跳到這裡，零擴展後以第 1 個參數傳給 fd2_show_miss_indicator（依 callee 紀錄是目標的 runtime_char 索引）
 S:000228b4:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目標數，迴圈上限	000228b3,000228b4,000228b8	agent	ESP 為入口 −0x1C，+0x24 得入口 +8；EBP 從 0 起有號比較（JGE），≥ 目標數時跳到 fd2_cast_ap_boost_spell 的共用收尾 0x2281B，那裡的 ESP 也是入口 −0x1C
@@ -13,28 +13,28 @@ S:000228be:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標索�
 M:000228c2:R	array_elem	第 3 個參數指向的目標索引 byte 陣列第 EBP 項（目前目標的 `runtime_char` 索引）	000228be,000228c2,000228c6-000228d6	agent	零擴展的 byte 乘 0x50 加到 [0x53A45] 的 `runtime_char` 陣列基底得目標紀錄 ESI
 I:000228c8:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 2 把索引乘 4，再加回索引得 ×5	000228c6-000228cb	agent	與 0x228CD 的 SHL 4 合起來是 ×0x50，結果加到 0x53A45 的陣列基底
 I:000228cd:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 4 把 ×5 再乘 16 得 ×0x50	000228cb,000228cd,000228d0,000228d6	agent	接在 0x228C8 的 ×5 之後
-M:000228d8:R	struct_field	`runtime_char` +0x21 `level`（uint8，等級）	000228d6,000228d8,000228dc	agent	ESI 是目標紀錄；零擴展後存到框架 −0x14 當經驗值用的等級；src/ common.h 註解 [0]=level
+M:000228d8:R	struct_field	`runtime_char.level`	000228d6,000228d8,000228dc	agent	ESI 是目標紀錄；零擴展後存到框架 −0x14 當經驗值用的等級；src/ common.h 註解 [0]=level 【中性寫法】`runtime_char` +0x21 `level`（uint8，等級）
 S:000228dc:W	local_var	框架 −0x14（dword）：經驗值用的等級（等級，進階職業再加 30）	00022874,000228dc	agent	ESP 為入口 −0x1C，+8 得 −0x14；src/ 的 level_mod
-M:000228e0:R	struct_field	`runtime_char` +0x20 `job_id`（uint8，職業編號）	000228e0,000228e4,000228e9	agent	零擴展後與 8、0x19 有號比較，決定等級是否加 30
-I:000228e4:1	named_const	職業編號的下界 8：大於它（9 起，劍聖）才是等級加 0x1E 的進階職業；src/ 寫成 `> 8` 的字面值，沒有具名常數	000228e4,000228e7	agent	CMP EAX,0x8 後 JLE 跳過加成；與 fd2_apply_hp_heal_and_award_xp 用同一組範圍邊界；遊戲 ID 範圍邊界
-I:000228e9:1	named_const	職業編號的上界 0x19：小於它（到 0x18，武聖）才是等級加 0x1E 的進階職業；src/ 寫成 `< 0x19` 的字面值，沒有具名常數	000228e9,000228ec	agent	CMP EAX,0x19 後 JGE 跳過加成；與 0x228E4 的 8 是同一組範圍邊界
-I:000228ee:1	named_const	進階職業的等級加成 0x1E（30）：職業 9～0x18 的單位以等級 +30 計算經驗值；src/ 寫成字面值 0x1e，沒有具名常數	000228ee	agent	ADD [ESP+8],0x1E 加到框架 −0x14 的等級上；遊戲規則數值，與 fd2_apply_hp_heal_and_award_xp 的同一個加成相同
+M:000228e0:R	struct_field	`runtime_char.job_id`	000228e0,000228e4,000228e9	agent	零擴展後與 8、0x19 有號比較，決定等級是否加 30 【中性寫法】`runtime_char` +0x20 `job_id`（uint8，職業編號）
+I:000228e4:1	named_const	`JOB_BASIC_LAST`	000228e4,000228e7	agent	CMP EAX,0x8 後 JLE 跳過加成；與 fd2_apply_hp_heal_and_award_xp 用同一組範圍邊界；遊戲 ID 範圍邊界 【中性寫法】職業編號的下界 8：大於它（9 起，劍聖）才是等級加 0x1E 的進階職業；src/ 寫成 `> 8` 的字面值，沒有具名常數
+I:000228e9:1	named_const	`JOB_ADVANCED_END`	000228e9,000228ec	agent	CMP EAX,0x19 後 JGE 跳過加成；與 0x228E4 的 8 是同一組範圍邊界 【中性寫法】職業編號的上界 0x19：小於它（到 0x18，武聖）才是等級加 0x1E 的進階職業；src/ 寫成 `< 0x19` 的字面值，沒有具名常數
+I:000228ee:1	named_const	`ADVANCED_JOB_LEVEL_BONUS`	000228ee	agent	ADD [ESP+8],0x1E 加到框架 −0x14 的等級上；遊戲規則數值，與 fd2_apply_hp_heal_and_award_xp 的同一個加成相同 【中性寫法】進階職業的等級加成 0x1E（30）：職業 9～0x18 的單位以等級 +30 計算經驗值；src/ 寫成字面值 0x1e，沒有具名常數
 S:000228ee:R	local_var	框架 −0x14（dword）：經驗值用的等級	000228ee	agent	ESP 為入口 −0x1C，+8 得 −0x14；讀出加 30
 S:000228ee:W	local_var	框架 −0x14（dword）：經驗值用的等級	000228ee	agent	加 30 後寫回同一位置
-M:000228f3:R	struct_field	`runtime_char` +0x23 `status_turns`[1]（uint8，防禦力增益剩餘回合）	000228f3,000228fd,000228ff	agent	零擴展後 TEST；不為 0 時 JNZ 到 0x228A7 顯示未命中圖示、不疊加；為 0 時往下設定計時與加防禦力；src/ common.h 註解 [2]=dp_buff
+M:000228f3:R	struct_field	`runtime_char.status_turns[STATUS_DP_UP]`	000228f3,000228fd,000228ff	agent	零擴展後 TEST；不為 0 時 JNZ 到 0x228A7 顯示未命中圖示、不疊加；為 0 時往下設定計時與加防禦力；src/ common.h 註解 [2]=dp_buff 【中性寫法】`runtime_char` +0x23 `status_turns`[1]（uint8，防禦力增益剩餘回合）
 S:000228f7:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標索引 byte 陣列位址	000228f7,000228fb	agent	ESP 為入口 −0x1C，+0x28 得入口 +0xC；加上 EBP 得目前目標索引 byte 的位址 EDI，兩條分支都由 [EDI] 讀目標索引
 I:00022908:1	plain_value	除數 4：亂數取 0～3 的餘數，計時回合數 = 餘數 +2	00022901-00022910	agent	fd2_advance_rng_state 的回傳值（依 callee 紀錄是高 16 位元為 0 的新種子）以 MOV EBX,4、IDIV EBX 有號除以 4，取 EDX 餘數 0～3；公式中的範圍寬度，src/ 寫成 % 4
 I:0002290d:1	compiler_idiom	有號除法前的符號擴展 SAR 31	00022906,0002290d,00022910	agent	EDX = EAX 後 SAR 31 構成 EDX:EAX，供 IDIV 使用；沒有原始碼數值對應
 I:00022912:1	plain_value	計時回合數的下限 2：亂數餘數 0～3 加 2 得 2～5 回合	00022912,00022915	agent	ADD EDX,2 後以低 byte 寫入 +0x23；公式中的偏移，src/ 寫成 % 4 + 2
-M:00022915:W	struct_field	`runtime_char` +0x23 `status_turns`[1]（uint8，防禦力增益剩餘回合）	00022912,00022915	agent	寫入亂數 %4 +2 的 2～5 回合
-M:00022918:R	struct_field	`runtime_char` +0x4A `dp`（uint16，防禦力）	00022918,0002291c,00022920	agent	零擴展成 dword 存到框架 −0x18 供 FILD 轉成浮點數
+M:00022915:W	struct_field	`runtime_char.status_turns[STATUS_DP_UP]`	00022912,00022915	agent	寫入亂數 %4 +2 的 2～5 回合 【中性寫法】`runtime_char` +0x23 `status_turns`[1]（uint8，防禦力增益剩餘回合）
+M:00022918:R	struct_field	`runtime_char.dp`	00022918,0002291c,00022920	agent	零擴展成 dword 存到框架 −0x18 供 FILD 轉成浮點數 【中性寫法】`runtime_char` +0x4A `dp`（uint16，防禦力）
 S:0002291c:W	spill	框架 −0x18（dword）：防禦力轉浮點數用的暫存	0002291c,00022920	agent	ESP 為入口 −0x1C，+4 得 −0x18；只為了讓 FILD 從記憶體載入整數，src/ 沒有對應變數
 S:00022920:R	spill	框架 −0x18（dword）：防禦力轉浮點數用的暫存	00022920,00022924,0002292a,0002292c	agent	FILD 載入後乘以 0x50218 的 0.15、加 1.0
 S:00022933:W	local_var	框架 −0x1C（dword）：防禦力增加量（int）(1.0 + 防禦力 ×0.15)	0002292e,00022933	agent	ESP 為入口 −0x1C，[ESP] 即 −0x1C；0x377A4 的 __CHP 把 ST0 截斷取整後 FISTP 存入；src/ 的 delta
 M:00022936:R	array_elem	第 3 個參數指向的目標索引 byte 陣列第 EBP 項（目前目標的 `runtime_char` 索引）	000228fb,00022936,00022939,00022940	agent	EDI 是陣列基底加迴圈索引；零擴展後最先推入，成為 fd2_show_damage_number 的第 3 個參數（依 callee 紀錄是目標的 runtime_char 索引）
-I:0002293a:0	named_const	數字 0 圖示的精靈編號 0x69：增益量用的數字精靈組；src/ 寫成字面值 0x69，沒有具名常數	0002293a,00022940	agent	成為 fd2_show_damage_number 的第 2 個參數，依 callee 紀錄是數字 0 圖示在精靈表中的編號，每格精靈是它加上該位數字；src/ 註解寫成 glyph 'i'，與 callee 紀錄的意義不同
+I:0002293a:0	named_const	`UI_SPRITE_FLOAT_DIGITS_GREEN`	0002293a,00022940	agent	成為 fd2_show_damage_number 的第 2 個參數，依 callee 紀錄是數字 0 圖示在精靈表中的編號，每格精靈是它加上該位數字；src/ 註解寫成 glyph 'i'，與 callee 紀錄的意義不同 【中性寫法】數字 0 圖示的精靈編號 0x69：增益量用的數字精靈組；src/ 寫成字面值 0x69，沒有具名常數
 S:0002293c:R	local_var	框架 −0x1C（dword）：防禦力增加量	00022939,0002293a,0002293c,00022940	agent	兩個 PUSH 後 ESP 為入口 −0x24，+8 得 −0x1C；成為 fd2_show_damage_number 的第 1 個參數（要顯示的數值）
 S:00022948:R	local_var	框架 −0x1C（dword）：防禦力增加量	00022945,00022948,0002294b	agent	ADD ESP,0xC 後 ESP 回到入口 −0x1C；低 16 位元加到 +0x4A
-M:0002294b:R	struct_field	`runtime_char` +0x4A `dp`（uint16，防禦力）	0002294b	agent	ADD word 讀出防禦力加上增加量
-M:0002294b:W	struct_field	`runtime_char` +0x4A `dp`（uint16，防禦力）	0002294b	agent	加總寫回，16 位元環繞、沒有上限檢查
+M:0002294b:R	struct_field	`runtime_char.dp`	0002294b	agent	ADD word 讀出防禦力加上增加量 【中性寫法】`runtime_char` +0x4A `dp`（uint16，防禦力）
+M:0002294b:W	struct_field	`runtime_char.dp`	0002294b	agent	加總寫回，16 位元環繞、沒有上限檢查 【中性寫法】`runtime_char` +0x4A `dp`（uint16，防禦力）
 S:0002294f:R	local_var	框架 −0x14（dword）：經驗值用的等級	0002294f,00022953,00022955	agent	ESP 為入口 −0x1C，+8 得 −0x14；ADD EAX,EAX 乘 2 後加到 0x53EC8 的 `data_fd2_battle_pending_xp_credit`

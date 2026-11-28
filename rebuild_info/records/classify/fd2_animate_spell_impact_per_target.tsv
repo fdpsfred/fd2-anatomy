@@ -18,33 +18,33 @@ M:0001c512:W	block_range	框架 −0x60 起音效表複本的前 32 byte	0001c50
 M:0001c514:R	block_range	`data_fd2_animation_spell_sfx_id_table` +0x20 的 1 byte	0001c512,0001c514	agent	33 byte 的最後 1 byte	len=0x1
 M:0001c514:W	block_range	框架 −0x60 音效表複本 +0x20 的 1 byte	0001c512,0001c514	agent	複本共 33 byte	len=0x1
 I:0001c515:0	flag_value	不略過調色盤循環動畫的旗標 0（假）	0001c515,0001c517	agent	fd2_composite_battle_frame 第 1 個參數	
-I:0001c51f:0	named_const	戰場工作區的總 byte 數 0x25680（列距 0x1C8 × 0x150 列）；src/ 寫成字面值 0x25680，沒有具名常數	0001c51f,0001c524,0001c52c	agent	malloc 大小；失敗時推入訊息 0x50195 後 JMP 0x10056 結束程式	
+I:0001c51f:0	named_const	`WORK_AREA_SIZE`	0001c51f,0001c524,0001c52c	agent	malloc 大小；失敗時推入訊息 0x50195 後 JMP 0x10056 結束程式 【中性寫法】戰場工作區的總 byte 數 0x25680（列距 0x1C8 × 0x150 列）；src/ 寫成字面值 0x25680，沒有具名常數	
 S:0001c52c:W	local_var	框架 −0x18：0x25680 byte 背景備份緩衝區指標（src/ 的 backup_buf）	0001c52c	agent	ESP 為入口 −0x84，+0x6C 得 −0x18	
-I:0001c53e:0	named_const	戰場工作區的總 byte 數 0x25680（列距 0x1C8 × 0x150 列）；src/ 寫成字面值 0x25680，沒有具名常數	0001c53e,0001c54d	agent	memmove 第 3 個參數：把 0x53A49 的工作區存進備份	
+I:0001c53e:0	named_const	`WORK_AREA_SIZE`	0001c53e,0001c54d	agent	memmove 第 3 個參數：把 0x53A49 的工作區存進備份 【中性寫法】戰場工作區的總 byte 數 0x25680（列距 0x1C8 × 0x150 列）；src/ 寫成字面值 0x25680，沒有具名常數	
 S:0001c549:R	local_var	框架 −0x18：0x25680 byte 背景備份緩衝區指標（src/ 的 backup_buf）	0001c549,0001c54d	agent	兩個 PUSH 後 ESP 為入口 −0x8C，+0x74 得 −0x18；memmove 第 1 個參數	
 S:0001c55d:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標數	0001c55d,0001c564	agent	ESP 為入口 −0x84，+0x90 得 +0xC；目標索引 ESI 達到它時結束本畫格的目標迴圈	
 S:0001c56a:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目標的 runtime_char 索引 byte 陣列位址	0001c56a,0001c571	agent	ESP 為入口 −0x84，+0x94 得 +0x10	
 M:0001c571:R	array_elem	參數 4 指向的 byte 陣列第 ESI 項：第 ESI 個目標的戰場 `runtime_char` 陣列索引	0001c56a,0001c571,0001c575	agent	乘 0x50 加到 0x53A45	
 I:0001c577:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：SHL 2 後加回原值得 ×5	0001c575-0001c57a	agent	索引 ×5	
 I:0001c57c:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：×5 後 SHL 4 得 ×0x50	0001c57c,0001c57f,0001c585	agent	加上陣列基底得目標紀錄	
-M:0001c587:R	struct_field	目標 `runtime_char` +0x00 `pos_x`	0001c587,0001c594,0001c5a3,0001c5c1	agent	不在視窗原點 x −1 到原點 x + 0x51A87 之間時跳過這個目標	
-M:0001c58a:R	struct_field	目標 `runtime_char` +0x01 `pos_y`	0001c58a,0001c5ad,0001c5bd,0001c5db	agent	不在原點 y −1 到原點 y + 0x51A8B + 1 之間時跳過	
-I:0001c5c9:2	named_const	戰場圖塊邊長 0x18（24 像素）：把視窗內欄號換成像素；src/ 寫成字面值 0x18，沒有具名常數	0001c5c1-0001c5c9	agent	欄差 ×0x18	
-I:0001c5d2:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	0001c5cc,0001c5d2,0001c5d8	agent	目的位址的基底	
+M:0001c587:R	struct_field	`runtime_char.pos_x`	0001c587,0001c594,0001c5a3,0001c5c1	agent	不在視窗原點 x −1 到原點 x + 0x51A87 之間時跳過這個目標 【中性寫法】目標 `runtime_char` +0x00 `pos_x`	
+M:0001c58a:R	struct_field	`runtime_char.pos_y`	0001c58a,0001c5ad,0001c5bd,0001c5db	agent	不在原點 y −1 到原點 y + 0x51A8B + 1 之間時跳過 【中性寫法】目標 `runtime_char` +0x01 `pos_y`	
+I:0001c5c9:2	named_const	`TILE_SIZE`	0001c5c1-0001c5c9	agent	欄差 ×0x18 【中性寫法】戰場圖塊邊長 0x18（24 像素）：把視窗內欄號換成像素；src/ 寫成字面值 0x18，沒有具名常數	
+I:0001c5d2:1	named_const	`WORK_AREA_VIEW_OFFSET`	0001c5cc,0001c5d2,0001c5d8	agent	目的位址的基底 【中性寫法】工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	
 D:0001c5d8:1	compiler_idiom	LEA [EDX+EAX*1] 的倍率 1 與位移 0	0001c5d8,0001c5f9	agent	只是兩個暫存器相加	
 I:0001c5e5:1	stride_part	0x2AC0（一格 24 列 × 列距 0x1C8）的乘法分解：SHL 2 後加回原值得 ×5	0001c5e3-0001c5e8	agent	列差 ×5	
 I:0001c5ea:1	stride_part	0x2AC0（一格 24 列 × 列距 0x1C8）的乘法分解：×5 後 SHL 2 再減回得 ×19	0001c5ea,0001c5ed	agent	列差 ×19	
 I:0001c5ef:1	stride_part	0x2AC0（一格 24 列 × 列距 0x1C8）的乘法分解：×19 後 SHL 6 得 ×0x4C0	0001c5ef,0001c5f2	agent	列差 ×0x4C0	
 I:0001c5f4:1	stride_part	0x2AC0（一格 24 列 × 列距 0x1C8）的乘法分解：×0x4C0 後 SHL 3 再加回得 ×0x2AC0	0001c5f4,0001c5f7,0001c5f9	agent	列差 ×0x2AC0	
 I:0001c5fb:1	plain_value	精靈畫在目標格上方 6 列：減去 6×0x1C8 = 0xAB0	0001c5fb,0001c609	agent	src/ 把 0x8088 − 0xAB0 合寫成 0x75D8	
-I:0001c600:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數	0001c600,0001c60a	agent	fd2_blit_sprite_with_decoded_pixels 第 3 個參數	
+I:0001c600:0	named_const	`WORK_AREA_PITCH`	0001c600,0001c60a	agent	fd2_blit_sprite_with_decoded_pixels 第 3 個參數 【中性寫法】工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數	
 S:0001c605:R	local_var	框架 −0x14：本畫格精靈位址（src/ 的 frame_sprite_addr）	0001c605,0001c60a	agent	PUSH 後 ESP 為入口 −0x88，+0x74 得 −0x14；fd2_blit_sprite_with_decoded_pixels 第 2 個參數	
-I:0001c617:0	named_const	複製到畫面的列數 0xC0（192 列，戰場視窗 8 格 × 24）；src/ 寫成字面值 0xc0，沒有具名常數	0001c617,0001c63b	agent	fd2_blit_rectangle 第 6 個參數	
-I:0001c61c:0	named_const	每列複製到畫面的 byte 數 0x138（312，戰場視窗 13 格 × 24）；src/ 寫成字面值 0x138，沒有具名常數	0001c61c,0001c63b	agent	fd2_blit_rectangle 第 5 個參數	
-I:0001c621:0	named_const	工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數	0001c621,0001c63b	agent	fd2_blit_rectangle 第 4 個參數	
-I:0001c62b:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	0001c626,0001c62b,0001c630,0001c63b	agent	fd2_blit_rectangle 第 3 個參數	
-I:0001c631:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	0001c631,0001c63b	agent	fd2_blit_rectangle 第 2 個參數	
-I:0001c636:0	named_const	VGA 畫面中戰場視窗左上角的線性位址 0xA0504（0xA0000 + 第 4 列 × 0x140 + 第 4 欄）；src/ 寫成字面值 0xa0504，沒有具名常數	0001c636,0001c63b	agent	fd2_blit_rectangle 第 1 個參數	
+I:0001c617:0	named_const	`BATTLE_VIEW_HEIGHT`	0001c617,0001c63b	agent	fd2_blit_rectangle 第 6 個參數 【中性寫法】複製到畫面的列數 0xC0（192 列，戰場視窗 8 格 × 24）；src/ 寫成字面值 0xc0，沒有具名常數	
+I:0001c61c:0	named_const	`BATTLE_VIEW_WIDTH`	0001c61c,0001c63b	agent	fd2_blit_rectangle 第 5 個參數 【中性寫法】每列複製到畫面的 byte 數 0x138（312，戰場視窗 13 格 × 24）；src/ 寫成字面值 0x138，沒有具名常數	
+I:0001c621:0	named_const	`WORK_AREA_PITCH`	0001c621,0001c63b	agent	fd2_blit_rectangle 第 4 個參數 【中性寫法】工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數	
+I:0001c62b:1	named_const	`WORK_AREA_VIEW_OFFSET`	0001c626,0001c62b,0001c630,0001c63b	agent	fd2_blit_rectangle 第 3 個參數 【中性寫法】工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	
+I:0001c631:0	named_const	`SCREEN_PITCH`	0001c631,0001c63b	agent	fd2_blit_rectangle 第 2 個參數 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:0001c636:0	named_const	`SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET`	0001c636,0001c63b	agent	fd2_blit_rectangle 第 1 個參數 【中性寫法】VGA 畫面中戰場視窗左上角的線性位址 0xA0504（0xA0000 + 第 4 列 × 0x140 + 第 4 欄）；src/ 寫成字面值 0xa0504，沒有具名常數	
 I:0001c647:1	plain_value	與 0 比較（這個法術在第 0 畫格沒有音效）	0001c643-0001c64c	agent	第 0 畫格且表值非 0 時播放表中的音效	
 S:0001c647:R	local_array_elem	框架 −0x60 音效表複本的第（法術編號）byte：第 0 畫格的音效索引，0 表示沒有	0001c647,0001c64c	agent	ESP 為入口 −0x84，+0x24 得 −0x60，再加 EBP	
 I:0001c64e:0	plain_value	播放次數 1	0001c64e,0001c65c	agent	fd2_play_sfx_with_handle 第 3 個參數；各法術特例路徑推入另一個 1 後也跳到 0x1C656	
@@ -54,35 +54,35 @@ S:0001c66f:R	local_array_elem	框架 −0x84 畫格數表複本的第（法術�
 S:0001c67b:R	local_array_elem	框架 −0x3C 精靈位移表複本的第（法術編號）byte：這個法術第 0 畫格在精靈表中的索引	0001c67b,0001c680	agent	ESP 為入口 −0x84，+0x48 得 −0x3C，再加 EBP；加上畫格 EDI 得本畫格精靈索引	
 M:0001c688:R	array_elem	`data_fd2_resource_portrait_sheet_ptr`（0x53AD1）精靈表 +0x06 起位移表的第（精靈索引）項：精靈相對精靈表起點的位移	0001c682,0001c688,0001c68c	agent	加上精靈表起點存框架 −0x14	
 S:0001c68e:W	local_var	框架 −0x14：本畫格精靈位址（src/ 的 frame_sprite_addr）	0001c68e	agent	ESP 為入口 −0x84，+0x70 得 −0x14	
-I:0001c692:0	named_const	戰場工作區的總 byte 數 0x25680（列距 0x1C8 × 0x150 列）；src/ 寫成字面值 0x25680，沒有具名常數	0001c692,0001c6a1	agent	memmove 第 3 個參數：每格先以備份還原工作區	
+I:0001c692:0	named_const	`WORK_AREA_SIZE`	0001c692,0001c6a1	agent	memmove 第 3 個參數：每格先以備份還原工作區 【中性寫法】戰場工作區的總 byte 數 0x25680（列距 0x1C8 × 0x150 列）；src/ 寫成字面值 0x25680，沒有具名常數	
 S:0001c697:R	local_var	框架 −0x18：0x25680 byte 背景備份緩衝區指標（src/ 的 backup_buf）	0001c697,0001c6a1	agent	PUSH 後 ESP 為入口 −0x88，+0x70 得 −0x18；memmove 第 2 個參數	
-I:0001c6b0:1	named_const	法術編號（參數 2，EBP） 0x16（封咒術 ，識別字 SILENCE 的法術編號）	0001c6b0,0001c6b3	agent	遊戲法術 ID；第 7 畫格播放音效 3	
+I:0001c6b0:1	named_const	`SPELL_SILENCE`	0001c6b0,0001c6b3	agent	遊戲法術 ID；第 7 畫格播放音效 3 【中性寫法】法術編號（參數 2，EBP） 0x16（封咒術 ，識別字 SILENCE 的法術編號）	
 I:0001c6b5:1	plain_value	畫格 7	0001c6b5,0001c6b8	agent	法術 0x16 額外播放音效的畫格	
 I:0001c6ba:0	plain_value	播放次數 1	0001c6ba,0001c65c	agent	fd2_play_sfx_with_handle 第 3 個參數	
-I:0001c6bc:0	named_const	0x53B13 音效庫中的音效索引 3	0001c6bc,0001c6be,0001c65c	agent	fd2_play_sfx_with_handle 第 2 個參數	
-I:0001c6c0:1	named_const	法術編號（參數 2，EBP） 0x19（行動術 ，識別字 REACTIVATE 的法術編號）	0001c6c0,0001c6c3	agent	遊戲法術 ID；第 3、6 畫格播放音效 5	
+I:0001c6bc:0	named_const	`3`	0001c6bc,0001c6be,0001c65c	agent	fd2_play_sfx_with_handle 第 2 個參數 【中性寫法】0x53B13 音效庫中的音效索引 3	
+I:0001c6c0:1	named_const	`SPELL_REACTIVATE`	0001c6c0,0001c6c3	agent	遊戲法術 ID；第 3、6 畫格播放音效 5 【中性寫法】法術編號（參數 2，EBP） 0x19（行動術 ，識別字 REACTIVATE 的法術編號）	
 I:0001c6c5:1	plain_value	畫格 3	0001c6c5,0001c6c8	agent	法術 0x19 額外播放音效的畫格之一	
 I:0001c6ca:1	plain_value	畫格 6	0001c6ca,0001c6cd	agent	法術 0x19 額外播放音效的畫格之一	
 I:0001c6cf:0	plain_value	播放次數 1	0001c6cf,0001c65c	agent	fd2_play_sfx_with_handle 第 3 個參數	
-I:0001c6d1:0	named_const	0x53B13 音效庫中的音效索引 5	0001c6d1,0001c6d3,0001c65c	agent	fd2_play_sfx_with_handle 第 2 個參數	
-I:0001c6d5:1	named_const	法術編號（參數 2，EBP） 0x12（魔鎧術 ，識別字 MAGIC_ARMOR 的法術編號）	0001c6d5,0001c6d8	agent	遊戲法術 ID；第 4 畫格播放音效 7	
+I:0001c6d1:0	named_const	`5`	0001c6d1,0001c6d3,0001c65c	agent	fd2_play_sfx_with_handle 第 2 個參數 【中性寫法】0x53B13 音效庫中的音效索引 5	
+I:0001c6d5:1	named_const	`SPELL_MAGIC_ARMOR`	0001c6d5,0001c6d8	agent	遊戲法術 ID；第 4 畫格播放音效 7 【中性寫法】法術編號（參數 2，EBP） 0x12（魔鎧術 ，識別字 MAGIC_ARMOR 的法術編號）	
 I:0001c6da:1	plain_value	畫格 4	0001c6da,0001c6dd	agent	法術 0x12 額外播放音效的畫格	
 I:0001c6df:0	plain_value	播放次數 1	0001c6df,0001c65c	agent	fd2_play_sfx_with_handle 第 3 個參數	
-I:0001c6e1:0	named_const	0x53B13 音效庫中的音效索引 7	0001c6e1,0001c6e3,0001c65c	agent	fd2_play_sfx_with_handle 第 2 個參數	
-I:0001c6e8:1	named_const	法術編號（參數 2，EBP） 0x13（風行術 ，識別字 HASTE 的法術編號）	0001c6e8,0001c6eb	agent	遊戲法術 ID；第 3、6 畫格播放音效 8	
+I:0001c6e1:0	named_const	`7`	0001c6e1,0001c6e3,0001c65c	agent	fd2_play_sfx_with_handle 第 2 個參數 【中性寫法】0x53B13 音效庫中的音效索引 7	
+I:0001c6e8:1	named_const	`SPELL_HASTE`	0001c6e8,0001c6eb	agent	遊戲法術 ID；第 3、6 畫格播放音效 8 【中性寫法】法術編號（參數 2，EBP） 0x13（風行術 ，識別字 HASTE 的法術編號）	
 I:0001c6ed:1	plain_value	畫格 3	0001c6ed,0001c6f0	agent	法術 0x13 額外播放音效的畫格之一	
 I:0001c6f2:1	plain_value	畫格 6	0001c6f2,0001c6f5	agent	法術 0x13 額外播放音效的畫格之一	
 I:0001c6fb:0	plain_value	播放次數 1	0001c6fb,0001c65c	agent	fd2_play_sfx_with_handle 第 3 個參數	
-I:0001c6fd:0	named_const	0x53B13 音效庫中的音效索引 8	0001c6fd,0001c6ff,0001c65c	agent	fd2_play_sfx_with_handle 第 2 個參數	
-I:0001c704:1	named_const	法術編號（參數 2，EBP） 8（聖光彈 ，識別字 HOLY_BOLT 的法術編號）	0001c704,0001c707	agent	遊戲法術 ID；第 3、6 畫格播放音效 0xA	
+I:0001c6fd:0	named_const	`8`	0001c6fd,0001c6ff,0001c65c	agent	fd2_play_sfx_with_handle 第 2 個參數 【中性寫法】0x53B13 音效庫中的音效索引 8	
+I:0001c704:1	named_const	`SPELL_HOLY_BOLT`	0001c704,0001c707	agent	遊戲法術 ID；第 3、6 畫格播放音效 0xA 【中性寫法】法術編號（參數 2，EBP） 8（聖光彈 ，識別字 HOLY_BOLT 的法術編號）	
 I:0001c709:1	plain_value	畫格 3	0001c709,0001c70c	agent	法術 8 額外播放音效的畫格之一	
 I:0001c70e:1	plain_value	畫格 6	0001c70e,0001c711	agent	法術 8 額外播放音效的畫格之一	
 I:0001c717:0	plain_value	播放次數 1	0001c717,0001c65c	agent	fd2_play_sfx_with_handle 第 3 個參數	
-I:0001c719:0	named_const	0x53B13 音效庫中的音效索引 0xA	0001c719,0001c71b,0001c65c	agent	fd2_play_sfx_with_handle 第 2 個參數	
-I:0001c720:1	named_const	法術編號（參數 2，EBP） 9（咒殺術 ，識別字 DEATH_CURSE 的法術編號）	0001c720,0001c723	agent	遊戲法術 ID；第 0xF、0x13 畫格播放音效 0xF	
+I:0001c719:0	named_const	`10`	0001c719,0001c71b,0001c65c	agent	fd2_play_sfx_with_handle 第 2 個參數 【中性寫法】0x53B13 音效庫中的音效索引 0xA	
+I:0001c720:1	named_const	`SPELL_DEATH_CURSE`	0001c720,0001c723	agent	遊戲法術 ID；第 0xF、0x13 畫格播放音效 0xF 【中性寫法】法術編號（參數 2，EBP） 9（咒殺術 ，識別字 DEATH_CURSE 的法術編號）	
 I:0001c729:1	plain_value	畫格 0xF	0001c729,0001c72c	agent	法術 9 額外播放音效的畫格之一	
 I:0001c72e:1	plain_value	畫格 0x13	0001c72e,0001c731	agent	法術 9 額外播放音效的畫格之一	
 I:0001c737:0	plain_value	播放次數 1	0001c737,0001c65c	agent	fd2_play_sfx_with_handle 第 3 個參數	
-I:0001c739:0	named_const	0x53B13 音效庫中的音效索引 0xF	0001c739,0001c73b,0001c65c	agent	fd2_play_sfx_with_handle 第 2 個參數	
+I:0001c739:0	named_const	`0xf`	0001c739,0001c73b,0001c65c	agent	fd2_play_sfx_with_handle 第 2 個參數 【中性寫法】0x53B13 音效庫中的音效索引 0xF	
 S:0001c740:R	local_var	框架 −0x18：0x25680 byte 背景備份緩衝區指標（src/ 的 backup_buf）	0001c740,0001c744	agent	ESP 為入口 −0x84，+0x6C 得 −0x18；以 free 釋放	
 I:0001c74c:0	flag_value	不略過調色盤循環動畫的旗標 0（假）	0001c74c,0001c74e	agent	fd2_composite_battle_frame 第 1 個參數	
