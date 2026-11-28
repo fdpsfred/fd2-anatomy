@@ -178,10 +178,12 @@ def c_data_lines(text: str) -> set[int]:
     """The lines (1-based) of the data definitions of a C file: every top-level statement that is
     neither a function definition nor a prototype (objects with or without an initializer, extern
     declarations, typedefs, struct / union / enum definitions), from its first code token to its
-    ";" with the comments that follow the ";" on its line, and the comments attached above it. A
-    comment is attached when the next token of the statement starts on the line it ends on or on
-    the following line, so a comment set apart by a blank line or by a preprocessor line is not.
-    The top-level statements are told apart as tools/ghidra_align/ does (def_paren)."""
+    ";" with the comments that follow the ";" on its line, and the one comment attached above it.
+    A comment is attached when the first code token of the statement starts on the line it ends on
+    or on the following line, so a comment set apart by a blank line or by a preprocessor line is
+    not, and neither is a comment above the attached one (a function's header comment written right
+    above the comment of a table that precedes the function stays the function's). The top-level
+    statements are told apart as tools/ghidra_align/ does (def_paren)."""
     toks = ga.tokenize(text)
     lines: set[int] = set()
     stmt: list = []
@@ -197,10 +199,8 @@ def c_data_lines(text: str) -> set[int]:
             if c and (c[0].text == "typedef" or ga.def_paren(c) is None):
                 first = next(k for k, x in enumerate(stmt) if x.kind not in ("comment", "lcomment"))
                 start = stmt[first].line
-                for x in reversed(stmt[:first]):          # the comments attached above
-                    if tok_end(x) + 1 < start:
-                        break
-                    start = x.line
+                if first and tok_end(stmt[first - 1]) + 1 >= start:   # the comment attached above
+                    start = stmt[first - 1].line
                 lines.update(range(start, max([t.line] + [tok_end(x) for x in trailing]) + 1))
             stmt = []
             i += 1 + len(trailing)

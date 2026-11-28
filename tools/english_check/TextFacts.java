@@ -43,7 +43,7 @@
 // written as the addresses of the rows above are). The check uses it to tell the text on data
 // addresses from the text on code.
 //
-// The console ends with "code_ranges=<rows>", "texts=<rows>" and one "count.<kind>=<n>" line per kind.
+// The console ends with one "count.<kind>=<n>" line per kind, "code_ranges=<rows>" and "texts=<rows>".
 import ghidra.app.script.GhidraScript;
 import ghidra.program.model.address.Address;
 import ghidra.program.model.address.AddressIterator;

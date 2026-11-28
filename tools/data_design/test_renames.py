@@ -68,15 +68,19 @@ class Snapshot(unittest.TestCase):
 
     def test_label_renames(self):
         base = {"1": {"old_a"}, "2": {"old_b", "old_c"}, "3": {"gone"}, "4": {"old_d"}, "5": {"old_e"},
-                "6": {"same"}, "7": {"kept", "old_f"}}
+                "6": {"same"}, "7": {"kept", "old_f"}, "9": {"twin"}, "a": {"twin"}, "b": {"pair"}, "c": {"pair"}}
         head = {"1": {"new_a"}, "2": {"new_bc"}, "4": {"new_d1", "new_d2"}, "5": {"new_e"}, "6": {"same"},
-                "7": {"kept", "new_f"}, "8": {"old_e"}}
+                "7": {"kept", "new_f"}, "8": {"old_e"}, "9": {"twin_x"}, "a": {"twin_y"}, "b": {"pair_n"},
+                "c": {"pair_n"}}
         got = {(r["addr"], r["old"]): (r["new"], r["status"]) for r in RN.label_renames(base, head, {"old_e", "same"})}
         self.assertEqual(got, {("1", "old_a"): ("new_a", "rename"),
                                ("2", "old_b"): ("new_bc", "rename"), ("2", "old_c"): ("new_bc", "rename"),
                                ("4", "old_d"): ("new_d1 new_d2", "ambiguous"),
                                ("5", "old_e"): ("new_e", "reused"),          # the name labels address 8 today
-                               ("7", "old_f"): ("new_f", "rename")})         # 3: removed, not renamed
+                               ("7", "old_f"): ("new_f", "rename"),          # 3: removed, not renamed
+                               # one old name at two addresses: two successors cannot be told apart, one can
+                               ("9", "twin"): ("twin_x", "ambiguous"), ("a", "twin"): ("twin_y", "ambiguous"),
+                               ("b", "pair"): ("pair_n", "rename"), ("c", "pair"): ("pair_n", "rename")})
 
 
 class Rename(unittest.TestCase):
@@ -109,6 +113,7 @@ class Rename(unittest.TestCase):
                  row("M:00010000:R", "`data_a` 的值", "讀 data_a；`gone_field` 是舊欄位"),
                  row("M:00010004:R", "data_a", "", basis="data_a"),          # the basis cell is no text
                  row("I:00010008:0", "`KEPT` 與 `0x10`", "`data_a` 改名為 `data_b`", cls="named_const"),
+                 row("M:0001000c:R", "`data_a`", "已改名為 data_b"),         # both names, in two cells of one row
                  "short\tline"]
         (rec / "classify" / "fd2_f.tsv").write_bytes(("\n".join(lines) + "\n").encode("utf-8"))
         (rec / "classify" / "fd2_crlf.tsv").write_bytes(
@@ -136,12 +141,14 @@ class Rename(unittest.TestCase):
                           ("classify/fd2_f.tsv", 2, "data_a", "data_b"), ("classify/fd2_f.tsv", 2, "data_a", "data_b"),
                           ("classify/fd2_f.tsv", 3, "data_a", "data_b"),
                           ("functions/fd2_f.md", 3, "data_a", "data_b")])
-        self.assertEqual([(b["file"], b["line"], b["old"]) for b in res["both"]], [("classify/fd2_f.tsv", 4, "data_a")])
+        self.assertEqual([(b["file"], b["line"], b["old"]) for b in res["both"]],
+                         [("classify/fd2_f.tsv", 4, "data_a"), ("classify/fd2_f.tsv", 5, "data_a")])
         # stale: in backticks, an identifier of the base and none today; the bare mention is not listed,
         # nor is the old name on the line that holds both names counted twice
         self.assertEqual([(s["file"], s["line"], s["column"], s["identifier"]) for s in res["stale"]],
                          [("classify/fd2_f.tsv", 2, "note", "gone_field"),
                           ("classify/fd2_f.tsv", 4, "note", "data_a"),
+                          ("classify/fd2_f.tsv", 5, "target", "data_a"),
                           ("functions/fd2_f.md", 3, "", "gone_field")])
         self.assertIn("`gone_field`", res["stale"][0]["context"])
 
@@ -158,7 +165,8 @@ class Rename(unittest.TestCase):
         self.assertEqual(lines[1], row("M:00010000:R", "`data_b` 的值", "讀 data_b；`gone_field` 是舊欄位"))
         self.assertEqual(lines[2], row("M:00010004:R", "data_b", "", basis="data_a"))
         self.assertEqual(lines[3], before["classify/fd2_f.tsv"].decode("utf-8").split("\n")[3])
-        self.assertEqual(lines[4:], ["short\tline", ""])
+        self.assertEqual(lines[4], before["classify/fd2_f.tsv"].decode("utf-8").split("\n")[4])
+        self.assertEqual(lines[5:], ["short\tline", ""])
         self.assertEqual(after["classify/fd2_crlf.tsv"],
                          (HEAD_COLS + "\r\n" + row("M:00010010:W", "`data_b`", "x") + "\r\n").encode("utf-8"))
         self.assertEqual(after["functions/fd2_f.md"],

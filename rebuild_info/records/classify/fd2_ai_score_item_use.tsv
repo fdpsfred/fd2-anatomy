@@ -21,7 +21,7 @@ S:00015702:W	local_var	框架 −0x1C：道具格迴圈索引	00015702	agent	INC
 S:00015706:R	local_var	框架 −0x1C：道具格迴圈索引	00015706,0001570a,0001570e,00015714	agent	與框架 −0x38 的非空格數有號比較，達到時跳到 0x1586A 釋放緩衝區；否則 ×2 當背包格位移	
 S:0001570a:R	local_var	框架 −0x38：施放者背包的非空格數	0001570a,0001570e	agent	ESP 為入口 −0x58，+0x20 得 −0x38；JGE 有號比較，是外層迴圈上限	
 S:00015716:R	local_var	框架 −0x34：施放者的 `runtime_char` 紀錄位址	00015714,00015716,0001571a	agent	ESP 為入口 −0x58，+0x24 得 −0x34；加上格索引×2	
-M:0001571a:R	array_elem	`inventory_slot.item_id`	00015706,00015714-0001571a,0001571e,00015722	agent	EAX=格索引×2+紀錄位址，+0xB 即 inventory_slots（+0xA）第 i 格（旗標, 道具編號）的第 2 byte；迴圈只看前「非空格數」格，不檢查該格旗標 0x80 【中性寫法】`runtime_char` +0x0A `inventory` 第 i 格的 +1 byte（道具編號）	
+M:0001571a:R	array_elem	`inventory_slot.item_id`	00015706,00015714-0001571a,0001571e,00015722	agent	EAX=格索引×2+紀錄位址，+0xB 即 `inventory`（+0xA）第 i 格（旗標, 道具編號）的第 2 byte；迴圈只看前「非空格數」格，不檢查該格旗標 0x80 【中性寫法】`runtime_char` +0x0A `inventory` 第 i 格的 +1 byte（道具編號）	
 S:0001571e:W	local_var	框架 −0x20：目前道具格的道具編號	0001571a,0001571e,00015722,000157f4	agent	ESP 為入口 −0x58，+0x38 得 −0x20；也直接推入給 fd2_get_item_effect_entry，之後在 0x157F4 傳給 fd2_score_item_candidate	
 M:0001572f:R	struct_field	`item_effect.cast_range`	00015723,0001572b,0001572f,00015732-0001573c	agent	fd2_get_item_effect_entry 回傳該筆的位址，[EAX+0x10] 即表中該筆 +0x10；值放 DL，大於 0xF 時改成 DL=1、DH=1，當第一次 fd2_compute_aoe_targets 的範圍與排除半徑 【中性寫法】`item_effect` +0x10 `cast_range`（射程代碼：0x10 以上為直線、否則為距離）	
 I:00015735:1	named_const	`RANGE_CODE_STRAIGHT_BASE - 1`	00015732,00015735,00015738	agent	代碼小於 0x10 時以它當可達格的洪水填充步數；0x10 以上（直線型）時改用範圍 1 並排除中心格 【中性寫法】射程代碼的直線模式基底 0x10（CMP 0xF／JLE 即「代碼 < 0x10」）；src/ 寫成字面 0x0F，沒有具名常數	

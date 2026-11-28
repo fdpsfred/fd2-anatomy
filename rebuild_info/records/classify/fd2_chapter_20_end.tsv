@@ -27,7 +27,7 @@ S:00023edb:R	local_array_elem	框架 −0x44 起 16 byte 第 1 景 X 座標陣�
 M:00023ede:W	struct_field	`runtime_char.pos_x`	00023ed3,00023ed9,00023edb,00023ede	agent	EDX = 陣列基底 + idx*0x50 是角色紀錄位址，直接寫 +0；值來自第 1 景 X 座標陣列 【中性寫法】`runtime_char` +0x00 `pos_x`（uint8），第 idx 個角色（idx 0～0xF）	
 S:00023ee0:R	local_array_elem	框架 −0x34 起 16 byte 第 1 景 Y 座標陣列的第 idx 元素	00023e81,00023ee0,00023ee4	agent	[ESP+EAX+0x10]，ESP 為入口 −0x44，即框架 −0x34+idx；讀到的 byte 寫進 `runtime_char` +0x01	
 M:00023ee4:W	struct_field	`runtime_char.pos_y`	00023ed9,00023ee0,00023ee4	agent	同一個角色紀錄位址 EDX +1；值來自第 1 景 Y 座標陣列 【中性寫法】`runtime_char` +0x01 `pos_y`（uint8），第 idx 個角色（idx 0～0xF）	
-M:00023ee7:W	struct_field	`runtime_char.facing`	00023ed9,00023ee7	agent	同一個角色紀錄位址 EDX +3，以立即數 1 寫入；src/ 寫成 pChar->sprite_state[1] 【中性寫法】`runtime_char` +0x03（`facing`，uint8：面向），第 idx 個角色（idx 0～0xF）	
+M:00023ee7:W	struct_field	`runtime_char.facing`	00023ed9,00023ee7	agent	同一個角色紀錄位址 EDX +3，以立即數 1 寫入；src/ 寫成 pChar->facing 【中性寫法】`runtime_char` +0x03（`facing`，uint8：面向），第 idx 個角色（idx 0～0xF）	
 I:00023ee7:1	named_const	`FACING_LEFT`	00023ee7	agent	第 1 景的 16 個角色一律設成面向 1；面向是 0～3 的方向列舉值（fd2_setup_chars_and_camera_for_intro 的紀錄以小於 4 區分面向值與面向陣列位址） 【中性寫法】面向值 1（寫進 `runtime_char` +0x03 的方向列舉值）；src/ 寫成字面值 1，沒有具名常數	
 I:00023eec:1	named_const	`(int)sizeof(data_fd2_chapter_ch20_end_scene1_char_pos_x_table)`	00023ec4,00023eec,00023eef	agent	EAX 從 0（0x23EC4）起，CMP EAX,0x10 後 JL 繼續；以索引直接存取兩個 16 byte 區域陣列與角色 0～0xF，數值等於陣列長度 【中性寫法】第 1 個擺放迴圈的次數 0x10：等於第 1 景兩個座標陣列（與其來源表）的長度 16，也就是 `runtime_char` 索引 0～0xF；src/ 寫成 i < 16，沒有具名常數	
 D:00023ef5:1	named_const	`0x34`	00023ef5,00023ef8-00023f08	agent	LEA EBX,[EAX+0x34] 把迴圈索引轉成角色索引，再乘 0x50 加陣列基底得角色紀錄位址；不是 struct 欄位位移，是劇情指定的角色槽起點（槽 0x34～0x3C） 【中性寫法】第 2 景角色群組的第一個 `runtime_char` 陣列索引 0x34；src/ 寫成 i + 0x34，沒有具名常數	
@@ -37,7 +37,7 @@ S:00023f0a:R	local_array_elem	框架 −0x24 起 9 byte 第 2 景 X 座標陣列
 M:00023f0e:W	struct_field	`runtime_char.pos_x`	00023f02,00023f08,00023f0a,00023f0e	agent	EDX = 陣列基底 + (i+0x34)*0x50，直接寫 +0；值來自第 2 景 X 座標陣列 【中性寫法】`runtime_char` +0x00 `pos_x`（uint8），第 i+0x34 個角色（索引 0x34～0x3C）	
 S:00023f10:R	local_array_elem	框架 −0x18 起 9 byte 第 2 景 Y 座標陣列的第 i 元素	00023e81,00023f10,00023f14	agent	[ESP+EAX+0x2C]，ESP 為入口 −0x44，即框架 −0x18+i；讀到的 byte 寫進 `runtime_char` +0x01	
 M:00023f14:W	struct_field	`runtime_char.pos_y`	00023f08,00023f10,00023f14	agent	同一個角色紀錄位址 EDX +1；值來自第 2 景 Y 座標陣列 【中性寫法】`runtime_char` +0x01 `pos_y`（uint8），第 i+0x34 個角色	
-M:00023f17:W	struct_field	`runtime_char.facing`	00023f08,00023f17	agent	同一個角色紀錄位址 EDX +3，以立即數 3 寫入；src/ 寫成 pChar->sprite_state[1] 【中性寫法】`runtime_char` +0x03（`facing`，uint8：面向），第 i+0x34 個角色	
+M:00023f17:W	struct_field	`runtime_char.facing`	00023f08,00023f17	agent	同一個角色紀錄位址 EDX +3，以立即數 3 寫入；src/ 寫成 pChar->facing 【中性寫法】`runtime_char` +0x03（`facing`，uint8：面向），第 i+0x34 個角色	
 I:00023f17:1	named_const	`FACING_RIGHT`	00023f17	agent	第 2 景的 9 個角色一律設成面向 3；面向是 0～3 的方向列舉值 【中性寫法】面向值 3（寫進 `runtime_char` +0x03 的方向列舉值）；src/ 寫成字面值 3，沒有具名常數	
 I:00023f1c:1	named_const	`(int)sizeof(data_fd2_chapter_ch20_end_scene2_char_pos_x_table)`	00023ef1,00023f1c,00023f1f	agent	EAX 從 0（0x23EF1）起，CMP EAX,0x9 後 JL 繼續；以索引直接存取兩個 9 byte 區域陣列，數值等於陣列長度 【中性寫法】第 2 個擺放迴圈的次數 9：等於第 2 景兩個座標陣列（與其來源表）的長度 9，也就是 `runtime_char` 索引 0x34～0x3C；src/ 寫成 i < 9，沒有具名常數	
 I:00023f21:1	named_const	`CURSOR_OVERLAY_NONE`	00023f21,00023f69	agent	擺好角色後、0x23F69 重畫戰場畫面前直接寫入游標疊圖模式全域；與 fd2_chapter_16_end 0x23AE4 的紀錄相同，屬模式列舉中「無疊圖」的值 【中性寫法】`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	

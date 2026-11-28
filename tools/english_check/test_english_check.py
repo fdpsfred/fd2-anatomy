@@ -304,8 +304,8 @@ static const uint8 table[] = {
 #define N 3
 int counter;
 
-/* two comments, */
-/* both attached */
+/* two comments: this one is not attached, */
+/* the nearest one is */
 extern int other;   // line comment after
 
 typedef struct {
@@ -324,7 +324,7 @@ static int f(int a)
 
 int last = 1;
 """
-C_SAMPLE_DATA = set(range(5, 10)) | {14} | set(range(16, 19)) | set(range(20, 23)) | {34}
+C_SAMPLE_DATA = set(range(5, 10)) | {14} | set(range(17, 19)) | set(range(20, 23)) | {34}
 
 
 class Scope(unittest.TestCase):
@@ -338,8 +338,11 @@ class Scope(unittest.TestCase):
         self.assertEqual(ec.c_data_lines("int f(void)\n{\n    return 0;\n}\n"), set())
         # a lone ";" and a comment with nothing after it are no data definition
         self.assertEqual(ec.c_data_lines("/* a */\n;\n/* b */\n"), set())
-        # the attached comment may span lines; the chain stops at the first gap
-        self.assertEqual(ec.c_data_lines("/* a */\n\n/* b\n   c */\n/* d */\nint x;\n"), {3, 4, 5, 6})
+        # the attached comment may span lines; only the nearest comment is attached
+        self.assertEqual(ec.c_data_lines("/* a */\n\n/* b\n   c */\nint x;\n"), {3, 4, 5})
+        self.assertEqual(ec.c_data_lines("/* a */\n/* b\n   c */\n/* d */\nint x;\n"), {4, 5})
+        # a function header right above the comment of a table that precedes the function
+        self.assertEqual(ec.c_data_lines("/* f: header */\n/* table */\nstatic int t[2];\nint f(void)\n{\n}\n"), {2, 3})
 
     def test_src_scopes(self):
         d = fresh("scope_src")

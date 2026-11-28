@@ -175,7 +175,7 @@ python tools/data_design/transcribe.py --write [--out DIR]
 
 只改 `target` 與 `note` 兩欄，其餘逐 byte 不變；`struct_field` 等其他類別寫法中的識別字由資料點名檢查 10 負責（轉錄後的 `target` 就是認領的寫法，所以 `--transcribed` 不必另外檢查它們）。退回（`-`）的列不轉錄。`--complete` 把 `--transcribed` 的規則套到每一筆 `named_const`，沒被認領的也會失敗。輸出 `transcribed.tsv`（`key record line func class old new`，已經是該寫法的紀錄 `old` 等於 `new`）與 `report.txt`（列出其中已經寫成該寫法的筆數）。`unit.py check` 的 final 檢查呼叫它，只報告屬於該單位的項目。
 
-`rebuild_info/records/` 的紀錄已經轉錄：`python tools/data_design/transcribe.py --complete` 零失敗、「already written so」等於轉錄筆數。之後認領的寫法有變動（例如詞彙補充請求改名）時，改完資料物件紀錄後再執行 `--write`。
+`rebuild_info/records/` 的紀錄要維持 `python tools/data_design/transcribe.py --complete` 零失敗、報告的「already written so」等於轉錄筆數；認領的寫法有變動（例如詞彙補充請求改名）時，改完資料物件紀錄後執行 `--write`。
 
 ## renames.py
 
@@ -185,11 +185,11 @@ python tools/data_design/renames.py [--base REV] [--write] [--out DIR]
 
 逐筆歸類（`classify/`）與函式層級判斷（`functions/`）是以詞彙設計前 src/ 與 Ghidra 的名稱寫的。這支工具找出其中仍在使用、已被詞彙設計改掉的名稱，不需要 Ghidra（只讀 git 與 src/），也不決定任何名稱：
 
-- **由腳本改名的（封閉事實）**：同一個位址在 REV 的快照（`ghidra_snapshot/labels.txt`，預設是第 2 階段的起點 `data_rollcall.UINT32_BASE`）與 HEAD 的快照中標籤名稱不同，而且該位址正好多出一個名稱、舊名今天不是任何標籤、函式或 src/ 識別字的名稱。舊名今天另有用途的（`reused`）或位址多出不只一個名稱的（`ambiguous`）不改，列在 `renames.tsv`。兩份快照都從 git 讀，不讀工作目錄。
-- **讀的文字**：classify 每一列的 `target` 與 `note` 兩欄、functions 每個檔的全文；名稱以完整識別字比對，有沒有反引號都算，全部名稱一次取代（改成的新名不會再被當成另一列的舊名）。同一行已經有新名的不改，列在 `both.tsv`（刻意同時提到新舊名的句子由判斷者決定）。
+- **由腳本改名的（封閉事實）**：同一個位址在 REV 的快照（`ghidra_snapshot/labels.txt`，預設是第 2 階段的起點 `data_rollcall.UINT32_BASE`）與 HEAD 的快照中標籤名稱不同，而且該位址正好多出一個名稱、舊名今天不是任何標籤、函式或 src/ 識別字的名稱。舊名今天另有用途的（`reused`）、位址多出不只一個名稱的，或同一個舊名在兩個位址改成不同新名的（`ambiguous`）不改，列在 `renames.tsv`。兩份快照都從 git 讀，不讀工作目錄。
+- **讀的文字**：classify 每一列的 `target` 與 `note` 兩欄、functions 每個檔的全文；名稱以完整識別字比對，有沒有反引號都算，全部名稱一次取代（改成的新名不會再被當成另一列的舊名）。同一行（classify 是同一列的兩欄合起來）已經有新名的不改，列在 `both.tsv`（刻意同時提到新舊名的句子由判斷者決定）。
 - **殘留舊名（只列出）**：反引號中的識別字，在 REV 是識別字（src/ 程式碼、標籤、函式，以及快照中的型別、欄位、enum 成員名稱）而今天都不是的，列在 `stale.tsv`（`file line column identifier context`）。這些沒有封閉事實可依（struct 版面重排後的欄位、被刪掉的常數與標籤），由判斷者逐處讀過後改寫；同一個欄位名在版面前移的 struct 中位移也變了，不能依位移機械對應。
 
-不加 `--write` 時只報告；`--write` 把標籤改名寫進紀錄。還有要改的取代（沒加 `--write`）、同時有新舊名的行或殘留舊名時 exit 1。輸出在 `workspace/data_design/renames/`（`renames.tsv`、`applied.tsv`、`both.tsv`、`stale.tsv`、`report.txt`，每次先清空）。`rebuild_info/records/` 目前是 exit 0 的狀態。名稱仍是識別字、只是在某個 struct 中改了名或移了位（例如 `runtime_char` 的 `portrait_id` 改成 `form_id`）的敘述不在 `stale.tsv` 的範圍，只能由判斷者讀出。
+不加 `--write` 時只報告；`--write` 把標籤改名寫進紀錄。還有要改的取代（沒加 `--write`）、同時有新舊名的行或殘留舊名時 exit 1。輸出在 `workspace/data_design/renames/`（`renames.tsv`、`applied.tsv`、`both.tsv`、`stale.tsv`、`report.txt`，每次先清空）。`rebuild_info/records/` 要維持 exit 0。名稱仍是識別字、只是在某個 struct 中改了名或移了位（例如 `runtime_char` 的 `portrait_id` 改成 `form_id`）的敘述不在 `stale.tsv` 的範圍，只能由判斷者讀出。
 
 ## consistency.py 與 consistency.wf.js
 
@@ -252,4 +252,4 @@ python tools/data_design/test_renames.py
 
 `test_transcribe.py`（輸出在 `workspace/data_design/test_transcribe/`）。乾跑的測試資料是轉錄寫入前最後一個 commit（測試中的 `PRE`）的紀錄，只留最初三個單位的資料物件紀錄，其餘單位的認領拿掉，讓它們的紀錄可以被注入的認領使用：三個單位乾跑零缺漏；副本與原紀錄只差被認領列的 `target` 與 `note` 兩欄，`note` 是原內容加上標記與原本的 `target`（空的與非空的 `note` 兩種形狀都出現、標記正好一次）；對轉錄過的副本再乾跑一次逐 byte 不變，報告寫出已寫成該寫法的筆數；轉錄後認領的寫法改了時只換 `target`、不加第二個標記；`write_back` 寫回的就是乾跑副本、沒變的檔不碰、目的檔已不是乾跑讀到的內容（被改過或不見了）時一個檔都不寫、副本不在 workspace/ 時拋例外；`--transcribed` 對轉錄前每一筆 `named_const` 都失敗、轉錄後只剩沒被認領的失敗；注入的錯誤各自被擋下：識別字不在 header、反引號、tab、中文、空寫法、不存在的 key、重複認領、紀錄行沒有 `target` 欄、沒有 `note` 欄、重疊紀錄的寫法不含對象名稱、表格欄位錯；輸出目錄不在 workspace/ 時拋例外；`--write` 與 `--unit` 併用被拒。對 HEAD 的真實紀錄：`--complete` 零失敗、每一筆都已寫成認領的寫法、副本與讀到的紀錄逐 byte 相同，全部測試前後 `rebuild_info/records/` 逐 byte 不變。
 
-`test_renames.py`（輸出在 `workspace/data_design/test_renames/`）：快照三個檔的解析（標籤含 namespace 與同位址多個名稱、函式名、型別與欄位與 enum 成員名；格式錯時拋例外）；標籤改名的三種狀態與「被刪掉的不算改名」「兩個舊名改成同一個新名」；取代只認完整識別字、一次取代全部（互換的名稱不連鎖）、同一行已有新名的不改並列出；在自建的紀錄上：不加寫入時不改檔，寫入只改 classify 的 `target` 與 `note` 兩欄與 functions 的內文（欄名列、`basis` 欄、欄數不足的列、`_index.md`、`data/` 都不動，CRLF 行尾保留），殘留舊名只算反引號中的，再跑一次沒有東西可改；對 HEAD 的真實紀錄：結束碼 0、沒有要改的取代、沒有殘留舊名、紀錄逐 byte 不變，`renames.tsv` 每一列與兩份快照獨立讀出的標籤相符；輸出目錄不在 workspace/ 時拋例外。
+`test_renames.py`（輸出在 `workspace/data_design/test_renames/`）：快照三個檔的解析（標籤含 namespace 與同位址多個名稱、函式名、型別與欄位與 enum 成員名；格式錯時拋例外）；標籤改名的三種狀態與「被刪掉的不算改名」「兩個舊名改成同一個新名」「同一個舊名在兩個位址改成不同新名時不改」；取代只認完整識別字、一次取代全部（互換的名稱不連鎖）、同一行已有新名的不改並列出（新舊名分在同一列的兩欄也算）；在自建的紀錄上：不加寫入時不改檔，寫入只改 classify 的 `target` 與 `note` 兩欄與 functions 的內文（欄名列、`basis` 欄、欄數不足的列、`_index.md`、`data/` 都不動，CRLF 行尾保留），殘留舊名只算反引號中的，再跑一次沒有東西可改；對 HEAD 的真實紀錄：結束碼 0、沒有要改的取代、沒有殘留舊名、紀錄逐 byte 不變，`renames.tsv` 每一列與兩份快照獨立讀出的標籤相符；輸出目錄不在 workspace/ 時拋例外。

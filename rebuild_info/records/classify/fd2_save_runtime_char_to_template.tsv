@@ -6,7 +6,7 @@ I:0001154b:1	stride_part	名冊緩衝區筆索引乘 0x50 的第二步移位（�
 M:00011555:R	struct_field	`runtime_char.char_id`	0001152f-00011535,00011555,0001155d	agent	EDI 是 runtime 陣列第 EBP 筆；讀出的角色 ID 與名冊該筆的 char_id 比較 【中性寫法】runtime_char +0x08（uint8，`char_id`）	
 M:00011559:R	struct_field	`runtime_char.char_id`	0001154e-00011553,00011559,0001155d,00011561	agent	EBX 是名冊第 ESI 筆；與 runtime 角色 ID 相等才處理，等於 0（角色 0）時另外以 fd2_check_char_is_dead 檢查 runtime 那筆是否死亡，死亡就跳過不寫回 【中性寫法】名冊緩衝區第 ESI 筆（`runtime_char` 版面）+0x08（uint8，`char_id`）	
 I:00011572:0	named_const	`RUNTIME_CHAR_SIZE`	00011572-00011576	agent	memmove 的第 3 個參數（長度）；目的 EBX 為名冊該筆、來源 EDI 為 runtime 那筆，整筆 `runtime_char` 複製，長度等於結構大小 【中性寫法】`RUNTIME_CHAR_SIZE`（0x50）	
-I:0001157e:0	plain_value	memset 長度 6	0001157e-00011586	agent	清除名冊該筆 +0x22～+0x27 的 6 byte（status_flags_block[1..4]、status_paralysis_flag、combat_aux_block[0]），長度不等於任何單一陣列或結構長度	
+I:0001157e:0	plain_value	memset 長度 6	0001157e-00011586	agent	清除名冊該筆 +0x22～+0x27 的 6 byte（`status_turns` 的全部 6 項）；src/ 的寫法見 data/runtime_char.md	
 I:00011580:0	plain_value	memset 填入值 0	00011580,00011586	agent	memset 的第 2 個參數，清零	
 D:00011582:1	field_offset	`offsetof(runtime_char, status_turns)`	00011582-00011586	agent	EBX+0x22 以第 1 個參數傳給 memset，作為 6 byte 清除範圍的起點 【中性寫法】名冊該筆（`runtime_char` 版面）+0x22（`status_turns`[0]）的位址	
 M:0001158e:R	struct_field	`runtime_char.flags`	0001158e	agent	AND 讀改寫，只保留位元 0（死亡） 【中性寫法】名冊該筆（`runtime_char` 版面）+0x05（uint8，`flags`）	

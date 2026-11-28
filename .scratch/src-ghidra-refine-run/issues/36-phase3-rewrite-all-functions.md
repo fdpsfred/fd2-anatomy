@@ -183,5 +183,5 @@ Ghidra 分析時把下列指令的數值當成位址，建了指向程式碼物�
 - 第 33 張交接（逐筆歸類紀錄的現況；改寫每個函式時依改寫後的 src/ 更新該函式的紀錄）：
   - `classify/` 被認領的紀錄已轉錄：`target` 是反引號內的 src/ 寫法，原本的中性寫法在 `note` 最後的「【中性寫法】」之後（`rebuild_info/records/_index.md`）。之後認領的寫法有變動（詞彙補充請求改名）時，改完資料物件紀錄後執行 `python tools/data_design/transcribe.py --write`；`python tools/data_design/renames.py` 要維持結束碼 0（紀錄的反引號中沒有已不存在的識別字）。
   - `note` 與中性寫法中對 src/ 當時寫法的敘述是第 1 階段的觀察，例如「src/ 寫成字面值 N，沒有具名常數」「src/ 的區域變數名 aoe_kind 與此不符」；詞彙設計後多數已不成立（現在有 `ITEM_SPECIAL_*`、`ITEM_TYPE_WEAPON_LAST` 等常數），第 33 張沒有逐筆改。
-  - 類別與詞彙設計的裁決不一致、仍是 `plain_value` 的四筆：I:00010f6b:0、I:000113c1:0、I:00010ab5:0（memset 長度 6）與 I:0001a97f:1（迴圈上限 6）是 `status_turns` 的項數（`rebuild_info/records/data/runtime_char.md`「重大翻案」），`note` 已改成指向該紀錄；類別與認領在改寫對應函式時以補充請求處理。
+  - 類別與詞彙設計的裁決不一致、仍是 `plain_value` 的五筆：I:00010f6b:0、I:000113c1:0、I:00010ab5:0、I:0001157e:0（memset 長度 6）與 I:0001a97f:1（迴圈上限 6）是 `status_turns` 的項數（`rebuild_info/records/data/runtime_char.md`「重大翻案」），`note` 已改成指向該紀錄；類別與認領在改寫對應函式時以補充請求處理。
   - 敘述內容待核對的幾筆（判斷的欄位歸屬沒有問題）：`fd2_item_command_menu_dispatch` I:0001bd11:1 寫「area 0～3 對應模式 2～5」，`data/item_effect.md` 的結論是 `area` 實際值為 0、1、2 與 4；`fd2_ai_score_item_use` M:0001578b:R、M:00015854:R 與 `fd2_execute_ai_item_use` M:000150a2:R、M:000150b5:R 的 `target_side` 說明只寫「0 敵方、1 己方」，沒有提到表中的值 5。

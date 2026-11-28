@@ -14,8 +14,9 @@ changed are copied over rebuild_info/records/classify/, and only when the dry ru
 what is written is the dry run's copy, byte for byte. The tool never decides a writing: it copies
 what the judges wrote.
 
-Records read: rebuild_info/records/ as committed in HEAD plus, with --unit, that unit's working
-files (unit.py's records_copy, the records unit.py check reads). Ghidra with FD2.LE open, Ghidra MCP
+Records read: the classification records of the working tree and the data records committed in
+HEAD plus, with --unit, that unit's working files (unit.py's records_copy, the records unit.py
+check reads). Ghidra with FD2.LE open, Ghidra MCP
 on 127.0.0.1:8089; the facts come from unit.py's cache (facts_for).
 
 Every claim row whose src/ writing is not '-' is transcribed: the whole target cell becomes

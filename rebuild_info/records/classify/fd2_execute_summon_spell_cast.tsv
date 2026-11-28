@@ -188,7 +188,7 @@ I:000285b6:1	stride_part	`RUNTIME_CHAR_SIZE` 0x50 的乘法分解：SHL 2 把索
 I:000285bb:1	stride_part	`RUNTIME_CHAR_SIZE` 0x50 的乘法分解：SHL 4 把 5 倍再乘 16 得 0x50 倍	000285bb,000285c3	agent	加到陣列起點得目標紀錄	
 I:000285c5:0	plain_value	memset 的長度 3：目標 `runtime_char` +0x25～+0x27 的三個狀態 byte	000285c5,000285cd	agent	長度 3 不是 src/ 任何陣列或結構的長度（三個 byte 是 `status_turns`[3..5]）	
 I:000285c7:0	plain_value	memset 的填入值 0	000285c7,000285cd	agent	狀態 byte 清成 0（解除）	
-I:000285c9:1	field_offset	`offsetof(runtime_char, status_turns[STATUS_POISON])`	000285be-000285cd	agent	加到目標紀錄指標上成為 memset 的目的位址，連續清除 +0x25 毒、+0x26 `status_turns`[4]、+0x27 封咒三個狀態 【中性寫法】`runtime_char` +0x25 的欄位位移（status_flags_block[4]，毒），memset 的起點	
+I:000285c9:1	field_offset	`offsetof(runtime_char, status_turns[STATUS_POISON])`	000285be-000285cd	agent	加到目標紀錄指標上成為 memset 的目的位址，連續清除 +0x25 毒、+0x26 `status_turns`[4]、+0x27 封咒三個狀態 【中性寫法】`runtime_char` +0x25 的欄位位移（`status_turns`[3]，毒），memset 的起點	
 S:000285d6:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標數	000285d6,000285da	agent	ESP 為入口 −0x48，+0x54 得 +0xC；目標迴圈的有號上限	
 I:000285dc:0	named_const	`SUMMON_SYLPH_HEAL_BASE`	000285dc,000285ed	agent	遊戲規則數值：成為 fd2_cast_group_hp_heal_spell 的第 4 個參數（基礎治療量） 【中性寫法】風妖精群體治療的基礎治療量 0x320（800）；src/ 寫成字面值 0x320，沒有具名常數	
 S:000285e1:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目標角色 `runtime_char` 索引 byte 陣列的位址	000285e1,000285ed	agent	一次 PUSH 後 ESP 為入口 −0x4C，+0x5C 得 +0x10；成為 fd2_cast_group_hp_heal_spell 的第 3 個參數	
@@ -209,13 +209,13 @@ S:0002863b:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標數	
 S:0002863f:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者在 `data_fd2_battle_runtime_char_array_ptr` 指向的 `runtime_char` 陣列中的索引	0002863f,00028643	agent	兩次 PUSH 後 ESP 為入口 −0x50，+0x54 得 +4；成為第 1 個參數	
 I:0002864d:1	named_const	`SPELL_DARK_WRAITH`	0002864d,00028652	agent	遊戲 ID：等於 0x23 時依序附加三種狀態；都不符合時跳到 0x286B0 【中性寫法】法術 ID 0x23（暗邪鬼，識別字 DARK_WRAITH）；src/ 寫成字面值 0x23，沒有具名常數	
 S:0002864d:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：法術編號（0x20～0x23 的召喚法術）	0002864d	agent	ESP 為入口 −0x48，+0x50 得 +8	
-I:00028654:0	field_offset	`offsetof(runtime_char, status_turns[STATUS_POISON])`	00028654,00028664	agent	callee 的紀錄中第 5 個參數是要附加的狀態在 `runtime_char` 內的 byte 位移，由 callee 選擇欄位 【中性寫法】`runtime_char` +0x25 的欄位位移（status_flags_block[4]，毒），以值傳給 fd2_cast_status_inflict_spell 的第 5 個參數	
+I:00028654:0	field_offset	`offsetof(runtime_char, status_turns[STATUS_POISON])`	00028654,00028664	agent	callee 的紀錄中第 5 個參數是要附加的狀態在 `runtime_char` 內的 byte 位移，由 callee 選擇欄位 【中性寫法】`runtime_char` +0x25 的欄位位移（`status_turns`[3]，毒），以值傳給 fd2_cast_status_inflict_spell 的第 5 個參數	
 S:00028656:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目標角色 `runtime_char` 索引 byte 陣列的位址	00028656,00028664	agent	一次 PUSH 後 ESP 為入口 −0x4C，+0x5C 得 +0x10；成為 fd2_cast_status_inflict_spell 的第 4 個參數	
 S:0002865a:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標數	0002865a,00028664	agent	兩次 PUSH 後 ESP 為入口 −0x50，+0x5C 得 +0xC；成為第 3 個參數	
 I:0002865e:0	named_const	`SPELL_POISON_STRIKE`	0002865e,00028664	agent	遊戲 ID：成為 fd2_cast_status_inflict_spell 的第 2 個參數（法術編號，轉給動畫函式） 【中性寫法】法術 ID 0x1A（毒擊術，識別字 POISON_STRIKE）；src/ 寫成字面值 0x1a，沒有具名常數	
 S:00028660:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者在 `data_fd2_battle_runtime_char_array_ptr` 指向的 `runtime_char` 陣列中的索引	00028660,00028664	agent	四次 PUSH 後 ESP 為入口 −0x58，+0x5C 得 +4；成為第 1 個參數	
 I:0002866c:1	plain_value	寫進 0x53EC4（`data_fd2_battle_spell_aoe_count_and_fx_queue_idx`）的 0：清空效果佇列長度	0002866c,00028686	agent	0 的初始化：第一次附加狀態後歸 0	
-I:00028676:0	field_offset	`offsetof(runtime_char, status_turns[STATUS_SILENCE])`	00028676,00028686	agent	callee 依此位移讀寫目標的狀態 byte 【中性寫法】`runtime_char` +0x27 的欄位位移（combat_aux_block[0]，封咒），以值傳給 fd2_cast_status_inflict_spell 的第 5 個參數	
+I:00028676:0	field_offset	`offsetof(runtime_char, status_turns[STATUS_SILENCE])`	00028676,00028686	agent	callee 依此位移讀寫目標的狀態 byte 【中性寫法】`runtime_char` +0x27 的欄位位移（`status_turns`[5]，封咒），以值傳給 fd2_cast_status_inflict_spell 的第 5 個參數	
 S:00028678:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目標角色 `runtime_char` 索引 byte 陣列的位址	00028678,00028686	agent	一次 PUSH 後 ESP 為入口 −0x4C，+0x5C 得 +0x10；成為第 4 個參數	
 S:0002867c:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標數	0002867c,00028686	agent	兩次 PUSH 後 ESP 為入口 −0x50，+0x5C 得 +0xC；成為第 3 個參數	
 I:00028680:0	named_const	`SPELL_SILENCE`	00028680,00028686	agent	遊戲 ID：成為 fd2_cast_status_inflict_spell 的第 2 個參數 【中性寫法】法術 ID 0x16（封咒術，識別字 SILENCE）；src/ 寫成字面值 0x16，沒有具名常數	

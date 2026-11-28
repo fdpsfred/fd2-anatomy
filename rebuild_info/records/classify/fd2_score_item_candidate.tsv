@@ -7,7 +7,7 @@ I:000158ac:1	named_const	`USE_EFFECT_HEAL_HP_KEEP_ITEM`	000158ac,000158af	agent	
 I:000158bd:1	compiler_idiom	有號除以 2 前取被除數符號的 SAR 31	000158b9-000158c2	agent	EDX=ECX（hp_max）算術右移 31 得 0 或 −1，EAX 減去後再 SAR 1，是 Watcom 把有號 /2 編成向零取整移位的寫法，沒有原始碼數值對應
 I:000158c2:1	plain_value	移位量 1：最大 HP ÷2 的門檻（hp_max/2）	000158b9-000158c6	agent	SAR EAX,1 把 hp_max 除以 2，0x158C4 以有號比較目前 HP 是否大於它；2 是公式中的比例
 I:000158c8:1	named_const	`AI_SCORE_ITEM_HEAL_HALF_TARGET`	000158c4-000158c8,000158d1-000158de	agent	0x158C6 JG 不成立（hp ≤ hp_max/2）時 EAX=3，之後可能 ×3，再加進 EDI 的總分；是 AI 計分規則的數值 【中性寫法】AI 道具計分權重 3：目標目前 HP 大於最大 HP/3、但不大於最大 HP/2 時的單一目標分數
-M:000158d1:R	struct_field	`runtime_char.ai_class`	000158fd-00015903,000158d1	agent	EBX 是 0x15903 算出的 data_fd2_battle_runtime_char_array_ptr + 目標編號×0x50，0x158B9 到 0x158D1 之間沒有改動 EBX；+0x34 即 combat_aux_block（+0x27）的第 0xD byte 【中性寫法】`runtime_char` +0x34（`ai_class`，AI 行為類別與旗標 byte），第 i 個目標那筆
+M:000158d1:R	struct_field	`runtime_char.ai_class`	000158fd-00015903,000158d1	agent	EBX 是 0x15903 算出的 data_fd2_battle_runtime_char_array_ptr + 目標編號×0x50，0x158B9 到 0x158D1 之間沒有改動 EBX；+0x34 即 `ai_class` 【中性寫法】`runtime_char` +0x34（`ai_class`，AI 行為類別與旗標 byte），第 i 個目標那筆
 I:000158d1:1	named_const	`AI_FLAG_HEAL_ITEM_PRIORITY`	000158d1,000158d5-000158de	agent	TEST 的立即數本身就是遮罩；位元成立時 0x158D7-0x158DC 把單一目標分數乘 3 再加進總分 【中性寫法】`runtime_char` +0x34（`ai_class`）的位元 0x80 遮罩：成立時該目標的分數乘 3
 I:000158d9:1	compiler_idiom	乘 3 編成 x×4−x 的 SHL 2	000158d7-000158dc	agent	EBX=EAX、EAX 左移 2 再減 EBX 得 EAX×3；2 只是乘 3 的編碼，原始碼的係數是 3
 S:000158e1:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目標數	000158b5,000158e0,000158e1,000158e5	agent	此處 ESP 為入口 −0x14，[ESP+0x1c] 即入口 +8；與迴圈索引 ESI 以有號 JGE 比較，達到時跳到共用尾段回傳總分

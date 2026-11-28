@@ -10,15 +10,16 @@ new name is a closed fact, and lists the rest for a judge. It decides no name.
 Closed fact (the only renaming the tool does): an address that carries a label in the Ghidra
 snapshot of REV (ghidra_snapshot/labels.txt as committed there; default: the commit stage 2
 started from, data_rollcall.UINT32_BASE) and a label of another name in the snapshot of HEAD. The
-old name is renamed to the new one when the address lost exactly that name set and gained exactly
-one name, and the old name is the name of nothing today (no label, function or src/ identifier): a
-name that is in use again cannot be told from its new use by its spelling. Both snapshots are read
-from git, never from the working tree.
+old name is renamed to the new one when the address gained exactly one name, the old name is the
+name of nothing today (no label, function or src/ identifier: a name that is in use again cannot
+be told from its new use by its spelling) and no other address lost the same name to another new
+name. Both snapshots are read from git, never from the working tree.
 
 Text read: the target and note cells of every classification row, and the whole text of every
 function-level judgment. A name is matched as a whole identifier, with or without backticks. A
-line that already holds the new name next to the old one is left alone and listed (a sentence
-that names both on purpose is the judge's to keep or change).
+line (for a classification row: its target and note together) that already holds the new name
+next to the old one is left alone and listed (a sentence that names both on purpose is the judge's
+to keep or change).
 
 Stale identifiers (listed, never changed): every identifier written in backticks that was an
 identifier of REV (src/ code, labels, functions, and the type, field and enum member names of the
@@ -27,7 +28,8 @@ successor: fields of a struct that was laid out anew, constants and labels that 
 
 Output (--out, default workspace/data_design/renames/, emptied first):
   renames.tsv    addr old new status        status: rename | reused (old name is in use today)
-                                            | ambiguous (the address gained more than one name)
+                                            | ambiguous (the address gained more than one name, or
+                                            the old name became different names at two addresses)
   applied.tsv    file line old new          every replacement (made in the files with --write)
   both.tsv       file line old new          lines left alone: they hold the old and the new name
   stale.tsv      file line column identifier context
@@ -154,6 +156,12 @@ def label_renames(base: dict[str, set[str]], head: dict[str, set[str]], in_use: 
         for old in gone:
             status = "ambiguous" if len(came) > 1 else "reused" if old in in_use else "rename"
             out.append({"addr": addr, "old": old, "new": " ".join(came), "status": status})
+    news = collections.defaultdict(set)
+    for r in out:
+        news[r["old"]].add(r["new"])
+    for r in out:
+        if len(news[r["old"]]) > 1:           # one old name, two successors: its spelling does not say which
+            r["status"] = "ambiguous"
     return out
 
 
@@ -171,13 +179,14 @@ class Renamer:
         self.any = re.compile(r"(?<![A-Za-z0-9_])(?:" + "|".join(map(re.escape, names)) + r")(?![A-Za-z0-9_])") \
             if names else None
 
-    def line(self, text: str) -> tuple[str, list[tuple[str, str]], list[tuple[str, str]]]:
+    def line(self, text: str, around: str | None = None) -> tuple[str, list[tuple[str, str]], list[tuple[str, str]]]:
         """The text with every old name replaced, the (old, new) pairs replaced, and the pairs left
-        alone because the text holds the new name too (then that old name is not replaced)."""
+        alone because around (the text itself when not given: the whole of what the text is a part
+        of) holds the new name too (then that old name is not replaced)."""
         if self.any is None or not self.any.search(text):
             return text, [], []
         found = sorted(set(self.any.findall(text)))
-        both = [(o, self.mapping[o]) for o in found if whole(self.mapping[o]).search(text)]
+        both = [(o, self.mapping[o]) for o in found if whole(self.mapping[o]).search(text if around is None else around)]
         skip = {o for o, _ in both}
         done: list[tuple[str, str]] = []
 
@@ -244,8 +253,12 @@ def run(rec: Path, renames: list[dict], base_ids: set[str], head_ids: set[str], 
         rel = p.relative_to(rec).as_posix()
         raw = p.read_bytes().decode("utf-8")
         lines = raw.split("\n")
-        for i, cell, text in list(text_cells(p, lines)):
-            new, done, kept = ren.line(text)
+        cells = list(text_cells(p, lines))
+        row_text = collections.defaultdict(list)          # a classification row is one line of text
+        for i, cell, text in cells:
+            row_text[i].append(text)
+        for i, cell, text in cells:
+            new, done, kept = ren.line(text, "\t".join(row_text[i]))
             applied += [{"file": rel, "line": i + 1, "old": o, "new": n} for o, n in done]
             both += [{"file": rel, "line": i + 1, "old": o, "new": n} for o, n in kept]
             if new != text:
