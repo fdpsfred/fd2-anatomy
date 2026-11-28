@@ -222,7 +222,11 @@ def build(cov=False, timeout=300, gate=True):
     print("===== %d undefined symbols =====" % len(syms))
     for s in syms[:40]:
         print("  ", s)
-    if not (exe_ok and not syms and not errs):
+    warnings = [l.strip() for l in txt.splitlines() if "Warning!" in l]
+    print("===== %d warnings =====" % len(warnings))
+    for w in warnings:
+        print("  ", w)
+    if not (exe_ok and not syms and not errs and not warnings):
         return 1
     if gate and not cov:
         sys.path.insert(0, str(ROOT / "tools" / "asm_align"))

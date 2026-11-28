@@ -18,6 +18,9 @@ Mainline  : mainline_build(commit) returns FD2.EXE and fd2.map of that commit, b
             the commit's own src/, libs/ and tools/fd2_build/ when the cache has none.
             prune_mainline() keeps the build of the mainline head and of every commit a worktree
             is based on, and deletes the others.
+Unused    : a successful lookup records the time of use. prune_unused() deletes, in every other
+            namespace, the results nothing has looked up for 30 days: what an input or tool
+            change left behind under an old fingerprint.
 Game files: game_dir() is fd2_game_files/ of the main working directory (the folder is not under
             version control, so a linked worktree has none), or the value of FD2_GAME_DIR.
 
@@ -52,6 +55,7 @@ ENTRY_FILE = "entry.json"
 TEMP_PREFIX = ".tmp-"
 TRASH_PREFIX = ".trash-"
 STALE_TEMP_SECONDS = 24 * 3600
+UNUSED_SECONDS = 30 * 24 * 3600
 MAINLINE_NS = "mainline"
 MAINLINE_FILES = ("FD2.EXE", "fd2.map")
 # what a commit's build reads; build_fd2.py holds the compiler flags, so it comes from the commit too
@@ -171,7 +175,13 @@ def lookup(namespace: str, key: str, inputs: Mapping[str, Input]) -> Path | None
     """The directory of the result saved for exactly these inputs, or None."""
     fp = fingerprint(inputs)
     entry = _key_dir(namespace, key) / fingerprint_id(fp)
-    return entry if _valid(entry, fp) else None
+    if not _valid(entry, fp):
+        return None
+    try:
+        os.utime(entry / ENTRY_FILE)        # time of last use, read by prune_unused
+    except OSError:
+        pass                                # being deleted or read-only: the result is still good
+    return entry
 
 
 def store(namespace: str, key: str, inputs: Mapping[str, Input],
@@ -302,13 +312,48 @@ def prune_mainline(repo: Path = REPO, mainline: str = "main") -> list[Path]:
                 being_written = True
         if key_dir.name in keep or being_written:
             continue
-        trash = base / (TRASH_PREFIX + uuid.uuid4().hex)
-        try:
-            os.rename(key_dir, trash)       # all or nothing: fails while a file in it is open
-        except OSError:
-            continue
-        shutil.rmtree(trash, ignore_errors=True)
-        removed.append(key_dir)
+        if _delete_dir(key_dir):
+            removed.append(key_dir)
+    return removed
+
+
+def _delete_dir(path: Path) -> bool:
+    """All or nothing: the rename fails while another process has a file in it open."""
+    trash = path.with_name(TRASH_PREFIX + uuid.uuid4().hex)
+    try:
+        os.rename(path, trash)
+    except OSError:
+        return False
+    shutil.rmtree(trash, ignore_errors=True)
+    return True
+
+
+def prune_unused(max_age: float = UNUSED_SECONDS) -> list[Path]:
+    """In every namespace but the mainline builds, delete the results not looked up (or saved)
+    within max_age seconds, abandoned temporary directories, and keys left empty.
+    Returns what was deleted."""
+    root = cache_root()
+    if not root.is_dir():
+        return []
+    now, removed = time.time(), []
+    for ns in sorted(p for p in root.iterdir() if p.is_dir() and p.name != MAINLINE_NS):
+        for key_dir in sorted(p for p in ns.iterdir() if p.is_dir()):
+            for entry in sorted(p for p in key_dir.iterdir() if p.is_dir()):
+                if entry.name.startswith((TEMP_PREFIX, TRASH_PREFIX)):
+                    if now - entry.stat().st_mtime > STALE_TEMP_SECONDS:
+                        shutil.rmtree(entry, ignore_errors=True)
+                        removed.append(entry)
+                    continue
+                try:
+                    used = (entry / ENTRY_FILE).stat().st_mtime
+                except OSError:
+                    used = entry.stat().st_mtime        # no readable entry file: never valid
+                if now - used > max_age and _delete_dir(entry):
+                    removed.append(entry)
+            try:
+                key_dir.rmdir()                         # only when nothing is left in it
+            except OSError:
+                pass
     return removed
 
 
@@ -319,7 +364,8 @@ def main() -> int:
     sub.add_parser("game-dir", help="print the directory of the real game files")
     b = sub.add_parser("mainline-build", help="print the directory of a commit's FD2.EXE and fd2.map")
     b.add_argument("commit", nargs="?", default="HEAD")
-    p = sub.add_parser("prune", help="delete mainline builds no working directory needs")
+    p = sub.add_parser("prune", help="delete mainline builds no working directory needs and "
+                                     "other results unused for 30 days")
     p.add_argument("--mainline", default="main", help="the mainline branch (default: main)")
     args = ap.parse_args()
     if args.cmd == "where":
@@ -329,7 +375,7 @@ def main() -> int:
     elif args.cmd == "mainline-build":
         print(mainline_build(args.commit))
     else:
-        for path in prune_mainline(mainline=args.mainline):
+        for path in prune_mainline(mainline=args.mainline) + prune_unused():
             print("removed %s" % path)
     return 0
 

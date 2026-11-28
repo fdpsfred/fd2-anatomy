@@ -299,7 +299,7 @@ void fd2_paint_char_sprite_at_world_pos(uint32 char_idx)
     } else if (facing == FACING_LEFT) {
         pitch_delta = -WALK_STEP_PIXELS_PER_FRAME;
     } else if (facing == FACING_UP) {
-        pitch_delta = -WALK_STEP_PIXELS_PER_FRAME * WORK_AREA_PITCH;
+        pitch_delta = -(WALK_STEP_PIXELS_PER_FRAME * WORK_AREA_PITCH);
     } else {
         pitch_delta = WALK_STEP_PIXELS_PER_FRAME;
     }

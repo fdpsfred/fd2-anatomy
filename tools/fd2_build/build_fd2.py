@@ -30,7 +30,8 @@ Usage : python tools/fd2_build/build_fd2.py [--timeout 300]
         builds another source tree (the src/ and libs/ of an exported commit) into DIR/out/,
         with the map and without the gate; tools/shared_cache/ runs an exported commit's own
         copy of this script that way, so these four options are a contract across commits.
-Exit  : 0 iff FD2.EXE was produced with 0 undefined symbols and the gate passed, else 1.
+Exit  : 0 iff FD2.EXE was produced with 0 undefined symbols and 0 compiler or linker warnings
+        and the gate passed, else 1.
 """
 import argparse
 import io
@@ -188,10 +189,15 @@ def parse_undefined(txt):
     return sorted(syms)
 
 
+def parse_warnings(txt):
+    """Every compiler or linker warning line of build.out."""
+    return [line.strip() for line in txt.splitlines() if "Warning!" in line]
+
+
 def build(exe_dir=EXE_DIR, extra_cf="", extra_objs=(), with_map=False, timeout=300,
           gate=True, src=SRC, libs=LIBS):
     """Compile src/ and link exe_dir/out/FD2.EXE; 0 iff it was produced with 0 undefined
-    symbols and the asm_align gate passed. The production build is build(EXE_DIR). A variant
+    symbols and 0 warnings and the asm_align gate passed. The production build is build(EXE_DIR). A variant
     (tools/wgd/covbuild.py) gets its own exe_dir, extra_cf appended to CF, and extra_objs: .obj
     files it already placed in the root of exe_dir, linked after the src objects.
     gate: True = the asm_align gate with the judge's files in tests/asm_align/ (forces the map);
@@ -255,7 +261,11 @@ def build(exe_dir=EXE_DIR, extra_cf="", extra_objs=(), with_map=False, timeout=3
         print("  ... (%d more)" % (len(syms) - 40))
     if with_map:
         print("===== map: %s =====" % (mp if mp.exists() else "NOT PRODUCED"))
-    if not (exe_ok and not syms):
+    warnings = parse_warnings(txt)
+    print("===== %d warnings =====" % len(warnings))
+    for w in warnings:
+        print("  ", w)
+    if not (exe_ok and not syms and not warnings):
         return 1
     if gate:
         sys.path.insert(0, str(ROOT / "tools" / "asm_align"))

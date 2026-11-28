@@ -7,7 +7,7 @@
 
 | 檔案 | 用途 |
 |---|---|
-| `shared_cache.py` | 快取位置（`cache_root`）、遊戲檔位置（`game_dir`）、指紋與結果的存取（`fingerprint`、`lookup`、`store`）、主線建置的取用與清理（`mainline_build`、`prune_mainline`）。CLI：`where`、`game-dir`、`mainline-build [COMMIT]`、`prune [--mainline main]`。 |
+| `shared_cache.py` | 快取位置（`cache_root`）、遊戲檔位置（`game_dir`）、指紋與結果的存取（`fingerprint`、`lookup`、`store`）、主線建置的取用與清理（`mainline_build`、`prune_mainline`）、其他結果的清理（`prune_unused`）。CLI：`where`、`game-dir`、`mainline-build [COMMIT]`、`prune [--mainline main]`。 |
 | `test_shared_cache.py` | 單元測試用暫存的快取目錄與暫存的 git repo（`-k Unit`，不需要 DOSBox-X）；整合測試（`Worktree`）在這個 repo 的暫存 worktree 中檢查已 commit 的 HEAD，`src/`、`libs/`、`tools/`、`tests/` 有未 commit 的改動時不執行。 |
 
 ## 位置規則
@@ -21,7 +21,7 @@
 - 呼叫者把結果依賴的每一項輸入與工具版本列成 `{名稱: 值}`，值可以是 bytes、字串或檔案路徑（取檔案內容）。每一項各算 sha256，全部合起來的 sha256 是指紋編號。要列哪些輸入由使用快取的工具決定。
 - `lookup(namespace, key, inputs)` 只在這組輸入的指紋編號底下找；任何一項輸入改變、增加或減少，指紋編號就不同，等於沒有，回傳 `None`，由呼叫的工具重新產生後 `store`。工具不能假設快取已經存在。
 - `entry.json` 記下每項輸入的 sha256 與每個結果檔的 sha256。讀取時重新計算：輸入不符、`entry.json` 讀不出來、結果檔缺少、多出或內容不符，都當作沒有。
-- 同一個 key 在不同指紋下的結果並存，互不覆蓋：不同 worktree 的工具版本不同時，各用各的。
+- 同一個 key 在不同指紋下的結果並存，互不覆蓋：不同 worktree 的工具版本不同時，各用各的。輸入或工具版本改變後不再被取用的舊結果由清理刪除（見「清理規則」）。
 
 ## 寫入規則
 
@@ -43,7 +43,8 @@
 - 底下有不到一天的 `.tmp-` 暫存資料夾的 commit 正在被別的程序建置，這一份留到下次清理。
 - 刪除前先把整個資料夾改名；有程序正開著其中的檔案時改名失敗，這一份也留到下次清理。
 - 超過一天的 `.tmp-`、`.trash-` 殘留資料夾一併刪除。
-- 其他 namespace 的結果不在這裡清理；同一個 key 留下的舊指紋結果由使用該 namespace 的工具自己處理。
+- 其他 namespace 的結果由 `prune_unused()` 清理：`lookup` 每次成功就把該結果 `entry.json` 的修改時間更新成當下，超過 30 天沒有被取用（也不是這段時間內存入）的結果刪除，清空的 key 資料夾一併移除。輸入或工具版本改變後留在舊指紋底下的結果就是這樣消失的；還有 worktree 在用的舊版本結果因為持續被取用而留著。
+- CLI 的 `prune` 兩種清理都做。
 
 ## 跑法
 
@@ -51,7 +52,7 @@
 python tools/shared_cache/shared_cache.py where                 # 快取位置
 python tools/shared_cache/shared_cache.py game-dir              # 遊戲檔位置
 python tools/shared_cache/shared_cache.py mainline-build HEAD   # 取得（必要時建置）一個 commit 的建置
-python tools/shared_cache/shared_cache.py prune                 # 清理主線建置
+python tools/shared_cache/shared_cache.py prune                 # 清理主線建置與 30 天沒被取用的結果
 python tools/shared_cache/test_shared_cache.py -k Unit          # 單元測試
 python tools/shared_cache/test_shared_cache.py                  # 全部（整合測試要 DOSBox-X 與 Watcom）
 ```

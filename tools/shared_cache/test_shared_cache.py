@@ -132,6 +132,43 @@ class UnitEntries(TempCache):
         self.assertEqual(SC.lookup("ns", "key", self.inputs), first)
         self.assertEqual(SC.lookup("ns", "key", newer), second)
 
+    @staticmethod
+    def age(entry: Path, seconds: float):
+        t = (entry / SC.ENTRY_FILE).stat().st_mtime - seconds
+        os.utime(entry / SC.ENTRY_FILE, (t, t))
+
+    def test_prune_unused_deletes_only_results_not_looked_up_lately(self):
+        newer = {**self.inputs, "text": "tool version 4"}
+        old = SC.store("ns", "key", self.inputs, self.fill)
+        current = SC.store("ns", "key", newer, self.fill)
+        lonely = SC.store("ns", "gone", self.inputs, self.fill)
+        build = SC.store(SC.MAINLINE_NS, "c" * 40, {"commit": "c" * 40}, self.fill)
+        for entry in (old, current, lonely, build):
+            self.age(entry, SC.UNUSED_SECONDS + 60)
+        self.assertEqual(SC.lookup("ns", "key", newer), current)     # a use: no longer old
+        removed = SC.prune_unused()
+        self.assertEqual(sorted(removed), sorted([old, lonely]))
+        self.assertIsNone(SC.lookup("ns", "key", self.inputs))
+        self.assertEqual(SC.lookup("ns", "key", newer), current)
+        self.assertFalse(lonely.parent.exists())                     # the emptied key is gone
+        self.assertTrue(build.is_dir())                              # mainline has its own rule
+        self.assertEqual(SC.prune_unused(), [])
+
+    def test_prune_unused_keeps_fresh_results_and_fresh_temporaries(self):
+        entry = SC.store("ns", "key", self.inputs, self.fill)
+        fresh = entry.parent / (SC.TEMP_PREFIX + "fresh")
+        stale = entry.parent / (SC.TEMP_PREFIX + "stale")
+        for d in (fresh, stale):
+            d.mkdir()
+        t = stale.stat().st_mtime - SC.STALE_TEMP_SECONDS - 60
+        os.utime(stale, (t, t))
+        self.assertEqual(SC.prune_unused(), [stale])
+        self.assertTrue(fresh.is_dir())
+        self.assertEqual(SC.lookup("ns", "key", self.inputs), entry)
+
+    def test_prune_unused_without_a_cache(self):
+        self.assertEqual(SC.prune_unused(), [])
+
     def test_fingerprint_rejects_unhashable_and_empty(self):
         with self.assertRaises(TypeError):
             SC.fingerprint({"n": 3})

@@ -219,7 +219,7 @@ void fd2_walk_step_up(uint32 char_idx)
 
     if ((int)(saved_pos_y - data_fd2_battle_view_window_origin_y) < (int)BATTLE_CURSOR_SCROLL_MARGIN &&
         data_fd2_battle_view_window_origin_y != 0) {
-        scroll_delta_y = -WALK_STEP_PIXELS_PER_FRAME * WORK_AREA_PITCH;
+        scroll_delta_y = -(WALK_STEP_PIXELS_PER_FRAME * WORK_AREA_PITCH);
         scroll_window_flag = 0xFFFFFFFF;
     } else {
         data_fd2_battle_cursor_screen_y--;

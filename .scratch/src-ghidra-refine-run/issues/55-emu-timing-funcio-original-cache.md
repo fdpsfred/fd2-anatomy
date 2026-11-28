@@ -28,5 +28,3 @@ Blocked by: 49
 依據：[spec](../spec.md)。
 
 ## Comments
-
-- 來自[第 49 張](49-shared-cache.md)：共用快取的結果放在 `<快取>/<namespace>/<key>/<指紋編號>/`，同一個 key 在不同指紋下的結果並存、不會互相覆蓋（不同 worktree 的工具版本不同時各用各的）。`tools/shared_cache/` 只清理主線建置；這張票的 namespace 底下，輸入或工具版本改變後留下的舊指紋結果什麼時候刪，要在這張票決定並實作。

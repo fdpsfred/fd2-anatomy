@@ -31,8 +31,8 @@ Blocked by: (none)
 ## Comments
 
 - 結案（2026-11-29）。工具在 `tools/shared_cache/`，規則寫在它的 `_index.md`。
-  - 單元測試 35 項通過；整合測試 5 項在主線的暫存 worktree 與主工作目錄各跑一次，結果相同：主線建置的 `FD2.EXE` 與在該 commit 上直接跑 `build_fd2.py` 的結果逐 byte 相同、`fd2.map` 只差第 3 行；整局差分案例 `ch01_end_turn`、`build_test.py`、golden 場景 `boot`。
+  - 單元測試 38 項通過；整合測試 5 項在主線的暫存 worktree 與主工作目錄各跑一次，結果相同：主線建置的 `FD2.EXE` 與在該 commit 上直接跑 `build_fd2.py` 的結果逐 byte 相同、`fd2.map` 只差第 3 行；整局差分案例 `ch01_end_turn`、`build_test.py`、golden 場景 `boot`。
   - `build_fd2.py` 加了 `--src`、`--libs`、`--out`、`--no-gate`。主線建置執行的是匯出的 commit 自己的那一份 `build_fd2.py`，所以這四個選項是跨 commit 的約定；沒有這些選項的 commit（c28ae7fb 之前）不能為快取重建，會直接報錯。第 3 階段的 worktree 都接在之後的主線上，不受影響。
   - `game_dir()` 保留原本 `build_test.py`、`run_play.py` 就有的環境變數 `FD2_GAME_DIR`；沒有設定時一律是主工作目錄的 `fd2_game_files/`。讀遊戲檔的工具在模組載入時就會執行 `git worktree list`，不在 git 工作目錄內會直接報錯。
-  - 通用的結果存取（`lookup`／`store`）目前只有主線建置在用；[第 52 張](52-wgd-original-result-cache.md)、[第 55 張](55-emu-timing-funcio-original-cache.md) 要自己決定列哪些輸入，以及同一個 key 留下的舊指紋結果什麼時候刪（已寫進兩張票的 Comments）。
-  - 整合測試時發現 `build_test.py` 在主線上因兩個既有的 W106 編譯警告而 `gate_pass` 為 false，與這張票無關，開成[第 78 張](78-build-test-w106-warnings.md)，並列為第 34 張的前置票。
+  - 通用的結果存取（`lookup`／`store`）目前只有主線建置在用；[第 52 張](52-wgd-original-result-cache.md)、[第 55 張](55-emu-timing-funcio-original-cache.md) 只需要決定列哪些輸入。輸入或工具版本改變後留下的舊指紋結果由 `prune_unused()` 清理：超過 30 天沒被取用就刪除。
+  - 整合測試時發現 `build_test.py` 在主線上因兩個 W106 編譯警告而 `gate_pass` 為 false，已在這張票修掉：`aniwalk.c` 與 `rndscene.c` 各一行 `-WALK_STEP_PIXELS_PER_FRAME * WORK_AREA_PITCH`，Watcom 折疊「負的常數乘上 enum 常數」時會報 W106，改成 `-(A * B)` 後沒有警告、`FD2.EXE` 與 baseline 逐 byte 相同。這兩行是第 2 階段把字面值換成常數運算式時寫成的，當時的關卡只比對 hash、不看警告；現在 `build_fd2.py` 與 `build_replay.py` 有任何警告就建置失敗。正式建置、涵蓋率版、C 版、replay 版都是 0 警告，`build_test.py` 的 `gate_pass` 為 true。
