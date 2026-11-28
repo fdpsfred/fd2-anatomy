@@ -75,10 +75,13 @@ I:0002cdf0:1	named_const	`data_fd2_chapter_intro_dialog_anim_frame_idx` 的畫�
 I:0002cdf9:1	plain_value	0：動畫畫格索引繞回第一格	0002cdf9	agent	循環計數的繞回	
 I:0002ce08:1	named_const	BIOS 資料區計時器 tick 計數的線性位址 0x46C，src/ 以 `BIOS_TICK_WORD` 讀同一位址的 word	0002ce08,0002ce0d	agent	硬體位址：重畫後再載入一次	
 M:0002ce0d:R	global	BIOS 資料區 0x46C 計時器 tick 計數的低 16 bit word	0002ce03,0002ce08,0002ce0d,0002ce10	agent	在 0x2CE03 呼叫 fd2_render_chapter_intro_overlay 之後重讀 tick 當新的基準 BX；沒有沿用 0x2CDD4 讀到的值，重畫期間 tick 改變時存的是重畫後的值（src/ 也在呼叫後重讀 `BIOS_TICK_WORD`）	
+M:0002ce12:W	global	`data_fd2_input_int16_regs`（0x53A8D，Watcom union REGS）+1 的 AH byte（`h.ah`）：INT 16h 的輸入 AH（功能號）	0002cdcd,0002ce12,0002ce19,0002ce1e,0002ce23,0002ce25	agent	1 byte 寫入立即數 0x10（讀取延伸鍵盤按鍵）；fd2_check_keyboard_buffer_nonempty 回傳非 0（0x2CDCD 跳來）後寫入，隨即以 int386(0x16, 0x53A8D, 0x53A8D) 呼叫（0x36D98）	
 I:0002ce12:1	named_const	INT 16h 功能號 0x10（讀取延伸鍵盤按鍵），寫進 `data_fd2_input_key_input_mode`（`data_fd2_input_int16_regs` 的 AH）；src/ 寫成字面值 0x10，沒有具名常數	0002cdcd,0002ce12,0002ce19-0002ce25	agent	系統服務編號：fd2_check_keyboard_buffer_nonempty 回傳非 0 時跳來，寫進 REGS 的 AH 後以 int386(0x16, …) 呼叫，返回時 AH 是掃描碼、AL 是 ASCII	
 I:0002ce23:0	named_const	中斷號 0x16（BIOS 鍵盤服務 INT 16h），int386 的第 1 個參數；src/ 寫成字面值 0x16，沒有具名常數	0002ce19,0002ce1e,0002ce23,0002ce25,0002ce2a	agent	最後推入，成為 int386（0x36D98）的 int_no；另兩個參數都是 `data_fd2_input_int16_regs`（0x53A8D）	
+M:0002ce2d:R	global	`data_fd2_input_int16_regs`（0x53A8D，Watcom union REGS）+1 的 AH byte（`h.ah`）：INT 16h 返回的 AH（按鍵掃描碼）	0002ce2a,0002ce2d,0002ce34,0002ce3a,0002ce3c,0002ce3f,0002ce4d,0002ce7a,0002ceac,0002cee7	agent	int386 返回後以 MOVZX 讀 1 byte 掃描碼到 EDX：0xE0、0x52 到 0x2CE41 改寫成 Enter；0x22（G）切換顯示、0x4D／0x4B 移動 0x5412B 選項，其他鍵與 0x54137 指向資料 +2 的 byte 比較	
 I:0002ce34:1	named_const	INT 16h AH=10h 回傳的 AH 值 0xE0（延伸鍵區的鍵，例如數字鍵盤的 Enter）；src/ 寫成字面值 0xe0，沒有具名常數	0002ce2d,0002ce34,0002ce3a,0002ce41	agent	掃描碼：等於 0xE0 時跳到 0x2CE41 改成 0x1C	
 I:0002ce3c:1	named_const	Insert 鍵的掃描碼 0x52；src/ 寫成字面值 0x52，沒有具名常數	0002ce3c,0002ce3f,0002ce41	agent	掃描碼：等於 0x52 時也落到 0x2CE41 改成 0x1C	
+M:0002ce41:W	global	`data_fd2_input_int16_regs`（0x53A8D，Watcom union REGS）+1 的 AH byte（`h.ah`）：改寫後的按鍵掃描碼	0002ce3a,0002ce3f,0002ce41,0002ce48	agent	1 byte 寫入立即數 0x1C（Enter）：把 0xE0、0x52 改寫成確認鍵，隨即 JMP 0x2CF01 重新讀回	
 I:0002ce41:1	named_const	Enter 鍵的掃描碼 0x1C，寫進 `data_fd2_input_key_input_mode`；src/ 寫成字面值 0x1c，沒有具名常數	0002ce41,0002ce48,0002cf01,0002cf08	agent	掃描碼：0xE0 與 0x52 改寫成 Enter 後跳到 0x2CF01 的確認判斷	
 I:0002ce4d:1	named_const	G 鍵的掃描碼 0x22；src/ 寫成字面值 0x22，沒有具名常數	0002ce4d,0002ce50,0002ce52-0002ce6d	agent	掃描碼：等於 0x22 時輪替框架 −0x10 的樂曲索引（0～9）並以 fd2_set_bgm_track_with_fade 播放；src/ 註解寫成 F8，但 F8 的掃描碼是 0x42	
 S:0002ce52:R	local_var	框架 −0x10（uint8）：輪替播放的樂曲索引	0002ce52	agent	INC byte 的讀取端；指令時 ESP 為入口 −0x1C，[ESP+0xC] 即 −0x10	
@@ -102,6 +105,7 @@ I:0002ced2:1	plain_value	0：游標繞回第一個選項	0002ced2	agent	循環�
 M:0002cee3:R	struct_field	`data_fd2_chapter_intro_active_metadata_entry_ptr` 指向的章節開場中繼資料項目 +0x02（uint8）：隱藏選項的熱鍵掃描碼	0002cede,0002cee3,0002cee7,0002cee9	agent	EAX = 0x54137（0x2CD24 存的本章項目位址）；零擴展後與本次按鍵掃描碼 EDX 比較，不等時跳到 0x2CF01	
 M:0002ceeb:R	struct_field	`data_fd2_chapter_intro_active_metadata_entry_ptr` 指向的章節開場中繼資料項目 +0x01（uint8）：熱鍵生效時游標必須所在的選項值	0002ceeb,0002ceef,0002cef5,0002cef7	agent	掃描碼相符後零擴展與 `data_fd2_chapter_intro_menu_cursor_state` 比較，相等時把游標設成 5	
 I:0002cef7:1	named_const	`data_fd2_chapter_intro_menu_cursor_state` 的隱藏選項值 5；src/ 寫成字面值 5，沒有具名常數	0002cee7-0002cef7	agent	只有中繼資料 +0x02 的熱鍵在游標等於 +0x01 時按下才會設成 5；之後不會自動確認，要等下一次 Enter／空白	
+M:0002cf01:R	global	`data_fd2_input_int16_regs`（0x53A8D，Watcom union REGS）+1 的 AH byte（`h.ah`）：按鍵掃描碼（重新讀回）	0002cf01,0002cf08,0002cf0b,0002cf0d,0002cf17	agent	MOVZX 重新讀回 1 byte（0x2CE48 跳來時是改寫後的 0x1C，其他分支是原掃描碼），與 0x1C（Enter）比較；不等時改讀 0x53A8D 的 AL 與 0x20（空白鍵）比較，兩者之一成立才確認選項	
 I:0002cf08:1	named_const	Enter 鍵的掃描碼 0x1C；src/ 寫成字面值 0x1c，沒有具名常數	0002cf01,0002cf08,0002cf0b,0002cf19	agent	掃描碼：`data_fd2_input_key_input_mode`（AH）等於 0x1C 時跳到 0x2CF19 確認	
 I:0002cf14:1	named_const	空白鍵的 ASCII 值 0x20；src/ 寫成字元字面 ' '，沒有具名常數	0002cf0d,0002cf14,0002cf17	agent	讀 0x53A8D `data_fd2_input_int16_regs` 的低 byte（INT 16h 回傳的 AL，ASCII）；不等於 0x20 時跳到 0x2CF3D 不確認	
 I:0002cf19:1	named_const	`data_fd2_chapter_intro_menu_cursor_state` 的選項值 2（出口：進入下一章）；src/ 寫成字面值 2，沒有具名常數	0002cf19,0002cf20,0002cf22-0002cf2c	agent	不等於 2 時先播確認音效，等於 2 時直接呼叫 fd2_chapter_transition_with_intro（由它開確認對話）	

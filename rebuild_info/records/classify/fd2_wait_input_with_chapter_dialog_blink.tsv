@@ -42,10 +42,16 @@ S:0002d989:W	local_var	框架 −0x14 的 byte 區域變數：肖像目前是否
 I:0002d98e:1	named_const	BIOS 資料區計時器 tick 計數的線性位址 0x46C，src/ 以 `BIOS_TICK_WORD` 讀同一位址的 word	0002d98e,0002d993	agent	硬體位址：每次步進結束記下目前 tick	
 M:0002d993:R	global	BIOS 資料區 0x46C 計時器 tick 計數的低 16 bit word	0002d993,0002d996	agent	MOV AX 只改低 16 bit，EAX 高 16 bit 是前一段留下的值（商、倒數舊值或 callee 回傳值），整個 EAX 存進框架 −0x18，但讀回只取低 16 bit	
 S:0002d996:W	local_var	框架 −0x18 的區域變數：上次步進時的 BIOS tick（只有低 16 bit 有意義）	0002d90a,0002d996	agent	ESP 為入口 −0x28，+0x10 得 −0x18	
+M:0002d9a7:W	global	`data_fd2_input_int16_regs`（0x53A8D，Watcom union REGS）+1 的 AH byte（`h.ah`）：INT 16h 的輸入 AH（功能號）	0002d9a1,0002d9a7,0002d9ae,0002d9b3,0002d9b8,0002d9ba	agent	1 byte 寫入立即數 0x10（讀取延伸鍵盤按鍵）；fd2_check_keyboard_buffer_nonempty 回傳非 0 時由 0x2D9A1 直落，隨即以 int386(0x16, 0x53A8D, 0x53A8D) 呼叫（0x36D98）	
 I:0002d9a7:1	named_const	INT 16h 功能號 0x10（讀取延伸鍵盤按鍵），寫進 `data_fd2_input_key_input_mode`（`data_fd2_input_int16_regs` 的 AH）；src/ 寫成字面值 0x10，沒有具名常數	0002d99a-0002d9a1,0002d9a7,0002d9ba	agent	系統服務編號：fd2_check_keyboard_buffer_nonempty 回傳非 0 離開輪詢後，寫進 REGS 的 AH 再以 int386(0x16, …) 呼叫，返回時 AH 被改寫成按鍵掃描碼	
 I:0002d9b8:0	named_const	中斷號 0x16（BIOS 鍵盤服務 INT 16h），int386 的第 1 個參數；src/ 寫成字面值 0x16，沒有具名常數	0002d9ae-0002d9ba	agent	最後推入，成為 int386 的 int_no；另兩個參數都是 `data_fd2_input_int16_regs`（0x53A8D）	
+M:0002d9c2:R	global	`data_fd2_input_int16_regs`（0x53A8D，Watcom union REGS）+1 的 AH byte（`h.ah`）：INT 16h 返回的 AH（按鍵掃描碼）	0002d9bf,0002d9c2,0002d9c9,0002d9ce,0002d9d0,0002d9d3	agent	int386 返回後以 MOVZX 讀 1 byte 掃描碼，與 0xE0、0x52 比較；任一相等時到 0x2D9D5 改寫成 Enter	
 I:0002d9c9:1	named_const	INT 16h AH=10h 回傳的 AH 值 0xE0（延伸鍵區的鍵，例如數字鍵盤的 Enter）；src/ 寫成字面值 0xE0，沒有具名常數	0002d9c2,0002d9c9,0002d9ce	agent	掃描碼：等於 0xE0 時改成 0x1C	
 I:0002d9d0:1	named_const	Insert 鍵的掃描碼 0x52；src/ 寫成字面值 0x52，沒有具名常數	0002d9d0,0002d9d3	agent	掃描碼：等於 0x52 時也改成 0x1C	
+M:0002d9d5:W	global	`data_fd2_input_int16_regs`（0x53A8D，Watcom union REGS）+1 的 AH byte（`h.ah`）：改寫後的按鍵掃描碼	0002d9ce,0002d9d3,0002d9d5	agent	1 byte 寫入立即數 0x1C（Enter）：把 0xE0、0x52 改寫成確認鍵	
 I:0002d9d5:1	named_const	Enter 鍵的掃描碼 0x1C，寫進 `data_fd2_input_key_input_mode`；src/ 寫成字面值 0x1C，沒有具名常數	0002d9d5	agent	掃描碼：0xE0 與 0x52 都改寫成 Enter，讓這些鍵當確認鍵	
+M:0002d9dc:R	global	`data_fd2_input_int16_regs`（0x53A8D，Watcom union REGS）+1 的 AH byte（`h.ah`）：按鍵掃描碼（重新讀回）	0002d9dc,0002d9e3,0002d9e6	agent	MOVZX 重新讀回 1 byte，與 0x53（Delete）比較	
 I:0002d9e3:1	named_const	Delete 鍵的掃描碼 0x53；src/ 寫成字面值 0x53，沒有具名常數	0002d9dc,0002d9e3,0002d9e6	agent	掃描碼：等於 0x53 時改成 0x01	
+M:0002d9e8:W	global	`data_fd2_input_int16_regs`（0x53A8D，Watcom union REGS）+1 的 AH byte（`h.ah`）：改寫後的按鍵掃描碼	0002d9e3,0002d9e6,0002d9e8	agent	1 byte 寫入立即數 0x01（Esc）：把 Delete 改寫成取消鍵	
 I:0002d9e8:1	named_const	Esc 鍵的掃描碼 0x01，寫進 `data_fd2_input_key_input_mode`；src/ 寫成字面值 0x01，沒有具名常數	0002d9e8,0002d9ef	agent	掃描碼：Delete 改寫成 Esc，讓 Delete 當取消鍵；0x2D9EF 讀回當回傳值	
+M:0002d9ef:R	global	`data_fd2_input_int16_regs`（0x53A8D，Watcom union REGS）+1 的 AH byte（`h.ah`）：按鍵掃描碼（重新讀回）	0002d9ef,0002d9f6,0002d9fd	agent	MOVZX 讀回最終掃描碼成為 EAX 回傳值，ADD ESP,0x18 與 POP 後 RET	

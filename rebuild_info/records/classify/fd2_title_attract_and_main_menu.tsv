@@ -177,8 +177,10 @@ I:0001fe2c:1	flag_value	與旗標假 0 比較：選單結束旗標仍為假時�
 S:0001fe2c:R	local_var	框架 −0x2C（int32）：選單迴圈的結束旗標	0001fe2c,0001fe31	agent	[ESP+0x40] 即 −0x2C	
 S:0001fe37:R	local_var	框架 −0x1C（int32）：選單的選項數（1～3）	0001fe37,0001fe40	agent	成為 fd2_render_chapter_status_panel_segments 的第 3 個參數	
 S:0001fe3c:R	local_var	框架 −0x24（int32）：選單面板精靈表的指標（初值 0，0x1FCCB 存入 FDOTHER.DAT 第 7 項）	0001fe37,0001fe3b,0001fe3c,0001fe40	agent	兩個 PUSH 後 [ESP+0x50] 即 −0x24；成為 fd2_render_chapter_status_panel_segments 的第 1 個參數，第 2 個參數是目前選取的 EBP	
+M:0001fe48:W	global	`data_fd2_input_int16_regs`（0x53A8D，Watcom union REGS）+1 的 AH byte（`h.ah`）：INT 16h 的輸入 AH（功能號）	0001fe40,0001fe48,0001fe4f,0001fe54,0001fe59,0001fe5b	agent	1 byte 寫入立即數 0x10（讀取延伸鍵盤按鍵）；主選單迴圈每輪呼叫 0x1FF79 重畫選單後寫入，沒有先檢查按鍵緩衝區，隨即以 int386(0x16, 0x53A8D, 0x53A8D) 阻塞讀鍵（0x36D98）	
 I:0001fe48:1	named_const	INT 16h 的功能號 0x10（讀取擴充鍵盤按鍵，等待按鍵）寫入 AH 槽 `data_fd2_input_key_input_mode`；src/ 寫成字面值 0x10，沒有具名常數	0001fe48,0001fe4f-0001fe5b	agent	硬體介面：0x53A8E 是 0x53A8D 起 REGS 的 AH；之後以同一個 REGS 位址呼叫 int386(0x16)，返回後 AH 是掃描碼、AL 是 ASCII	
 I:0001fe59:0	named_const	中斷號 0x16（BIOS 鍵盤服務）；src/ 寫成字面值 0x16，沒有具名常數	0001fe59,0001fe5b	agent	硬體介面：成為 int386 的第 1 個參數，第 2、3 個參數都是 0x53A8D（`data_fd2_input_int16_regs`）	
+M:0001fe63:R	global	`data_fd2_input_int16_regs`（0x53A8D，Watcom union REGS）+1 的 AH byte（`h.ah`）：INT 16h 返回的 AH（按鍵掃描碼）	0001fe60,0001fe63,0001fe6f,0001fe8f,0001fec3,0001feca	agent	int386 返回後以 MOVZX 讀 1 byte 掃描碼到 EAX，之後只用 EAX：0x48（↑）與 0x50（↓）移動選項（音效後循環），其餘情況再讀 0x53A8D 的 AL（ASCII）與 0x0D、0x20 比較，或 EAX 等於 0xE0、0x52 時確認；本函式沒有改寫 AH	
 S:0001fe6a:R	local_var	框架 −0x1C（int32）：選單的選項數（1～3）	0001fe6a,0001fe6e,0001fe88,0001fea4	agent	[ESP+0x50] 即 −0x1C；減 1 得最後一個選項的索引，上鍵在第 0 項時跳到它、下鍵在它時繞回 0	
 I:0001fe6f:1	named_const	掃描碼 0x48（上方向鍵）；src/ 寫成字面值 0x48，沒有具名常數	0001fe63,0001fe6f,0001fe72,0001fe74-0001fe8d	agent	硬體介面：EAX 是 INT 16h 返回的 AH（0x1FE63），相等時播音效並把選取往上移（第 0 項時繞到最後一項）	
 I:0001fe74:0	plain_value	播放次數 1（fd2_play_sfx_with_handle 的第 3 個參數）	0001fe74,0001fe7c	agent	callee 紀錄：播放次數	

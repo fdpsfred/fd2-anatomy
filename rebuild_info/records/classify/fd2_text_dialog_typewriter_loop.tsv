@@ -119,8 +119,10 @@ I:00019d3a:0	named_const	工作區列距 0x1C8；src/ 寫成字面值 0x1C8，�
 I:00019d44:1	named_const	工作區中戰場視窗左上角的 byte 位移 0x8088；src/ 寫成字面值 0x8088，沒有具名常數	00019d3f,00019d44,00019d49,00019d54	agent	畫面幾何：EAX = [0x53A49] + 0x8088，推入成為 fd2_blit_rectangle 的第 3 個參數	
 I:00019d4a:0	named_const	VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	00019d4a,00019d54	agent	畫面幾何：成為 fd2_blit_rectangle 的第 2 個參數	
 I:00019d4f:0	named_const	VGA 畫面 0xA0000 往下 4 列、往右 4 byte 的位址 0xA0504（4×0x140 + 4）；src/ 寫成字面值 0xA0504，沒有具名常數	00019d4f,00019d54	agent	硬體位址：最後推入、成為 fd2_blit_rectangle 的第 1 個參數	
+M:00019d61:W	global	`data_fd2_input_int16_regs`（0x53A8D，Watcom union REGS）+1 的 AH byte（`h.ah`）：INT 16h 的輸入 AH（功能號）	00019b0e,00019d61,00019d68,00019d6d,00019d72,00019d74	agent	1 byte 寫入立即數 0x10（讀取延伸鍵盤按鍵）；fd2_check_keyboard_buffer_nonempty 回傳非 0（0x19B0E 跳來）後寫入，隨即以 int386(0x16, 0x53A8D, 0x53A8D) 呼叫（0x36D98）	
 I:00019d61:1	named_const	INT 16h 功能號 0x10（讀取延伸鍵盤按鍵），寫進 `data_fd2_input_key_input_mode`（`data_fd2_input_int16_regs` 的 AH）；src/ 寫成字面值 0x10，沒有具名常數	00019d61,00019d68-00019d74	agent	系統服務編號：寫進 REGS 的 AH 後以 int386(0x16, …) 呼叫，返回時 AH 被改寫成按鍵掃描碼	
 I:00019d72:0	named_const	中斷號 0x16（BIOS 鍵盤服務 INT 16h），int386 的第 1 個參數；src/ 寫成字面值 0x16，沒有具名常數	00019d72,00019d74	agent	最後推入，成為 int386 的 int_no；另兩個參數都是 `data_fd2_input_int16_regs`（0x53A8D）	
+M:00019d7c:R	global	`data_fd2_input_int16_regs`（0x53A8D，Watcom union REGS）+1 的 AH byte（`h.ah`）：INT 16h 返回的 AH（按鍵掃描碼）	00019d79,00019d7c,00019d83,00019d8a,00019d8f,00019d94,00019dad,00019db2,00019dcb,00019ddf	agent	int386 返回後以 MOVZX 讀 1 byte 掃描碼到 EAX，之後只用 EAX 分派、不再讀這個 byte：0xE0、0x52、0x1C、0x39 回傳 1（確認），0x01、0x53 回傳 −1（取消），0x4B、0x4D 把 0x53C57 設成 0／1 後繼續迴圈，其他鍵繼續迴圈；本函式沒有改寫 AH	
 I:00019d83:1	named_const	INT 16h AH=10h 回傳的 AH 值 0xE0（延伸鍵區的鍵，例如數字鍵盤的 Enter）；src/ 寫成字面值 0xE0，沒有具名常數	00019d7c-00019d88,00019d99-00019da8	agent	掃描碼：等於 0xE0 時回傳 1（確認）	
 I:00019d8a:1	named_const	Insert 鍵的掃描碼 0x52；src/ 寫成字面值 0x52，沒有具名常數	00019d8a,00019d8d	agent	掃描碼：等於 0x52 時回傳 1（確認）	
 I:00019d8f:1	named_const	Enter 鍵的掃描碼 0x1C；src/ 寫成字面值 0x1C，沒有具名常數	00019d8f,00019d92	agent	掃描碼：等於 0x1C 時回傳 1（確認）	

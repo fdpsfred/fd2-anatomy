@@ -107,6 +107,7 @@ S:000202d2:W	local_var	框架 −0x14 的 int32：色彩循環相位（0～7，�
 I:000202d6:1	named_const	BIOS 資料區計時器 tick 計數的線性位址 0x46C，src/ 以 `BIOS_TICK_WORD` 讀同一位址的 word	000202d6,000202db	agent	硬體位址：載入 EAX 後由 0x202DB 的 MOVSX 以 word 讀取	
 M:000202db:R	global	BIOS 資料區 0x46C 計時器 tick 計數的低 16 bit word（以 MOVSX 有號延伸成 int32）	000202d6,000202db,000202de	agent	位址是硬體固定的全域位置，經 EAX 間接取得；記為這次重畫的 tick	
 S:000202de:W	local_var	框架 −0x1C 的 int32：上次重畫時的 BIOS tick（word 有號延伸）	000202db,000202de	agent	[ESP+0x30] 即入口 −0x1C；寫完 JMP 回 0x201CC 等鍵	
+M:000202e7:W	global	`data_fd2_input_int16_regs`（0x53A8D，Watcom union REGS）+1 的 AH byte（`h.ah`）：INT 16h 的輸入 AH（功能號）	000201d3,000202e7,000202ee,000202f3,000202f8,000202fa,000202ff,00020302	agent	1 byte 寫入立即數 0x10（讀取延伸鍵盤按鍵）；fd2_check_keyboard_buffer_nonempty 回傳非 0（0x201D3 跳來）後寫入，以 int386(0x16, 0x53A8D, 0x53A8D) 讀掉按下的鍵；返回值沒有被讀取，接著直接進入 EBX 由 6 遞減的縮放動畫迴圈（0x1F558 與整頁複製），任意鍵都結束總覽	
 I:000202e7:1	named_const	INT 16h 功能號 0x10（讀取延伸鍵盤按鍵），寫進 `data_fd2_input_key_input_mode`（`data_fd2_input_int16_regs` 的 AH）；src/ 寫成字面值 0x10，沒有具名常數	000202e7,000202ee-000202fa	agent	寫進 0x53A8E（REGS 0x53A8D 的 AH），隨即以 int386(0x16, 0x53A8D, 0x53A8D) 讀掉按下的鍵	
 I:000202f8:0	named_const	中斷號 0x16（BIOS 鍵盤服務 INT 16h），int386 的第 1 個參數；src/ 寫成字面值 0x16，沒有具名常數	000202f8,000202fa	agent	最後推入，成為 int386 的 int_no；屬系統中斷編號	
 I:00020302:1	plain_value	縮小動畫第一格 6（迴圈計數 EBX 起值）	00020302,00020383-00020386	agent	迴圈 EBX = 6～1（DEC 後 TEST/JG），共 6 格	
