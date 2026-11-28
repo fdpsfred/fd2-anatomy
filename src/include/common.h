@@ -63,6 +63,11 @@ enum chapter_id {
     CH01_PROLOGUE_MAP_A = 0x20  /* first prologue map, set by fd2_chapter_01_init */
 };
 
+/* Size of the chapter_id number space. */
+enum chapter_id_range {
+    CHAPTER_COUNT = 30  /* number of chapters (CH01-CH30) = entries of the per-chapter tables indexed by data_fd2_chapter_current_chapter_id */
+};
+
 /* runtime_char.flags bits */
 enum char_flag {
     CHARFLAG_DEAD       = 0x01,
@@ -764,9 +769,6 @@ enum promotion_rule {
     PROMOTED_FORM_BASE          = 0x20, /* first promoted form: basic form + this is the default promotion; index base of data_fd2_battle_class_promotion_data_table */
     PROMOTED_FORM_KEY_ITEM_BASE = 0x32  /* basic form + this is the promotion of a unit that holds its key item; a promotion to a form from here on consumes the item */
 };
-
-/* Chapter count */
-#define CHAPTER_COUNT           30
 
 /* Software interrupt numbers passed to int386(). */
 enum software_interrupt {
