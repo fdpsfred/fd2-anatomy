@@ -22,6 +22,9 @@ import argparse
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
+import shared_cache  # noqa: E402  (where the real game files are)
+
 ROOT = Path(__file__).resolve().parents[2]
 SAV_SIZE = 0x59CB
 OFF_CHAPTER = 0x30C5
@@ -37,14 +40,10 @@ SLOT_CHAPTER = 0xA00
 
 
 def resolve_stock_sav():
-    import os
-    env = os.environ.get("FD2_GAME_DIR")
-    for cand in ([Path(env)] if env else []) + [ROOT / "fd2_game_files",
-                 Path.home() / "Documents" / "fd2-anatomy" / "fd2_game_files"]:
-        p = cand / "FD2.SAV"
-        if p.is_file():
-            return p
-    raise SystemExit("stock FD2.SAV not found")
+    p = shared_cache.game_dir() / "FD2.SAV"
+    if p.is_file():
+        return p
+    raise SystemExit("stock FD2.SAV not found: %s" % p)
 
 
 def crypt(data):

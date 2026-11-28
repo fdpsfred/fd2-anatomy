@@ -38,11 +38,14 @@ import struct
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
+import shared_cache  # noqa: E402  (where the real game files are)
+
 ROOT = Path(__file__).resolve().parents[2]
 SCEN_DIR = ROOT / "tests" / "play" / "scenarios"
 RUN_BASE = ROOT / "workspace" / "fd2_play" / "run"
 GOLDEN_DIR = ROOT / "tests" / "play" / "golden"
-LE_FILE = ROOT / "fd2_game_files" / "FD2.LE"
+LE_FILE = shared_cache.game_dir() / "FD2.LE"
 
 # --- FD2.LE table virtual addresses + runtime_char field offsets ---------
 # These are FD2.LE layout facts taken from Ghidra / src/include (common.h,

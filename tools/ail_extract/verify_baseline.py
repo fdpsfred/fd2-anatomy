@@ -25,12 +25,15 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
+import shared_cache  # noqa: E402  (where the real game files are)
+
 REPO = Path(__file__).resolve().parents[2]
 WS = REPO / "workspace" / "ail_extract"
 STAGE = WS / "baseline_stage"
 CAPTURE = STAGE / "captures"
 TOOLS = REPO / "tools" / "ail_extract"
-GAME = REPO / "fd2_game_files"
+GAME = shared_cache.game_dir()
 # Watcom install (external to repo): honour %WATCOM%, else the home-dir default.
 WATCOM = Path(os.environ.get("WATCOM") or Path.home() / "Documents" / "WATCOM_9.5_series" / "WATCOM_9.5a")
 DOSBOX = "dosbox-x"

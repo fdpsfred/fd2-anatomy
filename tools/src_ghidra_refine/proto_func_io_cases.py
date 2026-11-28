@@ -21,6 +21,10 @@ Usage: python tools/src_ghidra_refine/proto_func_io_cases.py <orig snap prefix> 
 """
 import argparse
 from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
+import shared_cache  # noqa: E402  (where the real game files are)
 
 ROOT = Path(__file__).resolve().parents[2]
 IO = ROOT / "workspace" / "src_ghidra_refine" / "asmalign" / "io"
@@ -90,7 +94,7 @@ def main():
             cases.append(("rle_%x_%s" % (src, tag), "fd2_rle_blit_sprite",
                           "%x,%x,%x,%x,%x,%x" % (src, x, y, scratch, stride, mode),
                           ";".join(cps), out, RLE_GLOBALS))
-    sav = (ROOT / "fd2_game_files" / "FD2.SAV").read_bytes()
+    sav = (shared_cache.game_dir() / "FD2.SAV").read_bytes()
     sp = IO / "fd2_sav.bin"
     sp.write_bytes(sav)
     cases.append(("checksum_fd2sav", "fd2_save_compute_checksum", "%x,%x" % (scratch, len(sav)),

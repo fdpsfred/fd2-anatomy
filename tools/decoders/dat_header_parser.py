@@ -31,6 +31,9 @@ import struct
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
+import shared_cache  # noqa: E402  (where the real game files are)
+
 # tools/decoders/dat_header_parser.py -> decoders -> tools -> fd2_reverse
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -145,7 +148,7 @@ def main() -> int:
         print(f"{'file':14s} {'size':>10s} {'header':>8s} {'N(u32)':>8s} "
               f"{'entries':>8s} {'min':>7s} {'max':>8s}")
         for fname in DAT_FILES:
-            path = REPO_ROOT / "fd2_game_files" / fname
+            path = shared_cache.game_dir() / fname
             if not path.exists():
                 print(f"{fname:14s} (missing)")
                 continue

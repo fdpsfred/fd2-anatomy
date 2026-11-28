@@ -44,6 +44,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
+import shared_cache  # noqa: E402  (where the real game files are)
+
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gen_scenario as gs  # noqa: E402  (crypt / checksum / save offsets)
@@ -53,7 +56,7 @@ TOWN_DIR = ROOT / "tests" / "saves" / "town"
 OUT_DIR = ROOT / "workspace" / "fd2_play" / "battle_saves"
 SCEN_DIR = OUT_DIR / "scenarios"
 RUN_BASE = ROOT / "workspace" / "fd2_play" / "run"
-FD2_LE = ROOT / "fd2_game_files" / "FD2.LE"
+FD2_LE = shared_cache.game_dir() / "FD2.LE"
 INCLUDE = ROOT / "src" / "include"
 
 

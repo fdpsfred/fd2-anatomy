@@ -30,6 +30,9 @@ import json
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
+import shared_cache  # noqa: E402  (where the real game files are)
+
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import macro  # noqa: E402
@@ -37,7 +40,7 @@ import snapshot as S  # noqa: E402
 import wgd  # noqa: E402
 
 REPO = HERE.parents[1]
-FDFIELD = REPO / "fd2_game_files" / "FDFIELD.DAT"
+FDFIELD = shared_cache.game_dir() / "FDFIELD.DAT"
 TABLE = REPO / "tests" / "wgd" / "end_turn.tsv"
 OUT_DIR = REPO / "tests" / "wgd" / "end_turn"
 SAVES = REPO / "tests" / "saves" / "battle"

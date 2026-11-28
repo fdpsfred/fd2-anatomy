@@ -28,8 +28,11 @@ import struct
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
+import shared_cache  # noqa: E402  (where the real game files are)
+
 REPO = Path(__file__).resolve().parents[2]
-FDTXT = REPO / "fd2_game_files" / "FDTXT.DAT"
+FDTXT = shared_cache.game_dir() / "FDTXT.DAT"
 GLYPHS = REPO / "assets" / "text" / "glyph_table.md"
 OUT_DIR = REPO / "workspace" / "proper_noun_inventory"
 

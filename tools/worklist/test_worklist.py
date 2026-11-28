@@ -26,6 +26,9 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
+import shared_cache  # noqa: E402  (where the real game files are)
+
 import capstone
 from capstone import x86
 
@@ -35,7 +38,7 @@ import worklist as W  # noqa: E402
 from test_coverage import parse_le  # noqa: E402
 
 WORK = W.WORK / "test"
-GAME_LE = W.REPO / "fd2_game_files" / "FD2.LE"
+GAME_LE = shared_cache.game_dir() / "FD2.LE"
 CLASSIFICATION = {"class", "category", "target", "decision", "judge", "kind_of", "classification", "meaning"}
 
 

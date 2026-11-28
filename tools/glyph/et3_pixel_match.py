@@ -29,9 +29,12 @@ import struct
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
+import shared_cache  # noqa: E402  (where the real game files are)
+
 # tools/glyph/et3_pixel_match.py -> glyph -> tools -> repo root
 REPO_ROOT = Path(__file__).resolve().parents[2]
-FDOTHER_PATH = REPO_ROOT / "fd2_game_files" / "FDOTHER.DAT"
+FDOTHER_PATH = shared_cache.game_dir() / "FDOTHER.DAT"
 DEFAULT_OUT_CSV = REPO_ROOT / "workspace" / "glyph" / "match" / "glyph_match.csv"
 
 # ET3 fonts ship next to this script

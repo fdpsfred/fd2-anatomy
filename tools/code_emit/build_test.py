@@ -49,25 +49,14 @@ DRIVE_DIR = REPO_ROOT / "workspace" / "emit_drive"
 # because COMMAND.COM truncates long batch lines after %VAR% expansion).
 sys.path.insert(0, str(REPO_ROOT / "tools" / "fd2_build"))
 import build_fd2  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
+import shared_cache  # noqa: E402  (where the real game files are)
 
 CF_MARK = "@PRODUCTION_CF@"
 RUN_CONF = DRIVE_DIR / "run.conf"  # per-worktree dosbox conf, regenerated each run
 
 
-def _resolve_game_dir():
-    """fd2_game_files is gitignored, so a fresh git worktree won't contain it.
-    Resolve order: $FD2_GAME_DIR -> this checkout's fd2_game_files -> the main
-    checkout (absolute; the one place the gitignored game files actually live)."""
-    env = os.environ.get("FD2_GAME_DIR")
-    if env and Path(env).is_dir():
-        return Path(env)
-    local = REPO_ROOT / "fd2_game_files"
-    if local.is_dir():
-        return local
-    return Path.home() / "Documents" / "fd2-anatomy" / "fd2_game_files"
-
-
-GAME_DIR = _resolve_game_dir()
+GAME_DIR = shared_cache.game_dir()
 
 
 def _resolve_watcom():

@@ -13,12 +13,16 @@ import shutil
 import subprocess
 import time
 from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
+import shared_cache  # noqa: E402  (where the real game files are)
 
 import keyinj
 import snapshot
 
 REPO = Path(__file__).resolve().parents[2]
-GAME_DIR = REPO / "fd2_game_files"
+GAME_DIR = shared_cache.game_dir()
 ORIGINAL_EXE = GAME_DIR / "FD2.EXE"
 SLOTS = 99
 # files the game writes while it runs; a copy left in fd2_game_files/ must not leak into a run

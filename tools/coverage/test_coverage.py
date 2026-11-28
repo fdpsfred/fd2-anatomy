@@ -22,11 +22,14 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
+import shared_cache  # noqa: E402  (where the real game files are)
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import coverage as C  # noqa: E402
 
 WORK = C.WORK / "test"
-GAME_LE = C.REPO / "fd2_game_files" / "FD2.LE"
+GAME_LE = shared_cache.game_dir() / "FD2.LE"
 
 
 def ghidra_text(path: str) -> str:

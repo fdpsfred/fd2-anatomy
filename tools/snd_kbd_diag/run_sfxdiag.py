@@ -19,7 +19,9 @@ BLASTER_IRQ = sys.argv[1] if len(sys.argv) > 1 else "5"
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 TOOLS = os.path.join(ROOT, "tools", "snd_kbd_diag")
 AIL_OUT = os.path.join(ROOT, "workspace", "ail_extract", "out")
-GAME = os.path.join(ROOT, "fd2_game_files")
+sys.path.insert(0, os.path.join(ROOT, "tools", "shared_cache"))
+import shared_cache  # noqa: E402  (where the real game files are)
+GAME = str(shared_cache.game_dir())
 # Watcom install (external to repo): honour %WATCOM%, else the home-dir default.
 WATCOM = os.environ.get("WATCOM") or os.path.join(os.path.expanduser("~"), "Documents", "WATCOM_9.5_series", "WATCOM_9.5a")
 STAGE = os.path.join(ROOT, "workspace", "snd_kbd_diag", "sfxdiag_stage")

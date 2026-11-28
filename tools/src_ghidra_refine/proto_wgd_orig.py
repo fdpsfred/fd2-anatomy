@@ -23,6 +23,9 @@ import sys
 import zipfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
+import shared_cache  # noqa: E402  (where the real game files are)
+
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "fd2_diff"))
 sys.path.insert(0, str(ROOT / "tools" / "fd2_play"))
@@ -35,7 +38,7 @@ INCLUDE = ROOT / "src" / "include"
 def header_text():
     """Text of every src/include/*.h; the subsystem headers hold the global declarations."""
     return "\n".join(p.read_text(encoding="utf-8") for p in sorted(INCLUDE.glob("*.h")))
-LE = ROOT / "fd2_game_files" / "FD2.LE"
+LE = shared_cache.game_dir() / "FD2.LE"
 OUT = ROOT / "workspace" / "src_ghidra_refine" / "wgd"
 
 

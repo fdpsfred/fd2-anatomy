@@ -30,8 +30,11 @@ import json
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
+import shared_cache  # noqa: E402  (where the real game files are)
+
 REPO = Path(__file__).resolve().parents[2]
-LE_PATH = REPO / "fd2_game_files" / "FD2.LE"
+LE_PATH = shared_cache.game_dir() / "FD2.LE"
 LAYOUT = REPO / "workspace" / "ail_extract" / "ail_layout.json"
 CODE_BIN = REPO / "workspace" / "ail_extract" / "ail_code.bin"
 DATA_BIN = REPO / "workspace" / "ail_extract" / "ail_data.bin"

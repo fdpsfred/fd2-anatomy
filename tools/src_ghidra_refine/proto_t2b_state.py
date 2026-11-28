@@ -34,6 +34,9 @@ import sys
 import zipfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
+import shared_cache  # noqa: E402  (where the real game files are)
+
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "src_ghidra_refine"))
 import proto_wgd_sym as sym          # noqa: E402
@@ -64,7 +67,7 @@ def decl(name, pointer=False):
     return WIDTH[m.group(1)], int(m.group(3), 16)
 
 
-FDFIELD = ROOT / "fd2_game_files" / "FDFIELD.DAT"
+FDFIELD = shared_cache.game_dir() / "FDFIELD.DAT"
 FDFIELD_BYTES = FDFIELD.read_bytes()
 
 

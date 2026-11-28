@@ -18,10 +18,13 @@ import struct
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
+import shared_cache  # noqa: E402  (where the real game files are)
+
 # tools/decoders/bg_tai_decoder.py -> decoders -> tools -> fd2_reverse
 REPO_ROOT = Path(__file__).resolve().parents[2]
-BG_PATH = REPO_ROOT / "fd2_game_files" / "BG.DAT"
-TAI_PATH = REPO_ROOT / "fd2_game_files" / "TAI.DAT"
+BG_PATH = shared_cache.game_dir() / "BG.DAT"
+TAI_PATH = shared_cache.game_dir() / "TAI.DAT"
 DEFAULT_OUT_DIR = REPO_ROOT / "workspace" / "decoders" / "bg_tai"
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))

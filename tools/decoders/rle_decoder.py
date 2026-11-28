@@ -55,9 +55,12 @@ import struct
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
+import shared_cache  # noqa: E402  (where the real game files are)
+
 # tools/decoders/rle_decoder.py -> decoders -> tools -> repo root
 REPO_ROOT = Path(__file__).resolve().parents[2]
-FDOTHER_PATH = REPO_ROOT / "fd2_game_files" / "FDOTHER.DAT"
+FDOTHER_PATH = shared_cache.game_dir() / "FDOTHER.DAT"
 DEFAULT_OUT_PATH = REPO_ROOT / "workspace" / "decoders" / "rle" / "rle_decoded.pgm"
 
 
@@ -274,7 +277,7 @@ def _self_test() -> int:
     print("rle self-test: PASS (skip / literal / rle-fill / stretched / len / "
           "sized / dialog-pixel)")
 
-    fig = REPO_ROOT / "fd2_game_files" / "FIGANI.DAT"
+    fig = shared_cache.game_dir() / "FIGANI.DAT"
     if fig.exists():
         entry = _read_dat_entry(fig, 0x99)                 # Hano frame_a
         pose0 = struct.unpack_from("<I", entry, 8)[0]

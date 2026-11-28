@@ -27,13 +27,16 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
+import shared_cache  # noqa: E402  (where the real game files are)
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "coverage"))
 import evidence as E  # noqa: E402
 from test_coverage import parse_le  # noqa: E402
 
 WORK = E.WORK / "test"
-GAME_LE = E.REPO / "fd2_game_files" / "FD2.LE"
+GAME_LE = shared_cache.game_dir() / "FD2.LE"
 SNAPSHOT = E.REPO / "ghidra_snapshot"
 DERIVED = ("imm", "addr", "groups", "links")
 STACK_ADJ_TEXT = re.compile(r"^(ADD|SUB) ESP,")

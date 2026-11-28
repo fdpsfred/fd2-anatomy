@@ -32,9 +32,12 @@ import time
 import zipfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
+import shared_cache  # noqa: E402  (where the real game files are)
+
 ROOT = Path(__file__).resolve().parents[2]
 OUT_BASE = ROOT / "workspace" / "src_ghidra_refine" / "stall"
-GAME_DIR = ROOT / "fd2_game_files"
+GAME_DIR = shared_cache.game_dir()
 LLVM = Path(r"C:\Program Files\LLVM\bin")
 SLOTS = 99
 LOG_OFF = [0]

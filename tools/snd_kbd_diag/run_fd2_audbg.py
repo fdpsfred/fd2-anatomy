@@ -8,10 +8,12 @@ audio-content check, so it stays on the tooling side.
 Backs up the game-dir FD2.EXE, drops in the instrumented build, runs ~12s,
 kills DOSBox, reads AUDDBG.TXT, then restores the original FD2.EXE.
 """
-import io, os, shutil, subprocess, time
+import io, os, shutil, subprocess, sys, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-GAME = os.path.join(ROOT, "fd2_game_files")
+sys.path.insert(0, os.path.join(ROOT, "tools", "shared_cache"))
+import shared_cache  # noqa: E402  (where the real game files are)
+GAME = str(shared_cache.game_dir())
 SRC_EXE = os.path.join(ROOT, "tests", "OUT", "FD2.EXE")
 WS = os.path.join(ROOT, "workspace", "snd_kbd_diag")
 # Watcom install (external to repo): honour %WATCOM%, else the home-dir default.

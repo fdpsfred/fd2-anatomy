@@ -25,8 +25,11 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
+import shared_cache  # noqa: E402  (where the real game files are)
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
-GAME = REPO_ROOT / "fd2_game_files"
+GAME = shared_cache.game_dir()
 OUT = REPO_ROOT / "workspace" / "rsrc_unresolved"
 OUT.mkdir(parents=True, exist_ok=True)
 

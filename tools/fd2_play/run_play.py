@@ -27,6 +27,9 @@ import sys
 import time
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
+import shared_cache  # noqa: E402  (where the real game files are)
+
 ROOT = Path(__file__).resolve().parents[2]
 PLAY = ROOT / "tests" / "play"
 SCEN_DIR = PLAY / "scenarios"
@@ -39,17 +42,7 @@ RUN_BASE = ROOT / "workspace" / "fd2_play" / "run"
 DOS4GW = "DOS4GW.EXE"
 
 
-def resolve_game_dir():
-    env = os.environ.get("FD2_GAME_DIR")
-    if env and Path(env).is_dir():
-        return Path(env)
-    local = ROOT / "fd2_game_files"
-    if local.is_dir():
-        return local
-    return Path.home() / "Documents" / "fd2-anatomy" / "fd2_game_files"
-
-
-GAME_DIR = resolve_game_dir()
+GAME_DIR = shared_cache.game_dir()
 
 
 def resolve_dosbox():

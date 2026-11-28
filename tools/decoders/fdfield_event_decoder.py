@@ -28,9 +28,12 @@ import struct
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
+import shared_cache  # noqa: E402  (where the real game files are)
+
 # tools/decoders/fdfield_event_decoder.py -> decoders -> tools -> fd2_reverse
 REPO_ROOT = Path(__file__).resolve().parents[2]
-FDFIELD = REPO_ROOT / "fd2_game_files" / "FDFIELD.DAT"
+FDFIELD = shared_cache.game_dir() / "FDFIELD.DAT"
 
 NUM_CHAPTERS = 30
 TURN_EVENT_OFFSET = 3

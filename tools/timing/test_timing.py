@@ -29,6 +29,9 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
+import shared_cache  # noqa: E402  (where the real game files are)
+
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE))
@@ -238,7 +241,7 @@ class SpecTest(unittest.TestCase):
     def test_ani_frames(self):
         """Walking every frame of an animation ends exactly where the archive's next entry
         starts (the LLLLLL offset table; its last offset is the end sentinel)."""
-        p = REPO / "fd2_game_files" / "ANI.DAT"
+        p = shared_cache.game_dir() / "ANI.DAT"
         d = p.read_bytes()
         n = (struct.unpack_from("<I", d, 6)[0] - 6) // 4
         offs = [struct.unpack_from("<I", d, 6 + 4 * i)[0] for i in range(n)]
@@ -258,7 +261,7 @@ class StateTest(unittest.TestCase):
         the map for a build) and the decoded checkpoint state recorded at snap time."""
         for side in SIDES:
             exe, mp = LIVE["sides"][side]
-            reader = snapshot.reader_for(exe, REPO / "fd2_game_files" / "FDFIELD.DAT", mp)
+            reader = snapshot.reader_for(exe, shared_cache.game_dir() / "FDFIELD.DAT", mp)
             for state in T.STATES:
                 sn = snap(side, state)
                 st = reader.read(sn.ram)

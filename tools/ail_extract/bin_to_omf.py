@@ -42,6 +42,9 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
+import shared_cache  # noqa: E402  (where the real game files are)
+
 # Use omf_writer.py in the same directory
 sys.path.insert(0, str(Path(__file__).parent))
 from omf_writer import (
@@ -910,7 +913,7 @@ class BinToOmfBuilder:
                     return o["file_off"] + (lin - o["base"])
             return None
         # Read directly from FD2.LE
-        le_path = REPO / "fd2_game_files" / "FD2.LE"
+        le_path = shared_cache.game_dir() / "FD2.LE"
         le_bytes_full = le_path.read_bytes()
         body_file_off = linear_to_file_off(body_min)
         body_bytes = bytearray(le_bytes_full[body_file_off : body_file_off + body_size])
@@ -1005,7 +1008,7 @@ class BinToOmfBuilder:
                 if o["base"] <= lin < o["linear_file_end"]:
                     return o["file_off"] + (lin - o["base"])
             return None
-        le_path = REPO / "fd2_game_files" / "FD2.LE"
+        le_path = shared_cache.game_dir() / "FD2.LE"
         le_bytes_full = le_path.read_bytes()
         file_off = linear_to_file_off(range_min)
         body_bytes = bytearray(le_bytes_full[file_off:file_off + total_size])

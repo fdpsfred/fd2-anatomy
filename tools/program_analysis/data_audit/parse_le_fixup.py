@@ -66,11 +66,14 @@ import struct
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "shared_cache"))
+import shared_cache  # noqa: E402  (where the real game files are)
+
 REPO = Path(__file__).resolve().parents[3]
 WORKSPACE = REPO / "workspace" / "data_audit"
 OUT = WORKSPACE / "le_fixups.json"
 
-LE_FILE = REPO / "fd2_game_files" / "FD2.LE"
+LE_FILE = shared_cache.game_dir() / "FD2.LE"
 RAW_IMAGE = WORKSPACE / "le_image_raw.bin"
 
 

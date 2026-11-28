@@ -41,13 +41,16 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
+import shared_cache  # noqa: E402  (where the real game files are)
+
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "src_ghidra_refine"))
 import proto_asmalign_tailmerge_probe as tm  # noqa: E402  (compile_cases)
 import proto_le_flatten as lf  # noqa: E402  (flatten: original LE as loaded)
 
 WS = ROOT / "workspace" / "src_ghidra_refine" / "asmalign" / "auxsyntax"
-ORIG_EXE = ROOT / "fd2_game_files" / "FD2.EXE"
+ORIG_EXE = shared_cache.game_dir() / "FD2.EXE"
 HEADER = '#include "common.h"\nuint32 g;\nvoid f2(void);\n'
 MOD = "eax ecx edx"
 

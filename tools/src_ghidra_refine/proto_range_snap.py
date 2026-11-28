@@ -29,6 +29,9 @@ import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
+import shared_cache  # noqa: E402  (where the real game files are)
+
 ROOT = Path(__file__).resolve().parents[2]
 TOOLS = ROOT / "tools" / "src_ghidra_refine"
 sys.path.insert(0, str(TOOLS))
@@ -36,7 +39,7 @@ import proto_keyinj_run as kr   # noqa: E402  (guest_ram, PROGRESS)
 
 OUT = ROOT / "workspace" / "src_ghidra_refine" / "t23"
 STALL = ROOT / "workspace" / "src_ghidra_refine" / "stall"
-EXE = ROOT / "fd2_game_files" / "FD2.EXE"
+EXE = shared_cache.game_dir() / "FD2.EXE"
 INCLUDE = ROOT / "src" / "include"
 
 

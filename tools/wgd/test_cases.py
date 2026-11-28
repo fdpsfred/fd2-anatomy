@@ -25,6 +25,9 @@ import sys
 import unittest
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
+import shared_cache  # noqa: E402  (where the real game files are)
+
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE))
@@ -63,7 +66,7 @@ def setUpModule():
 
 
 def fdfield():
-    return (REPO / "fd2_game_files" / "FDFIELD.DAT").read_bytes()
+    return (shared_cache.game_dir() / "FDFIELD.DAT").read_bytes()
 
 
 def fdfield_entry(index):
@@ -237,7 +240,7 @@ class HeapAndExceptions(unittest.TestCase):
         battle = max(runchar)
         for side, exe, mp in (("orig", dosrun.ORIGINAL_EXE, None),
                               ("cov", covbuild.EXE, covbuild.MAP)):
-            reader = S.reader_for(exe, REPO / "fd2_game_files" / "FDFIELD.DAT", mp)
+            reader = S.reader_for(exe, shared_cache.game_dir() / "FDFIELD.DAT", mp)
             ram = S.guest_ram(TEST / CASE / side / "snap" / "k00008.sav")
             ptr = {k: reader.value(ram, v) for k, v in S.POINTERS.items()}
             self.assertEqual(S.heap_size(ram, ptr["RUNCHAR"]), battle, side)
@@ -257,7 +260,7 @@ class HeapAndExceptions(unittest.TestCase):
     def test_read_stops_at_the_allocation(self):
         """A runtime_char pointer to a block smaller than the battle count says is read only up to
         the block's usable length."""
-        reader = S.reader_for(dosrun.ORIGINAL_EXE, REPO / "fd2_game_files" / "FDFIELD.DAT")
+        reader = S.reader_for(dosrun.ORIGINAL_EXE, shared_cache.game_dir() / "FDFIELD.DAT")
         ram = bytearray(S.guest_ram(TEST / CASE / "orig" / "snap" / "k00008.sav"))
         ptr = reader.value(bytes(ram), S.POINTERS["RUNCHAR"])
         struct.pack_into("<I", ram, ptr - 4, 0xA4 | 1)
@@ -328,7 +331,7 @@ class Unsampled(unittest.TestCase):
             shutil.rmtree(run.parent, ignore_errors=True)
             (run / "snap").mkdir(parents=True)
             (run / "game").mkdir()
-            shutil.copyfile(REPO / "fd2_game_files" / "FDFIELD.DAT", run / "game" / "FDFIELD.DAT")
+            shutil.copyfile(shared_cache.game_dir() / "FDFIELD.DAT", run / "game" / "FDFIELD.DAT")
             meta = json.loads((src / "run.json").read_text(encoding="utf-8"))
             snaps = []
             for k in (8, 9, 10):

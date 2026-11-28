@@ -22,6 +22,9 @@ import struct
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
+import shared_cache  # noqa: E402  (where the real game files are)
+
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "tools" / "decoders"))
 from dat_header_parser import parse_dat_header, read_dat_entry  # noqa: E402
@@ -45,7 +48,7 @@ def map_attr_indices(m: bytes) -> tuple[int, int, list[int]]:
 
 
 def main() -> int:
-    game = Path(sys.argv[1]) if len(sys.argv) > 1 else REPO / "fd2_game_files"
+    game = Path(sys.argv[1]) if len(sys.argv) > 1 else shared_cache.game_dir()
     field = game / "FDFIELD.DAT"
     shap = game / "FDSHAP.DAT"
     n_field = len(parse_dat_header(field)["entries"])

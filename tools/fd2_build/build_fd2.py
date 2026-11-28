@@ -26,6 +26,10 @@ test-fixture override dir the production build must not see) and drops -Dmain.
 Output: workspace/fd2_build/exe/out/FD2.EXE  (+ obj/*.obj, build.out, fd2.map)
 Usage : python tools/fd2_build/build_fd2.py [--timeout 300]
         (--map is still accepted: the map is always written, the gate reads it)
+        python tools/fd2_build/build_fd2.py --src DIR --libs DIR --out DIR --no-gate
+        builds another source tree (the src/ and libs/ of an exported commit) into DIR/out/,
+        with the map and without the gate; tools/shared_cache/ runs an exported commit's own
+        copy of this script that way, so these four options are a contract across commits.
 Exit  : 0 iff FD2.EXE was produced with 0 undefined symbols and the gate passed, else 1.
 """
 import argparse
@@ -92,11 +96,11 @@ OBJ_OVERRIDE = {"life/main.c": "lifemain"}
 MAIN_OBJ = "lifemain"
 
 
-def src_obj_list():
+def src_obj_list(src=SRC):
     """[(rel, obj)] for every src/*.c, obj stems unique <=8 chars. No tests/ dep."""
     items, reserved = [], set()
-    for p in sorted(SRC.rglob("*.c")):
-        rel = p.relative_to(SRC).as_posix()
+    for p in sorted(src.rglob("*.c")):
+        rel = p.relative_to(src).as_posix()
         if rel in OBJ_OVERRIDE:
             obj = OBJ_OVERRIDE[rel]
         else:
@@ -146,7 +150,7 @@ def gen_build_bat(src_list):
     return "\n".join(L) + "\n"
 
 
-def gen_conf(exe_dir=EXE_DIR, cf=CF):
+def gen_conf(exe_dir=EXE_DIR, cf=CF, src=SRC, libs=LIBS):
     """Independent DOSBox conf: C:=src, D:=Watcom, E:=our isolated exe_dir,
     F:=libs. Autoexec sets the env + CF and runs our src-only build.bat."""
     lines = [
@@ -158,10 +162,10 @@ def gen_conf(exe_dir=EXE_DIR, cf=CF):
         # off restores normal DOS close semantics.
         "[dos]", "network redirector=false",
         "[autoexec]",
-        'mount C "%s"' % str(SRC),
+        'mount C "%s"' % str(src),
         'mount E "%s"' % str(exe_dir),
         'mount D "%s"' % str(WATCOM),
-        'mount F "%s"' % str(LIBS),
+        'mount F "%s"' % str(libs),
         "C:",
         r"if not exist E:\out md E:\out",
         r"if not exist E:\out\obj md E:\out\obj",
@@ -185,29 +189,31 @@ def parse_undefined(txt):
 
 
 def build(exe_dir=EXE_DIR, extra_cf="", extra_objs=(), with_map=False, timeout=300,
-          gate=True):
+          gate=True, src=SRC, libs=LIBS):
     """Compile src/ and link exe_dir/out/FD2.EXE; 0 iff it was produced with 0 undefined
     symbols and the asm_align gate passed. The production build is build(EXE_DIR). A variant
     (tools/wgd/covbuild.py) gets its own exe_dir, extra_cf appended to CF, and extra_objs: .obj
     files it already placed in the root of exe_dir, linked after the src objects.
     gate: True = the asm_align gate with the judge's files in tests/asm_align/ (forces the map);
     a (functions, records) pair = the gate with those files; False = no gate, only for a build
-    whose code is by design not the program compared (-ep instrumentation, a modified src copy)."""
+    whose code is by design not the program compared (-ep instrumentation, a modified src copy,
+    a mainline commit rebuilt for the shared cache: it passed the gate when it was merged).
+    src, libs: the source tree and the vendor library tree, by default this checkout's."""
     if gate:
         with_map = True
     out = exe_dir / "out"
     obj_dir = out / "obj"
     cf = CF + " " + extra_cf if extra_cf else CF
-    if not (LIBS / "ailv3" / "ailv3.lib").is_file():
-        raise SystemExit("missing libs/ailv3/ailv3.lib")
+    if not (libs / "ailv3" / "ailv3.lib").is_file():
+        raise SystemExit("missing %s" % (libs / "ailv3" / "ailv3.lib"))
     obj_dir.mkdir(parents=True, exist_ok=True)
-    src_list = src_obj_list()
+    src_list = src_obj_list(src)
 
     io.open(exe_dir / "fd2.lnk", "w", encoding="latin-1", newline="\n").write(
         gen_lnk(src_list, with_map, extra_objs))
     io.open(exe_dir / "build.bat", "w", encoding="latin-1", newline="\r\n").write(gen_build_bat(src_list))
     conf = exe_dir / "fd2build.conf"
-    io.open(conf, "w", encoding="latin-1", newline="\n").write(gen_conf(exe_dir, cf))
+    io.open(conf, "w", encoding="latin-1", newline="\n").write(gen_conf(exe_dir, cf, src, libs))
 
     exe, done, bout, mp = out / "FD2.EXE", out / "build.done", out / "build.out", out / "fd2.map"
     for f in (exe, done, bout, mp):
@@ -265,8 +271,16 @@ def main():
     ap.add_argument("--map", action="store_true",
                     help="accepted for older callers; the map (out/fd2.map) is always written "
                          "because the asm_align gate reads it")
+    ap.add_argument("--src", type=Path, default=SRC, help="source tree (default: this checkout's src/)")
+    ap.add_argument("--libs", type=Path, default=LIBS,
+                    help="vendor library tree (default: this checkout's libs/)")
+    ap.add_argument("--out", type=Path, default=EXE_DIR,
+                    help="build directory; FD2.EXE and fd2.map go to its out/ (default: %s)" % EXE_DIR)
+    ap.add_argument("--no-gate", action="store_true",
+                    help="skip the asm_align gate (only for rebuilding a commit that already passed it)")
     args = ap.parse_args()
-    return build(EXE_DIR, timeout=args.timeout)
+    return build(args.out.resolve(), with_map=True, timeout=args.timeout, gate=not args.no_gate,
+                 src=args.src.resolve(), libs=args.libs.resolve())
 
 
 if __name__ == "__main__":

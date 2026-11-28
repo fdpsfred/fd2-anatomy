@@ -21,7 +21,10 @@ import struct
 import sys
 from pathlib import Path
 
-GAME = Path(__file__).resolve().parents[3] / "fd2_game_files"
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "shared_cache"))
+import shared_cache  # noqa: E402  (where the real game files are)
+
+GAME = shared_cache.game_dir()
 
 
 def u32(b, off):

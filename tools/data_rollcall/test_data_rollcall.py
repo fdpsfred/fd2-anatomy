@@ -31,6 +31,9 @@ import sys
 import unittest
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
+import shared_cache  # noqa: E402  (where the real game files are)
+
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parents[0] / "coverage"))
@@ -39,7 +42,7 @@ from test_coverage import parse_le  # noqa: E402
 
 R = D.rollcall
 WORK = D.WORK / "test"
-GAME_LE = D.REPO / "fd2_game_files" / "FD2.LE"
+GAME_LE = shared_cache.game_dir() / "FD2.LE"
 SNAP = D.REPO / "ghidra_snapshot"
 TABLE = "| 位址 | 標籤 | 處置 | src/ 寫法 | 依據 |\n| --- | --- | --- | --- | --- |\n"
 REVIEW = "審核者：test-review\n審核結果：通過\n"

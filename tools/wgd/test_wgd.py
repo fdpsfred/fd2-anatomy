@@ -32,6 +32,9 @@ import unittest
 import zipfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
+import shared_cache  # noqa: E402  (where the real game files are)
+
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE))
@@ -94,7 +97,7 @@ def state(side, k):
 
 
 def fdfield_entry(index):
-    d = (REPO / "fd2_game_files" / "FDFIELD.DAT").read_bytes()
+    d = (shared_cache.game_dir() / "FDFIELD.DAT").read_bytes()
     first = struct.unpack_from("<I", d, 6)[0]
     offs = struct.unpack_from("<%dI" % ((first - 6) // 4), d, 6)
     return d[offs[index]:offs[index + 1]]
@@ -179,7 +182,7 @@ class Settle(unittest.TestCase):
 
 class LEAndSymbols(unittest.TestCase):
     def test_objects_against_independent_parser(self):
-        for exe in (dosrun.ORIGINAL_EXE, REPO / "fd2_game_files" / "FD2.LE", BUILD_OUT / "FD2.EXE"):
+        for exe in (dosrun.ORIGINAL_EXE, shared_cache.game_dir() / "FD2.LE", BUILD_OUT / "FD2.EXE"):
             mine, other = S.le_objects(exe), LEImage(exe)
             self.assertEqual([(o.base, o.size) for o in mine], [(b, s) for b, s, _ in other.objs])
             for o in mine:

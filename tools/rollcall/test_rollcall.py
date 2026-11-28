@@ -28,6 +28,9 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
+import shared_cache  # noqa: E402  (where the real game files are)
+
 from capstone import x86
 
 HERE = Path(__file__).resolve().parent
@@ -40,7 +43,7 @@ from test_worklist import body_ranges, disassemble, le_image  # noqa: E402
 
 WORK = R.WORK / "test"
 TESTDATA = HERE / "testdata"
-GAME_LE = R.REPO / "fd2_game_files" / "FD2.LE"
+GAME_LE = shared_cache.game_dir() / "FD2.LE"
 LEAF = "fd2_debug_print_ans_and_length"
 INIT = "fd2_init_runtime_char_for_battle"
 HIT = "fd2_calculate_combat_hit_outcome"
