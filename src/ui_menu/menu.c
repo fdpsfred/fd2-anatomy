@@ -591,8 +591,8 @@ int /* enum inline_action_result */ fd2_player_inline_action_menu_dispatch(int c
     else if (data_fd2_ui_menu_cursor_idx == MENU_SLOT_LEFT) {
         do {
             input_result = fd2_spell_selection_menu_main(char_idx);
-        } while (input_result == 0);
-        if (input_result == -1) {
+        } while (input_result == SPELL_MENU_RETRY);
+        if (input_result == SPELL_MENU_CANCELLED) {
             return INLINE_ACTION_REOPEN;
         }
         fd2_mark_char_acted_this_turn(char_idx);
