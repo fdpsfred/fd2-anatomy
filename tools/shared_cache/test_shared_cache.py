@@ -438,9 +438,11 @@ class Worktree(unittest.TestCase):
                 encoding="utf-8"))
             results.append({k: res[k] for k in ("gate_pass", "build_ok", "failure_mode",
                                                 "missing_game_files", "error_count",
-                                                "tests_passed", "tests_failed")})
+                                                "warnings", "tests_passed", "tests_failed")})
         self.assertEqual(results[1]["missing_game_files"], [])
-        self.assertTrue(results[1]["gate_pass"])
+        self.assertTrue(results[1]["build_ok"])
+        self.assertEqual(results[1]["failure_mode"], "completed")
+        self.assertEqual(results[1]["tests_failed"], 0)
         self.assertGreater(results[1]["tests_passed"], 0)
         self.assertEqual(results[0], results[1])
 

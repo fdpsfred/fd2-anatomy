@@ -1,7 +1,7 @@
 # 34: 完整案例集起點
 
 Status: ready-for-agent
-Blocked by: 33, 59, 73, 74, 75
+Blocked by: 33, 59, 73, 74, 75, 78
 
 ## What to build
 
