@@ -36,3 +36,4 @@ Blocked by: 49
 依據：[spec](../spec.md)。
 
 ## Comments
+- 第 73 張交接：第 73 張以暫存腳本做過兩種比對，正式工具要能重現。（1）兩個重建版建置逐符號比對：fixup 位置與相對呼叫／跳躍的目標換成名稱加位移；指令內含 fixup 時要整條指令一起處理，否則線性反組譯會失去同步。（2）資料符號對原版逐 byte 比對：第 73 張改動的 `data_fd2_battle_item_effect_table`（0x602AD，4945 byte）、`data_fd2_orphan_packed3_table`（0x60181，300 byte）、`data_fd2_battle_teleport_dest_world_x`／`_y`（0x51CF9，8 byte）當時與原版相同，repo 內目前只有 `tests/table/table.c` 檢查其中幾個 byte。踩過的坑見第 73 張「機器碼比對」一則。
