@@ -199,10 +199,11 @@ RELOC 看不出來（見「盲點」），這種改動屬於改到 code 或 data
 
 2. **靜態 review 對照紀錄**（第 1 層）：每個受影響函式的 `rebuild_info/records/review/<函式>.md` 依改動後的 src/ 更新，
    每段的檢查項目與格式見 `records/_index.md`「review/」一節；確認 fixup 指向的符號時可用 host WDISASM 反組譯 `.obj`
-   （`build_test/workflow.md`）。寫完點名，末行 `failures 0`：
+   （`build_test/workflow.md`）。寫完點名，末行 `failures 0`（真實紀錄一律加這兩個選項：`--overlap` 容許詞彙設計後與
+   直接位址封閉事實重疊的紀錄，`--transcribed` 要求每筆 `named_const` 都是轉錄後的 src/ 寫法）：
 
    ```
-   python tools/rollcall/rollcall.py
+   python tools/rollcall/rollcall.py --overlap --transcribed
    ```
 
 3. **既有回歸測試**：

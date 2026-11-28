@@ -183,7 +183,13 @@ class Candidates(Base):
 
     def test_fields_aid(self):
         keys = sorted(self.cand(["struct:runtime_char"]))
-        rows = PL.struct_fields(self.recs, keys, ["runtime_char"])
+        # the aid reads neutral writings ("runtime_char +0x3C"); a transcribed record keeps its
+        # neutral writing at the end of its note (tools/data_design/transcribe.py)
+        marker = chr(0x3010) + "中性寫法" + chr(0x3011)
+        neutral = {k: dict(self.recs[k], target=self.recs[k]["note"].split(marker, 1)[1]
+                           if marker in self.recs[k]["note"] else self.recs[k]["target"]) for k in keys}
+        self.assertTrue(any(marker in self.recs[k]["note"] for k in keys))
+        rows = PL.struct_fields(neutral, keys, ["runtime_char"])
         offs = [int(r["offset"].split("+")[1], 16) for r in rows]
         self.assertEqual(offs, sorted(offs))
         self.assertIn(0x3C, offs)
