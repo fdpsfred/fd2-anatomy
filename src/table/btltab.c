@@ -128,7 +128,7 @@ const int32 data_fd2_battle_tile_attr_dp_modifier_table[6] = {
  *
  * Raw bytes @ 0x51A87 (LE): 0d 00 00 00  = 13.
  * ---------------------------------------------------------------- */
-const uint32 data_fd2_battle_view_window_width_tiles = 13;
+const uint32 data_fd2_battle_view_window_width_tiles = BATTLE_VIEW_COLS;
 
 /* ----------------------------------------------------------------
  * data_fd2_battle_view_window_height_tiles @ 0x51A8B  (4 bytes, dword scalar)
@@ -157,7 +157,7 @@ const uint32 data_fd2_battle_view_window_width_tiles = 13;
  *
  * Raw bytes @ 0x51A8B (LE): 08 00 00 00  = 8.
  * ---------------------------------------------------------------- */
-const uint32 data_fd2_battle_view_window_height_tiles = 8;
+const uint32 data_fd2_battle_view_window_height_tiles = BATTLE_VIEW_ROWS;
 
 /* ----------------------------------------------------------------
  * data_fd2_chapter_event_handler_table @ 0x51B91

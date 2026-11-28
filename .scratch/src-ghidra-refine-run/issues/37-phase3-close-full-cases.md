@@ -1,7 +1,7 @@
 # 37: 完整案例集收尾與「只做靜態 review」清單
 
 Status: ready-for-agent
-Blocked by: 36, 63, 64
+Blocked by: 36, 63, 64, 76
 
 ## What to build
 

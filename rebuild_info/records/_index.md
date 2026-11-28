@@ -232,7 +232,7 @@ UTF-8、tab 分隔，第一行是欄名 `key class target basis judge note range
 
 | 位址 | 全域 | 型別 | 依據 |
 | --- | --- | --- | --- |
-| 00051a83 | data_fd2_battle_anim_phase | uint8 | 00012345, 00012350 |
+| 00051a83 | data_fd2_battle_cursor_overlay_mode | uint32 /* enum cursor_overlay_mode */ | 000115dc-000115ea, 000122e6, 000126d0, 00011b87, 00012d1f, 00012d28 |
 ```
 
 | 欄 | 內容 |

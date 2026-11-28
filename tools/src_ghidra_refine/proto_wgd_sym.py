@@ -44,7 +44,7 @@ STALL = ROOT / "workspace" / "src_ghidra_refine" / "stall"
 SCALARS = {"chapter": ("data_fd2_chapter_current_chapter_id", 4),
            "turn": ("data_fd2_battle_turn_counter", 4),
            "active": ("data_fd2_ui_play_active_flag", 1),
-           "end": ("data_fd2_chapter_event_or_battle_end_code", 4),
+           "end": ("data_fd2_battle_end_code", 4),
            "seed": ("data_fd2_shared_rng_seed", 2)}
 
 

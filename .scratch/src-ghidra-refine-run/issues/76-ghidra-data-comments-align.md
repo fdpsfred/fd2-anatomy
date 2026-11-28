@@ -1,0 +1,33 @@
+# 76: Ghidra 資料位址的註解與 src/ 對齊
+
+Status: ready-for-agent
+Blocked by: 36, 63, 64
+
+## What to build
+
+`rebuild_info/src_conventions.md` 規定註解以 src/ 為準、Ghidra 跟隨。函式的 plate 由 `tools/ghidra_align/` 在第 3 階段逐函式換成 src/ 標頭，但資料位址上的 PRE 與 PLATE 註解沒有任何工具比對，也沒有任何一張票負責。這些註解大多是早期分析留下的筆記，還帶著舊的全域與函式名、匈牙利式欄位名（`bTeam`、`bPortrait_id`），以及 `emit_action`、`link_vendor`、`emit_c_const`、`skip_unreachable_data` 這類已完工 pipeline 的流程字樣與「Re-verify」「Method A-E」的驗證流水帳。
+
+規模（第 74 張以 HEAD 快照 `ghidra_snapshot/comments.txt` 統計）：2847 則註解中，含上述流程字樣的 1192 則，其中函式位址上約 690 則（第 3 階段的 plate 對齊會整份換掉），資料位址上約 635 則（object 2 的 PRE 606 則、PLATE 31 則，object 3 的 PRE 29 則、PLATE 2 則）；含匈牙利式欄位名的 177 則、含舊的 `data_string_` 名稱的 66 則（有重疊）。
+
+做法：
+
+1. 先決定資料位址註解的規則，寫進 `rebuild_info/src_conventions.md`：有 src/ 宣告的全域，註解與 src/ 宣告旁的註解是同一份文字（或寫明另一種對應方式）；外部函式庫、對齊空白與 src/ 沒有對應的資料，註解只寫依 asm 與資料 byte 確認的事實，不寫流程與驗證過程。
+2. 依規則決定工具的做法：擴充 `tools/ghidra_align/` 比對資料註解，或另寫點名；工具只產證據、不預填內容，每則註解的內容由判斷者依 asm 寫。
+3. 逐則處理第 2 項列出的每則資料註解（不抽樣）。下列已知項目一併處理：
+   - `rebuild_info/records/data/object2_000521b3.md`（0x521B3～0x52538）與 `object2_00052539.md`（0x52539～0x5276A，70 段）：只改了與設計結論抵觸的註解，其餘仍有舊的函式名、匈牙利式欄位名與流程字樣。
+   - 0x53AFB、0x53B17、0x53BE7、0x53BEB 的 plate 仍是舊名或舊說法（`object2_00053a81.md` 的套用者回報）。
+   - `BYTE_ARRAY_000615FD`、`data_orphan_615fd_unknown_blob_1024b` 的說法（0x4E48D、0x4E52D、0x4E53E、0x4E555 四個存取函式與 0x61955 一帶的 plate）：0x615FD 現在是道具表的最後 1 byte（第 73 張）。
+
+放在第 3 階段的三張改寫票之後：改寫期間的詞彙補充請求還會改全域名稱，註解要在名稱定案後才對齊。
+
+## Acceptance criteria
+
+- [ ] 資料位址註解的規則寫進 `rebuild_info/src_conventions.md`
+- [ ] 比對工具有測試（對執行中的 Ghidra 實跑、真實資料），報告零差異
+- [ ] 資料位址上沒有 `emit_action` 等流程字樣、驗證流水帳、已不存在的名稱
+- [ ] Ghidra 修改沒有 error bookmark，存檔後匯出的快照與修改在同一個 commit
+- [ ] 受影響的 `_index.md` 已更新
+
+依據：[spec](../spec.md)；來源：[第 74 張](74-phase2-leftover-ghidra-and-tool-data.md)第 10 項。
+
+## Comments

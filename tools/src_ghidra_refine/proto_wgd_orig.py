@@ -51,7 +51,7 @@ SEED = gaddr("data_fd2_shared_rng_seed")
 TURN = gaddr("data_fd2_battle_turn_counter")
 ACTIVE = gaddr("data_fd2_ui_play_active_flag")
 CHAPTER = gaddr("data_fd2_chapter_current_chapter_id")
-END = gaddr("data_fd2_chapter_event_or_battle_end_code")
+END = gaddr("data_fd2_battle_end_code")
 
 
 def obj3_delta(le, mem):

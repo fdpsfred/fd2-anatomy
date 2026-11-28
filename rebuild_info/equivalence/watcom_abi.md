@@ -205,7 +205,7 @@ dispatch sites（`fd2_main_menu_dispatcher @ 0x25f10/0x260f5`,
 | 群組 | dispatch 表 |
 | --- | --- |
 | `fd2_chapter_NN_post_action` | `data_fd2_chapter_post_action_handler_table @ 0x51B19`（30 slot） |
-| `fd2_chapter_event_handler_*` | `data_fd2_battle_ai_post_action_consequence_table @ 0x51B91` |
+| `fd2_chapter_event_handler_*` | `data_fd2_chapter_event_handler_table @ 0x51B91`（90 slot） |
 
 `0x51B19` dispatch sites（5）：`fd2_game_main_loop @ 0x1197b`,
 `fd2_tick_status_effects_and_show_messages @ 0x1a94d`,

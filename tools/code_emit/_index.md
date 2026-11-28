@@ -21,7 +21,7 @@
 `tools/code_emit/data/routing.json`:`address → {name, target, phase, done, asm, reviewed}`。
 - `done` = 已 emit C;`reviewed` = 已經 workflow 復驗通過。
 - **進度 = `reviewed` 欄**;per-function commit 是斷點。任何中斷後重跑零成本續做。
-- 同一 `data/` 子夾另存 `emit_issues.json`(emit 時記的等價性疑慮) 與 `routing.md`(function→檔的人類可讀路由表 + 修正規則);三者皆非 script 可重生的 primary input,依 tools 慣例放 `tools/code_emit/data/`(原在 `src/`,已移出讓 `src/` 只留重建的程式本體)。
+- 同一 `data/` 子夾另存 `emit_issues.json`(emit 時記的等價性疑慮) 與 `routing.md`(function→檔的人類可讀路由表 + 修正規則);三者皆非 script 可重生的 primary input,依 tools 慣例放 `tools/code_emit/data/`(原在 `src/`,已移出讓 `src/` 只留重建的程式本體)。emit 階段已完成,`emit_issues.json` 是當時記下的疑慮的歷史紀錄:src/ 註解以位址鍵引用其中的條目,條目中的全域與函式名稱停在當時,之後的改名不回寫,現行名稱以 src/ 與 Ghidra 為準。
 
 進度查詢:`python tools/code_emit/next_batch.py --stats`
 

@@ -1,7 +1,7 @@
 """Enumerate the complete set of chapter-event-handler indices that are
 *referenced as a dispatch target* by FDFIELD.DAT across all 30 chapters.
 
-The 90-entry dispatch table data_fd2_battle_ai_post_action_consequence_table
+The 90-entry dispatch table data_fd2_chapter_event_handler_table
 (0x51B91) is reached at runtime by FOUR paths, each sourcing its table index
 from a different sub-region of the per-chapter tile_event_data_table blob
 (FDFIELD resource chapter_id*3+1):

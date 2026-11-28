@@ -1,6 +1,6 @@
 # 74: 第 2 階段留下的 Ghidra 整理與工具資料中的舊名
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 60
 
 ## What to build
@@ -21,11 +21,11 @@ Blocked by: 60
 
 ## Acceptance criteria
 
-- [ ] 清單每一項都依 asm 與紀錄原文核對過，結論與做法寫在本票 Comments
-- [ ] Ghidra 沒有任何 `LE_PAGE_` 標籤，兩支工具不再有略過它的樣式，工具的測試通過
-- [ ] Ghidra 的修改沒有 error bookmark，存檔後匯出的快照與修改在同一個 commit
-- [ ] `python tools/data_rollcall/data_rollcall.py --complete` 與 `consistency.py` 在本票的修改後仍然通過
-- [ ] 受影響的 `_index.md` 已更新
+- [x] 清單每一項都依 asm 與紀錄原文核對過，結論與做法寫在本票 Comments
+- [x] Ghidra 沒有任何 `LE_PAGE_` 標籤，兩支工具不再有略過它的樣式，工具的測試通過
+- [x] Ghidra 的修改沒有 error bookmark，存檔後匯出的快照與修改在同一個 commit
+- [x] `python tools/data_rollcall/data_rollcall.py --complete` 與 `consistency.py` 在本票的修改後仍然通過
+- [x] 受影響的 `_index.md` 已更新
 
 依據：[spec](../spec.md)。
 
@@ -36,3 +36,14 @@ Blocked by: 60
 - 第 60 張第六批 B 交接：第 7 項（命名一致性）加上 `fd2_chapter_event_handler_3d__ch26_wode_recruit` 的 wode 依 `assets/proper_nouns.md` 應為 ward（0x35790，`param_fd2_load_dat_resource.md`）；另有一項資料寫法：`src/table/btltab.c` 的 `data_fd2_battle_view_window_width_tiles = 13`、`..._height_tiles = 8` 的初值可以寫成 `BATTLE_VIEW_COLS`、`BATTLE_VIEW_ROWS`（資料 byte 不變，0x12715-0x12724、0x13363-0x13374；`param_fd2_composite_battle_tile_map.md` 交給已 commit 的 `object2_000514ca`），在這裡或以該單位重看處理。
 - 第 60 張第十批交接：第 6 項（函式改名）加上 `consts_ui_sprite_index.md`「## 交出的事項」第 3 則：`fd2_animate_combat_speech_bubbles`（0x1EB05）播的是戰鬥面板展開動畫，`fd2_render_chapter_status_panel_segments`（0x1FF79）畫的是標題主選單的選項，兩個名稱與行為不符（0x1EB64、0x1FF83）。
 - 第 73 張交接：（第 4 項）道具表起點改成 0x602AD、`item_effect` 版面整個前移 1 byte、孤立表 300 byte 之後，`tools/src_refine/data/src_info*.json`、`tools/data_emit/data/data_routing.json`、`tools/program_analysis/data_audit/build_worklist.py`、`rebuild_info/records/classify/` 的說明文字仍是舊起點與「回傳該筆 +1」；`item_effect.md`、`consts_item_use_effect.md`、`spell_effect.md` 的「## 套用」是相對當時 src/ 的步驟，內容是舊版面；`.claude/skills/fd2-knowledge/` 的道具表位移（0x540AC／0x792C1）與搜尋樣式 `0B 01 0A 00 5F 00` 要對照新起點核對（依 `assets/tables/_index.md`，0x602AD 對應檔案位移 0x540AD；0x540AC 是否就是 0x0B 那個 byte、0x792C1 是否已是表的起點，尚未對檔案驗證）；`rebuild_info/records/data/rest_battle_btl_aisc.md` 仍以 `pItem[0x10]` 引用 src/。（第 10 項）Ghidra 註解仍有 `BYTE_ARRAY_000615FD`、`data_orphan_615fd_unknown_blob_1024b` 的說法（0x4E48D、0x4E52D、0x4E53E、0x4E555 四個存取函式與 0x61955 一帶的 plate），0x615FD 現在是道具表的最後 1 byte。
+- 結案（逐項結論與做法）：
+  1. `LE_PAGE_n`：Ghidra 剩下的正好是清單上落在指令起點的 20 個，位址都符合 0xE548 +（n − 1）× 0x1000，全部刪除，Ghidra 已沒有 `LE_PAGE_` 標籤。`tools/asm_align/asm_align.py`、`tools/program_analysis/data_audit/build_worklist.py` 與同樣有此樣式的 `tools/src_ghidra_refine/proto_asmalign_insncmp_cs.py` 不再略過這個前綴；`test_asm_align.py` 53 項通過，正式建置的組語比對關卡通過（`8c8e4cac`）。
+  2. AIL 字串（含第 9 項的 9 個）：19 個字串項目逐一核對指令 fixup 存的位址後，改從真正的起點定義，標籤連同位址後綴移到新位址；0x51638 的名稱補上 `patch_u`（字串是 "... bank %u, patch %u\n"）；0x513F8、0x5166C 的項目原本多含 NUL 之後的 1 byte 填充，改成到 NUL 為止。填充 byte 與 0x51498～0x5149B、0x514A0～0x514A3、0x514A8 三段都不定義成資料項目（沒有程式讀取，與這一區其他填充一致）。舊位址上的 PRE 註解刪除，新位址寫英文 plate。兩份紀錄的標籤表與說明已改成最終狀態（`8c8e4cac`）。
+  3. EMU387 `__int7` 內部：寫成已知限制、不整理，理由與逐項清單寫在 `rebuild_info/link/code_coverage.md`「函式本體內的非指令 byte」：EMU387 由 wlink 從 Watcom 的 `EMU387.LIB` 原樣連結，src/ 沒有對應，重建版與 Ghidra 的定義無關；相關標籤在資料點名中已處置為 `外部`（`8c8e4cac`）。
+  4. 已完工 pipeline 的工具資料：`tools/code_emit/data/emit_issues.json`、`tools/data_emit/data/data_routing.json`、`tools/src_refine/data/src_info.json`、`src_info_by_name.json` 標註為歷史紀錄，不改名也不刪除（emit_issues.json 被 src/ 註解以位址鍵引用；四個檔都沒有現行工具讀取），說明寫在三個工具的 `_index.md`。以名稱查位址的程式改成新名：`tools/src_ghidra_refine/proto_t2b_state.py`、`proto_wgd_orig.py`、`proto_wgd_sym.py`；`tools/chevt_audit/enum_live_consequence.py` 的說明文字。以 Ghidra 現有標籤掃過 tools/ 全部程式碼，其餘不存在的 `data_fd2_` 名稱都是測試的合成名稱。知識庫：`rebuild_info/equivalence/watcom_abi.md` 與 `rebuild_info/records/_index.md` 的範例改成新名；`program_info/` 的舊名由第 4 階段的知識庫票核對。`rebuild_info/records/classify/` 說明欄與 `functions/` 內文的舊名交第 33 張（見該票 Comments「第 74 張交接」）。`tools/src_refine/data/baseline_hash.txt` 中的舊名是各次 baseline 的歷史說明，不改。
+  5. 兩份紀錄的決定表：重跑 `plan.py` 後 `unit.py check` 對兩個單位都失敗，原因不只舊名：證據用途欄還有反編譯區域變數名的改變（`iVar4`→`iVar5`）、欄位改名，以及之後其他單位認領了同值的候選。對全部單位執行到第 11 個時，`runtime_char`、`base_screen_dimensions`、`base_work_area_geometry`、`base_composite_area` 四個都有同樣的情形，這是已 commit 單位的普遍性質，不是這兩份紀錄的錯。紀錄的正本 `## 紀錄對應` 仍由資料點名檢查（`--complete` 零失敗），所以不重看；這個性質與「重看時才重寫決定表」寫進 `tools/data_design/_index.md` 的 `unit.py` 一節。
+  6. 函式改名：交第 36 張，以詞彙補充請求排入佇列（該票 Comments「第 74 張交接」逐項列出位址與出處）。理由：第 36 張已有審核改名、由腳本轉錄到 src/、Ghidra 與紀錄的機制，改名可能改變 FD2.EXE，需要它的關卡。
+  7. 全域名稱：同上交第 36 張；「portrait cache」不只全域，還包括 `rsrc.h` 的 `PORTRAIT_CACHE_*` 常數與函式名，要整組決定。附帶的資料寫法 `src/table/btltab.c` 兩個初值改成 `BATTLE_VIEW_COLS`、`BATTLE_VIEW_ROWS`：FD2.EXE 與 baseline 逐 byte 相同（`hash_check.py`）。
+  8. 資源緩衝區共用型別：不訂共用 struct。核對 asm：檔頭依資源而異（0x139B1-0x139EC 讀寫寬、高、數量；0x53A6D 等是 `LMI1` 簽名），位移表項的讀取寬度依讀者而異（0x12783、0x2B782、0x2DA60 讀 dword，0x1664F、0x16C12 以 `MOVSX word` 讀低 16 位元），0x53A4D、0x53A6D 改成指標時編不回 0x12779／0x1277F、0x2B778／0x2B77E 的順序。結論寫進 `rebuild_info/src_conventions.md`「全域的型別」。
+  9. CRT 累計日數表：0x51944、0x5195E 各定義成 `short[13]`，刪除表內四個名不符實的標籤，閏年表取名 `data_crt_year_day_cumulative_leap_5195e`，寫英文 plate（`8c8e4cac`）。指向 `.image` 的引用：普查 6262 筆，全部是 ANALYSIS 產生的非主要 DATA 引用、全部從 LE fixup 位置出發，與 `tools/data_rollcall/_index.md` 寫的載入格式產物一致，不另開單位、不處置。
+  10. Ghidra 註解：資料位址上帶舊名與流程字樣的註解有約 635 則，遠多於清單所列的範圍，而且沒有規則與比對工具；開新的第 76 張（資料位址的註解與 src/ 對齊），排在第 36、63、64 張之後、第 37 張之前。清單所列的 0x521B3～0x5276A、0x53AFB 等 plate 與 `BYTE_ARRAY_000615FD` 的說法都寫進該票。順手改了 0x515AF 註解中被本票改名的字串名稱。

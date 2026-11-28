@@ -45,7 +45,7 @@ from expect import LEImage           # noqa: E402
 TOWN = ["data_fd2_shared_menu_party_member_count", "data_fd2_shared_party_total_gold",
         "data_fd2_ui_terrain_hud_user_enabled", "data_fd2_ui_game_speed_flag",
         "data_fd2_audio_bgm_enabled_flag", "data_fd2_audio_sfx_enabled_flag",
-        "data_fd2_battle_party_member_count"]
+        "data_fd2_battle_runtime_char_count"]
 WIDTH = {"uint8": 1, "int8": 1, "uint16": 2, "int16": 2, "uint32": 4, "int32": 4}
 GLOBALS_TEXT = es.header_text()
 

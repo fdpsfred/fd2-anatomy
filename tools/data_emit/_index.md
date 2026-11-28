@@ -28,7 +28,7 @@ python tools/data_emit/verify_real.py
 
 中間檔（`ghidra_data_symbols.tsv` / `worklist.tsv`）寫到 `workspace/data_emit/`（scratch）。
 
-持久狀態檔 `data/data_routing.json`（per-symbol routing + `emitted`/`reviewed` 旗標；非 script 可重生的 primary input，依 tools 慣例放 `tools/data_emit/data/`）由 `scout.py` 讀、`data_emit.wf.js` 的 lander 維護。
+持久狀態檔 `data/data_routing.json`（per-symbol routing + `emitted`/`reviewed` 旗標；非 script 可重生的 primary input，依 tools 慣例放 `tools/data_emit/data/`）由 `scout.py` 讀、`data_emit.wf.js` 的 lander 維護。這個階段已完成，`data_routing.json` 是完工時的歷史紀錄：鍵與說明是當時的全域名稱，之後的改名與新拆出的表（例如第 2 階段資料物件設計的改名）不回寫；現行的全域名稱、型別與位址以 src/ 的 header 與 Ghidra 為準。
 
 ## 已知分類陷阱（reconcile 後逐項處理時注意）
 

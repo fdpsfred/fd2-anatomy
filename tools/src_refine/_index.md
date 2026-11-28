@@ -28,6 +28,7 @@ WDISASM 反組譯 `.obj`、直接讀出 fixup 的符號名確認。反過來說�
 
 - Stage 1／Stage 2 refine pipeline 已完成。durable deliverable（tracked `data/`）：merge 後的 `src_info.json` / `src_info_by_name.json`、build gate baseline `baseline_hash.txt` / `baseline_eq.json`、closeout 產的 `rename_old2new.json`（live-Ghidra 校準的 old→new 映射，供 tests/ 等次級引用同步；`symbols`=全名、`prefixless_functions`/`kb_prose_shorthands`=簡寫）+ `rename_explain.md`（給接手 tests 同步的 agent 的操作指南）。
 - pipeline 執行期的 per-symbol shard（`shards/rpN/<addr8>.json`，斷點續跑用）與 Stage 2 的 `stage2_progress.json` ledger 已於完工後移除；其內容早已 merge 進 `src_info.json`。如需再跑 pipeline，須先重新 dump Ghidra 重建 shard（`scout.py` 以 shard 是否存在判定 done、`merge_shards.py` 從 shard 重生 `src_info.json`）。
+- `src_info.json`、`src_info_by_name.json` 與 `rename_old2new.json` 是 pipeline 完工時的歷史紀錄：名稱、欄位與說明停在當時，之後的改名（例如第 2 階段資料物件設計改的全域與欄位名）不回寫，說明的內容也可能已被後來依 asm 的判斷推翻。現行的名稱與語意以 src/ 與 `rebuild_info/records/` 為準；沒有工具讀這兩個檔。
 - 議題清單 `src_issues.json` 的 23 筆都已逐筆 closeout，不保留；`src_info.json` 各 record 的 `issue_ids`（ISS-####）沒有對應的檔案。
 - 可重生暫存（不追蹤）：Ghidra dump、worklist.json、coverage 報告、partition manifest、每批 args；分別由 `run_script_inline` / `build_worklist.py` / `partition.py` / `scout.py` 重產。
 
