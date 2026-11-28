@@ -304,7 +304,7 @@ extern uint8 *data_fd2_field_map_tile_event_consumed_flags_ptr;         /* 0x53A
 extern void (*const data_fd2_chapter_init_handler_table[30])(void);     /* 0x51D71 */
 extern void (*const data_fd2_chapter_end_handler_table[30])(void);      /* 0x51DE9 */
 extern void (*const data_fd2_chapter_post_action_handler_table[30])(uint32);  /* 0x51B19 */
-extern void (*data_fd2_chapter_event_handler_table[90])(uint32); /* 0x51B91 */
+extern void (*const data_fd2_chapter_event_handler_table[90])(uint32); /* 0x51B91 */
 extern uint32 data_fd2_chapter_pending_event_handler_idx;        /* 0x51A8F */
 
 /* ---- src/field/chend1.c ---- */

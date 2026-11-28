@@ -494,7 +494,7 @@ int /* enum inline_action_result */ fd2_player_inline_action_menu_dispatch(int c
     int32 menu_template[4];
     uint8 drops_buffer[100];
     runtime_char *pCharArray;
-    uint8 *pWeapon;
+    const item_effect *pWeapon;
     uint8 weapon_id;
     uint32 weapon_slot;
     uint32 weapon_aoe_x;
@@ -524,8 +524,8 @@ int /* enum inline_action_result */ fd2_player_inline_action_menu_dispatch(int c
     else {
         weapon_id = fd2_get_inventory_slot_item_id(char_idx, weapon_slot);
         pWeapon = fd2_get_item_effect_entry(weapon_id);
-        weapon_aoe_x = pWeapon[0xb];
-        weapon_aoe_y = pWeapon[0xc];
+        weapon_aoe_x = pWeapon->range_min;
+        weapon_aoe_y = pWeapon->range_max;
         if (fd2_compute_aoe_targets(data_fd2_battle_cursor_world_x,
                 data_fd2_battle_cursor_world_y, 0, weapon_aoe_y,
                 weapon_aoe_x, TEAM_FILTER_ENEMY) == 0) {

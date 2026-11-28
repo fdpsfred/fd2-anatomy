@@ -12,12 +12,12 @@
 /* ----------------------------------------------------------------
  * fd2_get_item_effect_entry @ 0x4E56C  (23 callers)
  *
- * Returns pointer to item_effect_table[item_id].type (skips +0 prefix byte).
+ * Returns pointer to item_effect_table[item_id].
  * Assembly: EAX = item_id * 0x17 + 0x602AD
  * ---------------------------------------------------------------- */
-uint8 *fd2_get_item_effect_entry(int item_id)
+const item_effect *fd2_get_item_effect_entry(int item_id)
 {
-    return (uint8 *)&data_fd2_battle_item_effect_table[item_id].type;
+    return &data_fd2_battle_item_effect_table[item_id];
 }
 
 /* ----------------------------------------------------------------

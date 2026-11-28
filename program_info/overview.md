@@ -34,7 +34,7 @@ FD2.LE 是 Watcom C/C++ 9.5a 編譯的 DOS 32-bit Linear Executable（見
                                                  runtime_char 陣列指標 @ 0x53A45、
                                                  party_member_count @ 0x53BEB 等）
 0x00060000  .object3  0x00060000 - 0x000634D1   initialization image（遊戲資料表）
-  0x000602AC data_fd2_battle_item_effect_table[215]        (0x17 B/entry)
+  0x000602AD data_fd2_battle_item_effect_table[215]        (0x17 B/entry)
   0x000619FD data_fd2_battle_spell_effect_table[36]        (7 B/entry)
   0x00061AF9 data_fd2_battle_enemy_data_table[68]          (0xA B/entry)
   0x00061DA1 data_fd2_battle_character_base_table[32]      (0x18 B/entry)

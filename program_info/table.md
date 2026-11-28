@@ -12,7 +12,7 @@ Ghidra 位址、由誰消費，欄位語意細節一律引到對應的 assets �
   其餘 10 個 `*tab.c` 為純資料檔（見下方 14 檔總覽）。
 - Ghidra 對象（位址即時核）：leaf accessor `fd2_get_orphan_packed3_table_entry` @0x4DB84、
   `fd2_get_class_promotion_data_entry` @0x4E48D … `fd2_get_cutscene_event_script` @0x4E7F8；
-  核心表 `data_fd2_battle_item_effect_table` @0x602AC、`data_fd2_battle_spell_effect_table` @0x619FD、
+  核心表 `data_fd2_battle_item_effect_table` @0x602AD、`data_fd2_battle_spell_effect_table` @0x619FD、
   `data_fd2_battle_enemy_data_table` @0x61AF9、`data_fd2_battle_character_base_table` @0x61DA1、
   `data_fd2_battle_character_growth_table` @0x620A1、`data_fd2_battle_spell_learning_table` @0x626B3、
   `data_fd2_chapter_intro_metadata_table` @0x6238D。
@@ -24,7 +24,7 @@ Ghidra 位址、由誰消費，欄位語意細節一律引到對應的 assets �
 | `.c` 檔 | 內容性質 | 代表資料表 @ Ghidra 位址 | assets/tables 對應 | 主要消費子系統 |
 |---|---|---|---|---|
 | `table.c` | 13 個 leaf accessor 函數（無資料） | accessor @0x4DB84、0x4E48D–0x4E7F8 | — | 各子系統（透過 accessor） |
-| `orphan.c` | orphan 唯讀表 | `data_fd2_orphan_packed3_table` @0x60181（byte[299]） | — | 無（dead accessor） |
+| `orphan.c` | orphan 唯讀表 | `data_fd2_orphan_packed3_table` @0x60181（byte[300]） | — | 無（dead accessor） |
 | `btltab.c` | 戰鬥數值常數／修正表／召喚動畫 | `data_fd2_battle_job_magic_resist_table` @0x51F96（dword[28]） | `job_magic_resist.md`、`job_crit.md` | `battle.md` |
 | `btltab2.c` | 召喚／受擊動畫參數、浮動傷害佇列 | `data_fd2_battle_summon_main_anim_12slot_y_offset_table` @0x52460（int[12]） | — | `battle.md`、`anim.md` |
 | `btltab3.c` | 10 張核心玩法資料表（+ 少量 BSS 暫存） | 見下方「核心玩法資料表與 accessor」 | `item_effect.md`、`spell_effect.md`、`enemy_data.md`、`character_base.md`、`character_growth.md`、`spell_learning.md` | `battle.md`、`spell.md`、`field.md`、`town_menu.md`、`ui_menu.md` |
@@ -44,7 +44,7 @@ Ghidra 位址、由誰消費，欄位語意細節一律引到對應的 assets �
 
 ## 核心玩法資料表與 accessor（table.c）
 
-`table.c` 提供 13 個 `__cdecl` leaf accessor，每個吃一個 index 引數、回傳 `uint8 *`、無副作用。
+`table.c` 提供 13 個 `__cdecl` leaf accessor，每個吃一個 index 引數、回傳指向表內的指標、無副作用（道具、法術、敵人、角色基礎、角色成長五個回傳各自 struct 的 const 指標，其餘回傳 `uint8 *`）。
 它們把「表基底 + idx × stride」（或指標表 deref）集中成單一函數，讓 battle / spell / field /
 town_menu / ui_menu 各子系統以統一入口取表。並非每張表都有專屬 accessor：`job_magic_resist`
 （@0x51F96）、`job_crit_rate`、tile 修正表等由各呼叫點直接以 index 存取。
@@ -62,7 +62,7 @@ town_menu / ui_menu 各子系統以統一入口取表。並非每張表都有專
 | `fd2_get_spell_effect_entry` @0x4E516 | `data_fd2_battle_spell_effect_table` @0x619FD | 36 × 7 B | `spell_id`（0..0x23） |
 | `fd2_get_job_allowed_items_table_entry` @0x4E53E | `data_fd2_battle_job_allowed_items_table` @0x6188A | 29 實體列 × 7 B（job 0..0x1A 可定址） | `job_id`（0..0x1A） |
 | `fd2_get_movement_cost_table_for_job` @0x4E555 | `data_fd2_battle_movement_cost_table` @0x61646 | 29 實體列 × 20 B（job 0..0x1A 可定址） | `job_id`，或移動類別（0x13 飛行、0x10 特殊單位） |
-| `fd2_get_item_effect_entry` @0x4E56C | `data_fd2_battle_item_effect_table` @0x602AC | 215 × 23 B | `item_id`（0..0xD6），回傳 `&entry.type`（略過前置 byte） |
+| `fd2_get_item_effect_entry` @0x4E56C | `data_fd2_battle_item_effect_table` @0x602AD | 215 × 23 B | `item_id`（0..0xD6），回傳 `const item_effect *`（`&table[item_id]`） |
 
 ### 指標表 deref accessor（回傳第 idx 格所存的指標）
 
@@ -74,7 +74,7 @@ town_menu / ui_menu 各子系統以統一入口取表。並非每張表都有專
 ### orphan accessor（dead）
 
 `fd2_get_orphan_packed3_table_entry` @0x4DB84 回傳
-`data_fd2_orphan_packed3_table`（@0x60181，byte[299]，99 筆 3-byte 記錄 + 2-byte 尾）內第 idx 筆
+`data_fd2_orphan_packed3_table`（@0x60181，byte[300]，100 筆 3-byte 記錄，到 0x602AC 為止）內第 idx 筆
 3-byte 記錄。此 accessor 靜態 xref 為 0（只可能經章節腳本的間接／函數指標呼叫觸及）。資料表本身
 定義在 `orphan.c`，accessor 函數則與其餘 leaf accessor 一樣定義在 `table.c`。
 

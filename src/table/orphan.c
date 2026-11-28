@@ -9,22 +9,20 @@
 #include "fd2.h"
 
 /* ----------------------------------------------------------------
- * data_fd2_orphan_packed3_table @ 0x60181  (299 bytes)
+ * data_fd2_orphan_packed3_table @ 0x60181  (300 bytes)
  *
- * Read-only table of packed 3-byte records; every byte is a 6-bit value
- * (0x00..0x3F). Sole accessor fd2_get_orphan_packed3_table_entry returns
+ * Read-only table of 100 packed 3-byte records (0x60181..0x602AC); every byte
+ * is a 6-bit value (0x00..0x3F). Sole accessor
+ * fd2_get_orphan_packed3_table_entry returns
  * (data_fd2_orphan_packed3_table + idx * 3): a raw byte pointer to the idx-th
  * 3-byte record, so element type is uint8 and the stride is 3. The accessor
- * has 0 static callers (orphan -- reached, if ever, only via indirect/
- * function-pointer dispatch). Table size is fixed by the .object3 layout: it
- * runs from 0x60181 up to data_fd2_battle_item_effect_table at 0x602AC, i.e.
- * 299 bytes = 99 full 3-byte records (indices 0..98, 0x60181..0x602A9) plus a
- * 2-byte tail (0x602AA..0x602AB). In FD2.LE the array is immediately preceded
- * by a 4-byte zero pad at 0x6017D..0x60180 that nothing references; it is not
- * emitted here because the accessor indexes only from the 0x60181 base. No
- * game-side writers; emitted as const.
+ * has no caller. The table ends where data_fd2_battle_item_effect_table
+ * starts (0x602AD, the base its accessor adds at 0x4E579). In FD2.LE the
+ * array is immediately preceded by a 4-byte zero pad at 0x6017D..0x60180 that
+ * nothing references; it is not emitted here because the accessor indexes
+ * only from the 0x60181 base. No game-side writers; emitted as const.
  * ---------------------------------------------------------------- */
-const uint8 data_fd2_orphan_packed3_table[299] = {
+const uint8 data_fd2_orphan_packed3_table[300] = {
     0x01, 0x2D, 0x29, 0x0B, 0x12, 0x27, 0x15, 0x0C, 0x1B, 0x01, 0x21, 0x18,
     0x21, 0x01, 0x0B, 0x15, 0x1F, 0x0D, 0x3E, 0x0C, 0x1F, 0x16, 0x18, 0x1B,
     0x02, 0x21, 0x18, 0x0D, 0x02, 0x0A, 0x19, 0x0C, 0x23, 0x35, 0x0B, 0x20,
@@ -49,5 +47,5 @@ const uint8 data_fd2_orphan_packed3_table[299] = {
     0x21, 0x24, 0x2A, 0x1F, 0x02, 0x38, 0x1A, 0x20, 0x38, 0x2A, 0x32, 0x25,
     0x12, 0x17, 0x0E, 0x3F, 0x1B, 0x33, 0x17, 0x3D, 0x07, 0x33, 0x1F, 0x11,
     0x16, 0x3C, 0x24, 0x13, 0x2B, 0x36, 0x3F, 0x08, 0x0B, 0x02, 0x15, 0x01,
-    0x32, 0x1F, 0x13, 0x02, 0x32, 0x2F, 0x0A, 0x21, 0x22, 0x35, 0x19
+    0x32, 0x1F, 0x13, 0x02, 0x32, 0x2F, 0x0A, 0x21, 0x22, 0x35, 0x19, 0x0B
 };

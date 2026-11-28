@@ -626,7 +626,7 @@ extern void *data_fd2_battle_scene_tile_gfx_ptr;                                
 
 extern uint32 data_fd2_ui_terrain_hud_panel_offset; /* enum terrain_hud_panel_x */ /* 0x51A0C */
 
-extern uint32 data_fd2_graphics_forced_tile_anim_frame;                 /* 0x51A93 */
+extern const uint32 data_fd2_graphics_forced_tile_anim_frame;                 /* 0x51A93 */
 extern const uint8 data_fd2_graphics_tile_anim_palette_phase_lookup[20]; /* 0x51A97 */
 extern uint32 data_fd2_graphics_bg_animation_frame_idx;                 /* 0x539FC */
 /* per-frame BIOS-tick latches owned by fd2_composite_battle_tile_map (mutable) */

@@ -98,7 +98,7 @@
 ## 型別、長度、邊界與依據
 
 - 邊界：0x51A0C 起的資料項目首尾相接，逐一核對（括號內是長度）：0x51A0C（4）、0x51A10（1）、0x51A11（1）、0x51A12（24）、0x51A2A（24）、0x51A42（1）、0x51A43（10）、0x51A4D（12）、0x51A59（12）、0x51A65（11）、0x51A70（9）、0x51A79（10）、0x51A83（4）、0x51A87（4）、0x51A8B（4）、0x51A8F（4）、0x51A93（4）、0x51A97（20）、0x51AAB（1）、0x51AAC（1）、0x51AAD（108）、0x51B19（120）、0x51B91（360）、0x51CF9（4）、0x51CFD（4）、0x51D01（112）、0x51D71（120）、0x51DE9（120）、0x51E61（1）、0x51E62（1）、0x51E63（30）、0x51E81（30）、0x51E9F（16）、0x51EAF（16）、0x51EBF（6）、0x51EC5（16，沒有引用、src/ 沒有對應）、0x51ED5（16）到 0x51EE4。
-- 唯讀：資料證據中沒有任何寫入的有 0x51A12、0x51A2A、六個檔名字串、0x51A87、0x51A8B、0x51A93、0x51A97、0x51AAD、五張函式指標表、兩張樂曲表、三張選單範本與 0x51EBF。其中 0x51A93、0x51B91、0x51D01 在 src/ 沒有 `const`，本階段不加（可能改變資料所在的區段，見「交出的事項」）。
+- 唯讀：資料證據中沒有任何寫入的有 0x51A12、0x51A2A、六個檔名字串、0x51A87、0x51A8B、0x51A93、0x51A97、0x51AAD、五張函式指標表、兩張樂曲表、三張選單範本與 0x51EBF。全部宣告成 `const`（0x51A93、0x51B91、0x51D01 的依據見「交出的事項」）。
 - `spell_palette_flash_table` 的大小 108：0x51AAD 到下一個全域 0x51B19；三個平面的起點 0x51AAD、0x51AD1、0x51AF5 相距 0x24。
 - `enum cursor_overlay_mode` 是 4 byte（註明在 `uint32` 的 0x51A83）；`enum terrain_hud_panel_x` 是 4 byte（註明在 `uint32` 的 0x51A0C）；`chapter_event_handler_idx`、`tile_anim_frame` 沒有註明在任何欄位或全域（0x51A8F 平常存的是處理函式索引、0x51A93 的 enum 只是哨兵值，取值集合都不等於 enum），由腳本取放得下的最小大小。
 - 新增的 enum 常數只用在指定、相等比較與 switch 的 case，沒有大小比較，不需要 `(int)` 轉型。`TILE_ANIM_FRAME_NOT_FORCED` 是負值，與 `uint32` 全域比較時寫成 `(uint32)TILE_ANIM_FRAME_NOT_FORCED`。
@@ -137,16 +137,16 @@
 | 00051a87 | data_fd2_battle_view_window_width_tiles | const uint32 | 00012715-00012724, 00013363-00013374, 0002007b-00020088 |
 | 00051a8b | data_fd2_battle_view_window_height_tiles | const uint32 | 00012736-00012745, 00012ef9-00012f0a, 000200a1-000200ae |
 | 00051a8f | data_fd2_chapter_pending_event_handler_idx | uint32 | 00013a7f-00013a95, 0001198a-000119a6 |
-| 00051a93 | data_fd2_graphics_forced_tile_anim_frame | uint32 | 00012106, 0001215a-0001215f |
+| 00051a93 | data_fd2_graphics_forced_tile_anim_frame | const uint32 | 00012106, 0001215a-0001215f |
 | 00051a97 | data_fd2_graphics_tile_anim_palette_phase_lookup | const uint8[20] | 00012138-00012141, 00012164-00012169, 00012b80-00012b85 |
 | 00051aab | data_fd2_ui_terrain_hud_user_enabled | uint8 | 0001ad0c-0001ad15, 000173ba, 00017306 |
 | 00051aac | data_fd2_ui_play_active_flag | uint8 | 0001ad1b-0001ad24, 000135b4, 000135d4 |
 | 00051aad | data_fd2_animation_spell_palette_flash_table | const spell_palette_flash_table | 0001d700, 0001d715, 0001d72a, 0002b855, 0002b86a, 0002b87f |
 | 00051b19 | data_fd2_chapter_post_action_handler_table | void (*const [30])(uint32) | 00011975-00011982 |
-| 00051b91 | data_fd2_chapter_event_handler_table | void (*[90])(uint32) | 00011996-000119a3, 0001a854-0001a85a |
+| 00051b91 | data_fd2_chapter_event_handler_table | void (*const [90])(uint32) | 00011996-000119a3, 0001a854-0001a85a |
 | 00051cf9 | data_fd2_battle_teleport_dest_world_x | uint32 | 0001be01-0001be06, 00022215 |
 | 00051cfd | data_fd2_battle_teleport_dest_world_y | uint32 | 0001be0b-0001be10, 0002220f |
-| 00051d01 | data_fd2_battle_spell_handler_table | void (*[28])(uint32, uint32, uint8 *) | 00015416-00015426, 0001d470-0001d479 |
+| 00051d01 | data_fd2_battle_spell_handler_table | void (*const [28])(uint32, uint32, uint8 *) | 00015416-00015426, 0001d470-0001d479 |
 | 00051d71 | data_fd2_chapter_init_handler_table | void (*const [30])(void) | 00025e3a |
 | 00051de9 | data_fd2_chapter_end_handler_table | void (*const [30])(void) | 00025e23 |
 | 00051e61 | data_fd2_audio_bgm_enabled_flag | uint8 | 000172c4, 00025a3a, 0001736e |
@@ -193,7 +193,7 @@
 - 名為「移動力地形修正表」的表（0x51A12）修正的是攻擊力，與移動力無關；src/ 註解寫的「也套用到移動消耗」沒有任何 asm 依據。依據：0001ed08-0001ed0c, 0001eda7-0001edbf
 - 名為「AI 行動後果表」的函式指標表（0x51B91）其實是全部章節事件處理函式的表，回合事件、踩格事件、掉落事件與我方行動都經由它呼叫，不是 AI 專用。依據：0001a854-0001a85a, 00019511, 0001ac1a, 0001198a-0001199c
 - 遊戲選項選單與行動選單的範本表（0x51EAF、0x51ED5、0x51E9F）存的是對話框四個角落的精靈組編號，不是文字 ID 或選項編號。依據：000174fb-00017511, 00018e5b-00018e67
-- 傳送目的格的兩個全域（0x51CF9、0x51CFD）在原版映像中的初值是 0x12、0x12，src/ 卻定義成沒有初值（0）；src/ 註解說「一定先寫後讀」只對選單路徑成立，敵方 AI 的施法路徑不經過寫入點就可以呼叫傳送法術的處理函式（是否真的會發生是推論，沒有 runtime 證據）。依據：0001be01-0001be10, 0002220f-00022215, 0001540f-0001541f
+- 傳送目的格的兩個全域（0x51CF9、0x51CFD）在原版映像中的初值是 0x12、0x12，不是 0，而且可能被讀到（src/ 給同樣的初值）：「一定先寫後讀」只對選單路徑成立，敵方 AI 的施法路徑不經過寫入點就可以呼叫傳送法術的處理函式（是否真的會發生是推論，沒有 runtime 證據）。依據：0001be01-0001be10, 0002220f-00022215, 0001540f-0001541f
 
 ## 交出的事項
 
@@ -204,7 +204,7 @@
 - 給 `rest_ui_menu_menucfg`：fd2_game_options_menu_loop 中 0x172D3、0x172E9、0x172FF、0x17315 的 0x12、0x14、0x16、0x18 與 `data_fd2_ui_game_options_menu_slots_template` 的四個值相同，都是精靈組編號的基底（加上開關狀態 0 或 1），框架上的範本複本每一圈都被它們重算覆寫（0x172D6、0x172EC、0x17302、0x17318）。
 - 給逐函式改寫（第 36 張）：本單位不動函式標頭，下列標頭還留著舊名或錯誤的說法：`src/gfx/rndscene.c` fd2_paint_cursor_overlay_pattern（「anim_phase」「phase 6: clear cursor flag」）；`src/ui_menu/cursor.c` 四個 fd2_cursor_move_*（「anim_phase == 0」表示沒有動畫）、fd2_pan_cursor_and_window（「Resets anim_phase」）；`src/field/chinit.c` 各章初始化函式與 `src/field/chevt2.c` 中提到 `data_fd2_battle_anim_phase` 的標頭；`src/ui_menu/menucfg.c` fd2_game_options_menu_loop（「text-token labels」）；`src/ui_menu/menu.c` fd2_player_inline_action_menu_dispatch（「slot ids」）；`src/battle/btl_turn.c` 第 638 行與 `src/field/chevt2.c` 第 500 行提到 `data_fd2_battle_ai_post_action_consequence_table` 的標頭；`src/gfx/rndstat.c` fd2_render_terrain_info_hud_panel。函式 fd2_set_battle_anim_phase_to_1（0x35C18，只把模式設成 `CURSOR_OVERLAY_CURSOR_ONLY`）的名稱也含舊詞。
 - 給編排者（工具、知識庫與紀錄中的舊名）：七個全域改名後，下列檔案還有舊名，套用者的提交範圍不含它們：`tools/chevt_audit/enum_live_consequence.py`、`tools/code_emit/data/emit_issues.json`、`tools/data_emit/data/data_routing.json`、`tools/src_refine/data/src_info.json`、`tools/src_refine/data/src_info_by_name.json`、`tools/src_refine/data/baseline_hash.txt`；`program_info/battle.md`、`program_info/field.md`、`program_info/ui_menu.md`、`rebuild_info/equivalence/watcom_abi.md`；`rebuild_info/records/_index.md`「全域型別」範例的 `data_fd2_battle_anim_phase`；`rebuild_info/records/classify/` 與 `functions/` 共 93 個檔的說明文字（不是 `named_const` 的 `target`）。舊名與新名一對一：`data_fd2_battle_anim_phase`→`data_fd2_battle_cursor_overlay_mode`（0x51A83）、`data_fd2_battle_view_window_max_x`→`data_fd2_battle_view_window_width_tiles`（0x51A87）、`data_fd2_battle_view_window_max_y`→`data_fd2_battle_view_window_height_tiles`（0x51A8B）、`data_fd2_battle_tile_attr_mv_modifier_table`→`data_fd2_battle_tile_attr_ap_modifier_table`（0x51A12）、`data_fd2_battle_tile_attr_def_modifier_table`→`data_fd2_battle_tile_attr_dp_modifier_table`（0x51A2A）、`data_fd2_battle_ai_post_action_consequence_idx`→`data_fd2_chapter_pending_event_handler_idx`（0x51A8F）、`data_fd2_battle_ai_post_action_consequence_table`→`data_fd2_chapter_event_handler_table`（0x51B91）。單位清單（`.scratch/src-ghidra-refine-run/data_units.tsv`）中本單位的 `name:` 種子也是舊名。
-- 給之後走完整關卡的票：（1）0x51CF9、0x51CFD 兩個傳送目的格全域在原版映像的初值是 0x12（0x51CF9 起的 8 byte 是 `12 00 00 00 12 00 00 00`），`src/ui_menu/status.c` 定義成沒有初值；fd2_execute_ai_offensive_spell 以最佳法術編號直接索引法術處理表（0x1540F-0x1541F），不經過兩個寫入點（0x1BE06、0x1D250），法術編號不小於 0x0A 就走這張表（0x153DE-0x153E5、0x1540A），表的第 0x17 項是 fd2_cast_spell_17_teleport（0x2218A）；若敵方施放法術 0x17，它在 0x2220F-0x22215 讀到的就是初值（敵方是否會選中法術 0x17 是推論）。改成有初值會改變 FD2.EXE 的資料，不在本階段套用。（2）0x51A93 `data_fd2_graphics_forced_tile_anim_frame`、0x51B91 `data_fd2_chapter_event_handler_table`、0x51D01 `data_fd2_battle_spell_handler_table` 沒有任何寫入，src/ 卻沒有 `const`；加上 `const` 可能改變資料所在的區段。（3）0x51EC5 起 16 byte（4 個 int32：0、1、2、3）是原版中沒有任何引用的資料，src/ 沒有對應的定義。（4）0x51A93 永遠是 −1，fd2_composite_battle_tile_map 中 0x1215A-0x1215F 的分支走不到（痕跡候選）。
+- 初值、const 與沒有引用的資料：（1）0x51CF9、0x51CFD 兩個傳送目的格全域 `data_fd2_battle_teleport_dest_world_x`、`data_fd2_battle_teleport_dest_world_y` 在 src/ 有初值 0x12，與原版映像相同（0x51CF9 起的 8 byte 是 `12 00 00 00 12 00 00 00`）。初值可能被讀到：寫入只有 0x1BE06、0x1BE10（fd2_item_command_menu_dispatch）與 0x1D250、0x1D25A（fd2_spell_selection_menu_main），讀取只有 fd2_cast_spell_17_teleport 的 0x2220F～0x22235；fd2_execute_ai_offensive_spell 以最佳法術編號直接索引法術處理表（0x1540F-0x1541F），不經過兩個寫入點，法術編號不小於 0x0A 就走這張表（0x153DE-0x153E5、0x1540A），表的第 0x17 項是 fd2_cast_spell_17_teleport（0x2218A）（敵方是否會選中法術 0x17 是推論，未驗證）。（2）0x51A93 `data_fd2_graphics_forced_tile_anim_frame`、0x51B91 `data_fd2_chapter_event_handler_table`、0x51D01 `data_fd2_battle_spell_handler_table` 已宣告成 `const`：原版全程式對它們沒有任何寫入，只有讀取（0x12106、0x1215A）與間接呼叫（0x1199C、0x1712D、0x19511、0x1A85A、0x1AC1A、0x1D890、0x1D95C、0x1D9EC；0x1541F、0x1D479）。加上 `const` 後讀取它們的函式機器碼不變（fd2_composite_battle_tile_map 的比較沒有被編譯器折成常數），只有資料位置改變。（3）0x51EC5 起 16 byte（4 個 int32：0、1、2、3）是原版中沒有任何引用的資料，src/ 不補定義：沒有任何指令或資料引用它，鄰近的讀取也不會越界讀到（0x51E9F、0x51EAF 的複製是 ECX=4 的 `REP MOVSD`，0x16F65、0x1729C；0x51EBF 是 `MOVSD` 加 `MOVSW` 共 6 byte，0x187F8～0x187F9；0x51ED5 從自己的起點複製，0x18DB0），它只影響資料排列、不影響行為，依 `rebuild_info/equivalence/rules.md` 重建版不追求 byte-exact。（4）0x51A93 永遠是 −1，fd2_composite_battle_tile_map 中 0x1215A-0x1215F 的分支走不到（痕跡候選）。
 - 給 `consts_spell_id`（或擁有法術數常數的單位）：`spell_palette_flash_table` 三個陣列的長度 36 是法術數；`SPELL_COUNT` 改成 enum 常數並可由 `anim.h` 取得後，改用它。
 - 給編排者（Ghidra 資料定義，外部函式庫）：CRT 的兩張累計日數表（0x51944 與 0x5195E，各 13 個 int16）現在被切成 `undefined`（0x51944）、0x51946、0x51948、0x5194A（含閏年表開頭）、0x51960 五段，標籤名（「31 days max」「59 max min or sec」「mar to dec」）與內容不符；本單位只替 0x51944 取名。另外 0x514CA、0x514F2、0x5150A、0x51596、0x515D5、0x515F1、0x51621、0x51637、0x5166B 這 9 個 `data_ail_string_*` 標籤落在對齊用的填充 byte 上，程式引用的字串起點分別是 0x514CC、0x514F4、0x5150C、0x51598、0x515D8、0x515F4、0x51624、0x51638、0x5166C（引用的指令：0x437A8、0x437D0、0x43A67、0x43E51、0x4401A、0x440BC、0x44341、0x44408、0x4487E），與 `object2_00050c82` 記下的是同一種現象。
 

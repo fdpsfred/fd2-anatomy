@@ -31,7 +31,7 @@
 
 ## 一、派遣層：spell_id -> handler
 
-核心是函數指標表 `data_fd2_battle_spell_handler_table` @ 0x51D01，共 28 個 slot，以 spell_id
+核心是唯讀的函數指標表 `data_fd2_battle_spell_handler_table` @ 0x51D01，共 28 個 slot，以 spell_id
 （0x00..0x1B）直接索引。spell.c 定義其中 24 個 handler wrapper；spell_id 9、0x17、0x19 的 handler
 定義在 spelleff.c。slot 0x18 與 slot 0x10 指向同一個 handler（`fd2_cast_spell_10_variant_b`
 @ 0x22153）；0x18 是「淒煌斬」的特技槽，正常由 `fd2_execute_special_attack_skill` 走，這個表
@@ -93,7 +93,9 @@
   - `pSpell[4]` = 施法半徑／形狀（同時決定動畫凍結期 `battle_anim_phase = pSpell[4] + 2`）
   - `pSpell[6]` = AoE 等待模式參數
   目標分三支：**傳送類**（aoe_kind != 0 且 spell_id == 0x17）做兩段選取（先來源範圍、再自由目的
-  地，wait mode 6），記下傳送目的座標；**單體**（aoe_kind == 0 或 spell_id == 0x17）在射程內選點
+  地，wait mode 6），把傳送目的座標記進 `data_fd2_battle_teleport_dest_world_x`／`_y`（0x51CF9、0x51CFD，
+  初值都是 0x12；另一個寫入點是道具指令 `fd2_item_command_menu_dispatch`，讀取只有
+  `fd2_cast_spell_17_teleport`）；**單體**（aoe_kind == 0 或 spell_id == 0x17）在射程內選點
   （射程內有敵 wait mode 4、無敵 5）；**AoE**（其餘）選 AoE 錨點（wait mode = pSpell[6]），
   spell 0x1E 用直線掃描解算命中名單，其餘做第二次 AoE 計算。命中後依前述兩條路派遣，最後收集
   死亡掉落、播死亡動畫、處理掉落。
@@ -143,7 +145,7 @@ framebuffer（0xA0504／0xA0000），完成後 recomposite 戰場。實際傷害
 
 `fd2_apply_use_effect_dispatch(caster, inv_slot, target_count, targets)` @ 0x20C6F 是道具／
 法術「使用效果」的頂層分派。先載狀態 SFX、reset AoE 計數，讀 item_effect 記錄：
-`effect_code = item_entry[0xD]`、`effect_param = *(u16*)(item_entry + 0xE)`，依 effect_code
+`effect_code = item_effect.use_effect`（+0xD）、`effect_param = item_effect.use_param`（+0xE 的 word，零擴展），依 effect_code
 （涵蓋 0x05..0x18）分派，最後 `pending_xp_credit = 0`、停 SFX、收集掉落＋死亡動畫＋處理掉落。
 
 | effect_code | worker | 說明 |

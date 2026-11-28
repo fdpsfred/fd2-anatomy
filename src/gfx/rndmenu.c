@@ -232,18 +232,18 @@ void fd2_render_chapter_intro_overlay(void)
  *   item_entry = fd2_get_item_effect_entry(item_id)
  *   col_x      = (iter % 2) * 0x94 + 10                          // L/R column
  *   row_off    = (iter / 2) * 0x1A                               // row spacing
- *   kind       = item_entry[+0]
+ *   kind       = item_entry->type
  *   category icon = kind<0x15 ? 0x3B (weapon) : kind<0x20 ? 0x3C (armor)
  *                                                          : 0x3D (other)
  *   fill_color    = (scroll_offset + iter == highlight_slot) ? 0xC9 : 0xCD
  *   name = FDTXT dialog scene, page = item_id + 0xB5
  *   primary stat icon + 3-digit value:
- *     kind<0x15            -> AP icon 0x40, value = entry[+1] (int16)
- *     kind<0x20            -> DP icon 0x41, value = entry[+5] (int16)
- *     kind==0x20,[+0xD]==5 -> HP icon 0x42, value = entry[+0xE] (int16)
- *     kind==0x20,[+0xD]==B -> MP icon 0x43, value = entry[+0xE] (int16)
+ *     kind<0x15            -> AP icon 0x40, value = entry->ap (int16)
+ *     kind<0x20            -> DP icon 0x41, value = entry->dp (int16)
+ *     kind==0x20,use_effect==5 -> HP icon 0x42, value = entry->use_param (int16)
+ *     kind==0x20,use_effect==B -> MP icon 0x43, value = entry->use_param (int16)
  *     else                 -> "—" placeholder sprite 0x29, no number
- *   price (5-digit): coin icon 0x0F (from menu atlas), price = entry[+0x13]
+ *   price (5-digit): coin icon 0x0F (from menu atlas), price = entry->price
  *     if sell_mode_flag: price = price * 3 / 4                    // 75%
  *
  * void __cdecl. EBX/ESI/EDI/EBP callee-saved; the __CHK(0x54)
@@ -258,7 +258,7 @@ void fd2_render_shop_item_grid(uint32 item_count, uint8 *item_id_array,
     uint32 draw_count;
     uint32 iter;
     uint32 item_id;
-    uint8 *item_entry;
+    const item_effect *item_entry;
     uint8  kind;
     int32  col_x;
     uint32 row_off;
@@ -283,7 +283,7 @@ void fd2_render_shop_item_grid(uint32 item_count, uint8 *item_id_array,
         col_x = ((int32)iter % (int)MENU_GRID_COLUMNS) * 0x94 + 10;
         row_off = ((int32)iter / (int)MENU_GRID_COLUMNS) * (int)MENU_LIST_ROW_HEIGHT;
 
-        kind = *item_entry;
+        kind = item_entry->type;
         if (kind < (int)ITEM_TYPE_ARMOR_FIRST) {
             category_icon = UI_SPRITE_ITEM_BOX_WEAPON;
         } else if (kind < (int)ITEM_TYPE_CONSUMABLE) {
@@ -305,31 +305,31 @@ void fd2_render_shop_item_grid(uint32 item_count, uint8 *item_id_array,
             name_x + 0x1c + (row_off + 0x7a) * 0x140,
             SCREEN_PITCH, fill_color, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
 
-        kind = *item_entry;
+        kind = item_entry->type;
         primary_y_dst = (uint8 *)(name_x + 0x76 + (row_off + 0x79) * 0x140);
         primary_x = (row_off + 0x79) * 0x140 + name_x + 0x5f;
         if (kind < (int)ITEM_TYPE_ARMOR_FIRST) {
             fd2_blit_sheet_sprite_at_offset(
                 primary_x, SCREEN_PITCH, data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_ICON_AP);
-            stat_value = *(int16 *)(item_entry + 1);
+            stat_value = item_entry->ap;
             fd2_render_decimal_number_to_buffer(
                 (uint32)primary_y_dst, SCREEN_PITCH, stat_value, UI_SPRITE_DIGITS_GREEN, 3);
         } else if (kind < (int)ITEM_TYPE_CONSUMABLE) {
             fd2_blit_sheet_sprite_at_offset(
                 primary_x, SCREEN_PITCH, data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_ICON_DP);
-            stat_value = *(int16 *)(item_entry + 5);
+            stat_value = item_entry->dp;
             fd2_render_decimal_number_to_buffer(
                 (uint32)primary_y_dst, SCREEN_PITCH, stat_value, UI_SPRITE_DIGITS_GREEN, 3);
-        } else if (kind == ITEM_TYPE_CONSUMABLE && item_entry[0xd] == USE_EFFECT_HEAL_HP) {
+        } else if (kind == ITEM_TYPE_CONSUMABLE && item_entry->use_effect == USE_EFFECT_HEAL_HP) {
             fd2_blit_sheet_sprite_at_offset(
                 primary_x, SCREEN_PITCH, data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_ICON_HP);
-            stat_value = *(int16 *)(item_entry + 0xe);
+            stat_value = item_entry->use_param;
             fd2_render_decimal_number_to_buffer(
                 (uint32)primary_y_dst, SCREEN_PITCH, stat_value, UI_SPRITE_DIGITS_GREEN, 3);
-        } else if (*item_entry == ITEM_TYPE_CONSUMABLE && item_entry[0xd] == USE_EFFECT_RESTORE_MP) {
+        } else if (item_entry->type == ITEM_TYPE_CONSUMABLE && item_entry->use_effect == USE_EFFECT_RESTORE_MP) {
             fd2_blit_sheet_sprite_at_offset(
                 primary_x, SCREEN_PITCH, data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_ICON_MP);
-            stat_value = *(int16 *)(item_entry + 0xe);
+            stat_value = item_entry->use_param;
             fd2_render_decimal_number_to_buffer(
                 (uint32)primary_y_dst, SCREEN_PITCH, stat_value, UI_SPRITE_DIGITS_GREEN, 3);
         } else {
@@ -341,7 +341,7 @@ void fd2_render_shop_item_grid(uint32 item_count, uint8 *item_id_array,
         fd2_blit_sheet_sprite_at_offset(
             (row_off + 0x83) * 0x140 + surface_offset + col_x + 0x5f,
             SCREEN_PITCH, (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, MENU_SCREEN_SPRITE_GOLD);
-        price = (uint32)*(uint16 *)(item_entry + 0x13);
+        price = (uint32)item_entry->price;
         if ((sell_mode_flag & 0xff) != 0) {
             price = (int32)(price * 3) >> 2;
         }

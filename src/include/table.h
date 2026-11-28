@@ -19,9 +19,8 @@ enum table_record_dim {
 /* ========================================================================
  * item_effect  (23 bytes)
  *
- * .object3 table @ 0x602AC, 215 entries, indexed by item id; read only
- * through fd2_get_item_effect_entry, which returns the address of the type
- * field (entry + 1), so the offsets in the code are one less than here.
+ * .object3 table @ 0x602AD, 215 entries, indexed by item id; read only
+ * through fd2_get_item_effect_entry.
  *
  * cast_range and area hold the range code that fd2_compute_aoe_targets takes
  * as its 4th argument (see spell_effect). target_side and player_target_side
@@ -30,42 +29,42 @@ enum table_record_dim {
  * a use effect has 5 in both, which matches no unit.
  * ======================================================================== */
 typedef struct {
-    uint8  unknown_00;          /* +0  read by no code; 0x0B in entry 0, 0 in every other entry */
-    uint8  type;                /* +1  item type */ /* enum item_type */
-    int16  ap;                  /* +2  attack bonus while equipped */
-    int16  ht;                  /* +4  hit bonus while equipped */
-    int16  dp;                  /* +6  defense bonus while equipped */
-    int16  ev;                  /* +8  evasion bonus while equipped */
-    uint8  special_type;        /* +10 weapon special effect (0 = none) */ /* enum item_special_type */
-    uint8  special_chance;      /* +11 percent parameter of special_type */
-    uint8  range_min;           /* +12 weapon attack range: nearest distance */
-    uint8  range_max;           /* +13 weapon attack range: farthest distance */
-    uint8  use_effect;          /* +14 use effect (0 = cannot be used) */ /* enum item_use_effect */
-    int16  use_param;           /* +15 parameter of use_effect (an amount or a spell id); two readers zero-extend it */
-    uint8  cast_range;          /* +17 reach from the user (range code); the enemy AI scans a straight line of (code - RANGE_CODE_STRAIGHT_BASE) steps for a code of RANGE_CODE_STRAIGHT_BASE and above */
-    uint8  target_side;         /* +18 team filter of the use effect, seen from a player user; read by the enemy AI only */
-    uint8  area;                /* +19 effect area around the chosen tile (range code) */
-    uint16 price;               /* +20 buying price; the selling price is price * 3 / 4 */
-    uint8  player_target_side;  /* +22 the same team filter as target_side; read by the player's item command only */
+    uint8  type;                /* +0  item type */ /* enum item_type */
+    int16  ap;                  /* +1  attack bonus while equipped */
+    int16  ht;                  /* +3  hit bonus while equipped */
+    int16  dp;                  /* +5  defense bonus while equipped */
+    int16  ev;                  /* +7  evasion bonus while equipped */
+    uint8  special_type;        /* +9  weapon special effect (0 = none) */ /* enum item_special_type */
+    uint8  special_chance;      /* +10 percent parameter of special_type */
+    uint8  range_min;           /* +11 weapon attack range: nearest distance */
+    uint8  range_max;           /* +12 weapon attack range: farthest distance */
+    uint8  use_effect;          /* +13 use effect (0 = cannot be used) */ /* enum item_use_effect */
+    int16  use_param;           /* +14 parameter of use_effect (an amount or a spell id); two readers zero-extend it */
+    uint8  cast_range;          /* +16 reach from the user (range code); the enemy AI scans a straight line of (code - RANGE_CODE_STRAIGHT_BASE) steps for a code of RANGE_CODE_STRAIGHT_BASE and above */
+    uint8  target_side;         /* +17 team filter of the use effect, seen from a player user; read by the enemy AI only */
+    uint8  area;                /* +18 effect area around the chosen tile (range code) */
+    uint16 price;               /* +19 buying price; the selling price is price * 3 / 4 */
+    uint8  player_target_side;  /* +21 the same team filter as target_side; read by the player's item command only */
+    uint8  unknown_16;          /* +22 read by no code; 0 in every entry */
 } item_effect;
 
-ASSERT_OFFSET(item_effect, unknown_00,         0);
-ASSERT_OFFSET(item_effect, type,               1);
-ASSERT_OFFSET(item_effect, ap,                 2);
-ASSERT_OFFSET(item_effect, ht,                 4);
-ASSERT_OFFSET(item_effect, dp,                 6);
-ASSERT_OFFSET(item_effect, ev,                 8);
-ASSERT_OFFSET(item_effect, special_type,       10);
-ASSERT_OFFSET(item_effect, special_chance,     11);
-ASSERT_OFFSET(item_effect, range_min,          12);
-ASSERT_OFFSET(item_effect, range_max,          13);
-ASSERT_OFFSET(item_effect, use_effect,         14);
-ASSERT_OFFSET(item_effect, use_param,          15);
-ASSERT_OFFSET(item_effect, cast_range,         17);
-ASSERT_OFFSET(item_effect, target_side,        18);
-ASSERT_OFFSET(item_effect, area,               19);
-ASSERT_OFFSET(item_effect, price,              20);
-ASSERT_OFFSET(item_effect, player_target_side, 22);
+ASSERT_OFFSET(item_effect, type,               0);
+ASSERT_OFFSET(item_effect, ap,                 1);
+ASSERT_OFFSET(item_effect, ht,                 3);
+ASSERT_OFFSET(item_effect, dp,                 5);
+ASSERT_OFFSET(item_effect, ev,                 7);
+ASSERT_OFFSET(item_effect, special_type,       9);
+ASSERT_OFFSET(item_effect, special_chance,     10);
+ASSERT_OFFSET(item_effect, range_min,          11);
+ASSERT_OFFSET(item_effect, range_max,          12);
+ASSERT_OFFSET(item_effect, use_effect,         13);
+ASSERT_OFFSET(item_effect, use_param,          14);
+ASSERT_OFFSET(item_effect, cast_range,         16);
+ASSERT_OFFSET(item_effect, target_side,        17);
+ASSERT_OFFSET(item_effect, area,               18);
+ASSERT_OFFSET(item_effect, price,              19);
+ASSERT_OFFSET(item_effect, player_target_side, 21);
+ASSERT_OFFSET(item_effect, unknown_16,         22);
 ASSERT_SIZE(item_effect, 23);
 
 /* Item type codes: the values of item_effect.type, also listed per job in
@@ -423,7 +422,7 @@ enum movement_cost {
 };
 
 /* ---- globals ---- */
-extern const item_effect data_fd2_battle_item_effect_table[215];        /* 0x602AC */
+extern const item_effect data_fd2_battle_item_effect_table[215];        /* 0x602AD */
 extern const spell_effect data_fd2_battle_spell_effect_table[36];       /* 0x619FD */
 extern const enemy_data  data_fd2_battle_enemy_data_table[68];          /* 0x61AF9 */
 extern const character_base data_fd2_battle_character_base_table[32];   /* 0x61DA1 */
@@ -434,15 +433,15 @@ extern const uint8 data_fd2_battle_movement_cost_table[580];                   /
 extern const job_allowed_items_entry data_fd2_battle_job_allowed_items_table[29];            /* 0x6188A  one row per job id (JOB_COUNT) */
 
 extern const uint8 data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[84]; /* 0x619A9 */
-extern const uint8 *data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21[21]; /* 0x61955 */
-extern const uint8 *data_fd2_chapter_cutscene_event_script_ptr_table_106[106];   /* 0x627D8 */
+extern const uint8 *const data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21[21]; /* 0x61955 */
+extern const uint8 *const data_fd2_chapter_cutscene_event_script_ptr_table_106[106];   /* 0x627D8 */
 
 extern const chapter_intro_metadata_entry data_fd2_chapter_intro_metadata_table[26];         /* 0x6238D */
 extern const spell_learning_entry data_fd2_battle_spell_learning_table[20];                  /* 0x626B3 */
-extern const uint8 data_fd2_orphan_packed3_table[299];                   /* 0x60181  3B per entry (orphan) */
+extern const uint8 data_fd2_orphan_packed3_table[300];                   /* 0x60181  3B per entry (orphan) */
 
 /* ---- src/table/table.c ---- */
-uint8 *fd2_get_item_effect_entry(int item_id);
+const item_effect *fd2_get_item_effect_entry(int item_id);
 const spell_effect *fd2_get_spell_effect_entry(int spell_id);
 const enemy_data *fd2_get_enemy_data_entry(int idx);
 const character_base *fd2_get_char_base_entry(uint32 idx);

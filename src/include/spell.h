@@ -130,7 +130,7 @@ extern const uint32 data_fd2_battle_summon_spell_palette_b_table;       /* 0x525
 extern const uint32 data_fd2_battle_summon_spell_sfx_bank_index_table;  /* 0x5255B = {5B,5C,5D,5E} LE-packed; byte-indexed by summon_idx in caller's local dword copy */
 extern const uint8 data_fd2_battle_spell_bit_mask_lookup_table[8];     /* 0x52024  = {1,2,4,...,0x80}: 1 << bit index, read by fd2_grant_spell_to_char */
 
-extern void (*data_fd2_battle_spell_handler_table[28])(uint32, uint32, uint8 *); /* 0x51D01 */
+extern void (*const data_fd2_battle_spell_handler_table[28])(uint32, uint32, uint8 *); /* 0x51D01 */
 
 /* ---- src/spell/spell.c ---- */
 void fd2_spell_handler_id_0_via_targeted_blink(int, int, uint8 *);

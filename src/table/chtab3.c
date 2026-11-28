@@ -295,7 +295,7 @@ static const uint8 cutscene_event_script_data[2898] = {
     0x04, 0x03,
 };
 
-const uint8 *data_fd2_chapter_cutscene_event_script_ptr_table_106[106] = {
+const uint8 *const data_fd2_chapter_cutscene_event_script_ptr_table_106[106] = {
     cutscene_event_script_data + 0, cutscene_event_script_data + 27, cutscene_event_script_data + 38, cutscene_event_script_data + 81, cutscene_event_script_data + 112, cutscene_event_script_data + 129,  /* events 0..5 */
     cutscene_event_script_data + 134, cutscene_event_script_data + 155, cutscene_event_script_data + 176, cutscene_event_script_data + 189, cutscene_event_script_data + 238, cutscene_event_script_data + 263,  /* events 6..11 */
     cutscene_event_script_data + 298, cutscene_event_script_data + 337, cutscene_event_script_data + 382, cutscene_event_script_data + 387, cutscene_event_script_data + 400, cutscene_event_script_data + 425,  /* events 12..17 */

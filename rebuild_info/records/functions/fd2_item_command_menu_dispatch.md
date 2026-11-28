@@ -19,7 +19,7 @@
 - fd2_count_active_menu_items_until_zero 的 EAX 在 0x1BC65 呼叫後不被讀取（下一條是 ADD ESP 與 LEA EAX）。依據：0001bc65, 0001bc6a, 0001bc6d
 - 交換分支呼叫 fd2_add_item_to_inventory 兩次（0x1BF88 給對象、0x1BF9F 給給予者）都不檢查回傳值。依據：0001bf88, 0001bf8d, 0001bf9f, 0001bfa4
 - 傳送法杖的資格檢查讀使用者的 +0x46 `mp_max` 與 0x14 比較，不是 +0x44 `mp_current`，本函式也不扣除 MP。依據：0001bdd5, 0001bdd9, 0001bddc
-- 目標選取模式與隊伍篩選值讀道具表項 +0x16（table.h 命名為 `trailing_22`）。依據：0001bd24, 0001bd4f, 0001bd76
+- 目標選取模式與隊伍篩選值讀道具表項 +0x15（`item_effect` 的 `player_target_side`）。依據：0001bd24, 0001bd4f, 0001bd76
 
 ## 只以位址傳出的堆疊實體
 - 框架 −0x44 起 16 byte 的 int32[4] 選單精靈組編號陣列（`data_fd2_ui_item_command_menu_template` 的副本）：以第 1 個參數傳給 fd2_open_settings_dialog_with_slide、fd2_settings_menu_input_step、fd2_close_settings_dialog_with_slide。依據：0001bbf6, 0001bc72, 0001bc84, 0001bc9c

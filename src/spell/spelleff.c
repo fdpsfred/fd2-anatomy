@@ -16,7 +16,7 @@ void fd2_apply_use_effect_dispatch(uint32 caster_idx, uint32 inv_slot,
                                     uint32 p_target_array)
 {
     uint8 item_id;
-    uint8 *item_entry;
+    const item_effect *item_entry;
     uint32 effect_param;
     uint8 effect_code;
     uint32 drops_buf[25];
@@ -28,8 +28,8 @@ void fd2_apply_use_effect_dispatch(uint32 caster_idx, uint32 inv_slot,
     data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
     item_id = fd2_get_inventory_slot_item_id(caster_idx, inv_slot);
     item_entry = fd2_get_item_effect_entry((uint32)item_id);
-    effect_param = (uint32)*(uint16 *)(item_entry + 0xE);
-    effect_code = item_entry[0xD];
+    effect_param = (uint32)(uint16)item_entry->use_param;
+    effect_code = item_entry->use_effect;
 
     if (effect_code == USE_EFFECT_HEAL_HP || effect_code == USE_EFFECT_HEAL_HP_KEEP_ITEM) {
         fd2_cast_group_hp_heal_spell(

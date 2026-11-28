@@ -35,7 +35,7 @@
 
 - spell_effect.md「## 交出的事項」第 2 項（1）（0x14834、0x148C9）：成立。0x14829 從第 4 個參數載入 EBX，0x14834 `CMP EBX,0x10`／0x14837 `JGE` 分出洪水填充與十字兩支，0x148C9 `SUB EBX,0x10` 得十字半長；法術選單在 0x1D378 推入的範圍引數就是 `spell_effect.area`（src/spell/spellsel.c 第 435 行），所以 0x10 就是 `spell_effect.cast_range`／`area` 這種範圍代碼的基底，已命名為 `RANGE_CODE_STRAIGHT_BASE`（「## 設計」第 2 項）。table.h 的註解改成引用常數名：`spell_effect` 段首「below 0x10 … 0x10 and above … (code - 0x10)」三處與 `item_effect.cast_range` 欄位註解的兩處 0x10 都由本單位換成 `RANGE_CODE_STRAIGHT_BASE`（「## 套用」第 11 步；Ghidra 的欄位註解列在「### 手動」）。
 - spell_effect.md「## 交出的事項」第 2 項（2）（0x14992-0x149D2）：成立。0x14992-0x149C0 依序以 dword 與 0、1、2、3 比較的第 6 個參數，就是 AI 在 0x1534B（`MOVZX EDI,byte ptr [EAX+0x6]`）、0x15A91（`MOVZX EAX,byte ptr [ESI+0x6]`）讀出 `spell_effect.target_side` 後推入的值（0x15A95 `PUSH EAX`），所以這個欄位存的就是 `enum team_filter` 的值（表中 0、1、3）。但欄位是 1 byte（MOVZX byte 讀取），本單位把 enum 註明在 4 byte 參數上，同一個 enum 不能註明在兩種寬度上，所以 `spell_effect.target_side` 不加 `/* enum team_filter */`，與 spell_effect.md 的決定一致；欄位註解已以文字列出 0、1、3 的意義，不改。
-- item_effect.md「## 交出的事項」給 params_battle_btl_aitg 的一項（0x150CC、0x150D3、0x1514A、0x151E7、0x15735、0x15795、0x1579C）：成立。道具的 `cast_range` 是 `fd2_get_item_effect_entry` 回傳指標 +0x10（entry +17）：0x150C2 `MOV AL,[ESI+0x10]` 存進 [ESP+0x20] 後 0x150CC `CMP EAX,0xf`／`JLE`、0x150D3 `SUB EAX,0x10` 推給直線掃描；0x1514A `CMP EAX,0x10`／`JGE` 比的是同一個暫存 byte；0x151E7 `SUB byte ptr [ESP+0x20],0x10` 減的也是它；0x1572F `MOV DL,[EAX+0x10]` 後 0x15735 `CMP EAX,0xf`；0x1578F `MOV DL,[ESI+0x10]` 後 0x15795 `CMP EBP,0xf`、0x1579C `SUB EBP,0x10`。`> 0xF` 即 `>= 0x10`，七處都是同一個範圍代碼基底 `RANGE_CODE_STRAIGHT_BASE`。這七筆不是本單位的候選，屬於 rest_battle_btl_ai（0x150CC～0x151E7）與 rest_battle_btl_aisc（0x15735～0x1579C），本單位已在「## 交出的事項」第 2 項交給它們沿用。`item_effect.target_side`（+18，0x150A2、0x150B5、0x1578B 以 `MOVZX byte ptr [..+0x11]` 讀）與 `player_target_side`（+22，0x1BD24、0x1BD76 `MOVZX EAX,byte ptr [ESI+0x15]` 後原樣 `PUSH EAX` 當第 6 個參數）存的也是 `enum team_filter` 的值（表中 0、1，另有不合法的 5）；同樣因為 1 byte 與 4 byte 的寬度衝突，這兩個欄位不加 `/* enum team_filter */`，table.h 段首已以文字說明 0、1 與 5，不改。
+- item_effect.md「## 交出的事項」給 params_battle_btl_aitg 的一項（0x150CC、0x150D3、0x1514A、0x151E7、0x15735、0x15795、0x1579C）：成立。道具的 `cast_range` 是 `fd2_get_item_effect_entry` 回傳指標 +0x10（`item_effect` +0x10）：0x150C2 `MOV AL,[ESI+0x10]` 存進 [ESP+0x20] 後 0x150CC `CMP EAX,0xf`／`JLE`、0x150D3 `SUB EAX,0x10` 推給直線掃描；0x1514A `CMP EAX,0x10`／`JGE` 比的是同一個暫存 byte；0x151E7 `SUB byte ptr [ESP+0x20],0x10` 減的也是它；0x1572F `MOV DL,[EAX+0x10]` 後 0x15735 `CMP EAX,0xf`；0x1578F `MOV DL,[ESI+0x10]` 後 0x15795 `CMP EBP,0xf`、0x1579C `SUB EBP,0x10`。`> 0xF` 即 `>= 0x10`，七處都是同一個範圍代碼基底 `RANGE_CODE_STRAIGHT_BASE`。這七筆不是本單位的候選，屬於 rest_battle_btl_ai（0x150CC～0x151E7）與 rest_battle_btl_aisc（0x15735～0x1579C），本單位已在「## 交出的事項」第 2 項交給它們沿用。`item_effect.target_side`（+17，0x150A2、0x150B5、0x1578B 以 `MOVZX byte ptr [..+0x11]` 讀）與 `player_target_side`（+21，0x1BD24、0x1BD76 `MOVZX EAX,byte ptr [ESI+0x15]` 後原樣 `PUSH EAX` 當第 6 個參數）存的也是 `enum team_filter` 的值（表中 0、1，另有不合法的 5）；同樣因為 1 byte 與 4 byte 的寬度衝突，這兩個欄位不加 `/* enum team_filter */`，table.h 段首已以文字說明 0、1 與 5，不改。
 
 ## 重大翻案
 
@@ -176,7 +176,7 @@ ASSERT_SIZE(tile_pos, 2);
 
 - Ghidra `fd2_compute_aoe_targets`（0x14818）：第 6 個參數（ordinal 5，Stack[0x18]，現名 `pOut_ids`）改名為 `team_filter`。
 - Ghidra `fd2_scan_chars_within_manhattan_range`（0x14742）：第 5 個參數（ordinal 4，Stack[0x14]，現名 `center_y`）改名為 `team_filter`。
-- Ghidra `/fd2/table/item_effect` 的 `cast_range` 欄位（+17）：欄位註解設成「## 套用」第 11 步改寫後 src/include/table.h 該欄位的註解全文（`/* */` 內的文字）。
+- Ghidra `/fd2/table/item_effect` 的 `cast_range` 欄位（+16）：欄位註解設成「## 套用」第 11 步改寫後 src/include/table.h 該欄位的註解全文（`/* */` 內的文字）。
 
 ## Ghidra 標籤
 

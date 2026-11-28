@@ -95,8 +95,8 @@ palette phase 表把像素換色，就是移動範圍的變色效果。開戰時
 
 Tile-anim 計數器：`data_fd2_battle_tile_map_anim_frame_counter @ 0x53C1F` (0..0x14，
 每 3 BIOS tick 進 1、於 0x14 回捲)，做為 tile palette-remap phase 查表索引；可由
-`data_fd2_graphics_forced_tile_anim_frame @ 0x51A93` (預設 sentinel 0xFFFFFFFF)
-強制鎖定到特定 frame。`data_fd2_graphics_bg_anim_flip_flag @ 0x53A40` 是「每隔一
+`data_fd2_graphics_forced_tile_anim_frame @ 0x51A93` 強制鎖定到特定 frame；它是唯讀常數，
+值固定是 sentinel 0xFFFFFFFF（全程式沒有任何寫入），所以鎖定的分支實際上走不到。`data_fd2_graphics_bg_anim_flip_flag @ 0x53A40` 是「每隔一
 frame 翻轉」flip flag。
 
 ## Palette FX

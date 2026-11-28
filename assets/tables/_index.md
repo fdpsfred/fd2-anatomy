@@ -25,8 +25,8 @@ struct 欄名** ↔ **攻略本縮寫** 對齊起來。本資料夾只放 **stru
 **另一個 FD2 發行版**的 FD2.EXE 檔案 offset，未在本專案獨立複核，僅供跨版本定位（詳
 `rebuild_info/link/le_layout.md`）。
 
-換算範例（`.object3`）：item_effect Ghidra VA `0x602AC` → 獨立 FD2.LE `0x517F4`
-→ `fd2_game_files/FD2.EXE` `0x540AC`（跨版本另一發行版 `0x792C0`）。換算範例（`.object2`）：
+換算範例（`.object3`）：item_effect Ghidra VA `0x602AD` → 獨立 FD2.LE `0x517F5`
+→ `fd2_game_files/FD2.EXE` `0x540AD`（跨版本另一發行版 `0x792C1`）。換算範例（`.object2`）：
 job_crit Ghidra VA `0x5239B` → 獨立 FD2.LE `0x4F8E3` → `fd2_game_files/FD2.EXE` `0x5219B`
 （跨版本 `0x773AF`）。
 
@@ -44,7 +44,7 @@ intro 等大表在 `0x6xxxx`（`.object3`）。
 | character_base | RA→race_id, CL→class_id, LV→level, HP→hp, MP→mp, MV→mv, MG→initial_spells[4], IT→initial_items[6], AP→ap, DP→dp, DX→dx |
 | character_growth | 直接用 table.h 欄名 ap_min / ap_max / dp_min / dp_max / dx_min / dx_max / hp_min / hp_max / mp_min / mp_max / spell_learning_idx |
 | enemy_data | RA→race_id, CL→class_id, HP→hp, MP→mp, AP→ap, DP→dp, DX→dx, MV→mv, EX→exp_reward |
-| item_effect | TY→type, AP→ap, HT→ht, DP→dp, EV→ev, S1→special_type, S2→special_chance, R1→range_min, R2→range_max, K1→use_effect, K2→use_param_lo, K3→use_param_hi, K4→cast_range_flags, K5→target_side, K6→area, MM→price |
+| item_effect | TY→type, AP→ap, HT→ht, DP→dp, EV→ev, S1→special_type, S2→special_chance, R1→range_min, R2→range_max, K1→use_effect, K2、K3→use_param, K4→cast_range, K5→target_side, K6→area, MM→price |
 | spell_effect | DA→damage, HT→hit_rate, DS→cast_range, RN→area, MP→mp_cost, WH→target_side |
 
 ## 檔案清單
@@ -59,7 +59,7 @@ intro 等大表在 `0x6xxxx`（`.object3`）。
   68 entries × 10 B。敵 / 友軍 NPC 單位的每等級係數 + 移動力 + 擊殺 XP 係數。
 
 ### 道具 / 法術系
-- `item_effect.md` — `data_fd2_battle_item_effect_table` `.object3 @ 0x602AC`，
+- `item_effect.md` — `data_fd2_battle_item_effect_table` `.object3 @ 0x602AD`，
   215 entries × 23 B。武器 / 防具 / 消耗品的加值、特效、使用效果、價格。
 - `spell_effect.md` — `data_fd2_battle_spell_effect_table` `.object3 @ 0x619FD`，
   36 entries × 7 B。法術傷害 / 命中 / 施放距離 / 範圍 / MP / 對象。
@@ -76,7 +76,7 @@ intro 等大表在 `0x6xxxx`（`.object3`）。
 - `movement_cost.md` — `data_fd2_battle_movement_cost_table` `.object3 @ 0x61646`，
   byte[580]（29 × 20）。每職業對 20 種 tile 屬性的移動花費。
 - `class_promotion.md` — `data_fd2_battle_class_promotion_data_table` `.object3 @ 0x615FE`，
-  72 bytes（36 × 2；Ghidra 為 scalar `byte` label，未套 array 型別）。轉職後 job_id + 升職移動力加成。
+  72 bytes（36 × 2；Ghidra 型別 `class_promotion_data_entry[36]`）。轉職後 job_id + 升職移動力加成。
 
 ### 章節資料
 - `chapter_intro_metadata.md` — `data_fd2_chapter_intro_metadata_table` `.object3 @ 0x6238D`，

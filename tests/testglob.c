@@ -1416,7 +1416,7 @@ int32  g_rle_remap_log_dstx[16] = {0};
 int32  g_rle_remap_log_dsty[16] = {0};
 uint32 g_rle_remap_log_stream[16] = {0};
 /* fd2_rle_blit_with_palette_remap @ 0x4e583: real in src/gfx/blitspr.c; spy removed (recorders retained for Phase 3). */
-void  *data_fd2_animation_ani_decoder_frame_dispatch_table[10] = {0};
+void (*const data_fd2_animation_ani_decoder_frame_dispatch_table[10])(void) = {0};
 /* fd2_composite_battle_frame is now a real emitted function (src/gfx/rndscene.c).
  * g_composite_call_count (defined above with the pipeline stubs) remains the
  * observable that existing caller tests (cursor.c, spelleff.c, btl_ai.c, ...)

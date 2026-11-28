@@ -1766,23 +1766,23 @@ struct /fd2/table/enemy_data | size=0xa | align=0x1 | packing=disabled
 enum /fd2/table/enemy_data_count | size=0x1
     ENEMY_DATA_COUNT = 0x44
 struct /fd2/table/item_effect | size=0x17 | align=0x1 | packing=disabled
-    +0x000 | 0x1    | /byte | unknown_00
-    +0x001 | 0x1    | /fd2/table/item_type | type
-    +0x002 | 0x2    | /short | ap
-    +0x004 | 0x2    | /short | ht
-    +0x006 | 0x2    | /short | dp
-    +0x008 | 0x2    | /short | ev
-    +0x00a | 0x1    | /fd2/table/item_special_type | special_type
-    +0x00b | 0x1    | /byte | special_chance
-    +0x00c | 0x1    | /byte | range_min
-    +0x00d | 0x1    | /byte | range_max
-    +0x00e | 0x1    | /fd2/table/item_use_effect | use_effect
-    +0x00f | 0x2    | /short | use_param
-    +0x011 | 0x1    | /byte | cast_range | +17 reach from the user (range code); the enemy AI scans a straight line of (code - RANGE_CODE_STRAIGHT_BASE) steps for a code of RANGE_CODE_STRAIGHT_BASE and above
-    +0x012 | 0x1    | /byte | target_side
-    +0x013 | 0x1    | /byte | area
-    +0x014 | 0x2    | /ushort | price
-    +0x016 | 0x1    | /byte | player_target_side
+    +0x000 | 0x1    | /fd2/table/item_type | type
+    +0x001 | 0x2    | /short | ap
+    +0x003 | 0x2    | /short | ht
+    +0x005 | 0x2    | /short | dp
+    +0x007 | 0x2    | /short | ev
+    +0x009 | 0x1    | /fd2/table/item_special_type | special_type
+    +0x00a | 0x1    | /byte | special_chance
+    +0x00b | 0x1    | /byte | range_min
+    +0x00c | 0x1    | /byte | range_max
+    +0x00d | 0x1    | /fd2/table/item_use_effect | use_effect
+    +0x00e | 0x2    | /short | use_param
+    +0x010 | 0x1    | /byte | cast_range | +16 reach from the user (range code); the enemy AI scans a straight line of (code - RANGE_CODE_STRAIGHT_BASE) steps for a code of RANGE_CODE_STRAIGHT_BASE and above
+    +0x011 | 0x1    | /byte | target_side
+    +0x012 | 0x1    | /byte | area
+    +0x013 | 0x2    | /ushort | price
+    +0x015 | 0x1    | /byte | player_target_side
+    +0x016 | 0x1    | /byte | unknown_16
 enum /fd2/table/item_special_type | size=0x1
     ITEM_SPECIAL_CRIT_BONUS = 0x4
     ITEM_SPECIAL_DOUBLE_ATTACK = 0x3

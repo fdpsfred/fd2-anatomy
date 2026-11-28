@@ -4,7 +4,7 @@
 
 ## 參數
 - 第 1 個堆疊參數（入口 ESP +4，`-3s` 堆疊呼叫，呼叫者清除）：`runtime_char` 陣列的單位索引，乘 0x50 加上 0x53A45 的陣列基底指標後讀 +0x20 `job_id`，再以 fd2_get_job_allowed_items_table_entry 取得該職業的可裝備道具類別列。依據：0001c1cf, 0001c1d3-0001c1e2, 0001c1e8
-- 第 2 個堆疊參數（入口 ESP +8）：道具編號，傳給 fd2_get_item_effect_entry 取得該筆 `item_effect` +1 的 `type`（道具類別）；回傳值在 EAX：道具類別等於職業列位移 0..5 任一槽時為 1，否則為 0。依據：0001c1f2, 0001c1f6, 0001c1fe, 0001c206-0001c213, 0001c21b
+- 第 2 個堆疊參數（入口 ESP +8）：道具編號，傳給 fd2_get_item_effect_entry 取得該筆 `item_effect` +0 的 `type`（道具類別）；回傳值在 EAX：道具類別等於職業列位移 0..5 任一槽時為 1，否則為 0。依據：0001c1f2, 0001c1f6, 0001c1fe, 0001c206-0001c213, 0001c21b
 
 ## 手寫組語函式
 - 否：入口是 `PUSH 0x10` 加 `CALL __CHK` 的編譯器序言，接著是編譯器產生的索引乘法分解（SHL、ADD、SHL）、cdecl 呼叫與 `ADD ESP` 清除、以 JMP 進入條件判斷的 for 迴圈編碼。依據：0001c1c3, 0001c1c8, 0001c1d5-0001c1da, 0001c1ed, 0001c203

@@ -119,7 +119,7 @@ hp_current -= damage                          # 夾到 0
 ```
 
 整數除法皆截尾向零，故小 AP/DP（如 16/4）時 ±% 的地形修正會整除歸零、傷害與地形無關。tile_id 取自
-`fd2_read_tile_attribute_at_pos` 回填的 buffer +5。武器 class（item_effect +9）另有分支：class 4 =
+`fd2_read_tile_attribute_at_pos` 回填的 buffer +5。武器 class（`item_effect.special_type`，+9）另有分支：class 4 =
 額外爆擊率（+ weapon_elem）、class 3 = 必雙擊、class 2 = 命中前先 roll 下毒（`rng%100 < weapon_elem`
 成立則寫毒 duration `rng%4 + 2` 到 defender +0x25，miss 也可能中毒）。
 
@@ -230,7 +230,7 @@ best 由 (score_class, 再 raw_dmg tie-break) 決定
 |---|---|---|
 | 物理 | `fd2_execute_ai_physical_attack @ 0x1548E` | 全套物理動畫；快慢速由 `data_fd2_ui_game_speed_flag @ 0x53AF9` 切換 |
 | 法術 | `fd2_execute_ai_offensive_spell @ 0x15311` | best_spell_score < 6 則不施法 |
-| 道具 | `fd2_execute_ai_item_use @ 0x15055` | 短距 vs 長距投射由 `item_effect.range_class`（offset 0x10）切換 |
+| 道具 | `fd2_execute_ai_item_use @ 0x15055` | 短距 vs 長距投射由 `item_effect.cast_range`（+0x10）切換 |
 
 ### Tie-break 規則
 
@@ -243,7 +243,7 @@ best 由 (score_class, 再 raw_dmg tie-break) 決定
 
 ## Per-candidate scorer
 
-### `fd2_score_item_candidate @ 0x15880` 依 `item_effect[0xD]` effect-code
+### `fd2_score_item_candidate @ 0x15880` 依 `item_effect.use_effect`（+0xD）effect-code
 
 - `0x05` / `0x0D`（HP-damage 型）：per target，HP/max 比例決定 0/3/8 分（`hp <= max/3` → 8、
   `hp > max/2` → 0、其餘 3）。`combat_aux_block[0xD] & 0x80` 旗標成立則 ×3（高價值目標）。

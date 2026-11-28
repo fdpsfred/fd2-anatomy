@@ -440,7 +440,7 @@ const uint8 data_fd2_animation_summon_variant_e_16slot_sprite_base_table[SUMMON_
  * Read-only (single base-address DATA xref from the decoder loop; no writers);
  * compiler rodata function-pointer table.
  */
-void (*data_fd2_animation_ani_decoder_frame_dispatch_table[10])(void) = {
+void (*const data_fd2_animation_ani_decoder_frame_dispatch_table[10])(void) = {
     fd2_ani_decoder_chunk_palette_fill_byte,
     fd2_ani_decoder_chunk_palette_load_literal,
     fd2_ani_decoder_chunk_palette_load_rle,

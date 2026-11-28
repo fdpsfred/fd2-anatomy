@@ -234,10 +234,10 @@ void fd2_open_shop_dialog_panel(uint32 item_count, uint8 *item_id_array,
  *   auto_equip  (0x5271E) -> "auto-equip the gear just bought?"
  *   inv_full    (0x5265F) -> "inventory is full"
  *
- * Item category: fd2_get_item_effect_entry(item_id)[+0] < 0x20 means gear (an
+ * Item category: fd2_get_item_effect_entry(item_id)->type < 0x20 means gear (an
  * equip eligibility scan + stat-preview roster + auto-equip prompt apply); >=
  * 0x20 is a consumable (whole party eligible, plain roster select, no equip).
- * Price is the 16-bit field at item_entry[+0x13].
+ * Price is the 16-bit field item_entry->price.
  *
  * The binary's __CHK(0x90) stack-probe prologue is compiler-injected and not
  * part of the source, so it is omitted (as in the sibling shop functions). The
@@ -246,7 +246,7 @@ void fd2_open_shop_dialog_panel(uint32 item_count, uint8 *item_id_array,
  *
  * EAX-bug notes (each "CALL then use return" point checked against asm):
  *   - fd2_get_item_effect_entry returns the item-effect pointer (EBX), used for
- *     the category byte and the +0x13 price word.
+ *     the type byte and the price word.
  *   - fd2_shop_menu_input_loop / both roster select loops return the full int
  *     selection (-1 cancel / 1 commit), captured as int (no byte narrowing).
  *   - fd2_text_dialog_typewriter_loop returns the yes/no choice (-1 / else);
@@ -264,7 +264,7 @@ void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array)
     int16   no_equip_table[6];
     int16   auto_equip_table[6];
     uint8   eligible_chars[32];
-    uint8  *item_entry;
+    const item_effect *item_entry;
     uint32  item_id;
     uint32  candidate_count;
     uint32  scan_iter;
@@ -305,13 +305,13 @@ void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array)
         data_fd2_dialog_last_action_text_id_param = item_id + GAME_TEXT_ITEM_NAME_BASE;
         item_entry = fd2_get_item_effect_entry(item_id);
         data_fd2_dialog_last_action_value_param =
-            *(uint16 *)(item_entry + 0x13);
+            item_entry->price;
 
         candidate_count = 0;
         for (scan_iter = 0;
              (int)scan_iter < (int)data_fd2_shared_menu_party_member_count;
              scan_iter++) {
-            if (*item_entry < (int)ITEM_TYPE_CONSUMABLE) {
+            if (item_entry->type < (int)ITEM_TYPE_CONSUMABLE) {
                 if (fd2_check_job_can_equip_item(scan_iter, item_id) != 1) {
                     continue;
                 }
@@ -320,7 +320,7 @@ void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array)
             candidate_count++;
         }
 
-        if (*item_entry < (int)ITEM_TYPE_CONSUMABLE && candidate_count == 0) {
+        if (item_entry->type < (int)ITEM_TYPE_CONSUMABLE && candidate_count == 0) {
             fd2_dialog_open_speaker_portrait(
                 data_fd2_chapter_intro_menu_speaker_portrait_id_table[
                     data_fd2_ui_town_menu_cursor]);
@@ -367,7 +367,7 @@ void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array)
 
         fd2_close_intro_dialog_with_slide_out();
 
-        if (*item_entry < (int)ITEM_TYPE_CONSUMABLE) {
+        if (item_entry->type < (int)ITEM_TYPE_CONSUMABLE) {
             select_result = fd2_party_roster_class_select_loop(candidate_count,
                 (uint32)eligible_chars, item_id);
         } else {
@@ -401,7 +401,7 @@ void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array)
         }
 
         fd2_add_item_to_inventory(recipient, item_id);
-        if (*item_entry < (int)ITEM_TYPE_CONSUMABLE) {
+        if (item_entry->type < (int)ITEM_TYPE_CONSUMABLE) {
             fd2_dialog_open_speaker_portrait(
                 data_fd2_chapter_intro_menu_speaker_portrait_id_table[
                     data_fd2_ui_town_menu_cursor]);
@@ -446,7 +446,7 @@ void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array)
  *      loops back to the seller roster.
  *   5. On commit, read the chosen slot's item id via
  *      fd2_get_inventory_slot_item_id(seller, cursor), set the portrait param
- *      (item_id + 0xB5), and compute the sale price = item_entry[+0x13] * 3 / 4
+ *      (item_id + 0xB5), and compute the sale price = item_entry->price * 3 / 4
  *      (signed >>2) into data_fd2_dialog_last_action_value_param.
  *   6. Show the "sell?" yes/no confirm dialog (first table); cancel / "no"
  *      (cursor == 1) loops back. On "yes": transaction feedback, a money-gain
@@ -458,7 +458,7 @@ void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array)
  *   sell_for   (0x5272A) -> "what would you sell?" confirm
  *   no_items   (0x52736) -> "you have nothing to sell" reject
  *
- * Price is the 16-bit field at item_entry[+0x13] (same field the buy sibling
+ * Price is the 16-bit field item_entry->price (same field the buy sibling
  * reads); fd2_get_item_effect_entry returns the item-effect pointer.
  *
  * The binary's __CHK(0x54) stack-probe prologue is compiler-injected and not
@@ -471,7 +471,7 @@ void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array)
  *     (-1 cancel), captured as int (no byte narrowing). The seller index is
  *     then read from data_fd2_ui_menu_cursor_idx.
  *   - fd2_get_inventory_slot_item_id returns a clean zero-extended byte (its
- *     tail is MOVZX EAX,[..]; RET), so item_id + 0xB5 and the +0x13 price word
+ *     tail is MOVZX EAX,[..]; RET), so item_id + 0xB5 and the price word
  *     both use the byte value unambiguously.
  *   - fd2_shop_menu_input_loop returns the full int (-1 cancel / 1 commit).
  *   - fd2_text_dialog_typewriter_loop returns the yes/no choice (-1 / else);
@@ -486,7 +486,7 @@ void fd2_run_sell_item_menu(void)
     int16   sell_for_table[6];
     int16   no_items_table[6];
     uint8   char_inventory[8];
-    uint8  *item_entry;
+    const item_effect *item_entry;
     uint32  seller;
     uint32  slot_idx;
     uint8   item_id;
@@ -557,7 +557,7 @@ void fd2_run_sell_item_menu(void)
         data_fd2_dialog_last_action_text_id_param = item_id + (int)GAME_TEXT_ITEM_NAME_BASE;
         item_entry = fd2_get_item_effect_entry(item_id);
         data_fd2_dialog_last_action_value_param =
-            (uint32)((int)((uint32)*(uint16 *)(item_entry + 0x13) * 3) >> 2);
+            (uint32)((int)((uint32)item_entry->price * 3) >> 2);
 
         fd2_dialog_open_speaker_portrait(
             data_fd2_chapter_intro_menu_speaker_portrait_id_table[

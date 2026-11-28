@@ -951,9 +951,8 @@
 0006017a | 0x1 | /fd2/util/pathfind_mode | data_fd2_battle_pathfind_mode_flags | USER_DEFINED
 0006017b | 0x2 | /ushort | data_fd2_graphics_sprite_mask_blit_width | USER_DEFINED
 0006017d | 0x4 | /byte[4] | - | -
-00060181 | 0x12b | /uchar[299] | data_fd2_orphan_packed3_table | USER_DEFINED
-000602ac | 0x1351 | /fd2/table/item_effect[215] | data_fd2_battle_item_effect_table | USER_DEFINED
-000615fd | 0x1 | /byte | - | -
+00060181 | 0x12c | /uchar[300] | data_fd2_orphan_packed3_table | USER_DEFINED
+000602ad | 0x1351 | /fd2/table/item_effect[215] | data_fd2_battle_item_effect_table | USER_DEFINED
 000615fe | 0x48 | /fd2/table/class_promotion_data_entry[36] | data_fd2_battle_class_promotion_data_table | USER_DEFINED
 00061646 | 0x244 | /byte[580] | data_fd2_battle_movement_cost_table | USER_DEFINED
 0006188a | 0xcb | /fd2/table/job_allowed_items_entry[29] | data_fd2_battle_job_allowed_items_table | USER_DEFINED

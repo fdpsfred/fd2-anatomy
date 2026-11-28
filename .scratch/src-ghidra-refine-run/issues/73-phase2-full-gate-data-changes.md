@@ -1,6 +1,6 @@
 # 73: 第 2 階段設計中會改變 FD2.EXE 資料內容的修改
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 60
 
 ## What to build
@@ -16,10 +16,10 @@ Blocked by: 60
 
 ## Acceptance criteria
 
-- [ ] 清單每一項都已依 asm 重新核對，結論寫在對應的資料物件紀錄
-- [ ] 每一項的修改都通過 `rebuild_info/verification.md` 依改動性質列出的關卡，baseline 已更新
-- [ ] Ghidra 的資料定義與 src/ 一致，沒有 error bookmark，快照與修改在同一個 commit
-- [ ] 受影響的知識庫文件與 `_index.md` 已更新
+- [x] 清單每一項都已依 asm 重新核對，結論寫在對應的資料物件紀錄
+- [x] 每一項的修改都通過 `rebuild_info/verification.md` 依改動性質列出的關卡，baseline 已更新（關卡依結案留言開工前定下的定義：第 1、3、4 項的整局差分與第 6 項照字面通過；第 2 項、第 4 項的模擬差分與第 5 項以「與修改前的建置逐符號比對」代替，照字面的部分交給第 36、62、63、64 張）
+- [x] Ghidra 的資料定義與 src/ 一致，沒有 error bookmark，快照與修改在同一個 commit
+- [x] 受影響的知識庫文件與 `_index.md` 已更新
 
 依據：[spec](../spec.md)。
 
@@ -38,3 +38,13 @@ Blocked by: 60
   - **第 5 項**：原版 0x51CF9 起 8 byte 是 `12 00 00 00 12 00 00 00`；寫入點只有 0x1BE06、0x1BE10（道具指令）與 0x1D250、0x1D25A（法術選單），讀取點只有 fd2_cast_spell_17_teleport 的 0x2220F～0x22235；fd2_execute_ai_offensive_spell 在 0x1541F 以法術編號直接索引法術處理表，不經過寫入點。src/ 定義在 `src/ui_menu/status.c:1198`。
   - **第 2、4、7、9 項不需要改 src/**：第 2 項的類型常數已由 `item_effect` 單位改成 `enum item_type`，`btltab3.c` 的類型舉例也已改正，只剩「type 在 +1」的說法隨第 1 項改。第 4、7 項的 byte 沒有任何指令或資料引用，鄰近的讀取也不越界（0x51E9F、0x51EAF 的複製是 ECX=4 的 REP MOVSD，0x16F65、0x1729C；0x51EBF 是 MOVSD＋MOVSW 共 6 byte，0x187F8～0x187F9；0x51ED5 從自己起點複製，0x18DB0；0x60179 之前是 256 byte 的尋路步驟堆疊，src/ 的洪水填充不用它），依 `rules.md` 不追求 byte-exact，不補定義。第 9 項只影響資料排列，同理不處理，理由要寫進對應紀錄。
   - **作業上的注意**：`build_test.py`、`cases.py run/select --run`、`build_replay.py` 都從當下的 src/ 建置，背景執行時不能改 src/（第一次 red 測試曾因此被污染）。
+- 完成（2026-11-28）。
+  - **關卡的定義（開工前定下）**：以「修改前後兩個建置逐符號比對」為主證據：每個符號的內容取到同一個 LE 物件的下一個符號為止，fixup 位置與相對呼叫／跳躍的目標都換成名稱加位移再比。機器碼與修改前逐 byte 相同的函式，行為與修改前相同，原本尚未做的第 1 層紀錄、模擬差分與逐次呼叫計數不因這張票而提前，留在原本負責的票（見「交出的事項」）；機器碼有變的函式與內容有變的資料逐一對原版。其餘照 `rebuild_info/verification.md` 的第 1、3、4（整局差分）、6 項執行。
+  - **比對結果**：2368 個符號兩邊都有。程式碼只有 fd2_get_item_effect_entry 不同（少一條 `INC EAX`，其後的程式碼前移 1 byte）；22 個呼叫者、七張唯讀表的讀取者（含 fd2_composite_battle_tile_map，編譯器沒有把比較折成常數）與傳送目的格的讀寫者全部相同。其餘差異都可解釋：fd2_pathfind_to_destination 尾端的對齊空白多 1 byte，`__STK`、`__STKOVERFLOW`、`_RWD_matherr` 指向沒有公開名稱的字串或程式庫程式碼（鄰近符號換了，目標內容相同）。資料：重建版的道具表、孤立表、傳送目的格與 `data_fd2_graphics_forced_tile_anim_frame` 和原版 0x602AD 起 4945 byte、0x60181 起 300 byte、0x51CF9 起 8 byte、0x51A93 起 4 byte 逐 byte 相同。
+  - **依 asm 重新核對**：全程式掃描指令運算元與引用（Ghidra 引用加上每條指令的純量運算元）。0x60100～0x616FF 只有九條指令引用（0x4DB92、0x4E1E6、0x4E35B、0x4E385、0x4E45B、0x4E46C、0x4E498、0x4E562、0x4E579），沒有任何東西指向 0x602AC、0x615FD、0x60179、0x6017D～0x60180；七張表只有讀取與間接呼叫；0x51CF9／0x51CFD 的寫入是 0x1BE06、0x1BE10、0x1D250、0x1D25A，讀取在 0x2220F～0x22235。結論寫在 `object3_00060000.md`、`item_effect.md`、`object2_000514ca.md`、`object2_000521b3.md`、`object2_00052539.md`、`object2_00050004.md`。
+  - **各項的處置**：第 1、3、5、6、8 項已改 src/；第 2 項沒有剩下要改的；第 4、7、9 項不補定義、不重排（理由在上列紀錄）。新發現的 0x627BA（原版初值 0x140）：唯一的寫入 0x4EAF3 在函式入口無條件執行、唯一的讀取 0x4EB7E 在其後，初值讀不到，不給初值（`object3_00060000.md`）。
+  - **過關紀錄**：建置與 `build_replay.py` 的組語逐條比對 PASS；`build_test.py` 0 failed（表格測試改成檢查新起點、原版 byte 與孤立表第 100 筆）；`run_all.py` 5/5 PASS；整局差分 `cases.py select --run` 挑出 `ch01_macro_2`（42 個檢查點，41 個判定且一致、1 個只在一邊穩定）與 `ch04_town_menu`（20／20），結束碼 0；`data_rollcall.py --complete` failures 0；`rollcall.py` 的 273 筆失敗與修改前逐行相同（第 2 階段的舊名，屬第 33、74 張）；baseline 已更新，`hash_check.py`、`eqcheck.py` 通過。
+  - **只做建置比對、整局差分沒有走到的函式（交使用者過目）**：fd2_animate_attack_hit_sequence、fd2_animate_combat_hit_with_hp_drain、fd2_animate_spell_hit_cinematic、fd2_apply_use_effect_dispatch、fd2_cast_spell_17_teleport、fd2_execute_ai_item_use、fd2_execute_ai_offensive_spell、fd2_execute_attack_damage_calculation、fd2_get_attack_anim_pattern_for_weapon、fd2_get_orphan_packed3_table_entry、fd2_score_item_candidate。理由：有涵蓋名單的案例都沒有進入；它們的機器碼與修改前逐 byte 相同。
+  - **工具**：`tools/wgd/snapshot.py` 的宣告解析已修正並補測試（`1073f40a`）。建置比對用的是試做腳本，正式工具仍是第 50 張。
+  - **Ghidra**：`item_effect` 去掉 +0、補上 +22 `unknown_16`；`uchar[300]` 在 0x60181、`item_effect[215]` 與標籤在 0x602AD，0x615FD 併入道具表；fd2_get_item_effect_entry 回傳 `item_effect *`（簽章來源維持 ANALYSIS）；兩張表、兩個存取函式、傳送目的格、0x6017D 與 fd2_get_inventory_slot_item_id 的註解改成現況。沒有 error bookmark，已存檔並匯出快照。
+  - **交出的事項**：fd2_get_item_effect_entry 的第 1 層紀錄、組語版與逐次呼叫計數 → 第 63 張；受影響的計算類函式的模擬差分規格與時序敏感函式的計數 → 第 36、62、64 張（本票沒有改到它們的機器碼）；工具資料與 Ghidra 註解中的舊說法 → 第 74 張（已加註）。

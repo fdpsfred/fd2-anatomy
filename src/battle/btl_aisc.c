@@ -125,14 +125,14 @@ int fd2_score_spell_candidate(uint32 spell_id, uint32 n_targets,
  * Per-candidate item scorer for the AI. Called by
  * fd2_ai_score_item_use for one (item, tile) candidate to sum a
  * priority score over the affected targets. Dispatches on the
- * item effect-code (item_effect_entry[0xD]):
+ * item effect-code (item_effect.use_effect):
  *
  *   0x05 / 0x0D (HP-restoring item): per target by current HP vs max,
  *     +0 if hp > max/2, +AI_SCORE_ITEM_HEAL_HALF_TARGET if hp > max/3,
  *     +AI_SCORE_ITEM_HEAL_LOW_TARGET if hp <= max/3; then x3 if the
  *     target's ai_class has AI_FLAG_HEAL_ITEM_PRIORITY set.
  *   0x14 / 0x15 / 0x18 (spell-wrapper item): threshold is the wrapped
- *     spell's base damage (spell_effect_entry[0]), or item[0xE] when
+ *     spell's base damage (spell_effect_entry[0]), or item_effect.use_param when
  *     effect-code == 0x18; per target +AI_SCORE_ITEM_DAMAGE_TARGET if
  *     hp > threshold, else +AI_SCORE_ITEM_KO_TARGET (the item defeats
  *     the target).
@@ -145,7 +145,7 @@ int fd2_score_item_candidate(uint32 item_id, uint32 n_targets,
                               uint32 target_array_ptr)
 {
     int total;
-    uint8 *pItem;
+    const item_effect *pItem;
     const spell_effect *pSpell;
     uint16 spell_or_damage;
     uint8 effect_code;
@@ -158,8 +158,8 @@ int fd2_score_item_candidate(uint32 item_id, uint32 n_targets,
 
     total = 0;
     pItem = fd2_get_item_effect_entry(item_id);
-    spell_or_damage = *(uint16 *)(pItem + 0xE);
-    effect_code = pItem[0xD];
+    spell_or_damage = (uint16)pItem->use_param;
+    effect_code = pItem->use_effect;
 
     if (effect_code == USE_EFFECT_HEAL_HP || effect_code == USE_EFFECT_HEAL_HP_KEEP_ITEM) {
         for (i = 0; i < (int)n_targets; i++) {
@@ -346,7 +346,7 @@ void fd2_ai_score_item_use(uint32 caster_idx, uint32 team)
     int n_slots;
     int slot_i;
     uint32 item_id;
-    uint8 *pItem;
+    const item_effect *pItem;
     uint8 range_class;
     uint8 range_for_aoe;
     int n_reachable;
@@ -372,10 +372,10 @@ void fd2_ai_score_item_use(uint32 caster_idx, uint32 team)
     for (slot_i = 0; slot_i < n_slots; slot_i++) {
         item_id = (uint32)pCaster[0xB + slot_i * 2];
         pItem = fd2_get_item_effect_entry((int)item_id);
-        range_class = pItem[0x10];
+        range_class = pItem->cast_range;
         range_for_aoe = range_class;
         if (range_class > RANGE_CODE_STRAIGHT_BASE - 1) range_for_aoe = 1;
-        if (pItem[0xD] == 0) continue;
+        if (pItem->use_effect == 0) continue;
 
         fd2_compute_aoe_targets(
             caster_x, caster_y, 0,
@@ -391,21 +391,21 @@ void fd2_ai_score_item_use(uint32 caster_idx, uint32 team)
             cy = (uint32)*(uint8 *)(pTileBuf + tile_j * 2 + 1);
 
             if (team == TEAM_ENEMY) {
-                aoe_arg = (pItem[0x11] == TEAM_FILTER_ENEMY) ? TEAM_FILTER_NOT_ENEMY : TEAM_FILTER_ENEMY;
+                aoe_arg = (pItem->target_side == TEAM_FILTER_ENEMY) ? TEAM_FILTER_NOT_ENEMY : TEAM_FILTER_ENEMY;
             } else {
-                aoe_arg = (uint32)pItem[0x11];
+                aoe_arg = (uint32)pItem->target_side;
             }
 
-            if (pItem[0x10] < RANGE_CODE_STRAIGHT_BASE) {
+            if (pItem->cast_range < RANGE_CODE_STRAIGHT_BASE) {
                 n_targets = fd2_compute_aoe_targets(
                     cx, cy, (uint32)tgt_buf,
-                    (uint32)pItem[0x12], 0, aoe_arg);
+                    (uint32)pItem->area, 0, aoe_arg);
             } else {
                 n_targets =
                     fd2_scan_chars_along_line_with_team_filter(
                         cx, cy, (uint32)tgt_buf,
                         caster_x, caster_y,
-                        (uint32)pItem[0x10] - RANGE_CODE_STRAIGHT_BASE, 0);
+                        (uint32)pItem->cast_range - RANGE_CODE_STRAIGHT_BASE, 0);
             }
             fd2_battle_reset_tile_transient_state(
                 (uint32)data_fd2_battle_tile_map_ptr);
@@ -488,7 +488,7 @@ int fd2_ai_score_physical_attack(uint32 caster_idx, uint32 ctx_flag)
     uint32 score_class;
     uint32 slot;
     uint8 item_id;
-    uint8 *pItem;
+    const item_effect *pItem;
     uint8 tile_id;
 
     best_tiebreak = 0;
@@ -504,8 +504,8 @@ int fd2_ai_score_physical_attack(uint32 caster_idx, uint32 ctx_flag)
 
     item_id = fd2_get_inventory_slot_item_id(caster_idx, slot);
     pItem = fd2_get_item_effect_entry((int)item_id);
-    weapon_aoe_x = (uint32)pItem[0xB];
-    weapon_aoe_y = (uint32)pItem[0xC];
+    weapon_aoe_x = (uint32)pItem->range_min;
+    weapon_aoe_y = (uint32)pItem->range_max;
     range_rem = (uint32)pCaster[0x3B];
 
     if (fd2_check_char_status_immunity(caster_idx) != 0) {

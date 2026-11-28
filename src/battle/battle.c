@@ -263,7 +263,7 @@ int fd2_check_char_status_immunity(uint32 char_idx)
  *
  * Stat reads from runtime_char[attacker/defender]; adds per-side
  * terrain AP/DP % bonus unless the unit has terrain immunity.
- * Weapon class (item_effect[+9]) branches: 4=extra crit chance,
+ * Weapon class (item_effect.special_type) branches: 4=extra crit chance,
  * 3=double strike, 2=poison roll. Poison is applied on its own
  * chance roll (rand%100 < special_chance) BEFORE the hit/miss
  * roll, so it can land even on a miss: writes poison kind 2..5 into
@@ -289,7 +289,7 @@ void fd2_calculate_combat_hit_outcome(uint32 attacker_idx,
     uint8 def_level;
     uint32 weapon_slot;
     uint8 wpn_item_id;
-    uint8 *weapon_entry;
+    const item_effect *weapon_entry;
     uint8 weapon_class;
     uint32 wpn_special_chance;
     uint32 crit_total;
@@ -326,8 +326,8 @@ void fd2_calculate_combat_hit_outcome(uint32 attacker_idx,
     wpn_item_id = fd2_get_inventory_slot_item_id(
                       attacker_idx, weapon_slot);
     weapon_entry = fd2_get_item_effect_entry((uint32)wpn_item_id);
-    weapon_class = weapon_entry[9];
-    wpn_special_chance = (uint32)weapon_entry[10];
+    weapon_class = weapon_entry->special_type;
+    wpn_special_chance = (uint32)weapon_entry->special_chance;
 
     if (fd2_check_char_status_immunity(attacker_idx) == 0) {
         fd2_read_tile_attribute_at_pos(
@@ -608,8 +608,8 @@ void fd2_read_tile_attribute_at_pos(uint32 world_x, uint32 world_y,
  * (equipped), adds that item's AP/HT/DP/EV boosts. Writes the four
  * totals back to +0x48 (AP) / +0x4A (DP) / +0x4C (DX) / +0x4E (evade).
  *
- * Item-effect entry fields (offsets off fd2_get_item_effect_entry
- * pointer): +1 AP, +3 HT(->DX), +5 DP, +7 EV(->evade), all s16.
+ * Item-effect entry fields (item_effect, from fd2_get_item_effect_entry):
+ * ap, ht(->DX), dp, ev(->evade), all s16.
  *
  * Twin of fd2_recalculate_combat_stats (battle-array version below).
  * ---------------------------------------------------------------- */
@@ -617,7 +617,7 @@ void fd2_recompute_runtime_char_total_stats(uint32 slot_idx)
 {
     uint32 slot_addr;
     uint32 inv_slot_addr;
-    uint8 *item_entry;
+    const item_effect *item_entry;
     uint32 slot_iter;
     int ap_total;
     int dp_total;
@@ -635,10 +635,10 @@ void fd2_recompute_runtime_char_total_stats(uint32 slot_idx)
         if ((*(uint8 *)(inv_slot_addr + offsetof(runtime_char, inventory)) & SLOT_EQUIPPED) != 0) {
             item_entry = fd2_get_item_effect_entry(
                 (uint32)*(uint8 *)(inv_slot_addr + 0xb));
-            ap_total = ap_total + (int)*(int16 *)(item_entry + 1);
-            dp_total = dp_total + (int)*(int16 *)(item_entry + 5);
-            dx_total = dx_total + (int)*(int16 *)(item_entry + 3);
-            stat4_total = stat4_total + (int)*(int16 *)(item_entry + 7);
+            ap_total = ap_total + (int)item_entry->ap;
+            dp_total = dp_total + (int)item_entry->dp;
+            dx_total = dx_total + (int)item_entry->ht;
+            stat4_total = stat4_total + (int)item_entry->ev;
         }
     }
     *(uint16 *)(slot_addr + 0x48) = (uint16)ap_total;
@@ -657,7 +657,7 @@ void fd2_recompute_runtime_char_total_stats(uint32 slot_idx)
 void fd2_recalculate_combat_stats(uint32 char_idx)
 {
     runtime_char *rc;
-    uint8 *item_entry;
+    const item_effect *item_entry;
     uint32 slot_iter;
     int ap_total;
     int dp_total;
@@ -676,10 +676,10 @@ void fd2_recalculate_combat_stats(uint32 char_idx)
         if ((rc[char_idx].inventory[slot_iter].flags & SLOT_EQUIPPED) != 0) {
             item_entry = fd2_get_item_effect_entry(
                 (uint32)rc[char_idx].inventory[slot_iter].item_id);
-            ap_total = ap_total + (int)*(int16 *)(item_entry + 1);
-            dp_total = dp_total + (int)*(int16 *)(item_entry + 5);
-            dx_total = dx_total + (int)*(int16 *)(item_entry + 3);
-            stat4_total = stat4_total + (int)*(int16 *)(item_entry + 7);
+            ap_total = ap_total + (int)item_entry->ap;
+            dp_total = dp_total + (int)item_entry->dp;
+            dx_total = dx_total + (int)item_entry->ht;
+            stat4_total = stat4_total + (int)item_entry->ev;
         }
     }
     if (rc[char_idx].status_turns[STATUS_AP_UP] != 0) {
@@ -703,7 +703,7 @@ void fd2_recalculate_combat_stats(uint32 char_idx)
  * The defender can counter only when: it is not paralyzed (status_paralysis_flag
  * == 0); the attacker is orthogonally adjacent (Manhattan distance of
  * their tiles == 1); it has an equipped weapon (kind 0 = physical);
- * and that weapon's min attack range (item_entry[0xB] = R1) is exactly
+ * and that weapon's min attack range (item_effect.range_min = R1) is exactly
  * 1, i.e. a true melee weapon. attacker_idx is used only as the
  * adjacency reference point; all weapon/status checks read the
  * defender.
@@ -719,7 +719,7 @@ int fd2_check_can_counter_attack(uint32 attacker_idx, uint32 defender_idx)
     uint32 dy_dist;
     uint32 weapon_slot;
     uint8 weapon_id;
-    uint8 *weapon_entry;
+    const item_effect *weapon_entry;
 
     attacker = &data_fd2_battle_runtime_char_array_ptr[attacker_idx];
     defender = &data_fd2_battle_runtime_char_array_ptr[defender_idx];
@@ -739,7 +739,7 @@ int fd2_check_can_counter_attack(uint32 attacker_idx, uint32 defender_idx)
     }
     weapon_id = fd2_get_inventory_slot_item_id(defender_idx, weapon_slot);
     weapon_entry = fd2_get_item_effect_entry((uint32)weapon_id);
-    if (weapon_entry[0xb] != (int)MELEE_DISTANCE) {
+    if (weapon_entry->range_min != (int)MELEE_DISTANCE) {
         return -1;
     }
     return 1;
@@ -754,7 +754,7 @@ int fd2_check_can_counter_attack(uint32 attacker_idx, uint32 defender_idx)
  * Excluded when: char is paralyzed (status_paralysis_flag); tile is not
  * orthogonally adjacent (Manhattan distance != 1); char has no equipped
  * weapon (kind 0 = physical); or the weapon's min attack range
- * (item_entry[0xB] = R1) > 1, i.e. a bow/staff that cannot melee.
+ * (item_effect.range_min = R1) > 1, i.e. a bow/staff that cannot melee.
  *
  * Caller fd2_ai_score_physical_attack passes (target_idx, cand_x,
  * cand_y) to test whether the AoE target could counter-attack the
@@ -768,7 +768,7 @@ int fd2_check_can_default_attack_target(uint32 char_idx,
     uint32 dy_dist;
     uint32 weapon_slot;
     uint8 weapon_id;
-    uint8 *weapon_entry;
+    const item_effect *weapon_entry;
 
     rc = &data_fd2_battle_runtime_char_array_ptr[char_idx];
     if (rc->status_turns[STATUS_PARALYSIS] != 0) {
@@ -785,7 +785,7 @@ int fd2_check_can_default_attack_target(uint32 char_idx,
     }
     weapon_id = fd2_get_inventory_slot_item_id(char_idx, weapon_slot);
     weapon_entry = fd2_get_item_effect_entry((uint32)weapon_id);
-    if (weapon_entry[0xb] > (int)MELEE_DISTANCE) {
+    if (weapon_entry->range_min > (int)MELEE_DISTANCE) {
         return -1;
     }
     return 1;
@@ -806,8 +806,8 @@ int fd2_check_can_default_attack_target(uint32 char_idx,
  * portrait_id +7, char_id +8, poison-duration byte +0x25.
  *
  * Step 1 - terrain: weapon = item-effect entry of the equipped weapon;
- *   weapon_class = entry[9] (1 normal / 2 poison / 4 always-crit),
- *   weapon_elem = entry[10] (crit-bonus % for class 4, poison-hit %
+ *   weapon_class = entry->special_type (1 normal / 2 poison / 4 always-crit),
+ *   weapon_elem = entry->special_chance (crit-bonus % for class 4, poison-hit %
  *   for class 2). For each side not status-immune, look up the tile at
  *   its (x,y); AP/DP += stat * pct_table[tile_attr_buf[5]] / 100, using
  *   the MV table @0x51A12 for AP and DEF table @0x51A2A for DP.
@@ -850,7 +850,7 @@ int fd2_execute_attack_damage_calculation(int attacker_idx, int defender_idx)
     uint8 defender_level;
     uint32 weapon_slot;
     uint8 weapon_item_id;
-    uint8 *weapon_entry;
+    const item_effect *weapon_entry;
     uint8 weapon_class;
     uint32 weapon_elem;
     uint32 base_crit_pct;
@@ -884,8 +884,8 @@ int fd2_execute_attack_damage_calculation(int attacker_idx, int defender_idx)
     weapon_slot = fd2_find_equipped_item_by_kind(attacker_idx, EQUIP_CLASS_WEAPON);
     weapon_item_id = fd2_get_inventory_slot_item_id(attacker_idx, weapon_slot);
     weapon_entry = fd2_get_item_effect_entry((uint32)weapon_item_id);
-    weapon_class = weapon_entry[9];
-    weapon_elem = (uint32)weapon_entry[10];
+    weapon_class = weapon_entry->special_type;
+    weapon_elem = (uint32)weapon_entry->special_chance;
 
     immunity = fd2_check_char_status_immunity(attacker_idx);
     if (immunity == 0) {

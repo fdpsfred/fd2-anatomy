@@ -62,7 +62,7 @@ uint32 data_fd2_graphics_bg_animation_frame_idx;
  * by fd2_composite_battle_tile_map to pin the tile palette phase. The shipped
  * binary only reads this (no writer), so it stays at the sentinel;
  * initialized to 0xFFFFFFFF. */
-uint32 data_fd2_graphics_forced_tile_anim_frame = (uint32)TILE_ANIM_FRAME_NOT_FORCED;
+const uint32 data_fd2_graphics_forced_tile_anim_frame = (uint32)TILE_ANIM_FRAME_NOT_FORCED;
 
 /* ----------------------------------------------------------------
  * fd2_composite_battle_frame @ 0x11CAC (61 callers)

@@ -529,12 +529,12 @@ extern const double data_fd2_animation_summon_radial_y_offset_30;               
  * destination pitch, phase code) and returns an int: the frame count of the
  * segment for the BEGIN phases, 1 on a damage frame for CAST_PHASE_HIT_FRONT.
  * The 5th argument is an enum spell_cast_phase value. */
-extern int (*data_fd2_battle_spell_cast_cinematic_phase_handler_table[10])(
+extern int (*const data_fd2_battle_spell_cast_cinematic_phase_handler_table[10])(
     uint32, uint32, uint32, uint32, uint32); /* 0x523B9 */
 extern uint16 data_fd2_animation_ani_decoder_target_size;               /* 0x52760  byte count of the whole pixel output area */
 extern uint8 *data_fd2_animation_ani_decoder_dst_buf;                   /* 0x52762  base of the pixel output area */
 extern uint8 *data_fd2_animation_ani_decoder_palette_buf;               /* 0x52766  base of the 0x300-byte palette output area */
-extern void (*data_fd2_animation_ani_decoder_frame_dispatch_table[10])(void);  /* 0x5276A */
+extern void (*const data_fd2_animation_ani_decoder_frame_dispatch_table[10])(void);  /* 0x5276A */
 
 /* ---- src/anim/anicine.c ---- */
 void fd2_play_char_intro_zoom_anim(uint32 char_unit_id, uint32 mode_flag, uint32 char_sprite, uint32 char_sprite2, uint32 workspace, uint32 bg_sprite, uint32 name_banner_sprite);

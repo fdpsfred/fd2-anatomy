@@ -4,8 +4,8 @@
 `assets/tables/_index.md`。table 結束於 `0x61646`，接
 `data_fd2_battle_movement_cost_table`。
 
-region 72 bytes（36 entries × 2）；Ghidra 於 `0x615FE` 目前只放 scalar `byte` label（未套
-array 型別），實際大小與邊界由 accessor 與相鄰表界定（見下）。每筆描述一個「轉職目標」的結果。
+region 72 bytes（36 entries × 2）；Ghidra 於 `0x615FE` 的型別是 `class_promotion_data_entry[36]`
+（`/fd2/table`），前一個 byte `0x615FD` 是道具表最後一筆的最後 1 byte。每筆描述一個「轉職目標」的結果。
 
 ## struct layout（每 entry 2 B）
 

@@ -63,20 +63,24 @@ extern int g_repaint_flip_buffer_after;
  * at another field) fails here instead of following the test. */
 
 /* fd2_get_item_effect_entry: 0x4E572 MOV EDX,0x17 / 0x4E577 MUL EDX /
- * 0x4E579 LEA EDX,[0x602AD] / 0x4E57F ADD EAX,EDX. The table is at 0x602AC, so
- * the returned pointer is 1 byte into the entry. */
+ * 0x4E579 LEA EDX,[0x602AD] / 0x4E57F ADD EAX,EDX. The table is at 0x602AD.
+ * The values of item 0 are the original's bytes at 0x602AD (01 0A 00 5F 00)
+ * and its price at 0x602C0 (32 00). */
 static void test_item_effect_entry_0(void)
 {
-    uint8 *result = fd2_get_item_effect_entry(0);
-    uint8 *expected = (uint8 *)data_fd2_battle_item_effect_table + (0x602AD - 0x602AC);
-    ASSERT_EQ((long)result, (long)expected);
+    const item_effect *result = fd2_get_item_effect_entry(0);
+    ASSERT_EQ((long)result, (long)data_fd2_battle_item_effect_table);
+    ASSERT_EQ(result->type, 0x01);
+    ASSERT_EQ(result->ap, 0x0A);
+    ASSERT_EQ(result->ht, 0x5F);
+    ASSERT_EQ(result->price, 0x32);
 }
 
 
 static void test_item_effect_entry_100(void)
 {
-    uint8 *result = fd2_get_item_effect_entry(100);
-    uint8 *expected = (uint8 *)data_fd2_battle_item_effect_table + (0x602AD - 0x602AC) + 100 * 0x17;
+    const uint8 *result = (const uint8 *)fd2_get_item_effect_entry(100);
+    const uint8 *expected = (const uint8 *)data_fd2_battle_item_effect_table + 100 * 0x17;
     ASSERT_EQ((long)result, (long)expected);
 }
 
@@ -233,6 +237,18 @@ static void test_orphan_table_60181_offset(void)
 }
 
 
+/* The table holds 100 records: the last one is the original's bytes at
+ * 0x602AA (35 19 0B), and the item table starts right after it (0x602AD). */
+static void test_orphan_table_60181_last(void)
+{
+    uint8 *result = fd2_get_orphan_packed3_table_entry(99);
+    ASSERT_EQ(result[0], 0x35);
+    ASSERT_EQ(result[1], 0x19);
+    ASSERT_EQ(result[2], 0x0B);
+    ASSERT_EQ((long)sizeof(data_fd2_orphan_packed3_table), (long)(0x602AD - 0x60181));
+}
+
+
 void run_table_table_tests(void)
 {
     int _prev_fails = g_test_fail_count;
@@ -255,5 +271,6 @@ void run_table_table_tests(void)
     RUN_TEST(test_cutscene_script_deref);
     RUN_TEST(test_orphan_table_60181_0);
     RUN_TEST(test_orphan_table_60181_offset);
+    RUN_TEST(test_orphan_table_60181_last);
     printf("\n");
 }

@@ -19,8 +19,8 @@
  *     -1 END opcode) so the real fd2_display_dialog_scene returns at once with
  *     no glyph blits and never reaches the page-break busy-wait;
  *   - an empty BIOS keyboard buffer (head==tail) for fd2_clear_keyboard_buffer;
- *   - zero-group cutscene scripts for events 7/8 (handler_00) so the real
- *     fd2_cutscene_event_trigger composites once and returns;
+ *   - the cutscene script table is read-only data and is left as it is: the
+ *     events handler_00 fires (7 and 8) run their real scripts;
  *   - a 64-slot menu roster (start empty) for the real recruit;
  *   - the ch25-style real portrait-reload knobs: alloc_offset 0 (empty per-record
  *     tile-event scan -> no fd2_init_runtime_char_for_battle), a fresh field
@@ -32,7 +32,6 @@
  * (the full real reload rewrites it to 0x32A00 bytes). */
 
 extern runtime_char g_test_rc_array[8];
-extern void *data_fd2_chapter_cutscene_event_script_ptr_table_106[106];
 
 /* runtime-char fixture (the handlers' callees touch active battle slots; an
  * oversized array keeps every write in-bounds). Sized 0x48 (72) so the widest
@@ -55,11 +54,6 @@ static uint8 g_ev_roster[64 * 0x50];
 /* immediate-END dialog text program: a page-offset table (indices 0..0x10)
  * each pointing at a single -1 END opcode at the tail. */
 static int16 g_ev_dlg[0x12];
-
-/* zero-group cutscene scripts for events 7 and 8: n_groups byte = 0, so the
- * real fd2_cutscene_event_trigger just composites once and returns. */
-static uint8 g_ev_script_07[1] = { 0 };
-static uint8 g_ev_script_08[1] = { 0 };
 
 static void ev_install_safe_env(void)
 {
@@ -100,12 +94,6 @@ static void ev_install_safe_env(void)
     /* empty BIOS keyboard buffer (head==tail) for fd2_clear_keyboard_buffer. */
     *(volatile uint16 *)0x41AuL = 0x20;
     *(volatile uint16 *)0x41CuL = 0x20;
-
-    /* zero-group cutscene scripts for the two events handler_00 fires. */
-    g_ev_script_07[0] = 0;
-    g_ev_script_08[0] = 0;
-    data_fd2_chapter_cutscene_event_script_ptr_table_106[7] = g_ev_script_07;
-    data_fd2_chapter_cutscene_event_script_ptr_table_106[8] = g_ev_script_08;
 
     /* menu roster for the real recruit; start empty. */
     memset(g_ev_roster, 0, sizeof(g_ev_roster));

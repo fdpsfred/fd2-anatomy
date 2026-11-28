@@ -1525,7 +1525,7 @@
 0006017a | Label | USER_DEFINED | primary | data_fd2_battle_pathfind_mode_flags
 0006017b | Label | USER_DEFINED | primary | data_fd2_graphics_sprite_mask_blit_width
 00060181 | Label | USER_DEFINED | primary | data_fd2_orphan_packed3_table
-000602ac | Label | USER_DEFINED | primary | data_fd2_battle_item_effect_table
+000602ad | Label | USER_DEFINED | primary | data_fd2_battle_item_effect_table
 000615fe | Label | USER_DEFINED | primary | data_fd2_battle_class_promotion_data_table
 00061646 | Label | USER_DEFINED | primary | data_fd2_battle_movement_cost_table
 0006188a | Label | USER_DEFINED | primary | data_fd2_battle_job_allowed_items_table

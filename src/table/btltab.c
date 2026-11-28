@@ -198,7 +198,7 @@ const uint32 data_fd2_battle_view_window_height_tiles = 8;
  *   data_fd2_chapter_post_action_handler_table @ 0x51B19 (30 entries)
  *   data_fd2_battle_spell_handler_table        @ 0x51D01 (28 entries)
  * ---------------------------------------------------------------- */
-void (*data_fd2_chapter_event_handler_table[90])(uint32) = {
+void (*const data_fd2_chapter_event_handler_table[90])(uint32) = {
     fd2_chapter_event_handler_00__ch1_dialog_with_state,
     fd2_chapter_event_handler_01__ch1_dialog_with_state,
     fd2_chapter_event_handler_02__ch1_dialog_with_state,
@@ -331,7 +331,7 @@ void (*data_fd2_chapter_event_handler_table[90])(uint32) = {
  *   00022153 000226EA 0002282F 00022960 00022A85 00022BC6 00022BE1 0002218A
  *   00022153 00022C04 00022CBF 00022E41
  * ---------------------------------------------------------------- */
-void (*data_fd2_battle_spell_handler_table[28])(uint32, uint32, uint8 *) = {
+void (*const data_fd2_battle_spell_handler_table[28])(uint32, uint32, uint8 *) = {
     /* 0x00 */ (void (*)(uint32, uint32, uint8 *)) fd2_spell_handler_id_0_via_targeted_blink,
     /* 0x01 */ (void (*)(uint32, uint32, uint8 *)) fd2_spell_handler_id_1_via_targeted_blink,
     /* 0x02 */ (void (*)(uint32, uint32, uint8 *)) fd2_spell_handler_id_2_via_targeted_blink,
@@ -514,7 +514,7 @@ const uint8 data_fd2_battle_job_crit_rate_table[28] = {
  *   00026152 000262EF 00026528 00026795 000269D3
  *   00026BFD 00026E39 000272B8 000274B0 000275D6
  * ---------------------------------------------------------------- */
-int (*data_fd2_battle_spell_cast_cinematic_phase_handler_table[10])(
+int (*const data_fd2_battle_spell_cast_cinematic_phase_handler_table[10])(
         uint32, uint32, uint32, uint32, uint32) = {
     /* 0 0x26152 */ (int (*)(uint32, uint32, uint32, uint32, uint32)) fd2_tick_summon_spell_setup_pre_animation_8slot,
     /* 1 0x262EF */ (int (*)(uint32, uint32, uint32, uint32, uint32)) fd2_render_summon_aura_sprite_ring,

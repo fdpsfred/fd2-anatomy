@@ -416,7 +416,7 @@ void fd2_paint_status_panel_layer_right(uint32 y_offset, uint32 dst_workspace,
  *   col_x = col * 0x96 + 0x2A       row_y = row * 0x16
  *   item  = fd2_get_item_effect_entry(bItem_id)   (23-byte effect record)
  *
- * Background icon sprite by item[0] (type):
+ * Background icon sprite by item->type:
  *   < 0x15 -> 0x3B (weapon)   < 0x20 -> 0x3C (armor/shield)
  *   else   -> 0x3D (other);   + 3 if equipped (slot_flag & 0x40)
  *   blit at dst_buf + col_x - 0x1D + (row_y + 0x65) * 0x140
@@ -427,16 +427,16 @@ void fd2_paint_status_panel_layer_right(uint32 y_offset, uint32 dst_workspace,
  *
  * Value label sprite + number (number at dst_buf + col_x + 0x5D +
  * (row_y + 0x6B)*0x140, label sprite at +0x44 of the same row):
- *   item[0] < 0x15            -> sprite 0x40, value = *(int16*)(item+1)
- *   item[0] < 0x20            -> sprite 0x41, value = *(int16*)(item+5)
- *   item[0]==0x20 & item[0xD]==5  -> sprite 0x42, value = *(int16*)(item+0xE)
- *   item[0]==0x20 & item[0xD]==0xB-> sprite 0x43, value = *(int16*)(item+0xE)
+ *   type < 0x15                    -> sprite 0x40, value = item->ap
+ *   type < 0x20                    -> sprite 0x41, value = item->dp
+ *   type==0x20 & use_effect==5     -> sprite 0x42, value = item->use_param
+ *   type==0x20 & use_effect==0xB   -> sprite 0x43, value = item->use_param
  *   else -> placeholder dot sprite 0x29 at the value-label position, no
  *           number, and this slot is NOT counted (active_slot_count
  *           unchanged) so the next item reuses the same grid cell.
  *
- * The function reads item record bytes by raw offset (item[0], item[0xD],
- * item+1/+5/+0xE), matching the binary exactly.
+ * The function reads the item_effect fields type, use_effect, ap, dp and
+ * use_param (signed).
  *
  * Cdecl, 3 stack params; void return. The binary's __CHK(0x58) stack-probe
  * prologue is compiler-generated and omitted here.
@@ -447,7 +447,7 @@ void fd2_render_inventory_item_grid(uint32 char_idx, int highlight_slot,
     runtime_char *rc;
     uint8        *slot;
     uint8         slot_flag;
-    uint8        *item;
+    const item_effect *item;
     uint8         item_type;
     uint32        item_id;
     uint32        active_slot_count;
@@ -475,7 +475,7 @@ void fd2_render_inventory_item_grid(uint32 char_idx, int highlight_slot,
 
         item_id = slot[1];
         item = fd2_get_item_effect_entry((int)item_id);
-        item_type = item[0];
+        item_type = item->type;
 
         /* background icon sprite by item type, +3 if equipped */
         if (item_type < (int)ITEM_TYPE_ARMOR_FIRST) {
@@ -507,28 +507,28 @@ void fd2_render_inventory_item_grid(uint32 char_idx, int highlight_slot,
             fd2_blit_sheet_sprite_at_offset(label_blit_addr, SCREEN_PITCH,
                                             data_fd2_ui_anim_sprite_sheet_ptr,
                                             UI_SPRITE_ICON_AP);
-            value = *(int16 *)(item + 1);
+            value = item->ap;
             fd2_render_decimal_number_to_buffer(value_blit_addr, SCREEN_PITCH,
                                                 (uint32)value, UI_SPRITE_DIGITS_GREEN, 3);
         } else if (item_type < (int)ITEM_TYPE_CONSUMABLE) {
             fd2_blit_sheet_sprite_at_offset(label_blit_addr, SCREEN_PITCH,
                                             data_fd2_ui_anim_sprite_sheet_ptr,
                                             UI_SPRITE_ICON_DP);
-            value = *(int16 *)(item + 5);
+            value = item->dp;
             fd2_render_decimal_number_to_buffer(value_blit_addr, SCREEN_PITCH,
                                                 (uint32)value, UI_SPRITE_DIGITS_GREEN, 3);
-        } else if (item_type == ITEM_TYPE_CONSUMABLE && item[0xd] == USE_EFFECT_HEAL_HP) {
+        } else if (item_type == ITEM_TYPE_CONSUMABLE && item->use_effect == USE_EFFECT_HEAL_HP) {
             fd2_blit_sheet_sprite_at_offset(label_blit_addr, SCREEN_PITCH,
                                             data_fd2_ui_anim_sprite_sheet_ptr,
                                             UI_SPRITE_ICON_HP);
-            value = *(int16 *)(item + 0xe);
+            value = item->use_param;
             fd2_render_decimal_number_to_buffer(value_blit_addr, SCREEN_PITCH,
                                                 (uint32)value, UI_SPRITE_DIGITS_GREEN, 3);
-        } else if (item_type == ITEM_TYPE_CONSUMABLE && item[0xd] == USE_EFFECT_RESTORE_MP) {
+        } else if (item_type == ITEM_TYPE_CONSUMABLE && item->use_effect == USE_EFFECT_RESTORE_MP) {
             fd2_blit_sheet_sprite_at_offset(label_blit_addr, SCREEN_PITCH,
                                             data_fd2_ui_anim_sprite_sheet_ptr,
                                             UI_SPRITE_ICON_MP);
-            value = *(int16 *)(item + 0xe);
+            value = item->use_param;
             fd2_render_decimal_number_to_buffer(value_blit_addr, SCREEN_PITCH,
                                                 (uint32)value, UI_SPRITE_DIGITS_GREEN, 3);
         } else {

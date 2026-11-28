@@ -14,20 +14,20 @@
  * Bonuses from the OPPOSITE category's equipped items are preserved.
  * Output: *stats_out (equip_preview_stats: AP, DP, hit, evade).
  *
- * Category split: item_entry[0] (the category byte) <= 0x14 is a
+ * Category split: item_entry->type (the category byte) <= 0x14 is a
  * weapon, > 0x14 is armor. Base stats come from the runtime char:
  * AP/DP from combat_aux_block+0x10/+0x12, and BOTH hit and evade
  * from the single ai_target_and_dx_block+1 (dx_total) base; they
- * differ only by which item bonus is added (item_entry +1=AP,
- * +3=hit, +5=DP, +7=evade). Pure compute, no side effects.
+ * differ only by which item bonus is added (item_effect ap=AP,
+ * ht=hit, dp=DP, ev=evade). Pure compute, no side effects.
  * ---------------------------------------------------------------- */
 void fd2_compute_equipped_stats_with_item_preview(uint32 char_idx,
                                                    uint32 item_id,
                                                    equip_preview_stats *stats_out)
 {
     runtime_char *rc;
-    uint8 *item_entry;
-    uint8 *cur_entry;
+    const item_effect *item_entry;
+    const item_effect *cur_entry;
     uint32 preview_cat;
     int ap;
     int dp;
@@ -36,30 +36,30 @@ void fd2_compute_equipped_stats_with_item_preview(uint32 char_idx,
     uint32 slot_iter;
 
     item_entry = fd2_get_item_effect_entry(item_id);
-    preview_cat = (uint32)item_entry[0];
+    preview_cat = (uint32)item_entry->type;
 
     rc = data_fd2_battle_runtime_char_array_ptr;
     ap = (int)rc[char_idx].base_ap
-       + (int)*(int16 *)(item_entry + 1);
+       + (int)item_entry->ap;
     dp = (int)rc[char_idx].base_dp
-       + (int)*(int16 *)(item_entry + 5);
+       + (int)item_entry->dp;
     dx = (int)rc[char_idx].base_dx
-       + (int)*(int16 *)(item_entry + 3);
+       + (int)item_entry->ht;
     stat4 = (int)rc[char_idx].base_dx
-          + (int)*(int16 *)(item_entry + 7);
+          + (int)item_entry->ev;
 
     for (slot_iter = 0; (int)slot_iter < (int)INVENTORY_SLOT_COUNT; slot_iter++) {
         cur_entry = fd2_get_item_effect_entry(
             (uint32)rc[char_idx].inventory[slot_iter].item_id);
         if ((rc[char_idx].inventory[slot_iter].flags & SLOT_EQUIPPED) != 0
             && ((preview_cat <= ITEM_TYPE_WEAPON_LAST
-                 && (uint32)cur_entry[0] > ITEM_TYPE_WEAPON_LAST)
+                 && (uint32)cur_entry->type > ITEM_TYPE_WEAPON_LAST)
                 || (preview_cat > ITEM_TYPE_WEAPON_LAST
-                    && (uint32)cur_entry[0] <= ITEM_TYPE_WEAPON_LAST))) {
-            ap += (int)*(int16 *)(cur_entry + 1);
-            dp += (int)*(int16 *)(cur_entry + 5);
-            dx += (int)*(int16 *)(cur_entry + 3);
-            stat4 += (int)*(int16 *)(cur_entry + 7);
+                    && (uint32)cur_entry->type <= ITEM_TYPE_WEAPON_LAST))) {
+            ap += (int)cur_entry->ap;
+            dp += (int)cur_entry->dp;
+            dx += (int)cur_entry->ht;
+            stat4 += (int)cur_entry->ev;
         }
     }
 
@@ -77,7 +77,7 @@ void fd2_compute_equipped_stats_with_item_preview(uint32 char_idx,
  *
  *   allowed_types = fd2_get_job_allowed_items_table_entry(
  *                       runtime_char[char_idx].job_id)   // 7-byte list
- *   item_category = fd2_get_item_effect_entry(item_id)[0]  // entry +0
+ *   item_category = fd2_get_item_effect_entry(item_id)->type
  *   for i in 0..6: if item_category == allowed_types[i] return 1
  *   return 0
  *
@@ -96,7 +96,7 @@ int fd2_check_job_can_equip_item(uint32 char_idx, uint32 item_id)
 
     allowed_types = fd2_get_job_allowed_items_table_entry(
         (int)data_fd2_battle_runtime_char_array_ptr[char_idx].job_id);
-    item_category = fd2_get_item_effect_entry(item_id)[0];
+    item_category = fd2_get_item_effect_entry(item_id)->type;
 
     for (type_iter = 0; (int)type_iter < (int)JOB_ALLOWED_ITEM_TYPE_SLOTS; type_iter++) {
         if (item_category == allowed_types[type_iter]) {
@@ -615,11 +615,13 @@ int fd2_inventory_selection_modal_dispatch(uint32 char_idx, uint32 gate_flag)
  * Dispatch on data_fd2_ui_menu_cursor_idx:
  *   0 = USE (loops until commit or modal cancel):
  *       Pick a usable inventory slot (modal gate=1). On commit, look up the
- *       item entry; battle_anim_phase = item[0x12]+2; compute the AoE target
- *       set (range=item[0x10], is_spell = item[0xD]==0x17, kind=item[0x15])
- *       and wait for a target (mode=item[0x15]). battle_anim_phase=1; compute
- *       the apply AoE (range=item[0x12], kind=item[0x15]) into final_aoe.
- *       If the item is a spellbook (item[0xD]==0x17): require the caster to
+ *       item entry; battle_anim_phase = item->area+2; compute the AoE target
+ *       set (range=item->cast_range, is_spell = item->use_effect==0x17,
+ *       kind=item->player_target_side) and wait for a target
+ *       (mode=item->player_target_side). battle_anim_phase=1; compute the
+ *       apply AoE (range=item->area, kind=item->player_target_side) into
+ *       final_aoe.
+ *       If the item is a spellbook (item->use_effect==0x17): require the caster to
  *       be job_id 0x18 (Magician) with mp_max >= 0x14, else target=-1; on
  *       success wait again (mode 6), then stash the cursor as the teleport
  *       destination and pan to the caster (anim_phase 0->1). If target!=-1:
@@ -655,7 +657,7 @@ int fd2_item_command_menu_dispatch(uint32 char_idx)
     int32 menu_state[MENU_SLOT_COUNT];
     uint8 target_buf[52];
     runtime_char *rc;
-    uint8 *item_entry;
+    const item_effect *item_entry;
     uint8 item_id;
     uint8 swapped_item_id;
     uint32 saved_my_slot;
@@ -715,15 +717,15 @@ int fd2_item_command_menu_dispatch(uint32 char_idx)
             item_id = fd2_get_inventory_slot_item_id(char_idx,
                 data_fd2_ui_menu_cursor_idx);
             item_entry = fd2_get_item_effect_entry((int)item_id);
-            data_fd2_battle_cursor_overlay_mode = (uint32)item_entry[0x12] + CURSOR_OVERLAY_AREA_0;
+            data_fd2_battle_cursor_overlay_mode = (uint32)item_entry->area + CURSOR_OVERLAY_AREA_0;
             target_result = fd2_wait_for_action_target_input(
-                (int)item_entry[0x15],
+                (int)item_entry->player_target_side,
                 (uint32)fd2_compute_aoe_targets(
                     data_fd2_battle_cursor_world_x,
                     data_fd2_battle_cursor_world_y, (uint32)target_buf,
-                    (uint32)item_entry[0x10],
-                    (uint32)(item_entry[0xd] == USE_EFFECT_TELEPORT),
-                    (uint32)item_entry[0x15]),
+                    (uint32)item_entry->cast_range,
+                    (uint32)(item_entry->use_effect == USE_EFFECT_TELEPORT),
+                    (uint32)item_entry->player_target_side),
                 target_buf);
             fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
 
@@ -731,10 +733,10 @@ int fd2_item_command_menu_dispatch(uint32 char_idx)
             final_aoe = (uint32)fd2_compute_aoe_targets(
                 data_fd2_battle_cursor_world_x,
                 data_fd2_battle_cursor_world_y, (uint32)target_buf,
-                (uint32)item_entry[0x12], 0, (uint32)item_entry[0x15]);
+                (uint32)item_entry->area, 0, (uint32)item_entry->player_target_side);
             fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
 
-            if (item_entry[0xd] == USE_EFFECT_TELEPORT) {
+            if (item_entry->use_effect == USE_EFFECT_TELEPORT) {
                 rc = data_fd2_battle_runtime_char_array_ptr;
                 if (rc[char_idx].char_id != CHAR_SYLPHA
                     || rc[char_idx].mp_max < (int)TELEPORT_STAFF_MIN_MP_MAX) {
@@ -841,7 +843,7 @@ recalc_and_exit:
  *   Enter/Space (0x1C / 0x39):
  *                 gate_flag == 0 -> return 1 (commit)
  *                 gate_flag != 0 -> commit only if the selected item has a
- *                 use-effect (fd2_get_item_effect_entry(item_id)[0xD] != 0),
+ *                 use-effect (fd2_get_item_effect_entry(item_id)->use_effect != 0),
  *                 otherwise return 0 (re-prompt)
  *   Esc   (0x01): return -1 (cancel)
  *   other:        return 0 (loop again)
@@ -860,7 +862,7 @@ int fd2_inventory_grid_input_step(uint32 char_idx, uint32 gate_flag)
     uint32 active_count;
     uint32 slot_iter;
     int scancode;
-    uint8 *item_entry;
+    const item_effect *item_entry;
 
     active_count = 0;
     fd2_render_inventory_item_grid(char_idx, (int)data_fd2_ui_menu_cursor_idx,
@@ -913,7 +915,7 @@ int fd2_inventory_grid_input_step(uint32 char_idx, uint32 gate_flag)
             if (gate_flag != 0) {
                 item_entry = fd2_get_item_effect_entry(
                     (int)rc[char_idx].inventory[data_fd2_ui_menu_cursor_idx].item_id);
-                if (item_entry[0xd] == 0) {
+                if (item_entry->use_effect == 0) {
                     return INVENTORY_SELECT_PENDING;
                 }
             }
@@ -1190,10 +1192,12 @@ int fd2_find_inventory_slot_with_item(uint32 char_idx, uint32 item_id)
     return INVENTORY_SLOT_NOT_FOUND;
 }
 
-/* ---- battle teleport-spell scratch state ----
- * Runtime scratch: written (= cursor_world_x/y) in
- * fd2_item_command_menu_dispatch (USE-spellbook branch) and
- * fd2_spell_selection_menu_main before fd2_cast_spell_17_teleport reads it,
- * so it is zero-bss despite a stale nonzero image byte. */
-uint32 data_fd2_battle_teleport_dest_world_x;
-uint32 data_fd2_battle_teleport_dest_world_y;
+/* ---- battle teleport-spell destination ----
+ * Written (= cursor_world_x/y) by fd2_item_command_menu_dispatch (0x1BE06,
+ * 0x1BE10) and fd2_spell_selection_menu_main (0x1D250, 0x1D25A), read only by
+ * fd2_cast_spell_17_teleport (0x2220F-0x22235). The enemy AI reaches the spell
+ * handlers by spell id without going through either writer (0x1541F), so the
+ * image values are what a teleport cast before any player teleport reads:
+ * 0x12 in both (bytes at 0x51CF9: 12 00 00 00 12 00 00 00). */
+uint32 data_fd2_battle_teleport_dest_world_x = 0x12;
+uint32 data_fd2_battle_teleport_dest_world_y = 0x12;

@@ -3,7 +3,7 @@
 判斷者：agent
 
 ## 參數
-- 第 1 個堆疊參數（入口 ESP +4，堆疊呼叫、呼叫者清除）：攻擊者所裝備武器的道具種類（`item_effect` +1 `type`），左移 2 位後加上 0x61955 讀出 `data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21` 該項的 4 byte 指標，以 EAX 回傳；不檢查範圍。唯一呼叫者 fd2_animate_attack_hit_sequence 以 MOVZX 從 fd2_get_item_effect_entry 回傳的位址讀 1 byte 後推入。依據：0001e9c5, 0001e9c8, 0001e9ce, 0004e52e, 0004e530, 0004e533, 0004e536
+- 第 1 個堆疊參數（入口 ESP +4，堆疊呼叫、呼叫者清除）：攻擊者所裝備武器的道具種類（`item_effect` +0 `type`），左移 2 位後加上 0x61955 讀出 `data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21` 該項的 4 byte 指標，以 EAX 回傳；不檢查範圍。唯一呼叫者 fd2_animate_attack_hit_sequence 以 MOVZX 從 fd2_get_item_effect_entry 回傳的位址讀 1 byte 後推入。依據：0001e9c5, 0001e9c8, 0001e9ce, 0004e52e, 0004e530, 0004e533, 0004e536
 
 ## 手寫組語函式
 - 是：沒有 `PUSH`＋`CALL __CHK` 的堆疊探測開頭；以 EBX 計算位址卻沒有先 PUSH EBX 保存，而堆疊呼叫的被呼叫者必須保存 EBX；MOV EBP,ESP 編碼為 8B EC，與呼叫者中 Watcom 產生的暫存器搬移（0x1E9D1 的 89 C7、0x1E9DA 的 89 E8）用不同的運算碼方向；同一段位址中的 fd2_advance_rng_state（0x4E893）已判定為手寫組語，0x4E583 起的函式使用 LODSW。依據：0004e52d, 0004e52e, 0004e530, 0004e536, 0004e53c, 0001e9d1, 0001e9da

@@ -98,7 +98,7 @@ fd2_enemy_turn_action_dispatcher 取出低 4 bit（0x13AD4-0x13AD9）後依序�
 ### 欄位爭議的裁決
 
 - **+0x3C**：Ghidra 叫 `bMovement_order`，src/ 叫 `exp_carry`。全部 9 筆引用（0x10FD7、0x10FDD、0x1140A、0x1E309、0x1E517、0x20F25、0x20F57、0x31776、0x180BF）都是經驗值：升級流程讀出加上待入帳經驗值、寫回餘數，轉職時清 0，狀態面板當 EX 顯示，非我方寫 0xFF；沒有任何一筆是移動順序。定名 `exp`（uint8）。Ghidra 的名稱是**重大翻案**。0x20F25／0x20F57 的保存還原是因為欄位選擇器對 +0x3B 做 16 bit 加法（0x210D8）會進位到 +0x3C。
-- **+0x4E**：全部引用（0x114FB 寫、0x1819C、0x1ED30、0x2A007、0x22A4C、0x2EC74）是迴避：值 = base_dx + 已裝備道具的 `item_effect.ev`，在命中判定中讀防守方的這一欄；+0x4C 是同一個基值 + 已裝備道具的 `item_effect.ht`，讀攻擊方的這一欄（0x1ED28、0x29FFF）。道具位移的基準：fd2_recalculate_combat_stats 在 0x1B7BE 呼叫 fd2_get_item_effect_entry，它回傳 0x602AD + 道具編號×0x17（0x4E572-0x4E57F），即 `item_effect`（表在 0x602AC）第 1 個 byte 之後的位址，所以 asm 的回傳指標 +1、+3、+5、+7（0x1B7C6、0x1B7D6、0x1B7CE、0x1B7DD，都是 MOVSX word）分別是 src/include/table.h `item_effect` 的 `ap`（+2）、`ht`（+4）、`dp`（+6）、`ev`（+8）。定名 `hit`（+0x4C）與 `evade`（+0x4E）。
+- **+0x4E**：全部引用（0x114FB 寫、0x1819C、0x1ED30、0x2A007、0x22A4C、0x2EC74）是迴避：值 = base_dx + 已裝備道具的 `item_effect.ev`，在命中判定中讀防守方的這一欄；+0x4C 是同一個基值 + 已裝備道具的 `item_effect.ht`，讀攻擊方的這一欄（0x1ED28、0x29FFF）。道具位移的基準：fd2_recalculate_combat_stats 在 0x1B7BE 呼叫 fd2_get_item_effect_entry，它回傳 0x602AD + 道具編號×0x17（0x4E572-0x4E57F），即該筆 `item_effect`（表在 0x602AD）的起點，所以 asm 的回傳指標 +1、+3、+5、+7（0x1B7C6、0x1B7D6、0x1B7CE、0x1B7DD，都是 MOVSX word）分別是 src/include/table.h `item_effect` 的 `ap`（+1）、`ht`（+3）、`dp`（+5）、`ev`（+7）。定名 `hit`（+0x4C）與 `evade`（+0x4E）。
 - **+0x1F**：src/ 叫 `archetype_flag`、知識庫寫「boss/NPC 種類」。兩個初始化寫入的都是 race_id（0x10E7E、0x10DD8），顯示時加 0x8C 取種族名稱頁（0x181FF），比較的值 4、5、0xA 是種族龍人、魔族、龍。定名 `race_id`，屬**重大翻案**。
 - **+0x3D**：知識庫叫 AI 目標角色編號。唯一的讀取（0x13AEB）只在類別 5 使用，當格事件編號索引兩張格事件表；定名 `ai_tile_event`，屬**重大翻案**。
 - **+0x34 位元 0**：知識庫寫成「heal-boost 旗標」，依上一節是類別值的位元 0，屬**重大翻案**（第 370 則後續事項）。

@@ -314,12 +314,12 @@ int fd2_execute_ai_offensive_spell(uint32 caster_idx,
  * item id and its effect entry, then runs the use animation and
  * applies the effect.
  *
- * ctx_flag selects how the item's small-AOE field (pItem[0x11]) is
+ * ctx_flag selects how the item's small-AOE field (pItem->target_side) is
  * interpreted when gathering targets: ctx_flag == 0 -> AI usage,
  * pass (small_aoe == 0) as the AOE flag; otherwise pass small_aoe
  * directly.
  *
- * Branch on pItem[0x10] (range class): < 0x10 = short-range
+ * Branch on pItem->cast_range (range class): < 0x10 = short-range
  * (fd2_compute_aoe_targets + tile-flash animation); >= 0x10 =
  * long-range projectile (fd2_scan_chars_along_line + caster figani
  * intro, palette fade, projectile-tile interpolation/clamp and an
@@ -330,7 +330,7 @@ void fd2_execute_ai_item_use(uint32 caster_idx, uint32 ctx_flag)
 {
     uint8 *pCaster;
     uint8 item_id;
-    uint8 *pItem;
+    const item_effect *pItem;
     uint32 tmp_u;
     uint8 range_class;
     int n_targets;
@@ -347,20 +347,20 @@ void fd2_execute_ai_item_use(uint32 caster_idx, uint32 ctx_flag)
         (int)data_fd2_ui_menu_cursor_idx);
 
     if (ctx_flag == 0) {
-        tmp_u = (pItem[0x11] == TEAM_FILTER_ENEMY) ? TEAM_FILTER_NOT_ENEMY : TEAM_FILTER_ENEMY;
+        tmp_u = (pItem->target_side == TEAM_FILTER_ENEMY) ? TEAM_FILTER_NOT_ENEMY : TEAM_FILTER_ENEMY;
     } else {
-        tmp_u = (uint32)pItem[0x11];
+        tmp_u = (uint32)pItem->target_side;
     }
 
     fd2_pan_cursor_to_char(caster_idx);
-    range_class = pItem[0x10];
+    range_class = pItem->cast_range;
 
     if ((uint32)range_class < RANGE_CODE_STRAIGHT_BASE) {
         n_targets = fd2_compute_aoe_targets(
             data_fd2_battle_ai_best_item_target_x,
             data_fd2_battle_ai_best_item_target_y,
             (uint32)target_idxs,
-            (uint32)pItem[0x12], 0, tmp_u);
+            (uint32)pItem->area, 0, tmp_u);
     } else {
         n_targets = fd2_scan_chars_along_line_with_team_filter(
             data_fd2_battle_ai_best_item_target_x,
@@ -372,7 +372,7 @@ void fd2_execute_ai_item_use(uint32 caster_idx, uint32 ctx_flag)
 
     fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
     delay(200);
-    data_fd2_battle_cursor_overlay_mode = (uint32)pItem[0x12] + CURSOR_OVERLAY_AREA_0;
+    data_fd2_battle_cursor_overlay_mode = (uint32)pItem->area + CURSOR_OVERLAY_AREA_0;
 
     if ((uint32)range_class < RANGE_CODE_STRAIGHT_BASE) {
         fd2_pan_cursor_to_tile_animated(

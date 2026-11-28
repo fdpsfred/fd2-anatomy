@@ -3,7 +3,7 @@
 判斷者：agent
 
 ## 參數
-- 第 1 個堆疊參數（入口 ESP +4，cdecl 堆疊呼叫，經共用尾段 0x1317D 以無運算元 RET 返回、呼叫者 0x1E92D 以 ADD ESP,8 清除）：攻擊者在 `runtime_char` 陣列中的索引，傳給 fd2_find_equipped_item_by_kind（裝備類別 0）與 fd2_get_inventory_slot_item_id 取得已裝備武器的道具 ID，再經 `item_effect` +1 `type` 選出攻擊動畫腳本。依據：0001e9a3, 0001e9a7, 0001e9b0, 0001e9b4, 0001e9c5, 0001e9c9
+- 第 1 個堆疊參數（入口 ESP +4，cdecl 堆疊呼叫，經共用尾段 0x1317D 以無運算元 RET 返回、呼叫者 0x1E92D 以 ADD ESP,8 清除）：攻擊者在 `runtime_char` 陣列中的索引，傳給 fd2_find_equipped_item_by_kind（裝備類別 0）與 fd2_get_inventory_slot_item_id 取得已裝備武器的道具 ID，再經 `item_effect` +0 `type` 選出攻擊動畫腳本。依據：0001e9a3, 0001e9a7, 0001e9b0, 0001e9b4, 0001e9c5, 0001e9c9
 - 第 2 個堆疊參數（入口 ESP +8）：防禦者在 `runtime_char` 陣列中的索引，以它的 `pos_x`／`pos_y` 相對視窗原點換算命中精靈的畫面位置，並以第 3 個參數傳給 fd2_paint_char_sprite_at_world_with_mode。依據：0001e99d, 0001e9da-0001e9ff, 0001ea4e
 - 沒有回傳值：返回時 EAX 是迴圈最後留下的值，呼叫者在 0x1E92D 之後不讀 EAX。依據：0001eaad
 

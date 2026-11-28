@@ -103,9 +103,12 @@ cmdline + env path 的 4 KB 緩衝區。它的虛擬地址 `0x546B0..0x556AF` �
 | 範圍 | 內容 |
 |---|---|
 | `0x60000..0x6017C` | 雜項：palette cycle state、pathfind state、sprite blit dims |
-| `0x6017D..0x602AB` | orphan / padding（303 byte）|
-| `0x602AC..0x615FC` | `data_fd2_battle_item_effect_table`（215 entries × 23 byte = 4945 byte）|
-| `0x615FD..0x61954` | orphan dead payload（856 byte）|
+| `0x6017D..0x60180` | 沒有任何引用的 4 個 0（src/ 沒有對應的定義）|
+| `0x60181..0x602AC` | `data_fd2_orphan_packed3_table`（100 筆 × 3 byte = 300 byte；存取函式沒有呼叫者）|
+| `0x602AD..0x615FD` | `data_fd2_battle_item_effect_table`（215 entries × 23 byte = 4945 byte）|
+| `0x615FE..0x61645` | `data_fd2_battle_class_promotion_data_table`（36 × 2 = 72 byte）|
+| `0x61646..0x61889` | `data_fd2_battle_movement_cost_table`（29 × 20 = 580 byte）|
+| `0x6188A..0x61954` | `data_fd2_battle_job_allowed_items_table`（29 × 7 = 203 byte）|
 | `0x61955..0x619A8` | `data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21`（21 × 4 = 84 byte）|
 | `0x619A9..0x619FC` | `data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b`（byte[84]；緊接 spell_effect_table，無對齊）|
 | `0x619FD..0x61AF8` | `data_fd2_battle_spell_effect_table`（36 × 7）|

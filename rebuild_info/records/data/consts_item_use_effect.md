@@ -5,13 +5,13 @@
 
 ## 設計
 
-道具使用效果代碼：道具表 0x602AC `data_fd2_battle_item_effect_table` 每筆 +14 的 byte（`item_effect` 的 `use_effect`；存取函式 0x4E56C fd2_get_item_effect_entry 回傳的指標指向每筆的 +1，所以程式碼讀的是回傳指標 +0xD）的值。本單位沒有資料項目，只有立即數：使用道具時依代碼分派的 fd2_apply_use_effect_dispatch（0x20C6F）、敵方 AI 為道具候選計分的 fd2_score_item_candidate（0x15880）、道具指令選單 fd2_item_command_menu_dispatch（0x1BBDC），以及兩個道具清單繪製函式（0x184C0 fd2_render_inventory_item_grid、0x2DC55 fd2_render_shop_item_grid）拿這個 byte 比較的數。寫成一個列舉 `enum item_use_effect`，放在 `src/include/table.h`（`item_effect` 所在的 header），Ghidra category `/fd2/table`。
+道具使用效果代碼：道具表 0x602AD `data_fd2_battle_item_effect_table` 每筆 +0xD 的 byte（`item_effect` 的 `use_effect`；存取函式 0x4E56C fd2_get_item_effect_entry 回傳的指標指向每筆的起點，所以程式碼讀的是回傳指標 +0xD）的值。本單位沒有資料項目，只有立即數：使用道具時依代碼分派的 fd2_apply_use_effect_dispatch（0x20C6F）、敵方 AI 為道具候選計分的 fd2_score_item_candidate（0x15880）、道具指令選單 fd2_item_command_menu_dispatch（0x1BBDC），以及兩個道具清單繪製函式（0x184C0 fd2_render_inventory_item_grid、0x2DC55 fd2_render_shop_item_grid）拿這個 byte 比較的數。寫成一個列舉 `enum item_use_effect`，放在 `src/include/table.h`（`item_effect` 所在的 header），Ghidra category `/fd2/table`。
 
 常數名用 `USE_EFFECT_` 前綴；不用 `ITEM_`，因為 `ITEM_` 是道具 ID 的類別前綴（src_conventions.md「命名」）。
 
 ### enum item_use_effect
 
-「參數」是同一筆道具的使用參數（回傳指標 +0xE 的 word，0x20CB5 `MOVZX EDX,word ptr [EAX+0xe]`）。「持有的道具」取自原版執行檔中道具表的內容（read_memory 0x602AC，4945 byte），是表的事實，不是程式碼的分支條件。
+「參數」是同一筆道具的使用參數（回傳指標 +0xE 的 word，0x20CB5 `MOVZX EDX,word ptr [EAX+0xe]`）。「持有的道具」取自原版執行檔中道具表的內容（read_memory 0x602AD 起 4945 byte），是表的事實，不是程式碼的分支條件。
 
 | 常數 | 值 | 分派函式的處理與依據 | 持有的道具 |
 | --- | --- | --- | --- |
@@ -51,7 +51,7 @@
 ## 型別、長度、邊界與依據
 
 - 20 個常數都是整數常數，依 src_conventions.md 寫成 enum 常數；值互不相同，Ghidra 不會有同值名稱只顯示一個的問題。
-- 儲存：取這個列舉的儲存只有 `item_effect.use_effect`（uint8，table.h 第 25 行；全部讀取都是 byte：0x20CBD `MOV BL,byte ptr [EAX+0xd]`、0x158A3、0x1BD1A、0x1BDAD、0x18624、0x18655、0x2DDC6、0x2DDF7 的 `MOVZX ...,byte ptr [..+0xd]`）。這個欄位屬於 item_effect 單位，`/* enum item_use_effect */` 的註明交給它（見「交出的事項」）；本單位不改 struct。
+- 儲存：取這個列舉的儲存只有 `item_effect.use_effect`（uint8，`table.h` 的 `item_effect`；全部讀取都是 byte：0x20CBD `MOV BL,byte ptr [EAX+0xd]`、0x158A3、0x1BD1A、0x1BDAD、0x18624、0x18655、0x2DDC6、0x2DDF7 的 `MOVZX ...,byte ptr [..+0xd]`）。這個欄位屬於 item_effect 單位，`/* enum item_use_effect */` 的註明交給它（見「交出的事項」）；本單位不改 struct。
 - 號性：每一處都是相等比較（`CMP` 後接 `JZ`／`JNZ`／`SETZ`：0x20CC6、0x20CCB、0x20CEE、0x20CF9、0x20D42、0x20D55、0x20D82、0x20D9C、0x20DB6、0x20E54、0x20E72、0x20E97、0x20EB5、0x20ED3、0x20EF0、0x20F0D、0x20F62、0x20F67、0x20FF9、0x21018、0x2102D、0x158AA、0x158AF、0x1592C、0x15931、0x15936、0x15944、0x1BD21、0x1BDB4、0x1862B、0x1865C、0x2DDCD、0x2DDFE），沒有大小比較，enum 常數的號性不影響條件跳躍，src/ 不需要 `(int)` 轉型。
 - 邊界：值域 5–0x18，連續 20 個；表中出現的值正好是這 20 個加上 0。
 - 本單位沒有 src/ 全域，也沒有 Ghidra 資料項目，所以沒有「全域型別」一節。
@@ -73,7 +73,7 @@ followups.tsv 沒有任何一則。
 
 ## 交出的事項
 
-- **item_effect**：本單位認領了它的 9 筆候選（位置 `m:b:ret:fd2_get_item_effect_entry+0xd`）：I:000158a7:1、I:00018628:1、I:00020cc3:1（值 5）、I:00018659:1（0xB）、I:000158ac:1（0xD）、I:00015929:1（0x14）、I:0001592e:1（0x15）、I:00015933:1、I:00015941:1（0x18，後兩筆同時由 base_work_area_geometry 退回給本單位）。該單位的決定把這些寫成 `-`、說明以 `→ consts_item_use_effect` 開頭。另外 `item_effect.use_effect`（+14）的值域是 `enum item_use_effect`，欄位宣告加上 `/* enum item_use_effect */`（Ghidra 欄位改成同名 enum）由該單位決定；存取函式回傳的指標是每筆的 +1，程式碼的 +0xD 就是 struct 的 +14（0x4E56C；0x20CBD）。
+- **item_effect**：本單位認領了它的 9 筆候選（位置 `m:b:ret:fd2_get_item_effect_entry+0xd`）：I:000158a7:1、I:00018628:1、I:00020cc3:1（值 5）、I:00018659:1（0xB）、I:000158ac:1（0xD）、I:00015929:1（0x14）、I:0001592e:1（0x15）、I:00015933:1、I:00015941:1（0x18，後兩筆同時由 base_work_area_geometry 退回給本單位）。該單位的決定把這些寫成 `-`、說明以 `→ consts_item_use_effect` 開頭。另外 `item_effect.use_effect`（+13）的值域是 `enum item_use_effect`，欄位宣告加上 `/* enum item_use_effect */`（Ghidra 欄位改成同名 enum）由該單位決定；存取函式回傳的指標指向每筆的起點，程式碼的 +0xD 就是 struct 的 +13（0x4E56C；0x20CBD）。
 - **rest_spell_spelleff**：本單位認領了它的 15 筆候選（fd2_apply_use_effect_dispatch 的效果代碼比較）：I:00020cc8:1、I:00020ceb:1、I:00020cf6:1、I:00020d3f:1、I:00020db3:1、I:00020e51:1、I:00020e6f:1、I:00020e94:1、I:00020eb2:1、I:00020ed0:1、I:00020eed:1、I:00020f5f:1、I:00020ff6:1、I:00021015:1、I:0002102a:1。該單位的決定把這些寫成 `-`、說明以 `→ consts_item_use_effect` 開頭。
 - **rest_gfx_rndmenu**：本單位認領了 I:0002ddca:1（值 5）、I:0002ddfb:1（值 0xB）（fd2_render_shop_item_grid），該單位同樣寫成 `-`。
 - **rest_ui_menu_status**：本單位認領了 I:0001bd1e:1、I:0001bdb1:1（值 0x17，fd2_item_command_menu_dispatch），該單位同樣寫成 `-`。

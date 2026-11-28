@@ -1,5 +1,24 @@
-b4f124ea63c03973469703096a4d6ed0a544686dddccd07323d4dc595df0c2ef
+4d26b4d12869ea2bc364a27fd24c803fc434562f2e6aaf0f0529bf043685a714
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
+# ADVANCED 2026-11-28: data contents and data placement (full gate, not a rename).
+#   (1) The item table starts at 0x602AD (0x4E579): item_effect drops its leading byte and
+#   gains the unread trailing byte unknown_16, data_fd2_orphan_packed3_table grows to 300
+#   bytes and takes the 0x0B that led item 0. fd2_get_item_effect_entry returns
+#   const item_effect * (&table[item_id]) and loses its INC EAX; its 23 call sites read
+#   fields, and compile to the same bytes as before. Both tables now equal the original's
+#   bytes at 0x60181 (300) and 0x602AD (4945).
+#   (2) Seven tables nothing writes are const and moved to the const segment:
+#   data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21,
+#   data_fd2_chapter_cutscene_event_script_ptr_table_106,
+#   data_fd2_graphics_forced_tile_anim_frame, data_fd2_chapter_event_handler_table,
+#   data_fd2_battle_spell_handler_table,
+#   data_fd2_battle_spell_cast_cinematic_phase_handler_table,
+#   data_fd2_animation_ani_decoder_frame_dispatch_table.
+#   (3) data_fd2_battle_teleport_dest_world_x / _y carry the original's initial value 0x12
+#   (0x51CF9) and moved from BSS to initialised data.
+#   Compared symbol by symbol against the build before the change (fixups and call targets
+#   resolved to names): the only code that differs is fd2_get_item_effect_entry; every other
+#   function is identical.
 # ADVANCED 2026-11-28: data unit rest_life_main. save.h gains struct save_battle_scalars
 #   (0x12 bytes) and save_battle_state (0x312B bytes: battle_setup, roster, battle_chars,
 #   tile_event_flags, scalars, reserved_30d5), both pack(1), and includes field.h; anim.h

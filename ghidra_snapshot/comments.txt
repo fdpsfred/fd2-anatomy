@@ -5022,7 +5022,7 @@ One-line accessor: returns runtime_char_array[char_idx].pInventory_slots[slot_id
 
 Each inventory slot is 2 bytes:
   bSlot_flag — bit 0x80 = empty
-  bItem_id   — index into item_effect_table[] (215 items @ 0x602AC, 23B each)
+  bItem_id   — index into item_effect_table[] (215 items @ 0x602AD, 23B each)
 
 Caller cluster (18 call sites): AI scoring/executor (ai_score_physical_attack /
 ai_score_item_use / execute_ai_item_use / apply_use_effect_dispatch), combat
@@ -27145,7 +27145,7 @@ cc: __cdecl double modf(double x, double *ipart).
 Pool: crt; emit_action: link_vendor_lib. byte_match-confirmed PUBDEF in lib obj `3ede649993e4_modf387.obj` (MATH387S 9.5/9.5a/9.5b/9.5c).
 
 === 0004db84 [PLATE]
-Returns pointer to the param_1-th 3-byte entry of the table at 0x60181.
+Returns pointer to the param_1-th 3-byte entry of data_fd2_orphan_packed3_table (0x60181, 100 entries).
 Parameters (stack __cdecl with EBP frame): param_1 (idx, dword at [EBP+8]) = entry index. Returns (byte *)(0x60181 + idx*3).
 Body:
   EDX = idx
@@ -27155,7 +27155,7 @@ Body:
   EAX += EDX               -- return pointer
   RET
 Stack frame: standard EBP-based.
-0 static callers — this is an "orphan" accessor in the .object3 region. The table at 0x60181 has 3-byte entries (stride 3); without callers the table size is unknown. Function is preserved for completeness; may be reached via indirect call (function pointer) from chapter-script code.
+No caller and no other reference to this function.
 
 === 0004db9c [PLATE]
 In-place 8-bit byte remap: for byte_count bytes starting at buf, replaces each byte b with remap_table[b].
@@ -27845,47 +27845,15 @@ Callers (8):
 NOTE: The cost-table pointer obtained here is passed AS A PARAMETER to flood-fill and pathfind functions (fd2_init_movement_range_floodfill, fd2_pathfind_to_destination); those functions don't call this accessor directly. Special-case overrides exist in callers for flying class 0x13 (fixed cost) and unit 0x10 (custom table swap).
 
 === 0004e56c [PLATE]
-Item effect table accessor. Returns &item_effect_table[item_id].bTY (= 0x602AD + item_id*0x17).
-Parameters (stack __cdecl): param_1 = item_id (0..0xD6 = 215 items).  Returns byte * to bTY field (first byte of entry).
-Table layout: 23-byte (0x17) stride per item.
+Item effect table accessor. Returns &data_fd2_battle_item_effect_table[item_id] (= 0x602AD + item_id*0x17).
+Parameters (stack __cdecl): param_1 = item_id (0..0xD6 = 215 items). Returns item_effect *.
 Body (9 inst):
   PUSH EBP; MOV EBP, ESP
   EAX = [EBP+8]; EDX = 0x17; EAX = EAX * EDX
   EDX = 0x602AD; EAX += EDX
   POP EBP; RET
 Stack frame: standard EBP-based.
-Callers index subsequent fields via *(ret + 0x01 .. 0x16). Key fields:
-  +0x0D: item.offensive_flag   (0 = non-attack, nonzero = usable as attack)
-  +0x10: item.range_class      (< 0x10 = short-range / AoE, >= 0x10 = projectile)
-  +0x11: item.aoe_target_flag  (targeting selector mode)
-  +0x12: item.aoe_shape        (shape/radius index)
-Callers (22 — most-referenced accessor in the cluster):
-  Combat path:
-    fd2_animate_attack_hit_sequence @ 0x1E98C
-    fd2_animate_combat_hit_with_hp_drain @ 0x1E856
-    fd2_apply_use_effect_dispatch @ 0x20C6F
-    fd2_calculate_combat_hit_outcome @ 0x29F72
-    fd2_check_can_counter_attack @ 0x1F0DC
-    fd2_check_can_default_attack_target @ 0x1DEBE
-    fd2_execute_attack_damage_calculation @ 0x1ECC7
-  AI path:
-    fd2_ai_score_item_use @ 0x1567E
-    fd2_ai_score_physical_attack @ 0x14237
-    fd2_execute_ai_item_use @ 0x15055
-    fd2_score_item_candidate @ 0x15880
-  Inventory/Stats path:
-    fd2_check_job_can_equip_item @ 0x1C1C3
-    fd2_compute_equipped_stats_with_item_preview @ 0x2EFB7
-    fd2_inventory_grid_input_step @ 0x1B9DE
-    fd2_item_command_menu_dispatch @ 0x1BBDC
-    fd2_recalculate_combat_stats @ 0x1B750
-    fd2_recompute_runtime_char_total_stats @ 0x1145A
-    fd2_render_inventory_item_grid @ 0x184C0
-    fd2_player_inline_action_menu_dispatch @ 0x18D8C
-  Shop path:
-    fd2_render_shop_item_grid @ 0x2DC55
-    fd2_run_buy_item_menu @ 0x2F0B0
-    fd2_run_sell_item_menu @ 0x2F642
+23 call sites in 22 functions (combat, AI, inventory/stats, shop); all only read fields +0..+0x15 of the entry.
 
 === 0004e583 [PLATE]
 RLE sprite decoder with palette-remap LUT: every painted pixel is remapped through a 256-entry palette translation table (out = remap[src]). Reads width/height from the sprite header, walks the RLE byte stream, writes remapped pixels into dst at (dst_x, dst_y).
@@ -31278,67 +31246,25 @@ by FDFIELD/turn/drop event paths (the 3 literal-base xrefs).
 Read-only at runtime (no writers).
 
 === 00051cf9 [PLATE]
-data_fd2_battle_teleport_dest_world_x (4B dword, .object2 @ 0x51CF9)
+data_fd2_battle_teleport_dest_world_x (4B dword, .object2 @ 0x51CF9), initial value 0x12.
 
 Teleport-spell destination world X coordinate (paired with @ 0x51CFD = _y).
-Runtime scratch, not const: captured from cursor_world_x (@ 0x53AB1) when the
-player picks a destination tile in the teleport flow, then consumed by
-fd2_cast_spell_17_complex (spell_id 0x17 = teleport).
-
-Writers (cursor-position capture, run before the reader in each flow):
-  fd2_item_command_menu_dispatch  @ 0x1BE06  (item-menu USE-spellbook path)
-  fd2_spell_selection_menu_main   @ 0x1D250  (spell-menu teleport path)
-
-Readers (spell 0x17 worker):
-  fd2_cast_spell_17_complex  @ 0x22215, 0x22229, 0x22235
-    -- pan cursor + dual warp anim to the (x, y) destination tile
-
-Emit: zero-bss. The image byte is 0x12 (18) but is dead -- every teleport
-flow writes x/y from the cursor before fd2_cast_spell_17_complex reads it, so
-the stale initializer never reaches a reader (emitted as plain uninitialized
-uint32 in .object2, per src/ui_menu/status.c).
-
-=== 00051cfd [PRE]
-data_fd2_battle_teleport_dest_world_y (4B dword, .object2 @ 0x51CFD)
-
-Teleport-destination world Y coordinate (paired with @ 0x51CF9 = _x).
-Initial value 0x12 (= 18, default).
-
-Captured from cursor_world_y @ 0x53AB5 when the player selects a
-destination tile in the teleport spell / teleport item flow, then
-consumed by fd2_cast_spell_17_complex (spell_id 0x17 = 傳送術).
-
-Writers (cursor position capture):
-  fd2_item_command_menu_dispatch  @ 0x1BE10  (item-menu teleport path)
-  fd2_spell_selection_menu_main   @ 0x1D25A  (spell-menu teleport path)
-
-Readers (spell 0x17 worker):
-  fd2_cast_spell_17_complex  @ 0x2221D, 0x2222F, 0x2223B
-    — pan cursor + dual warp anim to (x, y) destination
-
-emit_action = emit_c_const  (4-byte initialized data, emit as
-  `static uint32_t teleport_dest_world_y = 0x12;` in .object2)
+Writers (= cursor_world_x @ 0x53AB1):
+  fd2_item_command_menu_dispatch  @ 0x1BE06
+  fd2_spell_selection_menu_main   @ 0x1D250
+Readers: fd2_cast_spell_17_teleport @ 0x22215, 0x22229, 0x22235 (spell 0x17).
+The enemy AI calls the spell handlers by spell id (0x1541F) without going through
+either writer, so the initial value is what a teleport cast before any player teleport reads.
 
 === 00051cfd [PLATE]
-data_fd2_battle_teleport_dest_world_y (4B dword, .object2 @ 0x51CFD)
+data_fd2_battle_teleport_dest_world_y (4B dword, .object2 @ 0x51CFD), initial value 0x12.
 
-Teleport-destination world Y coordinate (paired with @ 0x51CF9 = _x).
-Runtime scratch: always written before it is read, so the stale image
-byte (0x12) is dead and it is emitted as zero-bss (uint32, no init).
-
-Written (= cursor_world_y @ 0x53AB5) when the player selects a teleport
-destination tile, then consumed by fd2_cast_spell_17_complex (spell_id
-0x17 = teleport).
-
-Writers (cursor position capture):
-  fd2_item_command_menu_dispatch  @ 0x1BE10  (item-menu spellbook path)
-  fd2_spell_selection_menu_main   @ 0x1D25A  (spell-menu teleport path)
-
-Readers (spell 0x17 worker, fd2_cast_spell_17_complex):
-  @ 0x2220F, 0x22223, 0x2222F
-    -- pan cursor + dual warp anim to (x, y) destination
-
-emit_action = zero-bss (always written before read; image value is dead)
+Teleport-spell destination world Y coordinate (paired with @ 0x51CF9 = _x).
+Writers (= cursor_world_y @ 0x53AB5):
+  fd2_item_command_menu_dispatch  @ 0x1BE10
+  fd2_spell_selection_menu_main   @ 0x1D25A
+Readers: fd2_cast_spell_17_teleport @ 0x2220F, 0x22223, 0x2222F (spell 0x17).
+See data_fd2_battle_teleport_dest_world_x for the initial value.
 
 === 00051d01 [PRE]
 data_fd2_battle_spell_handler_table (112B pointer[28], .object2 @ 0x51D01)
@@ -41108,55 +41034,25 @@ Prior Ghidra name `sprite_mask_remap_state` was vague; renamed to reflect actual
 caller_pool = fd2.  subsystem = graphics.  emit_action = emit_c_const.
 
 === 0006017d [PRE]
-final_unreachable_unknown — 303 bytes in .object3 forming a dead 3-byte-stride table with co-dead accessor.
+0x6017D..0x60180: 4 zero bytes that nothing references. data_fd2_orphan_packed3_table follows at 0x60181.
 
-Layout:
-  0x6017B  data_fd2_graphics_sprite_mask_blit_width (2 B)
-  0x6017D  HERE: byte[303] = 4 B zero prefix + 99 entries of 3 B + 2 B trailing pad → totals 4+297+2=303
-  0x602AC  data_fd2_battle_item_effect_table (4945 B) — referenced (item lookup)
+=== 00060181 [PLATE]
+data_fd2_orphan_packed3_table -- 100 packed 3-byte records (300 B @ 0x60181..0x602AC),
+every byte a 6-bit value. The only reference is the accessor
+fd2_get_orphan_packed3_table_entry @ 0x4DB84 (0x4DB92 LEA EDX,[0x60181]), which has no caller.
+const: zero writers. The item table starts right after it at 0x602AD.
 
-Substructure (per co-dead accessor):
-  0x6017D..0x60180  4 B zero prefix
-  0x60181..0x602A9  99 × { byte, byte, byte } entries (likely a sprite/glyph or (id,x,y) triple lookup; semantics unverifiable without callers)
-  0x602AA..0x602AB  2 B trailing alignment
-
-Re-verify 2026-05-17:
-  Method A (byte pattern 0x0006017D LE search): 0 hits.
-  Method B (LE FIXUP target_addr_to_sources for 0x6017D): 0 sources.
-  Method B (for 0x60181 — the de-facto table base after prefix): 1 source = 0x4DB94 (inside the accessor function fd2_get_orphan_table_60181_entry, the MOV EDX,0x60181 immediate). NO external pointer reaches this table.
-  Method C/D: the accessor at 0x4DB84 (fd2_get_orphan_table_60181_entry) is itself called by NOBODY (0 xrefs, 0 LE FIXUP target). Dead chain.
-
-Classification: dead .obj — both the data table and its accessor function are retained by the Watcom linker (because they reference each other, neither is dead-code-eliminated on its own) but the function that called the accessor was DCEd or never made it into the build. Verified orphan via methods A-E all-failed for the externally-callable chain.
-
-emit_action: skip_unreachable_data (and the co-dead accessor fd2_get_orphan_table_60181_entry @ 0x4DB84 should also be skipped from emit). If exact image reproduction required: byte-preserve both.
-
-=== 000602ac [EOL]
-item_effect_table: 215 x item_entry. See .claude/fd2_reverse/notes/data/item_effect_table.md
-
-=== 000602ac [PLATE]
+=== 000602ad [PLATE]
 data_fd2_battle_item_effect_table -- read-only item stat/effect master table.
-item_effect[215] (struct item_effect, 23-byte/0x17 stride; 4945 B @ 0x602AC..0x6160C),
+item_effect[215] (struct item_effect, 23-byte/0x17 stride; 4945 B @ 0x602AD..0x615FD),
 one entry per item id 0..0xD6 (215 items). const: zero game-side writers.
-Field order (pack(1), LE): unknown_00, type, ap(u16), ht(u16), dp(u16), ev(u16),
-  special_type, special_chance, range_min, range_max, use_effect, use_param_lo,
-  use_param_hi, cast_range_flags, target_side, area, price(u16), trailing_22.
-Access: 0 direct xrefs to 0x602AC; reached only via accessor fd2_get_item_effect_entry
-@ 0x4E56C, which returns &table[id].bTY = 0x602AD + id*0x17 (pointer P aims at field +1).
-So a P-relative read at P+k targets struct offset (k+1): P[+0x0D]=use_effect,
-P[+0x10]=cast_range_flags, P[+0x11]=target_side, P[+0x12]=area (byte reads);
-ap/ht/dp/ev/price are u16 word reads. 22 indirect callers (combat / AI / inventory / shop).
-Bytes byte-exact from FD2.LE .object3. See src/table/btltab3.c and src/include/types.h.
-
-=== 000615fd [PLATE]
-data_orphan_615fd_73b_leading_prefix_unknown @ 0x615FD (byte[73], const)
-
-Dead leading prefix (0x615FD..0x61645): no caller, no LE-FIXUP target, no byte-pattern
-hit (audit methods A-E all fail). Byte content resembles (sprite_id, count) pairs from
-an older animation set the live pointer table @ 0x61955 no longer indexes.
-emit_action: skip_unreachable_data.
-The two regions that follow -- data_fd2_battle_movement_cost_table @ 0x61646 and
-data_fd2_battle_job_allowed_items_table @ 0x6188A -- are LIVE game tables, NOT part
-of this orphan prefix.
+Field order (pack(1), LE): type, ap, ht, dp, ev, special_type, special_chance,
+  range_min, range_max, use_effect, use_param, cast_range, target_side, area,
+  price, player_target_side, unknown_16 (read by no code; 0 in every entry).
+Access: the only reference is the accessor fd2_get_item_effect_entry @ 0x4E56C
+(0x4E579 LEA EDX,[0x602AD]), which returns &table[id] = 0x602AD + id*0x17.
+The byte before the table (0x602AC) is the last byte of data_fd2_orphan_packed3_table;
+the table ends at 0x615FD and data_fd2_battle_class_promotion_data_table follows at 0x615FE.
 
 === 00061646 [PLATE]
 data_fd2_battle_movement_cost_table @ 0x61646 (byte[580], const .object3)

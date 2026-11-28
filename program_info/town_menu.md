@@ -143,7 +143,7 @@ Enter/Space 提交回 1、Esc 取消回 -1），提交時依游標分派到子�
 
 商品格由 `fd2_open_shop_dialog_panel` 開（6 格滑入）、`fd2_shop_menu_input_loop` 導航（2 欄格、
 一次 6 格、以 2 分頁）。每筆道具的類別與價格取自 `fd2_get_item_effect_entry(item_id)`：類別
-byte 在 entry +0、16-bit 價格在 entry +0x13（欄位表見 `assets/items.md`）。
+byte 是 `item_effect.type`（+0）、16-bit 價格是 `price`（+0x13）（欄位表見 `assets/tables/item_effect.md`）。
 
 - **買** (`fd2_run_buy_item_menu`)：商品的類別 byte < 0x20 視為裝備（要先掃出能裝的角色、走
   屬性預覽選擇格、購入後可選自動裝備），>= 0x20 視為消耗品（全隊皆可、走一般選擇格、不裝備）。
