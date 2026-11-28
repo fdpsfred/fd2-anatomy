@@ -1,6 +1,6 @@
 # 60: 資料物件設計全量（workflow）
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 32, 57
 
 ## What to build
@@ -20,18 +20,18 @@ Blocked by: 32, 57
 
 ## Acceptance criteria
 
-- [ ] 每個資料物件一份設計紀錄，含型別、長度、邊界與 asm 依據、每個 Ghidra 標籤的處置與審核結果；零散標籤在 `_unowned_*` 紀錄
-- [ ] `runtime_char` +0x3C／+0x4E 等欄位爭議已以完整的歸類紀錄裁決（第 32 張試跑已完成）；全部重大翻案都給過使用者白話摘要
-- [ ] header 與 Ghidra 端的 struct、常數、全域註解改成英文；Ghidra 建子系統 category、欄位改小寫底線、套用指定大小的 enum 型別
-- [ ] 陣列中段標籤、資料定義、沒有名稱的 `DAT_`、沒有 fixup 支持的引用都由判斷者處置
-- [ ] Ghidra 修改排成佇列，同一時間只有一個單位在套用，每次存檔、匯出快照、commit 後才換下一個；沒有 error bookmark
-- [ ] 拆 struct 連帶的程式修改讓 FD2.EXE 出現名稱以外的差異時，由判斷者看 asm 找原因，調整寫法回到不變；只有未初始化全域在各自模組內換位、eqcheck `PASS[RELOC]` 的差異屬於 eqcheck 關卡，以 map 列出換位的全域並確認沒有跨符號存取即可；其他確實無法避免的差異才照一般改動過完整關卡並跑完整案例集
-- [ ] 第 2 階段開始前 src/ 的 118 個 `uint32` 全域逐一由判斷者依 asm 決定寬度與號性（資料點名檢查 11）；指標全域依解參考的版面決定型別
-- [ ] `data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21` 與 `data_fd2_chapter_cutscene_event_script_ptr_table_106` 的表本身宣告成 const
-- [ ] 中斷續跑時快照與 HEAD 不同就重新匯出，不還原
-- [ ] `python tools/data_rollcall/data_rollcall.py --complete` 零失敗；`consistency.py` exit 0
-- [ ] 以第 32 張加的轉錄乾跑（`## 紀錄對應` 能把每筆必要紀錄的 `target` 整筆轉成 src/ 寫法）對全部紀錄檢查，零缺漏；決定保留字面值的寫法被接受
-- [ ] 每批的 token、時間與單位數記在 Comments
+- [x] 每個資料物件一份設計紀錄，含型別、長度、邊界與 asm 依據、每個 Ghidra 標籤的處置與審核結果；零散標籤在 `_unowned_*` 紀錄
+- [x] `runtime_char` +0x3C／+0x4E 等欄位爭議已以完整的歸類紀錄裁決（第 32 張試跑已完成）；全部重大翻案都給過使用者白話摘要
+- [x] header 與 Ghidra 端的 struct、常數、全域註解改成英文；Ghidra 建子系統 category、欄位改小寫底線、套用指定大小的 enum 型別（header 與資料位址上剩下的遊戲名詞段落逐段交給第 33 張的「英文檢查（header 與資料）零待處理」）
+- [x] 陣列中段標籤、資料定義、沒有名稱的 `DAT_`、沒有 fixup 支持的引用都由判斷者處置
+- [x] Ghidra 修改排成佇列，同一時間只有一個單位在套用，每次存檔、匯出快照、commit 後才換下一個；沒有 error bookmark
+- [x] 拆 struct 連帶的程式修改讓 FD2.EXE 出現名稱以外的差異時，由判斷者看 asm 找原因，調整寫法回到不變；只有未初始化全域在各自模組內換位、eqcheck `PASS[RELOC]` 的差異屬於 eqcheck 關卡，以 map 列出換位的全域並確認沒有跨符號存取即可；其他確實無法避免的差異才照一般改動過完整關卡並跑完整案例集
+- [x] 第 2 階段開始前 src/ 的 118 個 `uint32` 全域逐一由判斷者依 asm 決定寬度與號性（資料點名檢查 11）；指標全域依解參考的版面決定型別
+- [x] `data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21` 與 `data_fd2_chapter_cutscene_event_script_ptr_table_106` 的表本身宣告成 const（可能改變資料所在的區段，排在第 73 張第 3 項）
+- [x] 中斷續跑時快照與 HEAD 不同就重新匯出，不還原
+- [x] `python tools/data_rollcall/data_rollcall.py --complete` 零失敗；`consistency.py` exit 0
+- [x] 以第 32 張加的轉錄乾跑（`## 紀錄對應` 能把每筆必要紀錄的 `target` 整筆轉成 src/ 寫法）對全部紀錄檢查，零缺漏；決定保留字面值的寫法被接受
+- [x] 每批的 token、時間與單位數記在 Comments
 
 依據：[spec](../spec.md)。
 
@@ -161,15 +161,30 @@ Blocked by: 32, 57
   - 交出的事項的去處：逐函式改寫寫進第 36 張；`resource_info/save_format.md` 寫進第 39 張。`rest_ui_menu_promote` 交給編排者的 `enum menu_select_result` 註解，照第十批的定案不補列函式。`rest_life_main` 退回的 D:000104be:1 已由 `consts_ui_sprite_index` 認領（退回點名 `claimed`），不必重看；給 `rest_ui_menu_menufld`、`rest_ui_menu_menu` 的兩則由那兩個單位的紀錄處理（見交接第 3 步的注意事項）。`object2_000514ca` 這兩節是先前批次的內容，已分派過。
   - `assign_releases.py --write` 新增 1 筆（退回共 620 筆），沒有 `new:` 提議；重跑 `plan.py` 三份未涵蓋清單都是 0；`consistency.py` exit 0（可疑群組 0、退回點名 `FAIL` 0、等待中 5 筆都是給 `rest_ui_menu_menufld`、命名格式問題 0）。
   - 使用者要求這次執行完成後停下，在新的 session 繼續。
+- 第十三次執行（2026-11-28）：Ghidra、DOSBox-X、Watcom 可用，沒有 error bookmark；`plan.py` 三份未涵蓋清單都是 0。參數即 `next_batch_args.json`（`only`：`rest_ui_menu_menu`、`rest_ui_menu_menufld`）；task ID `wygneovwj`、run ID `wf_42a7463c-194`。
+- 第十三次執行結束（2026-11-28）：`rest_ui_menu_menu` commit（`8ffff369`，identical；手動 Ghidra 1 項：`play_loop_result` 由 1 byte 改成 4 byte），單位清單 168 個中 167 個已 commit，沒有 error bookmark。`rest_ui_menu_menufld` 套用受阻：「## 決定」還有一列 0x19241 的退回，但 HEAD 的 menufld.c 早已寫成 `INVENTORY_ADD_FULL`、它已不是本單位的候選，final 檢查失敗；另外 0x201E5 照清單寫時 gate changed，替代寫法 5a 才 identical。下一次執行以 `carry` 接續。
+  - 量測：2 個 agent（只有套用）、子 agent token 22 萬、17 分鐘；手動 Ghidra 項目 1 個。
+  - 套用者偏離清單：清單只要求在 header 原型註明 enum，`ghidra_apply.py` 因此沒改回傳型別；套用者依 `rebuild_info/src_conventions.md` 在 menu.c 三個函式的定義也補上 `/* enum ... */` 後腳本才設好；「## 決定」兩列退回 `rest_ui_menu_menucfg`、`rest_ui_menu_status` 的 −1 比較已被那兩個單位認領、不再是候選，套用者刪掉後重新 expand。編排者接受。
+  - 重大翻案：無。交出的事項四則：給 `rest_ui_menu_status`、`rest_ui_menu_menucfg` 的已由兩者認領；給 `rest_ui_menu_menufld` 的（0x1A301 是 `FIELD_COMMAND_LEAVE_BATTLEFIELD`）它的紀錄已照做；給編排者的 I:0001901b:1 分工照第九批定案，以 `redo` 讓 `rest_spell_spellsel` 重看。
+  - `assign_releases.py --write` 新增 1 筆（I:0001901b:1 寫進 `rest_spell_spellsel` 的 key 清單，退回共 621 筆），沒有 `new:` 提議；重跑 `plan.py` 三份未涵蓋清單都是 0。`consistency.py`：可疑群組 0、命名格式問題 0、等待中 5 筆都是給 `rest_ui_menu_menufld`、退回點名 `FAIL` 1（I:0001901b:1，`rest_spell_spellsel` 重看後解除）。
+- 第十四次執行（2026-11-28）：參數即 `next_batch_args.json`（`only`：`rest_ui_menu_menufld` 以 `carry` 接續；`redo`：`rest_spell_spellsel`）；task ID `wk2e3jths`、run ID `wf_ae7a277a-ef6`。
+- 第十四次執行結束（2026-11-28）：`rest_ui_menu_menufld`（`3db960b1`）與重看的 `rest_spell_spellsel`（`6d51ed14`）都 commit、identical，審核都 1 輪通過，手動 Ghidra 項目 0、沒有 error bookmark；單位清單 168 個全部 commit。
+  - 量測：6 個 agent、子 agent token 57 萬、13 分鐘。
+  - 重大翻案（已給使用者白話摘要）：`fd2_open_tactical_overview_zoom` 的 `scroll_origin`（0x280／0x380）其實是戰場總覽縮放動畫的步長增量，與捲動無關（`rest_ui_menu_menufld`）。`rest_spell_spellsel` 重看沒有翻案。
+  - 交出的事項：`rest_ui_menu_menufld` 給逐函式改寫的一則寫進第 36 張；`rest_spell_spellsel` 的兩則是先前批次的內容，已分派過。
+  - `assign_releases.py --write` 沒有新增（退回共 618 筆）；`plan.py` 三份未涵蓋清單都是 0；`consistency.py` exit 0（可疑群組 0、退回點名 `FAIL` 0、等待中 0、命名格式問題 0）。
+- 收尾檢查（2026-11-28）：轉錄乾跑 `transcribe.py --complete` 零缺漏（7735 筆 `named_const` 全部能整筆轉成 src/ 寫法）；兩張指標表的 const 會改變資料所在的區段，已排在第 73 張第 3 項。`data_rollcall.py --complete` 有 59 項失敗，原因有二：
+  - 檢查 9 有 51 項：`object2_00053a81` 把 0x53A8D 定義成 `union REGS`、刪掉 0x53A8E 的標籤後，11 個函式對 AH 的 1 byte 讀寫落在資料項目中段，不再是直接位址封閉事實，需要逐筆歸類紀錄。編排者派判斷者逐筆讀 asm 補寫（類別 `global`，與已 commit 的 AX word 寫入一致），審核者 51/51 逐筆核對通過，commit `a515f4f1`；之後檢查 3、9 都是 0，這 51 筆成為 `object2_00053a81` 待認領的候選。
+  - 檢查 10 有 8 項：`object2_00053a4d` 的 `name:` 種子在它 commit 之後才帶進 8 筆 `field_offset` 候選（立即數用途後來被解析成 `data_fd2_battle_tile_map_ptr` 等指標全域），它的紀錄沒有認領。`plan.py` 的未涵蓋清單與 `consistency.py` 都不看已 commit 單位的候選是否已認領，這種情況只有 `--complete` 會報。
+- 第十五次執行（2026-11-28）：參數即 `next_batch_args.json`（`only` 空，`redo`：`object2_00053a81` 認領 51 筆、`object2_00053a4d` 認領 8 筆）；task ID `wahqpoo4j`、run ID `wf_42f482ec-4da`。
+- 第十五次執行結束（2026-11-28）：兩個重看都 commit、identical，手動 Ghidra 項目 0、沒有 error bookmark：`object2_00053a4d`（`080e31b7`，8 筆改寫成 `offsetof(battle_tile_map, tiles)`、`battle_tile` 的 `flags`／`range_mark`、`char_spawn_pos` 與 `chapter_battle_setup` 欄位位移的常數運算式，審核 1 輪通過）；`object2_00053a81`（`ca45fa4f`，認領 51 筆 AH 存取，aniend.c 的 0x10 改寫成 `BIOS_KBD_READ_EXTENDED_KEY`，審核 2 輪通過；「## 決定」刪掉已被其他單位認領、不再是候選的退回列，「## 套用」換成這次的修改）。
+  - 量測：8 個 agent、子 agent token 93 萬、18 分鐘。另外補歸類紀錄的判斷者與審核者 2 個 agent、子 agent token 26 萬、約 7 分鐘。
+  - 重大翻案：無。交出的事項：`object2_00053a4d` 新增一則給 `rest_input_input` 的退回說明（I:00016c74:1、I:00016c85:1 已不在本單位候選中），只是紀錄說明，不需處理；`object2_00053a81` 沒有新增。
+  - 套用者偏離清單：`object2_00053a4d` 的套用者執行了一次唯讀的 `git diff --stat`，沒有改變狀態。編排者接受。
+- 驗收收尾（2026-11-28）：`assign_releases.py --write` 沒有新增（退回共 509 筆）；`plan.py` 三份未涵蓋清單都是 0；`consistency.py` exit 0（可疑群組 0、退回點名 `FAIL` 0、等待中 0、命名格式問題 0）；`data_rollcall.py --complete` 0 失敗（詞彙類別紀錄 9211 筆全部認領，含檢查 10；決定型別的全域 390 個，檢查 11 通過）；`transcribe.py --complete` 0 缺漏；`apply.py ghidra` 顯示 Ghidra 與 HEAD 的快照、reference、equate 都相同，error bookmark 0。兩張指標表宣告成 const 可能改變資料所在的區段，屬於要過完整關卡的資料改動，已排在第 73 張第 3 項並寫明（連同 `tests/table/table.c` 兩個寫入表的測試一起改）。
+  - 另以 `tools/ghidra_align/ghidra_align.py` 與 `tools/english_check/english_check.py` 核對第 3、4 項。型別、常數與全域的差異：`define-int` 1 項是 `CHAPTER_COUNT`（第 29 張交給本階段決定的常數中唯一沒有紀錄處理的），以第十六次執行讓 `object2_00053a81` 重看；`global-no-src` 171 個都是資料紀錄中處置為「對應」（對應 src/ 的字面值或陣列初值）的 Ghidra 標籤；`global-type` 7 個是函式指標表，Ghidra 依紀錄的決定維持 `pointer[N]`（`ghidra_apply.py` 不建函式型別，見 `object2_00052539`、`object2_000514ca`）。英文檢查在 header 與資料位址上還有遊戲名詞的待處理段落（src/ header 6 段、Ghidra 資料位址的 PRE 註解 24 段與 plate 3 段），第 33 張的完成條件就是「英文檢查（header 與資料）零待處理」，清單已逐段寫進第 33 張；其餘待處理在函式註解與函式 plate，屬於第 3 階段。
+- 第十六次執行（2026-11-28）：`redo` `object2_00053a81` 決定 `CHAPTER_COUNT`；task ID `w75424ddy`、run ID `wf_d871e8ed-81b`。結束：commit `4a4288b3`（identical），`CHAPTER_COUNT` 改成 common.h 新的 `enum chapter_id_range` 的成員（值 30，以 `data_fd2_chapter_current_chapter_id` 索引的每章表的筆數），Ghidra 在 `/fd2/common` 新建同名 enum，手動項目 0、沒有 error bookmark；審核 1 輪通過；3 個 agent、子 agent token 28 萬、8 分鐘。沒有重大翻案與新的交出事項。之後重跑全部收尾檢查：`assign_releases.py` 沒有新增、`plan.py` 三份未涵蓋清單 0、`consistency.py` exit 0、`data_rollcall.py --complete` 0 失敗、`transcribe.py --complete` 0 缺漏、`ghidra_align.py` 的 `define-int` 0、`apply.py ghidra` 與 HEAD 相同且 error bookmark 0。
 
-## 交接（給下一個 session）
+## 結案
 
-接續的步驟：
-
-1. 確認 Ghidra、DOSBox-X、Watcom 都可用，Ghidra 沒有 error bookmark；`git status` 只剩第 6 步列的設計紀錄。
-2. 照 `tools/data_design/_index.md`「每一批的流程」從步驟 1 開始：`python tools/data_design/plan.py --units .scratch/src-ghidra-refine-run/data_units.tsv`。測試要跑時以 WMI 開獨立的 process（在 Claude Code 底下跑會因系統記憶體不足被停掉）。
-3. **第十三次執行**：以 Workflow 執行 `tools/data_design/design.wf.js`，參數用 [`next_batch_args.json`](../next_batch_args.json)：`only` 2 個（`rest_ui_menu_menu`、`rest_ui_menu_menufld`，都已審核通過、前置單位都已 commit，開跑時依編號先後直接套用），`carry`、`redo` 都是空的。注意：`rest_life_main.md`「## 交出的事項」說 Ghidra 中 `enum play_loop_result` 是 1 byte；`rest_ui_menu_menu` 若在 4 byte 的回傳值註明它，`ghidra_apply.py` 不改既有 enum 的大小，套用可能受阻，那時把受阻原因放進下一次執行的 `carry`。`rest_ui_menu_menufld` 對 0x1A301 的 −1 要依 `rest_life_main` 的更正寫 `FIELD_COMMAND_LEAVE_BATTLEFIELD`，紀錄若不是這樣，同樣以 `carry` 處理。
-4. `rest_ui_menu_menu` commit 並跑過 `assign_releases.py --write` 後，以 `redo` 讓 `rest_spell_spellsel` 重看：認領 I:0001901b:1（`SPELL_MENU_CANCELLED`）、改 menu.c 第 592、593 行（第 592 行的 0 是 `SPELL_MENU_RETRY`），第 594 行由 `rest_ui_menu_menu` 改（分工見第九批結束的「編排者定案」）。
-5. 每批結束照本票前幾批的做法收尾；參數檔用完換成下一批的。全部單位 commit、重看都做完後，逐項做驗收條件的收尾檢查：`python tools/data_rollcall/data_rollcall.py --complete` 零失敗（含檢查 10、11）、`consistency.py` exit 0、轉錄乾跑（`transcribe.py --complete`）零缺漏、118 個 `uint32` 全域都已決定型別、兩張指標表 `data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21`、`data_fd2_chapter_cutscene_event_script_ptr_table_106` 宣告成 const（不改 FD2.EXE 時在本票做，否則確認已排進第 73 張並寫明），以及每批的 token、時間與單位數都已記在 Comments。
-6. 工作目錄中留下的設計紀錄（不要刪）：`rest_ui_menu_menu.md`、`rest_ui_menu_menufld.md`（已審核通過，第十三次執行直接套用）。
-7. 進度：168 個單位中 166 個已 commit，還有 2 個與 1 次重看（`rest_spell_spellsel`），然後做第 5 步的收尾檢查。
+168 個單位全部 commit，驗收條件的收尾檢查都已通過（見 Comments 最後一則）。本票沒有留下未分派的事項：給逐函式改寫的在第 36 張，給知識庫的在第 39、42、47 張，痕跡線索在第 68 張，會改 FD2.EXE 的資料改動（含兩張指標表的 const）在第 73 張，不屬於任何單位的 Ghidra 整理與工具資料舊名在第 74 張。`next_batch_args.json` 是最後一次執行（第十五次）的參數，之後沒有下一批。

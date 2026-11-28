@@ -1,10 +1,11 @@
 {
  "plan": "C:/Users/fdpsf/Documents/fd2-anatomy/workspace/data_design/plan/units.wf.js",
  "concurrency": 6,
- "only": [
-  "rest_ui_menu_menu",
-  "rest_ui_menu_menufld"
- ],
+ "only": [],
  "carry": {},
- "redo": {}
+ "redo": {
+  "object2_00053a81": [
+   "收尾時 tools/ghidra_align/ghidra_align.py 報 define-int 1 項：src/include/common.h 第 769 行 `#define CHAPTER_COUNT           30`（ADR 0002：整數常數寫成 enum 常數）。它是第 29 張交給第 2 階段「依資料物件決定保留、改值或刪除」的常數之一（第 32 張 Comments「第 29 張交接」），同一清單的其他常數都已由各單位決定，只有它沒有任何紀錄處理；src/ 與 tests/ 都沒有使用者。本單位定義了 common.h 的 `enum chapter_id`（CH01 = 0 .. CH30 = 0x1D、CH30_ENDING_MAP = 0x1E），請讀 asm 決定：保留成 enum 常數（放在哪個 enum、值與註解；若章節數 30 確實是某些表的長度或迴圈上限，依 asm 寫明）或刪除，寫進紀錄並在「## 套用」列出 src/ 修改與 Ghidra 端的做法（Ghidra 要有對應的 enum 成員時寫明）。FD2.EXE 必須不變；只處理這一項，不要改動既有已審核的設計。"
+  ]
+ }
 }
