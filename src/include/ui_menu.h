@@ -277,6 +277,36 @@ ASSERT_OFFSET(equip_preview_stats, evade, 0xC);
 ASSERT_SIZE(equip_preview_stats, 0x10);
 #pragma pack()
 
+/* Tactical overview (fd2_open_tactical_overview_zoom): the map zooms out
+ * until every battle tile covers TACTICAL_OVERVIEW_TILE_PIXELS screen pixels
+ * (TACTICAL_OVERVIEW_TALL_MAP_TILE_PIXELS on maps taller than
+ * TACTICAL_OVERVIEW_SHORT_MAP_MAX_ROWS), centred on the screen. Frame k of the
+ * zoom (1..7) blits with the scale step k * ZOOM_STEP_RANGE / 7 +
+ * SCALED_BLIT_FP_PIXEL, so the last frame steps TILE_SIZE / pixels source
+ * pixels per screen pixel. */
+enum tactical_overview_layout {
+    TACTICAL_OVERVIEW_TILE_PIXELS          = 4,    /* screen pixels per map tile; also the size of the unit and cursor squares */
+    TACTICAL_OVERVIEW_TALL_MAP_TILE_PIXELS = 3,    /* the same on maps taller than TACTICAL_OVERVIEW_SHORT_MAP_MAX_ROWS */
+    TACTICAL_OVERVIEW_SHORT_MAP_MAX_ROWS   = 0x28, /* 40 rows: the tallest map drawn at TACTICAL_OVERVIEW_TILE_PIXELS (160 of the 200 screen rows) */
+    TACTICAL_OVERVIEW_ZOOM_STEP_RANGE      = (TILE_SIZE / TACTICAL_OVERVIEW_TILE_PIXELS - 1) * SCALED_BLIT_FP_PIXEL,         /* 0x280 */
+    TACTICAL_OVERVIEW_TALL_MAP_ZOOM_STEP_RANGE = (TILE_SIZE / TACTICAL_OVERVIEW_TALL_MAP_TILE_PIXELS - 1) * SCALED_BLIT_FP_PIXEL /* 0x380 */
+};
+
+/* Colours of the tactical overview squares: palette index = base + phase,
+ * where the phase bounces between 0 and TACTICAL_OVERVIEW_COLOR_PHASE_MAX,
+ * one step per repaint. Unit squares take their base from
+ * data_fd2_ui_tactical_overview_team_colors_table. */
+enum tactical_overview_color {
+    TACTICAL_OVERVIEW_COLOR_PHASE_MAX   = 7,    /* first and highest phase */
+    TACTICAL_OVERVIEW_CURSOR_COLOR_BASE = 0x18  /* base of the cursor square */
+};
+
+/* The tactical overview repaints its squares once the BIOS tick is at least
+ * TACTICAL_OVERVIEW_REPAINT_TICKS past the last repaint, or has gone back. */
+enum tactical_overview_timing {
+    TACTICAL_OVERVIEW_REPAINT_TICKS = 2
+};
+
 /* ---- globals ---- */
 extern uint32 data_fd2_battle_current_active_char_idx;                  /* 0x53AE9 */
 
@@ -392,7 +422,7 @@ void fd2_maybe_free_speed_mode_sfx_bank(void);
 void fd2_repaint_settings_dialog_borders(uint32 menu_options, uint32 menu_state);
 
 /* ---- src/ui_menu/menufld.c ---- */
-int fd2_field_menu_status_save_load_quit_dispatch(void);
+int /* enum field_command_result */ fd2_field_menu_status_save_load_quit_dispatch(void);
 void fd2_handle_tile_event_interaction(uint32 char_idx);
 void fd2_open_tactical_overview_zoom(void);
 
