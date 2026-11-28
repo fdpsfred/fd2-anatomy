@@ -145,13 +145,13 @@ const int16 data_fd2_ui_per_job_revive_or_promote_cost_table[30] = {
  *   - fd2_run_class_promotion_menu_main (@ 0x31525) reads table[bPortrait_id]
  *       as the item to consume when the chosen class_id > 0x31 (an alt path).
  * Stride 1, unsigned byte, never written -> const uint8 flat table.
- * All values except 0xFF are real class-change ("轉職") item ids:
+ * All values except 0xFF are real class-change item ids:
  *   0x58 聖者之戒 (priest/mage->saint), 0x59 勇者徽章 (Sol->hero),
  *   0x5B 領悟之書 (monk->martial-saint), 0x5C 心眼之書 (archer->sniper),
  *   0x5D 白金徽章 (soldier->magic-warrior), 0xCD 飛龍卵 (knight->dragon-knight).
  * Index meaning: [0]索爾 0x59, [1]哈諾/[3]哈瓦特 0x5D, [4]亞雷斯/[5]洛娜/[6]萊汀
  * 0xCD (the three knight chars), [8]希莉亞/[13]貝克威 0x5C, [9]悠妮/[10]瑪琳/
- * [11]索菲亞/[14]珊 0x58, [12]凱麗/[15]賽可邦勒 0x5B. 0xFF (idx 2,16,17) marks
+ * [11]索菲亞/[14]珊 0x58, [12]凱麗/[15]塞可邦勒 0x5B. 0xFF (idx 2,16,17) marks
  * characters with no table-driven alt item. Index 7 (蘭斯洛特) is the one entry
  * never read: the candidate loop skips form_id == 7. (悠妮/idx 9 has an
  * extra hard-coded path: carrying item 0x5A 精靈契印 gives the target form 0x34.)

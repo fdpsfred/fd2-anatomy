@@ -235,7 +235,7 @@ const uint8 data_fd2_animation_spell_overlay_blink_color_base_table[30] = {
 /* ----------------------------------------------------------------
  * data_fd2_animation_earthquake_screen_shake_params_table @ 0x52096  (36 bytes, int32[9])
  *
- * Earthquake (地震) spell full-screen-shake parameter table. 9 signed 32-bit
+ * Earthquake (地震術) spell full-screen-shake parameter table. 9 signed 32-bit
  * values laid out column-major as three parallel 3-entry sets, one entry per
  * slow-shake frame (3 frames):
  *   X-offset[0..2] -> entries [0],[1],[2]  = { 128,   0, -128 }

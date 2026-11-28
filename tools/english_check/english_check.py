@@ -5,9 +5,11 @@ Usage:
     python tools/english_check/english_check.py            # write workspace/english_check/
     python tools/english_check/english_check.py --list     # also print every pending segment
     python tools/english_check/english_check.py --out DIR  # another directory under workspace/
+    python tools/english_check/english_check.py --scope data   # only the headers and the data
+    python tools/english_check/english_check.py --scope code   # only the functions
 
-Exits 1 when any segment is pending or any input could not be read. Rules, outputs and tests
-are described in tools/english_check/_index.md.
+Exits 1 when any segment (of the scope) is pending or any input could not be read. Rules,
+scopes, outputs and tests are described in tools/english_check/_index.md.
 """
 from __future__ import annotations
 
@@ -24,6 +26,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "tools" / "ghidra_align"))
+import ghidra_align as ga  # noqa: E402  (its C tokenizer and its top-level statement rules)
+
 SCRIPT = REPO / "tools" / "english_check" / "TextFacts.java"
 WORKSPACE = REPO / "workspace"
 WORK = WORKSPACE / "english_check"
@@ -107,6 +112,7 @@ class Segment:
     line: int      # src: file line; ghidra: line inside the text (1-based)
     text: str      # the CJK run
     context: str   # the whole line the run is on, stripped
+    scope: str = ""  # data | code (see SCOPES)
 
 
 def runs(text: str):
@@ -157,10 +163,66 @@ def c_regions(text: str) -> list[tuple[int, str]]:
     return out
 
 
+# The two scopes split the work of the English rule between the stages: "data" is the headers
+# and the data (the vocabulary design answers for it), "code" is everything else (the function
+# rewrite answers for it). Every segment is in exactly one.
+SCOPES = ("data", "code")
+
+
+def tok_end(t: "ga.Tok") -> int:
+    """The last line a token of ga.tokenize touches."""
+    return t.line + t.text.count("\n")
+
+
+def c_data_lines(text: str) -> set[int]:
+    """The lines (1-based) of the data definitions of a C file: every top-level statement that is
+    neither a function definition nor a prototype (objects with or without an initializer, extern
+    declarations, typedefs, struct / union / enum definitions), from its first code token to its
+    ";" with the comments that follow the ";" on its line, and the comments attached above it. A
+    comment is attached when the next token of the statement starts on the line it ends on or on
+    the following line, so a comment set apart by a blank line or by a preprocessor line is not.
+    The top-level statements are told apart as tools/ghidra_align/ does (def_paren)."""
+    toks = ga.tokenize(text)
+    lines: set[int] = set()
+    stmt: list = []
+    i = 0
+    while i < len(toks):
+        t = toks[i]
+        if t.kind == "pp":
+            i += 1
+            continue
+        if t.kind == "punct" and t.text == ";":
+            c = ga.code(stmt)
+            trailing = ga.same_line_comments(toks, i + 1, t.line)
+            if c and (c[0].text == "typedef" or ga.def_paren(c) is None):
+                first = next(k for k, x in enumerate(stmt) if x.kind not in ("comment", "lcomment"))
+                start = stmt[first].line
+                for x in reversed(stmt[:first]):          # the comments attached above
+                    if tok_end(x) + 1 < start:
+                        break
+                    start = x.line
+                lines.update(range(start, max([t.line] + [tok_end(x) for x in trailing]) + 1))
+            stmt = []
+            i += 1 + len(trailing)
+            continue
+        if t.kind == "punct" and t.text == "{":
+            j = ga.match_close(toks, i, "{", "}")
+            if ga.def_paren(ga.code(stmt)) is not None:   # a function definition, body included
+                stmt = []
+            else:
+                stmt.append(t)                            # an initializer or a type body
+            i = j + 1
+            continue
+        stmt.append(t)
+        i += 1
+    return lines
+
+
 def scan_src(root: Path = SRC, rel_to: Path = REPO) -> tuple[list[Segment], list[str]]:
     """Segments of every file under root, and errors for files that are not UTF-8. .c and .h
     files are split into C regions after joining backslash-newline splices; other files are
-    kind "text"."""
+    kind "text". Scope: data for every segment of a header and for the segments on the data
+    definition lines of a .c file (c_data_lines), code for the rest."""
     segs: list[Segment] = []
     errs: list[str] = []
     for p in sorted(x for x in root.rglob("*") if x.is_file()):
@@ -172,6 +234,7 @@ def scan_src(root: Path = SRC, rel_to: Path = REPO) -> tuple[list[Segment], list
             continue
         text = text.replace("\r\n", "\n").replace("\r", "\n")
         is_c = p.suffix.lower() in (".c", ".h")
+        data_lines = c_data_lines(text) if p.suffix.lower() == ".c" else None
         splices = [m.start() for m in re.finditer(re.escape(SPLICE), text)] if is_c else []
         regions = c_regions(text.replace(SPLICE, "")) if is_c else [(0, "text")]
         starts = [r[0] for r in regions]
@@ -183,8 +246,9 @@ def scan_src(root: Path = SRC, rel_to: Path = REPO) -> tuple[list[Segment], list
             ln = bisect.bisect_right(line_starts, s)
             ls = line_starts[ln - 1]
             le = text.find("\n", ls)
+            scope = "data" if p.suffix.lower() == ".h" or (data_lines and ln in data_lines) else "code"
             segs.append(Segment("src", f"{rel}:{ln}:{s - ls + 1}", kind, ln, run,
-                                text[ls:len(text) if le < 0 else le].strip()))
+                                text[ls:len(text) if le < 0 else le].strip(), scope))
     return segs, errs
 
 
@@ -224,8 +288,9 @@ def collect(out_dir: Path) -> str:
     done = re.search(r"^texts=(\d+)\r?$", console, re.M)
     if not resp.get("success") or not done:
         raise RuntimeError(f"TextFacts.java did not complete: {console[-1500:]}")
-    if not (out_dir / "texts.tsv").is_file():
-        raise RuntimeError(f"TextFacts.java wrote no texts.tsv: {console[-1500:]}")
+    for name in ("texts.tsv", "code.tsv"):
+        if not (out_dir / name).is_file():
+            raise RuntimeError(f"TextFacts.java wrote no {name}: {console[-1500:]}")
     return console
 
 
@@ -264,20 +329,65 @@ def read_texts(path: Path) -> list[tuple[str, str, str]]:
     return out
 
 
-def scan_ghidra(texts: list[tuple[str, str, str]]) -> list[Segment]:
+PLAIN_ADDR = re.compile(r"[0-9a-f]{8}")
+# kinds whose where starts with an address: on an instruction they belong to a function
+ADDRESSED = re.compile(r"comment:.*|symbol:.*|bookmark|bookmark-category")
+# kinds that belong to a function wherever they are: its variables and its tags
+FUNCTION_KINDS = frozenset(("param", "local", "param-comment", "local-comment", "tag", "tag-comment"))
+
+
+def read_code_ranges(path: Path) -> list[tuple[int, int]]:
+    """The instruction ranges of code.tsv (default address space), sorted, both ends inclusive."""
+    lines = path.read_text(encoding="utf-8").split("\n")
+    if lines[-1] == "":
+        lines.pop()
+    if not lines or lines[0] != "start\tend":
+        raise ValueError(f"{path}: bad header {lines[0] if lines else ''!r}")
+    out: list[tuple[int, int]] = []
+    for no, ln in enumerate(lines[1:], 2):
+        cells = ln.split("\t")
+        if len(cells) != 2 or not all(PLAIN_ADDR.fullmatch(c) for c in cells):
+            raise ValueError(f"{path}:{no}: not two addresses of the default space: {ln!r}")
+        a, b = (int(c, 16) for c in cells)
+        if a > b or (out and a <= out[-1][1]):
+            raise ValueError(f"{path}:{no}: range out of order: {ln!r}")
+        out.append((a, b))
+    return out
+
+
+def ghidra_scope(kind: str, where: str, code: list[tuple[int, int]]) -> str:
+    """code for the text of a function (its variables and tags, and every comment, symbol name
+    and bookmark on an address that an instruction covers), data for the rest: types, fields,
+    enum members, categories, equates, memory blocks, program trees, and the comments, names and
+    bookmarks on the other addresses (overlay addresses hold no instruction)."""
+    if kind in FUNCTION_KINDS:
+        return "code"
+    if ADDRESSED.fullmatch(kind):
+        addr = where.split(" ", 1)[0]
+        if PLAIN_ADDR.fullmatch(addr):
+            a = int(addr, 16)
+            k = bisect.bisect_right(code, (a, 0xFFFFFFFF)) - 1
+            if k >= 0 and code[k][0] <= a <= code[k][1]:
+                return "code"
+    return "data"
+
+
+def scan_ghidra(texts: list[tuple[str, str, str]], code: list[tuple[int, int]] | None = None) -> list[Segment]:
+    """code: the instruction ranges (read_code_ranges); without them every address is a data address."""
     segs = []
     for kind, where, text in texts:
+        scope = ghidra_scope(kind, where, code or [])
         text = text.replace("\r\n", "\n").replace("\r", "\n")
         for no, line in enumerate(text.split("\n"), 1):
             for _, _, run in runs(line):
-                segs.append(Segment("ghidra", where, kind, no, run, line.strip()))
+                segs.append(Segment("ghidra", where, kind, no, run, line.strip(), scope))
     return segs
 
 
 # ---------------------------------------------------------------------------------------------
 # Report
 
-COLS = ["side", "where", "kind", "line", "segment", "status", "match", "inner", "context"]
+COLS = ["side", "where", "kind", "scope", "line", "segment", "status", "match", "inner", "context"]
 
 # CJK punctuation: the parts of a run that are never part of a name when looking for the names
 # inside a pending run (CJK symbols and punctuation, compatibility forms, and the full-width
@@ -316,7 +426,7 @@ def judge(segs: list[Segment], names: dict[str, list[str]]) -> list[dict]:
     for s in segs:
         match = names.get(s.text)
         st = status(s, match)
-        rows.append({"side": s.side, "where": s.where, "kind": s.kind, "line": str(s.line),
+        rows.append({"side": s.side, "where": s.where, "kind": s.kind, "scope": s.scope, "line": str(s.line),
                      "segment": s.text, "status": st, "match": "; ".join(match or []),
                      "inner": inner_names(s.text, names) if st == "pending" else "",
                      "context": s.context})
@@ -338,35 +448,46 @@ def summary(rows: list[dict]) -> list[str]:
         mine = [r for r in rows if r["side"] == side]
         n = collections.Counter(r["status"] for r in mine)
         pend = [r for r in mine if r["status"] == "pending"]
+        by_scope = collections.Counter(r["scope"] for r in pend)
         out.append(f"{side}: {len(mine)} segments, {n['ok']} ok, {n['literal']} literal,"
-                   f" {n['pending']} pending ({len({r['segment'] for r in pend})} distinct)")
-        for k, c in sorted(collections.Counter(r["kind"] for r in pend).items()):
-            out.append(f"  pending {k}: {c}")
+                   f" {n['pending']} pending ({len({r['segment'] for r in pend})} distinct; "
+                   + ", ".join(f"{s} {by_scope[s]}" for s in SCOPES) + ")")
+        for k, c in sorted(collections.Counter((r["scope"], r["kind"]) for r in pend).items()):
+            out.append(f"  pending {k[0]} {k[1]}: {c}")
     return out
 
 
 def run(out_dir: Path, list_pending: bool = False, src: Path = SRC, names_path: Path = NAMES,
-        texts: Path | None = None) -> int:
+        texts: Path | None = None, scope: str | None = None, code: Path | None = None) -> int:
     """Writes segments.tsv and pending.tsv to out_dir (inside workspace/) and returns the exit
-    status. texts: an existing texts.tsv to read instead of running TextFacts.java (tests)."""
+    status. texts, code: an existing texts.tsv and code.tsv to read instead of running
+    TextFacts.java (tests; without code every Ghidra address is a data address). scope: data or
+    code limits the summary, pending.tsv, the listing and the exit status to the segments of that
+    scope; segments.tsv always holds every segment."""
+    if scope is not None and scope not in SCOPES:
+        raise ValueError(f"unknown scope {scope!r}: {', '.join(SCOPES)}")
     out_dir = prepare_out(out_dir)
     names = load_names(names_path)
     src_segs, errs = scan_src(src)
     if texts is None:
         collect(out_dir / "ghidra")
         texts = out_dir / "ghidra" / "texts.tsv"
-    gh_segs = scan_ghidra(read_texts(texts))
-    rows = judge(src_segs + gh_segs, names)
+        code = out_dir / "ghidra" / "code.tsv"
+    gh_segs = scan_ghidra(read_texts(texts), read_code_ranges(code) if code else None)
+    every = judge(src_segs + gh_segs, names)
+    rows = [r for r in every if scope is None or r["scope"] == scope]
     pending = [r for r in rows if r["status"] == "pending"]
-    write_tsv(out_dir / "segments.tsv", rows)
+    write_tsv(out_dir / "segments.tsv", every)
     write_tsv(out_dir / "pending.tsv", pending)
+    if scope is not None:
+        print(f"scope: {scope}")
     for line in summary(rows):
         print(line)
     for e in errs:
         print(f"error: {e}")
     if list_pending:
         for r in pending:
-            print("\t".join(r[c] for c in ("side", "where", "kind", "line", "segment", "inner", "context")))
+            print("\t".join(r[c] for c in ("side", "where", "kind", "scope", "line", "segment", "inner", "context")))
     print(f"output: {out_dir}")
     return 1 if pending or errs else 0
 
@@ -376,8 +497,10 @@ def main() -> int:
     ap.add_argument("--out", type=Path, default=WORK,
                     help="output directory under workspace/ (relative paths are relative to the repo)")
     ap.add_argument("--list", action="store_true", help="print every pending segment")
+    ap.add_argument("--scope", choices=SCOPES,
+                    help="check one scope only: data (the headers and the data) or code (the functions)")
     a = ap.parse_args()
-    return run(a.out, a.list)
+    return run(a.out, a.list, scope=a.scope)
 
 
 if __name__ == "__main__":

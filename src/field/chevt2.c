@@ -156,7 +156,7 @@ void fd2_chapter_event_handler_32__ch22_sara_recruit(uint32 event_arg)
  *
  * LIVE (ch22) -- reached via the FDFIELD kill-drop path (not a turn-event /
  * tile-step hook, which is why earlier hook-only scans mislabeled it unref/cut).
- * ch22 char_spawn_record[0] = the boss (支配者的部下, enemy_data 56, char_id
+ * ch22 char_spawn_record[0] = the boss (enemy_data 56, char_id
  * 0x7C, lv15) carries pickup_kind=2 param=0x33, so when the boss falls
  * fd2_process_battle_drop_entries dispatches consequence[0x33]. Category:
  * battle drop + dialog. The dispatch arg is the recipient/killer char id; this

@@ -5,7 +5,9 @@
 Output goes to workspace/english_check/test/, emptied first; the tests only read what they wrote.
 The collected Ghidra texts are cross-checked with the committed Ghidra snapshot
 (ghidra_snapshot/), the src/ segments with an independent regex lexer, and the name table with
-the "共 N 筆" counts written in assets/proper_nouns.md itself.
+the "共 N 筆" counts written in assets/proper_nouns.md itself. The scopes are cross-checked with
+the snapshot's function entries and data items, and with the first lines of the global
+definitions and of the function definitions of src/ found by regular expressions.
 """
 from __future__ import annotations
 
@@ -286,6 +288,200 @@ class Judge(unittest.TestCase):
             ("field-comment", "/fd2/s +0x4", 1, "珊", "x\\t 珊")])
 
 
+C_SAMPLE = """\
+/* file header: not attached, a blank line follows */
+
+#include "fd2.h"
+
+/* attached to the table */
+static const uint8 table[] = {
+    1, 2,   /* inside the initializer */
+    3
+};  /* after the semicolon */
+/* touching the end of the table but attached to nothing below */
+
+/* set apart by a preprocessor line */
+#define N 3
+int counter;
+
+/* two comments, */
+/* both attached */
+extern int other;   // line comment after
+
+typedef struct {
+    int x;          /* field */
+} pair;
+
+/* prototype: not data */
+static int f(int a);
+
+/* function header: not data */
+static int f(int a)
+{
+    int local = a;  /* local: not data */
+    return local;
+}
+
+int last = 1;
+"""
+C_SAMPLE_DATA = set(range(5, 10)) | {14} | set(range(16, 19)) | set(range(20, 23)) | {34}
+
+
+class Scope(unittest.TestCase):
+    def test_c_data_lines(self):
+        lines = C_SAMPLE.split("\n")
+        self.assertEqual(lines[5], "static const uint8 table[] = {")
+        self.assertEqual(lines[13], "int counter;")
+        self.assertEqual(lines[33], "int last = 1;")
+        self.assertEqual(ec.c_data_lines(C_SAMPLE), C_SAMPLE_DATA)
+        self.assertEqual(ec.c_data_lines(""), set())
+        self.assertEqual(ec.c_data_lines("int f(void)\n{\n    return 0;\n}\n"), set())
+        # a lone ";" and a comment with nothing after it are no data definition
+        self.assertEqual(ec.c_data_lines("/* a */\n;\n/* b */\n"), set())
+        # the attached comment may span lines; the chain stops at the first gap
+        self.assertEqual(ec.c_data_lines("/* a */\n\n/* b\n   c */\n/* d */\nint x;\n"), {3, 4, 5, 6})
+
+    def test_src_scopes(self):
+        d = fresh("scope_src")
+        names = {"索爾": ["角色 0x00"]}
+        body = C_SAMPLE.replace("attached to the table", "索爾 table").replace("function header", "索爾 function") \
+            .replace("local: not data", "索爾 local").replace("line comment after", "索爾 after") \
+            .replace("file header", "索爾 file")
+        write(d / "src" / "a.c", body)
+        write(d / "src" / "a.h", "/* 索爾 */\nint f(int a);  /* 索爾 */\n")
+        write(d / "src" / "notes.txt", "索爾\n")
+        segs, errs = ec.scan_src(d / "src", d)
+        self.assertEqual(errs, [])
+        got = {(s.where.split(":")[0], s.line): s.scope for s in segs}
+        self.assertEqual(got, {("src/a.c", 1): "code", ("src/a.c", 5): "data", ("src/a.c", 18): "data",
+                               ("src/a.c", 27): "code", ("src/a.c", 30): "code",
+                               ("src/a.h", 1): "data", ("src/a.h", 2): "data", ("src/notes.txt", 1): "code"})
+        rows = ec.judge(segs, names)
+        self.assertEqual({r["scope"] for r in rows}, set(ec.SCOPES))
+        self.assertEqual([r["scope"] for r in rows], [s.scope for s in segs])
+        # CRLF: the same lines
+        write(d / "crlf" / "a.c", body.replace("\n", "\r\n").encode("utf-8"))
+        segs2, _ = ec.scan_src(d / "crlf", d)
+        self.assertEqual([(s.line, s.scope) for s in segs2],
+                         [(s.line, s.scope) for s in segs if s.where.startswith("src/a.c")])
+
+    def test_real_src_scopes(self):
+        """Every header segment is data; in the .c files the first line of every global definition
+        found by a regular expression is a data line, the first line of every function definition
+        (a column-0 line that ends a declarator before a column-0 "{") is not, and no line inside a
+        function body is."""
+        segs, errs = ec.scan_src()
+        self.assertEqual(errs, [])
+        for s in segs:
+            f = s.where.split(":")[0]
+            if f.endswith(".h"):
+                self.assertEqual(s.scope, "data", s.where)
+            elif not f.endswith(".c"):
+                self.assertEqual(s.scope, "code", s.where)
+        self.assertEqual({s.scope for s in segs if s.where.split(":")[0].endswith(".c")}, set(ec.SCOPES))
+        glob = re.compile(r"^(?:static\s+|const\s+|volatile\s+)*[A-Za-z_]\w*[\w\s\*]*?\bdata_fd2_\w+\s*(?:\[[^\]]*\]\s*)*(?:=|;)")
+        nglob = nfunc = 0
+        for p in sorted(ec.SRC.rglob("*.c")):
+            text = p.read_text(encoding="utf-8").replace("\r\n", "\n")
+            data = ec.c_data_lines(text)
+            lines = text.split("\n")
+            inside = False
+            for no, l in enumerate(lines, 1):
+                if inside:
+                    self.assertNotIn(no, data, f"{p.name}:{no}")
+                    if l.startswith("}"):
+                        inside = False
+                    continue
+                if l == "{" and no > 1 and lines[no - 2].rstrip().endswith(")"):
+                    inside = True
+                    nfunc += 1
+                    self.assertNotIn(no - 1, data, f"{p.name}:{no - 1}")
+                    self.assertNotIn(no, data, f"{p.name}:{no}")
+                elif glob.match(l):
+                    nglob += 1
+                    self.assertIn(no, data, f"{p.name}:{no}: {l}")
+        self.assertGreater(nglob, 300)
+        self.assertGreater(nfunc, 500)
+
+    def test_ghidra_scope(self):
+        code = [(0x10010, 0x1001f), (0x10030, 0x10030)]
+        for kind in ("param", "local", "param-comment", "local-comment", "tag", "tag-comment"):
+            self.assertEqual(ec.ghidra_scope(kind, "00050000 fd2_x", code), "code", kind)
+        for kind in ("type", "type-description", "field", "field-comment", "enum-member", "enum-member-comment",
+                     "category", "funcdef-param", "funcdef-param-comment", "equate", "block", "block-comment",
+                     "tree", "tree-group", "tree-group-comment"):
+            self.assertEqual(ec.ghidra_scope(kind, "00010010", code), "data", kind)
+        for kind in ("comment:PLATE", "comment:PRE", "comment:EOL", "symbol:Label", "symbol:Function"):
+            self.assertEqual(ec.ghidra_scope(kind, "00010010", code), "code", kind)
+            self.assertEqual(ec.ghidra_scope(kind, "0001001f", code), "code", kind)
+            self.assertEqual(ec.ghidra_scope(kind, "00010030", code), "code", kind)
+            self.assertEqual(ec.ghidra_scope(kind, "0001000f", code), "data", kind)
+            self.assertEqual(ec.ghidra_scope(kind, "00010020", code), "data", kind)
+            self.assertEqual(ec.ghidra_scope(kind, "00010031", code), "data", kind)
+            self.assertEqual(ec.ghidra_scope(kind, ".image::00010010", code), "data", kind)
+            self.assertEqual(ec.ghidra_scope(kind, "00010010", []), "data", kind)
+        self.assertEqual(ec.ghidra_scope("bookmark", "00010012 Note", code), "code")
+        self.assertEqual(ec.ghidra_scope("bookmark-category", "00050000 Note", code), "data")
+        segs = ec.scan_ghidra([("comment:PLATE", "00010010", "索爾"), ("comment:PRE", "00050000", "索爾")], code)
+        self.assertEqual([s.scope for s in segs], ["code", "data"])
+        self.assertEqual([s.scope for s in ec.scan_ghidra([("comment:PLATE", "00010010", "索爾")])], ["data"])
+
+    def test_read_code_ranges(self):
+        d = fresh("code_ranges")
+        ok = write(d / "ok.tsv", "start\tend\n00010010\t0001001f\n00010030\t00010030\n")
+        self.assertEqual(ec.read_code_ranges(ok), [(0x10010, 0x1001f), (0x10030, 0x10030)])
+        self.assertEqual(ec.read_code_ranges(write(d / "none.tsv", "start\tend\n")), [])
+        for name, body in (("head", "a\tb\n"), ("empty", ""), ("cells", "start\tend\n00010010\n"),
+                           ("space", "start\tend\n.image::00000010\t.image::00000011\n"),
+                           ("back", "start\tend\n00010010\t0001000f\n"),
+                           ("order", "start\tend\n00010030\t00010031\n00010010\t0001001f\n"),
+                           ("overlap", "start\tend\n00010010\t0001001f\n0001001f\t00010020\n")):
+            with self.assertRaises(ValueError, msg=name):
+                ec.read_code_ranges(write(d / f"{name}.tsv", body))
+
+    def test_scope_option(self):
+        d = fresh("scope_run")
+        names = write(d / "names.md", "## 角色（x）\n\n| id | 中文名 | 識別字 |\n|---|---|---|\n| 0x00 | 索爾 | `SOL` |\n")
+        write(d / "src" / "a.h", "/* 索爾的 */\n")
+        write(d / "src" / "a.c", "/* 索爾們 */\nint f(void)\n{\n    return 0;\n}\n")
+        texts = write(d / "texts.tsv", "kind\twhere\ttext\ncomment:PLATE\t00010010\t索爾之\n"
+                                       "comment:PRE\t00050000\t索爾與\n")
+        code = write(d / "code.tsv", "start\tend\n00010010\t0001001f\n")
+
+        def go(scope, src="src"):
+            status = ec.run(d / "out", src=d / src, names_path=names, texts=texts, code=code, scope=scope)
+            read = lambda n: [r.split("\t") for r in (d / "out" / n).read_text(encoding="utf-8").split("\n")[1:-1]]
+            return status, read("segments.tsv"), read("pending.tsv")
+        s, e = ec.COLS.index("scope"), ec.COLS.index("segment")
+        status, every, pend = go(None)
+        self.assertEqual(status, 1)
+        self.assertEqual(sorted((r[s], r[e]) for r in every),
+                         [("code", "索爾之"), ("code", "索爾們"), ("data", "索爾的"), ("data", "索爾與")])
+        self.assertEqual(pend, every)
+        for scope in ec.SCOPES:
+            status, every2, pend = go(scope)
+            self.assertEqual(status, 1)
+            self.assertEqual(every2, every)                       # segments.tsv always holds every segment
+            self.assertEqual(pend, [r for r in every if r[s] == scope])
+            self.assertEqual(len(pend), 2)
+        # the data scope passes once its segments do, whatever the code scope holds, and the other way round
+        write(d / "fixed" / "a.h", "/* 索爾 */\n")
+        write(d / "fixed" / "a.c", "/* 索爾們 */\nint f(void)\n{\n    return 0;\n}\n")
+        texts = write(d / "texts.tsv", "kind\twhere\ttext\ncomment:PLATE\t00010010\t索爾之\n"
+                                       "comment:PRE\t00050000\t索爾\n")
+        self.assertEqual([go(x, "fixed")[0] for x in ("data", "code", None)], [0, 1, 1])
+        self.assertEqual(go("data", "fixed")[2], [])
+        # without code.tsv every Ghidra address is a data address
+        ec.run(d / "out", src=d / "fixed", names_path=names, texts=texts, scope="data")
+        left = (d / "out" / "pending.tsv").read_text(encoding="utf-8").split("\n")[1:-1]
+        self.assertEqual([r.split("\t")[e] for r in left], ["索爾之"])
+        # a file that cannot be read fails every scope
+        write(d / "fixed" / "b.c", "/* x */".encode("utf-16"))
+        self.assertEqual(go("data", "fixed")[0], 1)
+        with self.assertRaises(ValueError):
+            ec.run(d / "out", src=d / "src", names_path=names, texts=texts, code=code, scope="header")
+
+
 class Ghidra(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -294,6 +490,35 @@ class Ghidra(unittest.TestCase):
         ec.collect(TEST / "ghidra" / "b")
         cls.path = TEST / "ghidra" / "a" / "texts.tsv"
         cls.rows = ec.read_texts(cls.path)
+
+    def test_code_ranges_match_snapshot(self):
+        """code.tsv: deterministic, each range a longest run, every function entry of the snapshot
+        on an instruction and no defined data item of the snapshot touching one."""
+        a = (TEST / "ghidra" / "a" / "code.tsv").read_bytes()
+        self.assertEqual(a, (TEST / "ghidra" / "b" / "code.tsv").read_bytes())
+        self.assertNotIn(b"\r", a)
+        code = ec.read_code_ranges(TEST / "ghidra" / "a" / "code.tsv")
+        self.assertIn(f"code_ranges={len(code)}", self.console)
+        self.assertGreater(len(code), 100)
+        for (_, e1), (s2, _) in zip(code, code[1:]):
+            self.assertGreater(s2, e1 + 1)                        # adjacent runs are one range
+        starts = [c[0] for c in code]
+
+        def on_code(addr: int) -> bool:
+            k = __import__("bisect").bisect_right(starts, addr) - 1
+            return k >= 0 and code[k][0] <= addr <= code[k][1]
+        entries = [ln.split(" | ")[0] for ln in snapshot_lines("functions.txt") if not ln.startswith(" ")]
+        self.assertGreater(len(entries), 1000)
+        for e in entries:
+            self.assertTrue(on_code(int(e, 16)), e)
+            self.assertEqual(ec.ghidra_scope("comment:PLATE", e, code), "code")
+        items = [ln.split(" | ") for ln in snapshot_lines("data.txt")]
+        plain = [(int(c[0], 16), int(c[1], 16)) for c in items if ec.PLAIN_ADDR.fullmatch(c[0])]
+        self.assertGreater(len(plain), 500)
+        for addr, size in plain:
+            k = __import__("bisect").bisect_right(starts, addr + size - 1) - 1
+            self.assertFalse(k >= 0 and code[k][1] >= addr, f"{addr:08x}")
+            self.assertEqual(ec.ghidra_scope("comment:PRE", f"{addr:08x}", code), "data")
 
     def test_deterministic_and_format(self):
         a = self.path.read_bytes()
@@ -414,22 +639,40 @@ class EndToEnd(unittest.TestCase):
         status = ec.run(out)
         rows = (out / "segments.tsv").read_text(encoding="utf-8").split("\n")[1:-1]
         pend = (out / "pending.tsv").read_text(encoding="utf-8").split("\n")[1:-1]
-        self.assertEqual(pend, [r for r in rows if r.split("\t")[5] == "pending"])
+        st, kd, mt, inn, sc = (ec.COLS.index(x) for x in ("status", "kind", "match", "inner", "scope"))
+        self.assertEqual(pend, [r for r in rows if r.split("\t")[st] == "pending"])
         self.assertEqual(status, 1 if pend else 0)
         sides = collections.Counter(r.split("\t")[0] for r in rows)
         src, _ = ec.scan_src()
         self.assertEqual(sides["src"], len(src))
         self.assertEqual(sides["ghidra"], len(ec.scan_ghidra(ec.read_texts(out / "ghidra" / "texts.tsv"))))
+        code = ec.read_code_ranges(out / "ghidra" / "code.tsv")
+        entries = {ln.split(" | ")[0] for ln in snapshot_lines("functions.txt") if not ln.startswith(" ")}
+        plates = 0
         for r in rows:
             c = r.split("\t")
             self.assertEqual(len(c), len(ec.COLS))
-            self.assertIn(c[5], ("ok", "pending", "literal"))
-            if c[5] == "ok":
-                self.assertTrue(c[6])
-                self.assertTrue(ec.is_comment(c[0], c[2]))
-            self.assertEqual(c[5] == "literal", c[0] == "src" and c[2] in ("string", "char"))
-            if c[7]:
-                self.assertEqual(c[5], "pending")
+            self.assertIn(c[st], ("ok", "pending", "literal"))
+            self.assertIn(c[sc], ec.SCOPES)
+            if c[st] == "ok":
+                self.assertTrue(c[mt])
+                self.assertTrue(ec.is_comment(c[0], c[kd]))
+            self.assertEqual(c[st] == "literal", c[0] == "src" and c[kd] in ("string", "char"))
+            if c[inn]:
+                self.assertEqual(c[st], "pending")
+            if c[0] == "ghidra":
+                self.assertEqual(c[sc], ec.ghidra_scope(c[kd], c[1], code))
+                if c[kd] == "comment:PLATE" and c[1] in entries:
+                    plates += 1
+                    self.assertEqual(c[sc], "code")               # a function's plate is the function's
+        self.assertGreater(plates, 0)
+        # the two scopes share the pending segments between them, and the exit status follows each
+        for scope in ec.SCOPES:
+            status = ec.run(TEST / f"run_{scope}", scope=scope)
+            mine = (TEST / f"run_{scope}" / "pending.tsv").read_text(encoding="utf-8").split("\n")[1:-1]
+            self.assertEqual(mine, [r for r in pend if r.split("\t")[sc] == scope])
+            self.assertEqual(status, 1 if mine else 0)
+            self.assertEqual((TEST / f"run_{scope}" / "segments.tsv").read_bytes(), (out / "segments.tsv").read_bytes())
 
     def test_status(self):
         d = fresh("status")
@@ -440,7 +683,8 @@ class EndToEnd(unittest.TestCase):
         dirty = write(d / "dirty.tsv", "kind\twhere\ttext\ncomment:EOL\t00010000\t索爾的\n")
         self.assertEqual(ec.run(d / "out", src=d / "src", names_path=names, texts=dirty), 1)
         pend = (d / "out" / "pending.tsv").read_text(encoding="utf-8").split("\n")
-        self.assertEqual(pend[1].split("\t")[:6], ["ghidra", "00010000", "comment:EOL", "1", "索爾的", "pending"])
+        self.assertEqual(pend[1].split("\t")[:7],
+                         ["ghidra", "00010000", "comment:EOL", "data", "1", "索爾的", "pending"])
         write(d / "src" / "b.c", "/* x */".encode("utf-16"))
         self.assertEqual(ec.run(d / "out", src=d / "src", names_path=names, texts=clean), 1)
         with self.assertRaises(ValueError):

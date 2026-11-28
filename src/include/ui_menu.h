@@ -21,11 +21,11 @@ enum gold_display {
  * TOWN_MENU_CYCLE_LAST; the mystery shop is reached only with the hidden
  * hotkey of the chapter (chapter_intro_metadata_entry.hotkey_scancode). */
 enum town_menu_option {
-    TOWN_MENU_TAVERN       = 0, /* 酒店 */
-    TOWN_MENU_WEAPON_SHOP  = 1, /* 武器店 */
-    TOWN_MENU_EXIT         = 2, /* 出口: leave the town for the next chapter */
-    TOWN_MENU_ITEM_SHOP    = 3, /* 道具店 */
-    TOWN_MENU_CHURCH       = 4, /* 教會 */
+    TOWN_MENU_TAVERN       = 0, /* tavern */
+    TOWN_MENU_WEAPON_SHOP  = 1, /* weapon shop */
+    TOWN_MENU_EXIT         = 2, /* exit: leave the town for the next chapter */
+    TOWN_MENU_ITEM_SHOP    = 3, /* item shop */
+    TOWN_MENU_CHURCH       = 4, /* church */
     TOWN_MENU_MYSTERY_SHOP = 5, /* ？？？: hidden shop */
     TOWN_MENU_CYCLE_LAST   = TOWN_MENU_CHURCH /* last option the left/right keys cycle through */
 };

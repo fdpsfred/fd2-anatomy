@@ -95,9 +95,10 @@ class Base(unittest.TestCase):
             for k, v in Base._shared.items():
                 setattr(cls, k, v)
             return
+        # the real records are rolled as they stand after the vocabulary design: with --overlap
         a, b = fresh("run_a"), fresh("run_b")
-        rc = run_main(["--out", str(a)])
-        run_main(["--out", str(b)])
+        rc = run_main(["--out", str(a), "--overlap"])
+        run_main(["--out", str(b), "--overlap"])
         shared = {"a": a, "rc": rc, "files_a": files_under(a), "files_b": files_under(b)}
         rep = (a / "evidence" / "report.txt").read_text(encoding="utf-8")
         esum = re.search(r"^script: (.*)$", rep, re.M).group(1)
@@ -150,7 +151,7 @@ class Collection(Base):
             self.assertEqual(self.files_a[name].decode("utf-8").split("\n", 1)[0].split("\t"), list(cols))
 
     def test_the_real_leaf_record_is_complete_and_cites_its_stack_copies(self):
-        res = self.roll(R.RECORDS)
+        res = R.rollcall(self.fx, R.RECORDS, set(), self.headers, overlap=True)
         self.assertEqual(res.fails, [])
         self.assertIn(LEAF, res.funcs_with_classify)
         self.assertIn(LEAF, res.judgments)
@@ -260,12 +261,26 @@ class Collection(Base):
 
 
 class Injecting(Base):
-    """A clean copy of the records (real records plus the trial records) and the injection helpers."""
+    """A clean copy of the records (real records plus the trial records) and the injection helpers.
+    The real records of keys that the vocabulary design turned into direct-address closed facts
+    (kept under --overlap) are taken out of the copy, so that it passes the roll-call without the
+    option, as records written before any data definition changes do."""
 
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
         cls.clean = records_copy("clean")
+        kept = R.rollcall(cls.fx, cls.clean, set(), cls.headers, overlap=True)
+        assert kept.fails == [], kept.fails[:3]
+        cls.dropped = sorted(o["key"] for o in kept.overlaps)
+        for k in cls.dropped:
+            q = cls.clean / "classify" / kept.recs[k]["_file"]
+            lines = q.read_text(encoding="utf-8").split("\n")
+            hit = [i for i, l in enumerate(lines) if l.split("\t")[0] == k]
+            assert len(hit) == 1, k
+            del lines[hit[0]]
+            q.write_text("\n".join(lines), encoding="utf-8", newline="\n")
+        cls.trial = {f"{p.stem}" for p in (TESTDATA / "classify").glob("*.tsv")}
         init = load_tsv(cls.clean / "classify" / f"{INIT}.tsv")
         cls.mem = next(r["key"] for r in init if r["key"].startswith("M:") and r["class"] == "struct_field")
         res = R.rollcall(cls.fx, cls.clean, set(), cls.headers)
@@ -459,10 +474,18 @@ class TrialRecords(Injecting):
             R.vendor_header_identifiers(d)
 
     def test_overlap_flag_on_the_command_line(self):
+        # the base run is made with --overlap: its report says so, and counts the real records that
+        # the vocabulary design left on direct-address closed facts, each naming its object
+        m = re.search(rb"records overlapping a direct-address closed fact \(--overlap\) (\d+), naming its object (\d+)",
+                      self.files_a["report.txt"])
+        self.assertTrue(m)
+        self.assertEqual((int(m.group(1)), int(m.group(2))), (len(self.dropped), len(self.dropped)))
+        # without the option those records are closed facts written into the records
         out = fresh("overlap_cli")
-        self.assertEqual(run_main(["--out", str(out), "--overlap"]), 0)
-        self.assertIn("records overlapping a direct-address closed fact (--overlap) 0",
-                      (out / "report.txt").read_text(encoding="utf-8"))
+        self.assertEqual(run_main(["--out", str(out)]), 1 if self.dropped else 0)
+        rep = (out / "report.txt").read_text(encoding="utf-8")
+        self.assertNotIn("(--overlap)", rep)
+        self.assertEqual(rep.count("closed fact fact_direct_addr; closed facts are not recorded"), len(self.dropped))
 
     # -- --transcribed: every named_const target is, as a whole, one src/ writing in backticks ------
 
@@ -480,15 +503,21 @@ class TrialRecords(Injecting):
         self.assertEqual(len(keys), len(mine))
         return res, keys
 
-    def test_transcribed_no_named_const_is_a_whole_writing_today(self):
-        for name, rec in (("real", R.RECORDS), ("trial", self.clean)):
-            with self.subTest(records=name):
-                res, keys = self.whole(rec, True)
-                nc = {k for k, r in res.recs.items() if r["class"] == "named_const"}
-                self.assertTrue(nc)
-                self.assertEqual(keys, nc)
-                self.assertEqual((res.whole_required, res.whole_written), (len(nc), 0))
-                self.assertIn(f"(--transcribed) {len(nc)}, written so 0", "\n".join(res.lines))
+    def test_transcribed_real_records_conform_and_trial_records_do_not(self):
+        # the real records are transcribed: every named_const target is one whole writing
+        res = R.rollcall(self.fx, R.RECORDS, set(), self.headers, overlap=True, transcribed=True)
+        nc = {k for k, r in res.recs.items() if r["class"] == "named_const"}
+        self.assertTrue(nc)
+        self.assertEqual(res.fails, [])
+        self.assertEqual((res.whole_required, res.whole_written), (len(nc), len(nc)))
+        # the trial records are neutral writings: every named_const of theirs fails, and only those
+        res, keys = self.whole(self.clean, True)
+        nc = {k for k, r in res.recs.items() if r["class"] == "named_const"}
+        trial = {k for k in nc if res.recs[k]["_file"][:-4] in self.trial}
+        self.assertTrue(trial and trial < nc)
+        self.assertEqual(keys, trial)
+        self.assertEqual((res.whole_required, res.whole_written), (len(nc), len(nc) - len(trial)))
+        self.assertIn(f"(--transcribed) {len(nc)}, written so {len(nc) - len(trial)}", "\n".join(res.lines))
         plain = self.roll(self.clean)
         self.assertFalse(any("--transcribed" in x for x in plain.lines + plain.fails))
         self.assertEqual((plain.whole_required, plain.whole_written), (0, 0))
@@ -507,10 +536,12 @@ class TrialRecords(Injecting):
         res, keys = self.whole(d, mine)                          # the rule on these records only
         self.assertEqual(keys, set())
         self.assertEqual((res.whole_required, res.whole_written), (len(mine), len(mine)))
-        res, keys = self.whole(d, True)                          # on every record: the others fail
+        res, keys = self.whole(d, True)                          # on every record: the other trial ones fail
         nc = {k for k, r in res.recs.items() if r["class"] == "named_const"}
-        self.assertEqual(keys, nc - mine)
-        self.assertEqual((res.whole_required, res.whole_written), (len(nc), len(mine)))
+        trial = {k for k in nc if res.recs[k]["_file"][:-4] in self.trial}
+        self.assertTrue(mine < trial)
+        self.assertEqual(keys, trial - mine)
+        self.assertEqual((res.whole_required, res.whole_written), (len(nc), len(nc) - len(trial - mine)))
         # a key of another class in the collection is not held to the rule
         res, keys = self.whole(d, {self.mem})
         self.assertEqual((keys, res.whole_required), (set(), 0))
@@ -531,10 +562,10 @@ class TrialRecords(Injecting):
 
     def test_transcribed_flag_on_the_command_line(self):
         out = fresh("transcribed_cli")
-        self.assertEqual(run_main(["--out", str(out), "--transcribed"]), 1)
+        self.assertEqual(run_main(["--out", str(out), "--overlap", "--transcribed"]), 0)
         nc = sum(1 for r in self.roll(R.RECORDS).recs.values() if r["class"] == "named_const")
         self.assertIn(f"named_const targets required to be one src/ writing in backticks (--transcribed) {nc}, "
-                      f"written so 0", (out / "report.txt").read_text(encoding="utf-8"))
+                      f"written so {nc}", (out / "report.txt").read_text(encoding="utf-8"))
         self.assertNotIn(b"--transcribed", self.files_a["report.txt"])
 
     def test_range_length_key_may_be_a_closed_fact(self):
@@ -585,10 +616,16 @@ class TrialRecords(Injecting):
         self.caught(self.inject("tick", self.edit(INIT, k, target="`runtime_char")), "unbalanced backticks")
 
     def test_complete_classify_names_the_missing_functions(self):
-        fails = self.roll(self.clean, {"classify"}).fails
-        self.assertTrue(fails)
-        self.assertTrue(all(f.startswith(("10. ", "8. ")) for f in fails), fails[:3])
-        self.assertTrue(any(f.startswith("10. ") and "no classification record" in f for f in fails))
+        # take the classification record of one function away: --complete classify names it, and
+        # nothing else of the complete records fails
+        self.assertEqual(self.roll(self.clean, {"classify"}).fails, [])
+        d = fresh("case_complete_classify")
+        shutil.copytree(self.clean, d)
+        (d / "classify" / f"{HIT}.tsv").unlink()
+        self.assertEqual(self.roll(d).fails, [])                 # work in progress: not required
+        fails = self.roll(d, {"classify"}).fails
+        self.assertEqual(len(fails), 1, fails[:3])
+        self.assertTrue(fails[0].startswith("10. ") and HIT in fails[0] and "no classification record" in fails[0])
 
 
 class FunctionJudgments(Injecting):
@@ -661,12 +698,25 @@ class FunctionJudgments(Injecting):
                     f"8. {LEAF} 00016f2e")
 
     def test_stack_copy_scope_follows_the_function_judgments(self):
+        # a function whose only citation of a stack copy is in its function-level judgment: without
+        # the judgment the copy is not checked, until --complete functions requires every judgment
         res = self.roll(self.clean)
-        unchecked = [c for c in res.copies if c["checked"] == "no" and not c["cited"]]
-        self.assertTrue(unchecked)          # classification-only functions of the trial are not checked
-        fails = self.roll(self.clean, {"functions"}).fails
-        self.assertTrue(any(f.startswith(f"8. {unchecked[0]['func']} {unchecked[0]['instr']}") for f in fails))
-        self.assertTrue(any(f.startswith("10. ") and "no function-level judgment" in f for f in fails))
+        self.assertTrue(all(c["checked"] == "yes" for c in res.copies))
+        own = lambda c: [x for x in c["cited"].split(";") if x]
+        pick = next(c for c in res.copies if own(c) == [f"functions/{c['func']}.md"])
+        d = fresh("case_fj_scope")
+        shutil.copytree(self.clean, d)
+        (d / "functions" / f"{pick['func']}.md").unlink()
+        res = self.roll(d)
+        self.assertEqual(res.fails, [])
+        mine = [c for c in res.copies if c["func"] == pick["func"]]
+        self.assertTrue(mine and all(c["checked"] == "no" for c in mine))
+        self.assertTrue(any(c["instr"] == pick["instr"] and not c["cited"] for c in mine))
+        fails = self.roll(d, {"functions"}).fails
+        self.assertTrue(any(f.startswith(f"8. {pick['func']} {pick['instr']}") for f in fails), fails[:3])
+        self.assertTrue(any(f.startswith("10. ") and pick["func"] in f and "no function-level judgment" in f
+                            for f in fails))
+        self.assertTrue(all(pick["func"] in f for f in fails), fails[:3])
 
 
 class Reviews(Injecting):

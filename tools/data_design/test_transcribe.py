@@ -6,6 +6,12 @@ Output goes to workspace/data_design/test_transcribe/, emptied first; only what 
 read back. The facts come from unit.py's cache under its lock (one collection at a time). Ghidra is
 only read. rebuild_info/records/ is only read: the injected errors are made on copies in the test
 directory, and the tests compare the records byte by byte before and after the dry runs.
+
+The records the dry run is tested on are the ones of PRE, the last commit before the transcription
+was written into rebuild_info/records/ (HEAD's records are transcribed, and every vocabulary record
+is claimed), with the data records of UNITS only: the other units' claims are left out, so that
+their records are free for the injected claims. HEAD's own records are tested for what must stay
+true of them: transcribing them again changes nothing.
 """
 from __future__ import annotations
 
@@ -13,7 +19,9 @@ import contextlib
 import io
 import re
 import shutil
+import subprocess
 import sys
+import tarfile
 import unittest
 from pathlib import Path
 
@@ -29,6 +37,8 @@ RECORDS = REPO / "rebuild_info" / "records"
 TEST = REPO / "workspace" / "data_design" / "test_transcribe"
 # the units committed when the dry run was built; each must transcribe with no failure
 UNITS = ("runtime_char", "data_fd2_battle_spell_bit_mask_lookup_table", "consts_bgm_track")
+PRE = "60469702"                    # the last commit whose records hold neutral targets
+NOTE = T.NOTE
 CLAIM_HEAD = "## 紀錄對應"
 CLAIM_TABLE = CLAIM_HEAD + "\n\n| key | src/ 寫法 | 說明 |\n| --- | --- | --- |\n"
 LITERAL = re.compile(r"`(?:0[xX][0-9a-fA-F]+|\d+)`")
@@ -44,6 +54,30 @@ def fresh(name: str) -> Path:
 
 def files_under(d: Path) -> dict[str, bytes]:
     return {p.relative_to(d).as_posix(): p.read_bytes() for p in sorted(d.rglob("*")) if p.is_file()}
+
+
+def pre_records(d: Path) -> Path:
+    """rebuild_info/records/ of PRE under d, with the data records of UNITS only."""
+    shutil.rmtree(d, ignore_errors=True)
+    d.mkdir(parents=True)
+    # the blobs as committed: no end-of-line conversion on the way out
+    blob = subprocess.run(["git", "-c", "core.autocrlf=false", "archive", "--format=tar", PRE, "rebuild_info/records"], cwd=REPO,
+                          capture_output=True, check=True).stdout
+    with tarfile.open(fileobj=io.BytesIO(blob)) as tar:
+        tar.extractall(d, filter="data")
+    rec = d / "rebuild_info" / "records"
+    for p in (rec / "data").glob("*.md"):
+        if p.stem not in UNITS and p.name != "_index.md":
+            p.unlink()
+    return rec
+
+
+def transcribed_cells(cells: list[str], src: str) -> list[str]:
+    """A classification row after its target is transcribed to src, written without the tool."""
+    out = list(cells)
+    out[2] = f"`{src}`"
+    out[NOTE] = (cells[NOTE] + " " if cells[NOTE].strip() else "") + "【中性寫法】" + cells[2]
+    return out
 
 
 def claim_rows(md: Path) -> list[tuple[str, str]]:
@@ -90,7 +124,7 @@ class Base(unittest.TestCase):
         TEST.mkdir(parents=True)
         repo_before = files_under(RECORDS)
         f = U.facts_for(TEST / "facts")
-        head = U.records_copy("", TEST / "head")            # HEAD's records, no unit's working file
+        head = pre_records(TEST / "pre")                    # PRE's records, the claims of UNITS only
         head_before = files_under(head)
         headers = R.header_identifiers()
         base = R.rollcall(f.fx, head, set(), headers, overlap=True)
@@ -146,12 +180,96 @@ class Real(Base):
             for la, lb in zip(a, b):
                 ca, cb = la.decode("utf-8").split("\t"), lb.decode("utf-8").split("\t")
                 if ca[0] in want and la != a[0]:
-                    self.assertEqual(cb, ca[:2] + [f"`{want[ca[0]]}`"] + ca[3:], ca[0])
+                    self.assertEqual(cb, transcribed_cells(ca, want[ca[0]]), ca[0])
                     self.assertTrue(ca[2] and ca[2] != cb[2], ca[0])
+                    self.assertTrue(cb[NOTE].endswith(T.NEUTRAL + ca[2]), ca[0])
                     changed += 1
                 else:
                     self.assertEqual(lb, la, name)
         self.assertEqual(changed, len(want))
+        self.assertEqual(T.NEUTRAL, "【中性寫法】")
+        # both shapes of a note were met: empty (the marker starts the cell) and not empty
+        notes = [classify_cells(TEST / "real" / "records")[k][1][NOTE] for k in want]
+        self.assertTrue(any(n.startswith(T.NEUTRAL) for n in notes))
+        self.assertTrue(any(not n.startswith(T.NEUTRAL) and f" {T.NEUTRAL}" in n for n in notes))
+        self.assertTrue(all(n.count(T.NEUTRAL) == 1 for n in notes))
+
+    def test_transcribing_again_changes_nothing(self):
+        once = TEST / "real" / "records"
+        res = T.dry_run(self.f.fx, once, fresh("again"), self.headers)
+        self.assertEqual(res.failures(), [])
+        self.assertEqual(files_under(TEST / "again" / "records"), files_under(once))
+        self.assertEqual({r["key"] for r in res.rows}, {r["key"] for r in self.res.rows})
+        self.assertTrue(all(r["old"] == r["new"] for r in res.rows))
+        self.assertIn(f"already written so {len(res.rows)})", "\n".join(res.lines))
+        self.assertIn("already written so 0)", "\n".join(self.res.lines))
+
+    def test_a_changed_writing_replaces_the_target_and_keeps_the_one_marker(self):
+        # after a transcription a judge renames what a claim writes: the target follows, the note stays
+        d = fresh("renamed")
+        rec = d / "in"
+        shutil.copytree(TEST / "real" / "records", rec)
+        row = next(r for r in self.res.rows if r["class"] == "named_const" and not LITERAL.fullmatch(r["new"]))
+        md = rec / row["record"]
+        lines = md.read_text(encoding="utf-8").split("\n")
+        self.assertIn(row["key"], lines[row["line"] - 1])
+        cells = lines[row["line"] - 1].split("|")
+        cells[2] = " sizeof(runtime_char) "
+        lines[row["line"] - 1] = "|".join(cells)
+        md.write_text("\n".join(lines), encoding="utf-8", newline="\n")
+        res = T.dry_run(self.f.fx, rec, d / "out", self.headers)
+        self.assertEqual(res.failures(), [])
+        before, after = classify_cells(rec)[row["key"]][1], classify_cells(d / "out" / "records")[row["key"]][1]
+        self.assertEqual(after[2], "`sizeof(runtime_char)`")
+        self.assertEqual(after[:2] + after[3:], before[:2] + before[3:])
+        self.assertEqual([r["key"] for r in res.rows if r["old"] != r["new"]], [row["key"]])
+
+    def test_write_back(self):
+        d = fresh("write")
+        src, copy, dest = self.head / "classify", TEST / "real" / "records" / "classify", d / "dest"
+        shutil.copytree(src, dest)
+        changed = {r["func"] + ".tsv" for r in self.res.rows}
+        untouched = sorted(set(p.name for p in src.glob("*.tsv")) - changed)
+        self.assertTrue(changed and untouched)
+        stamp = {n: (dest / n).stat().st_mtime_ns for n in untouched}
+        names = T.write_back(src, copy, dest)
+        self.assertEqual(set(names), changed)
+        self.assertEqual(files_under(dest), files_under(copy))          # what is written is the dry run's copy
+        self.assertEqual({n: (dest / n).stat().st_mtime_ns for n in untouched}, stamp)
+        self.assertEqual(T.write_back(copy, copy, dest), [])            # nothing differs: nothing to write
+        # a destination that is no longer what the dry run read: nothing at all is written
+        shutil.rmtree(dest)
+        shutil.copytree(src, dest)
+        first, last = sorted(changed)[0], sorted(changed)[-1]
+        (dest / last).write_bytes((dest / last).read_bytes() + b"\n")
+        before = files_under(dest)
+        with self.assertRaises(RuntimeError) as e:
+            T.write_back(src, copy, dest)
+        self.assertIn(last, str(e.exception))
+        self.assertEqual(files_under(dest), before)
+        self.assertEqual((dest / first).read_bytes(), (src / first).read_bytes())
+        (dest / last).unlink()
+        with self.assertRaises(RuntimeError):
+            T.write_back(src, copy, dest)
+        with self.assertRaises(ValueError):                             # the copy is a dry run's, inside workspace/
+            T.write_back(src, RECORDS / "classify", dest)
+        self.assertEqual(files_under(self.head), self.head_before)
+
+    def test_head_is_transcribed_and_stays_so(self):
+        """HEAD's records: every vocabulary record is claimed and written as its claim, so the
+        dry run with --complete has no failure and changes no byte."""
+        rc, out = quiet_main(["--complete", "--out", str(TEST / "cli_complete")])
+        self.assertEqual(rc, 0, out)
+        self.assertIn("\nfailures 0\n", out)
+        m = re.search(r"transcribed (\d+) \(of them already written so (\d+)\)", out)
+        self.assertTrue(m and int(m.group(1)) > 9000 and m.group(1) == m.group(2), out)
+        m = re.search(r"every named_const record: required (\d+), written so (\d+)", out)
+        self.assertTrue(m and int(m.group(1)) > 7000 and m.group(1) == m.group(2), out)
+        self.assertEqual(files_under(TEST / "cli_complete" / "records"), files_under(TEST / "cli_complete" / "head" / "records"))
+        self.assertEqual({k: v for k, v in files_under(TEST / "cli_complete" / "head" / "records").items()
+                          if k.startswith("classify/")},
+                         {k: v for k, v in self.repo_before.items() if k.startswith("classify/")})
+        self.assertEqual(files_under(RECORDS), self.repo_before)
 
     def test_literals_the_judge_kept_are_transcribed_as_literals(self):
         lit = [r for r in self.res.rows if LITERAL.fullmatch(r["new"])]
@@ -168,9 +286,10 @@ class Real(Base):
         rc, out = quiet_main(["--unit", UNITS[0], "--out", str(TEST / "cli_unit")])
         self.assertEqual(rc, 0, out)
         self.assertIn(f"of them the unit {UNITS[0]}'s: 0", out)
-        # the CLI's transcribed copy equals the imported function's
-        self.assertEqual(files_under(TEST / "cli" / "records"), files_under(TEST / "real" / "records"))
         self.assertEqual(files_under(self.head), self.head_before)
+        self.assertEqual(files_under(RECORDS), self.repo_before)
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            T.main(["--write", "--unit", UNITS[0]])
         self.assertEqual(files_under(RECORDS), self.repo_before)
 
     def test_rollcall_option_before_and_after_the_transcription(self):
@@ -195,9 +314,7 @@ class Real(Base):
         self.assertEqual({T.subject(x) for x in full.new_fails}, nc - claimed)
         self.assertEqual(len(full.new_fails), len(nc - claimed))
         self.assertTrue(all("(--transcribed)" in x for x in full.new_fails))
-        rc, out = quiet_main(["--complete", "--out", str(TEST / "cli_complete")])
-        self.assertEqual(rc, 1)
-        self.assertIn(f"failures {len(nc - claimed)}\n", out)
+        self.assertIn(f"failures {len(nc - claimed)}", full.lines)
 
 
 class Injected(Base):
@@ -295,6 +412,21 @@ class Injected(Base):
         self.assertNotIn(k, {r["key"] for r in res.rows})
         self.assertEqual(self.cells(d, k), self.cells(d, k, "in"))
 
+    def test_record_line_without_a_note_cell(self):
+        (k,) = self.free("named_const")
+        name = self.base.recs[k]["_file"]
+
+        def edit(rec: Path) -> None:
+            p = rec / "classify" / name
+            lines = p.read_text(encoding="utf-8").split("\n")
+            hit = [i for i, l in enumerate(lines) if l.split("\t")[0] == k]
+            self.assertEqual(len(hit), 1)
+            lines[hit[0]] = "\t".join(lines[hit[0]].split("\t")[:NOTE])
+            p.write_text("\n".join(lines), encoding="utf-8", newline="\n")
+        res, d = self.run_dry("no_note", [(k, "8")], edit)
+        self.assertEqual([(s.key, s.reason) for s in res.skipped], [(k, f"its record in classify/{name} has no note cell")])
+        self.assertEqual(self.cells(d, k), self.cells(d, k, "in"))
+
     def overlap_case(self, name: str, writing) -> tuple:
         fx = self.f.fx
         k = next(k for k, v in self.base.closed.items() if v == "fact_direct_addr"
@@ -346,7 +478,7 @@ class Injected(Base):
         self.assertEqual(res.failures(), [])
         self.assertEqual(self.cells(d, lk)[T.TARGET], f"`{length}`")
         self.assertEqual(self.cells(d, k)[T.TARGET], "`sizeof(runtime_char)`")
-        self.assertEqual(self.cells(d, k)[3:], self.cells(d, k, "in")[3:])
+        self.assertEqual(self.cells(d, k), transcribed_cells(self.cells(d, k, "in"), "sizeof(runtime_char)"))
         self.assertEqual(self.cells(d, k)[R.CLASSIFY_COLS.index("range")].strip(), self.base.recs[k]["range"].strip())
         self.assertEqual(res.after.ranges, self.base.ranges)
 
@@ -372,6 +504,27 @@ class Guards(Base):
         self.assertEqual(files_under(self.head), self.head_before)
         with self.assertRaises(ValueError):
             T.main(["--out", str(outside)])
+
+    def test_crlf_line_ends_are_kept(self):
+        import types
+        d = fresh("crlf") / "classify"
+        d.mkdir()
+        head = "TAB".join(R.CLASSIFY_COLS)
+        rows = ["TAB".join(("I:00000001:0", "named_const", "old one", "00010000", "agent", "why")),
+                "TAB".join(("I:00000002:0", "named_const", "old two", "00010000", "agent", "", "len=0x4"))]
+        text = "CRLF".join([head] + rows) + "CRLF"
+        (d / "fd2_f.tsv").write_bytes(text.replace("TAB", chr(9)).replace("CRLF", chr(13) + chr(10)).encode("utf-8"))
+        claim = lambda k, s: types.SimpleNamespace(key=k, src=s, file="data/u.md", line=1)
+        plan = {"I:00000001:0": claim("I:00000001:0", "A_NAME"), "I:00000002:0": claim("I:00000002:0", "8")}
+        recs = {k: {"_file": "fd2_f.tsv"} for k in plan}
+        got, skipped = T.rewrite_classify(d, plan, recs)
+        self.assertEqual(skipped, [])
+        self.assertEqual([(r["old"], r["new"]) for r in got], [("old one", "`A_NAME`"), ("old two", "`8`")])
+        want = [head,
+                "TAB".join(("I:00000001:0", "named_const", "`A_NAME`", "00010000", "agent", "why " + T.NEUTRAL + "old one")),
+                "TAB".join(("I:00000002:0", "named_const", "`8`", "00010000", "agent", T.NEUTRAL + "old two", "len=0x4"))]
+        self.assertEqual((d / "fd2_f.tsv").read_bytes(),
+                         ("CRLF".join(want) + "CRLF").replace("TAB", chr(9)).replace("CRLF", chr(13) + chr(10)).encode("utf-8"))
 
     def test_unit_arguments(self):
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):

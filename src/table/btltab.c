@@ -420,7 +420,7 @@ const uint8 data_fd2_battle_damage_number_format_buffer[5] = {
 /* ----------------------------------------------------------------
  * data_fd2_battle_miss_indicator_sprite_ids @ 0x5204A  (4 bytes, byte[4])
  *
- * The 4 text-glyph sprite ids for the "MISS"/"閃避" floating indicator,
+ * The 4 text-glyph sprite ids for the "MISS" (evade) floating indicator,
  * one per the 4 indicator frames enqueued above the dodging target.
  *
  * Sole consumer fd2_show_miss_indicator @ 0x1E1DC:

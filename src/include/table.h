@@ -90,7 +90,7 @@ enum item_type {
     ITEM_TYPE_MECH_ARMOR    = 0x1B, /* 戰鬥裝甲 .. 特殊裝甲, 大地裝甲 */
     ITEM_TYPE_CONSUMABLE    = 0x20, /* consumables (藥草 .. 速度藥水, 魔法水, 水晶粒, 生命之實, 魔力水晶, 風精之羽, 修理套件); also the first type that is not equipment: every type below it is a weapon or an armor */
     ITEM_TYPE_GEM           = 0x21, /* 綠寶石, 紅寶石, 藍寶石, 鑽石 */
-    ITEM_TYPE_SPECIAL       = 0x22  /* promotion items, plot items and the usable 眼 items (聖者之戒 .. 白金徽章, 天空之鑰, 飛龍卵, 控制中樞 .. 火之眼) */
+    ITEM_TYPE_SPECIAL       = 0x22  /* promotion items, plot items and the usable eye items (聖者之戒 .. 白金徽章, 天空之鑰, 飛龍卵, 控制中樞 .. 火之眼) */
 };
 
 /* The boundary between weapon types and armor types of enum item_type. */

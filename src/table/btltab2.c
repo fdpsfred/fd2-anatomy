@@ -1,7 +1,7 @@
 /*
  * btltab2.c -- battle summon-spell read-only data tables (.object2)
  *
- * Per-summon SFX-bank data for the summon-spell (召喚系) cinematic, indexed by
+ * Per-summon SFX-bank data for the summon-spell cinematic, indexed by
  * summon_idx = spell_id - 0x20. Other adjacent per-summon battle-animation
  * tables are emitted into this file as those symbols are individually processed.
  */
@@ -13,7 +13,7 @@
  * (int32[8])
  *
  * Per-slot row-stride multiplier for the 8 aura-ring sprites orbiting the
- * caster during the summon-spell (召喚系) cinematic; companion of the x-offset
+ * caster during the summon-spell cinematic; companion of the x-offset
  * table @ 0x52420. Consumed read-only by fd2_render_summon_aura_sprite_ring
  * (@ 0x262EF): each slot's vertical screen position is row_multiplier[slot] *
  * framebuffer_row_stride added to the ring origin, so the signed values pull
@@ -42,7 +42,7 @@ const int32 data_fd2_battle_summon_main_anim_12color_x_offset_table[SUMMON_MAIN_
  * data_fd2_battle_summon_main_anim_12color_v_offset_table @ 0x52490 (uint8[12])
  *
  * Per-color row-stride multiplier (vertical lift) for the 12-sprite main
- * summon-spell (召喚系) animation; sibling of the x-offset table @ 0x52460 and
+ * summon-spell animation; sibling of the x-offset table @ 0x52460 and
  * the sprite-offset table @ 0x5249C. Read-only in
  * fd2_tick_summon_spell_main_animation_state (@ 0x26795): the address is
  * dst + x_offset[color] - v_offset[color] * pitch; the value is a
@@ -56,7 +56,7 @@ const uint8 data_fd2_battle_summon_main_anim_12color_v_offset_table[SUMMON_MAIN_
  * data_fd2_battle_summon_main_anim_12color_sprite_offset_table @ 0x5249C
  * (uint8[12])
  *
- * Per-color base sprite-sheet index for the 12-sprite main summon-spell (召喚系)
+ * Per-color base sprite-sheet index for the 12-sprite main summon-spell
  * animation; the rendered frame is sprite_offset[color] + frame_counter.
  * Read-only in fd2_tick_summon_spell_main_animation_state (@ 0x26795), which
  * also keys its SFX bucket on whether sprite_offset[color] is zero (0 -> the
@@ -118,7 +118,7 @@ const uint8 data_fd2_battle_special_attack_shake_x_offset_table[6] =
  * data_fd2_battle_summon_spell_palette_g_table @ 0x52553 (4-byte dword)
  * data_fd2_battle_summon_spell_palette_b_table @ 0x52557 (4-byte dword)
  *
- * Per-summon VGA palette R/G/B channel bytes for the summon-spell (召喚系)
+ * Per-summon VGA palette R/G/B channel bytes for the summon-spell
  * cinematic, the three tables immediately preceding the SFX-bank-index table @
  * 0x5255B. fd2_execute_summon_spell_cast (@ 0x27FC9) loads each whole 4-byte
  * table into a stack-local dword, then byte-indexes that local copy by
@@ -139,7 +139,7 @@ const uint32 data_fd2_battle_summon_spell_palette_b_table = 0x09003f3f;
  * data_fd2_battle_summon_spell_sfx_bank_index_table @ 0x5255B (4-byte dword)
  *
  * Per-summon FDOTHER.DAT entry index of the SFX bank loaded for the
- * summon-spell (召喚系) cinematic, sitting immediately after the three
+ * summon-spell cinematic, sitting immediately after the three
  * per-summon RGB palette tables (R @ 0x5254F / G @ 0x52553 / B @ 0x52557).
  * fd2_execute_summon_spell_cast (@ 0x27FC9) loads the whole 4 bytes in one move
  * (MOV EAX,[0x5255B] / MOV [ESP+0x14],EAX) into a stack-local dword, then
@@ -334,7 +334,7 @@ uint8 data_fd2_battle_floating_damage_target_char_idx_queue[FLOATING_DAMAGE_QUEU
  * (int32[6])
  *
  * Runtime per-slot frame counter for the variant-A 6-slot summon-spell
- * (召喚系) animation state machine. Zero-initialized (.bss): the static
+ * animation state machine. Zero-initialized (.bss): the static
  * contents are don't-care (memory reads as 0x00 x24). It is populated by the
  * state machine's INIT branch before any tick frame reads it, so the zero
  * fill is never observed at runtime.

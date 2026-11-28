@@ -4,7 +4,7 @@
 
 | 檔案 | 內容 |
 | --- | --- |
-| `TextFacts.java` | Ghidra script：列出 FD2.LE 中每一筆使用者可編輯的文字（見下表）；只讀不改 |
+| `TextFacts.java` | Ghidra script：列出 FD2.LE 中每一筆使用者可編輯的文字（見下表）與指令涵蓋的位址範圍；只讀不改 |
 | `english_check.py` | 讀對照表、掃描 src/、執行上述 script、切出 CJK 段落並判定，寫出報告；有待處理或讀不了的檔案就以 exit 1 結束 |
 | `test_english_check.py` | 對執行中的 Ghidra 實跑的測試 |
 
@@ -16,9 +16,25 @@
 python tools/english_check/english_check.py              # 輸出到 workspace/english_check/
 python tools/english_check/english_check.py --list       # 另外印出每一段待處理
 python tools/english_check/english_check.py --out DIR    # 輸出到 workspace/ 底下的其他目錄（相對路徑以 repo 根目錄為準）
+python tools/english_check/english_check.py --scope data # 只檢查 header 與資料（見「範圍」）
+python tools/english_check/english_check.py --scope code # 只檢查函式
 ```
 
-每次執行先清空輸出目錄，再讓 Ghidra 重新收集，不沿用暫存區任何既有資料；輸出目錄必須在 `workspace/` 底下，否則拋例外。經 HTTP 呼叫 `run_ghidra_script`，回應的 `Program:` 行不是 FD2.LE、或 script 沒有印出 `texts=` 完成行，都拋例外。印出的摘要是兩邊各自的段落數、放行數、字串常數數、待處理數（與不同文字數），以及待處理依種類的筆數；`--list` 印出的每一行是 `side where kind line segment inner context`。
+每次執行先清空輸出目錄，再讓 Ghidra 重新收集，不沿用暫存區任何既有資料；輸出目錄必須在 `workspace/` 底下，否則拋例外。經 HTTP 呼叫 `run_ghidra_script`，回應的 `Program:` 行不是 FD2.LE、或 script 沒有印出 `texts=` 完成行，都拋例外；少了 `texts.tsv` 或 `code.tsv` 也拋例外。印出的摘要是兩邊各自的段落數、放行數、字串常數數、待處理數（與不同文字數、兩個範圍各幾筆），以及待處理依範圍與種類的筆數；`--list` 印出的每一行是 `side where kind scope line segment inner context`。
+
+## 範圍
+
+英文規定由兩個階段分工：詞彙設計負責 header 與資料，逐函式改寫負責函式。每一段正好屬於一個範圍（`scope` 欄）：
+
+| 範圍 | src/ | Ghidra |
+| --- | --- | --- |
+| `data` | header（`.h`）的每一段；`.c` 檔中資料定義所在的行 | 型別、欄位、enum 成員、category、function definition 的參數、equate、memory block、program tree 的名稱與說明；位址不在任何指令上的註解、符號名稱與 bookmark |
+| `code` | 其餘全部（函式本體、函式標頭註解、原型、其他副檔名的檔案） | 函式的參數、區域變數與 tag（及其註解）；位址在指令上的註解、符號名稱與 bookmark（函式的 plate 在入口指令上，所以屬於這裡） |
+
+- **`.c` 檔的資料定義行**：不是函式定義也不是原型的每個頂層敘述（有或沒有初值的物件、`extern` 宣告、`typedef`、struct／union／enum 定義），從它的第一個程式碼 token 到 `;`，加上 `;` 同一行後面的註解，以及緊貼在它上方的註解。「緊貼」指註解結束的那一行就是下一個 token 開始的那一行或它的前一行，可以連續好幾個；中間隔了空行或前置處理器行的註解不算。頂層敘述的分辨與 `tools/ghidra_align/` 相同（它的 tokenizer 與 `def_paren`）。
+- **Ghidra 的位址**：`TextFacts.java` 另外寫出 `code.tsv`（`start end`，指令涵蓋的位址範圍，相鄰的指令併成一段，兩端都含）。`comment:*`、`symbol:*`、`bookmark`、`bookmark-category` 的 `where` 開頭是位址：落在某一段內就是 `code`，否則（資料、未定義的 byte、overlay 空間）是 `data`。
+
+`--scope data` 或 `--scope code` 時，摘要、`pending.tsv`、`--list` 與結束碼只看該範圍的段落；`segments.tsv` 永遠列出全部段落。讀不了的檔案在任何範圍都算失敗。詞彙設計的完成條件是 `--scope data` 結束碼 0；逐函式改寫結束時不加選項也要是 0。
 
 ## 判定規則
 
@@ -50,7 +66,7 @@ python tools/english_check/english_check.py --out DIR    # 輸出到 workspace/ 
 
 ## Ghidra 這一邊
 
-`TextFacts.java` 寫出 `texts.tsv`（`kind where text`）。`kind` 與收集的範圍：
+`TextFacts.java` 寫出 `texts.tsv`（`kind where text`）與 `code.tsv`（見「範圍」）。`kind` 與收集的範圍：
 
 | kind | where | 內容 |
 | --- | --- | --- |
@@ -79,8 +95,9 @@ python tools/english_check/english_check.py --out DIR    # 輸出到 workspace/ 
 | 檔案 | 內容 |
 | --- | --- |
 | `ghidra/texts.tsv` | `TextFacts.java` 的輸出，依 `kind`、`where`、`text` 排序 |
-| `segments.tsv` | 每一段：`side`（`src`／`ghidra`）、`where`、`kind`、`line`（src/ 是檔案行號，Ghidra 是文字內的行號）、`segment`、`status`（`ok`／`literal`／`pending`）、`match`（整段對到的對照表列，如 `章節 0x01; 地名與組織`）、`inner`（只有待處理才有：標點之間對到的名稱，如 `羅德鎮 (章節 0x01; 地名與組織)`，多個以 ` / ` 連接）、`context`（段落所在的整行，去掉前後空白） |
-| `pending.tsv` | `segments.tsv` 中 `status` 為 `pending` 的列 |
+| `ghidra/code.tsv` | `TextFacts.java` 的輸出：`start end`，指令涵蓋的位址範圍，依位址排序 |
+| `segments.tsv` | 每一段：`side`（`src`／`ghidra`）、`where`、`kind`、`scope`（`data`／`code`）、`line`（src/ 是檔案行號，Ghidra 是文字內的行號）、`segment`、`status`（`ok`／`literal`／`pending`）、`match`（整段對到的對照表列，如 `章節 0x01; 地名與組織`）、`inner`（只有待處理才有：標點之間對到的名稱，如 `羅德鎮 (章節 0x01; 地名與組織)`，多個以 ` / ` 連接）、`context`（段落所在的整行，去掉前後空白） |
+| `pending.tsv` | `segments.tsv` 中 `status` 為 `pending` 的列；加了 `--scope` 時只有該範圍的 |
 
 ## 測試
 
@@ -94,4 +111,5 @@ python tools/english_check/test_english_check.py
 - 段落切分：名稱之間的英文、全形引號與頓號、片假名、全形英數、諺文、注音、輔助平面字元，以及不算 CJK 的破折號、箭頭、乘號等。
 - src/ 掃描：小檔案上各區域的位置與 kind（多行與單行註解、反斜線延續的 `//` 註解、含跳脫引號與 `/*` 的字串、`'"'` 字元常數、字串中的 `//`、程式碼、`.h` 與其他副檔名）、CRLF 下的行欄號與 context；接行（兩個反斜線加換行時最後一個仍接行、被接行拆開的 `/*`、被接行拆開的字串）；非 UTF-8 檔案列為錯誤。真實 src/：每段的 `檔案:行:欄` 確實指到該段文字，每個檔案的段落與 kind 和另一套以單一正規式寫成的 lexer 逐段相同。
 - Ghidra 收集：同一狀態收集兩次逐 byte 相同、UTF-8、只有 LF、依 UTF-16 順序排序、印出的各 kind 筆數與檔案相同、沒有空文字；`texts.tsv` 的跳脫還原，空檔、表頭錯、欄數錯、單獨的反斜線、未知的跳脫都拋例外（訊息帶行號）；輸出目錄在 `workspace/` 以外會拋例外，相對路徑不論目前目錄都以 repo 為準。每個 program tree 都有根 module，預設 tree 有每個 memory block 同名的 fragment。與 `ghidra_snapshot/` 交叉比對：註解（排除 fixup 註解後）逐筆全文相同，fixup 註解數等於 `program.txt` 的排除筆數；標籤（排除 fixup 標籤後）的位址、種類、名稱逐一相同；函式入口逐一相同；快照列出的具名區域變數都有收集；快照的型別都有收集，快照列出的型別的具名欄位（位移與名稱）與 enum 成員雙向相同，型別說明筆數相同；bookmark 筆數相同；快照全部文字檔中的 CJK 段落與收集結果的段落多重集合相同。
+- 範圍：自建的 C 檔上資料定義行正好是預期的行（緊貼的註解算、隔了空行或前置處理器行的不算、連續兩個註解都算、`;` 後同行的註解算、初值與型別本體內的行算；函式標頭、函式本體、原型不算），CRLF 下相同；header 全部是 `data`、其他副檔名是 `code`。真實 src/：header 的每一段都是 `data`；`.c` 檔中以正規式找到的每個 `data_fd2_` 全域定義的第一行都是資料定義行，每個函式定義的宣告行與本體內的每一行都不是。Ghidra 的每一種 kind 與位址在範圍內外、範圍邊界、overlay 位址、沒有 `code.tsv` 時的歸屬；`code.tsv` 的表頭錯、欄數錯、不是預設空間的位址、範圍倒置、順序錯、重疊都拋例外。對執行中的 Ghidra：`code.tsv` 收集兩次逐 byte 相同、印出的筆數與檔案相同、相鄰的範圍已併成一段；快照（`functions.txt`）的每個函式入口都在指令上，快照（`data.txt`）的每筆資料項目都不碰到任何指令。`--scope`：自建的輸入上兩個範圍各拿到自己的待處理、`segments.tsv` 不隨選項改變、某個範圍清空後它的結束碼是 0 而另一個仍是 1、讀不了的檔案讓每個範圍都失敗、未知的範圍拋例外；真實執行時兩個範圍的 `pending.tsv` 合起來正好是全部待處理，結束碼各自與有無待處理一致，每個函式入口上的 plate 都是 `code`。
 - 判定與報告：整段對到才放行（連寫的名詞、加了引號、只有部分字都不放行）、多個對到的列以 `; ` 連接、`inner` 列出標點之間的名稱；同一個名稱在每一種註解 kind 放行，在每一種識別字 kind（含 src/ 的程式碼與其他副檔名）待處理但 `match` 仍列出對到的列，在字串與字元常數為 `literal`；Ghidra 多行文字的行號與 context；真實執行的 `pending.tsv` 等於 `segments.tsv` 的待處理列、兩邊段落數等於直接掃描的結果、每一列的 `ok` 都在註解 kind 且有 `match`、`literal` 恰好是 src/ 的字串與字元常數、`inner` 只出現在待處理列、exit 狀態與有無待處理一致；小型輸入上全部放行時 exit 0、有待處理或非 UTF-8 檔案時 exit 1；輸出目錄在 `workspace/` 以外會拋例外。

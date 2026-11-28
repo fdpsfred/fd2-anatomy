@@ -1,4 +1,4 @@
-# data_design — 資料物件設計的單位清單、派工、套用、一致性檢查與 `fix_off32_` 刪除
+# data_design — 資料物件設計的單位清單、派工、套用、一致性檢查、轉錄與 `fix_off32_` 刪除
 
 第 2 階段（詞彙設計）以資料物件為單位：一個單位是一個 struct 型別、一個全域或一張表、一組常數，或一批零散的 Ghidra 標籤。每個單位由一個設計者（判斷者）寫 `rebuild_info/records/data/<單位>.md`，另一個 agent 審核，通過後由同一時間只有一個的套用者照紀錄的「套用」一節改 src/、以腳本把設計套用到 Ghidra、過關卡、存檔、匯出快照並 commit。每批結束時做兩層式跨單位一致性檢查。這裡的工具只產生證據、轉換格式、點名、判定關卡等級、依紀錄機械套用與 commit，不設計、不認領、不決定任何寫法；紀錄格式見 `rebuild_info/records/_index.md` 的 `data/` 一節。
 
@@ -12,12 +12,14 @@
 | `apply.py` | 套用者的關卡：`begin` 確認 src/ 與 Ghidra 都和 HEAD 一致後建置並保留 map，`reset` 放棄套用，`gate` 判定 FD2.EXE 的變化等級並列出換位的全域與取址使用處，`ghidra` 列出 Ghidra 相對 HEAD 的變化 |
 | `GhidraState.java` | 回報 Ghidra 目前程式有沒有未存的修改、修改序號、存檔時間與開啟的程式物件（Ghidra 行程的啟動時間加物件識別），`digest` 參數另外印出全部 reference 與 equate 的 SHA-256（文字快照不含這兩者）；`unit.py` 的快取鍵、`apply.py` 的狀態檢查 |
 | `ghidra_apply.py`、`GhidraApply.java` | 依單位的設計紀錄與 src/ header 算出 Ghidra 操作清單，在單一 transaction 內套用；表達不了的項目在動手前列出，任何一步失敗就整個回滾；不存檔 |
-| `transcribe.py` | 轉錄乾跑：確認已認領紀錄的 src/ 寫法能取代 `classify/` 的 `target`，只檢查、不寫入 |
+| `transcribe.py` | 轉錄：把已認領紀錄的 `classify/` `target` 換成 src/ 寫法；預設是只檢查、不寫入的乾跑，`--write` 才寫回紀錄 |
+| `renames.py` | 找出逐筆歸類與函式層級判斷中仍在使用、第 2 階段已改掉的名稱：同位址改名的標籤由腳本改，其餘列給判斷者 |
 | `assign_releases.py` | 依已 commit 紀錄中退回列寫的去處（`→ <單位>`）寫出 key 清單 |
 | `consistency.py` | 一致性檢查第一層：已 commit 紀錄的詞彙索引、可疑群組、退回紀錄的點名、header 命名格式 |
 | `consistency.wf.js` | 一致性檢查第二層：每個可疑群組派一位判斷者，回傳要重看的單位與意見（`design.wf.js` 的 `redo` 參數） |
 | `fix_off32_purge.py`、`PurgeFixupLabels.java` | 逐一檢查並刪除 `fix_off32_` 封閉事實 |
 | `test_data_design.py`、`test_ghidra_apply.py`、`test_transcribe.py` | 對執行中的 Ghidra 實跑的測試；取自已 commit 單位的測試資料固定用符合條件的最早一個單位 commit |
+| `test_renames.py` | `renames.py` 的測試，不需要 Ghidra |
 
 ## 單位清單與 key 清單
 
@@ -160,15 +162,34 @@ exit 0 已套用或無事可做；1 真正套用失敗、已回滾；2 有做不
 
 ```
 python tools/data_design/transcribe.py [--unit U] [--complete] [--out DIR]
+python tools/data_design/transcribe.py --write [--out DIR]
 ```
 
-第 2 階段結束時，轉錄把每筆被資料物件認領的逐筆歸類紀錄的 `target` 整筆換成 `## 紀錄對應` 的 src/ 寫法（放在反引號內，決定保留字面值的寫成 `` `8` ``）。這支工具只做檢查：讀 HEAD 已 commit 的紀錄（`--unit` 時加上該單位的工作檔，與 `unit.py check` 相同），在 `workspace/data_design/transcribe/<單位或 _head>/records/` 的副本中轉錄，再對副本跑點名（`tools/rollcall/` 的 `--overlap`，並以 `--transcribed` 的規則檢查被轉錄的 `named_const`）。有下列任何一項就 exit 1：
+轉錄把每筆被資料物件認領的逐筆歸類紀錄的 `target` 整筆換成 `## 紀錄對應` 的 src/ 寫法（放在反引號內，決定保留字面值的寫成 `` `8` ``），被換掉的中性寫法接在同一列 `note` 的最後，前面加上標記「【中性寫法】」（`note` 原本有內容時先空一格）。保留中性寫法的原因：它記著正式寫法沒有的事（存取的是陣列的第幾筆、怎麼擴展、值的意義），而類別不必被認領的紀錄（`array_elem`、`local_array_elem` 等）的 src/ 寫法只是它引用的那個名稱。`target` 已經是該寫法的紀錄整列不動；`note` 已有標記時只換 `target`、不再加一段（轉錄之後認領的寫法又改了的情形），所以對已轉錄的紀錄再轉錄一次不改任何 byte。
 
-- 無法轉錄的列：key 不是逐筆歸類紀錄的 key；同一個 key 被兩列認領；寫法是空的，或含反引號、tab、可列印 ASCII 以外的字元；紀錄那一行沒有 `target` 欄。
+不加 `--write` 時只做檢查：讀 HEAD 已 commit 的資料物件紀錄與工作目錄的逐筆歸類紀錄（`--unit` 時加上該單位的工作檔，與 `unit.py check` 相同），在 `workspace/data_design/transcribe/<單位或 _head>/records/` 的副本中轉錄，再對副本跑點名（`tools/rollcall/` 的 `--overlap`，並以 `--transcribed` 的規則檢查被轉錄的 `named_const`）。`--write`（不能與 `--unit` 併用，等同加上 `--complete`）在乾跑零失敗時把副本中有變動的 classify 檔原樣寫回 `rebuild_info/records/classify/`：寫入的就是乾跑檢查過的 byte；寫回前確認每個要換掉的檔仍是乾跑讀到的內容，否則一個檔都不寫。有下列任何一項就 exit 1（`--write` 時不寫入）：
+
+- 無法轉錄的列：key 不是逐筆歸類紀錄的 key；同一個 key 被兩列認領；寫法是空的，或含反引號、tab、可列印 ASCII 以外的字元；紀錄那一行沒有 `target` 欄或沒有 `note` 欄。
 - 副本的點名比轉錄前多出的失敗：`named_const` 的寫法有識別字不在 header；與直接位址封閉事實重疊的紀錄，轉錄後的寫法不再含封閉事實的對象名稱。
 - `## 紀錄對應` 不是三欄的表格。
 
-只改 `target` 欄，其餘逐 byte 不變；`struct_field` 等其他類別寫法中的識別字由資料點名檢查 10 負責。退回（`-`）的列不轉錄。`--complete` 把 `--transcribed` 的規則套到每一筆 `named_const`，沒被認領的也會失敗（第 2 階段收尾的狀態）。輸出 `transcribed.tsv`（`key record line func class old new`）與 `report.txt`。`unit.py check` 的 final 檢查呼叫它，只報告屬於該單位的項目。絕不寫回 `rebuild_info/records/`。
+只改 `target` 與 `note` 兩欄，其餘逐 byte 不變；`struct_field` 等其他類別寫法中的識別字由資料點名檢查 10 負責（轉錄後的 `target` 就是認領的寫法，所以 `--transcribed` 不必另外檢查它們）。退回（`-`）的列不轉錄。`--complete` 把 `--transcribed` 的規則套到每一筆 `named_const`，沒被認領的也會失敗。輸出 `transcribed.tsv`（`key record line func class old new`，已經是該寫法的紀錄 `old` 等於 `new`）與 `report.txt`（列出其中已經寫成該寫法的筆數）。`unit.py check` 的 final 檢查呼叫它，只報告屬於該單位的項目。
+
+`rebuild_info/records/` 的紀錄已經轉錄：`python tools/data_design/transcribe.py --complete` 零失敗、「already written so」等於轉錄筆數。之後認領的寫法有變動（例如詞彙補充請求改名）時，改完資料物件紀錄後再執行 `--write`。
+
+## renames.py
+
+```
+python tools/data_design/renames.py [--base REV] [--write] [--out DIR]
+```
+
+逐筆歸類（`classify/`）與函式層級判斷（`functions/`）是以詞彙設計前 src/ 與 Ghidra 的名稱寫的。這支工具找出其中仍在使用、已被詞彙設計改掉的名稱，不需要 Ghidra（只讀 git 與 src/），也不決定任何名稱：
+
+- **由腳本改名的（封閉事實）**：同一個位址在 REV 的快照（`ghidra_snapshot/labels.txt`，預設是第 2 階段的起點 `data_rollcall.UINT32_BASE`）與 HEAD 的快照中標籤名稱不同，而且該位址正好多出一個名稱、舊名今天不是任何標籤、函式或 src/ 識別字的名稱。舊名今天另有用途的（`reused`）或位址多出不只一個名稱的（`ambiguous`）不改，列在 `renames.tsv`。兩份快照都從 git 讀，不讀工作目錄。
+- **讀的文字**：classify 每一列的 `target` 與 `note` 兩欄、functions 每個檔的全文；名稱以完整識別字比對，有沒有反引號都算，全部名稱一次取代（改成的新名不會再被當成另一列的舊名）。同一行已經有新名的不改，列在 `both.tsv`（刻意同時提到新舊名的句子由判斷者決定）。
+- **殘留舊名（只列出）**：反引號中的識別字，在 REV 是識別字（src/ 程式碼、標籤、函式，以及快照中的型別、欄位、enum 成員名稱）而今天都不是的，列在 `stale.tsv`（`file line column identifier context`）。這些沒有封閉事實可依（struct 版面重排後的欄位、被刪掉的常數與標籤），由判斷者逐處讀過後改寫；同一個欄位名在版面前移的 struct 中位移也變了，不能依位移機械對應。
+
+不加 `--write` 時只報告；`--write` 把標籤改名寫進紀錄。還有要改的取代（沒加 `--write`）、同時有新舊名的行或殘留舊名時 exit 1。輸出在 `workspace/data_design/renames/`（`renames.tsv`、`applied.tsv`、`both.tsv`、`stale.tsv`、`report.txt`，每次先清空）。`rebuild_info/records/` 目前是 exit 0 的狀態。名稱仍是識別字、只是在某個 struct 中改了名或移了位（例如 `runtime_char` 的 `portrait_id` 改成 `form_id`）的敘述不在 `stale.tsv` 的範圍，只能由判斷者讀出。
 
 ## consistency.py 與 consistency.wf.js
 
@@ -203,9 +224,10 @@ python tools/data_design/fix_off32_purge.py --apply    # 刪除、存檔、驗�
 python tools/data_design/test_data_design.py
 python tools/data_design/test_ghidra_apply.py
 python tools/data_design/test_transcribe.py
+python tools/data_design/test_renames.py
 ```
 
-三份都需要 Ghidra 開著 FD2.LE，而且 Ghidra 與 HEAD 的快照一致、沒有未存的修改；不要同時執行（`test_transcribe.py` 會比對 `rebuild_info/records/` 在乾跑前後逐 byte 不變）。以下先列 `test_data_design.py`。
+前三份都需要 Ghidra 開著 FD2.LE，而且 Ghidra 與 HEAD 的快照一致、沒有未存的修改；不要同時執行（`test_transcribe.py` 會比對 `rebuild_info/records/` 在乾跑前後逐 byte 不變）。`test_renames.py` 不需要 Ghidra。以下先列 `test_data_design.py`。
 紀錄只讀 HEAD 已 commit 的（與 `plan.py`、`unit.py check` 相同），workflow 留在工作目錄、設計到一半的紀錄不影響測試；從真實資料取的樣本（取址的一行、測試單位的候選 key）由測試即時找出，不寫死名稱。workflow 腳本以 pip 套件 `mini-racer`（V8）執行。輸出寫到 `workspace/data_design/test/`，每次先清空，只讀自己剛寫入的資料；commit 只進測試目錄下自建的 git repository；不改 Ghidra（快照匯出到測試目錄，`begin` 的 Ghidra 比較寫回 `ghidra_snapshot/` 的是相同的內容）；真實 map 的測試會執行正式建置。
 
 - 單位清單：正確的清單讀出單位、種子（含 `value:`、`rest:`、overlay 的 `range:`）與後續事項；欄名錯、種子空白、範圍不是 8 位十六進位、範圍是空的、未知的種子種類、`value:` 沒有 `0x`、`rest:` 指到 src/ 外或不是 `.c`、單位重複、單位名稱不合法、後續事項不是數字都被拒。
@@ -228,4 +250,6 @@ python tools/data_design/test_transcribe.py
 - 不需 Ghidra：某個單位的 commit 與其父 commit 之間變動的型別（對照 header 文字的獨立掃描）；在 header 複本上改欄位名、改 enum 值、加註解、移除型別；型別操作的版面等於 header 的 `ASSERT_OFFSET`／`ASSERT_SIZE`、被以值包含的型別排在前面、enum 大小；bitfield、未知型別、同一 enum 兩種寬度被擋下；型別描述與 C 型別字串的對應；已 commit 的每份紀錄產生的刪除與刪除引用操作數等於該處置的列數、做不到的只有手動做的函式指標型別而且不超過手動項目數，沒有這類處置也沒有全域型別表的紀錄不產生任何操作；改寫真實紀錄的列得到刪除、取名、刪除引用、拆開、全域的操作，寫不出的列各被擋下；簽章操作與 header 原型的 enum 註解一致；手動小節的計數（已 commit 的紀錄有「### 手動」項目時才不是 0，接在列表標記後開始的程式碼區塊內的列與只寫「無」的列表項目不算）；`unit.py` 存檔後的乾跑檢查（沒有變更時通過、乾跑回報的變更與做不到的項目都被列出）；Java 的型別描述函式與 `tools/ghidra_align/AlignFacts.java` 文字相同；點名新增而工具不認得的處置列為問題、不被當成拆開；真正套用的變更與試跑不同時 exit 3；Ghidra 有未存修改時測試失敗而不是略過。
 - 對 Ghidra：已 commit 的每個單位以其 commit 的父 commit 為基準是空操作（紀錄「### 手動」的項目視為已做，做不到的項目數不超過手動項目數）；`--dry` 回報改變而 Ghidra 不變；真正套用在最後一步失敗時整個回滾；做不到的操作一次全部列出；紀錄有寫不出的列時不呼叫 Ghidra；零改變的清單走真正套用的分支；`--hand-done` 的三種情況；改欄位名時被丟掉的註解列在 note、文字與快照相同；不存在的函式的簽章操作列為問題。每項都比對執行前後的快照、reference 與 equate 指紋、未修改旗標。
 
-`test_transcribe.py`（輸出在 `workspace/data_design/test_transcribe/`）：已 commit 的單位乾跑零缺漏；副本與原紀錄只差被認領列的 `target` 欄；乾跑前後 `rebuild_info/records/` 逐 byte 不變；`--transcribed` 對現況每一筆 `named_const` 都失敗、轉錄後只剩沒被認領的失敗；注入的錯誤各自被擋下：識別字不在 header、反引號、tab、中文、空寫法、不存在的 key、重複認領、紀錄行沒有 `target` 欄、重疊紀錄的寫法不含對象名稱、表格欄位錯；輸出目錄不在 workspace/ 時拋例外。
+`test_transcribe.py`（輸出在 `workspace/data_design/test_transcribe/`）。乾跑的測試資料是轉錄寫入前最後一個 commit（測試中的 `PRE`）的紀錄，只留最初三個單位的資料物件紀錄，其餘單位的認領拿掉，讓它們的紀錄可以被注入的認領使用：三個單位乾跑零缺漏；副本與原紀錄只差被認領列的 `target` 與 `note` 兩欄，`note` 是原內容加上標記與原本的 `target`（空的與非空的 `note` 兩種形狀都出現、標記正好一次）；對轉錄過的副本再乾跑一次逐 byte 不變，報告寫出已寫成該寫法的筆數；轉錄後認領的寫法改了時只換 `target`、不加第二個標記；`write_back` 寫回的就是乾跑副本、沒變的檔不碰、目的檔已不是乾跑讀到的內容（被改過或不見了）時一個檔都不寫、副本不在 workspace/ 時拋例外；`--transcribed` 對轉錄前每一筆 `named_const` 都失敗、轉錄後只剩沒被認領的失敗；注入的錯誤各自被擋下：識別字不在 header、反引號、tab、中文、空寫法、不存在的 key、重複認領、紀錄行沒有 `target` 欄、沒有 `note` 欄、重疊紀錄的寫法不含對象名稱、表格欄位錯；輸出目錄不在 workspace/ 時拋例外；`--write` 與 `--unit` 併用被拒。對 HEAD 的真實紀錄：`--complete` 零失敗、每一筆都已寫成認領的寫法、副本與讀到的紀錄逐 byte 相同，全部測試前後 `rebuild_info/records/` 逐 byte 不變。
+
+`test_renames.py`（輸出在 `workspace/data_design/test_renames/`）：快照三個檔的解析（標籤含 namespace 與同位址多個名稱、函式名、型別與欄位與 enum 成員名；格式錯時拋例外）；標籤改名的三種狀態與「被刪掉的不算改名」「兩個舊名改成同一個新名」；取代只認完整識別字、一次取代全部（互換的名稱不連鎖）、同一行已有新名的不改並列出；在自建的紀錄上：不加寫入時不改檔，寫入只改 classify 的 `target` 與 `note` 兩欄與 functions 的內文（欄名列、`basis` 欄、欄數不足的列、`_index.md`、`data/` 都不動，CRLF 行尾保留），殘留舊名只算反引號中的，再跑一次沒有東西可改；對 HEAD 的真實紀錄：結束碼 0、沒有要改的取代、沒有殘留舊名、紀錄逐 byte 不變，`renames.tsv` 每一列與兩份快照獨立讀出的標籤相符；輸出目錄不在 workspace/ 時拋例外。

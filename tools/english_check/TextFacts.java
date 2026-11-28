@@ -38,7 +38,12 @@
 //   tree-group-comment    parent modules ("/" root)     program tree (a group reached by more
 //                                                       than one path is written once per path)
 //
-// The console ends with "texts=<rows>" and one "count.<kind>=<n>" line per kind.
+// Also code.tsv (header line "start\tend"): the address ranges that instructions cover, in address
+// order, each range the longest run of bytes that belong to instructions (both ends inclusive,
+// written as the addresses of the rows above are). The check uses it to tell the text on data
+// addresses from the text on code.
+//
+// The console ends with "code_ranges=<rows>", "texts=<rows>" and one "count.<kind>=<n>" line per kind.
 import ghidra.app.script.GhidraScript;
 import ghidra.program.model.address.Address;
 import ghidra.program.model.address.AddressIterator;
@@ -96,7 +101,37 @@ public class TextFacts extends GhidraScript {
 		for (Map.Entry<String, Integer> e : counts.entrySet()) {
 			println("count." + e.getKey() + "=" + e.getValue());
 		}
+		println("code_ranges=" + codeRanges(outDir));
 		println("texts=" + rows.size());
+	}
+
+	/** Writes code.tsv and returns its row count. */
+	private int codeRanges(Path outDir) throws Exception {
+		StringBuilder sb = new StringBuilder("start\tend\n");
+		int n = 0;
+		Address start = null, end = null;
+		InstructionIterator it = currentProgram.getListing().getInstructions(true);
+		while (it.hasNext()) {
+			Instruction ins = it.next();
+			Address a = ins.getMinAddress(), z = ins.getMaxAddress();
+			if (end != null && a.getAddressSpace().equals(end.getAddressSpace())
+					&& a.getOffset() == end.getOffset() + 1) {
+				end = z;
+				continue;
+			}
+			if (start != null) {
+				sb.append(start).append('\t').append(end).append('\n');
+				n++;
+			}
+			start = a;
+			end = z;
+		}
+		if (start != null) {
+			sb.append(start).append('\t').append(end).append('\n');
+			n++;
+		}
+		Files.write(outDir.resolve("code.tsv"), sb.toString().getBytes(StandardCharsets.UTF_8));
+		return n;
 	}
 
 	private void add(String kind, String where, String text) {

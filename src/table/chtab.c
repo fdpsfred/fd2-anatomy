@@ -327,7 +327,7 @@ const uint8 /* enum facing */ data_fd2_chapter_ch05_end_scene_char_facing_table[
  *
  * Chapter 7 end-scene character placement: per-character battle-tile X
  * coordinate for the 9 characters staged in the chapter-7 recruit cutscene
- * (recruit char #12, 武者凱麗). First of three parallel 9-byte tables
+ * (recruit char #12, 武者 凱麗). First of three parallel 9-byte tables
  * (X @ 0x520E4, Y @ 0x520ED, facing @ 0x520F6). Read-only const table in
  * .object2.
  *
@@ -352,7 +352,7 @@ const uint8 data_fd2_chapter_ch07_end_scene_char_pos_x_table[9] = {
  *
  * Chapter 7 end-scene character placement: per-character battle-tile Y
  * coordinate for the 9 characters staged in the chapter-7 recruit cutscene
- * (recruit char #12, 武者凱麗). Second of three parallel 9-byte tables
+ * (recruit char #12, 武者 凱麗). Second of three parallel 9-byte tables
  * (X @ 0x520E4, Y @ 0x520ED, facing @ 0x520F6). Read-only const table in
  * .object2.
  *
@@ -377,7 +377,7 @@ const uint8 data_fd2_chapter_ch07_end_scene_char_pos_y_table[9] = {
  *
  * Chapter 7 end-scene character placement: per-character sprite facing
  * direction for the 9 characters staged in the chapter-7 recruit cutscene
- * (recruit char #12, 武者凱麗). Third of three parallel 9-byte tables
+ * (recruit char #12, 武者 凱麗). Third of three parallel 9-byte tables
  * (X @ 0x520E4, Y @ 0x520ED, facing @ 0x520F6). Read-only const table in
  * .object2.
  *
@@ -404,7 +404,7 @@ const uint8 /* enum facing */ data_fd2_chapter_ch07_end_scene_char_facing_table[
  *
  * Chapter 8 end-scene character placement: per-character battle-tile X
  * coordinate for the 10 characters staged in the chapter-8 recruit cutscene
- * (recruit char #5, 騎士洛娜). First of two parallel 10-byte tables
+ * (recruit char #5, 騎士 洛娜). First of two parallel 10-byte tables
  * (X @ 0x520FF, Y @ 0x52109). Sprite facing is an inline fixed value (2)
  * in the caller, so there is no facing table. Read-only const table in
  * .object2.
@@ -430,7 +430,7 @@ const uint8 data_fd2_chapter_ch08_end_scene_char_pos_x_table[10] = {
  *
  * Chapter 8 end-scene character placement: per-character battle-tile Y
  * coordinate for the 10 characters staged in the chapter-8 recruit cutscene
- * (recruit char #5, 騎士洛娜). Second of two parallel 10-byte tables
+ * (recruit char #5, 騎士 洛娜). Second of two parallel 10-byte tables
  * (X @ 0x520FF, Y @ 0x52109). Sprite facing is an inline fixed value (2)
  * in the caller, so there is no facing table. Read-only const table in
  * .object2.

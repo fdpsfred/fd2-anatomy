@@ -28616,14 +28616,14 @@ ASCII string "FD2.SAV" (7 chars + NUL, 8 bytes). Save filename for the 3rd fopen
 === 0005018d [PRE]
 data_fd2_battle_stat_buff_multiplier_115 — IEEE 754 binary64 constant = 1.15 (double, 8 B at 0x5018D..0x50194).
 Used as a multiplier in fd2_recalculate_combat_stats @ 0x1B750 via `FMUL m64 [0x5018D]` for two status-buff effects:
-  - pStatus_flags_block[1] set ("力量魔法" strength buff) → AP_total *= 1.15
-  - pStatus_flags_block[2] set ("防禦魔法" defense buff) → DP_total *= 1.15
+  - pStatus_flags_block[1] set (strength buff) → AP_total *= 1.15
+  - pStatus_flags_block[2] set (defense buff) → DP_total *= 1.15
 Both call sites use FILD/FMUL/FISTP int-round semantics, so the effective scaling is round-to-nearest(int * 1.15).
 Byte content: 66 66 66 66 66 66 F2 3F  (decoded to 1.15 by Ghidra type apply; matches manual IEEE 754 binary64 decode of `0x3FF2666666666666`).
 Access (2 FMUL xrefs in fd2_recalculate_combat_stats @ 0x1B750):
   0x1B7F3   FMUL after FILD ESP+8  (AP_total scaling, gated by status_flags[1])
   0x1B80E   FMUL after FILD ESP+0xC (DP_total scaling, gated by status_flags[2])
-Prior Ghidra layout split this 8-byte double into BYTE_ARRAY_0005018d (7 B, off by 1) + the leading "?" byte of the misanchored string at 0x50194 (which was actually the constant's top byte 0x3F). Merged into single double during D3 補做 audit.
+Prior Ghidra layout split this 8-byte double into BYTE_ARRAY_0005018d (7 B, off by 1) + the leading "?" byte of the misanchored string at 0x50194 (which was actually the constant's top byte 0x3F). Merged into single double during D3 follow-up audit.
 Prior function plate at 0x1B750 said multiplier was 1.5 — that was wrong; actual is 1.15 (verified via IEEE 754 decode and Ghidra's type-apply output `Value: 1.15000000000000`).
 caller_pool = fd2.  subsystem = battle.
 emit_action = emit_c_const (.object2 read-only float constant; preserve byte order; FMUL m64 instruction reads the 8 bytes via fixup immediate at the call sites).
@@ -28635,7 +28635,7 @@ Used as printf format string in fd2_animate_spell_impact_per_target @ 0x1C4CC wh
 The "Get_EasyMagic" reference is a leftover internal codename; the function is the spell-impact-per-target animation player.
 Access (1 byte-pattern xref):
   0x1C535 [DATA]  fd2_animate_spell_impact_per_target  (push address to printf)
-Prior Ghidra layout had this string mis-anchored at 0x50194 with 34 B (including the "?" leading byte that was actually the top byte of the 1.15 double constant at 0x5018D). Boundary-corrected during D3 補做 audit.
+Prior Ghidra layout had this string mis-anchored at 0x50194 with 34 B (including the "?" leading byte that was actually the top byte of the 1.15 double constant at 0x5018D). Boundary-corrected during D3 follow-up audit.
 caller_pool = fd2.  subsystem = battle (OOM error message in spell-impact animator).
 emit_action = emit_c_const (.object2 read-only string; preserve byte order; NUL-terminated).
 
@@ -28985,7 +28985,7 @@ fopen mode used by fd2_run_class_promotion_menu_main @ 0x31594 to open FDICON.B2
 src/: the literal "rb" in fd2_run_class_promotion_menu_main.
 
 === 0005029e [PRE]
-ASCII string "FDICON.B24" (10 chars + NUL, 11 bytes). Portrait archive filename. Passed to fopen("FDICON.B24","rb") in fd2_run_class_promotion_menu_main @ 0x31599 — rebuilds portrait cache after a class promotion (轉職) changes bPortrait_id. Pool: fd2; emit_pipeline routes via emit_fd2_source.
+ASCII string "FDICON.B24" (10 chars + NUL, 11 bytes). Portrait archive filename. Passed to fopen("FDICON.B24","rb") in fd2_run_class_promotion_menu_main @ 0x31599 — rebuilds portrait cache after a class promotion changes bPortrait_id. Pool: fd2; emit_pipeline routes via emit_fd2_source.
 
 === 000502a9 [PRE]
 data_fd2_string_ui_fopen_mode_rb_recruitment (char[3] "rb").
@@ -31788,7 +31788,7 @@ data_fd2_chapter_ch07_end_scene_char_pos_x_table[9] @ 0x520E4 (const uint8, .obj
 
 Chapter 7 end-scene character placement: per-character battle-tile X coordinate
 for the 9 characters staged in the chapter-7 recruit cutscene (recruit char #12,
-武者凱麗). First of three parallel 9-byte tables: X @ 0x520E4, Y @ 0x520ED,
+武者 凱麗). First of three parallel 9-byte tables: X @ 0x520E4, Y @ 0x520ED,
 facing @ 0x520F6.
 
 Values = {12,11,13,10,14,10,14,9,15} (small tile coords, 9..15).
@@ -32637,7 +32637,7 @@ Content: {0, 4, 9, 14, 18, 14} (decimal X-offset values).
 
 X-offset lookup table indexed by fade_steps (0..5) inside fd2_execute_special_attack_skill. Each per-hit frame initialises fade_steps=5 and ramps it down to 0 across sub-frames; the byte at table[fade_steps] is subtracted from the work-buffer base address to produce a horizontal screen-shake displacement (fd2_step_figani_pose_animation receives wrkbuf - x_offset).
 
-At function entry the first 4 bytes are cached into local dword `magic_const_a` and the last 2 into low word `magic_const_arr`; subsequent indexed access reads `*(byte*)(&magic_const_a + fade_steps)` on the stack copy. Effectively a 6-entry byte LUT for shake animation during weapon-tied special-attack technique (必殺技) cinematics.
+At function entry the first 4 bytes are cached into local dword `magic_const_a` and the last 2 into low word `magic_const_arr`; subsequent indexed access reads `*(byte*)(&magic_const_a + fade_steps)` on the stack copy. Effectively a 6-entry byte LUT for shake animation during weapon-tied special-attack technique (special-attack) cinematics.
 
 Callers (1):
 - 0x276EC fd2_execute_special_attack_skill [DATA @ 0x2773A + READ @ 0x2773F, byte-by-byte stack copy]
@@ -32649,7 +32649,7 @@ emit_action: emit_c_const (6-byte initialised byte array, byte-exact reproducibl
 data_fd2_battle_special_attack_shake_x_offset_table @ 0x52549  (const byte[6])
 
 Per-sub-frame horizontal screen-shake displacement (pixels) for the special-attack
-(必殺技) cinematic. Read-only base table; the sole consumer
+cinematic. Read-only base table; the sole consumer
 fd2_execute_special_attack_skill (@ 0x276EC) copies the whole 6 bytes into a stack-
 local (MOVSD+MOVSW at 0x2773F/0x27740), then byte-indexes the local copy by a shake
 counter latched to 5 on each landed hit and decaying toward 0; the value is subtracted
@@ -33090,7 +33090,7 @@ Sibling per-duel tables (same 20-element 1:1 alignment, each byte[20]):
 
 Copy mechanism: 5×dword loop at function entry copies the 20 bytes into stack local `local_64[20]`. All subsequent reads use `local_64[char_idx]`.
 
-A1 resolution (open_issues batch 2): originally suspected 「all non-zero sentinels」 (boolean-only flag with arbitrary non-zero values); audit-verified the value IS used as terrain index in `fd2_play_full_combat_cinematic` (`spotlight_terrain = tutorial_mode_flag;` + BG.DAT load). Each per-duel value picks a different cinematic background.
+A1 resolution (open_issues batch 2): originally suspected "all non-zero sentinels" (boolean-only flag with arbitrary non-zero values); audit-verified the value IS used as terrain index in `fd2_play_full_combat_cinematic` (`spotlight_terrain = tutorial_mode_flag;` + BG.DAT load). Each per-duel value picks a different cinematic background.
 
 Callers (1):
 - 0x2BCFD fd2_play_game_ending_cinematic [DATA @ 0x2BD3D + READ @ 0x2BD42, 5×dword stack copy]
@@ -33117,7 +33117,7 @@ Content (29 entries, indexed by `bJob_id - 1`, so jobs 1..29):
 Cadence-class byte controlling the per-step footstep SFX rhythm during overworld walk_step. Decoded by the caller as:
   0  → divisor 6, sfx_id 9  (slow cadence)
   1  → divisor 4, sfx_id 9  (fast cadence)
-  ≥2 → divisor 9, sfx_id 11 (slowest cadence; 「heavy / armoured」-style)
+  ≥2 → divisor 9, sfx_id 11 (slowest cadence; "heavy / armoured"-style)
 
 The global counter `tutorial_progress_counter` (@0x540FE) is incremented every walk step; the SFX fires only when `counter % divisor == 0`. Per-job mapping by index (job_id - 1):
 
@@ -33281,7 +33281,7 @@ character's ALT promotion path. Readers (MOVZX byte):
   - fd2_build_promotion_candidates_with_targets @0x3180A: find_inventory_slot(char,table[pid]);
     if carried, target class switches from default pid+0x20 to alt pid+0x32.
   - fd2_run_class_promotion_menu_main @0x31525: item consumed when chosen class_id > 0x31.
-Values (all real 轉職 items except 0xFF): 0x58 聖者之戒, 0x59 勇者徽章, 0x5B 領悟之書,
+Values (all real class-change items except 0xFF): 0x58 聖者之戒, 0x59 勇者徽章, 0x5B 領悟之書,
 0x5C 心眼之書, 0x5D 白金徽章, 0xCD 飛龍卵(knight->dragon-knight). 0xFF (idx 2,16,17)=no item.
 Idx 7 (蘭斯洛特) is never read (candidate loop skips portrait_id==7). Stride 1, never written.
 Emit: src/table/uitab.c.
@@ -41070,13 +41070,13 @@ spell_effect_table: 36 x spell_entry. See .claude/fd2_reverse/notes/data/spell_e
 === 000619fd [PRE]
 data_fd2_battle_spell_effect_table — read-only spell-effect master table.
 Layout: spell_entry[36] (252 B at 0x619FD..0x61AF8); entry stride 7 B; fields per assets/tables/spell_effect.md:
-  +0  DA (u16)  最大傷害 (or recovery for healing spells)
-  +2  HT       命中率
-  +3  DS       攻擊距離 flags (0x10 = 直線; low 4 bits = range)
-  +4  RN       攻擊範圍 (max 3)
-  +5  MP       消耗法力
-  +6  WH       作用對象 (00 = 敵方, 01 = 己方)
-Entry 0 (火炎術) bytes: 32 00 5A 05 00 02 00  → DA=0x0032(50), HT=0, DS=0x5A, RN=5, MP=0, WH=0x02. (Guide-displayed 最大傷害=21 is post-formula; raw DA=50 is the pre-formula multiplier.)
+  +0  DA (u16)  max damage (or recovery for healing spells)
+  +2  HT       hit rate
+  +3  DS       cast range flags (0x10 = straight line; low 4 bits = range)
+  +4  RN       area (max 3)
+  +5  MP       MP cost
+  +6  WH       target side (00 = enemy, 01 = ally)
+Entry 0 (火炎術) bytes: 32 00 5A 05 00 02 00  → DA=0x0032(50), HT=0, DS=0x5A, RN=5, MP=0, WH=0x02. (Guide-displayed max damage=21 is post-formula; raw DA=50 is the pre-formula multiplier.)
 Access: 1 direct xref from fd2_get_spell_effect_entry @ 0x4E523 (function entry 0x4E516; returns table + id*7).
 Indirect callers (11 — via accessor):
   combat:       fd2_attack_action_dispatch @ 0x14EF0, fd2_calc_magic_damage @ 0x1C75E, fd2_apply_heal_spell_to_target @ 0x1C8ED, fd2_deduct_caster_mp @ 0x1CA89
@@ -41109,7 +41109,7 @@ Layout: enemy_entry[68] (680 B at 0x61AF9..0x61DA0; abuts data_fd2_battle_charac
   +7  DX   dexterity / evasion
   +8  MV   move range
   +9  EX   XP awarded on defeat
-Entry 0 (友方士兵) bytes: 01 02 12 00 00 05 02 01 04 1E  → RA=1, CL=2, HP=18, MP=0, AP=5, DP=2, DX=1, MV=4, EX=30.
+Entry 0 (士兵, the allied one) bytes: 01 02 12 00 00 05 02 01 04 1E  → RA=1, CL=2, HP=18, MP=0, AP=5, DP=2, DX=1, MV=4, EX=30.
 Char ID namespace: enemy_id = char_id - 0x44 (fd2_init_runtime_char_for_battle @ 0x10C50 routes char_id < 0x44 → character_base_table, ≥ 0x44 → this table).
 Access: 1 direct xref from fd2_get_enemy_data_entry @ 0x4E50C (function entry 0x4E4FF; returns &table[idx].bRA = 0x61AF9 + idx*0xA).
 Indirect callers (4 — via accessor):
@@ -41243,9 +41243,9 @@ spell_learning_table: spell_learning_entry[N] (N TBD). Each entry = up to 6 (lv,
 === 000626b3 [PRE]
 data_fd2_battle_spell_learning_table — read-only per-class spell-learn schedule table.
 Layout: spell_learning_entry[20] (240 B at 0x626B3..0x627A2; preceded by data_fd2_chapter_intro_metadata_table @ 0x6238D and followed by glyph_blit_state @ 0x627A3); entry stride 12 B; each entry = 6 × spell_learn_pair {u8 lv, u8 spell_id} (0xFF lv = empty pair).
-Entry 0 (物理職 path) bytes: 05 11 09 01 0F 1A 15 02 1A 1B FF FF
-  → LV5→spell 0x11 (魔刃術), LV9→0x01 (烈炎術), LV15→0x1A (毒擊術), LV21→0x02 (炎龍術), LV26→0x1B (麻痹術), pair 5 empty.
-Entry 1 (僧侶 / 法師輔助 path) bytes: 07 14 0B 0E 10 12 18 16 1E 17 FF FF
+Entry 0 (physical-class path) bytes: 05 11 09 01 0F 1A 15 02 1A 1B FF FF
+  → LV5→spell 0x11 (魔刃術), LV9→0x01 (烈炎術), LV15→0x1A (毒擊術), LV21→0x02 (炎龍術), LV26→0x1B (麻庳術), pair 5 empty.
+Entry 1 (僧侶 / mage-support path) bytes: 07 14 0B 0E 10 12 18 16 1E 17 FF FF
   → LV7→0x14 (解毒術), LV11→0x0E (回復術), LV16→0x12 (魔鎧術), LV24→0x16 (封咒術), LV30→0x17 (傳送術), pair 5 empty.
 Linkage: data_fd2_battle_character_growth_table.bSpell_learning_idx points to one of the 20 entries; when a character reaches `lv`, the corresponding `spell_id` is set in runtime_char.pSpells_known_bitmap.
 Access: 1 direct xref from fd2_get_spell_learning_entry @ 0x4E4AF (function entry 0x4E4A2; returns &table[idx] = 0x626B3 + idx*0xC).
