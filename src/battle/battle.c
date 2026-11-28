@@ -583,7 +583,7 @@ void fd2_read_tile_attribute_at_pos(uint32 world_x, uint32 world_y,
     tile_meta_addr = (uint32)data_fd2_battle_tile_map_ptr
                    + (world_y * data_fd2_battle_map_width_tiles
                       + world_x) * 4;
-    sprite_idx = *(uint16 *)(tile_meta_addr + 4) & BATTLE_TILE_ID_MASK;
+    sprite_idx = *(uint16 *)(tile_meta_addr + offsetof(battle_tile_map, tiles)) & BATTLE_TILE_ID_MASK;
     terrain_byte = *(uint8 *)(tile_meta_addr + 6);
     ((tile_info *)out_buf)->tile_id = sprite_idx;
     ((tile_info *)out_buf)->tile_event = (uint16)(terrain_byte & BATTLE_TILE_EVENT_MASK);

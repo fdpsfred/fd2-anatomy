@@ -137,14 +137,14 @@ void fd2_mark_char_occupant_tiles_for_team(uint32 exclude_idx,
                     *(uint8 *)((uint32)data_fd2_battle_tile_map_ptr +
                         ((uint32)pChar[1] *
                          data_fd2_battle_map_width_tiles +
-                         (uint32)pChar[0]) * 4 + 7) = BATTLE_TILE_NOT_IN_RANGE;
+                         (uint32)pChar[0]) * 4 + (offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark))) = BATTLE_TILE_NOT_IN_RANGE;
                 }
             } else {
                 if (pChar[6] != TEAM_ENEMY) {
                     *(uint8 *)((uint32)data_fd2_battle_tile_map_ptr +
                         ((uint32)pChar[1] *
                          data_fd2_battle_map_width_tiles +
-                         (uint32)pChar[0]) * 4 + 7) = BATTLE_TILE_NOT_IN_RANGE;
+                         (uint32)pChar[0]) * 4 + (offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark))) = BATTLE_TILE_NOT_IN_RANGE;
                 }
             }
         }
@@ -303,7 +303,7 @@ int fd2_scan_chars_along_line_with_team_filter(
 void fd2_set_tile_overlay_bit_80(uint32 x, uint32 y)
 {
     *(uint8 *)((uint32)data_fd2_battle_tile_map_ptr +
-        (y * data_fd2_battle_map_width_tiles + x) * 4 + 6) |= BATTLE_TILE_FLAG_UNIT_ADJACENT;
+        (y * data_fd2_battle_map_width_tiles + x) * 4 + (offsetof(battle_tile_map, tiles) + offsetof(battle_tile, flags))) |= BATTLE_TILE_FLAG_UNIT_ADJACENT;
 }
 
 /* ----------------------------------------------------------------
@@ -323,7 +323,7 @@ void fd2_mark_aoe_plus_pattern_at(uint32 x, uint32 y)
     if ((int)y < (int)data_fd2_battle_map_height_tiles - 1)
         fd2_set_tile_overlay_bit_80(x, y + 1);
     *(uint8 *)((uint32)data_fd2_battle_tile_map_ptr +
-        (y * data_fd2_battle_map_width_tiles + x) * 4 + 6) |= BATTLE_TILE_FLAG_UNIT;
+        (y * data_fd2_battle_map_width_tiles + x) * 4 + (offsetof(battle_tile_map, tiles) + offsetof(battle_tile, flags))) |= BATTLE_TILE_FLAG_UNIT;
 }
 
 /* ----------------------------------------------------------------

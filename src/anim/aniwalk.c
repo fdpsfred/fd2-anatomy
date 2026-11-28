@@ -40,7 +40,7 @@ void fd2_tick_tile_event_animations(void)
                 *(uint8 *)((uint32)data_fd2_field_map_tile_event_consumed_flags_ptr +
                            tile_idx_combined) != 0) {
                 anim_ptr = (uint8 *)((uint32)data_fd2_battle_tile_map_ptr +
-                    (data_fd2_battle_map_width_tiles * row + col) * 4 + 4);
+                    (data_fd2_battle_map_width_tiles * row + col) * 4 + offsetof(battle_tile_map, tiles));
                 *(uint16 *)anim_ptr += 1;
                 *(uint8 *)(anim_ptr + 2) = 0;
             }

@@ -34,7 +34,7 @@ typedef struct {
 
 這個全域另外被當成狀態旗標：章節轉場、招募、確認入隊等畫面在顯示對話前寫入 1、結束後寫回 0（0x2CC67/0x2CC78、0x2D105/0x2D124、0x31D7A/0x31D90、0x31E54/0x31E68）。對話程式以無號比較 `≤ 1` 判斷「沒有戰場可重畫」（0x1981B、0x19A09、0x19B56 跳過戰場重繪；0x19C4B 改成整個畫面複製），以「不是 0」選用戰場中的版面（0x16C7C 選游標位移、0x19BA4／0x19C0A 選鏡像畫法）。所以 1 的意思是「沒有載入 tile map，但對話照戰場中的版面顯示」。新增 `enum battle_tile_map_ptr_mark { BATTLE_TILE_MAP_DIALOG_ONLY = 1 }`；寫入寫成 `(battle_tile_map *)BATTLE_TILE_MAP_DIALOG_ONLY`，比較寫成 `BATTLE_TILE_MAP_DIALOG_ONLY < (uint32)data_fd2_battle_tile_map_ptr` 與 `(uint32)data_fd2_battle_tile_map_ptr < BATTLE_TILE_MAP_DIALOG_ONLY + 1`（後者是 dialog.c 原本的「小於 2」；寫成 `<= BATTLE_TILE_MAP_DIALOG_ONLY` 會讓重建版從 `CMP ...,2`／`JAE` 變成 `CMP ...,1`／`JA`，FD2.EXE 改變）。所有解參考都是 tile map 的版面，1 只是不會被解參考的記號值，所以型別是 `battle_tile_map *` 而不是 `void *`。
 
-加在格位址上的兩種常數改用版面寫：0x7（起點 + 7 是第 0 格的 `range_mark`）寫成 `offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark)`；格指標每次前進 4 寫成 `sizeof(battle_tile)`。兩者都是編譯期常數，摺成同一個立即數。
+加在格位址上的常數改用版面寫：0x7（起點 + 7 是第 0 格的 `range_mark`）寫成 `offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark)`；格指標每次前進 4 寫成 `sizeof(battle_tile)`。以「起點 + 格序 × 4」再加常數取一格時，加 4 是格的起點（`offsetof(battle_tile_map, tiles)`：0x122CA、0x12B44、0x12E64，之後以 [reg] 讀 `tile_word`、[reg+2] 讀 `flags`），加 6 是該格的 `flags`（`offsetof(battle_tile_map, tiles) + offsetof(battle_tile, flags)`：0x1469E `OR byte ptr [EAX],0x40`、0x146CA `OR byte ptr [EAX],0x80`），加 7 是該格的 `range_mark`（0x1471E，0x14733 寫入）。這些都是編譯期常數，摺成同一個立即數。
 
 **3. `data_fd2_tile_event_data_table_ptr`（0x53A55）：`chapter_battle_setup *`。** 指向 FDFIELD.DAT 資源「章節 × 3 + 1」（0x108F0-0x10907），讀檔時改指向 malloc(0x8A3) 後從存檔複製的同一份資料。新增於 `src/include/field.h`（Ghidra `/fd2/field`）：
 
@@ -132,7 +132,7 @@ x、y 宣告成 `uint16` 是依資料檔的版面；程式只讀它們的低 byt
 - 給第 36 張（逐函式改寫）：`src/battle/btl_turn.c` fd2_check_tile_event_post_action 的區域變數 `terrain_class` 與函式標頭中的 terrain class 改成格事件編號（0x13A6B、0x12E6D-0x12E79）；fd2_load_chapter_portraits_and_dump_tmp 的參數 `target_race_id`（src/rsrc/rsrc.c，與局部變數 `char_race`）改成出場群組（0x10BE4-0x10BEA）；src/input/input.c 中存 0x4770／0x47A0 的區域變數 `blink_period` 名稱與用途不符（0x16C74-0x16C85）。
 - 給編排者（知識庫）：resource_info/fdfield.md 的出場位置表格式（開頭筆數 + 每筆 x、y、角色編號）、出場紀錄 +0x02（`ai_tile_event`）與 +0x15（出場群組），以及 program_info 中把 +0x15 稱為 race 的說法，依本紀錄更正。
 - 給編排者（全域名稱）：`data_fd2_tile_event_data_table_ptr` 所指的是整個章節戰場設定區塊（`chapter_battle_setup`），名稱只說了格事件；本單位沒有改名，是否改名交命名一致性檢查決定。
-- 給 rest_input_input：I:00016c74:1、I:00016c85:1（0x47A0、0x4770）退回，見「決定」。
+- 給 rest_input_input：I:00016c74:1、I:00016c85:1（0x47A0、0x4770）退回（「設計」第 5 項；這兩筆現已不在本單位的候選中）。
 - 給 param_fd2_blit_24x24_at_window_relative_pos：I:000122ef:0（sprite 索引 0）退回。
 - 給 param_fd2_load_dat_resource：I:00025c7d:0（FDOTHER.DAT 資源編號 1）退回。
 - 給第 36 張（逐函式改寫）：fd2_text_dialog_typewriter_loop 0x19C4B 在原版是 `CMP dword ptr [0x53A51],0x1`／`JBE`，重建版的「小於 2」編成 `CMP ...,2`／`JAE`（src/dialog/dialog.c，本單位寫成 `< BATTLE_TILE_MAP_DIALOG_ONLY + 1` 以保持 FD2.EXE 不變）；寫成 `<= BATTLE_TILE_MAP_DIALOG_ONLY` 會編成 `CMP ...,1`／`JA`，比較值與原版相同但分支方向不同，改寫時可參考。
@@ -471,6 +471,22 @@ char_spawn_pos_table *data_fd2_chapter_char_spawn_pos_table;
 
 9. 不改的使用處：做完第 6～8 項後，程式碼中（註解與 `src/include/` 的宣告以外）BT、EV、SP 只剩下列各行，原樣保留——與 0 比較（`== 0`、`!= 0`）、`(void *)`／`(uint8 *)` 轉型後整個使用、指定的左邊：`src/dialog/dialog.c` 1025、1039；`src/field/chtrans.c` 304、305、307、312、313、315、427、507；`src/input/input.c` 348；`src/life/main.c` 360、366、367、369、378、385、405、461、462；`src/rsrc/rsrc.c` 406、407、467、468；`src/ui_menu/menufld.c` 319；`src/ui_menu/promote.c` 961；`src/util/misc.c` 214。`tests/` 中：`tests/testglob.c` 480 的 `= data_fd2_battle_tile_map_ptr;` 改成 `= (uint32)data_fd2_battle_tile_map_ptr;`，1587 同樣改成 `(uint32)data_fd2_battle_tile_map_ptr`；`tests/play/replay.c` 295 的 `data_fd2_tile_event_data_table_ptr,` 改成 `(uint32)data_fd2_tile_event_data_table_ptr,`；`tests/testglob.c` 1584（`!= 0`）、1585（`(void *)`）與 `tests/play/replay.c` 291（`(uint8 *)`）不改。CU 的讀取一律不改。
 10. Ghidra 資料定義缺陷：ghidra.tsv 的 141 筆 `undef:` 缺陷都是四個位址沒有定義資料、4 byte 存取落在預設 1 byte 單位之外。`ghidra_apply.py` 依「全域型別」表在四個位址定義 4 byte 的資料（0x53A4D 為 `uint32`，其餘三個為指標型別）後全部消失；沒有需要寫例外的缺陷。
+11. 重看時補認領的 8 筆（I:000122ca:1、I:00012b44:1、I:00012e64:1、I:0001469e:1、I:000146ca:1、I:0001471e:1、I:00010c91:1、I:00010bdf:1）的字面值改寫。第 1～10 項已套用，本項只做下表；行號以重看時的 HEAD 為準，已移動時以原文定位。「原文」是該行中要取代的片段，每行恰好出現一次，同一行的其他文字不動。新寫法都是與原字面值相等的編譯期常數（括號讓它與原本一樣整個當一個常數相加），任何一行使 FD2.EXE 出現名稱與換位以外的差異時，還原那一行並回報，不自行改寫。
+
+| 檔案與行 | 原文 | 改成 | 認領的 key |
+| --- | --- | --- | --- |
+| `src/anim/aniwalk.c` 43 | `col) * 4 + 4);` | `col) * 4 + offsetof(battle_tile_map, tiles));` | I:000122ca:1 |
+| `src/gfx/blittile.c` 101 | `(tile_meta_addr + 4)` | `(tile_meta_addr + offsetof(battle_tile_map, tiles))` | I:00012b44:1 |
+| `src/battle/battle.c` 586 | `(tile_meta_addr + 4)` | `(tile_meta_addr + offsetof(battle_tile_map, tiles))` | I:00012e64:1 |
+| `src/battle/btl_aitg.c` 306 | `x) * 4 + 6)` | `x) * 4 + (offsetof(battle_tile_map, tiles) + offsetof(battle_tile, flags)))` | I:000146ca:1 |
+| `src/battle/btl_aitg.c` 326 | `x) * 4 + 6)` | `x) * 4 + (offsetof(battle_tile_map, tiles) + offsetof(battle_tile, flags)))` | I:0001469e:1 |
+| `src/battle/btl_aitg.c` 140 | `(uint32)pChar[0]) * 4 + 7)` | `(uint32)pChar[0]) * 4 + (offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark)))` | I:0001471e:1 |
+| `src/battle/btl_aitg.c` 147 | `(uint32)pChar[0]) * 4 + 7)` | `(uint32)pChar[0]) * 4 + (offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark)))` | I:0001471e:1（另一個分支，同一條 ADD） |
+| `src/battle/btl_init.c` 90 | `pField[2]` | `pField[offsetof(char_spawn_pos_table, positions) + offsetof(char_spawn_pos, x)]` | I:00010c91:1 |
+| `src/battle/btl_init.c` 91 | `pField[4]` | `pField[offsetof(char_spawn_pos_table, positions) + offsetof(char_spawn_pos, y)]` | I:00010c91:1（同一個 ADD 2 之後的 [EAX+2]） |
+| `src/rsrc/rsrc.c` 459 | `iter * 0x1a + 0x98` | `iter * 0x1a + (offsetof(chapter_battle_setup, spawn_records) + offsetof(char_spawn_record, spawn_group))` | I:00010bdf:1 |
+
+   用到的型別都在 `fd2.h` 已 include 的 `battle.h`、`field.h`、`rsrc.h` 中，六個檔都 include `fd2.h`，不必加 include；`offsetof` 由 `common.h` 的 `<stddef.h>` 提供。
 
 ### 手動
 
@@ -490,17 +506,19 @@ char_spawn_pos_table *data_fd2_chapter_char_spawn_pos_table;
 | 位置 | 值 | 筆數 | src/ 寫法 | 依據 | 說明 |
 | --- | --- | --- | --- | --- | --- |
 | m:g:data_fd2_battle_tile_map_ptr | 0x1 | 8 | BATTLE_TILE_MAP_DIALOG_ONLY | 0001981b, 00019a09, 00019b56, 00019c4b, 0002cc67, 0002d105, 00031d7a, 00031e54, 00016c7c | 沒有載入 tile map、對話照戰場中的版面顯示的記號值；寫入時轉成 (battle_tile_map *) |
-| m:g:data_fd2_battle_tile_map_ptr | 0x7 | 3 | offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark) | 00014b31, 00014876, 0001497c, 00012e64 | header 4 加格內 range_mark 的位移 3 |
-| m:g:data_fd2_battle_tile_map_ptr | 0x4 | 2 | sizeof(battle_tile) | 00014b4b, 0001488e, 00012e59 | 格指標前進一格 |
-| local:fd2_wait_for_input_dialog_with_blink:pos_offset | 0x4770 | 1 | - | 00016c7c-00016c85 | → rest_input_input 對話文字區內的游標位移，屬於該函式的畫面幾何，不是 tile map 的值 |
-| local:fd2_wait_for_input_dialog_with_blink:pos_offset | 0x47a0 | 1 | - | 00016c74-00016c85 | → rest_input_input 對話文字區內的游標位移，屬於該函式的畫面幾何，不是 tile map 的值 |
-| param:fd2_blit_24x24_at_window_relative_pos#2 | 0x0 | 1 | - | 000122ef-000122f7, 00012376 | → param_fd2_blit_24x24_at_window_relative_pos 傳給該函式第 3 個參數的 sprite 索引，歸該參數的單位 |
-| param:fd2_load_dat_resource#2 | 0x1 | 1 | - | 00025c7d-00025c92 | → param_fd2_load_dat_resource FDOTHER.DAT 的資源編號，歸 fd2_load_dat_resource 參數的單位 |
+| m:g:data_fd2_battle_tile_map_ptr | 0x7 | 3 | offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark) | 00014b31, 00014876, 0001471e-00014733, 00012e64 | header 4 加格內 range_mark 的位移 3 |
+| m:g:data_fd2_battle_tile_map_ptr | 0x4 | 3 | offsetof(battle_tile_map, tiles) | 000122c2-000122d0, 00012b3c-00012b47, 00012e5c-00012e6d | 起點 + 格序 × 4 再加 4 是該格的起點，之後以 [reg] 讀 tile_word、[reg+2] 讀 flags |
+| m:g:data_fd2_battle_tile_map_ptr | 0x6 | 2 | offsetof(battle_tile_map, tiles) + offsetof(battle_tile, flags) | 00014696-000146a1, 000146c3-000146cd | 起點 + 格序 × 4 再加 6 是該格的 flags，以 OR 設 0x40／0x80 |
+| m:g:data_fd2_chapter_char_spawn_pos_table | 0x2 | 1 | offsetof(char_spawn_pos_table, positions) | 00010c85-00010c9b | 起點 + 索引 × 6 再加 2 跳過 count，是第「索引」筆的 x（[EAX]），[EAX+2] 是 y |
+| m:g:data_fd2_tile_event_data_table_ptr | 0x83 | 1 | offsetof(chapter_battle_setup, spawn_records) | 00010bd4-00010bea | 區塊 + 索引 × 0x1A 再加 0x83 是第「索引」筆出場紀錄，之後讀 [EAX+0x15] 的 spawn_group |
 
 ## 個別決定
 
 | key | src/ 寫法 | 說明 |
 | --- | --- | --- |
+| I:0001488e:1 | sizeof(battle_tile) | 格指標前進一格（0x1488E `ADD EBX,0x4`）；用途已改解析成 battle_tile.range_mark 而離開本單位的候選，仍是本物件已套用的寫法（src/battle/btl_aitg.c 的 `pTile += sizeof(battle_tile);`） |
+| I:0001497c:1 | offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark) | 起點 + 格序 × 4 + 7 是該格的 range_mark（0x14976-0x14987）；用途現在沒有解析而離開本單位的候選，仍是本物件已套用的寫法（src/battle/btl_aitg.c 的 `* 4 + (offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark))`） |
+| I:00014b4b:1 | sizeof(battle_tile) | 格指標前進一格（0x14B4B `ADD EDX,0x4`）；用途已改解析成 battle_tile.range_mark 而離開本單位的候選，仍是本物件已套用的寫法（src/battle/btl_aitg.c 的 `tile_ptr += sizeof(battle_tile);`） |
 | M:00010221:R | battle_tile_map.width | MOVSX 讀出後存進地圖寬度全域 |
 | M:0001022a:R | battle_tile_map.height | MOVSX 讀出後存進地圖高度全域 |
 | M:00010238:R | chapter_battle_setup.tile_set_id | ×2、×2+1 當 FDSHAP.DAT 資源編號 |
@@ -561,7 +579,9 @@ char_spawn_pos_table *data_fd2_chapter_char_spawn_pos_table;
 | M:0001093c:R | chapter_battle_setup.tile_set_id | ×2、×2+1 當 FDSHAP.DAT 資源編號 |
 | M:00010987:R | chapter_battle_setup.party_slot_count | 寫進 0x53BE7 與 0x53BEB，是填我方角色的迴圈次數 |
 | M:00010991:R | chapter_battle_setup.spawn_record_count | 寫進 0x53BE3 |
+| I:00010bdf:1 | offsetof(chapter_battle_setup, spawn_records) | 區塊 + 索引 × 0x1A 再加 0x83 是第「索引」筆出場紀錄，之後讀 [EAX+0x15] 的 spawn_group |
 | M:00010be4:R | char_spawn_record.spawn_group | 等於參數時建立這個角色 |
+| I:00010c91:1 | offsetof(char_spawn_pos_table, positions) | 起點 + 索引 × 6 再加 2 跳過 count，是第「索引」筆的 x（[EAX]），[EAX+2] 是 y |
 | M:00010c94:R | char_spawn_pos.x | 起點 + 索引 × 6 + 2 是第「索引」筆的 x，讀低 byte |
 | M:00010c9b:R | char_spawn_pos.y | 第「索引」筆的 y，讀低 byte |
 | M:00010d7f:R | char_spawn_record.char_id | 區塊 + 索引 × 0x1A + 0x84 |
@@ -578,19 +598,21 @@ char_spawn_pos_table *data_fd2_chapter_char_spawn_pos_table;
 | M:00010fbc:R | char_spawn_record.ai_param1 | 複製到 runtime_char.ai_param1 |
 | M:00010fc2:R | char_spawn_record.ai_param2 | 複製到 runtime_char.ai_param2 |
 | M:00010fc8:R | char_spawn_record.ai_tile_event | 複製到 runtime_char.ai_tile_event |
-| I:000122ef:0 | - | → param_fd2_blit_24x24_at_window_relative_pos 傳給該函式第 3 個參數的 sprite 索引，歸該參數的單位 |
+| I:000122ca:1 | offsetof(battle_tile_map, tiles) | 起點 + 格序 × 4 再加 4 是該格的起點，之後以 [reg] 讀 tile_word、[reg+2] 讀 flags |
+| I:00012b44:1 | offsetof(battle_tile_map, tiles) | 起點 + 格序 × 4 再加 4 是該格的起點，之後以 [reg] 讀 tile_word、[reg+2] 讀 flags |
+| I:00012e64:1 | offsetof(battle_tile_map, tiles) | 起點 + 格序 × 4 再加 4 是該格的起點，之後以 [reg] 讀 tile_word、[reg+2] 讀 flags |
+| I:0001469e:1 | offsetof(battle_tile_map, tiles) + offsetof(battle_tile, flags) | 起點 + 格序 × 4 再加 6 是該格的 flags，以 OR 設 0x40／0x80 |
+| I:000146ca:1 | offsetof(battle_tile_map, tiles) + offsetof(battle_tile, flags) | 起點 + 格序 × 4 再加 6 是該格的 flags，以 OR 設 0x40／0x80 |
+| I:0001471e:1 | offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark) | header 4 加格內 range_mark 的位移 3 |
 | I:00014876:1 | offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark) | header 4 加格內 range_mark 的位移 3 |
-| I:0001488e:1 | sizeof(battle_tile) | 格指標前進一格 |
-| I:0001497c:1 | offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark) | header 4 加格內 range_mark 的位移 3 |
+| I:0001488e:1 | sizeof(battle_tile) | 格指標前進一格（0x1488E `ADD EBX,0x4`）；用途已改解析成 battle_tile.range_mark 而離開本單位的候選，仍是本物件已套用的寫法（src/battle/btl_aitg.c 的 `pTile += sizeof(battle_tile);`） |
+| I:0001497c:1 | offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark) | 起點 + 格序 × 4 + 7 是該格的 range_mark（0x14976-0x14987）；用途現在沒有解析而離開本單位的候選，仍是本物件已套用的寫法（src/battle/btl_aitg.c 的 `* 4 + (offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark))`） |
 | I:00014b31:1 | offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark) | header 4 加格內 range_mark 的位移 3 |
-| I:00014b4b:1 | sizeof(battle_tile) | 格指標前進一格 |
-| I:00016c74:1 | - | → rest_input_input 對話文字區內的游標位移，屬於該函式的畫面幾何，不是 tile map 的值 |
-| I:00016c85:1 | - | → rest_input_input 對話文字區內的游標位移，屬於該函式的畫面幾何，不是 tile map 的值 |
+| I:00014b4b:1 | sizeof(battle_tile) | 格指標前進一格（0x14B4B `ADD EDX,0x4`）；用途已改解析成 battle_tile.range_mark 而離開本單位的候選，仍是本物件已套用的寫法（src/battle/btl_aitg.c 的 `tile_ptr += sizeof(battle_tile);`） |
 | I:0001981b:1 | BATTLE_TILE_MAP_DIALOG_ONLY | 沒有載入 tile map、對話照戰場中的版面顯示的記號值；寫入時轉成 (battle_tile_map *) |
 | I:00019a09:1 | BATTLE_TILE_MAP_DIALOG_ONLY | 沒有載入 tile map、對話照戰場中的版面顯示的記號值；寫入時轉成 (battle_tile_map *) |
 | I:00019b56:1 | BATTLE_TILE_MAP_DIALOG_ONLY | 沒有載入 tile map、對話照戰場中的版面顯示的記號值；寫入時轉成 (battle_tile_map *) |
 | I:00019c4b:1 | BATTLE_TILE_MAP_DIALOG_ONLY | 沒有載入 tile map、對話照戰場中的版面顯示的記號值；寫入時轉成 (battle_tile_map *) |
-| I:00025c7d:0 | - | → param_fd2_load_dat_resource FDOTHER.DAT 的資源編號，歸 fd2_load_dat_resource 參數的單位 |
 | M:00027f62:R | chapter_battle_setup.tile_set_id | ×2 當 FDSHAP.DAT 資源編號 |
 | M:000284b1:R | chapter_battle_setup.tile_set_id | ×2 當 FDSHAP.DAT 資源編號 |
 | M:000289eb:R | chapter_battle_setup.tile_set_id | ×2 當 FDSHAP.DAT 資源編號 |

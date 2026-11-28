@@ -87,8 +87,8 @@ void fd2_init_runtime_char_for_battle(uint32 char_field_idx, uint32 fdicon_fp)
           + data_fd2_battle_runtime_char_count * RUNTIME_CHAR_SIZE;
 
     pField = (uint8 *)((uint32)data_fd2_chapter_char_spawn_pos_table + char_field_idx * 6);
-    desired_x = (uint32)pField[2];
-    desired_y = (uint32)pField[4];
+    desired_x = (uint32)pField[offsetof(char_spawn_pos_table, positions) + offsetof(char_spawn_pos, x)];
+    desired_y = (uint32)pField[offsetof(char_spawn_pos_table, positions) + offsetof(char_spawn_pos, y)];
 
     fd2_paint_threat_overlay_for_team(0);
     fd2_paint_threat_overlay_for_team(1);

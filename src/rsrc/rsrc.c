@@ -456,7 +456,7 @@ void fd2_load_chapter_portraits_and_dump_tmp(uint32 target_race_id)
          (int)iter < (int)data_fd2_resource_field_char_record_count;
          iter++) {
         char_race = (uint32)*(uint8 *)((uint32)data_fd2_tile_event_data_table_ptr
-                                       + iter * 0x1a + 0x98);
+                                       + iter * 0x1a + (offsetof(chapter_battle_setup, spawn_records) + offsetof(char_spawn_record, spawn_group)));
         if (char_race == target_race_id) {
             fd2_init_runtime_char_for_battle(iter, (uint32)fp);
         }
