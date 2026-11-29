@@ -255,7 +255,8 @@ class UnitEntries(TempCache):
         start = "%f" % (time.time() + 3)             # all workers begin at the same moment
         procs = [subprocess.Popen([sys.executable, "-c", worker, start],
                                   stderr=subprocess.PIPE) for _ in range(8)]
-        results = [(p.wait(), p.stderr.read().decode("utf-8", "replace")) for p in procs]
+        errs = [p.communicate()[1].decode("utf-8", "replace") for p in procs]
+        results = [(p.returncode, err) for p, err in zip(procs, errs)]
         for rc, err in results:
             self.assertEqual(rc, 0, err)
         left = [p.name for p in (self.cache / "ns" / "key").iterdir()]
