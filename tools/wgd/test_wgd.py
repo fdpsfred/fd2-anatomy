@@ -172,12 +172,108 @@ class Schedule(unittest.TestCase):
             keyinj.build_com(keyinj.parse("gap=1 rest=1 g*11000"), dst)
 
 
+SETTLE_DATA = HERE / "testdata" / "settle"
+
+
+def settle_case(name):
+    """(data, schedule, members) of a snapshot sequence kept from a real run
+    (settle_check.py extract): members as wgd.judge takes them."""
+    data = json.loads((SETTLE_DATA / (name + ".json")).read_text(encoding="utf-8"))
+    sched = keyinj.parse((REPO / data["schedule"]).read_text(encoding="utf-8"))
+    assert wgd.digest(sched.payload()) == data["schedule_digest"], name
+    return data, sched, [(e, wgd.state_key(e)) for e in data["snapshots"]]
+
+
 class Settle(unittest.TestCase):
     def test_trailing_run(self):
         self.assertEqual(wgd.settle([]), (None, 0))
         self.assertEqual(wgd.settle([1, 2, 2]), (2, 2))
         self.assertEqual(wgd.settle([2, 1, 2]), (2, 1))
         self.assertEqual(wgd.settle([3, 3, 3]), (3, 3))
+
+    def test_rest_window(self):
+        # the live schedule: 8 load keys (+60 first), rests of 300 before keys 8 and 9
+        sched = keyinj.parse(SCHED)
+        self.assertEqual(wgd.rest_window(0, sched, 0, 500), (0, 60, 30))
+        self.assertEqual(wgd.rest_window(8, sched, 1000, 500), (1000, 1299, 1149))
+        self.assertEqual(wgd.rest_window(10, sched, 2000, 500), (2000, None, 2250))
+        one = keyinj.parse("gap=0 rest=0 esc esc")      # a delay of 0 behaves like 1
+        self.assertEqual(wgd.rest_window(0, one, 0, 500)[1], 1)
+        self.assertEqual(wgd.rest_window(1, one, 7, 500)[1], 7)
+
+    def old_rule(self, members):
+        return wgd.settle([st for _, st in members])[1] >= 2
+
+    def test_snapshot_on_the_typing_tick(self):
+        """A real checkpoint whose last snapshot was taken on the tick its key went into the
+        buffer, the game having already changed state: the old rule left it unsettled; left
+        out, the snapshots before it settle."""
+        data, sched, members = settle_case("late")
+        j = wgd.judge(members, data["k"], sched, data["tail"])
+        typed = j["window"][1]
+        self.assertGreaterEqual(members[-1][0]["tick"], typed)
+        self.assertNotEqual(members[-1][1], members[-2][1])
+        self.assertFalse(self.old_rule(members))
+        self.assertEqual(j["status"], "settled")
+        self.assertEqual(j["late"], sum(e["tick"] >= typed for e, _ in members))
+        self.assertGreater(j["late"], 0)
+        self.assertEqual(j["state"], members[-1 - j["late"]][1])
+
+    def test_sparse_window(self):
+        """Two alike snapshots of a battle still loading, early in the window, and none after
+        (a real sequence thinned to such a sampling gap): the old rule called it settled, in a
+        state other than the one the checkpoint settles in at 4 runs at once (`reference`); the
+        new rule does not judge it."""
+        data, sched, members = settle_case("sparse")
+        j = wgd.judge(members, data["k"], sched, data["tail"])
+        self.assertTrue(self.old_rule(members))
+        reference = tuple(data["reference"][f] for f in S.SCALARS + S.DERIVED + S.BLOCKS)
+        self.assertNotEqual(members[-1][1], reference)
+        self.assertEqual((members[-1][0][S.TURN], members[-1][0][S.COUNT]), (0, 0))
+        self.assertGreaterEqual(j["settled_snaps"], 2)
+        self.assertLess(members[-1][0]["tick"], j["half"])
+        self.assertEqual(j["status"], "unsettled")
+
+    def test_close_snapshots_of_a_changing_state(self):
+        """A state that changes every few dozen ticks, sampled densely: the window's last two
+        snapshots happen to agree. Both lie in the second half, so the run does not span the
+        window's middle and the checkpoint is not judged (at 4 runs at once it is not judged
+        either: no two snapshots agree)."""
+        data, sched, members = settle_case("close")
+        j = wgd.judge(members, data["k"], sched, data["tail"])
+        self.assertTrue(self.old_rule(members))
+        n = j["settled_snaps"]
+        self.assertGreaterEqual(n, 2)
+        self.assertGreaterEqual(j["kept"][-n][0]["tick"], j["half"])
+        changes = sum(a[1] != b[1] for a, b in zip(members, members[1:]))
+        self.assertGreater(changes, 5)
+        self.assertEqual(j["status"], "unsettled")
+
+    def test_refuses_capture_order(self):
+        data, sched, members = settle_case("late")
+        with self.assertRaises(ValueError):
+            wgd.judge(members[::-1], data["k"], sched, data["tail"])
+        with self.assertRaises(ValueError):
+            wgd.judge(members + members[-1:], data["k"], sched, data["tail"])
+
+    def test_always_changing(self):
+        """A real checkpoint whose state changes all through the window stays not judged."""
+        data, sched, members = settle_case("changing")
+        j = wgd.judge(members, data["k"], sched, data["tail"])
+        self.assertGreater(len(members), 2)
+        self.assertEqual(j["settled_snaps"], 1)
+        self.assertEqual(j["status"], "unsettled")
+
+    def test_snapshot_between_read_count_and_read_tick(self):
+        """keyinj.S counts a read one instruction before it stores the read tick: a snapshot
+        taken in between carries the previous read tick. The window starts at the latest read
+        tick of the group, so the judgement is the same as without it."""
+        data, sched, members = settle_case("late")
+        e0, st0 = members[0]
+        stale = [(dict(e0, last_read_tick=e0["last_read_tick"] - 37), st0)] + members[1:]
+        a, b = (wgd.judge(m, data["k"], sched, data["tail"]) for m in (stale, members))
+        for f in ("status", "settled_snaps", "state", "window", "half", "late"):
+            self.assertEqual(a[f], b[f], f)
 
 
 class LEAndSymbols(unittest.TestCase):

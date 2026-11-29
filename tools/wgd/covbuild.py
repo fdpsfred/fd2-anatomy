@@ -36,8 +36,15 @@ def build(timeout: int = 300) -> int:
     # No asm_align gate: -ep puts CALL __PRO at the entry of every function, the hand-assembly
     # ones included, so this build's code is by design not the program compared with the
     # original; the uninstrumented build of the same src/ is the gated one.
-    return build_fd2.build(COV_DIR, extra_cf="-ep", extra_objs=[OBJ_NAME], with_map=True,
-                           timeout=timeout, gate=False)
+    # FD2_PORTABLE_C: the default build writes fd2_save_compute_checksum, fd2_save_crypt_buffer
+    # and fd2_apply_palette_remap_run as a frameless C wrapper around #pragma aux assembly that
+    # sets up its own frame and reads its arguments at [ebp+8]. -ep gives every wrapper a frame
+    # of its own (push ebp / mov ebp,esp / call __PRO), so the assembly would read the return
+    # address as its first argument (and the save-load cipher run over all memory). Their
+    # portable C versions are the same functions, checked against the assembly ones by
+    # input/output differential (tools/func_io).
+    return build_fd2.build(COV_DIR, extra_cf="-ep -DFD2_PORTABLE_C", extra_objs=[OBJ_NAME],
+                           with_map=True, timeout=timeout, gate=False)
 
 
 if __name__ == "__main__":

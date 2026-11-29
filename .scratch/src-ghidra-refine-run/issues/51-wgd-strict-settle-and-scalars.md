@@ -1,6 +1,6 @@
 # 51: 整局差分改嚴的穩定判定
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: (none)
 
 ## What to build
@@ -26,3 +26,16 @@ golden 獨有的 9 個狀態欄位加進比對，改由[第 65 張](65-wgd-nine-
 依據：[spec](../spec.md)。
 
 ## Comments
+
+- 規則（`wgd.judge`，兩邊相同）：快照先依 BIOS tick 排序、同一 tick 只算一張；排除拍在送鍵 tick（讀鍵 tick ＋ 延遲 − 1，第一個鍵是 tick「延遲」）與之後的快照；結尾連續相同的狀態至少兩張，而且跨過靜置窗口的中點（第一張在前半、最後一張在後半）才算穩定。排程結束的檢查點窗口長度取 `tail`。
+- 「延伸到靜置窗口的後半」原本試做成「最後一張在後半」，同時 8 個那一輪有一個反例：`ch01_macro_1` k=1809 的狀態每 40～60 tick 就變（種子與 runtime_char），同時 4 個那一輪判定不了，同時 8 個時快照密，窗口後段剛好有兩張相同而被判成穩定。改成「跨過中點」後擋下，且正常負載下一個判定都不少（與「後半沒看到變化」相比，跨過中點對窗口前半沒拍到的那段也有要求）。
+- 解碼原本依快照的複製順序，但 autosave 槽檔被複製出來的順序不一定是存檔順序，同一個槽也會被複製兩次：同時 8 個時 143 個執行中有 97 個順序亂掉、92 個有非相鄰的重複，同時 4 個時 286 個中有 1 個順序亂掉（`ch01_macro_2` 重建版）。重複的那張會被當成另一張相同狀態，所以解碼改成依模擬時間排序並去重，`run.json` 記 `out_of_order`。槽檔為什麼會晚複製或重複複製沒有查明（DOSBox-X 的槽寫入時機），解碼不再依賴複製順序。
+- 真實執行（`tools/wgd/settle_check.py`，報告在 `workspace/wgd/settle_check/`）：
+  - 同時 4 個、沒有其他負載跑完整案例集（`cases.py run --all --jobs 4`，143 個案例全部一致）：3533 個檢查點中兩邊都穩定的從舊規則的 3524 個變成 3529 個，沒有任何一個檢查點從可判定變成不可判定。舊規則只有一邊穩定的 6 個中，5 個是拍在送鍵那一 tick（`ch02_macro_1` k=1548、`ch09_macro_1` k=164、`ch21_macro_2` k=322、`ch28_macro_1` k=1548、`ch29_macro_2` k=1638，都是原版那一邊），新規則下兩邊都穩定；剩下的 `ch04_macro_1` k=424 是重建版在窗口裡只拍到 1 張，新舊規則都只在原版一邊穩定。兩邊都一直在變的 3 個（`ch01_macro_1` k=1757、1809，`ch05_macro_2` k=1539）仍判定不了。
+  - 同時 8 個再跑一次原版：判成穩定的 2670 個檢查點狀態全部與同時 4 個那一輪相同，沒有只在同時 8 個時穩定的檢查點；543 個一張都沒拍到、320 個判定不了；每個執行的牆鐘約慢 4 倍，`ch30_macro_2`、`ch30_end_turn` 超過牆鐘上限。
+  - 這一輪同時 8 個的模擬反而比較慢、快照比同時 4 個密，沒有重現「窗口裡只拍到前段兩張」的稀疏取樣，所以 `sparse.json` 依測試策略票 04 那一輪實測的取樣（`ch01_end_turn` k=8 只拍到窗口第 13、18 tick）抽稀：取同時 8 個那一輪 `ch22_end_turn` k=8 窗口前 18 tick 的兩張（第 5、18 tick，戰場還在載入），做法寫在資料的 `note`。
+- 測試資料 `tools/wgd/testdata/settle/` 四份（`late`、`sparse`、`close`、`changing`），`test_wgd.py` 的 `Settle`；`test_cases.py` 加上複製順序亂掉、重複複製時的解碼測試。
+- 跑測試時發現兩個既有的問題，當下修掉：
+  - 涵蓋率版（`covbuild.py`）從第 27 張（`e5ccc3ac`）起執行就卡住（以該 commit 與前一個 commit 各建一次涵蓋率版跑短案例確認）：三個手寫組語函式的 C 外殼沒有 frame、`#pragma aux` 本體自己建 frame 並從 `[ebp+8]` 讀參數，`-ep` 替外殼加上 `push ebp; mov ebp,esp; call __PRO`，本體因此把返回位址當成第一個參數，讀檔的存檔解密以指標值當長度 XOR 整片記憶體。涵蓋率版改加 `-DFD2_PORTABLE_C`，這三個函式用可攜 C 版（與組語版以輸入輸出差分確認相同）。`test_cases.py` 因此 4 項失敗，修正後全過。
+  - `tools/timing/test_timing.py` 的 `test_asm_equals_original` 失敗（`ani_decode.md`）：第 49 張（`c28ae7fb`）給 `build_fd2.build()` 加了 `src=SRC, libs=LIBS` 參數，預設值在定義時就固定，之後改模組 `build_fd2.SRC` 再呼叫的 `tools/src_ghidra_refine/proto_asmalign_build.py`（試做組語版）與 `tools/asm_align/test_asm_align.py`（static 建置）因此都編了原本的 src/。改成預設 `None`、呼叫時才讀模組的 `SRC`／`LIBS`。
+  - `test_cases.py` 的 `test_heap_size_against_src_mallocs` 從第 2 階段（`bc79f2c7`）把 `malloc(0x1E00)` 改成 `malloc(BATTLE_CHAR_CAPACITY * RUNTIME_CHAR_SIZE)` 起失敗：測試只認數字字面值。改成從 `src/include/` 讀 enum 與 `#define` 的值計算乘積。

@@ -97,8 +97,10 @@ OBJ_OVERRIDE = {"life/main.c": "lifemain"}
 MAIN_OBJ = "lifemain"
 
 
-def src_obj_list(src=SRC):
-    """[(rel, obj)] for every src/*.c, obj stems unique <=8 chars. No tests/ dep."""
+def src_obj_list(src=None):
+    """[(rel, obj)] for every src/*.c (src None = the module's SRC at the call), obj stems
+    unique <=8 chars. No tests/ dep."""
+    src = SRC if src is None else src
     items, reserved = [], set()
     for p in sorted(src.rglob("*.c")):
         rel = p.relative_to(src).as_posix()
@@ -151,9 +153,12 @@ def gen_build_bat(src_list):
     return "\n".join(L) + "\n"
 
 
-def gen_conf(exe_dir=EXE_DIR, cf=CF, src=SRC, libs=LIBS):
+def gen_conf(exe_dir=EXE_DIR, cf=CF, src=None, libs=None):
     """Independent DOSBox conf: C:=src, D:=Watcom, E:=our isolated exe_dir,
-    F:=libs. Autoexec sets the env + CF and runs our src-only build.bat."""
+    F:=libs (None = the module's SRC / LIBS at the call). Autoexec sets the env + CF and
+    runs our src-only build.bat."""
+    src = SRC if src is None else src
+    libs = LIBS if libs is None else libs
     lines = [
         "[sdl]", "output=surface",
         "[cpu]", "core=auto", "cputype=pentium_mmx", "cycles=max",
@@ -195,7 +200,7 @@ def parse_warnings(txt):
 
 
 def build(exe_dir=EXE_DIR, extra_cf="", extra_objs=(), with_map=False, timeout=300,
-          gate=True, src=SRC, libs=LIBS):
+          gate=True, src=None, libs=None):
     """Compile src/ and link exe_dir/out/FD2.EXE; 0 iff it was produced with 0 undefined
     symbols and 0 warnings and the asm_align gate passed. The production build is build(EXE_DIR). A variant
     (tools/wgd/covbuild.py) gets its own exe_dir, extra_cf appended to CF, and extra_objs: .obj
@@ -204,7 +209,10 @@ def build(exe_dir=EXE_DIR, extra_cf="", extra_objs=(), with_map=False, timeout=3
     a (functions, records) pair = the gate with those files; False = no gate, only for a build
     whose code is by design not the program compared (-ep instrumentation, a modified src copy,
     a mainline commit rebuilt for the shared cache: it passed the gate when it was merged).
-    src, libs: the source tree and the vendor library tree, by default this checkout's."""
+    src, libs: the source tree and the vendor library tree; None = the module's SRC / LIBS as
+    they are at the call (callers that build a patched copy of src/ set build_fd2.SRC)."""
+    src = SRC if src is None else src
+    libs = LIBS if libs is None else libs
     if gate:
         with_map = True
     out = exe_dir / "out"

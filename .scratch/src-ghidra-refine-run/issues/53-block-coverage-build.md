@@ -30,3 +30,5 @@ Blocked by: 50
 依據：[spec](../spec.md)。
 
 ## Comments
+
+- 來自第 51 張：`-ep` 插樁與三個手寫組語函式（`fd2_save_compute_checksum`、`fd2_save_crypt_buffer`、`fd2_apply_palette_remap_run`）不相容。這三個函式是沒有 frame 的 C 外殼包著自己建 frame、從 `[ebp+8]` 讀參數的 `#pragma aux` 組語，`-ep` 替外殼加上 `push ebp; mov ebp,esp; call __PRO`，組語就把返回位址當成第一個參數。`tools/wgd/covbuild.py` 已改加 `-DFD2_PORTABLE_C`（這三個函式用可攜 C 版），`test_cases.py` 全過。`tools/fd2_play/build_replay.py --cov`（`-ep -DFD2_COV`，只有 `tools/src_ghidra_refine/` 的試做腳本在用）有同樣的問題、尚未修正也未驗證：本票改做不加 `-ep` 的涵蓋率版時，一併決定 replay 的涵蓋率版改加 `-DFD2_PORTABLE_C` 並以一次 replay 驗證，或隨 `-ep` 一起淘汰。本票的 `INT 3` 做法只替換區塊第一個 byte、不改 frame，沒有這個問題。

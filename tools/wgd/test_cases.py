@@ -232,9 +232,29 @@ class HeapAndExceptions(unittest.TestCase):
         battle array: the largest of the mallocs src/ assigns to the runtime_char pointer, the
         other being the title attract's)."""
         import re
-        pat = re.compile(r"\b%s\s*=\s*\([^)]*\)\s*malloc\(\s*(0x[0-9A-Fa-f]+|\d+)\s*\)"
+        # src/ writes these lengths as products of named constants (enum members and #defines
+        # of src/include/, e.g. BATTLE_CHAR_CAPACITY * RUNTIME_CHAR_SIZE)
+        num = r"(0x[0-9A-Fa-f]+|\d+)"
+        consts = {}
+        for h in sorted((REPO / "src" / "include").glob("*.h")):
+            text = h.read_text(encoding="latin-1")
+            for m in re.finditer(r"^\s*(?:#define\s+(\w+)\s+|(\w+)\s*=\s*)%s\b" % num, text,
+                                 re.M):
+                consts.setdefault(m.group(1) or m.group(2), int(m.group(3), 0))
+
+        def value(expr):
+            terms = [t.strip() for t in expr.split("*")]
+            out = 1
+            for t in terms:
+                if not re.fullmatch(num, t) and t not in consts:
+                    self.fail("malloc(%s): %r is neither a number nor a constant with an "
+                              "explicit value in src/include/" % (expr, t))
+                out *= int(t, 0) if re.fullmatch(num, t) else consts[t]
+            return out
+
+        pat = re.compile(r"\b%s\s*=\s*\([^)]*\)\s*malloc\(([\w\s*]+)\)\s*;"
                          % S.POINTERS["RUNCHAR"])
-        runchar = {int(m.group(1), 0) for p in sorted((REPO / "src").rglob("*.c"))
+        runchar = {value(m.group(1)) for p in sorted((REPO / "src").rglob("*.c"))
                    for m in pat.finditer(p.read_text(encoding="latin-1"))}
         self.assertEqual(len(runchar), 2)
         battle = max(runchar)
@@ -333,21 +353,57 @@ class Unsampled(unittest.TestCase):
             (run / "game").mkdir()
             shutil.copyfile(shared_cache.game_dir() / "FDFIELD.DAT", run / "game" / "FDFIELD.DAT")
             meta = json.loads((src / "run.json").read_text(encoding="utf-8"))
+            real = json.loads((src / "checkpoints.json").read_text(encoding="utf-8"))["checkpoints"]
             snaps = []
             for k in (8, 9, 10):
                 if k in drop:
                     continue
-                for i in range(2):      # two moments of the settled state
+                # two moments of the settled state, at the real run's first and last tick of it
+                for tick in real[str(k)]["ticks"]:
                     name = "%03d.sav" % len(snaps)
                     shutil.copyfile(src / "snap" / ("k%05d.sav" % k), run / "snap" / name)
-                    snaps.append({"snap": name, "t": 0, "keys_read": k, "tick": 1000 * k + i,
-                                  "last_read_tick": 1000 * k})
+                    snaps.append({"snap": name, "t": 0, "keys_read": k, "tick": tick,
+                                  "last_read_tick": real[str(k)]["window"][0]})
             meta["snapshots"] = snaps
             sched = keyinj.parse(SCHED)
             with contextlib.redirect_stdout(io.StringIO()):
                 cps = wgd.decode(run, meta, sched, dosrun.ORIGINAL_EXE, None)
             with self.subTest(drop=drop):
                 self.assertEqual({str(k): c["status"] for k, c in cps.items()}, expect)
+
+    def test_capture_order_does_not_matter(self):
+        """The slot files are not always copied in the order they were saved, and one can be
+        copied twice: decode the live run's snapshots captured newest first, with one moment
+        copied again at the end. Every checkpoint settles in the state of the real run, the
+        repeat counts once, and last.sav is the latest moment."""
+        src = TEST / CASE / "orig"
+        real = json.loads((src / "checkpoints.json").read_text(encoding="utf-8"))["checkpoints"]
+        run = TEST / "reordered" / "orig"
+        shutil.rmtree(run.parent, ignore_errors=True)
+        (run / "snap").mkdir(parents=True)
+        (run / "game").mkdir()
+        shutil.copyfile(shared_cache.game_dir() / "FDFIELD.DAT", run / "game" / "FDFIELD.DAT")
+        meta = json.loads((src / "run.json").read_text(encoding="utf-8"))
+        moments = [(k, tick) for k in (8, 9, 10) for tick in real[str(k)]["ticks"]]
+        order = moments[::-1] + [moments[2]]        # newest first, then k=9's first again
+        snaps = []
+        for k, tick in order:
+            name = "%03d.sav" % len(snaps)
+            shutil.copyfile(src / "snap" / ("k%05d.sav" % k), run / "snap" / name)
+            snaps.append({"snap": name, "t": 0, "keys_read": k, "tick": tick,
+                          "last_read_tick": real[str(k)]["window"][0]})
+        meta["snapshots"] = snaps
+        with contextlib.redirect_stdout(io.StringIO()):
+            cps = wgd.decode(run, meta, keyinj.parse(SCHED), dosrun.ORIGINAL_EXE, None)
+        for k in (8, 9, 10):
+            self.assertEqual(cps[k]["status"], "settled", k)
+            self.assertEqual(cps[k]["state"], real[str(k)]["state"], k)
+            self.assertEqual(cps[k]["settled_snaps"], 2, k)
+            self.assertEqual(cps[k]["ticks"], real[str(k)]["ticks"], k)
+        self.assertEqual(meta["out_of_order"], len(order) - 1)
+        self.assertEqual(sum(1 for e in snaps if e.get("duplicate")), 1)
+        self.assertEqual((run / "snap" / "last.sav").read_bytes(),
+                         (src / "snap" / "k00010.sav").read_bytes())
 
 
 class Selection(unittest.TestCase):
