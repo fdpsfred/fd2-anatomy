@@ -215,11 +215,12 @@ def build(exe_dir=EXE_DIR, extra_cf="", extra_objs=(), with_map=False, timeout=3
     obj_dir.mkdir(parents=True, exist_ok=True)
     src_list = src_obj_list(src)
 
-    io.open(exe_dir / "fd2.lnk", "w", encoding="latin-1", newline="\n").write(
-        gen_lnk(src_list, with_map, extra_objs))
-    io.open(exe_dir / "build.bat", "w", encoding="latin-1", newline="\r\n").write(gen_build_bat(src_list))
     conf = exe_dir / "fd2build.conf"
-    io.open(conf, "w", encoding="latin-1", newline="\n").write(gen_conf(exe_dir, cf, src, libs))
+    for path, newline, text in ((exe_dir / "fd2.lnk", "\n", gen_lnk(src_list, with_map, extra_objs)),
+                                (exe_dir / "build.bat", "\r\n", gen_build_bat(src_list)),
+                                (conf, "\n", gen_conf(exe_dir, cf, src, libs))):
+        with io.open(path, "w", encoding="latin-1", newline=newline) as f:
+            f.write(text)
 
     exe, done, bout, mp = out / "FD2.EXE", out / "build.done", out / "build.out", out / "fd2.map"
     for f in (exe, done, bout, mp):

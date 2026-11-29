@@ -1,0 +1,77 @@
+# tools/code_compare/ -- 兩次重建版建置的逐函式機器碼比對
+
+比對重建版自己的兩次建置（通常是改寫前與改寫後，也可以是任意兩個建置），列出機器碼不同的函式、內容不同的資料區段與受影響的函式。它只回答「這次改動有沒有改變編譯結果」，程式碼不和原版比：與原版行為是否一致由靜態 review 與以原版為正解的差分負責。唯一和原版比的是 `vs-original`：把指定的資料符號對原版逐 byte 比對。第 3 階段依它的結果決定關卡走快速通道還是完整路徑，也用它取得受影響函式名單、區塊涵蓋要查的改變指令，以及合併前判斷主線同期改動有沒有交集。
+
+## 元件
+
+| 檔案 | 用途 |
+|---|---|
+| `code_compare.py` | 比對工具。`compare OLD NEW` 比兩個建置；`coverage BUILD` 列出走訪與 fixup 位置都沒有比到的程式碼非零 byte；`vs-original BUILD NAME...` 把指定的資料符號對原版逐 byte 比對。建置可以給資料夾（內有 `FD2.EXE` 與 `fd2.map`，或在其 `out/` 底下）、`base`（這個 checkout 所接的主線 commit：`HEAD` 與 `main` 的 merge-base；`base:分支` 換成別的主線分支），或 git commit；commit 的建置經 `tools/shared_cache/` 的 `mainline_build` 取得。LE 映像的讀法與套用內部 fixup 沿用 `tools/asm_align/` 的 `Image`；只接受 32-bit offset 的 fixup（其他種類一律無法判斷），所以每個 fixup 都是 4 byte。 |
+| `OrigSymbols.java` | `vs-original` 用的 Ghidra script（唯讀）：列出 FD2.LE 預設位址空間中每個函式與標籤的名稱、位址，以及 Ghidra 在該位址定義的資料項目長度。 |
+| `test_code_compare.py` | 測試（見「測試」）。 |
+
+## 方法
+
+**符號**：wlink map（`option map`、`option statics`）的每個符號是一個比對單位；map 的段 N 就是 LE 物件 N，物件 1 是程式碼。物件 1 的符號是函式，其他物件的符號是資料區段。static（map 旗標 `s`）以「名稱@模組」當 key，模組取 map 的 Module 行（`.obj` 取括號中的原始檔路徑，例如 `life/main.c`；程式庫取程式庫檔名加模組，例如 `CLIB3S.LIB(cstart)`），所以不同模組的同名 static 分得開；其他符號以名稱當 key。
+
+**函式**：從入口沿控制流走訪，只比走得到的指令，函式後面的對齊填充長度改變不會誤報。
+- `JMP`、`Jcc`、`CALL` 的相對目標在程式碼物件內、又不是別的符號的入口時就跟過去：分段放置的本體在哪裡都走得到，被呼叫的無名程式碼併入呼叫端。目標是別的入口時只當引用。
+- `RET`、間接 `JMP`、`INT3`、`HLT`、`UD2`、遠程 `JMP` 結束該路徑；間接 `CALL` 與 `INT n` 繼續下一條指令。
+- 另外的起點：落在函式範圍（入口到下一個程式碼符號）內、本身不是 fixup 位置也不是入口的 fixup 目標（經資料指標進入的程式碼、`switch` 的各個 case）。
+- 跳躍表：指令的 fixup 目標若在程式碼物件內、本身又是 fixup 位置，從它起連續的 fixup 位置就是一張表，歸給這條指令。Watcom 把表放在前一個函式的範圍裡，所以不依表所在的範圍歸屬。
+
+每條走到的指令以「fixup 欄位與相對跳躍欄位清成 0 的 bytes」加上這些欄位的目標比對，依走訪順序逐條比。目標落在本函式的範圍內時寫成相對入口的位移；其他目標（包括走訪跟進別的函式範圍裡的共用尾段：它隨那個範圍移動，只有那個函式改變時符號寫法不變）同時記成「下方最近符號＋位移」與「上方最近符號－位移」（物件內在那一側沒有符號時，以 `obj<N>.head`——與物件開頭那段資料區段同名，所以引用它的函式也找得到——或 `obj<N>.end` 代替），任一種相同就算同一目標：COMDEF 位移時兩種寫法至少一種不變，折疊基底（`table[i - 1]` 指進前一個符號體內，見 `rebuild_info/equivalence/rules.md`「跨符號讀取不變式」）也比得到。相對跳躍的目標落在所有物件以外時（CRT 中解碼出來的假指令），保留原始 bytes。
+
+**資料區段**：每個符號到下一個符號（最後一個到物件結尾），加上物件開頭到第一個符號的一段（名為 `obj<N>.head`）；同一位址的多個名稱各自得到同一段。區段中的 fixup 位置以同樣的兩種寫法比目標，其餘逐 byte 比，BSS 也照映像（全 0）比。以任一種寫法引用到不同資料區段的函式，列為受資料影響。
+
+**改名**：只有一邊有的名稱，以「不含任何符號名稱的內容雜湊」在兩邊的單邊名稱中都唯一時配成改名對；函式與資料分開配對。比對每個目標時都套用改名。沒配到的算新增或刪除，屬於不同。
+
+**LE 標頭**：DOS stub、模組旗標與固定欄位（格式、CPU、OS、頁大小、模組版本、物件數、自動資料物件、heap 大小）、入口與初始 ESP（以目標的寫法比）、每個物件的旗標。由內容決定的大小、位移、頁數、checksum 不比。
+
+**資料符號對原版（`vs-original`）**：唯一和原版比的功能，只比指定的資料符號，用來確認一次改動碰到的資料（例如改了初值或型別的表）仍與原版逐 byte 相同。比對範圍是 Ghidra 在同名標籤定義的資料項目長度（重建版的區段比它短就判定不同）；兩邊的 fixup 位置要相同，指標目標以兩種寫法任一相同為準，重建版名稱去掉 `@模組` 再和 Ghidra 的名稱比；其餘 byte 逐一比。原版的名稱與資料長度取自執行中的 Ghidra（`OrigSymbols.java`），Ghidra 的預設名稱（`LAB_`、`DAT_` 等，同 `tools/asm_align/` 的 `AUTO_NAME`）不當名稱。不提供「比全部資料」：重建版與 Ghidra 切符號的粒度不同（Ghidra 在表中段有標籤、重建版一張表一個符號），逐一比全部只會得到大量不是問題的不同。結果為 `same`、`different`（附第一個不同的位移或不同的指標）、`missing`（Ghidra 沒有這個名稱或同名在兩個位址）、`no-item`（該位址沒有定義的資料項目）；全部 `same` 時結束碼 0，否則 1，指定的名稱不在建置中結束碼 2。
+
+## 輸出
+
+`workspace/code_compare/<tag>/compare.json`（與同名 `.txt` 摘要）：
+
+| 欄位 | 內容 |
+|---|---|
+| `identical` | 機器碼、資料與 LE 標頭全部相同。此時印出 `ALL SAME`，結束碼 0；有任何不同結束碼 1；輸入無法判斷（檔案讀不到、LE 損壞或有 32-bit offset 以外的 fixup、map 有不認得的符號行或位移超出物件的符號、同一 key 出現在兩個位址）結束碼 2。 |
+| `functions.different` / `only_old` / `only_new` / `renamed` / `affected_by_data` | 機器碼不同的函式、只有一邊有的函式、改名對、引用不同資料區段的函式（後者以新建置的名稱列出，不含已列在 `different` 的）。 |
+| `data.different` / `only_old` / `only_new` / `renamed` | 資料區段的同類結果。 |
+| `header` | 不同的標頭欄位與兩邊的值。 |
+| `fingerprints.old` / `.new` | 每個函式的指紋：正規化後指令序列的 sha256，目標只用「下方最近符號＋位移」的寫法。指紋相同保證比對判定相同，反之不保證（例如只有上方寫法相同的 COMDEF 位移），所以拿指紋判斷過期的一方只會偏保守。 |
+| `changed_instructions` | 兩邊都有、機器碼不同的每個函式，在新建置中被序列差分標為改變的指令位址：`replace`、`insert`；`delete` 記在刪除點之後的那條新建置指令（`delete-at-end` 記在最後一條）。兩邊的指令序列依走訪順序以 `difflib` 對齊，長度相同的取代段再以兩種寫法的目標規則逐條確認。 |
+
+`coverage` 的輸出是 `workspace/code_compare/<tag>/coverage.json` 與 `.txt`：每段沒被比到的非零 byte 的位址、長度、所在符號與內容。`vs-original` 的輸出是 `workspace/code_compare/<tag>/vs_original.json` 與 `.txt`：每個指定符號的結果與說明。
+
+## 已知誤報的方向
+
+誤報都在保守方向（判定不同、實際上沒有改變行為），沒有已知的漏報：
+- 沒有名字的資料（例如 CRT 字串）從一個符號的尾巴搬到另一個符號的尾巴：兩個區段都判定不同，引用它們的函式列為受影響。
+- 兩個名稱互換（兩張表的名字對調）：兩個區段與引用它們的函式判定不同；讀緊鄰在前的另一張表、只以「上方最近符號」寫法碰到互換的表的函式也列為受影響。
+- 函式內只有區塊的擺放位置改變（每條指令相同、相對入口的位移或落下的下一條不同）也判定不同。
+
+## 機器碼相同仍不代表行為相同的情況
+
+依賴相鄰符號的執行期越界讀取：資料版面因 COMDEF 位移或改名而改變，但程式碼與資料內容都不變時，本工具判定相同，越界讀到的鄰居卻已經不同。這類讀取違反「跨符號讀取不變式」，由 `tools/oob_index_audit/` 與第 3 階段「找差異」的步驟負責，不在本工具的判定範圍內。
+
+## 測試
+
+`python tools/code_compare/test_code_compare.py [-k Unit|Head|VsOriginal|History]`（以 WMI 開獨立的 process 執行；快取沒有的建置要 DOSBox-X 與 Watcom，`VsOriginal` 要執行中的 Ghidra 開著 FD2.LE）：
+
+- `Unit`：兩種寫法的目標規則、物件開頭區段的目標名稱與區段 key 相同、模組 key、改名只配唯一者、改變指令位址的四種標記（取代、插入、刪除、刪除在結尾）與「另一種寫法相同就不算改變」。
+- `Head`：HEAD 的主線建置（`shared_cache.mainline_build`）。自己比自己全部相同；突變測試：每個函式走到的每個非 fixup byte 逐一改掉、每個 fixup 改指向同物件的另一個符號、每個資料區段的每個非 fixup byte 逐一改掉、每個比對的標頭欄位改掉，全部要判定不同（標頭改壞到讀不出 LE 時判定無法判斷，也不會說相同），沒有漏報；不在任何函式走訪與資料區段內的 fixup 不得位於遊戲函式；CLI 對改過一個程式碼 byte 或資料 byte 的 EXE 檔回傳 1、相同回傳 0、讀不到回傳 2；涵蓋檢查：遊戲函式（`fd2_*` 與 `main`）中沒被比到的非零 byte 必須是 `RET`／`JMP` 之後的 Watcom 對齊填充編碼，其餘必須在程式庫模組（CRT）裡，或是程式碼物件開頭第一個符號之前的一段（CRT 啟動碼的 `BEGTEXT`）。
+- `StaticModules`：在 HEAD 匯出的 src/ 中，兩個不同資料夾各自的第一個 `.c` 加上同名的 static 變數與讀它的函式後建置（存在共用快取的 `code_compare_variant` namespace）：兩個 static 以「名稱@模組」分開、模組正確，每個讀取函式只引用自己模組的那一個，比對結果列為新增。
+- `VsOriginal`：已知與原版相同的 4 個資料符號（`data_fd2_battle_item_effect_table`、`data_fd2_orphan_packed3_table`、`data_fd2_battle_teleport_dest_world_x`／`_y`）判定相同，沒有指標的另以兩邊映像的原始 bytes 交叉比對；第一個符號的每個非 fixup byte 改掉都判定不同；第一個有指標且判定相同的資料符號，指標改指向下一個符號後判定不同；CLI 的結束碼。
+- `History`：git 歷史中的 commit 與它的第一個父 commit 各建置一次（以本 checkout 的 `tools/fd2_build/build_fd2.py` 建置匯出的 `src/`、`libs/`，因為這些 commit 早於 `shared_cache` 需要的建置選項；建置存在共用快取的 `code_compare_history` namespace，輸入是 commit 與建置 script）。改名、參數改名、struct 欄位改名、protos 去重、移除除錯碼各類共 9 筆全部相同，且單邊名稱全部自動配成改名對；修折疊基底 bug（`68bddc10`）只有 `fd2_run_revive_menu_main` 不同，改變指令位址與兩邊範圍逐條線性反組譯的差異相同（1 條）；關掉數學 intrinsic（`15d32073`）只有 3 個函式不同、正好在加上 `__NO_MATH_OPS` 的 3 個 `.c` 各一個；加 const（`b6a9b9cb`）程式碼全部相同，2 個資料區段不同，受影響的 5 個函式正好是兩邊引用這兩個區段的函式；成對互換兩張表的名稱（`12b906f0`）5 個函式與 2 個資料區段不同，兩個區段的內容正好互換，不同的函式都以「下方最近符號」引用其中一張，受影響的函式只以「上方最近符號」碰到它們。
+
+## 跑法
+
+```bash
+python tools/code_compare/code_compare.py compare <改寫前建置或 commit> <改寫後建置或 commit> [--tag T]
+python tools/code_compare/code_compare.py compare base workspace/fd2_build/exe      # 所接的主線 commit vs 這個 checkout 的建置
+python tools/code_compare/code_compare.py compare base main                        # 合併前：所接的 commit 之後主線改了哪些函式
+python tools/code_compare/code_compare.py coverage workspace/fd2_build/exe
+python tools/code_compare/code_compare.py vs-original workspace/fd2_build/exe data_fd2_battle_item_effect_table
+```
