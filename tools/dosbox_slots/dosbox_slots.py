@@ -329,6 +329,7 @@ class Slot:
         self.tool = tool
         self.index: int | None = None
         self.waited = 0.0
+        self.limit: int | None = None     # the limit the slot was taken under
         self.inherited = False
         self._fd: int | None = None
         self._job: _Job | None = None
@@ -343,10 +344,11 @@ class Slot:
             t0 = time.time()
             d = slot_dir()
             while self._fd is None:
-                for i in range(limit()):
+                cap = limit()
+                for i in range(cap):
                     fd = _try_lock(d / ("slot-%d.lock" % i))
                     if fd is not None:
-                        self._fd, self.index = fd, i
+                        self._fd, self.index, self.limit = fd, i, cap
                         break
                 else:
                     time.sleep(POLL_SECONDS)
@@ -357,7 +359,7 @@ class Slot:
                 _append_wait({"acquired": datetime.datetime.now().isoformat(timespec="seconds"),
                               "worktree": str(REPO), "tool": self.tool,
                               "wait_s": "%.3f" % self.waited, "slot": self.index,
-                              "limit": limit(), "pid": os.getpid()})
+                              "limit": self.limit, "pid": os.getpid()})
         except BaseException:
             self.release()
             raise
@@ -371,7 +373,7 @@ class Slot:
         """Start a process that launches DOSBox-X itself under this slot, without a slot of its
         own; it must not launch more than one DOSBox-X at a time."""
         env = dict(kw.pop("env", None) or os.environ)
-        env[HELD_ENV] = "%s:%s" % (os.getpid(), self.index)
+        env[HELD_ENV] = "1"
         return self._start(cmd, env=env, **kw)
 
     def _start(self, cmd: Sequence[str], **kw) -> subprocess.Popen:

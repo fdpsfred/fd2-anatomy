@@ -267,11 +267,13 @@ def _build_commit(sha: str, repo: Path, dest: Path, timeout: int) -> None:
         # The export has no tools/dosbox_slots/ and a commit older than it would not take a slot,
         # so this process holds the slot the exported script's DOSBox-X runs under; this
         # checkout's dosbox_slots goes on PYTHONPATH for an exported script that imports it.
-        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "dosbox_slots"))
+        # Imported here, not at the top: dosbox_slots imports this module for cache_root().
+        slots_dir = str(Path(__file__).resolve().parents[1] / "dosbox_slots")
+        if slots_dir not in sys.path:
+            sys.path.insert(0, slots_dir)
         import dosbox_slots
         env = dict(os.environ)
-        paths = [str(Path(dosbox_slots.__file__).parent)]
-        env["PYTHONPATH"] = os.pathsep.join(paths + ([env["PYTHONPATH"]] if env.get("PYTHONPATH") else []))
+        env["PYTHONPATH"] = os.pathsep.join([slots_dir] + ([env["PYTHONPATH"]] if env.get("PYTHONPATH") else []))
         with dosbox_slots.slot("mainline_build") as slot:
             proc = slot.spawn([sys.executable, str(script), "--src", str(tree / "src"),
                                "--libs", str(tree / "libs"), "--out", str(out), "--no-gate",

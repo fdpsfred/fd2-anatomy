@@ -28,6 +28,7 @@ Exit code: 0 if the run completed (DONE.TXT seen), 2 on timeout. The pass/fail
 verdict is in the JSON (gate_pass / build_ok), not the exit code.
 """
 import argparse
+import contextlib
 import json
 import os
 import re
@@ -223,15 +224,24 @@ def main():
 
     # Take a DOSBox-X slot (tools/dosbox_slots/) before touching testmain.c: the wait for one
     # leaves the committed file as it is, and --timeout starts once the slot is held. Leaving
-    # the slot kills a DOSBox-X still up.
-    with dosbox_slots.slot("build_test") as slot:
+    # the slot kills a DOSBox-X still up; the full-runner testmain.c is written back after that,
+    # on every way out of the block.
+    filtered_written = []
+
+    def restore_testmain():
+        if filtered_written:
+            testmain_path.write_text(testmain_backup, encoding="utf-8")
+
+    with contextlib.ExitStack() as stack:
+        stack.callback(restore_testmain)
+        slot = stack.enter_context(dosbox_slots.slot("build_test"))
         # NOW write the --only-filtered testmain.c: every earlier step that could fail
         # (gen_run_conf / OUT clean / stage_game_files) has run with the
         # file in its full committed form, so a failure there leaves testmain.c intact.
-        # It is restored on both exit paths below. Belt-and-suspenders: if a hard
-        # interrupt ever leaves it filtered, `python tests/genbuild.py --apply`
-        # regenerates the full runner list from the marker block.
+        # Belt-and-suspenders: if a hard interrupt ever leaves it filtered,
+        # `python tests/genbuild.py --apply` regenerates the full runner list from the marker block.
         if testmain_backup is not None:
+            filtered_written.append(True)
             testmain_path.write_text(_filtered, encoding="utf-8")
 
         # launch DOSBox-X (non-blocking); build.bat ends with `exit` so DOSBox closes
@@ -258,8 +268,6 @@ def main():
         except OSError as e:
             if stdio_fp:
                 stdio_fp.close()
-            if testmain_backup is not None:
-                testmain_path.write_text(testmain_backup, encoding="utf-8")
             raise SystemExit("failed to launch dosbox-x: %s" % e)
 
         done = False
@@ -309,11 +317,6 @@ def main():
             stdio_fp.close()
         except OSError:
             pass
-
-    # restore the full-runner testmain.c (compile is long finished by now). Done on
-    # every path: normal here, launch-failure above. Keeps --only side-effect-free.
-    if testmain_backup is not None:
-        testmain_path.write_text(testmain_backup, encoding="utf-8")
 
     # parse build.out (Watcom diagnostics: "Error!" / "Warning!")
     errors, warnings, build_tail = [], [], ""

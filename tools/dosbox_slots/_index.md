@@ -9,7 +9,7 @@
 | 檔案 | 用途 |
 |---|---|
 | `dosbox_slots.py` | 名額機制與 CLI。程式介面：`slot(工具名)` 回傳一個名額，`with` 進入時排隊取得、離開時釋放；`s.popen(參數)` 在名額下啟動 DOSBox-X（自動加上執行檔，`PATH` 上的 `dosbox-x`，沒有時用 `C:\DOSBox-X\dosbox-x.exe`）；`s.spawn(命令)` 啟動一個自己會啟動 DOSBox-X、沿用這個名額的子程序。另有 `limit()`、`set_limit(n)`、`held_slots()`、`read_waits()`、`summarize()`。CLI：`status`、`limit [N]`、`waits`、`probe`。 |
-| `exempt.tsv` | 豁免清單：不經名額直接啟動 DOSBox-X 的檔案與理由。只收第 3 階段的流程不會執行的一次性腳本。 |
+| `exempt.tsv` | 豁免清單：不經名額直接啟動 DOSBox-X 的檔案與理由。只收日常的建置、測試與差分流程不會呼叫的一次性腳本。 |
 | `test_dosbox_slots.py` | 單元測試（`-k Unit`，不需要 DOSBox-X）、DOSBox-X 程序計數（`DosboxCap`）、各啟動點排隊後仍完成（`Launchers`，要 Watcom）、兩個 worktree 同時執行（`Worktrees`，檢查已 commit 的 HEAD）。每個測試用自己的暫存快取目錄，不動真正的名額與等待紀錄。 |
 
 ## 範圍
@@ -25,11 +25,14 @@
 | `tools/code_emit/build_test.py` | `build_test` | 單元測試 |
 | `tools/shared_cache/shared_cache.py` | `mainline_build` | 主線建置：持有名額，以 `spawn` 執行匯出的 commit 的 `build_fd2.py` |
 
-`exempt.tsv` 列出其餘 12 個直接啟動 DOSBox-X 的檔案：`tools/ail_extract/` 3 個、`tools/snd_kbd_diag/` 3 個、
-`tools/header_split/assert_probe.py`，以及 `tools/src_ghidra_refine/` 的 5 個試做腳本。測試掃描 repo 中所有已追蹤與未追蹤
-（不含被忽略的檔案與 `legacy/`）的 `.py`、`.bat`、`.cmd`、`.ps1`、`.js`、`.sh`：Python 檔中有字串常數以 DOSBox-X 執行檔名稱結尾
-（`"dosbox-x"`、`...\dosbox-x.exe`），或其他檔案在註解以外的行寫了執行檔名稱，就算直接啟動。直接啟動的檔案必須正好是豁免清單
-上的檔案，多出或少了都失敗；這支模組與它的測試不算在內。新增啟動 DOSBox-X 的工具要經由 `s.popen` 啟動，不能自己寫執行檔名稱。
+其餘直接啟動 DOSBox-X 的檔案列在 `exempt.tsv`。測試掃描 repo 中所有已追蹤與未追蹤
+（不含被忽略的檔案與 `legacy/`）的 `.py`、`.bat`、`.cmd`、`.ps1`、`.js`、`.sh`，不分大小寫：Python 檔中有字串常數就是執行檔
+（`"dosbox-x"`，或以 `\dosbox-x.exe` 結尾的路徑）、以執行檔名稱加選項開頭的命令列（`"dosbox-x -silent ..."`），或含有
+`dosbox-x.exe`；其他檔案在註解以外的行寫了執行檔名稱，就算直接啟動。只是提到 DOSBox-X 的訊息（`"DOSBox-X exited"`、
+`"dosbox-x exit=1"`）不算。直接啟動的檔案必須正好是豁免清單上的檔案，多出或少了都失敗；這支模組與它的測試不算在內。另外，
+其他 script 不得取用模組的執行檔查找（`dosbox_slots._exe`、`dosbox_slots.FALLBACK_EXE`）與沿用名額的環境變數
+（`dosbox_slots.HELD_ENV`、`FD2_DOSBOX_SLOT_HELD`），也不得用 `from dosbox_slots import`。
+新增啟動 DOSBox-X 的工具要經由 `s.popen` 啟動，不能自己寫執行檔名稱，也不能從別的模組取得執行檔路徑。
 
 ## 規則
 
@@ -66,8 +69,8 @@
 | `limit` | 取得時的上限 |
 | `pid` | 取得名額的程序 |
 
-`waits` 依指定欄彙總（預設依 worktree 與工具）：取得次數、等待總秒數、最長等待；`--since` 只算某個時間之後的。策略試跑用它把
-「等 DOSBox-X 名額」的時間與工作時間分開量。沿用父程序名額的子程序不寫紀錄，等待算在父程序那一列。
+`waits` 依指定欄彙總（預設依 worktree 與工具）：取得次數、等待總秒數、最長等待；`--since` 只算某個時間之後的。量一段工作的耗時時，
+用它把「等 DOSBox-X 名額」的時間與工作本身的時間分開。沿用父程序名額的子程序不寫紀錄，等待算在父程序那一列。
 
 ## 跑法
 
@@ -86,7 +89,7 @@ python tools/dosbox_slots/test_dosbox_slots.py                   # 全部（要 
 - 單元：上限的預設、設定與格式錯誤；同一程序的多個名額排隊、釋放後等待者接手、等待紀錄的欄位與秒數；6 個程序搶 2 個名額時
   任何時刻最多 2 個持有、總時間至少三輪；調高上限時等待者馬上取得新名額；`taskkill /F` 結束持有者後名額馬上可取得；釋放時結束
   名額下的子程序；持有者被強制結束時它經由名額啟動的孫程序也被結束；`spawn` 的子程序沿用名額、不寫紀錄；沿用父程序名額時兩個名額輪流取得；同一名額下前一個程序還在執行時再啟動被拒；沒持有就啟動被拒；
-  彙總依 worktree 與工具分組、CLI 的 `waits` 與 `--since`；直接啟動 DOSBox-X 的檔案與豁免清單一致、偵測規則對各種寫法的判斷，
+  彙總依 worktree 與工具分組、CLI 的 `waits` 與 `--since`；直接啟動 DOSBox-X 的檔案與豁免清單一致、偵測規則對各種寫法（大小寫、整條命令字串、路徑、`dosbox-x.exe` 字樣）的判斷與不算啟動的訊息、其他 script 沒有取用模組內部，
   以及「範圍」中的啟動點都經由名額啟動。
 - DOSBox-X：5 個 `probe` 搶 2 個名額時以程序清單取樣，同時存在的 DOSBox-X 最多 2 個、最後一個等滿兩輪；強制結束持有名額的
   `probe` 後，它的 DOSBox-X 跟著結束、名額不需人工處理就釋放。

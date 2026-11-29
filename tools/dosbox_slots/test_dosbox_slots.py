@@ -36,7 +36,7 @@ import dosbox_slots as DS  # noqa: E402
 REPO = DS.REPO
 EXEMPT = HERE / "exempt.tsv"
 SCRIPT_SUFFIXES = {".py", ".bat", ".cmd", ".ps1", ".js", ".sh"}
-# the places that must launch DOSBox-X through a slot (ticket scope): each takes one, under its name
+# the places that must launch DOSBox-X through a slot: each takes one, under its name
 SLOT_USERS = {"tools/wgd/dosrun.py": "wgd", "tools/fd2_build/build_fd2.py": "build_fd2",
               "tools/fd2_play/build_replay.py": "build_replay", "tools/fd2_play/run_play.py": "run_play",
               "tools/code_emit/build_test.py": "build_test",
@@ -58,22 +58,34 @@ print("released %.6f" % t, flush=True)
 
 # ---------------------------------------------------------------- launch sites
 
+QUOTES = re.compile(r"""\A[A-Za-z]*('''|\"\"\"|'|")|('''|\"\"\"|'|")\Z""")
+# a string that is the executable (a bare name or a path ending in it), a command line starting
+# with it and an option, or anything with "dosbox-x.exe" in it; case does not matter. Messages
+# such as "DOSBox-X exited" or "dosbox-x exit=1" do not match
+EXE_STRING = re.compile(r"(\A|[\\/])dosbox-x(\.exe)?\Z|\Adosbox-x(\.exe)?\s+-|dosbox-x\.exe", re.I)
+# what only dosbox_slots.py may use: its executable lookup and the inherited-slot variable (tools
+# import the module and qualify its names, so a `from dosbox_slots import` is refused as well)
+SLOT_INTERNALS = re.compile(r"dosbox_slots\.(_exe|FALLBACK_EXE|HELD_ENV)\b|from\s+dosbox_slots\s+import"
+                            r"|FD2_DOSBOX_SLOT_HELD")
+
+
 def _python_strings(text: str) -> list[str]:
+    """The contents of every string literal (prefix and quotes taken off; f-string text parts)."""
     out = []
     for tok in tokenize.generate_tokens(io.StringIO(text).readline):
-        if tok.type == tokenize.STRING or tok.type == getattr(tokenize, "FSTRING_MIDDLE", -1):
+        if tok.type == tokenize.STRING:
+            out.append(QUOTES.sub("", tok.string))
+        elif tok.type == getattr(tokenize, "FSTRING_MIDDLE", -1):
             out.append(tok.string)
     return out
 
 
 def names_dosbox(path: Path, text: str) -> bool:
-    """Does the file name the DOSBox-X executable to run it? In Python, a string literal that
-    ends with the executable's name ("dosbox-x", "...\\dosbox-x.exe"; messages that mention
-    DOSBox-X are not lowercase); in a batch, PowerShell, shell or JavaScript file, the name on a
-    line that is not a comment."""
-    exe = re.compile(r"dosbox-x(\.exe)?['\"]*\Z")
+    """Does the file name the DOSBox-X executable to run it? In Python, a string literal matching
+    EXE_STRING; in a batch, PowerShell, shell or JavaScript file, the name on a line that is not a
+    comment."""
     if path.suffix == ".py":
-        return any(exe.search(s) for s in _python_strings(text))
+        return any(EXE_STRING.search(s) for s in _python_strings(text))
     comment = re.compile(r"\s*(rem\b|::|#|//)", re.I)
     return any(re.search(r"\bdosbox-x(\.exe)?\b", line, re.I)
                for line in text.splitlines() if not comment.match(line))
@@ -161,7 +173,7 @@ class TempCache(unittest.TestCase):
 
 class UnitLimit(TempCache):
     def test_default_and_set(self):
-        self.assertEqual(DS.limit(), 4)
+        self.assertEqual(DS.limit(), DS.DEFAULT_LIMIT)
         DS.set_limit(2)
         self.assertEqual(DS.limit(), 2)
         self.assertEqual((self.cache / "dosbox_slots" / "limit.txt").read_text(encoding="ascii"), "2\n")
@@ -346,10 +358,13 @@ class UnitLaunchSites(unittest.TestCase):
         py = Path("x.py")
         for text in ('subprocess.Popen(["dosbox-x", "-conf", c])', "DOSBOX = 'dosbox-x'",
                      'shutil.which("dosbox-x")', 'Path(r"C:\\DOSBox-X\\dosbox-x.exe")',
-                     'f"{d}\\\\dosbox-x.exe"'):
+                     'f"{d}\\\\dosbox-x.exe"', 'subprocess.run("DOSBOX-X.EXE -conf a.conf", shell=True)',
+                     'os.system("dosbox-x -silent -conf a.conf")', "EXE = 'DOSBox-X'",
+                     '"""dosbox-x"""', 'subprocess.run(["taskkill", "/IM", "dosbox-x.exe"])'):
             self.assertTrue(names_dosbox(py, text), text)
         for text in ('print("DOSBox-X closed")', '# runs "dosbox-x"', 'x = dosbox_slots.slot("wgd")',
-                     'raise SystemExit("failed to launch dosbox-x: %s" % e)', 'name = "dosbox_fault"'):
+                     'raise SystemExit("failed to launch dosbox-x: %s" % e)', 'name = "dosbox_fault"',
+                     'print("dosbox-x exit=%d" % rc)', 'help="DOSBox-X runs at the same time"'):
             self.assertFalse(names_dosbox(py, text), text)
         self.assertTrue(names_dosbox(Path("a.bat"), "@echo off\ndosbox-x -conf a.conf\n"))
         self.assertFalse(names_dosbox(Path("a.bat"), "rem build inside DOSBox-X\n"))
@@ -361,6 +376,12 @@ class UnitLaunchSites(unittest.TestCase):
         exempt = [r["path"] for r in rows]
         self.assertEqual(len(exempt), len(set(exempt)))
         self.assertEqual(direct_launchers(), set(exempt))
+
+    def test_only_the_module_uses_its_internals(self):
+        own = {"tools/dosbox_slots/dosbox_slots.py", "tools/dosbox_slots/test_dosbox_slots.py"}
+        users = {p for p in repo_scripts() if p not in own
+                 and SLOT_INTERNALS.search((REPO / p).read_text(encoding="utf-8", errors="replace"))}
+        self.assertEqual(users, set())
 
     def test_the_scoped_launchers_take_a_slot(self):
         for path, tool in SLOT_USERS.items():
