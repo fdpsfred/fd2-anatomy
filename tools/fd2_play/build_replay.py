@@ -40,7 +40,8 @@ WATCOM = Path(os.environ.get("WATCOM") or Path.home() / "Documents" / "WATCOM_9.
 EXE_DIR = ROOT / "workspace" / "fd2_play" / "exe"      # isolated; NOT tests/OUT
 OUT = EXE_DIR / "out"
 OBJ = OUT / "obj"
-DOSBOX = "dosbox-x"
+sys.path.insert(0, str(ROOT / "tools" / "dosbox_slots"))
+import dosbox_slots  # noqa: E402  (the shared cap on DOSBox-X processes)
 
 # ABI-identical to production (build_fd2.py CF) PLUS -DFD2_REPLAY and the extra
 # include dirs: -i=include is C:\include = src/include; -i=G: is tests/play (for
@@ -194,18 +195,15 @@ def build(cov=False, timeout=300, gate=True):
     n_play = sum(1 for _, _, is_play in items if is_play)
     print("[build_replay] compiling %d src + %d play .obj -> %s"
           % (len(items) - n_play, n_play, OUT))
-    proc = subprocess.Popen([DOSBOX, "-silent", "-conf", str(conf)])
-    t0 = time.time()
-    while time.time() - t0 < timeout:
-        if done.exists() or proc.poll() is not None:
-            break
+    # the timeout starts once the slot is held; leaving the slot kills a DOSBox-X still up
+    with dosbox_slots.slot("build_replay") as slot:
+        proc = slot.popen(["-silent", "-conf", str(conf)])
+        t0 = time.time()
+        while time.time() - t0 < timeout:
+            if done.exists() or proc.poll() is not None:
+                break
+            time.sleep(1)
         time.sleep(1)
-    time.sleep(1)
-    if proc.poll() is None:
-        try:
-            proc.terminate()
-        except Exception:
-            pass
 
     txt = bout.read_text(encoding="latin-1", errors="replace") if bout.exists() else ""
     syms = parse_undefined(txt)
@@ -237,7 +235,9 @@ def build(cov=False, timeout=300, gate=True):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--timeout", type=int, default=300)
+    ap.add_argument("--timeout", type=int, default=300,
+                    help="backstop seconds to wait for build.done, counted from when the "
+                         "DOSBox-X slot is held (tools/dosbox_slots/)")
     ap.add_argument("--cov", action="store_true",
                     help="coverage build: -ep + tools/fd2_diff/make_pro_obj.py __PRO, "
                          "COV.BIN dumped at END (not gated)")

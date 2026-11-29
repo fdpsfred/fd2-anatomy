@@ -5,7 +5,8 @@ The run directory gets game/ (the real game files of fd2_game_files/, the chosen
 FD2.SAV, KEYINJ.COM), run.conf, save/ (DOSBox-X's rotating autosave slots) and snap/NNN.sav
 (every snapshot, in capture order). The run stops when a snapshot shows every key read and at
 least `tail` BIOS ticks gone by since the first snapshot that showed it, when DOSBox-X exits, or
-after `timeout` wall seconds.
+after `timeout` wall seconds, counted from when the run got its DOSBox-X slot
+(tools/dosbox_slots/).
 """
 from __future__ import annotations
 
@@ -17,6 +18,8 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
 import shared_cache  # noqa: E402  (where the real game files are)
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "dosbox_slots"))
+import dosbox_slots  # noqa: E402  (the shared cap on DOSBox-X processes)
 
 import keyinj
 import snapshot
@@ -27,16 +30,6 @@ ORIGINAL_EXE = GAME_DIR / "FD2.EXE"
 SLOTS = 99
 # files the game writes while it runs; a copy left in fd2_game_files/ must not leak into a run
 GAME_SCRATCH = ("FD2.TMP", "AUDDBG.TXT")
-
-
-def dosbox() -> str:
-    found = shutil.which("dosbox-x")
-    if found:
-        return found
-    fallback = Path(r"C:\DOSBox-X\dosbox-x.exe")
-    if fallback.is_file():
-        return str(fallback)
-    raise SystemExit("dosbox-x not found")
 
 
 def stage(run_dir: Path, exe: Path, sav: Path, sched: keyinj.Schedule) -> int:
@@ -86,62 +79,64 @@ def run(run_dir: Path, exe: Path, sav: Path, sched: keyinj.Schedule, *, cycles: 
     snap_dir.mkdir()
     timeout = timeout or default_timeout(len(sched.keys))
     n = len(sched.keys)
-    proc = subprocess.Popen([dosbox(), "-silent", "-conf", str(conf)], cwd=str(run_dir),
-                            stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
-    start = time.time()
-    seen, pending, snaps = {}, {}, []
-    done_tick, ended = None, "timeout"
-    try:
-        while time.time() - start < timeout:
-            if proc.poll() is not None:
-                ended = "exited"
-                break
-            time.sleep(0.5)
-            if not save_dir.exists():
-                continue
-            # DOSBox-X rewrites a slot file while we look. A slot is copied once two consecutive
-            # passes see it with the same mtime and size (the write is over); a vanished or
-            # locked file is simply picked up on a later pass
-            found = []
-            for f in save_dir.glob("*.sav"):
-                try:
-                    st = f.stat()
-                except OSError:
+    with dosbox_slots.slot("wgd") as slot:
+        # the wall-clock limit starts once the slot is held: waiting for one is not the run's time
+        proc = slot.popen(["-silent", "-conf", str(conf)], cwd=str(run_dir),
+                          stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+        start = time.time()
+        seen, pending, snaps = {}, {}, []
+        done_tick, ended = None, "timeout"
+        try:
+            while time.time() - start < timeout:
+                if proc.poll() is not None:
+                    ended = "exited"
+                    break
+                time.sleep(0.5)
+                if not save_dir.exists():
                     continue
-                found.append((st.st_mtime_ns, st.st_size, f))
-            ready = []
-            for mtime, size, f in sorted(found):
-                if seen.get(f.name) == (mtime, size):
-                    continue
-                if pending.get(f.name) != (mtime, size):
-                    pending[f.name] = (mtime, size)
-                    continue
-                ready.append((mtime, size, f))
-            for mtime, size, f in ready:
-                dst = snap_dir / ("%03d.sav" % len(snaps))
-                try:
-                    shutil.copyfile(f, dst)
-                except OSError:
-                    continue
-                seen[f.name] = (mtime, size)
-                ent = {"snap": dst.name, "t": round(time.time() - start, 1)}
-                try:
-                    b = snapshot.bda(snapshot.guest_ram(dst))
-                    ent.update(keys_read=b["keys_read"], tick=b["tick"],
-                               last_read_tick=b["last_read_tick"])
-                except Exception as e:              # caught mid-write
-                    ent["error"] = str(e)[:80]
-                snaps.append(ent)
-                if ent.get("keys_read") == n:
-                    done_tick = ent["tick"] if done_tick is None else done_tick
-                    if ent["tick"] - done_tick >= tail:
-                        ended = "done"
-            if ended == "done":
-                break
-    finally:
-        if proc.poll() is None:
-            proc.kill()
-            proc.wait()
+                # DOSBox-X rewrites a slot file while we look. A slot is copied once two consecutive
+                # passes see it with the same mtime and size (the write is over); a vanished or
+                # locked file is simply picked up on a later pass
+                found = []
+                for f in save_dir.glob("*.sav"):
+                    try:
+                        st = f.stat()
+                    except OSError:
+                        continue
+                    found.append((st.st_mtime_ns, st.st_size, f))
+                ready = []
+                for mtime, size, f in sorted(found):
+                    if seen.get(f.name) == (mtime, size):
+                        continue
+                    if pending.get(f.name) != (mtime, size):
+                        pending[f.name] = (mtime, size)
+                        continue
+                    ready.append((mtime, size, f))
+                for mtime, size, f in ready:
+                    dst = snap_dir / ("%03d.sav" % len(snaps))
+                    try:
+                        shutil.copyfile(f, dst)
+                    except OSError:
+                        continue
+                    seen[f.name] = (mtime, size)
+                    ent = {"snap": dst.name, "t": round(time.time() - start, 1)}
+                    try:
+                        b = snapshot.bda(snapshot.guest_ram(dst))
+                        ent.update(keys_read=b["keys_read"], tick=b["tick"],
+                                   last_read_tick=b["last_read_tick"])
+                    except Exception as e:              # caught mid-write
+                        ent["error"] = str(e)[:80]
+                    snaps.append(ent)
+                    if ent.get("keys_read") == n:
+                        done_tick = ent["tick"] if done_tick is None else done_tick
+                        if ent["tick"] - done_tick >= tail:
+                            ended = "done"
+                if ended == "done":
+                    break
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait()
     return {"exe": str(exe), "sav": str(sav), "cycles": cycles, "turbo": turbo,
             "interval": interval, "tail": tail, "keys": n, "log_off": log_off,
             "ended": ended, "wall": round(time.time() - start, 1), "snapshots": snaps}

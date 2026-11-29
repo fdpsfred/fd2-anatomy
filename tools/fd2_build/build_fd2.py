@@ -37,7 +37,6 @@ import argparse
 import io
 import os
 import re
-import subprocess
 import sys
 import time
 from pathlib import Path
@@ -48,7 +47,11 @@ LIBS = ROOT / "libs"
 # Watcom install (external to repo): honour %WATCOM%, else the home-dir default.
 WATCOM = Path(os.environ.get("WATCOM") or Path.home() / "Documents" / "WATCOM_9.5_series" / "WATCOM_9.5a")
 EXE_DIR = ROOT / "workspace" / "fd2_build" / "exe"   # isolated; NOT tests/OUT
-DOSBOX = "dosbox-x"
+# the shared cap on DOSBox-X processes. When tools/shared_cache/ runs an exported commit's copy
+# of this script, the export has no tools/dosbox_slots/: the caller puts its own on PYTHONPATH
+# and holds the slot this run uses
+sys.path.insert(0, str(ROOT / "tools" / "dosbox_slots"))
+import dosbox_slots  # noqa: E402
 
 # Compile flags -- ABI-identical to the original FD2 settings. -3s = 386
 # stack-call cdecl (matches CLIB3S + the extracted AIL lib); -ms small model;
@@ -242,18 +245,15 @@ def build(exe_dir=EXE_DIR, extra_cf="", extra_objs=(), with_map=False, timeout=3
                 p.unlink()
 
     print("[build_fd2] compiling %d src .obj + linking -> %s" % (len(src_list), out))
-    proc = subprocess.Popen([DOSBOX, "-silent", "-conf", str(conf)])
-    t0 = time.time()
-    while time.time() - t0 < timeout:
-        if done.exists() or proc.poll() is not None:
-            break
+    # the timeout starts once the slot is held; leaving the slot kills a DOSBox-X still up
+    with dosbox_slots.slot("build_fd2") as slot:
+        proc = slot.popen(["-silent", "-conf", str(conf)])
+        t0 = time.time()
+        while time.time() - t0 < timeout:
+            if done.exists() or proc.poll() is not None:
+                break
+            time.sleep(1)
         time.sleep(1)
-    time.sleep(1)
-    if proc.poll() is None:
-        try:
-            proc.terminate()
-        except Exception:
-            pass
 
     txt = bout.read_text(encoding="latin-1", errors="replace") if bout.exists() else ""
     syms = parse_undefined(txt)
@@ -286,7 +286,8 @@ def build(exe_dir=EXE_DIR, extra_cf="", extra_objs=(), with_map=False, timeout=3
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--timeout", type=int, default=300,
-                    help="backstop seconds to wait for build.done")
+                    help="backstop seconds to wait for build.done, counted from when the "
+                         "DOSBox-X slot is held (tools/dosbox_slots/)")
     ap.add_argument("--map", action="store_true",
                     help="accepted for older callers; the map (out/fd2.map) is always written "
                          "because the asm_align gate reads it")

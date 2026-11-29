@@ -16,7 +16,7 @@ v1: always does a clean FULL rebuild (deletes tests/OUT/* first) for maximum
 determinism. --changed is recorded for a future incremental mode but ignored
 for compilation in v1.
 
-Cross-platform via shutil.which + pathlib; the actual build still needs the
+Paths via pathlib; the actual build still needs the
 Windows DOSBox-X + Watcom toolchain. tests/dosbox.conf is a TEMPLATE: each run
 regenerates workspace/emit_drive/run.conf from it, rewriting the C:/E: mounts to
 THIS checkout's REPO_ROOT so a git worktree builds its own src/tests tree.
@@ -51,6 +51,8 @@ sys.path.insert(0, str(REPO_ROOT / "tools" / "fd2_build"))
 import build_fd2  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
 import shared_cache  # noqa: E402  (where the real game files are)
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "dosbox_slots"))
+import dosbox_slots  # noqa: E402  (the shared cap on DOSBox-X processes)
 
 CF_MARK = "@PRODUCTION_CF@"
 RUN_CONF = DRIVE_DIR / "run.conf"  # per-worktree dosbox conf, regenerated each run
@@ -106,17 +108,6 @@ def find_out(name):
         if p.is_file() and p.name.lower() == low:
             return p
     return None
-
-
-def resolve_dosbox():
-    for cand in ("dosbox-x", "dosbox-x.exe"):
-        hit = shutil.which(cand)
-        if hit:
-            return hit
-    fallback = Path(r"C:\DOSBox-X\dosbox-x.exe")
-    if fallback.exists():
-        return str(fallback)
-    raise SystemExit("dosbox-x not found on PATH or C:\\DOSBox-X\\")
 
 
 def gen_run_conf():
@@ -208,7 +199,6 @@ def main():
         # NB: the filtered file is WRITTEN later (just before launch), after the host
         # prep that can fail safely with testmain.c still in its full committed form.
 
-    dosbox = resolve_dosbox()
     run_conf = gen_run_conf()   # mounts point at THIS checkout (worktree-safe)
 
     # clean so the polled DONE.TXT is unambiguously from THIS run and the full
@@ -231,85 +221,89 @@ def main():
     # stage real game files into tests/OUT (TEST.EXE's cwd) before launch.
     staged_game, missing_game = stage_game_files()
 
-    # NOW write the --only-filtered testmain.c: every earlier step that could fail
-    # (resolve_dosbox / gen_run_conf / OUT clean / stage_game_files) has run with the
-    # file in its full committed form, so a failure there leaves testmain.c intact.
-    # It is restored on both exit paths below. Belt-and-suspenders: if a hard
-    # interrupt ever leaves it filtered, `python tests/genbuild.py --apply`
-    # regenerates the full runner list from the marker block.
-    if testmain_backup is not None:
-        testmain_path.write_text(_filtered, encoding="utf-8")
-
-    # launch DOSBox-X (non-blocking); build.bat ends with `exit` so DOSBox closes
-    # ONLY when the batch completes. Empirically, a normal run
-    # AND a hard DOS/4GW crash (e.g. NULL call -> GP fault) both return to the
-    # batch and DOSBox exits within ~2s; only a TRUE hang (infinite loop in the
-    # test) leaves DOSBox alive forever. So:
-    #   * proc exit         -> run is over (normal or crash-returned); zero wait.
-    #   * heartbeat stalled  -> true hang (HB.TXT frozen on the hung test's name).
-    # A host-side test.out-growth heartbeat is NOT usable: DOSBox caches the
-    # redirected stdout until file close, so test.out stays empty mid-run.
-    start = time.time()
-    # Capture DOSBox-X's own stdout/stderr too (belt-and-suspenders alongside the
-    # [log] logfile): whichever channel carries the protected-mode fault text, we
-    # keep it on the host for post-run parsing.
-    stdio_log = OUT_DIR / "dosbox_stdio.log"
-    try:
-        stdio_fp = open(str(stdio_log), "wb")
-    except OSError:
-        stdio_fp = None
-    try:
-        proc = subprocess.Popen([dosbox, "-silent", "-conf", str(run_conf)],
-                                stdout=stdio_fp, stderr=subprocess.STDOUT)
-    except OSError as e:
-        if stdio_fp:
-            stdio_fp.close()
+    # Take a DOSBox-X slot (tools/dosbox_slots/) before touching testmain.c: the wait for one
+    # leaves the committed file as it is, and --timeout starts once the slot is held. Leaving
+    # the slot kills a DOSBox-X still up.
+    with dosbox_slots.slot("build_test") as slot:
+        # NOW write the --only-filtered testmain.c: every earlier step that could fail
+        # (gen_run_conf / OUT clean / stage_game_files) has run with the
+        # file in its full committed form, so a failure there leaves testmain.c intact.
+        # It is restored on both exit paths below. Belt-and-suspenders: if a hard
+        # interrupt ever leaves it filtered, `python tests/genbuild.py --apply`
+        # regenerates the full runner list from the marker block.
         if testmain_backup is not None:
-            testmain_path.write_text(testmain_backup, encoding="utf-8")
-        raise SystemExit("failed to launch dosbox-x: %s" % e)
+            testmain_path.write_text(_filtered, encoding="utf-8")
 
-    done = False
-    hang = False
-    hung_test = None
-    last_hb = None
-    last_hb_change = None
-    deadline = start + args.timeout
-    while time.time() < deadline:
+        # launch DOSBox-X (non-blocking); build.bat ends with `exit` so DOSBox closes
+        # ONLY when the batch completes. Empirically, a normal run
+        # AND a hard DOS/4GW crash (e.g. NULL call -> GP fault) both return to the
+        # batch and DOSBox exits within ~2s; only a TRUE hang (infinite loop in the
+        # test) leaves DOSBox alive forever. So:
+        #   * proc exit         -> run is over (normal or crash-returned); zero wait.
+        #   * heartbeat stalled  -> true hang (HB.TXT frozen on the hung test's name).
+        # A host-side test.out-growth heartbeat is NOT usable: DOSBox caches the
+        # redirected stdout until file close, so test.out stays empty mid-run.
+        start = time.time()
+        # Capture DOSBox-X's own stdout/stderr too (belt-and-suspenders alongside the
+        # [log] logfile): whichever channel carries the protected-mode fault text, we
+        # keep it on the host for post-run parsing.
+        stdio_log = OUT_DIR / "dosbox_stdio.log"
+        try:
+            stdio_fp = open(str(stdio_log), "wb")
+        except OSError:
+            stdio_fp = None
+        try:
+            proc = slot.popen(["-silent", "-conf", str(run_conf)],
+                              stdout=stdio_fp, stderr=subprocess.STDOUT)
+        except OSError as e:
+            if stdio_fp:
+                stdio_fp.close()
+            if testmain_backup is not None:
+                testmain_path.write_text(testmain_backup, encoding="utf-8")
+            raise SystemExit("failed to launch dosbox-x: %s" % e)
+
+        done = False
+        hang = False
+        hung_test = None
+        last_hb = None
+        last_hb_change = None
+        deadline = start + args.timeout
+        while time.time() < deadline:
+            if find_out("done.txt"):
+                done = True
+                break
+            if proc.poll() is not None:   # DOSBox closed -> batch finished (normal/crash)
+                break
+            # run-phase hang detection: HB.TXT appears once TEST.EXE starts and is
+            # rewritten (open/write/close) at every test; if it stops changing while
+            # DOSBox is still alive, a test is hung.
+            hb = find_out("hb.txt")
+            if hb is not None:
+                try:
+                    cur = hb.read_text(encoding="latin-1", errors="replace")
+                except OSError:
+                    cur = last_hb
+                now = time.time()
+                if cur != last_hb:
+                    last_hb, last_hb_change = cur, now
+                elif last_hb_change is not None and now - last_hb_change > args.hang_stall:
+                    hang = True
+                    hung_test = (last_hb or "").strip()
+                    break
+            time.sleep(args.poll)
+        # DOSBox may have written DONE.TXT just before exiting.
         if find_out("done.txt"):
             done = True
-            break
-        if proc.poll() is not None:   # DOSBox closed -> batch finished (normal/crash)
-            break
-        # run-phase hang detection: HB.TXT appears once TEST.EXE starts and is
-        # rewritten (open/write/close) at every test; if it stops changing while
-        # DOSBox is still alive, a test is hung.
-        hb = find_out("hb.txt")
-        if hb is not None:
-            try:
-                cur = hb.read_text(encoding="latin-1", errors="replace")
-            except OSError:
-                cur = last_hb
-            now = time.time()
-            if cur != last_hb:
-                last_hb, last_hb_change = cur, now
-            elif last_hb_change is not None and now - last_hb_change > args.hang_stall:
-                hang = True
-                hung_test = (last_hb or "").strip()
-                break
-        time.sleep(args.poll)
-    # DOSBox may have written DONE.TXT just before exiting.
-    if find_out("done.txt"):
-        done = True
-    elapsed = int(time.time() - start)
+        elapsed = int(time.time() - start)
 
-    # capture exit state BEFORE killing (the kill below would make poll() != None
-    # unconditionally and hide a real timeout).
-    exited = proc.poll() is not None
-    if not exited:
-        try:
-            proc.kill()
-        except OSError:
-            pass
+        # capture exit state BEFORE killing (the kill below would make poll() != None
+        # unconditionally and hide a real timeout).
+        exited = proc.poll() is not None
+        if not exited:
+            try:
+                proc.kill()
+            except OSError:
+                pass
     if stdio_fp:
         try:
             stdio_fp.close()

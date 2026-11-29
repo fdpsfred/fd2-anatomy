@@ -19,7 +19,6 @@ Exit : 0 if DONE.TXT seen, 2 otherwise. Pass/fail vs golden is compare.py's job.
 """
 import argparse
 import json
-import os
 import re
 import shutil
 import subprocess
@@ -29,6 +28,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
 import shared_cache  # noqa: E402  (where the real game files are)
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "dosbox_slots"))
+import dosbox_slots  # noqa: E402  (the shared cap on DOSBox-X processes)
 
 ROOT = Path(__file__).resolve().parents[2]
 PLAY = ROOT / "tests" / "play"
@@ -43,17 +44,6 @@ DOS4GW = "DOS4GW.EXE"
 
 
 GAME_DIR = shared_cache.game_dir()
-
-
-def resolve_dosbox():
-    for cand in ("dosbox-x", "dosbox-x.exe"):
-        hit = shutil.which(cand)
-        if hit:
-            return hit
-    fallback = Path(r"C:\DOSBox-X\dosbox-x.exe")
-    if fallback.exists():
-        return str(fallback)
-    raise SystemExit("dosbox-x not found on PATH or C:\\DOSBox-X\\")
 
 
 def stage(run_dir, scenario):
@@ -152,7 +142,8 @@ def main():
                          "scenario name); use distinct names to keep two runs for "
                          "a determinism diff")
     ap.add_argument("--timeout", type=int, default=120,
-                    help="backstop seconds (compile-phase style hang)")
+                    help="backstop seconds (compile-phase style hang), counted from when "
+                         "the DOSBox-X slot is held (tools/dosbox_slots/)")
     ap.add_argument("--poll", type=int, default=2)
     ap.add_argument("--hang-stall", type=int, default=20,
                     help="seconds with no HB.TXT change before declaring a hang")
@@ -171,7 +162,6 @@ def main():
     staged = stage(run_dir, scenario)
     clean_outputs(run_dir)
 
-    dosbox = resolve_dosbox()
     log_path = run_dir / "dosbox.log"
     conf = run_dir / "run.conf"
     conf.write_text(gen_conf(run_dir, log_path), encoding="latin-1")
@@ -181,44 +171,46 @@ def main():
         stdio_fp = open(str(stdio_log), "wb")
     except OSError:
         stdio_fp = None
-    proc = subprocess.Popen([dosbox, "-silent", "-conf", str(conf)],
-                            stdout=stdio_fp, stderr=subprocess.STDOUT)
+    # the timeout starts once the slot is held; leaving the slot kills a DOSBox-X still up
+    with dosbox_slots.slot("run_play") as slot:
+        proc = slot.popen(["-silent", "-conf", str(conf)],
+                          stdout=stdio_fp, stderr=subprocess.STDOUT)
 
-    start = time.time()
-    done = hang = False
-    hung = None
-    last_hb = last_hb_change = None
-    deadline = start + args.timeout
-    while time.time() < deadline:
+        start = time.time()
+        done = hang = False
+        hung = None
+        last_hb = last_hb_change = None
+        deadline = start + args.timeout
+        while time.time() < deadline:
+            if find_ci(run_dir, "done.txt"):
+                done = True
+                break
+            if proc.poll() is not None:
+                break
+            hb = find_ci(run_dir, "hb.txt")
+            if hb is not None:
+                try:
+                    cur = hb.read_text(encoding="latin-1", errors="replace")
+                except OSError:
+                    cur = last_hb
+                now = time.time()
+                if cur != last_hb:
+                    last_hb, last_hb_change = cur, now
+                elif last_hb_change is not None and now - last_hb_change > args.hang_stall:
+                    hang = True
+                    hung = (last_hb or "").strip()
+                    break
+            time.sleep(args.poll)
         if find_ci(run_dir, "done.txt"):
             done = True
-            break
-        if proc.poll() is not None:
-            break
-        hb = find_ci(run_dir, "hb.txt")
-        if hb is not None:
-            try:
-                cur = hb.read_text(encoding="latin-1", errors="replace")
-            except OSError:
-                cur = last_hb
-            now = time.time()
-            if cur != last_hb:
-                last_hb, last_hb_change = cur, now
-            elif last_hb_change is not None and now - last_hb_change > args.hang_stall:
-                hang = True
-                hung = (last_hb or "").strip()
-                break
-        time.sleep(args.poll)
-    if find_ci(run_dir, "done.txt"):
-        done = True
-    elapsed = int(time.time() - start)
+        elapsed = int(time.time() - start)
 
-    exited = proc.poll() is not None
-    if not exited:
-        try:
-            proc.kill()
-        except OSError:
-            pass
+        exited = proc.poll() is not None
+        if not exited:
+            try:
+                proc.kill()
+            except OSError:
+                pass
     if stdio_fp:
         try:
             stdio_fp.close()

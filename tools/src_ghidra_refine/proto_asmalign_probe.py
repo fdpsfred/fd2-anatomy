@@ -491,7 +491,7 @@ def main():
     ]) + "\n"
     io.open(WS / "probe.conf", "w", encoding="latin-1", newline="\n").write(conf)
 
-    proc = subprocess.Popen([build_fd2.DOSBOX, "-silent", "-conf", str(WS / "probe.conf")])
+    proc = subprocess.Popen(["dosbox-x", "-silent", "-conf", str(WS / "probe.conf")])
     t0 = time.time()
     while time.time() - t0 < 180 and not done.exists() and proc.poll() is None:
         time.sleep(0.5)

@@ -32,7 +32,7 @@
 
 ## 主線建置
 
-- `mainline_build(commit)` 回傳放有該 commit 的 `FD2.EXE` 與 `fd2.map` 的資料夾，namespace 是 `mainline`、key 是完整的 commit 編號。快取有就直接用；沒有就以 `git archive` 匯出該 commit 的 `src/`、`libs/` 與 `tools/fd2_build/`，執行匯出的那一份 `build_fd2.py --src … --libs … --out … --no-gate` 建置後存入。編譯旗標寫在 `build_fd2.py`，所以用的是該 commit 自己的那一份；這四個選項是跨 commit 的約定，沒有這些選項的舊 commit 不能為快取重建，會直接報錯。
+- `mainline_build(commit)` 回傳放有該 commit 的 `FD2.EXE` 與 `fd2.map` 的資料夾，namespace 是 `mainline`、key 是完整的 commit 編號。快取有就直接用；沒有就以 `git archive` 匯出該 commit 的 `src/`、`libs/` 與 `tools/fd2_build/`，執行匯出的那一份 `build_fd2.py --src … --libs … --out … --no-gate` 建置後存入。建置時由這個程序持有一個 DOSBox-X 名額（`tools/dosbox_slots/`，工具名 `mainline_build`），匯出的 script 沿用它；匯出的樹沒有 `tools/dosbox_slots/`，所以這個 checkout 的那一份放進子程序的 `PYTHONPATH`。編譯旗標寫在 `build_fd2.py`，所以用的是該 commit 自己的那一份；這四個選項是跨 commit 的約定，沒有這些選項的舊 commit 不能為快取重建，會直接報錯。
 - 不跑組語逐條比對關卡：主線的 commit 合併時已經通過。
 - 同一個 commit 建置出的 `FD2.EXE` 逐 byte 相同；`fd2.map` 第 3 行是建立時間，不要求相同。
 

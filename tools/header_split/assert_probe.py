@@ -31,7 +31,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "fd2_build"))
-import build_fd2  # noqa: E402  (CF, WATCOM, SRC, LIBS, DOSBOX)
+import build_fd2  # noqa: E402  (CF, WATCOM, SRC, LIBS)
 
 WS = ROOT / "workspace" / "header_split" / "assert_probe"
 WDISASM = build_fd2.WATCOM / "BINNT" / "WDISASM.EXE"
@@ -72,7 +72,7 @@ def run_cases(cases):
     bat += [r"echo done > E:\probeok.txt", "exit"]
     io.open(WS / "build.bat", "w", encoding="latin-1", newline="\r\n").write("\n".join(bat) + "\n")
     io.open(WS / "probe.conf", "w", encoding="latin-1", newline="\n").write(build_fd2.gen_conf(exe_dir=WS))
-    proc = subprocess.Popen([build_fd2.DOSBOX, "-silent", "-conf", str(WS / "probe.conf")])
+    proc = subprocess.Popen(["dosbox-x", "-silent", "-conf", str(WS / "probe.conf")])
     try:
         proc.wait(timeout=180)          # build.bat ends with "exit", which closes DOSBox-X
     except subprocess.TimeoutExpired:

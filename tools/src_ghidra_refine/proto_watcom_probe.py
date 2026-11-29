@@ -32,7 +32,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "fd2_build"))
-import build_fd2  # noqa: E402  (CF, WATCOM, SRC, LIBS, DOSBOX)
+import build_fd2  # noqa: E402  (CF, WATCOM, SRC, LIBS)
 
 CASES_DIR = Path(__file__).resolve().parent / "proto_watcom_cases"
 WS = ROOT / "workspace" / "src_ghidra_refine" / "watcom_probe"
@@ -91,7 +91,7 @@ def run_dosbox():
         r"E:\probe.bat",
     ]) + "\n"
     io.open(WS / "probe.conf", "w", encoding="latin-1", newline="\n").write(conf)
-    proc = subprocess.Popen([build_fd2.DOSBOX, "-silent", "-conf", str(WS / "probe.conf")])
+    proc = subprocess.Popen(["dosbox-x", "-silent", "-conf", str(WS / "probe.conf")])
     t0 = time.time()
     while time.time() - t0 < 180 and not done.exists() and proc.poll() is None:
         time.sleep(0.5)

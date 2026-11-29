@@ -38,7 +38,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "fd2_build"))
 sys.path.insert(0, str(ROOT / "tools" / "src_ghidra_refine"))
-import build_fd2  # noqa: E402  (CF, WATCOM, SRC, LIBS, DOSBOX)
+import build_fd2  # noqa: E402  (CF, WATCOM, SRC, LIBS)
 import proto_asmalign_build as pab  # noqa: E402  (ANI decoder bodies, rle_chunk)
 
 WS = ROOT / "workspace" / "src_ghidra_refine" / "asmalign" / "tailmerge"
@@ -604,7 +604,7 @@ def compile_cases(cases, names, ws):
         r"E:\probe.bat",
     ]) + "\n"
     io.open(ws / "probe.conf", "w", encoding="latin-1", newline="\n").write(conf)
-    proc = subprocess.Popen([build_fd2.DOSBOX, "-silent", "-conf", str(ws / "probe.conf")])
+    proc = subprocess.Popen(["dosbox-x", "-silent", "-conf", str(ws / "probe.conf")])
     t0 = time.time()
     while time.time() - t0 < 600 and not done.exists() and proc.poll() is None:
         time.sleep(0.5)

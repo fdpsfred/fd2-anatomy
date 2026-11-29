@@ -1,0 +1,13 @@
+path	reason
+tools/ail_extract/pack_libs.py	AIL 函式庫抽取的一次性腳本：以 wlib 打包 ailv3.lib 與 fd2common.lib，成品已進版控，第 3 階段不重跑
+tools/ail_extract/run_test.py	AIL 函式庫抽取的一次性驗證：建置並播放測試程式確認抽出的函式庫可用，第 3 階段不執行
+tools/ail_extract/verify_baseline.py	AIL 函式庫抽取的一次性基準：確認原版 FD2.EXE 在同一設定下會放 BGM，第 3 階段不執行
+tools/snd_kbd_diag/lib_probe.py	音效與鍵盤問題調查的一次性診斷：列出重建 AIL 函式庫的模組與符號，第 3 階段不執行
+tools/snd_kbd_diag/run_fd2_audbg.py	音效與鍵盤問題調查的一次性診斷：讀暫時插樁的 FD2.EXE 寫出的音效狀態，第 3 階段不執行
+tools/snd_kbd_diag/run_sfxdiag.py	音效與鍵盤問題調查的一次性診斷：錄下一段音效確認真的有聲音，第 3 階段不執行
+tools/header_split/assert_probe.py	header 拆分的一次性探測：確認 layout 斷言在 struct 偏離時會讓編譯失敗，拆分已完成，第 3 階段不執行
+tools/src_ghidra_refine/proto_asmalign_probe.py	試做腳本：探測 wcc386 對手寫組語寫法的輸出，正式工具是 tools/asm_align/，第 3 階段不執行
+tools/src_ghidra_refine/proto_asmalign_tailmerge_probe.py	試做腳本：量測 wcc386 的尾端合併條件，正式工具是 tools/asm_align/，第 3 階段不執行
+tools/src_ghidra_refine/proto_autotype_race.py	試做腳本：重現 DOSBox-X autotype 的競爭，正式送鍵工具是 tools/wgd/，第 3 階段不執行
+tools/src_ghidra_refine/proto_keyinj_run.py	試做腳本：送鍵 TSR 的試做執行器，正式版是 tools/wgd/，第 3 階段不執行
+tools/src_ghidra_refine/proto_watcom_probe.py	試做腳本：探測 wcc386 對型別寫法的編譯行為，第 3 階段不執行

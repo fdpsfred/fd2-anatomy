@@ -264,12 +264,23 @@ def _build_commit(sha: str, repo: Path, dest: Path, timeout: int) -> None:
                                "source tree (--src/--libs/--out/--no-gate); it cannot be rebuilt "
                                "for the cache" % sha)
         out = Path(work) / "build"
-        proc = subprocess.run([sys.executable, str(script), "--src", str(tree / "src"),
+        # The export has no tools/dosbox_slots/ and a commit older than it would not take a slot,
+        # so this process holds the slot the exported script's DOSBox-X runs under; this
+        # checkout's dosbox_slots goes on PYTHONPATH for an exported script that imports it.
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "dosbox_slots"))
+        import dosbox_slots
+        env = dict(os.environ)
+        paths = [str(Path(dosbox_slots.__file__).parent)]
+        env["PYTHONPATH"] = os.pathsep.join(paths + ([env["PYTHONPATH"]] if env.get("PYTHONPATH") else []))
+        with dosbox_slots.slot("mainline_build") as slot:
+            proc = slot.spawn([sys.executable, str(script), "--src", str(tree / "src"),
                                "--libs", str(tree / "libs"), "--out", str(out), "--no-gate",
-                               "--timeout", str(timeout)], capture_output=True)
+                               "--timeout", str(timeout)], env=env, stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT)
+            stdout, _ = proc.communicate()
         if proc.returncode != 0:
             raise RuntimeError("building commit %s failed (exit %d):\n%s" % (
-                sha, proc.returncode, proc.stdout.decode("utf-8", "replace")[-4000:]))
+                sha, proc.returncode, stdout.decode("utf-8", "replace")[-4000:]))
         for name in MAINLINE_FILES:
             shutil.copyfile(out / "out" / name, dest / name)
 

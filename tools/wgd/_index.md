@@ -7,7 +7,7 @@
 | `keyinj.S` | 客體內送鍵 TSR（16 位元 .COM）：安裝時把 BIOS tick 歸零、掛 INT 1Ch；一次只管一個鍵，緩衝區空了才送、被遊戲讀走才換下一鍵、被 `fd2_clear_keyboard_buffer` 丟掉就在下一個 tick 重送；已讀鍵數、TSR 的段與緩衝區紀錄筆數寫在 BDA 0040:00F0／F2／F4，看到最後一次讀鍵的那個 tick（32 位元）寫在 0040:00F6，緩衝區每次變化與每次送鍵記在程式尾端的紀錄（最多 6000 筆） |
 | `keyinj.py` | 排程文字的解析與檢查點、以 LLVM `clang`／`ld.lld` 組譯 `keyinj.S` 並接上排程產生 `KEYINJ.COM`、把緩衝區紀錄解成每次送鍵的去向（讀走或丟掉）與時刻 |
 | `snapshot.py` | 讀 DOSBox-X 快照：客體 RAM、BDA、mode 13h 畫面（另附不依賴外部套件的灰階 PNG 寫出）；從跑的那支 EXE 解析 LE 物件，以物件初始內容的 64 byte 簽章投票定位每個物件在 RAM 的位置；符號位置原版取自 `src/include/` 各 header 中全域宣告的位址註解、重建版取自它的 wlink map（map 的群組大小必須等於 EXE 的物件大小）；讀出比對用的狀態 |
-| `dosrun.py` | 準備遊戲目錄（`fd2_game_files/` 的真實檔案、指定的 FD2.EXE 與 FD2.SAV、`KEYINJ.COM`）、寫 DOSBox-X 設定、執行並逐張複製 autosave 快照；全部鍵讀完且 BIOS tick 再過 `tail`（預設 500）後停止，DOSBox-X 自己結束或超過牆鐘時間也停止 |
+| `dosrun.py` | 準備遊戲目錄（`fd2_game_files/` 的真實檔案、指定的 FD2.EXE 與 FD2.SAV、`KEYINJ.COM`）、寫 DOSBox-X 設定、執行並逐張複製 autosave 快照；全部鍵讀完且 BIOS tick 再過 `tail`（預設 500）後停止，DOSBox-X 自己結束或超過牆鐘時間也停止；DOSBox-X 經由 `tools/dosbox_slots/` 的名額啟動（工具名 `wgd`），牆鐘時間從取得名額後起算 |
 | `wgd.py` | 命令列：`run` 跑一邊並解碼、`compare` 比對兩次執行、`diff` 同時跑原版與重建版再比對；比對時套用例外紀錄的「整局差分」表 |
 | `macro.py` | 戰場隨機選單巨集：固定種子、不看狀態，產生排程文字（見「戰場案例」） |
 | `endturn.py` | 「只按結束回合」排程：`write` 依 `tests/wgd/end_turn.tsv` 寫出 `tests/wgd/end_turn/chNN.sched`；`probe` 以原版跑一次並列出每個檢查點的回合、play-active、章節、結束碼與種子，供決定該章的角落與回合數 |
@@ -124,7 +124,7 @@ python tools/wgd/cases.py run [案例 ...] [--all] [--cov] [--jobs 4]
 python tools/wgd/cases.py select 函式 ... [--file 名單.txt] [--run]
 ```
 
-- `run` 先以 `build_fd2.py --map` 從目前的 src/ 建置重建版，每個案例跑原版與重建版並比對；`--cov` 另建涵蓋率版、每個案例再跑一次並與原版比對。`--jobs` 是同時執行的 DOSBox-X 數。每個案例的快照只留各次比對要保留的聯集。結果印成一行一案例，並寫到 `workspace/wgd/cases_summary.json`；某一次執行出錯時只把那個案例記為失敗（附錯誤訊息），其他案例照常完成；有案例不一致或失敗時 exit code 是 1。
+- `run` 先以 `build_fd2.py --map` 從目前的 src/ 建置重建版，每個案例跑原版與重建版並比對；`--cov` 另建涵蓋率版、每個案例再跑一次並與原版比對。`--jobs` 是同時執行的 DOSBox-X 數，所有 worktree 合起來仍受 `tools/dosbox_slots/` 的上限限制。每個案例的快照只留各次比對要保留的聯集。結果印成一行一案例，並寫到 `workspace/wgd/cases_summary.json`；某一次執行出錯時只把那個案例記為失敗（附錯誤訊息），其他案例照常完成；有案例不一致或失敗時 exit code 是 1。
 - 涵蓋名單 `tests/wgd/coverage/<案例>.txt`：`--cov` 時，原版讀完全部鍵、涵蓋率版每個檢查點都與原版一致的案例才寫；內容是排程摘要與鍵數、案例長度（原版的 `done_tick`），以及涵蓋率版進入過的遊戲函式，一行一個。
 - `select` 讀涵蓋名單，以 `scipy.optimize.milp` 解加權集合覆蓋，挑出能涵蓋全部指定函式、長度總和最小的案例集合；沒有任何案例進入的函式另外列出（整局差分走不到它們）；沒有涵蓋名單的案例不列入並印出名稱。
 
@@ -138,7 +138,7 @@ python tools/wgd/wgd.py compare --case C --a T1 --b T2 [--keep-snapshots]
 ```
 
 - `diff` 不給 `--exe`／`--map` 時先以 `python tools/fd2_build/build_fd2.py --map` 從目前的 src/ 建置重建版；開跑時把 EXE 與 map 複製到案例目錄（`<tag>_exe/`），執行中重新建置不會換掉它。
-- 預設 `--cycles "fixed 20000"` 加 turbo；cycles 必須是 `fixed`。`--no-turbo` 以一般速度執行，`--timeout` 改牆鐘上限（預設 300 秒加每鍵 0.5 秒）。
+- 預設 `--cycles "fixed 20000"` 加 turbo；cycles 必須是 `fixed`。`--no-turbo` 以一般速度執行，`--timeout` 改牆鐘上限（預設 300 秒加每鍵 0.5 秒，從取得 DOSBox-X 名額後起算，排隊時間不算）。
 - `compare` 的 exit code：每個檢查點都一致是 0，否則 1。
 
 ## 輸出
