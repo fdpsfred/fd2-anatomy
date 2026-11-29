@@ -40,6 +40,15 @@ R = dr.rollcall
 REPO = U.REPO
 TEST = REPO / "workspace" / "data_design" / "test"
 HEADER = "unit\tseeds\tfollowups\tnote\n"
+# the marker behind which a transcribed record's note keeps its neutral target (written here without
+# tools/data_design/transcribe.py, whose own tests pin its value)
+MARKER = chr(0x3010) + "中性寫法" + chr(0x3011)
+TARGET, NOTE = R.CLASSIFY_COLS.index("target"), R.CLASSIFY_COLS.index("note")
+
+
+def stage1(r: dict) -> str:
+    """The stage-1 target of a classification record, read without the tool."""
+    return r["note"].split(MARKER, 1)[1] if MARKER in r["note"] else r["target"]
 
 
 def rmtree(d: Path) -> None:
@@ -77,6 +86,56 @@ def quiet(fn, *a, **k):
     return r, buf.getvalue()
 
 
+def unclaimed_copy(src: Path, dst: Path, keys: set[str]) -> Path:
+    """A copy of the records directory src at dst in which no data record claims keys any more: their
+    '## 紀錄對應' rows are deleted (the rows releasing a key, '-', are kept), and their classification
+    records are given back the neutral target the transcription kept in the note (the state of a
+    record no object has claimed yet), written without the tool."""
+    rmtree(dst)
+    shutil.copytree(src, dst)
+    for p in sorted((dst / "data").glob("*.md")):
+        lines = p.read_bytes().decode("utf-8").split("\n")
+        keep, inside = [], False
+        for ln in lines:
+            if ln.startswith("## "):
+                inside = ln.strip() == f"## {dr.CLAIM_HEAD}"
+            cells = R.split_row(ln) if inside else []
+            if len(cells) == 3 and cells[0] in keys and cells[1] != dr.RELEASE:
+                continue
+            keep.append(ln)
+        if len(keep) != len(lines):
+            p.write_bytes("\n".join(keep).encode("utf-8"))
+    for p in sorted((dst / "classify").glob("*.tsv")):
+        lines = p.read_bytes().decode("utf-8").split("\n")
+        out = []
+        for ln in lines:
+            cells = ln.split("\t")
+            if len(cells) > NOTE and cells[0] in keys and MARKER in cells[NOTE]:
+                before, old = cells[NOTE].split(MARKER, 1)
+                cells[TARGET], cells[NOTE] = old, before[:-1] if before.endswith(" ") else before
+                ln = "\t".join(cells)
+            out.append(ln)
+        if out != lines:
+            p.write_bytes("\n".join(out).encode("utf-8"))
+    return dst
+
+
+@contextlib.contextmanager
+def records_from(src: Path):
+    """plan.py and draft_units.py read the records directory src instead of HEAD's records."""
+    orig = U.records_copy
+
+    def copy(_unit: str, d: Path, *_a, **_k) -> Path:
+        rmtree(d / "records")
+        shutil.copytree(src, d / "records")
+        return d / "records"
+    U.records_copy = copy
+    try:
+        yield
+    finally:
+        U.records_copy = orig
+
+
 class Base(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -94,6 +153,48 @@ class Base(unittest.TestCase):
         Base._shared = {"f": f, "res": res, "recs": res.rres.recs, "head": head}
         for k, v in Base._shared.items():
             setattr(cls, k, v)
+
+    @classmethod
+    def free(cls) -> dict:
+        """HEAD's records with the claims of some keys taken out (unclaimed_copy), built once: the
+        state of the design while records were still to be claimed, for the tools that work on such
+        records (HEAD may have none left: at the end of stage 2 every one is claimed). The keys,
+        picked from HEAD's claims:
+        - the named_const keys of the value with the most claimed named_const keys among the values
+          used at DU.VALUE_POSITIONS or more uses (draft_units.py's values for the base-vocabulary
+          judge need DU.VALUE_COUNT of them);
+        - the keys a committed record released (each is claimed by the unit it was released to);
+        - the keys of the parameter use (param:<func>#<k>) that no committed unit seeds with the
+          most claimed keys (draft_units.py's param rule).
+        Returns {"rec": the records copy, "res": its data roll-call, "recs": its classification
+        records, "claims": its claims, "keys": the keys}."""
+        if hasattr(Base, "_free"):
+            return Base._free
+        claims, imm = cls.res.claims, cls.f.fx.imm
+        nc = [k for k, r in cls.recs.items() if r["class"] == "named_const" and k in claims and imm.get(k, {}).get("value")]
+        per_value = collections.defaultdict(list)
+        for k in nc:
+            per_value[int(imm[k]["value"], 16)].append(k)
+        wide = {v: ks for v, ks in per_value.items() if len({imm[k]["subject"] for k in ks}) >= DU.VALUE_POSITIONS}
+        assert wide, f"no value of claimed named_const keys is used at {DU.VALUE_POSITIONS} or more uses"
+        v_keys = max(wide.values(), key=lambda ks: (len(ks), -int(imm[ks[0]]["value"], 16)))
+        assert len(v_keys) >= DU.VALUE_COUNT, f"the most claimed value has {len(v_keys)} keys, fewer than {DU.VALUE_COUNT}"
+        released = {k for _, k in PL.released_pairs(cls.head)} & set(claims)
+        assert released, "no released key is claimed by another unit"
+        seeded = {s for u in PL.read_units(committed_list(fresh("free_list"))) for s in u["seeds"]}
+        per_param = collections.defaultdict(set)
+        for k in claims:
+            for part in imm.get(k, {}).get("subject", "").split("|"):
+                if DU.PARAM_USE.match(part) and part not in seeded and cls.recs.get(k, {}).get("class") in dr.VOCAB_CLASSES:
+                    per_param[part].add(k)
+        assert per_param, "no claimed key is used as a parameter that no committed unit seeds"
+        p_keys = max(sorted(per_param.items()), key=lambda kv: len(kv[1]))[1]
+        keys = set(v_keys) | released | p_keys
+        rec = unclaimed_copy(cls.head, TEST / "free" / "records", keys)
+        res = dr.data_rollcall(cls.f, rec, reviewed=False)
+        assert not keys & set(res.claims), "the copy still claims some of the keys taken out"
+        Base._free = {"rec": rec, "res": res, "recs": res.rres.recs, "claims": res.claims, "keys": keys}
+        return Base._free
 
 
 class UnitList(unittest.TestCase):
@@ -172,30 +273,41 @@ class Candidates(Base):
 
     def test_struct_seed_finds_backticks_and_typed_fields(self):
         got = self.cand(["struct:item_effect"])
+        # the seed searches the stage-1 targets: of a transcribed record, the neutral writing its note
+        # keeps (read here without the tool)
         for k in got:
             r = self.recs[k]
             subj = self.f.fx.imm.get(k, {}).get("subject", "")
-            self.assertTrue("item_effect" in R.target_identifiers(r["target"]) or "m:f:item_effect." in subj, k)
+            self.assertTrue("item_effect" in R.target_identifiers(stage1(r)) or "m:f:item_effect." in subj, k)
             self.assertIn(r["class"], PL.CANDIDATE)
         for k, r in self.recs.items():
-            if r["class"] in PL.CANDIDATE and "item_effect" in R.target_identifiers(r["target"]):
+            if r["class"] in PL.CANDIDATE and "item_effect" in R.target_identifiers(stage1(r)):
+                self.assertIn(k, got)
+        # among them, transcribed records whose src/ writing no longer names the type
+        self.assertTrue(any(MARKER in self.recs[k]["note"] and "item_effect" in R.target_identifiers(stage1(self.recs[k]))
+                            and "item_effect" not in R.target_identifiers(self.recs[k]["target"]) for k in got))
+        # name: as well, on a data_fd2_ global that a transcribed candidate names only in its stage-1 target
+        ident = next((i for k, r in sorted(self.recs.items()) if r["class"] in PL.CANDIDATE and MARKER in r["note"]
+                      for i in sorted(R.target_identifiers(stage1(r)) - R.target_identifiers(r["target"]))
+                      if i.startswith("data_fd2_")), None)
+        self.assertIsNotNone(ident, "no transcribed candidate names a data_fd2_ global only in its stage-1 target")
+        got = self.cand([f"name:{ident}"])
+        for k, r in self.recs.items():
+            if r["class"] in PL.CANDIDATE and ident in R.target_identifiers(stage1(r)):
                 self.assertIn(k, got)
 
     def test_fields_aid(self):
         keys = sorted(self.cand(["struct:runtime_char"]))
-        # the aid reads neutral writings ("runtime_char +0x3C"); a transcribed record keeps its
-        # neutral writing at the end of its note (tools/data_design/transcribe.py)
-        marker = chr(0x3010) + "中性寫法" + chr(0x3011)
-        neutral = {k: dict(self.recs[k], target=self.recs[k]["note"].split(marker, 1)[1]
-                           if marker in self.recs[k]["note"] else self.recs[k]["target"]) for k in keys}
-        self.assertTrue(any(marker in self.recs[k]["note"] for k in keys))
-        rows = PL.struct_fields(neutral, keys, ["runtime_char"])
+        # the aid reads the stage-1 writings ("runtime_char +0x3C"), which a transcribed record keeps
+        # at the end of its note (tools/data_design/transcribe.py)
+        self.assertTrue(any(MARKER in self.recs[k]["note"] for k in keys))
+        rows = PL.struct_fields(self.recs, keys, ["runtime_char"])
         offs = [int(r["offset"].split("+")[1], 16) for r in rows]
         self.assertEqual(offs, sorted(offs))
         self.assertIn(0x3C, offs)
         self.assertIn(0x4E, offs)
         # a longer identifier that starts with the type name is not the type
-        self.assertEqual(PL.struct_fields({"k": {"target": "runtime_char_array_ptr +0x10", "class": "x"}}, ["k"],
+        self.assertEqual(PL.struct_fields({"k": {"target": "runtime_char_array_ptr +0x10", "note": "", "class": "x"}}, ["k"],
                                           ["runtime_char"]), [])
 
     def test_every_defect_has_a_place(self):
@@ -271,34 +383,37 @@ class Candidates(Base):
                 self.res.claims)))
 
     def test_rest_seed(self):
+        # on the records with some claims taken out (Base.free): HEAD may have no record left to claim
+        free = self.free()
+        recs, claims = free["recs"], free["claims"]
         files = PL.function_files()
-        path = collections.Counter(files[r["_func"]] for k, r in self.recs.items()
-                                   if r["class"] in dr.VOCAB_CLASSES and k not in self.res.claims
+        path = collections.Counter(files[r["_func"]] for k, r in recs.items()
+                                   if r["class"] in dr.VOCAB_CLASSES and k not in claims
                                    and r["_func"] in files).most_common(1)[0][0]
         text = (REPO / "src" / path).read_text(encoding="utf-8", errors="replace")
         units = [{"unit": "p", "seeds": ["value:0x140"]}, {"unit": "r", "seeds": [f"rest:{path}"]}]
-        found = PL.find_candidates(self.f, self.recs, units, {"p": {}, "r": {}}, self.res.claims, PL.Access(self.f))
+        found = PL.find_candidates(self.f, recs, units, {"p": {}, "r": {}}, claims, PL.Access(self.f))
         got = set(found["r"])
         self.assertTrue(got)
         for k in got:
-            r = self.recs[k]
+            r = recs[k]
             self.assertIn(r["class"], dr.VOCAB_CLASSES)
-            self.assertNotIn(k, self.res.claims)
+            self.assertNotIn(k, claims)
             self.assertNotIn(k, found["p"])
             self.assertRegex(text, r"\b" + re.escape(r["_func"]) + r"\s*\(")       # its function is in the file
             self.assertEqual(found["r"][k], {f"rest:{path}"})
         # every required unclaimed record of the file's functions is in one of the two units
-        for k, r in self.recs.items():
-            if files.get(r["_func"]) == path and r["class"] in dr.VOCAB_CLASSES and k not in self.res.claims:
+        for k, r in recs.items():
+            if files.get(r["_func"]) == path and r["class"] in dr.VOCAB_CLASSES and k not in claims:
                 self.assertTrue(k in got or k in found["p"], k)
         # a key list takes a key out of the rest
         k0 = sorted(got)[0]
-        found = PL.find_candidates(self.f, self.recs, units, {"p": {k0: "data/x.md"}}, self.res.claims, PL.Access(self.f))
+        found = PL.find_candidates(self.f, recs, units, {"p": {k0: "data/x.md"}}, claims, PL.Access(self.f))
         self.assertNotIn(k0, found["r"])
         for bad in ([{"unit": "r", "seeds": ["rest:no/such.c"]}],
                     [{"unit": "r", "seeds": [f"rest:{path}"]}, {"unit": "s", "seeds": [f"rest:{path}"]}]):
             with self.assertRaises(SystemExit):
-                PL.find_candidates(self.f, self.recs, bad, {}, self.res.claims, PL.Access(self.f))
+                PL.find_candidates(self.f, recs, bad, {}, claims, PL.Access(self.f))
 
     def test_followup_suggestions(self):
         fu = {int(r["n"]): r for r in R.universe.read_tsv(PL.FOLLOWUPS)}
@@ -333,12 +448,17 @@ class Plan(Base):
         real = committed_list(d).read_text(encoding="utf-8")
         p.write_text(real.rstrip("\n") + "\nkl\t\t\tkey list only\n", encoding="utf-8", newline="\n")
         bits, bgm = "data_fd2_battle_spell_bit_mask_lookup_table", "consts_bgm_track"
-        # an orchestrator's key list: a key no seed finds
-        key = next(k for k, r in sorted(self.recs.items()) if r["class"] == "named_const" and k not in self.res.claims)
+        # the plan reads the records with some claims taken out (Base.free): HEAD may have no record
+        # left to claim
+        free = self.free()
+        frecs, claims = free["recs"], free["claims"]
+        # an orchestrator's key list: a key no committed record claims
+        key = next(k for k, r in sorted(frecs.items()) if r["class"] == "named_const" and k not in claims)
         (d / PL.KEYS_DIR).mkdir()
         (d / PL.KEYS_DIR / "kl.tsv").write_text(f"key\tfrom\tnote\n{key}\tdata/x.md\ttest\n", encoding="utf-8")
         out = d / "plan"
-        res, _ = quiet(PL.plan, p, out, ["kl", bgm])
+        with records_from(free["rec"]):
+            res, _ = quiet(PL.plan, p, out, ["kl", bgm])
         js = (out / "units.wf.js").read_text(encoding="utf-8").split("\n")
         self.assertTrue(js[0].startswith("export const meta"))
         self.assertTrue(js[1].startswith("return {"))
@@ -365,6 +485,11 @@ class Plan(Base):
             for k in ks:
                 self.assertEqual((self.f.fx.imm[k]["subject"], int(self.f.fx.imm[k]["value"], 16)),
                                  (g["position"], int(g["value"], 16)))
+            # the targets are the stage-1 writings: of a transcribed record, the one its note keeps
+            ways = collections.Counter(" ".join(stage1(frecs[k]).split()) for k in ks)
+            # (writings of the same count in no fixed order)
+            self.assertEqual(sorted(g["targets"].split(" ;; ")), sorted(f"{n}x {w}" for w, n in ways.items()))
+            self.assertEqual([int(x.split("x ", 1)[0]) for x in g["targets"].split(" ;; ")], sorted(ways.values(), reverse=True))
         self.assertEqual([(r["unit"], r["committed"]) for r in R.universe.read_tsv(out / PL.UNITS_FILE)],
                          [(u["unit"], "yes" if u["unit"] in res["done"] else "no") for u in PL.read_units(p)])
         sg = R.universe.read_tsv(out / "followup_suggestions.tsv")
@@ -377,18 +502,20 @@ class Plan(Base):
         # what no unit covers: the key-listed key is covered; uncovered records are unclaimed vocabulary
         unc = R.universe.read_tsv(out / "uncovered_records.tsv")
         self.assertEqual(len(unc), res["uncovered"]["records"])
-        # ... by a unit that has not released it: runtime_char's released keys have no other unit here
-        rel = PL.released_pairs(self.head)
+        # ... by a unit that has not released it: released keys that no other unit lists here (this
+        # list has no key lists of them) are uncovered
+        rel = PL.released_pairs(free["rec"])
+        self.assertEqual(rel, PL.released_pairs(self.head))
         listed = {r["key"] for u in PL.read_units(p) for r in R.universe.read_tsv(out / "units" / u["unit"] / "records.tsv")
                   if (u["unit"], r["key"]) not in rel}
         self.assertTrue({k for _, k in rel} & {r["key"] for r in unc})
-        want = {k for k, r in self.recs.items() if r["class"] in dr.VOCAB_CLASSES and k not in self.res.claims} - listed
+        want = {k for k, r in frecs.items() if r["class"] in dr.VOCAB_CLASSES and k not in claims} - listed
         self.assertEqual({r["key"] for r in unc}, want)
         ug = R.universe.read_tsv(out / "uncovered_ghidra.tsv")
         self.assertEqual(len(ug), res["uncovered"]["ghidra"])
         self.assertNotIn(bits, {r["label"] for r in ug})
         uu = R.universe.read_tsv(out / "uncovered_uint32.tsv")
-        typed = set(dr.data_rollcall(self.f, self.head, reviewed=False).gtypes)    # of any type, by address
+        typed = set(free["res"].gtypes)                                     # of any type, by address
         self.assertEqual(len(uu), sum(1 for _, a in dr.uint32_base() if a not in typed))
 
     def test_plan_rejects(self):
@@ -433,12 +560,15 @@ class UnitCheckAndCommit(Base):
         super().setUpClass()
         d = fresh("repo")
         cls.repo = d / "repo"
-        shutil.copytree(cls.head, cls.repo / "rebuild_info" / "records")
+        # the records with some claims taken out (Base.free): HEAD may have no record left to claim,
+        # and the unit's candidates are keys no committed record claims
+        free = cls.free()
+        shutil.copytree(free["rec"], cls.repo / "rebuild_info" / "records")
         # labels without a place: the committed records may leave none, so the test repository's copy
         # of one committed record drops some of its '對應' rows; the labels whose place was only that
         # row (not also a name in src/) have no place there
         rows = collections.defaultdict(list)
-        for x in cls.res.dests:
+        for x in free["res"].dests:
             if x["kind"] == "label" and x["destination"] == "對應" and x["record"]:
                 rows[x["record"].rsplit(" line ", 1)[0]].append(x)
         rec_file, picked = max(rows.items(), key=lambda kv: len(kv[1]))
@@ -462,9 +592,10 @@ class UnitCheckAndCommit(Base):
             imm = cls.f.fx.imm.get(k, {})
             g = (imm.get("subject"), imm.get("value"))
             # two groups of one member each, among the keys no committed record claims
-            if g[0] and g not in seen and len(nc) < 2 and k not in cls.res.claims:
+            if g[0] and g not in seen and len(nc) < 2 and k not in free["claims"]:
                 seen.add(g)
                 nc.append(k)
+        assert len(nc) == 2, "fewer than two unclaimed named_const keys of different uses in the test copy"
         cls.keys = nc
         R.write_tsv([{"key": k, "func": cls.recs[k]["_func"], "class": "named_const", "required": "yes",
                       "target": "", "note": "", "basis": "", "why": "", "also": "",
@@ -1036,6 +1167,13 @@ class DraftUnits(Base):
     def test_pieces(self):
         self.assertEqual(DU.cut_out(0, 100, [(10, 20), (90, 200), (300, 400)]), [(0, 10), (20, 90)])
         self.assertEqual(DU.cut_out(0, 10, [(0, 10)]), [])
+        # a name the list has gets the first suffix neither the list nor another proposal has
+        ps = [{"unit": "params_a_b"}, {"unit": "params_a_b_2"}, {"unit": "rest_a_b"}, {"unit": "x"}]
+        DU.name_proposals(ps, {"params_a_b", "params_a_b_3", "x", "x_2"})
+        self.assertEqual([p["unit"] for p in ps], ["params_a_b_4", "params_a_b_2", "rest_a_b", "x_3"])
+        for bad in ([{"unit": "y"}, {"unit": "y"}], [{"unit": "1y"}]):
+            with self.assertRaises(SystemExit):
+                DU.name_proposals(bad, set())
         self.assertEqual(DU.atoms_at([(10, ["a"]), (30, ["b"]), (30, ["c"]), (99, ["out"])], 5, 50),
                          [(5, 10, []), (10, 30, ["a"]), (30, 50, ["b", "c"])])
 
@@ -1091,8 +1229,13 @@ class DraftUnits(Base):
             PL.MAX_REQUIRED, DU.PARAM_OWN = saved
 
     def test_real_draft(self):
+        # the draft reads the records with some claims taken out (Base.free): HEAD may have no record
+        # left to claim, and the draft is about the records still to be claimed
+        free = self.free()
+        recs, claims = free["recs"], free["claims"]
         units = committed_list(fresh("draft_list"))
-        d, _ = quiet(DU.draft, units, TEST / "draft")
+        with records_from(free["rec"]):
+            d, _ = quiet(DU.draft, units, TEST / "draft")
         rows = R.universe.read_tsv(TEST / "draft" / "draft_units.tsv")
         self.assertEqual([r["unit"] for r in rows], [r["unit"] for r in d["rows"]])
         # with the draft appended nothing is left without a unit, but the keys a committed rest: unit
@@ -1100,11 +1243,13 @@ class DraftUnits(Base):
         # list gives them to the units their rows name, tools/data_design/assign_releases.py)
         existing = PL.read_units(units)
         rest_units = {u["unit"] for u in existing if any(s.startswith("rest:") for s in u["seeds"])}
-        rest_released = {k for unit, k in PL.released_pairs(self.head) if unit in rest_units}
+        rest_released = {k for unit, k in PL.released_pairs(free["rec"]) if unit in rest_units}
         unc = {r["key"] for r in R.universe.read_tsv(TEST / "draft" / "plan" / "uncovered_records.tsv")}
         self.assertLessEqual(unc, rest_released)
         self.assertEqual(d["plan"]["uncovered"], {"records": len(unc), "ghidra": 0, "uint32": 0})
         drafted = PL.read_units(TEST / "draft" / "units_with_draft.tsv")[len(existing):]
+        # a name the list already has is given a suffix (read_units would stop on a repeated name)
+        self.assertFalse({u["unit"] for u in drafted} & {u["unit"] for u in existing})
         # the ranges of the default space are disjoint, and none overlaps a range a unit already has
         spans = sorted((lo, hi, u["unit"]) for u in existing + drafted for sp, lo, hi in PL.ranges_of(u) if sp == "")
         for (lo, hi, a), (lo2, hi2, b) in zip(spans, spans[1:]):
@@ -1137,16 +1282,18 @@ class DraftUnits(Base):
         counts = {u["unit"]: u["counts"] for u in d["plan"]["units_all"]}
         self.assertTrue(any(counts[n]["required"] == 0 for n in structs if n in counts))
         # the keys a committed record released are covered by another unit (or a rest: unit)
-        rel = PL.released_pairs(self.head)
+        rel = PL.released_pairs(free["rec"])
         self.assertTrue(rel)
         found = {u["unit"]: {r["key"] for r in R.universe.read_tsv(TEST / "draft" / "plan" / "units" / u["unit"] / "records.tsv")}
                  for u in existing + drafted}
         files = PL.function_files()
         for unit, k in rel:
-            if k not in self.res.claims and self.recs[k]["_func"] in files and k not in unc:
+            if k not in claims and recs[k]["_func"] in files and k not in unc:
                 self.assertTrue(any(k in ks for n, ks in found.items() if (n, k) not in rel), k)
         # the param rule, from imm.tsv: a callee's candidates decide the shape of its unit
-        todo = {k for k, r in self.recs.items() if r["class"] in dr.VOCAB_CLASSES and k not in self.res.claims}
+        todo = {k for k, r in recs.items() if r["class"] in dr.VOCAB_CLASSES and k not in claims}
+        self.assertEqual(todo, {k for k, r in recs.items() if r["class"] in dr.VOCAB_CLASSES
+                                and (k in free["keys"] or k not in self.res.claims)})
         per = collections.defaultdict(set)
         for r in R.universe.read_tsv(TEST / "facts" / "rollcall" / "evidence" / "imm.tsv"):
             for part in r["subject"].split("|"):
@@ -1168,7 +1315,7 @@ class DraftUnits(Base):
         vals = R.universe.read_tsv(TEST / "draft" / "value_candidates.tsv")
         self.assertTrue(vals)
         for v in vals:
-            ks = [k for k in todo if k in self.f.fx.imm and self.recs[k]["class"] == "named_const"
+            ks = [k for k in todo if k in self.f.fx.imm and recs[k]["class"] == "named_const"
                   and int(self.f.fx.imm[k]["value"], 16) == int(v["value"], 16)]
             self.assertEqual(len(ks), int(v["count"]))
             self.assertGreaterEqual(len(ks), DU.VALUE_COUNT)

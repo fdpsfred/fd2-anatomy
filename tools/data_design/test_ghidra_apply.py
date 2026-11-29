@@ -293,11 +293,14 @@ class Pure(unittest.TestCase):
                 G.ghidra_desc(G.ctype_desc(st, text))
 
     def test_committed_records_need_no_label_operation(self):
-        work, _ = Shared.tree("")
+        work, _ = Shared.tree("HEAD")
         seen = collections.Counter()
-        for u, c in Shared.done.items():
+        for u in Shared.done:
             plan = G.Plan()
-            text = committed_record(u, c)
+            # the record and src/ as HEAD has them: a later commit may change both (ed92c5f9 made a
+            # table of object3_00060000 one byte longer in src/ and in its record), so the record of
+            # the unit's own commit need not fit src/ of today
+            text = committed_record(u, "HEAD")
             G.record_ops(text, work, plan, u)
             # what the tool cannot express (a function-pointer global) is done by hand, as --hand-done allows
             hand = [p for p in plan.problems if "set its name by hand" in p]

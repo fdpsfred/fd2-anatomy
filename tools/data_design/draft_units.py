@@ -26,6 +26,8 @@ rules (ticket 32):
   rest        every .c file of src/: rest:<path>, the required records of its functions that
               nothing else lists
 
+A proposed name that a unit of UNITS.tsv already has gets the first free suffix _2, _3, ... (a
+params_<file> unit of an earlier draft, when callees of that file have candidates again).
 A unit other than a struct's that would have no required candidate and no Ghidra item is not
 proposed (empty.tsv lists them); a struct without candidates still has its layout and field names
 to design. Written into the emptied DIR (default workspace/data_design/draft/, inside workspace/):
@@ -35,7 +37,8 @@ to design. Written into the emptied DIR (default workspace/data_design/draft/, i
   value_candidates.tsv  value count positions writings top_positions top_targets -- every value
                         that VALUE_COUNT or more named_const immediates still to be claimed have, at
                         VALUE_POSITIONS or more uses: what the judge of the base vocabulary reads
-                        to decide the value: units (the script proposes none)
+                        to decide the value: units (the script proposes none); writings and
+                        top_targets count the stage-1 targets (plan.py's neutral_target)
   values/<value>.tsv    key func subject target note -- every such record of a listed value
   plan/                 plan.py on the unit list with the draft appended (its key lists are the
                         ones next to UNITS.tsv)
@@ -96,7 +99,7 @@ class Weights:
         self.access, self.todo = access, todo
         self.by_name = collections.defaultdict(set)      # identifier -> the keys a name: seed finds
         for k in todo:
-            for ident in PL.backticked(recs[k]["target"]):
+            for ident in PL.backticked(PL.neutral_target(recs[k])):
                 self.by_name[ident].add(k)
             for part in f.fx.imm.get(k, {}).get("subject", "").split("|"):
                 if part.startswith("m:g:"):
@@ -282,7 +285,7 @@ def value_candidates(f, recs: dict, todo: set[str], out: Path) -> list[dict]:
     rows = []
     for v, ks in sorted(per.items(), key=lambda kv: (-len(kv[1]), kv[0])):
         pos = collections.Counter(f.fx.imm[k]["subject"] or "(none)" for k in ks)
-        ways = collections.Counter(" ".join(recs[k]["target"].split()) for k in ks)
+        ways = collections.Counter(" ".join(PL.neutral_target(recs[k]).split()) for k in ks)
         if len(ks) >= VALUE_COUNT and len(pos) >= VALUE_POSITIONS:
             rows.append({"value": f"{v:#x}", "count": str(len(ks)), "positions": str(len(pos)),
                          "writings": str(len(ways)),
@@ -292,6 +295,26 @@ def value_candidates(f, recs: dict, todo: set[str], out: Path) -> list[dict]:
                           "target": recs[k]["target"], "note": recs[k]["note"]} for k in sorted(ks, key=lambda k: (k[2:10], k))],
                         VALUE_REC_COLS, out / f"{v:#x}.tsv")
     return rows
+
+
+def name_proposals(proposals: list[dict], names: set[str]) -> None:
+    """A proposal whose name a unit of the list (names) already has -- a merged params_<file> unit
+    of an earlier draft, when callees of the same file have candidates again -- is renamed with the
+    first suffix _2, _3, ... that neither the list nor another proposal has. Two proposals of the
+    same name, or a malformed name, are an error of this script."""
+    proposed = set()
+    for p in proposals:
+        if p["unit"] in proposed or not U.UNIT_NAME.match(p["unit"]):
+            raise SystemExit(f"draft unit name {p['unit']!r} is proposed twice or malformed")
+        proposed.add(p["unit"])
+    seen = set(names) | proposed
+    for p in proposals:
+        if p["unit"] in names:
+            n = 2
+            while f"{p['unit']}_{n}" in seen:
+                n += 1
+            p["unit"] = f"{p['unit']}_{n}"
+            seen.add(p["unit"])
 
 
 def draft(units_file: Path, out: Path) -> dict:
@@ -322,11 +345,7 @@ def draft(units_file: Path, out: Path) -> dict:
         if f"rest:{path}" not in seeded:
             proposals.append({"unit": f"rest_{slug(path[:-2])}", "seeds": [f"rest:{path}"],
                               "what": f"src/{path} 的函式中沒有其他單位列為候選的紀錄"})
-    seen = set(names)
-    for p in proposals:
-        if p["unit"] in seen or not U.UNIT_NAME.match(p["unit"]):
-            raise SystemExit(f"draft unit name {p['unit']!r} is taken or malformed")
-        seen.add(p["unit"])
+    name_proposals(proposals, names)
 
     # the sizes, by the planner's own search over the unit list with the proposals appended
     units = existing + [{"n": len(existing) + i + 1, "unit": p["unit"], "seeds": p["seeds"], "followups": [],

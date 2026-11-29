@@ -8,10 +8,10 @@ table, a group of constants) or a batch of scattered Ghidra labels; the orchestr
 in UNITS.tsv (columns `unit seeds followups note`, see _index.md). Seeds say where a unit's evidence
 lies; they are facts to search by, never a decision:
 
-  struct:<type>        records whose target names <type> in backticks; immediates whose use is a
-                       field of <type> as the decompiler types it (m:f:<type>.)
-  name:<identifier>    records whose target names it in backticks; immediates used on the global of
-                       that name (m:g:<name>)
+  struct:<type>        records whose stage-1 target names <type> in backticks; immediates whose use
+                       is a field of <type> as the decompiler types it (m:f:<type>.)
+  name:<identifier>    records whose stage-1 target names it in backticks; immediates used on the
+                       global of that name (m:g:<name>)
   range:<lo>-<hi>      the addresses lo..hi-1 (8 hex digits; range:<space>::<lo>-<hi> in an overlay
                        space): records of the keys accessing them (tools/data_evidence/ access.tsv)
                        and the Ghidra labels, unnamed addresses, unsupported references and
@@ -20,6 +20,10 @@ lies; they are facts to search by, never a decision:
   value:0x<hex>        immediates of that value
   rest:<path>          <path> is a .c file relative to src/: the required records of the functions
                        defined there that no other seed or key list of any unit lists
+
+A stage-1 target is the neutral target the stage-1 judge wrote: of a transcribed record, the one its
+note keeps behind 【中性寫法】 (tools/data_design/transcribe.py), since the transcribed target is the
+src/ writing a unit decided.
 
 A record another unit's committed design claims is no candidate of a unit (a released one is).
 A record a committed design released stays in that unit's own candidate list, but the unit no
@@ -42,7 +46,7 @@ Into the emptied output directory (default workspace/data_design/plan/, inside w
                                 unnamed DAT_ addresses, unsupported references and defects in the
                                 unit's ranges or on its candidate keys
   units/<unit>/fields.tsv       for struct seeds: offset count classes keys -- the offsets written
-                                as "<type> +0x.." in the candidate targets (a reading aid)
+                                as "<type> +0x.." in the candidates' stage-1 targets (a reading aid)
   units/<unit>/followups.tsv    n text -- the stage-1 follow-ups the orchestrator assigned
   units.wf.js                   the workflow data: {total, dir, done, units}
   units.tsv                     n unit committed -- every unit of the list (unit.py checks the
@@ -70,6 +74,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "ghidra_align"))
 import ghidra_align as GA  # noqa: E402
+import transcribe as T  # noqa: E402
 import unit as U  # noqa: E402
 
 dr = U.dr
@@ -168,6 +173,17 @@ def backticked(text: str) -> set[str]:
     return R.target_identifiers(text)
 
 
+def neutral_target(r: dict) -> str:
+    """The stage-1 (neutral) target of a classification record: what the transcription
+    (tools/data_design/transcribe.py) kept at the end of the note behind its marker, or the target
+    of a record not transcribed. The seeds and the reading aids search the stage-1 targets: a
+    transcribed target is the src/ writing a unit decided (`ITEM_EFFECT_HEAL`, `inventory_slot.flags`),
+    which no longer names the object the stage-1 judge saw."""
+    note = r["note"]
+    i = note.find(T.NEUTRAL)
+    return note[i + len(T.NEUTRAL):] if i >= 0 else r["target"]
+
+
 def seed_kind(s: str) -> str:
     return s.split(":", 1)[0]
 
@@ -238,7 +254,7 @@ def candidates(f: "dr.Facts", recs: dict[str, dict], u: dict, claims: dict | Non
                 if not cand(k):
                     continue
                 subj = f.fx.imm.get(k, {}).get("subject", "")
-                hit = ident in backticked(r["target"]) or any(
+                hit = ident in backticked(neutral_target(r)) or any(
                     p == sub or p.startswith(sub + ("" if kind == "struct" else "+")) for p in subj.split("|"))
                 if hit:
                     out[k].add(s)
@@ -350,7 +366,7 @@ def group_rows(rows: list[dict]) -> list[dict]:
             groups[(r["subject"], int(r["value"], 16))].append(r)
     out = []
     for (subj, val), rs in sorted(groups.items(), key=lambda kv: (-len(kv[1]), kv[0])):
-        ways = collections.Counter(" ".join(r["target"].split()) for r in rs)
+        ways = collections.Counter(" ".join(neutral_target(r).split()) for r in rs)
         out.append({"position": subj, "value": f"{val:#x}", "count": str(len(rs)),
                     "targets": " ;; ".join(f"{n}x {w}" for w, n in ways.most_common()),
                     "keys": ",".join(sorted((r["key"] for r in rs), key=lambda k: (k[2:10], k)))})
@@ -405,7 +421,7 @@ def struct_fields(recs: dict[str, dict], keys: list[str], types: list[str]) -> l
         pat = re.compile(r"(?<![\w])`?" + re.escape(t) + r"\b`?[^+\n]{0,12}\+\s*0x([0-9A-Fa-f]+)")
         agg = collections.defaultdict(lambda: {"count": 0, "classes": collections.Counter(), "keys": []})
         for k in keys:
-            for off in sorted({int(m.group(1), 16) for m in pat.finditer(recs[k]["target"])}):
+            for off in sorted({int(m.group(1), 16) for m in pat.finditer(neutral_target(recs[k]))}):
                 a = agg[off]
                 a["count"] += 1
                 a["classes"][recs[k]["class"]] += 1
