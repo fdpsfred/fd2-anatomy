@@ -4,8 +4,10 @@ the shortest set of cases that enters every function of a change.
 
 A case is a save and a key schedule (tests/wgd/cases.tsv); the save is a real save or one derived
 from it at run time (deadsave.py). `run` builds the rebuild from the
-current src/ (tools/fd2_build/build_fd2.py --map) and runs every case on the original and on the
-rebuild and compares them (wgd.py). With --cov it also builds the coverage build (covbuild.py),
+current src/ (tools/fd2_build/build_fd2.py --map), runs every case on the rebuild and compares it
+with the original (wgd.py). The original's side is its saved result (origcache.py), run and saved
+when the cache has none or it is out of date; --both runs the original too, for diagnosis (its
+snapshots) and for checking the cache. With --cov it also builds the coverage build (covbuild.py),
 runs every case on it, compares that run with the original too, and writes the case's coverage
 list, tests/wgd/coverage/<case>.txt: the game functions the coverage build entered, and the
 case's length, the BIOS ticks the original took to read every key. A coverage list is written
@@ -18,8 +20,8 @@ no case enters are listed apart: whole-game differential does not reach them.
 
 Usage:
   python tools/wgd/cases.py list
-  python tools/wgd/cases.py run [CASE ...] [--all] [--cov] [--jobs 4]
-  python tools/wgd/cases.py select FUNCTION ... [--file NAMES.txt] [--run] [--jobs 4]
+  python tools/wgd/cases.py run [CASE ...] [--all] [--cov] [--jobs 4] [--both]
+  python tools/wgd/cases.py select FUNCTION ... [--file NAMES.txt] [--run] [--jobs 4] [--both]
 """
 from __future__ import annotations
 
@@ -40,6 +42,7 @@ import covbuild  # noqa: E402
 import deadsave  # noqa: E402
 import dosrun  # noqa: E402
 import keyinj  # noqa: E402
+import origcache  # noqa: E402
 import wgd  # noqa: E402
 
 REPO = HERE.parents[1]
@@ -149,10 +152,14 @@ def build_rebuild() -> tuple[Path, Path]:
 
 
 def run_cases(cases: list[Case], cov: bool, jobs: int, cycles: str = wgd.DEFAULT_CYCLES,
-              coverage_dir: Path = COVERAGE) -> list[dict]:
-    """Run every case on the original and the rebuild (and the coverage build with cov), compare,
-    keep the snapshots the comparisons keep, and with cov write the coverage lists."""
-    exe, mp = build_rebuild()
+              coverage_dir: Path = COVERAGE, both: bool = False, rebuild=None,
+              namespace: str = origcache.NAMESPACE) -> list[dict]:
+    """Run every case on the rebuild (and the coverage build with cov) and compare it with the
+    original, keep the snapshots the comparisons keep, and with cov write the coverage lists.
+    The original's side comes from the original-result cache (origcache.py), run and saved when
+    the cache has none; with `both` it is run afresh and the cache is not touched. `rebuild`:
+    (FD2.EXE, map) of a rebuild already built, else the current src/ is built."""
+    exe, mp = rebuild or build_rebuild()
     sides = [("rebuild", exe, mp)]
     if cov:
         if covbuild.build():
@@ -162,9 +169,13 @@ def run_cases(cases: list[Case], cov: bool, jobs: int, cycles: str = wgd.DEFAULT
         jobs_ = {}
         for c in cases:
             sav = c.save_for_run()
-            jobs_[(c.name, "orig")] = pool.submit(
-                wgd.run_side, c.name, "orig", sav, c.sched, dosrun.ORIGINAL_EXE, None,
-                cycles, True)
+            if both:
+                jobs_[(c.name, "orig")] = pool.submit(
+                    lambda *a: (wgd.run_side(*a), "run"), c.name, "orig", sav, c.sched,
+                    dosrun.ORIGINAL_EXE, None, cycles, True)
+            else:
+                jobs_[(c.name, "orig")] = pool.submit(
+                    origcache.original, c.name, sav, c.sched, cycles, True, None, namespace)
             for tag, e, m in sides:
                 jobs_[(c.name, tag)] = pool.submit(wgd.run_side, c.name, tag, sav, c.sched,
                                                    e, m, cycles, True)
@@ -197,7 +208,7 @@ def run_cases(cases: list[Case], cov: bool, jobs: int, cycles: str = wgd.DEFAULT
                         "checkpoints": res["checkpoints"],
                         "first_inconsistency": res["first_inconsistency"]}
         wgd.prune_snapshots(c.name, results)
-        orig = meta[(c.name, "orig")]
+        orig, row["original"] = meta[(c.name, "orig")]
         row["ticks"] = orig.get("done_tick")
         if cov:
             ok = row["cov"]["agree"] and orig["ended"] == "done" and row["ticks"]
@@ -215,7 +226,8 @@ def run_cases(cases: list[Case], cov: bool, jobs: int, cycles: str = wgd.DEFAULT
     (wgd.WORK / "cases_summary.json").write_text(json.dumps(summary, indent=1),
                                                  encoding="utf-8")
     for row in summary:
-        print("%-20s ticks %-7s %s" % (row["case"], row["ticks"], "  ".join(
+        print("%-20s original %-8s ticks %-7s %s" % (
+            row["case"], row.get("original", "-"), row["ticks"], "  ".join(
             "%s %s %d/%d" % (t, "agree" if row[t]["agree"] else "DIFFER", row[t]["judged"],
                              row[t]["checkpoints"]) for t, _, _ in sides)
             + ("  coverage %s" % row.get("functions", "NOT WRITTEN") if cov else "")))
@@ -232,11 +244,15 @@ def main(argv=None) -> int:
     p.add_argument("--cov", action="store_true", help="also the coverage build; write coverage")
     p.add_argument("--jobs", type=int, default=4, help="DOSBox-X runs at the same time")
     p.add_argument("--cycles", default=wgd.DEFAULT_CYCLES)
+    both_help = ("run the original too instead of taking its cached result (diagnosis, keeps "
+                 "its snapshots; the cache is not touched)")
+    p.add_argument("--both", action="store_true", help=both_help)
     p = sub.add_parser("select", help="the shortest set of cases entering every function given")
     p.add_argument("function", nargs="*")
     p.add_argument("--file", type=Path, help="function names, one per line")
     p.add_argument("--run", action="store_true", help="then run the chosen cases")
     p.add_argument("--jobs", type=int, default=4)
+    p.add_argument("--both", action="store_true", help=both_help)
     args = ap.parse_args(argv)
 
     cases = read_cases()
@@ -255,7 +271,7 @@ def main(argv=None) -> int:
         if unknown:
             ap.error("unknown cases: %s" % ", ".join(unknown))
         chosen = list(cases.values()) if args.all else [cases[n] for n in args.case]
-        summary = run_cases(chosen, args.cov, args.jobs, args.cycles)
+        summary = run_cases(chosen, args.cov, args.jobs, args.cycles, both=args.both)
         bad = [r for r in summary if not all(r[t]["agree"] for t in ("rebuild", "cov") if t in r)]
         return 1 if bad else 0
     names = list(args.function)
@@ -273,7 +289,7 @@ def main(argv=None) -> int:
                                          " ".join(chosen) or "-"))
     print("entered by no case (%d): %s" % (len(uncovered), " ".join(uncovered) or "-"))
     if args.run and chosen:
-        summary = run_cases([cases[c] for c in chosen], False, args.jobs)
+        summary = run_cases([cases[c] for c in chosen], False, args.jobs, both=args.both)
         return 1 if any(not r["rebuild"]["agree"] for r in summary) else 0
     return 0
 

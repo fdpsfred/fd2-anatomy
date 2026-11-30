@@ -206,6 +206,13 @@ def store(namespace: str, key: str, inputs: Mapping[str, Input],
     return final
 
 
+def discard(namespace: str, key: str) -> bool:
+    """Delete every result saved under a key, whatever its fingerprint (a test emptying the key of
+    its own). True when nothing is left; False when another process has a file of it open."""
+    key_dir = _key_dir(namespace, key)
+    return not key_dir.exists() or _delete_dir(key_dir)
+
+
 def _publish(temp: Path, final: Path, fp: Mapping[str, str]) -> None:
     try:
         os.rename(temp, final)

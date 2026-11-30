@@ -31,6 +31,7 @@ from __future__ import annotations
 import argparse
 import csv
 import datetime
+import hashlib
 import os
 import re
 import shutil
@@ -112,6 +113,16 @@ def _exe() -> str:
     if FALLBACK_EXE.is_file():
         return str(FALLBACK_EXE)
     raise SystemExit("dosbox-x not found on PATH or at %s" % FALLBACK_EXE)
+
+
+def executable_digest() -> str:
+    """sha256 of the DOSBox-X executable that popen starts: the DOSBox-X version a saved result
+    was produced with (it is not started for this)."""
+    h = hashlib.sha256()
+    with open(_exe(), "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
 
 
 # ---------------------------------------------------------------- lock files

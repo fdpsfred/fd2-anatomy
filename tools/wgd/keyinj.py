@@ -122,6 +122,17 @@ def _llvm_tool(name: str) -> str:
     raise SystemExit("%s not found (LLVM)" % name)
 
 
+def toolchain() -> str:
+    """The `--version` output of the clang and ld.lld that assemble() runs: what makes KEYINJ.COM
+    besides keyinj.S and this file."""
+    out = []
+    for name in ("clang", "ld.lld"):
+        r = subprocess.run([_llvm_tool(name), "--version"], capture_output=True, text=True,
+                           check=True)
+        out.append("%s: %s" % (name, r.stdout.strip()))
+    return "\n".join(out)
+
+
 def assemble(dst: Path) -> None:
     """keyinj.S -> flat 16-bit binary loaded at 0x100 (a .COM image without schedule)."""
     obj, script = dst.with_suffix(".o"), dst.with_suffix(".ld")

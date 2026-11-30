@@ -8,7 +8,7 @@
 
 | 檔案 | 用途 |
 |---|---|
-| `dosbox_slots.py` | 名額機制與 CLI。程式介面：`slot(工具名)` 回傳一個名額，`with` 進入時排隊取得、離開時釋放；`s.popen(參數)` 在名額下啟動 DOSBox-X（自動加上執行檔，`PATH` 上的 `dosbox-x`，沒有時用 `C:\DOSBox-X\dosbox-x.exe`）；`s.spawn(命令)` 啟動一個自己會啟動 DOSBox-X、沿用這個名額的子程序。另有 `limit()`、`set_limit(n)`、`held_slots()`、`read_waits()`、`summarize()`。CLI：`status`、`limit [N]`、`waits`、`probe`。 |
+| `dosbox_slots.py` | 名額機制與 CLI。程式介面：`slot(工具名)` 回傳一個名額，`with` 進入時排隊取得、離開時釋放；`s.popen(參數)` 在名額下啟動 DOSBox-X（自動加上執行檔，`PATH` 上的 `dosbox-x`，沒有時用 `C:\DOSBox-X\dosbox-x.exe`）；`s.spawn(命令)` 啟動一個自己會啟動 DOSBox-X、沿用這個名額的子程序。另有 `limit()`、`set_limit(n)`、`held_slots()`、`read_waits()`、`summarize()`，以及 `executable_digest()`：`popen` 會啟動的 DOSBox-X 執行檔的 sha256（不啟動它），供保存結果的指紋記下 DOSBox-X 的版本（`tools/wgd/origcache.py`）。CLI：`status`、`limit [N]`、`waits`、`probe`。 |
 | `exempt.tsv` | 豁免清單：不經名額直接啟動 DOSBox-X 的檔案與理由。只收日常的建置、測試與差分流程不會呼叫的一次性腳本。 |
 | `test_dosbox_slots.py` | 單元測試（`-k Unit`，不需要 DOSBox-X）、DOSBox-X 程序計數（`DosboxCap`）、各啟動點排隊後仍完成（`Launchers`，要 Watcom）、兩個 worktree 同時執行（`Worktrees`，檢查已 commit 的 HEAD）。每個測試用自己的暫存快取目錄，不動真正的名額與等待紀錄。 |
 

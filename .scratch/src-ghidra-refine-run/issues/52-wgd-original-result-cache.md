@@ -1,6 +1,6 @@
 # 52: 整局差分的原版結果快取
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 49, 51, 58, 65
 
 ## What to build
@@ -17,12 +17,19 @@ Blocked by: 49, 51, 58, 65
 
 ## Acceptance criteria
 
-- [ ] 指紋涵蓋上面列的每一項輸入；逐項改變其中一項，該案例的保存結果都失效；只改 src/ 的註解或函式本體（解出的位址與長度不變）、只改比對與涵蓋寫入的程式時，保存結果仍有效
-- [ ] 至少一個戰場案例與一個城鎮案例：「兩邊都跑」與「原版取快取」的比對結果完全相同
-- [ ] 產生原版結果時，名額上限大於 4 會被拒絕
-- [ ] 比對失敗時，回報照現行格式列出第一個不一致的檢查點與欄位，並說明怎麼重跑原版那個案例取得快照
-- [ ] `tools/wgd/_index.md` 寫明保存的內容、指紋、產生條件與失效處理
+- [x] 指紋涵蓋上面列的每一項輸入；逐項改變其中一項，該案例的保存結果都失效；只改 src/ 的註解或函式本體（解出的位址與長度不變）、只改比對與涵蓋寫入的程式時，保存結果仍有效
+- [x] 至少一個戰場案例與一個城鎮案例：「兩邊都跑」與「原版取快取」的比對結果完全相同
+- [x] 產生原版結果時，名額上限大於 4 會被拒絕
+- [x] 比對失敗時，回報照現行格式列出第一個不一致的檢查點與欄位，並說明怎麼重跑原版那個案例取得快照
+- [x] `tools/wgd/_index.md` 寫明保存的內容、指紋、產生條件與失效處理
 
 依據：[spec](../spec.md)。
 
 ## Comments
+
+- 結案（2026-11-30）：`tools/wgd/decode.py`（從 `wgd.py` 拆出的執行、解碼與穩定判定）、`tools/wgd/origcache.py`（指紋、取用、產生）、`cases.py run`／`select --run` 預設取快取、`--both` 兩邊都跑；`dosbox_slots.executable_digest()`、`keyinj.toolchain()`。做法寫在 `tools/wgd/_index.md`「原版結果快取」。
+  - 指紋比票面多列兩項，都是原版結果實際依賴的輸入：執行時複製進遊戲目錄的遊戲檔（FDFIELD.DAT 等，解碼也讀它），以及 `keyinj.py`（排程解析與 `KEYINJ.COM` 的組成）。排程以按鍵流加 `rest=` 列入，排程檔的註解不算。
+  - 只存讀完全部鍵（`done`）的原版執行：`timeout` 取決於機器負載，`exited` 分不出遊戲結束與 DOSBox-X 當掉，兩者只用於當次比對；執行後指紋與執行前不同也不存入。
+  - 「snapshot.py 的讀出部分」以 `origcache.code_part` 實作：Python 程式只取敘述（不含註解、docstring），並去掉原版用不到的頂層定義（`snapshot.py` 的重建版 map 讀法與畫面函式、`keyinj.py` 的緩衝區紀錄解碼），不拆檔，免得改動十來個呼叫點。
+  - 測試的清理用新增的 `shared_cache.discard(namespace, key)`，不自己組快取路徑。
+  - `tools/wgd/test_origcache.py` 24 項全過（實跑 `ch01_end_turn`、`ch02_town` 三輪：快取沒有、取自快取、兩邊都跑，比對結果相同）。取自快取那一輪只跑重建版，`ch01_end_turn` 牆鐘 46.5 秒（兩邊都跑時約 60 秒，取兩邊中較慢的一邊）。

@@ -112,6 +112,20 @@ class UnitEntries(TempCache):
         self.assertIsNone(SC.lookup("ns", "key", {**self.inputs, "extra": b""}))
         self.assertIsNotNone(SC.lookup("ns", "key", self.inputs))
 
+    def test_discard_deletes_every_fingerprint_of_a_key(self):
+        other = {**self.inputs, "text": "tool version 4"}
+        SC.store("ns", "key", self.inputs, self.fill)
+        SC.store("ns", "key", other, self.fill)
+        kept = SC.store("ns", "other", self.inputs, self.fill)
+        self.assertTrue(SC.discard("ns", "key"))
+        self.assertIsNone(SC.lookup("ns", "key", self.inputs))
+        self.assertIsNone(SC.lookup("ns", "key", other))
+        self.assertEqual(SC.lookup("ns", "other", self.inputs), kept)
+        self.assertEqual(sorted(p.name for p in (self.cache / "ns").iterdir()), ["other"])
+        self.assertTrue(SC.discard("ns", "key"))            # nothing there is fine
+        with self.assertRaises(ValueError):
+            SC.discard("ns", "../x")
+
     def test_a_changed_input_file_invalidates(self):
         SC.store("ns", "key", self.inputs, self.fill)
         self.file.write_bytes(b"file contents!")

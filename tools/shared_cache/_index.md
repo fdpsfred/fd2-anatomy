@@ -7,7 +7,7 @@
 
 | 檔案 | 用途 |
 |---|---|
-| `shared_cache.py` | 快取位置（`cache_root`）、遊戲檔位置（`game_dir`）、指紋與結果的存取（`fingerprint`、`lookup`、`store`）、主線建置的取用與清理（`mainline_build`、`prune_mainline`）、其他結果的清理（`prune_unused`）。CLI：`where`、`game-dir`、`mainline-build [COMMIT]`、`prune [--mainline main]`。 |
+| `shared_cache.py` | 快取位置（`cache_root`）、遊戲檔位置（`game_dir`）、指紋與結果的存取（`fingerprint`、`lookup`、`store`、`discard`）、主線建置的取用與清理（`mainline_build`、`prune_mainline`）、其他結果的清理（`prune_unused`）。CLI：`where`、`game-dir`、`mainline-build [COMMIT]`、`prune [--mainline main]`。 |
 | `test_shared_cache.py` | 單元測試用暫存的快取目錄與暫存的 git repo（`-k Unit`，不需要 DOSBox-X）；整合測試（`Worktree`）在這個 repo 的暫存 worktree 中檢查已 commit 的 HEAD，`src/`、`libs/`、`tools/`、`tests/` 有未 commit 的改動時不執行。 |
 
 ## 位置規則
@@ -21,6 +21,7 @@
 - 呼叫者把結果依賴的每一項輸入與工具版本列成 `{名稱: 值}`，值可以是 bytes、字串或檔案路徑（取檔案內容）。每一項各算 sha256，全部合起來的 sha256 是指紋編號。要列哪些輸入由使用快取的工具決定。
 - `lookup(namespace, key, inputs)` 只在這組輸入的指紋編號底下找；任何一項輸入改變、增加或減少，指紋編號就不同，等於沒有，回傳 `None`，由呼叫的工具重新產生後 `store`。工具不能假設快取已經存在。
 - `entry.json` 記下每項輸入的 sha256 與每個結果檔的 sha256。讀取時重新計算：輸入不符、`entry.json` 讀不出來、結果檔缺少、多出或內容不符，都當作沒有。
+- `discard(namespace, key)` 刪除一個 key 底下所有指紋的結果（測試清空自己專用的 key）；有程序正開著其中的檔案時不刪、回傳 False。
 - 同一個 key 在不同指紋下的結果並存，互不覆蓋：不同 worktree 的工具版本不同時，各用各的。輸入或工具版本改變後不再被取用的舊結果由清理刪除（見「清理規則」）。
 
 ## 寫入規則

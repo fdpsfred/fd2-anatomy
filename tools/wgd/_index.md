@@ -8,7 +8,9 @@
 | `keyinj.py` | 排程文字的解析與檢查點、以 LLVM `clang`／`ld.lld` 組譯 `keyinj.S` 並接上排程產生 `KEYINJ.COM`、把緩衝區紀錄解成每次送鍵的去向（讀走或丟掉）與時刻 |
 | `snapshot.py` | 讀 DOSBox-X 快照：客體 RAM、BDA、mode 13h 畫面（另附不依賴外部套件的灰階 PNG 寫出）；從跑的那支 EXE 解析 LE 物件，以物件初始內容的 64 byte 簽章投票定位每個物件在 RAM 的位置；符號位置原版取自 `src/include/` 各 header 中全域宣告的位址註解、重建版取自它的 wlink map（map 的群組大小必須等於 EXE 的物件大小）；讀出比對用的狀態 |
 | `dosrun.py` | 準備遊戲目錄（`fd2_game_files/` 的真實檔案、指定的 FD2.EXE 與 FD2.SAV、`KEYINJ.COM`）、寫 DOSBox-X 設定、執行並逐張複製 autosave 快照；全部鍵讀完且 BIOS tick 再過 `tail`（預設 500）後停止，DOSBox-X 自己結束或超過牆鐘時間也停止；DOSBox-X 經由 `tools/dosbox_slots/` 的名額啟動（工具名 `wgd`），牆鐘時間從取得名額後起算 |
-| `wgd.py` | 命令列：`run` 跑一邊並解碼、`compare` 比對兩次執行、`diff` 同時跑原版與重建版再比對；比對時套用例外紀錄的「整局差分」表 |
+| `decode.py` | 跑一邊到寫出結果為止：經 `dosrun.py` 執行、逐張快照解碼、判定每個檢查點（`judge`），寫出 `run.json` 與 `checkpoints.json`。原版保存結果的指紋只取這支與它用到的 `snapshot.py`、`keyinj.py`、`dosrun.py`，所以獨立於 `wgd.py` 的比對、例外紀錄與涵蓋寫入 |
+| `wgd.py` | 命令列：`run` 跑一邊並解碼、`compare` 比對兩次執行、`diff` 同時跑原版與重建版再比對；比對時套用例外紀錄的「整局差分」表；涵蓋率版的 `coverage.json` 在解碼前寫出 |
+| `origcache.py` | 原版結果快取：每個案例原版那一邊的 `checkpoints.json` 與 `run.json` 只產生一次，存在 `tools/shared_cache/` 的共用快取（見「原版結果快取」） |
 | `macro.py` | 戰場隨機選單巨集：固定種子、不看狀態，產生排程文字（見「戰場案例」） |
 | `endturn.py` | 「只按結束回合」排程：`write` 依 `tests/wgd/end_turn.tsv` 寫出 `tests/wgd/end_turn/chNN.sched`；`probe` 以原版跑一次並列出每個檢查點的回合、play-active、章節、結束碼與種子，供決定該章的角落與回合數 |
 | `town.py` | 城鎮到戰場排程（CH02～CH30）：`info` 列出各章的城鎮存檔欄位、劇情章或戰鬥章與出戰編成的成員排列，`probe` 以原版跑一次並報告抵達戰場時的已讀鍵數與開場的 Enter 數 K，`write` 依 `tests/wgd/town.tsv` 寫出 `tests/wgd/town/chNN.sched`（見「城鎮到戰場案例」） |
@@ -21,7 +23,7 @@
 | `settle_check.py` | 穩定判定的真實執行檢查：`run-original` 以新的 tag 只跑案例的原版（可指定同時幾個），`report` 以 `run.json` 的逐張快照紀錄把兩個 tag 的每個檢查點用現行規則與舊規則（只看結尾連續相同至少兩張）各判一次並列出差異，`same-state` 檢查一個 tag 判成穩定的檢查點與參考 tag 的穩定狀態相同，`extract` 把一個檢查點的快照序列存成測試資料；輸出寫到 `workspace/wgd/settle_check/` |
 | `field_survey.py` | 指定欄位（預設戰場畫面的 9 個純量 `VIEW`）在完整案例集上兩邊不同的統計：讀每個案例 `cases.py run` 留下的兩邊 `checkpoints.json`，不在第一個不一致處停下，逐個兩邊都穩定的檢查點比對；以「欄位 × 案例種類 × 指定的狀態欄位值」分組，列出判定數、不同數、已被例外紀錄涵蓋的數、章節分布與前幾個實例（章節不當分組軸：30 章會讓組數暴增），其他欄位的不一致與某一邊 `missing`／`undecoded` 的檢查點另列；只統計、不判定，輸出寫到 `workspace/wgd/field_survey/` |
 | `testdata/settle/` | 穩定判定的測試資料：真實執行中幾個檢查點的快照序列（`settle_check.py extract`），每份的 `note` 寫明出處與做法；資料不含 `VIEW` 的 9 個純量，測試以資料帶有的欄位當狀態 |
-| `test_wgd.py`、`test_cases.py`、`test_town.py`、`test_newgame.py`、`test_townmenu.py`、`test_field_survey.py` | 測試（見下） |
+| `test_wgd.py`、`test_cases.py`、`test_town.py`、`test_newgame.py`、`test_townmenu.py`、`test_field_survey.py`、`test_origcache.py` | 測試（見下） |
 
 `tools/fd2_diff/run_original.py` 也用 `dosrun.py` 與送鍵 TSR 跑原版，但保留全部快照與畫面，供 `verify_battle_saves.py` 讀取。
 
@@ -121,13 +123,25 @@ enter*K                                             勾選成員、翻過章節�
 
 ```
 python tools/wgd/cases.py list
-python tools/wgd/cases.py run [案例 ...] [--all] [--cov] [--jobs 4]
-python tools/wgd/cases.py select 函式 ... [--file 名單.txt] [--run]
+python tools/wgd/cases.py run [案例 ...] [--all] [--cov] [--jobs 4] [--both]
+python tools/wgd/cases.py select 函式 ... [--file 名單.txt] [--run] [--both]
 ```
 
-- `run` 先以 `build_fd2.py --map` 從目前的 src/ 建置重建版，每個案例跑原版與重建版並比對；`--cov` 另建涵蓋率版、每個案例再跑一次並與原版比對。`--jobs` 是同時執行的 DOSBox-X 數，所有 worktree 合起來仍受 `tools/dosbox_slots/` 的上限限制。每個案例的快照只留各次比對要保留的聯集。結果印成一行一案例，並寫到 `workspace/wgd/cases_summary.json`；某一次執行出錯時只把那個案例記為失敗（附錯誤訊息），其他案例照常完成；有案例不一致或失敗時 exit code 是 1。
+- `run` 先以 `build_fd2.py --map` 從目前的 src/ 建置重建版，每個案例跑重建版並與原版比對；`--cov` 另建涵蓋率版、每個案例再跑一次並與原版比對。原版那一邊預設取原版結果快取，快取沒有或已失效時跑一次原版並存入（見「原版結果快取」）；`--both` 改成原版也重新跑、不讀也不寫快取，供診斷（要原版的快照）與驗證快取本身。結果的每一行記下原版取自快取（`cached`）、這次產生並存入（`produced`）或兩邊都跑（`run`）。`--jobs` 是同時執行的 DOSBox-X 數，所有 worktree 合起來仍受 `tools/dosbox_slots/` 的上限限制。每個案例的快照只留各次比對要保留的聯集。結果印成一行一案例，並寫到 `workspace/wgd/cases_summary.json`；某一次執行出錯時只把那個案例記為失敗（附錯誤訊息），其他案例照常完成；有案例不一致或失敗時 exit code 是 1。
 - 涵蓋名單 `tests/wgd/coverage/<案例>.txt`：`--cov` 時，原版讀完全部鍵、涵蓋率版每個檢查點都與原版一致的案例才寫；內容是排程摘要與鍵數、案例長度（原版的 `done_tick`），以及涵蓋率版進入過的遊戲函式，一行一個。
 - `select` 讀涵蓋名單，以 `scipy.optimize.milp` 解加權集合覆蓋，挑出能涵蓋全部指定函式、長度總和最小的案例集合；沒有任何案例進入的函式另外列出（整局差分走不到它們）；沒有涵蓋名單的案例不列入並印出名稱。
+
+## 原版結果快取
+
+原版那一邊的穩定狀態由輸入決定；兩次執行之間會變的只有檢查點判定不判定得出來，起因是快照取樣，判定規則（`decode.judge`）已排除稀疏取樣下的假穩定。所以每個案例的原版只跑一次，結果存在 `tools/shared_cache/` 的共用快取（所有 worktree 共用、不進 git），namespace `wgd_original`、key 是案例名稱。
+
+- **保存的內容**：比對只讀兩邊的 `checkpoints.json`（每個檢查點的狀態與穩定狀態）與 `run.json`（結束方式；`cases.py` 另讀全部鍵讀完的 tick 與鍵數），保存的就是這兩個檔。快照不保存。
+- **取用**：`origcache.original` 以這次的輸入算指紋查快取，有就把兩個檔複製進清空的 `workspace/wgd/<案例>/orig/`，並寫一個 `cached.json` 標明出處；之後的比對與一般執行完全相同。
+- **指紋**（`origcache.inputs`）：原版 FD2.EXE；執行時複製進遊戲目錄的遊戲檔（每個檔的 sha256，不含執行時會被換掉的 FD2.EXE、FD2.SAV 與遊戲自己寫的暫存檔）；存檔的內容（衍生存檔是衍生後的內容）；排程的按鍵流與 `rest=`（決定 `KEYINJ.COM` 與檢查點，排程的註解不算）；送鍵 TSR 的 `keyinj.S`、`keyinj.py` 與組譯它的 LLVM `clang`、`ld.lld` 的 `--version` 輸出；`dosrun.py`（DOSBox-X 設定、`tail` 等執行規則）與 DOSBox-X 執行檔的 sha256（`dosbox_slots.executable_digest`）；cycles 與 turbo；解碼與穩定判定的 `decode.py`、`snapshot.py`（Python 程式都取「執行的部分」，`origcache.code_part`：去掉註解與 docstring，再去掉原版這一邊用不到的頂層定義 `NOT_RUN`，也就是 `snapshot.py` 中讀重建版 map 的 `layout_rebuild`、`MAP_SYM`、`MAP_GROUP` 與畫面的 `screen`、`write_png`、`VRAM_SIZE`，以及 `keyinj.py` 解緩衝區紀錄的 `deliveries`；列出的名稱不存在時報錯）；以及解碼實際用到的 src/ 衍生輸入，也就是 `snapshot.layout_original` 解出的每個符號的物件、位移、寬度、號性，與 roster 及事件已觸發旗標的 `malloc` 長度，不是 src/ 檔案本身：src/ 的改動只要不改變解出的這些值，保存的結果就仍有效。例外紀錄只在比對時套用，不列入；`wgd.py`、`covread.py`、`covbuild.py`、`cases.py` 與 `origcache.py` 也不列入，改比對或涵蓋寫入的程式不會讓原版結果失效。
+- **缺少或過期**：查不到（任何一項輸入改變，指紋就不同）時，該案例的原版重新跑一次並存入，再照常比對。舊指紋底下的結果由 `shared_cache.py prune` 在 30 天沒被取用後刪除。
+- **產生時的條件**：同時不超過 4 個 DOSBox-X、沒有其他重負載。同時 8 個時每個執行慢 3.9 倍、快照變稀疏，有案例超過牆鐘上限。同時數由 `tools/dosbox_slots/` 的名額管：產生原版結果時名額上限大於 4 就拒絕（錯誤訊息附上改回 4 的指令），這裡不另做一套。「沒有其他重負載」工具查不出來，由執行的人負責。
+- **不存入的結果**：只存讀完全部鍵（`done`）的執行。超過牆鐘上限（`timeout`）取決於機器負載，DOSBox-X 自己結束（`exited`）分不出是遊戲結束還是當掉，兩者這次比對照用、不存入。執行結束後再算一次指紋，與執行前不同（例如解碼時重讀的 src/ 在執行中被改）也不存入。
+- **不一致時**：比對的回報照常列出第一個不一致的檢查點與所有不同的欄位；不一致的一邊若取自快取，另印一行說明它沒有快照，並給出重跑原版那個案例的指令 `python tools/wgd/cases.py run <案例> --both`。比對結果 `compare_*.json` 的 `cached` 列出取自快取的一邊。
 
 ## 執行
 
@@ -150,6 +164,7 @@ python tools/wgd/wgd.py compare --case C --a T1 --b T2 [--keep-snapshots]
 | --- | --- |
 | `run.json` | 設定、結束方式（`done`、`exited`、`timeout`）、全部鍵讀完時的 BIOS tick（`done_tick`，取自 TSR 記下的最後一次讀鍵 tick，與快照何時拍到無關）、每張快照的已讀鍵數、BIOS tick、純量與每個區塊的摘要 |
 | `checkpoints.json` | 排程的摘要，每個檢查點的狀態（`settled`、`unsettled`；`unsampled`：走過了但沒有拍到，之後的快照已讀了更多鍵；`undecoded`：到達了但沒有一張快照讀得出狀態；`missing`：沒有到達）、所屬快照、拍在送鍵那一 tick 之後而不算的張數（`late_snaps`）、靜置窗口的起點與送鍵 tick（`window`，排程結束是 `null`）、穩定段的張數與 tick 範圍、穩定狀態的全部欄位 |
+| `cached.json` | 只有取自原版結果快取的原版那一邊：快取的 namespace、key 與項目位置；這一邊只有 `checkpoints.json`、`run.json` 與它，沒有快照 |
 | `coverage.json` | 只有涵蓋率版：最後一張讀得出位元圖的快照、它的已讀鍵數與 BIOS tick、進入過的遊戲函式（`fd2_` 與 `main`）與其他函式 |
 | `keylog.bin` | 最後一張可讀快照中的緩衝區紀錄（`keyinj.deliveries` 解碼） |
 | `snap/kNNNNN.sav` | 代表檢查點 k 的快照 |
@@ -165,7 +180,7 @@ python tools/wgd/wgd.py compare --case C --a T1 --b T2 [--keep-snapshots]
 - 衍生欄位 `RUNCHAR_ALLOC`：runtime_char 指標指向的堆積區塊的可用長度，依 Watcom CLIB3S `__MemAllocator`（0x3D270）寫在區塊前 4 byte 的大小欄位（請求長度加 7 後取 4 的倍數、至少 12，含這 4 byte，使用中時位元 0 為 1）；指標為 0 時是 0。與純量一起比對。為什麼需要它見 `rebuild_info/verification.md`「戰敗後的標題主選單」。
 - 堆積區塊（經指標全域，只取已配置的長度）：全部 runtime_char（戰場人數 × 0x50，但不超過 `RUNCHAR_ALLOC`：標題 attract 把指標換成自己的 `malloc(0xA0)` 時不改戰場人數）、隊伍 roster 與事件已觸發旗標（長度取自 `src/` 中配置它們的那一個 `malloc`）、地圖事件表（FDFIELD.DAT 第「chapter_id × 3 + 1」筆資源的長度）、地圖格資料（4 byte 標頭的寬 × 高 × 4 + 4）。指標為 0 的區塊是空的。
 
-快照依模擬時間（BIOS tick）排序後依已讀鍵數分組：autosave 槽檔被複製出來的順序不一定是存檔的順序，同一個槽的內容也可能被複製兩次（完整案例集的原版同時 8 個 DOSBox-X 時 143 個執行中有 97 個順序亂掉、92 個有重複；同時 4 個時原版與重建版 286 個執行中只有 1 個順序亂掉），`run.json` 的 `out_of_order` 記下有幾張是在更晚時刻的快照之後才複製到的。同一模擬時刻的快照（BIOS tick 相同）只算一張。檢查點 k 的靜置窗口從第 k − 1 個鍵被讀走的那個 tick（組內快照中 TSR 記下的最後一次讀鍵 tick 的最大值：TSR 先加已讀鍵數、下一條指令才寫讀鍵 tick，拍在兩者之間的快照帶著上一次的值；k = 0 時是 TSR 安裝的 tick 0）開始，到第 k 個鍵送進緩衝區的 tick（讀鍵 tick 加延遲減 1，第一個鍵是 tick「延遲」，延遲 0 與 1 相同）為止；排程結束的檢查點沒有下一個鍵，窗口長度取執行的 `tail`（500 tick，`dosrun.run` 至少跑這麼久才停）。判定規則（`wgd.judge`，兩邊相同）：
+快照依模擬時間（BIOS tick）排序後依已讀鍵數分組：autosave 槽檔被複製出來的順序不一定是存檔的順序，同一個槽的內容也可能被複製兩次（完整案例集的原版同時 8 個 DOSBox-X 時 143 個執行中有 97 個順序亂掉、92 個有重複；同時 4 個時原版與重建版 286 個執行中只有 1 個順序亂掉），`run.json` 的 `out_of_order` 記下有幾張是在更晚時刻的快照之後才複製到的。同一模擬時刻的快照（BIOS tick 相同）只算一張。檢查點 k 的靜置窗口從第 k − 1 個鍵被讀走的那個 tick（組內快照中 TSR 記下的最後一次讀鍵 tick 的最大值：TSR 先加已讀鍵數、下一條指令才寫讀鍵 tick，拍在兩者之間的快照帶著上一次的值；k = 0 時是 TSR 安裝的 tick 0）開始，到第 k 個鍵送進緩衝區的 tick（讀鍵 tick 加延遲減 1，第一個鍵是 tick「延遲」，延遲 0 與 1 相同）為止；排程結束的檢查點沒有下一個鍵，窗口長度取執行的 `tail`（500 tick，`dosrun.run` 至少跑這麼久才停）。判定規則（`decode.judge`，兩邊相同）：
 
 - 拍在送鍵那一 tick 與之後的快照不算：遊戲可能在 TSR 記下這個鍵被讀走之前就已經對它反應，狀態先變了。
 - 其餘快照中結尾連續相同的狀態是穩定狀態，要至少兩張、而且跨過窗口的中點（第一張在前半、最後一張在後半），才算 `settled`。快照稀疏時窗口裡可能只拍到剛開始、狀態還在變的幾張（例如戰場還在載入），剛好相同也不能當成穩定；快照很密時，一個每幾十 tick 就變一次的狀態也可能在窗口後段剛好拍到兩張相同，同樣不能當成穩定。
@@ -237,6 +252,25 @@ python tools/wgd/test_field_survey.py
 ```
 
 `field_survey.py` 只讀 `checkpoints.json`，測試在清空的 `workspace/wgd/test_field_survey/` 自己寫三個案例的兩邊檢查點，不需要 DOSBox-X：不在第一個不同處停下、只有一邊穩定的檢查點不算、分組與章節分布和實例正確；未統計的欄位不同、某邊讀不出或沒有到達、只在一邊出現的檢查點另列；缺少執行結果的案例列出；例外紀錄涵蓋的不同計為已涵蓋，表格只列有不同的組；案例表的每個案例都歸得進四種案例種類，每種都有案例。
+
+```
+python tools/wgd/test_origcache.py -k Unit      # 不需要 DOSBox-X
+python tools/wgd/test_origcache.py              # 另跑真實案例，需要 DOSBox-X、Watcom 與 LLVM
+```
+
+單元測試在清空的 `workspace/wgd/test_origcache/` 複製每一項輸入（原版 EXE、遊戲檔、src/、`decode.py` 等程式、存檔與排程），結果存在暫存的快取目錄（`FD2_CACHE`）。約半分鐘。
+
+- 指紋：複本算出的指紋等於真實檔案的指紋，而複本裡沒有 `wgd.py`、`covread.py`、`covbuild.py`、`cases.py`、`origcache.py`，所以它們不被讀取；輸入項目正好是「原版結果快取」列的那些。逐項在複本上改一項，保存的結果就查不到，改回來又查得到：原版 EXE、一個遊戲檔、多一個遊戲檔、存檔、多一個鍵、`rest=`、`keyinj.S`、`keyinj.py`／`dosrun.py`／`decode.py`／`snapshot.py` 各多一行敘述、`snapshot.py` 的 `layout_original` 本體多一行、LLVM 版本字串、DOSBox-X 執行檔摘要、cycles、turbo、一個解碼用純量在 header 中的位址註解、roster 的 `malloc` 長度。遊戲目錄裡的 FD2.EXE 與 FD2.SAV、排程的註解、四個 Python 檔的註解與模組 docstring、`NOT_RUN` 每個定義的本體或值、header 中多一段註解、src/ 中一個函式本體多一行，結果仍有效；`NOT_RUN` 列了不存在的名稱時報錯。案例表中的衍生存檔寫到兩個地方指紋相同，與它的來源存檔不同。
+- 取用：把保存的兩個檔複製進清空的執行目錄並寫 `cached.json`，原有的快照被清掉。
+- 產生（執行本身換成假的）：名額上限 5 時拒絕、沒有執行也沒有建立目錄；上限 4 時執行並存入；`timeout` 與 `exited` 不存入；執行後的指紋與執行前不同時不存入，沒有另給重算方式時以案例的真實輸入重算。
+
+名額上限大於 4 時實跑那一組直接失敗，不略過。
+
+實跑把 `ch01_end_turn`（戰場）與 `ch02_town`（城鎮）對同一支重建版跑三輪，原版結果存在真實快取中測試自己的 namespace `wgd_original_test`（DOSBox-X 名額也在真實快取裡，所以不換快取位置），開始與結束時清空：快取沒有（原版執行並存入）、取自快取、兩邊都跑。約 6 分鐘。
+
+- 三輪的原版分別是 `produced`、`cached`、`run`，重建版每輪都一致；取自快取的那一輪原版目錄只有兩個檔與 `cached.json`，內容等於產生那一輪寫出的。
+- 三輪的比對結果（`compare_orig_rebuild.json`，除了 `cached` 一欄）完全相同，案例長度相同；取自快取與重新跑的原版兩邊都穩定的檢查點狀態相同。
+- 在取自快取那一輪的複本中把重建版第一個穩定檢查點的種子改掉：回報列出該檢查點與種子欄位，加上「沒有快照」的說明與 `cases.py run ch01_end_turn --both`；拿掉 `cached.json` 再比對時沒有這段說明，其餘回報逐行相同。
 
 ```
 python tools/wgd/test_townmenu.py
