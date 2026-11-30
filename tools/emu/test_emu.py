@@ -66,7 +66,7 @@ def side(name: str, spec: emu.Spec) -> emu.Side:
 
 
 def ram(name: str) -> bytes:
-    with gzip.open(SNAP / name / ("ch%02d.ram.gz" % CH)) as f:
+    with gzip.open(emu.snap_path(SNAP, name, CH, ".ram.gz")) as f:
         return f.read()
 
 
@@ -126,7 +126,7 @@ class LayoutTest(unittest.TestCase):
     def test_snapshot_relocates(self):
         for name in emu.SIDES:
             with self.subTest(name):
-                info = json.loads((SNAP / name / ("ch%02d.json" % CH)).read_text(encoding="utf-8"))
+                info = json.loads(emu.snap_path(SNAP, name, CH, ".json").read_text(encoding="utf-8"))
                 lay, checks = self.locate(name, ram(name))
                 self.assertEqual(lay.to_json(), info["objects"])
                 ds = int(checks["getds_word"], 16)
@@ -134,8 +134,8 @@ class LayoutTest(unittest.TestCase):
                 # the seed read through this layout = the seed tools/wgd read from the snapshot
                 a = lay.to_linear(LIVE["syms"][name].addr(emu.SEED))
                 self.assertEqual(int.from_bytes(ram(name)[a:a + 2], "little"),
-                                 info["state"][emu.SEED])
-                self.assertEqual(info["state"][snapshot.CHAPTER], CH - 1)
+                                 info["game_state"][emu.SEED])
+                self.assertEqual(info["game_state"][snapshot.CHAPTER], CH - 1)
 
     def test_corruption_refused(self):
         data = ram("orig")
@@ -349,6 +349,29 @@ class GhidraRunTest(unittest.TestCase):
         self.assertTrue(readers)
         self.assertTrue(bad)
         self.assertTrue(bad <= readers, (bad, readers))
+
+    def test_cached_original_equals_both(self):
+        """Every tests/emu/ spec: with the original's output from the shared cache, the report
+        and the original's output are the same as with both sides run."""
+        for p in sorted((REPO / "tests" / "emu").glob("*.md")):
+            if p.name == "_index.md":
+                continue
+            with self.subTest(p.name):
+                spec = emu.parse_spec(p.read_text(encoding="utf-8"), p.name)
+                chs = [c for c in spec.snapshots if c == CH]
+                self.assertTrue(chs)
+                got = {}
+                for mode, both in (("both", True), ("first", False), ("cached", False)):
+                    out = TEST / "out" / "cache" / mode / p.stem
+                    rep = emu.run_function(spec, chs, SNAP, out, both=both)[CH]
+                    got[mode] = (rep.pop("original"), json.loads(json.dumps(rep)),
+                                 (out / ("ch%02d.orig.tsv" % CH)).read_bytes())
+                self.assertEqual(got["both"][0], "run")
+                self.assertIn(got["first"][0], ("cached", "produced"))
+                self.assertEqual(got["cached"][0], "cached")
+                for mode in ("first", "cached"):
+                    self.assertEqual(got[mode][1], got["both"][1], mode)
+                    self.assertEqual(got[mode][2], got["both"][2], mode)
 
 
 if __name__ == "__main__":

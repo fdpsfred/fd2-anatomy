@@ -131,13 +131,24 @@ def layout(exe: Path, include: Path, src: Path) -> str:
                            (S.POINTERS["ROSTER"], S.POINTERS["CONSUMED"]))}}, sort_keys=True)
 
 
-def schedule(sched_path: Path) -> bytes:
-    """The key stream and rest=: they make KEYINJ.COM and the checkpoints (comments do not)."""
-    sched = keyinj.parse(sched_path.read_text(encoding="utf-8"))
+def schedule(sched_path: Path | keyinj.Schedule) -> bytes:
+    """The key stream and rest=: they make KEYINJ.COM and the checkpoints (comments do not).
+    sched_path: the schedule file, or a schedule already parsed."""
+    sched = sched_path if isinstance(sched_path, keyinj.Schedule) else \
+        keyinj.parse(sched_path.read_text(encoding="utf-8"))
     return b"rest=%d\n" % sched.rest + sched.payload()
 
 
-def inputs(sav: Path, sched_path: Path, cycles: str, turbo: bool,
+def check_cap(what: str) -> None:
+    """An original's result is produced only while the DOSBox-X cap is at most MAX_SLOTS."""
+    cap = dosbox_slots.limit()
+    if cap > MAX_SLOTS:
+        raise RuntimeError("the DOSBox-X cap is %d; %s produced only with at most %d DOSBox-X at "
+                           "once (python tools/dosbox_slots/dosbox_slots.py limit %d)"
+                           % (cap, what, MAX_SLOTS, MAX_SLOTS))
+
+
+def inputs(sav: Path, sched_path: Path | keyinj.Schedule, cycles: str, turbo: bool,
            sources: Sources | None = None) -> dict:
     src = sources or Sources()
     out = {"exe": src.exe, "game_files": game_files(src.game_dir), "save": sav,
@@ -175,11 +186,7 @@ def produce(case: str, sav: Path, sched_path: Path, cycles: str, turbo: bool, ru
     before the run; its run.json. Saved only when the run read every key ('done': a timeout
     depends on the machine's load, and DOSBox-X exiting on its own is not told apart from a
     crash) and the inputs are still `ins` after it (src/, for one, is read again to decode)."""
-    cap = dosbox_slots.limit()
-    if cap > MAX_SLOTS:
-        raise RuntimeError("the DOSBox-X cap is %d; the original's result is produced only with at "
-                           "most %d DOSBox-X at once (python tools/dosbox_slots/dosbox_slots.py "
-                           "limit %d)" % (cap, MAX_SLOTS, MAX_SLOTS))
+    check_cap("the original's result is")
     meta = D.run(run_dir, dosrun.ORIGINAL_EXE, None, sav, sched_path, cycles, turbo, timeout,
                  label="%s/%s" % (case, TAG))
     if meta["ended"] != "done":

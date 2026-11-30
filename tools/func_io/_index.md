@@ -10,11 +10,13 @@
 
 ## 快照
 
-`func_io.py snap [--sides orig,rebuild] [--chapters 2] [--jobs 3]` 就是 `tools/timing` 的計時快照（兩種狀態、拍攝時與每次使用前的狀態檢查，見 `tools/timing/_index.md`），存在 `workspace/func_io/snap/`。邊與 `tools/timing` 相同：`orig`、`rebuild`（目前 src/ 的正式建置，手寫組語函式是組語版）、`c`（同一份 src/ 加 `-DFD2_PORTABLE_C`，手寫組語函式是可攜 C 版）、`名稱=EXE,MAP`。
+`func_io.py snap [--sides orig,rebuild] [--chapters 2] [--jobs 3]` 就是 `tools/timing` 的計時快照（兩種狀態、拍攝時與每次使用前的狀態檢查，見 `tools/timing/_index.md`），存在 `workspace/func_io/snap/`。原版的快照取自共用快取，與 `tools/emu`、`tools/timing` 用同一組（見 `tools/emu/_index.md`「原版那一邊的共用快取」）。邊與 `tools/timing` 相同：`orig`、`rebuild`（目前 src/ 的正式建置，手寫組語函式是組語版）、`c`（同一份 src/ 加 `-DFD2_PORTABLE_C`，手寫組語函式是可攜 C 版）、`名稱=EXE,MAP`。
 
 ## 執行
 
-`func_io.py run 規格.md [--sides orig,c]`：第一邊必須是 `orig`，案例從它的快照產生。
+`func_io.py run 規格.md [--sides orig,c] [--both]`：第一邊必須是 `orig`，案例從它的快照產生。
+
+- **原版那一邊取自共用快取**：產生 `from` 案例用的原版呼叫紀錄（`CallCount.java`）與原版的 `FuncIo.java` 輸出，都依 `tools/emu/origout.py` 取自共用快取，快取沒有或已失效時才執行並存入；呼叫紀錄與 `tools/timing` 共用 namespace `timing_original`（以位址保存），輸出的 namespace 是 `funcio_original`。輸出中的案例名稱帶函式名稱、`G` 行帶指定全域的名稱，所以指紋與保存的輸出把案例名稱換成順序（`c0`、`c1`…）、全域名稱換成第一次出現的順序（`@g0`、`@g1`…），讀出時換回這次的名稱；輸入檔在指紋中是內容的 sha256，不是路徑。`--both` 改成原版也執行、不讀也不寫快取。報告的 `original` 記下原版輸出的來源（`cached`、`produced`、`produced unsaved`、`run`）。
 
 - **案例的產生**：
   - `from` 案例：以 `tools/timing/CallCount.java` 在原版快照上執行 `log` 的驅動呼叫（例如一格畫面），記下 `from` 函式每次呼叫的全部參數值。每個參數依規格處理：`value` 取原值、`zero` 換成清零的緩衝區、`copy:長度` 把指標背後的 bytes 從原版快照複製進緩衝區（到 RAM 結尾為止）。參數與緩衝區內容都相同的呼叫只留一個；`vary` 再把某個取值參數換成指定的值各跑一次。
@@ -44,7 +46,7 @@
 - 讀到無名的 RAM 位址；
 - 遊戲資料的 live-in 兩邊值不同：兩邊都讀的位置值要相等，只有一邊讀的位置要等於另一邊快照中同名位置的值；另一邊沒有這個名稱時只計數。
 
-「其他」的寫入與讀取只計數，寫在報告裡。所有案例都相同（沒有不同的欄位、沒有輸入問題），結束碼才是 0。輸出在 `workspace/func_io/out/<規格檔名>/`：每邊的工作檔（`.job`）與輸出（`.tsv`）、原版的呼叫紀錄（`log.*`）、輸入檔（`inputs/`）與 `report.json`。
+「其他」的寫入與讀取只計數，寫在報告裡。所有案例都相同（沒有不同的欄位、沒有輸入問題），結束碼才是 0。輸出在 `workspace/func_io/out/<規格檔名>/`：每邊的工作檔（`.job`）與輸出（`.tsv`）、原版的呼叫紀錄（`log.*`）、輸入檔（`inputs/`）與 `report.json`；原版這次產生時另有實際執行的 `.canonical.job` 與 `.canonical.tsv`。
 
 ## 規格
 
@@ -85,7 +87,7 @@
 
 ## 測試
 
-`python tools/func_io/test_func_io.py`：需要 DOSBox-X、Watcom、LLVM（送鍵 TSR）與開著 FD2.LE 的 Ghidra。每次從 src/ 建置重建版與 C 版，並以 `proto_asmalign_build.py asm` 建置試做組語版（以 `asm=EXE,MAP` 邊傳入），在清空的 `workspace/func_io/test/` 拍 CH02 原版與這三邊的快照，不假設暫存區已有資料。以工具沒用到的資料交叉檢查：
+`python tools/func_io/test_func_io.py`：需要 DOSBox-X、Watcom、LLVM（送鍵 TSR）與開著 FD2.LE 的 Ghidra。每次從 src/ 建置重建版與 C 版，並以 `proto_asmalign_build.py asm` 建置試做組語版（以 `asm=EXE,MAP` 邊傳入），在清空的 `workspace/func_io/test/` 拍 CH02 原版（取自共用快取，沒有時拍並存入）與這三邊的快照，不假設暫存區已有資料。以工具沒用到的資料交叉檢查：
 
 - 模擬器：手寫機器碼在零 RAM 上的已知結果：`REP MOVSB` 複製後緩衝區的雜湊（測試自己由整塊內容算）、EAX、被改寫的 EBX／ESI／EDI 與保留的 EBP、`RET` 與 `RET 8` 的 ESP 變化、步數；讀過複製內容的 byte 數與第一個位址、清零輸入不算；RAM 的 live-in 與寫入、同一案例後一次呼叫看得到前一次的寫入、指定全域；前一個案例寫過的 RAM 與堆疊被還原；`INT 21h` 停下且同一案例後面的呼叫不執行、`maxsteps`。
 - 規格：`tests/func_io/` 的規格都能解析；25 種寫錯的規格被拒絕；呼叫參數與指標宣告。
@@ -93,3 +95,4 @@
 - static 命名：從 map 讀到的每個 static 都是 `tools/asm_align` 讀 map 時同一位址的名稱之一，`g_ani_cursor` 在快照中歸為「其他」。
 - 比對規則：指令數不比、各欄位不同時列出的欄位、`void`、遊戲資料寫入依名稱、狀態不是 ok、少執行呼叫、讀到未提供的 byte、無名 RAM；遊戲資料 live-in 兩邊都讀時要相等、只有一邊讀時與另一邊快照比，CRT 全域不算；兩邊讀各自的 ANI 分派表時，沒宣告指標就不一致、宣告後換成相同的函式記號。
 - 實跑：每份規格 C 版與組語版對原版全部相同；只呼叫 src/ 已有組語版函式的規格（存檔校驗、加解密、換色），重建版對原版全部相同，EBX 也相同；組語版手寫組語呼叫的步數等於原版、C 版在戰場繪圖中不等；C 版在 `void` 函式留下的 EAX 確實與原版不同；把一個圖塊串流改掉一個 byte 時被比出輸出緩衝區不同；單獨跑一個案例與在整批中跑的紀錄相同。
+- 原版的快取：每份規格以「兩邊都跑」（`--both`）、預設（第一次可能產生並存入）、預設（必定取自快取）各跑一次（原版對重建版），後兩次的報告（`original` 欄以外）與原版輸出檔都和兩邊都跑時逐 byte 相同。手寫的工作檔上，案例與全域名稱換成順序記號（同一位址的兩個全域各自還原），輸入檔在指紋中是內容的 sha256：換成另一個位置的同內容檔、另一組案例與全域名稱時指紋相同，檔案內容改變時不同；輸出讀出時換回這次的名稱。

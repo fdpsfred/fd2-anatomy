@@ -18,6 +18,7 @@ compare against records and inputs it must reject.
 from __future__ import annotations
 
 import gzip
+import hashlib
 import shutil
 import struct
 import subprocess
@@ -500,6 +501,62 @@ class RunTest(unittest.TestCase):
         # run alone, the case gives the record it gave among all the others
         whole = F.read_output(TEST / "out" / "battle_frame_blits" / "rebuild.tsv")
         self.assertEqual(recs["rebuild"][k], whole[k])
+
+    def test_cached_original_equals_both(self):
+        """Every spec: with the original's log and output from the shared cache, the report and
+        the original's output are the same as with both sides run."""
+        for p in SPECS:
+            with self.subTest(p.name):
+                spec = F.parse_spec(p.read_text(encoding="utf-8"), str(p))
+                got = {}
+                for mode, both in (("both", True), ("first", False), ("cached", False)):
+                    out = TEST / "out_cache" / mode / p.stem
+                    rep = F.run(spec, ["orig", "rebuild"], out, SNAP, both=both)
+                    got[mode] = (rep.pop("original"), rep, (out / "orig.tsv").read_bytes())
+                self.assertEqual(got["both"][0], "run")
+                self.assertIn(got["first"][0], ("cached", "produced"))
+                self.assertEqual(got["cached"][0], "cached")
+                for mode in ("first", "cached"):
+                    self.assertEqual(got[mode][1], got["both"][1], mode)
+                    self.assertEqual(got[mode][2], got["both"][2], mode)
+
+
+class CanonicalJobTest(unittest.TestCase):
+    """The original's FuncIo.java output kept without names (canonical_job)."""
+
+    def test_names_and_paths(self):
+        d = TEST / "canonical"
+        shutil.rmtree(d, ignore_errors=True)
+        d.mkdir(parents=True)
+        (d / "a.bin").write_bytes(b"abc")
+        job = "\n".join(["esp ff00", "maxsteps 9", "case fd2_f#0", "load 1000000 %s" % (d / "a.bin").as_posix(),
+                         "call 4000 1000000", "peek 5000 4 data_fd2_x", "case fd2_f#0:arg1=3",
+                         "call 4000 3", "peek 5000 4 data_fd2_x"]) + "\n"
+        run, fp, restore = F.canonical_job(job)
+        self.assertIn("case c0", run)
+        self.assertIn("case c1", run)
+        self.assertIn("peek 5000 4 @g0", run)
+        self.assertIn("load 1000000 %s" % (d / "a.bin").as_posix(), run)
+        self.assertNotIn("fd2_f", run + fp)
+        self.assertNotIn("data_fd2_x", run + fp)
+        self.assertNotIn(d.as_posix(), fp)
+        self.assertIn(hashlib.sha256(b"abc").hexdigest(), fp)
+        # another place for the same input file, other case and global names: the same fingerprint
+        (d / "b.bin").write_bytes(b"abc")
+        other = job.replace("a.bin", "b.bin").replace("fd2_f", "fd2_g").replace("data_fd2_x", "data_fd2_y")
+        self.assertEqual(F.canonical_job(other)[1], fp)
+        (d / "b.bin").write_bytes(b"abd")
+        self.assertNotEqual(F.canonical_job(other)[1], fp)
+        out = "K\tc0\nC\tc0\t0\tok\t0\t1\t2\t3\t4\t0\t7\t-\nG\tc0\t@g0\t#1\nK\tc1\nP\tc1\t0\t-\n"
+        self.assertEqual(restore(out), "K\tfd2_f#0\nC\tfd2_f#0\t0\tok\t0\t1\t2\t3\t4\t0\t7\t-\n"
+                                       "G\tfd2_f#0\tdata_fd2_x\t#1\nK\tfd2_f#0:arg1=3\nP\tfd2_f#0:arg1=3\t0\t-\n")
+        # two globals at one address keep their own names
+        two = "case a\ncall 4000 -\npeek 5000 4 data_fd2_x\npeek 5000 2 data_fd2_x_lo\n"
+        run, _, restore = F.canonical_job(two)
+        self.assertIn("peek 5000 4 @g0", run)
+        self.assertIn("peek 5000 2 @g1", run)
+        self.assertEqual(restore("K\tc0\nG\tc0\t@g0\t#1\nG\tc0\t@g1\t#2\n"),
+                         "K\ta\nG\ta\tdata_fd2_x\t#1\nG\ta\tdata_fd2_x_lo\t#2\n")
 
 
 if __name__ == "__main__":

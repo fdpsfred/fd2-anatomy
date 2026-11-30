@@ -312,12 +312,12 @@ class StateTest(unittest.TestCase):
             T.Snap("orig", "idle", 2, LIVE["sides"]["asm"][0], syms, SNAP)
 
     def test_schedule(self):
-        sched = T.keyinj.parse(T.schedule_text())
+        sched = T.B.keyinj.parse(T.schedule_text())
         cps = sched.checkpoints()
         for k in T.STATE_KEYS.values():
             self.assertIn(k, cps)
-        self.assertEqual(sched.keys[T.STATE_KEYS["idle"]][1], T.keyinj.KEYS["esc"])
-        self.assertEqual(sched.keys[T.STATE_KEYS["idle"] + 1][1], T.keyinj.KEYS["enter"])
+        self.assertEqual(sched.keys[T.STATE_KEYS["idle"]][1], T.B.keyinj.KEYS["esc"])
+        self.assertEqual(sched.keys[T.STATE_KEYS["idle"] + 1][1], T.B.keyinj.KEYS["enter"])
 
 
 class RetPopTest(unittest.TestCase):
@@ -370,6 +370,44 @@ class RetPopTest(unittest.TestCase):
 
 
 # --- counting on real snapshots --------------------------------------------------------------
+
+class CanonicalJobTest(unittest.TestCase):
+    """The original's output kept by address (canonical_job), on a hand-written job and output."""
+    JOB = "\n".join(["esp ff00", "maxsteps 10", "code 10000 20000", "fn 10000 zeta", "fn 10100 alpha",
+                     "fn 10100 beta", "stub 10200 4 marker wait", "stub 10300 0 stub noop",
+                     "track 10400 blit a0,seq", "call 10000 -"]) + "\n"
+
+    def test_names_become_placeholders(self):
+        run, fp, restore = T.canonical_job(self.JOB)
+        self.assertEqual(run, fp)
+        for name in ("zeta", "alpha", "beta", "wait", "noop", "blit"):
+            self.assertNotIn(name, run)
+        self.assertIn("fn 10100 @f10100", run)
+        self.assertIn("stub 10200 4 marker @s10200", run)
+        self.assertIn("track 10400 @t10400 a0,seq", run)
+        renamed = self.JOB.replace("zeta", "omega").replace("blit", "draw")
+        self.assertEqual(T.canonical_job(renamed)[0], run)
+        # write_job lists functions in name order: a rename that reorders them changes nothing
+        reordered = self.JOB.replace("fn 10000 zeta\nfn 10100 alpha\nfn 10100 beta",
+                                     "fn 10100 alpha\nfn 10100 beta\nfn 10000 zeta")
+        self.assertNotEqual(reordered, self.JOB)
+        self.assertEqual(T.canonical_job(reordered)[0], run)
+        self.assertEqual(run.count("fn 10100 "), 1)
+        self.assertLess(run.index("fn 10000 "), run.index("fn 10100 "))
+        self.assertNotEqual(T.canonical_job(self.JOB.replace("10400", "10500"))[0], run)
+
+    def test_restore(self):
+        _, _, restore = T.canonical_job(self.JOB)
+        out = "\n".join(["C\t0\t0\t@t10400\t5\t0\t10|0", "D\t0\tok\t9\t9\t0\t0\t0\t2\t31",
+                         "F\t0\t0\t@f10000\t4\t0", "F\t0\t0\t@f10100\t3\t0", "F\t0\t0\t?30000\t1\t0",
+                         "F\t0\t1\t@f10000\t1\t0", "S\t0\t@s10300\t1", "S\t0\t@s10200\t2",
+                         "O\t0\t@t10400"]) + "\n"
+        # the last name of an address is the one CallCount.java keeps (beta); name order again
+        self.assertEqual(restore(out), "\n".join([
+            "C\t0\t0\tblit\t5\t0\t10|0", "D\t0\tok\t9\t9\t0\t0\t0\t2\t31",
+            "F\t0\t0\t?30000\t1\t0", "F\t0\t0\tbeta\t3\t0", "F\t0\t0\tzeta\t4\t0",
+            "F\t0\t1\tzeta\t1\t0", "S\t0\tnoop\t1", "S\t0\twait\t2", "O\t0\tblit"]) + "\n")
+
 
 class CountTest(unittest.TestCase):
     def test_compare_rules(self):
@@ -443,9 +481,81 @@ class CountTest(unittest.TestCase):
             for c in log["calls"]:
                 self.assertLessEqual(c["ins"], d["ins"])
             self.assertTrue(any(c["fn"] == "fd2_tile_blit_24x24_remap" for c in log["calls"]))
-        strip = lambda t: "\n".join("\t".join(l.split("\t")[:-1]) if l.startswith("D") else l
-                                    for l in t.splitlines())     # the D line ends with ms
-        self.assertEqual(strip(outs[0]), strip(outs[1]))
+        self.assertEqual(strip_ms(outs[0]), strip_ms(outs[1]))
+
+    def test_cached_original_equals_both(self):
+        """CH02, every spec: with the original's output from the shared cache, the report and the
+        original's output (but the wall-clock ms) are the same as with both sides run."""
+        for p in SPECS:
+            with self.subTest(p.name):
+                s = T.parse_spec(p.read_text(encoding="utf-8"), str(p))
+                snaps = [x for x in s.snapshots if x[1] == CH] or [(s.snapshots[0][0], CH)]
+                got = {}
+                for mode, both in (("both", True), ("first", False), ("cached", False)):
+                    out = TEST / "out_cache" / mode / p.stem
+                    rep = T.count(s, ["orig", "asm"], out, SNAP, snaps, both=both)
+                    got[mode] = (rep.pop("original"), rep, {
+                        k: strip_ms((out / ("%s.orig.tsv" % T.snap_name(*k))).read_text(
+                            encoding="utf-8")) for k in snaps})
+                self.assertEqual(set(got["both"][0].values()), {"run"})
+                self.assertTrue(set(got["first"][0].values()) <= {"cached", "produced"})
+                self.assertEqual(set(got["cached"][0].values()), {"cached"})
+                for mode in ("first", "cached"):
+                    self.assertEqual(got[mode][1], got["both"][1], mode)
+                    self.assertEqual(got[mode][2], got["both"][2], mode)
+
+    def test_cached_original_survives_renames(self):
+        """The original's output is kept by address: with every function renamed in the naming
+        source (Ghidra is not changed) it still comes from the cache, and shows the new names,
+        in the order CallCount.java writes them."""
+        p = REPO / "tests" / "timing" / "composite_battle_frame.md"
+        text = p.read_text(encoding="utf-8")
+        s = T.parse_spec(text, str(p))
+        exe, syms = LIVE["sides"]["orig"][0], LIVE["syms"]["orig"]
+        order = sorted(syms.functions)
+        # half of the names sort first, half last: the renamed output is in another order
+        new = {n: ("a_" if i % 2 else "z_") + n for i, n in enumerate(order)}
+        renamed = Y.Symbols({new[n]: a for n, a in syms.functions.items()}, syms.items)
+        for n in sorted(set(s.tracks) | set(s.markers) | set(s.stubs)
+                        | {st[1] for st in s.steps if st[0] == "call"}, key=len, reverse=True):
+            text = re.sub(r"\b%s\b" % re.escape(n), new[n], text)
+        rs = T.parse_spec(text, "renamed")
+        outs, hows = {}, {}
+        for tag, spec, sy in (("named", s, syms), ("renamed", rs, renamed)):
+            sn = T.Snap("orig", "range", CH, exe, sy, SNAP)
+            d = TEST / "rename" / tag
+            shutil.rmtree(d, ignore_errors=True)
+            d.mkdir(parents=True)
+            n, renders = T.write_job(spec, sn, d / "out.tsv", d / "out.job")
+            hows[tag] = T.callcount(sn, d / "out.job")
+            outs[tag] = (d / "out.tsv").read_text(encoding="utf-8"), T.read_output(
+                d / "out.tsv", sn, renders)
+        self.assertIn(hows["named"], ("cached", "produced"))
+        self.assertEqual(hows["renamed"], "cached")
+        (a_text, a), (b_text, b) = outs["named"], outs["renamed"]
+        ren = lambda x: new.get(x, x)
+        self.assertEqual(b["calls"], [dict(c, fn=ren(c["fn"])) for c in a["calls"]])
+        self.assertEqual(dict(b["functions"]), {ren(k): v for k, v in a["functions"].items()})
+        self.assertEqual(b["stubs"], {"%s@%s" % (ren(k.split("@")[0]), k.split("@")[1]): v
+                                      for k, v in a["stubs"].items()})
+        self.assertTrue(any(c["fn"].startswith("a_") for c in b["calls"]))
+        # the lines are what a run with the new names would write: name order within a frame
+        groups = {}
+        for r in (l.split("\t") for l in b_text.splitlines()):
+            if r[0] == "F":
+                groups.setdefault(tuple(r[:3]), []).append(r[3])
+        self.assertTrue(groups)
+        for g in groups.values():
+            self.assertEqual(g, sorted(g))
+        self.assertEqual(sorted(strip_ms(b_text).splitlines()), sorted(
+            "\t".join(ren(x) if i in (2, 3) else x for i, x in enumerate(l.split("\t")))
+            for l in strip_ms(a_text).splitlines()))
+
+
+def strip_ms(text: str) -> str:
+    """CallCount.java output without the wall-clock ms that ends each D line."""
+    return "\n".join("\t".join(l.split("\t")[:-1]) if l.startswith("D") else l
+                     for l in text.splitlines())
 
 
 # --- frame loops -----------------------------------------------------------------------------

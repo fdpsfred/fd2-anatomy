@@ -5,18 +5,22 @@
 | 檔案 | 內容 |
 | --- | --- |
 | `emu.py` | 命令列：`snap` 拍戰場起點快照並轉成模擬器輸入，`run` 依規格在兩邊模擬一個函式並比對 |
+| `battlesnap.py` | 戰場起點快照（待命、顯示移動範圍兩種狀態）的拍攝與狀態檢查，`emu`、`timing`、`func_io` 共用；原版的快照只拍一次存進共用快取（見「原版那一邊的共用快取」） |
+| `origout.py` | 原版那一邊的模擬輸出（`EmuRun.java`、`CallCount.java`、`FuncIo.java`）存進共用快取與讀回，三個工具共用（見「原版那一邊的共用快取」） |
 | `layout.py` | 定出跑的那支 EXE 的每個 LE 物件在快照 RAM 中的執行時基底，並把整個 code 物件重定位後與 RAM 逐 byte 比對 |
 | `symbols.py` | 一邊的符號表（函式入口、有範圍的資料項目）：原版取自 Ghidra，重建版取自 wlink map；把位址命名成「名稱 + 位移」，也把名稱解析成位址 |
 | `EmuSymbols.java` | Ghidra script：匯出 FD2.LE 的函式、已定義資料與標籤，只讀 |
 | `EmuRun.java` | Ghidra script：通用模擬器，依工作檔從一份 RAM 執行同一個函式多次，記錄每次的寫入與 live-in，只讀 |
 | `test_emu.py` | 測試（見下） |
+| `test_original_cache.py` | `battlesnap.py` 與 `origout.py` 的測試（見下） |
 
 ## 快照
 
 `emu.py snap [--chapters 1-30] [--sides orig,rebuild] [--exe E --map M] [--jobs 4]`
 
-- 每章一張：`tests/saves/battle/chNN.sav` 以 `tools/wgd/dosrun.py`（固定 cycles、送鍵 TSR）執行 `tools/wgd/macro.py` 的讀檔序列 `LOAD`，再靜置 500 tick；取這個靜置檢查點（戰場第一次等待指令，已讀鍵數 = `LOAD` 的鍵數）判定穩定的那張快照。快照必須在該章（章節 id 從 0 起算，CH01 = 0）的第 1 回合、play-active 為 1。
-- 輸出在 `workspace/emu/snap/<side>/`：`chNN.ram.gz` 是客體 RAM（位移 = 線性位址），`chNN.json` 是物件配置、重定位檢查、跑的 EXE 的 SHA-1，以及 `tools/wgd/snapshot.py` 在同一刻讀出的遊戲狀態。原始快照轉換後刪除。
+- 快照由 `battlesnap.py` 拍，與 `tools/timing`、`tools/func_io` 共用同一套（拍法與狀態檢查見 `tools/timing/_index.md`「計時快照」）：每章每邊執行一次 `tools/wgd/macro.py` 的讀檔序列 `LOAD`、`Esc`、`Enter`，留下「待命」與「顯示移動範圍」兩張。`emu` 只用待命那張（戰場第一次等待指令，已讀鍵數 = `LOAD` 的鍵數）。
+- 輸出在 `workspace/emu/snap/<side>/`：`idle_chNN.ram.gz` 是客體 RAM（位移 = 線性位址），`idle_chNN.json` 是物件配置、重定位檢查、跑的 EXE 的 SHA-1、狀態事實，以及 `tools/wgd/snapshot.py` 在同一刻讀出的遊戲狀態（`game_state`）。原始快照轉換後刪除。
+- 原版的快照取自共用快取，快取沒有或已失效時才拍並存入（見「原版那一邊的共用快取」）；取自快取的章另有 `cached_chNN.json` 記下出處。
 - 重建版預設從目前的 src/ 建置（附 map），EXE 與 map 複製到 `workspace/emu/snap/rebuild/`；快照只對這支 EXE 有效，換了重建版再拍時舊的重建版快照整批刪除。`run` 會確認每張快照的 SHA-1 與現在的 EXE 相同。
 - 同一章兩邊的遊戲狀態必須完全相同，否則 `snap` 失敗。目前的 src/ 建置出的重建版與原版，30 章都通過重定位驗證與兩邊狀態相同的檢查。輸入是否真的相同，另由比對時的 live-in 一致性逐次檢查。
 
@@ -26,14 +30,14 @@
 
 ## 模擬
 
-`emu.py run 函式 [--spec 檔案.md] [--chapters 2,5] [--mutate-rebuild 名稱+位移=HEX]`
+`emu.py run 函式 [--spec 檔案.md] [--chapters 2,5] [--mutate-rebuild 名稱+位移=HEX] [--both]`
 
-- 兩邊都以 `EmuRun.java` 在 FD2.LE program 上執行。program 只提供語言（`x86:LE:32:watcom`）：整份 16 MB RAM 先寫進模擬器，所以執行的指令與讀到的資料都來自該邊的快照。重建版不必匯入 Ghidra。
+- 兩邊都以 `EmuRun.java` 在 FD2.LE program 上執行。原版那一邊的輸出取自共用快取（namespace `emu_original`），快取沒有或已失效時才執行並存入；`--both` 改成原版也執行、不讀也不寫快取。報告的 `original` 記下原版輸出的來源：`cached`、`produced`、`produced unsaved`（Ghidra 有未存修改，沒有存入）或 `run`（`--both`）。program 只提供語言（`x86:LE:32:watcom`）：整份 16 MB RAM 先寫進模擬器，所以執行的指令與讀到的資料都來自該邊的快照。重建版不必匯入 Ghidra。
 - 名稱在 Python 端逐邊解析：原版的符號由 `EmuSymbols.java` 每次重新匯出，重建版取自快照目錄裡那份 map（`symbols.py`）。原版的已定義資料命名其中每個 byte（資料內部的舊標籤不算）；重建版 map 的資料符號延伸到下一個符號為止，但不超過原版同名資料的長度，因為檔案層級的 static 不進 map。
 - 兩個 CRT 全域兩邊名稱不同（堆疊下限：原版 `data_crt_stk_check_stack_limit`、重建版 `_STACKLOW`；堆疊上限：原版 `data_crt_bootstrap_esp_at_entry`、重建版 `_STACKTOP`），`emu.py` 的 `CRT_ALIAS` 是對照表。進入時 ESP 在堆疊上限下 0x100、16 byte 對齊，`[ESP]` 是返回哨兵 0xFFFFFFF0，參數依 cdecl 放在 `[ESP+4]` 起；返回到哨兵就結束。
 - 每次執行記錄每個被寫過的 byte 的最終值（不只記「有改變」的），以及 live-in：在這次執行中先讀後寫的 byte 與讀到的值。堆疊與 code 物件不記錄。每次執行後把寫過的 byte 還原，各次互不影響。
 - `__CHK` 的 `XCHG [ESP+4],EAX` 帶 `LOCK`／`UNLOCK` 特殊 p-code，註冊成空操作。軟體中斷、I/O 埠等模擬器做不到的指令以 `fault` 結束，不會誤判為通過。
-- 輸出在 `workspace/emu/out/<函式>/`：每章每邊的工作檔（`.job`）、模擬輸出（`.tsv`）與比對報告（`chNN.report.json`）。
+- 輸出在 `workspace/emu/out/<函式>/`：每章每邊的工作檔（`.job`）、模擬輸出（`.tsv`）與比對報告（`chNN.report.json`）；原版輸出這次產生時，另有實際執行的 `.canonical.job` 與它的輸出 `.canonical.tsv`。
 
 ### 分類與比對
 
@@ -48,6 +52,26 @@
 - 每次執行：兩邊的狀態都要是 `ok`；回傳值依規格比對 EAX 的低位元（`void` 不比）；遊戲資料的寫入要相等，扣掉例外紀錄 `## 函式級模擬差分` 表列出的全域；遊戲資料的 live-in 要一致：兩邊都讀的位置值相同，只有一邊讀的位置要在另一邊有同樣的起始值（快照的值，或該次執行開始前 `patch` 與種子寫入的值；編譯結果本來就會讀得不一樣多）。另一邊沒有這個名稱的位置只計數、不檢查，這是比對的盲點：原版有、src/ 沒有對應的資料，以及重建版檔案層級的 static（不進 map），都落在這裡。
 - 報告另列兩邊各自的狀態計數、相異結果數（不含亂數種子的寫入）與兩邊的步數範圍。全部執行都通過，結束碼才是 0。
 - `--mutate-rebuild` 只在重建版那邊額外寫入，用來確認比對真的抓得到差異。
+
+## 原版那一邊的共用快取
+
+原版那一邊（快照與模擬輸出）只依賴原版與輸入，與重建版無關，所以只產生一次，存在 `tools/shared_cache/` 的共用快取（所有 worktree 共用、不進 git），之後每次只跑重建版那一邊。依共用快取的規則，任何一項指紋輸入改變就等於沒有，工具重新產生後存入；工具不假設快取已經存在。
+
+**原版快照**（`battlesnap.original`，namespace `battle_snap_original`，key `chNN`）：
+
+- 內容是該章兩種狀態的 `.ram.gz` 與 `.json` 四個檔，`emu`、`timing`、`func_io` 都從這裡取，所以三個工具用的是同一組原版快照。
+- 重拍不會逐 byte 相同（BIOS tick、堆疊、畫面緩衝、動畫計數不同），遊戲狀態相同，所以保存的是固定的一份；指紋改變後重拍得到的是等效但不同的一份，之後就用新的那份。
+- 拍到的快照要先通過 `battlesnap.take` 的穩定判定、重定位驗證與狀態檢查（兩種狀態都通過）才寫出與存入；拍攝期間指紋輸入改變了就不存入。
+- 只在 DOSBox-X 名額上限不超過 4 時拍（`tools/wgd/origcache.py` 的 `MAX_SLOTS`，理由同整局差分的原版結果快取），否則報錯。
+- 指紋：`tools/wgd/origcache.py` 的 `inputs`（原版 EXE、遊戲檔、存檔、排程、送鍵 TSR 與工具鏈、`dosrun.py` 與 DOSBox-X、cycles 與 turbo、解碼程式與它從 src/ 取的符號配置，見 `tools/wgd/_index.md`「原版結果快取」），另加拍攝與檢查快照的程式：`battlesnap.py`（取執行的部分，去掉只負責快取的頂層定義 `NOT_RUN`）、`layout.py` 與它用的 `tools/program_analysis/data_audit/parse_le_fixup.py`；以及狀態事實讀的五個全域在原版符號中的位址與 `src/include/` 宣告的寬度、`__GETDS` 的位址。
+
+**原版模擬輸出**（`origout.run`；namespace `emu_original`、`timing_original`、`funcio_original`，key 是快照名稱，例如 `idle_ch02`）：
+
+- 同一份快照上，`EmuRun.java` 與 `FuncIo.java` 的輸出逐 byte 相同，`CallCount.java` 除了每個驅動呼叫的牆鐘毫秒欄以外逐字相同；輸出完全由快照 RAM、工作檔與 Ghidra script 決定，計算它的是 Ghidra 的模擬器。
+- 指紋：快照 RAM（解壓後）的 sha256、工作檔去掉 `ram` 與 `out` 兩行（這個工作目錄的路徑）後的內容、Ghidra script 檔（CRLF 視同 LF：worktree 的 checkout 可能是 CRLF）、GhidraMCP `/get_version` 回報的 Ghidra 與 Java 版本。牆鐘毫秒欄不參與比對，也不在指紋中。
+- 工作檔中只當標籤、會原樣寫進輸出的名稱，在指紋與保存的輸出中換成與名稱無關的記號，讀出時再換成這次工作檔的名稱：`timing` 的函式名稱（`fn`、`stub`、`track` 行）換成種類加入口位址（`@f`、`@s`、`@t` 加位址），讀出後依新名稱重排 `CallCount.java` 依名稱排序寫出的 `F`、`S` 行，所以 Ghidra 改名後保存的結果仍有效、讀出時顯示新名稱；`func_io` 的案例名稱換成順序（`c0`、`c1`…）、指定全域的名稱換成第一次出現的順序（`@g0`、`@g1`…，同一位址的兩個名稱也分得開），輸入檔在指紋中是內容的 sha256。`emu` 的工作檔本來就只有位址。
+- 產生時只在 Ghidra 執行前後都沒有未存修改、而且前後狀態相同時存入（`tools/data_design/GhidraState.java`）：模擬器在開著的 program 上執行，別的工作寫到一半的修改不能存成原版的輸出。沒存入時照樣用這次的輸出比對。
+- 重建版（或 C 版）那一邊不變：每次照常以改寫後的建置重拍與執行。
 
 ## 規格
 
@@ -77,10 +101,18 @@
 
 ## 測試
 
-`python tools/emu/test_emu.py`：需要 DOSBox-X、Watcom、LLVM（送鍵 TSR）與開著 FD2.LE 的 Ghidra。每次從 src/ 建置重建版、在清空的 `workspace/emu/test/` 拍 CH02 兩邊的快照，不假設暫存區已有資料。以工具沒用到的資料交叉檢查：
+`python tools/emu/test_emu.py`：需要 DOSBox-X、Watcom、LLVM（送鍵 TSR）與開著 FD2.LE 的 Ghidra。每次從 src/ 建置重建版、在清空的 `workspace/emu/test/` 拍 CH02 兩邊的快照（原版取自共用快取，沒有時拍並存入），不假設暫存區已有資料。以工具沒用到的資料交叉檢查：
 
 - 符號：`src/include/` 每個全域宣告的位址註解等於原版符號表的位址，兩邊都把該位址命名成它自己、位移 0，重建版涵蓋整個宣告寬度；另以手造的符號表檢查資料優先於內部標籤、範圍延伸與上限、同址兩名的取捨、絕對符號略過。
 - 重定位：快照的配置與 `snap` 記下的相同，code 物件只有 `__GETDS` 那個 word 不同；經此配置讀到的亂數種子等於 `tools/wgd` 從同一張快照讀到的值；改掉一個指令 byte、改掉一筆重定位後的指標、拿另一支 EXE 對快照，都會被拒絕。
 - 規格：`tests/emu/` 的規格都能解析；各種寫錯的規格被拒絕；執行順序與緩衝區位址；例外紀錄的表格解析與錯誤格式。
 - 比對：在真實快照上以手造的執行紀錄檢查分類（遊戲資料、緩衝區、擁有者區塊、CRT、code、無名位址）、指標記號兩邊相同、部分讀取的指標保留原值、指向區塊尾端的指標記號，只有一邊讀到種子或 `patch` 寫過的 byte 時以該次執行設定的值判斷，以及每條比對規則（寫入不同、EAX 不同、`void`、例外、live-in 一致與不一致、狀態不是 ok、少一邊）。
 - 實跑：魔法傷害 4 × 4 × 2 組兩邊一致；每個 live-in byte 都等於快照 RAM 的原值（種子等於該次設定的值）；單獨跑一組與在整批中跑的紀錄相同；只改重建版魔法抗性表的一個 byte 後，有差異的執行全部是讀過該 byte 的執行，而且至少有一組。
+- 原版輸出的快取：`tests/emu/` 每份規格在 CH02 依序以「兩邊都跑」（`--both`）、預設（第一次可能產生並存入）、預設（必定取自快取）各跑一次，後兩次的報告（`original` 欄以外）與原版輸出檔都和兩邊都跑時逐 byte 相同。
+
+`python tools/emu/test_original_cache.py -k Unit`：不需要 DOSBox-X 與 Ghidra，結果存在暫存的快取目錄（`FD2_CACHE`），約 10 秒。不加 `-k Unit` 另跑實跑（需要 DOSBox-X、LLVM 與開著 FD2.LE 的 Ghidra），約 2 分鐘。
+
+- `origout.run`：以假的 Ghidra（輸出由 RAM、工作檔與 script 的內容算出，並把工作檔中的名稱寫進輸出）檢查：第一次產生並存入、換一個工作目錄（`ram`、`out` 路徑不同）取自快取且輸出相同；RAM、工作檔的一行、script 檔、Ghidra 版本逐項改變都重新產生，script 只把換行改成 CRLF 時仍取自快取；只改名稱仍取自快取、輸出顯示新名稱，保存的輸出中沒有名稱；`both` 執行寫著名稱的工作檔、不讀也不寫快取；Ghidra 執行前就有未存修改、執行中出現未存修改、執行中存過檔，都不存入；工作檔缺 `out` 行被拒。
+- `battlesnap.original_inputs`：在程式的複本上逐項修改：`battlesnap.py` 加註解、改動 `original()`（`NOT_RUN`）時指紋不變；`take` 多一行敘述、`check_state` 的字串改變、`layout.py` 多一行敘述、狀態事實讀的全域位址、`__GETDS` 位址、章節不同時指紋改變；指紋包含 `origcache.inputs` 的各項與本工具加的四項。
+- `battlesnap.original`（拍攝換成寫檔的假函式）：第一次拍並存入、第二次取自快取不再拍、兩個目錄的檔案逐 byte 相同、取自快取的目錄有出處紀錄；讀符號的位址改變就重拍；拍攝失敗（狀態檢查不符）時不存入；DOSBox-X 名額上限超過 4 時不拍、報錯。
+- 實跑：原版 CH02 在測試自己的 namespace（`battle_snap_original_test`，開始與結束時清空）拍一次並存入，再取到另一個目錄，四個檔逐 byte 相同；`tools/timing` 的 `Snap` 對兩種狀態、`emu` 的 `Side` 對待命那張都接受，狀態檢查通過；Ghidra 版本與 `GhidraState.java` 的狀態行讀得到。

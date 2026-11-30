@@ -8,26 +8,31 @@ the same fingerprint must execute the same number of instructions and REP iterat
   count   run a spec's driver calls on the snapshots of two or more sides and compare the counts
   loops   evidence: the BIOS-tick wait loops of the original a function is called in
 
-States: one run per chapter and side loads tests/saves/battle/chNN.sav (tools/wgd/macro.py LOAD),
-rests, presses Esc (the next unit), rests, presses Enter (its movement range) and rests, with
-tools/wgd/dosrun.py (fixed cycles, the key injector). Two of its checkpoints are kept:
+States: the two battle-start snapshots of tools/emu/battlesnap.py, shared with tools/emu and
+tools/func_io:
   idle    after LOAD: the battle's first wait for a command
   range   after Enter: the movement range on screen (the tile-map cells carry range markers)
 Each snapshot is checked when it is taken and again before every use (check_state): the chapter,
 turn 1, play-active, keys read, the tile map and tile graphics pointers, and the number of marked
 cells (0 when idle, more than 0 with the range shown); the BIOS tick is recorded. A snapshot that
-does not hold its state fails; it is never counted on.
+does not hold its state fails; it is never counted on. The original's come from the shared cache
+(battlesnap.original), taken only when it has none for the current inputs.
 
 Sides: orig (the original), rebuild (the production build of src/: the hand-assembly functions'
 asm versions), c (the same build with -DFD2_PORTABLE_C: their portable C versions), or NAME=EXE,MAP.
 A side's snapshots belong to the EXE copied next to them (workspace/timing/snap/<side>/); snapping another
 EXE under the same name discards them.
 
+The original's CallCount.java output comes from the shared cache (tools/emu/origout.py, namespace
+OUT_NAMESPACE), kept by address: the job's function names are written as placeholders (@f, @s, @t
+plus the entry address) and the names of the current job are put back on reading, so a function
+renamed in Ghidra keeps its result. --both runs the original too, neither reading nor keeping one.
+
 Spec: the first ```timing block of a markdown file (format in tools/timing/_index.md).
 
 Usage:
   python tools/timing/timing.py snap [--sides orig,rebuild] [--chapters 1-30] [--jobs 4]
-  python tools/timing/timing.py count SPEC.md [--sides orig,rebuild] [--chapters 2]
+  python tools/timing/timing.py count SPEC.md [--sides orig,rebuild] [--chapters 2] [--both]
   python tools/timing/timing.py loops FUNCTION [FUNCTION ...]
 """
 from __future__ import annotations
@@ -35,7 +40,6 @@ from __future__ import annotations
 import argparse
 import concurrent.futures
 import gzip
-import hashlib
 import json
 import re
 import shutil
@@ -52,41 +56,31 @@ REPO = HERE.parents[1]
 sys.path.insert(0, str(REPO / "tools" / "emu"))
 sys.path.insert(0, str(REPO / "tools" / "wgd"))
 sys.path.insert(0, str(REPO / "tools" / "fd2_build"))
+import battlesnap as B  # noqa: E402
 import dosrun  # noqa: E402
 import emu as E  # noqa: E402
-import keyinj  # noqa: E402
 import layout as L  # noqa: E402
-import macro  # noqa: E402
+import origout as O  # noqa: E402
 import snapshot  # noqa: E402
 import symbols as Y  # noqa: E402
-import wgd  # noqa: E402
 
 WORK = REPO / "workspace" / "timing"
 SNAP = WORK / "snap"
-SAVES = REPO / "tests" / "saves" / "battle"
 # compile flag of the c side: selects the portable C version of every hand-assembly function
 PORTABLE_C = "-DFD2_PORTABLE_C"
+# the shared cache's namespace of the original's CallCount.java output
+OUT_NAMESPACE = "timing_original"
+CALLCOUNT = HERE / "CallCount.java"
 
-
-STATES = ("idle", "range")
-# checkpoint (keys read) of each state in the snapshot schedule
-STATE_KEYS = {"idle": macro.LOAD_KEYS, "range": macro.LOAD_KEYS + 2}
-TILE_MAP = "data_fd2_battle_tile_map_ptr"
-TILE_GFX = "data_fd2_battle_scene_tile_gfx_ptr"
-# A tile-map entry (resource_info/fdfield.md): byte 0 = width, byte 2 = height, then 4 bytes per
-# cell; cell byte +3 is the movement-range marker, which fd2_battle_reset_tile_transient_state
-# (src/save/save.c) sets to 0xFF in every cell when no range is shown.
-MAP_HEADER, CELL, MARK_OFF, NO_MARK = 4, 4, 3, 0xFF
+# the snapshot states and their checks live in tools/emu/battlesnap.py, shared with emu and func_io
+STATES, STATE_KEYS = B.STATES, B.STATE_KEYS
+read_state, check_state = B.read_state, B.check_state
+schedule_text, snap_name, sha1 = B.schedule_text, B.snap_name, B.sha1
 
 RAM_SIZE, BUF_STRIDE = E.RAM_SIZE, E.BUF_STRIDE
-STRING_PREFIX = "rep"
 
 
 # --- sides -----------------------------------------------------------------------------------
-
-def sha1(p: Path) -> str:
-    return hashlib.sha1(p.read_bytes()).hexdigest()
-
 
 def build_side(name: str, snap_dir: Path) -> tuple:
     """(EXE, map) of a side that is built here from src/: rebuild is the production build (with
@@ -153,117 +147,28 @@ def side_symbols(sides: dict, out_dir: Path) -> dict:
             for n, (exe, mp) in sides.items()}
 
 
-# --- state check -----------------------------------------------------------------------------
-
-def read_state(ram: bytes, lay: L.Layout, syms: Y.Symbols) -> dict:
-    """The facts that tell which screen a snapshot holds."""
-    decl = snapshot.declarations()
-
-    def val(name):
-        width = decl[name][0]
-        a = lay.to_linear(syms.addr(name))
-        return int.from_bytes(ram[a:a + width], "little")
-    b = snapshot.bda(ram)
-    st = {"chapter_id": val(snapshot.CHAPTER), "turn": val(snapshot.TURN),
-          "play_active": val(snapshot.ACTIVE), "keys_read": b["keys_read"],
-          "bios_tick": b["tick"], "tile_map_ptr": val(TILE_MAP), "tile_gfx_ptr": val(TILE_GFX)}
-    tm, marked = st["tile_map_ptr"], None
-    if 0 < tm and tm + MAP_HEADER <= len(ram):
-        w, h = ram[tm], ram[tm + 2]
-        end = tm + MAP_HEADER + w * h * CELL
-        if end <= len(ram):
-            marked = sum(1 for i in range(w * h)
-                         if ram[tm + MAP_HEADER + i * CELL + MARK_OFF] != NO_MARK)
-            st["map_cells"] = w * h
-    st["marked"] = marked
-    return st
-
-
-def check_state(st: dict, state: str, ch: int) -> list:
-    """What is wrong with a snapshot meant to hold `state` of chapter ch; empty when it does."""
-    bad = []
-    # the chapter id is 0-based (CH01 = 0)
-    for k, want in (("chapter_id", ch - 1), ("turn", 1), ("play_active", 1),
-                    ("keys_read", STATE_KEYS[state])):
-        if st[k] != want:
-            bad.append("%s %s, want %s" % (k, st[k], want))
-    for k in ("tile_map_ptr", "tile_gfx_ptr"):
-        if not 0x1000 <= st[k] < RAM_SIZE:     # below 0x1000: the real-mode IVT and BIOS data area
-            bad.append("%s 0x%X" % (k, st[k]))
-    if st["marked"] is None:
-        bad.append("tile map unreadable")
-    elif state == "idle" and st["marked"] != 0:
-        bad.append("%d cells marked while idle" % st["marked"])
-    elif state == "range" and st["marked"] == 0:
-        bad.append("no cell marked with the range shown")
-    return bad
-
-
 # --- snapshots -------------------------------------------------------------------------------
 
-def schedule_text() -> str:
-    q = macro.QUIET
-    return "gap=%d rest=%d\n%s\n+%d esc\n+%d enter\n+%d g\n" % (
-        macro.GAP, q, " ".join(macro.LOAD), q, q, q)
-
-
-def snap_name(state: str, ch: int) -> str:
-    return "%s_ch%02d" % (state, ch)
-
-
-def snap_one(side: str, ch: int, exe: Path, map_path, syms: Y.Symbols, getds: int,
-             snap_dir: Path) -> list:
-    sched = keyinj.parse(schedule_text())
-    run_dir = snap_dir / "runs" / side / ("ch%02d" % ch)
-    if run_dir.exists():
-        shutil.rmtree(run_dir)
-    meta = dosrun.run(run_dir, exe, SAVES / ("ch%02d.sav" % ch), sched,
-                      cycles=wgd.DEFAULT_CYCLES, turbo=True)
-    out = []
-    try:
-        cps = wgd.decode(run_dir, meta, sched, exe, map_path)
-        for state in STATES:
-            cp = cps[STATE_KEYS[state]]
-            if cp["status"] != "settled":
-                raise RuntimeError("%s ch%02d %s: checkpoint is %s (run %s)"
-                                   % (side, ch, state, cp["status"], meta["ended"]))
-            ram = snapshot.guest_ram(run_dir / "snap" / cp["rep"])
-            lay, checks = L.locate(exe, ram, getds)
-            st = read_state(ram, lay, syms)
-            bad = check_state(st, state, ch)
-            if bad:
-                raise RuntimeError("%s ch%02d %s: %s" % (side, ch, state, "; ".join(bad)))
-            d = snap_dir / side
-            d.mkdir(parents=True, exist_ok=True)
-            with gzip.open(d / (snap_name(state, ch) + ".ram.gz"), "wb", compresslevel=6) as f:
-                f.write(ram)
-            info = {"side": side, "state": state, "chapter": ch, "exe_sha1": sha1(exe),
-                    "objects": lay.to_json(), "checks": checks, "ticks": cp["ticks"],
-                    "facts": st}
-            (d / (snap_name(state, ch) + ".json")).write_text(json.dumps(info, indent=1),
-                                                             encoding="utf-8")
-            out.append(info)
-        return out
-    finally:
-        shutil.rmtree(run_dir, ignore_errors=True)
-
-
 def snap(chs: list, side_texts: list, jobs: int = 4, snap_dir: Path = SNAP) -> list:
-    """Take both states of the chapters on the sides; returns the failures."""
+    """Take both states of the chapters on the sides (tools/emu/battlesnap.py; the original's
+    from the shared cache, taken only when it has none); returns the failures."""
     sides = prepare_sides(side_texts, snap_dir)
     syms = side_symbols(sides, snap_dir)
     getds = {n: syms[n].addr(L.GETDS) for n in sides}
+
+    def one(s, c):
+        how = B.snap_side(s, c, sides[s][0], sides[s][1], syms[s], getds[s], snap_dir)
+        return how, [json.loads((snap_dir / s / (snap_name(st, c) + ".json")).read_text(
+            encoding="utf-8")) for st in STATES]
     failed = []
     with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
-        futs = {(s, c): pool.submit(snap_one, s, c, sides[s][0], sides[s][1], syms[s], getds[s],
-                                    snap_dir)
-                for c in chs for s in sides}
+        futs = {(s, c): pool.submit(one, s, c) for c in chs for s in sides}
         done = 0
         for (s, c), j in futs.items():
             done += 1
             try:
-                infos = j.result()
-                print("%d/%d %s ch%02d: %s" % (done, len(futs), s, c, ", ".join(
+                how, infos = j.result()
+                print("%d/%d %s ch%02d (%s): %s" % (done, len(futs), s, c, how, ", ".join(
                     "%s tick %d marked %d" % (i["state"], i["facts"]["bios_tick"],
                                               i["facts"]["marked"]) for i in infos)), flush=True)
             except Exception as e:
@@ -615,6 +520,79 @@ def read_output(path: Path, snap: Snap, renders: dict) -> dict:
     return out
 
 
+# --- the original's output, kept by address --------------------------------------------------
+
+# CallCount.java job lines that carry a name, the field that holds it, and its placeholder prefix
+NAMED = {"fn": (2, "@f"), "stub": (4, "@s"), "track": (2, "@t")}
+# output lines that echo a name: the field, and the job line kind it comes from
+ECHOED = {"F": (3, "@f"), "C": (3, "@t"), "O": (2, "@t"), "S": (2, "@s")}
+
+
+def canonical_job(body: str) -> tuple:
+    """origout canonical form of a CallCount.java job: every name is a placeholder made of its
+    kind and its entry address, so the result does not depend on the names. restore puts back
+    the names of this job (for an address named twice, the last one, as CallCount.java keeps)."""
+    names, lines, fns = {}, [], None
+    for line in body.splitlines():
+        f = line.split(" ")
+        if f[0] in NAMED:
+            i, prefix = NAMED[f[0]]
+            ph = prefix + f[1]
+            names[ph] = f[i]
+            f[i] = ph
+        if f[0] == "fn":
+            # write_job lists the functions in name order: a rename would reorder them, so the
+            # canonical job lists each entry once, in address order, where the list began
+            if fns is None:
+                fns = {}
+                lines.append(fns)
+            fns[int(f[1], 16)] = " ".join(f)
+            continue
+        lines.append(" ".join(f))
+    if fns is not None:
+        k = lines.index(fns)
+        lines[k:k + 1] = [fns[a] for a in sorted(fns)]
+    runnable = "\n".join(lines) + "\n"
+
+    def restore(text: str) -> str:
+        rows = []
+        for line in text.splitlines(keepends=True):
+            f = line.split("\t")
+            k = ECHOED.get(f[0])
+            if k and f[k[0]].rstrip("\n").startswith(k[1]):
+                end = f[k[0]][len(f[k[0]].rstrip("\n")):]
+                f[k[0]] = names[f[k[0]].rstrip("\n")] + end
+            rows.append(f)
+        # CallCount.java writes the F lines of a frame and the S lines of a driver call in name
+        # order (a TreeMap; ASCII names compare alike in Java and Python): sort them again under
+        # the restored names, so the output is the one a run with the names would write
+        out, k = [], 0
+        while k < len(rows):
+            f = rows[k]
+            if f[0] not in ("F", "S"):
+                out.append(f)
+                k += 1
+                continue
+            group = f[:3] if f[0] == "F" else f[:2]
+            j = k
+            while j < len(rows) and rows[j][:len(group)] == group:
+                j += 1
+            out += sorted(rows[k:j], key=lambda r: r[len(group)])
+            k = j
+        return "".join("\t".join(f) for f in out)
+    return runnable, runnable, restore
+
+
+def callcount(snap: Snap, job: Path, both: bool = False) -> str:
+    """Run CallCount.java on a job written for `snap`. The original's output comes from the
+    shared cache unless both (origout.run); -> how it was got ('run' for every other side)."""
+    if snap.side != B.ORIG:
+        O.run_script(E.post_script, CALLCOUNT, job, "CallCount drivers=")
+        return "run"
+    return O.run(CALLCOUNT, "CallCount drivers=", OUT_NAMESPACE, snap_name(snap.state, snap.ch),
+                 snap.ram, job, E.post_script, canonical_job, both)
+
+
 # --- compare ---------------------------------------------------------------------------------
 
 def compare_calls(tracks, a: list, b: list) -> dict:
@@ -645,14 +623,16 @@ def compare_calls(tracks, a: list, b: list) -> dict:
 
 
 def count(spec: Spec, side_names: list, out_dir: Path, snap_dir: Path = SNAP,
-          snapshots: list | None = None) -> dict:
-    """Run the spec on every snapshot of every side; compare each side with the first one."""
+          snapshots: list | None = None, both: bool = False) -> dict:
+    """Run the spec on every snapshot of every side; compare each side with the first one. The
+    original's output comes from the shared cache unless both (callcount); the report's
+    'original' says, per snapshot, how it was got."""
     if out_dir.exists():
         shutil.rmtree(out_dir)
     out_dir.mkdir(parents=True)
     sides = {n: stored_side(n, snap_dir) for n in side_names}
     syms = side_symbols(sides, out_dir)
-    logs = {}
+    logs, original = {}, {}
     snaps = snapshots or spec.snapshots
     total = len(snaps) * len(sides)
     done = 0
@@ -662,21 +642,21 @@ def count(spec: Spec, side_names: list, out_dir: Path, snap_dir: Path = SNAP,
             tag = "%s.%s" % (snap_name(state, ch), s)
             out, job = out_dir / (tag + ".tsv"), out_dir / (tag + ".job")
             n, renders = write_job(spec, sn, out, job)
-            console = E.post_script(HERE / "CallCount.java", job.as_posix())
-            if "CallCount drivers=" not in console:
-                raise RuntimeError("CallCount.java did not complete: %s" % console[-800:])
+            how = callcount(sn, job, both)
+            if s == B.ORIG:
+                original[snap_name(state, ch)] = how
             log = read_output(out, sn, renders)
             log["facts"] = sn.facts
             log["expected_drivers"] = n
             logs[(state, ch, s)] = log
             done += 1
-            print("%d/%d %s %s: drivers %d/%d %s, ins %d rep %d, tick %d marked %d" % (
-                done, total, snap_name(state, ch), s, len(log["drivers"]), n,
+            print("%d/%d %s %s (%s): drivers %d/%d %s, ins %d rep %d, tick %d marked %d" % (
+                done, total, snap_name(state, ch), s, how, len(log["drivers"]), n,
                 sorted({d["status"].split("@")[0] for d in log["drivers"]}),
                 sum(d["ins"] for d in log["drivers"]), sum(d["rep"] for d in log["drivers"]),
                 sn.facts["bios_tick"], sn.facts["marked"]), flush=True)
     base, others = side_names[0], side_names[1:]
-    report = {"sides": side_names, "snapshots": {}, "functions": {}}
+    report = {"sides": side_names, "original": original, "snapshots": {}, "functions": {}}
     agg = {o: {fn: {"common": 0, "equal": 0, "mismatch": 0, "calls": [0, 0]} for fn in spec.tracks}
            for o in others}
     ok = True
@@ -782,6 +762,8 @@ def main(argv=None) -> int:
     p.add_argument("spec", type=Path)
     p.add_argument("--sides", default="orig,rebuild", help="the first side is the reference")
     p.add_argument("--chapters", help="only these chapters of the spec's snapshots")
+    p.add_argument("--both", action="store_true",
+                   help="run the original too instead of taking its output from the shared cache")
     p = sub.add_parser("loops")
     p.add_argument("functions", nargs="+")
     a = ap.parse_args(argv)
@@ -800,7 +782,7 @@ def main(argv=None) -> int:
         sides = a.sides.split(",")
         if len(sides) < 2:
             raise SystemExit("count needs two sides or more")
-        rep = count(spec, sides, WORK / "out" / a.spec.stem, snapshots=snaps)
+        rep = count(spec, sides, WORK / "out" / a.spec.stem, snapshots=snaps, both=a.both)
         print_report(rep)
         return 0 if rep["ok"] else 1
     res = loops(a.functions, WORK / "loops.tsv")

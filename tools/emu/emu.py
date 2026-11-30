@@ -7,10 +7,10 @@ under one symbolic input spec, and the runs are compared.
            one byte for byte against its EXE (layout.py) and keep it as emulator input
   run      emulate one function on both sides per its spec and compare
 
-Snapshots (workspace/emu/snap/): <side>/chNN.ram.gz is the guest RAM, <side>/chNN.json the
-object layout, the relocation checks and the game state tools/wgd read at that moment. A
-snapshot is the battle idle wait right after loading the save (the first checkpoint of the
-schedule LOAD + rest of tools/wgd/macro.py), taken with tools/wgd/dosrun.py. The rebuild's
+Snapshots (workspace/emu/snap/): the battle-start snapshots of battlesnap.py, shared with
+tools/timing and tools/func_io; emu starts from the idle one (<side>/idle_chNN.ram.gz and .json),
+the battle's first wait right after loading the save. The original's come from the shared cache
+(battlesnap.original), taken only when it has none for the current inputs. The rebuild's
 snapshots belong to the EXE and map copied into workspace/emu/snap/rebuild/; snapping a different
 rebuild discards the old ones. Both sides of a chapter must hold the same game state.
 
@@ -30,12 +30,16 @@ the game writes must be equal (minus the reviewed exceptions, records/exceptions
 the game live-in must be consistent: a location both sides read has the same value, a location
 only one side read holds that value in the other side's snapshot.
 
+The original's EmuRun.java output is taken from the shared cache (origout.py, namespace
+OUT_NAMESPACE): it depends only on the snapshot's RAM, the job, EmuRun.java and Ghidra. --both
+runs the original too, neither reading nor keeping a result.
+
 Spec: a ```emu block in a markdown file, by default rebuild_info/records/emulation/<function>.md
 (format in tools/emu/_index.md).
 
 Usage:
   python tools/emu/emu.py snap [--chapters 1-30] [--sides orig,rebuild] [--exe E --map M] [--jobs 4]
-  python tools/emu/emu.py run FUNCTION [--spec FILE.md] [--chapters 1,5] [--mutate-rebuild NAME+OFF=HEX]
+  python tools/emu/emu.py run FUNCTION [--spec FILE.md] [--chapters 1,5] [--mutate-rebuild NAME+OFF=HEX] [--both]
 """
 from __future__ import annotations
 
@@ -43,7 +47,6 @@ import argparse
 import bisect
 import concurrent.futures
 import gzip
-import hashlib
 import json
 import re
 import shutil
@@ -59,19 +62,19 @@ REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(REPO / "tools" / "wgd"))
 sys.path.insert(0, str(REPO / "tools" / "fd2_build"))
+import battlesnap as B  # noqa: E402
 import dosrun  # noqa: E402
-import keyinj  # noqa: E402
 import layout as L  # noqa: E402
-import macro  # noqa: E402
+import origout as O  # noqa: E402
 import snapshot  # noqa: E402
 import symbols as Y  # noqa: E402
-import wgd  # noqa: E402
 
 WORK = REPO / "workspace" / "emu"
 SNAP = WORK / "snap"
 RECORDS = REPO / "rebuild_info" / "records"
-SAVES = REPO / "tests" / "saves" / "battle"
-GHIDRA = "http://127.0.0.1:8089"
+GHIDRA = O.GHIDRA
+# the shared cache's namespace of the original's EmuRun.java output
+OUT_NAMESPACE = "emu_original"
 PROGRAM = "FD2.LE"
 SIDES = ("orig", "rebuild")
 
@@ -129,52 +132,18 @@ def chapters(text: str) -> list:
     return sorted(set(out))
 
 
-def schedule_text() -> str:
-    return "gap=%d rest=%d\n%s\n+%d g\n" % (macro.GAP, macro.QUIET, " ".join(macro.LOAD),
-                                           macro.QUIET)
+sha1 = B.sha1
 
 
-def sha1(p: Path) -> str:
-    return hashlib.sha1(p.read_bytes()).hexdigest()
-
-
-def snap_one(side: str, ch: int, exe: Path, map_path: Path | None, getds: int,
-             snap_dir: Path = SNAP) -> dict:
-    """Run the load schedule, keep the battle idle checkpoint as
-    snap_dir/<side>/chNN.ram.gz and chNN.json."""
-    sched = keyinj.parse(schedule_text())
-    run_dir = snap_dir / "runs" / side / ("ch%02d" % ch)
-    meta = dosrun.run(run_dir, exe, SAVES / ("ch%02d.sav" % ch), sched,
-                      cycles=wgd.DEFAULT_CYCLES, turbo=True)
-    try:
-        cps = wgd.decode(run_dir, meta, sched, exe, map_path)
-        cp = cps[macro.LOAD_KEYS]
-        if cp["status"] != "settled":
-            raise RuntimeError("%s ch%02d: battle idle checkpoint is %s (run %s)"
-                               % (side, ch, cp["status"], meta["ended"]))
-        ram = snapshot.guest_ram(run_dir / "snap" / cp["rep"])
-        lay, checks = L.locate(exe, ram, getds)
-        state = cp["state"]
-        # the chapter id is 0-based (CH01 = 0)
-        if state[snapshot.CHAPTER] != ch - 1 or state[snapshot.TURN] != 1 or state[snapshot.ACTIVE] != 1:
-            raise RuntimeError("%s ch%02d: not at the chapter's first battle turn: %s"
-                               % (side, ch, {k: state[k] for k in
-                                             (snapshot.CHAPTER, snapshot.TURN, snapshot.ACTIVE)}))
-        d = snap_dir / side
-        d.mkdir(parents=True, exist_ok=True)
-        with gzip.open(d / ("ch%02d.ram.gz" % ch), "wb", compresslevel=6) as f:
-            f.write(ram)
-        info = {"side": side, "chapter": ch, "exe_sha1": sha1(exe), "objects": lay.to_json(),
-                "checks": checks, "ticks": cp["ticks"], "state": state}
-        (d / ("ch%02d.json" % ch)).write_text(json.dumps(info, indent=1), encoding="utf-8")
-        return info
-    finally:
-        shutil.rmtree(run_dir, ignore_errors=True)
+def snap_path(snap_dir: Path, side: str, ch: int, ext: str) -> Path:
+    """The idle snapshot of a chapter (tools/emu starts from the battle's first wait)."""
+    return snap_dir / side / (B.snap_name("idle", ch) + ext)
 
 
 def snap(chs: list, sides: list, exe: Path | None = None, map_path: Path | None = None,
          jobs: int = 4, snap_dir: Path = SNAP) -> list:
-    """Take the battle-start snapshots of the chapters on the sides; returns the failures. The
+    """Take the battle-start snapshots of the chapters on the sides (battlesnap.py; the
+    original's from the shared cache, taken only when it has none); returns the failures. The
     rebuild is exe + map_path, or built from src/ when both are None."""
     if any(s not in SIDES for s in sides):
         raise ValueError("sides: orig and/or rebuild")
@@ -198,27 +167,31 @@ def snap(chs: list, sides: list, exe: Path | None = None, map_path: Path | None 
         exes["rebuild"] = (rd / "FD2.EXE", rd / "fd2.map")
     osyms = original_symbols(snap_dir / "orig_symbols.tsv",
                              snapshot.le_objects(dosrun.ORIGINAL_EXE))
-    getds = {"orig": osyms.addr(L.GETDS)}
+    syms = {"orig": osyms}
     if "rebuild" in exes:
         rexe, rmap = exes["rebuild"]
-        getds["rebuild"] = Y.load_map(rmap, snapshot.le_objects(rexe), osyms).addr(L.GETDS)
+        syms["rebuild"] = Y.load_map(rmap, snapshot.le_objects(rexe), osyms)
+    getds = {s: syms[s].addr(L.GETDS) for s in syms}
+
+    def one(s, c):
+        how = B.snap_side(s, c, exes[s][0], exes[s][1], syms[s], getds[s], snap_dir)
+        return how, json.loads(snap_path(snap_dir, s, c, ".json").read_text(encoding="utf-8"))
     failed = []
     with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
-        futs = {(s, c): pool.submit(snap_one, s, c, exes[s][0], exes[s][1], getds[s], snap_dir)
-                for c in chs for s in sides}
+        futs = {(s, c): pool.submit(one, s, c) for c in chs for s in sides}
         for (s, c), j in futs.items():
             try:
-                info = j.result()
-                print("%s ch%02d: objects %s, code diffs %s" % (
-                    s, c, " ".join("%d@0x%X" % (o["number"], o["runtime_base"])
-                                   for o in info["objects"]), info["checks"]["code_diffs"]),
+                how, info = j.result()
+                print("%s ch%02d (%s): objects %s, code diffs %s" % (
+                    s, c, how, " ".join("%d@0x%X" % (o["number"], o["runtime_base"])
+                                        for o in info["objects"]), info["checks"]["code_diffs"]),
                       flush=True)
             except Exception as e:
                 failed.append("%s ch%02d: %s" % (s, c, e))
     for c in chs:
-        infos = [snap_dir / s / ("ch%02d.json" % c) for s in SIDES]
+        infos = [snap_path(snap_dir, s, c, ".json") for s in SIDES]
         if all(p.is_file() for p in infos):
-            a, b = (json.loads(p.read_text(encoding="utf-8"))["state"] for p in infos)
+            a, b = (json.loads(p.read_text(encoding="utf-8"))["game_state"] for p in infos)
             if a != b:
                 failed.append("ch%02d: the two sides hold different game state: %s"
                               % (c, sorted(k for k in a if a[k] != b.get(k))))
@@ -350,9 +323,10 @@ class Side:
     def __init__(self, name: str, chapter: int, syms: Y.Symbols, spec: Spec,
                  snap_dir: Path = SNAP):
         self.name, self.syms, self.spec = name, syms, spec
-        info = json.loads((snap_dir / name / ("ch%02d.json" % chapter)).read_text(encoding="utf-8"))
+        self.ram_path = snap_path(snap_dir, name, chapter, ".ram.gz")
+        info = json.loads(snap_path(snap_dir, name, chapter, ".json").read_text(encoding="utf-8"))
         self.layout = L.Layout.from_json(info["objects"])
-        with gzip.open(snap_dir / name / ("ch%02d.ram.gz" % chapter)) as f:
+        with gzip.open(self.ram_path) as f:
             self.ram = f.read()
         self.exe_sha1 = info["exe_sha1"]
         self.blocks = []                    # (start, end, owner), sorted
@@ -617,9 +591,10 @@ def compare(spec: Spec, a: Side, b: Side, ra: dict, rb: dict, ignore: dict) -> d
 
 def print_report(ch: int, rep: dict) -> None:
     print("ch%02d: runs=%d behaviour_mismatch=%d input_inconsistent=%d not_ok=%d status=%s "
-          "distinct_outcomes=%d steps=%s" % (
+          "distinct_outcomes=%d steps=%s original=%s" % (
               ch, rep["runs"], len(rep["behaviour_mismatch"]), len(rep["input_inconsistent"]),
-              len(rep["not_ok"]), dict(rep["status"]), rep["distinct_outcomes"], rep["steps"]))
+              len(rep["not_ok"]), dict(rep["status"]), rep["distinct_outcomes"], rep["steps"],
+              rep.get("original")))
     if rep["ignored"]:
         print("  exceptions applied (writes removed):", dict(rep["ignored"]))
     print("  other bytes (not compared): written %s, live-in %s"
@@ -635,9 +610,10 @@ def print_report(ch: int, rep: dict) -> None:
 
 
 def run_function(spec: Spec, chs: list, snap_dir: Path = SNAP, out_dir: Path | None = None,
-                 mutate: list = (), ignore: dict | None = None) -> dict:
-    """Emulate spec.function on both sides for each chapter and compare; chapter -> report.
-    mutate: (deref, name, off, bytes) written on the rebuild side only."""
+                 mutate: list = (), ignore: dict | None = None, both: bool = False) -> dict:
+    """Emulate spec.function on both sides for each chapter and compare; chapter -> report (its
+    'original' says where the original's output came from: origout.run). mutate: (deref, name,
+    off, bytes) written on the rebuild side only. both: run the original too, without the cache."""
     ignore = load_exceptions() if ignore is None else ignore
     out_dir = out_dir or WORK / "out" / spec.function
     if out_dir.exists():
@@ -654,7 +630,7 @@ def run_function(spec: Spec, chs: list, snap_dir: Path = SNAP, out_dir: Path | N
     exe_sha = {"orig": sha1(dosrun.ORIGINAL_EXE), "rebuild": sha1(reb_exe)}
     reports = {}
     for ch in chs:
-        sides, raw = {}, {}
+        sides, raw, how = {}, {}, None
         for s in SIDES:
             side = Side(s, ch, syms[s], spec, snap_dir)
             if side.exe_sha1 != exe_sha[s]:
@@ -663,13 +639,16 @@ def run_function(spec: Spec, chs: list, snap_dir: Path = SNAP, out_dir: Path | N
             sides[s] = side
             out = out_dir / ("ch%02d.%s.tsv" % (ch, s))
             job = out_dir / ("ch%02d.%s.job" % (ch, s))
-            n = write_job(side, spec, snap_dir / s / ("ch%02d.ram.gz" % ch), out, job,
-                          mutate if s == "rebuild" else ())
-            console = post_script(HERE / "EmuRun.java", job.as_posix())
-            if "EmuRun runs=%d " % n not in console:
-                raise RuntimeError("EmuRun.java did not complete: %s" % console[-800:])
+            n = write_job(side, spec, side.ram_path, out, job, mutate if s == "rebuild" else ())
+            marker = "EmuRun runs=%d " % n
+            if s == "orig":
+                how = O.run(HERE / "EmuRun.java", marker, OUT_NAMESPACE, B.snap_name("idle", ch),
+                            side.ram, job, post_script, both=both)
+            else:
+                O.run_script(post_script, HERE / "EmuRun.java", job, marker)
             raw[s] = read_output(out)
         rep = compare(spec, sides["orig"], sides["rebuild"], raw["orig"], raw["rebuild"], ignore)
+        rep["original"] = how
         (out_dir / ("ch%02d.report.json" % ch)).write_text(json.dumps(
             {k: (dict(v) if isinstance(v, Counter) else v) for k, v in rep.items()}, indent=1),
             encoding="utf-8")
@@ -687,7 +666,7 @@ def cmd_run(args) -> int:
         ref, _, val = m.partition("=")
         mutate.append(parse_ref(ref) + (bytes.fromhex(val),))
     reports = run_function(spec, chapters(args.chapters) if args.chapters else spec.snapshots,
-                           mutate=mutate)
+                           mutate=mutate, both=args.both)
     for ch, rep in reports.items():
         print_report(ch, rep)
     return 0 if all(r["ok"] for r in reports.values()) else 1
@@ -708,6 +687,8 @@ def main(argv=None) -> int:
     p.add_argument("--chapters", help="override the spec's snapshots")
     p.add_argument("--mutate-rebuild", action="append", default=[], metavar="NAME+OFF=HEX",
                    help="also write these bytes on the rebuild side only (checks the compare)")
+    p.add_argument("--both", action="store_true",
+                   help="run the original too instead of taking its output from the shared cache")
     args = ap.parse_args(argv)
     return cmd_snap(args) if args.cmd == "snap" else cmd_run(args)
 

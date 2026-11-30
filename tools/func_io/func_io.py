@@ -20,11 +20,16 @@ whatever its layout. Every side runs every case from its own snapshot of the sam
 The inputs must be controlled: a case fails when it reads RAM no name covers, reads buffer bytes
 it did not provide, or reads game data (data_fd2_) whose value differs between the sides.
 
+The original's side comes from the shared cache: its snapshots (tools/emu/battlesnap.py), its log
+(tools/timing's callcount) and its FuncIo.java output (tools/emu/origout.py, namespace
+OUT_NAMESPACE, case names kept as their order and global names as their address). --both runs the
+original too, neither reading nor keeping a log or an output.
+
 Spec: the first ```funcio block of a markdown file (format in tools/func_io/_index.md).
 
 Usage:
   python tools/func_io/func_io.py snap [--sides orig,rebuild] [--chapters 2] [--jobs 3]
-  python tools/func_io/func_io.py run SPEC.md [--sides orig,rebuild]
+  python tools/func_io/func_io.py run SPEC.md [--sides orig,rebuild] [--both]
 """
 from __future__ import annotations
 
@@ -43,10 +48,14 @@ REPO = HERE.parents[1]
 sys.path.insert(0, str(REPO / "tools" / "timing"))
 import timing as T  # noqa: E402
 
-E, snapshot = T.E, T.snapshot
+E, O, snapshot = T.E, T.O, T.snapshot
 
 WORK = REPO / "workspace" / "func_io"
 SNAP = WORK / "snap"
+FUNCIO = HERE / "FuncIo.java"
+MARKER = "FuncIo cases="
+# the shared cache's namespace of the original's FuncIo.java output
+OUT_NAMESPACE = "funcio_original"
 RAM_SIZE, BUF_STRIDE = T.RAM_SIZE, T.BUF_STRIDE
 GAME_PREFIX = E.GAME_PREFIX
 # callee-saved registers as FuncIo.java sets them before every call
@@ -227,17 +236,16 @@ class Case:
     steps: list                                  # ("load", addr, bytes) / ("call", fn, [int])
 
 
-def logged_calls(spec: Spec, snap: T.Snap, out_dir: Path) -> dict:
+def logged_calls(spec: Spec, snap: T.Snap, out_dir: Path, both: bool = False) -> dict:
     """fn -> [[argument values]] of every call of the `from` functions the log driver calls make
-    on the original's snapshot, in call order."""
+    on the original's snapshot, in call order. The log comes from the shared cache unless both
+    (tools/timing's callcount)."""
     tspec = T.Spec(snapshots=[spec.snapshot], steps=[("call", fn, a) for fn, a in spec.logs],
                    tracks={x.fn: ["arg%d:v" % i for i in range(len(x.args))] for x in spec.froms},
                    maxsteps=spec.maxsteps)
     out, job = out_dir / "log.tsv", out_dir / "log.job"
     n, renders = T.write_job(tspec, snap, out, job)
-    console = E.post_script(T.HERE / "CallCount.java", job.as_posix())
-    if "CallCount drivers=" not in console:
-        raise RuntimeError("CallCount.java did not complete: %s" % console[-800:])
+    T.callcount(snap, job, both)
     log = T.read_output(out, snap, renders)
     bad = [d["status"] for d in log["drivers"] if d["status"] != "ok"]
     if bad or len(log["drivers"]) != n or log["open"]:
@@ -261,7 +269,7 @@ def initial_loads(bufs: dict) -> list:
     return [("load", buf_addr(i), d) for i, (_, d) in sorted(bufs.items()) if d]
 
 
-def build_cases(spec: Spec, snap: T.Snap, out_dir: Path) -> list:
+def build_cases(spec: Spec, snap: T.Snap, out_dir: Path, both: bool = False) -> list:
     cases, seen = [], set()
 
     def add(name, fn, bufs, args):
@@ -273,7 +281,7 @@ def build_cases(spec: Spec, snap: T.Snap, out_dir: Path) -> list:
         return True
 
     if spec.froms:
-        logged = logged_calls(spec, snap, out_dir)
+        logged = logged_calls(spec, snap, out_dir, both)
         for x in spec.froms:
             k = 0
             for vals in logged[x.fn]:
@@ -446,6 +454,41 @@ def write_job(side: Side, cases: list, spec: Spec, inputs: Path, out: Path, job:
     job.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def canonical_job(body: str) -> tuple:
+    """tools/emu/origout canonical form of a FuncIo.java job: case names become their order
+    (c0, c1, ...) and global names their order of first appearance (@g0, @g1, ...), so the
+    result does not depend on function or global names; in the fingerprint an input file is its
+    content's sha256, not its path. restore puts back this job's names."""
+    cases, globs, order, run, fp = {}, {}, {}, [], []
+    for line in body.splitlines():
+        f = line.split(" ")
+        if f[0] == "case":
+            ph = "c%d" % len(cases)
+            cases[ph] = f[1]
+            f[1] = ph
+        elif f[0] == "peek":
+            # every case repeats the same peeks: number them by first appearance, so that two
+            # names at one address stay apart
+            ph = order.setdefault((f[1], f[2], f[3]), "@g%d" % len(order))
+            globs[ph] = f[3]
+            f[3] = ph
+        run.append(" ".join(f))
+        if f[0] == "load":
+            f[2] = hashlib.sha256(Path(f[2]).read_bytes()).hexdigest()
+        fp.append(" ".join(f))
+
+    def restore(text: str) -> str:
+        out = []
+        for line in text.splitlines(keepends=True):
+            f = line.split("\t")
+            for i, names in ((1, cases), (2, globs)) if f[0] == "G" else ((1, cases),):
+                v = f[i].rstrip("\n")
+                f[i] = names[v] + f[i][len(v):]
+            out.append("\t".join(f))
+        return "".join(out)
+    return "\n".join(run) + "\n", "\n".join(fp) + "\n", restore
+
+
 def read_output(path: Path) -> dict:
     out = {}
     for line in path.read_text(encoding="utf-8").splitlines():
@@ -537,9 +580,11 @@ def compare_case(case: Case, spec: Spec, a: Side, b: Side, ra: dict, rb: dict) -
 
 # --- run -------------------------------------------------------------------------------------
 
-def run(spec: Spec, side_names: list, out_dir: Path, snap_dir: Path = SNAP) -> dict:
+def run(spec: Spec, side_names: list, out_dir: Path, snap_dir: Path = SNAP,
+        both: bool = False) -> dict:
     """Build the cases on the original's snapshot, run them on every side, compare every side
-    with the first one."""
+    with the first one. The original's log and FuncIo.java output come from the shared cache
+    unless both; the report's 'original' says how its output was got."""
     if side_names[0] != "orig":
         raise ValueError("the first side must be orig: the cases come from its snapshot")
     if out_dir.exists():
@@ -551,23 +596,26 @@ def run(spec: Spec, side_names: list, out_dir: Path, snap_dir: Path = SNAP) -> d
     syms = T.side_symbols(stored, out_dir)
     sides = {n: Side(n, T.Snap(n, state, ch, stored[n][0], syms[n], snap_dir),
                      map_statics(stored[n][1], stored[n][0]), spec) for n in side_names}
-    cases = build_cases(spec, sides["orig"].snap, out_dir)
+    cases = build_cases(spec, sides["orig"].snap, out_dir, both)
     if not cases:
         raise RuntimeError("no cases")
-    recs = {}
+    recs, original = {}, None
     for k, (n, s) in enumerate(sides.items(), 1):
         out, job = out_dir / (n + ".tsv"), out_dir / (n + ".job")
         write_job(s, cases, spec, inputs, out, job)
-        console = E.post_script(HERE / "FuncIo.java", job.as_posix())
-        if "FuncIo cases=" not in console:
-            raise RuntimeError("FuncIo.java did not complete: %s" % console[-800:])
+        if n == "orig":
+            how = original = O.run(FUNCIO, MARKER, OUT_NAMESPACE, T.snap_name(*spec.snapshot),
+                                   s.snap.ram, job, E.post_script, canonical_job, both)
+        else:
+            how = "run"
+            O.run_script(E.post_script, FUNCIO, job, MARKER)
         recs[n] = read_output(out)
         if list(recs[n]) != [c.name for c in cases]:
             raise RuntimeError("%s: FuncIo.java returned other cases" % n)
-        print("%d/%d %s: %d cases, %d steps" % (k, len(sides), n, len(cases), sum(
+        print("%d/%d %s (%s): %d cases, %d steps" % (k, len(sides), n, how, len(cases), sum(
             c["steps"] for r in recs[n].values() for c in r["calls"])), flush=True)
     base = side_names[0]
-    report = {"snapshot": "%s_ch%02d" % spec.snapshot, "sides": side_names,
+    report = {"snapshot": "%s_ch%02d" % spec.snapshot, "sides": side_names, "original": original,
               "cases": [c.name for c in cases], "compare": {}, "functions": {}}
     ok = True
     for o in side_names[1:]:
@@ -619,6 +667,8 @@ def main(argv=None) -> int:
     p = sub.add_parser("run")
     p.add_argument("spec", type=Path)
     p.add_argument("--sides", default="orig,rebuild", help="orig first: the reference")
+    p.add_argument("--both", action="store_true",
+                   help="run the original too instead of taking its output from the shared cache")
     a = ap.parse_args(argv)
     if a.cmd == "snap":
         sides = a.sides.split(";") if ";" in a.sides else a.sides.split(",")
@@ -630,7 +680,7 @@ def main(argv=None) -> int:
     sides = a.sides.split(",")
     if len(sides) < 2:
         raise SystemExit("run needs two sides or more")
-    rep = run(spec, sides, WORK / "out" / a.spec.stem)
+    rep = run(spec, sides, WORK / "out" / a.spec.stem, both=a.both)
     print_report(rep)
     return 0 if rep["ok"] else 1
 
