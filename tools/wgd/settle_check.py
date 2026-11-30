@@ -54,6 +54,14 @@ def groups(meta: dict, emulated: bool = True) -> dict:
     with only consecutive repeats of a tick dropped (as the old rule judged them). A moment
     copied twice is decoded once; the state of its other copies is taken from that one."""
     captured = [e for e in meta["snapshots"] if "error" not in e]
+    # a snapshot decoded without error carries every field; one that lacks some was decoded by
+    # an older field set and cannot be judged by today's
+    old = [e["snap"] for e in captured if "state_error" not in e and "duplicate" not in e
+           and not all(f in e for f in FIELDS)]
+    if old:
+        raise ValueError("run.json decoded with another field set (%s, ...): lacks %s" % (
+            old[0], sorted(f for f in FIELDS if f not in next(
+                e for e in captured if e["snap"] == old[0]))))
     states = {e["tick"]: state_key(e) for e in captured if all(f in e for f in FIELDS)}
     order = wgd.in_emulated_order(captured) if emulated else captured
     out, last = {}, None

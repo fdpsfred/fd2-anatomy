@@ -356,11 +356,11 @@ class LEAndSymbols(unittest.TestCase):
         base = {o.number: o.base for o in objects}
         reader.locator.base = lambda ram, number: base[number]
         ram = bytearray(max(o.base + o.size for o in objects))
-        for n in (S.VIEW[2], S.VIEW[0]):
+        for n in ("data_fd2_battle_cursor_screen_x", "data_fd2_battle_cursor_world_x"):
             sym = reader.layout[n]
             S.struct.pack_into("<I", ram, base[sym.obj] + sym.offset, 0xFFFFFFFE)
-        self.assertEqual(reader.value(bytes(ram), S.VIEW[2]), -2)
-        self.assertEqual(reader.value(bytes(ram), S.VIEW[0]), 0xFFFFFFFE)
+        self.assertEqual(reader.value(bytes(ram), "data_fd2_battle_cursor_screen_x"), -2)
+        self.assertEqual(reader.value(bytes(ram), "data_fd2_battle_cursor_world_x"), 0xFFFFFFFE)
 
     def test_rebuild_layout(self):
         objects = S.le_objects(BUILD_OUT / "FD2.EXE")
@@ -440,6 +440,24 @@ class LiveRun(unittest.TestCase):
             files = sorted(p.name for p in (TEST / "pristine" / side / "snap").iterdir())
             self.assertEqual(files, ["k00008.sav", "k00009.sav", "k00010.sav", "last.sav"], side)
             self.assertFalse((TEST / "pristine" / side / "save").exists())
+
+    def test_settle_check_groups(self):
+        """settle_check.groups regroups a run.json as decode judged it, and refuses one whose
+        decoded snapshots lack a field of today's field set."""
+        import settle_check
+        meta = json.loads((TEST / "pristine" / "orig" / "run.json").read_text(encoding="utf-8"))
+        cps = json.loads((TEST / "pristine" / "orig" / "checkpoints.json").read_text(
+            encoding="utf-8"))["checkpoints"]
+        groups = settle_check.groups(meta)
+        for k, c in cps.items():
+            self.assertEqual([e["snap"] for e, _ in groups.get(int(k), [])],
+                             [s for s in c.get("snaps", [])], k)
+        old = copy.deepcopy(meta)
+        ent = next(e for e in old["snapshots"] if "error" not in e and "state_error" not in e
+                   and "duplicate" not in e)
+        del ent[S.VIEW[-1]]
+        with self.assertRaises(ValueError):
+            settle_check.groups(old)
 
     def test_injector_log(self):
         """Every key read once, in order; a key is typed `delay` ticks (counting the tick that

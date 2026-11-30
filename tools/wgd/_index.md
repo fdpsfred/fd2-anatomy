@@ -19,8 +19,8 @@
 | `covread.py` | 從一張快照讀出涵蓋率版到當時為止進入過的函式（見「涵蓋率」） |
 | `cases.py` | 案例集：`list`、`run`（原版對重建版，`--cov` 再加涵蓋率版並寫涵蓋名單）、`select`（挑出涵蓋全部指定函式、總長度最短的案例集合，`--run` 接著執行） |
 | `settle_check.py` | 穩定判定的真實執行檢查：`run-original` 以新的 tag 只跑案例的原版（可指定同時幾個），`report` 以 `run.json` 的逐張快照紀錄把兩個 tag 的每個檢查點用現行規則與舊規則（只看結尾連續相同至少兩張）各判一次並列出差異，`same-state` 檢查一個 tag 判成穩定的檢查點與參考 tag 的穩定狀態相同，`extract` 把一個檢查點的快照序列存成測試資料；輸出寫到 `workspace/wgd/settle_check/` |
-| `field_survey.py` | 指定欄位（預設戰場畫面的 9 個純量 `VIEW`）在完整案例集上兩邊不同的統計：讀每個案例 `cases.py run` 留下的兩邊 `checkpoints.json`，不在第一個不一致處停下，逐個兩邊都穩定的檢查點比對；以「欄位 × 案例種類 × 指定的狀態欄位值」分組，列出判定數、不同數、已被例外紀錄涵蓋的數、章節分布與前幾個實例，其他欄位的不一致另列；只統計、不判定，輸出寫到 `workspace/wgd/field_survey/` |
-| `testdata/settle/` | 穩定判定的測試資料：真實執行中幾個檢查點的快照序列（`settle_check.py extract`），每份的 `note` 寫明出處與做法；錄製時還沒有 `VIEW` 的 9 個純量，測試以資料帶有的欄位當狀態 |
+| `field_survey.py` | 指定欄位（預設戰場畫面的 9 個純量 `VIEW`）在完整案例集上兩邊不同的統計：讀每個案例 `cases.py run` 留下的兩邊 `checkpoints.json`，不在第一個不一致處停下，逐個兩邊都穩定的檢查點比對；以「欄位 × 案例種類 × 指定的狀態欄位值」分組，列出判定數、不同數、已被例外紀錄涵蓋的數、章節分布與前幾個實例（章節不當分組軸：30 章會讓組數暴增），其他欄位的不一致與某一邊 `missing`／`undecoded` 的檢查點另列；只統計、不判定，輸出寫到 `workspace/wgd/field_survey/` |
+| `testdata/settle/` | 穩定判定的測試資料：真實執行中幾個檢查點的快照序列（`settle_check.py extract`），每份的 `note` 寫明出處與做法；資料不含 `VIEW` 的 9 個純量，測試以資料帶有的欄位當狀態 |
 | `test_wgd.py`、`test_cases.py`、`test_town.py`、`test_newgame.py`、`test_townmenu.py`、`test_field_survey.py` | 測試（見下） |
 
 `tools/fd2_diff/run_original.py` 也用 `dosrun.py` 與送鍵 TSR 跑原版，但保留全部快照與畫面，供 `verify_battle_saves.py` 讀取。
@@ -192,6 +192,7 @@ python tools/wgd/test_wgd.py
 - LE 物件與 `tools/fd2_play/expect.py` 的獨立解析器一致（原版 EXE、FD2.LE、重建版）；原版的符號位址與寬度和 `ghidra_snapshot/data.txt` 一致（Ghidra 沒有具名資料項目的兩個指標除外）；header 中每一行帶位址註解的純量或指標全域宣告都讀得出，`;` 與位址註解之間夾著其他註解（如 `/* enum chapter_id */`）也一樣；兩邊版面中每個比對欄位的號性等於測試自己從 header 讀出的宣告，有號欄位以二補數讀、無號欄位不是；重建版 map 中一個字串符號的位移正好落在 EXE 裡那個字串；不屬於這支 EXE 的 map 被拒；`malloc` 長度的讀法。
 - 兩邊讀檔後的狀態對照存檔本身（以 `gen_scenario.py` 解密、依 `resource_info/save_format.md` 的位移）：runtime_char、roster、事件已觸發旗標、地圖事件表逐 byte 相同，地圖事件表長度等於測試自己解析的 FDFIELD.DAT 資源長度，地圖格標頭與長度對得上，章節 0、回合 1、play-active 1、種子 0x5885；原版另與 `extract_state.py` 以 CONST 字串定位 DGROUP 的讀法逐欄相同。
 - 緩衝區紀錄：每個鍵都讀走一次，每次送鍵的 tick 都恰好等於排程延遲推出的值（被丟掉的鍵在同一 tick 重送）；TSR 記下的最後一次讀鍵 tick 等於紀錄中最後一個鍵被讀走的 tick，也就是 `done_tick`。
+- `settle_check.py` 依 `run.json` 重新分組的快照等於解碼時每個檢查點的快照；解碼的快照缺少現行欄位（以其他欄位組解碼的舊 `run.json`）時拒絕。
 - 執行後只剩三張代表快照與 `last.sav`；`run_original.py` 每張快照都有畫面 PNG，以測試自己的 PNG 解碼（檢查 CRC、zlib）還原後與快照畫面逐 byte 相同。
 - 比對：在真實輸出的複本上注入純量差異、區塊差異（含多個檢查點時只報第一個）、長度差異、某邊未穩定、某邊未到達、某邊讀不出、不同排程，檢查回報內容、exit code 與快照的保留與刪除。
 
@@ -235,7 +236,7 @@ python tools/wgd/test_newgame.py
 python tools/wgd/test_field_survey.py
 ```
 
-`field_survey.py` 只讀 `checkpoints.json`，測試在清空的 `workspace/wgd/test_field_survey/` 自己寫兩個案例的兩邊檢查點，不需要 DOSBox-X：不在第一個不同處停下、只有一邊穩定的檢查點不算、分組與章節分布和實例正確、未統計的欄位不同時另列、缺少執行結果的案例列出；例外紀錄涵蓋的不同計為已涵蓋，表格只列有不同的組；案例表的每個案例都歸得進四種案例種類（戰場 90、城鎮到戰場 29、城鎮選單 23、新遊戲 1）。
+`field_survey.py` 只讀 `checkpoints.json`，測試在清空的 `workspace/wgd/test_field_survey/` 自己寫三個案例的兩邊檢查點，不需要 DOSBox-X：不在第一個不同處停下、只有一邊穩定的檢查點不算、分組與章節分布和實例正確；未統計的欄位不同、某邊讀不出或沒有到達、只在一邊出現的檢查點另列；缺少執行結果的案例列出；例外紀錄涵蓋的不同計為已涵蓋，表格只列有不同的組；案例表的每個案例都歸得進四種案例種類，每種都有案例。
 
 ```
 python tools/wgd/test_townmenu.py

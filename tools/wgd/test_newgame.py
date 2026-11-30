@@ -120,6 +120,10 @@ def state(**kw) -> dict:
     return st
 
 
+WORLD_X, SCREEN_X = "data_fd2_battle_cursor_world_x", "data_fd2_battle_cursor_screen_x"
+PHYS_SCORE = "data_fd2_battle_ai_best_physical_score"
+
+
 class Exceptions(unittest.TestCase):
     def table(self, rows: str) -> Path:
         d = Path(tempfile.mkdtemp(dir=TEST))
@@ -143,11 +147,11 @@ class Exceptions(unittest.TestCase):
 
     def test_scalar_rows(self):
         """A scalar or derived field as the excepted field; condition values may be negative."""
-        cursor = S.VIEW[2]
+        cursor = SCREEN_X
         d = self.table("| %s | `%s=-1 %s=1` |\n| %s | `CASE=z` |"
-                       % (cursor, S.VIEW[6], S.ACTIVE, S.RUNCHAR_ALLOC))
+                       % (cursor, PHYS_SCORE, S.ACTIVE, S.RUNCHAR_ALLOC))
         self.assertEqual(wgd.load_exceptions(d),
-                         [(cursor, None, {S.VIEW[6]: -1, S.ACTIVE: 1}, "a.md"),
+                         [(cursor, None, {PHYS_SCORE: -1, S.ACTIVE: 1}, "a.md"),
                           (S.RUNCHAR_ALLOC, None, {"CASE": "z"}, "a.md")])
 
     def test_bad_rows(self):
@@ -173,7 +177,7 @@ class Exceptions(unittest.TestCase):
     def test_scalar_exception(self):
         """An excepted scalar is left out only where both states meet the condition; the other
         scalars are still compared."""
-        cursor, score = S.VIEW[0], S.VIEW[6]
+        cursor, score = WORLD_X, PHYS_SCORE
         rows = [(cursor, None, {S.ACTIVE: 1}, "c.md")]
         a = state(**{S.ACTIVE: 1, cursor: 3, score: -5})
         b = state(**{S.ACTIVE: 1, cursor: 4, score: -5})

@@ -145,7 +145,8 @@ header 欄位順序是契約。
 **實跑**：整局差分（同一存檔與排程餵兩邊、依已讀鍵數對齊檢查點、回報第一個不一致的檢查點與欄位、快照保存
 規則、戰場案例、涵蓋率與依涵蓋名單挑出最短的案例集合）見 `tools/wgd/_index.md`。比對的欄位涵蓋重建版
 golden 狀態檔（`tests/play/capture.c`）的全部狀態欄位，含游標世界／畫面座標、視窗原點與 AI 三種最佳分數，
-所以 golden 在狀態上沒有整局差分以外的檢查；比對範圍的完整清單見 `tools/wgd/_index.md`「狀態與檢查點」。案例與涵蓋名單見
+所以在狀態欄位上 golden 沒有整局差分比不到的欄位（golden 另有畫面比對與傷害公式 oracle，且跑的是自己的
+場景，兩者的路徑不一定相同）；比對範圍的完整清單見 `tools/wgd/_index.md`「狀態與檢查點」。案例與涵蓋名單見
 `tests/wgd/_index.md`；`tools/fd2_diff/`（`run_original.py` 以送鍵 TSR 驅動原版並保留全部快照、
 `extract_state.py` 讀狀態全域與堆積區塊、`verify_battle_saves.py` 對 30 章戰場起點存檔做原版／重建版雙邊
 載入比對，結果見 `tests/saves/_index.md`）。

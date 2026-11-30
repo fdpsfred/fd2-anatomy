@@ -8,8 +8,8 @@ first inconsistency: every checkpoint settled on both sides is looked at. A grou
 (field, case kind, the value of each --by field in the original's state); per group it counts the
 checkpoints judged, those where the field differs, those of them an exception record
 (rebuild_info/records/exceptions/) covers, and lists the chapters and the first examples.
-Checkpoints where another compared field differs (not excepted) are listed apart: those are
-inconsistencies of their own.
+Checkpoints where another compared field differs (not excepted), and those one side never reached
+or could not decode, are listed apart: those are inconsistencies of their own.
 
 Usage:
   python tools/wgd/field_survey.py [--fields F ...] [--by F ...] [--a orig] [--b rebuild]
@@ -63,9 +63,14 @@ def survey(names: list[str], fields: list[str], by: list[str], a_tag: str, b_tag
             continue
         ca, cb = (json.loads(p.read_text(encoding="utf-8"))["checkpoints"] for p in dirs)
         kind = kind_of(case)
-        for k in sorted(ca, key=int):
+        for k in sorted(set(ca) | set(cb), key=int):
             totals["checkpoints"] += 1
-            x, y = ca[k], cb.get(k, {"status": "missing"})
+            x, y = ca.get(k, {"status": "missing"}), cb.get(k, {"status": "missing"})
+            if {"missing", "undecoded"} & {x["status"], y["status"]}:
+                # an inconsistency of its own, as wgd.compare counts it
+                other.append((case, int(k), ["checkpoint not available: %s %s, %s %s" % (
+                    a_tag, x["status"], b_tag, y["status"])]))
+                continue
             if x["status"] != "settled" or y["status"] != "settled":
                 continue
             totals["judged"] += 1
