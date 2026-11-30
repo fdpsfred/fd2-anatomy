@@ -19,8 +19,9 @@
 | `covread.py` | 從一張快照讀出涵蓋率版到當時為止進入過的函式（見「涵蓋率」） |
 | `cases.py` | 案例集：`list`、`run`（原版對重建版，`--cov` 再加涵蓋率版並寫涵蓋名單）、`select`（挑出涵蓋全部指定函式、總長度最短的案例集合，`--run` 接著執行） |
 | `settle_check.py` | 穩定判定的真實執行檢查：`run-original` 以新的 tag 只跑案例的原版（可指定同時幾個），`report` 以 `run.json` 的逐張快照紀錄把兩個 tag 的每個檢查點用現行規則與舊規則（只看結尾連續相同至少兩張）各判一次並列出差異，`same-state` 檢查一個 tag 判成穩定的檢查點與參考 tag 的穩定狀態相同，`extract` 把一個檢查點的快照序列存成測試資料；輸出寫到 `workspace/wgd/settle_check/` |
-| `testdata/settle/` | 穩定判定的測試資料：真實執行中幾個檢查點的快照序列（`settle_check.py extract`），每份的 `note` 寫明出處與做法 |
-| `test_wgd.py`、`test_cases.py`、`test_town.py`、`test_newgame.py`、`test_townmenu.py` | 測試（見下） |
+| `field_survey.py` | 指定欄位（預設戰場畫面的 9 個純量 `VIEW`）在完整案例集上兩邊不同的統計：讀每個案例 `cases.py run` 留下的兩邊 `checkpoints.json`，不在第一個不一致處停下，逐個兩邊都穩定的檢查點比對；以「欄位 × 案例種類 × 指定的狀態欄位值」分組，列出判定數、不同數、已被例外紀錄涵蓋的數、章節分布與前幾個實例，其他欄位的不一致另列；只統計、不判定，輸出寫到 `workspace/wgd/field_survey/` |
+| `testdata/settle/` | 穩定判定的測試資料：真實執行中幾個檢查點的快照序列（`settle_check.py extract`），每份的 `note` 寫明出處與做法；錄製時還沒有 `VIEW` 的 9 個純量，測試以資料帶有的欄位當狀態 |
+| `test_wgd.py`、`test_cases.py`、`test_town.py`、`test_newgame.py`、`test_townmenu.py`、`test_field_survey.py` | 測試（見下） |
 
 `tools/fd2_diff/run_original.py` 也用 `dosrun.py` 與送鍵 TSR 跑原版，但保留全部快照與畫面，供 `verify_battle_saves.py` 讀取。
 
@@ -160,7 +161,7 @@ python tools/wgd/wgd.py compare --case C --a T1 --b T2 [--keep-snapshots]
 
 每張快照讀出的狀態：
 
-- 純量：亂數種子、章節、結束碼、回合、play-active 旗標，讀城鎮存檔欄位時寫入的選單隊伍人數、金錢、地形 HUD／速度／BGM／音效旗標，以及戰場人數。寬度依 `src/include/` 的宣告。
+- 純量：亂數種子、章節、結束碼、回合、play-active 旗標，讀城鎮存檔欄位時寫入的選單隊伍人數、金錢、地形 HUD／速度／BGM／音效旗標，戰場人數，以及戰場畫面的 9 個（`VIEW`）：游標世界座標 x／y、游標畫面座標 x／y、視窗原點 x／y、AI 的物理／魔法／道具最佳分數（replay harness 狀態檔 `tests/play/capture.c` 有、其他欄位沒有涵蓋的部分）。寬度與號性依 `src/include/` 的宣告（`int8`／`int16`／`int32` 以二補數讀）。
 - 衍生欄位 `RUNCHAR_ALLOC`：runtime_char 指標指向的堆積區塊的可用長度，依 Watcom CLIB3S `__MemAllocator`（0x3D270）寫在區塊前 4 byte 的大小欄位（請求長度加 7 後取 4 的倍數、至少 12，含這 4 byte，使用中時位元 0 為 1）；指標為 0 時是 0。與純量一起比對。為什麼需要它見 `rebuild_info/verification.md`「戰敗後的標題主選單」。
 - 堆積區塊（經指標全域，只取已配置的長度）：全部 runtime_char（戰場人數 × 0x50，但不超過 `RUNCHAR_ALLOC`：標題 attract 把指標換成自己的 `malloc(0xA0)` 時不改戰場人數）、隊伍 roster 與事件已觸發旗標（長度取自 `src/` 中配置它們的那一個 `malloc`）、地圖事件表（FDFIELD.DAT 第「chapter_id × 3 + 1」筆資源的長度）、地圖格資料（4 byte 標頭的寬 × 高 × 4 + 4）。指標為 0 的區塊是空的。
 
@@ -172,7 +173,7 @@ python tools/wgd/wgd.py compare --case C --a T1 --b T2 [--keep-snapshots]
 
 比對只判定兩邊都 `settled` 的檢查點，其他的列為「不判定」（例如敵方回合跨過靜置窗口、窗口短到只拍到一張或一張都沒拍到），只在一邊穩定的另計筆數；某一邊 `missing` 或 `undecoded` 的檢查點算不一致。靜置窗口要夠長才拍得到兩張（理由見 `rebuild_info/verification.md`「靜置窗口的長度」），戰場案例用 500 tick。比對先印出兩次執行各自的結束方式。比對依檢查點順序進行，遇到第一個不一致就列出該檢查點所有不同的欄位後停止：純量列兩邊的值，區塊列兩邊長度、不同的 byte 數與第一個不同的位移（runtime_char 另列第幾個單位的哪個位移）。
 
-哪些區塊在哪個檢查點不算遊戲狀態，由判斷者依 asm 決定並寫進例外紀錄（`rebuild_info/records/exceptions/`）。紀錄的「整局差分」表每列是一個區塊（或區塊中每筆固定位置的一段 byte）與一組條件（純量或衍生欄位等於某值，或案例名稱，格式見 `rebuild_info/records/_index.md`）；兩邊的狀態都符合條件的檢查點不比對該區塊或那段 byte，條件只有一邊符合時那個欄位本身就不同，照樣算不一致。
+哪些區塊或純量在哪個檢查點不算遊戲狀態，由判斷者依 asm 決定並寫進例外紀錄（`rebuild_info/records/exceptions/`）。紀錄的「整局差分」表每列是一個欄位（區塊、純量或衍生欄位，或區塊中每筆固定位置的一段 byte）與一組條件（純量或衍生欄位等於某值，或案例名稱，格式見 `rebuild_info/records/_index.md`）；兩邊的狀態都符合條件的檢查點不比對該欄位或那段 byte，條件只有一邊符合時那個條件欄位本身就不同，照樣算不一致。
 
 ## 快照保存
 
@@ -188,7 +189,7 @@ python tools/wgd/test_wgd.py
 
 - 穩定判定：靜置窗口的起點、送鍵 tick 與中點（第一個鍵、中間的鍵、排程結束，延遲 0 與 1 相同）；`testdata/settle/` 的四份真實快照序列：拍在送鍵那一 tick 的快照讓舊規則判成沒穩定、新規則排除它後穩定在前一張的狀態（`late.json`）；窗口前段兩張戰場還在載入的相同快照、之後沒有快照時，舊規則判成穩定在與同時 4 個那一輪不同的狀態、新規則判定不了（`sparse.json`）；每幾十 tick 就變的狀態在窗口後段剛好拍到兩張相同時判定不了（`close.json`）；整個窗口一直在變的判定不了（`changing.json`）；不是依模擬時間排序、或同一 tick 出現兩次的序列被拒；一張快照帶著上一次的讀鍵 tick 時判定不變。
 - 排程文法、錯誤寫法、驗收排程的檢查點（以鍵數另行算出）；`KEYINJ.COM` 以 capstone 反組譯確認排程正好接在 `sched` 標籤、紀錄容量與組語一致、過長排程被拒。
-- LE 物件與 `tools/fd2_play/expect.py` 的獨立解析器一致（原版 EXE、FD2.LE、重建版）；原版的符號位址與寬度和 `ghidra_snapshot/data.txt` 一致（Ghidra 沒有具名資料項目的兩個指標除外）；header 中每一行帶位址註解的純量或指標全域宣告都讀得出，`;` 與位址註解之間夾著其他註解（如 `/* enum chapter_id */`）也一樣；重建版 map 中一個字串符號的位移正好落在 EXE 裡那個字串；不屬於這支 EXE 的 map 被拒；`malloc` 長度的讀法。
+- LE 物件與 `tools/fd2_play/expect.py` 的獨立解析器一致（原版 EXE、FD2.LE、重建版）；原版的符號位址與寬度和 `ghidra_snapshot/data.txt` 一致（Ghidra 沒有具名資料項目的兩個指標除外）；header 中每一行帶位址註解的純量或指標全域宣告都讀得出，`;` 與位址註解之間夾著其他註解（如 `/* enum chapter_id */`）也一樣；兩邊版面中每個比對欄位的號性等於測試自己從 header 讀出的宣告，有號欄位以二補數讀、無號欄位不是；重建版 map 中一個字串符號的位移正好落在 EXE 裡那個字串；不屬於這支 EXE 的 map 被拒；`malloc` 長度的讀法。
 - 兩邊讀檔後的狀態對照存檔本身（以 `gen_scenario.py` 解密、依 `resource_info/save_format.md` 的位移）：runtime_char、roster、事件已觸發旗標、地圖事件表逐 byte 相同，地圖事件表長度等於測試自己解析的 FDFIELD.DAT 資源長度，地圖格標頭與長度對得上，章節 0、回合 1、play-active 1、種子 0x5885；原版另與 `extract_state.py` 以 CONST 字串定位 DGROUP 的讀法逐欄相同。
 - 緩衝區紀錄：每個鍵都讀走一次，每次送鍵的 tick 都恰好等於排程延遲推出的值（被丟掉的鍵在同一 tick 重送）；TSR 記下的最後一次讀鍵 tick 等於紀錄中最後一個鍵被讀走的 tick，也就是 `done_tick`。
 - 執行後只剩三張代表快照與 `last.sav`；`run_original.py` 每張快照都有畫面 PNG，以測試自己的 PNG 解碼（檢查 CRC、zlib）還原後與快照畫面逐 byte 相同。
@@ -227,8 +228,14 @@ python tools/wgd/test_newgame.py
 同樣需要 DOSBox-X、Watcom 與 LLVM。每次先以 `build_fd2.py --map` 建置重建版，在清空的 `workspace/wgd/test_newgame/` 以原版與重建版各探測一次新遊戲路徑，並把 `ch01_new_game` 在兩邊各跑一次。約 4 分鐘。
 
 - 排程：每個鍵與延遲等於測試裡依路徑手寫的序列，檢查點正好是標題主選單、抵達戰場與結尾；K 至少 1、`--exe` 與 `--map` 要一起給；探測排程的 Enter 都隔 150 tick，檢查點只有標題主選單與結尾；`tests/wgd/ch01_new_game.sched` 等於產生器的輸出，案例表的存檔與排程正確。
-- 例外紀錄的格式：區塊中每筆一段 byte 的寫法與 `CASE` 條件讀得出，範圍顛倒、超出每筆長度、區塊名稱不存在、寫法不對與空的 `CASE` 被拒；`CASE` 只在案例名稱相同時成立，其他條件要兩邊都符合；部分不比對時，範圍內的差異被忽略、範圍外（含最後一筆不完整的尾端）照樣回報，長度不同照樣回報。
+- 例外紀錄的格式：區塊中每筆一段 byte 的寫法、純量與衍生欄位整個不比對的寫法、負值條件與 `CASE` 條件讀得出，範圍顛倒、超出每筆長度、區塊名稱不存在、對純量寫 byte 範圍、寫法不對、空的 `CASE` 與舊的表頭「區塊」被拒；不比對的純量只在兩邊都符合條件時略過，其他純量照樣比對；`CASE` 只在案例名稱相同時成立，其他條件要兩邊都符合；部分不比對時，範圍內的差異被忽略、範圍外（含最後一筆不完整的尾端）照樣回報，長度不同照樣回報。
 - 實跑：兩邊探測報告的抵達點都等於前段鍵數加排程的 K；兩邊都讀完全部按鍵、執行後沒有留下遊戲目錄；每個檢查點都判定且一致。標題主選單是 runtime_char 可用長度 0xA0、回合 0、選單隊伍人數 0，套用兩份新紀錄與標題 attract 的紀錄；兩個戰場檢查點的 play-active 1、章節 0、回合 1，戰場人數與選單隊伍人數等於 CH01 戰場起點存檔（測試自己解密），只套用名單 +0～+4 的紀錄。兩邊的名單在戰場上只有隊員每筆的 +0～+4 可能不同，而且每邊這段從標題到戰場都沒變。
+
+```
+python tools/wgd/test_field_survey.py
+```
+
+`field_survey.py` 只讀 `checkpoints.json`，測試在清空的 `workspace/wgd/test_field_survey/` 自己寫兩個案例的兩邊檢查點，不需要 DOSBox-X：不在第一個不同處停下、只有一邊穩定的檢查點不算、分組與章節分布和實例正確、未統計的欄位不同時另列、缺少執行結果的案例列出；例外紀錄涵蓋的不同計為已涵蓋，表格只列有不同的組；案例表的每個案例都歸得進四種案例種類（戰場 90、城鎮到戰場 29、城鎮選單 23、新遊戲 1）。
 
 ```
 python tools/wgd/test_townmenu.py

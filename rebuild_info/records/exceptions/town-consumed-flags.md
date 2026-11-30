@@ -11,7 +11,7 @@
 
 ## 整局差分
 
-| 區塊 | 條件 |
+| 欄位 | 條件 |
 | --- | --- |
 | CONSUMED | `RUNCHAR_ALLOC=0` |
 | CONSUMED | `RUNCHAR_ALLOC=0xA00` |

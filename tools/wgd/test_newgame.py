@@ -123,7 +123,7 @@ def state(**kw) -> dict:
 class Exceptions(unittest.TestCase):
     def table(self, rows: str) -> Path:
         d = Path(tempfile.mkdtemp(dir=TEST))
-        (d / "a.md").write_text("## 整局差分\n\n| 區塊 | 條件 |\n| --- | --- |\n%s\n" % rows,
+        (d / "a.md").write_text("## 整局差分\n\n| 欄位 | 條件 |\n| --- | --- |\n%s\n" % rows,
                                 encoding="utf-8")
         return d
 
@@ -141,10 +141,23 @@ class Exceptions(unittest.TestCase):
                          [("ROSTER", (0x50, 0, 4), {"CASE": "x", S.TURN: 1}, "a.md"),
                           ("TILEMAP", None, {"CASE": "y"}, "a.md")])
 
+    def test_scalar_rows(self):
+        """A scalar or derived field as the excepted field; condition values may be negative."""
+        cursor = S.VIEW[2]
+        d = self.table("| %s | `%s=-1 %s=1` |\n| %s | `CASE=z` |"
+                       % (cursor, S.VIEW[6], S.ACTIVE, S.RUNCHAR_ALLOC))
+        self.assertEqual(wgd.load_exceptions(d),
+                         [(cursor, None, {S.VIEW[6]: -1, S.ACTIVE: 1}, "a.md"),
+                          (S.RUNCHAR_ALLOC, None, {"CASE": "z"}, "a.md")])
+
     def test_bad_rows(self):
         for row in ("| ROSTER[0x50:0x05-0x04] | `CASE=x` |", "| ROSTER[0x50:0x00-0x50] | `CASE=x` |",
                     "| BOGUS[0x50:0x00-0x04] | `CASE=x` |", "| ROSTER[50:0-4] | `CASE=x` |",
-                    "| ROSTER | `CASE=` |"):
+                    "| ROSTER | `CASE=` |",
+                    # a byte range applies to blocks only
+                    "| %s[0x50:0x00-0x04] | `CASE=x` |" % S.RUNCHAR_ALLOC,
+                    # the old column heading is not a header any more
+                    "| 區塊 | 條件 |"):
             with self.subTest(row=row), self.assertRaises(ValueError):
                 wgd.load_exceptions(self.table(row))
 
@@ -152,10 +165,26 @@ class Exceptions(unittest.TestCase):
         rows = [("ROSTER", (0x50, 0, 4), {"CASE": "c"}, "p.md"),
                 ("CONSUMED", None, {S.TURN: 0}, "w.md")]
         a, b = state(), state(**{S.TURN: 1})
-        self.assertEqual(wgd.excepted_blocks(a, a, rows, "c"),
+        self.assertEqual(wgd.excepted_fields(a, a, rows, "c"),
                          {"ROSTER": [((0x50, 0, 4), "p.md")], "CONSUMED": [(None, "w.md")]})
-        self.assertEqual(wgd.excepted_blocks(a, a, rows, "d"), {"CONSUMED": [(None, "w.md")]})
-        self.assertEqual(wgd.excepted_blocks(a, b, rows, "d"), {})
+        self.assertEqual(wgd.excepted_fields(a, a, rows, "d"), {"CONSUMED": [(None, "w.md")]})
+        self.assertEqual(wgd.excepted_fields(a, b, rows, "d"), {})
+
+    def test_scalar_exception(self):
+        """An excepted scalar is left out only where both states meet the condition; the other
+        scalars are still compared."""
+        cursor, score = S.VIEW[0], S.VIEW[6]
+        rows = [(cursor, None, {S.ACTIVE: 1}, "c.md")]
+        a = state(**{S.ACTIVE: 1, cursor: 3, score: -5})
+        b = state(**{S.ACTIVE: 1, cursor: 4, score: -5})
+        exc = wgd.excepted_fields(a, b, rows)
+        self.assertEqual(exc, {cursor: [(None, "c.md")]})
+        self.assertEqual(wgd.field_diff(a, b, exc), [])
+        self.assertEqual(wgd.field_diff(a, b), ["%s 3 / 4" % cursor])
+        b[score] = 7
+        self.assertEqual(wgd.field_diff(a, b, exc), ["%s -5 / 7" % score])
+        c = dict(b, **{S.ACTIVE: 0})
+        self.assertEqual(wgd.excepted_fields(a, c, rows), {})
 
     def test_masked_compare(self):
         rows = {"ROSTER": [((0x50, 0, 4), "p.md")]}

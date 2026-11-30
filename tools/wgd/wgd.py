@@ -260,10 +260,11 @@ PART = re.compile(r"^([A-Z]+)\[(0x[0-9A-Fa-f]+):(0x[0-9A-Fa-f]+)-(0x[0-9A-Fa-f]+
 CASE_FIELD = "CASE"
 
 
-def parse_block(cell: str):
-    """`NAME` (the whole block) or `NAME[0xS:0xL-0xH]` (bytes L..H of every S-byte record) ->
-    (block, None or (S, L, H)); None for a cell that is neither."""
-    if cell in S.BLOCKS:
+def parse_field(cell: str):
+    """`NAME` (a whole block, scalar or derived field) or `NAME[0xS:0xL-0xH]` (bytes L..H of
+    every S-byte record of a block) -> (field, None or (S, L, H)); None for a cell that is
+    neither."""
+    if cell in S.BLOCKS or cell in S.SCALARS + S.DERIVED:
         return cell, None
     m = PART.match(cell)
     if not m or m.group(1) not in S.BLOCKS:
@@ -275,10 +276,11 @@ def parse_block(cell: str):
 
 
 def load_exceptions(directory: Path = EXCEPTIONS) -> list[tuple]:
-    """(block, part, {field: value}, source file name) for every row of the '## 整局差分' table of
-    an exception record (rebuild_info/records/_index.md): at a checkpoint where both states have
-    every field equal to its value, the block (part None) or the bytes `part` = (stride, lo, hi)
-    of each of its records are not compared. The field CASE matches the case name."""
+    """(field, part, {field: value}, source file name) for every row of the '## 整局差分' table
+    of an exception record (rebuild_info/records/_index.md): at a checkpoint where both states
+    have every condition field equal to its value, the field (a block or a scalar, part None) or
+    the bytes `part` = (stride, lo, hi) of each record of a block are not compared. The condition
+    field CASE matches the case name."""
     out = []
     for p in sorted(directory.glob("*.md")):
         section = False
@@ -289,9 +291,9 @@ def load_exceptions(directory: Path = EXCEPTIONS) -> list[tuple]:
             if not section or not line.startswith("|"):
                 continue
             cells = [c.strip().strip("`") for c in line.strip().strip("|").split("|")]
-            if cells[0] in ("區塊", "") or set(cells[0]) <= set("-: "):
+            if cells[0] in ("欄位", "") or set(cells[0]) <= set("-: "):
                 continue
-            parsed = parse_block(cells[0]) if len(cells) == 2 else None
+            parsed = parse_field(cells[0]) if len(cells) == 2 else None
             if parsed is None:
                 raise ValueError("%s: bad row %r" % (p.name, line))
             cond = {}
@@ -309,14 +311,14 @@ def load_exceptions(directory: Path = EXCEPTIONS) -> list[tuple]:
     return out
 
 
-def excepted_blocks(a: dict, b: dict, exceptions: list[tuple], case: str = "") -> dict:
-    """block -> [(part, source)] of every exception whose condition both states (and the case
+def excepted_fields(a: dict, b: dict, exceptions: list[tuple], case: str = "") -> dict:
+    """field -> [(part, source)] of every exception whose condition both states (and the case
     name, for CASE) meet."""
     out = {}
-    for block, part, cond, src in exceptions:
+    for field, part, cond, src in exceptions:
         if all(case == v if f == CASE_FIELD else a[f] == v and b[f] == v
                for f, v in cond.items()):
-            out.setdefault(block, []).append((part, src))
+            out.setdefault(field, []).append((part, src))
     return out
 
 
@@ -337,12 +339,12 @@ def masked(data: bytes, rows) -> bytes:
 
 def field_diff(a: dict, b: dict, excepted=None) -> list[str]:
     """Every differing field, scalars first; blocks by first differing offset (runtime_char also
-    by unit and field offset) and length. `excepted` (excepted_blocks) leaves out whole blocks
-    and the excepted bytes of the others."""
+    by unit and field offset) and length. `excepted` (excepted_fields) leaves out whole scalars
+    and blocks and the excepted bytes of the other blocks."""
     excepted = excepted or {}
     out = []
     for f in S.SCALARS + S.DERIVED:
-        if a[f] != b[f]:
+        if a[f] != b[f] and not whole(excepted.get(f, [])):
             out.append("%s %d / %d" % (f, a[f], b[f]))
     for f in S.BLOCKS:
         rows = excepted.get(f, [])
@@ -386,7 +388,7 @@ def compare(case: str, a_tag: str, b_tag: str, prune: bool = True) -> int:
             continue
         judged += 1
         sa, sb = from_json(x["state"]), from_json(y["state"])
-        rows = excepted_blocks(sa, sb, exceptions, case)
+        rows = excepted_fields(sa, sb, exceptions, case)
         skip = {blk: ", ".join(sorted({src for _, src in r})) for blk, r in rows.items()}
         if skip:
             excepted[k] = skip

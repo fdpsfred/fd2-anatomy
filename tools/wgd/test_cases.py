@@ -295,14 +295,14 @@ class HeapAndExceptions(unittest.TestCase):
         d = TEST / "exceptions"
         shutil.rmtree(d, ignore_errors=True)
         d.mkdir()
-        good = "# x\n\n## 整局差分\n\n| 區塊 | 條件 |\n| --- | --- |\n| ROSTER | `%s=3 %s=0x10` |\n" \
+        good = "# x\n\n## 整局差分\n\n| 欄位 | 條件 |\n| --- | --- |\n| ROSTER | `%s=3 %s=0x10` |\n" \
             "\n## 其他\n\n| a | b |\n" % (S.CHAPTER, S.TURN)
         (d / "a.md").write_text(good, encoding="utf-8")
         self.assertEqual(wgd.load_exceptions(d),
                          [("ROSTER", None, {S.CHAPTER: 3, S.TURN: 16}, "a.md")])
         for row in ("| BOGUS | `%s=1` |" % S.CHAPTER, "| ROSTER | `nofield=1` |",
                     "| ROSTER | `%s=` |" % S.CHAPTER, "| ROSTER | |"):
-            (d / "a.md").write_text("## 整局差分\n\n| 區塊 | 條件 |\n| --- | --- |\n%s\n" % row,
+            (d / "a.md").write_text("## 整局差分\n\n| 欄位 | 條件 |\n| --- | --- |\n%s\n" % row,
                                     encoding="utf-8")
             with self.subTest(row=row), self.assertRaises(ValueError):
                 wgd.load_exceptions(d)

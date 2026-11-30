@@ -11,7 +11,7 @@
 
 ## 整局差分
 
-| 區塊 | 條件 |
+| 欄位 | 條件 |
 | --- | --- |
 | ROSTER | `RUNCHAR_ALLOC=0xA0 data_fd2_battle_turn_counter=0 data_fd2_shared_menu_party_member_count=0` |
 | CONSUMED | `RUNCHAR_ALLOC=0xA0 data_fd2_battle_turn_counter=0 data_fd2_shared_menu_party_member_count=0` |

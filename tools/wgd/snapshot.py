@@ -161,18 +161,24 @@ DECL = re.compile(r"^extern\s+(?:const\s+)?([A-Za-z_]\w*(?:\s+[A-Za-z_]\w*)*?)\s
 # line (`/* enum chapter_id */ /* 0x53C03 */`).
 
 
-def declarations(include: Path = INCLUDE) -> dict:
-    """name -> (width, link vaddr) of every scalar or pointer global declared in the headers of
-    include (src/include/)."""
+def _declared(include: Path) -> dict:
+    """name -> (width, link vaddr, signed) of every scalar or pointer global declared in the
+    headers of include; a pointer is an unsigned 4-byte value."""
     out = {}
     text = "\n".join(p.read_text(encoding="utf-8") for p in sorted(include.glob("*.h")))
     for m in DECL.finditer(text):
         typ, star, name, addr = m.groups()
         if star:
-            out[name] = (4, int(addr, 16))
+            out[name] = (4, int(addr, 16), False)
         elif typ in WIDTH:
-            out[name] = (WIDTH[typ], int(addr, 16))
+            out[name] = (WIDTH[typ], int(addr, 16), not typ.startswith("u"))
     return out
+
+
+def declarations(include: Path = INCLUDE) -> dict:
+    """name -> (width, link vaddr) of every scalar or pointer global declared in the headers of
+    include (src/include/)."""
+    return {n: (w, va) for n, (w, va, _) in _declared(include).items()}
 
 
 @dataclass(frozen=True)
@@ -180,19 +186,20 @@ class Symbol:
     obj: int
     offset: int
     width: int
+    signed: bool = False        # read as two's complement (an int8 / int16 / int32 declaration)
 
 
 def layout_original(objects: list[LEObject], names, include: Path = INCLUDE) -> dict:
-    decl = declarations(include)
+    decl = _declared(include)
     out = {}
     for n in names:
         if n not in decl:
             raise KeyError("%s has no scalar or pointer declaration in src/include/" % n)
-        width, va = decl[n]
+        width, va, signed = decl[n]
         owner = [o for o in objects if o.base <= va < o.base + o.size]
         if len(owner) != 1:
             raise KeyError("%s: vaddr 0x%X is in no LE object" % (n, va))
-        out[n] = Symbol(owner[0].number, va - owner[0].base, width)
+        out[n] = Symbol(owner[0].number, va - owner[0].base, width, signed)
     return out
 
 
@@ -218,14 +225,14 @@ def layout_rebuild(objects: list[LEObject], map_text: str, names,
         raise ValueError("no group table in the map")
     syms = {m.group(3): (int(m.group(1), 16), int(m.group(2), 16))
             for m in MAP_SYM.finditer(map_text)}
-    decl = declarations(include)
+    decl = _declared(include)
     out = {}
     for n in names:
         if n not in syms:
             raise KeyError("%s not in the map" % n)
         if n not in decl:
             raise KeyError("%s has no scalar or pointer declaration in src/include/" % n)
-        out[n] = Symbol(syms[n][0], syms[n][1], decl[n][0])
+        out[n] = Symbol(syms[n][0], syms[n][1], decl[n][0], decl[n][2])
     return out
 
 
@@ -238,12 +245,19 @@ ACTIVE = "data_fd2_ui_play_active_flag"
 END = "data_fd2_battle_end_code"
 COUNT = "data_fd2_battle_runtime_char_count"
 # Compared scalars, in report order: RNG seed, chapter, end code, turn, play-active flag, then the
-# town state the town-slot load writes (fd2_load_state_from_selected_slot) and the battle party
-# count.
+# town state the town-slot load writes (fd2_load_state_from_selected_slot), the battle party
+# count, and the battle view: cursor world and screen position, view window origin, and the AI's
+# best physical / spell / item scores (the fields of the replay harness's state file,
+# tests/play/capture.c, that nothing above covers).
+VIEW = ["data_fd2_battle_cursor_world_x", "data_fd2_battle_cursor_world_y",
+        "data_fd2_battle_cursor_screen_x", "data_fd2_battle_cursor_screen_y",
+        "data_fd2_battle_view_window_origin_x", "data_fd2_battle_view_window_origin_y",
+        "data_fd2_battle_ai_best_physical_score", "data_fd2_battle_ai_best_spell_score",
+        "data_fd2_battle_ai_best_item_score"]
 SCALARS = [SEED, CHAPTER, END, TURN, ACTIVE,
            "data_fd2_shared_menu_party_member_count", "data_fd2_shared_party_total_gold",
            "data_fd2_ui_terrain_hud_user_enabled", "data_fd2_ui_game_speed_flag",
-           "data_fd2_audio_bgm_enabled_flag", "data_fd2_audio_sfx_enabled_flag", COUNT]
+           "data_fd2_audio_bgm_enabled_flag", "data_fd2_audio_sfx_enabled_flag", COUNT] + VIEW
 POINTERS = {"RUNCHAR": "data_fd2_battle_runtime_char_array_ptr",
             "ROSTER": "data_fd2_shared_menu_party_roster_buffer_ptr",
             "TILEEVT": "data_fd2_tile_event_data_table_ptr",
@@ -313,7 +327,7 @@ class StateReader:
     def value(self, ram: bytes, name: str) -> int:
         s = self.layout[name]
         a = self.locator.base(ram, s.obj) + s.offset
-        return int.from_bytes(ram[a:a + s.width], "little")
+        return int.from_bytes(ram[a:a + s.width], "little", signed=s.signed)
 
     @staticmethod
     def block(ram: bytes, ptr: int, n: int) -> bytes:

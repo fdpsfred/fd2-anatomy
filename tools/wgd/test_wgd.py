@@ -175,13 +175,23 @@ class Schedule(unittest.TestCase):
 SETTLE_DATA = HERE / "testdata" / "settle"
 
 
+# The settle test data were recorded before the battle-view scalars (snapshot.VIEW) were decoded;
+# their states are keyed by the fields they carry, the rest of the state in wgd.state_key's order.
+RECORDED = [f for f in S.SCALARS + S.DERIVED + S.BLOCKS if f not in S.VIEW]
+
+
+def recorded_key(ent: dict) -> tuple:
+    assert not set(S.VIEW) & set(ent), "settle data now carry the view scalars: use state_key"
+    return tuple(ent[f] for f in RECORDED)
+
+
 def settle_case(name):
     """(data, schedule, members) of a snapshot sequence kept from a real run
     (settle_check.py extract): members as wgd.judge takes them."""
     data = json.loads((SETTLE_DATA / (name + ".json")).read_text(encoding="utf-8"))
     sched = keyinj.parse((REPO / data["schedule"]).read_text(encoding="utf-8"))
     assert wgd.digest(sched.payload()) == data["schedule_digest"], name
-    return data, sched, [(e, wgd.state_key(e)) for e in data["snapshots"]]
+    return data, sched, [(e, recorded_key(e)) for e in data["snapshots"]]
 
 
 class Settle(unittest.TestCase):
@@ -227,7 +237,7 @@ class Settle(unittest.TestCase):
         data, sched, members = settle_case("sparse")
         j = wgd.judge(members, data["k"], sched, data["tail"])
         self.assertTrue(self.old_rule(members))
-        reference = tuple(data["reference"][f] for f in S.SCALARS + S.DERIVED + S.BLOCKS)
+        reference = recorded_key(data["reference"])
         self.assertNotEqual(members[-1][1], reference)
         self.assertEqual((members[-1][0][S.TURN], members[-1][0][S.COUNT]), (0, 0))
         self.assertGreaterEqual(j["settled_snaps"], 2)
@@ -318,6 +328,39 @@ class LEAndSymbols(unittest.TestCase):
                 annotated += text.count("/*") > 1
         self.assertGreater(seen, 100)
         self.assertGreater(annotated, 0)    # the headers do carry such lines
+
+    def declared_signed(self) -> dict:
+        """name -> signed of every compared name, from its header line (read here apart from
+        snapshot.py): int8 / int16 / int32 are signed, uintN and pointers are not."""
+        out = {}
+        for h in sorted(S.INCLUDE.glob("*.h")):
+            for text in h.read_text(encoding="utf-8").splitlines():
+                m = S.re.match(r"^extern\s+(?:const\s+)?(\w+)\s*(\*?)\s*(\w+)\s*;", text)
+                if m and m.group(3) in S.NAMES:
+                    out[m.group(3)] = not m.group(2) and m.group(1).startswith("int")
+        self.assertEqual(set(out), set(S.NAMES))
+        return out
+
+    def test_signedness(self):
+        signed = self.declared_signed()
+        self.assertTrue(any(signed[n] for n in S.VIEW))     # cursor screen, AI scores
+        for lay in (S.layout_original(S.le_objects(dosrun.ORIGINAL_EXE), S.NAMES),
+                    S.layout_rebuild(S.le_objects(BUILD_OUT / "FD2.EXE"),
+                                     (BUILD_OUT / "fd2.map").read_text(encoding="latin-1"),
+                                     S.NAMES)):
+            self.assertEqual({n: s.signed for n, s in lay.items()}, signed)
+        # a signed field reads as two's complement, an unsigned one does not
+        objects = S.le_objects(dosrun.ORIGINAL_EXE)
+        reader = S.StateReader(objects, S.layout_original(objects, S.NAMES), b"")
+        # every object placed at its link vaddr
+        base = {o.number: o.base for o in objects}
+        reader.locator.base = lambda ram, number: base[number]
+        ram = bytearray(max(o.base + o.size for o in objects))
+        for n in (S.VIEW[2], S.VIEW[0]):
+            sym = reader.layout[n]
+            S.struct.pack_into("<I", ram, base[sym.obj] + sym.offset, 0xFFFFFFFE)
+        self.assertEqual(reader.value(bytes(ram), S.VIEW[2]), -2)
+        self.assertEqual(reader.value(bytes(ram), S.VIEW[0]), 0xFFFFFFFE)
 
     def test_rebuild_layout(self):
         objects = S.le_objects(BUILD_OUT / "FD2.EXE")
