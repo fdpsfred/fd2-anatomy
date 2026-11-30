@@ -6,7 +6,7 @@
 
 | 檔案 | 用途 |
 |---|---|
-| `code_compare.py` | 比對工具。`compare OLD NEW` 比兩個建置；`coverage BUILD` 列出走訪與 fixup 位置都沒有比到的程式碼非零 byte；`vs-original BUILD NAME...` 把指定的資料符號對原版逐 byte 比對。建置可以給資料夾（內有 `FD2.EXE` 與 `fd2.map`，或在其 `out/` 底下）、`base`（這個 checkout 所接的主線 commit：`HEAD` 與 `main` 的 merge-base；`base:分支` 換成別的主線分支），或 git commit；commit 的建置經 `tools/shared_cache/` 的 `mainline_build` 取得。LE 映像的讀法與套用內部 fixup 沿用 `tools/asm_align/` 的 `Image`；只接受 32-bit offset 的 fixup（其他種類一律無法判斷），所以每個 fixup 都是 4 byte。 |
+| `code_compare.py` | 比對工具。`compare OLD NEW` 比兩個建置；`coverage BUILD` 列出走訪與 fixup 位置都沒有比到的程式碼非零 byte；`vs-original BUILD NAME...` 把指定的資料符號對原版逐 byte 比對。建置可以給資料夾（內有 `FD2.EXE` 與 `fd2.map`，或在其 `out/` 底下）、`base`（這個 checkout 所接的主線 commit：`HEAD` 與 `main` 的 merge-base；`base:分支` 換成別的主線分支），或 git commit；commit 的建置經 `tools/shared_cache/` 的 `mainline_build` 取得。`Build.file_offset` 求映像位址在 EXE 檔中的位移（檔案沒有該 byte 時為 None），供改 EXE 檔 byte 的測試使用。LE 映像的讀法與套用內部 fixup 沿用 `tools/asm_align/` 的 `Image`；只接受 32-bit offset 的 fixup（其他種類一律無法判斷），所以每個 fixup 都是 4 byte。 |
 | `OrigSymbols.java` | `vs-original` 用的 Ghidra script（唯讀）：列出 FD2.LE 預設位址空間中每個函式與標籤的名稱、位址，以及 Ghidra 在該位址定義的資料項目長度。 |
 | `test_code_compare.py` | 測試（見「測試」）。 |
 
@@ -46,6 +46,8 @@
 | `fingerprints.old` / `.new` | 每個函式的指紋：正規化後指令序列的 sha256，目標只用「下方最近符號＋位移」的寫法。指紋相同保證比對判定相同，反之不保證（例如只有上方寫法相同的 COMDEF 位移），所以拿指紋判斷過期的一方只會偏保守。 |
 | `changed_instructions` | 兩邊都有、機器碼不同的每個函式，在新建置中被序列差分標為改變的指令位址：`replace`、`insert`；`delete` 記在刪除點之後的那條新建置指令（`delete-at-end` 記在最後一條）。兩邊的指令序列依走訪順序以 `difflib` 對齊，長度相同的取代段再以兩種寫法的目標規則逐條確認。 |
 
+「受影響的函式」＝`different`、`only_new`、`affected_by_data` 三者的聯集，由 `code_compare.affected_functions(compare.json 的內容)` 求出；`tools/wgd/cases.py`（挑整局差分案例）、`tools/fd2_play/golden_cov.py`（挑 golden 場景）、`tools/code_emit/unit_scope.py`（單元測試要不要跑）都用它。
+
 `coverage` 的輸出是 `workspace/code_compare/<tag>/coverage.json` 與 `.txt`：每段沒被比到的非零 byte 的位址、長度、所在符號與內容。`vs-original` 的輸出是 `workspace/code_compare/<tag>/vs_original.json` 與 `.txt`：每個指定符號的結果與說明。
 
 ## 已知誤報的方向
@@ -63,7 +65,7 @@
 
 `python tools/code_compare/test_code_compare.py [-k Unit|Head|VsOriginal|History]`（以 WMI 開獨立的 process 執行；快取沒有的建置要 DOSBox-X 與 Watcom，`VsOriginal` 要執行中的 Ghidra 開著 FD2.LE）：
 
-- `Unit`：兩種寫法的目標規則、物件開頭區段的目標名稱與區段 key 相同、模組 key、改名只配唯一者、改變指令位址的四種標記（取代、插入、刪除、刪除在結尾）與「另一種寫法相同就不算改變」。
+- `Unit`：受影響函式的聯集（`affected_functions`）、兩種寫法的目標規則、物件開頭區段的目標名稱與區段 key 相同、模組 key、改名只配唯一者、改變指令位址的四種標記（取代、插入、刪除、刪除在結尾）與「另一種寫法相同就不算改變」。
 - `Head`：HEAD 的主線建置（`shared_cache.mainline_build`）。自己比自己全部相同，結果記下的兩邊 sha256 等於 EXE 檔的 sha256；突變測試：每個函式走到的每個非 fixup byte 逐一改掉、每個 fixup 改指向同物件的另一個符號、每個資料區段的每個非 fixup byte 逐一改掉、每個比對的標頭欄位改掉，全部要判定不同（標頭改壞到讀不出 LE 時判定無法判斷，也不會說相同），沒有漏報；不在任何函式走訪與資料區段內的 fixup 不得位於遊戲函式；CLI 對改過一個程式碼 byte 或資料 byte 的 EXE 檔回傳 1、相同回傳 0、讀不到回傳 2；涵蓋檢查：遊戲函式（`fd2_*` 與 `main`）中沒被比到的非零 byte 必須是 `RET`／`JMP` 之後的 Watcom 對齊填充編碼，其餘必須在程式庫模組（CRT）裡，或是程式碼物件開頭第一個符號之前的一段（CRT 啟動碼的 `BEGTEXT`）。
 - `StaticModules`：在 HEAD 匯出的 src/ 中，兩個不同資料夾各自的第一個 `.c` 加上同名的 static 變數與讀它的函式後建置（存在共用快取的 `code_compare_variant` namespace）：兩個 static 以「名稱@模組」分開、模組正確，每個讀取函式只引用自己模組的那一個，比對結果列為新增。
 - `VsOriginal`：已知與原版相同的 4 個資料符號（`data_fd2_battle_item_effect_table`、`data_fd2_orphan_packed3_table`、`data_fd2_battle_teleport_dest_world_x`／`_y`）判定相同，沒有指標的另以兩邊映像的原始 bytes 交叉比對；第一個符號的每個非 fixup byte 改掉都判定不同；第一個有指標且判定相同的資料符號，指標改指向下一個符號後判定不同；CLI 的結束碼。

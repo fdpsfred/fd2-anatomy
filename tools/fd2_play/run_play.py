@@ -94,7 +94,8 @@ def clean_outputs(run_dir):
     from a prior run perturbs the next run -> non-determinism across reused dirs).
     Staged game files + EXE stay (re-staged by stage())."""
     scratch = ("DONE.TXT", "HB.TXT", "DOSBOX.LOG", "DBSTDIO.LOG",
-               "FD2.TMP", "AUDDBG.TXT", "KEYLOG.TXT", "FAIL.TXT", "PARAM.TXT", "MEM.BIN")
+               "FD2.TMP", "AUDDBG.TXT", "KEYLOG.TXT", "FAIL.TXT", "PARAM.TXT", "MEM.BIN",
+               "COV.BIN")
     for p in run_dir.iterdir():
         if not p.is_file():
             continue

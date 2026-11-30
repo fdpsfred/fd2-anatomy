@@ -1,0 +1,26 @@
+# boot: game functions the coverage replay build entered (tools/fd2_play/run_all.py --cov)
+# scenario e93a907a1970fe468759b805115845ea68664b0111c27c95601f9edf5ced53f9
+fd2_ani_decoder_chunk_palette_load_literal
+fd2_ani_decoder_chunk_row_decode_rle
+fd2_ani_decoder_decode_frame_bytes
+fd2_ani_decoder_set_target_buffer
+fd2_check_keyboard_buffer_nonempty
+fd2_clear_keyboard_buffer
+fd2_delay_ms
+fd2_dpmi_alloc_dos_memory
+fd2_dpmi_free_dos_memory
+fd2_dpmi_lock_region
+fd2_dpmi_lock_size
+fd2_dpmi_unlock_region
+fd2_dpmi_unlock_size
+fd2_load_dat_resource
+fd2_main_menu_dispatcher
+fd2_play_ani_file_animation_sequence
+fd2_play_palette_fade_in
+fd2_play_palette_fade_to_black
+fd2_rle_blit_sprite
+fd2_set_bgm_track_with_fade
+fd2_set_vga_palette_range
+fd2_title_attract_and_main_menu
+fd2_wait_n_bios_ticks
+main

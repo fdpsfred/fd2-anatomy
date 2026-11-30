@@ -14,7 +14,7 @@ repo 外的共用快取一律由 `shared_cache/` 決定。CLI 用法看 `python 
 | `program_analysis/` | FD2.LE 結構性分析：CRT / 函式 / 資料 / jump-table audit pipeline、call graph builder、真遊戲檔 ground-truth dump |
 | `chevt_audit/` | 30 章 chevt handler 存活性列舉：走 4 條 FDFIELD.DAT dispatch 路徑列出實際引用到 90-entry consequence table（0x51B91）的 handler，判定 `__unref_` handler 是否真的 live（結論已整合進 `program_info/field.md`）|
 | `ail_extract/` | 從 FD2.LE 抽 Miles AIL 重建為 `ailv3.lib` + `ailv3.h` + `fd2common.lib`，DOSBox-X 內 build / run 驗證 |
-| `code_emit/` | FD2 function emit + review pipeline：`emit_review.wf.js` 編排、`build_test.py` build gate、routing scout |
+| `code_emit/` | FD2 function emit + review pipeline：`emit_review.wf.js` 編排、`build_test.py` build gate、`unit_scope.py` 判斷改動要不要跑單元測試、routing scout |
 | `data_emit/` | 真實 global data 從 FD2.LE 落地 `src/` 的 emit pipeline + `verify_real.py` byte-equality gate |
 | `src_refine/` | `src/` 逐 symbol 解析 + refine（只改名稱/註解）+ 同步 Ghidra：worklist/partition/scout + `src_refine.wf.js` Stage 1 workflow + `hash_check` byte-identical gate + `merge_shards` 產 src_info |
 | `src_ghidra_refine/` | src/ 與 Ghidra 精煉的試做：指令層完整列舉與歸類（raw p-code 全集、high p-code 結構歸屬回溯、涵蓋率檢查、歸類紀錄點名、立即數依使用點分組），函式級模擬差分（重建版匯入 Ghidra、快照轉模擬器輸入、雙邊模擬與比較、函式適用性分類），以及原版按鍵注入試做（autotype 競爭重現、客體內依 BIOS tick 送鍵的 TSR 與 turbo 驗證）（詳 `src_ghidra_refine/_index.md`）|
@@ -22,7 +22,7 @@ repo 外的共用快取一律由 `shared_cache/` 決定。CLI 用法看 `python 
 | `snd_kbd_diag/` | 實機 playtest 診斷（wlink map / lib dump / SFX 重現 / runtime audio 狀態）|
 | `stkdiag/` | `__CHK` 堆疊探測診斷：產生取代 CLIB3S(stk) 的 STKDIAG.OBJ，Stack Overflow 時先印觸發函數位址與 ESP |
 | `oob_index_audit/` | `src/` 全域表越界索引靜態掃描：抓「編譯器折疊基底被 Ghidra 歸錯到前一個符號」而抄成越界索引的還原陷阱，`UNKNOWN_SIZE` 歸零即代表覆蓋無缺口（詳 `oob_index_audit/_index.md`）|
-| `fd2_play/` | 決定論 playthrough 整合測試工具：`build_replay.py` 編 FD2RP.EXE（src + `-DFD2_REPLAY`；`--cov` 為覆蓋率版）、`run_play`/`run_all` 跑 scenario、`compare`/`expect` 比對 framebuffer+state golden、`gen_scenario`/`sweep_chapters`/`st_dump`/`fb2png` 輔助（詳見 `fd2_play/_index.md`）|
+| `fd2_play/` | 決定論 playthrough 整合測試工具：`build_replay.py` 編 FD2RP.EXE（src + `-DFD2_REPLAY`；`--cov` 為覆蓋率版）、`run_play`/`run_all` 跑 scenario（`run_all` 可依改動只跑進入受影響函式的場景）、`golden_cov` 管理 golden 場景的函式名單與挑選、`compare`/`expect` 比對 framebuffer+state golden、`gen_scenario`/`sweep_chapters`/`st_dump`/`fb2png` 輔助（詳見 `fd2_play/_index.md`）|
 | `fd2_diff/` | 原版 vs 重建版 runtime 狀態差分 oracle：`run_original.py` 以 `wgd/` 的送鍵 TSR 與執行器驅動未修改的原版 `FD2.EXE`，保留每張 DOSBox-X 全機快照與畫面 PNG（固定 cycles、預設 turbo，`--keep` 在程式結束後停在 DOS 提示）、`extract_state.py` 從快照（CONST 簽章定位 DGROUP）讀出 replay harness 用的 16-int32 狀態全域與戰鬥載入的堆積區塊、`verify_battle_saves.py` 對 30 章戰場起點存檔做雙邊載入逐 byte 比對、`make_pro_obj.py` 產 Watcom `-ep` 覆蓋率儀器 OBJ |
 | `kb_overhaul/` | KB 翻新用產生器：`gen_ch_encounters` / `gen_ch_section3` / `gen_ch_shops` 由 byte-verified FDFIELD 表產各章 §敵人·寶物·商店、`rebase_row_addr` 跨版本資料表位址 rebase |
 | `growth_table/` | 由 FD2.LE 角色基礎／成長／轉職表推導每級 HP/MP/AP/DP/DX，`gen_growth`＋`build_page` 產自足互動網頁「角色屬性數值比較」（三分頁：屬性排名／成長曲線比較／角色明細），發佈到 GitHub Pages（`docs/`）；詳 `growth_table/_index.md` |

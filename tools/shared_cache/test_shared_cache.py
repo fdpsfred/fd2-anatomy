@@ -570,8 +570,7 @@ class Worktree(unittest.TestCase):
     def test_5_golden_scenario(self):
         outs = []
         for root in (REPO, self.wt):
-            out = self.run_in(root, "tools/fd2_play/run_all.py", "--build", "--only",
-                              GOLDEN_SCENARIO)
+            out = self.run_in(root, "tools/fd2_play/run_all.py", "--build", GOLDEN_SCENARIO)
             outs.append([line.replace(str(root), "<root>") for line in out.splitlines()
                          if GOLDEN_SCENARIO in line and ("PASS" in line or "FAIL" in line)])
         self.assertTrue(outs[1], "no verdict line for %s" % GOLDEN_SCENARIO)

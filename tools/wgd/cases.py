@@ -44,6 +44,7 @@ Usage:
   python tools/wgd/cases.py select [FUNCTION ...] [--file NAMES.txt] [--changes COMPARE.json]
                                    [--run] [--jobs 4] [--both]
   python tools/wgd/cases.py merge-lists [RESULTS_DIR]
+  python tools/wgd/cases.py rename OLD NEW
 """
 from __future__ import annotations
 
@@ -261,6 +262,30 @@ def read_block_list(p: Path) -> BlockList:
     return BlockList(ticks, keys, schedule, funcs)
 
 
+def rename_in_block_lists(old: str, new: str, directory: Path = BLOCKS) -> list[str]:
+    """Rename a function in every block list that has it (the rename transcription's step: the
+    lists are keyed by name, and a rename with the same code runs no case that would rewrite
+    them); its fingerprint and ordinals stay. -> the cases whose list changed. A list that
+    already has `new` is refused, and then nothing is written."""
+    todo = []
+    for name, lst in read_block_lists(directory).items():
+        if old in lst.functions:
+            if new in lst.functions:
+                raise ValueError("block list %s has both %s and %s" % (name, old, new))
+            todo.append(name)
+    for name in todo:
+        p = directory / (name + LIST_SUFFIX)
+        lines = p.read_text(encoding="utf-8").splitlines()
+        head = [ln for ln in lines if not ln or ln.startswith("#")]
+        body = [(new + ln[len(old):]) if ln.split()[0] == old else ln
+                for ln in lines if ln and not ln.startswith("#")]
+        tmp = p.with_name(p.name + ".tmp")
+        with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+            f.write("\n".join(head + sorted(body)) + "\n")
+        tmp.replace(p)
+    return todo
+
+
 def block_details(lst: BlockList, fingerprints: dict) -> dict:
     """{entered function: the ordinals of its blocks that ran, or None when the record is out of
     date (its fingerprint is not the one in `fingerprints`, the current build's: its ordinals
@@ -304,8 +329,7 @@ def select_from_lists(targets, lists: dict) -> tuple[list[str], list[str]]:
 def affected_functions(compare: dict) -> list[str]:
     """The game functions a code_compare result marks affected: their code differs, only the
     newer build has them, or they refer to a differing data segment."""
-    f = compare["functions"]
-    return sorted(n for n in set(f["different"]) | set(f["only_new"]) | set(f["affected_by_data"])
+    return sorted(n for n in blockcov.CC.affected_functions(compare)
                   if blockcov.is_game_function(n))
 
 
@@ -477,8 +501,16 @@ def main(argv=None) -> int:
                                            "(the merge queue)")
     p.add_argument("results", type=Path, nargs="?",
                    help="a results directory (default: this checkout's)")
+    p = sub.add_parser("rename", help="rename a function in tests/wgd/blocks/ (a rename with the "
+                                      "same code)")
+    p.add_argument("old")
+    p.add_argument("new")
     args = ap.parse_args(argv)
 
+    if args.cmd == "rename":
+        written = rename_in_block_lists(args.old, args.new)
+        print("block lists renamed: %s" % (" ".join(written) or "-"))
+        return 0
     cases = read_cases()
     if args.cmd == "list":
         lists = read_block_lists()

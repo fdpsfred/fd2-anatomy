@@ -66,3 +66,9 @@ Blocked by: 49, 50, 56, 58, 66
 依據：[spec](../spec.md)。
 
 ## Comments
+
+- 來自第 56 張：
+  - 第 5 節的改名轉錄腳本也要改寫兩份以函式名稱為鍵的名單：`python tools/fd2_play/golden_cov.py rename 舊名 新名`（golden 函式名單）與 `python tools/wgd/cases.py rename 舊名 新名`（區塊涵蓋名單）。只改名的改動機器碼相同，不會跑 golden 或案例去改寫名單，不轉錄的話新名字在名單中查不到，挑選會誤判為「沒有場景／案例進入」。
+  - 合併佇列的 golden 只依正式建置的機器碼比對挑場景（`run_all.py --changes`），看不到只改 `FD2_REPLAY` 區段或 `tests/play/`（harness、場景）的改動；這類改動要跑全部 golden 場景（不給場景名稱的 `run_all.py`）。
+  - 寫入 golden 名單：worktree 以 `run_all.py --changes <compare.json> --cov` 跑挑出的場景（`--cov` 一律先建目前 src/ 的涵蓋率版），結果在它自己的 `workspace/fd2_play/golden_results/`；合併佇列在主線執行 `python tools/fd2_play/golden_cov.py merge <worktree>/workspace/fd2_play/golden_results`。
+  - 單元測試要不要跑：`python tools/code_emit/unit_scope.py check <compare.json> --run`。

@@ -318,6 +318,23 @@ class Build:
     def obj_of(self, a: int):
         return object_at(self.objs, a)
 
+    def file_offset(self, a: int):
+        """Offset in the EXE file of image address a, or None when the file holds no byte for it
+        (past its object's pages, or past the end of the file: the loader fills it with 0)."""
+        o = self.obj_of(a)
+        if o is None:
+            return None
+        hdr = self.hdr
+        page = hdr["page_size"]
+        k = (a - o["base_addr"]) // page
+        if k >= o["pg_count"]:
+            return None
+        pm = hdr["new_hdr_off"] + hdr["object_pagemap_off"] + (o["pg_first"] - 1 + k) * 4
+        e = self.blob[pm:pm + 4]
+        pno = (e[0] << 16) | (e[1] << 8) | e[2]
+        off = hdr["data_pages_off"] + (pno - 1) * page + (a - o["base_addr"]) % page
+        return off if off < len(self.blob) else None
+
     def target(self, t: int):
         """('S', (below, +off), (above, -off)) for an address inside an object, else None."""
         return target_of(self.objs, self.sorted_addrs, self.names_at, t)
@@ -885,6 +902,14 @@ def resolve_build(spec: str, label: str = "") -> Build:
         raise CompareError("%s is neither a build directory nor a commit: %s" % (spec, e))
     d = shared_cache.mainline_build(sha)
     return Build(d / "FD2.EXE", d / "fd2.map", label or "commit %s" % sha[:8])
+
+
+def affected_functions(result: dict) -> set:
+    """The functions a compare result (compare.json) marks affected, by the newer build's names:
+    their code differs, only the newer build has them, or they refer to a differing data
+    segment."""
+    f = result["functions"]
+    return set(f["different"]) | set(f["only_new"]) | set(f["affected_by_data"])
 
 
 def write_report(tag: str, name: str, obj, lines) -> Path:

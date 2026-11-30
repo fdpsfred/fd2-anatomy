@@ -436,6 +436,28 @@ class BlockLists(unittest.TestCase):
         self.assertEqual(cases.merge_results(res, d, {"x": case}), ["x"])
         self.assertEqual(cases.read_block_lists(d)["x"].entered(), frozenset(["main"]))
 
+    def test_rename_in_block_lists(self):
+        d = TEST / "blockrename"
+        shutil.rmtree(d, ignore_errors=True)
+        sched = REPO / "tests" / "wgd" / "battle_macro_1.sched"
+        x, y = cases.Case("x", SAV, sched), cases.Case("y", SAV, sched)
+        cases.write_block_list(x, {"hits": [0x100, 0x300], "functions": ["main", "fd2_a"]},
+                               self.INFO, 10, 2015, d)
+        cases.write_block_list(y, {"hits": [0x300], "functions": ["main"]}, self.INFO, 10, 2015, d)
+        before = (d / "y.txt").read_bytes()
+        self.assertEqual(cases.rename_in_block_lists("fd2_a", "fd2_z", d), ["x"])
+        lst = cases.read_block_lists(d)["x"]
+        self.assertEqual(lst.functions["fd2_z"], ("a" * 64, frozenset([0])))
+        self.assertEqual(lst.entered(), frozenset(["fd2_z", "main"]))
+        self.assertEqual((lst.ticks, lst.keys), (10, 2015))
+        self.assertEqual((d / "y.txt").read_bytes(), before)
+        lines = [ln for ln in (d / "x.txt").read_text(encoding="utf-8").splitlines()
+                 if not ln.startswith("#")]
+        self.assertEqual(lines, sorted(lines))
+        with self.assertRaises(ValueError):                  # both names: nothing written
+            cases.rename_in_block_lists("main", "fd2_z", d)
+        self.assertEqual(cases.read_block_lists(d)["x"].entered(), frozenset(["fd2_z", "main"]))
+
     def results_of(self, d, table, blocks_by_case):
         """A worktree's results: block lists of the cases in blocks_by_case."""
         for name, blocks in blocks_by_case.items():

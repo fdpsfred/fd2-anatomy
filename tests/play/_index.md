@@ -41,6 +41,7 @@ runtime_char,handler 自足);handler 內的對話迴圈 re-entrant 消耗後續 
 | ---- | ---- |
 | `scenarios/*.json` | scenario 定義(`script` 行清單 + 選擇性 `sav` 起始存檔)。 |
 | `golden/<scenario>/` | 凍結的 `FBnn/STnn` golden。 |
+| `functions/<scenario>.txt` | 每個 golden 場景進入過的遊戲函式(涵蓋率版跑出),依改動挑場景用;只由合併佇列以 `tools/fd2_play/golden_cov.py merge` 寫入。格式與規則見 `tools/fd2_play/_index.md`「golden 函式名單」。 |
 
 ## Scenario
 

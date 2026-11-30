@@ -89,17 +89,7 @@ def load(d: Path, label: str = "") -> C.Build:
 
 
 def file_offset(b: C.Build, a: int):
-    """File offset of image address a, or None when a is past the object's file data."""
-    o = b.obj_of(a)
-    hdr = b.hdr
-    page = hdr["page_size"]
-    k = (a - o["base_addr"]) // page
-    if k >= o["pg_count"]:
-        return None
-    pm = hdr["new_hdr_off"] + hdr["object_pagemap_off"] + (o["pg_first"] - 1 + k) * 4
-    e = b.blob[pm:pm + 4]
-    pno = (e[0] << 16) | (e[1] << 8) | e[2]
-    return hdr["data_pages_off"] + (pno - 1) * page + (a - o["base_addr"]) % page
+    return b.file_offset(a)
 
 
 def tokens_equal(ta, tb) -> bool:
@@ -138,6 +128,11 @@ class Unit(unittest.TestCase):
         objs = [{"idx": 2, "base_addr": 0x100, "virt_size": 0x20}]
         f = C.target_of(objs, [0x110], {0x110: ["a"]}, 0x104)
         self.assertEqual(f[1], (C.head_key(2), 4))
+
+    def test_affected_functions(self):
+        res = {"functions": {"different": ["a"], "only_new": ["b"], "affected_by_data": ["c"],
+                             "only_old": ["d"], "renamed": [["e", "f"]]}}
+        self.assertEqual(C.affected_functions(res), {"a", "b", "c"})
 
     def test_pair_renames_unique_only(self):
         r = C.pair_renames(["a", "b", "c"], ["A", "B", "C"],
