@@ -24,3 +24,5 @@ Blocked by: 54
 依據：[spec](../spec.md)。
 
 ## Comments
+
+- 來自第 54 張：`select` 已改讀 `tests/wgd/blocks/` 的「進入的函式」（不看指紋），`cases.py run --cov --changes compare.json` 已能跑區塊涵蓋率版並回報改變區塊；本票的 `select --run` 只要改成以 `--cov` 跑、並把挑出的案例與受影響函式接到這個回報。`block_details` 是過期判斷的現成函式。`tests/wgd/coverage/` 只剩 `blockcov.py verify` 與 `test_cases.py`（`Selection.test_coverage_file_round_trip`、`CaseTable` 的兩個 `-ep` 名單測試）在讀，`cases.py` 的 `write_coverage`／`read_coverage` 與 `COVERAGE` 隨之刪除。

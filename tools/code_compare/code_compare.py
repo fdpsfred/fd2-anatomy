@@ -587,8 +587,10 @@ class Result:
         self.seconds = 0.0
 
     def as_json(self, A: Build, B: Build) -> dict:
-        return {"old": {"exe": str(A.exe), "map": str(A.mapf), "label": A.label},
-                "new": {"exe": str(B.exe), "map": str(B.mapf), "label": B.label},
+        return {"old": {"exe": str(A.exe), "map": str(A.mapf), "label": A.label,
+                        "sha256": hashlib.sha256(A.blob).hexdigest()},
+                "new": {"exe": str(B.exe), "map": str(B.mapf), "label": B.label,
+                        "sha256": hashlib.sha256(B.blob).hexdigest()},
                 "identical": self.identical, "header": self.header,
                 "functions": self.functions, "data": self.data,
                 "changed_instructions": {fn: [{"addr": "%08x" % a if a is not None else None,

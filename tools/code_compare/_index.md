@@ -38,6 +38,7 @@
 
 | 欄位 | 內容 |
 |---|---|
+| `old` / `new` | 兩邊建置的 EXE 與 map 路徑、標籤，以及比對時 EXE 內容的 sha256（`tools/wgd/blockcov.py` 以它確認比對結果的新建置就是區塊涵蓋率版的參考建置）。 |
 | `identical` | 機器碼、資料與 LE 標頭全部相同。此時印出 `ALL SAME`，結束碼 0；有任何不同結束碼 1；輸入無法判斷（檔案讀不到、LE 損壞或有 32-bit offset 以外的 fixup、map 有不認得的符號行或位移超出物件的符號、同一 key 出現在兩個位址）結束碼 2。 |
 | `functions.different` / `only_old` / `only_new` / `renamed` / `affected_by_data` | 機器碼不同的函式、只有一邊有的函式、改名對、引用不同資料區段的函式（後者以新建置的名稱列出，不含已列在 `different` 的）。 |
 | `data.different` / `only_old` / `only_new` / `renamed` | 資料區段的同類結果。 |
@@ -63,7 +64,7 @@
 `python tools/code_compare/test_code_compare.py [-k Unit|Head|VsOriginal|History]`（以 WMI 開獨立的 process 執行；快取沒有的建置要 DOSBox-X 與 Watcom，`VsOriginal` 要執行中的 Ghidra 開著 FD2.LE）：
 
 - `Unit`：兩種寫法的目標規則、物件開頭區段的目標名稱與區段 key 相同、模組 key、改名只配唯一者、改變指令位址的四種標記（取代、插入、刪除、刪除在結尾）與「另一種寫法相同就不算改變」。
-- `Head`：HEAD 的主線建置（`shared_cache.mainline_build`）。自己比自己全部相同；突變測試：每個函式走到的每個非 fixup byte 逐一改掉、每個 fixup 改指向同物件的另一個符號、每個資料區段的每個非 fixup byte 逐一改掉、每個比對的標頭欄位改掉，全部要判定不同（標頭改壞到讀不出 LE 時判定無法判斷，也不會說相同），沒有漏報；不在任何函式走訪與資料區段內的 fixup 不得位於遊戲函式；CLI 對改過一個程式碼 byte 或資料 byte 的 EXE 檔回傳 1、相同回傳 0、讀不到回傳 2；涵蓋檢查：遊戲函式（`fd2_*` 與 `main`）中沒被比到的非零 byte 必須是 `RET`／`JMP` 之後的 Watcom 對齊填充編碼，其餘必須在程式庫模組（CRT）裡，或是程式碼物件開頭第一個符號之前的一段（CRT 啟動碼的 `BEGTEXT`）。
+- `Head`：HEAD 的主線建置（`shared_cache.mainline_build`）。自己比自己全部相同，結果記下的兩邊 sha256 等於 EXE 檔的 sha256；突變測試：每個函式走到的每個非 fixup byte 逐一改掉、每個 fixup 改指向同物件的另一個符號、每個資料區段的每個非 fixup byte 逐一改掉、每個比對的標頭欄位改掉，全部要判定不同（標頭改壞到讀不出 LE 時判定無法判斷，也不會說相同），沒有漏報；不在任何函式走訪與資料區段內的 fixup 不得位於遊戲函式；CLI 對改過一個程式碼 byte 或資料 byte 的 EXE 檔回傳 1、相同回傳 0、讀不到回傳 2；涵蓋檢查：遊戲函式（`fd2_*` 與 `main`）中沒被比到的非零 byte 必須是 `RET`／`JMP` 之後的 Watcom 對齊填充編碼，其餘必須在程式庫模組（CRT）裡，或是程式碼物件開頭第一個符號之前的一段（CRT 啟動碼的 `BEGTEXT`）。
 - `StaticModules`：在 HEAD 匯出的 src/ 中，兩個不同資料夾各自的第一個 `.c` 加上同名的 static 變數與讀它的函式後建置（存在共用快取的 `code_compare_variant` namespace）：兩個 static 以「名稱@模組」分開、模組正確，每個讀取函式只引用自己模組的那一個，比對結果列為新增。
 - `VsOriginal`：已知與原版相同的 4 個資料符號（`data_fd2_battle_item_effect_table`、`data_fd2_orphan_packed3_table`、`data_fd2_battle_teleport_dest_world_x`／`_y`）判定相同，沒有指標的另以兩邊映像的原始 bytes 交叉比對；第一個符號的每個非 fixup byte 改掉都判定不同；第一個有指標且判定相同的資料符號，指標改指向下一個符號後判定不同；CLI 的結束碼。
 - `History`：git 歷史中的 commit 與它的第一個父 commit 各建置一次（以本 checkout 的 `tools/fd2_build/build_fd2.py` 建置匯出的 `src/`、`libs/`，因為這些 commit 早於 `shared_cache` 需要的建置選項；建置存在共用快取的 `code_compare_history` namespace，輸入是 commit 與建置 script）。改名、參數改名、struct 欄位改名、protos 去重、移除除錯碼各類共 9 筆全部相同，且單邊名稱全部自動配成改名對；修折疊基底 bug（`68bddc10`）只有 `fd2_run_revive_menu_main` 不同，改變指令位址與兩邊範圍逐條線性反組譯的差異相同（1 條）；關掉數學 intrinsic（`15d32073`）只有 3 個函式不同、正好在加上 `__NO_MATH_OPS` 的 3 個 `.c` 各一個；加 const（`b6a9b9cb`）程式碼全部相同，2 個資料區段不同，受影響的 5 個函式正好是兩邊引用這兩個區段的函式；成對互換兩張表的名稱（`12b906f0`）5 個函式與 2 個資料區段不同，兩個區段的內容正好互換，不同的函式都以「下方最近符號」引用其中一張，受影響的函式只以「上方最近符號」碰到它們。

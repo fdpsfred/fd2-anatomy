@@ -1,6 +1,6 @@
 """Tests for the block-coverage build (blockcov.py).
 
-    python tools/wgd/test_blockcov.py [-k UnitHandler|UnitStarts|BuildChecks|Live]
+    python tools/wgd/test_blockcov.py [-k UnitHandler|UnitStarts|BuildChecks|UnitChanged|Live]
 
 Every run builds the reference and the coverage build afresh (blockcov.build(), needs DOSBox-X and
 Watcom). Live also runs a short case (the CH01 battle-start save, load and one Esc) on the
@@ -11,7 +11,10 @@ init routine and the handler are the very assembled machine code, run under the 
 emulator (a flat GDT, the DPMI exception frame, int 31h answered by a hook) over the reference
 build's real _TEXT bytes; the start table and the start bitmap are read back from the linked
 EXE; the start rules are checked against code_compare's own walk and the jump-table bytes of
-the image. Every check of build() and read_run() is shown to reject an injected error.
+the image; the blocks an instruction belongs to are checked against the definition of a basic
+block, the fingerprints against code_compare's own comparison, and the report of the changed
+blocks against the planted bytes of a live snapshot. Every check of build(), read_run() and
+changed_blocks() is shown to reject an injected error.
 """
 from __future__ import annotations
 
@@ -410,6 +413,165 @@ class BuildChecks(unittest.TestCase):
         self.assertEqual(BUILT["info"]["sha256"], B.sha256(B.EXE))
 
 
+# --- changed blocks --------------------------------------------------------------------------
+
+def fake_compare(info: dict, **functions) -> dict:
+    """A code_compare result whose newer build is the reference build (its sha256), with the
+    given function lists (different, only_new, affected_by_data, only_old)."""
+    out = {"new": {"sha256": info["reference"]["sha256"]}, "header": [],
+           "functions": {"different": [], "only_new": [], "affected_by_data": [],
+                         "only_old": [], "renamed": []},
+           "data": {"different": [], "only_new": [], "only_old": [], "renamed": []},
+           "changed_instructions": {}}
+    out["functions"].update(functions)
+    return out
+
+
+class UnitChanged(unittest.TestCase):
+
+    def test_block_members_are_basic_blocks(self):
+        """Every walked instruction of every game function lies in one block; a block's
+        instructions follow one another in address order, only the first is a start, and only
+        the last may end the path, jump, branch or call."""
+        R, st = BUILT["R"], BUILT["starts"]
+        for fn, leaders in st["functions"].items():
+            members = B.block_members(R, fn)
+            _, order = B.function_blocks(R, fn)
+            self.assertEqual(set(members), set(order), fn)
+            self.assertEqual(set(members.values()), set(leaders), fn)
+            ls = set(leaders)
+            groups = {}
+            for a, s in members.items():
+                groups.setdefault(s, []).append(a)
+            for s, xs in groups.items():
+                xs.sort()
+                self.assertEqual(xs[0], s, fn)
+                for p, q in zip(xs, xs[1:]):
+                    d = R.decode(p)
+                    self.assertEqual(p + d.size, q, "%s block 0x%X" % (fn, s))
+                    self.assertNotIn(q, ls, fn)
+                    self.assertEqual(d.kind, "seq", "%s 0x%X" % (fn, p))
+                    self.assertFalse(d.call, "%s 0x%X" % (fn, p))
+
+    def test_fingerprints_are_code_compares(self):
+        """blockcov.json's fingerprints are those code_compare gives the reference build."""
+        R, info = BUILT["R"], BUILT["info"]
+        r = B.CC.compare(R, R)
+        self.assertTrue(r.identical)
+        self.assertEqual({f: v for f, v in r.fingerprints["new"].items()
+                          if B.covread.is_game_function(f)}, info["fingerprints"])
+
+    def test_changed_blocks(self):
+        R, info, st = BUILT["R"], BUILT["info"], BUILT["starts"]
+        fn = "fd2_game_main_loop"
+        members = B.block_members(R, fn)
+        starts = info["functions"][fn]
+        # an instruction inside a block (not its start) and the start of another block
+        inner = next(a for a, s in sorted(members.items()) if a != s)
+        other = next(s for s in starts if s != members[inner])
+        new_fn = "fd2_chapter_30_end"
+        # a function with a data reference: the first symbol its walk names that is data
+        data_fn = "fd2_pan_cursor_to_char"
+        toks, order = R.function_tokens(data_fn)
+        name = next(n for t in toks for n in sorted(B.CC.ref_names(t[1])) if n in R.data)
+        want_data = {B.block_members(R, data_fn)[a] for t, a in zip(toks, order)
+                     if name in B.CC.ref_names(t[1])}
+        # the CRT routine in a game function's window: walked by code_compare only
+        crt, crt_fn, _ = st["unreached"][0]
+        vendor = next(n for n in sorted(R.functions) if not B.covread.is_game_function(n))
+        # a deletion: reported at an instruction whose walk-order predecessor is in another block
+        def deletion_point(f_):
+            dm_ = B.block_members(R, f_)
+            order_ = R.function_tokens(f_)[1]
+            i = next((i for i in range(1, len(order_)) if order_[i] in dm_
+                      and order_[i - 1] in dm_ and dm_[order_[i]] != dm_[order_[i - 1]]), None)
+            return dm_, order_, i
+        del_fn = next(f_ for f_ in sorted(info["functions"])
+                      if f_ not in (fn, new_fn, data_fn, crt_fn)
+                      and deletion_point(f_)[2] is not None)
+        dm, dorder, di = deletion_point(del_fn)
+        # a data segment no listed function refers to (as if only data pointed to it)
+        listed = (fn, new_fn, data_fn, crt_fn, vendor, del_fn)
+        refs = set()
+        for f_ in listed:
+            for t in R.function_tokens(f_)[0]:
+                refs |= B.CC.ref_names(t[1])
+        lone = next(n for n in sorted(R.data) if n not in refs and not n.startswith("obj"))
+        cmp_ = fake_compare(info, different=[fn, crt_fn, vendor, del_fn], only_new=[new_fn],
+                            affected_by_data=[data_fn], only_old=["fd2_gone"])
+        cmp_["data"]["different"] = [name, lone]
+        cmp_["data"]["only_old"] = ["data_fd2_gone"]
+        cmp_["header"] = ["heap size: ('raw', 1) -> ('raw', 2)"]
+        cmp_["changed_instructions"] = {
+            fn: [{"addr": "%08x" % inner, "kind": "replace"},
+                 {"addr": "%08x" % other, "kind": "insert"}],
+            crt_fn: [{"addr": "%08x" % crt, "kind": "replace"}],
+            vendor: [{"addr": "%08x" % R.functions[vendor][0], "kind": "replace"}],
+            del_fn: [{"addr": "%08x" % dorder[di], "kind": "delete"}]}
+        ch = B.changed_blocks(cmp_, info, R)
+        f = ch["functions"]
+        self.assertEqual(f[fn], {"why": "changed", "blocks": sorted({members[inner], other}),
+                                 "outside": []})
+        self.assertEqual(f[new_fn]["blocks"], sorted(info["functions"][new_fn]))
+        self.assertEqual(f[data_fn]["why"], "data")
+        self.assertTrue(want_data)
+        self.assertEqual(set(f[data_fn]["blocks"]), want_data)
+        self.assertEqual(f[crt_fn], {"why": "changed", "blocks": [], "outside": [crt]})
+        self.assertEqual(f[del_fn]["blocks"], sorted({dm[dorder[di]], dm[dorder[di - 1]]}))
+        self.assertEqual(ch["not_game"], [vendor])
+        self.assertEqual(ch["other"], [
+            {"item": "fd2_gone", "reason": B.REMOVED_FUNCTION},
+            {"item": "data_fd2_gone", "reason": B.REMOVED_DATA},
+            {"item": lone, "reason": B.UNREFERENCED_DATA},
+            {"item": cmp_["header"][0], "reason": B.HEADER}])
+        rep = B.changed_report(ch, info, {})
+        self.assertEqual(rep["static_review"][-4:], [{"item": o["item"], "reason": o["reason"]}
+                                                     for o in ch["other"]])
+        # a result whose newer build is another EXE, or that does not say, is refused
+        bad = copy.deepcopy(cmp_)
+        bad["new"]["sha256"] = "1" * 64
+        with self.assertRaisesRegex(B.BlockError, "not the reference build"):
+            B.changed_blocks(bad, info, R)
+        del bad["new"]["sha256"]
+        with self.assertRaisesRegex(B.BlockError, "not the reference build"):
+            B.changed_blocks(bad, info, R)
+        # a listed function the reference build lacks is refused
+        bad = fake_compare(info, different=["fd2_not_in_this_build"])
+        with self.assertRaisesRegex(B.BlockError, "not a function"):
+            B.changed_blocks(bad, info, R)
+
+    def test_changed_report(self):
+        info = BUILT["info"]
+        fa, fc = "fd2_game_main_loop", "fd2_chapter_30_end"
+        # sorts after fa and fc (the static-review list is in function order)
+        fb = next(f for f in sorted(info["functions"])
+                  if f > fa and len(info["functions"][f]) >= 4)
+        sa, sb, sc = (info["functions"][f] for f in (fa, fb, fc))
+        self.assertGreaterEqual(len(sa), 3)
+        changed = {"functions": {
+            fa: {"why": "changed", "blocks": [sa[0], sa[2]], "outside": []},
+            fb: {"why": "changed", "blocks": [sb[1], sb[3]], "outside": [sb[0] + 1]},
+            fc: {"why": "new", "blocks": [sc[0]], "outside": []}},
+            "not_game": ["AIL_startup"], "other": []}
+        hits = {"case1": [sa[0], sb[0], sb[1]], "case2": [sa[0], sa[2]]}
+        rep = B.changed_report(changed, info, hits)
+        f = rep["functions"]
+        self.assertEqual(f[fa]["status"], "all")
+        self.assertEqual(f[fa]["blocks"], [{"start": "%08x" % sa[0], "ordinal": 0,
+                                            "cases": ["case1", "case2"]},
+                                           {"start": "%08x" % sa[2], "ordinal": 2,
+                                            "cases": ["case2"]}])
+        self.assertEqual(f[fb]["status"], "partial")
+        self.assertEqual(f[fc]["status"], "not entered")
+        self.assertEqual(rep["static_review"], [
+            {"function": fc, "start": "%08x" % sc[0], "ordinal": 0, "reason": B.NOT_RUN},
+            {"function": fb, "start": "%08x" % sb[3], "ordinal": 3, "reason": B.NOT_RUN},
+            {"function": fb, "address": "%08x" % (sb[0] + 1), "reason": B.NOT_WALKED},
+            {"function": "AIL_startup", "reason": B.NOT_GAME}])
+        lines = B.report_lines(rep)
+        self.assertIn("not run: #3@%08x" % sb[3], next(ln for ln in lines if ln.startswith(fb)))
+
+
 # --- a live run ------------------------------------------------------------------------------
 
 class Live(unittest.TestCase):
@@ -451,6 +613,57 @@ class Live(unittest.TestCase):
         for a in sorted(BUILT["starts"]["owners"]):
             b = self.ram[self.reader.at(self.ram, a)]
             self.assertEqual(b, R.image.img[a] if a in hits else 0xCC, hex(a))
+
+    def test_changed_report_against_planted_bytes(self):
+        """The report on this run, every block of the main loop taken as changed: a block it says
+        ran holds its own byte again in the snapshot, one it says did not still holds INT 3."""
+        info, R = BUILT["info"], BUILT["R"]
+        fn = "fd2_game_main_loop"
+        starts = info["functions"][fn]
+        changed = {"functions": {fn: {"why": "new", "blocks": list(starts), "outside": []}},
+                   "not_game": [], "other": []}
+        rep = B.changed_report(changed, info, {CASE: self.out["hits"]})
+        r = rep["functions"][fn]
+        self.assertEqual(r["status"], "partial")
+        for b in r["blocks"]:
+            a = int(b["start"], 16)
+            self.assertEqual(self.ram[self.reader.at(self.ram, a)],
+                             R.image.img[a] if b["cases"] else 0xCC, hex(a))
+        self.assertEqual(len([s for s in rep["static_review"] if s["function"] == fn]),
+                         len([b for b in r["blocks"] if not b["cases"]]))
+
+    def test_cases_run_cov(self):
+        """cases.run_cases with cov on the short case (the original run too, not cached): it
+        agrees, its block list is written from the run's blocks.json, and the changed-block
+        report on the main loop, taken as a new function, names this case for exactly the blocks
+        the bitmap has."""
+        import cases as CS
+        with self.assertRaises(ValueError):
+            CS.run_cases([], True, 1, rebuild=(B.EXE, B.MAP))
+        info = B.load_info()
+        fn = "fd2_game_main_loop"
+        case = CS.Case("live_cases", B.BASES_SAV, TEST / "live.sched")
+        blocks_dir = TEST / "blocks"
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            summary = CS.run_cases([case], True, 2, blocks_dir=blocks_dir, both=True,
+                                   changes=fake_compare(info, only_new=[fn]))
+        row = summary[0]
+        self.assertTrue(row["cov"]["agree"], out.getvalue()[-2000:])
+        self.assertTrue(row["blocks_written"])
+        blocks = json.loads((TEST / case.name / "cov" / B.RUN_OUT).read_text(encoding="utf-8"))
+        hits = set(blocks["hits"])
+        lst = CS.read_block_lists(blocks_dir)[case.name]
+        self.assertEqual(lst.entered(), frozenset(blocks["functions"]))
+        self.assertEqual(lst.keys, blocks["keys_read"])
+        starts = info["functions"][fn]
+        self.assertEqual(lst.functions[fn], (info["fingerprints"][fn], frozenset(
+            i for i, a in enumerate(starts) if a in hits)))
+        rep = json.loads((TEST / CS.CHANGED).read_text(encoding="utf-8"))
+        self.assertEqual(rep["cases"], [case.name])
+        r = rep["functions"][fn]
+        self.assertEqual(r["status"], "partial")
+        self.assertEqual({int(b["start"], 16) for b in r["blocks"] if b["cases"] == [case.name]},
+                         hits & set(starts))
 
     def test_stray_bit_refused(self):
         lay, covt, r = self.reader.lay, BUILT["info"]["covt"], self.reader

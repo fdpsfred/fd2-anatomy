@@ -456,6 +456,69 @@ class Selection(unittest.TestCase):
             cases.read_coverage(d)
 
 
+class BlockLists(unittest.TestCase):
+    INFO = {"functions": {"fd2_a": [0x100, 0x104, 0x108, 0x10C], "fd2_b": [0x200, 0x204],
+                          "main": [0x300], "fd2_c": [0x400, 0x404]},
+            "fingerprints": {"fd2_a": "a" * 64, "fd2_b": "b" * 64, "main": "c" * 64,
+                             "fd2_c": "d" * 64}}
+
+    def test_ordinal_runs(self):
+        for xs, text in (([0], "0"), ([0, 1, 2, 3, 5, 8, 9], "0-3,5,8-9"), ([3, 1, 2], "1-3")):
+            self.assertEqual(cases.ordinal_text(xs), text)
+            self.assertEqual(cases.parse_ordinals(text), frozenset(xs))
+        for bad in ("3-1", "-1", "a", "", "5-", "1,0", "0-1,1", "0,1", "2-2", "0-2,2-3"):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                cases.parse_ordinals(bad)
+
+    def test_round_trip_and_stale_fingerprints(self):
+        d = TEST / "blockfiles"
+        shutil.rmtree(d, ignore_errors=True)
+        case = cases.Case("x", SAV, REPO / "tests" / "wgd" / "battle_macro_1.sched")
+        # fd2_b's second block is a shared tail fd2_c also runs: fd2_c is not entered
+        blocks = {"hits": [0x100, 0x108, 0x10C, 0x300, 0x204], "functions": ["main", "fd2_a"]}
+        self.assertFalse(cases.remove_block_list(case, d))
+        cases.write_block_list(case, blocks, self.INFO, 1234, 2015, d)
+        text = (d / "x.txt").read_text(encoding="utf-8").splitlines()
+        sched = keyinj.parse(case.sched.read_text(encoding="utf-8"))
+        self.assertEqual(text[1], "# schedule %s keys 2015" % wgd.digest(sched.payload()))
+        self.assertEqual(text[2:], ["# ticks 1234", "fd2_a %s 0,2-3" % ("a" * 64),
+                                    "main %s 0" % ("c" * 64)])
+        lst = cases.read_block_lists(d)["x"]
+        self.assertEqual((lst.ticks, lst.keys), (1234, 2015))
+        self.assertEqual(lst.entered(), frozenset(["fd2_a", "main"]))
+        self.assertEqual(cases.block_details(lst, self.INFO["fingerprints"]),
+                         {"fd2_a": frozenset([0, 2, 3]), "main": frozenset([0])})
+        # a function rewritten since (another fingerprint) keeps its entry, not its blocks
+        now = dict(self.INFO["fingerprints"], fd2_a="e" * 64)
+        self.assertEqual(cases.block_details(lst, now), {"fd2_a": None, "main": frozenset([0])})
+        self.assertEqual(cases.block_details(lst, {}), {"fd2_a": None, "main": None})
+        self.assertEqual(lst.entered(), frozenset(["fd2_a", "main"]))
+        # a function listed as entered whose entry block did not run is refused
+        with self.assertRaises(ValueError):
+            cases.block_list_lines({"hits": [0x104], "functions": ["fd2_a"]}, self.INFO)
+        # a case that no longer qualifies loses its list
+        self.assertTrue(cases.remove_block_list(case, d))
+        self.assertEqual(cases.read_block_lists(d), {})
+
+    def test_bad_files_refused(self):
+        d = TEST / "blockbad"
+        good = "# schedule %s keys 9\n# ticks 5\nfd2_a %s 0-1\n" % ("0" * 16, "a" * 64)
+        for text in (good.replace("# ticks 5\n", ""), good.replace("# schedule", "# sch"),
+                     good.replace(" 0-1", " 1-2"), good.replace("a" * 64, "a" * 63),
+                     good + "fd2_a %s 0\n" % ("a" * 64), good.replace(" 0-1", ""),
+                     good.replace(" keys 9", " keys"), good.replace("# ticks 5", "# ticks"),
+                     good.replace(" 0-1", " 0-1-")):
+            shutil.rmtree(d, ignore_errors=True)
+            d.mkdir(parents=True)
+            (d / "y.txt").write_text(text, encoding="utf-8")
+            with self.subTest(text=text), self.assertRaises(ValueError):
+                cases.read_block_lists(d)
+        shutil.rmtree(d)
+        d.mkdir()
+        (d / "y.txt").write_text(good, encoding="utf-8")
+        self.assertEqual(cases.read_block_lists(d)["y"].functions["fd2_a"][1], frozenset([0, 1]))
+
+
 class CaseTable(unittest.TestCase):
     def test_battle_cases(self):
         table = cases.read_cases()
@@ -480,6 +543,30 @@ class CaseTable(unittest.TestCase):
             sched = keyinj.parse(table[name].sched.read_text(encoding="utf-8"))
             self.assertEqual(head, "# schedule %s keys %d" % (wgd.digest(sched.payload()),
                                                                len(sched.keys)), name)
+
+    def test_block_lists_belong_to_cases(self):
+        table = cases.read_cases()
+        lists = cases.read_block_lists()
+        self.assertTrue(lists)
+        for name, lst in lists.items():
+            self.assertIn(name, table)
+            self.assertTrue(lst.functions and all(covread.is_game_function(n)
+                                                  for n in lst.functions), name)
+            head = (cases.BLOCKS / (name + ".txt")).read_text(encoding="utf-8").splitlines()[1]
+            sched = keyinj.parse(table[name].sched.read_text(encoding="utf-8"))
+            self.assertEqual(head, "# schedule %s keys %d" % (wgd.digest(sched.payload()),
+                                                               len(sched.keys)), name)
+            self.assertEqual(lst.keys, len(sched.keys), name)
+
+    def test_block_lists_enter_the_ep_lists_functions(self):
+        """A case's block list and its function list of the -ep coverage build name the same
+        functions, and the same length."""
+        ep, lists = cases.read_coverage(), cases.read_block_lists()
+        both = sorted(set(ep) & set(lists))
+        self.assertTrue(both)
+        for name in both:
+            self.assertEqual(lists[name].entered(), ep[name][1], name)
+            self.assertEqual(lists[name].ticks, ep[name][0], name)
 
 
 if __name__ == "__main__":

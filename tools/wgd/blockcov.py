@@ -35,7 +35,13 @@ time. No asm_align gate: the coverage build's code pages are written at run time
 _TEXT is checked against the reference build of the same src/ instead.
 
 Output: workspace/wgd/blockcov/ref/out/ (the reference build), workspace/wgd/blockcov/cov/out/
-FD2.EXE, fd2.map and blockcov.json (the starts and the layout the reader needs).
+FD2.EXE, fd2.map and blockcov.json (the starts and the layout the reader needs, and every game
+function's code_compare fingerprint in the reference build).
+
+Changed blocks (changed_blocks, changed_report; cases.py run --cov --changes): a code_compare
+result whose newer build is the reference build (checked by the EXE's sha256) names changed
+instructions by that build's addresses, which are the coverage build's too; each lies in one
+block (block_members), and whether the block ran is read from this differential's bitmaps.
 
 Usage:
   python tools/wgd/blockcov.py build
@@ -556,6 +562,7 @@ def build(timeout: int = 300) -> int:
             "instructions": starts["instructions"],
             "entries": {f: a for f, a in starts["entries"].items()},
             "functions": starts["functions"],
+            "fingerprints": fingerprints(R, starts["functions"]),
             "unreached": [[a, f, s] for a, f, s in starts["unreached"]], "text": text}
     INFO.write_text(json.dumps(info, indent=0), encoding="utf-8")
     print("blockcov: %d game functions, %d instructions, %d block starts, span 0x%X, COVT %d "
@@ -563,6 +570,11 @@ def build(timeout: int = 300) -> int:
           % (len(starts["functions"]), starts["instructions"], lay["starts"], lay["span"],
              lay["size"], text["fixups"], text["moved_data_fixups"], len(starts["unreached"])))
     return 0
+
+
+def fingerprints(B: CC.Build, functions) -> dict:
+    """{fn: code_compare's fingerprint of fn in B} (compare.json's fingerprints of that build)."""
+    return {fn: CC.fingerprint(B.function_tokens(fn)[0]) for fn in functions}
 
 
 def text_end(map_path: Path) -> int:
@@ -703,6 +715,155 @@ def read_run(run_dir: Path, info: dict | None = None) -> dict:
            "partial": sorted(f for f in entered if not hs.issuperset(info["functions"][f])),
            "hits": sorted(hits)}
     (run_dir / RUN_OUT).write_text(json.dumps(out, indent=0), encoding="utf-8")
+    return out
+
+
+# --- the changed blocks of a rewrite ---------------------------------------------------------
+
+# why a changed instruction or block goes to the static-review list
+NOT_RUN = "案例集沒有走到"
+NOT_WALKED = "不在區塊涵蓋的走訪內"
+NOT_GAME = "不是遊戲函式，沒有區塊涵蓋"
+REMOVED_FUNCTION = "只有改寫前的建置有這個函式"
+REMOVED_DATA = "只有改寫前的建置有這個資料區段"
+UNREFERENCED_DATA = "改變的資料區段沒有被任何受影響的函式引用"
+HEADER = "LE 標頭改變"
+
+
+def block_members(B: CC.Build, fn: str) -> dict:
+    """{walked instruction of fn: the start of its block}. A block runs from its start through
+    the instructions that follow it in address order, up to the next start, an instruction that
+    ends the path or jumps, or an address the walk did not reach; every walked instruction lies
+    in exactly one block of the function."""
+    leaders, order = function_blocks(B, fn)
+    walked, ls = set(order), set(leaders)
+    out = {}
+    for s in leaders:
+        a = s
+        while True:
+            if a in out:
+                raise BlockError("%s: 0x%X lies in the blocks of 0x%X and 0x%X" % (fn, a, out[a], s))
+            out[a] = s
+            d = B.decode(a)
+            if d.kind in ("end", "bad", "jmp"):
+                break
+            a += d.size
+            if a in ls or a not in walked:
+                break
+    if set(out) != walked:
+        raise BlockError("%s: walked instructions in no block, first 0x%X"
+                         % (fn, min(walked - set(out))))
+    return out
+
+
+def changed_blocks(compare: dict, info: dict, B: CC.Build) -> dict:
+    """The blocks of the reference build B (described by `info`, blockcov.json) that a
+    code_compare result (`compare`, compare.json, whose newer build has B's machine code) marks
+    changed: {"functions": {fn: {"why", "blocks": [starts], "outside": [addresses]}},
+    "not_game": [functions], "other": [{"item", "reason"}]}.
+      why "changed": a function of both builds whose code differs; its blocks are those holding
+        an instruction of changed_instructions, and for a deletion also the instruction before
+        it in code_compare's walk order (the deleted instructions sat between the two; outside:
+        such an instruction no block walk reaches, e.g. one walked only from a fixup target of
+        the function's window)
+      why "new": a function only the newer build has; every block
+      why "data": a function whose code is the same but that refers to a differing data
+        segment; the blocks holding an instruction that refers to one (every block when none is
+        found: the reference was in the older build only)
+    A function of `compare` that is no game function (CRT, vendor) has no blocks: not_game.
+    What no block can stand for goes to `other`: functions and data segments only the older
+    build has, differing or new data segments no function of the lists above refers to (only
+    data refers to them), and LE header differences."""
+    want_sha = info["reference"]["sha256"]
+    got_sha = compare.get("new", {}).get("sha256")
+    if got_sha != want_sha:
+        raise BlockError("the newer build of the code_compare result (sha256 %s) is not the "
+                         "reference build of blockcov.json (%s)" % (got_sha, want_sha))
+    funcs = compare["functions"]
+    data = set(compare["data"]["different"]) | set(compare["data"]["only_new"])
+    want = [(fn, "changed") for fn in funcs["different"]] + \
+        [(fn, "new") for fn in funcs["only_new"]] + \
+        [(fn, "data") for fn in funcs["affected_by_data"]]
+    out, not_game, referenced = {}, [], set()
+    for fn, why in want:
+        if fn not in B.functions:
+            raise BlockError("%s is not a function of the reference build" % fn)
+        toks, order = B.function_tokens(fn)
+        for t in toks:
+            referenced |= CC.ref_names(t[1])
+        if fn not in info["functions"]:
+            not_game.append(fn)
+            continue
+        members = block_members(B, fn)
+        starts = info["functions"][fn]
+        if sorted(set(members.values())) != sorted(starts):
+            raise BlockError("%s: the block walk differs from blockcov.json" % fn)
+        if why == "changed":
+            addrs = []
+            for c in compare["changed_instructions"][fn]:
+                a = int(c["addr"], 16) if c["addr"] is not None else starts[0]
+                addrs.append(a)
+                if c["kind"] == "delete" and a in order and order.index(a) > 0:
+                    addrs.append(order[order.index(a) - 1])
+        elif why == "new":
+            addrs = list(starts)
+        else:
+            addrs = [a for t, a in zip(toks, order) if CC.ref_names(t[1]) & data] or list(starts)
+        blocks = sorted({members[a] for a in addrs if a in members})
+        outside = sorted({a for a in addrs if a not in members})
+        out[fn] = {"why": why, "blocks": blocks, "outside": outside}
+    other = [{"item": fn, "reason": REMOVED_FUNCTION} for fn in funcs["only_old"]]
+    other += [{"item": d, "reason": REMOVED_DATA} for d in compare["data"]["only_old"]]
+    other += [{"item": d, "reason": UNREFERENCED_DATA} for d in sorted(data - referenced)]
+    other += [{"item": h, "reason": HEADER} for h in compare.get("header", [])]
+    return {"functions": out, "not_game": sorted(not_game), "other": other}
+
+
+def changed_report(changed: dict, info: dict, hits_by_case: dict) -> dict:
+    """Whether the changed blocks ran in this differential. hits_by_case: {case: block starts
+    the run of that case executed (blocks.json "hits")}. -> {"functions": {fn: {"status": "all"
+    (every changed block ran) | "partial" (some did not) | "not entered" (no case ran its entry
+    block), "why", "blocks": [{"start", "ordinal", "cases"}]}}, "static_review": [{"function",
+    "start" or "address", "ordinal", "reason"} or, for what has no block (changed_blocks
+    "other"), {"item", "reason"}]}; ordinal = the block's place in the function's
+    walk order (its index in blockcov.json functions[fn])."""
+    by_block = {}
+    for case, hs in sorted(hits_by_case.items()):
+        for a in hs:
+            by_block.setdefault(a, []).append(case)
+    funcs, review = {}, []
+    for fn, c in sorted(changed["functions"].items()):
+        starts = info["functions"][fn]
+        rows = [{"start": "%08x" % b, "ordinal": starts.index(b), "cases": by_block.get(b, [])}
+                for b in c["blocks"]]
+        if starts[0] not in by_block:
+            status = "not entered"
+        else:
+            status = "partial" if any(not r["cases"] for r in rows) else "all"
+        funcs[fn] = {"status": status, "why": c["why"], "blocks": rows,
+                     "outside": ["%08x" % a for a in c["outside"]]}
+        review += [{"function": fn, "start": r["start"], "ordinal": r["ordinal"],
+                    "reason": NOT_RUN} for r in rows if not r["cases"]]
+        review += [{"function": fn, "address": "%08x" % a, "reason": NOT_WALKED}
+                   for a in c["outside"]]
+    review += [{"function": fn, "reason": NOT_GAME} for fn in changed["not_game"]]
+    review += [{"item": o["item"], "reason": o["reason"]} for o in changed["other"]]
+    return {"functions": funcs, "static_review": review}
+
+
+def report_lines(rep: dict) -> list[str]:
+    """The report of changed_report, one line per function and per static-review item."""
+    out = []
+    for fn, r in rep["functions"].items():
+        missed = [b for b in r["blocks"] if not b["cases"]]
+        out.append("%-44s %-11s %-7s %d changed blocks%s" % (
+            fn, r["status"], r["why"], len(r["blocks"]),
+            ", not run: " + " ".join("#%d@%s" % (b["ordinal"], b["start"]) for b in missed)
+            if missed and r["status"] == "partial" else ""))
+    for s in rep["static_review"]:
+        out.append("static review: %s %s (%s)" % (
+            s.get("function", s.get("item")), "#%d@%s" % (s["ordinal"], s["start"])
+            if "start" in s else s.get("address", ""), s["reason"]))
     return out
 
 

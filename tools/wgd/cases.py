@@ -1,26 +1,35 @@
 #!/usr/bin/env python3
-"""cases.py -- the whole-game differential case set: run cases, keep their coverage lists, and pick
+"""cases.py -- the whole-game differential case set: run cases, keep their block lists, and pick
 the shortest set of cases that enters every function of a change.
 
 A case is a save and a key schedule (tests/wgd/cases.tsv); the save is a real save or one derived
-from it at run time (deadsave.py). `run` builds the rebuild from the
-current src/ (tools/fd2_build/build_fd2.py --map), runs every case on the rebuild and compares it
-with the original (wgd.py). The original's side is its saved result (origcache.py), run and saved
-when the cache has none or it is out of date; --both runs the original too, for diagnosis (its
-snapshots) and for checking the cache. With --cov it also builds the coverage build (covbuild.py),
-runs every case on it, compares that run with the original too, and writes the case's coverage
-list, tests/wgd/coverage/<case>.txt: the game functions the coverage build entered, and the
-case's length, the BIOS ticks the original took to read every key. A coverage list is written
-only for a case whose original run read every key and whose coverage run agrees with it at every
-checkpoint.
+from it at run time (deadsave.py). `run` builds the production rebuild from the current src/
+(tools/fd2_build/build_fd2.py --map), runs every case on it and compares it with the original
+(wgd.py). The original's side is its saved result (origcache.py), run and saved when the cache
+has none or it is out of date; --both runs the original too, for diagnosis (its snapshots) and
+for checking the cache.
 
-`select` reads the coverage lists and picks the set of cases that together enter every given
-function at the least total length (an exact weighted set cover, scipy.optimize.milp). Functions
-no case enters are listed apart: whole-game differential does not reach them.
+With --cov the rebuild's side is the block-coverage build of the current src/ (blockcov.py)
+instead: each run is compared with the original and its hit bitmap read (blocks.json), and the
+case's block list is written, tests/wgd/blocks/<case>.txt: per game function whose entry block
+ran, its code_compare fingerprint in this build and the places in its block walk of the blocks
+that ran; and the case's length, the BIOS ticks the original took to read every key. A block list
+is written only for a case whose original run read every key and whose coverage run read them
+all too and agrees with it at every checkpoint. --changes COMPARE.json (a code_compare result
+whose newer build is the current src/) then reports, per changed function, whether this run's
+cases ran its changed blocks (blockcov.changed_report), to workspace/wgd/changed_blocks.json.
+
+`select` reads the block lists and picks the set of cases that together enter every given
+function at the least total length (an exact weighted set cover, scipy.optimize.milp). Whether a
+case enters a function does not depend on the fingerprints: every rewrite must behave as the
+original, so the functions a case enters do not change. Functions no case enters are listed
+apart: whole-game differential does not reach them. The block details of a function are usable
+only while its fingerprint is that of the current build (block_details).
 
 Usage:
   python tools/wgd/cases.py list
-  python tools/wgd/cases.py run [CASE ...] [--all] [--cov] [--jobs 4] [--both]
+  python tools/wgd/cases.py run [CASE ...] [--all] [--cov [--changes COMPARE.json]] [--jobs 4]
+                                [--both]
   python tools/wgd/cases.py select FUNCTION ... [--file NAMES.txt] [--run] [--jobs 4] [--both]
 """
 from __future__ import annotations
@@ -37,8 +46,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parents[1] / "tools" / "fd2_build"))
+import blockcov  # noqa: E402
 import build_fd2  # noqa: E402
-import covbuild  # noqa: E402
 import deadsave  # noqa: E402
 import dosrun  # noqa: E402
 import keyinj  # noqa: E402
@@ -48,6 +57,8 @@ import wgd  # noqa: E402
 REPO = HERE.parents[1]
 TABLE = REPO / "tests" / "wgd" / "cases.tsv"
 COVERAGE = REPO / "tests" / "wgd" / "coverage"
+BLOCKS = REPO / "tests" / "wgd" / "blocks"
+CHANGED = "changed_blocks.json"
 
 
 @dataclass(frozen=True)
@@ -115,6 +126,126 @@ def read_coverage(directory: Path = COVERAGE) -> dict:
     return out
 
 
+# --- block lists -----------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class BlockList:
+    ticks: int                  # the case's length (the original's BIOS ticks to read every key)
+    keys: int
+    functions: dict             # entered game function -> (fingerprint, frozenset of ordinals)
+
+    def entered(self) -> frozenset:
+        return frozenset(self.functions)
+
+
+def ordinal_text(ordinals) -> str:
+    """Sorted ordinals as runs: 0-3,5,8-9."""
+    out, xs = [], sorted(set(ordinals))
+    i = 0
+    while i < len(xs):
+        j = i
+        while j + 1 < len(xs) and xs[j + 1] == xs[j] + 1:
+            j += 1
+        out.append(str(xs[i]) if i == j else "%d-%d" % (xs[i], xs[j]))
+        i = j + 1
+    return ",".join(out)
+
+
+def parse_ordinals(text: str) -> frozenset:
+    """The ordinals of ordinal_text's writing; any other writing (unsorted, overlapping or
+    adjacent runs, a run of one written a-a, a dangling '-') is refused."""
+    out = set()
+    for part in text.split(","):
+        lo, dash, hi = part.partition("-")
+        if not lo.isdigit() or (dash and not hi.isdigit()):
+            raise ValueError("bad ordinal run %r" % part)
+        lo, hi = int(lo), int(hi) if dash else int(lo)
+        if lo > hi:
+            raise ValueError("bad ordinal run %r" % part)
+        out.update(range(lo, hi + 1))
+    if ordinal_text(out) != text:
+        raise ValueError("ordinals %r are not written as sorted, separate runs" % text)
+    return frozenset(out)
+
+
+def block_list_lines(blocks: dict, info: dict) -> list[str]:
+    """One line per game function whose entry block ran (blocks.json `blocks` of a run of the
+    block-coverage build described by `info`): name, fingerprint, the ordinals in its block walk
+    (blockcov.json functions[fn]) of the blocks that ran, its shared blocks included."""
+    hits = set(blocks["hits"])
+    out = []
+    for fn in sorted(blocks["functions"]):
+        starts = info["functions"][fn]
+        ords = [i for i, a in enumerate(starts) if a in hits]
+        if not ords or ords[0] != 0:
+            raise ValueError("%s is listed as entered but its entry block did not run" % fn)
+        out.append("%s %s %s" % (fn, info["fingerprints"][fn], ordinal_text(ords)))
+    return out
+
+
+def write_block_list(case: Case, blocks: dict, info: dict, ticks: int, keys: int,
+                     directory: Path = BLOCKS) -> Path:
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / (case.name + ".txt")
+    sched = keyinj.parse(case.sched.read_text(encoding="utf-8"))
+    head = ["# %s: blocks the block-coverage build ran (tools/wgd/cases.py run --cov); per entered "
+            "function: fingerprint, ordinals in its block walk" % case.name,
+            "# schedule %s keys %d" % (wgd.digest(sched.payload()), keys),
+            "# ticks %d" % ticks]
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(head + block_list_lines(blocks, info)) + "\n")
+    return path
+
+
+def remove_block_list(case: Case, directory: Path = BLOCKS) -> bool:
+    """Delete the case's block list (a --cov run of the current src/ did not qualify to write
+    one, so the old list no longer stands for this build); True if there was one."""
+    p = directory / (case.name + ".txt")
+    if p.exists():
+        p.unlink()
+        return True
+    return False
+
+
+def read_block_lists(directory: Path = BLOCKS) -> dict:
+    """case -> BlockList."""
+    out = {}
+    for p in sorted(directory.glob("*.txt")):
+        ticks = keys = None
+        funcs = {}
+        for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+            if line.startswith("# ticks "):
+                parts = line.split()
+                if len(parts) != 3 or not parts[2].isdigit():
+                    raise ValueError("%s:%d: bad ticks line %r" % (p, n, line))
+                ticks = int(parts[2])
+            elif line.startswith("# schedule "):
+                parts = line.split()
+                if len(parts) != 5 or parts[3] != "keys" or not parts[4].isdigit():
+                    raise ValueError("%s:%d: bad schedule line %r" % (p, n, line))
+                keys = int(parts[4])
+            elif line and not line.startswith("#"):
+                parts = line.split()
+                if len(parts) != 3 or parts[0] in funcs or len(parts[1]) != 64:
+                    raise ValueError("%s:%d: bad line %r" % (p, n, line))
+                ords = parse_ordinals(parts[2])
+                if 0 not in ords:
+                    raise ValueError("%s:%d: %s without its entry block" % (p, n, parts[0]))
+                funcs[parts[0]] = (parts[1], ords)
+        if ticks is None or ticks <= 0 or keys is None:
+            raise ValueError("%s has no positive '# ticks' line or no '# schedule' line" % p)
+        out[p.stem] = BlockList(ticks, keys, funcs)
+    return out
+
+
+def block_details(lst: BlockList, fingerprints: dict) -> dict:
+    """{entered function: the ordinals of its blocks that ran, or None when the record is out of
+    date (its fingerprint is not the one in `fingerprints`, the current build's: its ordinals
+    may then name other blocks)}."""
+    return {fn: ords if fingerprints.get(fn) == fp else None
+            for fn, (fp, ords) in lst.functions.items()}
+
+
 # --- selection -------------------------------------------------------------------------------
 
 def select(targets, coverage: dict) -> tuple[list[str], list[str]]:
@@ -151,20 +282,42 @@ def build_rebuild() -> tuple[Path, Path]:
     return out / "FD2.EXE", out / "fd2.map"
 
 
+def cov_side(case: str, tag: str, sav: Path, sched: Path, exe: Path, mp: Path, cycles: str,
+             info: dict) -> dict:
+    """One run of the block-coverage build, its bitmap read into blocks.json before anything
+    prunes the run's last snapshot."""
+    meta = wgd.run_side(case, tag, sav, sched, exe, mp, cycles, True)
+    meta["blocks"] = blockcov.read_run(wgd.WORK / case / tag, info)
+    return meta
+
+
 def run_cases(cases: list[Case], cov: bool, jobs: int, cycles: str = wgd.DEFAULT_CYCLES,
-              coverage_dir: Path = COVERAGE, both: bool = False, rebuild=None,
-              namespace: str = origcache.NAMESPACE) -> list[dict]:
-    """Run every case on the rebuild (and the coverage build with cov) and compare it with the
-    original, keep the snapshots the comparisons keep, and with cov write the coverage lists.
-    The original's side comes from the original-result cache (origcache.py), run and saved when
-    the cache has none; with `both` it is run afresh and the cache is not touched. `rebuild`:
-    (FD2.EXE, map) of a rebuild already built, else the current src/ is built."""
-    exe, mp = rebuild or build_rebuild()
-    sides = [("rebuild", exe, mp)]
+              blocks_dir: Path = BLOCKS, both: bool = False, rebuild=None,
+              namespace: str = origcache.NAMESPACE, changes: dict | None = None) -> list[dict]:
+    """Run every case on the production rebuild, or with cov on the block-coverage build, and
+    compare it with the original, keep the snapshots the comparisons keep, and with cov write
+    the block lists and, given `changes` (a code_compare result, compare.json), the report of the
+    changed blocks (workspace/wgd/changed_blocks.json). The original's side comes from the original-result cache
+    (origcache.py), run and saved when the cache has none; with `both` it is run afresh and the
+    cache is not touched. `rebuild`: (FD2.EXE, map) of a production rebuild already built, else
+    the current src/ is built (not used with cov: blockcov.build builds the current src/)."""
+    info = changed = None
+    if cov and rebuild is not None:     # checked before any build
+        raise ValueError("with cov the block-coverage build of the current src/ runs, not `rebuild`")
     if cov:
-        if covbuild.build():
-            raise SystemExit("coverage build failed")
-        sides.append(("cov", covbuild.EXE, covbuild.MAP))
+        if blockcov.build():
+            raise SystemExit("block-coverage build failed")
+        info = blockcov.load_info()
+        if changes is not None:     # before the runs: a result of another build fails at once
+            changed = blockcov.changed_blocks(changes, info,
+                                              blockcov.CC.Build(blockcov.REF_EXE, blockcov.REF_MAP))
+        blockcov.reference_bases()  # once, before the runs (one process fills the cache)
+        sides = [("cov", blockcov.EXE, blockcov.MAP)]
+    else:
+        if changes is not None:
+            raise ValueError("changes need the block-coverage build (cov)")
+        exe, mp = rebuild or build_rebuild()
+        sides = [("rebuild", exe, mp)]
     with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
         jobs_ = {}
         for c in cases:
@@ -177,8 +330,12 @@ def run_cases(cases: list[Case], cov: bool, jobs: int, cycles: str = wgd.DEFAULT
                 jobs_[(c.name, "orig")] = pool.submit(
                     origcache.original, c.name, sav, c.sched, cycles, True, None, namespace)
             for tag, e, m in sides:
-                jobs_[(c.name, tag)] = pool.submit(wgd.run_side, c.name, tag, sav, c.sched,
-                                                   e, m, cycles, True)
+                if cov:
+                    jobs_[(c.name, tag)] = pool.submit(cov_side, c.name, tag, sav, c.sched,
+                                                       e, m, cycles, info)
+                else:
+                    jobs_[(c.name, tag)] = pool.submit(wgd.run_side, c.name, tag, sav, c.sched,
+                                                       e, m, cycles, True)
         meta, errors = {}, {}
         for key, j in jobs_.items():
             try:
@@ -195,7 +352,9 @@ def run_cases(cases: list[Case], cov: bool, jobs: int, cycles: str = wgd.DEFAULT
                 row[tag] = {"agree": False, "judged": 0, "checkpoints": 0,
                             "first_inconsistency": "run failed"}
             row["ticks"] = None
-            row["coverage_written"] = False
+            if cov:
+                row["blocks_written"] = False
+                row["blocks_removed"] = remove_block_list(c, blocks_dir)
             summary.append(row)
             continue
         results = []
@@ -211,18 +370,25 @@ def run_cases(cases: list[Case], cov: bool, jobs: int, cycles: str = wgd.DEFAULT
         orig, row["original"] = meta[(c.name, "orig")]
         row["ticks"] = orig.get("done_tick")
         if cov:
-            ok = row["cov"]["agree"] and orig["ended"] == "done" and row["ticks"]
+            blocks = meta[(c.name, "cov")]["blocks"]
+            row["blocks"], row["functions"] = blocks["blocks"], len(blocks["functions"])
+            ok = (row["cov"]["agree"] and orig["ended"] == "done" and row["ticks"]
+                  and blocks["keys_read"] == orig["keys"])
             if ok:
-                data = json.loads((wgd.WORK / c.name / "cov" / "coverage.json").read_text(
-                    encoding="utf-8"))
-                if data["keys_read"] != orig["keys"]:
-                    ok = False
-                else:
-                    write_coverage(c, data["functions"], row["ticks"], orig["keys"],
-                                   coverage_dir)
-                    row["functions"] = len(data["functions"])
-            row["coverage_written"] = bool(ok)
+                write_block_list(c, blocks, info, row["ticks"], orig["keys"], blocks_dir)
+            else:
+                row["blocks_removed"] = remove_block_list(c, blocks_dir)
+            row["blocks_written"] = bool(ok)
         summary.append(row)
+    rep = None
+    if changed is not None:
+        # every run whose bitmap was read: the blocks it ran did run, whatever the comparison
+        hits = {c.name: meta[(c.name, "cov")]["blocks"]["hits"] for c in cases
+                if (c.name, "cov") in meta}
+        rep = blockcov.changed_report(changed, info, hits)
+        rep["cases"] = sorted(hits)
+        rep["failed_cases"] = sorted(c.name for c in cases if c.name not in hits)
+        (wgd.WORK / CHANGED).write_text(json.dumps(rep, indent=1), encoding="utf-8")
     (wgd.WORK / "cases_summary.json").write_text(json.dumps(summary, indent=1),
                                                  encoding="utf-8")
     for row in summary:
@@ -230,7 +396,17 @@ def run_cases(cases: list[Case], cov: bool, jobs: int, cycles: str = wgd.DEFAULT
             row["case"], row.get("original", "-"), row["ticks"], "  ".join(
             "%s %s %d/%d" % (t, "agree" if row[t]["agree"] else "DIFFER", row[t]["judged"],
                              row[t]["checkpoints"]) for t, _, _ in sides)
-            + ("  coverage %s" % row.get("functions", "NOT WRITTEN") if cov else "")))
+            + ("  blocks %s functions %s list %s" % (
+                row.get("blocks", "-"), row.get("functions", "-"),
+                "written" if row["blocks_written"] else
+                "NOT WRITTEN, old list removed" if row.get("blocks_removed") else "NOT WRITTEN")
+               if cov else "")))
+    if rep is not None:
+        print("changed blocks (cases %s%s):" % (
+            " ".join(rep["cases"]) or "-",
+            "; runs failed: " + " ".join(rep["failed_cases"]) if rep["failed_cases"] else ""))
+        for line in blockcov.report_lines(rep):
+            print("  " + line)
     return summary
 
 
@@ -241,7 +417,11 @@ def main(argv=None) -> int:
     p = sub.add_parser("run", help="run cases on the original and the rebuild, then compare")
     p.add_argument("case", nargs="*")
     p.add_argument("--all", action="store_true")
-    p.add_argument("--cov", action="store_true", help="also the coverage build; write coverage")
+    p.add_argument("--cov", action="store_true",
+                   help="run the block-coverage build; write the block lists")
+    p.add_argument("--changes", type=Path, metavar="COMPARE.json",
+                   help="with --cov: report whether the changed blocks of this code_compare "
+                        "result ran")
     p.add_argument("--jobs", type=int, default=4, help="DOSBox-X runs at the same time")
     p.add_argument("--cycles", default=wgd.DEFAULT_CYCLES)
     both_help = ("run the original too instead of taking its cached result (diagnosis, keeps "
@@ -257,21 +437,26 @@ def main(argv=None) -> int:
 
     cases = read_cases()
     if args.cmd == "list":
-        cov = read_coverage()
+        lists = read_block_lists()
         for c in cases.values():
             print("%-20s %-36s %-36s %s" % (
                 c.name, c.save_cell(), c.sched.relative_to(REPO).as_posix(),
-                "ticks %d, %d functions" % (cov[c.name][0], len(cov[c.name][1]))
-                if c.name in cov else "no coverage list"))
+                "ticks %d, %d functions" % (lists[c.name].ticks, len(lists[c.name].functions))
+                if c.name in lists else "no block list"))
         return 0
     if args.cmd == "run":
         if args.all == bool(args.case):
             ap.error("give case names or --all")
+        if args.changes and not args.cov:
+            ap.error("--changes needs --cov")
         unknown = [n for n in args.case if n not in cases]
         if unknown:
             ap.error("unknown cases: %s" % ", ".join(unknown))
         chosen = list(cases.values()) if args.all else [cases[n] for n in args.case]
-        summary = run_cases(chosen, args.cov, args.jobs, args.cycles, both=args.both)
+        changes = (json.loads(args.changes.read_text(encoding="utf-8"))
+                   if args.changes else None)
+        summary = run_cases(chosen, args.cov, args.jobs, args.cycles, both=args.both,
+                            changes=changes)
         bad = [r for r in summary if not all(r[t]["agree"] for t in ("rebuild", "cov") if t in r)]
         return 1 if bad else 0
     names = list(args.function)
@@ -280,10 +465,10 @@ def main(argv=None) -> int:
                   if ln.strip() and not ln.startswith("#")]
     if not names:
         ap.error("give function names or --file")
-    cov = {c: v for c, v in read_coverage().items() if c in cases}
+    cov = {c: (v.ticks, v.entered()) for c, v in read_block_lists().items() if c in cases}
     missing = [n for n in cases if n not in cov]
     if missing:
-        print("cases without a coverage list (not considered): %s" % ", ".join(missing))
+        print("cases without a block list (not considered): %s" % ", ".join(missing))
     chosen, uncovered = select(names, cov)
     print("cases (%d, %d ticks): %s" % (len(chosen), sum(cov[c][0] for c in chosen),
                                          " ".join(chosen) or "-"))

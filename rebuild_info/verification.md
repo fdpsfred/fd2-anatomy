@@ -236,7 +236,7 @@ RELOC 看不出來（見「盲點」），這種改動屬於改到 code 或 data
      python tools/wgd/cases.py select <函式> ... --run
      ```
 
-     只有寫了涵蓋名單（`tests/wgd/coverage/`）的案例會被考慮，沒有名單的案例名稱會印出；名單由 `cases.py run --all --cov`
+     只有寫了區塊涵蓋名單（`tests/wgd/blocks/`）的案例會被考慮，沒有名單的案例名稱會印出；名單由 `cases.py run --all --cov`
      寫出。完整案例集（`python tools/wgd/cases.py run --all`）只在里程碑跑。原版那一邊取共用快取中只產生一次的結果，
      只跑重建版；快取沒有或失效的案例才跑原版並存入，這時 DOSBox-X 名額上限必須不超過 4。不一致而要看原版的快照時，
      以 `--both` 重跑那個案例。保存的內容、指紋與失效規則見 `tools/wgd/_index.md`「原版結果快取」。

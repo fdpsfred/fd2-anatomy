@@ -19,6 +19,7 @@ Needs DOSBox-X and Watcom for builds the cache does not have yet.
 """
 from __future__ import annotations
 
+import hashlib
 import shutil
 import struct
 import subprocess
@@ -156,6 +157,10 @@ class Head(unittest.TestCase):
         self.assertTrue(r.identical, r.summary())
         self.assertEqual(r.fingerprints["old"], r.fingerprints["new"])
         self.assertEqual(sorted(r.fingerprints["new"]), sorted(self.B.functions))
+        # the report names each build's EXE by the sha256 of its bytes on disk
+        j = r.as_json(self.B, self.B)
+        want = hashlib.sha256((self.dir / "FD2.EXE").read_bytes()).hexdigest()
+        self.assertEqual((j["old"]["sha256"], j["new"]["sha256"]), (want, want))
 
     def test_mutate_every_walked_byte(self):
         B = self.B
