@@ -26,7 +26,6 @@ import argparse
 import io
 import os
 import re
-import subprocess
 import sys
 import time
 from pathlib import Path
@@ -42,6 +41,8 @@ OUT = EXE_DIR / "out"
 OBJ = OUT / "obj"
 sys.path.insert(0, str(ROOT / "tools" / "dosbox_slots"))
 import dosbox_slots  # noqa: E402  (the shared cap on DOSBox-X processes)
+sys.path.insert(0, str(ROOT / "tools" / "fd2_diff"))
+import make_pro_obj  # noqa: E402  (__PRO of the coverage build)
 
 # ABI-identical to production (build_fd2.py CF) PLUS -DFD2_REPLAY and the extra
 # include dirs: -i=include is C:\include = src/include; -i=G: is tests/play (for
@@ -163,6 +164,15 @@ def parse_undefined(txt):
     return sorted(syms)
 
 
+# The coverage build: -ep makes every function call __PRO from its prologue. FD2_PORTABLE_C: the
+# hand-assembly functions (fd2_save_compute_checksum, fd2_save_crypt_buffer,
+# fd2_apply_palette_remap_run) are a frameless C wrapper around #pragma aux assembly that builds
+# its own frame and reads its arguments at [ebp+8]; -ep gives the wrapper a frame of its own, so
+# the assembly would read the return address as its first argument. Their portable C versions
+# are used instead (the same as tools/wgd/covbuild.py).
+COV_CF = " -ep -DFD2_COV -DFD2_PORTABLE_C"
+
+
 def build(cov=False, timeout=300, gate=True):
     """Build FD2RP.EXE from SRC into EXE_DIR. gate: True = the asm_align gate with the judge's
     files in tests/asm_align/; a (functions, records) pair = the gate with those files; False =
@@ -174,14 +184,12 @@ def build(cov=False, timeout=300, gate=True):
     OBJ.mkdir(parents=True, exist_ok=True)
     items = src_obj_list()
     if cov:
-        subprocess.run([sys.executable, str(ROOT / "tools/fd2_diff/make_pro_obj.py")], check=True)
-        (EXE_DIR / "fd2cov.obj").write_bytes(
-            (ROOT / "workspace/fd2_diff/fd2cov.obj").read_bytes())
+        (EXE_DIR / "fd2cov.obj").write_bytes(make_pro_obj.build())
 
     io.open(EXE_DIR / "fd2rp.lnk", "w", encoding="latin-1", newline="\n").write(gen_lnk(items, cov))
     io.open(EXE_DIR / "build.bat", "w", encoding="latin-1", newline="\r\n").write(gen_build_bat(items))
     conf = EXE_DIR / "fd2rp.conf"
-    io.open(conf, "w", encoding="latin-1", newline="\n").write(gen_conf(CF + " -ep -DFD2_COV" if cov else CF))
+    io.open(conf, "w", encoding="latin-1", newline="\n").write(gen_conf(CF + COV_CF if cov else CF))
 
     exe, done, bout = OUT / EXE_NAME, OUT / "build.done", OUT / "build.out"
     for f in (exe, done, bout, OUT / "FD2RP.MAP"):

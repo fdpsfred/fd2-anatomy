@@ -19,11 +19,12 @@
 | `newgame.py` | CH01 新遊戲排程：`probe` 以原版或重建版跑一次並報告抵達戰場時的已讀鍵數與序章的 Enter 數 K，`write --enters K` 寫出 `tests/wgd/ch01_new_game.sched`（見「CH01 新遊戲案例」） |
 | `covbuild.py` | 涵蓋率版建置：`tools/fd2_build/build_fd2.py` 的同一套建置加上 wcc386 `-ep`、`-DFD2_PORTABLE_C` 與 `fd2cov.obj`（`tools/fd2_diff/make_pro_obj.py`），附 map，輸出 `workspace/wgd/covexe/out/`；src/ 不改。不跑組語逐條比對關卡（`gate=False`）：`-ep` 讓每個函式的入口都多一個 `CALL __PRO`，同一份 src/ 不插樁的正式建置有跑。手寫組語函式用可攜 C 版：正式建置把它們寫成沒有 frame 的 C 外殼包著自己建 frame、從 `[ebp+8]` 讀參數的 `#pragma aux` 組語，`-ep` 會替外殼加上 frame，組語就把返回位址當成第一個參數讀（讀檔的存檔解密因此把整片記憶體 XOR 掉，模擬停住） |
 | `covread.py` | 從一張快照讀出涵蓋率版到當時為止進入過的函式（見「涵蓋率」） |
+| `blockcov.py` | 區塊涵蓋率版（見「區塊涵蓋率」）：`build` 建置正式建置（參考建置）與區塊涵蓋率版並做建置時的檢查，輸出 `workspace/wgd/blockcov/ref/out/` 與 `workspace/wgd/blockcov/cov/out/`（`FD2.EXE`、`fd2.map`、`blockcov.json`）；`read RUN_DIR` 從一次 `wgd.py run` 的 `snap/last.sav` 讀出執行過的區塊並檢查物件實體位址，寫出 `blocks.json`；`verify CASE...` 建置後把案例跑在區塊涵蓋率版上（原版取原版結果快取），讀位元圖、與原版比對、與現有涵蓋名單比對，結果寫到 `workspace/wgd/blockcov/verify.json`；`timing CASE` 先重新建置，再依序輪流跑參考建置與區塊涵蓋率版，量牆鐘時間；`read` 讀的是上一次 `build` 的 `blockcov.json`，沒有時報錯 |
 | `cases.py` | 案例集：`list`、`run`（原版對重建版，`--cov` 再加涵蓋率版並寫涵蓋名單）、`select`（挑出涵蓋全部指定函式、總長度最短的案例集合，`--run` 接著執行） |
 | `settle_check.py` | 穩定判定的真實執行檢查：`run-original` 以新的 tag 只跑案例的原版（可指定同時幾個），`report` 以 `run.json` 的逐張快照紀錄把兩個 tag 的每個檢查點用現行規則與舊規則（只看結尾連續相同至少兩張）各判一次並列出差異，`same-state` 檢查一個 tag 判成穩定的檢查點與參考 tag 的穩定狀態相同，`extract` 把一個檢查點的快照序列存成測試資料；輸出寫到 `workspace/wgd/settle_check/` |
 | `field_survey.py` | 指定欄位（預設戰場畫面的 9 個純量 `VIEW`）在完整案例集上兩邊不同的統計：讀每個案例 `cases.py run` 留下的兩邊 `checkpoints.json`，不在第一個不一致處停下，逐個兩邊都穩定的檢查點比對；以「欄位 × 案例種類 × 指定的狀態欄位值」分組，列出判定數、不同數、已被例外紀錄涵蓋的數、章節分布與前幾個實例（章節不當分組軸：30 章會讓組數暴增），其他欄位的不一致與某一邊 `missing`／`undecoded` 的檢查點另列；只統計、不判定，輸出寫到 `workspace/wgd/field_survey/` |
 | `testdata/settle/` | 穩定判定的測試資料：真實執行中幾個檢查點的快照序列（`settle_check.py extract`），每份的 `note` 寫明出處與做法；資料不含 `VIEW` 的 9 個純量，測試以資料帶有的欄位當狀態 |
-| `test_wgd.py`、`test_cases.py`、`test_town.py`、`test_newgame.py`、`test_townmenu.py`、`test_field_survey.py`、`test_origcache.py` | 測試（見下） |
+| `test_wgd.py`、`test_cases.py`、`test_town.py`、`test_newgame.py`、`test_townmenu.py`、`test_field_survey.py`、`test_origcache.py`、`test_blockcov.py` | 測試（見下） |
 
 `tools/fd2_diff/run_original.py` 也用 `dosrun.py` 與送鍵 TSR 跑原版，但保留全部快照與畫面，供 `verify_battle_saves.py` 讀取。
 
@@ -118,6 +119,35 @@ enter*K                                             勾選成員、翻過章節�
 涵蓋率版（`covbuild.py`）的每個函式入口是 `push ebp`、`mov ebp,esp`、`call __PRO`；`__PRO` 把這個呼叫的返回位址右移 2 位當位元編號，在 64 KB 的 `fd2cov_bitmap` 中設位元。位元圖在執行中的映像裡，所以任何一張快照都有到當時為止的涵蓋率。`covread.py` 以 capstone 反組譯跑的那支 EXE，找出 map 中每個程式符號本體內第一個 `call __PRO` 的返回位址，再以快照中物件 1 的實體位址換算位元：每個位元只對應一個函式。下列情況直接報錯：遊戲函式沒有 `call __PRO`、兩個返回位址落在同一個位元、返回位址超出位元圖、位元圖中有位元對不上任何呼叫點（物件定位錯誤）。
 
 `wgd.py` 跑涵蓋率版時（map 中有 `fd2cov_bitmap`），從最後一張讀得出位元圖的快照寫出 `coverage.json`。
+
+## 區塊涵蓋率
+
+區塊涵蓋率版（`blockcov.py`）記錄一次執行跑過哪些基本區塊。它是正式建置的同一份 src/、同一套編譯旗標（不加 `-ep`），連結時在 src 物件之後多加一個產生的 `fd2bb.obj`；src/ 不改。`fd2bb.obj` 經 CRT 的 `XI` 初始化表在 `main` 之前執行：以 DPMI 0202h／0203h 掛上例外 3 的處理常式，把每個遊戲函式（`fd2_*`、`main`）每個基本區塊的第一個 byte 換成 `INT 3`（0xCC），原 byte 存進備份區。區塊第一次執行時，處理常式設它的位元、寫回原 byte、把 EIP 退 1，從區塊開頭繼續執行；不是起點的 `INT 3`（同一起點第二次、範圍外、起點之間、別的程式碼選擇子）交給原本的處理常式。每個區塊最多觸發一次。位元圖在執行中的映像裡，所以整局差分的任何一張快照都有到當時為止的結果。
+
+**區塊起點**從參考建置（同一份 src/ 的正式建置，`workspace/wgd/blockcov/ref/out/`）的 EXE 與 map 求出，是參考建置自己的位址。每個遊戲函式從入口以 `tools/code_compare/` 的走訪（`Build.walk_from`：跟進不是別的入口的分支與呼叫目標，`RET`、間接 `JMP` 等結束路徑）走訪，走到的指令所引用的跳躍表的每個目標也走訪。起點是入口、跳躍表目標、跟進的分支或呼叫目標、條件分支的下一條、呼叫（含間接呼叫）的下一條；走訪沒走到的位址不算（程式碼物件結尾的呼叫之後）。範圍內其餘的 fixup 目標不當起點：`fd2_pathfind_to_destination` 的範圍包住 CLIB `stk` 模組一段沒有名稱、只由 `XI` 表引用的初始化常式。建置時檢查：走到的指令中沒有 `INT 3`（`CC`、`CD 03`）、沒有無法解碼的指令；每個起點都是所有走訪中的指令邊界；範圍內沒走到的 fixup 目標只能由 CRT 的初始化／結束表（`XIB`～`XIE`、`YIB`～`YIE`）引用，否則建置失敗。
+
+**`fd2bb.obj`** 只有一個程式碼段 `COVT`（class CODE，排在 `_TEXT` 之後），依序是初始化常式、處理常式、變數（DS 選擇子、最低起點的位址、原處理常式、狀態）、起點表（相對最低起點的位移）、起點位元圖、命中位元圖與備份區（後兩者沒有 LEDATA，載入時是 0，初始化常式再清一次命中位元圖）。最低起點必須是位址最低的遊戲函式入口（現在是 `main`），它的位址以外部 fixup 取得。初始化常式在 DPMI 失敗時不埋點，狀態變數記下結果（1 = 已埋點，2 = 0202h 失敗，3 = 0203h 失敗）。`XI` 登記一筆（near、優先序 0x40；建置時檢查其餘每一筆的優先序都比它低）。這一筆沒有自己的符號：放在 `XI` 開頭的名稱會改變 CRT 指向 `XIB` 的 fixup 的符號寫法。限制：
+- 例外 3 要用 DPMI 0203h 的例外處理常式：保護模式中斷向量（0205h）收不到 `INT 3`。處理常式進入時的堆疊是 DPMI 0.9 的例外框架（返回位址、錯誤碼之後才是 EIP、CS、EFLAGS），以 `RETF` 返回。
+- `.obj` 必須依 `XIB`、`XI`、`XIE` 的順序宣告這三段：它在程式庫的 `cstart` 之前被看到，wlink 依第一次出現的順序排段，只宣告 `XI` 會讓 `XIB`／`XIE` 排到它後面，CRT 就掃不到任何初始化常式。
+- 不能用 MODEND 起始位址當進入點（wlink 9.5a Error 2030，multiple starting addresses），替換 CRT 的 `cstart` 等於改 vendor 程式碼，所以 `XI` 多出的 6 byte 是唯一無法避免的資料版面差異。
+- 位元圖與備份區不能放進 `DGROUP`：放進去時資料物件在執行時被 DOS/4GW 放到程式碼物件上方，`AIL_internal_register_mix_globals` 呼叫 `fd2_dpmi_lock_region` 時因此多走一條分支。
+
+**建置**（`blockcov.py build`）先建參考建置、求起點、產生 `fd2bb.obj`，再建區塊涵蓋率版，兩者都經 `build_fd2.build()`、附 map、不跑組語逐條比對關卡（區塊涵蓋率版的程式碼頁在執行中被寫過；它的 `_TEXT` 改為和參考建置比，參考建置與正式建置是同一份 src/、同一套旗標）。下列任一項不成立就是建置失敗：
+- map 中 `XIB`、`XI`、`XIE` 相連且依此順序，`XI` 是整數筆，恰有一筆指向 `fd2bb_start`，它是 near、優先序 0x40，其餘每一筆的優先序都比它低。
+- `BEGTEXT` 與 `_TEXT` 在兩邊的位置與大小相同，每個不是 fixup 的 byte 相同，fixup 的位置相同；指向程式碼的 fixup 目標相同；指向資料的 fixup 以 map 的段寫成「所在段＋段內位移」與「結束於此的段的結尾」，任一種寫法相同即可（CRT 指向 `XI` 結尾的指標在兩邊都是 `YI` 的開頭；指向 `_BSS` 結尾的指標在參考建置中也是 `STACK` 的開頭，區塊涵蓋率版的 `STACK` 對齊後多移了 0x10）。段內位移改變的只有指向 `XI` 之後（`YI`、`_BSS` 與它們的結尾）的 fixup；建置時印出各段的個數。
+- 在區塊涵蓋率版上重求的起點與參考建置相同，`COVT` 排在 `_TEXT` 之後，各部分的符號在預期的位移。
+
+`blockcov.json` 記下兩支 EXE 的 sha256、`COVT` 的位置與版面、每個遊戲函式的入口與依走訪順序的起點，讀取時以它為準。
+
+**讀取**（`blockcov.py read RUN_DIR`，`RUN_DIR` 是 `wgd.py run` 的一邊）讀 `snap/last.sav`（最後一張讀得出的快照；`wgd.py compare` 會刪掉它，所以要在比對前讀），確認 `<tag>_exe/FD2.EXE` 就是 `blockcov.json` 描述的那支、參考建置仍是當時那支，然後檢查：狀態是已埋點；快照中的起點位元圖與建置的相同（`COVT` 定位正確）；每個命中的位元都是起點，否則報錯。執行時檢查：快照中每個 LE 物件的實體位址必須等於參考建置執行時的實體位址，不同就報錯。參考建置的位址不寫死，由參考建置實際跑一次短案例（CH01 戰場起點存檔、讀檔、按一次 `Esc`）取得，存在共用快取（namespace `wgd_blockcov_bases`，指紋是參考建置的 EXE、遊戲檔、存檔、排程、送鍵程式與工具鏈、DOSBox-X 執行檔，以及 `blockcov.py`、`dosrun.py`、`keyinj.py`、`snapshot.py`、`decode.py` 的程式內容）。輸出 `RUN_DIR/blocks.json`：快照、已讀鍵數、BIOS tick、物件實體位址、命中的起點、入口區塊被執行過的函式與其中只執行了部分區塊的函式。
+
+**與正式建置的差異**：`_TEXT` 除了指向資料的 fixup 之外逐 byte 相同；`XI` 多 6 byte，使 `YI`、`_BSS` 與 `STACK` 後移；執行時物件的實體位址相同；中斷點觸發可能讓遊戲時間略長（`ch20_end_turn` 讀完全部鍵時多 1 tick：18,203 對正式建置的 18,202）。
+
+**成本**（`timing`，`ch20_end_turn`，一次只跑一個、輪流兩輪）：正式建置 111.7／111.7 秒，區塊涵蓋率版 134.8／135.8 秒，慢 21～22%。建置是兩次正式建置的時間加上求起點約 1 秒；每個案例的位元圖約 20 KB。
+
+**真實案例**（`verify`，原版取原版結果快取）：`ch01_macro_1` 判定的 39 個檢查點、`ch02_town_menu` 的 20 個、`ch01_new_game` 的 3 個都與原版一致；三個案例「入口區塊被執行過的函式」與 `tests/wgd/coverage/` 的 `-ep` 名單逐一相同（250、124、115 個函式，其中只執行了部分區塊的 94、52、39 個；執行的區塊 4,167、2,035、1,499 個）。
+
+整局差分的 `cases.py` 與 `wgd.py` 仍以 `-ep` 的涵蓋率版（`covbuild.py`）寫涵蓋名單。
 
 ## 案例集與挑選
 
@@ -281,3 +311,15 @@ python tools/wgd/test_townmenu.py
 - 排程：23 份排程逐鍵經測試裡依 src/ 寫的地點選單與四格選單模型重播：讀檔前段正確，地點選單上只有 Left 與在正確游標上的熱鍵，從不在出口按 Enter，四格選單只有 Right，「地點 × 服務」18 種各一次，每個服務 30 個隨機鍵且字母表依地點而定、非 Enter 的鍵最多連續 2 個，以 Esc×8 結尾；每個動作的第一鍵延遲 500、其餘 1，檢查點是動作數加 2。熱鍵等於 `src/table/chtab3.c` 中表格初始值的 +1、+2，各章的欄位等於測試自己解密存檔讀出的章節 byte。新遊戲章、戰鬥章、熱鍵是 Esc／Enter 掃描碼或游標超出 0～4 的章被拒；同種子相同、不同種子不同；`tests/wgd/town_menu/` 的排程等於產生器的輸出；案例表有 23 個 `chNN_town_menu`，只有 CH07 是衍生存檔。故意破壞的排程（熱鍵不在它的游標上、多一個 Left、Esc 只有 7 個、四格選單裡按 Left、結尾多一個鍵）重播會失敗。
 - 衍生存檔：指名寫法的解析與錯誤寫法；從真實存檔衍生後，除了指定隊員的旗標、HP 與檢查碼，其餘每個 byte 不變，且檢查碼正確；主角、超出人數的隊員、超出範圍的欄位被拒；案例的衍生存檔寫進指定的工作目錄，一般案例直接用原檔；命令列輸出相同。
 - 實跑：兩邊都讀完全部按鍵、執行後沒有留下遊戲目錄；每個檢查點都判定且一致，都在地點選單（runtime_char 可用長度 0、play-active 0、章節正確），只套用 `town-consumed-flags.md`。CH02 的金錢有變動。CH07：第一個檢查點的名單等於衍生存檔的欄位；最後一個檢查點上兩位陣亡者的陣亡位元已清除、HP 等於最大值，至少一位原本等級 20 以上的隊員等級變成 1（轉職），金錢有變動。
+
+```
+python tools/wgd/test_blockcov.py [-k UnitHandler|UnitStarts|BuildChecks|Live]
+```
+
+需要 DOSBox-X、Watcom 與 LLVM，另需 Python 套件 `keystone-engine`（`blockcov.py` 組譯 `fd2bb.obj` 的程式碼）與 `unicorn`。每次以 `blockcov.build()` 重新建置參考建置與區塊涵蓋率版；`Live` 另把短案例（CH01 戰場起點存檔、讀檔、按一次 `Esc`）跑在區塊涵蓋率版上，寫進清空的 `workspace/wgd/test_blockcov/`。
+
+- 初始化常式與處理常式：組譯出的機器碼依連結後的位址填好欄位，放在 Unicorn 模擬器中、參考建置真實的程式碼物件上執行（平坦的 GDT，int 31h 由測試回應，處理常式在 DPMI 例外框架上進入，CS 是交給 0203h 的選擇子、DS 是別的選擇子）。初始化後恰好每個起點變成 0xCC、其他 byte 不變，備份區是原 byte，狀態是已埋點，交給 0203h 的是處理常式；0203h 失敗時一個 byte 都不改、狀態是 3。處理常式在起點上設位元、寫回原 byte、把框架的 EIP 退回起點並以 `RETF` 回到 DPMI；同一起點第二次、起點之間、範圍前後、別的程式碼選擇子都原封交給原處理常式，不寫任何 byte；最低與最高的起點也正確。
+- 起點：每個函式走到的指令都在 `code_compare` 自己的走訪中，`code_compare` 多走的只有那個未走到目標開始的路徑；從映像直接讀跳躍表（目標本身是 fixup 位置的連續 dword），每個表項都是起點；入口、條件分支與呼叫的下一條、跟進的分支與呼叫目標都是起點，每個遊戲函式都有起點。在走到的指令上寫 0xCC 會被拒；未走到的目標多一個不在初始化表的引用會被拒。
+- `.obj`：從連結後的 EXE 讀回起點表、起點位元圖、基準位址的 fixup 與每個 `COVT` 欄位的 fixup，都與規劃相同。
+- 建置檢查：`_TEXT` 改一個非 fixup byte、改一個指向程式碼的 fixup、把一個指向 `_BSS` 的 fixup 移 4 byte、拿掉一個 fixup、map 中 `_TEXT` 的大小不同，都被拒；`XI` 的項目改成 far、優先序改低、別的項目優先序改成 0x40、拿掉它的 fixup、map 中 `XIE` 排到 `XI` 前面，都被拒；指向 `_BSS` 結尾的位址兩種寫法都有。
+- 實跑：讀完全部按鍵，`blocks.json` 與讀到的相同，入口區塊被執行過的函式含 `main` 與 `fd2_game_main_loop`，每個命中都是起點，物件實體位址等於參考建置的；快照中每個還沒執行的起點仍是 0xCC、執行過的已是原 byte；在快照的複本上多設一個不是起點的位元、把狀態改成 3、改壞起點位元圖、改動物件位址，都被拒；`<tag>_exe` 換成別的 EXE 被拒。

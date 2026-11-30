@@ -183,8 +183,8 @@ def target_of(objs, sorted_addrs, names_at, t: int):
 
 class Dec:
     """One decoded instruction: size, bytes, the relative-branch field (offset, size) and target,
-    and the control kind."""
-    __slots__ = ("size", "bytes", "rel", "target", "kind")
+    the control kind, and whether it is a CALL (direct or indirect)."""
+    __slots__ = ("size", "bytes", "rel", "target", "kind", "call")
 
 
 def module_key(text: str) -> str:
@@ -330,7 +330,7 @@ class Build:
         d = Dec()
         data = bytes(self.image.img[a:a + MAX_INSN])
         it = list(MD.disasm(data, a, 1))
-        d.rel, d.target = None, None
+        d.rel, d.target, d.call = None, None, False
         if not it:
             d.size, d.bytes, d.kind = 1, data[:1], "bad"
             self.cache[a] = d
@@ -349,6 +349,7 @@ class Build:
             d.kind = "jmp" if d.rel else "end"
         elif ins.id == cx.X86_INS_CALL:
             d.kind = "call" if d.rel else "seq"
+            d.call = True
         elif d.rel:
             d.kind = "jcc"
         else:
@@ -356,15 +357,23 @@ class Build:
         self.cache[a] = d
         return d
 
-    def _follow(self, t: int, entry: int) -> bool:
+    def follows(self, t: int, entry: int) -> bool:
+        """Whether the walk for the function at `entry` goes on at the branch / call target t."""
         return self.code_lo <= t < self.code_hi and (t not in self.entries or t == entry)
 
     def walk(self, fn: str) -> list:
         """Addresses of the instructions walked for fn, in walk order."""
         entry, wend = self.functions[fn]
-        order, seen = [], set()
         starts = [entry] + self.extra_starts[bisect.bisect_left(self.extra_starts, entry):
                                              bisect.bisect_left(self.extra_starts, wend)]
+        return self.walk_from(entry, starts)
+
+    def walk_from(self, entry: int, starts, seen: set | None = None) -> list:
+        """Addresses walked from `starts` (in this order) for the function at `entry`, in walk
+        order, under the rules of walk(); addresses already in `seen` (updated) are not walked
+        again."""
+        order = []
+        seen = set() if seen is None else seen
         for s in starts:
             work = [s]
             while work:
@@ -378,9 +387,9 @@ class Build:
                 if d.kind == "end" or d.kind == "bad":
                     succ = []
                 elif d.kind == "jmp":
-                    succ = [d.target] if self._follow(d.target, entry) else []
+                    succ = [d.target] if self.follows(d.target, entry) else []
                 elif d.kind in ("call", "jcc"):
-                    succ = [nxt] + ([d.target] if self._follow(d.target, entry) else [])
+                    succ = [nxt] + ([d.target] if self.follows(d.target, entry) else [])
                 else:
                     succ = [nxt]
                 work.extend(reversed(succ))

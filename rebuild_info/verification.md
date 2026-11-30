@@ -135,8 +135,9 @@ runtime_char）。決定論靠虛擬時鐘（replay 下 `BIOS_TICK_*` 改成每�
 - **兩邊快照的讀法**：重建版沒有獨立的 FAR_DATA（亂數種子在 DGROUP 內），CONST 字串排列也與原版不同，
   原版的 DGROUP 錨點不能用。整局差分對兩邊用同一種讀法：以跑的那支 EXE 的每個 LE 物件初始內容取多組
   64 byte 簽章，在 RAM 中投票定出物件位置（被改寫或含 fixup 的段落自然落選）；符號位置原版依
-  `src/include/` 各 header 中全域宣告的位址註解、重建版依它自己的 wlink map。正式建置加 `-ep` 與 `tools/fd2_diff/make_pro_obj.py` 的 `fd2cov.obj` 即可量測涵蓋率，
-  位元圖在執行中的映像裡，任一張快照都能讀出到當時為止進入過的函式。
+  `src/include/` 各 header 中全域宣告的位址註解、重建版依它自己的 wlink map。函式層級的涵蓋率由正式建置加 `-ep`、`-DFD2_PORTABLE_C`（手寫組語函式改用可攜 C 版）與 `tools/fd2_diff/make_pro_obj.py` 的 `fd2cov.obj` 量測；基本區塊層級由區塊涵蓋率版
+  （`tools/wgd/blockcov.py`：正式建置不加旗標，多連結一個在 `main` 之前把每個區塊開頭換成 `INT 3` 的 .obj）量測。
+  兩者的位元圖都在執行中的映像裡，任一張快照都能讀出到當時為止進入過的函式或執行過的區塊。
 
 **判定**：原版擷取的狀態欄位對重建版 golden 逐欄比對；相符即證明該段流程的重建與原版行為一致（如
 `ch01_intro` 的開場狀態 14 欄全符）。symbol vaddr 從 Ghidra `list_globals` 即時取，`capture.c` 的
@@ -165,7 +166,7 @@ golden 狀態檔（`tests/play/capture.c`）的全部狀態欄位，含游標世
 （`tools/asm_align/`）：src/ 中寫成整個本體內嵌組語的函式，沿控制流執行的指令序列必須與原版逐條相同，編譯器造成的
 版面差異必須與 `tests/asm_align/` 的判斷者紀錄完全吻合，重建版沒有堆疊探測的遊戲函式都要在名單上；不通過就是建置
 失敗。`build_replay.py` 也跑同一關卡。不跑的只有程式碼本來就不是比對對象的建置：涵蓋率版（`-ep` 讓每個函式入口多一個
-`CALL __PRO`）、加 `-DFD2_PORTABLE_C` 的 C 版建置與試做腳本建置的 src 複本（見 `tools/asm_align/_index.md`）。
+`CALL __PRO`）、區塊涵蓋率版（程式碼頁在執行中被寫過；它的 `_TEXT` 改由建置時與同一份 src/ 的正式建置比對，指向資料的 fixup 以所在段與段內位移比、其餘逐 byte 比）、加 `-DFD2_PORTABLE_C` 的 C 版建置與試做腳本建置的 src 複本（見 `tools/asm_align/_index.md`）。
 
 關卡依改動性質分三級。前兩級證明改動真的只改了註解，或只改了名稱、宣告的位置與不配置儲存的宣告；不通過就表示改到了 code 或 data，要改走第三級。
 

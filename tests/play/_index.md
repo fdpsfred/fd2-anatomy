@@ -30,7 +30,7 @@ src/ 端 gated hook:`life/main.c`(init + warmup pin)、`input/input.c`
 - 多鍵命令每注入一鍵都更新 `HB.TXT`,上限 400 鍵,超過即寫 `FAIL.TXT` 結束。
 
 harness 另外寫兩個紀錄檔:`KEYLOG.TXT` 是實際注入的每個按鍵(`KEY <sc> <asc>`,可原樣當腳本重播),
-`PARAM.TXT` 是 `data_fd2_dialog_last_action_text_id_param`(下一頁對話代入的數值)的每次變化。覆蓋率版(`build_replay.py --cov`,`-DFD2_COV`)結束時另寫 `COV.BIN`:`fd2_advance_rng_state` 的執行時位址 + 函式入口位元圖。
+`PARAM.TXT` 是 `data_fd2_dialog_last_action_text_id_param`(下一頁對話代入的數值)的每次變化。覆蓋率版(`build_replay.py --cov`,`-ep -DFD2_COV -DFD2_PORTABLE_C`)結束時另寫 `COV.BIN`:`fd2_advance_rng_state` 的執行時位址 + 函式入口位元圖。
 `INITCH` 以 dispatcher 同表達式 `data_fd2_chapter_init_handler_table[ch]()` 直呼章節 init handler,
 繞過脆弱的選單導覽(引擎在首次 pump 前已就緒、`fd2_load_chapter_battle_data` 自 FDFIELD 重建
 runtime_char,handler 自足);handler 內的對話迴圈 re-entrant 消耗後續 `KEY` 行,回傳即擷取並結束。

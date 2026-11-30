@@ -1,0 +1,842 @@
+#!/usr/bin/env python3
+"""blockcov.py -- the block-coverage build: which basic blocks of the game functions a run executed.
+
+The production build of the same src/ with the same compiler flags (no -ep), linked with one more
+generated object, fd2bb.obj, after the src objects. Through the CRT's XI init table it runs before
+main: it hooks exception 3 (DPMI 0202h / 0203h) and writes INT 3 (0xCC) over the first byte of
+every basic block of every game function (fd2_*, main), keeping the original bytes. The first
+time a block runs, the handler sets the block's bit in a hit bitmap, writes the original byte
+back and resumes at the block; an INT 3 that is not a planted one goes to the previous handler.
+The bitmap lives in the running image, so every whole-game differential snapshot holds the
+blocks run so far.
+
+Block starts come from the production build (the reference build) and are its addresses; the
+coverage build's _TEXT is that build's, byte for byte but for the fixups that point to data
+(check_build). Every game function is walked from its entry by code_compare.Build.walk_from (the
+walk of tools/code_compare/: it follows branches and calls to unnamed code, stops at other
+entries); the targets of every jump table a walked instruction refers to are walked as well. A
+block starts at the entry, at a jump-table target, at a followed branch or call target, after a
+conditional branch and after a call. Other fixup targets inside a function's window are not
+starts (a CRT init routine lies in a game function's window and is reached only through XI).
+
+fd2bb.obj has one code segment COVT (class CODE, placed after _TEXT) with the init routine, the
+handler, the variables, the start table (offsets from the lowest start), a start bitmap, the hit
+bitmap and the backup of the original bytes; they must not go to DGROUP (the data object would
+then be placed above the code object at run time, and the game takes another branch in
+AIL_internal_register_mix_globals). It declares XIB, XI, XIE in this order (it is read before the
+library's cstart, and wlink orders segments as it first sees them) and one XI entry (near,
+priority XI_PRIORITY, after the library's entries). Exception 3 needs the DPMI exception handler
+(0203h): the protected-mode interrupt vector (0205h) does not receive INT 3.
+
+Differences from the production build: the XI entry (6 bytes) moves YI, _BSS and STACK; the
+objects' physical addresses at run time are the same (check_bases); the traps make a run a
+little longer in game time (one BIOS tick on ch20_end_turn) and about a fifth longer in wall
+time. No asm_align gate: the coverage build's code pages are written at run time, and its
+_TEXT is checked against the reference build of the same src/ instead.
+
+Output: workspace/wgd/blockcov/ref/out/ (the reference build), workspace/wgd/blockcov/cov/out/
+FD2.EXE, fd2.map and blockcov.json (the starts and the layout the reader needs).
+
+Usage:
+  python tools/wgd/blockcov.py build
+  python tools/wgd/blockcov.py read RUN_DIR       # a wgd run of the coverage build -> blocks.json
+  python tools/wgd/blockcov.py verify CASE... [--jobs N]
+  python tools/wgd/blockcov.py timing CASE [--rounds N]
+"""
+from __future__ import annotations
+
+import argparse
+import concurrent.futures
+import hashlib
+import json
+import re
+import shutil
+import sys
+import traceback
+from pathlib import Path
+
+import keystone as ks
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[1]
+sys.path.insert(0, str(HERE))
+for _d in ("code_compare", "fd2_build", "ail_extract", "asm_align", "shared_cache", "dosbox_slots"):
+    sys.path.insert(0, str(REPO / "tools" / _d))
+import asm_align as AA  # noqa: E402
+import build_fd2  # noqa: E402
+import code_compare as CC  # noqa: E402
+import covread  # noqa: E402
+import decode as D  # noqa: E402
+import dosbox_slots  # noqa: E402
+import dosrun  # noqa: E402
+import keyinj  # noqa: E402
+import omf_writer as O  # noqa: E402
+import shared_cache  # noqa: E402
+import snapshot as S  # noqa: E402
+
+WS = REPO / "workspace" / "wgd" / "blockcov"
+REF_DIR = WS / "ref"
+COV_DIR = WS / "cov"
+REF_EXE, REF_MAP = REF_DIR / "out" / "FD2.EXE", REF_DIR / "out" / "fd2.map"
+EXE, MAP = COV_DIR / "out" / "FD2.EXE", COV_DIR / "out" / "fd2.map"
+INFO = COV_DIR / "out" / "blockcov.json"
+OBJ_NAME = "fd2bb.obj"
+RUN_OUT = "blocks.json"
+CODE_OBJ = 1
+
+# Watcom CRT init-table entry (XI), the layout __InitRtns reads (the C library's struct rt_init,
+# packed: rtn_type, priority, routine; check_xi checks that XI is whole entries of this size and
+# that the library's own entries fit it): rtn_type (0 = near), priority, 32-bit routine offset; the
+# library's entries have priorities 0x00..0x3F here (check_build checks it), so 0x40 runs after
+# them, before main
+XI_ENTRY = 6
+XI_PRIORITY = 0x40
+XI_NEAR = 0
+# DPMI 0.9 (int 31h): 0202h get / 0203h set processor exception handler (BL = exception, CX:EDX)
+STATUS = {0: "init routine did not run", 1: "planted", 2: "DPMI 0202h failed",
+          3: "DPMI 0203h failed"}
+PLANTED = 1
+
+# Placeholders for the COVT offsets the code refers to: each becomes a 32-bit fixup to COVT
+PH_NAMES = ("DSSEL", "BASE", "OLDOFF", "OLDSEL", "STATUS", "TABLE", "LEADER", "HIT", "SHADOW",
+            "HANDLER")
+PH = {n: 0x5A5A0010 + 0x100 * i for i, n in enumerate(PH_NAMES)}
+
+# 06 / 07 / 1E / 1F: push es, pop es, push ds, pop ds in 32-bit form (keystone would add 66h).
+# The handler is entered on the DPMI exception frame: [esp] return EIP, +4 return CS, +8 error
+# code, +12 EIP, +16 CS, +20 EFLAGS, ... (DPMI 0.9, function 0203h); four pushes (16 bytes) come
+# first, so the faulting EIP is [esp+28] and its CS [esp+32]. INT 3 is a trap: EIP is past it.
+ASM = """
+start:
+  pushfd
+  pushad
+  .byte 0x06
+  mov word ptr [{DSSEL}], ds
+  mov dword ptr [{STATUS}], 2
+  mov ax, 0x0202
+  mov bl, 3
+  int 0x31
+  jc done
+  mov dword ptr [{OLDOFF}], edx
+  mov word ptr [{OLDSEL}], cx
+  .byte 0x1e
+  .byte 0x07
+  mov edi, {HIT}
+  mov ecx, {HITDW}
+  xor eax, eax
+  cld
+  rep stosd
+  mov dword ptr [{STATUS}], 3
+  mov ax, 0x0203
+  mov bl, 3
+  mov cx, cs
+  mov edx, {HANDLER}
+  int 0x31
+  jc done
+  mov esi, {TABLE}
+  mov ecx, {N}
+  mov ebx, dword ptr [{BASE}]
+  mov edi, {SHADOW}
+plant:
+  lodsd
+  mov dl, byte ptr [ebx+eax]
+  mov byte ptr [edi+eax], dl
+  mov byte ptr [ebx+eax], 0xcc
+  dec ecx
+  jnz plant
+  mov dword ptr [{STATUS}], 1
+done:
+  .byte 0x07
+  popad
+  popfd
+  ret
+handler:
+  .byte 0x1e
+  push eax
+  push ebx
+  push edx
+  mov ds, word ptr cs:[{DSSEL}]
+  mov eax, dword ptr [esp+32]
+  mov bx, cs
+  cmp ax, bx
+  jne notours
+  mov eax, dword ptr [esp+28]
+  dec eax
+  mov ebx, eax
+  sub ebx, dword ptr [{BASE}]
+  cmp ebx, {SPAN}
+  jae notours
+  bt dword ptr [{LEADER}], ebx
+  jnc notours
+  bts dword ptr [{HIT}], ebx
+  jc notours
+  mov dl, byte ptr [{SHADOW} + ebx]
+  mov byte ptr [eax], dl
+  mov dword ptr [esp+28], eax
+  pop edx
+  pop ebx
+  pop eax
+  .byte 0x1f
+  retf
+notours:
+  pop edx
+  pop ebx
+  pop eax
+  .byte 0x1f
+  ljmp cs:[{OLDOFF}]
+"""
+VAR_BYTES = 4 + 4 + 6 + 2 + 4       # DSSEL, BASE, OLDOFF (offset + selector), pad, STATUS
+
+
+class BlockError(Exception):
+    """The build, the starts or a run's bitmap break a rule of the block-coverage build."""
+
+
+def sha256(path: Path) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+# --- block starts ----------------------------------------------------------------------------
+
+def function_blocks(B: CC.Build, fn: str) -> tuple[list[int], list[int]]:
+    """(block starts in walk order, walked instruction addresses in walk order) of fn."""
+    entry, _ = B.functions[fn]
+    seen, order, leaders, pending = set(), [], {entry}, [entry]
+    while pending:
+        new = B.walk_from(entry, pending, seen)
+        order += new
+        pending = []
+        for a in new:
+            d = B.decode(a)
+            for s in B.fixups_in(a, a + d.size):
+                t = B.fix[s]
+                if t == s:
+                    continue
+                for ts in B.table_at(t):            # a jump table this instruction indexes
+                    c = B.fix[ts]
+                    if B.follows(c, entry):
+                        leaders.add(c)
+                        if c not in seen:
+                            pending.append(c)
+    for a in order:
+        d = B.decode(a)
+        if d.kind == "bad":
+            raise BlockError("%s: undecodable instruction at 0x%X" % (fn, a))
+        op = d.bytes[AA.strip_prefix(d.bytes):]
+        if op[:1] == b"\xcc" or op[:2] == b"\xcd\x03":
+            raise BlockError("%s: INT 3 already in game code at 0x%X" % (fn, a))
+        if d.kind in ("jmp", "jcc", "call") and B.follows(d.target, entry):
+            leaders.add(d.target)
+        if d.kind == "jcc" or d.call:
+            leaders.add(a + d.size)
+    # a start no walk reached (the instruction after a call at the end of the code object) is
+    # not a start
+    return [a for a in order if a in leaders], order
+
+
+def block_starts(B: CC.Build) -> dict:
+    """{"functions": {fn: [starts in walk order]}, "entries": {fn: entry}, "owners": {start:
+    [fn]}, "instructions": n, "unreached": [(address, window function, fixup sites)]}."""
+    functions, entries, owners, sizes = {}, {}, {}, {}
+    for fn in sorted(n for n in B.functions if covread.is_game_function(n)):
+        leaders, order = function_blocks(B, fn)
+        functions[fn] = leaders
+        entries[fn] = B.functions[fn][0]
+        for a in leaders:
+            owners.setdefault(a, []).append(fn)
+        for a in order:
+            sizes[a] = B.decode(a).size
+    if not functions:
+        raise BlockError("no game function in the map")
+    # every start is an instruction boundary in every walk that covers its bytes
+    for p, n in sizes.items():
+        for q in range(p + 1, p + n):
+            if q in owners or q in sizes:
+                raise BlockError("0x%X lies inside the walked instruction at 0x%X" % (q, p))
+    sites = {}
+    for s, t in B.fix.items():
+        sites.setdefault(t, []).append(s)
+    unreached = []
+    for fn in functions:
+        entry, wend = B.functions[fn]
+        for t in B.extra_starts:
+            if entry <= t < wend and t not in sizes:
+                unreached.append((t, fn, sorted(sites[t])))
+    return {"functions": functions, "entries": entries, "owners": owners,
+            "instructions": len(sizes), "unreached": sorted(unreached)}
+
+
+# --- fd2bb.obj -------------------------------------------------------------------------------
+
+def assemble(n: int, span: int, hitdw: int) -> tuple[bytearray, int, list]:
+    """(code, handler offset, [(offset, placeholder name)]) of the init routine and handler."""
+    src = ASM.format(N=n, HITDW=hitdw, SPAN=span, **{k: hex(v) for k, v in PH.items()})
+    K = ks.Ks(ks.KS_ARCH_X86, ks.KS_MODE_32)
+    code = bytearray(K.asm(src, 0)[0])
+    hoff = len(K.asm(src.split("handler:")[0], 0)[0])
+    if code[hoff] != 0x1E:
+        raise BlockError("handler offset 0x%X does not hold push ds" % hoff)
+    refs = []
+    for name, val in PH.items():
+        want = len(re.findall(r"\{%s\}" % name, ASM))
+        pat = val.to_bytes(4, "little")
+        found = [m.start() for m in re.finditer(re.escape(pat), bytes(code))]
+        if len(found) != want:
+            raise BlockError("placeholder %s found %d times, used %d" % (name, len(found), want))
+        refs += [(k, name) for k in found]
+    return code, hoff, sorted(refs)
+
+
+def plan(starts: dict) -> dict:
+    """COVT for these starts: {"lay": offsets of its parts and the numbers fd2bb needs, "refs":
+    [(offset, part)] the 32-bit fields that hold COVT + lay[part] once linked, "head": its first
+    lay["HIT"] bytes with those fields zero (code, variables, start table, start bitmap; the
+    hit bitmap and the backup that follow are zero)}."""
+    leaders = sorted(starts["owners"])
+    entries = starts["entries"]
+    base_fn = min(entries, key=lambda f: (entries[f], f))
+    base = entries[base_fn]
+    if leaders[0] != base:
+        raise BlockError("the lowest start 0x%X is not the lowest game entry 0x%X (%s)"
+                         % (leaders[0], base, base_fn))
+    deltas = [a - base for a in leaders]
+    span = deltas[-1] + 1
+    hitdw = (span + 31) // 32
+    code, hoff, refs = assemble(len(deltas), span, hitdw)
+    lay = {"handler": hoff}
+    lay["vars"] = (len(code) + 3) & ~3
+    lay["DSSEL"], lay["BASE"] = lay["vars"], lay["vars"] + 4
+    lay["OLDOFF"], lay["OLDSEL"] = lay["vars"] + 8, lay["vars"] + 12
+    lay["STATUS"] = lay["vars"] + 16
+    lay["TABLE"] = lay["vars"] + VAR_BYTES
+    lay["LEADER"] = lay["TABLE"] + 4 * len(deltas)
+    lay["HIT"] = lay["LEADER"] + 4 * hitdw
+    lay["SHADOW"] = lay["HIT"] + 4 * hitdw
+    lay["HANDLER"] = hoff
+    lay.update(base_function=base_fn, base=base, span=span, hit_dwords=hitdw,
+               starts=len(deltas), size=lay["SHADOW"] + span)
+    for k, _ in refs:
+        code[k:k + 4] = bytes(4)
+    head = bytearray(lay["HIT"])
+    head[:len(code)] = code
+    for i, dl in enumerate(deltas):
+        head[lay["TABLE"] + 4 * i:lay["TABLE"] + 4 * i + 4] = dl.to_bytes(4, "little")
+        head[lay["LEADER"] + dl // 8] |= 1 << (dl % 8)
+    return {"lay": lay, "refs": refs, "head": bytes(head)}
+
+
+def make_obj(p: dict) -> bytes:
+    """fd2bb.obj of a plan(): COVT, XIB / XI / XIE with the XI entry, the public names."""
+    lay, hoff = p["lay"], p["lay"]["handler"]
+    m = O.OmfModule("fd2bb", comment_tag=None)
+    covt = m.add_segment("COVT", "CODE", length=lay["size"])
+    xib = m.add_segment("XIB", "DATA", length=0, dword_align=False)
+    xi = m.add_segment("XI", "DATA", length=XI_ENTRY, dword_align=False)
+    xie = m.add_segment("XIE", "DATA", length=0, dword_align=False)
+    flat = m.add_group("FLAT", [])
+    m.add_group("DGROUP", [xib, xi, xie])
+    e_base = m.add_extdef(lay["base_function"])
+
+    def covt_fx(disp):
+        return lambda o: O.fixupp_subrecord(self_relative=False, location=9,
+                                            data_record_offset=o, frame_method=1,
+                                            frame_index=flat, target_method=0,
+                                            target_index=covt, target_displacement=disp)
+
+    def ext_fx(idx):
+        return lambda o: O.fixupp_subrecord(self_relative=False, location=9,
+                                            data_record_offset=o, frame_method=1,
+                                            frame_index=flat, target_method=2,
+                                            target_index=idx, target_displacement=0)
+    fx = [(k, covt_fx(lay[name])) for k, name in p["refs"]]
+    fx.append((lay["BASE"], ext_fx(e_base)))
+    # the hit bitmap and the backup get no LEDATA (zero); the init routine clears the bitmap
+    _ledata(m, covt, p["head"], fx)
+    _ledata(m, xi, bytes([XI_NEAR, XI_PRIORITY, 0, 0, 0, 0]), [(2, covt_fx(0))])
+    for nm, off in (("fd2bb_start", 0), ("fd2bb_handler", hoff), ("fd2bb_vars", lay["vars"]),
+                    ("fd2bb_status", lay["STATUS"]), ("fd2bb_table", lay["TABLE"]),
+                    ("fd2bb_leader", lay["LEADER"]), ("fd2bb_hit", lay["HIT"]),
+                    ("fd2bb_shadow", lay["SHADOW"])):
+        m.add_pubdef(covt, nm, off)
+    return m.build()
+
+
+def _ledata(m, seg, data: bytes, fixups):
+    """LEDATA records of at most 1024 bytes, never splitting a fixed-up dword."""
+    i = 0
+    while i < len(data):
+        j = min(len(data), i + 1024)
+        for off, _ in fixups:
+            if i <= off < j < off + 4:
+                j = off
+        m.add_ledata(seg, i, bytes(data[i:j]), [mk(off - i) for off, mk in fixups if i <= off < j])
+        i = j
+
+
+# --- the build and its checks ----------------------------------------------------------------
+
+SEG_LINE = re.compile(r"^(\S+)\s+(\S+)\s+(?:(\S+)\s+)?([0-9a-fA-F]{4}):([0-9a-fA-F]{8})\s+"
+                      r"([0-9a-fA-F]{8})\s*$")
+
+
+def map_segments(map_text: str) -> list[tuple[str, int, int, int]]:
+    """[(segment, object, offset, size)] of the map's Segments table, in its order."""
+    out, on = [], False
+    for line in map_text.splitlines():
+        if "|   Segments   |" in line:
+            on = True
+            continue
+        if on and "|   Memory Map   |" in line:
+            break
+        m = SEG_LINE.match(line) if on else None
+        if m:
+            out.append((m.group(1), int(m.group(4), 16), int(m.group(5), 16), int(m.group(6), 16)))
+    return out
+
+
+def check_xi(C: CC.Build, map_text: str) -> None:
+    """XIB, XI, XIE are consecutive in this order, fd2bb's entry lies between XIB and XIE (the
+    CRT's __InitRtns scans that range) and points to fd2bb_start, near, priority XI_PRIORITY,
+    and every other XI entry has a lower priority."""
+    segs = map_segments(map_text)
+    names = [s[0] for s in segs]
+    if not all(n in names for n in ("XIB", "XI", "XIE")):
+        raise BlockError("the map lacks XIB / XI / XIE")
+    i = names.index("XIB")
+    if names[i:i + 3] != ["XIB", "XI", "XIE"]:
+        raise BlockError("XIB, XI, XIE are not consecutive: %s" % names[i:i + 3])
+    (_, ob, xb, zb), (_, ox, xx, zx), (_, oe, xe, _) = segs[i:i + 3]
+    if not (ob == ox == oe and xb + zb == xx and xx + zx == xe):
+        raise BlockError("XIB, XI, XIE do not follow each other")
+    base = C.objs[ox - 1]["base_addr"]
+    lo, hi = base + xx, base + xe
+    if (hi - lo) % XI_ENTRY:
+        raise BlockError("XI is not a whole number of entries")
+    # fd2bb's entry has no symbol of its own: a name at the start of XI would change how the
+    # CRT's fixups to XIB are written, which check_text compares
+    img, mine = C.image.img, []
+    for a in range(lo, hi, XI_ENTRY):
+        if C.fix.get(a + 2) == C.addr["fd2bb_start"]:
+            mine.append(a)
+            if img[a] != XI_NEAR or img[a + 1] != XI_PRIORITY:
+                raise BlockError("fd2bb's XI entry is not (near, 0x%X)" % XI_PRIORITY)
+        elif img[a + 1] >= XI_PRIORITY:
+            raise BlockError("the XI entry at 0x%X has priority 0x%X, not below fd2bb's"
+                             % (a, img[a + 1]))
+    if len(mine) != 1:
+        raise BlockError("%d XI entries between XIB and XIE point to fd2bb_start" % len(mine))
+
+
+def check_unreached(B: CC.Build, starts: dict, map_text: str) -> None:
+    """A fixup target in a game function's window that no walk reaches is allowed only when every
+    fixup to it lies in the CRT's init or exit table (XIB..XIE, YIB..YIE): a routine the CRT runs
+    around main, not game code. Any other would be game code without block starts."""
+    segs = {sg[0]: sg for sg in map_segments(map_text)}
+    tables = []
+    for first, last in (("XIB", "XIE"), ("YIB", "YIE")):
+        if first not in segs or last not in segs:
+            raise BlockError("the map lacks %s / %s" % (first, last))
+        _, ob, xb, _ = segs[first]
+        _, oe, xe, ze = segs[last]
+        base = B.objs[ob - 1]["base_addr"]
+        tables.append((base + xb, B.objs[oe - 1]["base_addr"] + xe + ze))
+    for a, fn, sites in starts["unreached"]:
+        if not sites or not all(any(lo <= s < hi for lo, hi in tables) for s in sites):
+            raise BlockError("0x%X in the window of %s is reached by no walk but referred to from "
+                             "%s" % (a, fn, ", ".join("0x%X" % x for x in sites)))
+
+
+def check_text(R: CC.Build, C: CC.Build, r_map: str, c_map: str) -> dict:
+    """BEGTEXT and _TEXT of the coverage build C are those of the reference R: same place and
+    size, every byte that is no fixup the same, fixups at the same positions, a fixup to code
+    with the same target, a fixup to data to the same place in the same map segment (XI is one
+    entry longer, so the symbols after it move). -> counts."""
+    r_segs, c_segs = map_segments(r_map), map_segments(c_map)
+    rs = {s[0]: s for s in r_segs}
+    cs_ = {s[0]: s for s in c_segs}
+    for seg in ("BEGTEXT", "_TEXT"):
+        if seg not in rs or rs[seg] != cs_.get(seg):
+            raise BlockError("%s differs: %s / %s" % (seg, rs.get(seg), cs_.get(seg)))
+    _, obj, off, size = rs["_TEXT"]
+    if obj != CODE_OBJ or rs["BEGTEXT"][1] != CODE_OBJ or rs["BEGTEXT"][2] != 0:
+        raise BlockError("BEGTEXT / _TEXT are not at the start of object %d" % CODE_OBJ)
+    lo = R.code_lo
+    hi = lo + off + size
+    if C.code_lo != lo:
+        raise BlockError("object %d is at 0x%X, the reference's at 0x%X" % (CODE_OBJ, C.code_lo, lo))
+    rf, cf = R.fixups_in(lo, hi), C.fixups_in(lo, hi)
+    if rf != cf:
+        only = sorted(set(rf) ^ set(cf))
+        raise BlockError("fixup positions differ in _TEXT, first at 0x%X" % only[0])
+    mask = set()
+    for s in rf:
+        mask.update(range(s, s + CC.FIXUP_SIZE))
+    ri, ci = R.image.img, C.image.img
+    for a in range(lo, hi):
+        if a not in mask and ri[a] != ci[a]:
+            raise BlockError("_TEXT byte 0x%X differs: %02X / %02X" % (a, ri[a], ci[a]))
+    moved = {}
+    for s in rf:
+        tr, tc = R.fix[s], C.fix[s]
+        if R.code_lo <= tr < R.code_hi:
+            if tc != tr:
+                raise BlockError("the fixup at 0x%X to code 0x%X points to 0x%X" % (s, tr, tc))
+            continue
+        pr, pc = segment_place(R, r_segs, tr), segment_place(C, c_segs, tc)
+        if not pr & pc:
+            raise BlockError("the fixup at 0x%X points to %s, the reference's to %s"
+                             % (s, pc, pr))
+        # object 1 is longer, so the linear addresses of the other objects differ throughout;
+        # a moved target is one at another offset in its object
+        if tc - C.obj_of(tc)["base_addr"] != tr - R.obj_of(tr)["base_addr"]:
+            seg = min(pr & pc)[0]
+            moved[seg] = moved.get(seg, 0) + 1
+    return {"fixups": len(rf), "moved_data_fixups": moved}
+
+
+def segment_place(B: CC.Build, segs: list, t: int) -> set:
+    """Every way to write an address from the map's Segments table: (the non-empty segment that
+    holds it, offset) and ('end of ' + a non-empty segment that ends at it, 0). Two addresses
+    are the same place when one way is the same: the CRT's pointer to the end of XI is the end
+    of XI and the start of YI in both builds; its pointer to the end of _BSS is also the start of
+    STACK in the reference build only (STACK is aligned after the longer XI)."""
+    out = set()
+    for name, obj, off, size in segs:
+        lo = B.objs[obj - 1]["base_addr"] + off
+        if size and lo <= t < lo + size:
+            out.add((name, t - lo))
+        if size and lo + size == t:
+            out.add(("end of " + name, 0))
+    return out
+
+
+def build(timeout: int = 300) -> int:
+    """The reference build, its block starts, fd2bb.obj, the coverage build and its checks;
+    0 iff all of them passed."""
+    for d in (REF_DIR, COV_DIR):
+        shutil.rmtree(d / "out", ignore_errors=True)
+        d.mkdir(parents=True, exist_ok=True)
+    if build_fd2.build(REF_DIR, with_map=True, timeout=timeout, gate=False):
+        print("blockcov: the reference build failed")
+        return 1
+    R = CC.Build(REF_EXE, REF_MAP)
+    starts = block_starts(R)
+    try:
+        check_unreached(R, starts, REF_MAP.read_text(encoding="latin-1"))
+    except BlockError as e:
+        print("blockcov: check failed: %s" % e)
+        return 1
+    p = plan(starts)
+    lay = p["lay"]
+    (COV_DIR / OBJ_NAME).write_bytes(make_obj(p))
+    if build_fd2.build(COV_DIR, extra_objs=[OBJ_NAME], with_map=True, timeout=timeout,
+                       gate=False):
+        print("blockcov: the coverage build failed")
+        return 1
+    try:
+        C = CC.Build(EXE, MAP)
+        c_map = MAP.read_text(encoding="latin-1")
+        check_xi(C, c_map)
+        text = check_text(R, C, REF_MAP.read_text(encoding="latin-1"), c_map)
+        again = block_starts(C)
+        if again["functions"] != starts["functions"]:
+            raise BlockError("the coverage build's block starts differ from the reference's")
+        covt = C.addr["fd2bb_start"]           # offset 0 of COVT
+        for key, nm in (("STATUS", "fd2bb_status"), ("HIT", "fd2bb_hit"),
+                        ("LEADER", "fd2bb_leader"), ("SHADOW", "fd2bb_shadow")):
+            if C.addr.get(nm) != covt + lay[key]:
+                raise BlockError("%s is not at COVT + 0x%X" % (nm, lay[key]))
+        if covt < R.code_lo + text_end(REF_MAP):
+            raise BlockError("COVT is not placed after _TEXT")
+    except BlockError as e:
+        print("blockcov: check failed: %s" % e)
+        return 1
+    info = {"reference": {"exe": str(REF_EXE.relative_to(REPO)), "sha256": sha256(REF_EXE)},
+            "sha256": sha256(EXE), "layout": lay, "covt": covt, "code_base": C.code_lo,
+            "instructions": starts["instructions"],
+            "entries": {f: a for f, a in starts["entries"].items()},
+            "functions": starts["functions"],
+            "unreached": [[a, f, s] for a, f, s in starts["unreached"]], "text": text}
+    INFO.write_text(json.dumps(info, indent=0), encoding="utf-8")
+    print("blockcov: %d game functions, %d instructions, %d block starts, span 0x%X, COVT %d "
+          "bytes; _TEXT fixups %d, moved to data %s; unreached window targets %d"
+          % (len(starts["functions"]), starts["instructions"], lay["starts"], lay["span"],
+             lay["size"], text["fixups"], text["moved_data_fixups"], len(starts["unreached"])))
+    return 0
+
+
+def text_end(map_path: Path) -> int:
+    seg = {s[0]: s for s in map_segments(map_path.read_text(encoding="latin-1"))}["_TEXT"]
+    return seg[2] + seg[3]
+
+
+def load_info(path: Path = INFO) -> dict:
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+# --- reading a run ---------------------------------------------------------------------------
+
+class BlockReader:
+    """The hit bitmap of one coverage-build EXE (described by its blockcov.json) in snapshots of
+    one run."""
+
+    def __init__(self, info: dict, objects: list[S.LEObject]):
+        self.info, self.objects = info, objects
+        self.locator = S.Locator(objects)
+        lay = info["layout"]
+        self.lay, self.base, self.span = lay, lay["base"], lay["span"]
+        self.starts = {a for v in info["functions"].values() for a in v}
+        bm = bytearray(4 * lay["hit_dwords"])
+        for a in self.starts:
+            bm[(a - self.base) // 8] |= 1 << ((a - self.base) % 8)
+        self.leader_bytes = bytes(bm)
+
+    def at(self, ram: bytes, linked: int) -> int:
+        """Physical address in the snapshot of an address of object 1 as linked."""
+        return self.locator.base(ram, CODE_OBJ) + linked - self.info["code_base"]
+
+    def read(self, ram: bytes) -> list[int]:
+        """The block starts (addresses as linked) whose first run the bitmap records."""
+        lay, covt = self.lay, self.info["covt"]
+        p = self.at(ram, covt + lay["STATUS"])
+        status = int.from_bytes(ram[p:p + 4], "little")
+        if status != PLANTED:
+            raise BlockError("fd2bb status %d: %s" % (status, STATUS.get(status, "unknown")))
+        p = self.at(ram, covt + lay["LEADER"])
+        if ram[p:p + len(self.leader_bytes)] != self.leader_bytes:
+            raise BlockError("the start bitmap in the snapshot is not the build's (COVT misplaced)")
+        p = self.at(ram, covt + lay["HIT"])
+        bm = ram[p:p + 4 * lay["hit_dwords"]]
+        hits = []
+        for i, byte in enumerate(bm):
+            for k in range(8):
+                if byte >> k & 1:
+                    a = self.base + 8 * i + k
+                    if a not in self.starts:
+                        raise BlockError("hit bit %d (0x%X) is no block start" % (8 * i + k, a))
+                    hits.append(a)
+        return hits
+
+    def bases(self, ram: bytes) -> dict:
+        return {str(o.number): self.locator.base(ram, o.number) for o in self.objects}
+
+
+def check_bases(found: dict, reference: dict) -> None:
+    if found != reference:
+        raise BlockError("physical object addresses %s, the reference build's %s" % (
+            {k: hex(v) for k, v in found.items()}, {k: hex(v) for k, v in reference.items()}))
+
+
+# The physical object addresses of the reference build: one short run (the CH01 battle-start save,
+# load, one Esc), kept in the shared cache under the reference EXE and what the run depends on.
+BASES_NAMESPACE = "wgd_blockcov_bases"
+BASES_SAV = REPO / "tests" / "saves" / "battle" / "ch01.sav"
+BASES_SCHED = "gap=9 rest=100\n+60 esc*6 up enter   # load\n+300 esc\n"
+BASES_FILE = "bases.json"
+
+
+def bases_inputs(ref_exe: Path) -> dict:
+    """The map is not an input: line 3 is the time it was made, and the object places depend on
+    the EXE alone (the map only names the symbols the run's decoding reads)."""
+    import origcache
+    ins = {"exe": ref_exe, "game_files": origcache.game_files(dosrun.GAME_DIR),
+           "save": BASES_SAV, "schedule": BASES_SCHED.encode(), "toolchain": keyinj.toolchain(),
+           "dosbox": dosbox_slots.executable_digest(), "keyinj.S": keyinj.SOURCE,
+           "blockcov.py": origcache.code_part(Path(__file__))}
+    for name in ("dosrun.py", "keyinj.py", "snapshot.py", "decode.py"):
+        ins[name] = origcache.code_part(HERE / name)
+    return ins
+
+
+def reference_bases(ref_exe: Path = REF_EXE, ref_map: Path = REF_MAP) -> dict:
+    """{object number: physical address} of the reference build at run time."""
+    ins = bases_inputs(ref_exe)
+    entry = shared_cache.lookup(BASES_NAMESPACE, "objects", ins)
+    if entry is not None:
+        return json.loads((entry / BASES_FILE).read_text(encoding="utf-8"))
+    run_dir = WS / "bases_run"
+    shutil.rmtree(run_dir, ignore_errors=True)
+    run_dir.mkdir(parents=True)
+    sched = WS / "bases.sched"
+    sched.write_text(BASES_SCHED, encoding="utf-8")
+    meta = D.run(run_dir, ref_exe, ref_map, BASES_SAV, sched, "fixed 20000", True,
+                 label="blockcov/reference bases")
+    if meta["ended"] != "done":
+        raise BlockError("the reference run ended '%s'" % meta["ended"])
+    ram = S.guest_ram(run_dir / "snap" / "last.sav")
+    objects = S.le_objects(ref_exe)
+    loc = S.Locator(objects)
+    bases = {str(o.number): loc.base(ram, o.number) for o in objects}
+
+    def fill(dest: Path) -> None:
+        (dest / BASES_FILE).write_text(json.dumps(bases), encoding="utf-8")
+    shared_cache.store(BASES_NAMESPACE, "objects", ins, fill)
+    return bases
+
+
+def read_run(run_dir: Path, info: dict | None = None) -> dict:
+    """blocks.json of a wgd run of the coverage build (run_dir = workspace/wgd/<case>/<tag>, the
+    EXE that ran in <tag>_exe/): the bitmap of the run's last readable snapshot (last.sav), with
+    the objects' physical addresses checked against the reference build's."""
+    if info is None:
+        if not INFO.is_file():
+            raise BlockError("%s does not exist: run `blockcov.py build` first" % INFO)
+        info = load_info()
+    exe = run_dir.parent / (run_dir.name + "_exe") / "FD2.EXE"
+    if sha256(exe) != info["sha256"]:
+        raise BlockError("%s is not the coverage build blockcov.json describes" % exe)
+    ref = REPO / info["reference"]["exe"]
+    if sha256(ref) != info["reference"]["sha256"]:
+        raise BlockError("%s is no longer the reference build of blockcov.json" % ref)
+    meta = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
+    # decode.decode copies this very snapshot (the last in emulated order) to last.sav
+    last = D.in_emulated_order(meta["snapshots"])[-1]
+    ram = S.guest_ram(run_dir / "snap" / "last.sav")
+    reader = BlockReader(info, S.le_objects(exe))
+    hits = reader.read(ram)
+    found = reader.bases(ram)
+    check_bases(found, reference_bases(ref, ref.with_name("fd2.map")))
+    hs = set(hits)
+    entered = sorted(f for f, e in info["entries"].items() if e in hs)
+    out = {"snap": last["snap"], "keys_read": last["keys_read"], "tick": last["tick"],
+           "bases": found, "blocks": len(hits), "functions": entered,
+           "partial": sorted(f for f in entered if not hs.issuperset(info["functions"][f])),
+           "hits": sorted(hits)}
+    (run_dir / RUN_OUT).write_text(json.dumps(out, indent=0), encoding="utf-8")
+    return out
+
+
+# --- verification on real cases --------------------------------------------------------------
+
+TAG = "blockcov"
+
+
+def verify(names: list[str], jobs: int) -> int:
+    """Build, then for every case: the original from its cache, the coverage build run, its
+    bitmap read (the start and address checks), compared with the original, and the functions
+    whose entry block ran set against the case's -ep coverage list (tests/wgd/coverage/)."""
+    import cases as CS
+    import origcache
+    import wgd
+    table = CS.read_cases()
+    unknown = [n for n in names if n not in table]
+    if unknown:
+        raise SystemExit("unknown cases: %s" % ", ".join(unknown))
+    if build():
+        return 1
+    info = load_info()
+    reference_bases()           # once, before the runs (the cache is filled by one process)
+    ep = CS.read_coverage()
+    with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
+        futs = {}
+        for n in names:
+            c = table[n]
+            sav = c.save_for_run()
+            futs[(n, "orig")] = pool.submit(origcache.original, n, sav, c.sched,
+                                            wgd.DEFAULT_CYCLES, True)
+            futs[(n, TAG)] = pool.submit(wgd.run_side, n, TAG, sav, c.sched, EXE, MAP,
+                                         wgd.DEFAULT_CYCLES, True)
+        meta, errors = {}, {}
+        for k, f in futs.items():
+            try:
+                meta[k] = f.result()
+            except Exception:
+                errors[k] = traceback.format_exc(limit=3)
+    bad = 0
+    rows = []
+    for n in names:
+        row = {"case": n}
+        if any(k[0] == n for k in errors):
+            row["error"] = {k[1]: e for k, e in errors.items() if k[0] == n}
+            bad += 1
+            rows.append(row)
+            print("%-20s RUN FAILED %s" % (n, row["error"]))
+            continue
+        try:
+            blocks = read_run(wgd.WORK / n / TAG, info)
+        except (BlockError, LookupError, ValueError) as e:
+            row["error"] = {"read": str(e)}
+            bad += 1
+            rows.append(row)
+            print("%-20s READ FAILED %s" % (n, e))
+            continue
+        code = wgd.compare(n, "orig", TAG, prune=False)
+        res = json.loads((wgd.WORK / n / ("compare_orig_%s.json" % TAG)).read_text(
+            encoding="utf-8"))
+        orig, how = meta[(n, "orig")]
+        row.update(agree=code == 0, judged=res["judged"], checkpoints=res["checkpoints"],
+                   first_inconsistency=res["first_inconsistency"], original=how,
+                   orig_ticks=orig.get("done_tick"), cov_ticks=meta[(n, TAG)].get("done_tick"),
+                   blocks=blocks["blocks"], functions=len(blocks["functions"]),
+                   partial=len(blocks["partial"]), keys_read=blocks["keys_read"],
+                   keys=orig.get("keys"))
+        if n in ep:
+            want = set(ep[n][1])
+            got = set(blocks["functions"])
+            row["ep_only"], row["block_only"] = sorted(want - got), sorted(got - want)
+            row["ep_same"] = want == got
+        else:
+            row["ep_same"] = None
+        ok = row["agree"] and row["ep_same"] is not False
+        bad += not ok
+        rows.append(row)
+        print("%-20s %s %d/%d  original %s ticks %s/%s  blocks %d  functions %d (partial %d)  "
+              "-ep list %s" % (
+                  n, "agree" if row["agree"] else "DIFFER", row["judged"], row["checkpoints"],
+                  how, row["orig_ticks"], row["cov_ticks"], row["blocks"], row["functions"],
+                  row["partial"], {None: "none", True: "same"}.get(
+                      row["ep_same"], "DIFFERENT ep-only %s block-only %s"
+                      % (row.get("ep_only"), row.get("block_only")))), flush=True)
+    (WS / "verify.json").write_text(json.dumps(rows, indent=1), encoding="utf-8")
+    return 1 if bad else 0
+
+
+def timing(name: str, rounds: int) -> int:
+    """Wall seconds of the production build and of the coverage build on one case, one run at a
+    time, `rounds` times each (both built afresh first)."""
+    import cases as CS
+    import wgd
+    if build():
+        return 1
+    c = CS.read_cases()[name]
+    sav = c.save_for_run()
+    walls = {"reference": [], TAG: []}
+    for _ in range(rounds):
+        for tag, exe, mp in (("reference", REF_EXE, REF_MAP), (TAG, EXE, MAP)):
+            meta = wgd.run_side(name, "time_" + tag, sav, c.sched, exe, mp, wgd.DEFAULT_CYCLES,
+                                True)
+            walls[tag].append((meta["wall"], meta.get("done_tick")))
+    for tag, v in walls.items():
+        print("%-10s %s" % (tag, "  ".join("%ss (tick %s)" % w for w in v)))
+    (WS / ("timing_%s.json" % name)).write_text(json.dumps(walls, indent=1), encoding="utf-8")
+    return 0
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("build", help="the reference and the coverage build, with their checks")
+    p = sub.add_parser("read", help="blocks.json of a wgd run of the coverage build")
+    p.add_argument("run_dir", type=Path)
+    p = sub.add_parser("verify", help="build, run cases on the coverage build, check them")
+    p.add_argument("cases", nargs="+")
+    p.add_argument("--jobs", type=int, default=3)
+    p = sub.add_parser("timing", help="wall time of the production and the coverage build")
+    p.add_argument("case")
+    p.add_argument("--rounds", type=int, default=2)
+    a = ap.parse_args(argv)
+    if a.cmd == "build":
+        return build()
+    if a.cmd == "read":
+        out = read_run(a.run_dir)
+        print("%s: %d blocks, %d functions entered (%d partly), objects at %s"
+              % (a.run_dir, out["blocks"], len(out["functions"]), len(out["partial"]),
+                 {k: hex(v) for k, v in out["bases"].items()}))
+        return 0
+    if a.cmd == "verify":
+        return verify(a.cases, a.jobs)
+    return timing(a.case, a.rounds)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
