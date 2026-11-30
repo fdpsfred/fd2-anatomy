@@ -106,6 +106,12 @@ def code_part(path: Path, not_run=()) -> str:
     return ast.unparse(ast.Module(body=body, type_ignores=[]))
 
 
+def source_text(path: Path) -> bytes:
+    """A non-Python source file (keyinj.S) as an input: its bytes with CRLF written as LF, since a
+    checkout's line endings (core.autocrlf in a worktree) are no change of what it assembles to."""
+    return path.read_bytes().replace(b"\r\n", b"\n")
+
+
 def game_files(game_dir: Path) -> str:
     """{file name: sha256} of the game files dosrun.stage copies into a run, but FD2.EXE and
     FD2.SAV, which it replaces."""
@@ -141,7 +147,8 @@ def inputs(sav: Path, sched_path: Path, cycles: str, turbo: bool,
            "settings": json.dumps({"cycles": cycles, "turbo": turbo}, sort_keys=True),
            "layout": layout(src.exe, src.include, src.src)}
     for name, path in src.code.items():
-        out[name] = code_part(path, NOT_RUN.get(name, ())) if name.endswith(".py") else path
+        out[name] = (code_part(path, NOT_RUN.get(name, ())) if name.endswith(".py")
+                     else source_text(path))
     return out
 
 

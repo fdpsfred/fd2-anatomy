@@ -79,3 +79,5 @@ Blocked by: 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 61, 62, 65, 66
 依據：[spec](../spec.md)。
 
 ## Comments
+
+- 來自第 66 張：「要寫成的關卡」第 2 項第 3 點的指令要帶比對結果，寫成 `cases.py select --changes <code_compare 的 compare.json> --run`（可再加函式名稱）：`--changes` 把比對結果的受影響遊戲函式加進挑選對象，也是回報改變區塊有沒有被執行到的依據；不給時只挑案例、跑區塊涵蓋率版，沒有改變區塊的回報。比對結果的新建置必須就是這次 src/ 的建置（`blockcov.py` 以 EXE 的 sha256 檢查）。第 4 項「合併後」寫入名單的指令是在主線 checkout 執行 `cases.py merge-lists <worktree>/workspace/wgd/block_results`；沒有資格寫名單的執行（含失敗）不留結果，主線原有的名單保留。

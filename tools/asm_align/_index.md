@@ -19,7 +19,7 @@ python tools/asm_align/asm_align.py --exe EXE --map MAP [--functions F] [--recor
 
 - 預設紀錄是 `tests/asm_align/functions.tsv`、`tests/asm_align/flow_exceptions.tsv` 與 `tests/asm_align/noreturn.tsv`（`--noreturn`）。結束碼 0 = 通過、1 = 不通過、2 = 輸入無法判定（紀錄檔被拒、map 讀不懂、Ghidra 連不上）。報告寫到 `workspace/asm_align/<tag>/gate.txt`；建置腳本的 tag 是輸出目錄在 `workspace/` 下的路徑（正式建置為 `fd2_build_exe`、replay 建置為 `fd2_play_exe`）。
 - 兩支建置腳本的 `build()` 有 `gate` 參數：`True`（預設）用上述三份紀錄、`(函式名單, 例外紀錄)` 或 `(函式名單, 例外紀錄, 不會返回名單)` 用指定的檔（沒給的不會返回名單用預設的）、`False` 不跑。只有程式碼本來就不是比對對象的建置可以關掉，目前有三處：
-  - 涵蓋率版（`tools/wgd/covbuild.py`、`build_replay.py --cov`）：`-ep` 讓每個函式入口多一個 `CALL __PRO`，組語版也一樣（實測：試做組語版的 replay 涵蓋率版，每個組語版函式都在第一條指令之後就不同）；同一份 src/ 不插樁的建置有跑關卡。
+  - 涵蓋率版（`build_replay.py --cov`）：`-ep` 讓每個函式入口多一個 `CALL __PRO`，組語版也一樣（實測：試做組語版的 replay 涵蓋率版，每個組語版函式都在第一條指令之後就不同）；同一份 src/ 不插樁的建置有跑關卡。
   - 區塊涵蓋率版（`tools/wgd/blockcov.py`）：程式碼頁在執行中被寫過（每個基本區塊開頭在 `main` 之前換成 `INT 3`）；它的 `_TEXT` 改由建置時與同一份 src/ 的正式建置逐 byte 比對（指向資料的 fixup 以所在段與段內位移比）。
   - C 版建置（`tools/timing/`、`tools/func_io/` 的 `c` 邊，加 `-DFD2_PORTABLE_C`）：名單上的組語版在這個建置中是帶探測的可攜 C。
   - `tools/src_ghidra_refine/proto_asmalign_build.py` 建置的 src 複本：它另外包裝的組語版不在 `tests/asm_align/functions.tsv` 裡；測試以自己的名單與紀錄對這些建置跑關卡。

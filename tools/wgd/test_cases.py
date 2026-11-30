@@ -1,15 +1,16 @@
-"""Tests for the battle case set: macro.py, endturn.py, covbuild.py / covread.py, cases.py.
+"""Tests for the battle case set: macro.py, endturn.py, cases.py.
 
-    python tools/wgd/test_cases.py
+    python tools/wgd/test_cases.py [-k Macro|EndTurn|Selection|BlockLists|CaseTable|...]
 
-Needs DOSBox-X, Watcom and LLVM like test_wgd.py. Every run builds the coverage build afresh and
-runs a short case (the CH01 battle-start save, load and two Esc presses) on the original and on
-the coverage build into an emptied workspace/wgd/test_cases/; nothing is assumed to exist there.
+Needs DOSBox-X, Watcom and LLVM like test_wgd.py for the classes that use the live run
+(HeapAndExceptions, Unsampled): the first of them builds the production rebuild afresh and runs a
+short case (the CH01 battle-start save, load and two Esc presses) on the original and on the
+rebuild into workspace/wgd/test_cases/live/. workspace/wgd/test_cases/ is emptied at the start;
+nothing is assumed to exist there.
 
 What the tools produce is checked against data they do not use: the schedule grammar of
-keyinj.py, FDFIELD.DAT parsed here, the battle save's own unit positions, the instruction bytes
-of every call site read straight from the EXE (no disassembler), the injector's read-key count,
-and a brute-force set cover.
+keyinj.py, FDFIELD.DAT parsed here, the battle save's own unit positions, the injector's read-key
+count, and a brute-force set cover.
 """
 from __future__ import annotations
 
@@ -31,9 +32,8 @@ import shared_cache  # noqa: E402  (where the real game files are)
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE))
+import blockcov  # noqa: E402
 import cases  # noqa: E402
-import covbuild  # noqa: E402
-import covread  # noqa: E402
 import dosrun  # noqa: E402
 import endturn  # noqa: E402
 import keyinj  # noqa: E402
@@ -52,17 +52,25 @@ def setUpModule():
     shutil.rmtree(TEST, ignore_errors=True)
     TEST.mkdir(parents=True)
     wgd.WORK = TEST
-    with contextlib.redirect_stdout(io.StringIO()):
-        assert covbuild.build() == 0
-    sched = TEST / "live.sched"
-    sched.write_text(SCHED, encoding="utf-8")
-    with contextlib.redirect_stdout(io.StringIO()):
-        with concurrent.futures.ThreadPoolExecutor(2) as pool:
-            jobs = [pool.submit(wgd.run_side, CASE, "orig", SAV, sched, dosrun.ORIGINAL_EXE, None,
-                                wgd.DEFAULT_CYCLES, True),
-                    pool.submit(wgd.run_side, CASE, "cov", SAV, sched, covbuild.EXE, covbuild.MAP,
-                                wgd.DEFAULT_CYCLES, True)]
-            LIVE["orig"], LIVE["cov"] = [j.result() for j in jobs]
+
+
+def live():
+    """The short case run once on the original and on the production rebuild (side "rebuild"),
+    on first use."""
+    if not LIVE:
+        with contextlib.redirect_stdout(io.StringIO()):
+            exe, mp = cases.build_rebuild()
+            sched = TEST / "live.sched"
+            sched.write_text(SCHED, encoding="utf-8")
+            with concurrent.futures.ThreadPoolExecutor(2) as pool:
+                jobs = [pool.submit(wgd.run_side, CASE, "orig", SAV, sched, dosrun.ORIGINAL_EXE,
+                                    None, wgd.DEFAULT_CYCLES, True),
+                        pool.submit(wgd.run_side, CASE, "rebuild", SAV, sched, exe, mp,
+                                    wgd.DEFAULT_CYCLES, True)]
+                LIVE["orig"], LIVE["rebuild"] = [j.result() for j in jobs]
+        keep = TEST / CASE / "rebuild_exe"     # the copy wgd.run_side ran
+        LIVE["exe"], LIVE["map"] = keep / "FD2.EXE", keep / "fd2.map"
+    return LIVE
 
 
 def fdfield():
@@ -155,77 +163,11 @@ class EndTurn(unittest.TestCase):
                              endturn.generate(ch, corner, turns), ch)
 
 
-class Coverage(unittest.TestCase):
-    def test_call_sites_from_bytes(self):
-        """Every game function of the map starts push ebp / mov ebp,esp / call __PRO, read from
-        the EXE's bytes; the return address covread.py found is the end of that call."""
-        objects = S.le_objects(covbuild.EXE)
-        text = covbuild.MAP.read_text(encoding="latin-1")
-        sites = covread.call_sites(objects, text)
-        code = {m.group(3): int(m.group(2), 16) for m in S.MAP_SYM.finditer(text)
-                if int(m.group(1), 16) == 1}
-        obj1 = objects[0].initial
-        game = [n for n in code if covread.is_game_function(n)]
-        self.assertEqual(len(game), len(set(game)))
-        self.assertGreater(len(game), 600)
-        for n in game:
-            off = code[n]
-            self.assertEqual(obj1[off:off + 4], b"\x55\x89\xe5\xe8", n)
-            rel = struct.unpack_from("<i", obj1, off + 4)[0]
-            self.assertEqual(off + 8 + rel, code["__PRO"], n)
-            self.assertEqual(sites.ret[n], off + 8, n)
-        self.assertEqual(sites.bitmap[0], 2)
-
-    def test_production_map_refused(self):
-        prod = REPO / "workspace" / "fd2_build" / "exe" / "out"
-        if not (prod / "fd2.map").exists():
-            self.skipTest("no production map")
-        text = (prod / "fd2.map").read_text(encoding="latin-1")
-        self.assertFalse(covread.is_coverage_map(text))
-        with self.assertRaises(ValueError):
-            covread.call_sites(S.le_objects(prod / "FD2.EXE"), text)
-
-    def test_live_coverage(self):
-        meta = LIVE["cov"]
-        self.assertEqual(meta["ended"], "done")
-        cov = json.loads((TEST / CASE / "cov" / "coverage.json").read_text(encoding="utf-8"))
-        self.assertEqual(cov["keys_read"], 10)
-        funcs = set(cov["functions"])
-        self.assertTrue(all(covread.is_game_function(n) for n in funcs))
-        # the load and the idle Esc path (fd2_game_main_loop: next actor)
-        for n in ("main", "fd2_game_main_loop", "fd2_pan_cursor_to_char",
-                  "fd2_clear_keyboard_buffer"):
-            self.assertIn(n, funcs)
-        # never reached by loading a battle and pressing Esc
-        for n in ("fd2_play_class_promotion_cinematic", "fd2_chapter_30_end",
-                  "fd2_run_buy_item_menu"):
-            self.assertNotIn(n, funcs)
-        # the coverage build behaves like the original at every checkpoint
-        out = io.StringIO()
-        with contextlib.redirect_stdout(out):
-            self.assertEqual(wgd.compare(CASE, "orig", "cov", prune=False), 0, out.getvalue())
-
-    def test_bitmap_grows_and_stray_bit_refused(self):
-        objects = S.le_objects(covbuild.EXE)
-        text = covbuild.MAP.read_text(encoding="latin-1")
-        snaps = TEST / CASE / "cov" / "snap"
-        reader = covread.CoverageReader(objects, text, S.Locator(objects))
-        early = set(reader.read(S.guest_ram(snaps / "k00008.sav")))
-        late = set(reader.read(S.guest_ram(snaps / "k00010.sav")))
-        self.assertLess(early, late)
-        self.assertIn("fd2_pan_cursor_to_char", late - early)
-        # a bit that is no call site means a misplaced object: refused
-        ram = bytearray(S.guest_ram(snaps / "k00010.sav"))
-        loc = S.Locator(objects)
-        bm = loc.base(ram, 2) + reader.sites.bitmap[1]
-        base = loc.base(ram, 1)
-        bit = (base + min(reader.sites.ret.values()) - 4) >> 2
-        ram[bm + bit // 8] |= 1 << (bit % 8)
-        with self.assertRaises(ValueError):
-            reader.read(bytes(ram))
-
-
 class HeapAndExceptions(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        live()
+
     def test_heap_size_against_src_mallocs(self):
         """The usable lengths of the battle array, the roster and the consumed flags read from the
         heap equal the lengths of the malloc that src/ allocates them with, on both sides (the
@@ -259,7 +201,7 @@ class HeapAndExceptions(unittest.TestCase):
         self.assertEqual(len(runchar), 2)
         battle = max(runchar)
         for side, exe, mp in (("orig", dosrun.ORIGINAL_EXE, None),
-                              ("cov", covbuild.EXE, covbuild.MAP)):
+                              ("rebuild", LIVE["exe"], LIVE["map"])):
             reader = S.reader_for(exe, shared_cache.game_dir() / "FDFIELD.DAT", mp)
             ram = S.guest_ram(TEST / CASE / side / "snap" / "k00008.sav")
             ptr = {k: reader.value(ram, v) for k, v in S.POINTERS.items()}
@@ -310,16 +252,16 @@ class HeapAndExceptions(unittest.TestCase):
     def compare_edited(self, name, fn_a, fn_b):
         case = "exc_" + name
         shutil.rmtree(TEST / case, ignore_errors=True)
-        for side in ("orig", "cov"):
+        for side in ("orig", "rebuild"):
             shutil.copytree(TEST / CASE / side, TEST / case / side)
-        for side, fn in (("orig", fn_a), ("cov", fn_b)):
+        for side, fn in (("orig", fn_a), ("rebuild", fn_b)):
             p = TEST / case / side / "checkpoints.json"
             d = json.loads(p.read_text(encoding="utf-8"))
             fn(d["checkpoints"]["9"]["state"])
             p.write_text(json.dumps(d), encoding="utf-8")
         with contextlib.redirect_stdout(io.StringIO()) as out:
-            rc = wgd.compare(case, "orig", "cov", prune=False)
-        return rc, json.loads((TEST / case / "compare_orig_cov.json").read_text(
+            rc = wgd.compare(case, "orig", "rebuild", prune=False)
+        return rc, json.loads((TEST / case / "compare_orig_rebuild.json").read_text(
             encoding="utf-8")), out.getvalue()
 
     def test_exception_applied_only_when_both_sides_meet_it(self):
@@ -340,6 +282,10 @@ class HeapAndExceptions(unittest.TestCase):
 
 
 class Unsampled(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        live()
+
     def test_checkpoint_gone_past_without_a_snapshot(self):
         """Decode a copy of the live run without the snapshots of checkpoint 9: it was gone past
         (a later snapshot has 10 keys read), so it is 'unsampled' and not judged; without the
@@ -442,19 +388,6 @@ class Selection(unittest.TestCase):
             k: v for k, v in cov.items() if k != "long"}}), (["long"], ["zz"]))
         self.assertEqual(cases.select(["zz"], cov), ([], ["zz"]))
 
-    def test_coverage_file_round_trip(self):
-        d = TEST / "covfiles"
-        shutil.rmtree(d, ignore_errors=True)
-        case = cases.Case("x", SAV, REPO / "tests" / "wgd" / "battle_macro_1.sched")
-        cases.write_coverage(case, ["fd2_b", "main", "fd2_a"], 1234, 2015, d)
-        text = (d / "x.txt").read_text(encoding="utf-8").splitlines()
-        self.assertEqual(text[2:], ["# ticks 1234", "fd2_a", "fd2_b", "main"])
-        self.assertEqual(cases.read_coverage(d), {"x": (1234, frozenset(["fd2_a", "fd2_b",
-                                                                          "main"]))})
-        (d / "y.txt").write_text("fd2_a\n", encoding="utf-8")
-        with self.assertRaises(ValueError):
-            cases.read_coverage(d)
-
 
 class BlockLists(unittest.TestCase):
     INFO = {"functions": {"fd2_a": [0x100, 0x104, 0x108, 0x10C], "fd2_b": [0x200, 0x204],
@@ -476,7 +409,6 @@ class BlockLists(unittest.TestCase):
         case = cases.Case("x", SAV, REPO / "tests" / "wgd" / "battle_macro_1.sched")
         # fd2_b's second block is a shared tail fd2_c also runs: fd2_c is not entered
         blocks = {"hits": [0x100, 0x108, 0x10C, 0x300, 0x204], "functions": ["main", "fd2_a"]}
-        self.assertFalse(cases.remove_block_list(case, d))
         cases.write_block_list(case, blocks, self.INFO, 1234, 2015, d)
         text = (d / "x.txt").read_text(encoding="utf-8").splitlines()
         sched = keyinj.parse(case.sched.read_text(encoding="utf-8"))
@@ -496,9 +428,102 @@ class BlockLists(unittest.TestCase):
         # a function listed as entered whose entry block did not run is refused
         with self.assertRaises(ValueError):
             cases.block_list_lines({"hits": [0x104], "functions": ["fd2_a"]}, self.INFO)
-        # a case that no longer qualifies loses its list
-        self.assertTrue(cases.remove_block_list(case, d))
-        self.assertEqual(cases.read_block_lists(d), {})
+        # a merged result replaces the case's list
+        res = TEST / "blockfiles_res"
+        shutil.rmtree(res, ignore_errors=True)
+        cases.write_result(case, {"hits": [0x300], "functions": ["main"]}, self.INFO, 99, 2015,
+                           res)
+        self.assertEqual(cases.merge_results(res, d, {"x": case}), ["x"])
+        self.assertEqual(cases.read_block_lists(d)["x"].entered(), frozenset(["main"]))
+
+    def results_of(self, d, table, blocks_by_case):
+        """A worktree's results: block lists of the cases in blocks_by_case."""
+        for name, blocks in blocks_by_case.items():
+            cases.write_result(table[name], blocks, self.INFO, 1000 + len(name), 2015, d)
+
+    def test_merge_writes_only_the_cases_run(self):
+        """Two worktrees hand over results one after the other: each merge writes the cases that
+        worktree ran and nothing else, so neither overwrites the other's cases (a case a
+        worktree ran without a result keeps its list); merged results are consumed."""
+        root = TEST / "merge"
+        shutil.rmtree(root, ignore_errors=True)
+        sched = REPO / "tests" / "wgd" / "battle_macro_1.sched"
+        table = {n: cases.Case(n, SAV, sched) for n in ("ca", "cb", "cc", "cd")}
+        main = root / "main"
+        old = {"hits": [0x300], "functions": ["main"]}
+        for n in ("cc", "cd"):
+            cases.write_block_list(table[n], old, self.INFO, 77, 2015, main)
+        a, b = root / "wt_a", root / "wt_b"
+        self.results_of(a, table, {"ca": {"hits": [0x100, 0x104], "functions": ["fd2_a"]}})
+        self.results_of(b, table, {"cb": {"hits": [0x200], "functions": ["fd2_b"]},
+                                   "cc": {"hits": [0x100, 0x300], "functions": ["fd2_a", "main"]}})
+        self.assertEqual(cases.merge_results(a, main, table), ["ca"])
+        self.assertEqual(cases.merge_results(b, main, table), ["cb", "cc"])
+        lists = cases.read_block_lists(main)
+        self.assertEqual(sorted(lists), ["ca", "cb", "cc", "cd"])
+        self.assertEqual(lists["ca"].entered(), frozenset(["fd2_a"]))
+        self.assertEqual(lists["ca"].functions["fd2_a"][1], frozenset([0, 1]))
+        self.assertEqual(lists["cb"].entered(), frozenset(["fd2_b"]))
+        self.assertEqual(lists["cc"].entered(), frozenset(["fd2_a", "main"]))
+        self.assertEqual(lists["cc"].ticks, 1002)
+        self.assertEqual((lists["cd"].ticks, lists["cd"].entered()), (77, frozenset(["main"])))
+        # the results were consumed: merging again writes nothing
+        self.assertEqual(list(a.iterdir()) + list(b.iterdir()), [])
+        self.assertEqual(cases.merge_results(a, main, table), [])
+        # a later result of a case replaces the earlier one in the same results directory
+        self.results_of(a, table, {"ca": {"hits": [0x100], "functions": ["fd2_a"]}})
+        self.results_of(a, table, {"ca": {"hits": [0x200], "functions": ["fd2_b"]}})
+        self.assertEqual(sorted(p.name for p in a.iterdir()), ["ca.txt"])
+        self.assertEqual(cases.read_block_list(a / "ca.txt").entered(), frozenset(["fd2_b"]))
+
+    def test_merge_refuses_bad_results_before_writing(self):
+        """A result of a case not in the table, of another schedule or key count, that does not
+        parse, or a file that is no block list is refused, and then nothing at all is written or
+        consumed."""
+        root = TEST / "merge_bad"
+        sched = REPO / "tests" / "wgd" / "battle_macro_1.sched"
+        other = REPO / "tests" / "wgd" / "battle_macro_2.sched"
+        table = {n: cases.Case(n, SAV, sched) for n in ("ca", "cb")}
+        blocks = {"hits": [0x100], "functions": ["fd2_a"]}
+        for bad in ("unknown", "schedule", "keys", "garbled", "stray"):
+            shutil.rmtree(root, ignore_errors=True)
+            res, main = root / "res", root / "main"
+            self.results_of(res, table, {"ca": blocks})
+            if bad == "unknown":
+                cases.write_result(cases.Case("zz", SAV, sched), blocks, self.INFO, 5, 2015, res)
+            elif bad == "schedule":
+                cases.write_result(cases.Case("cb", SAV, other), blocks, self.INFO, 5, 2047, res)
+            elif bad == "keys":
+                cases.write_result(table["cb"], blocks, self.INFO, 5, 2014, res)
+            elif bad == "garbled":
+                (res / "cb.txt").write_text("fd2_a\n", encoding="utf-8")
+            else:
+                (res / "cb.drop").write_text("x\n", encoding="utf-8")
+            before = sorted(p.name for p in res.iterdir())
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                cases.merge_results(res, main, table)
+            self.assertFalse(main.exists(), bad)
+            self.assertEqual(sorted(p.name for p in res.iterdir()), before, bad)
+
+    def test_stale_fingerprints_still_select(self):
+        """Selection reads only whether a case entered a function: a function whose recorded
+        fingerprint is not the current build's (block_details None) still makes its case
+        chosen."""
+        d = TEST / "stalesel"
+        shutil.rmtree(d, ignore_errors=True)
+        sched = REPO / "tests" / "wgd" / "battle_macro_1.sched"
+        table = {n: cases.Case(n, SAV, sched) for n in ("short", "long")}
+        cases.write_block_list(table["short"], {"hits": [0x100], "functions": ["fd2_a"]},
+                               self.INFO, 10, 2015, d)
+        cases.write_block_list(table["long"], {"hits": [0x100, 0x200],
+                                               "functions": ["fd2_a", "fd2_b"]},
+                               self.INFO, 50, 2015, d)
+        lists = cases.read_block_lists(d)
+        now = dict(self.INFO["fingerprints"], fd2_a="e" * 64, fd2_b="f" * 64)
+        self.assertEqual(cases.block_details(lists["short"], now), {"fd2_a": None})
+        self.assertEqual(cases.select_from_lists(["fd2_a"], lists), (["short"], []))
+        self.assertEqual(cases.select_from_lists(["fd2_a", "fd2_b", "fd2_zz"], lists),
+                         (["long"], ["fd2_zz"]))
 
     def test_bad_files_refused(self):
         d = TEST / "blockbad"
@@ -534,39 +559,19 @@ class CaseTable(unittest.TestCase):
             self.assertTrue(c.sav.is_file(), c.name)
             keyinj.parse(c.sched.read_text(encoding="utf-8"))
 
-    def test_coverage_lists_belong_to_cases(self):
-        table = cases.read_cases()
-        for name, (ticks, funcs) in cases.read_coverage().items():
-            self.assertIn(name, table)
-            self.assertTrue(funcs and all(covread.is_game_function(n) for n in funcs), name)
-            head = (cases.COVERAGE / (name + ".txt")).read_text(encoding="utf-8").splitlines()[1]
-            sched = keyinj.parse(table[name].sched.read_text(encoding="utf-8"))
-            self.assertEqual(head, "# schedule %s keys %d" % (wgd.digest(sched.payload()),
-                                                               len(sched.keys)), name)
-
     def test_block_lists_belong_to_cases(self):
         table = cases.read_cases()
         lists = cases.read_block_lists()
         self.assertTrue(lists)
         for name, lst in lists.items():
             self.assertIn(name, table)
-            self.assertTrue(lst.functions and all(covread.is_game_function(n)
+            self.assertTrue(lst.functions and all(blockcov.is_game_function(n)
                                                   for n in lst.functions), name)
             head = (cases.BLOCKS / (name + ".txt")).read_text(encoding="utf-8").splitlines()[1]
             sched = keyinj.parse(table[name].sched.read_text(encoding="utf-8"))
             self.assertEqual(head, "# schedule %s keys %d" % (wgd.digest(sched.payload()),
                                                                len(sched.keys)), name)
             self.assertEqual(lst.keys, len(sched.keys), name)
-
-    def test_block_lists_enter_the_ep_lists_functions(self):
-        """A case's block list and its function list of the -ep coverage build name the same
-        functions, and the same length."""
-        ep, lists = cases.read_coverage(), cases.read_block_lists()
-        both = sorted(set(ep) & set(lists))
-        self.assertTrue(both)
-        for name in both:
-            self.assertEqual(lists[name].entered(), ep[name][1], name)
-            self.assertEqual(lists[name].ticks, ep[name][0], name)
 
 
 if __name__ == "__main__":

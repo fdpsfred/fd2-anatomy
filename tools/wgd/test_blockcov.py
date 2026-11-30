@@ -290,7 +290,8 @@ class UnitStarts(unittest.TestCase):
                         self.assertIn(a + d.size, ls, "%s after 0x%X" % (fn, a))
                 if d.kind in ("jmp", "jcc", "call") and R.follows(d.target, entry):
                     self.assertIn(d.target, ls, "%s target of 0x%X" % (fn, a))
-        self.assertEqual(len(st["functions"]), len([n for n in R.functions if B.covread.is_game_function(n)]))
+        self.assertEqual(len(st["functions"]),
+                         len([n for n in R.functions if B.is_game_function(n)]))
 
     def test_int3_in_game_code_refused(self):
         R = fresh("R")
@@ -459,7 +460,7 @@ class UnitChanged(unittest.TestCase):
         r = B.CC.compare(R, R)
         self.assertTrue(r.identical)
         self.assertEqual({f: v for f, v in r.fingerprints["new"].items()
-                          if B.covread.is_game_function(f)}, info["fingerprints"])
+                          if B.is_game_function(f)}, info["fingerprints"])
 
     def test_changed_blocks(self):
         R, info, st = BUILT["R"], BUILT["info"], BUILT["starts"]
@@ -478,7 +479,7 @@ class UnitChanged(unittest.TestCase):
                      if name in B.CC.ref_names(t[1])}
         # the CRT routine in a game function's window: walked by code_compare only
         crt, crt_fn, _ = st["unreached"][0]
-        vendor = next(n for n in sorted(R.functions) if not B.covread.is_game_function(n))
+        vendor = next(n for n in sorted(R.functions) if not B.is_game_function(n))
         # a deletion: reported at an instruction whose walk-order predecessor is in another block
         def deletion_point(f_):
             dm_ = B.block_members(R, f_)
@@ -634,7 +635,8 @@ class Live(unittest.TestCase):
 
     def test_cases_run_cov(self):
         """cases.run_cases with cov on the short case (the original run too, not cached): it
-        agrees, its block list is written from the run's blocks.json, and the changed-block
+        agrees, its block list is written to the results directory from the run's blocks.json
+        (and to no committed list), and the changed-block
         report on the main loop, taken as a new function, names this case for exactly the blocks
         the bitmap has."""
         import cases as CS
@@ -643,16 +645,19 @@ class Live(unittest.TestCase):
         info = B.load_info()
         fn = "fd2_game_main_loop"
         case = CS.Case("live_cases", B.BASES_SAV, TEST / "live.sched")
-        blocks_dir = TEST / "blocks"
+        results = TEST / "results"
+        before = {p.name: p.read_bytes() for p in CS.BLOCKS.iterdir()}
         with contextlib.redirect_stdout(io.StringIO()) as out:
-            summary = CS.run_cases([case], True, 2, blocks_dir=blocks_dir, both=True,
+            summary = CS.run_cases([case], True, 2, results_dir=results, both=True,
                                    changes=fake_compare(info, only_new=[fn]))
         row = summary[0]
         self.assertTrue(row["cov"]["agree"], out.getvalue()[-2000:])
-        self.assertTrue(row["blocks_written"])
+        self.assertEqual(row["result"], "list")
+        self.assertEqual(sorted(p.name for p in results.iterdir()), [case.name + ".txt"])
+        self.assertEqual({p.name: p.read_bytes() for p in CS.BLOCKS.iterdir()}, before)
         blocks = json.loads((TEST / case.name / "cov" / B.RUN_OUT).read_text(encoding="utf-8"))
         hits = set(blocks["hits"])
-        lst = CS.read_block_lists(blocks_dir)[case.name]
+        lst = CS.read_block_list(results / (case.name + ".txt"))
         self.assertEqual(lst.entered(), frozenset(blocks["functions"]))
         self.assertEqual(lst.keys, blocks["keys_read"])
         starts = info["functions"][fn]

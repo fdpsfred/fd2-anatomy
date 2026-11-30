@@ -51,9 +51,9 @@ SCHED = REPO / "tests" / "wgd" / "end_turn" / "ch01.sched"
 CYCLES = wgd.DEFAULT_CYCLES
 LIVE_CASES = ("ch01_end_turn", "ch02_town")
 LIVE_NS = "wgd_original_test"
-# files of the tools that must not be inputs: the comparison, the exception records, the coverage
-# writing, the case table and this cache
-NOT_INPUTS = ("wgd.py", "covread.py", "covbuild.py", "cases.py", "origcache.py")
+# files of the tools that must not be inputs: the comparison, the exception records, the block
+# coverage, the case table and this cache
+NOT_INPUTS = ("wgd.py", "blockcov.py", "cases.py", "origcache.py")
 
 
 def flip_last_byte(p: Path) -> None:
@@ -139,7 +139,7 @@ class FingerprintUnit(TempCache, unittest.TestCase):
             (lambda: path.write_bytes(old))
 
     def test_copies_equal_the_real_tree(self):
-        # the copies hold no wgd.py, covread.py, cases.py or origcache.py, so the fingerprint
+        # the copies hold none of NOT_INPUTS, so the fingerprint
         # being the same over the real tree shows they are not read
         real = origcache.inputs(BATTLE_SAV, SCHED, CYCLES, True)
         self.assertEqual(shared_cache.fingerprint(real), shared_cache.fingerprint(self.base))
@@ -202,6 +202,14 @@ class FingerprintUnit(TempCache, unittest.TestCase):
     def test_code(self):
         p = self.sources.code["keyinj.S"]
         self.check("keyinj.S", *self.edit(p, p.read_text(encoding="utf-8") + "\n# x\n"))
+        # a checkout's line endings (core.autocrlf in a worktree) are no change of the source
+        raw = p.read_bytes()
+        crlf = raw.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+        self.assertNotEqual(crlf, raw.replace(b"\r\n", b"\n"))
+        for what, data in (("keyinj.S with CRLF line ends", crlf),
+                           ("keyinj.S with LF line ends", raw.replace(b"\r\n", b"\n"))):
+            self.check(what, lambda d=data: p.write_bytes(d), lambda: p.write_bytes(raw),
+                       valid=True)
         for name in ("keyinj.py", "dosrun.py", "decode.py", "snapshot.py"):
             p = self.sources.code[name]
             text = p.read_text(encoding="utf-8")

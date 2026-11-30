@@ -12,8 +12,7 @@
 | `town/chNN.sched` | `tools/wgd/town.py write` 依 `town.tsv` 寫出的 29 份排程 |
 | `ch01_new_game.sched` | CH01 新遊戲排程，`tools/wgd/newgame.py write --enters 117` 的輸出（125 鍵） |
 | `town_menu/chNN.sched` | `tools/wgd/townmenu.py write` 寫出的 23 份城鎮選單巨集（種子 1，793～808 鍵） |
-| `blocks/<案例>.txt` | 區塊涵蓋名單：`tools/wgd/cases.py run --cov` 以區塊涵蓋率版寫出，原版讀完全部鍵、區塊涵蓋率版也讀完全部鍵且每個檢查點都與原版一致的案例才有；內容是排程摘要與鍵數、案例長度（原版讀完全部鍵時的 BIOS tick，見 `tools/wgd/_index.md`「輸出」的 `done_tick`），以及每個入口區塊被執行過的遊戲函式一行：名稱、寫名單時建置中的指紋、執行過的區塊在該函式走訪中的序號（格式與過期記錄的處理見 `tools/wgd/_index.md`「案例集與挑選」）；`cases.py select` 依它挑案例 |
-| `coverage/<案例>.txt` | `-ep` 涵蓋率版的函式層級名單：排程摘要與鍵數、案例長度，以及進入過的遊戲函式；只有測試與 `blockcov.py verify` 讀它，拿來和區塊涵蓋名單對照 |
+| `blocks/<案例>.txt` | 區塊涵蓋名單：`tools/wgd/cases.py run --cov` 以區塊涵蓋率版跑出結果，只由合併佇列以 `cases.py merge-lists` 寫進這裡（worktree 不 commit 名單；寫入規則見 `tools/wgd/_index.md`「案例集與挑選」），原版讀完全部鍵、區塊涵蓋率版也讀完全部鍵且每個檢查點都與原版一致的案例才有；內容是排程摘要與鍵數、案例長度（原版讀完全部鍵時的 BIOS tick，見 `tools/wgd/_index.md`「輸出」的 `done_tick`），以及每個入口區塊被執行過的遊戲函式一行：名稱、寫名單時建置中的指紋、執行過的區塊在該函式走訪中的序號（格式與過期記錄的處理見 `tools/wgd/_index.md`「案例集與挑選」）；`cases.py select` 依它挑案例 |
 
 ## 只按結束回合的回合數
 
@@ -94,9 +93,9 @@ CH01 的三個案例以 `cases.py run --cov`（`fixed 20000` turbo）跑原版�
 
 ## 涵蓋名單的現況
 
-CH01 的三個戰場案例、CH01 新遊戲案例、29 個城鎮到戰場案例與 23 個城鎮選單巨集案例有區塊涵蓋名單；其餘戰場案例的名單由 `python tools/wgd/cases.py run --all --cov` 寫出。
+CH01 的三個戰場案例、CH01 新遊戲案例、29 個城鎮到戰場案例與 23 個城鎮選單巨集案例有區塊涵蓋名單；其餘戰場案例的名單由 `python tools/wgd/cases.py run --all --cov` 跑出結果、再以 `python tools/wgd/cases.py merge-lists` 寫入。
 
-這 56 個案例以 `cases.py run --cov`（`fixed 20000` turbo）跑區塊涵蓋率版，每個都讀完全部按鍵，判定的檢查點全部與原版一致（`ch01_macro_1` 判定 41 個中的 39 個，其餘 55 個每個檢查點都判定）。每個案例「入口區塊被執行過的函式」與案例長度，和 `coverage/` 中 `-ep` 涵蓋率版的名單逐一相同。56 份名單合計進入 357 個遊戲函式（全部 633 個）、執行 6,388 個區塊（全部 11,566 個）；進入過的函式中有 117 個只執行了部分區塊。每份名單 12～26 KB，共約 0.8 MB。
+這 56 個案例以 `cases.py run --cov`（`fixed 20000` turbo）跑區塊涵蓋率版，每個都讀完全部按鍵，判定的檢查點全部與原版一致（`ch01_macro_1` 判定 41 個中的 39 個，其餘 55 個每個檢查點都判定）。每個案例「入口區塊被執行過的函式」與案例長度，和 `-ep` 涵蓋率版（每個函式入口呼叫 `__PRO` 記一個位元）的函式層級名單逐一相同。56 份名單合計進入 357 個遊戲函式（全部 633 個）、執行 6,388 個區塊（全部 11,566 個）；進入過的函式中有 117 個只執行了部分區塊。每份名單 12～26 KB，共約 0.8 MB。
 
 ## 城鎮選單巨集
 

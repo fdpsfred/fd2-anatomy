@@ -178,8 +178,9 @@ def run(run_dir: Path, exe: Path, map_path: Path | None, sav: Path, sched_path: 
         cycles: str, turbo: bool, timeout: int | None = None, before_decode=None,
         label: str = "") -> dict:
     """Run one side into a fresh run_dir, decode it and write run.json; the autosave slots and
-    the game directory are deleted once the run is decoded. `before_decode(run_dir, meta)` runs
-    while every snapshot is still there (the coverage build's coverage.json). A rebuild is
+    the game directory are deleted once the run is decoded. `before_decode(run_dir, meta)`, when
+    given, runs while every snapshot is still there (no tool passes one now; it is kept because
+    this file's code is part of the original-result cache's fingerprint, origcache.py). A rebuild is
     decoded from its map, the original (map_path None) from the src/include/ declarations."""
     sched = keyinj.parse(sched_path.read_text(encoding="utf-8"))
     meta = dosrun.run(run_dir, exe, sav, sched, cycles=cycles, turbo=turbo, timeout=timeout)

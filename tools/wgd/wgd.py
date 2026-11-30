@@ -42,14 +42,12 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import covread  # noqa: E402
 import decode as D  # noqa: E402
 import dosrun  # noqa: E402
-import keyinj  # noqa: E402
 import snapshot as S  # noqa: E402
 # the decoding and the checkpoint judgement, under the names the other tools use
-from decode import (digest, from_json, in_emulated_order, judge, rest_window,  # noqa: E402,F401
-                    settle, state_key, to_json)
+from decode import (decode, digest, from_json, in_emulated_order, judge,  # noqa: E402,F401
+                    rest_window, settle, state_key, to_json)
 
 REPO = HERE.parents[1]
 WORK = REPO / "workspace" / "wgd"
@@ -58,46 +56,6 @@ DEFAULT_CYCLES = "fixed 20000"
 # written into a run directory whose result came from the original-result cache (origcache.py):
 # it has checkpoints.json and run.json but no snapshot
 CACHED_MARKER = "cached.json"
-
-
-def write_coverage(run_dir: Path, readable: list, cov: covread.CoverageReader) -> None:
-    """coverage.json: the functions entered as of the last snapshot whose bitmap can be read (the
-    bitmap only grows, so that is the whole run up to it)."""
-    for ent in reversed(readable):
-        try:
-            entered = cov.read(S.guest_ram(run_dir / "snap" / ent["snap"]))
-        except (LookupError, ValueError) as e:      # before the game is loaded, or mid-write
-            ent["coverage_error"] = str(e)[:80]
-            continue
-        game = [n for n in entered if covread.is_game_function(n)]
-        (run_dir / "coverage.json").write_text(json.dumps(
-            {"snap": ent["snap"], "keys_read": ent["keys_read"], "tick": ent["tick"],
-             "functions": game, "other": [n for n in entered if n not in game]}, indent=1),
-            encoding="utf-8")
-        return
-    raise RuntimeError("%s: no snapshot holds a readable coverage bitmap" % run_dir)
-
-
-def coverage_writer(exe: Path, map_path: Path | None):
-    """For a coverage build (its map has the coverage bitmap): a decode.run before_decode hook
-    that writes coverage.json from the run's snapshots; None for any other EXE."""
-    map_text = map_path.read_text(encoding="latin-1") if map_path else ""
-    if not (map_text and covread.is_coverage_map(map_text)):
-        return None
-
-    def write(run_dir: Path, meta: dict) -> None:
-        objects = S.le_objects(exe)
-        write_coverage(run_dir, in_emulated_order(meta["snapshots"]), covread.CoverageReader(
-            objects, map_text, S.Locator(objects)))
-    return write
-
-
-def decode(run_dir: Path, meta: dict, sched: keyinj.Schedule, exe: Path, map_path: Path | None):
-    """decode.decode, after writing coverage.json for a coverage build."""
-    write = coverage_writer(exe, map_path)
-    if write is not None:
-        write(run_dir, meta)
-    return D.decode(run_dir, meta, sched, exe, map_path)
 
 
 def run_side(case: str, tag: str, sav: Path, sched_path: Path, exe: Path, map_path: Path | None,
@@ -111,7 +69,7 @@ def run_side(case: str, tag: str, sav: Path, sched_path: Path, exe: Path, map_pa
         shutil.copyfile(map_path, keep / "fd2.map")
         exe, map_path = keep / "FD2.EXE", keep / "fd2.map"
     return D.run(run_dir, exe, map_path, sav, sched_path, cycles, turbo, timeout,
-                 before_decode=coverage_writer(exe, map_path), label="%s/%s" % (case, tag))
+                 label="%s/%s" % (case, tag))
 
 
 EXCEPTIONS = REPO / "rebuild_info" / "records" / "exceptions"

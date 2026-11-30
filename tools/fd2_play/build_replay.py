@@ -169,7 +169,7 @@ def parse_undefined(txt):
 # fd2_apply_palette_remap_run) are a frameless C wrapper around #pragma aux assembly that builds
 # its own frame and reads its arguments at [ebp+8]; -ep gives the wrapper a frame of its own, so
 # the assembly would read the return address as its first argument. Their portable C versions
-# are used instead (the same as tools/wgd/covbuild.py).
+# are used instead.
 COV_CF = " -ep -DFD2_COV -DFD2_PORTABLE_C"
 
 

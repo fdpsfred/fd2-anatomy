@@ -206,8 +206,9 @@ def build(exe_dir=EXE_DIR, extra_cf="", extra_objs=(), with_map=False, timeout=3
           gate=True, src=None, libs=None):
     """Compile src/ and link exe_dir/out/FD2.EXE; 0 iff it was produced with 0 undefined
     symbols and 0 warnings and the asm_align gate passed. The production build is build(EXE_DIR). A variant
-    (tools/wgd/covbuild.py) gets its own exe_dir, extra_cf appended to CF, and extra_objs: .obj
-    files it already placed in the root of exe_dir, linked after the src objects.
+    gets its own exe_dir, extra_cf appended to CF (tools/timing/'s portable C build), and
+    extra_objs: .obj files it already placed in the root of exe_dir, linked after the src objects
+    (tools/wgd/blockcov.py's block-coverage build).
     gate: True = the asm_align gate with the judge's files in tests/asm_align/ (forces the map);
     a (functions, records) pair = the gate with those files; False = no gate, only for a build
     whose code is by design not the program compared (-ep instrumentation, a modified src copy,

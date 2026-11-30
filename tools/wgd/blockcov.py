@@ -71,7 +71,6 @@ for _d in ("code_compare", "fd2_build", "ail_extract", "asm_align", "shared_cach
 import asm_align as AA  # noqa: E402
 import build_fd2  # noqa: E402
 import code_compare as CC  # noqa: E402
-import covread  # noqa: E402
 import decode as D  # noqa: E402
 import dosbox_slots  # noqa: E402
 import dosrun  # noqa: E402
@@ -240,11 +239,15 @@ def function_blocks(B: CC.Build, fn: str) -> tuple[list[int], list[int]]:
     return [a for a in order if a in leaders], order
 
 
+def is_game_function(name: str) -> bool:
+    return name.startswith("fd2_") or name == "main"
+
+
 def block_starts(B: CC.Build) -> dict:
     """{"functions": {fn: [starts in walk order]}, "entries": {fn: entry}, "owners": {start:
     [fn]}, "instructions": n, "unreached": [(address, window function, fixup sites)]}."""
     functions, entries, owners, sizes = {}, {}, {}, {}
-    for fn in sorted(n for n in B.functions if covread.is_game_function(n)):
+    for fn in sorted(n for n in B.functions if is_game_function(n)):
         leaders, order = function_blocks(B, fn)
         functions[fn] = leaders
         entries[fn] = B.functions[fn][0]
@@ -653,7 +656,8 @@ def bases_inputs(ref_exe: Path) -> dict:
     import origcache
     ins = {"exe": ref_exe, "game_files": origcache.game_files(dosrun.GAME_DIR),
            "save": BASES_SAV, "schedule": BASES_SCHED.encode(), "toolchain": keyinj.toolchain(),
-           "dosbox": dosbox_slots.executable_digest(), "keyinj.S": keyinj.SOURCE,
+           "dosbox": dosbox_slots.executable_digest(),
+           "keyinj.S": origcache.source_text(keyinj.SOURCE),
            "blockcov.py": origcache.code_part(Path(__file__))}
     for name in ("dosrun.py", "keyinj.py", "snapshot.py", "decode.py"):
         ins[name] = origcache.code_part(HERE / name)
@@ -875,7 +879,8 @@ TAG = "blockcov"
 def verify(names: list[str], jobs: int) -> int:
     """Build, then for every case: the original from its cache, the coverage build run, its
     bitmap read (the start and address checks), compared with the original, and the functions
-    whose entry block ran set against the case's -ep coverage list (tests/wgd/coverage/)."""
+    whose entry block ran and the case's length set against the case's block list in
+    tests/wgd/blocks/ (cases.read_block_lists). Nothing is written to the block lists."""
     import cases as CS
     import origcache
     import wgd
@@ -887,7 +892,7 @@ def verify(names: list[str], jobs: int) -> int:
         return 1
     info = load_info()
     reference_bases()           # once, before the runs (the cache is filled by one process)
-    ep = CS.read_coverage()
+    lists = CS.read_block_lists()
     with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
         futs = {}
         for n in names:
@@ -931,23 +936,23 @@ def verify(names: list[str], jobs: int) -> int:
                    blocks=blocks["blocks"], functions=len(blocks["functions"]),
                    partial=len(blocks["partial"]), keys_read=blocks["keys_read"],
                    keys=orig.get("keys"))
-        if n in ep:
-            want = set(ep[n][1])
+        if n in lists:
+            want = set(lists[n].entered())
             got = set(blocks["functions"])
-            row["ep_only"], row["block_only"] = sorted(want - got), sorted(got - want)
-            row["ep_same"] = want == got
+            row["list_only"], row["run_only"] = sorted(want - got), sorted(got - want)
+            row["list_same"] = want == got and lists[n].ticks == row["orig_ticks"]
         else:
-            row["ep_same"] = None
-        ok = row["agree"] and row["ep_same"] is not False
+            row["list_same"] = None
+        ok = row["agree"] and row["list_same"] is not False
         bad += not ok
         rows.append(row)
         print("%-20s %s %d/%d  original %s ticks %s/%s  blocks %d  functions %d (partial %d)  "
-              "-ep list %s" % (
+              "block list %s" % (
                   n, "agree" if row["agree"] else "DIFFER", row["judged"], row["checkpoints"],
                   how, row["orig_ticks"], row["cov_ticks"], row["blocks"], row["functions"],
                   row["partial"], {None: "none", True: "same"}.get(
-                      row["ep_same"], "DIFFERENT ep-only %s block-only %s"
-                      % (row.get("ep_only"), row.get("block_only")))), flush=True)
+                      row["list_same"], "DIFFERENT list-only %s run-only %s"
+                      % (row.get("list_only"), row.get("run_only")))), flush=True)
     (WS / "verify.json").write_text(json.dumps(rows, indent=1), encoding="utf-8")
     return 1 if bad else 0
 
