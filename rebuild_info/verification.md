@@ -399,12 +399,16 @@ python tools/rewrite_run/merge_queue.py worktree remove --unit <U>
 等進行中的單位送件、兩條佇列清空後，由一個 agent 在主線 checkout 依序執行：
 
 ```
+python tools/wgd/cases.py run --all --cov
+python tools/wgd/cases.py merge-lists
 python tools/wgd/cases.py run --all
 python tools/fd2_play/run_all.py --cov --build
 python tools/fd2_play/golden_cov.py merge
 python tools/code_emit/build_test.py
 ```
 
+- 區塊涵蓋名單整份重新產生：區塊涵蓋率版跑全部案例（原版取共用快取，沒有或已失效的由工具產生並存入），每個一致的案例
+  的結果以 `merge-lists` 寫進 `tests/wgd/blocks/`，commit。有案例不一致或失敗時結束碼 1，依「發現差異時」處理。
 - 完整案例集用正式建置（不是區塊涵蓋率版）只跑重建版，原版取共用快取，結束碼 0 才通過：區塊涵蓋率版的 `_BSS` 位移或
   0～1 tick 時間差才會顯現的錯誤，只有這裡抓得到。
 - golden 與單元測試整套跑：`run_all.py` 每個場景都 PASS，`build_test.py` 印出的 JSON 中 `gate_pass` 為 true、`tests_failed` 為 0。golden 函式名單整份重新產生：
