@@ -7,8 +7,10 @@ Usage:
     python tools/english_check/english_check.py --out DIR  # another directory under workspace/
     python tools/english_check/english_check.py --scope data   # only the headers and the data
     python tools/english_check/english_check.py --scope code   # only the functions
+    python tools/english_check/english_check.py --only A,B     # only these game functions
 
-Exits 1 when any segment (of the scope) is pending or any input could not be read. Rules,
+Exits 1 when any segment (of the scope, of the functions) is pending or any input could not be
+read. Rules,
 scopes, outputs and tests are described in tools/english_check/_index.md.
 """
 from __future__ import annotations
@@ -30,6 +32,7 @@ sys.path.insert(0, str(REPO / "tools" / "ghidra_align"))
 import ghidra_align as ga  # noqa: E402  (its C tokenizer and its top-level statement rules)
 
 SCRIPT = REPO / "tools" / "english_check" / "TextFacts.java"
+BODY_SCRIPT = REPO / "tools" / "worklist" / "BodyRanges.java"   # body ranges of every game function
 WORKSPACE = REPO / "workspace"
 WORK = WORKSPACE / "english_check"
 SRC = REPO / "src"
@@ -255,10 +258,10 @@ def scan_src(root: Path = SRC, rel_to: Path = REPO) -> tuple[list[Segment], list
 # ---------------------------------------------------------------------------------------------
 # Ghidra
 
-def post_script(args: str, program: str = PROGRAM, timeout: int = 3600) -> dict:
-    """Raw JSON response of running TextFacts.java with args on program. The program goes in
-    the query string: the server ignores a "program" key in the JSON body."""
-    body = json.dumps({"script_name": SCRIPT.as_posix(), "args": args}).encode("utf-8")
+def post_script(args: str, program: str = PROGRAM, timeout: int = 3600, script: Path = SCRIPT) -> dict:
+    """Raw JSON response of running a script (TextFacts.java) with args on program. The program
+    goes in the query string: the server ignores a "program" key in the JSON body."""
+    body = json.dumps({"script_name": script.as_posix(), "args": args}).encode("utf-8")
     query = urllib.parse.urlencode({"program": program})
     req = urllib.request.Request(f"{GHIDRA}/run_ghidra_script?{query}", data=body,
                                  headers={"Content-Type": "application/json"})
@@ -385,6 +388,86 @@ def scan_ghidra(texts: list[tuple[str, str, str]], code: list[tuple[int, int]] |
 
 
 # ---------------------------------------------------------------------------------------------
+# Function scope (--only)
+
+def collect_bodies(path: Path) -> str:
+    """Writes the body ranges of every game function (tools/worklist/BodyRanges.java) to path."""
+    resp = post_script(path.as_posix(), script=BODY_SCRIPT)
+    console = resp.get("console_output", resp.get("error", ""))
+    if not resp.get("success") or not re.search(r"^funcs=\d+ ranges=\d+\r?$", console, re.M) \
+            or not path.is_file():
+        raise RuntimeError(f"BodyRanges.java did not complete: {console[-1500:]}")
+    return console
+
+
+def read_bodies(path: Path) -> dict[str, tuple[str, list[tuple[int, int]]]]:
+    """Game function -> (entry, body ranges both ends inclusive) from BodyRanges.java output."""
+    lines = path.read_text(encoding="utf-8").split("\n")
+    if lines[-1] == "":
+        lines.pop()
+    if not lines or lines[0] != "func\tentry\tstart\tend":
+        raise ValueError(f"{path}: bad header {lines[0] if lines else ''!r}")
+    out: dict[str, tuple[str, list[tuple[int, int]]]] = {}
+    for no, ln in enumerate(lines[1:], 2):
+        cells = ln.split("\t")
+        if len(cells) != 4 or not all(PLAIN_ADDR.fullmatch(c) for c in cells[1:]):
+            raise ValueError(f"{path}:{no}: bad row {ln!r}")
+        entry, ranges = out.setdefault(cells[0], (cells[1], []))
+        if entry != cells[1]:
+            raise ValueError(f"{path}:{no}: {cells[0]} has two entries")
+        ranges.append((int(cells[2], 16), int(cells[3], 16)))
+    return out
+
+
+@dataclass
+class FunctionScope:
+    """The text of some game functions: src/ lines of their headers and definitions (every
+    definition, e.g. both the inline-assembly and the portable C one), and in Ghidra the
+    comments and symbol names on their body addresses and their parameters and local
+    variables."""
+    src_lines: dict[str, set[int]]                  # src/ file (repo relative) -> line numbers
+    bodies: list[tuple[int, int]]                   # Ghidra body ranges
+    entries: set[str]                               # Ghidra entries (8 hex digits)
+
+    def has(self, s: Segment) -> bool:
+        return self.has_row(s.side, s.where, s.kind, s.line)
+
+    def has_row(self, side: str, where: str, kind: str, line: int) -> bool:
+        """side src: where is file:line:col and line the file line; side ghidra: where and kind of
+        a texts.tsv row (tools/proper_noun_occurrences/ writes its rows the same way)."""
+        if side == "src":
+            return line in self.src_lines.get(where.split(":")[0], ())
+        if kind in ("param", "local", "param-comment", "local-comment"):
+            return where.split(" ", 1)[0] in self.entries
+        if ADDRESSED.fullmatch(kind):
+            addr = where.split(" ", 1)[0]
+            if PLAIN_ADDR.fullmatch(addr):
+                a = int(addr, 16)
+                return any(lo <= a <= hi for lo, hi in self.bodies)
+        return False
+
+
+def function_scope(names: list[str], bodies: dict[str, tuple[str, list[tuple[int, int]]]],
+                   src: Path = SRC) -> FunctionScope:
+    """The scope of the named game functions; raises when a name is not a game function of
+    Ghidra (the same rule as tools/ghidra_align/ghidra_align.py --only). src must be inside the
+    repo: both scanners write src/ paths relative to it."""
+    if not names or any(not n or "," in n or " " in n for n in names):
+        raise ValueError(f"bad function list: {names}")
+    unknown = sorted(set(names) - set(bodies))
+    if unknown:
+        raise ValueError(f"not game functions in Ghidra: {unknown}")
+    defs = ga.parse_src(src).defs
+    src_lines: dict[str, set[int]] = collections.defaultdict(set)
+    for n in names:
+        for d in defs.get(n, []):
+            for lo, hi in d.lines:
+                src_lines[d.path].update(range(lo, hi + 1))
+    return FunctionScope(dict(src_lines), [r for n in names for r in bodies[n][1]],
+                         {bodies[n][0] for n in names})
+
+
+# ---------------------------------------------------------------------------------------------
 # Report
 
 COLS = ["side", "where", "kind", "scope", "line", "segment", "status", "match", "inner", "context"]
@@ -458,12 +541,15 @@ def summary(rows: list[dict]) -> list[str]:
 
 
 def run(out_dir: Path, list_pending: bool = False, src: Path = SRC, names_path: Path = NAMES,
-        texts: Path | None = None, scope: str | None = None, code: Path | None = None) -> int:
+        texts: Path | None = None, scope: str | None = None, code: Path | None = None,
+        only: list[str] | None = None, bodies: Path | None = None) -> int:
     """Writes segments.tsv and pending.tsv to out_dir (inside workspace/) and returns the exit
     status. texts, code: an existing texts.tsv and code.tsv to read instead of running
     TextFacts.java (tests; without code every Ghidra address is a data address). scope: data or
     code limits the summary, pending.tsv, the listing and the exit status to the segments of that
-    scope; segments.tsv always holds every segment."""
+    scope; only (game function names) limits them to the text of those functions
+    (FunctionScope), with the body ranges of BodyRanges.java (bodies: an existing output to read
+    instead, tests); segments.tsv always holds every segment."""
     if scope is not None and scope not in SCOPES:
         raise ValueError(f"unknown scope {scope!r}: {', '.join(SCOPES)}")
     out_dir = prepare_out(out_dir)
@@ -473,14 +559,24 @@ def run(out_dir: Path, list_pending: bool = False, src: Path = SRC, names_path: 
         collect(out_dir / "ghidra")
         texts = out_dir / "ghidra" / "texts.tsv"
         code = out_dir / "ghidra" / "code.tsv"
+    fscope = None
+    if only is not None:
+        if bodies is None:
+            bodies = out_dir / "ghidra" / "bodies.tsv"
+            collect_bodies(bodies)
+        fscope = function_scope(only, read_bodies(bodies), src)
     gh_segs = scan_ghidra(read_texts(texts), read_code_ranges(code) if code else None)
-    every = judge(src_segs + gh_segs, names)
-    rows = [r for r in every if scope is None or r["scope"] == scope]
+    segs = src_segs + gh_segs
+    every = judge(segs, names)                     # one row per segment, in order
+    rows = [r for r, s in zip(every, segs)
+            if (scope is None or r["scope"] == scope) and (fscope is None or fscope.has(s))]
     pending = [r for r in rows if r["status"] == "pending"]
     write_tsv(out_dir / "segments.tsv", every)
     write_tsv(out_dir / "pending.tsv", pending)
     if scope is not None:
         print(f"scope: {scope}")
+    if only is not None:
+        print(f"only: {','.join(only)}")
     for line in summary(rows):
         print(line)
     for e in errs:
@@ -499,8 +595,9 @@ def main() -> int:
     ap.add_argument("--list", action="store_true", help="print every pending segment")
     ap.add_argument("--scope", choices=SCOPES,
                     help="check one scope only: data (the headers and the data) or code (the functions)")
+    ap.add_argument("--only", help="comma separated game functions: check only their text")
     a = ap.parse_args()
-    return run(a.out, a.list, scope=a.scope)
+    return run(a.out, a.list, scope=a.scope, only=a.only.split(",") if a.only else None)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,309 @@
+"""The Ghidra alignment queue of stage 3: write what src/ decides into Ghidra, then close the unit.
+
+    python tools/rewrite_run/ghidra_sync.py apply  --unit U --members F1,F2 [--dry]
+    python tools/rewrite_run/ghidra_sync.py finish --unit U --members F1,F2 --n n --total N --summary TEXT
+    python tools/rewrite_run/ghidra_sync.py done
+
+Runs in the main checkout after the unit is merged, with Ghidra open (FD2.LE, Ghidra MCP on
+127.0.0.1:8089), one unit at a time (workspace/rewrite_run/ghidra.lock).
+
+apply: from the src/ definition and header of every member (tools/ghidra_align/'s parser) the
+operations GhidraSync.java writes: calling convention, return type, parameters (count, names,
+types), varargs and the plate (the header). A member it cannot express is listed and left to the
+rewriter: no src/ definition, two definitions that differ, a type it does not build (unparsed, a
+function pointer, an array), a #pragma aux beyond a modify set, custom variable storage. A trial
+run first (always rolled back); with no problem the real run, in one transaction that is rolled
+back as a whole when any step fails. Never saves. Then ghidra_align.py --only the members, printing
+the kinds left; a script kind left on a function the script wrote exits 1 (the others are the
+rewriter's).
+
+finish: refuses unless ghidra_align.py --only and english_check.py --only of the members have no
+difference; exports the snapshot, refuses on any error bookmark before saving, saves FD2.LE, and
+commits
+ghidra_snapshot/, rebuild_info/records/ghidra/ and the members' function-level records with the
+trailer Ghidra-Unit: U. done lists the units with that trailer.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import shutil
+import subprocess
+import sys
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import rewrite_common as C  # noqa: E402
+
+REPO = C.REPO
+sys.path.insert(0, str(REPO / "tools" / "ghidra_align"))
+import ghidra_align as ga  # noqa: E402
+
+SCRIPT = HERE / "GhidraSync.java"
+ALIGN_FACTS = REPO / "tools" / "ghidra_align" / "AlignFacts.java"
+SNAPSHOT_SCRIPT = REPO / "tools" / "ghidra_snapshot" / "ExportGhidraSnapshot.java"
+WORK = C.WORKSPACE / "rewrite_run" / "ghidra_sync"
+GHIDRA = "http://127.0.0.1:8089"
+PROGRAM = "FD2.LE"
+# the ghidra_align kinds this script writes; the others are the rewriter's
+SCRIPT_KINDS = ("cc", "varargs", "return-type", "return-undefined", "param-count", "param-name",
+                "param-type", "param-auto-name", "param-undefined", "plate")
+FUNC_NAME = re.compile(r"^(fd2_\w+|main)$")
+
+
+def post(path: str, body: dict, timeout: int = 3600) -> dict:
+    query = urllib.parse.urlencode({"program": PROGRAM})
+    req = urllib.request.Request(f"{GHIDRA}/{path}?{query}", data=json.dumps(body).encode("utf-8"),
+                                 headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def run_script(script: Path, args: list[str], done: str) -> str:
+    """Runs a Ghidra script; raises unless it ran on FD2.LE and printed a line starting with done.
+    Arguments are joined by spaces: no argument may contain one."""
+    if any(" " in a for a in args):
+        raise ValueError(f"an argument with a space: {args}")
+    r = post("run_ghidra_script", {"script_name": script.as_posix(), "args": " ".join(args)})
+    console = r.get("console_output", r.get("error", "")).replace("\r", "")
+    ran_on = re.search(r"^Program: (\S+)", console, re.M)
+    if not r.get("success") or not ran_on or ran_on.group(1) != PROGRAM or not re.search(
+            rf"^{re.escape(done)}", console, re.M):
+        raise RuntimeError(f"{script.name} did not complete: {console[-2000:]}")
+    return console
+
+
+# ---------------------------------------------------------------------------------------------
+# operations
+
+def enum_desc(d: str) -> str:
+    """src descriptor -> GhidraSync.java target: an integer annotated with enum X becomes
+    enum:X:<size>, also under pointers."""
+    return re.sub(r"[su](\d+)\{(\w+)\}", lambda m: f"enum:{m.group(2)}:{m.group(1)}", d)
+
+
+def buildable(d: str) -> bool:
+    """Whether GhidraSync.java builds the descriptor: pointers over base types, enums, structs,
+    unions and function definitions."""
+    while d.startswith("ptr(") and d.endswith(")"):
+        d = d[4:-1]
+    return bool(re.fullmatch(r"void|char:1|[su][124]|float:[48]|enum:\w+:\d+|(struct|union|func):\w+", d))
+
+
+def operations(members: list[str], src: "ga.Src") -> tuple[list[dict], list[str]]:
+    """The function operations of the members and what cannot be expressed (one line each)."""
+    ops, left = [], []
+    for m in members:
+        defs = src.defs.get(m, [])
+        if not defs:
+            left.append(f"{m}: no src/ definition (define it, or record it in rebuild_info/records/ghidra/no_src.tsv)")
+            continue
+        protos = {(s.ret, tuple((p.name, p.type) for p in s.params), s.varargs, s.cc) for s in defs}
+        if len(protos) > 1:
+            left.append(f"{m}: src/ definitions differ ({', '.join(f'{s.path}:{s.line}' for s in defs)})")
+            continue
+        heads = [s for s in defs if s.header is not None]
+        if len(heads) != 1:
+            left.append(f"{m}: {len(heads)} src/ headers (exactly one is the plate)")
+            continue
+        if m in src.pragma_aux and ga.pragma_changes_cc(src.pragma_aux[m]):
+            left.append(f"{m}: a #pragma aux changes more than the modify set: the calling convention is the rewriter's")
+            continue
+        keys = ({defs[0].cc} | src.proto_cc.get(m, set())) - {None}
+        if len(keys) > 1:
+            left.append(f"{m}: calling convention keywords differ: {sorted(keys)}")
+            continue
+        s = defs[0]
+        types = [enum_desc(s.ret)] + [enum_desc(p.type) for p in s.params]
+        bad = [t for t in types if not buildable(t)] + [f"parameter #{i} has no name"
+                                                         for i, p in enumerate(s.params) if not p.name]
+        if bad:
+            left.append(f"{m}: not expressed by the script: {', '.join(bad)}")
+            continue
+        ops.append({"op": "function", "source": f"{s.path}:{s.line}", "name": m,
+                    "cc": next(iter(keys)) if keys else src.default_cc, "ret": types[0],
+                    "params": [{"name": p.name, "type": t} for p, t in zip(s.params, types[1:])],
+                    "varargs": s.varargs, "plate": heads[0].header})
+    return ops, left
+
+
+def run_ops(ops: list[dict], mode: str, d: Path, probe_facts: Path | None = None,
+            probe_only: list[str] | None = None) -> dict:
+    """Runs GhidraSync.java on the operations in d; returns {changes, problems, committed}. probe:
+    AlignFacts.java facts of the changed program into probe_facts (functions: probe_only, or all)."""
+    d.mkdir(parents=True, exist_ok=True)
+    plan = d / "ops.json"
+    plan.write_text(json.dumps({"program": PROGRAM, "ops": ops}, ensure_ascii=False, indent=1),
+                    encoding="utf-8", newline="\n")
+    result = d / f"result_{mode}.tsv"
+    result.unlink(missing_ok=True)
+    args = [plan.as_posix(), mode, result.as_posix()]
+    if mode == "probe":
+        # Ghidra loads a nested script only from its user script directory, where Ghidra MCP copies
+        # every script it runs; put this checkout's AlignFacts.java there the same way
+        user = Path.home() / "ghidra_scripts" / ALIGN_FACTS.name
+        if not user.is_file() or user.read_bytes() != ALIGN_FACTS.read_bytes():
+            user.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ALIGN_FACTS, user)
+        shutil.rmtree(probe_facts, ignore_errors=True)
+        probe_facts.mkdir(parents=True)
+        args += [ALIGN_FACTS.as_posix(), probe_facts.as_posix()] + ([",".join(probe_only)] if probe_only else [])
+    run_script(SCRIPT, args, "ghidra_sync ")
+    out = {"changes": [], "problems": [], "committed": False}
+    for ln in result.read_text(encoding="utf-8").split("\n"):
+        c = ln.split("\t")
+        if c[0] in ("change", "problem"):
+            out[c[0] + "s"].append(f"#{c[1]} {c[2]}: {c[3]}")
+        elif c[0] == "result":
+            out["committed"] = c[2] == "committed"
+    return out
+
+
+def check_members(members: list[str]) -> None:
+    if not members or any(not FUNC_NAME.match(m) for m in members) or len(set(members)) != len(members):
+        raise SystemExit(f"bad member list: {members}")
+
+
+def align_report(members: list[str], out: Path) -> tuple[int, list[dict]]:
+    r = subprocess.run([sys.executable, str(REPO / "tools" / "ghidra_align" / "ghidra_align.py"),
+                        "--only", ",".join(members), "--out", str(out)], capture_output=True, text=True,
+                       encoding="utf-8")
+    if not (out / "report.tsv").is_file():
+        raise SystemExit(f"ghidra_align.py --only failed: {r.stdout[-1500:]}{r.stderr[-1500:]}")
+    rows = ga.read_facts_tsv(out / "report.tsv")
+    errs = [ln for ln in r.stdout.split("\n") if ln.startswith("RECORD-ERROR")]
+    return r.returncode, rows + [{"kind": "record-error", "name": "-", "detail": e} for e in errs]
+
+
+def cmd_apply(unit: str, members: list[str], dry: bool) -> int:
+    check_members(members)
+    d = WORK / unit
+    ops, left = operations(members, ga.parse_src())
+    for x in left:
+        print(f"LEFT {x}")
+    with C.timed(unit, "ghidra-script"):
+        trial = run_ops(ops, "trial", d)
+        for p in trial["problems"]:
+            print(f"PROBLEM {p}")
+        if trial["problems"]:
+            print(f"trial: {len(trial['problems'])} problems; nothing applied")
+            return 2
+        for c in trial["changes"]:
+            print(f"{'WOULD ' if dry else ''}CHANGE {c}")
+        if dry or not trial["changes"]:
+            print("dry run: nothing applied" if dry else "nothing to change")
+        else:
+            done = run_ops(ops, "apply", d)
+            if done["problems"] or not done["committed"]:
+                for p in done["problems"]:
+                    print(f"PROBLEM {p}")
+                print("apply failed: rolled back")
+                return 1
+            print(f"applied {len(done['changes'])} changes (not saved)")
+    rc, rows = align_report(members, d / "align")
+    kinds = {}
+    for r in rows:
+        kinds.setdefault(r["kind"], []).append(r)
+    for k, rs in sorted(kinds.items()):
+        who = "script" if k in SCRIPT_KINDS else "rewriter"
+        print(f"left {k} ({who}): {len(rs)}" + "".join(f"\n  {x['name']} {x['detail']}" for x in rs))
+    # a script kind left on a function the script wrote means the write did not take
+    written = {o["name"] for o in ops}
+    stuck = [r for r in rows if r["kind"] in SCRIPT_KINDS and r["name"] in written]
+    if stuck and not dry:
+        print(f"script kinds still left on written functions: {len(stuck)}")
+        return 1
+    return 0
+
+
+def cmd_finish(unit: str, members: list[str], n: int, total: int, summary: str, repo: Path = REPO) -> int:
+    check_members(members)
+    if not summary.strip() or "\n" in summary:
+        raise SystemExit("--summary must be one non-empty line")
+    if unit in C.trailer_units(repo, C.ALIGN_TRAILER):
+        print(f"{unit} is already aligned")
+        return 0
+    d = WORK / unit
+    with C.timed(unit, "ghidra-check"):
+        rc, rows = align_report(members, d / "align_finish")
+        if rows:
+            for r in rows:
+                print(f"DIFF {r.get('name')} {r['kind']} {r.get('detail', '')}")
+            raise SystemExit("ghidra_align.py --only has differences: not committed")
+        r = subprocess.run([sys.executable, str(REPO / "tools" / "english_check" / "english_check.py"), "--only",
+                            ",".join(members), "--list", "--out", str(d / "english")], capture_output=True,
+                           text=True, encoding="utf-8")
+        if r.returncode:
+            print(r.stdout[-3000:])
+            raise SystemExit("english_check.py --only has pending segments: not committed")
+    with C.timed(unit, "ghidra-save-export"):
+        # the error bookmarks are checked on the exported state before anything is saved
+        snap = d / "snapshot"
+        shutil.rmtree(snap, ignore_errors=True)
+        export_snapshot(snap)
+        bad = error_bookmarks(snap)
+        if bad:
+            raise SystemExit("error bookmarks in Ghidra (fix them and remove the bookmarks; nothing saved):\n"
+                             + "\n".join(bad))
+        s = post("save_program", {})
+        if not s.get("success"):
+            raise SystemExit(f"save_program failed: {s}")
+        for f in snap.iterdir():                 # saving does not change what the snapshot describes
+            shutil.copyfile(f, repo / "ghidra_snapshot" / f.name)
+    paths = ["ghidra_snapshot", "rebuild_info/records/ghidra"] + [f"rebuild_info/records/functions/{m}.md"
+                                                                     for m in members]
+    msg = (f"ghidra_snapshot: 第 3 階段 Ghidra 對齊 {n}/{total}——{unit}（{len(members)} 個函式）：{summary}\n\n"
+           f"{C.ALIGN_TRAILER}: {unit}\n{C.ATTRIBUTION}")
+    with C.locked(unit, "ghidra-commit-lock", repo / "workspace" / "rewrite_run" / "commit.lock"), \
+            C.timed(unit, "ghidra-commit"):
+        C.commit_paths(repo, msg, paths)
+    print(f"committed {C.git(repo, 'rev-parse', '--short', 'HEAD').stdout.strip()}")
+    return 0
+
+
+def error_bookmarks(snapshot: Path) -> list[str]:
+    """The Error bookmarks of an exported snapshot's bookmarks.txt."""
+    return [ln for ln in (snapshot / "bookmarks.txt").read_text(encoding="utf-8").split("\n")
+            if not ln.startswith("#") and len(ln.split("|")) >= 3 and ln.split("|")[1].strip() == "Error"]
+
+
+def export_snapshot(dst: Path) -> None:
+    r = post("run_ghidra_script", {"script_name": SNAPSHOT_SCRIPT.as_posix(), "args": dst.as_posix()})
+    console = r.get("console_output", r.get("error", "")).replace("\r", "")
+    ran_on = re.search(r"^Program: (\S+)", console, re.M)
+    if not r.get("success") or "SCRIPT COMPLETED SUCCESSFULLY" not in console or not ran_on \
+            or ran_on.group(1) != PROGRAM:
+        raise SystemExit(f"snapshot export failed: {console[-1500:]}")
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    a1 = sub.add_parser("apply")
+    a1.add_argument("--unit", required=True)
+    a1.add_argument("--members", required=True)
+    a1.add_argument("--dry", action="store_true")
+    a2 = sub.add_parser("finish")
+    a2.add_argument("--unit", required=True)
+    a2.add_argument("--members", required=True)
+    a2.add_argument("--n", type=int, required=True)
+    a2.add_argument("--total", type=int, required=True)
+    a2.add_argument("--summary", required=True)
+    sub.add_parser("done")
+    a = ap.parse_args(argv)
+    if a.cmd == "done":
+        print("\n".join(C.trailer_units(REPO, C.ALIGN_TRAILER)))
+        return 0
+    members = a.members.split(",")
+    with C.locked(a.unit, "ghidra-lock", C.WORKSPACE / "rewrite_run" / "ghidra.lock"):
+        if a.cmd == "apply":
+            return cmd_apply(a.unit, members, a.dry)
+        return cmd_finish(a.unit, members, a.n, a.total, a.summary)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

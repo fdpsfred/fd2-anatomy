@@ -1,0 +1,308 @@
+"""Plan one run of the stage-3 rewrite: the units, their ticket, their order and work packages.
+
+    python tools/rewrite_run/plan.py [--out DIR]
+
+Run before every launch (and relaunch) of tools/rewrite_run/rewrite.wf.js, with Ghidra open (FD2.LE,
+Ghidra MCP on 127.0.0.1:8089). Into the emptied output directory (default
+workspace/rewrite_run/plan/, must be inside workspace/):
+
+1. stage1/: tools/classify_run/plan.py, which runs the roll-call and tools/worklist/ with the
+   shared-tail groups of stage 1: the units are the stage-1 processing units, with their callee
+   units (deps) and levels;
+2. the kind of every member from its function-level judgement (rebuild_info/records/functions/):
+   hand-written assembly, timing sensitive, computation; a unit with an assembly member belongs to
+   ticket 63, else one with a timing-sensitive member to ticket 64, else to ticket 36 (a
+   computation member is flagged). Read, never judged again;
+3. proper_noun_occurrences/: tools/proper_noun_occurrences/ (the misspellings in src/ and Ghidra),
+   and the body ranges of every game function (tools/worklist/BodyRanges.java);
+4. packages/<unit>.md: the work package of every unit (see build_package);
+5. unassigned.tsv: follow-ups of ticket 36 and reminders that are in no package;
+6. units.wf.js: a workflow script returning {total, packages, merged, aligned, units} for
+   rewrite.wf.js; merged / aligned are the units with a Rewrite-Unit / Ghidra-Unit trailer.
+
+Nothing here rewrites, judges or assigns anything that is not a closed fact: a follow-up goes to
+the unit that reported it and to every unit with a member the text names; a reminder goes to the
+unit of its func column (written by a judge).
+"""
+from __future__ import annotations
+
+import argparse
+import collections
+import csv
+import importlib.util
+import json
+import re
+import shutil
+import subprocess
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[1]
+sys.path.insert(0, str(REPO / "tools" / "classify_run"))
+sys.path.insert(0, str(REPO / "tools" / "english_check"))
+import english_check as ec  # noqa: E402
+sys.path.insert(0, str(HERE))
+import rewrite_common as C  # noqa: E402
+
+
+def _load(name: str, path: Path):
+    """A module by file path: tools/classify_run/plan.py has the same module name as this file."""
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+stage1_plan = _load("classify_run_plan", REPO / "tools" / "classify_run" / "plan.py")
+
+WORKSPACE = REPO / "workspace"
+WORK = WORKSPACE / "rewrite_run" / "plan"
+RECORDS = REPO / "rebuild_info" / "records"
+RUN_DIR = REPO / ".scratch" / "src-ghidra-refine-run"
+FOLLOWUPS = RUN_DIR / "phase1_followups.tsv"
+REMINDERS = RUN_DIR / "phase3_reminders.tsv"
+PNO_SCRIPT = REPO / "tools" / "proper_noun_occurrences" / "proper_noun_occurrences.py"
+TICKET_ASM, TICKET_TIMING, TICKET_GENERAL = 63, 64, 36
+SECTIONS = {"asm": "手寫組語函式", "timing": "時序敏感", "compute": "計算類函式"}
+KEY = re.compile(r"\b[MSID]:[0-9a-f]{8}:[^\s|`,，。）)]+")
+FUNC_NAME = re.compile(r"\bfd2_\w+")
+
+
+# ---------------------------------------------------------------------------------------------
+# kinds
+
+def read_kinds(func: str, records: Path = RECORDS) -> dict[str, bool]:
+    """{asm, timing, compute}: whether the single item of the section starts with 是：. Raises
+    when the file or a section is missing or its first item is neither 是： nor 否：."""
+    text = (records / "functions" / f"{func}.md").read_text(encoding="utf-8")
+    out = {}
+    for k, title in SECTIONS.items():
+        m = re.search(rf"^## {title}\n- (是|否)：", text, re.M)
+        if not m:
+            raise ValueError(f"functions/{func}.md: section {title} has no 是／否 item")
+        out[k] = m.group(1) == "是"
+    return out
+
+
+def ticket_of(kinds: dict[str, dict[str, bool]]) -> int:
+    if any(k["asm"] for k in kinds.values()):
+        return TICKET_ASM
+    if any(k["timing"] for k in kinds.values()):
+        return TICKET_TIMING
+    return TICKET_GENERAL
+
+
+# ---------------------------------------------------------------------------------------------
+# inputs of the packages
+
+def read_tsv(path: Path) -> list[dict]:
+    with path.open(encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE))
+
+
+def followups_36(path: Path = FOLLOWUPS) -> list[dict]:
+    rows = read_tsv(path)
+    if not rows or list(rows[0]) != ["n", "unit", "tickets", "text"]:
+        raise ValueError(f"{path}: columns must be n unit tickets text")
+    return [r for r in rows if str(TICKET_GENERAL) in r["tickets"].split(",")]
+
+
+def reminders(path: Path = REMINDERS) -> list[dict]:
+    rows = read_tsv(path)
+    if not rows or list(rows[0]) != ["n", "func", "addr", "section", "text"]:
+        raise ValueError(f"{path}: columns must be n func addr section text")
+    return rows
+
+
+def member_keys(func: str, records: Path = RECORDS) -> list[dict]:
+    p = records / "classify" / f"{func}.tsv"
+    return read_tsv(p) if p.is_file() else []
+
+
+def data_records(records: Path = RECORDS) -> dict[str, tuple[set[str], str]]:
+    """data/<object>.md -> (every key it names, text of its ## 交出的事項 section)."""
+    out = {}
+    for p in sorted((records / "data").glob("*.md")):
+        if p.name == "_index.md":
+            continue
+        t = p.read_text(encoding="utf-8")
+        m = re.search(r"^## 交出的事項\n(.*?)(?=^## |\Z)", t, re.M | re.S)
+        out[p.relative_to(REPO).as_posix()] = (set(KEY.findall(t)), m.group(1) if m else "")
+    return out
+
+
+@dataclass
+class Occurrences:
+    rows: list[dict] = field(default_factory=list)
+    bodies: dict = field(default_factory=dict)
+
+
+def collect_occurrences(out: Path) -> Occurrences:
+    """Runs tools/proper_noun_occurrences/ into out/proper_noun_occurrences/ and the body ranges
+    of every game function into out/bodies.tsv."""
+    d = out / "proper_noun_occurrences"
+    r = subprocess.run([sys.executable, str(PNO_SCRIPT), "--out", str(d)], capture_output=True,
+                       text=True, encoding="utf-8")
+    (out / "proper_noun_occurrences.log").write_text(r.stdout + r.stderr, encoding="utf-8", newline="\n")
+    if r.returncode:
+        raise SystemExit(f"tools/proper_noun_occurrences/ failed (exit {r.returncode}); see the log")
+    ec.collect_bodies(out / "bodies.tsv")
+    rows = [x for x in read_tsv(d / "occurrences.tsv") if x["side"] in ("src", "ghidra")]
+    return Occurrences(rows, ec.read_bodies(out / "bodies.tsv"))
+
+
+# ---------------------------------------------------------------------------------------------
+# packages
+
+def assign_followups(rows: list[dict], units: list[dict]) -> dict[str, list[tuple[dict, list[str]]]]:
+    """unit -> [(row, members the row names)]: the unit in the row's unit column, and every unit
+    with a member the text names (fd2_ names, whole identifiers)."""
+    unit_of = {m: u["unit"] for u in units for m in u["members"]}
+    out: dict[str, list] = collections.defaultdict(list)
+    for r in rows:
+        named = [f for f in dict.fromkeys(FUNC_NAME.findall(r["text"])) if f in unit_of]
+        targets = collections.OrderedDict()
+        if r["unit"] in {u["unit"] for u in units}:
+            targets[r["unit"]] = []
+        for f in named:
+            targets.setdefault(unit_of[f], []).append(f)
+        for u, fs in targets.items():
+            out[u].append((r, fs))
+    return out
+
+
+def build_package(u: dict, total: int, kinds: dict, fups: list, rems: list[dict], occ: Occurrences,
+                  datarec: dict, records: Path = RECORDS, src_defs: set | None = None) -> str:
+    """The work package of a unit (Markdown): members and kinds, the follow-ups and reminders it
+    owns, the stage-1 notes that mention src/, the misspelling occurrences in its functions, and
+    the data object records that claim its keys or hand it matters."""
+    L = [f"# 工作包：{u['unit']}", "",
+         f"- 順序 {u['n']}/{total}，層級 {u['level']}，屬於第 {u['ticket']} 張"
+         + ("（有計算類成員）" if u["compute"] else ""),
+         "- 等待的 callee 單位（優先順序用，不等它們合併）：" + ("、".join(u["deps"]) or "無"), "",
+         "## 成員", "", "| 函式 | 手寫組語 | 時序敏感 | 計算類 |", "| --- | --- | --- | --- |"]
+    for m in u["members"]:
+        k = kinds[m]
+        L.append(f"| `{m}` | {'是' if k['asm'] else '否'} | {'是' if k['timing'] else '否'} | "
+                 f"{'是' if k['compute'] else '否'} |")
+    no_src = [m for m in u["members"] if src_defs is not None and m not in src_defs]
+    if no_src:
+        L += ["", "src/ 沒有定義的成員（補上定義，或依 asm 記進 `rebuild_info/records/ghidra/no_src.tsv`）："
+              + "、".join(f"`{m}`" for m in no_src)]
+    L += ["", "## 第 1 階段的後續事項（`phase1_followups.tsv`，第 36 張的）", "",
+          "依點名的成員排列，同一個函式的列在一起（同一處重複回報的就在相鄰處，合併處理）；每則都是線索，處理前依 asm 核對。", ""]
+    order = {m: i for i, m in enumerate(u["members"])}
+    fups = sorted(fups, key=lambda x: (min((order[f] for f in x[1]), default=len(order)), int(x[0]["n"])))
+    L += [f"- 第 {r['n']} 則（回報單位 `{r['unit']}`；點名 {', '.join(f'`{f}`' for f in fs) or '無'}）：{r['text']}"
+          for r, fs in fups] or ["- 無。"]
+    L += ["", "## 殘留提醒（`phase3_reminders.tsv`）", ""]
+    L += [f"- 第 {r['n']} 列 `{r['func']}` 0x{r['addr']}（第 {r['section']} 節）：{r['text']}" for r in rems] or ["- 無。"]
+    L += ["", "## 第 1 階段紀錄中提到 src/ 的 note", ""]
+    notes = []
+    for m in u["members"]:
+        for r in member_keys(m, records):
+            if "src/" in r.get("note", ""):
+                notes.append(f"- `{m}` {r['key']}：{r['note']}")
+        fm = (records / "functions" / f"{m}.md").read_text(encoding="utf-8")
+        notes += [f"- `{m}` 函式層級判斷：{ln[2:]}" for ln in fm.split("\n") if ln.startswith("- ") and "src/" in ln]
+    L += notes or ["- 無。"]
+    L += ["", "## 專有名詞錯誤寫法的出現位置（`tools/proper_noun_occurrences/`）", "",
+          "逐處決定改或不改（同一個字串可能是別的名詞的正確寫法，或根本不是名詞；`ident` 是對照表的正確識別字）。", ""]
+    present = [m for m in u["members"] if m in occ.bodies]
+    hits = []
+    if present:
+        scope = ec.function_scope(present, occ.bodies)
+        for r in occ.rows:
+            if scope.has_row(r["side"], r["where"], r["kind"], int(r["line"])):
+                hits.append(f"- {r['side']} `{r['where']}` {r['kind']}：`{r['form']}`（{r['match']}；{r['entries']}）{r['context']}")
+    L += hits or ["- 無。"]
+    keys = {r["key"] for m in u["members"] for r in member_keys(m, records)}
+    L += ["", "## 資料物件的設計紀錄", "",
+          "認領了成員的逐筆歸類紀錄、或「## 交出的事項」點名成員的設計紀錄；改寫到這些函式時讀紀錄原文。", ""]
+    drs = []
+    for path, (dkeys, handed) in datarec.items():
+        why = []
+        n = len(dkeys & keys)
+        if n:
+            why.append(f"認領 {n} 筆")
+        named = [m for m in u["members"] if re.search(rf"\b{re.escape(m)}\b", handed)]
+        if named:
+            why.append("交出的事項點名 " + "、".join(f"`{m}`" for m in named))
+        if why:
+            drs.append(f"- `{path}`：{'；'.join(why)}")
+    L += drs or ["- 無。"]
+    return "\n".join(L) + "\n"
+
+
+# ---------------------------------------------------------------------------------------------
+
+def plan(out: Path, records: Path = RECORDS, occ: Occurrences | None = None,
+         stage1: dict | None = None) -> dict:
+    """occ, stage1: already collected inputs (tests); otherwise collected afresh."""
+    out = out.resolve()
+    if not out.is_relative_to(WORKSPACE):
+        raise SystemExit(f"--out must be inside {WORKSPACE}: {out}")
+    shutil.rmtree(out, ignore_errors=True)
+    out.mkdir(parents=True)
+    s1 = stage1 or stage1_plan.plan(out / "stage1", after_vocabulary=True)
+    kinds = {m: read_kinds(m, records) for u in s1["units"] for m in u["members"]}
+    units = []
+    for u in s1["units"]:
+        mk = {m: kinds[m] for m in u["members"]}
+        units.append({"n": u["n"], "unit": u["unit"], "level": u["level"], "members": u["members"],
+                      "deps": u["deps"], "ticket": ticket_of(mk), "compute": any(k["compute"] for k in mk.values())})
+    occ = occ or collect_occurrences(out)
+    fups = followups_36()
+    rems = reminders()
+    by_unit_f = assign_followups(fups, units)
+    unit_of = {m: u["unit"] for u in units for m in u["members"]}
+    by_unit_r = collections.defaultdict(list)
+    unassigned = []
+    for r in rems:
+        if r["func"] in unit_of:
+            by_unit_r[unit_of[r["func"]]].append(r)
+        else:
+            unassigned.append(("reminder", r["n"], f"{r['func']} is no member of any unit"))
+    covered = {r["n"] for v in by_unit_f.values() for r, _ in v}
+    unassigned += [("followup", r["n"], "no unit and no member named") for r in fups if r["n"] not in covered]
+    datarec = data_records(records)
+    src_defs = set(ec.ga.parse_src().defs)
+    pk = out / "packages"
+    pk.mkdir()
+    for u in units:
+        (pk / f"{u['unit']}.md").write_text(
+            build_package(u, len(units), kinds, by_unit_f.get(u["unit"], []), by_unit_r.get(u["unit"], []),
+                          occ, datarec, records, src_defs), encoding="utf-8", newline="\n")
+    with (out / "unassigned.tsv").open("w", encoding="utf-8", newline="\n") as f:
+        f.write("source\tn\twhy\n" + "".join(f"{a}\t{b}\t{c}\n" for a, b, c in unassigned))
+    data = {"total": len(units), "packages": pk.relative_to(REPO).as_posix(),
+            "merged": C.trailer_units(REPO, C.MERGE_TRAILER), "aligned": C.trailer_units(REPO, C.ALIGN_TRAILER),
+            "units": units}
+    js = ("export const meta = { name: 'rewrite-run-plan', description: "
+          "'Units of the stage-3 rewrite (written by tools/rewrite_run/plan.py)' }\n"
+          f"return {json.dumps(data, ensure_ascii=False)}\n")
+    (out / "units.wf.js").write_text(js, encoding="utf-8", newline="\n")
+    return {**data, "unassigned": unassigned, "kinds": kinds,
+            "followups": {u: [r["n"] for r, _ in v] for u, v in by_unit_f.items()},
+            "reminders": {u: [r["n"] for r in v] for u, v in by_unit_r.items()}}
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--out", type=Path, default=WORK)
+    a = ap.parse_args(argv)
+    d = plan(a.out)
+    c = collections.Counter(u["ticket"] for u in d["units"])
+    print(f"units {d['total']}: ticket 36 {c[36]} ({sum(1 for u in d['units'] if u['ticket'] == 36 and u['compute'])} "
+          f"with a computation member), ticket 63 {c[63]}, ticket 64 {c[64]}; merged {len(d['merged'])}, "
+          f"aligned {len(d['aligned'])}")
+    for s, n, why in d["unassigned"]:
+        print(f"UNASSIGNED {s} {n}: {why}")
+    print(f"wrote {(a.out.resolve() / 'units.wf.js')}")
+    return 1 if d["unassigned"] else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

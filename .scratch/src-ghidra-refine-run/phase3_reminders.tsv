@@ -1,0 +1,61 @@
+n	func	addr	section	text
+1	fd2_paint_char_sprite_at_world_pos	00053a04	1	src/gfx/rndscene.c 中 data_fd2_graphics_char_sprite_shake_jitter_bit 宣告旁的註解「sleep shake-jitter」「sleep status」（資料位址；唯一讀寫者是本函式 0x12801、0x128EF）
+2	fd2_paint_char_sprite_at_world_pos	00053a08	1	src/gfx/rndscene.c 中 data_fd2_graphics_char_sprite_paint_jitter_tick_latch 宣告旁的註解「sleep shake jitter bit」（資料位址；唯一讀寫者是本函式 0x127F9、0x12810）
+3	fd2_paint_char_sprite_at_world_pos	000127e0	1	src/gfx/rndscene.c 的註解「sleep-status shake jitter」「when sleeping」「sleeping forces palette 0」；程式讀的是 status_paralysis_flag
+4	fd2_paint_char_sprite_at_world_with_mode	0001da16	1	src/gfx/rndscene.c 的註解「NO sleep-status handling」（對照 0x127E0 的麻痹處理）
+5	fd2_render_mini_char_status_panel	00018c6d	1	src/gfx/rndstat.c 的註解「sleep/status indicator」「(sleep indicator)」「sleep indicator byte」；程式讀的是 status_flags_block[0]，types.h 標為 level
+6	fd2_cast_status_cure_spell	00022af6	1	src/spell/spelleff.c 的註解「0x26 = bStatus_sleep_flag」
+7	fd2_cast_status_inflict_spell	00022d1b	1	src/spell/spelleff.c 的註解「sleep / silence / freeze / paralyze」
+8	fd2_tile_blit_24x24_with_remap_table	0004dd52	1	src/gfx/blittile.c 的註解「sleep purple」
+9	fd2_save_runtime_char_to_template	00011506	1	Ghidra plate／PRE 註解「poison/sleep/etc.」
+10	fd2_game_main_loop	000117e7	1	Ghidra plate／PRE 註解「asleep」兩處、舊函式名 fd2_check_all_player_acted_or_asleep；區域變數 sleep_flag_zero
+11	fd2_paint_char_sprite_at_world_pos	000127e0	1	Ghidra plate／PRE 註解「sleep shake」「Sleep status shake」「bStatus_sleep_flag」兩處、「sleeping-char visual」
+12	fd2_check_all_player_acted_or_incapacitated	00013565	1	Ghidra plate 的改名流水帳「the earlier "asleep" name was a misnomer」
+13	fd2_score_spell_candidate	00015b77	1	Ghidra plate／PRE 註解「bStatus_sleep_flag」兩處、「paralysis/sleep flag」
+14	fd2_render_mini_char_status_panel	00018c6d	1	Ghidra plate／PRE 註解：與 src/ 同三處（「sleep/status indicator」「(sleep indicator)」「sleep indicator byte」）
+15	fd2_run_full_turn_cycle	0001a30b	1	Ghidra plate／PRE 註解：舊函式名 fd2_check_all_player_acted_or_asleep、「bStatus_sleep_flag」
+16	fd2_calc_magic_damage	0001c75e	1	Ghidra plate／PRE 註解「sleep / silence / freeze, id 10..12」
+17	fd2_npc_turn_phase_team1	0001d80b	1	Ghidra plate／PRE 註解「bStatus_sleep_flag」「asleep/disabled」
+18	fd2_check_can_default_attack_target	0001debe	1	Ghidra plate／PRE 註解「bStatus_sleep_flag」「睡眠中」「睡眠」
+19	fd2_check_can_counter_attack	0001f0dc	1	Ghidra plate／PRE 註解「bStatus_sleep_flag」「睡眠不可反擊」
+20	fd2_check_char_status_immunity	0001f183	1	Ghidra plate／PRE 註解「睡眠/沉默/中毒/凍結」
+21	fd2_cast_status_cure_spell	00022af6	1	Ghidra plate／PRE 註解「De-Sleep type spells」
+22	fd2_cast_status_inflict_spell	00022d1b	1	Ghidra plate／PRE 註解「sleep / silence / freeze / paralyze」
+23	fd2_chapter_09_end	000235bc	1	Ghidra plate／PRE 註解「asleep/disabled」
+24	fd2_chapter_10_end	000235f9	1	Ghidra plate／PRE 註解「asleep/disabled」「status_sleep_flag」兩處、「sleep flag」「asleep」
+25	fd2_chapter_10_init	0003332b	1	Ghidra plate／PRE 註解「to sleep at full sleep counter」「status_sleep_flag」兩處、「sleep-locked」
+26	fd2_tile_blit_24x24_with_remap_table	0004dd52	1	Ghidra plate／PRE 註解「sleep purple」
+27	fd2_check_all_player_acted_or_incapacitated	00051a83	1	Ghidra 資料位址 data_fd2_battle_anim_phase 的註解仍寫舊函式名 fd2_check_all_player_acted_or_asleep（殘留的是本函式的舊名；本函式在 0x135BB、0x135CA 寫入這個位址）
+28	fd2_check_all_player_acted_or_incapacitated	00051aac	1	Ghidra 資料位址 data_fd2_ui_play_active_flag 的 PRE 與 PLATE 註解各有一處舊函式名 fd2_check_all_player_acted_or_asleep（殘留的是本函式的舊名；本函式在 0x135B4、0x135D4 寫入這個位址）
+29	fd2_animate_status_effect_overlay_flicker	00051f15	1	Ghidra 資料位址 data_fd2_animation_status_overlay_flicker_color_template 的註解「poison/curse/sleep」（唯一存取者是本函式 0x1C2F6、0x1C2FB）
+30	fd2_paint_char_sprite_at_world_pos	00053a04	1	Ghidra 資料位址 data_fd2_graphics_char_sprite_shake_jitter_bit 的註解「sleep shake-jitter」「sleep status」「status_sleep_flag」（唯一讀寫者是本函式）
+31	fd2_paint_char_sprite_at_world_pos	00053a08	1	Ghidra 資料位址 data_fd2_graphics_char_sprite_paint_jitter_tick_latch 的註解「sleep shake-jitter bit」（唯一讀寫者是本函式）
+32	fd2_check_all_player_acted_or_incapacitated	00053a45	1	Ghidra 資料位址 data_fd2_battle_runtime_char_array_ptr 的註解仍寫舊函式名 fd2_check_all_player_acted_or_asleep（殘留的是本函式的舊名）
+33	fd2_render_chapter_intro_overlay	0002cf71	2	Ghidra plate 的「Globals touched」段把 0x52635 寫成 ..._pose_y_row_table、0x52647 寫成 ..._pose_x_column_table，改成現在的 primary 名稱（0x52635 = data_fd2_chapter_intro_portrait_pose_x_column_table，0x52647 = data_fd2_chapter_intro_portrait_pose_y_row_table），並刪掉結尾說「名稱與用途相反」的 NOTE 段
+34	fd2_chapter_event_handler_09__ch3_char_cond	000344c2	3	Ghidra plate 的 Effect 段結尾「The name 沃斯 used in an earlier note is unverified and not in the 32-char roster.」是流水帳，刪掉
+35	fd2_fire_chapter_turn_events_for_phase	00051b91	4	data_fd2_battle_ai_post_action_consequence_table（0x51B91）在 Ghidra 除了 primary 名稱還有非 primary 的 USER_DEFINED 標籤 ai_post_action_consequence_table，刪掉（資料位址；本函式是這張表的使用者）
+36	fd2_fire_chapter_turn_events_for_phase	0001a813	4	src/battle/btl_turn.c 的 plate 以 fix_off32_00051b91 稱呼這張表，改用 primary 名稱 data_fd2_battle_ai_post_action_consequence_table
+37	fd2_wait_n_bios_ticks	00017ad6	5	刪掉 ADD EAX,0x10000 上指向 0x10000 的誤建 DATA 參考（BIOS 計時 0x46C 的 16 位元值倒轉時補上 65536，沒有 fixup）
+38	fd2_tick_summon_spell_setup_pre_animation_8slot	00026178	5	刪掉 MOVSD ES:EDI,ESI 上指向 0x10000 的誤建 DATA 參考（從 0x523E1 複製的資料值 0x10000，0x523E1 沒有 fixup）
+39	fd2_load_save_and_init_engine	000103be	5	刪掉 PUSH 0x32a00 上指向 0x32A00 的誤建 DATA 參考（fwrite 的筆數，207360 byte = FD2.TMP 的大小）
+40	fd2_load_portrait_to_cache	000110a3	5	刪掉 PUSH 0x32a00 上指向 0x32A00 的誤建 DATA 參考（malloc 的大小）
+41	fd2_restore_portrait_cache_from_tmp	00029136	5	刪掉 PUSH 0x32a00 上指向 0x32A00 的誤建 DATA 參考（malloc 的大小）
+42	fd2_restore_portrait_cache_from_tmp	00029149	5	刪掉 PUSH 0x32a00 上指向 0x32A00 的誤建 DATA 參考（fread 的筆數）
+43	fd2_play_final_chapter_30_ending	0002c449	5	刪掉 PUSH 0x36b00 上指向 0x36B00 的誤建 DATA 參考（malloc 的大小，224000 byte）
+44	fd2_play_final_chapter_30_ending	0002c45a	5	刪掉 PUSH 0x36b00 上指向 0x36B00 的誤建 DATA 參考（memset 的長度）
+45	fd2_ai_score_item_use	0001567e	6	重跑 Ghidra 堆疊分析（NewFunctionStackAnalysisCmd）補回 0x157CC～0x1586A 缺的 6 筆 stack reference，之後 tools/frame/frame.py 的 stale 列應變成 match
+46	fd2_play_dialog_open_animation	000165ac	6	重跑 Ghidra 堆疊分析補回 0x16764～0x16836 缺的 4 筆 stack reference
+47	fd2_render_status_screen_static_layout	00017eef	6	重跑 Ghidra 堆疊分析補回 0x17F59～0x17FB2 缺的 5 筆 stack reference
+48	fd2_inventory_grid_input_step	0001b9de	6	重跑 Ghidra 堆疊分析補回 0x1BA04～0x1BB49 缺的 2 筆 stack reference
+49	fd2_play_final_chapter_30_ending	0002c405	6	重跑 Ghidra 堆疊分析補回 0x2C492～0x2C9D2 缺的 50 筆 stack reference
+50	fd2_animate_party_addition_with_appear_effect	00032999	6	重跑 Ghidra 堆疊分析補回 0x32A0A～0x32D05 缺的 17 筆 stack reference
+51	fd2_chapter_event_handler_4c__ch29_major_cinematic	00035d60	6	重跑 Ghidra 堆疊分析補回 0x35E18～0x35E4C 缺的 3 筆 stack reference
+52	fd2_load_save_and_init_engine	00010010	7	Ghidra 的 stack purge 是未知；可到達的 RET（0x22BC5）不帶 n，清除量設成 0 並以 watcom_abi.md 對照呼叫慣例
+53	fd2_load_chapter_portraits_and_dump_tmp	00010b4e	7	Ghidra 的 stack purge 是未知；可到達的 RET（0x10C4F）不帶 n，清除量設成 0 並以 watcom_abi.md 對照呼叫慣例
+54	fd2_init_runtime_char_for_battle	00010c50	7	Ghidra 的 stack purge 是未知；可到達的 RET（0x11018）不帶 n，清除量設成 0 並以 watcom_abi.md 對照呼叫慣例
+55	fd2_init_runtime_char_from_base_growth	000112a5	7	Ghidra 的 stack purge 是未知；可到達的 RET（0x11459）不帶 n，清除量設成 0 並以 watcom_abi.md 對照呼叫慣例
+56	fd2_recompute_runtime_char_total_stats	0001145a	7	Ghidra 的 stack purge 是未知；可到達的 RET（0x11505）不帶 n，清除量設成 0 並以 watcom_abi.md 對照呼叫慣例
+57	fd2_cutscene_event_trigger	0001366a	7	Ghidra 的 stack purge 是未知；可到達的 RET（0x1399B）不帶 n，清除量設成 0 並以 watcom_abi.md 對照呼叫慣例
+58	fd2_assemble_dialog_frame_layered	000168b6	7	Ghidra 的 stack purge 是未知；可到達的 RET（0x11459）不帶 n，清除量設成 0 並以 watcom_abi.md 對照呼叫慣例
+59	fd2_execute_offensive_targeted_spell	00021227	7	Ghidra 的 stack purge 是未知；可到達的 RET（0x211A3）不帶 n，清除量設成 0 並以 watcom_abi.md 對照呼叫慣例
+60	fd2_execute_offensive_full_screen_flash_spell	000213b7	7	Ghidra 的 stack purge 是未知；可到達的 RET（0x211A3）不帶 n，清除量設成 0 並以 watcom_abi.md 對照呼叫慣例

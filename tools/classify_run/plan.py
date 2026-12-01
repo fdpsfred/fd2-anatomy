@@ -54,14 +54,16 @@ def read_units(path: Path) -> list[dict]:
     return out
 
 
-def plan(out: Path) -> dict:
+def plan(out: Path, after_vocabulary: bool = False) -> dict:
+    """after_vocabulary: roll-call the records the way they are roll-called after the vocabulary
+    design (--overlap --transcribed), for tools/rewrite_run/plan.py; stage 1 itself runs without."""
     out = out.resolve()
     if not out.is_relative_to(REPO / "workspace"):
         raise SystemExit(f"--out must be inside {REPO / 'workspace'}: {out}")
     shutil.rmtree(out, ignore_errors=True)
     rc_out = out / "rollcall"
     fx = R.load(rc_out, *R.collect_fresh(rc_out))
-    res = R.rollcall(fx, R.RECORDS, set())
+    res = R.rollcall(fx, R.RECORDS, set(), overlap=after_vocabulary, transcribed=after_vocabulary)
     R.write_all(res, fx, rc_out)
     if res.fails:
         raise SystemExit("the roll-call of rebuild_info/records/ fails:\n" + "\n".join(res.fails))

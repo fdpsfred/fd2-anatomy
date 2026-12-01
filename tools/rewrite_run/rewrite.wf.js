@@ -1,0 +1,390 @@
+export const meta = {
+  name: 'rewrite-units',
+  description: '第 3 階段逐函式改寫：每個單位派一個改寫者，經合併佇列與 Ghidra 對齊佇列（各一次一個）完成',
+  whenToUse: '先跑 tools/rewrite_run/plan.py，再以 args {plan, tickets, concurrency, limit, milestone} 啟動；續跑同樣先重跑 plan.py',
+  phases: [
+    { title: 'Rewrite', detail: '每個單位一個改寫者，在自己的 worktree 改寫、過關卡、送件' },
+    { title: 'Merge', detail: '合併佇列，一次一個' },
+    { title: 'Ghidra', detail: 'Ghidra 對齊佇列與詞彙補充請求，一次一個；Ghidra 卡死時重啟' },
+    { title: 'Milestone', detail: '每合併滿 milestone 個單位跑一次完整案例集' },
+  ],
+}
+
+// args: { plan: '<repo>/workspace/rewrite_run/plan/units.wf.js', tickets: [36, 63, 64] (which tickets' units),
+//         concurrency: 4 (units being rewritten at once), limit: <units dispatched this run>, only: [unit names],
+//         milestone: 100 (merged units between milestones; 0 = none),
+//         dry: <test mode, no agent: { request: [unit], conflict: [unit], rerun: [unit], full_path: [unit],
+//               ghidra_down: [unit], fail: [unit], slow_ghidra: [unit] } make those units answer so once
+//               (fail: always); every other step succeeds> }
+const data = await workflow({ scriptPath: args.plan })
+const N = data.total
+const CAP = args.concurrency || 4
+const LIMIT = args.limit || Infinity
+const MILESTONE = args.milestone === undefined ? 100 : args.milestone
+const TICKETS = new Set(args.tickets || [36, 63, 64])
+const ONLY = args.only ? new Set(args.only) : null
+const DRY = args.dry || null
+const PK = data.packages
+const merged = new Set(data.merged)
+const aligned = new Set(data.aligned)
+const units = data.units.filter(u => TICKETS.has(u.ticket) && (!ONLY || ONLY.has(u.unit)))
+if (ONLY) for (const o of ONLY) if (!data.units.some(u => u.unit === o)) throw new Error(`only: ${o} is not a unit`)
+
+const t0 = Date.now()
+const now = () => Math.round((Date.now() - t0) / 1000)
+const state = new Map()        // unit -> rewriting | paused | queued_merge | merging | queued_ghidra | aligning | done | failed
+const notes = new Map()        // unit -> what the next rewriter dispatch must know
+const times = new Map()        // unit -> {stage: seconds}
+const results = new Map()      // unit -> one line
+const failed = new Map()
+const calls = new Map()        // dry: unit/role -> count
+let dispatched = 0, mergedCount = merged.size, restarts = 0
+let maxRewriting = 0, maxMerging = 0, maxAligning = 0, mergeWhileAligning = 0
+const redone = []
+let restartsWhileAligning = 0, milestones = 0, milestoneAt = [], rewritingAtMilestone = 0
+let stopAll = null
+const mergeQ = [], ghidraQ = [], requestQ = []
+let merging = 0, aligning = 0, restarting = null, inMilestone = null
+let nextMilestone = MILESTONE ? (Math.floor(mergedCount / MILESTONE) + 1) * MILESTONE : Infinity
+
+// waiting without spinning: a waiter is woken whenever a queue or a count changes
+let waiters = []
+function notify() { const w = waiters; waiters = []; for (const f of w) f() }
+const changed = () => new Promise(r => waiters.push(r))
+const mergeOrder = new Map()   // unit -> its place in the merge order
+const queuedAt = new Map()     // unit -> when it entered the queue it waits in
+function queued(u) { queuedAt.set(u, Date.now()) }
+function waited(u, what) { if (queuedAt.has(u)) { mark(u, what, Math.round((Date.now() - queuedAt.get(u)) / 1000)); queuedAt.delete(u) } }
+
+const rewritingCount = () => [...state.values()].filter(s => s === 'rewriting').length
+
+function mark(u, stage, secs) {
+  const t = times.get(u) || {}
+  t[stage] = (t[stage] || 0) + secs
+  times.set(u, t)
+}
+
+const RESULT = {
+  type: 'object',
+  properties: {
+    status: { type: 'string' },
+    commit: { type: 'string' },
+    message: { type: 'string', description: '一段繁中摘要；細節寫在紀錄檔與工作包旁的報告' },
+    request: { type: 'string', description: '詞彙補充請求的全文（提議寫法、理由與 asm 位址、相關 key）；沒有就空字串' },
+    work_seconds: { type: 'integer', description: '自己量的工作時間（不含等待）' },
+    wait_seconds: { type: 'integer', description: '自己量的等待時間（DOSBox-X 名額、鎖）' },
+    redo: { type: 'array', items: { type: 'string' }, description: '審核者：意義被推翻而要重看的已改寫單位' },
+  },
+  required: ['status', 'commit', 'message', 'request', 'work_seconds', 'wait_seconds', 'redo'],
+}
+
+const COMMON = `規則：
+- 遵守 CLAUDE.md；不讀 legacy/。所有回覆與紀錄用繁體中文，src/ 與 Ghidra 一律英文（rebuild_info/src_conventions.md）。
+- 每一筆語意判斷都由你讀 asm 決定；腳本只產證據。
+- Ghidra MCP 逾時或連不上：不要自己重啟，保留已做的工作，回傳 status=ghidra_down。`
+
+function rewritePrompt(u) {
+  const note = notes.get(u.unit)
+  return `你是 FD2 逆向工程專案第 3 階段「逐函式改寫」的改寫者（第 ${u.ticket} 張），負責單位 \`${u.unit}\`（順序 ${u.n}/${N}），成員：${u.members.map(m => '`' + m + '`').join('、')}。
+${note ? `\n**這次是續做**：${note}\n` : ''}
+${COMMON}
+- 只在自己的 worktree 工作：沒有就執行 \`python tools/rewrite_run/merge_queue.py worktree add --unit ${u.unit}\`（印出路徑），之後所有改動、建置、測試、commit 都在那裡。不碰主工作目錄。
+- 不改 Ghidra：這一步只用唯讀的 MCP 呼叫；Ghidra 的修改在合併後由 Ghidra 對齊佇列做。
+- 不自行新增或改動全域詞彙（header 的型別、欄位、常數、全域名稱）：需要時把請求全文放在回傳的 request，回傳 status=request 後停下（這個單位會暫停，審核通過後再派你續做）。
+
+先讀：工作包 ${PK}/${u.unit}.md（後續事項、殘留提醒、第 1 階段 note、專有名詞出現位置、資料物件設計紀錄）、rebuild_info/verification.md「改動 src/ 後的驗證關卡」、.scratch/src-ghidra-refine/issues/10-execution-orchestration.md 第 7 節、rebuild_info/records/_index.md 的 review/ 一節、成員的 rebuild_info/records/functions/ 與 classify/ 紀錄。
+
+做法：
+1. 找差異：讀 asm、紀錄與 src/；有行為差異就修，獨立成附 asm 位址的「行為修正」commit。
+2. 可讀性改寫、英文標頭與註解、中性寫法換成正式名稱；處理工作包的每一項。新發現的痕跡候選寫回該函式 functions/<函式>.md 的「痕跡候選」一節。
+3. 依改寫後的 src/ 寫 rebuild_info/records/review/<函式>.md，rollcall 末行 failures 0。
+4. 依 verification.md 的關卡驗證（機器碼比對決定快速通道或完整路徑）；DOSBox-X 一律經工具的名額。自我回歸：golden 以 \`python tools/fd2_play/run_all.py --changes <compare.json> --cov\` 只跑進入受影響函式的場景，改動只在 \`FD2_REPLAY\` 區段或 tests/play/（harness、場景）時改跑全部場景（不給場景名稱的 \`run_all.py --cov\`）；單元測試要不要跑以 \`python tools/code_emit/unit_scope.py check <compare.json> --run\` 決定並執行。
+5. 全部 commit 後在 worktree 執行 \`python tools/rewrite_run/merge_queue.py submit --unit ${u.unit}\`（合併佇列交回過這個單位時，做完它在 workspace/rewrite_run/returned.json 要求的事再加 --gates-rerun；行為修正加 --behavior-fix；改變的區塊沒被執行到的函式加 --static-only <函式>=case，原版沒有呼叫者的加 --static-only <函式>=nocaller），回傳 status=submitted 與 HEAD。
+工作量太大要中途停止：已做的 commit 在 worktree，回傳 status=partial。無法解決的問題回傳 status=failed。`
+}
+
+function mergePrompt(u) {
+  return `FD2 專案第 3 階段的合併佇列：在主工作目錄執行 \`python tools/rewrite_run/merge_queue.py merge --unit ${u.unit}\`，不做其他任何事（不改檔、不改 Ghidra）。回傳 status 為它最後一行「outcome <word>」的 word（merged、conflict、build、full_path、rerun），message 為它印出的說明；指令本身出錯（例外）時 status=failed 並附錯誤。${COMMON}`
+}
+
+function alignPrompt(u, n) {
+  return `你是 FD2 專案第 3 階段的改寫者，現在做單位 \`${u.unit}\`（成員 ${u.members.map(m => '`' + m + '`').join('、')}）合併後的 Ghidra 對齊。這是 Ghidra 對齊佇列，同一時間只有你改 Ghidra。在主工作目錄：
+1. \`python tools/rewrite_run/ghidra_sync.py apply --unit ${u.unit} --members ${u.members.join(',')}\`：腳本依 src/ 寫入簽章、呼叫慣例與 plate（失敗時整個回滾），印出剩下的差異；LEFT 列出的是腳本寫不了、由你處理的函式。
+2. 你處理剩下的項目（以 MCP；先讀 ghidra-usage skill）：反編譯結果中的區域變數名稱、漏建的 register 參數、flow override 的去留（保留的寫進 rebuild_info/records/ghidra/flow_overrides.tsv 附理由）、沒有 src/ 定義而確定的寫進 no_src.tsv。修改後檢查 error bookmark（list_bookmarks category "Bad Instruction"，有就修好並移除）並對照 rebuild_info/equivalence/watcom_abi.md 檢查呼叫慣例。
+3. \`python tools/rewrite_run/ghidra_sync.py finish --unit ${u.unit} --members ${u.members.join(',')} --n ${n} --total ${N} --summary "<一行摘要>"\`：零差異才存檔、匯出快照並 commit。
+4. \`python tools/rewrite_run/merge_queue.py worktree remove --unit ${u.unit}\`。
+回傳 status=done 與 commit。${COMMON}`
+}
+
+function reviewPrompt(r) {
+  return `你是 FD2 專案第 3 階段的詞彙補充請求審核者（不是提出者）。請求由單位 \`${r.unit}\` 提出，全文如下：
+
+${r.text}
+
+${COMMON}
+- 依 rebuild_info/records/_index.md「requests/」一節把請求寫成 rebuild_info/records/requests/<下一個編號>-<主題>.md（編號接在現有最大編號後），獨立讀 asm 審核。
+- 通過：在主工作目錄改 header（與資料物件紀錄）；改名以 \`python tools/rewrite_run/rename.py 舊名 新名\` 轉錄到 src/、紀錄、名單與 Ghidra（你在 Ghidra 對齊佇列的時段內，同一時間只有你改 Ghidra），建置與 rollcall 通過後存檔 Ghidra、以 tools/ghidra_snapshot/ 匯出快照，連同請求紀錄一起 commit。意義被推翻時列出受影響且已改寫的單位放進 redo，並在 message 給使用者白話摘要。
+- 退回：在請求紀錄寫明理由並 commit。
+回傳 status=approved 或 rejected。`
+}
+
+function milestonePrompt(k) {
+  return `FD2 專案第 3 階段里程碑（已合併 ${k} 個單位）。在主工作目錄依 rebuild_info/verification.md「里程碑」一節執行：完整案例集用正式建置只跑重建版（原版取共用快取）、golden 與單元測試整套跑、golden 函式名單整份重新產生並 commit。發現的差異依差異處理流程查到函式為止並寫在 message。${COMMON}
+回傳 status=done（全部通過）或 failed（有差異）。`
+}
+
+const RESTART_PROMPT = `FD2 專案第 3 階段 workflow 中有 agent 回報 Ghidra MCP 逾時或連不上。你的工作只有讓 Ghidra 恢復服務：
+1. 呼叫 get_current_program_info；正常回應且是 FD2.LE 就不重啟，回傳 status=recovered。
+2. 否則依 CLAUDE.md「可用的工具」中 Ghidra 一項的程序重啟（只結束命令列含 ghidra 的 javaw.exe → 帶 GHIDRA_MAXMEM=1G 啟動 ghidraRun.bat → 等 127.0.0.1:8089 → open_program('/FD2.LE') → 確認），回傳 status=restarted；失敗回傳 status=failed 並說明。
+3. 不改 Ghidra、不存檔、不動 repo、不執行 git。`
+
+// ---- dry stand-ins
+
+async function ticks(k) { for (let i = 0; i < k; i++) await Promise.resolve() }
+
+async function dryAgent(role, u) {
+  const key = `${role}:${u}`
+  const k = (calls.get(key) || 0) + 1
+  calls.set(key, k)
+  const base = { commit: 'dry', message: 'dry', request: '', work_seconds: 1, wait_seconds: 0, redo: [] }
+  const once = (list) => (DRY[list] || []).includes(u) && k === 1
+  if (role === 'rewrite') {
+    await ticks(5)
+    if ((DRY.fail || []).includes(u)) return { ...base, status: 'failed' }
+    if (once('ghidra_down')) return { ...base, status: 'ghidra_down' }
+    if (once('request')) return { ...base, status: 'request', request: `rename for ${u}` }
+    return { ...base, status: 'submitted' }
+  }
+  if (role === 'merge') {
+    await ticks(3)
+    for (const o of ['conflict', 'rerun', 'full_path']) if (once(o)) return { ...base, status: o }
+    return { ...base, status: 'merged' }
+  }
+  if (role === 'align') {
+    await ticks((DRY.slow_ghidra || []).includes(u) ? 60 : 8)
+    if (once('align_down')) return { ...base, status: 'ghidra_down' }
+    return { ...base, status: 'done' }
+  }
+  if (role === 'review') { await ticks(4); return { ...base, status: 'approved', redo: (DRY.overturn || {})[u] || [] } }
+  if (role === 'milestone') { await ticks(4); return { ...base, status: 'done' } }
+  if (role === 'restart') { await ticks(2); return { ...base, status: 'restarted' } }
+  throw new Error('dry: unknown role ' + role)
+}
+
+async function call(role, u, prompt, label, ph) {
+  const t = Date.now()
+  let r = null
+  try {
+    r = DRY ? await dryAgent(role, u) : await agent(prompt, { label, phase: ph, schema: RESULT })
+  } catch (e) { r = null }
+  if (u) {
+    mark(u, role, Math.round((Date.now() - t) / 1000))
+    if (r) { mark(u, role + '_agent_work', r.work_seconds || 0); mark(u, role + '_agent_wait', r.wait_seconds || 0) }
+  }
+  return r
+}
+
+// ---- Ghidra restarts: wait for the unit in the Ghidra queue, one restart for all reports
+
+async function restartGhidra() {
+  if (restarting) return restarting
+  restarting = (async () => {
+    while (aligning > 0) await changed()
+    restartsWhileAligning += aligning   // stays 0 unless the wait above is broken
+    const r = await call('restart', '', RESTART_PROMPT, 'Ghidra 檢查／重啟', 'Ghidra')
+    restarts++
+    if (!r || r.status === 'failed') { stopAll = 'Ghidra 重啟失敗：' + (r ? r.message : '沒有回應'); log(stopAll) }
+    restarting = null
+  })()
+  return restarting
+}
+
+// ---- the per-unit loop: rewrite until submitted, then the queues take over
+
+async function rewriteUnit(u) {
+  let fails = 0, downs = 0, partials = 0
+  while (!stopAll) {
+    if (restarting) await restarting
+    if (state.get(u.unit) !== 'rewriting') {
+      state.set(u.unit, 'resuming')
+      while (rewritingCount() >= CAP) await changed()
+    }
+    state.set(u.unit, 'rewriting')
+    maxRewriting = Math.max(maxRewriting, [...state.values()].filter(s => s === 'rewriting').length)
+    const r = await call('rewrite', u.unit, rewritePrompt(u), `改寫 ${u.n}/${N} ${u.unit}`, 'Rewrite')
+    state.set(u.unit, 'between')
+    notify()
+    if (r && r.status === 'submitted') { notes.delete(u.unit); state.set(u.unit, 'queued_merge'); queued(u.unit); mergeQ.push(u); return }
+    if (r && r.status === 'request') {
+      state.set(u.unit, 'paused')
+      const done = new Promise(res => requestQ.push({ unit: u.unit, text: r.request, res }))
+      kick()
+      log(`${u.unit}：提出詞彙補充請求，暫停`)
+      queued(u.unit)
+      const v = await done
+      waited(u.unit, 'wait_request')
+      notes.set(u.unit, `你先前提出的詞彙補充請求已${v.status === 'approved' ? '通過並轉錄到主線' : '被退回'}（${v.message}）。先把 worktree 接上主線最新進度（git rebase main）再接續。`)
+      continue
+    }
+    if (r && r.status === 'ghidra_down') { if (++downs > 5) break; await restartGhidra(); continue }
+    if (r && r.status === 'partial') { if (++partials > 6) break; notes.set(u.unit, '前一位改寫者中途停止，worktree 中已有他的 commit，讀過後接續。'); continue }
+    if (++fails >= 2) break
+  }
+  state.set(u.unit, 'failed')
+  failed.set(u.unit, 'rewriter gave up')
+}
+
+async function mergeLoop() {
+  while (true) {
+    const u = mergeQ.shift()
+    if (!u) return
+    merging++
+    maxMerging = Math.max(maxMerging, merging)
+    if (aligning > 0) mergeWhileAligning++
+    state.set(u.unit, 'merging')
+    waited(u.unit, 'wait_merge_queue')
+    const r = await call('merge', u.unit, mergePrompt(u), `合併 ${u.unit}`, 'Merge')
+    merging--
+    if (r && r.status === 'merged') {
+      merged.add(u.unit)
+      mergedCount++
+      mergeOrder.set(u.unit, mergedCount)
+      log(`${mergedCount} merged：${u.unit}`)
+      notify()
+      state.set(u.unit, 'queued_ghidra')
+      queued(u.unit)
+      ghidraQ.push(u)
+    } else if (r && ['conflict', 'build', 'full_path', 'rerun'].includes(r.status)) {
+      notes.set(u.unit, `合併佇列回報 ${r.status}：${r.message}。依 verification.md「合併前」處理（rerun：在已接上主線的分支重跑第 2 項的 3～6；full_path：多出的函式走完整路徑；conflict／build：接上主線、解決後重新建置），完成後再 submit。`)
+      runUnit(u)
+    } else {
+      state.set(u.unit, 'failed')
+      failed.set(u.unit, 'merge failed: ' + (r ? r.message : 'no answer'))
+    }
+  }
+}
+
+async function ghidraLoop() {
+  while (true) {
+    if (restarting) await restarting
+    const req = requestQ.shift()
+    if (req) {
+      aligning++
+      maxAligning = Math.max(maxAligning, aligning)
+      const r = await call('review', req.unit, reviewPrompt(req), `審核請求 ${req.unit}`, 'Ghidra')
+      aligning--
+      notify()
+      const v = r || { status: 'rejected', message: '審核者沒有回應', redo: [] }
+      for (const x of v.redo || []) {
+        const ru = units.find(w => w.unit === x)
+        if (!ru) { log(`請求翻案要重看的 ${x} 不是這次的單位`); continue }
+        redone.push(x)
+        if (state.get(x) === 'done' || state.get(x) === 'failed') {
+          aligned.delete(x)
+          notes.set(x, `詞彙補充請求翻案（${v.message}）：這個單位已改寫，依翻案後的意義重看並改正，重新走關卡與兩條佇列。`)
+          if (merged.has(x)) { merged.delete(x); mergedCount-- }
+          state.set(x, 'resuming')
+          runUnit(ru)
+        } else {
+          const n = notes.get(x)
+          notes.set(x, (n ? n + ' ' : '') + `詞彙補充請求翻案（${v.message}），改寫時依翻案後的意義。`)
+        }
+      }
+      req.res(v)
+      continue
+    }
+    const u = ghidraQ.shift()
+    if (!u) return
+    aligning++
+    maxAligning = Math.max(maxAligning, aligning)
+    state.set(u.unit, 'aligning')
+    waited(u.unit, 'wait_ghidra_queue')
+    let r = null
+    for (let k = 0; k < 6 && !stopAll; k++) {
+      r = await call('align', u.unit, alignPrompt(u, mergeOrder.get(u.unit) || mergedCount), `Ghidra 對齊 ${u.unit}`, 'Ghidra')
+      if (r && r.status === 'ghidra_down') { aligning--; notify(); await restartGhidra(); aligning++; continue }
+      break
+    }
+    aligning--
+    notify()
+    if (r && r.status === 'done') {
+      aligned.add(u.unit)
+      state.set(u.unit, 'done')
+      const t = times.get(u.unit) || {}
+      results.set(u.unit, `${u.unit} done ${r.commit} ` + Object.entries(t).map(([k, v]) => `${k}=${v}s`).join(' '))
+    } else {
+      state.set(u.unit, 'failed')
+      failed.set(u.unit, 'Ghidra alignment: ' + (r ? r.message : 'no answer'))
+    }
+  }
+}
+
+let mergeRunner = null, ghidraRunner = null
+function kick() {
+  if (!mergeRunner && mergeQ.length) mergeRunner = mergeLoop().finally(() => { mergeRunner = null; kick(); notify() })
+  if (!ghidraRunner && (ghidraQ.length || requestQ.length)) ghidraRunner = ghidraLoop().finally(() => { ghidraRunner = null; kick(); notify() })
+}
+
+const live = new Set()
+function runUnit(u) {
+  const p = rewriteUnit(u).finally(() => { live.delete(p); kick() })
+  live.add(p)
+  kick()
+}
+
+// ---- main loop
+
+phase('Rewrite')
+for (const u of units) if (merged.has(u.unit)) state.set(u.unit, aligned.has(u.unit) ? 'done' : 'queued_ghidra')
+for (const u of units) if (state.get(u.unit) === 'queued_ghidra') ghidraQ.push(u)   // merged, not yet aligned
+log(`單位 ${units.length} 個（共 ${N}），已合併 ${merged.size}、已對齊 ${aligned.size}；同時改寫 ${CAP} 個${LIMIT === Infinity ? '' : `，這次最多派 ${LIMIT} 個`}`)
+const order = units.filter(u => !state.has(u.unit)).sort((a, b) => a.level - b.level || a.n - b.n)
+kick()
+while (true) {
+  if (mergedCount >= nextMilestone && !inMilestone) {
+    // stop dispatching until the rewrites in flight are submitted and both queues are empty
+    while (live.size || mergeRunner || ghidraRunner || mergeQ.length || ghidraQ.length || requestQ.length) {
+      kick()
+      await Promise.race([...live, mergeRunner, ghidraRunner].filter(Boolean))
+    }
+    phase('Milestone')
+    milestoneAt.push(mergedCount)
+    rewritingAtMilestone = Math.max(rewritingAtMilestone, rewritingCount())
+    inMilestone = call('milestone', '', milestonePrompt(mergedCount), `里程碑 ${mergedCount}`, 'Milestone')
+    const r = await inMilestone
+    inMilestone = null
+    milestones++
+    nextMilestone = (Math.floor(mergedCount / MILESTONE) + 1) * MILESTONE
+    if (!r || r.status !== 'done') { stopAll = '里程碑失敗：' + (r ? r.message : '沒有回應'); log(stopAll) }
+    phase('Rewrite')
+  }
+  if (!stopAll) {
+    // a unit waiting to resume holds its place: new units only take what is left
+    const resuming = [...state.values()].filter(s => s === 'resuming').length
+    let free = CAP - rewritingCount() - resuming
+    for (const u of order) {
+      if (free <= 0 || dispatched >= LIMIT || mergedCount >= nextMilestone) break
+      if (state.has(u.unit)) continue
+      state.set(u.unit, 'rewriting')
+      dispatched++
+      free--
+      runUnit(u)
+    }
+  }
+  const busy = [...live, mergeRunner, ghidraRunner].filter(Boolean)
+  if (!busy.length) break
+  await Promise.race(busy.concat([changed()]))
+}
+
+const lines = units.map(u => results.get(u.unit) || `${u.unit} ${state.get(u.unit) || 'not started'}${failed.has(u.unit) ? '：' + failed.get(u.unit) : ''}`)
+const out = {
+  merged: mergedCount, aligned: aligned.size, total: N, stopped: stopAll, units: lines,
+  failed: [...failed].map(([unit, why]) => ({ unit, why })),
+  times: Object.fromEntries(times), seconds: now(),
+}
+if (DRY) {
+  return { ...out, dry: true, maxRewriting, maxMerging, maxAligning, mergeWhileAligning, restarts,
+    restartsWhileAligning, redone, milestones, milestoneAt, rewritingAtMilestone, dispatched,
+    calls: Object.fromEntries([...calls].filter(([, k]) => k > 1)) }
+}
+return out

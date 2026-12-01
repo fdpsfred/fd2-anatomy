@@ -1,0 +1,189 @@
+"""Tests of tools/rewrite_run/rename.py.
+
+    python tools/rewrite_run/test_rename.py [-k Text|Live]
+
+Text: whole-identifier replacement, file renames and refusals on a small tree of its own.
+Live (Ghidra, DOSBox-X, Watcom): a detached worktree of HEAD under workspace/rewrite_run/test/rename/;
+a data_fd2_ global named in the records is renamed there in src/, the records and (in a probe, rolled
+back) Ghidra. Then the worktree builds to the same machine code (tools/code_compare/), its roll-call
+(--overlap --transcribed) passes, and ghidra_align on the probe's facts and the worktree's src/ has
+exactly the differences it has on the live program and HEAD's src/, with the name carried over.
+A function is renamed too (Ghidra left alone): its record files move and the golden and block lists
+find it under the new name. The worktree is removed at the end; Ghidra is as before (snapshots).
+"""
+from __future__ import annotations
+
+import re
+import shutil
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import rewrite_common as C  # noqa: E402
+import rename as RN  # noqa: E402
+import ghidra_sync as GS  # noqa: E402
+import test_ghidra_sync as TG  # noqa: E402
+
+ga = GS.ga
+REPO = C.REPO
+TEST = C.WORKSPACE / "rewrite_run" / "test" / "rename"
+sys.path.insert(0, str(REPO / "tools" / "rollcall"))
+
+
+class Text(unittest.TestCase):
+    def setUp(self):
+        self.r = TEST / "text"
+        shutil.rmtree(self.r, ignore_errors=True)
+        for d in ("src/x", "tests/play/functions", "rebuild_info/records/classify", "rebuild_info/records/functions"):
+            (self.r / d).mkdir(parents=True)
+        subprocess.run(["git", "init", "-q", str(self.r)], check=True)
+        (self.r / "src/x/a.c").write_text("int fd2_old;\nint fd2_old_more; /* fd2_old */\nx.fd2_old = 1;\n",
+                                          encoding="utf-8", newline="\n")
+        (self.r / "rebuild_info/records/classify/fd2_old.tsv").write_text("key\ttarget\nM:1\t`fd2_old`\n", encoding="utf-8")
+        (self.r / "rebuild_info/records/functions/fd2_old.md").write_text("# fd2_old\n", encoding="utf-8")
+        (self.r / "tests/play/functions/boot.txt").write_text("fd2_old\n", encoding="utf-8")   # a list: not text
+        C.git(self.r, "add", "-A")
+
+    def test_whole_identifiers_and_files(self):
+        changed = RN.rename_text("fd2_old", "fd2_new", self.r)
+        self.assertEqual((self.r / "src/x/a.c").read_text(encoding="utf-8"),
+                         "int fd2_new;\nint fd2_old_more; /* fd2_new */\nx.fd2_new = 1;\n")
+        self.assertFalse((self.r / "rebuild_info/records/classify/fd2_old.tsv").exists())
+        self.assertIn("`fd2_new`", (self.r / "rebuild_info/records/classify/fd2_new.tsv").read_text(encoding="utf-8"))
+        self.assertEqual((self.r / "rebuild_info/records/functions/fd2_new.md").read_text(encoding="utf-8"), "# fd2_new\n")
+        self.assertEqual((self.r / "tests/play/functions/boot.txt").read_text(encoding="utf-8"), "fd2_old\n")
+        self.assertEqual(len(changed), 5)                                       # 3 contents, 2 moves
+        self.assertEqual(sum(" -> " in c for c in changed), 2)
+        with self.assertRaises(SystemExit):                                    # the new name is used now
+            RN.rename_text("fd2_old", "fd2_new", self.r)
+
+    def test_refusals_change_nothing(self):
+        before = (self.r / "src/x/a.c").read_text(encoding="utf-8")
+        with self.assertRaises(SystemExit):
+            RN.rename_text("fd2_old", "fd2_old_more", self.r)                # the new name is used
+        (self.r / "rebuild_info/records/review").mkdir()
+        (self.r / "rebuild_info/records/functions/fd2_taken.md").write_text("x", encoding="utf-8")
+        (self.r / "src/x/b.c").write_text("int fd2_other;", encoding="utf-8")
+        with self.assertRaises(SystemExit):
+            RN.rename_text("fd2_old", "fd2_taken", self.r)                   # a record file would be overwritten
+        self.assertEqual((self.r / "src/x/a.c").read_text(encoding="utf-8"), before)
+        for bad in (("fd2_old", "fd2_old"), ("fd2_old", "1x"), ("a b", "c")):
+            with self.assertRaises(SystemExit):
+                RN.rename(*bad, repo=self.r, ghidra="skip")
+
+
+def overlap_objects() -> set[str]:
+    """The objects that roll-call --overlap requires in the targets of recorded keys that became
+    direct-address closed facts (those must keep the Ghidra label's name)."""
+    import rollcall as R
+    out = TEST / "rollcall"
+    fx = R.load(out, *R.collect_fresh(out))
+    res = R.rollcall(fx, R.RECORDS, set(), overlap=True, transcribed=True)
+    return {o for x in res.overlaps for o in x["objects"].split(",") if o}
+
+
+class Live(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        shutil.rmtree(TEST / "live", ignore_errors=True)
+        (TEST / "live").mkdir(parents=True)
+        cls.wt = TEST / "live" / "wt"          # the global rename (and its roll-call)
+        cls.wt_f = TEST / "live" / "wt_f"      # the function rename (Ghidra left alone)
+        for w in (cls.wt, cls.wt_f):
+            C.git(REPO, "worktree", "add", "--detach", str(w), "HEAD")
+        cls.snap_before = TG.snapshot(TEST / "live" / "snap_before")
+
+    @classmethod
+    def tearDownClass(cls):
+        for w in (cls.wt, cls.wt_f):
+            C.git(REPO, "worktree", "remove", "--force", str(w), check=False)
+        C.git(REPO, "worktree", "prune", check=False)
+        after = TG.snapshot(TEST / "live" / "snap_after")
+        diff = TG.same_dirs(cls.snap_before, after)
+        if diff:
+            raise AssertionError(f"the test left Ghidra changed: {diff}")
+
+    def pick_global(self) -> str:
+        """A data_fd2_ global written in backticks in the classify records, declared in a header,
+        with one Ghidra label, not an overlap object."""
+        used = set()
+        for p in (REPO / "rebuild_info/records/classify").glob("*.tsv"):
+            used |= set(re.findall(r"`[^`]*?\b(data_fd2_\w+)", p.read_text(encoding="utf-8")))
+        heads = "".join(p.read_text(encoding="utf-8") for p in (REPO / "src").rglob("*.h"))
+        d = TEST / "live" / "labels"
+        ga.collect(d, ["main"])
+        labels = {}
+        for r in ga.read_facts_tsv(d / "globals.tsv"):
+            labels[r["name"]] = labels.get(r["name"], 0) + 1
+        bad = overlap_objects()
+        for g in sorted(used):
+            if g not in bad and labels.get(g) == 1 and re.search(rf"\b{g}\b", heads):
+                return g
+        raise AssertionError("no global to rename")
+
+    def test_rename_global(self):
+        old = self.pick_global()
+        new = old + "_rr"
+        d0 = TEST / "live" / "facts_live"
+        ga.collect(d0, ["main"])
+        before = ga.analyze(d0)
+        r = RN.rename(old, new, self.wt, "probe", TEST / "live" / "facts_probe", ["main"])
+        self.assertTrue(r["text"])
+        self.assertTrue(any("Label" in g for g in r["ghidra"]), r["ghidra"])
+        for top in ("src", "rebuild_info/records"):
+            for p in (self.wt / top).rglob("*"):
+                if p.is_file() and p.suffix in (".c", ".h", ".md", ".tsv"):
+                    self.assertIsNone(RN.word(old).search(p.read_text(encoding="utf-8", errors="replace")), p)
+        # build: the same machine code
+        self.assertEqual(RN_build(self.wt), "")
+        cmp = subprocess.run([sys.executable, str(self.wt / "tools/code_compare/code_compare.py"), "compare",
+                              C.git(REPO, "rev-parse", "HEAD").stdout.strip(), "workspace/fd2_build/exe", "--tag", "rename"],
+                             cwd=self.wt, capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(cmp.returncode, 0, cmp.stdout[-2000:])
+        # roll-call of the worktree's records and src/
+        rc = subprocess.run([sys.executable, str(self.wt / "tools/rollcall/rollcall.py"), "--overlap", "--transcribed"],
+                            cwd=self.wt, capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(rc.returncode, 0, rc.stdout[-2000:])
+        # ghidra_align: the probe's facts against the worktree's src/ have the same differences
+        after = ga.analyze(TEST / "live" / "facts_probe", src_root=self.wt / "src",
+                           rec_dir=self.wt / "rebuild_info/records/ghidra")
+        carry = lambda s: RN.word(old).sub(new, s)
+        key = lambda x: (x.scope, x.kind, carry(x.name), carry(x.detail))
+        self.assertEqual(sorted(map(key, after.diffs)), sorted(map(key, before.diffs)))
+        self.assertEqual(after.errs, before.errs)
+
+    def test_rename_function_lists(self):
+        func = "fd2_cursor_move_up"
+        new = "fd2_cursor_step_up_rr"
+        gold = [p.stem for p in (REPO / "tests/play/functions").glob("*.txt")
+                if func in p.read_text(encoding="utf-8").split("\n")]
+        blocks = [p.stem for p in (REPO / "tests/wgd/blocks").glob("*.txt")
+                  if re.search(rf"^{func} ", p.read_text(encoding="utf-8"), re.M)]
+        self.assertTrue(gold or blocks)
+        wt = self.wt_f
+        r = RN.rename(func, new, wt, "skip")
+        self.assertIsNone(r["ghidra"])
+        self.assertTrue((wt / f"rebuild_info/records/classify/{new}.tsv").is_file())
+        self.assertFalse((wt / f"rebuild_info/records/functions/{func}.md").exists())
+        for s in gold:
+            self.assertIn(new, (wt / f"tests/play/functions/{s}.txt").read_text(encoding="utf-8").split("\n"))
+        for s in blocks:
+            self.assertRegex((wt / f"tests/wgd/blocks/{s}.txt").read_text(encoding="utf-8"), rf"(?m)^{new} ")
+        sel = subprocess.run([sys.executable, str(wt / "tools/fd2_play/golden_cov.py"), "select", new],
+                             cwd=wt, capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(sel.returncode, 0, sel.stderr)
+        for s in gold:
+            self.assertIn(s, sel.stdout)
+
+
+def RN_build(repo: Path) -> str:
+    sys.path.insert(0, str(HERE))
+    import merge_queue as Q
+    return Q.build(repo)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,150 @@
+"""Dry-mode tests of tools/rewrite_run/rewrite.wf.js in V8 (py_mini_racer); no agent, no Ghidra.
+
+    python tools/rewrite_run/test_rewrite_wf.py
+"""
+from __future__ import annotations
+
+import json
+import sys
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+
+
+def run_wf(data: dict, args: dict) -> dict:
+    """The workflow in V8: workflow() returns data, agent() fails the test."""
+    from py_mini_racer import MiniRacer
+    body = (HERE / "rewrite.wf.js").read_text(encoding="utf-8").replace("export const meta", "const meta", 1)
+    js = ("var __log = [];\n"
+          "async function __run(args) {\n"
+          f"  const workflow = async () => ({json.dumps(data)});\n"
+          "  const agent = async () => { throw new Error('agent() called in a dry run') };\n"
+          "  const log = (m) => __log.push(m);\n"
+          "  const phase = () => {};\n"
+          f"{body}\n}}\n"
+          f"__run({json.dumps(args)}).then(r => JSON.stringify({{r: r, log: __log}}), e => JSON.stringify({{error: String(e) + (e.stack || '')}}))")
+    v8 = MiniRacer()
+    out = json.loads(v8.eval(js).get(timeout=60))
+    v8.close()
+    if "error" in out:
+        raise AssertionError(out["error"])
+    return out
+
+
+def data(n: int, merged=(), aligned=(), tickets=None) -> dict:
+    units = [{"n": i + 1, "unit": f"u{i + 1}", "level": i // 3, "members": [f"fd2_u{i + 1}"], "deps": [],
+              "ticket": (tickets or {}).get(f"u{i + 1}", 36), "compute": False} for i in range(n)]
+    return {"total": n, "packages": "workspace/rewrite_run/plan/packages", "merged": list(merged),
+            "aligned": list(aligned), "units": units}
+
+
+class Dry(unittest.TestCase):
+    def test_all_done_with_limits(self):
+        o = run_wf(data(10), {"plan": "x", "concurrency": 3, "milestone": 0, "dry": {}})["r"]
+        self.assertEqual((o["merged"], o["aligned"]), (10, 10))
+        self.assertLessEqual(o["maxRewriting"], 3)
+        self.assertEqual(o["maxRewriting"], 3)
+        self.assertEqual(o["maxMerging"], 1)
+        self.assertEqual(o["maxAligning"], 1)
+        self.assertEqual(len(o["units"]), 10)
+        self.assertTrue(all(" done " in ln for ln in o["units"]), o["units"])
+        self.assertEqual(o["failed"], [])
+        # every unit has its work, its agents' own work and wait, and its waits in both queues
+        for u in (f"u{i}" for i in range(1, 11)):
+            self.assertTrue({"rewrite", "merge", "align", "rewrite_agent_work", "rewrite_agent_wait",
+                             "wait_merge_queue", "wait_ghidra_queue"} <= set(o["times"][u]), o["times"][u])
+
+    def test_request_wait_is_timed(self):
+        o = run_wf(data(3), {"plan": "x", "concurrency": 2, "milestone": 0, "dry": {"request": ["u2"]}})["r"]
+        self.assertIn("wait_request", o["times"]["u2"])
+        self.assertNotIn("wait_request", o["times"]["u1"])
+
+    def test_merge_does_not_wait_for_ghidra(self):
+        o = run_wf(data(6), {"plan": "x", "concurrency": 4, "milestone": 0, "dry": {"slow_ghidra": ["u1", "u2"]}})["r"]
+        self.assertGreater(o["mergeWhileAligning"], 0)
+        self.assertEqual((o["maxMerging"], o["maxAligning"]), (1, 1))
+        self.assertEqual(o["aligned"], 6)
+
+    def test_request_pauses_only_the_unit(self):
+        out = run_wf(data(6), {"plan": "x", "concurrency": 2, "milestone": 0, "dry": {"request": ["u1"]}})
+        o, log = out["r"], out["log"]
+        self.assertEqual(o["aligned"], 6)
+        self.assertEqual(o["calls"].get("rewrite:u1"), 2)            # dispatched again after the review
+        self.assertEqual(o["calls"].get("review:u1"), None)          # one review
+        # another unit merged while u1 was paused
+        paused = next(i for i, m in enumerate(log) if m.startswith("u1：提出"))
+        u1_merged = next(i for i, m in enumerate(log) if m.endswith("merged：u1"))
+        self.assertTrue(any(m.endswith("merged：" + u) for m in log[paused:u1_merged] for u in ("u2", "u3", "u4")), log)
+        self.assertLessEqual(o["maxRewriting"], 2)
+
+    def test_merge_outcomes_go_back_to_the_rewriter(self):
+        o = run_wf(data(5), {"plan": "x", "concurrency": 3, "milestone": 0,
+                             "dry": {"conflict": ["u1"], "rerun": ["u2"], "full_path": ["u3"]}})["r"]
+        self.assertEqual(o["aligned"], 5)
+        for u in ("u1", "u2", "u3"):
+            self.assertEqual(o["calls"][f"rewrite:{u}"], 2)
+            self.assertEqual(o["calls"][f"merge:{u}"], 2)
+        self.assertNotIn("rewrite:u4", o["calls"])
+
+    def test_milestones_stop_the_run(self):
+        # dispatching stops when the merged count reaches a multiple; the rewrites in flight drain,
+        # nothing is being rewritten while the milestone runs, and the run goes on after it
+        o = run_wf(data(8), {"plan": "x", "concurrency": 1, "milestone": 3, "dry": {}})["r"]
+        self.assertEqual(o["milestones"], 2)
+        self.assertEqual(o["aligned"], 8)
+        self.assertEqual(o["rewritingAtMilestone"], 0)
+        self.assertGreaterEqual(o["milestoneAt"][0], 3)
+        self.assertLess(o["milestoneAt"][0], 6)
+        self.assertGreaterEqual(o["milestoneAt"][1], 6)
+        o = run_wf(data(8), {"plan": "x", "concurrency": 4, "milestone": 3, "dry": {}})["r"]
+        self.assertGreaterEqual(o["milestones"], 1)
+        self.assertEqual((o["aligned"], o["rewritingAtMilestone"]), (8, 0))
+
+    def test_resume_skips_finished(self):
+        d = data(6, merged=("u1", "u2", "u3"), aligned=("u1", "u2"))
+        o = run_wf(d, {"plan": "x", "concurrency": 2, "milestone": 0, "dry": {}})["r"]
+        self.assertEqual((o["merged"], o["aligned"]), (6, 6))
+        self.assertEqual(o["dispatched"], 3)                           # u4..u6 only
+        self.assertIn("u3 done", " ".join(o["units"]))               # u3 went straight to the Ghidra queue
+        t = o["times"]
+        self.assertNotIn("u1", t)
+        self.assertNotIn("rewrite", t["u3"])
+        self.assertIn("align", t["u3"])
+
+    def test_ghidra_restart_waits_for_the_ghidra_queue(self):
+        # rewriters report it while slow alignments run, and an aligner reports it itself
+        o = run_wf(data(6), {"plan": "x", "concurrency": 4, "milestone": 0,
+                             "dry": {"ghidra_down": ["u3", "u4"], "slow_ghidra": ["u1", "u2"], "align_down": ["u5"]}})["r"]
+        self.assertEqual(o["aligned"], 6)
+        self.assertGreaterEqual(o["restarts"], 2)
+        self.assertEqual(o["restartsWhileAligning"], 0)
+        self.assertEqual(o["calls"]["align:u5"], 2)
+
+    def test_overturned_meaning_puts_units_back(self):
+        # u1 finishes first (concurrency 1); u3's request overturns a meaning u1 was rewritten with
+        o = run_wf(data(4), {"plan": "x", "concurrency": 1, "milestone": 0,
+                             "dry": {"request": ["u3"], "overturn": {"u3": ["u1", "nope"]}}})["r"]
+        self.assertEqual(o["redone"], ["u1"])
+        self.assertEqual((o["merged"], o["aligned"]), (4, 4))
+        self.assertEqual(o["calls"]["rewrite:u1"], 2)
+        self.assertEqual(o["calls"]["merge:u1"], 2)
+        self.assertEqual(o["calls"]["align:u1"], 2)
+        self.assertLessEqual(o["maxRewriting"], 1)
+
+    def test_failures_and_tickets(self):
+        o = run_wf(data(5, tickets={"u2": 63, "u3": 64}), {"plan": "x", "tickets": [36], "milestone": 0,
+                                                            "dry": {"fail": ["u4"]}})["r"]
+        self.assertEqual(len(o["units"]), 3)                          # u1, u4, u5
+        self.assertEqual([f["unit"] for f in o["failed"]], ["u4"])
+        self.assertEqual(o["calls"]["rewrite:u4"], 2)
+        o = run_wf(data(5), {"plan": "x", "only": ["u2"], "milestone": 0, "dry": {}})["r"]
+        self.assertEqual((o["dispatched"], o["aligned"]), (1, 1))
+        with self.assertRaises(AssertionError):
+            run_wf(data(3), {"plan": "x", "only": ["nope"], "dry": {}})
+        o = run_wf(data(5), {"plan": "x", "limit": 2, "milestone": 0, "dry": {}})["r"]
+        self.assertEqual(o["dispatched"], 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

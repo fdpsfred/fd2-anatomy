@@ -1,6 +1,6 @@
 # 61: 第 3 階段的派工、worktree 與兩條佇列
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 49, 50, 56, 58, 66
 
 ## What to build
@@ -53,15 +53,15 @@ Blocked by: 49, 50, 56, 58, 66
 
 ## Acceptance criteria
 
-- [ ] 單位清單與種類：單位數、成員與第 1 階段的工作清單相同；每個單位的種類與逐一讀 `records/functions/` 的結果相同；三張票的單位互不重疊、合起來是全部單位
-- [ ] 工作包：489 則後續事項與殘留提醒的每一項都出現在至少一個單位的工作包，沒有出現在任何工作包的項目會被列出來
-- [ ] 合併佇列以兩個暫存 worktree 實測（不進主線的實驗分支）：先後合併、同期改動有交集與沒有交集、接上主線後受影響函式變多三種情況都照[第 59 張](59-phase3-verification-gate-docs.md)「要寫成的關卡」第 3～4b 項處理（`verification.md` 要等第 59 張才改寫）；兩個 worktree 的名單寫入互不覆蓋
-- [ ] Ghidra 寫入腳本：對一個函式執行後，`ghidra_align.py --only` 中屬於腳本的差異種類全部消失；故意讓最後一步失敗時 Ghidra 回到執行前的狀態；測試不留下任何 Ghidra 修改
-- [ ] 補充請求：改名轉錄腳本在暫存複本上把一個名稱在 src/、紀錄與 Ghidra（回滾的 transaction 內）改完後，建置、點名與 `ghidra_align` 都通過
-- [ ] `dry` 模式的測試：平行數不超過設定、兩條佇列各自一次一個、合併佇列不等 Ghidra 對齊佇列、補充請求讓提出者暫停而其他單位照常進行、里程碑會停下、續跑跳過已完成者、Ghidra 重啟不打斷對齊中的單位
-- [ ] `tools/english_check/english_check.py` 加上 `--only <函式>`（語意與 `ghidra_align.py --only` 相同：src/ 取該函式定義與標頭所在的行，Ghidra 取函式本體位址上的註解、函式符號、參數與區域變數）並附測試
-- [ ] 每一步的耗時與等待時間有紀錄，可依單位與步驟彙總
-- [ ] `tools/rewrite_run/_index.md` 與 `tools/_index.md` 已寫
+- [x] 單位清單與種類：單位數、成員與第 1 階段的工作清單相同；每個單位的種類與逐一讀 `records/functions/` 的結果相同；三張票的單位互不重疊、合起來是全部單位
+- [x] 工作包：489 則後續事項與殘留提醒的每一項都出現在至少一個單位的工作包，沒有出現在任何工作包的項目會被列出來
+- [x] 合併佇列以兩個暫存 worktree 實測（不進主線的實驗分支）：先後合併、同期改動有交集與沒有交集、接上主線後受影響函式變多三種情況都照[第 59 張](59-phase3-verification-gate-docs.md)「要寫成的關卡」第 3～4b 項處理（`verification.md` 要等第 59 張才改寫）；兩個 worktree 的名單寫入互不覆蓋
+- [x] Ghidra 寫入腳本：對一個函式執行後，`ghidra_align.py --only` 中屬於腳本的差異種類全部消失；故意讓最後一步失敗時 Ghidra 回到執行前的狀態；測試不留下任何 Ghidra 修改
+- [x] 補充請求：改名轉錄腳本在暫存複本上把一個名稱在 src/、紀錄與 Ghidra（回滾的 transaction 內）改完後，建置、點名與 `ghidra_align` 都通過
+- [x] `dry` 模式的測試：平行數不超過設定、兩條佇列各自一次一個、合併佇列不等 Ghidra 對齊佇列、補充請求讓提出者暫停而其他單位照常進行、里程碑會停下、續跑跳過已完成者、Ghidra 重啟不打斷對齊中的單位
+- [x] `tools/english_check/english_check.py` 加上 `--only <函式>`（語意與 `ghidra_align.py --only` 相同：src/ 取該函式定義與標頭所在的行，Ghidra 取函式本體位址上的註解、函式符號、參數與區域變數）並附測試
+- [x] 每一步的耗時與等待時間有紀錄，可依單位與步驟彙總
+- [x] `tools/rewrite_run/_index.md` 與 `tools/_index.md` 已寫
 
 依據：[spec](../spec.md)。
 
@@ -72,3 +72,12 @@ Blocked by: 49, 50, 56, 58, 66
   - 合併佇列的 golden 只依正式建置的機器碼比對挑場景（`run_all.py --changes`），看不到只改 `FD2_REPLAY` 區段或 `tests/play/`（harness、場景）的改動；這類改動要跑全部 golden 場景（不給場景名稱的 `run_all.py`）。
   - 寫入 golden 名單：worktree 以 `run_all.py --changes <compare.json> --cov` 跑挑出的場景（`--cov` 一律先建目前 src/ 的涵蓋率版），結果在它自己的 `workspace/fd2_play/golden_results/`；合併佇列在主線執行 `python tools/fd2_play/golden_cov.py merge <worktree>/workspace/fd2_play/golden_results`。
   - 單元測試要不要跑：`python tools/code_emit/unit_scope.py check <compare.json> --run`。
+- 完成（工具在 `tools/rewrite_run/`，說明見其 `_index.md`）：單位 517 個，第 36 張 395 個（其中 22 個有計算類成員）、第 63 張 58 個、第 64 張 64 個；第 36 張的後續事項與 60 列殘留提醒全部分進工作包，沒有未分派的項目；沒有 src/ 定義的成員 8 個列在各自的工作包。
+- 實作時的決定：
+  - 合併佇列只做機械步驟。主線同期改動有交集時不在佇列裡重跑執行期測試，而是回報 `rerun` 把已接上主線的分支交回改寫者重跑關卡第 2 項的 3～6；多出受影響函式時回報 `full_path`（同時有交集會一併列出）。兩者都在 worktree 留下 `returned.json`，改寫者要以 `submit --gates-rerun` 表明做完才收件，送件紀錄保留它。這樣佇列不被長時間的執行期測試卡住，重跑的責任與證據也留在改寫者那邊。
+  - 殘留提醒中落在資料位址的 7 列，由判斷者依 Ghidra 的參照決定處理函式：只被一個函式讀寫的資料交給那個函式；註解殘留的是舊函式名的，交給改名後的那個函式本身（`fd2_check_all_player_acted_or_incapacitated`，它也寫入 0x51A83、0x51AAC）；0x51B91 交給 `fd2_fire_chapter_turn_events_for_phase`。
+  - 詞彙補充請求在 workflow 中依提出順序排隊，請求紀錄由審核者寫進 `rebuild_info/records/requests/`（提出者在自己的 worktree 寫的檔案到不了主線）。
+  - `tools/classify_run/plan.py` 加上 `after_vocabulary`（以 `--overlap --transcribed` 點名），因為第 2 階段之後的紀錄不加這兩個選項點名會失敗；它自己的測試也改用這個方式。
+  - Ghidra 的探查模式（寫入後收集 `AlignFacts.java` 再回滾）要把 `AlignFacts.java` 放在 Ghidra 的使用者腳本資料夾才能由另一個腳本呼叫，與 Ghidra MCP 執行腳本前的複製相同。
+- 測試時順手修掉的既有問題：`tools/ghidra_align/test_ghidra_align.py` 寫死的 `data_fd2_battle_spell_handler_table` 宣告在第 73 張加 `const` 之後沒跟著改。
+- 交接：關卡文件的寫法給第 59 張、派工與量測的用法給第 35 張（各寫在該票 Comments）。

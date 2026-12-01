@@ -1299,7 +1299,7 @@ class InjectedTypes(unittest.TestCase):
 
     def test_global_extern_and_definition(self):
         n = "data_fd2_battle_spell_handler_table"
-        decl = f"extern void (*{n}[28])(uint32, uint32, uint8 *);"
+        decl = f"extern void (*const {n}[28])(uint32, uint32, uint8 *);"
         self.edit_global(n, type="arr(ptr(fn(void;u4,u4,ptr(u1))),28)")
         self.assertEqual(self.kinds(n), [])
         self.edit_src("include/spell.h", decl, decl.replace("[28]", "[]"))

@@ -33,8 +33,9 @@ def read_js(path: Path) -> dict:
 class PlanTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        # the records are past the vocabulary design: they roll-call with --overlap --transcribed
         with contextlib.redirect_stdout(io.StringIO()):
-            cls.d = P.plan(OUT)
+            cls.d = P.plan(OUT, after_vocabulary=True)
         cls.js = read_js(OUT / "units.wf.js")
 
     def test_groups_are_the_shared_tails_with_keys_to_judge(self):
@@ -73,7 +74,7 @@ class PlanTest(unittest.TestCase):
         P.U.committed_units = lambda repo: ["fd2_no_such_unit"]
         try:
             with self.assertRaises(SystemExit) as e, contextlib.redirect_stdout(io.StringIO()):
-                P.plan(P.U.WORK / "test" / "plan_stray")
+                P.plan(P.U.WORK / "test" / "plan_stray", after_vocabulary=True)
             self.assertIn("fd2_no_such_unit", str(e.exception))
         finally:
             P.U.committed_units = real

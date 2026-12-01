@@ -1,0 +1,193 @@
+"""Tests of tools/rewrite_run/ghidra_sync.py and GhidraSync.java.
+
+    python tools/rewrite_run/test_ghidra_sync.py [-k Ops|Live]
+
+Ops: the operations built from src/ (a small src/ of its own and the real one); no Ghidra.
+Live: against the running Ghidra (FD2.LE). Nothing is kept: the writes run in probe mode (the
+AlignFacts.java facts of the changed program are collected inside the transaction, then everything
+is rolled back) or in an apply that is made to fail at its last step; the test exports the snapshot
+before and after and requires them to be identical.
+"""
+from __future__ import annotations
+
+import filecmp
+import shutil
+import sys
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import rewrite_common as C  # noqa: E402
+import ghidra_sync as GS  # noqa: E402
+
+ga = GS.ga
+TEST = C.WORKSPACE / "rewrite_run" / "test" / "ghidra_sync"
+FUNC = "fd2_check_char_status_immunity"     # Ghidra: undefined4 return, a plate unlike its header
+
+SMALL = r"""
+typedef unsigned char uint8;
+typedef unsigned int uint32;
+typedef struct runtime_char_t { uint8 a; } runtime_char_t;
+typedef int (*cb_t)(int);
+
+/* fd2_ok -- header line one
+ * second line */
+int fd2_ok(uint32 a, runtime_char_t *p, uint8 kind /* enum team */)
+{
+    return 0;
+}
+
+int fd2_no_header(int x)
+{
+    return x;
+}
+
+/* fd2_fnptr -- takes a callback written as a function pointer */
+void fd2_fnptr(int (*cb)(int))
+{
+}
+
+/* fd2_named_cb -- takes a callback through a typedef (a function definition type) */
+void fd2_named_cb(cb_t cb)
+{
+}
+
+/* fd2_twice -- first */
+#if 1
+int fd2_twice(int a) { return a; }
+#else
+int fd2_twice(uint8 a) { return a; }
+#endif
+"""
+
+
+class Ops(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        d = TEST / "src"
+        shutil.rmtree(d, ignore_errors=True)
+        d.mkdir(parents=True)
+        (d / "small.c").write_text(SMALL, encoding="utf-8", newline="\n")
+        cls.src = ga.parse_src(d)
+
+    def test_descriptors(self):
+        self.assertEqual(GS.enum_desc("u1{team}"), "enum:team:1")
+        self.assertEqual(GS.enum_desc("ptr(s2{dir})"), "ptr(enum:dir:2)")
+        for d in ("u4", "ptr(struct:x)", "ptr(ptr(u1))", "enum:team:1", "void", "char:1", "func:f"):
+            self.assertTrue(GS.buildable(d), d)
+        for d in ("arr(u1,4)", "fn(s4;s4)", "ptr(fn(s4;s4))", "unparsed:foo", "undef:4", "bool:1"):
+            self.assertFalse(GS.buildable(d), d)
+
+    def test_operations(self):
+        ops, left = GS.operations(["fd2_ok", "fd2_no_header", "fd2_fnptr", "fd2_named_cb", "fd2_twice",
+                                   "fd2_missing"], self.src)
+        self.assertEqual([o["name"] for o in ops], ["fd2_ok", "fd2_named_cb"])
+        self.assertEqual(ops[1]["params"], [{"name": "cb", "type": "ptr(func:cb_t)"}])
+        o = ops[0]
+        self.assertEqual(o["ret"], "s4")
+        self.assertEqual(o["params"], [{"name": "a", "type": "u4"}, {"name": "p", "type": "ptr(struct:runtime_char_t)"},
+                                       {"name": "kind", "type": "enum:team:1"}])
+        self.assertEqual(o["plate"], "fd2_ok -- header line one\nsecond line")
+        self.assertEqual(o["cc"], self.src.default_cc)
+        self.assertFalse(o["varargs"])
+        why = {x.split(":")[0]: x for x in left}
+        self.assertIn("0 src/ headers", why["fd2_no_header"])
+        self.assertIn("not expressed", why["fd2_fnptr"])
+        self.assertIn("definitions differ", why["fd2_twice"])
+        self.assertIn("no src/ definition", why["fd2_missing"])
+
+    def test_real_src(self):
+        src = ga.parse_src()
+        ops, left = GS.operations([FUNC, "main"], src)
+        self.assertEqual({o["name"] for o in ops} | {x.split(":")[0] for x in left}, {FUNC, "main"})
+        hs = [s for s in src.defs[FUNC] if s.header is not None]
+        self.assertEqual(next(o for o in ops if o["name"] == FUNC)["plate"], hs[0].header)
+
+    def test_bad_members(self):
+        for bad in ([], ["x"], ["fd2_a", "fd2_a"], ["fd2_a,b"]):
+            with self.assertRaises(SystemExit):
+                GS.check_members(bad)
+
+
+def snapshot(d: Path) -> Path:
+    shutil.rmtree(d, ignore_errors=True)
+    GS.export_snapshot(d)
+    return d
+
+
+def same_dirs(a: Path, b: Path) -> list[str]:
+    names = sorted(p.name for p in a.iterdir())
+    if names != sorted(p.name for p in b.iterdir()):
+        return ["file lists differ"]
+    return [n for n in names if not filecmp.cmp(a / n, b / n, shallow=False)]
+
+
+class Live(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        shutil.rmtree(TEST / "live", ignore_errors=True)
+        (TEST / "live").mkdir(parents=True)
+        cls.before = snapshot(TEST / "live" / "snap_before")
+
+    @classmethod
+    def tearDownClass(cls):
+        after = snapshot(TEST / "live" / "snap_after")
+        diff = same_dirs(cls.before, after)
+        if diff:
+            raise AssertionError(f"the test left Ghidra changed: {diff}")
+
+    def facts(self, d: Path, ops: list[dict] | None = None):
+        """Partial ghidra_align of FUNC: on the live program, or in probe mode after ops."""
+        if ops is None:
+            ga.collect(d, [FUNC])
+        else:
+            r = GS.run_ops(ops, "probe", TEST / "live" / "run", d, [FUNC])
+            self.assertEqual(r["problems"], [])
+            self.assertFalse(r["committed"])
+        return ga.analyze(d, partial=True)
+
+    def test_probe_clears_the_script_kinds(self):
+        before = self.facts(TEST / "live" / "facts_before")
+        kinds = {x.kind for x in before.diffs if x.name == FUNC}
+        self.assertTrue(kinds & set(GS.SCRIPT_KINDS), kinds)            # there is something to write
+        ops, left = GS.operations([FUNC], ga.parse_src())
+        self.assertEqual(left, [])
+        after = self.facts(TEST / "live" / "facts_after", ops)
+        kinds_after = {x.kind for x in after.diffs if x.name == FUNC}
+        self.assertEqual(kinds_after & set(GS.SCRIPT_KINDS), set(), [str(x) for x in after.diffs])
+        # what is left is the rewriter's, and it was there before
+        self.assertTrue(kinds_after <= kinds, (kinds_after, kinds))
+        g = after.funcs[FUNC]
+        s = ga.parse_src().defs[FUNC][0]
+        self.assertEqual([p["name"] for p in g.params], [p.name for p in s.params])
+        # and the live program is as before the probe
+        again = self.facts(TEST / "live" / "facts_again")
+        self.assertEqual(sorted((x.kind, x.detail) for x in again.diffs), sorted((x.kind, x.detail) for x in before.diffs))
+
+    def test_failing_last_step_rolls_back(self):
+        ops, _ = GS.operations([FUNC], ga.parse_src())
+        trial = GS.run_ops(ops, "trial", TEST / "live" / "trial1")
+        self.assertTrue(trial["changes"])
+        self.assertFalse(trial["committed"])
+        r = GS.run_ops(ops + [{"op": "fail", "source": "test", "when": "apply"}], "apply", TEST / "live" / "fail")
+        self.assertFalse(r["committed"])
+        self.assertEqual(len(r["problems"]), 1)
+        self.assertIn("always fails", r["problems"][0])
+        # the function's changes were made and are gone: a trial still has all of them to do
+        again = GS.run_ops(ops, "trial", TEST / "live" / "trial2")
+        self.assertEqual(again["changes"], trial["changes"])
+
+    def test_refusals(self):
+        r = GS.run_ops([{"op": "function", "source": "t", "name": "fd2_no_such_function", "cc": "__cdecl", "ret": "void",
+                         "params": [], "varargs": False, "plate": "x"},
+                        {"op": "function", "source": "t", "name": FUNC, "cc": "__cdecl", "ret": "struct:no_such_type",
+                         "params": [], "varargs": False, "plate": "x"},
+                        {"op": "rename", "source": "t", "old": "no_such_name_anywhere", "new": "x_y"},
+                        {"op": "nope", "source": "t"}], "trial", TEST / "live" / "refuse")
+        self.assertEqual(len(r["problems"]), 4, r["problems"])
+        self.assertFalse(r["committed"])
+
+
+if __name__ == "__main__":
+    unittest.main()

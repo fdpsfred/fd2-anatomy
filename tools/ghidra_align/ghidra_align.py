@@ -348,6 +348,9 @@ class SrcDef:
     varargs: bool
     cc: str | None     # explicit calling convention keyword, or None
     header: str | None
+    # line ranges (both ends inclusive) of the header comment and of the definition from its first
+    # code token to the closing brace
+    lines: list = field(default_factory=list)
 
 
 @dataclass
@@ -595,7 +598,7 @@ def scan_file(path: Path, resolver: TypeResolver | None, out: Scan, default_pack
             if k is not None:
                 # a function definition: <declaration specifiers> name ( ... ) { body }
                 if resolver is not None:
-                    defs.append(make_def(rel, toks, stmt, c, k, last_def_end, i, resolver))
+                    defs.append(make_def(rel, toks, stmt, c, k, last_def_end, i, resolver, toks[j].line))
                 last_def_end = j
                 stmt = []
                 i = j + 1
@@ -624,7 +627,7 @@ def def_paren(c: list[Tok]) -> int | None:
 
 
 def make_def(rel: str, toks: list[Tok], stmt: list[Tok], c: list[Tok], k: int,
-             last_def_end: int, brace: int, resolver: TypeResolver) -> SrcDef:
+             last_def_end: int, brace: int, resolver: TypeResolver, close_line: int = 0) -> SrcDef:
     name_tok = c[k - 1]
     name = name_tok.text
     # tokens of stmt before the name, from the first code token on: return type region
@@ -650,16 +653,19 @@ def make_def(rel: str, toks: list[Tok], stmt: list[Tok], c: list[Tok], k: int,
                 params.append(p)
     # header: the last block comment between the previous definition and this one whose text
     # starts with the function name
-    header = None
+    header, header_tok = None, None
     lo = last_def_end + 1
     hi = next(idx for idx in range(brace, -1, -1) if toks[idx] is name_tok)
     for t in toks[lo:hi]:
         if t.kind == "comment":
             h = header_text(t.text)
             if re.match(re.escape(name) + r"(?!\w)", h):
-                header = h
+                header, header_tok = h, t
+    lines = [(c[0].line, max(close_line, c[0].line))]
+    if header_tok is not None:
+        lines.insert(0, (header_tok.line, header_tok.line + header_tok.text.count("\n")))
     return SrcDef(name, rel, name_tok.line, ret, params, varargs,
-                  ccs[-1] if ccs else None, header)
+                  ccs[-1] if ccs else None, header, lines)
 
 
 def build_typedefs(stmts: list[list[Tok]], resolver: TypeResolver) -> None:

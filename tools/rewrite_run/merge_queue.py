@@ -1,0 +1,400 @@
+"""Worktrees and the merge queue of stage 3.
+
+    python tools/rewrite_run/merge_queue.py worktree add    --unit U [--mainline main] [--path DIR]
+    python tools/rewrite_run/merge_queue.py worktree remove --unit U [--force]
+    python tools/rewrite_run/merge_queue.py submit --unit U [--behavior-fix] [--static-only FUNC=REASON]... [--gates-rerun]
+    python tools/rewrite_run/merge_queue.py merge  --unit U [--mainline main] [--main-dir DIR] [--worktree DIR]
+    python tools/rewrite_run/merge_queue.py times  [--by unit|step]
+    python tools/rewrite_run/merge_queue.py done   [--main-dir DIR] [--mainline main]
+
+worktree add makes the unit's git worktree (default <repo>/../fd2-anatomy-wt/<U>) on branch
+rewrite/<U> at the mainline tip; remove takes it away with the branch (a branch not merged into the
+mainline only with --force).
+
+submit (in the worktree, when the rewriter's gates passed and everything is committed): builds this
+checkout (tools/fd2_build/build_fd2.py, the assembly alignment gate included), compares it with the
+mainline commit the branch is on (tools/code_compare/), and writes the submission
+workspace/rewrite_run/submission.json: head, base, the comparison, whether the commit is a
+behaviour fix, and the functions that are static review only with the reason (REASON: case = the
+case set does not reach the changed blocks, nocaller = the original has no caller).
+
+merge (one at a time, workspace/rewrite_run/merge.lock of the main checkout): checks the submission
+is the worktree's HEAD; when the mainline moved, rebases the branch on it, builds and compares again,
+and compares the old base with the mainline tip. Outcomes (printed as "outcome <word>", exit 0 only
+for merged):
+  conflict    the rebase stopped; it is aborted and the branch is as submitted
+  build       the rebased build or comparison failed
+  full_path   functions newly affected after the rebase: they take the full path (the rebased
+              branch stays; submit again); an overlap as for rerun is reported with it
+  rerun       the mainline changed functions, data sections, headers or data object records that
+              the unit also changed: run gates 3-6 again on the rebased branch, then submit again
+  Both write workspace/rewrite_run/returned.json in the worktree; submit refuses until the
+  rewriter passes --gates-rerun (stating that what it asks ran), and records that file in the
+  submission.
+  merged      fast-forward of the mainline; the worktree's block coverage results
+              (tools/wgd/cases.py merge-lists) and golden results (tools/fd2_play/golden_cov.py
+              merge) written into the lists, the static review only functions into
+              rebuild_info/records/review/static_only.tsv, committed with the trailer
+              Rewrite-Unit: U; the mainline build stored in the shared cache and old ones pruned.
+Every step's time and the lock waits go to the time log (rewrite_common.py); times sums it.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import rewrite_common as C  # noqa: E402
+
+REPO = C.REPO
+sys.path.insert(0, str(REPO / "tools" / "code_compare"))
+import code_compare  # noqa: E402
+
+SUBMISSION = Path("workspace") / "rewrite_run" / "submission.json"
+BUILD_EXE = Path("workspace") / "fd2_build" / "exe"
+STATIC_ONLY = Path("rebuild_info") / "records" / "review" / "static_only.tsv"
+STATIC_COLS = ["func", "reason", "unit"]
+REASONS = {"case": "案例集沒有走到", "nocaller": "原版沒有呼叫者"}
+BLOCK_RESULTS = Path("workspace") / "wgd" / "block_results"
+GOLDEN_RESULTS = Path("workspace") / "fd2_play" / "golden_results"
+RETURNED = Path("workspace") / "rewrite_run" / "returned.json"   # what the merge queue sent back
+FUNC = re.compile(r"fd2_\w+|main")
+
+
+def wt_root() -> Path:
+    return REPO.parent / f"{REPO.name}-wt"
+
+
+def branch(unit: str) -> str:
+    return f"rewrite/{unit}"
+
+
+def py(repo: Path, script: str, *args: str) -> subprocess.CompletedProcess:
+    """A tool of the given checkout, run in it."""
+    return subprocess.run([sys.executable, str(repo / script), *args], cwd=repo, capture_output=True,
+                          text=True, encoding="utf-8")
+
+
+def sha256(p: Path) -> str:
+    return hashlib.sha256(p.read_bytes()).hexdigest()
+
+
+def tracked_changes(repo: Path) -> list[str]:
+    r = C.git(repo, "status", "--porcelain", "--untracked-files=all")
+    return [ln for ln in r.stdout.split("\n") if ln.strip()]
+
+
+# ---------------------------------------------------------------------------------------------
+# worktrees
+
+def worktree_add(unit: str, mainline: str, path: Path | None) -> Path:
+    if not C.classify_unit.UNIT_NAME.match(unit):
+        raise SystemExit(f"bad unit name {unit!r}")
+    path = (path or wt_root() / unit).resolve()
+    tip = C.git(REPO, "rev-parse", mainline).stdout.strip()
+    C.git(REPO, "worktree", "add", "-b", branch(unit), str(path), tip)
+    return path
+
+
+def worktree_remove(unit: str, mainline: str, force: bool) -> None:
+    b = branch(unit)
+    merged = C.git(REPO, "merge-base", "--is-ancestor", b, mainline, check=False).returncode == 0
+    if not merged and not force:
+        raise SystemExit(f"{b} is not merged into {mainline}: use --force to drop it")
+    for ln in C.git(REPO, "worktree", "list", "--porcelain").stdout.split("\n\n"):
+        if f"branch refs/heads/{b}" in ln:
+            C.git(REPO, "worktree", "remove", *(["--force"] if force else []), ln.split("\n")[0][len("worktree "):])
+    C.git(REPO, "branch", "-D" if force else "-d", b)
+
+
+# ---------------------------------------------------------------------------------------------
+# build and compare
+
+def build(repo: Path) -> str:
+    """Builds the checkout; returns "" or the failure."""
+    r = py(repo, "tools/fd2_build/build_fd2.py")
+    exe = repo / BUILD_EXE / "out" / "FD2.EXE"
+    if r.returncode or not exe.is_file():
+        return f"build_fd2.py exit {r.returncode}: {(r.stdout + r.stderr)[-1500:]}"
+    return ""
+
+
+def compare(repo: Path, old: str, new: str, tag: str) -> dict:
+    """tools/code_compare/ of the checkout; raises when it cannot tell (exit 2)."""
+    r = py(repo, "tools/code_compare/code_compare.py", "compare", old, new, "--tag", tag)
+    p = repo / "workspace" / "code_compare" / tag / "compare.json"
+    if r.returncode == 2 or not p.is_file():
+        raise RuntimeError(f"code_compare {old} {new} exit {r.returncode}: {(r.stdout + r.stderr)[-1500:]}")
+    d = json.loads(p.read_text(encoding="utf-8"))
+    d["_path"] = str(p)
+    return d
+
+
+def data_names(cmp: dict) -> set[str]:
+    d = cmp["data"]
+    return set(d["different"]) | set(d["only_old"]) | set(d["only_new"]) | {x for p in d["renamed"] for x in p}
+
+
+def changed_files(repo: Path, a: str, b: str) -> set[str]:
+    return {x for x in C.git(repo, "diff", "--name-only", a, b).stdout.split("\n") if x}
+
+
+def touched(files: set[str]) -> set[str]:
+    """Headers and data object records: what the merge treats as shared vocabulary."""
+    return {f for f in files if (f.startswith("src/") and f.endswith(".h"))
+            or f.startswith("rebuild_info/records/data/")}
+
+
+# ---------------------------------------------------------------------------------------------
+# submit
+
+def mainline_base(repo: Path, mainline: str) -> str:
+    return C.git(repo, "merge-base", "HEAD", mainline).stdout.strip()
+
+
+def submit(unit: str, repo: Path, mainline: str, behavior_fix: bool, static_only: list[str],
+           gates_rerun: bool = False) -> dict:
+    """gates_rerun: the rewriter states that the gates the last merge asked for (RETURNED) ran on
+    this HEAD; required while that file is there, recorded in the submission."""
+    if tracked_changes_outside_workspace(repo):
+        raise SystemExit("commit everything before submitting:\n" + "\n".join(tracked_changes_outside_workspace(repo)))
+    returned = repo / RETURNED
+    if returned.is_file() and not gates_rerun:
+        raise SystemExit(f"the merge queue sent this unit back ({returned}): do what it asks, then submit with "
+                         f"--gates-rerun")
+    rows = []
+    for s in static_only:
+        func, _, why = s.partition("=")
+        if why not in REASONS or not FUNC.fullmatch(func):
+            raise SystemExit(f"--static-only FUNC=case|nocaller: {s!r}")
+        rows.append({"func": func, "reason": REASONS[why]})
+    head = C.git(repo, "rev-parse", "HEAD").stdout.strip()
+    base = mainline_base(repo, mainline)
+    if head == base:
+        raise SystemExit(f"nothing to submit: HEAD is the {mainline} commit it is on")
+    with C.timed(unit, "submit-build"):
+        err = build(repo)
+    if err:
+        raise SystemExit(err)
+    with C.timed(unit, "submit-compare"):
+        cmp = compare(repo, base, str(BUILD_EXE), "submit")
+    sub = {"unit": unit, "head": head, "base": base, "mainline": mainline, "behavior_fix": behavior_fix,
+           "compare": cmp, "affected": sorted(code_compare.affected_functions(cmp)),
+           "exe_sha256": sha256(repo / BUILD_EXE / "out" / "FD2.EXE"),
+           "headers": sorted(touched(changed_files(repo, base, head))), "static_only": rows,
+           "gates_rerun": json.loads(returned.read_text(encoding="utf-8")) if returned.is_file() else None}
+    p = repo / SUBMISSION
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(sub, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
+    returned.unlink(missing_ok=True)
+    return sub
+
+
+def tracked_changes_outside_workspace(repo: Path) -> list[str]:
+    return [ln for ln in tracked_changes(repo) if not ln[3:].startswith("workspace/")]
+
+
+# ---------------------------------------------------------------------------------------------
+# merge
+
+def merge(unit: str, mainline: str, main_dir: Path, wt: Path) -> tuple[str, list[str]]:
+    with C.locked(unit, "merge-lock", main_dir / "workspace" / "rewrite_run" / "merge.lock"):
+        return merge_locked(unit, mainline, main_dir, wt)
+
+
+def merge_locked(unit: str, mainline: str, main_dir: Path, wt: Path) -> tuple[str, list[str]]:
+    p = wt / SUBMISSION
+    if not p.is_file():
+        raise SystemExit(f"no submission in {wt}: run merge_queue.py submit there")
+    sub = json.loads(p.read_text(encoding="utf-8"))
+    head = C.git(wt, "rev-parse", "HEAD").stdout.strip()
+    if C.git(main_dir, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip() != mainline:
+        raise SystemExit(f"{main_dir} is not on {mainline}")
+    if unit in C.trailer_units(main_dir, C.MERGE_TRAILER, mainline):
+        # an earlier run may have stopped at the mainline build: make sure the cache has it
+        store_mainline(unit, main_dir, mainline)
+        return "merged", ["already merged"]
+    tip = C.git(main_dir, "rev-parse", mainline).stdout.strip()
+    # an earlier merge fast-forwarded the mainline to the worktree's HEAD (rebased or not) and
+    # stopped before the list commit; submit refuses a HEAD that is its base, so this is not a
+    # branch without commits
+    resumed =sub["unit"] == unit and C.git(main_dir, "merge-base", "--is-ancestor", head, tip,
+                                            check=False).returncode == 0
+    if not resumed and (sub["unit"] != unit or sub["head"] != head):
+        raise SystemExit(f"the submission is not the worktree's HEAD ({sub['head'][:10]} vs {head[:10]}): submit again")
+    if tracked_changes_outside_workspace(wt):
+        raise SystemExit("the worktree has uncommitted changes")
+    base0 = sub["base"]
+    notes: list[str] = []
+    if resumed:
+        notes.append(f"{head[:10]} is already on {mainline}: writing the lists and the commit only")
+    elif base0 != tip:
+        with C.timed(unit, "merge-rebase"):
+            r = C.git(wt, "rebase", tip, check=False)
+            if r.returncode:
+                C.git(wt, "rebase", "--abort", check=False)
+                return "conflict", [r.stdout[-800:] + r.stderr[-800:]]
+        with C.timed(unit, "merge-build"):
+            err = build(wt)
+        if err:
+            return "build", [err]
+        with C.timed(unit, "merge-compare"):
+            try:
+                cmp_new = compare(wt, tip, str(BUILD_EXE), "merge")
+                cmp_main = compare(wt, base0, tip, "merge_mainline")
+            except RuntimeError as e:
+                return "build", [str(e)]
+        new_head = C.git(wt, "rev-parse", "HEAD").stdout.strip()
+        mine = set(sub["affected"])
+        extra = sorted(set(code_compare.affected_functions(cmp_new)) - mine)
+        shared_f = sorted(mine & set(code_compare.affected_functions(cmp_main)))
+        shared_d = sorted(data_names(sub["compare"]) & data_names(cmp_main))
+        shared_h = sorted(set(sub["headers"]) & touched(changed_files(wt, base0, tip)))
+        back = []
+        if extra:
+            back.append(f"functions newly affected after the rebase take the full path: {', '.join(extra)}")
+        if shared_f or shared_d or shared_h:
+            back.append(f"the mainline changed with the unit: functions {shared_f}, data sections {shared_d}, "
+                        f"headers and data object records {shared_h}: rerun gates 3-6 of the full path")
+        if back:
+            # both obligations go back together; submit refuses until the rewriter says they ran
+            outcome = "full_path" if extra else "rerun"
+            ret = {"outcome": outcome, "head": new_head, "base": tip, "full_path": extra,
+                   "rerun": {"functions": shared_f, "data": shared_d, "headers": shared_h}}
+            (wt / RETURNED).parent.mkdir(parents=True, exist_ok=True)
+            (wt / RETURNED).write_text(json.dumps(ret, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
+            return outcome, back + [f"on {new_head[:10]}, then submit again with --gates-rerun"]
+        notes.append(f"rebased on {tip[:10]}: no overlap with the mainline changes")
+        head = new_head
+    if not resumed:
+        with C.timed(unit, "merge-ff"):
+            r = C.git(main_dir, "merge", "--ff-only", head, check=False)
+            if r.returncode:
+                raise SystemExit(f"fast-forward of {mainline} failed: {r.stderr.strip()}")
+    with C.timed(unit, "merge-lists"):
+        written = write_lists(unit, sub, main_dir, wt)
+    msg = (f"tests, rebuild_info/records/review: 第 3 階段合併 {unit}（{'行為修正' if sub['behavior_fix'] else '改寫'}；"
+           f"{'、'.join(written) or '名單沒有變動'}）\n\n{C.MERGE_TRAILER}: {unit}\n{C.ATTRIBUTION}")
+    # a pathspec git does not know (the list file before any function went into it) is an error
+    paths = [x for x in ("tests/wgd/blocks", "tests/play/functions", STATIC_ONLY.as_posix())
+             if (main_dir / x).exists() or C.git(main_dir, "ls-files", "--", x).stdout.strip()]
+    with C.locked(unit, "merge-commit-lock", main_dir / "workspace" / "rewrite_run" / "commit.lock"), \
+            C.timed(unit, "merge-commit"):
+        C.commit_paths(main_dir, msg, paths)
+    store_mainline(unit, main_dir, mainline)
+    return "merged", notes + written
+
+
+def store_mainline(unit: str, main_dir: Path, mainline: str) -> None:
+    """The mainline build into the shared cache, old ones pruned; a failure stops the merge queue
+    (the next unit's comparison needs this build), and merging the unit again retries it."""
+    with C.timed(unit, "merge-mainline-build"):
+        for args in (("mainline-build", "HEAD"), ("prune", "--mainline", mainline)):
+            r = py(main_dir, "tools/shared_cache/shared_cache.py", *args)
+            if r.returncode:
+                raise SystemExit(f"merged, but shared_cache.py {' '.join(args)} failed (merge the unit again to "
+                                 f"retry): {(r.stdout + r.stderr)[-1500:]}")
+
+
+def write_lists(unit: str, sub: dict, main_dir: Path, wt: Path) -> list[str]:
+    """The worktree's results into the main checkout's lists; what was written."""
+    out = []
+    br = wt / BLOCK_RESULTS
+    if br.is_dir() and any(br.glob("*.txt")):
+        r = py(main_dir, "tools/wgd/cases.py", "merge-lists", str(br))
+        if r.returncode:
+            raise SystemExit(f"cases.py merge-lists failed: {(r.stdout + r.stderr)[-1500:]}")
+        out.append("區塊涵蓋名單")
+    gr = wt / GOLDEN_RESULTS
+    if gr.is_dir() and any(gr.iterdir()):
+        r = py(main_dir, "tools/fd2_play/golden_cov.py", "merge", str(gr))
+        if r.returncode:
+            raise SystemExit(f"golden_cov.py merge failed: {(r.stdout + r.stderr)[-1500:]}")
+        out.append("golden 函式名單")
+    if sub["static_only"]:
+        write_static_only(main_dir / STATIC_ONLY, unit, sub["static_only"])
+        out.append("只做靜態 review 清單")
+    return out
+
+
+def read_static_only(p: Path) -> list[dict]:
+    if not p.is_file():
+        return []
+    lines = [ln for ln in p.read_text(encoding="utf-8").split("\n") if ln]
+    if lines[0].split("\t") != STATIC_COLS:
+        raise SystemExit(f"{p}: columns must be {' '.join(STATIC_COLS)}")
+    return [dict(zip(STATIC_COLS, ln.split("\t"))) for ln in lines[1:]]
+
+
+def write_static_only(p: Path, unit: str, rows: list[dict]) -> None:
+    """Replaces the rows of these functions (a later rewrite of a function decides again)."""
+    funcs = {r["func"] for r in rows}
+    keep = [r for r in read_static_only(p) if r["func"] not in funcs]
+    allr = sorted(keep + [{**r, "unit": unit} for r in rows], key=lambda r: r["func"])
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text("\t".join(STATIC_COLS) + "\n" + "".join("\t".join(r[c] for c in STATIC_COLS) + "\n" for r in allr),
+                 encoding="utf-8", newline="\n")
+
+
+# ---------------------------------------------------------------------------------------------
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    w = sub.add_parser("worktree")
+    w.add_argument("action", choices=("add", "remove"))
+    w.add_argument("--unit", required=True)
+    w.add_argument("--mainline", default="main")
+    w.add_argument("--path", type=Path)
+    w.add_argument("--force", action="store_true")
+    s = sub.add_parser("submit")
+    s.add_argument("--unit", required=True)
+    s.add_argument("--mainline", default="main")
+    s.add_argument("--behavior-fix", action="store_true")
+    s.add_argument("--static-only", action="append", default=[])
+    s.add_argument("--gates-rerun", action="store_true",
+                   help="the gates the merge queue asked for (workspace/rewrite_run/returned.json) ran on this HEAD")
+    m = sub.add_parser("merge")
+    m.add_argument("--unit", required=True)
+    m.add_argument("--mainline", default="main")
+    m.add_argument("--main-dir", type=Path, default=REPO)
+    m.add_argument("--worktree", type=Path)
+    t = sub.add_parser("times")
+    t.add_argument("--by", choices=("unit", "step"), default="unit")
+    d = sub.add_parser("done")
+    d.add_argument("--main-dir", type=Path, default=REPO)
+    d.add_argument("--mainline", default="main")
+    a = ap.parse_args(argv)
+    if a.cmd == "worktree":
+        if a.action == "add":
+            print(worktree_add(a.unit, a.mainline, a.path))
+        else:
+            worktree_remove(a.unit, a.mainline, a.force)
+        return 0
+    if a.cmd == "submit":
+        sb = submit(a.unit, REPO, a.mainline, a.behavior_fix, a.static_only, a.gates_rerun)
+        print(f"submitted {sb['head'][:10]} on {sb['base'][:10]}: identical={sb['compare']['identical']}, "
+              f"affected {len(sb['affected'])}")
+        return 0
+    if a.cmd == "merge":
+        outcome, notes = merge(a.unit, a.mainline, a.main_dir.resolve(), (a.worktree or wt_root() / a.unit).resolve())
+        for n in notes:
+            print(n)
+        print(f"outcome {outcome}")
+        return 0 if outcome == "merged" else 1
+    if a.cmd == "times":
+        for k, kind, n, secs in C.summarize(C.read_times(), a.by):
+            print(f"{k}\t{kind}\t{n}\t{secs}")
+        return 0
+    print("\n".join(C.trailer_units(a.main_dir, C.MERGE_TRAILER, a.mainline)))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

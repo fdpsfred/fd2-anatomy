@@ -81,3 +81,9 @@ Blocked by: 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 61, 62, 65, 66
 ## Comments
 
 - 來自第 66 張：「要寫成的關卡」第 2 項第 3 點的指令要帶比對結果，寫成 `cases.py select --changes <code_compare 的 compare.json> --run`（可再加函式名稱）：`--changes` 把比對結果的受影響遊戲函式加進挑選對象，也是回報改變區塊有沒有被執行到的依據；不給時只挑案例、跑區塊涵蓋率版，沒有改變區塊的回報。比對結果的新建置必須就是這次 src/ 的建置（`blockcov.py` 以 EXE 的 sha256 檢查）。第 4 項「合併後」寫入名單的指令是在主線 checkout 執行 `cases.py merge-lists <worktree>/workspace/wgd/block_results`；沒有資格寫名單的執行（含失敗）不留結果，主線原有的名單保留。
+- 來自第 61 張（工具在 `tools/rewrite_run/`，細節見其 `_index.md`；`verification.md` 只寫關卡）：
+  - 第 3 項「合併前」由合併佇列 `python tools/rewrite_run/merge_queue.py merge --unit <U>` 執行：接上主線（rebase）、重新建置與機器碼比對、比較所接的 commit 與主線最新的 commit。主線同期改動有交集（函式、資料區段、header 或資料物件紀錄）時回報 `rerun`、多出受影響函式時回報 `full_path`（同時有交集會一併列出），兩者都把已接上主線的分支交回改寫者：改寫者在自己的 worktree 重跑第 2 項的 3～6（多出的函式走完整路徑），再以 `merge_queue.py submit --gates-rerun` 送件；佇列不在原地等執行期測試。改寫者送件一律是 `merge_queue.py submit`（加 `--behavior-fix`、`--static-only <函式>=case|nocaller`）。
+  - 第 4 項「合併後」的名單寫入、「只做靜態 review」清單（`rebuild_info/records/review/static_only.tsv`）、主線建置存快取都在 `merge_queue.py merge` 的 `merged` 之內；文件不必另寫 `cases.py merge-lists`／`golden_cov.py merge` 的手動指令。
+  - 第 4b 項：`python tools/rewrite_run/ghidra_sync.py apply --unit <U> --members <成員>`（腳本寫入簽章、呼叫慣例與 plate）、改寫者處理其餘項目、`ghidra_sync.py finish ...`（`ghidra_align.py --only` 與 `english_check.py --only` 零差異、存檔前擋 error bookmark、匯出快照並 commit）。
+  - 第 5 項里程碑由 `tools/rewrite_run/rewrite.wf.js` 在合併數到達倍數時停下派工並派一個 agent 依 `verification.md`「里程碑」執行；文件中的里程碑一節就是那個 agent 照做的內容。
+  - 本票驗收「合併佇列與 Ghidra 對齊佇列的指令以第 61 張測試用的暫存 worktree 跑」：`tools/rewrite_run/test_merge_queue.py` 的 `Queue` 在實驗主線分支 `rr-test-main` 上建 worktree 的做法可以照用。

@@ -6,7 +6,7 @@
 | --- | --- |
 | `worklist.py` | 重新收集 `tools/frame/` 與 `tools/evidence/` 的事實並跑它們自己的檢查、組成處理單位、排序、寫出每個單位的清單與上下文，做六項檢查並印出報告；任一檢查失敗就以 exit 1 結束 |
 | `test_worklist.py` | 對執行中的 Ghidra 實跑的測試 |
-| `BodyRanges.java` | 只給測試用的 Ghidra script：輸出每個遊戲函式本體的位址範圍（唯讀），測試依這些範圍以 capstone 反組譯遊戲檔 |
+| `BodyRanges.java` | Ghidra script：輸出每個遊戲函式本體的位址範圍（唯讀）；本工具的測試依這些範圍以 capstone 反組譯遊戲檔，`tools/english_check/english_check.py --only` 以它決定函式的 Ghidra 範圍 |
 
 ## 執行
 

@@ -696,6 +696,116 @@ class EndToEnd(unittest.TestCase):
             ec.run(ec.REPO / "ghidra_snapshot", src=d / "src", names_path=names, texts=clean)
 
 
+class Only(unittest.TestCase):
+    """--only: the text of some game functions."""
+
+    def test_small(self):
+        d = fresh("only")
+        names = write(d / "names.md", "## 角色（x）\n\n| id | 中文名 | 識別字 |\n|---|---|---|\n| 0x00 | 索爾 | `SOL` |\n")
+        write(d / "src" / "a.c", "/* fd2_f -- 索爾甲\n * 索爾乙 */\n"            # 1-2: the header of fd2_f
+                                 "/* 索爾丙 */\n"                                # 3: another comment, not the header
+                                 "int fd2_f(void)\n{\n    return 0; /* 索爾丁 */\n}\n"   # 4-7
+                                 "/* fd2_g -- 索爾戊 */\nint fd2_g(void)\n{\n    return 1;\n}\n"
+                                 "#if 0\nint fd2_f(void) { return 2; /* 索爾己 */ }\n#endif\n")   # a second definition
+        texts = write(d / "texts.tsv", "kind\twhere\ttext\n"
+                                       "comment:PLATE\t00010010\t索爾一\n"        # fd2_f entry
+                                       "comment:EOL\t00010018\t索爾二\n"          # inside fd2_f's second range
+                                       "comment:EOL\t00010014\t索爾三\n"          # in the gap between its ranges
+                                       "local\t00010010 x\t索爾四\n"              # its variable
+                                       "param-comment\t00010010 a\t索爾八\n"      # its parameter's comment
+                                       "local\t00010040 y\t索爾五\n"              # fd2_g's variable
+                                       "symbol:Label\t00010041\t索爾六\n"         # inside fd2_g
+                                       "comment:PRE\t00050000\t索爾七\n")         # data
+        bodies = write(d / "bodies.tsv", "func\tentry\tstart\tend\n"
+                                         "fd2_f\t00010010\t00010010\t00010013\nfd2_f\t00010010\t00010018\t0001001f\n"
+                                         "fd2_g\t00010040\t00010040\t0001004f\n")
+        code = write(d / "code.tsv", "start\tend\n00010010\t0001004f\n")
+
+        def go(only):
+            status = ec.run(d / "out", src=d / "src", names_path=names, texts=texts, code=code, only=only, bodies=bodies)
+            pend = (d / "out" / "pending.tsv").read_text(encoding="utf-8").split("\n")[1:-1]
+            every = (d / "out" / "segments.tsv").read_text(encoding="utf-8").split("\n")[1:-1]
+            return status, sorted(r.split("\t")[ec.COLS.index("segment")] for r in pend), len(every)
+        status, segs, n = go(["fd2_f"])
+        self.assertEqual(status, 1)
+        self.assertEqual(segs, sorted(["索爾甲", "索爾乙", "索爾丁", "索爾己", "索爾一", "索爾二", "索爾四", "索爾八"]))
+        self.assertEqual(n, 14)                                    # segments.tsv keeps every segment (6 + 8)
+        self.assertEqual(go(["fd2_g"])[1], sorted(["索爾戊", "索爾五", "索爾六"]))
+        self.assertEqual(go(["fd2_f", "fd2_g"])[1], sorted(go(["fd2_f"])[1] + go(["fd2_g"])[1]))
+        for bad in (["fd2_h"], [], ["fd2_f,fd2_g"]):
+            with self.assertRaises(ValueError):
+                go(bad)
+        # a function with only clean text passes even though others are pending
+        write(d / "src" / "a.c", "/* fd2_g -- 索爾 */\nint fd2_g(void)\n{\n    return 1;\n}\n/* 索爾丙 */\n")
+        texts2 = write(d / "texts2.tsv", "kind\twhere\ttext\ncomment:PLATE\t00010010\t索爾一\n")
+        self.assertEqual(ec.run(d / "out", src=d / "src", names_path=names, texts=texts2, code=code, only=["fd2_g"],
+                                bodies=bodies), 0)
+        self.assertEqual(ec.run(d / "out", src=d / "src", names_path=names, texts=texts2, code=code, bodies=bodies), 1)
+
+    def test_bodies(self):
+        d = fresh("bodies")
+        b = ec.read_bodies(write(d / "b.tsv", "func\tentry\tstart\tend\nfd2_a\t00010000\t00010000\t00010003\n"
+                                              "fd2_a\t00010000\t00010010\t00010011\n"))
+        self.assertEqual(b, {"fd2_a": ("00010000", [(0x10000, 0x10003), (0x10010, 0x10011)])})
+        for body in ("x\n", "func\tentry\tstart\tend\nfd2_a\t1\t2\t3\n",
+                     "func\tentry\tstart\tend\nfd2_a\t00010000\t00010000\t00010003\nfd2_a\t00010004\t00010004\t00010005\n"):
+            with self.assertRaises(ValueError):
+                ec.read_bodies(write(d / "bad.tsv", body))
+
+    def test_live(self):
+        """Every pending segment of a live --only run is in the full run, inside the functions' src/
+        lines (from an independent search of the definitions) or Ghidra text on their bodies."""
+        full = TEST / "only_full"
+        ec.run(full)
+        rows = [r.split("\t") for r in (full / "pending.tsv").read_text(encoding="utf-8").split("\n")[1:-1]]
+        bodies = full / "bodies.tsv"
+        ec.collect_bodies(bodies)
+        b = ec.read_bodies(bodies)
+        # the two game functions with the most pending Ghidra segments on their entries
+        entry_of = {v[0]: k for k, v in b.items()}
+        count = collections.Counter(entry_of[r[1].split(" ")[0]] for r in rows
+                                    if r[0] == "ghidra" and r[1].split(" ")[0] in entry_of)
+        names = [n for n, _ in count.most_common(2)]
+        self.assertEqual(len(names), 2)
+        out = TEST / "only_live"
+        status = ec.run(out, only=names)
+        mine = [r.split("\t") for r in (out / "pending.tsv").read_text(encoding="utf-8").split("\n")[1:-1]]
+        self.assertEqual(status, 1 if mine else 0)
+        self.assertTrue(set(map(tuple, mine)) <= set(map(tuple, rows)))
+        # independent: definition lines from a regex over src/, Ghidra from the body ranges
+        lines = collections.defaultdict(set)
+        for p in ec.SRC.rglob("*.c"):
+            text = p.read_text(encoding="utf-8")
+            for n in names:
+                for m in re.finditer(rf"^[^\n;#]*\b{n}\s*\([^;{{]*\)\s*\{{", text, re.M):
+                    start = text.count("\n", 0, m.start()) + 1
+                    depth, i = 0, m.end() - 1
+                    while True:
+                        depth += {"{": 1, "}": -1}.get(text[i], 0)
+                        if depth == 0:
+                            break
+                        i += 1
+                    lines[p.relative_to(ec.REPO).as_posix()].update(range(start, text.count("\n", 0, i) + 2))
+        ranges = [r for n in names for r in b[n][1]]
+        entries = {b[n][0] for n in names}
+        for r in rows:
+            side, where, kind = r[0], r[1], r[2]
+            if side == "src":
+                path, ln = where.split(":")[0], int(where.split(":")[1])
+                if ln in lines.get(path, ()):
+                    self.assertIn(r, mine)                         # every pending line of a definition
+            else:
+                a = where.split(" ")[0]
+                on_body = re.fullmatch("[0-9a-f]{8}", a) and any(lo <= int(a, 16) <= hi for lo, hi in ranges)
+                if (kind in ("param", "local", "param-comment", "local-comment") and a in entries) \
+                        or (ec.ADDRESSED.fullmatch(kind) and on_body):
+                    self.assertIn(r, mine)
+        for r in mine:
+            if r[0] == "ghidra":
+                a = r[1].split(" ")[0]
+                self.assertTrue(a in entries or any(lo <= int(a, 16) <= hi for lo, hi in ranges), r)
+
+
 if __name__ == "__main__":
     shutil.rmtree(TEST, ignore_errors=True)
     unittest.main(verbosity=2)
