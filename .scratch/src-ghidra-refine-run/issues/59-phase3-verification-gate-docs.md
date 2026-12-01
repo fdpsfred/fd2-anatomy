@@ -1,6 +1,6 @@
 # 59: 改寫驗證關卡文件
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 61, 62, 65, 66
 
 ## What to build
@@ -71,10 +71,10 @@ Blocked by: 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 61, 62, 65, 66
 
 ## Acceptance criteria
 
-- [ ] `verification.md`「改動 src/ 後的驗證關卡」照上面改寫；文件中每一條指令都實際跑過一次，跑不起來的修指令或修文件。合併佇列與 Ghidra 對齊佇列的指令以實作票 61 測試用的暫存 worktree 跑；里程碑的完整案例集指令在[第 34 張](34-phase3-baseline-full-cases.md)第一次實跑，跑不起來時由第 34 張修正文件
-- [ ] 同一份文件中列出的段落已同步，沒有與工具 `_index.md` 重複或矛盾的說明
-- [ ] 寫作規範：只寫最後的結論，不寫流水帳；改完重讀一遍
-- [ ] `rebuild_info/_index.md` 與相關 `_index.md` 更新
+- [x] `verification.md`「改動 src/ 後的驗證關卡」照上面改寫；文件中每一條指令都實際跑過一次，跑不起來的修指令或修文件。合併佇列與 Ghidra 對齊佇列的指令以實作票 61 測試用的暫存 worktree 跑；里程碑的完整案例集指令在[第 34 張](34-phase3-baseline-full-cases.md)第一次實跑，跑不起來時由第 34 張修正文件
+- [x] 同一份文件中列出的段落已同步，沒有與工具 `_index.md` 重複或矛盾的說明
+- [x] 寫作規範：只寫最後的結論，不寫流水帳；改完重讀一遍
+- [x] `rebuild_info/_index.md` 與相關 `_index.md` 更新
 
 依據：[spec](../spec.md)。
 
@@ -87,3 +87,13 @@ Blocked by: 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 61, 62, 65, 66
   - 第 4b 項：`python tools/rewrite_run/ghidra_sync.py apply --unit <U> --members <成員>`（腳本寫入簽章、呼叫慣例與 plate）、改寫者處理其餘項目、`ghidra_sync.py finish ...`（`ghidra_align.py --only` 與 `english_check.py --only` 零差異、存檔前擋 error bookmark、匯出快照並 commit）。
   - 第 5 項里程碑由 `tools/rewrite_run/rewrite.wf.js` 在合併數到達倍數時停下派工並派一個 agent 依 `verification.md`「里程碑」執行；文件中的里程碑一節就是那個 agent 照做的內容。
   - 本票驗收「合併佇列與 Ghidra 對齊佇列的指令以第 61 張測試用的暫存 worktree 跑」：`tools/rewrite_run/test_merge_queue.py` 的 `Queue` 在實驗主線分支 `rr-test-main` 上建 worktree 的做法可以照用。
+- 完成（2026-12-01）：`verification.md`「改動 src/ 後的驗證關卡」照上面改寫，「畫面」「兩邊快照的讀法」「靜置窗口的長度」「判定」與 golden 的「判定」、「各手段的分工」同步；`rebuild_info/_index.md`、`tools/_index.md` 更新。
+  - **實跑**：在實驗主線分支（HEAD 加本票的工具修改）建兩個單位 worktree，a 把 `fd2_cursor_move_up`、b 把 `fd2_cursor_move_down` 兩個分支共用的 `world_y` 加減提到判斷之前（行為不變、機器碼改變），兩者各在 `ui_menu.h` 加一行註解。文件中每一條指令都跑過：建置、`code_compare compare base`（只有 `fd2_cursor_move_up` 不同，結束碼 1）、`asm_align.py`、`rollcall.py --overlap --transcribed`（failures 0）、`cases.py select --changes --run`（挑出 `ch13_town`，3/3 一致，回報 2 個改變區塊沒執行到 → `--static-only …=case`）、`select … --every … --run`、`cases.py run <案例> --both`、`emu.py snap/run`、`timing.py snap/count/loops`、`func_io.py snap/run`、`state_snap.py take`、`reach.py`、`run_all.py --changes --cov`（2/2）、`unit_scope.py check --run`（SKIP）、`fb2png.py`、`compare.py --bless`、`eqcheck.py --gen`、`hash_check.py`、`eqcheck.py`；`submit`、`merge`（a 快轉合併；b 因同一個 header 回報 `rerun`，`submit --gates-rerun` 後合併），合併後主線的 `hash_check.py`、`eqcheck.py` 對合併佇列寫的 baseline 通過；`ghidra_sync.py apply --dry` 與 `finish`（有差異時在存檔前拒絕）；`worktree remove`；里程碑的 `run_all.py --cov --build`（5/5）、`golden_cov.py merge`、`build_test.py`（30/0）；`dosbox_slots.py status`。`ghidra_sync.py apply` 的寫入路徑沒有在真的 Ghidra 上跑（會把 src/ 標頭寫進真的 plate 並由 `finish` 存檔，那是第 3 階段的工作），以 `test_ghidra_sync.py`（含 `Live`：`probe` 寫入後整個回滾）全部通過為證據。`cases.py run --all` 照驗收條件留給第 34 張。
+  - **實跑中發現並修正**：
+    - baseline 只由合併佇列更新：平行的單位各改 `baseline_hash.txt` 第一行，每次 rebase 都會衝突，而且合併後的建置與任何一邊都不同；第一次合併改到 code 之後，worktree 中的 `hash_check.py` 也會對過期的 baseline 失敗。`merge_queue.py merge` 現在把合併後的建置寫成 baseline（保留檔內其他註記，只改寫自己的一行），並確認共用快取的主線建置等於它；先產生 `baseline_eq.json` 再寫雜湊，中斷後重跑不會留下新雜湊配舊 profile；送件時單位自己改了 baseline 就拒絕。文件的第 7 點與「不經合併佇列的改動」照此寫。
+    - 行為修正「重跑進入過被修正函式的全部案例」沒有指令做得到：`cases.py select` 加 `--every 函式...`。
+    - `timing.py`、`func_io.py` 的規格檔案路徑（`fd2_game_files/FD2.SAV`、`ANI.DAT`）在 worktree 中讀不到：新增 `shared_cache.repo_file`。
+    - `reach.py` 假設暫存區已有每章的原版戰場快照：改成自己從共用快取取得。
+    - `tools/fd2_diff/extract_state.py` 的 16 個狀態全域位址是寫死的，其中兩個名稱已過時：改成依 `src/include/` 的宣告取位址、寬度與號性（位址與舊表相同）；`verify_battle_saves.py` 讀重建版的 header 時用同樣的號性。
+    - 文件中 `build_test.py` 的通過條件改成 JSON 的 `gate_pass` 與 `tests_failed`。
+  - 測試：`test_merge_queue.py` 8、`test_wgd.py` 33、`test_cases.py` 25、`test_state_snap.py` 22、`test_shared_cache.py -k Unit` 40、`test_timing.py` 26、`test_func_io.py` 22、`test_ghidra_sync.py` 7 全過。

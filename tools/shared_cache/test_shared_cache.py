@@ -317,6 +317,22 @@ class UnitGameDir(GitRepo):
         with mock.patch.dict(os.environ, {"FD2_GAME_DIR": str(self.tmp / "elsewhere")}):
             self.assertEqual(SC.game_dir(self.linked), self.tmp / "elsewhere")
 
+    def test_repo_file(self):
+        """A spec's file under the game-files folder is the main folder's, also from a linked
+        worktree (which has none); any other file is the checkout's own."""
+        with mock.patch.dict(os.environ, clean_env(FD2_CACHE=str(self.cache)), clear=True):
+            for repo in (self.repo, self.linked):
+                self.assertEqual(SC.repo_file("fd2_game_files/FD2.SAV", repo).resolve(),
+                                 self.repo / "fd2_game_files" / "FD2.SAV")
+                self.assertEqual(SC.repo_file("tests/saves/battle/ch01.sav", repo),
+                                 repo / "tests/saves/battle/ch01.sav")
+                # only the first component counts
+                self.assertEqual(SC.repo_file("tests/fd2_game_files/x", repo),
+                                 repo / "tests/fd2_game_files/x")
+        with mock.patch.dict(os.environ, {"FD2_GAME_DIR": str(self.tmp / "elsewhere")}):
+            self.assertEqual(SC.repo_file("fd2_game_files/ANI.DAT", self.linked),
+                             self.tmp / "elsewhere" / "ANI.DAT")
+
     def test_outside_a_repository_is_an_error(self):
         outside = self.tmp / "plain"
         outside.mkdir()

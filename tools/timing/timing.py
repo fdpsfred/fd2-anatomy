@@ -66,6 +66,8 @@ import symbols as Y  # noqa: E402
 sys.path.insert(0, str(REPO / "tools" / "state_snap"))
 import frames as FR  # noqa: E402
 import state_snap as SS  # noqa: E402
+sys.path.insert(0, str(REPO / "tools" / "shared_cache"))
+import shared_cache  # noqa: E402  (spec files under the game-files folder, also in a worktree)
 
 WORK = REPO / "workspace" / "timing"
 SNAP = WORK / "snap"
@@ -521,14 +523,14 @@ def write_job(spec: Spec, snap: Snap, out: Path, job: Path) -> tuple:
             call(step[1], [eval_expr(x, snap.lin, snap.dword, snap.frame_arg) for x in step[2]])
             calls += 1
         elif step[0] == "load":
-            data = (REPO / step[2]).read_bytes()
+            data = shared_cache.repo_file(step[2]).read_bytes()
             if len(data) > BUF_STRIDE:
                 raise ValueError("%s is larger than a buffer" % step[2])
             lines.append("write %x %s" % (RAM_SIZE + step[1] * BUF_STRIDE, data.hex()))
         else:
             _, path, index, buf, fn = step
             at = RAM_SIZE + buf * BUF_STRIDE
-            for chunks, raw in ani_frames(REPO / path, index):
+            for chunks, raw in ani_frames(shared_cache.repo_file(path), index):
                 if raw:                     # a frame may carry no raw bytes
                     lines.append("write %x %s" % (at, raw.hex()))
                 call(fn, [chunks, at])

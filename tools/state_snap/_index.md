@@ -60,7 +60,7 @@ namespace `state_snap_original`，key 是快照名稱，內容是 `.ram.gz` 與 
 
 ## 涵蓋量測（`reach.py`）
 
-`python tools/state_snap/reach.py [--chapters 1-30]`，輸出在 `workspace/state_snap/reach/`。
+`python tools/state_snap/reach.py [--chapters 1-30]`，輸出在 `workspace/state_snap/reach/`。用到的原版戰場快照（`--chapters` 與下面計數規格用到的章）由它自己以 `timing.py` 的拍法取得（共用快取有就直接取），不假設暫存區已有快照。
 
 - 對象：判斷者紀錄（`rebuild_info/records/functions/`）中「時序敏感」或「計算類函式」第一項為「是」的函式，全部以 `track 函式 seq` 追蹤。
 - 驅動：遊戲在兩種戰場快照中停在不同的迴圈（快照的呼叫鏈確認），驅動呼叫是該迴圈每個 tick 的工作，依原版 asm 寫在 `REACH`：

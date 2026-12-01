@@ -317,7 +317,7 @@ def build_cases(spec: Spec, snap: T.Snap, out_dir: Path, both: bool = False) -> 
             if b[0] in ("zero", "empty"):
                 bufs[i] = (b[0], b"")
             elif b[0] == "file":
-                bufs[i] = ("data", (REPO / b[1]).read_bytes())
+                bufs[i] = ("data", T.shared_cache.repo_file(b[1]).read_bytes())
             else:
                 a = T.eval_expr(b[2], snap.lin, snap.dword, snap.frame_arg)
                 bufs[i] = ("data", snap_bytes(snap, a, b[1], "case %s buf%d" % (c.name, i)))
@@ -331,7 +331,7 @@ def build_cases(spec: Spec, snap: T.Snap, out_dir: Path, both: bool = False) -> 
                 fn = s[1]
             else:
                 _, path, index, buf, f = s
-                for chunks, raw in T.ani_frames(REPO / path, index):
+                for chunks, raw in T.ani_frames(T.shared_cache.repo_file(path), index):
                     if raw:                 # a frame may carry no raw bytes
                         steps.append(("load", buf_addr(buf), raw))
                     steps.append(("call", f, [chunks, buf_addr(buf)]))

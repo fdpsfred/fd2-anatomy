@@ -34,8 +34,10 @@ for merged):
   merged      fast-forward of the mainline; the worktree's block coverage results
               (tools/wgd/cases.py merge-lists) and golden results (tools/fd2_play/golden_cov.py
               merge) written into the lists, the static review only functions into
-              rebuild_info/records/review/static_only.tsv, committed with the trailer
-              Rewrite-Unit: U; the mainline build stored in the shared cache and old ones pruned.
+              rebuild_info/records/review/static_only.tsv, the baseline
+              (tools/src_refine/data/baseline_hash.txt, baseline_eq.json) set to the merged build,
+              committed with the trailer Rewrite-Unit: U; the mainline build stored in the shared
+              cache (it must be that baseline) and old ones pruned.
 Every step's time and the lock waits go to the time log (rewrite_common.py); times sums it.
 """
 from __future__ import annotations
@@ -64,6 +66,9 @@ REASONS = {"case": "案例集沒有走到", "nocaller": "原版沒有呼叫者"}
 BLOCK_RESULTS = Path("workspace") / "wgd" / "block_results"
 GOLDEN_RESULTS = Path("workspace") / "fd2_play" / "golden_results"
 RETURNED = Path("workspace") / "rewrite_run" / "returned.json"   # what the merge queue sent back
+BASELINE_HASH = Path("tools") / "src_refine" / "data" / "baseline_hash.txt"
+BASELINE_EQ = Path("tools") / "src_refine" / "data" / "baseline_eq.json"
+BASELINE_NOTE = "# 合併佇列寫入："     # the one note line of baseline_hash.txt the merge queue owns
 FUNC = re.compile(r"fd2_\w+|main")
 
 
@@ -178,6 +183,10 @@ def submit(unit: str, repo: Path, mainline: str, behavior_fix: bool, static_only
     base = mainline_base(repo, mainline)
     if head == base:
         raise SystemExit(f"nothing to submit: HEAD is the {mainline} commit it is on")
+    own = changed_files(repo, base, head) & {BASELINE_HASH.as_posix(), BASELINE_EQ.as_posix()}
+    if own:
+        raise SystemExit(f"the unit changes the baseline ({', '.join(sorted(own))}): the merge queue writes it, "
+                         f"a worktree does not (rebuild_info/verification.md); take those changes out")
     with C.timed(unit, "submit-build"):
         err = build(repo)
     if err:
@@ -279,10 +288,26 @@ def merge_locked(unit: str, mainline: str, main_dir: Path, wt: Path) -> tuple[st
                 raise SystemExit(f"fast-forward of {mainline} failed: {r.stderr.strip()}")
     with C.timed(unit, "merge-lists"):
         written = write_lists(unit, sub, main_dir, wt)
-    msg = (f"tests, rebuild_info/records/review: 第 3 階段合併 {unit}（{'行為修正' if sub['behavior_fix'] else '改寫'}；"
-           f"{'、'.join(written) or '名單沒有變動'}）\n\n{C.MERGE_TRAILER}: {unit}\n{C.ATTRIBUTION}")
+    with C.timed(unit, "merge-baseline"):
+        # the worktree's build is of `head` unless something rebuilt it since: the submit build
+        # (fast-forward) is checked against the submission, a resumed merge builds again
+        exe = wt / BUILD_EXE / "out" / "FD2.EXE"
+        if resumed or (base0 == tip and (not exe.is_file() or sha256(exe) != sub["exe_sha256"])):
+            err = build(wt)
+            if err:
+                raise SystemExit(f"fast-forwarded, but the build for the baseline failed (merge the unit again "
+                                 f"to retry): {err}")
+        write_baseline(unit, main_dir, exe)
+        # what this commit carries, also when an earlier run wrote it and stopped before the commit
+        if C.git(main_dir, "diff", "--quiet", "HEAD", "--", BASELINE_HASH.as_posix(), BASELINE_EQ.as_posix(),
+                 check=False).returncode:
+            written.append("baseline")
+    msg = (f"tests, rebuild_info/records/review, tools/src_refine/data: 第 3 階段合併 {unit}"
+           f"（{'行為修正' if sub['behavior_fix'] else '改寫'}；"
+           f"{'、'.join(written) or '名單與 baseline 沒有變動'}）\n\n{C.MERGE_TRAILER}: {unit}\n{C.ATTRIBUTION}")
     # a pathspec git does not know (the list file before any function went into it) is an error
-    paths = [x for x in ("tests/wgd/blocks", "tests/play/functions", STATIC_ONLY.as_posix())
+    paths = [x for x in ("tests/wgd/blocks", "tests/play/functions", STATIC_ONLY.as_posix(),
+                         BASELINE_HASH.as_posix(), BASELINE_EQ.as_posix())
              if (main_dir / x).exists() or C.git(main_dir, "ls-files", "--", x).stdout.strip()]
     with C.locked(unit, "merge-commit-lock", main_dir / "workspace" / "rewrite_run" / "commit.lock"), \
             C.timed(unit, "merge-commit"):
@@ -291,15 +316,51 @@ def merge_locked(unit: str, mainline: str, main_dir: Path, wt: Path) -> tuple[st
     return "merged", notes + written
 
 
+def baseline_text(old: str, new: str, unit: str) -> str:
+    """baseline_hash.txt with the hash `new` on the first line: the notes below it stay, but for
+    the merge queue's own note (after the second line), which names the last merge only."""
+    lines = old.replace("\r\n", "\n").split("\n")
+    rest = [ln for ln in lines[1:] if not ln.startswith(BASELINE_NOTE)]
+    note = (f"{BASELINE_NOTE}主線合併 {unit} 之後的正式建置；改了哪些函式與資料見帶有 "
+            f"`{C.MERGE_TRAILER}: {unit}` 的 commit 與它送件的機器碼比對。")
+    return "\n".join([new] + rest[:1] + [note] + rest[1:])
+
+
+def write_baseline(unit: str, main_dir: Path, exe: Path) -> bool:
+    """The mainline's baseline (tools/src_refine/data/) becomes the merged build: its sha256 on
+    the first line of baseline_hash.txt and eqcheck.py --gen's baseline_eq.json, so that
+    hash_check.py and eqcheck.py in a worktree compare with the build of the mainline commit it
+    is on. False when the build is the baseline already (nothing written)."""
+    p = main_dir / BASELINE_HASH
+    new = sha256(exe)
+    old = p.read_text(encoding="utf-8")
+    if old.split("\n")[0].strip() == new:
+        return False
+    # the profile first: a hash on disk then always has its profile beside it, also when the
+    # merge stops in between and is run again (which sees the hash as written and skips)
+    r = py(main_dir, "tools/src_refine/eqcheck.py", "--gen", str(exe))
+    if r.returncode:
+        raise SystemExit(f"fast-forwarded, but eqcheck.py --gen failed (merge the unit again to retry): "
+                         f"{(r.stdout + r.stderr)[-1500:]}")
+    p.write_text(baseline_text(old, new, unit), encoding="utf-8", newline="\n")
+    return True
+
+
 def store_mainline(unit: str, main_dir: Path, mainline: str) -> None:
     """The mainline build into the shared cache, old ones pruned; a failure stops the merge queue
-    (the next unit's comparison needs this build), and merging the unit again retries it."""
+    (the next unit's comparison needs this build), and merging the unit again retries it. The
+    cached build must be the baseline the merge wrote (the build is deterministic)."""
     with C.timed(unit, "merge-mainline-build"):
         for args in (("mainline-build", "HEAD"), ("prune", "--mainline", mainline)):
             r = py(main_dir, "tools/shared_cache/shared_cache.py", *args)
             if r.returncode:
                 raise SystemExit(f"merged, but shared_cache.py {' '.join(args)} failed (merge the unit again to "
                                  f"retry): {(r.stdout + r.stderr)[-1500:]}")
+            if args[0] == "mainline-build":
+                built = sha256(Path(r.stdout.strip().split("\n")[-1]) / "FD2.EXE")
+                want = (main_dir / BASELINE_HASH).read_text(encoding="utf-8").split()[0].strip()
+                if built != want:
+                    raise SystemExit(f"merged, but the mainline build {built[:12]} is not the baseline {want[:12]}")
 
 
 def write_lists(unit: str, sub: dict, main_dir: Path, wt: Path) -> list[str]:

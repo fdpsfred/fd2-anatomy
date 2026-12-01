@@ -36,7 +36,7 @@ toolchain、vendor lib、連結環境與 ABI 細節，維護 `src/` 時要守住
 | `quickstart.md` | 從零重現建置＋測試環境的端到端單頁：Watcom 掛載、vendor lib 重生、`build_fd2.py` 建置、golden playtest 驗證，各步指向對應 `tools/*/_index.md` |
 | `src_conventions.md` | src/ 與 Ghidra 的正式寫作規則：真相來源與英文規定、命名（小寫底線、專有名詞常數的類別前綴）、函式標頭與 plate、struct 版面與 `offsetof`／`sizeof` 斷言、enum 常數搭配固定寬度整數與 `/* enum X */` 註解、遮罩旗標與 bitfield 的例外、`#define` 的用途、欄位選擇器、畫面位址、文字 ID、全域的型別、依子系統拆分的 header 與 Ghidra category、Ghidra 中寫法不同的資料怎麼對上 src/ |
 | `src_map.md` | `src/` 15 個模組 ↔ Ghidra 命名體系（`fd2_` / `data_fd2_` / `crt_` / `AIL_`）↔ 對應 program_info 文件的三欄導航總覽，含 8.3 檔名與符號命名規則 |
-| `verification.md` | eqcheck（rename 功能等價 gate）、FD2_REPLAY（gated replay 建置）、playthrough golden、原版 runtime 差分四種驗證手段的 KB 級說明（含驅動原版的按鍵注入：autotype 的限制與依模擬時間送鍵），各段指向對應工具；改動 src/ 後依改動性質分三級（只改註解 / 只改名稱 / 改到 code 或 data）的必過關卡與指令：組語逐條比對、靜態 review 對照紀錄、既有回歸測試、第 2／3 層差分、時序計數、golden 重新凍結的時機、baseline 更新 |
+| `verification.md` | eqcheck（rename 功能等價 gate）、FD2_REPLAY（gated replay 建置）、playthrough golden、原版 runtime 差分四種驗證手段的 KB 級說明（含驅動原版的按鍵注入：autotype 的限制與依模擬時間送鍵），各段指向對應工具；改動 src/ 後依改動性質分三級（只改註解 / 只改名稱 / 改到 code 或 data）的必過關卡與指令：改到 code 或 data 時以機器碼比對分快速通道與完整路徑，完整路徑的組語逐條比對、靜態 review 點名、只跑受影響函式的整局差分與改變區塊回報、第 2 層模擬差分、時序計數、自我回歸的挑選與 golden 重新凍結，合併佇列與 Ghidra 對齊佇列、里程碑、DOSBox-X 同時數，baseline 由合併佇列更新 |
 
 ## 實機 playtest 根因
 

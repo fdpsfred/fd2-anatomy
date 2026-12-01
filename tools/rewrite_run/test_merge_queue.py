@@ -15,8 +15,10 @@ four unit worktrees beside it, each changing src/ on purpose:
      reads it) and a statement at the end of fd2_cursor_move_down (the function b changed)
 Merged in that order: a fast-forwards; b is rebased, nothing overlaps, merged; c overlaps a and comes
 back as rerun, is refused at submit until the rewriter states the gates ran, then merges; d comes
-back as full_path with b's overlap reported too. The lists of a and b are both kept. Everything (worktrees, branches) is removed at the end; the cache keeps the
-builds (they are pruned like any other).
+back as full_path with b's overlap reported too. The lists of a and b are both kept. Each merge
+commits the baseline (tools/src_refine/data/) of its own build: a's submit build, b's rebased build,
+checked against the shared cache's build of the merged commit. Everything (worktrees, branches) is
+removed at the end; the cache keeps the builds (they are pruned like any other).
 """
 from __future__ import annotations
 
@@ -53,6 +55,26 @@ class Unit(unittest.TestCase):
         Q.write_static_only(p, "uc", [{"func": "fd2_x", "reason": Q.REASONS["nocaller"]}])
         self.assertEqual({r["func"]: r["unit"] for r in Q.read_static_only(p)}, {"fd2_a": "ub", "fd2_x": "uc"})
         self.assertEqual(p.read_text(encoding="utf-8").split("\n")[0], "func\treason\tunit")
+
+    def test_baseline_text_keeps_the_notes(self):
+        """The merge queue changes the hash line and its own one note line; every other note of
+        the real baseline_hash.txt stays, in order."""
+        real = (REPO / Q.BASELINE_HASH).read_text(encoding="utf-8")
+        # the notes that stay: all but a merge queue note a real merge may have written
+        old = [ln for ln in real.replace("\r\n", "\n").split("\n") if not ln.startswith(Q.BASELINE_NOTE)]
+        once = Q.baseline_text(real, "a" * 64, "ua")
+        lines = once.split("\n")
+        self.assertEqual(lines[0], "a" * 64)
+        self.assertEqual([lines[1]] + lines[3:], old[1:])
+        self.assertTrue(lines[2].startswith(Q.BASELINE_NOTE) and "ua" in lines[2])
+        twice = Q.baseline_text(once, "b" * 64, "ub").split("\n")
+        self.assertEqual(twice[0], "b" * 64)
+        self.assertEqual(sum(ln.startswith(Q.BASELINE_NOTE) for ln in twice), 1)
+        self.assertIn("ub", twice[2])
+        self.assertNotIn("ua", twice[2])
+        self.assertEqual([twice[1]] + twice[3:], old[1:])
+        # a file of the hash alone keeps nothing else and still gets the note
+        self.assertEqual(Q.baseline_text("c" * 64, "d" * 64, "uc").split("\n")[0], "d" * 64)
 
     def test_commit_paths_needs_a_path(self):
         with self.assertRaises(ValueError):
@@ -134,6 +156,27 @@ class Queue(unittest.TestCase):
     def commit(self, u: str, msg: str):
         C.git(self.wt[u], "commit", "-am", msg)
 
+    def assert_baseline(self, tip: str, before: str):
+        """The commit `tip` carries the baseline of its own build, which the merge changed from
+        the one at `before`: the first token of baseline_hash.txt is the sha256 of the shared
+        cache's build of tip (built apart from the merge queue's worktree build), and
+        baseline_eq.json is eqcheck's profile of that EXE."""
+        sys.path.insert(0, str(REPO / "tools" / "shared_cache"))
+        sys.path.insert(0, str(REPO / "tools" / "src_refine"))
+        import eqcheck
+        import shared_cache
+        exe = Path(shared_cache.mainline_build(tip)) / "FD2.EXE"
+
+        def at(c, p):
+            return C.git(self.main, "show", f"{c}:{p.as_posix()}").stdout
+
+        self.assertEqual(at(tip, Q.BASELINE_HASH).split()[0], Q.sha256(exe))
+        self.assertNotEqual(at(before, Q.BASELINE_HASH).split()[0], Q.sha256(exe))
+        prof = json.loads(at(tip, Q.BASELINE_EQ))
+        want = eqcheck.profile(exe.read_bytes())
+        self.assertEqual({k: v for k, v in prof.items() if not k.startswith("_")}, want)
+        self.assertEqual(C.git(self.main, "status", "--porcelain", "--", "tools/src_refine").stdout.strip(), "")
+
     def block_result(self, u: str, case: str, ticks: int):
         src = REPO / "tests" / "wgd" / "blocks" / f"{case}.txt"
         lines = src.read_text(encoding="utf-8").split("\n")
@@ -182,9 +225,12 @@ class Queue(unittest.TestCase):
         self.assertIn("data_fd2_battle_teleport_dest_world_x", Q.data_names(sd["compare"]))
 
         # a: the mainline did not move, fast-forward
+        tip0 = C.git(self.main, "rev-parse", "HEAD").stdout.strip()
         out, notes = Q.merge("rr_test_a", MAIN_BRANCH, self.main, self.wt["a"])
         self.assertEqual(out, "merged", notes)
         tip_a = C.git(self.main, "rev-parse", "HEAD").stdout.strip()
+        self.assertIn("baseline", notes)
+        self.assert_baseline(tip_a, tip0)
         self.assertEqual(C.git(self.main, "merge-base", "--is-ancestor", sa["head"], tip_a, check=False).returncode, 0)
         self.assertIn("rr_test_a", C.trailer_units(self.main, C.MERGE_TRAILER, MAIN_BRANCH))
         self.assertFalse((self.wt["a"] / Q.BLOCK_RESULTS / "ch01_end_turn.txt").exists())   # merged results deleted
@@ -203,6 +249,8 @@ class Queue(unittest.TestCase):
         self.assertEqual(rows, {"fd2_cursor_move_up": (Q.REASONS["case"], "rr_test_a"),
                                 "fd2_cursor_move_down": (Q.REASONS["nocaller"], "rr_test_b")})
         self.assertIn("行為修正", C.git(self.main, "log", "-1", "--format=%s").stdout)
+        # the rebased build of b is the new baseline
+        self.assert_baseline(C.git(self.main, "rev-parse", "HEAD").stdout.strip(), tip_a)
 
         # c: overlaps a (the same function): back to the rewriter, the mainline unchanged
         tip_b = C.git(self.main, "rev-parse", "HEAD").stdout.strip()
@@ -261,6 +309,15 @@ class Queue(unittest.TestCase):
             for bad in ("fd2_x=maybe", "mainX=case", "x=case"):
                 with self.assertRaises(SystemExit):
                     Q.submit("rr_test_x", u, MAIN_BRANCH, False, [bad])
+            # a unit that writes the baseline itself (the merge queue does), before any build
+            C.git(u, "checkout", "--", "src")
+            p = u / Q.BASELINE_HASH
+            p.write_text("0" * 64 + p.read_text(encoding="utf-8")[64:], encoding="utf-8")
+            C.git(u, "commit", "-am", "rr test x baseline")
+            with self.assertRaises(SystemExit) as cm:
+                Q.submit("rr_test_x", u, MAIN_BRANCH, False, [])
+            self.assertIn("baseline", str(cm.exception))
+            self.assertFalse((u / Q.SUBMISSION).exists())
         finally:
             Q.worktree_remove("rr_test_x", MAIN_BRANCH, True)
 

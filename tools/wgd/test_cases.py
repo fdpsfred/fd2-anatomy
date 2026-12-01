@@ -546,6 +546,35 @@ class BlockLists(unittest.TestCase):
         self.assertEqual(cases.select_from_lists(["fd2_a"], lists), (["short"], []))
         self.assertEqual(cases.select_from_lists(["fd2_a", "fd2_b", "fd2_zz"], lists),
                          (["long"], ["fd2_zz"]))
+        # every case entering a function, also with stale fingerprints, not only the shortest
+        self.assertEqual(cases.entering(["fd2_a"], lists), ["long", "short"])
+        self.assertEqual(cases.entering(["fd2_b", "fd2_zz"], lists), ["long"])
+        self.assertEqual(cases.entering(["fd2_zz"], lists), [])
+
+    def test_select_every_on_the_committed_lists(self):
+        """`select --every F` chooses every case whose committed block list enters F (counted
+        here from the list files themselves), besides the shortest set of the other targets;
+        without --every only one case."""
+        lists = cases.read_block_lists()
+        fn = "fd2_game_main_loop"
+        want = sorted(p.stem for p in (REPO / "tests" / "wgd" / "blocks").glob("*.txt")
+                      if any(ln.split(" ")[0] == fn for ln in p.read_text(encoding="utf-8").splitlines()
+                             if not ln.startswith("#")))
+        self.assertGreater(len(want), 1)
+        self.assertEqual(cases.entering([fn], lists), want)
+
+        def chosen(argv):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(cases.main(argv), 0)
+            line = next(ln for ln in out.getvalue().splitlines() if ln.startswith("cases ("))
+            return line.split(": ", 1)[1].split()
+
+        self.assertEqual(len(chosen(["select", fn])), 1)
+        self.assertEqual(chosen(["select", "--every", fn]), want)
+        # with other targets: the shortest set for them joined with every case entering fn
+        short, _ = cases.select_from_lists(["main"], lists)
+        self.assertEqual(chosen(["select", "main", "--every", fn]), sorted(set(want) | set(short)))
 
     def test_bad_files_refused(self):
         d = TEST / "blockbad"

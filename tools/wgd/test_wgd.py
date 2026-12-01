@@ -419,15 +419,16 @@ class LiveRun(unittest.TestCase):
             self.assertEqual(len(st["TILEMAP"]), 4 + tmap[0] * tmap[2] * 4, side)
 
     def test_original_against_const_anchor_reader(self):
-        """extract_state.py finds DGROUP by a CONST string and reads fixed vaddrs."""
+        """extract_state.py finds DGROUP by a CONST string and reads each global at the vaddr of
+        its src/include/ declaration."""
         rep = side_dir("orig") / "snap" / "k00008.sav"
         mem = zipfile.ZipFile(rep).read("Memory")
         _, vals = extract_state.extract(rep)
         vals = dict(vals)
         st = state("orig", 8)
         for mine, theirs in ((S.CHAPTER, "chapter_current_chapter_id"),
-                             (S.END, "chapter_event_or_battle_end_code"), (S.TURN, "battle_turn_counter"),
-                             (S.COUNT, "battle_party_member_count"),
+                             (S.END, "battle_end_code"), (S.TURN, "battle_turn_counter"),
+                             (S.COUNT, "battle_runtime_char_count"),
                              ("data_fd2_shared_party_total_gold", "shared_party_total_gold")):
             self.assertEqual(st[mine], vals[theirs], mine)
         blocks = extract_state.heap_blocks(mem, extract_state.find_dgroup_base(mem))

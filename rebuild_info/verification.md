@@ -61,6 +61,10 @@ runtime_char）。決定論靠虛擬時鐘（replay 下 `BIOS_TICK_*` 改成每�
 擷取的攻防 runtime_char 預算傷害並斷言 hp 減少量。golden 保證擷取 byte 穩定、oracle 保證數值符合公式，
 兩者皆過才 PASS。`run_all.py` 跑整個套件。
 
+golden 只證明「與上一次凍結的重建版相同」，跑的是 replay 建置不是正式 EXE，不能當作與原版行為一致的證據。它保留下來
+負責整局差分沒有比對的兩項：畫面比對與 `combat_attack` 的傷害公式 oracle；狀態比對保留，作為畫面比對有效的前提（在
+狀態欄位上整局差分都有比）。什麼時候跑哪些場景、什麼時候可以重新凍結，見「改動 src/ 後的驗證關卡」。
+
 **實跑**：`tools/fd2_play/_index.md`。
 
 ## 原版 runtime 差分 — 以原版為正解回填期望值
@@ -79,8 +83,10 @@ runtime_char）。決定論靠虛擬時鐘（replay 下 `BIOS_TICK_*` 改成每�
   元件內偏移 = 指標值 + 標頭長度。依此取出的地形事件表、roster、runtime_char、事件旗標四個區塊都與所載入存檔的對應位元組完全相同，
   可作為換算正確的獨立驗證。區塊集合與長度跟 replay harness 的 `DUMPMEM` 一致，兩邊可逐 byte 比對。
 - **畫面**：`Vga` 元件的最後 2 MB 是顯示記憶體（DOSBox-X 預設 vmemsize），以平面交錯存放；mode 13h 下
-  像素 x 位於 byte `((x & ~3) << 2) + (x & 3)`，取 64000 個即得調色盤索引畫面。原版快照是在閒置動畫中途
-  拍的（地形調色盤循環、單位待機格、游標閃爍），畫面只用來確認場景，不做逐像素判定。
+  像素 x 位於 byte `((x & ~3) << 2) + (x & 3)`，取 64000 個即得調色盤索引畫面。整局差分不比對畫面：遊戲狀態
+  穩定時原版畫面仍在動（人物踏步、游標閃爍、調色盤循環）；踏步的格數取決於一個 tick 內迴圈轉幾圈，連原版加速與
+  不加速都不同；重建版讀到每個按鍵的 BIOS tick 也與原版不同；試過的判準連原版自己跟自己比都會誤報。所以快照的
+  畫面只用來確認場景，畫面的回歸由 playthrough golden 負責。
 - **輸入時序**：開機後約 33 秒的開場片頭依模擬時間推進；有些場景中的按鍵會跳過片頭、直達標題選單，有些場景
   （如龍與老人）中的按鍵不會被讀取，片頭結束後的按鍵才會被選單讀到。所以開環按鍵的結果取決於它在模擬時間上
   落在哪個場景。不受時機影響的讀檔序列是：連按數個 Esc（跳過片頭，標題選單不理會 Esc）→ Up（游標從 START
@@ -125,8 +131,8 @@ runtime_char）。決定論靠虛擬時鐘（replay 下 `BIOS_TICK_*` 改成每�
   堆積區塊的可用長度為上限讀取（Watcom CLIB3S `__MemAllocator` 寫在區塊前 4 byte 的大小欄位，兩邊連結同一個
   程式庫物件）；這 0xA0 byte 是堆積殘值，兩邊的堆積配置不同而內容不同，依例外紀錄
   `rebuild_info/records/exceptions/title-attract-runtime-char.md` 不比對。
-- **靜置窗口的長度**：檢查點要在窗口內拍到幾張相同狀態的快照才判定（判定規則見 `tools/wgd/_index.md`
-  「狀態與檢查點」）。DOSBox-X 的 autosave 依牆鐘最快每秒一張、turbo 下模擬時間跑得比牆鐘快數倍，所以窗口
+- **靜置窗口的長度**：檢查點要在窗口內拍到至少兩張相同狀態、跨過窗口中點的快照才判定（判定規則見
+  `tools/wgd/_index.md`「狀態與檢查點」）。DOSBox-X 的 autosave 依牆鐘最快每秒一張、turbo 下模擬時間跑得比牆鐘快數倍，所以窗口
   要夠長：200 tick 的窗口在 `fixed 20000` turbo 下大多只拍到一張或一張都沒拍到，500 tick 通常有數張。
 - **同時執行數**：完整案例集的原版在同時 4 個、沒有其他負載時，3533 個檢查點有 3530 個判定得出（另 3 個整個
   窗口狀態都在變）；同時 8 個時每個執行的牆鐘約慢 4 倍、2 個案例超過牆鐘上限，543 個檢查點一張快照都沒拍到、
@@ -135,13 +141,13 @@ runtime_char）。決定論靠虛擬時鐘（replay 下 `BIOS_TICK_*` 改成每�
 - **兩邊快照的讀法**：重建版沒有獨立的 FAR_DATA（亂數種子在 DGROUP 內），CONST 字串排列也與原版不同，
   原版的 DGROUP 錨點不能用。整局差分對兩邊用同一種讀法：以跑的那支 EXE 的每個 LE 物件初始內容取多組
   64 byte 簽章，在 RAM 中投票定出物件位置（被改寫或含 fixup 的段落自然落選）；符號位置原版依
-  `src/include/` 各 header 中全域宣告的位址註解、重建版依它自己的 wlink map。函式層級的涵蓋率由正式建置加 `-ep`、`-DFD2_PORTABLE_C`（手寫組語函式改用可攜 C 版）與 `tools/fd2_diff/make_pro_obj.py` 的 `fd2cov.obj` 量測；基本區塊層級由區塊涵蓋率版
-  （`tools/wgd/blockcov.py`：正式建置不加旗標，多連結一個在 `main` 之前把每個區塊開頭換成 `INT 3` 的 .obj）量測。
-  兩者的位元圖都在執行中的映像裡，任一張快照都能讀出到當時為止進入過的函式或執行過的區塊。
+  `src/include/` 各 header 中全域宣告的位址註解、重建版依它自己的 wlink map。整局差分的涵蓋在基本區塊層級，由區塊
+  涵蓋率版量測（做法、與正式建置的差異見 `tools/wgd/_index.md`「區塊涵蓋率」）；golden 的涵蓋只到函式層級，由
+  replay 建置的涵蓋率版量測（`tools/fd2_play/_index.md`「golden 函式名單」）。兩者的位元圖都在執行中的映像裡。
 
-**判定**：原版擷取的狀態欄位對重建版 golden 逐欄比對；相符即證明該段流程的重建與原版行為一致（如
-`ch01_intro` 的開場狀態 14 欄全符）。symbol vaddr 從 Ghidra `list_globals` 即時取，`capture.c` 的
-header 欄位順序是契約。
+**判定**：以原版為正解。整局差分在兩邊都穩定的檢查點逐欄比對全部狀態欄位與堆積區塊，相符即證明該段流程的
+重建與原版行為一致；不算遊戲狀態的差異只能由附 asm 理由的例外紀錄排除。`tools/fd2_diff/extract_state.py` 輸出的
+狀態以 `capture.c` 的 header 欄位順序為契約，每個全域的位址、寬度與號性取自 `src/include/` 的宣告。
 
 **實跑**：整局差分（同一存檔與排程餵兩邊、依已讀鍵數對齊檢查點、回報第一個不一致的檢查點與欄位、快照保存
 規則、戰場案例、涵蓋率與依涵蓋名單挑出最短的案例集合）見 `tools/wgd/_index.md`。比對的欄位涵蓋重建版
@@ -174,7 +180,7 @@ golden 狀態檔（`tests/play/capture.c`）的全部狀態欄位，含游標世
 | --- | --- |
 | 只改註解、排版 | `hash_check.py`：FD2.EXE 的 sha256 等於 baseline |
 | 只改符號名稱、只搬移或重排 header 中的宣告，或只在 header 新增不配置儲存的宣告（typedef、struct 斷言、enum 常數、巨集、原型） | `eqcheck.py`：`PASS[STRICT]` 或 `PASS[RELOC]` |
-| 改到 code 或 data（修正、改寫） | 下列 1～6 項依序全過 |
+| 改到 code 或 data（改寫、行為修正） | 依機器碼比對走快速通道或完整路徑（見「改到 code 或 data」） |
 
 ### 只改註解、排版
 
@@ -196,69 +202,100 @@ RELOC 看不出來（見「盲點」），這種改動屬於改到 code 或 data
 
 ### 改到 code 或 data
 
-先列出受影響的函式：程式碼有改動的函式，以及讀寫被改動資料的函式，由改寫者依原版 asm 的引用列出。下列每一項都以
-這份名單為對象。
+改寫與行為修正都在處理單位自己的 git worktree 進行：關卡在 worktree 中跑完、送件後，由合併佇列一次一個併回主線，再由
+Ghidra 對齊佇列把 src/ 的決定寫進 Ghidra；一個單位兩條佇列都通過才算完成。派工、worktree 與兩條佇列的機制見
+`tools/rewrite_run/_index.md`，這裡只寫什麼情況跑什麼、以什麼為通過。機器碼比對的對象是 worktree 所接的主線 commit 的
+建置（改寫前的重建版），不是原版；與原版一致由靜態 review 與以原版為正解的差分負責。
 
-1. **組語逐條比對**：建置本身就跑（見本節開頭），`python tools/fd2_play/build_replay.py` 也跑。要對某個建置單獨執行時：
+#### 1. 受影響的函式與走哪條路徑
+
+建置（含組語逐條比對）後，以機器碼比對比較這次的建置與所接的主線 commit 的建置（後者取自共用快取，沒有時自動建置）：
+
+```
+python tools/fd2_build/build_fd2.py
+python tools/code_compare/code_compare.py compare base workspace/fd2_build/exe
+```
+
+比對結果寫在 `workspace/code_compare/compare/compare.json`，下文稱 `<compare.json>`。受影響的函式＝機器碼不同或只有這次
+建置有的函式，加上引用內容不同的資料區段的函式（比對規則見 `tools/code_compare/_index.md`）。後面每一項都以這份名單為對象。
+
+- **快速通道**：機器碼、資料與 LE 標頭全部相同（印出 `ALL SAME`、結束碼 0），而且這個 commit 不是行為修正。只跑建置
+  （含組語逐條比對）、機器碼比對與靜態 review 點名（第 2 項第 2 點），合併後照常過 Ghidra 對齊佇列（第 4b 項）。改寫前
+  已通過的執行期證據沿用，不重跑。這只證明「這次改寫沒有改變編譯結果」，不證明與原版一致；與原版一致由當初的證據與
+  第 3 階段的找差異步驟負責。
+- **完整路徑**：機器碼有任何不同（結束碼 1），或這個 commit 是行為修正。一律跑第 2 項全部；判斷者不能憑閱讀差異（例如
+  只是暫存器配置或指令順序不同）認定無害而跳過。比對無法判斷（結束碼 2）時修好輸入再比，不能當成相同。
+- 改寫風格不因快速通道受限，可讀性優先。
+
+關卡都通過、全部 commit 之後送件。行為修正加 `--behavior-fix`；「只做靜態 review」的函式每個給一次 `--static-only`，理由
+`case` 是案例集沒有走到、`nocaller` 是原版沒有呼叫者：
+
+```
+python tools/rewrite_run/merge_queue.py submit --unit <U> [--behavior-fix] [--static-only <函式>=case|nocaller]...
+```
+
+#### 2. 完整路徑的關卡
+
+在自己的 worktree 依序全過：
+
+1. **組語逐條比對**：建置本身就跑（見本節開頭）。要對某個建置單獨執行時：
 
    ```
    python tools/asm_align/asm_align.py --exe <EXE> --map <它的 wlink map>
    ```
 
-   正式建置的 EXE 與 map 位置見 `tools/fd2_build/_index.md`。結束碼 0 才算通過；判斷者紀錄的格式見 `tests/asm_align/_index.md`。
+   正式建置的 EXE 與 map 是 `workspace/fd2_build/exe/out/FD2.EXE` 與 `fd2.map`。結束碼 0 才算通過；判斷者紀錄的格式見
+   `tests/asm_align/_index.md`。
 
-2. **靜態 review 對照紀錄**（第 1 層）：每個受影響函式的 `rebuild_info/records/review/<函式>.md` 依改動後的 src/ 更新，
-   每段的檢查項目與格式見 `records/_index.md`「review/」一節；確認 fixup 指向的符號時可用 host WDISASM 反組譯 `.obj`
-   （`build_test/workflow.md`）。寫完點名，末行 `failures 0`（真實紀錄一律加這兩個選項：`--overlap` 容許詞彙設計後與
-   直接位址封閉事實重疊的紀錄，`--transcribed` 要求每筆 `named_const` 都是轉錄後的 src/ 寫法）：
+2. **第 1 層（靜態 review）**：每個受影響函式的 `rebuild_info/records/review/<函式>.md` 依改動後的 src/ 更新，每段的檢查項目
+   與格式見 `records/_index.md`「review/」一節；確認 fixup 指向的符號時可用 host WDISASM 反組譯 `.obj`
+   （`build_test/workflow.md`）。寫完點名，末行 `failures 0`（`--overlap` 容許詞彙設計後與直接位址封閉事實重疊的紀錄，
+   `--transcribed` 要求每筆 `named_const` 都是轉錄後的 src/ 寫法）。快速通道也要點名通過。
 
    ```
    python tools/rollcall/rollcall.py --overlap --transcribed
    ```
 
-3. **既有回歸測試**：
+3. **第 3 層（整局差分）**：
 
    ```
-   python tools/code_emit/build_test.py
-   python tools/fd2_play/build_replay.py
-   python tools/fd2_play/run_all.py
+   python tools/wgd/cases.py select --changes <compare.json> --run
    ```
 
-   `build_test.py` 末行 `0 failed`；`run_all.py` 每個 scenario 都 PASS。重建版自己的 playthrough golden 只證明「和自己以前
-   一樣」：改動讓 golden 不符時，要等第 4、5 項的差分都通過，才以 `python tools/fd2_play/compare.py --scenario <名稱> --bless`
-   重新凍結，並與造成變化的修正放在同一個 commit；差分沒通過就不凍結。
-
-4. **第 2、3 層**：
-   - 第 3 層（整局差分）：挑出能涵蓋全部受影響函式、長度總和最短的案例集合並執行，每個案例的每個檢查點兩邊都一致
-     才通過（只在一邊穩定的檢查點不判定），結束碼 0。輸出的 `entered by no case` 一行列出沒有任何案例進入的函式。
-
-     ```
-     python tools/wgd/cases.py select <函式> ... --run
-     ```
-
-     只有寫了區塊涵蓋名單（`tests/wgd/blocks/`）的案例會被考慮，沒有名單的案例名稱會印出；名單由 `cases.py run --all --cov`
-     寫出。完整案例集（`python tools/wgd/cases.py run --all`）只在里程碑跑。原版那一邊取共用快取中只產生一次的結果，
-     只跑重建版；快取沒有或失效的案例才跑原版並存入，這時 DOSBox-X 名額上限必須不超過 4。不一致而要看原版的快照時，
-     以 `--both` 重跑那個案例。保存的內容、指紋與失效規則見 `tools/wgd/_index.md`「原版結果快取」。
-   - 第 2 層（函式級模擬差分）：函式層級判斷（`records/functions/<函式>.md`）的「計算類函式」為「是」的函式，即使已被
-     整局差分執行過也要跑。規格是判斷者寫的 `rebuild_info/records/emulation/<函式>.md`；快照只對拍攝時的重建版有效，
-     建置換了 EXE 就要重拍。
+   - 挑案例只看「案例有沒有進入這個函式」（`tests/wgd/blocks/` 的區塊涵蓋名單，不看指紋），挑出進入全部受影響函式、
+     長度總和最短的案例集合。重建版那一邊跑這次 src/ 的區塊涵蓋率版，原版取共用快取；每個判定的檢查點都一致才通過
+     （只在一邊穩定的檢查點不判定），結束碼 0。`<compare.json>` 的新建置必須就是這次 src/ 的建置（以 EXE 的 sha256
+     檢查），比對之後又改了 src/ 就要重新建置與比對。
+   - 工具逐函式回報改變的區塊有沒有被執行到（`all`、`partial`、`not entered`，也寫在
+     `workspace/wgd/changed_blocks.json`），看的是這次執行的位元圖，不是名單。有改變的區塊沒有被任何選中的案例執行到，
+     該函式列進「只做靜態 review」清單，理由寫「案例集沒有走到」（送件的 `<函式>=case`）；原版沒有呼叫者的函式只做
+     第 1 層，理由寫「原版沒有呼叫者」（`<函式>=nocaller`），兩種理由分開標示。不另補排程或模擬。
+   - 行為修正的 commit 重跑進入過被修正函式的全部案例，不只最短集合：
 
      ```
-     python tools/emu/emu.py snap
-     python tools/emu/emu.py run <函式> --spec rebuild_info/records/emulation/<函式>.md
+     python tools/wgd/cases.py select --changes <compare.json> --every <被修正的函式> ... --run
      ```
 
-   - 案例集沒有走到、也不是計算類函式的函式，只做第 1 層，不另補排程或模擬；這些函式列進「只做靜態 review」清單，
-     理由寫「案例集沒有走到」，交使用者過目。
+   - 不一致而要看原版的快照時，以 `python tools/wgd/cases.py run <案例> --both` 重跑那個案例（原版也跑，保留快照）。
+     原版結果快取的內容、指紋與失效規則見 `tools/wgd/_index.md`「原版結果快取」。
+   - 沒有區塊涵蓋名單的案例不會被挑選，名稱會印出；名單只由合併佇列與里程碑寫入（第 4、5 項）。
 
-5. **時序**：
-   - 手寫組語函式（`records/functions/<函式>.md` 的「手寫組語函式」為「是」）：組語版以第 1 項逐條相同，並以
-     `tests/timing/` 中涵蓋它的規格逐次呼叫計數，同一指紋的指令數與字串重複次數都等於原版。C 版（加 `FD2_PORTABLE_C`
-     建置）以 `tests/func_io/` 中涵蓋它的規格做輸入輸出差分。兩份實作任一份改動，兩份都要重跑。
+4. **第 2 層（函式級模擬差分）**：函式層級判斷（`records/functions/<函式>.md`）的「計算類函式」為「是」的受影響函式，即使
+   已被整局差分執行過也要跑。規格是判斷者寫的 `rebuild_info/records/emulation/<函式>.md`。重建版快照每個函式在自己的
+   worktree、用這次的建置重拍，只拍規格用到的章，不在函式之間共用；原版快照與原版輸出取共用快取。
+
+   ```
+   python tools/emu/emu.py snap --chapters <規格用到的章>
+   python tools/emu/emu.py run <函式> --spec rebuild_info/records/emulation/<函式>.md
+   ```
+
+5. **時序**（手寫組語函式與時序敏感函式），快照規則同第 4 項：
+   - 手寫組語函式（`records/functions/<函式>.md` 的「手寫組語函式」為「是」）：組語版以第 1 點逐條相同，並以
+     `tests/timing/` 中涵蓋它的規格逐次呼叫計數，同一指紋的指令數與字串重複次數都等於原版；C 版（加 `-DFD2_PORTABLE_C`
+     的建置）以 `tests/func_io/` 中涵蓋它的規格做輸入輸出差分。兩份實作任一份改動，兩份都要重跑。
 
      ```
-     python tools/timing/timing.py snap
+     python tools/timing/timing.py snap --chapters <規格用到的章>
      python tools/timing/timing.py count tests/timing/<規格>.md --sides orig,rebuild
      python tools/func_io/func_io.py snap --sides orig,c --chapters <規格用到的章>
      python tools/func_io/func_io.py run tests/func_io/<規格>.md --sides orig,c
@@ -269,35 +306,146 @@ RELOC 看不出來（見「盲點」），這種改動屬於改到 code 或 data
      `python tools/timing/timing.py loops <函式>`。
    - 計時快照（30 章「待命」與「顯示移動範圍」）呼叫不到的函式，由判斷者以 `tools/state_snap/` 補拍狀態快照：規格寫在
      `tests/timing/snap/`（存檔、按鍵排程、檢查點、依 asm 寫的狀態檢查），計數規格以 `snapshot` 引用它；快照拍攝時與每次
-     使用前都要通過規格中的狀態檢查，不通過的快照不能拿來計數。計算類函式的第 2 層起始狀態到不了時同樣補拍
-     （emu 規格以 `snapshot` 引用）。戰場兩種快照實際會進入哪些函式，以 `python tools/state_snap/reach.py` 實跑得出。
+     使用前都要通過規格中的狀態檢查，不通過的快照不能拿來計數。計算類函式的第 2 層起始狀態到不了時同樣補拍（emu 規格以
+     `snapshot` 引用）。戰場兩種快照實際會進入哪些函式，以 `python tools/state_snap/reach.py` 實跑得出。
 
      ```
      python tools/state_snap/state_snap.py take tests/timing/snap/<規格>.md
      ```
 
-   - 第 4、5 項的 `cases.py select --run`、`emu.py run`、`timing.py count`、`func_io.py run` 都以結束碼 0 為通過；`snap` 失敗
-     表示快照的狀態檢查不符、不能拿來比對，`loops` 只產生證據。計數、指紋與快照的規則見 `tools/timing/_index.md`，輸入輸出差分的比對規則見
-     `tools/func_io/_index.md`，模擬差分的比對規則見 `tools/emu/_index.md`。
+   - 第 4、5 點的 `emu.py run`、`timing.py count`、`func_io.py run` 都以結束碼 0 為通過；`snap` 失敗表示快照的狀態檢查不符、
+     不能拿來比對，`loops` 與 `reach.py` 只產生證據。計數、指紋與快照的規則見 `tools/timing/_index.md`，輸入輸出差分的
+     比對規則見 `tools/func_io/_index.md`，模擬差分的比對規則見 `tools/emu/_index.md`。
 
-6. **更新 baseline**：把新 sha256 寫進 `tools/src_refine/data/baseline_hash.txt`（檔內註明這次差異的位置與原因），再重產
-   `baseline_eq.json`：
+6. **自我回歸**：
+   - golden 只跑進入受影響函式的場景（依 golden 函式名單挑選，見 `tools/fd2_play/_index.md`「golden 函式名單」）；一個
+     場景都沒進入就不跑，也不建置 replay 版。跑的每個場景 golden 與傷害公式 oracle 都過才算通過；結果寫進這個 worktree
+     的結果目錄，由合併佇列寫進名單。改動只碰 `FD2_REPLAY` 區段或 `tests/play/` 的 harness 時，正式建置的比對看不到，
+     改跑全部場景（不給 `--changes`）。
 
-   ```
-   python tools/src_refine/eqcheck.py --gen <新 FD2.EXE>
-   ```
+     ```
+     python tools/fd2_play/run_all.py --changes <compare.json> --cov
+     ```
+
+   - 單元測試只在受影響函式與「受測函式及它們讀的表」有交集時跑，整個跑或整個不跑。印出 `RUN` 或 `SKIP`；結束碼 0
+     是通過或不必跑。
+
+     ```
+     python tools/code_emit/unit_scope.py check <compare.json> --run
+     ```
+
+   - 期望值與原版 asm 衝突時，以原版為準修改測試。
+   - **golden 的定位**：見「playthrough golden」的「判定」。改寫的 commit 中 golden 不符就是失敗，修正程式，不重新凍結。
+   - **重新凍結**：只有行為修正的 commit。判斷者把新畫面轉成圖片，與原版同一情境的畫面逐張對照，確認正確才重新凍結，
+     與修正放在同一個 commit，對照結果寫進該 commit 的驗證紀錄交使用者過目；找不到原版同一情境的畫面可對照時不凍結，
+     交使用者決定。
+
+     ```
+     python tools/fd2_play/fb2png.py --scenario <場景>
+     python tools/fd2_play/compare.py --scenario <場景> --bless
+     ```
+
+7. **baseline**：worktree 不改 baseline。合併佇列合併時把 `tools/src_refine/data/baseline_hash.txt` 與 `baseline_eq.json`
+   改成合併後的建置（第 4 項），所以 worktree 中的 `hash_check.py`、`eqcheck.py` 比的就是它所接的主線 commit 的建置。
+
+#### 3. 合併前（合併佇列，一次通過一個）
+
+```
+python tools/rewrite_run/merge_queue.py merge --unit <U>
+```
+
+- 主線在送件後沒有前進就直接合併。前進了就把分支接上主線最新的 commit（rebase），只重跑建置（含組語逐條比對）與機器碼
+  比對，並以機器碼比對求出主線在這段期間改了哪些函式（比較送件時所接的主線建置與最新的主線建置）。
+- 與本單位的受影響函式沒有交集，而且兩邊沒有動到同一個資料區段、header 或資料物件紀錄，就不重跑執行期測試，直接合併
+  （`outcome merged`）。
+- 有交集時回報 `rerun`；接上後的受影響函式多出先前沒有的函式時回報 `full_path`（同時有交集會一併列出）。兩者都把已接上
+  主線的分支交回改寫者：改寫者在自己的 worktree 重跑第 2 項的 3～6 點，多出的函式走完整路徑，再加 `--gates-rerun` 送件
+  （其餘選項照第 1 項）。
+
+  ```
+  python tools/rewrite_run/merge_queue.py submit --unit <U> --gates-rerun
+  ```
+
+- `conflict`（rebase 停下，分支維持送件時的樣子）與 `build`（接上後建置或比對失敗）也交回改寫者，處理後再送件。
+
+#### 4. 合併後（合併佇列內，完成後才放下一個）
+
+`merge_queue.py merge` 回報 `merged` 時已做完：快轉主線；worktree 跑出的區塊涵蓋結果寫進 `tests/wgd/blocks/`，跑過 golden
+的結果寫進 `tests/play/functions/`，「只做靜態 review」的函式與理由寫進 `rebuild_info/records/review/static_only.tsv`；建置
+與 baseline 不同時把 baseline 改成合併後的建置；以 `Rewrite-Unit: <U>` trailer commit；主線建置存進共用快取，舊的依規則
+清掉。worktree 自己不 commit 名單與 baseline。沒有資格寫名單的執行（含失敗）不留結果，主線原有的名單保留。合併佇列到這裡
+就放下一個，不等 Ghidra。
+
+#### 4b. Ghidra 對齊佇列（與合併佇列分開，一次一個單位，依合併順序）
+
+在主工作目錄、單位合併之後，Ghidra 開著 FD2.LE：
+
+```
+python tools/rewrite_run/ghidra_sync.py apply --unit <U> --members <成員,...>
+python tools/rewrite_run/ghidra_sync.py finish --unit <U> --members <成員,...> --n <n> --total <N> --summary <一行摘要>
+python tools/rewrite_run/merge_queue.py worktree remove --unit <U>
+```
+
+- `apply` 依 src/ 寫入簽章（回傳型別、參數的數量、名稱與型別）、呼叫慣例與 plate。印出的 `LEFT` 成員與歸給改寫者的差異，
+  以及區域變數名稱、漏建的 register 參數、flow override 的去留，由改寫者處理。之後依 CLAUDE.md 檢查 error bookmark 與
+  `rebuild_info/equivalence/watcom_abi.md` 的呼叫慣例。
+- `finish` 在 `ghidra_align.py --only` 與英文檢查（`english_check.py --only`）都零差異、沒有 error bookmark 時才存檔、匯出
+  快照並 commit（`Ghidra-Unit: <U>` trailer）。一個單位做完才換下一個。
+- 一個單位要兩條佇列都通過才算完成。
+
+#### 5. 里程碑
+
+第 3 階段開始前、每合併滿 100 個單位、第 3 階段結束時（單位見 `tools/rewrite_run/_index.md`）。workflow 到這裡停止派工，
+等進行中的單位送件、兩條佇列清空後，由一個 agent 在主線 checkout 依序執行：
+
+```
+python tools/wgd/cases.py run --all
+python tools/fd2_play/run_all.py --cov --build
+python tools/fd2_play/golden_cov.py merge
+python tools/code_emit/build_test.py
+```
+
+- 完整案例集用正式建置（不是區塊涵蓋率版）只跑重建版，原版取共用快取，結束碼 0 才通過：區塊涵蓋率版的 `_BSS` 位移或
+  0～1 tick 時間差才會顯現的錯誤，只有這裡抓得到。
+- golden 與單元測試整套跑：`run_all.py` 每個場景都 PASS，`build_test.py` 印出的 JSON 中 `gate_pass` 為 true、`tests_failed` 為 0。golden 函式名單整份重新產生：
+  `run_all.py --cov` 跑完全部場景後以 `golden_cov.py merge` 寫入，commit `tests/play/functions/`。
+- 不通過就依「發現差異時」處理，通過才繼續派工。
+
+#### 6. 共用的限制
+
+- 所有 worktree 合起來同時最多 4 個 DOSBox-X，建置也算在內（`tools/dosbox_slots/`；目前的上限與占用：
+  `python tools/dosbox_slots/dosbox_slots.py status`）。
+- 原版結果在共用快取中缺少或過期時，由工具自動重新產生；產生時同時不超過 4 個（名額上限大於 4 時工具拒絕產生）、沒有其他
+  重負載（工具查不出，由執行的人負責）。
+
+### 不經合併佇列的改動
+
+直接在主線 checkout 改 src/ 的工作（第 3 階段以外的票）照樣過第 1、2 項（`base` 是 HEAD 的建置），不送件、不合併，也不寫
+區塊涵蓋名單與 golden 函式名單（案例與場景進入哪些函式不因忠於原版的改動而變，名單由里程碑整份更新）。FD2.EXE 改變時，
+過關後自己更新 baseline，與改動放在同一個 commit：把新 sha256 寫進 `tools/src_refine/data/baseline_hash.txt` 第一行（檔內
+註明這次差異的位置與原因），再重產 `baseline_eq.json`：
+
+```
+python tools/src_refine/eqcheck.py --gen workspace/fd2_build/exe/out/FD2.EXE
+```
 
 ### 發現差異時
 
 1. 差分工具回報第一個不一致的檢查點與欄位後停下。
 2. 判斷者追到造成差異的函式，讀原版 asm 判定；agent 可以自己判定，不必等使用者。
-3. src/ 的錯：修正獨立成一個「行為修正」commit，訊息附原版 asm 位址；修完重跑同一個案例，所有檢查點都一致才算修好。
+3. src/ 的錯：修正獨立成一個「行為修正」commit（送件加 `--behavior-fix`），訊息附原版 asm 位址。行為修正一律走完整路徑，
+   整局差分重跑進入過被修正函式的全部案例（第 2 項第 3 點），所有檢查點都一致才算修好；golden 依第 2 項第 6 點對照原版
+   畫面後才重新凍結。
 4. 不算遊戲狀態的差異：寫進附 asm 理由的例外紀錄（`rebuild_info/records/exceptions/`），隨 commit 留存。
 
 ## 各手段的分工
 
 - `hash_check`（byte-identical）與 `eqcheck`（功能等價）在 binary 層把關：前者證明沒改到碼，後者容許
   rename 這種行為中性擾動。
+- `tools/code_compare/` 的機器碼比對只比重建版自己的兩次建置，決定一次改動走快速通道或完整路徑、受影響的函式有哪些，
+  不證明與原版一致。
 - FD2_REPLAY 是讓生產碼可被決定論驅動 + 擷取的載體，本身不判對錯，但保證被測 codegen == 出貨版。
 - 行為一致以原版為正解，由三層證明：第 1 層靜態 review、第 2 層函式級模擬差分、第 3 層整局差分；時序另以組語逐條
-  比對與逐次呼叫計數驗收。playthrough golden 只是重建版對自己過去結果的快速回歸，只在差分通過後重新凍結。
+  比對與逐次呼叫計數驗收。
+- playthrough golden 只證明與上一次凍結的重建版相同，負責整局差分不比對的畫面與 `combat_attack` 的傷害公式 oracle；
+  只在行為修正對照原版畫面後重新凍結。

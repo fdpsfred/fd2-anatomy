@@ -134,6 +134,14 @@ def reach(chs: list, out_dir: Path = WORK / "reach") -> dict:
     out_dir.mkdir(parents=True, exist_ok=True)
     targets = sorted(fn for fn, k in judged().items() if k & {"timing", "calc"})
     found = {}
+    # the original's battle snapshots of every chapter used here (the given ones and those of the
+    # specs), from the shared cache: nothing is assumed to be in this checkout's workspace
+    need = set(chs)
+    for p in existing_specs():
+        need |= {ch for _, ch in T.parse_spec(p.read_text(encoding="utf-8"), str(p)).snapshots}
+    failed = T.snap(sorted(need), [ORIG])
+    if failed:
+        raise RuntimeError("original battle snapshots failed: %s" % failed)
     sides = {ORIG: T.stored_side(ORIG, T.SNAP)}
     syms = T.side_symbols(sides, out_dir)
     for state, (loop_fn, _) in REACH.items():

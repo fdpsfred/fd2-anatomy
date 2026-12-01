@@ -67,6 +67,8 @@
 | `ani 路徑 編號 bufN 函式` | ANI.DAT 第「編號」段動畫的每一格：原始資料寫進緩衝區 N，再呼叫 `函式(解碼區塊數, bufN)`（`tools/timing` 的 `ani_frames`） |
 | `maxsteps N` | 每次呼叫的指令上限，預設 20000000 |
 
+`buf … file`、`ani` 的路徑寫在 `fd2_game_files/` 底下時讀遊戲檔資料夾（`tools/shared_cache/` 的 `repo_file`），所以在沒有這個資料夾的 worktree 中也讀得到。
+
 案例名稱：`from` 案例是 `函式#k`（依第一次出現的順序），`vary` 的變體加上 `:argI=值`。
 
 ## 驗收

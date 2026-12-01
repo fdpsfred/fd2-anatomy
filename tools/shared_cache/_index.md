@@ -7,7 +7,7 @@
 
 | 檔案 | 用途 |
 |---|---|
-| `shared_cache.py` | 快取位置（`cache_root`）、遊戲檔位置（`game_dir`）、指紋與結果的存取（`fingerprint`、`lookup`、`store`、`discard`）、主線建置的取用與清理（`mainline_build`、`prune_mainline`）、其他結果的清理（`prune_unused`）。CLI：`where`、`game-dir`、`mainline-build [COMMIT]`、`prune [--mainline main]`。 |
+| `shared_cache.py` | 快取位置（`cache_root`）、遊戲檔位置（`game_dir`；測試規格中相對 repo 根目錄的檔案以 `repo_file` 解析：第一層是遊戲檔資料夾的取 `game_dir()` 中的檔，其餘取這個 checkout 的）、指紋與結果的存取（`fingerprint`、`lookup`、`store`、`discard`）、主線建置的取用與清理（`mainline_build`、`prune_mainline`）、其他結果的清理（`prune_unused`）。CLI：`where`、`game-dir`、`mainline-build [COMMIT]`、`prune [--mainline main]`。 |
 | `test_shared_cache.py` | 單元測試用暫存的快取目錄與暫存的 git repo（`-k Unit`，不需要 DOSBox-X）；整合測試（`Worktree`）在這個 repo 的暫存 worktree 中檢查已 commit 的 HEAD，`src/`、`libs/`、`tools/`、`tests/` 有未 commit 的改動時不執行。 |
 
 ## 位置規則

@@ -75,7 +75,8 @@ def run_rebuild(chapter_no, sav):
     if run.get("failure_mode") != "completed":
         return None, run.get("failure_mode")
     st = (rd / "ST00.BIN").read_bytes()
-    hdr = [int.from_bytes(st[i * 4:i * 4 + 4], "little", signed=True) for i in range(16)]
+    # each word read with the signedness its global is declared with, as the original's side
+    hdr = [int.from_bytes(st[i * 4:i * 4 + 4], "little", signed=es.HDR[i][3]) for i in range(16)]
     return {"hdr": hdr, "blocks": es.read_mem_bin(rd / "MEM.BIN"),
             "fb": (rd / "FB00.BIN").read_bytes()}, "completed"
 

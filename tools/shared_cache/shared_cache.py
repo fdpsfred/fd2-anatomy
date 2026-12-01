@@ -108,6 +108,16 @@ def game_dir(repo: Path = REPO) -> Path:
     return main_worktree(repo) / GAME_FILES_NAME
 
 
+def repo_file(rel: str, repo: Path = REPO) -> Path:
+    """A file a test spec names relative to the repository root: one under the game-files folder
+    (`fd2_game_files/...`, not in a linked worktree) is that file of game_dir(); any other is
+    the file of this checkout."""
+    parts = Path(rel).parts
+    if parts and parts[0] == GAME_FILES_NAME:
+        return game_dir(repo).joinpath(*parts[1:])
+    return repo / rel
+
+
 # ---------------------------------------------------------------- fingerprints
 
 def _sha256_file(path: Path) -> str:

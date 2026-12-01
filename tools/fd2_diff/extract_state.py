@@ -9,11 +9,12 @@ CONST string signature -> that yields DGROUP's physical base for THIS run (a
 runtime value, derived per-run, never hardcoded). Each scalar global is then
 read at base + its link-time vaddr.
 
-The symbol vaddrs below are link-time constants of FD2.LE taken from Ghidra
-(mcp ghidra list_globals); the capture.c header order is the contract. To
-regenerate a vaddr: list_globals name_substring=<symbol tail>.
+The capture.c header order is the contract (HDR_GLOBALS); each global's
+link-time vaddr, width and signedness come from its declaration in
+src/include/ (the address comment and the declared type), read at import.
 """
 import argparse
+import re
 import struct
 import zipfile
 from pathlib import Path
@@ -24,25 +25,45 @@ DG_ANCHOR = b" Out of Memory !!!\n\x00rb\x00FD2.SAV"
 DG_ANCHOR_VADDR = 0x50004
 DG_LO, DG_HI = 0x50000, 0x60000          # DGROUP vaddr span; >=0x60000 = FAR_DATA
 
-# capture.c ST header order: (name, vaddr, size, signed). vaddrs from Ghidra.
-HDR = [
-    ("chapter_current_chapter_id",      0x53c03, 4, False),
-    ("chapter_event_or_battle_end_code",0x53ecc, 4, False),
-    ("battle_turn_counter",             0x53bef, 4, False),
-    ("battle_party_member_count",       0x53beb, 4, False),
-    ("shared_party_total_gold",         0x53bf3, 4, True),
-    ("battle_cursor_world_x",           0x53ab1, 4, False),
-    ("battle_cursor_world_y",           0x53ab5, 4, False),
-    ("battle_cursor_screen_x",          0x53ab9, 4, True),
-    ("battle_cursor_screen_y",          0x53abd, 4, True),
-    ("battle_view_window_origin_x",     0x53aa9, 4, False),
-    ("battle_view_window_origin_y",     0x53aad, 4, False),
-    ("shared_rng_seed",                 0x627b8, 2, False),   # FAR_DATA segment
-    ("battle_ai_best_physical_score",   0x53c4f, 4, False),
-    ("battle_ai_best_spell_score",      0x53c23, 4, False),
-    ("battle_ai_best_item_score",       0x53c33, 4, False),
-    ("reserved",                        None,    0, False),
+# capture.c ST header order: the data_fd2_ globals without the prefix; None is the reserved slot.
+HDR_GLOBALS = [
+    "chapter_current_chapter_id", "battle_end_code", "battle_turn_counter",
+    "battle_runtime_char_count", "shared_party_total_gold",
+    "battle_cursor_world_x", "battle_cursor_world_y", "battle_cursor_screen_x",
+    "battle_cursor_screen_y", "battle_view_window_origin_x", "battle_view_window_origin_y",
+    "shared_rng_seed",                                    # FAR_DATA: not read (base not located)
+    "battle_ai_best_physical_score", "battle_ai_best_spell_score", "battle_ai_best_item_score",
+    None,
 ]
+INT_TYPES = {"int8": (1, True), "uint8": (1, False), "int16": (2, True), "uint16": (2, False),
+             "int32": (4, True), "uint32": (4, False)}
+INCLUDE = Path(__file__).resolve().parents[2] / "src" / "include"
+
+
+def header_text():
+    """Text of every src/include/*.h; the subsystem headers hold the global declarations."""
+    return "\n".join(p.read_text(encoding="utf-8") for p in sorted(INCLUDE.glob("*.h")))
+
+
+def header_layout(text=None):
+    """[(name, vaddr, size, signed)] in capture.c order, from the src/include/ declarations."""
+    text = header_text() if text is None else text
+    out = []
+    for name in HDR_GLOBALS:
+        if name is None:
+            out.append(("reserved", None, 0, False))
+            continue
+        m = re.search(r"\bextern\s+(\w+)\s+data_fd2_%s\s*;[^\n]*?/\*\s*(0x[0-9A-Fa-f]+)"
+                      % re.escape(name), text)
+        if not m or m.group(1) not in INT_TYPES:
+            raise SystemExit("declaration of data_fd2_%s (integer type, address comment) not "
+                             "found in src/include/" % name)
+        size, signed = INT_TYPES[m.group(1)]
+        out.append((name, int(m.group(2), 16), size, signed))
+    return out
+
+
+HDR = header_layout()
 
 
 def find_dgroup_base(mem):
@@ -76,14 +97,6 @@ def extract(sav_path):
     return dbase, vals
 
 
-INCLUDE = Path(__file__).resolve().parents[2] / "src" / "include"
-
-
-def header_text():
-    """Text of every src/include/*.h; the subsystem headers hold the global declarations."""
-    return "\n".join(p.read_text(encoding="utf-8") for p in sorted(INCLUDE.glob("*.h")))
-
-
 # --- heap blocks ---------------------------------------------------------
 # The battle load (fd2_load_save_and_init_engine) restores state into malloc'd
 # heap blocks reached through DGROUP pointer globals. The original runs flat
@@ -104,7 +117,6 @@ RUNTIME_CHAR_SIZE = 0x50
 
 def global_vaddrs(names):
     """Link vaddr of each global, from its address comment in its src/include/ declaration."""
-    import re
     text = header_text()
     out = {}
     for key, sym in names.items():
