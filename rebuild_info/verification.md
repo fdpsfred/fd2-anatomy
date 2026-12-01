@@ -267,6 +267,15 @@ RELOC 看不出來（見「盲點」），這種改動屬於改到 code 或 data
    - 時序敏感的一般 C 函式（「時序敏感」為「是」、「手寫組語函式」為「否」）：同樣以 `timing.py count --sides orig,rebuild`
      計數，規格由判斷者寫在 `tests/timing/`，指紋取哪些輸入附 asm 理由。判斷時用的證據是它所在的畫格迴圈：
      `python tools/timing/timing.py loops <函式>`。
+   - 計時快照（30 章「待命」與「顯示移動範圍」）呼叫不到的函式，由判斷者以 `tools/state_snap/` 補拍狀態快照：規格寫在
+     `tests/timing/snap/`（存檔、按鍵排程、檢查點、依 asm 寫的狀態檢查），計數規格以 `snapshot` 引用它；快照拍攝時與每次
+     使用前都要通過規格中的狀態檢查，不通過的快照不能拿來計數。計算類函式的第 2 層起始狀態到不了時同樣補拍
+     （emu 規格以 `snapshot` 引用）。戰場兩種快照實際會進入哪些函式，以 `python tools/state_snap/reach.py` 實跑得出。
+
+     ```
+     python tools/state_snap/state_snap.py take tests/timing/snap/<規格>.md
+     ```
+
    - 第 4、5 項的 `cases.py select --run`、`emu.py run`、`timing.py count`、`func_io.py run` 都以結束碼 0 為通過；`snap` 失敗
      表示快照的狀態檢查不符、不能拿來比對，`loops` 只產生證據。計數、指紋與快照的規則見 `tools/timing/_index.md`，輸入輸出差分的比對規則見
      `tools/func_io/_index.md`，模擬差分的比對規則見 `tools/emu/_index.md`。

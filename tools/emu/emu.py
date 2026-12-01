@@ -68,6 +68,8 @@ import layout as L  # noqa: E402
 import origout as O  # noqa: E402
 import snapshot  # noqa: E402
 import symbols as Y  # noqa: E402
+sys.path.insert(0, str(REPO / "tools" / "state_snap"))
+import state_snap as SS  # noqa: E402
 
 WORK = REPO / "workspace" / "emu"
 SNAP = WORK / "snap"
@@ -135,9 +137,20 @@ def chapters(text: str) -> list:
 sha1 = B.sha1
 
 
-def snap_path(snap_dir: Path, side: str, ch: int, ext: str) -> Path:
-    """The idle snapshot of a chapter (tools/emu starts from the battle's first wait)."""
-    return snap_dir / side / (B.snap_name("idle", ch) + ext)
+def snap_label(ch) -> str:
+    """Name of a snapshot of a spec: the idle snapshot of a chapter (an int; tools/emu starts
+    from the battle's first wait), or a state snapshot taken to order (its spec's path)."""
+    return SS.snap_name(ch) if isinstance(ch, str) else B.snap_name("idle", ch)
+
+
+def out_label(ch) -> str:
+    """Prefix of a snapshot's output files and report line: chNN, or the taken snapshot's name."""
+    return SS.snap_name(ch) if isinstance(ch, str) else "ch%02d" % ch
+
+
+def snap_path(snap_dir: Path, side: str, ch, ext: str) -> Path:
+    """A chapter's idle snapshot in snap_dir; a state snapshot in tools/state_snap's directory."""
+    return (SS.SNAP if isinstance(ch, str) else snap_dir) / side / (snap_label(ch) + ext)
 
 
 def snap(chs: list, sides: list, exe: Path | None = None, map_path: Path | None = None,
@@ -264,7 +277,12 @@ def parse_spec(md: str, where: str) -> Spec:
                     raise ValueError("returns %s" % "|".join(RETURN_BITS))
                 spec.returns = rest
             elif key == "snapshots":
-                spec.snapshots = chapters(rest)
+                spec.snapshots = [s for s in spec.snapshots if isinstance(s, str)] + chapters(rest)
+            elif key == "snapshot":
+                if not SS.is_state_spec(rest):
+                    raise ValueError("snapshot SPEC.md (a tools/state_snap spec, from the repo root)")
+                SS.load(rest)                       # the spec must exist and parse
+                spec.snapshots.append(rest)
             elif key == "arg":
                 spec.args.append("buf" if rest == "buf" else value_range(rest))
             elif key == "seed":
@@ -324,7 +342,15 @@ class Side:
                  snap_dir: Path = SNAP):
         self.name, self.syms, self.spec = name, syms, spec
         self.ram_path = snap_path(snap_dir, name, chapter, ".ram.gz")
+        if not snap_path(snap_dir, name, chapter, ".json").is_file():
+            raise RuntimeError("no %s snapshot %s in %s: %s" % (
+                name, snap_label(chapter), snap_path(snap_dir, name, chapter, "").parent,
+                "take it with tools/state_snap/state_snap.py take"
+                if isinstance(chapter, str) else "run `emu.py snap` first"))
         info = json.loads(snap_path(snap_dir, name, chapter, ".json").read_text(encoding="utf-8"))
+        if isinstance(chapter, str):            # checked against its own spec before use
+            exe = dosrun.ORIGINAL_EXE if name == "orig" else snap_dir / name / "FD2.EXE"
+            SS.verify(chapter, name, SS.SNAP / name / snap_label(chapter), exe, syms)
         self.layout = L.Layout.from_json(info["objects"])
         with gzip.open(self.ram_path) as f:
             self.ram = f.read()
@@ -590,9 +616,9 @@ def compare(spec: Spec, a: Side, b: Side, ra: dict, rb: dict, ignore: dict) -> d
 
 
 def print_report(ch: int, rep: dict) -> None:
-    print("ch%02d: runs=%d behaviour_mismatch=%d input_inconsistent=%d not_ok=%d status=%s "
+    print("%s: runs=%d behaviour_mismatch=%d input_inconsistent=%d not_ok=%d status=%s "
           "distinct_outcomes=%d steps=%s original=%s" % (
-              ch, rep["runs"], len(rep["behaviour_mismatch"]), len(rep["input_inconsistent"]),
+              out_label(ch), rep["runs"], len(rep["behaviour_mismatch"]), len(rep["input_inconsistent"]),
               len(rep["not_ok"]), dict(rep["status"]), rep["distinct_outcomes"], rep["steps"],
               rep.get("original")))
     if rep["ignored"]:
@@ -634,22 +660,22 @@ def run_function(spec: Spec, chs: list, snap_dir: Path = SNAP, out_dir: Path | N
         for s in SIDES:
             side = Side(s, ch, syms[s], spec, snap_dir)
             if side.exe_sha1 != exe_sha[s]:
-                raise RuntimeError("%s ch%02d: the snapshot was taken with another EXE; snap again"
-                                   % (s, ch))
+                raise RuntimeError("%s %s: the snapshot was taken with another EXE; snap again"
+                                   % (s, out_label(ch)))
             sides[s] = side
-            out = out_dir / ("ch%02d.%s.tsv" % (ch, s))
-            job = out_dir / ("ch%02d.%s.job" % (ch, s))
+            out = out_dir / ("%s.%s.tsv" % (out_label(ch), s))
+            job = out_dir / ("%s.%s.job" % (out_label(ch), s))
             n = write_job(side, spec, side.ram_path, out, job, mutate if s == "rebuild" else ())
             marker = "EmuRun runs=%d " % n
             if s == "orig":
-                how = O.run(HERE / "EmuRun.java", marker, OUT_NAMESPACE, B.snap_name("idle", ch),
+                how = O.run(HERE / "EmuRun.java", marker, OUT_NAMESPACE, snap_label(ch),
                             side.ram, job, post_script, both=both)
             else:
                 O.run_script(post_script, HERE / "EmuRun.java", job, marker)
             raw[s] = read_output(out)
         rep = compare(spec, sides["orig"], sides["rebuild"], raw["orig"], raw["rebuild"], ignore)
         rep["original"] = how
-        (out_dir / ("ch%02d.report.json" % ch)).write_text(json.dumps(
+        (out_dir / ("%s.report.json" % out_label(ch))).write_text(json.dumps(
             {k: (dict(v) if isinstance(v, Counter) else v) for k, v in rep.items()}, indent=1),
             encoding="utf-8")
         reports[ch] = rep

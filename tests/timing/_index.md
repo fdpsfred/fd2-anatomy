@@ -11,12 +11,19 @@
 | `save_compute_checksum.md` | 30 份真實存檔各算一次校驗 | `fd2_save_compute_checksum` |
 | `save_crypt_buffer.md` | 30 份真實存檔各解密一次、再加密解出的明文一次 | `fd2_save_crypt_buffer` |
 | `apply_palette_remap_run.md` | 30 章待命快照，施法特效用的 10 張換色表各換一列 | `fd2_apply_palette_remap_run` |
+| `close_settings_dialog_with_slide.md` | 補拍快照 `snap/battle_field_menu.md`，以選單自己的兩個陣列呼叫一次 `fd2_close_settings_dialog_with_slide` | `fd2_close_settings_dialog_with_slide`、`fd2_restore_dialog_area_from_buffer` |
+| `animate_dialog_page_advance_collapse.md` | 補拍快照 `snap/battle_march_prompt.md`，呼叫一次 `fd2_animate_dialog_page_advance_collapse` | `fd2_animate_dialog_page_advance_collapse` |
+| `animate_chapter_intro_dialog_wings.md` | 補拍快照 `snap/town_shop_menu.md`，呼叫一次 `fd2_animate_chapter_intro_dialog_wings(1)` | `fd2_animate_chapter_intro_dialog_wings` |
+
+計時快照呼叫不到的函式從 `tools/state_snap/` 補拍的狀態快照出發；補拍規格與它們的情境列在 `snap/_index.md`。
 
 執行：
 
 ```
 python tools/timing/timing.py snap
 python tools/timing/timing.py count tests/timing/save_crypt_buffer.md --sides orig,rebuild
+python tools/state_snap/state_snap.py take tests/timing/snap/battle_field_menu.md
+python tools/timing/timing.py count tests/timing/close_settings_dialog_with_slide.md --sides orig,rebuild
 ```
 
 追蹤的函式在 src/ 還只有可攜 C 時，先以 `python tools/src_ghidra_refine/proto_asmalign_build.py asm` 建置試做組語版，再把它當成 `名稱=EXE,MAP` 邊（`proto_asmalign_build.side_text("asm")` 給出這個字串；含逗號，所以邊之間用 `;` 分隔）拍快照，然後以 `--sides orig,asm` 計數。

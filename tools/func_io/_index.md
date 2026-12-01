@@ -54,7 +54,7 @@
 
 | 寫法 | 意思 |
 | --- | --- |
-| `snapshot 狀態 章` | 唯一的快照：狀態 `idle` 或 `range`、一個章 |
+| `snapshot 狀態 章`、`snapshot 規格.md` | 唯一的快照：狀態 `idle` 或 `range`、一個章；或 `tools/state_snap/` 依這份補拍規格（相對 repo 根目錄）拍的狀態快照（`state_snap.py take`，從 `tools/state_snap/` 的目錄讀），開啟時以它自己規格中的狀態檢查與這一邊的 EXE 驗證 |
 | `log 函式 參數...` | 在原版快照上執行的驅動呼叫，參數是 `tools/timing` 的運算式；可寫多行 |
 | `from 函式 參數規格...` | 驅動呼叫中這個函式的每個不同呼叫都是一個案例；每個參數一項：`value`、`zero`、`copy:長度` |
 | `vary 函式 第幾個參數 值...` | 這個函式的每個 `from` 案例，另把該取值參數換成每個值各跑一次 |

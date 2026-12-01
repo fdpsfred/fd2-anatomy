@@ -63,6 +63,9 @@ import layout as L  # noqa: E402
 import origout as O  # noqa: E402
 import snapshot  # noqa: E402
 import symbols as Y  # noqa: E402
+sys.path.insert(0, str(REPO / "tools" / "state_snap"))
+import frames as FR  # noqa: E402
+import state_snap as SS  # noqa: E402
 
 WORK = REPO / "workspace" / "timing"
 SNAP = WORK / "snap"
@@ -75,7 +78,13 @@ CALLCOUNT = HERE / "CallCount.java"
 # the snapshot states and their checks live in tools/emu/battlesnap.py, shared with emu and func_io
 STATES, STATE_KEYS = B.STATES, B.STATE_KEYS
 read_state, check_state = B.read_state, B.check_state
-schedule_text, snap_name, sha1 = B.schedule_text, B.snap_name, B.sha1
+schedule_text, sha1 = B.schedule_text, B.sha1
+
+
+def snap_name(state: str, ch: int) -> str:
+    """File name (without extension) of a snapshot: a battle state of a chapter, or a state
+    snapshot taken to order, named by its spec's path (tools/state_snap/; chapter 0)."""
+    return SS.snap_name(state) if SS.is_state_spec(state) else B.snap_name(state, ch)
 
 RAM_SIZE, BUF_STRIDE = E.RAM_SIZE, E.BUF_STRIDE
 
@@ -179,7 +188,8 @@ def snap(chs: list, side_texts: list, jobs: int = 4, snap_dir: Path = SNAP) -> l
 
 # --- spec ------------------------------------------------------------------------------------
 
-TERM = re.compile(r"^(?:(0x[0-9A-Fa-f]+|\d+)|buf(\d+)|&([A-Za-z_$][\w$]*)|\*([A-Za-z_$][\w$]*))$")
+TERM = re.compile(r"^(?:(0x[0-9A-Fa-f]+|\d+)|buf(\d+)|&([A-Za-z_$][\w$]*)|\*([A-Za-z_$][\w$]*)"
+                  r"|frame:([A-Za-z_$][\w$]*):(\d+))$")
 ITEM = re.compile(r"^(?:arg(\d+):(v|a|x|h(?:0x[0-9A-Fa-f]+|\d+))|reg:([A-Z]{2,3}):(v|a|h(?:0x[0-9A-Fa-f]+|\d+))"
                   r"|mem:([A-Za-z_$][\w$]*)\+(0x[0-9A-Fa-f]+|\d+):(0x[0-9A-Fa-f]+|\d+)|(seq)|(drv))$")
 REGS = {"EAX", "EBX", "ECX", "EDX", "ESI", "EDI", "EBP", "ESP"}
@@ -213,13 +223,14 @@ def check_expr(expr: str) -> None:
             raise ValueError("bad term %r in %r" % (t, expr))
 
 
-def eval_expr(expr: str, lin, dword) -> int:
+def eval_expr(expr: str, lin, dword, frame=None) -> int:
     """Value of an argument expression; lin(name) = linear address of a static, dword(a) = the
-    32-bit value at linear address a in the snapshot."""
+    32-bit value at linear address a in the snapshot, frame(fn, i) = stack argument i of the
+    innermost call of fn on the snapshot's call chain (tools/state_snap/frames.py)."""
     v = 0
     for t in split_terms(expr):
         if t.startswith("[") and t.endswith("]"):
-            v += dword(eval_expr(t[1:-1], lin, dword))
+            v += dword(eval_expr(t[1:-1], lin, dword, frame))
             continue
         m = TERM.match(t)
         if m.group(1):
@@ -228,8 +239,12 @@ def eval_expr(expr: str, lin, dword) -> int:
             v += RAM_SIZE + int(m.group(2)) * BUF_STRIDE
         elif m.group(3):
             v += lin(m.group(3))
-        else:
+        elif m.group(4):
             v += dword(lin(m.group(4)))
+        else:
+            if frame is None:
+                raise ValueError("%s: no call chain to take frame: terms from" % expr)
+            v += frame(m.group(5), int(m.group(6)))
     return v & 0xFFFFFFFF
 
 
@@ -259,6 +274,11 @@ def parse_spec(md: str, where: str) -> Spec:
                 if len(f) != 3 or f[1] not in STATES:
                     raise ValueError("snapshots STATE CHAPTERS (STATE: %s)" % "|".join(STATES))
                 spec.snapshots += [(f[1], c) for c in E.chapters(f[2])]
+            elif key == "snapshot":
+                if len(f) != 2 or not SS.is_state_spec(f[1]):
+                    raise ValueError("snapshot SPEC.md (a tools/state_snap spec, from the repo root)")
+                SS.load(f[1])                       # the spec must exist and parse
+                spec.snapshots.append((f[1], 0))
             elif key == "call":
                 if len(f) < 2:
                     raise ValueError("call FUNCTION ARG...")
@@ -331,6 +351,18 @@ class Snap:
     def __init__(self, side: str, state: str, ch: int, exe: Path, syms: Y.Symbols,
                  snap_dir: Path = SNAP):
         self.side, self.state, self.ch, self.syms = side, state, ch, syms
+        self._frames = None
+        if SS.is_state_spec(state):
+            # a state snapshot lives in tools/state_snap's own directory; it is checked against
+            # its spec and against this side's EXE (state_snap.verify)
+            base = SS.SNAP / side / snap_name(state, ch)
+            self.ram_path = Path(str(base) + ".ram.gz")
+            if not Path(str(base) + ".json").is_file():
+                raise RuntimeError("no %s snapshot %s in %s: take it with "
+                                   "tools/state_snap/state_snap.py take" % (side, base.name, base.parent))
+            self.ram, self.layout, info = SS.verify(state, side, base, exe, syms)
+            self.facts = info["facts"]
+            return
         base = snap_dir / side / snap_name(state, ch)
         self.ram_path = Path(str(base) + ".ram.gz")
         info = json.loads(Path(str(base) + ".json").read_text(encoding="utf-8"))
@@ -359,6 +391,22 @@ class Snap:
 
     def code(self) -> L.Obj:
         return next(o for o in self.layout.objects if o.number == 1)
+
+    def frames(self) -> list:
+        """The snapshot's validated call chain (tools/state_snap/frames.py), outermost first."""
+        if self._frames is None:
+            self._frames = FR.chain(self.ram, self.layout, self.syms,
+                                    self.dword(self.lin("stack_low")),
+                                    self.dword(self.lin("stack_top")))
+        return self._frames
+
+    def frame_arg(self, fn: str, i: int) -> int:
+        """Stack argument i of the innermost call of fn on the snapshot's call chain."""
+        fr = FR.innermost(self.frames(), fn)
+        if fr is None:
+            raise ValueError("%s %s: %s is not on the call chain (%s)" % (
+                self.side, snap_name(self.state, self.ch), fn, " > ".join(FR.on_stack(self.frames()))))
+        return FR.arg(self.ram, fr, i)
 
     def token(self, v: int) -> str:
         """A pointer value as a layout-independent token."""
@@ -470,7 +518,7 @@ def write_job(spec: Spec, snap: Snap, out: Path, job: Path) -> tuple:
         lines.append("call %x %s" % (snap.lin(fn), ",".join("%x" % v for v in argv) or "-"))
     for step in spec.steps:
         if step[0] == "call":
-            call(step[1], [eval_expr(x, snap.lin, snap.dword) for x in step[2]])
+            call(step[1], [eval_expr(x, snap.lin, snap.dword, snap.frame_arg) for x in step[2]])
             calls += 1
         elif step[0] == "load":
             data = (REPO / step[2]).read_bytes()
@@ -650,11 +698,11 @@ def count(spec: Spec, side_names: list, out_dir: Path, snap_dir: Path = SNAP,
             log["expected_drivers"] = n
             logs[(state, ch, s)] = log
             done += 1
-            print("%d/%d %s %s (%s): drivers %d/%d %s, ins %d rep %d, tick %d marked %d" % (
+            print("%d/%d %s %s (%s): drivers %d/%d %s, ins %d rep %d, tick %d marked %s" % (
                 done, total, snap_name(state, ch), s, how, len(log["drivers"]), n,
                 sorted({d["status"].split("@")[0] for d in log["drivers"]}),
                 sum(d["ins"] for d in log["drivers"]), sum(d["rep"] for d in log["drivers"]),
-                sn.facts["bios_tick"], sn.facts["marked"]), flush=True)
+                sn.facts["bios_tick"], sn.facts.get("marked")), flush=True)
     base, others = side_names[0], side_names[1:]
     report = {"sides": side_names, "original": original, "snapshots": {}, "functions": {}}
     agg = {o: {fn: {"common": 0, "equal": 0, "mismatch": 0, "calls": [0, 0]} for fn in spec.tracks}
@@ -778,7 +826,7 @@ def main(argv=None) -> int:
         snaps = spec.snapshots
         if a.chapters:
             keep = set(E.chapters(a.chapters))
-            snaps = [s for s in snaps if s[1] in keep]
+            snaps = [s for s in snaps if s[1] in keep or SS.is_state_spec(s[0])]
         sides = a.sides.split(",")
         if len(sides) < 2:
             raise SystemExit("count needs two sides or more")

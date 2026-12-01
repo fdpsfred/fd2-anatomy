@@ -82,6 +82,7 @@
 | `function 名稱` | 必須是第一行 |
 | `returns value`、`returns 8`、`returns 16`、`returns void` | 回傳值是 EAX 的低幾個位元：`value`（同 `32`）全比、`8` 只比 AL、`16` 只比 AX、`void` 不比；判斷者依呼叫端怎麼用回傳值決定，預設 `value` |
 | `snapshots 2` | 起始快照的章：`1-30`、`1,5` 等 |
+| `snapshot 規格.md` | 起始快照是 `tools/state_snap/` 依這份補拍規格（相對 repo 根目錄）拍的狀態快照（`state_snap.py take`，從 `tools/state_snap/` 的目錄讀）；開啟時以它自己規格中的狀態檢查與這一邊的 EXE 驗證；輸出檔以快照名稱代替 `chNN`；可與 `snapshots` 並列 |
 | `arg 0-20`、`arg 3`、`arg buf` | 依序每個參數一行，取範圍內每個值；`buf` 是測試提供的輸出緩衝區（第 i 個參數在 RAM 之後 `0x1000000 + i × 0x100000`，初值為 0） |
 | `seed 0-63` | 每次執行前把 `data_fd2_shared_rng_seed` 設成範圍內每個值；不寫就不改種子 |
 | `patch 名稱+位移=HEX`、`patch *擁有者+位移=HEX` | 每次執行前寫入 |

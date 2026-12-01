@@ -110,8 +110,15 @@ def parse_spec(md: str, where: str) -> Spec:
         try:
             key = f[0]
             if key == "snapshot":
-                if len(f) != 3 or f[1] not in T.STATES or spec.snapshot:
-                    raise ValueError("one snapshot STATE CHAPTER (STATE: %s)" % "|".join(T.STATES))
+                if spec.snapshot:
+                    raise ValueError("one snapshot")
+                if len(f) == 2 and T.SS.is_state_spec(f[1]):
+                    T.SS.load(f[1])                 # a state snapshot taken to order
+                    spec.snapshot = (f[1], 0)
+                    continue
+                if len(f) != 3 or f[1] not in T.STATES:
+                    raise ValueError("one snapshot STATE CHAPTER (STATE: %s) or snapshot SPEC.md"
+                                     % "|".join(T.STATES))
                 ch = E.chapters(f[2])
                 if len(ch) != 1:
                     raise ValueError("one chapter")
@@ -312,7 +319,7 @@ def build_cases(spec: Spec, snap: T.Snap, out_dir: Path, both: bool = False) -> 
             elif b[0] == "file":
                 bufs[i] = ("data", (REPO / b[1]).read_bytes())
             else:
-                a = T.eval_expr(b[2], snap.lin, snap.dword)
+                a = T.eval_expr(b[2], snap.lin, snap.dword, snap.frame_arg)
                 bufs[i] = ("data", snap_bytes(snap, a, b[1], "case %s buf%d" % (c.name, i)))
             if len(bufs[i][1]) > BUF_STRIDE:
                 raise ValueError("case %s buf%d: %d bytes do not fit a buffer" % (c.name, i, len(bufs[i][1])))
@@ -615,7 +622,7 @@ def run(spec: Spec, side_names: list, out_dir: Path, snap_dir: Path = SNAP,
         print("%d/%d %s (%s): %d cases, %d steps" % (k, len(sides), n, how, len(cases), sum(
             c["steps"] for r in recs[n].values() for c in r["calls"])), flush=True)
     base = side_names[0]
-    report = {"snapshot": "%s_ch%02d" % spec.snapshot, "sides": side_names, "original": original,
+    report = {"snapshot": T.snap_name(*spec.snapshot), "sides": side_names, "original": original,
               "cases": [c.name for c in cases], "compare": {}, "functions": {}}
     ok = True
     for o in side_names[1:]:

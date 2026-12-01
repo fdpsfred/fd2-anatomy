@@ -19,6 +19,7 @@
   - `range`：`Enter` 之後，移動範圍顯示中；另外涵蓋 `fd2_tile_blit_24x24_remap`（`fd2_composite_battle_tile_map` 依每格 byte +3 選繪製函式，`0xFF` 以外是顯示中的移動範圍）。
 - 每張快照以 `tools/emu/layout.py` 驗證重定位後，讀出並檢查狀態：章節（從 0 起算）、第 1 回合、play-active 為 1、已讀鍵數等於該檢查點、戰場地圖與圖塊圖形指標在 RAM 內、地圖中帶 marker（byte +3 不是 `0xFF`）的格數待命時為 0、顯示範圍時大於 0；BIOS tick（`0x46C`）一併記錄。不符就失敗，不寫入快照。
 - 同一檢查會在每次使用前重做（`count` 開快照時），並要求讀出的狀態與拍攝時記錄的完全相同、快照的 EXE SHA-1 等於該邊現在的 EXE。停在錯誤畫面的快照（例如片頭）不會被拿來計數。
+- 兩種計時快照都呼叫不到的函式，以 `tools/state_snap/` 補拍狀態快照（規格在 `tests/timing/snap/`），規格以 `snapshot 規格.md` 引用；補拍快照從 `tools/state_snap/` 的目錄讀，開啟時改以它自己規格中的狀態檢查與這一邊的 EXE 驗證（`state_snap.verify`），原版那一張取自它自己的共用快取。
 - 邊：`orig`（原版）、`rebuild`（目前 src/ 的正式建置，附 map；手寫組語函式是組語版，跑組語逐條比對關卡）、`c`（同一份 src/ 加 `-DFD2_PORTABLE_C` 的建置：手寫組語函式是可攜 C 版，不跑關卡）、或 `名稱=EXE,MAP`。兩個建置的輸出在 `workspace/timing/snap/build/` 與 `build_c/`。EXE 與 map 複製到 `workspace/timing/snap/<邊>/`；同名的邊換了 EXE 再拍時，舊快照整批刪除。
 - 輸出：`workspace/timing/snap/<邊>/<狀態>_chNN.ram.gz`（客體 RAM）與 `.json`（物件配置、重定位檢查、EXE SHA-1、檢查點的 tick、狀態事實、`tools/wgd` 讀出的遊戲狀態）。兩種狀態都通過檢查才寫出。
 
@@ -44,6 +45,7 @@
 | 寫法 | 意思 |
 | --- | --- |
 | `snapshots 狀態 章` | 起始快照，狀態 `idle` 或 `range`，章如 `1-30`、`2,5`；可寫多行 |
+| `snapshot 規格.md` | 起始快照是 `tools/state_snap/` 依這份補拍規格（相對 repo 根目錄）拍的狀態快照；可與 `snapshots` 並列 |
 | `call 函式 參數...` | 驅動呼叫；每個參數是一個運算式 |
 | `load bufN 路徑` | 把檔案（相對 repo 根目錄）的 bytes 寫進測試緩衝區 N |
 | `ani 路徑 編號 bufN 函式` | ANI.DAT 第「編號」段動畫的每一格：原始資料寫進緩衝區 N，再呼叫 `函式(解碼區塊數, bufN)`；格式依 `src/anim/anispell.c` 的讀法 |
@@ -53,7 +55,7 @@
 
 `call`、`load`、`ani` 依寫的順序執行。測試緩衝區 N 在 RAM 之後 `0x1000000 + N × 0x100000`，初值為 0。
 
-參數運算式是以 `+` 相加的項：數字、`bufN`（緩衝區位址）、`&名稱`（全域的位址）、`*名稱`（全域的 32 位元值）、`[運算式]`（該位址的 32 位元值）。
+參數運算式是以 `+` 相加的項：數字、`bufN`（緩衝區位址）、`&名稱`（全域的位址）、`*名稱`（全域的 32 位元值）、`[運算式]`（該位址的 32 位元值）、`frame:函式:I`（快照呼叫鏈上這個函式最內層一次被呼叫時的第 I 個堆疊參數，從 0 起算；呼叫鏈的還原與限制見 `tools/state_snap/_index.md`；函式不在鏈上就拒絕）。運算式在驅動呼叫執行前從快照讀值。
 
 指紋項：
 
@@ -77,7 +79,7 @@
 
 ## 驗收
 
-`tests/timing/` 的五份規格涵蓋[規劃票 20](../../.scratch/src-ghidra-refine/issues/20-handwritten-asm-alignment-prototype.md)試做的手寫組語函式與存檔加解密。手寫組語函式在組語版上，相同輸入的每次呼叫計數等於原版：src/ 已有組語版的函式（`tests/asm_align/functions.tsv` 的 `asm` 列）以正式建置（`rebuild` 邊）比對，其餘以 `tools/src_ghidra_refine/proto_asmalign_build.py asm` 從目前的 src/ 產生的試做組語版（以 `asm=EXE,MAP` 邊傳入）比對。30 章兩邊共 120 張計時快照都通過狀態檢查（待命時 marker 為 0；顯示範圍時每章 19～76 格）。
+`tests/timing/` 中用戰場快照的五份規格涵蓋[規劃票 20](../../.scratch/src-ghidra-refine/issues/20-handwritten-asm-alignment-prototype.md)試做的手寫組語函式與存檔加解密。手寫組語函式在組語版上，相同輸入的每次呼叫計數等於原版：src/ 已有組語版的函式（`tests/asm_align/functions.tsv` 的 `asm` 列）以正式建置（`rebuild` 邊）比對，其餘以 `tools/src_ghidra_refine/proto_asmalign_build.py asm` 從目前的 src/ 產生的試做組語版（以 `asm=EXE,MAP` 邊傳入）比對。30 章兩邊共 120 張計時快照都通過狀態檢查（待命時 marker 為 0；顯示範圍時每章 19～76 格）。
 
 | 規格 | 比到的呼叫（原版 / 組語版） | 結果 |
 | --- | --- | --- |
@@ -91,15 +93,16 @@
 - `remap` 的換色表依動畫相位選出、兩邊常常不同；判斷者依原版 asm 確認它的執行路徑只取決於串流與行寬，所以指紋不含換色表（理由寫在規格中）。
 - 17 個手寫組語函式中有 13 個以真實輸入比到計數。其餘 4 個是 ANI 的區塊處理函式（`palette_fill_byte`、`palette_load_rle`、`palette_load_run_pairs`、`row_copy_literal`）：它們只能經由解碼器的分派表進入，解碼器唯一的輸入是 ANI.DAT，而 ANI.DAT 的 289 格在兩邊都沒有用到這 4 種區塊，所以遊戲中不會執行它們、不影響可觀察的時序，也沒有真實輸入可比對（引用鏈的 asm 位址見規格）。
 - 正式建置在 `save_compute_checksum`、`save_crypt_buffer`、`apply_palette_remap_run` 三份規格上全部相等；仍只有可攜 C 的 `passthrough` 與 `remap` 計數與原版不相等，比對會回報不一致（測試確認）。
+- 另三份規格從補拍狀態快照出發（`close_settings_dialog_with_slide`、`animate_dialog_page_advance_collapse`、`animate_chapter_intro_dialog_wings`），驅動呼叫在兩邊都執行完、目標函式在兩邊都被呼叫並比對。
 
 ## 測試
 
 `python tools/timing/test_timing.py`：需要 DOSBox-X、Watcom、LLVM（送鍵 TSR）與開著 FD2.LE 的 Ghidra。每次從 src/ 建置重建版，並以 `proto_asmalign_build.py asm` 建置試做組語版（以 `asm=EXE,MAP` 邊傳入），在清空的 `workspace/timing/test/` 拍 CH02 三邊的兩種快照（原版取自共用快取，沒有時拍並存入），不假設暫存區已有資料。以工具沒用到的資料交叉檢查：
 
 - 計數模擬器：手寫機器碼的已知計數（`ECX` 為 0、1、2、5、300 的 `REP MOVSB`、前綴在 REP 之前、`REP MOVSD`、沒有 REP 的字串指令、`F3 90` 不是字串指令）；追蹤的參數、序號、驅動序號、自己彈出參數的 `RET 4`、`stub` 不執行並切分畫格、逐函式歸屬的總和；三種雜湊與手算的 FNV-1a 相同；`maxsteps`、`INT 21h` 停下且之後的驅動呼叫不執行；未返回的被追蹤呼叫被回報。
-- 規格：`tests/timing/` 的規格都能解析；各種寫錯的規格被拒絕；運算式；ANI 每段動畫逐格走完正好停在檔案目錄表的下一段起點。
+- 規格：`tests/timing/` 的規格都能解析（補拍快照的 `snapshot` 與 `frame:` 的解析與運算由 `tools/state_snap/test_state_snap.py` 測）；各種寫錯的規格被拒絕；運算式；ANI 每段動畫逐格走完正好停在檔案目錄表的下一段起點。
 - 快照：三邊兩種狀態的事實與 `tools/wgd` 的狀態讀取（原版依 `src/include/` 的宣告、建置依 map，另一條路徑讀同一份 RAM）相同；狀態檢查的每條規則；放錯狀態或章節的快照、拍攝後被改過的紀錄、別的 EXE 的快照都被拒絕；排程的兩個檢查點落在 `Esc` 與 `Enter` 前。
 - `ret_pop`：手造的兩條路徑、不一致、沒有 RET、共用 epilogue、間接跳躍、跳出 code 物件；原版每個函式與 Ghidra 的反組譯對照，Ghidra 列出一致 RET 的函式不會給出不同的值。
-- 計數：比對規則（相同、不相等、一邊不唯一、只在一邊）；CH02 每份規格試做組語版與原版全部一致；追蹤的函式在 src/ 都已有組語版的規格，重建版與原版全部一致；重建版仍是可攜 C 的圖塊函式被比出不相等；逐函式歸屬加總等於總數、被追蹤呼叫不超過總數、同一工作重跑結果相同。
-- 原版輸出的快取：CH02 每份規格以「兩邊都跑」（`--both`）、預設（第一次可能產生並存入）、預設（必定取自快取）各跑一次，後兩次的報告（`original` 欄以外）與原版輸出（牆鐘毫秒欄以外）都和兩邊都跑時相同。以位址保存：手寫的工作檔與輸出上，名稱都換成位址記號、改名後記號相同（`fn` 行的順序改變也相同）、換位址則不同，讀出時換回這次的名稱（同址兩名取最後一個）並依名稱重排 `F`、`S` 行；實跑時把命名來源（原版符號表）的每個函式改名，一半改成排在最前、一半排在最後（不改 Ghidra），並在規格中換成新名稱：原版輸出仍取自快取，被追蹤呼叫、逐函式計數與 `stub` 計數顯示新名稱、數值不變，每個畫格的 `F` 行依新名稱排序，整份輸出等於把舊輸出的名稱換成新名稱。
+- 計數：比對規則（相同、不相等、一邊不唯一、只在一邊）；CH02 每份用戰場快照的規格試做組語版與原版全部一致；追蹤的函式在 src/ 都已有組語版的規格，重建版與原版全部一致；重建版仍是可攜 C 的圖塊函式被比出不相等；逐函式歸屬加總等於總數、被追蹤呼叫不超過總數、同一工作重跑結果相同。
+- 原版輸出的快取：CH02 每份用戰場快照的規格以「兩邊都跑」（`--both`）、預設（第一次可能產生並存入）、預設（必定取自快取）各跑一次，後兩次的報告（`original` 欄以外）與原版輸出（牆鐘毫秒欄以外）都和兩邊都跑時相同。以位址保存：手寫的工作檔與輸出上，名稱都換成位址記號、改名後記號相同（`fn` 行的順序改變也相同）、換位址則不同，讀出時換回這次的名稱（同址兩名取最後一個）並依名稱重排 `F`、`S` 行；實跑時把命名來源（原版符號表）的每個函式改名，一半改成排在最前、一半排在最後（不改 Ghidra），並在規格中換成新名稱：原版輸出仍取自快取，被追蹤呼叫、逐函式計數與 `stub` 計數顯示新名稱、數值不變，每個畫格的 `F` 行依新名稱排序，整份輸出等於把舊輸出的名稱換成新名稱。
 - 畫格迴圈：`src/` 中每個讀 BIOS tick 的函式都被找到，`__delay` 是 DOS 時間的忙等；`fd2_wait_for_input_v2` 的鍵盤等待迴圈是 `fd2_tile_blit_24x24_passthrough` 的 `direct` 畫格迴圈；ANI 播放迴圈經 `fd2_delay_ms` 的 `JMP` 走到 `__delay`；只經由呼叫表進入的 `fd2_render_summon_aura_sprite_ring` 與 ANI 區塊處理函式經 `~` 標記的表呼叫出現在畫格迴圈中。

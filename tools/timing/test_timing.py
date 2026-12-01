@@ -45,6 +45,10 @@ SIDES = ["orig", "asm", "rebuild"]
 LIVE = {}
 SPECS = sorted((REPO / "tests" / "timing").glob("*.md"))
 SPECS = [p for p in SPECS if p.name != "_index.md"]
+# the specs that start from the battle snapshots: the CH02 counts below run on them; a spec on a
+# state snapshot taken to order is tested by tools/state_snap/test_state_snap.py
+BATTLE_SPECS = [p for p in SPECS if all(
+    st in T.STATES for st, _ in T.parse_spec(p.read_text(encoding="utf-8"), str(p)).snapshots)]
 PROTO = REPO / "tools" / "src_ghidra_refine" / "proto_asmalign_build.py"
 sys.path.insert(0, str(PROTO.parent))
 sys.path.insert(0, str(REPO / "tools" / "asm_align"))
@@ -426,7 +430,7 @@ class CountTest(unittest.TestCase):
     def test_asm_equals_original(self):
         """CH02: the hand-assembly build counts the same per call as the original in all four
         specs (the composite frame on both states)."""
-        for p in SPECS:
+        for p in BATTLE_SPECS:
             s = T.parse_spec(p.read_text(encoding="utf-8"), str(p))
             snaps = [x for x in s.snapshots if x[1] == CH] or [(s.snapshots[0][0], CH)]
             rep = T.count(s, ["orig", "asm"], TEST / "out" / p.stem, SNAP, snaps)
@@ -438,7 +442,7 @@ class CountTest(unittest.TestCase):
         """CH02: the production build counts the same per call as the original in every spec
         whose tracked functions all have an asm version in src/ (the judge's asm rows)."""
         asm, done = set(asm_align.asm_functions()), []
-        for p in SPECS:
+        for p in BATTLE_SPECS:
             s = T.parse_spec(p.read_text(encoding="utf-8"), str(p))
             if not set(s.tracks) <= asm:
                 continue
@@ -486,7 +490,7 @@ class CountTest(unittest.TestCase):
     def test_cached_original_equals_both(self):
         """CH02, every spec: with the original's output from the shared cache, the report and the
         original's output (but the wall-clock ms) are the same as with both sides run."""
-        for p in SPECS:
+        for p in BATTLE_SPECS:
             with self.subTest(p.name):
                 s = T.parse_spec(p.read_text(encoding="utf-8"), str(p))
                 snaps = [x for x in s.snapshots if x[1] == CH] or [(s.snapshots[0][0], CH)]
