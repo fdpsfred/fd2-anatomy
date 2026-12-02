@@ -1397,27 +1397,14 @@ Tick-state local (last_tick) is held in ESI but is SEEDED from the INCOMING ESI 
 Caller: fd2_wait_for_action_target_input.
 
 === 00012e38 [PLATE]
-fd2_read_tile_attribute_at_pos(world_x, world_y, out_buf) — unpack battle-map tile metadata + attribute flags into an 8-byte caller-supplied buffer.
+fd2_read_tile_attribute_at_pos @ 0x12E38
 
-Body:
-  __CHK(0xC);
-  tile_meta_addr = _battle_tile_map + (world_y * map_width_tiles + world_x) * 4;
-  sprite_idx     = *(ushort*)(tile_meta_addr + 4) & 0x3FF;          // 10-bit sprite id
-  terrain_byte   = *(byte*)  (tile_meta_addr + 6);                   // terrain class + flags
-  out_buf[+0 ushort] = sprite_idx;
-  out_buf[+2 ushort] = terrain_byte & 0x1F;                          // 5-bit terrain class only
-  attr_ptr = _tile_attribute_flags_buffer + sprite_idx * 4;
-  out_buf[+4 byte]   = attr_ptr[+0];                                 // 4-byte attribute flags
-  out_buf[+5 byte]   = attr_ptr[+1];
-  out_buf[+6 byte]   = attr_ptr[+2];
-  out_buf[+7 byte]   = attr_ptr[+3];
+Fills *info with what the battle map holds at tile (x, y): the tile id
+and the tile event number of the battle_tile, then a copy of the
+tile_attribute record of that tile id (its terrain class, pickup class,
+animation and layer flags, and battle cinematic background).
 
-Out-buf layout (8 bytes):
-  +0 ushort sprite_idx       — 10-bit (0..0x3FF) tile-sheet index
-  +2 ushort terrain_class    — 5-bit (0..0x1F) terrain type from battle_tile_map meta byte
-  +4..+7    tile_attr_flags  — full 4-byte attribute record (bit 0x08 anim, 0x80 renderable, 0x60 event class, etc.)
-
-Wide-xref accessor used everywhere a function needs to query tile properties (movement-cost lookup, event tile detection, cursor-overlay attribute check).
+x and y are not range-checked.
 
 === 00012eaa [PLATE]
 fd2_walk_step_down(char_idx) — animated 6-frame walk step DOWN (south, +1 y) for runtime_char[char_idx]. Sets facing = 0.
