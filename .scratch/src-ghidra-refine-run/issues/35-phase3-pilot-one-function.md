@@ -78,3 +78,11 @@ Blocked by: 34, 61, 62
   - `run_report.py` 把同一個 checkout 平行工作互等 DOSBox-X 名額的時間重複算成等待（等待比牆鐘還長）：改成重疊只算一次、自己占著名額時不算等待。
   - `test_merge_queue.py`、`test_plan.py`、`tools/classify_run/test_plan.py` 各有一處假設在有單位合併或改名之後不成立，已改。
 - 第二輪前半觀察到、沒有改動的事實：`fd2_portrait_blink_animation_step`（隨 tick 的眨眼動畫）在 21 個案例中「有沒有進入」與主線名單不同，區塊涵蓋率版的時間差會改變這類函式的進入與否，名單以最新一次執行為準；`fd2_dpmi_lock_region`、`fd2_dpmi_unlock_region` 跑了全部案例而改變的區塊仍沒有被執行到，列在「只做靜態 review」。
+- 第二輪續跑（workflow `wf_7ba354e0-05f`、`wf_a61062d7-cf4`、`wf_024340a6-df2`，`concurrency` 3）：再完成 6 個單位的兩條佇列（`fd2_check_char_status_immunity`、`fd2_score_spell_candidate`、`fd2_scatter_sprite_around_origin_with_random_offset`、`fd2_compute_equipped_stats_with_item_preview`、`fd2_calc_magic_damage` 的重看、`fd2_ai_score_item_use`），共 14 個單位已合併且已對齊；`fd2_walk_step_down`、`fd2_cycle_sprite_anim_with_bg_frames` 停在 `stopped`（worktree 保留），其餘 11 個沒有派出。里程碑還沒有跑到。
+- 續跑中找到並修正的流程問題（問題帳本第 9～11 則）：worktree 把改名紀錄簽出成 CRLF 而讓點名當掉（`rename_log.py` 容許 CRLF、`.gitattributes` 指定 LF）；模擬差分的規格不能為以位址接收輸入陣列的參數提供內容（`emu.py` 的 `patch bufN+位移=HEX`）；Ghidra 中回傳 double 的 CRT 數學函式帶著不存在的回傳指標參數（15 個函式依 asm 改成回傳 EDX:EAX，`rebuild_info/equivalence/watcom_abi.md`「CRT 數學函式的 double 回傳」）。
+- 續跑中回報、尚未解決的問題（等使用者決定方向）：
+  - 編譯器：`fd2_walk_step_down` 與 `fd2_cycle_sprite_anim_with_bg_frames` 的改寫者各自回報，原版的 for 迴圈形狀（先 `JMP` 到測試、遞增在測試之前、`JGE` 離開、本體結尾 `JMP` 回遞增）是 Watcom 9.5a 的 C++ 編譯器 WPP386 的輸出，建置用的 C 編譯器 WCC386 以同樣旗標產生的是測試在迴圈底部的排列，這兩個時序敏感函式的逐次呼叫計數因此無法以自然的 C 寫法等於原版。已獨立重現一例：主線的 `src/anim/aniwalk.c` 不改一字，`fd2_walk_path_animation_loop`（0x13488）以 WPP386 編譯的 34 條指令與 Ghidra 的反組譯逐條相同，以 WCC386 編譯是另一種排列。改寫者的粗略普查（未獨立驗證）：兩個編譯器都編得過的檔案中 438 個函式，兩邊都與原版相同 73 個、只有 WPP386 相同 16 個、只有 WCC386 相同 4 個；另有 20 個檔案目前不是合法的 C++。
+  - 組語函式的宣告（改寫者的推論，未獨立驗證）：呼叫 `fd2_update_palette_cycle_anim`（0x4DFCC）、`fd2_rle_blit_sprite`（0x4E63D）的函式在原版不把 EBX 當作跨呼叫保留的暫存器，加上 `#pragma aux ... modify [eax ebx ecx edx]` 才得到原版的暫存器配置。
+  - 快速通道的缺口：機器碼 `ALL SAME` 的時序敏感函式不要求逐次呼叫計數，已走快速通道合併的 `fd2_blit_rectangle`、`fd2_blit_money_digit_sprite` 沒有計數規格，計數是否等於原版沒有驗過。
+  - `fd2_cycle_sprite_anim_with_bg_frames` 的 worktree 有一個還沒合併的工具改動：`tools/timing` 的規格新增取 DAT 單筆資源的步驟（附測試）。
+  - `fd2_ai_score_item_use` 的改寫者回報一次沒有重現的建置失敗：同一個 worktree 有模擬差分在背景執行時 `build_fd2.py` 印出 FAIL，立刻重跑通過，組語逐條比對關卡花了 126 秒（平常約 1 秒），成因未確認。
