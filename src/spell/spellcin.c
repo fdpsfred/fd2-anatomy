@@ -283,72 +283,82 @@ void fd2_execute_variant_b_heal_cast(int caster, int spell_id, int n_targets,
 /* ----------------------------------------------------------------
  * fd2_scatter_sprite_around_origin_with_random_offset @ 0x21db2  (1 caller)
  *
- * Write one random polar-offset entry into the parallel (x, y, type) sprite
- * arrays for an AoE radial-scatter animation. Pure in-memory computation: it
- * touches no VRAM, only the three caller-supplied arrays and the shared RNG.
+ * Place one sprite of the radial sprite scatter at a random point around
+ * the scatter centre and give it a random rise speed. Only the three
+ * caller-supplied arrays and the shared RNG seed are written; nothing is
+ * drawn here.
  *
- * Per call (three RNG advances, in this exact order):
- *   rng1   = fd2_advance_rng_state();
- *   radius = (rng1 % 0x40) * scatter_range_max / 0x40 - 1;  // 0..(range-1)-ish
- *   rng2   = fd2_advance_rng_state();
- *   angle  = rng2 % 360;                                    // whole degrees
- *   x = origin_x + cos(angle deg) * radius;                 // polar -> Cartesian
- *   y = origin_y + sin(angle deg) * radius + (-8.0);        // -8 = isometric skew
- *   rng3   = fd2_advance_rng_state();
- *   type[index] = (rng3 % 8) + 1;                           // 1..8 shrink rate
+ *   scatter_range_max   upper bound of the scatter radius, in pixels.
+ *   sprite_idx          slot to fill in the three arrays; only the low
+ *                       byte is used.
+ *   sprite_x, sprite_y  int16 pixel coordinates of every sprite slot.
+ *   sprite_rise_speed   pixels each sprite slot rises per frame (the
+ *                       caller subtracts it from the slot's y).
+ *   origin_x, origin_y  scatter centre, in pixels.
  *
- * The angle is converted to radians by the binary's stored literal
- * data_fd2_graphics_radian_per_degree_const = 0.0174532 (a 7-digit pi/180
- * approximation, NOT full-precision pi/180), then fed to the Watcom math-lib
- * cos/sin. Both x and y are converted back to int by the FPU helper __CHP
- * (@0x377A4), which sets RC=round-toward-zero and FRNDINT before FISTP — i.e.
- * the binary TRUNCATES toward zero, so plain C (int) casts are exact here.
+ * Three RNG draws, in the original's order:
+ *   1. radius = (rng % 64) * scatter_range_max / 64 - 1 (signed divide):
+ *      a 64-step fraction of the range, so it lies in
+ *      -1 .. scatter_range_max - 2 for a positive range.
+ *   2. angle  = rng % 360, in whole degrees.
+ *   3. sprite_rise_speed[slot] = rng % AOE_SCATTER_RISE_SPEED_COUNT + 1.
+ * Between draws 2 and 3 the slot's position is stored:
+ *   sprite_x[slot] = origin_x + cos(angle) * radius
+ *   sprite_y[slot] = origin_y + sin(angle) * radius - 8.0
  *
- * Only the low byte of sprite_array_index selects the slot; the x/y arrays are
- * short[] (index*2) and the type array is byte[] (index).
+ * The angle is turned into radians with the stored literal
+ * data_fd2_graphics_radian_per_degree_const (0.0174532, a 7-digit
+ * approximation of pi/180) and passed to the Watcom math library's cos
+ * and sin as a double. Both sums are converted to int by the compiler
+ * helper __CHP (0x377A4), which rounds toward zero, exactly as a C
+ * (int) cast of a double does; the low 16 bits are stored.
  *
- * KNOWN DECOMPILER BUG: Ghidra's EAX-tracking loss made the decompile attribute
- * the first RNG result to the __CHK stack-probe return (iVar2). The assembly
- * (MOV EDX,EAX right after each CALL 0x4E893) proves all three values come from
- * the RNG; emitted accordingly.
+ * The original divides each RNG result with a signed IDIV where this
+ * takes an unsigned remainder. fd2_advance_rng_state returns the 16-bit
+ * seed zero-extended, so the dividend is never negative and both give
+ * the same remainder.
  *
- * Cdecl, 7 stack params; void return (explicit RET @0x21DB1, caller cleans the
- * 0x1c=28 arg bytes). The binary's __CHK(0x38) stack-probe prologue is
- * compiler-injected and omitted here. Sole caller: the orphan AoE executor
- * fd2_execute_aoe_spell_with_caster_portrait_radial_scatter @0x21BD0 (initial
- * scatter when a slot opens + re-scatter when a sprite rises off-screen).
+ * Its only caller is
+ * fd2_execute_aoe_spell_with_caster_portrait_radial_scatter (when a new
+ * slot opens, and again when a sprite has risen above
+ * AOE_SCATTER_RESCATTER_Y), which itself has no caller, so the original
+ * never executes this function. The original returns with the stored
+ * rise speed still in AL; the caller never reads it.
  * ---------------------------------------------------------------- */
 void fd2_scatter_sprite_around_origin_with_random_offset(
-    int scatter_range_max, int sprite_array_index,
-    uint32 sprite_x_array_addr, uint32 sprite_y_array_addr,
-    uint32 sprite_type_array_addr, int origin_x, int origin_y)
+    int scatter_range_max, int sprite_idx,
+    int16 *sprite_x, int16 *sprite_y, uint8 *sprite_rise_speed,
+    int origin_x, int origin_y)
 {
-    uint32 rng1;
-    uint32 rng2;
-    uint32 rng3;
+    uint32 radius_roll;
+    uint32 angle_roll;
+    uint32 rise_speed_roll;
     int    radius;
     int    angle_deg;
     double angle_rad;
-    uint32 index;
+    uint32 slot;
 
-    rng1 = fd2_advance_rng_state();
-    radius = ((int)(rng1 % 0x40) * scatter_range_max) / 0x40 - 1;
+    /* Radius: a random 64th of the range, less one pixel. */
+    radius_roll = fd2_advance_rng_state();
+    radius = ((int)(radius_roll % 0x40) * scatter_range_max) / 0x40 - 1;
 
-    rng2 = fd2_advance_rng_state();
-    angle_deg = (int)(rng2 % 0x168);
+    angle_roll = fd2_advance_rng_state();
+    angle_deg = (int)(angle_roll % 360);
     angle_rad = (double)angle_deg * data_fd2_graphics_radian_per_degree_const;
 
-    index = (uint32)sprite_array_index & 0xff;
+    slot = (uint32)sprite_idx & 0xff;
 
-    *(int16 *)(sprite_x_array_addr + index * 2) =
+    /* Polar to pixel coordinates, truncated toward zero. */
+    sprite_x[slot] =
         (int16)(int)((double)origin_x + cos(angle_rad) * (double)radius);
 
-    *(int16 *)(sprite_y_array_addr + index * 2) =
+    sprite_y[slot] =
         (int16)(int)((double)origin_y + sin(angle_rad) * (double)radius +
                      data_fd2_graphics_scatter_y_offset_neg8);
 
-    rng3 = fd2_advance_rng_state();
-    *(uint8 *)(sprite_type_array_addr + index) = (uint8)((rng3 % AOE_SCATTER_RISE_SPEED_COUNT) + 1);
+    rise_speed_roll = fd2_advance_rng_state();
+    sprite_rise_speed[slot] =
+        (uint8)((rise_speed_roll % AOE_SCATTER_RISE_SPEED_COUNT) + 1);
 }
 
 /* ----------------------------------------------------------------
@@ -424,8 +434,8 @@ void fd2_execute_aoe_spell_with_caster_portrait_radial_scatter(
         if ((int)(uint32)active_sprite_count < max_active_sprites) {
             fd2_scatter_sprite_around_origin_with_random_offset(
                 scatter_range_max, (int)(uint32)active_sprite_count,
-                (uint32)sprite_x_array, (uint32)sprite_y_array,
-                (uint32)sprite_type_array, origin_x, origin_y);
+                sprite_x_array, sprite_y_array,
+                sprite_type_array, origin_x, origin_y);
             active_sprite_count++;
         }
 
@@ -462,8 +472,8 @@ void fd2_execute_aoe_spell_with_caster_portrait_radial_scatter(
             if (new_y < AOE_SCATTER_RESCATTER_Y) {
                 fd2_scatter_sprite_around_origin_with_random_offset(
                     scatter_range_max, (int)idx,
-                    (uint32)sprite_x_array, (uint32)sprite_y_array,
-                    (uint32)sprite_type_array, origin_x, origin_y);
+                    sprite_x_array, sprite_y_array,
+                    sprite_type_array, origin_x, origin_y);
             }
         }
 

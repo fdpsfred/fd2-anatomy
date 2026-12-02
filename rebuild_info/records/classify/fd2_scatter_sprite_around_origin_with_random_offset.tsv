@@ -4,7 +4,7 @@ I:00021dcd:1	compiler_idiom	IDIV 前的 SAR EDX,31 符號擴展	00021dc6,00021dc
 S:00021dd2:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：散布半徑上限	00021dbc-00021dbe,00021dd2,00021dd7,00021ddc,00021dde	agent	兩次 PUSH 與 SUB ESP,0x24 後 ESP 為入口 −0x2C（__CHK 已彈出 0x38），+0x30 得 +4；乘上 rng%64 再除以 64 減 1 得散布半徑	
 I:00021dd9:1	compiler_idiom	IDIV 前的 SAR EDX,31 符號擴展	00021dd7,00021dd9,00021ddc	agent	EAX 是 (rng%64)*參數1 的乘積，EDX 右移 31 得高位，供 0x21DDC 的 IDIV EBX（除數 0x40）	
 S:00021ddf:W	local_var	框架 −0x14（int）：散布半徑 (rng%64)*上限/64 − 1	00021ddc,00021dde,00021ddf,00021e21	agent	ESP 為入口 −0x2C，+0x18 得 −0x14；0x21E21 時 ESP 同為 −0x2C，FILD [ESP+0x18] 讀回同一槽轉成浮點，對應 src/ 的 radius	
-I:00021dea:1	plain_value	整圈角度 360（度）：亂數 % 0x168 得 0～359 度，src/ 寫成字面值 0x168	00021de3,00021de8,00021dea,00021df2,00021df4	agent	EBX=0x168 當 0x21DF2 IDIV 的除數，只用餘數 EDX 當角度（度），之後乘 0x501F8 的度轉弧度係數；是單位換算的整圈度數	
+I:00021dea:1	plain_value	整圈角度 360（度）：亂數 % 0x168 得 0～359 度，src/ 寫成十進位字面值 360	00021de3,00021de8,00021dea,00021df2,00021df4	agent	EBX=0x168 當 0x21DF2 IDIV 的除數，只用餘數 EDX 當角度（度），之後乘 0x501F8 的度轉弧度係數；是單位換算的整圈度數	
 I:00021def:1	compiler_idiom	IDIV 前的 SAR EDX,31 符號擴展	00021de8,00021def,00021df2	agent	EDX 由第 2 次亂數 EAX 複製後右移 31，供 0x21DF2 的 IDIV EBX	
 S:00021df4:W	local_var	框架 −0x10（int）：散布角度（度，0～359）	00021df2,00021df4,00021df8	agent	ESP 為入口 −0x2C，+0x1C 得 −0x10；寫入 rng%360 後立即 FILD 讀回轉成浮點，對應 src/ 的 angle_deg	
 S:00021df8:R	local_var	框架 −0x10（int）：散布角度（度，0～359）	00021df4,00021df8,00021dfc	agent	FILD 讀回 0x21DF4 寫入的角度，乘 0x501F8 的度轉弧度係數 0.0174532	
