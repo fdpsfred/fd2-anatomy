@@ -91,7 +91,7 @@ void fd2_cast_earthquake_spell_with_screen_shake(
 
     for (y = 0; (int)y < (int)data_fd2_battle_map_height_tiles; y++) {
         for (x = 0; (int)x < (int)data_fd2_battle_map_width_tiles; x++) {
-            fd2_read_tile_attribute_at_pos(x, y, (uint32)tile_attr_buf);
+            fd2_read_tile_attribute_at_pos(x, y, (tile_info *)tile_attr_buf);
             *(uint32 *)((char *)tile_table + (y * SCALED_TILE_TABLE_COLS + x) * 4) =
                 (uint32)data_fd2_battle_scene_tile_gfx_ptr + (uint32)tile_attr_buf[0] * (TILE_SIZE * TILE_SIZE) + sizeof(tile_sheet_header);
         }
@@ -1113,7 +1113,7 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
     raw_damage_div_10 = (int32)portrait_x3 / 10;
 
     fd2_read_tile_attribute_at_pos((uint32)caster_char->pos_x,
-        (uint32)caster_char->pos_y, (uint32)tile_attr_buf);
+        (uint32)caster_char->pos_y, (tile_info *)tile_attr_buf);
     tile_attr_byte = tile_attr_buf[6];
     resolved_terrain =
         fd2_resolve_terrain_for_aoe_targets(n_targets, (uint8 *)target_idx_buf);
@@ -1398,7 +1398,7 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
      * attribute-flag byte at offset +6 is the background variant (read here
      * as [ESP+0x6] @0x2804e), same convention as the sibling above. */
     fd2_read_tile_attribute_at_pos((uint32)caster_char->pos_x,
-        (uint32)caster_char->pos_y, (uint32)tile_attr_buf);
+        (uint32)caster_char->pos_y, (tile_info *)tile_attr_buf);
     tile_attr_byte = tile_attr_buf[6];
 
     pTai_resource = (uint32)fd2_load_dat_resource(

@@ -33,7 +33,7 @@ void fd2_tick_tile_event_animations(void)
 
     for (row = 0; row < (int)data_fd2_battle_map_height_tiles; row++) {
         for (col = 0; col < (int)data_fd2_battle_map_width_tiles; col++) {
-            fd2_read_tile_attribute_at_pos(col, row, (uint32)tile_buf);
+            fd2_read_tile_attribute_at_pos(col, row, (tile_info *)tile_buf);
             tile_idx_combined = *(uint16 *)(tile_buf + 2);
             tile_attr_flags = tile_buf[4];
             if ((tile_attr_flags & TILE_ATTR_PICKUP_MASK) == TILE_ATTR_PICKUP_CHEST &&

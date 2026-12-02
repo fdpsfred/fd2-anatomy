@@ -823,7 +823,7 @@ void fd2_render_terrain_info_hud_panel(uint32 buf, uint32 stride)
 
     fd2_read_tile_attribute_at_pos(data_fd2_battle_cursor_world_x,
                                    data_fd2_battle_cursor_world_y,
-                                   (uint32)tile_attr);
+                                   (tile_info *)tile_attr);
     tile_attr_word = *(uint16 *)tile_attr;
     tile_attr2 = tile_attr[5];
 

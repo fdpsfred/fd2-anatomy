@@ -599,7 +599,7 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
 
     caster = &data_fd2_battle_runtime_char_array_ptr[caster_idx];
     fd2_read_tile_attribute_at_pos(caster->pos_x, caster->pos_y,
-                                   (uint32)tile_attr_buf);
+                                   (tile_info *)tile_attr_buf);
 
     cinematic_mode = (uint32)data_fd2_chapter_combat_cinematic_mode_per_chapter
                          [data_fd2_chapter_current_chapter_id];

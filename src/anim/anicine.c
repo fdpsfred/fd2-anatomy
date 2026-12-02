@@ -233,7 +233,7 @@ void fd2_play_figani_char_intro_animation(uint32 char_idx)
     ptr = malloc(COMPOSITE_AREA_SIZE);
     memset(dst, 0, SCREEN_SIZE);
     fd2_read_tile_attribute_at_pos(rt_char->pos_x, rt_char->pos_y,
-                                   (uint32)tile_attr);
+                                   (tile_info *)tile_attr);
     ptr_00 = fd2_load_dat_resource(
                  (uint32)data_fd2_string_resource_filename_tai_dat, 0, TAI_EMPTY);
     ptr_01 = fd2_load_dat_resource(
@@ -400,7 +400,7 @@ void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
          (p_spotlight->race_id != RACE_DEMON)) ||
         ((spotlight_terrain == 0) || (p_spotlight->form_id == CHAR_DAKSE))) {
         fd2_read_tile_attribute_at_pos(p_spotlight->pos_x, p_spotlight->pos_y,
-                                       (uint32)tile_attr);
+                                       (tile_info *)tile_attr);
         spotlight_terrain = tile_attr[6];
     }
 
@@ -415,7 +415,7 @@ void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
      * holding override(0) while [ESP+8] (defender_terrain) is reloaded to the
      * under-foot tile attribute. Tracking them separately preserves that split. */
     fd2_read_tile_attribute_at_pos(p_terrain->pos_x, p_terrain->pos_y,
-                                   (uint32)tile_attr);
+                                   (tile_info *)tile_attr);
     banner_term =
         data_fd2_chapter_combat_cinematic_mode_per_chapter
             [data_fd2_chapter_current_chapter_id];

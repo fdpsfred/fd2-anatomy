@@ -540,7 +540,7 @@ int fd2_ai_score_physical_attack(uint32 caster_idx, uint32 ctx_flag)
 
         if (fd2_check_char_status_immunity(caster_idx) != 0) {
             fd2_read_tile_attribute_at_pos(
-                cand_x, cand_y, (uint32)tile_buf);
+                cand_x, cand_y, (tile_info *)tile_buf);
             tile_id = tile_buf[5];
             effective_AP = attacker_AP
                 + (int)data_fd2_battle_tile_attr_ap_modifier_table
@@ -570,7 +570,7 @@ int fd2_ai_score_physical_attack(uint32 caster_idx, uint32 ctx_flag)
                 != 0) {
                 fd2_read_tile_attribute_at_pos(
                     (uint32)pTarget[0], (uint32)pTarget[1],
-                    (uint32)tile_buf);
+                    (tile_info *)tile_buf);
                 tile_id = tile_buf[5];
                 target_AP = target_AP
                     + (int)data_fd2_battle_tile_attr_ap_modifier_table

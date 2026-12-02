@@ -625,7 +625,7 @@ wait_input:
                 fd2_read_tile_attribute_at_pos(
                     data_fd2_battle_cursor_world_x,
                     data_fd2_battle_cursor_world_y,
-                    (uint32)tile_buf);
+                    (tile_info *)tile_buf);
                 if (move_cost[tile_buf[5]] == MOVEMENT_COST_IMPASSABLE) {
                     continue;
                 }

@@ -45,7 +45,7 @@ void fd2_handle_tile_event_interaction(uint32 char_idx)
     uint8   swapped_out_id;
 
     fd2_read_tile_attribute_at_pos(data_fd2_battle_cursor_world_x,
-        data_fd2_battle_cursor_world_y, (uint32)attr_scratch);
+        data_fd2_battle_cursor_world_y, (tile_info *)attr_scratch);
     tile_y_idx = (uint32)(int)*(int16 *)(attr_scratch + 2);
     tile_attr_byte = attr_scratch[4];
     tile_attr = (uint32)tile_attr_byte;
@@ -506,7 +506,7 @@ void fd2_open_tactical_overview_zoom(void)
     for (iy = 0; iy < (int)data_fd2_battle_map_height_tiles; iy++) {
         for (ix = 0; ix < (int)data_fd2_battle_map_width_tiles; ix++) {
             fd2_read_tile_attribute_at_pos((uint32)ix, (uint32)iy,
-                (uint32)attr_buf);
+                (tile_info *)attr_buf);
             tile_data_table[iy * SCALED_TILE_TABLE_COLS + ix] =
                 (uint32)data_fd2_battle_scene_tile_gfx_ptr +
                 (uint32)(*(uint16 *)attr_buf) * (TILE_SIZE * TILE_SIZE) + sizeof(tile_sheet_header);

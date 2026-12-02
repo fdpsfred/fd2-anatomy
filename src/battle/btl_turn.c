@@ -252,7 +252,7 @@ void fd2_check_tile_event_post_action(uint32 world_x, uint32 world_y,
     uint32 consequence_idx;
     uint32 event_type;
 
-    fd2_read_tile_attribute_at_pos(world_x, world_y, (uint32)tile_buf);
+    fd2_read_tile_attribute_at_pos(world_x, world_y, (tile_info *)tile_buf);
     if ((tile_buf[4] & TILE_ATTR_PICKUP_MASK) == 0) {
         terrain_class = *(uint16 *)(tile_buf + 2);
         if (terrain_class != 0) {

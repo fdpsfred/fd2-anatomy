@@ -68,7 +68,7 @@ int fd2_find_tile_with_attribute_match(uint32 target_tag, uint32 out_pos)
 
     for (y = 0; y < (int)data_fd2_battle_map_height_tiles; y++) {
         for (x = 0; x < (int)data_fd2_battle_map_width_tiles; x++) {
-            fd2_read_tile_attribute_at_pos(x, y, (uint32)tile_buf);
+            fd2_read_tile_attribute_at_pos(x, y, (tile_info *)tile_buf);
             secondary_attr = *(uint16 *)(tile_buf + 2);
             attr_flags = tile_buf[4];
             if ((attr_flags & TILE_ATTR_PICKUP_MASK) == TILE_ATTR_PICKUP_CHEST &&
@@ -813,7 +813,7 @@ char fd2_resolve_terrain_for_aoe_targets(int n_chars,
               + (uint32)target_idx_array[i] * RUNTIME_CHAR_SIZE;
         fd2_read_tile_attribute_at_pos((uint32)pChar[0],
                                        (uint32)pChar[1],
-                                       (uint32)tile_attr_buf);
+                                       (tile_info *)tile_attr_buf);
         immune = fd2_check_char_status_immunity(
                      (uint32)target_idx_array[i]);
         if (immune == 0 || fallback == 0) {

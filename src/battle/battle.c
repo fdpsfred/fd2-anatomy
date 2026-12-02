@@ -332,7 +332,7 @@ void fd2_calculate_combat_hit_outcome(uint32 attacker_idx,
     if (fd2_check_char_status_immunity(attacker_idx) == 0) {
         fd2_read_tile_attribute_at_pos(
             (uint32)pAttacker[0], (uint32)pAttacker[1],
-            (uint32)tile_attr_buf);
+            (tile_info *)tile_attr_buf);
         tile_id = tile_attr_buf[5];
         atk_ap = atk_ap +
             (int)(data_fd2_battle_tile_attr_ap_modifier_table[tile_id]
@@ -341,7 +341,7 @@ void fd2_calculate_combat_hit_outcome(uint32 attacker_idx,
     if (fd2_check_char_status_immunity(defender_idx) == 0) {
         fd2_read_tile_attribute_at_pos(
             (uint32)pDefender[0], (uint32)pDefender[1],
-            (uint32)tile_attr_buf);
+            (tile_info *)tile_attr_buf);
         tile_id = tile_attr_buf[5];
         def_dp = def_dp +
             (int)(data_fd2_battle_tile_attr_dp_modifier_table[tile_id]
@@ -564,35 +564,32 @@ uint8 fd2_get_inventory_slot_item_id(uint32 char_idx, uint32 slot_idx)
 /* ----------------------------------------------------------------
  * fd2_read_tile_attribute_at_pos @ 0x12E38
  *
- * Unpack battle-map tile metadata + attribute flags into an
- * 8-byte caller-supplied buffer.
+ * Fills *info with what the battle map holds at tile (x, y): the tile id
+ * and the tile event number of the battle_tile, then a copy of the
+ * tile_attribute record of that tile id (its terrain class, pickup class,
+ * animation and layer flags, and battle cinematic background).
  *
- * Out-buf layout:
- *   +0 ushort sprite_idx      (10-bit tile-sheet index)
- *   +2 ushort terrain_class   (5-bit terrain type)
- *   +4..+7   tile_attr_flags  (4 bytes from attr flag table)
+ * x and y are not range-checked.
  * ---------------------------------------------------------------- */
-void fd2_read_tile_attribute_at_pos(uint32 world_x, uint32 world_y,
-                                     uint32 out_buf)
+void fd2_read_tile_attribute_at_pos(uint32 x, uint32 y, tile_info *info)
 {
-    uint32 tile_meta_addr;
-    uint16 sprite_idx;
-    uint8 terrain_byte;
-    uint32 attr_ptr;
+    const battle_tile *tile;
+    const tile_attribute *attr;
+    uint16 tile_id;
+    uint16 tile_event;
 
-    tile_meta_addr = (uint32)data_fd2_battle_tile_map_ptr
-                   + (world_y * data_fd2_battle_map_width_tiles
-                      + world_x) * 4;
-    sprite_idx = *(uint16 *)(tile_meta_addr + offsetof(battle_tile_map, tiles)) & BATTLE_TILE_ID_MASK;
-    terrain_byte = *(uint8 *)(tile_meta_addr + 6);
-    ((tile_info *)out_buf)->tile_id = sprite_idx;
-    ((tile_info *)out_buf)->tile_event = (uint16)(terrain_byte & BATTLE_TILE_EVENT_MASK);
-    attr_ptr = (uint32)data_fd2_tile_attribute_flags_buffer_ptr
-             + (int16)sprite_idx * 4;
-    ((tile_info *)out_buf)->attr.flags = *(uint8 *)attr_ptr;
-    ((tile_info *)out_buf)->attr.terrain_class = *(uint8 *)(attr_ptr + 1);
-    ((tile_info *)out_buf)->attr.cinematic_terrain = *(uint8 *)(attr_ptr + 2);
-    ((tile_info *)out_buf)->attr.reserved_03 = *(uint8 *)(attr_ptr + 3);
+    tile = &data_fd2_battle_tile_map_ptr->tiles[y * data_fd2_battle_map_width_tiles + x];
+    tile_id = tile->tile_word & BATTLE_TILE_ID_MASK;
+    tile_event = tile->flags & BATTLE_TILE_EVENT_MASK;
+    info->tile_id = tile_id;
+    info->tile_event = tile_event;
+
+    /* Copied one byte at a time, as the original does. */
+    attr = &data_fd2_tile_attribute_flags_buffer_ptr[(int16)tile_id];
+    info->attr.flags = attr->flags;
+    info->attr.terrain_class = attr->terrain_class;
+    info->attr.cinematic_terrain = attr->cinematic_terrain;
+    info->attr.reserved_03 = attr->reserved_03;
 }
 
 /* ----------------------------------------------------------------
@@ -890,7 +887,7 @@ int fd2_execute_attack_damage_calculation(int attacker_idx, int defender_idx)
     immunity = fd2_check_char_status_immunity(attacker_idx);
     if (immunity == 0) {
         fd2_read_tile_attribute_at_pos(
-            (uint32)pAttacker[0], (uint32)pAttacker[1], (uint32)tile_attr_buf);
+            (uint32)pAttacker[0], (uint32)pAttacker[1], (tile_info *)tile_attr_buf);
         tile_id = tile_attr_buf[5];
         attacker_AP = attacker_AP +
             (int)(data_fd2_battle_tile_attr_ap_modifier_table[tile_id]
@@ -899,7 +896,7 @@ int fd2_execute_attack_damage_calculation(int attacker_idx, int defender_idx)
     immunity = fd2_check_char_status_immunity(defender_idx);
     if (immunity == 0) {
         fd2_read_tile_attribute_at_pos(
-            (uint32)pDefender[0], (uint32)pDefender[1], (uint32)tile_attr_buf);
+            (uint32)pDefender[0], (uint32)pDefender[1], (tile_info *)tile_attr_buf);
         tile_id = tile_attr_buf[5];
         defender_DP = defender_DP +
             (int)(data_fd2_battle_tile_attr_dp_modifier_table[tile_id]

@@ -560,7 +560,7 @@ void fd2_chapter_event_handler_3a__ch26_pickup(uint32 stepping_char_id)
     } else {
         fd2_read_tile_attribute_at_pos(data_fd2_battle_cursor_world_x,
                                        data_fd2_battle_cursor_world_y,
-                                       (uint32)tile_read_buf);
+                                       (tile_info *)tile_read_buf);
         tile_attr = tile_read_buf[2];
         data_fd2_dialog_last_action_text_id_param =
             (uint32)item_id_table[tile_attr] + GAME_TEXT_ITEM_NAME_BASE;
