@@ -33,9 +33,12 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 TEST = HERE.parents[1] / "workspace" / "rewrite_run" / "test"
 os.environ["FD2_REWRITE_TIMES"] = str(TEST / "times.tsv")
+ATTRIBUTION = ["Co-Authored-By: Test Model <test@example.invalid>", "Claude-Session: https://example.invalid/s"]
+os.environ["FD2_REWRITE_ATTRIBUTION"] = str(TEST.parent / "test_attribution.txt")   # outside what tests wipe
 import rewrite_common as C  # noqa: E402
 import merge_queue as Q  # noqa: E402
 
+C.set_attribution(ATTRIBUTION)
 REPO = C.REPO
 MAIN_BRANCH = "rr-test-main"
 MAIN_BRANCH2 = "rr-test-main2"        # test_mainline_moves_during_merge: a mainline of its own
@@ -89,6 +92,39 @@ class Unit(unittest.TestCase):
     def test_data_names(self):
         cmp = {"data": {"different": ["a"], "only_old": ["b"], "only_new": [], "renamed": [["c", "d"]]}}
         self.assertEqual(Q.data_names(cmp), {"a", "b", "c", "d"})
+
+    def test_attribution(self):
+        own = TEST / "unit" / "attribution.txt"
+        os.environ["FD2_REWRITE_ATTRIBUTION"] = str(own)
+        try:
+            # not set: every tool that commits refuses before it does anything
+            with self.assertRaises(SystemExit) as e:
+                C.attribution()
+            self.assertIn("attribution set", str(e.exception))
+            with self.assertRaises(SystemExit) as e:
+                Q.merge_locked("u", "main", TEST / "unit", TEST / "unit" / "no-worktree")
+            self.assertIn("attribution set", str(e.exception))
+            lines = ["Co-Authored-By: Some Model <m@example.invalid>", "Claude-Session: https://example.invalid/1"]
+            C.set_attribution(lines)
+            self.assertEqual(C.attribution(), "\n".join(lines))
+            self.assertEqual(own.read_bytes(), ("\n".join(lines) + "\n").encode())
+            self.assertEqual(Q.main(["attribution", "show"]), 0)
+            self.assertEqual(Q.main(["attribution", "set", "--line", "Co-Authored-By: Other <o@example.invalid>"]), 0)
+            self.assertEqual(C.attribution(), "Co-Authored-By: Other <o@example.invalid>")
+            # lines that are no trailer, or that are the queues' own trailers, are refused and change nothing
+            for bad in ([], ["no colon"], ["Key:no-space"], ["Key: "], [" Key: v"], ["Key: v\nX: y"], ["K y: v"],
+                        [f"{C.MERGE_TRAILER}: u1"], [f"{C.ALIGN_TRAILER}: u1"], ["Co-Authored-By: a", ""]):
+                with self.assertRaises(ValueError, msg=str(bad)):
+                    C.set_attribution(bad)
+                with self.assertRaises(SystemExit, msg=str(bad)):
+                    Q.main(["attribution", "set"] + [x for ln in bad for x in ("--line", ln)])
+            self.assertEqual(C.attribution(), "Co-Authored-By: Other <o@example.invalid>")
+            # a file edited by hand into something else is refused when read
+            own.write_text("Co-Authored-By: a\n\n", encoding="utf-8")
+            with self.assertRaises(SystemExit):
+                C.attribution()
+        finally:
+            os.environ["FD2_REWRITE_ATTRIBUTION"] = str(TEST.parent / "test_attribution.txt")
 
     def test_time_log(self):
         log = TEST / "unit" / "times.tsv"

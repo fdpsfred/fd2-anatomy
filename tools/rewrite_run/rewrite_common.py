@@ -30,7 +30,6 @@ PROBLEM_TRAILER = "Revisit-Problem"   # on a Revisit-Unit commit: the number of 
 BASE_TRAILER = "Rewrite-Base"
 PATH_TRAILER = "Rewrite-Path"
 HISTORY_TRAILERS = (*UNIT_TRAILERS, PROBLEM_TRAILER, BASE_TRAILER, PATH_TRAILER)
-ATTRIBUTION = classify_unit.ATTRIBUTION
 TIME_COLS = ["time", "unit", "step", "kind", "seconds", "detail"]
 KINDS = ("work", "wait")
 # what a Ghidra queue commit carries: nothing the build reads, so the merge queue may move a branch over it
@@ -145,6 +144,49 @@ def done_units(repo: Path, trailer: str, ref: str = "HEAD") -> list[str]:
     to look at them again open (unit_states)."""
     key = {MERGE_TRAILER: "merged", ALIGN_TRAILER: "aligned"}[trailer]
     return sorted(u for u, s in unit_states(repo, ref).items() if s[key])
+
+
+# ---------------------------------------------------------------------------------------------
+# attribution: the trailer lines that end every commit the tools write themselves (both queues, the ledger).
+# They name the session that runs the workflow, so that session sets them before launching; the tools refuse
+# to commit without them. In the shared cache: every worktree reads the same lines.
+
+def attribution_file() -> Path:
+    override = os.environ.get("FD2_REWRITE_ATTRIBUTION")      # tests: lines of their own
+    return Path(override) if override else shared_cache.cache_root() / "rewrite_run" / "attribution.txt"
+
+
+def check_attribution(lines: list[str]) -> list[str]:
+    """The lines as given, each a git trailer `Key: value`; anything else is refused."""
+    if not lines:
+        raise ValueError("no attribution line")
+    for ln in lines:
+        key, sep, value = ln.partition(": ")
+        if (not sep or not value.strip() or ln != ln.strip() or any(ch in ln for ch in "\r\n")
+                or not key or any(not (ch.isascii() and (ch.isalnum() or ch == "-")) for ch in key)):
+            raise ValueError(f"not a trailer line `Key: value`: {ln!r}")
+        if key in HISTORY_TRAILERS:
+            raise ValueError(f"{key} is a trailer of the queues, not an attribution")
+    return lines
+
+
+def set_attribution(lines: list[str]) -> None:
+    check_attribution(lines)
+    p = attribution_file()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+
+
+def attribution() -> str:
+    """The trailer lines of this run. Call it before changing anything: it refuses when they are not set."""
+    p = attribution_file()
+    if not p.is_file():
+        raise SystemExit(f"no commit attribution set ({p}): the session launching the workflow runs "
+                         f"`python tools/rewrite_run/merge_queue.py attribution set --line \"Key: value\" ...` first")
+    try:
+        return "\n".join(check_attribution(p.read_text(encoding="utf-8").split("\n")[:-1]))
+    except ValueError as e:
+        raise SystemExit(f"{p}: {e}")
 
 
 # ---------------------------------------------------------------------------------------------

@@ -6,6 +6,7 @@
     python tools/rewrite_run/merge_queue.py merge  --unit U [--mainline main] [--main-dir DIR] [--worktree DIR]
     python tools/rewrite_run/merge_queue.py times  [--by unit|step]
     python tools/rewrite_run/merge_queue.py done   [--main-dir DIR] [--mainline main]
+    python tools/rewrite_run/merge_queue.py attribution set --line "Key: value" [--line ...] | show
 
 worktree add makes the unit's git worktree (default <repo>/../fd2-anatomy-wt/<U>) on branch
 rewrite/<U> at the mainline tip; remove takes it away with the branch (a branch not merged into the
@@ -264,6 +265,7 @@ def merge(unit: str, mainline: str, main_dir: Path, wt: Path) -> tuple[str, list
 
 
 def merge_locked(unit: str, mainline: str, main_dir: Path, wt: Path) -> tuple[str, list[str]]:
+    attribution = C.attribution()          # refused here, before anything moves, when the run has not set it
     p = wt / SUBMISSION
     if not p.is_file():
         raise SystemExit(f"no submission in {wt}: run merge_queue.py submit there")
@@ -343,7 +345,7 @@ def merge_locked(unit: str, mainline: str, main_dir: Path, wt: Path) -> tuple[st
     msg = (f"tests, rebuild_info/records/review, tools/src_refine/data: 第 3 階段合併 {unit}"
            f"（{'行為修正' if sub['behavior_fix'] else '改寫'}；"
            f"{'、'.join(written) or '名單與 baseline 沒有變動'}）\n\n{C.MERGE_TRAILER}: {unit}\n"
-           f"{C.BASE_TRAILER}: {sub['base']}\n{C.PATH_TRAILER}: {merge_path(sub)}\n{C.ATTRIBUTION}")
+           f"{C.BASE_TRAILER}: {sub['base']}\n{C.PATH_TRAILER}: {merge_path(sub)}\n{attribution}")
     # a pathspec git does not know (the list file before any function went into it) is an error
     paths = [x for x in ("tests/wgd/blocks", "tests/play/functions", STATIC_ONLY.as_posix(),
                          BASELINE_HASH.as_posix(), BASELINE_EQ.as_posix())
@@ -470,7 +472,18 @@ def main(argv: list[str]) -> int:
     d = sub.add_parser("done")
     d.add_argument("--main-dir", type=Path, default=REPO)
     d.add_argument("--mainline", default="main")
+    at = sub.add_parser("attribution")
+    at.add_argument("action", choices=("set", "show"))
+    at.add_argument("--line", action="append", default=[], help="set: one trailer line `Key: value`")
     a = ap.parse_args(argv)
+    if a.cmd == "attribution":
+        if a.action == "set":
+            try:
+                C.set_attribution(a.line)
+            except ValueError as e:
+                raise SystemExit(str(e))
+        print(C.attribution())
+        return 0
     if a.cmd == "worktree":
         if a.action == "add":
             print(worktree_add(a.unit, a.mainline, a.path))

@@ -69,6 +69,22 @@ class Dry(unittest.TestCase):
         self.assertIn("前一位改寫者回報無法完成（failed）", p[1])
         self.assertEqual([f["unit"] for f in o["failed"]], ["u1"])
 
+    def test_partial_hand_overs_scale_with_the_members(self):
+        # a single function may be handed over 6 times, a unit of n members n times; one more is given up
+        d = data(4)
+        d["units"][1]["members"] = [f"fd2_m{i}" for i in range(10)]
+        d["units"][3]["members"] = [f"fd2_k{i}" for i in range(10)]
+        o = run_wf(d, {"plan": "x", "concurrency": 4, "milestone": 0, "halt": "repeat",
+                       "dry": {"partial": {"u1": 6, "u2": 10, "u3": 7, "u4": 11}}})["r"]
+        done = {ln.split()[0] for ln in o["units"] if " done " in ln}
+        self.assertEqual(done, {"u1", "u2"})
+        self.assertEqual(sorted(f["unit"] for f in o["failed"]), ["u3", "u4"])
+        n = lambda u: len([lb for lb in o["labels"] if lb.startswith("改寫 ") and lb.endswith(" " + u)])
+        self.assertEqual((n("u1"), n("u2"), n("u3"), n("u4")), (7, 11, 7, 11))
+        p = [pr for lb, pr in o["prompts"] if lb.startswith("改寫 ") and lb.endswith(" u1")]
+        self.assertNotIn("前一位改寫者中途停止", p[0])
+        self.assertIn("前一位改寫者中途停止", p[1])
+
     def test_no_clock_or_random(self):
         for p in (HERE / "rewrite.wf.js", HERE / "plan.py"):
             self.assertIsNone(FORBIDDEN.search(p.read_text(encoding="utf-8")), p)

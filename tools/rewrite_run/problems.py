@@ -120,13 +120,15 @@ def row_of(rows: list[dict], n: str) -> dict:
 
 
 def commit(repo: Path, msg: str, trailers: list[str]) -> str:
+    attribution = C.attribution()
     with C.lock(repo / "workspace" / "rewrite_run" / "commit.lock"):
-        C.commit_paths(repo, msg + "\n\n" + "\n".join(trailers + [C.ATTRIBUTION]),
+        C.commit_paths(repo, msg + "\n\n" + "\n".join(trailers + [attribution]),
                        [x.as_posix() for x in (LEDGER, VERIFIED) if (repo / x).is_file()])
     return C.git(repo, "rev-parse", "HEAD").stdout.strip()
 
 
 def add(repo: Path, text: str, found: str) -> str:
+    C.attribution()                       # refused before the ledger is written when the run has not set it
     rows = read_ledger(repo)
     n = str(max((int(r["n"]) for r in rows), default=0) + 1)
     rows.append({"n": n, "status": "open", "found": found or "-", "fix": "", "revisit": "", "text": one_line(text)})
@@ -136,6 +138,7 @@ def add(repo: Path, text: str, found: str) -> str:
 
 
 def fix(repo: Path, n: str, fix_commit: str) -> None:
+    C.attribution()
     rows = read_ledger(repo)
     r = row_of(rows, n)
     r["status"], r["fix"] = "fixed", C.git(repo, "rev-parse", fix_commit + "^{commit}").stdout.strip()
@@ -186,6 +189,7 @@ def pending(repo: Path = REPO, ref: str = "HEAD") -> dict[str, list[str]]:
 def revisit(repo: Path, n: str, units: list[str]) -> str:
     if not units or any(not UNIT.fullmatch(u) for u in units) or len(set(units)) != len(units):
         raise SystemExit(f"bad unit list: {units}")
+    C.attribution()
     rows = read_ledger(repo)
     r = row_of(rows, n)
     have = [u for u in r["revisit"].split(",") if u]
@@ -196,6 +200,7 @@ def revisit(repo: Path, n: str, units: list[str]) -> str:
 
 
 def verified(repo: Path, unit: str, note: str) -> str:
+    C.attribution()
     ns = pending(repo).get(unit)
     if not ns:
         raise SystemExit(f"{unit} is not waiting to be looked at again")

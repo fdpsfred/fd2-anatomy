@@ -1,7 +1,7 @@
 export const meta = {
   name: 'rewrite-units',
   description: '第 3 階段逐函式改寫：每個單位派一個改寫者，經合併佇列與 Ghidra 對齊佇列（各一次一個）完成',
-  whenToUse: '先跑 tools/rewrite_run/plan.py，再以 args {plan, tickets, concurrency, limit, milestone} 啟動；續跑同樣先重跑 plan.py',
+  whenToUse: '先以 merge_queue.py attribution set 設定署名、跑 tools/rewrite_run/plan.py，再以 args {plan, tickets, concurrency, limit, milestone} 啟動；續跑同樣先重跑 plan.py',
   phases: [
     { title: 'Rewrite', detail: '每個單位一個改寫者，在自己的 worktree 改寫、過關卡、送件' },
     { title: 'Merge', detail: '合併佇列，一次一個' },
@@ -17,8 +17,8 @@ export const meta = {
 //               a unit given up at any stage, or an agent reporting a problem that may hold for other units,
 //         dry: <test mode, no agent: { request: [unit], conflict: [unit], rerun: [unit], full_path: [unit],
 //               ghidra_down: [unit], fail: [unit], slow_ghidra: [unit], verified: [unit],
-//               process_problem: [unit] } make those units answer so once (fail: always); every other step
-//               succeeds> }
+//               process_problem: [unit] } make those units answer so once (fail: always),
+//               partial: {unit: k} makes its first k rewriters stop midway; every other step succeeds> }
 const data = await workflow({ scriptPath: args.plan })
 const N = data.total
 const CAP = args.concurrency || 4
@@ -191,6 +191,7 @@ async function dryAgent(role, u) {
     if (once('ghidra_down')) return { ...base, status: 'ghidra_down' }
     if (once('request')) return { ...base, status: 'request', request: `rename for ${u}` }
     if (once('verified')) return { ...base, status: 'verified' }
+    if (k <= ((DRY.partial || {})[u] || 0)) return { ...base, status: 'partial' }
     if (once('process_problem')) return { ...base, status: 'submitted', problems: `tool problem seen by ${u}`, problem_scope: 'process' }
     return { ...base, status: 'submitted' }
   }
@@ -244,6 +245,8 @@ async function restartGhidra() {
 
 async function rewriteUnit(u) {
   let fails = 0, downs = 0, partials = 0
+  // a rewriter may stop midway and hand over; a unit of many members needs more hand-overs than a single function
+  const partialCap = Math.max(6, u.members.length)
   while (!stopAll) {
     if (restarting) await restarting
     if (state.get(u.unit) !== 'rewriting') {
@@ -270,14 +273,14 @@ async function rewriteUnit(u) {
       continue
     }
     if (r && r.status === 'ghidra_down') { if (++downs > 5) break; await restartGhidra(); continue }
-    if (r && r.status === 'partial') { if (++partials > 6) break; notes.set(u.unit, '前一位改寫者中途停止，worktree 中已有他的 commit，讀過後接續。'); continue }
+    if (r && r.status === 'partial') { if (++partials > partialCap) break; notes.set(u.unit, '前一位改寫者中途停止，worktree 中已有他的 commit，讀過後接續。'); continue }
     if (++fails >= 2) break
     // the next rewriter starts from what this one found, not from scratch (a unit that cannot be done
     // alone must not come back as a lesser rewrite)
     notes.set(u.unit, `前一位改寫者回報無法完成（${r ? r.status : '沒有回應'}）：${r ? r.message : ''}。先依 asm 核對他的理由；理由成立就同樣回傳 failed 並說明，不要改做較少的事。`)
   }
   // halted: the unit is not given up, its worktree keeps what was done and the next launch goes on from it
-  if (stopAll && fails < 2 && downs <= 5 && partials <= 6) { state.set(u.unit, 'stopped'); return }
+  if (stopAll && fails < 2 && downs <= 5 && partials <= partialCap) { state.set(u.unit, 'stopped'); return }
   giveUp(u.unit, 'rewriter gave up')
 }
 

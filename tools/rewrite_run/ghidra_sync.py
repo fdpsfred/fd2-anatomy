@@ -252,6 +252,7 @@ def cmd_finish(unit: str, members: list[str], n: int, total: int, summary: str, 
     if unit in C.done_units(repo, C.ALIGN_TRAILER):
         print(f"{unit} is already aligned")
         return 0
+    attribution = C.attribution()          # refused here, before Ghidra is saved, when the run has not set it
     d = WORK / unit
     with C.timed(unit, "ghidra-check"):
         rc, rows = align_report(members, d / "align_finish")
@@ -281,7 +282,7 @@ def cmd_finish(unit: str, members: list[str], n: int, total: int, summary: str, 
             shutil.copyfile(f, repo / "ghidra_snapshot" / f.name)
     paths = C.align_commit_paths(members)
     msg = (f"ghidra_snapshot: 第 3 階段 Ghidra 對齊 {n}/{total}——{unit}（{len(members)} 個函式）：{summary}\n\n"
-           f"{C.ALIGN_TRAILER}: {unit}\n{C.ATTRIBUTION}")
+           f"{C.ALIGN_TRAILER}: {unit}\n{attribution}")
     with C.locked(unit, "ghidra-commit-lock", repo / "workspace" / "rewrite_run" / "commit.lock"), \
             C.timed(unit, "ghidra-commit"):
         C.commit_paths(repo, msg, paths)

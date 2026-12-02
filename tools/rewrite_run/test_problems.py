@@ -18,6 +18,9 @@ import problems as P  # noqa: E402
 import merge_queue as MQ  # noqa: E402
 
 WORK = C.WORKSPACE / "rewrite_run" / "test" / "problems"
+ATTRIBUTION = ["Co-Authored-By: Test Model <test@example.invalid>", "Claude-Session: https://example.invalid/s"]
+os.environ["FD2_REWRITE_ATTRIBUTION"] = str(WORK.parent.parent / "test_attribution.txt")   # outside what tests wipe
+C.set_attribution(ATTRIBUTION)
 
 
 def commit(repo: Path, msg: str, *trailers: str) -> str:
@@ -59,6 +62,16 @@ class Ledger(unittest.TestCase):
         self.assertEqual(self.done(), (["u1", "u2"], ["u1"]))
         n = P.add(self.repo, "the tool  missed\ta case", "u2")
         self.assertEqual(n, "1")
+        # the ledger's commits end with the lines the run set, and are refused when it set none
+        body = C.git(self.repo, "log", "-1", "--format=%(trailers:only,unfold)").stdout.strip().split("\n")
+        self.assertEqual(body, ATTRIBUTION)
+        os.environ["FD2_REWRITE_ATTRIBUTION"] = str(WORK / "none.txt")
+        try:
+            with self.assertRaises(SystemExit):
+                P.add(self.repo, "never written", "u2")
+        finally:
+            os.environ["FD2_REWRITE_ATTRIBUTION"] = str(WORK.parent.parent / "test_attribution.txt")
+        self.assertEqual(len(P.read_ledger(self.repo)), 1)
         self.assertEqual(P.read_ledger(self.repo)[0]["text"], "the tool missed a case")
         self.assertEqual(P.check(self.repo), ["open problem 1: the tool missed a case"])
         fx = commit(self.repo, "fix the tool")
