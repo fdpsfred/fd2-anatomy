@@ -2685,7 +2685,8 @@
 000360f1 | 0x7 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_58__unref_sentinel(int stepping_char_id)
 000360f8 | 0x7 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_59__unref_sentinel(uint event_arg)
 00036107 | 0x57 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl crt_equivalent_lx_chunk_read(int file_handle, int offset, byte mode, void * dest, uint length)
-0003615e | 0x10 | __cdecl | USER_DEFINED | 0x0 | - | - | void * __cdecl fd2_ail_set_alloc_fnptr(void * new_fnptr)
+0003615e | 0x10 | __cdecl | USER_DEFINED | 0x0 | - | - | uint __cdecl fd2_ail_set_alloc_fnptr(uint new_fnptr)
+    var EAX:4 | /undefined4 | old_fnptr
 0003616e | 0x10 | __cdecl | USER_DEFINED | 0x0 | - | - | void * __cdecl fd2_ail_set_free_fnptr(void * new_free_fnptr)
 0003617e | 0x27 | __cdecl | USER_DEFINED | 0x0 | - | - | void * __cdecl AIL_internal_alloc_and_commit(uint size)
 000361a5 | 0x27 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl AIL_internal_decommit_and_free(void * ptr, uint size)

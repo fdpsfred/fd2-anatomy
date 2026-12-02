@@ -17958,19 +17958,22 @@ ANSI-style 5-arg dispatcher: if mode_byte & 1 → memcpy(dest, base+offset, leng
 Pool: crt; emit_action: emit_fd2_source. No lib byte_match — FD2-specific LX loader equivalent (not in Watcom CLIB3S nor MATH lib). Re-emit as part of FD2 rebuild source rather than link from vendor lib.
 
 === 0003615e [PLATE]
-Get-and-set helper for the AIL internal allocator slot data_ail_alloc_fnptr (0x52758).
-Body:
-  EAX = [0x52758]                    -- read old allocator fnptr into return register
-  EDX = [ESP + 4]                     -- new fnptr from caller (1st stack arg)
-  [0x52758] = EDX                     -- store new fnptr
-  RET                                 -- return old fnptr in EAX
-Effect: install a new AIL allocator function pointer and return the prior one (so a caller can
-restore it later or compare). The AIL_internal_* load/alloc routines call through this slot to
-allocate memory; game main patches malloc into it at startup. Value is a dword (32-bit pointer).
-Stack frame: none (no __CHK; raw register-passing). 1 stack param (new fnptr).
-0 callers in static xrefs (this is the API entry; the slot itself is consumed by AIL_internal_*
-routines that read 0x52758 as a data pointer). Paired with the +4 slot helper @ 0x3616E which
-swaps data_ail_free_fnptr.
+fd2_ail_set_alloc_fnptr @ 0x3615E  (0 callers)
+
+Replaces the AIL allocator hook data_ail_alloc_fnptr (0x52758) with
+new_fnptr and returns the hook that was installed before the call.
+The value is a 32-bit code pointer carried as uint32; nothing is
+validated or called here.
+
+The hook is statically initialised to malloc in the AIL library data
+and this function holds its only write. Nothing in the original
+references this function, so the hook stays at malloc for the whole
+run. The AIL loading and driver set-up routines and the LX module
+loader allocate through the hook.
+
+Probe-free in the original: the entry is MOV EAX,[0x52758], with no
+PUSH n / CALL __CHK, so stack checking is switched off around this
+one function.
 
 === 0003616e [PLATE]
 Get-and-set helper for the AIL internal de-allocator slot data_ail_free_fnptr (0x5275C).
