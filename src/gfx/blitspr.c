@@ -1485,9 +1485,11 @@ void fd2_blit_buffer_with_per_row_offset(uint32 src_buf, uint32 *dst_buf,
  * RET (cdecl, no callee stack cleanup): EAX is left at its entry value,
  * so the decompiler's "return in_EAX" is a pass-through artifact. All
  * call sites discard the result, so this is a void function. The two
- * loops are post-test (LOOP on CX = col_count, DEC DX; JNZ on row_count)
- * and seeded from the 16-bit header words, so they are modeled as 16-bit
- * down-counters that wrap on a zero header value, matching the binary.
+ * loops are post-test and seeded from the 16-bit header words. The
+ * column LOOP at 0x4E887 counts in 32-bit ECX (no 0x67 prefix; ECX is
+ * zeroed at 0x4E872 and CX loaded at 0x4E878), so a zero width runs
+ * 2^32 pixels per row; the row counter is the 16-bit DEC DX at 0x4E88C,
+ * so a zero height runs 65536 rows.
  *
  * Args (cdecl, 3x uint32 on stack; void return):
  *   dst        -- destination base linear address (row base)
@@ -1502,7 +1504,7 @@ void fd2_blit_sprite_with_decoded_pixels(uint32 dst, uint32 sprite_hdr,
     uint8 *dst_row;
     uint16 state;
     uint16 pixel;
-    uint16 col;
+    uint32 col;
     uint16 col_remain;
     uint16 row_remain;
 
@@ -1560,8 +1562,10 @@ void fd2_blit_sprite_with_decoded_pixels(uint32 dst, uint32 sprite_hdr,
  * "while (ECX != 1)" is a phantom: fd2_decode_dialog_pixel_byte never
  * touches ECX, and there is no end-of-line marker -- the row length is
  * the fixed width.) Both loops are post-test do/while seeded from the
- * 16-bit header words, so they are modeled as 16-bit down-counters that
- * wrap on a zero header value, matching the binary's LOOP / DEC DX; JNZ.
+ * 16-bit header words. The column LOOP at 0x4E8D5 counts in 32-bit ECX
+ * (no 0x67 prefix; ECX zeroed at 0x4E8C6, CX loaded at 0x4E8CC), so a
+ * zero width runs 2^32 pixels per row; the row counter is the 16-bit
+ * DEC DX at 0x4E8DA, so a zero height runs 65536 rows.
  *
  * The binary wraps the whole body in PUSHAD/POPAD and ends with a plain
  * RET (cdecl, caller does ADD ESP,0xC): EAX is left at its entry value,
@@ -1590,7 +1594,7 @@ void fd2_dialog_sprite_blit_normal(uint32 dst, uint32 sprite_hdr,
     uint16 state;
     uint16 width_remain;
     uint16 row_remain;
-    uint16 col;
+    uint32 col;
 
     width_remain = ((image_header *)sprite_hdr)->width;
     row_remain = ((image_header *)sprite_hdr)->height;
@@ -1647,8 +1651,10 @@ void fd2_dialog_sprite_blit_normal(uint32 dst, uint32 sprite_hdr,
  * "while (ECX != 1)" is a phantom: fd2_decode_dialog_pixel_byte never
  * touches ECX, and there is no end-of-line marker -- the row length is the
  * fixed width.) Both loops are post-test do/while seeded from the 16-bit
- * header words, so they are modeled as 16-bit down-counters that wrap on a
- * zero header value, matching the binary's LOOP / DEC DX; JNZ.
+ * header words. The column LOOP at 0x4E909 counts in 32-bit ECX (no 0x67
+ * prefix; ECX zeroed at 0x4E8F8, CX loaded at 0x4E8FE), so a zero width
+ * runs 2^32 pixels per row; the row counter is the 16-bit DEC DX at
+ * 0x4E90E, so a zero height runs 65536 rows.
  *
  * The binary wraps the whole body in PUSHAD/POPAD and ends with a plain
  * RET (cdecl, caller does ADD ESP,0xC): EAX is left at its entry value, so
@@ -1674,7 +1680,7 @@ void fd2_dialog_sprite_blit_mirrored(uint32 dst, uint32 sprite_hdr,
     uint16 state;
     uint16 width_remain;
     uint16 row_remain;
-    uint16 col;
+    uint32 col;
 
     width_remain = ((image_header *)sprite_hdr)->width;
     row_remain = ((image_header *)sprite_hdr)->height;
