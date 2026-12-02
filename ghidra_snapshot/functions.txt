@@ -2146,8 +2146,8 @@
     var Stack[-0x20]:20 | /byte[20] | cur_digits
     var Stack[-0x34]:20 | /byte[20] | anim_state
     var Stack[-0x48]:20 | /byte[20] | new_digits
-0002d620 | 0x49 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_money_digit_sprite(uint param_1, uint param_2, uint param_3)
-    var EBX:4 | /uint | src_row_ptr
+0002d620 | 0x49 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_money_digit_sprite(uint dst_buf, uint dst_stride, uint sprite_idx)
+    var EBX:4 | /uint | src_row
     var ESI:4 | /uint | row
 0002d669 | 0x154 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_chapter_intro_dialog_wings(uint open_or_close)
     var DF:1 | /byte | tmp_byte

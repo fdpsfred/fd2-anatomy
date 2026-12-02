@@ -13371,37 +13371,29 @@ System=ui_menu (shop/revive money-spend animation; 8-digit decimal display, 9 ro
 per digit, 10ms/frame).
 
 === 0002d620 [PLATE]
-fd2_blit_money_digit_sprite(uint dst_buf, uint dst_stride, uint sprite_idx) -> void  [__cdecl]
+fd2_blit_money_digit_sprite @ 0x2D620 (2 callers)
 
-Blit a 9-row × 6-pixel money-digit sprite into the destination buffer at row stride
-dst_stride. Sprite data is sourced from chapter_intro_sprite_atlas ([0x54147]) using its
-internal offset table at byte +0xE.
+Draws one frame of a rolling gold digit: copies MONEY_DIGIT_HEIGHT rows
+of MONEY_DIGIT_WIDTH bytes from the digit strip of the current menu
+screen atlas (data_fd2_ui_menu_screen_sprite_atlas_buf_ptr) to dst_buf,
+dst_stride bytes per destination row.
 
-Used as the per-digit blit primitive by fd2_animate_money_increment / _decrement; called
-8 × 9 = 72 times per slot-machine rolling step (8 digit positions × 9 rolling frames).
+The atlas starts with a 6-byte header and a table of int32 byte offsets
+from the atlas start; entry 2 (atlas + 0xE) locates the digit strip, an
+image_header (width 6, height 99) followed by the pixel rows. The strip
+stacks the digits 0..9 and then 0 again, MONEY_DIGIT_HEIGHT rows each,
+so a digit rolling from 9 reaches 0. sprite_idx is the first strip row
+to copy, sprite_idx * MONEY_DIGIT_WIDTH bytes past the first pixel row.
 
-=== Source location ===
+fd2_animate_money_increment and fd2_animate_money_decrement call it once
+per changing digit in each animation frame, followed by
+fd2_delay_ms(10); the frame length includes this copy.
 
-  src_row0 = chapter_intro_sprite_atlas
-             + *(int *)(chapter_intro_sprite_atlas + 0xE)         // offset to digit-sprite section
-             + 4                                                   // skip 4-byte section header
-             + sprite_idx * 6                                       // sprite stride within row
-
-  // sprite_idx = (digit_value * 9 + animation_frame) — 0..89 covers all 10 digits × 9 frames
-
-=== Per-row copy ===
-
-  For row in 0..8:
-    memmove(dst_buf, src_row, 6 bytes)
-    dst_buf  += dst_stride
-    src_row  += 6                                                   // sprite row stride = 6 bytes
-
-=== Globals touched ===
-
-[0x54147]  chapter_intro_sprite_atlas    FDOTHER.DAT[0xD] payload — contains digit + UI sprite section
-                                          at the offset stored in atlas[+0xE].
-
-System=ui_menu (9×6 per-digit blit primitive for the slot-machine money roller animation).
+Args (cdecl):
+  dst_buf    - linear address of the top-left destination pixel
+  dst_stride - bytes between destination rows (SCREEN_PITCH from both
+               callers)
+  sprite_idx - first strip row: digit * MONEY_DIGIT_HEIGHT + frame
 
 === 0002d669 [PLATE]
 fd2_animate_tutorial_dialog_intro_or_outro(uint open_or_close) -> void  [__cdecl]
