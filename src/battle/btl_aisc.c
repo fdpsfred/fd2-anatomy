@@ -9,112 +9,129 @@
 /* ----------------------------------------------------------------
  * fd2_score_spell_candidate @ 0x15B77
  *
- * Per-candidate spell scorer for AI. Dispatch by spell_id range:
- *   <0xD  damage (kill=0x18, else=8, priority*=1.5)
- *   0xD-0x10 heal (HP deficit scoring, heal-boost doubles)
- *   0x11-0x13 buff (tally targets lacking the buff at field spell_id+0x11)
- *   0x14 cure poison, 0x15 cure paralysis, 0x16 silence
- *   0x1A poison-strike / 0x1B paralysis
- *     (tally targets lacking the status at field 0x25 / 0x26)
+ * Scores one spell cast on one set of targets for the AI: the sum of a
+ * per-target score that depends on the kind of spell.
+ *
+ * spell_id: the spell (enum spell_id), compared signed.
+ * n_targets: number of entries in the target array, compared signed.
+ * target_array_ptr: address of a uint8 array of runtime_char indices,
+ *     the units the cast would affect.
+ *
+ * - Attack spells (below 治療術): AI_SCORE_SPELL_KO_TARGET for a target
+ *   whose current HP is below the spell's damage, otherwise
+ *   AI_SCORE_SPELL_DAMAGE_TARGET; the score is multiplied by 1.5 and
+ *   truncated when the target is 索爾. From 碎岩術 on, flying targets
+ *   (fd2_check_char_is_flying) score nothing.
+ * - Healing spells (治療術 up to below 魔刃術):
+ *   AI_SCORE_SPELL_HEAL_LOW_TARGET for a target below 1/3 of its maximum
+ *   HP, AI_SCORE_SPELL_HEAL_HALF_TARGET below 1/2, otherwise 0; doubled
+ *   when bit 0 of the target's ai_class is set.
+ * - 魔刃術, 魔鎧術, 風行術: AI_SCORE_SPELL_BUFF_TARGET for each target
+ *   whose turn counter of that buff is 0.
+ * - 解毒術, 袪麻術: AI_SCORE_SPELL_CURE_TARGET for each poisoned,
+ *   respectively paralysed, target.
+ * - 封咒術: AI_SCORE_SPELL_SILENCE_TARGET for each target that is not
+ *   silenced and has at least one spell to use.
+ * - 毒擊術, 麻庳術: AI_SCORE_SPELL_AILMENT_TARGET for each target not
+ *   yet poisoned, respectively paralysed.
+ * - Every other spell scores 0.
+ *
+ * The spell's damage is read from the spell table for every spell,
+ * though only the attack spells use it.
+ *
+ * Returns the summed score.
  * ---------------------------------------------------------------- */
 int fd2_score_spell_candidate(uint32 spell_id, uint32 n_targets,
                                uint32 target_array_ptr)
 {
+    const uint8 *target_idx_array;
+    const runtime_char *target;
     int total_score;
-    const spell_effect *pSpell;
-    uint16 spell_damage;
+    int spell_damage;
+    int hp_current;
+    int hp_max;
+    int target_score;
     int i;
-    uint8 target_id;
-    uint8 *pChar;
-    uint16 hp_current;
-    uint16 hp_max;
-    int per_score;
 
+    target_idx_array = (const uint8 *)target_array_ptr;
     total_score = 0;
-    pSpell = fd2_get_spell_effect_entry(spell_id);
-    spell_damage = pSpell->damage;
+    spell_damage = fd2_get_spell_effect_entry(spell_id)->damage;
 
     if ((int)spell_id < (int)SPELL_HEAL) {
         for (i = 0; i < (int)n_targets; i++) {
-            if ((int)spell_id >= (int)SPELL_STONE_BREAK) {
-                if (fd2_check_char_is_flying(
-                        (uint32)*(uint8 *)(i + target_array_ptr))
-                    != 0)
-                    continue;
+            if ((int)spell_id >= (int)SPELL_STONE_BREAK
+                && fd2_check_char_is_flying(target_idx_array[i]) != 0) {
+                continue;
             }
-            target_id = *(uint8 *)(i + target_array_ptr);
-            pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-                  + (uint32)target_id * RUNTIME_CHAR_SIZE;
-            if (*(uint16 *)(pChar + 0x40) < spell_damage) {
-                per_score = AI_SCORE_SPELL_KO_TARGET;
+            target = &data_fd2_battle_runtime_char_array_ptr[target_idx_array[i]];
+            if (target->hp_current < spell_damage) {
+                target_score = AI_SCORE_SPELL_KO_TARGET;
             } else {
-                per_score = AI_SCORE_SPELL_DAMAGE_TARGET;
+                target_score = AI_SCORE_SPELL_DAMAGE_TARGET;
             }
-            if (pChar[8] == 0) {
-                per_score = (int)((double)per_score *
+            if (target->char_id == CHAR_SOL) {
+                target_score = (int)((double)target_score *
                     data_fd2_battle_ai_enemy_spell_score_multiplier_15);
             }
-            total_score += per_score;
+            total_score += target_score;
         }
     } else if ((int)spell_id < (int)SPELL_MAGIC_BLADE) {
         for (i = 0; i < (int)n_targets; i++) {
-            target_id = *(uint8 *)(i + target_array_ptr);
-            pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-                  + (uint32)target_id * RUNTIME_CHAR_SIZE;
-            hp_current = *(uint16 *)(pChar + 0x40);
-            hp_max = *(uint16 *)(pChar + 0x42);
-            if ((uint32)hp_current < (uint32)hp_max / 3) {
-                per_score = AI_SCORE_SPELL_HEAL_LOW_TARGET;
-            } else if ((uint32)hp_current <
-                       (uint32)hp_max / 2) {
-                per_score = AI_SCORE_SPELL_HEAL_HALF_TARGET;
+            target = &data_fd2_battle_runtime_char_array_ptr[target_idx_array[i]];
+            hp_current = target->hp_current;
+            hp_max = target->hp_max;
+            if (hp_max / 3 > hp_current) {
+                target_score = AI_SCORE_SPELL_HEAL_LOW_TARGET;
+            } else if (hp_max / 2 > hp_current) {
+                target_score = AI_SCORE_SPELL_HEAL_HALF_TARGET;
             } else {
-                per_score = 0;
+                target_score = 0;
             }
-            if (pChar[0x34] & 0x01) {
-                per_score <<= 1;
+            if (target->ai_class & 0x01) {
+                target_score <<= 1;
             }
-            total_score += per_score;
+            total_score += target_score;
         }
     } else if ((int)spell_id < (int)SPELL_CURE_POISON) {
+        /* The three buff spells map in order onto the first three
+         * status_turns entries. */
         total_score = fd2_tally_chars_with_zero_at_field(
             (int)n_targets, target_array_ptr,
-            (int)spell_id + (offsetof(runtime_char, status_turns) - SPELL_MAGIC_BLADE), AI_SCORE_SPELL_BUFF_TARGET);
+            (int)spell_id + (offsetof(runtime_char, status_turns) - SPELL_MAGIC_BLADE),
+            AI_SCORE_SPELL_BUFF_TARGET);
     } else if (spell_id == SPELL_CURE_POISON) {
         for (i = 0; i < (int)n_targets; i++) {
-            pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-                  + (uint32)*(uint8 *)(i + target_array_ptr)
-                    * RUNTIME_CHAR_SIZE;
-            if (pChar[0x25] != 0) {
+            target = &data_fd2_battle_runtime_char_array_ptr[target_idx_array[i]];
+            if (target->status_turns[STATUS_POISON] != 0) {
                 total_score += AI_SCORE_SPELL_CURE_TARGET;
             }
         }
     } else if (spell_id == SPELL_CURE_PARALYSIS) {
         for (i = 0; i < (int)n_targets; i++) {
-            pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-                  + (uint32)*(uint8 *)(i + target_array_ptr)
-                    * RUNTIME_CHAR_SIZE;
-            if (pChar[0x26] != 0) {
+            target = &data_fd2_battle_runtime_char_array_ptr[target_idx_array[i]];
+            if (target->status_turns[STATUS_PARALYSIS] != 0) {
                 total_score += AI_SCORE_SPELL_CURE_TARGET;
             }
         }
     } else if (spell_id == SPELL_SILENCE) {
         for (i = 0; i < (int)n_targets; i++) {
-            target_id = *(uint8 *)(i + target_array_ptr);
-            pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-                  + (uint32)target_id * RUNTIME_CHAR_SIZE;
-            if (pChar[0x27] == 0 &&
-                fd2_build_usable_spell_list(
-                    (uint32)target_id, 0) != 0) {
+            target = &data_fd2_battle_runtime_char_array_ptr[target_idx_array[i]];
+            /* No output buffer: only count the target's usable spells. */
+            if (target->status_turns[STATUS_SILENCE] == 0
+                && fd2_build_usable_spell_list(target_idx_array[i], 0) != 0) {
                 total_score += AI_SCORE_SPELL_SILENCE_TARGET;
             }
         }
     } else if (spell_id == SPELL_POISON_STRIKE) {
         total_score = fd2_tally_chars_with_zero_at_field(
-            (int)n_targets, target_array_ptr, offsetof(runtime_char, status_turns[STATUS_POISON]), AI_SCORE_SPELL_AILMENT_TARGET);
+            (int)n_targets, target_array_ptr,
+            offsetof(runtime_char, status_turns[STATUS_POISON]),
+            AI_SCORE_SPELL_AILMENT_TARGET);
     } else if (spell_id == SPELL_PARALYZE) {
         total_score = fd2_tally_chars_with_zero_at_field(
-            (int)n_targets, target_array_ptr, offsetof(runtime_char, status_turns[STATUS_PARALYSIS]), AI_SCORE_SPELL_AILMENT_TARGET);
+            (int)n_targets, target_array_ptr,
+            offsetof(runtime_char, status_turns[STATUS_PARALYSIS]),
+            AI_SCORE_SPELL_AILMENT_TARGET);
     }
     return total_score;
 }
