@@ -5,11 +5,15 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 import unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+# The Workflow runtime refuses a script that reads the clock or draws random numbers (resume replays it).
+FORBIDDEN = re.compile(r"\bDate\.now\s*\(|\bMath\.random\s*\(|\bnew\s+Date\s*\(\s*\)|\bperformance\.now\s*\(")
 
 
 def run_wf(data: dict, args: dict) -> dict:
@@ -17,6 +21,8 @@ def run_wf(data: dict, args: dict) -> dict:
     from py_mini_racer import MiniRacer
     body = (HERE / "rewrite.wf.js").read_text(encoding="utf-8").replace("export const meta", "const meta", 1)
     js = ("var __log = [];\n"
+          "Date.now = () => { throw new Error('Date.now() in a workflow') };\n"
+          "Math.random = () => { throw new Error('Math.random() in a workflow') };\n"
           "async function __run(args) {\n"
           f"  const workflow = async () => ({json.dumps(data)});\n"
           "  const agent = async () => { throw new Error('agent() called in a dry run') };\n"
@@ -50,15 +56,30 @@ class Dry(unittest.TestCase):
         self.assertEqual(len(o["units"]), 10)
         self.assertTrue(all(" done " in ln for ln in o["units"]), o["units"])
         self.assertEqual(o["failed"], [])
-        # every unit has its work, its agents' own work and wait, and its waits in both queues
+        # every unit has its agents' own work and wait for each of its three agents
         for u in (f"u{i}" for i in range(1, 11)):
-            self.assertTrue({"rewrite", "merge", "align", "rewrite_agent_work", "rewrite_agent_wait",
-                             "wait_merge_queue", "wait_ghidra_queue"} <= set(o["times"][u]), o["times"][u])
+            self.assertEqual({f"{r}_agent_{k}" for r in ("rewrite", "merge", "align") for k in ("work", "wait")},
+                             set(o["times"][u]), o["times"][u])
 
-    def test_request_wait_is_timed(self):
-        o = run_wf(data(3), {"plan": "x", "concurrency": 2, "milestone": 0, "dry": {"request": ["u2"]}})["r"]
-        self.assertIn("wait_request", o["times"]["u2"])
-        self.assertNotIn("wait_request", o["times"]["u1"])
+    def test_no_clock_or_random(self):
+        for p in (HERE / "rewrite.wf.js", HERE / "plan.py"):
+            self.assertIsNone(FORBIDDEN.search(p.read_text(encoding="utf-8")), p)
+
+    def test_labels_name_role_and_unit(self):
+        # run_report.py finds each agent's unit and role from its label
+        import run_report
+        o = run_wf(data(4), {"plan": "x", "concurrency": 2, "milestone": 2,
+                             "dry": {"request": ["u2"], "ghidra_down": ["u3"]}})["r"]
+        got = {}
+        for lb in o["labels"]:
+            role, unit = run_report.parse_label(lb)
+            got.setdefault(role, set()).add(unit)
+        self.assertEqual(got["rewrite"], {"u1", "u2", "u3", "u4"})
+        self.assertEqual(got["merge"], {"u1", "u2", "u3", "u4"})
+        self.assertEqual(got["align"], {"u1", "u2", "u3", "u4"})
+        self.assertEqual(got["review"], {"u2"})
+        self.assertEqual(got["restart"], {""})
+        self.assertEqual(got["milestone"], {""})
 
     def test_merge_does_not_wait_for_ghidra(self):
         o = run_wf(data(6), {"plan": "x", "concurrency": 4, "milestone": 0, "dry": {"slow_ghidra": ["u1", "u2"]}})["r"]
@@ -109,8 +130,8 @@ class Dry(unittest.TestCase):
         self.assertIn("u3 done", " ".join(o["units"]))               # u3 went straight to the Ghidra queue
         t = o["times"]
         self.assertNotIn("u1", t)
-        self.assertNotIn("rewrite", t["u3"])
-        self.assertIn("align", t["u3"])
+        self.assertNotIn("rewrite_agent_work", t["u3"])
+        self.assertIn("align_agent_work", t["u3"])
 
     def test_ghidra_restart_waits_for_the_ghidra_queue(self):
         # rewriters report it while slow alignments run, and an aligner reports it itself

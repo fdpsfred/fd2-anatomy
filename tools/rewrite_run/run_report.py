@@ -1,0 +1,263 @@
+"""Tokens, work and waits of one run of rewrite.wf.js, per agent and per unit, from the run's transcript.
+
+    python tools/rewrite_run/run_report.py <transcript dir> [--out DIR] [--times TSV] [--waits TSV]
+
+The workflow script cannot read the clock, so everything is measured afterwards: each agent's start, end
+and tokens come from its transcript (agent-<id>.jsonl), its role and unit from its label (journal.jsonl,
+the labels rewrite.wf.js gives), its outcome from its result. Within the agent's time, the DOSBox-X slot
+waits (tools/dosbox_slots/ waits.tsv; the worktree names the unit, the main checkout is the merge queue)
+and the lock waits of the queue tools (times.tsv, kind wait) are wait; the rest is work. Between two
+agents of one unit the unit waits, for the reason the pair names (WAITS). Writes agents.tsv, units.tsv
+and steps.tsv (the queue tools' steps in the run's time) to workspace/rewrite_run/report/ (or --out) and
+prints the per-unit table; a unit is slow when it waited longer than it worked.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import rewrite_common as C  # noqa: E402
+import merge_queue as Q  # noqa: E402
+
+sys.path.insert(0, str(C.REPO / "tools" / "dosbox_slots"))
+import dosbox_slots  # noqa: E402
+
+OUT = C.WORKSPACE / "rewrite_run" / "report"
+# label prefixes of rewrite.wf.js (its LABEL), longest first so "Ghidra 對齊" is not read as another role
+ROLES = [("Ghidra 檢查／重啟", "restart"), ("Ghidra 對齊", "align"), ("審核請求", "review"),
+         ("改寫", "rewrite"), ("合併", "merge"), ("里程碑", "milestone")]
+UNITLESS = {"restart", "milestone"}
+# (role and outcome of a unit's agent, role of its next agent) -> what the unit waited for in between
+WAITS = {
+    ("rewrite", "submitted", "merge"): "merge_queue",
+    ("merge", "merged", "align"): "ghidra_queue",
+    ("rewrite", "request", "review"): "review_queue",
+    ("review", "*", "rewrite"): "resume",
+    ("merge", "*", "rewrite"): "resume",
+    ("rewrite", "*", "rewrite"): "resume",
+    ("align", "*", "align"): "restart",
+}
+TOKENS = ("input", "cache_write", "cache_read", "output")
+
+
+def parse_label(label: str) -> tuple[str, str]:
+    """(role, unit) of a label rewrite.wf.js gives; unit is '' for the unitless roles."""
+    for prefix, role in ROLES:
+        if label == prefix or label.startswith(prefix + " "):
+            rest = label[len(prefix):].split()
+            if role in UNITLESS:
+                return role, ""
+            if not rest:
+                break
+            return role, rest[-1]          # "改寫 n/N unit": the unit is the last word
+    raise ValueError(f"not a rewrite.wf.js label: {label!r}")
+
+
+def ts(s: str) -> datetime:
+    """A transcript timestamp (UTC, Z) or a local ISO time of the tools' logs, as an aware datetime."""
+    if s.endswith("Z"):
+        return datetime.fromisoformat(s[:-1]).replace(tzinfo=timezone.utc)
+    d = datetime.fromisoformat(s)
+    return d if d.tzinfo else d.astimezone()
+
+
+def read_agent(path: Path) -> dict:
+    """Start, end and tokens of one agent transcript; an API answer repeated over several lines counts once
+    (its last usage)."""
+    start = end = None
+    usage: dict[str, dict] = {}
+    for n, ln in enumerate(path.read_text(encoding="utf-8").splitlines()):
+        if not ln.strip():
+            continue
+        o = json.loads(ln)
+        t = o.get("timestamp")
+        if t:
+            d = ts(t)
+            start = d if start is None or d < start else start
+            end = d if end is None or d > end else end
+        m = o.get("message")
+        if o.get("type") == "assistant" and isinstance(m, dict) and m.get("usage"):
+            usage[m.get("id") or f"line{n}"] = m["usage"]
+    tok = dict.fromkeys(TOKENS, 0)
+    for u in usage.values():
+        tok["input"] += u.get("input_tokens", 0)
+        tok["cache_write"] += u.get("cache_creation_input_tokens", 0)
+        tok["cache_read"] += u.get("cache_read_input_tokens", 0)
+        tok["output"] += u.get("output_tokens", 0)
+    if start is None:
+        raise ValueError(f"{path}: no timestamp")
+    return {"start": start, "end": end, "calls": len(usage), **tok}
+
+
+def read_run(tdir: Path) -> tuple[list[dict], list[str]]:
+    """The run's agents in start order, and the transcripts the journal does not name (e.g. an agent's own
+    subagents): their tokens are not attributed to a unit, so they are listed, never dropped."""
+    started, results = {}, {}
+    for ln in (tdir / "journal.jsonl").read_text(encoding="utf-8").splitlines():
+        if not ln.strip():
+            continue
+        o = json.loads(ln)
+        if o.get("type") == "started":
+            started[o["agentId"]] = o
+        elif o.get("type") == "result":
+            results[o["agentId"]] = o.get("result")
+    agents = []
+    for aid, s in started.items():
+        p = tdir / f"agent-{aid}.jsonl"
+        if not p.is_file():
+            raise ValueError(f"{tdir}: journal names agent {aid} without a transcript")
+        role, unit = parse_label(s["label"])
+        r = results.get(aid)
+        if isinstance(r, str):
+            try:
+                r = json.loads(r)
+            except ValueError:
+                r = {"status": r}
+        status = (r or {}).get("status", "none") if isinstance(r, dict) else "none"
+        agents.append({"agent": aid, "label": s["label"], "role": role, "unit": unit, "status": status,
+                       **read_agent(p)})
+    agents.sort(key=lambda a: a["start"])
+    named = {f"agent-{a}.jsonl" for a in started}
+    others = []
+    for p in sorted(tdir.rglob("agent-*.jsonl")):
+        if p.name not in named:
+            x = read_agent(p)
+            others.append(f"{p.relative_to(tdir)} {sum(x[k] for k in TOKENS)} tokens")
+    return agents, others
+
+
+def unit_of_worktree(path: str) -> str | None:
+    """The unit whose worktree this checkout is; '' for the main checkout; None for anything else."""
+    p = Path(path).resolve()
+    if str(p).lower() == str(C.REPO.resolve()).lower():
+        return ""
+    if str(p.parent).lower() == str(Q.wt_root().resolve()).lower():
+        return p.name
+    return None
+
+
+def within(t: datetime, a: dict) -> bool:
+    return a["start"] <= t <= a["end"]
+
+
+def report(agents: list[dict], times: list[dict], waits: list[dict]) -> tuple[list[dict], list[dict], list[dict]]:
+    """(agents, units, steps): every agent with its waits and work; every unit with its tokens, work and
+    waits by kind; the queue tools' steps logged in the run's time."""
+    if not agents:
+        return [], [], []
+    t0, t1 = min(a["start"] for a in agents), max(a["end"] for a in agents)
+    for a in agents:
+        a["seconds"] = round((a["end"] - a["start"]).total_seconds(), 1)
+        a["dosbox_wait"] = a["lock_wait"] = 0.0
+    # DOSBox-X slot waits: a worktree's to its unit's agent then running; the main checkout's to the merge
+    # agent then running (the Ghidra queue does not start DOSBox-X)
+    for w in waits:
+        t = ts(w["acquired"])
+        if not t0 <= t <= t1:
+            continue
+        u = unit_of_worktree(w["worktree"])
+        if u is None:
+            continue
+        for a in agents:
+            if within(t, a) and ((u and a["unit"] == u and a["role"] != "merge") or (not u and a["role"] == "merge")):
+                a["dosbox_wait"] += float(w["wait_s"])
+                break
+    steps: dict[tuple, list] = {}
+    for r in times:
+        t = ts(r["time"])
+        if not t0 <= t <= t1:
+            continue
+        s = steps.setdefault((r["unit"], r["step"], r["kind"]), [0, 0.0])
+        s[0] += 1
+        s[1] += float(r["seconds"])
+        if r["kind"] == "wait":
+            for a in agents:
+                if a["unit"] == r["unit"] and within(t, a):
+                    a["lock_wait"] += float(r["seconds"])
+                    break
+    for a in agents:
+        a["work"] = round(max(0.0, a["seconds"] - a["dosbox_wait"] - a["lock_wait"]), 1)
+        a["tokens"] = sum(a[k] for k in TOKENS)
+    units: dict[str, dict] = {}
+    by_unit: dict[str, list] = {}
+    for a in agents:
+        if a["unit"]:
+            by_unit.setdefault(a["unit"], []).append(a)
+    for u, xs in by_unit.items():
+        row = {"unit": u, "agents": len(xs), "tokens": 0, "output": 0, "work": 0.0,
+               "wait_dosbox": 0.0, "wait_lock": 0.0}
+        for a in xs:
+            row["tokens"] += a["tokens"]
+            row["output"] += a["output"]
+            row["work"] += a["work"]
+            row[f"work_{a['role']}"] = row.get(f"work_{a['role']}", 0.0) + a["work"]
+            row[f"tokens_{a['role']}"] = row.get(f"tokens_{a['role']}", 0) + a["tokens"]
+            row["wait_dosbox"] += a["dosbox_wait"]
+            row["wait_lock"] += a["lock_wait"]
+        for prev, nxt in zip(xs, xs[1:]):
+            kind = (WAITS.get((prev["role"], prev["status"], nxt["role"]))
+                    or WAITS.get((prev["role"], "*", nxt["role"]))
+                    or f"{prev['role']}_{prev['status']}_to_{nxt['role']}")
+            row[f"wait_{kind}"] = row.get(f"wait_{kind}", 0.0) + max(0.0, (nxt["start"] - prev["end"]).total_seconds())
+        row["wait"] = sum(v for k, v in row.items() if k.startswith("wait_"))
+        row["slow"] = row["wait"] > row["work"]
+        units[u] = row
+    steps_rows = [{"unit": k[0], "step": k[1], "kind": k[2], "count": v[0], "seconds": round(v[1], 1)}
+                  for k, v in sorted(steps.items())]
+    return agents, sorted(units.values(), key=lambda r: min(a["start"] for a in by_unit[r["unit"]])), steps_rows
+
+
+def write_tsv(path: Path, rows: list[dict], cols: list[str]) -> None:
+    def cell(v):
+        if isinstance(v, float):
+            return f"{v:.1f}"
+        if isinstance(v, datetime):
+            return v.astimezone().strftime("%Y-%m-%dT%H:%M:%S")
+        return str(v)
+    with path.open("w", encoding="utf-8", newline="\n") as f:
+        f.write("\t".join(cols) + "\n")
+        for r in rows:
+            f.write("\t".join(cell(r.get(c, 0)) for c in cols) + "\n")
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("transcript", type=Path, help="the run's transcript dir (journal.jsonl, agent-*.jsonl)")
+    ap.add_argument("--out", type=Path, default=OUT)
+    ap.add_argument("--times", type=Path, help="times.tsv of the queue tools (default: the shared cache's)")
+    ap.add_argument("--waits", type=Path, help="waits.tsv of the DOSBox-X slots (default: the shared cache's)")
+    a = ap.parse_args()
+    agents, others = read_run(a.transcript)
+    times = C.read_times(a.times)
+    if a.waits:
+        import csv
+        with open(a.waits, encoding="utf-8", newline="") as f:
+            waits = list(csv.DictReader(f, delimiter="\t"))
+    else:
+        waits = dosbox_slots.read_waits()
+    agents, units, steps = report(agents, times, waits)
+    a.out.mkdir(parents=True, exist_ok=True)
+    write_tsv(a.out / "agents.tsv", agents, ["agent", "role", "unit", "status", "start", "end", "seconds",
+                                             "work", "dosbox_wait", "lock_wait", "tokens", *TOKENS, "calls", "label"])
+    keys = sorted({k for r in units for k in r} - {"unit", "agents", "tokens", "output", "work", "wait", "slow"})
+    write_tsv(a.out / "units.tsv", units, ["unit", "agents", "tokens", "output", "work", "wait", "slow", *keys])
+    write_tsv(a.out / "steps.tsv", steps, ["unit", "step", "kind", "count", "seconds"])
+    print(f"{'unit':44} {'agents':>6} {'tokens':>10} {'work_s':>8} {'wait_s':>8}  slow")
+    for r in units:
+        print(f"{r['unit']:44} {r['agents']:6d} {r['tokens']:10d} {r['work']:8.0f} {r['wait']:8.0f}  {'SLOW' if r['slow'] else ''}")
+    if agents:
+        wall = (max(x["end"] for x in agents) - min(x["start"] for x in agents)).total_seconds()
+        print(f"run: {len(agents)} agents, {sum(x['tokens'] for x in agents)} tokens, wall {wall:.0f} s")
+    for o in others:
+        print(f"not attributed (no journal entry): {o}")
+    print(f"wrote {a.out}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

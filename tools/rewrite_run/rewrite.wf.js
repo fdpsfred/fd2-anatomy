@@ -30,11 +30,14 @@ const aligned = new Set(data.aligned)
 const units = data.units.filter(u => TICKETS.has(u.ticket) && (!ONLY || ONLY.has(u.unit)))
 if (ONLY) for (const o of ONLY) if (!data.units.some(u => u.unit === o)) throw new Error(`only: ${o} is not a unit`)
 
-const t0 = Date.now()
-const now = () => Math.round((Date.now() - t0) / 1000)
+// The Workflow runtime refuses scripts that read the clock or draw random numbers (resume replays them), so the
+// script keeps no time: run_report.py takes every agent's start, end and tokens from the run's transcript and
+// derives the waits between a unit's agents. It parses the labels below, `<role> [n/N ]<unit>` (LABEL).
+const LABEL = { rewrite: '改寫', merge: '合併', align: 'Ghidra 對齊', review: '審核請求', milestone: '里程碑', restart: 'Ghidra 檢查／重啟' }
 const state = new Map()        // unit -> rewriting | paused | queued_merge | merging | queued_ghidra | aligning | done | failed
 const notes = new Map()        // unit -> what the next rewriter dispatch must know
-const times = new Map()        // unit -> {stage: seconds}
+const times = new Map()        // unit -> {stage: seconds the agents report themselves}
+const labels = []              // dry: every label an agent would have had
 const results = new Map()      // unit -> one line
 const failed = new Map()
 const calls = new Map()        // dry: unit/role -> count
@@ -52,9 +55,6 @@ let waiters = []
 function notify() { const w = waiters; waiters = []; for (const f of w) f() }
 const changed = () => new Promise(r => waiters.push(r))
 const mergeOrder = new Map()   // unit -> its place in the merge order
-const queuedAt = new Map()     // unit -> when it entered the queue it waits in
-function queued(u) { queuedAt.set(u, Date.now()) }
-function waited(u, what) { if (queuedAt.has(u)) { mark(u, what, Math.round((Date.now() - queuedAt.get(u)) / 1000)); queuedAt.delete(u) } }
 
 const rewritingCount = () => [...state.values()].filter(s => s === 'rewriting').length
 
@@ -172,15 +172,12 @@ async function dryAgent(role, u) {
 }
 
 async function call(role, u, prompt, label, ph) {
-  const t = Date.now()
   let r = null
+  if (DRY) labels.push(label)
   try {
     r = DRY ? await dryAgent(role, u) : await agent(prompt, { label, phase: ph, schema: RESULT })
   } catch (e) { r = null }
-  if (u) {
-    mark(u, role, Math.round((Date.now() - t) / 1000))
-    if (r) { mark(u, role + '_agent_work', r.work_seconds || 0); mark(u, role + '_agent_wait', r.wait_seconds || 0) }
-  }
+  if (u && r) { mark(u, role + '_agent_work', r.work_seconds || 0); mark(u, role + '_agent_wait', r.wait_seconds || 0) }
   return r
 }
 
@@ -191,7 +188,7 @@ async function restartGhidra() {
   restarting = (async () => {
     while (aligning > 0) await changed()
     restartsWhileAligning += aligning   // stays 0 unless the wait above is broken
-    const r = await call('restart', '', RESTART_PROMPT, 'Ghidra 檢查／重啟', 'Ghidra')
+    const r = await call('restart', '', RESTART_PROMPT, LABEL.restart, 'Ghidra')
     restarts++
     if (!r || r.status === 'failed') { stopAll = 'Ghidra 重啟失敗：' + (r ? r.message : '沒有回應'); log(stopAll) }
     restarting = null
@@ -211,18 +208,16 @@ async function rewriteUnit(u) {
     }
     state.set(u.unit, 'rewriting')
     maxRewriting = Math.max(maxRewriting, [...state.values()].filter(s => s === 'rewriting').length)
-    const r = await call('rewrite', u.unit, rewritePrompt(u), `改寫 ${u.n}/${N} ${u.unit}`, 'Rewrite')
+    const r = await call('rewrite', u.unit, rewritePrompt(u), `${LABEL.rewrite} ${u.n}/${N} ${u.unit}`, 'Rewrite')
     state.set(u.unit, 'between')
     notify()
-    if (r && r.status === 'submitted') { notes.delete(u.unit); state.set(u.unit, 'queued_merge'); queued(u.unit); mergeQ.push(u); return }
+    if (r && r.status === 'submitted') { notes.delete(u.unit); state.set(u.unit, 'queued_merge'); mergeQ.push(u); return }
     if (r && r.status === 'request') {
       state.set(u.unit, 'paused')
       const done = new Promise(res => requestQ.push({ unit: u.unit, text: r.request, res }))
       kick()
       log(`${u.unit}：提出詞彙補充請求，暫停`)
-      queued(u.unit)
       const v = await done
-      waited(u.unit, 'wait_request')
       notes.set(u.unit, `你先前提出的詞彙補充請求已${v.status === 'approved' ? '通過並轉錄到主線' : '被退回'}（${v.message}）。先把 worktree 接上主線最新進度（git rebase main）再接續。`)
       continue
     }
@@ -242,8 +237,7 @@ async function mergeLoop() {
     maxMerging = Math.max(maxMerging, merging)
     if (aligning > 0) mergeWhileAligning++
     state.set(u.unit, 'merging')
-    waited(u.unit, 'wait_merge_queue')
-    const r = await call('merge', u.unit, mergePrompt(u), `合併 ${u.unit}`, 'Merge')
+    const r = await call('merge', u.unit, mergePrompt(u), `${LABEL.merge} ${u.unit}`, 'Merge')
     merging--
     if (r && r.status === 'merged') {
       merged.add(u.unit)
@@ -252,7 +246,6 @@ async function mergeLoop() {
       log(`${mergedCount} merged：${u.unit}`)
       notify()
       state.set(u.unit, 'queued_ghidra')
-      queued(u.unit)
       ghidraQ.push(u)
     } else if (r && ['conflict', 'build', 'full_path', 'rerun'].includes(r.status)) {
       notes.set(u.unit, `合併佇列回報 ${r.status}：${r.message}。依 verification.md「合併前」處理（rerun：在已接上主線的分支重跑第 2 項的 3～6；full_path：多出的函式走完整路徑；conflict／build：接上主線、解決後重新建置），完成後再 submit。`)
@@ -271,7 +264,7 @@ async function ghidraLoop() {
     if (req) {
       aligning++
       maxAligning = Math.max(maxAligning, aligning)
-      const r = await call('review', req.unit, reviewPrompt(req), `審核請求 ${req.unit}`, 'Ghidra')
+      const r = await call('review', req.unit, reviewPrompt(req), `${LABEL.review} ${req.unit}`, 'Ghidra')
       aligning--
       notify()
       const v = r || { status: 'rejected', message: '審核者沒有回應', redo: [] }
@@ -298,10 +291,9 @@ async function ghidraLoop() {
     aligning++
     maxAligning = Math.max(maxAligning, aligning)
     state.set(u.unit, 'aligning')
-    waited(u.unit, 'wait_ghidra_queue')
     let r = null
     for (let k = 0; k < 6 && !stopAll; k++) {
-      r = await call('align', u.unit, alignPrompt(u, mergeOrder.get(u.unit) || mergedCount), `Ghidra 對齊 ${u.unit}`, 'Ghidra')
+      r = await call('align', u.unit, alignPrompt(u, mergeOrder.get(u.unit) || mergedCount), `${LABEL.align} ${u.unit}`, 'Ghidra')
       if (r && r.status === 'ghidra_down') { aligning--; notify(); await restartGhidra(); aligning++; continue }
       break
     }
@@ -350,7 +342,7 @@ while (true) {
     phase('Milestone')
     milestoneAt.push(mergedCount)
     rewritingAtMilestone = Math.max(rewritingAtMilestone, rewritingCount())
-    inMilestone = call('milestone', '', milestonePrompt(mergedCount), `里程碑 ${mergedCount}`, 'Milestone')
+    inMilestone = call('milestone', '', milestonePrompt(mergedCount), `${LABEL.milestone} ${mergedCount}`, 'Milestone')
     const r = await inMilestone
     inMilestone = null
     milestones++
@@ -380,11 +372,11 @@ const lines = units.map(u => results.get(u.unit) || `${u.unit} ${state.get(u.uni
 const out = {
   merged: mergedCount, aligned: aligned.size, total: N, stopped: stopAll, units: lines,
   failed: [...failed].map(([unit, why]) => ({ unit, why })),
-  times: Object.fromEntries(times), seconds: now(),
+  times: Object.fromEntries(times),
 }
 if (DRY) {
   return { ...out, dry: true, maxRewriting, maxMerging, maxAligning, mergeWhileAligning, restarts,
-    restartsWhileAligning, redone, milestones, milestoneAt, rewritingAtMilestone, dispatched,
+    restartsWhileAligning, redone, milestones, milestoneAt, rewritingAtMilestone, dispatched, labels,
     calls: Object.fromEntries([...calls].filter(([, k]) => k > 1)) }
 }
 return out

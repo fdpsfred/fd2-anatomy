@@ -9,8 +9,9 @@
 | `merge_queue.py` | worktree 的建立與收回、改寫者的送件（`submit`）、合併佇列（`merge`）、耗時彙總（`times`）、已合併的單位（`done`） |
 | `ghidra_sync.py`、`GhidraSync.java` | Ghidra 對齊佇列：`apply` 依 src/ 在單一 transaction 內寫入簽章、呼叫慣例與 plate（失敗整個回滾）；`finish` 零差異才存檔、匯出快照、commit；`done` |
 | `rename.py` | 詞彙補充請求通過後的改名轉錄：src/、tests/、紀錄、兩份以函式名為鍵的名單與 Ghidra |
+| `run_report.py` | 一次 workflow 執行之後：從它的 transcript 算出每個 agent 與每個單位的 token、工作時間與各種等待時間 |
 | `rewrite_common.py` | 共用：git、作業系統檔案鎖、trailer、耗時紀錄 |
-| `test_plan.py`、`test_merge_queue.py`、`test_ghidra_sync.py`、`test_rename.py`、`test_rewrite_wf.py` | 測試（見「測試」） |
+| `test_plan.py`、`test_merge_queue.py`、`test_ghidra_sync.py`、`test_rename.py`、`test_rewrite_wf.py`、`test_run_report.py` | 測試（見「測試」） |
 
 ## plan.py
 
@@ -43,7 +44,7 @@ python tools/rewrite_run/plan.py [--out DIR]
 - **Ghidra 卡死**：任何 agent 回報 `ghidra_down` 時，先等 Ghidra 對齊佇列中的單位做完，再由一個 agent 檢查、確實不能服務才依 CLAUDE.md 重啟；同時的回報只重啟一次，重啟失敗就停下。
 - **回傳**：每個單位一行（完成時含 commit 與各階段的牆鐘秒數）、放棄的單位與原因、是否停下；agent 只回傳摘要（狀態、commit、工作與等待秒數），細節寫在紀錄與報告。
 - `dry`：不派 agent，假的改寫者、合併、對齊、審核、里程碑與重啟依參數回答（`request`、`conflict`、`rerun`、`full_path`、`ghidra_down`、`align_down` 第一次如此、`fail` 永遠失敗、`slow_ghidra` 對齊特別慢、`overturn` 為 `{提出者: [要重看的單位]}`）；結果另列同時改寫、合併、對齊的最大數、合併時有單位在對齊的次數、重啟次數與重啟時仍在對齊的數目、被翻案重看的單位、里程碑的次數、位置與當時仍在改寫的數目、被重派的呼叫。
-- 耗時：每個單位的各階段牆鐘秒數、agent 自報的工作與等待秒數、等合併佇列、等 Ghidra 對齊佇列與等審核的秒數，在結果的 `times`；合併佇列與 Ghidra 對齊佇列每一步的秒數在 `merge_queue.py times`。
+- 耗時：Workflow 的 runtime 拒絕讀時鐘或取亂數的腳本（續跑時要重放），所以腳本本身不計時，結果的 `times` 只有 agent 自報的工作與等待秒數。牆鐘、token 與各種等待在執行之後以 `run_report.py` 從 transcript 算出；它依 agent 的 label 認出角色與單位，label 一律是 `<角色> [n/N ]<單位>`（腳本的 `LABEL`），改 label 時兩邊一起改。合併佇列與 Ghidra 對齊佇列每一步的秒數在 `merge_queue.py times`。
 
 ## merge_queue.py
 
