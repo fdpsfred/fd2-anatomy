@@ -54,9 +54,12 @@ def read_units(path: Path) -> list[dict]:
     return out
 
 
-def plan(out: Path, after_vocabulary: bool = False) -> dict:
+def plan(out: Path, after_vocabulary: bool = False, more_groups=None) -> dict:
     """after_vocabulary: roll-call the records the way they are roll-called after the vocabulary
-    design (--overlap --transcribed), for tools/rewrite_run/plan.py; stage 1 itself runs without."""
+    design (--overlap --transcribed), for tools/rewrite_run/plan.py; stage 1 itself runs without.
+    more_groups: called with the roll-call's facts, returns further groups for tools/worklist/ (a
+    judge's record read by the caller: tools/rewrite_run/plan.py's register-state groups). A
+    committed stage-1 unit that now lies inside the unit of such a group is not a stray."""
     out = out.resolve()
     if not out.is_relative_to(REPO / "workspace"):
         raise SystemExit(f"--out must be inside {REPO / 'workspace'}: {out}")
@@ -68,9 +71,10 @@ def plan(out: Path, after_vocabulary: bool = False) -> dict:
     if res.fails:
         raise SystemExit("the roll-call of rebuild_info/records/ fails:\n" + "\n".join(res.fails))
     groups = shared_tail_groups(res)
+    more = more_groups(fx) if more_groups else []
     wl = out / "worklist"
     cmd = [sys.executable, str(REPO / "tools" / "worklist" / "worklist.py"), "--out", str(wl)]
-    for g in groups:
+    for g in groups + more:
         cmd += ["--group", ",".join(g)]
     r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8")
     (out / "worklist.log").write_text(r.stdout + r.stderr, encoding="utf-8", newline="\n")
@@ -79,7 +83,8 @@ def plan(out: Path, after_vocabulary: bool = False) -> dict:
     units = read_units(wl / "units.tsv")
     names = {u["unit"] for u in units}
     done = U.committed_units(REPO)
-    stray = [d for d in done if d not in names]
+    regrouped = {m for u in units if any(f in u["members"] for g in more for f in g) for m in u["members"]}
+    stray = [d for d in done if d not in names and d not in regrouped]
     if stray:
         raise SystemExit(f"committed units that are not units of this worklist: {stray}")
     data = {"total": len(units), "worklist": wl.relative_to(REPO).as_posix(), "done": done, "units": units}
@@ -87,7 +92,7 @@ def plan(out: Path, after_vocabulary: bool = False) -> dict:
           "'Units of the stage-1 classification (written by tools/classify_run/plan.py)' }\n"
           f"return {json.dumps(data, ensure_ascii=False)}\n")
     (out / "units.wf.js").write_text(js, encoding="utf-8", newline="\n")
-    return {"groups": groups, **data}
+    return {"groups": groups, "more_groups": more, **data}
 
 
 def main(argv: list[str]) -> int:

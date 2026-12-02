@@ -1,6 +1,6 @@
 # rewrite_run — 第 3 階段的派工、worktree、合併佇列與 Ghidra 對齊佇列
 
-第 3 階段（逐函式改寫）以 workflow 派工：每個處理單位（第 1 階段的單位：一個函式，或遞迴圈、帶框架被進入的片段與其進入者、ANI 解碼一組）由一個改寫者在自己的 git worktree 改寫、過關卡、送件；合併佇列一次合併一個回主線；合併後由 Ghidra 對齊佇列一次一個把 src/ 的決定寫進 Ghidra。一個單位兩條佇列都通過才算完成。這裡的工具排出單位與工作包、管理 worktree、執行兩條佇列的機械步驟、轉錄改名與記錄耗時；不改寫、不判斷任何寫法。關卡本身見 `rebuild_info/verification.md`「改動 src/ 後的驗證關卡」。
+第 3 階段（逐函式改寫）以 workflow 派工：每個處理單位（第 1 階段的單位：一個函式，或遞迴圈、帶框架被進入的片段與其進入者、ANI 解碼一組；另外，經暫存器共用狀態的一組手寫組語函式併成一個單位）由一個改寫者在自己的 git worktree 改寫、過關卡、送件；合併佇列一次合併一個回主線；合併後由 Ghidra 對齊佇列一次一個把 src/ 的決定寫進 Ghidra。一個單位兩條佇列都通過才算完成。這裡的工具排出單位與工作包、管理 worktree、執行兩條佇列的機械步驟、轉錄改名與記錄耗時；不改寫、不判斷任何寫法。關卡本身見 `rebuild_info/verification.md`「改動 src/ 後的驗證關卡」。
 
 | 檔案 | 內容 |
 | --- | --- |
@@ -23,10 +23,12 @@ python tools/rewrite_run/plan.py [--out DIR]
 
 需要 Ghidra 開著 FD2.LE（約 8 分鐘）。清空 `workspace/rewrite_run/plan/`（`--out` 可改到 `workspace/` 底下的其他目錄）後：
 
-- **單位**：執行 `tools/classify_run/plan.py`（以詞彙設計之後的點名方式 `--overlap --transcribed`，再以第 1 階段的共用尾段併組跑 `tools/worklist/`）到 `stage1/`；單位、成員、callee 單位（`deps`）與層級就是第 1 階段的。
+- **單位**：執行 `tools/classify_run/plan.py`（以詞彙設計之後的點名方式 `--overlap --transcribed`，再以第 1 階段的共用尾段併組跑 `tools/worklist/`）到 `stage1/`；單位、成員、callee 單位（`deps`）與層級就是第 1 階段的，只有下一項的併組例外。
+- **暫存器共用狀態的併組**：讀判斷者紀錄 `rebuild_info/records/register_state/functions.tsv`（格式與判準見 `rebuild_info/records/_index.md`），把同一組的函式當成 `tools/worklist/` 的一個 `--group`：這一組所在的第 1 階段單位併成一個單位，成員、`deps` 與層級由工作清單重新算出，名稱是成員中位址最低的函式。點名這份紀錄，任一項不符就停下：欄名；每列的函式是遊戲函式而且只有一列；`group` 是標籤或 `-`；依據的每個位址是指令起點、範圍遞增；判斷者不是 `script`；`note` 不是空的；每一組至少兩個函式；第 63 張每個單位的每個成員正好一列、其他函式沒有列；每一組落在同一個單位。只讀紀錄，不判斷哪些函式是一組。已合併的第 63 張單位中，有手寫組語成員還不是組語版（`tests/asm_align/functions.tsv` 沒有它的 `asm` 列）時也停下：那是紀錄新增一組之後，名稱與先前較小的單位相同的單位，要先以 `problems.py revisit` 要求它重看，否則會被當成已完成而跳過。
 - **票**：讀每個成員的 `rebuild_info/records/functions/<函式>.md`，三節「手寫組語函式」「時序敏感」「計算類函式」唯一的一項以「是：」或「否：」開頭（不是就停下）。有手寫組語成員的單位屬於第 63 張；其餘有時序敏感成員的屬於第 64 張；剩下的屬於第 36 張；有計算類成員的另標記。只讀判斷者的紀錄，不重新判斷。
 - **工作包** `packages/<單位>.md`，改寫者自己讀，編排者不經手：
   - 成員與三種判斷；
+  - 第 63 張的單位：每個成員在暫存器共用狀態紀錄中的那一列（組、理由與依據）；
   - `.scratch/src-ghidra-refine-run/phase1_followups.tsv` 中 `tickets` 含 36 的後續事項：分給 `unit` 欄的單位，以及文中寫出成員函式名的每個單位；依點名的成員排列，同一個函式的列在一起；
   - `.scratch/src-ghidra-refine-run/phase3_reminders.tsv`（`n func addr section text`，第 36 張「殘留提醒」的每一處，`func` 是判斷者指定處理它的函式）中 `func` 是成員的列；
   - 成員的逐筆歸類 `note` 與函式層級判斷中提到 `src/` 的每一筆；
@@ -34,7 +36,7 @@ python tools/rewrite_run/plan.py [--out DIR]
   - `rebuild_info/records/data/` 中認領成員逐筆歸類 key、或「## 交出的事項」寫出成員函式名的設計紀錄。
 - `unassigned.tsv`（`source n why`）：沒有進任何工作包的後續事項與殘留提醒；有任何一列時印出並以 exit 1 結束。
 - 工作包另有兩節，有內容時才出現：「要重看的問題」是問題帳本中要這個單位重看的每一則（見 `problems.py`）；「先前的回報」是先前處理這個單位的 agent 以 `problems.py report` 留下的問題，中斷或被放棄後接手的改寫者由此得知前情。
-- `units.wf.js`：回傳 `{total, packages, merged, aligned, revisit, units}` 的 workflow 資料檔；`units` 每列 `n unit level members deps ticket compute`；`merged`、`aligned` 是已通過合併佇列、Ghidra 對齊佇列，而且之後沒有被要求重看的單位（「已完成的判定」）；`revisit` 是單位 → 要它重看的帳本編號。
+- `units.wf.js`：回傳 `{total, packages, merged, aligned, revisit, units}` 的 workflow 資料檔；`units` 每列 `n unit level members deps ticket compute`；`merged`、`aligned` 是已通過合併佇列、Ghidra 對齊佇列，而且之後沒有被要求重看的單位（「已完成的判定」），其中不是這次單位的名稱不列（以自己的名稱完成、而屬於某一組的函式：它所在的單位另算）；`revisit` 是單位 → 要它重看的帳本編號。
 
 ### 已完成的判定
 
@@ -165,4 +167,4 @@ python tools/rewrite_run/test_census.py
 - `test_rename.py`：`Text` 在自建的小 tree 上驗證完整識別字取代、紀錄檔改名、名單不在文字取代範圍、各種拒絕都不改任何檔。`Live` 在 HEAD 的暫存 worktree 中改名一個紀錄有寫到、不是重疊對象（點名時 Ghidra 仍是舊名）的 `data_fd2_` 全域（Ghidra 以 `probe` 回滾）：舊名在 src/ 與紀錄中零殘留、建置的機器碼與 HEAD 相同、worktree 的點名（`--overlap --transcribed`）通過、`ghidra_align` 在 probe 的事實與 worktree 的 src/ 上得到的差異（換成新名後）與即時事實加 HEAD 的 src/ 完全相同；另一個 worktree 中改名一個函式（不動 Ghidra）：紀錄檔改名、golden 與區塊涵蓋名單改用新名、`golden_cov.py select` 以新名找得到原本的場景。測試前後的快照逐 byte 相同。
 - `test_problems.py`（暫存的 git repository，不需要其他東西）：要求重看後單位在兩條佇列都回到未完成，要求之前送出的那一份或沒有 `Rewrite-Base` 的合併不算處理過，從接上要求的 commit 再合併後只算已合併、再對齊後才全部完成；已合併而還沒對齊的單位記為不需要改動之後仍然要對齊；兩則問題點名同一個單位時工作包要列的編號、`verified` 寫下每一則的依據並讓單位回到完成、沒有待重看時拒絕、從未合併的單位不因 `verified` 變成已合併、`verified` 之後再被要求時重新打開；`affected` 以最新一次合併的 `Rewrite-Base` 判斷、沒有 trailer 的是 `unknown`；回報的寫入與拒絕；`Rewrite-Path` 的規則；這個 repository 的歷史在沒有待重看單位時，新舊兩種判定結果相同。
 - `test_census.py`：試跑輸出的解析（`LEFT`、`PROBLEM`、差異種類與歸屬）、`ghidra_sync.py` 寫出的每一種 `LEFT` 原因在彙總中各自成一類、兩份涵蓋名單的計數、彙總的內容、真實名單與資料檔的讀取。
-- `test_plan.py`（約 8 分鐘）：單位與成員等於第 1 階段 git 歷史中每個 `Classify-Unit` 第一次 commit 放進的紀錄檔（沒有檔案的 commit 依訊息的函式數為 1 時就是單位本身，每個單位都核對函式數）；票與計算類標記等於另一套逐行讀法的結果，三張票互不重疊、合起來是全部單位，成員正好是每個有函式層級判斷的函式各一次；第 36 張的每一則後續事項與每一列殘留提醒正好出現在依封閉事實該有的工作包、`unassigned.tsv` 是空的；src/ 沒有定義的成員（以另一套正規式掃描）正好列在工作包中；注入不屬於任何成員的提醒與不點名任何成員的後續事項時被列為未分派；注入待重看的問題與先前的回報時，正好出現在被點名單位的工作包，其他工作包沒有這兩節；資料檔的格式，其中 `merged`、`aligned`、`revisit` 等於「已完成的判定」與帳本算出的結果。
+- `test_plan.py`（約 8 分鐘；`python tools/rewrite_run/test_plan.py RegisterState` 只跑不需要 Ghidra 的部分：暫存器共用狀態紀錄的每一種格式錯誤、缺列、多列、一組被拆到兩個單位、已合併的單位還有成員不是組語版時都停下）：單位與成員等於第 1 階段 git 歷史中每個 `Classify-Unit` 第一次 commit 放進的紀錄檔（沒有檔案的 commit 依訊息的函式數為 1 時就是單位本身，每個單位都核對函式數），再把含有同一組函式的單位併起來（紀錄以另一套讀法讀出），沒有被併的單位名稱不變；紀錄正好涵蓋第 63 張每個單位的每個成員，每一組在同一個第 63 張的單位，對話像素解碼函式與它的三個呼叫者是一個單位；每個單位不相依自己、相依的都是單位、層級是最深的相依加一；第 63 張的工作包正好列出自己成員的紀錄列，其他工作包沒有這一節；票與計算類標記等於另一套逐行讀法的結果，三張票互不重疊、合起來是全部單位，成員正好是每個有函式層級判斷的函式各一次；第 36 張的每一則後續事項與每一列殘留提醒正好出現在依封閉事實該有的工作包、`unassigned.tsv` 是空的；src/ 沒有定義的成員（以另一套正規式掃描）正好列在工作包中；注入不屬於任何成員的提醒與不點名任何成員的後續事項時被列為未分派；注入待重看的問題與先前的回報時，正好出現在被點名單位的工作包，其他工作包沒有這兩節；資料檔的格式，其中 `merged`、`aligned` 等於「已完成的判定」中屬於這次單位的名稱（以自己的名稱完成、而屬於某一組的函式不在其中），`revisit` 等於帳本算出的結果。

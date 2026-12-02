@@ -7,19 +7,25 @@ Ghidra MCP on 127.0.0.1:8089). Into the emptied output directory (default
 workspace/rewrite_run/plan/, must be inside workspace/):
 
 1. stage1/: tools/classify_run/plan.py, which runs the roll-call and tools/worklist/ with the
-   shared-tail groups of stage 1: the units are the stage-1 processing units, with their callee
-   units (deps) and levels;
+   shared-tail groups of stage 1 and the register-state groups (below): the units are the stage-1
+   processing units, except that the units of one register-state group are one unit, with their
+   callee units (deps) and levels;
 2. the kind of every member from its function-level judgement (rebuild_info/records/functions/):
    hand-written assembly, timing sensitive, computation; a unit with an assembly member belongs to
    ticket 63, else one with a timing-sensitive member to ticket 64, else to ticket 36 (a
-   computation member is flagged). Read, never judged again;
+   computation member is flagged). Read, never judged again. The register-state record
+   (rebuild_info/records/register_state/functions.tsv, a judge's) is roll-called: one row for
+   every member of every ticket 63 unit and no other, every group inside one unit. A ticket 63
+   unit through the merge queue whose assembly members are not all assembly versions
+   (tests/asm_align/functions.tsv) stops the plan: it was finished before its group was whole;
 3. proper_noun_occurrences/: tools/proper_noun_occurrences/ (the misspellings in src/ and Ghidra),
    and the body ranges of every game function (tools/worklist/BodyRanges.java);
 4. packages/<unit>.md: the work package of every unit (see build_package);
 5. unassigned.tsv: follow-ups of ticket 36 and reminders that are in no package;
 6. units.wf.js: a workflow script returning {total, packages, merged, aligned, revisit, units} for
    rewrite.wf.js; merged / aligned are the units through the merge queue / the Ghidra queue and not
-   asked to be looked at again since (rewrite_common.done_units); revisit is unit -> the numbers of
+   asked to be looked at again since (rewrite_common.done_units; a finished name that is no unit
+   of this plan, a member of a register-state group, is left out); revisit is unit -> the numbers of
    the ledger's problems it is to be looked at again for (problems.py), and those problems are in
    its package.
 
@@ -68,6 +74,10 @@ RUN_DIR = REPO / ".scratch" / "src-ghidra-refine-run"
 FOLLOWUPS = RUN_DIR / "phase1_followups.tsv"
 REMINDERS = RUN_DIR / "phase3_reminders.tsv"
 PNO_SCRIPT = REPO / "tools" / "proper_noun_occurrences" / "proper_noun_occurrences.py"
+ASM_LIST = REPO / "tests" / "asm_align" / "functions.tsv"
+REGISTER_STATE = RECORDS / "register_state" / "functions.tsv"
+REGISTER_COLS = ["func", "group", "basis", "judge", "note"]
+GROUP_LABEL = re.compile(r"[a-z][a-z0-9_]*")
 TICKET_ASM, TICKET_TIMING, TICKET_GENERAL = 63, 64, 36
 SECTIONS = {"asm": "手寫組語函式", "timing": "時序敏感", "compute": "計算類函式"}
 KEY = re.compile(r"\b[MSID]:[0-9a-f]{8}:[^\s|`,，。）)]+")
@@ -96,6 +106,92 @@ def ticket_of(kinds: dict[str, dict[str, bool]]) -> int:
     if any(k["timing"] for k in kinds.values()):
         return TICKET_TIMING
     return TICKET_GENERAL
+
+
+# ---------------------------------------------------------------------------------------------
+# register-state groups: hand-written assembly functions that pass state in registers
+
+def read_register_state(path: Path = REGISTER_STATE) -> list[dict]:
+    """The rows of the judge's record; the header must be exactly REGISTER_COLS."""
+    lines = path.read_text(encoding="utf-8").split("\n")
+    if lines and lines[-1] == "":
+        lines.pop()
+    if not lines or lines[0].split("\t") != REGISTER_COLS:
+        raise SystemExit(f"{path}: columns must be {' '.join(REGISTER_COLS)}")
+    rows = []
+    for no, ln in enumerate(lines[1:], 2):
+        cells = ln.split("\t")
+        if len(cells) != len(REGISTER_COLS):
+            raise SystemExit(f"{path}:{no}: {len(cells)} cells, expected {len(REGISTER_COLS)}")
+        rows.append(dict(zip(REGISTER_COLS, cells)))
+    return rows
+
+
+def register_groups(rows: list[dict], funcs: set[str], instrs: dict[int, dict]) -> list[list[str]]:
+    """The groups of the record ([functions] per label, in row order), after its format checks: a
+    game function once, a group label or "-", a basis of instruction starts, a judge that is not
+    the script, a note, and at least two functions per group. Any failure stops the plan."""
+    fails, groups, seen = [], collections.OrderedDict(), set()
+    for r in rows:
+        f = r["func"]
+        if f not in funcs:
+            fails.append(f"{f} is not a game function")
+        if f in seen:
+            fails.append(f"{f} has two rows")
+        seen.add(f)
+        if r["group"] != "-" and not GROUP_LABEL.fullmatch(r["group"]):
+            fails.append(f"{f}: group {r['group']!r} is neither - nor a label")
+        fails += [f"{f}: {e}" for e in stage1_plan.R.parse_basis(r["basis"], instrs).errors]
+        if not r["judge"].strip() or r["judge"].strip() == "script":
+            fails.append(f"{f}: judge {r['judge']!r}")
+        if not r["note"].strip():
+            fails.append(f"{f}: empty note")
+        if r["group"] != "-":
+            groups.setdefault(r["group"], []).append(f)
+    fails += [f"group {g} has one function ({fs[0]})" for g, fs in groups.items() if len(fs) < 2]
+    if fails:
+        raise SystemExit(f"{REGISTER_STATE.relative_to(REPO).as_posix()}:\n" + "\n".join(fails))
+    return list(groups.values())
+
+
+def check_register_cover(rows: list[dict], units: list[dict]) -> None:
+    """Every member of every ticket 63 unit has a row, no other function has one, and every group
+    lies in one unit. Stops the plan otherwise."""
+    want = {m for u in units if u["ticket"] == TICKET_ASM for m in u["members"]}
+    have = {r["func"] for r in rows}
+    fails = [f"{f}: a member of a ticket {TICKET_ASM} unit without a row" for f in sorted(want - have)]
+    fails += [f"{f}: a row, but no member of a ticket {TICKET_ASM} unit" for f in sorted(have - want)]
+    unit_of = {m: u["unit"] for u in units for m in u["members"]}
+    by_group = collections.defaultdict(set)
+    for r in rows:
+        if r["group"] != "-" and r["func"] in unit_of:
+            by_group[r["group"]].add(unit_of[r["func"]])
+    fails += [f"group {g} is split over units {sorted(us)}" for g, us in sorted(by_group.items()) if len(us) > 1]
+    if fails:
+        raise SystemExit(f"{REGISTER_STATE.relative_to(REPO).as_posix()}:\n" + "\n".join(fails))
+
+
+def asm_versions(path: Path = ASM_LIST) -> set[str]:
+    """The functions tests/asm_align/functions.tsv lists as assembly versions."""
+    rows = [ln.split("\t") for ln in path.read_text(encoding="utf-8").split("\n") if ln and not ln.startswith("#")]
+    if not rows or rows[0][:2] != ["func", "kind"]:
+        raise SystemExit(f"{path}: columns must start with func kind")
+    return {r[0] for r in rows[1:] if r[1] == "asm"}
+
+
+def check_merged_asm(units: list[dict], kinds: dict[str, dict[str, bool]], merged: list[str], asm: set[str]) -> None:
+    """A merged ticket 63 unit has an assembly version of every hand-written assembly member. One
+    that has not was merged under this name when the unit was smaller (a register-state group
+    formed since): it must be asked to be looked at again, or it would be skipped as finished."""
+    fails = []
+    for u in units:
+        if u["ticket"] == TICKET_ASM and u["unit"] in merged:
+            left = [m for m in u["members"] if kinds[m]["asm"] and m not in asm]
+            if left:
+                fails.append(f"{u['unit']} is merged, but {', '.join(left)} has no assembly version: "
+                             f"python tools/rewrite_run/problems.py revisit it, then plan again")
+    if fails:
+        raise SystemExit("\n".join(fails))
 
 
 # ---------------------------------------------------------------------------------------------
@@ -179,10 +275,12 @@ def assign_followups(rows: list[dict], units: list[dict]) -> dict[str, list[tupl
 
 def build_package(u: dict, total: int, kinds: dict, fups: list, rems: list[dict], occ: Occurrences,
                   datarec: dict, records: Path = RECORDS, src_defs: set | None = None,
-                  revisit: list[dict] | None = None, reports: list[dict] | None = None) -> str:
-    """The work package of a unit (Markdown): members and kinds, the follow-ups and reminders it
-    owns, the stage-1 notes that mention src/, the misspelling occurrences in its functions, and
-    the data object records that claim its keys or hand it matters."""
+                  revisit: list[dict] | None = None, reports: list[dict] | None = None,
+                  register: list[dict] | None = None) -> str:
+    """The work package of a unit (Markdown): members and kinds, the register-state judgement of
+    its members (ticket 63 units), the follow-ups and reminders it owns, the stage-1 notes that
+    mention src/, the misspelling occurrences in its functions, and the data object records that
+    claim its keys or hand it matters."""
     L = [f"# 工作包：{u['unit']}", "",
          f"- 順序 {u['n']}/{total}，層級 {u['level']}，屬於第 {u['ticket']} 張"
          + ("（有計算類成員）" if u["compute"] else ""),
@@ -196,6 +294,12 @@ def build_package(u: dict, total: int, kinds: dict, fups: list, rems: list[dict]
     if no_src:
         L += ["", "src/ 沒有定義的成員（補上定義，或依 asm 記進 `rebuild_info/records/ghidra/no_src.tsv`）："
               + "、".join(f"`{m}`" for m in no_src)]
+    reg = [r for r in register or [] if r["func"] in u["members"]]
+    if reg:
+        L += ["", "## 經暫存器共用的狀態（`rebuild_info/records/register_state/functions.tsv`）", "",
+              "同一組的成員在暫存器中共用狀態，只能整組一起改成組語（`rebuild_info/equivalence/rules.md`「手寫組語函式」）。", ""]
+        L += [f"- `{r['func']}`（{'不共用' if r['group'] == '-' else '組 `' + r['group'] + '`'}）：{r['note']}依據：{r['basis']}"
+              for r in reg]
     if revisit:
         L += ["", "## 要重看的問題（`phase3_problems.tsv`）", "",
               "這個單位已經改寫過。下列問題修正之後，判斷者認定它可能受影響：依每一則重看並改正，重新走關卡與兩條佇列；"
@@ -260,13 +364,17 @@ def plan(out: Path, records: Path = RECORDS, occ: Occurrences | None = None,
         raise SystemExit(f"--out must be inside {WORKSPACE}: {out}")
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
-    s1 = stage1 or stage1_plan.plan(out / "stage1", after_vocabulary=True)
+    register = read_register_state()
+    s1 = stage1 or stage1_plan.plan(
+        out / "stage1", after_vocabulary=True,
+        more_groups=lambda fx: register_groups(register, set(fx.entries), fx.instrs))
     kinds = {m: read_kinds(m, records) for u in s1["units"] for m in u["members"]}
     units = []
     for u in s1["units"]:
         mk = {m: kinds[m] for m in u["members"]}
         units.append({"n": u["n"], "unit": u["unit"], "level": u["level"], "members": u["members"],
                       "deps": u["deps"], "ticket": ticket_of(mk), "compute": any(k["compute"] for k in mk.values())})
+    check_register_cover(register, units)
     occ = occ or collect_occurrences(out)
     fups = followups_36()
     rems = reminders()
@@ -293,11 +401,15 @@ def plan(out: Path, records: Path = RECORDS, occ: Occurrences | None = None,
             build_package(u, len(units), kinds, by_unit_f.get(u["unit"], []), by_unit_r.get(u["unit"], []),
                           occ, datarec, records, src_defs,
                           [ledger[n] for n in revisit.get(u["unit"], [])],
-                          [r for r in reports if r["unit"] == u["unit"]]), encoding="utf-8", newline="\n")
+                          [r for r in reports if r["unit"] == u["unit"]], register),
+            encoding="utf-8", newline="\n")
     with (out / "unassigned.tsv").open("w", encoding="utf-8", newline="\n") as f:
         f.write("source\tn\twhy\n" + "".join(f"{a}\t{b}\t{c}\n" for a, b, c in unassigned))
+    names = {u["unit"] for u in units}
+    check_merged_asm(units, kinds, C.done_units(REPO, C.MERGE_TRAILER), asm_versions())
     data = {"total": len(units), "packages": pk.relative_to(REPO).as_posix(),
-            "merged": C.done_units(REPO, C.MERGE_TRAILER), "aligned": C.done_units(REPO, C.ALIGN_TRAILER),
+            "merged": [x for x in C.done_units(REPO, C.MERGE_TRAILER) if x in names],
+            "aligned": [x for x in C.done_units(REPO, C.ALIGN_TRAILER) if x in names],
             "revisit": revisit, "units": units}
     js = ("export const meta = { name: 'rewrite-run-plan', description: "
           "'Units of the stage-3 rewrite (written by tools/rewrite_run/plan.py)' }\n"

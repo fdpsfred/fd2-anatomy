@@ -5,14 +5,14 @@ Blocked by: 35, 78
 
 ## What to build
 
-手寫組語函式改成「預設內嵌組語、加建置巨集才選 C 版」兩份實作（ADR 0001、[規劃票 19](../../src-ghidra-refine/issues/19-handwritten-asm-timing-alignment.md)、[規劃票 21](../../src-ghidra-refine/issues/21-long-asm-body-encoding.md)）。第 1 階段判為手寫組語的函式有 68 個（規劃時估約 66 個），已改成內嵌組語的只有 3 個（`tests/asm_align/functions.tsv` 的 `asm` 列）；現有的 `tests/timing/`、`tests/func_io/` 規格各 5 份。單位清單、派工與兩條佇列用[第 61 張](61-phase3-dispatch-and-queues.md)的工具，本票處理種類是「手寫組語」的單位。
+手寫組語函式改成「預設內嵌組語、加建置巨集才選 C 版」兩份實作（ADR 0001、[規劃票 19](../../src-ghidra-refine/issues/19-handwritten-asm-timing-alignment.md)、[規劃票 21](../../src-ghidra-refine/issues/21-long-asm-body-encoding.md)）。第 1 階段判為手寫組語的函式有 68 個（規劃時估約 66 個），已改成內嵌組語的只有 3 個（`tests/asm_align/functions.tsv` 的 `asm` 列）；現有的 `tests/timing/`、`tests/func_io/` 規格各 5 份。單位清單、派工與兩條佇列用[第 61 張](61-phase3-dispatch-and-queues.md)的工具，本票處理種類是「手寫組語」的單位：45 個單位、68 個函式，經暫存器共用狀態的函式已併成一個單位（`rebuild_info/records/register_state/functions.tsv`，[第 78 張](78-asm-register-shared-groups.md)）。
 
 前置票：[35：逐函式改寫試跑與測試策略試跑](35-phase3-pilot-one-function.md)（它試跑過一個要新寫組語版的函式，並放行全量）
 
 分三步，前一步完成才做下一步：
 
 1. **共同寫法定案**。還沒改寫的 65 個函式各自決定寫法會不一致，所以先由一個判斷者讀過全部手寫組語函式的函式層級判斷與第 35 張試跑的結果，把下列決定寫進 `rebuild_info/src_conventions.md` 與 `rebuild_info/equivalence/rules.md`「手寫組語函式」一節：改寫集合的宣告、長本體的分段與標籤命名、C 版在原版未定義或極端輸入下要不要照原版（例如 ANI 筆數為 0 時跑 2^32 次）、兩份實作共用標頭的寫法、`timing` 與 `func_io` 規格的樣板。
-2. **分族**。把 68 個函式依 asm 的結構分成幾族：先依原始檔分批，每批一個判斷者讀該批函式的 asm 並寫下結構特徵（迴圈形式、用到的字串指令、暫存器的用法），再由一個判斷者只讀這些特徵分族（例如 ANI 解碼、blit、圖塊、表格讀取、尋路；族由判斷者依證據決定，不由名稱決定），每族挑一個先做完整流程，確認樣板可用，再把該族的注意事項寫進工作包。
+2. **分族**。以併組後的單位進行（同一個單位的函式在同一族，每族先做的是一個單位）。把 68 個函式依 asm 的結構分成幾族：先依原始檔分批，每批一個判斷者讀該批函式的 asm 並寫下結構特徵（迴圈形式、用到的字串指令、暫存器的用法），再由一個判斷者只讀這些特徵分族（例如 ANI 解碼、blit、圖塊、表格讀取、尋路；族由判斷者依證據決定，不由名稱決定），每族挑一個先做完整流程，確認樣板可用，再把該族的注意事項寫進工作包。
 3. **全量**。其餘單位以 workflow 進行。已經改成內嵌組語的 3 個函式與第 35 張試跑的那一個，寫法與第 1 步的決定不同時，在這一步依決定重改並重過關卡。
 
 ## Acceptance criteria
@@ -38,3 +38,4 @@ Blocked by: 35, 78
 - 第 62 張交接：34 個同時是時序敏感的手寫組語函式中，戰場兩種快照與既有計數規格呼叫得到 16 個、呼叫不到 18 個（清單在第 62 張 Comments，明細 `workspace/state_snap/reach/reach.tsv`）；`fd2_blit_palette_remap_with_sprite_mask` 原版到不了（唯一呼叫者 `fd2_execute_aoe_spell_with_caster_portrait_radial_scatter` 的入口沒有任何參照）。補拍與規格寫法見 `tools/state_snap/_index.md`、`tests/timing/_index.md`。
 - 第 35 張交接（開跑方式與流程問題；指令見 `tools/rewrite_run/_index.md`，規則見 `rebuild_info/verification.md`「流程問題與重看」）：分批放量，`limit` 依序 25、50、100；前兩批用 `halt: strict`，之後 `repeat`。workflow 因問題停止派工時，結果的 `stopped`、`problems`、`troubles` 與 `python tools/rewrite_run/problems.py reports` 是線索：確認成立的記進問題帳本（`add`），從根本修正並補測試後記下修正的 commit（`fix`），以 `affected --fix` 列出已合併單位當時所接的主線 commit，由判斷者逐一決定哪些要重看（`revisit`），再重跑 `plan.py` 續跑。停止時標成 `stopped` 的單位由續跑接手。每一批結束都要看過回報，才放下一批。
 - 第 35 張交接（普查）：`fd2_flood_fill_neighbor_step`、`fd2_pathfind_record_destination_xy`、`fd2_pathfind_neighbor_step_with_tiebreak`、`fd2_blit_sprite_with_stride_loop`、`fd2_blit_sprite_with_stride_setup` 在 Ghidra 沒有參數、以暫存器區域變數表示，src/ 的參數名稱與其中一個區域變數同名，`ghidra_sync.py apply` 會把它們列為 `LEFT`：對齊時由改寫者依 asm 決定那個區域變數是不是以暫存器傳入的參數，手動建立簽章。本票另有 5 個單位的成員完全沒有被整局差分案例進入。
+- 第 78 張交接：本票的單位是 45 個。多成員的有七個：ANI 解碼（11 個成員）、`fd2_pathfind_to_destination`（6）、`fd2_blit_sprite_with_decoded_pixels`（4）、`fd2_init_movement_range_floodfill`（3）、`fd2_restore_screen_block_from_buffer`、`fd2_save_screen_block_to_buffer`、`fd2_blit_sprite_with_stride_setup`（各 2）；每個成員為什麼同組（暫存器、旗標與 asm 位址）列在工作包「經暫存器共用的狀態」一節。改寫中發現紀錄漏了一組或多併了時，走流程問題的回報，由判斷者改 `functions.tsv` 後重跑 `plan.py`。`fd2_decode_dialog_pixel_byte` 試跑時只合併了英文標頭，由 `fd2_blit_sprite_with_decoded_pixels` 這個單位做完整流程。`fd2_pathfind_neighbor_step_with_tiebreak` 的 0x4E34D、0x4E39C 跳進 `fd2_flood_fill_neighbor_step` 的尾段 0x4E1A4（`STC`／`RET`），兩者在不同單位，寫組語版時依組語逐條比對的版面差異規則處理。第 35 張普查列的 5 個對齊腳本被拒的函式現在分屬 `fd2_init_movement_range_floodfill`、`fd2_pathfind_to_destination`、`fd2_blit_sprite_with_stride_setup` 三個單位。

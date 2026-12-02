@@ -2,10 +2,16 @@
 
     python tools/rewrite_run/test_plan.py
 
+The class RegisterState needs no Ghidra (python tools/rewrite_run/test_plan.py RegisterState): the
+format checks of the record on made-up rows.
+
 One real plan into workspace/rewrite_run/test/plan/ (about 8 minutes: the roll-call, the worklist
 and tools/proper_noun_occurrences/), then:
-- the units and their members are the stage-1 units as committed: for every unit, the functions
-  whose classify/ or functions/ files its first Classify-Unit commit added;
+- the units and their members are the stage-1 units as committed (for every unit, the functions
+  whose classify/ or functions/ files its first Classify-Unit commit added), except that the units
+  holding one group of rebuild_info/records/register_state/functions.tsv (read here with csv) are
+  one unit; the record has one row for every member of every ticket 63 unit and no other; a merged
+  unit's deps and level follow from the other units; its package lists its members' rows;
 - every unit's ticket from an independent reading of rebuild_info/records/functions/ (line by line,
   not the plan's regular expression); the three tickets' units are disjoint and cover every unit;
 - every follow-up of ticket 36 and every reminder is in the package of the unit the closed facts
@@ -75,17 +81,168 @@ def kinds_by_lines(func: str) -> dict[str, bool]:
     return {"asm": out["手寫組語函式"], "timing": out["時序敏感"], "compute": out["計算類函式"]}
 
 
+def register_rows() -> list[dict]:
+    with (REPO / "rebuild_info/records/register_state/functions.tsv").open(encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE))
+
+
+def register_rows_by_group() -> dict[str, list[str]]:
+    out: dict[str, list[str]] = {}
+    for r in register_rows():
+        if r["group"] != "-":
+            out.setdefault(r["group"], []).append(r["func"])
+    return out
+
+
+class RegisterState(unittest.TestCase):
+    """The format checks of the register-state record, on made-up rows (no Ghidra)."""
+    FUNCS = {"fd2_a", "fd2_b", "fd2_c"}
+    INSTRS = {0x10: {}, 0x12: {}, 0x20: {}}
+
+    @staticmethod
+    def row(func, group="-", basis="00000010", judge="agent", note="n。"):
+        return {"func": func, "group": group, "basis": basis, "judge": judge, "note": note}
+
+    def groups(self, rows):
+        return P.register_groups(rows, self.FUNCS, self.INSTRS)
+
+    def stops(self, rows, text):
+        with self.assertRaises(SystemExit) as c:
+            self.groups(rows)
+        self.assertIn(text, str(c.exception))
+
+    def test_groups_in_row_order(self):
+        rows = [self.row("fd2_b", "g"), self.row("fd2_c"), self.row("fd2_a", "g", "00000010-00000012, 00000020")]
+        self.assertEqual(self.groups(rows), [["fd2_b", "fd2_a"]])
+        self.assertEqual(self.groups([self.row("fd2_a")]), [])
+
+    def test_bad_rows_stop(self):
+        ok = [self.row("fd2_a", "g"), self.row("fd2_b", "g")]
+        self.stops(ok + [self.row("fd2_x")], "fd2_x is not a game function")
+        self.stops(ok + [self.row("fd2_a")], "fd2_a has two rows")
+        self.stops([self.row("fd2_a", "g")], "group g has one function (fd2_a)")
+        self.stops(ok + [self.row("fd2_c", "")], "neither - nor a label")
+        self.stops(ok + [self.row("fd2_c", "G 1")], "neither - nor a label")
+        self.stops(ok + [self.row("fd2_c", basis="00000011")], "fd2_c: basis 00000011 is not an instruction start")
+        self.stops(ok + [self.row("fd2_c", basis="")], "fd2_c: empty basis")
+        self.stops(ok + [self.row("fd2_c", basis="00000012-00000010")], "descending")
+        self.stops(ok + [self.row("fd2_c", judge="script")], "fd2_c: judge 'script'")
+        self.stops(ok + [self.row("fd2_c", judge=" ")], "fd2_c: judge")
+        self.stops(ok + [self.row("fd2_c", note="")], "fd2_c: empty note")
+
+    def test_cover(self):
+        units = [{"unit": "fd2_a", "members": ["fd2_a", "fd2_b"], "ticket": 63},
+                 {"unit": "fd2_c", "members": ["fd2_c"], "ticket": 63},
+                 {"unit": "fd2_d", "members": ["fd2_d"], "ticket": 36}]
+        rows = [self.row("fd2_a", "g"), self.row("fd2_b", "g"), self.row("fd2_c")]
+        P.check_register_cover(rows, units)
+        for bad, text in ((rows[:2], "fd2_c: a member of a ticket 63 unit without a row"),
+                          (rows + [self.row("fd2_d")], "fd2_d: a row, but no member of a ticket 63 unit"),
+                          ([self.row("fd2_a", "g"), self.row("fd2_b"), self.row("fd2_c", "g")],
+                           "group g is split over units ['fd2_a', 'fd2_c']")):
+            with self.assertRaises(SystemExit) as c:
+                P.check_register_cover(bad, units)
+            self.assertIn(text, str(c.exception))
+
+    def test_merged_unit_without_assembly_versions_stops(self):
+        units = [{"unit": "fd2_a", "members": ["fd2_a", "fd2_b", "fd2_c"], "ticket": 63},
+                 {"unit": "fd2_d", "members": ["fd2_d"], "ticket": 36}]
+        kinds = {"fd2_a": {"asm": True}, "fd2_b": {"asm": True}, "fd2_c": {"asm": False}, "fd2_d": {"asm": False}}
+        P.check_merged_asm(units, kinds, [], set())
+        P.check_merged_asm(units, kinds, ["fd2_a", "fd2_d"], {"fd2_a", "fd2_b"})
+        with self.assertRaises(SystemExit) as c:
+            P.check_merged_asm(units, kinds, ["fd2_a"], {"fd2_a"})
+        self.assertIn("fd2_a is merged, but fd2_b has no assembly version", str(c.exception))
+        # the real list: its asm rows, read another way
+        want = {ln.split("\t")[0] for ln in P.ASM_LIST.read_text(encoding="utf-8").splitlines()
+                if "\tasm\t" in ln}
+        self.assertTrue(want)
+        self.assertEqual(P.asm_versions(), want)
+
+    def test_read(self):
+        d = P.WORKSPACE / "rewrite_run" / "test" / "register_state"
+        d.mkdir(parents=True, exist_ok=True)
+        p = d / "functions.tsv"
+        p.write_text("func\tgroup\tbasis\tjudge\tnote\nfd2_a\t-\t00000010\tagent\tn。\n", encoding="utf-8", newline="\n")
+        self.assertEqual(P.read_register_state(p), [self.row("fd2_a")])
+        for text in ("func\tgroup\tbasis\tjudge\n", "", "func\tgroup\tbasis\tjudge\tnote\nfd2_a\t-\n"):
+            p.write_text(text, encoding="utf-8", newline="\n")
+            with self.assertRaises(SystemExit):
+                P.read_register_state(p)
+
+    def test_real_record_is_well_formed(self):
+        rows = P.read_register_state()
+        self.assertEqual(rows, register_rows())
+        self.assertEqual({r["judge"] for r in rows}, {"agent"})
+
+
 class Plan(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.d = P.plan(TEST)
 
-    def test_units_are_stage1(self):
+    def test_units_are_stage1_with_register_groups_merged(self):
         hist = stage1_history()
+        home = {m: u for u, ms in hist.items() for m in ms}
+        # union the stage-1 units that hold functions of one group
+        parent = {u: u for u in hist}
+
+        def find(u):
+            while parent[u] != u:
+                u = parent[u]
+            return u
+        groups = register_rows_by_group()
+        self.assertGreaterEqual(len(groups), 2)
+        for fs in groups.values():
+            self.assertGreaterEqual(len(fs), 2)
+            for f in fs[1:]:
+                parent[find(home[f])] = find(home[fs[0]])
+        want: dict[str, set[str]] = {}
+        for u, ms in hist.items():
+            want.setdefault(find(u), set()).update(ms)
+        merged_roots = {r for r in want if sum(1 for u in hist if find(u) == r) > 1}
+        self.assertTrue(merged_roots)
         got = {u["unit"]: set(u["members"]) for u in self.d["units"]}
-        self.assertEqual(set(got), set(hist))
-        self.assertEqual(got, hist)
+        self.assertEqual(sorted(map(sorted, got.values())), sorted(map(sorted, want.values())))
+        for u, ms in got.items():
+            self.assertIn(u, ms)
+        # a unit no group touched keeps its stage-1 name
+        untouched = {r: ms for r, ms in want.items() if r not in merged_roots}
+        self.assertEqual({u: got.get(u) for u in untouched}, untouched)
         self.assertEqual([u["n"] for u in self.d["units"]], list(range(1, len(got) + 1)))
+
+    def test_register_state_record(self):
+        by = {u["unit"]: u for u in self.d["units"]}
+        unit_of = {m: u["unit"] for u in self.d["units"] for m in u["members"]}
+        rows = register_rows()
+        # one row for every member of every ticket 63 unit, no other
+        self.assertEqual(sorted(r["func"] for r in rows),
+                         sorted(m for u in self.d["units"] if u["ticket"] == 63 for m in u["members"]))
+        for g, fs in register_rows_by_group().items():
+            self.assertEqual(len({unit_of[f] for f in fs}), 1, g)
+            self.assertEqual(by[unit_of[fs[0]]]["ticket"], 63, g)
+        # one group whole: the dialog pixel decoder and its three callers
+        dialog = {"fd2_decode_dialog_pixel_byte", "fd2_blit_sprite_with_decoded_pixels",
+                  "fd2_dialog_sprite_blit_normal", "fd2_dialog_sprite_blit_mirrored"}
+        u = by[unit_of["fd2_decode_dialog_pixel_byte"]]
+        self.assertEqual(set(u["members"]), dialog)
+        self.assertNotIn("fd2_decode_dialog_pixel_byte", by)
+        # every unit: no dependency on itself, deps are units, the level is one more than the deepest
+        for u in self.d["units"]:
+            self.assertNotIn(u["unit"], u["deps"])
+            self.assertTrue(set(u["deps"]) <= set(by), u["unit"])
+            self.assertEqual(u["level"], 1 + max((by[d]["level"] for d in u["deps"]), default=-1), u["unit"])
+        # the packages: the rows of the members, in ticket 63 packages only
+        head = "## 經暫存器共用的狀態"
+        for u in self.d["units"]:
+            t = (TEST / "packages" / f"{u['unit']}.md").read_text(encoding="utf-8")
+            if u["ticket"] != 63:
+                self.assertNotIn(head, t, u["unit"])
+                continue
+            sec = t.split(head, 1)[1].split("\n## ", 1)[0]
+            for r in rows:
+                line = f"- `{r['func']}`（" + ("不共用" if r["group"] == "-" else f"組 `{r['group']}`") + "）："
+                self.assertEqual(line in sec, r["func"] in u["members"], (u["unit"], r["func"]))
 
     def test_tickets(self):
         seen = set()
@@ -190,10 +347,15 @@ class Plan(unittest.TestCase):
         self.assertEqual(data["total"], len(self.d["units"]))
         self.assertEqual(data["units"], self.d["units"])
         self.assertEqual(data["packages"], "workspace/rewrite_run/test/plan/packages")
-        self.assertEqual(data["merged"], P.C.done_units(REPO, P.C.MERGE_TRAILER))
-        self.assertEqual(data["aligned"], P.C.done_units(REPO, P.C.ALIGN_TRAILER))
+        names = {u["unit"] for u in self.d["units"]}
+        done_m, done_a = P.C.done_units(REPO, P.C.MERGE_TRAILER), P.C.done_units(REPO, P.C.ALIGN_TRAILER)
+        self.assertEqual(data["merged"], [u for u in done_m if u in names])
+        self.assertEqual(data["aligned"], [u for u in done_a if u in names])
+        # finished under its own name, a member of a group: not a unit of the plan
+        self.assertIn("fd2_decode_dialog_pixel_byte", done_a)
+        self.assertNotIn("fd2_decode_dialog_pixel_byte", data["aligned"])
         self.assertEqual(data["revisit"], P.problems.pending(REPO))
-        self.assertGreaterEqual(len(data["aligned"]), 6)
+        self.assertGreaterEqual(len(data["aligned"]), 5)
 
     def test_out_inside_workspace(self):
         with self.assertRaises(SystemExit):

@@ -97,7 +97,8 @@ CRT call form。實作見 `src/anim/anisummn.c`、`src/gfx/rndscene.c`、`src/sp
 - 兩份實作共用一份英文標頭與所屬子系統 header 中的原型宣告。原版本體改寫 callee-saved 暫存器而不保存時，宣告以
   `#pragma aux <函式> modify [eax ecx edx <被改寫的暫存器>]` 讓呼叫端知道，不在本體補 PUSH／POP；`modify` 取代預設的
   可改寫集合，所以 EAX、ECX、EDX 也要列出（理由見 ADR 0001）。
-- 共用暫存器狀態的一組函式（ANI 解碼的分派函式與處理函式共用 ESI 游標）只能整組改成組語。
+- 共用暫存器狀態的一組函式（例如 ANI 解碼的分派函式與處理函式共用 ESI 游標）只能整組改成組語。哪些函式是一組由判斷者依 asm
+  決定，記在 `../records/register_state/functions.tsv`（判準見 `../records/_index.md`）；逐函式改寫把一組當成一個處理單位。
 - 不以編譯器內建的 `memset`／`memcpy` 展開替代：展開後的指令數與字串重複次數都不等於原版的單一
   `REP STOSB`／`REP MOVSB`。
 - 9.5a inline assembler 的限制（aux 區段長度上限、標籤與跳躍、註解寫法、尾段合併）與長本體的寫法見 ADR 0001。
