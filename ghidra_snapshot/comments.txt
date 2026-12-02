@@ -28083,24 +28083,63 @@ Body: RET.
 Stack frame: none.
 
 === 0004e916 [PLATE]
-Per-pixel state-machine decoder for the dialog-portrait sprite encoded byte stream. Returns next pixel + remaining run length packed into AX (high byte = run remaining, low byte = current pixel).
-Parameters (register-passing): state_via_eax (AX in) = previous return value = (run_remain, pixel).
-Stream cursor: held in ESI (register, persists across calls). Caller (fd2_dialog_sprite_blit_normal / _mirrored / blit_sprite_with_decoded_pixels) advances ESI implicitly by chaining calls.
-Returns: ushort packed (run_remain in high byte, pixel in low byte).
+fd2_decode_dialog_pixel_byte @ 0x4E916 (3 callers)
+
+Per-pixel state-machine decoder for the run-encoded image byte stream
+(enum run_pixel_stream) drawn by fd2_blit_sprite_with_decoded_pixels,
+fd2_dialog_sprite_blit_normal and fd2_dialog_sprite_blit_mirrored:
+dialog portraits and other dialog/UI panels, and through
+fd2_alloc_and_blit_indexed_sprite_chunk also battle panels and turn
+banners. Returns the next pixel together with the remaining run
+length, packed into one 16-bit value:
+
+  bits 15..8 = run_remain (how many MORE pixels reuse this value
+               after the one being returned now)
+  bits  7..0 = pixel value to write now
+
+The caller chains calls, feeding each returned value back in as the
+next `state`, and writes the low byte (pixel) per destination pixel.
+All three callers seed the state to 0 once before the whole image
+(XOR AX,AX at 0x4E874 / 0x4E8C8 / 0x4E8FA, outside their row loops),
+so a run may continue across a row boundary.
+
+Binary ABI: state is passed in/out via AX (AH = run_remain, AL =
+pixel), and the stream cursor is held in ESI and advanced by LODSB
+across calls (so the cursor must persist between calls). The callers
+are hand-written assembly loops; ECX/EDX/EDI are untouched here. To
+preserve that side effect in portable C,
+the cursor is modeled here as an in/out pointer-to-pointer: each
+stream byte consumed advances *stream by one, exactly as LODSB does.
+
 Algorithm:
-  if (state.high != 0):                         -- still in a run
-    return (state.high - 1, state.low)          -- no stream read
-  byte = *ESI++                                   -- read next stream byte
-  if (byte <= 0xC0):
-    return (run_remain=0, byte)                  -- single pixel value 0..0xC0 (direct)
-  else:                                           -- byte >= 0xC1: run-length marker
-    next_byte = *ESI++                            -- read run pixel value
-    return (run_remain = byte - 0xC1, pixel = next_byte)   -- SUB AH,0xC1 (8-bit, 0..0x3E)
-Stream encoding semantics:
-  bytes 0x00..0xC0: direct pixel write (193 distinct pixel values).
-  bytes 0xC1..0xFF: start a run; followed by 1 byte = the pixel value. run_remain = (byte - 0xC1) = how many MORE pixels reuse this value, so the run paints (byte - 0xC1) + 1 pixels total (1..63 pixels per run). Used for tightly-compressed portrait sprites where most pixels are background-color runs.
-Side-effect: ESI advanced (held in register across calls; this is why the function is small).
-Stack frame: none.
+  if (run_remain != 0):              -- still inside a run
+      return ((run_remain - 1) << 8) | pixel   -- no stream read
+  b = *(*stream)++                   -- read next stream byte
+  if (b <= RUN_PIXEL_LITERAL_MAX):   -- unsigned compare (CMP AL,0xC0; JA)
+      return b                       -- direct pixel, run_remain = 0
+  else:                              -- b >= RUN_PIXEL_TAG_BASE: run tag
+      next = *(*stream)++            -- read run pixel value
+      return ((b - RUN_PIXEL_TAG_BASE) << 8) | next
+
+Stream encoding:
+  bytes 0x00..0xC0 : direct pixel write (193 distinct values).
+  bytes 0xC1..0xFF : start a run of the following byte's value. The
+                     run_remain field is set to (b - 0xC1), i.e.
+                     (b - 0xC1) MORE pixels reuse this value after the
+                     one painted now, so the run paints (b - 0xC1) + 1
+                     pixels total (1..63 pixels for b = 0xC1..0xFF).
+
+run_remain = (b - 0xC1); the binary computes it with SUB AH,0xC1 on the
+8-bit AH register (the 0..0x3E result, not a >0xFF value), mirrored here.
+
+No stack frame in the binary; register-only.
+
+Args:
+  state  -- packed (run_remain << 8) | pixel from the previous call;
+            pass 0 before the first pixel of the image
+  stream -- in/out pointer to the stream cursor; advanced past every
+            byte consumed
+Returns: packed (run_remain << 8) | pixel for the next pixel.
 
 === 0004e92c [PLATE]
 Outer setter for a screen-block restore. Seeds the width/height globals from the saved-block buffer header, resolves the destination pointer, then hands off to the inner copy loop fd2_restore_block_loop @ 0x4E954. Inverse of fd2_save_screen_block_to_buffer @ 0x4E96F (snapshot creator).

@@ -3641,10 +3641,11 @@
     var EAX:4 | /uint | decode_pack
     var EDI:4 | /undefined4 | dst_row
 0004e915 | 0x1 | __watcall | ANALYSIS | 0x0 | - | - | void __watcall fd2_noop_ret_pad(void)
-0004e916 | 0x16 | __watcall | USER_DEFINED | 0x0 | - | - | ushort __watcall fd2_decode_dialog_pixel_byte(ushort state_via_eax)
-    var AH:1 | /undefined1 | run_remain
-    var ESI:4 | /uint | stream_cursor
-    var HASH:5fa5929877:1 | /byte | stream_byte
+0004e916 | 0x16 | __cdecl | USER_DEFINED | 0x0 | - | - | ushort __cdecl fd2_decode_dialog_pixel_byte(ushort state, uchar * * stream)
+    var AH:1 | /byte | run_remain
+    var AX:2 | /ushort | state_ax
+    var ESI:4 | /byte * | stream_cursor
+    var HASH:5fa88ce830:1 | /byte | b
 0004e92c | 0x28 | __cdecl | USER_DEFINED | 0x0 | - | - | undefined4 __cdecl fd2_restore_screen_block_from_buffer(uint param_1, uint param_2, uint param_3)
 0004e954 | 0x1b | __cdecl | ANALYSIS | 0x0 | - | - | void __cdecl fd2_restore_block_loop(void)
     var DX:2 | /ushort | row_remain
