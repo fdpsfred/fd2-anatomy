@@ -57,35 +57,38 @@ void fd2_blit_24x24_at_window_relative_pos(uint32 world_x, uint32 world_y,
 /* ----------------------------------------------------------------
  * fd2_blit_animated_tile_at_pos @ 0x12AC6 (1 caller)
  *
- * Paint a single battle-map tile sprite at world (tile_x, tile_y)
- * into dst_buf, with animation flip + optional palette remap.
+ * Redraw the part of battle-map tile (tile_x, tile_y) that covers the
+ * characters. fd2_redraw_terrain_tiles_under_chars calls it after the
+ * characters are drawn, for the tile of each character, the tile above
+ * it and, while the character walks, the tiles in its walking direction.
+ * Only tiles whose attribute record has TILE_ATTR_OVER_CHARS are drawn,
+ * and the image drawn is the one after the tile's own image in the tile
+ * sheet (offset table entry tile id + 1).
  *
- * Visible-window bounds check (with +-1 tile margin):
- *   origin_x - 1 <= tile_x <= origin_x + max_x
- *   origin_y - 1 <= tile_y <= origin_y + max_y + 1   and  tile_y >= 0
- * Out-of-window calls are silent no-ops.
+ * buf is the start of a buffer laid out like the battle work area; the
+ * tile is drawn at its place in the view (WORK_AREA_VIEW_OFFSET, one
+ * tile per TILE_SIZE columns and TILE_SIZE rows of WORK_AREA_PITCH).
  *
- * Per-cell tile metadata (battle_tile_map, 4 bytes/cell):
- *   +4..+5  ushort: low 10 bits = tile id (upper 6 bits are metadata)
- *   +6      animation phase counter
- *   +7      cursor-overlay flag: 0xFF = no overlay (plain blit),
- *           else = blit with palette remap
+ * Nothing is drawn unless the tile is within one tile of the view:
+ *   origin_x - 1 <= tile_x <= origin_x + width
+ *   origin_y - 1 <= tile_y <= origin_y + height + 1   and  tile_y >= 0
+ * tile_x has no lower bound of its own.
  *
- * Tile-attribute flags (tile_attribute_flags_buffer, 4 bytes/tile):
- *   0x08  animated: tile id += bg_anim_flip_flag * 2 per anim tick
- *   0x80  renderable: transparent tiles have this clear -> skip blit
- *
- * Destination: dst_buf + 0x8088, row stride 0x2AC0, column stride
- * 0x18; blit pitch 0x1C8.
+ * A tile with TILE_ATTR_ANIM_STEP_2 is drawn as tile id + 2 * flip flag,
+ * like in fd2_composite_battle_tile_map; the other two animation bits
+ * are not tested here. A tile inside the marked range (range_mark other
+ * than BATTLE_TILE_NOT_IN_RANGE) is drawn through the palette-remap
+ * table of the current tile-animation frame, the table
+ * fd2_composite_battle_tile_map picks for the marked tiles it draws.
  * ---------------------------------------------------------------- */
 void fd2_blit_animated_tile_at_pos(uint32 buf, int32 tile_x, int32 tile_y)
 {
+    battle_tile *tile;
     uint32 tile_id;
-    uint32 tile_meta_addr;
-    uint32 sprite_src;
-    uint32 dst;
+    uint32 attr_flags;
+    uint32 image;
     uint32 remap_table;
-    uint8 tile_attr_flags;
+    uint32 dst;
 
     if ((int)data_fd2_battle_view_window_origin_x - 1 <= tile_x &&
         tile_x <= (int)(data_fd2_battle_view_window_origin_x +
@@ -95,34 +98,38 @@ void fd2_blit_animated_tile_at_pos(uint32 buf, int32 tile_x, int32 tile_y)
                         data_fd2_battle_view_window_height_tiles + 1) &&
         tile_y >= 0) {
 
-        tile_meta_addr = (uint32)data_fd2_battle_tile_map_ptr +
-            (tile_y * (int)data_fd2_battle_map_width_tiles + tile_x) * 4;
+        tile = &data_fd2_battle_tile_map_ptr->tiles[
+            tile_y * data_fd2_battle_map_width_tiles + tile_x];
+        tile_id = tile->tile_word & BATTLE_TILE_ID_MASK;
+        attr_flags = data_fd2_tile_attribute_flags_buffer_ptr[tile_id].flags;
 
-        tile_id = *(uint16 *)(tile_meta_addr + offsetof(battle_tile_map, tiles)) & BATTLE_TILE_ID_MASK;
-
-        tile_attr_flags = *(uint8 *)((uint32)data_fd2_tile_attribute_flags_buffer_ptr +
-                                     tile_id * 4);
-
-        if ((tile_attr_flags & TILE_ATTR_ANIM_STEP_2) != 0) {
-            tile_id = tile_id + data_fd2_graphics_bg_anim_flip_flag * 2;
+        if ((attr_flags & TILE_ATTR_ANIM_STEP_2) != 0) {
+            tile_id += data_fd2_graphics_bg_anim_flip_flag * 2;
         }
 
-        if ((tile_attr_flags & TILE_ATTR_OVER_CHARS) != 0) {
-            sprite_src = (uint32)data_fd2_battle_scene_tile_gfx_ptr +
-                *(int *)((uint8 *)data_fd2_battle_scene_tile_gfx_ptr + 10 + tile_id * 4);
+        if ((attr_flags & TILE_ATTR_OVER_CHARS) != 0) {
+            /* The covering image follows the tile's own image in the sheet. */
+            image = (uint32)data_fd2_battle_scene_tile_gfx_ptr +
+                *(int32 *)((uint8 *)data_fd2_battle_scene_tile_gfx_ptr +
+                           sizeof(tile_sheet_header) + (tile_id + 1) * 4);
+
+            /* Looked up before the range test, so also for a tile that is
+             * drawn without it (0x12B80-0x12B98). */
+            remap_table = data_fd2_tile_anim_table_base +
+                *(int32 *)(data_fd2_tile_anim_table_base + 6 +
+                           data_fd2_graphics_tile_anim_palette_phase_lookup
+                               [data_fd2_battle_tile_map_anim_frame_counter] * 4);
 
             dst = buf + WORK_AREA_VIEW_OFFSET +
-                (tile_y - (int)data_fd2_battle_view_window_origin_y) * 0x2AC0 +
+                (tile_y - (int)data_fd2_battle_view_window_origin_y) *
+                    (TILE_SIZE * WORK_AREA_PITCH) +
                 (tile_x - (int)data_fd2_battle_view_window_origin_x) * TILE_SIZE;
 
-            if (*(int8 *)(tile_meta_addr + 7) == (int)(int8)BATTLE_TILE_NOT_IN_RANGE) {
-                fd2_tile_blit_24x24_passthrough(sprite_src, dst, WORK_AREA_PITCH);
+            /* The mark is widened to 32 bits before the compare (0x12BD6). */
+            if ((uint32)tile->range_mark == BATTLE_TILE_NOT_IN_RANGE) {
+                fd2_tile_blit_24x24_passthrough(image, dst, WORK_AREA_PITCH);
             } else {
-                remap_table = data_fd2_tile_anim_table_base +
-                    *(int *)(data_fd2_tile_anim_table_base + 6 +
-                             data_fd2_graphics_tile_anim_palette_phase_lookup
-                                 [data_fd2_battle_tile_map_anim_frame_counter] * 4);
-                fd2_tile_blit_24x24_with_remap_table(sprite_src, dst, WORK_AREA_PITCH,
+                fd2_tile_blit_24x24_with_remap_table(image, dst, WORK_AREA_PITCH,
                                                      remap_table);
             }
         }
