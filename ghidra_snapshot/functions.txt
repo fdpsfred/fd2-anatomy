@@ -496,25 +496,26 @@
     var EAX:4 | /uint | n_drops
     var EAX:4 | /uint | pDrops_buffer
     var Stack[-0x18]:12 | /byte[12] | drops_buffer
-0001567e | 0x202 | __cdecl | USER_DEFINED | 0x0 | - | - | undefined4 __cdecl fd2_ai_score_item_use(uint caster_idx, uint team)
-    var EAX:4 | /uint | tmp_y_ptr
-    var EAX:4 | /uint | pItem
-    var EAX:4 | /uint | tile_iter_or_count
-    var EAX:4 | /uint | n_targets_or_score
-    var EAX:4 | /uint | pTile_pos
-    var EAX:4 | /uint | aoe_arg_packed
-    var HASH:5f02337600:1 | /byte | range_class
-    var Stack[-0x14]:4 | /uint | candidate_y
-    var Stack[-0x18]:4 | /uint | candidate_x
-    var Stack[-0x1c]:4 | /uint | slot_iter
-    var Stack[-0x20]:4 | /uint | item_id
-    var Stack[-0x24]:4 | /uint | pTile_pos_buffer
-    var Stack[-0x28]:4 | /uint | caster_pos_y_2
-    var Stack[-0x2c]:4 | /uint | caster_pos_x
-    var Stack[-0x30]:4 | /uint | n_reachable_tiles
-    var Stack[-0x34]:4 | /uint | pCaster
-    var Stack[-0x38]:4 | /uint | n_usable_slots
-    var Stack[-0x58]:32 | /byte[32] | target_id_buffer
+0001567e | 0x202 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_ai_score_item_use(uint caster_idx, uint team)
+    var DL:1 | /undefined1 | aim_range
+    var EAX:4 | /undefined4 | caster
+    var EAX:4 | /uint | caster_y
+    var EAX:4 | /undefined4 | aim_tiles
+    var EAX:4 | /undefined4 | n_items
+    var EAX:4 | /undefined4 | item_id
+    var EAX:4 | /fd2/table/item_effect * | effect
+    var EAX:4 | /undefined4 | n_aim_tiles
+    var EAX:4 | /uint | n_targets
+    var EAX:4 | /undefined4 | score
+    var EAX:4 | /fd2/battle/tile_pos * | aim_tile
+    var EAX:4 | /undefined4 | aim_y
+    var EAX:4 | /uint | team_filter
+    var EBP:4 | /undefined4 | aim_x
+    var EDI:4 | /undefined4 | tile_idx
+    var HASH:5f872ee9a5:1 | /undefined1 | cast_range
+    var HASH:5ffdf24ff7:1 | /undefined1 | caster_x
+    var Stack[-0x1c]:4 | /uint | slot_idx
+    var Stack[-0x58]:32 | /byte[32] | target_idx_array
 00015880 | 0x103 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_score_item_candidate(uint item_id, uint n_targets, byte * target_array_ptr)
     var EAX:4 | /uint | pItem
     var EAX:4 | /uint | per_target_score
