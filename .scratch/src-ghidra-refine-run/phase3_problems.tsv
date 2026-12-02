@@ -4,4 +4,4 @@ n	status	found	fix	revisit	text
 3	fixed	fd2_dpmi_lock_region	7235a19d6f9f9ba73a092aa6bfc1c30cd24f5b22		點名讀的是執行中的 Ghidra，主線改名後還沒接上的 worktree 會多出與自己無關的失敗。修正：點名在這種 worktree 中先把收集到的名稱依改名紀錄換回這個 checkout 的寫法。已合併的單位不需要重看：它們送件時的點名都是 failures 0，合併後主線的點名照常檢查。
 4	fixed	fd2_blit_sprite_with_decoded_pixels	7235a19d6f9f9ba73a092aa6bfc1c30cd24f5b22		worktree 在主線改名之前跑出的區塊涵蓋結果、golden 結果與「只做靜態 review」的函式名，合併時會以舊名寫進主線名單。修正：合併時先依改名紀錄換成新名。已合併的單位不需要重看：tests/wgd/blocks/ 逐檔檢查沒有殘留舊函式名。
 5	fixed	fd2_blit_sprite_with_decoded_pixels	7235a19d6f9f9ba73a092aa6bfc1c30cd24f5b22		每個單位各加一列的四份清單（tests/asm_align/functions.tsv、tests/timing/_index.md、tests/timing/snap/_index.md、tests/func_io/_index.md）在合併佇列 rebase 時必然衝突。修正：.gitattributes 設成兩邊新增的列都保留。已合併的單位不需要重看：衝突當時已由改寫者解掉，內容正確。
-6	open	fd2_ail_set_alloc_fnptr			review 紀錄的「已在某 commit 修正」寫雜湊，合併佇列 rebase 後雜湊失效。修正：格式改成以行為修正 commit 的訊息標題指認。已合併的單位中只有 fd2_dpmi_lock_region、fd2_dpmi_unlock_region 兩份紀錄寫了雜湊，已直接改成訊息標題，不需要重看。
+6	fixed	fd2_ail_set_alloc_fnptr	7235a19d6f9f9ba73a092aa6bfc1c30cd24f5b22		review 紀錄的「已在某 commit 修正」寫雜湊，合併佇列 rebase 後雜湊失效。修正：格式改成以行為修正 commit 的訊息標題指認。已合併的單位中只有 fd2_dpmi_lock_region、fd2_dpmi_unlock_region 兩份紀錄寫了雜湊，已直接改成訊息標題，不需要重看。
