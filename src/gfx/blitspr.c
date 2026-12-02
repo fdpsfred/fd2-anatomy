@@ -296,36 +296,27 @@ void fd2_fill_screen_rect_with_byte(uint32 x, uint32 y, uint32 color,
 /* ----------------------------------------------------------------
  * fd2_blit_money_digit_sprite @ 0x2D620 (2 callers)
  *
- * Per-digit blit primitive for the slot-machine money-roller
- * animation. Copies a 9-row x 6-pixel money-digit sprite into the
- * destination buffer at row stride dst_stride.
+ * Draws one frame of a rolling gold digit: copies MONEY_DIGIT_HEIGHT rows
+ * of MONEY_DIGIT_WIDTH bytes from the digit strip of the current menu
+ * screen atlas (data_fd2_ui_menu_screen_sprite_atlas_buf_ptr) to dst_buf,
+ * dst_stride bytes per destination row.
  *
- * The sprite data lives in the chapter-intro sprite atlas
- * (data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, FDOTHER.DAT[0xD]
- * payload). The digit-sprite section starts at the byte offset stored
- * in atlas[+0xE]: an image_header (width 6, height 99), then the strip
- * rows; sprite_idx is the first strip row to copy:
+ * The atlas starts with a 6-byte header and a table of int32 byte offsets
+ * from the atlas start; entry 2 (atlas + 0xE) locates the digit strip, an
+ * image_header (width 6, height 99) followed by the pixel rows. The strip
+ * stacks the digits 0..9 and then 0 again, MONEY_DIGIT_HEIGHT rows each,
+ * so a digit rolling from 9 reaches 0. sprite_idx is the first strip row
+ * to copy, sprite_idx * MONEY_DIGIT_WIDTH bytes past the first pixel row.
  *
- *   src_row = atlas
- *             + *(int32 *)(atlas + 0xE)   // offset to digit-sprite section
- *             + sizeof(image_header)       // skip the image_header
- *             + sprite_idx * 6             // first row; rows are 6 bytes apart
+ * fd2_animate_money_increment and fd2_animate_money_decrement call it once
+ * per changing digit in each animation frame, followed by
+ * fd2_delay_ms(10); the frame length includes this copy.
  *
- * sprite_idx = digit_value * 9 + animation_frame, so 0..89 covers all
- * 10 digits x 9 rolling frames. Each of the 9 rows is a 6-byte
- * memmove; dst advances by dst_stride and src by 6 per row. The loop
- * bound is a signed compare (row < 9).
- *
- * Called 8 x 9 = 72 times per slot-machine rolling step by
- * fd2_animate_money_increment / fd2_animate_money_decrement.
- *
- * Args (cdecl, 3x uint32 on stack):
- *   dst_buf    — destination base linear address
- *   dst_stride — bytes to advance dst per row
- *   sprite_idx — digit_value * 9 + animation_frame
- *
- * The binary's __CHK(0x20) stack-probe prologue is compiler-generated
- * and omitted here.
+ * Args (cdecl):
+ *   dst_buf    - linear address of the top-left destination pixel
+ *   dst_stride - bytes between destination rows (SCREEN_PITCH from both
+ *                callers)
+ *   sprite_idx - first strip row: digit * MONEY_DIGIT_HEIGHT + frame
  * ---------------------------------------------------------------- */
 void fd2_blit_money_digit_sprite(uint32 dst_buf, uint32 dst_stride,
                                  uint32 sprite_idx)
@@ -333,10 +324,11 @@ void fd2_blit_money_digit_sprite(uint32 dst_buf, uint32 dst_stride,
     uint32 src_row;
     uint32 row;
 
+    /* digit strip pixels, then down to the first row to copy */
     src_row = (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr
               + *(int32 *)(data_fd2_ui_menu_screen_sprite_atlas_buf_ptr + 0xE)
               + sizeof(image_header) + sprite_idx * MONEY_DIGIT_WIDTH;
-    for (row = 0; (int32)row < (int)MONEY_DIGIT_HEIGHT; row = row + 1) {
+    for (row = 0; (int32)row < (int)MONEY_DIGIT_HEIGHT; row++) {  /* signed compare */
         memmove((void *)dst_buf, (void *)src_row, MONEY_DIGIT_WIDTH);
         dst_buf += dst_stride;
         src_row += MONEY_DIGIT_WIDTH;
