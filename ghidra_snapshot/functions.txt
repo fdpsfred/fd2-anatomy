@@ -1128,17 +1128,20 @@
     var Stack[-0x3c]:36 | /byte[36] | anim_sprite_off_tbl
     var Stack[-0x60]:36 | /byte[36] | anim_sfx_frame_tbl
     var Stack[-0x84]:36 | /byte[36] | anim_frame_count_tbl
-0001c75e | 0xc1 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_calc_magic_damage(uint param_1, uint param_2)
-    var DF:1 | /byte | job_id_or_loop_flag
-    var EAX:4 | /uint | pSpell
-    var EAX:4 | /uint | rng_or_chance
-    var ECX:4 | /uint | result
-    var EDI:4 | /uint | pDst_resist
-    var ESI:4 | /uint | pSrc_resist
-    var HASH:5f9e43cf7a:4 | /uint | resist_dword
-    var HASH:5fd7993c09:2 | /ushort | base_power
-    var Stack[-0x10]:4 | /uint | chance_pct
-    var Stack[-0x80]:112 | /byte[112] | resist_stack_copy
+0001c75e | 0xc1 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_calc_magic_damage(uint target_idx, uint spell_id)
+    var EAX:4 | /fd2/table/spell_effect * | spell_entry
+    var EAX:4 | /uint | hit_rate
+    var EAX:4 | /int | immune
+    var EAX:4 | /uint | roll
+    var EAX:4 | /int | damage
+    var ECX:4 | /uint | copy_count
+    var EDI:4 | /int * | copy_dst
+    var ESI:4 | /int * | copy_src
+    var HASH:5f9e43cf7a:4 | /int | job_damage_tenths
+    var HASH:5fcdb42023:1 | /fd2/common/job_id | job_id
+    var HASH:5fd7993c09:2 | /short | spell_power
+    var Stack[-0x10]:4 | /uint | hit_rate_saved
+    var Stack[-0x80]:112 | /int[28] | resist_copy
 0001c81f | 0xce | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_apply_damage_and_award_xp(uint param_1, uint param_2)
     var EAX:4 | /uint | actual_damage
     var EAX:4 | /uint | pEnemy

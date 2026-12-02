@@ -5495,50 +5495,38 @@ One of three spell-impact play paths (paired with full-screen flash for high-tie
 Used by 15 spell/item executor functions (apply_attack_spell_damage, cast_*, execute_offensive_*).
 
 === 0001c75e [PLATE]
-fd2_calc_magic_damage(target_idx, spell_id) — 法術命中 + 抗性 + 傷害套用.
+fd2_calc_magic_damage @ 0x1C75E  (8 callers)
 
-注意: param_1 是「目標 (defender)」而非 caster。函式以目標的職業抗性表決定傷害縮放，
-不接收 caster 資訊 (caster MP / 屬性由上游 spell-effect 函式扣除).
+Resolve one spell hit on one target and apply the damage.
 
-Algorithm:
-  resist_stack[0..28] = job_magic_resist_table @ 0x51F96 (28 dwords, indexed by job_id - 1)
-  bJob_id = runtime_char_array[target_idx].bJob_id
-  pSpell = fd2_get_spell_effect_entry(spell_id)
-     spell[0..1] = base_power (s16)
-     spell[+2]   = chance_pct (byte)
-  resist_dword = resist_stack[(bJob_id - 1)]    // target 職業對 magic 的縮放係數 (dword)
+  target_idx  slot index into data_fd2_battle_runtime_char_array_ptr
+              (the defender; the caster is not involved here).
+  spell_id    spell whose spell_effect entry supplies the power and
+              the hit rate.
 
-  // 狀態類 spell (sleep / silence / freeze, id 10..12) 預檢:
-  if (spell_id >= 10 && spell_id <= 12):
-     if fd2_check_char_status_immunity(target_idx) != 0:
-        return 0     // 免疫 → 完全無效
+Steps, in the original's order:
+  1. Base damage = spell power (spell_effect.damage, read signed)
+     times the defender job's entry in
+     data_fd2_battle_job_magic_resist_table (index job_id - 1), then
+     signed-divided by 10 (the table is in tenths of full damage).
+  2. Only the three earth spells SPELL_STONE_BREAK..SPELL_FISSURE
+     (碎岩術, 地震術, 裂地術) ask fd2_check_char_status_immunity first;
+     an immune defender takes nothing and no RNG draw is made.
+  3. One RNG draw: the hit lands when (rng % 100) < hit_rate (signed).
+  4. On a hit, fd2_apply_damage_and_award_xp randomises the base
+     damage (90%..100%), lowers HP and credits kill XP.
 
-  fd2_advance_rng_state()
-  roll = rng % 100
-  if (roll >= chance_pct):
-     return 0         // miss / resisted
+Returns the damage actually applied, or 0 when the defender is immune
+or the hit misses (callers show "miss" for 0).
 
-  damage = (s32)(base_power * resist_dword) / 10
-  return fd2_apply_damage_and_award_xp(target_idx, damage)
-
-Globals:
-  job_magic_resist_table @ 0x51F96 — 28 entries x 4B, indexed by (bJob_id - 1); serves
-    class_id 0x01..0x1C (all 28 are real entries). 達克塞 (player char_id 0x1C, job 0x1C)
-    reads idx 27; villager class 0x1B reads idx 26. Not "27 jobs + sentinel".
-  runtime_char_array (0x53A45)
-
-assets 對照:
-  assets/spells.md — spell_id 0x00..0x23 共 36 個 spell (id 10..12 為狀態類)
-  assets/jobs.md   — class_id 0x01..0x1C use this table (0x1A = dragon/demon boss class shown
-    as "???"; 0x1B = villager; 0x1C = Darkseid/swamp-monster). Name table (job_id+0x96) only
-    covers 0x00..0x1A.
-
-Callers (8): fd2_apply_use_effect_dispatch, fd2_apply_attack_spell_damage,
-fd2_play_spell_cast_sequence, fd2_cast_earthquake_spell_with_screen_shake,
-fd2_execute_offensive_targeted_spell(_variant_b), fd2_execute_offensive_full_screen_flash_spell,
-fd2_execute_offensive_single_target_spell_id_9.
-
-System=battle (magic damage roll + apply).
+The original copies the whole resist table into a local array and
+indexes the copy; this reads the global table directly. The two agree
+for every job_id a unit can hold: the only field stores of
+runtime_char.job_id copy it from the character base table (0x10E84,
+0x113B7), the enemy data table (0x10DDE) or the class promotion
+table (0x31573), and none of those tables holds JOB_DRAGON (0), so
+index -1 is never formed. Jobs JOB_BLANK and JOB_UNKNOWN_1C do occur
+and read the table's last two entries.
 
 === 0001c81f [PLATE]
 fd2_apply_damage_and_award_xp(target_idx, base_damage) — 套用 HP 傷害 + 殺敵 XP 累積.
