@@ -9,7 +9,8 @@ workspace/rewrite_run/plan/, must be inside workspace/):
 1. stage1/: tools/classify_run/plan.py, which runs the roll-call and tools/worklist/ with the
    shared-tail groups of stage 1 and the register-state groups (below): the units are the stage-1
    processing units, except that the units of one register-state group are one unit, with their
-   callee units (deps) and levels;
+   callee units (deps) and levels; a unit named after a function renamed since keeps its first
+   name (tools/classify_run/plan.py, by rename.py's log), its members are the names of today;
 2. the kind of every member from its function-level judgement (rebuild_info/records/functions/):
    hand-written assembly, timing sensitive, computation; a unit with an assembly member belongs to
    ticket 63, else one with a timing-sensitive member to ticket 64, else to ticket 36 (a

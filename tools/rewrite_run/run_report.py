@@ -5,7 +5,8 @@
 The workflow script cannot read the clock, so everything is measured afterwards: each agent's start, end
 and tokens come from its transcript (agent-<id>.jsonl), its role and unit from its label (journal.jsonl,
 the labels rewrite.wf.js gives), its outcome from its result. Within the agent's time, the DOSBox-X slot
-waits (tools/dosbox_slots/ waits.tsv; the worktree names the unit, the main checkout is the merge queue)
+waits (tools/dosbox_slots/ waits.tsv; the worktree names the unit, the main checkout is the merge queue; overlapping waits count
+once, and not while the same checkout holds a slot: slot_waits)
 and the lock waits of the queue tools (times.tsv, kind wait) are wait; the rest is work. Between two
 agents of one unit the unit waits, for the reason the pair names (WAITS). Writes agents.tsv, units.tsv
 and steps.tsv (the queue tools' steps in the run's time) to workspace/rewrite_run/report/ (or --out) and
@@ -141,6 +142,70 @@ def unit_of_worktree(path: str) -> str | None:
     return None
 
 
+def union(spans: list[tuple[float, float]]) -> list[tuple[float, float]]:
+    out: list[tuple[float, float]] = []
+    for a, b in sorted(s for s in spans if s[1] > s[0]):
+        if out and a <= out[-1][1]:
+            out[-1] = (out[-1][0], max(out[-1][1], b))
+        else:
+            out.append((a, b))
+    return out
+
+
+def minus(spans: list[tuple[float, float]], cut: list[tuple[float, float]]) -> list[tuple[float, float]]:
+    """union(spans) without union(cut)."""
+    out = []
+    cut = union(cut)
+    for a, b in union(spans):
+        for c, d in cut:
+            if d <= a or c >= b:
+                continue
+            if c > a:
+                out.append((a, c))
+            a = max(a, d)
+            if a >= b:
+                break
+        if a < b:
+            out.append((a, b))
+    return out
+
+
+def clip(spans: list[tuple[float, float]], lo: float, hi: float) -> list[tuple[float, float]]:
+    return [(max(a, lo), min(b, hi)) for a, b in spans if min(b, hi) > max(a, lo)]
+
+
+def length(spans: list[tuple[float, float]]) -> float:
+    return sum(b - a for a, b in spans)
+
+
+def slot_waits(waits: list[dict]) -> dict[str, list[tuple[float, float]]]:
+    """checkout (a unit, '' for the main checkout) -> the spans in which it waited for a DOSBox-X slot while
+    holding none.
+
+    A tool runs several DOSBox-X at once, so a checkout's jobs wait at the same time and behind each other:
+    the waits of its rows overlap and are counted once, and a job waiting while another job of the same
+    checkout runs is the checkout's own work, not a wait. waits.tsv logs no release, but when anyone waits
+    a freed slot is taken within a poll: a slot is held from its acquisition to the next acquisition of the
+    same slot, the last one without end (longer than the truth only while nobody waits, where it changes
+    nothing). A row without a slot column holds nothing."""
+    by_slot: dict[str, list[tuple[float, str | None]]] = {}
+    waiting: dict[str, list[tuple[float, float]]] = {}
+    for w in waits:
+        t = ts(w["acquired"]).timestamp()
+        u = unit_of_worktree(w["worktree"])
+        if w.get("slot") not in (None, ""):
+            by_slot.setdefault(w["slot"], []).append((t, u))
+        if u is not None:
+            waiting.setdefault(u, []).append((t - float(w["wait_s"]), t))
+    holding: dict[str, list[tuple[float, float]]] = {}
+    for rows in by_slot.values():
+        rows.sort(key=lambda x: x[0])
+        for (t, u), nxt in zip(rows, rows[1:] + [(float("inf"), None)]):
+            if u is not None:
+                holding.setdefault(u, []).append((t, nxt[0]))
+    return {u: minus(spans, holding.get(u, [])) for u, spans in waiting.items()}
+
+
 def within(t: datetime, a: dict) -> bool:
     return a["start"] <= t <= a["end"]
 
@@ -154,19 +219,14 @@ def report(agents: list[dict], times: list[dict], waits: list[dict]) -> tuple[li
     for a in agents:
         a["seconds"] = round((a["end"] - a["start"]).total_seconds(), 1)
         a["dosbox_wait"] = a["lock_wait"] = 0.0
-    # DOSBox-X slot waits: a worktree's to its unit's agent then running; the main checkout's to the merge
-    # agent then running (the Ghidra queue does not start DOSBox-X)
-    for w in waits:
-        t = ts(w["acquired"])
-        if not t0 <= t <= t1:
-            continue
-        u = unit_of_worktree(w["worktree"])
-        if u is None:
-            continue
-        for a in agents:
-            if within(t, a) and ((u and a["unit"] == u and a["role"] != "merge") or (not u and a["role"] == "merge")):
-                a["dosbox_wait"] += float(w["wait_s"])
-                break
+    # DOSBox-X slot waits: a worktree's to its unit's agents; the main checkout's to the merge agents (the
+    # Ghidra queue does not start DOSBox-X)
+    by_checkout = slot_waits(waits)
+    for a in agents:
+        for u, spans in by_checkout.items():
+            if (u and a["unit"] == u and a["role"] != "merge") or (not u and a["role"] == "merge"):
+                a["dosbox_wait"] += length(clip(spans, a["start"].timestamp(), a["end"].timestamp()))
+        a["dosbox_wait"] = round(a["dosbox_wait"], 1)
     steps: dict[tuple, list] = {}
     for r in times:
         t = ts(r["time"])

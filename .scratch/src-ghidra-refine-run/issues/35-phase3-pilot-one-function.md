@@ -64,3 +64,17 @@ Blocked by: 34, 61, 62
 - 還沒做：第 78 張；第二輪試跑；類別 3～5 關卡的實測成本；詞彙補充請求；點名、Ghidra 對齊比對、英文檢查對試跑函式零差異的確認；區塊涵蓋回報的檢查；三張全量票的推算與使用者同意；收尾的 code review。
 - 待使用者決定：合併佇列與 Ghidra 對齊佇列自動產生的 commit 署名寫死在 `tools/classify_run/unit.py` 的 `ATTRIBUTION`（舊的模型名稱與 session 連結，`rewrite_common.ATTRIBUTION` 沿用），要不要改成由執行的 session 設定。
 - 第 78 張完成：單位改為 504 個（第 36 張 395、第 63 張 45、第 64 張 64）；第二輪試跑類別 6 的單位是 `fd2_blit_sprite_with_decoded_pixels`（4 個成員，含第一輪只合併英文標頭的 `fd2_decode_dialog_pixel_byte`）。普查的數字是併組前的，第二輪啟動前重跑 `census.py`。
+- 署名已決定並修正：工具自己寫的 commit（合併、Ghidra 對齊、問題帳本）的署名由啟動 workflow 的 session 以 `merge_queue.py attribution set` 設定，沒有設定時在改動任何東西之前拒絕。第 1、2 階段工具的 `ATTRIBUTION` 常數沒有動。改寫者中途交接（`partial`）的上限改成 6 次或成員數取大的。
+- 第二輪試跑前半（workflow `wf_4b1d6d60-29c`，21 個單位、`concurrency` 4、`halt: strict`、`milestone` 12）：因 agent 回報流程問題而停止派工，牆鐘 23090 秒、14 個 agent。完成兩條佇列的 4 個單位：`fd2_ail_set_alloc_fnptr`（行為修正：拿掉原版沒有的堆疊探測）、`fd2_blit_animated_tile_at_pos`（時序敏感，完整路徑）、`fd2_dpmi_lock_region`（2 個成員，行為修正）、`fd2_blit_sprite_with_decoded_pixels`（類別 6，4 個成員改成組語版與可攜 C 版，行為修正）；`fd2_check_char_status_immunity` 提出詞彙補充請求 1（函式改名 `fd2_check_char_is_flying`，審核通過並轉錄）後停在 `stopped`；其餘 16 個沒有派出。問題帳本第 1 則（請求 1 翻案）要求 `fd2_calc_magic_damage` 重看。
+- 第二輪前半的實測（`run_report.py`，token 含快取讀取）：`fd2_ail_set_alloc_fnptr` 512 萬 token、工作 2928 秒、等待 1186 秒；`fd2_dpmi_lock_region` 723 萬、20825 秒、1061 秒；`fd2_blit_sprite_with_decoded_pixels` 3822 萬、21990 秒、1098 秒；`fd2_blit_animated_tile_at_pos` 1631 萬、4308 秒、5553 秒（等待多於工作）；請求 1 的審核 759 萬 token、897 秒。兩個約 6 小時的單位都是行為修正改到每個案例開機時都會進入的函式，照當時的規則各跑完整的 143 個案例並占滿 4 個 DOSBox-X 名額，`fd2_blit_animated_tile_at_pos` 的等待就是在等這些名額。
+- 使用者決定（行為修正的整局差分）：送件前除了最短集合，對每個被修正的函式另跑進入它的最短 12 個案例；進入它的全部案例由下一個里程碑的完整案例集負責。已改 `cases.py select`（`--every` 換成 `--fixed`）、`verification.md` 與改寫者提示。
+- 第二輪前半找到並修正的流程問題（各附測試；說明在 `tools/rewrite_run/_index.md`「改名紀錄」與 `rebuild_info/verification.md`）：
+  - 函式被請求改名之後，workflow 的成員名單仍是舊名，`plan.py`（第 1 階段計畫的檢查）也因為已 commit 的單位名稱對不上而停下。現在 `rename.py` 把每次改名記進 `.scratch/src-ghidra-refine-run/phase3_renames.tsv`；單位沿用改名之前的名稱，成員是今天的名稱；審核者回傳 `renames`，workflow 更新之後派工用的成員名單。
+  - 點名讀的是執行中的 Ghidra，主線改名後還沒接上的 worktree 會多出與自己無關的失敗。現在點名在這種 worktree 中先把收集到的名稱依改名紀錄換回這個 checkout 的寫法（以改名之前的 commit 實跑：失敗 2 個變 0 個）。
+  - worktree 在改名之前跑出的區塊涵蓋結果、golden 結果與「只做靜態 review」的函式名，合併時先依改名紀錄換成新名再寫進主線。
+  - 每個單位各加一列的四份清單（`tests/asm_align/functions.tsv`、`tests/timing/_index.md`、`tests/timing/snap/_index.md`、`tests/func_io/_index.md`）在 rebase 時必然衝突：`.gitattributes` 設成兩邊新增的列都保留。
+  - review 紀錄的「已在某 commit 修正」寫雜湊，rebase 後會失效：格式改成以行為修正 commit 的訊息標題指認；`fd2_dpmi_lock_region`、`fd2_dpmi_unlock_region` 兩份紀錄已改。
+  - 只用補拍快照的計數與輸入輸出差分規格仍要先 `snap` 一次：寫進 `verification.md` 與 `tools/timing/_index.md`。
+  - `run_report.py` 把同一個 checkout 平行工作互等 DOSBox-X 名額的時間重複算成等待（等待比牆鐘還長）：改成重疊只算一次、自己占著名額時不算等待。
+  - `test_merge_queue.py`、`test_plan.py`、`tools/classify_run/test_plan.py` 各有一處假設在有單位合併或改名之後不成立，已改。
+- 第二輪前半觀察到、沒有改動的事實：`fd2_portrait_blink_animation_step`（隨 tick 的眨眼動畫）在 21 個案例中「有沒有進入」與主線名單不同，區塊涵蓋率版的時間差會改變這類函式的進入與否，名單以最新一次執行為準；`fd2_dpmi_lock_region`、`fd2_dpmi_unlock_region` 跑了全部案例而改變的區塊仍沒有被執行到，列在「只做靜態 review」。

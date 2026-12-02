@@ -32,6 +32,7 @@ sys.path.insert(0, str(HERE))
 import unit as U  # noqa: E402
 
 R = U.rollcall
+rename_log = R.rename_log
 REPO = U.REPO
 WORK = U.WORK / "plan"
 
@@ -54,7 +55,8 @@ def read_units(path: Path) -> list[dict]:
     return out
 
 
-def plan(out: Path, after_vocabulary: bool = False, more_groups=None) -> dict:
+def plan(out: Path, after_vocabulary: bool = False, more_groups=None,
+         renames: list[tuple[str, str]] | None = None) -> dict:
     """after_vocabulary: roll-call the records the way they are roll-called after the vocabulary
     design (--overlap --transcribed), for tools/rewrite_run/plan.py; stage 1 itself runs without.
     more_groups: called with the roll-call's facts, returns further groups for tools/worklist/ (a
@@ -81,6 +83,17 @@ def plan(out: Path, after_vocabulary: bool = False, more_groups=None) -> dict:
     if r.returncode:
         raise SystemExit(f"tools/worklist/ failed (exit {r.returncode}); see {out / 'worklist.log'}")
     units = read_units(wl / "units.tsv")
+    # a unit is named after one of its functions; when a later rename (tools/rewrite_run/rename_log.py)
+    # changed that function's name, the unit keeps the name it was committed, planned and worked on under
+    renames = rename_log.read_renames(REPO) if renames is None else renames
+    for u in units:
+        today, u["unit"] = u["unit"], rename_log.first_name(u["unit"], renames)
+        u["deps"] = [rename_log.first_name(d, renames) for d in u["deps"]]
+        if today != u["unit"]:                 # the unit's worklist files are found under the unit's name
+            for f in sorted((wl / "units").glob(today + ".*")):
+                f.rename(f.with_name(u["unit"] + f.suffix))
+    if len({u["unit"] for u in units}) != len(units):
+        raise SystemExit(f"{rename_log.RENAMES.as_posix()} gives two units the same name")
     names = {u["unit"] for u in units}
     done = U.committed_units(REPO)
     regrouped = {m for u in units if any(f in u["members"] for g in more for f in g) for m in u["members"]}

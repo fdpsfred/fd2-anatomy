@@ -60,8 +60,13 @@ class Text(unittest.TestCase):
         self.assertEqual((self.r / "tests/play/functions/boot.txt").read_text(encoding="utf-8"), "fd2_old\n")
         self.assertEqual((self.r / "rebuild_info/records/requests/1-x.md").read_text(encoding="utf-8"),
                          "fd2_old -> fd2_new\n")
-        self.assertEqual(len(changed), 5)                                       # 3 contents, 2 moves
+        self.assertEqual(len(changed), 6)                                       # 3 contents, 2 moves, the log
         self.assertEqual(sum(" -> " in c for c in changed), 2)
+        # every rename is logged, in order
+        self.assertEqual(C.read_renames(self.r), [("fd2_old", "fd2_new")])
+        (self.r / "src/x/c.c").write_text("int data_fd2_g;\n", encoding="utf-8", newline="\n")
+        self.assertEqual(RN.rename_text("data_fd2_g", "data_fd2_h", self.r), ["src/x/c.c", C.RENAMES.as_posix()])
+        self.assertEqual(C.read_renames(self.r), [("fd2_old", "fd2_new"), ("data_fd2_g", "data_fd2_h")])
         with self.assertRaises(SystemExit):                                    # the new name is used now
             RN.rename_text("fd2_old", "fd2_new", self.r)
 

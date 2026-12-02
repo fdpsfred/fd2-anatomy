@@ -85,6 +85,24 @@ class Dry(unittest.TestCase):
         self.assertNotIn("前一位改寫者中途停止", p[0])
         self.assertIn("前一位改寫者中途停止", p[1])
 
+    def test_renamed_member_is_carried_into_later_dispatches(self):
+        # u1 asks for a rename of its own member; u2 has that function as a member too
+        d = data(3)
+        d["units"][1]["members"] = ["fd2_u2", "fd2_u1"]
+        o = run_wf(d, {"plan": "x", "concurrency": 1, "milestone": 0,
+                       "dry": {"request": ["u1"], "renames": {"u1": ["fd2_u1 fd2_new", "garbage"]}}})["r"]
+        self.assertEqual((o["merged"], o["aligned"]), (3, 3))
+        of = lambda role, u: [pr for lb, pr in o["prompts"] if lb.startswith(role + " ") and lb.endswith(" " + u)]
+        first, second = of("改寫", "u1")
+        self.assertIn("成員：`fd2_u1`", first)
+        self.assertIn("成員：`fd2_new`", second)
+        self.assertIn("成員函式 fd2_u1 已由詞彙補充請求改名為 fd2_new", second)
+        self.assertIn("worktree add --unit u1", second)              # the unit keeps its name
+        self.assertIn("--unit u1 --members fd2_new", of("Ghidra 對齊", "u1")[0])
+        # u2 was being rewritten when the rename came (a paused unit holds no place): what follows has the name
+        self.assertIn("--members fd2_u2,fd2_new", of("Ghidra 對齊", "u2")[0])
+        self.assertNotIn("改名為", of("改寫", "u3")[0])
+
     def test_no_clock_or_random(self):
         for p in (HERE / "rewrite.wf.js", HERE / "plan.py"):
             self.assertIsNone(FORBIDDEN.search(p.read_text(encoding="utf-8")), p)

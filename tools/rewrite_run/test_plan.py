@@ -33,6 +33,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import plan as P  # noqa: E402
+import rewrite_common as C  # noqa: E402
 
 REPO = P.REPO
 TEST = P.WORKSPACE / "rewrite_run" / "test" / "plan"
@@ -182,7 +183,15 @@ class Plan(unittest.TestCase):
         cls.d = P.plan(TEST)
 
     def test_units_are_stage1_with_register_groups_merged(self):
-        hist = stage1_history()
+        # the history has the names of its time; the plan has today's members under the units' first names
+        log = C.read_renames(REPO)
+
+        def today(name: str) -> str:
+            for old, new in log:
+                if name == old:
+                    name = new
+            return name
+        hist = {u: {today(m) for m in ms} for u, ms in stage1_history().items()}
         home = {m: u for u, ms in hist.items() for m in ms}
         # union the stage-1 units that hold functions of one group
         parent = {u: u for u in hist}
@@ -205,7 +214,12 @@ class Plan(unittest.TestCase):
         got = {u["unit"]: set(u["members"]) for u in self.d["units"]}
         self.assertEqual(sorted(map(sorted, got.values())), sorted(map(sorted, want.values())))
         for u, ms in got.items():
-            self.assertIn(u, ms)
+            self.assertIn(today(u), ms)
+        self.assertTrue(log)
+        for old, new in log:                       # a renamed function's unit is still called what it was
+            if old in hist:
+                self.assertIn(new, got[old])
+                self.assertNotIn(new, got)
         # a unit no group touched keeps its stage-1 name
         untouched = {r: ms for r, ms in want.items() if r not in merged_roots}
         self.assertEqual({u: got.get(u) for u in untouched}, untouched)
@@ -275,7 +289,7 @@ class Plan(unittest.TestCase):
             if r["unit"] in texts:
                 want.add(r["unit"])
             self.assertTrue(want, r["n"])
-            have = {u for u, t in texts.items() if re.search(rf"^- 第 {r['n']} 則（", t, re.M)}
+            have = {u for u, t in texts.items() if re.search(rf"^- 第 {r['n']} 則（回報單位 ", t, re.M)}   # not a ledger problem
             self.assertEqual(have, want, r["n"])
         rems = P.reminders()
         for r in rems:

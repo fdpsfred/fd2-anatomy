@@ -126,6 +126,34 @@ class Unit(unittest.TestCase):
         finally:
             os.environ["FD2_REWRITE_ATTRIBUTION"] = str(TEST.parent / "test_attribution.txt")
 
+    def test_results_follow_renames(self):
+        # real lists: one block list and one golden list, a function both have
+        d = TEST / "unit"
+        br, gr = d / "blocks", d / "golden"
+        br.mkdir(); gr.mkdir()
+        src_b = sorted((REPO / "tests" / "wgd" / "blocks").glob("*.txt"))[0]
+        src_g = sorted((REPO / "tests" / "play" / "functions").glob("*.txt"))[0]
+        shutil.copyfile(src_b, br / src_b.name)
+        shutil.copyfile(src_g, gr / src_g.name)
+        both = sorted(set(Q.cases.read_block_list(src_b).functions) & set(Q.golden_cov.read_list(src_g).functions))
+        f, g = both[0], both[1]
+        static = [{"func": f, "reason": "r"}, {"func": g, "reason": "r"}]
+        # f -> fd2_tmp_a -> fd2_tmp_b in two steps, then the freed name f is given to g
+        out = Q.carry_renames([(f, "fd2_tmp_a"), ("fd2_tmp_a", "fd2_tmp_b"), (g, f)], br, gr, static)
+        self.assertEqual([r["func"] for r in out], ["fd2_tmp_b", f])
+        self.assertEqual([r["func"] for r in static], [f, g])              # the submission's rows are not edited
+        was_b, now_b = Q.cases.read_block_list(src_b).functions, Q.cases.read_block_list(br / src_b.name).functions
+        self.assertEqual(now_b["fd2_tmp_b"], was_b[f])
+        self.assertEqual(now_b[f], was_b[g])
+        self.assertEqual(set(now_b), (set(was_b) - {g}) | {"fd2_tmp_b"})
+        was_g, now_g = Q.golden_cov.read_list(src_g).functions, Q.golden_cov.read_list(gr / src_g.name).functions
+        self.assertEqual(set(now_g), (set(was_g) - {g}) | {"fd2_tmp_b"})
+        # nothing to carry, or directories that do not exist: nothing changes
+        before = (br / src_b.name).read_bytes()
+        self.assertEqual(Q.carry_renames([], br, gr, []), [])
+        self.assertEqual(Q.carry_renames([("fd2_absent", "fd2_x")], d / "no", d / "none", static), static)
+        self.assertEqual((br / src_b.name).read_bytes(), before)
+
     def test_time_log(self):
         log = TEST / "unit" / "times.tsv"
         os.environ["FD2_REWRITE_TIMES"] = str(log)
@@ -284,7 +312,10 @@ class Queue(unittest.TestCase):
         self.assertIn("# ticks 111", (blocks / "ch01_end_turn.txt").read_text(encoding="utf-8"))
         self.assertIn("# ticks 222", (blocks / "ch01_macro_1.txt").read_text(encoding="utf-8"))
         rows = {r["func"]: (r["reason"], r["unit"]) for r in Q.read_static_only(self.main / Q.STATIC_ONLY)}
-        self.assertEqual(rows, {"fd2_cursor_move_up": (Q.REASONS["case"], "rr_test_a"),
+        # the rows the mainline had before the test (the units merged so far) are kept, those of the two
+        # functions replaced
+        before = {r["func"]: (r["reason"], r["unit"]) for r in Q.read_static_only(REPO / Q.STATIC_ONLY)}
+        self.assertEqual(rows, {**before, "fd2_cursor_move_up": (Q.REASONS["case"], "rr_test_a"),
                                 "fd2_cursor_move_down": (Q.REASONS["nocaller"], "rr_test_b")})
         self.assertIn("行為修正", C.git(self.main, "log", "-1", "--format=%s").stdout)
         # the rebased build of b is the new baseline
@@ -360,7 +391,8 @@ class Queue(unittest.TestCase):
         self.assertEqual(out, "merged", notes)
         self.assertNotIn("already merged", notes)
         self.assertIn("rr_test_a", C.done_units(self.main, C.MERGE_TRAILER, MAIN_BRANCH))
-        self.assertEqual(P.pending(self.main, MAIN_BRANCH), {})
+        # what the mainline was already waiting on before the test stays; rr_test_a is answered
+        self.assertEqual(P.pending(self.main, MAIN_BRANCH), P.pending(REPO))
         got = {m["unit"]: (m["base"], m["path"]) for m in P.merges(self.main, MAIN_BRANCH)}
         self.assertEqual(got["rr_test_a"], (tip_r, "full"))
         self.assertEqual(C.git(self.main, "status", "--porcelain", "--", ".scratch").stdout.strip(), "")

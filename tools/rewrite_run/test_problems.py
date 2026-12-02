@@ -154,6 +154,97 @@ class Ledger(unittest.TestCase):
         got = {m["unit"]: m["had_fix"] for m in P.affected(self.repo, later)}
         self.assertEqual(got, {"old": "unknown", "u1": "yes", "u2": "no"})
 
+    def test_rename_log(self):
+        self.assertEqual(C.read_renames(self.repo), [])
+        self.assertEqual(C.renames_since(self.repo, self.first), [])
+        C.log_rename(self.repo, "fd2_a", "fd2_b")
+        C.git(self.repo, "add", "-A")
+        one = commit(self.repo, "rename 1")
+        C.log_rename(self.repo, "fd2_b", "fd2_c")
+        C.log_rename(self.repo, "fd2_x", "fd2_a")          # the freed name goes to another function
+        self.assertEqual(C.read_renames(self.repo), [("fd2_a", "fd2_b"), ("fd2_b", "fd2_c"), ("fd2_x", "fd2_a")])
+        self.assertEqual(C.read_renames(self.repo, self.first), [])
+        self.assertEqual(C.read_renames(self.repo, one), [("fd2_a", "fd2_b")])
+        self.assertEqual(C.renames_since(self.repo, one), [("fd2_b", "fd2_c"), ("fd2_x", "fd2_a")])
+        self.assertEqual(C.renames_since(self.repo, self.first), C.read_renames(self.repo))
+        rn = C.read_renames(self.repo)
+        self.assertEqual(C.first_name("fd2_c", rn), "fd2_a")
+        self.assertEqual(C.first_name("fd2_a", rn), "fd2_x")
+        self.assertEqual(C.first_name("fd2_other", rn), "fd2_other")
+        for bad in ("old\tnew", "a\tb\n", "old\tnew\nfd2_a\n", "old\tnew\nfd2_a\tfd2_a\n", "old\tnew\n\tfd2_a\n"):
+            with self.assertRaises(ValueError, msg=repr(bad)):
+                C.parse_renames(bad)
+        # a log that is not a continuation of the base's log is refused
+        (self.repo / C.RENAMES).write_text("old\tnew\nfd2_q\tfd2_r\n", encoding="utf-8", newline="\n")
+        with self.assertRaises(ValueError):
+            C.renames_since(self.repo, one)
+
+    def test_a_worktree_behind_a_rename_gets_its_own_names_back(self):
+        import rename_log as L
+        C.git(self.repo, "worktree", "add", "-q", "--detach", str(WORK / "wt"), self.first)
+        wt = WORK / "wt"
+        self.assertEqual(L.main_checkout(wt), self.repo.resolve())
+        self.assertEqual((L.behind(self.repo), L.behind(wt)), ([], []))
+        # the rename is in the main checkout's files (and in Ghidra) before it is committed
+        C.log_rename(self.repo, "fd2_a", "fd2_b")
+        C.log_rename(self.repo, "fd2_b", "fd2_c")
+        self.assertEqual(L.behind(wt), [("fd2_a", "fd2_b"), ("fd2_b", "fd2_c")])
+        self.assertEqual(L.behind(self.repo), [])
+        d = WORK / "facts"
+        (d / "sub").mkdir(parents=True)
+        (d / "sub" / "funcs.tsv").write_bytes("func\tentry\nfd2_c\t1\nfd2_c_more\t2\nxfd2_c\t3\n".encode())
+        (d / "labels.tsv").write_bytes("a\tb\n1\t`fd2_c`,fd2_c+4 fd2_b\n".encode())
+        (d / "same.tsv").write_bytes(b"fd2_a\n")
+        (d / "note.txt").write_bytes(b"fd2_c\n")
+        self.assertEqual(L.translate_back(d, L.behind(wt)), ["labels.tsv", "sub/funcs.tsv"])
+        self.assertEqual((d / "sub" / "funcs.tsv").read_bytes(), "func\tentry\nfd2_a\t1\nfd2_c_more\t2\nxfd2_c\t3\n".encode())
+        self.assertEqual((d / "labels.tsv").read_bytes(), "a\tb\n1\t`fd2_a`,fd2_a+4 fd2_a\n".encode())
+        self.assertEqual((d / "note.txt").read_bytes(), b"fd2_c\n")
+        self.assertEqual(L.translate_back(d, []), [])
+        # once the worktree has the log of the mainline nothing is behind; a log that forked is refused
+        (wt / C.RENAMES).parent.mkdir(parents=True)
+        (wt / C.RENAMES).write_bytes((self.repo / C.RENAMES).read_bytes())
+        self.assertEqual(L.behind(wt), [])
+        C.log_rename(wt, "fd2_q", "fd2_r")
+        with self.assertRaises(ValueError):
+            L.behind(wt)
+
+    def test_rows_added_at_the_end_by_two_units_both_survive_the_rebase(self):
+        # the real .gitattributes and the real lists: two branches each add a row at the end
+        import subprocess
+        (self.repo / ".gitattributes").write_bytes((C.REPO / ".gitattributes").read_bytes())
+        lists = ["tests/asm_align/functions.tsv", "tests/timing/_index.md", "tests/timing/snap/_index.md",
+                 "tests/func_io/_index.md"]
+        other = "tests/other.tsv"                       # a file with no such attribute still conflicts
+        for f in lists:
+            (self.repo / f).parent.mkdir(parents=True, exist_ok=True)
+            (self.repo / f).write_bytes((C.REPO / f).read_bytes())
+        (self.repo / other).write_bytes(b"h" + bytes([10]))
+        C.git(self.repo, "add", "-A")
+        base = commit(self.repo, "lists")
+
+        def add_rows(branch: str, files: list[str]) -> None:
+            C.git(self.repo, "checkout", "-q", "-b", branch, base)
+            for f in files:
+                with (self.repo / f).open("ab") as h:
+                    h.write(f"row of {branch}".encode() + bytes([10]))
+            C.git(self.repo, "add", "-A")
+            commit(self.repo, branch)
+
+        add_rows("ua", lists)
+        add_rows("ub", lists)
+        C.git(self.repo, "rebase", "ua")                # ub onto ua: no conflict
+        for f in lists:
+            was = (C.REPO / f).read_bytes().decode("utf-8")
+            now = (self.repo / f).read_bytes().decode("utf-8")
+            self.assertTrue(now.startswith(was), f)
+            self.assertEqual(sorted(now[len(was):].split(chr(10))), ["", "row of ua", "row of ub"], f)
+        add_rows("uc", [other])
+        add_rows("ud", [other])
+        r = subprocess.run(["git", "-C", str(self.repo), "rebase", "uc"], capture_output=True)
+        self.assertNotEqual(r.returncode, 0)
+        C.git(self.repo, "rebase", "--abort")
+
     def test_reports(self):
         log = WORK / "reports.tsv"
         os.environ["FD2_REWRITE_REPORTS"] = str(log)

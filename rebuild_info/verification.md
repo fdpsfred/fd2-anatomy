@@ -250,7 +250,9 @@ python tools/rewrite_run/merge_queue.py submit --unit <U> [--behavior-fix] [--st
 2. **第 1 層（靜態 review）**：每個受影響函式的 `rebuild_info/records/review/<函式>.md` 依改動後的 src/ 更新，每段的檢查項目
    與格式見 `records/_index.md`「review/」一節；確認 fixup 指向的符號時可用 host WDISASM 反組譯 `.obj`
    （`build_test/workflow.md`）。寫完點名，末行 `failures 0`（`--overlap` 容許詞彙設計後與直接位址封閉事實重疊的紀錄，
-   `--transcribed` 要求每筆 `named_const` 都是轉錄後的 src/ 寫法）。快速通道也要點名通過。
+   `--transcribed` 要求每筆 `named_const` 都是轉錄後的 src/ 寫法）。快速通道也要點名通過。點名讀的是執行中的 Ghidra，
+   而 Ghidra 只有一份：主線經詞彙補充請求改了名、這個 worktree 還沒接上時，點名會依改名紀錄把收集到的名稱換回這個
+   checkout 的寫法再比對（`tools/rewrite_run/_index.md`「改名紀錄」），不必為了點名先接上主線。
 
    ```
    python tools/rollcall/rollcall.py --overlap --transcribed
@@ -270,10 +272,12 @@ python tools/rewrite_run/merge_queue.py submit --unit <U> [--behavior-fix] [--st
      `workspace/wgd/changed_blocks.json`），看的是這次執行的位元圖，不是名單。有改變的區塊沒有被任何選中的案例執行到，
      該函式列進「只做靜態 review」清單，理由寫「案例集沒有走到」（送件的 `<函式>=case`）；原版沒有呼叫者的函式只做
      第 1 層，理由寫「原版沒有呼叫者」（`<函式>=nocaller`），兩種理由分開標示。不另補排程或模擬。
-   - 行為修正的 commit 重跑進入過被修正函式的全部案例，不只最短集合：
+   - 行為修正的 commit 除了最短集合，對每個被修正的函式另跑進入它的案例中最短的 12 個（不到 12 個就全部）；進入它的
+     全部案例由下一個里程碑的完整案例集負責（第 5 項），只在其餘案例才顯現的錯誤在那裡被抓到，再依「發現差異時」
+     追到造成它的單位：
 
      ```
-     python tools/wgd/cases.py select --changes <compare.json> --every <被修正的函式> ... --run
+     python tools/wgd/cases.py select --changes <compare.json> --fixed <被修正的函式> ... --run
      ```
 
    - 不一致而要看原版的快照時，以 `python tools/wgd/cases.py run <案例> --both` 重跑那個案例（原版也跑，保留快照）。
@@ -313,6 +317,8 @@ python tools/rewrite_run/merge_queue.py submit --unit <U> [--behavior-fix] [--st
      python tools/state_snap/state_snap.py take tests/timing/snap/<規格>.md
      ```
 
+   - `timing.py count` 與 `func_io.py run` 的重建版各邊用的是 `snap` 放進快照目錄的建置（EXE 與 map），所以規格只用補拍
+     快照、沒有章的時候也要先執行一次 `snap`，章任給一個（例如 `--chapters 1`）。
    - 第 4、5 點的 `emu.py run`、`timing.py count`、`func_io.py run` 都以結束碼 0 為通過；`snap` 失敗表示快照的狀態檢查不符、
      不能拿來比對，`loops` 與 `reach.py` 只產生證據。計數、指紋與快照的規則見 `tools/timing/_index.md`，輸入輸出差分的
      比對規則見 `tools/func_io/_index.md`，模擬差分的比對規則見 `tools/emu/_index.md`。
@@ -451,7 +457,7 @@ python tools/src_refine/eqcheck.py --gen workspace/fd2_build/exe/out/FD2.EXE
 1. 差分工具回報第一個不一致的檢查點與欄位後停下。
 2. 判斷者追到造成差異的函式，讀原版 asm 判定；agent 可以自己判定，不必等使用者。
 3. src/ 的錯：修正獨立成一個「行為修正」commit（送件加 `--behavior-fix`），訊息附原版 asm 位址。行為修正一律走完整路徑，
-   整局差分重跑進入過被修正函式的全部案例（第 2 項第 3 點），所有檢查點都一致才算修好；golden 依第 2 項第 6 點對照原版
+   整局差分依第 2 項第 3 點加跑進入被修正函式的案例，所有檢查點都一致才能送件，進入它的全部案例在下一個里程碑都一致才算修好；golden 依第 2 項第 6 點對照原版
    畫面後才重新凍結。
 4. 不算遊戲狀態的差異：寫進附 asm 理由的例外紀錄（`rebuild_info/records/exceptions/`），隨 commit 留存。
 

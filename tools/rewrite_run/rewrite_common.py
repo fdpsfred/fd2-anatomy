@@ -15,6 +15,8 @@ sys.path.insert(0, str(REPO / "tools" / "classify_run"))
 sys.path.insert(0, str(REPO / "tools" / "shared_cache"))
 import unit as classify_unit  # noqa: E402  (tools/classify_run/unit.py: the OS file lock)
 import shared_cache  # noqa: E402
+sys.path.insert(0, str(HERE))
+import rename_log  # noqa: E402
 
 MERGE_TRAILER = "Rewrite-Unit"
 ALIGN_TRAILER = "Ghidra-Unit"
@@ -144,6 +146,15 @@ def done_units(repo: Path, trailer: str, ref: str = "HEAD") -> list[str]:
     to look at them again open (unit_states)."""
     key = {MERGE_TRAILER: "merged", ALIGN_TRAILER: "aligned"}[trailer]
     return sorted(u for u, s in unit_states(repo, ref).items() if s[key])
+
+
+# the log of renames (rename_log.py): a unit keeps the name it was planned under
+RENAMES = rename_log.RENAMES
+read_renames = rename_log.read_renames
+parse_renames = rename_log.parse_renames
+log_rename = rename_log.log_rename
+first_name = rename_log.first_name
+renames_since = rename_log.renames_since
 
 
 # ---------------------------------------------------------------------------------------------

@@ -141,6 +141,28 @@ class Report(unittest.TestCase):
         self.assertEqual((a["合併 u1"]["dosbox_wait"], a["合併 u1"]["lock_wait"], a["合併 u1"]["work"]), (10.0, 5.0, 15.0))
         self.assertEqual(a["Ghidra 對齊 u1"]["work"], 60.0)
 
+    def test_parallel_jobs_of_one_checkout_do_not_wait_for_each_other(self):
+        wt = R.Q.wt_root()
+        at = lambda s: local(s)
+        row = lambda s, u, wait, slot: {"acquired": at(s), "worktree": str(wt / u), "tool": "wgd",
+                                        "wait_s": str(float(wait)), "slot": str(slot)}
+        # two slots. ua takes both at 0 and its third job waits behind its own two until 100 (own work);
+        # ub waits 0-100 holding nothing, takes slot 1 at 100 and its second job waits 100-200 behind its
+        # own first (own work) while ua's job on slot 0 runs to 200; then ua's last job waited 150-200
+        # holding slot 0 (own work)
+        waits = [row(0, "ua", 0, 0), row(0, "ua", 0, 1), row(100, "ua", 100, 0), row(100, "ub", 100, 1),
+                 row(200, "ub", 100, 1), row(200, "ua", 50, 0)]
+        got = R.slot_waits(waits)
+        base = R.ts(at(0)).timestamp()
+        rel = {u: [(round(a - base), round(b - base)) for a, b in v] for u, v in got.items()}
+        self.assertEqual(rel, {"ua": [], "ub": [(0, 100)]})
+        # overlapping waits of one checkout that holds nothing count once
+        waits = [row(0, "uc", 0, 0), row(0, "uc", 0, 1), row(60, "ud", 60, 0), row(80, "ud", 80, 1)]
+        got = R.slot_waits(waits)
+        self.assertEqual([(round(a - base), round(b - base)) for a, b in got["ud"]], [(0, 60)])
+        self.assertEqual(R.minus([(0, 10), (5, 20), (30, 40)], [(8, 12), (35, 50), (-5, 1)]), [(1, 8), (12, 20), (30, 35)])
+        self.assertEqual(R.length(R.clip([(0, 10), (20, 30)], 5, 25)), 10)
+
     def test_waits_between_agents(self):
         u1, u2 = self.u["u1"], self.u["u2"]
         self.assertEqual((u1["wait_merge_queue"], u1["wait_ghidra_queue"]), (30.0, 40.0))

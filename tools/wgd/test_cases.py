@@ -551,17 +551,29 @@ class BlockLists(unittest.TestCase):
         self.assertEqual(cases.entering(["fd2_b", "fd2_zz"], lists), ["long"])
         self.assertEqual(cases.entering(["fd2_zz"], lists), [])
 
-    def test_select_every_on_the_committed_lists(self):
-        """`select --every F` chooses every case whose committed block list enters F (counted
-        here from the list files themselves), besides the shortest set of the other targets;
-        without --every only one case."""
+    def test_select_fixed_on_the_committed_lists(self):
+        """`select --fixed F` chooses the FIXED_CASES shortest cases whose committed block list
+        enters F (found here from the list files themselves), besides the shortest set of the
+        other targets; without --fixed only one case. A function fewer cases enter gets them
+        all."""
         lists = cases.read_block_lists()
         fn = "fd2_game_main_loop"
-        want = sorted(p.stem for p in (REPO / "tests" / "wgd" / "blocks").glob("*.txt")
-                      if any(ln.split(" ")[0] == fn for ln in p.read_text(encoding="utf-8").splitlines()
-                             if not ln.startswith("#")))
-        self.assertGreater(len(want), 1)
-        self.assertEqual(cases.entering([fn], lists), want)
+        every = sorted(p.stem for p in (REPO / "tests" / "wgd" / "blocks").glob("*.txt")
+                       if any(ln.split(" ")[0] == fn for ln in p.read_text(encoding="utf-8").splitlines()
+                              if not ln.startswith("#")))
+        self.assertGreater(len(every), cases.FIXED_CASES)
+        self.assertEqual(cases.entering([fn], lists), every)
+
+        def ticks(name):
+            return int(next(ln for ln in (REPO / "tests" / "wgd" / "blocks" / (name + ".txt"))
+                            .read_text(encoding="utf-8").splitlines() if ln.startswith("# ticks ")).split()[2])
+        want = sorted(sorted(every, key=lambda c: (ticks(c), c))[:cases.FIXED_CASES])
+        self.assertEqual(len(want), cases.FIXED_CASES)
+        self.assertEqual(cases.shortest_entering(fn, lists), want)
+        self.assertLessEqual(max(map(ticks, want)), min(ticks(c) for c in every if c not in want))
+        self.assertEqual(cases.shortest_entering(fn, lists, 3), sorted(sorted(every, key=lambda c: (ticks(c), c))[:3]))
+        self.assertEqual(cases.shortest_entering(fn, lists, 10 ** 6), every)
+        self.assertEqual(cases.shortest_entering("fd2_no_such_function", lists), [])
 
         def chosen(argv):
             out = io.StringIO()
@@ -571,10 +583,11 @@ class BlockLists(unittest.TestCase):
             return line.split(": ", 1)[1].split()
 
         self.assertEqual(len(chosen(["select", fn])), 1)
-        self.assertEqual(chosen(["select", "--every", fn]), want)
-        # with other targets: the shortest set for them joined with every case entering fn
-        short, _ = cases.select_from_lists(["main"], lists)
-        self.assertEqual(chosen(["select", "main", "--every", fn]), sorted(set(want) | set(short)))
+        self.assertEqual(chosen(["select", "--fixed", fn]),
+                         sorted(set(want) | set(cases.select_from_lists([fn], lists)[0])))
+        # with other targets: the shortest set for all of them joined with the cases of fn
+        short, _ = cases.select_from_lists(["main", fn], lists)
+        self.assertEqual(chosen(["select", "main", "--fixed", fn]), sorted(set(want) | set(short)))
 
     def test_bad_files_refused(self):
         d = TEST / "blockbad"

@@ -67,6 +67,8 @@ for _d in ("universe", "evidence"):
     sys.path.insert(0, str(REPO / "tools" / _d))
 import evidence  # noqa: E402
 import universe  # noqa: E402
+sys.path.insert(0, str(REPO / "tools" / "rewrite_run"))
+import rename_log  # noqa: E402
 
 SCRIPT = REPO / "tools" / "rollcall" / "RollcallFacts.java"
 WORKSPACE = REPO / "workspace"
@@ -145,6 +147,9 @@ def collect_fresh(out: Path) -> tuple[list[str], str, str]:
     shutil.rmtree(out, ignore_errors=True)
     efails, esummary = evidence.collect_fresh(out / "evidence")
     fsummary = run_facts(out / "facts")
+    # Ghidra is one program for every checkout: in a worktree not yet moved onto a rename made on the
+    # mainline, the facts are ahead of the records by that rename (tools/rewrite_run/rename_log.py)
+    rename_log.translate_back(out, rename_log.behind(REPO))
     return efails, esummary, fsummary
 
 

@@ -33,9 +33,9 @@ Whether a case enters a function does not depend on the fingerprints: every rewr
 as the original, so the functions a case enters do not change. Functions no case enters are
 listed apart: whole-game differential does not reach them. --changes COMPARE.json adds the game
 functions the code_compare result marks affected; --run then runs the chosen cases with --cov,
-and with --changes reports the changed blocks (also when no case was chosen). --every FUNCTION...
-adds those functions to the targets and every case that enters one of them, not only a shortest
-set: a behavior fix reruns every case that entered the function it corrects. The block details
+and with --changes reports the changed blocks (also when no case was chosen). --fixed FUNCTION...
+(the functions a behavior fix corrects) adds those functions to the targets and, for each of them,
+the FIXED_CASES shortest cases that enter it; every case entering it runs at the next milestone. The block details
 of a function are usable only while its fingerprint is that of the current build
 (block_details).
 
@@ -44,7 +44,7 @@ Usage:
   python tools/wgd/cases.py run [CASE ...] [--all] [--cov [--changes COMPARE.json]] [--jobs 4]
                                 [--both]
   python tools/wgd/cases.py select [FUNCTION ...] [--file NAMES.txt] [--changes COMPARE.json]
-                                   [--every FUNCTION ...] [--run] [--jobs 4] [--both]
+                                   [--fixed FUNCTION ...] [--run] [--jobs 4] [--both]
   python tools/wgd/cases.py merge-lists [RESULTS_DIR]
   python tools/wgd/cases.py rename OLD NEW
 """
@@ -330,9 +330,20 @@ def select_from_lists(targets, lists: dict) -> tuple[list[str], list[str]]:
 
 def entering(functions, lists: dict) -> list[str]:
     """Every case (sorted) whose block list enters any of `functions`, whatever its
-    fingerprints: a behavior fix reruns them all, not only a shortest set."""
+    fingerprints."""
     functions = frozenset(functions)
     return sorted(c for c, v in lists.items() if v.entered() & functions)
+
+
+# A behavior fix runs more than a shortest set before it is submitted: for each function it corrects,
+# this many of the shortest cases entering it. Every case entering it runs at the next milestone
+# (`run --all`), which is where a fault only the other cases show is caught.
+FIXED_CASES = 12
+
+
+def shortest_entering(function: str, lists: dict, limit: int = FIXED_CASES) -> list[str]:
+    """The `limit` shortest cases (by ticks, then by name) whose block list enters `function`."""
+    return sorted(sorted(entering([function], lists), key=lambda c: (lists[c].ticks, c))[:limit])
 
 
 def affected_functions(compare: dict) -> list[str]:
@@ -502,9 +513,10 @@ def main(argv=None) -> int:
     p.add_argument("--changes", type=Path, metavar="COMPARE.json",
                    help="add the game functions this code_compare result marks affected; with "
                         "--run, report whether their changed blocks ran")
-    p.add_argument("--every", nargs="+", default=[], metavar="FUNCTION",
-                   help="also every case that enters one of these functions, not only a "
-                        "shortest set (the functions a behavior fix corrects)")
+    p.add_argument("--fixed", nargs="+", default=[], metavar="FUNCTION",
+                   help="the functions a behavior fix corrects: besides the shortest set, the %d "
+                        "shortest cases entering each of them (all of them run at the next "
+                        "milestone)" % FIXED_CASES)
     p.add_argument("--run", action="store_true",
                    help="then run the chosen cases on the block-coverage build (--cov)")
     p.add_argument("--jobs", type=int, default=4)
@@ -551,7 +563,7 @@ def main(argv=None) -> int:
         written = merge_results(args.results or default_results_dir(), BLOCKS, cases)
         print("block lists written: %s" % (" ".join(written) or "-"))
         return 0
-    names = list(args.function) + list(args.every)
+    names = list(args.function) + list(args.fixed)
     if args.file:
         names += [ln.strip() for ln in args.file.read_text(encoding="utf-8").splitlines()
                   if ln.strip() and not ln.startswith("#")]
@@ -565,8 +577,8 @@ def main(argv=None) -> int:
     if missing:
         print("cases without a block list (not considered): %s" % ", ".join(missing))
     chosen, uncovered = select_from_lists(names, lists)
-    if args.every:
-        chosen = sorted(set(chosen) | set(entering(args.every, lists)))
+    for fn in args.fixed:
+        chosen = sorted(set(chosen) | set(shortest_entering(fn, lists)))
     print("cases (%d, %d ticks): %s" % (len(chosen), sum(lists[c].ticks for c in chosen),
                                          " ".join(chosen) or "-"))
     print("entered by no case (%d): %s" % (len(uncovered), " ".join(uncovered) or "-"))

@@ -20,7 +20,7 @@
 - 每張快照以 `tools/emu/layout.py` 驗證重定位後，讀出並檢查狀態：章節（從 0 起算）、第 1 回合、play-active 為 1、已讀鍵數等於該檢查點、戰場地圖與圖塊圖形指標在 RAM 內、地圖中帶 marker（byte +3 不是 `0xFF`）的格數待命時為 0、顯示範圍時大於 0；BIOS tick（`0x46C`）一併記錄。不符就失敗，不寫入快照。
 - 同一檢查會在每次使用前重做（`count` 開快照時），並要求讀出的狀態與拍攝時記錄的完全相同、快照的 EXE SHA-1 等於該邊現在的 EXE。停在錯誤畫面的快照（例如片頭）不會被拿來計數。
 - 兩種計時快照都呼叫不到的函式，以 `tools/state_snap/` 補拍狀態快照（規格在 `tests/timing/snap/`），規格以 `snapshot 規格.md` 引用；補拍快照從 `tools/state_snap/` 的目錄讀，開啟時改以它自己規格中的狀態檢查與這一邊的 EXE 驗證（`state_snap.verify`），原版那一張取自它自己的共用快取。
-- 邊：`orig`（原版）、`rebuild`（目前 src/ 的正式建置，附 map；手寫組語函式是組語版，跑組語逐條比對關卡）、`c`（同一份 src/ 加 `-DFD2_PORTABLE_C` 的建置：手寫組語函式是可攜 C 版，不跑關卡）、或 `名稱=EXE,MAP`。兩個建置的輸出在 `workspace/timing/snap/build/` 與 `build_c/`。EXE 與 map 複製到 `workspace/timing/snap/<邊>/`；同名的邊換了 EXE 再拍時，舊快照整批刪除。
+- 邊：`orig`（原版）、`rebuild`（目前 src/ 的正式建置，附 map；手寫組語函式是組語版，跑組語逐條比對關卡）、`c`（同一份 src/ 加 `-DFD2_PORTABLE_C` 的建置：手寫組語函式是可攜 C 版，不跑關卡）、或 `名稱=EXE,MAP`。兩個建置的輸出在 `workspace/timing/snap/build/` 與 `build_c/`。EXE 與 map 複製到 `workspace/timing/snap/<邊>/`；同名的邊換了 EXE 再拍時，舊快照整批刪除。`count` 用的就是這裡的 EXE 與 map，所以只用補拍快照的規格也要先 `snap` 一次（章任給一個）。
 - 輸出：`workspace/timing/snap/<邊>/<狀態>_chNN.ram.gz`（客體 RAM）與 `.json`（物件配置、重定位檢查、EXE SHA-1、檢查點的 tick、狀態事實、`tools/wgd` 讀出的遊戲狀態）。兩種狀態都通過檢查才寫出。
 
 ## 計數

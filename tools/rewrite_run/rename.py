@@ -9,6 +9,8 @@ identifier, everywhere it is written (it decides nothing, and refuses when NEW i
 - rebuild_info/records/ (every file except requests/, whose records state both names of a rename
   and stay as written; the files named after a function, classify/OLD.tsv, functions/OLD.md,
   review/OLD.md, emulation/OLD.md, are renamed too);
+- .scratch/src-ghidra-refine-run/phase3_renames.tsv (old new): one row, the log the plan, the
+  workflow, the merge queue and the roll-call of worktrees follow (rename_log.py);
 - the function lists keyed by name: tools/fd2_play/golden_cov.py rename and tools/wgd/cases.py
   rename (a name the lists do not have changes nothing there);
 - Ghidra (tools/rewrite_run/GhidraSync.java, one transaction): every symbol, /fd2 data type, /fd2
@@ -96,6 +98,9 @@ def rename_text(old: str, new: str, repo: Path) -> list[str]:
     for a, b in moves:
         C.git(repo, "mv", str(a), str(b))
         changed.append(f"{a.relative_to(repo).as_posix()} -> {b.relative_to(repo).as_posix()}")
+    # units, worktrees and results made under the old name follow the log (rename_log.py)
+    C.log_rename(repo, old, new)
+    changed.append(C.RENAMES.as_posix())
     return changed
 
 

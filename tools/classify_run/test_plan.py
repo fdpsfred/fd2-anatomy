@@ -58,9 +58,17 @@ class PlanTest(unittest.TestCase):
         rows = P.R.universe.read_tsv(OUT / "worklist" / "units.tsv")
         self.assertEqual(len(self.js["units"]), len(rows))
         self.assertEqual(self.js["total"], len(rows))
+        # a unit named after a function renamed since keeps its first name (the log of renames); the
+        # worklist, made from Ghidra now, has today's
+        log = P.rename_log.read_renames(P.REPO)
+        first = lambda name: P.rename_log.first_name(name, log)
+        renamed = 0
         for u, r in zip(self.js["units"], rows):
             self.assertEqual((str(u["n"]), u["unit"], str(u["level"]), ",".join(u["members"]), ",".join(u["deps"])),
-                             (r["n"], r["unit"], r["level"], r["members"], r["deps"]))
+                             (r["n"], first(r["unit"]), r["level"], r["members"],
+                              ",".join(first(d) for d in r["deps"].split(",") if d)))
+            renamed += u["unit"] != r["unit"]
+        self.assertEqual(renamed, len({new for _, new in log} & {r["unit"] for r in rows}))
         self.assertEqual([u["n"] for u in self.js["units"]], list(range(1, len(rows) + 1)))
         self.assertIn("all checks passed", (OUT / "worklist.log").read_text(encoding="utf-8"))
         for u in self.js["units"]:

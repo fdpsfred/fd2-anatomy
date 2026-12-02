@@ -58,6 +58,10 @@ import rewrite_common as C  # noqa: E402
 REPO = C.REPO
 sys.path.insert(0, str(REPO / "tools" / "code_compare"))
 import code_compare  # noqa: E402
+sys.path.insert(0, str(REPO / "tools" / "wgd"))
+sys.path.insert(0, str(REPO / "tools" / "fd2_play"))
+import cases  # noqa: E402
+import golden_cov  # noqa: E402
 
 SUBMISSION = Path("workspace") / "rewrite_run" / "submission.json"
 BUILD_EXE = Path("workspace") / "fd2_build" / "exe"
@@ -404,23 +408,42 @@ def store_mainline(unit: str, main_dir: Path, mainline: str) -> None:
                     raise SystemExit(f"merged, but the mainline build {built[:12]} is not the baseline {want[:12]}")
 
 
+def carry_renames(renames: list[tuple[str, str]], block_results: Path, golden_results: Path,
+                  static_only: list[dict]) -> list[dict]:
+    """Function renames, in order, applied to a worktree's two result directories (in place) and to its
+    static-review-only rows (-> the rows under today's names)."""
+    static = [dict(r) for r in static_only]
+    for old, new in renames:
+        if block_results.is_dir():
+            cases.rename_in_block_lists(old, new, block_results)
+        if golden_results.is_dir():
+            golden_cov.rename_in_lists(old, new, golden_results)
+        for r in static:
+            if r["func"] == old:
+                r["func"] = new
+    return static
+
+
 def write_lists(unit: str, sub: dict, main_dir: Path, wt: Path) -> list[str]:
-    """The worktree's results into the main checkout's lists; what was written."""
+    """The worktree's results into the main checkout's lists; what was written. A function renamed on
+    the mainline after the unit's base is carried over first: results the gates wrote before the
+    worktree was moved onto the rename still have the old name."""
     out = []
     br = wt / BLOCK_RESULTS
+    gr = wt / GOLDEN_RESULTS
+    static = carry_renames(C.renames_since(main_dir, sub["base"]), br, gr, sub["static_only"])
     if br.is_dir() and any(br.glob("*.txt")):
         r = py(main_dir, "tools/wgd/cases.py", "merge-lists", str(br))
         if r.returncode:
             raise SystemExit(f"cases.py merge-lists failed: {(r.stdout + r.stderr)[-1500:]}")
         out.append("區塊涵蓋名單")
-    gr = wt / GOLDEN_RESULTS
     if gr.is_dir() and any(gr.iterdir()):
         r = py(main_dir, "tools/fd2_play/golden_cov.py", "merge", str(gr))
         if r.returncode:
             raise SystemExit(f"golden_cov.py merge failed: {(r.stdout + r.stderr)[-1500:]}")
         out.append("golden 函式名單")
-    if sub["static_only"]:
-        write_static_only(main_dir / STATIC_ONLY, unit, sub["static_only"])
+    if static:
+        write_static_only(main_dir / STATIC_ONLY, unit, static)
         out.append("只做靜態 review 清單")
     return out
 

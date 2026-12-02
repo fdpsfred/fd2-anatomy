@@ -18,7 +18,8 @@ export const meta = {
 //         dry: <test mode, no agent: { request: [unit], conflict: [unit], rerun: [unit], full_path: [unit],
 //               ghidra_down: [unit], fail: [unit], slow_ghidra: [unit], verified: [unit],
 //               process_problem: [unit] } make those units answer so once (fail: always),
-//               partial: {unit: k} makes its first k rewriters stop midway; every other step succeeds> }
+//               partial: {unit: k} makes its first k rewriters stop midway, renames: {requesting unit:
+//               ['old new']} is what its reviewer says was renamed; every other step succeeds> }
 const data = await workflow({ scriptPath: args.plan })
 const N = data.total
 const CAP = args.concurrency || 4
@@ -86,10 +87,11 @@ const RESULT = {
     work_seconds: { type: 'integer', description: '自己量的工作時間（不含等待）' },
     wait_seconds: { type: 'integer', description: '自己量的等待時間（DOSBox-X 名額、鎖）' },
     redo: { type: 'array', items: { type: 'string' }, description: '審核者：意義被推翻而要重看的已改寫單位' },
+    renames: { type: 'array', items: { type: 'string' }, description: '審核者：這次改了名的遊戲函式，每項「舊名 新名」（一個空白分隔）；其他角色與沒有時給空陣列' },
     problems: { type: 'string', description: '流程、工具、工作包、關卡文件或先前紀錄的問題（不是這個單位本身的工作）；沒有就空字串' },
     problem_scope: { type: 'string', enum: ['none', 'unit', 'process'], description: 'problems 的範圍：none 沒有問題；unit 只關係這個單位；process 可能也影響其他單位' },
   },
-  required: ['status', 'commit', 'message', 'request', 'work_seconds', 'wait_seconds', 'redo', 'problems', 'problem_scope'],
+  required: ['status', 'commit', 'message', 'request', 'work_seconds', 'wait_seconds', 'redo', 'renames', 'problems', 'problem_scope'],
 }
 
 // Trouble stops the dispatch of new units (the rewrites in flight finish, both queues drain): the run comes
@@ -128,7 +130,7 @@ ${COMMON}
 2. 可讀性改寫、英文標頭與註解、中性寫法換成正式名稱；處理工作包的每一項。新發現的痕跡候選寫回該函式 functions/<函式>.md 的「痕跡候選」一節。
 3. 依改寫後的 src/ 寫 rebuild_info/records/review/<函式>.md，rollcall 末行 failures 0。
 4. 依 verification.md 的關卡驗證（機器碼比對決定快速通道或完整路徑）；DOSBox-X 一律經工具的名額。自我回歸：golden 以 \`python tools/fd2_play/run_all.py --changes <compare.json> --cov\` 只跑進入受影響函式的場景，改動只在 \`FD2_REPLAY\` 區段或 tests/play/（harness、場景）時改跑全部場景（不給場景名稱的 \`run_all.py --cov\`）；單元測試要不要跑以 \`python tools/code_emit/unit_scope.py check <compare.json> --run\` 決定並執行。
-5. 全部 commit 後在 worktree 執行 \`python tools/rewrite_run/merge_queue.py submit --unit ${u.unit}\`（合併佇列交回過這個單位時，做完它在 workspace/rewrite_run/returned.json 要求的事再加 --gates-rerun；行為修正加 --behavior-fix；改變的區塊沒被執行到的函式加 --static-only <函式>=case，原版沒有呼叫者的加 --static-only <函式>=nocaller），回傳 status=submitted 與 HEAD。
+5. 全部 commit 後在 worktree 執行 \`python tools/rewrite_run/merge_queue.py submit --unit ${u.unit}\`（合併佇列交回過這個單位時，做完它在 workspace/rewrite_run/returned.json 要求的事再加 --gates-rerun；行為修正加 --behavior-fix，它的整局差分依 verification.md 以 cases.py select --fixed 加跑進入被修正函式的最短 12 個案例；改變的區塊沒被執行到的函式加 --static-only <函式>=case，原版沒有呼叫者的加 --static-only <函式>=nocaller），回傳 status=submitted 與 HEAD。
 工作量太大要中途停止：已做的 commit 在 worktree，回傳 status=partial。無法解決的問題回傳 status=failed。`
 }
 
@@ -160,7 +162,7 @@ ${r.text}
 
 ${COMMON}
 - 依 rebuild_info/records/_index.md「requests/」一節把請求寫成 rebuild_info/records/requests/<下一個編號>-<主題>.md（編號接在現有最大編號後），獨立讀 asm 審核。
-- 通過：在主工作目錄改 header（與資料物件紀錄）；改名以 \`python tools/rewrite_run/rename.py 舊名 新名\` 轉錄到 src/、紀錄、名單與 Ghidra（你在 Ghidra 對齊佇列的時段內，同一時間只有你改 Ghidra），建置與 rollcall 通過後存檔 Ghidra、以 tools/ghidra_snapshot/ 匯出快照，連同請求紀錄一起 commit。意義被推翻時列出受影響且已改寫的單位放進 redo，並在 message 給使用者白話摘要；這些單位（不論合併了沒有）要記進問題帳本，兩條佇列才會讓它再走一次：\`python tools/rewrite_run/problems.py add --text "<翻案的內容與依據>" --found ${r.unit}\`（印出編號 N），再 \`python tools/rewrite_run/problems.py fix --n N --commit <你改 header 的 commit>\` 與 \`python tools/rewrite_run/problems.py revisit --n N --units <單位,單位>\`。
+- 通過：在主工作目錄改 header（與資料物件紀錄）；改名以 \`python tools/rewrite_run/rename.py 舊名 新名\` 轉錄到 src/、紀錄、名單與 Ghidra（你在 Ghidra 對齊佇列的時段內，同一時間只有你改 Ghidra），建置與 rollcall 通過後存檔 Ghidra、以 tools/ghidra_snapshot/ 匯出快照，連同請求紀錄與 rename.py 寫的改名紀錄（.scratch/src-ghidra-refine-run/phase3_renames.tsv）一起 commit。改了名的遊戲函式逐一放進回傳的 renames（每項「舊名 新名」）：單位的名稱不跟著改，但派工用的成員名單要跟上。意義被推翻時列出受影響且已改寫的單位放進 redo，並在 message 給使用者白話摘要；這些單位（不論合併了沒有）要記進問題帳本，兩條佇列才會讓它再走一次：\`python tools/rewrite_run/problems.py add --text "<翻案的內容與依據>" --found ${r.unit}\`（印出編號 N），再 \`python tools/rewrite_run/problems.py fix --n N --commit <你改 header 的 commit>\` 與 \`python tools/rewrite_run/problems.py revisit --n N --units <單位,單位>\`。
 - 退回：在請求紀錄寫明理由並 commit。
 回傳 status=approved 或 rejected。`
 }
@@ -183,7 +185,7 @@ async function dryAgent(role, u) {
   const key = `${role}:${u}`
   const k = (calls.get(key) || 0) + 1
   calls.set(key, k)
-  const base = { commit: 'dry', message: 'dry', request: '', work_seconds: 1, wait_seconds: 0, redo: [], problems: '', problem_scope: 'none' }
+  const base = { commit: 'dry', message: 'dry', request: '', work_seconds: 1, wait_seconds: 0, redo: [], renames: [], problems: '', problem_scope: 'none' }
   const once = (list) => (DRY[list] || []).includes(u) && k === 1
   if (role === 'rewrite') {
     await ticks(5)
@@ -206,7 +208,7 @@ async function dryAgent(role, u) {
     if (once('align_down')) return { ...base, status: 'ghidra_down' }
     return { ...base, status: 'done' }
   }
-  if (role === 'review') { await ticks(4); return { ...base, status: 'approved', redo: (DRY.overturn || {})[u] || [] } }
+  if (role === 'review') { await ticks(4); return { ...base, status: 'approved', redo: (DRY.overturn || {})[u] || [], renames: (DRY.renames || {})[u] || [] } }
   if (role === 'milestone') { await ticks(4); return { ...base, status: 'done' } }
   if (role === 'restart') { await ticks(2); return { ...base, status: 'restarted' } }
   throw new Error('dry: unknown role ' + role)
@@ -269,7 +271,8 @@ async function rewriteUnit(u) {
       kick()
       log(`${u.unit}：提出詞彙補充請求，暫停`)
       const v = await done
-      notes.set(u.unit, `你先前提出的詞彙補充請求已${v.status === 'approved' ? '通過並轉錄到主線' : '被退回'}（${v.message}）。先把 worktree 接上主線最新進度（git rebase main）再接續。`)
+      const had = notes.get(u.unit)    // what the review itself left for this unit (a renamed member)
+      notes.set(u.unit, `你先前提出的詞彙補充請求已${v.status === 'approved' ? '通過並轉錄到主線' : '被退回'}（${v.message}）。先把 worktree 接上主線最新進度（git rebase main）再接續。` + (had ? ' ' + had : ''))
       continue
     }
     if (r && r.status === 'ghidra_down') { if (++downs > 5) break; await restartGhidra(); continue }
@@ -341,6 +344,17 @@ async function ghidraLoop() {
       aligning--
       notify()
       const v = r || { status: 'rejected', message: '審核者沒有回應', redo: [] }
+      // a renamed function: every unit goes on under its own name, with the member called what it is called now
+      for (const pair of v.renames || []) {
+        const [from, to] = pair.trim().split(/\s+/)
+        if (!from || !to) { log(`審核者回傳的改名看不懂：${pair}`); continue }
+        for (const w of units) {
+          if (!w.members.includes(from)) continue
+          w.members = w.members.map(m => m === from ? to : m)
+          const n = notes.get(w.unit)
+          notes.set(w.unit, (n ? n + ' ' : '') + `成員函式 ${from} 已由詞彙補充請求改名為 ${to}（單位名稱、worktree 與分支不變；工作包是改名前寫的，其中的 ${from} 就是 ${to}）。`)
+        }
+      }
       for (const x of v.redo || []) {
         const ru = units.find(w => w.unit === x)
         if (!ru) { log(`請求翻案要重看的 ${x} 不是這次的單位`); continue }
