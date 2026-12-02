@@ -9,64 +9,69 @@
 /* ----------------------------------------------------------------
  * fd2_compute_equipped_stats_with_item_preview @ 0x2EFB7  (1 caller)
  *
- * Compute stats as if candidate item_id were equipped, replacing
- * the currently equipped item of the same category (weapon/armor).
- * Bonuses from the OPPOSITE category's equipped items are preserved.
- * Output: *stats_out (equip_preview_stats: AP, DP, hit, evade).
+ * Computes the AP, DP, hit and evade a unit would have with item_id
+ * equipped and writes them to *stats_out. char_idx indexes
+ * data_fd2_battle_runtime_char_array_ptr and is not range-checked.
  *
- * Category split: item_entry->type (the category byte) <= 0x14 is a
- * weapon, > 0x14 is armor. Base stats come from the runtime char:
- * AP/DP from combat_aux_block+0x10/+0x12, and BOTH hit and evade
- * from the single ai_target_and_dx_block+1 (dx_total) base; they
- * differ only by which item bonus is added (item_effect ap=AP,
- * ht=hit, dp=DP, ev=evade). Pure compute, no side effects.
+ * Each total starts from the unit's base stat plus the previewed
+ * item's bonus: base_ap + ap, base_dp + dp, base_dx + ht and
+ * base_dx + ev (hit and evade share the base_dx base). The loop then
+ * adds the bonuses of every SLOT_EQUIPPED item of the other class:
+ * a type up to ITEM_TYPE_WEAPON_LAST is a weapon, any type above it
+ * counts as armor here. Equipped items of the previewed item's own
+ * class are left out, as the previewed item would replace them.
+ *
+ * The item effect entry of every slot is fetched before its flags
+ * are tested, also for slots that are not equipped. Nothing but
+ * *stats_out is written; the totals are stored as 32-bit values.
  * ---------------------------------------------------------------- */
 void fd2_compute_equipped_stats_with_item_preview(uint32 char_idx,
                                                    uint32 item_id,
                                                    equip_preview_stats *stats_out)
 {
-    runtime_char *rc;
-    const item_effect *item_entry;
-    const item_effect *cur_entry;
-    uint32 preview_cat;
+    runtime_char *unit;
+    const item_effect *preview_effect;
+    const item_effect *slot_effect;
+    inventory_slot *slot;
+    int preview_type;
     int ap;
     int dp;
-    int dx;
-    int stat4;
-    uint32 slot_iter;
+    int hit;
+    int evade;
+    int slot_idx;
 
-    item_entry = fd2_get_item_effect_entry(item_id);
-    preview_cat = (uint32)item_entry->type;
+    preview_effect = fd2_get_item_effect_entry(item_id);
+    preview_type = (int)preview_effect->type;
 
-    rc = data_fd2_battle_runtime_char_array_ptr;
-    ap = (int)rc[char_idx].base_ap
-       + (int)item_entry->ap;
-    dp = (int)rc[char_idx].base_dp
-       + (int)item_entry->dp;
-    dx = (int)rc[char_idx].base_dx
-       + (int)item_entry->ht;
-    stat4 = (int)rc[char_idx].base_dx
-          + (int)item_entry->ev;
+    unit = &data_fd2_battle_runtime_char_array_ptr[char_idx];
+    ap    = (int)unit->base_ap + (int)preview_effect->ap;
+    dp    = (int)unit->base_dp + (int)preview_effect->dp;
+    hit   = (int)unit->base_dx + (int)preview_effect->ht;
+    evade = (int)unit->base_dx + (int)preview_effect->ev;
 
-    for (slot_iter = 0; (int)slot_iter < (int)INVENTORY_SLOT_COUNT; slot_iter++) {
-        cur_entry = fd2_get_item_effect_entry(
-            (uint32)rc[char_idx].inventory[slot_iter].item_id);
-        if ((rc[char_idx].inventory[slot_iter].flags & SLOT_EQUIPPED) != 0
-            && ((preview_cat <= ITEM_TYPE_WEAPON_LAST
-                 && (uint32)cur_entry->type > ITEM_TYPE_WEAPON_LAST)
-                || (preview_cat > ITEM_TYPE_WEAPON_LAST
-                    && (uint32)cur_entry->type <= ITEM_TYPE_WEAPON_LAST))) {
-            ap += (int)cur_entry->ap;
-            dp += (int)cur_entry->dp;
-            dx += (int)cur_entry->ht;
-            stat4 += (int)cur_entry->ev;
+    for (slot_idx = 0; slot_idx < (int)INVENTORY_SLOT_COUNT; slot_idx++) {
+        slot = &unit->inventory[slot_idx];
+        slot_effect = fd2_get_item_effect_entry((int)slot->item_id);
+        if ((slot->flags & SLOT_EQUIPPED) == 0) {
+            continue;
+        }
+        /* Keep only the equipped items of the class the previewed item
+         * does not belong to. */
+        if ((preview_type <= (int)ITEM_TYPE_WEAPON_LAST
+             && (int)slot_effect->type > (int)ITEM_TYPE_WEAPON_LAST)
+            || (preview_type > (int)ITEM_TYPE_WEAPON_LAST
+                && (int)slot_effect->type <= (int)ITEM_TYPE_WEAPON_LAST)) {
+            ap    += (int)slot_effect->ap;
+            dp    += (int)slot_effect->dp;
+            hit   += (int)slot_effect->ht;
+            evade += (int)slot_effect->ev;
         }
     }
 
-    stats_out->ap = (int32)ap;
-    stats_out->dp = (int32)dp;
-    stats_out->hit = (int32)dx;
-    stats_out->evade = (int32)stat4;
+    stats_out->ap    = (int32)ap;
+    stats_out->dp    = (int32)dp;
+    stats_out->hit   = (int32)hit;
+    stats_out->evade = (int32)evade;
 }
 
 /* ----------------------------------------------------------------
