@@ -78,6 +78,10 @@ AIL 音訊子系統的內部載入/配置常式不直接呼叫 CRT `malloc`/`fre
 AIL 內部載入路徑——`src/crt/crt.c` 在服務一次 AIL 載入時，透過 `data_ail_alloc_fnptr` 指標
 配置緩衝。AIL 供應商（Miles）內部細節見 rebuild_info/ail/。
 
+`data_ail_alloc_fnptr` 的初值是 CRT `malloc` @ 0x36D16，唯一的寫入點就是 `fd2_ail_set_alloc_fnptr`；這個函式沒有
+呼叫者，所以配置 slot 整個執行期都是 `malloc`。原版的 `fd2_ail_set_alloc_fnptr` 入口沒有堆疊探測
+（沒有 `PUSH n`／`CALL __CHK`），src/ 以 `#pragma off (check_stack)` 只對它關掉探測。
+
 ### 隊伍名冊掃描與重排
 
 以下 helper 共用同一份「menu/template 隊伍名冊」：base 指標 `data_fd2_shared_menu_party_roster_buffer_ptr`
