@@ -15729,9 +15729,18 @@ Pool: game
 Pre-rename placeholder — Phase G renames + updates this comment.
 
 === 00032975 [PLATE]
-Marks char param_1 as dead by writing bFlags = 1 (overwrites all flag bits; bit 0 = dead is the only convention used at FD2 runtime; other bits are reset).  param_1 = runtime_char_array index.
-Body: runtime_char_array[param_1].bFlags = 1; return.  Stack frame 4 (__CHK).
-Callers (6): mid-battle kill (fd2_enemy_turn_action_dispatcher @ 0x13A9F); story-driven chapter death marking (fd2_chapter_01_init, fd2_chapter_23_init, fd2_chapter_28_init -> pre-mark plot-dead chars at chapter start; fd2_chapter_23_end -> kill char during transition; fd2_chapter_event_handler_17 -> event-gated death).
+fd2_mark_char_as_dead @ 0x32975
+
+Mark runtime char slot char_idx as dead by storing CHARFLAG_DEAD into
+its flags byte. The store replaces the whole byte rather than OR-ing
+the dead bit in, so every other flag (CHARFLAG_CANNOT_ACT,
+CHARFLAG_ACTED) is cleared at the same time. HP is left untouched;
+fd2_check_char_is_dead reads back only the dead bit.
+
+char_idx is a slot index into data_fd2_battle_runtime_char_array_ptr,
+not a character ID. Callers: chapter init/end scripts, a chapter event
+handler, and the enemy-turn dispatcher (an escaping AI unit leaves the
+field this way).
 
 === 00032999 [PLATE]
 Plays "new char appearance" 12-frame animation with explosion sprites + SFX for newly added party members.  param_1 = joining recruit / party-slot id used as the target race-id filter (NOT a chapter id): it is forwarded to fd2_load_chapter_portraits_and_dump_tmp, which spawns only the field chars whose race byte matches it. The chapter index itself is read separately from data_fd2_chapter_current_chapter_id inside that loader. The 4 call sites pass small slot ids (1, 2, 4, 5).
