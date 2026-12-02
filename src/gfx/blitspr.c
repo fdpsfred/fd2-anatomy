@@ -30,38 +30,37 @@ const uint8 data_fd2_graphics_shimmer_offset_table_16b[16] = {
 };
 
 /* ----------------------------------------------------------------
- * fd2_blit_rectangle @ 0x11EB0 (53 callers)
+ * fd2_blit_rectangle @ 0x11EB0
  *
- * Universal 2D rectangle blit. Copies an h x w_bytes block from src
- * to dst, advancing each pointer by its own stride per row:
+ * Copies a rectangle of row_count rows, row_bytes bytes each, from src
+ * to dst, one memmove per row. After each row the source and the
+ * destination advance by their own pitch, so the two buffers may have
+ * different layouts (for example the battle compositor's work area,
+ * pitch WORK_AREA_PITCH, and the VGA screen, pitch SCREEN_PITCH).
  *
- *   for i in 0..height:
- *       memmove(dst, src, src_w_bytes)
- *       dst += dst_stride
- *       src += src_stride
+ * This is the final stage of most frame updates: callers push the
+ * composed work area or a saved snapshot to the screen at SCREEN_BASE
+ * (or the battle view at SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET), and
+ * take snapshots of the screen the same way.
  *
- * The simplest and most-called blit primitive in the codebase: it is
- * the final composite stage for UI / battle / dialog rendering
- * (e.g. copying the render workspace to the mode13h primary at
- * 0xA0000, snapshot copies, rectangle moves).
- *
- * Args (cdecl, 6x uint32 on stack):
- *   dst         — destination base linear address
- *   dst_stride  — bytes to advance dst per row
- *   src         — source base linear address
- *   src_stride  — bytes to advance src per row
- *   src_w_bytes — bytes copied per row (the memmove count)
- *   height      — number of rows; signed compare, <=0 copies nothing
+ * Args (cdecl, all on the stack):
+ *   dst       - linear address of the destination rectangle's top-left byte
+ *   dst_pitch - bytes added to the destination address after each row
+ *   src       - linear address of the source rectangle's top-left byte
+ *   src_pitch - bytes added to the source address after each row
+ *   row_bytes - bytes copied per row (the memmove length)
+ *   row_count - number of rows; compared signed against the row counter,
+ *               so a value <= 0 copies nothing
  * ---------------------------------------------------------------- */
-void fd2_blit_rectangle(uint32 dst, uint32 dst_stride, uint32 src,
-                        uint32 src_stride, uint32 src_w_bytes, uint32 height)
+void fd2_blit_rectangle(uint32 dst, uint32 dst_pitch, uint32 src,
+                        uint32 src_pitch, uint32 row_bytes, int32 row_count)
 {
-    uint32 row;
+    int32 row;
 
-    for (row = 0; (int32)row < (int32)height; row++) {
-        memmove((void *)dst, (void *)src, src_w_bytes);
-        dst += dst_stride;
-        src += src_stride;
+    for (row = 0; row < row_count; row++) {
+        memmove((void *)dst, (void *)src, row_bytes);
+        dst += dst_pitch;
+        src += src_pitch;
     }
 }
 

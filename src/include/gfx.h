@@ -695,7 +695,8 @@ void fd2_blit_indexed_sprite_rle(uint32 dst, uint32 dst_pitch, uint32 sheet, uin
 void fd2_fill_screen_rect_with_byte(uint32 x, uint32 y, uint32 color, uint32 size);
 void fd2_rle_blit_with_palette_remap(uint16 *rle_stream, int32 dst_x, int32 dst_y,
                                      int32 dst_buf, int32 stride, int32 palette_remap);
-void fd2_blit_rectangle(uint32 dst, uint32 dstride, uint32 src, uint32 sstride, uint32 w, uint32 h);
+void fd2_blit_rectangle(uint32 dst, uint32 dst_pitch, uint32 src, uint32 src_pitch, uint32 row_bytes,
+                        int32 row_count);
 void fd2_blit_money_digit_sprite(uint32 dst_buf, uint32 dst_stride, uint32 sprite_idx);
 uint32 fd2_alloc_and_blit_indexed_sprite_chunk(uint32 sheet_base, uint32 dst, uint32 surface_pitch, uint32 col_offset, uint32 row_idx, uint32 sprite_idx);
 void fd2_restore_screen_block_from_buffer(uint32 saved_block, uint32 dst, uint32 stride);
