@@ -79,7 +79,7 @@ followups.tsv 沒有任何一則。
   - I:00022974:0：法術 0x13 風行術（`HASTE`），fd2_cast_spell_13_speed_boost（0x22974）。
   - I:000221a5:0：法術 0x17 傳送術（`TELEPORT`），fd2_cast_spell_17_teleport（0x221A5）。
   - I:00022c23:0：法術 0x19 行動術（`REACTIVATE`），fd2_execute_reactivate_spell_id_25（0x22C23）。
-  - I:0001c7c6:1、I:0001c7d0:1：fd2_calc_magic_damage 0x1C7C6 `CMP [ESP+0x88],0x9`／`JLE` 與 0x1C7D0 `CMP [ESP+0x88],0xd`／`JGE`（都是有號跳躍）：法術編號大於 0x09（咒殺術）而且小於 0x0D（治療術），也就是 0x0A 碎岩術、0x0B 地震術、0x0C 裂地術，才呼叫 0x1F183 fd2_check_char_is_flying 做免疫檢查。原版的兩個比較值就是 9 與 0xD，名稱沿用法術編號時要保持值與 `>`／`<` 的形式，並依 src_conventions 加 `(int)` 轉型（有號跳躍）。
+  - I:0001c7c6:1、I:0001c7d0:1：fd2_calc_magic_damage 0x1C7C6 `CMP [ESP+0x88],0x9`／`JLE` 與 0x1C7D0 `CMP [ESP+0x88],0xd`／`JGE`（都是有號跳躍）：法術編號大於 0x09（咒殺術）而且小於 0x0D（治療術），也就是 0x0A 碎岩術、0x0B 地震術、0x0C 裂地術，才呼叫 0x1F183 fd2_check_char_is_flying 判定目標是不是飛行單位。原版的兩個比較值就是 9 與 0xD，名稱沿用法術編號時要保持值與 `>`／`<` 的形式，並依 src_conventions 加 `(int)` 轉型（有號跳躍）。
 - **第 36 張（逐函式改寫）**：
   - src/battle/battle.c fd2_flash_char_hit_sprite 標頭註解的「Chapter 24 / char 0x11 (Sumeti)」：0x2A2BC 比較的章節編號 0x18 是第 25 章（`CH25`），0x2A2C5 比較的 0x11 是 `runtime_char` 陣列的角色槽，不是角色編號（assets/proper_nouns.md 也把「Sumeti」列為待修正寫法）。另外 team 為 0 是 `TEAM_ENEMY`，註解的「enemy→lower, ally→upper」中 upper 是所有非 0 隊伍（0x2A2AC-0x2A2B7）。
   - src/spell/spell.c fd2_cast_spell_11_ap_boost 的註解「cost-table index 0x12 (not 0x11 -- intentional cost-table mapping)」：0x12 是傳給 fd2_deduct_caster_mp 的法術編號（查 `spell_effect` 表的 `mp_cost`），沒有證據說明是刻意的；asm 只能確定第 0x11、0x12 項的 `mp_cost` 都是 5，所以結果相同（0x226FE、表 0x61A74／0x61A7B）。
@@ -170,12 +170,12 @@ Ghidra 的 `enum equip_class` 與 `enum status_effect_rule` 新增的兩個成�
 | 位置 | 值 | 筆數 | src/ 寫法 | 依據 | 說明 |
 | --- | --- | --- | --- | --- | --- |
 | param:fd2_find_equipped_item_by_kind#1 | 0x0 | 7 | EQUIP_CLASS_WEAPON | 0001b87a-0001b888, 0001b88a-0001b897, 00014288, 00018dce, 0001df1e, 0001e889, 0001e9a1, 0001f14d, 0002a026 | 裝備類別：0 找武器類（編號小於 EQUIP_CLASS_ARMOR_FIRST_ITEM 的已裝備格） |
-| param:fd2_calc_magic_damage#1 | 0x9 | 2 | - | 0001c7c6-0001c7ce, 000214e7-000214ed | → consts_spell_id 法術編號 0x09 咒殺術：0x214E7 是傳給 fd2_calc_magic_damage 的法術編號，0x1C7C6 是函式內免疫檢查範圍的下界（不含，有號 JLE） |
+| param:fd2_calc_magic_damage#1 | 0x9 | 2 | - | 0001c7c6-0001c7ce, 000214e7-000214ed | → consts_spell_id 法術編號 0x09 咒殺術：0x214E7 是傳給 fd2_calc_magic_damage 的法術編號，0x1C7C6 是函式內飛行單位判定範圍的下界（不含，有號 JLE） |
 | param:fd2_deduct_caster_mp#1 | 0x12 | 2 | - | 000226fe-00022704, 00022843-00022849 | → consts_spell_id 法術編號 0x12 魔鎧術；0x226FE 在法術 0x11 的處理函式中，照原版寫魔鎧術（見交出的事項） |
 | param:fd2_flash_char_hit_sprite#0 | 0xc080 | 2 | PIXEL_ADDR(0, SCREEN_PITCH, 0, 154) | 0002a2a7-0002a2b5, 0002a2bc-0002a2cc, 0002a2d1-0002a2df | 迷你狀態面板在 320 寬緩衝區的位置 (0,154)：敵方單位與第 25 章角色槽 0x11 |
 | param:fd2_apply_damage_and_award_xp#1 | 0xa | 1 | STATUS_INFLICT_DAMAGE_BASE | 00022dcb-00022dd6, 0001c850-0001c891, 0001c899-0001c89d | 附加狀態成功時的基礎傷害，公式量恆為 9（傷害後 HP 不低於 0） |
 | param:fd2_apply_hp_heal_and_award_xp#1 | 0xa | 1 | STATUS_CURE_HEAL_BASE | 00022b88-00022b92, 0001c947-0001c980, 0001c988-0001c98d | 解除狀態時的基礎治療量，公式量恆為 9（治療後 HP 不超過 HP 上限） |
-| param:fd2_calc_magic_damage#1 | 0xd | 1 | - | 0001c7d0-0001c7d8 | → consts_spell_id 法術編號 0x0D 治療術：fd2_calc_magic_damage 免疫檢查範圍的上界（不含，有號 JGE） |
+| param:fd2_calc_magic_damage#1 | 0xd | 1 | - | 0001c7d0-0001c7d8 | → consts_spell_id 法術編號 0x0D 治療術：fd2_calc_magic_damage 飛行單位判定範圍的上界（不含，有號 JGE） |
 | param:fd2_check_char_is_dead#0 | 0x8 | 1 | 8 | 000347e3-000347ef, 0003453e | 保留字面：第 6 章出場資料決定的 runtime_char 角色槽編號，沿用 runtime_char.md 對同類值的決定 |
 | param:fd2_deduct_caster_mp#1 | 0x9 | 1 | - | 000214d9-000214df | → consts_spell_id 法術編號 0x09 咒殺術 |
 | param:fd2_deduct_caster_mp#1 | 0x13 | 1 | - | 00022974-0002297a | → consts_spell_id 法術編號 0x13 風行術 |
@@ -194,14 +194,14 @@ Ghidra 的 `enum equip_class` 與 `enum status_effect_rule` 新增的兩個成�
 | --- | --- | --- |
 | I:00014288:0 | EQUIP_CLASS_WEAPON | 裝備類別：0 找武器類（編號小於 EQUIP_CLASS_ARMOR_FIRST_ITEM 的已裝備格） |
 | I:00018dce:0 | EQUIP_CLASS_WEAPON | 裝備類別：0 找武器類（編號小於 EQUIP_CLASS_ARMOR_FIRST_ITEM 的已裝備格） |
-| I:0001c7c6:1 | - | → consts_spell_id 法術編號 0x09 咒殺術：0x214E7 是傳給 fd2_calc_magic_damage 的法術編號，0x1C7C6 是函式內免疫檢查範圍的下界（不含，有號 JLE） |
-| I:0001c7d0:1 | - | → consts_spell_id 法術編號 0x0D 治療術：fd2_calc_magic_damage 免疫檢查範圍的上界（不含，有號 JGE） |
+| I:0001c7c6:1 | - | → consts_spell_id 法術編號 0x09 咒殺術：0x214E7 是傳給 fd2_calc_magic_damage 的法術編號，0x1C7C6 是函式內飛行單位判定範圍的下界（不含，有號 JLE） |
+| I:0001c7d0:1 | - | → consts_spell_id 法術編號 0x0D 治療術：fd2_calc_magic_damage 飛行單位判定範圍的上界（不含，有號 JGE） |
 | I:0001df1e:0 | EQUIP_CLASS_WEAPON | 裝備類別：0 找武器類（編號小於 EQUIP_CLASS_ARMOR_FIRST_ITEM 的已裝備格） |
 | I:0001e889:0 | EQUIP_CLASS_WEAPON | 裝備類別：0 找武器類（編號小於 EQUIP_CLASS_ARMOR_FIRST_ITEM 的已裝備格） |
 | I:0001e9a1:0 | EQUIP_CLASS_WEAPON | 裝備類別：0 找武器類（編號小於 EQUIP_CLASS_ARMOR_FIRST_ITEM 的已裝備格） |
 | I:0001f14d:0 | EQUIP_CLASS_WEAPON | 裝備類別：0 找武器類（編號小於 EQUIP_CLASS_ARMOR_FIRST_ITEM 的已裝備格） |
 | I:000214d9:0 | - | → consts_spell_id 法術編號 0x09 咒殺術 |
-| I:000214e7:0 | - | → consts_spell_id 法術編號 0x09 咒殺術：0x214E7 是傳給 fd2_calc_magic_damage 的法術編號，0x1C7C6 是函式內免疫檢查範圍的下界（不含，有號 JLE） |
+| I:000214e7:0 | - | → consts_spell_id 法術編號 0x09 咒殺術：0x214E7 是傳給 fd2_calc_magic_damage 的法術編號，0x1C7C6 是函式內飛行單位判定範圍的下界（不含，有號 JLE） |
 | I:000221a5:0 | - | → consts_spell_id 法術編號 0x17 傳送術 |
 | I:000226fe:0 | - | → consts_spell_id 法術編號 0x12 魔鎧術；0x226FE 在法術 0x11 的處理函式中，照原版寫魔鎧術（見交出的事項） |
 | I:00022843:0 | - | → consts_spell_id 法術編號 0x12 魔鎧術；0x226FE 在法術 0x11 的處理函式中，照原版寫魔鎧術（見交出的事項） |

@@ -68,7 +68,7 @@ followups.tsv 沒有任何一則。
 
 ## 重大翻案
 
-- src/battle/battle.c `fd2_calc_magic_damage` 標頭說「Status spells (id 10-12) check immunity first」，其實 0x0A～0x0C 是碎岩術、地震術、裂地術三個攻擊法術，不是狀態法術；只有這三個在擲命中前先查目標的免疫（0x1C7C6-0x1C7EB）。
+- src/battle/battle.c `fd2_calc_magic_damage` 標頭說「Status spells (id 10-12) check immunity first」，其實 0x0A～0x0C 是碎岩術、地震術、裂地術三個攻擊法術，不是狀態法術；只有這三個在擲命中前先查目標是不是飛行單位（0x1C7C6-0x1C7EB）。
 - `fd2_apply_item_stat_modifier_with_anim` 的最後一個參數（src/ 叫 `anim_idx`）是法術編號：提升能力的道具借用法術的演出，HP／MP 上限借治療術、移動力借風行術（0x20ED5、0x20EF2、0x20F2D、0x21092-0x210B3）。
 
 ## 交出的事項

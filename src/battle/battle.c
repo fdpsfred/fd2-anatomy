@@ -181,13 +181,13 @@ int fd2_apply_damage_and_award_xp(uint32 target_idx, uint32 base_damage)
  *      signed-divided by 10 (the table is in tenths of full damage).
  *   2. Only the three earth spells SPELL_STONE_BREAK..SPELL_FISSURE
  *      (碎岩術, 地震術, 裂地術) ask fd2_check_char_is_flying first;
- *      an immune defender takes nothing and no RNG draw is made.
+ *      a flying defender takes nothing and no RNG draw is made.
  *   3. One RNG draw: the hit lands when (rng % 100) < hit_rate (signed).
  *   4. On a hit, fd2_apply_damage_and_award_xp randomises the base
  *      damage (90%..100%), lowers HP and credits kill XP.
  *
- * Returns the damage actually applied, or 0 when the defender is immune
- * or the hit misses (callers show "miss" for 0).
+ * Returns the damage actually applied, or 0 when an earth spell targets
+ * a flying defender or the hit misses (callers show "miss" for 0).
  *
  * The original copies the whole resist table into a local array and
  * indexes the copy; this reads the global table directly. The two agree
@@ -207,7 +207,7 @@ int fd2_calc_magic_damage(uint32 target_idx, uint32 spell_id)
     int base_damage;
     uint32 hit_rate;
     uint32 roll;
-    int immune;
+    int is_flying;
 
     job_id = data_fd2_battle_runtime_char_array_ptr[target_idx].job_id;
     spell_entry = fd2_get_spell_effect_entry(spell_id);
@@ -218,8 +218,8 @@ int fd2_calc_magic_damage(uint32 target_idx, uint32 spell_id)
 
     /* Signed range test: spell_id in SPELL_STONE_BREAK..SPELL_FISSURE. */
     if (((int)spell_id > (int)SPELL_DEATH_CURSE) && ((int)spell_id < (int)SPELL_HEAL)) {
-        immune = fd2_check_char_is_flying(target_idx);
-        if (immune != 0) {
+        is_flying = fd2_check_char_is_flying(target_idx);
+        if (is_flying != 0) {
             return 0;
         }
     }
