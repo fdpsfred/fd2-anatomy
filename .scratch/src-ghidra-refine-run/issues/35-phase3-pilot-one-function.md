@@ -62,3 +62,4 @@ Blocked by: 34, 61, 62
   - 沒有案例進入（機器碼有變時只做靜態 review）：`fd2_cast_spell_17_teleport`；沒有 src/ 標頭：`fd2_cast_spell_11_ap_boost`；對齊腳本被拒：`fd2_cycle_sprite_anim_with_bg_frames`。
   - 類別 6：第 78 張完成後，併組的那個單位。
 - 還沒做：第 78 張；第二輪試跑；類別 3～5 關卡的實測成本；詞彙補充請求；點名、Ghidra 對齊比對、英文檢查對試跑函式零差異的確認；區塊涵蓋回報的檢查；三張全量票的推算與使用者同意；收尾的 code review。
+- 待使用者決定：合併佇列與 Ghidra 對齊佇列自動產生的 commit 署名寫死在 `tools/classify_run/unit.py` 的 `ATTRIBUTION`（舊的模型名稱與 session 連結，`rewrite_common.ATTRIBUTION` 沿用），要不要改成由執行的 session 設定。

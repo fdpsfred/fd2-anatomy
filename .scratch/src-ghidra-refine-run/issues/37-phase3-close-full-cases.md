@@ -17,3 +17,7 @@ Blocked by: 36, 63, 64, 76
 - [ ] 第 0～3 階段產生的全部附理由例外紀錄整理成白話交使用者過目
 
 依據：[spec](../spec.md)。
+
+## Comments
+
+- 第 35 張交接：結案時 `python tools/rewrite_run/problems.py check` 要是結束碼 0（問題帳本沒有未修正的問題，也沒有單位還待重看；`rebuild_info/verification.md`「流程問題與重看」）。普查時有 104 個單位（150 個成員）完全沒有被整局差分案例進入（`python tools/rewrite_run/census.py` 重產），是「只做靜態 review」清單中理由為「案例集沒有走到」的主要來源。
