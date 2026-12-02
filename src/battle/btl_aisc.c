@@ -351,100 +351,139 @@ void fd2_ai_score_offensive_spell(uint32 caster_idx,
 /* ----------------------------------------------------------------
  * fd2_ai_score_item_use @ 0x1567E
  *
- * Score every inventory item × every reachable tile. Writes best
- * candidate to ai_best_item_* globals. Returns 0.
+ * AI item planner: scores every usable item of one unit on every tile
+ * the item can be aimed at and keeps the best candidate in
+ * data_fd2_battle_ai_best_item_score, _target_x, _target_y and _slot.
+ * The paired executor is fd2_execute_ai_item_use.
+ *
+ * caster_idx: runtime_char index of the unit that would use the item.
+ * team: the team of the acting side (enum team); only whether it is
+ *     TEAM_ENEMY matters. For TEAM_ENEMY the item's target_side is
+ *     inverted (TEAM_FILTER_ENEMY becomes TEAM_FILTER_NOT_ENEMY, any
+ *     other value TEAM_FILTER_ENEMY); otherwise it is used as stored.
+ *
+ * The best score is reset to 0 first, so the other three globals keep
+ * their previous values unless a candidate scores above 0. Only the
+ * first n inventory slots are examined, n being the number of non-empty
+ * slots (fd2_count_usable_inventory_slots); the SLOT_EMPTY flag of each
+ * examined slot is not tested. An item without a use effect is skipped.
+ *
+ * Aim tiles of an item: for a flood-fill cast_range (below
+ * RANGE_CODE_STRAIGHT_BASE) the tiles the range fill reaches within that
+ * many steps of the caster, the caster's own tile included; for a
+ * straight-line cast_range the tiles one step from the caster, one per
+ * direction. They are found by letting fd2_compute_aoe_targets mark the
+ * range on the tile map and collecting the marked tiles; the unit count
+ * of that call is not used.
+ *
+ * Targets of one aim tile: for a flood-fill cast_range the units within
+ * the item's area around the tile that pass the team filter; for a
+ * straight-line cast_range the units that
+ * fd2_scan_chars_along_line_with_team_filter finds on the
+ * (cast_range - RANGE_CODE_STRAIGHT_BASE) tiles from the caster in the
+ * direction of the aim tile. That scan always gets the filter value 0
+ * (units not on TEAM_ENEMY), whatever the team filter is. A tile with
+ * targets is scored by fd2_score_item_candidate; a score above the best
+ * so far (signed) replaces it, so the earliest of equal candidates wins.
+ *
+ * The 龍 movement cost row is fetched first and not used. When the unit
+ * has no item the aim tile buffer is not freed.
+ *
+ * Returns 0.
  * ---------------------------------------------------------------- */
-void fd2_ai_score_item_use(uint32 caster_idx, uint32 team)
+int fd2_ai_score_item_use(uint32 caster_idx, uint32 team)
 {
-    uint8 *pCaster;
+    const runtime_char *caster;
     uint32 caster_x;
     uint32 caster_y;
-    uint32 pTileBuf;
-    int n_slots;
-    int slot_i;
+    tile_pos *aim_tiles;
+    int n_items;
+    int slot_idx;
     uint32 item_id;
-    const item_effect *pItem;
-    uint8 range_class;
-    uint8 range_for_aoe;
-    int n_reachable;
-    int tile_j;
-    uint32 cx;
-    uint32 cy;
-    uint32 aoe_arg;
+    const item_effect *effect;
+    uint8 aim_range;
+    uint8 aim_exclude_radius;
+    int n_aim_tiles;
+    int tile_idx;
+    uint32 aim_x;
+    uint32 aim_y;
+    uint32 team_filter;
     int n_targets;
-    uint8 tgt_buf[32];
+    uint8 target_idx_array[32];
     int score;
 
     data_fd2_battle_ai_best_item_score = 0;
     fd2_get_movement_cost_table_for_job(JOB_DRAGON);
 
-    pCaster = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-            + caster_idx * RUNTIME_CHAR_SIZE;
-    caster_x = (uint32)pCaster[0];
-    caster_y = (uint32)pCaster[1];
-    pTileBuf = (uint32)malloc(AI_USE_RANGE_TILE_POS_BUFFER_SIZE);
-    n_slots = fd2_count_usable_inventory_slots(caster_idx);
-    if (n_slots == 0) return;
+    caster = &data_fd2_battle_runtime_char_array_ptr[caster_idx];
+    caster_x = caster->pos_x;
+    caster_y = caster->pos_y;
+    aim_tiles = (tile_pos *)malloc(AI_USE_RANGE_TILE_POS_BUFFER_SIZE);
+    n_items = fd2_count_usable_inventory_slots(caster_idx);
+    if (n_items == 0) {
+        return 0;
+    }
 
-    for (slot_i = 0; slot_i < n_slots; slot_i++) {
-        item_id = (uint32)pCaster[0xB + slot_i * 2];
-        pItem = fd2_get_item_effect_entry((int)item_id);
-        range_class = pItem->cast_range;
-        range_for_aoe = range_class;
-        if (range_class > RANGE_CODE_STRAIGHT_BASE - 1) range_for_aoe = 1;
-        if (pItem->use_effect == 0) continue;
+    for (slot_idx = 0; slot_idx < n_items; slot_idx++) {
+        item_id = caster->inventory[slot_idx].item_id;
+        effect = fd2_get_item_effect_entry((int)item_id);
+        aim_exclude_radius = 0;
+        aim_range = effect->cast_range;
+        if ((int)aim_range > RANGE_CODE_STRAIGHT_BASE - 1) {
+            /* Straight line: aim at the tiles one step from the caster. */
+            aim_range = 1;
+            aim_exclude_radius = 1;
+        }
+        if (effect->use_effect == 0) {
+            continue;
+        }
 
-        fd2_compute_aoe_targets(
-            caster_x, caster_y, 0,
-            (uint32)range_for_aoe,
-            (uint32)(range_class > RANGE_CODE_STRAIGHT_BASE - 1), TEAM_FILTER_ENEMY);
-        n_reachable = fd2_collect_unmarked_tile_positions(
-            pTileBuf);
+        fd2_compute_aoe_targets(caster_x, caster_y, 0, (uint32)aim_range,
+                                (uint32)aim_exclude_radius, TEAM_FILTER_ENEMY);
+        n_aim_tiles = fd2_collect_unmarked_tile_positions((uint32)aim_tiles);
         fd2_battle_reset_tile_transient_state(
             (uint32)data_fd2_battle_tile_map_ptr);
 
-        for (tile_j = 0; tile_j < n_reachable; tile_j++) {
-            cx = (uint32)*(uint8 *)(pTileBuf + tile_j * 2);
-            cy = (uint32)*(uint8 *)(pTileBuf + tile_j * 2 + 1);
+        for (tile_idx = 0; tile_idx < n_aim_tiles; tile_idx++) {
+            aim_x = aim_tiles[tile_idx].x;
+            aim_y = aim_tiles[tile_idx].y;
 
-            if (team == TEAM_ENEMY) {
-                aoe_arg = (pItem->target_side == TEAM_FILTER_ENEMY) ? TEAM_FILTER_NOT_ENEMY : TEAM_FILTER_ENEMY;
+            if (team != TEAM_ENEMY) {
+                team_filter = effect->target_side;
+            } else if (effect->target_side != TEAM_FILTER_ENEMY) {
+                team_filter = TEAM_FILTER_ENEMY;
             } else {
-                aoe_arg = (uint32)pItem->target_side;
+                team_filter = TEAM_FILTER_NOT_ENEMY;
             }
 
-            if (pItem->cast_range < RANGE_CODE_STRAIGHT_BASE) {
-                n_targets = fd2_compute_aoe_targets(
-                    cx, cy, (uint32)tgt_buf,
-                    (uint32)pItem->area, 0, aoe_arg);
+            if ((int)effect->cast_range > RANGE_CODE_STRAIGHT_BASE - 1) {
+                n_targets = fd2_scan_chars_along_line_with_team_filter(
+                    aim_x, aim_y, (uint32)target_idx_array,
+                    caster_x, caster_y,
+                    (uint32)effect->cast_range - RANGE_CODE_STRAIGHT_BASE, 0);
             } else {
-                n_targets =
-                    fd2_scan_chars_along_line_with_team_filter(
-                        cx, cy, (uint32)tgt_buf,
-                        caster_x, caster_y,
-                        (uint32)pItem->cast_range - RANGE_CODE_STRAIGHT_BASE, 0);
+                n_targets = fd2_compute_aoe_targets(
+                    aim_x, aim_y, (uint32)target_idx_array,
+                    (uint32)effect->area, 0, team_filter);
             }
             fd2_battle_reset_tile_transient_state(
                 (uint32)data_fd2_battle_tile_map_ptr);
 
             if (n_targets != 0) {
-                score = fd2_score_item_candidate(
-                    item_id, (uint32)n_targets,
-                    (uint32)tgt_buf);
-                if (score >
-                    (int)data_fd2_battle_ai_best_item_score) {
-                    data_fd2_battle_ai_best_item_score =
-                        (uint32)score;
-                    data_fd2_battle_ai_best_item_target_x = cx;
-                    data_fd2_battle_ai_best_item_target_y = cy;
-                    data_fd2_battle_ai_best_item_slot =
-                        (uint32)slot_i;
+                score = fd2_score_item_candidate(item_id, (uint32)n_targets,
+                                                 (uint32)target_idx_array);
+                if (score > data_fd2_battle_ai_best_item_score) {
+                    data_fd2_battle_ai_best_item_score = score;
+                    data_fd2_battle_ai_best_item_target_x = aim_x;
+                    data_fd2_battle_ai_best_item_target_y = aim_y;
+                    data_fd2_battle_ai_best_item_slot = (uint32)slot_idx;
                 }
             }
         }
     }
 
-    free((void *)pTileBuf);
+    free(aim_tiles);
+    return 0;
 }
 
 /* ----------------------------------------------------------------
