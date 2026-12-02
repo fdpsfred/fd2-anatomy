@@ -61,6 +61,14 @@ class Dry(unittest.TestCase):
             self.assertEqual({f"{r}_agent_{k}" for r in ("rewrite", "merge", "align") for k in ("work", "wait")},
                              set(o["times"][u]), o["times"][u])
 
+    def test_failed_rewrite_hands_its_reason_on(self):
+        o = run_wf(data(2), {"plan": "x", "concurrency": 2, "milestone": 0, "dry": {"fail": ["u1"]}})["r"]
+        p = [pr for lb, pr in o["prompts"] if lb.startswith("改寫 ") and lb.endswith(" u1")]
+        self.assertEqual(len(p), 2)
+        self.assertNotIn("前一位改寫者回報無法完成", p[0])
+        self.assertIn("前一位改寫者回報無法完成（failed）", p[1])
+        self.assertEqual([f["unit"] for f in o["failed"]], ["u1"])
+
     def test_no_clock_or_random(self):
         for p in (HERE / "rewrite.wf.js", HERE / "plan.py"):
             self.assertIsNone(FORBIDDEN.search(p.read_text(encoding="utf-8")), p)

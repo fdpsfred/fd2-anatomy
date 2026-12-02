@@ -21,6 +21,19 @@ ALIGN_TRAILER = "Ghidra-Unit"
 ATTRIBUTION = classify_unit.ATTRIBUTION
 TIME_COLS = ["time", "unit", "step", "kind", "seconds", "detail"]
 KINDS = ("work", "wait")
+# what a Ghidra queue commit carries: nothing the build reads, so the merge queue may move a branch over it
+# without building again
+ALIGN_DIRS = ("ghidra_snapshot", "rebuild_info/records/ghidra")
+FUNCTION_RECORDS = "rebuild_info/records/functions"
+
+
+def align_commit_paths(members: list[str]) -> list[str]:
+    return [*ALIGN_DIRS] + [f"{FUNCTION_RECORDS}/{m}.md" for m in members]
+
+
+def is_align_path(f: str) -> bool:
+    return (any(f == d or f.startswith(d + "/") for d in ALIGN_DIRS)
+            or (f.startswith(FUNCTION_RECORDS + "/") and f.endswith(".md") and "/" not in f[len(FUNCTION_RECORDS) + 1:]))
 
 
 def git(repo: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess:

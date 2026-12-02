@@ -1,7 +1,7 @@
 # 63: 逐函式改寫：手寫組語函式（workflow）
 
 Status: ready-for-agent
-Blocked by: 35
+Blocked by: 35, 78
 
 ## What to build
 

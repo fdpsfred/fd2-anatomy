@@ -38,6 +38,7 @@ import merge_queue as Q  # noqa: E402
 
 REPO = C.REPO
 MAIN_BRANCH = "rr-test-main"
+MAIN_BRANCH2 = "rr-test-main2"        # test_mainline_moves_during_merge: a mainline of its own
 
 
 class Unit(unittest.TestCase):
@@ -138,14 +139,15 @@ class Queue(unittest.TestCase):
 
     @classmethod
     def cleanup(cls):
-        for u in "abcd":
+        for u in "abcdefg":
             p = TEST / "queue" / u
             if p.exists():
                 C.git(REPO, "worktree", "remove", "--force", str(p), check=False)
             C.git(REPO, "branch", "-D", f"rewrite/rr_test_{u}", check=False)
-        if (TEST / "queue" / "main").exists():
-            C.git(REPO, "worktree", "remove", "--force", str(TEST / "queue" / "main"), check=False)
-        C.git(REPO, "branch", "-D", MAIN_BRANCH, check=False)
+        for m, b in (("main", MAIN_BRANCH), ("main2", MAIN_BRANCH2)):
+            if (TEST / "queue" / m).exists():
+                C.git(REPO, "worktree", "remove", "--force", str(TEST / "queue" / m), check=False)
+            C.git(REPO, "branch", "-D", b, check=False)
         C.git(REPO, "worktree", "prune", check=False)
         shutil.rmtree(TEST / "queue", ignore_errors=True)
 
@@ -295,6 +297,81 @@ class Queue(unittest.TestCase):
             self.assertIn(want, steps)
         units = {k for k, _, _, _ in C.summarize(rows, "unit")}
         self.assertTrue({"rr_test_a", "rr_test_b", "rr_test_c", "rr_test_d"} <= units)
+
+    def test_mainline_moves_during_merge(self):
+        """The Ghidra queue commits on the mainline while a merge builds (it did in the stage-3 pilot):
+        over its commits the branch moves without building again; over anything else it goes round."""
+        cur = "src/ui_menu/cursor.c"
+        main = self.root / "main2"
+        C.git(REPO, "branch", MAIN_BRANCH2, C.git(REPO, "rev-parse", "HEAD").stdout.strip())
+        C.git(REPO, "worktree", "add", str(main), MAIN_BRANCH2)
+        wt = {u: Q.worktree_add(f"rr_test_{u}", MAIN_BRANCH2, self.root / u) for u in "efg"}
+        for u, fn in (("e", "fd2_cursor_move_left"), ("f", "fd2_cursor_move_right"), ("g", "fd2_cursor_move_up")):
+            t = (wt[u] / cur).read_text(encoding="utf-8")
+            start = t.index(f"void {fn}(void)")
+            end = t.index("\n}\n", start)
+            (wt[u] / cur).write_text(t[:end] + f"\n    data_fd2_battle_teleport_dest_world_x = {ord(u)};" + t[end:],
+                                          encoding="utf-8", newline="\n")
+            C.git(wt[u], "commit", "-am", f"rr test {u}")
+            Q.submit(f"rr_test_{u}", wt[u], MAIN_BRANCH2, False, [])
+        self.assertEqual(Q.merge("rr_test_e", MAIN_BRANCH2, main, wt["e"])[0], "merged")
+        real_build, builds = Q.build, []
+
+        def build_then_commit(path, inject):
+            def b(repo):
+                err = real_build(repo)
+                builds.append(repo)
+                if len(builds) == 1:            # once, while the first build of this merge ran
+                    f = main / inject
+                    f.parent.mkdir(parents=True, exist_ok=True)
+                    f.write_text(f"rr test {len(builds)} {inject}\n", encoding="utf-8", newline="\n")
+                    C.commit_paths(main, f"rr test: {inject}", [inject])
+                return err
+            return b
+
+        # f: a Ghidra queue commit lands during its build: moved over, built once
+        Q.build = build_then_commit(main, "rebuild_info/records/ghidra/rr_test.tsv")
+        try:
+            out, notes = Q.merge("rr_test_f", MAIN_BRANCH2, main, wt["f"])
+        finally:
+            Q.build = real_build
+        self.assertEqual(out, "merged", notes)
+        self.assertEqual(len(builds), 1, builds)
+        self.assertTrue(any("Ghidra queue" in n for n in notes), notes)
+        log = C.git(main, "log", "-3", "--format=%s").stdout.split("\n")
+        self.assertIn("rr_test_f", log[0])
+        self.assertIn("rr test f", log[1])
+        self.assertIn("rr test: rebuild_info/records/ghidra/rr_test.tsv", log[2])
+        self.assert_baseline(C.git(main, "rev-parse", "HEAD").stdout.strip(),
+                             C.git(main, "rev-parse", "HEAD~3").stdout.strip())     # e's merge
+
+        # g: something else lands during its build: rebased and built again, then merged
+        builds.clear()
+        Q.build = build_then_commit(main, "tests/rr_test_other.txt")
+        try:
+            out, notes = Q.merge("rr_test_g", MAIN_BRANCH2, main, wt["g"])
+        finally:
+            Q.build = real_build
+        self.assertEqual(out, "merged", notes)
+        self.assertEqual(len(builds), 2, builds)
+        self.assertTrue(any("building again" in n for n in notes), notes)
+        log = C.git(main, "log", "-3", "--format=%s").stdout.split("\n")
+        self.assertIn("rr_test_g", log[0])
+        self.assertIn("rr test g", log[1])
+        self.assertIn("rr test: tests/rr_test_other.txt", log[2])
+        steps = {(r["unit"], r["step"]) for r in C.read_times()}
+        self.assertIn(("rr_test_f", "merge-rebase-align"), steps)
+        self.assertIn(("rr_test_f", "merge-ff-lock"), steps)
+
+    def test_align_paths(self):
+        for f in C.align_commit_paths(["fd2_x", "fd2_y"]):
+            self.assertTrue(C.is_align_path(f), f)
+        for f in ("ghidra_snapshot/functions.tsv", "rebuild_info/records/ghidra/flow_overrides.tsv",
+                  "rebuild_info/records/functions/fd2_x.md"):
+            self.assertTrue(C.is_align_path(f), f)
+        for f in ("src/gfx/blitspr.c", "rebuild_info/records/functions/sub/x.md", "rebuild_info/records/review/fd2_x.md",
+                  "ghidra_snapshotx/a", "tests/wgd/blocks/x.txt", "rebuild_info/records/functions/fd2_x.txt"):
+            self.assertFalse(C.is_align_path(f), f)
 
     def test_submit_refuses(self):
         # nothing committed on the branch, an uncommitted change, a bad reason

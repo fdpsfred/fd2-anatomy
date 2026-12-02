@@ -254,8 +254,7 @@ def cmd_finish(unit: str, members: list[str], n: int, total: int, summary: str, 
             raise SystemExit(f"save_program failed: {s}")
         for f in snap.iterdir():                 # saving does not change what the snapshot describes
             shutil.copyfile(f, repo / "ghidra_snapshot" / f.name)
-    paths = ["ghidra_snapshot", "rebuild_info/records/ghidra"] + [f"rebuild_info/records/functions/{m}.md"
-                                                                     for m in members]
+    paths = C.align_commit_paths(members)
     msg = (f"ghidra_snapshot: 第 3 階段 Ghidra 對齊 {n}/{total}——{unit}（{len(members)} 個函式）：{summary}\n\n"
            f"{C.ALIGN_TRAILER}: {unit}\n{C.ATTRIBUTION}")
     with C.locked(unit, "ghidra-commit-lock", repo / "workspace" / "rewrite_run" / "commit.lock"), \

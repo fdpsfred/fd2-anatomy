@@ -212,6 +212,47 @@ def tracked_changes_outside_workspace(repo: Path) -> list[str]:
 # ---------------------------------------------------------------------------------------------
 # merge
 
+def rebase_build_compare(unit: str, sub: dict, wt: Path, base0: str, tip: str) -> tuple[str, list[str]] | None:
+    """The branch onto `tip`, built and compared: None when it may merge, else what goes back to the rewriter
+    (conflict, build, or full_path / rerun with returned.json written)."""
+    with C.timed(unit, "merge-rebase"):
+        r = C.git(wt, "rebase", tip, check=False)
+        if r.returncode:
+            C.git(wt, "rebase", "--abort", check=False)
+            return "conflict", [r.stdout[-800:] + r.stderr[-800:]]
+    with C.timed(unit, "merge-build"):
+        err = build(wt)
+    if err:
+        return "build", [err]
+    with C.timed(unit, "merge-compare"):
+        try:
+            cmp_new = compare(wt, tip, str(BUILD_EXE), "merge")
+            cmp_main = compare(wt, base0, tip, "merge_mainline")
+        except RuntimeError as e:
+            return "build", [str(e)]
+    new_head = C.git(wt, "rev-parse", "HEAD").stdout.strip()
+    mine = set(sub["affected"])
+    extra = sorted(set(code_compare.affected_functions(cmp_new)) - mine)
+    shared_f = sorted(mine & set(code_compare.affected_functions(cmp_main)))
+    shared_d = sorted(data_names(sub["compare"]) & data_names(cmp_main))
+    shared_h = sorted(set(sub["headers"]) & touched(changed_files(wt, base0, tip)))
+    back = []
+    if extra:
+        back.append(f"functions newly affected after the rebase take the full path: {', '.join(extra)}")
+    if shared_f or shared_d or shared_h:
+        back.append(f"the mainline changed with the unit: functions {shared_f}, data sections {shared_d}, "
+                    f"headers and data object records {shared_h}: rerun gates 3-6 of the full path")
+    if not back:
+        return None
+    # both obligations go back together; submit refuses until the rewriter says they ran
+    outcome = "full_path" if extra else "rerun"
+    ret = {"outcome": outcome, "head": new_head, "base": tip, "full_path": extra,
+           "rerun": {"functions": shared_f, "data": shared_d, "headers": shared_h}}
+    (wt / RETURNED).parent.mkdir(parents=True, exist_ok=True)
+    (wt / RETURNED).write_text(json.dumps(ret, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
+    return outcome, back + [f"on {new_head[:10]}, then submit again with --gates-rerun"]
+
+
 def merge(unit: str, mainline: str, main_dir: Path, wt: Path) -> tuple[str, list[str]]:
     with C.locked(unit, "merge-lock", main_dir / "workspace" / "rewrite_run" / "merge.lock"):
         return merge_locked(unit, mainline, main_dir, wt)
@@ -241,58 +282,50 @@ def merge_locked(unit: str, mainline: str, main_dir: Path, wt: Path) -> tuple[st
         raise SystemExit("the worktree has uncommitted changes")
     base0 = sub["base"]
     notes: list[str] = []
+    rebuilt = False                     # this merge built the rebased branch (else the submit build stands)
     if resumed:
         notes.append(f"{head[:10]} is already on {mainline}: writing the lists and the commit only")
-    elif base0 != tip:
-        with C.timed(unit, "merge-rebase"):
-            r = C.git(wt, "rebase", tip, check=False)
-            if r.returncode:
-                C.git(wt, "rebase", "--abort", check=False)
-                return "conflict", [r.stdout[-800:] + r.stderr[-800:]]
-        with C.timed(unit, "merge-build"):
-            err = build(wt)
-        if err:
-            return "build", [err]
-        with C.timed(unit, "merge-compare"):
-            try:
-                cmp_new = compare(wt, tip, str(BUILD_EXE), "merge")
-                cmp_main = compare(wt, base0, tip, "merge_mainline")
-            except RuntimeError as e:
-                return "build", [str(e)]
-        new_head = C.git(wt, "rev-parse", "HEAD").stdout.strip()
-        mine = set(sub["affected"])
-        extra = sorted(set(code_compare.affected_functions(cmp_new)) - mine)
-        shared_f = sorted(mine & set(code_compare.affected_functions(cmp_main)))
-        shared_d = sorted(data_names(sub["compare"]) & data_names(cmp_main))
-        shared_h = sorted(set(sub["headers"]) & touched(changed_files(wt, base0, tip)))
-        back = []
-        if extra:
-            back.append(f"functions newly affected after the rebase take the full path: {', '.join(extra)}")
-        if shared_f or shared_d or shared_h:
-            back.append(f"the mainline changed with the unit: functions {shared_f}, data sections {shared_d}, "
-                        f"headers and data object records {shared_h}: rerun gates 3-6 of the full path")
-        if back:
-            # both obligations go back together; submit refuses until the rewriter says they ran
-            outcome = "full_path" if extra else "rerun"
-            ret = {"outcome": outcome, "head": new_head, "base": tip, "full_path": extra,
-                   "rerun": {"functions": shared_f, "data": shared_d, "headers": shared_h}}
-            (wt / RETURNED).parent.mkdir(parents=True, exist_ok=True)
-            (wt / RETURNED).write_text(json.dumps(ret, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
-            return outcome, back + [f"on {new_head[:10]}, then submit again with --gates-rerun"]
-        notes.append(f"rebased on {tip[:10]}: no overlap with the mainline changes")
-        head = new_head
-    if not resumed:
-        with C.timed(unit, "merge-ff"):
-            r = C.git(main_dir, "merge", "--ff-only", head, check=False)
-            if r.returncode:
-                raise SystemExit(f"fast-forward of {mainline} failed: {r.stderr.strip()}")
+    else:
+        on = base0                      # the mainline commit the branch is on
+        while True:
+            if on != tip:
+                back = rebase_build_compare(unit, sub, wt, base0, tip)
+                if back:
+                    return back
+                rebuilt, on = True, tip
+                head = C.git(wt, "rev-parse", "HEAD").stdout.strip()
+                notes.append(f"rebased on {tip[:10]}: no overlap with the mainline changes")
+            # The Ghidra queue commits on the mainline while this merge rebuilds: the fast-forward and the
+            # look at the mainline happen under the commit lock it takes too. Its commits carry nothing the
+            # build reads, so the branch moves over them without building again; anything else goes round.
+            with C.locked(unit, "merge-ff-lock", main_dir / "workspace" / "rewrite_run" / "commit.lock"):
+                now = C.git(main_dir, "rev-parse", mainline).stdout.strip()
+                if now != tip:
+                    moved = changed_files(main_dir, tip, now)
+                    if not all(C.is_align_path(f) for f in moved):
+                        notes.append(f"{mainline} moved to {now[:10]} during the merge: rebasing and building again")
+                        tip = now
+                        continue
+                    with C.timed(unit, "merge-rebase-align"):
+                        r = C.git(wt, "rebase", now, check=False)
+                        if r.returncode:
+                            C.git(wt, "rebase", "--abort", check=False)
+                            return "conflict", [r.stdout[-800:] + r.stderr[-800:]]
+                    head = C.git(wt, "rev-parse", "HEAD").stdout.strip()
+                    notes.append(f"moved over the Ghidra queue's {now[:10]} (no build input changed)")
+                    tip = on = now
+                with C.timed(unit, "merge-ff"):
+                    r = C.git(main_dir, "merge", "--ff-only", head, check=False)
+                    if r.returncode:
+                        raise SystemExit(f"fast-forward of {mainline} failed: {r.stderr.strip()}")
+            break
     with C.timed(unit, "merge-lists"):
         written = write_lists(unit, sub, main_dir, wt)
     with C.timed(unit, "merge-baseline"):
         # the worktree's build is of `head` unless something rebuilt it since: the submit build
-        # (fast-forward) is checked against the submission, a resumed merge builds again
+        # (no rebuild here) is checked against the submission, a resumed merge builds again
         exe = wt / BUILD_EXE / "out" / "FD2.EXE"
-        if resumed or (base0 == tip and (not exe.is_file() or sha256(exe) != sub["exe_sha256"])):
+        if resumed or (not rebuilt and (not exe.is_file() or sha256(exe) != sub["exe_sha256"])):
             err = build(wt)
             if err:
                 raise SystemExit(f"fast-forwarded, but the build for the baseline failed (merge the unit again "

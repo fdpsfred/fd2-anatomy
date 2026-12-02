@@ -59,7 +59,7 @@ python tools/rewrite_run/merge_queue.py done
 
 - **worktree**：`add` 在主線最新的 commit 建立分支 `rewrite/<U>` 與 worktree（預設 repo 旁的 `<repo>-wt/<U>`）。遊戲檔與改寫前的建置由 `tools/shared_cache/` 取得，worktree 中不需要。`remove` 收回 worktree 與分支；分支還沒合併進主線時要 `--force`。
 - **submit**（在 worktree 中、改寫者的關卡都通過、全部 commit 之後）：工作目錄在 `workspace/` 以外有改動、HEAD 就是所接的主線 commit（沒有任何 commit），或單位的 commit 改了 baseline（`tools/src_refine/data/baseline_hash.txt`、`baseline_eq.json`，由合併佇列寫）時拒絕。建置這個 checkout（含組語逐條比對），以 `tools/code_compare/` 比較所接的主線 commit 與這次的建置，寫出 `workspace/rewrite_run/submission.json`：HEAD、所接的主線 commit、比對結果與受影響的函式、改到的 header 與資料物件紀錄、是否行為修正、「只做靜態 review」的函式與理由（`case`：案例集沒有走到；`nocaller`：原版沒有呼叫者）。
-- **merge**（一次一個，主工作目錄的 `workspace/rewrite_run/merge.lock`）：送件必須是 worktree 現在的 HEAD。主線沒有前進就直接快轉。主線前進了：把分支 rebase 到主線最新的 commit，重新建置與比對，並比較送件時所接的 commit 與主線最新的 commit（主線同期的改動）。結果印成最後一行 `outcome <word>`，只有 `merged` 結束碼 0：
+- **merge**（一次一個，主工作目錄的 `workspace/rewrite_run/merge.lock`）：送件必須是 worktree 現在的 HEAD。主線沒有前進就直接快轉。Ghidra 對齊佇列會在合併重新建置的期間 commit 到主線，所以快轉在 `commit.lock` 內進行，並在鎖內再看一次主線：期間只多了 Ghidra 對齊佇列寫的路徑（`rewrite_common.align_commit_paths`：快照、`records/ghidra/`、函式層級判斷，都不是建置的輸入）就把分支直接接上去再快轉，不重新建置；還有其他改動就放開鎖、從下述的 rebase 重來。主線前進了：把分支 rebase 到主線最新的 commit，重新建置與比對，並比較送件時所接的 commit 與主線最新的 commit（主線同期的改動）。結果印成最後一行 `outcome <word>`，只有 `merged` 結束碼 0：
   - `conflict`：rebase 停下，已放棄 rebase，分支維持送件時的樣子；
   - `build`：rebase 後建置或比對失敗；
   - `full_path`：rebase 後的受影響函式比送件時多：多出的函式走完整路徑（分支留在 rebase 之後），再送件；同時有下一項的交集時一併列出；

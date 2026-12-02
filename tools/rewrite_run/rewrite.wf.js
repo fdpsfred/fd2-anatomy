@@ -38,6 +38,7 @@ const state = new Map()        // unit -> rewriting | paused | queued_merge | me
 const notes = new Map()        // unit -> what the next rewriter dispatch must know
 const times = new Map()        // unit -> {stage: seconds the agents report themselves}
 const labels = []              // dry: every label an agent would have had
+const prompts = []             // dry: [label, prompt] of every agent
 const results = new Map()      // unit -> one line
 const failed = new Map()
 const calls = new Map()        // dry: unit/role -> count
@@ -173,7 +174,7 @@ async function dryAgent(role, u) {
 
 async function call(role, u, prompt, label, ph) {
   let r = null
-  if (DRY) labels.push(label)
+  if (DRY) { labels.push(label); prompts.push([label, prompt]) }
   try {
     r = DRY ? await dryAgent(role, u) : await agent(prompt, { label, phase: ph, schema: RESULT })
   } catch (e) { r = null }
@@ -224,6 +225,9 @@ async function rewriteUnit(u) {
     if (r && r.status === 'ghidra_down') { if (++downs > 5) break; await restartGhidra(); continue }
     if (r && r.status === 'partial') { if (++partials > 6) break; notes.set(u.unit, '前一位改寫者中途停止，worktree 中已有他的 commit，讀過後接續。'); continue }
     if (++fails >= 2) break
+    // the next rewriter starts from what this one found, not from scratch (a unit that cannot be done
+    // alone must not come back as a lesser rewrite)
+    notes.set(u.unit, `前一位改寫者回報無法完成（${r ? r.status : '沒有回應'}）：${r ? r.message : ''}。先依 asm 核對他的理由；理由成立就同樣回傳 failed 並說明，不要改做較少的事。`)
   }
   state.set(u.unit, 'failed')
   failed.set(u.unit, 'rewriter gave up')
@@ -376,7 +380,7 @@ const out = {
 }
 if (DRY) {
   return { ...out, dry: true, maxRewriting, maxMerging, maxAligning, mergeWhileAligning, restarts,
-    restartsWhileAligning, redone, milestones, milestoneAt, rewritingAtMilestone, dispatched, labels,
+    restartsWhileAligning, redone, milestones, milestoneAt, rewritingAtMilestone, dispatched, labels, prompts,
     calls: Object.fromEntries([...calls].filter(([, k]) => k > 1)) }
 }
 return out
