@@ -263,17 +263,33 @@ void fd2_face_char_toward_target(uint32 actor_idx, uint32 target_idx)
 /* ----------------------------------------------------------------
  * fd2_check_char_is_flying @ 0x1F183  (17 callers)
  *
- * Returns 1 if char is immune to status effects / terrain bonuses.
- * Immune: job_id==0x13 or archetype_flag 4 or 5, UNLESS portrait==0x1C.
+ * Tell whether a battle unit is a flying unit, i.e. one that the
+ * terrain under it does not affect.
+ *
+ *   char_idx  slot index into data_fd2_battle_runtime_char_array_ptr.
+ *
+ * Returns 1 when the unit's job is JOB_DRAGON_KNIGHT (龍騎士) or its
+ * race is RACE_DRAGONKIN (龍人) or RACE_DEMON (魔族), and 0 otherwise.
+ * 達克塞 (form_id CHAR_DAKSE) is excluded before the other tests and
+ * always gives 0.
+ *
+ * Only these three fields are read; no status field is involved.
+ * "Flying" is inferred from what the callers do with the result: a
+ * flying unit uses the movement cost row whose passable terrains all
+ * cost 1, is left out of the terrain AP/DP bonus in the damage
+ * formulas, takes nothing from the three earth spells (碎岩術, 地震術,
+ * 裂地術), is not overdrawn by animated terrain tiles, and has its own
+ * footstep sound.
  * ---------------------------------------------------------------- */
 int fd2_check_char_is_flying(uint32 char_idx)
 {
-    runtime_char *rc;
-    rc = &data_fd2_battle_runtime_char_array_ptr[char_idx];
-    if (rc->form_id != CHAR_DAKSE
-        && (rc->job_id == JOB_DRAGON_KNIGHT
-            || rc->race_id == RACE_DRAGONKIN
-            || rc->race_id == RACE_DEMON)) {
+    runtime_char *unit;
+
+    unit = &data_fd2_battle_runtime_char_array_ptr[char_idx];
+    if (unit->form_id != CHAR_DAKSE
+        && (unit->job_id == JOB_DRAGON_KNIGHT
+            || unit->race_id == RACE_DRAGONKIN
+            || unit->race_id == RACE_DEMON)) {
         return 1;
     }
     return 0;
