@@ -82,13 +82,23 @@ void fd2_dpmi_free_dos_memory(uint32 linear_unused, uint32 segment_unused,
 /* ----------------------------------------------------------------
  * fd2_dpmi_lock_region @ 0x36284
  *
- * DPMI fn 0x600: lock linear memory region (prevent page-out).
- * The two args are the start and end LINEAR byte addresses of the region
- * (auto-swapped so order does not matter); the locked size in bytes is
- * (max - min) + 1. Packed into the DPMI regs as BX:CX = base linear addr,
- * SI:DI = size in bytes. Callers (AIL setup, fd2_dpmi_lock_size) pass raw
- * linear addresses, not page numbers. Returns 1 on success (CF clear), 0 on
- * failure.
+ * Locks a linear memory region with DPMI function 0x0600 so that the host
+ * never pages it out.
+ *
+ * region_start, region_end: linear byte addresses of the two ends of the
+ *     region, both inclusive, in either order (compared unsigned). They are
+ *     byte addresses, not page numbers.
+ *
+ * The lower end is the base and the length is (higher end - lower end) + 1
+ * bytes, so a caller that passes (base, base + size) locks size + 1 bytes.
+ * The call takes the base in BX:CX and the length in SI:DI. Only eax, ebx,
+ * ecx, esi and edi of the input register block are written; edx and cflag
+ * keep whatever the stack held, which function 0x0600 does not read.
+ *
+ * Returns 1 when the host reports success (carry clear), 0 on failure.
+ *
+ * In the original, fd2_dpmi_unlock_region jumps into this function at
+ * 0x362A7 and shares everything after the function number.
  * ---------------------------------------------------------------- */
 int fd2_dpmi_lock_region(uint32 region_start, uint32 region_end)
 {
@@ -111,17 +121,25 @@ int fd2_dpmi_lock_region(uint32 region_start, uint32 region_end)
 /* ----------------------------------------------------------------
  * fd2_dpmi_unlock_region @ 0x362F1
  *
- * DPMI fn 0x601: unlock linear memory region.
- * Same parameter semantics as fd2_dpmi_lock_region.
+ * Unlocks a linear memory region with DPMI function 0x0601; the counterpart
+ * of fd2_dpmi_lock_region, with the same parameters, the same base and
+ * length arithmetic (both ends inclusive, either order) and the same input
+ * register block, of which edx and cflag are left unwritten.
+ *
+ * Returns 1 when the host reports success (carry clear), 0 on failure.
+ *
+ * The original computes the base and length, stores the function number at
+ * 0x3630D and then jumps to 0x362A7 inside fd2_dpmi_lock_region for the
+ * rest.
  * ---------------------------------------------------------------- */
-int fd2_dpmi_unlock_region(uint32 page_start, uint32 page_end)
+int fd2_dpmi_unlock_region(uint32 region_start, uint32 region_end)
 {
     union REGS in_r, out_r;
     uint32 base;
     uint32 size;
 
-    base = (page_start < page_end) ? page_start : page_end;
-    size = ((page_start >= page_end) ? page_start : page_end)
+    base = (region_start < region_end) ? region_start : region_end;
+    size = ((region_start >= region_end) ? region_start : region_end)
          - base + 1;
     in_r.x.eax = DPMI_UNLOCK_LINEAR_REGION;
     in_r.x.ebx = base >> 16;
