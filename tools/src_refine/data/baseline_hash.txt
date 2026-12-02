@@ -1,6 +1,6 @@
-4a32fd3efdbdf8ca1a80ecb63ebf4c7af9b6800e09f832c20f3f1ab2ffdf22d7
+9e753568cd5ae3bee7d581ae05c383db1e489852549ab06fc5e3143705f1a69c
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
-# 合併佇列寫入：主線合併 fd2_ail_set_alloc_fnptr 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_ail_set_alloc_fnptr` 的 commit 與它送件的機器碼比對。
+# 合併佇列寫入：主線合併 fd2_blit_animated_tile_at_pos 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_blit_animated_tile_at_pos` 的 commit 與它送件的機器碼比對。
 # ADVANCED 2026-12-02: rename only (vocabulary request 1, eqcheck PASS[STRICT]).
 #   fd2_check_char_status_immunity -> fd2_check_char_is_flying, and the enum constants
 #   FOOTSTEP_SFX_PERIOD_FLYING, COMMON_SFX_FOOTSTEP_FLYING. Code, data and LE header are
