@@ -18007,40 +18007,39 @@ Note: paired with fd2_dpmi_alloc_dos_memory @ 0x361CC. The first two params are 
 Stack frame uses local struct (no __CHK).
 
 === 00036284 [PLATE]
-DPMI INT 31h function 0x600 (Lock Linear Region) wrapper.
-Parameters (stack __cdecl): param_1 / param_2 = the start and end LINEAR byte addresses of the region to lock (auto-swapped so order does not matter). Returns bool: 1 = success, 0 = failure (CF set).
-Body:
-  // Normalize order: ensure param_2 <= param_1 (uVar1 holds the larger)
-  if (param_1 < param_2): swap (uVar1 = param_2, param_2 = param_1)
-  local_24 = (uVar1 - param_2) + 1               -- size in BYTES (end - start + 1)
-  local_38 = 0x600                                 -- DPMI fn 0x600
-  local_34 = param_2 >> 0x10                       -- BX = high word of base linear addr
-  local_30 = param_2 & 0xFFFF                      -- CX = low word of base linear addr
-  local_28 = local_24 >> 0x10                      -- SI = high word of size (bytes)
-  local_24 = local_24 & 0xFFFF                     -- DI = low word of size (bytes)
-  int386(0x31, &local_38, local_1c)
-  return (local_4 == 0)                            -- CF clear = success
-Callers (AIL_internal_* driver setup, fd2_dpmi_lock_size, fd2_dpmi_alloc_dos_memory) pass raw linear addresses, NOT page numbers.
-Stack frame uses local struct (no __CHK).
-Class-3 SHARED TAIL hosted in this function:
-  alt_23 @ 0x362A7 (+0x23): the INT 31h dispatch tail (regs pack EDX:EAX = base+limit + int386 call + return CF check). Consumer (1): fd2_dpmi_unlock_region @ 0x362F1 -- does its own DPMI fn id setup (0x601) then JMPs here to share the INT 31h dispatch.
+fd2_dpmi_lock_region @ 0x36284
+
+Locks a linear memory region with DPMI function 0x0600 so that the host
+never pages it out.
+
+region_start, region_end: linear byte addresses of the two ends of the
+    region, both inclusive, in either order (compared unsigned). They are
+    byte addresses, not page numbers.
+
+The lower end is the base and the length is (higher end - lower end) + 1
+bytes, so a caller that passes (base, base + size) locks size + 1 bytes.
+The call takes the base in BX:CX and the length in SI:DI. Only eax, ebx,
+ecx, esi and edi of the input register block are written; edx and cflag
+keep whatever the stack held, which function 0x0600 does not read.
+
+Returns 1 when the host reports success (carry clear), 0 on failure.
+
+In the original, fd2_dpmi_unlock_region jumps into this function at
+0x362A7 and shares everything after the function number.
 
 === 000362f1 [PLATE]
-DPMI INT 31h function 0x601 (Unlock Linear Region) wrapper.
-Parameters (stack __cdecl): param_1 = start_page or end_page (auto-swapped), param_2 = the other. Returns bool via shared tail: 1 = success, 0 = failure (CF set).
-Body:
-  SUB ESP, 0x38                                    -- allocate local struct
-  EDX = param_1; EBX = param_2
-  // Normalize: ensure smaller in EAX, larger in EDX, then EDX -= EAX; EDX++  (size = max-min+1)
-  if (EDX >= EBX): EAX = EBX     else: EAX = EDX
-  if (EDX < EBX): EDX = EBX      // swap branch sets EDX to larger
-  EDX -= EAX
-  EDX++
-  [ESP] = 0x601                                    -- DPMI fn 0x601
-  JMP 0x362A7 -> shared INT 31h dispatch tail (regs pack EDX:EAX = base+limit + int386 + return CF check) borrowed from fd2_dpmi_lock_region @ 0x36284 (alt_23).
-Effect: same min/max normalize + size compute as lock_region, but DPMI fn = 0x601 (unlock).
-Stack frame: SUB ESP, 0x38 manually (no __CHK).
-Class-3 shared tail consumer: borrows INT 31h dispatch from fd2_dpmi_lock_region @ 0x362A7 (alt_23).
+fd2_dpmi_unlock_region @ 0x362F1
+
+Unlocks a linear memory region with DPMI function 0x0601; the counterpart
+of fd2_dpmi_lock_region, with the same parameters, the same base and
+length arithmetic (both ends inclusive, either order) and the same input
+register block, of which edx and cflag are left unwritten.
+
+Returns 1 when the host reports success (carry clear), 0 on failure.
+
+The original computes the base and length, stores the function number at
+0x3630D and then jumps to 0x362A7 inside fd2_dpmi_lock_region for the
+rest.
 
 === 00036316 [PLATE]
 Size-based wrapper for fd2_dpmi_lock_region -- converts (base, size) args to the (start, end) form that lock_region expects.

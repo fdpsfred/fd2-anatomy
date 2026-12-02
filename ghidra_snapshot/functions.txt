@@ -2694,8 +2694,14 @@
 000361a5 | 0x27 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl AIL_internal_decommit_and_free(void * ptr, uint size)
 000361cc | 0x89 | __cdecl | USER_DEFINED | 0x0 | - | - | bool __cdecl fd2_dpmi_alloc_dos_memory(uint paragraphs, int * out_linear, int * out_segment, uint * out_selector)
 00036255 | 0x2f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_dpmi_free_dos_memory(uint param_1, uint param_2, uint param_3)
-00036284 | 0x6d | __cdecl | USER_DEFINED | 0x0 | - | - | bool __cdecl fd2_dpmi_lock_region(uint region_start, uint region_end)
-000362f1 | 0x25 | __cdecl | USER_DEFINED | 0x0 | - | - | bool __cdecl fd2_dpmi_unlock_region(uint page_start, uint page_end)
+00036284 | 0x6d | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_dpmi_lock_region(uint region_start, uint region_end)
+    var EDX:4 | /undefined4 | size
+    var Stack[-0x1c]:28 | /i86/REGS | out_r
+    var Stack[-0x38]:28 | /i86/REGS | in_r
+000362f1 | 0x25 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_dpmi_unlock_region(uint region_start, uint region_end)
+    var EDX:4 | /undefined4 | size
+    var Stack[-0x1c]:28 | /i86/REGS | out_r
+    var Stack[-0x38]:28 | /i86/REGS | in_r
 00036316 | 0x17 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_dpmi_lock_size(uint param_1, uint param_2)
 0003632d | 0x17 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_dpmi_unlock_size(uint param_1, uint param_2)
 00036344 | 0x137 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl crt_equivalent_lx_header_reader(char * path_or_base, byte mode_byte)
