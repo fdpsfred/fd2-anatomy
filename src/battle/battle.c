@@ -167,40 +167,69 @@ int fd2_apply_damage_and_award_xp(uint32 target_idx, uint32 base_damage)
 /* ----------------------------------------------------------------
  * fd2_calc_magic_damage @ 0x1C75E  (8 callers)
  *
- * Resist lookup + RNG hit check + damage apply.
- * Status spells (id 10-12) check immunity first.
+ * Resolve one spell hit on one target and apply the damage.
+ *
+ *   target_idx  slot index into data_fd2_battle_runtime_char_array_ptr
+ *               (the defender; the caster is not involved here).
+ *   spell_id    spell whose spell_effect entry supplies the power and
+ *               the hit rate.
+ *
+ * Steps, in the original's order:
+ *   1. Base damage = spell power (spell_effect.damage, read signed)
+ *      times the defender job's entry in
+ *      data_fd2_battle_job_magic_resist_table (index job_id - 1), then
+ *      signed-divided by 10 (the table is in tenths of full damage).
+ *   2. Only the three earth spells SPELL_STONE_BREAK..SPELL_FISSURE
+ *      (碎岩術, 地震術, 裂地術) ask fd2_check_char_status_immunity first;
+ *      an immune defender takes nothing and no RNG draw is made.
+ *   3. One RNG draw: the hit lands when (rng % 100) < hit_rate (signed).
+ *   4. On a hit, fd2_apply_damage_and_award_xp randomises the base
+ *      damage (90%..100%), lowers HP and credits kill XP.
+ *
+ * Returns the damage actually applied, or 0 when the defender is immune
+ * or the hit misses (callers show "miss" for 0).
+ *
+ * The original copies the whole resist table into a local array and
+ * indexes the copy; this reads the global table directly. The two agree
+ * for every job_id a unit can hold: the only field stores of
+ * runtime_char.job_id copy it from the character base table (0x10E84,
+ * 0x113B7), the enemy data table (0x10DDE) or the class promotion
+ * table (0x31573), and none of those tables holds JOB_DRAGON (0), so
+ * index -1 is never formed. Jobs JOB_BLANK and JOB_UNKNOWN_1C do occur
+ * and read the table's last two entries.
  * ---------------------------------------------------------------- */
 int fd2_calc_magic_damage(uint32 target_idx, uint32 spell_id)
 {
     uint8 job_id;
     const spell_effect *spell_entry;
-    int16 base_power;
-    int32 resist;
-    int damage;
-    uint32 chance_pct;
-    uint32 rng_val;
-    int immunity;
+    int16 spell_power;
+    int32 job_damage_tenths;
+    int base_damage;
+    uint32 hit_rate;
+    uint32 roll;
+    int immune;
 
     job_id = data_fd2_battle_runtime_char_array_ptr[target_idx].job_id;
     spell_entry = fd2_get_spell_effect_entry(spell_id);
-    base_power = *(const int16 *)&spell_entry->damage;
-    resist = data_fd2_battle_job_magic_resist_table[(uint32)job_id - 1];
-    damage = (int)((int)base_power * (int)resist) / 10;
-    chance_pct = (uint32)spell_entry->hit_rate;
+    spell_power = *(const int16 *)&spell_entry->damage;
+    job_damage_tenths = data_fd2_battle_job_magic_resist_table[(uint32)job_id - 1];
+    base_damage = (int)((int)spell_power * (int)job_damage_tenths) / 10;
+    hit_rate = (uint32)spell_entry->hit_rate;
 
+    /* Signed range test: spell_id in SPELL_STONE_BREAK..SPELL_FISSURE. */
     if (((int)spell_id > (int)SPELL_DEATH_CURSE) && ((int)spell_id < (int)SPELL_HEAL)) {
-        immunity = fd2_check_char_status_immunity(target_idx);
-        if (immunity != 0) {
+        immune = fd2_check_char_status_immunity(target_idx);
+        if (immune != 0) {
             return 0;
         }
     }
 
-    rng_val = fd2_advance_rng_state();
-    if ((int)(rng_val % 100) >= (int)chance_pct) {
+    roll = fd2_advance_rng_state();
+    if ((int)(roll % 100) >= (int)hit_rate) {
         return 0;
     }
 
-    return fd2_apply_damage_and_award_xp(target_idx, (uint32)damage);
+    return fd2_apply_damage_and_award_xp(target_idx, (uint32)base_damage);
 }
 
 /* ----------------------------------------------------------------

@@ -85,7 +85,7 @@
   - `program_info/anim.md` 兩處寫著舊名 `data_fd2_animation_spell_overlay_blink_mask_table`（0x52006），要改成新名並改掉「mask」的說法；0x51F15 的表若有「決定顏色」的敘述也要改（依據同「重大翻案」）。
   - `rebuild_info/records/functions/fd2_text_dialog_typewriter_loop.md`「只以位址傳出的堆疊實體」寫「`data_fd2_dialog_advance_collapse_template` 的第 2、3 項」，拆表後是 data_fd2_dialog_prompt_expand_template 的第 0、1 項（0x19966-0x1996C）。
   - `tools/data_emit/data/data_routing.json` 以舊名 `data_fd2_animation_spell_overlay_blink_mask_table` 當 key，且沒有 0x51EED 的新表；`tools/src_refine/data/src_info.json`、`src_info_by_name.json` 是已完工 pipeline 的歷史紀錄，本單位不改。
-- 給第 42 張（未用與痕跡調查）：`data_fd2_animation_status_overlay_flicker_color_template` 整張表對畫面沒有作用（0x1C34B、0x1C34F、0x4DDDD-0x4DDEE）；`data_fd2_battle_job_magic_resist_table` 的第 26、27 項沒有職業編號會讀到（索引是職業編號 −1，0x1C792、0x1C7AB）。
+- 給第 42 張（未用與痕跡調查）：`data_fd2_animation_status_overlay_flicker_color_template` 整張表對畫面沒有作用（0x1C34B、0x1C34F、0x4DDDD-0x4DDEE）。`data_fd2_battle_job_magic_resist_table` 的 28 項都會被讀到，不是痕跡：索引是職業編號 −1（0x1C792、0x1C7AB），第 26 項屬職業 0x1B（敵方資料 0x41～0x43），第 27 項屬職業 0x1C（敵方資料 0x35、角色基本資料 0x1C）。
 
 ## 套用
 

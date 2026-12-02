@@ -381,10 +381,11 @@ void (*const data_fd2_battle_spell_handler_table[28])(uint32, uint32, uint8 *) =
  *
  * Extent is 28 dwords: the REP MOVSD count is 28 and the data region runs
  * [0x51F96, 0x52006) (112 bytes); the next table (consumed by
- * fd2_animate_spell_overlay_blink) begins at 0x52006. Entries 0..25 map to the
- * 26 defined non-dragon jobs (job_id 0x01..0x1A -> index 0..25); job 0x00
- * (JOB_DRAGON) has no entry: its index is -1. Indices 26..27 are trailing
- * dwords the bulk copy also pulls in (not addressed by any defined job_id).
+ * fd2_animate_spell_overlay_blink) begins at 0x52006. Entry i belongs to
+ * job_id i + 1 (JOB_SWORDSMAN .. JOB_UNKNOWN_1C), so all 28 entries are
+ * reachable: index 26 is JOB_BLANK (女村民, 男村民, 卡納恩三世) and index 27
+ * is JOB_UNKNOWN_1C (沼澤怪物, 達克塞). Job 0x00 (JOB_DRAGON) would form
+ * index -1, but no unit ever holds it (see fd2_calc_magic_damage).
  * Values are small positive scale factors (4..10). No writers.
  * ---------------------------------------------------------------- */
 const int32 data_fd2_battle_job_magic_resist_table[28] = {
@@ -394,7 +395,7 @@ const int32 data_fd2_battle_job_magic_resist_table[28] = {
     /* job 0x0d */  5, /* job 0x0e */  5, /* job 0x0f */  8, /* job 0x10 */ 10,
     /* job 0x11 */  6, /* job 0x12 */  8, /* job 0x13 */ 10, /* job 0x14 */  9,
     /* job 0x15 */  5, /* job 0x16 */  5, /* job 0x17 */ 10, /* job 0x18 */  8,
-    /* job 0x19 */  8, /* job 0x1a */  4, /* idx 26   */ 10, /* idx 27   */  7
+    /* job 0x19 */  8, /* job 0x1a */  4, /* job 0x1b */ 10, /* job 0x1c */  7
 };
 
 /* ----------------------------------------------------------------
