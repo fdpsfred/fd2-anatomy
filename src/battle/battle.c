@@ -275,11 +275,11 @@ void fd2_face_char_toward_target(uint32 actor_idx, uint32 target_idx)
  *
  * Only these three fields are read; no status field is involved.
  * "Flying" is inferred from what the callers do with the result: a
- * flying unit uses the movement cost row whose passable terrains all
- * cost 1, is left out of the terrain AP/DP bonus in the damage
- * formulas, takes nothing from the three earth spells (碎岩術, 地震術,
- * 裂地術), is not overdrawn by animated terrain tiles, and has its own
- * footstep sound.
+ * flying unit moves with the movement cost table of JOB_DRAGON_KNIGHT
+ * whatever its own job is, gets no terrain AP/DP modifier in the
+ * damage formulas, takes nothing from the three earth spells (碎岩術,
+ * 地震術, 裂地術), is skipped by fd2_redraw_terrain_tiles_under_chars,
+ * and has its own footstep sound.
  * ---------------------------------------------------------------- */
 int fd2_check_char_is_flying(uint32 char_idx)
 {
