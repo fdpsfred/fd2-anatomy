@@ -6,7 +6,7 @@
  * fd2_animate_bg_zoom_transition_in       @ 0x29C90 (2 callers)
  * fd2_animate_bg_zoom_transition_out      @ 0x29DED (1 caller)
  * fd2_play_class_promotion_cinematic           @ 0x2A2E8 (1 caller)
- * fd2_cycle_sprite_anim_with_bg_frames    @ 0x2A5D0 (1 caller)
+ * fd2_cycle_sprite_anim_with_bg_frames    @ 0x2A5D0 (1 caller, 2 call sites)
  */
 
 #include "fd2.h"
@@ -327,7 +327,7 @@ void fd2_play_class_promotion_cinematic(uint32 promoting_char_idx, uint32 target
     }
 
     /* Phase 2 — caster animation over cycling parallax BG (16 frames). */
-    fd2_cycle_sprite_anim_with_bg_frames((uint32)caster_figani, (uint32)work, 0x10);
+    fd2_cycle_sprite_anim_with_bg_frames(caster_figani, work, 0x10);
 
     /* Phase 3 — additive palette flash burst (20 steps, 10ms each). */
     for (flash_iter = 0; flash_iter < 0x14; flash_iter++) {
@@ -343,7 +343,7 @@ void fd2_play_class_promotion_cinematic(uint32 promoting_char_idx, uint32 target
                             flash_iter * 10 + (int)work, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
     fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)work, COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
     fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, 0);
-    fd2_cycle_sprite_anim_with_bg_frames((uint32)target_figani, (uint32)work, 0x18);
+    fd2_cycle_sprite_anim_with_bg_frames(target_figani, work, 0x18);
 
     /* Phase 5 — fade to black, restore the pre-cinematic frame, fade in, free. */
     fd2_play_palette_fade_to_black();
@@ -360,62 +360,74 @@ void fd2_play_class_promotion_cinematic(uint32 promoting_char_idx, uint32 target
 }
 
 /* ----------------------------------------------------------------
- * fd2_cycle_sprite_anim_with_bg_frames @ 0x2A5D0  (1 caller)
+ * fd2_cycle_sprite_anim_with_bg_frames @ 0x2A5D0
  *
- * Generic sprite-animation player loop with a 3-variant cycling parallax
- * background. Sole caller: fd2_play_class_promotion_cinematic, which invokes it for
- * both the caster phase (iter_count = 0x10) and the target-class phase
- * (iter_count = 0x18). Renders iter_count frames at 1 BIOS tick per frame.
+ * Plays frame_total one-tick frames of a looping pose animation over the
+ * three cycling background layers of the class promotion cinematic. The
+ * only caller is fd2_play_class_promotion_cinematic, with two call sites:
+ * the FIGANI.DAT idle pose sheet (FIGANI_SHEET_IDLE) of the promoting
+ * character for 16 frames (0x2A498) and the one of the new form for 24
+ * frames (0x2A54A).
  *
- * Params (__cdecl):
- *   sprite_atlas   indexed-sprite atlas (FIGANI stream) blitted each frame
- *   workspace      128K (0x1F400) work buffer; cleared and recomposited per frame
- *   iter_count     number of frames to render
+ * Each frame:
+ *   - clears the whole composite area (COMPOSITE_AREA_SIZE bytes);
+ *   - advances the layer index to (index + 1) % CINEMATIC_BG_LAYER_COUNT
+ *     and draws data_fd2_battle_special_cinematic_bg_layers[index] at
+ *     x 0, row 50 of the composite area. The index starts at 0, so the
+ *     first frame shows layer 1;
+ *   - draws the current pose over it with fd2_blit_indexed_sprite;
+ *   - copies the left SCREEN_WIDTH x SCREEN_HEIGHT part of the composite
+ *     area to the screen at SCREEN_BASE;
+ *   - counts one redraw of the pose. When the count equals the pose's
+ *     anim_frame.hold_count it restarts at 0 and the next pose is
+ *     selected; after the last pose (anim_sheet.frame_count) the
+ *     animation starts over from pose 0;
+ *   - waits one BIOS tick with fd2_wait_n_bios_ticks(1).
  *
- * Per iteration:
- *   - memset(workspace, 0, 0x1F400)
- *   - bg_variant_idx = (bg_variant_idx + 1) % 3       (advances every frame)
- *   - rle-blit the cycling BG layer at y=0x32 into workspace
- *   - blit the current atlas frame into workspace
- *   - push workspace to the VGA aperture (0xA0000)
- *   - per-frame hold: hold_count = atlas[6 + atlas[8 + frame_idx*4]]; tick++;
- *     when tick == hold_count, reset tick to 0 and advance frame_idx, wrapping
- *     to 0 when it reaches frame_count (= atlas[0]).
- *   - wait 1 BIOS tick
+ * The hold test is an equality test made after the increment: a pose
+ * whose hold_count is 0 stays until the 32-bit count wraps around. A
+ * sheet whose frame_count is 0 likewise never wraps the pose index.
  *
- * The tick / frame_idx resets use the original's XOR-with-self idiom
- * (tick ^= hold_count when equal -> 0; frame_idx ^= frame_count at wrap -> 0);
- * preserved verbatim. The three BG-layer pointers are a real uint32[3] array
- * (data_fd2_battle_special_cinematic_bg_layers), indexed directly so C
- * guarantees the ascending adjacency the per-frame cycling relies on.
+ * The tick wait starts when the drawing of the frame is done, so a frame
+ * lasts the drawing time plus the rest of the current tick.
+ *
+ * Args (cdecl, all on the stack):
+ *   pose_sheet  - the animated sprite sheet to play
+ *   composite   - composite area of COMPOSITE_AREA_SIZE bytes with rows
+ *                 COMPOSITE_AREA_PITCH bytes apart, used as scratch
+ *   frame_total - number of frames to show; compared signed against the
+ *                 frame counter, so a value <= 0 shows nothing
  * ---------------------------------------------------------------- */
-void fd2_cycle_sprite_anim_with_bg_frames(uint32 sprite_atlas, uint32 workspace,
-                                          uint32 iter_count)
+void fd2_cycle_sprite_anim_with_bg_frames(anim_sheet *pose_sheet, uint8 *composite,
+                                          int32 frame_total)
 {
-    uint32  frame_idx;
-    uint32  bg_variant_idx;
-    uint32  tick;
-    uint32  iter;
-    uint32  hold_count;
+    uint32      pose_idx;
+    int32       bg_layer_idx;
+    uint32      redraw_count;
+    int32       frame;
+    anim_frame *pose;
 
-    frame_idx = 0;
-    bg_variant_idx = 0;
-    tick = 0;
-    for (iter = 0; (int)iter < (int)iter_count; iter++) {
-        memset((void *)workspace, 0, COMPOSITE_AREA_SIZE);
-        bg_variant_idx = (int)(bg_variant_idx + 1) % (int)CINEMATIC_BG_LAYER_COUNT;
-        fd2_rle_blit_sprite((uint32)data_fd2_battle_special_cinematic_bg_layers[bg_variant_idx], 0, 0x32, workspace, COMPOSITE_AREA_PITCH,
+    pose_idx = 0;
+    bg_layer_idx = 0;
+    redraw_count = 0;
+    for (frame = 0; frame < frame_total; frame++) {
+        memset(composite, 0, COMPOSITE_AREA_SIZE);
+        bg_layer_idx = (bg_layer_idx + 1) % CINEMATIC_BG_LAYER_COUNT;
+        fd2_rle_blit_sprite((uint32)data_fd2_battle_special_cinematic_bg_layers[bg_layer_idx],
+                            0, 50, (uint32)composite, COMPOSITE_AREA_PITCH,
                             RLE_PALETTE_OP_PASSTHROUGH);
-        fd2_blit_indexed_sprite(sprite_atlas, frame_idx, (int)workspace, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-        fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, workspace, COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
-        hold_count = (uint32)*(uint8 *)
-            (*(int *)(sprite_atlas + 8 + frame_idx * 4) + 6 + sprite_atlas);
-        tick = tick + 1;
-        if (tick == hold_count) {
-            tick = tick ^ hold_count;
-            frame_idx = frame_idx + 1;
-            if (frame_idx == *(uint8 *)sprite_atlas) {
-                frame_idx = frame_idx ^ *(uint8 *)sprite_atlas;
+        fd2_blit_indexed_sprite((uint32)pose_sheet, pose_idx, (uint32)composite,
+                                COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+        fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)composite,
+                           COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
+
+        pose = (anim_frame *)((uint8 *)pose_sheet + pose_sheet->frame_offsets[pose_idx]);
+        redraw_count++;
+        if (redraw_count == pose->hold_count) {
+            redraw_count = 0;
+            pose_idx++;
+            if (pose_idx == pose_sheet->frame_count) {
+                pose_idx = 0;
             }
         }
         fd2_wait_n_bios_ticks(1);
