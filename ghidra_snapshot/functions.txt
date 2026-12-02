@@ -206,12 +206,14 @@
     var EBX:4 | /uint | blit_y
     var ESI:4 | /uint | pos_x
     var HASH:5f1114457e:1 | /byte | facing_extend
-00012ac6 | 0x147 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_animated_tile_at_pos(void * dst_buf, int world_x, int world_y)
+00012ac6 | 0x147 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_animated_tile_at_pos(uint buf, int tile_x, int tile_y)
+    var EAX:4 | /undefined4 | tile_index
     var EAX:4 | /uint | tile_id
-    var EAX:4 | /uint | dst_addr
-    var ECX:4 | /uint | sprite_addr
-    var EDX:4 | /uint | tile_meta_addr
-    var HASH:5f0a2d6364:1 | /byte | tile_attr_flags
+    var EAX:4 | /uint | dst
+    var ECX:4 | /uint | image
+    var EDX:4 | /uint | tile
+    var HASH:5f0a2d6364:1 | /byte | attr_flags
+    var Stack[-0x8]:4 | /undefined4 | remap_table
 00012c0d | 0x53 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_find_char_at_cursor_pos(void)
     var AL:1 | /byte | is_dead
     var EBX:4 | /uint | pChar

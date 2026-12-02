@@ -1254,48 +1254,31 @@ The redraw pass covers the tile under/around the moving char to prevent walk-ani
 Called by fd2_composite_all_chars_overlay after the main per-char sprite paint pass.
 
 === 00012ac6 [PLATE]
-fd2_blit_animated_tile_at_pos(dst_buf, world_x, world_y) — paint a single battle-map tile sprite at world (x, y) into dst_buf, with animation flip + palette remap.
+fd2_blit_animated_tile_at_pos @ 0x12AC6 (1 caller)
 
-Body:
-  __CHK(0x1C);
+Redraw the part of battle-map tile (tile_x, tile_y) that covers the
+characters. fd2_redraw_terrain_tiles_under_chars calls it after the
+characters are drawn, for the tile of each character, the tile above
+it and, while the character walks, the tiles in its walking direction.
+Only tiles whose attribute record has TILE_ATTR_OVER_CHARS are drawn,
+and the image drawn is the one after the tile's own image in the tile
+sheet (offset table entry tile id + 1).
 
-  // Visible-window bounds check (±1 tile margin):
-  if (!(battle_window_origin_x - 1 <= world_x  &&  world_x <= battle_window_origin_x + battle_view_window_max_x
-        && battle_window_origin_y - 1 <= world_y  &&  world_y <= battle_window_origin_y + battle_view_window_max_y + 1
-        && world_y >= 0)):
-    return;
+buf is the start of a buffer laid out like the battle work area; the
+tile is drawn at its place in the view (WORK_AREA_VIEW_OFFSET, one
+tile per TILE_SIZE columns and TILE_SIZE rows of WORK_AREA_PITCH).
 
-  tile_meta_addr = _battle_tile_map + (world_y * map_width_tiles + world_x) * 4;
-  tile_id = *(ushort*)(tile_meta_addr + 4) & 0x3FF;                    // 10-bit tile id from upper 2 bytes
-  tile_attr_flags = _tile_attribute_flags_buffer[tile_id * 4];          // 4-byte stride per tile
+Nothing is drawn unless the tile is within one tile of the view:
+  origin_x - 1 <= tile_x <= origin_x + width
+  origin_y - 1 <= tile_y <= origin_y + height + 1   and  tile_y >= 0
+tile_x has no lower bound of its own.
 
-  // Bit 0x08: animated flip — alternate sprite per bg_anim_flip_flag tick:
-  if (tile_attr_flags & 0x08):
-    tile_id += bg_anim_flip_flag * 2;
-
-  // Bit 0x80: this tile has a renderable sprite (transparent tiles skip blit entirely):
-  if (tile_attr_flags & 0x80):
-    sprite_addr = _battle_scene_snapshot + *(int*)(_battle_scene_snapshot + 10 + tile_id * 4);
-    dst_addr = dst_buf + 0x8088
-             + (world_y - battle_window_origin_y) * 0x2AC0
-             + (world_x - battle_window_origin_x) * 0x18;
-
-    if (*(char*)(tile_meta_addr + 7) == 0xFF):
-      // Cursor-overlay flag NOT set → plain blit:
-      fd2_tile_blit_24x24_passthrough(sprite_addr, dst_addr, 0x1C8);
-    else:
-      // Tile has cursor overlay / range indicator → blit with palette remap from per-chapter anim table:
-      remap_table = _tile_anim_table_base + *(int*)(_tile_anim_table_base + 6 + tile_anim_lookup_table[battle_tile_map_compose_state_b] * 4);
-      fd2_tile_blit_24x24_with_remap_table(sprite_addr, dst_addr, 0x1C8, remap_table);
-
-Tile metadata (per battle_tile_map cell, 4 bytes):
-  +4 .. +5  ushort tile_id_low_10_bits (with metadata in upper 6 bits)
-  +6        animation phase counter (advanced by tick_tile_event_animations)
-  +7        cursor-overlay flag: 0xFF = no overlay (plain blit), else = use palette remap
-
-Tile-attribute flags (_tile_attribute_flags_buffer, 4 bytes per tile):
-  bit 0x08  animated (sprite_id += bg_anim_flip_flag*2 per anim tick)
-  bit 0x80  renderable (transparent tiles have this clear → fully skip)
+A tile with TILE_ATTR_ANIM_STEP_2 is drawn as tile id + 2 * flip flag,
+like in fd2_composite_battle_tile_map; the other two animation bits
+are not tested here. A tile inside the marked range (range_mark other
+than BATTLE_TILE_NOT_IN_RANGE) is drawn through the palette-remap
+table of the current tile-animation frame, the table
+fd2_composite_battle_tile_map picks for the marked tiles it draws.
 
 === 00012c0d [PLATE]
 fd2_find_char_at_cursor_pos() → char_idx (or -1 if none) — locate the alive char currently standing at (cursor_world_x, cursor_world_y).
