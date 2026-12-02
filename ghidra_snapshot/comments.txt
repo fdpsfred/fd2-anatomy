@@ -5473,14 +5473,14 @@ Steps, in the original's order:
      data_fd2_battle_job_magic_resist_table (index job_id - 1), then
      signed-divided by 10 (the table is in tenths of full damage).
   2. Only the three earth spells SPELL_STONE_BREAK..SPELL_FISSURE
-     (碎岩術, 地震術, 裂地術) ask fd2_check_char_status_immunity first;
-     an immune defender takes nothing and no RNG draw is made.
+     (碎岩術, 地震術, 裂地術) ask fd2_check_char_is_flying first;
+     a flying defender takes nothing and no RNG draw is made.
   3. One RNG draw: the hit lands when (rng % 100) < hit_rate (signed).
   4. On a hit, fd2_apply_damage_and_award_xp randomises the base
      damage (90%..100%), lowers HP and credits kill XP.
 
-Returns the damage actually applied, or 0 when the defender is immune
-or the hit misses (callers show "miss" for 0).
+Returns the damage actually applied, or 0 when an earth spell targets
+a flying defender or the hit misses (callers show "miss" for 0).
 
 The original copies the whole resist table into a local array and
 indexes the copy; this reads the global table directly. The two agree

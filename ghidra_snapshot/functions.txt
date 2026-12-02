@@ -1134,7 +1134,7 @@
 0001c75e | 0xc1 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_calc_magic_damage(uint target_idx, uint spell_id)
     var EAX:4 | /fd2/table/spell_effect * | spell_entry
     var EAX:4 | /uint | hit_rate
-    var EAX:4 | /int | immune
+    var EAX:4 | /int | is_flying
     var EAX:4 | /uint | roll
     var EAX:4 | /int | damage
     var ECX:4 | /uint | copy_count
