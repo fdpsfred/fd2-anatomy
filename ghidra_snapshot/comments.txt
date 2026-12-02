@@ -27940,32 +27940,43 @@ Effect: implements a 2D scrolling-buffer reader where the src has a circular lay
 Stack frame: managed locals.
 
 === 0004e85b [PLATE]
-Generic rectangular-sprite painter for the dialog-pixel encoded stream, with transparent (zero) pixels skipped. Uses per-pixel decoder fd2_decode_dialog_pixel_byte.
-Parameters (stack __cdecl, 3x uint32; caller does ADD ESP,0xC):
-  param_1 (uint): dst pointer (row base, advanced by stride per row) [EDI].
-  param_2 (uint): sprite header pointer [ESI]; header[0] (ushort @+0) = column count (pixels per row), header[1] (ushort @+2) = row count. The encoded byte stream begins at param_2+4.
-  param_3 (uint): stride (bytes per dst row) [EBX].
-Returns: in_EAX passthrough (PUSHAD/POPAD wrap, plain RET; EAX unchanged). All call sites discard it -> effectively void.
-Body:
-  col_count = *(ushort *)(param_2 + 0)        ; LODSW -> BP
-  row_count = *(ushort *)(param_2 + 2)        ; LODSW -> DX
-  cursor    = param_2 + 4                       ; ESI after the two LODSW
-  state     = 0                                 ; XOR AX,AX (decoder packed state)
-  do (row loop, DEC DX; JNZ -- post-test):
-    dst_row = param_1
-    CX = col_count                              ; MOV CX,BP
-    do (per-pixel loop, LOOP on CX -- post-test, count = col_count):
-      state = fd2_decode_dialog_pixel_byte(state)  ; AX in/out, ESI cursor advanced by LODSB
-      if ((byte)state != 0): *dst_row = (byte)state ; zero = transparent
-      dst_row++
-    loop CX
-    param_1 += param_3                           ; advance to next row
-  while (--row_count != 0)
-  return.
-The inner loop count is the literal column count from the header (CX = BP via the LOOP instruction), NOT a stream-driven end-of-line marker. The decoder never writes ECX; Ghidra's extraout_ECX is a tracking artifact.
-The decode state (packed run_remain<<8 | pixel) is seeded to 0 once per blit and threaded through the whole rectangle via chained calls, so runs straddle row boundaries. The stream cursor lives in ESI within one blit only (param_2 is reloaded at entry of every call), so it does NOT persist across separate calls to this function.
-Simpler per-pixel run encoding than fd2_rle_blit_sprite's high-2-bits command RLE; used for the portrait / dialog sprites. See fd2_decode_dialog_pixel_byte @ 0x4E916.
-Stack frame: minimal (PUSH EBP; MOV EBP,ESP; PUSHAD; BP reused as scratch after stack args are read).
+fd2_blit_sprite_with_decoded_pixels @ 0x4E85B (9 call sites)
+
+Draws a run-encoded sprite with transparency: every decoded pixel of
+value 0 leaves the destination byte untouched, any other value is
+written. Used for the battle effect sprites drawn over the work area
+(spell impacts and projectiles, the death animation, the warp portal,
+the appear effect of a joining party member) and by
+fd2_alloc_and_blit_indexed_sprite_chunk.
+
+sprite_hdr points at an image_header (width = pixels per row, height
+= rows) followed by the run-encoded pixel stream (enum
+run_pixel_stream). fd2_decode_dialog_pixel_byte yields one pixel per
+call; its state is cleared once before the image and carried through
+every row, so a run continues across the end of a row.
+
+Both loops test at the bottom. The column LOOP at 0x4E887 counts in
+32-bit ECX (ECX is zeroed at 0x4E872 and CX loaded from the width at
+0x4E878), so a width of 0 runs 2^32 pixels per row; the row counter
+is the 16-bit DEC DX at 0x4E88C, so a height of 0 runs 65536 rows.
+
+Hand-written assembly in the original (no __CHK stack probe): PUSHAD
+/ POPAD around the whole body, LODSW for the two header words, the
+width kept in BP, a LOOP per pixel, and the decoder called with its
+state in AX and its stream cursor in ESI, both live across every call.
+wcc386 9.5a cannot produce that body from portable C, and the
+instruction count is part of the drawing time. So the default build
+keeps the whole body as #pragma aux inline assembly that executes the
+original's instructions one for one, with no stack probe; the portable
+C version, compiled only with FD2_PORTABLE_C, is the readable form of
+the same body. POPAD restores every register, EAX included, so there
+is no return value.
+
+Args (cdecl):
+  dst        -- linear address of the top-left destination pixel
+  sprite_hdr -- linear address of the image_header; the pixel stream
+                follows it
+  stride     -- bytes from one destination row to the next
 
 === 0004e893 [PLATE]
 Advances the shared RNG seed at 0x627B8 via LFSR-style cyclic scramble: seed = ROL16(seed + 0x9014, 3).
@@ -27988,59 +27999,84 @@ is needed): fd2_execute_attack_damage_calculation, fd2_calculate_combat_hit_outc
 fd2_apply_damage_and_award_xp, fd2_chapter_event_handler_4f__ch29_dyn_turn_event @ 0x35EE6, and others.
 
 === 0004e8af [PLATE]
-Dialog-area sprite blit (opaque, left-to-right): writes EVERY decoded pixel (including zero) to dst, advancing +1 per pixel; no transparency skip.
-Parameters (stack __cdecl, caller does ADD ESP,0xC):
-  param_1 (uint): dst pointer (row base).
-  param_2 (uint): sprite header pointer; word[0] (ushort at +0) = width (pixels per row); word[1] (ushort at +2) = row count; encoded byte stream begins at +4.
-  param_3 (uint): stride (bytes per dst row).
-Returns: in_EAX passthrough (signature artifact; PUSHAD/POPAD wrap, plain RET). All callers discard -> void.
-Body:
-  width     = *(ushort *)(param_2 + 0)
-  row_count = *(ushort *)(param_2 + 2)
-  cursor    = param_2 + 4
-  state     = 0                                  -- seeded once; threaded across the whole rectangle (runs straddle rows)
-  do (row loop):
-    dst_row = param_1
-    col = width                                  -- CX seeded from BP (=width); ECX pre-zeroed; LOOP
-    do (per-pixel loop, exactly width times):
-      state = fd2_decode_dialog_pixel_byte(state, &cursor)  -- AX in/out; ESI advances via LODSB
-      *dst_row = (byte)state                     -- write ALL pixels (STOSB), even zero
-      dst_row++
-    while (--col != 0)
-    param_1 += param_3
-  while (--row_count != 0)
-  return.
-NOTE: the inner loop is a fixed width-count LOOP, NOT a decoder-driven "ECX==1" marker. fd2_decode_dialog_pixel_byte never touches ECX; the decompiler's "while (extraout_ECX != 1)" is a phantom from the LOOP/CALL interaction. There is no per-row end-of-line marker; row length is the literal width header word.
-Differs from fd2_blit_sprite_with_decoded_pixels @ 0x4E85B: that one skips zero-byte pixels (transparent); this one writes every pixel unconditionally. Same header layout and same per-pixel decoder (fd2_decode_dialog_pixel_byte @ 0x4E916).
-The general-purpose opaque painter for every dialog/UI sprite that must overwrite its background: 20 callers / 36 sites (status panels, shop/party-roster panels, chapter-intro overlays, save-slot selector, typewriter dialog, etc.). One representative caller is fd2_paint_portrait_to_dialog_area, which uses this normal (left-to-right) variant when data_fd2_dialog_active_portrait_blit_offset (0x53C67) != 0x9017 and the mirrored sister fd2_dialog_sprite_blit_mirrored @ 0x4E8E1 when it == 0x9017.
-Stack frame: minimal (PUSH EBP / MOV EBP,ESP / PUSHAD).
+fd2_dialog_sprite_blit_normal @ 0x4E8AF (20 callers)
+
+Draws a run-encoded sprite opaquely, left to right: every decoded
+pixel is written, value 0 included. The general painter of dialog and
+menu graphics that replace their background: portraits, status and
+shop panels, party roster panels, chapter intro overlays, the save
+slot selector.
+
+sprite_hdr points at an image_header (width = pixels per row, height
+= rows) followed by the run-encoded pixel stream (enum
+run_pixel_stream). fd2_decode_dialog_pixel_byte yields one pixel per
+call; its state is cleared once before the image and carried through
+every row, so a run continues across the end of a row.
+
+Both loops test at the bottom. The column LOOP at 0x4E8D5 counts in
+32-bit ECX (ECX is zeroed at 0x4E8C6 and CX loaded from the width at
+0x4E8CC), so a width of 0 runs 2^32 pixels per row; the row counter
+is the 16-bit DEC DX at 0x4E8DA, so a height of 0 runs 65536 rows.
+
+Hand-written assembly in the original (no __CHK stack probe): PUSHAD
+/ POPAD around the whole body, LODSW for the two header words, the
+width kept in BP, a LOOP per pixel, and the decoder called with its
+state in AX and its stream cursor in ESI, both live across every call.
+wcc386 9.5a cannot produce that body from portable C, and the
+instruction count is part of the drawing time. So the default build
+keeps the whole body as #pragma aux inline assembly that executes the
+original's instructions one for one, with no stack probe; the portable
+C version, compiled only with FD2_PORTABLE_C, is the readable form of
+the same body. POPAD restores every register, EAX included, so there
+is no return value.
+
+Args (cdecl):
+  dst        -- linear address of the top-left destination pixel
+  sprite_hdr -- linear address of the image_header; the pixel stream
+                follows it
+  stride     -- bytes from one destination row to the next
 
 === 0004e8e1 [PLATE]
-Dialog-area sprite blit (mirrored, right-to-left): horizontally-flipped sister of fd2_dialog_sprite_blit_normal @ 0x4E8AF. Same opaque per-pixel decoder and same header layout, but dst is the RIGHT edge of the destination row and each decoded pixel walks LEFT (dst_row--), producing a mirror image.
-Parameters (stack __cdecl, caller does ADD ESP,0xC):
-  param_1 (uint): dst pointer, starting at the RIGHT edge of the destination row.
-  param_2 (uint): sprite header pointer; word[0] (ushort at +0) = width (pixels per row); word[1] (ushort at +2) = row count; encoded byte stream begins at +4.
-  param_3 (uint): stride (bytes per dst row; added to the saved row-start each row).
-Returns: in_EAX passthrough (signature artifact; PUSHAD/POPAD wrap, plain RET). All callers discard -> void.
-Body: identical to fd2_dialog_sprite_blit_normal @ 0x4E8AF except `MOV [EDI],AL; DEC EDI` (store, then dst--) instead of `STOSB` (store, then dst++). The row-to-row step is unchanged (saved row-start restored via PUSH/POP EDI, then ADD EDI,stride), so the image flips horizontally but not vertically.
-  width     = *(ushort *)(param_2 + 0)
-  row_count = *(ushort *)(param_2 + 2)
-  cursor    = param_2 + 4
-  state     = 0                              -- seeded once; threaded across the whole rectangle (runs straddle rows)
-  do (row loop):
-    dst_row = param_1                         -- the row's RIGHT edge
-    col = width                               -- CX seeded from BP (= width); ECX pre-zeroed; LOOP
-    do (per-pixel loop, exactly width times):
-      state = fd2_decode_dialog_pixel_byte(state, &cursor)   -- AX in/out; ESI advances via LODSB
-      *dst_row = (byte)state                  -- write ALL pixels, even zero
-      dst_row--                               -- walk left (mirror)
-    while (--col != 0)
-    param_1 += param_3                        -- next row's right-edge start
-  while (--row_count != 0)
-  return.
-NOTE: the inner loop is a fixed width-count LOOP, NOT a decoder-driven "ECX==1" marker. fd2_decode_dialog_pixel_byte never touches ECX; the decompiler's "while (extraout_ECX != 1)" is a phantom from the LOOP/CALL interaction. Row length is the literal width header word.
-Used by fd2_paint_portrait_to_dialog_area when data_fd2_dialog_active_portrait_blit_offset (0x53C67) == 0x9017 (right-side ally portrait slot) -- flips the ally face so they appear to face the enemy in conversation; the != 0x9017 branch instead calls the un-flipped fd2_dialog_sprite_blit_normal @ 0x4E8AF. Same header layout and same per-pixel decoder (fd2_decode_dialog_pixel_byte @ 0x4E916).
-Stack frame: minimal (PUSH EBP / MOV EBP,ESP / PUSHAD).
+fd2_dialog_sprite_blit_mirrored @ 0x4E8E1 (5 call sites)
+
+Draws a run-encoded sprite opaquely and mirrored left to right: dst
+is the RIGHTMOST pixel of the first destination row and each decoded
+pixel is written one byte further left (MOV [EDI],AL; DEC EDI where
+fd2_dialog_sprite_blit_normal has STOSB). Rows still advance by
++stride, so the image is flipped horizontally only. Every pixel is
+written, value 0 included. Used for dialog portraits that are shown
+facing the other way, for example by fd2_paint_portrait_to_dialog_area
+at DIALOG_PORTRAIT_POS_BOTTOM.
+
+sprite_hdr points at an image_header (width = pixels per row, height
+= rows) followed by the run-encoded pixel stream (enum
+run_pixel_stream). fd2_decode_dialog_pixel_byte yields one pixel per
+call; its state is cleared once before the image and carried through
+every row, so a run continues across the end of a row.
+
+Both loops test at the bottom. The column LOOP at 0x4E909 counts in
+32-bit ECX (ECX is zeroed at 0x4E8F8 and CX loaded from the width at
+0x4E8FE), so a width of 0 runs 2^32 pixels per row; the row counter
+is the 16-bit DEC DX at 0x4E90E, so a height of 0 runs 65536 rows.
+
+Hand-written assembly in the original (no __CHK stack probe): PUSHAD
+/ POPAD around the whole body, LODSW for the two header words, the
+width kept in BP, a LOOP per pixel, and the decoder called with its
+state in AX and its stream cursor in ESI, both live across every call.
+wcc386 9.5a cannot produce that body from portable C, and the
+instruction count is part of the drawing time. So the default build
+keeps the whole body as #pragma aux inline assembly that executes the
+original's instructions one for one, with no stack probe; the portable
+C version, compiled only with FD2_PORTABLE_C, is the readable form of
+the same body. POPAD restores every register, EAX included, so there
+is no return value.
+
+Args (cdecl):
+  dst        -- linear address of the rightmost pixel of the first
+                destination row
+  sprite_hdr -- linear address of the image_header; the pixel stream
+                follows it
+  stride     -- bytes from one destination row to the next
 
 === 0004e915 [PLATE]
 1-byte RET stub. No callers (verified 0 xref). Linker artifact sitting between fd2_dialog_sprite_blit_mirrored @ 0x4E8E1 and fd2_decode_dialog_pixel_byte @ 0x4E916 — likely padding or a placeholder slot that never got a real definition.
@@ -28050,61 +28086,54 @@ Stack frame: none.
 === 0004e916 [PLATE]
 fd2_decode_dialog_pixel_byte @ 0x4E916 (3 callers)
 
-Per-pixel state-machine decoder for the run-encoded image byte stream
-(enum run_pixel_stream) drawn by fd2_blit_sprite_with_decoded_pixels,
-fd2_dialog_sprite_blit_normal and fd2_dialog_sprite_blit_mirrored:
-dialog portraits and other dialog/UI panels, and through
-fd2_alloc_and_blit_indexed_sprite_chunk also battle panels and turn
-banners. Returns the next pixel together with the remaining run
-length, packed into one 16-bit value:
+Per-pixel decoder of the run-encoded image byte stream (enum
+run_pixel_stream) that follows an image_header. Its three callers are
+fd2_blit_sprite_with_decoded_pixels, fd2_dialog_sprite_blit_normal and
+fd2_dialog_sprite_blit_mirrored, which draw dialog portraits, dialog
+and menu panels, and the battle effect sprites of the UI sprite sheet.
+Each call yields one pixel and keeps the state of the run in progress:
 
-  bits 15..8 = run_remain (how many MORE pixels reuse this value
-               after the one being returned now)
-  bits  7..0 = pixel value to write now
+  state bits 15..8 = run_remain: how many MORE pixels repeat this
+                     value after the one returned now
+  state bits  7..0 = pixel value to draw now
 
-The caller chains calls, feeding each returned value back in as the
-next `state`, and writes the low byte (pixel) per destination pixel.
-All three callers seed the state to 0 once before the whole image
-(XOR AX,AX at 0x4E874 / 0x4E8C8 / 0x4E8FA, outside their row loops),
-so a run may continue across a row boundary.
+  if (run_remain != 0)                 -- inside a run: no stream read
+      return ((run_remain - 1) << 8) | pixel
+  b = next stream byte
+  if (b <= RUN_PIXEL_LITERAL_MAX)      -- unsigned (CMP AL,0xC0; JA)
+      return b                         -- one pixel, run_remain = 0
+  next = next stream byte              -- b is a run tag
+  return ((b - RUN_PIXEL_TAG_BASE) << 8) | next
 
-Binary ABI: state is passed in/out via AX (AH = run_remain, AL =
-pixel), and the stream cursor is held in ESI and advanced by LODSB
-across calls (so the cursor must persist between calls). The callers
-are hand-written assembly loops; ECX/EDX/EDI are untouched here. To
-preserve that side effect in portable C,
-the cursor is modeled here as an in/out pointer-to-pointer: each
-stream byte consumed advances *stream by one, exactly as LODSB does.
+A run tag b therefore draws (b - RUN_PIXEL_TAG_BASE) + 1 pixels of the
+byte that follows it (1..0x3F pixels for b = 0xC1..0xFF). The callers
+clear the state once before the whole image (XOR AX,AX at 0x4E874 /
+0x4E8C8 / 0x4E8FA, outside their row loops) and hand every returned
+state back in, so a run continues across the end of a row.
 
-Algorithm:
-  if (run_remain != 0):              -- still inside a run
-      return ((run_remain - 1) << 8) | pixel   -- no stream read
-  b = *(*stream)++                   -- read next stream byte
-  if (b <= RUN_PIXEL_LITERAL_MAX):   -- unsigned compare (CMP AL,0xC0; JA)
-      return b                       -- direct pixel, run_remain = 0
-  else:                              -- b >= RUN_PIXEL_TAG_BASE: run tag
-      next = *(*stream)++            -- read run pixel value
-      return ((b - RUN_PIXEL_TAG_BASE) << 8) | next
+Hand-written assembly in the original (no __CHK stack probe and no
+stack frame). Its interface is registers only: AH = run_remain and
+AL = pixel on entry and on return, ESI = stream cursor, advanced by
+LODSB by 0, 1 or 2 bytes per call. The callers keep AX and ESI live
+across every call of the image, which is why the four functions are
+converted to assembly as one group. wcc386 9.5a cannot produce this
+interface or the LODSB body from portable C, and the instruction
+count is part of the drawing time of every dialog and panel. So the
+default build keeps the whole body as #pragma aux inline assembly
+that executes the original's instructions one for one, with no stack
+probe; in that build the function reads AX and ESI and ignores its
+stack arguments, and only the three assembly callers call it. The
+portable C version, compiled only with FD2_PORTABLE_C, is the readable
+form: the AX state is the state argument and the return value, and
+the ESI cursor is the in/out *stream. The declaration in gfx.h
+(#pragma aux ... modify [eax ecx edx esi]) tells the compiler that
+ESI is not preserved.
 
-Stream encoding:
-  bytes 0x00..0xC0 : direct pixel write (193 distinct values).
-  bytes 0xC1..0xFF : start a run of the following byte's value. The
-                     run_remain field is set to (b - 0xC1), i.e.
-                     (b - 0xC1) MORE pixels reuse this value after the
-                     one painted now, so the run paints (b - 0xC1) + 1
-                     pixels total (1..63 pixels for b = 0xC1..0xFF).
-
-run_remain = (b - 0xC1); the binary computes it with SUB AH,0xC1 on the
-8-bit AH register (the 0..0x3E result, not a >0xFF value), mirrored here.
-
-No stack frame in the binary; register-only.
-
-Args:
-  state  -- packed (run_remain << 8) | pixel from the previous call;
-            pass 0 before the first pixel of the image
-  stream -- in/out pointer to the stream cursor; advanced past every
-            byte consumed
-Returns: packed (run_remain << 8) | pixel for the next pixel.
+Args (portable C version):
+  state  -- packed (run_remain << 8) | pixel returned by the previous
+            call; 0 before the first pixel of the image
+  stream -- in/out stream cursor, advanced past every byte consumed
+Returns: packed (run_remain << 8) | pixel for this pixel.
 
 === 0004e92c [PLATE]
 Outer setter for a screen-block restore. Seeds the width/height globals from the saved-block buffer header, resolves the destination pointer, then hands off to the inner copy loop fd2_restore_block_loop @ 0x4E954. Inverse of fd2_save_screen_block_to_buffer @ 0x4E96F (snapshot creator).

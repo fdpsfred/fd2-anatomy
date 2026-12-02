@@ -3636,22 +3636,27 @@
     var ESI:4 | /uint | src_row
     var ESI:4 | /uint | src_iter
     var HASH:37fa6e7784d:4 | /uint | wrap_remain
-0004e85b | 0x38 | __cdecl | USER_DEFINED | 0x0 | - | - | uint __cdecl fd2_blit_sprite_with_decoded_pixels(uint param_1, uint param_2, uint param_3)
+0004e85b | 0x38 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_sprite_with_decoded_pixels(uint dst, uint sprite_hdr, uint stride)
     var AL:1 | /byte | pixel
     var AX:2 | /ushort | decoded
-    var EDI:4 | /undefined4 | dst_row
-    var HASH:7df68b2d3c6:4 | /uint | ret_pack
+    var DX:2 | /ushort | row_remain
+    var ECX:4 | /uint | col_remain
+    var EDI:4 | /uint | saved_edi
+    var HASH:7bf76ad5e09:4 | /undefined4 | dst_row
 0004e893 | 0x1c | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_advance_rng_state(void)
     var AX:2 | /ushort | rotated_seed
-0004e8af | 0x32 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_dialog_sprite_blit_normal(byte * dst, byte * sprite_header, uint stride)
+0004e8af | 0x32 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_dialog_sprite_blit_normal(uint dst, uint sprite_hdr, uint stride)
     var AX:2 | /ushort | decoded
-    var DF:1 | /byte | tmp_byte
-    var EAX:4 | /uint | decode_pack
-    var EDI:4 | /undefined4 | dst_row
-0004e8e1 | 0x34 | __cdecl | USER_DEFINED | 0x0 | - | - | uint __cdecl fd2_dialog_sprite_blit_mirrored(uint dst, uint sprite_hdr, uint stride)
+    var DX:2 | /ushort | row_remain
+    var ECX:4 | /uint | col_remain
+    var EDI:4 | /uint | saved_edi
+    var HASH:7bfd39c2bc5:4 | /undefined4 | dst_row
+0004e8e1 | 0x34 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_dialog_sprite_blit_mirrored(uint dst, uint sprite_hdr, uint stride)
     var AX:2 | /ushort | decoded
-    var EAX:4 | /uint | decode_pack
-    var EDI:4 | /undefined4 | dst_row
+    var DX:2 | /ushort | row_remain
+    var ECX:4 | /uint | col_remain
+    var EDI:4 | /uint | saved_edi
+    var HASH:7bfc2c422f5:4 | /undefined4 | dst_row
 0004e915 | 0x1 | __watcall | ANALYSIS | 0x0 | - | - | void __watcall fd2_noop_ret_pad(void)
 0004e916 | 0x16 | __cdecl | USER_DEFINED | 0x0 | - | - | ushort __cdecl fd2_decode_dialog_pixel_byte(ushort state, uchar * * stream)
     var AH:1 | /byte | run_remain
