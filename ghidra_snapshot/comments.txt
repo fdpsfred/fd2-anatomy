@@ -14256,52 +14256,23 @@ stat (AP, DP, DX, Stat4) per visible char in the buy-item compare overlay.
 System=ui_menu (stat-compare color picker; pure function, 3-branch sgn-style comparator).
 
 === 0002efb7 [PLATE]
-fd2_compute_equipped_stats_with_item_preview(uint char_idx, uint item_id, uint stats_out_ptr) -> void  [__cdecl]
+fd2_compute_equipped_stats_with_item_preview @ 0x2EFB7  (1 caller)
 
-Compute the char's stats AS IF the candidate item were equipped (replacing whichever
-current item shares the same category as the candidate). Writes 4 int stats to
-stats_out_ptr: [AP, DP, hit, evade].
+Computes the AP, DP, hit and evade a unit would have with item_id
+equipped and writes them to *stats_out. char_idx indexes
+data_fd2_battle_runtime_char_array_ptr and is not range-checked.
 
-Sole caller: fd2_render_party_roster_with_item_stat_preview @ 0x2EBE0.
+Each total starts from the unit's base stat plus the previewed
+item's bonus: base_ap + ap, base_dp + dp, base_dx + ht and
+base_dx + ev (hit and evade share the base_dx base). The loop then
+adds the bonuses of every SLOT_EQUIPPED item of the other class:
+a type up to ITEM_TYPE_WEAPON_LAST is a weapon, any type above it
+counts as armor here. Equipped items of the previewed item's own
+class are left out, as the previewed item would replace them.
 
-=== Algorithm ===
-
-  item_entry = fd2_get_item_effect_entry(item_id)
-  preview_cat = item_entry[+0]   // category byte: weapon <= 0x14, armor > 0x14
-
-  // Base + candidate item bonuses:
-  AP    = runtime_char_array[char_idx].combat_aux_block[+0x10]   + item_entry[+1..+2]
-  DP    = runtime_char_array[char_idx].combat_aux_block[+0x12]   + item_entry[+5..+6]
-  hit   = runtime_char_array[char_idx].ai_target_and_dx_block[+1] + item_entry[+3..+4]
-  evade = runtime_char_array[char_idx].ai_target_and_dx_block[+1] + item_entry[+7..+8]
-    // hit and evade share the SAME runtime base (ai_target_and_dx_block+1 = dx_total);
-    // they differ only by which item bonus is added (+3 = HT, +7 = EV). The caller
-    // renders them against runtime_char.dx_current (+0x4C) and stat4_current (+0x4E).
-
-  // Add bonuses from currently equipped items of the OPPOSITE category:
-  For slot in 0..7:
-    cur_item = runtime_char_array[char_idx].inventory_slots[slot]
-    cur_entry = fd2_get_item_effect_entry(cur_item.item_id)
-    if cur_item.flag & 0x40                                  // bit-0x40 = "equipped" flag
-       AND ((preview_cat <= 0x14 AND cur_entry[+0] > 0x14)       // candidate=weapon, current=armor
-           OR (preview_cat > 0x14 AND cur_entry[+0] <= 0x14)):   // candidate=armor, current=weapon
-      AP    += cur_entry[+1..+2]
-      DP    += cur_entry[+5..+6]
-      hit   += cur_entry[+3..+4]
-      evade += cur_entry[+7..+8]
-
-  // Implicitly: the SAME-category currently equipped item is NOT added -- preview replaces it.
-
-  stats_out_ptr[0..3] = [AP, DP, hit, evade]
-
-=== Globals touched ===
-
-[0x53A45]  data_fd2_battle_runtime_char_array_ptr   Reads base stats + 8 inventory slots.
-
-The PUSH 0x2c / CALL prologue is the compiler-injected __CHK stack-probe (0x2c = local
-frame size), not part of the source.
-
-System=ui_menu (item-preview stat calculator; pure compute, no side effects on runtime char).
+The item effect entry of every slot is fetched before its flags
+are tested, also for slots that are not equipped. Nothing but
+*stats_out is written; the totals are stored as 32-bit values.
 
 === 0002f0b0 [PLATE]
 fd2_run_buy_item_menu(uint shop_item_count, byte *shop_item_id_array) -> void  [__cdecl]

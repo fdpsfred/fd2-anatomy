@@ -2275,14 +2275,15 @@
     var Stack[-0x48]:4 | /uint | preview_ap
 0002ef8f | 0x28 | __cdecl | USER_DEFINED | 0x0 | - | - | uint __cdecl fd2_pick_stat_compare_color(int current_stat, int preview_stat)
 0002efb7 | 0xf9 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_compute_equipped_stats_with_item_preview(uint char_idx, uint item_id, equip_preview_stats * stats_out)
-    var EAX:4 | /uint | item_entry
+    var EAX:4 | /fd2/table/item_effect * | preview_effect
+    var EAX:4 | /undefined4 | slot_effect
     var EBP:4 | /uint | dp
-    var EDI:4 | /uint | slot_iter
-    var HASH:3f8cc0fac1:4 | /uint | rt_chars
-    var HASH:5f7b26b1b7:1 | /byte | preview_cat
-    var Stack[-0x14]:4 | /uint | dx
+    var EDI:4 | /uint | slot_idx
+    var HASH:3f8cc0fac1:4 | /undefined4 | rt_chars
+    var HASH:5f7b26b1b7:1 | /undefined1 | preview_type
+    var Stack[-0x14]:4 | /uint | hit
     var Stack[-0x18]:4 | /uint | ap
-    var Stack[-0x1c]:4 | /uint | stat4
+    var Stack[-0x1c]:4 | /uint | evade
 0002f0b0 | 0x416 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_run_buy_item_menu(uint param_1, uint param_2)
     var AL:1 | /byte | input_scancode
     var DF:1 | /byte | tmp_byte
