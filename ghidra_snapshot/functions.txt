@@ -2884,7 +2884,8 @@
 0003c564 | 0x102 | __cdecl | USER_DEFINED | 0x0 | - | - | void * __cdecl AIL_create_wave_synthesizer(void * dig_driver, void * mdi_driver, void * gtl_data, int polyphony)
 0003c666 | 0x6d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl AIL_destroy_wave_synthesizer(void * synth)
 0003c6d3 | 0x26 | __cdecl | ANALYSIS | 0x0 | - | - | void __cdecl AIL_internal_dpmi_unlock_main_3c6d3(void)
-0003c6fc | 0x3a | __cdecl | USER_DEFINED | 0x0 | - | - | double __cdecl sqrt(double * __return_storage_ptr__, double x)
+0003c6fc | 0x3a | __cdecl | USER_DEFINED | 0x0 | customstorage | - | double __cdecl sqrt(double x)
+    storage return=EDX:4,EAX:4 x=Stack[0x4]:8
 0003c736 | 0x2 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl IF@SQRT(void)
 0003c738 | 0x3e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl __@DSQRT(void)
 0003c7b6 | 0x19 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl IF@COS(void)
@@ -2894,7 +2895,8 @@
 0003c898 | 0x13 | __cdecl | USER_DEFINED | 0x0 | customstorage | - | double __cdecl sin(double x)
     storage return=EDX:4,EAX:4 x=Stack[0x4]:8
 0003c8ab | 0x69 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl IF@TAN(void)
-0003c914 | 0x13 | __cdecl | USER_DEFINED | 0x0 | - | - | double __cdecl tan(double * __return_storage_ptr__, double x)
+0003c914 | 0x13 | __cdecl | USER_DEFINED | 0x0 | customstorage | - | double __cdecl tan(double x)
+    storage return=EDX:4,EAX:4 x=Stack[0x4]:8
 0003c927 | 0x6 | __cdecl | USER_DEFINED | 0x0 | - | - | int * __cdecl L$1_rand_seed_ptr(void)
 0003c92d | 0x22 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl rand(void)
 0003c94f | 0x13 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl srand(uint seed)
@@ -3226,7 +3228,8 @@
 00045ad1 | 0x178 | __cdecl | USER_DEFINED | 0x0 | - | - | void * __cdecl AIL_internal_create_wave_synthesizer_inner(void * dig_driver, void * mdi_driver, void * gtl_data, int polyphony)
 00045c49 | 0x54 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl AIL_internal_destroy_wave_synthesizer_inner(void * synth)
 00045c9d | 0x26 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl AIL_internal_dpmi_unlock_wave_synth_45c9d(void)
-00045cc3 | 0x88 | __cdecl | USER_DEFINED | 0x0 | - | - | double __cdecl __math87_err(double * __return_storage_ptr__, double x, int err_code, int ret_addr)
+00045cc3 | 0x88 | __cdecl | USER_DEFINED | 0x0 | customstorage | - | double __cdecl __math87_err(double x, int err_code)
+    storage return=EDX:4,EAX:4 x=Stack[0x4]:8 err_code=Stack[0xc]:4
 00045d4b | 0x4f | __cdecl | USER_DEFINED | 0x0 | noreturn | - | noreturn int __cdecl __CMain(void)
 00045d9a | 0x43 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl __InitRtns(void)
 00045ddd | 0x43 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl __FiniRtns(void)
@@ -3417,11 +3420,13 @@
 000495d3 | 0x2c | __cdecl | ANALYSIS | 0x0 | - | - | void __cdecl AIL_internal_clear_dma_buffer(int param_1)
 000495ff | 0x2f | __cdecl | ANALYSIS | 0x0 | - | - | void __cdecl AIL_internal_register_mix_globals(void)
 0004962e | 0x32 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl strncmp(char * s1, char * s2, uint n)
-00049660 | 0x2a | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl __math1err(int err_code, double * arg)
-0004968a | 0xf3 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl __math2err(int err_code, double * arg1, double * arg2)
+00049660 | 0x2a | __cdecl | USER_DEFINED | 0x0 | customstorage | - | double __cdecl __math1err(int err_code, double * arg)
+    storage return=EDX:4,EAX:4 err_code=Stack[0x4]:4 arg=Stack[0x8]:4
+0004968a | 0xf3 | __cdecl | USER_DEFINED | 0x0 | customstorage | - | double __cdecl __math2err(int err_code, double * arg1, double * arg2)
+    storage return=EDX:4,EAX:4 err_code=Stack[0x4]:4 arg1=Stack[0x8]:4 arg2=Stack[0xc]:4
 0004977d | 0xb | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl __CommonInit(void)
 00049788 | 0x12b | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl _EFG_Format(void * cvt_ctx, char * buf, char * fmt_spec)
-000498b3 | 0x23 | __cdecl | USER_DEFINED | 0x0 | - | - | double __cdecl __cnvs2d(double * __return_storage_ptr__, char * str)
+000498b3 | 0x23 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl __cnvs2d(char * str, double * out)
 000498d6 | 0xcf | __watcall | USER_DEFINED | 0x0 | - | - | int __watcall __hook387(int reg_eax_arg, int reg_edx_arg)
 000499a5 | 0x55 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl __unhook387(void)
 00049d74 | 0x21 | __cdecl | USER_DEFINED | 0x7fffffff | - | - | void __cdecl __int7_pl3(void)
@@ -3431,10 +3436,12 @@
 0004cbd0 | 0x2d | __watcall | USER_DEFINED | 0x0 | - | - | int __watcall __init_80x87(int cw)
 0004cbfd | 0xe4 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl __setenvp(void)
 0004cce1 | 0xd | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl _set_matherr(void * handler)
-0004ccee | 0x85 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl _matherr(void * exc)
+0004ccee | 0x85 | __cdecl | USER_DEFINED | 0x0 | customstorage | - | double __cdecl _matherr(void * exc)
+    storage return=EDX:4,EAX:4 exc=Stack[0x4]:4
 0004cd73 | 0x198 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl _SetMaxPrec(int prec)
 0004cf0b | 0x241 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl _FtoS(char * out_buf, double * value_ptr, int precision, int flag1, int max_digits, int flag2, int flag3, int flag4, int format_char)
-0004d14c | 0x1ba | __cdecl | USER_DEFINED | 0x0 | - | - | double __cdecl strtod(double * __return_storage_ptr__, char * str, char * * endptr)
+0004d14c | 0x1ba | __cdecl | USER_DEFINED | 0x0 | customstorage | - | double __cdecl strtod(char * str, char * * endptr)
+    storage return=EDX:4,EAX:4 str=Stack[0x4]:4 endptr=Stack[0x8]:4
 0004d306 | 0x37 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl _dos_setvect(int vec_num, void * handler, ushort handler_seg)
 0004d340 | 0x5 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl crt_equivalent_matherr_default_thunk(void * exc)
 0004d345 | 0x79 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fputs(char * s, void * fp)
@@ -3443,28 +3450,35 @@
 0004d3ca | 0xc | __watcall | USER_DEFINED | 0x0 | - | - | void __watcall __set_errno(int err)
 0004d3d6 | 0xb | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl __FPE_exception_(int fpe_code)
 0004d3e1 | 0x6e | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl __Nan_Inf(double x, char * buf)
-0004d450 | 0xe | __cdecl | USER_DEFINED | 0x0 | - | - | double __cdecl fabs(double * __return_storage_ptr__, double x)
+0004d450 | 0xe | __cdecl | USER_DEFINED | 0x0 | customstorage | - | double __cdecl fabs(double x)
+    storage return=EDX:4,EAX:4 x=Stack[0x4]:8
 0004d45e | 0x3 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl IF@DABS(void)
 0004d464 | 0x4c | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl IF@LOG(void)
 0004d4b0 | 0x4 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl IF@LOG2(void)
 0004d4b4 | 0x4 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl IF@LOG10(void)
-0004d4b8 | 0x13 | __cdecl | USER_DEFINED | 0x0 | - | - | double __cdecl log(double * __return_storage_ptr__, double x)
-0004d4cb | 0x13 | __cdecl | USER_DEFINED | 0x0 | - | - | double __cdecl log10(double * __return_storage_ptr__, double x)
+0004d4b8 | 0x13 | __cdecl | USER_DEFINED | 0x0 | customstorage | - | double __cdecl log(double x)
+    storage return=EDX:4,EAX:4 x=Stack[0x4]:8
+0004d4cb | 0x13 | __cdecl | USER_DEFINED | 0x0 | customstorage | - | double __cdecl log10(double x)
+    storage return=EDX:4,EAX:4 x=Stack[0x4]:8
 0004d4de | 0x13 | __watcall | ANALYSIS | 0x0 | - | - | undefined4 __watcall log2(void)
 0004d4f1 | 0x4b | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl _Scale(double * x, double * result, int * exp_out, int prec, int sign_flag)
-0004d53c | 0xda | __cdecl | USER_DEFINED | 0x0 | - | - | double __cdecl _Scale10V(double * __return_storage_ptr__, double x, int n)
+0004d53c | 0xda | __cdecl | USER_DEFINED | 0x0 | customstorage | - | double __cdecl _Scale10V(double x, int n)
+    storage return=EDX:4,EAX:4 x=Stack[0x4]:8 n=Stack[0xc]:4
 0004d616 | 0x1a4 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl __cvt(double x, int prec, int * out_dec, int * out_sign, char * buf, int format, int unused)
 0004d7bc | 0x90 | __watcall | USER_DEFINED | 0x0 | - | - | void __watcall __ModF(double * value, double * int_part)
 0004d84c | 0x9e | __watcall | USER_DEFINED | 0x0 | - | - | void __watcall __ZBuf2F(char * digits, double * out_double)
 0004d8ea | 0x7 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl crt_equivalent_matherr_default_return_zero(void * exc)
-0004d8f1 | 0x48 | __cdecl | USER_DEFINED | 0x0 | - | - | double __cdecl __log87_err(double * __return_storage_ptr__, double x, int err_flags)
+0004d8f1 | 0x48 | __cdecl | USER_DEFINED | 0x0 | customstorage | - | double __cdecl __log87_err(double x, int err_flags)
+    storage return=EDX:4,EAX:4 x=Stack[0x4]:8 err_flags=Stack[0xc]:4
 0004d93c | 0x3a | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl __CmpBigInt(void * a, void * b)
 0004d976 | 0x6b | __watcall | USER_DEFINED | 0x0 | - | - | void __watcall __Rnd2Int(void * ptr)
 0004d9e1 | 0x72 | __watcall | USER_DEFINED | 0x0 | - | - | void __watcall __Bin2String(uint * value64, char * buf, uint width)
 0004da53 | 0x5 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl L_Bin2String_alt_72_getip_call(void)
 0004db08 | 0x2 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl L_Bin2String_alt_127_getip_landing(void)
-0004db0a | 0x58 | __cdecl | USER_DEFINED | 0x0 | - | - | double __cdecl frexp(double * __return_storage_ptr__, double x, int * exp)
-0004db64 | 0x20 | __cdecl | USER_DEFINED | 0x0 | - | - | double __cdecl modf(double * __return_storage_ptr__, double x, double * ipart)
+0004db0a | 0x58 | __cdecl | USER_DEFINED | 0x0 | customstorage | - | double __cdecl frexp(double x, int * exp)
+    storage return=EDX:4,EAX:4 x=Stack[0x4]:8 exp=Stack[0xc]:4
+0004db64 | 0x20 | __cdecl | USER_DEFINED | 0x0 | customstorage | - | double __cdecl modf(double x, double * ipart)
+    storage return=EDX:4,EAX:4 x=Stack[0x4]:8 ipart=Stack[0xc]:4
 0004db84 | 0x18 | __cdecl | ANALYSIS | 0x0 | - | - | undefined * __cdecl fd2_get_orphan_packed3_table_entry(int idx)
 0004db9c | 0x1d | __cdecl | ANALYSIS | 0x0 | - | - | void __cdecl fd2_apply_palette_remap_run(int remap_table, int byte_count, byte * buf)
     var EDI:4 | /uint | dst_iter

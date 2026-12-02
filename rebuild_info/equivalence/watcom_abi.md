@@ -26,7 +26,7 @@ Watcom 對 32-bit DOS / OS/2 / Windows target 的預設呼叫慣例是 `__watcal
 | Args push 順序 | 右到左 | 右到左 | 右到左 |
 | Return value（int / pointer） | EAX | EAX | EAX |
 | Return value（long long） | EDX:EAX | EDX:EAX | EDX:EAX |
-| Return value（float / double） | 8087 stack（ST(0)） | 同 | 同 |
+| Return value（float / double） | 8087 stack（ST(0)） | 同；CRT 數學函式的 C 入口例外，見「CRT 數學函式的 double 回傳」 | 同 |
 | Callee-saved registers | EBP, ESI, EDI（**EBX 不保**，是 arg reg） | EBP, EBX, ESI, EDI | EBP, EBX, ESI, EDI |
 | `this`（C++ member） | EAX = `this`（同 watcall 第一 arg） | 第 0 個 stack arg | 第 0 個 stack arg |
 
@@ -34,6 +34,33 @@ Watcom 對 32-bit DOS / OS/2 / Windows target 的預設呼叫慣例是 `__watcal
 
 任何含 varargs（`...`）的函式必須使用 `__cdecl` —— caller cleanup 是 ANSI C
 varargs 的 ABI 強制要求（callee 不知道 stack arg 數量，無法自己 cleanup）。
+
+### CRT 數學函式的 double 回傳
+
+FD2.LE 連結的 Watcom 數學函式庫（MATH387S）中，回傳 double 的 C 入口都是 `__cdecl`：參數全部在堆疊（double 佔 8 byte），結果放在 EDX:EAX（EAX 是低 32 位元），結尾是空的 `RET`，沒有隱藏的回傳指標參數。典型的結尾是把 ST(0) `FSTP` 到堆疊再 `POP EAX`、`POP EDX`。
+
+| 位址 | 簽章 |
+| --- | --- |
+| 0x3c6fc | `double sqrt(double x)` |
+| 0x3c885 | `double cos(double x)` |
+| 0x3c898 | `double sin(double x)` |
+| 0x3c914 | `double tan(double x)` |
+| 0x45cc3 | `double __math87_err(double x, int err_code)` |
+| 0x49660 | `double __math1err(int err_code, double *arg)` |
+| 0x4968a | `double __math2err(int err_code, double *arg1, double *arg2)` |
+| 0x4ccee | `double _matherr(void *exc)` |
+| 0x4d14c | `double strtod(char *str, char **endptr)` |
+| 0x4d450 | `double fabs(double x)` |
+| 0x4d4b8 | `double log(double x)` |
+| 0x4d4cb | `double log10(double x)` |
+| 0x4d53c | `double _Scale10V(double x, int n)` |
+| 0x4d8f1 | `double __log87_err(double x, int err_flags)` |
+| 0x4db0a | `double frexp(double x, int *exp)` |
+| 0x4db64 | `double modf(double x, double *ipart)` |
+
+`__cnvs2d`（0x498b3）是 `void __cnvs2d(char *str, double *out)`，把 `strtod` 的結果存進 `*out`。名稱以 `IF@` 開頭的內部入口（`IF@COS`、`IF@LOG` 等）在 ST(0) 收參數與回傳結果，不屬於這一類。
+
+Ghidra 的 `__cdecl` 對 double 回傳值會自動加上一個堆疊上的 `__return_storage_ptr__` 參數，使所有參數的位移多 4，呼叫者反編譯出 `extraout_EDX`。這類函式在 Ghidra 一律用 custom storage：回傳值指定為 EDX:EAX，參數從 `Stack[0x4]` 起依序排列。
 
 ## Stack-probe helper（`__CHK` @ 0x36cd7）
 

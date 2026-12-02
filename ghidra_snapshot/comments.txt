@@ -19256,7 +19256,7 @@ wlink alignment fill, 3 zero bytes. No xref. Watcom v2 will regenerate equivalen
 === 0003c6fc [PLATE]
 Watcom CRT public symbol `sqrt`. 58B body, callers=1 (fd2_render_circle_anim_row), callees=1 (__math87_err).
 
-ANSI sqrt for IEEE-754 double. Leaf-style frame (no EBP); double arg at [ESP+4..0xb]. Domain check: if high-dword sign bit (mantissa[63]) clear, OR if arg == -0.0 (both halves with sign cleared = 0), proceed to FLD double [ESP+4] / FSQRT / FSTP into local + POP EAX/EDX (returns double in EAX:EDX low:high per Watcom 387 cc). Otherwise (negative finite, NaN with sign) → tail-call __math87_err(arg, 3=EDOM, ret_addr) for domain-error handler.
+ANSI sqrt for IEEE-754 double. Leaf-style frame (no EBP); double arg at [ESP+4..0xb]. Domain check: if high-dword sign bit (mantissa[63]) clear, OR if arg == -0.0 (both halves with sign cleared = 0), proceed to FLD double [ESP+4] / FSQRT / FSTP into local + POP EAX/EDX (returns double in EAX:EDX low:high per Watcom 387 cc). Otherwise (negative finite, NaN with sign) → CALL __math87_err(arg, 3) and return its EDX:EAX result.
 
 Pool: crt; emit_action: link_vendor_lib. byte_match-confirmed PUBDEF in lib obj `aa20ff98fe90_sqrt387.obj` (MATH387S:9.5+9.5a+9.5b+9.5c).
 
@@ -21857,10 +21857,10 @@ Watcom CRT public symbol `__math87_err`. 136B body, callers=2 (sqrt @ 0x3c71c, _
 Wraps 387 math errors before dispatch to user matherr hook.
 
 Args:
-- arg1 (__return_storage_ptr__) : output double pointer
-- arg2 (x, double @ [EBP+0xc]) : the offending input value
-- arg3 (err_code byte @ [EBP+0x14]): 1=DOMAIN, 2..3=other DOMAIN variants, 4=sqrt-spurious-check, 6=log-non-positive, others=default
-- arg4 (ret_addr) : caller IP, used by __math1err for diagnostics
+- arg1 (x, double @ [EBP+0xc]) : the offending input value
+- arg2 (err_code byte @ [EBP+0x14]): 1=DOMAIN, 2..3=other DOMAIN variants, 4=sqrt-spurious-check, 6=log-non-positive, others=default
+
+Returns the double __math1err gives back, in EDX:EAX (EAX low dword); cdecl, the caller removes the 12 bytes of arguments.
 
 Branch table on err_code (CL):
 - CL == 0: JC taken → default-DH-bit path → __math1err(packed_err, &x).
@@ -25500,9 +25500,7 @@ Body:
   - FLD double [EBP-8]; FSTP double [EBP-8] -- round the double-precision value through the x87 FPU (canonicalizes SNaN->QNaN, applies any precision rounding set in FPU control word, exercises FPU exception masks).
   - Reload EAX:EDX from [EBP-8..EBP-4] for return.
 
-Return value is propagated as EAX:EDX (interpreted as either the int err_code echo or a packed double -- see __math2err for the convention; the FPU round-trip strongly suggests double).
-
-cc: __cdecl, signature is technically `int __math1err(int err_code, double *arg)` per Ghidra's annotation, but the FLD/FSTP pair implies Watcom's math-error convention uses EAX:EDX as a 64-bit double slot.
+cc: __cdecl double __math1err(int err_code, double *arg); the result is the double __math2err returned, in EDX:EAX.
 
 Pool: crt; emit_action: link_vendor_lib (Watcom CLIB3S 9.5a + MATH387S resolves at link time; source_libs in rebuild_info/crt_lookup_9.5a.json). Originally byte_match-tagged against `adf8cd710dd5_math2err.obj` in MATH387S 9.5/9.5a/9.5b/9.5c.
 
@@ -25540,8 +25538,8 @@ Algorithm:
       err_code & 0x8000 → +HUGE_VAL (copy from [0x51978..0x5197F])
       else              → struct[+0x18] = *arg2 (use the second operand as default)
  5. CALL _matherr(&exception_struct) at 0x4ccee.
- 6. Read struct[+0x18] (retval, possibly modified by _matherr's user override) into EAX:EDX, round through x87 FPU via FLD double / FSTP double for IEEE canonicalization.
- 7. Return retval in EAX:EDX. Ghidra annotates the signature as `int __math2err(int, double *, double *)` but the EAX:EDX register pair actually holds a 64-bit double.
+ 6. Take the double _matherr returned in EDX:EAX (struct[+0x18], possibly modified by the user override), round it through the x87 FPU via FLD double / FSTP double.
+ 7. Return it in EDX:EAX: cc __cdecl double __math2err(int err_code, double *arg1, double *arg2).
 
 Note: this function does NOT set errno directly; that responsibility is on _matherr (the user hook) or the calling math primitive (e.g. log87_err / math87_err) after the returned default result is applied.
 
@@ -25590,7 +25588,7 @@ Pool: crt; emit_action: link_vendor_lib (Watcom 9.5a CLIB3S resolves at link tim
 === 000498b3 [PLATE]
 Watcom CRT public symbol `__cnvs2d`. 35B body, callers=0 in FD2.LE (dead PUBDEF), callees=1 (strtod).
 
-Convert decimal string to double. Thin wrapper around strtod, discarding the end_ptr output. Used by sscanf %lf in CRT scanf family which FD2 doesn't link.
+Convert decimal string to double. Thin wrapper around strtod, discarding the end_ptr output: void __cnvs2d(char *str, double *out) stores strtod(str, 0) into *out ([EBP+0xc]) and returns nothing. Used by sscanf %lf in CRT scanf family which FD2 doesn't link.
 
 Pool: crt; emit_action: link_vendor_lib. byte_match-confirmed PUBDEF in lib obj `b0e463be2159_cnvs2d.obj` (MATH387S 9.5/9.5a/9.5b/9.5c).
 
@@ -26538,7 +26536,7 @@ Exception struct layout (matches __math2err's local at [EBP-0x28]):
   +0x10 arg2    (double)
   +0x18 retval  (double, 8B — what gets returned via EAX:EDX)
 
-cc: __cdecl, but returns a double in EAX:EDX pair (Watcom math-error convention). Ghidra may annotate as int.
+cc: __cdecl double _matherr(void *exc), result in EDX:EAX.
 
 Pool: crt; emit_action: link_vendor_lib (Watcom 9.5a CLIB3S resolves at link time; source_libs in rebuild_info/crt_lookup_9.5a.json). byte_match baseline: `f3c15156dffb__matherr.obj` (MATH387S 9.5/9.5a/9.5b).
 
@@ -26928,7 +26926,7 @@ Log-function math-error reporter. Algorithm:
 
 Returns the matherr-provided replacement value (default NaN if matherr returned 0) as a double in EAX:EDX.
 
-cc: __cdecl int __log87_err(double x, int err_flags) — Ghidra annotates int return but EAX:EDX actually carries a double.
+cc: __cdecl double __log87_err(double x, int err_flags), result in EDX:EAX.
 
 Pool: crt; emit_action: link_vendor_lib. byte_match against `e8a3e61d00b6_log87e.obj` (MATH387S).
 
