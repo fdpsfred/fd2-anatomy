@@ -2609,59 +2609,39 @@ fd2_enemy_turn_phase_team0 (precompute pass).
 Paired executor: fd2_execute_ai_offensive_spell.
 
 === 00015b77 [PLATE]
-fd2_score_spell_candidate(spell_id, n_targets, target_array_ptr) -> aggregate_score
+fd2_score_spell_candidate @ 0x15B77
 
-Per-candidate spell scorer. Called by fd2_ai_score_offensive_spell for each
-(spell, tile) pair; sums priority score over would-be-affected targets.
+Scores one spell cast on one set of targets for the AI: the sum of a
+per-target score that depends on the kind of spell.
 
-Dispatch by spell_id ranges:
+spell_id: the spell (enum spell_id), compared signed.
+n_targets: number of entries in the target array, compared signed.
+target_array_ptr: address of a uint8 array of runtime_char indices,
+    the units the cast would affect.
 
-  spell_id < 10 -- basic damage spells (always scored):
-    per target:
-      HP < spell.base_damage -> score += 0x18  (KILL SHOT -- highest weight in any scorer)
-      HP >= spell.base_damage -> score += 8
-      If target.bChar_id == 0 (priority enemy): score *= float10 const @ 0x50144
-        (rounded back to int via __CHP + FISTP)
+- Attack spells (below 治療術): AI_SCORE_SPELL_KO_TARGET for a target
+  whose current HP is below the spell's damage, otherwise
+  AI_SCORE_SPELL_DAMAGE_TARGET; the score is multiplied by 1.5 and
+  truncated when the target is 索爾. From 碎岩術 on, flying targets
+  (fd2_check_char_is_flying) score nothing.
+- Healing spells (治療術 up to below 魔刃術):
+  AI_SCORE_SPELL_HEAL_LOW_TARGET for a target below 1/3 of its maximum
+  HP, AI_SCORE_SPELL_HEAL_HALF_TARGET below 1/2, otherwise 0; doubled
+  when bit 0 of the target's ai_class is set.
+- 魔刃術, 魔鎧術, 風行術: AI_SCORE_SPELL_BUFF_TARGET for each target
+  whose turn counter of that buff is 0.
+- 解毒術, 袪麻術: AI_SCORE_SPELL_CURE_TARGET for each poisoned,
+  respectively paralysed, target.
+- 封咒術: AI_SCORE_SPELL_SILENCE_TARGET for each target that is not
+  silenced and has at least one spell to use.
+- 毒擊術, 麻庳術: AI_SCORE_SPELL_AILMENT_TARGET for each target not
+  yet poisoned, respectively paralysed.
+- Every other spell scores 0.
 
-  spell_id 10..12 -- damage spells with terrain-immunity gate:
-    Skip target if fd2_check_char_status_immunity(target) != 0 (terrain-immune chars
-    don't take spell damage from these spells); else same scoring as < 10.
+The spell's damage is read from the spell table for every spell,
+though only the attack spells use it.
 
-  spell_id 13..16 -- heal spells (HP-deficit scoring):
-    per target:
-      HP < max/3 -> score += 8    (critical)
-      HP < max/2 -> score += 3    (moderate)
-      else       -> score += 0
-      If target.pCombat_aux_block[0x0D] & 1 (heal-boost flag): score <<= 1 (doubled).
-
-  spell_id 17..19 -- buff spells (魔刃/魔鎧/風行):
-    score = fd2_tally_chars_with_zero_at_field(n_targets, target_buf, spell_id+0x11, 3)
-    (counts targets whose runtime_char byte at offset (spell_id+0x11) is 0, i.e. not yet
-    buffed, scaled by 3).
-
-  spell_id == 0x14 (解毒術 cure poison): per target if pStatus_flags_block[4] != 0 -> +6.
-  spell_id == 0x15 (祛麻術 cure paralysis): per target if bStatus_sleep_flag != 0 -> +6.
-  spell_id == 0x16 (封咒術 silence): per target if (pCombat_aux_block[0] == 0 AND
-                                                 fd2_build_usable_spell_list(target) != 0)
-                                  -> +6 (targets that can cast are priority silence targets).
-  spell_id == 0x1A (毒擊術 poison-strike): score = fd2_tally_chars_with_zero_at_field(n, buf, 0x25, 4)
-    (counts targets not yet poisoned -- the spell inflicts poison, so prefer un-poisoned targets).
-  spell_id == 0x1B (麻痹術 paralysis): score = fd2_tally_chars_with_zero_at_field(n, buf, 0x26, 4)
-    (counts targets not yet paralyzed -- the spell inflicts paralysis).
-  Else: return 0 (unscored spell id -- e.g. attack spells handled elsewhere, summons 0x20-0x23).
-
-runtime_char fields used:
-  wHP_current (+0x40)
-  wHP_max     (+0x42)
-  bChar_id    (+0x08) -- priority-enemy flag (0 = high priority)
-  pStatus_flags_block[4] (+0x25) -- poison flag
-  bStatus_sleep_flag     (+0x26) -- paralysis/sleep flag
-  pCombat_aux_block[0x00] (+0x27) -- silence flag
-  pCombat_aux_block[0x0D] (+0x34) bit 0x01 -- heal-boost flag
-
-Shared epilogue tail at +0x223 (0x15d9a, ADD ESP,0x10 .. RET): the unrelated function
-fd2_wait_for_input_dialog_with_blink jumps here to reuse this stack-teardown sequence
-(interleaved-code tail sharing; not a separate logical entry to this scorer).
+Returns the summed score.
 
 === 00015da2 [PLATE]
 fd2_tally_chars_with_zero_at_field(len, char_idx_arr, field_offset, weight) → int — sum `weight` for each entry in char_idx_arr[0..len-1] whose runtime_char_struct byte at offset `field_offset` is zero.
