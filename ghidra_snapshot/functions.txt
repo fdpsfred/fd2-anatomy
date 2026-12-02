@@ -1599,7 +1599,13 @@
     var Stack[-0x20]:4 | /ushort * | portrait_pixel_ptr
     var Stack[-0x54]:52 | /byte[52] | sprite_type_array
     var Stack[-0xb8]:100 | /short[50] | sprite_x_array
-00021db2 | 0xff | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_scatter_sprite_around_origin_with_random_offset(uint param_1, uint param_2, uint param_3, int scatter_range_max, byte sprite_array_index, int sprite_x_array_addr, int sprite_y_array_addr)
+00021db2 | 0xff | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_scatter_sprite_around_origin_with_random_offset(int scatter_range_max, int sprite_idx, short * sprite_x, short * sprite_y, uchar * sprite_rise_speed, int origin_x, int origin_y)
+    var EAX:4 | /undefined4 | rng_roll
+    var EAX:4 | /undefined4 | radius
+    var EDX:4,EAX:4 | /undefined8 | cos_value
+    var EDX:4,EAX:4 | /undefined8 | angle_rad_then_sin_value
+    var ESI:4 | /undefined4 | slot
+    var ST1:10 | /undefined1[10] | coord
 00021eb1 | 0x195 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_variant_b_slide_pre_effect(uint offset0, uint step)
     var EAX:4 | /uint | snapshot
     var EAX:4 | /uint | fb_ptr
@@ -2881,8 +2887,10 @@
 0003c738 | 0x3e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl __@DSQRT(void)
 0003c7b6 | 0x19 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl IF@COS(void)
 0003c7cf | 0xb6 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl IF@SIN(void)
-0003c885 | 0x13 | __cdecl | USER_DEFINED | 0x0 | - | - | double __cdecl cos(double * __return_storage_ptr__, double x)
-0003c898 | 0x13 | __cdecl | USER_DEFINED | 0x0 | - | - | double __cdecl sin(double * __return_storage_ptr__, double x)
+0003c885 | 0x13 | __cdecl | USER_DEFINED | 0x0 | customstorage | - | double __cdecl cos(double x)
+    storage return=EDX:4,EAX:4 x=Stack[0x4]:8
+0003c898 | 0x13 | __cdecl | USER_DEFINED | 0x0 | customstorage | - | double __cdecl sin(double x)
+    storage return=EDX:4,EAX:4 x=Stack[0x4]:8
 0003c8ab | 0x69 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl IF@TAN(void)
 0003c914 | 0x13 | __cdecl | USER_DEFINED | 0x0 | - | - | double __cdecl tan(double * __return_storage_ptr__, double x)
 0003c927 | 0x6 | __cdecl | USER_DEFINED | 0x0 | - | - | int * __cdecl L$1_rand_seed_ptr(void)
@@ -3643,7 +3651,7 @@
     var ECX:4 | /uint | col_remain
     var EDI:4 | /uint | saved_edi
     var HASH:7bf76ad5e09:4 | /undefined4 | dst_row
-0004e893 | 0x1c | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_advance_rng_state(void)
+0004e893 | 0x1c | __cdecl | USER_DEFINED | 0x0 | - | - | uint __cdecl fd2_advance_rng_state(void)
     var AX:2 | /ushort | rotated_seed
 0004e8af | 0x32 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_dialog_sprite_blit_normal(uint dst, uint sprite_hdr, uint stride)
     var AX:2 | /ushort | decoded

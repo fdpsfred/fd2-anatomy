@@ -8290,47 +8290,49 @@ Shared-epilogue pattern (class 3): fd2_render_filled_circle_band_anim @ 0x22046 
 System=battle (orphan AoE spell with caster-portrait scatter — implemented but unreachable).
 
 === 00021db2 [PLATE]
-scatter_sprite_around_origin_with_random_offset — write one random-polar-offset entry into the (x, y, type) sprite arrays for an AoE radial scatter animation. Pure in-memory computation (no VRAM); touches only the three caller-supplied arrays and the shared RNG.
+fd2_scatter_sprite_around_origin_with_random_offset @ 0x21db2  (1 caller)
 
-Param semantics (Ghidra-auto vars param_4..param_7 are mis-named in the signature — actual usage below, from the stack offsets in the disasm):
-  param_1                     = scatter_range_max (max radius in pixels)        [ESP+0x30]
-  param_2                     = sprite_array_index (byte slot; only low byte used) [ESP+0x34]
-  param_3                     = sprite_x_array_addr (short[] X coords)          [ESP+0x38]
-  scatter_range_max (param_4) = sprite_y_array_addr (short[] Y coords)          [ESP+0x3c] [Ghidra-name MISLEADING]
-  sprite_array_index (param_5)= sprite_type_array_addr (byte[] shrink-rate)     [ESP+0x40] [Ghidra-name MISLEADING]
-  sprite_x_array_addr (param_6)= origin_x (center pixel X)                       [ESP+0x44] [Ghidra-name MISLEADING]
-  sprite_y_array_addr (param_7)= origin_y (center pixel Y)                       [ESP+0x48] [Ghidra-name MISLEADING]
+Place one sprite of the radial sprite scatter at a random point around
+the scatter centre and give it a random rise speed. Only the three
+caller-supplied arrays and the shared RNG seed are written; nothing is
+drawn here.
 
-Body (CHK(0x38), single BB, 73 inst):
-  rng1   = fd2_advance_rng_state();
-  radius = (rng1 % 0x40) * scatter_range_max / 0x40 - 1;   // 0..(range_max-1) random distance
-  rng2   = fd2_advance_rng_state();
-  angle_deg = rng2 % 0x168;                                // whole degrees, 0..359
-  angle_rad = angle_deg * (*(double*) 0x501F8);
-  cos_v  = cos(angle_rad);                                  // @ 0x3C885 (Watcom math lib)
-  X      = trunc(origin_x + cos_v * radius);               // X = origin_x + r*cos(theta)
-  sprite_x_array[index] = (short)X;
-  sin_v  = sin(angle_rad);                                  // @ 0x3C898 (Watcom math lib)
-  Y      = trunc(origin_y + sin_v * radius + (*(double*) 0x50200));  // Y = origin_y + r*sin(theta) + y_skew
-  sprite_y_array[index] = (short)Y;
-  rng3   = fd2_advance_rng_state();
-  sprite_type_array[index] = (rng3 % 8) + 1;                // 1..8 random shrink rate
+  scatter_range_max   upper bound of the scatter radius, in pixels.
+  sprite_idx          slot to fill in the three arrays; only the low
+                      byte is used.
+  sprite_x, sprite_y  int16 pixel coordinates of every sprite slot.
+  sprite_rise_speed   pixels each sprite slot rises per frame (the
+                      caller subtracts it from the slot's y).
+  origin_x, origin_y  scatter centre, in pixels.
 
-Constants:
-  *(double*) 0x501F8 = 0.0174532 (the binary's exact stored literal — a 7-digit deg->rad approximation of pi/180, byte pattern af99d76c40df913f; NOT full-precision pi/180)
-  *(double*) 0x50200 = -8.0 (Y skew, shifts the scatter upward to match the isometric view)
+Three RNG draws, in the original's order:
+  1. radius = (rng % 64) * scatter_range_max / 64 - 1 (signed divide):
+     a 64-step fraction of the range, so it lies in
+     -1 .. scatter_range_max - 2 for a positive range.
+  2. angle  = rng % 360, in whole degrees.
+  3. sprite_rise_speed[slot] = rng % AOE_SCATTER_RISE_SPEED_COUNT + 1.
+Between draws 2 and 3 the slot's position is stored:
+  sprite_x[slot] = origin_x + cos(angle) * radius
+  sprite_y[slot] = origin_y + sin(angle) * radius - 8.0
 
-Float->int conversion (IMPORTANT — this TRUNCATES, it does not round-to-nearest):
-  __CHP @ 0x377A4 is the round-toward-zero helper: it FSTCWs the control word, ORs the high byte to 0x1F (RC=11 round-toward-zero), FLDCW, FRNDINT (=> truncate), then restores the control word. The subsequent FISTP therefore stores the truncated-toward-zero integer. Plain C (int) casts reproduce X and Y exactly.
+The angle is turned into radians with the stored literal
+data_fd2_graphics_radian_per_degree_const (0.0174532, a 7-digit
+approximation of pi/180) and passed to the Watcom math library's cos
+and sin as a double. Both sums are converted to int by the compiler
+helper __CHP (0x377A4), which rounds toward zero, exactly as a C
+(int) cast of a double does; the low 16 bits are stored.
 
-Notes:
-  - Standard polar->Cartesian: x = r*cos(theta), y = r*sin(theta). cos -> X axis, sin -> Y axis.
-  - Watcom math libs cos @ 0x3C885 / sin @ 0x3C898 use the FPU emulator interface; the double return comes back via the EAX/EDX register pair.
-  - DECOMPILER EAX-BUG: Ghidra lost EAX tracking after the CALLs and attributed the first RNG result to the __CHK stack-probe return (iVar2). The assembly (MOV EDX,EAX right after each CALL 0x4E893) proves all three values come from fd2_advance_rng_state.
+The original divides each RNG result with a signed IDIV where this
+takes an unsigned remainder. fd2_advance_rng_state returns the 16-bit
+seed zero-extended, so the dividend is never negative and both give
+the same remainder.
 
-Cdecl, 7 stack args; explicit RET @ 0x21DB1 (caller cleans 0x1c=28 arg bytes). Sole caller: fd2_execute_aoe_spell_with_caster_portrait_radial_scatter @ 0x21BD0 (2 sites: initial scatter when slot opens + re-scatter when sprite goes off-screen).
-
-System=battle (AoE scatter geometry helper).
+Its only caller is
+fd2_execute_aoe_spell_with_caster_portrait_radial_scatter (when a new
+slot opens, and again when a sprite has risen above
+AOE_SCATTER_RESCATTER_Y), which itself has no caller, so the original
+never executes this function. The original returns with the stored
+rise speed still in AL; the caller never reads it.
 
 === 00021eb1 [PLATE]
 fd2_play_variant_b_slide_pre_effect(uint offset0, uint step) -> void  [__cdecl]
