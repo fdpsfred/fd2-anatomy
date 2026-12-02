@@ -36,6 +36,9 @@ void fd2_debug_print_ans_and_length(int value)
  * routines as a data pointer). Paired with the +4 slot helper @ 0x3616E
  * which swaps data_ail_free_fnptr.
  * ---------------------------------------------------------------- */
+/* Probe-free in the original (0x3615E opens with MOV EAX,[0x52758], no
+ * PUSH n / CALL __CHK). */
+#pragma off (check_stack)
 uint32 fd2_ail_set_alloc_fnptr(uint32 new_fnptr)
 {
     uint32 old;
@@ -43,6 +46,7 @@ uint32 fd2_ail_set_alloc_fnptr(uint32 new_fnptr)
     data_ail_alloc_fnptr = (void *(*)(uint32))new_fnptr;
     return old;
 }
+#pragma on (check_stack)
 
 /* ----------------------------------------------------------------
  * fd2_ail_set_free_fnptr @ 0x3616E
