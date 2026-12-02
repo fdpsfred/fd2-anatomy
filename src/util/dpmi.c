@@ -99,7 +99,6 @@ int fd2_dpmi_lock_region(uint32 region_start, uint32 region_end)
     base = (region_start < region_end) ? region_start : region_end;
     size = ((region_start >= region_end) ? region_start : region_end)
          - base + 1;
-    memset(&in_r, 0, sizeof(in_r));
     in_r.x.eax = DPMI_LOCK_LINEAR_REGION;
     in_r.x.ebx = base >> 16;
     in_r.x.ecx = base & 0xFFFF;
@@ -124,7 +123,6 @@ int fd2_dpmi_unlock_region(uint32 page_start, uint32 page_end)
     base = (page_start < page_end) ? page_start : page_end;
     size = ((page_start >= page_end) ? page_start : page_end)
          - base + 1;
-    memset(&in_r, 0, sizeof(in_r));
     in_r.x.eax = DPMI_UNLOCK_LINEAR_REGION;
     in_r.x.ebx = base >> 16;
     in_r.x.ecx = base & 0xFFFF;
