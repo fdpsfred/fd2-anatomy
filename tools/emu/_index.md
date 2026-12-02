@@ -83,9 +83,9 @@
 | `returns value`、`returns 8`、`returns 16`、`returns void` | 回傳值是 EAX 的低幾個位元：`value`（同 `32`）全比、`8` 只比 AL、`16` 只比 AX、`void` 不比；判斷者依呼叫端怎麼用回傳值決定，預設 `value` |
 | `snapshots 2` | 起始快照的章：`1-30`、`1,5` 等 |
 | `snapshot 規格.md` | 起始快照是 `tools/state_snap/` 依這份補拍規格（相對 repo 根目錄）拍的狀態快照（`state_snap.py take`，從 `tools/state_snap/` 的目錄讀）；開啟時以它自己規格中的狀態檢查與這一邊的 EXE 驗證；輸出檔以快照名稱代替 `chNN`；可與 `snapshots` 並列 |
-| `arg 0-20`、`arg 3`、`arg buf` | 依序每個參數一行，取範圍內每個值；`buf` 是測試提供的輸出緩衝區（第 i 個參數在 RAM 之後 `0x1000000 + i × 0x100000`，初值為 0） |
+| `arg 0-20`、`arg 3`、`arg buf` | 依序每個參數一行，取範圍內每個值；`buf` 是測試提供的緩衝區（第 i 個參數在 RAM 之後 `0x1000000 + i × 0x100000`，初值為 0） |
 | `seed 0-63` | 每次執行前把 `data_fd2_shared_rng_seed` 設成範圍內每個值；不寫就不改種子 |
-| `patch 名稱+位移=HEX`、`patch *擁有者+位移=HEX` | 每次執行前寫入 |
+| `patch 名稱+位移=HEX`、`patch *擁有者+位移=HEX`、`patch bufN+位移=HEX` | 每次執行前寫入；`bufN` 是第 N 個參數（從 0 算，必須是 `arg buf`）的緩衝區，給以位址接收輸入陣列的函式提供內容 |
 | `owner 名稱` | 判斷者指定的堆積擁有者，值必須指向使用中的堆積區塊，一個區塊只能有一個擁有者 |
 | `pointer 名稱+位移`、`pointer *擁有者+位移` | 判斷者指定的 32 位元指標欄位 |
 | `maxsteps N` | 每次執行的指令上限，預設 2000000 |
@@ -109,6 +109,7 @@
 - 規格：`tests/emu/` 的規格都能解析；各種寫錯的規格被拒絕；執行順序與緩衝區位址；例外紀錄的表格解析與錯誤格式。
 - 比對：在真實快照上以手造的執行紀錄檢查分類（遊戲資料、緩衝區、擁有者區塊、CRT、code、無名位址）、指標記號兩邊相同、部分讀取的指標保留原值、指向區塊尾端的指標記號，只有一邊讀到種子或 `patch` 寫過的 byte 時以該次執行設定的值判斷，以及每條比對規則（寫入不同、EAX 不同、`void`、例外、live-in 一致與不一致、狀態不是 ok、少一邊）。
 - 實跑：魔法傷害 4 × 4 × 2 組兩邊一致；每個 live-in byte 都等於快照 RAM 的原值（種子等於該次設定的值）；單獨跑一組與在整批中跑的紀錄相同；只改重建版魔法抗性表的一個 byte 後，有差異的執行全部是讀過該 byte 的執行，而且至少有一組。
+- 緩衝區的 `patch`：fd2_score_spell_candidate 的目標陣列以 `patch buf2+位移` 寫入，兩邊從緩衝區讀到的 live-in 就是寫入的值，不寫時讀到 0；指到不是 `arg buf` 的參數、加 `*`、超出緩衝區的寫法被拒絕。
 - 原版輸出的快取：`tests/emu/` 每份規格在 CH02 依序以「兩邊都跑」（`--both`）、預設（第一次可能產生並存入）、預設（必定取自快取）各跑一次，後兩次的報告（`original` 欄以外）與原版輸出檔都和兩邊都跑時逐 byte 相同。
 
 `python tools/emu/test_original_cache.py -k Unit`：不需要 DOSBox-X 與 Ghidra，結果存在暫存的快取目錄（`FD2_CACHE`），約 10 秒。不加 `-k Unit` 另跑實跑（需要 DOSBox-X、LLVM 與開著 FD2.LE 的 Ghidra），約 2 分鐘。

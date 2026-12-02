@@ -174,6 +174,11 @@ class Ledger(unittest.TestCase):
         for bad in ("old\tnew", "a\tb\n", "old\tnew\nfd2_a\n", "old\tnew\nfd2_a\tfd2_a\n", "old\tnew\n\tfd2_a\n"):
             with self.assertRaises(ValueError, msg=repr(bad)):
                 C.parse_renames(bad)
+        # a checkout that wrote the log with CRLF (core.autocrlf) reads the same
+        lf = (self.repo / C.RENAMES).read_bytes()
+        (self.repo / C.RENAMES).write_bytes(lf.replace(b"\n", b"\r\n"))
+        self.assertEqual(C.read_renames(self.repo), rn)
+        (self.repo / C.RENAMES).write_bytes(lf)
         # a log that is not a continuation of the base's log is refused
         (self.repo / C.RENAMES).write_text("old\tnew\nfd2_q\tfd2_r\n", encoding="utf-8", newline="\n")
         with self.assertRaises(ValueError):

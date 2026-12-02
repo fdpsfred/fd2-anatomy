@@ -224,6 +224,7 @@ def cmd_snap(args) -> int:
 
 # --- spec ------------------------------------------------------------------------------------
 
+BUF_NAME = re.compile(r"^buf(\d+)$")        # the test buffer of argument N (no game symbol is named so)
 REF = re.compile(r"^(\*?)([A-Za-z_$][\w$]*)\+(0x[0-9A-Fa-f]+|\d+)$")
 
 
@@ -309,6 +310,14 @@ def parse_spec(md: str, where: str) -> Spec:
     for o, _ in spec.pointers:
         if o.startswith("*") and o[1:] not in spec.owners:
             raise ValueError("%s: pointer field in %s, which is not an owner" % (where, o))
+    for deref, name, off, val in spec.patches:
+        m = BUF_NAME.match(name)
+        if not m:
+            continue
+        i = int(m.group(1))
+        if deref or i >= len(spec.args) or spec.args[i] != "buf" or off + len(val) > BUF_STRIDE:
+            raise ValueError("%s: patch %s%s+0x%x: bufN is the buffer of argument N (an `arg buf` "
+                             "line), patched inside it" % (where, "*" if deref else "", name, off))
     return spec
 
 
@@ -424,7 +433,7 @@ class Side:
     def resolve(self, name: str, off: int):
         """Linear address of a game location NAME+off / *OWNER+off / bufN+off in this snapshot,
         or None when this side has no such name."""
-        if name.startswith("buf"):
+        if BUF_NAME.match(name):
             return RAM_SIZE + int(name[3:]) * BUF_STRIDE + off
         if name.startswith("*"):
             for s, e, o in self.blocks:
@@ -439,13 +448,19 @@ class Side:
         nm = self.syms.name(st[1]) if st else None
         return lin if nm == (name, off) else None
 
+    def patch_base(self, deref: bool, name: str) -> int:
+        """Linear address a patch NAME+off / *OWNER+off / bufN+off counts its offset from."""
+        if not deref and BUF_NAME.match(name):
+            return RAM_SIZE + int(name[3:]) * BUF_STRIDE
+        return self.dword(self.lin(name)) if deref else self.lin(name)
+
     def patch_bytes(self) -> dict:
         """{lin: byte} the spec's patches write before every run."""
         if self._patches is not None:
             return self._patches
         out = self._patches = {}
         for deref, name, off, val in self.spec.patches:
-            base = self.dword(self.lin(name)) if deref else self.lin(name)
+            base = self.patch_base(deref, name)
             for i, b in enumerate(val):
                 out[base + off + i] = b
         return out
@@ -517,7 +532,7 @@ def write_job(side: Side, spec: Spec, ram_path: Path, out: Path, job: Path,
     for lin, b in sorted(side.patch_bytes().items()):
         lines.append("common %x %02x" % (lin, b))
     for deref, name, off, val in extra:
-        base = side.dword(side.lin(name)) if deref else side.lin(name)
+        base = side.patch_base(deref, name)
         lines.append("common %x %s" % (base + off, val.hex()))
     seed = side.lin(SEED) if spec.seeds is not None else None
     keys = run_keys(spec)

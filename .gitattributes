@@ -9,3 +9,6 @@ tests/asm_align/functions.tsv merge=union
 tests/timing/_index.md merge=union
 tests/timing/snap/_index.md merge=union
 tests/func_io/_index.md merge=union
+
+# The log of renames is written by the tools with LF and read in every worktree.
+.scratch/src-ghidra-refine-run/phase3_renames.tsv text eol=lf

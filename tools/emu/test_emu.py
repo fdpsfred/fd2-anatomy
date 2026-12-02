@@ -185,7 +185,12 @@ class SpecTest(unittest.TestCase):
                     "```emu\nfunction f\nsnapshots 1\nreturns int\n```",
                     "```emu\nfunction f\nsnapshots 1\narg 3-1\n```",
                     "```emu\nfunction f\nsnapshots 1\npointer *o+0\n```",
-                    "```emu\nfunction f\nsnapshots 1\npatch x=00\n```"]:
+                    "```emu\nfunction f\nsnapshots 1\npatch x=00\n```",
+                    # a buffer patch names the buffer of an `arg buf` line and stays inside it
+                    "```emu\nfunction f\nsnapshots 1\narg buf\npatch buf1+0=00\n```",
+                    "```emu\nfunction f\nsnapshots 1\narg 3\npatch buf0+0=00\n```",
+                    "```emu\nfunction f\nsnapshots 1\narg buf\npatch *buf0+0=00\n```",
+                    "```emu\nfunction f\nsnapshots 1\narg buf\npatch buf0+0xfffff=0000\n```"]:
             with self.subTest(bad):
                 with self.assertRaises(ValueError):
                     emu.parse_spec(bad, "t")
@@ -301,6 +306,33 @@ class CompareTest(unittest.TestCase):
         self.assertTrue(rep["ok"], rep)
         rep = emu.compare(spec, a, b, {"0,0,0": self.row(r=reads)}, {"0,0,0": self.row()}, {})
         self.assertEqual(len(rep["input_inconsistent"]), 1)     # seed 0 was set, 1 was read
+
+    def test_buffer_patch(self):
+        """patch bufN+off gives an input array to a function that takes its address: both sides
+        read the patched bytes from the buffer."""
+        spec = emu.parse_spec("```emu\nfunction fd2_score_spell_candidate\nreturns value\nsnapshots %d\n"
+                              "arg 0\narg 3\narg buf\npatch buf2+0=020001\npatch buf2+0xfffff=7e\n"
+                              "owner data_fd2_battle_runtime_char_array_ptr\n"
+                              "pointer data_fd2_battle_runtime_char_array_ptr+0\n```" % CH, "t")
+        self.assertEqual(spec.patches, [(False, "buf2", 0, b"\x02\x00\x01"), (False, "buf2", 0xFFFFF, b"\x7e")])
+        base = emu.RAM_SIZE + 2 * emu.BUF_STRIDE
+        for name in emu.SIDES:
+            self.assertEqual(side(name, spec).patch_bytes(),
+                             {base: 2, base + 1: 0, base + 2: 1, base + 0xFFFFF: 0x7E})
+        out = TEST / "out" / "bufpatch"
+        rep = emu.run_function(spec, [CH], SNAP, out)[CH]
+        self.assertTrue(rep["ok"], rep)
+        self.assertEqual(rep["status"], {"orig ok": 1, "rebuild ok": 1})
+        for name in emu.SIDES:
+            (row,) = emu.read_output(out / ("ch%02d.%s.tsv" % (CH, name))).values()
+            self.assertEqual({a - base: v for a, v in row["r"].items() if a >= emu.RAM_SIZE},
+                             {0: 2, 1: 0, 2: 1}, name)
+        # without the patch every target is unit 0: the buffer reads zero
+        plain = emu.Spec(spec.function, snapshots=[CH], args=spec.args, owners=spec.owners,
+                         pointers=spec.pointers)
+        emu.run_function(plain, [CH], SNAP, TEST / "out" / "bufplain")
+        (row,) = emu.read_output(TEST / "out" / "bufplain" / ("ch%02d.orig.tsv" % CH)).values()
+        self.assertEqual({a - base: v for a, v in row["r"].items() if a >= emu.RAM_SIZE}, {0: 0, 1: 0, 2: 0})
 
     def test_token_block_boundary(self):
         s = self.a

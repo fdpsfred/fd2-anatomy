@@ -47,7 +47,9 @@ def read_renames(repo: Path, ref: str | None = None) -> list[tuple[str, str]]:
     commit has no log)."""
     if ref is None:
         p = repo / RENAMES
-        return parse_renames(p.read_bytes().decode("utf-8"), str(p)) if p.is_file() else []
+        # a checkout may have written the file with CRLF (core.autocrlf); the tools write LF
+        text = p.read_bytes().decode("utf-8").replace("\r\n", "\n") if p.is_file() else None
+        return parse_renames(text, str(p)) if text is not None else []
     r = _git(repo, "show", f"{ref}:{RENAMES.as_posix()}")
     return parse_renames(r.stdout, f"{ref}:{RENAMES.as_posix()}") if r.returncode == 0 else []
 
