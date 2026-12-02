@@ -94,6 +94,7 @@
 - 17 個手寫組語函式中有 13 個以真實輸入比到計數。其餘 4 個是 ANI 的區塊處理函式（`palette_fill_byte`、`palette_load_rle`、`palette_load_run_pairs`、`row_copy_literal`）：它們只能經由解碼器的分派表進入，解碼器唯一的輸入是 ANI.DAT，而 ANI.DAT 的 289 格在兩邊都沒有用到這 4 種區塊，所以遊戲中不會執行它們、不影響可觀察的時序，也沒有真實輸入可比對（引用鏈的 asm 位址見規格）。
 - 正式建置在 `save_compute_checksum`、`save_crypt_buffer`、`apply_palette_remap_run` 三份規格上全部相等；仍只有可攜 C 的 `passthrough` 與 `remap` 計數與原版不相等，比對會回報不一致（測試確認）。
 - 另三份規格從補拍狀態快照出發（`close_settings_dialog_with_slide`、`animate_dialog_page_advance_collapse`、`animate_chapter_intro_dialog_wings`），驅動呼叫在兩邊都執行完、目標函式在兩邊都被呼叫並比對。
+- `dialog_pixel_blits` 也從補拍狀態快照出發，直接呼叫對話像素串流的三個繪製函式共 22 次：正式建置（組語版）與原版的每次呼叫計數全部相等，`fd2_decode_dialog_pixel_byte` 123165 次呼叫、18031 種指紋也全部相等。
 
 ## 測試
 

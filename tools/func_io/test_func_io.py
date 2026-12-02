@@ -38,6 +38,11 @@ CH = 2
 SIDES = ["orig", "c", "asm", "rebuild"]
 LIVE = {}
 SPECS = [p for p in sorted((REPO / "tests" / "func_io").glob("*.md")) if p.name != "_index.md"]
+# the specs that start from a battle snapshot: the real runs below take CH02's snapshots of every
+# side and run on them; a spec on a state snapshot taken to order needs that snapshot of every side
+# (tools/state_snap/test_state_snap.py tests opening one)
+BATTLE_SPECS = [p for p in SPECS
+                if F.parse_spec(p.read_text(encoding="utf-8"), str(p)).snapshot[0] in T.STATES]
 PROTO = REPO / "tools" / "src_ghidra_refine" / "proto_asmalign_build.py"
 sys.path.insert(0, str(PROTO.parent))
 sys.path.insert(0, str(REPO / "tools" / "asm_align"))
@@ -433,7 +438,7 @@ class RunTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.reports, cls.called = {}, {}
-        for p in SPECS:
+        for p in BATTLE_SPECS:
             spec = F.parse_spec(p.read_text(encoding="utf-8"), str(p))
             cls.reports[p.stem] = F.run(spec, SIDES, TEST / "out" / p.stem, SNAP)
             cls.called[p.stem] = called(spec)
@@ -505,7 +510,7 @@ class RunTest(unittest.TestCase):
     def test_cached_original_equals_both(self):
         """Every spec: with the original's log and output from the shared cache, the report and
         the original's output are the same as with both sides run."""
-        for p in SPECS:
+        for p in BATTLE_SPECS:
             with self.subTest(p.name):
                 spec = F.parse_spec(p.read_text(encoding="utf-8"), str(p))
                 got = {}

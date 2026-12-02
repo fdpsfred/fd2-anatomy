@@ -708,6 +708,9 @@ void fd2_blit_sprite_scaled_with_skip(uint32 sprite_hdr, uint32 dst_buf, uint32 
 void fd2_blit_buffer_with_per_row_offset(uint32 src_buf, uint32 *dst_buf, uint32 offset_idx);
 void fd2_blit_sprite_with_decoded_pixels(uint32 dst, uint32 sprite_hdr, uint32 stride);
 uint16 fd2_decode_dialog_pixel_byte(uint16 state, uint8 **stream);
+/* The original body advances its stream cursor in ESI without restoring it (ADR 0001; both
+   versions in gfx/blitspr.c). */
+#pragma aux fd2_decode_dialog_pixel_byte modify [eax ecx edx esi];
 void fd2_save_screen_block_to_buffer(uint32 out_buf, uint32 width, uint32 height,
                                      uint32 src_base, uint32 src_offset, uint32 stride);
 void *fd2_blit_indexed_sprite_with_alloc(uint32 sprite_hdr, uint32 dst,

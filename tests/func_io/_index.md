@@ -11,6 +11,7 @@
 | `save_compute_checksum.md` | 30 份戰場起點存檔與 `fd2_game_files/FD2.SAV` | `fd2_save_compute_checksum` |
 | `save_crypt_buffer.md` | 同上 31 份存檔，各解密一次、再加密解出的明文一次 | `fd2_save_crypt_buffer` |
 | `apply_palette_remap_run.md` | 施法特效用的 10 張換色表各換戰場畫面的一列 | `fd2_apply_palette_remap_run` |
+| `dialog_pixel_blits.md` | 補拍快照 `tests/timing/snap/battle_march_prompt.md` 中的死亡動畫 12 格、兩張狀態面板、已載入肖像的四格（正向與鏡像各一次），共 22 個 | `fd2_blit_sprite_with_decoded_pixels`、`fd2_dialog_sprite_blit_normal`、`fd2_dialog_sprite_blit_mirrored`，以及它們逐像素呼叫的 `fd2_decode_dialog_pixel_byte` |
 
 執行：
 

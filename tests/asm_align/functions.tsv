@@ -7,6 +7,10 @@ fd2_dpmi_unlock_region	not_asm	src/util/dpmi.c 以 C 寫成，檔頭 #pragma off
 fd2_dpmi_lock_size	not_asm	src/util/dpmi.c 以 C 寫成，檔頭 #pragma off (check_stack) 關掉整檔的堆疊探測：原版的 DPMI 支援單元同樣沒有 PUSH n / CALL __CHK 開頭，且這些函式供 AIL 驅動程式設定路徑使用；不是組語版
 fd2_dpmi_unlock_size	not_asm	src/util/dpmi.c 以 C 寫成，檔頭 #pragma off (check_stack) 關掉整檔的堆疊探測：原版的 DPMI 支援單元同樣沒有 PUSH n / CALL __CHK 開頭，且這些函式供 AIL 驅動程式設定路徑使用；不是組語版
 fd2_apply_palette_remap_run	asm	src/gfx/palette.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_apply_palette_remap_run_body
+fd2_blit_sprite_with_decoded_pixels	asm	src/gfx/blitspr.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_blit_sprite_with_decoded_pixels_body
+fd2_decode_dialog_pixel_byte	asm	src/gfx/blitspr.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_decode_dialog_pixel_byte_body
+fd2_dialog_sprite_blit_mirrored	asm	src/gfx/blitspr.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_dialog_sprite_blit_mirrored_body
+fd2_dialog_sprite_blit_normal	asm	src/gfx/blitspr.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_dialog_sprite_blit_normal_body
 fd2_save_compute_checksum	asm	src/save/save.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_save_compute_checksum_body
 fd2_save_crypt_buffer	asm	src/save/save.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_save_crypt_buffer_body
 fd2_ail_set_alloc_fnptr	not_asm	src/util/misc.c 以 C 寫成，函式前後以 #pragma off / on (check_stack) 關掉這一個函式的堆疊探測：原版 0x3615E 的入口是 MOV EAX,[0x52758]，沒有 PUSH n / CALL __CHK 開頭；不是組語版
