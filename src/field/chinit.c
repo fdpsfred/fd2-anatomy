@@ -1205,7 +1205,8 @@ void fd2_chapter_22_init(void)
  *
  * Two constant-bound loops over the 16 active slots:
  *   - Pre-spell mark-dead loop: fd2_mark_char_as_dead(i) for
- *     i in 0..0xF (clears every active party slot's HP).
+ *     i in 0..0xF (sets each slot's flags byte to CHARFLAG_DEAD; HP is
+ *     left unchanged).
  *   - Post-spell revive filter: for i in 0..0xF, any unit whose
  *     hp_current != 0 gets flags = 0 (clear dead/acted bits) and
  *     sprite_state[1] = 2 (face north). In the disassembly the
@@ -1580,7 +1581,8 @@ void fd2_chapter_27_init(void)
  *
  * Two constant-bound loops over the first 20 active slots:
  *   - Pre-spell mark-dead loop: fd2_mark_char_as_dead(i) for
- *     i in 0..0x13 (clears every active party slot's HP). The 20-slot
+ *     i in 0..0x13 (sets each slot's flags byte to CHARFLAG_DEAD; HP is
+ *     left unchanged). The 20-slot
  *     bound (0x14) is wider than chapter 23's 16-slot (0x10) wipe.
  *   - Post-spell revive filter: for i in 0..0x13, any unit whose
  *     hp_current != 0 gets flags = 0 (clear dead/acted bits). In the

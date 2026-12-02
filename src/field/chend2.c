@@ -370,10 +370,12 @@ const uint8 /* enum facing */ data_fd2_chapter_ch23_end_scene_char_facing_table[
  *   - 天空之鑰 (item 100) NOT held -> dialog page 9, cutscene 0x47;
  *     otherwise dialog page 8 and recruit 卡里斯 (char 0x16).
  *   - 蜜蒂 (char_id 0x12) present in the template roster -> dialog page 10,
- *     cutscene 0x48, mark 蜜蒂 (char 0x11) dead, dialog page 11.
+ *     cutscene 0x48, mark runtime char slot 0x11 (the 羅德曼 slot) dead,
+ *     dialog page 11.
  *   - 蜜蒂 absent and the battle ended within 15 turns (turn_counter < 15)
  *     -> dialog page 13 and recruit 羅德曼 (char 0x13); otherwise dialog
- *     page 12, cutscene 0x48, mark 蜜蒂 (char 0x11) dead.
+ *     page 12, cutscene 0x48, mark runtime char slot 0x11 (the 羅德曼
+ *     slot) dead.
  *
  * Phase 2 (mid-end transition to the second battlefield): three dialog
  * pages (14/15/16) interleaved with rising pre-cast effects, two screen

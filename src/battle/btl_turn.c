@@ -274,15 +274,20 @@ void fd2_check_tile_event_post_action(uint32 world_x, uint32 world_y,
 /* ----------------------------------------------------------------
  * fd2_mark_char_as_dead @ 0x32975
  *
- * Set runtime_char[char_idx].flags = 1 (dead). Overwrites all bits.
+ * Mark runtime char slot char_idx as dead by storing CHARFLAG_DEAD into
+ * its flags byte. The store replaces the whole byte rather than OR-ing
+ * the dead bit in, so every other flag (CHARFLAG_CANNOT_ACT,
+ * CHARFLAG_ACTED) is cleared at the same time. HP is left untouched;
+ * fd2_check_char_is_dead reads back only the dead bit.
+ *
+ * char_idx is a slot index into data_fd2_battle_runtime_char_array_ptr,
+ * not a character ID. Callers: chapter init/end scripts, a chapter event
+ * handler, and the enemy-turn dispatcher (an escaping AI unit leaves the
+ * field this way).
  * ---------------------------------------------------------------- */
 void fd2_mark_char_as_dead(uint32 char_idx)
 {
-    uint8 *pChar;
-
-    pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-          + char_idx * RUNTIME_CHAR_SIZE;
-    pChar[5] = CHARFLAG_DEAD;
+    data_fd2_battle_runtime_char_array_ptr[char_idx].flags = CHARFLAG_DEAD;
 }
 
 /* ----------------------------------------------------------------
