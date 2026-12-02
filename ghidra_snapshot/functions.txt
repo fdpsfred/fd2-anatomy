@@ -1396,7 +1396,7 @@
     var EAX:4 | /uint | pWeapon
     var EBX:4 | /uint | pDefender
     var HASH:27f4c014707:4 | /uint | pAttacker
-0001f183 | 0x49 | __cdecl | USER_DEFINED | 0x0 | - | - | undefined4 __cdecl fd2_check_char_is_flying(uint char_idx)
+0001f183 | 0x49 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_check_char_is_flying(uint char_idx)
 0001f1cc | 0x13e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_phase_banner_slide_in(uint banner_sprite_id)
     var EAX:4 | /uint | pBuf_64k
     var EAX:4 | /uint | tmp_or_alloc
