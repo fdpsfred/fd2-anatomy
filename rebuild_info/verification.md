@@ -415,7 +415,20 @@ python tools/code_emit/build_test.py
   `run_all.py --cov` 跑完全部場景後以 `golden_cov.py merge` 寫入，commit `tests/play/functions/`。
 - 不通過就依「發現差異時」處理，通過才繼續派工。
 
-#### 6. 共用的限制
+#### 6. 流程問題與重看
+
+第 3 階段進行中發現流程、工具、工作包、關卡文件或先前紀錄的問題時（指令與格式見 `tools/rewrite_run/_index.md`「problems.py」）：
+
+- 發現的 agent 以 `problems.py report` 記下並在回傳中說明；問題擋住工作時回報失敗，不繞過、不改做較少的事。workflow
+  在有 agent 回報可能影響其他單位的問題、或有單位被放棄時停止派工，進行中與已送件的單位照常做完。
+- 處理的人確認問題成立後記進問題帳本（`add`），從根本修正、補測試、commit，再記下修正的 commit（`fix`）。
+- 以 `problems.py affected --fix <commit>` 列出每個已合併單位當時所接的主線 commit 與走的路徑，判斷者依問題的內容逐一
+  決定哪些單位可能受影響（不能以「在修正之前合併」整批套用，也不能整批排除），以 `revisit` 要求重看。
+- 被要求重看的單位回到未完成，重跑 `plan.py` 後由 workflow 派工：改寫者依工作包列出的問題重看，要改就照第 1～4b 項
+  重新走一次；確認不需要改動時記下依據（`verified`）。
+- 第 3 階段結案時 `python tools/rewrite_run/problems.py check` 結束碼 0：帳本沒有未修正的問題，也沒有單位還待重看。
+
+#### 7. 共用的限制
 
 - 所有 worktree 合起來同時最多 4 個 DOSBox-X，建置也算在內（`tools/dosbox_slots/`；目前的上限與占用：
   `python tools/dosbox_slots/dosbox_slots.py status`）。

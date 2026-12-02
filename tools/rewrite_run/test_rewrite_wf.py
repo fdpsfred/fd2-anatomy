@@ -38,11 +38,11 @@ def run_wf(data: dict, args: dict) -> dict:
     return out
 
 
-def data(n: int, merged=(), aligned=(), tickets=None) -> dict:
+def data(n: int, merged=(), aligned=(), tickets=None, revisit=None) -> dict:
     units = [{"n": i + 1, "unit": f"u{i + 1}", "level": i // 3, "members": [f"fd2_u{i + 1}"], "deps": [],
               "ticket": (tickets or {}).get(f"u{i + 1}", 36), "compute": False} for i in range(n)]
     return {"total": n, "packages": "workspace/rewrite_run/plan/packages", "merged": list(merged),
-            "aligned": list(aligned), "units": units}
+            "aligned": list(aligned), "revisit": revisit or {}, "units": units}
 
 
 class Dry(unittest.TestCase):
@@ -173,6 +173,73 @@ class Dry(unittest.TestCase):
             run_wf(data(3), {"plan": "x", "only": ["nope"], "dry": {}})
         o = run_wf(data(5), {"plan": "x", "limit": 2, "milestone": 0, "dry": {}})["r"]
         self.assertEqual(o["dispatched"], 2)
+
+    def test_process_problem_halts_dispatch(self):
+        # strict: the first report that may hold for other units stops new units; what is in flight finishes
+        out = run_wf(data(8), {"plan": "x", "concurrency": 2, "milestone": 0, "dry": {"process_problem": ["u1"]}})
+        o = out["r"]
+        self.assertIn("u1", o["stopped"])
+        self.assertEqual(o["dispatched"], 2)
+        self.assertEqual((o["merged"], o["aligned"]), (2, 2))          # u1 itself and u2 went through
+        self.assertEqual(o["failed"], [])
+        self.assertEqual([(p["unit"], p["role"], p["scope"]) for p in o["problems"]], [("u1", "rewrite", "process")])
+        self.assertEqual(len(o["troubles"]), 1)
+        self.assertEqual(sum("not started" in ln for ln in o["units"]), 6)
+        # repeat: one report does not stop the run, the second does
+        o = run_wf(data(8), {"plan": "x", "concurrency": 2, "milestone": 0, "halt": "repeat",
+                             "dry": {"process_problem": ["u1"]}})["r"]
+        self.assertIsNone(o["stopped"])
+        self.assertEqual(o["aligned"], 8)
+        o = run_wf(data(8), {"plan": "x", "concurrency": 1, "milestone": 0, "halt": "repeat",
+                             "dry": {"process_problem": ["u1", "u3"]}})["r"]
+        self.assertEqual(o["dispatched"], 3)
+        with self.assertRaises(AssertionError):
+            run_wf(data(2), {"plan": "x", "halt": "never", "dry": {}})
+
+    def test_given_up_unit_halts_and_others_stop_without_failing(self):
+        o = run_wf(data(6), {"plan": "x", "concurrency": 1, "milestone": 0, "dry": {"fail": ["u1"]}})["r"]
+        self.assertEqual([f["unit"] for f in o["failed"]], ["u1"])
+        self.assertEqual(o["dispatched"], 1)
+        self.assertIn("u1 被放棄", o["stopped"])
+        # a unit the merge queue sends back after the halt is stopped, not failed: the next launch goes on
+        o = run_wf(data(4), {"plan": "x", "concurrency": 4, "milestone": 0,
+                             "dry": {"fail": ["u1"], "conflict": ["u2", "u3", "u4"]}})["r"]
+        self.assertEqual([f["unit"] for f in o["failed"]], ["u1"])
+        self.assertTrue(any(ln.endswith(" stopped") for ln in o["units"]), o["units"])
+
+    def test_revisit_with_nothing_to_change_is_recorded_not_merged(self):
+        d = data(4, merged=("u2", "u3", "u4"), aligned=("u2", "u3", "u4"), revisit={"u1": ["3", "5"]})
+        o = run_wf(d, {"plan": "x", "concurrency": 2, "milestone": 0, "dry": {"verified": ["u1"]}})["r"]
+        self.assertEqual(o["dispatched"], 1)
+        self.assertIn("u1 verified dry", o["units"])
+        self.assertEqual(o["aligned"], 4)
+        lbs = [lb for lb in o["labels"] if lb.endswith(" u1")]
+        self.assertEqual([lb.split(" ")[0] for lb in lbs], ["改寫", "重看確認"])
+        p = dict(o["prompts"])
+        self.assertIn("問題帳本第 3、5 則", p[lbs[0]])
+        self.assertIn("problems.py verified --unit u1", p[lbs[1]])
+        import run_report
+        self.assertEqual(run_report.parse_label(lbs[1]), ("verify", "u1"))
+        # a unit that is not being looked at again cannot answer verified: it is dispatched again
+        o = run_wf(data(2), {"plan": "x", "concurrency": 2, "milestone": 0, "halt": "repeat",
+                             "dry": {"verified": ["u1"]}})["r"]
+        self.assertEqual(o["calls"]["rewrite:u1"], 2)
+        self.assertEqual(o["aligned"], 2)
+
+    def test_revisit_that_changes_goes_through_both_queues(self):
+        d = data(3, merged=("u2", "u3"), aligned=("u2", "u3"), revisit={"u1": ["1"]})
+        o = run_wf(d, {"plan": "x", "concurrency": 2, "milestone": 0, "dry": {}})["r"]
+        self.assertEqual((o["merged"], o["aligned"], o["dispatched"]), (3, 3, 1))
+        self.assertEqual({lb.split(" ")[0] for lb in o["labels"]}, {"改寫", "合併", "Ghidra"})
+
+    def test_overturn_of_a_unit_in_a_queue_puts_it_back_after_the_queue(self):
+        # u1 is being aligned (slow) when u2's request overturns it
+        o = run_wf(data(3), {"plan": "x", "concurrency": 2, "milestone": 0,
+                             "dry": {"request": ["u2"], "overturn": {"u2": ["u1"]}, "slow_ghidra": ["u1"]}})["r"]
+        self.assertEqual(o["redone"], ["u1"])
+        self.assertEqual(o["calls"]["rewrite:u1"], 2)
+        self.assertEqual(o["calls"]["align:u1"], 2)
+        self.assertEqual(o["aligned"], 3)
 
 
 if __name__ == "__main__":

@@ -18,6 +18,18 @@ import shared_cache  # noqa: E402
 
 MERGE_TRAILER = "Rewrite-Unit"
 ALIGN_TRAILER = "Ghidra-Unit"
+# The ledger of problems (problems.py): a commit with Revisit-Unit asks for a finished unit to be looked at
+# again; the unit is done again at its next merge and alignment, or at a Revisit-Verified commit (looked at,
+# nothing to change).
+REVISIT_TRAILER = "Revisit-Unit"
+VERIFIED_TRAILER = "Revisit-Verified"
+UNIT_TRAILERS = (MERGE_TRAILER, ALIGN_TRAILER, REVISIT_TRAILER, VERIFIED_TRAILER)
+PROBLEM_TRAILER = "Revisit-Problem"   # on a Revisit-Unit commit: the number of the ledger's problem
+# on a merge commit: the mainline commit the rewriter's gates ran on (its tools and gate documents), and
+# whether the unit took the fast track or the full path
+BASE_TRAILER = "Rewrite-Base"
+PATH_TRAILER = "Rewrite-Path"
+HISTORY_TRAILERS = (*UNIT_TRAILERS, PROBLEM_TRAILER, BASE_TRAILER, PATH_TRAILER)
 ATTRIBUTION = classify_unit.ATTRIBUTION
 TIME_COLS = ["time", "unit", "step", "kind", "seconds", "detail"]
 KINDS = ("work", "wait")
@@ -70,6 +82,69 @@ def commit_paths(repo: Path, msg: str, paths: list[str]) -> None:
 def trailer_units(repo: Path, trailer: str, ref: str = "HEAD") -> list[str]:
     r = git(repo, "log", ref, f"--format=%(trailers:key={trailer},valueonly)")
     return sorted({x.strip() for x in r.stdout.split("\n") if x.strip()})
+
+
+def history(repo: Path, ref: str = "HEAD") -> list[tuple[str, list[tuple[str, str]]]]:
+    """(commit, [(trailer, value)]) of every commit in the history of `ref` with one of HISTORY_TRAILERS,
+    oldest first."""
+    keys = ",".join(f"key={t}" for t in HISTORY_TRAILERS)
+    r = git(repo, "log", ref, f"--format=%x01%H%n%(trailers:{keys},unfold)")
+    out = []
+    for block in r.stdout.split("\x01")[1:]:
+        lines = block.split("\n")
+        pairs = [(k.strip(), v.strip()) for k, sep, v in (ln.partition(":") for ln in lines[1:])
+                 if sep and k.strip() in HISTORY_TRAILERS and v.strip()]
+        if pairs:
+            out.append((lines[0].strip(), pairs))
+    return out[::-1]
+
+
+def unit_states(repo: Path, ref: str = "HEAD") -> dict[str, dict]:
+    """unit -> {merged, aligned, open, merge}: where every unit a trailer names stands.
+
+    open: the Revisit-Unit commits not answered yet, as (commit, [Revisit-Problem numbers]). One is
+    answered by a later Revisit-Verified of the unit, or by a later merge of the unit whose Rewrite-Base
+    contains it: a submission made before the request (in a queue at that moment, or from a worktree not
+    moved onto it) does not answer it.
+    merged: the unit has a merge and nothing open. aligned: merged, and a Ghidra-Unit after its newest
+    merge. merge: its newest merge commit ('' when none)."""
+    acc: dict[str, dict] = {}
+    for i, (commit, pairs) in enumerate(history(repo, ref)):
+        base = next((v for k, v in pairs if k == BASE_TRAILER), "")
+        problems = [v for k, v in pairs if k == PROBLEM_TRAILER]
+        for k, unit in pairs:
+            if k not in UNIT_TRAILERS:
+                continue
+            a = acc.setdefault(unit, {"merges": [], "aligns": [], "verifies": [], "revisits": []})
+            if k == MERGE_TRAILER:
+                a["merges"].append((i, commit, base))
+            elif k == ALIGN_TRAILER:
+                a["aligns"].append(i)
+            elif k == VERIFIED_TRAILER:
+                a["verifies"].append(i)
+            else:
+                a["revisits"].append((i, commit, problems))
+    out = {}
+    for unit, a in acc.items():
+        still = []
+        for i, commit, problems in a["revisits"]:
+            answered = any(j > i for j in a["verifies"]) or any(
+                j > i and base and git(repo, "merge-base", "--is-ancestor", commit, base, check=False).returncode == 0
+                for j, _, base in a["merges"])
+            if not answered:
+                still.append((commit, problems))
+        merged = bool(a["merges"]) and not still
+        last = a["merges"][-1] if a["merges"] else (-1, "", "")
+        out[unit] = {"merged": merged, "aligned": merged and any(j > last[0] for j in a["aligns"]),
+                     "open": still, "merge": last[1]}
+    return out
+
+
+def done_units(repo: Path, trailer: str, ref: str = "HEAD") -> list[str]:
+    """Units through the merge queue (MERGE_TRAILER) or through both queues (ALIGN_TRAILER) with no request
+    to look at them again open (unit_states)."""
+    key = {MERGE_TRAILER: "merged", ALIGN_TRAILER: "aligned"}[trailer]
+    return sorted(u for u, s in unit_states(repo, ref).items() if s[key])
 
 
 # ---------------------------------------------------------------------------------------------

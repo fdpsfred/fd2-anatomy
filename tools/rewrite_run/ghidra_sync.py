@@ -15,7 +15,8 @@ function pointer, an array), a #pragma aux beyond a modify set, custom variable 
 run first (always rolled back); with no problem the real run, in one transaction that is rolled
 back as a whole when any step fails. Never saves. Then ghidra_align.py --only the members, printing
 the kinds left; a script kind left on a function the script wrote exits 1 (the others are the
-rewriter's).
+rewriter's). A member whose write the trial refuses is LEFT like those the script cannot express, and
+the others are written.
 
 finish: refuses unless ghidra_align.py --only and english_check.py --only of the members have no
 difference; exports the snapshot, refuses on any error bookmark before saving, saves FD2.LE, and
@@ -179,6 +180,24 @@ def align_report(members: list[str], out: Path) -> tuple[int, list[dict]]:
     return r.returncode, rows + [{"kind": "record-error", "name": "-", "detail": e} for e in errs]
 
 
+REFUSED = re.compile(r"#(\d+) function: (.*)", re.S)
+
+
+def split_refused(ops: list[dict], problems: list[str]) -> tuple[list[dict], list[str]]:
+    """The operations without the functions whose write the trial refused, and a LEFT line for each of
+    those (for example a parameter name a local of the Ghidra function already has: whether that local is
+    the parameter, in a register, is read from the asm, not decided here). Problems that name no function
+    operation leave everything as it is: the trial stays refused."""
+    hit: dict[int, str] = {}
+    for p in problems:
+        m = REFUSED.fullmatch(p)
+        if not m or int(m.group(1)) >= len(ops) or ops[int(m.group(1))]["op"] != "function":
+            return ops, []
+        hit.setdefault(int(m.group(1)), m.group(2))
+    return ([o for i, o in enumerate(ops) if i not in hit],
+            [f"{ops[i]['name']}: Ghidra refuses the signature of src/ ({msg}): settle it by hand" for i, msg in sorted(hit.items())])
+
+
 def cmd_apply(unit: str, members: list[str], dry: bool) -> int:
     check_members(members)
     d = WORK / unit
@@ -187,6 +206,12 @@ def cmd_apply(unit: str, members: list[str], dry: bool) -> int:
         print(f"LEFT {x}")
     with C.timed(unit, "ghidra-script"):
         trial = run_ops(ops, "trial", d)
+        ops, refused = split_refused(ops, trial["problems"])
+        if refused:
+            # what Ghidra refuses for one member is that member's to settle by hand; the others are written
+            for x in refused:
+                print(f"LEFT {x}")
+            trial = run_ops(ops, "trial", d) if ops else {"changes": [], "problems": [], "committed": False}
         for p in trial["problems"]:
             print(f"PROBLEM {p}")
         if trial["problems"]:
@@ -224,7 +249,7 @@ def cmd_finish(unit: str, members: list[str], n: int, total: int, summary: str, 
     check_members(members)
     if not summary.strip() or "\n" in summary:
         raise SystemExit("--summary must be one non-empty line")
-    if unit in C.trailer_units(repo, C.ALIGN_TRAILER):
+    if unit in C.done_units(repo, C.ALIGN_TRAILER):
         print(f"{unit} is already aligned")
         return 0
     d = WORK / unit
@@ -295,7 +320,7 @@ def main(argv: list[str]) -> int:
     sub.add_parser("done")
     a = ap.parse_args(argv)
     if a.cmd == "done":
-        print("\n".join(C.trailer_units(REPO, C.ALIGN_TRAILER)))
+        print("\n".join(C.done_units(REPO, C.ALIGN_TRAILER)))
         return 0
     members = a.members.split(",")
     with C.locked(a.unit, "ghidra-lock", C.WORKSPACE / "rewrite_run" / "ghidra.lock"):

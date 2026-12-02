@@ -17,8 +17,11 @@ workspace/rewrite_run/plan/, must be inside workspace/):
    and the body ranges of every game function (tools/worklist/BodyRanges.java);
 4. packages/<unit>.md: the work package of every unit (see build_package);
 5. unassigned.tsv: follow-ups of ticket 36 and reminders that are in no package;
-6. units.wf.js: a workflow script returning {total, packages, merged, aligned, units} for
-   rewrite.wf.js; merged / aligned are the units with a Rewrite-Unit / Ghidra-Unit trailer.
+6. units.wf.js: a workflow script returning {total, packages, merged, aligned, revisit, units} for
+   rewrite.wf.js; merged / aligned are the units through the merge queue / the Ghidra queue and not
+   asked to be looked at again since (rewrite_common.done_units); revisit is unit -> the numbers of
+   the ledger's problems it is to be looked at again for (problems.py), and those problems are in
+   its package.
 
 Nothing here rewrites, judges or assigns anything that is not a closed fact: a follow-up goes to
 the unit that reported it and to every unit with a member the text names; a reminder goes to the
@@ -45,6 +48,7 @@ sys.path.insert(0, str(REPO / "tools" / "english_check"))
 import english_check as ec  # noqa: E402
 sys.path.insert(0, str(HERE))
 import rewrite_common as C  # noqa: E402
+import problems  # noqa: E402
 
 
 def _load(name: str, path: Path):
@@ -174,7 +178,8 @@ def assign_followups(rows: list[dict], units: list[dict]) -> dict[str, list[tupl
 
 
 def build_package(u: dict, total: int, kinds: dict, fups: list, rems: list[dict], occ: Occurrences,
-                  datarec: dict, records: Path = RECORDS, src_defs: set | None = None) -> str:
+                  datarec: dict, records: Path = RECORDS, src_defs: set | None = None,
+                  revisit: list[dict] | None = None, reports: list[dict] | None = None) -> str:
     """The work package of a unit (Markdown): members and kinds, the follow-ups and reminders it
     owns, the stage-1 notes that mention src/, the misspelling occurrences in its functions, and
     the data object records that claim its keys or hand it matters."""
@@ -191,6 +196,15 @@ def build_package(u: dict, total: int, kinds: dict, fups: list, rems: list[dict]
     if no_src:
         L += ["", "src/ 沒有定義的成員（補上定義，或依 asm 記進 `rebuild_info/records/ghidra/no_src.tsv`）："
               + "、".join(f"`{m}`" for m in no_src)]
+    if revisit:
+        L += ["", "## 要重看的問題（`phase3_problems.tsv`）", "",
+              "這個單位已經改寫過。下列問題修正之後，判斷者認定它可能受影響：依每一則重看並改正，重新走關卡與兩條佇列；"
+              "確認不需要改動時回傳 status=verified 並在 message 說明依據。", ""]
+        L += [f"- 第 {r['n']} 則（修正的 commit {r['fix'][:10] or '尚未修正'}）：{r['text']}" for r in revisit]
+    if reports:
+        L += ["", "## 先前的回報（`problems.py reports`）", "",
+              "先前處理這個單位的 agent 回報的問題；先確認每一則現在是否還成立。", ""]
+        L += [f"- {r['time']} {r['role']}（{r['scope']}）：{r['text']}" for r in reports]
     L += ["", "## 第 1 階段的後續事項（`phase1_followups.tsv`，第 36 張的）", "",
           "依點名的成員排列，同一個函式的列在一起（同一處重複回報的就在相鄰處，合併處理）；每則都是線索，處理前依 asm 核對。", ""]
     order = {m: i for i, m in enumerate(u["members"])}
@@ -269,17 +283,22 @@ def plan(out: Path, records: Path = RECORDS, occ: Occurrences | None = None,
     unassigned += [("followup", r["n"], "no unit and no member named") for r in fups if r["n"] not in covered]
     datarec = data_records(records)
     src_defs = set(ec.ga.parse_src().defs)
+    revisit = problems.pending(REPO)
+    ledger = {r["n"]: r for r in problems.read_ledger(REPO)}
+    reports = problems.read_reports()
     pk = out / "packages"
     pk.mkdir()
     for u in units:
         (pk / f"{u['unit']}.md").write_text(
             build_package(u, len(units), kinds, by_unit_f.get(u["unit"], []), by_unit_r.get(u["unit"], []),
-                          occ, datarec, records, src_defs), encoding="utf-8", newline="\n")
+                          occ, datarec, records, src_defs,
+                          [ledger[n] for n in revisit.get(u["unit"], [])],
+                          [r for r in reports if r["unit"] == u["unit"]]), encoding="utf-8", newline="\n")
     with (out / "unassigned.tsv").open("w", encoding="utf-8", newline="\n") as f:
         f.write("source\tn\twhy\n" + "".join(f"{a}\t{b}\t{c}\n" for a, b, c in unassigned))
     data = {"total": len(units), "packages": pk.relative_to(REPO).as_posix(),
-            "merged": C.trailer_units(REPO, C.MERGE_TRAILER), "aligned": C.trailer_units(REPO, C.ALIGN_TRAILER),
-            "units": units}
+            "merged": C.done_units(REPO, C.MERGE_TRAILER), "aligned": C.done_units(REPO, C.ALIGN_TRAILER),
+            "revisit": revisit, "units": units}
     js = ("export const meta = { name: 'rewrite-run-plan', description: "
           "'Units of the stage-3 rewrite (written by tools/rewrite_run/plan.py)' }\n"
           f"return {json.dumps(data, ensure_ascii=False)}\n")

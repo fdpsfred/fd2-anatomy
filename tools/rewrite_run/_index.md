@@ -4,14 +4,16 @@
 
 | 檔案 | 內容 |
 | --- | --- |
-| `plan.py` | 每次啟動 workflow 前執行：單位清單與所屬的票、每個單位的工作包、沒有分派出去的項目，寫出 workflow 載入的資料檔 |
-| `rewrite.wf.js` | 第 3 階段的 workflow：改寫者同時 `concurrency` 個；合併佇列、Ghidra 對齊佇列（含詞彙補充請求的審核）各一次一個；里程碑；Ghidra 卡死時等 Ghidra 對齊佇列的單位做完再重啟；`dry` 測試模式 |
+| `plan.py` | 每次啟動 workflow 前執行：單位清單與所屬的票、每個單位的工作包（含要重看的問題與先前的回報）、沒有分派出去的項目，寫出 workflow 載入的資料檔 |
+| `census.py` | 開跑前的普查：不派 agent，對每個單位試跑 Ghidra 對齊的腳本步驟（回滾）並查兩份涵蓋名單，列出每個單位會遇到什麼 |
+| `rewrite.wf.js` | 第 3 階段的 workflow：改寫者同時 `concurrency` 個；合併佇列、Ghidra 對齊佇列（含詞彙補充請求的審核）各一次一個；里程碑；Ghidra 卡死時等 Ghidra 對齊佇列的單位做完再重啟；agent 回報流程問題或有單位被放棄時停止派工；重看已完成的單位；`dry` 測試模式 |
 | `merge_queue.py` | worktree 的建立與收回、改寫者的送件（`submit`）、合併佇列（`merge`）、耗時彙總（`times`）、已合併的單位（`done`） |
 | `ghidra_sync.py`、`GhidraSync.java` | Ghidra 對齊佇列：`apply` 依 src/ 在單一 transaction 內寫入簽章、呼叫慣例與 plate（失敗整個回滾）；`finish` 零差異才存檔、匯出快照、commit；`done` |
 | `rename.py` | 詞彙補充請求通過後的改名轉錄：src/、tests/、紀錄、兩份以函式名為鍵的名單與 Ghidra |
+| `problems.py` | 流程問題：agent 的回報、問題帳本、列出每個已合併單位當時所接的主線 commit、要求重看已完成的單位、記錄重看後不需要改動 |
 | `run_report.py` | 一次 workflow 執行之後：從它的 transcript 算出每個 agent 與每個單位的 token、工作時間與各種等待時間 |
-| `rewrite_common.py` | 共用：git、作業系統檔案鎖、trailer、耗時紀錄 |
-| `test_plan.py`、`test_merge_queue.py`、`test_ghidra_sync.py`、`test_rename.py`、`test_rewrite_wf.py`、`test_run_report.py` | 測試（見「測試」） |
+| `rewrite_common.py` | 共用：git、作業系統檔案鎖、trailer 與「已合併／已對齊」的判定、耗時紀錄 |
+| `test_plan.py`、`test_merge_queue.py`、`test_ghidra_sync.py`、`test_rename.py`、`test_rewrite_wf.py`、`test_run_report.py`、`test_problems.py`、`test_census.py` | 測試（見「測試」） |
 
 ## plan.py
 
@@ -31,19 +33,32 @@ python tools/rewrite_run/plan.py [--out DIR]
   - `tools/proper_noun_occurrences/` 在 src/ 與 Ghidra 的出現位置中，屬於成員的（範圍同 `english_check.py --only`）；
   - `rebuild_info/records/data/` 中認領成員逐筆歸類 key、或「## 交出的事項」寫出成員函式名的設計紀錄。
 - `unassigned.tsv`（`source n why`）：沒有進任何工作包的後續事項與殘留提醒；有任何一列時印出並以 exit 1 結束。
-- `units.wf.js`：回傳 `{total, packages, merged, aligned, units}` 的 workflow 資料檔；`units` 每列 `n unit level members deps ticket compute`；`merged`、`aligned` 是 HEAD 歷史中帶 `Rewrite-Unit`、`Ghidra-Unit` trailer 的單位。
+- 工作包另有兩節，有內容時才出現：「要重看的問題」是問題帳本中要這個單位重看的每一則（見 `problems.py`）；「先前的回報」是先前處理這個單位的 agent 以 `problems.py report` 留下的問題，中斷或被放棄後接手的改寫者由此得知前情。
+- `units.wf.js`：回傳 `{total, packages, merged, aligned, revisit, units}` 的 workflow 資料檔；`units` 每列 `n unit level members deps ticket compute`；`merged`、`aligned` 是已通過合併佇列、Ghidra 對齊佇列，而且之後沒有被要求重看的單位（「已完成的判定」）；`revisit` 是單位 → 要它重看的帳本編號。
+
+### 已完成的判定
+
+一個單位是否已合併、已對齊，`plan.py`、`merge_queue.py`、`ghidra_sync.py` 都以 `rewrite_common.unit_states` 從主線歷史的 trailer 判定，沒有另外的狀態檔：
+
+- 重看要求（`Revisit-Unit` 的 commit）在下列任一件之後才算處理過：之後有這個單位的 `Revisit-Verified`；或之後有這個單位的合併，而且那次合併的 `Rewrite-Base` 已包含這個要求。要求提出時已經送件、還在佇列中的那一份，或從還沒接上這個要求的 worktree 送出的那一份，合併了也不算處理過。
+- 已合併：有合併的 commit，而且沒有還沒處理的重看要求。
+- 已對齊：已合併，而且最新一次合併之後有 `Ghidra-Unit`。
+
+所以要求重看之後，這個單位在兩條佇列都回到未完成，從接上要求的 worktree 再合併、再對齊一次（或記錄為不需要改動）才又算完成。
 
 ## rewrite.wf.js
 
-以 Workflow 執行，參數 `{"plan": "<repo>/workspace/rewrite_run/plan/units.wf.js", "tickets": [36, 63, 64], "concurrency": 4, "milestone": 100}`（`plan` 給絕對路徑；`limit` 限制這次派出的單位數、`only` 只做指名的單位）。中斷後續跑同樣先重跑 `plan.py` 再啟動：已合併又已對齊的單位跳過，已合併而沒有對齊的直接排進 Ghidra 對齊佇列，worktree 中做到一半的單位由下一位改寫者接續。
+以 Workflow 執行，參數 `{"plan": "<repo>/workspace/rewrite_run/plan/units.wf.js", "tickets": [36, 63, 64], "concurrency": 4, "milestone": 100}`（`plan` 給絕對路徑；`limit` 限制這次派出的單位數、`only` 只做指名的單位、`halt` 見「停止派工」）。中斷後續跑同樣先重跑 `plan.py` 再啟動：已合併又已對齊的單位跳過，已合併而沒有對齊的直接排進 Ghidra 對齊佇列，worktree 中做到一半的單位由下一位改寫者接續。
 
 - **改寫者**（同時最多 `concurrency` 個，預設 4；DOSBox-X 的同時數另由 `tools/dosbox_slots/` 管）：在 `merge_queue.py worktree add` 建立的 worktree 依工作包與關卡做完，`merge_queue.py submit` 後回報 `submitted`。只用唯讀的 Ghidra 呼叫；需要新詞彙時把請求全文放在回傳的 `request` 並停下（`request`），這個單位暫停、讓出名額，審核完再派一位改寫者接續。派工依層級由葉往根，但 caller 不等 callee 合併。
 - **合併佇列**（一次一個，不等 Ghidra 對齊佇列）：一個 agent 執行 `merge_queue.py merge`。`merged` 的單位排進 Ghidra 對齊佇列；`conflict`、`build`、`full_path`、`rerun` 交回改寫者（附原因），改寫者在已接上主線的分支處理後再送件。
-- **Ghidra 對齊佇列**（一次一個，依合併順序；詞彙補充請求的審核也排在這裡，因為通過時要改 Ghidra）：改寫者執行 `ghidra_sync.py apply`、處理腳本做不到的項目、`ghidra_sync.py finish`、`merge_queue.py worktree remove`。審核者把請求寫成 `rebuild_info/records/requests/` 的紀錄、獨立讀 asm 審核，通過時在主線改 header 並以 `rename.py` 轉錄、存檔匯出快照並 commit；意義被推翻時回傳要重看的單位並給使用者摘要：已完成的單位排回改寫（附翻案說明，重新走關卡與兩條佇列），還沒送件的單位在下一次派工時收到翻案說明。每個請求派一位新的審核者；請求紀錄由審核者寫進 `rebuild_info/records/requests/`，佇列本身在 workflow 中依提出順序排列。工作包列出成員中 src/ 沒有定義的函式。
+- **Ghidra 對齊佇列**（一次一個，依合併順序；詞彙補充請求的審核也排在這裡，因為通過時要改 Ghidra）：改寫者執行 `ghidra_sync.py apply`、處理腳本做不到的項目、`ghidra_sync.py finish`、`merge_queue.py worktree remove`。審核者把請求寫成 `rebuild_info/records/requests/` 的紀錄、獨立讀 asm 審核，通過時在主線改 header 並以 `rename.py` 轉錄、存檔匯出快照並 commit；意義被推翻時回傳要重看的單位並給使用者摘要，並由審核者把翻案記進問題帳本、以 `problems.py revisit` 要求這些單位重看（這樣兩條佇列才讓它再走一次，中斷後續跑也還在）：已完成的單位排回改寫（附翻案說明，重新走關卡與兩條佇列），已送件還在佇列中的單位走完佇列後排回改寫，還沒送件的單位在下一次派工時收到翻案說明。每個請求派一位新的審核者；請求紀錄由審核者寫進 `rebuild_info/records/requests/`，佇列本身在 workflow 中依提出順序排列。工作包列出成員中 src/ 沒有定義的函式。
+- **問題回報與停止派工**：每個 agent 遇到流程、工具、工作包、關卡文件或先前紀錄的問題（不是單位本身的工作）時，以 `problems.py report` 記下並放在回傳的 `problems`，範圍 `problem_scope` 是 `unit`（只關係這個單位）或 `process`（可能也影響其他單位）；問題擋住工作時回傳 `failed`，不繞過。下列任一件算一次「問題」：agent 回報 `process` 範圍的問題；單位在任何一步被放棄（改寫者重派後仍失敗、合併或對齊出錯）。`halt` 是 `strict`（預設）時第一次、`repeat` 時第二次就停止派工：不再派新的單位，進行中的改寫者做完手上這一次，已送件的照常合併與對齊，兩條佇列清空後結束，結果的 `stopped` 是原因、`problems` 是全部回報、`troubles` 是算進去的問題。停止時還沒送件的單位是 `stopped`（不是放棄）：worktree 保留，問題修正、重跑 `plan.py` 後由下一次啟動接續。
+- **重看**：`plan.py` 的 `revisit` 中的單位照一般單位派工，改寫者的提示與工作包列出要它重看的問題。要改就改正、過關卡、送件，走兩條佇列；確認不需要改動就不送件、回傳 `verified`，由合併佇列的時段派一個 agent 執行 `problems.py verified` 留下紀錄並收回 worktree。不在 `revisit` 中的單位回傳 `verified` 視為沒有完成，重派。
 - **里程碑**：合併數到達 `milestone` 的倍數（`0` 不跑）時不再派新的單位，等進行中的單位送件、兩條佇列清空後派一個 agent 依 `verification.md`「里程碑」執行，通過才繼續；下一個里程碑依當時的合併數算。
 - **Ghidra 卡死**：任何 agent 回報 `ghidra_down` 時，先等 Ghidra 對齊佇列中的單位做完，再由一個 agent 檢查、確實不能服務才依 CLAUDE.md 重啟；同時的回報只重啟一次，重啟失敗就停下。
-- **回傳**：每個單位一行（完成時含 commit 與各階段的牆鐘秒數）、放棄的單位與原因、是否停下；agent 只回傳摘要（狀態、commit、工作與等待秒數），細節寫在紀錄與報告。
-- `dry`：不派 agent，假的改寫者、合併、對齊、審核、里程碑與重啟依參數回答（`request`、`conflict`、`rerun`、`full_path`、`ghidra_down`、`align_down` 第一次如此、`fail` 永遠失敗、`slow_ghidra` 對齊特別慢、`overturn` 為 `{提出者: [要重看的單位]}`）；結果另列同時改寫、合併、對齊的最大數、合併時有單位在對齊的次數、重啟次數與重啟時仍在對齊的數目、被翻案重看的單位、里程碑的次數、位置與當時仍在改寫的數目、被重派的呼叫。
+- **回傳**：每個單位一行（完成時含 commit 與各階段的牆鐘秒數）、放棄的單位與原因、是否停下與原因、agent 回報的問題；agent 只回傳摘要（狀態、commit、工作與等待秒數），細節寫在紀錄與報告。
+- `dry`：不派 agent，假的改寫者、合併、對齊、審核、里程碑與重啟依參數回答（`request`、`conflict`、`rerun`、`full_path`、`ghidra_down`、`align_down` 第一次如此、`fail` 永遠失敗、`slow_ghidra` 對齊特別慢、`overturn` 為 `{提出者: [要重看的單位]}`、`verified` 重看後回答不需要改動、`process_problem` 送件時回報一個 `process` 範圍的問題）；結果另列同時改寫、合併、對齊的最大數、合併時有單位在對齊的次數、重啟次數與重啟時仍在對齊的數目、被翻案重看的單位、里程碑的次數、位置與當時仍在改寫的數目、被重派的呼叫。
 - 耗時：Workflow 的 runtime 拒絕讀時鐘或取亂數的腳本（續跑時要重放），所以腳本本身不計時，結果的 `times` 只有 agent 自報的工作與等待秒數。牆鐘、token 與各種等待在執行之後以 `run_report.py` 從 transcript 算出；它依 agent 的 label 認出角色與單位，label 一律是 `<角色> [n/N ]<單位>`（腳本的 `LABEL`），改 label 時兩邊一起改。合併佇列與 Ghidra 對齊佇列每一步的秒數在 `merge_queue.py times`。
 
 ## merge_queue.py
@@ -65,7 +80,7 @@ python tools/rewrite_run/merge_queue.py done
   - `full_path`：rebase 後的受影響函式比送件時多：多出的函式走完整路徑（分支留在 rebase 之後），再送件；同時有下一項的交集時一併列出；
   - `rerun`：主線同期改到的函式、資料區段、header 或資料物件紀錄與這個單位的有交集：在已接上的分支重跑關卡第 2 項的 3～6，再送件；
   - 這兩種都在 worktree 寫下 `workspace/rewrite_run/returned.json`（要走完整路徑的函式、交集的函式、資料區段與 header）；它在的時候 `submit` 要加 `--gates-rerun`（改寫者表明要求的事已做完）才收件，送件紀錄保留它的內容，收件後刪除；
-  - `merged`：快轉主線；把 worktree 的區塊涵蓋結果（`tools/wgd/cases.py merge-lists`）與 golden 結果（`tools/fd2_play/golden_cov.py merge`）寫進主線的名單，「只做靜態 review」的函式寫進 `rebuild_info/records/review/static_only.tsv`（`func reason unit`，同一個函式的列以最新一次為準），合併後的建置與 baseline 不同時把 baseline 改成它（`tools/src_refine/data/baseline_hash.txt` 第一行與 `eqcheck.py --gen` 的 `baseline_eq.json`；檔內其他註記保留，合併佇列只改寫自己那一行「`# 合併佇列寫入：`」，記最後一次合併的單位；建置用快轉時送件的那一份，先以送件記下的 sha256 確認，rebase 時用重新建置的那一份），以 `Rewrite-Unit: <U>` trailer commit；主線建置存進共用快取並清掉舊的（`shared_cache.py mainline-build HEAD`、`prune`），快取中的建置必須等於剛寫的 baseline，失敗時合併已完成但以錯誤結束，佇列停下。baseline 只由合併佇列更新，worktree 不改：所以 worktree 中的 `hash_check.py` 與 `eqcheck.py` 比的就是它所接的主線 commit 的建置，平行的單位也不會在 baseline 上衝突。快轉後中斷時再執行一次只補寫名單、baseline（重新建置）與 commit；已合併的單位再執行一次只確認主線建置已在快取。
+  - `merged`：快轉主線；把 worktree 的區塊涵蓋結果（`tools/wgd/cases.py merge-lists`）與 golden 結果（`tools/fd2_play/golden_cov.py merge`）寫進主線的名單，「只做靜態 review」的函式寫進 `rebuild_info/records/review/static_only.tsv`（`func reason unit`，同一個函式的列以最新一次為準），合併後的建置與 baseline 不同時把 baseline 改成它（`tools/src_refine/data/baseline_hash.txt` 第一行與 `eqcheck.py --gen` 的 `baseline_eq.json`；檔內其他註記保留，合併佇列只改寫自己那一行「`# 合併佇列寫入：`」，記最後一次合併的單位；建置用快轉時送件的那一份，先以送件記下的 sha256 確認，rebase 時用重新建置的那一份），以 `Rewrite-Unit: <U>` trailer commit，同一個 commit 另有 `Rewrite-Base`（送件時所接的主線 commit，也就是改寫者跑關卡時用的工具與關卡文件的版本）與 `Rewrite-Path`（`fast`：送件的機器碼比對全部相同而且不是行為修正；否則 `full`）；主線建置存進共用快取並清掉舊的（`shared_cache.py mainline-build HEAD`、`prune`），快取中的建置必須等於剛寫的 baseline，失敗時合併已完成但以錯誤結束，佇列停下。baseline 只由合併佇列更新，worktree 不改：所以 worktree 中的 `hash_check.py` 與 `eqcheck.py` 比的就是它所接的主線 commit 的建置，平行的單位也不會在 baseline 上衝突。快轉後中斷時再執行一次只補寫名單、baseline（重新建置）與 commit；已合併的單位再執行一次只確認主線建置已在快取。
 - **耗時**：兩條佇列的每一步、送件的建置與比對、每個鎖的等待都記在共用快取的 `rewrite_run/times.tsv`（`time unit step kind seconds detail`，`kind` 是 `work` 或 `wait`；環境變數 `FD2_REWRITE_TIMES` 可改位置，測試用）。`times` 依單位或步驟彙總筆數與秒數。DOSBox-X 名額的等待另由 `tools/dosbox_slots/` 記錄。
 
 ## ghidra_sync.py
@@ -78,10 +93,43 @@ python tools/rewrite_run/ghidra_sync.py done
 
 在主工作目錄、單位合併之後執行，需要 Ghidra 開著 FD2.LE；同一時間只有一個單位（`workspace/rewrite_run/ghidra.lock`）。
 
-- **apply**：以 `tools/ghidra_align/` 的 src/ 解析，為每個成員算出操作：呼叫慣例（定義或原型上的關鍵字，沒有就依建置旗標）、回傳型別、參數的數量名稱與型別（`/* enum X */` 的整數套大小相同的 enum X）、可變參數、plate（等於 src/ 標頭，`tools/ghidra_align/_index.md` 接受的兩種寫法中不帶呼叫者清單的那一種）。表達不了的成員列成 `LEFT`，交改寫者：沒有 src/ 定義、多份定義的原型不同或標頭不是正好一份、`#pragma aux` 不只宣告 `modify`、呼叫慣例關鍵字互相矛盾、型別是陣列、寫在參數上的函式指標或解不出的型別、參數沒有名稱。`GhidraSync.java` 先試跑（一律回滾）並列出每個變更與問題，有問題就什麼都不改（exit 2）；否則在單一 transaction 內真正寫入，任何一步失敗整個回滾（exit 1）。Ghidra 中使用 custom variable storage 的函式不改，列為問題。不存檔。最後以 `ghidra_align.py --only` 列出剩下的差異與各屬於腳本或改寫者，腳本寫過的函式還留著腳本的差異種類時 exit 1（腳本的種類：`cc`、`varargs`、`return-type`、`return-undefined`、`param-count`、`param-name`、`param-type`、`param-auto-name`、`param-undefined`、`plate`）。
-- **finish**：`ghidra_align.py --only` 有任何差異或紀錄錯誤、`english_check.py --only` 有待處理就拒絕；否則以 `tools/ghidra_snapshot/` 匯出快照，有 error bookmark 就在存檔前拒絕，再存檔 FD2.LE、把快照放進 `ghidra_snapshot/`，然後把 `ghidra_snapshot/`、`rebuild_info/records/ghidra/` 與成員的 `functions/<函式>.md`（改寫者寫回的痕跡候選）以 `Ghidra-Unit: <U>` trailer commit（主工作目錄的 `workspace/rewrite_run/commit.lock`，與合併佇列的 commit 互斥）。已對齊的單位再執行一次不做任何事。
+- **apply**：以 `tools/ghidra_align/` 的 src/ 解析，為每個成員算出操作：呼叫慣例（定義或原型上的關鍵字，沒有就依建置旗標）、回傳型別、參數的數量名稱與型別（`/* enum X */` 的整數套大小相同的 enum X）、可變參數、plate（等於 src/ 標頭，`tools/ghidra_align/_index.md` 接受的兩種寫法中不帶呼叫者清單的那一種）。表達不了的成員列成 `LEFT`，交改寫者：沒有 src/ 定義、多份定義的原型不同或標頭不是正好一份、`#pragma aux` 不只宣告 `modify`、呼叫慣例關鍵字互相矛盾、型別是陣列、寫在參數上的函式指標或解不出的型別、參數沒有名稱。`GhidraSync.java` 先試跑（一律回滾）並列出每個變更與問題。試跑中 Ghidra 拒絕寫入的成員（例如 src/ 的參數名稱已是該函式在 Ghidra 中某個區域變數的名稱：那個區域變數是不是以暫存器傳入的參數，要讀 asm 決定）同樣列成 `LEFT` 交改寫者，其餘成員再試跑一次；還有問題就什麼都不改（exit 2）；否則在單一 transaction 內真正寫入，任何一步失敗整個回滾（exit 1）。Ghidra 中使用 custom variable storage 的函式不改，列為問題。不存檔。最後以 `ghidra_align.py --only` 列出剩下的差異與各屬於腳本或改寫者，腳本寫過的函式還留著腳本的差異種類時 exit 1（腳本的種類：`cc`、`varargs`、`return-type`、`return-undefined`、`param-count`、`param-name`、`param-type`、`param-auto-name`、`param-undefined`、`plate`）。
+- **finish**：`ghidra_align.py --only` 有任何差異或紀錄錯誤、`english_check.py --only` 有待處理就拒絕；否則以 `tools/ghidra_snapshot/` 匯出快照，有 error bookmark 就在存檔前拒絕，再存檔 FD2.LE、把快照放進 `ghidra_snapshot/`，然後把 `ghidra_snapshot/`、`rebuild_info/records/ghidra/` 與成員的 `functions/<函式>.md`（改寫者寫回的痕跡候選）以 `Ghidra-Unit: <U>` trailer commit（主工作目錄的 `workspace/rewrite_run/commit.lock`，與合併佇列的 commit 互斥）。已對齊的單位再執行一次不做任何事；被要求重看的單位不算已對齊，照常執行。
 
 `GhidraSync.java` 的操作清單、三種模式（`trial`、`apply`、`probe`：寫入後在同一個 transaction 中執行 `tools/ghidra_align/AlignFacts.java` 收集事實再整個回滾，給測試用）與結果檔的格式寫在 script 開頭。Ghidra 只能從已登記的腳本資料夾載入被呼叫的腳本，所以 `probe` 之前先把這個 checkout 的 `AlignFacts.java` 放到使用者腳本資料夾（Ghidra MCP 執行任何腳本前也是這樣複製）。
+
+## census.py
+
+```
+python tools/rewrite_run/census.py [--plan FILE] [--only U1,U2] [--skip-ghidra] [--out DIR]
+```
+
+全量開跑前執行（先跑 `plan.py`；需要 Ghidra 開著 FD2.LE，全部單位約一小時），不派 agent、不改 Ghidra、不改 repo。對計畫中還沒對齊的每個單位：
+
+- 以 `ghidra_sync.py apply --dry` 試跑 Ghidra 對齊佇列的腳本步驟（與正式執行同一個呼叫，一律回滾），記下 `LEFT`（腳本表達不了、要交給改寫者的成員與原因）、`PROBLEM`（試跑被拒）、剩下的差異種類與歸屬、結束碼；
+- 從 `tests/wgd/blocks/` 與 `tests/play/functions/` 數出每個成員被幾個整局差分案例、幾個 golden 場景進入（0 的成員在完整路徑會成為「只做靜態 review」的候選）。
+
+輸出在 `workspace/rewrite_run/census/`（每次先清空）：`units.tsv`（每個單位一列：`n unit ticket level members rc left problems script_kinds rewriter_kinds no_case no_golden`）、`members.tsv`（每個成員一列：`unit member left cases golden`）、`detail/<單位>.txt`（試跑的完整輸出）、`summary.txt`（結束碼、`LEFT` 原因、差異種類的筆數，試跑不乾淨的單位，沒有案例、沒有場景進入的成員數；名單在 `members.tsv`）。試跑的耗時寫在輸出目錄自己的 `times.tsv`，不進正式的耗時紀錄。它只列事實：哪個單位有問題、怎麼處理，由讀的人決定。
+
+## problems.py
+
+```
+python tools/rewrite_run/problems.py report   --unit U --role R --scope unit|process --text T
+python tools/rewrite_run/problems.py reports
+python tools/rewrite_run/problems.py add      --text T [--found U]
+python tools/rewrite_run/problems.py fix      --n N --commit C
+python tools/rewrite_run/problems.py affected --fix C
+python tools/rewrite_run/problems.py revisit  --n N --units U1,U2
+python tools/rewrite_run/problems.py verified --unit U --note T
+python tools/rewrite_run/problems.py check
+```
+
+- **回報**（任何 agent、任何 worktree）：`report` 把一則問題寫進共用快取的 `rewrite_run/reports.tsv`（`time unit role scope text`；環境變數 `FD2_REWRITE_REPORTS` 可改位置，測試用），`reports` 印出全部。回報只是線索，工具不判斷它成不成立。
+- **帳本** `.scratch/src-ghidra-refine-run/phase3_problems.tsv`（`n status found fix revisit text`）：處理回報的人確認問題成立後以 `add` 記一則（印出編號，`status` 是 `open`），修正後以 `fix` 記下修正的 commit（`status` 改成 `fixed`）。以下的指令都在主工作目錄執行，並在兩條佇列共用的 commit 鎖內 commit 帳本。
+- **受影響的單位**：`affected --fix C` 列出每個已合併的單位（每列 `單位 had_fix 路徑 所接的主線 commit 合併的 commit`）：它最新一次合併的 `Rewrite-Base` 已包含修正 C 時 `had_fix` 是 `yes`，不包含是 `no`，合併 commit 沒有 `Rewrite-Base`（這個 trailer 出現之前合併的）是 `unknown`。這只是事實；哪些單位真的受影響、要不要重看，由判斷者依問題的內容逐一決定。
+- **要求重看**：`revisit --n N --units ...` 把單位記進該則的 `revisit` 欄，commit 帶每個單位一個 `Revisit-Unit` trailer 與 `Revisit-Problem: N`。此後這些單位依「已完成的判定」回到未完成，下一次 `plan.py` 把它們放回派工並把問題寫進工作包。還沒合併的單位（改寫到一半、或已送件還在佇列中）也可以點名：它的工作包同樣列出問題，要從接上這個要求的 worktree 送件、合併才解除。
+- **不需要改動**：改寫者重看後確認不用改時，`verified --unit U --note 依據` 把依據記進 `.scratch/src-ghidra-refine-run/phase3_revisit_verified.tsv`（`n unit note`，每則待重看的問題一列），commit 帶 `Revisit-Verified: U`。
+- **結案檢查**：`check` 在帳本還有 `open` 的問題、或還有單位待重看時列出並以 exit 1 結束；第 3 階段結案時要是 exit 0。
 
 ## rename.py
 
@@ -105,12 +153,16 @@ python tools/rewrite_run/test_merge_queue.py [-k Unit|Queue]
 python tools/rewrite_run/test_ghidra_sync.py [-k Ops|Live]
 python tools/rewrite_run/test_rename.py [-k Text|Live]
 python tools/rewrite_run/test_plan.py
+python tools/rewrite_run/test_problems.py
+python tools/rewrite_run/test_census.py
 ```
 
 輸出都寫到 `workspace/rewrite_run/test/`，每次先清空。需要 DOSBox-X、Watcom 或 Ghidra 的測試以 WMI 開獨立的 process 執行。
 
-- `test_rewrite_wf.py`（V8，不需要其他東西）：全部單位完成、同時改寫不超過 `concurrency`、合併與對齊各最多一個；Ghidra 對齊很慢時合併照常進行；提出請求的單位暫停期間其他單位照常合併、審核後同一單位再派一次、暫停不占名額也不超過上限；`conflict`、`rerun`、`full_path` 各交回改寫者一次後合併；里程碑在合併數到達倍數時停下、當時沒有單位在改寫、之後繼續；續跑時已完成的單位不再派、已合併沒有對齊的只做對齊；改寫者與對齊者回報 Ghidra 卡死時，重啟都在沒有單位對齊時進行、卡住的對齊重派一次；審核翻案讓已完成的單位再改寫、合併、對齊一次，不是這次單位的名稱被略過；每個單位都記到各階段與兩條佇列的等待時間，提出請求的單位另有等審核的時間；永遠失敗的單位重派一次後放棄；`tickets`、`only`、`limit` 的篩選。
-- `test_merge_queue.py`：`Unit` 為 baseline 註記的改寫（真實的 `baseline_hash.txt` 換掉雜湊後其餘註記逐行不變，合併佇列的註記行只有一行、記最後一次合併）、「只做靜態 review」清單的寫入（兩個單位互不覆蓋、同一函式以最新為準）、header 與資料物件紀錄的判定、資料區段名稱、耗時紀錄的寫入、拒絕與彙總。`Queue` 在不進 main 的實驗主線分支（暫存的 worktree）上以四個暫存的單位 worktree 實際建置：第一個直接快轉、再合併一次不做任何事；第二個 rebase 到第一個之後、沒有交集而合併，兩個單位的區塊涵蓋名單與靜態 review 清單都留著、行為修正寫進訊息；這兩次合併的 commit 各帶自己建置的 baseline（`baseline_hash.txt` 第一個字等於共用快取另行建置該 commit 的 sha256、與合併前不同，`baseline_eq.json` 等於 `eqcheck` 對它算出的內容，主線 checkout 沒有留下未 commit 的改動）；第三個與第一個改同一個函式而回報 `rerun`、主線不動、舊送件失效、`returned.json` 列出交集的函式，不加 `--gates-rerun` 的重新送件被拒、加了才收件並記錄，之後合併；第四個改了第一個新讀取的資料、又改了第二個改過的函式，回報 `full_path` 並一併列出交集；每一步的耗時都記錄、可依單位彙總；送件在沒有 commit、有未 commit 的改動、理由或函式名不合法、單位自己改了 baseline 時拒絕；空的 commit 路徑清單被拒。
-- `test_ghidra_sync.py`：`Ops` 在自建的小 src/ 上驗證操作與表達不了的每種情形、型別描述的轉換與可否建立，以及真實 src/ 的 plate 等於標頭。`Live` 對執行中的 Ghidra：`probe` 寫入一個函式後，同一個 transaction 中收集的事實以 `ghidra_align` 比對，腳本的差異種類全部消失、剩下的差異原本就有、參數名與 src/ 相同，之後即時重收的事實與寫入前相同；最後一步故意失敗時整個回滾（再試跑仍是同樣的變更）；不存在的函式、型別、名稱與未知的操作都列為問題。測試前後匯出的快照逐 byte 相同。
+- `test_rewrite_wf.py`（V8，不需要其他東西）：全部單位完成、同時改寫不超過 `concurrency`、合併與對齊各最多一個；Ghidra 對齊很慢時合併照常進行；提出請求的單位暫停期間其他單位照常合併、審核後同一單位再派一次、暫停不占名額也不超過上限；`conflict`、`rerun`、`full_path` 各交回改寫者一次後合併；里程碑在合併數到達倍數時停下、當時沒有單位在改寫、之後繼續；續跑時已完成的單位不再派、已合併沒有對齊的只做對齊；改寫者與對齊者回報 Ghidra 卡死時，重啟都在沒有單位對齊時進行、卡住的對齊重派一次；審核翻案讓已完成的單位再改寫、合併、對齊一次，不是這次單位的名稱被略過；每個單位都記到各階段與兩條佇列的等待時間，提出請求的單位另有等審核的時間；永遠失敗的單位重派一次後放棄；`tickets`、`only`、`limit` 的篩選；`strict` 時一則 `process` 範圍的回報就停止派工、進行中的單位照常完成、沒派的維持未開始，`repeat` 時第二則才停，不認得的 `halt` 被拒；單位被放棄也停止派工，停止後被合併佇列交回的單位是 `stopped` 不是放棄；待重看的單位回答不需要改動時只派改寫者與「重看確認」、不合併，有改動時照常走兩條佇列，不在待重看名單的單位回答 `verified` 會重派；在佇列中被翻案的單位走完佇列後再改寫、合併、對齊一次。
+- `test_merge_queue.py`：`Unit` 為 baseline 註記的改寫（真實的 `baseline_hash.txt` 換掉雜湊後其餘註記逐行不變，合併佇列的註記行只有一行、記最後一次合併）、「只做靜態 review」清單的寫入（兩個單位互不覆蓋、同一函式以最新為準）、header 與資料物件紀錄的判定、資料區段名稱、耗時紀錄的寫入、拒絕與彙總。`Queue` 在不進 main 的實驗主線分支（暫存的 worktree）上以四個暫存的單位 worktree 實際建置：第一個直接快轉、再合併一次不做任何事；第二個 rebase 到第一個之後、沒有交集而合併，兩個單位的區塊涵蓋名單與靜態 review 清單都留著、行為修正寫進訊息；這兩次合併的 commit 各帶自己建置的 baseline（`baseline_hash.txt` 第一個字等於共用快取另行建置該 commit 的 sha256、與合併前不同，`baseline_eq.json` 等於 `eqcheck` 對它算出的內容，主線 checkout 沒有留下未 commit 的改動）；第三個與第一個改同一個函式而回報 `rerun`、主線不動、舊送件失效、`returned.json` 列出交集的函式，不加 `--gates-rerun` 的重新送件被拒、加了才收件並記錄，之後合併；第四個改了第一個新讀取的資料、又改了第二個改過的函式，回報 `full_path` 並一併列出交集；每一步的耗時都記錄、可依單位彙總；送件在沒有 commit、有未 commit 的改動、理由或函式名不合法、單位自己改了 baseline 時拒絕；空的 commit 路徑清單被拒；每個合併 commit 的 `Rewrite-Base` 是送件時所接的主線 commit、`Rewrite-Path` 是走的路徑；已合併的單位被 `problems.py revisit` 要求重看後不再算已合併，它在新的主線上再送件可以再合併一次、合併後待重看清單清空。
+- `test_ghidra_sync.py`：`Ops` 在自建的小 src/ 上驗證操作與表達不了的每種情形、試跑被拒的函式改列 `LEFT` 而其餘照寫（問題不是指向清單中的函式操作時維持拒絕）、型別描述的轉換與可否建立，以及真實 src/ 的 plate 等於標頭。`Live` 對執行中的 Ghidra：`probe` 寫入一個函式後，同一個 transaction 中收集的事實以 `ghidra_align` 比對，腳本的差異種類全部消失、剩下的差異原本就有、參數名與 src/ 相同，之後即時重收的事實與寫入前相同；最後一步故意失敗時整個回滾（再試跑仍是同樣的變更）；不存在的函式、型別、名稱與未知的操作都列為問題。測試前後匯出的快照逐 byte 相同。
 - `test_rename.py`：`Text` 在自建的小 tree 上驗證完整識別字取代、紀錄檔改名、名單不在文字取代範圍、各種拒絕都不改任何檔。`Live` 在 HEAD 的暫存 worktree 中改名一個紀錄有寫到、不是重疊對象（點名時 Ghidra 仍是舊名）的 `data_fd2_` 全域（Ghidra 以 `probe` 回滾）：舊名在 src/ 與紀錄中零殘留、建置的機器碼與 HEAD 相同、worktree 的點名（`--overlap --transcribed`）通過、`ghidra_align` 在 probe 的事實與 worktree 的 src/ 上得到的差異（換成新名後）與即時事實加 HEAD 的 src/ 完全相同；另一個 worktree 中改名一個函式（不動 Ghidra）：紀錄檔改名、golden 與區塊涵蓋名單改用新名、`golden_cov.py select` 以新名找得到原本的場景。測試前後的快照逐 byte 相同。
-- `test_plan.py`（約 8 分鐘）：單位與成員等於第 1 階段 git 歷史中每個 `Classify-Unit` 第一次 commit 放進的紀錄檔（沒有檔案的 commit 依訊息的函式數為 1 時就是單位本身，每個單位都核對函式數）；票與計算類標記等於另一套逐行讀法的結果，三張票互不重疊、合起來是全部單位，成員正好是每個有函式層級判斷的函式各一次；第 36 張的每一則後續事項與每一列殘留提醒正好出現在依封閉事實該有的工作包、`unassigned.tsv` 是空的；src/ 沒有定義的成員（以另一套正規式掃描）正好列在工作包中；注入不屬於任何成員的提醒與不點名任何成員的後續事項時被列為未分派；資料檔的格式。
+- `test_problems.py`（暫存的 git repository，不需要其他東西）：要求重看後單位在兩條佇列都回到未完成，要求之前送出的那一份或沒有 `Rewrite-Base` 的合併不算處理過，從接上要求的 commit 再合併後只算已合併、再對齊後才全部完成；已合併而還沒對齊的單位記為不需要改動之後仍然要對齊；兩則問題點名同一個單位時工作包要列的編號、`verified` 寫下每一則的依據並讓單位回到完成、沒有待重看時拒絕、從未合併的單位不因 `verified` 變成已合併、`verified` 之後再被要求時重新打開；`affected` 以最新一次合併的 `Rewrite-Base` 判斷、沒有 trailer 的是 `unknown`；回報的寫入與拒絕；`Rewrite-Path` 的規則；這個 repository 的歷史在沒有待重看單位時，新舊兩種判定結果相同。
+- `test_census.py`：試跑輸出的解析（`LEFT`、`PROBLEM`、差異種類與歸屬）、`ghidra_sync.py` 寫出的每一種 `LEFT` 原因在彙總中各自成一類、兩份涵蓋名單的計數、彙總的內容、真實名單與資料檔的讀取。
+- `test_plan.py`（約 8 分鐘）：單位與成員等於第 1 階段 git 歷史中每個 `Classify-Unit` 第一次 commit 放進的紀錄檔（沒有檔案的 commit 依訊息的函式數為 1 時就是單位本身，每個單位都核對函式數）；票與計算類標記等於另一套逐行讀法的結果，三張票互不重疊、合起來是全部單位，成員正好是每個有函式層級判斷的函式各一次；第 36 張的每一則後續事項與每一列殘留提醒正好出現在依封閉事實該有的工作包、`unassigned.tsv` 是空的；src/ 沒有定義的成員（以另一套正規式掃描）正好列在工作包中；注入不屬於任何成員的提醒與不點名任何成員的後續事項時被列為未分派；注入待重看的問題與先前的回報時，正好出現在被點名單位的工作包，其他工作包沒有這兩節；資料檔的格式，其中 `merged`、`aligned`、`revisit` 等於「已完成的判定」與帳本算出的結果。

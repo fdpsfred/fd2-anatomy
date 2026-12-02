@@ -71,6 +71,20 @@ class Ops(unittest.TestCase):
         (d / "small.c").write_text(SMALL, encoding="utf-8", newline="\n")
         cls.src = ga.parse_src(d)
 
+    def test_refused_functions_are_left_and_the_others_written(self):
+        ops = [{"op": "function", "name": "fd2_a"}, {"op": "function", "name": "fd2_b"}, {"op": "function", "name": "fd2_c"}]
+        kept, left = GS.split_refused(ops, ["#1 function: DuplicateNameException: Parameter name conflicts with a "
+                                            "symbol within function named 'x'", "#1 function: again"])
+        self.assertEqual([o["name"] for o in kept], ["fd2_a", "fd2_c"])
+        self.assertEqual(len(left), 1)
+        self.assertTrue(left[0].startswith("fd2_b: Ghidra refuses the signature of src/ (DuplicateNameException"), left)
+        self.assertEqual(GS.split_refused(ops, []), (ops, []))
+        # a problem that names no function operation of the list keeps the trial refused
+        for bad in ("#7 function: x", "#0 rename: x", "something else"):
+            self.assertEqual(GS.split_refused(ops, ["#1 function: y", bad]), (ops, []), bad)
+        kept, left = GS.split_refused(ops[:1], ["#0 function: y"])
+        self.assertEqual((kept, len(left)), ([], 1))
+
     def test_descriptors(self):
         self.assertEqual(GS.enum_desc("u1{team}"), "enum:team:1")
         self.assertEqual(GS.enum_desc("ptr(s2{dir})"), "ptr(enum:dir:2)")

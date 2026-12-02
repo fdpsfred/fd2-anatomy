@@ -298,6 +298,37 @@ class Queue(unittest.TestCase):
         units = {k for k, _, _, _ in C.summarize(rows, "unit")}
         self.assertTrue({"rr_test_a", "rr_test_b", "rr_test_c", "rr_test_d"} <= units)
 
+        # every merge commit names the mainline commit its gates ran on and its path
+        import problems as P
+        got = {m["unit"]: (m["base"], m["path"]) for m in P.merges(self.main, MAIN_BRANCH)}
+        self.assertEqual(got["rr_test_a"], (tip0, "full"))
+        self.assertEqual(got["rr_test_b"], (tip0, "full"))          # submitted on tip0, rebased by the merge
+        self.assertEqual(got["rr_test_c"], (tip_b, "full"))
+
+        # a is asked to be looked at again: it is not merged any more, and its next submission merges
+        n = P.add(self.main, "rr test: a problem that reaches rr_test_a", "rr_test_c")
+        P.revisit(self.main, n, ["rr_test_a"])
+        self.assertNotIn("rr_test_a", C.done_units(self.main, C.MERGE_TRAILER, MAIN_BRANCH))
+        self.assertIn("rr_test_c", C.done_units(self.main, C.MERGE_TRAILER, MAIN_BRANCH))
+        tip_r = C.git(self.main, "rev-parse", "HEAD").stdout.strip()
+        C.git(self.wt["a"], "rebase", MAIN_BRANCH)
+        t = (self.wt["a"] / cur).read_text(encoding="utf-8")
+        start = t.index("void fd2_cursor_move_left(void)")
+        end = t.index("\n}\n", start)
+        (self.wt["a"] / cur).write_text(t[:end] + "\n    data_fd2_battle_teleport_dest_world_x = 3;" + t[end:],
+                                        encoding="utf-8", newline="\n")
+        self.commit("a", "rr test a, looked at again")
+        sa2 = Q.submit("rr_test_a", self.wt["a"], MAIN_BRANCH, False, [])
+        self.assertEqual(sa2["base"], tip_r)
+        out, notes = Q.merge("rr_test_a", MAIN_BRANCH, self.main, self.wt["a"])
+        self.assertEqual(out, "merged", notes)
+        self.assertNotIn("already merged", notes)
+        self.assertIn("rr_test_a", C.done_units(self.main, C.MERGE_TRAILER, MAIN_BRANCH))
+        self.assertEqual(P.pending(self.main, MAIN_BRANCH), {})
+        got = {m["unit"]: (m["base"], m["path"]) for m in P.merges(self.main, MAIN_BRANCH)}
+        self.assertEqual(got["rr_test_a"], (tip_r, "full"))
+        self.assertEqual(C.git(self.main, "status", "--porcelain", "--", ".scratch").stdout.strip(), "")
+
     def test_mainline_moves_during_merge(self):
         """The Ghidra queue commits on the mainline while a merge builds (it did in the stage-3 pilot):
         over its commits the branch moves without building again; over anything else it goes round."""

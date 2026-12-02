@@ -13,9 +13,12 @@ export const meta = {
 // args: { plan: '<repo>/workspace/rewrite_run/plan/units.wf.js', tickets: [36, 63, 64] (which tickets' units),
 //         concurrency: 4 (units being rewritten at once), limit: <units dispatched this run>, only: [unit names],
 //         milestone: 100 (merged units between milestones; 0 = none),
+//         halt: 'strict' (default: the first trouble stops dispatching) | 'repeat' (the second does); trouble =
+//               a unit given up at any stage, or an agent reporting a problem that may hold for other units,
 //         dry: <test mode, no agent: { request: [unit], conflict: [unit], rerun: [unit], full_path: [unit],
-//               ghidra_down: [unit], fail: [unit], slow_ghidra: [unit] } make those units answer so once
-//               (fail: always); every other step succeeds> }
+//               ghidra_down: [unit], fail: [unit], slow_ghidra: [unit], verified: [unit],
+//               process_problem: [unit] } make those units answer so once (fail: always); every other step
+//               succeeds> }
 const data = await workflow({ scriptPath: args.plan })
 const N = data.total
 const CAP = args.concurrency || 4
@@ -24,6 +27,9 @@ const MILESTONE = args.milestone === undefined ? 100 : args.milestone
 const TICKETS = new Set(args.tickets || [36, 63, 64])
 const ONLY = args.only ? new Set(args.only) : null
 const DRY = args.dry || null
+const HALT_AT = args.halt === 'repeat' ? 2 : 1
+if (args.halt && !['strict', 'repeat'].includes(args.halt)) throw new Error(`halt: ${args.halt}`)
+const REVISIT = data.revisit || {}      // unit -> ledger problems it is to be looked at again for (problems.py)
 const PK = data.packages
 const merged = new Set(data.merged)
 const aligned = new Set(data.aligned)
@@ -33,8 +39,12 @@ if (ONLY) for (const o of ONLY) if (!data.units.some(u => u.unit === o)) throw n
 // The Workflow runtime refuses scripts that read the clock or draw random numbers (resume replays them), so the
 // script keeps no time: run_report.py takes every agent's start, end and tokens from the run's transcript and
 // derives the waits between a unit's agents. It parses the labels below, `<role> [n/N ]<unit>` (LABEL).
-const LABEL = { rewrite: '改寫', merge: '合併', align: 'Ghidra 對齊', review: '審核請求', milestone: '里程碑', restart: 'Ghidra 檢查／重啟' }
-const state = new Map()        // unit -> rewriting | paused | queued_merge | merging | queued_ghidra | aligning | done | failed
+const LABEL = { rewrite: '改寫', merge: '合併', verify: '重看確認', align: 'Ghidra 對齊', review: '審核請求', milestone: '里程碑', restart: 'Ghidra 檢查／重啟' }
+const state = new Map()        // unit -> rewriting | paused | queued_merge | merging | queued_ghidra | aligning | done | failed | stopped
+const verifiedNote = new Map() // unit looked at again with nothing to change -> the rewriter's grounds
+const redoLater = new Map()    // unit overturned while in a queue -> why: back to rewriting once it is through
+const reported = []            // {unit, role, scope, text}: what agents reported about the process
+const troubles = []            // what counts toward halting
 const notes = new Map()        // unit -> what the next rewriter dispatch must know
 const times = new Map()        // unit -> {stage: seconds the agents report themselves}
 const labels = []              // dry: every label an agent would have had
@@ -46,7 +56,8 @@ let dispatched = 0, mergedCount = merged.size, restarts = 0
 let maxRewriting = 0, maxMerging = 0, maxAligning = 0, mergeWhileAligning = 0
 const redone = []
 let restartsWhileAligning = 0, milestones = 0, milestoneAt = [], rewritingAtMilestone = 0
-let stopAll = null
+let stopAll = null         // why no new unit is dispatched any more (in flight and queued work finishes)
+let ghidraDead = false     // Ghidra could not be restarted: nothing more is aligned
 const mergeQ = [], ghidraQ = [], requestQ = []
 let merging = 0, aligning = 0, restarting = null, inMilestone = null
 let nextMilestone = MILESTONE ? (Math.floor(mergedCount / MILESTONE) + 1) * MILESTONE : Infinity
@@ -75,21 +86,38 @@ const RESULT = {
     work_seconds: { type: 'integer', description: '自己量的工作時間（不含等待）' },
     wait_seconds: { type: 'integer', description: '自己量的等待時間（DOSBox-X 名額、鎖）' },
     redo: { type: 'array', items: { type: 'string' }, description: '審核者：意義被推翻而要重看的已改寫單位' },
+    problems: { type: 'string', description: '流程、工具、工作包、關卡文件或先前紀錄的問題（不是這個單位本身的工作）；沒有就空字串' },
+    problem_scope: { type: 'string', enum: ['none', 'unit', 'process'], description: 'problems 的範圍：none 沒有問題；unit 只關係這個單位；process 可能也影響其他單位' },
   },
-  required: ['status', 'commit', 'message', 'request', 'work_seconds', 'wait_seconds', 'redo'],
+  required: ['status', 'commit', 'message', 'request', 'work_seconds', 'wait_seconds', 'redo', 'problems', 'problem_scope'],
+}
+
+// Trouble stops the dispatch of new units (the rewrites in flight finish, both queues drain): the run comes
+// back to whoever launched it with what was reported, to be fixed before the next launch.
+function trouble(why) {
+  troubles.push(why)
+  log(`問題 ${troubles.length}：${why}`)
+  if (troubles.length >= HALT_AT && !stopAll) { stopAll = `停止派工（${troubles.length} 個問題）：${troubles.join('；')}`; log(stopAll); notify() }
+}
+
+function giveUp(u, why) {
+  state.set(u, 'failed')
+  failed.set(u, why)
+  trouble(`${u} 被放棄：${why}`)
 }
 
 const COMMON = `規則：
 - 遵守 CLAUDE.md；不讀 legacy/。所有回覆與紀錄用繁體中文，src/ 與 Ghidra 一律英文（rebuild_info/src_conventions.md）。
 - 每一筆語意判斷都由你讀 asm 決定；腳本只產證據。
-- Ghidra MCP 逾時或連不上：不要自己重啟，保留已做的工作，回傳 status=ghidra_down。`
+- Ghidra MCP 逾時或連不上：不要自己重啟，保留已做的工作，回傳 status=ghidra_down。
+- 流程、工具、工作包、關卡文件或先前紀錄有問題時（不是這個單位本身的工作；例如工具算錯、關卡文件與工具不一致、單位的分法讓關卡過不了、紀錄與 asm 不符而影響別的函式）：執行 \`python tools/rewrite_run/problems.py report --unit <單位> --role <你的角色> --scope unit|process --text "<一段說明，附位址或檔名>"\`（可能也影響其他單位就用 process），並把同一段放在回傳的 problems、範圍放在 problem_scope；沒有問題時 problems 空字串、problem_scope=none。問題擋住工作時不要繞過，也不要改做較少的事：回傳 status=failed。`
 
 function rewritePrompt(u) {
   const note = notes.get(u.unit)
   return `你是 FD2 逆向工程專案第 3 階段「逐函式改寫」的改寫者（第 ${u.ticket} 張），負責單位 \`${u.unit}\`（順序 ${u.n}/${N}），成員：${u.members.map(m => '`' + m + '`').join('、')}。
-${note ? `\n**這次是續做**：${note}\n` : ''}
+${note ? `\n**這次是續做**：${note}\n` : ''}${REVISIT[u.unit] ? `\n**這次是重看**：這個單位已改寫並合併過；問題帳本第 ${REVISIT[u.unit].join('、')} 則修正後，它被認定可能受影響。依工作包「要重看的問題」一節逐則重看：要改就改正並重新走關卡與送件；確認不需要任何改動時不送件，回傳 status=verified，message 寫明每一則的依據。\n` : ''}
 ${COMMON}
-- 只在自己的 worktree 工作：沒有就執行 \`python tools/rewrite_run/merge_queue.py worktree add --unit ${u.unit}\`（印出路徑），之後所有改動、建置、測試、commit 都在那裡。不碰主工作目錄。
+- 只在自己的 worktree 工作：沒有就執行 \`python tools/rewrite_run/merge_queue.py worktree add --unit ${u.unit}\`（印出路徑），之後所有改動、建置、測試、commit 都在那裡。不碰主工作目錄。worktree 已經存在時，先把它接上主線最新的 commit（\`git rebase main\`），工具與關卡文件才是最新的。
 - 不改 Ghidra：這一步只用唯讀的 MCP 呼叫；Ghidra 的修改在合併後由 Ghidra 對齊佇列做。
 - 不自行新增或改動全域詞彙（header 的型別、欄位、常數、全域名稱）：需要時把請求全文放在回傳的 request，回傳 status=request 後停下（這個單位會暫停，審核通過後再派你續做）。
 
@@ -108,6 +136,14 @@ function mergePrompt(u) {
   return `FD2 專案第 3 階段的合併佇列：在主工作目錄執行 \`python tools/rewrite_run/merge_queue.py merge --unit ${u.unit}\`，不做其他任何事（不改檔、不改 Ghidra）。回傳 status 為它最後一行「outcome <word>」的 word（merged、conflict、build、full_path、rerun），message 為它印出的說明；指令本身出錯（例外）時 status=failed 並附錯誤。${COMMON}`
 }
 
+function verifyPrompt(u, note) {
+  return `FD2 專案第 3 階段：單位 \`${u.unit}\` 依問題帳本重看後，改寫者確認不需要改動。在主工作目錄執行下面兩個指令，不做其他任何事：
+1. \`python tools/rewrite_run/problems.py verified --unit ${u.unit} --note "<改寫者的依據，一行>"\`，依據如下：
+${note}
+2. \`python tools/rewrite_run/merge_queue.py worktree remove --unit ${u.unit}\`（這個單位的 worktree 不存在時略過）。
+回傳 status=done 與第 1 個指令印出的 commit；指令出錯時 status=failed 並附錯誤。${COMMON}`
+}
+
 function alignPrompt(u, n) {
   return `你是 FD2 專案第 3 階段的改寫者，現在做單位 \`${u.unit}\`（成員 ${u.members.map(m => '`' + m + '`').join('、')}）合併後的 Ghidra 對齊。這是 Ghidra 對齊佇列，同一時間只有你改 Ghidra。在主工作目錄：
 1. \`python tools/rewrite_run/ghidra_sync.py apply --unit ${u.unit} --members ${u.members.join(',')}\`：腳本依 src/ 寫入簽章、呼叫慣例與 plate（失敗時整個回滾），印出剩下的差異；LEFT 列出的是腳本寫不了、由你處理的函式。
@@ -124,7 +160,7 @@ ${r.text}
 
 ${COMMON}
 - 依 rebuild_info/records/_index.md「requests/」一節把請求寫成 rebuild_info/records/requests/<下一個編號>-<主題>.md（編號接在現有最大編號後），獨立讀 asm 審核。
-- 通過：在主工作目錄改 header（與資料物件紀錄）；改名以 \`python tools/rewrite_run/rename.py 舊名 新名\` 轉錄到 src/、紀錄、名單與 Ghidra（你在 Ghidra 對齊佇列的時段內，同一時間只有你改 Ghidra），建置與 rollcall 通過後存檔 Ghidra、以 tools/ghidra_snapshot/ 匯出快照，連同請求紀錄一起 commit。意義被推翻時列出受影響且已改寫的單位放進 redo，並在 message 給使用者白話摘要。
+- 通過：在主工作目錄改 header（與資料物件紀錄）；改名以 \`python tools/rewrite_run/rename.py 舊名 新名\` 轉錄到 src/、紀錄、名單與 Ghidra（你在 Ghidra 對齊佇列的時段內，同一時間只有你改 Ghidra），建置與 rollcall 通過後存檔 Ghidra、以 tools/ghidra_snapshot/ 匯出快照，連同請求紀錄一起 commit。意義被推翻時列出受影響且已改寫的單位放進 redo，並在 message 給使用者白話摘要；這些單位（不論合併了沒有）要記進問題帳本，兩條佇列才會讓它再走一次：\`python tools/rewrite_run/problems.py add --text "<翻案的內容與依據>" --found ${r.unit}\`（印出編號 N），再 \`python tools/rewrite_run/problems.py fix --n N --commit <你改 header 的 commit>\` 與 \`python tools/rewrite_run/problems.py revisit --n N --units <單位,單位>\`。
 - 退回：在請求紀錄寫明理由並 commit。
 回傳 status=approved 或 rejected。`
 }
@@ -147,15 +183,18 @@ async function dryAgent(role, u) {
   const key = `${role}:${u}`
   const k = (calls.get(key) || 0) + 1
   calls.set(key, k)
-  const base = { commit: 'dry', message: 'dry', request: '', work_seconds: 1, wait_seconds: 0, redo: [] }
+  const base = { commit: 'dry', message: 'dry', request: '', work_seconds: 1, wait_seconds: 0, redo: [], problems: '', problem_scope: 'none' }
   const once = (list) => (DRY[list] || []).includes(u) && k === 1
   if (role === 'rewrite') {
     await ticks(5)
     if ((DRY.fail || []).includes(u)) return { ...base, status: 'failed' }
     if (once('ghidra_down')) return { ...base, status: 'ghidra_down' }
     if (once('request')) return { ...base, status: 'request', request: `rename for ${u}` }
+    if (once('verified')) return { ...base, status: 'verified' }
+    if (once('process_problem')) return { ...base, status: 'submitted', problems: `tool problem seen by ${u}`, problem_scope: 'process' }
     return { ...base, status: 'submitted' }
   }
+  if (role === 'verify') { await ticks(2); return { ...base, status: 'done' } }
   if (role === 'merge') {
     await ticks(3)
     for (const o of ['conflict', 'rerun', 'full_path']) if (once(o)) return { ...base, status: o }
@@ -179,6 +218,10 @@ async function call(role, u, prompt, label, ph) {
     r = DRY ? await dryAgent(role, u) : await agent(prompt, { label, phase: ph, schema: RESULT })
   } catch (e) { r = null }
   if (u && r) { mark(u, role + '_agent_work', r.work_seconds || 0); mark(u, role + '_agent_wait', r.wait_seconds || 0) }
+  if (r && r.problems && r.problem_scope !== 'none') {
+    reported.push({ unit: u, role, scope: r.problem_scope, text: r.problems })
+    if (r.problem_scope === 'process') trouble(`${u || role}（${LABEL[role]}）回報可能影響其他單位的問題：${r.problems}`)
+  }
   return r
 }
 
@@ -191,7 +234,7 @@ async function restartGhidra() {
     restartsWhileAligning += aligning   // stays 0 unless the wait above is broken
     const r = await call('restart', '', RESTART_PROMPT, LABEL.restart, 'Ghidra')
     restarts++
-    if (!r || r.status === 'failed') { stopAll = 'Ghidra 重啟失敗：' + (r ? r.message : '沒有回應'); log(stopAll) }
+    if (!r || r.status === 'failed') { ghidraDead = true; stopAll = 'Ghidra 重啟失敗：' + (r ? r.message : '沒有回應'); log(stopAll) }
     restarting = null
   })()
   return restarting
@@ -213,6 +256,10 @@ async function rewriteUnit(u) {
     state.set(u.unit, 'between')
     notify()
     if (r && r.status === 'submitted') { notes.delete(u.unit); state.set(u.unit, 'queued_merge'); mergeQ.push(u); return }
+    if (r && r.status === 'verified' && REVISIT[u.unit]) {
+      // looked at again, nothing to change: the note is committed in the merge queue's turn (one commit at a time)
+      notes.delete(u.unit); verifiedNote.set(u.unit, r.message); state.set(u.unit, 'queued_merge'); mergeQ.push(u); return
+    }
     if (r && r.status === 'request') {
       state.set(u.unit, 'paused')
       const done = new Promise(res => requestQ.push({ unit: u.unit, text: r.request, res }))
@@ -229,8 +276,19 @@ async function rewriteUnit(u) {
     // alone must not come back as a lesser rewrite)
     notes.set(u.unit, `前一位改寫者回報無法完成（${r ? r.status : '沒有回應'}）：${r ? r.message : ''}。先依 asm 核對他的理由；理由成立就同樣回傳 failed 並說明，不要改做較少的事。`)
   }
-  state.set(u.unit, 'failed')
-  failed.set(u.unit, 'rewriter gave up')
+  // halted: the unit is not given up, its worktree keeps what was done and the next launch goes on from it
+  if (stopAll && fails < 2 && downs <= 5 && partials <= 6) { state.set(u.unit, 'stopped'); return }
+  giveUp(u.unit, 'rewriter gave up')
+}
+
+// a finished (or given up) unit whose meaning was overturned goes through rewriting and both queues again
+function putBack(ru, why) {
+  aligned.delete(ru.unit)
+  failed.delete(ru.unit)
+  notes.set(ru.unit, `詞彙補充請求翻案（${why}）：這個單位已改寫，依翻案後的意義重看並改正，重新走關卡與兩條佇列。`)
+  if (merged.has(ru.unit)) { merged.delete(ru.unit); mergedCount-- }
+  state.set(ru.unit, 'resuming')
+  runUnit(ru)
 }
 
 async function mergeLoop() {
@@ -241,6 +299,17 @@ async function mergeLoop() {
     maxMerging = Math.max(maxMerging, merging)
     if (aligning > 0) mergeWhileAligning++
     state.set(u.unit, 'merging')
+    if (verifiedNote.has(u.unit)) {
+      const v = await call('verify', u.unit, verifyPrompt(u, verifiedNote.get(u.unit)), `${LABEL.verify} ${u.unit}`, 'Merge')
+      verifiedNote.delete(u.unit)
+      merging--
+      if (v && v.status === 'done') {
+        merged.add(u.unit); mergedCount++; aligned.add(u.unit); state.set(u.unit, 'done')
+        results.set(u.unit, `${u.unit} verified ${v.commit}`)
+        notify()
+      } else giveUp(u.unit, 'recording the revisit failed: ' + (v ? v.message : 'no answer'))
+      continue
+    }
     const r = await call('merge', u.unit, mergePrompt(u), `${LABEL.merge} ${u.unit}`, 'Merge')
     merging--
     if (r && r.status === 'merged') {
@@ -254,10 +323,7 @@ async function mergeLoop() {
     } else if (r && ['conflict', 'build', 'full_path', 'rerun'].includes(r.status)) {
       notes.set(u.unit, `合併佇列回報 ${r.status}：${r.message}。依 verification.md「合併前」處理（rerun：在已接上主線的分支重跑第 2 項的 3～6；full_path：多出的函式走完整路徑；conflict／build：接上主線、解決後重新建置），完成後再 submit。`)
       runUnit(u)
-    } else {
-      state.set(u.unit, 'failed')
-      failed.set(u.unit, 'merge failed: ' + (r ? r.message : 'no answer'))
-    }
+    } else giveUp(u.unit, 'merge failed: ' + (r ? r.message : 'no answer'))
   }
 }
 
@@ -276,12 +342,10 @@ async function ghidraLoop() {
         const ru = units.find(w => w.unit === x)
         if (!ru) { log(`請求翻案要重看的 ${x} 不是這次的單位`); continue }
         redone.push(x)
-        if (state.get(x) === 'done' || state.get(x) === 'failed') {
-          aligned.delete(x)
-          notes.set(x, `詞彙補充請求翻案（${v.message}）：這個單位已改寫，依翻案後的意義重看並改正，重新走關卡與兩條佇列。`)
-          if (merged.has(x)) { merged.delete(x); mergedCount-- }
-          state.set(x, 'resuming')
-          runUnit(ru)
+        if (state.get(x) === 'done' || state.get(x) === 'failed') putBack(ru, v.message)
+        else if (['queued_merge', 'merging', 'queued_ghidra', 'aligning'].includes(state.get(x))) {
+          // already submitted: it goes back once the queues are through with what it submitted
+          redoLater.set(x, v.message)
         } else {
           const n = notes.get(x)
           notes.set(x, (n ? n + ' ' : '') + `詞彙補充請求翻案（${v.message}），改寫時依翻案後的意義。`)
@@ -296,7 +360,7 @@ async function ghidraLoop() {
     maxAligning = Math.max(maxAligning, aligning)
     state.set(u.unit, 'aligning')
     let r = null
-    for (let k = 0; k < 6 && !stopAll; k++) {
+    for (let k = 0; k < 6 && !ghidraDead; k++) {
       r = await call('align', u.unit, alignPrompt(u, mergeOrder.get(u.unit) || mergedCount), `${LABEL.align} ${u.unit}`, 'Ghidra')
       if (r && r.status === 'ghidra_down') { aligning--; notify(); await restartGhidra(); aligning++; continue }
       break
@@ -308,10 +372,9 @@ async function ghidraLoop() {
       state.set(u.unit, 'done')
       const t = times.get(u.unit) || {}
       results.set(u.unit, `${u.unit} done ${r.commit} ` + Object.entries(t).map(([k, v]) => `${k}=${v}s`).join(' '))
-    } else {
-      state.set(u.unit, 'failed')
-      failed.set(u.unit, 'Ghidra alignment: ' + (r ? r.message : 'no answer'))
-    }
+      if (redoLater.has(u.unit)) { const why = redoLater.get(u.unit); redoLater.delete(u.unit); results.delete(u.unit); putBack(u, why) }
+    } else if (ghidraDead) state.set(u.unit, 'stopped')   // merged; the next launch aligns it
+    else giveUp(u.unit, 'Ghidra alignment: ' + (r ? r.message : 'no answer'))
   }
 }
 
@@ -337,7 +400,7 @@ log(`單位 ${units.length} 個（共 ${N}），已合併 ${merged.size}、已�
 const order = units.filter(u => !state.has(u.unit)).sort((a, b) => a.level - b.level || a.n - b.n)
 kick()
 while (true) {
-  if (mergedCount >= nextMilestone && !inMilestone) {
+  if (mergedCount >= nextMilestone && !inMilestone && !stopAll) {
     // stop dispatching until the rewrites in flight are submitted and both queues are empty
     while (live.size || mergeRunner || ghidraRunner || mergeQ.length || ghidraQ.length || requestQ.length) {
       kick()
@@ -376,6 +439,7 @@ const lines = units.map(u => results.get(u.unit) || `${u.unit} ${state.get(u.uni
 const out = {
   merged: mergedCount, aligned: aligned.size, total: N, stopped: stopAll, units: lines,
   failed: [...failed].map(([unit, why]) => ({ unit, why })),
+  problems: reported, troubles,
   times: Object.fromEntries(times),
 }
 if (DRY) {

@@ -30,7 +30,7 @@ import dosbox_slots  # noqa: E402
 OUT = C.WORKSPACE / "rewrite_run" / "report"
 # label prefixes of rewrite.wf.js (its LABEL), longest first so "Ghidra 對齊" is not read as another role
 ROLES = [("Ghidra 檢查／重啟", "restart"), ("Ghidra 對齊", "align"), ("審核請求", "review"),
-         ("改寫", "rewrite"), ("合併", "merge"), ("里程碑", "milestone")]
+         ("改寫", "rewrite"), ("合併", "merge"), ("重看確認", "verify"), ("里程碑", "milestone")]
 UNITLESS = {"restart", "milestone"}
 # (role and outcome of a unit's agent, role of its next agent) -> what the unit waited for in between
 WAITS = {

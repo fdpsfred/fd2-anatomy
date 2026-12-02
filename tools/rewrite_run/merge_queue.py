@@ -253,6 +253,11 @@ def rebase_build_compare(unit: str, sub: dict, wt: Path, base0: str, tip: str) -
     return outcome, back + [f"on {new_head[:10]}, then submit again with --gates-rerun"]
 
 
+def merge_path(sub: dict) -> str:
+    """fast: the submit compare found everything identical and the unit is no behavior fix (verification.md)."""
+    return "fast" if sub["compare"]["identical"] and not sub["behavior_fix"] else "full"
+
+
 def merge(unit: str, mainline: str, main_dir: Path, wt: Path) -> tuple[str, list[str]]:
     with C.locked(unit, "merge-lock", main_dir / "workspace" / "rewrite_run" / "merge.lock"):
         return merge_locked(unit, mainline, main_dir, wt)
@@ -266,7 +271,7 @@ def merge_locked(unit: str, mainline: str, main_dir: Path, wt: Path) -> tuple[st
     head = C.git(wt, "rev-parse", "HEAD").stdout.strip()
     if C.git(main_dir, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip() != mainline:
         raise SystemExit(f"{main_dir} is not on {mainline}")
-    if unit in C.trailer_units(main_dir, C.MERGE_TRAILER, mainline):
+    if unit in C.done_units(main_dir, C.MERGE_TRAILER, mainline):
         # an earlier run may have stopped at the mainline build: make sure the cache has it
         store_mainline(unit, main_dir, mainline)
         return "merged", ["already merged"]
@@ -337,7 +342,8 @@ def merge_locked(unit: str, mainline: str, main_dir: Path, wt: Path) -> tuple[st
             written.append("baseline")
     msg = (f"tests, rebuild_info/records/review, tools/src_refine/data: 第 3 階段合併 {unit}"
            f"（{'行為修正' if sub['behavior_fix'] else '改寫'}；"
-           f"{'、'.join(written) or '名單與 baseline 沒有變動'}）\n\n{C.MERGE_TRAILER}: {unit}\n{C.ATTRIBUTION}")
+           f"{'、'.join(written) or '名單與 baseline 沒有變動'}）\n\n{C.MERGE_TRAILER}: {unit}\n"
+           f"{C.BASE_TRAILER}: {sub['base']}\n{C.PATH_TRAILER}: {merge_path(sub)}\n{C.ATTRIBUTION}")
     # a pathspec git does not know (the list file before any function went into it) is an error
     paths = [x for x in ("tests/wgd/blocks", "tests/play/functions", STATIC_ONLY.as_posix(),
                          BASELINE_HASH.as_posix(), BASELINE_EQ.as_posix())
@@ -486,7 +492,7 @@ def main(argv: list[str]) -> int:
         for k, kind, n, secs in C.summarize(C.read_times(), a.by):
             print(f"{k}\t{kind}\t{n}\t{secs}")
         return 0
-    print("\n".join(C.trailer_units(a.main_dir, C.MERGE_TRAILER, a.mainline)))
+    print("\n".join(C.done_units(a.main_dir, C.MERGE_TRAILER, a.mainline)))
     return 0
 
 

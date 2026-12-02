@@ -149,6 +149,38 @@ class Plan(unittest.TestCase):
             P.reminders, P.followups_36 = orig_r, orig_f
         self.assertEqual(sorted((s, n) for s, n, _ in d["unassigned"]), [("followup", "998"), ("reminder", "999")])
 
+    def test_revisit_and_reports_go_into_the_package(self):
+        u0, u1 = self.d["units"][0]["unit"], self.d["units"][1]["unit"]
+        ledger = [{"n": "4", "status": "fixed", "found": u1, "fix": "0123456789abcdef", "revisit": u0, "text": "problem four"},
+                  {"n": "9", "status": "open", "found": "-", "fix": "", "revisit": u0, "text": "problem nine"}]
+        reports = [{"time": "2026-01-01T00:00:00", "unit": u1, "role": "rewrite", "scope": "process", "text": "seen by u1"}]
+        orig = P.problems.pending, P.problems.read_ledger, P.problems.read_reports
+        P.problems.pending = lambda repo: {u0: ["4", "9"]}
+        P.problems.read_ledger = lambda repo: ledger
+        P.problems.read_reports = lambda: reports
+        try:
+            stage1 = {"units": [{k: u[k] for k in ("n", "unit", "level", "members", "deps")} for u in self.d["units"]]}
+            out = TEST.parent / "plan_revisit"
+            d = P.plan(out, occ=P.Occurrences(), stage1=stage1)
+        finally:
+            P.problems.pending, P.problems.read_ledger, P.problems.read_reports = orig
+        self.assertEqual(d["revisit"], {u0: ["4", "9"]})
+        t0 = (out / "packages" / f"{u0}.md").read_text(encoding="utf-8")
+        t1 = (out / "packages" / f"{u1}.md").read_text(encoding="utf-8")
+        self.assertIn("## 要重看的問題", t0)
+        self.assertIn("- 第 4 則（修正的 commit 0123456789）：problem four", t0)
+        self.assertIn("- 第 9 則（修正的 commit 尚未修正）：problem nine", t0)
+        self.assertNotIn("## 先前的回報", t0)
+        self.assertNotIn("## 要重看的問題", t1)
+        self.assertIn("- 2026-01-01T00:00:00 rewrite（process）：seen by u1", t1)
+        # the real run: no package has either section unless the ledger or the reports name its unit
+        named = set(P.problems.pending(REPO)) | {r["unit"] for r in P.problems.read_reports()}
+        for p in (TEST / "packages").glob("*.md"):
+            if p.stem not in named:
+                t = p.read_text(encoding="utf-8")
+                self.assertNotIn("## 要重看的問題", t)
+                self.assertNotIn("## 先前的回報", t)
+
     def test_workflow_data(self):
         lines = (TEST / "units.wf.js").read_text(encoding="utf-8").split("\n")
         self.assertEqual(len(lines), 3)
@@ -158,6 +190,10 @@ class Plan(unittest.TestCase):
         self.assertEqual(data["total"], len(self.d["units"]))
         self.assertEqual(data["units"], self.d["units"])
         self.assertEqual(data["packages"], "workspace/rewrite_run/test/plan/packages")
+        self.assertEqual(data["merged"], P.C.done_units(REPO, P.C.MERGE_TRAILER))
+        self.assertEqual(data["aligned"], P.C.done_units(REPO, P.C.ALIGN_TRAILER))
+        self.assertEqual(data["revisit"], P.problems.pending(REPO))
+        self.assertGreaterEqual(len(data["aligned"]), 6)
 
     def test_out_inside_workspace(self):
         with self.assertRaises(SystemExit):
