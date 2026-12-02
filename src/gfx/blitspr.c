@@ -723,9 +723,13 @@ void fd2_scroll_buffer_block_with_wrap(uint32 wrap_param, void *dst_buf,
 /* ----------------------------------------------------------------
  * fd2_decode_dialog_pixel_byte @ 0x4E916 (3 callers)
  *
- * Per-pixel state-machine decoder for the dialog-portrait sprite
- * encoded byte stream. Returns the next pixel together with the
- * remaining run length, packed into one 16-bit value:
+ * Per-pixel state-machine decoder for the run-encoded image byte stream
+ * (enum run_pixel_stream) drawn by fd2_blit_sprite_with_decoded_pixels,
+ * fd2_dialog_sprite_blit_normal and fd2_dialog_sprite_blit_mirrored:
+ * dialog portraits and other dialog/UI panels, and through
+ * fd2_alloc_and_blit_indexed_sprite_chunk also battle panels and turn
+ * banners. Returns the next pixel together with the remaining run
+ * length, packed into one 16-bit value:
  *
  *   bits 15..8 = run_remain (how many MORE pixels reuse this value
  *                after the one being returned now)
@@ -733,10 +737,15 @@ void fd2_scroll_buffer_block_with_wrap(uint32 wrap_param, void *dst_buf,
  *
  * The caller chains calls, feeding each returned value back in as the
  * next `state`, and writes the low byte (pixel) per destination pixel.
+ * All three callers seed the state to 0 once before the whole image
+ * (XOR AX,AX at 0x4E874 / 0x4E8C8 / 0x4E8FA, outside their row loops),
+ * so a run may continue across a row boundary.
  *
- * Binary ABI: state is passed in/out via AX, and the stream cursor is
- * held in ESI and advanced by LODSB across calls (so the cursor must
- * persist between calls). To preserve that side effect in portable C,
+ * Binary ABI: state is passed in/out via AX (AH = run_remain, AL =
+ * pixel), and the stream cursor is held in ESI and advanced by LODSB
+ * across calls (so the cursor must persist between calls). The callers
+ * are hand-written assembly loops; ECX/EDX/EDI are untouched here. To
+ * preserve that side effect in portable C,
  * the cursor is modeled here as an in/out pointer-to-pointer: each
  * stream byte consumed advances *stream by one, exactly as LODSB does.
  *
@@ -744,11 +753,11 @@ void fd2_scroll_buffer_block_with_wrap(uint32 wrap_param, void *dst_buf,
  *   if (run_remain != 0):              -- still inside a run
  *       return ((run_remain - 1) << 8) | pixel   -- no stream read
  *   b = *(*stream)++                   -- read next stream byte
- *   if (b <= 0xC0):
+ *   if (b <= RUN_PIXEL_LITERAL_MAX):   -- unsigned compare (CMP AL,0xC0; JA)
  *       return b                       -- direct pixel, run_remain = 0
- *   else:                              -- b >= 0xC1: run marker
+ *   else:                              -- b >= RUN_PIXEL_TAG_BASE: run tag
  *       next = *(*stream)++            -- read run pixel value
- *       return ((b - 0xC1) << 8) | next
+ *       return ((b - RUN_PIXEL_TAG_BASE) << 8) | next
  *
  * Stream encoding:
  *   bytes 0x00..0xC0 : direct pixel write (193 distinct values).
@@ -757,8 +766,6 @@ void fd2_scroll_buffer_block_with_wrap(uint32 wrap_param, void *dst_buf,
  *                      (b - 0xC1) MORE pixels reuse this value after the
  *                      one painted now, so the run paints (b - 0xC1) + 1
  *                      pixels total (1..63 pixels for b = 0xC1..0xFF).
- *                      Used to compress the large background-color runs
- *                      in portrait sprites.
  *
  * run_remain = (b - 0xC1); the binary computes it with SUB AH,0xC1 on the
  * 8-bit AH register (the 0..0x3E result, not a >0xFF value), mirrored here.
@@ -767,7 +774,7 @@ void fd2_scroll_buffer_block_with_wrap(uint32 wrap_param, void *dst_buf,
  *
  * Args:
  *   state  -- packed (run_remain << 8) | pixel from the previous call;
- *             pass 0 on the first call of a row run
+ *             pass 0 before the first pixel of the image
  *   stream -- in/out pointer to the stream cursor; advanced past every
  *             byte consumed
  * Returns: packed (run_remain << 8) | pixel for the next pixel.
