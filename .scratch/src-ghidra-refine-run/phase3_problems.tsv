@@ -1,3 +1,3 @@
 n	status	found	fix	revisit	text
 1	fixed	fd2_check_char_status_immunity	dda01231f101bc127b5462fe6226f98a05279442	fd2_calc_magic_damage	詞彙補充請求 1 翻案：0x1F183 的函式不是狀態免疫判定，是飛行單位判定（達克塞除外的龍騎士、龍人、魔族），改名 fd2_check_char_is_flying。本體 0x1F1A3-0x1F1C1 只比較 form_id、job_id、race_id，17 個呼叫點沒有一個在狀態效果的施加流程（rebuild_info/records/requests/1-fd2_check_char_is_flying.md）。已改寫的 fd2_calc_magic_damage 在標頭註解與區域變數（src/battle/battle.c 的 immune，Ghidra 同名）把這個判定寫成 immune，要依新的意義重看；行為與機器碼不受影響。
-2	open	fd2_check_char_status_immunity			函式被詞彙補充請求改名之後，workflow 派工用的成員名單仍是開跑時的舊名，plan.py 也因已 commit 的單位名稱對不上而停下。修正：rename.py 把每次改名記進 phase3_renames.tsv，單位沿用改名之前的名稱、成員是今天的名稱，審核者回傳 renames 由 workflow 更新成員名單。已合併的單位不需要重看：改名只影響之後的派工。
+2	fixed	fd2_check_char_status_immunity	7235a19d6f9f9ba73a092aa6bfc1c30cd24f5b22		函式被詞彙補充請求改名之後，workflow 派工用的成員名單仍是開跑時的舊名，plan.py 也因已 commit 的單位名稱對不上而停下。修正：rename.py 把每次改名記進 phase3_renames.tsv，單位沿用改名之前的名稱、成員是今天的名稱，審核者回傳 renames 由 workflow 更新成員名單。已合併的單位不需要重看：改名只影響之後的派工。
