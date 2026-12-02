@@ -1,6 +1,6 @@
-6dcb29489d693f310299b09a1e07fb1228874b2cae6c0641450050bcede5e2b6
+a8ec4df411395d8c48b099c0fb847fb9eb11e1c06b3d6ce5f84ebeceb8650f0c
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
-# 合併佇列寫入：主線合併 fd2_score_spell_candidate 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_score_spell_candidate` 的 commit 與它送件的機器碼比對。
+# 合併佇列寫入：主線合併 fd2_compute_equipped_stats_with_item_preview 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_compute_equipped_stats_with_item_preview` 的 commit 與它送件的機器碼比對。
 # ADVANCED 2026-12-02: rename only (vocabulary request 1, eqcheck PASS[STRICT]).
 #   fd2_check_char_status_immunity -> fd2_check_char_is_flying, and the enum constants
 #   FOOTSTEP_SFX_PERIOD_FLYING, COMMON_SFX_FOOTSTEP_FLYING. Code, data and LE header are
