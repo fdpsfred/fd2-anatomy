@@ -12,7 +12,7 @@
 | 值 | 常數 | 呼叫點（指令位址，函式）與用法 |
 | --- | --- | --- |
 | 0x00 | `JOB_DRAGON` | 0x15699 fd2_ai_score_item_use（回傳值沒用到，0x156A7 起 EAX 被覆寫）、0x159A5 fd2_ai_score_offensive_spell（0x159AF 存到 [ESP+0x3C]）、0x14852 fd2_compute_aoe_targets（0x1485C 推入當 0x4E040 fd2_init_movement_range_floodfill 的第 1 個參數）：都以龍這一列當範圍洪水填充的消耗表。龍這一列 20 個地形類別的消耗全是 1（read_memory 0x61646），所以範圍擴散不受地形阻擋 |
-| 0x13 | `JOB_DRAGON_KNIGHT` | 0x142E1 fd2_ai_score_physical_attack、0x14BC7 fd2_ai_walk_to_target_tile、0x14167 fd2_ai_seek_optimal_position、0x188F2 fd2_player_action_menu_loop、0x116D6 fd2_wait_for_action_target_input：`fd2_check_char_status_immunity`（0x1F183）回傳非 0 時以龍騎士這一列取代自己的職業（0x142DD `TEST EAX,EAX`／0x142DF `JZ` 後 0x142E1 `MOV EAX,0x13`；0x14163-0x14167、0x14BC3-0x14BC7、0x188EE-0x188F2、0x116D2-0x116D6 同型）。龍騎士這一列（0x61646 + 0x13 × 0x14）除地形類別 5 的消耗是 0x14 外全是 1 |
+| 0x13 | `JOB_DRAGON_KNIGHT` | 0x142E1 fd2_ai_score_physical_attack、0x14BC7 fd2_ai_walk_to_target_tile、0x14167 fd2_ai_seek_optimal_position、0x188F2 fd2_player_action_menu_loop、0x116D6 fd2_wait_for_action_target_input：`fd2_check_char_is_flying`（0x1F183）回傳非 0 時以龍騎士這一列取代自己的職業（0x142DD `TEST EAX,EAX`／0x142DF `JZ` 後 0x142E1 `MOV EAX,0x13`；0x14163-0x14167、0x14BC3-0x14BC7、0x188EE-0x188F2、0x116D2-0x116D6 同型）。龍騎士這一列（0x61646 + 0x13 × 0x14）除地形類別 5 的消耗是 0x14 外全是 1 |
 | 0x01 | `JOB_SWORDSMAN` | 0x14175 fd2_ai_seek_optimal_position、0x14BD5 fd2_ai_walk_to_target_tile（runtime_char +0x08 `char_id` 為 0x1C 時，0x1416C／0x14BCC 讀 +0x08、0x14170／0x14BD0 `CMP EAX,0x1c`），0x116C4 fd2_wait_for_action_target_input（+0x07 `form_id` 為 0x1C 時，0x116BA-0x116C2）：達克塞改用劍士這一列 |
 | 0x10 | `JOB_GLADIATOR` | 0x18902 fd2_player_action_menu_loop（0x188F9 讀 +0x07 `form_id`、0x188FD `CMP EAX,0x1c`、0x18900 `JNZ`）：達克塞改用鬥士這一列 |
 

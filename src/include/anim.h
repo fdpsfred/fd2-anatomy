@@ -244,7 +244,7 @@ enum footstep_cadence_class {
 /* Footstep sound of fd2_tick_walk_step_footstep_sfx: played once every
  * <period> calls, by the cadence class of the walker's job. */
 enum footstep_sfx_period {
-    FOOTSTEP_SFX_PERIOD_STATUS_IMMUNE = 6, /* walker immune to status effects */
+    FOOTSTEP_SFX_PERIOD_FLYING        = 6, /* flying walker (fd2_check_char_is_flying) */
     FOOTSTEP_SFX_PERIOD_CLASS_0       = 6,
     FOOTSTEP_SFX_PERIOD_CLASS_1       = 4,
     FOOTSTEP_SFX_PERIOD_OTHER         = 9

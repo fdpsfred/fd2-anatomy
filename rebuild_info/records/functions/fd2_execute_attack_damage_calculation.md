@@ -3,8 +3,8 @@
 判斷者：agent
 
 ## 參數
-- 第 1 個堆疊參數（入口 ESP +4，`-3s` 堆疊呼叫，呼叫者清除）：攻擊方在 `runtime_char` 陣列中的索引，乘 0x50 加上陣列基底得攻擊方紀錄（EDI），也原樣傳給 fd2_find_equipped_item_by_kind、fd2_get_inventory_slot_item_id 與 fd2_check_char_status_immunity。依據：0001ece1, 0001ecf5, 0001ed50, 0001ed5d, 0001ed7e
-- 第 2 個堆疊參數（入口 ESP +8）：防守方在 `runtime_char` 陣列中的索引，乘 0x50 加上陣列基底得防守方紀錄（ESI），也傳給 fd2_check_char_status_immunity；本函式改寫防守方的 +0x40 HP 與（中毒時）+0x25 中毒值。依據：0001ecf8, 0001ed06, 0001edc3, 0001ee5d, 0001efce
+- 第 1 個堆疊參數（入口 ESP +4，`-3s` 堆疊呼叫，呼叫者清除）：攻擊方在 `runtime_char` 陣列中的索引，乘 0x50 加上陣列基底得攻擊方紀錄（EDI），也原樣傳給 fd2_find_equipped_item_by_kind、fd2_get_inventory_slot_item_id 與 fd2_check_char_is_flying。依據：0001ece1, 0001ecf5, 0001ed50, 0001ed5d, 0001ed7e
+- 第 2 個堆疊參數（入口 ESP +8）：防守方在 `runtime_char` 陣列中的索引，乘 0x50 加上陣列基底得防守方紀錄（ESI），也傳給 fd2_check_char_is_flying；本函式改寫防守方的 +0x40 HP 與（中毒時）+0x25 中毒值。依據：0001ecf8, 0001ed06, 0001edc3, 0001ee5d, 0001efce
 - 回傳值 EAX：防守方在這次攻擊後的 HP（未命中時是原 HP，命中時是扣傷並截到 0 的值），與寫回 runtime_char +0x40 的值相同。依據：0001efca, 0001efce, 0001f041, 0001f045
 
 ## 手寫組語函式

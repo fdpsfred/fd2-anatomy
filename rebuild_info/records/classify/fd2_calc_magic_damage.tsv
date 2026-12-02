@@ -13,11 +13,11 @@ I:0001c7b0:1	plain_value	除數 10：法術威力×抗性值 ÷10 的分母（�
 I:0001c7b7:1	compiler_idiom	有號除法前的符號擴展：SAR EDX,0x1F 把乘積的符號位填滿 EDX	0001c7b5,0001c7b7,0001c7ba	agent	乘積先複製到 EAX、EDX 算術右移 31，組成 EDX:EAX 給 0x1C7BA 的 IDIV	
 M:0001c7be:R	struct_field	`spell_effect.hit_rate`	0001c7a3,0001c7be,0001c7c2	agent	EBX 在 0x1C7A3 保存回傳的項目位址；MOVZX 讀 byte [EBX+2] 存進框架 −0x10，之後與亂數 mod 100 比較 【中性寫法】`spell_effect` +0x02（uint8，`hit_rate`，命中率百分比），元素為 fd2_get_spell_effect_entry 回傳的法術效果項目	
 S:0001c7c2:W	local_var	框架 −0x10 的 int32 區域變數：法術命中率（`spell_effect` 的 `hit_rate`，零擴充）	0001c76b,0001c7be,0001c7c2,0001c7fe	agent	ESP 為入口 −0x80，[ESP+0x70] 即 −0x10（SUB ESP,0x74 配置區的最後 4 byte）；只在 0x1C7FE 讀回比較	
-I:0001c7c6:1	named_const	`SPELL_DEATH_CURSE`	0001c7c6,0001c7ce	agent	CMP 後 JLE（有號）跳過免疫檢查；與 0x1C7D0 的 0x0D 合起來只有法術 0x0A 碎岩術、0x0B 地震術、0x0C 裂地術會檢查 fd2_check_char_status_immunity 【中性寫法】法術編號 0x09（咒殺術）：免疫檢查範圍 0x0A～0x0C 的下界（不含）；src/ 寫成 `> 9`，沒有具名常數	
+I:0001c7c6:1	named_const	`SPELL_DEATH_CURSE`	0001c7c6,0001c7ce	agent	CMP 後 JLE（有號）跳過免疫檢查；與 0x1C7D0 的 0x0D 合起來只有法術 0x0A 碎岩術、0x0B 地震術、0x0C 裂地術會檢查 fd2_check_char_is_flying 【中性寫法】法術編號 0x09（咒殺術）：免疫檢查範圍 0x0A～0x0C 的下界（不含）；src/ 寫成 `> 9`，沒有具名常數	
 S:0001c7c6:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：法術編號	0001c7c6,0001c7ce	agent	ESP 為入口 −0x80，[ESP+0x88] 即入口 +8；與 9 做有號比較	
 I:0001c7d0:1	named_const	`SPELL_HEAL`	0001c7d0,0001c7d8	agent	CMP 後 JGE（有號）跳過免疫檢查，直接進 0x1C7ED 的命中擲骰 【中性寫法】法術編號 0x0D（治療術）：免疫檢查範圍 0x0A～0x0C 的上界（不含）；src/ 寫成 `< 0xd`，沒有具名常數	
 S:0001c7d0:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：法術編號	0001c7d0,0001c7d8	agent	ESP 為入口 −0x80，[ESP+0x88] 即入口 +8；與 0xD 做有號比較	
-S:0001c7da:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：目標單位在 `runtime_char` 陣列中的索引	0001c7da,0001c7e1,0001c7e9,0001c7eb	agent	ESP 為入口 −0x80，[ESP+0x84] 即入口 +4；推入後以第 1 個參數傳給 fd2_check_char_status_immunity，依 callee 紀錄它是單位索引、回傳 1 表示免疫；非 0 時跳到 0x1C816 回傳 0	
+S:0001c7da:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：目標單位在 `runtime_char` 陣列中的索引	0001c7da,0001c7e1,0001c7e9,0001c7eb	agent	ESP 為入口 −0x80，[ESP+0x84] 即入口 +4；推入後以第 1 個參數傳給 fd2_check_char_is_flying，依 callee 紀錄它是單位索引、回傳 1 表示免疫；非 0 時跳到 0x1C816 回傳 0	
 I:0001c7f4:1	plain_value	除數 100：亂數取 0～99 的餘數，與命中率百分比比較	0001c7ed-0001c802	agent	fd2_advance_rng_state 的回傳值（依 callee 紀錄是高 16 位元為 0 的新種子）有號除以 100，餘數 EDX 為 0～99；100 是百分比的單位換算係數	
 I:0001c7f9:1	compiler_idiom	有號除法前的符號擴展：SAR EDX,0x1F 把亂數值的符號位填滿 EDX	0001c7f2,0001c7f9,0001c7fc	agent	EDX 先複製回傳值 EAX 再算術右移 31，組成 EDX:EAX 給 0x1C7FC 的 IDIV；回傳值非負，EDX 恆為 0	
 S:0001c7fe:R	local_var	框架 −0x10 的 int32 區域變數：法術命中率	0001c7c2,0001c7fe,0001c802	agent	ESP 為入口 −0x80，[ESP+0x70] 即 −0x10；餘數大於或等於命中率（有號）時跳到 0x1C816 回傳 0（未命中）	

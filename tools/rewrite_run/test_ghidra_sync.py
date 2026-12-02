@@ -23,7 +23,7 @@ import ghidra_sync as GS  # noqa: E402
 
 ga = GS.ga
 TEST = C.WORKSPACE / "rewrite_run" / "test" / "ghidra_sync"
-FUNC = "fd2_check_char_status_immunity"     # Ghidra: undefined4 return, a plate unlike its header
+FUNC = "fd2_check_char_is_flying"     # Ghidra: undefined4 return, a plate unlike its header
 
 SMALL = r"""
 typedef unsigned char uint8;

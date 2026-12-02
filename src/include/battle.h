@@ -347,7 +347,7 @@ int fd2_check_can_default_attack_target(uint32 char_idx, uint32 tile_x, uint32 t
 int fd2_execute_attack_damage_calculation(int attacker_idx, int defender_idx);
 void fd2_read_tile_attribute_at_pos(uint32 x, uint32 y, tile_info *info);
 void fd2_face_char_toward_target(uint32 actor_idx, uint32 target_idx);
-int fd2_check_char_status_immunity(uint32 char_idx);
+int fd2_check_char_is_flying(uint32 char_idx);
 uint32 fd2_find_equipped_item_by_kind(uint32 char_idx, uint32 /* enum equip_class */ kind);
 uint8 fd2_get_inventory_slot_item_id(uint32 char_idx, uint32 slot);
 int fd2_check_char_is_dead(uint32 char_idx);

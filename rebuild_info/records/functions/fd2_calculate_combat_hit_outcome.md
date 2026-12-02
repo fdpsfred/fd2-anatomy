@@ -3,8 +3,8 @@
 判斷者：agent
 
 ## 參數
-- 第 1 個堆疊參數（入口 ESP +4，cdecl 堆疊呼叫、唯一呼叫者 0x294C8 以 ADD ESP,0xC 清除，本函式以不帶位元組數的 RET 返回）：攻擊方在 `runtime_char` 陣列中的索引，乘 0x50 加上 data_fd2_battle_runtime_char_array_ptr 得攻擊方紀錄（EBP），並傳給 fd2_find_equipped_item_by_kind、fd2_get_inventory_slot_item_id、fd2_check_char_status_immunity。依據：00029fb8-00029fcc, 0002a028, 0002a035, 0002a056, 000294cd, 0002a288
-- 第 2 個堆疊參數（入口 ESP +8）：防守方在 `runtime_char` 陣列中的索引，乘 0x50 加上同一個陣列基底得防守方紀錄（EDI），並傳給 fd2_check_char_status_immunity。依據：00029fcf-00029fdd, 0002a09c
+- 第 1 個堆疊參數（入口 ESP +4，cdecl 堆疊呼叫、唯一呼叫者 0x294C8 以 ADD ESP,0xC 清除，本函式以不帶位元組數的 RET 返回）：攻擊方在 `runtime_char` 陣列中的索引，乘 0x50 加上 data_fd2_battle_runtime_char_array_ptr 得攻擊方紀錄（EBP），並傳給 fd2_find_equipped_item_by_kind、fd2_get_inventory_slot_item_id、fd2_check_char_is_flying。依據：00029fb8-00029fcc, 0002a028, 0002a035, 0002a056, 000294cd, 0002a288
+- 第 2 個堆疊參數（入口 ESP +8）：防守方在 `runtime_char` 陣列中的索引，乘 0x50 加上同一個陣列基底得防守方紀錄（EDI），並傳給 fd2_check_char_is_flying。依據：00029fcf-00029fdd, 0002a09c
 - 第 3 個堆疊參數（入口 ESP +0xC）：呼叫者框架上 6 個 dword（0x18 byte）結果區塊的位址：+0 未命中旗標（預設 1、命中時 0）、+4 暴擊旗標、+8 中毒成立旗標、+0xC 保留欄（只寫 0）、+0x10 連擊旗標、+0x14 傷害值。依據：00029f83, 00029f8f-00029fb1, 0002a132, 0002a140, 0002a168, 0002a196, 0002a27e, 000294b5
 - 回傳值：src/ 宣告為 void；返回時 EAX 恰好是傷害值（0x2A27A 載入後寫到結果區塊 +0x14），唯一呼叫者在 0x294CD 之後不讀 EAX。依據：0002a27a, 0002a27e, 000294cd, 000294d0
 

@@ -603,7 +603,7 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
 
     cinematic_mode = (uint32)data_fd2_chapter_combat_cinematic_mode_per_chapter
                          [data_fd2_chapter_current_chapter_id];
-    if ((fd2_check_char_status_immunity(caster_idx) == 0) || (cinematic_mode == 0)) {
+    if ((fd2_check_char_is_flying(caster_idx) == 0) || (cinematic_mode == 0)) {
         cinematic_mode = (uint32)tile_attr_buf[6];
     }
 

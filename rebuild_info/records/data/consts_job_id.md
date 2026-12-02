@@ -29,7 +29,7 @@
 
 | 常數 | 值 | 用途與位址 |
 | --- | --- | --- |
-| `JOB_DRAGON_KNIGHT` | 0x13 | fd2_check_char_status_immunity：0x1F1AC 以 MOVZX 讀 +0x20，0x1F1B0 與 0x13 比較，0x1F1B3 相等就跳到 0x1F1C3 回 1（與種族 4／5 並列的條件，0x1F1B5-0x1F1C1） |
+| `JOB_DRAGON_KNIGHT` | 0x13 | fd2_check_char_is_flying：0x1F1AC 以 MOVZX 讀 +0x20，0x1F1B0 與 0x13 比較，0x1F1B3 相等就跳到 0x1F1C3 回 1（與種族 4／5 並列的條件，0x1F1B5-0x1F1C1） |
 | `JOB_MECH` | 0x19 | fd2_cast_status_inflict_spell：0x22D9C 讀 +0x20 到 DL，0x22DAD 零擴展，0x22DB0 與 0x19 比較，0x22DB3 相等就跳到 0x22E16（不擲亂數，直接顯示未命中） |
 | `JOB_UNKNOWN` | 0x1A | 同上的第二個相等比較（0x22DB5、0x22DB8） |
 
@@ -89,7 +89,7 @@ followups.tsv 沒有任何一則。
 - **第 36 張（逐函式改寫）**：
   - src/spell/spelleff.c 多個函式標頭註解的「intermediate class (9..0x18)」改成 advanced job 與常數名；fd2_cast_status_inflict_spell 標頭的「boss/immune class (0x19 or 0x1A)」改成 機兵／？？？ 兩個職業。
   - src/ui_menu/status.c fd2_item_command_menu_dispatch 標頭註解的「job_id 0x18 (Magician)」是錯的：那裡比較的是 `char_id` 0x18 希爾法（consts_char_id.md，0x1BDCC-0x1BDD3），不是職業。
-  - src/battle/battle.c fd2_check_char_status_immunity 標頭的「job_id==0x13」改成常數名。
+  - src/battle/battle.c fd2_check_char_is_flying 標頭的「job_id==0x13」改成常數名。
 - **第 39 張（知識庫翻新）**：職業編號有 29 個（0x00–0x1C）。(1) tools/proper_noun_inventory/data/proper_nouns.tsv 補 `job 1B BLANK`（名稱頁 0xB1「　　」；女村民、男村民、卡納恩三世使用）與 `job 1C UNKNOWN_1C`（名稱頁 0xB2「？？？」；沼澤怪物（敵方資料表索引 0x35）與達克塞（角色基礎表第 0x1C 筆）使用），extract_names.py 的職業表 `("job", 0x96, 0x1B, 0x00)` 筆數改成 0x1D，重新產生 assets/proper_nouns.md（「職業（job_id）共 29 筆」）；(2) GLOSSARY.md「空槽」的定義要排除「名稱頁空白但有單位使用」的編號（職業 0x1B 叫 `BLANK`），「？？？」一條補上職業 0x1C 也顯示 ？？？、識別字 `UNKNOWN_1C`；(3) 知識庫中說職業只有 0x00–0x1A、或把每職業表最後兩列說成保留的地方（例如 assets/jobs.md、assets/enemies.md 的村民與沼澤怪物職業欄、角色資料中達克塞的職業、fd2-knowledge skill 的「job IDs (00h-1Ah)」）改成 0x00–0x1C。依據：0x10DDB-0x10DDE、0x10E81-0x10E84、0x113B4-0x113B7、0x61AF9 索引 0x35／0x41–0x43、0x62042、FDTXT.DAT entry 0 頁 0xB1／0xB2、0x61646 與 0x6188A 的第 0x1B、0x1C 列。
 - **第 39 張（知識庫翻新）**：program_info/spell.md 行動選單節流的說明改成「職業編號大於 8 就加 30（沒有上限）」（0x19031-0x19036）。同一份文件「狀態施加」一段已有「job_id 0x19／0x1A 不會中狀態」的規則（0x22DB0-0x22DB8），內容不必改，只把「boss/免疫職」的稱呼改成職業名 機兵（`JOB_MECH`）／？？？（`JOB_UNKNOWN`）。
 

@@ -65,7 +65,7 @@ enum common_sfx {
     COMMON_SFX_SELECT                 = 0x07, /* pick a unit to act, step the save-slot cursor, toggle a recruit */
     COMMON_SFX_SETTINGS_DIALOG        = 0x08, /* settings dialog slides open or closed */
     COMMON_SFX_FOOTSTEP               = 0x09, /* walk step, cadence classes 0 and 1 */
-    COMMON_SFX_FOOTSTEP_STATUS_IMMUNE = 0x0A, /* walk step of units fd2_check_char_status_immunity accepts */
+    COMMON_SFX_FOOTSTEP_FLYING        = 0x0A, /* walk step of flying units (fd2_check_char_is_flying) */
     COMMON_SFX_FOOTSTEP_SLOW          = 0x0B, /* walk step of the remaining cadence classes, every 9 frames */
     COMMON_SFX_TREASURE               = 0x0C  /* a unit takes a tile-event treasure */
 };

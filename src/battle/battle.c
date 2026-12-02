@@ -180,7 +180,7 @@ int fd2_apply_damage_and_award_xp(uint32 target_idx, uint32 base_damage)
  *      data_fd2_battle_job_magic_resist_table (index job_id - 1), then
  *      signed-divided by 10 (the table is in tenths of full damage).
  *   2. Only the three earth spells SPELL_STONE_BREAK..SPELL_FISSURE
- *      (碎岩術, 地震術, 裂地術) ask fd2_check_char_status_immunity first;
+ *      (碎岩術, 地震術, 裂地術) ask fd2_check_char_is_flying first;
  *      an immune defender takes nothing and no RNG draw is made.
  *   3. One RNG draw: the hit lands when (rng % 100) < hit_rate (signed).
  *   4. On a hit, fd2_apply_damage_and_award_xp randomises the base
@@ -218,7 +218,7 @@ int fd2_calc_magic_damage(uint32 target_idx, uint32 spell_id)
 
     /* Signed range test: spell_id in SPELL_STONE_BREAK..SPELL_FISSURE. */
     if (((int)spell_id > (int)SPELL_DEATH_CURSE) && ((int)spell_id < (int)SPELL_HEAL)) {
-        immune = fd2_check_char_status_immunity(target_idx);
+        immune = fd2_check_char_is_flying(target_idx);
         if (immune != 0) {
             return 0;
         }
@@ -261,12 +261,12 @@ void fd2_face_char_toward_target(uint32 actor_idx, uint32 target_idx)
 }
 
 /* ----------------------------------------------------------------
- * fd2_check_char_status_immunity @ 0x1F183  (17 callers)
+ * fd2_check_char_is_flying @ 0x1F183  (17 callers)
  *
  * Returns 1 if char is immune to status effects / terrain bonuses.
  * Immune: job_id==0x13 or archetype_flag 4 or 5, UNLESS portrait==0x1C.
  * ---------------------------------------------------------------- */
-int fd2_check_char_status_immunity(uint32 char_idx)
+int fd2_check_char_is_flying(uint32 char_idx)
 {
     runtime_char *rc;
     rc = &data_fd2_battle_runtime_char_array_ptr[char_idx];
@@ -358,7 +358,7 @@ void fd2_calculate_combat_hit_outcome(uint32 attacker_idx,
     weapon_class = weapon_entry->special_type;
     wpn_special_chance = (uint32)weapon_entry->special_chance;
 
-    if (fd2_check_char_status_immunity(attacker_idx) == 0) {
+    if (fd2_check_char_is_flying(attacker_idx) == 0) {
         fd2_read_tile_attribute_at_pos(
             (uint32)pAttacker[0], (uint32)pAttacker[1],
             (tile_info *)tile_attr_buf);
@@ -367,7 +367,7 @@ void fd2_calculate_combat_hit_outcome(uint32 attacker_idx,
             (int)(data_fd2_battle_tile_attr_ap_modifier_table[tile_id]
                   * atk_ap) / 100;
     }
-    if (fd2_check_char_status_immunity(defender_idx) == 0) {
+    if (fd2_check_char_is_flying(defender_idx) == 0) {
         fd2_read_tile_attribute_at_pos(
             (uint32)pDefender[0], (uint32)pDefender[1],
             (tile_info *)tile_attr_buf);
@@ -913,7 +913,7 @@ int fd2_execute_attack_damage_calculation(int attacker_idx, int defender_idx)
     weapon_class = weapon_entry->special_type;
     weapon_elem = (uint32)weapon_entry->special_chance;
 
-    immunity = fd2_check_char_status_immunity(attacker_idx);
+    immunity = fd2_check_char_is_flying(attacker_idx);
     if (immunity == 0) {
         fd2_read_tile_attribute_at_pos(
             (uint32)pAttacker[0], (uint32)pAttacker[1], (tile_info *)tile_attr_buf);
@@ -922,7 +922,7 @@ int fd2_execute_attack_damage_calculation(int attacker_idx, int defender_idx)
             (int)(data_fd2_battle_tile_attr_ap_modifier_table[tile_id]
                   * attacker_AP) / 100;
     }
-    immunity = fd2_check_char_status_immunity(defender_idx);
+    immunity = fd2_check_char_is_flying(defender_idx);
     if (immunity == 0) {
         fd2_read_tile_attribute_at_pos(
             (uint32)pDefender[0], (uint32)pDefender[1], (tile_info *)tile_attr_buf);

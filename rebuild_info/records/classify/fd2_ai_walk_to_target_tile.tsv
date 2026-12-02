@@ -1,5 +1,5 @@
 key	class	target	basis	judge	note	range
-S:00014b89:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：走動角色的 `runtime_char` 陣列索引	00014b86,00014b89,00014bba,00014bbb	agent	SUB ESP,0x34 後 ESP 為入口 −0x44，+0x50 得 +0xC；乘 0x50 取角色紀錄，並以第 1 個參數傳給 fd2_check_char_status_immunity	
+S:00014b89:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：走動角色的 `runtime_char` 陣列索引	00014b86,00014b89,00014bba,00014bbb	agent	SUB ESP,0x34 後 ESP 為入口 −0x44，+0x50 得 +0xC；乘 0x50 取角色紀錄，並以第 1 個參數傳給 fd2_check_char_is_flying	
 I:00014b8f:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：SHL 2 後加回原值得 ×5	00014b8d-00014b94	agent	與 0x14B94 的 SHL 4 合成 ×0x50（`RUNTIME_CHAR_SIZE`）	
 I:00014b94:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：×5 後 SHL 4 得 ×0x50	00014b8f-00014b9d	agent	加上 `data_fd2_battle_runtime_char_array_ptr` 得 EBX = 角色紀錄位址	
 M:00014b9f:R	struct_field	`runtime_char.move_range`	00014b9d,00014b9f,00014ba3	agent	存進框架 −0x38，當可用移動步數傳給 fd2_pathfind_to_destination 與 fd2_init_movement_range_floodfill 【中性寫法】`runtime_char` +0x3B（uint8，`move_range`）：移動力	
@@ -9,7 +9,7 @@ S:00014baa:W	local_var	框架 −0x34：起點 x 座標（角色 `pos_x`）	0001
 M:00014bae:R	struct_field	`runtime_char.pos_y`	00014bae,00014bb2	agent	存進框架 −0x30 【中性寫法】`runtime_char` +0x01 `pos_y`（uint8）	
 S:00014bb2:W	local_var	框架 −0x30：起點 y 座標（角色 `pos_y`）	00014bae,00014bb2	agent	ESP 為入口 −0x44，+0x14 得 −0x30	
 M:00014bb6:R	struct_field	`runtime_char.job_id`	00014bb6,00014bda,00014bdb	agent	放在 ESI 當移動消耗表的列編號，之後可能被 0x13 或 1 取代 【中性寫法】`runtime_char` +0x20 `job_id`（uint8）	
-I:00014bc7:1	named_const	`JOB_DRAGON_KNIGHT`	00014bbb-00014bc7,00014bda	agent	fd2_check_char_status_immunity 回傳非 0 時 ESI 改成 0x13，再傳給 fd2_get_movement_cost_table_for_job 【中性寫法】職業編號 0x13（龍騎士）：改用它的移動消耗列；src/ 寫成字面 0x13，沒有具名常數	
+I:00014bc7:1	named_const	`JOB_DRAGON_KNIGHT`	00014bbb-00014bc7,00014bda	agent	fd2_check_char_is_flying 回傳非 0 時 ESI 改成 0x13，再傳給 fd2_get_movement_cost_table_for_job 【中性寫法】職業編號 0x13（龍騎士）：改用它的移動消耗列；src/ 寫成字面 0x13，沒有具名常數	
 M:00014bcc:R	struct_field	`runtime_char.char_id`	00014bcc,00014bd0,00014bd3	agent	【中性寫法】`runtime_char` +0x08 `char_id`（uint8）	
 I:00014bd0:1	named_const	`CHAR_DAKSE`	00014bcc,00014bd0,00014bd3,00014bd5	agent	`char_id` 等於 0x1C 時移動消耗列改用職業 1 【中性寫法】角色編號 0x1C（達克塞）；src/ 寫成字面 0x1C，沒有具名常數	
 I:00014bd5:1	named_const	`JOB_SWORDSMAN`	00014bd0-00014bd5,00014bda	agent	這個判斷在 0x13 之後，`char_id` 為 0x1C 時覆蓋前面的選擇 【中性寫法】職業編號 1（劍士）：改用它的移動消耗列；src/ 寫成字面 1，沒有具名常數	

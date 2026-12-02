@@ -1,6 +1,12 @@
-0c3e75dc13d30b53644d256123b270d68d4e19c9894eb267aafd07a8da8c7afc
+7794d24f9f064f52ee3540a773d1dc45140d29cb6677016769c910c57418739f
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
-# 合併佇列寫入：主線合併 fd2_read_tile_attribute_at_pos 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_read_tile_attribute_at_pos` 的 commit 與它送件的機器碼比對。
+# ADVANCED 2026-12-02: rename only (vocabulary request 1, eqcheck PASS[STRICT]).
+#   fd2_check_char_status_immunity -> fd2_check_char_is_flying, and the enum constants
+#   FOOTSTEP_SFX_PERIOD_FLYING, COMMON_SFX_FOOTSTEP_FLYING. Code, data and LE header are
+#   byte-identical (tools/code_compare: ALL SAME against ee831c86); the 129 differing bytes
+#   are in the fixup record table (file 0x83E5-0x960A): the same multiset of records in a
+#   different order.
+# Prior baseline: 0c3e75dc13d30b53644d256123b270d68d4e19c9894eb267aafd07a8da8c7afc
 # ADVANCED 2026-11-28: data contents and data placement (full gate, not a rename).
 #   (1) The item table starts at 0x602AD (0x4E579): item_effect drops its leading byte and
 #   gains the unread trailing byte unknown_16, data_fd2_orphan_packed3_table grows to 300

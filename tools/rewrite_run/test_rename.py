@@ -37,7 +37,8 @@ class Text(unittest.TestCase):
     def setUp(self):
         self.r = TEST / "text"
         shutil.rmtree(self.r, ignore_errors=True)
-        for d in ("src/x", "tests/play/functions", "rebuild_info/records/classify", "rebuild_info/records/functions"):
+        for d in ("src/x", "tests/play/functions", "rebuild_info/records/classify", "rebuild_info/records/functions",
+                  "rebuild_info/records/requests"):
             (self.r / d).mkdir(parents=True)
         subprocess.run(["git", "init", "-q", str(self.r)], check=True)
         (self.r / "src/x/a.c").write_text("int fd2_old;\nint fd2_old_more; /* fd2_old */\nx.fd2_old = 1;\n",
@@ -45,6 +46,8 @@ class Text(unittest.TestCase):
         (self.r / "rebuild_info/records/classify/fd2_old.tsv").write_text("key\ttarget\nM:1\t`fd2_old`\n", encoding="utf-8")
         (self.r / "rebuild_info/records/functions/fd2_old.md").write_text("# fd2_old\n", encoding="utf-8")
         (self.r / "tests/play/functions/boot.txt").write_text("fd2_old\n", encoding="utf-8")   # a list: not text
+        # a request record states the old and the new name: neither rewritten nor a reason to refuse
+        (self.r / "rebuild_info/records/requests/1-x.md").write_text("fd2_old -> fd2_new\n", encoding="utf-8")
         C.git(self.r, "add", "-A")
 
     def test_whole_identifiers_and_files(self):
@@ -55,6 +58,8 @@ class Text(unittest.TestCase):
         self.assertIn("`fd2_new`", (self.r / "rebuild_info/records/classify/fd2_new.tsv").read_text(encoding="utf-8"))
         self.assertEqual((self.r / "rebuild_info/records/functions/fd2_new.md").read_text(encoding="utf-8"), "# fd2_new\n")
         self.assertEqual((self.r / "tests/play/functions/boot.txt").read_text(encoding="utf-8"), "fd2_old\n")
+        self.assertEqual((self.r / "rebuild_info/records/requests/1-x.md").read_text(encoding="utf-8"),
+                         "fd2_old -> fd2_new\n")
         self.assertEqual(len(changed), 5)                                       # 3 contents, 2 moves
         self.assertEqual(sum(" -> " in c for c in changed), 2)
         with self.assertRaises(SystemExit):                                    # the new name is used now

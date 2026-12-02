@@ -598,7 +598,7 @@ enum race_id {
  * per-spell tables (SPELL_COUNT ids), and the value of every spell_id
  * argument. The code tests the ids by range, so their order matters:
  * 0x00-0x0C attack spells (0x0A-0x0C first check
- * fd2_check_char_status_immunity), 0x0D-0x10 healing, 0x11-0x13 stat boosts,
+ * fd2_check_char_is_flying), 0x0D-0x10 healing, 0x11-0x13 stat boosts,
  * 0x14-0x1B status and utility spells with the sword skill 0x18 among them,
  * 0x1C-0x1E sword skills, 0x1F an unused slot, 0x20-0x23 summons. A range
  * bound is written as the spell id on the bound. */

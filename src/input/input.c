@@ -616,7 +616,7 @@ wait_input:
                         self_idx_in_mode6].form_id == CHAR_DAKSE) {
                     job = JOB_SWORDSMAN;
                 }
-                if (fd2_check_char_status_immunity(
+                if (fd2_check_char_is_flying(
                         self_idx_in_mode6) != 0) {
                     job = JOB_DRAGON_KNIGHT;
                 }

@@ -30,7 +30,7 @@ S:0001ed5d:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：攻擊方索
 M:0001ed72:R	struct_field	`item_effect.special_type`	0001ed69,0001ed6a,0001ed72,0001ee17,0001ee29	agent	依 callee 紀錄 fd2_get_item_effect_entry 回傳該筆（`type` 欄）的位址，所以 [EAX+9] 是項目 +0x09；值放進 EBX，與 4、2 比較決定暴擊加成或中毒 【中性寫法】`item_effect` +0x09（uint8，`special_type`，武器特效），元素為攻擊方武器的道具效果項	
 M:0001ed76:R	struct_field	`item_effect.special_chance`	0001ed72,0001ed76,0001ed7a	agent	EAX 同上指向項目起點（0x1ED72 寫的是 EBX），[EAX+0xA] 即項目 +0x0A；存到框架 −0x2C 【中性寫法】`item_effect` +0x0A（uint8，`special_chance`，特效機率 %），元素為攻擊方武器的道具效果項	
 S:0001ed7a:W	local_var	框架 −0x2C 的 int32 區域變數：武器特效機率（src/ 的 weapon_elem）	0001ed76,0001ed7a,0001ee1c,0001ee43	agent	[ESP+0x1C] 即入口 −0x2C；特效 4 時加到暴擊率，特效 2 時當中毒骰的門檻	
-S:0001ed7e:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：攻擊方索引，作為 fd2_check_char_status_immunity 的第 1 個參數	0001ed6f,0001ed7e,0001ed82,0001ed8a,0001ed8c	agent	ADD ESP,4 後 ESP 為入口 −0x48，[ESP+0x4C] 即入口 +4；callee 回傳 1 時 0x1ED8C 跳過攻擊方的地形修正	
+S:0001ed7e:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：攻擊方索引，作為 fd2_check_char_is_flying 的第 1 個參數	0001ed6f,0001ed7e,0001ed82,0001ed8a,0001ed8c	agent	ADD ESP,4 後 ESP 為入口 −0x48，[ESP+0x4C] 即入口 +4；callee 回傳 1 時 0x1ED8C 跳過攻擊方的地形修正	
 M:0001ed91:R	struct_field	`runtime_char.pos_y`	0001ed8e-0001ed9a	agent	EDI 跨過 0x1ED82 的呼叫不變；以第 2 個參數推給 fd2_read_tile_attribute_at_pos（callee 紀錄：y 座標） 【中性寫法】`runtime_char` +0x01（uint8，`pos_y`），元素為攻擊方	
 M:0001ed96:R	struct_field	`runtime_char.pos_x`	0001ed96-0001ed9a	agent	最後推入，是 fd2_read_tile_attribute_at_pos 的第 1 個參數（callee 紀錄：x 座標） 【中性寫法】`runtime_char` +0x00（uint8，`pos_x`），元素為攻擊方	
 S:0001eda2:R	local_array_elem	框架 −0x48 起 8 byte 圖塊資訊輸出區塊的 +5 byte：攻擊方所在格圖塊屬性項 +1 byte 的複本（地形修正表索引）	0001ed8e,0001ed9a,0001ed9f,0001eda2,0001eda7	agent	ADD ESP,0xC 後 ESP 回到入口 −0x48，[ESP+5] 即入口 −0x43，是 0x1ED8E MOV EAX,ESP 以第 3 個參數傳給 callee 的區塊 +5；依 callee 紀錄該 byte 是圖塊屬性項 +1 的複本	
@@ -40,7 +40,7 @@ I:0001edb3:1	plain_value	除數 100：百分比換算	0001edae-0001edbf	agent	(�
 I:0001edba:1	compiler_idiom	有號除法前的符號擴展：SAR EDX,0x1F	0001edb8-0001edbd	agent	EDX 先複製乘積再算術右移 31，組成 EDX:EAX 給 IDIV ECX	
 S:0001edbf:R	local_var	框架 −0x24 的 int32 區域變數：攻擊方攻擊力	0001edbd,0001edbf	agent	ADD 記憶體運算元的讀取部分：原攻擊力加上修正量	
 S:0001edbf:W	local_var	框架 −0x24 的 int32 區域變數：攻擊方攻擊力（加上地形修正）	0001edbf,0001ef6e	agent	寫回修正後的攻擊力，0x1EF6E 讀回算傷害	
-S:0001edc3:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：防守方索引，作為 fd2_check_char_status_immunity 的第 1 個參數	0001ed8c,0001edbf,0001edc3,0001edc7,0001edcf,0001edd1	agent	兩條路徑（0x1ED8C 跳來、修正後順序到達）此處 ESP 都是入口 −0x48，[ESP+0x50] 即入口 +8；callee 回傳 1 時跳過防守方的地形修正	
+S:0001edc3:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：防守方索引，作為 fd2_check_char_is_flying 的第 1 個參數	0001ed8c,0001edbf,0001edc3,0001edc7,0001edcf,0001edd1	agent	兩條路徑（0x1ED8C 跳來、修正後順序到達）此處 ESP 都是入口 −0x48，[ESP+0x50] 即入口 +8；callee 回傳 1 時跳過防守方的地形修正	
 M:0001edd6:R	struct_field	`runtime_char.pos_y`	0001edd3-0001eddf	agent	ESI 跨過呼叫不變；以第 2 個參數推給 fd2_read_tile_attribute_at_pos 【中性寫法】`runtime_char` +0x01（uint8，`pos_y`），元素為防守方	
 M:0001eddb:R	struct_field	`runtime_char.pos_x`	0001eddb-0001eddf	agent	最後推入，是 fd2_read_tile_attribute_at_pos 的第 1 個參數 【中性寫法】`runtime_char` +0x00（uint8，`pos_x`），元素為防守方	
 S:0001ede7:R	local_array_elem	框架 −0x48 起 8 byte 圖塊資訊輸出區塊的 +5 byte：防守方所在格圖塊屬性項 +1 byte 的複本（地形修正表索引）	0001edd3,0001eddf,0001ede4,0001ede7,0001edec	agent	同一個區塊在 0x1EDD3 以 MOV EAX,ESP 再次以第 3 個參數傳給 callee；ADD ESP,0xC 後 [ESP+5] 即入口 −0x43	
@@ -134,7 +134,7 @@ M:0001eff0:R	struct_field	`runtime_char.job_id`	0001eff0,0001eff4,0001eff7,0001e
 I:0001eff4:1	named_const	`(int)JOB_BASIC_LAST`	0001eff0,0001eff4,0001eff7	agent	有號 JLE 跳到 0x1EFFE 改檢查角色編號；職業 0x09～0x18 是劍聖到武聖（assets/jobs.md） 【中性寫法】職業編號 8（武者）：高階職業區間的下方邊界，大於它才可能加等級；src/ 寫成字面 8，沒有具名常數	
 I:0001eff9:1	named_const	`(int)JOB_ADVANCED_END`	0001eff9,0001effc	agent	有號 JL 跳到 0x1F007 加等級；不小於時落到 0x1EFFE 檢查角色編號 【中性寫法】職業編號 0x19（機兵）：高階職業區間的上方邊界（不含）；src/ 寫成字面 0x19，沒有具名常數	
 M:0001effe:R	struct_field	`runtime_char.char_id`	0001eff7,0001effc,0001effe,0001f002,0001f005	agent	職業不在區間時讀攻擊方 +0x08，等於 0x1C 時也加等級 【中性寫法】`runtime_char` +0x08（uint8，`char_id`），元素為攻擊方	
-I:0001f002:1	named_const	`CHAR_DAKSE`	0001effe,0001f002,0001f005	agent	JNZ 不等時跳過加等級；fd2_check_char_status_immunity 也以 0x1C 判斷例外，但那裡比較的是 +0x07 【中性寫法】角色編號 0x1C：不論職業都加等級的特定角色；src/ 寫成字面 0x1C，沒有具名常數	
+I:0001f002:1	named_const	`CHAR_DAKSE`	0001effe,0001f002,0001f005	agent	JNZ 不等時跳過加等級；fd2_check_char_is_flying 也以 0x1C 判斷例外，但那裡比較的是 +0x07 【中性寫法】角色編號 0x1C：不論職業都加等級的特定角色；src/ 寫成字面 0x1C，沒有具名常數	
 I:0001f007:1	named_const	`ADVANCED_JOB_LEVEL_BONUS`	0001f007,0001f018,0001f022	agent	遊戲規則數值：加到 byte 等級上（ADD byte，結果取 8 位元）後當經驗值除數，讓高階角色得到較少經驗 【中性寫法】等級加成 0x1E（30）：高階職業或角色 0x1C 計算經驗值時的等級加值；src/ 寫成字面 0x1E，沒有具名常數	
 S:0001f007:R	local_var	框架 −0x14 的 uint8 區域變數：攻擊方等級	0001effc,0001f005,0001f007	agent	ADD byte 記憶體運算元的讀取部分；ESP 為入口 −0x48（0x1EFED ADD ESP,4 已還原）	
 S:0001f007:W	local_var	框架 −0x14 的 uint8 區域變數：攻擊方等級加 0x1E	0001f007,0001f018	agent	byte 寫回，0x1F018 零延伸讀出	

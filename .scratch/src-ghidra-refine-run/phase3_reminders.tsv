@@ -18,7 +18,7 @@ n	func	addr	section	text
 17	fd2_npc_turn_phase_team1	0001d80b	1	Ghidra plate／PRE 註解「bStatus_sleep_flag」「asleep/disabled」
 18	fd2_check_can_default_attack_target	0001debe	1	Ghidra plate／PRE 註解「bStatus_sleep_flag」「睡眠中」「睡眠」
 19	fd2_check_can_counter_attack	0001f0dc	1	Ghidra plate／PRE 註解「bStatus_sleep_flag」「睡眠不可反擊」
-20	fd2_check_char_status_immunity	0001f183	1	Ghidra plate／PRE 註解「睡眠/沉默/中毒/凍結」
+20	fd2_check_char_is_flying	0001f183	1	Ghidra plate／PRE 註解「睡眠/沉默/中毒/凍結」
 21	fd2_cast_status_cure_spell	00022af6	1	Ghidra plate／PRE 註解「De-Sleep type spells」
 22	fd2_cast_status_inflict_spell	00022d1b	1	Ghidra plate／PRE 註解「sleep / silence / freeze / paralyze」
 23	fd2_chapter_09_end	000235bc	1	Ghidra plate／PRE 註解「asleep/disabled」

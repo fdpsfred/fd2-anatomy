@@ -12,9 +12,9 @@ S:00015bbf:R	local_var	框架 −0x18 的 dword 區域變數：單一目標分�
 S:00015bce:W	local_var	框架 −0x18 的 dword 區域變數：單一目標分數（per_score）	00015bc3,00015bc9,00015bce	agent	寫回乘 1.5 並以 __CHP 向零截斷後的分數（8 成為 12、0x18 成為 36）
 S:00015bd2:R	local_var	框架 −0x18 的 dword 區域變數：單一目標分數（per_score）	00015bd2	agent	把單一目標分數加進 EDI 的總分（EDI 在 0x15B8C 清 0）
 S:00015bd7:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目標數	00015bd7,00015bdb	agent	此處 ESP 為入口 −0x20，[ESP+0x28] 即入口 +8；與迴圈索引 ESI 以有號 JGE 比較，達到時跳到 0x15D98 回傳總分
-I:00015be1:1	named_const	`SPELL_STONE_BREAK`	00015be1,00015be6,00015bed,00015bf7	agent	法術編號 ≥ 0xA（且已知 < 0xD）時先呼叫 fd2_check_char_status_immunity，回傳非 0 的目標跳過不計分；是法術 ID 的區間界線 【中性寫法】法術編號 0xA（碎岩術 STONE_BREAK）：需要先檢查目標免疫的攻擊法術區間 0x0A～0x0C 的下界；src/ 寫成字面 10，沒有具名常數
+I:00015be1:1	named_const	`SPELL_STONE_BREAK`	00015be1,00015be6,00015bed,00015bf7	agent	法術編號 ≥ 0xA（且已知 < 0xD）時先呼叫 fd2_check_char_is_flying，回傳非 0 的目標跳過不計分；是法術 ID 的區間界線 【中性寫法】法術編號 0xA（碎岩術 STONE_BREAK）：需要先檢查目標免疫的攻擊法術區間 0x0A～0x0C 的下界；src/ 寫成字面 10，沒有具名常數
 S:00015be1:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：法術編號	00015be1,00015be6	agent	此處 ESP 為入口 −0x20，[ESP+0x24] 即入口 +4；以有號 JL 與 0xA 比較
-M:00015be8:R	array_elem	第 3 個堆疊參數指向的 uint8 陣列第 ESI 項：目標單位編號	00015b88,00015be8,00015bec,00015bed	agent	推入後成為 fd2_check_char_status_immunity 的第 1 個參數（該函式紀錄中為 runtime_char 陣列的單位索引）；回傳非 0 時 0x15BF7 JNZ 跳到 0x15BD6 略過這個目標
+M:00015be8:R	array_elem	第 3 個堆疊參數指向的 uint8 陣列第 ESI 項：目標單位編號	00015b88,00015be8,00015bec,00015bed	agent	推入後成為 fd2_check_char_is_flying 的第 1 個參數（該函式紀錄中為 runtime_char 陣列的單位索引）；回傳非 0 時 0x15BF7 JNZ 跳到 0x15BD6 略過這個目標
 M:00015bf9:R	array_elem	第 3 個堆疊參數指向的 uint8 陣列第 ESI 項：目標單位編號	00015b88,00015bf9-00015c0c	agent	乘 0x50 加上 0x53A45 的陣列基底指標，取得目標的 runtime_char
 I:00015bff:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：目標編號 ×4（SHL 2）	00015bfd-00015c04	agent	EBX=ECX=目標編號，SHL 2 後 ADD ECX 得 ×5，接著 0x15C04 SHL 4 得 ×0x50（`RUNTIME_CHAR_SIZE`）
 I:00015c04:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：×5 再 ×16（SHL 4）	00015c02-00015c0c	agent	目標編號×5 左移 4 得 ×0x50，0x15C0C 加上 0x15C07 讀出的陣列基底指標

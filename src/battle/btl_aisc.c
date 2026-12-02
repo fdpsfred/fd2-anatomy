@@ -37,7 +37,7 @@ int fd2_score_spell_candidate(uint32 spell_id, uint32 n_targets,
     if ((int)spell_id < (int)SPELL_HEAL) {
         for (i = 0; i < (int)n_targets; i++) {
             if ((int)spell_id >= (int)SPELL_STONE_BREAK) {
-                if (fd2_check_char_status_immunity(
+                if (fd2_check_char_is_flying(
                         (uint32)*(uint8 *)(i + target_array_ptr))
                     != 0)
                     continue;
@@ -508,7 +508,7 @@ int fd2_ai_score_physical_attack(uint32 caster_idx, uint32 ctx_flag)
     weapon_aoe_y = (uint32)pItem->range_max;
     range_rem = (uint32)pCaster[0x3B];
 
-    if (fd2_check_char_status_immunity(caster_idx) != 0) {
+    if (fd2_check_char_is_flying(caster_idx) != 0) {
         movement_class = JOB_DRAGON_KNIGHT;
     } else {
         movement_class = (uint32)pCaster[0x20];
@@ -538,7 +538,7 @@ int fd2_ai_score_physical_attack(uint32 caster_idx, uint32 ctx_flag)
         effective_AP = attacker_AP;
         effective_DP = attacker_DP;
 
-        if (fd2_check_char_status_immunity(caster_idx) != 0) {
+        if (fd2_check_char_is_flying(caster_idx) != 0) {
             fd2_read_tile_attribute_at_pos(
                 cand_x, cand_y, (tile_info *)tile_buf);
             tile_id = tile_buf[5];
@@ -566,7 +566,7 @@ int fd2_ai_score_physical_attack(uint32 caster_idx, uint32 ctx_flag)
             target_AP = (uint32)*(uint16 *)(pTarget + 0x48);
             target_DP = (uint32)*(uint16 *)(pTarget + 0x4A);
 
-            if (fd2_check_char_status_immunity(target_idx)
+            if (fd2_check_char_is_flying(target_idx)
                 != 0) {
                 fd2_read_tile_attribute_at_pos(
                     (uint32)pTarget[0], (uint32)pTarget[1],

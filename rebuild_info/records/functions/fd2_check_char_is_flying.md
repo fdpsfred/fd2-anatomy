@@ -1,4 +1,4 @@
-# fd2_check_char_status_immunity
+# fd2_check_char_is_flying
 
 判斷者：agent
 

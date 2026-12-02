@@ -3,7 +3,7 @@
 判斷者：agent
 
 ## 參數
-- 第 1 個堆疊參數（入口 ESP +4，`-3s` 堆疊呼叫、呼叫者清除，以不帶位元組數的 RET 返回）：目標單位在 `runtime_char` 陣列中的索引，用來讀該單位的 +0x20 職業編號，並原樣傳給 fd2_check_char_status_immunity 與 fd2_apply_damage_and_award_xp。依據：0001c77c-0001c792, 0001c7da, 0001c805, 0001c81e
+- 第 1 個堆疊參數（入口 ESP +4，`-3s` 堆疊呼叫、呼叫者清除，以不帶位元組數的 RET 返回）：目標單位在 `runtime_char` 陣列中的索引，用來讀該單位的 +0x20 職業編號，並原樣傳給 fd2_check_char_is_flying 與 fd2_apply_damage_and_award_xp。依據：0001c77c-0001c792, 0001c7da, 0001c805, 0001c81e
 - 第 2 個堆疊參數（入口 ESP +8）：法術編號，傳給 fd2_get_spell_effect_entry 取得法術效果項目，並以有號比較判斷是否為 0x0A～0x0C（碎岩術、地震術、裂地術）而需要先做免疫檢查。依據：0001c797, 0001c79e, 0001c7c6-0001c7d8
 - 回傳值 EAX：命中時是 fd2_apply_damage_and_award_xp 的回傳值（依 callee 紀錄是實際傷害），免疫或未命中時為 0。依據：0001c80c, 0001c814, 0001c816, 0001c818
 

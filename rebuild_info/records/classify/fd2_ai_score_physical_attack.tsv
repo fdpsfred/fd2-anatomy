@@ -22,9 +22,9 @@ M:000142c2:R	struct_field	`runtime_char.move_range`	000142c2,0001433d,00014344	a
 M:000142c6:R	struct_field	`runtime_char.pos_x`	000142c6,00014342,00014344	agent	存進 EBP，在 0x14342 推入成為 fd2_init_movement_range_floodfill 的第 2 個參數（起點 x） 【中性寫法】`runtime_char` +0x00（uint8，`pos_x`），元素為第 1 個參數（行動角色）	
 M:000142c9:R	struct_field	`runtime_char.pos_y`	000142c9,000142cd	agent	存進框架 −0x5C 【中性寫法】`runtime_char` +0x01（uint8，`pos_y`），元素為第 1 個參數（行動角色）	
 S:000142cd:W	local_var	框架 −0x5C：行動角色的 y 座標（`runtime_char` +0x01）	000142c9,000142cd,0001433e	agent	ESP 為入口 −0x64，+0x8 得 −0x5C；只在 0x1433E 讀出當洪水填充的起點 y	
-S:000142d1:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：行動角色的 `runtime_char` 陣列索引	000142d1,000142d5	agent	ESP 為入口 −0x64，+0x68 得入口 +4；推入成為 fd2_check_char_status_immunity 的第 1 個參數	
-I:000142e1:1	named_const	`JOB_DRAGON_KNIGHT`	000142dd-000142ed	agent	fd2_check_char_status_immunity 回傳非 0 時 EAX 改成 0x13，否則讀 `job_id`，再推入成為 fd2_get_movement_cost_table_for_job 的第 1 個參數（職業編號） 【中性寫法】職業編號 0x13（龍騎士，assets/proper_nouns.md 識別字 DRAGON_KNIGHT）：改用它的移動消耗列；src/ 寫成字面 0x13，沒有具名常數	
-M:000142e8:R	struct_field	`runtime_char.job_id`	000142df,000142e8,000142ec,000142ed	agent	fd2_check_char_status_immunity 回傳 0 時讀出，推入成為 fd2_get_movement_cost_table_for_job 的第 1 個參數 【中性寫法】`runtime_char` +0x20（uint8，`job_id`），元素為第 1 個參數（行動角色）	
+S:000142d1:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：行動角色的 `runtime_char` 陣列索引	000142d1,000142d5	agent	ESP 為入口 −0x64，+0x68 得入口 +4；推入成為 fd2_check_char_is_flying 的第 1 個參數	
+I:000142e1:1	named_const	`JOB_DRAGON_KNIGHT`	000142dd-000142ed	agent	fd2_check_char_is_flying 回傳非 0 時 EAX 改成 0x13，否則讀 `job_id`，再推入成為 fd2_get_movement_cost_table_for_job 的第 1 個參數（職業編號） 【中性寫法】職業編號 0x13（龍騎士，assets/proper_nouns.md 識別字 DRAGON_KNIGHT）：改用它的移動消耗列；src/ 寫成字面 0x13，沒有具名常數	
+M:000142e8:R	struct_field	`runtime_char.job_id`	000142df,000142e8,000142ec,000142ed	agent	fd2_check_char_is_flying 回傳 0 時讀出，推入成為 fd2_get_movement_cost_table_for_job 的第 1 個參數 【中性寫法】`runtime_char` +0x20（uint8，`job_id`），元素為第 1 個參數（行動角色）	
 I:000142f7:0	named_const	`0x20`	000142f7,000142f9,00014301	agent	以第 1 個參數傳給 malloc，位址存進框架 −0x58；大小與 0x14BE9 配置的路徑方向緩衝區相同，但本函式除了 0x145AB 的 free 之外沒有使用它 【中性寫法】未使用緩衝區的大小 0x20 byte；src/ 寫成字面 0x20，沒有具名常數	
 S:00014301:W	local_var	框架 −0x58：malloc(0x20) 配置的緩衝區位址	000142f9,00014301,000145ab	agent	ESP 為入口 −0x64，+0xC 得 −0x58；唯一的讀取是 0x145AB 推入給 free	
 I:00014305:0	named_const	`AI_MOVE_RANGE_TILE_POS_BUFFER_SIZE`	00014305,0001430a,00014312	agent	以第 1 個參數傳給 malloc；緩衝區交給 fd2_collect_unmarked_tile_positions 寫入 【中性寫法】候選格座標緩衝區的大小 0x800 byte（每項 2 byte）；src/ 寫成字面 0x800，沒有具名常數	
@@ -56,7 +56,7 @@ S:000143b9:R	local_var	框架 −0x40：行動角色的攻擊力	000143b9,000143
 S:000143bd:W	local_var	框架 −0x28：行動角色在候選格上的有效攻擊力	000143b9,000143bd	agent	+0x3C 得 −0x28；預設等於攻擊力，免疫判斷成立時在 0x1440F 改成加上地形修正後的值	
 S:000143c1:R	local_var	框架 −0x3C：行動角色的防禦力	000143c1,000143c5	agent	+0x28 得 −0x3C；複製到有效防禦力	
 S:000143c5:W	local_var	框架 −0x2C：行動角色在候選格上的有效防禦力	000143c1,000143c5	agent	+0x38 得 −0x2C；預設等於防禦力，免疫判斷成立時在 0x1442C 改成加上地形修正後的值	
-S:000143c9:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：行動角色的 `runtime_char` 陣列索引	000143c9,000143cd	agent	ESP 為入口 −0x64，+0x68 得入口 +4；推入成為 fd2_check_char_status_immunity 的第 1 個參數；回傳 0 時跳過地形修正	
+S:000143c9:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：行動角色的 `runtime_char` 陣列索引	000143c9,000143cd	agent	ESP 為入口 −0x64，+0x68 得入口 +4；推入成為 fd2_check_char_is_flying 的第 1 個參數；回傳 0 時跳過地形修正	
 S:000143dc:R	local_var	框架 −0x1C：候選格 y 座標	000143d9,000143db,000143dc,000143e4	agent	PUSH EAX 後 ESP 為入口 −0x68，+0x4C 得 −0x1C；第 2 個推入，成為 fd2_read_tile_attribute_at_pos 的第 2 個參數（y）	
 S:000143e0:R	local_var	框架 −0x20：候選格 x 座標	000143e0,000143e4	agent	兩次 PUSH 後 ESP 為入口 −0x6C，+0x4C 得 −0x20；最後推入，成為 fd2_read_tile_attribute_at_pos 的第 1 個參數（x）	
 S:000143ec:R	local_array_elem	框架 −0x64 起 8 byte 圖塊資訊區塊 +5（byte）：候選格圖塊屬性項 +1 byte（地形類別）的複本	000143d9,000143e9,000143ec	agent	ADD ESP,0xC 後 ESP 為入口 −0x64，+5 得 −0x5F；區塊由 fd2_read_tile_attribute_at_pos 依第 3 個參數寫入，+5 當地形修正表的索引	
@@ -107,7 +107,7 @@ I:0001451b:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解�
 I:00014520:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：idx*5 ×16（SHL 4）	0001451b-00014528	agent	得 idx*0x50 後加上 0x53A45 讀出的陣列基底指標	
 M:0001452a:R	struct_field	`runtime_char.ap`	0001452a,00014571,000144a7	agent	存進 EBP，免疫判斷成立時加上地形修正；在 0x144A7 從行動角色有效防禦力中減去 【中性寫法】`runtime_char` +0x48（uint16，`ap`），元素為目標單位：攻擊力	
 M:0001452e:R	struct_field	`runtime_char.dp`	0001452e,00014584,0001458a	agent	存進 EDI，免疫判斷成立時加上地形修正；在 0x1458A 從行動角色有效攻擊力中減去 【中性寫法】`runtime_char` +0x4A（uint16，`dp`），元素為目標單位：防禦力	
-S:00014532:R	local_var	框架 −0x14：目標單位的 `runtime_char` 陣列索引	00014532,00014536	agent	ESP 為入口 −0x64，+0x50 得 −0x14；推入成為 fd2_check_char_status_immunity 的第 1 個參數	
+S:00014532:R	local_var	框架 −0x14：目標單位的 `runtime_char` 陣列索引	00014532,00014536	agent	ESP 為入口 −0x64，+0x50 得 −0x14；推入成為 fd2_check_char_is_flying 的第 1 個參數	
 M:00014545:R	struct_field	`runtime_char.pos_y`	00014542-0001454e	agent	第 2 個推入，成為 fd2_read_tile_attribute_at_pos 的第 2 個參數（y） 【中性寫法】`runtime_char` +0x01（uint8，`pos_y`），元素為目標單位	
 M:0001454a:R	struct_field	`runtime_char.pos_x`	0001454a-0001454e	agent	最後推入，成為 fd2_read_tile_attribute_at_pos 的第 1 個參數（x） 【中性寫法】`runtime_char` +0x00（uint8，`pos_x`），元素為目標單位	
 S:00014556:R	local_array_elem	框架 −0x64 起 8 byte 圖塊資訊區塊 +5（byte）：目標所在格圖塊屬性項 +1 byte（地形類別）的複本	00014542,00014553,00014556	agent	ADD ESP,0xC 後 ESP 為入口 −0x64，+5 得 −0x5F；區塊由 fd2_read_tile_attribute_at_pos 依第 3 個參數寫入	

@@ -79,7 +79,7 @@ followups.tsv 沒有任何一則。
   - I:00022974:0：法術 0x13 風行術（`HASTE`），fd2_cast_spell_13_speed_boost（0x22974）。
   - I:000221a5:0：法術 0x17 傳送術（`TELEPORT`），fd2_cast_spell_17_teleport（0x221A5）。
   - I:00022c23:0：法術 0x19 行動術（`REACTIVATE`），fd2_execute_reactivate_spell_id_25（0x22C23）。
-  - I:0001c7c6:1、I:0001c7d0:1：fd2_calc_magic_damage 0x1C7C6 `CMP [ESP+0x88],0x9`／`JLE` 與 0x1C7D0 `CMP [ESP+0x88],0xd`／`JGE`（都是有號跳躍）：法術編號大於 0x09（咒殺術）而且小於 0x0D（治療術），也就是 0x0A 碎岩術、0x0B 地震術、0x0C 裂地術，才呼叫 0x1F183 fd2_check_char_status_immunity 做免疫檢查。原版的兩個比較值就是 9 與 0xD，名稱沿用法術編號時要保持值與 `>`／`<` 的形式，並依 src_conventions 加 `(int)` 轉型（有號跳躍）。
+  - I:0001c7c6:1、I:0001c7d0:1：fd2_calc_magic_damage 0x1C7C6 `CMP [ESP+0x88],0x9`／`JLE` 與 0x1C7D0 `CMP [ESP+0x88],0xd`／`JGE`（都是有號跳躍）：法術編號大於 0x09（咒殺術）而且小於 0x0D（治療術），也就是 0x0A 碎岩術、0x0B 地震術、0x0C 裂地術，才呼叫 0x1F183 fd2_check_char_is_flying 做免疫檢查。原版的兩個比較值就是 9 與 0xD，名稱沿用法術編號時要保持值與 `>`／`<` 的形式，並依 src_conventions 加 `(int)` 轉型（有號跳躍）。
 - **第 36 張（逐函式改寫）**：
   - src/battle/battle.c fd2_flash_char_hit_sprite 標頭註解的「Chapter 24 / char 0x11 (Sumeti)」：0x2A2BC 比較的章節編號 0x18 是第 25 章（`CH25`），0x2A2C5 比較的 0x11 是 `runtime_char` 陣列的角色槽，不是角色編號（assets/proper_nouns.md 也把「Sumeti」列為待修正寫法）。另外 team 為 0 是 `TEAM_ENEMY`，註解的「enemy→lower, ally→upper」中 upper 是所有非 0 隊伍（0x2A2AC-0x2A2B7）。
   - src/spell/spell.c fd2_cast_spell_11_ap_boost 的註解「cost-table index 0x12 (not 0x11 -- intentional cost-table mapping)」：0x12 是傳給 fd2_deduct_caster_mp 的法術編號（查 `spell_effect` 表的 `mp_cost`），沒有證據說明是刻意的；asm 只能確定第 0x11、0x12 項的 `mp_cost` 都是 5，所以結果相同（0x226FE、表 0x61A74／0x61A7B）。

@@ -47,9 +47,9 @@ void fd2_tick_walk_step_footstep_sfx(uint32 walking_char_idx)
     memcpy(job_tbl,
            data_fd2_audio_footstep_sfx_per_job_cadence_class_table, sizeof(data_fd2_audio_footstep_sfx_per_job_cadence_class_table));
 
-    if (fd2_check_char_status_immunity(walking_char_idx) != 0) {
-        divisor = FOOTSTEP_SFX_PERIOD_STATUS_IMMUNE;
-        sfx_id = COMMON_SFX_FOOTSTEP_STATUS_IMMUNE;
+    if (fd2_check_char_is_flying(walking_char_idx) != 0) {
+        divisor = FOOTSTEP_SFX_PERIOD_FLYING;
+        sfx_id = COMMON_SFX_FOOTSTEP_FLYING;
     } else {
         pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
               + walking_char_idx * RUNTIME_CHAR_SIZE;

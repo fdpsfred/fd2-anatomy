@@ -89,8 +89,8 @@ D:0002a89f:1	local_array_elem	框架 −0x78 起 8 byte 輸出區塊（−0x78�
 M:0002a8a7:R	struct_field	`runtime_char.pos_y`	0002a8a7,0002a8ab,0002a8b0	agent	零擴展後以第 2 個參數傳給 fd2_read_tile_attribute_at_pos 【中性寫法】`runtime_char` +0x01（uint8，`pos_y`），元素為施法者	
 M:0002a8ac:R	struct_field	`runtime_char.pos_x`	0002a8ac,0002a8af,0002a8b0	agent	零擴展後以第 1 個參數傳給 fd2_read_tile_attribute_at_pos 【中性寫法】`runtime_char` +0x00（uint8，`pos_x`），元素為施法者	
 M:0002a8be:R	array_elem	`data_fd2_chapter_combat_cinematic_mode_per_chapter` 以目前章節 chapter_id 為索引的 byte：章節預設的戰鬥過場背景編號	0002a8b8,0002a8be,0002a8d8	agent	EBX 是 `data_fd2_chapter_current_chapter_id`；施法者沒有免疫或此值為 0 時改用施法者所在格的背景編號	
-S:0002a8c5:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的 `runtime_char` 陣列索引	0002a8c5,0002a8cc	agent	以第 1 個參數傳給 fd2_check_char_status_immunity	
-S:0002a8dc:R	local_array_elem	框架 −0x78 起 8 byte 輸出區塊的 +6 byte（框架 −0x72）：施法者所在格的圖塊屬性項 +2 byte 複本，即該格的戰鬥過場背景編號	0002a8d4-0002a8dc	agent	ESP+0xCE 即框架 −0x72；fd2_check_char_status_immunity 回傳 0 或章節值為 0 時取代 EBX	
+S:0002a8c5:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的 `runtime_char` 陣列索引	0002a8c5,0002a8cc	agent	以第 1 個參數傳給 fd2_check_char_is_flying	
+S:0002a8dc:R	local_array_elem	框架 −0x78 起 8 byte 輸出區塊的 +6 byte（框架 −0x72）：施法者所在格的圖塊屬性項 +2 byte 複本，即該格的戰鬥過場背景編號	0002a8d4-0002a8dc	agent	ESP+0xCE 即框架 −0x72；fd2_check_char_is_flying 回傳 0 或章節值為 0 時取代 EBX	
 S:0002a8e4:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目標單位索引 byte 陣列的位址	0002a8e4,0002a8f2	agent	以第 2 個參數傳給 fd2_resolve_terrain_for_aoe_targets	
 S:0002a8eb:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標數	0002a8eb,0002a8f2	agent	已推入 1 個 dword；以第 1 個參數傳給 fd2_resolve_terrain_for_aoe_targets	
 S:0002a8fc:R	local_var	框架 −0x44（指標）：施法者的 `runtime_char` 指標	0002a8fc,0002a903	agent	讀施法者 `team`	

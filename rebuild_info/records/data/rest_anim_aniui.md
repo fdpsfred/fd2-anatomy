@@ -20,8 +20,8 @@
    - 0x30（0x2D42B、0x2D45C、0x2D542、0x2D573 `SUB byte ptr [...],0x30`）：把 sprintf 產生的 ASCII 數字換成數值，寫字元字面 `'0'`，與已 commit 的 param_fd2_render_decimal_number_to_buffer 對字元 '0' 的寫法相同。
    - 0xA7A90（0x2D4D6、0x2D5FF `ADD EAX,0xa7a90`，前面 `IMUL EAX,EBX,0x6`）：加上位數 × 6 後成為 `fd2_blit_money_digit_sprite` 的第 1 個參數（0x2D4DC、0x2D605），列距是 0x140（0x2D4CE、0x2D5F7 推入）。0xA7A90 − 0xA0000 = 0x7A90 = 98 × 320 + 16，是畫面第 98 列第 16 欄，寫成 `PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 16, 98)`。不另訂金錢顯示位置的常數：本函式以外沒有讀到使用同一位置的指令。
 
-3. **腳步聲（`fd2_tick_walk_step_footstep_sfx` 0x2C9EC，3 筆）：週期沿用 object2_00053f42 的 `FOOTSTEP_SFX_PERIOD_STATUS_IMMUNE`、`FOOTSTEP_SFX_PERIOD_OTHER`；節奏類別值 1 新增 `enum footstep_cadence_class` 的 `FOOTSTEP_CADENCE_CLASS_1`（同時訂 `FOOTSTEP_CADENCE_CLASS_0`）。**
-   - 0x2CA21 `MOV dword ptr [ESP+0x20],0x6`：`fd2_check_char_status_immunity` 回傳非 0（0x2CA16-0x2CA18）時的除數，0x2CA2E `IDIV` 取計數器 0x540FE 的餘數，0 才播 0xA 號音效（0x2CA3A-0x2CA3C）。0x2CAA4 的 9：類別不是 0 也不是 1 時的除數，餘數 0 才播 0xB 號（0x2CAB9-0x2CABB）。兩者正是 object2_00053f42 定的兩個週期（其「交出的事項」指定本單位沿用）。
+3. **腳步聲（`fd2_tick_walk_step_footstep_sfx` 0x2C9EC，3 筆）：週期沿用 object2_00053f42 的 `FOOTSTEP_SFX_PERIOD_FLYING`、`FOOTSTEP_SFX_PERIOD_OTHER`；節奏類別值 1 新增 `enum footstep_cadence_class` 的 `FOOTSTEP_CADENCE_CLASS_1`（同時訂 `FOOTSTEP_CADENCE_CLASS_0`）。**
+   - 0x2CA21 `MOV dword ptr [ESP+0x20],0x6`：`fd2_check_char_is_flying` 回傳非 0（0x2CA16-0x2CA18）時的除數，0x2CA2E `IDIV` 取計數器 0x540FE 的餘數，0 才播 0xA 號音效（0x2CA3A-0x2CA3C）。0x2CAA4 的 9：類別不是 0 也不是 1 時的除數，餘數 0 才播 0xB 號（0x2CAB9-0x2CABB）。兩者正是 object2_00053f42 定的兩個週期（其「交出的事項」指定本單位沿用）。
    - 0x2CA87 `CMP EAX,0x1`：EAX 是 0x2CA5C 從節奏類別表副本（0x52618 的 29 byte，`job_id − 1` 為索引）讀出的類別；0 在 0x2CA61 以 `TEST` 判斷，1 走週期 4，其他值走週期 9。讀表的內容（`read_memory` 0x52618）：值有 0、1、2、3 四種，2 與 3 在本函式中走同一條路徑。類別是一組值，依 `src_conventions.md` 寫成 enum 常數；名稱與已有的 `FOOTSTEP_SFX_PERIOD_CLASS_0`／`_CLASS_1` 對應。只為 0 與 1 訂成員：2、3 在全部程式中只有這個函式讀，沒有指令區分它們，enum 註解寫明「其他值走 `FOOTSTEP_SFX_PERIOD_OTHER`」。節奏類別表 `data_fd2_audio_footstep_sfx_per_job_cadence_class_table` 不加 `/* enum footstep_cadence_class */` 註明（表中有 enum 沒有列出的值 2、3），維持 object2_00052539 定的 `const uint8[29]`。0 的比較（0x2CA61，不是候選）一併改成 `FOOTSTEP_CADENCE_CLASS_0`，讓兩個分支用同一組名稱；比較 0 仍編成 `TEST`，程式碼不變。
 
 4. **章節開場選單的翅膀（`fd2_animate_chapter_intro_dialog_wings` 0x2D669，6 筆）：色帶的頂列、左欄、列數沿用 param_memset 定的 `CHAPTER_INTRO_WING_BAND_TOP`、`_LEFT`、`_HEIGHT`；翅膀基準位移 0xD430 寫 `PIXEL_ADDR(0, SCREEN_PITCH, 240, 169)`；翅膀數 4 保留字面；翅膀精靈的起始索引 3 退回 consts_ui_sprite_index。**
@@ -49,7 +49,7 @@
 followups.tsv 沒有任何一則。已 commit 紀錄的「## 交出的事項」中給本單位的項目逐一核對如下：
 
 1. param_memset「交出的事項」（0x2D6B4、0x2D6C8、0x2D6D7）：色帶的頂列 0xA9、左欄 0xC9、列數 0x14 寫 `CHAPTER_INTRO_WING_BAND_TOP`、`_LEFT`、`_HEIGHT`。結論：照辦。0x2D6B4 `LEA EDX,[ESI+0xa9]` 是列號、0x2D6C8 `ADD EAX,0xc9` 是欄號、0x2D6D7 `CMP ESI,0x14` 是列數，與 memset 的寬 0x68（0x2D6B0）、色 0x4A（0x2D6B2）是同一塊矩形（設計第 4 項）。同則提到函式標頭的「dark」是推論：本單位不改函式標頭，交給逐函式改寫時處理（param_memset 已寫明交給誰，本單位不重複交出）。
-2. object2_00053f42「交出的事項」（0x2CA21、0x2CAA4）：沿用 `FOOTSTEP_SFX_PERIOD_STATUS_IMMUNE`、`FOOTSTEP_SFX_PERIOD_OTHER`。結論：照辦，兩者分別是狀態免疫與其他類別的 IDIV 除數（0x2CA21-0x2CA2E、0x2CAA4-0x2CAB1）。
+2. object2_00053f42「交出的事項」（0x2CA21、0x2CAA4）：沿用 `FOOTSTEP_SFX_PERIOD_FLYING`、`FOOTSTEP_SFX_PERIOD_OTHER`。結論：照辦，兩者分別是飛行單位與其他類別的 IDIV 除數（0x2CA21-0x2CA2E、0x2CAA4-0x2CAB1）。
 3. param_fd2_render_decimal_number_to_buffer「交出的事項」（0x2D548、0x2D578、0x2D58C、0x2D5D9 與 increment 對應位置）：位數 8 寫 `GOLD_DISPLAY_DIGITS`，有號跳躍處寫 `(int)GOLD_DISPLAY_DIGITS`。結論：照辦，八處都是 `CMP reg,0x8` 加 `JL`／`JGE`（0x2D431、0x2D461、0x2D475、0x2D4B1、0x2D548、0x2D578、0x2D58C、0x2D5D9）。
 4. rest_gfx_palette「交出的事項」（0x35E84、0x2F5C4）：亮度的上限 0x40 寫 `VGA_DAC_LEVEL_COUNT`。結論：照辦（0x35E84、0x2F5C4 的 `CMP EBX,0x40`／`JL`，設計第 5 項）。
 5. object2_00050004 的設計說明提到 0x2D42B、0x2D542 的迴圈把 8 個字元減 `'0'`（不在它的「交出的事項」，只是說明）：與本單位的讀法一致，0x30 寫 `'0'`（0x2D42B、0x2D45C、0x2D542、0x2D573）。
@@ -113,7 +113,7 @@ followups.tsv 沒有任何一則。已 commit 紀錄的「## 交出的事項」�
    檔中已有 `enum footstep_cadence_class` 就停下回報 blocked。
 
 3. `src/anim/aniui.c` `fd2_tick_walk_step_footstep_sfx`（函式內各一處）：
-   - `        divisor = 6;` → `        divisor = FOOTSTEP_SFX_PERIOD_STATUS_IMMUNE;`
+   - `        divisor = 6;` → `        divisor = FOOTSTEP_SFX_PERIOD_FLYING;`
    - `        if (job_mod == 0) {` → `        if (job_mod == FOOTSTEP_CADENCE_CLASS_0) {`
    - `        } else if (job_mod == 1) {` → `        } else if (job_mod == FOOTSTEP_CADENCE_CLASS_1) {`
    - `            divisor = 9;` → `            divisor = FOOTSTEP_SFX_PERIOD_OTHER;`
@@ -290,7 +290,7 @@ followups.tsv 沒有任何一則。已 commit 紀錄的「## 交出的事項」�
 | m:stack[] | 0x1 | 1 | FOOTSTEP_CADENCE_CLASS_1 | 0002ca5c, 0002ca87, 0002ca8a, 0002ca93 | 節奏類別 1（週期 FOOTSTEP_SFX_PERIOD_CLASS_1） |
 | m:stack[] | 0x9 | 1 | MONEY_DIGIT_HEIGHT | 0002d59e, 0002d5cf, 0002d5e7-0002d5f5 | 位數變動時的剩餘畫格數：捲過一個數字圖的高度 |
 | m:stack[] | 0xa | 1 | MONEY_DIGIT_HEIGHT + 1 | 0002d4e4-0002d4f2 | 捲動完成值：畫過 MONEY_DIGIT_HEIGHT 格之後的下一個值 |
-| stack:fd2_tick_walk_step_footstep_sfx | 0x6 | 1 | FOOTSTEP_SFX_PERIOD_STATUS_IMMUNE | 0002ca16-0002ca2e | 狀態免疫單位的腳步聲週期 |
+| stack:fd2_tick_walk_step_footstep_sfx | 0x6 | 1 | FOOTSTEP_SFX_PERIOD_FLYING | 0002ca16-0002ca2e | 飛行單位的腳步聲週期 |
 | stack:fd2_tick_walk_step_footstep_sfx | 0x9 | 1 | FOOTSTEP_SFX_PERIOD_OTHER | 0002ca9d-0002cab1 | 其他節奏類別的腳步聲週期 |
 
 ## 個別決定
@@ -310,7 +310,7 @@ followups.tsv 沒有任何一則。已 commit 紀錄的「## 交出的事項」�
 | key | src/ 寫法 | 說明 |
 | --- | --- | --- |
 | I:00024ba4:1 | 1 | 取畫格計數的奇偶，保留字面 i & 1 |
-| I:0002ca21:1 | FOOTSTEP_SFX_PERIOD_STATUS_IMMUNE | 狀態免疫單位的腳步聲週期 |
+| I:0002ca21:1 | FOOTSTEP_SFX_PERIOD_FLYING | 飛行單位的腳步聲週期 |
 | I:0002ca87:1 | FOOTSTEP_CADENCE_CLASS_1 | 節奏類別 1（週期 FOOTSTEP_SFX_PERIOD_CLASS_1） |
 | I:0002caa4:1 | FOOTSTEP_SFX_PERIOD_OTHER | 其他節奏類別的腳步聲週期 |
 | I:0002d42b:1 | '0' | 字元 '0'：把 sprintf 轉出的 ASCII 數字換成數值 |

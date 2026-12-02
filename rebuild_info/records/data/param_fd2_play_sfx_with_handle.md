@@ -27,7 +27,7 @@
 | COMMON_SFX_SELECT | 0x07 | 選取：在戰場選到可行動的我方單位、進行動選單前（`fd2_game_main_loop` 0x11932）；存檔欄位上下移動（0x306AD、0x306E9）；招募畫面按 Enter 切換選取（0x31A44，經 `fd2_play_sfx_sample_from_bank`） |
 | COMMON_SFX_SETTINGS_DIALOG | 0x08 | 設定對話框滑入（0x1748D）與滑出（0x176CB）開始時各一次 |
 | COMMON_SFX_FOOTSTEP | 0x09 | 走路的腳步聲，職業節奏類別 0（每 6 格）與 1（每 4 格）共用（`fd2_tick_walk_step_footstep_sfx` 0x2CA83） |
-| COMMON_SFX_FOOTSTEP_STATUS_IMMUNE | 0x0A | `fd2_check_char_status_immunity` 回傳非 0 的單位的腳步聲，每 6 格（0x2CA3C） |
+| COMMON_SFX_FOOTSTEP_FLYING | 0x0A | 飛行單位（`fd2_check_char_is_flying` 回傳非 0）的腳步聲，每 6 格（0x2CA3C） |
 | COMMON_SFX_FOOTSTEP_SLOW | 0x0B | 其他節奏類別的腳步聲，每 9 格（0x2CABB） |
 | COMMON_SFX_TREASURE | 0x0C | 取得地圖事件的寶物：敵方走到事件格取得（`fd2_enemy_turn_action_dispatcher` 0x13D0B）、我方確認開啟（`fd2_handle_tile_event_interaction` 0x191A1），兩處都經 `fd2_play_sfx_sample_from_bank` |
 
@@ -95,7 +95,7 @@ enum common_sfx {
     COMMON_SFX_SELECT                 = 0x07, /* pick a unit to act, step the save-slot cursor, toggle a recruit */
     COMMON_SFX_SETTINGS_DIALOG        = 0x08, /* settings dialog slides open or closed */
     COMMON_SFX_FOOTSTEP               = 0x09, /* walk step, cadence classes 0 and 1 */
-    COMMON_SFX_FOOTSTEP_STATUS_IMMUNE = 0x0A, /* walk step of units fd2_check_char_status_immunity accepts */
+    COMMON_SFX_FOOTSTEP_FLYING        = 0x0A, /* walk step of flying units (fd2_check_char_is_flying) */
     COMMON_SFX_FOOTSTEP_SLOW          = 0x0B, /* walk step of the remaining cadence classes, every 9 frames */
     COMMON_SFX_TREASURE               = 0x0C  /* a unit takes a tile-event treasure */
 };
@@ -142,7 +142,7 @@ enum common_sfx {
 | src/ui_menu/menucfg.c | fd2_close_settings_dialog_with_slide | 209 | 8 | COMMON_SFX_SETTINGS_DIALOG |
 
    行號以本紀錄寫成時的 src/ 為準；若已移動，以「該函式內第 1 個引數是 `data_fd2_audio_fdother_sfx_bank_buf_ptr`、第 2 個引數是該字面值的 `fd2_play_sfx_with_handle` 呼叫」定位，上列每個函式內符合的呼叫都要換。
-5. `src/anim/aniui.c` `fd2_tick_walk_step_footstep_sfx`：區域變數 `sfx_id` 的四個指定改成常數（變數型別 `int` 不動，函式標頭註解不動）：第 52 行 `sfx_id = 10;` → `sfx_id = COMMON_SFX_FOOTSTEP_STATUS_IMMUNE;`；第 59 與第 62 行 `sfx_id = 9;` → `sfx_id = COMMON_SFX_FOOTSTEP;`；第 65 行 `sfx_id = 11;` → `sfx_id = COMMON_SFX_FOOTSTEP_SLOW;`。
+5. `src/anim/aniui.c` `fd2_tick_walk_step_footstep_sfx`：區域變數 `sfx_id` 的四個指定改成常數（變數型別 `int` 不動，函式標頭註解不動）：第 52 行 `sfx_id = 10;` → `sfx_id = COMMON_SFX_FOOTSTEP_FLYING;`；第 59 與第 62 行 `sfx_id = 9;` → `sfx_id = COMMON_SFX_FOOTSTEP;`；第 65 行 `sfx_id = 11;` → `sfx_id = COMMON_SFX_FOOTSTEP_SLOW;`。
 6. 第 1 個引數是 `data_fd2_audio_fdother_sfx_bank_buf_ptr` 的 `fd2_play_sfx_sample_from_bank` 呼叫：
    - `src/battle/btl_ai.c` `fd2_enemy_turn_action_dispatcher` 第 644 行的呼叫（引數在第 645 行）：`0xc` → `COMMON_SFX_TREASURE`。
    - `src/ui_menu/menufld.c` `fd2_handle_tile_event_interaction` 第 83 行的呼叫（引數在第 84 行）：`0xc` → `COMMON_SFX_TREASURE`。
@@ -177,7 +177,7 @@ Ghidra：`ghidra_apply.py` 依 header 在 `/fd2/audio` 建立 `sfx_index` 與 `c
 | param:fd2_play_sfx_with_handle#1 | 0x4 | 3 | COMMON_SFX_HEAL | 00014035, 0001a3d7, 00014037, 0001a3d9 | 2 筆是共用庫，都在休息回復 HP 的畫面播放；[0x53B0F] 的 1 筆列在個別決定 |
 | param:fd2_play_sfx_with_handle#1 | 0x6 | 3 | COMMON_SFX_PANEL_SLIDE_OUT | 00017b26, 00017d1e, 00031b6e, 00017b28, 00017d20, 00031b70 | 3 筆都是共用庫，在面板滑出畫面的迴圈之前或之中播放 |
 | param:fd2_play_sfx_with_handle#1 | 0x8 | 3 | COMMON_SFX_SETTINGS_DIALOG | 0001748d, 000176cb, 0001748f, 000176cd | 2 筆是共用庫，設定對話框滑入與滑出各播一次；[0x53B13] 的 1 筆列在個別決定 |
-| param:fd2_play_sfx_with_handle#1 | 0xa | 2 | COMMON_SFX_FOOTSTEP_STATUS_IMMUNE | 0002ca3c, 0002cabd | 共用庫的 1 筆（0x2CA3C 推入後跳到 0x2CABD 推入 [0x53EEC]）；[0x53B13] 的 1 筆列在個別決定 |
+| param:fd2_play_sfx_with_handle#1 | 0xa | 2 | COMMON_SFX_FOOTSTEP_FLYING | 0002ca3c, 0002cabd | 共用庫的 1 筆（0x2CA3C 推入後跳到 0x2CABD 推入 [0x53EEC]）；[0x53B13] 的 1 筆列在個別決定 |
 | param:fd2_play_sfx_with_handle#1 | 0x9 | 1 | COMMON_SFX_FOOTSTEP | 0002ca83, 0002cabd | 0x2CA83 推入後跳到 0x2CABD 推入 [0x53EEC] |
 | param:fd2_play_sfx_with_handle#1 | 0xd | 1 | 0xd | 000217aa, 000217ac | 保留字面：[0x53B13] 法術音效庫的樣本 0xD |
 | param:fd2_play_sfx_with_handle#1 | 0xf | 1 | 0xf | 0001c739, 0001c656 | 保留字面：[0x53B13] 法術音效庫的樣本 0xF（0x1C739 推入後跳到 0x1C656 推入 [0x53B13]） |
@@ -288,7 +288,7 @@ Ghidra：`ghidra_apply.py` 依 header 在 `/fd2/audio` 建立 `sfx_index` 與 `c
 | I:000297a8:0 | 0 | 保留字面：音效庫是區域變數 [ESP+0xC4]（0x297B9 推入）的戰鬥動畫專用庫，不是共用庫 |
 | I:0002b4cf:0 | SFX_STOP | 哨兵值：0x25AC7-0x25ACD 先停止樣本 0，0x25AD5 與 −1 比較、相等就在 0x25ADA 跳到返回；8 個呼叫端都緊接在釋放音效庫之前，與音效庫是哪一個無關 |
 | I:0002b7c9:0 | 0 | 保留字面：音效庫是 [0x5411F]（0x2B7CB 推入），施法與召喚的專用庫 |
-| I:0002ca3c:0 | COMMON_SFX_FOOTSTEP_STATUS_IMMUNE | 共用庫的 1 筆（0x2CA3C 推入後跳到 0x2CABD 推入 [0x53EEC]）；[0x53B13] 的 1 筆列在個別決定 |
+| I:0002ca3c:0 | COMMON_SFX_FOOTSTEP_FLYING | 共用庫的 1 筆（0x2CA3C 推入後跳到 0x2CABD 推入 [0x53EEC]）；[0x53B13] 的 1 筆列在個別決定 |
 | I:0002ca83:0 | COMMON_SFX_FOOTSTEP | 0x2CA83 推入後跳到 0x2CABD 推入 [0x53EEC] |
 | I:0002cabb:0 | COMMON_SFX_FOOTSTEP_SLOW | 共用庫 [0x53EEC]（0x2CABD 推入）；每 9 個畫格一次的腳步聲 |
 | I:0002ce81:0 | COMMON_SFX_CURSOR_MOVE | 35 筆的第 1 個參數都是 [0x53EEC]（共用音效庫），在方向鍵移動游標的分支播放；另外 5 筆的音效庫不是共用庫，列在個別決定 |

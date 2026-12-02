@@ -372,7 +372,7 @@ void fd2_redraw_terrain_tiles_under_chars(void)
     int32 blit_y;
 
     for (i = 0; (int32)i < (int32)data_fd2_battle_runtime_char_count; i++) {
-        if (fd2_check_char_status_immunity(i) != 0) {
+        if (fd2_check_char_is_flying(i) != 0) {
             continue;
         }
         if (fd2_check_char_is_dead(i) != 0) {

@@ -15,7 +15,7 @@
 
 | 常數 | 值 | 用途與位址 |
 | --- | --- | --- |
-| `RACE_DRAGONKIN` | 0x04 | fd2_check_char_status_immunity：0x1F1B5 以 MOVZX 讀 +0x1F，0x1F1B9 與 4 比較，0x1F1BC 相等就跳到 0x1F1C3 回 1（前面 0x1F1A3-0x1F1AA 先排除 `form_id` 0x1C；與職業 0x13 並列，0x1F1AC-0x1F1B3） |
+| `RACE_DRAGONKIN` | 0x04 | fd2_check_char_is_flying：0x1F1B5 以 MOVZX 讀 +0x1F，0x1F1B9 與 4 比較，0x1F1BC 相等就跳到 0x1F1C3 回 1（前面 0x1F1A3-0x1F1AA 先排除 `form_id` 0x1C；與職業 0x13 並列，0x1F1AC-0x1F1B3） |
 | `RACE_DEMON` | 0x05 | 同一函式的下一個比較：0x1F1BE 與 5 比較，0x1F1C1 不相等就跳到 0x1F1C9 回 0，相等落到 0x1F1C3 回 1 |
 | `RACE_DRAGON` | 0x0A | 4 處，都是「種族是龍的單位不算一般單位」：fd2_game_main_loop 0x11905-0x1190C（游標選到的單位是龍就跳到 0x11AA3 回 0，不開指令）、0x11A09-0x11A10（是龍就不呼叫 0x17AED 開狀態畫面）；fd2_count_active_chars_for_team_filter 0x1B634-0x1B63B（是龍就跳回 0x1B608 不計入人數）；fd2_render_terrain_info_hud_panel 0x1AE37-0x1AE3E（是龍而且 0x1AE40-0x1AE47 的 +0x06 隊伍等於 1 時跳到共用結尾 0x1317D，不畫角色圖與 HP） |
 
@@ -47,7 +47,7 @@ followups.tsv 沒有任何一則。
 ## 重大翻案
 
 - src/ 註解把 fd2_count_active_chars_for_team_filter 跳過的單位說成「boss／特殊單位」，其實跳過的是種族為「龍」的單位（火龍、雷龍、暗黑龍這一類）：隊伍人數統計不把龍算進去（0x1B634-0x1B63B）。
-- src/ 註解把 fd2_check_char_status_immunity 的條件說成「archetype_flag 4 或 5」，其實是種族為「龍人」或「魔族」（加上職業龍騎士）的單位被這個函式判為免疫（0x1F1B5-0x1F1C1）。
+- src/ 註解把 fd2_check_char_is_flying 的條件說成「archetype_flag 4 或 5」，其實是種族為「龍人」或「魔族」（加上職業龍騎士）的單位被這個函式判為免疫（0x1F1B5-0x1F1C1）。
 
 ## 交出的事項
 
@@ -56,7 +56,7 @@ followups.tsv 沒有任何一則。
 - **params_rsrc_rsrc（或擁有該參數的單位）**：`fd2_load_chapter_portraits_and_dump_tmp` 與 `fd2_animate_party_addition_with_appear_effect` 的參數名 `target_race_id` 是否真的是種族編號，本單位沒有讀 asm；src/anim/aniui.c 的註解同時把它說成「joining recruit / party-slot id」，兩種說法互相矛盾，由擁有該參數的單位裁決。
 - **第 36 張（逐函式改寫）**：
   - src/battle/btl_turn.c fd2_count_active_chars_for_team_filter 標頭註解的「archetype_flag != 10 (exclude boss / special unit)」改成 race_id != RACE_DRAGON（種族龍不計入）。
-  - src/battle/battle.c fd2_check_char_status_immunity 標頭註解的「archetype_flag 4 or 5」改成 race_id 是 RACE_DRAGONKIN 或 RACE_DEMON。
+  - src/battle/battle.c fd2_check_char_is_flying 標頭註解的「archetype_flag 4 or 5」改成 race_id 是 RACE_DRAGONKIN 或 RACE_DEMON。
   - src/gfx/rndstat.c fd2_render_terrain_info_hud_panel 標頭註解的「not an archetype-10 enemy」改成「種族龍而且隊伍是 1（TEAM_NPC）」（0x1AE3B-0x1AE47）；同檔「name/archetype/job」「page = archetype_flag + 0x8C」的 archetype 改成 race。
 - **第 39 張（知識庫翻新）**：assets/races.md 等知識庫補上種族值在程式中的四個用途：龍人與魔族免疫（0x1F1B5-0x1F1C1）、龍不能被游標選取或開狀態畫面（0x11905-0x1190C、0x11A09-0x11A10）、龍不計入隊伍人數（0x1B634-0x1B63B）、隊伍 1 的龍不顯示在地形資訊面板（0x1AE37-0x1AE47）。
 
@@ -107,7 +107,7 @@ enum race_id {
 
 ### 3. src/battle/battle.c
 
-fd2_check_char_status_immunity（第 246-247 行）：`|| rc->race_id == 4` → `|| rc->race_id == RACE_DRAGONKIN`；`|| rc->race_id == 5)) {` → `|| rc->race_id == RACE_DEMON)) {`。
+fd2_check_char_is_flying（第 246-247 行）：`|| rc->race_id == 4` → `|| rc->race_id == RACE_DRAGONKIN`；`|| rc->race_id == 5)) {` → `|| rc->race_id == RACE_DEMON)) {`。
 
 ### 4. src/battle/btl_turn.c
 

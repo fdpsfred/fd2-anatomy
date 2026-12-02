@@ -431,7 +431,7 @@ int fd2_ai_walk_to_target_tile(uint32 target_x, uint32 target_y,
     src_x = (uint32)pChar[0];
     src_y = (uint32)pChar[1];
     mvclass = (uint32)pChar[0x20];
-    if (fd2_check_char_status_immunity(char_idx) != 0)
+    if (fd2_check_char_is_flying(char_idx) != 0)
         mvclass = JOB_DRAGON_KNIGHT;
     if (pChar[8] == CHAR_DAKSE) mvclass = JOB_SWORDSMAN;
 
@@ -693,7 +693,7 @@ int fd2_ai_seek_optimal_position(uint32 char_idx, uint32 ctx)
     src_y = (uint32)pChar[1];
     movement_class = (uint32)pChar[0x20];
 
-    if (fd2_check_char_status_immunity(char_idx) != 0)
+    if (fd2_check_char_is_flying(char_idx) != 0)
         movement_class = JOB_DRAGON_KNIGHT;
     if (pChar[8] == CHAR_DAKSE)
         movement_class = JOB_SWORDSMAN;
@@ -814,7 +814,7 @@ char fd2_resolve_terrain_for_aoe_targets(int n_chars,
         fd2_read_tile_attribute_at_pos((uint32)pChar[0],
                                        (uint32)pChar[1],
                                        (tile_info *)tile_attr_buf);
-        immune = fd2_check_char_status_immunity(
+        immune = fd2_check_char_is_flying(
                      (uint32)target_idx_array[i]);
         if (immune == 0 || fallback == 0) {
             fallback = tile_attr_buf[6];

@@ -62,7 +62,7 @@
 
 ## 後續事項
 
-- 145：兩個 0x1C 是同一個角色達克塞，都寫成 `CHAR_DAKSE`。fd2_calculate_combat_hit_outcome 在 0x2A235 以 MOVZX 讀攻擊方 +0x08 `char_id`、0x2A239 與 0x1C 比較、0x2A23C 不相等時跳過 0x2A23E 的等級加 0x1E；fd2_check_char_status_immunity 在 0x1F1A3 讀 +0x07 `form_id`、0x1F1A7 與 0x1C 比較。兩欄屬同一個編號空間，出場時寫同值（0x1133F-0x11346），只有轉職會讓 +0x07 與 +0x08 不同（0x3157A），而轉職候選只收 `form_id` 小於 0x12 的基本形態（0x317EB-0x317EE），0x1C 不會轉職，所以這個角色的兩欄恆等，比較哪一欄結果相同。I:0002a239:1 不在本單位的候選中（它是 rest_battle_battle 的候選），由本紀錄在「個別決定」認領。
+- 145：兩個 0x1C 是同一個角色達克塞，都寫成 `CHAR_DAKSE`。fd2_calculate_combat_hit_outcome 在 0x2A235 以 MOVZX 讀攻擊方 +0x08 `char_id`、0x2A239 與 0x1C 比較、0x2A23C 不相等時跳過 0x2A23E 的等級加 0x1E；fd2_check_char_is_flying 在 0x1F1A3 讀 +0x07 `form_id`、0x1F1A7 與 0x1C 比較。兩欄屬同一個編號空間，出場時寫同值（0x1133F-0x11346），只有轉職會讓 +0x07 與 +0x08 不同（0x3157A），而轉職候選只收 `form_id` 小於 0x12 的基本形態（0x317EB-0x317EE），0x1C 不會轉職，所以這個角色的兩欄恆等，比較哪一欄結果相同。I:0002a239:1 不在本單位的候選中（它是 rest_battle_battle 的候選），由本紀錄在「個別決定」認領。
 
 別的單位交給本單位的事項：
 
@@ -234,7 +234,7 @@ enum char_id_range {
 - fd2_apply_mp_heal_and_award_xp（第 539 行）：同一行原文，同樣改成 `if (rc[target_idx].form_id < (int)UNIT_ALLY_END) {`
 - fd2_apply_damage_and_award_xp（第 152 行）：`if (rc[target_idx].form_id > 0x43) {` → `if (rc[target_idx].form_id > (int)UNIT_ID_BASE - 1) {`
 - fd2_apply_damage_and_award_xp（第 154 行）：`rc[target_idx].form_id - 0x44);` → `rc[target_idx].form_id - (int)UNIT_ID_BASE);`
-- fd2_check_char_status_immunity（第 244 行）：`if (rc->form_id != 0x1C` → `if (rc->form_id != CHAR_DAKSE`
+- fd2_check_char_is_flying（第 244 行）：`if (rc->form_id != 0x1C` → `if (rc->form_id != CHAR_DAKSE`
 - fd2_calculate_combat_hit_outcome（第 397 行）：`|| pAttacker[8] == 0x1C) {` → `|| pAttacker[8] == CHAR_DAKSE) {`。同函式第 394、395 行的 `0x43`、`0x44` 不動（不是本單位的紀錄）；fd2_execute_attack_damage_calculation（第 966-969 行）不動。
 
 ### 3. src/battle/btl_turn.c

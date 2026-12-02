@@ -318,7 +318,7 @@ int /* enum play_loop_result */ fd2_game_main_loop(void)
  * Setup: copy the 16-byte (4-int) player_action_menu_state_template
  * @ 0x53F12 into menu_state; result_code @ 0x53C53 = 0; consequence_idx
  * @ 0x51A8F = 0xFF. Movement-cost source = char job_id (+0x20), overridden
- * to 0x13 when fd2_check_char_status_immunity != 0 (flying), or to 0x10
+ * to 0x13 when fd2_check_char_is_flying != 0 (flying), or to 0x10
  * when the +0x07 portrait_id byte == 0x1C. Flood-fill reachable tiles,
  * block ally tiles, wait for a target. On cancel (-1): pan back, free,
  * return 1. Otherwise pathfind to the destination; if a path with steps
@@ -362,7 +362,7 @@ int fd2_player_action_menu_loop(uint32 char_idx)
     pchar = data_fd2_battle_runtime_char_array_ptr + char_idx;
     range_remaining = pchar->move_range;
     movement_class = pchar->job_id;
-    if (fd2_check_char_status_immunity(char_idx) != 0) {
+    if (fd2_check_char_is_flying(char_idx) != 0) {
         movement_class = JOB_DRAGON_KNIGHT;
     }
     else if (pchar->form_id == CHAR_DAKSE) {

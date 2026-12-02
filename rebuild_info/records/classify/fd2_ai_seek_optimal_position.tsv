@@ -6,9 +6,9 @@ M:00014149:R	struct_field	`runtime_char.pos_x`	00014147,00014149,000141ae,000141
 M:0001414c:R	struct_field	`runtime_char.pos_y`	0001414c,00014150	agent	零擴展後存到框架 −0x18 的區域變數 【中性寫法】`runtime_char` +0x01 `pos_y`（uint8，起點 y 座標）	
 S:00014150:W	local_var	框架 −0x18：角色起點 y 座標（`pos_y` 零擴展）	00014150,000141aa,000141f0	agent	ESP 為入口 −0x18，[ESP] 即 −0x18；之後以第 3 個參數傳給 fd2_pathfind_to_destination，並在 0x141F0 與目的地 y 比較	
 M:00014153:R	struct_field	`runtime_char.job_id`	00014153,0001417a,0001417b	agent	零擴展到 ESI，沒有被兩個覆寫條件改掉時以第 1 個參數傳給 fd2_get_movement_cost_table_for_job 【中性寫法】`runtime_char` +0x20 `job_id`（uint8，預設的移動消耗列職業）	
-S:00014157:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：角色索引，傳給 fd2_check_char_status_immunity	00014157,0001415b,00014160	agent	ESP 為入口 −0x18，+0x1C 得入口 +4；依 callee 紀錄這是 `runtime_char` 陣列索引，回傳非 0 表示頭像不是 0x1C 且為職業 0x13 或種族 4、5	
-I:00014167:1	named_const	`JOB_DRAGON_KNIGHT`	00014163,00014165,00014167,0001417a,0001417b	agent	fd2_check_char_status_immunity 回傳非 0 時把 ESI 改成 0x13，再以第 1 個參數（職業編號）傳給 fd2_get_movement_cost_table_for_job 【中性寫法】職業編號 0x13（龍騎士）：改用它的移動消耗列；src/ 寫成字面 0x13，沒有具名常數	
-M:0001416c:R	struct_field	`runtime_char.char_id`	0001416c,00014170	agent	EBX 仍是 0x14147 算出的角色紀錄位址（fd2_check_char_status_immunity 只用 EAX、EDX，不動 EBX）；零擴展後與 0x1C 比較 【中性寫法】`runtime_char` +0x08 `char_id`（uint8）	
+S:00014157:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：角色索引，傳給 fd2_check_char_is_flying	00014157,0001415b,00014160	agent	ESP 為入口 −0x18，+0x1C 得入口 +4；依 callee 紀錄這是 `runtime_char` 陣列索引，回傳非 0 表示頭像不是 0x1C 且為職業 0x13 或種族 4、5	
+I:00014167:1	named_const	`JOB_DRAGON_KNIGHT`	00014163,00014165,00014167,0001417a,0001417b	agent	fd2_check_char_is_flying 回傳非 0 時把 ESI 改成 0x13，再以第 1 個參數（職業編號）傳給 fd2_get_movement_cost_table_for_job 【中性寫法】職業編號 0x13（龍騎士）：改用它的移動消耗列；src/ 寫成字面 0x13，沒有具名常數	
+M:0001416c:R	struct_field	`runtime_char.char_id`	0001416c,00014170	agent	EBX 仍是 0x14147 算出的角色紀錄位址（fd2_check_char_is_flying 只用 EAX、EDX，不動 EBX）；零擴展後與 0x1C 比較 【中性寫法】`runtime_char` +0x08 `char_id`（uint8）	
 I:00014170:1	named_const	`CHAR_DAKSE`	0001416c,00014170,00014173	agent	`char_id` 等於 0x1C 時把移動消耗列改成職業 1；與 fd2_ai_walk_to_target_tile 的同一判斷一致 【中性寫法】角色編號 0x1C（達克塞）；src/ 寫成字面 0x1C，沒有具名常數	
 I:00014175:1	named_const	`JOB_SWORDSMAN`	00014173,00014175,0001417a,0001417b	agent	在 0x13 的覆寫之後，`char_id` 為 0x1C 時覆蓋前面的選擇，以第 1 個參數傳給 fd2_get_movement_cost_table_for_job 【中性寫法】職業編號 1（劍士）：改用它的移動消耗列；src/ 寫成字面 1，沒有具名常數	
 S:00014185:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：隊伍選擇旗標，傳給 fd2_paint_threat_overlay_for_team	00014185,00014189,0001418e	agent	ESP 為入口 −0x18，+0x20 得入口 +8；依 callee 紀錄只判斷是否為 0，決定標記哪一方的存活角色	

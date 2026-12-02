@@ -11,7 +11,7 @@
    - 0x28ABD-0x28AD4 以 `runtime_char` 陣列（0x53A45）算出攻擊方（ESI）與防守方（EBX）的位址；0x28AD6-0x28ADA 把防守方 +0x07（`form_id`）存到 [ESP+0x10]，0x28ADE-0x28AE2 把攻擊方的存到 [ESP+0xC]。0x28B51-0x28B5F 依攻擊方 +0x06（`team`）是否為 0 決定「主角色」（EAX）與「另一方」（EBX）。
    - 主角色：0x28B72 以 MOVZX 讀 +0x20（`job_id`），0x28B76 `CMP EDX,0x13`／0x28B79 `JZ`；0x28B7B 讀 +0x1F（`race_id`），0x28B7F `CMP EDX,0x4`／`JZ`、0x28B84 `CMP EDX,0x5`／0x28B87 `JNZ 0x28B99`。三者任一成立而且本章的預設背景（0x52363 表）不為 0、`form_id` 不是 0x1C（0x28B90-0x28B97）時保留預設背景，否則讀腳下格屬性（0x28B99-0x28BB2）。
    - 另一方：0x28BDA-0x28BEF 是同樣的三個比較（0x28BDE 職業 0x13，0x28BE7 種族 4，0x28BEC 種族 5），0x28BF1-0x28BF8 再排除 `form_id` 0x1C。
-   - 這正是 `fd2_check_char_status_immunity` 0x1F1AC-0x1F1C1 的同一組條件（consts_job_id、consts_race_id 已審核的依據），值 0x13 是 `JOB_DRAGON_KNIGHT`、4 是 `RACE_DRAGONKIN`、5 是 `RACE_DEMON`，三個常數都已在 HEAD 的 `src/include/common.h`（第 292、319 行附近），沿用。
+   - 這正是 `fd2_check_char_is_flying` 0x1F1AC-0x1F1C1 的同一組條件（consts_job_id、consts_race_id 已審核的依據），值 0x13 是 `JOB_DRAGON_KNIGHT`、4 是 `RACE_DRAGONKIN`、5 是 `RACE_DEMON`，三個常數都已在 HEAD 的 `src/include/common.h`（第 292、319 行附近），沿用。
    - 0x28C35 `CMP dword ptr [ESP+0x10],0x37`／0x28C3A `JNZ 0x28C41`：[ESP+0x10] 是防守方的 `form_id`（0x28AD6-0x28ADA），在腳本模式（0x28C15 檢查 0x540FF）下與攻擊方形態 0x1A、0x36（0x28C27、0x28C2E）並列，任一成立就把 TAI.DAT 編號改成 3（0x28C3C）。0x37 是 consts_char_id（已審核）訂的 `CHAR_LORNA_DRAGON_KNIGHT`（洛娜 + 0x32，龍騎士形態），已在 HEAD 的 `enum char_id`，沿用。
 2. **`fd2_execute_combat_hit_cinematic`（0x2939D）的命中演出數值（4 筆）。**
    - 0x293E8 與 0x29A26 `MOV dword ptr [ESP+0x74],0xffffffff`：[ESP+0x74] 是交給 `fd2_blit_indexed_sprite` 第 5 個參數（`palette_op`）的防守方繪製模式（0x297F3、0x29AC7 推入），0xFFFFFFFF 是原色複製。依 param_fd2_blit_indexed_sprite（已審核）的交出事項寫 HEAD 已有的 `RLE_PALETTE_OP_PASSTHROUGH`（`src/include/gfx.h`）。

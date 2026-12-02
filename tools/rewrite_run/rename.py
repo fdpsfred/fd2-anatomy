@@ -6,8 +6,9 @@ The reviewer changes the meaning; this script only carries one name to another, 
 identifier, everywhere it is written (it decides nothing, and refuses when NEW is already used):
 
 - src/ (every file) and tests/ (every text file except the two function lists below);
-- rebuild_info/records/ (every file; the files named after a function, classify/OLD.tsv,
-  functions/OLD.md, review/OLD.md, emulation/OLD.md, are renamed too);
+- rebuild_info/records/ (every file except requests/, whose records state both names of a rename
+  and stay as written; the files named after a function, classify/OLD.tsv, functions/OLD.md,
+  review/OLD.md, emulation/OLD.md, are renamed too);
 - the function lists keyed by name: tools/fd2_play/golden_cov.py rename and tools/wgd/cases.py
   rename (a name the lists do not have changes nothing there);
 - Ghidra (tools/rewrite_run/GhidraSync.java, one transaction): every symbol, /fd2 data type, /fd2
@@ -36,6 +37,7 @@ REPO = C.REPO
 IDENT = re.compile(r"^[A-Za-z_]\w*$")
 NAMED_FILES = ("classify/{}.tsv", "functions/{}.md", "review/{}.md", "emulation/{}.md")
 LIST_DIRS = ("tests/wgd/blocks", "tests/play/functions")
+KEPT_DIRS = ("rebuild_info/records/requests/",)   # request records name the old and the new name
 TEXT_SUFFIXES = {".c", ".h", ".md", ".tsv", ".txt", ".json", ".asm", ".inc", ".S", ".s", ".lnk", ".py", ""}
 
 
@@ -44,7 +46,7 @@ def files(repo: Path) -> list[Path]:
     for top in ("src", "tests", "rebuild_info/records"):
         for p in sorted((repo / top).rglob("*")):
             rel = p.relative_to(repo).as_posix()
-            if p.is_file() and p.suffix in TEXT_SUFFIXES and not rel.startswith(LIST_DIRS):
+            if p.is_file() and p.suffix in TEXT_SUFFIXES and not rel.startswith(LIST_DIRS + KEPT_DIRS):
                 out.append(p)
     return out
 
