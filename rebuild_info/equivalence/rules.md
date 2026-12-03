@@ -86,17 +86,20 @@ CRT call form。實作見 `src/anim/anisummn.c`、`src/gfx/rndscene.c`、`src/sp
 
 原版有少數遊戲函式不是編譯器產生的（定義見 `GLOSSARY.md`）。辨識起點是沒有 `PUSH n / CALL __CHK`
 堆疊探測開頭（編譯器產生的 FD2 函式必有；原版的編譯器見 `rebuild_info/original_compiler.md`），再由判斷者逐一讀 asm 確認不是編譯器產生的，寫在函式層級判斷的
-「手寫組語函式」一節；不要求字串指令等特徵。多數用字串指令 / 硬體 ROL 慣用法（原版帶堆疊探測的函式中 `LODS`／`STOS`／`LOOP` 是 0 條，WPP386 與 wcc386 以重建版的旗標編譯 src/ 的可攜 C 也都是 0 條；wcc386 9.5a 從可攜 C 的任何
-旗標組合都產不出 LODSB/STOSB/LOOP 形式，恆為 MOVZX/DEC/JNE），但尋路、表格取值等函式沒有這些指令。沒有堆疊
-探測的函式全部位於兩個位址連續的 cluster：ANI 解碼段，以及從 `0x4DB84` 到程式結尾的最末段（該段每個函式都沒有 `__CHK`）。
+「手寫組語函式」一節；不要求字串指令等特徵。沒有堆疊探測的遊戲函式有 100 個，其中 68 個是手寫組語，其餘是編譯器合併相同結尾留下的片段、
+關掉堆疊探測編譯的函式與 CRT 的 `delay` 進入點；逐一的判定、以及「編譯器產不出」的每一條依據對 WPP386 與 WCC386 的驗證（暫存器間指令的編碼、
+`LODS`／`STOS`／`LOOP`／`PUSHAD`／`ROL` 等指令形式、與關掉探測的可攜 C 的距離）見 `../original_compiler.md`「沒有堆疊探測的函式」。
+手寫組語函式全部位於兩段連續的位址：ANI 解碼段（`0x36AE7`～`0x36CCE`），以及從 `0x4DB84` 到程式碼結尾的最末段（該段每個函式都沒有 `__CHK`）。
 
 規則（`../../docs/adr/0001-handwritten-asm-functions-as-inline-asm.md`）：
 
 - 每個手寫組語函式有兩份實作。預設編譯的是整個本體寫成 `#pragma aux` 的組語版，執行的指令序列與原版逐條相同、
   沒有 `__CHK` 開頭；加 `FD2_PORTABLE_C` 才編譯的是可攜 C 版，用來閱讀。正式建置與 replay 建置的巨集設定必須相同。
-- 兩份實作共用一份英文標頭與所屬子系統 header 中的原型宣告。原版本體改寫 callee-saved 暫存器而不保存時，宣告以
-  `#pragma aux <函式> modify [eax ecx edx <被改寫的暫存器>]` 讓呼叫端知道，不在本體補 PUSH／POP；`modify` 取代預設的
-  可改寫集合，所以 EAX、ECX、EDX 也要列出（理由見 ADR 0001）。
+- 兩份實作共用一份英文標頭與所屬子系統 header 中的原型宣告。被 C 函式呼叫的手寫組語函式，宣告一律加
+  `#pragma aux <函式> modify [eax ebx ecx edx];`：原版的呼叫者從不把值留在 EBX 跨越這些呼叫，原始碼的宣告就是如此
+  （`../original_compiler.md`「手寫組語函式在 C 這一邊的宣告」）；不用 `cdecl` 關鍵字，它會改變連結用的符號名稱。
+  原版本體另外改寫 ESI、EDI 或 EBP 而不保存時，把它加進同一行（例如 `modify [eax ecx edx esi]`），不在本體補 PUSH／POP；
+  `modify` 取代預設的可改寫集合，所以 EAX、ECX、EDX 也要列出（理由見 ADR 0001）。只被組語函式呼叫的函式沒有 C 呼叫端可以佐證，不加 EBX。
 - 共用暫存器狀態的一組函式（例如 ANI 解碼的分派函式與處理函式共用 ESI 游標）只能整組改成組語。哪些函式是一組由判斷者依 asm
   決定，記在 `../records/register_state/functions.tsv`（判準見 `../records/_index.md`）；逐函式改寫把一組當成一個處理單位。
 - 不以編譯器內建的 `memset`／`memcpy` 展開替代：展開後的指令數與字串重複次數都不等於原版的單一

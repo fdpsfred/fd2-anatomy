@@ -16,7 +16,7 @@
 - 回傳：EAX 為零擴展的 `data_fd2_battle_pathfind_best_path_length`，0xFF 表示找不到路徑；其餘暫存器由 POPAD 與 POP EBP 還原。依據：0004e272, 0004e273, 0004e275, 0004e27a
 
 ## 手寫組語函式
-- 是：沒有 `__CHK` 堆疊探測開頭，以 PUSHAD／POPAD 保存全部暫存器，把 EBP 改當列距暫存器，以 8×8 bit 的 `MUL AH` 算格索引，並以 DL、DH、CL、EBX、EDI、EBP、ESI 暫存器傳值、不推任何堆疊參數呼叫兩個手寫 callee，都不是 Watcom 從 C 產生的寫法。依據：0004e1a9, 0004e21a, 0004e227, 0004e268, 0004e26d, 0004e272
+- 是：沒有 `__CHK` 堆疊探測開頭，以 PUSHAD／POPAD 保存全部暫存器，把 EBP 改當列距暫存器，並以 DL、DH、CL、EBX、EDI、EBP、ESI 暫存器傳值、不推任何堆疊參數呼叫兩個手寫 callee，都不是 Watcom 從 C 產生的寫法；格索引以 8×8 bit 的 `MUL AH` 計算。依據：0004e1a9, 0004e21a, 0004e227, 0004e268, 0004e26d, 0004e272
 
 ## 時序敏感
 - 否：只把參數存進路徑搜尋狀態全域、算出起點格位址並啟動搜尋，不存取硬體、不等待畫格或計時器。依據：0004e1a6-0004e27b

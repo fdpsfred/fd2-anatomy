@@ -18,7 +18,8 @@
 | `explain.py`、`data/nearer_wcc.tsv` | 對距離偏向某一邊的函式，列出「原版與贏的一邊相同、輸的一邊不同」的每一段與兩邊的指令。`data/nearer_wcc.tsv` 是判斷者逐一讀過後寫下的成因（`truth_test`、`mask_literal`、`const_width`、`signedness`、`regalloc`、`src_structure`）；`--nearer a --rollcall` 點名紀錄與目前偏向 WCC386 的函式是否一致（每次重新計算，不讀先前的輸出）。 |
 | `micro.py`、`micro/*.c` | 小型測試檔在 36 組編譯選項下以兩個編譯器編譯，列出每個偵測器在每個函式命中的選項組數；`--show` 改成印出每個函式在正式建置旗標下兩個編譯器的指令。`loops.c` 是 34 種迴圈寫法，`compare.c` 是 66 種位元組與 word 的比較、零值測試與遮罩寫法，`arith.c` 是字面常數、`#define` 與 enum 常數在除法、擇一與比較中的寫法，`strings.c` 是重複使用的字串常數。 |
 | `datalay.py` | 不靠機器碼的證據。`strings`：每個模組 `CONST` 區段的字串常數序列在兩次建置的差別，哪一邊的序列在原版中連續出現，以及每個字串在原版的份數對兩次建置的總數。`consts`：每個公開資料符號在兩次建置所在的區段，對照它們在原版的位址是否各自成段。`micro`：`strings.c` 在 36 組選項下的份數。 |
-| `asmdecl.py` | 手寫組語函式的宣告方式：從原版找出呼叫它的每個函式，對五種宣告（不加、`#pragma aux … modify [eax ebx ecx edx]`、`cdecl` 關鍵字、`#pragma aux (cdecl)`、`extern "C"`）各建置一次，比較呼叫者對原版的距離。 |
+| `asmdecl.py` | 手寫組語函式的宣告方式：從原版找出呼叫它的每個函式，對五種宣告（不加、`#pragma aux … modify [eax ebx ecx edx]`、`cdecl` 關鍵字、`#pragma aux (cdecl)`、`extern "C"`）各建置一次，比較呼叫者對原版的距離。`--each` 改成每個目標各做一次（一個呼叫者呼叫兩個目標時不會算到兩邊）：每個目標有自己的一份 header 副本、只改它的宣告（不加、`modify`、`#pragma aux (cdecl)`；原有的 `modify` 那一行先拿掉，它多列的暫存器保留在 `modify` 那一種），只編譯定義呼叫者的檔。不給目標時取 `data/no_probe.tsv` 判為手寫組語、且被帶堆疊探測的函式呼叫的全部函式。 |
+| `noprobe.py`、`data/no_probe.tsv`、`micro/noprobe.c` | 原版沒有堆疊探測開頭的遊戲函式逐一判定是手寫組語還是編譯器的輸出。`list`：每個函式怎麼被進入（來自帶探測與不帶探測函式的 `CALL`、別的函式跳進來、前一個函式順序落入、位址存在資料中、`PUSH n` 加 `JMP` 到另一個函式的 `CALL __CHK`）。`forms`：每個函式有哪些指令形式（助記符加運算元種類）在原版帶探測的函式與指定的建置中都不存在；`--micro` 把小型測試的編譯結果也算進去。`dir`：有兩種編碼的暫存器間指令各用哪一種。`dist`：與指定建置中同名函式的距離。`dump`：全部指令與 bytes，給判斷者讀。`live`：帶探測的函式呼叫每個不帶探測的函式時，有幾個呼叫點把值留在 `EBX`／`ESI`／`EDI`／`EBP`／`ECX`／`EDX` 跨越呼叫（暫存器的某一部分在呼叫之後、被寫入之前被讀取；分低位元組、第二個位元組、高半部追蹤），並列出呼叫帶探測函式的同一個計數當基準；加暫存器名稱時列出每個這樣的呼叫點與第一個讀取它的指令。`micro`：`micro/noprobe.c`（把這些函式做的事以 C 寫成的各種寫法，另有一個本體是內嵌組語的函式）在 `micro.py` 的 36 組選項加 `EXTRA_SETS` 的 7 組下編譯，列出編譯出的暫存器間指令編碼、字串指令與 `LOOP` 等形式、`cdecl` 函式與一般函式各保存哪些暫存器。`rollcall`：`data/no_probe.tsv`（判斷者逐一讀過 asm 後寫下的判定 `asm`／`compiler_tail`／`compiler_no_probe`／`crt` 與依據）正好涵蓋 `list` 的每個函式。 |
 | `driver.py` | 編譯驅動程式 WCL386 對 `.c`、`.cpp`、`.cc`、`.cxx` 各執行哪一個編譯器（編譯器的版權行與目的檔的符號修飾）。 |
 | `strings_scan.py` | 執行檔中可能透露原始碼語言的字串：原始檔名、Watcom C++ 修飾名稱、C++ 執行期符號與訊息、斷言文字、編譯器與執行期的版權行。可指定 repo 外的執行檔。 |
 | `traces.py` | C++ 可能留下的痕跡。`runtime`：快照與 CRT 對照表中的 C++ 執行期名稱。`init`：啟動程式走訪的初始化表與結束表每一筆指向的函式。`tables`：資料物件中連續兩個以上的函式指標，以及遊戲函式中把這種表的位址經暫存器寫入記憶體的指令（建構子寫入虛擬函式表指標的形狀）。`repeats`：在多個函式中重複出現的指令片段。 |
@@ -41,6 +42,9 @@ python tools/compiler_id/explain.py CAF PAF --nearer a  # 加 --rollcall 點名�
 python tools/compiler_id/micro.py loops                 # 或 compare；arith --show 印出指令
 python tools/compiler_id/datalay.py strings CAF PAF     # 或 consts CAF PAF、micro
 python tools/compiler_id/asmdecl.py fd2_update_palette_cycle_anim fd2_rle_blit_sprite
+python tools/compiler_id/asmdecl.py --each              # 每個手寫組語函式各做一次，寫 asmdecl_each.tsv
+python tools/compiler_id/noprobe.py list                # 或 dump、live [ebx]、micro、rollcall
+python tools/compiler_id/noprobe.py forms PAF P15 P16 P17 --micro   # dir、dist 同樣給建置的 tag
 python tools/compiler_id/driver.py --versions 0ABC
 python tools/compiler_id/strings_scan.py                # 或加上其他執行檔的路徑
 python tools/compiler_id/traces.py runtime              # 或 init、tables、repeats
@@ -51,12 +55,14 @@ python tools/compiler_id/traces.py runtime              # 或 init、tables、re
 ## 判讀時要知道的事
 
 - 逐函式的數字隨 src/ 改變：距離量的是「src/ 以某個編譯器編譯」與原版的差，src/ 的寫法（型別、迴圈形式、常數以 enum 或字面值寫）本身就會讓它偏向某一邊。`data/nearer_wcc.tsv` 是寫下它時的 src/ 的紀錄，`--rollcall` 列出之後多出或消失的函式。
-- 沒有堆疊探測開頭的函式在原版是手寫組語，兩個編譯器的距離對它們沒有意義；彙總把有與沒有分開列。
+- 沒有堆疊探測開頭的函式不是一般編譯出來的完整函式（手寫組語、編譯器合併出來的尾段、關掉探測編譯的函式，逐一的判定在 `data/no_probe.tsv`），兩個編譯器的距離對它們沒有意義；彙總把有與沒有分開列。
+- `noprobe.py live` 的存活分析把 `CALL` 當成只寫入 `EAX`、其他暫存器原樣通過，所以「留在某個暫存器跨越呼叫」是呼叫者的行為，不預設被呼叫者的慣例。以 32 位元指令運算 16 位元的值時，高半部的讀取會被算成存活（結果只取低 16 位元時是假的），`ECX`／`EDX` 在基準列的少數幾筆就是這種；加暫存器名稱可以逐筆看到是哪一條指令。
+- `compile.py` 的選項組 16 以後加了 `-DFD2_PORTABLE_C`：手寫組語函式編的是可攜 C 版，用來看「同一件事以 C 寫、關掉堆疊探測」離原版多遠。
 - 偵測器的「哪一邊」是在這份原始碼上的觀察。`micro.py` 才回答「另一個編譯器在任何寫法與選項下產不產生得出」。
 
 ## 測試
 
 `python tools/compiler_id/test_compiler_id.py -k Unit` 不需要 DOSBox-X；不加 `-k` 另跑 `Dosbox`（要 Watcom，數分鐘）。依專案規定以獨立的行程執行整份測試。
 
-- `Unit`：最長共同子序列對動態規劃的暴力解（200 組隨機序列）；手寫機器碼的迴圈排列、位元組比較、遮罩與 fixup 遮蔽、堆疊探測數值；原版每個遊戲函式的堆疊探測數值對 raw bytes 的獨立讀法；遊戲函式清單對快照原文；每個帶堆疊探測的函式都能完整反組譯、fixup 欄位都落在指令內；修正紀錄的格式、每一筆都對得上 src/、出現次數不符會停下、只動被點名的檔並保留換行；成因紀錄的格式；字串掃描的各類樣式與不該命中的檔名；原版字串份數對 raw 檔的計數；樣式化與差異段；C++ 名稱樣式的命中與不該命中；初始化表與結束表每一筆的指標都是快照中的函式入口；`survey.table` 的原版那一列對偵測器的直接計數；每段差異站哪一邊的判定；位址區段統計對偵測器的獨立計數；宣告實驗的五種改法只動目標函式的宣告與定義；原版的呼叫者對 `E8` 編碼的 raw 搜尋；tag 的解析。
-- `Dosbox`：`loops.c` 兩個編譯器的函式名稱與順序對原始檔原文、函式大小總和對區段長度、每個函式以 `RET` 結束且有堆疊探測；WCC386 沒有「遞增在測試之前」的迴圈、WPP386 的 `for` 加 `continue` 有、`-od` 下一般的 `for` 也有、`-s` 拿掉堆疊探測；內容相同的函式編成 `PUSH n`／`JMP`、enum 常數擇一在兩個編譯器的寬度；`compare.c` 的幾種寫法在兩個編譯器的窄寬形式；重複字串 WCC386 存一份、WPP386 每用一次存一份（對原始檔的使用次數）；修正紀錄動到的每個檔以 WPP386 編得過，而且以 WCC386 編譯與未修正的 src/ 逐函式相同；WCL386 對 `.c` 執行 C 編譯器、對 `.cpp`／`.cc`／`.cxx` 執行 C++ 編譯器。
+- `Unit`：最長共同子序列對動態規劃的暴力解（200 組隨機序列）；手寫機器碼的迴圈排列、位元組比較、遮罩與 fixup 遮蔽、堆疊探測數值；原版每個遊戲函式的堆疊探測數值對 raw bytes 的獨立讀法；遊戲函式清單對快照原文；每個帶堆疊探測的函式都能完整反組譯、fixup 欄位都落在指令內；修正紀錄的格式、每一筆都對得上 src/、出現次數不符會停下、只動被點名的檔並保留換行；成因紀錄的格式；字串掃描的各類樣式與不該命中的檔名；原版字串份數對 raw 檔的計數；樣式化與差異段；C++ 名稱樣式的命中與不該命中；初始化表與結束表每一筆的指標都是快照中的函式入口；`survey.table` 的原版那一列對偵測器的直接計數；每段差異站哪一邊的判定；位址區段統計對偵測器的獨立計數；宣告實驗的五種改法只動目標函式的宣告與定義；原版的呼叫者對 `E8` 編碼的 raw 搜尋；tag 的解析；沒有堆疊探測的函式清單對開頭 bytes 的獨立讀法；指令形式與編碼方向對手寫機器碼；跨越呼叫的存活分析對手寫機器碼（讀在寫之前、寫在讀之前、只寫低位元組、分支的其中一條路徑、`XOR r,r`）；進入方式對 raw bytes（`CALL` 的 `E8` 搜尋、`PUSH n` 加 `JMP` 的目標是 `CALL __CHK`、資料中的位址、跳進尾段的 `Jcc rel32`）；存活報告的每個呼叫點都是呼叫者範圍內指向該目標的 `E8`；判定紀錄的點名與格式；逐函式宣告實驗只改一個函式的宣告、保留原有 `modify` 多列的暫存器。
+- `Dosbox`：`loops.c` 兩個編譯器的函式名稱與順序對原始檔原文、函式大小總和對區段長度、每個函式以 `RET` 結束且有堆疊探測；WCC386 沒有「遞增在測試之前」的迴圈、WPP386 的 `for` 加 `continue` 有、`-od` 下一般的 `for` 也有、`-s` 拿掉堆疊探測；內容相同的函式編成 `PUSH n`／`JMP`、enum 常數擇一在兩個編譯器的寬度；`compare.c` 的幾種寫法在兩個編譯器的窄寬形式；重複字串 WCC386 存一份、WPP386 每用一次存一份（對原始檔的使用次數）；修正紀錄動到的每個檔以 WPP386 編得過，而且以 WCC386 編譯與未修正的 src/ 逐函式相同；WCL386 對 `.c` 執行 C 編譯器、對 `.cpp`／`.cc`／`.cxx` 執行 C++ 編譯器；`micro/noprobe.c` 的函式名稱對原始檔原文、`cdecl` 函式不保存 `EBX` 而一般函式保存、內嵌組譯器的暫存器間指令都是 r/m,reg 的編碼、`-s` 拿掉堆疊探測、每一組選項下以 C 寫的迴圈都沒有字串指令、`LOOP`、`PUSHAD`、旋轉指令。

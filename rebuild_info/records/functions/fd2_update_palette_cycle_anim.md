@@ -6,7 +6,7 @@
 - 沒有傳入參數，不讀任何呼叫者設定的暫存器或堆疊槽；也沒有回傳值：入口 PUSH EBP 加 PUSHAD、出口 POPAD 加 POP EBP，所有一般暫存器都還原成呼叫前的值。依據：0004dfcc, 0004dfcd, 0004e02e, 0004e02f, 0004e030
 
 ## 手寫組語函式
-- 是：沒有 `PUSH n`／`CALL __CHK` 的堆疊探測開頭，以 PUSHAD／POPAD 保存全部暫存器，用 8 bit 的 MUL AH 算位移、LEA ESI 載入絕對位址後以 LODSB 逐 byte 讀取、OUT 直接寫 VGA DAC 埠、LOOP 控制迴圈，都是編譯器從 C 不會產生的寫法。依據：0004dfcd, 0004dfff, 0004e001, 0004e016, 0004e019, 0004e021, 0004e02e
+- 是：沒有 `PUSH n`／`CALL __CHK` 的堆疊探測開頭，以 PUSHAD／POPAD 保存全部暫存器、LEA ESI 載入絕對位址後以 LODSB 逐 byte 讀取、LOOP 控制迴圈，都是編譯器從 C 不會產生的寫法；另以 8 bit 的 MUL AH 算位移、OUT 直接寫 VGA DAC 埠。依據：0004dfcd, 0004dfff, 0004e001, 0004e016, 0004e019, 0004e021, 0004e02e
 
 ## 時序敏感
 - 否：每次呼叫最多跑固定 16 次的迴圈，執行指令數固定；色盤循環只在 BIOS tick 差值至少 2 時前進一格，動畫速度取決於計時器與呼叫次數，不取決於本函式的指令數。依據：0004dfce-0004dfde, 0004e009, 0004e021

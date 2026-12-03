@@ -13,6 +13,7 @@ import shutil
 import struct
 import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
 
@@ -26,6 +27,7 @@ import diffcat  # noqa: E402
 import explain  # noqa: E402
 import fixes  # noqa: E402
 import micro  # noqa: E402
+import noprobe  # noqa: E402
 import omf  # noqa: E402
 import signatures  # noqa: E402
 import strings_scan  # noqa: E402
@@ -310,6 +312,160 @@ class Unit(unittest.TestCase):
         self.assertIsNone(cid.plain_name("crt_x"))
 
 
+    # ---- functions without a stack probe
+
+    def test_unprobed_functions_against_raw_bytes(self):
+        """probed + unprobed are the game functions; unprobed by an independent reading of the
+        first bytes (PUSH imm8/imm32 followed by a CALL whose target is __CHK)."""
+        o = self.orig
+        img = o.img.img
+        raw = []
+        for n in o.game_functions():
+            a = o.funcs[n][0]
+            k = 2 if img[a] == 0x6A else 5 if img[a] == 0x68 else None
+            opens = k is not None and img[a + k] == 0xE8 \
+                and a + k + 5 + struct.unpack_from("<i", img, a + k + 1)[0] == o.chk
+            if not opens:
+                raw.append(n)
+        self.assertEqual(noprobe.unprobed(o), raw)
+        self.assertEqual(sorted(noprobe.unprobed(o) + noprobe.probed(o)), sorted(o.game_functions()))
+
+    def test_forms_and_direction(self):
+        c = code("8bec 89e5 03c2 01d0 8b4508 ac f3aa 660fafc3 38e9 3aca e2fe 60")
+        self.assertEqual([noprobe.direction(i) for i in c.insns()],
+                         ["load", "store", "load", "store", None, None, None, None, "store", "load", None, None])
+        self.assertEqual([noprobe.form(i) for i in c.insns()],
+                         ["mov r32,r32", "mov r32,r32", "add r32,r32", "add r32,r32", "mov r32,m32",
+                          "lodsb r8,m8", "rep stosb m8,r8", "imul r16,r16", "cmp r8,r8", "cmp r8,r8",
+                          "loop imm", "pushal"])
+        self.assertEqual(noprobe.directions(c), {"load": 3, "store": 3})
+
+    def _flow(self, hexbytes):
+        """noprobe.Flow over hand-assembled code at 0x1000; a CALL goes to 0x2000."""
+        blob = bytes.fromhex(hexbytes.replace(" ", ""))
+        img = bytearray(0x3000)
+        img[0x1000:0x1000 + len(blob)] = blob
+        image = types.SimpleNamespace(img=img, fix={}, obj_of=lambda a: {"base_addr": 0x1000, "virt_size": 0x1000})
+        return noprobe.Flow(types.SimpleNamespace(img=image), 0x1000)
+
+    def _live(self, hexbytes):
+        got = self._flow(hexbytes).live_after_calls()
+        self.assertEqual(len(got), 1)
+        return {r for r, _part in next(iter(got.values()))}
+
+    def test_registers_kept_across_a_call(self):
+        call = "e8 fb0f0000"                       # at 0x1000 this would reach 0x2000; the target is not followed
+        # mov ebx,1 ; call ; add eax,ebx ; ret            EBX is read after the call
+        self.assertEqual(self._live("bb01000000 e8f60f0000 01d8 c3"), {"eax", "ebx"})
+        # call ; mov ebx,1 ; add eax,ebx ; ret            written before it is read
+        self.assertEqual(self._live(call + "bb01000000 01d8 c3"), {"eax"})
+        # call ; mov bl,[esi] ; movzx eax,bl ; ret        the low byte is written first; ESI is read
+        self.assertEqual(self._live(call + "8a1e 0fb6c3 c3"), {"esi"})
+        # call ; mov bl,1 ; mov eax,ebx ; ret             the rest of EBX is still read
+        self.assertEqual(self._live(call + "b301 89d8 c3"), {"ebx"})
+        # call ; test eax,eax ; je +5 ; mov esi,1 ; mov eax,esi ; ret     live on one path
+        self.assertEqual(self._live(call + "85c0 7405 be01000000 89f0 c3"), {"eax", "esi"})
+        # call ; xor ebx,ebx ; mov eax,ebx ; pop ebx ; ret                XOR r,r does not read
+        self.assertEqual(self._live(call + "31db 89d8 5b c3"), set())
+        # the return value: EAX is live after the call when the caller reads or returns it
+        self.assertEqual(self._live(call + "c3"), {"eax"})
+        f = self._flow(call + "b301 89d8 c3")
+        part, at = noprobe.first_read(f, 0x1000, "ebx")
+        self.assertEqual((part, at.address), ("hi", 0x1007))
+
+    def test_entry_facts_against_raw_bytes(self):
+        o = self.orig
+        x = noprobe.Xrefs(o)
+        pn = set(noprobe.probed(o))
+        img = o.img.img
+        lo, hi = traces.code_range(o)
+        extents = sorted(o.extent(n) for n in o.game_functions())
+        for target in ("fd2_rle_blit_sprite", "fd2_dpmi_lock_region", "fd2_flood_fill_neighbor_step"):
+            ta = o.funcs[target][0]
+            sites = [a for a in range(lo, hi - 5) if img[a] == 0xE8
+                     and a + 5 + struct.unpack_from("<i", img, a + 1)[0] == ta]
+            f = noprobe.entry_facts(o, x, target, pn)
+            mine = f["calls_probed"] + f["calls_unprobed"]
+            self.assertTrue(set(mine) <= set(sites), target)
+            # every raw site inside a game function is reported
+            inside = [a for a in sites if any(b <= a < b + sz for b, sz in extents)]
+            self.assertTrue(set(inside) <= set(mine), target)
+            self.assertTrue(mine, target)
+        f = noprobe.entry_facts(o, x, "fd2_chapter_16_init", pn)
+        a = f["address"]
+        self.assertEqual(img[a], 0x68)
+        self.assertEqual(img[a + 5], 0xE9)
+        t = a + 10 + struct.unpack_from("<i", img, a + 6)[0]
+        self.assertEqual(f["push_jmp_chk"], t)
+        self.assertEqual(img[t], 0xE8)
+        self.assertEqual(t + 5 + struct.unpack_from("<i", img, t + 1)[0], o.chk)
+        self.assertEqual(f["calls_probed"] + f["calls_unprobed"], [])
+        self.assertTrue(f["data_refs"])
+        for s in f["data_refs"]:
+            self.assertEqual(struct.unpack_from("<I", img, s)[0], a)
+        # the tail a jump enters two bytes in
+        f = noprobe.entry_facts(o, x, "fd2_flood_fill_neighbor_step", pn)
+        for s, _owner, tgt in f["jumps_in"]:
+            self.assertEqual(img[s], 0x0F)                  # Jcc rel32
+            self.assertEqual(s + 6 + struct.unpack_from("<i", img, s + 2)[0], tgt)
+
+    def test_call_sites_of_the_liveness_report(self):
+        """Every site call_liveness reports is an E8 call to that target inside the caller."""
+        o = self.orig
+        callers = noprobe.probed(o)[:60]
+        live = noprobe.call_liveness(o, callers, why=("ebx",))
+        n = 0
+        for target, sites in live.items():
+            for site, caller, regs, note in sites:
+                a, sz = o.extent(caller)
+                self.assertTrue(a <= site < a + sz)
+                self.assertEqual(o.img.img[site], 0xE8)
+                self.assertEqual(site + 5 + struct.unpack_from("<i", o.img.img, site + 1)[0], target)
+                self.assertEqual(set(note), regs & {"ebx"})
+                n += 1
+        self.assertGreater(n, 100)
+
+    def test_no_probe_record(self):
+        rows = noprobe.read_record()
+        self.assertEqual(noprobe.rollcall(self.orig, rows), [])
+        self.assertIn("missing " + rows[0][0], noprobe.rollcall(self.orig, rows[1:]))
+        self.assertIn("duplicate " + rows[0][0], noprobe.rollcall(self.orig, rows + rows[:1]))
+        self.assertTrue(any(b.startswith("not an unprobed") for b in
+                            noprobe.rollcall(self.orig, rows + [("fd2_composite_battle_frame", "asm", "x")])))
+        with tempfile.TemporaryDirectory() as d:
+            bad = Path(d) / "r.tsv"
+            bad.write_text("func\tverdict\tbasis\nfd2_x\tmaybe\tb\n", encoding="utf-8")
+            with self.assertRaises(SystemExit):
+                noprobe.read_record(bad)
+            bad.write_text("func\tverdict\tbasis\nfd2_x\tasm\t\n", encoding="utf-8")
+            with self.assertRaises(SystemExit):
+                noprobe.read_record(bad)
+
+    def test_asmdecl_each_edits_one_declaration(self):
+        import asmdecl
+        with tempfile.TemporaryDirectory() as d:
+            inc = Path(d)
+            h = inc / "g.h"
+            base = "void fd2_x(int a);\n#pragma aux fd2_x modify [eax ecx edx esi];\nvoid fd2_xy(void);\n#pragma aux fd2_xy modify [eax];\n"
+            for variant, want in (("plain", "void fd2_x(int a);\nvoid fd2_xy(void);\n#pragma aux fd2_xy modify [eax];\n"),
+                                  ("modify", "void fd2_x(int a);\n#pragma aux fd2_x modify [eax ebx ecx edx esi];\nvoid fd2_xy(void);\n#pragma aux fd2_xy modify [eax];\n")):
+                h.write_text(base, encoding="latin-1", newline="\n")
+                self.assertEqual(asmdecl.edit_one(inc, variant, "fd2_x"), ["eax", "ecx", "edx", "esi"])
+                self.assertEqual(h.read_text(encoding="latin-1"), want)
+            h.write_text(base, encoding="latin-1", newline="\n")
+            with self.assertRaises(SystemExit):
+                asmdecl.edit_one(inc, "aux_cdecl", "fd2_x")          # cannot keep ESI
+            h.write_text("int fd2_y(void);\nvoid fd2_yz(void);\n", encoding="latin-1", newline="\n")
+            self.assertIsNone(asmdecl.edit_one(inc, "aux_cdecl", "fd2_y"))
+            self.assertEqual(h.read_text(encoding="latin-1"), "int fd2_y(void);\n#pragma aux (cdecl) fd2_y;\nvoid fd2_yz(void);\n")
+        targets = asmdecl.default_targets(self.orig)
+        verdict = {r[0]: r[1] for r in noprobe.read_record()}
+        self.assertTrue(targets)
+        for t in targets:
+            self.assertEqual(verdict[t], "asm")
+            self.assertTrue(set(asmdecl.callers(self.orig, t)) & set(noprobe.probed(self.orig)))
+
+
 class Dosbox(unittest.TestCase):
     """Compiles inside DOSBox-X."""
 
@@ -401,6 +557,37 @@ class Dosbox(unittest.TestCase):
         self.assertEqual(c["fd2_m_choice_enum"].norm(), ["push 4", "jmp"])       # same as choice_lit
         self.assertIn("mov al, 0x1f", p["fd2_m_choice_enum"].norm())
         self.assertIn("mov eax, 0x1f", p["fd2_m_choice_lit"].norm())
+
+    def test_unprobed_phrasings(self):
+        out = noprobe.micro_build()
+        cells, failed = noprobe.micro_codes(out)
+        self.assertEqual(len(cells) + len(failed), 2 * len(noprobe.micro_sets()))
+        names = re.findall(r"^(?:u8 \*|u32 cdecl |u32 |void )(fd2_m_\w+)\(", (micro.MICRO / "noprobe.c").read_text(), re.M)
+        names = [n for n in dict.fromkeys(names) if n != "fd2_m_inline_helper"]
+        import micro as _m
+        for c in "CP":
+            fs = cells[(c, 0)]
+            self.assertEqual(sorted(fs), sorted(names))
+            # a cdecl function leaves EBX to its caller to save; a plain one saves it
+            self.assertNotIn("ebx", noprobe.saved_registers(fs["fd2_m_cdecl_four"]))
+            self.assertIn("ebx", noprobe.saved_registers(fs["fd2_m_plain_four"]))
+            self.assertTrue(any(i.reg_name(op.reg) == "ebx" for i in fs["fd2_m_cdecl_four"].insns()
+                                for op in i.operands if op.type == 1))
+            # the inline assembler picks the r/m,reg opcode
+            d = noprobe.directions(fs[noprobe.INLINE_ASM])
+            self.assertEqual((d["load"], d["store"] >= 5), (0, True))
+            # with -s the probe is gone and still no string instruction, LOOP or rotate
+            s = cells[(c, noprobe.micro_sets().index(["-s"]))]
+            self.assertIsNone(s["fd2_m_checksum"].probe())
+            self.assertIsNotNone(fs["fd2_m_checksum"].probe())
+            for k in range(len(noprobe.micro_sets())):
+                if (c, k) not in cells:
+                    continue
+                for fn in ("fd2_m_checksum", "fd2_m_crypt", "fd2_m_fill", "fd2_m_copy", "fd2_m_remap", "fd2_m_rng",
+                           "fd2_m_bios_tick", "fd2_m_rows_copy", "fd2_m_palette", "fd2_m_mul8"):
+                    for f in noprobe.forms(cells[(c, k)][fn]):
+                        self.assertFalse(f.split()[0] in ("loop", "pushal", "popal", "rol", "ror")
+                                         or f.startswith(("lods", "stos", "rep ", "repne ")), (c, k, fn, f))
 
     def test_driver_picks_the_compiler_by_extension(self):
         import driver

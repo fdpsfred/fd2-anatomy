@@ -7,7 +7,7 @@
 - 第 2 個堆疊參數（入口 ESP +8）：區域的 byte 數；起點加上它的終點以第 2 個參數傳給 fd2_dpmi_unlock_region，callee 兩端皆含，實際解除鎖定長度為本參數加 1。依據：00036331, 00036335, 0003630a, 0003630c
 
 ## 手寫組語函式
-- 否：編譯器樣式的 cdecl 包裝（讀兩個堆疊參數、相加後依序推入、CALL 後 ADD ESP,0x8 清除、以 EAX 直接回傳 callee 的結果），與 fd2_dpmi_lock_size 的樣式相同；沒有 __CHK 序言是因為 src/ 對這些 DPMI 函式關閉 check_stack。依據：0003632d-00036343
+- 否：編譯器樣式的 cdecl 包裝（讀兩個堆疊參數、相加後依序推入、CALL 後 ADD ESP,0x8 清除、以 EAX 直接回傳 callee 的結果），與 fd2_dpmi_lock_size 的樣式相同；沒有 __CHK 序言，是編譯時關掉堆疊探測的函式，0x36336 改寫 EBX 而不保存是 Watcom 的 cdecl 函式的編譯結果。依據：0003632d-00036343, 00036336
 
 ## 時序敏感
 - 否：只呼叫一次 fd2_dpmi_unlock_region 做 DPMI 解除鎖定，沒有迴圈；呼叫者都是 AIL 結束時解除鎖定狀態陣列的函式與 AIL_internal_decommit_and_free，不在畫格迴圈內。依據：0003632d-00036343, 0003fa8c, 000416f0, 00045030, 000361b4

@@ -82,6 +82,10 @@ extern int32  data_fd2_engine_wait_n_bios_ticks_last_seen;              /* 0x53A
 /* ---- src/input/input.c ---- */
 int fd2_check_keyboard_buffer_nonempty(void);
 void fd2_clear_keyboard_buffer(void);
+/* Hand-assembly functions called from C (this line and the same lines below): the original's
+   callers never keep a value in EBX across the call, so the prototype they were compiled
+   against let the callee change EAX, EBX, ECX and EDX (rebuild_info/original_compiler.md). */
+#pragma aux fd2_clear_keyboard_buffer modify [eax ebx ecx edx];
 uint16 fd2_read_bios_midnight_tick(void);
 void fd2_wait_one_bios_tick(void);
 void fd2_wait_n_bios_ticks(uint32 n_ticks);

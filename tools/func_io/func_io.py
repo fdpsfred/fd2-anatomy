@@ -541,6 +541,26 @@ def call_fields(case: Case, rec: dict, spec: Spec) -> dict:
     return fields
 
 
+MODIFY_LINE = re.compile(r"^#pragma aux (\w+) modify \[([a-z ]*)\];", re.M)
+
+
+def declared_modify(include: Path = None) -> dict:
+    """{function: registers its prototype lets it change} from the `#pragma aux NAME modify [...]`
+    lines of src/include/*.h."""
+    out = {}
+    for h in sorted((include or REPO / "src" / "include").glob("*.h")):
+        for m in MODIFY_LINE.finditer(h.read_text(encoding="latin-1")):
+            out.setdefault(m.group(1), set()).update(r.upper() for r in m.group(2).split())
+    return out
+
+
+def unpromised(case: Case, modify: dict) -> set:
+    """The fields of call_fields that hold a register the called function's prototype lets it
+    change: its callers were compiled not to rely on it."""
+    calls = [s for s in case.steps if s[0] == "call"]
+    return {"call%d.%s" % (i, r) for i, c in enumerate(calls) for r in SAVED if r in modify.get(c[1], ())}
+
+
 def side_problems(case: Case, rec: dict) -> list:
     """What makes one side's run of a case invalid on its own."""
     bad = []
@@ -561,7 +581,11 @@ def compare_case(case: Case, spec: Spec, a: Side, b: Side, ra: dict, rb: dict) -
         fa["write:%s+%x" % k] = v
     for k, v in wb.items():
         fb["write:%s+%x" % k] = v
-    diffs = [(k, fa.get(k), fb.get(k)) for k in sorted(set(fa) | set(fb)) if fa.get(k) != fb.get(k)]
+    # the portable C versions are compiled under the prototype's `modify` list and need not keep
+    # those registers; the assembly versions are compared in full
+    skip = unpromised(case, declared_modify()) if "c" in (a.name, b.name) else set()
+    diffs = [(k, fa.get(k), fb.get(k)) for k in sorted(set(fa) | set(fb))
+             if fa.get(k) != fb.get(k) and k not in skip]
     problems = ["%s: %s" % (s.name, p) for s, r in ((a, ra), (b, rb)) for p in side_problems(case, r)]
     # inputs: every live-in byte must be game data both sides agree on (or a non-game name)
     ia, oia, uia = a.normalise(ra["R"])

@@ -1,6 +1,13 @@
-f04332ec9b28e4a432728ecadf54cec9543ae4a7422513e398a5b37a442fbf19
+fcea5266a520a4fb7e895fee79f8ef4b5efeb94f5b47cf9b5ee8bae40a96198d
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
-# 合併佇列寫入：主線合併 fd2_ai_score_item_use 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_ai_score_item_use` 的 commit 與它送件的機器碼比對。
+# ADVANCED 2026-12-03: prototypes of the hand-assembly functions (full gate).
+#   The 43 hand-assembly functions that C code calls are declared
+#   #pragma aux <name> modify [eax ebx ecx edx] in src/include (42 new lines; save.h already had
+#   fd2_save_compute_checksum): the original's callers never keep a value in EBX across these
+#   calls (rebuild_info/original_compiler.md). 151 functions compile differently (tools/code_compare
+#   against 26981e16): their callers no longer hold values in EBX across the calls, and the portable
+#   C versions of the targets no longer save EBX. No data segment and no LE header field differs.
+# Prior baseline: f04332ec9b28e4a432728ecadf54cec9543ae4a7422513e398a5b37a442fbf19
 # ADVANCED 2026-12-02: rename only (vocabulary request 1, eqcheck PASS[STRICT]).
 #   fd2_check_char_status_immunity -> fd2_check_char_is_flying, and the enum constants
 #   FOOTSTEP_SFX_PERIOD_FLYING, COMMON_SFX_FOOTSTEP_FLYING. Code, data and LE header are

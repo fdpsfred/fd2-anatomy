@@ -30,6 +30,9 @@ Watcom 對 32-bit DOS / OS/2 / Windows target 的預設呼叫慣例是 `__watcal
 | Callee-saved registers | EBP, ESI, EDI（**EBX 不保**，是 arg reg） | EBP, EBX, ESI, EDI | EBP, EBX, ESI, EDI |
 | `this`（C++ member） | EAX = `this`（同 watcall 第一 arg） | 第 0 個 stack arg | 第 0 個 stack arg |
 
+表中的 `__cdecl` 是 Ghidra 的名稱，對應 `-3s` 編譯的一般函式（堆疊傳參、呼叫者清除、保存 EBX）。原始碼以 Watcom 9.5a 的 `cdecl` 關鍵字或 `#pragma aux (cdecl)` 宣告的函式不同：
+被呼叫者可以改動 EAX、EBX、ECX、EDX，編譯出的函式不保存 EBX，呼叫者也不把值留在 EBX 跨越呼叫。原版中這樣宣告的有被 C 呼叫的 43 個手寫組語函式，音效程式庫記憶體支援單元的 `fd2_dpmi_*` 則是這樣定義的；證據見 `../original_compiler.md`「沒有堆疊探測的函式」。
+
 ### 可變參數函式（varargs）
 
 任何含 varargs（`...`）的函式必須使用 `__cdecl` —— caller cleanup 是 ANSI C

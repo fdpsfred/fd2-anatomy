@@ -37,7 +37,12 @@ FIXED = cid.WORK / "src_fixed"
 # option sets for whole-source builds, appended to the build's flags; index 0 is unused so that
 # tag C01 is OPTSETS[1]
 OPTSETS = [None, ["-od"], ["-d1"], ["-d2"], ["-ox"], ["-os"], ["-ot"], ["-oneatx"], ["-otexan"],
-           ["-oa"], ["-oi"], ["-ol"], ["-or"], ["-on"], ["-oe"], ["-s"]]
+           ["-oa"], ["-oi"], ["-ol"], ["-or"], ["-on"], ["-oe"], ["-s"],
+           # the hand-assembly functions' portable C versions, with and without the stack probe
+           ["-DFD2_PORTABLE_C"], ["-s", "-DFD2_PORTABLE_C"], ["-s", "-os", "-DFD2_PORTABLE_C"],
+           ["-s", "-ot", "-DFD2_PORTABLE_C"], ["-s", "-ox", "-DFD2_PORTABLE_C"],
+           ["-s", "-of", "-DFD2_PORTABLE_C"], ["-s", "-of+", "-DFD2_PORTABLE_C"],
+           ["-oneatx", "-DFD2_PORTABLE_C"], ["-s", "-oneatx", "-DFD2_PORTABLE_C"]]
 
 
 def watcom_dir(version: str) -> Path:

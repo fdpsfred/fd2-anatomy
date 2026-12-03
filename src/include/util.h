@@ -136,7 +136,12 @@ void fd2_pathfind_record_destination_xy(uint8 x, uint8 y, uint8 *btm_attr_ptr);
 void fd2_pathfind_check_destination_save_path(uint8 x, uint8 y);
 uint8 fd2_pathfind_to_destination(uint32 ct, uint32 sx, uint32 sy, uint32 ms,
     uint32 db, uint32 f1, uint32 f2, uint32 md, uint32 tm, uint32 af);
+/* Hand-assembly functions called from C (this line and the same lines below): the original's
+   callers never keep a value in EBX across the call, so the prototype they were compiled
+   against let the callee change EAX, EBX, ECX and EDX (rebuild_info/original_compiler.md). */
+#pragma aux fd2_pathfind_to_destination modify [eax ebx ecx edx];
 void fd2_init_movement_range_floodfill(uint32 ct, uint32 x, uint32 y,
     uint32 rng, uint32 tm, uint32 af);
+#pragma aux fd2_init_movement_range_floodfill modify [eax ebx ecx edx];
 
 #endif /* UTIL_H */

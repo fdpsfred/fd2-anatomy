@@ -442,17 +442,32 @@ extern const uint8 data_fd2_orphan_packed3_table[300];                   /* 0x60
 
 /* ---- src/table/table.c ---- */
 const item_effect *fd2_get_item_effect_entry(int item_id);
+/* Hand-assembly functions called from C (this line and the same lines below): the original's
+   callers never keep a value in EBX across the call, so the prototype they were compiled
+   against let the callee change EAX, EBX, ECX and EDX (rebuild_info/original_compiler.md). */
+#pragma aux fd2_get_item_effect_entry modify [eax ebx ecx edx];
 const spell_effect *fd2_get_spell_effect_entry(int spell_id);
+#pragma aux fd2_get_spell_effect_entry modify [eax ebx ecx edx];
 const enemy_data *fd2_get_enemy_data_entry(int idx);
+#pragma aux fd2_get_enemy_data_entry modify [eax ebx ecx edx];
 const character_base *fd2_get_char_base_entry(uint32 idx);
+#pragma aux fd2_get_char_base_entry modify [eax ebx ecx edx];
 const character_growth *fd2_get_char_growth_entry(int idx);
+#pragma aux fd2_get_char_growth_entry modify [eax ebx ecx edx];
 uint8 *fd2_get_chapter_intro_metadata_entry(int chapter_id);
+#pragma aux fd2_get_chapter_intro_metadata_entry modify [eax ebx ecx edx];
 uint8 *fd2_get_spell_learning_entry(int idx);
+#pragma aux fd2_get_spell_learning_entry modify [eax ebx ecx edx];
 uint8 *fd2_get_class_promotion_data_entry(int class_id);
+#pragma aux fd2_get_class_promotion_data_entry modify [eax ebx ecx edx];
 uint8 *fd2_get_attack_anim_pattern_for_weapon(int weapon_type);
+#pragma aux fd2_get_attack_anim_pattern_for_weapon modify [eax ebx ecx edx];
 uint8 *fd2_get_job_allowed_items_table_entry(int job_id);
+#pragma aux fd2_get_job_allowed_items_table_entry modify [eax ebx ecx edx];
 uint8 *fd2_get_movement_cost_table_for_job(int job_id);
+#pragma aux fd2_get_movement_cost_table_for_job modify [eax ebx ecx edx];
 uint8 *fd2_get_cutscene_event_script(int event_id);
+#pragma aux fd2_get_cutscene_event_script modify [eax ebx ecx edx];
 uint8 *fd2_get_orphan_packed3_table_entry(int idx);
 
 #endif /* TABLE_H */

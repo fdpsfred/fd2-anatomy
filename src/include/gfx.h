@@ -681,38 +681,54 @@ extern const int32 data_fd2_battle_summon_aura_ring_8slot_row_multiplier_table[S
 
 /* ---- src/gfx/blitspr.c ---- */
 void fd2_blit_palette_remap_with_sprite_mask(uint8 *dst, uint16 *sprite_mask, uint32 stride, uint32 remap_table);
+/* Hand-assembly functions called from C (this line and the same lines below): the original's
+   callers never keep a value in EBX across the call, so the prototype they were compiled
+   against let the callee change EAX, EBX, ECX and EDX (rebuild_info/original_compiler.md). */
+#pragma aux fd2_blit_palette_remap_with_sprite_mask modify [eax ebx ecx edx];
 void fd2_blit_indexed_sprite(uint32 sheet_ptr, uint32 sprite_idx, uint32 dst_buf,
                              int32 dst_stride, uint32 palette_op);
 void fd2_scroll_buffer_block_with_wrap(uint32 wrap_param, void *dst_buf, void *src_buf);
+#pragma aux fd2_scroll_buffer_block_with_wrap modify [eax ebx ecx edx];
 void fd2_rle_blit_sprite(uint32 rle_stream, int32 dst_x, int32 dst_y,
                          uint32 dst_buf, int32 stride, uint32 palette_op);
+#pragma aux fd2_rle_blit_sprite modify [eax ebx ecx edx];
 void fd2_blit_glyph_1bpp_with_outline(uint32 font_data, uint32 glyph_idx, uint32 dst_buf, uint32 pitch, uint32 fill_color, uint32 outline_color, uint16 bg_color);
+#pragma aux fd2_blit_glyph_1bpp_with_outline modify [eax ebx ecx edx];
 void fd2_dialog_sprite_blit_normal(uint32 dst, uint32 sprite_hdr, uint32 stride);
+#pragma aux fd2_dialog_sprite_blit_normal modify [eax ebx ecx edx];
 void fd2_dialog_sprite_blit_mirrored(uint32 dst, uint32 sprite_hdr, uint32 stride);
+#pragma aux fd2_dialog_sprite_blit_mirrored modify [eax ebx ecx edx];
 void fd2_blit_sprite_raw_with_header(uint32 dst, uint32 sprite_hdr, uint32 stride);
+#pragma aux fd2_blit_sprite_raw_with_header modify [eax ebx ecx edx];
 void fd2_blit_sheet_sprite_at_offset(uint32 dst, uint32 dst_pitch, uint32 sheet, uint32 sprite_idx);
 void fd2_blit_indexed_sprite_rle(uint32 dst, uint32 dst_pitch, uint32 sheet, uint32 sprite_idx);
 void fd2_fill_screen_rect_with_byte(uint32 x, uint32 y, uint32 color, uint32 size);
 void fd2_rle_blit_with_palette_remap(uint16 *rle_stream, int32 dst_x, int32 dst_y,
                                      int32 dst_buf, int32 stride, int32 palette_remap);
+#pragma aux fd2_rle_blit_with_palette_remap modify [eax ebx ecx edx];
 void fd2_blit_rectangle(uint32 dst, uint32 dst_pitch, uint32 src, uint32 src_pitch, uint32 row_bytes,
                         int32 row_count);
 void fd2_blit_money_digit_sprite(uint32 dst_buf, uint32 dst_stride, uint32 sprite_idx);
 uint32 fd2_alloc_and_blit_indexed_sprite_chunk(uint32 sheet_base, uint32 dst, uint32 surface_pitch, uint32 col_offset, uint32 row_idx, uint32 sprite_idx);
 void fd2_restore_screen_block_from_buffer(uint32 saved_block, uint32 dst, uint32 stride);
+#pragma aux fd2_restore_screen_block_from_buffer modify [eax ebx ecx edx];
 void fd2_restore_block_loop(uint32 dst, uint32 src, uint32 stride);
 void fd2_save_block_loop(uint32 src, uint32 dst, uint32 stride);
 void fd2_blit_sprite_with_stride_setup(uint32 dst, uint32 sprite_hdr, uint32 stride);
+#pragma aux fd2_blit_sprite_with_stride_setup modify [eax ebx ecx edx];
 void fd2_blit_sprite_with_stride_loop(uint32 dst_buf, uint32 sprite_hdr);
 void fd2_blit_sprite_scaled_with_skip(uint32 sprite_hdr, uint32 dst_buf, uint32 stride, uint32 scale_num, uint32 scale_den);
 void fd2_blit_buffer_with_per_row_offset(uint32 src_buf, uint32 *dst_buf, uint32 offset_idx);
+#pragma aux fd2_blit_buffer_with_per_row_offset modify [eax ebx ecx edx];
 void fd2_blit_sprite_with_decoded_pixels(uint32 dst, uint32 sprite_hdr, uint32 stride);
+#pragma aux fd2_blit_sprite_with_decoded_pixels modify [eax ebx ecx edx];
 uint16 fd2_decode_dialog_pixel_byte(uint16 state, uint8 **stream);
 /* The original body advances its stream cursor in ESI without restoring it (ADR 0001; both
    versions in gfx/blitspr.c). */
 #pragma aux fd2_decode_dialog_pixel_byte modify [eax ecx edx esi];
 void fd2_save_screen_block_to_buffer(uint32 out_buf, uint32 width, uint32 height,
                                      uint32 src_base, uint32 src_offset, uint32 stride);
+#pragma aux fd2_save_screen_block_to_buffer modify [eax ebx ecx edx];
 void *fd2_blit_indexed_sprite_with_alloc(uint32 sprite_hdr, uint32 dst,
                                          uint32 dst_pitch, uint32 sheet_base,
                                          uint32 sprite_idx);
@@ -720,12 +736,19 @@ void *fd2_blit_indexed_sprite_with_alloc(uint32 sprite_hdr, uint32 dst,
 /* ---- src/gfx/blittile.c ---- */
 void fd2_blit_24x24_at_window_relative_pos(uint32 world_x, uint32 world_y, uint32 /* enum cursor_sprite */ sprite_idx);
 void fd2_tile_blit_24x24_passthrough(uint32 src, uint32 dst, uint32 stride);
+#pragma aux fd2_tile_blit_24x24_passthrough modify [eax ebx ecx edx];
 void fd2_tile_blit_24x24_dimmed_grayscale(uint32 src, uint32 dst, uint32 stride);
+#pragma aux fd2_tile_blit_24x24_dimmed_grayscale modify [eax ebx ecx edx];
 void fd2_tile_blit_24x24_with_remap_table(uint32 src, uint32 dst, uint32 stride, uint32 remap_table);
+#pragma aux fd2_tile_blit_24x24_with_remap_table modify [eax ebx ecx edx];
 void fd2_tile_blit_24x24_solid_color(uint32 src, uint32 dst, uint32 color_or_stride, uint32 unused_color);
+#pragma aux fd2_tile_blit_24x24_solid_color modify [eax ebx ecx edx];
 void fd2_tile_blit_24x24_with_tint_offset(uint32 rle_stream, uint32 dst_buf, uint32 stride, uint32 color_base, uint32 tint_offset);
+#pragma aux fd2_tile_blit_24x24_with_tint_offset modify [eax ebx ecx edx];
 void fd2_tile_blit_24x24_remap(uint32 rle_stream, uint32 dst_buf, uint32 stride, uint32 palette_remap);
+#pragma aux fd2_tile_blit_24x24_remap modify [eax ebx ecx edx];
 void fd2_tile_blit_24x24_with_dialog_bg_fill(uint32 rle_stream, uint32 dst_buf, uint32 stride);
+#pragma aux fd2_tile_blit_24x24_with_dialog_bg_fill modify [eax ebx ecx edx];
 void fd2_blit_animated_tile_at_pos(uint32 buf, int32 tile_x, int32 tile_y);
 void fd2_blit_scaled_tile_map_view(uint32 src_cx_fp, uint32 src_cy_fp, uint32 scale, uint32 tile_data_table);
 void fd2_blit_scaled_chapter_pose(uint32 src_cx, uint32 src_cy, uint32 src_bitmap, int32 scale_fp_step);
@@ -738,9 +761,11 @@ void fd2_set_full_vga_palette_to_color(uint32 r, uint32 g, uint32 b);
 void fd2_palette_overbright_settle_step_loop(uint32 start_intensity, uint32 step_delay_ms);
 void fd2_interpolate_palette_range_toward_color(uint32 start_idx, uint32 end_idx, uint32 blend, uint32 target_r, uint32 target_g, uint32 target_b);
 void fd2_apply_palette_remap_run(uint32 remap_table, uint32 byte_count, uint8 *buf);
+#pragma aux fd2_apply_palette_remap_run modify [eax ebx ecx edx];
 void fd2_fill_palette_blink_pattern_6byte(int input_index, uint32 output_buffer_addr);
 void fd2_tick_chapter_palette_animation(void);
 void fd2_update_palette_cycle_anim(void);
+#pragma aux fd2_update_palette_cycle_anim modify [eax ebx ecx edx];
 void fd2_play_palette_fade_in(void);
 void fd2_play_palette_fade_to_black(void);
 

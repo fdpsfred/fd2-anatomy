@@ -1,0 +1,106 @@
+# 原版沒有堆疊探測開頭的遊戲函式：是手寫組語、還是編譯器的輸出（判斷者的紀錄）。
+# verdict：asm＝以組合語言寫成、經組譯器產生；compiler_tail＝編譯器合併相同結尾或相同本體後留下的片段，快照把它切成一個函式；
+#          compiler_no_probe＝編譯器的輸出，編譯時關掉了堆疊探測；crt＝CRT 程式庫的函式。
+# 依據中的「換向指令」是有兩種編碼的暫存器間指令（noprobe.py dir）：編譯器與內嵌組譯器用 r/m,reg 那一種（01、29、31、89…），
+# 寫成「n 條都是 reg,r/m」表示該函式全部用另一種（03、2B、33、8B…）。「編譯器沒有的形式」取自 noprobe.py forms。
+func	verdict	basis
+fd2_noop_stub_b43	compiler_tail	沒有 CALL 進入；28 處 JMP 進入 0x10B46，fd2_load_chapter_battle_data 順序落入 0x10B43。內容只有 ADD ESP 與 POP EBP／EDI／ESI／EBX、RET，是保存相同暫存器的函式共用的結尾。
+fd2_noop_stub_c49	compiler_tail	沒有 CALL 進入；3 處 JMP 進入（0x13A3F、0x1B418、0x1C13D），fd2_load_chapter_portraits_and_dump_tmp 順序落入。內容是 ADD ESP,4、POP EDI／ESI／EBX、RET 的共用結尾。
+fd2_noop_stub_1011	compiler_tail	沒有 CALL 進入；0x14EEB 的 JMP 進入，fd2_init_runtime_char_for_battle 順序落入。內容是 ADD ESP,0x34、四個 POP、RET 的共用結尾。
+fd2_noop_stub_1452	compiler_tail	沒有 CALL 進入；5 處 JMP 進入（0x11452 與 0x11455），fd2_init_runtime_char_from_base_growth 順序落入。內容是 ADD ESP,0x20、四個 POP、RET 的共用結尾。
+fd2_set_runtime_char_evade	compiler_tail	沒有 CALL 進入；3 處 JMP 進入（0x114FB 與 0x114FF），fd2_recompute_runtime_char_total_stats 順序落入。內容是一條欄位寫入加 ADD ESP,0x10、POP EDI／ESI／EBX、RET 的共用結尾。
+fd2_noop_stub_13994	compiler_tail	沒有 CALL 進入；0x1FF74 的 JMP 進入，fd2_cutscene_event_trigger 順序落入。內容是 ADD ESP,0x5C、四個 POP、RET 的共用結尾。
+fd2_score_item_candidate_tail_15983	compiler_tail	沒有 CALL 進入；4 處 JMP 進入（0x158E5、0x15936、0x15959、0x15F7F）。只有 MOV EAX,EDI（89 F8，編譯器的編碼）與 JMP 到 0x22BBE 的共用結尾。
+fd2_wrapper_clear_keyboard_buffer	compiler_tail	沒有 CALL 進入；0x17EC8 與 0x20678 的 JMP 進入。內容是一個 CALL 加 POP EBX、RET，是兩個函式共用的結尾。
+fd2_composite_then_animate_projectiles	compiler_tail	沒有 CALL 進入；6 處 JMP 進入 0x21190。內容是 PUSH 0、兩個 CALL、ADD ESP,4、四個 POP、RET，是六個函式共用的結尾。
+fd2_composite_battle_frame_zero	compiler_tail	沒有 CALL 進入；24 處 JMP 進入（多數進入 0x22BBE 的 ADD ESP,4）。內容是 PUSH 0、CALL、ADD ESP,4、四個 POP、RET 的共用結尾。
+fd2_chapter_16_init	compiler_tail	只有 PUSH 0x28 與 JMP 到 0x33470（另一個函式的 CALL __CHK）；位址只存在 0x51DAD 的派送表。兩個編譯器對內容相同的函式都產生這個形狀（micro/arith.c 的 div_define）。
+fd2_chapter_19_20_21_init_shared	compiler_tail	只有 PUSH 0x28 與 JMP 到 0x33470 的 CALL __CHK；位址存在派送表的 0x51DB9、0x51DBD、0x51DC1。與 fd2_chapter_16_init 同一個形狀。
+fd2_show_chapter_intro_text_dialog_mode_3	compiler_tail	沒有 CALL 進入；fd2_chapter_event_handler_18__ch7_captain_defeat 的 PUSH 0x28、CALL __CHK 之後順序落入，0x3483F 的 JMP 進入。內容是 8 個 PUSH 加 JMP 到 0x34C0F 的共用呼叫與清除。
+fd2_show_chapter_dialog_with_portrait_set_1	compiler_tail	沒有 CALL 進入；第一條指令就是 CALL __CHK（fd2_chapter_event_handler_20__ch10_dialog 的 PUSH 0x28 之後順序落入），7 處 JMP 進入 0x34BE7、0x34BF6、0x34C0F、0x34C1D。內容是一般的推參數、CALL、ADD ESP、RET。
+fd2_chapter_event_handler_22__ch10_boss_defeat	compiler_tail	只有 PUSH 0x28 與 JMP 到 0x34901 的 CALL __CHK；位址只存在 0x51C19 的派送表。內容相同的函式被編成跳進前一個的形狀。
+fd2_chapter_event_handler_05__ch13_thunk	compiler_tail	只有 PUSH 0x28 與 JMP 到 0x34BE7 的 CALL __CHK；位址只存在 0x51BA5 的派送表。內容相同的函式被編成跳進前一個的形狀。
+fd2_wrap_cinematic_chapter_portrait_dump_with_white_flash	compiler_tail	沒有 CALL 進入；0x358E5 的 JMP 進入，fd2_chapter_event_handler_34__ch23_portrait_cutscene 順序落入。內容是 CALL、ADD ESP,0xC、RET 的共用結尾。
+fd2_delay_400ms	compiler_tail	沒有 CALL 進入；3 處 JMP 進入（0x353CC 與 0x353D1），fd2_chapter_event_handler_36__ch24_cinematic 順序落入。內容是 PUSH 0x190、CALL、ADD ESP,4、RET 的共用結尾。
+fd2_set_battle_anim_phase_to_1	compiler_tail	沒有 CALL 進入；5 處 JMP 進入（0x35C15、0x35C18、0x35C22），fd2_chapter_event_handler_48__ch29_portrait_cutscene 順序落入。內容是 ADD ESP,0xC、一條全域寫入、RET 的共用結尾。
+fd2_chapter_event_handler_56__unref_sentinel	compiler_tail	只有 PUSH 4 與 JMP 到 0x360DD 的 CALL __CHK；位址只存在 0x51CE9 的派送表。內容相同的函式被編成跳進前一個的形狀。
+fd2_chapter_event_handler_57__unref_sentinel	compiler_tail	只有 PUSH 4 與 JMP 到 0x360DD 的 CALL __CHK；位址只存在 0x51CED 的派送表。內容相同的函式被編成跳進前一個的形狀。
+fd2_chapter_event_handler_58__unref_sentinel	compiler_tail	只有 PUSH 4 與 JMP 到 0x360DD 的 CALL __CHK；位址只存在 0x51CF1 的派送表。內容相同的函式被編成跳進前一個的形狀。
+fd2_chapter_event_handler_59__unref_sentinel	compiler_tail	只有 PUSH 4 與 JMP 到 0x360DD 的 CALL __CHK；位址只存在 0x51CF5 的派送表。內容相同的函式被編成跳進前一個的形狀。
+fd2_ail_set_alloc_fnptr	compiler_no_probe	讀舊值、讀 [ESP+4]、寫新值、RET 四條指令，與 micro/noprobe.c 的 swap_hook 以 -s 編譯的輸出逐條相同。位於 0x36107 的 CRT 函式與 0x3617E 的 AIL_internal_alloc_and_commit 之間，是音效程式庫記憶體支援單元的一員；原版中沒有任何 CALL 或位址引用。
+fd2_ail_set_free_fnptr	compiler_no_probe	與 fd2_ail_set_alloc_fnptr 相同的四條指令（存取 0x5275C），緊接在它之後、0x3617E 的 AIL_internal_alloc_and_commit 之前；原版中沒有任何 CALL 或位址引用。
+fd2_dpmi_alloc_dos_memory	compiler_no_probe	3 條換向指令都是 r/m,reg（0x361FE 的 31 F6、0x36241 的 01 C2、0x3624E 的 89 F0），沒有編譯器沒有的形式；以 SUB ESP 配置區域、cdecl 呼叫 int386 後 ADD ESP 清除。0x361D0 改寫 EBX 而不保存，是 cdecl 函式的編譯結果（micro/noprobe.c 的 cdecl_four 同樣不保存 EBX）。2 個呼叫者都不是遊戲函式；位於音效程式庫的記憶體支援單元（前一個函式是 AIL_internal_decommit_and_free）。
+fd2_dpmi_free_dos_memory	compiler_no_probe	沒有暫存器間指令，也沒有編譯器沒有的形式；SUB ESP,0x38 配置兩個 union REGS、cdecl 呼叫 int386 後 ADD ESP 清除，與同一單元的其他函式相同的編譯器樣式。8 個呼叫者都不是遊戲函式。
+fd2_dpmi_lock_region	compiler_no_probe	7 條換向指令都是 r/m,reg（0x3628F 的 39 DA、0x36293 的 89 D0、0x3629D 的 29 C2 等），沒有編譯器沒有的形式；0x3628B 改寫 EBX 而不保存（cdecl 函式的編譯結果），0x362E5 的 SETE 加 AND 0xFF 是編譯器的布林回傳。12 個呼叫者都不是遊戲函式；0x362A7 起被 fd2_dpmi_unlock_region 以 JMP 共用。
+fd2_dpmi_unlock_region	compiler_no_probe	5 條換向指令都是 r/m,reg，內容與 fd2_dpmi_lock_region 的前半相同、只有功能號 0x601 不同，0x36314 以 JMP 進入 0x362A7 共用其餘部分（編譯器的結尾合併）。7 個呼叫者都不是遊戲函式。
+fd2_dpmi_lock_size	compiler_no_probe	讀兩個堆疊參數、相加後 PUSH、CALL、ADD ESP,8、RET 的編譯器樣式；0x3631F 改寫 EBX 而不保存（cdecl 函式的編譯結果）。38 個呼叫點中 37 個不在遊戲函式，1 個在帶探測的遊戲函式。
+fd2_dpmi_unlock_size	compiler_no_probe	與 fd2_dpmi_lock_size 逐條相同的樣式，呼叫 fd2_dpmi_unlock_region；0x36336 改寫 EBX 而不保存。29 個呼叫點都不在遊戲函式。
+fd2_ani_decoder_chunk_palette_fill_byte	asm	3 條換向指令都是 reg,r/m（0x36AE8 的 8A E0、0x36AEA 的 66 8B D8、0x36AF0 的 66 8B C3）；LODSB 與 REP STOSD 填值是編譯器沒有的形式。位址只存在 0x5276A 的派送表，以 ESI 傳入並傳回串流位置，不保存改動的 EBX、EDI。
+fd2_ani_decoder_chunk_palette_load_literal	asm	沒有暫存器間指令，形式本身（MOV EDI、MOV ECX、REP MOVSD、RET）編譯器的結構複製也會產生；判定依據是介面與位置：來源指標以 ESI 傳入並以前進後的 ESI 傳回、不保存 EDI，位址只存在 0x5276E 的派送表（由 0x36CBC 的組語分派），夾在 0x36AE7 與 0x36B0F 兩個組語函式之間。
+fd2_ani_decoder_chunk_palette_load_rle	asm	7 條換向指令都是 reg,r/m（0x36B0F 的 66 2B DB、0x36B12 的 2B C9、0x36B1E 的 66 3B DA 等）；LODSB、STOSB、REP STOSW、RCL 加 REP STOSB 是編譯器沒有的形式。0x36B23 與 0x36B32 各有 4 個 NOP 緊接在短的條件跳躍之後，是組譯器替往前的跳躍保留 6 byte 後縮短留下的填充。
+fd2_ani_decoder_chunk_palette_load_run_pairs	asm	11 條換向指令都是 reg,r/m（0x36B58 的 2B C9、0x36B5F 的 8B FB、0x36B6D 的 03 F8 等）；LODSB、REP MOVSW、RCL 加 REP MOVSB 是編譯器沒有的形式。位址只存在 0x52776 的派送表，以 ESI 傳遞串流位置。
+fd2_ani_decoder_chunk_row_fill_byte	asm	5 條換向指令都是 reg,r/m（0x36B8B 的 8A E0、0x36B9D 的 8B CB 等）；LODSB、REP STOSD 加 REP STOSB 是編譯器沒有的形式。位址只存在 0x5277A 的派送表，以 ESI 傳遞串流位置。
+fd2_ani_decoder_chunk_row_copy_literal	asm	2 條換向指令都是 reg,r/m（0x36BB9 的 8B CB、0x36BC9 的 8A CB）；REP MOVSD 之後的 REP MOVSB 是編譯器沒有的形式（編譯器的 memcpy 展開用 F2 前綴）。位址只存在 0x5277E 的派送表，以 ESI 傳遞串流位置。
+fd2_ani_decoder_chunk_row_decode_rle	asm	7 條換向指令都是 reg,r/m（0x36BD4 的 66 2B DB、0x36BD7 的 2B C9 等）；LODSB、STOSB、REP STOSW、RCL 加 REP STOSB 是編譯器沒有的形式。0x36BE5 與 0x36BF4 各有 4 個 NOP 緊接在短的條件跳躍之後。
+fd2_ani_decoder_chunk_sparse_set_byte	asm	4 條換向指令都是 reg,r/m（0x36C1E 的 2B C0、0x36C20 的 8B FB、0x36C24 的 03 F8、0x36C27 的 8B FB）；LODSW 加 LOOP 是編譯器沒有的形式。位址只存在 0x52786 的派送表，以 ESI 傳遞串流位置。
+fd2_ani_decoder_chunk_sparse_set_run_byte	asm	7 條換向指令都是 reg,r/m；LODSW、LODSB、REP STOSW、RCL 加 REP STOSB 是編譯器沒有的形式。位址只存在 0x5278A 的派送表，以 ESI 傳遞串流位置。
+fd2_ani_decoder_chunk_sparse_copy_literal	asm	6 條換向指令都是 reg,r/m；LODSW、LODSB、REP MOVSW、RCL 加 REP MOVSB 是編譯器沒有的形式。位址只存在 0x5278E 的派送表，以 ESI 傳遞串流位置。
+fd2_ani_decoder_set_target_buffer	asm	2 條換向指令都是 reg,r/m：0x36C7E 的 MOV EBP,ESP 是 8B EC、0x36C9A 的 MOV ESP,EBP 是 8B E5，編譯器即使以 -of、-of+、-oo 產生框架也一律編成 89 E5、89 EC（micro/noprobe.c）。沒有區域變數卻以 MOV ESP,EBP 收尾，緊接在 0x36C7C 結束的組語函式之後。
+fd2_ani_decoder_decode_frame_bytes	asm	3 條換向指令都是 reg,r/m（0x36C9F 的 8B EC、0x36CB3 的 2A E4、0x36CCB 的 8B E5）；LODSB 與 16 位元的 SHL AX,2 是編譯器沒有的形式，0x36CC2 直接在參數槽上 DEC WORD [EBP+8] 當計數。0x36CAB 有 4 個 NOP 緊接在短的條件跳躍之後；0x36CBC 經派送表呼叫以 ESI 傳遞狀態的處理函式。
+fd2_delay_ms	crt	只有一條 JMP 到 0x3DCCD 的 __delay。位於 CRT 之中（前一個函式是 0x3744B 的 fwrite，後一個是 0x375C0 的 memset），不在任何遊戲函式的位址範圍內；重建版連結同一個程式庫時，同樣的 5 byte 就是 CRT 的 delay 進入點。呼叫者把它當成一般原型的函式（184 個呼叫點中 47 個把值留在 EBX 跨越呼叫）。
+fd2_get_orphan_packed3_table_entry	asm	3 條換向指令都是 reg,r/m（0x4DB85 的 8B EC、0x4DB8A 的 33 C0、0x4DB98 的 03 C2）；MOV AX,3 加 MUL EDX 的乘法與 LEA EDX,[常數] 是編譯器沒有的寫法（編譯器對乘常數產生 IMUL，micro/noprobe.c 的 entry_mul）。原版沒有任何 CALL 或位址引用。
+fd2_apply_palette_remap_run	asm	3 條換向指令都是 reg,r/m（0x4DB9D 的 8B EC、0x4DBAA 的 8B FE、0x4DBAC 的 33 C0）；LODSB、STOSB 加 LOOP 是編譯器沒有的形式（同樣的迴圈以 C 寫成，每一組選項都沒有，micro/noprobe.c 的 remap）。
+fd2_save_compute_checksum	asm	6 條換向指令都是 reg,r/m（0x4DBBA 的 8B EC、0x4DBC9 的 33 DB、0x4DBCE 的 03 D8、0x4DBD2 的 8B C3 等）；LODSB 加 LOOP 是編譯器沒有的形式。改寫 EBX 而不保存。
+fd2_save_crypt_buffer	asm	3 條換向指令都是 reg,r/m（0x4DBD9 的 8B EC、0x4DBE0 的 8B FE、0x4DBF3 的 32 C2）；LODSB、STOSB、LOOP 與 ROL DX,3 是編譯器沒有的形式（以移位寫成的旋轉，每一組選項都沒有編成 ROL，micro/noprobe.c 的 crypt）。
+fd2_battle_reset_tile_transient_state	asm	3 條換向指令都是 reg,r/m（0x4DBFD 的 8B EC、0x4DC05 的 33 C0、0x4DC0E 的 8B C8）；LOOP 是編譯器沒有的形式，8 位元的 MUL AH 算格數，保存了從未使用的 ESI、EBX。
+fd2_tile_blit_24x24_with_tint_offset	asm	25 條換向指令都是 reg,r/m；LODSB、REP STOSB、STOSB、LOOP 是編譯器沒有的形式。0x4DC50 把框架指標 EBP 改成列尾前進量，BL／BH 當列與欄計數，SHL CL,1 後以 JB 測試移出的位元。
+fd2_tile_blit_24x24_remap	asm	14 條換向指令都是 reg,r/m；LODSB、REP STOSB、STOSB、LOOP 是編譯器沒有的形式。0x4DCD5 把框架指標 EBP 改成轉換表位址，BL／BH 當列與欄計數。
+fd2_tile_blit_24x24_with_remap_table	asm	15 條換向指令都是 reg,r/m；LODSB、REP STOSB、STOSB、LOOP 是編譯器沒有的形式。0x4DD61 把框架指標 EBP 改成轉換表位址，BL／BH 當列與欄計數。
+fd2_tile_blit_24x24_solid_color	asm	18 條換向指令都是 reg,r/m；LODSB、REP STOSB、STOSB、LOOP 是編譯器沒有的形式。BL／BH 當列與欄計數、AH 常駐填色值，SHL CL,1 後以 JB 測試移出的位元。
+fd2_tile_blit_24x24_dimmed_grayscale	asm	20 條換向指令都是 reg,r/m；LODSB、REP STOSB、STOSB、LOOP 是編譯器沒有的形式。0x4DE62 把框架指標 EBP 改成列距，AH、DL 常駐遮罩與色盤基底。
+fd2_tile_blit_24x24_passthrough	asm	14 條換向指令都是 reg,r/m；LODSB、REP STOSB、REP MOVSB、STOSB、LOOP 是編譯器沒有的形式。BL／BH 當列與欄計數，SHL CL,1 後以 JB 測試移出的位元。
+fd2_tile_blit_24x24_with_dialog_bg_fill	asm	13 條換向指令都是 reg,r/m；LODSB、REP STOSB、REP MOVSB、STOSB、LOOP 是編譯器沒有的形式。BL／BH 當列與欄計數，SHL CL,1 後以 JB 測試移出的位元。
+fd2_read_bios_midnight_tick	asm	唯一的換向指令是 reg,r/m（0x4DFC1 的 33 C0）；以 MOV ESI,0x46C 加 LODSW 讀固定位址是編譯器沒有的形式（編譯器產生 MOV EAX,0x46C 加 MOVZX，micro/noprobe.c 的 bios_tick）。兩個呼叫點都在組語函式 fd2_update_palette_cycle_anim 內。
+fd2_update_palette_cycle_anim	asm	3 條換向指令都是 reg,r/m（0x4DFF6 的 33 C0、0x4E007 的 03 F0、0x4E014 的 8A C4）；PUSHAD／POPAD、LODSB、LOOP、16 位元的 INC DX 是編譯器沒有的形式，8 位元的 MUL AH 算位移，LEA ESI,[常數] 載入位址。
+fd2_clear_keyboard_buffer	asm	沒有暫存器間指令，形式本身編譯器都會產生；判定依據是寫法、位置與呼叫端：以 PUSH ESI、MOV ESI,0x41A 當基底存取 [ESI] 與 [ESI+2]，而編譯器對同樣的 C（micro/noprobe.c 的 kbd_clear）在每一組選項下都用 EAX、EDX 兩個不必保存的暫存器；夾在 0x4DFCC 與 0x4E040 兩個 PUSHAD 開頭的組語函式之間；61 個呼叫點沒有一個把值留在 EBX 跨越呼叫（一般原型的函式是 22%），與其他組語函式的宣告方式相同。
+fd2_init_movement_range_floodfill	asm	8 條換向指令都是 reg,r/m（0x4E041 的 8B EC、0x4E086 的 33 C0、0x4E094 的 8B E8 等）；PUSHAD／POPAD 是編譯器沒有的形式。0x4E094 把框架指標 EBP 改成列距，再以 DL、DH、CL、EBX、EDI、EBP 傳值呼叫 0x4E0DC。
+fd2_flood_fill_movement_range_recursive	asm	4 條換向指令都是 reg,r/m（0x4E10B 的 0A D2、0x4E134 的 03 DD、0x4E14C 的 0A F6、0x4E152 的 2B DD）；16 位元的 SUB DI,7 是編譯器沒有的形式。沒有堆疊參數，以 DL、DH、CL、EBX、EDI、EBP 傳值，以被呼叫者傳回的進位旗標（0x4E0FA 的 JB）決定是否遞迴。
+fd2_flood_fill_neighbor_step	asm	5 條換向指令中 4 條是 reg,r/m（0x4E16E 的 33 C0、0x4E186 的 8A C5 等），0x4E18F 的 CMP CL,CH 是 38 E9；以 CLC／STC 經進位旗標回傳，STC 與 16 位元的 SHL AX,2 是編譯器沒有的形式。結尾 0x4E1A4 的 STC、RET 被另一個函式的 0x4E34D、0x4E39C 直接跳入。
+fd2_pathfind_to_destination	asm	9 條換向指令都是 reg,r/m（0x4E1A7 的 8B EC、0x4E20C 的 33 C0、0x4E21A 的 8B E8 等）；PUSHAD／POPAD 是編譯器沒有的形式。0x4E21A 把框架指標 EBP 改成列距，再以暫存器傳值呼叫 0x4E401 與 0x4E27C。
+fd2_pathfind_recursive_with_direction	asm	5 條換向指令都是 reg,r/m（0x4E2BA 的 0A D2、0x4E2DA 的 32 ED、0x4E2E9 的 03 DD 等）；16 位元的 SUB DI,8 是編譯器沒有的形式。沒有堆疊參數，以 DL、DH、CX、EBX、EDI、EBP 傳值，以進位旗標（0x4E2A3 的 JB）決定是否遞迴。
+fd2_pathfind_neighbor_step_with_tiebreak	asm	7 條換向指令中 5 條是 reg,r/m（0x4E330 的 33 C0、0x4E348 的 8A C5、0x4E380 的 0A C4 等），兩條 CMP 是 38（0x4E355、0x4E36F）；以 CLC／STC 經進位旗標回傳，STC 與 16 位元的 SHL AX,2 是編譯器沒有的形式。0x4E34D 與 0x4E39C 以條件跳躍直接進入另一個函式的結尾 0x4E1A4。
+fd2_pathfind_record_destination_xy	asm	沒有暫存器間指令，形式本身編譯器都會產生；判定依據是介面與位置：輸入在 DL、DH、EBX（沒有堆疊參數，也不是暫存器呼叫慣例的 EAX、EDX），只在條件成立的分支內以 PUSH EDI／POP EDI 保存 EDI，唯一的呼叫點在組語函式的 0x4E390，前後都是組語函式。
+fd2_pathfind_count_unique_directions	asm	4 條換向指令中 3 條是 reg,r/m（0x4E3E0 的 32 DB、0x4E3ED 的 8A F8、0x4E3F9 的 8A C3），0x4E3E7 的 CMP AL,BH 是 38 F8；16 位元的 PUSH BX、PUSH AX、POP AX、POP BX 是編譯器沒有的形式。POP AX 之後才 MOV AL,BL，保留 AH 給呼叫者。
+fd2_pathfind_check_destination_save_path	asm	唯一的換向指令是 reg,r/m（0x4E425 的 0A E4）；STOSB 是編譯器沒有的形式。輸入在 DL、DH（沒有堆疊參數），以 DEC AH／JNZ 計數，只在條件成立的分支內保存 ESI、EDI。
+fd2_blit_palette_remap_with_sprite_mask	asm	8 條換向指令都是 reg,r/m（0x4E446 的 8B EC、0x4E457 的 33 C0、0x4E461 的 2B D8 等）；LODSW、LODSB、LOOP 是編譯器沒有的形式。0x4E454 把框架指標 EBP 改成轉換表位址。
+fd2_get_class_promotion_data_entry	asm	2 條換向指令都是 reg,r/m（0x4E48E 的 8B EC、0x4E49E 的 03 C2）；LEA EDX,[常數] 再 ADD EAX,EDX，編譯器對同樣的 C（micro/noprobe.c 的 entry_shift）直接以立即值相加，以 -of 產生框架時 MOV EBP,ESP 也是 89 E5。
+fd2_get_spell_learning_entry	asm	2 條換向指令都是 reg,r/m（0x4E4A3 的 8B EC、0x4E4B5 的 03 C2）；MOV EDX,0xC 加 MUL EDX 的乘法是編譯器沒有的形式（編譯器產生 IMUL）。
+fd2_get_chapter_intro_metadata_entry	asm	2 條換向指令都是 reg,r/m（0x4E4BA 的 8B EC、0x4E4CD 的 03 C2）；MOV EDX,0x1F 加 MUL EDX 的乘法是編譯器沒有的形式。
+fd2_get_char_growth_entry	asm	2 條換向指令都是 reg,r/m（0x4E4D2 的 8B EC、0x4E4E4 的 03 C2）；MOV EDX,0xB 加 MUL EDX 的乘法是編譯器沒有的形式。
+fd2_get_char_base_entry	asm	2 條換向指令都是 reg,r/m（0x4E4E9 的 8B EC、0x4E4FB 的 03 C2）；MOV EDX,0x18 加 MUL EDX 的乘法是編譯器沒有的形式。
+fd2_get_enemy_data_entry	asm	2 條換向指令都是 reg,r/m（0x4E500 的 8B EC、0x4E512 的 03 C2）；MOV EDX,0xA 加 MUL EDX 的乘法是編譯器沒有的形式。
+fd2_get_spell_effect_entry	asm	2 條換向指令都是 reg,r/m（0x4E517 的 8B EC、0x4E529 的 03 C2）；MOV EDX,7 加 MUL EDX 的乘法是編譯器沒有的形式。
+fd2_get_attack_anim_pattern_for_weapon	asm	唯一的換向指令是 reg,r/m（0x4E52E 的 8B EC）；0x4E530 改寫 EBX 而不保存，編譯器對同樣的 C（micro/noprobe.c 的 entry_ptr）只用 EAX。
+fd2_get_job_allowed_items_table_entry	asm	2 條換向指令都是 reg,r/m（0x4E53F 的 8B EC、0x4E551 的 03 C2）；MOV EDX,7 加 MUL EDX 的乘法是編譯器沒有的形式。
+fd2_get_movement_cost_table_for_job	asm	2 條換向指令都是 reg,r/m（0x4E556 的 8B EC、0x4E568 的 03 C2）；MOV EDX,0x14 加 MUL EDX 的乘法是編譯器沒有的形式。
+fd2_get_item_effect_entry	asm	2 條換向指令都是 reg,r/m（0x4E56D 的 8B EC、0x4E57F 的 03 C2）；MOV EDX,0x17 加 MUL EDX 的乘法是編譯器沒有的形式。
+fd2_rle_blit_with_palette_remap	asm	19 條換向指令都是 reg,r/m；LODSW、LODSB、REP STOSB、STOSB、LOOP、REP MOVSB 是編譯器沒有的形式。0x4E5BC 把框架指標 EBP 改成轉換表位址，0x4E5A9 以 MUL EDX 算列位移。
+fd2_rle_blit_sprite	asm	54 條換向指令都是 reg,r/m；LODSW、LODSB、REP STOSB、REP MOVSB、STOSB、LOOP 是編譯器沒有的形式。0x4E775 把框架指標的低 16 位元 BP 當本列剩餘寬度計數，三種模式各有一份展開的迴圈與自己的結尾。
+fd2_get_cutscene_event_script	asm	唯一的換向指令是 reg,r/m（0x4E7F9 的 8B EC）；以 SHL EAX,2 加 [EAX+表] 取值，編譯器對同樣的 C（micro/noprobe.c 的 entry_ptr）產生 [EAX*4+表]，以 -of 產生框架時 MOV EBP,ESP 也是 89 E5。
+fd2_scroll_buffer_block_with_wrap	asm	10 條換向指令都是 reg,r/m（0x4E80A 的 8B EC、0x4E822 的 33 ED、0x4E82B 的 66 8B E8 等）；PUSHAD／POPAD、STOSB、LOOP、16 位元的 MUL BX 是編譯器沒有的形式。0x4E822 起把框架指標 EBP 改作資料暫存器。
+fd2_blit_sprite_with_decoded_pixels	asm	8 條換向指令都是 reg,r/m；PUSHAD／POPAD、LODSW、LOOP 是編譯器沒有的形式。0x4E86A 把框架指標的低 16 位元 BP 當每列像素數，以 AX／ESI 傳值呼叫 0x4E916。
+fd2_advance_rng_state	asm	唯一的換向指令是 reg,r/m（0x4E893 的 33 C0）；三條 ROL AX,1 與 16 位元的 ADD AX,0x9014 是編譯器沒有的形式（以移位寫成的旋轉，每一組選項都沒有編成 ROL，micro/noprobe.c 的 rng）。
+fd2_dialog_sprite_blit_normal	asm	7 條換向指令都是 reg,r/m；PUSHAD／POPAD、LODSW、STOSB、LOOP 是編譯器沒有的形式。0x4E8BE 把框架指標的低 16 位元 BP 當每列像素數，以 AX／ESI 傳值呼叫 0x4E916。
+fd2_dialog_sprite_blit_mirrored	asm	7 條換向指令都是 reg,r/m；PUSHAD／POPAD、LODSW、LOOP 是編譯器沒有的形式。0x4E8F0 把框架指標的低 16 位元 BP 當每列像素數，以 AX／ESI 傳值呼叫 0x4E916。
+fd2_noop_ret_pad	asm	只有一條 RET，沒有任何 CALL、跳躍或位址引用進入。它夾在 0x4E914 結束與 0x4E916 開始的兩個組語函式之間，而 0x4DB84 到程式碼結尾沒有任何一個帶堆疊探測的函式：它在組語模組的目的檔之內，不會是編譯器另外產生的函式。
+fd2_decode_dialog_pixel_byte	asm	3 條換向指令都是 reg,r/m（0x4E916 的 0A E4、0x4E922 的 32 E4、0x4E925 的 8A E0）；LODSB 是編譯器沒有的形式。狀態以 AH／AL 傳入傳出、串流位置以 ESI 傳遞，三個呼叫點都在組語函式內。
+fd2_restore_screen_block_from_buffer	asm	2 條換向指令都是 reg,r/m（0x4E92D 的 8B EC、0x4E947 的 03 F8）；PUSHAD／POPAD、LODSW、LODSD 是編譯器沒有的形式。0x4E949 把框架指標 EBP 改成列距，以 ESI、EDI、EBP 傳值呼叫 0x4E954。
+fd2_restore_block_loop	asm	2 條換向指令都是 reg,r/m（0x4E954 的 33 C9、0x4E968 的 03 FD）；單獨的 REP MOVSB 是編譯器沒有的形式。參數在 ESI、EDI、EBP，不保存改動的 ECX、EDX、ESI。
+fd2_save_screen_block_to_buffer	asm	2 條換向指令都是 reg,r/m（0x4E970 的 8B EC、0x4E993 的 03 F0）；PUSHAD／POPAD、STOSW、STOSD 是編譯器沒有的形式。0x4E995 把框架指標 EBP 改成列距，以 ESI、EDI、EBP 傳值呼叫 0x4E9A0。
+fd2_save_block_loop	asm	2 條換向指令都是 reg,r/m（0x4E9A0 的 33 C9、0x4E9B4 的 03 F5）；單獨的 REP MOVSB 是編譯器沒有的形式。參數在 ESI、EDI、EBP，不保存改動的 ECX、EDX、EDI。
+fd2_blit_sprite_raw_with_header	asm	6 條換向指令都是 reg,r/m；PUSHAD／POPAD、LODSW、單獨的 REP MOVSB 是編譯器沒有的形式。0x4E9CA 把框架指標的低 16 位元 BP 當寬度。
+fd2_blit_sprite_with_stride_setup	asm	唯一的換向指令是 reg,r/m（0x4E9E5 的 8B EC）；PUSHAD／POPAD 是編譯器沒有的形式。以 EDI、ESI 傳值呼叫 0x4E9FF。
+fd2_blit_sprite_with_stride_loop	asm	7 條換向指令都是 reg,r/m；LODSW、LODSB、LOOP 是編譯器沒有的形式。參數在 EDI、ESI，把 BP 當寬度，不保存任何改動的暫存器。
+fd2_blit_glyph_1bpp_with_outline	asm	10 條換向指令都是 reg,r/m；PUSHAD／POPAD、LODSW、REP STOSD 填值、XCHG AH,AL 是編譯器沒有的形式。0x4EA67 起把框架指標 EBP 改成列距。
+fd2_blit_sprite_scaled_with_skip	asm	10 條換向指令都是 reg,r/m；PUSHAD／POPAD、LODSW、LOOP、16 位元的 PUSH DX／POP DX 是編譯器沒有的形式。0x4EB54 把框架指標的低 16 位元 BP 當水平累加器。原版沒有任何 CALL 或位址引用。
+fd2_blit_buffer_with_per_row_offset	asm	4 條換向指令都是 reg,r/m（0x4EB91 的 8B EC、0x4EBA2 的 33 DB、0x4EBB2 的 03 F3、0x4EBCA 的 66 33 D2）；16 位元的 MOV BP,0xC0、INC DX、XOR DX,DX 是編譯器沒有的形式。0x4EBA4 把框架指標的低 16 位元 BP 當列計數。

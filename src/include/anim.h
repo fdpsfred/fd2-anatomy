@@ -573,7 +573,12 @@ void fd2_animate_phase_banner_slide_out(uint32 banner_sprite_id);
 
 /* ---- src/anim/anidec.c ---- */
 void fd2_ani_decoder_set_target_buffer(uint16 size, uint32 dst_buf, uint32 palette_buf);
+/* Hand-assembly functions called from C (this line and the same lines below): the original's
+   callers never keep a value in EBX across the call, so the prototype they were compiled
+   against let the callee change EAX, EBX, ECX and EDX (rebuild_info/original_compiler.md). */
+#pragma aux fd2_ani_decoder_set_target_buffer modify [eax ebx ecx edx];
 void fd2_ani_decoder_decode_frame_bytes(uint16 count, uint32 src);
+#pragma aux fd2_ani_decoder_decode_frame_bytes modify [eax ebx ecx edx];
 void fd2_ani_decoder_chunk_palette_fill_byte(void);
 void fd2_ani_decoder_chunk_palette_load_literal(void);
 void fd2_ani_decoder_chunk_palette_load_rle(void);

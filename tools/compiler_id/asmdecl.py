@@ -13,12 +13,21 @@ Variants:
   aux_cdecl    #pragma aux (cdecl) NAME;
   extern_c     extern "C" on the prototype (C++ only; WCC386 sees the plain prototype)
 
+--each runs the experiment once per target instead, so that a caller of two targets is not
+credited to both: each target gets its own copy of the headers with only its declaration changed
+(plain, modify, aux_cdecl; an existing `#pragma aux NAME modify [...]` is removed first and the
+registers it lists beyond EAX EBX ECX EDX are kept in the modify variant), and only the files
+that define its callers are compiled. Without target names --each takes every function that
+data/no_probe.tsv calls asm and that a probed function of the original calls.
+
 CLI:  python asmdecl.py fd2_update_palette_cycle_anim fd2_rle_blit_sprite [--no-build]
+      python asmdecl.py --each [targets] [--no-build]     writes workspace/compiler_id/asmdecl_each.tsv
 """
 from __future__ import annotations
 
 import argparse
 import re
+import shutil
 import sys
 
 from capstone import x86
@@ -87,12 +96,172 @@ def edit_tree(tree, variant: str, targets):
         h.write_bytes((text[:a] + new + text[b:]).encode("latin-1"))
 
 
+EACH = ["plain", "modify", "aux_cdecl"]
+CDECL_SET = ["eax", "ebx", "ecx", "edx"]
+EACH_DIR = WORKDIR / "each"
+
+
+def header_of(include, name: str):
+    hits = [h for h in sorted(include.glob("*.h"))
+            if re.search(r"^[A-Za-z_][\w \*]*\b%s\s*\(" % re.escape(name), h.read_bytes().decode("latin-1"), re.M)]
+    if len(hits) != 1:
+        raise SystemExit("%s: prototype found in %d headers" % (name, len(hits)))
+    return hits[0]
+
+
+def strip_modify(text: str, name: str):
+    """(text without `#pragma aux NAME modify [...];`, the registers that line listed or None)."""
+    m = re.search(r"^#pragma aux %s modify \[([a-z ]*)\];\r?\n" % re.escape(name), text, re.M)
+    if not m:
+        return text, None
+    return text[:m.start()] + text[m.end():], m.group(1).split()
+
+
+def edit_one(include, variant: str, name: str):
+    """Change one function's declaration in a copy of the headers. -> the registers of the
+    `modify` line that was there (None when there was none)."""
+    h = header_of(include, name)
+    text, had = strip_modify(h.read_bytes().decode("latin-1"), name)
+    a, b = _proto(text, name)
+    proto = text[a:b]
+    extra = [r for r in (had or []) if r not in CDECL_SET]
+    if variant == "plain":
+        new = proto
+    elif variant == "modify":
+        new = proto + "\n#pragma aux %s modify [%s];" % (name, " ".join(CDECL_SET + extra))
+    elif variant == "aux_cdecl":
+        if extra:
+            raise SystemExit("%s: aux_cdecl cannot keep %s" % (name, extra))
+        new = proto + "\n#pragma aux (cdecl) %s;" % name
+    else:
+        raise SystemExit(variant)
+    h.write_bytes((text[:a] + new + text[b:]).encode("latin-1"))
+    return had
+
+
+def default_targets(orig: cid.Original):
+    import noprobe
+    asm = [r[0] for r in noprobe.read_record() if r[1] == "asm"]
+    probe = set(noprobe.probed(orig))
+    return [t for t in asm if any(c in probe for c in callers(orig, t))]
+
+
+def each(orig: cid.Original, targets, build: bool) -> int:
+    import noprobe
+    probe = set(noprobe.probed(orig))
+    who = {t: [c for c in callers(orig, t) if c in probe] for t in targets}
+    base_tree = EACH_DIR / "BASE"
+    out = EACH_DIR / "build"
+    files = build_fd2.src_obj_list(base_tree) if base_tree.is_dir() else None
+    if build:
+        if EACH_DIR.exists():
+            shutil.rmtree(EACH_DIR)
+        fixes.make(base_tree)
+        files = build_fd2.src_obj_list(base_tree)
+        jobs = [("%sBASE" % c, cc.COMPILERS[c], rel, stem, []) for c in "CP" for rel, stem in files]
+        if not cc.run(jobs, cc.BUILD_VERSION, base_tree, out / "base"):
+            raise SystemExit("the batch did not finish")
+    if files is None:
+        raise SystemExit("no build to read: run without --no-build")
+    base, file_of = {}, {}
+    for c in "CP":
+        base[c] = {}
+        for rel, stem in files:
+            obj, text = cc.result(out / "base", "%sBASE" % c, stem)
+            if obj is None:
+                raise SystemExit("%s did not compile: %s" % (rel, cc.errors(text)[:1]))
+            fs = cid.object_functions(obj)
+            base[c].update(fs)
+            for n in fs:
+                file_of[n] = (rel, stem)
+    # which variants need their own build: every one that changes the headers
+    plan = {}                               # (target index, variant) -> directory name
+    had = {}
+    for k, t in enumerate(targets):
+        missing = [c for c in who[t] if c not in file_of]
+        if missing:
+            raise SystemExit("%s: no source file defines its callers %s" % (t, missing))
+        text = header_of(base_tree / "include", t).read_bytes().decode("latin-1")
+        had[t] = strip_modify(text, t)[1]
+        for v in EACH:
+            if v == "plain" and had[t] is None:
+                continue                    # the unedited build is the plain variant
+            if v == "aux_cdecl" and [r for r in (had[t] or []) if r not in CDECL_SET]:
+                continue
+            plan[(k, v)] = "T%02d%s" % (k, v[0].upper())
+    if build:
+        jobs = []
+        for (k, v), d in sorted(plan.items()):
+            t = targets[k]
+            shutil.copytree(base_tree / "include", EACH_DIR / "trees" / d / "include")
+            edit_one(EACH_DIR / "trees" / d / "include", v, t)
+            for rel, stem in sorted({file_of[c] for c in who[t]}):
+                dst = EACH_DIR / "trees" / d / rel
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(base_tree / rel, dst)
+                for c in "CP":
+                    jobs.append((c + d, cc.COMPILERS[c], d + "/" + rel, stem, ["-i=%s\\include" % d]))
+        if jobs and not cc.run(jobs, cc.BUILD_VERSION, EACH_DIR / "trees", out / "each"):
+            raise SystemExit("the batch did not finish")
+    rows = []
+    for k, t in enumerate(targets):
+        for n in who[t]:
+            on = orig.code(n).norm()
+            row = {"target": t, "caller": n}
+            for c in "CP":
+                for v in EACH:
+                    if (k, v) in plan:
+                        obj, text = cc.result(out / "each", c + plan[(k, v)], file_of[n][1])
+                        if obj is None:
+                            raise SystemExit("%s %s %s did not compile: %s" % (t, v, file_of[n][0], cc.errors(text)[:1]))
+                        code = cid.object_functions(obj)[n]
+                    elif v == "plain":
+                        code = base[c][n]
+                    else:
+                        code = None
+                    row[c + "_" + v] = None if code is None else cid.distance(on, code.norm())
+            rows.append(row)
+    cols = ["target", "caller"] + [c + "_" + v for c in "CP" for v in EACH]
+    tsv = cid.WORK / "asmdecl_each.tsv"
+    tsv.write_text("\n".join(["\t".join(cols)] + ["\t".join("" if r[x] is None else str(r[x]) for x in cols)
+                                                    for r in rows]) + "\n", encoding="utf-8")
+    print("wrote %s (%d rows)" % (tsv, len(rows)))
+    print("per target, callers' distance to the original: plain / modify [eax ebx ecx edx] / #pragma aux (cdecl);")
+    print("then how many callers modify brings nearer, leaves the same, takes farther, and makes identical (plain -> modify)")
+    print("%-46s %3s  %-22s %-14s  %-22s %-14s  %s" % ("target", "n", "WCC386", "", "WPP386", "", "the line it had"))
+    tot = {}
+    for t in targets:
+        rs = [r for r in rows if r["target"] == t]
+        cells = []
+        for c in "CP":
+            s = {v: (sum(r[c + "_" + v] for r in rs) if all(r[c + "_" + v] is not None for r in rs) else None) for v in EACH}
+            near = sum(r[c + "_modify"] < r[c + "_plain"] for r in rs)
+            far = sum(r[c + "_modify"] > r[c + "_plain"] for r in rs)
+            same = len(rs) - near - far
+            z0 = sum(r[c + "_plain"] == 0 for r in rs)
+            z1 = sum(r[c + "_modify"] == 0 for r in rs)
+            for key, val in (("plain", s["plain"]), ("modify", s["modify"]), ("near", near), ("same", same), ("far", far), ("z0", z0), ("z1", z1)):
+                tot[(c, key)] = tot.get((c, key), 0) + (val or 0)
+            cells.append("%-22s %-14s" % ("%s/%s/%s" % (s["plain"], s["modify"], "-" if s["aux_cdecl"] is None else s["aux_cdecl"]),
+                                          "+%d =%d -%d %d->%d" % (near, same, far, z0, z1)))
+        print("%-46s %3d  %s  %s  %s" % (t, len(rs), cells[0], cells[1], "-" if had[t] is None else "[%s]" % " ".join(had[t])))
+    print("%-46s %3d  %s" % ("TOTAL (a caller of k targets counts k times)", len(rows), "  ".join(
+        "%-22s %-14s" % ("%d/%d" % (tot[(c, "plain")], tot[(c, "modify")]),
+                         "+%d =%d -%d %d->%d" % tuple(tot[(c, x)] for x in ("near", "same", "far", "z0", "z1"))) for c in "CP")))
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("targets", nargs="+")
+    ap.add_argument("targets", nargs="*")
     ap.add_argument("--no-build", action="store_true")
+    ap.add_argument("--each", action="store_true", help="one experiment per target")
     a = ap.parse_args()
     orig = cid.Original()
+    if a.each:
+        return each(orig, a.targets or default_targets(orig), not a.no_build)
+    if not a.targets:
+        ap.error("name the targets")
     who = {t: callers(orig, t) for t in a.targets}
     out = WORKDIR / "build"
     trees = {}

@@ -380,6 +380,31 @@ class CompareTest(unittest.TestCase):
         r = self.cmp(rec(G={"g": "01"}), rec(G={"g": "02"}))
         self.assertEqual(r["diffs"], [("global:g", "01", "02")])
 
+    def test_registers_the_prototype_lets_the_function_change(self):
+        """A register in the prototype's `modify` list is not compared on the C side; it still is
+        on the assembly side, and a register outside the list always is."""
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            h = Path(d) / "x.h"
+            h.write_text("void fd2_a(void);\n#pragma aux fd2_a modify [eax ebx ecx edx];\n"
+                         "void fd2_b(void);\n#pragma aux fd2_b modify [eax ecx edx esi];\nvoid fd2_c(void);\n",
+                         encoding="latin-1")
+            self.assertEqual(F.declared_modify(Path(d)),
+                             {"fd2_a": {"EAX", "EBX", "ECX", "EDX"}, "fd2_b": {"EAX", "ECX", "EDX", "ESI"}})
+        real = F.declared_modify()
+        self.assertIn("EBX", real["fd2_save_compute_checksum"])
+        self.assertEqual(real["fd2_decode_dialog_pixel_byte"], {"EAX", "ECX", "EDX", "ESI"})
+        fn = "fd2_save_compute_checksum"
+        spec = F.Spec(returns={fn: 32})
+        case = F.Case("x", fn, {0: ("zero", b"")}, [("call", fn, [F.buf_addr(0)])])
+        self.assertEqual(F.unpromised(case, real), {"call0.EBX"})
+        a, c, r = side("orig", spec), side("c", spec), side("rebuild", spec)
+        ebx = rec(call={"saved": [1] + list(F.SAVED_IN[1:])})
+        esi = rec(call={"saved": [F.SAVED_IN[0], 1] + list(F.SAVED_IN[2:])})
+        self.assertTrue(F.compare_case(case, spec, a, c, rec(), ebx)["same"])
+        self.assertEqual(F.compare_case(case, spec, a, r, rec(), ebx)["diffs"], [("call0.EBX", "kept", "1")])
+        self.assertEqual(F.compare_case(case, spec, a, c, rec(), esi)["diffs"], [("call0.ESI", "kept", "1")])
+
     def test_writes_by_name(self):
         n = "data_fd2_shared_rng_seed"
         ra = rec(W={self.glin(self.a, n): 7})

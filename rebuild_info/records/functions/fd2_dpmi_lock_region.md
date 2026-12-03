@@ -7,7 +7,7 @@
 - 第 2 個堆疊參數（入口 ESP +8）：要鎖定區域另一端的線性位址（含）；長度是較大端減基底再加 1，兩個參數順序不拘。依據：0003628b, 0003629d, 0003629f
 
 ## 手寫組語函式
-- 否：編譯器樣式的 cdecl 程式碼（以 CMP/JNC 實作的取小取大、逐欄填 union REGS 後以 cdecl 呼叫 int386、SETZ 加 AND 0xFF 的布林回傳）；沒有 __CHK 序言是因為 src/ 對這些 DPMI 函式關閉 check_stack，0x362A7 起的尾段由 fd2_dpmi_unlock_region 以 JMP 共用是 Watcom 的尾段合併。依據：00036284, 0003628f-00036299, 000362d8, 000362e5, 000362e8, 00036314
+- 否：編譯器樣式的 cdecl 程式碼（以 CMP/JNC 實作的取小取大、逐欄填 union REGS 後以 cdecl 呼叫 int386、SETZ 加 AND 0xFF 的布林回傳）；沒有 __CHK 序言，是編譯時關掉堆疊探測的函式，暫存器間指令都是編譯器的編碼（39 DA、89 D0、29 C2 等），0x3628B 改寫 EBX 而不保存是 Watcom 的 cdecl 函式的編譯結果；0x362A7 起的尾段由 fd2_dpmi_unlock_region 以 JMP 共用是 Watcom 的尾段合併。依據：00036284, 0003628b, 0003628f-00036299, 0003629d, 000362d8, 000362e5, 000362e8, 00036314
 
 ## 時序敏感
 - 否：只做一次 INT 31h 功能 0x600 的 DPMI 呼叫，沒有迴圈；呼叫者是 AIL 初始化時鎖定程式碼與資料區的函式與 fd2_dpmi_alloc_dos_memory、fd2_dpmi_lock_size，不在畫格迴圈內。依據：00036284-000362f0

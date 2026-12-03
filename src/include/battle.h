@@ -331,6 +331,10 @@ extern uint32 data_fd2_battle_end_code; /* enum battle_end_code */ /* 0x53ECC */
 
 /* ---- src/battle/battle.c ---- */
 uint32 fd2_advance_rng_state(void);
+/* Hand-assembly functions called from C (this line and the same lines below): the original's
+   callers never keep a value in EBX across the call, so the prototype they were compiled
+   against let the callee change EAX, EBX, ECX and EDX (rebuild_info/original_compiler.md). */
+#pragma aux fd2_advance_rng_state modify [eax ebx ecx edx];
 void fd2_deduct_caster_mp(uint32 caster_idx, uint32 spell_id);
 int fd2_apply_hp_heal_and_award_xp(uint32 target_idx, uint32 base_heal);
 int fd2_apply_heal_spell_to_target(uint32 target_idx, uint32 spell_id);

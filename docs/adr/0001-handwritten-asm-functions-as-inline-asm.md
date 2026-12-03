@@ -4,16 +4,16 @@
 
 ## Considered Options
 
-- **只用可攜 C**：可讀性最好，但 wcc386 9.5a 從可攜 C 產不出 `LODSB`／`STOSB`／`LOOP`，逐像素迴圈的指令數無法對齊。
+- **只用可攜 C**：可讀性最好，但 Watcom 9.5a 的兩個編譯器（WPP386、wcc386）從可攜 C 都產不出 `LODSB`／`STOSB`／`LOOP`，逐像素迴圈的指令數無法對齊。
 - **`memset`／`memcpy` 內建展開**：要加 `#pragma intrinsic` 才會展開；展開後 `memset` 是 `REP STOSW` 加 `ADC` 補奇數 byte，`memcpy` 是 `REP MOVSD` 加 `REP MOVSB` 收尾，另有 ES 存取還原與額外的 PUSH／POP，REP 前綴是 `F2`。指令數與字串重複次數都不等於原版的單一 `REP STOSB`／`REP MOVSB`。
 - **獨立 `.asm` 檔**：Watcom 9.5a（以及 9.5、9.5b、9.5c）沒有附組譯器；改用其他組譯器會讓建置工具鏈多出 Watcom 9.5a 以外的工具。
 - **由腳本從原版 bytes 產生 aux**：沒有實證可行，手寫的寫法已實證可行。
 
 ## Consequences
 
-- 範圍是所有沒有堆疊探測開頭的遊戲函式，由判斷者逐一讀 asm 確認不是編譯器產生的；不要求使用字串指令等特徵。
+- 範圍是沒有堆疊探測開頭的遊戲函式中，由判斷者逐一讀 asm 確認不是編譯器產生的那些（沒有探測的函式另有編譯器合併結尾留下的片段與關掉探測編譯的函式）；不要求使用字串指令等特徵。
 - 組語用助記碼，Watcom inline assembler 對 reg,reg 指令選用的編碼（`89`／`31` 一組）與原版（`8B`／`33` 一組）不同；這不影響指令數與行為，不追求逐 byte 相同。
-- 原版本體改寫 callee-saved 暫存器而不保存時，不在本體補 PUSH／POP（會改變指令數），改在函式原型（所屬子系統的 header）的宣告以 `#pragma aux <函式> modify [eax ecx edx <被改寫的暫存器>]` 讓呼叫端知道；`modify` 會取代預設的可改寫集合，只列被改寫的暫存器（例如 `[ebx]`）會讓編譯器反而保存 ECX／EDX、呼叫端把值留在它們身上。兩份實作共用這個宣告。
+- 被 C 函式呼叫的手寫組語函式，原型（所屬子系統的 header）一律加 `#pragma aux <函式> modify [eax ebx ecx edx]`：原版的 C 呼叫者從不把值留在 EBX 跨越這些呼叫，與 Watcom 的 `cdecl` 相同（`rebuild_info/original_compiler.md`）。原版本體另外改寫 ESI、EDI、EBP 而不保存時，不在本體補 PUSH／POP（會改變指令數），把被改寫的暫存器加進同一行讓呼叫端知道；`modify` 會取代預設的可改寫集合，只列被改寫的暫存器（例如 `[ebx]`）會讓編譯器反而保存 ECX／EDX、呼叫端把值留在它們身上。兩份實作共用這個宣告。
 - 共用暫存器狀態的一組函式（ANI 解碼的分派函式與處理函式共用 ESI 游標）只能整組改成組語。
 - 9.5a inline assembler 的限制與長本體的寫法：
   - 單一 aux 區段的 L = 實際 bytes + 每個全域 fixup 6 +（區段內有 fixup 時）0xFF byte 數，必須 ≤ 127。L = 128 時不報錯、區段變成空的；沒有 fixup 而 L ≥ 129 時也不報錯、物件檔損壞。長本體因此拆成多段由 C 本體依序呼叫，拆段位置由判斷者選在指令邊界、優先選原版自然的程式區塊邊界，每段依用途命名。
