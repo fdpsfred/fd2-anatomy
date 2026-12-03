@@ -1,6 +1,6 @@
 # Watcom ABI（FD2.LE）
 
-FD2.LE 是 **Watcom C/C++ 9.5a 編譯**的 32-bit DOS LE executable。本檔是 Watcom
+FD2.LE 是 **Watcom C/C++ 9.5a 編譯**的 32-bit DOS LE executable（遊戲函式是 C++ 編譯器 WPP386 的輸出，原始碼是 C 風格，見 `rebuild_info/original_compiler.md`）。本檔是 Watcom
 ABI 的結論參考，供維護 src/ 時推導每個 function 的 C signature（calling convention、
 參數數量、回傳值放置、shared epilogue 的還原方式）。
 
@@ -325,7 +325,7 @@ subroutine 見 `../crt/symbol_inventory.md`。
    callee 是否在第一個 PUSH/SUB ESP 之前讀取 EAX/EDX/EBX/ECX（注意排除 CALL 的
    回傳值汙染）。**EBX 被讀但沒 PUSH EBX 保留** → 強烈 watcall 信號
 4. **C++ member function**：用 watcall + EAX = `this`；或宣告為 free function 加
-   顯式 `void *this` 第一參數（FD2 是純 C，實際不會遇到）
+   顯式 `void *this` 第一參數（FD2 的原始碼是 C 風格，沒有成員函式的痕跡，實際不會遇到）
 5. **varargs（`...`）**：強制 `__cdecl`，禁用 watcall
 
 ## cc 分布（觀察結論）
@@ -333,6 +333,6 @@ subroutine 見 `../crt/symbol_inventory.md`。
 FD2 編譯時整體偏向 `-3s`（stack-based），絕大多數 function 是 `__cdecl`。
 `__watcall` 集中出現於 Watcom CRT soft-FP / long-double family（`0x4b400-0x4dfff`
 一帶）、AIL internal `*_inner` helper，以及少數手寫 register-passing helper。
-`__stdcall` 極罕見，`__CHK @ 0x36cd7` 是代表案例。C++ `__thiscall` 不採用（FD2 是純 C）。
+`__stdcall` 極罕見，`__CHK @ 0x36cd7` 是代表案例。C++ `__thiscall` 不採用（FD2 沒有類別成員函式的痕跡）。
 實時 cc 分布直接從 Ghidra 拉或 grep `build_call_graph.py` 產出的 call graph，不固定
 數字以免 stale。

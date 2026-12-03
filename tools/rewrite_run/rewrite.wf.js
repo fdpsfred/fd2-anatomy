@@ -85,7 +85,7 @@ const RESULT = {
     message: { type: 'string', description: '一段繁中摘要；細節寫在紀錄檔與工作包旁的報告' },
     request: { type: 'string', description: '詞彙補充請求的全文（提議寫法、理由與 asm 位址、相關 key）；沒有就空字串' },
     work_seconds: { type: 'integer', description: '自己量的工作時間（不含等待）' },
-    wait_seconds: { type: 'integer', description: '自己量的等待時間（DOSBox-X 名額、鎖）' },
+    wait_seconds: { type: 'integer', description: '自己量的等待時間（模擬器名額、鎖）' },
     redo: { type: 'array', items: { type: 'string' }, description: '審核者：意義被推翻而要重看的已改寫單位' },
     renames: { type: 'array', items: { type: 'string' }, description: '審核者：這次改了名的遊戲函式，每項「舊名 新名」（一個空白分隔）；其他角色與沒有時給空陣列' },
     problems: { type: 'string', description: '流程、工具、工作包、關卡文件或先前紀錄的問題（不是這個單位本身的工作）；沒有就空字串' },
@@ -129,7 +129,7 @@ ${COMMON}
 1. 找差異：讀 asm、紀錄與 src/；有行為差異就修，獨立成附 asm 位址的「行為修正」commit。
 2. 可讀性改寫、英文標頭與註解、中性寫法換成正式名稱；處理工作包的每一項。新發現的痕跡候選寫回該函式 functions/<函式>.md 的「痕跡候選」一節。
 3. 依改寫後的 src/ 寫 rebuild_info/records/review/<函式>.md，rollcall 末行 failures 0。
-4. 依 verification.md 的關卡驗證（機器碼比對決定快速通道或完整路徑）；DOSBox-X 一律經工具的名額。自我回歸：golden 以 \`python tools/fd2_play/run_all.py --changes <compare.json> --cov\` 只跑進入受影響函式的場景，改動只在 \`FD2_REPLAY\` 區段或 tests/play/（harness、場景）時改跑全部場景（不給場景名稱的 \`run_all.py --cov\`）；單元測試要不要跑以 \`python tools/code_emit/unit_scope.py check <compare.json> --run\` 決定並執行。
+4. 依 verification.md 的關卡驗證（機器碼比對決定快速通道或完整路徑）；模擬器一律經工具的名額（tools/dosbox_slots/）。自我回歸：golden 以 \`python tools/fd2_play/run_all.py --changes <compare.json> --cov\` 只跑進入受影響函式的場景，改動只在 \`FD2_REPLAY\` 區段或 tests/play/（harness、場景）時改跑全部場景（不給場景名稱的 \`run_all.py --cov\`）；單元測試要不要跑以 \`python tools/code_emit/unit_scope.py check <compare.json> --run\` 決定並執行。
 5. 全部 commit 後在 worktree 執行 \`python tools/rewrite_run/merge_queue.py submit --unit ${u.unit}\`（合併佇列交回過這個單位時，做完它在 workspace/rewrite_run/returned.json 要求的事再加 --gates-rerun；行為修正加 --behavior-fix，它的整局差分依 verification.md 以 cases.py select --fixed 加跑進入被修正函式的最短 12 個案例；改變的區塊沒被執行到的函式加 --static-only <函式>=case，原版沒有呼叫者的加 --static-only <函式>=nocaller），回傳 status=submitted 與 HEAD。
 工作量太大要中途停止：已做的 commit 在 worktree，回傳 status=partial。無法解決的問題回傳 status=failed。`
 }

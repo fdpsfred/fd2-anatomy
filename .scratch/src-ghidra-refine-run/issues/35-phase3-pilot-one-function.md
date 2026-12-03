@@ -1,7 +1,7 @@
 # 35: 逐函式改寫試跑與測試策略試跑
 
 Status: ready-for-agent
-Blocked by: 34, 61, 62
+Blocked by: 34, 61, 62, 79
 
 ## What to build
 
@@ -81,15 +81,9 @@ Blocked by: 34, 61, 62
 - 第二輪續跑（workflow `wf_7ba354e0-05f`、`wf_a61062d7-cf4`、`wf_024340a6-df2`，`concurrency` 3）：再完成 6 個單位的兩條佇列（`fd2_check_char_status_immunity`、`fd2_score_spell_candidate`、`fd2_scatter_sprite_around_origin_with_random_offset`、`fd2_compute_equipped_stats_with_item_preview`、`fd2_calc_magic_damage` 的重看、`fd2_ai_score_item_use`），共 14 個單位已合併且已對齊；`fd2_walk_step_down`、`fd2_cycle_sprite_anim_with_bg_frames` 停在 `stopped`（worktree 保留），其餘 11 個沒有派出。里程碑還沒有跑到。
 - 續跑中找到並修正的流程問題（問題帳本第 9～11 則）：worktree 把改名紀錄簽出成 CRLF 而讓點名當掉（`rename_log.py` 容許 CRLF、`.gitattributes` 指定 LF）；模擬差分的規格不能為以位址接收輸入陣列的參數提供內容（`emu.py` 的 `patch bufN+位移=HEX`）；Ghidra 中回傳 double 的 CRT 數學函式帶著不存在的回傳指標參數（15 個函式依 asm 改成回傳 EDX:EAX，`rebuild_info/equivalence/watcom_abi.md`「CRT 數學函式的 double 回傳」）。
 - 續跑中回報、尚未解決的問題（等使用者決定方向）：
-  - 編譯器：`fd2_walk_step_down` 與 `fd2_cycle_sprite_anim_with_bg_frames` 的改寫者各自回報原版的機器碼是 Watcom 9.5a 的 C++ 編譯器 WPP386 的輸出，不是建置用的 C 編譯器 WCC386。使用者要求先全面驗證、並檢查是否混用；驗證結果（主線 `abfc9d54` 的 src/，兩個編譯器都用建置的旗標 `-bt=dos4g -fp5 -fpi87 -3s -ms -zp4`，以主機版 `BINNT` 的編譯器逐檔編譯後與 FD2.LE 比對）：
-    - 原版有 `PUSH n`／`CALL __CHK` 開頭的遊戲函式 540 個（另 101 個沒有這個開頭）。其中 186 個帶有只有 WPP386 會產生的特徵，沒有任何一個帶有只有 WCC386 會產生的特徵，其餘 354 個沒有能分辨兩者的寫法。
-    - 特徵一，位元組與非零常數比較：WPP386 產生 `MOVZX r32, byte [mem]`／`CMP r32, imm`，WCC386 產生 `CMP byte [mem], imm`（原始碼不加轉型時）。原版有前者 190 處、後者 3 處，3 處都在沒有 `__CHK` 開頭的手寫組語函式（`fd2_update_palette_cycle_anim` 0x4DFE6、`fd2_pathfind_neighbor_step_with_tiebreak` 0x4E35B 與 0x4E385）。同一份 src/ 以 WCC386 編譯幾乎全是後者，以 WPP386 編譯逐檔的數目與原版相近（例：`input.c` 原版 17、WPP386 17、WCC386 0）。
-    - 特徵二，for 迴圈的排列「`JMP` 到測試、遞增、測試、條件跳離、本體、`JMP` 回遞增」：原版 134 處，分布在 38 個有迴圈的檔；整份 src/ 以 WCC386 編譯是 0 處，以 WPP386 編譯在它編得過的檔是 87 處（同一批函式原版 93 處），逐檔數目多數相同（例：`btl_aitg.c` 11 對 11、`anisummn.c` 6 對 6、`chpost.c` 5 對 5）。WCC386 加上 `-od`、`-d1`～`-d3`、`-oa`、`-oc`、`-oe`、`-oi`、`-ol`、`-on`、`-oo`、`-or`、`-os`、`-ot`、`-ox`、`-s` 等選項都產生不出這個排列（以 `fd2_walk_path_animation_loop` 0x13488 實測，WPP386 不加選項時 34 條指令與原版逐條相同）。
-    - 逐檔來看：有上述任一特徵的檔全部指向 WPP386；沒有特徵的檔是 `anidec.c`、`blitspr.c`、`pathfnd.c`（成員多為手寫組語）、`cursor.c`、`dpmi.c`、`noop.c`（兩個編譯器的輸出逐函式相同）、`table.c`、`spell.c`（沒有迴圈也沒有位元組比較）。沒有任何一個檔或函式顯示是 WCC386 編譯的，所以沒有混用的證據。
-    - 先前「只有 WCC386 相同」的 4 個函式（`fd2_check_char_is_dead`、兩個章節事件、`fd2_chapter_29_post_action`）是原始碼寫法的差別：WPP386 對 `if (x)` 產生 `CMP byte [mem],0`、對 `if (x != 0)` 產生 `MOVZX`／`TEST`，原版兩種都有；`flags & 1` 以字面常數寫時 WPP386 的輸出就是原版的 `MOV AL`／`AND AL,1`／`MOVZX EAX,AL`。
-    - WPP386 編譯這種不含 C++ 語法的原始碼，目的檔要求的預設程式庫與 WCC386 相同（`math387s`、`noemu387`），所以 `rebuild_info/crt/fid_match.md` 以「沒有連結 C++ 執行期程式庫」推論「純 C」並不排除 WPP386。
-    - 還沒做：src/ 有 20 個檔不是合法的 C++（引數型別不符、少了宣告、語法錯誤），這些檔只比了原版與 WCC386；`#pragma aux` 的推論；改用 WPP386 的建置、baseline 與已合併單位的重新驗證。
-  - 組語函式的宣告（改寫者的推論，未獨立驗證）：呼叫 `fd2_update_palette_cycle_anim`（0x4DFCC）、`fd2_rle_blit_sprite`（0x4E63D）的函式在原版不把 EBX 當作跨呼叫保留的暫存器，加上 `#pragma aux ... modify [eax ebx ecx edx]` 才得到原版的暫存器配置。
+  - 編譯器（已由[第 79 張](79-original-compiler-verification.md)驗證，結論在 `rebuild_info/original_compiler.md`）：`fd2_walk_step_down` 與 `fd2_cycle_sprite_anim_with_bg_frames` 的改寫者回報的現象屬實。原版帶堆疊探測的遊戲函式是 Watcom C++ 編譯器 WPP386 的輸出（原始碼是 C 風格），沒有混用 WCC386 的跡象；建置用的是 WCC386，所以同一種寫法在重建版與原版會有系統性的指令差別（位元組比較的寬窄、`for` 迴圈的排列、enum 常數的寬度、重複字串的份數），對照表在該文件「兩個編譯器的差別」。WPP386 不接受 src/ 的 17 個檔，每一處要改的宣告記在 `tools/compiler_id/data/cpp_fixes.json`。
+  - 組語函式的宣告（已由第 79 張驗證）：`fd2_update_palette_cycle_anim`、`fd2_rle_blit_sprite` 在 C 這一邊宣告成 `cdecl`（與 `#pragma aux … modify [eax ebx ecx edx]` 等效）時，34 個呼叫者中 29 個更接近原版、2 個變成完全相同；其餘手寫組語函式沒有逐一驗證。
   - 快速通道的缺口：機器碼 `ALL SAME` 的時序敏感函式不要求逐次呼叫計數，已走快速通道合併的 `fd2_blit_rectangle`、`fd2_blit_money_digit_sprite` 沒有計數規格，計數是否等於原版沒有驗過。
   - `fd2_cycle_sprite_anim_with_bg_frames` 的 worktree 有一個還沒合併的工具改動：`tools/timing` 的規格新增取 DAT 單筆資源的步驟（附測試）。
   - `fd2_ai_score_item_use` 的改寫者回報一次沒有重現的建置失敗：同一個 worktree 有模擬差分在背景執行時 `build_fd2.py` 印出 FAIL，立刻重跑通過，組語逐條比對關卡花了 126 秒（平常約 1 秒），成因未確認。
+- 第 79 張已完成驗證（結論見上面「編譯器」一項）。本票是否續跑、建置是否改用 WPP386、手寫組語函式的宣告是否改成 `cdecl`，依第 79 張 Comments 記下的使用者決定；`fd2_walk_step_down`、`fd2_cycle_sprite_anim_with_bg_frames` 的 worktree 與分支仍保留。

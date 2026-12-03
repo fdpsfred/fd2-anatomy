@@ -1,0 +1,62 @@
+# tools/compiler_id/ -- 原版的編譯器與原始碼語言的驗證
+
+判定原版遊戲函式是哪一個 Watcom 編譯器（C 編譯器 WCC386 或 C++ 編譯器 WPP386）的輸出、有沒有混用，以及原始碼是不是 C 風格。結論在 `rebuild_info/original_compiler.md`；這裡是產生證據的工具。工具只產生計數與清單，「哪一類差異算什麼」與「某個函式為何偏向某一邊」由判斷者讀 asm 決定，寫在 `signatures.py` 的偵測器與 `data/` 的紀錄。
+
+所有 Watcom 工具（WCC386、WPP386、WCL386）都在 DOSBox-X（`-silent`）內以 `BIN`、`BINB` 目錄的版本執行，經 `tools/dosbox_slots/` 的名額啟動（工具名 `compiler_id`）；主機端只寫批次檔、讀目的檔與原版。原版的函式清單與 `__CHK` 的位址取自 `ghidra_snapshot/functions.txt`，標籤取自 `ghidra_snapshot/labels.txt`，bytes 與 fixup 取自真實的 `FD2.LE`；腳本中沒有寫死的位址或數量。中間產物與輸出都在 `workspace/compiler_id/`。
+
+## 元件
+
+| 檔案 | 用途 |
+|---|---|
+| `omf.py` | Watcom 目的檔（Easy OMF-386，`rebuild_info/link/omf_386.md`）的讀法：區段與內容、公開符號、外部符號、communal 變數、fixup（位置、寬度、目標）、要求的預設程式庫。遇到不認得的紀錄就拋例外，不略過。 |
+| `cid.py` | 共用的事實與量法。`Original`：原版的遊戲函式與其機器碼（範圍取快照的本體大小，本體沒有以 `RET`／`JMP` 結束而下一個函式緊接其後時延伸進去：快照把「另一個函式從第二條指令進入」的編譯函式切成兩個）。`object_functions`：目的檔 `_TEXT` 中每個遊戲函式的機器碼。`Code.norm`：把 fixup 欄位清成 0、跳躍與呼叫只留助記符的指令序列，兩邊以它比較。`distance`：兩個序列之間要刪除加插入的指令數（最長共同子序列，精確值）。`Code.probe`：開頭 `PUSH n`／`CALL __CHK` 的 `n`。`loop_heads`、`loops`、`byte_compares`：迴圈排列與位元組比較的計數（迴圈分成「`L` 與 `T` 之間沒有跳躍與呼叫」的嚴格形狀與不設這個條件的寬鬆形狀：WCC386 加 `-ox` 會產生寬鬆的那一種）。 |
+| `compile.py` | 在 DOSBox-X 內編譯。一次建置以 3 個字元的 tag 命名：`C`／`P`（WCC386／WPP386）＋版本（`0`、`A`、`B`、`C` 代表 9.5、9.5a、9.5b、9.5c）＋來源（`S` 是 src/、`F` 是修正後的副本），例如 `CAS`、`PAF`；選項組的建置是 `C01`、`P01`…（`OPTSETS` 的索引）。旗標與正式建置相同（`build_fd2.CF`，經編譯器的環境變數傳入）。`batch()` 是共用的 DOSBox-X 批次執行。 |
+| `fixes.py`、`data/cpp_fixes.json` | 讓 WPP386 編得過的 src/ 副本：每一筆修正記下檔案、被取代的文字與出現次數、取代成的文字、它消除的 WPP386 錯誤代碼與改了什麼。只改宣告與型別（把 `void *` 的檔案指標宣告成 `FILE *`、補 `#include`、`malloc` 的結果加轉型、`offsetof` 的陣列元素寫成成員位移加索引、把一個函式定義移到引用它的 `#pragma aux` 之前），不改敘述；文字出現次數不符就停下。 |
+| `survey.py` | 逐函式比較：原版對兩次建置各自的距離、哪一邊近、兩次建置是否相同、堆疊探測數值、兩個特徵在三邊的計數，寫成 `survey_<a>_<b>.tsv` 並印出彙總；`--by-file` 加印逐檔表，`--against TAG` 另比兩次建置的每個函式是否逐 byte 相同（確認修正後的副本以 WCC386 編譯與 src/ 完全相同）。`--table TAG…` 改成每個建置一列（與原版相同的函式數、距離總和、各特徵的計數），用來比版本與選項組。`--runs` 不需要建置：原版的函式依位址排列，帶有 WPP386 那一邊特徵與 WCC386 那一邊特徵的各有幾個，以及沒有特徵的最長連續區段。 |
+| `diffcat.py` | `hunks`：兩次建置之間每一段不同的指令，化成樣式（暫存器依寬度、數字一律代換）後依出現次數列出，是判斷者命名差異類別的依據。`count`：每個偵測器在原版與兩次建置的出現次數與函式數，以及有多少段差異含有偵測器命中的指令。`sides`：每一段差異原版與哪一邊相同（那一邊的指令全部對得上原版），依段內命中的偵測器分列，沒有偵測器的再分成「同樣的指令、不同的暫存器或位移」與其他；`--list 偵測器` 加印該類的每一段。 |
+| `signatures.py` | 判斷者命名的差異類別，寫成偵測器（輸入一個函式的機器碼，輸出命中的指令位置），各附它出現在哪一個編譯器的輸出。 |
+| `explain.py`、`data/nearer_wcc.tsv` | 對距離偏向某一邊的函式，列出「原版與贏的一邊相同、輸的一邊不同」的每一段與兩邊的指令。`data/nearer_wcc.tsv` 是判斷者逐一讀過後寫下的成因（`truth_test`、`mask_literal`、`const_width`、`signedness`、`regalloc`、`src_structure`）；`--nearer a --rollcall` 點名紀錄與目前偏向 WCC386 的函式是否一致（每次重新計算，不讀先前的輸出）。 |
+| `micro.py`、`micro/*.c` | 小型測試檔在 36 組編譯選項下以兩個編譯器編譯，列出每個偵測器在每個函式命中的選項組數；`--show` 改成印出每個函式在正式建置旗標下兩個編譯器的指令。`loops.c` 是 34 種迴圈寫法，`compare.c` 是 66 種位元組與 word 的比較、零值測試與遮罩寫法，`arith.c` 是字面常數、`#define` 與 enum 常數在除法、擇一與比較中的寫法，`strings.c` 是重複使用的字串常數。 |
+| `datalay.py` | 不靠機器碼的證據。`strings`：每個模組 `CONST` 區段的字串常數序列在兩次建置的差別，哪一邊的序列在原版中連續出現，以及每個字串在原版的份數對兩次建置的總數。`consts`：每個公開資料符號在兩次建置所在的區段，對照它們在原版的位址是否各自成段。`micro`：`strings.c` 在 36 組選項下的份數。 |
+| `asmdecl.py` | 手寫組語函式的宣告方式：從原版找出呼叫它的每個函式，對五種宣告（不加、`#pragma aux … modify [eax ebx ecx edx]`、`cdecl` 關鍵字、`#pragma aux (cdecl)`、`extern "C"`）各建置一次，比較呼叫者對原版的距離。 |
+| `driver.py` | 編譯驅動程式 WCL386 對 `.c`、`.cpp`、`.cc`、`.cxx` 各執行哪一個編譯器（編譯器的版權行與目的檔的符號修飾）。 |
+| `strings_scan.py` | 執行檔中可能透露原始碼語言的字串：原始檔名、Watcom C++ 修飾名稱、C++ 執行期符號與訊息、斷言文字、編譯器與執行期的版權行。可指定 repo 外的執行檔。 |
+| `traces.py` | C++ 可能留下的痕跡。`runtime`：快照與 CRT 對照表中的 C++ 執行期名稱。`init`：啟動程式走訪的初始化表與結束表每一筆指向的函式。`tables`：資料物件中連續兩個以上的函式指標，以及遊戲函式中把這種表的位址經暫存器寫入記憶體的指令（建構子寫入虛擬函式表指標的形狀）。`repeats`：在多個函式中重複出現的指令片段。 |
+| `test_compiler_id.py` | 測試（見「測試」）。 |
+
+## 跑法
+
+```bash
+python tools/compiler_id/compile.py src                 # 9.5a 兩個編譯器編譯 src/（CAS、PAS）
+python tools/compiler_id/compile.py fixed               # 四個版本編譯修正後的副本（C?F、P?F），約 12 分鐘
+python tools/compiler_id/compile.py options             # 9.5a 以各選項組編譯修正後的副本
+python tools/compiler_id/compile.py status              # 每個 tag 的目的檔數與編不過的檔
+python tools/compiler_id/survey.py CAF PAF --by-file --against CAS
+python tools/compiler_id/diffcat.py hunks CAF PAF --min 3
+python tools/compiler_id/diffcat.py count CAF PAF
+python tools/compiler_id/diffcat.py sides CAF PAF
+python tools/compiler_id/survey.py --table CAF PAF C01 P01      # 每個建置一列
+python tools/compiler_id/survey.py --runs                       # 依原版位址的特徵分布
+python tools/compiler_id/explain.py CAF PAF --nearer a  # 加 --rollcall 點名成因紀錄
+python tools/compiler_id/micro.py loops                 # 或 compare；arith --show 印出指令
+python tools/compiler_id/datalay.py strings CAF PAF     # 或 consts CAF PAF、micro
+python tools/compiler_id/asmdecl.py fd2_update_palette_cycle_anim fd2_rle_blit_sprite
+python tools/compiler_id/driver.py --versions 0ABC
+python tools/compiler_id/strings_scan.py                # 或加上其他執行檔的路徑
+python tools/compiler_id/traces.py runtime              # 或 init、tables、repeats
+```
+
+`survey.py`、`diffcat.py`、`explain.py`、`datalay.py strings|consts` 讀 `compile.py` 已經產生的建置，沒有就報錯，不假設 `workspace/` 有任何資料。
+
+## 判讀時要知道的事
+
+- 逐函式的數字隨 src/ 改變：距離量的是「src/ 以某個編譯器編譯」與原版的差，src/ 的寫法（型別、迴圈形式、常數以 enum 或字面值寫）本身就會讓它偏向某一邊。`data/nearer_wcc.tsv` 是寫下它時的 src/ 的紀錄，`--rollcall` 列出之後多出或消失的函式。
+- 沒有堆疊探測開頭的函式在原版是手寫組語，兩個編譯器的距離對它們沒有意義；彙總把有與沒有分開列。
+- 偵測器的「哪一邊」是在這份原始碼上的觀察。`micro.py` 才回答「另一個編譯器在任何寫法與選項下產不產生得出」。
+
+## 測試
+
+`python tools/compiler_id/test_compiler_id.py -k Unit` 不需要 DOSBox-X；不加 `-k` 另跑 `Dosbox`（要 Watcom，數分鐘）。依專案規定以獨立的行程執行整份測試。
+
+- `Unit`：最長共同子序列對動態規劃的暴力解（200 組隨機序列）；手寫機器碼的迴圈排列、位元組比較、遮罩與 fixup 遮蔽、堆疊探測數值；原版每個遊戲函式的堆疊探測數值對 raw bytes 的獨立讀法；遊戲函式清單對快照原文；每個帶堆疊探測的函式都能完整反組譯、fixup 欄位都落在指令內；修正紀錄的格式、每一筆都對得上 src/、出現次數不符會停下、只動被點名的檔並保留換行；成因紀錄的格式；字串掃描的各類樣式與不該命中的檔名；原版字串份數對 raw 檔的計數；樣式化與差異段；C++ 名稱樣式的命中與不該命中；初始化表與結束表每一筆的指標都是快照中的函式入口；`survey.table` 的原版那一列對偵測器的直接計數；每段差異站哪一邊的判定；位址區段統計對偵測器的獨立計數；宣告實驗的五種改法只動目標函式的宣告與定義；原版的呼叫者對 `E8` 編碼的 raw 搜尋；tag 的解析。
+- `Dosbox`：`loops.c` 兩個編譯器的函式名稱與順序對原始檔原文、函式大小總和對區段長度、每個函式以 `RET` 結束且有堆疊探測；WCC386 沒有「遞增在測試之前」的迴圈、WPP386 的 `for` 加 `continue` 有、`-od` 下一般的 `for` 也有、`-s` 拿掉堆疊探測；內容相同的函式編成 `PUSH n`／`JMP`、enum 常數擇一在兩個編譯器的寬度；`compare.c` 的幾種寫法在兩個編譯器的窄寬形式；重複字串 WCC386 存一份、WPP386 每用一次存一份（對原始檔的使用次數）；修正紀錄動到的每個檔以 WPP386 編得過，而且以 WCC386 編譯與未修正的 src/ 逐函式相同；WCL386 對 `.c` 執行 C 編譯器、對 `.cpp`／`.cc`／`.cxx` 執行 C++ 編譯器。

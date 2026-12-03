@@ -2,7 +2,7 @@
 
 | 項目 | 結論 |
 |---|---|
-| FD2.LE 編譯器版本 | **Watcom C/C++ 9.5a**（DOS 32-bit DPMI）|
+| FD2.LE 的工具鏈版本 | **Watcom C/C++ 9.5a**（DOS 32-bit DPMI）：由連結進來的 CRT 判定。遊戲函式由哪一個編譯器（WCC386 或 WPP386）產生見 `rebuild_info/original_compiler.md` |
 | 連結的 lib | **CLIB3S.LIB**（stack-call ABI）+ **EMU387.LIB** + **GRAPH.LIB** + **MATH387S.LIB** |
 | DOS extender | **DOS/4G**（FD2.LE strings 含 `RATIONAL DOS/4G`，無 Phar Lap；連結/stub/layout 機制見 `rebuild_info/link/wlink_settings.md` 與 `rebuild_info/link/le_layout.md`）|
 | 識別為 CRT 的 function | `lookup_9.5a.json` 收錄 198 筆（102 auto_threshold + 3 conflict_resolved + 36 manual + 56 byte_match + 1 byte_match_disputed）|
@@ -26,7 +26,7 @@ Watcom 32-bit DOS 在 `LIB386/DOS/` 下提供：
 | `GRAPH.LIB` | Watcom graphics primitives | — | ✓ |
 | `MATH3R/S.LIB` | 純 forward stub（≤2 KB），實際指向 CLIB3R/S | — | ✗（空殼）|
 | `MATH387R.LIB` / `MATH387S.LIB` | x87 + softfp 數學函式（sqrt/sin/log/strtod/cvt）+ DOS extender 8087 emulator init/fini（`dosinite.obj`）| 與 R/S 對齊 | **✓**（`MATH387S.LIB`）|
-| `PLIB*` / `PLBX*` / `CPLX*` | C++ stream / exception / complex / pcomp | — | ✗（FD2 是純 C）|
+| `PLIB*` / `PLBX*` / `CPLX*` | C++ stream / exception / complex / pcomp | — | ✗（沒有用到 C++ 的執行期功能；這不表示編譯器是 C 編譯器，見 `rebuild_info/original_compiler.md`）|
 | `NOEMU387.LIB` | 無模擬版 387 stub | — | ✗ |
 | `ADIESTRT / ADIFSTRT / ADSSTART.OBJ` | AutoCAD ADI/ADS target startup | — | ✗ |
 
@@ -36,7 +36,7 @@ FD2 連結 CLIB3S 的證據：`memcpy @ 0x3cbd6`（42 byte）byte-identical 對�
 上述 Watcom static lib 解析（cstart.obj、dosinite.obj、chk8087.obj 等），extender
 本體 dos4gw.exe 於執行時動態載入。
 
-## 9.5a 是 FD2 的編譯器版本
+## 9.5a 是 FD2 的 CRT 版本
 
 跨版本 .obj SHA256 比對下，FD2.LE 內 `fread @ 0x37072` / `mktime @ 0x46e03` /
 `__ExpandDGROUP @ 0x3d4f2` 三個函式只命中 9.5a 獨有 hash；此三筆組合無法由 9.5 /

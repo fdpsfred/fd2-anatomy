@@ -145,7 +145,7 @@ workspace/fd2_build/exe/out/FD2.EXE
 - 想看遊戲劇情：[`chapters/_index.md`](chapters/_index.md) 然後依章閱讀
 - 想寫資源檔解碼器：[`resource_info/overview.md`](resource_info/overview.md) + 對應檔案的 `.md`
 - 想理解戰鬥 AI：[`program_info/battle.md`](program_info/battle.md)
-- 想知道 FD2 用哪個編譯器和 CRT lib：[`rebuild_info/crt/fid_match.md`](rebuild_info/crt/fid_match.md)
+- 想知道 FD2 用哪個編譯器和 CRT lib：[`rebuild_info/original_compiler.md`](rebuild_info/original_compiler.md) + [`rebuild_info/crt/fid_match.md`](rebuild_info/crt/fid_match.md)
 - 想理解等價鐵則 / pool 分類 / fall-through pattern：[`rebuild_info/equivalence/_index.md`](rebuild_info/equivalence/_index.md)
 - 想抽 AIL `.obj` 重建：[`rebuild_info/ail/_index.md`](rebuild_info/ail/_index.md) + [`tools/ail_extract/_index.md`](tools/ail_extract/_index.md)
 - 想改寫 src/ 或 Ghidra 的命名、型別、常數與 header：[`rebuild_info/src_conventions.md`](rebuild_info/src_conventions.md)

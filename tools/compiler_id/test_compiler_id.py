@@ -1,0 +1,416 @@
+"""Tests of tools/compiler_id/.
+
+    python test_compiler_id.py -k Unit      no DOSBox-X: the real FD2.LE, the Ghidra snapshot, src/
+    python test_compiler_id.py              everything (DOSBox-X and Watcom; several minutes)
+
+Each check has an independent second source: a brute-force algorithm, bytes assembled by hand,
+the text of the test source files, or the original's raw bytes.
+"""
+from __future__ import annotations
+
+import re
+import shutil
+import struct
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+import cid  # noqa: E402
+import compile as cc  # noqa: E402
+import datalay  # noqa: E402
+import diffcat  # noqa: E402
+import explain  # noqa: E402
+import fixes  # noqa: E402
+import micro  # noqa: E402
+import omf  # noqa: E402
+import signatures  # noqa: E402
+import strings_scan  # noqa: E402
+import survey  # noqa: E402
+import traces  # noqa: E402
+from cid import build_fd2  # noqa: E402
+
+CAUSES = {"truth_test", "mask_literal", "const_width", "signedness", "regalloc", "src_structure"}
+
+
+def code(hexbytes: str, **kw) -> cid.Code:
+    return cid.Code(bytes.fromhex(hexbytes.replace(" ", "")), 0x1000, kw.pop("fix", []), **kw)
+
+
+class Unit(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.orig = cid.Original()
+
+    # ---- sequences
+    def test_lcs_matches_dynamic_programming(self):
+        import random
+        rnd = random.Random(7)
+        for _ in range(200):
+            a = [rnd.choice("abcd") for _ in range(rnd.randrange(0, 40))]
+            b = [rnd.choice("abcd") for _ in range(rnd.randrange(0, 40))]
+            t = [[0] * (len(b) + 1) for _ in range(len(a) + 1)]
+            for i, x in enumerate(a):
+                for j, y in enumerate(b):
+                    t[i + 1][j + 1] = t[i][j] + 1 if x == y else max(t[i][j + 1], t[i + 1][j])
+            self.assertEqual(cid.lcs_len(a, b), t[-1][-1])
+            self.assertEqual(cid.distance(a, b), len(a) + len(b) - 2 * t[-1][-1])
+        self.assertEqual(cid.distance(list("abc"), list("abc")), 0)
+
+    # ---- signatures on hand-assembled code
+    def test_loop_shapes(self):
+        # jmp T; L: inc eax; T: cmp eax,5; jge X; nop; jmp L; X: ret       (step before the test)
+        p = code("eb01 40 83f805 7d03 90 ebf7 c3")
+        self.assertEqual(cid.loops(p), (1, 0))
+        self.assertEqual(signatures.fire(p)["loop_step_before_test"], [0])
+        # jmp T; L: nop; inc eax; T: cmp eax,5; jl L; ret                  (bottom test)
+        c = code("eb02 90 40 83f805 7cf9 c3")
+        self.assertEqual(cid.loops(c), (0, 1))
+        self.assertEqual(signatures.fire(c)["loop_step_before_test"], [])
+        # a plain if/else has neither
+        self.assertEqual(cid.loops(code("85c0 7402 eb00 c3")), (0, 0))
+        # jmp T; L: call X; inc eax; T: cmp eax,5; jge X; jmp L; X: ret   (WCC386 -ox: body before the test)
+        j = code("eb06 e8 08000000 40 83f805 7d02 ebf3 c3")
+        self.assertEqual(cid.loop_heads(j), ([], [], [0]))
+        self.assertEqual(cid.loop_heads(p), ([0], [], [0]))
+        self.assertEqual(signatures.fire(j)["loop_closed_by_backward_jmp"], [0])
+        self.assertEqual(signatures.fire(j)["loop_step_before_test"], [])
+
+    def test_byte_compare_shapes(self):
+        n = code("807b0505 c3")                    # cmp byte [ebx+5], 5
+        w = code("0fb64305 83f805 c3")             # movzx eax, byte [ebx+5]; cmp eax, 5
+        z = code("0fb64305 85c0 c3")               # movzx eax, byte [ebx+5]; test eax, eax
+        other = code("0fb64305 83fa05 c3")         # the compare is on another register
+        self.assertEqual(cid.byte_compares(n), (1, 0, 0))
+        self.assertEqual(cid.byte_compares(w), (0, 1, 0))
+        self.assertEqual(cid.byte_compares(z), (0, 0, 1))
+        self.assertEqual(cid.byte_compares(other), (0, 0, 0))
+        self.assertEqual(cid.byte_compares(code("807b0500 c3")), (0, 0, 0))    # compare with 0 is not N
+        f = signatures.fire(code("807b0500 f6430501 0fb64305 a801 c3"))
+        self.assertEqual(f["byte_mem_cmp_zero_narrow"], [0])
+        self.assertEqual(f["byte_mem_test_mask_narrow"], [1])
+        self.assertEqual(f["byte_mem_test_mask_wide"], [2])
+
+    def test_norm_masks_fixups_and_branch_targets(self):
+        a = code("a1 44332211 e8 00000000 c3", fix=[1])
+        b = code("a1 88776655 e8 10000000 c3", fix=[1])
+        self.assertEqual(a.norm(), b.norm())
+        self.assertNotEqual(code("a1 44332211 c3").norm(), code("a1 88776655 c3").norm())
+
+    def test_probe(self):
+        self.assertEqual(code("6a20 e8 00000000 c3", chk_calls={2}).probe(), 0x20)
+        self.assertIsNone(code("6a20 e8 00000000 c3").probe())
+        self.assertEqual(code("6a20 e8 f90f0000 c3", chk_addr=0x2000).probe(), 0x20)
+
+    # ---- the original
+    def test_probed_functions_against_raw_bytes(self):
+        """probe() against a byte-level reading of every game function's first instructions."""
+        o = self.orig
+        seen = 0
+        for name in o.game_functions():
+            a, _ = o.funcs[name]
+            b = o.img.img
+            n = None
+            if b[a] == 0x6A and b[a + 2] == 0xE8:
+                tgt = a + 7 + struct.unpack_from("<i", b, a + 3)[0]
+                n = b[a + 1] if tgt == o.chk else None
+            elif b[a] == 0x68 and b[a + 5] == 0xE8:
+                tgt = a + 10 + struct.unpack_from("<i", b, a + 6)[0]
+                n = struct.unpack_from("<I", b, a + 1)[0] if tgt == o.chk else None
+            self.assertEqual(o.code(name).probe(), n, name)
+            seen += n is not None
+        self.assertGreater(seen, 400)
+
+    def test_game_functions_are_the_snapshot_s(self):
+        text = (cid.REPO / "ghidra_snapshot" / "functions.txt").read_text(encoding="utf-8")
+        names = set(re.findall(r"\b(fd2_\w+|main)\(", "\n".join(ln for ln in text.splitlines()
+                                                                 if re.match(r"^[0-9a-f]{8} \|", ln))))
+        self.assertEqual(set(self.orig.game_functions()), names)
+
+    def test_original_fixup_fields_are_inside_instructions(self):
+        for name in self.orig.game_functions():
+            c = self.orig.code(name)
+            if c.probe() is None:
+                continue                    # hand-written assembly may hold data
+            self.assertTrue(c.decoded_all(), name)
+            spans = [(i.address - c.base, i.address - c.base + i.size) for i in c.insns()]
+            for f in c.fix:
+                self.assertTrue(any(lo < f and f + 4 <= hi for lo, hi in spans), (name, f))
+
+    # ---- fixes
+    def test_fix_edits_apply_to_src(self):
+        edits = fixes.load()
+        self.assertTrue(edits)
+        for e in edits:
+            self.assertRegex(e["code"], r"^E\d{3}$")
+            self.assertTrue(e["why"].strip())
+            text = (build_fd2.SRC / e["file"]).read_bytes().decode("latin-1").replace("\r\n", "\n")
+            self.assertGreaterEqual(text.count(e["old"]), 1, e["file"])
+
+    def test_fix_count_must_match(self):
+        e = [{"file": "x.c", "old": "void *fp;", "new": "FILE *fp;", "count": 2, "code": "E473", "why": "w"}]
+        self.assertEqual(fixes.apply("void *fp;\nvoid *fp;\n", e, "x.c"), "FILE *fp;\nFILE *fp;\n")
+        with self.assertRaises(SystemExit):
+            fixes.apply("void *fp;\n", e, "x.c")
+
+    def test_make_copies_and_edits_only_named_files(self):
+        with tempfile.TemporaryDirectory() as d:
+            src, dest = Path(d) / "src", Path(d) / "out"
+            (src / "a").mkdir(parents=True)
+            (src / "a" / "x.c").write_bytes(b"int a;\r\nvoid *fp;\r\n")
+            (src / "a" / "y.c").write_bytes(b"void *fp;\n")
+            n = fixes.make(dest, src, [{"file": "a/x.c", "old": "void *fp;", "new": "FILE *fp;", "count": 1,
+                                        "code": "E473", "why": "w"}])
+            self.assertEqual(n, {"a/x.c": 1})
+            self.assertEqual((dest / "a" / "x.c").read_bytes(), b"int a;\r\nFILE *fp;\r\n")
+            self.assertEqual((dest / "a" / "y.c").read_bytes(), b"void *fp;\n")
+
+    # ---- records
+    def test_nearer_wcc_record_format(self):
+        rows = [ln.split("\t") for ln in (HERE / "data" / "nearer_wcc.tsv").read_text(encoding="utf-8").splitlines()]
+        self.assertEqual(rows[0], ["function", "cause", "note"])
+        names = [r[0] for r in rows[1:]]
+        self.assertEqual(len(names), len(set(names)))
+        for r in rows[1:]:
+            self.assertEqual(len(r), 3, r)
+            self.assertIn(r[1], CAUSES, r[0])
+            self.assertTrue(r[2].strip(), r[0])
+
+    # ---- strings
+    def test_strings_scan_patterns(self):
+        blob = b"\0\0main.cpp\0junk\0W?foo$n()v\0__wcpp_1_x\0rb\0FD2.SAV\0WATCOM C/C++32 Run-Time\0x::y\0"
+        cats = {c for c, _, _ in strings_scan.scan(blob)}
+        self.assertEqual(cats, {"source file name", "Watcom C++ mangled name", "C++ run-time symbol",
+                                "compiler or run-time banner", "scope operator"})
+        self.assertEqual([s for c, _, s in strings_scan.scan(b"\0FD2.SAV\0ANI.DAT\0") if c == "source file name"], [])
+
+    def test_literal_runs(self):
+        self.assertEqual(datalay.run_of(["rb", "A.DAT"]), b"rb\0A.DAT\0")
+        self.assertEqual(datalay.interleave([(3, "a"), (1, "a"), (2, "b"), (9, "b")]),
+                         [["a", 1, 1, 1], ["b", 2, 2, 1], ["a", 3, 3, 1], ["b", 9, 9, 1]])
+
+    def test_original_literal_copies_against_raw_file(self):
+        """The copies datalay counts in the loaded image against a count in the raw LE file."""
+        raw = (cid.shared_cache.game_dir() / "FD2.LE").read_bytes()
+        img = datalay.data_image(self.orig)
+        for lit in (b"FDICON.B24\0", b"FD2.SAV\0", b"%0.8d\0"):
+            self.assertEqual(len(re.findall(re.escape(lit), img)), len(re.findall(re.escape(lit), raw)), lit)
+            self.assertGreater(len(re.findall(re.escape(lit), img)), 1)
+
+    def test_shape_and_hunks(self):
+        self.assertEqual(diffcat.shape("mov eax, dword ptr [ebx + 0x10]"), "mov R, dword ptr [R + N]")
+        self.assertEqual(diffcat.shape("mov al, 5"), "mov B, N")
+        self.assertEqual(diffcat.hunks(list("abcd"), list("abxd")), [(2, 3, 2, 3)])
+        self.assertEqual(explain.matched(list("abcd"), list("abxd")), {0, 1, 3})
+
+    def test_side_of(self):
+        # build a's hunk [1,2) pairs with the original, build b's [1,3) does not
+        self.assertEqual(diffcat.side_of({0, 1, 2}, {0, 3}, 1, 2, 1, 3), "a")
+        self.assertEqual(diffcat.side_of({0, 2}, {0, 1, 2, 3}, 1, 2, 1, 3), "b")
+        self.assertEqual(diffcat.side_of({0, 1}, {0, 1, 2}, 1, 2, 1, 3), "both")
+        self.assertEqual(diffcat.side_of({0}, {0}, 1, 2, 1, 3), "neither")
+        # one side has nothing: the original has the extra instructions or it does not
+        self.assertEqual(diffcat.side_of({0}, {0, 1}, 1, 1, 1, 2), "b")
+        self.assertEqual(diffcat.side_of({0}, {0}, 1, 1, 1, 2), "a")
+
+    def test_evidence_runs_against_survey_counts(self):
+        """The functions evidence_runs marks against an independent count with the detectors."""
+        text = survey.evidence_runs(self.orig)
+        m = re.match(r"probed functions (\d+): with a WPP386-side pattern (\d+), with the WCC386-side pattern (\d+)", text)
+        probed = [n for n in self.orig.game_functions() if self.orig.code(n).probe() is not None]
+        marked = 0
+        for n in probed:
+            f = signatures.fire(self.orig.code(n))
+            marked += any(f[d] for d in survey.EVIDENCE)
+        self.assertEqual((int(m.group(1)), int(m.group(2))), (len(probed), marked))
+        lens = [int(x) for x in re.findall(r"^\s+(\d+) functions,", text, re.M)]
+        self.assertEqual(lens, sorted(lens, reverse=True))
+        self.assertLessEqual(sum(lens), len(probed) - marked)
+
+    def test_asmdecl_edits_one_declaration(self):
+        import asmdecl
+        with tempfile.TemporaryDirectory() as d:
+            tree = Path(d)
+            (tree / "include").mkdir()
+            (tree / "g").mkdir()
+            h = tree / "include" / "g.h"
+            c = tree / "g" / "g.c"
+            for variant, want_h, want_c in (
+                    ("plain", "void fd2_x(int a,\n           int b);\nvoid fd2_xy(void);\n", "void fd2_x(int a, int b)\n{\n}\n"),
+                    ("modify", "int b);\n#pragma aux fd2_x modify [eax ebx ecx edx];\nvoid fd2_xy", None),
+                    ("aux_cdecl", "int b);\n#pragma aux (cdecl) fd2_x;\nvoid fd2_xy", None),
+                    ("extern_c", '#ifdef __cplusplus\nextern "C"\n#endif\nvoid fd2_x(int a,', None),
+                    ("cdecl_kw", "void cdecl fd2_x(int a,\n           int b);\nvoid fd2_xy(void);", "void cdecl fd2_x(int a, int b)\n{")):
+                h.write_text("void fd2_x(int a,\n           int b);\nvoid fd2_xy(void);\n", encoding="latin-1", newline="\n")
+                c.write_text("void fd2_x(int a, int b)\n{\n}\nvoid fd2_xy(void)\n{\n    fd2_x(1, 2);\n}\n", encoding="latin-1", newline="\n")
+                asmdecl.edit_tree(tree, variant, ["fd2_x"])
+                self.assertIn(want_h, h.read_text(encoding="latin-1"), variant)
+                self.assertIn(want_c or "void fd2_x(int a, int b)\n{", c.read_text(encoding="latin-1"), variant)
+                self.assertIn("void fd2_xy(void)", c.read_text(encoding="latin-1"), variant)
+                self.assertIn("    fd2_x(1, 2);", c.read_text(encoding="latin-1"), variant)
+
+    def test_callers_found_in_the_original_by_raw_bytes(self):
+        """asmdecl.callers against a search of the E8 rel32 encoding in the code object."""
+        import asmdecl
+        o = self.orig
+        target = "fd2_rle_blit_sprite"
+        ta = o.funcs[target][0]
+        lo, hi = traces.code_range(o)
+        sites = [a for a in range(lo, hi - 5) if o.img.img[a] == 0xE8
+                 and a + 5 + struct.unpack_from("<i", o.img.img, a + 1)[0] == ta]
+        owners = set()
+        for a in sites:
+            for n in o.game_functions():
+                b, sz = o.extent(n)
+                if b <= a < b + sz:
+                    owners.add(n)
+        self.assertEqual(set(asmdecl.callers(o, target)), owners)
+        self.assertGreater(len(owners), 5)
+
+    def test_table_row_of_the_original(self):
+        """The original's row of survey.table against the detectors counted directly."""
+        text = survey.table(self.orig, [])
+        nums = [int(x) for x in text.splitlines()[1].split("|")[1].split()]
+        probed = [self.orig.code(n) for n in self.orig.game_functions() if self.orig.code(n).probe() is not None]
+        self.assertEqual(nums[0], sum(len(cid.loop_heads(x)[0]) for x in probed))
+        self.assertEqual(nums[3], sum(cid.byte_compares(x)[1] for x in probed))
+
+    def test_cpp_name_pattern(self):
+        for n in ("__wcpp_1_ctor_array_", "W?foo$n()v", "__pure_error"):
+            self.assertTrue(traces.CPP_NAME.search(n), n)
+        for n in ("fd2_save_slot_selector_ui", "__Nan_Inf", "fd2_delete_item", "malloc"):
+            self.assertFalse(traces.CPP_NAME.search(n), n)
+
+    def test_init_tables_point_at_functions(self):
+        """Every pointer of the two start-up tables is the entry of a function of the snapshot."""
+        lab = {n: a for a, n in traces.labels().items()}
+        entries = set(self.orig.entries)
+        ends = sorted(lab.values())
+        for t in ("data_crt_xi_init_table", "data_crt_yi_fini_table"):
+            a = lab[t]
+            end = next(x for x in ends if x > a)
+            self.assertEqual((end - a) % 6, 0, t)
+            self.assertGreater(end, a)
+            for k in range(a, end, 6):
+                ptr = struct.unpack_from("<I", self.orig.img.img, k + 2)[0]
+                self.assertIn(ptr, entries, (t, hex(k)))
+
+    def test_tags(self):
+        self.assertEqual(cc.where("CAS"), (cc.OUT, build_fd2.SRC))
+        self.assertEqual(cc.where("P0F"), (cc.OUT, cc.FIXED))
+        self.assertEqual(cc.where("C03"), (cc.OPT, cc.FIXED))
+        with self.assertRaises(SystemExit):
+            cc.where("XYZ")
+        self.assertEqual(cid.plain_name("W?fd2_x$n(ui)v"), "fd2_x")
+        self.assertEqual(cid.plain_name("fd2_x"), "fd2_x")
+        self.assertIsNone(cid.plain_name("W?g$n(i)v"))
+        self.assertIsNone(cid.plain_name("crt_x"))
+
+
+class Dosbox(unittest.TestCase):
+    """Compiles inside DOSBox-X."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.orig = cid.Original()
+        cls.loops_out = micro.build("loops", cc.BUILD_VERSION)
+        cls.src_names = re.findall(r"\b(fd2_m_\w+)\(", (micro.MICRO / "loops.c").read_text())
+
+    def _fns(self, compiler, k=0, name="loops", out=None):
+        obj, text = cc.result(out or self.loops_out, micro.tag(compiler, cc.BUILD_VERSION, k), name)
+        self.assertIsNotNone(obj, text[-300:])
+        return obj, cid.object_functions(obj)
+
+    def test_object_functions_are_the_source_s(self):
+        for c in "CP":
+            obj, fs = self._fns(c)
+            self.assertEqual(list(fs), self.src_names)          # same names, in source order
+            o = omf.parse(obj)
+            seg = o.segs[o.seg_index("_TEXT")]
+            self.assertEqual(sum(len(x.code) for x in fs.values()), seg.length)
+            for x in fs.values():
+                self.assertTrue(x.decoded_all())
+                # a loop may be laid out last, and a function may leave through another
+                # function's epilogue (the compilers share tails inside a module)
+                self.assertIn(x.insns()[-1].mnemonic, ("ret", "jmp"))
+                self.assertIsNotNone(x.probe())
+
+    def test_step_before_test_loops_per_compiler(self):
+        _, c = self._fns("C")
+        _, p = self._fns("P")
+        self.assertEqual(sum(cid.loops(x)[0] for x in c.values()), 0)
+        self.assertEqual(cid.loops(p["fd2_m_for_continue"])[0], 1)
+        self.assertEqual(cid.loops(p["fd2_m_for_lt_const"])[0], 0)
+        _, pd = self._fns("P", micro.MATRIX.index(["-od"]))
+        self.assertEqual(cid.loops(pd["fd2_m_for_lt_const"])[0], 1)
+        # without the stack probe option the probe is gone
+        _, cs = self._fns("C", micro.MATRIX.index(["-s"]))
+        self.assertIsNone(cs["fd2_m_for_lt_const"].probe())
+
+    def test_compare_phrasings(self):
+        out = micro.build("compare", cc.BUILD_VERSION)
+        _, c = self._fns("C", name="compare", out=out)
+        _, p = self._fns("P", name="compare", out=out)
+        self.assertEqual(cid.byte_compares(c["fd2_m_eq_lit_ptr"]), (1, 0, 0))
+        self.assertEqual(cid.byte_compares(p["fd2_m_eq_lit_ptr"]), (0, 1, 0))
+        self.assertEqual(cid.byte_compares(c["fd2_m_eq_cast_int_lhs"]), (0, 1, 0))
+        self.assertEqual(cid.byte_compares(p["fd2_m_zero_ne"]), (0, 0, 1))
+        self.assertEqual(signatures.fire(p["fd2_m_zero_truth"])["byte_mem_cmp_zero_narrow"], [3])
+        self.assertTrue(signatures.fire(p["fd2_m_mask_enum"])["byte_mem_test_mask_wide"])
+        self.assertTrue(signatures.fire(p["fd2_m_mask_lit"])["byte_mem_test_mask_narrow"])
+
+    def test_string_literals_merged_or_not(self):
+        out = micro.build("strings", cc.BUILD_VERSION)
+        counts = {}
+        for c in "CP":
+            obj, _ = cc.result(out, micro.tag(c, cc.BUILD_VERSION, 0), "strings")
+            counts[c] = datalay.literals(omf.parse(obj)).count("DUP.TXT")
+        uses = (micro.MICRO / "strings.c").read_text().count('"DUP.TXT"')
+        self.assertEqual(counts, {"C": 1, "P": uses})
+
+    def test_fixed_copy_compiles_with_wpp386_and_leaves_wcc386_output_alone(self):
+        work = cid.WORK / "test_fixed"
+        tree = work / "src"
+        fixes.make(tree)
+        touched = sorted({e["file"] for e in fixes.load()})
+        stems = dict(build_fd2.src_obj_list(tree))
+        jobs = [(t, comp, rel, stems[rel], []) for t, comp in (("TP", "WPP386"), ("TC", "WCC386")) for rel in touched]
+        self.assertTrue(cc.run(jobs, cc.BUILD_VERSION, tree, work / "fixed"))
+        jobs = [("TS", "WCC386", rel, stems[rel], []) for rel in touched]
+        self.assertTrue(cc.run(jobs, cc.BUILD_VERSION, build_fd2.SRC, work / "plain"))
+        for rel in touched:
+            obj, text = cc.result(work / "fixed", "TP", stems[rel])
+            self.assertIsNotNone(obj, "%s: %s" % (rel, cc.errors(text)[:2]))
+            a = cid.object_functions(cc.result(work / "fixed", "TC", stems[rel])[0])
+            b = cid.object_functions(cc.result(work / "plain", "TS", stems[rel])[0])
+            self.assertEqual({n: (x.masked(), x.fix) for n, x in a.items()},
+                             {n: (x.masked(), x.fix) for n, x in b.items()}, rel)
+        shutil.rmtree(work)
+
+    def test_enum_constants_and_identical_functions(self):
+        out = micro.build("arith", cc.BUILD_VERSION)
+        _, c = self._fns("C", name="arith", out=out)
+        _, p = self._fns("P", name="arith", out=out)
+        # a function identical to an earlier one is PUSH n / JMP into it, under both compilers
+        for fs in (c, p):
+            self.assertEqual(fs["fd2_m_div_define"].norm(), ["push 8", "jmp"])
+        # an enum constant chosen as a value: an int under WCC386, a byte under WPP386
+        self.assertEqual(c["fd2_m_choice_enum"].norm(), ["push 4", "jmp"])       # same as choice_lit
+        self.assertIn("mov al, 0x1f", p["fd2_m_choice_enum"].norm())
+        self.assertIn("mov eax, 0x1f", p["fd2_m_choice_lit"].norm())
+
+    def test_driver_picks_the_compiler_by_extension(self):
+        import driver
+        rows = {e: (banner, lang) for e, banner, lang, _n, _l, _err in driver.probe(cc.BUILD_VERSION)}
+        self.assertIn("C32", rows["C"][0])
+        self.assertEqual(rows["C"][1], "C")
+        for e in ("CPP", "CC", "CXX"):
+            self.assertIn("C++32", rows[e][0])
+            self.assertEqual(rows[e][1], "C++")
+
+
+if __name__ == "__main__":
+    unittest.main()

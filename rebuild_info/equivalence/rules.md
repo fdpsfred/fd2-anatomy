@@ -84,9 +84,9 @@ CRT call form。實作見 `src/anim/anisummn.c`、`src/gfx/rndscene.c`、`src/sp
 
 ### 手寫組語函式
 
-原版有少數遊戲函式不是 wcc386 編譯的 C（定義見 `GLOSSARY.md`）。辨識起點是沒有 `PUSH n / CALL __CHK`
-堆疊探測開頭（wcc386 編譯的 FD2 C 必有），再由判斷者逐一讀 asm 確認不是編譯器產生的，寫在函式層級判斷的
-「手寫組語函式」一節；不要求字串指令等特徵。多數用字串指令 / 硬體 ROL 慣用法（wcc386 9.5a 從可攜 C 的任何
+原版有少數遊戲函式不是編譯器產生的（定義見 `GLOSSARY.md`）。辨識起點是沒有 `PUSH n / CALL __CHK`
+堆疊探測開頭（編譯器產生的 FD2 函式必有；原版的編譯器見 `rebuild_info/original_compiler.md`），再由判斷者逐一讀 asm 確認不是編譯器產生的，寫在函式層級判斷的
+「手寫組語函式」一節；不要求字串指令等特徵。多數用字串指令 / 硬體 ROL 慣用法（原版帶堆疊探測的函式中 `LODS`／`STOS`／`LOOP` 是 0 條，WPP386 與 wcc386 以重建版的旗標編譯 src/ 的可攜 C 也都是 0 條；wcc386 9.5a 從可攜 C 的任何
 旗標組合都產不出 LODSB/STOSB/LOOP 形式，恆為 MOVZX/DEC/JNE），但尋路、表格取值等函式沒有這些指令。沒有堆疊
 探測的函式全部位於兩個位址連續的 cluster：ANI 解碼段，以及從 `0x4DB84` 到程式結尾的最末段（該段每個函式都沒有 `__CHK`）。
 

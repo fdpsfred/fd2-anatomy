@@ -1,0 +1,182 @@
+"""Compile source files with WCC386 / WPP386 INSIDE DOSBox-X (-silent). No Watcom tool runs on
+the host; the host only writes the batch file and reads the objects and logs afterwards.
+
+A build is named by a tag of letters and digits, at most 8 (DOSBox-X shows host directories by
+their 8.3 names); the whole-source builds use the 3-character tags where() knows. run() compiles a list of jobs in one DOSBox-X session:
+    <out>/obj/<tag>/<stem>.obj      the object (absent when the compiler stopped on an error)
+    <out>/log/<tag>/<stem>.txt      what the compiler printed
+
+CLI:  python compile.py src            both compilers of 9.5a on this checkout's src/ (tags CAS, PAS)
+      python compile.py fixed          both compilers of every installed version on the copy of src/
+                                       with data/cpp_fixes.json applied (tags C?F, P?F)
+      python compile.py options        both compilers of 9.5a on the fixed copy under each option set of
+                                       OPTSETS (tags C01.., P01.., in workspace/compiler_id/opt/)
+      python compile.py status         per tag: objects, files with errors
+"""
+from __future__ import annotations
+
+import argparse
+import shutil
+import sys
+import time
+from pathlib import Path
+
+import cid
+from cid import build_fd2
+
+import dosbox_slots  # noqa: E402  (cid put tools/dosbox_slots on sys.path)
+
+# installed versions: letter used in tags -> directory next to the build's Watcom directory
+VERSIONS = {"0": "WATCOM_9.5", "A": "WATCOM_9.5a", "B": "WATCOM_9.5b", "C": "WATCOM_9.5c"}
+COMPILERS = {"C": "WCC386", "P": "WPP386"}
+BUILD_VERSION = "A"
+
+OUT = cid.WORK / "build"
+OPT = cid.WORK / "opt"
+FIXED = cid.WORK / "src_fixed"
+# option sets for whole-source builds, appended to the build's flags; index 0 is unused so that
+# tag C01 is OPTSETS[1]
+OPTSETS = [None, ["-od"], ["-d1"], ["-d2"], ["-ox"], ["-os"], ["-ot"], ["-oneatx"], ["-otexan"],
+           ["-oa"], ["-oi"], ["-ol"], ["-or"], ["-on"], ["-oe"], ["-s"]]
+
+
+def watcom_dir(version: str) -> Path:
+    """The install of one version. The build's own directory (%WATCOM% or the default) is version
+    A; the others are its siblings."""
+    if version == BUILD_VERSION:
+        return build_fd2.WATCOM
+    return build_fd2.WATCOM.parent / VERSIONS[version]
+
+
+def installed_versions():
+    return [v for v in VERSIONS if (watcom_dir(v) / "BIN" / "WPP386.EXE").is_file()
+            and (watcom_dir(v) / "BIN" / "WCC386.EXE").is_file()]
+
+
+def tag(compiler: str, version: str, tree: str) -> str:
+    """compiler 'C'|'P', version '0'|'A'|'B'|'C', tree 'S' (src/) | 'F' (the fixed copy)."""
+    return compiler + version + tree
+
+
+def where(t: str):
+    """(directory the tag was built in, source tree it was built from)."""
+    if len(t) == 3 and t[0] in COMPILERS and t[1:].isdigit():
+        return OPT, FIXED
+    if len(t) == 3 and t[0] in COMPILERS and t[1] in VERSIONS and t[2] in "SF":
+        return OUT, (FIXED if t[2] == "F" else build_fd2.SRC)
+    raise SystemExit("unknown tag %r" % t)
+
+
+def batch(lines, version: str, src: Path, out: Path, timeout: int = 2400, cf: str = None,
+          include: str = None) -> bool:
+    """Run DOS command lines in one DOSBox-X session: C: = src (the current directory), D: = the
+    Watcom install of `version`, E: = out, F: = libs/. The build's flags (build_fd2.CF) reach
+    each compiler through its environment variable, as in the real build; cf replaces them.
+    True when the batch ran to its end."""
+    out.mkdir(parents=True, exist_ok=True)
+    for line in lines:
+        if len(line) > 120:
+            raise SystemExit("batch line too long for COMMAND.COM: %s" % line)
+    done = out / "batch.end"
+    if done.exists():
+        done.unlink()
+    bat = list(lines) + [r"echo done > E:\batch.end", "exit"]
+    (out / "batch.bat").write_bytes(("\r\n".join(bat) + "\r\n").encode("latin-1"))
+    cf = build_fd2.CF if cf is None else cf
+    conf = "\n".join([
+        "[sdl]", "output=surface",
+        "[cpu]", "core=auto", "cputype=pentium_mmx", "cycles=max",
+        "[dos]", "network redirector=false",
+        "[autoexec]",
+        'mount C "%s"' % src, 'mount D "%s"' % watcom_dir(version), 'mount E "%s"' % out,
+        'mount F "%s"' % build_fd2.LIBS,
+        "C:", "set WATCOM=D:\\", r"set PATH=Z:\;D:\BIN;D:\BINB",
+        "set INCLUDE=" + (include or r"D:\H"),
+        "set WCC386=" + cf, "set WPP386=" + cf,
+        r"E:\batch.bat",
+    ]) + "\n"
+    (out / "batch.conf").write_bytes(conf.encode("latin-1"))
+    with dosbox_slots.slot("compiler_id") as slot:
+        proc = slot.popen(["-silent", "-conf", str(out / "batch.conf")])
+        t0 = time.time()
+        while time.time() - t0 < timeout and not done.exists() and proc.poll() is None:
+            time.sleep(1)
+        time.sleep(1)
+    return done.exists()
+
+
+def run(jobs, version: str, src: Path, out: Path, timeout: int = 2400, cf: str = None,
+        include: str = None) -> bool:
+    """jobs: [(tag, 'WCC386'|'WPP386', path relative to src, object stem, [extra options])].
+    True when the batch ran to its end."""
+    out.mkdir(parents=True, exist_ok=True)
+    for t in sorted({j[0] for j in jobs}):
+        if len(t) > 8 or not t.isalnum():
+            raise SystemExit("tag %r: at most 8 letters and digits" % t)
+        for d in ("obj", "log"):
+            p = out / d / t
+            if p.exists():
+                shutil.rmtree(p)
+            p.mkdir(parents=True)
+    lines = [r"D:\BIN\%s.EXE %s %s -fo=E:\obj\%s\%s.obj > E:\log\%s\%s.txt"
+             % (cc, rel.replace("/", "\\"), " ".join(extra), t, stem, t, stem)
+             for t, cc, rel, stem, extra in jobs]
+    t0 = time.time()
+    ok = batch(lines, version, src, out, timeout, cf, include)
+    print("[compile] %d jobs with %s: finished %s, %.0f s" % (len(jobs), VERSIONS[version], ok, time.time() - t0))
+    return ok
+
+
+def src_jobs(tree: str, version: str, src: Path, compilers="CP"):
+    return [(tag(c, version, tree), COMPILERS[c], rel, stem, [])
+            for c in compilers for rel, stem in build_fd2.src_obj_list(src)]
+
+
+def result(out: Path, t: str, stem: str):
+    """(object path or None, the compiler's output). None when the compiler reported an error."""
+    log = out / "log" / t / (stem + ".txt")
+    if not log.exists():
+        raise SystemExit("no compiler log %s: run compile.py first" % log)
+    text = log.read_text(encoding="latin-1", errors="replace")
+    obj = out / "obj" / t / (stem + ".obj")
+    if not obj.exists() or "Error!" in text:
+        return None, text
+    return obj, text
+
+
+def errors(text: str):
+    return [ln.strip() for ln in text.splitlines() if "Error!" in ln]
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("what", choices=["src", "fixed", "options", "status"])
+    ap.add_argument("--versions", default=None, help="letters of %s (default: all installed)" % "".join(VERSIONS))
+    ap.add_argument("--sets", default=None, help="options: comma-separated indices of OPTSETS (default: all)")
+    a = ap.parse_args()
+    if a.what == "src":
+        ok = run(src_jobs("S", BUILD_VERSION, build_fd2.SRC), BUILD_VERSION, build_fd2.SRC, OUT)
+        return 0 if ok else 1
+    if a.what in ("fixed", "options"):
+        import fixes
+        fixes.make(FIXED)
+        ok = True
+        if a.what == "fixed":
+            for v in (a.versions or "".join(installed_versions())):
+                ok &= run(src_jobs("F", v, FIXED), v, FIXED, OUT)
+        else:
+            for k in ([int(x) for x in a.sets.split(",")] if a.sets else range(1, len(OPTSETS))):
+                jobs = [("%s%02d" % (c, k), COMPILERS[c], rel, stem, OPTSETS[k])
+                        for c in "CP" for rel, stem in build_fd2.src_obj_list(FIXED)]
+                ok &= run(jobs, BUILD_VERSION, FIXED, OPT)
+        return 0 if ok else 1
+    for base in (OUT, OPT):
+        for d in sorted((base / "log").iterdir()) if (base / "log").is_dir() else []:
+            bad = [p.stem for p in sorted(d.glob("*.txt")) if errors(p.read_text(encoding="latin-1"))]
+            n = len(list((base / "obj" / d.name).glob("*.obj")))
+            print("%-8s objects %3d, files with errors %2d %s" % (d.name, n, len(bad), " ".join(bad)))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

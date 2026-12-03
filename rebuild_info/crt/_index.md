@@ -5,7 +5,7 @@ toolchain 用 9.5a，與原 binary 同版）。
 
 ## 文件
 
-- `fid_match.md` — 編譯器版本結論（Watcom 9.5a / CLIB3S+EMU387+GRAPH+MATH387S /
+- `fid_match.md` — 工具鏈（CRT）版本結論（Watcom 9.5a / CLIB3S+EMU387+GRAPH+MATH387S /
   DOS/4G）、lib 構成、9.5a 版本判定要點、`lookup_9.5a.json` schema 與 verified
   來源分布、命名規範。識別 pipeline 細節見
   `tools/program_analysis/crt_fid_match/_index.md`。

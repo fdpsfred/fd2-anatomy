@@ -1,0 +1,234 @@
+[
+ {
+  "file": "anim/anispell.c",
+  "old": "\n    void   *fp;",
+  "new": "\n    FILE *fp;",
+  "count": 1,
+  "code": "E473",
+  "why": "the local receives fopen()'s result and is only passed to fread/fseek/fwrite/fclose; C++ does not convert void * to FILE * implicitly, so it is declared FILE *"
+ },
+ {
+  "file": "field/chtrans.c",
+  "old": "\n    void *fp;",
+  "new": "\n    FILE *fp;",
+  "count": 1,
+  "code": "E473",
+  "why": "the local receives fopen()'s result and is only passed to fread/fseek/fwrite/fclose; C++ does not convert void * to FILE * implicitly, so it is declared FILE *"
+ },
+ {
+  "file": "life/main.c",
+  "old": "\n    void *fp;",
+  "new": "\n    FILE *fp;",
+  "count": 2,
+  "code": "E473",
+  "why": "the local receives fopen()'s result and is only passed to fread/fseek/fwrite/fclose; C++ does not convert void * to FILE * implicitly, so it is declared FILE *"
+ },
+ {
+  "file": "util/misc.c",
+  "old": "\n    void *fp;",
+  "new": "\n    FILE *fp;",
+  "count": 1,
+  "code": "E473",
+  "why": "the local receives fopen()'s result and is only passed to fread/fseek/fwrite/fclose; C++ does not convert void * to FILE * implicitly, so it is declared FILE *"
+ },
+ {
+  "file": "ui_menu/promote.c",
+  "old": "\n    void *fp;",
+  "new": "\n    FILE *fp;",
+  "count": 2,
+  "code": "E473",
+  "why": "the local receives fopen()'s result and is only passed to fread/fseek/fwrite/fclose; C++ does not convert void * to FILE * implicitly, so it is declared FILE *"
+ },
+ {
+  "file": "rsrc/rsrc.c",
+  "old": "\n    void  *fp;",
+  "new": "\n    FILE *fp;",
+  "count": 3,
+  "code": "E473",
+  "why": "the local receives fopen()'s result and is only passed to fread/fseek/fwrite/fclose; C++ does not convert void * to FILE * implicitly, so it is declared FILE *"
+ },
+ {
+  "file": "rsrc/rsrc.c",
+  "old": "\n    void *fp;",
+  "new": "\n    FILE *fp;",
+  "count": 1,
+  "code": "E473",
+  "why": "the local receives fopen()'s result and is only passed to fread/fseek/fwrite/fclose; C++ does not convert void * to FILE * implicitly, so it is declared FILE *"
+ },
+ {
+  "file": "save/save.c",
+  "old": "\n    void  *fp;",
+  "new": "\n    FILE *fp;",
+  "count": 2,
+  "code": "E473",
+  "why": "the local receives fopen()'s result and is only passed to fread/fseek/fwrite/fclose; C++ does not convert void * to FILE * implicitly, so it is declared FILE *"
+ },
+ {
+  "file": "rsrc/rsrc.c",
+  "old": "(void *)fp",
+  "new": "(FILE *)fp",
+  "count": 6,
+  "code": "E473",
+  "why": "the uint32 parameter fp holds a FILE *; the cast at each use names FILE * instead of void *"
+ },
+ {
+  "file": "battle/btl_aisc.c",
+  "old": "offsetof(runtime_char, status_turns[STATUS_PARALYSIS])",
+  "new": "(offsetof(runtime_char, status_turns) + STATUS_PARALYSIS)",
+  "count": 1,
+  "code": "E121",
+  "why": "Watcom's C++ offsetof (the __offsetof built-in) takes a member name only; the element offset is written as the member's offset plus the index (the elements are 1 byte), the same constant"
+ },
+ {
+  "file": "battle/btl_aisc.c",
+  "old": "offsetof(runtime_char, status_turns[STATUS_POISON])",
+  "new": "(offsetof(runtime_char, status_turns) + STATUS_POISON)",
+  "count": 1,
+  "code": "E121",
+  "why": "Watcom's C++ offsetof (the __offsetof built-in) takes a member name only; the element offset is written as the member's offset plus the index (the elements are 1 byte), the same constant"
+ },
+ {
+  "file": "spell/spell.c",
+  "old": "offsetof(runtime_char, status_turns[STATUS_PARALYSIS])",
+  "new": "(offsetof(runtime_char, status_turns) + STATUS_PARALYSIS)",
+  "count": 2,
+  "code": "E121",
+  "why": "Watcom's C++ offsetof (the __offsetof built-in) takes a member name only; the element offset is written as the member's offset plus the index (the elements are 1 byte), the same constant"
+ },
+ {
+  "file": "spell/spell.c",
+  "old": "offsetof(runtime_char, status_turns[STATUS_POISON])",
+  "new": "(offsetof(runtime_char, status_turns) + STATUS_POISON)",
+  "count": 2,
+  "code": "E121",
+  "why": "Watcom's C++ offsetof (the __offsetof built-in) takes a member name only; the element offset is written as the member's offset plus the index (the elements are 1 byte), the same constant"
+ },
+ {
+  "file": "spell/spell.c",
+  "old": "offsetof(runtime_char, status_turns[STATUS_SILENCE])",
+  "new": "(offsetof(runtime_char, status_turns) + STATUS_SILENCE)",
+  "count": 1,
+  "code": "E121",
+  "why": "Watcom's C++ offsetof (the __offsetof built-in) takes a member name only; the element offset is written as the member's offset plus the index (the elements are 1 byte), the same constant"
+ },
+ {
+  "file": "spell/spellcin.c",
+  "old": "offsetof(runtime_char, status_turns[STATUS_PARALYSIS])",
+  "new": "(offsetof(runtime_char, status_turns) + STATUS_PARALYSIS)",
+  "count": 1,
+  "code": "E121",
+  "why": "Watcom's C++ offsetof (the __offsetof built-in) takes a member name only; the element offset is written as the member's offset plus the index (the elements are 1 byte), the same constant"
+ },
+ {
+  "file": "spell/spellcin.c",
+  "old": "offsetof(runtime_char, status_turns[STATUS_POISON])",
+  "new": "(offsetof(runtime_char, status_turns) + STATUS_POISON)",
+  "count": 1,
+  "code": "E121",
+  "why": "Watcom's C++ offsetof (the __offsetof built-in) takes a member name only; the element offset is written as the member's offset plus the index (the elements are 1 byte), the same constant"
+ },
+ {
+  "file": "spell/spellcin.c",
+  "old": "offsetof(runtime_char, status_turns[STATUS_SILENCE])",
+  "new": "(offsetof(runtime_char, status_turns) + STATUS_SILENCE)",
+  "count": 1,
+  "code": "E121",
+  "why": "Watcom's C++ offsetof (the __offsetof built-in) takes a member name only; the element offset is written as the member's offset plus the index (the elements are 1 byte), the same constant"
+ },
+ {
+  "file": "spell/spelleff.c",
+  "old": "offsetof(runtime_char, status_turns[STATUS_PARALYSIS])",
+  "new": "(offsetof(runtime_char, status_turns) + STATUS_PARALYSIS)",
+  "count": 2,
+  "code": "E121",
+  "why": "Watcom's C++ offsetof (the __offsetof built-in) takes a member name only; the element offset is written as the member's offset plus the index (the elements are 1 byte), the same constant"
+ },
+ {
+  "file": "spell/spelleff.c",
+  "old": "offsetof(runtime_char, status_turns[STATUS_POISON])",
+  "new": "(offsetof(runtime_char, status_turns) + STATUS_POISON)",
+  "count": 1,
+  "code": "E121",
+  "why": "Watcom's C++ offsetof (the __offsetof built-in) takes a member name only; the element offset is written as the member's offset plus the index (the elements are 1 byte), the same constant"
+ },
+ {
+  "file": "spell/spelleff.c",
+  "old": "offsetof(runtime_char, status_turns[STATUS_SILENCE])",
+  "new": "(offsetof(runtime_char, status_turns) + STATUS_SILENCE)",
+  "count": 1,
+  "code": "E121",
+  "why": "Watcom's C++ offsetof (the __offsetof built-in) takes a member name only; the element offset is written as the member's offset plus the index (the elements are 1 byte), the same constant"
+ },
+ {
+  "file": "field/chend1.c",
+  "old": "#include \"fd2.h\"\n",
+  "new": "#include \"fd2.h\"\n#include <string.h>\n",
+  "count": 1,
+  "code": "E029",
+  "why": "the file calls memset without a declaration in scope (C89 implicit declaration); C++ requires one, so <string.h> is included"
+ },
+ {
+  "file": "field/chinit.c",
+  "old": "#include \"fd2.h\"\n",
+  "new": "#include \"fd2.h\"\n#include <string.h>\n",
+  "count": 1,
+  "code": "E029",
+  "why": "the file calls memset without a declaration in scope (C89 implicit declaration); C++ requires one, so <string.h> is included"
+ },
+ {
+  "file": "ui_menu/menucfg.c",
+  "old": "#include \"fd2.h\"\n",
+  "new": "#include \"fd2.h\"\n#include <stdlib.h>\n",
+  "count": 1,
+  "code": "E029",
+  "why": "the file calls free without a declaration in scope (C89 implicit declaration); C++ requires one, so <stdlib.h> is included"
+ },
+ {
+  "file": "gfx/rndscene.c",
+  "old": "#include <stdlib.h>\n",
+  "new": "#include <stdlib.h>\n#include <string.h>\n",
+  "count": 1,
+  "code": "E029",
+  "why": "the file calls memcpy without a declaration in scope (C89 implicit declaration); C++ requires one, so <string.h> is included"
+ },
+ {
+  "file": "dialog/dialog.c",
+  "old": "data_fd2_dialog_frame_layer_save_buffer_ptrs[0] =\n                    fd2_blit_indexed_sprite_with_alloc(",
+  "new": "data_fd2_dialog_frame_layer_save_buffer_ptrs[0] = (saved_screen_block_header *)\n                    fd2_blit_indexed_sprite_with_alloc(",
+  "count": 1,
+  "code": "E166",
+  "why": "C++ does not convert void * to another pointer type implicitly; the result is cast to the type of the variable it is assigned to"
+ },
+ {
+  "file": "dialog/dialog.c",
+  "old": "data_fd2_dialog_frame_layer_save_buffer_ptrs[i] = malloc(",
+  "new": "data_fd2_dialog_frame_layer_save_buffer_ptrs[i] = (saved_screen_block_header *)malloc(",
+  "count": 1,
+  "code": "E166",
+  "why": "C++ does not convert void * to another pointer type implicitly; the result is cast to the type of the variable it is assigned to"
+ },
+ {
+  "file": "dialog/dialog.c",
+  "old": "data_fd2_dialog_area_backup_buffer = malloc(",
+  "new": "data_fd2_dialog_area_backup_buffer = (uint8 *)malloc(",
+  "count": 1,
+  "code": "E166",
+  "why": "C++ does not convert void * to another pointer type implicitly; the result is cast to the type of the variable it is assigned to"
+ },
+ {
+  "file": "crt/crt.c",
+  "old": " * ---------------------------------------------------------------- */\nint crt_equivalent_matherr_default_return_zero(void *exc)\n{\n    (void)exc;\n    return 0;\n}\n",
+  "new": " * ---------------------------------------------------------------- */\n",
+  "count": 1,
+  "code": "E229",
+  "why": "WPP386 treats a function that a #pragma aux code string names as already defined, so the definition is moved, unchanged, above the #pragma that names it (this edit removes it from its old place, the next one puts it above the #pragma)"
+ },
+ {
+  "file": "crt/crt.c",
+  "old": "extern int crt_equivalent_matherr_default_return_zero(void *exc);\n",
+  "new": "int crt_equivalent_matherr_default_return_zero(void *exc)\n{\n    (void)exc;\n    return 0;\n}\n",
+  "count": 1,
+  "code": "E229",
+  "why": "WPP386 treats a function that a #pragma aux code string names as already defined, so the definition is moved, unchanged, above the #pragma that names it (this edit removes it from its old place, the next one puts it above the #pragma)"
+ }
+]

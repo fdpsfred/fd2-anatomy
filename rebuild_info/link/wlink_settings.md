@@ -60,7 +60,7 @@ wcc386 -bt=dos4g          # build target = DOS/4G（LE format）
   逐指令對照通過。9.5a 不接受 `-oh` / `-ol+`（那是後續 Watcom 版本語法，會報 "Invalid
   optimization option"）。
 - **不用 `-s`**（stack-check 旗標）。原版遊戲 function prologue 都有 `PUSH n` / `CALL __CHK`
-  stack probe（wcc386 預設的 stack-overflow check）；加 `-s` 會拿掉它。4K stack 底下緊鄰
+  stack probe（Watcom 的 C 與 C++ 編譯器預設的 stack-overflow check）；加 `-s` 會拿掉它。4K stack 底下緊鄰
   DGROUP 資料，未偵測的溢位會無聲改寫全域，所以 stack check 維持開啟以對齊原版。
   例外：CRT-equivalent / DPMI 支援單元在原版全部無探測，在 `src/crt/crt.c` 與
   `src/util/dpmi.c` 用整檔 `#pragma off (check_stack)` 對齊。這是 load-bearing --

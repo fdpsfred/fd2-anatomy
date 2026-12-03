@@ -172,7 +172,7 @@ CS:EIP = obj1:0x2C964 = `0x3C964`、SS:ESP = obj2:0x56B0 = `0x556B0`，JMP 到 e
 
 Entry `0x3C964` 是 stock Watcom 9.5a `_cstart_`（由 `system dos4g` 從 cstart.obj 連入，非
 FD2 自寫）。`_cstart_` 做 DPMI host / extender 偵測、cmdline 與環境變數解析、BSS zero-init、
-執行 XI constructor chain（`__InitRtns`），再進 `__CMain` 呼叫 `main`。逐步的 startup 流程與
+執行 XI 初始化常式表（`__InitRtns`；純 C 的連結也有這張表，FD2 的 8 筆都是 CRT 的函式），再進 `__CMain` 呼叫 `main`。逐步的 startup 流程與
 其後的遊戲主迴圈（`main` -> AIL 初始化 -> 載入資源 -> 章節迴圈）見
 `../../program_info/overview.md`。
 
@@ -232,7 +232,7 @@ object table 觀察一致。
 ## 與其他 KB 文件交互
 
 - wlink 連結命令重建與 wcc386 旗標：`wlink_settings.md`
-- 編譯器版本與 lib 構成：`../crt/fid_match.md`
+- 工具鏈（CRT）版本與 lib 構成：`../crt/fid_match.md`；原版的編譯器：`../original_compiler.md`
 - 四 pool 分類法與 binary_artifact padding 事實：`../equivalence/pool_classification.md`
 - object 1 的函式涵蓋與不屬於任何函式的逐段內容：`code_coverage.md`
 - Watcom Easy OMF-386 格式 quirks：`omf_386.md`

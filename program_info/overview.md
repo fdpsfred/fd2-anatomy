@@ -61,7 +61,7 @@ LE loader (EIP = 0x3C964)
       · 偵測 DOS extender：INT 21h AX=FF00h / DX=78h → Rational DOS/4G，variant_id = 1
         （另辨 Phar Lap 386|DOS variant_id=0x22、Intel CodeBuilder variant_id=9）
       · 存 PSP / cmdline / 環境區塊、REP STOSD 清 BSS
-      ├─ __InitRtns @ 0x45D9A   C++ 靜態建構鏈（XI ctor list）
+      ├─ __InitRtns @ 0x45D9A   CRT 初始化常式表（XI，8 筆都是 CRT 的函式）
       └─ __CMain @ 0x45D4B      → __CommonInit（atexit / stdio / math init）
            └─ main @ 0x25BF4    （life/main.c）
                 ── 一次性初始化 ──
