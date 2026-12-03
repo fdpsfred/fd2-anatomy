@@ -1,7 +1,7 @@
 # 35: 逐函式改寫試跑與測試策略試跑
 
 Status: ready-for-agent
-Blocked by: 34, 61, 62, 79
+Blocked by: 34, 61, 62, 79, 80
 
 ## What to build
 
@@ -86,4 +86,4 @@ Blocked by: 34, 61, 62, 79
   - 快速通道的缺口：機器碼 `ALL SAME` 的時序敏感函式不要求逐次呼叫計數，已走快速通道合併的 `fd2_blit_rectangle`、`fd2_blit_money_digit_sprite` 沒有計數規格，計數是否等於原版沒有驗過。
   - `fd2_cycle_sprite_anim_with_bg_frames` 的 worktree 有一個還沒合併的工具改動：`tools/timing` 的規格新增取 DAT 單筆資源的步驟（附測試）。
   - `fd2_ai_score_item_use` 的改寫者回報一次沒有重現的建置失敗：同一個 worktree 有模擬差分在背景執行時 `build_fd2.py` 印出 FAIL，立刻重跑通過，組語逐條比對關卡花了 126 秒（平常約 1 秒），成因未確認。
-- 第 79 張已完成驗證（結論見上面「編譯器」一項）。本票是否續跑、建置是否改用 WPP386、手寫組語函式的宣告是否改成 `cdecl`，依第 79 張 Comments 記下的使用者決定；`fd2_walk_step_down`、`fd2_cycle_sprite_anim_with_bg_frames` 的 worktree 與分支仍保留。
+- 第 79 張已完成驗證（結論見上面「編譯器」一項）。使用者決定建置改用 WPP386（[第 80 張](80-build-with-wpp386.md)先規劃再實作），本票在第 80 張完成前維持暫停；手寫組語函式的誤判檢查與宣告由[第 81 張](81-handwritten-asm-recheck.md)處理；`fd2_walk_step_down`、`fd2_cycle_sprite_anim_with_bg_frames` 的 worktree 與分支仍保留。
