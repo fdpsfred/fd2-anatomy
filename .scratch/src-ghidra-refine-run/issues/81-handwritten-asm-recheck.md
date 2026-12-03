@@ -1,6 +1,6 @@
 # 81: 重新檢查全部手寫組語函式：是否誤判，以及它們在 C 這一邊的宣告
 
-Status: ready-for-human
+Status: resolved
 Blocked by: (none)
 
 ## What to build
@@ -24,7 +24,7 @@ Blocked by: (none)
 - [x] 「編譯器產不出」的每一條依據都已對 WPP386 驗證或改寫
 - [x] 每一個被 C 呼叫的手寫組語函式都有宣告實驗的結果；確認的宣告已改進 src/ 並通過驗證關卡
 - [x] `rebuild_info/equivalence/rules.md`、`GLOSSARY.md`、ADR 0001、`rebuild_info/original_compiler.md` 與判斷者紀錄已依結果更新
-- [ ] 判定改變的函式，後續的處理已由使用者決定並有去處
+- [x] 判定改變的函式，後續的處理已由使用者決定並有去處
 
 依據：[第 79 張](79-original-compiler-verification.md) Comments 的使用者決定、`rebuild_info/original_compiler.md`。
 
@@ -49,6 +49,9 @@ Blocked by: (none)
   - 輸入輸出差分：6 份規格的 C 版全部與原版相同。C 版依新的宣告不再保存 `EBX`，`tools/func_io/` 的比對規則改成「原型以 `modify` 列出的暫存器在 C 版不比，組語版照樣全部比對」（附測試）。
   - 時序計數：受影響的時序敏感函式 50 個，有規格的 3 個（`animate_chapter_intro_dialog_wings`、`animate_dialog_page_advance_collapse`、`close_settings_dialog_with_slide`）與原版不相等。這三個函式與它們呼叫的繪圖函式都還沒有在第 3 階段改寫，改動前就不相等：同一份規格中沒有受這次改動影響的 `fd2_restore_dialog_area_from_buffer` 也是 2848 對 2920。這不是本票造成的退步，由第 63、64 張處理。
   - baseline 已更新成這次的建置。Ghidra 沒有改動。
-- 第 3 項：沒有任何函式的判定從手寫組語變成編譯器輸出，第 63 張的 68 個函式與單位不必調整。另有兩件判定以外的發現，做法等使用者決定：
+- 第 3 項：沒有任何函式的判定從手寫組語變成編譯器輸出，第 63 張的 68 個函式與單位不必調整。另有兩件判定以外的發現，做法已由使用者決定（見最後一則）：
   1. `fd2_delay_ms` 其實是 CRT 的 `delay`。src/ 現在把它寫成一個呼叫 `delay` 的遊戲函式，重建版因此多一層帶堆疊探測的包裝；原版的 184 個呼叫點是直接呼叫 CRT。建議：Ghidra 改名為 `delay`、src/ 的呼叫改成直接呼叫 `delay` 並刪掉包裝（會改變機器碼，要走完整關卡）。
   2. `fd2_ail_set_alloc_fnptr`、`fd2_ail_set_free_fnptr` 與 6 個 `fd2_dpmi_*` 位在音效程式庫的記憶體支援函式之間（前後是 `AIL_internal_*`），呼叫者幾乎都是程式庫的函式，是關掉堆疊探測編譯的 `cdecl` 函式；推論是隨程式庫提供的支援單元，不是遊戲原始碼（執行檔中沒有符號可以核對）。建議：`util/dpmi.c` 的 6 個函式加上同樣的 `modify [eax ebx ecx edx]` 宣告（試驗中 `fd2_dpmi_lock_region` 的距離 13 → 2、`fd2_dpmi_unlock_region` 10 → 0）；是否把這 8 個函式從 `fd2_` 改成程式庫的名稱另行決定。
+- 使用者的決定（結果已交使用者看過）：
+  - `fd2_delay_ms` 是 CRT 的 `delay`：開新票移除 src/ 的包裝並改名，[第 82 張](82-delay-ms-is-crt-delay.md)。
+  - `fd2_dpmi_*`：開新票只加 `modify [eax ebx ecx edx]` 宣告、不改名，[第 83 張](83-dpmi-cdecl-declaration.md)。
