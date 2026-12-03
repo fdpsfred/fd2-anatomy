@@ -544,10 +544,16 @@ def call_fields(case: Case, rec: dict, spec: Spec) -> dict:
 MODIFY_LINE = re.compile(r"^#pragma aux (\w+) modify \[([a-z ]*)\];", re.M)
 
 
+_MODIFY_CACHE = {}
+
+
 def declared_modify(include: Path = None) -> dict:
     """{function: registers its prototype lets it change} from the `#pragma aux NAME modify [...]`
-    lines of src/include/*.h."""
-    out = {}
+    lines of src/include/*.h (read once per directory)."""
+    key = str(include or REPO / "src" / "include")
+    if key in _MODIFY_CACHE:
+        return _MODIFY_CACHE[key]
+    out = _MODIFY_CACHE[key] = {}
     for h in sorted((include or REPO / "src" / "include").glob("*.h")):
         for m in MODIFY_LINE.finditer(h.read_text(encoding="latin-1")):
             out.setdefault(m.group(1), set()).update(r.upper() for r in m.group(2).split())

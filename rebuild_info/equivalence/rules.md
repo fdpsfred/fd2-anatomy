@@ -98,8 +98,9 @@ CRT call form。實作見 `src/anim/anisummn.c`、`src/gfx/rndscene.c`、`src/sp
 - 兩份實作共用一份英文標頭與所屬子系統 header 中的原型宣告。被 C 函式呼叫的手寫組語函式，宣告一律加
   `#pragma aux <函式> modify [eax ebx ecx edx];`：原版的呼叫者從不把值留在 EBX 跨越這些呼叫，原始碼的宣告就是如此
   （`../original_compiler.md`「手寫組語函式在 C 這一邊的宣告」）；不用 `cdecl` 關鍵字，它會改變連結用的符號名稱。
-  原版本體另外改寫 ESI、EDI 或 EBP 而不保存時，把它加進同一行（例如 `modify [eax ecx edx esi]`），不在本體補 PUSH／POP；
-  `modify` 取代預設的可改寫集合，所以 EAX、ECX、EDX 也要列出（理由見 ADR 0001）。只被組語函式呼叫的函式沒有 C 呼叫端可以佐證，不加 EBX。
+  原版本體另外改寫 ESI、EDI 或 EBP 而不保存時，把它加進同一行，不在本體補 PUSH／POP；`modify` 取代預設的可改寫集合，
+  所以 EAX、ECX、EDX 也要列出（理由見 ADR 0001）。只被組語函式呼叫的函式沒有 C 呼叫端可以佐證，不加 EBX，只列它實際改寫的暫存器
+  （例如 `fd2_decode_dialog_pixel_byte` 的 `modify [eax ecx edx esi]`）。逐函式的決定與依據的數字在 `tools/compiler_id/data/asm_decl.tsv`。
 - 共用暫存器狀態的一組函式（例如 ANI 解碼的分派函式與處理函式共用 ESI 游標）只能整組改成組語。哪些函式是一組由判斷者依 asm
   決定，記在 `../records/register_state/functions.tsv`（判準見 `../records/_index.md`）；逐函式改寫把一組當成一個處理單位。
 - 不以編譯器內建的 `memset`／`memcpy` 展開替代：展開後的指令數與字串重複次數都不等於原版的單一

@@ -458,6 +458,17 @@ class Unit(unittest.TestCase):
             h.write_text("int fd2_y(void);\nvoid fd2_yz(void);\n", encoding="latin-1", newline="\n")
             self.assertIsNone(asmdecl.edit_one(inc, "aux_cdecl", "fd2_y"))
             self.assertEqual(h.read_text(encoding="latin-1"), "int fd2_y(void);\n#pragma aux (cdecl) fd2_y;\nvoid fd2_yz(void);\n")
+        rows = asmdecl.read_decl_record()
+        self.assertEqual(asmdecl.decl_rollcall(self.orig, rows), [])
+        self.assertIn("missing " + rows[0]["func"], asmdecl.decl_rollcall(self.orig, rows[1:]))
+        self.assertTrue(any("not a hand-assembly" in b for b in
+                            asmdecl.decl_rollcall(self.orig, rows + [dict(rows[0], func="fd2_delay_ms")])))
+        with tempfile.TemporaryDirectory() as d:        # headers without the lines: every row is reported
+            inc = Path(d)
+            for hfile in (build_fd2.SRC / "include").glob("*.h"):
+                text = hfile.read_bytes().decode("latin-1")
+                (inc / hfile.name).write_bytes(re.sub(r"#pragma aux \w+ modify \[[a-z ]*\];", "", text).encode("latin-1"))
+            self.assertEqual(len([b for b in asmdecl.decl_rollcall(self.orig, rows, inc) if "does not say" in b]), len(rows))
         targets = asmdecl.default_targets(self.orig)
         verdict = {r[0]: r[1] for r in noprobe.read_record()}
         self.assertTrue(targets)
@@ -564,7 +575,6 @@ class Dosbox(unittest.TestCase):
         self.assertEqual(len(cells) + len(failed), 2 * len(noprobe.micro_sets()))
         names = re.findall(r"^(?:u8 \*|u32 cdecl |u32 |void )(fd2_m_\w+)\(", (micro.MICRO / "noprobe.c").read_text(), re.M)
         names = [n for n in dict.fromkeys(names) if n != "fd2_m_inline_helper"]
-        import micro as _m
         for c in "CP":
             fs = cells[(c, 0)]
             self.assertEqual(sorted(fs), sorted(names))

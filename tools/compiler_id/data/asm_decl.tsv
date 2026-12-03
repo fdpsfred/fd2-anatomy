@@ -1,0 +1,48 @@
+# 被 C 函式呼叫的手寫組語函式：C 這一邊的宣告（判斷者的紀錄，寫下時的 src/ 與建置）。
+# sites／ebx／other：原版中帶堆疊探測的函式呼叫它的呼叫點數、其中把值留在 EBX 跨越呼叫的、把值留在 ESI／EDI／EBP 任一個的（noprobe.py live）。
+# callers 之後四欄：它的呼叫者對原版的距離總和，宣告不加與加上 modify [eax ebx ecx edx]，WCC386 與 WPP386（asmdecl.py --each；#pragma aux (cdecl) 的結果與 modify 逐列相同）。
+# basis：direct＝這個函式自己的建置實驗變近；uniform＝自己的證據分不出來（建置實驗不變或變遠），依同一個組語模組的函式以同一種方式宣告歸為相同。
+func	sites	ebx	other	callers	wcc_plain	wcc_modify	wpp_plain	wpp_modify	declaration	basis	note
+fd2_ani_decoder_set_target_buffer	1	0	1	1	85	71	75	63	modify [eax ebx ecx edx]	direct	-
+fd2_ani_decoder_decode_frame_bytes	1	0	1	1	85	23	75	11	modify [eax ebx ecx edx]	direct	-
+fd2_apply_palette_remap_run	2	0	2	2	182	180	179	179	modify [eax ebx ecx edx]	direct	-
+fd2_save_compute_checksum	4	0	4	4	648	607	606	565	modify [eax ebx ecx edx]	direct	本體在 0x4DBC9 改寫 EBX 而不保存，宣告必須如此
+fd2_save_crypt_buffer	9	0	9	6	705	705	661	661	modify [eax ebx ecx edx]	uniform	-
+fd2_battle_reset_tile_transient_state	32	0	25	15	2304	2130	2124	1948	modify [eax ebx ecx edx]	direct	-
+fd2_tile_blit_24x24_with_tint_offset	1	0	1	1	171	165	129	115	modify [eax ebx ecx edx]	direct	-
+fd2_tile_blit_24x24_remap	1	0	1	1	173	173	165	165	modify [eax ebx ecx edx]	uniform	-
+fd2_tile_blit_24x24_with_remap_table	1	0	0	1	20	20	22	22	modify [eax ebx ecx edx]	uniform	-
+fd2_tile_blit_24x24_solid_color	2	0	1	2	246	236	256	244	modify [eax ebx ecx edx]	direct	-
+fd2_tile_blit_24x24_dimmed_grayscale	2	0	1	2	248	234	249	219	modify [eax ebx ecx edx]	direct	-
+fd2_tile_blit_24x24_passthrough	13	0	7	11	945	817	930	784	modify [eax ebx ecx edx]	direct	-
+fd2_tile_blit_24x24_with_dialog_bg_fill	5	0	5	5	843	838	765	737	modify [eax ebx ecx edx]	direct	-
+fd2_update_palette_cycle_anim	15	0	13	14	973	693	896	604	modify [eax ebx ecx edx]	direct	-
+fd2_clear_keyboard_buffer	61	0	36	39	4088	3585	3680	3176	modify [eax ebx ecx edx]	direct	-
+fd2_init_movement_range_floodfill	6	0	2	5	922	892	814	778	modify [eax ebx ecx edx]	direct	-
+fd2_pathfind_to_destination	5	0	4	3	491	455	492	450	modify [eax ebx ecx edx]	direct	-
+fd2_blit_palette_remap_with_sprite_mask	1	1	1	1	110	110	79	79	modify [eax ebx ecx edx]	uniform	工具標出的 1 處（0x21D0D）是 MOVZX BX 之後 SUB ECX,EBX 讀到高半部，結果只取低 16 位元，不是留值
+fd2_get_class_promotion_data_entry	3	0	3	3	296	265	264	231	modify [eax ebx ecx edx]	direct	-
+fd2_get_spell_learning_entry	1	0	1	1	211	211	187	187	modify [eax ebx ecx edx]	uniform	-
+fd2_get_chapter_intro_metadata_entry	7	0	5	7	562	562	534	534	modify [eax ebx ecx edx]	uniform	-
+fd2_get_char_growth_entry	4	0	4	4	824	723	789	702	modify [eax ebx ecx edx]	direct	-
+fd2_get_char_base_entry	2	0	2	2	536	480	524	470	modify [eax ebx ecx edx]	direct	-
+fd2_get_enemy_data_entry	4	0	4	4	904	878	853	850	modify [eax ebx ecx edx]	direct	-
+fd2_get_spell_effect_entry	11	0	7	11	940	859	829	756	modify [eax ebx ecx edx]	direct	-
+fd2_get_attack_anim_pattern_for_weapon	1	0	1	1	63	63	77	77	modify [eax ebx ecx edx]	uniform	本體在 0x4E530 改寫 EBX 而不保存，宣告必須如此
+fd2_get_job_allowed_items_table_entry	1	0	0	1	28	28	3	3	modify [eax ebx ecx edx]	uniform	-
+fd2_get_movement_cost_table_for_job	8	0	4	8	1171	1137	1100	1021	modify [eax ebx ecx edx]	direct	-
+fd2_get_item_effect_entry	23	0	18	22	2901	2723	2534	2366	modify [eax ebx ecx edx]	direct	-
+fd2_rle_blit_with_palette_remap	4	0	4	2	1123	1075	944	904	modify [eax ebx ecx edx]	direct	-
+fd2_rle_blit_sprite	37	0	30	20	3606	2919	3157	2407	modify [eax ebx ecx edx]	direct	-
+fd2_get_cutscene_event_script	1	0	0	1	276	276	247	247	modify [eax ebx ecx edx]	uniform	-
+fd2_scroll_buffer_block_with_wrap	2	0	2	2	88	18	88	12	modify [eax ebx ecx edx]	direct	-
+fd2_blit_sprite_with_decoded_pixels	9	0	9	8	989	897	895	663	modify [eax ebx ecx edx]	direct	-
+fd2_advance_rng_state	39	0	31	23	3892	3564	3499	3068	modify [eax ebx ecx edx]	direct	-
+fd2_dialog_sprite_blit_normal	36	0	24	20	1962	1796	1803	1605	modify [eax ebx ecx edx]	direct	-
+fd2_dialog_sprite_blit_mirrored	5	0	3	4	567	556	533	522	modify [eax ebx ecx edx]	direct	-
+fd2_restore_screen_block_from_buffer	1	0	0	1	12	0	12	0	modify [eax ebx ecx edx]	direct	-
+fd2_save_screen_block_to_buffer	7	0	6	3	203	153	186	143	modify [eax ebx ecx edx]	direct	-
+fd2_blit_sprite_raw_with_header	1	0	0	1	16	6	16	6	modify [eax ebx ecx edx]	direct	-
+fd2_blit_sprite_with_stride_setup	10	0	9	9	951	763	829	633	modify [eax ebx ecx edx]	direct	-
+fd2_blit_glyph_1bpp_with_outline	2	0	2	1	273	261	271	261	modify [eax ebx ecx edx]	direct	-
+fd2_blit_buffer_with_per_row_offset	1	0	0	1	173	177	165	169	modify [eax ebx ecx edx]	uniform	唯一的呼叫者遠 4 條指令；它在這個呼叫前後不把值留在任何暫存器

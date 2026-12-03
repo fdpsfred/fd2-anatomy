@@ -39,7 +39,7 @@ Blocked by: (none)
   - `LODS`／`STOS`／`LOOP`／`PUSHAD`／`ROL`／`RCL`：成立，兩個編譯器在任何一組選項下都沒有。
   - `GLOSSARY.md` 的「`MOV` 一律編成 `89`、`ADD` 一律編成 `01`」：`ADD` 成立；`MOV` 要加條件——`-ot` 下編譯器以 `MOV EAX,EAX`（`8B C0`）當填充、`memcpy` 展開有 `MOV CL,AL`（`8A`），另外有號數除以 2 的次方用 `2B`／`1B` 的 `SUB`／`SBB`。已改寫成「只有三段固定的指令片段例外」。內嵌組譯器也用編譯器那一種編碼，所以手寫組語函式不是以 `#pragma aux` 的組語字串寫的。
   - 第 1 階段個別紀錄中不成立的說法已更正：8 位元的 `MUL AH` 與 `OUT` 編譯器都會產生，4 份函式層級判斷把它們從「編譯器產不出」的清單移出（判定不變）；16 位元的 `SUB AX,[記憶體]`、`DEC WORD [記憶體]`、`CLC` 編譯器也會產生，新的判定紀錄不以它們為依據。
-- 第 2 項的結果（`noprobe.py live`、`asmdecl.py --each`）：被 C 呼叫的手寫組語函式是 43 個。原版 382 個呼叫點沒有任何一個把值留在 `EBX` 跨越呼叫（呼叫一般函式是 22%）；逐函式的建置實驗 WCC386 下 33 個變近、9 個不變、1 個變遠 4 條指令，`#pragma aux (cdecl)` 與 `modify [eax ebx ecx edx]` 在每個函式都等效。43 個的原型都加了 `#pragma aux <函式> modify [eax ebx ecx edx];`（42 行新增，`fd2_save_compute_checksum` 原本就有）。加上之後 src/ 以 WCC386 編譯與原版完全相同的函式從 133 個變成 143 個，距離總和 27004 → 24378。
+- 第 2 項的結果（`noprobe.py live`、`asmdecl.py --each`）：被 C 呼叫的手寫組語函式是 43 個。原版 382 個呼叫點沒有任何一個把值留在 `EBX` 跨越呼叫（呼叫一般函式是 22%）；逐函式的建置實驗 WCC386 下 33 個變近、9 個不變、1 個變遠 4 條指令，`#pragma aux (cdecl)` 與 `modify [eax ebx ecx edx]` 在每個函式都等效。逐函式的數字與決定記在 `tools/compiler_id/data/asm_decl.tsv`（33 個是自己的建置實驗變近，10 個自己的證據分不出來、依同一個組語模組一致歸類）。43 個的原型都加了 `#pragma aux <函式> modify [eax ebx ecx edx];`（42 行新增，`fd2_save_compute_checksum` 原本就有）。加上之後 src/ 以 WCC386 編譯與原版完全相同的函式從 133 個變成 143 個，距離總和 27004 → 24378。
 - 驗證（直接在主線 checkout，`base` 是 `26981e16`）：
   - 建置與組語逐條比對通過；機器碼比對：151 個函式不同，資料與 LE 標頭沒有不同。
   - 靜態 review 點名 `failures 0`。

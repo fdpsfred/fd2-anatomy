@@ -271,7 +271,7 @@ src/ 的 `util/dpmi.c` 加上同樣的宣告後，`fd2_dpmi_lock_region` 與原�
 |---|---|---|---|
 | 帶堆疊探測的遊戲函式 | 3181 | 712（22%） | — |
 | `fd2_delay_ms`（CRT 的 `delay`） | 184 | 47（26%） | — |
-| 43 個手寫組語函式合計 | 382 | 0 | 283 |
+| 43 個手寫組語函式合計 | 382 | 0（工具標出 1 處，不是留值，見下） | 283 |
 
 （工具在手寫組語函式這一列標出 1 處，`0x21D0D`：`MOVZX BX` 之後的 `SUB ECX,EBX` 讀到 `EBX` 的高半部，結果只取低 16 位元，不是留值。）
 依 22% 的比例，382 個呼叫點應該有 80 個以上把值留在 `EBX`；一個都沒有，而 `ESI`、`EDI`、`EBP` 照常使用。
@@ -297,8 +297,8 @@ src/ 的 `util/dpmi.c` 加上同樣的宣告後，`fd2_dpmi_lock_region` 與原�
 `fd2_get_chapter_intro_metadata_entry`、`fd2_get_attack_anim_pattern_for_weapon`、`fd2_get_job_allowed_items_table_entry`、`fd2_get_cutscene_event_script`）與變遠的 1 個，
 單獨看分不出來，依「同一個組語模組的函式以同一種方式宣告」歸為相同；其中 `fd2_get_attack_anim_pattern_for_weapon` 的本體改寫 `EBX` 而不保存，宣告必須如此。
 src/ 的 header 對這 43 個函式都寫 `#pragma aux <函式> modify [eax ebx ecx edx];`（不用 `cdecl`，它會改變連結用的符號名稱）。
-43 個一起加上之後，src/ 以 WCC386 編譯與原版完全相同的函式從 133 個變成 143 個，541 個函式的距離總和從 27004 降到 24378；
-「證據」與「版本與編譯選項」兩節的數字是加上這些宣告之前量的。
+逐函式的呼叫點數、建置實驗的距離與決定記在 `tools/compiler_id/data/asm_decl.tsv`。43 個宣告合起來讓 src/ 以 WCC386 編譯時多 10 個函式與原版完全相同、
+541 個函式的距離總和少 2626；「證據」與「版本與編譯選項」兩節的數字量自沒有這些宣告的 src/。
 
 ## 兩個編譯器的差別
 

@@ -36,8 +36,6 @@ CLI:  python noprobe.py list | forms PAF P15 ... [--micro] | dir PAF ... | dist 
 from __future__ import annotations
 
 import argparse
-import bisect
-import struct
 import sys
 from collections import Counter, defaultdict
 
@@ -46,7 +44,7 @@ from capstone import x86
 import cid
 
 RECORD = cid.HERE / "data" / "no_probe.tsv"
-VERDICTS = {"asm", "compiler_tail", "compiler_no_probe", "crt", "undecided"}
+VERDICTS = {"asm", "compiler_tail", "compiler_no_probe", "crt"}
 WATCHED = ("ebx", "esi", "edi", "ebp", "ecx", "edx")
 
 
@@ -312,7 +310,10 @@ def call_liveness(orig: cid.Original, callers, why=()) -> dict:
             if i.operands[0].type == x86.X86_OP_IMM:
                 note = {}
                 for r in sorted(live & set(why)):
-                    part, at = first_read(flow, site, r)
+                    found = first_read(flow, site, r)
+                    if found is None:
+                        continue
+                    part, at = found
                     note[r] = "%s part read at %05x %s %s" % (part, at.address, at.mnemonic, at.op_str)
                 out[i.operands[0].imm].append((site, n, live, note))
     return out
@@ -657,7 +658,10 @@ def main() -> int:
     elif a.what == "micro":
         cmd_micro(not a.no_build)
     elif a.what == "live":
-        cmd_live(orig, a.tags)
+        show = [r.lower() for r in a.tags]
+        if any(r not in WATCHED for r in show):
+            ap.error("live takes register names of %s" % " ".join(WATCHED))
+        cmd_live(orig, show)
     else:
         return cmd_rollcall(orig)
     return 0

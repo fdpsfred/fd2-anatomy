@@ -22,6 +22,8 @@ data/no_probe.tsv calls asm and that a probed function of the original calls.
 
 CLI:  python asmdecl.py fd2_update_palette_cycle_anim fd2_rle_blit_sprite [--no-build]
       python asmdecl.py --each [targets] [--no-build]     writes workspace/compiler_id/asmdecl_each.tsv
+      python asmdecl.py --rollcall     data/asm_decl.tsv (the judge's record of the declaration decided for
+                                       each function) against the functions and against src/include
 """
 from __future__ import annotations
 
@@ -137,6 +139,45 @@ def edit_one(include, variant: str, name: str):
         raise SystemExit(variant)
     h.write_bytes((text[:a] + new + text[b:]).encode("latin-1"))
     return had
+
+
+DECL_RECORD = cid.HERE / "data" / "asm_decl.tsv"
+DECL_COLS = ["func", "sites", "ebx", "other", "callers", "wcc_plain", "wcc_modify", "wpp_plain", "wpp_modify",
+             "declaration", "basis", "note"]
+
+
+def read_decl_record(path=None):
+    """Rows of data/asm_decl.tsv as dicts: the declaration decided for each hand-assembly
+    function C code calls, with the numbers it was decided on."""
+    lines = [ln for ln in (path or DECL_RECORD).read_text(encoding="utf-8").splitlines()
+             if ln.strip() and not ln.startswith("#")]
+    if lines[0].split("	") != DECL_COLS:
+        raise SystemExit("asm_decl.tsv: header must be %s" % ", ".join(DECL_COLS))
+    rows = []
+    for ln in lines[1:]:
+        f = ln.split("	")
+        if len(f) != len(DECL_COLS) or f[10] not in ("direct", "uniform") or not f[9].startswith("modify ["):
+            raise SystemExit("asm_decl.tsv: bad row %r" % ln[:60])
+        rows.append(dict(zip(DECL_COLS, f)))
+    return rows
+
+
+def decl_rollcall(orig: cid.Original, rows, include=None) -> list:
+    """Problems: the record does not name exactly default_targets(), or the prototype in
+    src/include does not carry the declaration the record decided."""
+    want = default_targets(orig)
+    have = [r["func"] for r in rows]
+    out = ["missing %s" % t for t in want if t not in have]
+    out += ["not a hand-assembly function C code calls: %s" % t for t in have if t not in want]
+    out += ["duplicate %s" % t for t in set(have) if have.count(t) > 1]
+    include = include or build_fd2.SRC / "include"
+    for r in rows:
+        if r["func"] not in want:
+            continue
+        text = header_of(include, r["func"]).read_bytes().decode("latin-1")
+        if "#pragma aux %s %s;" % (r["func"], r["declaration"]) not in text:
+            out.append("%s: src/include does not say %s" % (r["func"], r["declaration"]))
+    return out
 
 
 def default_targets(orig: cid.Original):
@@ -256,8 +297,16 @@ def main() -> int:
     ap.add_argument("targets", nargs="*")
     ap.add_argument("--no-build", action="store_true")
     ap.add_argument("--each", action="store_true", help="one experiment per target")
+    ap.add_argument("--rollcall", action="store_true",
+                    help="data/asm_decl.tsv names every such function and src/include carries its declaration")
     a = ap.parse_args()
     orig = cid.Original()
+    if a.rollcall:
+        bad = decl_rollcall(orig, read_decl_record())
+        for b in bad:
+            print(b)
+        print("failures %d" % len(bad))
+        return 1 if bad else 0
     if a.each:
         return each(orig, a.targets or default_targets(orig), not a.no_build)
     if not a.targets:
