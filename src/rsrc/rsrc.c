@@ -844,7 +844,7 @@ uint32 data_fd2_resource_portrait_cache_buffer_used;
  *     (store size = header[1] - header[0]); then `PUSH dword ptr [0x53BFF]`
  *     @ 0x1124a (malloc arg) and @ 0x11285 (fread byte-count arg).
  *   - fd2_set_bgm_track_with_fade @ 0x25a07: `PUSH dword ptr [0x53BFF]`
- *     passed as the size arg to fd2_dpmi_lock_size(buf, size) to DPMI-lock
+ *     passed as the size arg to VMM_lock(buf, size) to DPMI-lock
  *     the just-loaded FDMUS sequence.
  * Holds a non-negative resource byte-count; declared uint32 to match the
  * dword access width and its use as a malloc/fread/lock size.

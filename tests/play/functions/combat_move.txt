@@ -26,12 +26,6 @@ fd2_composite_battle_tile_map
 fd2_cursor_move_down
 fd2_cursor_move_right
 fd2_decode_dialog_pixel_byte
-fd2_dpmi_alloc_dos_memory
-fd2_dpmi_free_dos_memory
-fd2_dpmi_lock_region
-fd2_dpmi_lock_size
-fd2_dpmi_unlock_region
-fd2_dpmi_unlock_size
 fd2_field_command_menu_loop
 fd2_find_char_at_cursor_pos
 fd2_game_main_loop

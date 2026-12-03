@@ -5,7 +5,7 @@
 Needs DOSBox-X, Watcom and the live Ghidra with FD2.LE open. Every run builds from the current
 src/, into an emptied workspace/asm_align/test/:
   prod      tools/fd2_build/build_fd2.py build() with the gate (the judge's files)
-  prod_bad  the same with a function list missing the not_asm rows (the build must fail)
+  prod_bad  the same with a function list missing the judge's rows (the build must fail)
   replay    tools/fd2_play/build_replay.py build() with the gate (the judge's files)
   replay_asm  build_replay.py on the hand-assembly src copy, gated with the asm build's records
   static    build_fd2.py on a copy of the hand-assembly src in which the two globals only
@@ -117,9 +117,9 @@ def setUpModule():
     LIVE["fnlist"] = write_functions(TEST / "functions_proto.tsv",
                                      [(f, "asm", "test: wrapped by proto_asmalign_build.py")
                                       for f in LIVE["wrapped"]])
-    bad = write_functions(TEST / "functions_no_not_asm.tsv",
-                          drop=[f for f, (k, _) in A.read_functions(A.FUNCTIONS).items()
-                                if k == "not_asm"])
+    # every row of the judge's list is a rebuild function without a stack probe: without its
+    # row the roll call reports it UNLISTED
+    bad = write_functions(TEST / "functions_no_rows.tsv", drop=list(A.read_functions(A.FUNCTIONS)))
     rc, logs = {}, {}
 
     def proto(name, *args):
@@ -753,8 +753,9 @@ class RollCall(unittest.TestCase):
         self.assertTrue(merged)
 
     def test_unlisted_missing_compiled_stale(self):
-        nots = [f for f, (k, _) in A.read_functions(A.FUNCTIONS).items() if k == "not_asm"]
-        self.assertEqual(self.problems(drop=nots), {f: "UNLISTED" for f in nots})
+        rows = list(A.read_functions(A.FUNCTIONS))
+        self.assertTrue(rows)
+        self.assertEqual(self.problems(drop=rows), {f: "UNLISTED" for f in rows})
         self.assertEqual(self.problems(extra_rows=[("main", "asm", "t")]), {"main": "COMPILED-C"})
         self.assertEqual(self.problems(extra_rows=[("main", "not_asm", "t")]), {"main": "STALE"})
         self.assertEqual(self.problems(extra_rows=[("fd2_no_such", "asm", "t")]),
@@ -1136,8 +1137,9 @@ class BuildWiring(unittest.TestCase):
     def test_gate_failure_fails_the_build(self):
         self.assertEqual(LIVE["rc"]["prod_bad"], 1)
         txt = report("asm_align_test_prod_bad")
-        nots = [f for f, (k, _) in A.read_functions(A.FUNCTIONS).items() if k == "not_asm"]
-        self.assertEqual(sorted(re.findall(r"^ROLLCALL (\S+)\s+UNLISTED", txt, re.M)), sorted(nots))
+        rows = list(A.read_functions(A.FUNCTIONS))
+        self.assertTrue(rows)
+        self.assertEqual(sorted(re.findall(r"^ROLLCALL (\S+)\s+UNLISTED", txt, re.M)), sorted(rows))
         self.assertTrue(txt.rstrip().splitlines()[-2].endswith("FAIL"))
 
     def test_replay_build_gated(self):

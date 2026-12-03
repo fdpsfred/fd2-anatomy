@@ -24,56 +24,6 @@ void fd2_debug_print_ans_and_length(int value)
 }
 
 /* ----------------------------------------------------------------
- * fd2_ail_set_alloc_fnptr @ 0x3615E  (0 callers)
- *
- * Replaces the AIL allocator hook data_ail_alloc_fnptr (0x52758) with
- * new_fnptr and returns the hook that was installed before the call.
- * The value is a 32-bit code pointer carried as uint32; nothing is
- * validated or called here.
- *
- * The hook is statically initialised to malloc in the AIL library data
- * and this function holds its only write. Nothing in the original
- * references this function, so the hook stays at malloc for the whole
- * run. The AIL loading and driver set-up routines and the LX module
- * loader allocate through the hook.
- *
- * Probe-free in the original: the entry is MOV EAX,[0x52758], with no
- * PUSH n / CALL __CHK, so stack checking is switched off around this
- * one function.
- * ---------------------------------------------------------------- */
-#pragma off (check_stack)
-uint32 fd2_ail_set_alloc_fnptr(uint32 new_fnptr)
-{
-    uint32 old_fnptr;
-
-    old_fnptr = (uint32)data_ail_alloc_fnptr;
-    data_ail_alloc_fnptr = (void *(*)(uint32))new_fnptr;
-    return old_fnptr;
-}
-#pragma on (check_stack)
-
-/* ----------------------------------------------------------------
- * fd2_ail_set_free_fnptr @ 0x3616E
- *
- * Get-and-set helper for the AIL internal de-allocator slot
- * data_ail_free_fnptr (0x5275C): stores new_free_fnptr as the new free
- * function pointer and returns the prior pointer (so a caller can save
- * and restore it). The AIL internal routines call through this slot to
- * release memory; default value is the CRT free. Dword (32-bit pointer)
- * value, not a word. No callers in static xrefs (the API entry; the slot
- * itself is consumed as a data pointer by AIL_internal_decommit_and_free
- * and the AIL load/install routines). Paired with the alloc-slot helper
- * @ 0x3615E which swaps data_ail_alloc_fnptr (the +4-below sibling).
- * ---------------------------------------------------------------- */
-uint32 fd2_ail_set_free_fnptr(uint32 new_free_fnptr)
-{
-    uint32 old;
-    old = (uint32)data_ail_free_fnptr;
-    data_ail_free_fnptr = (void (*)(void *))new_free_fnptr;
-    return old;
-}
-
-/* ----------------------------------------------------------------
  * fd2_any_char_has_item @ 0x24B14  (3 callers)
  *
  * Returns 1 if any character in runtime_char_array[0..15] holds the

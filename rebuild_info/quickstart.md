@@ -21,12 +21,11 @@ vendor 目錄，不需手動掛載。
 低階 Watcom / DOS / DOSBox-X 陷阱（C89、8.3 檔名、batch 行長截斷、DOSBox-X network redirector、DOS4GW 啟動、Ghidra label 重複）
 見 `build_test/toolchain_quirks.md`；AIL 專屬的見 `ail/build_quirks.md`。
 
-## Step 2 — 重生 vendor lib（ailv3.lib + fd2common.lib + ailv3.h）
+## Step 2 — 重生 vendor lib（ailv3.lib + ailv3.h）
 
 Miles AIL audio library 從 FD2.LE 抽出、重建成 `ailv3.lib` + `ailv3.h`，放進 `libs/ailv3/` 供遊戲
-建置連結。抽取同時產生副產品 `fd2common.lib`，但**不放進 `libs/ailv3/`、遊戲 FD2.EXE build 也不連
-結它**——它只供 AIL self-test，其 8 個 bare-name symbol 已由 `src/util/dpmi.c` + `src/crt/crt.c`
-提供。完整 pipeline（Ghidra dump -> OMF emit -> `wlib` 打包 -> header 生成 -> DOSBox 內 build/run
+建置連結。程式庫隨附的支援模組 `DLLLOAD.C` 與兩個 `crt_equivalent_get_eflags*` 不在程式庫內，由
+`src/ail/dllload.c` 與 `src/crt/crt.c` 編譯提供。完整 pipeline（Ghidra dump -> OMF emit -> `wlib` 打包 -> header 生成 -> DOSBox 內 build/run
 驗證）與跑法見 `tools/ail_extract/_index.md`。
 
 `ailv3.h` 內每個 public AIL 宣告帶 clobber `#pragma aux ... "*" modify [eax ebx ecx edx]`，由

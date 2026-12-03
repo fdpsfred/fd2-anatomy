@@ -380,7 +380,7 @@ class Unit(unittest.TestCase):
         img = o.img.img
         lo, hi = traces.code_range(o)
         extents = sorted(o.extent(n) for n in o.game_functions())
-        for target in ("fd2_rle_blit_sprite", "fd2_dpmi_lock_region", "fd2_flood_fill_neighbor_step"):
+        for target in ("fd2_rle_blit_sprite", "fd2_clear_keyboard_buffer", "fd2_flood_fill_neighbor_step"):
             ta = o.funcs[target][0]
             sites = [a for a in range(lo, hi - 5) if img[a] == 0xE8
                      and a + 5 + struct.unpack_from("<i", img, a + 1)[0] == ta]
@@ -607,6 +607,40 @@ class Dosbox(unittest.TestCase):
         for e in ("CPP", "CC", "CXX"):
             self.assertIn("C++32", rows[e][0])
             self.assertEqual(rows[e][1], "C++")
+
+    def test_dllload_module_is_the_original_s(self):
+        """src/ail/dllload.c the build's way: every function of the vendor module at distance 0
+        and of the original's size, in the original's order; with the game's -3s some differ;
+        with -mf the two initial values of cword stand in front of the first function, as in
+        the original (the 8 bytes before its first function are 20 20 00 00 twice)."""
+        import dllload
+        o = cid.Original()
+        _, obj, text = dllload.build(cc.BUILD_VERSION, "WCC386", cc.file_opts(dllload.REL))
+        self.assertIsNotNone(obj, text)
+        rows, lead, _ = dllload.measure(o, obj)
+        # the module's functions, independently: the DLL.H names plus the static, by address
+        sys.path.insert(0, str(cid.REPO / "tools" / "ail_extract"))
+        import src_pool
+        want = sorted(list(src_pool.DLLLOAD_FUNCTIONS) + ["DLL_read"], key=lambda n: o.funcs[n][0])
+        self.assertEqual([r[0] for r in rows], want)
+        self.assertEqual([r for r in rows if r[3] or r[1] != r[2]], [])
+        self.assertEqual(lead, 0)
+        # the functions follow each other without a gap, up to the first hand-assembly function
+        for a, b in zip(want, want[1:]):
+            self.assertEqual(o.funcs[a][0] + len(o.code(a).code), o.funcs[b][0], a)
+        _, obj3, text = dllload.build(cc.BUILD_VERSION, "WCC386", ["-3s"])
+        self.assertIsNotNone(obj3, text)
+        self.assertTrue(sum(r[3] for r in dllload.measure(o, obj3)[0]) > 0)
+        _, objf, text = dllload.build(cc.BUILD_VERSION, "WCC386", cc.file_opts(dllload.REL) + ["-mf"])
+        self.assertIsNotNone(objf, text)
+        rows_f, lead_f, _ = dllload.measure(o, objf)
+        self.assertEqual(sum(r[3] for r in rows_f), 0)
+        first = o.funcs[want[0]][0]
+        self.assertEqual(lead_f, 8)
+        self.assertEqual(bytes(o.img.img[first - 8:first]), bytes.fromhex("2020000020200000"))
+        built = omf.parse(objf)
+        self.assertEqual(bytes(built.segs[built.seg_index("_TEXT")].data[:8]),
+                         bytes.fromhex("2020000020200000"))
 
 
 if __name__ == "__main__":

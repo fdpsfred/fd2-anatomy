@@ -33,7 +33,7 @@ function）。但 `tests/testmain.c` 也有一個 `main`。兩者衝突，處置
 plain-named）並帶「誰引用」脈絡。
 
 連結設定的完整內容（`system dos4g` 不自動 pull Watcom CRT、須顯式 `library` 列出
-CLIB3S / MATH387S / EMU387、Miles AIL lib 掛載、`fd2common.lib` 不參與連結、Layer-2 不下 FAR_DATA /
+CLIB3S / MATH387S / EMU387、Miles AIL lib 掛載、程式庫的外部符號由 src/ 定義、Layer-2 不下 FAR_DATA /
 object layout directive）與 directive↔binary 證據鏈全在 `../link/wlink_settings.md`；工具操作與 build
 輸出位置見 `tools/fd2_build/_index.md`。
 
@@ -99,7 +99,7 @@ DATO.DAT / FD2.SAV / FIGANI.DAT / BG.DAT / TAI.DAT）從 `fd2_game_files/` stage
 | 工具 | 用途 |
 |---|---|
 | `build_fd2.py` 的 map（`tools/fd2_build/`） | 每次 build FD2.EXE 都以 `option map`（加 `option statics`，static 符號也列入）輸出 `out/fd2.map`，看 BSS / COMDEF symbol 實際擺放（layout bug 驗證主力，見 B 類 bug） |
-| `lib_probe.py`（`tools/snd_kbd_diag/`） | dump `fd2common.lib` / `ailv3.lib` 的 module + symbol（host 版 WLIB / WDISASM 最快） |
+| `lib_probe.py`（`tools/snd_kbd_diag/`） | dump `ailv3.lib` 的 module + symbol |
 | `sfxdiag.c` + `run_sfxdiag.py`（`tools/snd_kbd_diag/`） | 用 FD2 編譯參數重現 AIL init（`install_DIG_INI`）+ 依序播多個 FDOTHER SFX（可聽測試、AIL 回歸測試） |
 | `run_fd2_audbg.py`（`tools/snd_kbd_diag/`） | 把臨時 instrument 的 FD2.EXE headless 跑、讀 main 寫的 audio 狀態 log、還原原檔（取 runtime 數值） |
 | `gen_stkdiag.py`（`tools/stkdiag/`） | 重現 stack-probe 誤判、對齊原版 `__CHK` 分佈（見 G 類 bug） |

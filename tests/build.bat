@@ -8,7 +8,6 @@ D:\BIN\WCC386.EXE gfx\palette.c %CF% -fo=E:\out\obj\palette.obj >> E:\out\build.
 D:\BIN\WCC386.EXE ui_menu\cursor.c %CF% -fo=E:\out\obj\cursor.obj >> E:\out\build.out
 D:\BIN\WCC386.EXE ui_menu\status.c %CF% -fo=E:\out\obj\status.obj >> E:\out\build.out
 D:\BIN\WCC386.EXE util\misc.c %CF% -fo=E:\out\obj\misc.obj >> E:\out\build.out
-D:\BIN\WCC386.EXE util\dpmi.c -4s %CF% -fo=E:\out\obj\dpmi.obj >> E:\out\build.out
 D:\BIN\WCC386.EXE anim\aniwalk.c %CF% -fo=E:\out\obj\aniwalk.obj >> E:\out\build.out
 D:\BIN\WCC386.EXE anim\anisummn.c %CF% -fo=E:\out\obj\anisummn.obj >> E:\out\build.out
 D:\BIN\WCC386.EXE anim\aniui.c %CF% -fo=E:\out\obj\aniui.obj >> E:\out\build.out
@@ -63,6 +62,7 @@ D:\BIN\WCC386.EXE table\gfxtab.c %CF% -fo=E:\out\obj\gfxtab.obj >> E:\out\build.
 D:\BIN\WCC386.EXE table\btltab.c %CF% -fo=E:\out\obj\btltab.obj >> E:\out\build.out
 D:\BIN\WCC386.EXE table\btltab3.c %CF% -fo=E:\out\obj\btltab3.obj >> E:\out\build.out
 D:\BIN\WCC386.EXE table\strtab.c %CF% -fo=E:\out\obj\strtab.obj >> E:\out\build.out
+D:\BIN\WCC386.EXE ail\dllload.c -4s %CF% -fo=E:\out\obj\dllload.obj >> E:\out\build.out
 
 echo === compile tests === >> E:\out\build.out
 D:\BIN\WCC386.EXE E:\testmain.c %CF% -fo=E:\out\obj\testmain.obj >> E:\out\build.out

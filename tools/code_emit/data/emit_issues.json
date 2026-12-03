@@ -294,8 +294,8 @@
     ]
   },
   "0003616e": {
-    "name": "fd2_ail_set_free_fnptr",
-    "target": "util/misc.c",
+    "name": "MEM_use_free",
+    "target": "ail/dllload.c",
     "issues": [
       {
         "type": "equivalence_note",
@@ -312,28 +312,28 @@
     ]
   },
   "000361cc": {
-    "name": "fd2_dpmi_alloc_dos_memory",
-    "target": "util/dpmi.c",
+    "name": "MEM_alloc_DOS",
+    "target": "ail/dllload.c",
     "issues": [
       {
         "type": "test_deferral_note",
-        "desc": "Unit test for the high-risk numeric/branch paths of fd2_dpmi_alloc_dos_memory (CF success/failure branch; the three output computations out_segment=eax<<16 / out_linear=(eax&0xFFFF)<<4 / out_selector=edx&0xFFFF; the off-by-one page-lock arithmetic lock(seg>>12, paragraphs*16+(seg>>12)-1)) is DEFERRED to Phase 9 integration. Reason (proven, not convenience): these paths are reachable only via int386(), which has no deterministic unit-test seam in the DOS/4GW harness. (1) A test-local int386 override to inject the DPMI host result was implemented and proven by bisection to deterministically crash/hang the DOS/4GW runtime -- overriding the CRT int386 breaks the extender's protected-mode interrupt reflection that the CRT itself depends on, so the test executable faults before reaching the dpmi suite; with the override disabled the same build completes (369 pass + the 3 dpmi tests fail on real DPMI non-determinism). int386 is also used by src/input/input.c, whose suite depends on the real INT 16h. (2) Letting the real int386 service INT 31h fn 0x100 allocates real, non-deterministic DOS conventional memory and locks real pages with no paired free here -- leak-prone and unassertable on exact values. Deferral is documented in the src/util/dpmi.c file header. Equivalence of the bit-math was verified statically line-by-line against the assembly (0x36206 SHL EAX,0x10; 0x3620f AND/0x36214 SHL; 0x36221 AND; 0x36237 SHR EAX,0xc; 0x3623e SHL EDX,0x4; 0x36241 ADD; 0x36243 DEC).",
+        "desc": "Unit test for the high-risk numeric/branch paths of MEM_alloc_DOS (CF success/failure branch; the three output computations segment_far_ptr=eax<<16 / protected_ptr=(eax&0xFFFF)<<4 / selector=edx&0xFFFF; the off-by-one page-lock arithmetic lock(seg>>12, n_paras*16+(seg>>12)-1)) is DEFERRED to Phase 9 integration. Reason (proven, not convenience): these paths are reachable only via int386(), which has no deterministic unit-test seam in the DOS/4GW harness. (1) A test-local int386 override to inject the DPMI host result was implemented and proven by bisection to deterministically crash/hang the DOS/4GW runtime -- overriding the CRT int386 breaks the extender's protected-mode interrupt reflection that the CRT itself depends on, so the test executable faults before reaching the dpmi suite; with the override disabled the same build completes (369 pass + the 3 dpmi tests fail on real DPMI non-determinism). int386 is also used by src/input/input.c, whose suite depends on the real INT 16h. (2) Letting the real int386 service INT 31h fn 0x100 allocates real, non-deterministic DOS conventional memory and locks real pages with no paired free here -- leak-prone and unassertable on exact values. Deferral is documented in the src/ail/dllload.c file header. Equivalence of the bit-math was verified statically line-by-line against the assembly (0x36206 SHL EAX,0x10; 0x3620f AND/0x36214 SHL; 0x36221 AND; 0x36237 SHR EAX,0xc; 0x3623e SHL EDX,0x4; 0x36241 ADD; 0x36243 DEC).",
         "severity": "low",
         "verify_method": "phase9_integration",
-        "source_review": "fd2_dpmi_alloc_dos_memory @000361cc (emitter fix-round; int386 override proven to crash DOS/4GW)"
+        "source_review": "MEM_alloc_DOS @000361cc (emitter fix-round; int386 override proven to crash DOS/4GW)"
       }
     ]
   },
   "000362f1": {
-    "name": "fd2_dpmi_unlock_region",
-    "target": "util/dpmi.c",
+    "name": "VMM_unlock_range",
+    "target": "ail/dllload.c",
     "issues": [
       {
         "type": "fragment_equivalence_handoff",
-        "desc": "Class-3 shared-tail equivalence-by-regeneration. fd2_dpmi_unlock_region's INT 31h dispatch tail (asm @0x362a7) is shared via JMP from inside fd2_dpmi_lock_region (@0x36284) and is NOT byte-identical-preserved. The baseline emits both fd2_dpmi_lock_region and fd2_dpmi_unlock_region as independent full functions and relies on Watcom 9.5a regenerating an equivalent int386 dispatch + cflag-return in each. Layer-2 equivalence rests on that regeneration, not on preserving the original JMP-into-sibling tail. Logged per project convention for Class-3 shared-tail / shared-epilogue equivalence-by-regeneration concerns (cf. the 00010b43 and 00015983 fragment_equivalence_handoff entries). verify_method: post-build -d disasm to confirm each function emits a SUB ESP,0x38 frame + correct DWORDREGS packing + int386 + cflag SETZ.",
+        "desc": "Shared tail. In the original, VMM_unlock_range computes the base and length, stores the function number and jumps to 0x362a7 inside VMM_lock_range for the INT 31h call and the result. src/ail/dllload.c writes both as full functions and the compiler merges the common tail the same way: the built VMM_unlock_range is the original's 37 bytes, instruction for instruction (tools/compiler_id/dllload.py).",
         "severity": "info",
         "verify_method": "compile_and_disasm",
-        "source_review": "fd2_dpmi_unlock_region @000362f1 (reviewer-approved)"
+        "source_review": "VMM_unlock_range @000362f1 (reviewer-approved)"
       }
     ]
   },
@@ -795,7 +795,7 @@
     "issues": [
       {
         "type": "test_deferral_note",
-        "desc": "Behavioral unit test for fd2_main is DEFERRED to Phase 9 integration (reason proven, not convenience). fd2_main unconditionally issues int386(0x10,...) twice -- INT 10h video mode 0x13 on entry and mode 3 at shutdown -- through the REAL linked Watcom int386. Per the established harness limitation (see 000361cc fd2_dpmi_alloc_dos_memory), the real int386 has no deterministic seam in the DOS/4GW silent harness and a test-local override deterministically crashes/hangs the extender; an INT 10h video mode set in the automated runner is likewise unsafe. fd2_main also (a) calls fd2_main_menu_dispatcher and fd2_load_save_and_init_engine, which live in the SAME translation unit as fd2_main and so cannot be replaced by capture stubs to drive the loop, (b) drives fd2_game_main_loop (the whole-game per-frame dispatcher) whose return value is the inner-loop exit condition, and (c) performs AIL sound init + 8 fd2_load_dat_resource loads + a 152 KB malloc on every entry before the loop is even reached. There is therefore no deterministic unit seam for the outer/inner loop exit logic. The control-flow translation was instead verified statically line-by-line against the disassembly: the EDI(menu_result/exit_outer) and ESI(game_loop_result) state machine (0x25DBD MOV EDI,EAX; chapter-clear arm MOV ESI,1 @0x25DFB; chapter-switch arm MOV EDI,1 @0x25E59 on transition!=0; post-inner CMP ESI,-1/MOV EDI,1 @0x25E7C; menu!=0 arm CMP EAX,-1/XOR EDI,EAX @0x25E88 giving menu_result=0 only when ==-1; outer TEST EDI/JZ 0x25DB1). The RNG warm-up loop bound (int)rand()%0x100 matches MOV EDX,EAX;SAR EDX,31;IDIV 0x100;MOV EDI,EDX (signed remainder) @0x25D90-0x25DAF. The two driver-handle stores match the EAX returns of AIL_install_MDI_INI / AIL_install_DIG_INI; both sample handles take the same DIG driver.",
+        "desc": "Behavioral unit test for fd2_main is DEFERRED to Phase 9 integration (reason proven, not convenience). fd2_main unconditionally issues int386(0x10,...) twice -- INT 10h video mode 0x13 on entry and mode 3 at shutdown -- through the REAL linked Watcom int386. Per the established harness limitation (see 000361cc MEM_alloc_DOS), the real int386 has no deterministic seam in the DOS/4GW silent harness and a test-local override deterministically crashes/hangs the extender; an INT 10h video mode set in the automated runner is likewise unsafe. fd2_main also (a) calls fd2_main_menu_dispatcher and fd2_load_save_and_init_engine, which live in the SAME translation unit as fd2_main and so cannot be replaced by capture stubs to drive the loop, (b) drives fd2_game_main_loop (the whole-game per-frame dispatcher) whose return value is the inner-loop exit condition, and (c) performs AIL sound init + 8 fd2_load_dat_resource loads + a 152 KB malloc on every entry before the loop is even reached. There is therefore no deterministic unit seam for the outer/inner loop exit logic. The control-flow translation was instead verified statically line-by-line against the disassembly: the EDI(menu_result/exit_outer) and ESI(game_loop_result) state machine (0x25DBD MOV EDI,EAX; chapter-clear arm MOV ESI,1 @0x25DFB; chapter-switch arm MOV EDI,1 @0x25E59 on transition!=0; post-inner CMP ESI,-1/MOV EDI,1 @0x25E7C; menu!=0 arm CMP EAX,-1/XOR EDI,EAX @0x25E88 giving menu_result=0 only when ==-1; outer TEST EDI/JZ 0x25DB1). The RNG warm-up loop bound (int)rand()%0x100 matches MOV EDX,EAX;SAR EDX,31;IDIV 0x100;MOV EDI,EDX (signed remainder) @0x25D90-0x25DAF. The two driver-handle stores match the EAX returns of AIL_install_MDI_INI / AIL_install_DIG_INI; both sample handles take the same DIG driver.",
         "severity": "low",
         "verify_method": "phase9_integration",
         "source_review": "fd2_main @00025bf4 (emit; int386 INT 10h + in-TU menu dispatcher = no unit seam, cf. 000361cc)"
@@ -1621,12 +1621,12 @@
     ]
   },
   "00036344": {
-    "name": "crt_equivalent_lx_header_reader",
-    "target": "crt/crt.c",
+    "name": "DLL_size",
+    "target": "ail/dllload.c",
     "issues": [
       {
         "type": "rodata_const_init_codegen",
-        "desc": "The 4-byte LX-magic stack slot is pre-filled with the constant 0x00002020 before the 2-byte magic read overwrites its low 2 bytes. The binary materializes this as a memory load from a rodata constant adjacent to code: MOV EAX,[0x000360ff] (the dword at 0x360ff is 20 20 00 00) / MOV [slot],EAX @0x3634d-0x36352. Emitted as C 'lx_magic_buf = 0x00002020;'. Watcom 9.5a may re-emit this as an immediate store (MOV dword [slot],0x2020) instead of a rodata load; the two are runtime-equivalent. Behavior is identical for ALL inputs because the upper 2 slot bytes stay 0x0000 (never written by the 2-byte read), so the slot is always the NUL-terminated C string {magic0,magic1,0} and strcmp(&slot,\"LX\") (LX string @0x502f0 = 4c 58 00 00) compares only the first 3 bytes. The actual game LX magic 'LX' makes byte[2] irrelevant; any non-LX magic mismatches at byte0/byte1 regardless of the prefill. verify_method: post-build -d disasm to confirm the prefill value 0x2020 reaches the slot (immediate or rodata load) and the strcmp arg is &slot.",
+        "desc": "The 4-byte array cword that receives the 2-byte LX signature starts as two spaces and two zero bytes (char cword[] = \"  \u0000\"). The original loads this initial value from a constant: MOV EAX,[0x000360ff] (the dword at 0x360ff is 20 20 00 00, in the code segment in front of the module's first function) / MOV [cword],EAX @0x3634d-0x36352, and the rebuild's compiled code is the same two instructions, with the constant in the data segment (the original's module was compiled for the flat memory model, which puts it in the code segment). The upper 2 bytes stay 0 (the 2-byte read never writes them), so cword is always the NUL-terminated string {magic0,magic1,0} and strcmp(cword,\"LX\") (LX string @0x502f0) compares only the first 3 bytes.",
         "severity": "info",
         "verify_method": "compile_and_disasm"
       }

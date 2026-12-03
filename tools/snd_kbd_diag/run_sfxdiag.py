@@ -21,6 +21,8 @@ TOOLS = os.path.join(ROOT, "tools", "snd_kbd_diag")
 AIL_OUT = os.path.join(ROOT, "workspace", "ail_extract", "out")
 sys.path.insert(0, os.path.join(ROOT, "tools", "shared_cache"))
 import shared_cache  # noqa: E402  (where the real game files are)
+sys.path.insert(0, os.path.join(ROOT, "tools", "ail_extract"))
+import src_pool  # noqa: E402  (the C files the library needs from FD2's source)
 GAME = str(shared_cache.game_dir())
 # Watcom install (external to repo): honour %WATCOM%, else the home-dir default.
 WATCOM = os.environ.get("WATCOM") or os.path.join(os.path.expanduser("~"), "Documents", "WATCOM_9.5_series", "WATCOM_9.5a")
@@ -31,15 +33,18 @@ LNK = """system dos4g
 name sfxdiag.exe
 option stack=32K
 file sfxdiag.obj
+file dllload.obj
+file crt.obj
 library ailv3.lib
-library fd2common.lib
 library C:\\LIB386\\DOS\\CLIB3S.LIB
 library C:\\LIB386\\MATH387S.LIB
 library C:\\LIB386\\DOS\\EMU387.LIB
 """
 
+# %s: the lines that compile what the library takes from FD2's source (src_pool.stage)
 BUILDBAT = r"""echo BUILD_START > build.log
 C:\BIN\WCC386.EXE -bt=dos4g -3s -ms -s -zp4 -d0 -i=. -i=C:\H -fo=sfxdiag.obj sfxdiag.c >> build.log
+%s
 C:\BIN\WLINK.EXE @sfxdiag.lnk >> build.log
 echo BUILD_END >> build.log
 """
@@ -136,10 +141,14 @@ def main():
     os.makedirs(CAPS)
 
     shutil.copy2(os.path.join(TOOLS, "sfxdiag.c"), os.path.join(STAGE, "sfxdiag.c"))
-    for lib in ("ailv3.lib", "fd2common.lib", "ailv3.h"):
+    for lib in ("ailv3.lib", "ailv3.h"):
         shutil.copy2(os.path.join(AIL_OUT, lib), os.path.join(STAGE, lib))
+    lines, objs = src_pool.stage(STAGE)
+    if objs != ["dllload.obj", "crt.obj"]:
+        raise SystemExit("LNK links dllload.obj and crt.obj, src_pool gives %s" % objs)
     io.open(os.path.join(STAGE, "sfxdiag.lnk"), "w", newline="\r\n").write(LNK)
-    io.open(os.path.join(STAGE, "buildsfx.bat"), "w", newline="\r\n").write(BUILDBAT)
+    io.open(os.path.join(STAGE, "buildsfx.bat"), "w", newline="\r\n").write(
+        BUILDBAT % "\n".join(ln + " >> build.log" for ln in lines))
 
     for fn in ("DIG.INI", "MDI.INI", "SB16.DIG", "SBPRO2.MDI", "OPL3.MDI",
                "PCSPKR.MDI", "SAMPLE.AD", "SAMPLE.OPL", "SAMPLE.BNK",

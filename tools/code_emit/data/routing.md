@@ -1,10 +1,10 @@
 # FD2 Emit Routing Table
 
-650 個 fd2/crt function 到 source file 的完整路由。每個 .c 編譯為一個 .obj。
+657 個 fd2/crt function 與音效程式庫支援模組 `DLLLOAD.C` 的函式到 source file 的完整路由。每個 .c 編譯為一個 .obj。
 
 ## Source of Truth
 
-**`tools/code_emit/data/routing.json`** 是 function → target file 的唯一 source of truth（650 entries，key = address），
+**`tools/code_emit/data/routing.json`** 是 function → target file 的唯一 source of truth（657 entries，key = address），
 由 emit/review workflow 直接維護（`done` / `reviewed` 欄）。
 
 查詢方式：`python -c "import json; d=json.load(open('tools/code_emit/data/routing.json')); print(d['<address>'])"`
@@ -134,20 +134,25 @@
 
 | File | 包含的 function 類別 | fn |
 |------|---------------------|-----|
-| `dpmi.c` | DPMI DOS 記憶體操作 (`dpmi_alloc/free_dos_memory`, `dpmi_lock/unlock_region`, `dpmi_lock/unlock_size`) | 6 |
 | `pathfnd.c` | 移動範圍洪水填充 (`init_movement_range_floodfill`, `flood_fill_movement_range_recursive`, `flood_fill_neighbor_step`), A* 路徑搜索 (`pathfind_to_destination`, `pathfind_recursive_with_direction`, `pathfind_neighbor_step_with_tiebreak`, `pathfind_record_destination_xy`, `pathfind_count_unique_directions`, `pathfind_check_destination_save_path`) | 9 |
 | `noop.c` | fall-through Pattern A 候選的 noop stub。`noop_stub_b43`/`c49`/`1011`/`1452`/`13994`/`15983` 已逐一確認為 DECOMPILER FRAGMENT（shared epilogue／return-tail），已改 `<fragment:inline-epilogue>` skip、不落在 noop.c。其餘 `noop_ret_pad` 仍待各自 review 時逐一確認是否為 fragment（確認後比照前列改 skip） | 0 |
-| `misc.c` | Debug (`debug_print_ans_and_length`), 原子交換 (`ail_set_alloc_fnptr/5275c`), 隊伍查詢 (`any_char_has_item`, `check_party_has_char_id`, `require_char_id_in_active_party`, `count_selected_chars`, `reorder_party_by_selection`, `pin_required_char_to_party_slot1`, `find_template_char_by_id`), delay (`delay_400ms`) | 11 |
+| `misc.c` | Debug (`debug_print_ans_and_length`), 隊伍查詢 (`any_char_has_item`, `check_party_has_char_id`, `require_char_id_in_active_party`, `count_selected_chars`, `reorder_party_by_selection`, `pin_required_char_to_party_slot1`, `find_template_char_by_id`), delay (`delay_400ms`) | 9 |
+
+### `ail/` — 音效程式庫的支援模組
+
+| File | 包含的 function 類別 | fn |
+|------|---------------------|-----|
+| `dllload.c` | 原廠模組 `DLLLOAD.C` 的 18 個函式：記憶體（`MEM_*`、`VMM_*`）、LX 驅動程式載入（`DLL_*`）、整檔讀寫（`FILE_*`） | 18 |
 
 ### `crt/` — CRT 等價函式
 
 | File | 包含的 function 類別 | fn |
 |------|---------------------|-----|
-| `crt.c` | 10 個 emit `crt_equivalent_*`: LX loader (`lx_chunk_read`, `lx_header_reader`, `lx_module_loader`), exit (`exit_chain_stub`), FPU (`fpe_default_handler`), EFLAGS (`get_eflags`, `get_eflags_thunk`), math (`matherr_default_thunk`, `matherr_default_return_zero`), padding (`linker_padding`)。startup `_cstart_`（Ghidra 原切成 `entry_start`+`dos_main_bootstrap`，實為 stock Watcom cstart.obj）與 `crt_emu387_int7_fptan_opcode_worker_4c630`（`__int7`/emu387.obj 內部 subroutine）皆 link_vendor_lib、已從 routing.json 移除（兩者皆不 emit C source；前者經 lookup、後者經 build_call_graph 的 `EMU387_INTERNAL_SUBROUTINES` 導向 link）| 10 |
+| `crt.c` | 6 個 emit `crt_equivalent_*`: exit (`exit_chain_stub`), FPU (`fpe_default_handler`), EFLAGS (`get_eflags`, `get_eflags_thunk`), math (`matherr_default_thunk`, `matherr_default_return_zero`)。startup `_cstart_`（Ghidra 原切成 `entry_start`+`dos_main_bootstrap`，實為 stock Watcom cstart.obj）與 `crt_emu387_int7_fptan_opcode_worker_4c630`（`__int7`/emu387.obj 內部 subroutine）皆 link_vendor_lib、已從 routing.json 移除（兩者皆不 emit C source；前者經 lookup、後者經 build_call_graph 的 `EMU387_INTERNAL_SUBROUTINES` 導向 link）| 6 |
 
 ---
 
-## 二、Per-function Routing（650 entries）
+## 二、Per-function Routing（657 entries）
 
 完整 function → target 對照見 **`tools/code_emit/data/routing.json`**（JSON key = address hex）。
 
@@ -202,8 +207,8 @@ python -c "import json; d=json.load(open('tools/code_emit/data/routing.json')); 
 7. **`fd2_slide_panel_*` (7 fn) → anim/aniwalk.c**
    Plate 確認：row-copy helper for UI panel slide animations。被 status screen / dialog 的 slide-in/out 動畫呼叫。歸類為 animation helper（anim 子檔切分後落在 aniwalk.c）。
 
-8. **`fd2_ail_set_alloc_fnptr/5275c` → util/misc.c**
-   0 callers，CRT-style atomic swap primitives。保留在 misc utilities。
+8. **`MEM_*`／`VMM_*`／`DLL_*`／`FILE_*`（18 fn，0x36107～0x36AE6）→ ail/dllload.c**
+   音效程式庫隨附、另外編譯的支援模組 `DLLLOAD.C`，整個模組集中在一個檔，用原廠名稱（依據見 `rebuild_info/original_compiler.md`）。
 
 9. **`fd2_delay_400ms` → util/misc.c**
    Simple delay wrapper (PUSH 400, CALL the CRT's delay)。被 cinematic functions 呼叫。
@@ -291,8 +296,8 @@ python -c "import json; d=json.load(open('tools/code_emit/data/routing.json')); 
 
 | Target | Phase 分布 | 總數 |
 |--------|-----------|------|
-| input/input.c | P1 | 15 |
-| battle/battle.c | P1+P2+P5 | 22 |
+| input/input.c | P1 | 14 |
+| battle/battle.c | P1+P2+P5 | 21 |
 | battle/btl_ai.c | P2 | 7 |
 | battle/btl_aitg.c | P2+P5 | 14 |
 | battle/btl_aisc.c | P2 | 5 |
@@ -337,10 +342,12 @@ python -c "import json; d=json.load(open('tools/code_emit/data/routing.json')); 
 | field/chevt1.c | P4+P7 | 49 |
 | field/chevt2.c | P4+P7 | 45 |
 | field/chtrans.c | P4+P5+P6 | 4 |
-| util/dpmi.c | P2 | 6 |
+| ail/dllload.c | P2+P3 | 18 |
 | util/pathfnd.c | P2 | 9 |
 | util/noop.c | P2 | 1 |
 | &lt;fragment:inline-epilogue&gt; | P2 | 6 |
-| util/misc.c | P2+P4+P5 | 11 |
-| crt/crt.c | P3 | 10 |
-| **Total** | | **650** |
+| util/misc.c | P2+P4+P5 | 9 |
+| crt/crt.c | P3 | 6 |
+| `<fragment:inline-epilogue>`（不屬於任何檔的片段） | | 8 |
+| `<artifact:linker-padding>` | | 1 |
+| **Total** | | **657** |

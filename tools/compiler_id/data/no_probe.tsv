@@ -1,6 +1,5 @@
 # 原版沒有堆疊探測開頭的遊戲函式：是手寫組語、還是編譯器的輸出（判斷者的紀錄）。
-# verdict：asm＝以組合語言寫成、經組譯器產生；compiler_tail＝編譯器合併相同結尾或相同本體後留下的片段，快照把它切成一個函式；
-#          compiler_no_probe＝編譯器的輸出，編譯時關掉了堆疊探測。
+# verdict：asm＝以組合語言寫成、經組譯器產生；compiler_tail＝編譯器合併相同結尾或相同本體後留下的片段，快照把它切成一個函式。
 # 依據中的「換向指令」是有兩種編碼的暫存器間指令（noprobe.py dir）：編譯器與內嵌組譯器用 r/m,reg 那一種（01、29、31、89…），
 # 寫成「n 條都是 reg,r/m」表示該函式全部用另一種（03、2B、33、8B…）。「編譯器沒有的形式」取自 noprobe.py forms。
 func	verdict	basis
@@ -27,14 +26,6 @@ fd2_chapter_event_handler_56__unref_sentinel	compiler_tail	只有 PUSH 4 與 JMP
 fd2_chapter_event_handler_57__unref_sentinel	compiler_tail	只有 PUSH 4 與 JMP 到 0x360DD 的 CALL __CHK；位址只存在 0x51CED 的派送表。內容相同的函式被編成跳進前一個的形狀。
 fd2_chapter_event_handler_58__unref_sentinel	compiler_tail	只有 PUSH 4 與 JMP 到 0x360DD 的 CALL __CHK；位址只存在 0x51CF1 的派送表。內容相同的函式被編成跳進前一個的形狀。
 fd2_chapter_event_handler_59__unref_sentinel	compiler_tail	只有 PUSH 4 與 JMP 到 0x360DD 的 CALL __CHK；位址只存在 0x51CF5 的派送表。內容相同的函式被編成跳進前一個的形狀。
-fd2_ail_set_alloc_fnptr	compiler_no_probe	讀舊值、讀 [ESP+4]、寫新值、RET 四條指令，與 micro/noprobe.c 的 swap_hook 以 -s 編譯的輸出逐條相同。位於 0x36107 的 CRT 函式與 0x3617E 的 AIL_internal_alloc_and_commit 之間，是音效程式庫記憶體支援單元的一員；原版中沒有任何 CALL 或位址引用。
-fd2_ail_set_free_fnptr	compiler_no_probe	與 fd2_ail_set_alloc_fnptr 相同的四條指令（存取 0x5275C），緊接在它之後、0x3617E 的 AIL_internal_alloc_and_commit 之前；原版中沒有任何 CALL 或位址引用。
-fd2_dpmi_alloc_dos_memory	compiler_no_probe	3 條換向指令都是 r/m,reg（0x361FE 的 31 F6、0x36241 的 01 C2、0x3624E 的 89 F0），沒有編譯器沒有的形式；以 SUB ESP 配置區域、cdecl 呼叫 int386 後 ADD ESP 清除。0x361D0 改寫 EBX 而不保存，是 cdecl 函式的編譯結果（micro/noprobe.c 的 cdecl_four 同樣不保存 EBX）。2 個呼叫者都不是遊戲函式；位於音效程式庫的記憶體支援單元（前一個函式是 AIL_internal_decommit_and_free）。
-fd2_dpmi_free_dos_memory	compiler_no_probe	沒有暫存器間指令，也沒有編譯器沒有的形式；SUB ESP,0x38 配置兩個 union REGS、cdecl 呼叫 int386 後 ADD ESP 清除，與同一單元的其他函式相同的編譯器樣式。8 個呼叫者都不是遊戲函式。
-fd2_dpmi_lock_region	compiler_no_probe	7 條換向指令都是 r/m,reg（0x3628F 的 39 DA、0x36293 的 89 D0、0x3629D 的 29 C2 等），沒有編譯器沒有的形式；0x3628B 改寫 EBX 而不保存（cdecl 函式的編譯結果），0x362E5 的 SETE 加 AND 0xFF 是編譯器的布林回傳。12 個呼叫者都不是遊戲函式；0x362A7 起被 fd2_dpmi_unlock_region 以 JMP 共用。
-fd2_dpmi_unlock_region	compiler_no_probe	5 條換向指令都是 r/m,reg，內容與 fd2_dpmi_lock_region 的前半相同、只有功能號 0x601 不同，0x36314 以 JMP 進入 0x362A7 共用其餘部分（編譯器的結尾合併）。7 個呼叫者都不是遊戲函式。
-fd2_dpmi_lock_size	compiler_no_probe	讀兩個堆疊參數、相加後 PUSH、CALL、ADD ESP,8、RET 的編譯器樣式；0x3631F 改寫 EBX 而不保存（cdecl 函式的編譯結果）。38 個呼叫點中 37 個不在遊戲函式，1 個在帶探測的遊戲函式。
-fd2_dpmi_unlock_size	compiler_no_probe	與 fd2_dpmi_lock_size 逐條相同的樣式，呼叫 fd2_dpmi_unlock_region；0x36336 改寫 EBX 而不保存。29 個呼叫點都不在遊戲函式。
 fd2_ani_decoder_chunk_palette_fill_byte	asm	3 條換向指令都是 reg,r/m（0x36AE8 的 8A E0、0x36AEA 的 66 8B D8、0x36AF0 的 66 8B C3）；LODSB 與 REP STOSD 填值是編譯器沒有的形式。位址只存在 0x5276A 的派送表，以 ESI 傳入並傳回串流位置，不保存改動的 EBX、EDI。
 fd2_ani_decoder_chunk_palette_load_literal	asm	沒有暫存器間指令，形式本身（MOV EDI、MOV ECX、REP MOVSD、RET）編譯器的結構複製也會產生；判定依據是介面與位置：來源指標以 ESI 傳入並以前進後的 ESI 傳回、不保存 EDI，位址只存在 0x5276E 的派送表（由 0x36CBC 的組語分派），夾在 0x36AE7 與 0x36B0F 兩個組語函式之間。
 fd2_ani_decoder_chunk_palette_load_rle	asm	7 條換向指令都是 reg,r/m（0x36B0F 的 66 2B DB、0x36B12 的 2B C9、0x36B1E 的 66 3B DA 等）；LODSB、STOSB、REP STOSW、RCL 加 REP STOSB 是編譯器沒有的形式。0x36B23 與 0x36B32 各有 4 個 NOP 緊接在短的條件跳躍之後，是組譯器替往前的跳躍保留 6 byte 後縮短留下的填充。

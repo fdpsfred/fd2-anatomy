@@ -1,4 +1,0 @@
-key	class	target	basis	judge	note	range
-S:0003632d:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：要解除鎖定區域的起點線性位址	0003632d,00036331,00036335	agent	入口直接讀 [ESP+4]，加上第 2 個參數成為終點位址後推入，作為 fd2_dpmi_unlock_region 的第 2 個參數（區域另一端，含）；呼叫者如 0x3FAAA 推入資料位址 0x541B4、0x361B3 推入自己的第 1 個參數	
-S:00036331:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：區域的 byte 數	00036331,00036335,0003633b	agent	[ESP+8] 即入口 +8，與起點相加得終點位址；fd2_dpmi_unlock_region 以兩端皆含計算長度（共用尾段之前 0x3630A-0x3630C 較大端 − 基底 + 1），因此實際解除鎖定長度是本參數加 1；呼叫者如 0x3FAA8 推入 0x40、0x361B2 推入自己的第 2 個參數	
-S:00036336:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：要解除鎖定區域的起點線性位址	00036335,00036336,0003633a,0003633b	agent	0x36335 PUSH EAX 後 ESP 為入口 −4，[ESP+8] 即入口 +4；讀進 EBX 後推入，成為 fd2_dpmi_unlock_region 的第 1 個參數（區域一端，含）；EBX 沒有先保存就被改寫	

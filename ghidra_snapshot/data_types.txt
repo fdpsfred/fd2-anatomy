@@ -148,6 +148,94 @@ struct /crt_xi_init_entry | size=0x6 | align=0x1 | packing=disabled
     +0x000 | 0x1    | /byte | bDone_flag
     +0x001 | 0x1    | /byte | bPriority
     +0x002 | 0x4    | /void * | pInit_fnptr
+enum /fd2/ail/dll_flags | size=0x4
+    DLLMEM_ALLOC = 0x4
+    DLLMEM_USER = 0x2
+    DLLSRC_FILE = 0x0
+    DLLSRC_MEM = 0x1
+enum /fd2/ail/dllload_const | size=0x4
+    DLL_MAX_OBJECTS = 0xa
+    DLL_MAX_PAGES = 0x64
+    DLL_OBJECT_ALIGN = 0x10
+    DLL_OBJECT_SLACK = 0xf
+    LX_HEADER_OFFSET_POS = 0x3c
+enum /fd2/ail/dpmi_function | size=0x2
+    DPMI_ALLOC_DOS_MEMORY = 0x100
+    DPMI_FREE_DOS_MEMORY = 0x101
+    DPMI_LOCK_LINEAR_REGION = 0x600
+    DPMI_UNLOCK_LINEAR_REGION = 0x601
+enum /fd2/ail/file_error | size=0x4
+    FILE_CANT_READ_FILE = 0x5
+    FILE_CANT_WRITE_FILE = 0x4
+    FILE_DISK_FULL = 0x6
+    FILE_IO_ERROR = 0x1
+    FILE_NOT_FOUND = 0x3
+    FILE_NO_ERROR = 0x0
+    FILE_OUT_OF_MEMORY = 0x2
+enum /fd2/ail/lx_fixup_flags | size=0x1
+    ADDITIVE_FIXUP = 0x4
+    BIT32_ADDITIVE = 0x20
+enum /fd2/ail/lx_fixup_source | size=0x1
+    BIT32_OFFSET = 0x7
+    SRC_LIST_FLAG = 0x20
+struct /fd2/ail/lx_header | size=0xac | align=0x1 | packing=enabled
+    +0x000 | 0x4    | /uint | lxbw | signature "LX" and byte / word order
+    +0x004 | 0x4    | /uint | format_level
+    +0x008 | 0x4    | /uint | cpu_os_type
+    +0x00c | 0x4    | /uint | module_version
+    +0x010 | 0x4    | /uint | module_flags
+    +0x014 | 0x4    | /uint | module_num_of_pages
+    +0x018 | 0x4    | /uint | eip_object_num
+    +0x01c | 0x4    | /uint | eip
+    +0x020 | 0x4    | /uint | esp_object_num
+    +0x024 | 0x4    | /uint | esp
+    +0x028 | 0x4    | /uint | page_size
+    +0x02c | 0x4    | /uint | page_offset_shift
+    +0x030 | 0x4    | /uint | fixup_section_size
+    +0x034 | 0x4    | /uint | fixup_section_chksum
+    +0x038 | 0x4    | /uint | loader_section_size
+    +0x03c | 0x4    | /uint | loader_section_chksum
+    +0x040 | 0x4    | /uint | object_table_off
+    +0x044 | 0x4    | /uint | num_objects_in_module
+    +0x048 | 0x4    | /uint | object_page_table_off
+    +0x04c | 0x4    | /uint | object_iter_pages_off
+    +0x050 | 0x4    | /uint | resource_table_off
+    +0x054 | 0x4    | /uint | num_resource_table_entries
+    +0x058 | 0x4    | /uint | resident_name_table_off
+    +0x05c | 0x4    | /uint | entry_table_off
+    +0x060 | 0x4    | /uint | module_directives_off
+    +0x064 | 0x4    | /uint | num_module_directives
+    +0x068 | 0x4    | /uint | fixup_page_table_off
+    +0x06c | 0x4    | /uint | fixup_record_table_off
+    +0x070 | 0x4    | /uint | import_module_table_off
+    +0x074 | 0x4    | /uint | num_import_mod_entries
+    +0x078 | 0x4    | /uint | import_proc_table_off
+    +0x07c | 0x4    | /uint | per_page_chksum_off
+    +0x080 | 0x4    | /uint | data_pages_off
+    +0x084 | 0x4    | /uint | num_preload_pages
+    +0x088 | 0x4    | /uint | nonres_name_table_off
+    +0x08c | 0x4    | /uint | nonres_name_table_len
+    +0x090 | 0x4    | /uint | nonres_name_table_chksum
+    +0x094 | 0x4    | /uint | auto_ds_object_num
+    +0x098 | 0x4    | /uint | debug_info_off
+    +0x09c | 0x4    | /uint | debug_info_len
+    +0x0a0 | 0x4    | /uint | numinstance_preload
+    +0x0a4 | 0x4    | /uint | numinstance_demand
+    +0x0a8 | 0x4    | /uint | heapsize
+enum /fd2/ail/lx_object_flags | size=0x4
+    LX_OBJECT_READABLE = 0x1
+    LX_OBJECT_WRITABLE = 0x2
+struct /fd2/ail/lx_object_page_table_entry | size=0x8 | align=0x1 | packing=enabled
+    +0x000 | 0x4    | /uint | page_data_offset | page number in the data pages; shifted left by lx_header.page_offset_shift
+    +0x004 | 0x2    | /ushort | data_size | bytes of the page stored in the file
+    +0x006 | 0x2    | /ushort | flags
+struct /fd2/ail/lx_object_table_entry | size=0x18 | align=0x1 | packing=enabled
+    +0x000 | 0x4    | /uint | virtual_size | bytes the object occupies once loaded
+    +0x004 | 0x4    | /uint | reloc_base_addr
+    +0x008 | 0x4    | /fd2/ail/lx_object_flags | object_flags
+    +0x00c | 0x4    | /uint | page_table_index
+    +0x010 | 0x4    | /uint | num_page_table_entries | pages of the object
+    +0x014 | 0x4    | /uint | reserved_space
 enum /fd2/anim/ani_animation | size=0x4
     ANI_ATTRACT_INSERT_1_PART_1 = 0x4
     ANI_ATTRACT_INSERT_1_PART_2 = 0x5
@@ -1990,11 +2078,6 @@ enum /fd2/ui_menu/town_menu_option | size=0x4
     TOWN_MENU_MYSTERY_SHOP = 0x5
     TOWN_MENU_TAVERN = 0x0
     TOWN_MENU_WEAPON_SHOP = 0x1
-enum /fd2/util/dpmi_function | size=0x2
-    DPMI_ALLOC_DOS_MEMORY = 0x100
-    DPMI_FREE_DOS_MEMORY = 0x101
-    DPMI_LOCK_LINEAR_REGION = 0x600
-    DPMI_UNLOCK_LINEAR_REGION = 0x601
 enum /fd2/util/party_item_result | size=0x4
     PARTY_HAS_ITEM = 0x1
     PARTY_LACKS_ITEM = 0xffffffffffffffff

@@ -22,7 +22,8 @@ src 檔、主要 Ghidra 對象（函數名@位址）與相關資源檔，方便�
 | `save.md` | `save/save.c` | FD2.SAV 存讀寫 helper、4-slot 選擇器、checksum／加解密、FD2.TMP portrait roundtrip |
 | `rsrc.md` | `rsrc/rsrc.c` | `fd2_load_dat_resource` 統一 loader 與各章資源載入 |
 | `table.md` | `table/`（14 檔） | 資料表模組級索引：14 個 table .c ↔ data_fd2_* 表 ↔ Ghidra 位址 ↔ assets/tables；10 個 `fd2_get_*_entry` accessor |
-| `util.md` | `util/{misc,dpmi,noop}.c` | misc helper、party-roster helper、遊戲端 DPMI wrapper、固定 400ms 的 delay wrapper |
+| `util.md` | `util/{misc,noop}.c` | misc helper、party-roster helper、固定 400ms 的 delay wrapper |
+| `ail.md` | `ail/dllload.c` | 音效程式庫隨附的支援模組 `DLLLOAD.C`（vendor 的程式，以原廠名稱編進執行檔）：記憶體鎖定與 DOS 記憶體配置（`MEM_*`、`VMM_*`）、LX 驅動程式載入器（`DLL_*`）、整檔讀寫（`FILE_*`），以及遊戲與程式庫如何使用它 |
 
 模組拆分例外：`util` 模組拆成 `pathfind.md`（尋路）＋ `util.md`（其餘）；`ui_menu` 模組依檔案叢集
 拆成戰場側 `ui_menu.md` 與城鎮側 `town_menu.md`；`crt` 模組歸 `rebuild_info/crt/`；`life` 模組併入

@@ -8,7 +8,7 @@ suite, and wipes tests/OUT each run. This tool instead:
   - compiles life/main.c WITHOUT -Dmain so the entry stays `main` (the Watcom
     CRT cmain386 contract). The test build aliases that one file to fd2_main to
     coexist with testmain.c's own main(); the production EXE must NOT.
-  - links a src-only directive (ailv3.lib via F:, no fd2common.lib, + CRT)
+  - links a src-only directive (ailv3.lib via F: + CRT)
   - writes everything to its OWN dir (workspace/fd2_build/exe), so a test build
     can never clobber FD2.EXE and vice versa.
   - after a clean link, runs the hand-assembly instruction gate
@@ -87,11 +87,15 @@ CF = r"-bt=dos4g -fp5 -fpi87 -3s -ms -zp4 -i=include -i=F:\ailv3"
 # environment variable's options, so they win). Every tool that compiles src/ takes them from
 # file_cf(): this build, tools/fd2_play/build_replay.py, tools/compiler_id/compile.py; the
 # committed tests/build.bat is checked against it by tools/code_emit/build_test.py.
-#   util/dpmi.c  -4s: the original's six fd2_dpmi_* functions are the C compiler's output for
-#                486 instruction selection (identical to it byte for byte apart from CALL
-#                displacements; with -3s three of them differ). -4s and -5s give the same code
-#                for this file. Evidence: rebuild_info/original_compiler.md.
-FILE_CF = {"util/dpmi.c": "-4s"}
+#   ail/dllload.c  -4s: the sound library's support module DLLLOAD.C, which the vendor
+#                compiled apart from the game. With 486 instruction selection its 18 functions
+#                are the C compiler's output instruction for instruction (with -3s 13 of them
+#                differ; -4s and -5s give the same code for this file). The vendor also used the
+#                flat memory model (-mf), which only moves the initial values of two local
+#                arrays into the code segment; the build does not, because its verification
+#                tools take every byte of the code segment for code. Evidence:
+#                rebuild_info/original_compiler.md.
+FILE_CF = {"ail/dllload.c": "-4s"}
 
 
 def file_cf(rel):
@@ -100,9 +104,9 @@ def file_cf(rel):
     return FILE_CF.get(rel.replace("\\", "/"), "")
 
 # Link directive pieces. ailv3.lib from libs/ (mounted F:); CRT by full Watcom
-# path (D:). fd2common.lib deliberately absent -- src/util/dpmi.c + src/crt/crt.c
-# already define its 8 bare-name symbols (file objs satisfy them before any
-# library is pulled).
+# path (D:). What ailv3.lib needs from outside itself and the CRT -- the DLLLOAD.C module's
+# functions and its two hooks, and crt_equivalent_get_eflags(_thunk) -- is defined by
+# src/ail/dllload.c and src/crt/crt.c.
 AIL_LIB = r"F:\ailv3\ailv3.lib"
 CRT_LIBS = [r"D:\LIB386\DOS\CLIB3S.LIB",
             r"D:\LIB386\MATH387S.LIB",

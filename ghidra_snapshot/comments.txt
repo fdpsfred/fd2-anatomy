@@ -10237,7 +10237,7 @@ BGM track manager. Sets current_bgm_track_id_low @ 0x51A11 to track_id.
         If bgm_sequence_data_buf_ptr @ 0x53EE0 != NULL: AIL_stop_sequence.
         Load FDMUS.DAT[track_id] via fd2_load_dat_resource("FDMUS.DAT" @ 0x51A79,
           bgm_sequence_data_buf_ptr, track_id) -> writes into bgm_sequence_data_buf_ptr.
-        fd2_dpmi_lock_size(buf, last_resource_size) - DPMI-lock the loaded sequence.
+        VMM_lock(buf, last_resource_size) - DPMI-lock the loaded sequence.
         AIL_init_sequence(bgm_sequence_handle, buf, 0); AIL_start_sequence.
         Set initial volume + fade:
           bgm_enabled_flag @ 0x51E61 == 0  -> vol = 0, fade_ms = 0 (muted)
@@ -17897,292 +17897,239 @@ immediate return; no state mutation, no display, no dialog. Stack frame 4 (__CHK
 arg unused.
 
 === 00036107 [PLATE]
-87B chunk reader with mode-flag dispatch — used by LX module loader pipeline. callers=2 (xref sites 17), callees=3 (memcpy, lseek, read).
+DLL_read @ 0x36107
 
-ANSI-style 5-arg dispatcher: if mode_byte & 1 → memcpy(dest, base+offset, length) for in-memory copy; else → lseek(file, offset, SEEK_SET) + read(file, dest, length) for file-backed read. Returns length+offset (end position) for chained reads.
+Reads length bytes at offset srcoff of the module being loaded into dest,
+from one of two sources chosen by flags:
+  - DLLSRC_MEM set: src is the address of the module image in memory and
+    the bytes are copied with memcpy;
+  - DLLSRC_MEM clear: src is a file handle; lseek to srcoff, then read.
+Neither the seek nor the read is checked.
 
-Pool: crt; emit_action: emit_fd2_source. No lib byte_match — FD2-specific LX loader equivalent (not in Watcom CLIB3S nor MATH lib). Re-emit as part of FD2 rebuild source rather than link from vendor lib.
+Returns srcoff + length, the offset just past what was read, so that
+callers chain consecutive reads.
 
 === 0003615e [PLATE]
-fd2_ail_set_alloc_fnptr @ 0x3615E  (0 callers)
+MEM_use_malloc @ 0x3615E
 
-Replaces the AIL allocator hook data_ail_alloc_fnptr (0x52758) with
-new_fnptr and returns the hook that was installed before the call.
-The value is a 32-bit code pointer carried as uint32; nothing is
+Makes fn the allocator the library allocates through (MEM_alloc) and
+returns the allocator that was installed before the call. Nothing is
 validated or called here.
 
-The hook is statically initialised to malloc in the AIL library data
-and this function holds its only write. Nothing in the original
-references this function, so the hook stays at malloc for the whole
-run. The AIL loading and driver set-up routines and the LX module
-loader allocate through the hook.
-
-Probe-free in the original: the entry is MOV EAX,[0x52758], with no
-PUSH n / CALL __CHK, so stack checking is switched off around this
-one function.
+MEM_alloc is statically initialised to malloc and this function holds its
+only write. Nothing in the original calls this function, so the allocator
+stays malloc for the whole run.
 
 === 0003616e [PLATE]
-Get-and-set helper for the AIL internal de-allocator slot data_ail_free_fnptr (0x5275C).
-Body:
-  EAX = [0x5275C]                    -- read old free fnptr into return register
-  EDX = [ESP + 4]                     -- new fnptr from caller (1st stack arg)
-  [0x5275C] = EDX                     -- store new fnptr
-  RET                                 -- return old fnptr in EAX
-Effect: install a new AIL "free" function pointer and return the prior one (so a caller can
-restore it later or compare). The AIL_internal_* routines call through this slot to release
-memory; default value is the CRT free (0x37416). Value is a dword (32-bit pointer).
-Stack frame: none (no __CHK; raw register-passing). 1 stack param (new fnptr).
-0 callers in static xrefs (this is the API entry; the slot itself is consumed by
-AIL_internal_decommit_and_free and the AIL load/install routines that read 0x5275C as a data
-pointer). Paired with the alloc-slot helper @ 0x3615E which swaps data_ail_alloc_fnptr.
+MEM_use_free @ 0x3616E
+
+Makes fn the release function the library frees through (MEM_free) and
+returns the one that was installed before the call; the counterpart of
+MEM_use_malloc. MEM_free is statically initialised to free. Nothing in
+the original calls this function.
 
 === 0003617e [PLATE]
-AIL internal vendor allocator. ptr = (*fnptr_at_0x52758)(size); if (ptr) fd2_dpmi_lock_size(ptr, size); return ptr. The indirect-call slot defaults to CRT malloc; DPMI lock keeps the region resident so AIL ISR can touch it without page faults. cc=__cdecl, ESI callee-saved. 4 callers (install_driver_inner / dig_driver_setup_full / mdi_driver_setup_full / create_wave_synthesizer_inner). Pool: ail; emit_action: link_vendor_lib.
+MEM_alloc_lock @ 0x3617E
+
+Allocates size bytes through MEM_alloc and, when that succeeds, locks the
+block with VMM_lock so that the DPMI host never pages it out. The result
+of the lock is ignored.
+
+Returns the block, or NULL when the allocator returned NULL.
 
 === 000361a5 [PLATE]
-AIL internal vendor de-allocator. if (ptr) { fd2_dpmi_unlock_size(ptr, size); (*fnptr_at_0x5275c)(ptr); }. fnptr default = CRT free; DPMI unlock matches the lock in AIL_internal_alloc_and_commit. cc=__cdecl, ESI callee-saved. 7 callers (install_driver_inner / uninstall_driver_inner / dig_driver_setup_full / dig_driver_teardown / mdi_driver_setup_full / mdi_driver_teardown / destroy_wave_synthesizer_inner). Pool: ail; emit_action: link_vendor_lib.
+MEM_free_lock @ 0x361A5
+
+Releases a block obtained from MEM_alloc_lock: unlocks its size bytes with
+VMM_unlock, then frees it through MEM_free. size must be the size the
+block was allocated with. Does nothing when ptr is NULL.
 
 === 000361cc [PLATE]
-DPMI INT 31h function 0x100 (Allocate DOS Memory Block) wrapper.
-Parameters (stack __cdecl): param_1 = paragraph_count (size in 16-byte units), param_2 = out linear_address (segment*16), param_3 = out segment_word (real-mode segment for DOS), param_4 = out selector_handle. Returns bool: 1 = success, 0 = failure (CF set by DPMI host).
-Body:
-  local_3c = 0x100                                 -- DPMI fn 0x100
-  local_38 = param_1                                -- paragraphs requested
-  int386(0x31, &local_3c, &local_20)                -- INT 31h, regs in local_3c struct, out in local_20 struct
-  if (local_8 == 0):                                -- CF clear = success
-    *param_3 = local_20 << 0x10                     -- real-mode segment (high word of AX)
-    *param_2 = (local_20 & 0xFFFF) << 4             -- linear address = segment * 16
-    *param_4 = local_14 & 0xFFFF                    -- protected-mode selector handle
-    fd2_dpmi_lock_region(*param_3 >> 0xC, (param_1 * 0x10 + (*param_3 >> 0xC)) - 1)   -- lock pages: from page = linear>>12 to page = (linear + size_bytes - 1)>>12
-  return (local_8 == 0)
-Note: CF (carry flag) result returned by int386 via local_8. Used by AIL_internal driver setup paths to grab DOS-conventional-memory regions and lock them in physical memory.
-Stack frame uses local struct (no __CHK).
+MEM_alloc_DOS @ 0x361CC
+
+Allocates n_paras 16-byte paragraphs of DOS conventional memory with DPMI
+function 0x0100, for buffers a real-mode driver must reach.
+
+On success stores three views of the block:
+  *protected_ptr   = its linear address (segment * 16);
+  *segment_far_ptr = its real-mode far pointer, segment << 16, offset 0;
+  *selector        = the protected-mode selector, needed by MEM_free_DOS;
+and locks the block with VMM_lock_range.
+Only eax and ebx of the input register block are written; the other
+fields keep whatever the stack held, which function 0x0100 does not read.
+
+Returns 1 on success, 0 when the host reports failure (carry set); the
+three outputs are then left unwritten.
 
 === 00036255 [PLATE]
-DPMI INT 31h function 0x101 (Free DOS Memory Block) wrapper.
-Parameters (stack __cdecl): param_1 = unused (placeholder for symmetry with alloc), param_2 = unused, param_3 = selector_handle (low 16 bits used). void return.
-Body:
-  local_38[0] = 0x101                  -- DPMI fn 0x101
-  local_2c = param_3 & 0xFFFF          -- selector to free (in DX register slot)
-  int386(0x31, local_38, local_1c)     -- INT 31h; output regs discarded
-  return.
-Note: paired with fd2_dpmi_alloc_dos_memory @ 0x361CC. The first two params are unused remnants of a uniform 3-arg API surface. AIL_internal driver lifecycle releases the DOS memory blocks at shutdown.
-Stack frame uses local struct (no __CHK).
+MEM_free_DOS @ 0x36255
+
+Frees a block obtained from MEM_alloc_DOS with DPMI function 0x0101.
+Only selector is used; protected_ptr and segment_far_ptr are accepted so
+that the caller passes back the three values MEM_alloc_DOS gave it, and
+are not read. Only eax and edx of the input register block are written.
+The host's result is ignored.
 
 === 00036284 [PLATE]
-fd2_dpmi_lock_region @ 0x36284
+VMM_lock_range @ 0x36284
 
 Locks a linear memory region with DPMI function 0x0600 so that the host
 never pages it out.
 
-region_start, region_end: linear byte addresses of the two ends of the
-    region, both inclusive, in either order (compared unsigned). They are
-    byte addresses, not page numbers.
+p1, p2: linear byte addresses of the two ends of the region, both
+    inclusive, in either order (compared unsigned).
 
 The lower end is the base and the length is (higher end - lower end) + 1
-bytes, so a caller that passes (base, base + size) locks size + 1 bytes.
-The call takes the base in BX:CX and the length in SI:DI. Only eax, ebx,
-ecx, esi and edi of the input register block are written; edx and cflag
-keep whatever the stack held, which function 0x0600 does not read.
+bytes. The call takes the base in BX:CX and the length in SI:DI. Only
+eax, ebx, ecx, esi and edi of the input register block are written; edx
+and cflag keep whatever the stack held, which function 0x0600 does not
+read.
 
 Returns 1 when the host reports success (carry clear), 0 on failure.
 
-In the original, fd2_dpmi_unlock_region jumps into this function at
-0x362A7 and shares everything after the function number.
+In the original, VMM_unlock_range jumps into this function at 0x362A7 and
+shares everything after the function number.
 
 === 000362f1 [PLATE]
-fd2_dpmi_unlock_region @ 0x362F1
+VMM_unlock_range @ 0x362F1
 
 Unlocks a linear memory region with DPMI function 0x0601; the counterpart
-of fd2_dpmi_lock_region, with the same parameters, the same base and
-length arithmetic (both ends inclusive, either order) and the same input
+of VMM_lock_range, with the same parameters, the same base and length
+arithmetic (both ends inclusive, either order) and the same input
 register block, of which edx and cflag are left unwritten.
 
 Returns 1 when the host reports success (carry clear), 0 on failure.
 
 The original computes the base and length, stores the function number at
-0x3630D and then jumps to 0x362A7 inside fd2_dpmi_lock_region for the
-rest.
+0x3630D and then jumps to 0x362A7 inside VMM_lock_range for the rest.
 
 === 00036316 [PLATE]
-Size-based wrapper for fd2_dpmi_lock_region -- converts (base, size) args to the (start, end) form that lock_region expects.
-Parameters (stack __cdecl): param_1 = base linear address, param_2 = size in bytes.
-Body:
-  EAX = param_1 + param_2          -- end = base + size
-  EBX = param_1                     -- start = base
-  CALL fd2_dpmi_lock_region(start, end)
-  ADD ESP, 8
-  RET
-Return: tail-wrapper -- EAX carries fd2_dpmi_lock_region's result (1 on CF clear / success, 0 on failure) straight through to RET. Decompiler shows void only because no current caller consumes the value; src declares int return (return fd2_dpmi_lock_region(...)).
-Stack frame: none.
-Used by AIL_internal driver code and game code for locking variable-sized DPMI regions where the size (rather than end address) is known. Caller list spans both AIL_* and fd2_* scopes.
+VMM_lock @ 0x36316
+
+Locks the size bytes at start: VMM_lock_range(start, start + size). Both
+ends of a range are inclusive, so size + 1 bytes are locked.
+
+Returns what VMM_lock_range returns: 1 on success, 0 on failure.
 
 === 0003632d [PLATE]
-Size-based wrapper for fd2_dpmi_unlock_region -- converts (base, size) args to the (start, end) form that unlock_region expects.  Sibling of fd2_dpmi_lock_size @ 0x36316.
-Parameters (stack __cdecl): param_1 = base linear address, param_2 = size in bytes.
-Body:
-  EAX = param_1 + param_2          -- end = base + size
-  EBX = param_1                     -- start = base
-  CALL fd2_dpmi_unlock_region(start, end)
-  ADD ESP, 8
-  RET
-Return: tail-wrapper -- EAX carries fd2_dpmi_unlock_region's result (1 on CF clear / success, 0 on failure) straight through to RET (no instruction clobbers EAX between CALL and RET). Decompiler shows void only because no current caller consumes the value; src declares int return (return fd2_dpmi_unlock_region(...)).
-Stack frame: none.
-Used by AIL_internal driver code and game code for unlocking variable-sized DPMI regions at shutdown / resource release.
+VMM_unlock @ 0x3632D
+
+Unlocks the size bytes at start: VMM_unlock_range(start, start + size);
+the counterpart of VMM_lock, covering the same size + 1 bytes.
+
+Returns what VMM_unlock_range returns: 1 on success, 0 on failure.
 
 === 00036344 [PLATE]
-LX executable header introspection — verify MZ→LX wiring + aggregate object-table virtual sizes.
+DLL_size @ 0x36344
 
-Args:
-- arg0 (path / handle, overloaded): if mode_byte&1==0 → null-terminated path string to open;
-  if mode_byte&1==1 → caller-provided int file handle (open/close skipped).
-- mode_byte: bit0 = "use caller-provided handle, don't open/close" flag.
+Returns the number of bytes DLL_load needs for the output block of an LX
+module: the sum of the virtual sizes of its objects plus 15 bytes of
+alignment slack per object. Returns 0 when the file cannot be opened or
+the module does not carry the LX signature.
 
-Flow:
-1. if (mode_byte&1)==0: handle = open(path, 0x200); on -1 return 0.
-2. lx_chunk_read(handle, 0x3C, mode_byte, &e_lfanew, 4)   — 4-byte e_lfanew at MZ+0x3C (no MZ-magic check).
-3. lx_chunk_read(handle, e_lfanew, mode_byte, &magic, 2)  — 2-byte LX magic at e_lfanew.
-4. strcmp(&magic, [0x502f0]="LX")==0 ?  if mismatch: close(handle) UNCONDITIONALLY (ignores mode&1 — minor bug if caller supplied handle), then return 0.
-5. lx_chunk_read(handle, e_lfanew, mode_byte, &lx_header[0xAC], 0xAC) — re-read full LX header into local stack buffer.
-6. obj_tbl_file_off = e_lfanew + lx_header[+0x40]   (LX object_table_offset, relative).
-7. for i in 0..lx_header[+0x44]-1:                   (number_of_objects)
-       offset_after = lx_chunk_read(handle, obj_tbl_file_off, mode_byte, &rec[0x18], 0x18)
-       obj_tbl_file_off = offset_after
-       acc += rec[+0x00]                              (object virtual size per LX spec)
-8. if (mode_byte&1)==0: close(handle).
-9. return lx_header[+0x44]*15 + acc                   (num_objects*15 + Σ virtual_size).
+source, flags: with DLLSRC_MEM set, source is the address of the module
+    image in memory; otherwise it is a file name, opened read-only in
+    binary mode.
 
-Callers: crt_equivalent_lx_module_loader_3647b @ 0x3647b (1 caller, 1 call site at 0x364CC).
-Callees: open(0x3cd24), close(0x3d01c), strcmp(0x3cf70), crt_equivalent_lx_chunk_read_36107.
-
-Pool: crt; emit_action: emit_fd2_source. FD2-customized — does not byte-match any Watcom CRT
-__loadm-family obj. Return formula (num_obj*15 + Σvsize) is a project-specific aggregate
-(likely a sanity hash for LX validation), not a standard loader API result.
+Steps:
+  1. Read the 4-byte offset of the LX header at 0x3C of the MZ header (the
+     MZ signature is not checked).
+  2. Read 2 bytes there into cword, which starts as two spaces and two
+     zero bytes, and compare it with "LX" as a string. On a mismatch the
+     handle is closed without testing DLLSRC_MEM (with a memory source the
+     image address is passed to close) and 0 is returned.
+  3. Read the whole header, then every entry of the object table, adding
+     up virtual_size.
+  4. Close the file when the source is a file.
 
 === 0003647b [PLATE]
-LX/LE module loader — reads MZ→LX header, parses object table + page table + fixup records, writes loaded image into caller buffer or freshly allocated buffer.
+DLL_load @ 0x3647B
 
-Args (now 3-arg signature, was 2-arg in original Ghidra detect):
-- path / handle (overloaded by flags bit0): flags&1==0 → path string to open; flags&1==1 → caller handle.
-- flags: bit0=use-caller-handle (skip open/close);  bit2=alloc-via-[0x52758] (else use caller_buf).
-- caller_buf: output buffer pointer used only when flags&4==0. (When flags&4==1, caller_buf is ignored and overwritten by alloc result at [ESP+0x2d8].)
+Loads an LX module (a sound driver) into one memory block and applies its
+fixups, so that the block can be called at the module's entry point.
+Nothing in the original calls this function.
 
-Flow:
-1. handle = (flags&1) ? path : open(path, 0x200);  open==-1 → return 0.
-2. total_size = crt_equivalent_lx_header_reader_36344(path, flags)  — returns num_obj*15 + Σvsize.
-3. if (flags&4): caller_buf = (*[0x52758])(total_size); on null → close (if !flags&1), return 0.
-   else: caller_buf stays as caller-passed arg2.
-4. memset(caller_buf, 0, total_size).
-5. Re-read MZ e_lfanew (4B @ MZ+0x3C) + LX magic (2B @ e_lfanew); strcmp vs [0x502f0]="LX".
-   mismatch → close (if !flags&1), return 0.
-6. Re-read 0xAC LX header into stack buffer at [ESP+0x194].
-7. for obj_idx in 0..lx_header[+0x44]:                       (number_of_objects)
-       read 0x18-byte object record;
-       for page_idx in 0..obj[+0x10]:                        (num_pages per obj)
-           read 0x8-byte page-table entry;
-           if page_idx==0 && (obj.flags & 3)==3 && (caller_buf & 0xf)!=0 && obj_idx>0:
-               caller_buf += 0x10 - (alloc_base & 0xf)        (16-byte align between objects)
-           obj_base_table[obj_idx+1] = caller_buf;
-           page_file_off = (page_data_idx << shift) + page_data_base;
-           read min(remaining_obj_size, page_size) bytes into caller_buf;
-           caller_buf += that_size.
-8. Read 4-byte fixup_page_table[0] (first cumulative offset).
-9. for fixup_page_idx in 0..uStack_128:                      (number of fixup pages from header)
-       read next 4-byte cumulative offset → fixup record range = [prev, this);
-       for each fixup record:
-           read 1B src_type + 1B target_type;
-           validate: (src_type & 7)!=0;  !(target_type & 4 && !(target_type & 0x20));  !(src_type & 0x20);
-              on invalid → abort to LAB_000364f5 → close + return 0.
-           read 2B src_offset + 1B target_obj_idx + 2B target_disp;
-           if src_offset ≤ page_size_max:
-               write (obj_base_table[target_obj_idx] + target_disp) at page_buf[src_offset]  (32-bit relocation).
-10. close handle (if !flags&1).  Return caller_buf.
+source, flags: as for DLL_size.
+dll: the output block, when flags has DLLMEM_ALLOC clear. With
+    DLLMEM_ALLOC set it is ignored and the block is allocated through
+    MEM_alloc with the size DLL_size returns.
 
-Callers: 0 (dead — Watcom CRT brings in __loadm-family obj as part of CLIB3S overlay/dynamic-load chain; FD2's static-link single-LE never invokes runtime LE loading).
-Callees: open(0x3cd24), close(0x3d01c), memset(0x375c0), strcmp(0x3cf70), crt_equivalent_lx_chunk_read_36107, crt_equivalent_lx_header_reader_36344, plus indirect call dword ptr [0x52758] (alloc).
-Note: Ghidra call-graph also lists "malloc @ 0x36d16" — this is from data-flow analysis of the [0x52758] indirection target, not a direct call site.
+Returns the output block, or NULL when the file cannot be opened, the
+allocation fails, the LX signature is missing or a fixup record is of a
+kind the loader does not apply. On every failure after the open, the file
+is closed when the source is a file; a block allocated here is not freed.
 
-Pool: crt; emit_action: emit_fd2_source. FD2-specific FIXUPP record validation (src_type bit-pattern + 16-byte inter-object alignment skip on flag-3 objects) — does not byte-match any public Watcom __lxload obj.
+Steps:
+  1. Clear the block (DLL_size bytes) and read the LX header as DLL_size
+     does.
+  2. For every object, read its pages one after another into the block.
+     At the first page of an object that is both readable and writable
+     and is not the first object, the write position is moved up when it
+     is not on a 16-byte boundary; the amount is 16 minus the low 4 bits
+     of the block's own address, not of the write position. Each page
+     contributes its data_size bytes, or what remains of the object's
+     virtual size when that is less. The start of every object and of
+     every page is recorded: the start of object number n in entry n of
+     a 10-entry table (objects count from 1, so 9 objects fit) and 100
+     pages at most; neither limit is checked.
+  3. Walk the fixup page table. For each page with fixup records, read
+     the records until the next page's records begin: source type, target
+     flags, 16-bit source offset, 8-bit target object number and 16-bit
+     target offset. A record whose source type has none of the low
+     three bits set, that has an additive value which is not 32 bits wide,
+     or that carries a source list ends the load with NULL. Otherwise the dword at (page start + source offset) receives
+     (start of the target object + target offset), unless the source
+     offset is greater than the page size.
 
 === 000368fa [PLATE]
-Reads dword global at 0x52754 (data_ail_last_error_code) into EAX and returns. 6-byte getter.
+FILE_error @ 0x368FA
 
-Body:
-  MOV EAX, [0x52754]
-  RET
-
-Returns *(dword *)data_ail_last_error_code. Stack frame: none. 0 static callers — likely reached via function pointer (AIL hook table or vendor-internal indirection); companion to neighbouring 0x52758 / 0x5275C swap helpers but reads a separate global.
-
-Pool: ail (vendor getter for AIL last-error code). Renamed from placeholder fd2_get_word_global_52754 during D6 plate-refine sweep.
+Returns why the last FILE_size, FILE_read, FILE_write or FILE_append call
+failed (enum file_error); FILE_NO_ERROR when it succeeded.
 
 === 00036900 [PLATE]
-Returns the file size in bytes for a given path; writes an error code to data_ail_last_error_code (dword global at 0x52754) on failure.
+FILE_size @ 0x36900
 
-Parameters (stack __cdecl): param_1 = char * file path. Returns uint = file size, or 0xFFFFFFFF on error.
-
-Algorithm:
-  data_ail_last_error_code = 0
-  fd = open(path, O_RDONLY|0x200)        ; 0x200 = O_BINARY in Watcom
-  if (fd == -1):
-    data_ail_last_error_code = 3        ; open failed
-    return -1
-  size = filelength(fd)
-  if (size == -1):
-    data_ail_last_error_code = 5        ; filelength failed
-  close(fd)
-  return size
-
-Error code values: 0 = ok, 3 = open failed, 5 = filelength failed. Same global read by ail_get_last_error_code @ 0x368FA.
-
-Pool: ail (vendor helper exclusively called from AIL_internal_install_DIG_driver_file_inner / AIL_internal_install_MDI_driver_file_inner / AIL_internal_load_file_to_memory). Renamed from placeholder fd2_filesize_path during D6 plate-refine sweep.
+Returns the length in bytes of the file named filename, or -1 when it
+cannot be opened (error FILE_NOT_FOUND) or its length cannot be read
+(error FILE_CANT_READ_FILE).
 
 === 00036955 [PLATE]
-AIL internal vendor file loader. Loads filename into buf (or vendor-alloc'd buffer if buf==NULL); on any failure clears buf via fnptr_at_0x5275c (free) and sets AIL_LAST_ERROR dword at 0x52754 to one of: 2=alloc-failed / 3=file-not-found-or-open-failed / 5=short-read. On success returns the buffer, otherwise 0. cc=__cdecl, ESI+EDI callee-saved. 2 callers (install_DIG_driver_file_inner / install_MDI_driver_file_inner). Pool: ail; emit_action: link_vendor_lib.
+FILE_read @ 0x36955
+
+Reads the whole file named filename into memory.
+
+dest: the buffer to read into, which must hold the whole file; or NULL to
+    have a buffer of the file's length allocated through MEM_alloc.
+
+Returns the buffer, or NULL on failure, with the reason left for
+FILE_error: FILE_NOT_FOUND when FILE_size fails (also when it failed
+reading the length) or the file cannot be opened,
+FILE_OUT_OF_MEMORY when the allocation fails, FILE_CANT_READ_FILE when
+fewer bytes than the file's length are read. When the second open or the
+read fails the buffer is released through MEM_free even if the caller
+supplied it; after a short read the file is left open.
 
 === 00036a02 [PLATE]
-AIL helper: create new file and write buffer payload in one shot.
+FILE_write @ 0x36A02
 
-Parameters (stack __cdecl): filename (char*), buf (void*), len (uint). Returns int (1=success, 0=failure). Side-effect: stores AIL error code into data_ail_last_error_code @ 0x52754 (0=ok, 4=open or write IO error, 6=short write).
+Writes the len bytes at buf to the file named filename, creating it or
+replacing its contents.
 
-Algorithm:
-  data_ail_last_error_code = 0
-  fd = open(filename, 0x262, 0x180)
-       // flags 0x262 selects create-and-truncate semantics for write
-       // mode 0x180 = 0600 (POSIX-style rw for owner; ignored on DOS host)
-  if (fd == -1)                   { errno=4; return 0; }
-  n = write(fd, buf, len)
-  if (n == 0xFFFFFFFF)            { errno=4; return 0; }
-  if (n != len)                   { errno=6; return 0; }   // short write
-  close(fd)
-  return 1
-
-Stack frame: PUSH ESI / POP ESI; no locals. Caller cleans 0xC bytes (3 dwords).
-
-Callers: none observed. 0 direct xref, 0 LE FIXUP target. Vendor AIL .obj entry retained by Watcom linker even though FD2 does not invoke it (no dead-code-elimination). Sibling at 0x36A71 is the "open existing / append" variant. Pairs with data_ail_last_error_code reads by other AIL entries.
-
-emit_action: link_vendor_lib (AIL .obj byte-preserve).
+Returns 1 on success, 0 on failure, with the reason left for FILE_error:
+FILE_CANT_WRITE_FILE when the file cannot be created or the write fails,
+FILE_DISK_FULL when fewer than len bytes are written. After a failed or
+short write the file is left open.
 
 === 00036a71 [PLATE]
-AIL helper: open *existing* file with truncate semantics and overwrite with buffer payload.
+FILE_append @ 0x36A71
 
-Parameters (stack __cdecl): filename (char*), buf (void*), len (uint). Returns int (1=success, 0=failure). Side-effect: stores AIL error code into data_ail_last_error_code @ 0x52754 (0=ok, 3=file not found / open error, 4=write IO error, 6=short write).
+Appends the len bytes at buf to the existing file named filename.
 
-Algorithm:
-  data_ail_last_error_code = 0
-  fd = open(filename, 0x212)   // 2-arg form: no mode pushed → O_CREAT NOT set
-                                // flags 0x212 truncate-existing flavour (no creat)
-  if (fd == -1)                  { errno=3; return 0; }   // distinct code 3 vs sibling's 4
-  n = write(fd, buf, len)
-  if (n == 0xFFFFFFFF)           { errno=4; return 0; }
-  if (n != len)                  { errno=6; return 0; }
-  close(fd)
-  return 1
-
-Stack frame: PUSH ESI / POP ESI; no locals. Caller cleans 0xC bytes (3 dwords). open() pushes only 2 args (file, flags); 0x8 cleanup vs sibling's 0xC.
-
-Callers: none observed. 0 direct xref, 0 LE FIXUP target. Vendor AIL .obj entry retained by Watcom linker even though FD2 does not invoke it. Sibling at 0x36A02 is the "create new file" variant (uses 3-arg open with O_CREAT|mode=0x180). Error-code domain (3/4/6) shared with other AIL helpers via data_ail_last_error_code.
-
-emit_action: link_vendor_lib (AIL .obj byte-preserve).
+Returns 1 on success, 0 on failure, with the reason left for FILE_error:
+FILE_NOT_FOUND when the file cannot be opened, FILE_CANT_WRITE_FILE when
+the write fails, FILE_DISK_FULL when fewer than len bytes are written.
+After a failed or short write the file is left open.
 
 === 00036ae7 [PLATE]
 FD2 ANI decoder chunk handler: fill the entire 768-byte palette area with one byte value broadcast.
@@ -19616,21 +19563,21 @@ Standard non-overlap-safe block copy: ECX=n; PUSH ES + MOV ES,DS for flat select
 Pool: crt; emit_action: link_vendor_lib (Watcom 9.5a CLIB3S resolves at link time; source_libs in rebuild_info/crt/lookup_9.5a.json).
 
 === 0003cc00 [PLATE]
-Watcom CRT public symbol `lseek`. 75B body, callers=6 (__doclose, __flush, fseek, tell, filelength, crt_equivalent_lx_chunk_read_36107), callees=1 (_set_errno).
+Watcom CRT public symbol `lseek`. 75B body, callers=6 (__doclose, __flush, fseek, tell, filelength, DLL_read), callees=1 (_set_errno).
 
 POSIX-style lseek over DOS INT 21h AH=42h: BX=fd, AL=whence(0/1/2), CX:DX=offset_high:low, returns DX:AX=new_offset_high:low. Result stored in stack local [EBP-4] as 32-bit. RCL+ROR trick checks CF (DOS error indicator) folded into sign bit; if set, MOVZX AX→errno_code, CALL _set_errno(errno), return -1. Otherwise return the stored offset.
 
 Pool: crt; emit_action: link_vendor_lib (Watcom 9.5a CLIB3S resolves at link time; source_libs in rebuild_info/crt/symbol_inventory.md).
 
 === 0003cc4b [PLATE]
-Watcom CRT public symbol `read`. 217B body, callers=2 (crt_equivalent_lx_chunk_read_36107, AIL_internal_load_file_to_memory), callees=3 (__IOMode, __get_errno_ptr, _set_errno).
+Watcom CRT public symbol `read`. 217B body, callers=2 (DLL_read, FILE_read), callees=3 (__IOMode, __get_errno_ptr, _set_errno).
 
 POSIX-style read: __IOMode(fd) fetches mode flags. EAX==0 → errno=EINVAL(4)+ret -1; bit 0 clear (not opened for read) → errno=EACCES(6)+ret -1; bit 6 set (binary mode) → INT 21h AH=3F single-shot bulk read, CF check via RCL+ROR sign trick + _set_errno on err + ret -1 / ret count; else (text mode, bit 6 clear) → chunked-loop INT 21h AH=3F into temp, byte-wise scan with CR (0x0D) stripped + EOF Z (0x1A) early-terminate, accumulator EBX = effective post-translation length; loop while remaining > 0 and not text-EOF flag bit 0x20.
 
 Pool: crt; emit_action: link_vendor_lib (Watcom CLIB3S 9.5a resolves at link time; source_libs in rebuild_info/crt_lookup_9.5a.json).
 
 === 0003cd24 [PLATE]
-Watcom CRT public symbol `open`. 31B body, callers=6 (engine + crt_equivalent_lx_*), callees=1 (sopen).
+Watcom CRT public symbol `open`. 31B body, callers=6 (DLL_load, DLL_size, FILE_append, FILE_read, FILE_size, FILE_write), callees=1 (sopen).
 
 POSIX open thin wrapper: forwards (path, oflag, share=0=SH_COMPAT, mode) to sopen. LEA EAX,[EBP+0x10] / ADD EAX,4 / MOV EAX,[EAX-4] is varargs-style mode fetch (mode is 3rd stack arg, only consumed when O_CREAT is in oflag).
 
@@ -19662,7 +19609,7 @@ byte_match: no match against 1548-obj dedup pool — likely strcmp variant from 
 Zero xref: FD2 may inline strcmp at call sites or use a different variant; linker leftover.
 
 === 0003cf70 [PLATE]
-Watcom CRT public symbol `strcmp`. 172B body, callers=2 (crt_equivalent_lx_header_reader_36344, crt_equivalent_lx_module_loader_3647b), callees=0.
+Watcom CRT public symbol `strcmp`. 172B body, callers=2 (DLL_size, DLL_load), callees=0.
 
 ANSI strcmp via SWAR byte-zero detection. Per-4-byte chunk: load both, XOR compare, detect zero byte via classic Watcom idiom `(chunk + 0xFEFEFEFF) & ~chunk & 0x80808080`. Loop unrolled 4x per iteration (16 bytes per pass). Byte mismatch handler at +0x83 (0x3cff3) does sequential byte-by-byte comparison to compute -1 / +1 sign with SBB EAX,EAX + OR AL,1. Equal-and-NUL-found path returns 0 via SUB EAX,EAX.
 
@@ -19673,7 +19620,7 @@ byte_match: f8ea754154cb__strcmp.obj x CLIB3S 9.5/9.5a/9.5b/9.5c (4 versions ide
 Pool: crt; emit_action: link_vendor_lib (Watcom 9.5a CLIB3S resolves at link time; source_libs in rebuild_info/crt/lookup_9.5a.json).
 
 === 0003d01c [PLATE]
-Watcom CRT public symbol `close`. 58B body, callers=5 (engine + crt_equivalent_lx_* + __doclose + AIL load + fd2_filesize), callees=2 (__SetIOMode, __get_errno_ptr).
+Watcom CRT public symbol `close`. 58B body, callers=7 (DLL_load, DLL_size, FILE_append, FILE_read, FILE_size, FILE_write, __doclose), callees=2 (__SetIOMode, __get_errno_ptr).
 
 POSIX close via DOS INT 21h AH=3Eh: BX=fd, INT 21h, CF check via RCL+ROR sign trick. On success: __SetIOMode(fd, 0) clears Watcom IO-mode table entry, return 0. On CF error: __get_errno_ptr -> set errno=EINVAL(4), return -1.
 
@@ -19687,7 +19634,7 @@ POSIX-style filelength via 3 lseek calls: save current pos = lseek(fd,0,SEEK_CUR
 Pool: crt; emit_action: link_vendor_lib (Watcom 9.5a CLIB3S resolves at link time; source_libs in rebuild_info/crt_lookup_9.5a.json).
 
 === 0003d095 [PLATE]
-Watcom CRT public symbol `write`. 473B body, 3 callers (fwrite, AIL_internal_write_buffer_to_file_create, AIL_internal_write_buffer_to_file_truncate), callees=5 (__IOMode, __STKOVERFLOW, __get_errno_ptr, _set_errno, stackavail).
+Watcom CRT public symbol `write`. 473B body, 3 callers (fwrite, FILE_write, FILE_append), callees=5 (__IOMode, __STKOVERFLOW, __get_errno_ptr, _set_errno, stackavail).
 
 POSIX write: __IOMode(fd) → 0 errno=EINVAL(4)+ret -1; bit 1 clear (not opened for write) → errno=EACCES(6)+ret -1; bit 7 set (append mode) → INT 21h AH=42h AL=2 SEEK_END to position fd at EOF first. Then dual-path:
 
@@ -20989,7 +20936,7 @@ Watcom 9.5a compiler alignment NOPs. 12-byte block: 6-byte `8D 80 00 00 00 00` (
 === 000416f0 [PLATE]
 DPMI unlock complement for DIG mixer: unlocks code region 0x3fdb0..0x416f0 (AIL_internal_init_clock_globals + neighbourhood) and 9 mixer state globals (0x5360c size 0x80, 0x5368c, 0x543b0/b4/b8/bc/c0/c4/d0 each 4 bytes). Idempotent — guarded by DAT_00053690 sentinel.
 
-Reachability: address 0x416f0 is referenced as the end-of-region argument in DPMI lock_region/unlock_region paired calls inside `AIL_internal_init_clock_globals @ 0x3fdb0` (sites 0x3fdbe `PUSH 0x416f0; PUSH 0x3fdb0; CALL fd2_dpmi_lock_region @ 0x36284` and 0x416fe `PUSH 0x416f0; PUSH 0x3fdb0; CALL fd2_dpmi_unlock_region @ 0x362f1`). Real entry is 16-byte aligned at 0x416f0; the preceding 12 bytes (0x416e4..0x416ef) are Watcom 9.5a compiler alignment-padding NOPs (6-byte `LEA EAX,[EAX+0]` + 6-byte `LEA EDX,[EDX+0]`) reclassified as `binary_artifact_align_nop_416e4` per pool_routing.md NOP encoding table.
+Reachability: address 0x416f0 is referenced as the end-of-region argument in DPMI lock_region/unlock_region paired calls inside `AIL_internal_init_clock_globals @ 0x3fdb0` (sites 0x3fdbe `PUSH 0x416f0; PUSH 0x3fdb0; CALL VMM_lock_range @ 0x36284` and 0x416fe `PUSH 0x416f0; PUSH 0x3fdb0; CALL VMM_unlock_range @ 0x362f1`). Real entry is 16-byte aligned at 0x416f0; the preceding 12 bytes (0x416e4..0x416ef) are Watcom 9.5a compiler alignment-padding NOPs (6-byte `LEA EAX,[EAX+0]` + 6-byte `LEA EDX,[EDX+0]`) reclassified as `binary_artifact_align_nop_416e4` per pool_routing.md NOP encoding table.
 
 Note: the 0x416f0 address operand functions as both (a) end address of the DPMI lock range covering code 0x3fdb0..0x416f0 (= up to but not including this fn's entry) and (b) the real entry of this fn itself. The lock range thus excludes this fn body — the unlock helper itself is not page-locked.
 
@@ -21794,7 +21741,7 @@ Watcom 9.5a compiler alignment NOPs. 10-byte block: 6-byte `8D 80 00 00 00 00` (
 === 00045030 [PLATE]
 DPMI unlock complement of AIL_internal_init_mdi_state_arrays @ 0x41dc0 — unlocks MDI state-arrays code region 0x41dc0..0x45030 + 12 data slots (0x53698 / 0x53718 / 0x543d4 / 0x543d8 / 0x543dc / 0x543e0 / 0x543e4 / 0x543e8 / 0x543ec / 0x543f0 / 0x543f4 / 0x543f8 / 0x543fc). Idempotent — guarded by DAT_0005371c sentinel.
 
-Reachability: address 0x45030 is referenced as the end-of-region argument in `PUSH 0x45030; PUSH 0x41dc0; CALL fd2_dpmi_lock_region` at 0x41dce inside `AIL_internal_init_mdi_state_arrays @ 0x41dc0` (same pattern as dpmi_unlock_dig_mix). Real entry @ 0x45030 (16-byte aligned). The preceding 10 bytes (0x45026..0x4502f) are Watcom 9.5a compiler alignment-padding NOPs (6-byte `LEA EAX,[EAX+0]` + 4-byte `LEA EDX,[EDX+0]`) reclassified as `binary_artifact_align_nop_45026`. The 0x45030 operand functions as both the DPMI lock-region end address and the real entry of this unlock helper itself.
+Reachability: address 0x45030 is referenced as the end-of-region argument in `PUSH 0x45030; PUSH 0x41dc0; CALL VMM_lock_range` at 0x41dce inside `AIL_internal_init_mdi_state_arrays @ 0x41dc0` (same pattern as dpmi_unlock_dig_mix). Real entry @ 0x45030 (16-byte aligned). The preceding 10 bytes (0x45026..0x4502f) are Watcom 9.5a compiler alignment-padding NOPs (6-byte `LEA EAX,[EAX+0]` + 4-byte `LEA EDX,[EDX+0]`) reclassified as `binary_artifact_align_nop_45026`. The 0x45030 operand functions as both the DPMI lock-region end address and the real entry of this unlock helper itself.
 
 cc=__cdecl. Pool: ail; emit_action: link_vendor_lib.
 
@@ -21823,7 +21770,7 @@ Boundary merge: pre-audit Ghidra labelled this as 0x45120 (4 B) + 0x45124
 (504 B) — two separate items. Merged into a single uint32[127] array.
 
 === 00045320 [PLATE]
-One-shot DPMI lock for wave-synth ISR-callable code region 0x45320..0x45c9d (this fn + wave_synth_dispatch_midi_status + wave_synth_handle_midi + create/destroy_wave_synthesizer_inner). Guarded by BYTE_ARRAY_00053720[0xc] sentinel (==0 first call → fd2_dpmi_lock_region + set sentinel=1; subsequent calls fast-return). Required so wave-synth code stays paged-in during hardware-timer interrupts. Sole caller: AIL_internal_create_wave_synthesizer_inner. Pool: ail; emit_action: link_vendor_lib.
+One-shot DPMI lock for wave-synth ISR-callable code region 0x45320..0x45c9d (this fn + wave_synth_dispatch_midi_status + wave_synth_handle_midi + create/destroy_wave_synthesizer_inner). Guarded by BYTE_ARRAY_00053720[0xc] sentinel (==0 first call → VMM_lock_range + set sentinel=1; subsequent calls fast-return). Required so wave-synth code stays paged-in during hardware-timer interrupts. Sole caller: AIL_internal_create_wave_synthesizer_inner. Pool: ail; emit_action: link_vendor_lib.
 
 === 00045348 [PLATE]
 Wave-synth controller-state writer (mirror of AIL_internal_sequence_controller_write but for wave synth's own state). Switch on status (0xC0=program / 0xE0=pitchbend lo+hi / 0xB0=control with 0x5B/0x5D/0x6E/0x6F/0x70/0x72/0x77/0x40/0x01/0x06/0x07/0x0A/0x0B etc.); writes value at channel-specific offset. Caller: AIL_internal_wave_synth_handle_midi (cluster_member). cc=__cdecl. Pool: ail; emit_action: link_vendor_lib.
@@ -29019,8 +28966,8 @@ LX module-format magic string "LX". Used by Watcom CRT internals to
 detect LX-format DOS executables / DLLs at load time.
 
 Callers (2):
-  crt_equivalent_lx_module_loader_3647b  @ 0x36569  [DATA]  — magic compare
-  crt_equivalent_lx_header_reader_36344  @ 0x363D1  [DATA]  — header check
+  DLL_load  @ 0x36569  [DATA]  — magic compare
+  DLL_size  @ 0x363D1  [DATA]  — header check
 
 Boundary split from prior 0x502E8 byte[12].
 
@@ -29518,10 +29465,10 @@ AIL INI parser keyword "DMA_16_bit\0". size=11B (incl NUL). caller: AIL_internal
 AIL error message "Corrupted .INI file\n". size=21B (incl NUL). caller: AIL_internal_API_read_INI_inner @0x0003f5bc/c1 [READ+DATA] — copied 20-char message into AIL last_error buffer at DAT_000541f4 when MILES.INI parse yields empty DRIVER or DEVICE values. Copied as 5×u32 + 1×byte. caller_pool=ail. data_kind=vendor_string (err_msg). emit_action=link_vendor (string lives inside AIL3.LIB; preserve at relink, do not regenerate).
 
 === 0005120c [PRE]
-AIL error message "Insufficient memory for driver descriptor\n". size=43B (incl NUL). caller: AIL_internal_install_driver_inner @0x0003f61d/22 [READ+DATA] — copied into AIL last_error buffer at DAT_000541f4 when AIL_internal_alloc_and_commit(0x28) returns NULL. Copied as 10×u32 + 1×u16 + 1×byte. caller_pool=ail. data_kind=vendor_string (err_msg). emit_action=link_vendor (string lives inside AIL3.LIB; preserve at relink, do not regenerate).
+AIL error message "Insufficient memory for driver descriptor\n". size=43B (incl NUL). caller: AIL_internal_install_driver_inner @0x0003f61d/22 [READ+DATA] — copied into AIL last_error buffer at DAT_000541f4 when MEM_alloc_lock(0x28) returns NULL. Copied as 10×u32 + 1×u16 + 1×byte. caller_pool=ail. data_kind=vendor_string (err_msg). emit_action=link_vendor (string lives inside AIL3.LIB; preserve at relink, do not regenerate).
 
 === 00051237 [PRE]
-AIL error message "Insufficient low memory\n". size=25B (incl NUL). caller: AIL_internal_install_driver_inner @0x0003f657/5c [READ+DATA] — copied into AIL last_error buffer at DAT_000541f4 when fd2_dpmi_alloc_dos_memory fails (DPMI DOS-mem alloc for driver image). Copied as 6×u32 + 1×byte. caller_pool=ail. data_kind=vendor_string (err_msg). emit_action=link_vendor (string lives inside AIL3.LIB; preserve at relink, do not regenerate).
+AIL error message "Insufficient low memory\n". size=25B (incl NUL). caller: AIL_internal_install_driver_inner @0x0003f657/5c [READ+DATA] — copied into AIL last_error buffer at DAT_000541f4 when MEM_alloc_DOS fails (DPMI DOS-mem alloc for driver image). Copied as 6×u32 + 1×byte. caller_pool=ail. data_kind=vendor_string (err_msg). emit_action=link_vendor (string lives inside AIL3.LIB; preserve at relink, do not regenerate).
 
 === 00051250 [PRE]
 AIL driver-type signature "AIL3DIG\0". size=8B (incl NUL). caller: AIL_internal_install_driver_inner @0x0003f68d [DATA xref] — strnicmp(driver_image, "AIL3DIG", 7) to detect DIG (digital sample) driver image; on match sets descriptor[4]=0. caller_pool=ail. data_kind=vendor_string (signature). emit_action=link_vendor (string lives inside AIL3.LIB; preserve at relink, do not regenerate).
@@ -29566,7 +29513,7 @@ Referenced by:
   0x40C62 MOV ESI,0x51334 (AIL_internal_dig_driver_setup_full)
 
 === 00051354 [PRE]
-AIL error message "Could not allocate build buffer\n". size=33B (incl NUL). caller: AIL_internal_dig_driver_setup_full @0x00040d66/6f [READ+DATA] — copied into last_error buffer at DAT_000541f4 when AIL_internal_alloc_and_commit for the mixer build buffer (size = (ptr[4]/ptr[0x10])*4 bytes) returns NULL. caller_pool=ail. data_kind=vendor_string (err_msg). emit_action=link_vendor (string lives inside AIL3.LIB; preserve at relink, do not regenerate).
+AIL error message "Could not allocate build buffer\n". size=33B (incl NUL). caller: AIL_internal_dig_driver_setup_full @0x00040d66/6f [READ+DATA] — copied into last_error buffer at DAT_000541f4 when MEM_alloc_lock for the mixer build buffer (size = (ptr[4]/ptr[0x10])*4 bytes) returns NULL. caller_pool=ail. data_kind=vendor_string (err_msg). emit_action=link_vendor (string lives inside AIL3.LIB; preserve at relink, do not regenerate).
 
 === 00051378 [PLATE]
 data_ail_string_err_cannot_alloc_sample_structures_51378 - Miles AIL error message, copied into the AIL last-error buffer (0x541F4) with REP MOVSD: "Could not allocate SAMPLE structures\n" (38 bytes with the NUL).
@@ -29871,7 +29818,7 @@ Referenced by:
   0x4487E PUSH 0x5166c (AIL_internal_install_timbre_inner)
 
 === 000516a0 [PRE]
-AIL error message "Insufficient memory for HWAVE descriptor\n". size=42B (incl NUL, trailing align fill). caller: AIL_internal_create_wave_synthesizer_inner @0x00045afc/b01 [READ+DATA] — copied into last_error buffer at DAT_000541f4 when AIL_internal_alloc_and_commit(0x65c) for HWAVE descriptor returns NULL. caller_pool=ail. data_kind=vendor_string (err_msg). emit_action=link_vendor (string lives inside AIL3.LIB; preserve at relink, do not regenerate).
+AIL error message "Insufficient memory for HWAVE descriptor\n". size=42B (incl NUL, trailing align fill). caller: AIL_internal_create_wave_synthesizer_inner @0x00045afc/b01 [READ+DATA] — copied into last_error buffer at DAT_000541f4 when MEM_alloc_lock(0x65c) for HWAVE descriptor returns NULL. caller_pool=ail. data_kind=vendor_string (err_msg). emit_action=link_vendor (string lives inside AIL3.LIB; preserve at relink, do not regenerate).
 
 === 000516cc [PRE]
 Watcom CRT error message "Floating-point support not loaded\r\n". size=36B (35 chars + NUL). caller: __FpAbort @0x00046b43 [DATA] — PUSHed as arg1 to __exit_with_msg (Watcom CLIB3S abort thunk used when __prtf encounters a %f/%e/%g specifier but the FP module is not linked). caller_pool=crt. data_kind=vendor_string (err_msg). emit_action=link_vendor_lib (Watcom v2 RTL — likely fpabort.obj / null_fp.obj from CLIB3S; resolves at link time). Following this string at 0x516f0 onwards (TZ, acos, asin, sqrt, exp, cosh, sinh, pow, ...) are Watcom math-function-name strings used by __math_error / fmath errno handlers — separate data items.
@@ -33583,7 +33530,7 @@ Used by: fd2_chapter_event_handler_3a__unref_pickup @ 0x354F0 — dispatch idx 0
 System=chapter (unref chapter event handler inline tile-attribute item-id table). Emit: emit_c_const byte[5] = {0x1D, 0x2B, 0x33, 0x3D, 0x47}.
 
 === 00052753 [PRE]
-byte alignment padding between data_fd2_chapter_event_handler_3a_pickup_item_id_table_inline @ 0x5274E (ends 0x52752) and 4-byte-aligned dword data_ail_last_error_code @ 0x52754.
+byte alignment padding between data_fd2_chapter_event_handler_3a_pickup_item_id_table_inline @ 0x5274E (ends 0x52752) and 4-byte-aligned dword disk_err @ 0x52754.
 
 Byte: 00  (1 × 0x00, .object2, address 0x52753)
 No xref. Compiler-emitted padding to align next AIL dword on 4-byte boundary (0x52754 % 4 == 0).
@@ -33595,13 +33542,13 @@ dword AIL last-error code (writable .data) — AIL vendor common error variable.
 
 Initial value: 0x00000000. Written by AIL internal routines to one of:
   0  no error (normal state / per-call reset)
-  2  alloc-failed (memory allocation via data_ail_alloc_fnptr returned NULL)
+  2  alloc-failed (memory allocation via MEM_alloc returned NULL)
   3  file-not-found / open-failed (ail_filesize_path or load_file_to_memory open() returned -1)
   5  short-read (read() returned fewer bytes than expected) / filelength() returned -1
 
 Writers (7 sites in 2 functions, verified via get_xrefs_to + decompile):
 - ail_filesize_path @ 0x36900 — 3 sites (0x36903 set 0; 0x36922 set 3 on open-fail; 0x3693E set 5 on filelength-fail)
-- AIL_internal_load_file_to_memory @ 0x36955 — 4 sites (0x36959 set 0; 0x36973 set 2 on alloc-fail; 0x3699E set 5 on short-read; 0x369E8 set 3 on open-fail)
+- FILE_read @ 0x36955 — 4 sites (0x36959 set 0; 0x36973 set 2 on alloc-fail; 0x3699E set 5 on short-read; 0x369E8 set 3 on open-fail)
 
 Reader (1 site):
 - ail_get_last_error_code @ 0x368FA — getter that returns the dword; 0 static callers (likely reached via vendor fnptr hook table).
@@ -33614,15 +33561,15 @@ dword AIL vendor allocator function pointer slot (writable .data).
 Type: pointer to (void*)(uint size) — default initialization at AIL_startup time = CRT malloc; can be overridden via AIL_set_preference / fd2_set_word_global_52758 atomic swap.
 
 Used by (READ — indirect call):
-  AIL_internal_alloc_and_commit @ 0x36184           — internal alloc wrapper (+ DPMI lock on success)
-  AIL_internal_load_file_to_memory @ 0x3698B        — file-to-memory loader auto-buf branch
+  MEM_alloc_lock @ 0x36184           — internal alloc wrapper (+ DPMI lock on success)
+  FILE_read @ 0x3698B        — file-to-memory loader auto-buf branch
   AIL_internal_mdi_driver_setup_full @ 0x43B24       — MDI driver setup
-  crt_equivalent_lx_module_loader_3647B @ 0x364E1   — LX module loader (CRT-side use)
+  DLL_load @ 0x364E1   — LX module loader of the DLLLOAD.C module
 
 Used by (READ + WRITE — atomic swap helper):
   fd2_set_word_global_52758 @ 0x36155               — get-and-set primitive (returns old, writes new); allows runtime allocator replacement
 
-Sibling: data_ail_free_fnptr @ 0x5275C — paired free function pointer.
+Sibling: MEM_free @ 0x5275C — paired free function pointer.
 
 Pool: ail (vendor). Emit: link_vendor_lib. System=ail_vendor_state.
 
@@ -33632,15 +33579,15 @@ dword AIL vendor deallocator function pointer slot (writable .data).
 Type: pointer to (void)(void *ptr) — default initialization at AIL_startup time = CRT free; can be overridden via AIL_set_preference / fd2_set_word_global_5275c atomic swap.
 
 Used by (READ — indirect call):
-  AIL_internal_decommit_and_free @ 0x361C1                   — paired free wrapper (preceded by DPMI unlock)
+  MEM_free_lock @ 0x361C1                   — paired free wrapper (preceded by DPMI unlock)
   AIL_internal_install_DIG_driver_file_inner @ 0x40FF4       — DIG driver install rollback
-  AIL_internal_load_file_to_memory @ 0x369C4, 0x369DF        — file loader open-fail and short-read cleanup
+  FILE_read @ 0x369C4, 0x369DF        — file loader open-fail and short-read cleanup
   AIL_internal_install_MDI_driver_file_inner @ 0x43E74       — MDI driver install rollback
 
 Used by (READ + WRITE — atomic swap helper):
   fd2_set_word_global_5275c @ 0x36169                         — get-and-set primitive; allows runtime allocator replacement
 
-Sibling: data_ail_alloc_fnptr @ 0x52758 — paired alloc function pointer.
+Sibling: MEM_alloc @ 0x52758 — paired alloc function pointer.
 
 Pool: ail (vendor). Emit: link_vendor_lib. System=ail_vendor_state.
 
@@ -34939,10 +34886,10 @@ data_ail_mdi_sequence_timer_isr_reentry_guard
 Size:  4 bytes (uint)
 Owner: AIL MDI sequence timer ISR
 Init:  AIL_internal_init_mdi_state_arrays @ 0x41df4 (PUSH 0x53718; PUSH 0x4;
-       CALL fd2_dpmi_lock_size) — DPMI page-locks the 4-byte slot so the ISR
+       CALL VMM_lock) — DPMI page-locks the 4-byte slot so the ISR
        context can access it without page-fault.
 Teardown: AIL_internal_dpmi_unlock_mdi_state_arrays_45030 @ 0x45064 (PUSH 0x53718;
-       CALL fd2_dpmi_unlock_size).
+       CALL VMM_unlock).
 Reads:  AIL_internal_sequence_timer_isr @ 0x42f34 — CMP dword [addr], 0 at the
        top-of-ISR re-entry check (along with sequence[+0x14]).
 Writes: AIL_internal_sequence_timer_isr — set to 1 immediately after the check
@@ -37512,7 +37459,7 @@ Byte size of the most recently loaded DAT resource. Written by
 fd2_load_dat_resource @ 0x1123c as (header[1] - header[0]), i.e. end-start
 from the archive's 8-byte [start,end] offset pair, then read in the same call
 as the malloc arg @ 0x1124a and the fread byte-count @ 0x11285. Also read by
-fd2_set_bgm_track_with_fade @ 0x25a07 as the size arg to fd2_dpmi_lock_size
+fd2_set_bgm_track_with_fade @ 0x25a07 as the size arg to VMM_lock
 (DPMI-lock the just-loaded FDMUS sequence). Single 32-bit scalar; non-const
 (loader writes it on every load before any read).
 
@@ -38467,7 +38414,7 @@ Mis-named in Ghidra as `bgm_fade_target_volume` — value is NOT a volume target
 Lifecycle (in fd2_set_bgm_track_with_fade @0x259aa):
   - Check non-NULL before AIL_stop_sequence (buffer must be allocated before stop)
   - fd2_load_dat_resource("FDMUS.DAT", current_buf, track_id) → reallocates buffer with new track data, returns new ptr
-  - fd2_dpmi_lock_size(buf, last_resource_size) → DPMI-lock the resource pages so AIL ISR can access them
+  - VMM_lock(buf, last_resource_size) → DPMI-lock the resource pages so AIL ISR can access them
   - AIL_init_sequence(bgm_sequence_handle, buf, 0) → bind to handle for playback
 
 Readers/writers (4 sites, all in fd2_set_bgm_track_with_fade):
@@ -38485,7 +38432,7 @@ Runtime pointer to the current BGM sequence buffer (an FDMUS.DAT entry),
 used only by fd2_set_bgm_track_with_fade. Zero in the image (BSS); first
 access is a NULL test that skips AIL_stop_sequence on the very first track,
 then it is overwritten by the fd2_load_dat_resource() return pointer and
-passed to fd2_dpmi_lock_size / AIL_init_sequence. Single 32-bit value
+passed to VMM_lock / AIL_init_sequence. Single 32-bit value
 (undefined4 / pointer). Not const: written at 0x25A02.
 
 === 00053ee4 [PRE]
@@ -39962,7 +39909,7 @@ Total size: 64 bytes
 Initial: 0 (all slots NULL); reset by AIL_internal_init_runtime_defaults.
 Address: 0x541B4..0x541F3
 
-Each slot points to a 0x28-byte driver descriptor allocated by AIL_internal_alloc_and_commit, containing:
+Each slot points to a 0x28-byte driver descriptor allocated by MEM_alloc_lock, containing:
   +0..3: DPMI selector (DOS memory)
   +4..7: DPMI segment base (linear)
   +8..0xB: driver_image pointer (in DPMI memory)

@@ -37,12 +37,6 @@ fd2_decode_dialog_pixel_byte
 fd2_dialog_sprite_blit_mirrored
 fd2_dialog_sprite_blit_normal
 fd2_display_dialog_scene
-fd2_dpmi_alloc_dos_memory
-fd2_dpmi_free_dos_memory
-fd2_dpmi_lock_region
-fd2_dpmi_lock_size
-fd2_dpmi_unlock_region
-fd2_dpmi_unlock_size
 fd2_find_char_by_id_or_template
 fd2_get_char_base_entry
 fd2_get_char_growth_entry

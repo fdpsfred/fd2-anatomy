@@ -31,7 +31,7 @@ Watcom 對 32-bit DOS / OS/2 / Windows target 的預設呼叫慣例是 `__watcal
 | `this`（C++ member） | EAX = `this`（同 watcall 第一 arg） | 第 0 個 stack arg | 第 0 個 stack arg |
 
 表中的 `__cdecl` 是 Ghidra 的名稱，對應 `-3s` 編譯的一般函式（堆疊傳參、呼叫者清除、保存 EBX）。原始碼以 Watcom 9.5a 的 `cdecl` 關鍵字或 `#pragma aux (cdecl)` 宣告的函式不同：
-被呼叫者可以改動 EAX、EBX、ECX、EDX，編譯出的函式不保存 EBX，呼叫者也不把值留在 EBX 跨越呼叫。原版中這樣宣告的有被 C 呼叫的 43 個手寫組語函式，音效程式庫支援模組的 `fd2_dpmi_*` 則是這樣定義的（src/ 的原型以 `#pragma aux … modify [eax ebx ecx edx]` 表達）；證據見 `../original_compiler.md`「沒有堆疊探測的函式」。
+被呼叫者可以改動 EAX、EBX、ECX、EDX，編譯出的函式不保存 EBX，呼叫者也不把值留在 EBX 跨越呼叫。原版中這樣宣告的有被 C 呼叫的 43 個手寫組語函式，音效程式庫支援模組 `DLLLOAD.C` 的 18 個函式（`src/ail/dllload.c`）則是這樣定義的（src/ 的原型以 `#pragma aux … modify [eax ebx ecx edx]` 表達）；證據見 `../original_compiler.md`「手寫組語函式在 C 這一邊的宣告」與「音效程式庫的 `DLLLOAD.C` 模組」。
 
 ### 可變參數函式（varargs）
 

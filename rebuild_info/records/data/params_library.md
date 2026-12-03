@@ -15,7 +15,7 @@
 | --- | --- | --- |
 | `INT_BIOS_VIDEO` | 0x10 | BIOS 視訊服務。8 處都先寫 [0x53A8D] 的 AX（0x10034、0x1019C、0x102CC、0x109E4、0x10A34、0x10B77、0x25E9C 寫 3，main 0x25D66 寫 0x13：AH = 0 設定模式、AL 是模式號），再推兩次 0x53A8D（`data_fd2_input_int16_regs`）當輸入與輸出暫存器、最後推 0x10 呼叫 |
 | `INT_BIOS_KEYBOARD` | 0x16 | BIOS 鍵盤服務。11 處都先把功能號 0x10 寫進 [0x53A8E]（REGS 的 AH，例如 0x11AF7、0x12DE6、0x2CE12），推兩次 0x53A8D、最後推 0x16 呼叫，呼叫後讀 [0x53A8E] 的掃描碼（例如 0x11B12、0x12E01） |
-| `INT_DPMI` | 0x31 | DPMI 服務。fd2_dpmi_alloc_dos_memory（0x361ED）、fd2_dpmi_free_dos_memory（0x36276）、fd2_dpmi_lock_region（0x362D6）先 `LEA EAX,[ESP+0x1C]` 推入輸出 REGS、再 `LEA EAX,[ESP+0x4]`（PUSH 後 ESP 已減 4，即進入時的 [ESP]）推入輸入 REGS，共推入兩個堆疊上的 REGS（輸入 [ESP]、輸出 [ESP+0x1C]；0x361E3-0x361EC、0x3626C-0x36275、0x362CC-0x362D5）後推 0x31 呼叫 int386，與 src/util/dpmi.c 的 `int386(0x31, &in_r, &out_r)` 一致 |
+| `INT_DPMI` | 0x31 | DPMI 服務。音效程式庫支援模組 `src/ail/dllload.c` 的 MEM_alloc_DOS（0x361ED）、MEM_free_DOS（0x36276）、VMM_lock_range（0x362D6）先 `LEA EAX,[ESP+0x1C]` 推入輸出 REGS、再 `LEA EAX,[ESP+0x4]`（PUSH 後 ESP 已減 4，即進入時的 [ESP]）推入輸入 REGS，共推入兩個堆疊上的 REGS（輸入 [ESP]、輸出 [ESP+0x1C]；0x361E3-0x361EC、0x3626C-0x36275、0x362CC-0x362D5）後推 0x31 呼叫 int386。這三個函式是程式庫模組、不是遊戲函式，沒有逐筆歸類紀錄；常數留在 `enum software_interrupt` 供該模組使用 |
 
 中斷號是 DOS／BIOS／DPMI 的介面編號，跨 input、life、rsrc、dialog、field、anim、save、ui_menu、util 九個子系統使用，所以與 BIOS 資料區的位址巨集一起放在共用 header `common.h`，Ghidra category `/fd2/common`。功能號與暫存器內容（INT 10h 的模式號、INT 16h 的 AH 功能號）不是本單位的候選，由 object2_00053a81 設計（它的 `enum bios_service_value`）。
 
@@ -123,7 +123,7 @@ enum ani_stream_layout {
 5. 字面換成常數（每項只改引號中的參數，其餘不動）：
    - `int386(0x16,` → `int386(INT_BIOS_KEYBOARD,`，共 11 行：`src/input/input.c` 第 122、212、312、413、493、527 行（fd2_wait_for_input_with_idle、fd2_wait_for_input_dialog_with_blink、fd2_wait_for_input_v2、fd2_wait_input_with_dialog_repaint、fd2_wait_input_with_chapter_dialog_blink、fd2_wait_input_with_recruitment_repaint；0x11B08、0x16DE1、0x12DF7、0x17993、0x2D9B8、0x3207F）、`src/anim/aniend.c` 第 288 行（0x1FE59）、`src/dialog/dialog.c` 第 1088 行（0x19D72）、`src/field/chtrans.c` 第 372 行（0x2CE23）、`src/save/save.c` 第 530 行（0x3065F）、`src/ui_menu/menufld.c` 第 564 行（0x202F8）。
    - `int386(0x10,` → `int386(INT_BIOS_VIDEO,`，共 8 行：`src/life/main.c` 第 111、173 行（main 0x25D79、0x25EAF）與第 331、372、417 行（fd2_load_save_and_init_engine 0x10047、0x101AF、0x102DF）、`src/rsrc/rsrc.c` 第 354、364 行（fd2_load_chapter_battle_data 0x109F7、0x10A47）與第 445 行（fd2_load_chapter_portraits_and_dump_tmp 0x10B8A）。
-   - `int386(0x31,` → `int386(INT_DPMI,`，共 4 行：`src/util/dpmi.c` 第 50、78、107、132 行（0x361ED、0x36276、0x362D6；第 132 行 fd2_dpmi_unlock_region 沒有自己的候選 key：它 0x362F1 起算出長度後，在 0x3630D 寫 `MOV [ESP],0x601`，0x36314 `JMP 0x362A7` 跳進 fd2_dpmi_lock_region 的尾段，用的正是 0x362D6 的 `PUSH 0x31`，所以第 132 行的 0x31 就是 I:000362d6:0 這一筆，換成常數不改程式碼）。
+   - `int386(0x31,` → `int386(INT_DPMI,`，共 4 處：`src/ail/dllload.c` 的 MEM_alloc_DOS、MEM_free_DOS、VMM_lock_range、VMM_unlock_range（0x361ED、0x36276、0x362D6；VMM_unlock_range 在 0x362F1 起算出長度後，於 0x3630D 寫 `MOV [ESP],0x601`，0x36314 `JMP 0x362A7` 跳進 VMM_lock_range 的尾段，用的正是 0x362D6 的 `PUSH 0x31`）。
    - `src/audio/audio.c` 第 72 行 `data_fd2_audio_bgm_sequence_handle, 0x7F, 0);` 與第 78 行 `0x7F, 2000);`：`0x7F` → `BGM_VOLUME_FULL`（0x25A68）。
    - `src/ui_menu/menucfg.c` 第 68 行：`new_volume = 0x7f;` → `new_volume = BGM_VOLUME_FULL;`（0x17398）。
    - `src/rsrc/rsrc.c` 第 54 行：`fread(header, 1, 8, fp);` → `fread(header, 1, 2 * sizeof(uint32), fp);`（0x11228）。
@@ -159,7 +159,6 @@ Ghidra 的 enum `software_interrupt`（`/fd2/common`）、`bgm_volume`（`/fd2/a
 | param:int386#0 | 0x10 | 8 | INT_BIOS_VIDEO | 00010034, 00010047, 000101af, 000102df, 000109f7, 00010a47, 00010b8a, 00025d66, 00025d79, 00025eaf | BIOS 視訊服務的中斷號 |
 | param:fseek#2 | 0x0 | 7 | SEEK_SET | 00011211, 0001121f, 00011278, 0001127c, 00011033, 0001103b, 000110b5, 000110bf, 0001113e, 00011148, 000204a8, 000204b6, 000204cc, 000204d1 | fseek 的起點，C 標準常數 |
 | param:fread#2 | 0x8 | 3 | 2 * sizeof(uint32) | 00011213-0001121f, 00011228, 0001122d, 00011235, 00011237, 000204aa-000204b6, 000204bf, 000204c4, 000204ce | DAT 檔位移表的連續兩項；成員 I:00020509:0 另見個別決定 |
-| param:int386#0 | 0x31 | 3 | INT_DPMI | 000361e7-000361ef, 00036270-00036278, 000362d0-000362d8 | DPMI 服務的中斷號 |
 | param:AIL_set_sequence_volume#1 | 0x7f | 2 | BGM_VOLUME_FULL | 00025a63, 00025a68, 00025a6a, 00025a6c, 00025a6e, 00025a74, 00017393, 00017398, 0001739a, 00017380, 00017386 | BGM 開啟時的音量 |
 | param:fwrite#2 | 0x32a00 | 2 | PORTRAIT_CACHE_SIZE | 000103ae, 000103be, 000103c5, 000103cb, 00010c1e, 00010c2e, 00010c35, 00010c3b | 肖像快取整塊寫進 FD2.TMP |
 | param:fread#2 | 0xad | 1 | ANI_STREAM_HEADER_SIZE | 000204cc-000204d1, 000204da, 000204e2, 000204ea | ANI 動畫串流的檔頭長度 |
@@ -214,6 +213,3 @@ Ghidra 的 enum `software_interrupt`（`/fd2/common`）、`bgm_volume`（`/fd2/a
 | I:0002d9b8:0 | INT_BIOS_KEYBOARD | BIOS 鍵盤服務的中斷號 |
 | I:0003065f:0 | INT_BIOS_KEYBOARD | BIOS 鍵盤服務的中斷號 |
 | I:0003207f:0 | INT_BIOS_KEYBOARD | BIOS 鍵盤服務的中斷號 |
-| I:000361ed:0 | INT_DPMI | DPMI 服務的中斷號 |
-| I:00036276:0 | INT_DPMI | DPMI 服務的中斷號 |
-| I:000362d6:0 | INT_DPMI | DPMI 服務的中斷號 |

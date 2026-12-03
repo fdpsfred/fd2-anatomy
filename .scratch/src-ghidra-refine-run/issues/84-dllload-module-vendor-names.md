@@ -1,6 +1,6 @@
 # 84: 音效程式庫的 `DLLLOAD.C` 模組集中成一個 C 檔並改用原廠名稱（`MEM_*`、`VMM_*`、`DLL_*`、`FILE_*`）
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: (none)
 
 ## What to build
@@ -55,9 +55,33 @@ Blocked by: (none)
 
 ## Acceptance criteria
 
-- [ ] 18 個函式逐一確認與原廠原型相符，結果記在 Comments；對不上的維持現狀並說明
-- [ ] 18 個函式都以 C 定義在同一個標明是程式庫模組的檔，以原版的設定編譯；`ailv3.lib` 已重新產生、不再含那 7 個函式；逐函式與原版的距離記在 Comments
-- [ ] Ghidra、src/、重新產生的程式庫、知識庫與各名單都用原廠名稱，沒有殘留的舊名
-- [ ] 改動通過 `rebuild_info/verification.md`「改動 src/ 後的驗證關卡」，baseline 已更新；Ghidra 沒有 error bookmark，快照已重新匯出
+- [x] 18 個函式逐一確認與原廠原型相符，結果記在 Comments；對不上的維持現狀並說明
+- [x] 18 個函式都以 C 定義在同一個標明是程式庫模組的檔，以原版的設定編譯；`ailv3.lib` 已重新產生、不再含那 7 個函式；逐函式與原版的距離記在 Comments
+- [x] Ghidra、src/、重新產生的程式庫、知識庫與各名單都用原廠名稱，沒有殘留的舊名
+- [x] 改動通過 `rebuild_info/verification.md`「改動 src/ 後的驗證關卡」，baseline 已更新；Ghidra 沒有 error bookmark，快照已重新匯出
 
 依據：第 83 張 Comments 的使用者決定，以及其後的使用者決定（全部以 C 留在 src/、集中成一個檔）。
+
+## Comments
+
+- **逐一確認對照**：18 個函式的原版 asm 逐條讀過，參數個數與行為都與 `DLL.H` 的原型相符，沒有對不上的。對照的原始碼是 AIL/32 1.05 的 `DLLLOAD.C`／`DLL.H`（`DLL_*`、`FILE_*`）與 MSS 6.5c 的 `MEMFILE.C`（記憶體函式）。原版（3.0x）相對於 1.05 的差別：配置改經 `MEM_alloc`／`MEM_free`；`DLL_size` 每個物件加 15 byte；`DLL_load` 只對第一個以外的物件做段落對齊，對齊量取自輸出區塊位址的低 4 位元。`MEM_free_lock` 是 `(ptr, size)` 兩個參數的版本。`disk_err` 是 `0x52754`（只有 `FILE_*` 的 5 個函式引用）。
+- **集中成一個檔**：`src/ail/dllload.c`（新的子系統 `ail`），宣告在 `src/include/ail.h`；函式依原版的位址順序。`src/util/dpmi.c` 刪除，`util/misc.c` 的 2 個、`crt/crt.c` 的 3 個搬走，`ailv3.lib` 內的 7 個改寫成 C。參數與區域變數一併改成原廠的名稱（`n_paras`、`protected_ptr`、`segment_far_ptr`、`selector`、`p1`、`p2`、`start`、`size`、`fn`、`inregs`、`outregs`、`success` 等；含大寫的 `LX_hdr`、`LX_offset` 依 src 的命名規則寫成小寫）。`DLL_read` 照原廠寫成 static。宣告用 `#pragma aux <函式> modify [eax ebx ecx edx];`，不用 `cdecl` 關鍵字（改變符號名稱；加 `"*"` 改回來時編譯結果不同，14 個函式、距離總和 366）。
+- **與原版的距離**（`python tools/compiler_id/dllload.py`，新工具，量法與 `noprobe.py dist` 相同）：WCC386 9.5a 加 `-4s` 時 18 個函式全部是 0，byte 數也全部相同（87／16／16／39／39／137／47／109／37／23／23／311／1151／6／85／173／111／118）。9.5b、9.5c、`-5s` 相同；9.5 只有 `MEM_alloc_DOS` 差 4；`-3s` 時 13 個不同、總和 286。7 個由程式庫機器碼改成編譯 C 的函式，機器碼比對判為「內容相同、只是改名」。
+- **原廠的記憶體模型是 `-mf`，重建版沒有採用**（請使用者過目這個取捨）：原版把 `cword` 的兩份初值放在程式碼段、模組第一個函式之前（`0x360FF`、`0x36103`），WCC386 加 `-mf` 的輸出正是這個擺法（距離仍全為 0）。重建版只加 `-4s`：加 `-mf` 時區塊涵蓋率版的檢查（`tools/wgd/blockcov.py`）會拒絕建置，因為它把程式碼段中遊戲函式視窗內的每個 byte 都當成程式碼。兩份初值在重建版位於資料段，讀取它們的指令相同、行為不變。要採用 `-mf` 得先讓驗證工具認得程式碼段裡的資料；依據與實測寫在 `rebuild_info/original_compiler.md`「音效程式庫的 `DLLLOAD.C` 模組」。
+- **`ailv3.lib` 重新產生**（`tools/ail_extract/` 的流程，從目前的 Ghidra）：421 個函式（原本 428），不含這個模組；程式庫對模組的引用都是外部符號。rel32 判定檔 1393 筆（去掉 7 個函式自己的 15 筆；指向這個模組的判定改成新增的 `AIL_to_src`，取代 `AIL_to_fd2common`）。**與本票無關、但重新產生時一併生效的差別**：Ghidra 的 AIL 資料標籤在上次產生程式庫之後改過（字串改從真正的起點定義等），所以新程式庫不再含字串之間的對齊填充（21 處、1～3 byte）與 `0x53730` 的 64 byte（那是 CRT 387 模擬器的緩衝區，先前被算進 AIL 的一筆資料）；逐 byte 比對新舊涵蓋範圍，少掉的只有這些與本模組的 12 byte。流程的修正：snippet 6 補收 `ail_*` 標籤（否則 `ail_mix_pitch_int` 的 8 byte 會漏掉）、`dump_ghidra_supplements.py` 改成可以直接執行、`test_dump_ail_set.py` 的 T4 改成容許 size 0 的標籤並檢查它落在某筆資料之內（原本的檢查對既有的清單就不成立）。
+- **`fd2common.lib` 退場**：它的 8 個函式現在都是 src/ 的 C（6 個在這個模組、2 個 `crt_equivalent_get_eflags*` 在 `crt/crt.c`），流程不再產生它；由 src/ 定義而程式庫引用的符號列在 `tools/ail_extract/src_pool.py`。獨立的音效測試（`run_test.py`）與 `tools/snd_kbd_diag/run_sfxdiag.py` 改成編譯這兩個 C 檔；`run_test.py --build-only` 實跑 `BUILD_OK`。**沒有做的**：實際播放的獨立測試（`run_test.py` 不加 `--build-only`、`run_sfxdiag.py`）需要非 silent 的 DOSBox-X 與音效裝置，沒有跑；`bin_to_omf.py --mode per-item`（備用模式）沒有實跑。
+- **改名**：Ghidra 的 18 個函式、`disk_err`／`MEM_alloc`／`MEM_free`、`"LX"` 字串標籤（`data_dllload_string_lx_module_magic_502f0`）已改；簽章、參數名、plate 與 src/ 一致（`MEM_use_malloc`、`MEM_use_free` 的函式指標參數在 Ghidra 寫成 `void *`）；型別在 `/fd2/ail`（`dpmi_function` 由 `/fd2/util` 移來，新增 6 個 enum、3 個 struct）；其他註解中的舊名已換掉。沒有 error bookmark，已存檔並重新匯出快照。
+- **驗證**（直接在主線 checkout，`base` 是 `e4b0a51f`，完整路徑）：
+  - 建置與組語逐條比對通過（`tests/asm_align/functions.tsv` 去掉 7 列 `not_asm`，名單只剩 `asm` 列）。機器碼比對：51 個函式不同、另 94 個引用了內容不同的資料區段；逐一看過，差異只有呼叫與資料目標的名稱、模組連結順序造成的相鄰符號與位移（字串常數相對 `__nullarea` 移了 4 byte、CRT 的 `memcpy`／`outp` 邊界），以及程式庫資料的重新排列；LE 標頭沒有不同。
+  - 靜態 review 點名 `failures 0`；資料點名（`data_rollcall.py --complete`）`failures 0`。
+  - 整局差分：6 個案例、101 個檢查點全部一致。第一次執行時我同時跑了其他工具，3 個案例超過牆鐘上限；沒有其他負載時重跑全部完成。沒有被任何案例執行到的區塊只有靜態 review（工具列出的清單在 `workspace/wgd/changed_blocks.json`；這些函式的 src/ 沒有改，差別只在連結位置）。
+  - golden 5 個場景都通過（含傷害公式 oracle）；單元測試依範圍判定要跑，30 項通過。受影響的計算類函式 2 個（`fd2_play_spell_cast_sequence`、`fd2_recalculate_combat_stats`）都還沒有第 2 層規格；受影響的時序敏感函式 9 個，沒有任何一個被既有的計時規格涵蓋；沒有手寫組語函式受影響。
+  - baseline 已更新。
+- **同步**：
+  - 判斷者紀錄：8 個不再是遊戲函式的單位，`records/functions/`（8）、`review/`（7）、`classify/`（8）的紀錄與 `static_only.tsv` 的 4 列刪除；資料物件紀錄 `params_util_dpmi`、`rest_util_dpmi`（全部的 key 都屬於這些函式）刪除，`params_library`、`object2_00052539`、`object2_00050004` 改成新名稱與新位置；`data_units.tsv` 去掉兩列。
+  - `tools/compiler_id/data/no_probe.tsv` 去掉 8 列（91 個：68 手寫組語、23 編譯器片段），`compiler_no_probe` 這個判定不再使用、從工具移除；`original_compiler.md`、`equivalence/rules.md` 的計數同步。
+  - 區塊涵蓋與 golden 函式名單共 148 份去掉 6 列 `fd2_dpmi_*`；`tools/code_emit/data/routing.json` 改成 18 筆指向 `ail/dllload.c`（657 筆），`routing.md` 順手修掉既有的兩處計數落差。
+  - `tools/program_analysis/build_call_graph.py` 的 `categorise()` 認得這個模組的名稱（`ail` pool、由 src/ 產生）。
+  - 知識庫：新增 `program_info/ail.md`；`program_info/util.md`、`rebuild_info/` 的 `original_compiler.md`、`src_map.md`、`ail/`、`crt/`、`link/` 等與各工具的 `_index.md` 同步。
+  - 退出紀錄 `phase3_retired.tsv` 加 7 個單位（8 個函式；`fd2_dpmi_unlock_region` 是 `fd2_dpmi_lock_region` 這個單位的成員），`plan.py` 重跑通過（496 個單位）；`phase1_followups.tsv` 中這些單位掛在第 36 張的 7 則（第 62、63、64、102、561、573、574 則）已由本票的寫法解決，改掛本票。第 65 則（第 47 張，`watcom_abi.md` 對 `cdecl` 保存 `EBX` 的說法）不屬於本票，維持原狀。
+

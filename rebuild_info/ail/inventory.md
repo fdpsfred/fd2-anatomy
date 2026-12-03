@@ -202,7 +202,7 @@ ret_type AIL_xxx(args) {
 ### DIG mixer dispatch tables + callbacks
 
 兩個 function-pointer dispatch table 各 128 entries × 4 bytes，被
-`AIL_internal_register_mix_globals` 用 `fd2_dpmi_lock_region` lock 住整個
+`AIL_internal_register_mix_globals` 用 `VMM_lock_range` lock 住整個
 mix-loop code+data 區段（DPMI page-lock 保證 ISR ctx 不缺頁）。Layout：
 
 | Table | base 標籤 | 角色 |
@@ -254,19 +254,26 @@ FD2 game / Watcom CRT interleave，[[project_function_interleave]] 描述同
 address range 判定**。具體 AIL fn 邊界透過 Ghidra MCP
 `search_functions(name_pattern="^AIL_")` 即時取得。
 
-## ailv3.lib / fd2common.lib build artifact
+程式庫隨附的支援模組 `DLLLOAD.C`（原版 `0x36107`～`0x36AE6` 的 18 個函式：`MEM_*`、`VMM_*`、`DLL_*`、
+`FILE_*`，與全域 `MEM_alloc`、`MEM_free`、`disk_err`）不在這個邊界內。原廠以 C 原始碼提供它、由使用程式庫的程式
+自己編譯，所以它不用 `AIL_` 前綴、不進 `ailv3.lib`，重建版以 `src/ail/dllload.c` 編譯
+（模組做什麼見 `program_info/ail.md`，判定依據見 `../original_compiler.md`「音效程式庫的 `DLLLOAD.C` 模組」）。
 
-AIL 重建打包成兩份 static library：
+## ailv3.lib build artifact
 
-| 檔案 | 內容 |
-|---|---|
-| `ailv3.lib` | 所有 AIL function `.obj`（含 FD2 未呼叫的 vendor public 與 internal stub）加上所有 shared-data `.obj`；`AIL_*` 與 `AIL_internal_*` 符號全 PUBDEF，以滿足 lib 內部 cross-`.obj` EXTDEF 解析 |
-| `fd2common.lib` | `fd2_dpmi_*` wrapper 加 `crt_equivalent_get_eflags` 與其 thunk；全 PUBDEF |
+AIL 重建打包成一份 static library `ailv3.lib`：所有 `AIL_*` function（含 FD2 未呼叫的 vendor public 與
+internal stub）加上所有 AIL data item；`AIL_*` 與 `AIL_internal_*` 符號全 PUBDEF。
 
-link 階段 extern 解析分工：AIL 對 AIL 的 rel32 在 `ailv3.lib` 內解析、
-mid-fn alt-entry label（`L_<fn>_alt_<off>`）也在 `ailv3.lib` 內；AIL 對
-fd2common 的 rel32 在 `fd2common.lib` 內解析；AIL 對 CRT 的 extern 與
-`data_crt_*` extern 留到 wlink 以 CLIB3S 9.5a 解析。
+data item 的涵蓋範圍取自 Ghidra 的 `data_ail_*` 與 `ail_*` 標籤，沒有這兩種標籤的 byte 不進程式庫：
+字串之間 1～3 byte 的對齊填充，以及夾在 AIL 資料之間、屬於 CRT 的 387 模擬器緩衝區
+（`data_crt_387_emulator_sysreg_buffer` @ 0x53730，64 byte）。
+
+link 階段 extern 解析分工：
+
+- AIL 對 AIL 的 rel32 與 mid-fn alt-entry label（`L_<fn>_alt_<off>`）在 `ailv3.lib` 內解析。
+- AIL 對 `DLLLOAD.C` 模組與 `crt_equivalent_get_eflags`、`crt_equivalent_get_eflags_thunk` 的引用是外部符號，
+  由連結程式庫的程式自己編譯的 `src/ail/dllload.c`、`src/crt/crt.c` 解析（清單見 `calling_convention.md`「由 src/ 定義的符號」）。
+- AIL 對 CRT 的 extern 與 `data_crt_*` extern 留到 wlink 以 CLIB3S 9.5a 解析。
 
 lib 打包腳本、workspace 輸出位置、module / dictionary symbol 清單與 pack
 後自洽性檢查見 `tools/ail_extract/_index.md`。

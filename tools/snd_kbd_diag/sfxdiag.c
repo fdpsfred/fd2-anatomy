@@ -7,18 +7,21 @@
  * out (non-silent waveform) independent of any human listening.
  *
  * Each log line is open-append-CLOSE so a mid-run fault still leaves a trace.
- * Linked against the game's ailv3.lib + fd2common.lib, FD2 compile flags. */
+ * Linked against the game's ailv3.lib and the C files it needs from FD2's source (dllload.c, crt.c), FD2 compile flags. */
 #include "ailv3.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <dos.h>
 
+/* FILE_error: the DLLLOAD.C module FD2's source defines (src/ail/dllload.c), linked next to the library */
+extern long FILE_error(void);
+#pragma aux FILE_error "*" modify [eax ebx ecx edx];
 extern char data_ail_diagnostic_message_scratch_buffer[];
 #pragma aux data_ail_diagnostic_message_scratch_buffer "*";
-extern void *data_ail_alloc_fnptr;
-extern void *data_ail_free_fnptr;
-#pragma aux data_ail_alloc_fnptr "*";
-#pragma aux data_ail_free_fnptr "*";
+extern void *MEM_alloc;
+extern void *MEM_free;
+#pragma aux MEM_alloc "*";
+#pragma aux MEM_free "*";
 
 static void logln(const char *s)
 {
@@ -63,8 +66,8 @@ int main(void)
         logln(buf);
     }
 
-    data_ail_alloc_fnptr = (void *)malloc;
-    data_ail_free_fnptr = (void *)free;
+    MEM_alloc = (void *)malloc;
+    MEM_free = (void *)free;
 
     AIL_startup();
     logln("[1] AIL_startup ok");
@@ -75,7 +78,7 @@ int main(void)
 
     dig = AIL_install_DIG_INI();
     sprintf(buf, "[3] install_DIG_INI = %p  err=%d  diag='%.80s'",
-            (void *)dig, AIL_get_last_error_code(),
+            (void *)dig, FILE_error(),
             data_ail_diagnostic_message_scratch_buffer);
     logln(buf);
     if (dig == 0) { logln("[X] DIG install failed -> stop"); AIL_shutdown(); return 1; }

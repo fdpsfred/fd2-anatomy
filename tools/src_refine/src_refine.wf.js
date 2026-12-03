@@ -115,7 +115,7 @@ function refinerPrompt(sym) {
     '',
     'C. 名稱判定（**只記錄，不套用**；rename 一律在 Stage 2 序列套用，因牽動 protos.h/globals.h/call site/簽章）：',
     '  C1. 符號名(' + (isFn ? 'function' : 'global') + ')：依命名規範檢查 current name 是否正確反映' + (isFn ? '用途與內部邏輯' : '用途與資料型態') + '：',
-    '   - 規範：遊戲 function=fd2_<domain>_<descriptor>（main 唯一豁免）；CRT 包裝=crt_equivalent_*；DPMI=fd2_dpmi_*；',
+    '   - 規範：遊戲 function=fd2_<domain>_<descriptor>（main 唯一豁免）；CRT 包裝=crt_equivalent_*；',
     '     global=data_fd2_<domain>_<descriptor>（battle 核心表 data_fd2_battle_*；CRT=data_crt_*）。' + (isFn ? '' : ' global 名應同時反映資料型態（表/陣列/旗標/指標/計數器等）。'),
     '   - **名稱不得帶 Ghidra 位址殘留**（尾碼 hex 等於自身或某 data 的位址，例 _b43=0x10b43、_52758=0x52758；fd2_noop_stub_4e915 的 _4e915 亦是）。',
     '     但**領域 ID 必須保留**（章節/道具/法術/職業/頭像 ID、陣列維度、倍率），用領域知識判定，不可 regex 機械剝除。',

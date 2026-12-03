@@ -9,9 +9,8 @@ toolchain 用 9.5a，與原 binary 同版）。
   DOS/4G）、lib 構成、9.5a 版本判定要點、`lookup_9.5a.json` schema 與 verified
   來源分布、命名規範。識別 pipeline 細節見
   `tools/program_analysis/crt_fid_match/_index.md`。
-- `symbol_inventory.md` — CRT 命名約定（Watcom 真符號 / `crt_equivalent_*` /
-  `fd2_*` CRT-style primitive），以及兩組必須在 `src/` 以 C 重寫的函式具名清單、
-  LX loader 三件組行為、fptan worker 歸屬、static-link duplicates。
+- `symbol_inventory.md` — CRT 命名約定（Watcom 真符號 / `crt_equivalent_*`），以及必須在
+  `src/` 以 C 重寫的 `crt_equivalent_*` 具名清單、CRT 初始化／結束常式表、fptan worker 歸屬、static-link duplicates。
 
 ## Lookup 資料
 

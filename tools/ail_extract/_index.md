@@ -1,7 +1,10 @@
 # tools/ail_extract/
 
-從 FD2.LE 抽出 Miles AIL audio library 重建為 `ailv3.lib` + `ailv3.h` +
-`fd2common.lib`，並驗證可播放 FD2 的 MIDI 與 PCM 音效。
+從 FD2.LE 抽出 Miles AIL audio library 重建為 `ailv3.lib` + `ailv3.h`，並驗證可播放 FD2 的 MIDI 與 PCM 音效。
+
+程式庫不含它隨附的支援模組 `DLLLOAD.C` 與兩個 `crt_equivalent_get_eflags*`：這些由 FD2 的 src/ 以 C 定義
+（`src/ail/dllload.c`、`src/crt/crt.c`），名單在 `src_pool.py`，程式庫對它們的引用是外部符號。連結程式庫的程式
+（FD2 本身、這裡的測試程式）自己編譯這兩個 C 檔。契約見 `rebuild_info/ail/calling_convention.md`「由 src/ 定義的符號」。
 
 ## Production pipeline（consolidated mode）
 
@@ -9,9 +12,9 @@
 Step  Script                         Input                          Output
 ────  ─────────────────────────────  ─────────────────────────────  ──────────────────────────────
  0    dump_ghidra_supplements.py     Ghidra MCP (FD2.LE open)       raw/ail_fn_metadata.json
-      (snippets 1-2, 4-8)                                          raw/ail_data_items.json
+      (snippets 1, 4-9)              src_pool.py                    raw/ail_data_items.json
                                                                     raw/crt_data_symbols.json
-                                                                    raw/fd2common_rel32_sites.json
+                                                                    raw/src_data_symbols.json
                                                                     raw/ail_data_owners.json
                                                                     raw/pcrel32_sites_raw.json
                                                                     audit/ghidra_pool_snapshot.json
@@ -32,25 +35,26 @@ Step  Script                         Input                          Output
 
  5    bin_to_omf.py --mode consol.   ail_inventory.json             objs/ail_code.obj
                                      ail_layout.json                objs/ail_data.obj
-                                     ail_code/data.bin              objs/fd2common_*.obj (×7)
+                                     ail_code/data.bin
                                      ail_fixups_synth.jsonl
                                      ail_fixups_midfn.jsonl
+                                     src_pool.py
                                      raw/crt_data_symbols.json
-                                     raw/fd2common_rel32_sites.json
+                                     raw/src_data_symbols.json
                                      audit/ghidra_pool_snapshot.json
                                      le_fixups.json
 
- 6    pack_libs.py                   objs/*.obj                     out/ailv3.lib
-                                                                    out/fd2common.lib
+ 6    pack_libs.py                   objs/ail_*.obj                 out/ailv3.lib
 
  7    gen_ailv3_h.py                 ail_inventory.json             out/ailv3.h
 
- 8    run_test.py                    out/*.lib + out/ailv3.h        BUILD_OK + [FINAL]
+ 8    run_test.py                    out/ailv3.lib + out/ailv3.h    BUILD_OK + [FINAL]
                                      tau.c + build_test.bat
+                                     src/ail/dllload.c, src/crt/crt.c
                                      game assets (FDMUS/FDOTHER)
 ```
 
-★ = 手動 audit 產物（1408 rel32 verdicts + 244 mid-fn details），不可自動重建。
+★ = 手動 audit 產物（1393 rel32 verdicts + 244 mid-fn details），不可自動重建。
     正本存於 `tools/ail_extract/`，workspace/ 下為工作副本。
 
 ## 檔案清單
@@ -64,9 +68,10 @@ Step  Script                         Input                          Output
 | `enumerate_pcrel32_sites.py` | Stage 3: E8/E9/0F8x byte scan → `pcrel32_worklist.jsonl` |
 | `bin_to_omf.py` | Stage 5: **核心** — OMF .obj emit（consolidated / per-item 雙模式） |
 | `omf_writer.py` | OMF 32-bit record encoder（bin_to_omf 依賴） |
-| `pack_libs.py` | Stage 6: DOSBox-X + wlib 9.5a → `.lib` 打包 |
+| `src_pool.py` | 「來源池」：程式庫引用、而由 FD2 的 src/ 定義的符號名單（`DLLLOAD.C` 模組的 17 個公開函式、兩個配置函式指標 `MEM_alloc`／`MEM_free`、`crt_equivalent_get_eflags` 與它的 thunk）與定義它們的 C 檔（`ail/dllload.c`、`crt/crt.c`）。`bin_to_omf.py` 依它把引用 emit 成 EXTDEF；`stage()` 把兩個 C 檔與 `src/include/` 複製到獨立測試的工作目錄，並回傳以正式建置的旗標（含 `FILE_CF` 的個別旗標）編譯它們的命令列 |
+| `pack_libs.py` | Stage 6: DOSBox-X + wlib 9.5a → 把 `objs/ail_*.obj` 打包成 `ailv3.lib` |
 | `gen_ailv3_h.py` | Stage 7: inventory → `ailv3.h`（handle typedef + `#pragma aux ... "*" modify [eax ebx ecx edx]`）。產物同時是 FD2 遊戲建置輸入：置於 `libs/ailv3/ailv3.h`（建置時 DOSBox 掛成 `F:`、compile `-i=F:\ailv3`），由 `src/include/audio.h` `#include`，取代舊的 plain AIL 宣告（缺 clobber pragma 曾導致 SFX 靜音）。`SIGNATURE_OVERRIDE` 修正 Ghidra 把 `AIL_set_sample_address` handle 誤標 int |
-| `dump_ghidra_supplements.py` | Stage 0: 7 個 Ghidra inline Java snippet，產生 raw/ + audit/ 下所有 supplement 檔案 |
+| `dump_ghidra_supplements.py` | Stage 0: 7 個 Ghidra inline Java snippet，產生 raw/ + audit/ 下所有 supplement 檔案。直接執行（`python tools/ail_extract/dump_ghidra_supplements.py`）：經 Ghidra MCP 的 HTTP 介面逐一跑每個 snippet 並確認檔案寫出，不修改程式。data item 取 `data_ail_*` 與 `ail_*` 標籤；`raw/src_data_symbols.json` 是來源池資料符號的位址，名稱在 Ghidra 找不到或不唯一時失敗 |
 
 ### Verdict 管理工具（Stage 4 手動分類用）
 
@@ -80,24 +85,23 @@ Step  Script                         Input                          Output
 
 | 檔案 | 內容 |
 |---|---|
-| `ail_fixups_synth.jsonl` | 1408 筆 rel32 cross-fn verdict（5 路分流：AIL→AIL / AIL→CRT / AIL→fd2common / AIL→AIL_mid / unknown） |
+| `ail_fixups_synth.jsonl` | 1393 筆 rel32 cross-fn verdict：`AIL_to_AIL` 722、`AIL_to_CRT` 301、`unknown`（mid-fn）244、`AIL_to_src` 126（指向來源池的函式） |
 | `ail_fixups_midfn.jsonl` | 244 筆 mid-fn alt-entry detail（target fn + offset + label name） |
 
 ### Test pipeline
 
 | 檔案 | 用途 |
 |---|---|
-| `run_test.py` | Host 端 driver：staging + DOSBox-X conf 生成 + 執行 + log 收集 |
+| `run_test.py` | Host 端 driver：staging（含 `src_pool.stage()` 取來的 `dllload.c`、`crt.c` 與 header）+ DOSBox-X conf 生成 + 執行 + log 收集 |
 | `tau.c` | DOS test client（S0 baseline + S2-S6 scenario），Watcom 9.5a C89 |
-| `build_test.bat` | DOSBox-X 內 wcc386 + wlink build script |
-| `taudio.lnk` | wlink directive（dos4g + ailv3.lib + fd2common.lib + CLIB3S） |
+| `build_test.bat` | DOSBox-X 內 wcc386 + wlink build script；來源池的兩個 C 檔由 `run_test.py` 寫出的 `buildsrc.bat` 編譯 |
+| `taudio.lnk` | wlink directive（dos4g + `dllload.obj` + `crt.obj` + ailv3.lib + CLIB3S / MATH387S / EMU387） |
 | `MDI.INI` / `DIG.INI` | Miles driver INI config（IRQ=-1 → BLASTER env autodetect） |
 
 ### Legacy / fallback
 
 | 檔案 | 用途 |
 |---|---|
-| `dpmis.c` | per-item mode 的 DPMI lock/unlock stubs（consolidated mode 不需要） |
 | `test_audio.c` | 舊 test client（pre-tau.c） |
 | `split_to_objs.py` | per-item mode 的 fn/data grouping |
 | `verify_baseline.py` | FD2 原 binary baseline 比對 |
@@ -116,11 +120,9 @@ Step  Script                         Input                          Output
 | | Consolidated（production） | Per-item（fallback） |
 |---|---|---|
 | 指令 | `--mode consolidated` | `--mode per-item` |
-| AIL .obj | 2（ail_code + ail_data） | 428 fn + 273 data |
-| ailv3.lib | ~210 KB | ~397 KB |
-| fd2common .obj | 7（lock+unlock merged） | 8 |
-| DPMI stubs | 不需要 | 需要 dpmis.c |
-| Intra-AIL fixup | literal disp32（1001 sites） | EXTDEF + FIXUPP |
+| AIL .obj | 2（ail_code + ail_data；421 個函式、356 筆 data item） | 每個函式、每筆 data item 各一個 |
+| ailv3.lib | 211968 byte | 較大（每個 `.obj` 各帶一份表頭與符號） |
+| Intra-AIL fixup | literal disp32 | EXTDEF + FIXUPP |
 | ISR stack gap | Ghidra data item 自然保留 | MERGE_GROUPS |
 | Vendor adjacency | 自動（compact vendor-order） | MERGE_GROUPS |
 
@@ -149,8 +151,8 @@ Pipeline 中間產物寫入 `workspace/ail_extract/`：
 | 路徑 | 內容 | 可重建？ |
 |---|---|---|
 | `raw/*.json` | Ghidra dump（7 個 supplement） | ✓ dump_ghidra_supplements.py |
-| `ail_inventory.json` | 428 fn + 312 data inventory | ✓ dump_ail_set.py |
+| `ail_inventory.json` | 421 個函式（105 個公開、316 個 `AIL_internal_`）+ 356 筆 data item（285 筆有檔案內容、71 筆 BSS）inventory | ✓ dump_ail_set.py |
 | `ail_code.bin` / `ail_data.bin` / `ail_layout.json` | Binary extraction | ✓ extract_ail_bytes.py |
-| `pcrel32_worklist.jsonl` | 1631 rel32 sites | ✓ enumerate_pcrel32_sites.py |
+| `pcrel32_worklist.jsonl` | 1393 個跨函式的 rel32 site（全部 1616 個，其中 223 個在函式內） | ✓ enumerate_pcrel32_sites.py |
 | `objs/` / `build/` / `out/` / `run_stage/` | Pipeline 各 stage 產出 | ✓ bin_to_omf + pack_libs + run_test |
 | `handoff.md` | 狀態紀錄 | — |

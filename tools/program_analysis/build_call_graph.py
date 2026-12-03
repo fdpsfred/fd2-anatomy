@@ -38,6 +38,7 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -154,9 +155,16 @@ def _load_lookup_names() -> set[str]:
 
 _LOOKUP_NAMES = _load_lookup_names()
 
+# The sound library's support module DLLLOAD.C: vendor (AIL) code under its vendor names, which
+# FD2's source compiles (src/ail/dllload.c) instead of linking it from ailv3.lib. The public
+# names are the closed list of tools/ail_extract/src_pool.py; DLL_read is the module's static.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ail_extract"))
+from src_pool import DLLLOAD_FUNCTIONS  # noqa: E402
+DLLLOAD_MODULE = frozenset(DLLLOAD_FUNCTIONS) | {"DLL_read"}
+
 
 def categorise(name: str) -> str:
-    if name.startswith("AIL_"):
+    if name.startswith("AIL_") or name in DLLLOAD_MODULE:
         return "ail"
     if name.startswith("binary_artifact_"):
         return "binary_artifact"
@@ -174,7 +182,7 @@ def categorise(name: str) -> str:
 
 def emit_action_for(name: str, category: str) -> str:
     if category == "ail":
-        return "link_vendor_lib"
+        return "emit_fd2_source" if name in DLLLOAD_MODULE else "link_vendor_lib"
     if category == "binary_artifact":
         return "skip_artifact"
     if category == "fd2":
@@ -320,7 +328,7 @@ FD2.LE 全程式 function 呼叫關係，由 Ghidra 直接匯出 + 經過完整�
 
 | pool (category) | 命名前綴 | 涵蓋 |
 |---|---|---|
-| `ail` | `AIL_*` | Miles AIL static lib (audio mixer) |
+| `ail` | `AIL_*`、`DLLLOAD.C` 模組的原廠名稱（`MEM_*`／`VMM_*`／`DLL_*`／`FILE_*`） | Miles AIL static lib (audio mixer) 與它以原始碼隨附的支援模組 |
 | `crt` | `crt_equivalent_*` / `crt_*` / `L$*` / lookup name / PUBLIC_CRT_SYMBOLS | Watcom CRT |
 | `fd2` | `fd2_*` | FD2 工程師自寫 game / glue / dispatch / dead code |
 | `binary_artifact` | `binary_artifact_*` | Watcom compiler/linker emit 的 align_nop 等 padding |
@@ -328,7 +336,7 @@ FD2.LE 全程式 function 呼叫關係，由 Ghidra 直接匯出 + 經過完整�
 | emit_action | 涵蓋 |
 |---|---|
 | `link_vendor_lib` | wlink 從 vendor lib 解析 — ail 全部 + crt 內 lookup name + PUBLIC_CRT_SYMBOLS |
-| `emit_fd2_source` | FD2 source 端 emit C function — 全部 fd2_* + crt_equivalent_* |
+| `emit_fd2_source` | FD2 source 端 emit C function — 全部 fd2_* + crt_equivalent_* + `DLLLOAD.C` 模組（`src/ail/dllload.c`） |
 | `skip_artifact` | Watcom 9.5a 重 compile 自動生成 — binary_artifact 全部 |
 
 ## DOT 視覺規範

@@ -16,7 +16,7 @@
 - `reason` 必填：`asm` 寫組語版在 src/ 的位置；`not_asm` 寫重建版為什麼不帶探測。
 - 同一函式只能出現一次。
 
-名單的 `not_asm` 列是 `src/util/dpmi.c` 的 6 個函式（整檔 `#pragma off (check_stack)`，與原版 DPMI 支援單元一樣沒有探測）與 `src/util/misc.c` 的 `fd2_ail_set_alloc_fnptr`（只對這個函式關掉探測，原版 0x3615E 同樣沒有）；`asm` 列是 src/ 中預設編譯組語版的函式。
+名單目前只有 `asm` 列，是 src/ 中預設編譯組語版的函式；沒有 `not_asm` 列。
 
 ## flow_exceptions.tsv
 

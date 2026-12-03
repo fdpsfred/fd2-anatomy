@@ -3,8 +3,10 @@
 
 Stages:
   1. Stage workspace/ail_extract/run_stage/  with:
-       tau.c, taudio.lnk, ailv3.h, ailv3.lib, fd2common.lib,
-       build_test.bat, FDMUS.DAT, FDOTHER.DAT, *.MDI / *.DIG driver binaries,
+       tau.c, taudio.lnk, ailv3.h, ailv3.lib, build_test.bat,
+       the C files FD2's source defines for the library (src_pool.py: dllload.c,
+       crt.c, with src/include/ as inc/) and buildsrc.bat that compiles them,
+       FDMUS.DAT, FDOTHER.DAT, *.MDI / *.DIG driver binaries,
        MDI.INI + DIG.INI (SETSOUND-equivalent text-INIs sourced from
        tools/ail_extract/).
   2. Generate DOSBox-X conf that mounts WATCOM_9.5a + run_stage/ and runs
@@ -25,6 +27,8 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
 import shared_cache  # noqa: E402  (where the real game files are)
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import src_pool  # noqa: E402  (the C files the library needs from FD2's source)
 
 REPO = Path(__file__).resolve().parents[2]
 WS = REPO / "workspace" / "ail_extract"
@@ -52,12 +56,10 @@ def stage_assets():
         (TOOLS / "tau.c", "tau.c"),
         (TOOLS / "taudio.lnk", "taudio.lnk"),
         (TOOLS / "build_test.bat", "build_test.bat"),
-        # dpmis.c not staged — diagnostic mode uses real DPMI lock/unlock
         (TOOLS / "MDI.INI", "MDI.INI"),
         (TOOLS / "DIG.INI", "DIG.INI"),
         (OUT / "ailv3.h", "ailv3.h"),
         (OUT / "ailv3.lib", "ailv3.lib"),
-        (OUT / "fd2common.lib", "fd2common.lib"),
     ]
     if (TOOLS / "smoke.c").exists():
         sources.append((TOOLS / "smoke.c", "smoke.c"))
@@ -65,6 +67,13 @@ def stage_assets():
         if not src.exists():
             raise FileNotFoundError(f"missing source: {src}")
         shutil.copy2(src, STAGE / dst_name)
+    # the functions and hooks the library takes from FD2's source, compiled as the game does
+    lines, objs = src_pool.stage(STAGE, wcc=r"c:\bin\wcc386")
+    if objs != ["dllload.obj", "crt.obj"]:
+        raise SystemExit("taudio.lnk links dllload.obj and crt.obj, src_pool gives %s" % objs)
+    (STAGE / "buildsrc.bat").write_bytes(
+        "".join("%s >> wcc386.log\r\nif errorlevel 1 goto failed\r\n" % ln for ln in lines).encode("latin-1")
+        + b"goto end\r\n:failed\r\necho COMPILE_FAILED > build_result.txt\r\n:end\r\n")
 
     # FD2 asset extracts. Instead of staging full FDMUS.DAT / FDOTHER.DAT
     # (and forcing tau.c to parse the LLLLLL container at runtime), pre-extract
@@ -199,7 +208,8 @@ def main():
 
     print(f"[3/3] running DOSBox-X")
     try:
-        res = run_dosbox(conf_path, timeout=args.timeout)
+        # a build needs no sound hardware: -silent; a run keeps the window (see run_dosbox)
+        res = run_dosbox(conf_path, silent=args.build_only, timeout=args.timeout)
         if res.returncode != 0:
             print(f"  dosbox-x exit={res.returncode}")
         # Surface E_Exit / IRET / fault lines from DOSBox-X stderr — these

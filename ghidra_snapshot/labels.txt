@@ -714,7 +714,7 @@
 000502b7 | Label | USER_DEFINED | primary | data_fd2_string_ui_fopen_mode_rb_pin_slot1
 000502ba | Label | USER_DEFINED | primary | data_fd2_string_field_map_fdicon_b24_pin_slot1_502ba
 000502e8 | Label | USER_DEFINED | primary | data_fd2_string_graphics_sprintf_fmt_02d_chapter_number
-000502f0 | Label | USER_DEFINED | primary | data_crt_string_lx_module_magic_502f0
+000502f0 | Label | USER_DEFINED | primary | data_dllload_string_lx_module_magic_502f0
 000502f4 | Label | USER_DEFINED | primary | data_ail_string_log_timestamp_format_502f4
 0005030f | Label | USER_DEFINED | primary | data_ail_string_log_space_separator_5030f
 00050311 | Label | USER_DEFINED | primary | data_ail_string_log_indent_marker_50311
@@ -1117,9 +1117,9 @@
 0005274b | Label | USER_DEFINED | primary | data_fd2_chapter_event_handler_37_drop_entry_inline
 0005274e | Label | USER_DEFINED | primary | data_fd2_chapter_event_handler_3a_pickup_item_id_table_inline
 00052753 | Label | USER_DEFINED | primary | data_align_52753
-00052754 | Label | USER_DEFINED | primary | data_ail_last_error_code
-00052758 | Label | USER_DEFINED | primary | data_ail_alloc_fnptr
-0005275c | Label | USER_DEFINED | primary | data_ail_free_fnptr
+00052754 | Label | USER_DEFINED | primary | disk_err
+00052758 | Label | USER_DEFINED | primary | MEM_alloc
+0005275c | Label | USER_DEFINED | primary | MEM_free
 00052760 | Label | USER_DEFINED | primary | data_fd2_animation_ani_decoder_target_size
 00052762 | Label | USER_DEFINED | primary | data_fd2_animation_ani_decoder_dst_buf
 00052766 | Label | USER_DEFINED | primary | data_fd2_animation_ani_decoder_palette_buf

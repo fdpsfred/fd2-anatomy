@@ -10,7 +10,6 @@ file E:\out\obj\palette.obj
 file E:\out\obj\cursor.obj
 file E:\out\obj\status.obj
 file E:\out\obj\misc.obj
-file E:\out\obj\dpmi.obj
 file E:\out\obj\aniwalk.obj
 file E:\out\obj\anisummn.obj
 file E:\out\obj\aniui.obj
@@ -65,6 +64,7 @@ file E:\out\obj\gfxtab.obj
 file E:\out\obj\btltab.obj
 file E:\out\obj\btltab3.obj
 file E:\out\obj\strtab.obj
+file E:\out\obj\dllload.obj
 file E:\out\obj\testmain.obj
 file E:\out\obj\testglob.obj
 file E:\out\obj\tbtlrng.obj

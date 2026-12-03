@@ -1,21 +1,17 @@
-# Util：雜項工具、DPMI 記憶體鎖定、no-op stub
+# Util：雜項工具、no-op stub
 
-`src/util/` 底下三個小檔收容不屬於任何大系統的支援常式：`misc.c` 是一組彼此無關的雜項工具
-（除錯殘留、AIL 配置器 slot 換手、隊伍名冊掃描與重排、延遲包裝），`dpmi.c` 是 INT 31h
-記憶體管理函式（配置 DOS 常規記憶體並把 AIL 音訊緩衝的分頁鎖住；原版中它們屬於音效程式庫的支援模組，不是遊戲原始碼），`noop.c` 只有一個
-連結產生的空 RET stub。這些函數多半被其他系統當工具呼叫，本檔只記錄它們自身的行為，牽涉到的
+`src/util/` 底下兩個小檔收容不屬於任何大系統的支援常式：`misc.c` 是一組彼此無關的雜項工具
+（除錯殘留、隊伍名冊掃描與重排、延遲包裝），`noop.c` 只有一個
+連結產生的空 RET stub（同一個資料夾的 `pathfnd.c` 見 program_info/pathfind.md）。這些函數多半被其他系統當工具呼叫，本檔只記錄它們自身的行為，牽涉到的
 resource / runtime 結構細節一律指向對應正典檔。
 
 ## 驗證對象
 
 **src**
 
-- `src/util/misc.c` — 雜項工具（除錯 print、AIL fnptr slot、名冊掃描/重排、延遲 wrapper）。
-- `src/util/dpmi.c` — DPMI INT 31h 記憶體 wrapper（配置 / 鎖定 / 解鎖）。
+- `src/util/misc.c` — 雜項工具（除錯 print、名冊掃描/重排、延遲 wrapper）。
 - `src/util/noop.c` — 單一 RET stub。
-- 消費端：`src/crt/crt.c`（透過 AIL alloc slot 配置）、`src/audio/audio.c` 與 `src/rsrc/rsrc.c`
-  （呼叫 `fd2_dpmi_lock_size` 鎖 AIL 緩衝）、`src/ui_menu/promote.c`（编成/招募畫面用名冊 helper）、
-  各章節 handler（劇情道具/角色 predicate）。
+- 消費端：`src/ui_menu/promote.c`（编成/招募畫面用名冊 helper）、各章節 handler（劇情道具/角色 predicate）。
 
 **Ghidra 對象（名稱＠位址即時核對）**
 
@@ -24,8 +20,6 @@ misc.c：
 | 函數 | 位址 | 角色 |
 |---|---|---|
 | `fd2_debug_print_ans_and_length` | 0x16F0B | 開發期除錯 print，dead code（0 xref） |
-| `fd2_ail_set_alloc_fnptr` | 0x3615E | 換手 AIL 配置器 fnptr slot，回傳舊值 |
-| `fd2_ail_set_free_fnptr` | 0x3616E | 換手 AIL 釋放 fnptr slot，回傳舊值 |
 | `fd2_any_char_has_item` | 0x24B14 | 掃 16 個 runtime char 是否有人持某道具 |
 | `fd2_find_template_char_by_id` | 0x24BDE | 掃 menu 名冊有無某 char_id（battle/spell 位址段的孿生副本） |
 | `fd2_check_party_has_char_id` | 0x33499 | 掃 menu 名冊有無某 char_id（menu/chapter 位址段的孿生副本） |
@@ -34,17 +28,6 @@ misc.c：
 | `fd2_reorder_party_by_selection` | 0x320FC | 依選取旗標把名冊已選者集中到前段 |
 | `fd2_pin_required_char_to_party_slot1` | 0x321C8 | 把必帶角色釘進名冊 slot 1 並重載 portrait 快取 |
 | `fd2_delay_400ms` | 0x353CC | 固定 400ms 延遲 |
-
-dpmi.c：
-
-| 函數 | 位址 | DPMI 功能 |
-|---|---|---|
-| `fd2_dpmi_alloc_dos_memory` | 0x361CC | fn 0x100：配置 DOS 常規記憶體區塊 |
-| `fd2_dpmi_free_dos_memory` | 0x36255 | fn 0x101：依 selector 釋放 |
-| `fd2_dpmi_lock_region` | 0x36284 | fn 0x600：鎖定線性位址區間 |
-| `fd2_dpmi_unlock_region` | 0x362F1 | fn 0x601：解鎖線性位址區間 |
-| `fd2_dpmi_lock_size` | 0x36316 | wrapper：鎖 `[base, base+size]` |
-| `fd2_dpmi_unlock_size` | 0x3632D | wrapper：解鎖 `[base, base+size]` |
 
 noop.c：
 
@@ -56,8 +39,6 @@ noop.c：
 
 - `FDICON.B24`：`fd2_pin_required_char_to_party_slot1` 釘完角色後會重開此檔重載 portrait 快取
   （格式見 resource_info/fdicon.md）。
-- `FDMUS.DAT` 音樂資料緩衝與各 `.DAT` 資源緩衝：由 `dpmi.c` 的 lock wrapper 鎖定分頁（載入路徑
-  見 program_info/audio.md、program_info/rsrc.md）。
 
 ## misc.c
 
@@ -65,21 +46,6 @@ noop.c：
 
 `fd2_debug_print_ans_and_length(value)` 把整數格式化成字串，`printf` 印出數值與字串長度後
 `getch()` 等待按鍵。全遊戲無任何呼叫端（dead code），是開發期留下的除錯輸出。
-
-### AIL 配置器 slot 換手
-
-AIL 音訊子系統的內部載入/配置常式不直接呼叫 CRT `malloc`/`free`，而是透過兩個可換手的
-函數指標 slot 間接呼叫：`data_ail_alloc_fnptr` @ 0x52758（配置）與 `data_ail_free_fnptr` @ 0x5275C
-（釋放，預設值為 CRT `free` @ 0x37416）。`fd2_ail_set_alloc_fnptr(new_fnptr)` @ 0x3615E 與
-`fd2_ail_set_free_fnptr(new_free_fnptr)` @ 0x3616E 是這兩個 slot 的 get-and-set helper：各自把
-新指標寫入 slot、回傳舊指標（供呼叫端事後還原或比對），dword（32-bit 指標）值、無堆疊框、
-`__cdecl` 單一堆疊引數。兩者在靜態 xref 中都無呼叫端（屬 API 進入點）；真正消費 slot 的是
-AIL 內部載入路徑——`src/crt/crt.c` 在服務一次 AIL 載入時，透過 `data_ail_alloc_fnptr` 指標
-配置緩衝。AIL 供應商（Miles）內部細節見 rebuild_info/ail/。
-
-`data_ail_alloc_fnptr` 的初值是 CRT `malloc` @ 0x36D16，唯一的寫入點就是 `fd2_ail_set_alloc_fnptr`；這個函式沒有
-呼叫者，所以配置 slot 整個執行期都是 `malloc`。原版的 `fd2_ail_set_alloc_fnptr` 入口沒有堆疊探測
-（沒有 `PUSH n`／`CALL __CHK`），src/ 以 `#pragma off (check_stack)` 只對它關掉探測。
 
 ### 隊伍名冊掃描與重排
 
@@ -137,37 +103,6 @@ entry 內 char_id 在 +0x08、portrait_id 在 +0x07（名冊 entry 與 runtime_c
 `fd2_cinematic_chapter_portrait_dump_with_white_flash` 呼叫（同一段 body 也是
 `fd2_chapter_event_handler_36__ch24_cinematic` 的 fall-through tail）。
 
-## dpmi.c：DPMI（INT 31h）記憶體管理
-
-這六個函式是對 DPMI host 的 INT 31h 呼叫（經 CRT `int386`）。原版中它們是音效程式庫支援模組 `DLLLOAD.C` 的一部分，以 C 編譯器加 `-4s`、關掉堆疊探測另外編譯
-（依據與原廠名稱見 rebuild_info/original_compiler.md「沒有堆疊探測的函式」）；重建版在 `src/util/dpmi.c` 定義它們，供 `ailv3.lib` 與遊戲呼叫。用途集中在 AIL
-音訊驅動設定：把載入的音樂/資源緩衝分頁鎖住，確保 mixer ISR 在中斷情境不會缺頁。
-
-- **`fd2_dpmi_alloc_dos_memory(paragraphs, out_linear, out_segment, out_selector)`** @ 0x361CC：
-  DPMI fn 0x100 配置一塊 DOS 常規記憶體。成功（CF=0）時把回傳的 real-mode segment、linear 位址、
-  selector handle 拆出寫回三個輸出指標，並呼叫 `fd2_dpmi_lock_region` 鎖住配得的區間；回傳
-  是否成功。
-- **`fd2_dpmi_free_dos_memory(linear_unused, segment_unused, selector)`** @ 0x36255：DPMI fn 0x101
-  依 selector 釋放。前兩個引數是為對稱 alloc 的 3-output API 保留的佔位，實際只讀第 3 引數
-  （disasm 讀 [ESP+0x44]）。
-- **`fd2_dpmi_lock_region(start, end)` @ 0x36284 / `fd2_dpmi_unlock_region(start, end)` @ 0x362F1**：
-  DPMI fn 0x600 / 0x601 鎖定/解鎖線性位址區間。兩個引數是區間起訖的**線性 byte 位址**（會自動
-  取小/大值，順序無所謂），鎖定大小 = (max-min)+1 bytes；打包成 DPMI 暫存器 BX:CX = 基底線性位址、
-  SI:DI = size。回傳 CF 清除為 1（成功）、否則 0。
-- **`fd2_dpmi_lock_size(base, size)` @ 0x36316 / `fd2_dpmi_unlock_size(base, size)` @ 0x3632D**：
-  便捷 wrapper，轉呼叫 `..._region(base, base+size)`，callee 的成功/失敗結果直接回傳。遊戲端主要
-  透過 `fd2_dpmi_lock_size` 使用：`src/audio/audio.c` 在載入 BGM sequence 後鎖住其緩衝再交
-  `AIL_init_sequence`，`src/rsrc/rsrc.c` 同樣鎖資源緩衝供 AIL 消費。
-
-這六個 function 在原版 binary 全部 probe-free（無 `__CHK` stack-probe prologue），src 端以
-`#pragma off (check_stack)` 對齊；因為它們服務 AIL 驅動設定路徑，須在非正常堆疊情境下也安全
-（stack-check 分佈的正典見 rebuild_info/link/wlink_settings.md）。
-
-DOS extender（DOS/4G）本身提供的 DPMI host、protected-mode 中斷反射、以及 LE heap 的 INT 31h
-動態配置屬 loader/CRT 層，不在遊戲碼內；見 rebuild_info/link/le_layout.md。這六個函式
-在重建時的 pool 分類與逐一對照見 rebuild_info/crt/symbol_inventory.md 與
-rebuild_info/ail/calling_convention.md。
-
 ## noop.c
 
 `fd2_noop_ret_pad()` @ 0x4E915 是一個 1-byte RET stub、無堆疊框、0 xref。它夾在
@@ -179,6 +114,4 @@ rebuild_info/ail/calling_convention.md。
 - runtime_char / 名冊 entry 佈局（char_id +0x08、portrait_id +0x07、0x50 stride）：program_info/overview.md。
 - 招募/分歧畫面 `fd2_run_recruitment_or_branch_screen` 與编成流程：program_info/town_menu.md。
 - per-chapter pin 決定各章 battle `chars[i]` 身分的完整對照：program_info/field.md、chapters/。
-- AIL 音訊緩衝鎖定的載入時序與 BGM dispatcher：program_info/audio.md；資源緩衝載入：program_info/rsrc.md。
-- AIL 供應商（Miles）內部與 DPMI thunk：rebuild_info/ail/；DOS/4G extender 與 LE heap DPMI：rebuild_info/link/le_layout.md。
-- DPMI wrapper 的重建 pool 分類與 stack-check 政策：rebuild_info/crt/symbol_inventory.md、rebuild_info/link/wlink_settings.md。
+- 音效程式庫的記憶體鎖定、DOS 記憶體配置與配置函式指標（`VMM_*`、`MEM_*`）：program_info/ail.md。

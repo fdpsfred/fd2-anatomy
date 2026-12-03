@@ -25,18 +25,17 @@ wlink 用 **addend semantics**：`final = addend + target [- src - 4]`。
 
 `resolve_le_target()` 走 path 3（fn body 非 entry）或 path 4（data mid-array）
 產生的 EXTDEF `L_<name>_alt_<off>`，target .obj **必須 emit 同名 PUBDEF**。
-PUBDEF set 來自 4 個 source 的 union：midfn.jsonl + LE FIXUP + synth.jsonl +
-fd2common rel32 sites。
+PUBDEF set 來自 3 個 source 的 union：midfn.jsonl + LE FIXUP + synth.jsonl。
 
 ## R-5: mid-data end-exclusive sentinel 也算 alt label
 
-`fd2_dpmi_lock_region(start, end)` 的 `end = start + size`。
+`VMM_lock_range(p1, p2)` 的呼叫者以 `start + size` 當 `p2`。
 `d_addr + d_size` 是合法 alt-offset，emit PUBDEF `L_<data>_alt_<size>`。
 `_record_mid_data` 條件含等號：`d_addr < tgt <= d_addr + d_size`。
 
 ## R-6: 全 fn entry 都 emit PUBDEF
 
-不只 `AIL_*` public fn，所有 `AIL_internal_*` 與 `fd2common_*` fn entry
+不只 `AIL_*` public fn，所有 `AIL_internal_*` fn entry
 都必須 PUBDEF — vendor binary 內 AIL fn 互相 cross-fn rel32 reference。
 漏 PUBDEF → wlink silent unresolved → EXE 內 garbage offset → wild jump。
 
@@ -62,3 +61,11 @@ AIL fn body 內 E8 disp32 CALL 到 CRT 的 target 對應 CLIB3S 9.5a 真符號
 symbol name byte-identical，EXTDEF 直接解析。
 
 CRT data extern（`data_crt_*` → Watcom `_<name>`）同理。
+
+## 由 src/ 定義的符號的 EXTDEF
+
+程式庫引用、而由 FD2 的 src/ 定義的函式與資料（`tools/ail_extract/src_pool.py`；清單見
+`calling_convention.md`「由 src/ 定義的符號」）不 emit 進任何 `.obj`：rel32 或 LE FIXUP 的 target
+落在其中一個時，emit 該符號名稱的 EXTDEF（`resolve_le_target()` 的 `AIL_to_src`／`AIL_to_src_data`，
+rel32 判定檔的 `AIL_to_src`）。名稱是封閉的清單，位址在執行時取自 Ghidra 的 dump；清單中有名稱在 Ghidra 找不到、
+或同時出現在 AIL inventory 時，`bin_to_omf.py` 直接失敗。

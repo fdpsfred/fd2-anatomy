@@ -7,7 +7,8 @@ Tests:
   T2. Function count > 100 + 100 < public_count <= 200 (sanity bounds, not
       hardcoded; Ghidra-current count is allowed to drift)
   T3. All function entries are 8-hex addresses; no duplicates
-  T4. All data items have addr / name / type / size fields; size > 0
+  T4. All data items have addr / name / type / size fields; size >= 0, and a size-0
+      item (a label) lies inside a sized item
   T5. All data items source contains "name" (xref-only must have been dropped)
   T6. Function body ranges: each range's min <= max; cross-fn no overlap
   T7. Dropped xref-only items each must NOT start with `data_ail_` / `L_AIL_`
@@ -74,11 +75,19 @@ def main():
         for k in ("addr", "name", "type", "size", "source"):
             if k not in d:
                 fail("T4", f"data item missing key {k}: {d}")
-        if d["size"] <= 0:
-            fail("T4", f"data item {d['addr']} size {d['size']} <= 0")
+        if d["size"] < 0:
+            fail("T4", f"data item {d['addr']} size {d['size']} < 0")
         if len(d["addr"]) != 8:
             fail("T4", f"data addr {d['addr']!r} not 8-hex")
-    ok("T4", f"{len(data)} data items well-formed")
+    # a size-0 item is a label inside a sized item (bin_to_omf.py emits it as a PUBDEF of
+    # that item): one that lies in no sized item would name whatever the layout puts next
+    sized = [(int(d["addr"], 16), int(d["addr"], 16) + d["size"]) for d in data if d["size"] > 0]
+    labels = [d for d in data if d["size"] == 0]
+    for d in labels:
+        a = int(d["addr"], 16)
+        if not any(lo <= a < hi for lo, hi in sized):
+            fail("T4", f"size-0 data item {d['addr']} {d['name']} lies in no sized item")
+    ok("T4", f"{len(data)} data items well-formed ({len(labels)} size-0 labels, each inside a sized item)")
 
     # T5: source must contain "name" (xref-only dropped)
     for d in data:

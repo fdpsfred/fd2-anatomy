@@ -19,7 +19,8 @@
 | `micro.py`、`micro/*.c` | 小型測試檔在 36 組編譯選項下以兩個編譯器編譯，列出每個偵測器在每個函式命中的選項組數；`--show` 改成印出每個函式在正式建置旗標下兩個編譯器的指令。`loops.c` 是 34 種迴圈寫法，`compare.c` 是 66 種位元組與 word 的比較、零值測試與遮罩寫法，`arith.c` 是字面常數、`#define` 與 enum 常數在除法、擇一與比較中的寫法，`strings.c` 是重複使用的字串常數。 |
 | `datalay.py` | 不靠機器碼的證據。`strings`：每個模組 `CONST` 區段的字串常數序列在兩次建置的差別，哪一邊的序列在原版中連續出現，以及每個字串在原版的份數對兩次建置的總數。`consts`：每個公開資料符號在兩次建置所在的區段，對照它們在原版的位址是否各自成段。`micro`：`strings.c` 在 36 組選項下的份數。 |
 | `asmdecl.py` | 手寫組語函式的宣告方式：從原版找出呼叫它的每個函式，對五種宣告（不加、`#pragma aux … modify [eax ebx ecx edx]`、`cdecl` 關鍵字、`#pragma aux (cdecl)`、`extern "C"`）各建置一次，比較呼叫者對原版的距離。`--each` 改成每個目標各做一次（一個呼叫者呼叫兩個目標時不會算到兩邊）：每個目標有自己的一份 header 副本、只改它的宣告（不加、`modify`、`#pragma aux (cdecl)`；原有的 `modify` 那一行先拿掉，它多列的暫存器保留在 `modify` 那一種），只編譯定義呼叫者的檔。不給目標時取 `data/no_probe.tsv` 判為手寫組語、且被帶堆疊探測的函式呼叫的全部函式。`data/asm_decl.tsv` 是判斷者對這些函式逐一寫下的宣告決定（附寫下時的呼叫點數與兩個編譯器下的距離，`direct` 是自己的建置實驗變近、`uniform` 是依同模組一致歸類）；`--rollcall` 點名它正好涵蓋這些函式、而且 `src/include` 的原型帶著紀錄寫的宣告。 |
-| `noprobe.py`、`data/no_probe.tsv`、`micro/noprobe.c` | 原版沒有堆疊探測開頭的遊戲函式逐一判定是手寫組語還是編譯器的輸出。`list`：每個函式怎麼被進入（來自帶探測與不帶探測函式的 `CALL`、別的函式跳進來、前一個函式順序落入、位址存在資料中、`PUSH n` 加 `JMP` 到另一個函式的 `CALL __CHK`）。`forms`：每個函式有哪些指令形式（助記符加運算元種類）在原版帶探測的函式與指定的建置中都不存在；`--micro` 把小型測試的編譯結果也算進去。`dir`：有兩種編碼的暫存器間指令各用哪一種。`dist`：與指定建置中同名函式的距離。`dump`：全部指令與 bytes，給判斷者讀。`live`：帶探測的函式呼叫每個不帶探測的函式時，有幾個呼叫點把值留在 `EBX`／`ESI`／`EDI`／`EBP`／`ECX`／`EDX` 跨越呼叫（暫存器的某一部分在呼叫之後、被寫入之前被讀取；分低位元組、第二個位元組、高半部追蹤），並列出呼叫帶探測函式的同一個計數當基準；加暫存器名稱時列出每個這樣的呼叫點與第一個讀取它的指令。`micro`：`micro/noprobe.c`（把這些函式做的事以 C 寫成的各種寫法，另有一個本體是內嵌組語的函式）在 `micro.py` 的 36 組選項加 `EXTRA_SETS` 的 7 組下編譯，列出編譯出的暫存器間指令編碼、字串指令與 `LOOP` 等形式、`cdecl` 函式與一般函式各保存哪些暫存器。`rollcall`：`data/no_probe.tsv`（判斷者逐一讀過 asm 後寫下的判定 `asm`／`compiler_tail`／`compiler_no_probe` 與依據）正好涵蓋 `list` 的每個函式。 |
+| `noprobe.py`、`data/no_probe.tsv`、`micro/noprobe.c` | 原版沒有堆疊探測開頭的遊戲函式逐一判定是手寫組語還是編譯器的輸出。`list`：每個函式怎麼被進入（來自帶探測與不帶探測函式的 `CALL`、別的函式跳進來、前一個函式順序落入、位址存在資料中、`PUSH n` 加 `JMP` 到另一個函式的 `CALL __CHK`）。`forms`：每個函式有哪些指令形式（助記符加運算元種類）在原版帶探測的函式與指定的建置中都不存在；`--micro` 把小型測試的編譯結果也算進去。`dir`：有兩種編碼的暫存器間指令各用哪一種。`dist`：與指定建置中同名函式的距離。`dump`：全部指令與 bytes，給判斷者讀。`live`：帶探測的函式呼叫每個不帶探測的函式時，有幾個呼叫點把值留在 `EBX`／`ESI`／`EDI`／`EBP`／`ECX`／`EDX` 跨越呼叫（暫存器的某一部分在呼叫之後、被寫入之前被讀取；分低位元組、第二個位元組、高半部追蹤），並列出呼叫帶探測函式的同一個計數當基準；加暫存器名稱時列出每個這樣的呼叫點與第一個讀取它的指令。`micro`：`micro/noprobe.c`（把這些函式做的事以 C 寫成的各種寫法，另有一個本體是內嵌組語的函式）在 `micro.py` 的 36 組選項加 `EXTRA_SETS` 的 7 組下編譯，列出編譯出的暫存器間指令編碼、字串指令與 `LOOP` 等形式、`cdecl` 函式與一般函式各保存哪些暫存器。`rollcall`：`data/no_probe.tsv`（判斷者逐一讀過 asm 後寫下的判定 `asm`／`compiler_tail` 與依據）正好涵蓋 `list` 的每個函式。 |
+| `dllload.py` | 音效程式庫的支援模組 `DLLLOAD.C`（`src/ail/dllload.c`，vendor 的模組、不是遊戲函式，所以不在 `noprobe.py` 與 `survey.py` 的範圍）：以指定的編譯器、版本與選項編譯這個檔，列出每個函式的原版與編譯後 byte 數、與原版同名函式的距離，以及目的檔各區段的大小（看編譯器把模組的資料放在哪裡，例如 `--opt=-4s --opt=-mf` 時 `_TEXT` 開頭多出 8 byte）。全部距離為 0 時結束碼 0。 |
 | `driver.py` | 編譯驅動程式 WCL386 對 `.c`、`.cpp`、`.cc`、`.cxx` 各執行哪一個編譯器（編譯器的版權行與目的檔的符號修飾）。 |
 | `strings_scan.py` | 執行檔中可能透露原始碼語言的字串：原始檔名、Watcom C++ 修飾名稱、C++ 執行期符號與訊息、斷言文字、編譯器與執行期的版權行。可指定 repo 外的執行檔。 |
 | `traces.py` | C++ 可能留下的痕跡。`runtime`：快照與 CRT 對照表中的 C++ 執行期名稱。`init`：啟動程式走訪的初始化表與結束表每一筆指向的函式。`tables`：資料物件中連續兩個以上的函式指標，以及遊戲函式中把這種表的位址經暫存器寫入記憶體的指令（建構子寫入虛擬函式表指標的形狀）。`repeats`：在多個函式中重複出現的指令片段。 |
@@ -46,6 +47,7 @@ python tools/compiler_id/asmdecl.py --each              # 每個手寫組語函�
 python tools/compiler_id/asmdecl.py --rollcall          # 宣告紀錄對函式清單與 src/include
 python tools/compiler_id/noprobe.py list                # 或 dump、live [ebx]、micro、rollcall
 python tools/compiler_id/noprobe.py forms PAF P15 P16 P17 --micro   # dir、dist 同樣給建置的 tag
+python tools/compiler_id/dllload.py                      # 或 --versions 0ABC、--opt=-3s、--pp
 python tools/compiler_id/driver.py --versions 0ABC
 python tools/compiler_id/strings_scan.py                # 或加上其他執行檔的路徑
 python tools/compiler_id/traces.py runtime              # 或 init、tables、repeats
@@ -56,7 +58,7 @@ python tools/compiler_id/traces.py runtime              # 或 init、tables、re
 ## 判讀時要知道的事
 
 - 逐函式的數字隨 src/ 改變：距離量的是「src/ 以某個編譯器編譯」與原版的差，src/ 的寫法（型別、迴圈形式、常數以 enum 或字面值寫）本身就會讓它偏向某一邊。`data/nearer_wcc.tsv` 是寫下它時的 src/ 的紀錄，`--rollcall` 列出之後多出或消失的函式。
-- 沒有堆疊探測開頭的函式不是一般編譯出來的完整函式（手寫組語、編譯器合併出來的尾段、關掉探測編譯的函式，逐一的判定在 `data/no_probe.tsv`），兩個編譯器的距離對它們沒有意義；彙總把有與沒有分開列。
+- 沒有堆疊探測開頭的函式不是一般編譯出來的完整函式（手寫組語、編譯器合併出來的尾段，逐一的判定在 `data/no_probe.tsv`），兩個編譯器的距離對它們沒有意義；彙總把有與沒有分開列。
 - `noprobe.py live` 的存活分析把 `CALL` 當成只寫入 `EAX`、其他暫存器原樣通過，所以「留在某個暫存器跨越呼叫」是呼叫者的行為，不預設被呼叫者的慣例。以 32 位元指令運算 16 位元的值時，高半部的讀取會被算成存活（結果只取低 16 位元時是假的），`ECX`／`EDX` 在基準列的少數幾筆就是這種；加暫存器名稱可以逐筆看到是哪一條指令。
 - `compile.py` 的選項組 16 以後加了 `-DFD2_PORTABLE_C`：手寫組語函式編的是可攜 C 版，用來看「同一件事以 C 寫、關掉堆疊探測」離原版多遠。
 - 偵測器的「哪一邊」是在這份原始碼上的觀察。`micro.py` 才回答「另一個編譯器在任何寫法與選項下產不產生得出」。

@@ -86,8 +86,7 @@ CRT call form。實作見 `src/anim/anisummn.c`、`src/gfx/rndscene.c`、`src/sp
 
 原版有少數遊戲函式不是編譯器產生的（定義見 `GLOSSARY.md`）。辨識起點是沒有 `PUSH n / CALL __CHK`
 堆疊探測開頭（編譯器產生的 FD2 函式必有；原版的編譯器見 `rebuild_info/original_compiler.md`），再由判斷者逐一讀 asm 確認不是編譯器產生的，寫在函式層級判斷的
-「手寫組語函式」一節；不要求字串指令等特徵。沒有堆疊探測的遊戲函式有 99 個，其中 68 個是手寫組語，其餘是編譯器合併相同結尾留下的片段與
-關掉堆疊探測編譯的函式；逐一的判定、以及「編譯器產不出」的每一條依據對 WPP386 與 WCC386 的驗證（暫存器間指令的編碼、
+「手寫組語函式」一節；不要求字串指令等特徵。沒有堆疊探測的遊戲函式有 91 個，其中 68 個是手寫組語，其餘是編譯器合併相同結尾留下的片段；逐一的判定、以及「編譯器產不出」的每一條依據對 WPP386 與 WCC386 的驗證（暫存器間指令的編碼、
 `LODS`／`STOS`／`LOOP`／`PUSHAD`／`ROL` 等指令形式、與關掉探測的可攜 C 的距離）見 `../original_compiler.md`「沒有堆疊探測的函式」。
 手寫組語函式全部位於兩段連續的位址：ANI 解碼段（`0x36AE7`～`0x36CCE`），以及從 `0x4DB84` 到程式碼結尾的最末段（該段每個函式都沒有 `__CHK`）。
 
@@ -101,8 +100,8 @@ CRT call form。實作見 `src/anim/anisummn.c`、`src/gfx/rndscene.c`、`src/sp
   原版本體另外改寫 ESI、EDI 或 EBP 而不保存時，把它加進同一行，不在本體補 PUSH／POP；`modify` 取代預設的可改寫集合，
   所以 EAX、ECX、EDX 也要列出（理由見 ADR 0001）。只被組語函式呼叫的函式沒有 C 呼叫端可以佐證，不加 EBX，只列它實際改寫的暫存器
   （例如 `fd2_decode_dialog_pixel_byte` 的 `modify [eax ecx edx esi]`）。逐函式的決定與依據的數字在 `tools/compiler_id/data/asm_decl.tsv`。
-- 同一行宣告也用在另一類函式：原版中以 `cdecl` 宣告、由編譯器編譯的函式（`util/dpmi.c` 的 6 個 `fd2_dpmi_*`）。它們不是手寫組語，本體以可攜 C 寫成；
-  宣告的作用是讓編譯器編譯定義時不保存 EBX，與原版相同。這個檔另以 `-4s` 編譯（依據見 `../original_compiler.md`「沒有堆疊探測的函式」）。
+- 同一行宣告也用在另一類函式：原版中以 `cdecl` 宣告、由編譯器編譯的函式（`ail/dllload.c`，音效程式庫支援模組 `DLLLOAD.C` 的 18 個函式）。它們不是手寫組語，本體以可攜 C 寫成；
+  宣告的作用是讓編譯器編譯定義時不保存 EBX，與原版相同。這個檔另以 `-4s` 編譯（依據見 `../original_compiler.md`「音效程式庫的 `DLLLOAD.C` 模組」）。
 - 共用暫存器狀態的一組函式（例如 ANI 解碼的分派函式與處理函式共用 ESI 游標）只能整組改成組語。哪些函式是一組由判斷者依 asm
   決定，記在 `../records/register_state/functions.tsv`（判準見 `../records/_index.md`）；逐函式改寫把一組當成一個處理單位。
 - 不以編譯器內建的 `memset`／`memcpy` 展開替代：展開後的指令數與字串重複次數都不等於原版的單一

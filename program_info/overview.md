@@ -129,7 +129,8 @@ palette 動畫定速。RNG 演算法本身與 seeding 細節見 `battle.md`。
 | `audio.md` | AIL wrapper + `fd2_play_sfx_with_handle` | per-event |
 | `input.md` | `fd2_wait_for_input_with_idle`、BIOS 鍵盤直讀 | `fd2_game_main_loop` |
 | `table.md` | `fd2_get_*_entry` accessor 群 | 各子系統查表 |
-| `util.md` | `fd2_delay_400ms`、DPMI INT 31h wrapper、AIL alloc/free 指標、party-roster helper | 各子系統呼叫 |
+| `util.md` | `fd2_delay_400ms`、party-roster helper | 各子系統呼叫 |
+| `ail.md` | 音效程式庫的支援模組 `DLLLOAD.C`（`MEM_*`、`VMM_*`、`DLL_*`、`FILE_*`；vendor 的程式） | `fd2_set_bgm_track_with_fade` 呼叫 `VMM_lock`，其餘由程式庫呼叫 |
 
 另有跨系統的章節事件派遣機制（FDFIELD 章節 event hook → jump table → 編譯好的
 cinematic C 函式），同一張表也被 AI post-action consequence 共用，詳 `field.md`。
@@ -137,7 +138,7 @@ cinematic C 函式），同一張表也被 AI post-action consequence 共用，�
 函式的四 pool 分類（`ail` / `crt` / `fd2` / `binary_artifact`）、binary_artifact pool
 的 alignment NOP 詳見 `rebuild_info/equivalence/pool_classification.md`；Watcom CRT 真符號
 inventory 見 `rebuild_info/crt/lookup_9.5a.json` 與 `matched_function_sources.md`，
-`crt_equivalent_*` / `fd2_*` CRT-style primitive 見 `rebuild_info/crt/symbol_inventory.md`。
+`crt_equivalent_*` 見 `rebuild_info/crt/symbol_inventory.md`。
 
 ## 共享資料結構
 

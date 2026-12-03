@@ -24,8 +24,6 @@ void test_heartbeat(const char *name)
 }
 
 runtime_char  g_test_rc_array[8];
-void *(*data_ail_alloc_fnptr)(uint32) = 0;
-void (*data_ail_free_fnptr)(void *) = 0;
 void fd2_execute_offensive_targeted_spell(int a, int b, int c, int d) { }
 void fd2_execute_offensive_full_screen_flash_spell(int a, int b, int c, int d) { }
 /* fd2_execute_variant_b_heal_cast: now emitted for real in src/spell/spellcin.c;

@@ -33,7 +33,7 @@ Mechanical pre-filter (pure address-range math):
   - intra_fn: target_addr ∈ parent_fn body_ranges → no FIXUPP needed,
               SEGDEF-internal relative stays valid regardless of obj layout
   - cross_fn: target_addr ∉ parent_fn body → needs A3b classification
-              (AIL→AIL / AIL→CRT / AIL→fd2common / unknown)
+              (AIL→AIL / AIL→CRT / AIL→src / unknown)
 
 Inputs:
   - workspace/ail_extract/raw/pcrel32_sites_raw.json (Ghidra dump)

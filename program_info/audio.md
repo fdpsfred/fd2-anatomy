@@ -34,7 +34,7 @@ stack 引數 `(track_id, loop_count)`：
 - `track_id == 0xFFFFFFFF` -> 4 秒 fade-out 然後停。
 - 其餘 track 只在 MDI driver 存在（`data_fd2_audio_bgm_driver_available_flag @ 0x53EF0 != 0`）
   時才動作：停舊 sequence、以 `fd2_load_dat_resource` 載 `FDMUS.DAT[track_id]`、
-  DPMI-lock、`AIL_init_sequence` + `AIL_start_sequence`，再設初始音量與淡入：
+  以 `VMM_lock` 鎖住它的分頁（`ail.md`）、`AIL_init_sequence` + `AIL_start_sequence`，再設初始音量與淡入：
   - `data_fd2_audio_bgm_enabled_flag @ 0x51E61 == 0` -> 音量 0（靜音）。
   - `track_id == 0x10` 或 `0x11` -> 音量 0x7F、fade 0（立即，特殊 cue）。
   - 其他 track -> 先設音量 0 當 anchor，再音量 0x7F、fade 2000ms。

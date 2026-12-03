@@ -1,4 +1,0 @@
-key	class	target	basis	judge	note	range
-S:00036316:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：要鎖定區域的起點線性位址	00036316,0003631a,0003631e	agent	入口直接讀 [ESP+4]，加上第 2 個參數成為終點位址後推入，作為 fd2_dpmi_lock_region 的第 2 個參數（區域另一端，含）；呼叫者如 0x25A0D 推入載入的資源緩衝區位址、0x3785E 推入資料位址 0x54174	
-S:0003631a:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：區域的 byte 數	0003631a,0003631e,00036324	agent	[ESP+8] 即入口 +8，與起點相加得終點位址；fd2_dpmi_lock_region 以兩端皆含計算長度（0x3629D-0x3629F 較大端 − 基底 + 1），因此實際鎖定長度是本參數加 1；呼叫者如 0x25A07 推入 [0x53BFF] 上次載入資源的大小、0x3785C 推入 4	
-S:0003631f:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：要鎖定區域的起點線性位址	0003631e,0003631f,00036323,00036324	agent	0x3631E PUSH EAX 後 ESP 為入口 −4，[ESP+8] 即入口 +4；讀進 EBX 後推入，成為 fd2_dpmi_lock_region 的第 1 個參數（區域一端，含）；EBX 沒有先保存就被改寫	

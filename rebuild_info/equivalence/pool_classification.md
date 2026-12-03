@@ -39,7 +39,7 @@ function。命名分三類：
 - **`PUBLIC_CRT_SYMBOLS`** — hard-coded 在 `build_call_graph.py` 的 Watcom 公開
   符號 fast-path，用於 Ghidra 已還原公開符號但未進 lookup 的情形。
 
-`crt_equivalent_*` 具名清單、`fd2_*` 中屬 CRT-style primitive 那批 helper 的歸屬，以及
+`crt_equivalent_*` 具名清單，以及
 EMU387 `__int7` 內部 subroutine（含 x87 `FPTAN` opcode 的軟體模擬 worker）的
 歸屬，一律以 `../crt/symbol_inventory.md` 為正典。
 
@@ -48,10 +48,8 @@ EMU387 `__int7` 內部 subroutine（含 x87 `FPTAN` opcode 的軟體模擬 worke
 FD2 工程師自寫的 function：載檔 / 存檔、章節 init/end/post_action handler、
 spell handler、戰鬥流程、AI 控制、地圖渲染、portrait / sprite blit、
 FDFIELD / FDSHAP / FDOTHER / FDTXT 資源解碼、cursor / menu、chapter event
-handler，以及一批 shared-epilogue / tail-JMP stub（`fd2_noop_stub_*`）、
-一批 DPMI region/size primitive 與 FD2 global accessor（具名清單見 `../crt/symbol_inventory.md`）。C 進入點 `main` 依
-CRT 契約保留原名，歸此 pool。`fd2_*` 中屬 CRT-style primitive 的那批 helper
-清單見 `../crt/symbol_inventory.md`。
+handler，以及一批 shared-epilogue / tail-JMP stub（`fd2_noop_stub_*`）。C 進入點 `main` 依
+CRT 契約保留原名，歸此 pool。
 
 ## Entry / startup / exit
 

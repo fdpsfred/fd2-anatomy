@@ -1,4 +1,4 @@
-/* test_audio.c - Verify rebuilt ailv3.lib + fd2common.lib can drive
+/* test_audio.c - Verify rebuilt ailv3.lib can drive
  *                FD2-shipped MDI / DIG drivers and play FDMUS / FDOTHER assets.
  *
  * Build (DOSBox-X under Watcom 9.5a, 32-bit DOS/4G LE):
@@ -46,10 +46,13 @@
 /* AIL allocator / free fn-ptr slots are normally initialised by FD2's
  * main bootstrap (`fd2_set_word_global_52758`), which test_audio.c skips.
  * We patch malloc / free in ourselves. */
-extern void *data_ail_alloc_fnptr;
-extern void *data_ail_free_fnptr;
-#pragma aux data_ail_alloc_fnptr "*";
-#pragma aux data_ail_free_fnptr "*";
+/* FILE_error: the DLLLOAD.C module FD2's source defines (src/ail/dllload.c), linked next to the library */
+extern long FILE_error(void);
+#pragma aux FILE_error "*" modify [eax ebx ecx edx];
+extern void *MEM_alloc;
+extern void *MEM_free;
+#pragma aux MEM_alloc "*";
+#pragma aux MEM_free "*";
 
 typedef unsigned char  u8;
 typedef unsigned short u16;
@@ -130,11 +133,11 @@ int main(int argc, char **argv) {
     /* Patch AIL allocator slots before startup (FD2 main normally does
      * this via fd2_set_word_global_52758). */
     fprintf(tf, "[P0] &alloc_fnptr=%p before=%p &free_fnptr=%p before=%p\n",
-            &data_ail_alloc_fnptr, data_ail_alloc_fnptr,
-            &data_ail_free_fnptr, data_ail_free_fnptr); fflush(tf);
-    data_ail_alloc_fnptr = (void *)malloc;
-    data_ail_free_fnptr  = (void *)free;
-    fprintf(tf, "[P1] alloc=%p free=%p\n", data_ail_alloc_fnptr, data_ail_free_fnptr); fflush(tf);
+            &MEM_alloc, MEM_alloc,
+            &MEM_free, MEM_free); fflush(tf);
+    MEM_alloc = (void *)malloc;
+    MEM_free  = (void *)free;
+    fprintf(tf, "[P1] alloc=%p free=%p\n", MEM_alloc, MEM_free); fflush(tf);
 
     /* AIL_DEBUG intentionally NOT set: the long AIL_startup path installs a
      * 100 Hz log-timer ISR via DPMI INT 21h ax=2508h, which faults under
@@ -177,7 +180,7 @@ int main(int argc, char **argv) {
          * install fails silently (e.g. "Driver file not found"). */
         extern char data_ail_diagnostic_message_scratch_buffer[];
         fprintf(tf, "[D] hmdi=%p err=%d diag='%.80s'\n", hmdi,
-                AIL_get_last_error_code(),
+                FILE_error(),
                 data_ail_diagnostic_message_scratch_buffer);
         fflush(tf);
     }

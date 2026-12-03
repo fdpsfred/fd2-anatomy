@@ -6,11 +6,6 @@
 /* Types, constants, globals and prototypes of the src/crt/ subsystem. */
 
 /* ---- src/crt/crt.c ---- */
-int crt_equivalent_lx_chunk_read(int file_handle, int offset,
-                                       uint8 mode, void *dest, uint32 length);
-int crt_equivalent_lx_header_reader(char *path_or_base, uint8 mode_byte);
-void *crt_equivalent_lx_module_loader(char *path, int flags,
-                                            void *caller_buf);
 void crt_equivalent_atexit_default_stub(void);
 /* crt_equivalent_get_eflags @ 0x3ed58 — the 4-byte Watcom `_disable`
  * primitive the thunk @ 0x37f86 JMPs into (PUSHFD; POP EAX; CLI; RET).

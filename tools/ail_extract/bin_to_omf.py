@@ -1,4 +1,4 @@
-"""A5 — Emit OMF .obj for every AIL fn / data item / fd2common module.
+"""A5 — Emit OMF .obj for every AIL fn / data item.
 
 Pipeline inputs:
   ail_inventory.json     fn + data list (from dump_ail_set.py)
@@ -12,10 +12,9 @@ Pipeline inputs:
   rebuild_info/crt/lookup_9.5a.json     CRT symbol map
 
 Consolidated mode (--mode consolidated, production):
-  Emits 2 AIL .obj + 7 fd2common .obj:
-    ail_code.obj          single _TEXT with all 428 fn
+  Emits 2 AIL .obj:
+    ail_code.obj          single _TEXT with every AIL fn
     ail_data.obj          single _DATA with all data items (compact, vendor-order)
-    fd2common_*.obj       7 fd2common helpers (lock+unlock merged)
 
   ISR private stack safety is handled by Ghidra data item
   `data_ail_isr_private_stack_gap_8b` at vendor 0x535f4 (8B between
@@ -32,8 +31,10 @@ Fixup routing:
     (M=0/1, LOC=9, F=1 GRPDEF FLAT, P=1, TARGT=6 EXTDEF)
   • Mid-fn target: PUBDEF L_<fn>_alt_<offset> in target .obj
 
-Per [[feedback_no_kb_hardcoded_values]]: fd2common / crt_equivalent function
-sets are taken from a live Ghidra search, never from KB hardcoded addresses.
+What the library references but FD2's source defines (src_pool.py: the DLLLOAD.C
+module and two crt_equivalent helpers) is never emitted: a reference to one becomes
+an EXTDEF of its name. The names are closed facts; their addresses come from the
+live Ghidra dumps, never from KB hardcoded addresses.
 """
 from __future__ import annotations
 
@@ -42,11 +43,9 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
-import shared_cache  # noqa: E402  (where the real game files are)
-
 # Use omf_writer.py in the same directory
 sys.path.insert(0, str(Path(__file__).parent))
+from src_pool import SRC_FUNCTIONS, SRC_DATA
 from omf_writer import (
     OmfModule, fixupp_subrecord, REC_THEADR, REC_COMENT, REC_MODEND32,
     REC_EXTDEF, REC_PUBDEF32, REC_LNAMES, REC_SEGDEF32, REC_GRPDEF,
@@ -94,45 +93,37 @@ class BinToOmfBuilder:
 
         self._build_indexes()
 
-        # fd2common pool: 8 fns (per rebuild_info/crt/symbol_inventory.md)
-        # 6 fd2_dpmi_* + crt_equivalent_get_eflags + crt_equivalent_get_eflags_thunk.
-        # We read these from a live Ghidra-derived snapshot file under audit/
-        # rather than KB-hardcoding the addresses (per
-        # [[feedback_no_kb_hardcoded_values]]).
+        # Source pool: the functions and data FD2's own source defines
+        # (src_pool.py). Their addresses are read from live Ghidra dumps:
+        # audit/ghidra_pool_snapshot.json (every function) and
+        # raw/src_data_symbols.json.
         snap = json.loads(
             (WS / "audit" / "ghidra_pool_snapshot.json").read_text(encoding="utf-8")
         )
-        self.fd2common_by_addr = {}  # addr (linear int) -> (name, body_min, body_max, body_size, sig)
+        self.src_fn_by_addr = {}  # addr (linear int) -> name
         for f in snap:
-            if f["name"].startswith("fd2_dpmi_") or \
-               f["name"] in ("crt_equivalent_get_eflags",
-                             "crt_equivalent_get_eflags_thunk"):
-                self.fd2common_by_addr[int(f["entry"], 16)] = f
-        # Cross-check: 8 fns
-        if len(self.fd2common_by_addr) != 8:
+            if f["name"] in SRC_FUNCTIONS:
+                self.src_fn_by_addr[int(f["entry"], 16)] = f["name"]
+        if sorted(self.src_fn_by_addr.values()) != sorted(SRC_FUNCTIONS):
             raise SystemExit(
-                f"FAIL: fd2common pool expected 8 fns, got {len(self.fd2common_by_addr)}: "
-                f"{sorted(f['name'] for f in self.fd2common_by_addr.values())}"
+                f"FAIL: source pool functions not all found in Ghidra: missing "
+                f"{sorted(set(SRC_FUNCTIONS) - set(self.src_fn_by_addr.values()))}"
             )
-        # fd2common merge groups: fd2_dpmi_unlock_region contains a short
-        # JMP (EB rel8) into fd2_dpmi_lock_region's shared tail. Short JMPs
-        # have no OMF FIXUPP — the 1-byte displacement only works when both
-        # functions are in the same .obj at vendor-relative offsets. Detect
-        # by checking if one fn's body_max+1 == the other fn's body_min
-        # (contiguous vendor layout) AND the fn body contains EB xx.
-        self.fd2common_merge_primary = {}   # primary_addr -> [secondary_info, ...]
-        self.fd2common_merge_secondary = set()  # addrs to skip in individual emit
-        fd2c_by_name = {f["name"]: f for f in self.fd2common_by_addr.values()}
-        lock_fn = fd2c_by_name.get("fd2_dpmi_lock_region")
-        unlock_fn = fd2c_by_name.get("fd2_dpmi_unlock_region")
-        if lock_fn and unlock_fn:
-            lock_end = int(lock_fn["body_max"], 16) + 1
-            unlock_start = int(unlock_fn["body_min"], 16)
-            if lock_end == unlock_start:
-                primary_addr = int(lock_fn["entry"], 16)
-                secondary_addr = int(unlock_fn["entry"], 16)
-                self.fd2common_merge_primary[primary_addr] = [unlock_fn]
-                self.fd2common_merge_secondary.add(secondary_addr)
+        self.src_data_by_addr = {}  # addr (linear int) -> name
+        for rec in json.loads(
+                (WS / "raw" / "src_data_symbols.json").read_text(encoding="utf-8")):
+            self.src_data_by_addr[hex_int(rec["addr"])] = rec["name"]
+        if sorted(self.src_data_by_addr.values()) != sorted(SRC_DATA):
+            raise SystemExit(
+                f"FAIL: source pool data not all found in Ghidra: got "
+                f"{sorted(self.src_data_by_addr.values())}"
+            )
+        # A source-pool symbol must not also be an AIL inventory item.
+        clash = [n for n in list(SRC_FUNCTIONS) + list(SRC_DATA)
+                 if n in self.fn_by_name
+                 or any(d["name"] == n for d in self.inv["data_items"])]
+        if clash:
+            raise SystemExit(f"FAIL: source pool names in the AIL inventory: {clash}")
 
         # CRT data symbols: addr → Ghidra `data_crt_*` name. Dumped live by
         # the inline script that produced raw/crt_data_symbols.json. Used as
@@ -224,16 +215,6 @@ class BinToOmfBuilder:
             )
             self.subsumed_children.add(child_addr)
 
-        # fd2common rel32 sites (Ghidra-derived, instruction-aligned).
-        # Naive byte-scan would mis-trigger on `C1 E8 <imm8>` (SHR with imm8)
-        # and similar 2nd-byte-is-E8 patterns. Use the inline-dumped list
-        # at raw/fd2common_rel32_sites.json instead.
-        self.fd2common_rel32_by_fn = defaultdict(list)
-        fd2c_sites = WS / "raw" / "fd2common_rel32_sites.json"
-        if fd2c_sites.exists():
-            for rec in json.loads(fd2c_sites.read_text(encoding="utf-8")):
-                self.fd2common_rel32_by_fn[rec["parent_fn"]].append(rec)
-
         # Mid-data alt-offset labels: walk LE FIXUP records once, find every
         # target that falls strictly inside an AIL data item body (offset > 0).
         # Result: {data_addr_str: set((offset_int, label_name))}
@@ -247,21 +228,17 @@ class BinToOmfBuilder:
             self._record_mid_data(tgt)
 
         # Mid-fn alt-entry labels (CP-4 fix): unify the alt-entry set from
-        # all four origin sources so target .obj PUBDEFs cover every EXTDEF
+        # all three origin sources so target .obj PUBDEFs cover every EXTDEF
         # `resolve_le_target` / synth might emit on the caller side:
         #   (a) midfn.jsonl rel32 sites (already added by _build_indexes)
         #   (b) LE FIXUP records targeting mid-fn offsets
         #   (c) synth rel32 verdicts (any verdict whose target lands mid-fn)
-        #   (d) fd2common-fn rel32 sites whose target is an AIL fn body mid
-        # Without (b)-(d) the caller would EXTDEF `L_<fn>_alt_<off>` while
+        # Without (b)-(c) the caller would EXTDEF `L_<fn>_alt_<off>` while
         # the target .obj has no matching PUBDEF -> wlink unresolved.
         for sa_int, rec in self.le_by_src.items():
             self._record_mid_fn(hex_int(rec["target_addr"]))
         for s in self.synth:
             self._record_mid_fn(hex_int(s["target_addr"]))
-        for site_list in self.fd2common_rel32_by_fn.values():
-            for site in site_list:
-                self._record_mid_fn(hex_int(site["target_addr"]))
 
     def _record_mid_fn(self, tgt_addr: int):
         """If tgt_addr strictly inside an AIL fn body (offset > 0), record
@@ -278,7 +255,7 @@ class BinToOmfBuilder:
 
     def _record_mid_data(self, tgt_addr: int):
         """If tgt_addr falls inside an AIL data item OR on its exact end
-        (end-exclusive sentinel commonly used by fd2_dpmi_lock_region pairs),
+        (end-exclusive sentinel commonly used by VMM_lock_range pairs),
         record an alt-offset label on that item."""
         for d in self.inv["data_items"]:
             d_addr = hex_int(d["addr"])
@@ -346,7 +323,8 @@ class BinToOmfBuilder:
         """Return (kind, extdef_name) for an LE fixup target_addr.
 
         kind ∈ {AIL_to_AIL, AIL_to_AIL_mid, AIL_data, AIL_data_mid,
-                AIL_to_fd2common, AIL_to_CRT, AIL_to_CRT_data, unknown}
+                AIL_to_src, AIL_to_src_data, AIL_to_CRT, AIL_to_CRT_data,
+                unknown}
 
         For data target that's an AIL data item, the EXTDEF name is the
         data item's symbol name (shared data .obj will PUBDEF it).
@@ -373,9 +351,11 @@ class BinToOmfBuilder:
                 off = target_addr - d_addr
                 label = f"L_{d['name']}_alt_{off:x}"
                 return "AIL_data_mid", label
-        # 5. fd2common fn entry
-        if target_addr in self.fd2common_by_addr:
-            return "AIL_to_fd2common", self.fd2common_by_addr[target_addr]["name"]
+        # 5. function or data FD2's source defines (src_pool.py)
+        if target_addr in self.src_fn_by_addr:
+            return "AIL_to_src", self.src_fn_by_addr[target_addr]
+        if target_addr in self.src_data_by_addr:
+            return "AIL_to_src_data", self.src_data_by_addr[target_addr]
         # 6. CRT fn lookup
         if target_addr in self.crt_by_addr:
             return "AIL_to_CRT", self.crt_by_addr[target_addr].get("name") or \
@@ -383,9 +363,7 @@ class BinToOmfBuilder:
         # 7. CRT data extern (Watcom CLIB3S 9.5a PUBDEF for data symbols).
         # Heuristic: Ghidra symbol `data_crt_<X>` maps to Watcom PUBDEF `_<X>`
         # (Watcom convention). EXTDEF name resolution at wlink time. PENDING
-        # VERIFY: confirm wlink resolves each CRT data extern; if not, list
-        # them in open_issues and decide whether to emit a stub PUBDEF in
-        # fd2common.lib for FD2-side rebuild.
+        # VERIFY: confirm wlink resolves each CRT data extern.
         if target_addr in self.crt_data_by_addr:
             ghidra_name = self.crt_data_by_addr[target_addr]
             extern_name = "_" + ghidra_name[len("data_crt_"):]
@@ -885,218 +863,6 @@ class BinToOmfBuilder:
             "fixups": len(le_subs),
         }
 
-    # -- fd2common .obj emit -------------------------------------------------
-    def emit_fd2common_obj(self, fn_info: dict) -> tuple[bytes, dict]:
-        """Byte-preserve emit of a fd2common helper: read fn body from LE
-        binary (via existing extract_ail_bytes mechanism not available here,
-        so we re-read from FD2.LE on-disk per-fn) → wrap in OMF .obj.
-
-        fd2_dpmi_* are pure INT 31h wrappers, expected EXTDEFs = 0.
-        crt_equivalent_get_eflags_thunk is a 5B JMP to crt_equivalent_get_eflags
-        in the same .obj? No — they're separate .obj files within
-        fd2common.lib. The thunk needs an EXTDEF for its jump target.
-        """
-        fn_name = fn_info["name"]
-        entry_int = int(fn_info["entry"], 16)
-        body_min = int(fn_info["body_min"], 16)
-        body_max = int(fn_info["body_max"], 16)
-        body_size = fn_info["body_size"]
-
-        # Read fn body bytes from FD2.LE
-        # We need linear → file_offset mapping; reuse the LE object table
-        # in layout["objects"] (this map covers all 3 LE objects).
-        objects = self.layout["objects"]
-        # Map linear → file_off
-        def linear_to_file_off(lin):
-            for o in objects:
-                if o["base"] <= lin < o["linear_file_end"]:
-                    return o["file_off"] + (lin - o["base"])
-            return None
-        # Read directly from FD2.LE
-        le_path = shared_cache.game_dir() / "FD2.LE"
-        le_bytes_full = le_path.read_bytes()
-        body_file_off = linear_to_file_off(body_min)
-        body_bytes = bytearray(le_bytes_full[body_file_off : body_file_off + body_size])
-        assert len(body_bytes) == body_size
-
-        # Build .obj
-        entry_lower = fn_info["entry"].lstrip("0").lower() or "0"
-        slug = fn_name  # fd2common names are all safe ASCII
-        obj_name = f"fd2common_{slug}.obj"
-        mod = OmfModule(module_name=obj_name)
-        code_idx = mod.add_segment("_TEXT", "CODE", length=body_size)
-        # GRPDEFs for Watcom flat-memory FIXUP frame anchoring (DGROUP is
-        # empty here — fd2common helpers own no data — but we still emit it
-        # to keep .lib module structure homogeneous).
-        mod.add_group("DGROUP", [])
-        flat_grp_idx = mod.add_group("FLAT", [])
-        mod.add_pubdef(seg_idx=code_idx, name=fn_name, offset=0)
-
-        # Collect fixups: rel32 within body (from Ghidra-derived list) +
-        # LE FIXUP src ∈ body.
-        le_subs = []
-        for site in self.fd2common_rel32_by_fn.get(fn_name, []):
-            inst_addr = hex_int(site["inst_addr"])
-            tgt_addr = hex_int(site["target_addr"])
-            disp_off = site["disp32_offset_in_inst"]
-            kind, ext_name = self.resolve_le_target(tgt_addr)
-            if ext_name is None:
-                raise SystemExit(
-                    f"FAIL: fd2common {fn_name} rel32 at {site['inst_addr']} "
-                    f"target=0x{tgt_addr:x} unresolved"
-                )
-            ext_idx = mod.add_extdef(ext_name)
-            drec_off = (inst_addr - body_min) + disp_off
-            body_bytes[drec_off:drec_off + 4] = b"\x00\x00\x00\x00"
-            sub = fixupp_subrecord(
-                self_relative=True, location=9,
-                data_record_offset=drec_off,
-                frame_method=1, frame_index=flat_grp_idx,
-                target_method=6, target_index=ext_idx,
-            )
-            le_subs.append(sub)
-        # LE FIXUP src ∈ body
-        for sa_int, rec in self.le_by_src.items():
-            if body_min <= sa_int < body_min + body_size:
-                tgt = hex_int(rec["target_addr"])
-                kind, ext_name = self.resolve_le_target(tgt)
-                if ext_name is None:
-                    raise SystemExit(
-                        f"FAIL: fd2common {fn_name} LE FIXUP src=0x{sa_int:x} "
-                        f"target=0x{tgt:x} unresolved"
-                    )
-                ext_idx = mod.add_extdef(ext_name)
-                drec_off = sa_int - body_min
-                body_bytes[drec_off:drec_off + 4] = b"\x00\x00\x00\x00"
-                sub = fixupp_subrecord(
-                    self_relative=False, location=9,
-                    data_record_offset=drec_off,
-                    frame_method=1, frame_index=flat_grp_idx,
-                    target_method=6, target_index=ext_idx,
-                )
-                le_subs.append(sub)
-        mod.add_ledata(seg_idx=code_idx, offset=0, data=bytes(body_bytes),
-                       fixupp_subs=le_subs)
-        return mod.build(), {
-            "kind": "fd2common",
-            "fn_name": fn_name,
-            "body_size": body_size,
-            "extdefs": len(mod.extdefs),
-            "fixups": len(le_subs),
-        }
-
-
-    # -- fd2common merged .obj emit -------------------------------------------
-    def emit_fd2common_merged_obj(self, primary_info: dict,
-                                   secondaries: list) -> tuple[bytes, dict]:
-        """Emit a merged .obj containing primary + secondary fd2common fns
-        at vendor-relative offsets. Preserves short JMP (EB rel8) between
-        them — the 1-byte displacement is correct when both bodies are at
-        their vendor-relative positions within the .obj segment."""
-        all_fns = [primary_info] + secondaries
-        all_fns.sort(key=lambda f: int(f["body_min"], 16))
-
-        # Compute contiguous range
-        range_min = int(all_fns[0]["body_min"], 16)
-        range_max = int(all_fns[-1]["body_max"], 16)
-        total_size = range_max - range_min + 1
-
-        # Read bytes from FD2.LE
-        objects = self.layout["objects"]
-        def linear_to_file_off(lin):
-            for o in objects:
-                if o["base"] <= lin < o["linear_file_end"]:
-                    return o["file_off"] + (lin - o["base"])
-            return None
-        le_path = shared_cache.game_dir() / "FD2.LE"
-        le_bytes_full = le_path.read_bytes()
-        file_off = linear_to_file_off(range_min)
-        body_bytes = bytearray(le_bytes_full[file_off:file_off + total_size])
-
-        # Build .obj
-        fn_names = [f["name"] for f in all_fns]
-        obj_name = f"fd2common_{'_'.join(fn_names)}.obj"
-        if len(obj_name) > 200:
-            obj_name = f"fd2common_merged_{primary_info['name']}.obj"
-        mod = OmfModule(module_name=obj_name)
-        code_idx = mod.add_segment("_TEXT", "CODE", length=total_size)
-        mod.add_group("DGROUP", [])
-        flat_grp_idx = mod.add_group("FLAT", [])
-
-        # PUBDEFs for each fn entry
-        for fn in all_fns:
-            entry_int = int(fn["entry"], 16)
-            offset = entry_int - range_min
-            mod.add_pubdef(seg_idx=code_idx, name=fn["name"], offset=offset)
-
-        # Collect all rel32 fixups from ALL merged fns
-        all_fixups = []  # (drec_off_in_segment, ext_name, self_rel)
-        for fn in all_fns:
-            fn_name = fn["name"]
-            body_min_int = int(fn["body_min"], 16)
-            body_size = fn["body_size"]
-            # rel32 sites
-            for site in self.fd2common_rel32_by_fn.get(fn_name, []):
-                inst_addr = hex_int(site["inst_addr"])
-                tgt_addr = hex_int(site["target_addr"])
-                disp_off = site["disp32_offset_in_inst"]
-                # Check if target is within the merged range (intra-merged)
-                if range_min <= tgt_addr <= range_max:
-                    continue  # Intra-merged: literal disp32, no fixup needed
-                kind, ext_name = self.resolve_le_target(tgt_addr)
-                if ext_name is None:
-                    # Try fd2common fn entry
-                    if tgt_addr in self.fd2common_by_addr:
-                        ext_name = self.fd2common_by_addr[tgt_addr]["name"]
-                    else:
-                        raise SystemExit(
-                            f"FAIL: merged fd2common {fn_name} rel32 at "
-                            f"0x{inst_addr:x} target=0x{tgt_addr:x} unresolved")
-                drec_off = (inst_addr - range_min) + disp_off
-                body_bytes[drec_off:drec_off + 4] = b"\x00\x00\x00\x00"
-                all_fixups.append((drec_off, ext_name, True))
-            # LE FIXUP records
-            for sa_int, rec in self.le_by_src.items():
-                if body_min_int <= sa_int < body_min_int + body_size:
-                    tgt = hex_int(rec["target_addr"])
-                    kind, ext_name = self.resolve_le_target(tgt)
-                    if ext_name is None:
-                        raise SystemExit(
-                            f"FAIL: merged fd2common {fn_name} LE FIXUP "
-                            f"src=0x{sa_int:x} target=0x{tgt:x} unresolved")
-                    drec_off = sa_int - range_min
-                    body_bytes[drec_off:drec_off + 4] = b"\x00\x00\x00\x00"
-                    all_fixups.append((drec_off, ext_name, False))
-
-        all_fixups.sort(key=lambda t: t[0])
-        # Emit LEDATA + FIXUPP
-        CHUNK_SIZE = 1024
-        for chunk_start in range(0, total_size, CHUNK_SIZE):
-            chunk_end = min(chunk_start + CHUNK_SIZE, total_size)
-            chunk = bytearray(body_bytes[chunk_start:chunk_end])
-            chunk_subs = []
-            for (drec_off, ext_name, self_rel) in all_fixups:
-                if chunk_start <= drec_off < chunk_end:
-                    loff = drec_off - chunk_start
-                    ext_idx = mod.add_extdef(ext_name)
-                    sub = fixupp_subrecord(
-                        self_relative=self_rel, location=9,
-                        data_record_offset=loff,
-                        frame_method=1, frame_index=flat_grp_idx,
-                        target_method=6, target_index=ext_idx,
-                    )
-                    chunk_subs.append(sub)
-            mod.add_ledata(seg_idx=code_idx, offset=chunk_start,
-                           data=bytes(chunk), fixupp_subs=chunk_subs)
-
-        return mod.build(), {
-            "kind": "fd2common_merged",
-            "fn_names": fn_names,
-            "total_size": total_size,
-            "extdefs": len(mod.extdefs),
-            "fixups": len(all_fixups),
-        }
-
     # -- consolidated code emit ------------------------------------------------
     def emit_ail_code_consolidated(self) -> tuple[bytes, dict]:
         """Emit a single .obj containing ALL AIL function bodies in one
@@ -1108,7 +874,7 @@ class BinToOmfBuilder:
         no FIXUPP needed (self-relative addressing is position-independent
         within the same segment).
 
-        Cross-module rel32 (AIL→CRT, AIL→fd2common) and absolute LE FIXUP
+        Cross-module rel32 (AIL→CRT, AIL→source pool) and absolute LE FIXUP
         references keep EXTDEF + FIXUPP32 as in per-item mode.
         """
         # 1. Sort fns by vendor entry, compute consolidated offsets
@@ -1526,7 +1292,7 @@ def main():
 
     OBJ_DIR.mkdir(parents=True, exist_ok=True)
     # Clean stale objs from any previous mode
-    for stale_pat in ("ail_*.obj", "fd2common_*.obj"):
+    for stale_pat in ("ail_*.obj", "fd2common_*.obj"):  # every object this directory may hold
         for stale in OBJ_DIR.glob(stale_pat):
             stale.unlink()
 
@@ -1534,7 +1300,7 @@ def main():
 
     if args.mode == "consolidated":
         print("=== CONSOLIDATED mode ===\n")
-        # 1. ail_code.obj — single .obj for all 428 AIL fn
+        # 1. ail_code.obj — single .obj for every AIL fn
         print("Emitting ail_code.obj ...")
         code_bytes, code_stats = builder.emit_ail_code_consolidated()
         (OBJ_DIR / "ail_code.obj").write_bytes(code_bytes)
@@ -1558,48 +1324,20 @@ def main():
             for name, pad in data_stats["padded_items"]:
                 print(f"  ISR stack pad: {name} = {pad} bytes")
 
-        # 3. fd2common .obj (with merge for short-JMP dependencies)
-        print("Emitting fd2common .obj ...")
-        fd2c_count = 0
-        for entry, fn_info in sorted(builder.fd2common_by_addr.items()):
-            if entry in builder.fd2common_merge_secondary:
-                continue  # emitted as part of primary's merged .obj
-            if entry in builder.fd2common_merge_primary:
-                secondaries = builder.fd2common_merge_primary[entry]
-                out_bytes, stats = builder.emit_fd2common_merged_obj(
-                    fn_info, secondaries)
-                names = [fn_info["name"]] + [s["name"] for s in secondaries]
-                obj_name = f"fd2common_{'_'.join(names)}.obj"
-                if len(obj_name) > 200:
-                    obj_name = f"fd2common_merged_{fn_info['name']}.obj"
-                out_path = OBJ_DIR / obj_name
-                out_path.write_bytes(out_bytes)
-                print(f"  {out_path.name}: {stats['total_size']}B merged, "
-                      f"{stats['extdefs']} extdefs (fns: {names})")
-                fd2c_count += 1
-            else:
-                out_bytes, stats = builder.emit_fd2common_obj(fn_info)
-                out_path = OBJ_DIR / f"fd2common_{fn_info['name']}.obj"
-                out_path.write_bytes(out_bytes)
-                print(f"  {out_path.name}: {stats['body_size']}B, "
-                      f"{stats['extdefs']} extdefs")
-                fd2c_count += 1
-
         print(f"\n=== consolidated summary ===")
         print(f"  ail_code.obj: {len(code_bytes)} bytes")
         print(f"  ail_data.obj: {len(data_bytes)} bytes")
-        print(f"  fd2common: {fd2c_count} .obj")
 
     else:
         # Per-item mode (original)
         print("=== PER-ITEM mode ===\n")
         stats_summary = {
-            "fn_obj": 0, "data_item_obj": 0, "fd2common_obj": 0,
+            "fn_obj": 0, "data_item_obj": 0,
             "total_extdefs": 0, "total_pubdefs": 0, "total_fixups": 0,
             "total_bytes": 0, "total_padding": 0,
         }
         N = (len(builder.grouping["fn_objs"])
-             + len(builder.inv["data_items"]) + 8)
+             + len(builder.inv["data_items"]))
         i = 0
         for fn_obj in builder.grouping["fn_objs"]:
             i += 1
@@ -1631,16 +1369,6 @@ def main():
             stats_summary["total_padding"] += stats["padding"]
             if stats["padding"] > 0:
                 padded_items.append((stats["data_name"], stats["padding"]))
-            if i % 50 == 0 or i == N:
-                print(f"  [{i}/{N}] emit {out_path.name}")
-        for entry, fn_info in sorted(builder.fd2common_by_addr.items()):
-            i += 1
-            out_bytes, stats = builder.emit_fd2common_obj(fn_info)
-            out_path = OBJ_DIR / f"fd2common_{fn_info['name']}.obj"
-            out_path.write_bytes(out_bytes)
-            stats_summary["fd2common_obj"] += 1
-            stats_summary["total_extdefs"] += stats["extdefs"]
-            stats_summary["total_bytes"] += len(out_bytes)
             if i % 50 == 0 or i == N:
                 print(f"  [{i}/{N}] emit {out_path.name}")
         if padded_items:

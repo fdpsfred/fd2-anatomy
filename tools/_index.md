@@ -13,7 +13,7 @@ repo 外的共用快取一律由 `shared_cache/` 決定。CLI 用法看 `python 
 | `glyph/` | 中文字 glyph atlas 渲染 + ET3 STDFONT pixel-match，產 glyph id ↔ Big5 對照 |
 | `program_analysis/` | FD2.LE 結構性分析：CRT / 函式 / 資料 / jump-table audit pipeline、call graph builder、真遊戲檔 ground-truth dump |
 | `chevt_audit/` | 30 章 chevt handler 存活性列舉：走 4 條 FDFIELD.DAT dispatch 路徑列出實際引用到 90-entry consequence table（0x51B91）的 handler，判定 `__unref_` handler 是否真的 live（結論已整合進 `program_info/field.md`）|
-| `ail_extract/` | 從 FD2.LE 抽 Miles AIL 重建為 `ailv3.lib` + `ailv3.h` + `fd2common.lib`，DOSBox-X 內 build / run 驗證 |
+| `ail_extract/` | 從 FD2.LE 抽 Miles AIL 重建為 `ailv3.lib` + `ailv3.h`（程式庫引用而由 src/ 定義的符號列在 `src_pool.py`），DOSBox-X 內 build / run 驗證 |
 | `code_emit/` | FD2 function emit + review pipeline：`emit_review.wf.js` 編排、`build_test.py` build gate、`unit_scope.py` 判斷改動要不要跑單元測試、routing scout |
 | `data_emit/` | 真實 global data 從 FD2.LE 落地 `src/` 的 emit pipeline + `verify_real.py` byte-equality gate |
 | `src_refine/` | `src/` 逐 symbol 解析 + refine（只改名稱/註解）+ 同步 Ghidra：worklist/partition/scout + `src_refine.wf.js` Stage 1 workflow + `hash_check` byte-identical gate + `merge_shards` 產 src_info |

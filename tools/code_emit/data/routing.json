@@ -4533,88 +4533,144 @@
     "reviewed": true
   },
   "00036107": {
-    "name": "crt_equivalent_lx_chunk_read",
-    "target": "crt/crt.c",
+    "name": "DLL_read",
+    "target": "ail/dllload.c",
     "phase": 3,
     "done": true,
     "asm": false,
     "reviewed": true
   },
   "0003615e": {
-    "name": "fd2_ail_set_alloc_fnptr",
-    "target": "util/misc.c",
+    "name": "MEM_use_malloc",
+    "target": "ail/dllload.c",
     "phase": 2,
     "done": true,
-    "asm": true,
+    "asm": false,
     "reviewed": true
   },
   "0003616e": {
-    "name": "fd2_ail_set_free_fnptr",
-    "target": "util/misc.c",
+    "name": "MEM_use_free",
+    "target": "ail/dllload.c",
     "phase": 2,
     "done": true,
-    "asm": true,
+    "asm": false,
+    "reviewed": true
+  },
+  "0003617e": {
+    "name": "MEM_alloc_lock",
+    "target": "ail/dllload.c",
+    "phase": 3,
+    "done": true,
+    "asm": false,
+    "reviewed": true
+  },
+  "000361a5": {
+    "name": "MEM_free_lock",
+    "target": "ail/dllload.c",
+    "phase": 3,
+    "done": true,
+    "asm": false,
     "reviewed": true
   },
   "000361cc": {
-    "name": "fd2_dpmi_alloc_dos_memory",
-    "target": "util/dpmi.c",
+    "name": "MEM_alloc_DOS",
+    "target": "ail/dllload.c",
     "phase": 2,
     "done": true,
-    "asm": true,
+    "asm": false,
     "reviewed": true
   },
   "00036255": {
-    "name": "fd2_dpmi_free_dos_memory",
-    "target": "util/dpmi.c",
+    "name": "MEM_free_DOS",
+    "target": "ail/dllload.c",
     "phase": 2,
     "done": true,
-    "asm": true,
+    "asm": false,
     "reviewed": true
   },
   "00036284": {
-    "name": "fd2_dpmi_lock_region",
-    "target": "util/dpmi.c",
+    "name": "VMM_lock_range",
+    "target": "ail/dllload.c",
     "phase": 2,
     "done": true,
-    "asm": true,
+    "asm": false,
     "reviewed": true
   },
   "000362f1": {
-    "name": "fd2_dpmi_unlock_region",
-    "target": "util/dpmi.c",
+    "name": "VMM_unlock_range",
+    "target": "ail/dllload.c",
     "phase": 2,
     "done": true,
-    "asm": true,
+    "asm": false,
     "reviewed": true
   },
   "00036316": {
-    "name": "fd2_dpmi_lock_size",
-    "target": "util/dpmi.c",
+    "name": "VMM_lock",
+    "target": "ail/dllload.c",
     "phase": 2,
     "done": true,
-    "asm": true,
+    "asm": false,
     "reviewed": true
   },
   "0003632d": {
-    "name": "fd2_dpmi_unlock_size",
-    "target": "util/dpmi.c",
+    "name": "VMM_unlock",
+    "target": "ail/dllload.c",
     "phase": 2,
     "done": true,
-    "asm": true,
+    "asm": false,
     "reviewed": true
   },
   "00036344": {
-    "name": "crt_equivalent_lx_header_reader",
-    "target": "crt/crt.c",
+    "name": "DLL_size",
+    "target": "ail/dllload.c",
     "phase": 3,
     "done": true,
     "asm": false,
     "reviewed": true
   },
   "0003647b": {
-    "name": "crt_equivalent_lx_module_loader",
-    "target": "crt/crt.c",
+    "name": "DLL_load",
+    "target": "ail/dllload.c",
+    "phase": 3,
+    "done": true,
+    "asm": false,
+    "reviewed": true
+  },
+  "000368fa": {
+    "name": "FILE_error",
+    "target": "ail/dllload.c",
+    "phase": 3,
+    "done": true,
+    "asm": false,
+    "reviewed": true
+  },
+  "00036900": {
+    "name": "FILE_size",
+    "target": "ail/dllload.c",
+    "phase": 3,
+    "done": true,
+    "asm": false,
+    "reviewed": true
+  },
+  "00036955": {
+    "name": "FILE_read",
+    "target": "ail/dllload.c",
+    "phase": 3,
+    "done": true,
+    "asm": false,
+    "reviewed": true
+  },
+  "00036a02": {
+    "name": "FILE_write",
+    "target": "ail/dllload.c",
+    "phase": 3,
+    "done": true,
+    "asm": false,
+    "reviewed": true
+  },
+  "00036a71": {
+    "name": "FILE_append",
+    "target": "ail/dllload.c",
     "phase": 3,
     "done": true,
     "asm": false,

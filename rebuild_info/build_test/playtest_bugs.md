@@ -29,7 +29,7 @@
 | D. 熱迴圈 codegen 時序 | 商店進入腳步聲被對話音效打斷 | pose 縮放取整除法 emit 成 `>>7`（2 指令），原版有號 `/128`（6 指令）→ 過場變快、SFX 被切 | `a195696` |
 | E. 硬編絕對位址 | "File not found" 開場退出 | `fd2_load_dat_resource` 把字串位址寫死成 immediate，linker 把字串擺別處 → fopen 空檔名 | `f44a0a1` |
 | F. math intrinsic 呼叫形式 | 白光柱特效在 86Box-macOS runaway page fault | math.h intrinsic 使 sqrt() emit 成 `CALL IF@DSQRT`（原版從未執行的路徑），86Box dynarec 誤執行回 0.0 → remap count=0 下溢 | `15d32073` |
-| G. stack-probe 分佈 | 音效初始化時 "Stack Overflow!" 終止 | crt/dpmi 支援單元帶了探測，AIL ISR 在私有堆疊（低於 _STACKLOW）呼叫 get_eflags thunk → 探測誤判溢位 | `395221d7` |
+| G. stack-probe 分佈 | 音效初始化時 "Stack Overflow!" 終止 | CRT 等價函式與音效程式庫的支援模組帶了探測，AIL ISR 在私有堆疊（低於 _STACKLOW）呼叫 get_eflags thunk → 探測誤判溢位 | `395221d7` |
 | H. 折疊基底歸錯符號 | 教會復活：清單金額正確，確認對白與實際扣款金額卻不同 | 價格讀取抄成 `inventory_full_table[job_id + 5]`（該表只有 6 元素），那其實是原版折疊基底 `0x52669` 被歸給前一個符號；linker 把兩符號隔開後讀到鄰居 dialog-id 表 | `0c3ffe12` |
 
 **開場 hang（第一個 scene 後黑畫面）不另列** —— 它不是獨立 bug，是 E（fname）與 B（union REGS）
@@ -201,8 +201,8 @@ Layer-2 例外亦見 `../equivalence/rules.md`。
 溢位 → 終止（CLIB3S(stk) 的 SS 逃生門在 flat model 下永不生效）。
 
 **修法**（commit `395221d7`）：不用全域 `-s`（那會拿掉原版本有的溢位防護 —— 4K 堆疊底下緊鄰 DGROUP
-全域，未偵測溢位會無聲改寫遊戲狀態），改在 `src/crt/crt.c`、`src/util/dpmi.c` 以
-`#pragma off (check_stack)` 對齊原版分佈（遊戲碼全帶 `__CHK`、crt/dpmi 支援單元全不帶）。診斷工具
+全域，未偵測溢位會無聲改寫遊戲狀態），改在 `src/crt/crt.c`、`src/ail/dllload.c` 以
+`#pragma off (check_stack)` 對齊原版分佈（遊戲碼全帶 `__CHK`，CRT 等價函式與音效程式庫的支援模組 `DLLLOAD.C` 全不帶）。診斷工具
 `tools/stkdiag/`。
 
 **教訓 / 正典**：stack-probe 的「哪些單元有、哪些沒有」是原版的隱性契約、load-bearing、兩邊都不能動

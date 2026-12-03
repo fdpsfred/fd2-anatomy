@@ -122,7 +122,7 @@ enter*K                                             勾選成員、翻過章節�
 - 例外 3 要用 DPMI 0203h 的例外處理常式：保護模式中斷向量（0205h）收不到 `INT 3`。處理常式進入時的堆疊是 DPMI 0.9 的例外框架（返回位址、錯誤碼之後才是 EIP、CS、EFLAGS），以 `RETF` 返回。
 - `.obj` 必須依 `XIB`、`XI`、`XIE` 的順序宣告這三段：它在程式庫的 `cstart` 之前被看到，wlink 依第一次出現的順序排段，只宣告 `XI` 會讓 `XIB`／`XIE` 排到它後面，CRT 就掃不到任何初始化常式。
 - 不能用 MODEND 起始位址當進入點（wlink 9.5a Error 2030，multiple starting addresses），替換 CRT 的 `cstart` 等於改 vendor 程式碼，所以 `XI` 多出的 6 byte 是唯一無法避免的資料版面差異。
-- 位元圖與備份區不能放進 `DGROUP`：放進去時資料物件在執行時被 DOS/4GW 放到程式碼物件上方，`AIL_internal_register_mix_globals` 呼叫 `fd2_dpmi_lock_region` 時因此多走一條分支。
+- 位元圖與備份區不能放進 `DGROUP`：放進去時資料物件在執行時被 DOS/4GW 放到程式碼物件上方，`AIL_internal_register_mix_globals` 呼叫 `VMM_lock_range` 時因此多走一條分支。
 
 **建置**（`blockcov.py build`）先建參考建置、求起點、產生 `fd2bb.obj`，再建區塊涵蓋率版，兩者都經 `build_fd2.build()`、附 map、不跑組語逐條比對關卡（區塊涵蓋率版的程式碼頁在執行中被寫過；它的 `_TEXT` 改為和參考建置比，參考建置與正式建置是同一份 src/、同一套旗標）。下列任一項不成立就是建置失敗：
 - map 中 `XIB`、`XI`、`XIE` 相連且依此順序，`XI` 是整數筆，恰有一筆指向 `fd2bb_start`，它是 near、優先序 0x40，其餘每一筆的優先序都比它低。

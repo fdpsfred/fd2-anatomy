@@ -36,16 +36,16 @@ option statics               # map 也列出 static 符號（標記 s），不�
   CRT lib 一定要連。
 - **GRAPH.LIB 不需要**：Layer-2 src-only 建置只需 CLIB3S / MATH387S / EMU387 三個 CRT lib
   即達 0 undefined，沒有未解析的 GRAPH 符號。
-- **不連 fd2common.lib**：6 個 `fd2_dpmi_*` 與 `crt_equivalent_get_eflags`/`_thunk` 已由
-  `src/util/dpmi.c` + `src/crt/crt.c` 以裸名 PUBDEF 定義（file obj 在任何 library 被 pull 前
-  就滿足這些符號），故該 lib 不會被拉進來。
+- **`ailv3.lib` 的外部符號由 src/ 解析**：程式庫引用的 `DLLLOAD.C` 模組函式（`MEM_*`、`VMM_*`、`FILE_*`）與
+  兩個配置函式指標、`crt_equivalent_get_eflags`/`_thunk` 不在程式庫內，由 `src/ail/dllload.c` 與 `src/crt/crt.c`
+  的 obj 定義（清單見 `../ail/calling_convention.md`「由 src/ 定義的符號」）。
 
 src-only 連結還身兼**神諭**：資料 / 函式沒補齊時它 link 不過，回報的 undefined symbol 就是
 「FD2.EXE 還缺哪些東西在 `src/`」的權威 worklist（以 linker 符號引用為準，比 name-grep 可靠）。
 
 ## wcc386 編譯旗標（實測）
 
-`src/` 每個 `.c` 都用同一組旗標編譯（透過 `WCC386` 環境變數傳入）；唯一的例外是 `util/dpmi.c`，命令列上另加 `-4s`（原版的這個單元是音效程式庫另外編譯的模組，見 `../original_compiler.md`「沒有堆疊探測的函式」；表在 `tools/fd2_build/build_fd2.py` 的 `FILE_CF`）：
+`src/` 每個 `.c` 都用同一組旗標編譯（透過 `WCC386` 環境變數傳入）；唯一的例外是 `ail/dllload.c`，命令列上另加 `-4s`（原版的這個模組是音效程式庫隨附、另外編譯的 `DLLLOAD.C`，見 `../original_compiler.md`「音效程式庫的 `DLLLOAD.C` 模組」；表在 `tools/fd2_build/build_fd2.py` 的 `FILE_CF`）：
 
 ```sh
 wcc386 -bt=dos4g          # build target = DOS/4G（LE format）
@@ -62,8 +62,8 @@ wcc386 -bt=dos4g          # build target = DOS/4G（LE format）
 - **不用 `-s`**（stack-check 旗標）。原版遊戲 function prologue 都有 `PUSH n` / `CALL __CHK`
   stack probe（Watcom 的 C 與 C++ 編譯器預設的 stack-overflow check）；加 `-s` 會拿掉它。4K stack 底下緊鄰
   DGROUP 資料，未偵測的溢位會無聲改寫全域，所以 stack check 維持開啟以對齊原版。
-  例外：CRT-equivalent / DPMI 支援單元在原版全部無探測，在 `src/crt/crt.c` 與
-  `src/util/dpmi.c` 用整檔 `#pragma off (check_stack)` 對齊。這是 load-bearing --
+  例外：CRT-equivalent 函式與音效程式庫的 `DLLLOAD.C` 模組在原版全部無探測，在 `src/crt/crt.c` 與
+  `src/ail/dllload.c` 用整檔 `#pragma off (check_stack)` 對齊。這是 load-bearing --
   `crt_equivalent_get_eflags_thunk` 會被 AIL timer / audio-mix ISR 在 AIL 私有 DGROUP 堆疊
   （低於 `_STACKLOW`、SS 同 flat selector）上呼叫，帶探測必誤發 "Stack Overflow!" 終止
   （CLIB3S 的 SS 逃生門在 flat model 下永不生效）。手寫組語函式的組語版也以
@@ -163,7 +163,7 @@ binding。
 | 旗標 | 證據 |
 |---|---|
 | `-bt=dos4g` | LE format + dos4g cstart |
-| `-ms`（small memory model）| `memcpy.obj`（42 byte 版本）byte_match CLIB3S -- `-mf` 也產同檔，兩者皆可 |
+| `-ms`（small memory model）| `memcpy.obj`（42 byte 版本）byte_match CLIB3S -- `-mf` 也產同檔，兩者皆可。音效程式庫的 `DLLLOAD.C` 模組是原廠以 `-mf` 編譯的（`../original_compiler.md`），重建版對它也用 `-ms` |
 | `-fpi87` | 大量 x87 指令 + emu387 link（純 hardware FPU 模式不會 link emu387）|
 | `-d0` | LE debug_info=0（src-only 建置不顯式加，debug 預設關）|
 | `-zp4` | struct pack 4 byte |

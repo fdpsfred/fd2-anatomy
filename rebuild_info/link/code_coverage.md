@@ -34,7 +34,7 @@ Ghidra MCP 的 `find_code_gaps` 對本程式無效：Ghidra 的 LE loader 沒有
 | # | 範圍 | byte | 內容 | 引用者 | 判斷依據 |
 |---|---|---|---|---|---|
 | 1 | 0x10000..0x1000F | 16 | `data_crt_obj1_head_int3_trap_nop_pad`：`CC EB FD` + 13 個 `90` | CRT 版權字串 0x3C9D4 處的指標（fixup，指向 0x10003）；另有 6 筆對 0x10000 的 Ghidra 參考都沒有 fixup：遊戲函式 0x17AD6、0x26178（見下文），CRT／AIL 的 `__LastFree` 0x3D493、`AIL_internal_voc_dispatcher_v2` 0x41973／0x41994、`AIL_internal_mix_dispatch_sample` 0x493C9（都是數值 0x10000 的立即數） | 與 CLIB3S `cstart.obj` 的 BEGTEXT 段逐 byte 相同（該段公開符號 `___begtext` 在偏移 3） |
-| 2 | 0x360FF..0x36106 | 8 | 未定義：`20 20 00 00 20 20 00 00` | `crt_equivalent_lx_header_reader`（0x3634D）與 `crt_equivalent_lx_module_loader`（0x3648B）以 dword 讀 0x360FF、0x36103（有 fixup） | 被 CRT 等價函式當資料讀 |
+| 2 | 0x360FF..0x36106 | 8 | 未定義：`20 20 00 00 20 20 00 00` | `DLL_size`（0x3634D）與 `DLL_load`（0x3648B）以 dword 讀 0x360FF、0x36103（有 fixup） | 音效程式庫支援模組 `DLLLOAD.C` 的資料：兩個函式的區域陣列 `cword` 的初值，原廠以 flat 記憶體模型編譯時放在程式碼段、模組第一個函式之前（`../original_compiler.md`「音效程式庫的 `DLLLOAD.C` 模組」） |
 | 3 | 0x36CCF | 1 | `data_align_36ccf`：`00` | 無 | 對齊填充 |
 | 4 | 0x375B7..0x375BF | 9 | `data_align_375b7`：全 `00` | 無 | 對齊填充 |
 | 5 | 0x377A1..0x377A3 | 3 | `data_align_377a1`：全 `00` | 無 | 對齊填充 |
@@ -99,10 +99,6 @@ Ghidra 分析時誤建的參考。它們不影響涵蓋率。
 | `fd2_restore_portrait_cache_from_tmp` | 0x29149 `PUSH 0x32a00` | 0x32A00 | `fread` 的筆數（同上） |
 | `fd2_play_final_chapter_30_ending` | 0x2C449 `PUSH 0x36b00` | 0x36B00 | `malloc` 的大小，224000 byte |
 | `fd2_play_final_chapter_30_ending` | 0x2C45A `PUSH 0x36b00` | 0x36B00 | `memset` 的長度（同上） |
-
-`fd2_ail_set_alloc_fnptr`（0x3615E）與 `fd2_ail_set_free_fnptr`（0x3616E）指向 `malloc`／`free` 的
-參考也沒有直接的 fixup，但指令的 fixup 存的是全域指標 0x52758／0x5275C，Ghidra 是順著指標內容建出
-這兩筆參考，不是誤建。
 
 ## 夾在資料之間的 CRT 函式
 

@@ -30,7 +30,7 @@ Validation gates (HARD FAIL if any fails — no graceful fallback):
   2. Each old verdict's `target_addr` must equal the new worklist's
      `target_addr` for the same `inst_addr` (else: target moved, verdict
      stale).
-  3. Site count must match (1408 expected).
+  3. The verdict distribution must be the frozen one.
 """
 from __future__ import annotations
 
@@ -126,12 +126,12 @@ def main():
     print(f"  verdict distribution: {dict(dist)}")
     # mid-fn case is written with verdict="unknown" + target_kind=
     # "ail_internal_mid_fn_label" (per plan A3b convention).
-    expected = {"AIL_to_AIL": 757, "AIL_to_CRT": 313, "unknown": 244, "AIL_to_fd2common": 94}
+    expected = {"AIL_to_AIL": 722, "AIL_to_CRT": 301, "unknown": 244, "AIL_to_src": 126}
     if dict(dist) != expected:
-        print(f"FAIL: verdict distribution diff from CP-2b frozen {expected}")
+        print(f"FAIL: verdict distribution diff from the frozen {expected}")
         raise SystemExit(1)
-    print("PASS: verdict distribution matches CP-2b frozen "
-          "{AIL_to_AIL=757, AIL_to_CRT=313, unknown(mid-fn)=244, AIL_to_fd2common=94}")
+    print("PASS: verdict distribution matches the frozen "
+          "{AIL_to_AIL=722, AIL_to_CRT=301, unknown(mid-fn)=244, AIL_to_src=126}")
 
 
 if __name__ == "__main__":

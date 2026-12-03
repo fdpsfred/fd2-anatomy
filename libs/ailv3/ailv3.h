@@ -80,9 +80,6 @@ extern void __cdecl AIL_end_sequence(HSEQUENCE sequence);
 extern HDRIVER __cdecl AIL_get_IO_environment(HDRIVER driver_handle);
 #pragma aux AIL_get_IO_environment "*" modify [eax ebx ecx edx];
 
-extern int __cdecl AIL_get_last_error_code(void);
-#pragma aux AIL_get_last_error_code "*" modify [eax ebx ecx edx];
-
 extern unsigned int __cdecl AIL_get_real_vect(unsigned int irq);
 #pragma aux AIL_get_real_vect "*" modify [eax ebx ecx edx];
 

@@ -95,5 +95,5 @@ stub byte-identical，唯一可區分的是 caller：真 `__nmemneed` 被 `_nmal
 
 ## 命名規範
 
-CRT 符號的三類命名約定（Watcom 真符號 / `L$N_<obj>_<purpose>` 匿名 static /
-`crt_equivalent_*` / `fd2_*`）見 `symbol_inventory.md`。
+CRT 符號的命名約定（Watcom 真符號 / `L$N_<obj>_<purpose>` 匿名 static /
+`crt_equivalent_*`）見 `symbol_inventory.md`。

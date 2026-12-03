@@ -7,7 +7,7 @@ Usage:
       --extdef-target L_AIL_install_DIG_INI_alt_df \
       --evidence "inst=JZ 0x38e1a"
 
-  For AIL_to_AIL / AIL_to_CRT / AIL_to_fd2common: only synth is written.
+  For AIL_to_AIL / AIL_to_CRT / AIL_to_src: only synth is written.
   For AIL_to_AIL_mid: both synth (verdict='unknown', target_kind='ail_internal_mid_fn_label')
                      and unknown (category='ail_internal_mid_fn_label') are written.
   For unknown_other: synth(verdict='unknown'), unknown(category=given).
@@ -63,13 +63,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--site-idx", type=int, required=True)
     ap.add_argument("--verdict", required=True,
-                    choices=["AIL_to_AIL", "AIL_to_CRT", "AIL_to_fd2common",
+                    choices=["AIL_to_AIL", "AIL_to_CRT", "AIL_to_src",
                              "AIL_to_AIL_mid", "unknown_other"])
     ap.add_argument("--extdef-target", required=True,
                     help="EXTDEF symbol name (L_<tgtfn>_alt_<offset> for mid; "
                          "or empty string for unknown_other)")
     ap.add_argument("--target-kind", default=None,
-                    help="fn_entry_exact (default for AIL/CRT/fd2common); "
+                    help="fn_entry_exact (default for AIL/CRT/src); "
                          "ail_internal_mid_fn_label (for AIL_to_AIL_mid); "
                          "auto-set if omitted")
     ap.add_argument("--evidence", required=True)

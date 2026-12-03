@@ -13,6 +13,9 @@
 typedef unsigned char  u8;
 typedef unsigned int   u32;
 
+/* FILE_error: the DLLLOAD.C module FD2's source defines (src/ail/dllload.c), linked next to the library */
+extern long FILE_error(void);
+#pragma aux FILE_error "*" modify [eax ebx ecx edx];
 extern char data_ail_diagnostic_message_scratch_buffer[];
 #pragma aux data_ail_diagnostic_message_scratch_buffer "*";
 
@@ -266,7 +269,7 @@ int main(int argc, char **argv) {
         AIL_end_sequence(hseq);
         trace_line("[S6] set_tempo/stop/resume/end_seq OK");
 
-        val = AIL_get_last_error_code();
+        val = FILE_error();
         sprintf(buf, "[S6] last_error=%d", val);
         trace_line(buf);
 

@@ -1,2 +1,9 @@
 unit	reason
 fd2_delay_ms	0x375B2 是 CRT（CLIB3S）的 delay 進入點，不是遊戲函式：Ghidra 改名為 delay，src/ 直接呼叫 CRT 的 delay（第 82 張）
+fd2_ail_set_alloc_fnptr	音效程式庫隨附的支援模組 DLLLOAD.C 的函式，不是遊戲函式：Ghidra 與 src/ 改用原廠名稱 MEM_use_malloc，定義在 src/ail/dllload.c（第 84 張）
+fd2_ail_set_free_fnptr	音效程式庫隨附的支援模組 DLLLOAD.C 的函式，不是遊戲函式：Ghidra 與 src/ 改用原廠名稱 MEM_use_free，定義在 src/ail/dllload.c（第 84 張）
+fd2_dpmi_alloc_dos_memory	音效程式庫隨附的支援模組 DLLLOAD.C 的函式，不是遊戲函式：Ghidra 與 src/ 改用原廠名稱 MEM_alloc_DOS，定義在 src/ail/dllload.c（第 84 張）
+fd2_dpmi_free_dos_memory	音效程式庫隨附的支援模組 DLLLOAD.C 的函式，不是遊戲函式：Ghidra 與 src/ 改用原廠名稱 MEM_free_DOS，定義在 src/ail/dllload.c（第 84 張）
+fd2_dpmi_lock_region	音效程式庫隨附的支援模組 DLLLOAD.C 的函式，不是遊戲函式：Ghidra 與 src/ 改用原廠名稱 VMM_lock_range（成員 fd2_dpmi_unlock_region 改成 VMM_unlock_range），定義在 src/ail/dllload.c（第 84 張）
+fd2_dpmi_lock_size	音效程式庫隨附的支援模組 DLLLOAD.C 的函式，不是遊戲函式：Ghidra 與 src/ 改用原廠名稱 VMM_lock，定義在 src/ail/dllload.c（第 84 張）
+fd2_dpmi_unlock_size	音效程式庫隨附的支援模組 DLLLOAD.C 的函式，不是遊戲函式：Ghidra 與 src/ 改用原廠名稱 VMM_unlock，定義在 src/ail/dllload.c（第 84 張）

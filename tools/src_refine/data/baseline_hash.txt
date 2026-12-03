@@ -1,5 +1,15 @@
-d2f740d0f07ee13975790b6ed5b4e8cabc49c8b51308da1df9aaa809170759cc
+3b9626d3ddc33eec2693f7e53081d0726b3700239b3e1aa59be47ba1d6fd857a
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
+# ADVANCED 2026-12-04: the sound library's DLLLOAD.C module is one C file under its vendor names
+#   (full gate). The original's 18 functions at 0x36107-0x36AE6 are src/ail/dllload.c (MEM_*, VMM_*,
+#   DLL_*, FILE_*; compiled with -4s, stack checking off), all at distance 0 from the original;
+#   src/util/dpmi.c is gone, and 7 of the functions and the hooks MEM_alloc / MEM_free left
+#   ailv3.lib, which was regenerated from the current Ghidra (421 functions; its data no longer
+#   holds the padding between strings nor the CRT's 387 emulator buffer). tools/code_compare
+#   against e4b0a51f: the 7 functions that were library code compile to the same content; the
+#   other differences are renamed targets, link order (string constants 4 bytes further from
+#   __nullarea, CRT module boundaries) and the library's data layout. No LE header field differs.
+# Prior baseline: d2f740d0f07ee13975790b6ed5b4e8cabc49c8b51308da1df9aaa809170759cc
 # ADVANCED 2026-12-04: util/dpmi.c compiles as the original's unit (full gate, behaviour fix).
 #   The six fd2_dpmi_* functions (0x361CC-0x36343 of the original) are declared
 #   #pragma aux <name> modify [eax ebx ecx edx] (the original's are cdecl functions that do not

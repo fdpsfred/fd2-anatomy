@@ -55,8 +55,8 @@ void fd2_set_bgm_track_with_fade(uint32 /* enum bgm_track */ track_id,
             (uint32)data_fd2_string_resource_filename_fdmus_dat,
             (uint32)data_fd2_audio_bgm_sequence_data_buf_ptr,
             track_id);
-    fd2_dpmi_lock_size(
-        (uint32)data_fd2_audio_bgm_sequence_data_buf_ptr,
+    VMM_lock(
+        data_fd2_audio_bgm_sequence_data_buf_ptr,
         data_fd2_resource_last_loaded_resource_size);
     AIL_init_sequence(
         data_fd2_audio_bgm_sequence_handle,
@@ -308,6 +308,6 @@ uint8 *data_fd2_audio_status_effect_sfx_handle_ptr;
  * entry buffer) used by fd2_set_bgm_track_with_fade. Zero in the image;
  * the first access is a NULL test (skip AIL_stop_sequence on the very
  * first track), then it is overwritten by the fd2_load_dat_resource()
- * return pointer and passed to fd2_dpmi_lock_size / AIL_init_sequence.
+ * return pointer and passed to VMM_lock / AIL_init_sequence.
  * Accessed as a single 32-bit value (CMP/PUSH/MOV dword ptr [0x53EE0]). */
 uint8 *data_fd2_audio_bgm_sequence_data_buf_ptr;

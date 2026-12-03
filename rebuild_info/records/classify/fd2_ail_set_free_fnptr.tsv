@@ -1,2 +1,0 @@
-key	class	target	basis	judge	note	range
-S:00036173:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：要裝進 `data_ail_free_fnptr`（0x5275C）的新釋放函式指標（dword）	00036173,00036177	agent	函式沒有調整 ESP，[ESP+4] 即入口 +4 的第 1 個堆疊參數；讀入 EDX 後原樣寫進 0x5275C 的釋放函式指標槽	

@@ -1,14 +1,8 @@
 #!/usr/bin/env python3
-"""lib_probe.py -- dump the module/symbol listing of the rebuilt AIL libs
-(fd2common.lib, ailv3.lib) and disassemble fd2common.lib, to compare what the
-vendor libs PROVIDE against what src/ defines.
-
-Background: the "BGM plays but SFX is silent" investigation. The AIL allocator
-slots data_ail_alloc_fnptr/data_ail_free_fnptr (orig statically = malloc/free)
-are NOT defined anywhere in src/, so they must come from a vendor lib. This
-probe shows (a) which lib owns them and with what initial value, and (b) the
-full fd2common PUBDEF set so we can confirm src/ covers every AIL-referenced
-fd2common symbol with matching behaviour.
+"""lib_probe.py -- dump the module/symbol listing of the rebuilt AIL library
+(ailv3.lib), to see what the library PROVIDES. What it takes from FD2's source
+instead (the DLLLOAD.C module with the MEM_alloc / MEM_free hooks, and two
+crt_equivalent helpers) is listed in tools/ail_extract/src_pool.py.
 
 Self-contained DOSBox-X env (D: = Watcom 9.5a). Output -> workspace/snd_kbd_diag/.
 """
@@ -24,21 +18,14 @@ CONF_TMPL = os.path.join(TESTS, "dosbox.conf")
 
 def main():
     os.makedirs(WS, exist_ok=True)
-    for lib in ("fd2common.lib", "ailv3.lib"):
-        shutil.copy2(os.path.join(AIL_SRC, lib), os.path.join(OUT, lib))
+    shutil.copy2(os.path.join(AIL_SRC, "ailv3.lib"), os.path.join(OUT, "ailv3.lib"))
 
     bat = os.path.join(TESTS, "libprobe.bat")
     L = [
         r"echo === lib probe === > E:\out\libprobe.out",
         # wlib listing: modules + the PUBDEF symbols each exports
-        r"D:\BIN\WLIB.EXE E:\out\fd2common.lib >> E:\out\libprobe.out",
         r"echo ===== AILV3 ===== >> E:\out\libprobe.out",
         r"D:\BIN\WLIB.EXE E:\out\ailv3.lib >> E:\out\libprobe.out",
-        # extract fd2common modules and disassemble them
-        r"cd \out",
-        r"D:\BIN\WLIB.EXE E:\out\fd2common.lib *",
-        r"echo ===== DISASM fd2common modules ===== >> E:\out\libprobe.out",
-        r"for %%f in (E:\out\*.obj) do D:\BIN\WDIS.EXE -a -l=E:\out\dis_%%~nf.txt %%f",
         r"echo done > E:\out\libprobe.done",
         "exit",
     ]
@@ -75,13 +62,6 @@ def main():
     if os.path.exists(outf):
         shutil.copy2(outf, os.path.join(WS, "libprobe.out"))
         print("listing ->", os.path.join(WS, "libprobe.out"))
-    # collect disassemblies
-    n = 0
-    for f in os.listdir(OUT):
-        if f.lower().startswith("dis_") and f.lower().endswith(".txt"):
-            shutil.copy2(os.path.join(OUT, f), os.path.join(WS, f))
-            n += 1
-    print("copied %d fd2common disassembly files" % n)
 
 
 if __name__ == "__main__":

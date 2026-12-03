@@ -80,35 +80,23 @@ buffer-pointer 型參數（如 `AIL_init_sequence` 的 XMI data、`AIL_set_sampl
 client 照此傳遞，配 `unsigned int` 才不噴 W113，也不必把 `void *` 擴散進整個
 resource 層。handle 用 `void *`、data buffer 用 `uint32`，這個區分是刻意的。
 
-## Vendor data symbol 暴露
+## 由 src/ 定義的符號
 
-`data_ail_alloc_fnptr` / `data_ail_free_fnptr` 是 AIL 內部 allocator slot。
-FD2 game main 啟動時 patch 為 CRT `malloc / free`。AIL self-contained client
-必須在 `AIL_startup` 前手動 patch：
+`ailv3.lib` 引用、但不在程式庫內的符號有兩組，都由 FD2 的 src/ 以 C 定義；程式庫對它們的引用（rel32 與 LE fixup）
+在 `.obj` 中是外部符號。名單的正本是 `tools/ail_extract/src_pool.py`。
 
-```c
-extern void *data_ail_alloc_fnptr;
-extern void *data_ail_free_fnptr;
-#pragma aux data_ail_alloc_fnptr "*";
-#pragma aux data_ail_free_fnptr "*";
-data_ail_alloc_fnptr = (void *)malloc;
-data_ail_free_fnptr  = (void *)free;
-```
-
-## fd2common pool
-
-FD2 自寫的 helper，AIL vendor code 透過 EXTDEF reference：
-
-| 群組 | Function | 用途 |
+| 定義檔 | 符號 | 說明 |
 |---|---|---|
-| DPMI wrapper | `fd2_dpmi_alloc_dos_memory` | INT 31h fn 0x100 |
-| | `fd2_dpmi_free_dos_memory` | INT 31h fn 0x101 |
-| | `fd2_dpmi_lock_region` | INT 31h fn 0x600 |
-| | `fd2_dpmi_unlock_region` | INT 31h fn 0x601（short JMP 共用 lock_region tail） |
-| | `fd2_dpmi_lock_size` / `_unlock_size` | (base, size) → (start, end) wrapper |
-| EFLAGS | `crt_equivalent_get_eflags` | PUSHFD; POP EAX; CLI; RET（4B） |
-| | `crt_equivalent_get_eflags_thunk` | JMP 到上者（5B） |
+| `src/ail/dllload.c` | `MEM_use_malloc`、`MEM_use_free`、`MEM_alloc_lock`、`MEM_free_lock`、`MEM_alloc_DOS`、`MEM_free_DOS`、`VMM_lock_range`、`VMM_unlock_range`、`VMM_lock`、`VMM_unlock`、`DLL_size`、`DLL_load`、`FILE_error`、`FILE_size`、`FILE_read`、`FILE_write`、`FILE_append`，以及資料 `MEM_alloc`、`MEM_free` | 程式庫隨附的支援模組 `DLLLOAD.C` 的 17 個公開函式與兩個配置函式指標（static 的 `DLL_read` 模組外無法引用）。各函式的行為見 `program_info/ail.md` |
+| `src/crt/crt.c` | `crt_equivalent_get_eflags`、`crt_equivalent_get_eflags_thunk` | 讀 EFLAGS 並關中斷（`PUSHFD; POP EAX; CLI; RET`）與跳到它的 5 byte `JMP`；CRT 等價論證見 `../crt/symbol_inventory.md` |
 
-這些符號都是 FD2 原創或與 CRT 行為等價的實作，不是 Watcom lib 匯出符號；
-`crt_equivalent_*` 的完整具名清單與 CRT 等價論證見
-`rebuild_info/crt/symbol_inventory.md`。
+程式庫實際引用的是其中的 `MEM_alloc_lock`、`MEM_free_lock`、`MEM_alloc_DOS`、`MEM_free_DOS`、`VMM_lock_range`、
+`VMM_unlock_range`、`VMM_lock`、`VMM_unlock`、`FILE_size`、`FILE_read`、資料 `MEM_alloc`、`MEM_free`，以及兩個 `crt_equivalent_get_eflags*`。
+
+連結 `ailv3.lib` 的程式（FD2 本身，或獨立的測試程式）要自己編譯這兩個 C 檔：
+
+- `MEM_alloc`、`MEM_free` 在 `dllload.c` 以 CRT 的 `malloc`、`free` 為初值，不需要在 `AIL_startup` 之前另外設定。
+- `DLLLOAD.C` 的函式以 `cdecl` 的方式被程式庫呼叫（堆疊傳參、呼叫者清除、被呼叫者可以改動 `EBX`）；`src/include/ail.h` 的原型
+  各帶一行 `#pragma aux <函式> modify [eax ebx ecx edx];`，符號名稱不加底線。編譯設定（關掉堆疊探測、`-4s`）與依據見
+  `../original_compiler.md`「音效程式庫的 `DLLLOAD.C` 模組」。
+- 兩個 `crt_equivalent_get_eflags*` 不能帶堆疊探測，原因見 `../link/wlink_settings.md`。

@@ -156,7 +156,7 @@
 000502ba | 0xb | /string | data_fd2_string_field_map_fdicon_b24_pin_slot1_502ba | USER_DEFINED
 000502c5 | 0x23 | /string | - | -
 000502e8 | 0x5 | /char[5] | data_fd2_string_graphics_sprintf_fmt_02d_chapter_number | USER_DEFINED
-000502f0 | 0x3 | /char[3] | data_crt_string_lx_module_magic_502f0 | USER_DEFINED
+000502f0 | 0x3 | /char[3] | data_dllload_string_lx_module_magic_502f0 | USER_DEFINED
 000502f4 | 0x1b | /string | data_ail_string_log_timestamp_format_502f4 | USER_DEFINED
 0005030f | 0x2 | /char[2] | data_ail_string_log_space_separator_5030f | USER_DEFINED
 00050311 | 0x2 | /char[2] | data_ail_string_log_indent_marker_50311 | USER_DEFINED
@@ -560,9 +560,9 @@
 0005274b | 0x3 | /fd2/common/drop_record | data_fd2_chapter_event_handler_37_drop_entry_inline | USER_DEFINED
 0005274e | 0x5 | /byte[5] | data_fd2_chapter_event_handler_3a_pickup_item_id_table_inline | USER_DEFINED
 00052753 | 0x1 | /byte | data_align_52753 | USER_DEFINED
-00052754 | 0x4 | /dword | data_ail_last_error_code | USER_DEFINED
-00052758 | 0x4 | /pointer | data_ail_alloc_fnptr | USER_DEFINED
-0005275c | 0x4 | /pointer | data_ail_free_fnptr | USER_DEFINED
+00052754 | 0x4 | /dword | disk_err | USER_DEFINED
+00052758 | 0x4 | /pointer | MEM_alloc | USER_DEFINED
+0005275c | 0x4 | /pointer | MEM_free | USER_DEFINED
 00052760 | 0x2 | /ushort | data_fd2_animation_ani_decoder_target_size | USER_DEFINED
 00052762 | 0x4 | /uchar * | data_fd2_animation_ani_decoder_dst_buf | USER_DEFINED
 00052766 | 0x4 | /uchar * | data_fd2_animation_ani_decoder_palette_buf | USER_DEFINED

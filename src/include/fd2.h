@@ -4,6 +4,7 @@
 /* Umbrella header: includes the shared header and every subsystem header. */
 
 #include "common.h"
+#include "ail.h"
 #include "anim.h"
 #include "audio.h"
 #include "battle.h"
