@@ -131,7 +131,7 @@ enum tile_attribute_pickup {
    - 同函式第 265 行 `            if (consequence_idx != 0xFF &&` 改成 `            if (consequence_idx != CHAPTER_EVENT_HANDLER_NONE &&`（0x13A87）。
    - fd2_fire_chapter_turn_events_for_phase 第 652 行 `    for (i = 0; i < 0x10; i++) {` 改成 `    for (i = 0; i < (int)CHAPTER_TURN_EVENT_COUNT; i++) {`（0x1A828）。
    - fd2_process_battle_drop_entries 第 714 行 `        if (entry_type == 0) {` 改成 `        if (entry_type == DROP_ITEM) {`；第 774 行 `        } else if (entry_type == 1) {` 改成 `        } else if (entry_type == DROP_GOLD) {`（0x1AB90）；第 790 行 `        } else if (entry_type == 2) {` 改成 `        } else if (entry_type == DROP_EVENT) {`（0x1AC05）；第 794 行 `        } else if (entry_type == 3) {` 改成 `        } else if (entry_type == DROP_DIALOG) {`（0x1AC26）。
-   - 同函式第 719 行 `                entry_value + 0xB5;` 改成 `                entry_value + GAME_TEXT_ITEM_NAME_BASE;`（0x1AC88）。同函式的 `add_result == -1`、`typewriter_result == 1`（退回的兩筆）與 `fd2_delay_ms(100)`、`fd2_delay_ms(200)` 不動。
+   - 同函式第 719 行 `                entry_value + 0xB5;` 改成 `                entry_value + GAME_TEXT_ITEM_NAME_BASE;`（0x1AC88）。同函式的 `add_result == -1`、`typewriter_result == 1`（退回的兩筆）與 `delay(100)`、`delay(200)` 不動。
    - fd2_process_xp_and_level_up_for_char 第 949 行 `    while (remaining_xp > 99) {` 改成 `    while (remaining_xp > (int)EXP_PER_LEVEL - 1) {`（0x1E414）。
    - 同函式第 970 行 `            for (spell_pair_iter = 0; (int)spell_pair_iter < 6;` 改成 `            for (spell_pair_iter = 0; (int)spell_pair_iter < (int)SPELL_LEARNING_PAIR_COUNT;`（0x1E36F）。
    - 同函式第 976 行 `                        spell_id + 0x1B9;` 改成 `                        spell_id + GAME_TEXT_SPELL_NAME_BASE;`（0x1E389）。

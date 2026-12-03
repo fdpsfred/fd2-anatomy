@@ -191,7 +191,10 @@ class Plan(unittest.TestCase):
                 if name == old:
                     name = new
             return name
-        hist = {u: {today(m) for m in ms} for u, ms in stage1_history().items()}
+        # a unit of the retired log is no unit any more: its function is library code
+        retired = {u for u, _ in C.read_retired(REPO)}
+        self.assertLessEqual(retired, set(stage1_history()))
+        hist = {u: {today(m) for m in ms} for u, ms in stage1_history().items() if u not in retired}
         home = {m: u for u, ms in hist.items() for m in ms}
         # union the stage-1 units that hold functions of one group
         parent = {u: u for u in hist}

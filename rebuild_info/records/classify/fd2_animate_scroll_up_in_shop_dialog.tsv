@@ -11,7 +11,7 @@ I:0002e1e2:1	stride_part	畫面列距 0x140 的乘法組成：×4（SHL 2）	000
 I:0002e1e7:1	stride_part	畫面列距 0x140 的乘法組成：×64（SHL 6）	0002e1e2-0002e1ea	agent	接在 ×5 之後，合計 ×0x140，加 0xAEC4A 後成為 memset 的目的	
 I:0002e1ea:1	named_const	`PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, MENU_LIST_SCROLL_LEFT, MENU_LIST_SCROLL_TOP + MENU_LIST_SCROLL_HEIGHT - MENU_LIST_SCROLL_STEP_ROWS)`	0002e1ea,0002e1ef,0002e1f0	agent	硬體位址：ADD EAX,0xAEC4A 後推入，成為 memset 的第 1 個參數 dst 【中性寫法】第 1 段清除區的 VGA 畫面位址 0xAEC4A（0xA0000 + 189×0x140 + 10：捲動區第 0x4A 列第 10 欄）；src/ 寫成字面值 0xAEC4A，沒有具名常數	
 I:0002e1f9:1	named_const	`MENU_LIST_SCROLL_STEP_ROWS`	0002e1d5,0002e1d7,0002e1f8-0002e1fc	agent	畫面幾何：EBX 從 0 數到 5，每列 memset 一次，清除捲動區第 0x4A～0x4F 列；與 memmove 來源的 6 列偏移（0x780）相同 【中性寫法】第 1 段每趟清除的列數 6（等於每趟上移的列數）；src/ 寫成字面值 6，沒有具名常數	
-I:0002e1fe:0	plain_value	每趟之間的等待毫秒數 10	0002e1fe,0002e200	agent	推入後成為 fd2_delay_ms 的第 1 個堆疊參數（等待毫秒數，依 fd2_delay_ms 的紀錄）；呼叫後 0x2E205 ADD ESP,4 清除	
+I:0002e1fe:0	plain_value	每趟之間的等待毫秒數 10	0002e1fe,0002e200	agent	推入後成為 delay 的第 1 個堆疊參數（等待毫秒數，依 CRT 的 delay 原型）；呼叫後 0x2E205 ADD ESP,4 清除	
 I:0002e209:1	plain_value	第 1 段的趟數 3（每趟上移 6 列）	0002e1a7,0002e1a9,0002e208-0002e20c	agent	ESI 從 0 數到 2，每趟執行 0x4A 列 memmove、6 列 memset 與 10 毫秒等待；3×6 列加上第 2 段 8 列，共上移 26 列	
 I:0002e216:0	named_const	`MENU_LIST_SCROLL_WIDTH`	0002e216,0002e232	agent	畫面幾何：最先推入，成為第 2 段 memmove 的第 3 個參數 n 【中性寫法】商店對話框捲動區每列寬度 0x11C（284 byte）；src/ 寫成字面值 0x11C，沒有具名常數	
 I:0002e21d:1	stride_part	畫面列距 0x140 的乘法組成：×4（SHL 2）	0002e21b-0002e222	agent	列×4 + 列 得 ×5，再 SHL 6 得 ×0x140，計算第 2 段 memmove 的列位移	

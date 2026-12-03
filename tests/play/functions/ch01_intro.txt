@@ -34,7 +34,6 @@ fd2_cursor_move_right
 fd2_cursor_move_up
 fd2_cutscene_event_trigger
 fd2_decode_dialog_pixel_byte
-fd2_delay_ms
 fd2_dialog_sprite_blit_mirrored
 fd2_dialog_sprite_blit_normal
 fd2_display_dialog_scene

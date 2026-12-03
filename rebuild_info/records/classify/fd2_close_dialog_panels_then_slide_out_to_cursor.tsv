@@ -4,7 +4,7 @@ I:00016b58:1	named_const	`DIALOG_FRAME_LAYER_COUNT - 1`	00016b58,00016b7d-00016b
 I:00016b5f:0	named_const	`SCREEN_PITCH`	00016b5f,00016b6b	agent	畫面幾何：第 1 個推入，成為 fd2_cleanup_dialog_sprite_buffer 的第 3 個參數（目的每列的列距） 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
 I:00016b64:0	named_const	`SCREEN_BASE`	00016b64,00016b6b	agent	硬體位址：成為 fd2_cleanup_dialog_sprite_buffer 的第 2 個參數（目的像素區的基底線性位址），把備份像素還原到畫面 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	
 M:00016b69:R	array_elem	參數 1 指向的圖層備份緩衝區指標陣列第 EBX 項（dword，EBX 為 4～1）：該圖層的備份緩衝區位址	00016b7e-00016b87,00016b69,00016b6b	agent	EAX=EBX×4+ESI（ESI 是參數 1），PUSH [EAX] 成為 fd2_cleanup_dialog_sprite_buffer 的第 1 個參數（備份緩衝區基底，還原後由它 free）；迴圈依序處理第 4、3、2、1 項，每項之後等待 10 毫秒	
-I:00016b73:0	plain_value	每關閉一層後等待的毫秒數，值 0xA（10）	00016b73,00016b75	agent	以第 1 個參數傳給 fd2_delay_ms，依其紀錄是等待的毫秒數；呼叫延遲函式時的字面數值	
+I:00016b73:0	plain_value	每關閉一層後等待的毫秒數，值 0xA（10）	00016b73,00016b75	agent	以第 1 個參數傳給 delay，依 CRT 的原型是等待的毫秒數；呼叫延遲函式時的字面數值	
 I:00016b80:1	stride_part	圖層備份緩衝區指標陣列的元素大小 4 byte（移位 2）	00016b7e-00016b83	agent	SHL EAX,2 把索引 EBX 換成 dword 陣列的 byte 位移，加上 ESI 得到元素位址；迴圈結束時 EBX=0，同一段算出第 0 項位址供 0x16B93 使用	
 I:00016b89:0	named_const	`SCREEN_PITCH`	00016b89,00016b95	agent	畫面幾何：成為 fd2_cleanup_dialog_sprite_buffer 的第 3 個參數（目的每列的列距），釋放第 0 層 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
 I:00016b8e:0	named_const	`SCREEN_BASE`	00016b8e,00016b95	agent	硬體位址：成為 fd2_cleanup_dialog_sprite_buffer 的第 2 個參數（目的像素區的基底線性位址） 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	
@@ -29,7 +29,7 @@ M:00016c12:R	array_elem	`data_fd2_ui_anim_sprite_sheet_ptr` 指向的精靈表 +
 I:00016c1a:0	named_const	`SCREEN_PITCH`	00016c1a,00016c25	agent	畫面幾何：成為 fd2_blit_indexed_sprite_with_alloc 的第 3 個參數（目的區每列的列距） 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
 I:00016c1f:0	named_const	`SCREEN_BASE`	00016c1f,00016c25	agent	硬體位址：成為 fd2_blit_indexed_sprite_with_alloc 的第 2 個參數（目的區的基底線性位址），先備份再繪製精靈 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	
 M:00016c2d:W	array_elem	參數 1 指向的圖層備份緩衝區指標陣列第 0 項（dword）：本畫格滑出精靈的備份緩衝區位址	00016c25,00016c2d,00016c43	agent	寫入 fd2_blit_indexed_sprite_with_alloc 的回傳值（依其紀錄是 malloc 配置、存有被覆蓋前像素的備份緩衝區），同一畫格在 0x16C43 讀回釋放；第 0 項原本的緩衝區已在 0x16B95 釋放	
-I:00016c2f:0	plain_value	每畫格顯示後等待的毫秒數，值 0xA（10）	00016c2f,00016c31	agent	以第 1 個參數傳給 fd2_delay_ms，依其紀錄是等待的毫秒數；呼叫延遲函式時的字面數值	
+I:00016c2f:0	plain_value	每畫格顯示後等待的毫秒數，值 0xA（10）	00016c2f,00016c31	agent	以第 1 個參數傳給 delay，依 CRT 的原型是等待的毫秒數；呼叫延遲函式時的字面數值	
 I:00016c39:0	named_const	`SCREEN_PITCH`	00016c39,00016c45	agent	畫面幾何：成為 fd2_cleanup_dialog_sprite_buffer 的第 3 個參數（目的每列的列距） 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
 I:00016c3e:0	named_const	`SCREEN_BASE`	00016c3e,00016c45	agent	硬體位址：成為 fd2_cleanup_dialog_sprite_buffer 的第 2 個參數，把本畫格精靈蓋住的像素還原 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	
 M:00016c43:R	array_elem	參數 1 指向的圖層備份緩衝區指標陣列第 0 項（dword）：本畫格滑出精靈的備份緩衝區位址	00016c2d,00016c43,00016c45	agent	讀回 0x16C2D 寫入的值，PUSH 後成為 fd2_cleanup_dialog_sprite_buffer 的第 1 個參數（還原畫面後 free）	

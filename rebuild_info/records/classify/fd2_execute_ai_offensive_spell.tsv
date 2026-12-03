@@ -10,7 +10,7 @@ I:00015369:0	plain_value	fd2_compute_aoe_targets 第 5 個參數（內圈排除�
 M:0001536b:R	struct_field	`spell_effect.area`	0001532f,0001536b,0001536f,00015381	agent	ESI 是法術表該筆位址（0x1532F，fd2_pan_cursor_to_char 呼叫後由被呼叫者保存）；推成 fd2_compute_aoe_targets 的第 4 個參數（範圍代碼） 【中性寫法】`spell_effect` +4（`area`，uint8）
 D:00015370:1	local_array_elem	框架 −0x3C 起 0x20 byte 的目標 `runtime_char` 索引 byte 陣列的第 0 byte（陣列位址）	00015368-0001536f,00015370,00015374,00015381	agent	前面已推 3 個 dword，ESP 為入口 −0x48，+0xC 得 −0x3C；位址推成 fd2_compute_aoe_targets 的第 3 個參數（輸出緩衝區），由它寫入範圍內每個目標的索引
 S:0001538b:W	local_var	框架 −0x10：範圍內目標數	00015381,00015386,0001538b,00015417	agent	ADD ESP,0x18 後 ESP 回到入口 −0x3C，+0x2C 得 −0x10；存 fd2_compute_aoe_targets 的回傳值（同時留在 EDI），0x15417 讀出傳給處理表函式
-I:0001539d:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0xC8（200）	0001539d,000153a2	agent	依 callee 紀錄第 1 個參數是毫秒數；重設 tile 暫態後停 200 毫秒，與其他呼叫者同樣寫成字面值
+I:0001539d:0	plain_value	delay 的第 1 個參數：等待的毫秒數，值 0xC8（200）	0001539d,000153a2	agent	依 CRT 的原型第 1 個參數是毫秒數；重設 tile 暫態後停 200 毫秒，與其他呼叫者同樣寫成字面值
 M:000153aa:R	struct_field	`spell_effect.area`	000153aa-000153b1	agent	ESI 仍是法術表該筆位址（中間的 callee 保存 ESI）；加 2 後寫進 `data_fd2_battle_cursor_overlay_mode` 當游標疊圖模式 【中性寫法】`spell_effect` +4（`area`，uint8）
 I:000153ae:1	named_const	`CURSOR_OVERLAY_AREA_0`	000153aa-000153b1,000153c2	agent	依 fd2_paint_cursor_overlay_pattern 紀錄，模式 2 只在游標格畫 sprite 1、3～5 是半徑 1～3 的菱形範圍；`area` 加 2 恰好選出對應半徑的疊圖，之後 fd2_pan_cursor_to_tile_animated 移到目標格時依此模式畫範圍 【中性寫法】`area` 換成 `data_fd2_battle_cursor_overlay_mode` 游標疊圖模式的基底 2（area 0～3 對應模式 2～5）
 I:000153ca:1	named_const	`CURSOR_OVERLAY_NONE`	000153c2,000153ca	agent	游標平移到目標格後直接把疊圖模式重設為 0；其他函式的紀錄把同一個全域的值 0 歸為模式列舉中「無疊圖」的值 【中性寫法】`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0

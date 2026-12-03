@@ -669,7 +669,7 @@ void fd2_render_shop_item_grid(uint32 item_count, uint8 *item_id_array,
 /* Both shop-dialog scroll animations are now REAL emitted functions in
  * src/anim/aniui.c: fd2_animate_scroll_up_in_shop_dialog (page-DOWN) and
  * fd2_animate_scroll_down_in_shop_dialog (page-UP). Each only writes the
- * mode13h aperture + paces with three fd2_delay_ms(10) calls, so both
+ * mode13h aperture + paces with three delay(10) calls, so both
  * are host-safe to call directly. The shop navigation test observes that an
  * animation paced via g_delay375b2_calls == 3, with the branch direction
  * pinned independently by data_fd2_ui_menu_scroll_offset. */
@@ -948,18 +948,17 @@ uint32 g_delay375b2_last_ticks = 0;
 int    g_delay375b2_log_on = 0;
 int    g_delay375b2_log_count = 0;
 uint32 g_delay375b2_log[16];
-/* fd2_delay_ms and fd2_delay_400ms are now real in
- * src/util/misc.c; their former testglob stubs (the latter forwarding into the
- * delay wrapper) were removed once misc.c emitted the bodies. The g_delay375b2_*
- * recorders above are retained for tests that still reference them but are no
- * longer filled -- the real fd2_delay_ms calls the Watcom CRT delay and does not
- * record (those tests move to real-output assertions in Phase 3). */
+/* The game calls the Watcom CRT delay() directly and fd2_delay_400ms is real in
+ * src/util/misc.c, so nothing here stubs a delay. The g_delay375b2_* recorders
+ * above are retained for tests that still reference them but are no longer
+ * filled -- the CRT delay does not record (those tests move to real-output
+ * assertions in Phase 3). */
 
 /* fd2_animate_palette_flash_pulse_white @ 0x35E5A: a separately-routed real
  * function (target src/anim/aniui.c, not yet emitted) whose body is the
  * ~1.4s pulse-white palette flash (a 64-step fade-up, 400ms peak hold, 63-step
  * fade-down, all driven through fd2_set_vga_palette_range_with_add +
- * fd2_delay_ms). The ch29 endgame handler_4c fires it six times, so a
+ * delay). The ch29 endgame handler_4c fires it six times, so a
  * real run would churn ~750 palette writes and ~750 delay-log entries with no
  * value to that handler's risk-bearing logic (its branch, the 8-bit
  * party_member_count-3 / turn-counter stores, and the flash/dialog sequencing).

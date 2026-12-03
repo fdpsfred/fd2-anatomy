@@ -7,9 +7,9 @@ address 對應到含 matching obj 的 Watcom lib 與版本，供 build pipeline 
 .obj 該 EXTDEF 哪個 lib 解析。手寫的 CRT 命名約定與 `crt_equivalent_*` / `fd2_*`
 primitive 具名清單在 `symbol_inventory.md`。
 
-Total entries（= `lookup_9.5a.json` 的 `by_address` 條目數）: **198**
+Total entries（= `lookup_9.5a.json` 的 `by_address` 條目數）: **199**
 
-> 本檔的逐列表與彙總數字是 `lookup_9.5a.json` 的生成檢視，正典計數以該 JSON 為準（`by_address` = 198）。表格由 `tools/program_analysis/crt_fid_match/gen_matched_sources.py` 重生（見該 `_index.md`）；重生後逐列/彙總必與 198 一致。
+> 本檔的逐列表與彙總數字是 `lookup_9.5a.json` 的生成檢視，正典計數以該 JSON 為準（`by_address` = 199）。表格由 `tools/program_analysis/crt_fid_match/gen_matched_sources.py` 重生（見該 `_index.md`）；重生後逐列/彙總必與 199 一致。
 
 | FD2 addr | lib symbol | body | verified | source obj | source lib(s) / versions |
 |---|---|---:|---|---|---|
@@ -37,6 +37,7 @@ Total entries（= `lookup_9.5a.json` 的 `by_address` 條目數）: **198**
 | `0x00037416` | `free` | 16 | auto_threshold | `01d4e7789167_nfree.obj` | CLIB3S:9.5+9.5a+9.5b+9.5c |
 | `0x00037426` | `_nfree` | 37 | auto_threshold | `01d4e7789167_nfree.obj` | CLIB3S:9.5+9.5a+9.5b+9.5c |
 | `0x0003744b` | `fwrite` | 359 | auto_threshold | `184e37b9c956_fwrite.obj` | CLIB3S:9.5a+9.5b+9.5c |
+| `0x000375b2` | `delay` | 5 | manual | `672cb04276fb_delayxib.obj` | CLIB3S:9.5+9.5a+9.5b+9.5c |
 | `0x000375c0` | `memset` | 34 | auto_threshold | `26c70b6cd69b_memset.obj` | CLIB3S:9.5+9.5a+9.5b+9.5c |
 | `0x000375e2` | `abs` | 14 | manual | `a46b440ab99c_abs.obj` | CLIB3S:9.5+9.5a+9.5b+9.5c |
 | `0x000375f0` | `fseek` | 421 | auto_threshold | `1ce0e32395b8_fseek.obj` | CLIB3S:9.5+9.5a |
@@ -223,10 +224,10 @@ subroutine，無獨立 PUBDEF，靠連結同一 `__int7` module 解析，不 emi
 
 | lib | version | function count | examples |
 |---|---|---:|---|
-| CLIB3S | 9.5 | 136 | `L$1_stk_save_ss`, `__CHK`, `__GRO`, `__STK`, `__STKOVERFLOW` (+131 more) |
-| CLIB3S | 9.5a | 160 | `L$1_stk_save_ss`, `__CHK`, `__GRO`, `__STK`, `__STKOVERFLOW` (+155 more) |
-| CLIB3S | 9.5b | 143 | `L$1_stk_save_ss`, `__CHK`, `__GRO`, `__STK`, `__STKOVERFLOW` (+138 more) |
-| CLIB3S | 9.5c | 130 | `L$1_stk_save_ss`, `__CHK`, `__GRO`, `__STK`, `__STKOVERFLOW` (+125 more) |
+| CLIB3S | 9.5 | 137 | `L$1_stk_save_ss`, `__CHK`, `__GRO`, `__STK`, `__STKOVERFLOW` (+132 more) |
+| CLIB3S | 9.5a | 161 | `L$1_stk_save_ss`, `__CHK`, `__GRO`, `__STK`, `__STKOVERFLOW` (+156 more) |
+| CLIB3S | 9.5b | 144 | `L$1_stk_save_ss`, `__CHK`, `__GRO`, `__STK`, `__STKOVERFLOW` (+139 more) |
+| CLIB3S | 9.5c | 131 | `L$1_stk_save_ss`, `__CHK`, `__GRO`, `__STK`, `__STKOVERFLOW` (+126 more) |
 | EMU387 | 9.5 | 4 | `__init_387_emulator`, `__fini_387_emulator`, `__int7_pl3`, `__int7` |
 | EMU387 | 9.5a | 4 | `__init_387_emulator`, `__fini_387_emulator`, `__int7_pl3`, `__int7` |
 | EMU387 | 9.5b | 2 | `__init_387_emulator`, `__fini_387_emulator` |

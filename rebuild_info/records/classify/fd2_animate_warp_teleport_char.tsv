@@ -68,7 +68,7 @@ S:000223f5:W	local_var	框架 −0x18（byte）：逐列複製的列數	000223f5
 I:000223fa:1	named_const	`6 * WORK_AREA_PITCH`	000223cc,000223fa	agent	格在視窗頂列時把 0x223CC 減掉的 6 列加回，來源從格的頂端開始 【中性寫法】工作區 6 條像素列的位移 0xAB0（6 × 列距 0x1C8）；src/ 寫成字面值 0xab0，沒有具名常數	
 I:00022400:1	named_const	`6 * SCREEN_PITCH`	000223dc,00022400	agent	格在視窗頂列時把 0x9FD84 少掉的 6 列加回，目的從格的頂端開始 【中性寫法】VGA 畫面 6 列的位移 0x780（6 × 0x140）；src/ 寫成字面值 0x780，沒有具名常數	
 I:0002240a:0	named_const	`TILE_SIZE`	0002240a-0002240e	agent	memmove 的第 3 個參數；目的 ESI 是 VGA 畫面、來源 EBX 是工作區 【中性寫法】每列複製的 byte 數 0x18（一格圖塊寬 24 像素）；src/ 寫成字面值 0x18，沒有具名常數	
-I:00022416:0	plain_value	fd2_delay_ms 的第 1 個參數：每列等待 10 毫秒	00022416,00022424	agent	每複製一列等待一次	
+I:00022416:0	plain_value	delay 的第 1 個參數：每列等待 10 毫秒	00022416,00022424	agent	每複製一列等待一次	
 I:00022418:1	named_const	`SCREEN_PITCH`	00022418	agent	目的位址前進一列 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
 I:0002241e:1	named_const	`WORK_AREA_PITCH`	0002241e	agent	來源位址前進一列 【中性寫法】工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數	
 S:0002242d:R	local_var	框架 −0x18（byte）：逐列複製的列數	0002242d,00022432,00022434	agent	ESP 為入口 −0x2C，+0x14 得 −0x18；零擴展後與 EDI 有號比較	

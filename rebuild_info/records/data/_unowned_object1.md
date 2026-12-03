@@ -114,7 +114,7 @@ src/、tests/ 不需要任何修改；FD2.EXE 不變。Ghidra 的標籤刪除與
 | 00036548 | LE_PAGE_41 | 刪除 | | 00036545 |
 | 00036ccf | data_align_36ccf | 外部 | 對齊空白：1 byte 00，在 fd2_ani_decoder_decode_frame_bytes 結尾與 0x36CD0 的 CRT 函式之間，沒有引用 | 00036ccf, 00036cd0 |
 | 00037548 | LE_PAGE_42 | 刪除 | | 00037547 |
-| 000375b7 | data_align_375b7 | 外部 | 對齊空白：9 byte 00，在 fd2_delay_ms（0x375B2）與 memset（0x375C0）之間，沒有引用 | 000375b7, 000375c0 |
+| 000375b7 | data_align_375b7 | 外部 | 對齊空白：9 byte 00，在 delay（0x375B2）與 memset（0x375C0）之間，沒有引用 | 000375b7, 000375c0 |
 | 000377a1 | data_align_377a1 | 外部 | 對齊空白：3 byte 00，在 CRT outp 與 __CHP（0x377A4）之間，沒有引用 | 000377a1, 000377a4 |
 | 00038548 | LE_PAGE_43 | 刪除 | | 00038544 |
 | 0003a548 | LE_PAGE_45 | 刪除 | | 0003a546 |

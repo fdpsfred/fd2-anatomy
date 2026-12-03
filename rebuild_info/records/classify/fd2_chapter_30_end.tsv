@@ -56,7 +56,7 @@ I:000258b4:0	flag_value	fd2_composite_battle_frame 第 1 個參數，值 1（真
 I:000258be:1	named_const	`VGA_DAC_COMPONENT_MAX - 1`	000258be,000258c3,000258c5,000258cd,000258df-000258e2	agent	EBX 是迴圈計數，0x258C3 JMP 先到條件；以 0x258C5 PUSH EBX 作為 fd2_set_vga_palette_range_with_add 的第 3 個參數（亮度增量），0x258DF DEC EBX、0x258E0 TEST、0x258E2 JGE 使它從 0x3E 遞減到 0（含），共 63 步，由近白回到原色；值由 DAC 分量上限決定 【中性寫法】減亮迴圈的起始亮度增量 0x3E：VGA DAC 6 bit 分量上限 0x3F 減 1；src/ 寫成字面 0x3E，沒有具名常數
 I:000258c6:0	named_const	`VGA_DAC_LAST_INDEX`	000258c5,000258c6,000258cd,000258d2	agent	迴圈本體中 fd2_set_vga_palette_range_with_add 的第 2 個參數（其紀錄：最後一個要寫入的色盤索引，包含），與第 1 個參數 0 合起來是整個色盤；0x258D2 ADD ESP,0xC 清除 【中性寫法】色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面值 0xff，沒有具名常數
 I:000258cb:0	plain_value	fd2_set_vga_palette_range_with_add 第 1 個參數：色盤第一個索引，值 0	000258cb,000258cd	agent	最後推入，CALL 時位於入口 +4；依 callee 紀錄是第一個要寫入的色盤索引，從色盤開頭開始
-I:000258d5:0	plain_value	fd2_delay_ms 第 1 個參數：等待的毫秒數，值 4	000258d5,000258d7,000258dc	agent	0x258D7 CALL fd2_delay_ms 的唯一參數，0x258DC ADD ESP,4 清除；每一步亮度改變後等待 4 毫秒；時間長度字面值
+I:000258d5:0	plain_value	delay 第 1 個參數：等待的毫秒數，值 4	000258d5,000258d7,000258dc	agent	0x258D7 CALL delay 的唯一參數，0x258DC ADD ESP,4 清除；每一步亮度改變後等待 4 毫秒；時間長度字面值
 I:000258e8:0	flag_value	fd2_composite_battle_frame 第 1 個參數，值 0（假：照常推進調色盤循環動畫）	000258e8,000258ea,000258ef	agent	唯一參數，0x258EA CALL 時位於入口 +4，0x258EF ADD ESP,4 清除；依 callee 紀錄為 0 時呼叫 fd2_update_palette_cycle_anim
 I:000258f2:0	plain_value	fd2_wait_n_bios_ticks 的第 1 個參數：等待 1 個 BIOS tick	000258f2,000258f4,000258f9	agent	唯一參數，0x258F4 CALL 時位於入口 +4，0x258F9 ADD ESP,4 清除；每畫格合成後等待 1 tick；時間長度字面值
 I:000258fd:1	plain_value	畫面停留迴圈的畫格數 0x28（40 格）	000258e4,000258e6,000258fc-00025900	agent	EBX 在 0x258E4 XOR 設 0，0x258E6 JMP 先到條件；0x258FC INC EBX 後 CMP EBX,0x28 / JL 0x258E8 有號比較，合成畫面並等 1 tick 共 40 次；不等於任何陣列或結構長度的計數

@@ -6,7 +6,7 @@
 - 第 1 個堆疊參數（入口 ESP +4，cdecl 堆疊呼叫，呼叫者以 ADD ESP 清除）：視窗平移的目標 X（tile 單位），原封作為第 1 個參數傳給 fd2_pan_cursor_and_window，沒有其他用途。依據：00035830, 00035834
 - 第 2 個堆疊參數（入口 ESP +8）：視窗平移的目標 Y（tile 單位），原封作為第 2 個參數傳給 fd2_pan_cursor_and_window，沒有其他用途。依據：0003582c, 00035834
 - 第 3 個堆疊參數（入口 ESP +0xC）：出場群組值，只用低 byte（MOVZX），傳給 fd2_load_chapter_portraits_and_dump_tmp，以它篩選要建立的角色出場紀錄（紀錄 +0x15 byte 等於它者）。依據：0003583c, 00035841, 00035842
-- 沒有回傳值：最後以 JMP 進 fd2_delay_400ms 入口，由它的 RET 直接返回呼叫者，EAX 是 fd2_delay_ms 留下的值，本函式沒有設定結果；src/ 宣告為 void。依據：00035893, 000353cc
+- 沒有回傳值：最後以 JMP 進 fd2_delay_400ms 入口，由它的 RET 直接返回呼叫者，EAX 是 delay 留下的值，本函式沒有設定結果；src/ 宣告為 void。依據：00035893, 000353cc
 
 ## 手寫組語函式
 - 否：入口是 `PUSH 0x10` 加 `CALL __CHK` 的編譯器序言，其餘是 cdecl 呼叫與 `ADD ESP` 清除，結尾以 JMP 跳進 fd2_delay_400ms（ESP 回到入口值）是編譯器的尾端呼叫。依據：00035822, 00035827, 00035890, 00035893

@@ -414,7 +414,7 @@ uint32 fd2_play_dialog_open_animation(uint32 pos_x, uint32 pos_y, uint32 dst_ori
                     fd2_blit_indexed_sprite_with_alloc(sprite_addr, SCREEN_BASE,
                                                        SCREEN_PITCH, (uint32)interp_x,
                                                        (uint32)interp_y);
-                fd2_delay_ms(10);
+                delay(10);
                 fd2_clear_keyboard_buffer();
                 fd2_cleanup_dialog_sprite_buffer(
                     (uint32)data_fd2_dialog_frame_layer_save_buffer_ptrs[0],
@@ -433,25 +433,25 @@ uint32 fd2_play_dialog_open_animation(uint32 pos_x, uint32 pos_y, uint32 dst_ori
         (uint32)data_fd2_dialog_frame_layer_save_buffer_ptrs[0],
         WIDE_PANEL_WIDTH, DIALOG_BAND_HEIGHT, SCREEN_BASE, width, SCREEN_PITCH);
     fd2_assemble_dialog_frame_layered(SCREEN_BASE, SCREEN_PITCH, WIDE_PANEL_MARGIN, dst_origin, 4, 2);
-    fd2_delay_ms(10);
+    delay(10);
 
     fd2_save_screen_block_to_buffer(
         (uint32)data_fd2_dialog_frame_layer_save_buffer_ptrs[1],
         WIDE_PANEL_WIDTH, DIALOG_BAND_HEIGHT, SCREEN_BASE, width, SCREEN_PITCH);
     fd2_assemble_dialog_frame_layered(SCREEN_BASE, SCREEN_PITCH, WIDE_PANEL_MARGIN, dst_origin, 8, 3);
-    fd2_delay_ms(10);
+    delay(10);
 
     fd2_save_screen_block_to_buffer(
         (uint32)data_fd2_dialog_frame_layer_save_buffer_ptrs[2],
         WIDE_PANEL_WIDTH, DIALOG_BAND_HEIGHT, SCREEN_BASE, width, SCREEN_PITCH);
     fd2_assemble_dialog_frame_layered(SCREEN_BASE, SCREEN_PITCH, WIDE_PANEL_MARGIN, dst_origin, 0xc, 4);
-    fd2_delay_ms(10);
+    delay(10);
 
     fd2_save_screen_block_to_buffer(
         (uint32)data_fd2_dialog_frame_layer_save_buffer_ptrs[3],
         WIDE_PANEL_WIDTH, DIALOG_BAND_HEIGHT, SCREEN_BASE, width, SCREEN_PITCH);
     fd2_assemble_dialog_frame_layered(SCREEN_BASE, SCREEN_PITCH, WIDE_PANEL_MARGIN, dst_origin, 0x10, 5);
-    fd2_delay_ms(10);
+    delay(10);
 
     fd2_save_screen_block_to_buffer(
         (uint32)data_fd2_dialog_frame_layer_save_buffer_ptrs[4],
@@ -512,7 +512,7 @@ void fd2_close_dialog_panels_then_slide_out_to_cursor(uint32 anim_handle,
 
     for (slot = DIALOG_FRAME_LAYER_COUNT - 1; slot > 0; slot--) {
         fd2_cleanup_dialog_sprite_buffer(layer_ptr_array[slot], SCREEN_BASE, SCREEN_PITCH);
-        fd2_delay_ms(10);
+        delay(10);
     }
     fd2_cleanup_dialog_sprite_buffer(layer_ptr_array[0], SCREEN_BASE, SCREEN_PITCH);
 
@@ -534,7 +534,7 @@ void fd2_close_dialog_panels_then_slide_out_to_cursor(uint32 anim_handle,
                     (uint32)fd2_blit_indexed_sprite_with_alloc(
                                 sprite_addr, SCREEN_BASE, SCREEN_PITCH,
                                 (uint32)interp_y, (uint32)interp_x);
-                fd2_delay_ms(10);
+                delay(10);
                 fd2_cleanup_dialog_sprite_buffer(layer_ptr_array[0],
                                                  SCREEN_BASE, SCREEN_PITCH);
             }

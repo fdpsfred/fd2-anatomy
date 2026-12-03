@@ -539,7 +539,7 @@ void fd2_run_full_turn_cycle(void)
         fd2_set_bgm_track_with_fade(BGM_TRACK_STOP, 0);
     }
     fd2_animate_phase_banner_slide_in(UI_SPRITE_PHASE_BANNER_ENEMY);
-    fd2_delay_ms(0x14);
+    delay(0x14);
     fd2_animate_phase_banner_slide_out(UI_SPRITE_PHASE_BANNER_ENEMY);
     fd2_clear_all_chars_acted_flag();
     fd2_composite_battle_frame(0);
@@ -569,7 +569,7 @@ void fd2_run_full_turn_cycle(void)
         fd2_set_bgm_track_with_fade(BGM_TRACK_STOP, 0);
     }
     fd2_animate_phase_banner_slide_in(UI_SPRITE_PHASE_BANNER_PLAYER);
-    fd2_delay_ms(0x96);
+    delay(0x96);
     fd2_animate_phase_banner_slide_out(UI_SPRITE_PHASE_BANNER_PLAYER);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     fd2_clear_all_chars_acted_flag();
@@ -590,9 +590,9 @@ void fd2_run_full_turn_cycle(void)
             fd2_render_decimal_number_to_buffer(
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 171, 91), SCREEN_PITCH, data_fd2_battle_turn_counter, UI_SPRITE_DIGITS_GREEN, 3);
         }
-        fd2_delay_ms(0x46);
+        delay(0x46);
         if (step == 8) {
-            fd2_delay_ms(500);
+            delay(500);
         }
         fd2_cleanup_dialog_sprite_buffer(save_buf, SCREEN_BASE, SCREEN_PITCH);
     }
@@ -618,7 +618,7 @@ void fd2_run_full_turn_cycle(void)
     }
 
     fd2_composite_battle_frame(0);
-    fd2_delay_ms(200);
+    delay(200);
     data_fd2_battle_current_active_char_idx = 0;
     fd2_fire_chapter_turn_events_for_phase(TEAM_PLAYER);
     fd2_tick_status_effects_and_show_messages(TEAM_PLAYER);
@@ -734,7 +734,7 @@ void fd2_process_battle_drop_entries(uint32 recipient_idx,
                 fd2_paint_portrait_to_dialog_area(0);
                 fd2_wait_for_input_dialog_with_blink(0);
                 fd2_close_status_screen_with_slide_out();
-                fd2_delay_ms(100);
+                delay(100);
                 fd2_dialog_open_speaker_portrait(
                     (uint32)pCharArray[recipient_idx].form_id);
                 fd2_display_dialog_scene(
@@ -759,7 +759,7 @@ void fd2_process_battle_drop_entries(uint32 recipient_idx,
                             recipient_idx, entry_value);
                         continue;
                     }
-                    fd2_delay_ms(100);
+                    delay(100);
                     fd2_dialog_open_speaker_portrait(
                         (uint32)pCharArray[recipient_idx].form_id);
                     swap_dialog_text = PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127);
@@ -770,7 +770,7 @@ void fd2_process_battle_drop_entries(uint32 recipient_idx,
                     (uint32)data_fd2_all_game_text_ptr, GAME_TEXT_ITEM_DISCARDED,
                     swap_dialog_text, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR,
                     DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-                fd2_delay_ms(200);
+                delay(200);
             } else {
                 fd2_paint_portrait_to_dialog_area(0);
                 fd2_wait_for_input_dialog_with_blink(0);
@@ -793,7 +793,7 @@ void fd2_process_battle_drop_entries(uint32 recipient_idx,
             data_fd2_shared_party_total_gold +=
                 data_fd2_dialog_last_action_value_param;
         } else if (entry_type == DROP_EVENT) {
-            fd2_delay_ms(200);
+            delay(200);
             data_fd2_chapter_event_handler_table
                 [entry_value](recipient_idx);
         } else if (entry_type == DROP_DIALOG) {

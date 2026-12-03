@@ -2760,7 +2760,7 @@
 00037416 | 0x10 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl free(void * ptr)
 00037426 | 0x25 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl _nfree(void * ptr)
 0003744b | 0x167 | __cdecl | USER_DEFINED | 0x0 | - | - | uint __cdecl fwrite(void * buf, uint size, uint count, void * fp)
-000375b2 | 0x5 | __cdecl | USER_DEFINED | 0x0 | thunk->0003dccd | - | void __cdecl fd2_delay_ms(uint ms)
+000375b2 | 0x5 | __cdecl | USER_DEFINED | 0x0 | thunk->0003dccd | - | void __cdecl delay(uint ms)
 000375c0 | 0x22 | __cdecl | USER_DEFINED | 0x0 | - | - | void * __cdecl memset(void * dst, int c, uint n)
 000375e2 | 0xe | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl abs(int n)
 000375f0 | 0x1a5 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fseek(void * fp, int offset, int whence)

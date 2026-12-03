@@ -614,13 +614,13 @@ class FrameLoopsTest(unittest.TestCase):
         self.assertEqual(len(fill), 1)
         self.assertEqual(fill[0]["via_target"].split("@")[0], "fd2_ani_decoder_decode_frame_bytes")
         self.assertTrue(fill[0]["via_target"].endswith("~>fd2_ani_decoder_chunk_palette_fill_byte"))
-        # src/anim/anispell.c: the frame loop decodes a frame, then fd2_delay_ms, whose body is
-        # a JMP to the CRT's __delay (a tail call, followed as a call edge)
+        # src/anim/anispell.c: the frame loop decodes a frame, then calls the CRT's delay, whose
+        # entry is a JMP to __delay (a tail call, followed as a call edge)
         ani = [r for r in t["fd2_ani_decoder_decode_frame_bytes"]
                if r["loop_function"] == "fd2_play_ani_file_animation_sequence"]
         self.assertEqual(len(ani), 1)
         self.assertEqual(ani[0]["reach"], "direct")
-        self.assertEqual(ani[0]["via_tick"].split("@")[0], "fd2_delay_ms")
+        self.assertEqual(ani[0]["via_tick"].split("@")[0], "delay")
         self.assertTrue(ani[0]["via_tick"].endswith(">__delay"))
 
 

@@ -1,5 +1,14 @@
-fcea5266a520a4fb7e895fee79f8ef4b5efeb94f5b47cf9b5ee8bae40a96198d
+e0394356dd8dc8fda58ec0709c69c63621504332fabc8920f5b40c298eb17399
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
+# ADVANCED 2026-12-03: the game calls the CRT's delay directly (full gate).
+#   0x375B2 of the original is the CLIB3S entry of delay (a JMP to __delay), not a game function:
+#   src/util/misc.c no longer defines the wrapper fd2_delay_ms and its 184 call sites call delay
+#   (<i86.h>). 70 functions compile differently (tools/code_compare against 64c17ecc): only the
+#   target of those 184 CALLs; fd2_delay_ms is gone from the map. CLIB3S's delayxib module is now
+#   linked right after fwrite, as in the original, and the XI init table lists __delay_init before
+#   __setEFGfmt and __chk8087, the original's order (the data segment _RWD_matherr differs by
+#   that reordering only). No LE header field differs.
+# Prior baseline: fcea5266a520a4fb7e895fee79f8ef4b5efeb94f5b47cf9b5ee8bae40a96198d
 # ADVANCED 2026-12-03: prototypes of the hand-assembly functions (full gate).
 #   The 43 hand-assembly functions that C code calls are declared
 #   #pragma aux <name> modify [eax ebx ecx edx] in src/include (42 new lines; save.h already had

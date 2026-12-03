@@ -212,7 +212,7 @@ I:000298c6:0	plain_value	中毒閃光色的 G 分量 0x20	000298c6,000298cd	agen
 I:000298c8:0	named_const	`VGA_DAC_DATA_PORT`	000298c8,000298cd	agent	硬體埠位址 【中性寫法】VGA DAC 資料埠 0x3C9（這次寫入項目的 G 分量），src/ 寫作字面 0x3C9	
 I:000298d5:0	plain_value	中毒閃光色的 B 分量 0	000298d5,000298dc	agent	outp 寫到 0x3C9 的第 3 個分量	
 I:000298d7:0	named_const	`VGA_DAC_DATA_PORT`	000298d7,000298dc	agent	硬體埠位址 【中性寫法】VGA DAC 資料埠 0x3C9（這次寫入項目的 B 分量），src/ 寫作字面 0x3C9	
-I:000298e4:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0x14（20）	000298e4,000298e6	agent	閃光色維持的時間	
+I:000298e4:0	plain_value	delay 的第 1 個參數：等待的毫秒數，值 0x14（20）	000298e4,000298e6	agent	閃光色維持的時間	
 I:000298ee:0	named_const	`0`	000298ee,000298f5	agent	outp 的第 2 個參數，再次選定色盤項目 0 以恢復 【中性寫法】VGA DAC 色盤索引 0（要改色的色盤項目）；src/ 寫成字面值 0，沒有具名常數	
 I:000298f0:0	named_const	`VGA_DAC_WRITE_INDEX_PORT`	000298f0,000298f5	agent	硬體埠位址 【中性寫法】VGA DAC 寫入索引埠 0x3C8，src/ 寫作字面 0x3C8	
 I:000298fd:0	plain_value	恢復色的 R 分量 0（黑）	000298fd,00029904	agent	outp 寫到 0x3C9	
@@ -231,7 +231,7 @@ I:00029953:0	named_const	`VGA_DAC_COMPONENT_MAX`	00029953,0002995a	agent	outp �
 I:00029955:0	named_const	`VGA_DAC_DATA_PORT`	00029955,0002995a	agent	硬體埠位址 【中性寫法】VGA DAC 資料埠 0x3C9（這次寫入項目的 G 分量），src/ 寫作字面 0x3C9	
 I:00029962:0	named_const	`VGA_DAC_COMPONENT_MAX`	00029962,00029969	agent	outp 寫到 0x3C9 【中性寫法】VGA DAC 6 bit 分量的最大值 0x3F（暴擊閃光的 B 分量），src/ 寫作字面 0x3F	
 I:00029964:0	named_const	`VGA_DAC_DATA_PORT`	00029964,00029969	agent	硬體埠位址 【中性寫法】VGA DAC 資料埠 0x3C9（這次寫入項目的 B 分量），src/ 寫作字面 0x3C9	
-I:00029971:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0x14（20）	00029971,00029973	agent	白色閃光維持的時間	
+I:00029971:0	plain_value	delay 的第 1 個參數：等待的毫秒數，值 0x14（20）	00029971,00029973	agent	白色閃光維持的時間	
 I:0002997b:0	named_const	`0`	0002997b,00029982	agent	outp 的第 2 個參數，選定色盤項目 0 以恢復 【中性寫法】VGA DAC 色盤索引 0（要改色的色盤項目）；src/ 寫成字面值 0，沒有具名常數	
 I:0002997d:0	named_const	`VGA_DAC_WRITE_INDEX_PORT`	0002997d,00029982	agent	硬體埠位址 【中性寫法】VGA DAC 寫入索引埠 0x3C8，src/ 寫作字面 0x3C8	
 I:0002998a:0	plain_value	恢復色的 R 分量 0（黑）	0002998a,00029991	agent	outp 寫到 0x3C9	
@@ -240,7 +240,7 @@ I:00029999:0	plain_value	恢復色的 G 分量 0（黑）	00029999,000299a0	agen
 I:0002999b:0	named_const	`VGA_DAC_DATA_PORT`	0002999b,000299a0	agent	硬體埠位址 【中性寫法】VGA DAC 資料埠 0x3C9（這次寫入項目的 G 分量），src/ 寫作字面 0x3C9	
 I:000299a8:0	plain_value	恢復色的 B 分量 0（黑）	000299a8,000299af	agent	outp 寫到 0x3C9	
 I:000299aa:0	named_const	`VGA_DAC_DATA_PORT`	000299aa,000299af	agent	硬體埠位址 【中性寫法】VGA DAC 資料埠 0x3C9（這次寫入項目的 B 分量），src/ 寫作字面 0x3C9	
-I:000299b7:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0x28（40）	000299b7,000299b9	agent	暴擊閃光恢復後的停頓	
+I:000299b7:0	plain_value	delay 的第 1 個參數：等待的毫秒數，值 0x28（40）	000299b7,000299b9	agent	暴擊閃光恢復後的停頓	
 S:000299c1:R	local_var	框架 −0x1C（uint8）：防守方姿勢索引	000299c1,000299c9	agent	+0x80 得 −0x1C；乘 4 索引防守方精靈表的位移表	
 I:000299c9:1	stride_part	位移表每項 4 byte：SHL 2 把姿勢索引乘 4	000299c9,000299da	agent	與 +0x8 合成防守方精靈表位移表的元素位址	
 S:000299cc:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：防守方的姿勢精靈表位址	000299cc,000299da	agent	+0xAC 得入口 +0x10；加上索引×4 定位位移表項	

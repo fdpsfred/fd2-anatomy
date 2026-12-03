@@ -9,7 +9,7 @@
 - 否：入口是 `PUSH 0x80` 加 `CALL __CHK` 的編譯器序言，其餘是一般的 cdecl 呼叫與 ADD ESP 清除、IDIV 前的 SAR 31 符號擴展，以及編譯器為區域陣列初值產生的 REP MOVSD。依據：0002bce5, 0002bcea, 0002bd24, 0002bfda, 0002c105
 
 ## 時序敏感
-- 否：每個動畫迴圈的畫格都以 fd2_delay_ms 或 fd2_wait_n_bios_ticks 等待固定時間，本體每畫格只做幾個 PUSH 與位移加減，畫面複製與精靈繪製都在 memmove、fd2_blit_rectangle、fd2_blit_indexed_sprite 等 callee 內。依據：0002be2a, 0002beb2, 0002bef8, 0002bf62, 0002c136, 0002c2ce, 0002c2f1
+- 否：每個動畫迴圈的畫格都以 delay 或 fd2_wait_n_bios_ticks 等待固定時間，本體每畫格只做幾個 PUSH 與位移加減，畫面複製與精靈繪製都在 memmove、fd2_blit_rectangle、fd2_blit_indexed_sprite 等 callee 內。依據：0002be2a, 0002beb2, 0002bef8, 0002bf62, 0002c136, 0002c2ce, 0002c2f1
 
 ## 計算類函式
 - 否：只有畫格計數的 % 4、精靈位移的加減 2、減亮量遞增與肖像編號 0x4C 的分界判斷，不計算遊戲數值。依據：0002bfd1-0002bfdf, 0002c009-0002c01c, 0002c160-0002c16c, 0002c274, 0002c323

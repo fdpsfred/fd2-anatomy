@@ -1,10 +1,10 @@
 key	class	target	basis	judge	note	range
 I:00035e6a:0	named_const	`VGA_DAC_LAST_INDEX`	00035e6a,00035e71	agent	加亮迴圈中以第 2 個參數傳給 fd2_set_vga_palette_range_with_add，依其紀錄是最後一個要寫入的色盤索引（包含）；與第 1 個參數 0 合起來寫整個 256 色色盤 【中性寫法】色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面 0xFF	
 I:00035e6f:0	plain_value	色盤第一個索引，值 0	00035e6f,00035e71	agent	加亮迴圈中以第 1 個參數傳給 fd2_set_vga_palette_range_with_add，依其紀錄是第一個要寫入的色盤索引（迴圈起點）；從索引 0 開始寫整個色盤	
-I:00035e79:0	plain_value	加亮每一步後等待的毫秒數，值 8	00035e79,00035e7b	agent	以第 1 個參數傳給 fd2_delay_ms，依其紀錄是等待的毫秒數；每次寫完色盤後等待，控制加亮步調	
+I:00035e79:0	plain_value	加亮每一步後等待的毫秒數，值 8	00035e79,00035e7b	agent	以第 1 個參數傳給 delay，依 CRT 的原型是等待的毫秒數；每次寫完色盤後等待，控制加亮步調	
 I:00035e84:1	named_const	`VGA_DAC_LEVEL_COUNT`	00035e65,00035e69,00035e83,00035e84,00035e87	agent	EBX 在 0x35E65 設 0，每次迴圈以 PUSH EBX 作為 fd2_set_vga_palette_range_with_add 的第 3 個參數（亮度增量），0x35E83 INC EBX 後以有號 CMP/JL 判斷，共 0x40 步；增量達 0x3F 時每個分量都被截到 0x3F（全白）。值由 VGA DAC 分量寬度決定，屬於硬體幾何常數 【中性寫法】加亮階數 0x40：亮度增量 0～0x3F，等於 VGA DAC 6 bit 分量的級數（上限 0x3F 加 1）；src/ 寫成字面 0x40	
-I:00035e89:0	plain_value	加亮到全白後停留的毫秒數，值 0x190（400）	00035e89,00035e8e	agent	以第 1 個參數傳給 fd2_delay_ms，依其紀錄是等待的毫秒數；在加亮迴圈結束、減亮迴圈開始前停留	
+I:00035e89:0	plain_value	加亮到全白後停留的毫秒數，值 0x190（400）	00035e89,00035e8e	agent	以第 1 個參數傳給 delay，依 CRT 的原型是等待的毫秒數；在加亮迴圈結束、減亮迴圈開始前停留	
 I:00035e96:1	named_const	`VGA_DAC_COMPONENT_MAX - 1`	00035e96,00035e9d,00035eb7,00035eb8,00035eba	agent	EBX 是減亮迴圈的計數，以 PUSH EBX 作為 fd2_set_vga_palette_range_with_add 的第 3 個參數（亮度增量），0x35EB7 DEC EBX、0x35EB8 TEST、0x35EBA JGE 使它從 0x3E 遞減到 0（含），共 63 步，由近白回到原色；值由 DAC 分量上限決定 【中性寫法】減亮迴圈的起始亮度增量 0x3E：VGA DAC 6 bit 分量上限 0x3F 減 1（加亮迴圈最後一步已寫過 0x3F）；src/ 寫成字面 0x3E	
 I:00035e9e:0	named_const	`VGA_DAC_LAST_INDEX`	00035e9e,00035ea5	agent	減亮迴圈中以第 2 個參數傳給 fd2_set_vga_palette_range_with_add，依其紀錄是最後一個要寫入的色盤索引（包含）；與第 1 個參數 0 合起來寫整個 256 色色盤 【中性寫法】色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面 0xFF	
 I:00035ea3:0	plain_value	色盤第一個索引，值 0	00035ea3,00035ea5	agent	減亮迴圈中以第 1 個參數傳給 fd2_set_vga_palette_range_with_add，依其紀錄是第一個要寫入的色盤索引（迴圈起點）	
-I:00035ead:0	plain_value	減亮每一步後等待的毫秒數，值 8	00035ead,00035eaf	agent	以第 1 個參數傳給 fd2_delay_ms，依其紀錄是等待的毫秒數；每次寫完色盤後等待，控制減亮步調	
+I:00035ead:0	plain_value	減亮每一步後等待的毫秒數，值 8	00035ead,00035eaf	agent	以第 1 個參數傳給 delay，依 CRT 的原型是等待的毫秒數；每次寫完色盤後等待，控制減亮步調	

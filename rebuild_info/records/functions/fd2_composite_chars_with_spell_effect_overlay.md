@@ -13,7 +13,7 @@
 - 否：入口是 `PUSH 0x38` 加 `CALL __CHK` 的編譯器序言，保存 EBX/ESI/EDI/EBP 後 `SUB ESP,0xC` 配置三個框架槽，其餘是一般的 cdecl 呼叫與 `ADD ESP` 清除；結束時以 JGE 跳到 0x1317D 與 fd2_walk_step_left 共用的編譯器尾段（ADD ESP,0xC、POP、RET）。依據：0001cb94, 0001cb99, 0001cb9e-0001cba2, 0001cc19, 0001cc23, 0001317d
 
 ## 時序敏感
-- 否：只在 fd2_animate_spell_full_screen_flash 開頭被呼叫兩次，分別把兩種畫面預先合成到兩個緩衝區；之後閃爍的 8 個畫格只以 fd2_blit_rectangle 複製這兩個緩衝區並以 fd2_delay_ms(0x5A) 等待，本函式不在逐畫格重畫的路徑上。依據：0001cae3, 0001cb05, 0001cb11-0001cb7d
+- 否：只在 fd2_animate_spell_full_screen_flash 開頭被呼叫兩次，分別把兩種畫面預先合成到兩個緩衝區；之後閃爍的 8 個畫格只以 fd2_blit_rectangle 複製這兩個緩衝區並以 delay(0x5A) 等待，本函式不在逐畫格重畫的路徑上。依據：0001cae3, 0001cb05, 0001cb11-0001cb7d
 
 ## 計算類函式
 - 否：只做視窗剔除、繪製位址與 sprite 索引的計算並呼叫繪圖函式，不計算遊戲數值。依據：0001cc1d-0001cd12

@@ -133,7 +133,7 @@ register 存活反推 cc 的前提）。因此 prologue 偵測「callee 在 fram
   連續存著指令位址的 fixup 段（相鄰的表會連成一段，多納入的目標只讓結論更嚴）。各段的候選目標都只以
   `RET` 返回，唯一例外 `fd2_chapter_30_end` 不返回；以 0 推算，含間接呼叫的函式每個合流點與 RET 前的
   ESP 都一致。走訪跳進 CRT 的 `exit`／`_exit` 後走到的 4 個 `CALL dword ptr [0x527D8]`～`[0x527E0]`
-  同樣依 fixup 段取得候選（3 個，都以 `RET` 返回）。`fd2_delay_ms` 跳入的 CRT `__delay` 以 `INT 0x21`
+  同樣依 fixup 段取得候選（3 個，都以 `RET` 返回）。CRT 的 `delay` 進入點跳入的 `__delay` 以 `INT 0x21`
   呼叫 DOS：中斷推入的返回資訊由 `IRET` 彈回，對 ESP 的淨效果是 0。
 - **呼叫是否間接要看指令本身的流程型態，不能看 Ghidra 存的流程參考**：Ghidra 在部分間接 `CALL` 上存了
   一個目標，例如 `fd2_main_menu_dispatcher` 0x25F10 的 `CALL dword ptr [EAX*0x4 + 0x51d71]` 存了指向

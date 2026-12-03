@@ -68,15 +68,15 @@ M:0001ee5d:W	struct_field	`runtime_char.status_turns[STATUS_POISON]`	0001ed06,00
 I:0001ee60:0	plain_value	fd2_set_full_vga_palette_to_color 的第 3 個參數：B 分量，值 0	0001ee60-0001ee66	agent	三個推入中最先推入的是第 3 個參數；中毒閃色為 R=1、G=0x20、B=0 的綠色，0 是顏色分量的字面值	
 I:0001ee62:0	plain_value	fd2_set_full_vga_palette_to_color 的第 2 個參數：G 分量，值 0x20	0001ee60-0001ee66	agent	中毒閃色的綠色分量（6 bit DAC 的中間亮度），顏色分量的字面值	
 I:0001ee64:0	plain_value	fd2_set_full_vga_palette_to_color 的第 1 個參數：R 分量，值 1	0001ee64,0001ee66	agent	最後推入是第 1 個參數；中毒閃色的紅色分量，顏色分量的字面值	
-I:0001ee6e:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0x14（20）	0001ee6b-0001ee70	agent	中毒閃色保持 20 毫秒，演出時間的字面值	
+I:0001ee6e:0	plain_value	delay 的第 1 個參數：等待的毫秒數，值 0x14（20）	0001ee6b-0001ee70	agent	中毒閃色保持 20 毫秒，演出時間的字面值	
 I:0001ee78:0	plain_value	fd2_set_vga_palette_range_with_add 的第 3 個參數：亮度增量 0：不加亮，寫回基底調色盤原色	0001ee78-0001ee81	agent	最先推入是第 3 個參數；恢復原色	
 I:0001ee7a:0	named_const	`VGA_DAC_LAST_INDEX`	0001ee7a-0001ee81	agent	fd2_set_vga_palette_range_with_add 的第 2 個參數（包含的最後索引），與第 1 個參數 0 合起來是整個色盤 【中性寫法】色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面 0xFF，沒有具名常數	
 I:0001ee7f:0	plain_value	fd2_set_vga_palette_range_with_add 的第 1 個參數：色盤第一個索引，值 0	0001ee7f,0001ee81	agent	最後推入是第 1 個參數；整個範圍的起點	
-I:0001ee89:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0x28（40）	0001ee86-0001ee8b	agent	兩次中毒閃色之間恢復原色 40 毫秒，演出時間的字面值	
+I:0001ee89:0	plain_value	delay 的第 1 個參數：等待的毫秒數，值 0x28（40）	0001ee86-0001ee8b	agent	兩次中毒閃色之間恢復原色 40 毫秒，演出時間的字面值	
 I:0001ee93:0	plain_value	fd2_set_full_vga_palette_to_color 的第 3 個參數：B 分量，值 0	0001ee93-0001ee99	agent	第二次中毒閃色，與 0x1EE60 相同的顏色	
 I:0001ee95:0	plain_value	fd2_set_full_vga_palette_to_color 的第 2 個參數：G 分量，值 0x20	0001ee93-0001ee99	agent	第二次中毒閃色的綠色分量	
 I:0001ee97:0	plain_value	fd2_set_full_vga_palette_to_color 的第 1 個參數：R 分量，值 1	0001ee97,0001ee99	agent	第二次中毒閃色的紅色分量	
-I:0001eea1:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0x14（20）	0001ee9e-0001eea3	agent	第二次中毒閃色保持 20 毫秒	
+I:0001eea1:0	plain_value	delay 的第 1 個參數：等待的毫秒數，值 0x14（20）	0001ee9e-0001eea3	agent	第二次中毒閃色保持 20 毫秒	
 I:0001eeab:0	plain_value	fd2_set_vga_palette_range_with_add 的第 3 個參數：亮度增量 0：不加亮，寫回基底調色盤原色	0001eeab-0001eeb4	agent	中毒閃色結束後恢復原色	
 I:0001eead:0	named_const	`VGA_DAC_LAST_INDEX`	0001eead-0001eeb4	agent	fd2_set_vga_palette_range_with_add 的第 2 個參數 【中性寫法】色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面 0xFF，沒有具名常數	
 I:0001eeb2:0	plain_value	fd2_set_vga_palette_range_with_add 的第 1 個參數：色盤第一個索引，值 0	0001eeb2,0001eeb4	agent	整個範圍的起點	
@@ -91,15 +91,15 @@ S:0001eef5:R	local_var	框架 −0x28 的 int32 區域變數：暴擊率	0001eef
 I:0001eefb:0	named_const	`VGA_DAC_COMPONENT_MAX`	0001eefb-0001ef04	agent	fd2_set_vga_palette_range_with_add 的第 3 個參數；暴擊閃白 【中性寫法】亮度增量 0x3F：VGA DAC 6 bit 分量上限，加上後每個分量都被截到 0x3F，整個色盤成為全白；src/ 寫成字面 0x3F，沒有具名常數	
 I:0001eefd:0	named_const	`VGA_DAC_LAST_INDEX`	0001eefd-0001ef04	agent	fd2_set_vga_palette_range_with_add 的第 2 個參數 【中性寫法】色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面 0xFF，沒有具名常數	
 I:0001ef02:0	plain_value	fd2_set_vga_palette_range_with_add 的第 1 個參數：色盤第一個索引，值 0	0001ef02,0001ef04	agent	整個範圍的起點	
-I:0001ef0c:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0x14（20）	0001ef09-0001ef0e	agent	暴擊閃白保持 20 毫秒	
+I:0001ef0c:0	plain_value	delay 的第 1 個參數：等待的毫秒數，值 0x14（20）	0001ef09-0001ef0e	agent	暴擊閃白保持 20 毫秒	
 I:0001ef16:0	plain_value	fd2_set_vga_palette_range_with_add 的第 3 個參數：亮度增量 0：不加亮，寫回基底調色盤原色	0001ef16-0001ef1f	agent	恢復原色	
 I:0001ef18:0	named_const	`VGA_DAC_LAST_INDEX`	0001ef18-0001ef1f	agent	fd2_set_vga_palette_range_with_add 的第 2 個參數 【中性寫法】色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面 0xFF，沒有具名常數	
 I:0001ef1d:0	plain_value	fd2_set_vga_palette_range_with_add 的第 1 個參數：色盤第一個索引，值 0	0001ef1d,0001ef1f	agent	整個範圍的起點	
-I:0001ef27:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0x28（40）	0001ef24-0001ef29	agent	兩次閃白之間恢復原色 40 毫秒	
+I:0001ef27:0	plain_value	delay 的第 1 個參數：等待的毫秒數，值 0x28（40）	0001ef24-0001ef29	agent	兩次閃白之間恢復原色 40 毫秒	
 I:0001ef31:0	named_const	`VGA_DAC_COMPONENT_MAX`	0001ef31-0001ef3a	agent	第二次暴擊閃白 【中性寫法】亮度增量 0x3F：VGA DAC 6 bit 分量上限，加上後整個色盤成為全白；src/ 寫成字面 0x3F，沒有具名常數	
 I:0001ef33:0	named_const	`VGA_DAC_LAST_INDEX`	0001ef33-0001ef3a	agent	fd2_set_vga_palette_range_with_add 的第 2 個參數 【中性寫法】色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面 0xFF，沒有具名常數	
 I:0001ef38:0	plain_value	fd2_set_vga_palette_range_with_add 的第 1 個參數：色盤第一個索引，值 0	0001ef38,0001ef3a	agent	整個範圍的起點	
-I:0001ef42:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0x14（20）	0001ef3f-0001ef44	agent	第二次閃白保持 20 毫秒	
+I:0001ef42:0	plain_value	delay 的第 1 個參數：等待的毫秒數，值 0x14（20）	0001ef3f-0001ef44	agent	第二次閃白保持 20 毫秒	
 I:0001ef4c:0	plain_value	fd2_set_vga_palette_range_with_add 的第 3 個參數：亮度增量 0：不加亮，寫回基底調色盤原色	0001ef4c-0001ef55	agent	閃白結束後恢復原色	
 I:0001ef4e:0	named_const	`VGA_DAC_LAST_INDEX`	0001ef4e-0001ef55	agent	fd2_set_vga_palette_range_with_add 的第 2 個參數 【中性寫法】色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面 0xFF，沒有具名常數	
 I:0001ef53:0	plain_value	fd2_set_vga_palette_range_with_add 的第 1 個參數：色盤第一個索引，值 0	0001ef53,0001ef55	agent	整個範圍的起點	

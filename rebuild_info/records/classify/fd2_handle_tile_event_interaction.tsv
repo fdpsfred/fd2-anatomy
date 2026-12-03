@@ -31,7 +31,7 @@ I:00019174:0	plain_value	肖像畫格編號 0	00019174,00019176,0001917b	agent	f
 I:0001918a:1	named_const	`DIALOG_PROMPT_CONFIRMED`	0001917e,00019183,0001918a,0001918d	agent	EBX 是 0x1917E 呼叫的回傳值（0x19185 的 fd2_animate_dialog_page_advance_collapse 保存 EBX）；依 callee 紀錄 1 表示按確認鍵；不等於 1 時 JNZ 0x19523 顯示「是嗎？那麼就不要了」後返回；等於 1 時 EBX 另在 0x191A0 推入當播放次數 【中性寫法】fd2_text_dialog_typewriter_loop 的確認回傳值 1（取消為 −1）；src/ 寫成字面值 1，沒有具名常數	
 I:00019193:1	plain_value	`data_fd2_ui_menu_cursor_idx` 與 0 比較（選中左框，「是」）	00019193,0001919a	agent	依 fd2_text_dialog_typewriter_loop 紀錄，選中的框留在 `data_fd2_ui_menu_cursor_idx`（0 左框、1 右框）；不為 0 時 JNZ 0x19523 走取消路徑	
 I:000191a1:0	named_const	`COMMON_SFX_TREASURE`	000191a0,000191a1,000191a3,000191a9,000191ae	agent	遊戲 ID：fd2_play_sfx_sample_from_bank 的第 2 個參數（其紀錄：音效索引）；第 3 個參數（播放次數）是 0x191A0 推入的 EBX，此時 EBX 已確定為 1，第 1 個參數是 0x191A3 推入的音效庫位址 【中性寫法】`data_fd2_audio_fdother_sfx_bank_buf_ptr`（0x53EEC）音效庫中的音效索引 0xC（打開寶箱／挖掘寶藏的音效）；src/ 寫成字面值 0xC，沒有具名常數	
-I:000191b1:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0x12C（300）	000191b1,000191b6,000191bb	agent	播放音效後等待 300 毫秒再讀撿取表	
+I:000191b1:0	plain_value	delay 的第 1 個參數：等待的毫秒數，值 0x12C（300）	000191b1,000191b6,000191bb	agent	播放音效後等待 300 毫秒再讀撿取表	
 I:000191c6:1	stride_part	撿取表每項 3 byte 的乘法分解：格事件編號 SHL 2 後減編號得 ×3	000191c4,000191c6,000191c9,000191cb	agent	EAX＝EDI（格事件編號）SHL 2 後 SUB EDI 得 idx×3，與 `data_fd2_tile_event_data_table_ptr` 區塊起點（EDX）相加，再以 +0x53／+0x54 取該項	
 M:000191cb:R	array_elem	`data_fd2_tile_event_data_table_ptr` 指向的 FDFIELD 章節區塊 +0x53 起每項 3 byte 的撿取表第「格事件編號」項 +1 起的 uint16（撿取參數：種類 0 為道具 ID、種類 1 為金額、其他為事件處理表索引）	000191be,000191c4-000191c9,000191cb	agent	EDX 是 0x191BE 讀出的區塊起點，EAX＝idx×3；MOVZX 讀 word 到 EBX，之後 0x191DD 加 0xB5、0x19238 當道具 ID 傳給 fd2_add_item_to_inventory、0x19477 寫進 `data_fd2_dialog_last_action_value_param`、0x19511 當事件處理表索引	
 M:000191d0:R	array_elem	`data_fd2_tile_event_data_table_ptr` 指向的 FDFIELD 章節區塊 +0x53 起每項 3 byte 的撿取表第「格事件編號」項 +0 byte（撿取種類）	000191be,000191c4-000191c9,000191d0,000191d5,000191d7,00019429,0001942c	agent	同一個 EDX＋EAX 基底；MOVZX 讀 byte，為 0 時落到道具路徑，0x19429 與 1 比較，等於 1 走金錢路徑，其他值走 0x194FC 的事件處理表呼叫	
@@ -61,7 +61,7 @@ I:0001924f:0	plain_value	肖像畫格編號 0	0001924f,00019251,00019256	agent	f
 I:00019259:0	flag_value	fd2_wait_for_input_dialog_with_blink 第 1 個參數（等待按鍵時畫動畫游標的旗標），值 0（假）	00019259,0001925b,00019260	agent	依 callee 紀錄只有等於 1 時畫游標，呼叫者只傳 0 或 1，當真假值使用	
 I:00019272:0	plain_value	肖像畫格編號 0	00019272,00019274,00019279	agent	fd2_paint_portrait_to_dialog_area 的第 1 個參數（畫格位移表的索引）；背包已滿的路徑	
 I:0001927c:0	flag_value	fd2_wait_for_input_dialog_with_blink 第 1 個參數（等待按鍵時畫動畫游標的旗標），值 0（假）	0001927c,0001927e,00019283	agent	依 callee 紀錄只有等於 1 時畫游標，當真假值使用	
-I:0001928b:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0x64（100）	0001928b,0001928d,00019292	agent	關閉取得道具的對話框後等待 100 毫秒再開「道具滿了」對話框	
+I:0001928b:0	plain_value	delay 的第 1 個參數：等待的毫秒數，值 0x64（100）	0001928b,0001928d,00019292	agent	關閉取得道具的對話框後等待 100 毫秒再開「道具滿了」對話框	
 M:00019295:R	struct_field	`runtime_char.form_id`	00019111,00019295,00019299,0001929a	agent	ESI 仍是 0x19111 算出的角色紀錄位址（期間的 callee 都保存 ESI）；推入成為 fd2_dialog_open_speaker_portrait 的第 1 個參數（DATO.DAT 肖像編號），重新開啟對話框 【中性寫法】`runtime_char` 第「參數 1」個元素 +0x07 `form_id`（uint8）	
 I:000192a2:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字顯示時的肖像眨眼動畫旗標），值 1（真）	000192a2,000192be,000192c4,000192c9	agent	最先推入，0x192BE 推入 [0x53A7D] 後共 9 個，成為第 9 個參數（callee 入口 +0x24），0x192C9 ADD ESP,0x24 清除	
 I:000192a4:0	named_const	`DIALOG_LINE_HEIGHT`	000192a4,000192c4	agent	畫面幾何：成為 fd2_display_dialog_scene 的第 8 個參數（callee 入口 +0x20） 【中性寫法】遊戲文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	
@@ -82,7 +82,7 @@ S:00019327:W	local_var	框架 −0x1C（int32）：選中背包格原本的道�
 I:0001934c:1	stride_part	撿取表每項 3 byte 的乘法分解：格事件編號 SHL 2 後減編號得 ×3	0001934a,0001934c,0001934f,00019351	agent	EAX＝EDI（格事件編號）SHL 2 後 SUB EDI 得 idx×3，0x19351 加上 `data_fd2_tile_event_data_table_ptr` 區塊起點	
 S:00019353:R	local_var	框架 −0x1C：換下的道具 ID	00019341,00019353,00019357	agent	0x19341 ADD ESP,0x8 後 ESP 為入口 −0x24，[ESP+0x8] 即 −0x1C；低 16 bit 寫到撿取表該項 +0x54	
 M:00019357:W	array_elem	`data_fd2_tile_event_data_table_ptr` 指向的 FDFIELD 章節區塊 +0x53 起每項 3 byte 的撿取表第「格事件編號」項 +1 起的 uint16（撿取參數）：改成換下的道具 ID	00019344-00019351,00019353,00019357	agent	EAX＝區塊起點 + idx×3，寫 [EAX+0x54] 的 word；種類 byte（+0x53）不改仍是 0，已觸發旗標也不寫，所以寶箱／寶藏格改裝換下的道具、仍可再次打開	
-I:0001935b:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0x64（100）	0001935b,0001935d,00019362	agent	交換完成後等待 100 毫秒再重新開啟對話框	
+I:0001935b:0	plain_value	delay 的第 1 個參數：等待的毫秒數，值 0x64（100）	0001935b,0001935d,00019362	agent	交換完成後等待 100 毫秒再重新開啟對話框	
 M:00019365:R	struct_field	`runtime_char.form_id`	00019111,00019365,00019369,0001936a	agent	ESI 仍是角色紀錄位址；推入成為 fd2_dialog_open_speaker_portrait 的第 1 個參數（DATO.DAT 肖像編號） 【中性寫法】`runtime_char` 第「參數 1」個元素 +0x07 `form_id`（uint8）	
 S:00019372:R	local_var	框架 −0x18：換下的道具 ID	0001936f,00019372,00019376,0001937b	agent	0x1936F ADD ESP,0x4 後 ESP 為入口 −0x24，[ESP+0xC] 即 −0x18（0x19320 寫入的值）；加 0xB5 後寫進 `data_fd2_dialog_drop_swap_text_id_param`	
 I:00019376:1	named_const	`GAME_TEXT_ITEM_NAME_BASE`	00019372,00019376,0001937b	agent	遊戲 ID 基底：換下的道具 ID 加 0xB5 寫進 `data_fd2_dialog_drop_swap_text_id_param`，供文字頁 0x1A9 的第二個道具名稱使用；與 0x191DD 是同一常數 【中性寫法】遊戲文字中道具名稱的起始頁 0xB5（道具 ID + 0xB5 = 該道具名稱的文字頁）；src/ 寫成字面值 0xB5，沒有具名常數	
@@ -96,7 +96,7 @@ I:00019392:0	named_const	`PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127)`	000193
 I:00019397:0	named_const	`GAME_TEXT_ITEM_SWAPPED`	000191e3,0001937b,00019397,0001939c,000193a2	agent	遊戲 ID：成為 fd2_display_dialog_scene 的第 2 個參數（頁編號，callee 入口 +8），第 1 個參數是 0x1939C 推入的 `data_fd2_all_game_text_ptr`；文字見 assets/text/global_text.md Page 425 【中性寫法】遊戲文字頁 0x1A9（「拿起〈道具 A〉，把〈道具 B〉放了回去！」，A 取自 `data_fd2_dialog_last_action_text_id_param`、B 取自 `data_fd2_dialog_drop_swap_text_id_param`）；src/ 寫成字面值 0x1A9，沒有具名常數	
 I:000193aa:0	plain_value	肖像畫格編號 0	000193aa,000193ac,000193b1	agent	fd2_paint_portrait_to_dialog_area 的第 1 個參數（畫格位移表的索引）	
 I:000193b4:0	flag_value	fd2_wait_for_input_dialog_with_blink 第 1 個參數（等待按鍵時畫動畫游標的旗標），值 0（假）	000193b4,000193b6,000193bb,00019561	agent	依 callee 紀錄只有等於 1 時畫游標；經 0x193BB JMP 後由 0x19561 ADD ESP,0x4 清除	
-I:000193c0:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0x64（100）	000193c0,000193c2,000193c7	agent	背包選擇按 Esc 取消（fd2_inventory_selection_modal_dispatch 回傳 0，0x1930E JZ）後等待 100 毫秒再重新開啟對話框	
+I:000193c0:0	plain_value	delay 的第 1 個參數：等待的毫秒數，值 0x64（100）	000193c0,000193c2,000193c7	agent	背包選擇按 Esc 取消（fd2_inventory_selection_modal_dispatch 回傳 0，0x1930E JZ）後等待 100 毫秒再重新開啟對話框	
 M:000193ca:R	struct_field	`runtime_char.form_id`	00019111,000193ca,000193ce,000193cf	agent	ESI 仍是角色紀錄位址；推入成為 fd2_dialog_open_speaker_portrait 的第 1 個參數（DATO.DAT 肖像編號） 【中性寫法】`runtime_char` 第「參數 1」個元素 +0x07 `form_id`（uint8）	
 I:000193d7:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字顯示時的肖像眨眼動畫旗標），值 1（真）	000193d7,000193f3,000193f9,000193fe	agent	最先推入，0x193EE 的頁編號與 0x193F3 推入 [0x53A7D] 後共 9 個，成為第 9 個參數（callee 入口 +0x24），0x193FE ADD ESP,0x24 清除	
 I:000193d9:0	named_const	`DIALOG_LINE_HEIGHT`	000193d9,000193f9	agent	畫面幾何：成為 fd2_display_dialog_scene 的第 8 個參數（callee 入口 +0x20） 【中性寫法】遊戲文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	
@@ -106,7 +106,7 @@ I:000193df:0	named_const	`DIALOG_TEXT_FILL_COLOR`	000193df,000193f9	agent	成為
 I:000193e4:0	named_const	`SCREEN_PITCH`	000193e4,000193f9	agent	畫面幾何：成為 fd2_display_dialog_scene 的第 4 個參數（callee 入口 +0x10） 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
 I:000193e9:0	named_const	`PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127)`	000193e9,000193f9	agent	硬體位址：成為 fd2_display_dialog_scene 的第 3 個參數（callee 入口 +0xC，起始輸出位址）；對話框由 0x193CF 重新開啟 【中性寫法】肖像對話框文字起點的 VGA 位址 0xA9F23（0xA0000 + 0x7F×0x140 + 0x63）；src/ 寫成字面值 0xA9F23，沒有具名常數	
 I:000193ee:0	named_const	`GAME_TEXT_ITEM_PUT_BACK`	000191e3,000193ee,000193f3,000193f9,00019427	agent	遊戲 ID：兩條路徑共用——背包選擇取消後從 0x193E9 落入（起始位址 0xA9F23），「要交換嗎？」選否時由 0x19427 JMP 進來（起始位址 0xAB6E3）；成為 fd2_display_dialog_scene 的第 2 個參數（頁編號，callee 入口 +8），第 1 個參數是 0x193F3 推入的 `data_fd2_all_game_text_ptr`；文字見 assets/text/global_text.md Page 424 【中性寫法】遊戲文字頁 0x1A8（「那麼就把〈道具〉放回去吧！」，道具名稱取自 `data_fd2_dialog_last_action_text_id_param`）；src/ 寫成字面值 0x1A8，沒有具名常數	
-I:00019401:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0xC8（200）	00019401,00019406,0001940b,00019561	agent	顯示「放回去」訊息後等待 200 毫秒；經 0x1940B JMP 後由 0x19561 ADD ESP,0x4 清除，接著關閉對話框	
+I:00019401:0	plain_value	delay 的第 1 個參數：等待的毫秒數，值 0xC8（200）	00019401,00019406,0001940b,00019561	agent	顯示「放回去」訊息後等待 200 毫秒；經 0x1940B JMP 後由 0x19561 ADD ESP,0x4 清除，接著關閉對話框	
 I:00019410:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字顯示時的肖像眨眼動畫旗標），值 1（真）	00019410,00019427,000193ee,000193f3,000193f9,000193fe	agent	「要交換嗎？」選否的路徑最先推入，經 0x19427 JMP 0x193EE 推入頁編號 0x1A8 與 [0x53A7D] 後共 9 個，成為第 9 個參數（callee 入口 +0x24）	
 I:00019412:0	named_const	`DIALOG_LINE_HEIGHT`	00019412,00019427,000193f9	agent	畫面幾何：成為 fd2_display_dialog_scene 的第 8 個參數（callee 入口 +0x20） 【中性寫法】遊戲文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	
 I:00019414:0	named_const	`DIALOG_TEXT_BG_COLOR`	00019414,00019427,000193f9	agent	成為 fd2_display_dialog_scene 的第 7 個參數（callee 入口 +0x1C，字形背景的色盤索引） 【中性寫法】遊戲文字的背景色盤索引 0x4A；src/ 寫成字面值 0x4A，沒有具名常數	
@@ -151,9 +151,9 @@ I:000194ca:0	plain_value	肖像畫格編號 0	000194ca,000194cc,000194d1	agent	f
 I:000194d4:0	flag_value	fd2_wait_for_input_dialog_with_blink 第 1 個參數（等待按鍵時畫動畫游標的旗標），值 0（假）	000194d4,000194d6,000194db	agent	依 callee 紀錄只有等於 1 時畫游標，當真假值使用	
 M:000194f3:W	array_elem	`data_fd2_field_map_tile_event_consumed_flags_ptr` 指向的格事件已觸發旗標陣列第「格事件編號」項	000194ee,000194f3,000194f7	agent	EAX 是 0x194EE 重新讀出的陣列起點，EDI 是格事件編號；金錢加進 `data_fd2_shared_party_total_gold` 後寫 1，接著 JMP 0x19268 更新格事件動畫	
 I:000194f3:1	flag_value	格事件已觸發旗標值 1（真）	000194f3,000190f6,000190fc	agent	以 byte 寫進已觸發旗標陣列；0x190F6 讀同一陣列以 0／非 0 判斷	
-I:000194fc:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0xC8（200）	000194fc,00019501,00019506	agent	撿取種類不是 0 或 1 時，關閉對話框並呼叫事件處理表前等待 200 毫秒	
+I:000194fc:0	plain_value	delay 的第 1 個參數：等待的毫秒數，值 0xC8（200）	000194fc,00019501,00019506	agent	撿取種類不是 0 或 1 時，關閉對話框並呼叫事件處理表前等待 200 毫秒	
 M:00019511:R	array_elem	`data_fd2_chapter_event_handler_table`	000191cb,0001950e,00019510,00019511,00019518	agent	EAX＝EBX（0x191CB 讀出的撿取參數，MOVZX 的 uint16），讀 [EAX*4+0x51B91] 後間接呼叫，唯一參數是 0x19510 推入的角色索引 EBP，0x19518 ADD ESP,0x4 清除；索引沒有範圍檢查，表從 0x51B91 到 0x51CF5 共 0x5A 項；候選函式的紀錄都把參數當統一的事件參數，各自讀或不讀；fixup run 中 0x51B19～0x51B8D 的章節行動後處理項在基底之前，非負索引讀不到 【中性寫法】`data_fd2_chapter_event_handler_table`（0x51B91，章節事件處理表，每項 4 byte 函式指標）第「撿取參數」項	
-I:00019523:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0x64（100）	0001918d,0001919a,00019523,00019525,0001952a	agent	詢問句選否或取消後（0x1918D、0x1919A 跳來），等待 100 毫秒再顯示「是嗎？那麼就不要了」	
+I:00019523:0	plain_value	delay 的第 1 個參數：等待的毫秒數，值 0x64（100）	0001918d,0001919a,00019523,00019525,0001952a	agent	詢問句選否或取消後（0x1918D、0x1919A 跳來），等待 100 毫秒再顯示「是嗎？那麼就不要了」	
 I:0001952d:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字顯示時的肖像眨眼動畫旗標），值 1（真）	0001952d,00019549,0001954f,00019554	agent	最先推入，0x19549 推入 [0x53A7D] 後共 9 個，成為第 9 個參數（callee 入口 +0x24），0x19554 ADD ESP,0x24 清除	
 I:0001952f:0	named_const	`DIALOG_LINE_HEIGHT`	0001952f,0001954f	agent	畫面幾何：成為 fd2_display_dialog_scene 的第 8 個參數（callee 入口 +0x20） 【中性寫法】遊戲文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	
 I:00019531:0	named_const	`DIALOG_TEXT_BG_COLOR`	00019531,0001954f	agent	成為 fd2_display_dialog_scene 的第 7 個參數（callee 入口 +0x1C，字形背景的色盤索引） 【中性寫法】遊戲文字的背景色盤索引 0x4A；src/ 寫成字面值 0x4A，沒有具名常數	
@@ -162,4 +162,4 @@ I:00019535:0	named_const	`DIALOG_TEXT_FILL_COLOR`	00019535,0001954f	agent	成為
 I:0001953a:0	named_const	`SCREEN_PITCH`	0001953a,0001954f	agent	畫面幾何：成為 fd2_display_dialog_scene 的第 4 個參數（callee 入口 +0x10） 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
 I:0001953f:0	named_const	`PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146)`	0001953f,0001954f	agent	硬體位址：成為 fd2_display_dialog_scene 的第 3 個參數（callee 入口 +0xC，起始輸出位址）；取消訊息接在詢問句的下一行 【中性寫法】肖像對話框第二行文字起點的 VGA 位址 0xAB6E3（0xA0000 + 0x92×0x140 + 0x63）；src/ 寫成字面值 0xAB6E3，沒有具名常數	
 I:00019544:0	named_const	`GAME_TEXT_CANCELLED`	00019544,00019549,0001954f	agent	遊戲 ID：成為 fd2_display_dialog_scene 的第 2 個參數（頁編號，callee 入口 +8），第 1 個參數是 0x19549 推入的 `data_fd2_all_game_text_ptr`；文字見 assets/text/global_text.md Page 412 【中性寫法】遊戲文字頁 0x19C（「是嗎？那麼就不要了」）；src/ 寫成字面值 0x19C，沒有具名常數	
-I:00019557:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0xC8（200）	00019557,0001955c,00019561	agent	顯示取消訊息後等待 200 毫秒，0x19561 ADD ESP,0x4 清除後關閉對話框	
+I:00019557:0	plain_value	delay 的第 1 個參數：等待的毫秒數，值 0xC8（200）	00019557,0001955c,00019561	agent	顯示取消訊息後等待 200 毫秒，0x19561 ADD ESP,0x4 清除後關閉對話框	

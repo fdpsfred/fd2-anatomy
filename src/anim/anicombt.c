@@ -288,10 +288,10 @@ void fd2_animate_spell_full_screen_flash(uint32 caster_idx, uint32 spell_id,
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
                            (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
                            WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
-        fd2_delay_ms(0x5a);
+        delay(0x5a);
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH, (uint32)flash_buf + WORK_AREA_VIEW_OFFSET,
                            WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
-        fd2_delay_ms(0x5a);
+        delay(0x5a);
     }
 
     fd2_composite_battle_frame(0);
@@ -600,9 +600,9 @@ void fd2_play_death_animation_and_mark_dead(void)
  *         + floating_damage_x_offset_queue[fx_iter]
  *         + (y_offset_table[fx_iter % 4 + frame] - 3) * 0x1C8
  *     fd2_blit_sprite_with_decoded_pixels(dst, sprite_addr, 0x1C8)
- *   flush composite to the mode13h primary; fd2_delay_ms(2) (~2ms pacing).
+ *   flush composite to the mode13h primary; delay(2) (~2ms pacing).
  *
- * End: free the snapshot, fd2_delay_ms(500) (~500ms settle), then tail-jump
+ * End: free the snapshot, delay(500) (~500ms settle), then tail-jump
  * to the shared epilogue (reproduced as the function return).
  * ---------------------------------------------------------------- */
 void fd2_animate_spell_projectile_paths(void)
@@ -656,11 +656,11 @@ void fd2_animate_spell_projectile_paths(void)
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
                            (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
                            WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
-        fd2_delay_ms(2);
+        delay(2);
     }
 
     free(snapshot_buf);
-    fd2_delay_ms(500);
+    delay(500);
 }
 
 /* ----------------------------------------------------------------
@@ -926,7 +926,7 @@ int fd2_animate_combat_hit_with_hp_drain(uint32 attacker_idx, uint32 defender_id
                 (((combat_bubble_pos *)panel_xy_ptr)->y + 6) * 0x140 +
                     ((combat_bubble_pos *)panel_xy_ptr)->x + (SCREEN_BASE + 7),
                 SCREEN_PITCH, bar_pixels);
-            fd2_delay_ms(8);
+            delay(8);
         }
         hits_remaining--;
     } while (surviving_HP != 0);
@@ -960,7 +960,7 @@ int fd2_animate_combat_hit_with_hp_drain(uint32 attacker_idx, uint32 defender_id
  *       saved = fd2_alloc_and_blit_indexed_sprite_chunk(
  *                   portrait_sheet, 0xA0000, 0x140,
  *                   (pos_x - origin_x)*0x18 + 4, (pos_y - origin_y)*0x18, sprite_id)
- *       fd2_delay_ms(0x50)   (~80 ms)
+ *       delay(0x50)   (~80 ms)
  *       fd2_cleanup_dialog_sprite_buffer(saved, 0xA0000, 0x140)
  *
  * The paint target index is the defender: arg2 is loaded into EBP at 0x1E99D
@@ -1023,7 +1023,7 @@ void fd2_animate_attack_hit_sequence(uint32 attacker_idx, uint32 defender_idx)
         saved_block = fd2_alloc_and_blit_indexed_sprite_chunk(
             data_fd2_resource_portrait_sheet_ptr, SCREEN_BASE, SCREEN_PITCH,
             dst_x, dst_y, sprite_id);
-        fd2_delay_ms(0x50);
+        delay(0x50);
         fd2_cleanup_dialog_sprite_buffer(saved_block, SCREEN_BASE, SCREEN_PITCH);
     }
 }
@@ -1091,7 +1091,7 @@ uint32 fd2_animate_combat_speech_bubbles(uint32 attacker_idx, uint32 defender_id
                 data_fd2_battle_combat_speech_bubble_pos_pairs[1].y, sprite_id);
         }
 
-        fd2_delay_ms(0x19);
+        delay(0x19);
 
         if ((int)frame_iter < 9) {
             fd2_cleanup_dialog_sprite_buffer(attacker_buf, SCREEN_BASE, SCREEN_PITCH);

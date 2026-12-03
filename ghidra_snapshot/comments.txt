@@ -117,8 +117,8 @@ Body (398 inst):
     sprite_idx = i + 0x53;
     fd2_alloc_and_blit_indexed_sprite_chunk(_ui_and_anim_sprite_sheet, 0xA0000, 0x140, 0x78, 0x54, sprite_idx);
     if (i > 6): fd2_render_decimal_number_to_buffer(0xA726B, 0x140, data_fd2_battle_turn_counter, 0x2A, 3);
-    fd2_delay_ms(0x46);
-    if (i == 8): fd2_delay_ms(500);
+    delay(0x46);
+    if (i == 8): delay(500);
     fd2_cleanup_dialog_sprite_buffer(sprite_idx, 0xA0000, 0x140);
 
   // 4-frame zoom-in cinematic into _large_game_state_buffer overlay (rows ratio i*i):
@@ -132,7 +132,7 @@ Body (398 inst):
     fd2_cleanup_dialog_sprite_buffer(...);
 
   fd2_composite_battle_frame(0);
-  fd2_delay_ms(200);
+  delay(200);
   current_active_char_idx = 0;
   battle_anim_phase = 1;
   fd2_clear_keyboard_buffer();
@@ -1620,7 +1620,7 @@ Body:
   __CHK(8);
   for char_idx = 0..party_member_count - 1:
     runtime_char[char_idx].pSprite_state[1] /*facing*/ = 0;
-  __delay_thunk_375b2(0x14);                  // 20 ms pause for visual transition
+  delay(0x14);                  // 20 ms pause for visual transition
 
 === 00013512 [PLATE]
 fd2_mark_char_acted_this_turn(char_idx) — set runtime_char[char_idx].bFlags bit 0x80 (acted-this-turn).
@@ -2859,7 +2859,7 @@ Body:
         interp_x = cursor_x_pixel - ((cursor_x_pixel - 5) * step) / total_steps;
         sprite_addr = _ui_and_anim_sprite_sheet[+6 offset] + _ui_and_anim_sprite_sheet;
         dialog_frame_layers = fd2_blit_indexed_sprite_with_alloc(sprite_addr, 0xA0000, 0x140, interp_x, interp_y);
-        __delay_thunk_375b2(10); fd2_clear_keyboard_buffer();
+        delay(10); fd2_clear_keyboard_buffer();
         fd2_cleanup_dialog_sprite_buffer(dialog_frame_layers, 0xA0000, 0x140);
 
   // Always: 5-stage frame assembly (= 5 horizontal slices stacked at increasing y_offset within dst_origin row):
@@ -2871,22 +2871,22 @@ Body:
   // Stage 1: top edge (sprite group 4, frame 2)
   fd2_save_screen_block_to_buffer(dialog_frame_layers,       0x136, 0x56, 0xA0000, width, 0x140);
   fd2_assemble_dialog_frame_layered(0xA0000, 0x140, 5, dst_origin, 4, 2);
-  __delay_thunk_375b2(10);
+  delay(10);
 
   // Stage 2: top inner (8, 3)
   fd2_save_screen_block_to_buffer(dialog_frame_layer_extra_a, 0x136, 0x56, 0xA0000, width, 0x140);
   fd2_assemble_dialog_frame_layered(0xA0000, 0x140, 5, dst_origin, 8, 3);
-  __delay_thunk_375b2(10);
+  delay(10);
 
   // Stage 3: middle (0xC, 4)
   fd2_save_screen_block_to_buffer(dialog_open_anim_state,    0x136, 0x56, 0xA0000, width, 0x140);
   fd2_assemble_dialog_frame_layered(0xA0000, 0x140, 5, dst_origin, 0xC, 4);
-  __delay_thunk_375b2(10);
+  delay(10);
 
   // Stage 4: lower inner (0x10, 5)
   fd2_save_screen_block_to_buffer(dialog_open_anim_state_b,  0x136, 0x56, 0xA0000, width, 0x140);
   fd2_assemble_dialog_frame_layered(0xA0000, 0x140, 5, dst_origin, 0x10, 5);
-  __delay_thunk_375b2(10);
+  delay(10);
 
   // Stage 5: bottom edge (0x13, 5)
   fd2_save_screen_block_to_buffer(dialog_open_anim_state_c,  0x136, 0x56, 0xA0000, width, 0x140);
@@ -2955,7 +2955,7 @@ Params:
 
 Phase 1: reverse-order cleanup of frame layers 4..1 (10ms pause between each):
   for slot = 4; slot > 0; slot--:
-    fd2_cleanup_dialog_sprite_buffer(anim_handle[slot], 0xA0000, 0x140); fd2_delay_ms(10);
+    fd2_cleanup_dialog_sprite_buffer(anim_handle[slot], 0xA0000, 0x140); delay(10);
   then final cleanup of layer 0: fd2_cleanup_dialog_sprite_buffer(anim_handle[0], 0xA0000, 0x140);
 
 Phase 2 (only if slot_offset != 0): slide the dialog sprite from its resting position (screen X=5, Y=slot_offset) BACK to the battle cursor pixel (cursor_x*0x18+4, cursor_y*0x18+4), over total = cursor_screen_x + cursor_screen_y frames:
@@ -2966,7 +2966,7 @@ Phase 2 (only if slot_offset != 0): slide the dialog sprite from its resting pos
     anim_handle[0] = fd2_blit_indexed_sprite_with_alloc(
                        sprite_sheet + *(int16*)(sprite_sheet+6), 0xA0000, 0x140,
                        sheet_base=interp_y(=X), sprite_idx=interp_x(=Y));   // mirror of open's arg pairing
-    fd2_delay_ms(10);
+    delay(10);
     fd2_cleanup_dialog_sprite_buffer(anim_handle[0], 0xA0000, 0x140);
 
 Exact directional inverse of fd2_play_dialog_open_animation's slide-in: open runs cursor -> (5, slot_offset); this runs (5, slot_offset) -> cursor, closing the frame layers in reverse-Z order over the same step count.
@@ -5627,9 +5627,9 @@ Algorithm:
      // 變體 B (彩閃) 渲染進 buf_b
   4. for iter in 0..4:                        // 4 次交替 = 8 個 blit
         blit_rectangle(0xA0504, 320, large_game_state_buffer + 0x8088, 456, 0x138, 0xC0)  // A
-        fd2_delay_ms(0x5A)                     // ~90ms 延遲
+        delay(0x5A)                     // ~90ms 延遲
         blit_rectangle(0xA0504, 320, buf_b + 0x8088, 456, 0x138, 0xC0)                   // B
-        fd2_delay_ms(0x5A)
+        delay(0x5A)
   5. fd2_composite_battle_frame(0)            // 還原 battle 畫面
   6. free(buf_b)
   7. tail-call JMP 0x00014B72 → fd2_collect_unmarked_tile_positions mid-body 共用 epilogue
@@ -6140,9 +6140,9 @@ Setup:
              + (y_offset_table[fx_iter % 4 + frame] - 3) * 0x1C8
      fd2_blit_sprite_with_decoded_pixels(dst_addr, sprite_addr, 0x1C8)
   fd2_blit_rectangle(0xA0504, 0x140, large_game_state_buffer + 0x8088, 0x1C8, 0x138, 0xC0)
-  fd2_delay_ms(2)
+  delay(2)
 
-End: free(snapshot_buf) + fd2_delay_ms(500), then tail-jump to shared epilogue chunk @ 0x11452
+End: free(snapshot_buf) + delay(500), then tail-jump to shared epilogue chunk @ 0x11452
 (Watcom cleanup tail; appears in the decompile as a fd2_noop_stub_1452() call but is not a real
 callee -- it is the regenerated function return).
 
@@ -6432,7 +6432,7 @@ fd2_animate_combat_hit_with_hp_drain(attacker_idx, defender_idx, panel_xy_ptr) �
         fd2_render_combat_hp_bar_segments(
            (panel_xy_ptr[1] + 6) * 320 + panel_xy_ptr[0] + 0xA0007,    // 在 panel + 0xA0000 框內畫
            320, bar_pixels)
-        fd2_delay_ms(8)                            // ~8 BIOS ticks per shrink frame
+        delay(8)                            // 8 ms per shrink frame
         bar_pixels--
      hits_remaining--
   } while (surviving_HP != 0)
@@ -6470,7 +6470,7 @@ fd2_animate_attack_hit_sequence(attacker_idx, defender_idx) — 武器攻擊命�
      // 在 defender 位置畫 hit sprite, 取回 save-block handle:
      saved = fd2_alloc_and_blit_indexed_sprite_chunk(portrait_sheet, 0xA0000, 320,
                                              screen_x * 0x18 + 4, screen_y * 0x18, sprite_id)
-     __delay_thunk_375b2(0x50)                  // ~80ms per step
+     delay(0x50)                  // ~80ms per step
      fd2_cleanup_dialog_sprite_buffer(saved, 0xA0000, 320)   // EAX-bug: cleanup 收的是 alloc 回傳的 save-block (asm 0x1EA86 MOV ESI,EAX → 0x1EA9F PUSH ESI), 不是 sprite_id; decompiler 因 CALL 後遺失 EAX 誤填 sprite_id
 
 每武器有不同 attack pattern (劍揮 / 弓射 / 法書放魔法 etc.)，pattern table 由
@@ -6499,7 +6499,7 @@ Step 2: fd2_check_can_counter_attack(attacker_idx, defender_idx) -> can_counter
      if (pos_pairs[2] != -1):
         counter_buf = fd2_alloc_and_blit_indexed_sprite_chunk(..., pos_pairs[2], pos_pairs[3],
                                              frame_iter + 0x27)
-     fd2_delay_ms(0x19)                          // ~25ms per frame
+     delay(0x19)                          // ~25ms per frame
      if frame_iter < 9:                          // undo this frame's blit before the next
         fd2_cleanup_dialog_sprite_buffer(attacker_buf, 0xA0000, 320)  // restore bg + free buf
         if (pos_pairs[2] != -1): fd2_cleanup_dialog_sprite_buffer(counter_buf, ...)
@@ -6776,7 +6776,7 @@ Body (0x1f525-0x1f557):
   CHK(0x14)
   for (subtract = 0x40; (int)subtract >= 0; subtract--):
     fd2_set_vga_palette_range(0, 0xFF, subtract)   // darken-amount subtract (0x40 -> 0)
-    fd2_delay_ms(2)                                 // wait 2 BIOS ticks (~110ms each)
+    delay(2)                                 // wait 2 ms
 
 Direction: subtract is fd2_set_vga_palette_range's brightness_subtract arg
 (writes max(0, base[i]-subtract) per primitive @ 0x11d40), so:
@@ -6905,7 +6905,7 @@ Shared darken loop @ 0x1f503-0x1f524 (physically lives INSIDE
 fd2_load_and_fade_in_cinematic_image @ 0x1f81e, whose body spans 0x1f503-0x1f881; this
 loop is its inner fade body, reused here by the JMP):
   0x1f503: fd2_set_vga_palette_range(0, 0xFF, EBX)   // EBX = darken-amount
-  0x1f50b: __delay_thunk_375b2(2)                     // 2 BIOS ticks (~110ms each)
+  0x1f50b: delay(2)                     // 2 ms
   0x1f51d: INC EBX
   0x1f51e: CMP EBX,0x40 ; 0x1f521: JL 0x1f503         // loop while EBX < 0x40 (0x40 iterations)
   0x1f523: POP EBX ; 0x1f524: RET
@@ -6986,15 +6986,15 @@ Phase 5 - Scrolling-credit countdown (0x1fa85-0x1fc60):
     if (iVar4 == music_trigger_frames[music_idx]):     // 15 scripted SFX/palette-swap frames
        music_step = 0; play_sfx_with_handle(ptr, 0, 1); load FDOTHER.DAT[0x66] palette + set full bright; music_idx++
     if (music_step == 0xB): load FDOTHER.DAT[0x65] palette + set full bright;
-    music_step++; fd2_delay_ms(0x1E);                  // 30 BIOS ticks/frame ~= 1.65s
-    if (iVar4 == 0) fd2_delay_ms(1000);                // 1000-tick final hold
+    music_step++; delay(0x1E);                  // 30 ms per frame
+    if (iVar4 == 0) delay(1000);                // 1000 ms final hold
     if (keyboard input) break;                          // early-skip on key press
 
 Phase 6 - Red-tint fade to black (0x1fc66-0x1fc99):
   for (uVar5 = 0x28; uVar5 >= 0; uVar5--):
     interpolate_palette_range_toward_color(0, 0xFF, uVar5, R=0x3F, G=0, B=0);  // toward pure red
-    fd2_delay_ms(8);
-  fd2_delay_ms(100);
+    delay(8);
+  delay(100);
 
 Phase 7 - Clear-status panel reveal (0x1fc9c-0x1fd7f):
   free(panel_buf); free(scroll_segment_buf);
@@ -7007,7 +7007,7 @@ Phase 7 - Clear-status panel reveal (0x1fc9c-0x1fd7f):
   blit_indexed_sprite_at_xy(0xA0000, 0x140, ptr_00, 0);
   for (uVar5 = 0; uVar5 < 0x29; uVar5++):
     interpolate_palette_range_toward_color(0, 0xFF, uVar5, R=0x38, G=0x3C, B=0x3F);  // toward soft cyan
-    fd2_delay_ms(8);
+    delay(8);
 
 Phase 8 - FD2.SAV read for completion check (0x1fd95-0x1fe18):
   if (fopen("FD2.SAV", "rb")):
@@ -7029,9 +7029,9 @@ Phase 9 - 3/2-option menu loop (0x1fe1b-0x1feeb):
 Phase 10 - Commit highlight blink (0x1fef0-0x1ff2f):
   for (i = 0; i < 4; i++):
     render_chapter_status_panel_segments(ptr_00, -1, menu_options);          // dim
-    fd2_delay_ms(0x50);
+    delay(0x50);
     render_chapter_status_panel_segments(ptr_00, active_idx, menu_options);  // highlight
-    fd2_delay_ms(0x50);
+    delay(0x50);
 
 Phase 11 - Cleanup + tail (0x1ff31-0x1ff74):
   fd2_play_palette_fade_to_black();
@@ -7143,7 +7143,7 @@ Plays a multi-frame ANI.DAT animation onto the screen (0xA0000) using the ANI de
 
 Params:
   param_1 = animation index (header offset = param_1*4 + 6 within ANI.DAT)
-  param_2 = per-frame delay in BIOS ticks (~55ms each); a value of N waits N ticks between frames
+  param_2 = per-frame delay in milliseconds, passed to the CRT delay() between frames
   param_3 = skip-on-key flag -- if non-zero, the loop polls the keyboard buffer and breaks early on any key
 
 Body (127 inst, 14 BB):
@@ -7166,7 +7166,7 @@ Body (127 inst, 14 BB):
     fd2_ani_decoder_decode_frame_bytes(frame_decoded_size, backbuf);   // applies RLE delta against current 0xA0000 (frame_header[2])
     if (param_1 == 1 && iVar4 == 0):
       fd2_play_sfx_with_handle(sfx_buf, 0, 1);                   // chime on first frame
-    fd2_delay_ms(param_2);                                       // per-frame BIOS-tick wait
+    delay(param_2);                                       // per-frame wait in ms
     if (param_3 != 0):
       if (fd2_check_keyboard_buffer_nonempty()) break;
     fd2_clear_keyboard_buffer();
@@ -8011,7 +8011,7 @@ Body (CHK(0x6c), 249 inst, 31 BB):
     for i in 0..0x3B:
       if (i < 0x2B && i % 6 == 0): fd2_play_sfx_with_handle(sfx_play_handle_table, 0xD, 1);
       fd2_blit_rectangle(0xA0504, 0x140, buf_alloc[i%4] + 0x8088, 0x1C8, 0x138, 0xC0);
-      fd2_delay_ms(10);
+      delay(10);
 
   Cleanup:
     free 4 buffers; restore _large_game_state_buffer + _battle_scene_snapshot pointers;
@@ -8267,7 +8267,7 @@ Body (CHK(0x13C), 121 inst, large stack frame for 50-entry sprite arrays):
     Inner loop (active_sprite_count sprites): if in-bounds, fd2_blit_palette_remap_with_sprite_mask
     fd2_blit_rectangle(0xA0504, 0x140, large_game_state_buffer + 0x8088, 0x1C8, 0x138, 0xC0);
     Second inner loop: sprite_y -= sprite_type; if y < -10 → re-scatter
-    __delay_thunk_375b2(10);
+    delay(10);
   Epilogue at 0x21DAD: ADD ESP, 0x10C + POP regs + RET  ← shared with fd2_render_filled_circle_band_anim
 
 Shared-epilogue pattern (class 3): fd2_render_filled_circle_band_anim @ 0x22046 has a conditional JMP at 0x220FF that jumps to 0x21DAD (inside this function's body) to reuse the epilogue cleanup. Both functions share an identical frame layout (SUB ESP, 0x10C + 4 register saves).
@@ -8338,9 +8338,9 @@ Phase 1 -- slide-DOWN (frame_iter = 9..1, 9 frames):
       band_height=0xC0, sprite_addr=_tile_anim_table_base + table[frame_iter]);
   fd2_blit_rectangle(0xA0504, 0x140, _large_game_state_buffer+0x8088, 0x1C8, 0x138, 0xC0);
   offset0 += step;
-  fd2_delay_ms(5);
+  delay(5);
 
-200ms pause via fd2_delay_ms(0xC8).
+200ms pause via delay(0xC8).
 
 Phase 2 -- slide-UP (frame_iter = 3..9, 7 frames):
   Same per-frame work but radius is HELD CONSTANT at (offset0 - step) for all
@@ -8510,7 +8510,7 @@ Body (CHK(0x4c), 154 inst, 9 BB):
   for iVar2 = 0..row_count-1 (row_count = 0x18, or 0x12 if at viewport edge):
     memmove(fb_dst_row, src_row, 0x18);
     fb_dst_row += 0x140;  src_row += 0x1C8;
-    fd2_delay_ms(10);
+    delay(10);
 
   fd2_animate_warp_in_expand(dst_tile_x, dst_tile_y, snapshot, src_x, src_y, warp_in_sprite, radius);
   free(snapshot);  free(warp_sfx_buf);
@@ -8561,7 +8561,7 @@ Body (CHK(0x2c), 79 inst, 4 BB):
     top_y_param = (src_y / 5) * frame_iter;                                                        // shrinking radius (signed IDIV)
     fd2_render_filled_circle_band_anim(src_x, src_y, 0xB, top_y_param, 0xC0, sprite_addr);
     fd2_blit_rectangle(0xA0504, 0x140, large_game_state_buffer + 0x8088, 0x1C8, 0x138, 0xC0);
-    fd2_delay_ms(10);
+    delay(10);
 
   fd2_wait_n_bios_ticks(1) x 2 (final 2-tick hold).
   return sprite_addr (the frame_iter=0 sprite — used by caller as warp-IN initial state).
@@ -9215,7 +9215,7 @@ Body (CHK(0x18), 67 inst, 10 BB):
   cursor_screen_x = 0;  cursor_screen_y = 0;
   fd2_composite_battle_frame(1);
   fd2_play_palette_fade_in();                                           // reveal new arrangement
-  __delay_thunk_375b2(200);
+  delay(200);
   JMP 0x22BBE                                                            // tail-jump to shared epilogue (POP EBP/EDI/ESI/EBX + RET)
 
 SHARED-EPILOGUE class 3: body ends with JMP 0x22BBE → fd2_composite_battle_frame_zero's shared cleanup at 0x22BBE (one of 22 functions reusing that epilogue stub). NO explicit RET in this function.
@@ -9288,7 +9288,7 @@ rescue:
     char 0x34 -> (16,35) flags=0; char 5 flags=0.
   battle_anim_phase=0; view_window_origin / cursor_world @ (9,34);
   cursor_screen @ (0,0).
-  fd2_composite_battle_frame(1); fd2_play_palette_fade_in(); fd2_delay_ms(200).
+  fd2_composite_battle_frame(1); fd2_play_palette_fade_in(); delay(200).
   fd2_display_dialog_scene(current_chapter_text, 4, ...); battle_anim_phase=0;
   fd2_cutscene_event_trigger(0x25);
   fd2_display_dialog_scene(current_chapter_text, 5, ...);
@@ -9537,7 +9537,7 @@ Body (646B, 大型轉場):
   loop i=0..8:  runtime_char[i+0x34].{bPos_x,bPos_y} = scene2[i]; pSprite_state[1] = 3;
   battle_anim_phase=0;
   battle_window_origin @ (0x1A, 0x1F);  cursor_world @ (0x1A, 0x1F);  cursor_screen @ (0,0).
-  fd2_composite_battle_frame(1); fd2_play_palette_fade_in(); fd2_delay_ms(200);
+  fd2_composite_battle_frame(1); fd2_play_palette_fade_in(); delay(200);
 
   fd2_display_dialog_scene(_current_chapter_text, 0xB, ...);
   battle_anim_phase=0; fd2_cutscene_event_trigger(0x3B);
@@ -9626,9 +9626,9 @@ Body:
 
   fd2_play_ani_file_animation_sequence(0, 0xF, 0);              // .ANI file animation
   fd2_set_vga_palette_range_with_add(0, 0xFF, 0x3F);             // flash white
-  fd2_delay_ms(100);
+  delay(100);
   fd2_set_vga_palette_range_with_add(0, 0xFF, 0);                // restore
-  fd2_delay_ms(500);
+  delay(500);
 
   // Phase 2: sprite_idx 0x45..0x64 without palette cycle
   for sprite_idx = 0x45; sprite_idx < 0x65; sprite_idx++:
@@ -9660,7 +9660,7 @@ Body (354B):
 
   // FD2-unique white→black fade ending (cast_screen_wide_spell + 白屏 + palette fade + 黑屏):
   fd2_cast_screen_wide_spell_with_fade(cursor_screen_x, cursor_screen_y + 3, 10, 8);
-  __delay_thunk_375b2(500);
+  delay(500);
   memset(0xA0000, 0xFF, 64000);                    // white screen
   fd2_play_palette_fade_to_black();
   memset(0xA0000, 0,    64000);                    // black screen
@@ -9701,15 +9701,15 @@ EBP/EDI/ESI/EBX / RET, matching the SUB ESP,0x8 + 4-saved-reg frame):
     fd2_render_filled_circle_band_anim(ex*0x18+0xC, ey*0x18+0x10, radius, 0, 0xC0, sprite);
     fd2_blit_rectangle(0xA0504, 0x140, large_game_state_buffer+0x8088, 0x1C8, 0x138, 0xC0);
     radius += radius_increment;
-    fd2_delay_ms(5);
+    delay(5);
 
   free(src);
-  fd2_delay_ms(500);                                              // long hold for impact
+  delay(500);                                              // long hold for impact
 
   // palette flash fade-in (brightness 0 -> 0x3E, step 2):
   for brightness = 0; brightness < 0x40; brightness += 2:
     fd2_set_vga_palette_range_with_add(0, 0xFF, brightness);
-    fd2_delay_ms(4);
+    delay(4);
 
   fd2_load_status_effect_sfx();                                   // re-arm SFX bank for next use
   return.
@@ -9815,7 +9815,7 @@ Body (CHK(0x24), 4 BB, body 0x24B4D..0x24BDD with explicit RET):
   for i = 0..num_frames-1:
     // even iters = workspace base; odd iters = +0x1C8 (one row down)
     fd2_blit_rectangle(0xA0504, 0x140, large_game_state_buffer + 0x8088 + (i & 1) * 0x1C8, 0x1C8, 0x138, 0xC0);   // blit visible 312x192 region to mode13h primary
-    fd2_delay_ms(0x14);                                                // 20ms per frame
+    delay(0x14);                                                // 20ms per frame
   return.
 
 The 1-row vertical offset between consecutive frames creates a perceived up/down jitter -- used after big spells (earthquake / boss attacks) and chapter event cinematics (earthquake intros).
@@ -9988,7 +9988,7 @@ Palette over-bright pulse-down. Walks param_1 (start_intensity) down to 0 inclus
 per step calls
   fd2_set_vga_palette_range_with_add(0, 0xFF, intensity)
 which writes min(base_palette[i]+intensity, 0x3F) to the full DAC range, then sleeps
-param_2 ms via fd2_delay_ms (CRT delay() wrapper @ 0x375b2).
+param_2 ms via the CRT delay() @ 0x375b2.
 
 Loop count = param_1 + 1 (inclusive zero terminator). This is an ADDITIVE over-bright
 effect, NOT a fade to black:
@@ -10053,13 +10053,13 @@ Body (920B):
     fd2_display_dialog_scene(_current_chapter_text, 11, ...);
     fd2_palette_overbright_settle_step_loop(0x50, 5);
     fd2_display_dialog_scene(_current_chapter_text, 12, ...);
-    fd2_palette_overbright_settle_step_loop(0x50, 4); __delay_thunk_375b2(500);
-    fd2_palette_overbright_settle_step_loop(0x50, 3); __delay_thunk_375b2(250);
-    fd2_palette_overbright_settle_step_loop(0x50, 2); __delay_thunk_375b2(100);
-    fd2_palette_overbright_settle_step_loop(0x50, 2); __delay_thunk_375b2(50);
+    fd2_palette_overbright_settle_step_loop(0x50, 4); delay(500);
+    fd2_palette_overbright_settle_step_loop(0x50, 3); delay(250);
+    fd2_palette_overbright_settle_step_loop(0x50, 2); delay(100);
+    fd2_palette_overbright_settle_step_loop(0x50, 2); delay(50);
     fd2_palette_overbright_settle_step_loop(0x50, 2);
     fd2_cast_screen_wide_spell_with_fade(cursor_screen_x, cursor_screen_y - 1, 10, 10);
-    __delay_thunk_375b2(500);
+    delay(500);
     memset(0xA0000, 0xFF, 64000);                                  // white flash
     fd2_play_palette_fade_to_black();
     memset(0xA0000, 0, 64000);                                     // black
@@ -10132,34 +10132,34 @@ Body (straight-line, no branch, no char added):
   battle_anim_phase = 0;
 
   // Earthquake round 1 (between dialog 12->13):
-  fd2_animate_screen_shake(0x14); fd2_delay_ms(600);
-  fd2_animate_screen_shake(0x14); fd2_delay_ms(600);
+  fd2_animate_screen_shake(0x14); delay(600);
+  fd2_animate_screen_shake(0x14); delay(600);
   fd2_animate_screen_shake(0x14);
   fd2_display_dialog_scene(_current_chapter_text, 13, ...); battle_anim_phase = 0;
 
   // Earthquake round 2 (between dialog 13->14):
-  fd2_animate_screen_shake(0x14); fd2_delay_ms(200);
-  fd2_animate_screen_shake(0x14); fd2_delay_ms(200);
+  fd2_animate_screen_shake(0x14); delay(200);
+  fd2_animate_screen_shake(0x14); delay(200);
   fd2_animate_screen_shake(0x14);
   fd2_display_dialog_scene(_current_chapter_text, 14, ...); battle_anim_phase = 0;
 
   // Earthquake round 3 with climax (between dialog 14->15):
-  fd2_animate_screen_shake(0x14); fd2_delay_ms(200);
-  fd2_animate_screen_shake(0x14); fd2_delay_ms(100);
+  fd2_animate_screen_shake(0x14); delay(200);
+  fd2_animate_screen_shake(0x14); delay(100);
   fd2_animate_screen_shake(0x28);                                              // 3x normal shake
-  fd2_delay_ms(200);
-  fd2_animate_palette_flash_pulse_white(); fd2_delay_ms(300);
-  fd2_animate_palette_flash_pulse_white(); fd2_delay_ms(300);
-  fd2_animate_palette_flash_pulse_white(); fd2_delay_ms(300);
+  delay(200);
+  fd2_animate_palette_flash_pulse_white(); delay(300);
+  fd2_animate_palette_flash_pulse_white(); delay(300);
+  fd2_animate_palette_flash_pulse_white(); delay(300);
   fd2_display_dialog_scene(_current_chapter_text, 15, ...);
 
   // 64-step palette fade-out → black 800ms → 63-step palette fade-in:
   for v = 0; v < 0x40; v++:
-    fd2_set_vga_palette_range_with_add(0, 0xFF, v); fd2_delay_ms(4);
+    fd2_set_vga_palette_range_with_add(0, 0xFF, v); delay(4);
   memset(0xA0000, 0, 64000);
-  fd2_delay_ms(800);
+  delay(800);
   for v = 0x3E; v >= 0; v--:
-    fd2_set_vga_palette_range_with_add(0, 0xFF, v); fd2_delay_ms(4);
+    fd2_set_vga_palette_range_with_add(0, 0xFF, v); delay(4);
 
   fd2_save_runtime_char_to_template();
   current_chapter_id += 1.
@@ -10207,7 +10207,7 @@ Body (544B):
 
   // 64-step palette fade-in:
   for v = 0x3E; v >= 0; v--:
-    fd2_set_vga_palette_range_with_add(0, 0xFF, v); fd2_delay_ms(4);
+    fd2_set_vga_palette_range_with_add(0, 0xFF, v); delay(4);
 
   // 40-frame composite hold:
   for f = 0; f < 0x28; f++:
@@ -11827,9 +11827,9 @@ flash. Called twice per combat encounter by fd2_play_full_combat_cinematic @ 0x2
 === Critical / poison palette flash ===
 
   On the final hit frame (hit_count_so_far == total_hit_frames):
-    poison_applied -> outp 0x3C8/0x3C9 magenta (01,20,00), fd2_delay_ms(0x14), then black.
-    crit_flag      -> outp 0x3C8/0x3C9 white (3F,3F,3F), fd2_delay_ms(0x14), black,
-                      fd2_delay_ms(0x28).
+    poison_applied -> outp 0x3C8/0x3C9 magenta (01,20,00), delay(0x14), then black.
+    crit_flag      -> outp 0x3C8/0x3C9 white (3F,3F,3F), delay(0x14), black,
+                      delay(0x28).
   (VGA DAC index/data writes; no trailing delay after the poison black flush.)
 
 === Loop tail ===
@@ -12132,7 +12132,7 @@ target-class silhouette.
 
   For iVar1 in 0..0x13:
     fd2_set_vga_palette_range_with_add(0, 0xFF, iVar1 * 3)         // additive 0..0x3C
-    fd2_delay_ms(10)                                               // 10ms per step
+    delay(10)                                               // 10ms per step
 
 === Phase 4 -- swap to target silhouette ===
 
@@ -12572,7 +12572,7 @@ Body (~960 inst):
   fd2_play_palette_fade_to_black();
   memmove(0xA0000, vga_backup, 64000);
   fd2_play_palette_fade_in();
-  __delay_thunk_375b2(1000);
+  delay(1000);
 
   fd2_play_ani_file_animation_sequence(2, 100, 0);     // 中段 ANI 動畫
 
@@ -12580,8 +12580,8 @@ Body (~960 inst):
   memmove(0xA0000, vga_backup, 64000);
   fd2_blit_indexed_sprite(sheet, 9, 0xA0000, 0x140, -1);    // highlight frame
   for v = 0x3F; v >= 0; v--:
-    fd2_set_vga_palette_range_with_add(0, 0xFF, v); __delay_thunk_375b2(4);
-  __delay_thunk_375b2(2000);
+    fd2_set_vga_palette_range_with_add(0, 0xFF, v); delay(4);
+  delay(2000);
 
   // Dialog dispatch 1:
   if (current_chapter_id == 0x1A):   // BAD path
@@ -12594,17 +12594,17 @@ Body (~960 inst):
     portrait_id = 6; dialog = 0x20;
   fd2_show_portrait_dialog_with_input(dialog, portrait_id);
 
-  __delay_thunk_375b2(500);
+  delay(500);
   // 3 × full palette fade (0x3F..0) + 200ms hold:
   for r = 0; r < 3; r++:
     for v = 0x3F; v >= 0; v--:
-      fd2_set_vga_palette_range_with_add(0, 0xFF, v); __delay_thunk_375b2(4);
-    __delay_thunk_375b2(200);
+      fd2_set_vga_palette_range_with_add(0, 0xFF, v); delay(4);
+    delay(200);
 
   // Sprite cycling 0x0C..0x6C:
   for sprite_idx = 0xC; sprite_idx < 0x6D; sprite_idx++:
     fd2_blit_indexed_sprite(sheet, sprite_idx, 0xA0000, 0x140, -1);
-    __delay_thunk_375b2(0x14);
+    delay(0x14);
   memmove(0xA0000, vga_backup, 64000);
 
   // Dialog dispatch 2:
@@ -12616,14 +12616,14 @@ Body (~960 inst):
     portrait_id = 7; dialog = 0x2D;
   fd2_show_portrait_dialog_with_input(dialog, portrait_id);
 
-  __delay_thunk_375b2(2000);
+  delay(2000);
   // 0x28 (40)-iteration scrolling blit_rectangle animation:
   for i = 0; i < 0x28; i++:
     fd2_blit_rectangle(workspace_320k + 0xA0, 0x280, vga_backup, 0x140, 0x140, 0xC8);
     fd2_blit_indexed_sprite(sheet, i%4 + 1, var_14 + workspace_320k, 0x280, -1);
     fd2_blit_indexed_sprite(sheet, i%4 + 5, var_18 + workspace_320k, 0x280, -1);
     var_18 += 2; var_14 -= (i < 0x19) ? 4 : 2;
-    __delay_thunk_375b2(0x14);
+    delay(0x14);
     fd2_blit_rectangle(0xA0000, 0x140, workspace_320k + 0xA0, 0x280, 0x140, 0xC8);
 
   memmove(workspace_320k, vga_backup, 64000);
@@ -12648,7 +12648,7 @@ Body (~960 inst):
     var_28 = i % 4;
     fd2_blit_indexed_sprite(sheet, var_28 + 1, workspace_320k, 0x140, -1);
     fd2_blit_indexed_sprite(sheet, var_28 + 5, workspace_320k, 0x140, -1);
-    __delay_thunk_375b2(0x14);
+    delay(0x14);
     fd2_blit_rectangle(0xA0000, 0x140, workspace_320k, 0x140, 0x140, 0xC8);
     if (i > 0x87): brightness_sub++;
     fd2_set_vga_palette_range(0, 0xFF, brightness_sub);
@@ -13292,7 +13292,7 @@ a rolling-digit slot-machine visual. Mirror of fd2_animate_money_decrement @ 0x2
                                                                               // (carries to next digit
                                                                               // happen on the next outer
                                                                               // iteration via re-diff)
-        fd2_delay_ms(10)                                                     // 10ms per frame
+        delay(10)                                                     // 10ms per frame
 
   while (!all_match)
 
@@ -13329,7 +13329,7 @@ revive payment).
         sprite_idx = (anim_state[digit_iter] + cur_digits[digit_iter] * 9) - 1
         fd2_blit_money_digit_sprite(0xA7A90 + digit_iter * 6, 0x140, sprite_idx)
         anim_state[digit_iter] -= 1
-    fd2_delay_ms(10)
+    delay(10)
 
   Outer do/while loop continues until all digit positions match new_digits.
 
@@ -13362,7 +13362,7 @@ to copy, sprite_idx * MONEY_DIGIT_WIDTH bytes past the first pixel row.
 
 fd2_animate_money_increment and fd2_animate_money_decrement call it once
 per changing digit in each animation frame, followed by
-fd2_delay_ms(10); the frame length includes this copy.
+delay(10); the frame length includes this copy.
 
 Args (cdecl):
   dst_buf    - linear address of the top-left destination pixel
@@ -13841,7 +13841,7 @@ Callers (5):
                                                                           // (0x974A - 0x8FCA = 0x780 = 6*0x140)
     For iVar1 in 0..5:
       memset(0xAEC4A + iVar1 * 0x140, 0x49, 0x11C)                        // clear bottom 6 rows (palette 0x49)
-    __delay_thunk_375b2(10)                                                // 10ms pause
+    delay(10)                                                // 10ms pause
 
 === Phase 2 — single 8-row final shift ===
 
@@ -13874,7 +13874,7 @@ fd2_promote_member_select_loop @ 0x3130A
       memmove(0xA974A + row * 0x140, 0xA8FCA + row * 0x140, 0x11C)      // shift down by 6 rows
     For iVar1 in 0..5:
       memset(0xA8FCA + iVar1 * 0x140, 0x49, 0x11C)                      // clear top 6 rows (palette 0x49)
-    __delay_thunk_375b2(10)                                              // 10ms pause
+    delay(10)                                              // 10ms pause
 
 === Phase 2 — single 8-row final shift ===
 
@@ -15618,18 +15618,18 @@ Phase D — current_chapter_id = 0 (chapter 1 main battle starts):
   fd2_init_runtime_char_from_base_growth(0x1E);  // char 30 = 蓋亞
   fd2_init_battle_state_for_chapter();
   battle_anim_phase=0; fd2_pan_cursor_and_window(4, 0xC);
-  fd2_cutscene_event_trigger(0); __delay_thunk_375b2(200);
-  dialog 0; battle_anim_phase=0; __delay_thunk_375b2(200);
+  fd2_cutscene_event_trigger(0); delay(200);
+  dialog 0; battle_anim_phase=0; delay(200);
   fd2_pan_cursor_and_window(0, 0);
   fd2_animate_party_addition_with_appear_effect(1);
   fd2_cutscene_event_trigger(1);
   fd2_pan_cursor_and_window(0, 0xF);
   fd2_animate_party_addition_with_appear_effect(2);
   fd2_cutscene_event_trigger(2);
-  dialog 1; battle_anim_phase=0; __delay_thunk_375b2(200);
+  dialog 1; battle_anim_phase=0; delay(200);
   fd2_cutscene_event_trigger(5);
   fd2_mark_char_as_dead(9);                                    // 悠妮 chapter-local death
-  fd2_composite_battle_frame(0); __delay_thunk_375b2(100);
+  fd2_composite_battle_frame(0); delay(100);
   dialog 2;
   fd2_clear_all_chars_facing();
   fd2_pan_cursor_to_char(0);
@@ -15699,14 +15699,14 @@ Body (402B):
   __CHK(0x28);
   fd2_init_battle_state_for_chapter();
   fd2_pan_cursor_and_window(0xD, 0xB);
-  fd2_cutscene_event_trigger(9); __delay_thunk_375b2(50);
+  fd2_cutscene_event_trigger(9); delay(50);
   fd2_display_dialog_scene(_current_chapter_text, 0, ...); battle_anim_phase=0;
-  __delay_thunk_375b2(200);
-  fd2_cutscene_event_trigger(0xA); __delay_thunk_375b2(200);
+  delay(200);
+  fd2_cutscene_event_trigger(0xA); delay(200);
   fd2_display_dialog_scene(_current_chapter_text, 1, ...); battle_anim_phase=0;
-  __delay_thunk_375b2(200);
+  delay(200);
   fd2_load_chapter_portraits_and_dump_tmp(1);
-  fd2_composite_battle_frame(0); __delay_thunk_375b2(200);
+  fd2_composite_battle_frame(0); delay(200);
   fd2_cutscene_event_trigger(0xB);
   fd2_display_dialog_scene(_current_chapter_text, 2, ...); battle_anim_phase=0;
   fd2_clear_all_chars_facing();
@@ -15733,11 +15733,11 @@ data_fd2_battle_anim_phase is reset to 0 after pages 0/1/2; page 3 (the tail) ha
 
 Body:
   fd2_init_battle_state_for_chapter();
-  fd2_pan_cursor_and_window(3, 0x11); fd2_delay_ms(200);
+  fd2_pan_cursor_and_window(3, 0x11); delay(200);
   fd2_display_dialog_scene(data_fd2_current_chapter_text, 0, ...); battle_anim_phase=0;
   fd2_cutscene_event_trigger(0x12);
   fd2_load_chapter_portraits_and_dump_tmp(1);
-  fd2_pan_cursor_and_window(3, 6); fd2_delay_ms(200);
+  fd2_pan_cursor_and_window(3, 6); delay(200);
   fd2_cutscene_event_trigger(0x11);
   fd2_display_dialog_scene(..., 1, ...); battle_anim_phase=0;
   fd2_cutscene_event_trigger(0x13);
@@ -15776,7 +15776,7 @@ Body (181B):
   fd2_display_dialog_scene(_current_chapter_text, 0, ...); battle_anim_phase=0;
   fd2_load_chapter_portraits_and_dump_tmp(1);
   fd2_pan_cursor_and_window(4, 0);
-  fd2_delay_ms(200);
+  delay(200);
   fd2_display_dialog_scene(_current_chapter_text, 1, ...);
   fd2_clear_all_chars_facing();
   fd2_pan_cursor_to_char(0);
@@ -15799,9 +15799,9 @@ Body (258B, own code path):
   fd2_init_battle_state_for_chapter();
   fd2_display_dialog_scene(_current_chapter_text, 0, ...); battle_anim_phase=0;
   fd2_pan_cursor_and_window(3, 3);
-  __delay_thunk_375b2(200);
+  delay(200);
   fd2_load_chapter_portraits_and_dump_tmp(1);
-  fd2_composite_battle_frame(0); __delay_thunk_375b2(200);
+  fd2_composite_battle_frame(0); delay(200);
   fd2_cutscene_event_trigger(0x16);
   fd2_display_dialog_scene(_current_chapter_text, 1, ...); battle_anim_phase=0;
   fd2_pan_cursor_and_window(8, 0xE);
@@ -16194,7 +16194,7 @@ Body (548B):
 
   fd2_composite_battle_frame(0);
   fd2_set_vga_palette_range_with_add(0, 0xFF, 0);
-  __delay_thunk_375b2(500);
+  delay(500);
   fd2_display_dialog_scene(_current_chapter_text, 0, ...);
   fd2_pan_cursor_and_window(0xE, 0x1D);
   fd2_cutscene_event_trigger(0x44);
@@ -16206,12 +16206,12 @@ Body (548B):
 
   fd2_pan_cursor_and_window(0xE, 0xD);
   fd2_load_chapter_portraits_and_dump_tmp(1);
-  __delay_thunk_375b2(200);
+  delay(200);
   fd2_set_vga_palette_range_with_add(0, 0xFF, 0xFF);   // saturate (overflow flash)
-  __delay_thunk_375b2(100);
+  delay(100);
   fd2_composite_battle_frame(0);
   fd2_set_vga_palette_range_with_add(0, 0xFF, 0);      // restore
-  __delay_thunk_375b2(500);
+  delay(500);
 
   runtime_char[0x10].pSprite_state[1] = 2;
   runtime_char[0x11].pSprite_state[1] = 2;
@@ -16236,10 +16236,10 @@ Body:
   fd2_load_chapter_portraits_and_dump_tmp(1);
 
   // 4-corner camera scan with 400ms holds:
-  fd2_pan_cursor_and_window(0,    4);    fd2_delay_ms(400);
-  fd2_pan_cursor_and_window(0,    0x16); fd2_delay_ms(400);
-  fd2_pan_cursor_and_window(0x1A, 0x18); fd2_delay_ms(400);
-  fd2_pan_cursor_and_window(0x1A, 2);    fd2_delay_ms(400);
+  fd2_pan_cursor_and_window(0,    4);    delay(400);
+  fd2_pan_cursor_and_window(0,    0x16); delay(400);
+  fd2_pan_cursor_and_window(0x1A, 0x18); delay(400);
+  fd2_pan_cursor_and_window(0x1A, 2);    delay(400);
 
   fd2_display_dialog_scene(data_fd2_current_chapter_text, 1, ...);
   fd2_pan_cursor_to_char(0).
@@ -16261,7 +16261,7 @@ Body:
   memset(data_fd2_large_game_state_buffer, 0, 0x25680);
 
   // 3x normal-magnitude shakes (0x14 frames) w/ 600ms holds, then 1 final 3x-magnitude shake (0x3C), no hold:
-  fd2_play_sfx_with_handle(handle,1,1); fd2_animate_screen_shake(0x14); fd2_delay_ms(600);   // x3
+  fd2_play_sfx_with_handle(handle,1,1); fd2_animate_screen_shake(0x14); delay(600);   // x3
   fd2_play_sfx_with_handle(handle,1,1); fd2_animate_screen_shake(0x3C);
 
   fd2_display_dialog_scene(data_fd2_current_chapter_text, 2, ...);   // dialog page 2
@@ -16359,7 +16359,7 @@ Body (285B):
 
   fd2_composite_battle_frame(0);
   fd2_set_vga_palette_range_with_add(0, 0xFF, 0);
-  __delay_thunk_375b2(500);
+  delay(500);
 
   fd2_cutscene_event_trigger(0x55);
   fd2_cutscene_event_trigger(0x55);
@@ -16541,7 +16541,7 @@ Sequence:
   fd2_load_chapter_portraits_and_dump_tmp(3)          -- load portrait set 3
   fd2_pan_cursor_and_window(5, 8)                     -- pan camera to (5, 8)
   fd2_composite_battle_frame(1)
-  __delay_thunk_375b2(100)                            -- ~100ms delay
+  delay(100)                            -- ~100ms delay
   fd2_cutscene_event_trigger(7)                       -- cutscene event 7
   fd2_clear_keyboard_buffer
   fd2_display_dialog_scene(_current_chapter_text, page=0xB, 0xA0000, 0x140, 0xCD, ptr 0x4C, 0x4A, 0x13, 1)
@@ -16626,12 +16626,12 @@ Class-3 SHARED TAIL at 0x343FA (L_chapter_event_handler_04_alt_18, +0x18): the
 Chapter event handler — dispatch idx 0x06 from per-event handler table at 0x51B91. Triggered in chapter 2 at turn 3 / phase 1 (ch2 turn-event slot 0). Category: reinforcement spawner.
 Sequence:
   fd2_pan_cursor_and_window(9, 1)                     -- pan to (9, 1)
-  __delay_thunk_375b2(100)                            -- ~100ms hold
+  delay(100)                            -- ~100ms hold
   chapter_init_phase_flag = 1
   fd2_load_chapter_portraits_and_dump_tmp(3)          -- portrait set 3
   chapter_init_phase_flag = 0
   fd2_cutscene_event_trigger(0xD)                     -- cutscene event 0xD
-  __delay_thunk_375b2(200)                            -- ~200ms hold
+  delay(200)                            -- ~200ms hold
   fd2_display_dialog_scene(_current_chapter_text, page=4, 0xA0000, 0x140, 0xCD, ptr 0x4C, 0x4A, 0x13, 1)
   for (iVar2 = 5; iVar2 < 0xB; iVar2++):
     runtime_char_array[iVar2].pCombat_aux_block[0xE] = 0x1A   -- AI behavior table id (chars 5..0xA)
@@ -16645,9 +16645,9 @@ Sequence:
   if (fd2_check_char_is_dead(6) == 0)   // runtime char #6 = ch3 ally swordsman 鐵諾 still alive
     fd2_load_chapter_portraits_and_dump_tmp(2)
     fd2_pan_cursor_and_window(3, 0)
-    fd2_delay_ms(800)               -- ~800ms hold
+    delay(800)               -- ~800ms hold
     fd2_pan_cursor_and_window(3, 0x11)
-    fd2_delay_ms(200)
+    delay(200)
     PUSH 1; PUSH 0x13; PUSH 0x4A; PUSH 0x4C; PUSH 0xCD; PUSH 0x140; PUSH 0xA0000; PUSH page=4; PUSH [data_fd2_current_chapter_text]
     CALL fd2_display_dialog_scene; ADD ESP, 0x24
   RET
@@ -16880,12 +16880,12 @@ Stack frame 0x10 (__CHK). Param_count is recorded as 0 in fn metadata but body r
 Chapter event handler — dispatch idx 0x1B from per-event handler table at 0x51B91. Triggered in chapter 8 across multiple turns (turn-event slots 0-5: turns 2, 3, 4, 5, 6, 7, all phase 0). Category: cinematic, no dialog.
 Sequence:
   fd2_pan_cursor_and_window(8, 2)
-  __delay_thunk_375b2(100)                              -- ~100ms hold
+  delay(100)                              -- ~100ms hold
   fd2_load_chapter_portraits_and_dump_tmp(data_fd2_battle_turn_counter)   -- portrait set selected by the battle turn counter (advances per turn)
-  __delay_thunk_375b2(100)
+  delay(100)
   return.
 Effect: ch8 every-turn (turns 2-7) — pan to (8,2), 100ms hold, swap portrait set keyed off data_fd2_battle_turn_counter (@0x53BEF, the battle turn counter), 100ms hold. The portrait set rotates because fd2_run_full_turn_cycle increments the turn counter at the start of every new player turn; each turn's snapshot passes a different value as the portrait loader's target_race_id, picking a different portrait pose to create an animated NPC sequence.
-The final 100ms hold is emitted in the binary as "PUSH 0x64; JMP 0x353D1": a tail-jump into the shared CALL __delay_thunk_375b2 / ADD ESP,4 / RET tail of fd2_delay_400ms_via_idle_thunk (0x353CC..0x353D9). The borrowed tail does the cdecl 4-byte cleanup + RET.
+The final 100ms hold is emitted in the binary as "PUSH 0x64; JMP 0x353D1": a tail-jump into the shared CALL delay / ADD ESP,4 / RET tail of fd2_delay_400ms (0x353CC..0x353D9). The borrowed tail does the cdecl 4-byte cleanup + RET.
 Stack frame 0xC (__CHK). void __cdecl(uint event_arg); arg unread.
 
 === 00034a0e [PLATE]
@@ -16943,10 +16943,10 @@ Body:
   tile_event_consumed_flags[0x10]++;                                          // advance race_id batch counter
 
   // 4-corner camera scan (TL -> TR -> BR -> BL) with ~200ms holds -- reveals spawn arrivals at 4 map corners:
-  fd2_pan_cursor_and_window(0,    0);    fd2_delay_ms(200);
-  fd2_pan_cursor_and_window(0xC,  0);    fd2_delay_ms(200);
-  fd2_pan_cursor_and_window(0xC,  0xB);  fd2_delay_ms(200);
-  fd2_pan_cursor_and_window(0,    0xB);  fd2_delay_ms(200);
+  fd2_pan_cursor_and_window(0,    0);    delay(200);
+  fd2_pan_cursor_and_window(0xC,  0);    delay(200);
+  fd2_pan_cursor_and_window(0xC,  0xB);  delay(200);
+  fd2_pan_cursor_and_window(0,    0xB);  delay(200);
 
 The pointer global data_fd2_field_map_tile_event_consumed_flags_ptr holds the base of the
 0x20-byte tile-event consumed-flags block; the batch counter is byte [0x10] of that block.
@@ -16955,7 +16955,7 @@ No dialog / no cutscene trigger -- pure visual transition.
 Activated by chapter 9 turn-event slots 0+1 (race_id 0+1 batch reinforcements).
 
 The final ~200ms hold is reached via "PUSH 0xC8; JMP 0x353D1" into a shared delay tail
-(CALL fd2_delay_ms; ADD ESP,4; RET) -- code-folding layout artifact.
+(CALL delay; ADD ESP,4; RET) -- code-folding layout artifact.
 
 === 00034be2 [PLATE]
 Chapter event handler — dispatch idx 0x20 from per-event handler table at 0x51B91. Triggered in chapter 10 at turn 5 / phase 1 (ch10 turn-event slot 0). Category: dialog only.
@@ -17343,31 +17343,31 @@ dialog inline then JMPs here pre-pushing its own kill-from index.
 Chapter event handler — dispatch idx 0x36 from per-event handler table at 0x51B91. Triggered in chapter 24 at turns 2, 4, 7, 10 (all phase 0; ch24 turn-event slots 0-3). Category: cinematic, no dialog.
 Sequence (establishing-shot 4-corner pan with 400ms holds):
   fd2_load_chapter_portraits_and_dump_tmp(_save_metadata_block)   -- portrait set rotates per turn
-  fd2_pan_cursor_and_window(0, 4);     __delay_thunk_375b2(400)   -- 4-corner pan starting top-left
-  fd2_pan_cursor_and_window(0, 0x16);  __delay_thunk_375b2(400)   -- bottom-left
-  fd2_pan_cursor_and_window(0x1A, 0x18); __delay_thunk_375b2(400) -- bottom-right
-  fd2_pan_cursor_and_window(0x1A, 2);  __delay_thunk_375b2(400)   -- top-right
+  fd2_pan_cursor_and_window(0, 4);     delay(400)   -- 4-corner pan starting top-left
+  fd2_pan_cursor_and_window(0, 0x16);  delay(400)   -- bottom-left
+  fd2_pan_cursor_and_window(0x1A, 0x18); delay(400) -- bottom-right
+  fd2_pan_cursor_and_window(0x1A, 2);  delay(400)   -- top-right
   return.
 Effect: ch24 establishing shot — load portrait set indexed by save_metadata, then sweep camera around the 4 map corners with 400ms holds at each (no dialog).
 Stack frame 0xC (__CHK). No params.
 Class-3 SHARED TAIL at 0x353C4 (L_chapter_event_handler_36_alt_67, +0x67): the last pan-call CALL fd2_pan_cursor_and_window + the final PUSH 0x190 + CALL delay + ADD ESP, 4 + RET tail. Consumer (1): fd2_chapter_event_handler_39__ch26_cinematic — performs its own initial pans then JMPs here for the final pan-and-delay-and-RET.
-NOTE: the address 0x353CC (PUSH 0x190; CALL delay; ADD ESP, 4; RET) is registered as a SEPARATE function entry fd2_delay_400ms_via_idle_thunk @ 0x353CC — handler_36's 4th delay block coincides with that callable. Any caller of fd2_delay_400ms_via_idle_thunk effectively shares the 4-instruction tail of handler_36.
+NOTE: the address 0x353CC (PUSH 0x190; CALL delay; ADD ESP, 4; RET) is registered as a SEPARATE function entry fd2_delay_400ms @ 0x353CC — handler_36's 4th delay block coincides with that callable. Any caller of fd2_delay_400ms effectively shares the 4-instruction tail of handler_36.
 
 === 000353cc [PLATE]
 Fixed 400ms delay wrapper.  No params; void return.
 Body:
   PUSH 0x190 (= 400)
-  CALL fd2_delay_ms @ 0x375b2
+  CALL delay @ 0x375b2
   ADD ESP, 0x4
   RET
-The 400 argument is pushed and cleaned up around the CALL (cdecl); fd2_delay_ms
-forwards it to the Watcom CRT delay(ms), so 400 is the delay in milliseconds.
+The 400 argument is pushed and cleaned up around the CALL (cdecl); delay is
+the Watcom CRT delay(ms), so 400 is the delay in milliseconds.
 Stack frame: none.
 Direct caller: fd2_cinematic_chapter_portrait_dump_with_white_flash @ 0x35822.
 NOTE: the same 4-instruction body (0x353CC..0x353D9) is also reached as the
 fall-through tail of fd2_chapter_event_handler_36__ch24_cinematic @ 0x3535D
 (its 4th 400ms hold); other handlers reproduce this as their own inline
-fd2_delay_ms calls.
+delay calls.
 
 === 000353da [PLATE]
 Chapter event handler — dispatch idx 0x37 from per-event handler table at 0x51B91. Triggered in chapter 25 as tile-step event_type 0x01 (ch25 tile-step slot 0). Category: first-time gated tile-step combat trigger.
@@ -17404,7 +17404,7 @@ Chapter event handler -- dispatch idx 0x39 from per-event handler table at 0x51B
 Sequence:
   fd2_load_chapter_portraits_and_dump_tmp(data_fd2_battle_turn_counter)   -- RAW turn counter (same as ch24 handler, NOT the signed /2 used by ch21/ch22); portrait set rotates per turn
   PUSH 0 (Y); PUSH 9 (X)
-  JMP 0x353C4 -> shared tail (CALL fd2_pan_cursor_and_window; ADD ESP, 8; PUSH 0x190; CALL fd2_delay_ms; ADD ESP, 4; RET) borrowed from fd2_chapter_event_handler_36__ch24_cinematic (host body 0x3535D-0x353CB).
+  JMP 0x353C4 -> shared tail (CALL fd2_pan_cursor_and_window; ADD ESP, 8; PUSH 0x190; CALL delay; ADD ESP, 4; RET) borrowed from fd2_chapter_event_handler_36__ch24_cinematic (host body 0x3535D-0x353CB).
 Effect: ch26 establishing-shot stub -- load turn-indexed portrait set + pan to (9, 0) + 400ms hold. Tail-merge is a binary size optimisation; the functionally-exact source is the portrait load followed by one pan + 400ms hold.
 Stack frame 0xC (__CHK). 1 cdecl param (unread).
 
@@ -17474,12 +17474,12 @@ Despite older naming, param_3 is NOT a chapter number: it is forwarded (MOVZX lo
 Sequence:
   fd2_pan_cursor_and_window(param_1, param_2)
   fd2_load_chapter_portraits_and_dump_tmp(param_3 & 0xFF)
-  fd2_delay_ms(300)                            -- hold the new portrait
+  delay(300)                            -- hold the new portrait
   fd2_set_vga_palette_range_with_add(0, 0xFF, 0xFF)   -- +0xFF on every entry = pure white flash
-  fd2_delay_ms(200)                            -- white screen
+  delay(200)                            -- white screen
   fd2_set_vga_palette_range_with_add(0, 0xFF, 0)      -- restore palette
   fd2_composite_battle_frame(0)
-  fd2_delay_400ms_via_idle_thunk()                    -- 400ms recovery hold (reached by JMP 0x353CC tail-call)
+  fd2_delay_400ms()                    -- 400ms recovery hold (reached by JMP 0x353CC tail-call)
   return.
 Stack frame 0x10 (__CHK).
 
@@ -17695,9 +17695,9 @@ Sequence:
   tile_event_consumed_flags[0x15] = party_member_count - 3                  -- prime another slot for downstream handler
   _tile_event_data_table[+9] = data_fd2_battle_turn_counter                 -- schedule slot +9
   fd2_animate_palette_flash_pulse_white                                     -- 1st white flash
-  __delay_thunk_375b2(400)
+  delay(400)
   fd2_animate_palette_flash_pulse_white                                     -- 2nd white flash
-  __delay_thunk_375b2(400)
+  delay(400)
   for (uStack_8 = 3; uStack_8 < 7; uStack_8++):                             -- 4 paired (flash, dialog) iterations
     fd2_animate_palette_flash_pulse_white
     fd2_display_dialog_scene(_current_chapter_text, page=uStack_8, ...)    -- pages 3, 4, 5, 6 in sequence
@@ -17708,9 +17708,9 @@ Stack frame 0x30 (__CHK). No params.
 === 00035e5a [PLATE]
 Pulse-white palette flash effect. The whole DAC (indices 0..0xFF) is brightened additively toward white, held at peak, then faded back, via the real fd2_set_vga_palette_range_with_add (port 0x3C8/0x3C9 writes).
 
-  Fade UP:   brightness 0..0x3F  (64 steps, fd2_delay_ms(8) each = 512ms)
-  Hold:      fd2_delay_ms(400)   (400ms at peak brightness)
-  Fade DOWN: brightness 0x3E..0  (63 steps, fd2_delay_ms(8) each = 504ms)
+  Fade UP:   brightness 0..0x3F  (64 steps, delay(8) each = 512ms)
+  Hold:      delay(400)   (400ms at peak brightness)
+  Fade DOWN: brightness 0x3E..0  (63 steps, delay(8) each = 504ms)
 
 Total duration ~1.4s. Used for dramatic endgame transitions; all 7 call sites are in the ch29/ch30 endgame cinematics.
 
@@ -18786,14 +18786,14 @@ Signature: size_t __cdecl fwrite(const void *buf, size_t size, size_t count, FIL
 Pool: crt; emit_action: link_vendor_lib (CLIB3S 9.5a resolves at link time).
 
 === 000375b2 [PLATE]
-fd2_delay_ms @ 0x375B2 -- thin millisecond-delay wrapper. Body is a single tail-call
-(JMP) to the Watcom CRT __delay (0x3DCCD). Called via direct CALL from 50+ sites
-game-wide (field menus, dialog/battle/AI/spell animations, save-load, turn cycle).
+delay @ 0x375B2 -- Watcom CRT (CLIB3S) public entry void delay(unsigned milliseconds).
+Body is a single JMP to the CRT worker __delay (0x3DCCD), which reads the
+millisecond count from the caller's stack argument. Library code, not game code:
+it sits between the CRT fwrite (0x3744B) and memset (0x375C0).
 
-Was the emit pipeline's synthetic name __delay_thunk_375b2 (the binary carries no
-symbol here); renamed to fd2_delay_ms and emitted as a real function in
-src/util/misc.c -- void fd2_delay_ms(uint32 ms){ delay(ms); } -- which the compiler
-re-emits as the equivalent tail-call. Tracked in routing.json (target util/misc.c).
+Called directly (PUSH ms; CALL; ADD ESP,4) from game code wherever a fixed pause
+is needed: field menus, dialog / battle / AI / spell animations, save-load, the
+turn cycle. src/ calls the CRT delay() declared in <i86.h>.
 
 === 000375b7 [PRE]
 wlink alignment fill, 9 zero bytes. No xref. Watcom v2 will regenerate equivalent padding on relink.
@@ -20063,7 +20063,7 @@ Callers:
 Pool: crt; emit_action: link_vendor_lib (Watcom CLIB3S 9.5a `delay.obj`).
 
 === 0003dccd [PLATE]
-Watcom CRT public symbol `__delay`. 59B body, callers=70+ (via thunk `__delay_thunk_375b2` @ 0x375b2 from engine animation/cinematic/chapter sites), callees=0.
+Watcom CRT public symbol `__delay`. 59B body, callers=70+ (via the CRT entry `delay` @ 0x375b2, a JMP to here, from engine animation/cinematic/chapter sites), callees=0.
 
 Busy-wait delay calibrated to ms duration. Computes loop count = (ms × calibration_counter @ 0x541b0 + 500) / 1000 (rounding integer division), then DEC ESI loop calling INT 21h AH=2Ch (get system time) each iteration; the INT 21h cost dominates the loop latency. Calibration counter @0x541b0 set at CRT startup by counting INT 21h AH=2C iterations per PIT tick.
 

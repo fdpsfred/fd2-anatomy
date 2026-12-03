@@ -20,7 +20,7 @@ I:0003371a:0	flag_value	fd2_composite_battle_frame 第 1 個參數：不略過�
 I:00033724:0	plain_value	fd2_set_vga_palette_range_with_add 第 3 個參數：亮度增量 0（還原基底色盤）	00033724,0003372d,00033732	agent	三個 PUSH 中最先推入，0x3372D CALL 時位於入口 +0xC，0x33732 ADD ESP,0xC 清除；依 callee 紀錄是加到基底色盤每個分量上的亮度量，0 表示原樣寫回；全畫面法術特效之後把整個色盤寫回基底值	
 I:00033726:0	named_const	`VGA_DAC_LAST_INDEX`	00033726,0003372d	agent	fd2_set_vga_palette_range_with_add 第 2 個參數（入口 +8，最後一個要寫入的色盤索引，包含），與第 1 個參數 0 合起來是整個色盤 【中性寫法】色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面值 0xff，沒有具名常數	
 I:0003372b:0	plain_value	fd2_set_vga_palette_range_with_add 第 1 個參數：色盤第一個索引，值 0	0003372b,0003372d	agent	最後推入，CALL 時位於入口 +4；依 callee 紀錄是第一個要寫入的色盤索引，從色盤開頭開始	
-I:00033735:0	plain_value	fd2_delay_ms 第 1 個參數：等待的毫秒數，值 0x1F4（500）	00033735,0003373a,0003373f	agent	唯一參數，0x3373F ADD ESP,4 清除；依 callee 紀錄是等待的毫秒數；src/ 寫成字面值 500	
+I:00033735:0	plain_value	delay 第 1 個參數：等待的毫秒數，值 0x1F4（500）	00033735,0003373a,0003373f	agent	唯一參數，0x3373F ADD ESP,4 清除；依 CRT 的原型是等待的毫秒數；src/ 寫成字面值 500	
 I:00033742:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字輸出時執行肖像眨眼動畫的旗標），值 1（真）	00033742,00033761	agent	9 次 PUSH 中最先推入，0x33761 CALL 時位於入口 ESP +0x24；依 callee 紀錄是布林旗標	
 I:00033744:0	named_const	`DIALOG_LINE_HEIGHT`	00033744,00033761	agent	0x33761 CALL fd2_display_dialog_scene 的第 8 個參數（入口 +0x20，每行文字的高度），畫面幾何 【中性寫法】對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	
 I:00033746:0	named_const	`DIALOG_TEXT_BG_COLOR`	00033746,00033761	agent	0x33761 CALL fd2_display_dialog_scene 的第 7 個參數（入口 +0x1C，字形背景的色盤索引） 【中性寫法】對話文字的背景填色調色盤索引 0x4A；src/ 寫成字面值 0x4a，沒有具名常數	
@@ -62,16 +62,16 @@ I:00033808:1	named_const	`CURSOR_OVERLAY_NONE`	00033808	agent	MOV dword ptr [0x5
 I:00033812:0	plain_value	fd2_pan_cursor_and_window 第 2 個參數：視窗原點要平移到的目標 Y 座標 0xD（tile 單位）	00033812,00033816,0003381b	agent	先推入，0x33816 CALL 時位於入口 +8，0x3381B ADD ESP,8 清除；依 callee 紀錄與視窗原點 Y 有號比較逐步平移；戰場座標，src/ 以字面值寫出	
 I:00033814:0	plain_value	fd2_pan_cursor_and_window 第 1 個參數：視窗原點要平移到的目標 X 座標 0xE（tile 單位）	00033814,00033816	agent	後推入，CALL 時位於入口 +4；依 callee 紀錄與視窗原點 X 有號比較逐步平移；戰場座標，src/ 以字面值寫出	
 I:0003381e:0	named_const	`1`	0003381e,00033820,00033825	agent	fd2_load_chapter_portraits_and_dump_tmp 的唯一參數（入口 +4，0x33825 ADD ESP,4 清除），依 callee 紀錄每筆出場紀錄 +0x15 byte 等於它時以該紀錄建立戰場角色；群組值是劇情資料的識別碼 【中性寫法】出場群組值 1（fd2_load_chapter_portraits_and_dump_tmp 篩選出場紀錄 +0x15 byte 的值）；src/ 寫成字面值 1，沒有具名常數	
-I:00033828:0	plain_value	fd2_delay_ms 第 1 個參數：等待的毫秒數，值 0xC8（200）	00033828,0003382d,00033832	agent	唯一參數，0x33832 ADD ESP,4 清除；依 callee 紀錄是等待的毫秒數；src/ 寫成字面值 200	
+I:00033828:0	plain_value	delay 第 1 個參數：等待的毫秒數，值 0xC8（200）	00033828,0003382d,00033832	agent	唯一參數，0x33832 ADD ESP,4 清除；依 CRT 的原型是等待的毫秒數；src/ 寫成字面值 200	
 I:00033835:0	named_const	`0xFF`	00033835,00033841,00033846	agent	三個 PUSH 中最先推入，0x33841 CALL 時位於入口 +0xC，0x33846 ADD ESP,0xC 清除；依 callee 紀錄每個分量加上它後以有號比較大於 0x3F 時寫 0x3F，0xFF 讓整個色盤的每個分量都截到最大值 0x3F（全白閃光），是代表「全白」的值而不是比例或計數 【中性寫法】fd2_set_vga_palette_range_with_add 第 3 個參數：使色盤全白的亮度增量 0xFF；src/ 寫成字面值 0xff，沒有具名常數	
 I:0003383a:0	named_const	`VGA_DAC_LAST_INDEX`	0003383a,00033841	agent	fd2_set_vga_palette_range_with_add 第 2 個參數（入口 +8，最後一個要寫入的色盤索引，包含），與第 1 個參數 0 合起來是整個色盤 【中性寫法】色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面值 0xff，沒有具名常數	
 I:0003383f:0	plain_value	fd2_set_vga_palette_range_with_add 第 1 個參數：色盤第一個索引，值 0	0003383f,00033841	agent	最後推入，CALL 時位於入口 +4；依 callee 紀錄是第一個要寫入的色盤索引，從色盤開頭開始	
-I:00033849:0	plain_value	fd2_delay_ms 第 1 個參數：等待的毫秒數，值 0x64（100）	00033849,0003384b,00033850	agent	唯一參數，0x33850 ADD ESP,4 清除；依 callee 紀錄是等待的毫秒數，全白閃光停留 100 毫秒；src/ 寫成字面值 100	
+I:00033849:0	plain_value	delay 第 1 個參數：等待的毫秒數，值 0x64（100）	00033849,0003384b,00033850	agent	唯一參數，0x33850 ADD ESP,4 清除；依 CRT 的原型是等待的毫秒數，全白閃光停留 100 毫秒；src/ 寫成字面值 100	
 I:00033853:0	flag_value	fd2_composite_battle_frame 第 1 個參數：不略過調色盤循環動畫的旗標 0（假）	00033853,00033855,0003385a	agent	唯一參數（入口 +4，0x3385A ADD ESP,4 清除）；依 callee 紀錄為 0 時呼叫 fd2_update_palette_cycle_anim，是布林旗標	
 I:0003385d:0	plain_value	fd2_set_vga_palette_range_with_add 第 3 個參數：亮度增量 0（還原基底色盤）	0003385d,00033866,0003386b	agent	三個 PUSH 中最先推入，0x33866 CALL 時位於入口 +0xC，0x3386B ADD ESP,0xC 清除；依 callee 紀錄 0 表示原樣寫回，結束 0x33841 造成的全白	
 I:0003385f:0	named_const	`VGA_DAC_LAST_INDEX`	0003385f,00033866	agent	fd2_set_vga_palette_range_with_add 第 2 個參數（入口 +8，最後一個要寫入的色盤索引，包含），與第 1 個參數 0 合起來是整個色盤 【中性寫法】色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面值 0xff，沒有具名常數	
 I:00033864:0	plain_value	fd2_set_vga_palette_range_with_add 第 1 個參數：色盤第一個索引，值 0	00033864,00033866	agent	最後推入，CALL 時位於入口 +4；依 callee 紀錄是第一個要寫入的色盤索引，從色盤開頭開始	
-I:0003386e:0	plain_value	fd2_delay_ms 第 1 個參數：等待的毫秒數，值 0x1F4（500）	0003386e,00033873,00033878	agent	唯一參數，0x33878 ADD ESP,4 清除；依 callee 紀錄是等待的毫秒數；src/ 寫成字面值 500	
+I:0003386e:0	plain_value	delay 第 1 個參數：等待的毫秒數，值 0x1F4（500）	0003386e,00033873,00033878	agent	唯一參數，0x33878 ADD ESP,4 清除；依 CRT 的原型是等待的毫秒數；src/ 寫成字面值 500	
 M:00033880:W	struct_field	`runtime_char.facing`	0003387b,00033880	agent	EAX 是 0x3387B 讀出的 `data_fd2_battle_runtime_char_array_ptr` 基底，位移 0x503 = 0x10 × 0x50 + 3，以 byte 寫入；元素固定是角色槽 0x10，+0x03 是面向 【中性寫法】`runtime_char` 第 0x10 個元素 +0x03 `facing`（uint8）：面向	
 I:00033880:1	named_const	`FACING_UP`	00033880	agent	寫進角色槽 0x10 面向欄位的 byte 立即數；面向是 0～3 的方向列舉值，不是計數或座標 【中性寫法】面向值 2（朝上，`runtime_char` +0x03 `facing` 的方向列舉值）；src/ 寫成字面值 2，沒有具名常數	
 M:0003388c:W	struct_field	`runtime_char.facing`	00033887,0003388c	agent	EAX 是 0x33887 重新讀出的 `data_fd2_battle_runtime_char_array_ptr` 基底，位移 0x553 = 0x11 × 0x50 + 3，以 byte 寫入；元素固定是角色槽 0x11，+0x03 是面向 【中性寫法】`runtime_char` 第 0x11 個元素 +0x03 `facing`（uint8）：面向	

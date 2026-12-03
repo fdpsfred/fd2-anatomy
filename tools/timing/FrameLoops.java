@@ -114,8 +114,8 @@ public class FrameLoops extends GhidraScript {
   }
 
   // direct call targets of one instruction: the function entries its CALL references point to,
-  // and the entry of another function a JMP goes to (a tail call, e.g. fd2_delay_ms's JMP to
-  // the CRT's __delay)
+  // and the entry of another function a JMP goes to (a tail call, e.g. the JMP of the CRT's delay
+  // entry to __delay)
   List<Function> callees(Instruction in) {
     List<Function> out = new ArrayList<>();
     boolean call = in.getFlowType().isCall(), jump = in.getFlowType().isJump();

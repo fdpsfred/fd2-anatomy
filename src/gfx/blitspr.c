@@ -310,7 +310,7 @@ void fd2_fill_screen_rect_with_byte(uint32 x, uint32 y, uint32 color,
  *
  * fd2_animate_money_increment and fd2_animate_money_decrement call it once
  * per changing digit in each animation frame, followed by
- * fd2_delay_ms(10); the frame length includes this copy.
+ * delay(10); the frame length includes this copy.
  *
  * Args (cdecl):
  *   dst_buf    - linear address of the top-left destination pixel

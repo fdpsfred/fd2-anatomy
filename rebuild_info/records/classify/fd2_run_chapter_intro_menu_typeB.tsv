@@ -6,7 +6,7 @@ I:0002fcac:0	named_const	`FDOTHER_CAMP_MENU_ATLAS`	0002fcac,0002fcae,0002fcb4,00
 I:0002fcc6:0	plain_value	fd2_blit_indexed_sprite_rle 第 4 個參數：精靈索引 0（背景精靈表的第一張圖）	0002fcc6,0002fcd3	agent	最先推入，是第 4 個參數；第 3 個參數是 0x2FCC8 推入的 EAX（剛載入的資源 0xD 緩衝區），取表中第一個精靈	
 I:0002fcc9:0	named_const	`SCREEN_PITCH`	0002fcc9,0002fcd3	agent	畫面幾何；目的是 0x2FCCE 推入的 VGA 位址 0xA0000 【中性寫法】fd2_blit_indexed_sprite_rle 第 2 個參數（目的列距）：0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	
 I:0002fcce:0	named_const	`SCREEN_BASE`	0002fcce,0002fcd3	agent	fd2_blit_indexed_sprite_rle 第 1 個參數（目的緩衝區基底）；硬體位址 【中性寫法】VGA 顯示記憶體起點 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	
-I:0002fce0:0	plain_value	fd2_delay_ms 第 1 個參數：等待的毫秒數，值 0xC8（200）	0002fce0,0002fce5	agent	背景淡入（0x2FCDB fd2_play_palette_fade_in）後停 200 毫秒	
+I:0002fce0:0	plain_value	delay 第 1 個參數：等待的毫秒數，值 0xC8（200）	0002fce0,0002fce5	agent	背景淡入（0x2FCDB fd2_play_palette_fade_in）後停 200 毫秒	
 I:0002fcfd:0	flag_value	fd2_display_dialog_scene 第 9 個參數：肖像眨眼旗標 1（真）	0002fcfd,0002fd1f	agent	第一個 PUSH 是第 9 個參數；依 callee 紀錄輸出字元時執行肖像眨眼動畫	
 I:0002fcff:0	named_const	`DIALOG_LINE_HEIGHT`	0002fcff,0002fd1f	agent	fd2_display_dialog_scene 第 8 個參數 【中性寫法】遊戲文字的行高 0x13 列	
 I:0002fd01:0	named_const	`DIALOG_TEXT_BG_COLOR`	0002fd01,0002fd1f	agent	fd2_display_dialog_scene 第 7 個參數 【中性寫法】遊戲文字的背景色盤索引 0x4A	
@@ -43,7 +43,7 @@ I:0002fe19:0	named_const	`DIALOG_TEXT_FILL_COLOR`	0002fe19,0002fe33	agent	fd2_di
 I:0002fe1e:0	named_const	`SCREEN_PITCH`	0002fe1e,0002fe33	agent	fd2_display_dialog_scene 第 4 個參數；畫面幾何 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
 I:0002fe23:0	named_const	`PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 138)`	0002fe23,0002fe33	agent	fd2_display_dialog_scene 第 3 個參數（起始輸出位址）；畫面幾何，接在 0x19F 頁的下一行 【中性寫法】下方對話框第二行文字起點的 VGA 位址 0xAAC8C（0xA0000 + 0x8A×0x140 + 0xC，比 0xA94CC 低一個行高 0x13 列）；src/ 寫成字面值 0xaac8c，沒有具名常數	
 I:0002fe28:0	named_const	`GAME_TEXT_LEAVE_BATTLEFIELD_REPLY`	0002fe28,0002fe33	agent	fd2_display_dialog_scene 第 2 個參數（頁編號），第 1 個參數是 0x2FE2D 推入的 `data_fd2_all_game_text_ptr`；assets/text/global_text.md 第 416 頁「那麼請休息吧！」 【中性寫法】遊戲文字頁編號 0x1A0：確認離開後的回應頁；src/ 寫成字面值 0x1a0，沒有具名常數	
-I:0002fe3b:0	plain_value	fd2_delay_ms 第 1 個參數：等待的毫秒數，值 0xC8（200）	0002fe3b,0002fe40	agent	顯示 0x1A0 頁後停 200 毫秒再關閉對話框	
+I:0002fe3b:0	plain_value	delay 第 1 個參數：等待的毫秒數，值 0xC8（200）	0002fe3b,0002fe40	agent	顯示 0x1A0 頁後停 200 毫秒再關閉對話框	
 I:0002fe4d:1	flag_value	函式回傳值 1（真）：結束章節開場選單	0002fe4d,0002fe52,0002ff9e-0002ffa4,0002d2f3,0002d314	agent	JMP 到 0x2FF9E 的尾段直接返回，跳過退場動畫與 0x2FF84 的釋放；唯一呼叫者 fd2_chapter_transition_with_intro 在 0x2D2F3 把 EAX 存進 EBP 當自己的回傳值；其他路徑在 0x2FF9C 以 XOR EAX,EAX 回傳 0，所以是真假值	
 I:0002fe6c:0	flag_value	fd2_display_dialog_scene 第 9 個參數：肖像眨眼旗標 1（真）	0002fe6c,0002fe8e	agent	第一個 PUSH 是第 9 個參數；依 callee 紀錄輸出字元時執行肖像眨眼動畫	
 I:0002fe6e:0	named_const	`DIALOG_LINE_HEIGHT`	0002fe6e,0002fe8e	agent	fd2_display_dialog_scene 第 8 個參數 【中性寫法】遊戲文字的行高 0x13 列	
@@ -59,7 +59,7 @@ I:0002fea5:1	named_const	`MENU_SELECT_CONFIRMED`	0002fea0-0002fea8	agent	等於 
 I:0002feae:0	plain_value	fd2_blit_indexed_sprite_rle 第 4 個參數：精靈索引 0（背景精靈表的第一張圖）	0002feae,0002feb0,0002fec0	agent	最先推入，是第 4 個參數；第 3 個參數是 0x2FEB0 推入的 `data_fd2_ui_menu_screen_sprite_atlas_buf_ptr`；重畫背景蓋掉對話框	
 I:0002feb6:0	named_const	`SCREEN_PITCH`	0002feb6,0002fec0	agent	畫面幾何 【中性寫法】fd2_blit_indexed_sprite_rle 第 2 個參數（目的列距）：0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	
 I:0002febb:0	named_const	`SCREEN_BASE`	0002febb,0002fec0	agent	fd2_blit_indexed_sprite_rle 第 1 個參數；硬體位址 【中性寫法】VGA 顯示記憶體起點 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	
-I:0002fec8:0	plain_value	fd2_delay_ms 第 1 個參數：等待的毫秒數，值 0xC8（200）	0002fec8,0002fecd	agent	接著 0x2FED5 呼叫 fd2_play_palette_fade_to_black	
+I:0002fec8:0	plain_value	delay 第 1 個參數：等待的毫秒數，值 0xC8（200）	0002fec8,0002fecd	agent	接著 0x2FED5 呼叫 fd2_play_palette_fade_to_black	
 I:0002feda:1	plain_value	退場動畫畫格計數 EBX 的初值 10	0002feda,0002fee4,0002ff7b-0002ff7e	agent	EBX 從 10 遞減到 0（TEST/JGE），共 11 畫格；同時是插值比例 i/10 的分子，不是陣列長度	
 I:0002fedf:1	plain_value	插值比例 i/10 的除數 10	0002fedf,0002ff1b,0002ff3b	agent	ESI 在兩次 IDIV 當除數，(表值 − 中心)×i/10 使姿勢中心由目標位置漸回畫面中心；公式中的比例	
 I:0002feeb:1	compiler_idiom	i×9 的乘法分解：SHL 3 得 ×8 再加回 EBX	0002fee9-0002fef5	agent	原始碼是 0x80 − i×9（每畫格步長變化 9 是公式係數）；移位數 3 沒有原始碼數值對應	

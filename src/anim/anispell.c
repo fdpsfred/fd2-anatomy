@@ -81,7 +81,7 @@ void fd2_play_ani_file_animation_sequence(uint32 /* enum ani_animation */ anim_i
         if (anim_idx == ANI_TITLE_MENU_REVEAL && frame_iter == 0) {
             fd2_play_sfx_with_handle(sfx_buf, 0, 1);
         }
-        fd2_delay_ms(per_frame_delay);
+        delay(per_frame_delay);
         if (skip_on_key_flag != 0) {
             if (fd2_check_keyboard_buffer_nonempty()) break;
         }
@@ -332,7 +332,7 @@ void fd2_play_class_promotion_cinematic(uint32 promoting_char_idx, uint32 target
     /* Phase 3 — additive palette flash burst (20 steps, 10ms each). */
     for (flash_iter = 0; flash_iter < 0x14; flash_iter++) {
         fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, flash_iter * 3);
-        fd2_delay_ms(10);
+        delay(10);
     }
 
     /* Phase 4 — swap to the target-class silhouette at the slide-in cap. */
@@ -687,7 +687,7 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
             fd2_blit_indexed_sprite(figani_buf[0], 0, (int)((uint32)work + SCREEN_WIDTH), COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
             fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)work + SCREEN_WIDTH, COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
         }
-        fd2_delay_ms(500);
+        delay(500);
     }
 
     caster_last_frame = *(uint8 *)caster_figani_b - 1;

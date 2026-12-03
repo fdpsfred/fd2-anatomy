@@ -16,7 +16,9 @@ workspace/classify_run/plan/, must be inside workspace/):
    directory and the total. classify.wf.js loads it with workflow({scriptPath}).
 
 A committed unit that is not a unit of this worklist stops the plan: the units changed under
-committed work. Nothing here classifies anything.
+committed work. The exception is a unit the retired log names (tools/rewrite_run/rename_log.py:
+its function turned out to be library code and is no game function any more); a retired unit that
+is still a unit of the worklist stops the plan too. Nothing here classifies anything.
 """
 from __future__ import annotations
 
@@ -56,12 +58,15 @@ def read_units(path: Path) -> list[dict]:
 
 
 def plan(out: Path, after_vocabulary: bool = False, more_groups=None,
-         renames: list[tuple[str, str]] | None = None) -> dict:
+         renames: list[tuple[str, str]] | None = None,
+         retired: list[tuple[str, str]] | None = None) -> dict:
     """after_vocabulary: roll-call the records the way they are roll-called after the vocabulary
     design (--overlap --transcribed), for tools/rewrite_run/plan.py; stage 1 itself runs without.
     more_groups: called with the roll-call's facts, returns further groups for tools/worklist/ (a
     judge's record read by the caller: tools/rewrite_run/plan.py's register-state groups). A
-    committed stage-1 unit that now lies inside the unit of such a group is not a stray."""
+    committed stage-1 unit that now lies inside the unit of such a group is not a stray.
+    renames, retired: the rename log and the retired log of tools/rewrite_run/rename_log.py (read
+    from the checkout when None; tests pass their own)."""
     out = out.resolve()
     if not out.is_relative_to(REPO / "workspace"):
         raise SystemExit(f"--out must be inside {REPO / 'workspace'}: {out}")
@@ -97,7 +102,10 @@ def plan(out: Path, after_vocabulary: bool = False, more_groups=None,
     names = {u["unit"] for u in units}
     done = U.committed_units(REPO)
     regrouped = {m for u in units if any(f in u["members"] for g in more for f in g) for m in u["members"]}
-    stray = [d for d in done if d not in names and d not in regrouped]
+    retired = {u for u, _ in (rename_log.read_retired(REPO) if retired is None else retired)}
+    if retired & names:
+        raise SystemExit(f"{rename_log.RETIRED.as_posix()} lists units of this worklist: {sorted(retired & names)}")
+    stray = [d for d in done if d not in names and d not in regrouped and d not in retired]
     if stray:
         raise SystemExit(f"committed units that are not units of this worklist: {stray}")
     data = {"total": len(units), "worklist": wl.relative_to(REPO).as_posix(), "done": done, "units": units}

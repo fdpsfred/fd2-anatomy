@@ -57,7 +57,7 @@ I:000236ce:1	plain_value	`data_fd2_battle_cursor_world_y` 寫 0x22（游標世�
 I:000236d8:1	plain_value	`data_fd2_battle_cursor_screen_x` 寫 0（游標在視窗內的欄）	000236d8	agent	游標世界 X 等於視窗原點 X，所以視窗內的欄是 0；畫面座標，src/ 以字面值寫出
 I:000236e2:1	plain_value	`data_fd2_battle_cursor_screen_y` 寫 0（游標在視窗內的列）	000236e2	agent	游標世界 Y 等於視窗原點 Y，所以視窗內的列是 0；畫面座標，src/ 以字面值寫出
 I:000236ec:0	flag_value	fd2_composite_battle_frame 第 1 個參數，值 1（真：略過調色盤循環動畫的推進）	000236ec,000236ee,000236f3	agent	0x236EE CALL 時位於入口 +4，0x236F3 ADD ESP,4 清除；依 callee 紀錄是當布林用的旗標，不為 0 時不呼叫 fd2_update_palette_cycle_anim
-I:000236fb:0	plain_value	fd2_delay_ms 第 1 個參數：等待的毫秒數，值 0xC8（200）	000236fb,00023700,00023705	agent	0x23700 CALL fd2_delay_ms 的唯一參數，0x23705 ADD ESP,4 清除；依 callee 紀錄是等待的毫秒數，淡入後停頓 200 毫秒再顯示對話
+I:000236fb:0	plain_value	delay 第 1 個參數：等待的毫秒數，值 0xC8（200）	000236fb,00023700,00023705	agent	0x23700 CALL delay 的唯一參數，0x23705 ADD ESP,4 清除；依 CRT 的原型是等待的毫秒數，淡入後停頓 200 毫秒再顯示對話
 I:00023708:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字輸出時執行肖像眨眼動畫的旗標），值 1（真）	00023708,00023727,0002372c	agent	9 次 PUSH 中最先推入，0x23727 CALL 時位於入口 +0x24，0x2372C ADD ESP,0x24 清除；依 callee 紀錄是布林旗標
 I:0002370a:0	named_const	`DIALOG_LINE_HEIGHT`	0002370a,00023727	agent	0x23727 CALL fd2_display_dialog_scene 的第 8 個參數（入口 +0x20，每行文字的高度），畫面幾何，與其他章節對話呼叫相同 【中性寫法】對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數
 I:0002370c:0	named_const	`DIALOG_TEXT_BG_COLOR`	0002370c,00023727	agent	0x23727 CALL fd2_display_dialog_scene 的第 7 個參數（入口 +0x1C，字形背景的色盤索引） 【中性寫法】對話文字的背景填色調色盤索引 0x4A；src/ 寫成字面值 0x4a，沒有具名常數

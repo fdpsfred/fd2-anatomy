@@ -1,0 +1,2 @@
+unit	reason
+fd2_delay_ms	0x375B2 是 CRT（CLIB3S）的 delay 進入點，不是遊戲函式：Ghidra 改名為 delay，src/ 直接呼叫 CRT 的 delay（第 82 張）

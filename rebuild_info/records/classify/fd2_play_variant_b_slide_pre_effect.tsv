@@ -25,8 +25,8 @@ I:00021f68:1	named_const	`WORK_AREA_VIEW_OFFSET`	00021f63,00021f68,00021f6d,0002
 I:00021f6e:0	named_const	`SCREEN_PITCH`	00021f6e,00021f78	agent	fd2_blit_rectangle 第 2 個參數 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
 I:00021f73:0	named_const	`SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET`	00021f73,00021f78	agent	fd2_blit_rectangle 第 1 個參數 【中性寫法】VGA 畫面中戰場視窗左上角的線性位址 0xA0504（0xA0000 + 第 4 列 × 0x140 + 第 4 欄）；src/ 寫成字面值 0xa0504，沒有具名常數	
 S:00021f80:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：第一階段每畫格半徑的增量	00021f80	agent	ESP 為入口 −0x18，+0x20 得 +8；加到 ESI	
-I:00021f84:0	plain_value	每畫格等待 5 毫秒	00021f84,00021f86	agent	fd2_delay_ms(0x375B2) 的毫秒數	
-I:00021f93:0	plain_value	兩個階段之間等待 200 毫秒	00021f93,00021f98	agent	fd2_delay_ms 的毫秒數	
+I:00021f84:0	plain_value	每畫格等待 5 毫秒	00021f84,00021f86	agent	delay(0x375B2) 的毫秒數	
+I:00021f93:0	plain_value	兩個階段之間等待 200 毫秒	00021f93,00021f98	agent	delay 的毫秒數	
 S:00021fa0:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：半徑增量	00021fa0	agent	ESP 為入口 −0x18，+0x20 得 +8；ESI 減回一次增量，第二階段固定用這個半徑	
 I:00021fa4:1	plain_value	第二階段的起始畫格 3（數到 9，共 7 格）	00021fa4,0002201e,0002201f,00022022	agent	EBX 也是重對應表位移表的索引	
 M:00021fb3:R	array_elem	`data_fd2_tile_anim_table_base`（0x53A6D）資料 +0x06 起每項 4 byte 的位移表第 EBX 項：第 EBX 畫格的色彩重對應表相對資料起點的位移	00021fab-00021fb3,00021fb7,00021fb9	agent	加上資料起點存框架 −0x18	
@@ -42,7 +42,7 @@ I:00021ff2:0	named_const	`WORK_AREA_PITCH`	00021ff2,0002200c	agent	fd2_blit_rect
 I:00021ffc:1	named_const	`WORK_AREA_VIEW_OFFSET`	00021ff7,00021ffc,00022001,0002200c	agent	fd2_blit_rectangle 第 3 個參數 【中性寫法】工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	
 I:00022002:0	named_const	`SCREEN_PITCH`	00022002,0002200c	agent	fd2_blit_rectangle 第 2 個參數 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
 I:00022007:0	named_const	`SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET`	00022007,0002200c	agent	fd2_blit_rectangle 第 1 個參數 【中性寫法】VGA 畫面中戰場視窗左上角的線性位址 0xA0504（0xA0000 + 第 4 列 × 0x140 + 第 4 欄）；src/ 寫成字面值 0xa0504，沒有具名常數	
-I:00022014:0	plain_value	每畫格等待 5 毫秒	00022014,00022016	agent	fd2_delay_ms 的毫秒數	
+I:00022014:0	plain_value	每畫格等待 5 毫秒	00022014,00022016	agent	delay 的毫秒數	
 I:0002201f:1	plain_value	第二階段的畫格上限 10（不含）	0002201f,00022022	agent	EBX 從 3 到 9	
 I:0002202d:0	flag_value	不略過調色盤循環動畫的旗標 0（假）	0002202d,0002202f	agent	fd2_composite_battle_frame 第 1 個參數	
-I:00022037:0	plain_value	結束前等待 200 毫秒	00022037,0002203c	agent	fd2_delay_ms 的毫秒數；之後 JMP 到共用尾段 0x10B43 清掉這個參數	
+I:00022037:0	plain_value	結束前等待 200 毫秒	00022037,0002203c	agent	delay 的毫秒數；之後 JMP 到共用尾段 0x10B43 清掉這個參數	

@@ -26,7 +26,6 @@ fd2_composite_battle_tile_map
 fd2_cursor_move_down
 fd2_cursor_move_right
 fd2_decode_dialog_pixel_byte
-fd2_delay_ms
 fd2_dpmi_alloc_dos_memory
 fd2_dpmi_free_dos_memory
 fd2_dpmi_lock_region

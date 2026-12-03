@@ -420,37 +420,19 @@ void fd2_pin_required_char_to_party_slot1(uint32 char_id)
 }
 
 /* ----------------------------------------------------------------
- * fd2_delay_ms @ 0x375B2  (50+ callers, game-wide)
- *
- * Thin millisecond-delay wrapper: the binary's body is a single tail-call
- * (JMP) to the Watcom CRT __delay (0x3DCCD). Called directly from across the
- * game (field menus, dialog / battle / AI / spell animations, save-load, the
- * turn cycle) wherever a fixed pause is needed; e.g. fd2_delay_ms(0x50) ~ 80ms.
- *
- * The emit pipeline had carried this as a synthetic address-suffixed thunk name
- * (__delay_thunk_375b2; the binary has no symbol at 0x375B2); renamed to
- * fd2_delay_ms and restored here as a real function. The delay(ms) call re-emits
- * the equivalent CRT tail-call.
- * ---------------------------------------------------------------- */
-void fd2_delay_ms(uint32 ms)
-{
-    delay(ms);
-}
-
-/* ----------------------------------------------------------------
  * fd2_delay_400ms @ 0x353CC  (1 caller)
  *
- * Fixed 400ms delay wrapper: PUSH 0x190 (=400); CALL fd2_delay_ms;
+ * Fixed 400ms delay wrapper: PUSH 0x190 (=400); CALL delay;
  * ADD ESP,4; RET. No params, void return. The 400 argument is pushed
- * and cleaned up around the call (cdecl); fd2_delay_ms forwards it to
- * the Watcom CRT delay(ms), so 400 is the delay duration in milliseconds.
+ * and cleaned up around the call (cdecl); delay is the Watcom CRT
+ * delay(ms) @ 0x375B2, so 400 is the delay duration in milliseconds.
  *
  * Caller: fd2_cinematic_chapter_portrait_dump_with_white_flash @ 0x35822.
  * (The same 4-instruction body is also reached as the fall-through tail of
  * fd2_chapter_event_handler_36__ch24_cinematic @ 0x3535D, which the other
- * handlers reproduce as their own inline fd2_delay_ms calls.)
+ * handlers reproduce as their own inline delay calls.)
  * ---------------------------------------------------------------- */
 void fd2_delay_400ms(void)
 {
-    fd2_delay_ms(400);
+    delay(400);
 }

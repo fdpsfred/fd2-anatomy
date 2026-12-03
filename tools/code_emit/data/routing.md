@@ -206,7 +206,7 @@ python -c "import json; d=json.load(open('tools/code_emit/data/routing.json')); 
    0 callers，CRT-style atomic swap primitives。保留在 misc utilities。
 
 9. **`fd2_delay_400ms` → util/misc.c**
-   Simple delay wrapper (PUSH 400, CALL __delay_thunk)。被 cinematic functions 呼叫。
+   Simple delay wrapper (PUSH 400, CALL the CRT's delay)。被 cinematic functions 呼叫。
 
 10. **`fd2_battle_reset_tile_transient_state` → save/save.c**
     與 save_compute_checksum / save_crypt_buffer 同屬 save 資料處理 pipeline。

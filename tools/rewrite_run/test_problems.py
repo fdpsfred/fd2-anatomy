@@ -179,6 +179,15 @@ class Ledger(unittest.TestCase):
         (self.repo / C.RENAMES).write_bytes(lf.replace(b"\n", b"\r\n"))
         self.assertEqual(C.read_renames(self.repo), rn)
         (self.repo / C.RENAMES).write_bytes(lf)
+        # the retired log: units whose function is no game function any more
+        self.assertEqual(C.read_retired(self.repo), [])
+        (self.repo / C.RETIRED).write_bytes(b"unit\treason\r\nfd2_a\tlibrary code\r\n")
+        self.assertEqual(C.read_retired(self.repo), [("fd2_a", "library code")])
+        (self.repo / C.RETIRED).unlink()
+        for bad in ("unit\treason", "a\tb\n", "unit\treason\nfd2_a\n", "unit\treason\nfd2_a\t \n",
+                    "unit\treason\n\tr\n", "unit\treason\nfd2_a\tr\nfd2_a\ts\n"):
+            with self.assertRaises(ValueError, msg=repr(bad)):
+                C.parse_retired(bad)
         # a log that is not a continuation of the base's log is refused
         (self.repo / C.RENAMES).write_text("old\tnew\nfd2_q\tfd2_r\n", encoding="utf-8", newline="\n")
         with self.assertRaises(ValueError):

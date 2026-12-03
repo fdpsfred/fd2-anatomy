@@ -6,9 +6,9 @@
     "total_input": 131,
     "auto_pass": 102,
     "conflict_resolved": 3,
-    "manual_pass": 36,
+    "manual_pass": 37,
     "rejected": 3,
-    "in_lookup": 198,
+    "in_lookup": 199,
     "byte_match": 56
   },
   "by_address": {
@@ -713,6 +713,39 @@
         }
       ],
       "source_summary": "CLIB3S:9.5a+9.5b+9.5c"
+    },
+    "000375b2": {
+      "name": "delay",
+      "current_name": "delay",
+      "body_size": 5,
+      "source_obj": "672cb04276fb_delayxib.obj",
+      "verified": "manual",
+      "aliases": [],
+      "score": 0.0,
+      "source_libs": [
+        {
+          "version": "9.5",
+          "lib": "CLIB3S",
+          "module": "delayxib"
+        },
+        {
+          "version": "9.5a",
+          "lib": "CLIB3S",
+          "module": "delayxib"
+        },
+        {
+          "version": "9.5b",
+          "lib": "CLIB3S",
+          "module": "delayxib"
+        },
+        {
+          "version": "9.5c",
+          "lib": "CLIB3S",
+          "module": "delayxib"
+        }
+      ],
+      "source_summary": "CLIB3S:9.5+9.5a+9.5b+9.5c",
+      "notes": "Watcom CRT public entry delay(unsigned milliseconds): a single JMP to __delay @ 0x3DCCD. Not reported by FidDB (5-byte body). delayxib.obj's _TEXT LEDATA is E9 + a self-relative FIXUPP to EXTDEF __delay, with PUBDEF delay at offset 0; the module also carries the XI init-table entry (priority 0x20) for __delay_init. The module is byte-identical in CLIB3S 9.5/9.5a/9.5b/9.5c. In FD2.LE it follows fwrite (0x3744B) as it does in the rebuild's link order; game code calls it from 184 sites."
     },
     "000375c0": {
       "name": "memset",
@@ -6488,6 +6521,9 @@
     ],
     "__cvt": [
       "0004d616"
+    ],
+    "delay": [
+      "000375b2"
     ],
     "__delay": [
       "0003dccd"

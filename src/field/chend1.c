@@ -69,23 +69,23 @@ void fd2_chapter_02_end(void)
 
     fd2_pan_cursor_and_window(0xe, 2);
     fd2_load_chapter_portraits_and_dump_tmp(4);
-    fd2_delay_ms(100);
+    delay(100);
     fd2_cutscene_event_trigger(0xe);
 
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 8, SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
                              DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
-    fd2_delay_ms(200);
+    delay(200);
     fd2_cutscene_event_trigger(0xf);
 
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 9, SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
                              DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
-    fd2_delay_ms(200);
+    delay(200);
     fd2_pan_cursor_and_window(0xe, 1);
-    fd2_delay_ms(200);
+    delay(200);
     fd2_cutscene_event_trigger(0x10);
-    fd2_delay_ms(200);
+    delay(200);
 
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 10, SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
                              DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
@@ -478,7 +478,7 @@ void fd2_chapter_10_end(void)
 
     fd2_composite_battle_frame(1);
     fd2_play_palette_fade_in();
-    fd2_delay_ms(200);
+    delay(200);
 
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 4, SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
                              DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);

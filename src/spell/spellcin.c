@@ -126,7 +126,7 @@ void fd2_cast_earthquake_spell_with_screen_shake(
         }
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH, buf_table[i % (int)EARTHQUAKE_TREMOR_CYCLE] + WORK_AREA_VIEW_OFFSET,
             WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
-        fd2_delay_ms(10);
+        delay(10);
     }
 
     free(buf0);
@@ -477,7 +477,7 @@ void fd2_execute_aoe_spell_with_caster_portrait_radial_scatter(
             }
         }
 
-        fd2_delay_ms(10);
+        delay(10);
     }
 
     return;
@@ -554,10 +554,10 @@ void fd2_play_variant_b_slide_pre_effect(int offset0, int step)
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
             (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
         offset0 += step;
-        fd2_delay_ms(5);
+        delay(5);
     }
 
-    fd2_delay_ms(200);
+    delay(200);
 
     /* slide-UP: radius held at (offset0 - step) for all 7 frames */
     for (frame_iter = 3; frame_iter < 10; frame_iter++) {
@@ -570,12 +570,12 @@ void fd2_play_variant_b_slide_pre_effect(int offset0, int step)
             (uint32)(offset0 - step), 0, BATTLE_VIEW_HEIGHT, (int)sprite_addr);
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
             (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
-        fd2_delay_ms(5);
+        delay(5);
     }
 
     free((void *)snapshot);
     fd2_composite_battle_frame(0);
-    fd2_delay_ms(200);
+    delay(200);
     return;
 }
 
@@ -622,7 +622,7 @@ void fd2_play_variant_b_slide_pre_effect(int offset0, int step)
  *   // top edge (dst_tile_y == origin_y).
  *   for i in 0..row_count-1:
  *     memmove(fb_dst_row, src_row, 0x18);
- *     fb_dst_row += 0x140;  src_row += 0x1C8;  fd2_delay_ms(10);
+ *     fb_dst_row += 0x140;  src_row += 0x1C8;  delay(10);
  *
  *   fd2_animate_warp_in_expand(dst_tile_x, dst_tile_y, snapshot, src_x, src_y,
  *                              warp_in_sprite, radius);
@@ -714,7 +714,7 @@ void fd2_animate_warp_teleport_char(uint32 char_slot, uint32 new_pos_x,
         memmove((void *)fb_dst_row, (void *)src_row, TILE_SIZE);
         fb_dst_row = fb_dst_row + SCREEN_PITCH;
         src_row = src_row + WORK_AREA_PITCH;
-        fd2_delay_ms(10);
+        delay(10);
     }
 
     fd2_animate_warp_in_expand(dst_tile_x, dst_tile_y, snapshot,
@@ -840,7 +840,7 @@ int fd2_animate_warp_out_collapse(int tile_x, int tile_y, void *snapshot,
             BATTLE_VIEW_HEIGHT, sprite_addr);
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
             (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
-        fd2_delay_ms(10);
+        delay(10);
     }
 
     fd2_wait_n_bios_ticks(1);
@@ -939,15 +939,15 @@ void fd2_animate_warp_in_expand(uint32 dst_tile_x, uint32 dst_tile_y,
  *     fd2_blit_rectangle(0xA0504, 0x140, large_game_state_buffer+0x8088,
  *                        0x1C8, 0x138, 0xC0);
  *     radius += radius_increment;
- *     fd2_delay_ms(5);
+ *     delay(5);
  *
  *   free(snapshot);
- *   fd2_delay_ms(500);                           // long hold for impact
+ *   delay(500);                           // long hold for impact
  *
  *   // palette flash fade-in (brightness 0 -> 0x3E in steps of 2):
  *   for brightness = 0; brightness < 0x40; brightness += 2:
  *     fd2_set_vga_palette_range_with_add(0, 0xFF, brightness);
- *     fd2_delay_ms(4);
+ *     delay(4);
  *
  *   fd2_load_status_effect_sfx();                       // re-arm SFX bank for next use
  *
@@ -1001,15 +1001,15 @@ void fd2_cast_screen_wide_spell_with_fade(uint32 epicenter_tile_x,
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
             (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
         radius += radius_increment;
-        fd2_delay_ms(5);
+        delay(5);
     }
 
     free((void *)snapshot);
-    fd2_delay_ms(500);
+    delay(500);
 
     for (brightness = 0; (int)brightness < (int)VGA_DAC_LEVEL_COUNT; brightness += 2) {
         fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, brightness);
-        fd2_delay_ms(4);
+        delay(4);
     }
 
     fd2_load_status_effect_sfx();
@@ -1550,7 +1550,7 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
             (uint32)((uint8 *)&palette_R)[palette_offset],
             (uint32)((uint8 *)&palette_G)[palette_offset],
             (uint32)((uint8 *)&palette_B)[palette_offset]);
-        fd2_delay_ms(6);
+        delay(6);
     }
 
     fd2_play_sfx_with_handle((uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr,

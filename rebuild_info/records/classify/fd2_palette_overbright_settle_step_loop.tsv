@@ -1,5 +1,5 @@
 key	class	target	basis	judge	note	range
-S:0002505e:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：每個亮度步驟後的等待毫秒數	0002505c,0002505d,0002505e,00025078,00025079	agent	PUSH EBX、PUSH ESI 後 ESP 為入口 −8，[ESP+0x10] 即入口 +8；存在 ESI 後每次迴圈原封以 PUSH 傳給 fd2_delay_ms 當等待毫秒數	
+S:0002505e:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：每個亮度步驟後的等待毫秒數	0002505c,0002505d,0002505e,00025078,00025079	agent	PUSH EBX、PUSH ESI 後 ESP 為入口 −8，[ESP+0x10] 即入口 +8；存在 ESI 後每次迴圈原封以 PUSH 傳給 delay 當等待毫秒數	
 S:00025062:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：起始亮度增量，迴圈計數的初值	0002505c,0002505d,00025062,00025068,00025070,00025081-00025084	agent	[ESP+0xC] 即入口 +4；存在 EBX，每次迴圈以第 3 個參數傳給 fd2_set_vga_palette_range_with_add 當亮度量，之後 DEC EBX，以有號 JGE 在 EBX ≥ 0 時繼續，所以從初值遞減到 0（含）	
 I:00025069:0	named_const	`VGA_DAC_LAST_INDEX`	00025069,00025070	agent	以第 2 個參數傳給 fd2_set_vga_palette_range_with_add，依其紀錄是要寫入的最後一個色盤索引（包含）；與第 1 個參數 0 合起來是整個 256 色 DAC 範圍，等於色盤長度減 1 【中性寫法】VGA DAC 最後一個色盤索引 0xFF（256 色色盤的最後一項）	
 I:0002506e:0	plain_value	第一個色盤索引 0（整個範圍的起點）	0002506e,00025070	agent	以第 1 個參數傳給 fd2_set_vga_palette_range_with_add，依其紀錄是第一個要寫入的色盤索引；0 是範圍起點的字面值	

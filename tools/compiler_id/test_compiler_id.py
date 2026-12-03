@@ -462,7 +462,7 @@ class Unit(unittest.TestCase):
         self.assertEqual(asmdecl.decl_rollcall(self.orig, rows), [])
         self.assertIn("missing " + rows[0]["func"], asmdecl.decl_rollcall(self.orig, rows[1:]))
         self.assertTrue(any("not a hand-assembly" in b for b in
-                            asmdecl.decl_rollcall(self.orig, rows + [dict(rows[0], func="fd2_delay_ms")])))
+                            asmdecl.decl_rollcall(self.orig, rows + [dict(rows[0], func="fd2_delay_400ms")])))
         with tempfile.TemporaryDirectory() as d:        # headers without the lines: every row is reported
             inc = Path(d)
             for hfile in (build_fd2.SRC / "include").glob("*.h"):

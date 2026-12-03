@@ -224,7 +224,7 @@ void fd2_setup_chars_and_camera_for_intro(uint32 pX_byte_array,
 
     fd2_composite_battle_frame(1);
     fd2_play_palette_fade_in();
-    fd2_delay_ms(200);
+    delay(200);
 }
 
 /* ----------------------------------------------------------------

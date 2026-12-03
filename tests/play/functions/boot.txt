@@ -6,7 +6,6 @@ fd2_ani_decoder_decode_frame_bytes
 fd2_ani_decoder_set_target_buffer
 fd2_check_keyboard_buffer_nonempty
 fd2_clear_keyboard_buffer
-fd2_delay_ms
 fd2_dpmi_alloc_dos_memory
 fd2_dpmi_free_dos_memory
 fd2_dpmi_lock_region

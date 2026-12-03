@@ -13,7 +13,7 @@
 - 否：入口是 `PUSH 0x24` 加 `CALL __CHK` 的編譯器序言，保存 EBX/ESI 後是一般的 cdecl 呼叫與 `ADD ESP` 清除；結束時 PUSH ESI、CALL free 後以 JMP 跳到 0x14B72 與 fd2_collect_unmarked_tile_positions 共用的編譯器尾段（此時 ESP 同為入口 −0xC）。依據：0001cac7, 0001cacc, 0001cad1, 0001cad2, 0001cb89-0001cb8f, 00014b72
 
 ## 時序敏感
-- 否：閃爍是 4 輪、每輪兩次「fd2_blit_rectangle 把整個戰場視窗複製到 VGA 後 fd2_delay_ms(0x5A)」，本體在兩次等待之間自己只執行固定幾條 PUSH、MOV/LEA、CALL 與 ADD ESP，畫面複製的耗時屬於另外認定的 fd2_blit_rectangle；兩次合成畫面與 malloc 只在迴圈之前各執行一次。依據：0001cad3-0001cb0f, 0001cb11-0001cb7d
+- 否：閃爍是 4 輪、每輪兩次「fd2_blit_rectangle 把整個戰場視窗複製到 VGA 後 delay(0x5A)」，本體在兩次等待之間自己只執行固定幾條 PUSH、MOV/LEA、CALL 與 ADD ESP，畫面複製的耗時屬於另外認定的 fd2_blit_rectangle；兩次合成畫面與 malloc 只在迴圈之前各執行一次。依據：0001cad3-0001cb0f, 0001cb11-0001cb7d
 
 ## 計算類函式
 - 否：只預先合成兩版畫面、在兩者之間輪流複製到 VGA 並等待，不計算遊戲數值。依據：0001cad3-0001cb8f

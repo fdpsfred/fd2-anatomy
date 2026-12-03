@@ -34,7 +34,7 @@ I:0002053b:1	named_const	`ANI_TITLE_MENU_REVEAL`	0002053b,00020540,00020542,0002
 S:0002053b:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：ANI.DAT 動畫編號	0002053b	agent	ESP 為入口 −0x24，+0x28 得 +4	
 I:00020546:0	plain_value	播放次數 1	00020546,0002054d	agent	fd2_play_sfx_with_handle 第 3 個參數；第 2 個參數是 ESI（畫格計數，此時為 0，即樣本 0）	
 S:00020549:R	local_var	框架 −0x18：開場音效庫指標	00020546,00020548,00020549,0002054d	agent	兩個 PUSH 後 ESP 為入口 −0x2C，+0x14 得 −0x18；fd2_play_sfx_with_handle 第 1 個參數	
-S:00020555:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：每畫格等待的毫秒數	00020555,00020559	agent	ESP 為入口 −0x24，+0x2C 得 +8；原樣傳給 fd2_delay_ms（0x375B2），單位是毫秒	
+S:00020555:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：每畫格等待的毫秒數	00020555,00020559	agent	ESP 為入口 −0x24，+0x2C 得 +8；原樣傳給 delay（0x375B2），單位是毫秒	
 I:00020561:1	plain_value	與 0 比較（按鍵中止旗標為假）	00020561,00020566	agent	旗標為 0 時不檢查鍵盤緩衝區	
 S:00020561:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：非 0 時有按鍵就提前結束	00020561,00020566,00020568,0002056f	agent	ESP 為入口 −0x24，+0x30 得 +0xC	
 S:00020571:R	local_var	框架 −0x1C：0x300 byte 調色盤緩衝區指標	00020571,00020575	agent	ESP 為入口 −0x24，+8 得 −0x1C；以 free 釋放	

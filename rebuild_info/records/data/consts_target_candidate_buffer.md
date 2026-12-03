@@ -73,7 +73,7 @@ enum target_candidate_buffer {
    - `src/battle/btl_aisc.c` 第 531 行：`pTarget_id_buf = (uint32)malloc(100);`（`fd2_ai_score_physical_attack`，0x1437A）
    - `src/ui_menu/menu.c` 第 561 行：`target_ids_buf = (uint32)malloc(100);`（`fd2_player_inline_action_menu_dispatch`，0x18F41）
    - `src/ui_menu/status.c` 第 786 行：`give_buf = (uint32)malloc(100);`（`fd2_item_command_menu_dispatch`，0x1BEB0）
-3. 不改的地方：其他的 100（`fd2_delay_ms(100)`、百分比換算的 `/ 100`、道具編號 100、`src/crt/crt.c` 的 `page_base_table[100]`、`src/spell/spellsel.c` 的 `target_buf[100]` 與 `drops_buf[100]`）；其他大小的 malloc（同函式的 `malloc(0x20)`、`malloc(0x800)` 等）。
+3. 不改的地方：其他的 100（`delay(100)`、百分比換算的 `/ 100`、道具編號 100、`src/crt/crt.c` 的 `page_base_table[100]`、`src/spell/spellsel.c` 的 `target_buf[100]` 與 `drops_buf[100]`）；其他大小的 malloc（同函式的 `malloc(0x20)`、`malloc(0x800)` 等）。
 4. 三個檔都 include `fd2.h`（`src/battle/btl_aisc.c` 第 5 行、`src/ui_menu/menu.c` 第 6 行、`src/ui_menu/status.c` 第 5 行），由它帶入 `battle.h`，不需新增 include。
 5. tests/ 不需修改：本設計只新增名稱，沒有改名；tests/ 中沒有 `malloc(100)`。
 6. 建置後 FD2.EXE 應與套用前逐 byte 相同（`apply.py gate` 應為 identical）。

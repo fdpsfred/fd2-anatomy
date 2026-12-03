@@ -279,7 +279,7 @@ def main():
         "I/O port (outp/inp argument 0)": lambda r: callee(r) in ("outp", "inp", "outpw", "inpw") and r["subject"].endswith("#0"),
         "byte count (malloc/memset/memmove/memcpy size)": lambda r: (callee(r) == "malloc" and r["subject"].endswith("#0")) or
             (callee(r) in ("memset", "memmove", "memcpy") and r["subject"].endswith("#2")),
-        "time (fd2_delay_ms / fd2_wait_n_bios_ticks)": lambda r: callee(r) in ("fd2_delay_ms", "fd2_wait_n_bios_ticks"),
+        "time (delay / fd2_wait_n_bios_ticks)": lambda r: callee(r) in ("delay", "fd2_wait_n_bios_ticks"),
         "subject named *key* (input codes)": lambda r: "key" in r["subject"].lower(),
         "subject named *chapter_id*": lambda r: "chapter_id" in r["subject"],
         "subject named *sfx* / *sequence* (sound)": lambda r: "sfx" in r["subject"].lower() or "sequence" in r["subject"].lower(),

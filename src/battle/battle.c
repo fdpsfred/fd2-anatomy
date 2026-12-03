@@ -961,11 +961,11 @@ int fd2_execute_attack_damage_calculation(int attacker_idx, int defender_idx)
             *(uint8 *)(pDefender + 0x25) =
                 (uint8)((int)rng_val % (int)WEAPON_POISON_TURNS_SPREAD) + WEAPON_POISON_TURNS_MIN;
             fd2_set_full_vga_palette_to_color(1, 0x20, 0);
-            fd2_delay_ms(0x14);
+            delay(0x14);
             fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, 0);
-            fd2_delay_ms(0x28);
+            delay(0x28);
             fd2_set_full_vga_palette_to_color(1, 0x20, 0);
-            fd2_delay_ms(0x14);
+            delay(0x14);
             fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, 0);
         }
     }
@@ -978,11 +978,11 @@ int fd2_execute_attack_damage_calculation(int attacker_idx, int defender_idx)
         rng_val = fd2_advance_rng_state();
         if ((int)(rng_val % 100) < (int)total_crit_pct) {
             fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, VGA_DAC_COMPONENT_MAX);
-            fd2_delay_ms(0x14);
+            delay(0x14);
             fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, 0);
-            fd2_delay_ms(0x28);
+            delay(0x28);
             fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, VGA_DAC_COMPONENT_MAX);
-            fd2_delay_ms(0x14);
+            delay(0x14);
             fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, 0);
             defender_DP = (int)defender_DP / 2;
         }

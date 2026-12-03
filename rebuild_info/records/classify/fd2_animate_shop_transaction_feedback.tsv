@@ -22,14 +22,14 @@ I:0002f593:0	plain_value	fd2_wait_n_bios_ticks 第 1 個參數（要等待的 BI
 I:0002f59e:1	plain_value	畫格計數 EBX 的上限 9（畫 9 個畫格）	0002f573,0002f59d,0002f59e,0002f5a1	agent	EBX 從 0 起每圈加 1，JL 有號比較小於 9 時繼續；動畫畫格數，不是陣列長度	
 I:0002f5a8:0	named_const	`VGA_DAC_LAST_INDEX`	0002f5a8,0002f5af	agent	fd2_set_vga_palette_range_with_add 的第 2 個參數（最後一個要寫入的色盤索引，包含） 【中性寫法】色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面值 0xFF	
 I:0002f5ad:0	plain_value	色盤第一個索引，值 0	0002f5ad,0002f5af	agent	fd2_set_vga_palette_range_with_add 的第 1 個參數（第一個要寫入的色盤索引）；與 0xFF 合起來是整個色盤	
-I:0002f5b7:0	plain_value	fd2_delay_ms 第 1 個參數（等待的毫秒數），值 4	0002f5b7,0002f5b9	agent	加亮每一步之後等待 4 ms，時間長度的字面值	
+I:0002f5b7:0	plain_value	delay 第 1 個參數（等待的毫秒數），值 4	0002f5b7,0002f5b9	agent	加亮每一步之後等待 4 ms，時間長度的字面值	
 I:0002f5c1:1	plain_value	亮度增量 EBX 每步加 2	0002f5a3,0002f5a7,0002f5c1	agent	EBX 從 0 起，以第 3 個參數傳給 fd2_set_vga_palette_range_with_add（加到每個 R、G、B 分量的亮度量）；每步的增幅	
 I:0002f5c4:1	named_const	`VGA_DAC_LEVEL_COUNT`	0002f5c4,0002f5c7	agent	JL 有號比較 EBX 小於 0x40 時繼續；與其他函式的同類加亮迴圈寫法相同 【中性寫法】加亮迴圈的亮度增量上界 0x40：增量取 0～0x3E，等於 VGA DAC 6 bit 分量的級數（上限 0x3F 加 1）；src/ 寫成字面值 0x40	
 I:0002f5c9:0	plain_value	fd2_wait_n_bios_ticks 第 1 個參數（要等待的 BIOS tick 數），值 0xA	0002f5c9,0002f5cb	agent	加亮到最亮後停留 10 個 tick	
 I:0002f5d3:1	named_const	`VGA_DAC_LEVEL_COUNT - 2`	0002f5d3,0002f5da	agent	MOV EBX,0x3E 後以第 3 個參數傳給 fd2_set_vga_palette_range_with_add；從加亮的最後一步倒著走回 0 【中性寫法】減亮迴圈的起始亮度增量 0x3E：加亮迴圈的最後一個增量（0x40 減步長 2）；src/ 寫成字面值 0x3E	
 I:0002f5db:0	named_const	`VGA_DAC_LAST_INDEX`	0002f5db,0002f5e2	agent	fd2_set_vga_palette_range_with_add 的第 2 個參數（最後一個要寫入的色盤索引，包含） 【中性寫法】色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面值 0xFF	
 I:0002f5e0:0	plain_value	色盤第一個索引，值 0	0002f5e0,0002f5e2	agent	fd2_set_vga_palette_range_with_add 的第 1 個參數（第一個要寫入的色盤索引）	
-I:0002f5ea:0	plain_value	fd2_delay_ms 第 1 個參數（等待的毫秒數），值 4	0002f5ea,0002f5ec	agent	減亮每一步之後等待 4 ms	
+I:0002f5ea:0	plain_value	delay 第 1 個參數（等待的毫秒數），值 4	0002f5ea,0002f5ec	agent	減亮每一步之後等待 4 ms	
 I:0002f5f4:1	plain_value	亮度增量 EBX 每步減 2	0002f5f4,0002f5f7,0002f5f9	agent	減到小於 0（TEST EBX,EBX 後 JGE 有號）時結束，最後一步是增量 0，色盤回到原值	
 I:0002f5fb:0	plain_value	fd2_wait_n_bios_ticks 第 1 個參數（要等待的 BIOS tick 數），值 5	0002f5fb,0002f5fd,0002f53b	agent	推入後 JMP 0x2F53B，借用值 3 分支的 CALL 與 ADD ESP,4，再於 0x2F543 畫回肖像畫格 0；減亮結束後等待 5 個 tick	
 I:0002f602:1	named_const	`TOWN_MENU_MYSTERY_SHOP`	0002f602,0002f609	agent	此值選擇 7 畫格動畫的分支（0x2F60B 起）；src/ 的 fd2_chapter_transition_menu 在按下章節中繼資料指定的按鍵時把它設成 5，是城鎮選單的特殊選項編號 【中性寫法】`data_fd2_ui_town_menu_cursor` 的選項值 5；src/ 寫成字面值 5，沒有具名常數	

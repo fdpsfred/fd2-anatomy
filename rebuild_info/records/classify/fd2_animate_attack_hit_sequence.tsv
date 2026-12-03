@@ -28,7 +28,7 @@ S:0001ea69:R	local_var	框架 −0x1C：命中精靈的目的列索引	0001ea68,
 S:0001ea6d:R	local_var	框架 −0x18：命中精靈的目的欄位移（byte）	0001ea69,0001ea6d,0001ea81	agent	兩個 PUSH 後 ESP 為入口 −0x24，+0xC 得 −0x18；第 4 個參數	
 I:0001ea71:0	named_const	`SCREEN_PITCH`	0001ea71,0001ea81	agent	fd2_alloc_and_blit_indexed_sprite_chunk 的第 3 個參數 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
 I:0001ea76:0	named_const	`SCREEN_BASE`	0001ea76,0001ea81	agent	fd2_alloc_and_blit_indexed_sprite_chunk 的第 2 個參數（目的緩衝區基底） 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	
-I:0001ea8b:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0x50（80）	0001ea8b,0001ea8d	agent	畫上命中精靈後停留的時間	
+I:0001ea8b:0	plain_value	delay 的第 1 個參數：等待的毫秒數，值 0x50（80）	0001ea8b,0001ea8d	agent	畫上命中精靈後停留的時間	
 I:0001ea95:0	named_const	`SCREEN_PITCH`	0001ea95,0001eaa0	agent	fd2_cleanup_dialog_sprite_buffer 的第 3 個參數 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
 I:0001ea9a:0	named_const	`SCREEN_BASE`	0001ea9a,0001eaa0	agent	fd2_cleanup_dialog_sprite_buffer 的第 2 個參數；第 1 個參數是 0x1EA86 存進 ESI 的備份緩衝區（fd2_alloc_and_blit_indexed_sprite_chunk 的回傳值） 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	
 S:0001eaa9:R	local_var	框架 −0x14：步數	0001e9d6,0001eaa9,0001eaad	agent	ESP 為入口 −0x1C，+8 得 −0x14；步數游標 EBX 大於等於它時跳到共用尾段 0x1317d 返回	

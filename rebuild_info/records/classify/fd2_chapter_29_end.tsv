@@ -40,9 +40,9 @@ I:0002554f:0	named_const	`SCREEN_BASE`	0002554f,0002555c	agent	硬體位址：fd
 I:00025554:0	named_const	`0xC`	00025554,00025556,0002555c	agent	fd2_display_dialog_scene 第 2 個參數（頁編號）；第 1 個參數是 0x25556 推入的 [0x53A79]（`data_fd2_current_chapter_text_ptr`） 【中性寫法】章節文字中的對話段落編號 0xC；src/ 寫成字面值 0xC，沒有具名常數	
 I:00025564:1	named_const	`CURSOR_OVERLAY_NONE`	00025564,00025570	agent	直接寫入游標疊圖模式全域；fd2_paint_cursor_overlay_pattern 等讀者把它當模式列舉比較（例如 0x122E6 比較值 1），0 是其中「無疊圖」的值，不是計數的歸零；之後接著播放畫面抖動 【中性寫法】`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	
 I:0002556e:0	plain_value	fd2_animate_screen_shake 第 1 個參數：抖動畫格數 0x14（20 格）	0002556e,00025570,00025575	agent	依該函式紀錄是迴圈計數上限；演出長度的字面值	
-I:00025578:0	plain_value	fd2_delay_ms 第 1 個參數：等待的毫秒數，值 0x258（600）	00025578,0002557d,00025582	agent	時間長度字面值	
+I:00025578:0	plain_value	delay 第 1 個參數：等待的毫秒數，值 0x258（600）	00025578,0002557d,00025582	agent	時間長度字面值	
 I:00025585:0	plain_value	fd2_animate_screen_shake 第 1 個參數：抖動畫格數 0x14（20 格）	00025585,00025587,0002558c	agent	演出長度的字面值	
-I:0002558f:0	plain_value	fd2_delay_ms 第 1 個參數：等待的毫秒數，值 0x258（600）	0002558f,00025594,00025599	agent	時間長度字面值	
+I:0002558f:0	plain_value	delay 第 1 個參數：等待的毫秒數，值 0x258（600）	0002558f,00025594,00025599	agent	時間長度字面值	
 I:0002559c:0	plain_value	fd2_animate_screen_shake 第 1 個參數：抖動畫格數 0x14（20 格）	0002559c,0002559e,000255a3	agent	演出長度的字面值	
 I:000255a6:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字輸出時執行肖像眨眼動畫的旗標），值 1（真）	000255a6,000255c5	agent	9 次 PUSH 中最先推入，呼叫時是入口 ESP +0x24 的第 9 個參數；布林旗標	
 I:000255a8:0	named_const	`DIALOG_LINE_HEIGHT`	000255a8,000255c5	agent	fd2_display_dialog_scene 第 8 個參數（每行文字的高度） 【中性寫法】對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	
@@ -54,9 +54,9 @@ I:000255b8:0	named_const	`SCREEN_BASE`	000255b8,000255c5	agent	硬體位址：fd
 I:000255bd:0	named_const	`0xD`	000255bd,000255bf,000255c5	agent	fd2_display_dialog_scene 第 2 個參數（頁編號）；第 1 個參數是 0x255BF 推入的 [0x53A79]（`data_fd2_current_chapter_text_ptr`） 【中性寫法】章節文字中的對話段落編號 0xD；src/ 寫成字面值 0xD，沒有具名常數	
 I:000255cd:1	named_const	`CURSOR_OVERLAY_NONE`	000255cd,000255d9	agent	直接寫入游標疊圖模式全域；fd2_paint_cursor_overlay_pattern 等讀者把它當模式列舉比較（例如 0x122E6 比較值 1），0 是其中「無疊圖」的值，不是計數的歸零；之後接著播放畫面抖動 【中性寫法】`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	
 I:000255d7:0	plain_value	fd2_animate_screen_shake 第 1 個參數：抖動畫格數 0x14（20 格）	000255d7,000255d9,000255de	agent	演出長度的字面值	
-I:000255e1:0	plain_value	fd2_delay_ms 第 1 個參數：等待的毫秒數，值 0xC8（200）	000255e1,000255e6,000255eb	agent	時間長度字面值	
+I:000255e1:0	plain_value	delay 第 1 個參數：等待的毫秒數，值 0xC8（200）	000255e1,000255e6,000255eb	agent	時間長度字面值	
 I:000255ee:0	plain_value	fd2_animate_screen_shake 第 1 個參數：抖動畫格數 0x14（20 格）	000255ee,000255f0,000255f5	agent	演出長度的字面值	
-I:000255f8:0	plain_value	fd2_delay_ms 第 1 個參數：等待的毫秒數，值 0xC8（200）	000255f8,000255fd,00025602	agent	時間長度字面值	
+I:000255f8:0	plain_value	delay 第 1 個參數：等待的毫秒數，值 0xC8（200）	000255f8,000255fd,00025602	agent	時間長度字面值	
 I:00025605:0	plain_value	fd2_animate_screen_shake 第 1 個參數：抖動畫格數 0x14（20 格）	00025605,00025607,0002560c	agent	演出長度的字面值	
 I:0002560f:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字輸出時執行肖像眨眼動畫的旗標），值 1（真）	0002560f,0002562e	agent	9 次 PUSH 中最先推入，呼叫時是入口 ESP +0x24 的第 9 個參數；布林旗標	
 I:00025611:0	named_const	`DIALOG_LINE_HEIGHT`	00025611,0002562e	agent	fd2_display_dialog_scene 第 8 個參數（每行文字的高度） 【中性寫法】對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	
@@ -68,14 +68,14 @@ I:00025621:0	named_const	`SCREEN_BASE`	00025621,0002562e	agent	硬體位址：fd
 I:00025626:0	named_const	`0xE`	00025626,00025628,0002562e	agent	fd2_display_dialog_scene 第 2 個參數（頁編號）；第 1 個參數是 0x25628 推入的 [0x53A79]（`data_fd2_current_chapter_text_ptr`） 【中性寫法】章節文字中的對話段落編號 0xE；src/ 寫成字面值 0xE，沒有具名常數	
 I:00025636:1	named_const	`CURSOR_OVERLAY_NONE`	00025636,00025642	agent	直接寫入游標疊圖模式全域；fd2_paint_cursor_overlay_pattern 等讀者把它當模式列舉比較（例如 0x122E6 比較值 1），0 是其中「無疊圖」的值，不是計數的歸零；之後接著播放畫面抖動 【中性寫法】`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	
 I:00025640:0	plain_value	fd2_animate_screen_shake 第 1 個參數：抖動畫格數 0x14（20 格）	00025640,00025642,00025647	agent	演出長度的字面值	
-I:0002564a:0	plain_value	fd2_delay_ms 第 1 個參數：等待的毫秒數，值 0xC8（200）	0002564a,0002564f,00025654	agent	時間長度字面值	
+I:0002564a:0	plain_value	delay 第 1 個參數：等待的毫秒數，值 0xC8（200）	0002564a,0002564f,00025654	agent	時間長度字面值	
 I:00025657:0	plain_value	fd2_animate_screen_shake 第 1 個參數：抖動畫格數 0x14（20 格）	00025657,00025659,0002565e	agent	演出長度的字面值	
-I:00025661:0	plain_value	fd2_delay_ms 第 1 個參數：等待的毫秒數，值 0x64（100）	00025661,00025663,00025668	agent	時間長度字面值	
+I:00025661:0	plain_value	delay 第 1 個參數：等待的毫秒數，值 0x64（100）	00025661,00025663,00025668	agent	時間長度字面值	
 I:0002566b:0	plain_value	fd2_animate_screen_shake 第 1 個參數：抖動畫格數 0x28（40 格）	0002566b,0002566d,00025672	agent	依該函式紀錄這是迴圈計數上限，0x28 讓這次抖動的畫格數是前面 0x14 的兩倍；演出長度的字面值	
-I:00025675:0	plain_value	fd2_delay_ms 第 1 個參數：等待的毫秒數，值 0xC8（200）	00025675,0002567a,0002567f	agent	時間長度字面值	
-I:00025687:0	plain_value	fd2_delay_ms 第 1 個參數：等待的毫秒數，值 0x12C（300）	00025682,00025687,0002568c,00025691	agent	第 1 次 fd2_animate_palette_flash_pulse_white（0x25682，無參數）之後的停頓；時間長度字面值	
-I:00025699:0	plain_value	fd2_delay_ms 第 1 個參數：等待的毫秒數，值 0x12C（300）	00025694,00025699,0002569e,000256a3	agent	第 2 次閃白（0x25694）之後的停頓；時間長度字面值	
-I:000256ab:0	plain_value	fd2_delay_ms 第 1 個參數：等待的毫秒數，值 0x12C（300）	000256a6,000256ab,000256b0,000256b5	agent	第 3 次閃白（0x256A6）之後的停頓；時間長度字面值	
+I:00025675:0	plain_value	delay 第 1 個參數：等待的毫秒數，值 0xC8（200）	00025675,0002567a,0002567f	agent	時間長度字面值	
+I:00025687:0	plain_value	delay 第 1 個參數：等待的毫秒數，值 0x12C（300）	00025682,00025687,0002568c,00025691	agent	第 1 次 fd2_animate_palette_flash_pulse_white（0x25682，無參數）之後的停頓；時間長度字面值	
+I:00025699:0	plain_value	delay 第 1 個參數：等待的毫秒數，值 0x12C（300）	00025694,00025699,0002569e,000256a3	agent	第 2 次閃白（0x25694）之後的停頓；時間長度字面值	
+I:000256ab:0	plain_value	delay 第 1 個參數：等待的毫秒數，值 0x12C（300）	000256a6,000256ab,000256b0,000256b5	agent	第 3 次閃白（0x256A6）之後的停頓；時間長度字面值	
 I:000256b8:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字輸出時執行肖像眨眼動畫的旗標），值 1（真）	000256b8,000256d7	agent	9 次 PUSH 中最先推入，呼叫時是入口 ESP +0x24 的第 9 個參數；布林旗標	
 I:000256ba:0	named_const	`DIALOG_LINE_HEIGHT`	000256ba,000256d7	agent	fd2_display_dialog_scene 第 8 個參數（每行文字的高度） 【中性寫法】對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	
 I:000256bc:0	named_const	`DIALOG_TEXT_BG_COLOR`	000256bc,000256d7	agent	fd2_display_dialog_scene 第 7 個參數（字形背景的色盤索引） 【中性寫法】對話文字的背景填色調色盤索引 0x4A；src/ 寫成字面值 0x4A，沒有具名常數	
@@ -86,13 +86,13 @@ I:000256ca:0	named_const	`SCREEN_BASE`	000256ca,000256d7	agent	硬體位址：fd
 I:000256cf:0	named_const	`0xF`	000256cf,000256d1,000256d7	agent	fd2_display_dialog_scene 第 2 個參數（頁編號）；第 1 個參數是 0x256D1 推入的 [0x53A79]（`data_fd2_current_chapter_text_ptr`） 【中性寫法】章節文字中的對話段落編號 0xF；src/ 寫成字面值 0xF，沒有具名常數	
 I:000256e4:0	named_const	`VGA_DAC_LAST_INDEX`	000256e3,000256e4,000256eb	agent	fd2_set_vga_palette_range_with_add 第 2 個參數（最後一個要寫入的色盤索引，包含）；第 3 個參數是 0x256E3 推入的迴圈計數 EBX（亮度增量） 【中性寫法】色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面值 0xFF，沒有具名常數	
 I:000256e9:0	plain_value	fd2_set_vga_palette_range_with_add 第 1 個參數：色盤第一個索引，值 0	000256e9,000256eb,000256f0	agent	從索引 0 起整個色盤	
-I:000256f3:0	plain_value	fd2_delay_ms 第 1 個參數：等待的毫秒數，值 4	000256f3,000256f5,000256fa	agent	加亮每一步之間的等待；時間長度字面值	
+I:000256f3:0	plain_value	delay 第 1 個參數：等待的毫秒數，值 4	000256f3,000256f5,000256fa	agent	加亮每一步之間的等待；時間長度字面值	
 I:000256fe:1	named_const	`VGA_DAC_LEVEL_COUNT`	000256df,000256e1,000256fd,000256fe,00025701	agent	EBX 在 0x256DF 清 0，每圈 0x256FD 加 1，以有號 JL 在小於 0x40 時繼續；EBX 當亮度增量傳給 fd2_set_vga_palette_range_with_add，該函式把結果截到 0x3F，所以最後一步整個色盤成為全白 【中性寫法】加亮階數 0x40：亮度增量 0～0x3F，等於 VGA DAC 6 bit 分量的級數（上限 0x3F 加 1）；src/ 寫成字面值 0x40，沒有具名常數	
 I:00025703:0	named_const	`SCREEN_SIZE`	00025703,0002570f,00025714	agent	memset 第 3 個參數（填入長度），整個 VGA 畫面清成 0 【中性寫法】320×200 畫面緩衝區的 byte 數 0xFA00（64000，mode 13h 畫面大小）；src/ 寫成字面值 64000，沒有具名常數	
 I:00025708:0	plain_value	memset 第 2 個參數：填入值 0	00025708,0002570f	agent	把畫面清成色盤索引 0	
 I:0002570a:0	named_const	`SCREEN_BASE`	0002570a,0002570f	agent	硬體位址：memset 第 1 個參數（目的位址），直接清除畫面記憶體 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 (void *)0xA0000，沒有具名常數	
-I:00025717:0	plain_value	fd2_delay_ms 第 1 個參數：等待的毫秒數，值 0x320（800）	00025717,0002571c,00025721	agent	清畫面後的停頓；時間長度字面值	
+I:00025717:0	plain_value	delay 第 1 個參數：等待的毫秒數，值 0x320（800）	00025717,0002571c,00025721	agent	清畫面後的停頓；時間長度字面值	
 I:00025724:1	named_const	`VGA_DAC_COMPONENT_MAX - 1`	00025724,00025729,00025745,00025746,00025748	agent	EBX 設 0x3E 後跳到 0x25746 TEST，有號 JGE 在不小於 0 時繼續，每圈 0x25745 減 1，共 0x3F 步，亮度增量 0x3E～0 傳給 fd2_set_vga_palette_range_with_add 【中性寫法】減亮迴圈的起始亮度增量 0x3E：VGA DAC 6 bit 分量上限 0x3F 減 1（加亮迴圈最後一步已寫過 0x3F）；src/ 寫成字面值 0x3E，沒有具名常數	
 I:0002572c:0	named_const	`VGA_DAC_LAST_INDEX`	0002572b,0002572c,00025733	agent	fd2_set_vga_palette_range_with_add 第 2 個參數；第 3 個參數是 0x2572B 推入的迴圈計數 EBX 【中性寫法】色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面值 0xFF，沒有具名常數	
 I:00025731:0	plain_value	fd2_set_vga_palette_range_with_add 第 1 個參數：色盤第一個索引，值 0	00025731,00025733,00025738	agent	從索引 0 起整個色盤	
-I:0002573b:0	plain_value	fd2_delay_ms 第 1 個參數：等待的毫秒數，值 4	0002573b,0002573d,00025742	agent	減亮每一步之間的等待；時間長度字面值	
+I:0002573b:0	plain_value	delay 第 1 個參數：等待的毫秒數，值 4	0002573b,0002573d,00025742	agent	減亮每一步之間的等待；時間長度字面值	

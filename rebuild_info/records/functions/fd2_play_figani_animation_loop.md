@@ -17,7 +17,7 @@
 - 否：入口是 `PUSH 0x4c` 加 `CALL __CHK` 的編譯器序言，保存 EBX/ESI/EDI/EBP 後 `SUB ESP,0x20` 配置框架，呼叫都是 cdecl PUSH 加 `ADD ESP` 清除，×0x50 以 SHL/ADD 分解，都是編譯器從 C 產生的寫法。依據：0002b659-0002b667, 0002b6bf-0002b6c6, 0002b735, 0002b999-0002b9a0
 
 ## 時序敏感
-- 否：每個子畫格本體只做固定的 PUSH/CALL、位址計算與兩個 byte 計數器的推進，畫面還原、精靈合成與推到 VGA 的耗時在另外認定的 fd2_blit_rectangle 與 fd2_blit_indexed_sprite 內，之後以 fd2_wait_n_bios_ticks(1) 等到下一個 tick；色盤閃光以 fd2_delay_ms(30) 定時，本體自己沒有隨資料量增加的迴圈。依據：0002b92e-0002b947, 0002b7ea-0002b833, 0002b894, 0002b8de-0002b915
+- 否：每個子畫格本體只做固定的 PUSH/CALL、位址計算與兩個 byte 計數器的推進，畫面還原、精靈合成與推到 VGA 的耗時在另外認定的 fd2_blit_rectangle 與 fd2_blit_indexed_sprite 內，之後以 fd2_wait_n_bios_ticks(1) 等到下一個 tick；色盤閃光以 delay(30) 定時，本體自己沒有隨資料量增加的迴圈。依據：0002b92e-0002b947, 0002b7ea-0002b833, 0002b894, 0002b8de-0002b915
 
 ## 計算類函式
 - 否：只依法術編號選色盤轉換表與繪製順序、推進姿勢與子畫格計數、呼叫繪圖與音效函式；扣 MP 在 callee fd2_deduct_caster_mp 內，本體不計算遊戲數值。依據：0002b688-0002b6b3, 0002b74e, 0002b8de-0002b90e

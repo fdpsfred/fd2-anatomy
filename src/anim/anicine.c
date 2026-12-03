@@ -966,7 +966,7 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
                         outp(VGA_DAC_DATA_PORT, 1);
                         outp(VGA_DAC_DATA_PORT, 0x20);
                         outp(VGA_DAC_DATA_PORT, 0);
-                        fd2_delay_ms(0x14);
+                        delay(0x14);
                         outp(VGA_DAC_WRITE_INDEX_PORT, 0);
                         outp(VGA_DAC_DATA_PORT, 0);
                         outp(VGA_DAC_DATA_PORT, 0);
@@ -977,12 +977,12 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
                         outp(VGA_DAC_DATA_PORT, VGA_DAC_COMPONENT_MAX);
                         outp(VGA_DAC_DATA_PORT, VGA_DAC_COMPONENT_MAX);
                         outp(VGA_DAC_DATA_PORT, VGA_DAC_COMPONENT_MAX);
-                        fd2_delay_ms(0x14);
+                        delay(0x14);
                         outp(VGA_DAC_WRITE_INDEX_PORT, 0);
                         outp(VGA_DAC_DATA_PORT, 0);
                         outp(VGA_DAC_DATA_PORT, 0);
                         outp(VGA_DAC_DATA_PORT, 0);
-                        fd2_delay_ms(0x28);
+                        delay(0x28);
                     }
                 }
                 subframe_step = subframe_step + 1;
@@ -1174,7 +1174,7 @@ void fd2_play_figani_animation_loop(uint32 caster_idx, uint32 spell_id,
                      data_fd2_animation_spell_palette_flash_table.g[spell_id]);
                 outp(VGA_DAC_DATA_PORT,
                      data_fd2_animation_spell_palette_flash_table.b[spell_id]);
-                fd2_delay_ms(0x1E);
+                delay(0x1E);
                 outp(VGA_DAC_WRITE_INDEX_PORT, 0);
                 outp(VGA_DAC_DATA_PORT, 0);
                 outp(VGA_DAC_DATA_PORT, 0);

@@ -151,10 +151,11 @@ call-graph 工具的 EMU387 internal-subroutine 清單導向 link_vendor_lib（�
 少數 helper 因 Watcom RTL 內多個 .obj 各帶一份而在 FD2.LE 出現多個 address。
 Ghidra 以 name+address 為 unique key，接受同名 function，KB 不另加 suffix：
 
-- `fd2_delay_ms @ 0x375B2`（72 callers，active；5-byte JMP thunk，轉入 `__delay`）/
-  `__delay @ 0x3DCCD`（0 direct caller，唯一 xref 是該 thunk 的 JMP）— Watcom CRT
-  delay（DOS 21h tick wait）：一份實作（`__delay`）+ 一份 JMP thunk（`fd2_delay_ms`）
-  轉入，非兩份完整 copy。
+- `delay @ 0x375B2`（CLIB3S 的 `delay` 進入點，5 byte 的 `JMP`，轉入 `__delay`；遊戲程式碼有
+  184 個呼叫點直接呼叫它）/ `__delay @ 0x3DCCD`（0 direct caller，唯一 xref 是該進入點的 JMP）
+  — Watcom CRT delay：一份實作（`__delay`）加一個進入點，非兩份完整 copy。參數是呼叫者推入的
+  毫秒數：`__delay` 把它乘上 `data_crt_delay_calibration_counter`（0x541B0）的校正值、加 0x1F4
+  後除以 0x3E8，得到 `INT 21h AH=2Ch` 的呼叫次數，值為 0 時不等待。
 - `__exit @ 0x3CB91` / `__exit_with_msg @ 0x3CB93` — terminate wrapper 系列，
   連結 Watcom CRT 後對 binary 影響為 0。
 - `crt_equivalent_get_eflags @ 0x3ED58`（0 caller）/

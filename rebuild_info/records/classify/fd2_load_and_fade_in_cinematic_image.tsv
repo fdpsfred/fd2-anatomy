@@ -1,7 +1,7 @@
 key	class	target	basis	judge	note	range
 I:0001f504:0	named_const	`VGA_DAC_LAST_INDEX`	0001f503,0001f504,0001f50b	agent	淡出迴圈（fd2_play_palette_fade_to_black 從 0x1F88F 跳入的本體）呼叫 fd2_set_vga_palette_range 的第 2 個參數 【中性寫法】最後一個色盤索引 0xFF（整個 256 色 DAC）	
 I:0001f509:0	plain_value	第一個色盤索引 0	0001f509,0001f50b	agent	fd2_set_vga_palette_range 第 1 個參數，從索引 0 寫起；第 3 個參數是 EBX（亮度減量）	
-I:0001f513:0	plain_value	每階等待 2 毫秒	0001f513,0001f515	agent	fd2_delay_ms(0x375B2) 的毫秒數，決定淡出速度	
+I:0001f513:0	plain_value	每階等待 2 毫秒	0001f513,0001f515	agent	delay(0x375B2) 的毫秒數，決定淡出速度	
 I:0001f51e:1	named_const	`(int)VGA_DAC_LEVEL_COUNT`	0001f51d,0001f51e,0001f521,0001f88d,0001f88f	agent	EBX 由 fd2_play_palette_fade_to_black 在 0x1F88D 設 0 後跳入；減量達 0x3F 時每個 6 bit 分量都被夾到 0 【中性寫法】淡出階數 0x40（亮度減量 0～0x3F，DAC 分量上限 0x3F+1）	
 I:0001f828:1	named_const	`CINEMATIC_PALETTE_KEEP`	0001f828,0001f82d	agent	等於 −1 時跳過清畫面與載入 【中性寫法】調色盤編號哨兵 −1（保留目前調色盤，不清畫面也不載入）	
 S:0001f828:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：FDOTHER.DAT 調色盤資源編號，−1 表示保留目前調色盤	0001f81e,0001f823,0001f828	agent	__CHK 後 ESP 等於入口，+0xC 即第 3 個參數	

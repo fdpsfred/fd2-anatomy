@@ -9,7 +9,7 @@ M:00021c0e:R	array_elem	`data_fd2_resource_portrait_sheet_ptr` 指向的精靈�
 S:00021c14:W	local_var	框架 −0x20：精靈遮罩資料指標（精靈表起點加位移表項）	00021c12,00021c14,00021cf1	agent	ESP 為入口 −0x11C，+0xFC 得 −0x20；0x21CF1 在 ESP 為入口 −0x124 時讀 [ESP+0x104]，同為 −0x20	
 I:00021c1b:1	plain_value	0（畫格計數的初始值）	00021c1b	agent	外層迴圈計數歸零	
 S:00021c1b:W	local_var	框架 −0x14：byte 畫格計數（外層迴圈）	00021c1b,00021c2f,00021c36,00021c3e,00021c45	agent	ESP 為入口 −0x11C，+0x108 得 −0x14；MOVZX 後與第 5 個參數做有號比較，達到即跳到結尾	
-I:00021c25:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0xA（10）	00021c25,00021c27	agent	每畫格結尾等待 10 毫秒	
+I:00021c25:0	plain_value	delay 的第 1 個參數：等待的毫秒數，值 0xA（10）	00021c25,00021c27	agent	每畫格結尾等待 10 毫秒	
 S:00021c2f:R	local_var	框架 −0x14：byte 畫格計數	00021c2f	agent	INC 讀	
 S:00021c2f:W	local_var	框架 −0x14：byte 畫格計數	00021c2f	agent	INC 寫回，進入下一畫格	
 S:00021c36:R	local_var	框架 −0x14：byte 畫格計數	00021c36,00021c3e	agent	MOVZX 後與畫格總數比較	

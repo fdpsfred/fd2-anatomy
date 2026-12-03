@@ -18,7 +18,7 @@ I:00033d13:0	flag_value	fd2_composite_battle_frame 第 1 個參數：不略過�
 I:00033d1d:0	plain_value	fd2_set_vga_palette_range_with_add 第 3 個參數：亮度增量 0（還原基底色盤）	00033d1d,00033d26,00033d2b	agent	三個 PUSH 中最先推入，0x33D26 CALL 時位於入口 +0xC，0x33D2B ADD ESP,0xC 清除；依 callee 紀錄 0 表示原樣寫回；全畫面法術特效之後把整個色盤寫回基底值	
 I:00033d1f:0	named_const	`VGA_DAC_LAST_INDEX`	00033d1f,00033d26	agent	fd2_set_vga_palette_range_with_add 第 2 個參數（入口 +8，最後一個要寫入的色盤索引，包含），與第 1 個參數 0 合起來是整個色盤 【中性寫法】色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面值 0xff，沒有具名常數	
 I:00033d24:0	plain_value	fd2_set_vga_palette_range_with_add 第 1 個參數：色盤第一個索引，值 0	00033d24,00033d26	agent	最後推入，CALL 時位於入口 +4；依 callee 紀錄是第一個要寫入的色盤索引，從色盤開頭開始	
-I:00033d2e:0	plain_value	fd2_delay_ms 第 1 個參數：等待的毫秒數，值 0x1F4（500）	00033d2e,00033d33,00033d38	agent	唯一參數，0x33D38 ADD ESP,4 清除；依 callee 紀錄是等待的毫秒數；src/ 寫成字面值 500	
+I:00033d2e:0	plain_value	delay 第 1 個參數：等待的毫秒數，值 0x1F4（500）	00033d2e,00033d33,00033d38	agent	唯一參數，0x33D38 ADD ESP,4 清除；依 CRT 的原型是等待的毫秒數；src/ 寫成字面值 500	
 I:00033d3b:0	named_const	`0x55`	00033d3b,00033d3d,00033d42	agent	fd2_cutscene_event_trigger 的唯一參數（入口 +4，0x33D42 ADD ESP,4 清除），依 callee 紀錄原樣傳給 fd2_get_cutscene_event_script 選出過場腳本；事件編號是劇情資料的識別碼；同一事件連續觸發三次中的第一次 【中性寫法】過場事件編號 0x55；src/ 寫成字面值 0x55，沒有具名常數	
 I:00033d45:0	named_const	`0x55`	00033d45,00033d47,00033d4c	agent	fd2_cutscene_event_trigger 的唯一參數（入口 +4，0x33D4C ADD ESP,4 清除）；與 0x33D3B 相同的事件編號，第二次觸發 【中性寫法】過場事件編號 0x55；src/ 寫成字面值 0x55，沒有具名常數	
 I:00033d4f:0	named_const	`0x55`	00033d4f,00033d51,00033d56	agent	fd2_cutscene_event_trigger 的唯一參數（入口 +4，0x33D56 ADD ESP,4 清除）；與 0x33D3B 相同的事件編號，第三次觸發 【中性寫法】過場事件編號 0x55；src/ 寫成字面值 0x55，沒有具名常數	

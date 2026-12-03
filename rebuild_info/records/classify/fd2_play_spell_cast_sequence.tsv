@@ -178,7 +178,7 @@ I:0002abcd:0	named_const	`COMPOSITE_AREA_PITCH`	0002abcd,0002abe1	agent	fd2_blit
 I:0002abd2:2	plain_value	每畫格的水平滑動量 10 byte（畫格計數 ×10）	0002abd2,0002abd5,0002abe1	agent	目的位址 = 工作區 + 0x140 − 計數×10	
 I:0002abd8:0	plain_value	精靈索引 0（精靈表的第一張精靈）	0002abd8,0002abe1	agent	fd2_blit_indexed_sprite 的第 2 個參數	
 S:0002abda:R	local_var	框架 −0x58（指標）：施法者 FIGANI 第 頭像×3 筆資源指標	0002abda,0002abe1	agent	已推入 4 個 dword，[ESP+0xF8] 即框架 −0x58；fd2_blit_indexed_sprite 的第 1 個參數	
-I:0002abee:0	plain_value	滑入結束後的等待毫秒數 500	0002abee,0002abf3	agent	fd2_delay_ms 的參數	
+I:0002abee:0	plain_value	滑入結束後的等待毫秒數 500	0002abee,0002abf3	agent	delay 的參數	
 S:0002abfb:R	local_var	框架 −0x40（指標）：施法者施法姿勢精靈表指標	0002abfb,0002ac02	agent	讀 +0x00 的精靈總數	
 M:0002ac02:R	struct_field	`anim_sheet.frame_count`	0002ac02-0002ac06	agent	減 1 得最後一張精靈的索引 【中性寫法】施法者施法姿勢精靈表（FIGANI 資料）+0x00（uint8，精靈總數）	
 S:0002ac06:W	local_var	框架 −0x4C（int32）：施法者施法姿勢精靈表最後一張精靈的索引	0002ac06,0002ad2e,0002add9,0002b256	agent	ESP+0xF4 即框架 −0x4C	

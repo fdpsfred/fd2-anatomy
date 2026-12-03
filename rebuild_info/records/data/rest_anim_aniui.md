@@ -164,7 +164,7 @@ followups.tsv 沒有任何一則。已 commit 紀錄的「## 交出的事項」�
                                          - MENU_LIST_SCROLL_STEP_ROWS)),
                       MENU_LIST_SCROLL_BG_COLOR, MENU_LIST_SCROLL_WIDTH);
            }
-           fd2_delay_ms(10);
+           delay(10);
        }
 
        for (row = 0; row < (int)(MENU_LIST_SCROLL_HEIGHT - MENU_LIST_SCROLL_LAST_STEP_ROWS); row++) {
@@ -206,7 +206,7 @@ followups.tsv 沒有任何一則。已 commit 紀錄的「## 交出的事項」�
                                      MENU_LIST_SCROLL_TOP)),
                       MENU_LIST_SCROLL_BG_COLOR, MENU_LIST_SCROLL_WIDTH);
            }
-           fd2_delay_ms(10);
+           delay(10);
        }
 
        for (row = MENU_LIST_SCROLL_HEIGHT - MENU_LIST_SCROLL_LAST_STEP_ROWS - 1; row >= 0; row--) {

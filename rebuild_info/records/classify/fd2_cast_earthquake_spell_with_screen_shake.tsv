@@ -74,7 +74,7 @@ S:00021765:R	local_array_elem	框架 −0x50 起工作區指標陣列第（畫�
 I:00021769:1	named_const	`WORK_AREA_VIEW_OFFSET`	00021765,00021769,0002176e	agent	畫面幾何：加到工作區指標後成為 fd2_blit_rectangle 的來源 【中性寫法】工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	
 I:0002176f:0	named_const	`SCREEN_PITCH`	0002176f,00021779	agent	畫面幾何：成為 fd2_blit_rectangle 的第 2 個參數（目的地列距） 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
 I:00021774:0	named_const	`SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET`	00021774,00021779	agent	硬體位址：最後推入、成為 fd2_blit_rectangle 的第 1 個參數（目的地左上角），與 fd2_composite_battle_frame 的目的地相同 【中性寫法】VGA 畫面 0xA0000 往下 4 列、往右 4 byte 的位址 0xA0504（4×0x140 + 4 = 0x504）；src/ 寫成字面值 0xA0504，沒有具名常數	
-I:00021781:0	plain_value	fd2_delay_ms 的第 1 個參數：每畫格等待 10（0xA）毫秒	00021781,00021783	agent	成為 fd2_delay_ms 的第 1 個參數（該函式紀錄中為等待的毫秒數）；每個快速抖動畫格顯示後等待一次	
+I:00021781:0	plain_value	delay 的第 1 個參數：每畫格等待 10（0xA）毫秒	00021781,00021783	agent	成為 delay 的第 1 個參數（CRT 的原型中為等待的毫秒數）；每個快速抖動畫格顯示後等待一次	
 I:0002178c:1	plain_value	快速抖動的畫格數 0x3C（60）	00021744,0002178c,0002178f	agent	EBX 從 0 起，≥0x3C 時結束；不等於任何陣列長度，是動畫長度	
 I:00021791:1	plain_value	播放音效的畫格上限 0x2B：畫格計數 < 0x2B 時才可能播放音效	00021791,00021794	agent	有號比較 JGE 跳過音效；配合 0x21796 的每 6 格，畫格 0、6、…、0x2A 共 8 次	
 I:00021796:1	plain_value	音效播放間隔 6 畫格（畫格計數 mod 6 為 0 時播放）	00021796-000217a6	agent	IDIV ECX=6 的餘數 EDX 為 0 時繼續到 0x217A8 播放音效	

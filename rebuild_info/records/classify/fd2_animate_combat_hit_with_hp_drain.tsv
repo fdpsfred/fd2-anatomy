@@ -45,7 +45,7 @@ I:0001e955:1	stride_part	畫面列距 0x140 的分解：×5 之後 SHL 6（×64�
 I:0001e958:1	named_const	`SCREEN_BASE`	0001e955-0001e962	agent	列偏移加上 0xA0000、面板 x 與 7 得 HP 條第 0 段的畫面位址，以第 1 個參數傳給 fd2_render_combat_hp_bar_segments（src/ 寫成 0xa0007 合併了 +7） 【中性寫法】VGA 畫面記憶體基底 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	
 M:0001e95d:R	struct_field	`combat_bubble_pos.x`	0001e867,0001e95d	agent	加到位址上作為欄偏移 【中性寫法】參數 3 指向的區塊 +0（int32，HP 條面板的 x 座標）	
 I:0001e95f:1	plain_value	HP 條相對面板 x 座標往右 7 byte	0001e95d-0001e962	agent	畫面座標偏移	
-I:0001e96b:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 8	0001e96b,0001e96d	agent	扣血動畫每畫一段後等待 8 毫秒	
+I:0001e96b:0	plain_value	delay 的第 1 個參數：等待的毫秒數，值 8	0001e96b,0001e96d	agent	扣血動畫每畫一段後等待 8 毫秒	
 I:0001e978:1	plain_value	與 0 比較：防守方攻擊後 HP 是否為 0	0001e978,0001e97d	agent	不為 0 時回到 0x1E8DC 檢查剩餘攻擊次數，為 0（防守方倒下）時離開迴圈	
 S:0001e978:R	local_var	框架 −0x14（int32）：防守方攻擊後的 HP	0001e978	agent	ESP 為入口 −0x1C，+8 得 −0x14	
 S:0001e983:R	local_var	框架 −0x14（int32）：防守方攻擊後的 HP（回傳值）	0001e983,0001e987	agent	讀入 EAX 後 JMP 到共用尾段 0x1317D 返回；從 0x1E8E6（攻擊次數用完）與 0x1E97D 不成立（HP 為 0）兩條路徑進入，迴圈至少執行一次，所以此槽一定已由 0x1E91C 寫入	

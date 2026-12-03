@@ -87,6 +87,28 @@ class PlanTest(unittest.TestCase):
         finally:
             P.U.committed_units = real
 
+    def test_retired_committed_unit_is_no_stray(self):
+        # the log of this repository names only committed units that are no units any more
+        retired = [u for u, _ in P.rename_log.read_retired(P.REPO)]
+        done = P.U.committed_units(P.REPO)
+        names = {u["unit"] for u in self.js["units"]}
+        for u in retired:
+            self.assertIn(u, done)
+            self.assertNotIn(u, names)
+        real = P.U.committed_units
+        P.U.committed_units = lambda repo: ["fd2_no_such_unit"]
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                d = P.plan(P.U.WORK / "test" / "plan_stray", after_vocabulary=True,
+                           retired=[("fd2_no_such_unit", "library code")])
+            self.assertEqual(d["done"], ["fd2_no_such_unit"])
+            live = self.js["units"][0]["unit"]
+            with self.assertRaises(SystemExit) as e, contextlib.redirect_stdout(io.StringIO()):
+                P.plan(P.U.WORK / "test" / "plan_stray", after_vocabulary=True, retired=[(live, "x")])
+            self.assertIn(live, str(e.exception))
+        finally:
+            P.U.committed_units = real
+
     def test_out_outside_workspace(self):
         with self.assertRaises(SystemExit):
             P.plan(P.REPO / "tools" / "x")

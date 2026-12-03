@@ -13,6 +13,12 @@ the order the renames were made). What was made under the old name follows the l
   from Ghidra that are ahead of its own records: tools/rollcall/ puts the names of the checkout back
   into the facts it collected (behind, translate_back).
 
+A game function may also stop being one: asm evidence shows it is library code, it is given the
+library's name and its records are removed (RETIRED, .scratch/src-ghidra-refine-run/phase3_retired.tsv,
+columns `unit reason`). A unit committed under such a function's name is no unit of any later
+worklist; the plans read the log to tell that from units that changed under committed work
+(read_retired).
+
 This module imports nothing of the repository (tools/rollcall/ loads it).
 """
 from __future__ import annotations
@@ -23,6 +29,8 @@ from pathlib import Path
 
 RENAMES = Path(".scratch/src-ghidra-refine-run/phase3_renames.tsv")
 RENAME_COLS = ["old", "new"]
+RETIRED = Path(".scratch/src-ghidra-refine-run/phase3_retired.tsv")
+RETIRED_COLS = ["unit", "reason"]
 
 
 def _git(repo: Path, *args: str) -> subprocess.CompletedProcess:
@@ -52,6 +60,30 @@ def read_renames(repo: Path, ref: str | None = None) -> list[tuple[str, str]]:
         return parse_renames(text, str(p)) if text is not None else []
     r = _git(repo, "show", f"{ref}:{RENAMES.as_posix()}")
     return parse_renames(r.stdout, f"{ref}:{RENAMES.as_posix()}") if r.returncode == 0 else []
+
+
+def parse_retired(text: str, where: str = str(RETIRED)) -> list[tuple[str, str]]:
+    lines = text.split("\n")
+    if lines[0].split("\t") != RETIRED_COLS or lines[-1] != "":
+        raise ValueError(f"{where}: columns must be {' '.join(RETIRED_COLS)}, the file ends with a newline")
+    rows = []
+    for ln in lines[1:-1]:
+        c = ln.split("\t")
+        if len(c) != 2 or not all(x.strip() for x in c):
+            raise ValueError(f"{where}: bad row {ln!r}")
+        rows.append((c[0], c[1]))
+    if len({u for u, _ in rows}) != len(rows):
+        raise ValueError(f"{where}: a unit is listed twice")
+    return rows
+
+
+def read_retired(repo: Path) -> list[tuple[str, str]]:
+    """(unit, reason) of every committed unit whose function is no longer a game function (none
+    when the checkout has no log)."""
+    p = repo / RETIRED
+    if not p.is_file():
+        return []
+    return parse_retired(p.read_bytes().decode("utf-8").replace("\r\n", "\n"), str(p))
 
 
 def log_rename(repo: Path, old: str, new: str) -> None:

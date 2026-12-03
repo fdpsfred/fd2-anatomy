@@ -5,7 +5,7 @@
 | FD2.LE 的工具鏈版本 | **Watcom C/C++ 9.5a**（DOS 32-bit DPMI）：由連結進來的 CRT 判定。遊戲函式由哪一個編譯器（WCC386 或 WPP386）產生見 `rebuild_info/original_compiler.md` |
 | 連結的 lib | **CLIB3S.LIB**（stack-call ABI）+ **EMU387.LIB** + **GRAPH.LIB** + **MATH387S.LIB** |
 | DOS extender | **DOS/4G**（FD2.LE strings 含 `RATIONAL DOS/4G`，無 Phar Lap；連結/stub/layout 機制見 `rebuild_info/link/wlink_settings.md` 與 `rebuild_info/link/le_layout.md`）|
-| 識別為 CRT 的 function | `lookup_9.5a.json` 收錄 198 筆（102 auto_threshold + 3 conflict_resolved + 36 manual + 56 byte_match + 1 byte_match_disputed）|
+| 識別為 CRT 的 function | `lookup_9.5a.json` 收錄 199 筆（102 auto_threshold + 3 conflict_resolved + 37 manual + 56 byte_match + 1 byte_match_disputed）|
 | 主資料檔 | `lookup_9.5a.json`（address ↔ Watcom symbol 對照，含 `source_libs` 欄）|
 
 完整 address ↔ symbol ↔ source_obj 對照見 `lookup_9.5a.json` 與其 generated view
@@ -83,7 +83,7 @@ ASCFONT.15），byte pattern 搜尋在 FD2.LE 內也搜不到對應 signature。
 |---|---|---:|
 | `auto_threshold` | FidDB score ≥ 30 且 current_name 與 matched_name 無語意衝突 | 102 |
 | `conflict_resolved` | FidDB score ≥ 30，name 衝突經行為驗證 | 3 |
-| `manual` | FidDB score < 30 / 漏抓 / callee match 等逐筆讀 disasm + callees 後 PASS | 36 |
+| `manual` | FidDB score < 30 / 漏抓 / callee match 等逐筆讀 disasm + callees 後 PASS | 37 |
 | `byte_match` | FIXUPP-aware byte-exact 比對全 LIB386 obj × lib func 後 PASS | 56 |
 | `byte_match_disputed` | byte_match 命中但語意 disputed（如 immediate masking 後 PUSH/PUSH/JMP 多 obj 通用）| 1 |
 

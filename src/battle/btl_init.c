@@ -368,7 +368,7 @@ void fd2_clear_all_chars_facing(void)
         pSlot[3] = FACING_DOWN;
         pSlot = pSlot + RUNTIME_CHAR_SIZE;
     }
-    fd2_delay_ms(0x14);
+    delay(0x14);
 }
 
 /* ----------------------------------------------------------------

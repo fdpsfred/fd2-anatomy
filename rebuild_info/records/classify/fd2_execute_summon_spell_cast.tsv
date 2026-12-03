@@ -169,7 +169,7 @@ S:00028524:R	local_array_elem	框架 −0x3C 起 4 byte 陣列（目標色 G 分
 S:0002852a:R	local_array_elem	框架 −0x38 起 4 byte 陣列（目標色 R 分量表的複本）中第 召喚索引 byte	0002852a,0002852f,00028538	agent	兩次 PUSH 後 ESP 為入口 −0x50，+0x18＋索引得 −0x38＋索引；成為第 4 個參數（R）	
 I:00028531:0	named_const	`VGA_DAC_LAST_INDEX`	00028531,00028538	agent	成為第 2 個參數 【中性寫法】fd2_interpolate_palette_range_toward_color 的第 2 個參數：色盤索引上限 0xFF（不包含）；src/ 寫成字面值 0xff，沒有具名常數	
 I:00028536:0	plain_value	fd2_interpolate_palette_range_toward_color 的第 1 個參數：第一個色盤索引 0	00028536,00028538	agent	最後推入；第 3 個參數是迴圈計數 EBX（0x28530）	
-I:00028540:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數 6	00028540,00028542	agent	淡入每一步後等待	
+I:00028540:0	plain_value	delay 的第 1 個參數：等待的毫秒數 6	00028540,00028542	agent	淡入每一步後等待	
 I:0002854b:1	named_const	`PALETTE_BLEND_FULL`	00028515,0002854a-0002854e	agent	EBX 從 0 遞增到 0x28（JLE），色盤從召喚色漸回原調色盤，共 0x29 步 【中性寫法】fd2_interpolate_palette_range_toward_color 混合程度的上限 0x28（寫出原調色盤），迴圈包含它；src/ 寫成 < 0x29，沒有具名常數	
 I:00028550:0	plain_value	fd2_play_sfx_with_handle 的第 3 個參數：播放次數 1	00028550,0002855a	agent	最先推入	
 I:00028552:0	named_const	`SFX_STOP`	00028552,0002855a	agent	哨兵值：停止召喚音效後，0x28568 以 free 釋放音效庫 【中性寫法】傳給 fd2_play_sfx_with_handle 的第 2 個參數（音效索引）的哨兵值 0xFFFFFFFF（−1）：只停止樣本 0、不啟動新樣本；src/ 寫成字面值 0xffffffff，沒有具名常數	

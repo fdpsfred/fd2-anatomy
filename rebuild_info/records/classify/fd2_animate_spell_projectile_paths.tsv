@@ -14,7 +14,7 @@ I:0001dfb8:0	named_const	`WORK_AREA_PITCH`	0001dfb8,0001dfd2	agent	fd2_blit_rect
 I:0001dfc2:1	named_const	`WORK_AREA_VIEW_OFFSET`	0001dfbd,0001dfc2,0001dfc7,0001dfd2	agent	fd2_blit_rectangle 第 3 個參數 【中性寫法】工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	
 I:0001dfc8:0	named_const	`SCREEN_PITCH`	0001dfc8,0001dfd2	agent	fd2_blit_rectangle 第 2 個參數 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
 I:0001dfcd:0	named_const	`SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET`	0001dfcd,0001dfd2	agent	fd2_blit_rectangle 第 1 個參數 【中性寫法】VGA 畫面中戰場視窗左上角的線性位址 0xA0504（0xA0000 + 第 4 列 × 0x140 + 第 4 欄）；src/ 寫成字面值 0xa0504，沒有具名常數	
-I:0001dfda:0	plain_value	每畫格等待 2 毫秒	0001dfda,0001dfdc	agent	fd2_delay_ms(0x375B2) 的毫秒數	
+I:0001dfda:0	plain_value	每畫格等待 2 毫秒	0001dfda,0001dfdc	agent	delay(0x375B2) 的毫秒數	
 I:0001dfe5:1	plain_value	畫格數 0x16	0001dfaa,0001dfe4,0001dfe5,0001dfe8	agent	EBP 從 0 到 0x15，也是 y 位移表索引的一部分	
 I:0001dfee:0	named_const	`WORK_AREA_SIZE`	0001dfee,0001dffd	agent	memmove 第 3 個參數：每格先以快照還原工作區 【中性寫法】戰場工作區的總 byte 數 0x25680（列距 0x1C8 × 0x150 列）；src/ 寫成字面值 0x25680，沒有具名常數	
 S:0001dff3:R	local_var	框架 −0x14：0x25680 byte 背景快照緩衝區指標（src/ 的 snapshot_buf）	0001dff3,0001dffd	agent	PUSH 後 ESP 為入口 −0x34，+0x20 得 −0x14；memmove 第 2 個參數	
@@ -40,4 +40,4 @@ I:0001e09e:1	plain_value	y 位移的基準 3：表值減 3 得相對列	0001e09e
 I:0001e0a1:2	stride_part	工作區列距 0x1C8 的乘數：相對列換成 byte 位移	0001e0a1,0001e0a7	agent	加到目的位址	
 I:0001e0a9:0	named_const	`WORK_AREA_PITCH`	0001e0a9,0001e0b0	agent	fd2_blit_sprite_with_decoded_pixels 第 3 個參數 【中性寫法】工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數	
 S:0001e0bd:R	local_var	框架 −0x14：0x25680 byte 背景快照緩衝區指標（src/ 的 snapshot_buf）	0001e0bd,0001e0c1	agent	ESP 為入口 −0x30，+0x1C 得 −0x14；以 free 釋放	
-I:0001e0c9:0	plain_value	結束後等待 500 毫秒	0001e0c9,0001e0ce	agent	fd2_delay_ms 的毫秒數；之後 JMP 到共用尾段 0x11452	
+I:0001e0c9:0	plain_value	結束後等待 500 毫秒	0001e0c9,0001e0ce	agent	delay 的毫秒數；之後 JMP 到共用尾段 0x11452	

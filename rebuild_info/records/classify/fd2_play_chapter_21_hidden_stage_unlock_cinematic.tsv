@@ -18,16 +18,16 @@ I:000243d7:0	named_const	`SCREEN_BASE`	000243d7,000243dc	agent	硬體位址：�
 I:000243e9:0	plain_value	fd2_wait_n_bios_ticks 的第 1 個參數：每畫格等待 3 個 BIOS tick	000243e4,000243e9,000243eb	agent	第一段每畫格在 fd2_update_palette_cycle_anim 之後等待；依 callee 紀錄是要等待的 tick 數	
 I:000243f9:1	named_const	`0x45`	000243f8,000243f9,000243fc	agent	CMP ESI,0x45 後 JL 回到 0x243A1；離開時 ESI = 0x45 直接延續到第二段迴圈；精靈表內容的分段邊界 【中性寫法】第一段結束、第二段開始的精靈索引 0x45：第 1～0x44 張伴隨調色盤循環；src/ 寫成字面值 0x45，沒有具名常數	
 I:000243fe:0	flag_value	fd2_play_ani_file_animation_sequence 的第 3 個參數：旗標假（0），每畫格後清除鍵盤緩衝區、不因按鍵提前結束	000243fe,00024404	agent	最先推入；依 callee 紀錄非 0 時有按鍵就提前結束，其餘情況每畫格後清除鍵盤緩衝區	
-I:00024400:0	plain_value	每畫格之後等待的毫秒數 0xF（15）	00024400,00024404	agent	成為 fd2_play_ani_file_animation_sequence 的第 2 個參數，依 callee 紀錄原樣傳給 fd2_delay_ms	
+I:00024400:0	plain_value	每畫格之後等待的毫秒數 0xF（15）	00024400,00024404	agent	成為 fd2_play_ani_file_animation_sequence 的第 2 個參數，依 CRT 的原型原樣傳給 delay	
 I:00024402:0	named_const	`ANI_HIDDEN_STAGE_UNLOCK`	00024402,00024404	agent	成為 fd2_play_ani_file_animation_sequence 的第 1 個參數，依 callee 紀錄是 ANI.DAT 動畫編號；遊戲資源 ID 【中性寫法】ANI.DAT 動畫編號 0；src/ 寫成字面值 0，沒有具名常數	
 I:0002440c:0	named_const	`VGA_DAC_COMPONENT_MAX`	0002440c,00024415	agent	最先推入，成為 fd2_set_vga_palette_range_with_add 的第 3 個參數，依 callee 紀錄相加結果大於 0x3F 時寫 0x3F；白光閃一下 【中性寫法】亮度增量 0x3F：VGA DAC 6 bit 分量上限，加上後每個分量都被截到 0x3F，整個色盤成為全白；src/ 寫成字面值 0x3F，沒有具名常數	
 I:0002440e:0	named_const	`VGA_DAC_LAST_INDEX`	0002440e,00024415	agent	成為 fd2_set_vga_palette_range_with_add 的第 2 個參數（最後一個要寫入的色盤索引，包含） 【中性寫法】色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面值 0xFF，沒有具名常數	
 I:00024413:0	plain_value	色盤第一個索引，值 0	00024413,00024415	agent	成為 fd2_set_vga_palette_range_with_add 的第 1 個參數（第一個要寫入的色盤索引）	
-I:0002441d:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0x64（100）	0002441d,0002441f	agent	全白色盤保持的時間；依 callee 紀錄是等待的毫秒數	
+I:0002441d:0	plain_value	delay 的第 1 個參數：等待的毫秒數，值 0x64（100）	0002441d,0002441f	agent	全白色盤保持的時間；依 CRT 的原型是等待的毫秒數	
 I:00024427:0	plain_value	亮度增量 0：不加亮，寫回基底調色盤原色	00024427,00024430	agent	最先推入，成為 fd2_set_vga_palette_range_with_add 的第 3 個參數；結束白光	
 I:00024429:0	named_const	`VGA_DAC_LAST_INDEX`	00024429,00024430	agent	成為 fd2_set_vga_palette_range_with_add 的第 2 個參數 【中性寫法】色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面值 0xFF，沒有具名常數	
 I:0002442e:0	plain_value	色盤第一個索引，值 0	0002442e,00024430	agent	成為 fd2_set_vga_palette_range_with_add 的第 1 個參數	
-I:00024438:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0x1F4（500）	00024438,0002443d	agent	恢復原色後、第二段開始前的停頓	
+I:00024438:0	plain_value	delay 的第 1 個參數：等待的毫秒數，值 0x1F4（500）	00024438,0002443d	agent	恢復原色後、第二段開始前的停頓	
 I:00024447:0	named_const	`SCREEN_SIZE`	00024447,0002444c,0002444d,00024453	agent	第二段每畫格：最先推入，成為 memmove 的第 3 個參數（長度）；以 EBP 的工作區還原 [0x53A49] 的合成緩衝區 【中性寫法】320×200 畫面緩衝區的總 byte 數 0xFA00（64000，mode 13h 畫面大小）；src/ 寫成字面值 64000，沒有具名常數	
 I:0002445b:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	0002445b,0002446a	agent	第二段每畫格：成為 fd2_blit_indexed_sprite 的第 5 個參數 【中性寫法】fd2_blit_indexed_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1，沒有具名常數	
 I:0002445d:0	named_const	`SCREEN_PITCH`	0002445d,00024462,00024468,00024469,0002446a	agent	成為 fd2_blit_indexed_sprite 的第 4 個參數；目的是 [0x53A49] 的合成緩衝區，精靈索引 ESI、精靈表 EDI 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	

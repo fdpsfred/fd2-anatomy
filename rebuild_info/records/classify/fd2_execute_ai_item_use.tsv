@@ -18,8 +18,8 @@ D:000150e0:1	local_array_elem	框架 −0x34 起 0x20 byte 目標角色索引緩
 I:000150fc:0	plain_value	0：fd2_compute_aoe_targets 的內圈排除半徑（不排除）	000150fc,00015114	agent	第 5 個參數為 0 時不排除中心附近的格
 M:000150fe:R	struct_field	`item_effect.area`	000150fe,00015102,00015114	agent	[ESI+0x12] 即 +0x12；以第 4 個參數（範圍代碼，小於 0x10 是洪水填充步數）傳給 fd2_compute_aoe_targets 【中性寫法】`item_effect` +0x12 `area`（效果範圍）
 D:00015103:1	local_array_elem	框架 −0x34 起 0x20 byte 目標角色索引緩衝區的第 0 byte（緩衝區位址）	000150fb-00015102,00015103,00015107,00015114	agent	之前 3 次 PUSH，ESP 為入口 −0x40，+0xC 得 −0x34；位址以第 3 個參數傳給 fd2_compute_aoe_targets（輸出緩衝區）
-I:0001512c:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0xC8（200）	0001512c,00015131	agent	收集目標並清除 tile 暫態後的停頓
-M:00015139:R	struct_field	`item_effect.area`	00015139,0001513d,00015140	agent	[ESI+0x12] 即 +0x12（ESI 在 fd2_delay_ms 呼叫後仍保留）；加 2 寫進 `data_fd2_battle_cursor_overlay_mode` 成為游標疊圖模式 【中性寫法】`item_effect` +0x12 `area`（效果範圍）
+I:0001512c:0	plain_value	delay 的第 1 個參數：等待的毫秒數，值 0xC8（200）	0001512c,00015131	agent	收集目標並清除 tile 暫態後的停頓
+M:00015139:R	struct_field	`item_effect.area`	00015139,0001513d,00015140	agent	[ESI+0x12] 即 +0x12（ESI 在 delay 呼叫後仍保留）；加 2 寫進 `data_fd2_battle_cursor_overlay_mode` 成為游標疊圖模式 【中性寫法】`item_effect` +0x12 `area`（效果範圍）
 I:0001513d:1	named_const	`CURSOR_OVERLAY_AREA_0`	00015139,0001513d,00015140	agent	模式列舉見 fd2_paint_cursor_overlay_pattern 的紀錄：2 只在游標格畫 sprite 1，3、4、5 是半徑 1、2、3 的菱形 【中性寫法】範圍值換算成 `data_fd2_battle_cursor_overlay_mode` 游標疊圖模式的基底 2（範圍 0→模式 2 單格、1～3→模式 3～5 菱形）；src/ 寫成字面 2，沒有具名常數
 S:00015145:R	local_var	框架 −0x14（byte）：道具的射程代碼	000150c5,00015145,0001514a,0001514d	agent	ESP 為入口 −0x34，+0x20 得 −0x14；與 0x10 比較決定走範圍型或直線型演出
 I:0001514a:1	named_const	`RANGE_CODE_STRAIGHT_BASE`	00015145,0001514a,0001514d	agent	小於 0x10 時游標平移到目標格後跳到 0x152E5 套用效果；否則到 0x15168 跑直線型演出 【中性寫法】射程代碼的直線模式基底 0x10（CMP 0x10／JGE 即「代碼 ≥ 0x10」）；src/ 寫成 `< 0x10`，沒有具名常數
@@ -29,11 +29,11 @@ I:00015180:0	plain_value	fd2_wait_n_bios_ticks 的第 1 個參數：等待 1 個
 I:0001518a:0	plain_value	fd2_wait_n_bios_ticks 的第 1 個參數：等待 2 個 BIOS tick	0001518a,0001518c	agent	緊接前一次 1 tick 的等待
 I:0001519d:0	plain_value	fd2_play_rising_pre_cast_effect 第 3 個參數：每畫格的圓半徑增量 −4（半徑逐格縮小）	0001519d,000151a2	agent	該函式紀錄：第 3 個參數是每畫格後加到半徑上的增量
 I:0001519f:0	plain_value	fd2_play_rising_pre_cast_effect 第 2 個參數：第 0 畫格的圓半徑 0x50	0001519f,000151a2	agent	該函式紀錄：第 2 個參數是第 0 畫格的圓半徑
-I:000151aa:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0xC8（200）	000151aa,000151af	agent	施法前置效果後的停頓
+I:000151aa:0	plain_value	delay 的第 1 個參數：等待的毫秒數，值 0xC8（200）	000151aa,000151af	agent	施法前置效果後的停頓
 I:000151b7:1	named_const	`VGA_DAC_LEVEL_COUNT`	000151b7,000151bc,000151be,000151d8,000151d9,000151db	agent	EBX 是迴圈變數，以第 3 個參數（亮度增量）傳給 fd2_set_vga_palette_range_with_add，DEC 後 ≥0 時繼續，共 0x41 次 【中性寫法】加亮起點 0x40：亮度增量從 0x40 逐步減到 0，0x40 是 VGA DAC 6 bit 分量上限 0x3F 加 1；src/ 寫成字面值 0x40，沒有具名常數
 I:000151bf:0	named_const	`VGA_DAC_LAST_INDEX`	000151bf,000151c6	agent	fd2_set_vga_palette_range_with_add 第 2 個參數 【中性寫法】色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面值 0xFF，沒有具名常數
 I:000151c4:0	plain_value	fd2_set_vga_palette_range_with_add 的第 1 個參數：色盤第一個索引，值 0	000151c4,000151c6	agent	從索引 0 起寫入整個色盤
-I:000151ce:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 4	000151ce,000151d0	agent	淡出迴圈每步後的等待
+I:000151ce:0	plain_value	delay 的第 1 個參數：等待的毫秒數，值 4	000151ce,000151d0	agent	淡出迴圈每步後的等待
 I:000151dd:1	named_const	`CURSOR_OVERLAY_CLEAR_MARK`	000151dd,00015287	agent	之後 fd2_pan_cursor_to_tile_animated 平移游標到投射終點格；6 是 fd2_paint_cursor_overlay_pattern 紀錄中清除游標格 tile map 格 +3 byte 的模式值 【中性寫法】`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 6（清除游標格 tile map 旗標）；src/ 寫成字面值 6
 I:000151e7:1	named_const	`RANGE_CODE_STRAIGHT_BASE`	000151e7,000151f7,0001523a	agent	就地把框架 −0x14 的射程代碼改成直線步數，之後兩次 MOVZX 讀出當倍率 【中性寫法】射程代碼的直線模式基底 0x10：減去它得直線步數；src/ 寫成區域變數減字面 0x10，沒有具名常數
 S:000151e7:R	local_var	框架 −0x14（byte）：道具的射程代碼	000151e7	agent	ESP 為入口 −0x34，+0x20 得 −0x14；SUB 的讀取

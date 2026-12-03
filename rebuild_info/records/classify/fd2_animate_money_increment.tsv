@@ -18,7 +18,7 @@ S:0002d47a:R	local_array_elem	框架 −0x34 起 0x14 byte 數字緩衝區的第
 S:0002d47f:R	local_array_elem	框架 −0x48 起 0x14 byte 數字緩衝區的第 i byte（加總後金額的第 i 位數值）	0002d47f,0002d483,0002d485	agent	[ESP+ESI] 即 −0x48+i；相等時跳到 0x2D46F 寫 0，否則落到 0x2D487 寫 1	
 I:0002d487:1	plain_value	框架 −0x20 捲動畫格陣列第 i byte 的起始值 1：這一位從第 1 個捲動畫格開始	0002d487,0002d4cb,0002d4e4	agent	兩邊數字不同時寫 1；捲動迴圈把它加到數字值 ×9 上作為精靈起始列，每畫一格加 1；src/ 寫成字面值 1	
 S:0002d487:W	local_array_elem	框架 −0x20 起 0x14 byte 捲動畫格陣列的第 i byte（第 i 位的捲動畫格，i 是 ESI）	0002d487,0002d48c	agent	[ESP+ESI+0x28] 即 −0x20+i	
-I:0002d49c:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0xA（10）	0002d49c,0002d49e	agent	依 fd2_delay_ms 紀錄是等待的毫秒數；每畫完一個捲動畫格（全部變動中的位數）等待一次	
+I:0002d49c:0	plain_value	delay 的第 1 個參數：等待的毫秒數，值 0xA（10）	0002d49c,0002d49e	agent	依 CRT 的 delay 原型是等待的毫秒數；每畫完一個捲動畫格（全部變動中的位數）等待一次	
 I:0002d4a7:1	named_const	`MONEY_DIGIT_HEIGHT`	0002d498,0002d4a6,0002d4a7,0002d4aa	agent	ESI 從 0 起，有號比較 JGE 時結束，每輪畫 9 格；畫格 1～9 配合 fd2_blit_money_digit_sprite 每次複製 9 列，第 9 格時畫出的正好是下一個數字 【中性寫法】每次推進一位數字的捲動畫格數 9（等於數字精靈高度 9 列）；src/ 寫成字面值 9	
 I:0002d4b1:1	named_const	`GOLD_DISPLAY_DIGITS`	0002d4ac,0002d4b0,0002d4b1,0002d4b4	agent	EBX 從 0 起，有號比較 JGE 時跳到 0x2D49C 的延遲，每格走訪 8 位 【中性寫法】金錢顯示位數 8；src/ 寫成字面值 8	
 S:0002d4b6:R	local_array_elem	框架 −0x20 起 0x14 byte 捲動畫格陣列的第 j byte（第 j 位目前的捲動畫格，j 是 EBX）	0002d4b6,0002d4bb,0002d4bd,0002d4cb	agent	ESP 為入口 −0x48，[ESP+EBX+0x28] 即 −0x20+j；值 0 時跳過這一位，否則加到精靈起始列	

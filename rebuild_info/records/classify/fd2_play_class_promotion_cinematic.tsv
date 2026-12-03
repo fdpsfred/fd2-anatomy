@@ -53,7 +53,7 @@ S:0002a494:R	local_var	框架 −0x14 的轉職前頭像 FIGANI 精靈表指標	
 I:0002a4a6:1	plain_value	閃光段每步的亮度增量 3 的乘數組成：SHL EAX,2 得 ESI×4 後減回 ESI 得×3	0002a4a4,0002a4a6,0002a4a9,0002a4ab,0002a4b3	agent	ESI×3 成為 fd2_set_vga_palette_range_with_add 的第 3 個參數（依 callee 紀錄：加到每個分量的亮度量，上限 0x3F），從 0 逐步加到 57；公式中的比例	
 I:0002a4ac:0	named_const	`VGA_DAC_LAST_INDEX`	0002a4ac,0002a4b3	agent	fd2_set_vga_palette_range_with_add 的第 2 個參數 【中性寫法】色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面值 0xff，沒有具名常數	
 I:0002a4b1:0	plain_value	fd2_set_vga_palette_range_with_add 第 1 個參數：色盤第一個索引，值 0	0002a4b1,0002a4b3	agent	色盤索引範圍起點	
-I:0002a4bb:0	plain_value	fd2_delay_ms 的第 1 個參數：等待 10 毫秒	0002a4bb,0002a4bd	agent	依 callee 紀錄是等待的毫秒數；閃光段每步之後等待	
+I:0002a4bb:0	plain_value	delay 的第 1 個參數：等待 10 毫秒	0002a4bb,0002a4bd	agent	依 CRT 的原型是等待的毫秒數；閃光段每步之後等待	
 I:0002a4c6:1	plain_value	閃光段的步數 0x14（20）：迴圈計數上限	0002a4a0,0002a4c6,0002a4c9,0002a4fc	agent	ESI 從 0 起有號小於 0x14 時繼續；迴圈結束後 ESI 恆為 0x14，0x2A4FC 再以 ESI×10 當轉職後精靈的 x 位移（200）	
 I:0002a4cb:0	named_const	`COMPOSITE_AREA_SIZE`	0002a4cb,0002a4d3	agent	最先推入，成為 memset 的第 3 個參數（長度），畫轉職後畫面前清空工作區 【中性寫法】合成工作區的總 byte 數 0x1F400（列距 0x280 × 0xC8 列）；src/ 寫成字面值 0x1f400，沒有具名常數	
 I:0002a4d0:0	plain_value	memset 的填入值 0	0002a4d0,0002a4d3	agent	第 2 個參數，清空工作區	

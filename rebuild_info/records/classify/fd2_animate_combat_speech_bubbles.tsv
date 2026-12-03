@@ -17,7 +17,7 @@ M:0001eb98:R	array_elem	`data_fd2_battle_combat_speech_bubble_pos_pairs[1].y`	00
 M:0001eb9e:R	array_elem	`data_fd2_battle_combat_speech_bubble_pos_pairs[1].x`	0001eb9e,0001ebb4	agent	推入後成為 fd2_alloc_and_blit_indexed_sprite_chunk 的第 4 個參數（目的位置在列內的欄位移）；只在不等於 −1 時走到這裡 【中性寫法】`data_fd2_battle_combat_speech_bubble_pos_pairs` 第 2 項（int32，0x53A38）：第 2 組氣泡（攻擊方位置）的畫面 x	
 I:0001eba4:0	named_const	`SCREEN_PITCH`	0001eba4,0001ebb4	agent	fd2_alloc_and_blit_indexed_sprite_chunk 的第 3 個參數（目的緩衝區列距） 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
 I:0001eba9:0	named_const	`SCREEN_BASE`	0001eba9,0001ebb4	agent	fd2_alloc_and_blit_indexed_sprite_chunk 的第 2 個參數（目的緩衝區基底） 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	
-I:0001ebbe:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0x19（25）	0001ebbe,0001ebc0	agent	每個畫格畫完氣泡後等待一次	
+I:0001ebbe:0	plain_value	delay 的第 1 個參數：等待的毫秒數，值 0x19（25）	0001ebbe,0001ebc0	agent	每個畫格畫完氣泡後等待一次	
 I:0001ebc8:1	plain_value	最後一個畫格的游標值 9（畫格數 10 − 1）	0001ebc8,0001ebcb	agent	EBX ≥ 9（有號 JGE）時跳回 0x1EB5A，不還原畫面，最後一格的氣泡留在畫面上；其餘畫格以 fd2_cleanup_dialog_sprite_buffer 還原並釋放	
 I:0001ebcd:0	named_const	`SCREEN_PITCH`	0001ebcd,0001ebd8	agent	fd2_cleanup_dialog_sprite_buffer 的第 3 個參數（目的每列的列距） 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
 I:0001ebd2:0	named_const	`SCREEN_BASE`	0001ebd2,0001ebd8	agent	fd2_cleanup_dialog_sprite_buffer 的第 2 個參數（目的像素區基底）；第 1 個參數是 EDI，即 0x1EB84 回傳的第 0 組氣泡備份緩衝區 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	

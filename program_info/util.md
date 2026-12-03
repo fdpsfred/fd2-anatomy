@@ -33,7 +33,6 @@ misc.c：
 | `fd2_count_selected_chars` | 0x320CE | 數招募畫面已選人數 |
 | `fd2_reorder_party_by_selection` | 0x320FC | 依選取旗標把名冊已選者集中到前段 |
 | `fd2_pin_required_char_to_party_slot1` | 0x321C8 | 把必帶角色釘進名冊 slot 1 並重載 portrait 快取 |
-| `fd2_delay_ms` | 0x375B2 | 毫秒延遲（body 為 JMP CRT `__delay` @ 0x3DCCD） |
 | `fd2_delay_400ms` | 0x353CC | 固定 400ms 延遲 |
 
 dpmi.c：
@@ -131,10 +130,10 @@ entry 內 char_id 在 +0x08、portrait_id 在 +0x07（名冊 entry 與 runtime_c
 
 ### 延遲包裝
 
-`fd2_delay_ms(ms)` @ 0x375B2 是全遊戲通用的毫秒延遲：binary body 只有一條 tail-call
-`JMP` 到 Watcom CRT `__delay` @ 0x3DCCD。城鎮選單、對話/戰鬥/AI/法術動畫、存讀檔、回合流程
-到處都直接呼叫它做固定停頓（如 `fd2_delay_ms(0x50)` 約 80ms）。`fd2_delay_400ms()` @ 0x353CC
-是固定 400ms 版：`fd2_delay_ms(400)`，供
+全遊戲通用的毫秒延遲是 Watcom CRT 的 `delay(ms)`（進入點 @ 0x375B2，一條 `JMP` 到 `__delay`
+@ 0x3DCCD），不是遊戲函式；src/ 直接呼叫 `<i86.h>` 宣告的 `delay`。城鎮選單、對話/戰鬥/AI/法術動畫、
+存讀檔、回合流程到處都直接呼叫它做固定停頓（如 `delay(0x50)` 約 80ms）。`fd2_delay_400ms()` @ 0x353CC
+是固定 400ms 版：`delay(400)`，供
 `fd2_cinematic_chapter_portrait_dump_with_white_flash` 呼叫（同一段 body 也是
 `fd2_chapter_event_handler_36__ch24_cinematic` 的 fall-through tail）。
 

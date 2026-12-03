@@ -111,7 +111,6 @@ void fd2_debug_print_ans_and_length(int value);
 uint32 fd2_ail_set_alloc_fnptr(uint32 new_fnptr);
 uint32 fd2_ail_set_free_fnptr(uint32 new_free_fnptr);
 void fd2_delay_400ms(void);
-void fd2_delay_ms(uint32 ticks);
 
 /* ---- src/util/noop.c ---- */
 void fd2_noop_ret_pad(void);

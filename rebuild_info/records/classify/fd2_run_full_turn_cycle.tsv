@@ -65,7 +65,7 @@ M:0001a50e:R	array_elem	`data_fd2_audio_per_chapter_enemy_turn_bgm_track`（0x51
 I:0001a519:0	plain_value	fd2_set_bgm_track_with_fade 第 2 個參數：樂曲的播放次數 0（樂曲編號是 −1，停止時不使用）	0001a519,0001a51d	agent	callee 在編號 −1 時於 0x259A3-0x259B9 淡出後直接返回，不讀第 2 個參數	
 I:0001a51b:0	named_const	`BGM_TRACK_STOP`	0001a51b,0001a51d	agent	fd2_set_bgm_track_with_fade 第 1 個參數 【中性寫法】樂曲編號哨兵值 −1（以淡出停止 BGM）；src/ 寫成字面值 0xFFFFFFFF，沒有具名常數	
 I:0001a525:0	named_const	`UI_SPRITE_PHASE_BANNER_ENEMY`	0001a525,0001a527	agent	fd2_animate_phase_banner_slide_in 第 1 個參數；在敵方回合前播放 【中性寫法】UI 精靈表中敵方回合旗幟的精靈索引 0x52；src/ 寫成字面值 0x52，沒有具名常數	
-I:0001a52f:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0x14（20）	0001a52f,0001a531	agent	旗幟滑入與滑出之間的停頓	
+I:0001a52f:0	plain_value	delay 的第 1 個參數：等待的毫秒數，值 0x14（20）	0001a52f,0001a531	agent	旗幟滑入與滑出之間的停頓	
 I:0001a539:0	named_const	`UI_SPRITE_PHASE_BANNER_ENEMY`	0001a539,0001a53b	agent	fd2_animate_phase_banner_slide_out 第 1 個參數，與滑入相同 【中性寫法】UI 精靈表中敵方回合旗幟的精靈索引 0x52；src/ 寫成字面值 0x52，沒有具名常數	
 I:0001a548:0	flag_value	fd2_composite_battle_frame 的第 1 個參數：布林旗標假（0），要推進調色盤循環動畫	0001a548,0001a54a	agent	同 0x1A4BB	
 I:0001a552:0	named_const	`TEAM_ENEMY`	0001a552,0001a554	agent	fd2_fire_chapter_turn_events_for_phase 第 1 個參數 【中性寫法】回合事件階段值 0（敵方回合開始前；與隊伍編號 `TEAM_ENEMY` 同值）；src/ 寫成字面值 0	
@@ -79,7 +79,7 @@ M:0001a5b2:R	array_elem	`data_fd2_audio_per_chapter_enemy_turn_bgm_track`（0x51
 I:0001a5c3:0	plain_value	fd2_set_bgm_track_with_fade 第 2 個參數：樂曲的播放次數 0（樂曲編號是 −1，停止時不使用）	0001a5c3,0001a5c7	agent	callee 在編號 −1 時淡出後返回	
 I:0001a5c5:0	named_const	`BGM_TRACK_STOP`	0001a5c5,0001a5c7	agent	fd2_set_bgm_track_with_fade 第 1 個參數 【中性寫法】樂曲編號哨兵值 −1（以淡出停止 BGM）；src/ 寫成字面值 0xFFFFFFFF，沒有具名常數	
 I:0001a5cf:0	named_const	`UI_SPRITE_PHASE_BANNER_PLAYER`	0001a5cf,0001a5d1	agent	fd2_animate_phase_banner_slide_in 第 1 個參數；在新的我方回合開始時播放 【中性寫法】UI 精靈表中我方回合旗幟的精靈索引 0x50；src/ 寫成字面值 0x50，沒有具名常數	
-I:0001a5d9:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0x96（150）	0001a5d9,0001a5de	agent	旗幟滑入與滑出之間的停頓	
+I:0001a5d9:0	plain_value	delay 的第 1 個參數：等待的毫秒數，值 0x96（150）	0001a5d9,0001a5de	agent	旗幟滑入與滑出之間的停頓	
 I:0001a5e6:0	named_const	`UI_SPRITE_PHASE_BANNER_PLAYER`	0001a5e6,0001a5e8	agent	fd2_animate_phase_banner_slide_out 第 1 個參數 【中性寫法】UI 精靈表中我方回合旗幟的精靈索引 0x50；src/ 寫成字面值 0x50，沒有具名常數	
 I:0001a5f0:1	named_const	`CURSOR_OVERLAY_NONE`	0001a5f0	agent	回合數動畫期間關閉游標疊圖，0x1A79F 再設回 1 【中性寫法】`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	
 I:0001a5ff:0	flag_value	fd2_composite_battle_frame 的第 1 個參數：布林旗標假（0），要推進調色盤循環動畫	0001a5ff,0001a601	agent	同 0x1A4BB	
@@ -98,9 +98,9 @@ I:0001a664:0	plain_value	顯示位數 3	0001a664,0001a678	agent	fd2_render_decim
 I:0001a666:0	named_const	`UI_SPRITE_DIGITS_GREEN`	0001a666,0001a678	agent	fd2_render_decimal_number_to_buffer 第 4 個參數；第 3 個參數是 0x53BEF 的回合數 【中性寫法】數字圖示在 UI 精靈表中的基底索引 0x2A（一般顏色的數字）	
 I:0001a66e:0	named_const	`SCREEN_PITCH`	0001a66e,0001a678	agent	fd2_render_decimal_number_to_buffer 第 2 個參數 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
 I:0001a673:0	named_const	`PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 171, 91)`	0001a673,0001a678	agent	fd2_render_decimal_number_to_buffer 第 1 個參數 【中性寫法】回合數字的 VGA 位址 0xA726B（0xA0000 + 0x5B×0x140 + 0xAB）	
-I:0001a680:0	plain_value	每畫格等待 0x46（70）毫秒	0001a680,0001a682	agent	fd2_delay_ms 的毫秒數	
+I:0001a680:0	plain_value	每畫格等待 0x46（70）毫秒	0001a680,0001a682	agent	delay 的毫秒數	
 I:0001a68a:1	plain_value	最後一個畫格 8	0001a68a,0001a68d	agent	最後一格多等 500 毫秒	
-I:0001a68f:0	plain_value	最後一格額外等待 500 毫秒	0001a68f,0001a694	agent	fd2_delay_ms 的毫秒數	
+I:0001a68f:0	plain_value	最後一格額外等待 500 毫秒	0001a68f,0001a694	agent	delay 的毫秒數	
 I:0001a69e:1	plain_value	第二段動畫的起始步 2	0001a69e,0001a752-0001a765	agent	ESI 依序為 2、3、4、9（等於 5 時改成 9）	
 I:0001a6ad:0	named_const	`UI_SPRITE_TURN_BANNER_LAST`	0001a6ad,0001a6cb	agent	fd2_alloc_and_blit_indexed_sprite_chunk 第 6 個參數；0x53 + 8 = 0x5B 【中性寫法】UI 精靈表索引 0x5B（第一段最後一格的精靈）	
 D:0001a6af:1	plain_value	精靈的目的列基準 0x54（加上步數平方）	0001a6a8-0001a6b2,0001a6cb	agent	EDI = ESI²，目的列 = ESI² + 0x54，fd2_alloc_and_blit_indexed_sprite_chunk 第 5 個參數	
@@ -126,7 +126,7 @@ I:0001a752:1	plain_value	第二段動畫的步數上限 6（不含）	0001a752,0
 I:0001a757:1	plain_value	步數 5：跳到最後一步	0001a757,0001a75a	agent	等於 5 時改成 9	
 I:0001a760:1	plain_value	最後一步 9（目的列 0x54 + 81）	0001a751,0001a760,0001a765	agent	畫完後 INC 成 10，大於 6 而結束	
 I:0001a76a:0	flag_value	fd2_composite_battle_frame 的第 1 個參數：布林旗標假（0），要推進調色盤循環動畫	0001a76a,0001a76c	agent	同 0x1A4BB	
-I:0001a774:0	plain_value	結束前等待 200 毫秒	0001a774,0001a779	agent	fd2_delay_ms 的毫秒數 0xC8	
+I:0001a774:0	plain_value	結束前等待 200 毫秒	0001a774,0001a779	agent	delay 的毫秒數 0xC8	
 I:0001a781:1	named_const	`0x0`	0001a781	agent	寫入 `data_fd2_battle_current_active_char_idx`：新的我方回合從第 0 個角色開始 【中性寫法】角色索引 0（主角，`runtime_char` 陣列第 0 個角色槽）；src/ 寫成字面值 0，沒有具名常數	
 I:0001a78b:0	named_const	`TEAM_PLAYER`	0001a78b,0001a78d	agent	fd2_fire_chapter_turn_events_for_phase 第 1 個參數 【中性寫法】回合事件階段值 2（我方回合開始前；與隊伍編號 `TEAM_PLAYER` 同值）；src/ 寫成字面值 2	
 I:0001a795:0	named_const	`TEAM_PLAYER`	0001a795,0001a797	agent	fd2_tick_status_effects_and_show_messages 第 1 個參數：處理我方陣營的狀態效果 【中性寫法】隊伍編號 `TEAM_PLAYER`（值 2）	

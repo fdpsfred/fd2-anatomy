@@ -10,7 +10,7 @@
 - 否：入口是 `PUSH 0x3C` 加 `CALL __CHK` 的編譯器序言，暫存器保存、`SUB ESP,0x8` 框架與 cdecl 呼叫後 `ADD ESP` 清除都是一般的編譯器輸出，除法以 `SAR EDX,0x1F`／`IDIV` 實作。依據：0002fc85-0002fc92, 0002ff16-0002ff1b, 0002ff9e-0002ffa4
 
 ## 時序敏感
-- 否：本體只是選單流程與退場動畫每畫格的幾個乘除，畫面時序由 callee（fd2_delay_ms、淡入淡出、fd2_blit_scaled_chapter_pose、memmove 與 fd2_set_vga_palette_range）決定，本體指令數相對可以忽略。依據：0002fce5, 0002fed5, 0002fee9-0002ff7e
+- 否：本體只是選單流程與退場動畫每畫格的幾個乘除，畫面時序由 callee（delay、淡入淡出、fd2_blit_scaled_chapter_pose、memmove 與 fd2_set_vga_palette_range）決定，本體指令數相對可以忽略。依據：0002fce5, 0002fed5, 0002fee9-0002ff7e
 
 ## 計算類函式
 - 否：只計算退場動畫的畫面座標與縮放步長，不計算遊戲數值。依據：0002fee9-0002ff73

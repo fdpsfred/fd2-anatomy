@@ -33,7 +33,7 @@
 - `fd2_scroll_buffer_block_with_wrap` 的 0x4E824 `MOV AX,0x140` 接 0x4E828 `MUL BX`：n 列乘列距，得到來源列起點每次回繞要前進的 byte 數，寫 SCREEN_PITCH。
 - 0x23AB6 `CMP EAX,0x140` 不是畫面幾何：0x23AB2 以 MOVZX 讀第 0 個角色的 `runtime_char` +0x42（hp_max）後與 320 比較，0x23ABB JGE 走招募的分支。這是第 16 章結尾招募蜜蒂的條件，退回給 consts_ch16_rule。
 
-值等於 0xC8 但不是畫面高的立即數（`fd2_delay_ms` 的 200 毫秒、0x2C0D6 與 0x2C4F9 的畫格數）在第 1 階段已歸為 plain_value，不是本單位的候選，不具名。
+值等於 0xC8 但不是畫面高的立即數（`delay` 的 200 毫秒、0x2C0D6 與 0x2C4F9 的畫格數）在第 1 階段已歸為 plain_value，不是本單位的候選，不具名。
 
 本單位只為「值本身就是 0x140 或 0xC8」的紀錄具名。含有列距的合成值（例如 0xA0504 = 0xA0000 + 4 × 0x140 + 4）與 src/ 中的 `列號 * 0x140` 乘法屬於各自的單位，見「交出的事項」。
 
@@ -149,7 +149,7 @@ enum screen_geometry {
    - `src/gfx/rndscene.c` `fd2_composite_battle_tile_map`：第 1474 行 `src_stride = 0x140;` 的 `0x140` → `SCREEN_PITCH`。這是 0x11FAE `PUSH 0x140`（接 0x11FB3 推入動畫背景緩衝區 [0x53B03]，經共用尾段 0x120FB–0x120FE 呼叫 `fd2_blit_rectangle`，是第 4 個引數＝來源列距）；src/ 先存進區域變數 `src_stride`，第 1511 行才傳給 `fd2_blit_rectangle`，所以第 2 項的呼叫引數規則抓不到，在這裡逐行列出。同一函式第 1485、1487、1502 行的 `0x1ce`、`0x198`、`0x138` 是其他背景緩衝區的列距，不屬於本單位，不改。
    - 這一項共 48 處（aniwalk.c 20、dialog.c 2、blitspr.c 3、blittile.c 4、spellcin.c 3、anicine.c 5、anispell.c 10、rndscene.c 1）。
 
-4. 不改的地方：`src/field/chend1.c` 第 915 行 `data_fd2_battle_runtime_char_array_ptr->hp_max >= 0x140`（招募條件，屬於 consts_ch16_rule）；`fd2_delay_ms(200)` 與其他不在上面清單中的 `200`、`0xC8`；`列號 * 0x140` 形式的乘法（例如 `src/gfx/blitspr.c` 第 290 行 `row_ptr = y * 0x140 + 0xA0000 + x;`、`src/anim/aniwalk.c` 第 508、509、557、605、634、635、675、676 行、`src/dialog/dialog.c` 第 954、976、1056、1064 行、`src/gfx/blittile.c` 第 299 行）；註解中的 0x140。
+4. 不改的地方：`src/field/chend1.c` 第 915 行 `data_fd2_battle_runtime_char_array_ptr->hp_max >= 0x140`（招募條件，屬於 consts_ch16_rule）；`delay(200)` 與其他不在上面清單中的 `200`、`0xC8`；`列號 * 0x140` 形式的乘法（例如 `src/gfx/blitspr.c` 第 290 行 `row_ptr = y * 0x140 + 0xA0000 + x;`、`src/anim/aniwalk.c` 第 508、509、557、605、634、635、675、676 行、`src/dialog/dialog.c` 第 954、976、1056、1064 行、`src/gfx/blittile.c` 第 299 行）；註解中的 0x140。
 5. tests/ 沒有因本設計改名的識別字，不需修改。
 6. 建置後 FD2.EXE 應與套用前逐 byte 相同（`apply.py gate` 應為 identical）。
 

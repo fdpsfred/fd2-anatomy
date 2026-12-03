@@ -92,9 +92,9 @@ I:000104e5:0	plain_value	顯示位數 3	000104e5,000104f9	agent	fd2_render_decim
 I:000104e7:0	named_const	`UI_SPRITE_DIGITS_GREEN`	000104e7,000104f9	agent	fd2_render_decimal_number_to_buffer 第 4 個參數；第 3 個參數是 0x53BEF 的回合數 【中性寫法】數字圖示在 UI 精靈表中的基底索引 0x2A（一般顏色的數字）	
 I:000104ef:0	named_const	`SCREEN_PITCH`	000104ef,000104f9	agent	fd2_render_decimal_number_to_buffer 第 2 個參數 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
 I:000104f4:0	named_const	`PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 171, 91)`	000104f4,000104f9	agent	fd2_render_decimal_number_to_buffer 第 1 個參數 【中性寫法】回合數字的 VGA 位址 0xA726B（0xA0000 + 0x5B×0x140 + 0xAB）	
-I:00010501:0	plain_value	每畫格等待 0x46（70）毫秒	00010501,00010503	agent	fd2_delay_ms 的毫秒數	
+I:00010501:0	plain_value	每畫格等待 0x46（70）毫秒	00010501,00010503	agent	delay 的毫秒數	
 I:0001050b:1	plain_value	最後一個畫格 8	0001050b,0001050e,00010510	agent	最後一格多等 500 毫秒	
-I:00010510:0	plain_value	最後一格額外等待 500 毫秒	00010510,00010515	agent	fd2_delay_ms 的毫秒數	
+I:00010510:0	plain_value	最後一格額外等待 500 毫秒	00010510,00010515	agent	delay 的毫秒數	
 I:0001051f:1	plain_value	第二段動畫的起始步 2	0001051f,000105d2,000105d3	agent	EBX 依序為 2、3、4、9（5 時改成 9）	
 I:0001052e:0	named_const	`UI_SPRITE_TURN_BANNER_LAST`	0001052e,0001054c	agent	fd2_alloc_and_blit_indexed_sprite_chunk 第 6 個參數 【中性寫法】UI 精靈表索引 0x5B（第一段最後一格的精靈）	
 D:00010530:1	plain_value	精靈的目的列基準 0x54（加上步數平方）	00010529-00010530,00010533,0001054c	agent	目的列 = EBX² + 0x54，fd2_alloc_and_blit_indexed_sprite_chunk 第 5 個參數	
@@ -120,6 +120,6 @@ I:000105d3:1	plain_value	第二段動畫的步數上限 6（不含）	000105d3,0
 I:000105d8:1	plain_value	步數 5：跳到最後一步	000105d8,000105db,000105e1	agent	等於 5 時改成 9	
 I:000105e1:1	plain_value	最後一步 9（目的列 0x54 + 81）	000105e1,000105e6	agent	畫完後 INC 成 10，大於 6 而結束	
 I:000105eb:0	flag_value	不略過調色盤循環動畫的旗標 0（假）	000105eb,000105ed	agent	fd2_composite_battle_frame 第 1 個參數	
-I:000105f5:0	plain_value	結束前等待 200 毫秒	000105f5,000105fa	agent	fd2_delay_ms 的毫秒數	
+I:000105f5:0	plain_value	結束前等待 200 毫秒	000105f5,000105fa	agent	delay 的毫秒數	
 I:00010602:1	plain_value	0：目前行動角色索引歸零	00010602	agent	寫入 0x53AE9	
 I:0001060c:1	named_const	`CURSOR_OVERLAY_CURSOR_ONLY`	0001060c	agent	載入完成後開啟游標疊圖 【中性寫法】`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 1（只在游標格畫 sprite 0）；src/ 寫成字面值 1	

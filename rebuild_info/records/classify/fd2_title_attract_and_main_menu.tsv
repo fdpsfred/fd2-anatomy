@@ -30,7 +30,7 @@ I:0001f98a:0	named_const	`SCREEN_SIZE`	0001f98a,0001f995	agent	畫面幾何：�
 I:0001f990:0	named_const	`SCREEN_BASE`	0001f990,0001f995	agent	硬體位址：成為 memset 的第 1 個參數（目的地） 【中性寫法】VGA mode 13h 畫面緩衝區的線性位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	
 I:0001f99e:0	named_const	`VGA_DAC_LAST_INDEX`	0001f99e,0001f9a4	agent	成為 fd2_set_vga_palette_range 的第 2 個參數；第 1、3 個參數是 EBP（0），亮度減量 0 即套用原色 【中性寫法】色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面值 0xFF，沒有具名常數	
 I:0001f9ac:0	flag_value	fd2_play_ani_file_animation_sequence 的第 3 個參數：旗標真（1），每畫格後檢查鍵盤、有按鍵就提前結束	0001f9ac,0001f9b2	agent	callee 紀錄：非 0 時每畫格後檢查鍵盤緩衝區、有按鍵就提前結束	
-I:0001f9ae:0	plain_value	每畫格之後等待的毫秒數 0x5A（90）	0001f9ae,0001f9b2	agent	成為 fd2_play_ani_file_animation_sequence 的第 2 個參數（callee 紀錄：原樣傳給 fd2_delay_ms）	
+I:0001f9ae:0	plain_value	每畫格之後等待的毫秒數 0x5A（90）	0001f9ae,0001f9b2	agent	成為 fd2_play_ani_file_animation_sequence 的第 2 個參數（callee 紀錄：原樣傳給 delay）	
 I:0001f9b0:0	named_const	`ANI_TITLE_ATTRACT`	0001f9b0,0001f9b2	agent	遊戲資源 ID：成為 fd2_play_ani_file_animation_sequence 的第 1 個參數（callee 紀錄：ANI.DAT 動畫編號） 【中性寫法】ANI.DAT 動畫編號 3；src/ 寫成字面值 3，沒有具名常數	
 I:0001f9bf:0	named_const	`SCREEN_SIZE`	0001f9bf,0001f9ca	agent	畫面幾何：成為 memset 的第 3 個參數（長度），第 2 個參數 EBP（0） 【中性寫法】VGA mode 13h 整個畫面的 byte 數 0xFA00（320×200 = 64000）；src/ 寫成字面值 64000，沒有具名常數	
 I:0001f9c5:0	named_const	`SCREEN_BASE`	0001f9c5,0001f9ca	agent	硬體位址：成為 memset 的第 1 個參數（目的地） 【中性寫法】VGA mode 13h 畫面緩衝區的線性位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	
@@ -114,18 +114,18 @@ I:0001fc0f:0	named_const	`FDOTHER_ATTRACT_SCROLL_PALETTE`	0001fc0f,0001fc11,0001
 I:0001fc29:0	plain_value	亮度減量 0：套用原色	0001fc29,0001fc32	agent	成為 fd2_set_vga_palette_range 的第 3 個參數	
 I:0001fc2b:0	named_const	`VGA_DAC_LAST_INDEX`	0001fc2b,0001fc32	agent	成為 fd2_set_vga_palette_range 的第 2 個參數 【中性寫法】色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面值 0xFF，沒有具名常數	
 I:0001fc30:0	plain_value	色盤第一個索引，值 0	0001fc30,0001fc32	agent	成為 fd2_set_vga_palette_range 的第 1 個參數	
-I:0001fc3a:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0x1E（30）	0001fc3a,0001fc40	agent	每捲動一列等 30 毫秒	
+I:0001fc3a:0	plain_value	delay 的第 1 個參數：等待的毫秒數，值 0x1E（30）	0001fc3a,0001fc40	agent	每捲動一列等 30 毫秒	
 S:0001fc3c:R	local_var	框架 −0x20（int32）：換成調色盤 0x66 之後經過的捲動列數	0001fc3a,0001fc3c	agent	PUSH 0x1E 後 ESP 為入口 −0x70，[ESP+0x50] 即 −0x20；INC dword 讀取	
 S:0001fc3c:W	local_var	框架 −0x20（int32）：換成調色盤 0x66 之後經過的捲動列數	0001fc3c,0001fc08	agent	INC 寫回；src/ 的 music_step = music_step + 1	
-I:0001fc4c:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0x3E8（1000）	0001fc48,0001fc4a,0001fc4c,0001fc51	agent	捲到第 0 列（最上方）時多停留 1 秒	
+I:0001fc4c:0	plain_value	delay 的第 1 個參數：等待的毫秒數，值 0x3E8（1000）	0001fc48,0001fc4a,0001fc4c,0001fc51	agent	捲到第 0 列（最上方）時多停留 1 秒	
 I:0001fc66:1	named_const	`PALETTE_BLEND_FULL`	0001fc66,0001fc8d-0001fc90,0001fc73,0001fc7b	agent	遊戲規則數值：ESI 從 0x28 減到 0（含），以第 3 個參數傳給 fd2_interpolate_palette_range_toward_color（callee 紀錄：(原分量−目標分量)×混合程度/0x28＋目標分量，0 寫出目標色），色盤從原色漸變到目標色 (0x3F,0,0) 【中性寫法】混合程度的起始值 0x28：fd2_interpolate_palette_range_toward_color 的除數，0x28 寫出原調色盤；src/ 寫成字面值 0x28，沒有具名常數	
 I:0001fc6d:0	plain_value	目標色的 B 分量 0	0001fc6d,0001fc7b	agent	第一個推入、成為 fd2_interpolate_palette_range_toward_color 的第 6 個參數（callee 紀錄：目標色的 B 分量）	
 I:0001fc6f:0	plain_value	目標色的 G 分量 0	0001fc6f,0001fc7b	agent	成為 fd2_interpolate_palette_range_toward_color 的第 5 個參數（callee 紀錄：目標色的 G 分量）	
 I:0001fc71:0	plain_value	目標色的 R 分量 0x3F（6 bit 分量的最大值）：目標色是純紅	0001fc71,0001fc7b	agent	成為 fd2_interpolate_palette_range_toward_color 的第 4 個參數（callee 紀錄：目標色的 R 分量）	
 I:0001fc74:0	named_const	`VGA_DAC_LAST_INDEX`	0001fc74,0001fc7b	agent	成為 fd2_interpolate_palette_range_toward_color 的第 2 個參數（callee 紀錄：迴圈上限索引，不包含），色盤索引 0xFF 不在漸變範圍內 【中性寫法】色盤迴圈的上限索引 0xFF（不包含）；src/ 寫成字面值 0xFF，沒有具名常數	
 I:0001fc79:0	plain_value	色盤第一個索引，值 0	0001fc79,0001fc7b	agent	成為 fd2_interpolate_palette_range_toward_color 的第 1 個參數	
-I:0001fc83:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 8	0001fc83,0001fc85	agent	漸變的每一步等 8 毫秒	
-I:0001fc92:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0x64（100）	0001fc92,0001fc94	agent	漸變結束後停留 100 毫秒	
+I:0001fc83:0	plain_value	delay 的第 1 個參數：等待的毫秒數，值 8	0001fc83,0001fc85	agent	漸變的每一步等 8 毫秒	
+I:0001fc92:0	plain_value	delay 的第 1 個參數：等待的毫秒數，值 0x64（100）	0001fc92,0001fc94	agent	漸變結束後停留 100 毫秒	
 S:0001fcaa:R	local_var	框架 −0x28（int32）：標題圖像與五段捲動圖像共用的載入緩衝區指標	0001fcaa,0001fcae	agent	[ESP+0x44] 即 −0x28；最後一段（或按鍵提前結束時已載入的最後一段）捲動圖像緩衝區，以 free 釋放	
 I:0001fcb6:0	named_const	`FDOTHER_TITLE_MENU_SPRITES`	0001fcb6,0001fcc1,0001fcc6,0001fccb	agent	遊戲資源 ID：成為 fd2_load_dat_resource 的第 3 個參數，回傳值同時存入 EBX 與框架 −0x24 【中性寫法】FDOTHER.DAT 資源編號 7（選單面板精靈表）；src/ 寫成字面值 7，沒有具名常數	
 S:0001fcb8:R	local_var	框架 −0x24（int32）：選單面板精靈表的指標（初值 0，0x1FCCB 存入 FDOTHER.DAT 第 7 項）；這時仍是初值 0	0001fcb6,0001fcb8,0001fcc1	agent	PUSH 0x7 後 ESP 為入口 −0x70，[ESP+0x4C] 即 −0x24；成為 fd2_load_dat_resource 的第 2 個參數（callee 紀錄：0 時不釋放）；src/ 寫成字面值 0	
@@ -154,7 +154,7 @@ I:0001fd58:0	plain_value	目標色的 G 分量 0x3C	0001fd58,0001fd64	agent	成�
 I:0001fd5a:0	plain_value	目標色的 R 分量 0x38	0001fd5a,0001fd64	agent	成為 fd2_interpolate_palette_range_toward_color 的第 4 個參數	
 I:0001fd5d:0	named_const	`VGA_DAC_LAST_INDEX`	0001fd5d,0001fd64	agent	成為 fd2_interpolate_palette_range_toward_color 的第 2 個參數（callee 紀錄：上限不包含），色盤索引 0xFF 維持 0x1FD35 設的全白 【中性寫法】色盤迴圈的上限索引 0xFF（不包含）；src/ 寫成字面值 0xFF，沒有具名常數	
 I:0001fd62:0	plain_value	色盤第一個索引，值 0	0001fd62,0001fd64	agent	成為 fd2_interpolate_palette_range_toward_color 的第 1 個參數	
-I:0001fd6c:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 8	0001fd6c,0001fd6e	agent	漸變的每一步等 8 毫秒	
+I:0001fd6c:0	plain_value	delay 的第 1 個參數：等待的毫秒數，值 8	0001fd6c,0001fd6e	agent	漸變的每一步等 8 毫秒	
 I:0001fd77:1	named_const	`(int)PALETTE_BLEND_FULL`	0001fd52,0001fd76,0001fd77,0001fd7a	agent	遊戲規則數值：ESI 從 0 起，小於等於 0x28 時再做一步（JLE），色盤從目標色漸變回原色 【中性寫法】混合程度的終值 0x28（包含）：fd2_interpolate_palette_range_toward_color 的除數，0x28 寫出原調色盤；src/ 寫成 < 0x29，沒有具名常數	
 I:0001fd9d:0	named_const	`SAVE_FILE_SIZE`	0001fd9d,0001fda2,0001fda7,0001fdac	agent	結構長度：成為 malloc 的第 1 個參數，回傳值存入 ESI 與框架 −0x30；回傳值沒有檢查是否為 0 【中性寫法】FD2.SAV 的大小 0x59CB byte；src/ 寫成字面值 0x59CB，沒有具名常數	
 S:0001fdac:W	local_var	框架 −0x30（int32）：存檔讀取緩衝區的指標	0001fda2,0001fdac,0001fe0f,0001fe13	agent	[ESP+0x3C] 即 −0x30；存 malloc 回傳的存檔緩衝區，0x1FE13 釋放	
@@ -202,10 +202,10 @@ S:0001fee3:W	local_var	框架 −0x2C（int32）：選單迴圈的結束旗標	0
 S:0001fef4:R	local_var	框架 −0x1C（int32）：選單的選項數（1～3）	0001fef4,0001fefe	agent	[ESP+0x50] 即 −0x1C；成為 fd2_render_chapter_status_panel_segments 的第 3 個參數	
 I:0001fef8:0	named_const	`TITLE_MENU_NO_HIGHLIGHT`	0001fef8,0001fefe	agent	哨兵值：成為第 2 個參數（callee 紀錄：呼叫者在選單閃爍時傳 −1 讓全部段畫成未選取） 【中性寫法】fd2_render_chapter_status_panel_segments 的選取段哨兵值 0xFFFFFFFF（−1）：全部段畫成未選取；src/ 寫成字面值 0xFFFFFFFF，沒有具名常數	
 S:0001fefa:R	local_var	框架 −0x24（int32）：選單面板精靈表的指標（初值 0，0x1FCCB 存入 FDOTHER.DAT 第 7 項）	0001fef4,0001fef8,0001fefa,0001fefe	agent	兩個 PUSH 後 [ESP+0x50] 即 −0x24；成為 fd2_render_chapter_status_panel_segments 的第 1 個參數	
-I:0001ff06:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0x50（80）	0001ff06,0001ff08	agent	閃爍中未選取畫面停留 80 毫秒	
+I:0001ff06:0	plain_value	delay 的第 1 個參數：等待的毫秒數，值 0x50（80）	0001ff06,0001ff08	agent	閃爍中未選取畫面停留 80 毫秒	
 S:0001ff10:R	local_var	框架 −0x1C（int32）：選單的選項數（1～3）	0001ff10,0001ff19	agent	成為 fd2_render_chapter_status_panel_segments 的第 3 個參數	
 S:0001ff15:R	local_var	框架 −0x24（int32）：選單面板精靈表的指標（初值 0，0x1FCCB 存入 FDOTHER.DAT 第 7 項）	0001ff10,0001ff14,0001ff15,0001ff19	agent	兩個 PUSH 後 [ESP+0x50] 即 −0x24；成為 fd2_render_chapter_status_panel_segments 的第 1 個參數，第 2 個參數是確定的 EBP	
-I:0001ff21:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0x50（80）	0001ff21,0001ff23	agent	閃爍中選取畫面停留 80 毫秒	
+I:0001ff21:0	plain_value	delay 的第 1 個參數：等待的毫秒數，值 0x50（80）	0001ff21,0001ff23	agent	閃爍中選取畫面停留 80 毫秒	
 I:0001ff2c:1	plain_value	確定閃爍的次數 4	0001fef0,0001ff2b,0001ff2c,0001ff2f	agent	ESI 從 0 起有號比較，小於 4 時再閃一次	
 I:0001ff36:0	named_const	`SCREEN_SIZE`	0001ff36,0001ff42	agent	畫面幾何：成為 memset 的第 3 個參數（長度） 【中性寫法】VGA mode 13h 整個畫面的 byte 數 0xFA00（320×200 = 64000）；src/ 寫成字面值 64000，沒有具名常數	
 I:0001ff3b:0	plain_value	填入值 0	0001ff3b,0001ff42	agent	成為 memset 的第 2 個參數	

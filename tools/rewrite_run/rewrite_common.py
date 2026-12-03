@@ -155,6 +155,9 @@ parse_renames = rename_log.parse_renames
 log_rename = rename_log.log_rename
 first_name = rename_log.first_name
 renames_since = rename_log.renames_since
+RETIRED = rename_log.RETIRED
+read_retired = rename_log.read_retired
+parse_retired = rename_log.parse_retired
 
 
 # ---------------------------------------------------------------------------------------------

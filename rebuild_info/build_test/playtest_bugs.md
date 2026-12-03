@@ -134,7 +134,7 @@ typewriter SFX 一啟動，它的 `AIL_stop_sample` 就把還沒播完的腳步�
 與規則見 `../equivalence/rules.md` Layer-2 的「時序敏感函式」例外段。
 
 **反向矛盾 debug 心法**（排障經驗，正典不收）：當「遊戲 code byte-identical + delay 實測正常、行為卻
-異常」這種反向矛盾出現時（此案整條過場路徑 src + codegen 皆 byte-identical、`fd2_delay_ms` 實測正常、
+異常」這種反向矛盾出現時（此案整條過場路徑 src + codegen 皆 byte-identical、CRT 的 `delay` 實測正常、
 兩個 AIL sample handle 不撞、sample rate 一致），就要以逐次呼叫計數（`tools/timing/`）比對過場迴圈中函式的指令數，而不是再找 delay
 或邏輯 bug。關鍵在於：SFX 時長是固定的（AIL DMA 走 real-time、不隨 DOSBox cycles），過場繪圖時長卻
 隨 cycles 縮放，所以高 cycles 下這種時序失衡尤其脆弱。

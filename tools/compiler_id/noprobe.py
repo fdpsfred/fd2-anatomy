@@ -44,7 +44,7 @@ from capstone import x86
 import cid
 
 RECORD = cid.HERE / "data" / "no_probe.tsv"
-VERDICTS = {"asm", "compiler_tail", "compiler_no_probe", "crt"}
+VERDICTS = {"asm", "compiler_tail", "compiler_no_probe"}
 WATCHED = ("ebx", "esi", "edi", "ebp", "ecx", "edx")
 
 

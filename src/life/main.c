@@ -480,9 +480,9 @@ void fd2_load_save_and_init_engine(void)
             fd2_render_decimal_number_to_buffer(
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 171, 91), SCREEN_PITCH, data_fd2_battle_turn_counter, UI_SPRITE_DIGITS_GREEN, 3);
         }
-        fd2_delay_ms(0x46);
+        delay(0x46);
         if (i == 8)
-            fd2_delay_ms(500);
+            delay(500);
         fd2_cleanup_dialog_sprite_buffer(saved_block, SCREEN_BASE, SCREEN_PITCH);
     }
 
@@ -509,7 +509,7 @@ void fd2_load_save_and_init_engine(void)
     }
 
     fd2_composite_battle_frame(0);
-    fd2_delay_ms(200);
+    delay(200);
     data_fd2_battle_current_active_char_idx = 0;
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
     fd2_clear_keyboard_buffer();

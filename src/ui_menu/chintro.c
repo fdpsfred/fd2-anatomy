@@ -138,7 +138,7 @@ uint32 fd2_run_chapter_intro_menu_main(uint32 pose_bitmap)
     data_fd2_ui_menu_screen_sprite_atlas_buf_ptr = (uint8 *)(atlas);
     fd2_blit_indexed_sprite_rle(SCREEN_BASE, SCREEN_PITCH, atlas, 0);
     fd2_play_palette_fade_in();
-    fd2_delay_ms(200);
+    delay(200);
     fd2_dialog_open_speaker_portrait(
         data_fd2_chapter_intro_menu_speaker_portrait_id_table[
             data_fd2_ui_town_menu_cursor]);
@@ -204,7 +204,7 @@ uint32 fd2_run_chapter_intro_menu_main(uint32 pose_bitmap)
 
     fd2_blit_indexed_sprite_rle(SCREEN_BASE, SCREEN_PITCH,
         (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, 0);
-    fd2_delay_ms(200);
+    delay(200);
     fd2_play_palette_fade_to_black();
     for (iVar5 = 10; iVar5 >= 0; iVar5--) {
         table_off = (int)data_fd2_ui_town_menu_cursor +
@@ -298,7 +298,7 @@ uint32 fd2_run_chapter_intro_menu_typeB(uint32 snapshot_buf)
     data_fd2_ui_menu_screen_sprite_atlas_buf_ptr = (uint8 *)(atlas);
     fd2_blit_indexed_sprite_rle(SCREEN_BASE, SCREEN_PITCH, atlas, 0);
     fd2_play_palette_fade_in();
-    fd2_delay_ms(200);
+    delay(200);
     fd2_dialog_open_speaker_portrait(
         data_fd2_chapter_intro_menu_speaker_portrait_id_table[0]);
     fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_ASK_BUSINESS,
@@ -336,7 +336,7 @@ uint32 fd2_run_chapter_intro_menu_typeB(uint32 snapshot_buf)
                     fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_LEAVE_BATTLEFIELD_REPLY,
                         PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 138),
                         SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-                    fd2_delay_ms(200);
+                    delay(200);
                     fd2_close_intro_dialog_with_slide_out();
                     return 1;
                 }
@@ -353,7 +353,7 @@ uint32 fd2_run_chapter_intro_menu_typeB(uint32 snapshot_buf)
 
     fd2_blit_indexed_sprite_rle(SCREEN_BASE, SCREEN_PITCH,
         (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, 0);
-    fd2_delay_ms(200);
+    delay(200);
     fd2_play_palette_fade_to_black();
     for (iVar5 = 10; iVar5 >= 0; iVar5--) {
         table_off = (int)data_fd2_ui_town_menu_cursor +
@@ -454,7 +454,7 @@ uint32 fd2_run_chapter_intro_menu_typeC(uint32 pose_bitmap)
     data_fd2_ui_menu_screen_sprite_atlas_buf_ptr = (uint8 *)(atlas);
     fd2_blit_indexed_sprite_rle(SCREEN_BASE, SCREEN_PITCH, atlas, 0);
     fd2_play_palette_fade_in();
-    fd2_delay_ms(200);
+    delay(200);
     fd2_dialog_open_speaker_portrait(
         data_fd2_chapter_intro_menu_speaker_portrait_id_table[4]);
 
@@ -505,7 +505,7 @@ uint32 fd2_run_chapter_intro_menu_typeC(uint32 pose_bitmap)
 
     fd2_blit_indexed_sprite_rle(SCREEN_BASE, SCREEN_PITCH,
         (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, 0);
-    fd2_delay_ms(200);
+    delay(200);
     fd2_play_palette_fade_to_black();
     for (iVar5 = 10; iVar5 >= 0; iVar5--) {
         table_off = (int)data_fd2_ui_town_menu_cursor +

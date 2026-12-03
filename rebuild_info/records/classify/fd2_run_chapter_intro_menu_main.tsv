@@ -11,7 +11,7 @@ I:0002e38e:1	named_const	`FDOTHER_SHOP_MENU_ATLAS_STATE_5`	0002e38e,0002e393,000
 I:0002e3ac:0	named_const	`0`	0002e3ac,0002e3ae,0002e3b9	agent	最先推入，成為第 4 個參數；第 3 個參數是剛載入、存進 `data_fd2_ui_menu_screen_sprite_atlas_buf_ptr` 的圖集；圖集的第 1 項是 0x2E3ED 取用的金錢面板，索引 0 是精靈表版面上的固定 ID 【中性寫法】fd2_blit_indexed_sprite_rle 第 4 個參數（精靈索引）0：背景圖集中的全畫面背景圖；src/ 寫成字面值 0，沒有具名常數	
 I:0002e3af:0	named_const	`SCREEN_PITCH`	0002e3af,0002e3b9	agent	fd2_blit_indexed_sprite_rle 第 2 個參數（目的緩衝區列距）；畫面幾何 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
 I:0002e3b4:0	named_const	`SCREEN_BASE`	0002e3b4,0002e3b9	agent	fd2_blit_indexed_sprite_rle 第 1 個參數（目的緩衝區基底）；硬體位址 【中性寫法】mode 13h VGA 顯示記憶體位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	
-I:0002e3c6:0	plain_value	fd2_delay_ms 第 1 個參數：等待的毫秒數，值 0xC8（200）	0002e3c6,0002e3cb	agent	fd2_play_palette_fade_in 之後等待；時間長度是單純數值	
+I:0002e3c6:0	plain_value	delay 第 1 個參數：等待的毫秒數，值 0xC8（200）	0002e3c6,0002e3cb	agent	fd2_play_palette_fade_in 之後等待；時間長度是單純數值	
 M:0002e3d8:R	array_elem	`data_fd2_ui_town_menu_cursor`	0002e3d3,0002e3d8,0002e3df,0002e3e0	agent	EAX 是 0x2E3D3 讀出的開場選單狀態，當 byte 索引；MOVZX 後以第 1 個參數傳給 fd2_dialog_open_speaker_portrait（其紀錄：DATO.DAT 肖像編號） 【中性寫法】`data_fd2_chapter_intro_menu_speaker_portrait_id_table` 第（`data_fd2_ui_town_menu_cursor`）項（uint8）：該開場選單狀態的店員肖像編號	
 M:0002e3ed:R	array_elem	`data_fd2_ui_menu_screen_sprite_atlas_buf_ptr` 指向的選單背景圖集 +6 起的位移表第 1 項（+0xA，int32，從圖集起點到金錢面板精靈資料的 byte 位移）	0002e3e8,0002e3ed,0002e3f0,0002e3f7,0002e426	agent	+0xA = 6 + 1×4，與 fd2_run_revive_menu_main 0x30FAE 對同一位移表固定項的存取一致；ADD 加回圖集起點得精靈資料指標 ESI，兩次以第 2 個參數傳給 fd2_dialog_sprite_blit_normal	
 I:0002e3f2:0	named_const	`SCREEN_PITCH`	0002e3f2,0002e3fd	agent	畫面幾何；目的是 VGA 畫面 【中性寫法】fd2_dialog_sprite_blit_normal 第 3 個參數（目的列距）：0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	
@@ -64,7 +64,7 @@ I:0002e5a7:1	named_const	`MENU_SELECT_CONFIRMED`	0002e5a2,0002e5a7,0002e5aa	agen
 I:0002e5b0:0	named_const	`0`	0002e5b0,0002e5b2,0002e5c2	agent	四次推入中最先推入，即第 4 個參數；之後 0x2E5B2 推入的 `data_fd2_ui_menu_screen_sprite_atlas_buf_ptr` 是第 3 個參數，離開前重畫背景蓋掉對話框 【中性寫法】fd2_blit_indexed_sprite_rle 第 4 個參數（精靈索引）0：背景圖集中的全畫面背景圖；src/ 寫成字面值 0，沒有具名常數	
 I:0002e5b8:0	named_const	`SCREEN_PITCH`	0002e5b8,0002e5c2	agent	fd2_blit_indexed_sprite_rle 第 2 個參數（目的緩衝區列距）；畫面幾何 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
 I:0002e5bd:0	named_const	`SCREEN_BASE`	0002e5bd,0002e5c2	agent	fd2_blit_indexed_sprite_rle 第 1 個參數（目的緩衝區基底）；硬體位址 【中性寫法】mode 13h VGA 顯示記憶體位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	
-I:0002e5ca:0	plain_value	fd2_delay_ms 第 1 個參數：等待的毫秒數，值 0xC8（200）	0002e5ca,0002e5cf	agent	重畫背景後、fd2_play_palette_fade_to_black 之前等待	
+I:0002e5ca:0	plain_value	delay 第 1 個參數：等待的毫秒數，值 0xC8（200）	0002e5ca,0002e5cf	agent	重畫背景後、fd2_play_palette_fade_to_black 之前等待	
 I:0002e5dc:1	plain_value	姿勢動畫畫格計數的起始值 10（EBX 由 10 遞減到 0，共 11 格）	0002e5dc,0002e67d-0002e680	agent	迴圈變數，也當比例的分子：位移量 ×EBX/10、步長 0x80 − 9×EBX、亮度減量 EBX×4	
 I:0002e5e1:1	plain_value	比例的除數 10（ESI，兩次 IDIV ESI）	0002e5e1,0002e61d,0002e63d	agent	公式中的比例分母：座標偏移 ×EBX/10，與 EBX 起始值 10 搭配，EBX=10 時偏移全額、0 時為 0	
 I:0002e5ed:1	plain_value	乘數 9 的乘法分解：SHL 3 把畫格計數乘 8，再加回自己得 ×9	0002e5eb-0002e5f7	agent	0x80 − 9×EBX 是 fd2_blit_scaled_chapter_pose 的步長，每格放大倍率的變化量 9 是公式係數	

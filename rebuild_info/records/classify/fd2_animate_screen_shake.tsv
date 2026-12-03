@@ -13,4 +13,4 @@ I:00024ba7:2	stride_part	畫格奇偶 × 工作區列距 0x1C8 的乘數；src/ 
 I:00024bb2:1	named_const	`WORK_AREA_VIEW_OFFSET`	00024bad,00024bb2,00024bb7,00024bb9,00024bc4	agent	畫面幾何：EAX = [0x53A49] + 0x8088 + 奇偶列位移，推入成為 fd2_blit_rectangle 的第 3 個參數（該函式紀錄中為來源矩形左上角的線性位址） 【中性寫法】工作區中戰場視窗左上角的 byte 位移 0x8088；src/ 寫成字面值 0x8088，沒有具名常數	
 I:00024bba:0	named_const	`SCREEN_PITCH`	00024bba,00024bc4	agent	畫面幾何：成為 fd2_blit_rectangle 的第 2 個參數（目的地列距） 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
 I:00024bbf:0	named_const	`SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET`	00024bbf,00024bc4	agent	硬體位址：最後推入、成為 fd2_blit_rectangle 的第 1 個參數（目的地矩形左上角的線性位址），與 fd2_composite_battle_frame 在 0x11D31 的目的地相同 【中性寫法】VGA 畫面 0xA0000 往下 4 列、往右 4 byte 的位址 0xA0504（4×0x140 + 4 = 0x504）；src/ 寫成字面值 0xA0504，沒有具名常數	
-I:00024bcc:0	plain_value	fd2_delay_ms 的第 1 個參數：每畫格等待 20（0x14）毫秒	00024bcc,00024bce	agent	成為 fd2_delay_ms 的第 1 個參數（該函式紀錄中為等待的毫秒數）；每個抖動畫格複製後等待一次	
+I:00024bcc:0	plain_value	delay 的第 1 個參數：每畫格等待 20（0x14）毫秒	00024bcc,00024bce	agent	成為 delay 的第 1 個參數（CRT 的原型中為等待的毫秒數）；每個抖動畫格複製後等待一次	

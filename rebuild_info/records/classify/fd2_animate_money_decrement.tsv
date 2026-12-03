@@ -24,7 +24,7 @@ S:0002d5a9:R	local_array_elem	框架 −0x20 起目前位數緩衝區的第 ESI 
 I:0002d5ae:1	plain_value	uint8 的 0 減 1 結果 0xFF：位數從 0 往下借位	0002d5ae,0002d5b3	agent	MOVZX 後比較 0xFF，相等時 0x2D5B5 把位數改成 9；這是 byte 0 減 1 的繞回值，不是另有意義的哨兵
 I:0002d5b5:1	plain_value	十進位最大位數 9：從 0 借位後繞回 9	0002d5b5	agent	位數下溢時寫入 9，十進位數字的範圍本身，不需名稱
 S:0002d5b5:W	local_array_elem	框架 −0x20 起目前位數緩衝區的第 ESI byte：借位後的第 i 位數字 9	0002d5b5	agent	[ESP+ESI+0x28] 即 −0x20 起第 ESI byte
-I:0002d5c4:0	plain_value	fd2_delay_ms 的第 1 個參數：等待的毫秒數，值 0xA（10）	0002d5c4,0002d5c6	agent	每個畫格畫完 8 個位數後等待 10 ms；依 fd2_delay_ms 紀錄，第 1 個堆疊參數是毫秒數
+I:0002d5c4:0	plain_value	delay 的第 1 個參數：等待的毫秒數，值 0xA（10）	0002d5c4,0002d5c6	agent	每個畫格畫完 8 個位數後等待 10 ms；依 CRT 的 delay 原型，第 1 個堆疊參數是毫秒數
 I:0002d5cf:1	named_const	`MONEY_DIGIT_HEIGHT`	0002d5c0,0002d5cf,0002d5d2	agent	ESI 從 0 起，JGE 時結束，共 9 個畫格；與 0x2D59E 設定的剩餘畫格數同值同意義 【中性寫法】每次位數變動的捲動畫格數 9（畫格迴圈次數）；src/ 寫成字面值 9，沒有具名常數
 I:0002d5d9:1	named_const	`GOLD_DISPLAY_DIGITS`	0002d5d4,0002d5d9,0002d5dc	agent	每個畫格內 EBX 從 0 到 7 走訪每個位數 【中性寫法】金錢顯示的位數 8；src/ 寫成字面值 8，沒有具名常數
 S:0002d5de:R	local_array_elem	框架 −0x34 起每位剩餘捲動畫格數陣列的第 EBX byte	0002d5de,0002d5e3,0002d5e5,0002d5f3	agent	[ESP+EBX+0x14]，ESP 為入口 −0x48；0 時跳過該位，否則加進精靈列索引

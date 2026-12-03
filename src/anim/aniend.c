@@ -218,9 +218,9 @@ int /* enum title_menu_choice */ fd2_title_attract_and_main_menu(void)
             fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, 0);
         }
         music_step = music_step + 1;
-        fd2_delay_ms(0x1E);
+        delay(0x1E);
         if (iVar4 == 0) {
-            fd2_delay_ms(1000);
+            delay(1000);
         }
         if (fd2_check_keyboard_buffer_nonempty() != 0) {
             break;
@@ -230,9 +230,9 @@ int /* enum title_menu_choice */ fd2_title_attract_and_main_menu(void)
     /* Phase 6 -- red-tint fade to black */
     for (uVar5 = PALETTE_BLEND_FULL; uVar5 >= 0; uVar5--) {
         fd2_interpolate_palette_range_toward_color(0, VGA_DAC_LAST_INDEX, (uint32)uVar5, 0x3F, 0, 0);
-        fd2_delay_ms(8);
+        delay(8);
     }
-    fd2_delay_ms(100);
+    delay(100);
     fd2_clear_keyboard_buffer();
     free(panel_buf);
     free(scroll_segment_buf);
@@ -251,7 +251,7 @@ int /* enum title_menu_choice */ fd2_title_attract_and_main_menu(void)
     fd2_blit_indexed_sprite_rle(SCREEN_BASE, SCREEN_PITCH, (uint32)ptr_00, 0);
     for (uVar5 = 0; uVar5 < (int)PALETTE_BLEND_FULL + 1; uVar5++) {
         fd2_interpolate_palette_range_toward_color(0, VGA_DAC_LAST_INDEX, (uint32)uVar5, 0x38, 0x3C, 0x3F);
-        fd2_delay_ms(8);
+        delay(8);
     }
     fd2_clear_keyboard_buffer();
 
@@ -315,9 +315,9 @@ int /* enum title_menu_choice */ fd2_title_attract_and_main_menu(void)
     /* Phase 10 -- commit highlight blink */
     for (i = 0; i < 4; i++) {
         fd2_render_chapter_status_panel_segments((uint32)ptr_00, TITLE_MENU_NO_HIGHLIGHT, menu_options);
-        fd2_delay_ms(0x50);
+        delay(0x50);
         fd2_render_chapter_status_panel_segments((uint32)ptr_00, active_idx_var, menu_options);
-        fd2_delay_ms(0x50);
+        delay(0x50);
     }
 
     /* Phase 11 -- cleanup + tail */
@@ -422,9 +422,9 @@ void fd2_play_chapter_21_hidden_stage_unlock_cinematic(void)
 
     fd2_play_ani_file_animation_sequence(ANI_HIDDEN_STAGE_UNLOCK, 0xF, 0);
     fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, VGA_DAC_COMPONENT_MAX);
-    fd2_delay_ms(100);
+    delay(100);
     fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, 0);
-    fd2_delay_ms(500);
+    delay(500);
 
     /* Phase 2 — frames 0x45..0x64 without palette cycling */
     for (; (int)sprite_idx < 0x65; sprite_idx++) {
@@ -532,7 +532,7 @@ void fd2_play_game_ending_cinematic(void)
     fd2_play_palette_fade_to_black();
     memmove((void *)SCREEN_BASE, vga_backup, SCREEN_SIZE);
     fd2_play_palette_fade_in();
-    fd2_delay_ms(1000);
+    delay(1000);
     fd2_play_ani_file_animation_sequence(ANI_GAME_ENDING, 100, 0);
 
     /* highlight frame 9 + fade-down */
@@ -541,9 +541,9 @@ void fd2_play_game_ending_cinematic(void)
     fd2_blit_indexed_sprite((uint32)sheet, 9, SCREEN_BASE, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
     for (v = VGA_DAC_COMPONENT_MAX; (int)v >= 0; v--) {
         fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, v);
-        fd2_delay_ms(4);
+        delay(4);
     }
-    fd2_delay_ms(2000);
+    delay(2000);
 
     /* dialog dispatch 1 */
     if (data_fd2_chapter_current_chapter_id == CH27) {
@@ -558,21 +558,21 @@ void fd2_play_game_ending_cinematic(void)
         portrait_id   = CHAR_SOL_SWORD_MASTER;
     }
     fd2_show_portrait_dialog_with_input(portrait_id, page_idx);
-    fd2_delay_ms(500);
+    delay(500);
 
     /* 3x full palette fade + 200ms hold */
     for (i = 0; i < 3; i++) {
         for (v = VGA_DAC_COMPONENT_MAX; (int)v >= 0; v--) {
             fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, v);
-            fd2_delay_ms(4);
+            delay(4);
         }
-        fd2_delay_ms(200);
+        delay(200);
     }
 
     /* sprite cycling 0x0C..0x6C */
     for (sprite_idx = 0xC; (int)sprite_idx < 0x6D; sprite_idx++) {
         fd2_blit_indexed_sprite((uint32)sheet, sprite_idx, SCREEN_BASE, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-        fd2_delay_ms(0x14);
+        delay(0x14);
     }
     memmove((void *)SCREEN_BASE, vga_backup, SCREEN_SIZE);
 
@@ -587,7 +587,7 @@ void fd2_play_game_ending_cinematic(void)
         portrait_id   = CHAR_BECKWITH_SNIPER;
     }
     fd2_show_portrait_dialog_with_input(portrait_id, page_idx);
-    fd2_delay_ms(2000);
+    delay(2000);
 
     /* 0x28-iteration horizontal-scroll duel intro */
     for (i = 0; i < 0x28; i++) {
@@ -603,7 +603,7 @@ void fd2_play_game_ending_cinematic(void)
         } else {
             off_down = off_down - 2;
         }
-        fd2_delay_ms(0x14);
+        delay(0x14);
         fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)workspace + PIXEL_ADDR(0, COMPOSITE_AREA_PITCH, SCREEN_WIDTH / 2, 0),
                            COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
     }
@@ -632,7 +632,7 @@ void fd2_play_game_ending_cinematic(void)
         memmove(workspace, vga_backup, SCREEN_SIZE);
         fd2_blit_indexed_sprite((uint32)sheet, i % 4 + 1, (int)workspace, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
         fd2_blit_indexed_sprite((uint32)sheet, i % 4 + 5, (int)workspace, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-        fd2_delay_ms(0x14);
+        delay(0x14);
         fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)workspace, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
         if (i > 0x87) {
             brightness_sub = brightness_sub + 1;
