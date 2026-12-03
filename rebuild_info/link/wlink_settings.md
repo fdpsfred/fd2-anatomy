@@ -45,7 +45,7 @@ src-only 連結還身兼**神諭**：資料 / 函式沒補齊時它 link 不過�
 
 ## wcc386 編譯旗標（實測）
 
-`src/` 每個 `.c` 都用同一組旗標編譯（透過 `WCC386` 環境變數傳入）：
+`src/` 每個 `.c` 都用同一組旗標編譯（透過 `WCC386` 環境變數傳入）；唯一的例外是 `util/dpmi.c`，命令列上另加 `-4s`（原版的這個單元是音效程式庫另外編譯的模組，見 `../original_compiler.md`「沒有堆疊探測的函式」；表在 `tools/fd2_build/build_fd2.py` 的 `FILE_CF`）：
 
 ```sh
 wcc386 -bt=dos4g          # build target = DOS/4G（LE format）

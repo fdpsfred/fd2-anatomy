@@ -1,5 +1,14 @@
-e0394356dd8dc8fda58ec0709c69c63621504332fabc8920f5b40c298eb17399
+d2f740d0f07ee13975790b6ed5b4e8cabc49c8b51308da1df9aaa809170759cc
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
+# ADVANCED 2026-12-04: util/dpmi.c compiles as the original's unit (full gate, behaviour fix).
+#   The six fd2_dpmi_* functions (0x361CC-0x36343 of the original) are declared
+#   #pragma aux <name> modify [eax ebx ecx edx] (the original's are cdecl functions that do not
+#   save EBX), util/dpmi.c is compiled with -4s (tools/fd2_build/build_fd2.py FILE_CF), and
+#   fd2_dpmi_alloc_dos_memory / fd2_dpmi_free_dos_memory no longer zero the input union REGS
+#   (the original writes only eax+ebx / eax+edx). The six functions are now the original's
+#   instruction for instruction; nothing else differs (tools/code_compare against 100d7817:
+#   6 functions, no data segment, no LE header field).
+# Prior baseline: e0394356dd8dc8fda58ec0709c69c63621504332fabc8920f5b40c298eb17399
 # ADVANCED 2026-12-03: the game calls the CRT's delay directly (full gate).
 #   0x375B2 of the original is the CLIB3S entry of delay (a JMP to __delay), not a game function:
 #   src/util/misc.c no longer defines the wrapper fd2_delay_ms and its 184 call sites call delay

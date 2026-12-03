@@ -92,12 +92,23 @@ extern uint8  data_fd2_battle_pathfind_step_stack[256];                  /* 0x60
 extern uint8  data_fd2_battle_pathfind_mode_flags; /* enum pathfind_mode */ /* 0x6017A */
 
 /* ---- src/util/dpmi.c ---- */
+/* These six are compiled C, not hand assembly: in the original they are the output of the
+   compiler for functions declared cdecl with stack checking off, and such a function does not
+   save EBX (five of the six overwrite it without saving it). Their prototypes therefore let
+   the callee change EAX, EBX, ECX and EDX, which also makes the definitions in dpmi.c compile
+   without saving EBX (rebuild_info/original_compiler.md). */
 int fd2_dpmi_alloc_dos_memory(uint32 paragraphs, uint32 *out_linear, uint32 *out_segment, uint32 *out_selector);
+#pragma aux fd2_dpmi_alloc_dos_memory modify [eax ebx ecx edx];
 void fd2_dpmi_free_dos_memory(uint32 linear_unused, uint32 segment_unused, uint32 selector);
+#pragma aux fd2_dpmi_free_dos_memory modify [eax ebx ecx edx];
 int fd2_dpmi_lock_region(uint32 region_start, uint32 region_end);
+#pragma aux fd2_dpmi_lock_region modify [eax ebx ecx edx];
 int fd2_dpmi_unlock_region(uint32 region_start, uint32 region_end);
+#pragma aux fd2_dpmi_unlock_region modify [eax ebx ecx edx];
 int fd2_dpmi_lock_size(uint32 base, uint32 size);
+#pragma aux fd2_dpmi_lock_size modify [eax ebx ecx edx];
 int fd2_dpmi_unlock_size(uint32 base, uint32 size);
+#pragma aux fd2_dpmi_unlock_size modify [eax ebx ecx edx];
 
 /* ---- src/util/misc.c ---- */
 uint32 fd2_check_party_has_char_id(uint32 char_id);

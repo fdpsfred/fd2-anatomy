@@ -27,7 +27,7 @@
 ## 證據
 
 以下的「原版」都只算帶堆疊探測開頭（`PUSH n`／`CALL __CHK`）的 541 個遊戲函式；另外 99 個沒有堆疊探測的函式不是一般編譯出來的完整函式（見「沒有堆疊探測的函式」），
-兩個編譯器的比較對它們沒有意義。建置都用重建版的旗標 `-bt=dos4g -fp5 -fpi87 -3s -ms -zp4`，在 DOSBox-X 內執行。
+兩個編譯器的比較對它們沒有意義。建置都用重建版的旗標 `-bt=dos4g -fp5 -fpi87 -3s -ms -zp4`，在 DOSBox-X 內執行（`util/dpmi.c` 另加 `-4s`，它的函式都沒有堆疊探測，不在這 541 個之內）。
 
 WPP386 不接受 src/ 的 17 個檔（C 允許而 C++ 不允許的寫法：`void *` 隱含轉成其他指標、未宣告就呼叫函式、`offsetof` 帶陣列索引、
 `#pragma aux` 字串引用還沒定義的函式）。比較用的是一份只改宣告與型別的副本（每一處改動記在 `tools/compiler_id/data/cpp_fixes.json`）；
@@ -222,13 +222,13 @@ src/ 的檔案是重建版的分法，不是原版的模組，所以「有沒有
 
 ## 沒有堆疊探測的函式
 
-原版有 99 個遊戲函式不以 `PUSH n`／`CALL __CHK` 開頭。逐一讀過 asm 後的判定與依據在 `tools/compiler_id/data/no_probe.tsv`
+原版有 99 個 `fd2_` 開頭的函式不以 `PUSH n`／`CALL __CHK` 開頭。逐一讀過 asm 後的判定與依據在 `tools/compiler_id/data/no_probe.tsv`
 （證據由 `tools/compiler_id/noprobe.py` 產生）：
 
 | 判定 | 函式數 | 是什麼 |
 |---|---|---|
 | 編譯器留下的片段 | 23 | 編譯器把多個函式相同的結尾合併成一份，或把內容相同的函式編成 `PUSH n` 加 `JMP` 到前一個的 `CALL __CHK`；快照把這些片段切成函式。沒有任何 `CALL` 進入，只有跳躍、順序落入或派送表中的位址 |
-| 關掉堆疊探測編譯的函式 | 8 | `0x3615E`～`0x36343` 的 `fd2_ail_set_alloc_fnptr`、`fd2_ail_set_free_fnptr` 與 6 個 `fd2_dpmi_*`，夾在音效程式庫的 `AIL_internal_*` 函式之間，呼叫者幾乎都不是遊戲函式；是編譯器的輸出（見下） |
+| 關掉堆疊探測編譯的函式 | 8 | `0x3615E`～`0x36343` 的 `fd2_ail_set_alloc_fnptr`、`fd2_ail_set_free_fnptr` 與 6 個 `fd2_dpmi_*`，呼叫者幾乎都不是遊戲函式；是編譯器的輸出，屬於音效程式庫另外編譯的 `DLLLOAD.C` 模組、不是遊戲原始碼（見下） |
 | 手寫組語 | 68 | ANI 解碼的 12 個（`0x36AE7`～`0x36CCE`）與 `0x4DB84` 到程式碼結尾的 56 個 |
 
 手寫組語的 68 個是不是其實由 WPP386 編譯（關掉堆疊探測的 C、或含內嵌組語的 C 函式），以四種彼此獨立的證據檢查。
@@ -256,9 +256,63 @@ src/ 的檔案是重建版的分法，不是原版的模組，所以「有沒有
 而 `0x4DB84` 到程式碼結尾沒有任何帶探測的函式）。
 
 關掉探測編譯的 8 個函式是編譯器的輸出：暫存器間指令 15 條都是編譯器的編碼，沒有編譯器沒有的形式，`fd2_ail_set_alloc_fnptr` 與小型測試的取舊值設新值函式以 `-s` 編譯的結果逐條相同。
-6 個 `fd2_dpmi_*` 中有 5 個改寫 `EBX` 而不保存，這是 `cdecl` 函式的編譯結果（Watcom 9.5a 的 `cdecl` 函式不保存 `EBX`，一般的函式會）；
-src/ 的 `util/dpmi.c` 加上同樣的宣告後，`fd2_dpmi_lock_region` 與原版的距離從 13 降到 2、`fd2_dpmi_unlock_region` 從 10 降到 0。
-它們位在音效程式庫的記憶體支援函式之間，推論是隨程式庫提供、由廠商編譯的支援單元；執行檔中沒有符號可以核對。
+6 個 `fd2_dpmi_*` 中有 5 個改寫 `EBX` 而不保存，這是 `cdecl` 函式的編譯結果（Watcom 9.5a 的 `cdecl` 函式不保存 `EBX`，一般的函式會）。
+
+**這個單元的編譯器與旗標**。6 個 `fd2_dpmi_*` 與遊戲函式不是用同一組設定編譯的：`src/util/dpmi.c`（原型帶 `modify [eax ebx ecx edx]`）以 C 編譯器 WCC386 加 `-4s`
+編譯，6 個函式都與原版逐 byte 相同（長度相同，只有連結器才填入的 `CALL` 位移不同）。各種組合與原版的距離（依序是配置、釋放、鎖定範圍、解鎖範圍、鎖定、解鎖）：
+
+| 編譯器 | 處理器旗標 | 距離 |
+|---|---|---|
+| WCC386 9.5a、9.5b、9.5c | `-4s` 或 `-5s` | 0／0／0／0／0／0 |
+| WCC386 9.5 | `-4s` 或 `-5s` | 4／0／0／0／0／0 |
+| WCC386 9.5a | `-3s`（遊戲函式的旗標） | 18／0／2／0／3／3 |
+| WPP386 9.5a、9.5b、9.5c | `-4s` 或 `-5s` | 16／0／0／0／0／0 |
+
+`-3s` 下消不掉的三處（鎖定、解鎖的 `MOV EBX,[ESP+8]`／`PUSH EBX`，鎖定範圍的 `SETE AL`／`AND EAX,0xFF`，配置以 `EDX` 當暫存）在 22 組最佳化選項與各種 C 寫法下都編不出來，
+是 486 的指令選法。`-4s` 與 `-5s` 對這個檔的輸出相同，分不出來；9.5a、9.5b、9.5c 也分不出來。WPP386 的配置函式在試過的兩種區域變數宣告順序下都差 16 條，
+所以推論是 C 編譯器（沒有窮舉所有寫法）。建置對 `util/dpmi.c` 單獨加 `-4s`（`tools/fd2_build/build_fd2.py` 的 `FILE_CF`）。
+
+**這個單元是音效程式庫的 `DLLLOAD.C`**。原版 `0x36107`～`0x36AE6` 的 18 個函式（6 個 `fd2_dpmi_*`、`fd2_ail_set_alloc_fnptr`、`fd2_ail_set_free_fnptr` 與前後的程式庫函式）
+與 AIL 3 的支援模組逐一對得上，所以它們不是遊戲原始碼，是隨程式庫提供、另外編譯的模組。`-4s` 只由 6 個 `fd2_dpmi_*` 證明：`fd2_ail_set_alloc_fnptr` 在 `-3s` 與 `-4s` 下的輸出相同、都與原版相同，
+`fd2_ail_set_free_fnptr` 是同樣的四條指令（src/ 的這個函式還帶著原版沒有的堆疊探測，距離 2 就是那兩條），這兩個函式分不出旗標。依據：
+
+- 另一款以 Watcom 連結 AIL 3 的 1996 年 DOS 遊戲（Master of Orion 2）的執行檔帶有除錯資訊，其中模組 `dllload.c` 的函式依位址是 `DLL_read`（static）、`MEM_use_malloc`、
+  `MEM_use_free`、`MEM_alloc_lock`、`MEM_free_lock`、`MEM_alloc_DOS`、`MEM_free_DOS`、`VMM_lock_range`、`VMM_unlock_range`、`VMM_lock`、`VMM_unlock`、`DLL_size`、`DLL_load`、
+  `FILE_error`、`FILE_size`、`FILE_read`、`FILE_write`、`FILE_append`，共 18 個；原版這一段也是 18 個函式，順序與每個函式的參數個數都相同
+  （例如第 1 個是 5 個參數、`MEM_free_DOS` 是 3 個參數而只用第 3 個、`MEM_free_lock` 是 `(ptr, size)` 兩個參數）。
+  出處：<https://github.com/jbalcomb/ReMoM/blob/master/doc/%40MoO2/modules/0307-dllload.c.md>。
+- 這些函式的原型宣告在 AIL 3 的 `DLL.H`（"386FX file & DLL loader functions/equates"），都是 `cdecl`：
+  `LONG cdecl MEM_alloc_DOS(ULONG n_paras, void **protected_ptr, ULONG *segment_far_ptr, ULONG *selector)`、
+  `void cdecl MEM_free_DOS(void *protected_ptr, ULONG segment_far_ptr, ULONG selector)`、`LONG cdecl VMM_lock_range(void *p1, void *p2)`、
+  `LONG cdecl VMM_unlock_range(void *p1, void *p2)`、`LONG cdecl VMM_lock(void *start, ULONG size)`、`LONG cdecl VMM_unlock(void *start, ULONG size)`、
+  `void * cdecl MEM_use_malloc(void *(*fn)(size_t))`、`void * cdecl MEM_use_free(void (*fn)(void *))`。
+  出處是兩份遊戲原始碼釋出中附帶的 `DLL.H`（<https://github.com/expenses/thief2_src/blob/master/h/dll.h>、<https://github.com/gondur/mig_src/blob/master/SRC/H/DLL.H>），
+  兩份的這一段相同；找不到帶版本與版權行、未經遊戲公司改動的原廠檔。
+- 後來的版本把這個檔改名為 `MEMFILE.C`，檔頭的修訂紀錄寫著 1994 年 6 月加入 `MEM_alloc_DOS()`／`MEM_free_DOS()`、1994 年 9 月加入 `VMM_lock()`／`VMM_unlock()`
+  （<https://github.com/sigmaco/milesss-v6.5c/blob/master/dos/MEMFILE.C>）。
+
+逐一的對照（依位址；6 個 `fd2_dpmi_*` 逐條讀過 asm，其餘 12 個的依據是模組內的順序與參數個數）：
+
+| 位址 | 目前的名稱 | 原廠名稱 |
+|---|---|---|
+| `0x36107` | `crt_equivalent_lx_chunk_read` | `DLL_read` |
+| `0x3615E` | `fd2_ail_set_alloc_fnptr` | `MEM_use_malloc` |
+| `0x3616E` | `fd2_ail_set_free_fnptr` | `MEM_use_free` |
+| `0x3617E` | `AIL_internal_alloc_and_commit` | `MEM_alloc_lock` |
+| `0x361A5` | `AIL_internal_decommit_and_free` | `MEM_free_lock` |
+| `0x361CC` | `fd2_dpmi_alloc_dos_memory` | `MEM_alloc_DOS` |
+| `0x36255` | `fd2_dpmi_free_dos_memory` | `MEM_free_DOS` |
+| `0x36284` | `fd2_dpmi_lock_region` | `VMM_lock_range` |
+| `0x362F1` | `fd2_dpmi_unlock_region` | `VMM_unlock_range` |
+| `0x36316` | `fd2_dpmi_lock_size` | `VMM_lock` |
+| `0x3632D` | `fd2_dpmi_unlock_size` | `VMM_unlock` |
+| `0x36344` | `crt_equivalent_lx_header_reader` | `DLL_size` |
+| `0x3647B` | `crt_equivalent_lx_module_loader` | `DLL_load` |
+| `0x368FA` | `AIL_get_last_error_code` | `FILE_error` |
+| `0x36900` | `AIL_internal_filesize_path` | `FILE_size` |
+| `0x36955` | `AIL_internal_load_file_to_memory` | `FILE_read` |
+| `0x36A02` | `AIL_internal_write_buffer_to_file_create` | `FILE_write` |
+| `0x36A71` | `AIL_internal_write_buffer_to_file_truncate` | `FILE_append` |
 
 ### 手寫組語函式在 C 這一邊的宣告
 

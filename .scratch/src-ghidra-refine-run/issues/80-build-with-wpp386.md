@@ -26,3 +26,7 @@ Blocked by: 81
 - [ ] 知識庫、ADR 與工具的 `_index.md` 中關於建置編譯器的記載已同步
 
 依據：[第 79 張](79-original-compiler-verification.md) Comments 的使用者決定、`rebuild_info/original_compiler.md`。
+
+## Comments
+
+- 第 83 張的發現：`util/dpmi.c` 是音效程式庫另外編譯的模組，原版是 C 編譯器 WCC386 加 `-4s` 的輸出（WPP386 加 `-4s` 的配置函式差 16 條）。改用 WPP386 時這個檔要留在 WCC386；個別檔案的旗標在 `tools/fd2_build/build_fd2.py` 的 `FILE_CF`，編譯器的選擇要另外設計。依據：`rebuild_info/original_compiler.md`「沒有堆疊探測的函式」。

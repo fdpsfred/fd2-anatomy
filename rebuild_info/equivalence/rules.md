@@ -101,6 +101,8 @@ CRT call form。實作見 `src/anim/anisummn.c`、`src/gfx/rndscene.c`、`src/sp
   原版本體另外改寫 ESI、EDI 或 EBP 而不保存時，把它加進同一行，不在本體補 PUSH／POP；`modify` 取代預設的可改寫集合，
   所以 EAX、ECX、EDX 也要列出（理由見 ADR 0001）。只被組語函式呼叫的函式沒有 C 呼叫端可以佐證，不加 EBX，只列它實際改寫的暫存器
   （例如 `fd2_decode_dialog_pixel_byte` 的 `modify [eax ecx edx esi]`）。逐函式的決定與依據的數字在 `tools/compiler_id/data/asm_decl.tsv`。
+- 同一行宣告也用在另一類函式：原版中以 `cdecl` 宣告、由編譯器編譯的函式（`util/dpmi.c` 的 6 個 `fd2_dpmi_*`）。它們不是手寫組語，本體以可攜 C 寫成；
+  宣告的作用是讓編譯器編譯定義時不保存 EBX，與原版相同。這個檔另以 `-4s` 編譯（依據見 `../original_compiler.md`「沒有堆疊探測的函式」）。
 - 共用暫存器狀態的一組函式（例如 ANI 解碼的分派函式與處理函式共用 ESI 游標）只能整組改成組語。哪些函式是一組由判斷者依 asm
   決定，記在 `../records/register_state/functions.tsv`（判準見 `../records/_index.md`）；逐函式改寫把一組當成一個處理單位。
 - 不以編譯器內建的 `memset`／`memcpy` 展開替代：展開後的指令數與字串重複次數都不等於原版的單一

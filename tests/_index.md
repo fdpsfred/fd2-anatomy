@@ -63,7 +63,7 @@ scenario 承擔。新文件不引用 `legacy/`。
 | `include/testharn.h` | 測試框架巨集（`ASSERT_EQ` / `ASSERT_NE` / `ASSERT_MEM_EQ` / `RUN_TEST` / `SUITE_BEGIN` / `SUITE_END`） |
 | `testmain.c` | 唯一 `main()` 與計分全域，依序呼叫各 logic-net runner（呼叫清單由 `genbuild.py` 自動維護） |
 | `testglob.c` | logic-net 連結所需的共用 fake 全域與 stub（仍含退役套件用的 stub，無害；redefinition 為 W1027 警告，不影響 leaf 測試解析到真函數） |
-| `genbuild.py` / `naming.py` / `where.py` | 掃 `src/` 與 `tests/` 重生 `build.bat` / `test.lnk` / `testmain.c`（嚴禁手改這三個生成檔） |
+| `genbuild.py` / `naming.py` / `where.py` | 掃 `src/` 與 `tests/` 重生 `build.bat` / `test.lnk` / `testmain.c`（嚴禁手改這三個生成檔）；正式建置給個別 src 檔另加的編譯旗標（`tools/fd2_build/build_fd2.py` 的 `FILE_CF`）由 `genbuild.py` 寫進該檔的編譯行 |
 | `dosbox.conf` | DOSBox-X 設定的模板：autoexec 只 mount + 設環境，再呼叫 `build.bat`；`@PRODUCTION_CF@` 由 `build_test.py` 換成正式建置的編譯旗標，不能直接拿來執行 |
 | `dosbox_dbg.conf` | 前者的可視 debug 變體（`output=surface` 非 silent）：mount 後直接跑已建好的 `out/TEST.EXE` 供人工觀察，未被自動化工具引用 |
 

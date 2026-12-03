@@ -43,6 +43,8 @@ sys.path.insert(0, str(ROOT / "tools" / "dosbox_slots"))
 import dosbox_slots  # noqa: E402  (the shared cap on DOSBox-X processes)
 sys.path.insert(0, str(ROOT / "tools" / "fd2_diff"))
 import make_pro_obj  # noqa: E402  (__PRO of the coverage build)
+sys.path.insert(0, str(ROOT / "tools" / "fd2_build"))
+import build_fd2  # noqa: E402  (file_cf: the options of single source files)
 
 # ABI-identical to production (build_fd2.py CF) PLUS -DFD2_REPLAY and the extra
 # include dirs: -i=include is C:\include = src/include; -i=G: is tests/play (for
@@ -117,9 +119,10 @@ def gen_lnk(items, cov=False):
 def gen_build_bat(items):
     ordered = sorted(items, key=lambda t: t[1] != MAIN_OBJ)
     L = [r"echo === compile (FD2RP.EXE, replay) === > E:\out\build.out"]
-    for path, obj, _is_play in ordered:
+    for path, obj, is_play in ordered:
+        own = "" if is_play else build_fd2.file_cf(path)
         L.append(r"D:\BIN\WCC386.EXE %s -fo=E:\out\obj\%s.obj >> E:\out\build.out"
-                 % (path, obj))
+                 % (" ".join(filter(None, (path, own))), obj))
     L.append(r"echo === link === >> E:\out\build.out")
     L.append(r"D:\BIN\WLINK.EXE @E:\fd2rp.lnk >> E:\out\build.out")
     L.append(r"echo done > E:\out\build.done")

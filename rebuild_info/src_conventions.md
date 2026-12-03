@@ -20,7 +20,8 @@ src/ 與 Ghidra 的正式寫作規則：命名、函式標頭與 plate、struct 
 ## 函式標頭與 plate
 
 - 每個遊戲函式的定義前面有一段英文標頭：位在上一個定義結束之後、內文以函式名稱開頭的區塊註解。同一個函式有兩份實作（手寫組語版與可攜 C 版）時，標頭只寫在第一份定義前面，兩份共用。
-- 被 C 函式呼叫的手寫組語函式，header 的原型後面加 `#pragma aux <函式> modify [eax ebx ecx edx];`（依據與例外見 `equivalence/rules.md`「手寫組語函式」）；每個 header 在第一個這樣的宣告前寫一段說明，其餘不重複；本體另外改寫暫存器而不保存的函式，在它的宣告前註明原因。
+- 被 C 函式呼叫的手寫組語函式，header 的原型後面加 `#pragma aux <函式> modify [eax ebx ecx edx];`（依據與例外見 `equivalence/rules.md`「手寫組語函式」）；每個 header 在第一個這樣的宣告前寫一段說明，其餘不重複；本體另外改寫暫存器而不保存的函式，在它的宣告前註明原因。原版中以 `cdecl` 宣告、由編譯器編譯的函式（`util/dpmi.c`）用同一行宣告，並在宣告前註明它們是編譯出來的函式、不是手寫組語。
+- 編譯旗標全專案相同；原版以不同旗標編譯的檔案列在 `tools/fd2_build/build_fd2.py` 的 `FILE_CF`（目前只有 `util/dpmi.c` 的 `-4s`），該檔關掉堆疊探測的那段註解一併註明原因。
 - Ghidra 的 plate 與 src/ 標頭是同一份文字，src/ 是正本；plate 可以在標頭之後空一行，附上機械產生的 `Callers:` 呼叫者清單。標頭的辨認方式、內文的正規化與 plate 的比對規則見 `tools/ghidra_align/_index.md`「src/ 這一邊」與「比對項目」。
 
 ## struct 版面

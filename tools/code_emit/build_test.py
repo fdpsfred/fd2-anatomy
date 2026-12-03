@@ -154,6 +154,23 @@ def gen_run_conf():
     return RUN_CONF
 
 
+def file_cf_problems(bat_text):
+    """One message per line of tests/build.bat that compiles a src file without the options the
+    production build gives that file (build_fd2.FILE_CF): the unit tests run the production
+    build's machine code. A file of that table the tests do not compile is not a problem."""
+    bad = []
+    for ln in bat_text.splitlines():
+        m = re.match(r"\s*D:\\BIN\\WCC386\.EXE\s+(\S+)\s+(.*?)-fo=", ln, re.I)
+        if not m:
+            continue
+        own = build_fd2.file_cf(m.group(1)).split()
+        missing = [o for o in own if o not in m.group(2).split()]
+        if missing:
+            bad.append("tests/build.bat compiles %s without %s (build_fd2.FILE_CF)"
+                       % (m.group(1), " ".join(missing)))
+    return bad
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--changed", default="",
@@ -173,6 +190,9 @@ def main():
 
     if not CONF.is_file():
         raise SystemExit("dosbox.conf (template) not found: %s" % CONF)
+    bad = file_cf_problems((TESTS_DIR / "build.bat").read_text(encoding="latin-1"))
+    if bad:
+        raise SystemExit("\n".join(bad))
     DRIVE_DIR.mkdir(parents=True, exist_ok=True)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     OBJ_DIR.mkdir(parents=True, exist_ok=True)

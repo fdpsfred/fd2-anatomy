@@ -1,8 +1,8 @@
 # Util：雜項工具、DPMI 記憶體鎖定、no-op stub
 
 `src/util/` 底下三個小檔收容不屬於任何大系統的支援常式：`misc.c` 是一組彼此無關的雜項工具
-（除錯殘留、AIL 配置器 slot 換手、隊伍名冊掃描與重排、延遲包裝），`dpmi.c` 是遊戲端 INT 31h
-記憶體管理 wrapper（配置 DOS 常規記憶體並把 AIL 音訊緩衝的分頁鎖住），`noop.c` 只有一個
+（除錯殘留、AIL 配置器 slot 換手、隊伍名冊掃描與重排、延遲包裝），`dpmi.c` 是 INT 31h
+記憶體管理函式（配置 DOS 常規記憶體並把 AIL 音訊緩衝的分頁鎖住；原版中它們屬於音效程式庫的支援模組，不是遊戲原始碼），`noop.c` 只有一個
 連結產生的空 RET stub。這些函數多半被其他系統當工具呼叫，本檔只記錄它們自身的行為，牽涉到的
 resource / runtime 結構細節一律指向對應正典檔。
 
@@ -139,7 +139,8 @@ entry 內 char_id 在 +0x08、portrait_id 在 +0x07（名冊 entry 與 runtime_c
 
 ## dpmi.c：DPMI（INT 31h）記憶體管理
 
-這六個 wrapper 是**遊戲端**對 DPMI host 的 INT 31h 呼叫（經 CRT `int386`），用途集中在 AIL
+這六個函式是對 DPMI host 的 INT 31h 呼叫（經 CRT `int386`）。原版中它們是音效程式庫支援模組 `DLLLOAD.C` 的一部分，以 C 編譯器加 `-4s`、關掉堆疊探測另外編譯
+（依據與原廠名稱見 rebuild_info/original_compiler.md「沒有堆疊探測的函式」）；重建版在 `src/util/dpmi.c` 定義它們，供 `ailv3.lib` 與遊戲呼叫。用途集中在 AIL
 音訊驅動設定：把載入的音樂/資源緩衝分頁鎖住，確保 mixer ISR 在中斷情境不會缺頁。
 
 - **`fd2_dpmi_alloc_dos_memory(paragraphs, out_linear, out_segment, out_selector)`** @ 0x361CC：
@@ -163,7 +164,7 @@ entry 內 char_id 在 +0x08、portrait_id 在 +0x07（名冊 entry 與 runtime_c
 （stack-check 分佈的正典見 rebuild_info/link/wlink_settings.md）。
 
 DOS extender（DOS/4G）本身提供的 DPMI host、protected-mode 中斷反射、以及 LE heap 的 INT 31h
-動態配置屬 loader/CRT 層，不在遊戲碼內；見 rebuild_info/link/le_layout.md。這六個遊戲端 wrapper
+動態配置屬 loader/CRT 層，不在遊戲碼內；見 rebuild_info/link/le_layout.md。這六個函式
 在重建時的 pool 分類與逐一對照見 rebuild_info/crt/symbol_inventory.md 與
 rebuild_info/ail/calling_convention.md。
 

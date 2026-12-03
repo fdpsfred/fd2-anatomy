@@ -83,6 +83,22 @@ import dosbox_slots  # noqa: E402
 # object path (this is what broke the replay build once its CF grew to 97 chars).
 CF = r"-bt=dos4g -fp5 -fpi87 -3s -ms -zp4 -i=include -i=F:\ailv3"
 
+# Options of single source files, put on that file's command line (they come after the
+# environment variable's options, so they win). Every tool that compiles src/ takes them from
+# file_cf(): this build, tools/fd2_play/build_replay.py, tools/compiler_id/compile.py; the
+# committed tests/build.bat is checked against it by tools/code_emit/build_test.py.
+#   util/dpmi.c  -4s: the original's six fd2_dpmi_* functions are the C compiler's output for
+#                486 instruction selection (identical to it byte for byte apart from CALL
+#                displacements; with -3s three of them differ). -4s and -5s give the same code
+#                for this file. Evidence: rebuild_info/original_compiler.md.
+FILE_CF = {"util/dpmi.c": "-4s"}
+
+
+def file_cf(rel):
+    """The extra options of one source file ('' for most): rel is its path under src/, with
+    either kind of slash."""
+    return FILE_CF.get(rel.replace("\\", "/"), "")
+
 # Link directive pieces. ailv3.lib from libs/ (mounted F:); CRT by full Watcom
 # path (D:). fd2common.lib deliberately absent -- src/util/dpmi.c + src/crt/crt.c
 # already define its 8 bare-name symbols (file objs satisfy them before any
@@ -143,12 +159,13 @@ def gen_lnk(src_list, with_map=False, extra_objs=()):
 
 
 def gen_build_bat(src_list):
-    """Compile every src .c with %CF% (main.c WITHOUT -Dmain), then link."""
+    """Compile every src .c with the WCC386 variable's flags plus its own file_cf() (main.c
+    WITHOUT -Dmain), then link."""
     ordered = sorted(src_list, key=lambda t: t[1] != MAIN_OBJ)   # main first
     L = [r"echo === compile src (FD2.EXE, no tests) === > E:\out\build.out"]
     for rel, obj in ordered:
         L.append(r"D:\BIN\WCC386.EXE %s -fo=E:\out\obj\%s.obj >> E:\out\build.out"
-                 % (rel.replace("/", "\\"), obj))
+                 % (" ".join(filter(None, (rel.replace("/", "\\"), file_cf(rel)))), obj))
     L.append(r"echo === link FD2.EXE === >> E:\out\build.out")
     L.append(r"D:\BIN\WLINK.EXE @E:\fd2.lnk >> E:\out\build.out")
     L.append(r"echo done > E:\out\build.done")

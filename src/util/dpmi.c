@@ -24,13 +24,18 @@
 
 #include "fd2.h"
 #include <dos.h>
-#include <string.h>
 
 /* Every function in this file is probe-free in the original binary (no
  * PUSH n / CALL __CHK prologue -- verified 0x361CC/0x36284: bare
  * PUSH/SUB ESP prologues), matching the vendor's stack-checking-off build
  * of these DPMI support units. Keep it that way: they serve the AIL driver
- * setup path and must stay safe outside normal-stack context. */
+ * setup path and must stay safe outside normal-stack context.
+ *
+ * This file is also compiled with -4s instead of the build's -3s
+ * (tools/fd2_build/build_fd2.py, FILE_CF), and its functions are declared
+ * so that they do not save EBX (include/util.h): with both, the C compiler's
+ * output for the six functions is the original's, instruction for
+ * instruction. The order of the local declarations matters to that too. */
 #pragma off (check_stack)
 
 /* ----------------------------------------------------------------
@@ -40,24 +45,33 @@
  * Outputs linear address, real-mode far pointer (segment << 16, offset 0),
  * selector handle.
  * Locks allocated region via fd2_dpmi_lock_region.
+ * Only eax and ebx of the input register block are written; the other
+ * fields keep whatever the stack held, which function 0x100 does not read.
+ * Returns 1 on success, 0 when the host reports failure (carry set).
  * ---------------------------------------------------------------- */
 int fd2_dpmi_alloc_dos_memory(uint32 paragraphs,
     uint32 *out_linear, uint32 *out_segment, uint32 *out_selector)
 {
+    int ok;
     union REGS in_r, out_r;
-    memset(&in_r, 0, sizeof(in_r));
+
     in_r.x.eax = DPMI_ALLOC_DOS_MEMORY;
     in_r.x.ebx = paragraphs;
     int386(INT_DPMI, &in_r, &out_r);
-    if (out_r.x.cflag == 0) {
+    if (out_r.x.cflag != 0) {
+        ok = 0;
+    } else {
         *out_segment = out_r.x.eax << 16;
         *out_linear = (out_r.x.eax & 0xFFFF) << 4;
         *out_selector = out_r.x.edx & 0xFFFF;
+        ok = 1;
+    }
+    if (ok) {
         fd2_dpmi_lock_region(
             *out_segment >> 12,
             (paragraphs * 16 + (*out_segment >> 12)) - 1);
     }
-    return out_r.x.cflag == 0;
+    return ok;
 }
 
 /* ----------------------------------------------------------------
@@ -68,12 +82,13 @@ int fd2_dpmi_alloc_dos_memory(uint32 paragraphs,
  * 3-output API surface; linear_unused and segment_unused are placeholder
  * remnants and are not read. Only selector (the 3rd arg) is used; the
  * disassembly reads [ESP+0x44] (arg3) into the DX register slot.
+ * Only eax and edx of the input register block are written.
  * ---------------------------------------------------------------- */
 void fd2_dpmi_free_dos_memory(uint32 linear_unused, uint32 segment_unused,
     uint32 selector)
 {
     union REGS in_r, out_r;
-    memset(&in_r, 0, sizeof(in_r));
+
     in_r.x.eax = DPMI_FREE_DOS_MEMORY;
     in_r.x.edx = selector & 0xFFFF;
     int386(INT_DPMI, &in_r, &out_r);

@@ -23,6 +23,9 @@ from pathlib import Path
 
 import naming
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'tools' / 'fd2_build'))
+import build_fd2  # noqa: E402  (file_cf: the options the production build gives single files)
+
 TESTS = Path(__file__).resolve().parent
 ROOT = TESTS.parent
 SRC = ROOT / 'src'
@@ -32,7 +35,8 @@ SRC = ROOT / 'src'
 RUN_RE = re.compile(r'^void (run_\w+_tests)\s*\(', re.M)
 # obj output lives in E:\out\obj\ (the `obj\` group is optional so a pre-reorg
 # build.bat still parses for existing obj-name/order preservation).
-SRC_LINE_RE = re.compile(r'WCC386\.EXE\s+(\S+\.c)\s+%CF%.*-fo=E:\\out\\(?:obj\\)?(\w+)\.obj')
+# (a file's own options, build_fd2.FILE_CF, stand between its path and %CF%)
+SRC_LINE_RE = re.compile(r'WCC386\.EXE\s+(\S+\.c)\s+(?:-\S+\s+)*%CF%.*-fo=E:\\out\\(?:obj\\)?(\w+)\.obj')
 BAT = TESTS / 'build.bat'
 LNK = TESTS / 'test.lnk'
 TESTMAIN = TESTS / 'testmain.c'
@@ -121,8 +125,12 @@ def gen_bat(test_files, test_objmap, src_list):
         # main() as the entry. fd2.exe compiles src/ without this define. See the
         # plate at FD2.LE 0x25BF4 and the header in src/life/main.c.
         extra = ' -Dmain=fd2_main' if rel == 'life/main.c' else ''
-        L.append(r'D:\BIN\WCC386.EXE %s %%CF%%%s -fo=E:\out\obj\%s.obj '
-                 r'>> E:\out\build.out' % (rel.replace('/', '\\'), extra, obj))
+        # the unit tests run the production build's machine code: a file the production
+        # build compiles with options of its own gets the same ones here
+        own = build_fd2.file_cf(rel)
+        L.append(r'D:\BIN\WCC386.EXE %s%s %%CF%%%s -fo=E:\out\obj\%s.obj '
+                 r'>> E:\out\build.out' % (rel.replace('/', '\\'), ' ' + own if own else '',
+                                            extra, obj))
     L.append('')
     L.append(r'echo === compile tests === >> E:\out\build.out')
     L.append(r'D:\BIN\WCC386.EXE E:\testmain.c %CF% '

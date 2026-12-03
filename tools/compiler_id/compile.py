@@ -132,8 +132,13 @@ def run(jobs, version: str, src: Path, out: Path, timeout: int = 2400, cf: str =
     return ok
 
 
+def file_opts(rel: str):
+    """The build's own options of one source file (build_fd2.FILE_CF), as a list."""
+    return build_fd2.file_cf(rel).split()
+
+
 def src_jobs(tree: str, version: str, src: Path, compilers="CP"):
-    return [(tag(c, version, tree), COMPILERS[c], rel, stem, [])
+    return [(tag(c, version, tree), COMPILERS[c], rel, stem, file_opts(rel))
             for c in compilers for rel, stem in build_fd2.src_obj_list(src)]
 
 
@@ -171,7 +176,7 @@ def main() -> int:
                 ok &= run(src_jobs("F", v, FIXED), v, FIXED, OUT)
         else:
             for k in ([int(x) for x in a.sets.split(",")] if a.sets else range(1, len(OPTSETS))):
-                jobs = [("%s%02d" % (c, k), COMPILERS[c], rel, stem, OPTSETS[k])
+                jobs = [("%s%02d" % (c, k), COMPILERS[c], rel, stem, file_opts(rel) + OPTSETS[k])
                         for c in "CP" for rel, stem in build_fd2.src_obj_list(FIXED)]
                 ok &= run(jobs, BUILD_VERSION, FIXED, OPT)
         return 0 if ok else 1

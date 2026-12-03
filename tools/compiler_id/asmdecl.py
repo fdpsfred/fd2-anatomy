@@ -199,7 +199,8 @@ def each(orig: cid.Original, targets, build: bool) -> int:
             shutil.rmtree(EACH_DIR)
         fixes.make(base_tree)
         files = build_fd2.src_obj_list(base_tree)
-        jobs = [("%sBASE" % c, cc.COMPILERS[c], rel, stem, []) for c in "CP" for rel, stem in files]
+        jobs = [("%sBASE" % c, cc.COMPILERS[c], rel, stem, cc.file_opts(rel))
+                for c in "CP" for rel, stem in files]
         if not cc.run(jobs, cc.BUILD_VERSION, base_tree, out / "base"):
             raise SystemExit("the batch did not finish")
     if files is None:
@@ -241,7 +242,8 @@ def each(orig: cid.Original, targets, build: bool) -> int:
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(base_tree / rel, dst)
                 for c in "CP":
-                    jobs.append((c + d, cc.COMPILERS[c], d + "/" + rel, stem, ["-i=%s\\include" % d]))
+                    jobs.append((c + d, cc.COMPILERS[c], d + "/" + rel, stem,
+                                 cc.file_opts(rel) + ["-i=%s\\include" % d]))
         if jobs and not cc.run(jobs, cc.BUILD_VERSION, EACH_DIR / "trees", out / "each"):
             raise SystemExit("the batch did not finish")
     rows = []
@@ -321,7 +323,7 @@ def main() -> int:
             continue
         fixes.make(tree)
         edit_tree(tree, v, a.targets)
-        jobs = [("%sV%d" % (c, k), cc.COMPILERS[c], rel, stem, [])
+        jobs = [("%sV%d" % (c, k), cc.COMPILERS[c], rel, stem, cc.file_opts(rel))
                 for c in "CP" for rel, stem in build_fd2.src_obj_list(tree)]
         if not cc.run(jobs, cc.BUILD_VERSION, tree, out):
             raise SystemExit("the batch did not finish")
