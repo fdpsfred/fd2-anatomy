@@ -114,7 +114,7 @@ Blocked by: 81
    - 建置（含組語逐條比對）、單元測試建置（`build_test.py`）。
    - 區塊涵蓋率版跑全部 143 個案例並重產 `tests/wgd/blocks/`，再以正式建置跑全部案例；全部一致才通過。
    - golden 全部場景加傷害公式 oracle（`run_all.py --cov --build`），重產 `tests/play/functions/`。行為沒有改變，golden 應該不用重新凍結；有場景不符時照「發現差異時」追到函式，不直接重新凍結。
-   - 全部的時序規格（`tests/timing/` 11 份）、輸入輸出差分規格（`tests/func_io/` 7 份）、模擬差分規格（`records/emulation/` 4 份）重跑。風險在時序敏感的一般 C 函式：它們的關卡是「指令數等於原版」，換編譯器後指令數可能改變；不符的函式要當場依原版 asm 改寫到相符，不能放寬關卡。
+   - 全部的時序規格（`tests/timing/` 10 份）、輸入輸出差分規格（`tests/func_io/` 6 份）、模擬差分規格（`records/emulation/` 3 份）重跑。風險在時序敏感的一般 C 函式：它們的關卡是「指令數等於原版」，換編譯器後指令數可能改變；不符的函式要當場依原版 asm 改寫到相符，不能放寬關卡。
    - 通過後更新 `baseline_hash.txt`、`baseline_eq.json`，主線建置存進共用快取。
 4. **已合併的第 3 階段單位重新驗證**：以 `tools/rewrite_run/problems.py` 記一筆問題（「建置編譯器由 WCC386 改為 WPP386」），對 T16 中機器碼改變的 8 個單位逐一 `revisit`，由改寫流程依 WPP386 的輸出重看；機器碼不變的 4 個記 `verified`。靜態 review 紀錄（`records/review/`）以 `rollcall.py --overlap --transcribed` 點名。
 5. **數字與知識庫**（第 6 項）、`survey.py` 重跑並把數字更新到 `original_compiler.md`。
