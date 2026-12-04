@@ -70,7 +70,7 @@ Step  Script                         Input                          Output
 | `omf_writer.py` | OMF 32-bit record encoder（bin_to_omf 依賴） |
 | `src_pool.py` | 「來源池」：程式庫引用、而由 FD2 的 src/ 定義的符號名單（`DLLLOAD.C` 模組的 17 個公開函式、兩個配置函式指標 `MEM_alloc`／`MEM_free`、`crt_equivalent_get_eflags` 與它的 thunk）與定義它們的 C 檔（`ail/dllload.c`、`crt/crt.c`）。`bin_to_omf.py` 依它把引用 emit 成 EXTDEF；`stage()` 把兩個 C 檔與 `src/include/` 複製到獨立測試的工作目錄，並回傳以正式建置的旗標（含 `FILE_CF` 的個別旗標）編譯它們的命令列 |
 | `pack_libs.py` | Stage 6: DOSBox-X + wlib 9.5a → 把 `objs/ail_*.obj` 打包成 `ailv3.lib` |
-| `gen_ailv3_h.py` | Stage 7: inventory → `ailv3.h`（handle typedef + `#pragma aux ... "*" modify [eax ebx ecx edx]`）。產物同時是 FD2 遊戲建置輸入：置於 `libs/ailv3/ailv3.h`（建置時 DOSBox 掛成 `F:`、compile `-i=F:\ailv3`），由 `src/include/audio.h` `#include`，取代舊的 plain AIL 宣告（缺 clobber pragma 曾導致 SFX 靜音）。`SIGNATURE_OVERRIDE` 修正 Ghidra 把 `AIL_set_sample_address` handle 誤標 int |
+| `gen_ailv3_h.py` | Stage 7: inventory → `ailv3.h`（handle typedef + `#pragma aux ... "*" modify [eax ebx ecx edx]`；原型不寫 `__cdecl`，原因見 `rebuild_info/src_conventions.md`「C++ 編譯器接受的寫法」）。產物同時是 FD2 遊戲建置輸入：置於 `libs/ailv3/ailv3.h`（建置時 DOSBox 掛成 `F:`、compile `-i=F:\ailv3`），由 `src/include/audio.h` `#include`（缺少 clobber 的 `#pragma aux` 時 SFX 會靜音，見 `rebuild_info/ail/calling_convention.md`）。`SIGNATURE_OVERRIDE` 修正 Ghidra 把 `AIL_set_sample_address` handle 誤標 int |
 | `dump_ghidra_supplements.py` | Stage 0: 7 個 Ghidra inline Java snippet，產生 raw/ + audit/ 下所有 supplement 檔案。直接執行（`python tools/ail_extract/dump_ghidra_supplements.py`）：經 Ghidra MCP 的 HTTP 介面逐一跑每個 snippet 並確認檔案寫出，不修改程式。data item 取 `data_ail_*` 與 `ail_*` 標籤；`raw/src_data_symbols.json` 是來源池資料符號的位址，名稱在 Ghidra 找不到或不唯一時失敗 |
 
 ### Verdict 管理工具（Stage 4 手動分類用）
@@ -102,7 +102,7 @@ Step  Script                         Input                          Output
 
 | 檔案 | 用途 |
 |---|---|
-| `test_audio.c` | 舊 test client（pre-tau.c） |
+| `test_audio.c` | 舊 test client（pre-tau.c），沒有腳本編譯它；`ailv3.h` 只適用堆疊傳遞（`-3s`）的 client，要編譯它得用 `-3s` |
 | `split_to_objs.py` | per-item mode 的 fn/data grouping |
 | `verify_baseline.py` | FD2 原 binary baseline 比對 |
 

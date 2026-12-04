@@ -34,7 +34,7 @@
  * ---------------------------------------------------------------- */
 uint32 fd2_load_dat_resource(uint32 fname, uint32 old_buf, uint32 index)
 {
-    void  *fp;
+    FILE *fp;
     uint32 *header;
     int32  start;
     void  *buf;
@@ -208,9 +208,9 @@ int fd2_load_portrait_to_cache(uint32 portrait_id, uint32 fp)
     int    i;
     int    cache_idx;
 
-    fseek((void *)fp, PORTRAIT_FILE_HEADER_SIZE, SEEK_SET);
+    fseek((FILE *)fp, PORTRAIT_FILE_HEADER_SIZE, SEEK_SET);
     hdr_buf = malloc(PORTRAIT_FILE_OFFSET_TABLE_SIZE);
-    fread(hdr_buf, 1, PORTRAIT_FILE_OFFSET_TABLE_SIZE, (void *)fp);
+    fread(hdr_buf, 1, PORTRAIT_FILE_OFFSET_TABLE_SIZE, (FILE *)fp);
     for (i = 0; i < (int)PORTRAIT_CACHE_SLOT_FRAME_COUNT + 1; i++) {
         sprite_offsets[i] =
             *(int32 *)((uint8 *)hdr_buf + (portrait_id * 0xc + i) * 4);
@@ -221,9 +221,9 @@ int fd2_load_portrait_to_cache(uint32 portrait_id, uint32 fp)
     if (data_fd2_resource_portrait_cache_count == 0) {
         data_fd2_resource_portrait_cache_id_list_base[0] = portrait_id;
         data_fd2_portrait_sprite_cache = (uint8 *)malloc(PORTRAIT_CACHE_SIZE);
-        fseek((void *)fp, sprite_offsets[0], SEEK_SET);
+        fseek((FILE *)fp, sprite_offsets[0], SEEK_SET);
         fread((void *)((uint32)data_fd2_portrait_sprite_cache + PORTRAIT_CACHE_OFFSET_TABLE_SIZE), 1, data_size,
-              (void *)fp);
+              (FILE *)fp);
         for (i = 0; i < (int)PORTRAIT_CACHE_SLOT_FRAME_COUNT; i++) {
             *(int32 *)((uint32)data_fd2_portrait_sprite_cache + i * 4) =
                 (sprite_offsets[i] - sprite_offsets[0]) + PORTRAIT_CACHE_OFFSET_TABLE_SIZE;
@@ -239,10 +239,10 @@ int fd2_load_portrait_to_cache(uint32 portrait_id, uint32 fp)
         }
         data_fd2_resource_portrait_cache_id_list_base[i] =
             portrait_id;
-        fseek((void *)fp, sprite_offsets[0], SEEK_SET);
+        fseek((FILE *)fp, sprite_offsets[0], SEEK_SET);
         fread((void *)((uint32)data_fd2_portrait_sprite_cache
                        + data_fd2_resource_portrait_cache_buffer_used),
-              1, data_size, (void *)fp);
+              1, data_size, (FILE *)fp);
         for (i = 0; i < (int)PORTRAIT_CACHE_SLOT_FRAME_COUNT; i++) {
             *(int32 *)((uint32)data_fd2_portrait_sprite_cache
                        + (data_fd2_resource_portrait_cache_count * 0xc + i) * 4)
@@ -296,7 +296,7 @@ void fd2_load_chapter_battle_data(uint32 /* enum chapter_id */ chapter_id)
     uint32 fdfield_x3;
     uint8  scene_id;
     runtime_char *dst;
-    void  *fp;
+    FILE *fp;
     uint8 *field_pos;
     uint8 *template_ptr;
     uint32 char_iter;
@@ -434,7 +434,7 @@ void fd2_load_chapter_battle_data(uint32 /* enum chapter_id */ chapter_id)
  * ---------------------------------------------------------------- */
 void fd2_load_chapter_portraits_and_dump_tmp(uint32 target_race_id)
 {
-    void  *fp;
+    FILE *fp;
     uint32 iter;
     uint32 char_race;
 
@@ -618,7 +618,7 @@ void fd2_load_and_fade_in_cinematic_image(uint32 /* enum ani_animation */ anim_i
  * ---------------------------------------------------------------- */
 void fd2_restore_portrait_cache_from_tmp(void)
 {
-    void *fp;
+    FILE *fp;
 
     fp = fopen("FD2.TMP", "rb");
     data_fd2_portrait_sprite_cache = (uint8 *)malloc(PORTRAIT_CACHE_SIZE);

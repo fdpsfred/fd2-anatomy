@@ -195,7 +195,7 @@ int /* enum main_menu_result */ fd2_main_menu_dispatcher(void)
 {
     int menu_choice;
     uint8 *pBuf;
-    void *fp;
+    FILE *fp;
     uint8 *src;
     int slot_result;
 
@@ -317,7 +317,7 @@ void fd2_load_save_and_init_engine(void)
 {
     const char *err_msg;
     uint8 *pBuf;
-    void *fp;
+    FILE *fp;
     uint8 *pTileEvent;
     uint8 scene_id;
     int i;

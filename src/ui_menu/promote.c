@@ -545,7 +545,7 @@ void fd2_run_class_promotion_menu_main(void)
     int do_consume;
     uint32 slot;
     uint8 *promo_entry;
-    void *fp;
+    FILE *fp;
     int i;
     runtime_char *rt_chars;
     uint8 target_classes[32];
@@ -751,7 +751,7 @@ int fd2_run_recruitment_or_branch_screen(void)
     int typewriter_ret;
     int i;
     uint32 required_id;
-    void *fp;
+    FILE *fp;
 
     max_chars = RECRUIT_SELECT_COUNT;
     result_flag = MENU_SELECT_PENDING;

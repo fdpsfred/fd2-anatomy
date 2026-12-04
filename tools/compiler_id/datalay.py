@@ -13,8 +13,8 @@ consts    Which segment each public data symbol is defined in under each build (
 micro     micro/strings.c under the option matrix of micro.py: copies of a repeated literal per
           compiler and option set.
 
-CLI:  python datalay.py strings CAF PAF
-      python datalay.py consts CAF PAF
+CLI:  python datalay.py strings CAS PAS
+      python datalay.py consts CAS PAS
       python datalay.py micro
 """
 from __future__ import annotations

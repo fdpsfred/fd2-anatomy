@@ -125,12 +125,12 @@ int fd2_score_spell_candidate(uint32 spell_id, uint32 n_targets,
     } else if (spell_id == SPELL_POISON_STRIKE) {
         total_score = fd2_tally_chars_with_zero_at_field(
             (int)n_targets, target_array_ptr,
-            offsetof(runtime_char, status_turns[STATUS_POISON]),
+            (offsetof(runtime_char, status_turns) + STATUS_POISON),
             AI_SCORE_SPELL_AILMENT_TARGET);
     } else if (spell_id == SPELL_PARALYZE) {
         total_score = fd2_tally_chars_with_zero_at_field(
             (int)n_targets, target_array_ptr,
-            offsetof(runtime_char, status_turns[STATUS_PARALYSIS]),
+            (offsetof(runtime_char, status_turns) + STATUS_PARALYSIS),
             AI_SCORE_SPELL_AILMENT_TARGET);
     }
     return total_score;

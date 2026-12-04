@@ -4,10 +4,13 @@
 Pulls every `AIL_*` function that is **not** `AIL_internal_*` (public API
 surface only) and emits a Watcom 9.5a-compatible client header containing:
 
-  - Prototype per public fn with `__cdecl` / `__watcall` cc keyword
-  - Per-fn `#pragma aux <name> "*";` so wcc386 keeps the symbol byte-identical
-    to the PUBDEF in `ailv3.lib` (Watcom otherwise wraps `__cdecl` names with
-    underscore prefix/suffix, breaking link resolution)
+  - Prototype per public fn, without a calling-convention keyword: every
+    client is compiled with the stack convention (-3s / -4s), which is how the
+    library's functions take their arguments. WPP386 ignores a `#pragma aux`
+    on a function declared `__cdecl` (W211) and then links `_AIL_*`, so the
+    keyword must not be written.
+  - Per-fn `#pragma aux <name> "*" modify [...]` so the compiler keeps the
+    symbol byte-identical to the PUBDEF in `ailv3.lib` and knows the clobber set
   - Header preamble + extern "C" guards
 
 Opaque-handle typedefs (`HSAMPLE` / `HDIGDRIVER` / ...) and callback typedefs
@@ -144,11 +147,7 @@ def emit_prototype(fn: dict) -> str:
     ret, args = apply_handle_types(fn["name"], ret, args)
     if fn["name"] in SIGNATURE_OVERRIDE:
         args = SIGNATURE_OVERRIDE[fn["name"]]
-    cc = fn.get("cc") or "__cdecl"
-    if cc == "__cdecl":
-        return f"extern {ret} __cdecl {fn['name']}({args});"
-    else:
-        return f"extern {ret} {fn['name']}({args});"
+    return f"extern {ret} {fn['name']}({args});"
 
 
 HEADER = """\
@@ -158,11 +157,13 @@ HEADER = """\
  *           workspace/ail_extract/ail_inventory.json -- DO NOT EDIT.
  *
  * Signature notes
- *   - `__cdecl` / `__watcall` keyword follows Ghidra audit of each function.
+ *   - No calling-convention keyword: clients are compiled with the stack
+ *     convention (-3s / -4s), which is how these functions take their
+ *     arguments. WPP386 ignores a `#pragma aux` on a `__cdecl` function.
  *   - `#pragma aux <name> "*"` keeps PUBDEF symbol byte-identical with
  *     `ailv3.lib`. `modify [eax ebx ecx edx]` declares the vendor clobber set
  *     (EBX is clobbered without a PUSH; EAX/ECX/EDX are ordinary volatiles).
- *     The full list is required for -3s clients; a bare [ebx] is unsafe there.
+ *     A bare [ebx] is unsafe: the modify set is read as exact.
  *   - `param_N` parameter names are Ghidra defaults where the original
  *     C names have not been recovered; clients pass arguments by position.
  */
@@ -215,9 +216,7 @@ def main():
         # (vendor optimiser stripped the PUSH EBX), and being ordinary calls
         # they also clobber the volatile EAX/ECX/EDX. Watcom reads the modify
         # set as EXACT: a bare "modify [ebx]" would mark EAX/ECX/EDX preserved,
-        # which is only harmless under -3r (where they are arg-volatile anyway)
-        # but corrupts a -3s client (it then keeps a live value in EDX/ECX
-        # across the call). Listing all four is correct under both -3r and -3s.
+        # and a -3s client would then keep a live value in EDX/ECX across the call.
         lines.append(f'#pragma aux {fn["name"]} "*" modify [eax ebx ecx edx];')
         lines.append("")
     lines.append(FOOTER)

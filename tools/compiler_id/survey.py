@@ -8,8 +8,8 @@ For each game function (ghidra_snapshot/functions.txt) that a build defines:
   P/C      loop shapes (cid.loops);  N/W/Z  byte comparisons (cid.byte_compares)
 
 CLI:  python survey.py CAS PAS          tags of compile.py; writes workspace/compiler_id/survey_CAS_PAS.tsv
-      python survey.py CAF PAF --against CAS     also: is every function of CAF the same as in CAS
-      python survey.py --table CAF PAF C01 P01   one summary line per build
+      python survey.py CAS PAS --against C0S     also: is every function of CAS the same as in C0S
+      python survey.py --table CAS PAS C01 P01   one summary line per build
       python survey.py --runs                    the original alone: patterns along its addresses
 """
 from __future__ import annotations
@@ -162,8 +162,7 @@ def write(rs, path):
 
 
 def against(tag: str, ref: str):
-    """Functions whose bytes or fixup positions differ between two builds (the same compiler on
-    the fixed copy and on src/)."""
+    """Functions whose bytes or fixup positions differ between two builds."""
     x, y = build_functions(tag, tree_of(tag)), build_functions(ref, tree_of(ref))
     diff, n = [], 0
     for rel, fs in x.items():
@@ -247,7 +246,7 @@ def main() -> int:
     ap.add_argument("--runs", action="store_true",
                     help="no tags: the original's functions by address, with and without a pattern of either compiler")
     ap.add_argument("--by-file", action="store_true", help="also print the per-file table")
-    ap.add_argument("--against", help="a tag built from src/ with the compiler of tag a")
+    ap.add_argument("--against", help="another built tag: is every function of tag a byte for byte the same in it")
     args = ap.parse_args()
     orig = cid.Original()
     if args.runs:

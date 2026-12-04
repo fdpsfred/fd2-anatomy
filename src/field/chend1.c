@@ -3,6 +3,7 @@
  */
 
 #include "fd2.h"
+#include <string.h>
 
 /* ----------------------------------------------------------------
  * fd2_chapter_01_end @ 0x22EF6  (0 direct callers; dispatched via the

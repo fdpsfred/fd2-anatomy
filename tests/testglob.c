@@ -5,6 +5,7 @@
 #include "blitprob.h"
 #include <stdlib.h>
 #include <stdio.h>
+#include <string.h>
 
 /* Per-test heartbeat for build_test.py's hang detector. Each test writes its
  * name (with a monotonically increasing seq so the content always changes) to
@@ -91,7 +92,7 @@ int g_ail_stop_sample_calls = 0;
 int g_ail_init_sample_calls = 0;
 int g_ail_set_sample_addr_calls = 0;
 int g_ail_start_sample_calls = 0;
-void __cdecl AIL_stop_sample(HSAMPLE sample)
+void AIL_stop_sample(HSAMPLE sample)
 {
     g_ail_stop_sample_calls++;
     /* Route the per-invocation counter to the right player by the handle the
@@ -105,8 +106,8 @@ void __cdecl AIL_stop_sample(HSAMPLE sample)
         g_dlg_blink_calls++;
     }
 }
-void __cdecl AIL_init_sample(HSAMPLE sample) { (void)sample; g_ail_init_sample_calls++; }
-void __cdecl AIL_set_sample_address(HSAMPLE sample, unsigned int start, unsigned int len)
+void AIL_init_sample(HSAMPLE sample) { (void)sample; g_ail_init_sample_calls++; }
+void AIL_set_sample_address(HSAMPLE sample, unsigned int start, unsigned int len)
 {
     g_ail_set_sample_addr_calls++;
     g_sfx_last_handle = (uint32)sample;   /* slot/handle programmed     */
@@ -117,12 +118,12 @@ void __cdecl AIL_set_sample_address(HSAMPLE sample, unsigned int start, unsigned
     }
     g_sfx_id_count++;
 }
-void __cdecl AIL_set_sample_loop_count(HSAMPLE sample, unsigned int count)
+void AIL_set_sample_loop_count(HSAMPLE sample, unsigned int count)
 {
     (void)sample;
     g_sfx_last_arg_c = (int)count;
 }
-void __cdecl AIL_start_sample(HSAMPLE sample) { (void)sample; g_ail_start_sample_calls++; }
+void AIL_start_sample(HSAMPLE sample) { (void)sample; g_ail_start_sample_calls++; }
 /* Chapter 10 end scene char placement tables (data segment @ 0x52113 /
  * 0x5211E). Real binary bytes until the data segment is emitted;
  * fd2_chapter_10_end copies each 11-byte table into an on-stack placement block
@@ -1165,23 +1166,23 @@ void fd2_setup_chars_and_camera_for_intro(uint32 px_table, uint32 py_table,
 int g_ail_vol_calls = 0;
 int g_ail_last_vol = 0;
 int g_ail_last_ramp = 0;
-void __cdecl AIL_set_sequence_volume(HSEQUENCE s, int t, int r) { g_ail_vol_calls++; g_ail_last_vol = t; g_ail_last_ramp = r; (void)s; }
-void __cdecl AIL_stop_sequence(HSEQUENCE s) { (void)s; }
-int  __cdecl AIL_init_sequence(HSEQUENCE s, unsigned int d, int i) { (void)s; (void)d; (void)i; return 0; }
-void __cdecl AIL_start_sequence(HSEQUENCE s) { (void)s; }
-void __cdecl AIL_set_sequence_loop_count(HSEQUENCE s, unsigned int c) { (void)s; (void)c; }
+void AIL_set_sequence_volume(HSEQUENCE s, int t, int r) { g_ail_vol_calls++; g_ail_last_vol = t; g_ail_last_ramp = r; (void)s; }
+void AIL_stop_sequence(HSEQUENCE s) { (void)s; }
+int  AIL_init_sequence(HSEQUENCE s, unsigned int d, int i) { (void)s; (void)d; (void)i; return 0; }
+void AIL_start_sequence(HSEQUENCE s) { (void)s; }
+void AIL_set_sequence_loop_count(HSEQUENCE s, unsigned int c) { (void)s; (void)c; }
 /* AIL sound-system lifecycle stubs. Referenced only by main (whose own
  * behavioral test is deferred to Phase 9 integration -- it issues INT 10h via
  * the real linked int386, which has no deterministic seam in the DOS/4GW
  * harness; see tools/code_emit/data/emit_issues.json @00025bf4). These exist purely to satisfy
  * the link; returning NULL handles keeps main's "driver installed?" arms
  * un-taken if it were ever driven. */
-void  __cdecl AIL_startup(void) {}
-void  __cdecl AIL_shutdown(void) {}
-HMDIDRIVER __cdecl AIL_install_MDI_INI(void) { return (HMDIDRIVER)0; }
-HDIGDRIVER __cdecl AIL_install_DIG_INI(void) { return (HDIGDRIVER)0; }
-HSEQUENCE __cdecl AIL_allocate_sequence_handle(HMDIDRIVER mdi_driver) { (void)mdi_driver; return (HSEQUENCE)0; }
-HSAMPLE __cdecl AIL_allocate_sample_handle(HDIGDRIVER dig_driver) { (void)dig_driver; return (HSAMPLE)0; }
+void  AIL_startup(void) {}
+void  AIL_shutdown(void) {}
+HMDIDRIVER AIL_install_MDI_INI(void) { return (HMDIDRIVER)0; }
+HDIGDRIVER AIL_install_DIG_INI(void) { return (HDIGDRIVER)0; }
+HSEQUENCE AIL_allocate_sequence_handle(HMDIDRIVER mdi_driver) { (void)mdi_driver; return (HSEQUENCE)0; }
+HSAMPLE AIL_allocate_sample_handle(HDIGDRIVER dig_driver) { (void)dig_driver; return (HSAMPLE)0; }
 /* fd2_play_game_over_sequence: game-over sprite sequence on protagonist death;
  * emitted in src/anim/aniend.c. */
 void fd2_play_game_over_sequence(void) {}
@@ -1413,7 +1414,9 @@ int32  g_rle_remap_log_dstx[16] = {0};
 int32  g_rle_remap_log_dsty[16] = {0};
 uint32 g_rle_remap_log_stream[16] = {0};
 /* fd2_rle_blit_with_palette_remap @ 0x4e583: real in src/gfx/blitspr.c; spy removed (recorders retained for Phase 3). */
+FD2_EXTERN_C_BEGIN
 void (*const data_fd2_animation_ani_decoder_frame_dispatch_table[10])(void) = {0};
+FD2_EXTERN_C_END
 /* fd2_composite_battle_frame is now a real emitted function (src/gfx/rndscene.c).
  * g_composite_call_count (defined above with the pipeline stubs) remains the
  * observable that existing caller tests (cursor.c, spelleff.c, btl_ai.c, ...)

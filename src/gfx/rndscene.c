@@ -4,6 +4,7 @@
 
 #include "fd2.h"
 #include <stdlib.h>
+#include <string.h>
 /* __NO_MATH_OPS: math.h must not mark sqrt/sin/cos as compiler intrinsics.
    The original binary always calls the CRT functions (its linked-in IF@*
    intrinsic stubs have zero xrefs); the IF@D* helpers do their sign check

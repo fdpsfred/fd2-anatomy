@@ -47,7 +47,7 @@ void fd2_play_ani_file_animation_sequence(uint32 /* enum ani_animation */ anim_i
     uint32  sfx_buf;
     void   *scratch;
     void   *backbuf;
-    void   *fp;
+    FILE *fp;
     int16   frame_count;
     int     frame_iter;
     uint8   frame_header[ANI_FRAME_HEADER_SIZE];

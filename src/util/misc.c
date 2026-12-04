@@ -322,7 +322,7 @@ void fd2_pin_required_char_to_party_slot1(uint32 char_id)
 {
     void *snapshot;
     int iter;
-    void *fp;
+    FILE *fp;
     uint8 match_idx;
     uint8 out_slot;
 

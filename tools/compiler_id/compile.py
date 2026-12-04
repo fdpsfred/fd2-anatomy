@@ -6,10 +6,9 @@ their 8.3 names); the whole-source builds use the 3-character tags where() knows
     <out>/obj/<tag>/<stem>.obj      the object (absent when the compiler stopped on an error)
     <out>/log/<tag>/<stem>.txt      what the compiler printed
 
-CLI:  python compile.py src            both compilers of 9.5a on this checkout's src/ (tags CAS, PAS)
-      python compile.py fixed          both compilers of every installed version on the copy of src/
-                                       with data/cpp_fixes.json applied (tags C?F, P?F)
-      python compile.py options        both compilers of 9.5a on the fixed copy under each option set of
+CLI:  python compile.py src            both compilers of 9.5a on this checkout's src/ (tags CAS, PAS);
+                                       --versions 0ABC: of each named version (tags C?S, P?S)
+      python compile.py options        both compilers of 9.5a on src/ under each option set of
                                        OPTSETS (tags C01.., P01.., in workspace/compiler_id/opt/)
       python compile.py status         per tag: objects, files with errors
 """
@@ -33,7 +32,6 @@ BUILD_VERSION = "A"
 
 OUT = cid.WORK / "build"
 OPT = cid.WORK / "opt"
-FIXED = cid.WORK / "src_fixed"
 # option sets for whole-source builds, appended to the build's flags; index 0 is unused so that
 # tag C01 is OPTSETS[1]
 OPTSETS = [None, ["-od"], ["-d1"], ["-d2"], ["-ox"], ["-os"], ["-ot"], ["-oneatx"], ["-otexan"],
@@ -58,17 +56,17 @@ def installed_versions():
             and (watcom_dir(v) / "BIN" / "WCC386.EXE").is_file()]
 
 
-def tag(compiler: str, version: str, tree: str) -> str:
-    """compiler 'C'|'P', version '0'|'A'|'B'|'C', tree 'S' (src/) | 'F' (the fixed copy)."""
-    return compiler + version + tree
+def tag(compiler: str, version: str) -> str:
+    """compiler 'C'|'P', version '0'|'A'|'B'|'C', then 'S' for src/."""
+    return compiler + version + "S"
 
 
 def where(t: str):
     """(directory the tag was built in, source tree it was built from)."""
     if len(t) == 3 and t[0] in COMPILERS and t[1:].isdigit():
-        return OPT, FIXED
-    if len(t) == 3 and t[0] in COMPILERS and t[1] in VERSIONS and t[2] in "SF":
-        return OUT, (FIXED if t[2] == "F" else build_fd2.SRC)
+        return OPT, build_fd2.SRC
+    if len(t) == 3 and t[0] in COMPILERS and t[1] in VERSIONS and t[2] == "S":
+        return OUT, build_fd2.SRC
     raise SystemExit("unknown tag %r" % t)
 
 
@@ -137,9 +135,16 @@ def file_opts(rel: str):
     return build_fd2.file_cf(rel).split()
 
 
-def src_jobs(tree: str, version: str, src: Path, compilers="CP"):
-    return [(tag(c, version, tree), COMPILERS[c], rel, stem, file_opts(rel))
+def src_jobs(version: str, src: Path, compilers="CP"):
+    return [(tag(c, version), COMPILERS[c], rel, stem, file_opts(rel))
             for c in compilers for rel, stem in build_fd2.src_obj_list(src)]
+
+
+def copy_src(dest: Path, src: Path = None):
+    """A fresh copy of src/ for an experiment that edits it."""
+    if dest.exists():
+        shutil.rmtree(dest)
+    shutil.copytree(build_fd2.SRC if src is None else src, dest)
 
 
 def result(out: Path, t: str, stem: str):
@@ -160,25 +165,25 @@ def errors(text: str):
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("what", choices=["src", "fixed", "options", "status"])
-    ap.add_argument("--versions", default=None, help="letters of %s (default: all installed)" % "".join(VERSIONS))
+    ap.add_argument("what", choices=["src", "options", "status"])
+    ap.add_argument("--versions", default=BUILD_VERSION,
+                    help="src: letters of %s (default: %s)" % ("".join(VERSIONS), BUILD_VERSION))
     ap.add_argument("--sets", default=None, help="options: comma-separated indices of OPTSETS (default: all)")
     a = ap.parse_args()
     if a.what == "src":
-        ok = run(src_jobs("S", BUILD_VERSION, build_fd2.SRC), BUILD_VERSION, build_fd2.SRC, OUT)
-        return 0 if ok else 1
-    if a.what in ("fixed", "options"):
-        import fixes
-        fixes.make(FIXED)
+        missing = [v for v in a.versions if v not in installed_versions()]
+        if missing:
+            raise SystemExit("not installed: %s" % " ".join(VERSIONS.get(v, v) for v in missing))
         ok = True
-        if a.what == "fixed":
-            for v in (a.versions or "".join(installed_versions())):
-                ok &= run(src_jobs("F", v, FIXED), v, FIXED, OUT)
-        else:
-            for k in ([int(x) for x in a.sets.split(",")] if a.sets else range(1, len(OPTSETS))):
-                jobs = [("%s%02d" % (c, k), COMPILERS[c], rel, stem, file_opts(rel) + OPTSETS[k])
-                        for c in "CP" for rel, stem in build_fd2.src_obj_list(FIXED)]
-                ok &= run(jobs, BUILD_VERSION, FIXED, OPT)
+        for v in a.versions:
+            ok &= run(src_jobs(v, build_fd2.SRC), v, build_fd2.SRC, OUT)
+        return 0 if ok else 1
+    if a.what == "options":
+        ok = True
+        for k in ([int(x) for x in a.sets.split(",")] if a.sets else range(1, len(OPTSETS))):
+            jobs = [("%s%02d" % (c, k), COMPILERS[c], rel, stem, file_opts(rel) + OPTSETS[k])
+                    for c in "CP" for rel, stem in build_fd2.src_obj_list()]
+            ok &= run(jobs, BUILD_VERSION, build_fd2.SRC, OPT)
         return 0 if ok else 1
     for base in (OUT, OPT):
         for d in sorted((base / "log").iterdir()) if (base / "log").is_dir() else []:

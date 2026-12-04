@@ -30,7 +30,7 @@ checks that the record names exactly the functions `list` finds.
               appear, and which registers a cdecl function and a plain one save on entry
   rollcall    data/no_probe.tsv names exactly the functions of `list`, each with a known verdict
 
-CLI:  python noprobe.py list | forms PAF P15 ... [--micro] | dir PAF ... | dist P15 P16 | dump |
+CLI:  python noprobe.py list | forms PAS P15 ... [--micro] | dir PAS ... | dist P15 P16 | dump |
                          live [ebx] | micro [--no-build] | rollcall
 """
 from __future__ import annotations

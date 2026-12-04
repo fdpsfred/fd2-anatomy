@@ -1,7 +1,7 @@
 """How was a hand-written assembly function declared to the C code that calls it?
 
 For each target function the callers are found in the original itself (every game function with
-a CALL to the target's address). The fixed copy of src/ is then built once per declaration
+a CALL to the target's address). A copy of src/ is then built once per declaration
 variant, each variant changing only the target's declaration, and every caller is compared with
 the original (cid.distance) under both compilers. The variant that brings the callers nearest to
 the original is the declaration the original most likely used.
@@ -36,7 +36,6 @@ from capstone import x86
 
 import cid
 import compile as cc
-import fixes
 from cid import build_fd2
 
 VARIANTS = ["plain", "modify", "cdecl_kw", "aux_cdecl", "extern_c"]
@@ -197,7 +196,7 @@ def each(orig: cid.Original, targets, build: bool) -> int:
     if build:
         if EACH_DIR.exists():
             shutil.rmtree(EACH_DIR)
-        fixes.make(base_tree)
+        cc.copy_src(base_tree)
         files = build_fd2.src_obj_list(base_tree)
         jobs = [("%sBASE" % c, cc.COMPILERS[c], rel, stem, cc.file_opts(rel))
                 for c in "CP" for rel, stem in files]
@@ -321,7 +320,7 @@ def main() -> int:
         trees[v] = tree
         if a.no_build:
             continue
-        fixes.make(tree)
+        cc.copy_src(tree)
         edit_tree(tree, v, a.targets)
         jobs = [("%sV%d" % (c, k), cc.COMPILERS[c], rel, stem, cc.file_opts(rel))
                 for c in "CP" for rel, stem in build_fd2.src_obj_list(tree)]

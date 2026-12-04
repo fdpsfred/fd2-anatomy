@@ -3,6 +3,7 @@
  */
 
 #include "fd2.h"
+#include <stdlib.h>
 
 /* ----------------------------------------------------------------
  * fd2_game_options_menu_loop @ 0x1728C  (1 caller: fd2_field_command_menu_loop)

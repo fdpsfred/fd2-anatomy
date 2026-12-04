@@ -198,6 +198,7 @@ const uint32 data_fd2_battle_view_window_height_tiles = BATTLE_VIEW_ROWS;
  *   data_fd2_chapter_post_action_handler_table @ 0x51B19 (30 entries)
  *   data_fd2_battle_spell_handler_table        @ 0x51D01 (28 entries)
  * ---------------------------------------------------------------- */
+FD2_EXTERN_C_BEGIN
 void (*const data_fd2_chapter_event_handler_table[90])(uint32) = {
     fd2_chapter_event_handler_00__ch1_dialog_with_state,
     fd2_chapter_event_handler_01__ch1_dialog_with_state,
@@ -290,6 +291,7 @@ void (*const data_fd2_chapter_event_handler_table[90])(uint32) = {
     fd2_chapter_event_handler_58__unref_sentinel,
     fd2_chapter_event_handler_59__unref_sentinel
 };
+FD2_EXTERN_C_END
 
 /* ----------------------------------------------------------------
  * data_fd2_battle_spell_handler_table @ 0x51D01  (112 bytes = 28 x 32-bit fn ptr)
@@ -331,6 +333,7 @@ void (*const data_fd2_chapter_event_handler_table[90])(uint32) = {
  *   00022153 000226EA 0002282F 00022960 00022A85 00022BC6 00022BE1 0002218A
  *   00022153 00022C04 00022CBF 00022E41
  * ---------------------------------------------------------------- */
+FD2_EXTERN_C_BEGIN
 void (*const data_fd2_battle_spell_handler_table[28])(uint32, uint32, uint8 *) = {
     /* 0x00 */ (void (*)(uint32, uint32, uint8 *)) fd2_spell_handler_id_0_via_targeted_blink,
     /* 0x01 */ (void (*)(uint32, uint32, uint8 *)) fd2_spell_handler_id_1_via_targeted_blink,
@@ -361,6 +364,7 @@ void (*const data_fd2_battle_spell_handler_table[28])(uint32, uint32, uint8 *) =
     /* 0x1a */ (void (*)(uint32, uint32, uint8 *)) fd2_cast_spell_1a_dispatch,
     /* 0x1b */ (void (*)(uint32, uint32, uint8 *)) fd2_cast_spell_1b_dispatch
 };
+FD2_EXTERN_C_END
 
 /* ----------------------------------------------------------------
  * data_fd2_battle_job_magic_resist_table @ 0x51F96  (112 bytes, int32[28])
@@ -515,6 +519,7 @@ const uint8 data_fd2_battle_job_crit_rate_table[28] = {
  *   00026152 000262EF 00026528 00026795 000269D3
  *   00026BFD 00026E39 000272B8 000274B0 000275D6
  * ---------------------------------------------------------------- */
+FD2_EXTERN_C_BEGIN
 int (*const data_fd2_battle_spell_cast_cinematic_phase_handler_table[10])(
         uint32, uint32, uint32, uint32, uint32) = {
     /* 0 0x26152 */ (int (*)(uint32, uint32, uint32, uint32, uint32)) fd2_tick_summon_spell_setup_pre_animation_8slot,
@@ -528,6 +533,7 @@ int (*const data_fd2_battle_spell_cast_cinematic_phase_handler_table[10])(
     /* 8 0x274B0 */ (int (*)(uint32, uint32, uint32, uint32, uint32)) fd2_tick_summon_anim_variant_e_16slot,
     /* 9 0x275D6 */ (int (*)(uint32, uint32, uint32, uint32, uint32)) fd2_tick_summon_spell_minor_animation_state
 };
+FD2_EXTERN_C_END
 
 /* ----------------------------------------------------------------
  * data_fd2_battle_summon_spell_8slot_visibility_table @ 0x523E1  (7 bytes, uint8[7])

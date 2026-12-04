@@ -410,7 +410,7 @@ uint32 fd2_play_dialog_open_animation(uint32 pos_x, uint32 pos_y, uint32 dst_ori
                 sheet = (uint8 *)data_fd2_ui_anim_sprite_sheet_ptr;
                 sprite_addr = data_fd2_ui_anim_sprite_sheet_ptr +
                               (uint32)(*(int16 *)(sheet + 6));
-                data_fd2_dialog_frame_layer_save_buffer_ptrs[0] =
+                data_fd2_dialog_frame_layer_save_buffer_ptrs[0] = (saved_screen_block_header *)
                     fd2_blit_indexed_sprite_with_alloc(sprite_addr, SCREEN_BASE,
                                                        SCREEN_PITCH, (uint32)interp_x,
                                                        (uint32)interp_y);
@@ -424,7 +424,7 @@ uint32 fd2_play_dialog_open_animation(uint32 pos_x, uint32 pos_y, uint32 dst_ori
     }
 
     for (i = 0; i < (int)DIALOG_FRAME_LAYER_COUNT; i++) {
-        data_fd2_dialog_frame_layer_save_buffer_ptrs[i] = malloc(DIALOG_FRAME_LAYER_SAVE_SIZE);
+        data_fd2_dialog_frame_layer_save_buffer_ptrs[i] = (saved_screen_block_header *)malloc(DIALOG_FRAME_LAYER_SAVE_SIZE);
     }
 
     width = dst_origin * 0x140 + WIDE_PANEL_MARGIN;
@@ -699,7 +699,7 @@ void fd2_backup_dialog_area_to_buffer(void)
     if (data_fd2_dialog_area_backup_buffer != (void *)0) {
         free(data_fd2_dialog_area_backup_buffer);
     }
-    data_fd2_dialog_area_backup_buffer = malloc(DIALOG_AREA_BACKUP_SIZE);
+    data_fd2_dialog_area_backup_buffer = (uint8 *)malloc(DIALOG_AREA_BACKUP_SIZE);
 
     src_row_ptr = (data_fd2_battle_cursor_screen_x - 1) * TILE_SIZE +
                   (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET +

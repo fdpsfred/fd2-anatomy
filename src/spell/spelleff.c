@@ -37,7 +37,7 @@ void fd2_apply_use_effect_dispatch(uint32 caster_idx, uint32 inv_slot,
         if (effect_code == USE_EFFECT_HEAL_HP) goto consume_item;
     } else if (effect_code == USE_EFFECT_CURE_POISON) {
         fd2_cast_status_cure_spell(
-            caster_idx, SPELL_CURE_POISON, target_count, p_target_array, offsetof(runtime_char, status_turns[STATUS_POISON]));
+            caster_idx, SPELL_CURE_POISON, target_count, p_target_array, (offsetof(runtime_char, status_turns) + STATUS_POISON));
         if (data_fd2_battle_spell_aoe_count_and_fx_queue_idx != 0) {
             fd2_animate_spell_projectile_paths();
         }
@@ -45,7 +45,7 @@ consume_item:
         fd2_remove_inventory_slot_at(caster_idx, inv_slot);
     } else if (effect_code == USE_EFFECT_CURE_PARALYSIS) {
         fd2_cast_status_cure_spell(
-            caster_idx, SPELL_CURE_PARALYSIS, target_count, p_target_array, offsetof(runtime_char, status_turns[STATUS_PARALYSIS]));
+            caster_idx, SPELL_CURE_PARALYSIS, target_count, p_target_array, (offsetof(runtime_char, status_turns) + STATUS_PARALYSIS));
         if (data_fd2_battle_spell_aoe_count_and_fx_queue_idx != 0) {
             fd2_animate_spell_projectile_paths();
         }
@@ -90,7 +90,7 @@ consume_item:
             caster_idx, target_count, p_target_array);
     } else if (effect_code == USE_EFFECT_PARALYZE) {
         fd2_cast_status_inflict_spell(
-            caster_idx, SPELL_PARALYZE, target_count, p_target_array, offsetof(runtime_char, status_turns[STATUS_PARALYSIS]));
+            caster_idx, SPELL_PARALYZE, target_count, p_target_array, (offsetof(runtime_char, status_turns) + STATUS_PARALYSIS));
     } else if (effect_code == USE_EFFECT_DP_UP) {
         fd2_cast_dp_boost_spell(
             caster_idx, target_count, p_target_array);
@@ -142,7 +142,7 @@ consume_item:
             caster_idx, target_count, p_target_array, effect_param);
     } else if (effect_code == USE_EFFECT_SILENCE) {
         fd2_cast_status_inflict_spell(
-            caster_idx, SPELL_SILENCE, target_count, p_target_array, offsetof(runtime_char, status_turns[STATUS_SILENCE]));
+            caster_idx, SPELL_SILENCE, target_count, p_target_array, (offsetof(runtime_char, status_turns) + STATUS_SILENCE));
     } else if (effect_code == USE_EFFECT_TELEPORT) {
         fd2_cast_spell_17_teleport(
             caster_idx, target_count, p_target_array);

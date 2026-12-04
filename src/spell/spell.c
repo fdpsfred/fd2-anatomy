@@ -217,7 +217,7 @@ void fd2_cast_spell_14_dispatch(
     int caster, int n_tgt, uint8 *tgt_arr)
 {
     fd2_apply_status_effect_with_anim(
-        caster, SPELL_CURE_POISON, n_tgt, (int)tgt_arr, offsetof(runtime_char, status_turns[STATUS_POISON]));
+        caster, SPELL_CURE_POISON, n_tgt, (int)tgt_arr, (offsetof(runtime_char, status_turns) + STATUS_POISON));
 }
 
 /* spell_id 0x15 (祛麻術, cure-paralysis): dispatch-table entry @ 0x22BC6
@@ -229,7 +229,7 @@ void fd2_cast_spell_15_dispatch(
     int caster, int n_tgt, uint8 *tgt_arr)
 {
     fd2_apply_status_effect_with_anim(
-        caster, SPELL_CURE_PARALYSIS, n_tgt, (int)tgt_arr, offsetof(runtime_char, status_turns[STATUS_PARALYSIS]));
+        caster, SPELL_CURE_PARALYSIS, n_tgt, (int)tgt_arr, (offsetof(runtime_char, status_turns) + STATUS_PARALYSIS));
 }
 
 /* === Status d1b family (id 0x16, 0x1A, 0x1B) === */
@@ -245,7 +245,7 @@ void fd2_cast_spell_16_dispatch(
     int caster, int n_tgt, uint8 *tgt_arr)
 {
     fd2_cast_status_inflict_spell_wrapper(
-        caster, SPELL_SILENCE, n_tgt, (int)tgt_arr, offsetof(runtime_char, status_turns[STATUS_SILENCE]));
+        caster, SPELL_SILENCE, n_tgt, (int)tgt_arr, (offsetof(runtime_char, status_turns) + STATUS_SILENCE));
 }
 
 /* spell_id 0x1A (毒擊術, poison-strike): dispatch-table entry @ 0x22CBF
@@ -258,7 +258,7 @@ void fd2_cast_spell_1a_dispatch(
     int caster, int n_tgt, int tgt_arr)
 {
     fd2_cast_status_inflict_spell_wrapper(
-        caster, SPELL_POISON_STRIKE, n_tgt, tgt_arr, offsetof(runtime_char, status_turns[STATUS_POISON]));
+        caster, SPELL_POISON_STRIKE, n_tgt, tgt_arr, (offsetof(runtime_char, status_turns) + STATUS_POISON));
 }
 
 /* spell_id 0x1B (麻痹術, paralysis): dispatch-table entry @ 0x22E41
@@ -272,6 +272,6 @@ void fd2_cast_spell_1b_dispatch(
     int caster, int n_tgt, int tgt_arr)
 {
     fd2_cast_status_inflict_spell_wrapper(
-        caster, SPELL_PARALYZE, n_tgt, tgt_arr, offsetof(runtime_char, status_turns[STATUS_PARALYSIS]));
+        caster, SPELL_PARALYZE, n_tgt, tgt_arr, (offsetof(runtime_char, status_turns) + STATUS_PARALYSIS));
 }
 

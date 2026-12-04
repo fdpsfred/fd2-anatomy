@@ -1,6 +1,6 @@
 # src/ 寫法慣例
 
-src/ 與 Ghidra 的正式寫作規則：命名、函式標頭與 plate、struct 版面、列舉與常數、欄位選擇器、畫面位址、文字 ID、全域型別、header 組織，以及 Ghidra 中 src/ 沒有直接對應的資料怎麼對上 src/。新寫或改寫的程式碼都要符合本文；src/ 現有的程式碼還有不符合之處，改寫到時一律改成本文的寫法。
+src/ 與 Ghidra 的正式寫作規則：命名、函式標頭與 plate、struct 版面、列舉與常數、欄位選擇器、畫面位址、文字 ID、全域型別、header 組織、C++ 編譯器接受的寫法，以及 Ghidra 中 src/ 沒有直接對應的資料怎麼對上 src/。新寫或改寫的程式碼都要符合本文；src/ 現有的程式碼還有不符合之處，改寫到時一律改成本文的寫法。
 
 本文只規定「怎麼寫」。某個區塊要拆成哪些欄位、某個值屬於哪個 enum、某個全域是什麼型別、某個常數叫什麼名字，都是語意判斷，由判斷者依 asm 逐筆決定（`GLOSSARY.md`「判斷者」），不由規則或腳本推定。struct、欄位、enum 與常數在資料物件紀錄中設計並經審核（`records/_index.md` 標題以 `data/` 開頭的一節）；逐函式改寫時要新增名稱、欄位、enum 值，或發現既有詞彙與 asm 矛盾，寫詞彙補充請求（同檔標題以 `requests/` 開頭的一節），不自行加進 header。
 
@@ -74,6 +74,19 @@ FDTXT.DAT 的文字 ID：判斷者能說出內容時，寫成依內容命名的 
 - Ghidra 的型別放在 `/fd2/<子系統>` category，與 header 一對一對應；category 名稱就是 header 檔名的主幹，共用 header 也一樣。因此不同位置不能有同名而都定義型別的檔案。
 - 定義 struct 的 header 自己以 `#pragma pack(1)`／`#pragma pack()` 包住 struct 定義，不依賴 include 它的檔案設定 packing。
 - 每個型別、全域、函式屬於哪個子系統，由判斷者決定。
+
+## C++ 編譯器接受的寫法
+
+原版的遊戲函式是 C++ 編譯器 WPP386 編譯 C 風格原始碼的輸出（`original_compiler.md`）。src/ 與 tests/ 維持 C 風格、檔名維持 `.c`，但每個 `.c` 都要能以 WPP386 編譯，零錯誤、零警告；只保證 WPP386 可編譯，不為 C 編譯器另外維持寫法。唯一的例外是 `ail/dllload.c`：它是音效程式庫以 C 編譯器編譯的模組。檢查工具是 `tools/compiler_id/wppcheck.py`。
+
+- **`extern "C"` 的位置**：只有 `fd2.h` 一處，以 `FD2_EXTERN_C_BEGIN`／`FD2_EXTERN_C_END`（定義在 `fd2.h`，C 編譯器下是空的）包住全部子系統 header，子系統 header 自己不寫。header 宣告的函式與全域因此都是 C 連結，目的檔與 wlink map 中的公開符號是 C 的名稱。
+- **每個非 `static` 的函式與全域都要在 header 有宣告**，包含沒有任何 C 呼叫者的函式（例如只被 `#pragma aux` 字串引用的 `crt_equivalent_matherr_default_return_zero`）；沒有宣告的定義會得到 C++ 修飾過的名稱。
+- **函式指標表的定義**（型別含函式指標的全域，例如 `data_fd2_chapter_init_handler_table`）前後各加一行 `FD2_EXTERN_C_BEGIN`、`FD2_EXTERN_C_END`：header 宣告的是「指向 C 連結函式的指標」，定義不在 `extern "C"` 內時型別不同，編譯失敗（E042）。
+- **`void *` 不隱含轉成其他指標**：`malloc` 等回傳 `void *` 的結果，指定給其他指標型別時加轉型；接 `fopen` 結果的變數宣告成 `FILE *`。
+- **呼叫之前要有宣告**：用到 `memset`、`memcpy`、`free` 等程式庫函式的檔自己 include 對應的標準 header。
+- **`offsetof` 只接受成員名稱**：陣列元素的位移寫成成員位移加索引，例如 `(offsetof(runtime_char, status_turns) + STATUS_POISON)`。
+- **`#pragma aux` 的程式碼字串引用的函式要先定義**：定義放在引用它的 `#pragma aux` 之前。
+- **`libs/ailv3/ailv3.h` 的原型不寫 `__cdecl`**：WPP386 對帶 `__cdecl` 的函式不套用 `#pragma aux`（W211），符號會變成 `_AIL_*` 而連結不到程式庫；呼叫慣例由編譯旗標的堆疊傳遞（`-3s`）決定。這個檔由 `tools/ail_extract/gen_ailv3_h.py` 產生。tests/ 中替代 `AIL_*` 的函式定義同樣不寫 `__cdecl`。
 
 ## Ghidra 中寫法不同的資料
 

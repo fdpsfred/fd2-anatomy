@@ -8,6 +8,7 @@ the text of the test source files, or the original's raw bytes.
 """
 from __future__ import annotations
 
+import os
 import re
 import shutil
 import struct
@@ -25,7 +26,6 @@ import compile as cc  # noqa: E402
 import datalay  # noqa: E402
 import diffcat  # noqa: E402
 import explain  # noqa: E402
-import fixes  # noqa: E402
 import memmodel  # noqa: E402
 import micro  # noqa: E402
 import noprobe  # noqa: E402
@@ -34,6 +34,7 @@ import signatures  # noqa: E402
 import strings_scan  # noqa: E402
 import survey  # noqa: E402
 import traces  # noqa: E402
+import wppcheck  # noqa: E402
 from cid import build_fd2  # noqa: E402
 
 CAUSES = {"truth_test", "mask_literal", "const_width", "signedness", "regalloc", "src_structure"}
@@ -143,33 +144,86 @@ class Unit(unittest.TestCase):
             for f in c.fix:
                 self.assertTrue(any(lo < f and f + 4 <= hi for lo, hi in spans), (name, f))
 
-    # ---- fixes
-    def test_fix_edits_apply_to_src(self):
-        edits = fixes.load()
-        self.assertTrue(edits)
-        for e in edits:
-            self.assertRegex(e["code"], r"^E\d{3}$")
-            self.assertTrue(e["why"].strip())
-            text = (build_fd2.SRC / e["file"]).read_bytes().decode("latin-1").replace("\r\n", "\n")
-            self.assertGreaterEqual(text.count(e["old"]), 1, e["file"])
+    # ---- WPP386 check of src/ and tests/
+    def test_wppcheck_flags_are_the_builds_without_a_memory_model(self):
+        self.assertEqual(wppcheck.flat_cf("-bt=dos4g -3s -ms -zp4 -i=include"), "-bt=dos4g -3s -zp4 -i=include")
+        self.assertEqual(wppcheck.flat_cf("-3s -mf"), "-3s")
+        self.assertEqual(wppcheck.flat_cf("-3s -zp4"), "-3s -zp4")
+        self.assertNotIn("-m", [o[:2] for o in wppcheck.flat_cf().split()])
 
-    def test_fix_count_must_match(self):
-        e = [{"file": "x.c", "old": "void *fp;", "new": "FILE *fp;", "count": 2, "code": "E473", "why": "w"}]
-        self.assertEqual(fixes.apply("void *fp;\nvoid *fp;\n", e, "x.c"), "FILE *fp;\nFILE *fp;\n")
-        with self.assertRaises(SystemExit):
-            fixes.apply("void *fp;\n", e, "x.c")
+    def test_wppcheck_jobs_cover_every_c_file(self):
+        js = wppcheck.jobs()
+        self.assertEqual({j[1] for j in js}, {"WPP386"})
+        # every .c of src/ once as the build compiles it, except the C module
+        src = sorted(p.relative_to(build_fd2.SRC).as_posix() for p in build_fd2.SRC.rglob("*.c"))
+        self.assertEqual(sorted(j[2].replace("\\", "/") for j in js if j[0] == "WS"),
+                         [s for s in src if s != "ail/dllload.c"])
+        self.assertIn("ail/dllload.c", src)
+        # every .c of tests/ (found by walking the directory, not by the module's own list)
+        tests = []
+        for d, _, fs in os.walk(wppcheck.TESTS):
+            rel = Path(d).relative_to(wppcheck.TESTS).as_posix()
+            if rel.split("/")[0] != "OUT":
+                tests += [("T/" + (rel + "/" if rel != "." else "") + f) for f in fs if f.endswith(".c")]
+        self.assertEqual(sorted(j[2] for j in js if j[0] == "WT"), sorted(tests))
+        self.assertTrue(any(j[2] == "T/testglob.c" for j in js))
+        # object stems are unique within a tag (two jobs would overwrite each other's object)
+        keys = [(j[0], j[3].lower()) for j in js]
+        self.assertEqual(len(keys), len(set(keys)))
+        # a file with a conditional section is compiled once more with the macro defined
+        for tag, (macro, opt) in wppcheck.VARIANTS.items():
+            want = sorted(s for s in src if s != "ail/dllload.c"
+                          and macro.encode() in (build_fd2.SRC / s).read_bytes())
+            self.assertTrue(want, macro)
+            got = [j for j in js if j[0] == tag]
+            self.assertEqual(sorted(j[2].replace("\\", "/") for j in got), want)
+            for j in got:
+                self.assertIn(opt, j[4])
+        # the replay harness is compiled with the replay macro, the unit tests without
+        for j in js:
+            if j[0] == "WT":
+                self.assertEqual("-DFD2_REPLAY" in j[4], j[2].startswith("T/play/"), j[2])
+        for j in js:
+            line = r"D:\BIN\%s.EXE %s %s -fo=E:\obj\%s\%s.obj > E:\log\%s\%s.txt" % (
+                j[1], j[2], " ".join(j[4]), j[0], j[3], j[0], j[3])
+            self.assertLessEqual(len(line), 120, line)
 
-    def test_make_copies_and_edits_only_named_files(self):
+    def test_wppcheck_messages(self):
+        clean = "x.c: 37 lines, included 595, no warnings, no errors\n"
+        self.assertEqual(wppcheck.messages(clean), [])
+        self.assertEqual(wppcheck.messages("x.c(3): Error! E029: symbol 'memset' has not been declared\n" + clean),
+                         ["x.c(3): Error! E029: symbol 'memset' has not been declared"])
+        self.assertEqual(len(wppcheck.messages("a(1): Warning! W211: #pragma attributes may be inconsistent\n")), 1)
+
+    def test_wppcheck_stage_copies_sources_only(self):
+        with tempfile.TemporaryDirectory() as d:
+            src, tests, tree = Path(d) / "src", Path(d) / "tests", Path(d) / "tree"
+            (src / "a").mkdir(parents=True)
+            (src / "a" / "x.c").write_bytes(b"int a;\r\n")
+            (tests / "include").mkdir(parents=True)
+            (tests / "OUT" / "obj").mkdir(parents=True)
+            (tests / "include" / "h.h").write_bytes(b"/* h */\n")
+            (tests / "t.c").write_bytes(b"int t;\n")
+            (tests / "OUT" / "obj" / "o.c").write_bytes(b"x")
+            (tests / "build.bat").write_bytes(b"x")
+            tree.mkdir()
+            (tree / "stale.c").write_bytes(b"x")
+            wppcheck.stage(tree, src, tests)
+            got = sorted(p.relative_to(tree).as_posix() for p in tree.rglob("*") if p.is_file())
+            self.assertEqual(got, ["T/include/h.h", "T/t.c", "a/x.c"])
+            self.assertEqual((tree / "a" / "x.c").read_bytes(), b"int a;\r\n")
+            self.assertEqual(wppcheck.test_files(tests), ["t.c"])
+
+    def test_copy_src(self):
         with tempfile.TemporaryDirectory() as d:
             src, dest = Path(d) / "src", Path(d) / "out"
             (src / "a").mkdir(parents=True)
-            (src / "a" / "x.c").write_bytes(b"int a;\r\nvoid *fp;\r\n")
-            (src / "a" / "y.c").write_bytes(b"void *fp;\n")
-            n = fixes.make(dest, src, [{"file": "a/x.c", "old": "void *fp;", "new": "FILE *fp;", "count": 1,
-                                        "code": "E473", "why": "w"}])
-            self.assertEqual(n, {"a/x.c": 1})
-            self.assertEqual((dest / "a" / "x.c").read_bytes(), b"int a;\r\nFILE *fp;\r\n")
-            self.assertEqual((dest / "a" / "y.c").read_bytes(), b"void *fp;\n")
+            (src / "a" / "x.c").write_bytes(b"int a;\r\n")
+            dest.mkdir()
+            (dest / "stale.c").write_bytes(b"x")
+            cc.copy_src(dest, src)
+            self.assertEqual(sorted(p.relative_to(dest).as_posix() for p in dest.rglob("*") if p.is_file()), ["a/x.c"])
+            self.assertEqual((dest / "a" / "x.c").read_bytes(), b"int a;\r\n")
 
     # ---- records
     def test_nearer_wcc_record_format(self):
@@ -303,10 +357,12 @@ class Unit(unittest.TestCase):
 
     def test_tags(self):
         self.assertEqual(cc.where("CAS"), (cc.OUT, build_fd2.SRC))
-        self.assertEqual(cc.where("P0F"), (cc.OUT, cc.FIXED))
-        self.assertEqual(cc.where("C03"), (cc.OPT, cc.FIXED))
-        with self.assertRaises(SystemExit):
-            cc.where("XYZ")
+        self.assertEqual(cc.where("P0S"), (cc.OUT, build_fd2.SRC))
+        self.assertEqual(cc.where("C03"), (cc.OPT, build_fd2.SRC))
+        self.assertEqual(cc.tag("P", "0"), "P0S")
+        for bad in ("XYZ", "CAF", "PAF"):
+            with self.assertRaises(SystemExit):
+                cc.where(bad)
         self.assertEqual(cid.plain_name("W?fd2_x$n(ui)v"), "fd2_x")
         self.assertEqual(cid.plain_name("fd2_x"), "fd2_x")
         self.assertIsNone(cid.plain_name("W?g$n(i)v"))
@@ -622,24 +678,14 @@ class Dosbox(unittest.TestCase):
         uses = (micro.MICRO / "strings.c").read_text().count('"DUP.TXT"')
         self.assertEqual(counts, {"C": 1, "P": uses})
 
-    def test_fixed_copy_compiles_with_wpp386_and_leaves_wcc386_output_alone(self):
-        work = cid.WORK / "test_fixed"
-        tree = work / "src"
-        fixes.make(tree)
-        touched = sorted({e["file"] for e in fixes.load()})
-        stems = dict(build_fd2.src_obj_list(tree))
-        jobs = [(t, comp, rel, stems[rel], []) for t, comp in (("TP", "WPP386"), ("TC", "WCC386")) for rel in touched]
-        self.assertTrue(cc.run(jobs, cc.BUILD_VERSION, tree, work / "fixed"))
-        jobs = [("TS", "WCC386", rel, stems[rel], []) for rel in touched]
-        self.assertTrue(cc.run(jobs, cc.BUILD_VERSION, build_fd2.SRC, work / "plain"))
-        for rel in touched:
-            obj, text = cc.result(work / "fixed", "TP", stems[rel])
-            self.assertIsNotNone(obj, "%s: %s" % (rel, cc.errors(text)[:2]))
-            a = cid.object_functions(cc.result(work / "fixed", "TC", stems[rel])[0])
-            b = cid.object_functions(cc.result(work / "plain", "TS", stems[rel])[0])
-            self.assertEqual({n: (x.masked(), x.fix) for n, x in a.items()},
-                             {n: (x.masked(), x.fix) for n, x in b.items()}, rel)
-        shutil.rmtree(work)
+    def test_src_and_tests_compile_with_wpp386_without_a_message(self):
+        work = cid.WORK / "test_wppcheck"
+        self.addCleanup(shutil.rmtree, work, True)
+        bad, n = wppcheck.check(work)
+        self.assertEqual(bad, [])
+        # one object per compilation is on disk
+        self.assertEqual(len(list((work / "build" / "obj").rglob("*.obj"))), n)
+        self.assertGreater(n, len(list(build_fd2.SRC.rglob("*.c"))))
 
     def test_enum_constants_and_identical_functions(self):
         out = micro.build("arith", cc.BUILD_VERSION)

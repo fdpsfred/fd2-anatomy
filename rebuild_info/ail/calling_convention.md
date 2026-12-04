@@ -3,18 +3,15 @@
 AIL vendor library 在 FD2.LE 中的 calling convention 例外和 client header
 對策。完整 function inventory 見 `inventory.md`。
 
-## `__watcall` 例外（少數 fn）
+## 原型不寫呼叫慣例關鍵字
 
-部分 AIL function 違反 Watcom 9.5a `__cdecl` EBX preservation 約定（內部用
-EBX 為 loop counter，prologue 無 `push ebx` / epilogue 無 `pop ebx`），且
-整個 fn 簽名用 register-pass convention（args 在 EAX/EDX/EBX 而非 stack）。
-client C declaration 應標 `__watcall` 而非 `__cdecl`。
+`ailv3.h` 的原型都不寫 `__cdecl` 或其他呼叫慣例關鍵字。Ghidra 中是 `__cdecl` 的公開函式（105 個中的 103 個）以堆疊接引數，client（FD2 遊戲與
+`tools/ail_extract/` 的測試程式 `tau.c`）一律以堆疊傳遞的旗標（`-3s`）編譯，預設的呼叫慣例就是正確的；以暫存器傳遞
+（`-3r`）編譯的 client 不能用這份 header。不寫關鍵字的原因：C++ 編譯器 WPP386 對帶 `__cdecl` 的函式不套用
+`#pragma aux`（W211），符號名稱變成 `_AIL_*` 而連結不到程式庫（`../src_conventions.md`「C++ 編譯器接受的寫法」）。
 
-Watcom 9.5a **不認** `__watcall` 為 inline keyword（OpenWatcom 才加），
-所以 `ailv3.h` 對 `__watcall` fn 不 emit cc keyword（用 Watcom default
-register-cc）；對 `__cdecl` fn emit `__cdecl` keyword。
-
-`__watcall` fn 清單透過 Ghidra MCP 即時取得：
+其餘 2 個在 Ghidra 中是暫存器傳參（`__watcall`：引數在 EAX/EDX/EBX，內部以 EBX 為 loop counter 而不保存），header 對它們同樣不寫關鍵字；這兩個函式（`AIL_start_all_timers`、`AIL_stop_all_timers`）沒有參數，所以堆疊傳遞的 client 呼叫它們時沒有引數位置的問題。
+清單透過 Ghidra MCP 即時取得：
 ```
 search_functions(name_pattern="^AIL_")  # 過濾 cc == __watcall
 ```
@@ -22,30 +19,20 @@ search_functions(name_pattern="^AIL_")  # 過濾 cc == __watcall
 ## Caller-saved 暫存器 clobber convention
 
 AIL 的 helper 內部 clobber EBX 卻不 push/pop（vendor optimizer 移除了 wrapper
-不用到的 push），而且身為一般呼叫，也會破壞 volatile 的 EAX/ECX/EDX。client 端
-是否出錯，取決於它用哪種 calling convention：
-
-- `-3r`（register-cc，`test_audio.c` 採用）：EAX/EBX/ECX/EDX 本來就是
-  傳引數的 volatile 暫存器，編譯器一定把跨呼叫存活的值放到 ESI/EDI/EBP（AIL 有
-  保留），所以即使只標 `modify [ebx]` 也安全。
-- `-3s`（stack-cc，**FD2 遊戲採用**；`tau.c` 的 FD2 usage-scenario 自我測試亦以 -3s 編譯）：
-  EBX 預設是 callee-saved，編譯器會把跨呼叫
-  存活的值放進它，AIL 破壞 EBX → 該值損毀。**而且 Watcom 把 modify list 當「精確
-  集合」解讀**——只寫 `modify [ebx]` 反而會讓編譯器誤以為 EAX/ECX/EDX 被保留，
-  污染只是從 EBX 搬到 EDX/ECX，沒有真正修好（已用三個 pragma 變體實測證實）。
+不用到的 push），而且身為一般呼叫，也會破壞 volatile 的 EAX/ECX/EDX。在堆疊傳遞的 client 中 EBX 預設是
+callee-saved，編譯器會把跨呼叫存活的值放進它，AIL 破壞 EBX → 該值損毀。**Watcom 把 modify list 當「精確
+集合」解讀**——只寫 `modify [ebx]` 反而會讓編譯器誤以為 EAX/ECX/EDX 被保留，
+污染只是從 EBX 搬到 EDX/ECX，沒有真正修好（已用三個 pragma 變體實測證實）。
 
 **Fix**：`gen_ailv3_h.py` 對每個 public AIL fn emit：
 
 ```c
-extern <ret> __cdecl AIL_<fn>(<args>);
+extern <ret> AIL_<fn>(<args>);
 #pragma aux AIL_<fn> "*" modify [eax ebx ecx edx];
 ```
 
-- `"*"` 抑制 cdecl 預設的 `_` prefix/suffix 對 PUBDEF 名（讓 lib EXTDEF 對得上）
-- `modify [eax ebx ecx edx]` 列出全部四個 caller-saved 暫存器，在 `-3r` 與 `-3s`
-  下都正確；少列任何一個在 `-3s` 下都會把污染轉移到沒列的那顆暫存器
-- cc keyword 的選擇依前節 `__watcall` / `__cdecl` 區分（`__watcall` fn 不 emit
-  keyword，用 Watcom register-cc 預設），`modify` clobber list 則不分 cc 一律套用
+- `"*"` 讓符號名稱與程式庫的 PUBDEF 完全相同
+- `modify [eax ebx ecx edx]` 列出全部四個 caller-saved 暫存器；少列任何一個都會把污染轉移到沒列的那顆暫存器
 
 FD2 遊戲端的 `src/include/audio.h` 直接 `#include "ailv3.h"`，所以這份 clobber
 資訊對遊戲所有 AIL 呼叫生效（`fd2_play_sfx_with_handle` 把 sample offset 跨

@@ -440,6 +440,7 @@ const uint8 data_fd2_animation_summon_variant_e_16slot_sprite_base_table[SUMMON_
  * Read-only (single base-address DATA xref from the decoder loop; no writers);
  * compiler rodata function-pointer table.
  */
+FD2_EXTERN_C_BEGIN
 void (*const data_fd2_animation_ani_decoder_frame_dispatch_table[10])(void) = {
     fd2_ani_decoder_chunk_palette_fill_byte,
     fd2_ani_decoder_chunk_palette_load_literal,
@@ -452,6 +453,7 @@ void (*const data_fd2_animation_ani_decoder_frame_dispatch_table[10])(void) = {
     fd2_ani_decoder_chunk_sparse_set_run_byte,
     fd2_ani_decoder_chunk_sparse_copy_literal
 };
+FD2_EXTERN_C_END
 
 /* ----------------------------------------------------------------
  * data_fd2_animation_palette_cycle_rgb_table @ 0x60003  (.object3, 93 bytes)

@@ -1583,13 +1583,13 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
             (uint32)target_id_array);
     } else if (spell_id == SPELL_DARK_WRAITH) {
         fd2_cast_status_inflict_spell(caster_idx, SPELL_POISON_STRIKE, n_targets,
-            (uint32)target_id_array, offsetof(runtime_char, status_turns[STATUS_POISON]));
+            (uint32)target_id_array, (offsetof(runtime_char, status_turns) + STATUS_POISON));
         data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
         fd2_cast_status_inflict_spell(caster_idx, SPELL_SILENCE, n_targets,
-            (uint32)target_id_array, offsetof(runtime_char, status_turns[STATUS_SILENCE]));
+            (uint32)target_id_array, (offsetof(runtime_char, status_turns) + STATUS_SILENCE));
         data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
         fd2_cast_status_inflict_spell(caster_idx, SPELL_PARALYZE, n_targets,
-            (uint32)target_id_array, offsetof(runtime_char, status_turns[STATUS_PARALYSIS]));
+            (uint32)target_id_array, (offsetof(runtime_char, status_turns) + STATUS_PARALYSIS));
     }
 
     fd2_stop_and_free_status_effect_sfx();

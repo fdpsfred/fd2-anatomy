@@ -292,7 +292,7 @@ void fd2_battle_reset_tile_transient_state(uint32 tile_map)
 void fd2_save_current_state_to_slot(uint32 prompt_flag)
 {
     uint8 *pBuf;
-    void  *fp;
+    FILE *fp;
     uint32 slot_result;
     save_slot_record *slot_base;
     uint32 checksum;
@@ -388,7 +388,7 @@ void fd2_save_current_state_to_slot(uint32 prompt_flag)
 void fd2_load_state_from_selected_slot(void)
 {
     uint8 *pBuf;
-    void  *fp;
+    FILE *fp;
     uint32 slot_result;
     save_slot_record *slot_base;
     int32  i;

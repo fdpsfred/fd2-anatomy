@@ -2,7 +2,8 @@
  *                FD2-shipped MDI / DIG drivers and play FDMUS / FDOTHER assets.
  *
  * Build (DOSBox-X under Watcom 9.5a, 32-bit DOS/4G LE):
- *   wcc386 -bt=dos -mf -fpi87 -3r -zq -zp1 -d0 -i=. -i=%WATCOM%\H test_audio.c
+ *   wcc386 -bt=dos -mf -fpi87 -3s -zq -zp1 -d0 -i=. -i=%WATCOM%\H test_audio.c
+ *   (-3s: ailv3.h declares the library for stack-convention clients only)
  *   wlink @test_audio.lnk
  *
  * Run (host DOSBox-X silent mode):

@@ -25,6 +25,7 @@
  * Chapters with no special post-action point at the shared default
  * fd2_check_battle_end_default_handler. Chapters 22/27/28 share one handler.
  * ---------------------------------------------------------------- */
+FD2_EXTERN_C_BEGIN
 void (*const data_fd2_chapter_post_action_handler_table[30])(uint32) = {
     fd2_check_battle_end_default_handler,        /* [0]  ch1  default */
     fd2_chapter_02_post_action,                  /* [1]  ch2  */
@@ -57,6 +58,7 @@ void (*const data_fd2_chapter_post_action_handler_table[30])(uint32) = {
     fd2_chapter_29_post_action,                  /* [28] ch29 */
     fd2_chapter_30_post_action                   /* [29] ch30 */
 };
+FD2_EXTERN_C_END
 
 /* ----------------------------------------------------------------
  * data_fd2_chapter_init_handler_table @ 0x51D71  (30 entries, 4-byte ptrs)
@@ -77,6 +79,7 @@ void (*const data_fd2_chapter_post_action_handler_table[30])(uint32) = {
  *
  * Chapters 19/20/21 share one init handler (fd2_chapter_19_20_21_init_shared).
  * ---------------------------------------------------------------- */
+FD2_EXTERN_C_BEGIN
 void (*const data_fd2_chapter_init_handler_table[30])(void) = {
     fd2_chapter_01_init,                 /* [0]  ch1  */
     fd2_chapter_02_init,                 /* [1]  ch2  */
@@ -109,6 +112,7 @@ void (*const data_fd2_chapter_init_handler_table[30])(void) = {
     fd2_chapter_29_init,                 /* [28] ch29 */
     fd2_chapter_30_init                  /* [29] ch30 */
 };
+FD2_EXTERN_C_END
 
 /* ----------------------------------------------------------------
  * data_fd2_chapter_end_handler_table @ 0x51DE9  (30 entries, 4-byte ptrs)
@@ -129,6 +133,7 @@ void (*const data_fd2_chapter_init_handler_table[30])(void) = {
  * handler (no shared / default slots); entries are strictly sequential
  * fd2_chapter_01_end .. fd2_chapter_30_end.
  * ---------------------------------------------------------------- */
+FD2_EXTERN_C_BEGIN
 void (*const data_fd2_chapter_end_handler_table[30])(void) = {
     fd2_chapter_01_end,                  /* [0]  ch1  */
     fd2_chapter_02_end,                  /* [1]  ch2  */
@@ -161,6 +166,7 @@ void (*const data_fd2_chapter_end_handler_table[30])(void) = {
     fd2_chapter_29_end,                  /* [28] ch29 */
     fd2_chapter_30_end                   /* [29] ch30 */
 };
+FD2_EXTERN_C_END
 
 /* ----------------------------------------------------------------
  * data_fd2_animation_title_attract_flash_trigger_rows @ 0x5204E  (int32[15])

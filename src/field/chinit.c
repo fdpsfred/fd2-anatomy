@@ -4,6 +4,7 @@
  */
 
 #include "fd2.h"
+#include <string.h>
 
 /* ----------------------------------------------------------------
  * fd2_chapter_01_init @ 0x3231B  (dispatched, 0 direct callers)

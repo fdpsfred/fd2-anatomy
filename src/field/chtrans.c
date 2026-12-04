@@ -275,7 +275,7 @@ void fd2_setup_chars_and_camera_for_intro(uint32 pX_byte_array,
  * ---------------------------------------------------------------- */
 int fd2_chapter_transition_menu(void)
 {
-    void *fp;
+    FILE *fp;
     int i;
     uint8 intro_panel_idx_lut[3];
     uint8 *metadata;

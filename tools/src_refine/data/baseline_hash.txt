@@ -1,5 +1,12 @@
-3b9626d3ddc33eec2693f7e53081d0726b3700239b3e1aa59be47ba1d6fd857a
+c5a94f5650514e105ce370085f9162ed3d3bb79485a07d1941eb9a50c4283c94
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
+# ADVANCED 2026-12-04: src/ written the way the C++ compiler WPP386 accepts (still built with
+#   WCC386). The only change of the image: src/crt/crt.c defines
+#   crt_equivalent_matherr_default_return_zero above crt_equivalent_matherr_default_thunk (WPP386
+#   wants a function named in a #pragma aux code string defined first), so the two functions
+#   swap places in _TEXT. tools/code_compare against 972e776a: ALL SAME (machine code, data and
+#   LE header).
+# Prior baseline: 3b9626d3ddc33eec2693f7e53081d0726b3700239b3e1aa59be47ba1d6fd857a
 # ADVANCED 2026-12-04: the sound library's DLLLOAD.C module is one C file under its vendor names
 #   (full gate). The original's 18 functions at 0x36107-0x36AE6 are src/ail/dllload.c (MEM_*, VMM_*,
 #   DLL_*, FILE_*; compiled with -4s, stack checking off), all at distance 0 from the original;

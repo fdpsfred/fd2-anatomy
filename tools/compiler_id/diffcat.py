@@ -14,9 +14,9 @@ sides   For every hunk of a probed function: which build's version the original 
         fire in the hunk; hunks without a detector are split into "the same instructions with
         other registers or offsets" and the rest.
 
-CLI:  python diffcat.py hunks CAF PAF [--top 80] [--min 1]
-      python diffcat.py count CAF PAF
-      python diffcat.py sides CAF PAF
+CLI:  python diffcat.py hunks CAS PAS [--top 80] [--min 1]
+      python diffcat.py count CAS PAS
+      python diffcat.py sides CAS PAS
 """
 from __future__ import annotations
 

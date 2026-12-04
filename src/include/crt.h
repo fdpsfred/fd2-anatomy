@@ -36,5 +36,9 @@ void crt_equivalent_fpe_default_handler(int fpe_code);
  * #pragma aux helper in src/crt/crt.c. __cdecl int(void *exc); ignores exc
  * and returns 0. */
 int crt_equivalent_matherr_default_thunk(void *exc);
+/* crt_equivalent_matherr_default_return_zero @ 0x4d8ea -- the "return 0"
+ * primitive the thunk above tail-JMPs to; no direct callers. __cdecl
+ * int(void *exc); ignores exc and returns 0. */
+int crt_equivalent_matherr_default_return_zero(void *exc);
 
 #endif /* CRT_H */
