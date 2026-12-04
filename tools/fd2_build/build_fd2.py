@@ -54,8 +54,11 @@ sys.path.insert(0, str(ROOT / "tools" / "dosbox_slots"))
 import dosbox_slots  # noqa: E402
 
 # Compile flags -- ABI-identical to the original FD2 settings. -3s = 386
-# stack-call cdecl (matches CLIB3S + the extracted AIL lib); -ms small model;
-# -zp4 pack. -i=include is C:\include = src/include
+# stack-call cdecl (matches CLIB3S + the extracted AIL lib); -zp4 pack.
+# -ms small model is the rebuild's own choice: the original's game functions are
+# flat-model code (-mf, the compilers' default), which differs only in not loading
+# ES from DS in front of string instructions; WCC386 puts const data into the code
+# segment under -mf, so the rebuild keeps -ms (rebuild_info/original_compiler.md). -i=include is C:\include = src/include
 # (the project headers); -i=F:\ailv3 is the vendor header.
 # -fp5 -fpi87: original FD2 FP model (inline raw 387 x87 instructions, no
 # emulator fixup records; matches the original codegen). NOTE -fpi87 does NOT
@@ -90,10 +93,11 @@ CF = r"-bt=dos4g -fp5 -fpi87 -3s -ms -zp4 -i=include -i=F:\ailv3"
 #   ail/dllload.c  -4s: the sound library's support module DLLLOAD.C, which the vendor
 #                compiled apart from the game. With 486 instruction selection its 18 functions
 #                are the C compiler's output instruction for instruction (with -3s 13 of them
-#                differ; -4s and -5s give the same code for this file). The vendor also used the
-#                flat memory model (-mf), which only moves the initial values of two local
-#                arrays into the code segment; the build does not, because its verification
-#                tools take every byte of the code segment for code. Evidence:
+#                differ; -4s and -5s give the same code for this file). The vendor compiled it
+#                for the flat memory model (-mf, the compiler's default), which here only moves
+#                the initial values of two local arrays into the code segment; the build keeps
+#                -ms, because three of its tools take every byte between two symbols of the
+#                code segment for the first one's code. Evidence:
 #                rebuild_info/original_compiler.md.
 FILE_CF = {"ail/dllload.c": "-4s"}
 

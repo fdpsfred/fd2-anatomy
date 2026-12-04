@@ -26,6 +26,7 @@ import datalay  # noqa: E402
 import diffcat  # noqa: E402
 import explain  # noqa: E402
 import fixes  # noqa: E402
+import memmodel  # noqa: E402
 import micro  # noqa: E402
 import noprobe  # noqa: E402
 import omf  # noqa: E402
@@ -477,6 +478,89 @@ class Unit(unittest.TestCase):
             self.assertTrue(set(asmdecl.callers(self.orig, t)) & set(noprobe.probed(self.orig)))
 
 
+    def test_lidata_iterated_data_expands_nested_blocks(self):
+        # repeat 3 of one block "ab"; then repeat 2 of two blocks: 2 x "c", 1 x "de"
+        flat = (3).to_bytes(4, "little") + b"\0\0" + b"\x02ab"
+        inner = (2).to_bytes(4, "little") + b"\0\0" + b"\x01c" + (1).to_bytes(4, "little") + b"\0\0" + b"\x02de"
+        nested = (2).to_bytes(4, "little") + (2).to_bytes(2, "little") + inner
+        d = flat + nested
+        a, j = omf._iterated(d, 0, 4)
+        b, k = omf._iterated(d, j, 4)
+        self.assertEqual((a, j), (b"ababab", len(flat)))
+        self.assertEqual((b, k), (b"ccdeccde", len(d)))
+        # the 16-bit record form has a 2-byte repeat count
+        self.assertEqual(omf._iterated((4).to_bytes(2, "little") + b"\0\0" + b"\x01\0", 0, 2), (b"\0" * 4, 6))
+
+    def test_memmodel_string_instructions_and_es_loads(self):
+        # mov eax,ds; mov es,eax; rep movsd; movsd; movsw; movsb; movsx eax,al; push es; pop es;
+        # repne scasb; repe cmpsb; stosd; ret
+        raw = bytes.fromhex("8cd8 8ec0 f3a5 a5 66a5 a4 0fbec0 06 07 f2ae f3a6 ab c3")
+        c = cid.Code(raw, 0, [])
+        self.assertTrue(c.decoded_all())
+        self.assertEqual(memmodel.string_forms(c),
+                         ["rep movsd", "movsd", "movsw", "movsb", "repne scasb", "repe cmpsb", "stosd"])
+        self.assertEqual(memmodel.es_loads(c), ["mov es, eax", "pop es"])
+        self.assertEqual(memmodel.es_loads(cid.Code(bytes.fromhex("8ed8 1e 1f c3"), 0, [])), [])   # DS, not ES
+
+    def test_memmodel_table_start_is_the_run_of_code_fixups_at_the_end(self):
+        o = omf.Obj("x")
+        o.segs.append(omf.Seg("_TEXT", "CODE", 32, bytearray(32), bytearray(32)))
+        fx = lambda off, **kw: omf.Fixup(1, off, kw.get("w", 4), kw.get("rel", False), kw.get("kind", "seg"),
+                                         kw.get("target", "_TEXT"), 0)
+        o.fixups = [fx(4), fx(20), fx(24), fx(28)]
+        self.assertEqual(memmodel.table_start(o, 1, 32), 20)     # 4 is not part of the run
+        self.assertEqual(memmodel.table_start(o, 1, 16), 16)     # no table at this end
+        o.fixups = [fx(24, rel=True), fx(28, target="_DATA")]    # a call, a data address
+        self.assertEqual(memmodel.table_start(o, 1, 32), 32)
+        o.fixups = [fx(24, kind="ext", target="f"), fx(28)]
+        self.assertEqual(memmodel.table_start(o, 1, 32), 28)
+
+    def test_lidata_record_fills_its_segment(self):
+        """parse(): an LIDATA record writes its expansion at its offset and marks it filled."""
+        def rec(t, body):
+            return bytes([t]) + (len(body) + 1).to_bytes(2, "little") + body + b"\0"
+        lnames = b"".join(bytes([len(n)]) + n for n in (b"", b"_DATA", b"DATA"))
+        segdef = bytes([0xA9]) + (8).to_bytes(4, "little") + bytes([2, 3, 1])
+        lidata = bytes([1]) + (2).to_bytes(4, "little") + (3).to_bytes(4, "little") + b"\0\0" + b"\x02ab"
+        blob = rec(0x80, b"\x01x") + rec(0x96, lnames) + rec(0x99, segdef) + rec(0xA3, lidata) + rec(0x8A, b"\0")
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "t.obj"
+            path.write_bytes(blob)
+            o = omf.parse(path)
+        seg = o.segs[1]
+        self.assertEqual((seg.name, seg.length), ("_DATA", 8))
+        self.assertEqual(bytes(seg.data), b"\0\0ababab")
+        self.assertEqual(bytes(seg.filled), b"\0\0" + b"\x01" * 6)
+
+    def test_memmodel_function_name_of_both_compilers(self):
+        self.assertEqual(memmodel.function_name("m_copy_s12"), "m_copy_s12")
+        self.assertEqual(memmodel.function_name("W?m_copy_s12$n(pn$s12$$pn$s12$$)v"), "m_copy_s12")
+        self.assertIsNone(memmodel.function_name("g_const"))
+        self.assertIsNone(memmodel.function_name("W?g_const$n[]xi"))
+
+    def test_memmodel_original_game_functions_never_load_es(self):
+        o = cid.Original()
+        rows, others = memmodel.scan_original(o)
+        asm = memmodel.hand_assembly()
+        self.assertEqual([r[0] for r in rows], [n for n in o.game_functions() if n not in asm])
+        self.assertTrue(asm and asm <= set(o.game_functions()))
+        self.assertEqual([r[0] for r in rows if r[2]], [])
+        self.assertEqual([r[0] for r in rows if r[3]], [])
+        with_string = [r for r in rows if r[1]]
+        self.assertTrue(len(with_string) > 20)
+        for n, forms, _, _ in with_string:          # raw bytes: every such function holds A4 or A5
+            raw = o.code(n).code
+            self.assertTrue(b"\xa5" in raw or b"\xa4" in raw, n)
+            self.assertTrue(set(forms) <= {"rep movsd", "movsd", "movsw", "movsb"}, (n, forms))
+        # raw search, independent of the decoder: no MOV ES,r (8E C0..C7) preceded by MOV r,DS
+        for n in (r[0] for r in rows):
+            self.assertIsNone(re.search(rb"\x8c[\xd8-\xdf]\x8e[\xc0-\xc7]", o.code(n).code), n)
+        # the small-model library routines do load it
+        for n in ("strlen", "memcpy"):
+            self.assertIn(n, others)
+        self.assertFalse(set(others) & set(r[0] for r in rows))
+
+
 class Dosbox(unittest.TestCase):
     """Compiles inside DOSBox-X."""
 
@@ -607,6 +691,38 @@ class Dosbox(unittest.TestCase):
         for e in ("CPP", "CC", "CXX"):
             self.assertIn("C++32", rows[e][0])
             self.assertEqual(rows[e][1], "C++")
+
+    def test_memory_model_micro(self):
+        """micro/model.c: no -m option is -mf; under -ms every function with a string instruction
+        loads ES and under -mf none does; WCC386 -mf puts const data into _TEXT, WPP386 does not."""
+        memmodel.build_micro()
+        src = (cid.HERE / "micro" / "model.c").read_text(encoding="latin-1")
+        names = re.findall(r"^[\w \*]+?\b(m_\w+)\(", src, re.M)
+        self.assertTrue(len(names) > 25 and len(set(names)) == len(names))
+        for c in "CP":
+            for k, _ in enumerate(memmodel.EXTRAS):
+                v = memmodel.micro_views(c, k)
+                self.assertEqual(v["D"][0].read_bytes(), v["F"][0].read_bytes(), (c, k))
+                small, flat = v["S"][1], v["F"][1]
+                self.assertEqual(list(small[1]), names, (c, k))
+                self.assertEqual(list(flat[1]), names, (c, k))
+                loaded = 0
+                for fn in names:
+                    cs, cf = small[1][fn][0], flat[1][fn][0]
+                    self.assertEqual(memmodel.es_loads(cf), [], (c, k, fn))
+                    if memmodel.string_forms(cs):
+                        self.assertTrue(memmodel.es_loads(cs), (c, k, fn))
+                    if memmodel.es_loads(cs):
+                        loaded += 1
+                    else:
+                        self.assertEqual(cid.distance(cs.norm(), cf.norm()), 0, (c, k, fn))
+                self.assertTrue(loaded >= 10, (c, k, loaded))
+                self.assertEqual(small[2], [], (c, k))                  # no data symbol in _TEXT
+                self.assertEqual(sorted(g.split("$")[0] for g in flat[2]),
+                                 ["g_const", "s_const"] if c == "C" else [], (c, k))
+                self.assertEqual(flat[0].groups[1:], ["DGROUP", "FLAT"], (c, k))
+                self.assertEqual(small[0].groups[1:], ["DGROUP"], (c, k))
+                self.assertEqual(small[0].libs, flat[0].libs, (c, k))
 
     def test_dllload_module_is_the_original_s(self):
         """src/ail/dllload.c the build's way: every function of the vendor module at distance 0

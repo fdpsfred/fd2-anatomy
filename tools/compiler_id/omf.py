@@ -2,7 +2,7 @@
 
 Only reads: no Watcom tool runs on the host. parse(path) -> Obj with
   segs     [None, Seg...]   1-based like the file's indices; Seg has name, cls, length, data,
-                            filled (1 per byte an LEDATA record wrote)
+                            filled (1 per byte an LEDATA or LIDATA record wrote)
   publics  [(seg index, offset, name)]
   externs  [None, name...]  1-based
   fixups   [Fixup]          seg, off, width, self_relative, kind ('seg'|'grp'|'ext'), target
@@ -90,6 +90,25 @@ def _comdef_len(d: bytes, j: int):
     return int.from_bytes(d[j + 1:j + 1 + n], "little"), j + 1 + n
 
 
+def _iterated(d: bytes, j: int, w: int):
+    """One iterated data block of an LIDATA record at d[j:]: (its expansion, the index after
+    it). A block is a repeat count (w bytes), a block count (2 bytes) and then either that many
+    nested blocks or, when the block count is 0, a length byte and the bytes to repeat."""
+    repeat = int.from_bytes(d[j:j + w], "little")
+    blocks = int.from_bytes(d[j + w:j + w + 2], "little")
+    j += w + 2
+    if blocks == 0:
+        n = d[j]
+        content = bytes(d[j + 1:j + 1 + n])
+        j += 1 + n
+    else:
+        content = b""
+        for _ in range(blocks):
+            piece, j = _iterated(d, j, w)
+            content += piece
+    return content * repeat, j
+
+
 def parse(path) -> Obj:
     b = Path(path).read_bytes()
     o = Obj(str(path))
@@ -172,9 +191,23 @@ def parse(path) -> Obj:
             s.filled[off:off + k] = b"\x01" * k
             last = (si, off)
         elif t in (0xA2, 0xA3):                         # LIDATA
-            raise OmfError("%s: LIDATA record (not produced by the compilers this reads)" % path)
+            si, j = _index(d, 0)
+            off = int.from_bytes(d[j:j + w], "little")
+            j += w
+            s = o.segs[si]
+            body = bytearray()
+            while j < len(d):
+                piece, j = _iterated(d, j, w)
+                body += piece
+            if off + len(body) > s.length:
+                raise OmfError("%s: LIDATA past the end of %s" % (path, s.name))
+            s.data[off:off + len(body)] = body
+            s.filled[off:off + len(body)] = b"\x01" * len(body)
+            last = None                                 # a fixup of iterated data is not read
         elif t in (0x9C, 0x9D):                         # FIXUPP
             j = 0
+            if last is None:
+                raise OmfError("%s: FIXUPP that does not follow an LEDATA record" % path)
             while j < len(d):
                 if not d[j] & 0x80:
                     raise OmfError("%s: FIXUPP THREAD subrecord" % path)
@@ -228,7 +261,7 @@ def functions(o: Obj, seg: str = "_TEXT") -> dict:
     if s.length and (not marks or marks[0][0] != 0):
         raise OmfError("%s: %s does not start with a public symbol" % (o.path, seg))
     if not all(s.filled):
-        raise OmfError("%s: %s has bytes no LEDATA record covers" % (o.path, seg))
+        raise OmfError("%s: %s has bytes no data record covers" % (o.path, seg))
     out = {}
     offs = sorted({off for off, _ in marks})
     for off, name in marks:                 # several names at one offset share the range
