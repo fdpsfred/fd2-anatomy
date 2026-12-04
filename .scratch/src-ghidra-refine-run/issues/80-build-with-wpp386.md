@@ -1,7 +1,7 @@
 # 80: 規劃並把建置改用 WPP386
 
 Status: ready-for-agent
-Blocked by: 81
+Blocked by: 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97
 
 ## What to build
 
@@ -134,3 +134,23 @@ Blocked by: 81
 2. enum 的遮罩常數用 `(int)` 轉型（建議）還是改回 `#define`。
 3. `ail/dllload.c` 改成 flat（與原廠相同，要先改三個工具，其中 `check_unreached` 是安全檢查；建議，因為使用者已決定編譯參數與原版相同）還是只有這個檔留著 `-ms`（不改工具）。
 4. 第 5 項的五步在本票內依序做（每步一個 session），還是拆成五張票。
+
+### 使用者的決定（規劃看過之後）
+
+- 「要請使用者決定的事」四點都照建議：符號名稱用 `extern "C"`；enum 的遮罩常數用 `(int)` 轉型；`ail/dllload.c` 改成 flat、先改三個工具；實作拆票。
+- 拆票：使用者要求拆成多張票、換編譯器那一步再細拆，讓每張票在一個 session 的 context 內做得完。工具準備也因此拆成兩張。本票成為總票，驗收條件由下列各票完成，最後由第 96、97 張把本票設為 resolved：
+
+| 票 | 內容 | 規劃的步驟 |
+|---|---|---|
+| [86](86-wpp386-source-prep.md) | src/ 與測試改成 WPP386 接受的寫法 | 第 1 步 |
+| [87](87-wpp386-per-file-compiler.md) | 建置工具支援個別檔案的編譯器；map 讀法 | 第 2 步 |
+| [88](88-wpp386-tools-for-flat-dllload.md) | 三個工具接受程式碼段開頭的資料 | 第 2 步 |
+| [89](89-wpp386-switch-compiler.md) | 換編譯器、建置層的關卡、baseline | 第 3 步 |
+| [90](90-wpp386-wgd-block-coverage.md) | 整局差分：區塊涵蓋率版全部案例、重產名單 | 第 3 步 |
+| [91](91-wpp386-wgd-production-build.md) | 整局差分：正式建置全部案例 | 第 3 步 |
+| [92](92-wpp386-golden-and-unit-tests.md) | golden、傷害公式 oracle、單元測試 | 第 3 步 |
+| [93](93-wpp386-timing-specs.md) | 時序規格 | 第 3 步 |
+| [94](94-wpp386-funcio-and-emu-specs.md) | 輸入輸出差分與模擬差分規格 | 第 3 步 |
+| [95](95-wpp386-revisit-merged-units.md) | 已合併的第 3 階段單位重新驗證 | 第 4 步 |
+| [96](96-wpp386-numbers-and-knowledge-base.md) | 逐函式比較的數字、知識庫、ADR、src/ 註解 | 第 5 步 |
+| [97](97-wpp386-quirks-and-phase3-prompts.md) | 編譯器特性重測、第 3 階段的提示 | 第 5 步 |
