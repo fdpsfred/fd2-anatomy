@@ -61,13 +61,15 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import unit as U  # noqa: E402
+sys.path.insert(0, str(U.REPO / "tools" / "fd2_build"))
+import wlink_map  # noqa: E402  (the reader of the map's symbol lines)
 
 REPO = U.REPO
 WORK = REPO / "workspace" / "data_design" / "apply"
 OUT = REPO / "workspace" / "fd2_build" / "exe" / "out"
 CLEAN = ("src", "tests", "tools/src_refine/data")
 SNAP = "ghidra_snapshot"
-SYM = re.compile(r"^(0002):([0-9a-f]{8})[+s* ]*\s+(\S+)\s*$")
+DATA_SEG = 2        # the map's segment number of the data object
 ARRAY_DECL = re.compile(r"\b([A-Za-z_]\w*)\s*\[[^\]]*\]\s*(?:=|;|,|\[)")
 
 
@@ -87,18 +89,9 @@ def build() -> None:
 def map_symbols(mp: Path) -> dict[str, list[str]]:
     """module -> its data symbols (segment 0002) in address order."""
     mod, out = None, collections.defaultdict(list)
-    for ln in mp.read_text(encoding="latin-1").split("\n"):
-        ln = ln.rstrip("\r")
-        m = re.match(r"Module: .*\((.*)\)\s*$", ln)
-        if m:
-            mod = m.group(1).replace("\\", "/")
-            continue
-        if ln.startswith("Module:"):
-            mod = ln.split(":", 1)[1].strip()
-            continue
-        m = SYM.match(ln)
-        if m and mod:
-            out[mod].append((int(m.group(2), 16), m.group(3)))
+    for s, module in wlink_map.symbols(mp.read_text(encoding="latin-1")):
+        if s.seg == DATA_SEG and module:
+            out[wlink_map.module_source(module)].append((s.off, s.name))
     return {k: [n for _, n in sorted(v)] for k, v in out.items()}
 
 

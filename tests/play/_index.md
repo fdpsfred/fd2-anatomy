@@ -8,7 +8,7 @@
 
 | 檔案 | 用途 |
 | ---- | ---- |
-| `playharn.h` | harness 共用宣告(`fd2_play_capture` / `fd2_play_heartbeat`)。 |
+| `playharn.h` | harness 共用宣告(`fd2_play_capture` / `fd2_play_heartbeat`)，包在 `FD2_EXTERN_C_BEGIN`／`FD2_EXTERN_C_END` 之間（要先 include `fd2.h`）：replay 建置不允許公開符號是 C++ 的名稱。 |
 | `replay.c` | 讀 `SCRIPT.TXT`、把 scancode 注入 BIOS 鍵盤環驅動既有輸入路徑、處理 `CAP`/`SEED`/`INITCH`/`END`、寫 `DONE.TXT`。idle 迴圈因鍵已備妥而跑 0 圈 → 決定論。 |
 | `capture.c` | 在檢查點 dump `FBnn.BIN`(0xA0000 framebuffer 64000B)+ `PALnn.BIN`(DAC 256 色,供 fb2png 還原)+ `STnn.BIN`(16 個 int32 關鍵全域 + `party_count × 0x50` runtime_char)。 |
 

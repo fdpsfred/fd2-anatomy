@@ -27,10 +27,11 @@ SRC_DATA = ("MEM_alloc", "MEM_free")
 SRC_FILES = ("ail/dllload.c", "crt/crt.c")
 
 
-def stage(stage_dir, wcc=r"C:\BIN\WCC386.EXE"):
+def stage(stage_dir, bin_dir=r"C:\BIN"):
     """Puts what a stand-alone program needs to link ailv3.lib into stage_dir: the pool's C files
     (flat, by leaf name) and a copy of src/include/ as inc/. -> (DOS command lines that compile
-    them there with the production build's options, the object file names to link). The
+    them there with the production build's compiler (in bin_dir) and options for each, the
+    object file names to link). The
     library's header ailv3.h must be in stage_dir too (the caller stages it with the library)."""
     import shutil
     import sys
@@ -42,17 +43,20 @@ def stage(stage_dir, wcc=r"C:\BIN\WCC386.EXE"):
 
     stage_dir = Path(stage_dir)
     shutil.copytree(repo / "src" / "include", stage_dir / "inc", dirs_exist_ok=True)
-    cf = build_fd2.CF
-    for production, staged in (("-i=include", "-i=inc"), (r"-i=F:\ailv3", "-i=.")):
-        if cf.count(production) != 1:
-            raise SystemExit("build_fd2.CF no longer has %s: %s" % (production, cf))
-        cf = cf.replace(production, staged)
+    flags = {}
+    for cc, cf in build_fd2.cc_cf().items():
+        for production, staged in (("-i=include", "-i=inc"), (r"-i=F:\ailv3", "-i=.")):
+            if cf.count(production) != 1:
+                raise SystemExit("build_fd2.CC_CF[%s] no longer has %s: %s" % (cc, production, cf))
+            cf = cf.replace(production, staged)
+        flags[cc] = cf
     lines, objs = [], []
     for rel in SRC_FILES:
         leaf = rel.rsplit("/", 1)[-1]
         shutil.copy2(repo / "src" / rel, stage_dir / leaf)
         obj = leaf[:-2] + ".obj"
-        own = build_fd2.file_cf(rel)
-        lines.append(" ".join(filter(None, (wcc, cf, own, "-fo=" + obj, leaf))))
+        cc, own = build_fd2.file_cc(rel), build_fd2.file_cf(rel)
+        lines.append(" ".join(filter(None, (bin_dir + "\\" + cc, flags[cc], own,
+                                            "-fo=" + obj, leaf))))
         objs.append(obj)
     return lines, objs

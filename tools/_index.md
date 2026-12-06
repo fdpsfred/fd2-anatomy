@@ -18,7 +18,7 @@ repo 外的共用快取一律由 `shared_cache/` 決定。CLI 用法看 `python 
 | `data_emit/` | 真實 global data 從 FD2.LE 落地 `src/` 的 emit pipeline + `verify_real.py` byte-equality gate |
 | `src_refine/` | `src/` 逐 symbol 解析 + refine（只改名稱/註解）+ 同步 Ghidra：worklist/partition/scout + `src_refine.wf.js` Stage 1 workflow + `hash_check` byte-identical gate + `merge_shards` 產 src_info |
 | `src_ghidra_refine/` | src/ 與 Ghidra 精煉的試做：指令層完整列舉與歸類（raw p-code 全集、high p-code 結構歸屬回溯、涵蓋率檢查、歸類紀錄點名、立即數依使用點分組），函式級模擬差分（重建版匯入 Ghidra、快照轉模擬器輸入、雙邊模擬與比較、函式適用性分類），以及原版按鍵注入試做（autotype 競爭重現、客體內依 BIOS tick 送鍵的 TSR 與 turbo 驗證）（詳 `src_ghidra_refine/_index.md`）|
-| `fd2_build/` | src-only FD2.EXE 正式建置（`build_fd2` 自編 src + link，編譯連結零 `tests/` 依賴，連結後跑 `asm_align/` 關卡；`analyze_undefined` 把 undefined 分類成「`src/` 還缺什麼」worklist）|
+| `fd2_build/` | src-only FD2.EXE 正式建置（`build_fd2` 自編 src + link，編譯連結零 `tests/` 依賴，每個檔可指定 WCC386 或 WPP386，連結後檢查 map 沒有 C++ 名稱的公開符號並跑 `asm_align/` 關卡；`wlink_map` 是各工具共用的 map 符號行讀法；`analyze_undefined` 把 undefined 分類成「`src/` 還缺什麼」worklist）|
 | `snd_kbd_diag/` | 實機 playtest 診斷（wlink map / lib dump / SFX 重現 / runtime audio 狀態）|
 | `stkdiag/` | `__CHK` 堆疊探測診斷：產生取代 CLIB3S(stk) 的 STKDIAG.OBJ，Stack Overflow 時先印觸發函數位址與 ESP |
 | `oob_index_audit/` | `src/` 全域表越界索引靜態掃描：抓「編譯器折疊基底被 Ghidra 歸錯到前一個符號」而抄成越界索引的還原陷阱，`UNKNOWN_SIZE` 歸零即代表覆蓋無缺口（詳 `oob_index_audit/_index.md`）|

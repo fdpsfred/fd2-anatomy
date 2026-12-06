@@ -1,12 +1,12 @@
 """Does every C file of src/ and tests/ compile with the C++ compiler WPP386, without a message?
 
 The files are compiled INSIDE DOSBox-X from a staged copy (src/ at the root, tests/ under T\\), with
-the build's flags for the flat memory model (build_fd2.CF without its -m option) and each file's own
-options. Nothing is linked. A file is compiled once as the build compiles it, and once more for
+WPP386's flags of the build for the flat memory model (build_fd2.CC_CF without a -m option) and
+each file's own options. Nothing is linked. A file is compiled once as the build compiles it, and once more for
 each conditional section it has (VARIANTS: the macro is defined when the file's text names it).
 tests/play/ is the replay harness, always compiled with -DFD2_REPLAY.
 
-Left out: NOT_CPP, the files that stay with the C compiler.
+Left out: not_cpp(), the files the build's table gives to the C compiler (build_fd2.FILE_CC).
 
 CLI:  python wppcheck.py          list every file with an error or a warning; exit 0 when there is none
 """
@@ -22,16 +22,21 @@ from cid import build_fd2
 
 TESTS = build_fd2.ROOT / "tests"
 WORK = cid.WORK / "wppcheck"
-# the sound library's support module is the vendor's C module (rebuild_info/original_compiler.md)
-NOT_CPP = {"ail/dllload.c"}
+
+
+def not_cpp():
+    """The files that stay with the C compiler whatever the build's default compiler is."""
+    return {rel for rel, c in build_fd2.FILE_CC.items() if c == "WCC386"}
+
+
 # tag -> (macro that selects a conditional section, the option that defines it)
 VARIANTS = {"WR": ("FD2_REPLAY", "-DFD2_REPLAY"), "WP": ("FD2_PORTABLE_C", "-DFD2_PORTABLE_C")}
 TEST_INC = [r"-i=T\include", r"-i=T\play"]
 
 
 def flat_cf(cf: str = None) -> str:
-    """The build's flags without a memory model option: the compilers' default is flat."""
-    cf = build_fd2.CF if cf is None else cf
+    """WPP386's flags of the build without a memory model option: the compilers' default is flat."""
+    cf = build_fd2.CC_CF["WPP386"] if cf is None else cf
     return " ".join(o for o in cf.split() if not o.startswith("-m"))
 
 
@@ -63,7 +68,7 @@ def jobs(src: Path = None, tests: Path = None):
     tests = TESTS if tests is None else tests
     out = []
     for rel, stem in build_fd2.src_obj_list(src):
-        if rel.replace("\\", "/") in NOT_CPP:
+        if rel.replace("\\", "/") in not_cpp():
             continue
         own = cc.file_opts(rel)
         out.append(("WS", "WPP386", rel, stem, own))

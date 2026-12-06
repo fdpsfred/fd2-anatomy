@@ -15,7 +15,7 @@ python tools/header_split/hsplit.py apply DECISIONS   # 依判斷紀錄搬移
 python tools/header_split/hsplit.py check REV         # 驗證搬移結果
 ```
 
-- `evidence`：以 map 建置 src/（`workspace/header_split/build/`），列出每個單位的宣告文字、每個名稱的定義模組（wlink map），以及 src/ 與 tests/ 中各檔案使用該名稱的次數（依子系統分組）。不做任何歸類。
+- `evidence`：以 map 建置 src/（`workspace/header_split/build/`），列出每個單位的宣告文字、每個名稱的定義模組（wlink map，符號行由 `tools/fd2_build/wlink_map.py` 讀），以及 src/ 與 tests/ 中各檔案使用該名稱的次數（依子系統分組）。不做任何歸類。
 - `apply DECISIONS`：判斷紀錄每列 `unit<TAB>header<TAB>group[<TAB>basis]`。`header` 是 `src/include/` 的子系統 header 檔名，或 `-`（只有獨立註解可以丟棄）；`group` 是 `include`（放在該 header 的 `#include "common.h"` 之後）、`globals`，或定義那些函式的檔案（如 `src/anim/anicine.c`）。每個 header 在既有內容之後加一段 `/* ---- globals ---- */`，再依 group 排序每個定義檔一段，單位維持原本的順序（全域保留原本的空行分組）。有單位沒有判斷、判斷指到不存在的單位或 header、或舊檔已經搬過時拒絕執行。
 - `check REV`：git 版本 `REV` 的 globals.h／protos.h 中每個宣告敘述與前置處理指令，在現在的 `src/include/` 中出現的次數完全相同（空白正規化後逐字比對），而且沒有宣告同時出現在兩個 header。`REV` 要指定拆分前的版本。
 

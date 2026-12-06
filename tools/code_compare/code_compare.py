@@ -98,12 +98,13 @@ sys.path.insert(0, str(REPO / "tools" / "asm_align"))
 sys.path.insert(0, str(REPO / "tools" / "shared_cache"))
 import asm_align as AA  # noqa: E402  (LE image with internal fixups applied)
 import shared_cache  # noqa: E402
+sys.path.insert(0, str(REPO / "tools" / "fd2_build"))
+import wlink_map as WM  # noqa: E402  (the reader of the map's symbol lines)
 
 P = AA.P
 WS = REPO / "workspace" / "code_compare"
 CODE_OBJ = 1
-MAP_SYM = re.compile(r"^([0-9a-fA-F]{4}):([0-9a-fA-F]{8})([ +*s])\s+(\S+)\s*$")
-MAP_MODULE = re.compile(r"^Module:\s+(.+?)\s*$")
+MAP_MODULE = WM.MODULE
 MAX_INSN = 15
 
 MD = cs.Cs(cs.CS_ARCH_X86, cs.CS_MODE_32)
@@ -239,12 +240,13 @@ class Build:
             if mm:
                 module = module_key(mm.group(1))
                 continue
-            m = MAP_SYM.match(line)
-            if not m:
-                if AA.MAP_ADDR.match(line):
-                    raise CompareError("map %s: unknown symbol line %r" % (self.mapf, line))
+            try:
+                m = WM.parse_line(line)     # a static with a C++ name: its identifier
+            except WM.MapError as e:
+                raise CompareError("map %s: %s" % (self.mapf, e))
+            if m is None:
                 continue
-            seg, off, flag, name = int(m.group(1), 16), int(m.group(2), 16), m.group(3), m.group(4)
+            seg, off, flag, name = m.seg, m.off, m.flag, m.name
             if seg == 0:
                 continue                    # absolute symbol: no address
             if seg > len(self.objs):

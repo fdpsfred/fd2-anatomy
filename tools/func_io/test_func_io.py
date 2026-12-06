@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import gzip
 import hashlib
+import re
 import shutil
 import struct
 import subprocess
@@ -340,6 +341,15 @@ class CaseTest(unittest.TestCase):
         lin = s.snap.layout.to_linear(a)
         self.assertEqual(s.classify(lin), ("other", "static:g_ani_cursor", 0))
         self.assertEqual(s.classify(lin + 3), ("other", "static:g_ani_cursor", 3))
+        # a static the C++ compiler named stands in the map as a declaration: the same statics
+        mt = Path(mp).read_text(encoding="latin-1")
+        cx = re.sub(r"(?m)^([0-9a-fA-F]{4}:[0-9a-fA-F]{8}s) +(\w+)[ \t]*$",
+                    r"\1 char unsigned near * near \2", mt)
+        self.assertEqual(cx.count(" char unsigned near * near "), len(mine))
+        F.WORK.mkdir(parents=True, exist_ok=True)
+        cmap = F.WORK / "test_cxx_static.map"
+        cmap.write_text(cx, encoding="latin-1")
+        self.assertEqual(F.map_statics(cmap, exe), mine)
 
 
 # --- compare rules ---------------------------------------------------------------------------
@@ -404,6 +414,20 @@ class CompareTest(unittest.TestCase):
         self.assertTrue(F.compare_case(case, spec, a, c, rec(), ebx)["same"])
         self.assertEqual(F.compare_case(case, spec, a, r, rec(), ebx)["diffs"], [("call0.EBX", "kept", "1")])
         self.assertEqual(F.compare_case(case, spec, a, c, rec(), esi)["diffs"], [("call0.ESI", "kept", "1")])
+        # the production build compiles a function without an assembly version in src/ from C:
+        # on the rebuild side its `modify` registers are not compared either
+        cfn = "fd2_tile_blit_24x24_passthrough"
+        self.assertNotIn(cfn, asm_align.asm_functions())
+        self.assertIn(fn, asm_align.asm_functions())
+        self.assertIn("EBX", real[cfn])
+        cspec = F.Spec(returns={cfn: 0})
+        ccase = F.Case("y", cfn, {0: ("zero", b"")}, [("call", cfn, [F.buf_addr(0), F.buf_addr(0), 320])])
+        self.assertEqual(F.unpromised(ccase, real, {cfn}), set())
+        self.assertEqual(F.c_compiled_skip(ccase, ("orig", "rebuild")), {"call0.EBX"})
+        self.assertEqual(F.c_compiled_skip(case, ("orig", "rebuild")), set())
+        self.assertEqual(F.c_compiled_skip(case, ("orig", "asm")), set())
+        self.assertTrue(F.compare_case(ccase, cspec, a, r, rec(), ebx)["same"])
+        self.assertEqual(F.compare_case(ccase, cspec, a, r, rec(), esi)["diffs"], [("call0.ESI", "kept", "1")])
 
     def test_writes_by_name(self):
         n = "data_fd2_shared_rng_seed"

@@ -870,6 +870,15 @@ class ApplyMaps(unittest.TestCase):
         mv, gone, new = A.moved(b, a)
         self.assertEqual((mv, gone, new), ({}, ["q"], ["r"]))
 
+    def test_cxx_static_line(self):
+        """A static the C++ compiler named stands in the map as a declaration (the two lines are
+        from a WPP386 build's map): it is listed by its identifier, in address order."""
+        cxx = ("0002:00000022s char unsigned near * near g_ani_cursor\n"
+               "0002:0000001es char unsigned const near cutscene_event_script_data[]\n")
+        b, a = self.maps(self.MAP + cxx)
+        self.assertEqual(a["anim/b.c"], ["cutscene_event_script_data", "p", "g_ani_cursor", "q"])
+        self.assertEqual(A.moved(b, a), ({}, [], ["cutscene_event_script_data", "g_ani_cursor"]))
+
     def test_real_map(self):
         """The map of a real build: every data_fd2_ global src/*.c defines is a data symbol of the
         module of its defining file."""

@@ -11,7 +11,9 @@ suite, and wipes tests/OUT each run. This tool instead:
   - links a src-only directive (ailv3.lib via F: + CRT)
   - writes everything to its OWN dir (workspace/fd2_build/exe), so a test build
     can never clobber FD2.EXE and vice versa.
-  - after a clean link, runs the hand-assembly instruction gate
+  - after a clean link, checks that no public symbol of the map has a C++ name
+    (wlink_map.cxx_public_problems: a global that no header declares inside extern "C"),
+    then runs the hand-assembly instruction gate
     (tools/asm_align/asm_align.py) on FD2.EXE + its map, with the judge's records
     in tests/asm_align/ -- the only thing it reads under tests/. A gate failure
     fails the build.
@@ -30,8 +32,8 @@ Usage : python tools/fd2_build/build_fd2.py [--timeout 300]
         builds another source tree (the src/ and libs/ of an exported commit) into DIR/out/,
         with the map and without the gate; tools/shared_cache/ runs an exported commit's own
         copy of this script that way, so these four options are a contract across commits.
-Exit  : 0 iff FD2.EXE was produced with 0 undefined symbols and 0 compiler or linker warnings
-        and the gate passed, else 1.
+Exit  : 0 iff FD2.EXE was produced with 0 undefined symbols and 0 compiler or linker warnings,
+        no public symbol of the map has a C++ name, and the gate passed, else 1.
 """
 import argparse
 import io
@@ -52,6 +54,8 @@ EXE_DIR = ROOT / "workspace" / "fd2_build" / "exe"   # isolated; NOT tests/OUT
 # and holds the slot this run uses
 sys.path.insert(0, str(ROOT / "tools" / "dosbox_slots"))
 import dosbox_slots  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import wlink_map  # noqa: E402  (next to this script, also in an exported commit)
 
 # Compile flags -- ABI-identical to the original FD2 settings. -3s = 386
 # stack-call cdecl (matches CLIB3S + the extracted AIL lib); -zp4 pack.
@@ -80,15 +84,56 @@ import dosbox_slots  # noqa: E402
 # NOTE: sqrt/sin/cos must compile as real CRT calls, never IF@D* intrinsics
 # (the original never executes those); enforced in-source via __NO_MATH_OPS
 # before <math.h> (rndscene.c / spellcin.c / anisummn.c), not by a CF flag.
-# Delivered via the WCC386 env var (the Watcom-native default-options channel),
-# NOT expanded inline with %CF% in build.bat: COMMAND.COM truncates batch lines
-# past ~176 chars after %VAR% expansion, silently mangling the trailing -fo=
-# object path (this is what broke the replay build once its CF grew to 97 chars).
+# Delivered via each compiler's own env var, WCC386 / WPP386 (the Watcom-native
+# default-options channel), NOT expanded inline with %CF% in build.bat: COMMAND.COM
+# truncates batch lines past ~176 chars after %VAR% expansion, silently mangling the trailing
+# -fo= object path (this is what broke the replay build once its CF grew to 97 chars).
 CF = r"-bt=dos4g -fp5 -fpi87 -3s -ms -zp4 -i=include -i=F:\ailv3"
+
+# The two compilers of the build: the C compiler WCC386 and the C++ compiler WPP386 (a .c file
+# named on WPP386's command line is compiled as C++). Each takes its flags from the environment
+# variable of its own name, so the two sets may differ.
+CC_CF = {"WCC386": CF, "WPP386": CF}
+COMPILERS = tuple(CC_CF)
+# The compiler of a source file: DEFAULT_CC, unless FILE_CC names another. A file that is not
+# under src/ (the unit tests, the replay harness) is compiled with DEFAULT_CC. Every tool that
+# compiles src/ takes it from file_cc(), like file_cf() below.
+#   ail/dllload.c  WCC386: the sound library's support module DLLLOAD.C is the C compiler's
+#                output (rebuild_info/original_compiler.md), whatever DEFAULT_CC is.
+DEFAULT_CC = "WCC386"
+FILE_CC = {"ail/dllload.c": "WCC386"}
+
+
+def file_cc(rel):
+    """The compiler of one source file, 'WCC386' or 'WPP386': rel is its path under src/, with
+    either kind of slash."""
+    return FILE_CC.get(rel.replace("\\", "/"), DEFAULT_CC)
+
+
+def cc_cf(extra_cf=""):
+    """{compiler: its flags}, each with extra_cf appended: what the environment variables of a
+    build hold."""
+    return {cc: cf + " " + extra_cf if extra_cf else cf for cc, cf in CC_CF.items()}
+
+
+def cc_env_lines(flags=None, suffix=""):
+    """The `set WCC386=...` / `set WPP386=...` lines of a DOSBox-X autoexec; flags is
+    {compiler: flags} (None = cc_cf()), suffix is appended to each."""
+    flags = cc_cf() if flags is None else flags
+    return ["set %s=%s%s" % (cc, flags[cc], suffix) for cc in COMPILERS]
+
+
+def compile_line(source, obj_path, cc=None, own="", redirect=""):
+    """One DOS command line that compiles `source` (as the batch names it) to obj_path with the
+    compiler cc (None = DEFAULT_CC) and the options `own`; redirect is the output redirection."""
+    words = [r"D:\BIN\%s.EXE" % (cc or DEFAULT_CC), source, own, "-fo=" + obj_path, redirect]
+    return " ".join(w for w in words if w)
+
 
 # Options of single source files, put on that file's command line (they come after the
 # environment variable's options, so they win). Every tool that compiles src/ takes them from
-# file_cf(): this build, tools/fd2_play/build_replay.py, tools/compiler_id/compile.py; the
+# file_cf(): this build, tools/fd2_play/build_replay.py, tools/compiler_id/compile.py,
+# tools/ail_extract/src_pool.py; the
 # committed tests/build.bat is checked against it by tools/code_emit/build_test.py.
 #   ail/dllload.c  -4s: the sound library's support module DLLLOAD.C, which the vendor
 #                compiled apart from the game. With 486 instruction selection its 18 functions
@@ -167,13 +212,14 @@ def gen_lnk(src_list, with_map=False, extra_objs=()):
 
 
 def gen_build_bat(src_list):
-    """Compile every src .c with the WCC386 variable's flags plus its own file_cf() (main.c
-    WITHOUT -Dmain), then link."""
+    """Compile every src .c with its compiler file_cc() -- whose flags are in the environment
+    variable of the compiler's name -- plus its own file_cf() (main.c WITHOUT -Dmain), then
+    link."""
     ordered = sorted(src_list, key=lambda t: t[1] != MAIN_OBJ)   # main first
     L = [r"echo === compile src (FD2.EXE, no tests) === > E:\out\build.out"]
     for rel, obj in ordered:
-        L.append(r"D:\BIN\WCC386.EXE %s -fo=E:\out\obj\%s.obj >> E:\out\build.out"
-                 % (" ".join(filter(None, (rel.replace("/", "\\"), file_cf(rel)))), obj))
+        L.append(compile_line(rel.replace("/", "\\"), r"E:\out\obj\%s.obj" % obj, file_cc(rel),
+                              file_cf(rel), r">> E:\out\build.out"))
     L.append(r"echo === link FD2.EXE === >> E:\out\build.out")
     L.append(r"D:\BIN\WLINK.EXE @E:\fd2.lnk >> E:\out\build.out")
     L.append(r"echo done > E:\out\build.done")
@@ -181,10 +227,10 @@ def gen_build_bat(src_list):
     return "\n".join(L) + "\n"
 
 
-def gen_conf(exe_dir=EXE_DIR, cf=CF, src=None, libs=None):
+def gen_conf(exe_dir=EXE_DIR, cf=None, src=None, libs=None):
     """Independent DOSBox conf: C:=src, D:=Watcom, E:=our isolated exe_dir,
-    F:=libs (None = the module's SRC / LIBS at the call). Autoexec sets the env + CF and
-    runs our src-only build.bat."""
+    F:=libs (None = the module's SRC / LIBS at the call). Autoexec sets the env + the two
+    compilers' flags (cf: {compiler: flags}, None = cc_cf()) and runs our src-only build.bat."""
     src = SRC if src is None else src
     libs = LIBS if libs is None else libs
     lines = [
@@ -206,7 +252,7 @@ def gen_conf(exe_dir=EXE_DIR, cf=CF, src=None, libs=None):
         "set WATCOM=D:\\",
         "set PATH=Z:\\;D:\\BIN;D:\\BINB",
         "set INCLUDE=D:\\H",
-        "set WCC386=" + cf,
+        *cc_env_lines(cf),
         r"E:\build.bat",
     ]
     return "\n".join(lines) + "\n"
@@ -222,16 +268,34 @@ def parse_undefined(txt):
     return sorted(syms)
 
 
+# a compiler warning is `file(line): Warning! W106: ...`, a linker warning `Warning(1028): ...`
+WARNING_RE = re.compile(r"Warning[!(]")
+
+
 def parse_warnings(txt):
     """Every compiler or linker warning line of build.out."""
-    return [line.strip() for line in txt.splitlines() if "Warning!" in line]
+    return [line.strip() for line in txt.splitlines() if WARNING_RE.search(line)]
+
+
+def report_cxx_public(mp):
+    """Print the public symbols of the map mp that have a C++ name (wlink_map); -> how many.
+    A map that cannot be read counts as one."""
+    try:
+        bad = wlink_map.cxx_public_problems(Path(mp).read_text(encoding="latin-1"))
+    except (OSError, wlink_map.MapError) as e:
+        bad = ["map %s: %s" % (mp, e)]
+    print("===== %d public symbols with a C++ name =====" % len(bad))
+    for b in bad:
+        print("  ", b)
+    return len(bad)
 
 
 def build(exe_dir=EXE_DIR, extra_cf="", extra_objs=(), with_map=False, timeout=300,
           gate=True, src=None, libs=None):
     """Compile src/ and link exe_dir/out/FD2.EXE; 0 iff it was produced with 0 undefined
-    symbols and 0 warnings and the asm_align gate passed. The production build is build(EXE_DIR). A variant
-    gets its own exe_dir, extra_cf appended to CF (tools/timing/'s portable C build), and
+    symbols and 0 warnings, no public symbol of the map (when there is one) has a C++ name, and
+    the asm_align gate passed. The production build is build(EXE_DIR). A variant
+    gets its own exe_dir, extra_cf appended to both compilers' flags (tools/timing/'s portable C build), and
     extra_objs: .obj files it already placed in the root of exe_dir, linked after the src objects
     (tools/wgd/blockcov.py's block-coverage build).
     gate: True = the asm_align gate with the judge's files in tests/asm_align/ (forces the map);
@@ -246,7 +310,7 @@ def build(exe_dir=EXE_DIR, extra_cf="", extra_objs=(), with_map=False, timeout=3
         with_map = True
     out = exe_dir / "out"
     obj_dir = out / "obj"
-    cf = CF + " " + extra_cf if extra_cf else CF
+    cf = cc_cf(extra_cf)
     if not (libs / "ailv3" / "ailv3.lib").is_file():
         raise SystemExit("missing %s" % (libs / "ailv3" / "ailv3.lib"))
     obj_dir.mkdir(parents=True, exist_ok=True)
@@ -301,6 +365,8 @@ def build(exe_dir=EXE_DIR, extra_cf="", extra_objs=(), with_map=False, timeout=3
     for w in warnings:
         print("  ", w)
     if not (exe_ok and not syms and not warnings):
+        return 1
+    if with_map and report_cxx_public(mp):
         return 1
     if gate:
         sys.path.insert(0, str(ROOT / "tools" / "asm_align"))

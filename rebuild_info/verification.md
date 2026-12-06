@@ -167,7 +167,8 @@ golden 狀態檔（`tests/play/capture.c`）的全部狀態欄位，含游標世
 ## 改動 src/ 後的驗證關卡
 
 每次改動 `src/` 都先用 `python tools/fd2_build/build_fd2.py` 建置，再依改動性質過關。編譯或連結出現任何警告就是建置
-失敗（`build_replay.py` 相同）；Watcom 對「負的常數乘上 enum 常數」這種寫法（`-A * B`）會報 W106，寫成 `-(A * B)`
+失敗（`build_replay.py` 相同）；map 中有公開符號是 C++ 的名稱也是建置失敗（漏了 `extern "C"` 內的 header 宣告，見
+`src_conventions.md`「C++ 編譯器接受的寫法」）；Watcom 對「負的常數乘上 enum 常數」這種寫法（`-A * B`）會報 W106，寫成 `-(A * B)`
 產生相同的機器碼而沒有警告。建置本身帶組語逐條比對關卡
 （`tools/asm_align/`）：src/ 中寫成整個本體內嵌組語的函式，沿控制流執行的指令序列必須與原版逐條相同，編譯器造成的
 版面差異必須與 `tests/asm_align/` 的判斷者紀錄完全吻合，重建版沒有堆疊探測的遊戲函式都要在名單上；不通過就是建置

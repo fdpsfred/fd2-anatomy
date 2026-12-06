@@ -44,10 +44,11 @@ OUT_DIR = TESTS_DIR / "OUT"
 OBJ_DIR = OUT_DIR / "obj"          # compile intermediates (.obj)
 CONF = TESTS_DIR / "dosbox.conf"
 DRIVE_DIR = REPO_ROOT / "workspace" / "emit_drive"
-# The unit tests run the machine code of the production build, so they compile with its flags:
-# the one definition in tools/fd2_build/build_fd2.py, put where tests/dosbox.conf says
-# @PRODUCTION_CF@ (delivered through the WCC386 environment variable like the production build,
-# because COMMAND.COM truncates long batch lines after %VAR% expansion).
+# The unit tests run the machine code of the production build, so they compile with its compiler
+# and flags for each file: the definitions in tools/fd2_build/build_fd2.py. Each compiler's flags
+# are put where its `set <compiler>=` line of tests/dosbox.conf says @PRODUCTION_CF@ (delivered
+# through the compilers' environment variables like the production build, because COMMAND.COM
+# truncates long batch lines after %VAR% expansion).
 sys.path.insert(0, str(REPO_ROOT / "tools" / "fd2_build"))
 import build_fd2  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
@@ -56,6 +57,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "dosbox_slots"))
 import dosbox_slots  # noqa: E402  (the shared cap on DOSBox-X processes)
 
 CF_MARK = "@PRODUCTION_CF@"
+CC_SET_RE = re.compile(r"^set (%s)=" % "|".join(build_fd2.COMPILERS))
 RUN_CONF = DRIVE_DIR / "run.conf"  # per-worktree dosbox conf, regenerated each run
 
 
@@ -127,7 +129,7 @@ def gen_run_conf():
     tests_mount = str(REPO_ROOT / "tests")
     libs_mount = str(REPO_ROOT / "libs")
     log_path = str(OUT_DIR / "dosbox.log")
-    out = []
+    out, marked, flags = [], set(), build_fd2.cc_cf()
     for ln in CONF.read_text(encoding="latin-1").splitlines():
         s = ln.strip().lower()
         if s.startswith("[autoexec]"):
@@ -144,30 +146,43 @@ def gen_run_conf():
         elif s.startswith("mount d "):
             out.append('mount D "%s"' % str(WATCOM))
         elif CF_MARK in ln:
-            out.append(ln.replace(CF_MARK, build_fd2.CF))
+            m = CC_SET_RE.match(ln.strip())
+            if not m or m.group(1) in marked:
+                raise SystemExit("%s: %s must stand once in each compiler's `set` line: %r"
+                                 % (CONF, CF_MARK, ln))
+            marked.add(m.group(1))
+            out.append(ln.replace(CF_MARK, flags[m.group(1)]))
         else:
             out.append(ln)
-    if not any(build_fd2.CF in ln for ln in out):
-        raise SystemExit("%s has no %s line: the tests would not compile with the production flags"
-                         % (CONF, CF_MARK))
+    if marked != set(build_fd2.COMPILERS):
+        raise SystemExit("%s has no %s line for %s: the tests would not compile with the "
+                         "production flags (python tests/genbuild.py --apply writes the lines)"
+                         % (CONF, CF_MARK, ", ".join(sorted(set(build_fd2.COMPILERS) - marked))))
     RUN_CONF.write_text("\n".join(out) + "\n", encoding="latin-1")
     return RUN_CONF
 
 
-def file_cf_problems(bat_text):
-    """One message per line of tests/build.bat that compiles a src file without the options the
-    production build gives that file (build_fd2.FILE_CF): the unit tests run the production
-    build's machine code. A file of that table the tests do not compile is not a problem."""
+def build_bat_problems(bat_text):
+    """One message per line of tests/build.bat that compiles a file with another compiler than
+    the production build's for it (build_fd2.file_cc; a test file: build_fd2.DEFAULT_CC), or a
+    src file without the options the production build gives that file (build_fd2.FILE_CF): the
+    unit tests run the production build's machine code. A file of those tables the tests do not
+    compile is not a problem."""
     bad = []
     for ln in bat_text.splitlines():
-        m = re.match(r"\s*D:\\BIN\\WCC386\.EXE\s+(\S+)\s+(.*?)-fo=", ln, re.I)
+        m = re.match(r"\s*D:\\BIN\\(\w+)\.EXE\s+(\S+\.c)\s+(.*?)-fo=", ln, re.I)
         if not m:
             continue
-        own = build_fd2.file_cf(m.group(1)).split()
-        missing = [o for o in own if o not in m.group(2).split()]
+        cc, path = m.group(1).upper(), m.group(2)
+        want = build_fd2.file_cc(path)       # a path on E: (tests/) is in no table: the default
+        if cc != want:
+            bad.append("tests/build.bat compiles %s with %s, the production build's compiler "
+                       "for it is %s (build_fd2.FILE_CC / DEFAULT_CC)" % (path, cc, want))
+        own = build_fd2.file_cf(path).split()
+        missing = [o for o in own if o not in m.group(3).split()]
         if missing:
             bad.append("tests/build.bat compiles %s without %s (build_fd2.FILE_CF)"
-                       % (m.group(1), " ".join(missing)))
+                       % (path, " ".join(missing)))
     return bad
 
 
@@ -190,7 +205,7 @@ def main():
 
     if not CONF.is_file():
         raise SystemExit("dosbox.conf (template) not found: %s" % CONF)
-    bad = file_cf_problems((TESTS_DIR / "build.bat").read_text(encoding="latin-1"))
+    bad = build_bat_problems((TESTS_DIR / "build.bat").read_text(encoding="latin-1"))
     if bad:
         raise SystemExit("\n".join(bad))
     DRIVE_DIR.mkdir(parents=True, exist_ok=True)
@@ -338,7 +353,9 @@ def main():
         except OSError:
             pass
 
-    # parse build.out (Watcom diagnostics: "Error!" / "Warning!")
+    # parse build.out (the compilers' diagnostics: "Error!" / "Warning!"). The linker's
+    # "Warning(1027): ... redefinition of X ignored" lines are not counted: tests/testglob.c
+    # replaces src/ definitions with its stand-ins on purpose.
     errors, warnings, build_tail = [], [], ""
     bo = find_out("build.out")
     if bo:

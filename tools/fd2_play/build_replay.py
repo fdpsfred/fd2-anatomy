@@ -10,7 +10,8 @@ so the game codegen under test is identical -- the ONLY differences are:
   - keeps the real `main` entry (no -Dmain): the replay EXE has no testmain.c, so
     src/life/main.c is the C entry just like production.
 
-After a clean link (not --cov) it runs the hand-assembly instruction gate
+After a clean link it checks that no public symbol of the map has a C++ name (as the
+production build does), then (not --cov) it runs the hand-assembly instruction gate
 (tools/asm_align/asm_align.py) on FD2RP.EXE + FD2RP.MAP with the judge's records in
 tests/asm_align/; a gate failure fails the build. The --cov build is not gated: -ep puts
 CALL __PRO at the entry of every function, the hand-assembly ones included.
@@ -19,8 +20,8 @@ Output: workspace/fd2_play/exe/out/FD2RP.EXE (+ FD2RP.MAP, obj/*.obj, build.out)
 Isolated dir -- never touches tests/OUT or the production FD2.EXE.
 
 Usage: python tools/fd2_play/build_replay.py [--timeout 300] [--cov]
-Exit : 0 iff FD2RP.EXE produced with 0 undefined symbols, 0 compile errors and (not --cov)
-       the gate passed, else 1.
+Exit : 0 iff FD2RP.EXE produced with 0 undefined symbols, 0 compile errors, no public symbol of
+       the map has a C++ name, and (not --cov) the gate passed, else 1.
 """
 import argparse
 import io
@@ -44,19 +45,20 @@ import dosbox_slots  # noqa: E402  (the shared cap on DOSBox-X processes)
 sys.path.insert(0, str(ROOT / "tools" / "fd2_diff"))
 import make_pro_obj  # noqa: E402  (__PRO of the coverage build)
 sys.path.insert(0, str(ROOT / "tools" / "fd2_build"))
-import build_fd2  # noqa: E402  (file_cf: the options of single source files)
+import build_fd2  # noqa: E402  (file_cc, file_cf: the compiler and the options of single source files)
 
-# ABI-identical to production (build_fd2.py CF) PLUS -DFD2_REPLAY and the extra
-# include dirs: -i=include is C:\include = src/include; -i=G: is tests/play (for
-# playharn.h); -i=F:\ailv3 is the vendor header.
-# Delivered via the WCC386 env var (the Watcom-native default-options channel),
+# ABI-identical to production: each compiler's flags are the production build's
+# (build_fd2.CC_CF) PLUS REPLAY_CF = -DFD2_REPLAY and -i=G:, tests/play (for playharn.h).
+# The src files are compiled with the production build's compiler for each
+# (build_fd2.file_cc), the harness files with build_fd2.DEFAULT_CC.
+# Delivered via the compilers' env vars (the Watcom-native default-options channel),
 # NOT expanded inline with %CF% in build.bat: COMMAND.COM truncates batch lines
 # past ~176 chars after %VAR% expansion, silently mangling the trailing -fo=
 # object path (observed: lifemain->MAIN.OBJ etc., then wlink file-not-found).
 # FD2_PORTABLE_C not defined, matching build_fd2.py: the hand-assembly functions
 # compile as their whole-body #pragma aux versions (ADR 0001); the two scripts
 # define it together or not at all.
-CF = r"-bt=dos4g -fp5 -fpi87 -3s -ms -zp4 -DFD2_REPLAY -i=include -i=G: -i=F:\ailv3"
+REPLAY_CF = "-DFD2_REPLAY -i=G:"
 
 AIL_LIB = r"F:\ailv3\ailv3.lib"
 CRT_LIBS = [r"D:\LIB386\DOS\CLIB3S.LIB",
@@ -120,9 +122,10 @@ def gen_build_bat(items):
     ordered = sorted(items, key=lambda t: t[1] != MAIN_OBJ)
     L = [r"echo === compile (FD2RP.EXE, replay) === > E:\out\build.out"]
     for path, obj, is_play in ordered:
+        cc = build_fd2.DEFAULT_CC if is_play else build_fd2.file_cc(path)
         own = "" if is_play else build_fd2.file_cf(path)
-        L.append(r"D:\BIN\WCC386.EXE %s -fo=E:\out\obj\%s.obj >> E:\out\build.out"
-                 % (" ".join(filter(None, (path, own))), obj))
+        L.append(build_fd2.compile_line(path, r"E:\out\obj\%s.obj" % obj, cc, own,
+                                        r">> E:\out\build.out"))
     L.append(r"echo === link === >> E:\out\build.out")
     L.append(r"D:\BIN\WLINK.EXE @E:\fd2rp.lnk >> E:\out\build.out")
     L.append(r"echo done > E:\out\build.done")
@@ -130,7 +133,8 @@ def gen_build_bat(items):
     return "\n".join(L) + "\n"
 
 
-def gen_conf(cf=CF):
+def gen_conf(extra_cf=REPLAY_CF):
+    """extra_cf: what is appended to each compiler's production flags."""
     lines = [
         "[sdl]", "output=surface",
         "[cpu]", "core=auto", "cputype=pentium_mmx", "cycles=max",
@@ -151,7 +155,7 @@ def gen_conf(cf=CF):
         "set WATCOM=D:\\",
         "set PATH=Z:\\;D:\\BIN;D:\\BINB",
         "set INCLUDE=D:\\H",
-        "set WCC386=" + cf,
+        *build_fd2.cc_env_lines(build_fd2.cc_cf(extra_cf)),
         r"E:\build.bat",
     ]
     return "\n".join(lines) + "\n"
@@ -176,10 +180,11 @@ def parse_undefined(txt):
 COV_CF = " -ep -DFD2_COV -DFD2_PORTABLE_C"
 
 
-def build(cov=False, timeout=300, gate=True):
+def build(cov=False, timeout=300, gate=True, extra_cf=""):
     """Build FD2RP.EXE from SRC into EXE_DIR. gate: True = the asm_align gate with the judge's
     files in tests/asm_align/; a (functions, records) pair = the gate with those files; False =
-    no gate (a modified src copy). The cov build is never gated."""
+    no gate (a modified src copy). The cov build is never gated. extra_cf is appended to both
+    compilers' flags (a variant build)."""
     if not (LIBS / "ailv3" / "ailv3.lib").is_file():
         raise SystemExit("missing libs/ailv3/ailv3.lib")
     if not PLAY.is_dir():
@@ -192,7 +197,8 @@ def build(cov=False, timeout=300, gate=True):
     io.open(EXE_DIR / "fd2rp.lnk", "w", encoding="latin-1", newline="\n").write(gen_lnk(items, cov))
     io.open(EXE_DIR / "build.bat", "w", encoding="latin-1", newline="\r\n").write(gen_build_bat(items))
     conf = EXE_DIR / "fd2rp.conf"
-    io.open(conf, "w", encoding="latin-1", newline="\n").write(gen_conf(CF + COV_CF if cov else CF))
+    cf = REPLAY_CF + (COV_CF if cov else "") + (" " + extra_cf if extra_cf else "")
+    io.open(conf, "w", encoding="latin-1", newline="\n").write(gen_conf(cf))
 
     exe, done, bout = OUT / EXE_NAME, OUT / "build.done", OUT / "build.out"
     for f in (exe, done, bout, OUT / "FD2RP.MAP"):
@@ -231,11 +237,13 @@ def build(cov=False, timeout=300, gate=True):
     print("===== %d undefined symbols =====" % len(syms))
     for s in syms[:40]:
         print("  ", s)
-    warnings = [l.strip() for l in txt.splitlines() if "Warning!" in l]
+    warnings = build_fd2.parse_warnings(txt)
     print("===== %d warnings =====" % len(warnings))
     for w in warnings:
         print("  ", w)
     if not (exe_ok and not syms and not errs and not warnings):
+        return 1
+    if build_fd2.report_cxx_public(OUT / "FD2RP.MAP"):
         return 1
     if gate and not cov:
         sys.path.insert(0, str(ROOT / "tools" / "asm_align"))

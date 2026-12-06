@@ -27,7 +27,7 @@ block 內 declaration 必須在第一個 statement 前。混 declaration/stateme
 
 命令列長度上限約 176 字元：當 batch 把編譯旗標經環境變數（如 `%CF%`）展開到 `wcc386` 的呼叫行、
 整行超過此上限時，COMMAND.COM 會**靜默截斷**尾端（曾把 `-fo=<obj>` 的 obj 名截毀，導致 replay+asm
-建置失敗）。修法：改用 Watcom 原生 `WCC386` 環境變數承載旗標，讓命令列本身恆短（旗標不落在呼叫行上）。
+建置失敗）。修法：改用 Watcom 原生的環境變數承載旗標（每支編譯器讀與自己同名的變數：`WCC386`、`WPP386`），讓命令列本身恆短（旗標不落在呼叫行上）。
 機制切換前後 production obj 逐 byte 相同。
 
 ## DOSBox-X network redirector 讓 wlink / wlib 啟動失敗

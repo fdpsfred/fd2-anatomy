@@ -2,10 +2,15 @@
 genbuild.py - regenerate the whole test build config from the source trees.
 
 State-driven: scans src/ and tests/ and rewrites the generated regions, leaving
-the static parts (mounts, env, CF, link/run lines) untouched:
+the static parts (mounts, the other environment lines, link/run lines) untouched:
 
   tests/build.bat   : both the `=== compile src ===` and `=== compile tests ===`
-                      blocks (one WCC386 line per src/ and per tests/ .c file)
+                      blocks (one compiler line per src/ and per tests/ .c file; a src
+                      file with the production build's compiler for it, build_fd2.file_cc,
+                      a test file with build_fd2.DEFAULT_CC)
+  tests/dosbox.conf : the `set WCC386=` / `set WPP386=` lines (one per compiler of the
+                      build; tools/code_emit/build_test.py puts each compiler's
+                      production flags where the line says @PRODUCTION_CF@)
   tests/test.lnk    : every `file E:\\out\\*.obj` line (src objs + test objs)
   tests/testmain.c  : the extern decls + run_*_tests() calls (between markers)
 
@@ -24,7 +29,7 @@ from pathlib import Path
 import naming
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'tools' / 'fd2_build'))
-import build_fd2  # noqa: E402  (file_cf: the options the production build gives single files)
+import build_fd2  # noqa: E402  (file_cc, file_cf: the production build's compiler and options of single files)
 
 TESTS = Path(__file__).resolve().parent
 ROOT = TESTS.parent
@@ -36,8 +41,13 @@ RUN_RE = re.compile(r'^void (run_\w+_tests)\s*\(', re.M)
 # obj output lives in E:\out\obj\ (the `obj\` group is optional so a pre-reorg
 # build.bat still parses for existing obj-name/order preservation).
 # (a file's own options, build_fd2.FILE_CF, stand between its path and %CF%)
-SRC_LINE_RE = re.compile(r'WCC386\.EXE\s+(\S+\.c)\s+(?:-\S+\s+)*%CF%.*-fo=E:\\out\\(?:obj\\)?(\w+)\.obj')
+SRC_LINE_RE = re.compile(r'(?:%s)\.EXE\s+(\S+\.c)\s+(?:-\S+\s+)*%%CF%%.*-fo=E:\\out\\(?:obj\\)?(\w+)\.obj'
+                         % '|'.join(build_fd2.COMPILERS))
 BAT = TESTS / 'build.bat'
+CONF = TESTS / 'dosbox.conf'
+# where tools/code_emit/build_test.py puts the production flags of the line's compiler
+CF_MARK = '@PRODUCTION_CF@'
+CC_SET_RE = re.compile(r'^set (%s)=' % '|'.join(build_fd2.COMPILERS))
 LNK = TESTS / 'test.lnk'
 TESTMAIN = TESTS / 'testmain.c'
 
@@ -128,19 +138,21 @@ def gen_bat(test_files, test_objmap, src_list):
         # the unit tests run the production build's machine code: a file the production
         # build compiles with options of its own gets the same ones here
         own = build_fd2.file_cf(rel)
-        L.append(r'D:\BIN\WCC386.EXE %s%s %%CF%%%s -fo=E:\out\obj\%s.obj '
-                 r'>> E:\out\build.out' % (rel.replace('/', '\\'), ' ' + own if own else '',
-                                            extra, obj))
+        L.append(r'D:\BIN\%s.EXE %s%s %%CF%%%s -fo=E:\out\obj\%s.obj '
+                 r'>> E:\out\build.out' % (build_fd2.file_cc(rel), rel.replace('/', '\\'),
+                                            ' ' + own if own else '', extra, obj))
     L.append('')
     L.append(r'echo === compile tests === >> E:\out\build.out')
-    L.append(r'D:\BIN\WCC386.EXE E:\testmain.c %CF% '
-             r'-fo=E:\out\obj\testmain.obj >> E:\out\build.out')
-    L.append(r'D:\BIN\WCC386.EXE E:\testglob.c %CF% '
-             r'-fo=E:\out\obj\testglob.obj >> E:\out\build.out')
+    # the test files are not under src/: the build's default compiler
+    cc = build_fd2.DEFAULT_CC
+    L.append(r'D:\BIN\%s.EXE E:\testmain.c %%CF%% '
+             r'-fo=E:\out\obj\testmain.obj >> E:\out\build.out' % cc)
+    L.append(r'D:\BIN\%s.EXE E:\testglob.c %%CF%% '
+             r'-fo=E:\out\obj\testglob.obj >> E:\out\build.out' % cc)
     for f in sorted(test_files, key=lambda x: x['rel']):
-        L.append(r'D:\BIN\WCC386.EXE E:\%s %%CF%% -fo=E:\out\obj\%s.obj '
+        L.append(r'D:\BIN\%s.EXE E:\%s %%CF%% -fo=E:\out\obj\%s.obj '
                  r'>> E:\out\build.out'
-                 % (f['rel'].replace('/', '\\'), test_objmap[f['rel']]))
+                 % (cc, f['rel'].replace('/', '\\'), test_objmap[f['rel']]))
     L.append('')
     L.append(r'echo === link === >> E:\out\build.out')
     L.append(r'D:\BIN\WLINK.EXE @E:\test.lnk >> E:\out\build.out')
@@ -166,6 +178,21 @@ def gen_lnk(test_files, test_objmap, src_list):
     for f in sorted(test_files, key=lambda x: x['rel']):
         out.append(r'file E:\out\obj\%s.obj' % test_objmap[f['rel']])
     return '\n'.join(out) + '\n'
+
+
+def gen_conf(text=None):
+    """tests/dosbox.conf with one `set <compiler>=@PRODUCTION_CF@ -i=E:\\include` line per
+    compiler of the build, where its compiler lines stand now. -i=E:\\include is tests/include,
+    the test build's own include directory."""
+    text = CONF.read_text(encoding='latin-1') if text is None else text
+    lines = text.split('\n')
+    at = [i for i, ln in enumerate(lines) if CC_SET_RE.match(ln)]
+    if not at:
+        raise SystemExit('tests/dosbox.conf has no `set <compiler>=` line')
+    new = build_fd2.cc_env_lines({cc: CF_MARK for cc in build_fd2.COMPILERS},
+                                 suffix=r' -i=E:\include')
+    keep = [ln for i, ln in enumerate(lines) if i not in at]
+    return '\n'.join(keep[:at[0]] + new + keep[at[0]:])
 
 
 def _replace_between(text, start, end, body):
@@ -204,6 +231,7 @@ def gen_all():
         str(BAT): gen_bat(test_files, test_objmap, src_list),
         str(LNK): gen_lnk(test_files, test_objmap, src_list),
         str(TESTMAIN): gen_testmain(test_files),
+        str(CONF): gen_conf(),
     }
 
 
@@ -211,6 +239,7 @@ def apply(verbose=True):
     g = gen_all()
     for path in (BAT, LNK, TESTMAIN):
         Path(path).write_text(g[str(path)], encoding='utf-8')
+    CONF.write_text(g[str(CONF)], encoding='latin-1')
     if verbose:
         print('genbuild: %d src + %d test source files'
               % (len(g['src_list']), len(g['test_files'])))
@@ -229,7 +258,7 @@ def main():
         print('\n[dry-run] no writes. Re-run with --apply.')
         return 0
     apply(verbose=False)
-    print('\napplied: build.bat, test.lnk, testmain.c')
+    print('\napplied: build.bat, test.lnk, testmain.c, dosbox.conf')
     return 0
 
 

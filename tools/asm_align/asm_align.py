@@ -79,6 +79,8 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(REPO / "tools" / "program_analysis" / "data_audit"))
 import parse_le_fixup as P  # noqa: E402
+sys.path.insert(0, str(REPO / "tools" / "fd2_build"))
+import wlink_map  # noqa: E402  (the reader of the map's symbol lines)
 
 WS = REPO / "workspace" / "asm_align"
 FUNCTIONS = REPO / "tests" / "asm_align" / "functions.tsv"
@@ -88,10 +90,6 @@ ORIG_LE = P.LE_FILE
 GHIDRA = "http://127.0.0.1:8089"
 ORIG_PROGRAM = "FD2.LE"
 CHK = "__CHK"
-# wlink map symbol line: segment:offset, a flag (' ' public, '*' unreferenced, '+' COMDEF / BSS,
-# 's' static), the name. Every line that starts with segment:offset must be one of these.
-MAP_RE = re.compile(r"^([0-9a-fA-F]{4}):([0-9a-fA-F]{8})[ +*s]\s+(\S+)\s*$")
-MAP_ADDR = re.compile(r"^[0-9a-fA-F]{4}:[0-9a-fA-F]{8}")
 BODIES_SCRIPT = HERE / "OrigBodies.java"
 # Names Ghidra or its LE loader invent (not analyst names): never used as symbols.
 AUTO_NAME = re.compile(r"^(LAB_|DAT_|FUN_|SUB_|PTR_|OFF_|UNK_|BYTE_|WORD_|DWORD_|QWORD_|s_|u_|"
@@ -188,13 +186,17 @@ class Side:
 def rebuild_side(exe: Path, mapf: Path) -> Side:
     img = Image(exe)
     names, code = [], []
+    # the map's symbol lines are read by tools/fd2_build/wlink_map.py: every line that starts
+    # with segment:offset must be a symbol line it knows; a static the C++ compiler named
+    # (written as a declaration) is taken by its identifier
     for line in Path(mapf).read_text(encoding="latin-1").splitlines():
-        m = MAP_RE.match(line)
-        if not m:
-            if MAP_ADDR.match(line):
-                raise GateError("map %s: unknown symbol line %r" % (mapf, line))
+        try:
+            m = wlink_map.parse_line(line)
+        except wlink_map.MapError as e:
+            raise GateError("map %s: %s" % (mapf, e))
+        if m is None:
             continue
-        seg, off, n = int(m.group(1), 16), int(m.group(2), 16), m.group(3)
+        seg, off, n = m.seg, m.off, m.name
         if seg == 0:
             continue                    # absolute symbol (_fltused_, __DOSseg__): no address
         if seg > len(img.objs):

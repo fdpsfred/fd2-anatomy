@@ -20,6 +20,7 @@ Needs DOSBox-X and Watcom for builds the cache does not have yet.
 from __future__ import annotations
 
 import hashlib
+import re
 import shutil
 import struct
 import subprocess
@@ -336,6 +337,12 @@ class Head(unittest.TestCase):
             if sym == C.head_key(C.CODE_OBJ):
                 self.assertEqual(lo, B.code_lo, w)
                 continue
+            if sym == MATHERR_THUNK:
+                # src/crt/crt.c: the thunk is an inline `jmp`, and the compiler keeps the
+                # `return 0` of its C body behind it (the comment at its definition)
+                self.assertEqual((w, b), (MATHERR_THUNK + "+5", bytes.fromhex("31c0c3")))
+                self.assertEqual(B.decode(B.functions[sym][0]).kind, "jmp")
+                continue
             self.assertIn(".LIB(", B.module_of[sym], w)
         for lo, hi, w, b in game:
             self.assertIn(b, fill, w)
@@ -346,6 +353,9 @@ class Head(unittest.TestCase):
                     prev = a
                     break
             self.assertIsNotNone(prev, "%s: not after a RET / JMP" % w)
+
+
+MATHERR_THUNK = "crt_equivalent_matherr_default_thunk"
 
 
 # ---------------------------------------------------------------- statics of one name -----
@@ -399,7 +409,37 @@ def static_variant_build(sha: str):
     return shared_cache.store("code_compare_variant", sha, inputs, fill), readers
 
 
+def cxx_statics(map_text: str) -> str:
+    """The map with every static line written the way wlink writes a static symbol the C++
+    compiler named: a declaration (here the one of anim/anidec.c's g_ani_cursor) in place of the
+    bare name."""
+    return re.sub(r"(?m)^([0-9a-fA-F]{4}:[0-9a-fA-F]{8}s) +(\w+)[ \t]*$",
+                  r"\1 char unsigned near * near \2", map_text)
+
+
 class StaticModules(unittest.TestCase):
+    def test_cxx_static_lines_give_the_same_keys(self):
+        """A static the C++ compiler named stands in the map as a declaration; its key is still
+        identifier@module, so the build reads as the one with the plain map."""
+        sha = shared_cache.resolve_commit("HEAD")
+        d, readers = static_variant_build(sha)
+        B = load(d, "static variant")
+        cd = WS / "cxxstatic"
+        cd.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(d / "FD2.EXE", cd / "FD2.EXE")
+        mt = (d / "fd2.map").read_text(encoding="latin-1")
+        cx = cxx_statics(mt)
+        self.assertGreaterEqual(cx.count(" char unsigned near * near "), 2)
+        (cd / "fd2.map").write_text(cx, encoding="latin-1")
+        X = load(cd, "the same with C++ static lines")
+        for m, _ in readers:
+            self.assertIn("%s@%s" % (STATIC_NAME, m), X.data)
+        self.assertEqual((X.addr, X.module_of, X.functions, X.data), (B.addr, B.module_of, B.functions, B.data))
+        self.assertTrue(C.compare(B, X).identical)
+        (cd / "fd2.map").write_text(mt + "0002:00000000s two words[\n", encoding="latin-1")
+        with self.assertRaisesRegex(C.CompareError, "unknown symbol line"):
+            load(cd, "unreadable")
+
     def test_same_static_name_in_two_modules(self):
         sha = shared_cache.resolve_commit("HEAD")
         A = load(shared_cache.mainline_build(sha), "HEAD")
@@ -415,11 +455,14 @@ class StaticModules(unittest.TestCase):
         self.assertFalse(r.identical)
         self.assertTrue(set(keys) <= set(r.data["only_new"]), r.data)
         self.assertTrue({f for _, f in readers} <= set(r.functions["only_new"]), r.functions)
-        # each reader refers to the static of its own module
+        # each reader refers to the static of its own module: the symbol its fixup points at
+        # (the other half of a reference names the next symbol, which is the other static when
+        # the two modules follow each other in the link)
         for k, (_, f) in zip(keys, readers):
-            names = set().union(*(C.ref_names(t[1]) for t in B.function_tokens(f)[0]))
-            self.assertIn(k, names)
-            self.assertNotIn(keys[1] if k == keys[0] else keys[0], names)
+            at = {r[1][0] for t in B.function_tokens(f)[0] for _, r in t[1]
+                  if r is not None and r[0] == "S"}
+            self.assertIn(k, at)
+            self.assertNotIn(keys[1] if k == keys[0] else keys[0], at)
 
 
 # ---------------------------------------------------------------- vs the original --------

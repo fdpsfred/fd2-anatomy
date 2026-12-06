@@ -12,7 +12,7 @@
 
 ## 方法
 
-**符號**：wlink map（`option map`、`option statics`）的每個符號是一個比對單位；map 的段 N 就是 LE 物件 N，物件 1 是程式碼。物件 1 的符號是函式，其他物件的符號是資料區段。static（map 旗標 `s`）以「名稱@模組」當 key，模組取 map 的 Module 行（`.obj` 取括號中的原始檔路徑，例如 `life/main.c`；程式庫取程式庫檔名加模組，例如 `CLIB3S.LIB(cstart)`），所以不同模組的同名 static 分得開；其他符號以名稱當 key。
+**符號**：wlink map（`option map`、`option statics`）的每個符號是一個比對單位；map 的段 N 就是 LE 物件 N，物件 1 是程式碼。物件 1 的符號是函式，其他物件的符號是資料區段。static（map 旗標 `s`）以「名稱@模組」當 key，模組取 map 的 Module 行（`.obj` 取括號中的原始檔路徑，例如 `life/main.c`；程式庫取程式庫檔名加模組，例如 `CLIB3S.LIB(cstart)`），所以不同模組的同名 static 分得開；其他符號以名稱當 key。符號行由共用的讀法 `tools/fd2_build/wlink_map.py` 讀：C++ 編譯器命名的 static 在 map 中寫成整個宣告，名稱取其中的識別字；位址開頭而讀不懂的行使比對停下。
 
 **函式**：從入口沿控制流走訪，只比走得到的指令，函式後面的對齊填充長度改變不會誤報。
 - `JMP`、`Jcc`、`CALL` 的相對目標在程式碼物件內、又不是別的符號的入口時就跟過去：分段放置的本體在哪裡都走得到，被呼叫的無名程式碼併入呼叫端。目標是別的入口時只當引用。
@@ -67,7 +67,7 @@
 
 - `Unit`：受影響函式的聯集（`affected_functions`）、兩種寫法的目標規則、物件開頭區段的目標名稱與區段 key 相同、模組 key、改名只配唯一者、改變指令位址的四種標記（取代、插入、刪除、刪除在結尾）與「另一種寫法相同就不算改變」。
 - `Head`：HEAD 的主線建置（`shared_cache.mainline_build`）。自己比自己全部相同，結果記下的兩邊 sha256 等於 EXE 檔的 sha256；突變測試：每個函式走到的每個非 fixup byte 逐一改掉、每個 fixup 改指向同物件的另一個符號、每個資料區段的每個非 fixup byte 逐一改掉、每個比對的標頭欄位改掉，全部要判定不同（標頭改壞到讀不出 LE 時判定無法判斷，也不會說相同），沒有漏報；不在任何函式走訪與資料區段內的 fixup 不得位於遊戲函式；CLI 對改過一個程式碼 byte 或資料 byte 的 EXE 檔回傳 1、相同回傳 0、讀不到回傳 2；涵蓋檢查：遊戲函式（`fd2_*` 與 `main`）中沒被比到的非零 byte 必須是 `RET`／`JMP` 之後的 Watcom 對齊填充編碼，其餘必須在程式庫模組（CRT）裡，或是程式碼物件開頭第一個符號之前的一段（CRT 啟動碼的 `BEGTEXT`）。
-- `StaticModules`：在 HEAD 匯出的 src/ 中，兩個不同資料夾各自的第一個 `.c` 加上同名的 static 變數與讀它的函式後建置（存在共用快取的 `code_compare_variant` namespace）：兩個 static 以「名稱@模組」分開、模組正確，每個讀取函式只引用自己模組的那一個，比對結果列為新增。
+- `StaticModules`：在 HEAD 匯出的 src/ 中，兩個不同資料夾各自的第一個 `.c` 加上同名的 static 變數與讀它的函式後建置（存在共用快取的 `code_compare_variant` namespace）：兩個 static 以「名稱@模組」分開、模組正確，每個讀取函式只引用自己模組的那一個，比對結果列為新增；把這份 map 的 static 行改寫成 C++ 的寫法後，讀出的符號、模組、函式與資料區段都相同、兩者比對為相同，寫法讀不懂的行被拒。
 - `VsOriginal`：已知與原版相同的 4 個資料符號（`data_fd2_battle_item_effect_table`、`data_fd2_orphan_packed3_table`、`data_fd2_battle_teleport_dest_world_x`／`_y`）判定相同，沒有指標的另以兩邊映像的原始 bytes 交叉比對；第一個符號的每個非 fixup byte 改掉都判定不同；第一個有指標且判定相同的資料符號，指標改指向下一個符號後判定不同；CLI 的結束碼。
 - `History`：git 歷史中的 commit 與它的第一個父 commit 各建置一次（以本 checkout 的 `tools/fd2_build/build_fd2.py` 建置匯出的 `src/`、`libs/`，因為這些 commit 早於 `shared_cache` 需要的建置選項；建置存在共用快取的 `code_compare_history` namespace，輸入是 commit 與建置 script）。改名、參數改名、struct 欄位改名、protos 去重、移除除錯碼各類共 9 筆全部相同，且單邊名稱全部自動配成改名對；修折疊基底 bug（`68bddc10`）只有 `fd2_run_revive_menu_main` 不同，改變指令位址與兩邊範圍逐條線性反組譯的差異相同（1 條）；關掉數學 intrinsic（`15d32073`）只有 3 個函式不同、正好在加上 `__NO_MATH_OPS` 的 3 個 `.c` 各一個；加 const（`b6a9b9cb`）程式碼全部相同，2 個資料區段不同，受影響的 5 個函式正好是兩邊引用這兩個區段的函式；成對互換兩張表的名稱（`12b906f0`）5 個函式與 2 個資料區段不同，兩個區段的內容正好互換，不同的函式都以「下方最近符號」引用其中一張，受影響的函式只以「上方最近符號」碰到它們。
 

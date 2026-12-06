@@ -8,6 +8,8 @@ their 8.3 names); the whole-source builds use the 3-character tags where() knows
 
 CLI:  python compile.py src            both compilers of 9.5a on this checkout's src/ (tags CAS, PAS);
                                        --versions 0ABC: of each named version (tags C?S, P?S)
+      python compile.py build          src/ as the build compiles it: each file with the build's
+                                       compiler for it, build_fd2.file_cc (tag BAS)
       python compile.py options        both compilers of 9.5a on src/ under each option set of
                                        OPTSETS (tags C01.., P01.., in workspace/compiler_id/opt/)
       python compile.py status         per tag: objects, files with errors
@@ -28,6 +30,8 @@ import dosbox_slots  # noqa: E402  (cid put tools/dosbox_slots on sys.path)
 # installed versions: letter used in tags -> directory next to the build's Watcom directory
 VERSIONS = {"0": "WATCOM_9.5", "A": "WATCOM_9.5a", "B": "WATCOM_9.5b", "C": "WATCOM_9.5c"}
 COMPILERS = {"C": "WCC386", "P": "WPP386"}
+# tag letter of "each file with the build's compiler for it" (build_fd2.file_cc)
+BUILD_CC = "B"
 BUILD_VERSION = "A"
 
 OUT = cid.WORK / "build"
@@ -57,7 +61,7 @@ def installed_versions():
 
 
 def tag(compiler: str, version: str) -> str:
-    """compiler 'C'|'P', version '0'|'A'|'B'|'C', then 'S' for src/."""
+    """compiler 'C'|'P'|'B' (BUILD_CC), version '0'|'A'|'B'|'C', then 'S' for src/."""
     return compiler + version + "S"
 
 
@@ -65,7 +69,7 @@ def where(t: str):
     """(directory the tag was built in, source tree it was built from)."""
     if len(t) == 3 and t[0] in COMPILERS and t[1:].isdigit():
         return OPT, build_fd2.SRC
-    if len(t) == 3 and t[0] in COMPILERS and t[1] in VERSIONS and t[2] == "S":
+    if len(t) == 3 and t[0] in (*COMPILERS, BUILD_CC) and t[1] in VERSIONS and t[2] == "S":
         return OUT, build_fd2.SRC
     raise SystemExit("unknown tag %r" % t)
 
@@ -73,8 +77,9 @@ def where(t: str):
 def batch(lines, version: str, src: Path, out: Path, timeout: int = 2400, cf: str = None,
           include: str = None) -> bool:
     """Run DOS command lines in one DOSBox-X session: C: = src (the current directory), D: = the
-    Watcom install of `version`, E: = out, F: = libs/. The build's flags (build_fd2.CF) reach
-    each compiler through its environment variable, as in the real build; cf replaces them.
+    Watcom install of `version`, E: = out, F: = libs/. The build's flags of each compiler
+    (build_fd2.CC_CF) reach it through its environment variable, as in the real build; cf, one
+    string, replaces them for both.
     True when the batch ran to its end."""
     out.mkdir(parents=True, exist_ok=True)
     for line in lines:
@@ -85,7 +90,7 @@ def batch(lines, version: str, src: Path, out: Path, timeout: int = 2400, cf: st
         done.unlink()
     bat = list(lines) + [r"echo done > E:\batch.end", "exit"]
     (out / "batch.bat").write_bytes(("\r\n".join(bat) + "\r\n").encode("latin-1"))
-    cf = build_fd2.CF if cf is None else cf
+    flags = build_fd2.cc_cf() if cf is None else {c: cf for c in build_fd2.COMPILERS}
     conf = "\n".join([
         "[sdl]", "output=surface",
         "[cpu]", "core=auto", "cputype=pentium_mmx", "cycles=max",
@@ -95,7 +100,7 @@ def batch(lines, version: str, src: Path, out: Path, timeout: int = 2400, cf: st
         'mount F "%s"' % build_fd2.LIBS,
         "C:", "set WATCOM=D:\\", r"set PATH=Z:\;D:\BIN;D:\BINB",
         "set INCLUDE=" + (include or r"D:\H"),
-        "set WCC386=" + cf, "set WPP386=" + cf,
+        *build_fd2.cc_env_lines(flags),
         r"E:\batch.bat",
     ]) + "\n"
     (out / "batch.conf").write_bytes(conf.encode("latin-1"))
@@ -136,7 +141,10 @@ def file_opts(rel: str):
 
 
 def src_jobs(version: str, src: Path, compilers="CP"):
-    return [(tag(c, version), COMPILERS[c], rel, stem, file_opts(rel))
+    """The jobs that compile every file of src once per letter of compilers: 'C' and 'P' with
+    that compiler, BUILD_CC with the build's compiler for the file."""
+    return [(tag(c, version), build_fd2.file_cc(rel) if c == BUILD_CC else COMPILERS[c], rel, stem,
+             file_opts(rel))
             for c in compilers for rel, stem in build_fd2.src_obj_list(src)]
 
 
@@ -165,7 +173,7 @@ def errors(text: str):
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("what", choices=["src", "options", "status"])
+    ap.add_argument("what", choices=["src", "build", "options", "status"])
     ap.add_argument("--versions", default=BUILD_VERSION,
                     help="src: letters of %s (default: %s)" % ("".join(VERSIONS), BUILD_VERSION))
     ap.add_argument("--sets", default=None, help="options: comma-separated indices of OPTSETS (default: all)")
@@ -178,6 +186,9 @@ def main() -> int:
         for v in a.versions:
             ok &= run(src_jobs(v, build_fd2.SRC), v, build_fd2.SRC, OUT)
         return 0 if ok else 1
+    if a.what == "build":
+        return 0 if run(src_jobs(BUILD_VERSION, build_fd2.SRC, BUILD_CC), BUILD_VERSION,
+                        build_fd2.SRC, OUT) else 1
     if a.what == "options":
         ok = True
         for k in ([int(x) for x in a.sets.split(",")] if a.sets else range(1, len(OPTSETS))):

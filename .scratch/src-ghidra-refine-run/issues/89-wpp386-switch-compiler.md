@@ -19,3 +19,8 @@ Blocked by: 86, 87, 88
 - [ ] 冒煙測試：整局差分 `ch01_end_turn`、`ch01_macro_1`、`ch01_new_game` 每個判定的檢查點都與原版一致
 - [ ] enum 的小型測試與 `src_conventions.md` 的規定已更新
 - [ ] baseline 已更新，與改動在同一個 commit；`_index.md` 同步
+
+## Comments
+
+- 第 87 張帶過來的另一件事：`tools/compiler_id/micro.py` 與 `memmodel.py` 的基礎旗標取自 `build_fd2.CF`（兩支編譯器各編一次的實驗，現在兩組旗標相同所以沒有差別）。兩組旗標在本票變得不同時，決定這兩支實驗該以哪一組為基礎並改用 `build_fd2.CC_CF`。
+- 第 87 張帶過來的一件事：`src/crt/crt.c` 的 `crt_equivalent_matherr_default_thunk` 在 `jmp` 之後留著三個走不到的 byte（`xor eax,eax; ret`，C 本體的 `return 0`），原版的 thunk 只有 5 byte 的 `JMP`。第 86 張把 `return_zero` 搬到 thunk 之前以後，這三個 byte 不再與 `return_zero` 的本體重疊，`tools/code_compare/test_code_compare.py` 的 `test_coverage_game_functions_only_fill` 目前明確接受這一段。換編譯器時 `FD2.EXE` 本來就整個改變，那時試著讓這三個 byte 消失（例如把內嵌 `jmp` 的 `#pragma aux` 標成不返回，實測 WPP386 9.5a 接不接受），做到了就把測試中的那個例外拿掉並更新 `crt.c` 的註解；做不到就把結論寫回 `crt.c` 的註解。

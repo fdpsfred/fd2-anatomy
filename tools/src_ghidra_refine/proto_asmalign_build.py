@@ -21,7 +21,7 @@ Output: workspace/src_ghidra_refine/asmalign/build_<variant>/out/{FD2.EXE,FD2.LE
 Usage : python tools/src_ghidra_refine/proto_asmalign_build.py asm|c [--replay-flags] [--merge-rle]
         (asm_funcs() lists every function with an asm version in the asm build: the wrapped ones
         and src/'s own.)
-        --replay-flags: build with tools/fd2_play/build_replay.py's CF (+ -ep -DFD2_COV, the
+        --replay-flags: build with tools/fd2_play/build_replay.py's flags (its --cov set, the
         longest flag set) instead, to check the switch fits that build's command line too.
         --merge-rle: keep row_decode_rle's asm version in anim/anidec.c next to
         palette_load_rle's (no OWN_FILE move), so wcc386's tail merge happens; output
@@ -396,19 +396,17 @@ def main():
     m.OUT = m.EXE_DIR / "out"
     m.OBJ = m.OUT / "obj"
     m.EXE_DIR.mkdir(parents=True, exist_ok=True)
-    if variant == "c":
-        m.CF += " -DFD2_PORTABLE_C"
-    cf = m.CF + (" -ep -DFD2_COV" if replay else "")
-    print("[asmalign] variant=%s CF=%r (%d chars; 'set WCC386=' line %d chars)"
-          % (tag, cf, len(cf), len("set WCC386=" + cf)))
+    extra = "-DFD2_PORTABLE_C" if variant == "c" else ""
+    for line in b.cc_env_lines(b.cc_cf(" ".join(filter(None, (
+            (m.REPLAY_CF + m.COV_CF) if replay else "", extra))))):
+        print("[asmalign] variant=%s %r (%d chars)" % (tag, line, len(line)))
     # The copy's asm versions are not in tests/asm_align/functions.tsv (that list belongs to
     # src/), so the build runs without the asm_align gate; tools/asm_align/test_asm_align.py
     # runs the gate on these builds with their own list and records.
     if replay:
-        sys.argv = [sys.argv[0], "--cov"]
-        rc = m.main()
+        rc = m.build(cov=True, extra_cf=extra)
     else:
-        rc = b.build(m.EXE_DIR, with_map=True, gate=False)
+        rc = b.build(m.EXE_DIR, with_map=True, gate=False, extra_cf=extra)
     if replay:
         out = m.OUT / "build.out"
         txt = out.read_text(encoding="latin-1", errors="replace") if out.exists() else ""

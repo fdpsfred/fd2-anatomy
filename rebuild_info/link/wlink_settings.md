@@ -45,7 +45,7 @@ src-only 連結還身兼**神諭**：資料 / 函式沒補齊時它 link 不過�
 
 ## wcc386 編譯旗標（實測）
 
-`src/` 每個 `.c` 都用同一組旗標編譯（透過 `WCC386` 環境變數傳入）；唯一的例外是 `ail/dllload.c`，命令列上另加 `-4s`（原版的這個模組是音效程式庫隨附、另外編譯的 `DLLLOAD.C`，見 `../original_compiler.md`「音效程式庫的 `DLLLOAD.C` 模組」；表在 `tools/fd2_build/build_fd2.py` 的 `FILE_CF`）：
+`src/` 每個 `.c` 都用同一組旗標編譯。建置工具支援兩支編譯器（WCC386 與 WPP386），每個檔用哪一支由 `tools/fd2_build/build_fd2.py` 的 `FILE_CC` 與 `DEFAULT_CC` 決定，兩支的旗標（`CC_CF`）各自透過同名的環境變數 `WCC386`、`WPP386` 傳入；目前每個檔都是 WCC386、兩組旗標相同。唯一的例外是 `ail/dllload.c`，命令列上另加 `-4s`（原版的這個模組是音效程式庫隨附、另外編譯的 `DLLLOAD.C`，見 `../original_compiler.md`「音效程式庫的 `DLLLOAD.C` 模組」；表在 `tools/fd2_build/build_fd2.py` 的 `FILE_CF`）：
 
 ```sh
 wcc386 -bt=dos4g          # build target = DOS/4G（LE format）

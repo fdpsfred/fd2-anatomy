@@ -3,8 +3,9 @@ each of its functions, compiled one way or another, is from the original's funct
 name. The module is vendor code compiled apart from the game, so noprobe.py and survey.py, which
 look at game functions, do not cover it.
 
-    python tools/compiler_id/dllload.py                  the build's own way: WCC386 9.5a, the
-                                                         build's flags plus build_fd2.FILE_CF
+    python tools/compiler_id/dllload.py                  the build's own way: its compiler for the file
+                                                         (build_fd2.file_cc) of 9.5a, the build's
+                                                         flags plus build_fd2.FILE_CF
     python tools/compiler_id/dllload.py --versions 0ABC  the same with each installed version
     python tools/compiler_id/dllload.py --opt=-3s        build_fd2.FILE_CF replaced by these
                                                          options (repeat --opt for several; an
@@ -92,12 +93,12 @@ def main() -> int:
     ap.add_argument("--pp", action="store_true", help="WPP386 instead of WCC386")
     a = ap.parse_args()
     opts = cc.file_opts(REL) if a.opt is None else [o for o in a.opt if o]
-    compiler = "WPP386" if a.pp else "WCC386"
+    compiler = "WPP386" if a.pp else build_fd2.file_cc(REL)
     orig = cid.Original()
     worst = 0
     for v in a.versions:
         t, obj, text = build(v, compiler, opts)
-        print("== %s %s, %s %s" % (compiler, cc.VERSIONS[v], build_fd2.CF, " ".join(opts)))
+        print("== %s %s, %s %s" % (compiler, cc.VERSIONS[v], build_fd2.CC_CF[compiler], " ".join(opts)))
         if obj is None:
             print("\n".join(cc.errors(text)) or text)
             worst = max(worst, 1)

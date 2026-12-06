@@ -47,6 +47,8 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(REPO / "tools" / "timing"))
 import timing as T  # noqa: E402
+sys.path.insert(0, str(REPO / "tools" / "fd2_build"))
+import wlink_map  # noqa: E402  (the reader of the map's symbol lines)
 
 E, O, snapshot = T.E, T.O, T.snapshot
 
@@ -342,23 +344,21 @@ def build_cases(spec: Spec, snap: T.Snap, out_dir: Path, both: bool = False) -> 
 
 # --- one side --------------------------------------------------------------------------------
 
-MAP_STATIC = re.compile(r"^([0-9a-f]{4}):([0-9a-f]{8})([ +*s])\s*(\S+)\s*$", re.M | re.I)
-
-
 def map_statics(map_path, exe: Path) -> list:
     """[(static start, end, name)] of the map's static symbols (wlink `option statics`, mark 's'),
     each up to the next map symbol of its object. tools/emu/symbols.py leaves them out; here they
-    only name bytes that belong to no game global (a C version's file-scope state)."""
+    only name bytes that belong to no game global (a C version's file-scope state). The lines are
+    read by tools/fd2_build/wlink_map.py: a static the C++ compiler named is taken by its
+    identifier."""
     if map_path is None:
         return []
     objs = {o.number: o for o in snapshot.le_objects(exe)}
     syms = []
-    for m in MAP_STATIC.finditer(Path(map_path).read_text(encoding="latin-1")):
-        o = objs.get(int(m.group(1), 16))
-        off = int(m.group(2), 16)
-        if o is None or off >= o.size:
+    for m, _module in wlink_map.symbols(Path(map_path).read_text(encoding="latin-1")):
+        o = objs.get(m.seg)
+        if o is None or m.off >= o.size:
             continue
-        syms.append((o.base + off, m.group(3) == "s", m.group(4), o.base + o.size))
+        syms.append((o.base + m.off, m.static, m.name, o.base + o.size))
     syms.sort()
     out = []
     for k, (a, st, name, end) in enumerate(syms):
@@ -560,11 +560,28 @@ def declared_modify(include: Path = None) -> dict:
     return out
 
 
-def unpromised(case: Case, modify: dict) -> set:
+def unpromised(case: Case, modify: dict, asm=()) -> set:
     """The fields of call_fields that hold a register the called function's prototype lets it
-    change: its callers were compiled not to rely on it."""
+    change: its callers were compiled not to rely on it. Calls of the functions in asm are left
+    out (they are compared in full)."""
     calls = [s for s in case.steps if s[0] == "call"]
-    return {"call%d.%s" % (i, r) for i, c in enumerate(calls) for r in SAVED if r in modify.get(c[1], ())}
+    return {"call%d.%s" % (i, r) for i, c in enumerate(calls) for r in SAVED
+            if c[1] not in asm and r in modify.get(c[1], ())}
+
+
+def c_compiled_skip(case: Case, names) -> set:
+    """The register fields not compared between the sides `names`: a function compiled from C is
+    compiled under its prototype's `modify` list and need not keep those registers. That is every
+    function on the c side, and on the rebuild side (the production build) every function src/
+    has no assembly version of (the judge's asm rows, tests/asm_align/functions.tsv). An assembly
+    version is compared in full."""
+    if "c" in names:
+        return unpromised(case, declared_modify())
+    if "rebuild" in names:
+        sys.path.insert(0, str(REPO / "tools" / "asm_align"))
+        import asm_align
+        return unpromised(case, declared_modify(), set(asm_align.asm_functions()))
+    return set()
 
 
 def side_problems(case: Case, rec: dict) -> list:
@@ -587,9 +604,7 @@ def compare_case(case: Case, spec: Spec, a: Side, b: Side, ra: dict, rb: dict) -
         fa["write:%s+%x" % k] = v
     for k, v in wb.items():
         fb["write:%s+%x" % k] = v
-    # the portable C versions are compiled under the prototype's `modify` list and need not keep
-    # those registers; the assembly versions are compared in full
-    skip = unpromised(case, declared_modify()) if "c" in (a.name, b.name) else set()
+    skip = c_compiled_skip(case, (a.name, b.name))
     diffs = [(k, fa.get(k), fb.get(k)) for k in sorted(set(fa) | set(fb))
              if fa.get(k) != fb.get(k) and k not in skip]
     problems = ["%s: %s" % (s.name, p) for s, r in ((a, ra), (b, rb)) for p in side_problems(case, r)]

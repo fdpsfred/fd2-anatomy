@@ -287,6 +287,11 @@ class ImageAndMap(unittest.TestCase):
                        + "0002:00000000x not_a_flag\n", encoding="latin-1")
         with self.assertRaisesRegex(A.GateError, "unknown symbol line"):
             A.rebuild_side(out / "FD2.EXE", bad)
+        # a line of several words that is not a declaration the reader knows
+        bad.write_text(out.joinpath("fd2.map").read_text(encoding="latin-1")
+                       + "0002:00000000s two words[\n", encoding="latin-1")
+        with self.assertRaisesRegex(A.GateError, "unknown symbol line"):
+            A.rebuild_side(out / "FD2.EXE", bad)
 
     def test_name_at_two_addresses_rejected(self):
         """A name at two addresses (statics of one name in different modules, code or data)
@@ -319,8 +324,36 @@ def map_symbols(mp: Path, statics: bool) -> list:
     return out
 
 
+def cxx_statics(map_text: str) -> str:
+    """The map with every static line written the way wlink writes a static symbol the C++
+    compiler named: a declaration (here the one of anim/anidec.c's g_ani_cursor) in place of the
+    bare name."""
+    return re.sub(r"(?m)^([0-9a-fA-F]{4}:[0-9a-fA-F]{8}s) +(\w+)[ \t]*$",
+                  r"\1 char unsigned near * near \2", map_text)
+
+
 class StaticSymbols(unittest.TestCase):
     """Statics are named by the map (both builds link with `option statics`)."""
+
+    def test_cxx_static_lines_name_the_same_symbols(self):
+        """A static the C++ compiler named stands in the map as a declaration; the gate takes
+        its identifier, so the symbol table and the verdict are those of the plain map."""
+        out = TEST / "static" / "out"
+        cd = TEST / "cxxstatic"
+        cd.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(out / "FD2.EXE", cd / "FD2.EXE")
+        mt = (out / "fd2.map").read_text(encoding="latin-1")
+        cx = cxx_statics(mt)
+        n = len(map_symbols(out / "fd2.map", True))
+        self.assertGreaterEqual(n, len(STATIC_NAMES))
+        self.assertEqual(cx.count(" char unsigned near * near "), n)
+        (cd / "fd2.map").write_text(cx, encoding="latin-1", newline="")
+        plain, cxx = A.rebuild_side(out / "FD2.EXE", out / "fd2.map"), A.rebuild_side(cd / "FD2.EXE", cd / "fd2.map")
+        self.assertEqual(cxx.syms.by_addr, plain.syms.by_addr)
+        self.assertEqual(cxx.fns, plain.fns)
+        r = gate(cd, tag="cxxstatic")
+        self.assertTrue(r.passed, r.report[-12:])
+        self.assertEqual(set(r.funcs), set(LIVE["funcs"]))
 
     def test_builds_list_statics(self):
         """The production and replay maps list the statics of src/ (flag s); the gate's symbol

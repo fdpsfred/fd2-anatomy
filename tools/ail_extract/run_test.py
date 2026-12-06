@@ -68,7 +68,7 @@ def stage_assets():
             raise FileNotFoundError(f"missing source: {src}")
         shutil.copy2(src, STAGE / dst_name)
     # the functions and hooks the library takes from FD2's source, compiled as the game does
-    lines, objs = src_pool.stage(STAGE, wcc=r"c:\bin\wcc386")
+    lines, objs = src_pool.stage(STAGE, bin_dir=r"c:\bin")
     if objs != ["dllload.obj", "crt.obj"]:
         raise SystemExit("taudio.lnk links dllload.obj and crt.obj, src_pool gives %s" % objs)
     (STAGE / "buildsrc.bat").write_bytes(

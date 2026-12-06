@@ -213,18 +213,13 @@ def identifier_uses(root, pattern):
 
 
 def map_modules(mp):
-    mod, res = None, {}
-    for ln in mp.read_text(encoding="latin-1").split("\n"):
-        m = re.match(r"Module: .*\((.*)\)\s*$", ln)
-        if m:
-            mod = m.group(1).replace("\\", "/")
-            continue
-        if ln.startswith("Module:"):
-            mod = ln.split(":", 1)[1].strip()
-            continue
-        m = re.match(r"[0-9a-f]{4}:[0-9a-f]{8}[+s* ]*\s+(\S+)\s*$", ln)
-        if m and mod:
-            res.setdefault(m.group(1), set()).add(mod)
+    """symbol -> the modules whose part of the map lists it (read by tools/fd2_build/wlink_map.py)."""
+    sys.path.insert(0, str(ROOT / "tools" / "fd2_build"))
+    import wlink_map  # noqa: E402
+    res = {}
+    for s, module in wlink_map.symbols(mp.read_text(encoding="latin-1")):
+        if module:
+            res.setdefault(s.name, set()).add(wlink_map.module_source(module))
     return res
 
 

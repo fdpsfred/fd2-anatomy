@@ -21,7 +21,7 @@ src/ 與 Ghidra 的正式寫作規則：命名、函式標頭與 plate、struct 
 
 - 每個遊戲函式的定義前面有一段英文標頭：位在上一個定義結束之後、內文以函式名稱開頭的區塊註解。同一個函式有兩份實作（手寫組語版與可攜 C 版）時，標頭只寫在第一份定義前面，兩份共用。
 - 被 C 函式呼叫的手寫組語函式，header 的原型後面加 `#pragma aux <函式> modify [eax ebx ecx edx];`（依據與例外見 `equivalence/rules.md`「手寫組語函式」）；每個 header 在第一個這樣的宣告前寫一段說明，其餘不重複；本體另外改寫暫存器而不保存的函式，在它的宣告前註明原因。原版中以 `cdecl` 宣告、由編譯器編譯的函式（`ail/dllload.c`，音效程式庫的支援模組）用同一行宣告，並在宣告前註明它們是編譯出來的函式、不是手寫組語。
-- 編譯旗標全專案相同；原版以不同旗標編譯的檔案列在 `tools/fd2_build/build_fd2.py` 的 `FILE_CF`（目前只有 `ail/dllload.c` 的 `-4s`），該檔關掉堆疊探測的那段註解一併註明原因。
+- 編譯旗標全專案相同；原版以不同旗標編譯的檔案列在 `tools/fd2_build/build_fd2.py` 的 `FILE_CF`（目前只有 `ail/dllload.c` 的 `-4s`），該檔關掉堆疊探測的那段註解一併註明原因。原版以另一支編譯器編譯的檔案列在同一支 script 的 `FILE_CC`（`ail/dllload.c` 是 C 編譯器 WCC386）。
 - Ghidra 的 plate 與 src/ 標頭是同一份文字，src/ 是正本；plate 可以在標頭之後空一行，附上機械產生的 `Callers:` 呼叫者清單。標頭的辨認方式、內文的正規化與 plate 的比對規則見 `tools/ghidra_align/_index.md`「src/ 這一邊」與「比對項目」。
 
 ## struct 版面
@@ -80,7 +80,7 @@ FDTXT.DAT 的文字 ID：判斷者能說出內容時，寫成依內容命名的 
 原版的遊戲函式是 C++ 編譯器 WPP386 編譯 C 風格原始碼的輸出（`original_compiler.md`）。src/ 與 tests/ 維持 C 風格、檔名維持 `.c`，但每個 `.c` 都要能以 WPP386 編譯，零錯誤、零警告；只保證 WPP386 可編譯，不為 C 編譯器另外維持寫法。唯一的例外是 `ail/dllload.c`：它是音效程式庫以 C 編譯器編譯的模組。檢查工具是 `tools/compiler_id/wppcheck.py`。
 
 - **`extern "C"` 的位置**：只有 `fd2.h` 一處，以 `FD2_EXTERN_C_BEGIN`／`FD2_EXTERN_C_END`（定義在 `fd2.h`，C 編譯器下是空的）包住全部子系統 header，子系統 header 自己不寫。header 宣告的函式與全域因此都是 C 連結，目的檔與 wlink map 中的公開符號是 C 的名稱。
-- **每個非 `static` 的函式與全域都要在 header 有宣告**，包含沒有任何 C 呼叫者的函式（例如只被 `#pragma aux` 字串引用的 `crt_equivalent_matherr_default_return_zero`）；沒有宣告的定義會得到 C++ 修飾過的名稱。
+- **每個非 `static` 的函式與全域都要在 header 有宣告**，包含沒有任何 C 呼叫者的函式（例如只被 `#pragma aux` 字串引用的 `crt_equivalent_matherr_default_return_zero`）；沒有宣告的定義會得到 C++ 修飾過的名稱。正式建置與 replay 建置在連結後檢查 map：公開符號是 C++ 的名稱就是建置失敗；`static` 的符號不受 `extern "C"` 影響，以 C++ 的名稱出現是正常的。replay harness（`tests/play/`）的公開函式宣告在 `playharn.h` 的 `FD2_EXTERN_C_BEGIN`／`FD2_EXTERN_C_END` 之間；`.c` 檔裡自己寫的 `extern` 宣告（引用別的目的檔以 C 名稱定義的符號）也要用這兩行包住。
 - **函式指標表的定義**（型別含函式指標的全域，例如 `data_fd2_chapter_init_handler_table`）前後各加一行 `FD2_EXTERN_C_BEGIN`、`FD2_EXTERN_C_END`：header 宣告的是「指向 C 連結函式的指標」，定義不在 `extern "C"` 內時型別不同，編譯失敗（E042）。
 - **`void *` 不隱含轉成其他指標**：`malloc` 等回傳 `void *` 的結果，指定給其他指標型別時加轉型；接 `fopen` 結果的變數宣告成 `FILE *`。
 - **呼叫之前要有宣告**：用到 `memset`、`memcpy`、`free` 等程式庫函式的檔自己 include 對應的標準 header。

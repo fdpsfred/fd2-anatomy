@@ -11,7 +11,14 @@
  * The src/ hooks (fd2_replay_init / fd2_replay_pump) are declared in
  * src/include/life.h under #ifdef FD2_REPLAY; this header carries the
  * harness-internal decls shared between replay.c and capture.c.
+ *
+ * Include fd2.h first: it defines FD2_EXTERN_C_BEGIN / FD2_EXTERN_C_END, which
+ * keep the harness's public functions under their C names when the C++
+ * compiler builds them (the replay build fails on a public symbol with a C++
+ * name, like the production build).
  */
+
+FD2_EXTERN_C_BEGIN
 
 /* Dump one checkpoint to the current dir (= tests/OUT, the EXE cwd):
  *   FBnn.BIN  raw VGA mode-13h framebuffer (0xA0000, 64000 bytes)
@@ -22,5 +29,7 @@ void fd2_play_capture(int idx);
 /* Rewrite HB.TXT (fopen/fprintf/fclose) so the host poller can detect a hang
  * and name the last scripted step, mirroring the unit harness heartbeat. */
 void fd2_play_heartbeat(const char *tag);
+
+FD2_EXTERN_C_END
 
 #endif /* PLAYHARN_H */
