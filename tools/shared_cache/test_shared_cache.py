@@ -565,6 +565,9 @@ class Worktree(unittest.TestCase):
             rows.append(summary[0])
         self.assertTrue(rows[1]["rebuild"]["agree"])
         self.assertGreater(rows[1]["rebuild"]["judged"], 0)
+        # the class's cache starts empty: the first run produces the original's result, the
+        # worktree's run takes it from the cache; everything else is the same
+        self.assertEqual([r.pop("original") for r in rows], ["produced", "cached"])
         self.assertEqual(rows[0], rows[1])
 
     def test_4_build_test(self):
