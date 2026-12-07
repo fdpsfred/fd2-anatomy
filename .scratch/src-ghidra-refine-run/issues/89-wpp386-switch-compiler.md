@@ -24,3 +24,7 @@ Blocked by: 86, 87, 88
 
 - 第 87 張帶過來的另一件事：`tools/compiler_id/micro.py` 與 `memmodel.py` 的基礎旗標取自 `build_fd2.CF`（兩支編譯器各編一次的實驗，現在兩組旗標相同所以沒有差別）。兩組旗標在本票變得不同時，決定這兩支實驗該以哪一組為基礎並改用 `build_fd2.CC_CF`。
 - 第 87 張帶過來的一件事：`src/crt/crt.c` 的 `crt_equivalent_matherr_default_thunk` 在 `jmp` 之後留著三個走不到的 byte（`xor eax,eax; ret`，C 本體的 `return 0`），原版的 thunk 只有 5 byte 的 `JMP`。第 86 張把 `return_zero` 搬到 thunk 之前以後，這三個 byte 不再與 `return_zero` 的本體重疊，`tools/code_compare/test_code_compare.py` 的 `test_coverage_game_functions_only_fill` 目前明確接受這一段。換編譯器時 `FD2.EXE` 本來就整個改變，那時試著讓這三個 byte 消失（例如把內嵌 `jmp` 的 `#pragma aux` 標成不返回，實測 WPP386 9.5a 接不接受），做到了就把測試中的那個例外拿掉並更新 `crt.c` 的註解；做不到就把結論寫回 `crt.c` 的註解。
+- 第 88 張帶過來的事（`ail/dllload.c` 拿掉 `-ms` 時一起做）：
+  - `tools/compiler_id/test_compiler_id.py` 的 `test_dllload_module_is_the_original_s`：以建置自己的方式編譯時 `_TEXT` 第一個函式之前的 byte 數，期望值由 0 改成 8（`self.assertEqual(lead, 0)`）；同一個測試後段「以建置的方式編譯的目的檔 `leading_data` 是 0」的那一行也跟著改。
+  - `tools/fd2_build/build_fd2.py` `FILE_CF` 上方的註解仍寫「the build keeps -ms, because three of its tools take every byte between two symbols of the code segment for the first one's code」，三個工具在第 88 張已經改好，這個理由不再成立；第 88 張沒有改這個檔（共用快取以它的內容當輸入，改註解會讓歷史建置全部重建），換旗標時一併改寫。`rebuild_info/original_compiler.md`「記憶體模型」中「重建版對這個檔也用 `-ms`」那一句同時改。
+  - `tools/code_compare/test_code_compare.py` 的 `CodeData` 與 `tools/wgd/test_blockcov.py` 的 `FlatModule` 用的是「在建置給這個檔的選項之後再加 `-ms`／`-mf`」的變體建置，換旗標後不必改；正式建置本身變成 flat 之後，`blockcov.json` 的 `unreached` 會多出這兩個初值（各由 `DLL_size`、`DLL_load` 的一條指令引用），是預期的結果。

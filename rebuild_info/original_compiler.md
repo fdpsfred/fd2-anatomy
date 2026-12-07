@@ -387,9 +387,10 @@ Watcom 的 32 位元編譯器有 small（`-ms`）與 flat（`-mf`）兩種記憶
 所以原廠是以 flat 模型、`-4s`（或 `-5s`）、關掉堆疊探測編譯這個模組。
 
 重建版對這個檔也用 `-ms`，兩份初值位於資料段，讀取它們的指令相同，行為不變。只對這個檔改用 `-mf` 時連結沒有警告（`-ms` 與 `-mf` 的目的檔可以混合連結），
-`FD2.EXE` 的指令不變、只有這 8 byte 移到程式碼段；但有三個工具把程式碼段中兩個符號之間的每個 byte 都當成前一個函式的程式碼，要先修改才能接受它：
-區塊涵蓋率的檢查（`tools/wgd/blockcov.py` 的 `check_unreached` 拒絕建置）、機器碼比對（`tools/code_compare/` 把這 8 byte 算成前一個函式多出來的指令）、
-`tools/compiler_id/` 的 `cid.object_functions`（要求 `_TEXT` 以公開符號開頭）。
+`FD2.EXE` 的指令不變、只有這 8 byte 移到程式碼段，落在連結順序在前的遊戲函式與這個模組第一個函式之間。讀程式碼段的三個工具都把它判定為資料，
+依據是引用方式：指向它的每個 fixup 都是某條指令（`LEA` 除外）的記憶體運算元位移，這種指令在原地讀寫，不產生位址，所以那裡不會是程式碼。
+區塊涵蓋率的檢查（`tools/wgd/blockcov.py` 的 `check_unreached`）允許它不是區塊起點，機器碼比對（`tools/code_compare/`）把它當成兩個資料區段來比，
+`tools/compiler_id/` 的 `omf.functions`、`cid.object_functions` 接受 `_TEXT` 第一個符號之前的這一段；以立即數、`LEA` 或資料中的指標引用的位址，三個工具都當成程式碼。
 
 ### 手寫組語函式在 C 這一邊的宣告
 

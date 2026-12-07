@@ -11,11 +11,20 @@ Only reads: no Watcom tool runs on the host. parse(path) -> Obj with
   comdefs  [name]           communal (uninitialised, tentative) variables
   order    [(kind, name)]   publics and communals in the order the file declares them
 A record this reader does not know raises OmfError: nothing is skipped silently.
+
+functions(obj) cuts a code segment into its functions; leading_data(obj) is the data the C compiler
+put in front of the first one (the initial values of local arrays, under the flat memory model).
 """
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
+
+import capstone
+from capstone import x86
+
+MD = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+MD.detail = True
 
 
 class OmfError(Exception):
@@ -249,17 +258,81 @@ def parse(path) -> Obj:
     return o
 
 
+def _accesses(code: bytes, at: int) -> bool:
+    """Whether the instruction of `code` (decoded from its start, one after another) that holds
+    offset `at` is not LEA and has the 4-byte displacement of a memory operand there."""
+    for i in MD.disasm(code, 0):
+        if i.address + i.size > at:
+            return (i.id != x86.X86_INS_LEA and i.disp_size == 4 and i.address + i.disp_offset == at
+                    and any(op.type == x86.X86_OP_MEM for op in i.operands))
+    return False
+
+
+def leading_data(o: Obj, seg: str = "_TEXT") -> int:
+    """Bytes of a code segment in front of its first public symbol; 0 when it starts with one.
+    They are accepted as data, and only then, when the segment's offset 0 is referred to,
+    every fixup that refers into them is the displacement of a memory operand of an instruction
+    other than LEA inside one of the segment's functions, and no relative branch or call of the
+    segment's functions goes into them: instructions read or write the bytes in place, nothing
+    takes their address and nothing jumps there, so they cannot be code left outside a function
+    (code is entered by falling into it, by a branch or call, or through an address value: an
+    immediate, LEA or a pointer in data). Functions are decoded one instruction after another
+    from their symbol. Anything else raises OmfError."""
+    if not o.has_seg(seg):
+        return 0
+    si = o.seg_index(seg)
+    s = o.segs[si]
+    offs = sorted({off for k, off, _ in o.publics if k == si})
+    if not s.length or (offs and offs[0] == 0):
+        return 0
+    if not offs:
+        raise OmfError("%s: %s has no public symbol" % (o.path, seg))
+    lead = offs[0]
+
+    def refuse(why):
+        return OmfError("%s: %s does not start with a public symbol, and its first %d bytes are "
+                        "not data that instructions access in place: %s" % (o.path, seg, lead, why))
+    targets = set()
+    for f in o.fixups:
+        if f.kind == "grp":
+            raise refuse("a fixup to group %s (this reader does not record which segments a "
+                         "group holds, so what it refers to is not known)" % f.target)
+        if f.kind != "seg" or f.target != seg:
+            continue
+        if f.width != 4 or f.self_relative:
+            raise refuse("a fixup at %s+%#x that is self-relative or not a 32-bit offset"
+                         % (o.segs[f.seg].name, f.off))
+        # the target is the fixup's displacement plus the value stored at its location
+        t = (f.disp + int.from_bytes(o.segs[f.seg].data[f.off:f.off + 4], "little")) & 0xFFFFFFFF
+        if t >= lead:
+            continue
+        k = max((x for x in offs if x <= f.off), default=None) if f.seg == si else None
+        if k is None:
+            raise refuse("%s+%#x holds the address of %s+%#x" % (o.segs[f.seg].name, f.off, seg, t))
+        end = offs[offs.index(k) + 1] if offs.index(k) + 1 < len(offs) else s.length
+        if not _accesses(bytes(s.data[k:end]), f.off - k):
+            raise refuse("the fixup at %#x to %#x is not the displacement of an accessed memory "
+                         "operand" % (f.off, t))
+        targets.add(t)
+    if 0 not in targets:
+        raise refuse("nothing refers to offset 0")
+    fixed = {f.off for f in o.fixups if f.seg == si}
+    for i in MD.disasm(bytes(s.data[lead:]), lead):
+        if capstone.CS_GRP_BRANCH_RELATIVE in i.groups and i.address + i.imm_offset not in fixed                 and i.operands[0].imm & 0xFFFFFFFF < lead:
+            raise refuse("the branch at %#x goes to %#x" % (i.address, i.operands[0].imm))
+    return lead
+
+
 def functions(o: Obj, seg: str = "_TEXT") -> dict:
     """{public name: (offset, end)} of a code segment: a function runs from its public symbol to
     the next one. Every byte must be covered by an LEDATA record, and the first public symbol
-    must sit at offset 0, so no code is left outside a function."""
+    must sit at offset 0 or behind leading_data(), so no code is left outside a function."""
     if not o.has_seg(seg):
         return {}
     si = o.seg_index(seg)
     s = o.segs[si]
     marks = sorted((off, name) for k, off, name in o.publics if k == si)
-    if s.length and (not marks or marks[0][0] != 0):
-        raise OmfError("%s: %s does not start with a public symbol" % (o.path, seg))
+    leading_data(o, seg)                    # raises when the bytes before the first are not data
     if not all(s.filled):
         raise OmfError("%s: %s has bytes no data record covers" % (o.path, seg))
     out = {}

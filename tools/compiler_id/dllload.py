@@ -19,7 +19,8 @@ every build is at distance 0, else 1.
 
 The functions are the public and local-public symbols of the object's _TEXT; each must be a
 function of ghidra_snapshot/functions.txt, and bytes of _TEXT in front of the first symbol (data
-the compiler put in the code segment) are reported, not compared. Compiles inside DOSBox-X
+the compiler put in the code segment; omf.leading_data refuses anything else) are reported, not
+compared. Compiles inside DOSBox-X
 (compile.py); outputs in workspace/compiler_id/dllload/.
 """
 from __future__ import annotations
@@ -57,7 +58,7 @@ def object_functions(path) -> tuple:
         if any(f.width != 4 for f in inside):
             raise SystemExit("%s: %s has a fixup that is not 4 bytes wide" % (path, name))
         out[name] = cid.Code(seg.data[off:end], 0, [f.off - off for f in inside])
-    return out, marks[0][0], {s.name: s.length for s in o.segs if s}
+    return out, omf.leading_data(o), {s.name: s.length for s in o.segs if s}
 
 
 def measure(orig: cid.Original, path) -> tuple:

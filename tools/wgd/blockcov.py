@@ -17,7 +17,10 @@ walk of tools/code_compare/: it follows branches and calls to unnamed code, stop
 entries); the targets of every jump table a walked instruction refers to are walked as well. A
 block starts at the entry, at a jump-table target, at a followed branch or call target, after a
 conditional branch and after a call. Other fixup targets inside a function's window are not
-starts (a CRT init routine lies in a game function's window and is reached only through XI).
+starts, and check_unreached allows only two kinds: a CRT init routine (it lies in a game
+function's window and is reached only through XI) and data in the code segment that instructions
+read or write in place (the C compiler puts the initial values of local arrays in front of a
+module's first function when it compiles for the flat memory model).
 
 fd2bb.obj has one code segment COVT (class CODE, placed after _TEXT) with the init routine, the
 handler, the variables, the start table (offsets from the lowest start), a start bitmap, the hit
@@ -52,6 +55,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import bisect
 import concurrent.futures
 import hashlib
 import json
@@ -268,7 +272,7 @@ def block_starts(B: CC.Build) -> dict:
     unreached = []
     for fn in functions:
         entry, wend = B.functions[fn]
-        for t in B.extra_starts:
+        for t in B.code_targets:        # code_compare's extra starts and its data alike
             if entry <= t < wend and t not in sizes:
                 unreached.append((t, fn, sorted(sites[t])))
     return {"functions": functions, "entries": entries, "owners": owners,
@@ -437,9 +441,16 @@ def check_xi(C: CC.Build, map_text: str) -> None:
 
 
 def check_unreached(B: CC.Build, starts: dict, map_text: str) -> None:
-    """A fixup target in a game function's window that no walk reaches is allowed only when every
-    fixup to it lies in the CRT's init or exit table (XIB..XIE, YIB..YIE): a routine the CRT runs
-    around main, not game code. Any other would be game code without block starts."""
+    """A fixup target in a game function's window that no walk reaches is allowed only when
+      - every fixup to it lies in the CRT's init or exit table (XIB..XIE, YIB..YIE): a routine
+        the CRT runs around main, not game code; or
+      - every fixup to it is the displacement of a memory operand of an instruction other than
+        LEA, one that the block walk of the function around the fixup reaches (a referring
+        function that is no game function is walked for this): data that code reads or writes
+        in place. Code is entered by falling into it, by a branch or call (the walks cover
+        these) or through an address value, and an address value is a fixup of another kind (an
+        immediate, LEA, a pointer in data); the displacement of an accessed operand yields none.
+    Any other would be game code without block starts."""
     segs = {sg[0]: sg for sg in map_segments(map_text)}
     tables = []
     for first, last in (("XIB", "XIE"), ("YIB", "YIE")):
@@ -449,10 +460,26 @@ def check_unreached(B: CC.Build, starts: dict, map_text: str) -> None:
         _, oe, xe, ze = segs[last]
         base = B.objs[ob - 1]["base_addr"]
         tables.append((base + xb, B.objs[oe - 1]["base_addr"] + xe + ze))
+    at_entry = {e: fn for fn, (e, _) in sorted(B.functions.items(), reverse=True)}
+    entries = sorted(at_entry)
+    walked = {}
+
+    def accessed(s: int) -> bool:
+        i = bisect.bisect_right(entries, s) - 1
+        if i < 0 or not B.code_lo <= s < B.code_hi:
+            return False
+        fn = at_entry[entries[i]]
+        if fn not in walked:
+            walked[fn] = set(function_blocks(B, fn)[1])
+        return B.accessed_at(s, walked[fn])
+
     for a, fn, sites in starts["unreached"]:
-        if not sites or not all(any(lo <= s < hi for lo, hi in tables) for s in sites):
-            raise BlockError("0x%X in the window of %s is reached by no walk but referred to from "
-                             "%s" % (a, fn, ", ".join("0x%X" % x for x in sites)))
+        if sites and all(any(lo <= s < hi for lo, hi in tables) for s in sites):
+            continue
+        if sites and all(accessed(s) for s in sites):
+            continue
+        raise BlockError("0x%X in the window of %s is reached by no walk but referred to from "
+                         "%s" % (a, fn, ", ".join("0x%X" % x for x in sites)))
 
 
 def check_text(R: CC.Build, C: CC.Build, r_map: str, c_map: str) -> dict:

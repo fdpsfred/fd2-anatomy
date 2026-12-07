@@ -617,6 +617,97 @@ class Unit(unittest.TestCase):
         self.assertFalse(set(others) & set(r[0] for r in rows))
 
 
+def lead_obj(code_hex: str, lead: int, refs, data_refs=()) -> omf.Obj:
+    """An object whose _TEXT is `lead` zero bytes and then one function f with this code; refs:
+    (offset in the function, target offset in _TEXT, self-relative) fixups in f, the target
+    stored at the location the way the compilers write it; data_refs: target offsets that 4-byte
+    fields of a _DATA segment point to."""
+    body = bytearray(lead) + bytearray.fromhex(code_hex.replace(" ", ""))
+    o = omf.Obj("made")
+    o.segs.append(omf.Seg("_TEXT", "CODE", len(body), body, bytearray(b"\1" * len(body))))
+    o.publics.append((1, lead, "f"))
+    for off, target, rel in refs:
+        body[lead + off:lead + off + 4] = target.to_bytes(4, "little")
+        o.fixups.append(omf.Fixup(1, lead + off, 4, rel, "seg", "_TEXT", 0))
+    if data_refs:
+        d = bytearray(4 * len(data_refs))
+        o.segs.append(omf.Seg("_DATA", "DATA", len(d), d, bytearray(b"\1" * len(d))))
+        for k, target in enumerate(data_refs):
+            d[4 * k:4 * k + 4] = target.to_bytes(4, "little")
+            o.fixups.append(omf.Fixup(2, 4 * k, 4, False, "seg", "_TEXT", 0))
+    return o
+
+
+class LeadingData(unittest.TestCase):
+    """omf.leading_data / omf.functions on bytes in front of a code segment's first symbol:
+    made objects for each way of referring to them (the compilers' own object is read in
+    Dosbox.test_dllload_module_is_the_original_s)."""
+
+    MOV_ABS = "a1 00000000 c3"                  # mov eax, [moffs32] ; ret
+    MOV_MODRM = "8b 1d 00000000 c3"             # mov ebx, [disp32] ; ret
+    STORE = "55 89 2d 00000000 5d c3"           # push ebp ; mov [disp32], ebp ; pop ebp ; ret
+    LEA = "8d 05 00000000 c3"                   # lea eax, [disp32] ; ret
+    MOV_IMM = "b8 00000000 c3"                  # mov eax, imm32 ; ret
+    PUSH_IMM = "68 00000000 58 c3"              # push imm32 ; pop eax ; ret
+    CALL = "e8 00000000 c3"                     # call rel32 ; ret
+
+    def test_accessed_in_place_is_data(self):
+        for code_hex, off in ((self.MOV_ABS, 1), (self.MOV_MODRM, 2), (self.STORE, 3)):
+            o = lead_obj(code_hex, 8, [(off, 0, False)])
+            self.assertEqual(omf.leading_data(o), 8, code_hex)
+            self.assertEqual(omf.functions(o), {"f": (8, o.segs[1].length)})
+        # two values, both read; a fixup to the function itself is not a reference to the data
+        o = lead_obj("a1 00000000 8b 1d 00000000 b8 00000000 c3", 8,
+                     [(1, 0, False), (7, 4, False), (12, 8, False)])
+        self.assertEqual(omf.leading_data(o), 8)
+
+    def test_no_leading_bytes(self):
+        o = lead_obj(self.MOV_IMM, 0, [(1, 0, False)])      # the address of f itself
+        self.assertEqual(omf.leading_data(o), 0)
+        self.assertEqual(omf.functions(o), {"f": (0, 6)})
+
+    def test_address_taken_or_unreferenced_refused(self):
+        cases = {
+            "lea": lead_obj(self.LEA, 8, [(2, 0, False)]),
+            "immediate": lead_obj(self.MOV_IMM, 8, [(1, 0, False)]),
+            "push immediate": lead_obj(self.PUSH_IMM, 8, [(1, 0, False)]),
+            "one read, one immediate": lead_obj("a1 00000000 b8 00000000 c3", 8,
+                                                [(1, 0, False), (6, 4, False)]),
+            "pointer in data": lead_obj(self.MOV_ABS, 8, [(1, 0, False)], data_refs=[4]),
+            "self-relative": lead_obj(self.CALL, 8, [(1, 0, True)]),
+            "nothing refers to them": lead_obj("c3", 8, []),
+            "offset 0 not referred to": lead_obj(self.MOV_ABS, 8, [(1, 4, False)]),
+            "fixup not at the displacement": lead_obj("90 a1 00000000 c3", 8, [(1, 0, False)]),
+            "jump into them": lead_obj("a1 00000000 eb f5", 8, [(1, 0, False)]),     # jmp -> 4
+            "call into them": lead_obj("a1 00000000 e8 eeffffff c3", 8, [(1, 0, False)]),  # -> 0
+        }
+        for why, o in cases.items():
+            with self.assertRaisesRegex(omf.OmfError, "does not start with a public symbol", msg=why):
+                omf.leading_data(o)
+            with self.assertRaises(omf.OmfError, msg=why):
+                omf.functions(o)
+        # a pointer inside the leading bytes themselves, and a 16-bit fixup
+        o = lead_obj(self.MOV_ABS, 8, [(1, 0, False)])
+        o.fixups.append(omf.Fixup(1, 4, 4, False, "seg", "_TEXT", 0))
+        with self.assertRaisesRegex(omf.OmfError, "holds the address"):
+            omf.leading_data(o)
+        o = lead_obj(self.MOV_ABS, 8, [(1, 0, False)])
+        o.fixups[0].width = 2
+        with self.assertRaisesRegex(omf.OmfError, "not a 32-bit offset"):
+            omf.leading_data(o)
+        o = lead_obj(self.MOV_ABS, 8, [(1, 0, False)])
+        o.groups.append("FLAT")
+        o.fixups.append(omf.Fixup(1, 9, 4, False, "grp", "FLAT", 0))
+        with self.assertRaisesRegex(omf.OmfError, "group FLAT"):
+            omf.leading_data(o)
+
+    def test_no_symbol_at_all_refused(self):
+        o = lead_obj("c3", 0, [])
+        o.publics.clear()
+        with self.assertRaisesRegex(omf.OmfError, "no public symbol"):
+            omf.functions(o)
+
+
 class Dosbox(unittest.TestCase):
     """Compiles inside DOSBox-X."""
 
@@ -780,6 +871,7 @@ class Dosbox(unittest.TestCase):
         _, obj, text = dllload.build(cc.BUILD_VERSION, "WCC386", cc.file_opts(dllload.REL))
         self.assertIsNotNone(obj, text)
         rows, lead, _ = dllload.measure(o, obj)
+        own = omf.parse(obj)                    # the next builds write the same path
         # the module's functions, independently: the DLL.H names plus the static, by address
         sys.path.insert(0, str(cid.REPO / "tools" / "ail_extract"))
         import src_pool
@@ -803,6 +895,19 @@ class Dosbox(unittest.TestCase):
         built = omf.parse(objf)
         self.assertEqual(bytes(built.segs[built.seg_index("_TEXT")].data[:8]),
                          bytes.fromhex("2020000020200000"))
+        # the readers of whole builds take the 8 bytes for what they are: data that DLL_size and
+        # DLL_load read in place, in front of the same 18 functions
+        self.assertEqual(omf.leading_data(built), 8)
+        self.assertEqual(omf.leading_data(own), 0)
+        self.assertEqual({n: hi - lo for n, (lo, hi) in omf.functions(built).items()},
+                         {n: hi - lo for n, (lo, hi) in omf.functions(own).items()})
+        self.assertEqual(cid.object_functions(objf), {})        # no game function in the module
+        # and refuse them once anything takes their address
+        di = built.seg_index("_DATA")
+        built.segs[di].data[0:4] = (4).to_bytes(4, "little")    # a pointer to the second value
+        built.fixups.append(omf.Fixup(di, 0, 4, False, "seg", "_TEXT", 0))
+        with self.assertRaisesRegex(omf.OmfError, "holds the address"):
+            omf.functions(built)
 
 
 if __name__ == "__main__":

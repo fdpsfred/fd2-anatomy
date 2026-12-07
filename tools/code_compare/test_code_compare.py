@@ -7,6 +7,10 @@
               byte, every fixup pointed at another symbol, every non-fixup byte of every data
               segment, every compared LE header field), the CLI on mutated EXE files, the walk's
               coverage; a build of HEAD with one static of the same name added to two modules.
+  CodeData  : two builds of HEAD whose ail/dllload.c is compiled for the small and for the flat
+              memory model (the flat one has the initial values of two local arrays in the code
+              segment): the values are data segments, not instructions of the function before
+              them; every other way of referring to them makes them code again.
   VsOriginal: data symbols against the original (needs the running Ghidra with FD2.LE).
   History   : commit pairs from git history, each side built from the commit's src/ and libs/ with
               this checkout's tools/fd2_build/build_fd2.py (the commits are older than the build
@@ -15,7 +19,7 @@
               recorded for these kinds of commits.
 
 Needs DOSBox-X and Watcom for builds the cache does not have yet.
-  python tools/code_compare/test_code_compare.py [-k Unit|Head|VsOriginal|History]
+  python tools/code_compare/test_code_compare.py [-k Unit|Head|StaticModules|CodeData|VsOriginal|History]
 """
 from __future__ import annotations
 
@@ -27,6 +31,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -34,8 +39,10 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(REPO / "tools" / "fd2_build"))
+sys.path.insert(0, str(REPO / "tools" / "compiler_id"))
 import code_compare as C  # noqa: E402
 import build_fd2  # noqa: E402
+import omf  # noqa: E402  (reads the module's object, independently of the linked EXE)
 
 shared_cache = C.shared_cache
 HISTORY_NS = "code_compare_history"
@@ -463,6 +470,261 @@ class StaticModules(unittest.TestCase):
                   if r is not None and r[0] == "S"}
             self.assertIn(k, at)
             self.assertNotIn(keys[1] if k == keys[0] else keys[0], at)
+
+
+# ---------------------------------------------------------------- data in the code object
+DLLLOAD = "ail/dllload.c"
+DLLLOAD_OBJ = "dllload.obj"
+
+
+def model_variant_build(sha: str, model: str) -> Path:
+    """Directory with FD2.EXE, fd2.map and dllload.obj of a build of commit sha whose
+    ail/dllload.c gets the memory-model option `model` (-ms or -mf) after its own options. With
+    -mf the C compiler puts the initial values of the module's local arrays in the code segment,
+    in front of its first function."""
+    script = REPO / "tools" / "fd2_build" / "build_fd2.py"
+    own = (build_fd2.file_cf(DLLLOAD) + " " + model).strip()
+    inputs = {"commit": sha, "addition": "%s: %s" % (DLLLOAD, own), "build script": script}
+    found = shared_cache.lookup("code_compare_variant", sha, inputs)
+    if found:
+        return found
+
+    def fill(dest: Path):
+        with tempfile.TemporaryDirectory(prefix="fd2-ccmodel-") as work:
+            tree = Path(work) / "tree"
+            tree.mkdir()
+            shared_cache.export_commit(sha, REPO, tree)
+            out = Path(work) / "build"
+            with mock.patch.dict(build_fd2.FILE_CF, {DLLLOAD: own}):
+                rc = build_fd2.build(out, with_map=True, gate=False, src=tree / "src",
+                                     libs=tree / "libs", timeout=600)
+            if rc:
+                raise RuntimeError("the %s variant did not build:\n" % model + (out / "out" / "build.out")
+                                   .read_text(encoding="latin-1", errors="replace")[-3000:])
+            for n, src in (("FD2.EXE", "FD2.EXE"), ("fd2.map", "fd2.map"),
+                           (DLLLOAD_OBJ, "obj/" + DLLLOAD_OBJ)):
+                shutil.copyfile(out / "out" / src, dest / n)
+
+    return shared_cache.store("code_compare_variant", sha, inputs, fill)
+
+
+class CodeData(unittest.TestCase):
+    """S / F: HEAD with ail/dllload.c compiled for the small / the flat memory model."""
+
+    @classmethod
+    def setUpClass(cls):
+        sha = shared_cache.resolve_commit("HEAD")
+        cls.sdir, cls.fdir = model_variant_build(sha, "-ms"), model_variant_build(sha, "-mf")
+        cls.S, cls.F = load(cls.sdir, "small"), load(cls.fdir, "flat")
+        # read from the object, not from the EXE: the bytes in front of the module's first symbol
+        o = omf.parse(cls.fdir / DLLLOAD_OBJ)
+        si = o.seg_index("_TEXT")
+        cls.lead = min(off for k, off, _ in o.publics if k == si)
+        cls.values = bytes(o.segs[si].data[:cls.lead])
+        F = cls.F
+        own = [n for n in F.functions if F.module_of[n] == DLLLOAD]
+        cls.first_fn = min(own, key=lambda n: F.functions[n][0])
+        cls.first = F.functions[cls.first_fn][0]
+        # the values: the fixup targets in the bytes in front of the module's first function
+        cls.t1, cls.t2 = [t for t in F.code_targets if cls.first - cls.lead <= t < cls.first]
+        cls.keys = ["%s.pre-%x" % (cls.first_fn, cls.first - t) for t in (cls.t1, cls.t2)]
+        cls.before = next(n for n, (lo, hi) in F.functions.items() if lo < cls.first == hi)
+        # the functions that refer to the values, from the fixup records alone
+        cls.readers = {}
+        for t in (cls.t1, cls.t2):
+            for s in F.sites[t]:
+                fn = next(n for n, (lo, hi) in F.functions.items() if lo <= s < hi)
+                cls.readers.setdefault(t, set()).add(fn)
+
+    def changed(self, change) -> C.Build:
+        """F read again after change(build) edited its fixups or bytes."""
+        B = load(self.fdir, "flat, changed")
+        change(B)
+        B.index()
+        return B
+
+    def test_values_in_front_of_the_module_are_data_segments(self):
+        F, S = self.F, self.S
+        self.assertEqual(self.lead, 8)
+        self.assertEqual(bytes(F.image.img[self.t1:self.first]), self.values)
+        self.assertEqual(self.values, bytes.fromhex("2020000020200000"))
+        self.assertTrue(C.AA.is_game_function(self.before), self.before)
+        self.assertTrue(set(F.code_data) >= {self.t1, self.t2})
+        self.assertFalse({self.t1, self.t2} & set(F.extra_starts))
+        self.assertEqual([F.data[k] for k in self.keys],
+                         [(self.t1, self.t2), (self.t2, self.first)])
+        self.assertEqual([F.names_at[t] for t in (self.t1, self.t2)], [[k] for k in self.keys])
+        self.assertEqual([F.module_of[k] for k in self.keys], [DLLLOAD, DLLLOAD])
+        for k, v in zip(self.keys, (self.values[:4], self.values[4:])):
+            self.assertEqual(F.data_token(k), (4, v, ()))
+        # the function before the module: its window still ends at the module's first function,
+        # no instruction of it lies in the values, and it is what it is in the small build
+        self.assertEqual(F.functions[self.before][1], self.first)
+        order = F.walk(self.before)
+        self.assertTrue(all(a + F.decode(a).size <= self.t1 or a >= self.first for a in order))
+        self.assertTrue(tokens_equal(S.function_tokens(self.before)[0],
+                                     F.function_tokens(self.before)[0]))
+        self.assertEqual(C.fingerprint(S.function_tokens(self.before)[0]),
+                         C.fingerprint(F.function_tokens(self.before)[0]))
+        self.assertFalse([r for r in C.coverage(F) if r[0] < self.first and r[1] > self.t1])
+        # the small build has them in the data object
+        self.assertFalse([k for k in S.data if k in self.keys])
+        self.assertEqual([t for t in S.code_data if S.module_of[S.names_at[t][0]] == DLLLOAD], [])
+
+    def test_code_data_of_both_builds_but_the_values_is_library_data(self):
+        for B in (self.S, self.F):
+            for t in B.code_data:
+                k = B.names_at[t][0]
+                if k in self.keys:
+                    continue
+                self.assertIn(".LIB(", B.module_of[k], k)
+                for s in B.sites[t]:        # and only library code refers to it
+                    fn = next(n for n, (lo, hi) in B.functions.items() if lo <= s < hi)
+                    self.assertIn(".LIB(", B.module_of[fn], (k, fn))
+        self.assertEqual([self.S.names_at[t] for t in self.S.code_data],
+                         [self.F.names_at[t] for t in self.F.code_data
+                          if self.F.names_at[t][0] not in self.keys])
+
+    def test_small_against_flat(self):
+        r = C.compare(self.S, self.F)
+        self.assertFalse(r.identical)
+        both = sorted(self.readers[self.t1] | self.readers[self.t2])
+        self.assertEqual(len(both), 2)
+        self.assertEqual(r.functions["different"], both, r.summary())
+        self.assertEqual(r.functions["only_old"] + r.functions["only_new"], [])
+        self.assertEqual(r.data["only_new"], sorted(self.keys))
+        self.assertEqual(r.data["only_old"], [])
+        self.assertNotIn(self.before, r.changed)
+        # each reader differs in the one instruction that reads its value
+        for t in (self.t1, self.t2):
+            (fn,) = self.readers[t]
+            (site,) = self.F.sites[t]
+            self.assertEqual([(a, k) for a, k in r.changed[fn]
+                              if not a <= site < a + self.F.decode(a).size], [])
+            self.assertEqual(len(r.changed[fn]), 1)
+
+    def test_changed_value_is_a_data_difference(self):
+        def flip(at):
+            def change(B):
+                B.image.img[at] ^= 0xFF
+            return change
+        (r1,), (r2,) = self.readers[self.t1], self.readers[self.t2]
+        r = C.compare(self.F, self.changed(flip(self.t1)))
+        self.assertEqual(r.functions["different"], [])
+        self.assertEqual(r.data["different"], [self.keys[0]])
+        self._affected(r, {r1}, {r2})
+        # the second value is also the symbol above the first one
+        r = C.compare(self.F, self.changed(flip(self.t2 + 3)))
+        self.assertEqual(r.functions["different"], [])
+        self.assertEqual(r.data["different"], [self.keys[1]])
+        self._affected(r, {r1, r2}, set())
+        self.assertTrue(C.compare(self.F, self.changed(lambda B: None)).identical)
+
+    def _affected(self, r, readers: set, others: set):
+        """The functions affected by data are the readers, plus those that refer to the function
+        in front of the values: the first value is the symbol above every address in it."""
+        got = set(r.functions["affected_by_data"])
+        self.assertTrue(readers <= got and not others & got, got)
+        for fn in got - readers:
+            below = {f[1][0] for t in self.F.function_tokens(fn)[0] for _, f in t[1]
+                     if f is not None and f[0] == "S"}
+            self.assertIn(self.before, below, fn)
+            self.assertEqual(r.data["different"], [self.keys[0]])
+
+    def _walked(self, pick):
+        """(address, capstone instruction) of the first walked instruction of F, in address
+        order, that pick(instruction, Dec) accepts and that holds no fixup."""
+        F = self.F
+        for a in sorted(F.walk_all()):
+            d = F.decode(a)
+            if F.fixups_in(a, a + d.size):
+                continue
+            ins = next(C.MD.disasm(d.bytes, a, 1))
+            if pick(ins, d):
+                return a, ins
+        self.fail("no such instruction")
+
+    def test_address_taken_makes_it_code(self):
+        """Each way of holding the address of the first value, added as one more fixup to it,
+        leaves it an extra start, walked as before: instructions of the function in front of
+        it, which run on over the second value, so that is no data either."""
+        F, t1, t2 = self.F, self.t1, self.t2
+        ia, ins = self._walked(lambda i, d: i.imm_size == 4 and d.rel is None
+                               and i.mnemonic in ("mov", "push"))
+        imm = ia + ins.imm_offset
+        la, lins = self._walked(lambda i, d: i.id == C.cx.X86_INS_LEA and i.disp_size == 4)
+        lea = la + lins.disp_offset
+        self.assertIsNone(F.decode(la).mem)
+        lo, hi = next(v for k, v in sorted(F.data.items())
+                      if F.seg_of.get(k, 0) != C.CODE_OBJ and v[1] - v[0] >= 4
+                      and not F.fixups_in(v[0], v[0] + 4) and not k.startswith("obj"))
+        table = next(ts for s in F.fix_sorted for ts in F.table_at(F.fix[s])[:1]
+                     if F.fix[s] != s and F.code_lo <= s < F.code_hi)
+        for why, site in (("immediate", imm), ("lea", lea), ("pointer in a data object", lo),
+                          ("jump table entry", table)):
+            def change(B, site=site):
+                B.image.fix[site] = t1
+            M = self.changed(change)
+            self.assertNotIn(t1, M.code_data, why)
+            self.assertIn(t1, M.extra_starts, why)
+            self.assertNotIn(t2, M.code_data, why)
+            self.assertFalse(set(self.keys) & set(M.data), why)
+            order = M.walk(self.before)
+            self.assertTrue(t1 in order and t2 in order, why)
+            self.assertEqual([t for t in M.code_data if t not in F.code_data], [], why)
+
+    def test_another_reader_keeps_it_data(self):
+        F, t1 = self.F, self.t1
+        a = next(a for a in sorted(F.walk_all())
+                 if F.decode(a).mem is not None and a + F.decode(a).mem in F.fix
+                 and F.fix[a + F.decode(a).mem] not in (t1, self.t2)
+                 and not F.code_lo <= F.fix[a + F.decode(a).mem] < F.code_hi)
+
+        def change(B):
+            B.image.fix[a + B.decode(a).mem] = t1
+        M = self.changed(change)
+        self.assertEqual(M.code_data, F.code_data)
+        self.assertEqual(len(M.sites[t1]), 2)
+
+    def test_target_inside_an_instruction_is_not_data(self):
+        """A reader of bytes inside a walked instruction: no data segment, an extra start as
+        before."""
+        F = self.F
+        (site,) = F.sites[self.t1]
+        a, _ = self._walked(lambda i, d: i.size >= 3)
+        self.assertNotIn(a + 1, F.sites)
+
+        def change(B):
+            B.image.fix[site] = a + 1
+        M = self.changed(change)
+        self.assertNotIn(a + 1, M.code_data)
+        self.assertIn(a + 1, M.extra_starts)
+        self.assertNotIn(self.t1, M.code_targets)
+
+    def test_reader_reached_only_by_decoding_data_does_not_count(self):
+        """The first value's bytes made MOV EAX,[x] with a fixup to an unwalked place x: when
+        every target is walked as code that instruction is one, but x is not data, because the
+        walk that decides starts at no target that is data."""
+        F, t1 = self.F, self.t1
+        # a place inside library data of the code object (a digit table of the CRT)
+        lo, hi = next(F.data[F.names_at[t][0]] for t in F.code_data
+                      if F.names_at[t][0] not in self.keys
+                      and F.data[F.names_at[t][0]][1] - t >= 16)
+        x = lo + 5
+        self.assertTrue(F.code_lo <= x < F.code_hi and x not in F.sites)
+
+        def change(B):
+            B.image.img[t1:t1 + 8] = bytes.fromhex("8b05000000009090")
+            B.image.fix[t1 + 2] = x
+        M = self.changed(change)
+        self.assertIn(t1, M.code_data)              # still only read by its own reader
+        self.assertNotIn(x, M.code_data)
+        self.assertIn(x, M.extra_starts)
+        # the instruction does count once its place is walked as code
+        with_all = self.changed(change)
+        with_all.extra_starts = list(with_all.code_targets)
+        self.assertTrue(with_all.accessed_only(x, with_all.walk_all()))
+        self.assertFalse(M.accessed_only(x, M.walk_all()))
 
 
 # ---------------------------------------------------------------- vs the original --------

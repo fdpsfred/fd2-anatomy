@@ -22,8 +22,8 @@ compared, so alignment padding after a function never counts:
   - RET, an indirect JMP, INT3, HLT, UD2 and a far JMP end the path; an indirect CALL and INT n go
     on with the next instruction.
   - Extra starts: every fixup target inside the function's window [entry, next code symbol) that
-    is not itself a fixup position and not an entry (code reached through a data pointer, the
-    cases of a switch).
+    is not itself a fixup position, not an entry and not data in the code object (code reached
+    through a data pointer, the cases of a switch).
   - Jump table: a fixup field whose target T in the code object is itself a fixup position; the
     table is the run of fixup positions T, T+4, ... and belongs to that instruction (Watcom places
     the table in the previous function's window, so it is never judged by where it lies).
@@ -41,6 +41,25 @@ Data segment (symbol of another object): its bytes up to the next symbol (the la
 of the object), plus a segment named obj<N>.head from the object's base to its first symbol;
 fixup positions in it are compared as targets, the same way. A function that refers to a segment
 that differs, in either way of writing a target, is listed as affected.
+
+Data in the code object (the C compiler puts the initial values of local arrays in front of a
+module's first function when it compiles for the flat memory model). A fixup target of the code
+object that is no entry and no fixup position is data, not an extra start, when
+  - every fixup to it is the displacement of a memory operand of a walked instruction other than
+    LEA: such an instruction reads or writes the bytes there and never yields their address, and
+    code is entered only by falling into it, by a branch or call (the walk covers both) or
+    through an address value, which is a fixup of another kind (an immediate, LEA, a pointer in
+    data); and
+  - no walked instruction covers it.
+The walk that decides this starts at every entry and at every fixup target that is not data by
+this rule, so an instruction reached only by decoding what the rule calls data does not count (a
+target the rule leaves an extra start is walked, as code that a pointer may enter). Each data
+target starts a data segment of the code object, up to the next one, the next code symbol, the
+next extra start or the next walked instruction. It is keyed <next code symbol>.pre-<distance to
+it in hex> (obj1.end stands in after the last symbol) and is compared and named as a target like
+any other data segment, also by the function whose window it lies in. Windows stay as they are:
+the CRT's start-up routine jumps over data of its own, so code of a function may follow data in
+its window.
 
 Names on one side only: paired as a rename when their content hash, computed without any symbol
 name, is unique among the one-sided names of that kind on both sides. Unpaired ones are added /
@@ -71,7 +90,8 @@ Usage
   `base:BRANCH`, the mainline commit this checkout is based on (merge-base of HEAD and main /
   BRANCH); or a git commit. Commit builds are taken from tools/shared_cache (mainline_build).
   compare exit: 0 = everything the same, 1 = something differs, 2 = cannot judge.
-  coverage lists the non-zero bytes of the code object no walk and no fixup position reaches.
+  coverage lists the non-zero bytes of the code object no walk, no fixup position and no data
+  segment of the code object covers.
 """
 from __future__ import annotations
 
@@ -184,8 +204,10 @@ def target_of(objs, sorted_addrs, names_at, t: int):
 
 class Dec:
     """One decoded instruction: size, bytes, the relative-branch field (offset, size) and target,
-    the control kind, and whether it is a CALL (direct or indirect)."""
-    __slots__ = ("size", "bytes", "rel", "target", "kind", "call")
+    the control kind, whether it is a CALL (direct or indirect), and mem: the offset of the
+    4-byte displacement of its memory operand (None when it has none, and for LEA, whose memory
+    operand is an address computation and not an access)."""
+    __slots__ = ("size", "bytes", "rel", "target", "kind", "call", "mem")
 
 
 def module_key(text: str) -> str:
@@ -226,9 +248,15 @@ class Build:
         self.objs = self.image.objs
         if len(self.objs) < 1:
             raise CompareError("%s: no objects" % exe)
+        self.index()
+
+    def index(self):
+        """Read the map and index the image's fixups (again, after image.fix was changed)."""
+        self.cache = {}
+        self.code_data = []
         self._read_map()
         self._index_fixups()
-        self.cache = {}
+        self._place_code_data()
 
     # -------------------------------------------------- map
     def _read_map(self):
@@ -304,9 +332,84 @@ class Build:
     def _index_fixups(self):
         self.fix = self.image.fix
         self.fix_sorted = sorted(self.fix)
-        self.extra_starts = sorted({t for t in self.fix.values()
-                                    if self.code_lo <= t < self.code_hi
-                                    and t not in self.fix and t not in self.entries})
+        self.sites = {}               # fixup target -> its fixup positions, ascending
+        for s in self.fix_sorted:
+            self.sites.setdefault(self.fix[s], []).append(s)
+        # every fixup target of the code object that is no entry and no fixup position: code
+        # (extra_starts) or data (code_data); _place_code_data tells them apart, and indexing
+        # the fixups again on their own keeps what it told
+        self.code_targets = sorted(t for t in self.sites
+                                   if self.code_lo <= t < self.code_hi
+                                   and t not in self.fix and t not in self.entries)
+        data = set(self.code_data)
+        self.extra_starts = [t for t in self.code_targets if t not in data]
+
+    def walk_all(self) -> set:
+        """Addresses of the instructions some function's walk reaches. One pass with a shared
+        `seen` gives the union: walks differ only in following a branch to their own entry, and
+        every entry is a start here."""
+        seen = set()
+        for fn in self.functions:
+            self.walk(fn, seen)
+        return seen
+
+    def accessed_at(self, s: int, walked) -> bool:
+        """Whether the fixup position s is the displacement of a memory operand of an instruction
+        of `walked` other than LEA."""
+        return any(a in walked and self.decode(a).mem == s - a
+                   for a in range(s - MAX_INSN + FIXUP_SIZE, s))
+
+    def accessed_only(self, t: int, walked: set) -> bool:
+        """Whether every fixup to t is accessed_at()."""
+        return all(self.accessed_at(s, walked) for s in self.sites[t])
+
+    def _place_code_data(self):
+        """Tell the data among code_targets (the module docstring's rule) and add its segments
+        to data and to the names a target is written with."""
+        # only shrinks: first the targets no fixup of another kind refers to when every target
+        # is walked as code, then what still holds once the walk starts at none of them
+        data = {t for t in self.code_targets if all(self.code_lo <= s < self.code_hi
+                                                    for s in self.sites[t])}
+        if data:
+            self.extra_starts = list(self.code_targets)
+            data = {t for t in data if self.accessed_only(t, self.walk_all())}
+        walked = set()
+        while data:
+            self.extra_starts = [t for t in self.code_targets if t not in data]
+            walked = self.walk_all()
+            keep = {t for t in data if self.accessed_only(t, walked)
+                    and not any(a in walked and a + self.decode(a).size > t
+                                for a in range(t - MAX_INSN + 1, t + 1))}
+            if keep == data:
+                break
+            data = keep
+        self.extra_starts = [t for t in self.code_targets if t not in data]
+        self.code_data = sorted(data)
+        if not data:
+            return
+        entries, order = sorted(self.entries), sorted(walked)
+        for t in self.code_data:
+            ends = [self.code_hi]
+            for seq in (entries, self.code_data, order, self.extra_starts):
+                i = bisect.bisect_right(seq, t)
+                if i < len(seq):
+                    ends.append(seq[i])
+            i = bisect.bisect_right(entries, t)
+            nxt = self.names_at[entries[i]][0] if i < len(entries) else "obj%d.end" % CODE_OBJ
+            key = "%s.pre-%x" % (nxt, (entries[i] if i < len(entries) else self.code_hi) - t)
+            if key in self.addr:
+                raise CompareError("map %s: the name %s is taken" % (self.mapf, key))
+            self.data[key] = (t, min(ends))
+            self.addr[key] = t
+            self.seg_of[key] = CODE_OBJ
+            self.module_of[key] = self.module_of.get(nxt)
+            self.names_at[t] = [key]
+        self.sorted_addrs = sorted(self.names_at)
+
+    def in_code_data(self, t: int) -> bool:
+        """Whether t lies in a data segment of the code object."""
+        i = bisect.bisect_right(self.code_data, t) - 1
+        return i >= 0 and t < self.data[self.names_at[self.code_data[i]][0]][1]
 
     def fixups_in(self, lo: int, hi: int):
         return fixups_in(self.fix_sorted, lo, hi)
@@ -349,13 +452,16 @@ class Build:
         d = Dec()
         data = bytes(self.image.img[a:a + MAX_INSN])
         it = list(MD.disasm(data, a, 1))
-        d.rel, d.target, d.call = None, None, False
+        d.rel, d.target, d.call, d.mem = None, None, False, None
         if not it:
             d.size, d.bytes, d.kind = 1, data[:1], "bad"
             self.cache[a] = d
             return d
         ins = it[0]
         d.size, d.bytes = ins.size, bytes(ins.bytes)
+        if (ins.disp_size == FIXUP_SIZE and ins.id != cx.X86_INS_LEA
+                and any(o.type == cx.X86_OP_MEM for o in ins.operands)):
+            d.mem = ins.disp_offset
         if cs.CS_GRP_BRANCH_RELATIVE in ins.groups:
             d.rel = (ins.imm_offset, ins.imm_size)
             d.target = ins.operands[0].imm & 0xFFFFFFFF
@@ -380,12 +486,12 @@ class Build:
         """Whether the walk for the function at `entry` goes on at the branch / call target t."""
         return self.code_lo <= t < self.code_hi and (t not in self.entries or t == entry)
 
-    def walk(self, fn: str) -> list:
-        """Addresses of the instructions walked for fn, in walk order."""
+    def walk(self, fn: str, seen: set | None = None) -> list:
+        """Addresses of the instructions walked for fn, in walk order (walk_from's `seen`)."""
         entry, wend = self.functions[fn]
         starts = [entry] + self.extra_starts[bisect.bisect_left(self.extra_starts, entry):
                                              bisect.bisect_left(self.extra_starts, wend)]
-        return self.walk_from(entry, starts)
+        return self.walk_from(entry, starts, seen)
 
     def walk_from(self, entry: int, starts, seen: set | None = None) -> list:
         """Addresses walked from `starts` (in this order) for the function at `entry`, in walk
@@ -432,8 +538,9 @@ class Build:
         def form(t):
             # only a target inside the function's own window is an offset from the entry: a body
             # piece the walk followed into another function's window (a shared tail) moves with
-            # that window, and its symbol writings stay the same when only that function changes
-            if entry <= t < wend:
+            # that window, and its symbol writings stay the same when only that function changes.
+            # Data in the window is named, so the function is found as affected when it differs
+            if entry <= t < wend and not self.in_code_data(t):
                 return ("@", t - entry)
             return self.target(t)
 
@@ -725,7 +832,8 @@ def compare(A: Build, B: Build) -> Result:
 # ---------------------------------------------------------------- coverage ---------------
 def coverage(B: Build) -> list:
     """[(lo, hi, window symbol, bytes)]: non-zero runs of the code object that no walked
-    instruction of any function and no fixup position covers."""
+    instruction of any function, no fixup position and no data segment of the code object
+    covers."""
     cov = bytearray(B.code_hi - B.code_lo)
     for fn in B.functions:
         for a in B.walk(fn):
@@ -736,6 +844,9 @@ def coverage(B: Build) -> list:
         for x in range(s, s + 4):
             if B.code_lo <= x < B.code_hi:
                 cov[x - B.code_lo] = 1
+    for t in B.code_data:                       # compared as data segments
+        lo, hi = B.data[B.names_at[t][0]]
+        cov[lo - B.code_lo:hi - B.code_lo] = b"\1" * (hi - lo)
     out, a = [], B.code_lo
     img = B.image.img
     while a < B.code_hi:

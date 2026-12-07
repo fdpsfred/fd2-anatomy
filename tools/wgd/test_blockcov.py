@@ -1,10 +1,13 @@
 """Tests for the block-coverage build (blockcov.py).
 
-    python tools/wgd/test_blockcov.py [-k UnitHandler|UnitStarts|BuildChecks|UnitChanged|Live]
+    python tools/wgd/test_blockcov.py [-k UnitHandler|UnitStarts|FlatModule|BuildChecks|UnitChanged|Live]
 
 Every run builds the reference and the coverage build afresh (blockcov.build(), needs DOSBox-X and
 Watcom). Live also runs a short case (the CH01 battle-start save, load and one Esc) on the
 coverage build into an emptied workspace/wgd/test_blockcov/; nothing is assumed to exist there.
+FlatModule reads a build of HEAD whose ail/dllload.c is compiled for the flat memory model (the
+variant build of tools/code_compare/test_code_compare.py, kept in the shared cache): data in the
+code segment, in a game function's window.
 
 What the tool produces is checked against data it does not use where there is such data: the
 init routine and the handler are the very assembled machine code, run under the Unicorn
@@ -56,9 +59,10 @@ def setUpModule():
     BUILT["info"] = B.load_info()
 
 
-def fresh(which: str) -> B.CC.Build:
-    """A Build of the same files whose image and fixups a test may change."""
-    b = copy.copy(BUILT[which])
+def fresh(which) -> B.CC.Build:
+    """A Build of the same files (BUILT's name for one, or a Build) whose image and fixups a
+    test may change."""
+    b = copy.copy(BUILT[which] if isinstance(which, str) else which)
     b.image = copy.copy(b.image)
     b.image.img = bytearray(b.image.img)
     b.fix = dict(b.fix)
@@ -327,6 +331,131 @@ class UnitStarts(unittest.TestCase):
         self.assertEqual(C.addr[lay["base_function"]], lay["base"])
         for k, name in BUILT["plan"]["refs"]:
             self.assertEqual(C.fix[covt + k], covt + lay[name], name)
+
+
+class FlatModule(unittest.TestCase):
+    """check_unreached on data in a game function's window: the two initial values in front of
+    the first function of ail/dllload.c compiled for the flat memory model."""
+
+    @classmethod
+    def setUpClass(cls):
+        import test_code_compare as V           # tools/code_compare/ is on the path (blockcov)
+        cls.dir = V.model_variant_build(V.shared_cache.resolve_commit("HEAD"), "-mf")
+        cls.R = R = B.CC.Build(cls.dir / "FD2.EXE", cls.dir / "fd2.map")
+        cls.map = (cls.dir / "fd2.map").read_text(encoding="latin-1")
+        cls.st = B.block_starts(R)
+        cls.module = V.DLLLOAD
+        own = [n for n in R.functions if R.module_of[n] == V.DLLLOAD]
+        cls.first = min(R.functions[n][0] for n in own)
+        # the fixup targets between the last instruction of the game function in front of the
+        # module and the module's first function
+        before = next(n for n, (lo, hi) in R.functions.items() if lo < cls.first == hi)
+        last = max(B.function_blocks(R, before)[1])
+        cls.values = [t for t in R.code_targets if last < t < cls.first]
+
+    def starts_after(self, change):
+        """(Build, block starts) of the flat build after change(build) edited it."""
+        R = fresh(self.R)
+        change(R)
+        R.fix_sorted = sorted(R.fix)
+        R.code_targets = sorted(t for t in set(R.fix.values()) if R.code_lo <= t < R.code_hi
+                                and t not in R.fix and t not in R.entries)
+        return R, B.block_starts(R)
+
+    def site_of(self, pick) -> int:
+        """The field pick(instruction) names in the first walked instruction of a game function
+        (address order) for which it names one and that holds no fixup."""
+        R = self.R
+        for fn in sorted(self.st["functions"], key=lambda n: self.st["entries"][n]):
+            for a in B.function_blocks(R, fn)[1]:
+                d = R.decode(a)
+                if R.fixups_in(a, a + d.size):
+                    continue
+                off = pick(next(B.CC.MD.disasm(d.bytes, a, 1)))
+                if off is not None:
+                    return a + off
+        self.fail("no such instruction")
+
+    def test_values_read_in_place_are_allowed(self):
+        R, st = self.R, self.st
+        found = {a: (fn, sites) for a, fn, sites in st["unreached"]}
+        self.assertTrue(set(self.values) <= set(found))
+        game = set(st["functions"])
+        for a in self.values:
+            fn, sites = found[a]
+            self.assertIn(fn, game)
+            self.assertEqual(R.functions[fn][1], self.first)
+            self.assertEqual(len(sites), 1)
+            # the reader is no game function: its own function is walked for the check
+            reader = next(n for n, (lo, hi) in R.functions.items() if lo <= sites[0] < hi)
+            self.assertNotIn(reader, game)
+            self.assertEqual(R.module_of[reader], self.module)
+        self.assertEqual(bytes(R.image.img[self.values[0]:self.first]),
+                         bytes.fromhex("2020000020200000"))
+        B.check_unreached(R, st, self.map)
+        # no block start in them, and the game function in front has the starts it has without
+        self.assertFalse([a for a in st["owners"] if self.values[0] <= a < self.first])
+        fn = found[self.values[0]][0]
+        small = BUILT["starts"]["functions"][fn]
+        self.assertEqual([a - st["entries"][fn] for a in st["functions"][fn]],
+                         [a - BUILT["R"].functions[fn][0] for a in small])
+
+    def test_address_taken_refused(self):
+        t = self.values[0]
+        imm = self.site_of(lambda i: i.imm_offset if i.imm_size == 4 and i.mnemonic in ("mov", "push")
+                           else None)
+        lea = self.site_of(lambda i: i.disp_offset if i.id == B.CC.cx.X86_INS_LEA and i.disp_size == 4
+                           else None)
+        R = self.R
+        lo = next(v[0] for k, v in sorted(R.data.items())
+                  if R.seg_of.get(k, 0) > B.CODE_OBJ and v[1] - v[0] >= 4
+                  and not R.fixups_in(v[0], v[0] + 4))
+        for why, site in (("immediate", imm), ("lea", lea), ("pointer in a data object", lo)):
+            def change(M, site=site):
+                M.fix[site] = t
+            M, st = self.starts_after(change)
+            with self.assertRaisesRegex(B.BlockError, "0x%X in the window .* reached by no walk" % t,
+                                        msg=why):
+                B.check_unreached(M, st, self.map)
+        # as an entry of a jump table that a game function indexes it is walked: a block start
+        fn, table = next((fn, ts) for fn in sorted(self.st["functions"])
+                         for a in B.function_blocks(R, fn)[1]
+                         for s in R.fixups_in(a, a + R.decode(a).size) if R.fix[s] != s
+                         for ts in R.table_at(R.fix[s])[:1])
+
+        def change(M):
+            M.fix[table] = t
+        M, st = self.starts_after(change)
+        self.assertIn(fn, st["owners"][t])
+        self.assertNotIn(t, [a for a, _, _ in st["unreached"]])
+
+    def test_reader_must_be_walked(self):
+        """The reader's function made to return at once: the reading instruction is not reached
+        by the walk of its function, so what the fixup refers to is not known to be data."""
+        R = self.R
+        (site,) = R.sites[self.values[1]]
+        reader = next(n for n, (lo, hi) in R.functions.items() if lo <= site < hi)
+
+        def change(M):
+            e = M.functions[reader][0]
+            M.image.img[e] = 0xC3
+            M.invalidate(e, e + 1)
+        M, st = self.starts_after(change)
+        with self.assertRaisesRegex(B.BlockError, "0x%X in the window" % self.values[1]):
+            B.check_unreached(M, st, self.map)
+
+    def test_one_more_reader_allowed(self):
+        """A game function's instruction that reads a variable made to read the first value."""
+        R, t = self.R, self.values[0]
+        fn = min(self.st["functions"], key=lambda n: self.st["entries"][n])
+        a = next(a for a in B.function_blocks(R, fn)[1]
+                 if R.decode(a).mem is not None and a + R.decode(a).mem in R.fix)
+
+        def change(M):
+            M.fix[a + M.decode(a).mem] = t
+        M, st = self.starts_after(change)
+        self.assertEqual(len(next(s for x, _, s in st["unreached"] if x == t)), 2)
+        B.check_unreached(M, st, self.map)
 
 
 class BuildChecks(unittest.TestCase):
