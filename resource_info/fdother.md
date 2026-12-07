@@ -106,28 +106,29 @@ ending 序列 loop `for(i=0..4) load("FDOTHER", i+0x45)` → FDOTHER idx **0x45.
 ## Table/LUT-driven idx（immediate-search 掃不到）
 
 dead 判定不能只掃「callsite 50 instruction 內的 immediate」——那會漏掉用查表分派的
-載入。共有 6 張 idx 表把 FDOTHER entry index 餵給 `fd2_load_dat_resource`：3 張全域表，
-外加施法 cinematic `fd2_play_spell_cast_sequence @ 0x2A6BD` 內的 3 張 function-local `const`
+載入。共有 6 張 idx 表把 FDOTHER entry index 餵給 `fd2_load_dat_resource`：2 張全域表、
+召喚函式 `fd2_execute_summon_spell_cast` 的 1 張 function-local 表，外加施法 cinematic
+`fd2_play_spell_cast_sequence @ 0x2A6BD` 內的 3 張 function-local `const`
 表（原版由 .rodata 拷到 stack 後 byte-index），表內 idx 皆 live：
 
 | 表 | 內容 idx | dispatcher | 索引方式 / 用途 |
 |---|---|---|---|
 | `data_fd2_chapter_intro_panel_resource_idx_per_metadata_category_table @ 0x526D7` | 0x0B / 0x3D / 0x3E | `fd2_chapter_transition_menu @ 0x2CAD7` | `table[bCategory]`（0/1/2）story 章 intro panel |
-| `data_fd2_battle_summon_spell_sfx_bank_index_table @ 0x5255B` | 0x5B / 0x5C / 0x5D / 0x5E | `fd2_execute_summon_spell_cast @ 0x27FC9` | `table[spell_id-0x20]`（spell 0x20..0x23）召喚系 SFX bank |
+| `sfx_bank_index[4]`（function-local，初值 @ 0x5255B） | 0x5B / 0x5C / 0x5D / 0x5E | `fd2_execute_summon_spell_cast @ 0x27FC9` | `table[spell_id-0x20]`（spell 0x20..0x23）召喚系 SFX bank |
 | `data_fd2_audio_figani_sfx_bank_fdother_index_lut @ 0x525D6` | 0x30..0x35 | `fd2_load_figani_sfx_bank @ 0x2BC9A`（3 caller）| `lut[sfx_id_byte-1]` FIGANI 動畫 SFX bank |
 | `intro_sfx_bank[10]`（function-local） | 0x52..0x5A | `fd2_play_spell_cast_sequence @ 0x2A6BD` | `table[spell_id]`（spell 0..9）施法前奏 SFX bank |
 | `player_team_sprite_id[9]`（function-local） | 含 0x12/0x13/0x1A/0x27/0x16/0x18/0x20/**0x25**/0x1C | 同上（`caster->team != 0`） | `table[spell_id]` 我方施法者底座 sprite |
 | `enemy_team_sprite_id[10]`（function-local） | 含 0x14/0x15/0x1B/**0x2B**/0x17/0x19/0x21/**0x26**/0x1E/**0x2C** | 同上（`caster->team == 0`） | `table[spell_id]` 敵方施法者底座 sprite |
 
 過去因只做 immediate-search 而被誤判為 dead、實為 table-driven live 的 idx 共 17 個：
-先前經 3 張全域表回收 8 個（0x3D / 0x3E / 0x5B / 0x5D / 0x31 / 0x33 / 0x34 / 0x35），
+經前 3 張表回收 8 個（0x3D / 0x3E / 0x5B / 0x5D / 0x31 / 0x33 / 0x34 / 0x35），
 再經上述 3 張 function-local 表回收 9 個（0x25 / 0x26 / 0x2B / 0x2C / 0x52 / 0x53 / 0x55 / 0x56 / 0x57）。
 
 ## Dead idx：3 個真 dead（另 9 個曾誤判、已回收）
 
 以 `src/` 全檔窮舉每一個 `fd2_load_dat_resource(FDOTHER, …)` 載入點（61 處）+ 每一張餵
-FDOTHER index 的表（3 張全域 dispatch 表 + 施法 cinematic 的 function-local 表），取代舊的
-binary immediate-search（掃「callsite 50 指令內 immediate」+ 排除 3 張全域表）。結論：**只有
+FDOTHER index 的表（2 張全域 dispatch 表 + 召喚函式與施法 cinematic 的 function-local 表），取代舊的
+binary immediate-search（掃「callsite 50 指令內 immediate」+ 排除前 3 張表）。結論：**只有
 3 個 idx 真的無任何載入路徑**。舊 KB 的「12 confirmed dead」其中 9 個是誤判——它們由
 `fd2_play_spell_cast_sequence @ 0x2A6BD`（基礎攻擊法術 cinematic）以 `table[spell_id]` 載入，
 表是函數內的 `const` 陣列（原版由 .rodata REP MOVSD 拷到 stack 後 byte-index），既非 literal

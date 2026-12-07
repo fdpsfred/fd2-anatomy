@@ -177,7 +177,7 @@ void fd2_chapter_event_handler_32__ch22_sara_recruit(uint32 event_arg)
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_33__ch22_teleport_staff_drop(uint32 stepping_char_id)
 {
-    drop_record drop_entry[1] = { { DROP_ITEM, 0x0065 } };
+    drop_record drop_entry[1] = { { DROP_ITEM, ITEM_TELEPORT_STAFF } };
 
     fd2_process_battle_drop_entries(stepping_char_id, 1, (uint32)drop_entry);
 
@@ -395,7 +395,7 @@ void fd2_chapter_event_handler_36__ch24_cinematic(uint32 event_arg)
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_37__ch25_first_time(uint32 event_arg)
 {
-    drop_record drop_entry[1] = { { DROP_ITEM, 0x000B } };
+    drop_record drop_entry[1] = { { DROP_ITEM, ITEM_FLAME_DRAGON_SWORD } };
 
     if (event_arg == 0 &&
         *(uint8 *)((uint32)data_fd2_field_map_tile_event_consumed_flags_ptr) == 0) {

@@ -102,7 +102,7 @@
 
 `fd2_chapter_27_end @ 0x000250CC`（920 B）— GOOD / BAD ENDING fork：
 
-1. 從 `data_fd2_chapter_ch27_end_scene_char_pos_x_table` / `_char_pos_y_table`（各 byte[16] @ 0x52306/0x52316）讀位置（char 0..0xF）；另讀 1-byte `data_fd2_chapter_ch27_end_scene_bad_path_status_flicker_char_idx` @0x52326（BAD 結局路徑用作 status-effect flicker 的角色索引，非 facing 表）
+1. 從 `data_fd2_chapter_ch27_end_scene_char_pos_x_table` / `_char_pos_y_table`（各 byte[16] @ 0x52306/0x52316）讀位置（char 0..0xF）；另有一個元素的區域陣列，初值 1 在 0x52326（BAD 結局路徑用作 status-effect flicker 的角色索引，非 facing 表）
 2. **Revive all**：`chars[0..0xF].bFlags = 0`（16 chars 復活）
 3. `fd2_setup_chars_and_camera_for_intro(0xF, 0, 9, 8)`
 4. `fd2_display_dialog_scene(page=8)` + `fd2_cutscene_event_trigger(0x52)`

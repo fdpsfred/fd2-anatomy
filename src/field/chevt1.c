@@ -1830,7 +1830,7 @@ void fd2_chapter_event_handler_26__ch15_dialog(uint32 event_arg)
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_27__ch15_eye_gem_drop(uint32 stepping_char_id)
 {
-    drop_record drop_entry[1] = { { DROP_ITEM, 0x00D3 } };
+    drop_record drop_entry[1] = { { DROP_ITEM, ITEM_LIGHT_EYE } };
 
     fd2_process_battle_drop_entries(stepping_char_id, 1, (uint32)drop_entry);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0xB, SCREEN_BASE, SCREEN_PITCH,
@@ -1933,7 +1933,7 @@ void fd2_chapter_event_handler_28__ch17_dialog_with_state(uint32 event_arg)
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_29__ch17_eye_gem_drop(uint32 stepping_char_id)
 {
-    drop_record drop_entry[1] = { { DROP_ITEM, 0x00D5 } };
+    drop_record drop_entry[1] = { { DROP_ITEM, ITEM_ICE_EYE } };
 
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 3, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);

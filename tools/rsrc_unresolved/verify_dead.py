@@ -75,11 +75,10 @@ def main():
     for f, idx in sorted(set(nonlits)):
         print(f"   {idx:52s} [{f}]")
 
-    # The 3 idx-dispatch tables that feed FDOTHER indices (from fdother.md), read
-    # their actual initialiser values straight out of the table .c sources.
+    # The idx-dispatch tables that feed FDOTHER indices (from fdother.md), read
+    # their actual initialiser values straight out of the .c sources.
     tbl_names = [
         "data_fd2_chapter_intro_panel_resource_idx_per_metadata_category_table",
-        "data_fd2_battle_summon_spell_sfx_bank_index_table",
         "data_fd2_audio_figani_sfx_bank_fdother_index_lut",
     ]
     tbl_vals = {}
@@ -90,6 +89,15 @@ def main():
             if m:
                 vals = [int(x, 0) for x in re.findall(r"0x[0-9a-fA-F]+|\d+", m.group(1))]
                 tbl_vals[name] = vals
+    # the summon SFX bank indices are the initial value of a local array of
+    # fd2_execute_summon_spell_cast (the original keeps them at 0x5255B)
+    txt = (REPO / "src" / "spell" / "spellcin.c").read_text(encoding="utf-8", errors="replace")
+    m = re.search(r"uint8\s+sfx_bank_index\[4\]\s*=\s*\{([^}]*)\}", txt)
+    if m:
+        tbl_vals["fd2_execute_summon_spell_cast:sfx_bank_index"] = [
+            int(x, 0) for x in re.findall(r"0x[0-9a-fA-F]+|\d+", m.group(1))]
+    else:
+        print("   !! sfx_bank_index not found in src/spell/spellcin.c")
     print("\nidx-dispatch table values (feed FDOTHER index):")
     all_tbl = set()
     for name, vals in tbl_vals.items():

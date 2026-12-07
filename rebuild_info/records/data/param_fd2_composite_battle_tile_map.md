@@ -66,7 +66,7 @@ followups.tsv 沒有分派給本單位的事項。其他紀錄「交出的事項
 - 給 rest_rsrc_rsrc：`fd2_load_chapter_background_layers` 的背景寬 0x10660 `MOV EDI,0x1ce`（`src/rsrc/rsrc.c` 第 99 行）寫 PARALLAX_BG_WIDTH_CH18_CH28，0x10701、0x10718 `MOV EDI,0x198`（第 123、127 行）寫 PARALLAX_BG_WIDTH_CH22_CH23；EDI 在 0x10738 乘高配置緩衝區、在 0x10767、0x10799 當解壓的目的列距，與 0x12018／0x1201F 合成時的來源列距是同一個量。依據：00010660, 00010701, 00010718, 00010738, 00010767, 00010799
 - 給逐函式改寫：`src/gfx/rndscene.c` fd2_composite_battle_tile_map 的函式標頭（plate 由它產生）「confirmed by all 22 callers which pass (ws, 456, 13, 8, origin_x, origin_y)」要改成 22 個呼叫函式中多數傳入 BATTLE_VIEW_COLS × BATTLE_VIEW_ROWS，走路與震動畫面傳入多一列或多一欄；「src_stride = 0x1CE (0x11/0x1B) or 0x198 (others)」可改為引用 `enum parallax_bg_width`。本單位不動函式標頭。依據：00012fd1, 000130cf, 0001343d, 00024b69, 00012018, 0001201f
 - 給 object2_00053a81：本單位的 27 個 `fd2_composite_battle_tile_map` 呼叫點改寫成該單位 `enum battle_view_tiles` 的 BATTLE_VIEW_COLS、BATTLE_VIEW_ROWS（含 `+ 1` 的形式），本單位不另外宣告；該單位若改名、改值或改宣告位置，本單位的套用要跟著重看。依據：00011c20, 00011bc1, 00011cd4, 00011cd6
-- 給 object2_000514ca（或之後整理 `src/table/btltab.c` 的票）：`const uint32 data_fd2_battle_view_window_width_tiles = 13;` 與 `..._height_tiles = 8;` 的初值可以寫成 BATTLE_VIEW_COLS、BATTLE_VIEW_ROWS（資料 byte 不變），表明它們與呼叫端推入的格數是同一個量。依據：00012715-00012724, 00013363-00013374
+- 給 object2_000514ca（或之後整理 `src/table/btltab.c` 的票）：`data_fd2_battle_view_window_width_tiles`（13）與 `data_fd2_battle_view_window_height_tiles`（8）的初值可以寫成 BATTLE_VIEW_COLS、BATTLE_VIEW_ROWS（資料 byte 不變），表明它們與呼叫端推入的格數是同一個量。依據：00012715-00012724, 00013363-00013374
 
 ## 套用
 

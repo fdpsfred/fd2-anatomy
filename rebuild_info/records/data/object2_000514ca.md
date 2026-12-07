@@ -81,7 +81,7 @@
 
 ### 6a. 沒有寫入而不加 `const` 的三個純量
 
-0x51A87 `data_fd2_battle_view_window_width_tiles`、0x51A8B `data_fd2_battle_view_window_height_tiles`、0x51A93 `data_fd2_graphics_forced_tile_anim_frame` 在原版沒有任何寫入，但在 src/ 宣告成不帶 `const` 的 `uint32`，是「遊戲端沒有寫入的資料一律 `const`」的例外（`rebuild_info/src_conventions.md`「全域的型別」）。依據：
+0x51A87 `data_fd2_battle_view_window_width_tiles`、0x51A8B `data_fd2_battle_view_window_height_tiles`、0x51A93 `data_fd2_graphics_forced_tile_anim_frame` 在原版沒有任何寫入，但在 src/ 宣告成不帶 `const` 的 `uint32`，是「遊戲端沒有寫入的資料一律 `const`」的例外（`rebuild_info/src_conventions.md`「唯讀資料的 `const` 與擺放」）。依據：
 
 - 三個都在資料物件、夾在會被寫入的全域之間（0x51A83 游標疊圖模式、0x51A8F 待處理事件），每個讀者都以 `[絕對位址]` 的 dword 運算元直接讀（0x1271A `ADD EAX,[0x51A87]`、0x1273B `ADD EAX,[0x51A8B]`、0x12106 `CMP dword ptr [0x51A93],-1`）。原版的編譯器把不是陣列的 `const` 物件放進程式碼段，所以原始碼中它們不是 `const` 純量；它們是純量（讀取不帶索引），也不會是陣列。
 - 0x51A93 另有一項：`fd2_composite_battle_tile_map` 留著與 −1 的比較與走不到的分支（0x12106-0x1210D、0x1215A-0x1215F）。WPP386 會把同一個模組中定義的 `const` 純量折進指令：src/ 把它宣告成 `const` 時，這段比較與分支整個消失；不加 `const` 才編出原版的指令。

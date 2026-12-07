@@ -34,7 +34,7 @@ src/：
     * indexed read, mirroring the machine code's MOVSD-to-stack). The index is
     * spell_id % 8: the bit position inside one byte of spells_known_bitmap. */
    ```
-2. `src/include/spell.h`：在 `/* ---- globals ---- */` 段、`extern const uint32 data_fd2_battle_summon_spell_sfx_bank_index_table;` 那一行之後、空行與 `data_fd2_battle_spell_handler_table` 之前，加一行：
+2. `src/include/spell.h`：在 `/* ---- globals ---- */` 段、`data_fd2_battle_spell_handler_table` 之前，加一行：
    ```
    extern const uint8 data_fd2_battle_spell_bit_mask_lookup_table[8];     /* 0x52024  = {1,2,4,...,0x80}: 1 << bit index, read by fd2_grant_spell_to_char */
    ```

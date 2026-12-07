@@ -5,7 +5,7 @@
 | 檔案 | 內容 |
 | --- | --- |
 | `draft_units.py` | 依封閉事實排出單位清單的草稿（每筆待認領的紀錄與每個 Ghidra 項目各有一個落點），並列出基礎詞彙判斷者要看的值 |
-| `plan.py` | 每次啟動 workflow 前執行：依編排者的單位清單與 key 清單，為每個單位列出候選紀錄、Ghidra 面的項目、struct 位移彙整與分派的後續事項，列出還沒有單位涵蓋的紀錄、Ghidra 項目與 `uint32` 全域，寫出 workflow 載入的資料檔 |
+| `plan.py` | 每次啟動 workflow 前執行：依編排者的單位清單與 key 清單，為每個單位列出候選紀錄、Ghidra 面的項目、struct 位移彙整與分派的後續事項，列出還沒有單位涵蓋的紀錄、Ghidra 項目與 `uint32` 全域（已有型別列、或標籤的處置是 `對應` 的不算），寫出 workflow 載入的資料檔。已 commit 的單位都要在單位清單中，否則停下；紀錄檔已被之後的 commit 刪除的單位（它設計的程式碼已不在 src/）不算 |
 | `design.wf.js` | 第 2 階段的 workflow：每個單位設計 → 審核（退回時交回設計者，最多 3 輪）→ 套用（單一佇列）；Ghidra 卡死時等套用者停下再重啟；可分批（`limit`）、重看已 commit 的單位（`redo`），有不派 agent 的 `dry` 測試模式 |
 | `decisions.py` | 設計紀錄的決定表（`## 決定`、`## 個別決定`）與它展開成 `## 紀錄對應` 的格式轉換 |
 | `unit.py` | `expand`（把決定表展開成 `## 紀錄對應`）、`check`（單位紀錄的資料點名，事實收集排隊並依 Ghidra 狀態共用）、`commit`（存 Ghidra、匯出快照、擋 error bookmark、commit）、`done` |

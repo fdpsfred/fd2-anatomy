@@ -617,6 +617,15 @@ enum battle_preview_layout {
     BATTLE_PREVIEW_PLAYER_TILE_COUNT = 6     /* player tiles drawn in the upper row */
 };
 
+/* Divisor of the band half-width of the filled-circle animation
+ * (fd2_render_circle_anim_row, FDIV at 0x21A78; the original's literal is the
+ * double at 0x501F0). */
+#define CIRCLE_ANIM_DIVISOR 10.0
+/* Radius factor to half-width scale of the fully filled middle band
+ * (fd2_render_filled_circle_band_anim, FMUL at 0x220A3; the original's
+ * literal is the double at 0x50208). */
+#define CIRCLE_BAND_RADIUS_SCALE 1.6
+
 /* ---- globals ---- */
 extern uint32 data_fd2_cursor_highlight_sprite_sheet_ptr;                        /* 0x53A4D  address of FDOTHER.DAT resource 1: uint16 width 24, height 24, sprite count, then one 4-byte offset per 24x24 sprite */
 
@@ -654,14 +663,6 @@ extern uint16 data_fd2_graphics_sprite_blit_scale_den;                  /* 0x627
  * cycled by row. One reader, no writers -> read-only const.
  * {2,3,3,4,4,4,3,3,2,1,1,0,0,0,1,1} */
 extern const uint8 data_fd2_graphics_shimmer_offset_table_16b[16];      /* 0x627C8 */
-/* Divisor of the band half-width of the filled-circle animation
- * (fd2_render_circle_anim_row, FDIV at 0x21A78; the original's literal is the
- * double at 0x501F0). */
-#define CIRCLE_ANIM_DIVISOR 10.0
-/* Radius factor to half-width scale of the fully filled middle band
- * (fd2_render_filled_circle_band_anim, FMUL at 0x220A3; the original's
- * literal is the double at 0x50208). */
-#define CIRCLE_BAND_RADIUS_SCALE 1.6
 
 extern int32  data_fd2_chapter_intro_dialog_anim_frame_idx;             /* 0x54133 */
 extern uint32 data_fd2_chapter_intro_dialog_subframe_anim_counter;      /* 0x54153 */

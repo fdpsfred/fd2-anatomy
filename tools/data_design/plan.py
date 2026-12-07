@@ -464,7 +464,9 @@ def plan(units_file: Path, out: Path, only: list[str] | None = None, keys_dir: P
         if o not in names:
             raise SystemExit(f"--only: {o} is not a unit of {units_file}")
     done = U.committed_units(REPO)
-    stray = [d for d in done if d not in names]
+    # a committed unit whose record a later commit deleted is retired with its data object (the
+    # code it designed left src/): it is in no unit list any more
+    stray = [d for d in done if d not in names and (REPO / "rebuild_info" / "records" / "data" / f"{d}.md").is_file()]
     if stray:
         raise SystemExit(f"committed units that are not in {units_file}: {stray}")
     shutil.rmtree(out, ignore_errors=True)
