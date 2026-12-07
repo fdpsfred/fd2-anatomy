@@ -42,7 +42,7 @@ Blocked by: 89
 
 1. 逐筆依原版 asm 決定 src/ 的寫法（陣列、浮點字面常數或 `#define`、區域陣列的初值、不加 `const` 的全域…），讓它回到資料物件；每筆的決定寫進對應的資料物件紀錄，Ghidra 同步。這是語意判斷，不整批套用同一種改法。
 2. 與使用者的規定「遊戲端沒有任何寫入的資料一律 `const`」衝突的項目（判斷結果是「原版是沒有 `const` 的全域」的那些）先請使用者決定：照原版拿掉 `const`，或保留 `const` 並接受它在程式碼物件。
-3. 若有項目決定留在程式碼物件：`tools/code_compare/` 目前把程式碼物件中的每個公開符號當成函式入口（這 22 個被列為「function only in new」、內容被當成指令解碼），要讓它把公開的資料符號當成資料區段；`tools/wgd/cases.py select --changes` 對這種「函式」的處理一併確認。
+3. 若有項目決定留在程式碼物件：`tools/code_compare/` 目前把程式碼物件中的每個公開符號當成函式入口（這 22 個被列為「function only in new」、內容被當成指令解碼），要讓它把公開的資料符號當成資料區段；`tools/wgd/cases.py select --changes` 對這種「函式」的處理一併確認。目前已知的後果：`tools/code_compare/test_code_compare.py` 的 `Head.test_coverage_game_functions_only_fill` 在 7754e710 的主線建置上失敗（`data_fd2_graphics_forced_tile_anim_frame+1` 的 byte 沒有被涵蓋、也不在程式庫模組），本票完成時它要通過。
 4. 建置後檢查「程式碼物件中的公開資料符號只有名單上的」，避免以後新增的 `const` 純量再進程式碼段而沒有人發現。
 
 `FD2.EXE` 會因此改變，所以排在[第 90 張](90-wpp386-wgd-block-coverage.md)的整套執行期驗證之前。
@@ -51,6 +51,7 @@ Blocked by: 89
 
 - [ ] 22 筆逐一有依 asm 的判斷紀錄，以及使用者對「拿掉 `const`」項目的決定
 - [ ] 決定回到資料物件的項目在 map 中位於 DGROUP；留在程式碼物件的項目有名單、`code_compare` 把它們當資料
+- [ ] `tools/code_compare/test_code_compare.py` 整份通過
 - [ ] 建置（含組語逐條比對）、單元測試、冒煙測試（`ch01_end_turn`、`ch01_macro_1`、`ch01_new_game`）通過，baseline 更新
 - [ ] `rebuild_info/src_conventions.md` 寫明 WPP386 flat 下 `const` 全域的擺放規則與 src/ 的寫法
 
