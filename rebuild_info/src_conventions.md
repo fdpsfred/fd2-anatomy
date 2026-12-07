@@ -43,7 +43,11 @@ src/ 與 Ghidra 的正式寫作規則：命名、函式標頭與 plate、struct 
   - Ghidra 端把同一個欄位、全域或參數宣告成大小與 src/ 整數相同的 enum 型別 X。
 - **旗標**：用遮罩常數加 `&`、`|`、`&= ~` 表達；多 bit 子欄位用遮罩常數加位移常數。不用 bitfield。唯一例外是時序敏感函式（`GLOSSARY.md`）中、原版指令序列只有 bitfield 產生得出來的存取：判斷者在提出這個寫法的資料物件紀錄或詞彙補充請求中寫明 asm 理由與位址，經審核後才可以用。`tools/ghidra_align/` 不計算含 bitfield 的版面，要用之前得先擴充它的版面計算與 Ghidra 的 bitfield 對應，再改 src/。
 - **整數常數一律是 enum 常數**。`#define` 只用於帶參數的巨集與非整數常數；不用 `const` 變數當常數，因為 9.5a 不把它摺成立即數。值是整數常數運算式的 object-like `#define` 由 `tools/ghidra_align/` 報 `define-int`。
-- **enum 常數用在有號比較時要轉型**。9.5a 把所屬 enum 沒有負值成員的 enum 常數當成無號：它與有號運算元比較時，條件跳躍會變成無號的（`JL`／`JLE` 變成 `JB`／`JBE`）。原版是有號跳躍的比較，常數寫成 `(int)SCREEN_WIDTH` 這樣的轉型；例如 `src/gfx/blittile.c` 中 0x2FC07、0x2FC53 的比較。把字面值換成 enum 常數後一律以關卡確認跳躍的號性沒有變。
+- **enum 常數在兩種用法要寫成 `(int)常數`**。WPP386 給 enum 常數的型別是它所屬的 enum，值都在一個位元組內的 enum 佔一個位元組、都在 16 位元內的佔兩個，所以這兩種用法編出的指令與字面常數不同；原版的指令是字面常數的那一種時，常數加上 `(int)` 轉型：
+  - **以 enum 常數遮罩一個位元組再測試**（`if (x & FLAG)`，`x` 是 `uint8` 的全域或欄位）：不轉型時位元組先以 `MOVZX` 擴成 32 位元再測試，任何 enum 的常數都一樣；寫成 `if (x & (int)FLAG)` 才是 `TEST byte ptr [x], 遮罩`。
+  - **佔不到四個位元組的 enum 的常數當作運算式的值**（`c ? A : B`）：不轉型時值以 enum 的大小產生再擴展（一個位元組的在 `AL` 產生後接 `CBW`、`CWDE`，兩個位元組的多一條 `CWDE`）；寫成 `c ? (int)A : (int)B` 才只有 `MOV EAX, 值`。
+
+  其他用法不必轉型，指令與字面常數相同：比較（含與有號數比較，條件跳躍的號性不變）、有號的除法與取餘數、`|=`、`&= ~`、指定、乘法、當引數。與有號數比較、相除或取餘數的常數加不加 `(int)` 指令都相同，不必加。依據是 `tools/compiler_id/micro/enums.c` 的實測，由 `tools/compiler_id/test_compiler_id.py` 的 `Dosbox` 測試固定。
 
 ## 欄位選擇器
 

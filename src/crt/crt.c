@@ -185,9 +185,9 @@ void crt_equivalent_fpe_default_handler(int fpe_code)
  * with its default behaviour.
  *
  * Original body (7 bytes): PUSH EBP; MOV EBP,ESP; XOR EAX,EAX; POP EBP; RET
- * -- the standard Watcom prologue/epilogue around `return 0`. This is exactly
- * what Watcom 9.5a emits for an `int f(args){ return 0; }` with a referenced
- * (kept) frame, so the C source below reproduces it.
+ * -- a frame around `return 0`. The build compiles the C source below to
+ * XOR EAX,EAX; RET (3 bytes, no frame): the same result in EAX and the same
+ * plain RET, without the frame the original sets up and drops unused.
  *
  * __cdecl int(void *exc): the matherr ABI passes the exception-struct pointer
  * as a single cdecl stack arg. The body never reads it (it just returns 0);
@@ -248,12 +248,9 @@ int crt_equivalent_matherr_default_return_zero(void *exc)
  * so it owns the PUBDEF that slot [0x539A8] resolves to. It has no locals and
  * no stack frame, so Watcom emits no __CHK probe / prologue before the JMP —
  * ESP reaches the target exactly as _matherr left it (exc still pushed,
- * cleaned by _matherr's ADD ESP,4 after control returns). Verified emitted
- * body (WDISASM): `E9 <disp32> jmp crt_equivalent_matherr_default_return_zero
- * _4d8ea` — a single relative JMP, matching the original 5-byte `JMP 0x4d8ea`.
- * Watcom also appends an unreachable `xor eax,eax; ret` (the int wrapper's
- * `return 0;` epilogue) after the JMP; it is never executed because the JMP
- * always transfers control away. See the per-function note at the definition.
+ * cleaned by _matherr's ADD ESP,4 after control returns). The emitted body is
+ * `E9 <disp32> jmp crt_equivalent_matherr_default_return_zero` and nothing
+ * else, the original's 5 bytes. See the per-function note at the definition.
  *
  * __cdecl int(void *exc): the matherr ABI passes the exception-struct
  * pointer as a single cdecl stack arg (PUSH exc by _matherr). The thunk
@@ -264,20 +261,19 @@ int crt_equivalent_matherr_default_return_zero(void *exc)
  * ---------------------------------------------------------------- */
 extern void crt_matherr_jmp_to_return_zero(void);
 #pragma aux crt_matherr_jmp_to_return_zero = \
-    "jmp crt_equivalent_matherr_default_return_zero";
+    "jmp crt_equivalent_matherr_default_return_zero" aborts;
 
-/* The helper's `jmp` is the entire executed body and matches the original
- * 5-byte `JMP 0x4d8ea`. The trailing `return 0;` is required only to silence
- * Watcom's W107 (this is an int-typed function); the optimiser keeps it as an
- * unreachable `xor eax,eax; ret` epilogue AFTER the jmp, which is never
- * executed (the jmp always transfers control away). Those few unreachable
- * trailing bytes are the only divergence from the original — a Layer 3
- * (byte-exact) thunk-tail detail the project does not pursue; the Layer 2
- * (functionally-exact) contract is met (return 0 in EAX, stack balanced, the
- * jmp tail-transfers so 0x4d8ea's RET returns straight to _matherr). */
+/* The helper's `jmp` is the entire body and matches the original 5-byte
+ * `JMP 0x4d8ea`. Both `aborts` attributes are there for the code generator
+ * only: with `aborts` on the helper and on the thunk, and no `return`
+ * statement, WPP386 9.5a emits nothing behind the jmp and gives no warning;
+ * each of the three is needed, or an epilogue no path reaches follows the
+ * jmp. The thunk does return to its caller -- through the jmp
+ * target's RET -- and nothing in src/ calls it (it is entered through the
+ * matherr slot), so no call site is compiled under the attribute. */
+#pragma aux crt_equivalent_matherr_default_thunk aborts;
 int crt_equivalent_matherr_default_thunk(void *exc)
 {
     (void)exc;
     crt_matherr_jmp_to_return_zero();
-    return 0;
 }

@@ -17,3 +17,7 @@ Blocked by: 95
 - [ ] `toolchain_quirks.md` 的每一條都有 WPP386 的重測結果為依據
 - [ ] 第 3 階段的提示不再以 WCC386 為前提，相關測試通過
 - [ ] 第 35 張已註明續跑的起點；本票與第 96 張完成後第 80 張設為 resolved
+
+## Comments
+
+- 第 89 張帶過來：`tools/src_ghidra_refine/` 的三支試做腳本（`proto_asmalign_probe.py`、`proto_asmalign_tailmerge_probe.py`、`proto_watcom_probe.py`）以 `set WCC386=` 加 `build_fd2.CF` 編譯小型測試。`CF` 現在沒有 `-ms`，而且遊戲檔的編譯器是 WPP386，這三支若還要用，結果要以 WPP386 重做；重測編譯器特性時一併決定留或刪。

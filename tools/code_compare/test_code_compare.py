@@ -344,12 +344,6 @@ class Head(unittest.TestCase):
             if sym == C.head_key(C.CODE_OBJ):
                 self.assertEqual(lo, B.code_lo, w)
                 continue
-            if sym == MATHERR_THUNK:
-                # src/crt/crt.c: the thunk is an inline `jmp`, and the compiler keeps the
-                # `return 0` of its C body behind it (the comment at its definition)
-                self.assertEqual((w, b), (MATHERR_THUNK + "+5", bytes.fromhex("31c0c3")))
-                self.assertEqual(B.decode(B.functions[sym][0]).kind, "jmp")
-                continue
             self.assertIn(".LIB(", B.module_of[sym], w)
         for lo, hi, w, b in game:
             self.assertIn(b, fill, w)
@@ -360,9 +354,6 @@ class Head(unittest.TestCase):
                     prev = a
                     break
             self.assertIsNotNone(prev, "%s: not after a RET / JMP" % w)
-
-
-MATHERR_THUNK = "crt_equivalent_matherr_default_thunk"
 
 
 # ---------------------------------------------------------------- statics of one name -----

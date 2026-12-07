@@ -790,6 +790,54 @@ class Dosbox(unittest.TestCase):
         self.assertIn("mov al, 0x1f", p["fd2_m_choice_enum"].norm())
         self.assertIn("mov eax, 0x1f", p["fd2_m_choice_lit"].norm())
 
+    def test_enum_constant_uses_that_need_a_cast(self):
+        """micro/enums.c under the build's flags. WPP386: an enum constant gives the literal's
+        instructions in every use but two -- masking a byte and testing it (any enum: the byte is
+        widened first), and a constant of an enum whose values all fit a byte or a word used as
+        a value (it is made in that size and widened) -- and there `(int)CONSTANT` gives the
+        literal's. WCC386: the literal's instructions everywhere but the signed compare, division
+        and remainder with a constant of an enum that has a member above a byte, which become
+        unsigned."""
+        out = micro.build("enums", cc.BUILD_VERSION)
+        text = (micro.MICRO / "enums.c").read_text()
+        names = re.findall(r"\b(fd2_m_\w+)\(", text)
+        body = {}
+        for c in "CP":
+            obj, _ = self._fns(c, name="enums", out=out)
+            body[c] = micro.bodies(obj)
+            self.assertEqual(list(body[c]), names)
+        # every function is <family>_<phrasing>, the literal's first in its family
+        families = {}
+        for n in names:
+            fam, how = n[len("fd2_m_"):].split("_")
+            families.setdefault(fam, []).append(how)
+        for fam, hows in families.items():
+            self.assertEqual(hows[0], "lit", fam)
+        self.assertEqual(sorted(families), ["arg", "clr", "cmp", "div", "fld", "mask", "mod", "mul", "or", "scmp", "set", "val"])
+        differs = {c: sorted("%s_%s" % (fam, how) for fam, hows in families.items() for how in hows[1:]
+                             if body[c]["fd2_m_%s_%s" % (fam, how)] != body[c]["fd2_m_%s_%s" % (fam, hows[0])])
+                   for c in "CP"}
+        self.assertEqual(differs["P"], ["fld_enum", "fld_wide", "mask_anon", "mask_enum", "mask_wide",
+                                        "mask_word", "val_enum", "val_word"])
+        self.assertEqual(differs["C"], ["div_wide", "div_word", "mod_wide", "mod_word", "scmp_wide", "scmp_word"])
+        p = body["P"]
+        self.assertIn("movzx eax, byte ptr [0]", p["fd2_m_mask_enum"])
+        self.assertIn("test byte ptr [0], 0x40", p["fd2_m_mask_cint"])
+        self.assertIn("mov al, 0x40", p["fd2_m_val_enum"])
+        self.assertIn("mov eax, 0x40", p["fd2_m_val_cint"])
+        self.assertIn("cwde", p["fd2_m_val_word"])
+        self.assertNotIn("cwde", p["fd2_m_val_cint"])
+        for fam in ("div", "mod"):
+            self.assertTrue(any(x.startswith("idiv") for x in p["fd2_m_%s_word" % fam]))
+            self.assertTrue(any(x.startswith("div") for x in body["C"]["fd2_m_%s_word" % fam]))
+        self.assertEqual(("jl" in p["fd2_m_scmp_wide"], "jb" in p["fd2_m_scmp_wide"]), (True, False))
+        self.assertEqual(("jl" in body["C"]["fd2_m_scmp_wide"], "jb" in body["C"]["fd2_m_scmp_wide"]), (False, True))
+        # the phrasings the rule is about are all in the file
+        for how in ("enum", "word", "anon", "wide", "cint", "def"):
+            self.assertIn(how, families["mask"])
+        for fam in ("val", "scmp", "div", "mod"):
+            self.assertEqual(families[fam], ["lit", "enum", "word", "wide", "cint"])
+
     def test_unprobed_phrasings(self):
         out = noprobe.micro_build()
         cells, failed = noprobe.micro_codes(out)
@@ -855,52 +903,62 @@ class Dosbox(unittest.TestCase):
                         self.assertEqual(cid.distance(cs.norm(), cf.norm()), 0, (c, k, fn))
                 self.assertTrue(loaded >= 10, (c, k, loaded))
                 self.assertEqual(small[2], [], (c, k))                  # no data symbol in _TEXT
-                self.assertEqual(sorted(g.split("$")[0] for g in flat[2]),
-                                 ["g_const", "s_const"] if c == "C" else [], (c, k))
+                # under the flat model a const object that is not an array is in _TEXT with
+                # both compilers; a const array only with WCC386 (WPP386: _DATA)
+                scalars = ["k_dbl", "k_int", "k_s8"]
+                self.assertEqual(sorted(g.split("$")[0].replace("W?", "") for g in flat[2]),
+                                 sorted(["g_const", "s_const"] + scalars) if c == "C" else scalars, (c, k))
+                homes = {n.split("$")[0].replace("W?", ""): small[0].segs[si].name for si, _, n in small[0].publics}
+                self.assertEqual({homes[n] for n in scalars}, {"CONST2"}, (c, k))
+                self.assertEqual(homes["g_const"], "CONST2" if c == "C" else "_DATA", (c, k))
                 self.assertEqual(flat[0].groups[1:], ["DGROUP", "FLAT"], (c, k))
                 self.assertEqual(small[0].groups[1:], ["DGROUP"], (c, k))
                 self.assertEqual(small[0].libs, flat[0].libs, (c, k))
 
     def test_dllload_module_is_the_original_s(self):
-        """src/ail/dllload.c the build's way: every function of the vendor module at distance 0
-        and of the original's size, in the original's order; with the game's -3s some differ;
-        with -mf the two initial values of cword stand in front of the first function, as in
-        the original (the 8 bytes before its first function are 20 20 00 00 twice)."""
+        """src/ail/dllload.c the build's way (flat model): every function of the vendor module at
+        distance 0 and of the original's size, in the original's order, and the two initial
+        values of cword in front of the first function, as in the original (the 8 bytes before
+        its first function are 20 20 00 00 twice); with the game's -3s some functions differ;
+        with -ms the same functions and no data in the code segment."""
         import dllload
         o = cid.Original()
+        self.assertNotIn("-m", [x[:2] for x in build_fd2.CC_CF["WCC386"].split() + cc.file_opts(dllload.REL)])
         _, obj, text = dllload.build(cc.BUILD_VERSION, "WCC386", cc.file_opts(dllload.REL))
         self.assertIsNotNone(obj, text)
         rows, lead, _ = dllload.measure(o, obj)
-        own = omf.parse(obj)                    # the next builds write the same path
+        objf = dllload.OUT / "own.obj"          # the next builds clear the directory of obj
+        shutil.copyfile(obj, objf)
+        built = omf.parse(objf)
         # the module's functions, independently: the DLL.H names plus the static, by address
         sys.path.insert(0, str(cid.REPO / "tools" / "ail_extract"))
         import src_pool
         want = sorted(list(src_pool.DLLLOAD_FUNCTIONS) + ["DLL_read"], key=lambda n: o.funcs[n][0])
         self.assertEqual([r[0] for r in rows], want)
         self.assertEqual([r for r in rows if r[3] or r[1] != r[2]], [])
-        self.assertEqual(lead, 0)
+        first = o.funcs[want[0]][0]
+        self.assertEqual(lead, 8)
+        self.assertEqual(bytes(o.img.img[first - 8:first]), bytes.fromhex("2020000020200000"))
+        self.assertEqual(bytes(built.segs[built.seg_index("_TEXT")].data[:8]),
+                         bytes.fromhex("2020000020200000"))
         # the functions follow each other without a gap, up to the first hand-assembly function
         for a, b in zip(want, want[1:]):
             self.assertEqual(o.funcs[a][0] + len(o.code(a).code), o.funcs[b][0], a)
         _, obj3, text = dllload.build(cc.BUILD_VERSION, "WCC386", ["-3s"])
         self.assertIsNotNone(obj3, text)
         self.assertTrue(sum(r[3] for r in dllload.measure(o, obj3)[0]) > 0)
-        _, objf, text = dllload.build(cc.BUILD_VERSION, "WCC386", cc.file_opts(dllload.REL) + ["-mf"])
-        self.assertIsNotNone(objf, text)
-        rows_f, lead_f, _ = dllload.measure(o, objf)
-        self.assertEqual(sum(r[3] for r in rows_f), 0)
-        first = o.funcs[want[0]][0]
-        self.assertEqual(lead_f, 8)
-        self.assertEqual(bytes(o.img.img[first - 8:first]), bytes.fromhex("2020000020200000"))
-        built = omf.parse(objf)
-        self.assertEqual(bytes(built.segs[built.seg_index("_TEXT")].data[:8]),
-                         bytes.fromhex("2020000020200000"))
+        _, objs, text = dllload.build(cc.BUILD_VERSION, "WCC386", cc.file_opts(dllload.REL) + ["-ms"])
+        self.assertIsNotNone(objs, text)
+        rows_s, lead_s, _ = dllload.measure(o, objs)
+        self.assertEqual(sum(r[3] for r in rows_s), 0)
+        self.assertEqual(lead_s, 0)
+        small = omf.parse(objs)
         # the readers of whole builds take the 8 bytes for what they are: data that DLL_size and
         # DLL_load read in place, in front of the same 18 functions
         self.assertEqual(omf.leading_data(built), 8)
-        self.assertEqual(omf.leading_data(own), 0)
+        self.assertEqual(omf.leading_data(small), 0)
         self.assertEqual({n: hi - lo for n, (lo, hi) in omf.functions(built).items()},
-                         {n: hi - lo for n, (lo, hi) in omf.functions(own).items()})
+                         {n: hi - lo for n, (lo, hi) in omf.functions(small).items()})
         self.assertEqual(cid.object_functions(objf), {})        # no game function in the module
         # and refuse them once anything takes their address
         di = built.seg_index("_DATA")

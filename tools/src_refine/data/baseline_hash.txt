@@ -1,5 +1,16 @@
-c5a94f5650514e105ce370085f9162ed3d3bb79485a07d1941eb9a50c4283c94
+25c14e077a6aef210ad59803d4523c086af744bc2e0d1d09541291030511f56c
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
+# ADVANCED 2026-12-07: the build's compiler. The game's files are compiled with the C++ compiler
+#   WPP386 for the flat memory model (no -m option), as the original's were; ail/dllload.c stays
+#   with the C compiler WCC386 and -4s, now for the flat model too, so the two initial values of
+#   its cword arrays (8 bytes) stand in the code segment in front of its first function.
+#   src/crt/crt.c: crt_equivalent_matherr_default_thunk is the 5-byte JMP alone (`aborts` on the
+#   thunk and its inline helper; no unreachable epilogue behind the jump). The whole image
+#   differs from the prior baseline (machine code of 353 functions, 346 of them the game's, const tables
+#   now in _DATA, repeated string literals no longer merged). Gates: build with 0 warnings and
+#   the asm_align gate, replay build, unit tests 30/30, whole-game differential ch01_end_turn 7/7,
+#   ch01_macro_1 39/41 judged (the other two settle on neither side), ch01_new_game 3/3.
+# Prior baseline: c5a94f5650514e105ce370085f9162ed3d3bb79485a07d1941eb9a50c4283c94
 # ADVANCED 2026-12-04: src/ written the way the C++ compiler WPP386 accepts (still built with
 #   WCC386). The only change of the image: src/crt/crt.c defines
 #   crt_equivalent_matherr_default_return_zero above crt_equivalent_matherr_default_thunk (WPP386

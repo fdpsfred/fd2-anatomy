@@ -45,20 +45,18 @@ src-only 連結還身兼**神諭**：資料 / 函式沒補齊時它 link 不過�
 
 ## wcc386 編譯旗標（實測）
 
-`src/` 每個 `.c` 都用同一組旗標編譯。建置工具支援兩支編譯器（WCC386 與 WPP386），每個檔用哪一支由 `tools/fd2_build/build_fd2.py` 的 `FILE_CC` 與 `DEFAULT_CC` 決定，兩支的旗標（`CC_CF`）各自透過同名的環境變數 `WCC386`、`WPP386` 傳入；目前每個檔都是 WCC386、兩組旗標相同。唯一的例外是 `ail/dllload.c`，命令列上另加 `-4s`（原版的這個模組是音效程式庫隨附、另外編譯的 `DLLLOAD.C`，見 `../original_compiler.md`「音效程式庫的 `DLLLOAD.C` 模組」；表在 `tools/fd2_build/build_fd2.py` 的 `FILE_CF`）：
+`src/` 每個 `.c` 都用同一組旗標編譯。建置工具支援兩支編譯器（WCC386 與 WPP386），每個檔用哪一支由 `tools/fd2_build/build_fd2.py` 的 `FILE_CC` 與 `DEFAULT_CC` 決定，兩支的旗標（`CC_CF`）各自透過同名的環境變數 `WCC386`、`WPP386` 傳入；遊戲檔都是 WPP386（原版的遊戲函式是 C++ 編譯器的輸出），兩組旗標相同。唯一的例外是 `ail/dllload.c`：它用 WCC386，命令列上另加 `-4s`（原版的這個模組是音效程式庫隨附、另外編譯的 `DLLLOAD.C`，見 `../original_compiler.md`「音效程式庫的 `DLLLOAD.C` 模組」；表在 `tools/fd2_build/build_fd2.py` 的 `FILE_CF`）：
 
 ```sh
-wcc386 -bt=dos4g          # build target = DOS/4G（LE format）
+wpp386 -bt=dos4g          # build target = DOS/4G（LE format）
        -fp5 -fpi87        # 原版 FP 模型：inline raw 387 x87 指令，無 emulator fixup record
        -3s                # 386 stack-call ABI（對應 CLIB3S）
-       -ms                # small memory model（重建版的選擇；原版是 flat，見下）
        -zp4               # struct pack 4 byte
        -i=include -i=...  # header search path（src/include + vendor AIL header）
 ```
 
-- **`-ms` 是重建版的選擇，不是原版的旗標**。原版的遊戲函式與音效程式庫的 `DLLLOAD.C` 模組都是 flat 模型的輸出（`-mf`，
-  兩個編譯器不給 `-m` 選項時的預設）；在測過的寫法中，兩種模型的指令只差在字串指令之前有沒有把 `DS` 載入 `ES`。重建版以 WCC386 編譯，
-  WCC386 在 flat 模型下會把 `const` 資料與區域陣列的初值放進程式碼段，所以維持 `-ms`（證據與取捨見 `../original_compiler.md`「記憶體模型」）。
+- **不給 `-m` 選項**，也就是 flat 記憶體模型（`-mf`，兩個編譯器的預設），與原版的遊戲函式和音效程式庫的 `DLLLOAD.C` 模組相同
+  （證據見 `../original_compiler.md`「記憶體模型」）。
 - **不加任何 `-o*` 最佳化旗標**。全部 emit 函數的 asm review 都以此組態（預設最佳化）與原版
   逐指令對照通過。9.5a 不接受 `-oh` / `-ol+`（那是後續 Watcom 版本語法，會報 "Invalid
   optimization option"）。
@@ -166,7 +164,7 @@ binding。
 | 旗標 | 證據 |
 |---|---|
 | `-bt=dos4g` | LE format + dos4g cstart |
-| `-ms`（small memory model）| 沒有 binary 證據支持：原版的遊戲函式與 `DLLLOAD.C` 模組都是 flat 模型（`-mf`）的輸出，`-ms` 是重建版自己的選擇（`../original_compiler.md`「記憶體模型」）。兩種模型要求的程式庫相同（CLIB3S；`memcpy.obj` 的 42 byte 版本與它逐 byte 相同），目的檔可以混合連結 |
+| 不給 `-m` 選項（flat memory model）| 原版的遊戲函式與 `DLLLOAD.C` 模組都是 flat 模型（`-mf`）的輸出（`../original_compiler.md`「記憶體模型」）。small 模型（`-ms`）沒有 binary 證據支持。兩種模型要求的程式庫相同（CLIB3S；`memcpy.obj` 的 42 byte 版本與它逐 byte 相同），目的檔可以混合連結 |
 | `-fpi87` | 大量 x87 指令 + emu387 link（純 hardware FPU 模式不會 link emu387）|
 | `-d0` | LE debug_info=0（src-only 建置不顯式加，debug 預設關）|
 | `-zp4` | struct pack 4 byte |

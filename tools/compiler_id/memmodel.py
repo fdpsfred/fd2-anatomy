@@ -2,8 +2,8 @@
 
     python tools/compiler_id/memmodel.py micro    micro/model.c under both compilers with no -m
                                                   option, -ms and -mf, alone and with -oi
-    python tools/compiler_id/memmodel.py matrix   micro/model.c under each option set of micro.py
-                                                  added to the build's flags: which remove the ES loads
+    python tools/compiler_id/memmodel.py matrix   micro/model.c under -ms plus each option set of
+                                                  micro.py: which remove the ES loads
     python tools/compiler_id/memmodel.py orig     the same observables in the original
 
 micro prints, per compiler and option set: whether the object built with no -m option is byte
@@ -43,8 +43,10 @@ STRING_INSN = re.compile(r"(movs|stos|cmps|scas|lods)[bwd]$")
 
 
 def base_flags() -> str:
-    """The build's flags without its memory model and include paths."""
-    return " ".join(f for f in cid.build_fd2.CF.split() if not f.startswith(("-i=", "-m")))
+    """The flags of the game's files in the build (micro.base_flags) without a memory model
+    option: each experiment names the model itself."""
+    import micro as mi
+    return " ".join(f for f in mi.base_flags().split() if not f.startswith("-m"))
 
 
 def tag(compiler: str, model: str, k: int) -> str:
@@ -166,16 +168,17 @@ def micro(no_build: bool) -> int:
 
 
 def matrix() -> int:
-    """micro/model.c under every option set of micro.MATRIX added to the build's own flags (which
-    name -ms): the option sets under which no function loads ES."""
+    """micro/model.c under -ms plus every option set of micro.MATRIX: the option sets under which
+    no function loads ES."""
     import micro as mi
     out = OUT / "matrix"
+    base = base_flags() + " -ms"
     jobs = [(mi.tag(c, cc.BUILD_VERSION, k), cc.COMPILERS[c], NAME + ".c", NAME, extra)
             for c in "CP" for k, extra in enumerate(mi.MATRIX)]
-    if not cc.run(jobs, cc.BUILD_VERSION, cid.HERE / "micro", out, cf=mi.base_flags()):
+    if not cc.run(jobs, cc.BUILD_VERSION, cid.HERE / "micro", out, cf=base):
         raise SystemExit("the batch did not finish")
     for c in "CP":
-        print("== %s, %s plus each option set: functions that load ES" % (cc.COMPILERS[c], mi.base_flags()))
+        print("== %s, %s plus each option set: functions that load ES" % (cc.COMPILERS[c], base))
         for k, extra in enumerate(mi.MATRIX):
             obj, text = cc.result(out, mi.tag(c, cc.BUILD_VERSION, k), NAME)
             if obj is None:

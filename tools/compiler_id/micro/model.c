@@ -19,6 +19,13 @@ extern int take12(struct s12 v);
 
 const int g_const[4] = { 11, 12, 13, 14 };
 static const int s_const[3] = { 7, 8, 9 };
+/* const objects that are not arrays; declared first so that they are public in C++ too */
+extern const int k_int;
+extern const struct s8 k_s8;
+extern const double k_dbl;
+const int k_int = 21;
+const struct s8 k_s8 = { 1, 2 };
+const double k_dbl = 1.5;
 int g_init = 5;
 int g_bss;
 struct s12 g_s12;
@@ -72,5 +79,6 @@ int m_switch(int x) {
     return 0;
 }
 int m_globals(int i) { return g_const[i] + s_const[i] + g_init + g_bss; }
+int m_kconst(int i) { return k_int + k_s8.b + (int)k_dbl + i; }
 int m_static(int i) { static const int t[4] = { 21, 22, 23, 24 }; static int u[2] = { 1, 2 }; return t[i] + u[i & 1]; }
 int m_fptr(int i) { static int (*const tab[2])(int) = { ext, m_globals }; return tab[i](i); }

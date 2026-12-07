@@ -4,11 +4,13 @@ detectors of signatures.py fire in each function, per compiler and option set.
 Answers "can WCC386 emit this pattern for any phrasing under any option": a pattern is exclusive
 to one compiler on these files when no cell of the other compiler shows it.
 
-The base flags are the build's (build_fd2.CF without its include paths); each option set is
-appended to them. Objects go to workspace/compiler_id/micro/<file>/.
+The base flags are the ones the build gives the game's files (build_fd2.CC_CF of the build's
+default compiler, without the include paths), the same for both compilers here; each option set
+is appended to them. Objects go to workspace/compiler_id/micro/<file>/.
 
 CLI:  python micro.py loops [--versions A] [--detectors loop_step_before_test,...]
       python micro.py compare
+      python micro.py enums --show
 """
 from __future__ import annotations
 
@@ -18,6 +20,7 @@ from collections import defaultdict
 
 import cid
 import compile as cc
+import omf
 import signatures
 from cid import build_fd2
 
@@ -31,7 +34,9 @@ MATRIX = [[], ["-od"], ["-d1"], ["-d2"], ["-d3"], ["-oa"], ["-oc"], ["-oe"], ["-
 
 
 def base_flags() -> str:
-    return " ".join(f for f in build_fd2.CF.split() if not f.startswith("-i="))
+    """The flags of the game's files in the build, without the include paths. Both compilers of
+    an experiment get them: what is compared is the compilers, under the game's options."""
+    return " ".join(f for f in build_fd2.CC_CF[build_fd2.DEFAULT_CC].split() if not f.startswith("-i="))
 
 
 def tag(compiler: str, version: str, k: int) -> str:
@@ -71,6 +76,30 @@ def table(name: str, versions: str, out):
     return hits, funcs, failed
 
 
+def bodies(obj) -> dict:
+    """{function: its normalized instructions} of an object. A function identical to an earlier
+    one is compiled as PUSH n / JMP into that one; it gets the instructions of the function the
+    jump lands in, so two functions can be compared whether or not the compiler merged them."""
+    ranges = {cid.plain_name(p): r for p, r in omf.functions(omf.parse(obj)).items() if cid.plain_name(p)}
+    fs = cid.object_functions(obj)
+    out = {}
+    for fn in fs:
+        at, seen = fn, set()
+        while True:
+            ins = fs[at].insns()
+            if not (len(ins) == 2 and ins[0].mnemonic == "push" and ins[1].mnemonic == "jmp") or at in seen:
+                break
+            seen.add(at)
+            rel = ins[1].operands[0].imm & 0xFFFFFFFF          # decoded with the function at 0
+            target = ranges[at][0] + (rel - (1 << 32) if rel >> 31 else rel)
+            inside = [n for n, (lo, hi) in ranges.items() if lo <= target < hi]
+            if not inside:
+                raise SystemExit("%s: %s jumps out of the object's functions" % (obj, at))
+            at = inside[0]
+        out[fn] = fs[at].norm()
+    return out
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("name", help="a file of micro/ without .c")
@@ -78,7 +107,8 @@ def main() -> int:
     ap.add_argument("--detectors", default=None, help="comma-separated (default: all)")
     ap.add_argument("--no-build", action="store_true", help="read the objects of the last run")
     ap.add_argument("--show", action="store_true",
-                    help="print every function's instructions under the build's flags, both compilers")
+                    help="print every function's instructions under the build's flags, both compilers "
+                         "(a function merged into an identical earlier one shows that one's)")
     a = ap.parse_args()
     out = cid.WORK / "micro" / a.name if a.no_build else build(a.name, a.versions)
     if a.show:
@@ -88,9 +118,9 @@ def main() -> int:
                 obj, text = cc.result(out, tag(c, v, 0), a.name)
                 if obj is None:
                     raise SystemExit("%s did not compile: %s" % (cc.COMPILERS[c], cc.errors(text)[:2]))
-                both[c] = cid.object_functions(obj)
+                both[c] = bodies(obj)
             for fn in both["C"]:
-                x, y = both["C"][fn].norm(), both["P"][fn].norm()
+                x, y = both["C"][fn], both["P"][fn]
                 print("%s%s" % (fn[len("fd2_m_"):], "  (the same under both)" if x == y else ""))
                 print("   WCC386: " + " ; ".join(x[2:]))
                 if x != y:

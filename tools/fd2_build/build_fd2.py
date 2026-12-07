@@ -20,7 +20,7 @@ suite, and wipes tests/OUT each run. This tool instead:
 
 Everything the build needs (compiler flags, mount paths, obj naming, the link
 directive) is defined HERE, not borrowed from tests/. The flags below MUST stay
-ABI-identical to the test build's FD2 settings (-3s stack-call, -ms, -zp4, 387)
+ABI-identical to the test build's FD2 settings (-3s stack-call, flat model, -zp4, 387)
 so the two executables are binary-compatible -- the ONLY intentional difference
 is that production drops `-i=E:\\include` (that path is tests/include, a
 test-fixture override dir the production build must not see) and drops -Dmain.
@@ -59,15 +59,14 @@ import wlink_map  # noqa: E402  (next to this script, also in an exported commit
 
 # Compile flags -- ABI-identical to the original FD2 settings. -3s = 386
 # stack-call cdecl (matches CLIB3S + the extracted AIL lib); -zp4 pack.
-# -ms small model is the rebuild's own choice: the original's game functions are
-# flat-model code (-mf, the compilers' default), which differs only in not loading
-# ES from DS in front of string instructions; WCC386 puts const data into the code
-# segment under -mf, so the rebuild keeps -ms (rebuild_info/original_compiler.md). -i=include is C:\include = src/include
+# No -m option: the flat memory model (-mf, the compilers' default), which the
+# original's game functions and its DLLLOAD.C module were compiled for
+# (rebuild_info/original_compiler.md). -i=include is C:\include = src/include
 # (the project headers); -i=F:\ailv3 is the vendor header.
 # -fp5 -fpi87: original FD2 FP model (inline raw 387 x87 instructions, no
 # emulator fixup records; matches the original codegen). NOTE -fpi87 does NOT
 # decide how sqrt()/sin()/cos() are CALLED: math.h marks them intrinsic and
-# wcc386 then emits IF@D* helper calls under BOTH -fpi and -fpi87. The original
+# the compiler then emits IF@D* helper calls under BOTH -fpi and -fpi87. The original
 # game code always calls the CRT functions (its IF@* stubs have zero xrefs), so
 # the intrinsics are disabled in-source with __NO_MATH_OPS (see rndscene.c).
 # NO -s: the original binary carries a stack probe (PUSH n / CALL __CHK) in
@@ -88,7 +87,7 @@ import wlink_map  # noqa: E402  (next to this script, also in an exported commit
 # default-options channel), NOT expanded inline with %CF% in build.bat: COMMAND.COM
 # truncates batch lines past ~176 chars after %VAR% expansion, silently mangling the trailing
 # -fo= object path (this is what broke the replay build once its CF grew to 97 chars).
-CF = r"-bt=dos4g -fp5 -fpi87 -3s -ms -zp4 -i=include -i=F:\ailv3"
+CF = r"-bt=dos4g -fp5 -fpi87 -3s -zp4 -i=include -i=F:\ailv3"
 
 # The two compilers of the build: the C compiler WCC386 and the C++ compiler WPP386 (a .c file
 # named on WPP386's command line is compiled as C++). Each takes its flags from the environment
@@ -98,9 +97,11 @@ COMPILERS = tuple(CC_CF)
 # The compiler of a source file: DEFAULT_CC, unless FILE_CC names another. A file that is not
 # under src/ (the unit tests, the replay harness) is compiled with DEFAULT_CC. Every tool that
 # compiles src/ takes it from file_cc(), like file_cf() below.
+#   DEFAULT_CC     WPP386: the original's game functions are the C++ compiler's output, from
+#                C-style source (rebuild_info/original_compiler.md).
 #   ail/dllload.c  WCC386: the sound library's support module DLLLOAD.C is the C compiler's
 #                output (rebuild_info/original_compiler.md), whatever DEFAULT_CC is.
-DEFAULT_CC = "WCC386"
+DEFAULT_CC = "WPP386"
 FILE_CC = {"ail/dllload.c": "WCC386"}
 
 
@@ -138,12 +139,10 @@ def compile_line(source, obj_path, cc=None, own="", redirect=""):
 #   ail/dllload.c  -4s: the sound library's support module DLLLOAD.C, which the vendor
 #                compiled apart from the game. With 486 instruction selection its 18 functions
 #                are the C compiler's output instruction for instruction (with -3s 13 of them
-#                differ; -4s and -5s give the same code for this file). The vendor compiled it
-#                for the flat memory model (-mf, the compiler's default), which here only moves
-#                the initial values of two local arrays into the code segment; the build keeps
-#                -ms, because three of its tools take every byte between two symbols of the
-#                code segment for the first one's code. Evidence:
-#                rebuild_info/original_compiler.md.
+#                differ; -4s and -5s give the same code for this file). Like the game's files
+#                it gets no -m option: under the flat model WCC386 puts the initial values of
+#                its two local arrays into the code segment, in front of the first function, as
+#                in the original. Evidence: rebuild_info/original_compiler.md.
 FILE_CF = {"ail/dllload.c": "-4s"}
 
 
