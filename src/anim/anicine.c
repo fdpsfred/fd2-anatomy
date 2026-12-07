@@ -1169,11 +1169,11 @@ void fd2_play_figani_animation_loop(uint32 caster_idx, uint32 spell_id,
             if (palette_write_countdown != 0) {
                 outp(VGA_DAC_WRITE_INDEX_PORT, 0);
                 outp(VGA_DAC_DATA_PORT,
-                     data_fd2_animation_spell_palette_flash_table.r[spell_id]);
+                     data_fd2_animation_spell_palette_flash_r_table[spell_id]);
                 outp(VGA_DAC_DATA_PORT,
-                     data_fd2_animation_spell_palette_flash_table.g[spell_id]);
+                     data_fd2_animation_spell_palette_flash_g_table[spell_id]);
                 outp(VGA_DAC_DATA_PORT,
-                     data_fd2_animation_spell_palette_flash_table.b[spell_id]);
+                     data_fd2_animation_spell_palette_flash_b_table[spell_id]);
                 delay(0x1E);
                 outp(VGA_DAC_WRITE_INDEX_PORT, 0);
                 outp(VGA_DAC_DATA_PORT, 0);

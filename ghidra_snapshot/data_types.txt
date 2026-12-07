@@ -357,10 +357,6 @@ enum /fd2/anim/spell_cast_view | size=0x2
 enum /fd2/anim/spell_hit_tint_ramp | size=0x1
     SPELL_HIT_TINT_RAMP_EARLY_SPELLS = 0x20
     SPELL_HIT_TINT_RAMP_LATER_SPELLS = 0xb0
-struct /fd2/anim/spell_palette_flash_table | size=0x6c | align=0x1 | packing=disabled
-    +0x000 | 0x24   | /uchar[36] | r
-    +0x024 | 0x24   | /uchar[36] | g
-    +0x048 | 0x24   | /uchar[36] | b
 enum /fd2/anim/status_slide_frame | size=0x1
     STATUS_SLIDE_FRAME_COUNT = 0xc
 enum /fd2/anim/summon_anim_layout | size=0x1

@@ -114,54 +114,6 @@ const uint8 data_fd2_battle_special_attack_shake_x_offset_table[6] =
     { 0, 4, 9, 14, 18, 14 };
 
 /* ----------------------------------------------------------------
- * data_fd2_battle_summon_spell_palette_r_table @ 0x5254F (4-byte dword)
- * data_fd2_battle_summon_spell_palette_g_table @ 0x52553 (4-byte dword)
- * data_fd2_battle_summon_spell_palette_b_table @ 0x52557 (4-byte dword)
- *
- * Per-summon VGA palette R/G/B channel bytes for the summon-spell
- * cinematic, the three tables immediately preceding the SFX-bank-index table @
- * 0x5255B. fd2_execute_summon_spell_cast (@ 0x27FC9) loads each whole 4-byte
- * table into a stack-local dword, then byte-indexes that local copy by
- * summon_idx = spell_id - 0x20 (0x20..0x23 -> 0..3) to pick the per-summon
- * channel value. Because the byte-index lives in the CONSUMER on its local
- * dword copy, each global is a scalar uint32 holding the 4 channel bytes
- * LE-packed (NOT a uint8[4]; an array would decay to a pointer at the whole-
- * dword copy). Read-only.
- *   R @ 0x5254F = {3F,33,35,35} -> 0x3535333F
- *   G @ 0x52553 = {3F,39,00,3A} -> 0x3A00393F
- *   B @ 0x52557 = {3F,3F,00,09} -> 0x09003F3F
- * ---------------------------------------------------------------- */
-const uint32 data_fd2_battle_summon_spell_palette_r_table = 0x3535333f;
-const uint32 data_fd2_battle_summon_spell_palette_g_table = 0x3a00393f;
-const uint32 data_fd2_battle_summon_spell_palette_b_table = 0x09003f3f;
-
-/* ----------------------------------------------------------------
- * data_fd2_battle_summon_spell_sfx_bank_index_table @ 0x5255B (4-byte dword)
- *
- * Per-summon FDOTHER.DAT entry index of the SFX bank loaded for the
- * summon-spell cinematic, sitting immediately after the three
- * per-summon RGB palette tables (R @ 0x5254F / G @ 0x52553 / B @ 0x52557).
- * fd2_execute_summon_spell_cast (@ 0x27FC9) loads the whole 4 bytes in one move
- * (MOV EAX,[0x5255B] / MOV [ESP+0x14],EAX) into a stack-local dword, then
- * byte-indexes that local copy by summon_idx = spell_id - 0x20 (0x20..0x23 ->
- * 0..3) to pick the per-summon bank index, which it passes to
- * fd2_load_dat_resource(0x51A4D="FDOTHER.DAT", 0, index) and stores in
- * data_fd2_audio_summon_spell_sfx_bank_buf_ptr @ 0x5411F:
- *   MOV EAX, [ESP+0x50]                            ; spell_id (0x20..0x23)
- *   MOVZX EAX, byte ptr [ESP + EAX*1 - 0xC]        ; bank = local_copy[summon_idx]
- *   fd2_load_dat_resource(0x51A4D, 0, bank)        ; -> summon SFX bank buffer
- * This is the last of the four adjacent per-summon tables, so its extent is
- * exactly 4 bytes: 5B,5C,5D,5E (little-endian = 0x5E5D5C5B). The byte-index
- * lives in the CONSUMER on its local dword copy, so the global itself is a
- * scalar uint32 holding the 4 bytes LE-packed (NOT a uint8[4]; an array would
- * decay to a pointer at the consumer's whole-dword copy and store the address
- * instead of the bytes). Read-only (only ever copied out, never written; single
- * xref is the READ at 0x27FF5). Each byte is an FDOTHER.DAT resource index, not
- * a VGA channel, so values are not bounded by 0x3F.
- * ---------------------------------------------------------------- */
-const uint32 data_fd2_battle_summon_spell_sfx_bank_index_table = 0x5e5d5c5b;
-
-/* ----------------------------------------------------------------
  * data_fd2_battle_combat_hit_shake_x_offset_table @ 0x5255F (int32[6])
  *
  * Per-subframe horizontal screen-shake displacement (in pixels) applied to the

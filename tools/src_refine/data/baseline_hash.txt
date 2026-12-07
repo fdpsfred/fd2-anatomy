@@ -1,5 +1,19 @@
-25c14e077a6aef210ad59803d4523c086af744bc2e0d1d09541291030511f56c
+d8e66c116a089d3d4fb9e04f4e888651c72c68230c1d9afcf6e3d76c00762789
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
+# ADVANCED 2026-12-08: 22 const globals that were not arrays stood in the code object (WPP386, flat
+#   model); the original has all of them in the data object. Rewritten the way the original's
+#   asm shows: 9 doubles are floating-point literals (now in CONST); the 4 summon tables, the 4
+#   drop records and the ch27 char index are initial values of local arrays of their one reader
+#   (fd2_execute_summon_spell_cast, chapter-event handlers 0x27/0x29/0x33/0x37,
+#   fd2_chapter_27_end); the spell palette flash table is three const uint8[36] arrays; the two
+#   view-window sizes and data_fd2_graphics_forced_tile_anim_frame are no longer const. Machine
+#   code of 30 functions differs from the prior baseline: 24 only in the target of a fixup (a
+#   literal or a table), 6 in instructions (the 4 handlers copy with MOVSW + MOVSB, fd2_chapter_27_end reads
+#   the byte, fd2_composite_battle_tile_map has the compare with -1 and its branch again, as in
+#   the original). Gates: build with 0
+#   warnings, no data symbol of the game in the code object, the asm_align gate, replay build,
+#   unit tests 30/30, whole-game differential ch01_end_turn 7/7, ch01_macro_1 38/41 judged,
+#   ch01_new_game 3/3.
 # ADVANCED 2026-12-07: the build's compiler. The game's files are compiled with the C++ compiler
 #   WPP386 for the flat memory model (no -m option), as the original's were; ail/dllload.c stays
 #   with the C compiler WCC386 and -4s, now for the flat model too, so the two initial values of

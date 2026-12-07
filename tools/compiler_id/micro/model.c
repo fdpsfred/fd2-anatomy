@@ -38,6 +38,10 @@ int m_init_char32(void) { char s[] = "hello world, this is a long one"; sink(s);
 int m_init_char7(void) { char s[7] = "abcdef"; sink(s); return s[0]; }
 int m_init_struct(void) { struct mixed s = { 1, 2, "abc" }; sink(&s); return s.x; }
 int m_init_zero(void) { int a[16] = { 0 }; sink(a); return a[0]; }
+/* small byte arrays: one dword move, MOVSW + MOVSB, one byte move */
+int m_init_byte4(int i) { unsigned char a[4] = { 0x3F, 0x33, 0x35, 0x35 }; return a[i]; }
+int m_init_byte3(void) { unsigned char a[3] = { 0, 0xD3, 0 }; sink(a); return a[0]; }
+int m_init_byte1(void) { unsigned char a[1] = { 1 }; sink(a); return a[0]; }
 
 /* structure copies */
 void m_copy_s4(struct s4 *d, struct s4 *s) { *d = *s; }
@@ -80,5 +84,8 @@ int m_switch(int x) {
 }
 int m_globals(int i) { return g_const[i] + s_const[i] + g_init + g_bss; }
 int m_kconst(int i) { return k_int + k_s8.b + (int)k_dbl + i; }
+/* a const scalar compared in the module that defines it, and a variable that is not const */
+int m_kfold(int i) { if (k_int == 21) return ext(i); return i; }
+int m_gfold(int i) { if (g_init == 5) return ext(i); return i; }
 int m_static(int i) { static const int t[4] = { 21, 22, 23, 24 }; static int u[2] = { 1, 2 }; return t[i] + u[i & 1]; }
 int m_fptr(int i) { static int (*const tab[2])(int) = { ext, m_globals }; return tab[i](i); }

@@ -515,7 +515,7 @@ class Plan(Base):
         self.assertEqual(len(ug), res["uncovered"]["ghidra"])
         self.assertNotIn(bits, {r["label"] for r in ug})
         uu = R.universe.read_tsv(out / "uncovered_uint32.tsv")
-        typed = set(free["res"].gtypes)                                     # of any type, by address
+        typed = set(free["res"].gtypes) | set(free["res"].gmapped)        # typed, or written another way in src/
         self.assertEqual(len(uu), sum(1 for _, a in dr.uint32_base() if a not in typed))
 
     def test_plan_rejects(self):

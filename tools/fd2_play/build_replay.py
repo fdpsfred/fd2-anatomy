@@ -10,8 +10,9 @@ so the game codegen under test is identical -- the ONLY differences are:
   - keeps the real `main` entry (no -Dmain): the replay EXE has no testmain.c, so
     src/life/main.c is the C entry just like production.
 
-After a clean link it checks that no public symbol of the map has a C++ name (as the
-production build does), then (not --cov) it runs the hand-assembly instruction gate
+After a clean link it checks that no public symbol of the map has a C++ name and that no
+module compiled from src/ has a data symbol in the code object (as the production build
+does), then (not --cov) it runs the hand-assembly instruction gate
 (tools/asm_align/asm_align.py) on FD2RP.EXE + FD2RP.MAP with the judge's records in
 tests/asm_align/; a gate failure fails the build. The --cov build is not gated: -ep puts
 CALL __PRO at the entry of every function, the hand-assembly ones included.
@@ -21,7 +22,7 @@ Isolated dir -- never touches tests/OUT or the production FD2.EXE.
 
 Usage: python tools/fd2_play/build_replay.py [--timeout 300] [--cov]
 Exit : 0 iff FD2RP.EXE produced with 0 undefined symbols, 0 compile errors, no public symbol of
-       the map has a C++ name, and (not --cov) the gate passed, else 1.
+       the map has a C++ name, src/ has no data symbol in the code object, and (not --cov) the gate passed, else 1.
 """
 import argparse
 import io
@@ -243,7 +244,7 @@ def build(cov=False, timeout=300, gate=True, extra_cf=""):
         print("  ", w)
     if not (exe_ok and not syms and not errs and not warnings):
         return 1
-    if build_fd2.report_cxx_public(OUT / "FD2RP.MAP"):
+    if build_fd2.report_cxx_public(OUT / "FD2RP.MAP") + build_fd2.report_code_object_data(OUT / "FD2RP.MAP"):
         return 1
     if gate and not cov:
         sys.path.insert(0, str(ROOT / "tools" / "asm_align"))

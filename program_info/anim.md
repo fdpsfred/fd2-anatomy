@@ -28,9 +28,7 @@ FIGANI / 精靈圖 byte-stream 逐格合成到工作緩衝區，再以 mode-13h 
 `data_fd2_animation_spell_frame_count_table @ 0x51F54`、
 `data_fd2_animation_spell_sfx_id_table @ 0x51F75`、
 `data_fd2_animation_spell_overlay_blink_mask_table @ 0x52006`、
-`data_fd2_animation_spell_palette_flash_table @ 0x51AAD`、
-`data_fd2_battle_summon_spell_palette_r_table @ 0x5254F`（`_g_table @ 0x52553`、`_b_table @ 0x52557`）、
-`data_fd2_battle_summon_spell_sfx_bank_index_table @ 0x5255B`、
+`data_fd2_animation_spell_palette_flash_r_table @ 0x51AAD`（`_g_table @ 0x51AD1`、`_b_table @ 0x51AF5`）、
 `data_fd2_ui_anim_sprite_sheet_ptr @ 0x53A81`、`data_fd2_vga_palette_data_ptr @ 0x53A65`
 
 **相關資源檔**：FIGANI.DAT（格式正典見 `resource_info/figani.md`）、TAI.DAT、BG.DAT、
@@ -50,8 +48,8 @@ target FIGANI 作為包覆的伴隨 pose：
   施法閃光；若 spell_id `< 10` 或 `> 0x1F`，以 remap 表（來源 `data_fd2_tile_anim_table_base @ 0x53A6D`）
   對背景做兩次 palette-remap blit（座標 (0, 0x32) 與 (0xA4, 0x9D)），並把 `palette_write_countdown` 設 6。
 - 每個 sub-frame：還原背景 → 依施法者 `bTeam` 決定 caster／target sprite 疊放順序合成 → flush 到 0xA0000。
-  `palette_write_countdown > 0` 期間，由 `data_fd2_animation_spell_palette_flash_table @ 0x51AAD`
-  取該 spell_id 的 RGB（R 在 +0、G 在 +0x24、B 在 +0x48，共 36×3 = 108 bytes）寫 VGA palette index 0
+  `palette_write_countdown > 0` 期間，由三張相鄰的表 `data_fd2_animation_spell_palette_flash_r_table @ 0x51AAD`、
+  `_g_table @ 0x51AD1`、`_b_table @ 0x51AF5`（各 36 bytes）取該 spell_id 的 RGB 寫 VGA palette index 0
   作為施法高光，延遲後復原。
 
 | 位址 | 名稱 | 角色 |
@@ -89,13 +87,14 @@ impact loop 另對特定法術在特定 frame 排額外 SFX：spell 0x16（frame
 
 `fd2_execute_summon_spell_cast @ 0x27FC9` 處理召喚系法術
 0x20（熾天使）／0x21（風妖精）／0x22（破壞神）／0x23（暗邪鬼），有多階段動畫、per-summon
-SFX 掛勾與家族專屬結算。每個召喚的目標色由三張表以 `spell_id - 0x20` 索引：
+SFX 掛勾與家族專屬結算。每個召喚的目標色由函式的三個區域陣列以 `spell_id - 0x20` 索引
+（括號內是初值在原版資料區的位址）：
 
-- `data_fd2_battle_summon_spell_palette_r_table @ 0x5254F` = `{3F, 33, 35, 35}`
-- `data_fd2_battle_summon_spell_palette_g_table @ 0x52553` = `{3F, 39, 00, 3A}`
-- `data_fd2_battle_summon_spell_palette_b_table @ 0x52557` = `{3F, 3F, 00, 09}`
+- `palette_r`（0x5254F）= `{3F, 33, 35, 35}`
+- `palette_g`（0x52553）= `{3F, 39, 00, 3A}`
+- `palette_b`（0x52557）= `{3F, 3F, 00, 09}`
 
-第四張 `data_fd2_battle_summon_spell_sfx_bank_index_table @ 0x5255B` = `{5B, 5C, 5D, 5E}`
+第四個區域陣列 `sfx_bank_index`（0x5255B）= `{5B, 5C, 5D, 5E}`
 不是 RGB 表，而是各召喚 SFX bank 的 FDOTHER.DAT entry index。
 
 `fd2_interpolate_palette_range_toward_color @ 0x286BD` 是一個 palette-range 線性內插原語：

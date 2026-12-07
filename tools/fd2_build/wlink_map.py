@@ -18,6 +18,11 @@ The build declares every public symbol inside extern "C" (rebuild_info/src_conve
 a map of the build only static symbols may be written the C++ way; cxx_public_problems() is the
 build's check of that.
 
+code_object_data_problems() is the build's other check: in the code object (segment 1), every
+symbol of a module the build compiled from src/ is a function. WPP386 in the flat memory model
+puts a const object that is not an array (a scalar, a double, a structure) into the code segment
+(rebuild_info/original_compiler.md); the original has no such data, so src/ must not define any.
+
 This file is in tools/fd2_build/ because the build itself runs the check, and tools/shared_cache/
 exports this directory with a commit to rebuild it.
 """
@@ -107,3 +112,33 @@ def cxx_public_problems(map_text: str) -> list:
             "FD2_EXTERN_C_BEGIN and FD2_EXTERN_C_END (src/include/fd2.h), or make it static"
             % (s.name, module or "no module", s.seg, s.off, s.text)
             for s, module in symbols(map_text) if s.cxx and not s.static]
+
+
+# a function of a module compiled from src/, by the project's naming rule (CLAUDE.md)
+_GAME_FUNCTION = re.compile(r"^(?:fd2_\w+|main|crt_equivalent_\w+)$")
+
+
+def code_object_data_problems(map_text: str, vendor=()) -> list:
+    """One message per symbol of the code object (segment 1) that is not a function, among the
+    modules compiled from a .c file of src/: the builds mount src/ as C: and name its files by
+    their path on C: or relative to it, so a .c on another drive (the replay harness) is not one.
+    A symbol written the C++ way is a function when its text is
+    a function declaration; one written the C way when its name is that of a game function
+    (fd2_*, main, crt_equivalent_*). vendor: source paths under src/ with forward slashes, the
+    vendor modules whose names follow the vendor's rule (build_fd2.FILE_CC); they are skipped,
+    as are library modules, objects without a .c source and symbols above the first Module line."""
+    skip = {v.lower() for v in vendor}
+    bad = []
+    for s, module in symbols(map_text):
+        if s.seg != 1 or module is None:
+            continue
+        m = re.match(r"^(?:([A-Za-z]):/)?(.+\.c)$", module_source(module), re.I)
+        if not m or (m.group(1) or "C").upper() != "C" or m.group(2).lower() in skip:
+            continue
+        function = _CXX_FUNCTION.match(s.text) is not None if s.cxx else _GAME_FUNCTION.match(s.name) is not None
+        if not function:
+            bad.append("%s (%s) is in the code object and is not a function: %04x:%08x %s -- a const "
+                       "object that is not an array goes to the code segment; write it the way the "
+                       "original did (rebuild_info/src_conventions.md)"
+                       % (s.name, module, s.seg, s.off, s.text))
+    return bad

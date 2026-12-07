@@ -307,7 +307,7 @@ void fd2_execute_variant_b_heal_cast(int caster, int spell_id, int n_targets,
  *   sprite_y[slot] = origin_y + sin(angle) * radius - 8.0
  *
  * The angle is turned into radians with the stored literal
- * data_fd2_graphics_radian_per_degree_const (0.0174532, a 7-digit
+ * RADIAN_PER_DEGREE (0.0174532, a 7-digit
  * approximation of pi/180) and passed to the Watcom math library's cos
  * and sin as a double. Both sums are converted to int by the compiler
  * helper __CHP (0x377A4), which rounds toward zero, exactly as a C
@@ -344,7 +344,7 @@ void fd2_scatter_sprite_around_origin_with_random_offset(
 
     angle_roll = fd2_advance_rng_state();
     angle_deg = (int)(angle_roll % 360);
-    angle_rad = (double)angle_deg * data_fd2_graphics_radian_per_degree_const;
+    angle_rad = (double)angle_deg * RADIAN_PER_DEGREE;
 
     slot = (uint32)sprite_idx & 0xff;
 
@@ -354,7 +354,7 @@ void fd2_scatter_sprite_around_origin_with_random_offset(
 
     sprite_y[slot] =
         (int16)(int)((double)origin_y + sin(angle_rad) * (double)radius +
-                     data_fd2_graphics_scatter_y_offset_neg8);
+                     SCATTER_Y_OFFSET);
 
     rise_speed_roll = fd2_advance_rng_state();
     sprite_rise_speed[slot] =
@@ -1314,13 +1314,13 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
  *                      "caster_idx" for this 4th param is MISLEADING: it is the
  *                      target-id array base, reloaded in the per-target loops).
  *
- * Per-summon palette + SFX-bank-index tables (each is a 4-byte table indexed
- * by spell_id - 0x20; the binary copies each onto the stack as a dword and
- * byte-indexes it, reproduced verbatim here via local dword copies):
- *   data_fd2_battle_summon_spell_palette_r_table   @ 0x5254F = {3F,33,35,35}
- *   data_fd2_battle_summon_spell_palette_g_table   @ 0x52553 = {3F,39,00,3A}
- *   data_fd2_battle_summon_spell_palette_b_table   @ 0x52557 = {3F,3F,00,09}
- *   data_fd2_battle_summon_spell_sfx_bank_index_table @ 0x5255B = {5B,5C,5D,5E}
+ * Per-summon palette + SFX-bank-index tables: four local 4-byte arrays
+ * indexed by spell_id - 0x20, each set up from its initial value with one
+ * dword move (0x27FDA-0x27FFA):
+ *   palette_r      initial value @ 0x5254F = {3F,33,35,35}
+ *   palette_g      initial value @ 0x52553 = {3F,39,00,3A}
+ *   palette_b      initial value @ 0x52557 = {3F,3F,00,09}
+ *   sfx_bank_index initial value @ 0x5255B = {5B,5C,5D,5E}
  *     (FDOTHER.DAT entry index of the per-summon SFX bank — the binary
  *      dword-loads it to [ESP+0x14] then byte-indexes it at 0x28141 by
  *      spell_id-0x20; the Ghidra plate's "anim length factor" label is wrong,
@@ -1333,7 +1333,7 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
  *   FIGANI.DAT[0x52388] (idx caster.portrait_id*3 and +1) → caster pose A/B
  *                         (plate wrongly said FDOTHER)
  *   FDOTHER.DAT[0x51A4D] (idx spell_id+0x21) → summon sprite
- *   FDOTHER.DAT[0x51A4D] (idx sfx_bank_index_table[spell_id-0x20]) → SFX bank
+ *   FDOTHER.DAT[0x51A4D] (idx sfx_bank_index[spell_id-0x20]) → SFX bank
  *   FDSHAP.DAT[0x51A65] (idx *tile_event_data*2) → data_fd2_battle_scene_tile_gfx_ptr
  *                         (plate wrongly said FDOTHER)
  *
@@ -1366,10 +1366,10 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
 void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
                                    uint32 n_targets, int target_id_array)
 {
-    uint32 palette_R;
-    uint32 palette_G;
-    uint32 palette_B;
-    uint32 sfx_bank_index;
+    uint8  palette_r[4]      = { 0x3F, 0x33, 0x35, 0x35 };
+    uint8  palette_g[4]      = { 0x3F, 0x39, 0x00, 0x3A };
+    uint8  palette_b[4]      = { 0x3F, 0x3F, 0x00, 0x09 };
+    uint8  sfx_bank_index[4] = { 0x5B, 0x5C, 0x5D, 0x5E };
     runtime_char *caster_char;
     uint8 tile_attr_buf[8];
     uint8 tile_attr_byte;
@@ -1389,14 +1389,6 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
     uint32 uVar3;
     int strobe_iter;
     int target_idx;
-
-    /* Per-summon palette + sfx-bank-index tables: copy each 4-byte table into
-     * a local dword (matching the binary's MOV [ESP+...],EAX), then byte-index
-     * by spell_id-0x20. */
-    palette_R      = data_fd2_battle_summon_spell_palette_r_table;
-    palette_G      = data_fd2_battle_summon_spell_palette_g_table;
-    palette_B      = data_fd2_battle_summon_spell_palette_b_table;
-    sfx_bank_index = data_fd2_battle_summon_spell_sfx_bank_index_table;
 
     free((void *)data_fd2_graphics_work_area_ptr);
     free((void *)data_fd2_battle_scene_tile_gfx_ptr);
@@ -1438,7 +1430,7 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
     data_fd2_audio_summon_spell_sfx_bank_buf_ptr = 0;
     pSfx_bank = (uint32)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdother_dat, 0,
-        (uint32)((uint8 *)&sfx_bank_index)[spell_id - SPELL_SERAPH]);
+        (uint32)sfx_bank_index[spell_id - SPELL_SERAPH]);
     data_fd2_audio_summon_spell_sfx_bank_buf_ptr = (uint8 *)(pSfx_bank);
 
     /* Phase 1 — caster cast pose. */
@@ -1515,9 +1507,9 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
             palette_offset = (uint32)summon_idx;
             fd2_interpolate_palette_range_toward_color(0, VGA_DAC_LAST_INDEX,
                 strobe_iter * -4 + PALETTE_BLEND_FULL,
-                (uint32)((uint8 *)&palette_R)[palette_offset],
-                (uint32)((uint8 *)&palette_G)[palette_offset],
-                (uint32)((uint8 *)&palette_B)[palette_offset]);
+                (uint32)palette_r[palette_offset],
+                (uint32)palette_g[palette_offset],
+                (uint32)palette_b[palette_offset]);
         }
     }
 
@@ -1538,18 +1530,18 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
 
     palette_offset = (uint32)summon_idx;
     fd2_interpolate_palette_range_toward_color(0, VGA_DAC_LAST_INDEX, 0,
-        (uint32)((uint8 *)&palette_R)[palette_offset],
-        (uint32)((uint8 *)&palette_G)[palette_offset],
-        (uint32)((uint8 *)&palette_B)[palette_offset]);
+        (uint32)palette_r[palette_offset],
+        (uint32)palette_g[palette_offset],
+        (uint32)palette_b[palette_offset]);
     memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
     fd2_composite_battle_frame(1);
 
     for (uVar3 = 0; (int32)uVar3 < (int)PALETTE_BLEND_FULL + 1; uVar3++) {
         palette_offset = (uint32)summon_idx;
         fd2_interpolate_palette_range_toward_color(0, VGA_DAC_LAST_INDEX, uVar3,
-            (uint32)((uint8 *)&palette_R)[palette_offset],
-            (uint32)((uint8 *)&palette_G)[palette_offset],
-            (uint32)((uint8 *)&palette_B)[palette_offset]);
+            (uint32)palette_r[palette_offset],
+            (uint32)palette_g[palette_offset],
+            (uint32)palette_b[palette_offset]);
         delay(6);
     }
 

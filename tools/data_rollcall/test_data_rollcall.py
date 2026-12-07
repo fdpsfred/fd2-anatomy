@@ -72,8 +72,9 @@ def row_text(cells) -> str:
 
 def untyped_base(res: D.Result) -> int:
     """How many globals of check 11's closed list --complete reports: no address in the base commit's
-    snapshot, or no '## 全域型別' row at it (rows may also type globals outside the list)."""
-    return sum(1 for _n, a in D.uint32_base() if not a or a not in res.gtypes)
+    snapshot, or neither a '## 全域型別' row nor a '對應' label row at it (rows may also type globals
+    outside the list)."""
+    return sum(1 for _n, a in D.uint32_base() if not a or (a not in res.gtypes and a not in res.gmapped))
 
 
 def code_spans(text: str) -> list[tuple[int, int]]:
@@ -948,6 +949,27 @@ class GlobalTypes(Base):
         rec = copy_untyped("gtypes_design")
         self.add_rows(rec, [], extra=GTYPES + self.gtype_row(addr, "renamed_later"))
         self.assertEqual(D.data_rollcall(self.sim, rec, self.src_ids, self.headers, reviewed=False).fails, [])
+
+    def test_a_global_written_another_way_in_src_is_decided(self):
+        """A global of the closed list that src/ no longer has as a global: its label's '對應' row
+        decides it; without that row --complete reports it."""
+        at = collections.defaultdict(set)
+        for r in self.sim.df["labels"]:
+            at[r["addr"]].add(r["name"])
+        gone = [(n, a) for n, a in D.uint32_base() if a and n not in self.src_ids and n in at[a]]
+        res = D.data_rollcall(self.sim, self.complete, self.src_ids, self.headers, complete=True)
+        mapped = [(n, a) for n, a in gone if a in res.gmapped]
+        if not mapped:
+            self.skipTest("no global of the closed list is written another way in src/")
+        for n, a in mapped:
+            self.assertNotIn(a, res.gtypes)
+            self.assertFalse([x for x in res.fails if f"uint32 global {n} " in x])
+        name, addr = mapped[0]
+        rec = self.copy_records("gtypes_mapped")
+        self.drop_table_rows(rec, "Ghidra 標籤", {addr})
+        res = D.data_rollcall(self.sim, rec, self.src_ids, self.headers, complete=True)
+        self.assertNotIn(addr, res.gmapped)
+        self.assertTrue([x for x in res.fails if x.startswith(f"11. uint32 global {name} at {addr} ")], res.fails[:5])
 
 
 class Guards(unittest.TestCase):

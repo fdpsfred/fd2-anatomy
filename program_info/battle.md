@@ -255,7 +255,7 @@ best 由 (score_class, 再 raw_dmg tie-break) 決定
 
 | spell_id | 類別 | 評分邏輯 |
 |---|---|---|
-| 0..9 | 基本攻擊法術 | 每目標：`HP_current(+0x40) < spell base_power` → **0x18** (kill shot)，否則 8；目標為主角（char_id 0，`pChar[8]==0`）→ ×`data_fd2_battle_ai_enemy_spell_score_multiplier_15`（≈1.5）|
+| 0..9 | 基本攻擊法術 | 每目標：`HP_current(+0x40) < spell base_power` → **0x18** (kill shot)，否則 8；目標為主角（char_id 0，`pChar[8]==0`）→ ×`AI_ENEMY_SPELL_SCORE_MULTIPLIER`（1.5）|
 | 10..12 | 攻擊法術（排除免疫目標）| 同 0..9，但每個目標先過 `fd2_check_char_status_immunity`；免疫者直接跳過不計分 |
 | 13..16 (0xD..0x10) | 治療法術 | `HP < max/3` → 8；`HP < max/2` → 3；heal-boost 旗標（`pChar[0x34] & 1`）×2 |
 | 17..19 (0x11..0x13) | 強化 buff | `fd2_tally_chars_with_zero_at_field(n_targets, targets, spell_id+0x11, 3)`：對尚未帶該 buff（runtime_char +0x22/+0x23/+0x24 欄為 0）的每個目標各 +3 |

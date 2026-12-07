@@ -668,9 +668,9 @@ void fd2_chapter_26_end(void)
  * stack scratch as four dwords (the placement of slots 0..15) before
  * fd2_setup_chars_and_camera_for_intro indexes them by char slot.
  *
- * The trailing byte @ 0x52326 (value 0x01) is a one-element char-index
- * array for the bad-ending status-flicker: fd2_chapter_27_end copies it to a
- * one-byte stack scratch and passes its address (with count 1) to
+ * The byte that follows them @ 0x52326 (value 0x01) is the initial value of
+ * fd2_chapter_27_end's local one-element char-index array for the bad-ending
+ * status-flicker: the function passes the array (with count 1) to
  * fd2_animate_status_effect_overlay_flicker, which dereferences element 0 and
  * uses it as a runtime_char slot index (byte * 0x50 + runtime_char_array
  * base). Value 0x01 selects slot 1 = 悠妮, so her on-field status sprite
@@ -684,16 +684,15 @@ const uint8 data_fd2_chapter_ch27_end_scene_char_pos_y_table[16] = {
     0x0D, 0x0B, 0x0C, 0x0C, 0x0C, 0x0C, 0x0D, 0x0D,
     0x0D, 0x0D, 0x0E, 0x0E, 0x0E, 0x0F, 0x0F, 0x0F
 };
-const uint8 data_fd2_chapter_ch27_end_scene_bad_path_status_flicker_char_idx = 0x01;
 
 /* ----------------------------------------------------------------
  * fd2_chapter_27_end @ 0x250CC  — Chapter 27「命運的交會點」end handler
  * (0 direct callers, dispatched via data_fd2_chapter_end_handler_table[27]).
  * This is the FD2 GOOD/BAD ending fork.
  *
- * Copies the two 16-byte end-scene tables onto the stack, snapshots the
- * bad-path status-flicker char index (the trailing 0x52326 byte = slot 1,
- * 悠妮) to a stack scratch, resets every active runtime_char's flags byte
+ * Copies the two 16-byte end-scene tables onto the stack, sets up the local
+ * one-element bad-path status-flicker char index array (initial value at
+ * 0x52326 = slot 1, 悠妮), resets every active runtime_char's flags byte
  * (slots 0..15), then places the cast / re-aims the camera via
  * fd2_setup_chars_and_camera_for_intro and runs the opening dialog (page 8)
  * and cutscene event 0x52. The ending then forks on whether any party char
@@ -713,7 +712,7 @@ const uint8 data_fd2_chapter_ch27_end_scene_bad_path_status_flicker_char_idx = 0
  *
  *   BAD PATH (key NOT held): dialog pages 13/14/15 interleaved with cutscene
  *     events 0x54/0x52, a status-effect overlay flicker on 悠妮
- *     (runtime_char[1], selected by the 0x52326 char-index byte), then 悠妮
+ *     (runtime_char[1], selected by the one-element char index array), then 悠妮
  *     is warped off the field
  *     (fd2_animate_warp_teleport_char from her current tile), final dialog
  *     page 16, all chars restored to full HP/MP, and the game-over cinematic
@@ -726,15 +725,13 @@ void fd2_chapter_27_end(void)
 {
     uint8 pos_x[16];
     uint8 pos_y[16];
-    uint8 status_flicker_char_idx;
+    uint8 status_flicker_char_idx[1] = { 0x01 };
     int i;
 
     for (i = 0; i < 16; i++) {
         pos_x[i] = data_fd2_chapter_ch27_end_scene_char_pos_x_table[i];
         pos_y[i] = data_fd2_chapter_ch27_end_scene_char_pos_y_table[i];
     }
-    status_flicker_char_idx =
-        data_fd2_chapter_ch27_end_scene_bad_path_status_flicker_char_idx;
 
     for (i = 0; i < 16; i++) {
         data_fd2_battle_runtime_char_array_ptr[i].flags = 0;
@@ -796,7 +793,7 @@ void fd2_chapter_27_end(void)
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     fd2_animate_status_effect_overlay_flicker(0, SPELL_HASTE, 1,
-                                              (uint32)&status_flicker_char_idx);
+                                              (uint32)status_flicker_char_idx);
     fd2_animate_warp_teleport_char(
         1, BATTLE_POS_OFF_MAP, BATTLE_POS_OFF_MAP,
         (uint32)data_fd2_battle_runtime_char_array_ptr[1].pos_x,

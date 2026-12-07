@@ -5,69 +5,35 @@
 #include "fd2.h"
 
 /* ----------------------------------------------------------------
- * data_fd2_animation_summon_radial_y_amplitude_scale @ 0x5022B  (8 bytes, double)
+ * data_fd2_animation_spell_palette_flash_r_table @ 0x51AAD  (36 bytes, uint8[36])
+ * data_fd2_animation_spell_palette_flash_g_table @ 0x51AD1  (36 bytes, uint8[36])
+ * data_fd2_animation_spell_palette_flash_b_table @ 0x51AF5  (36 bytes, uint8[36])
  *
- * Summon-spell variant-C 5-slot radial animation y-amplitude scale.
- * Sole reader fd2_tick_summon_anim_variant_c_5slot_radial (@ 0x26E39) consumes
- * it at 0x27033 via "FMUL double ptr [0x5022B]" while computing each slot's
- * y-coordinate:
- *   y[i] = (int)( angle_accumulator * sin(angle_rad) * 1.2 + 30.0 )
- * The FMUL on an 8-byte operand proves type double; the sibling y-offset
- * constant 30.0 lives at 0x50233 (FADD double ptr [0x50233] at 0x27039).
- *
- * Bytes 33 33 33 33 33 33 F3 3F (LE) = IEEE-754 double 1.2 exactly.
- * Read-only (single READ xref, no writers); compiler rodata literal.
- */
-const double data_fd2_animation_summon_radial_y_amplitude_scale = 1.2;
-
-/* ----------------------------------------------------------------
- * data_fd2_animation_summon_radial_y_offset_30 @ 0x50233  (8 bytes, double)
- *
- * Summon-spell variant-C 5-slot radial animation y-offset (vertical bias).
- * Sole reader fd2_tick_summon_anim_variant_c_5slot_radial (@ 0x26E39) consumes
- * it at 0x27039 via "FADD double ptr [0x50233]" -- the trailing "+ 30.0" of the
- * per-slot y-coordinate:
- *   y[i] = (int)( angle_accumulator * sin(angle_rad) * 1.2 + 30.0 )
- * The FADD on an 8-byte operand proves type double; the sibling y-amplitude
- * constant 1.2 lives at 0x5022B (FMUL double ptr [0x5022B] at 0x27033).
- *
- * Bytes 00 00 00 00 00 00 3E 40 (LE) = IEEE-754 double 30.0 exactly.
- * Read-only (single READ xref, no writers); compiler rodata literal.
- */
-const double data_fd2_animation_summon_radial_y_offset_30 = 30.0;
-
-/* ----------------------------------------------------------------
- * data_fd2_animation_spell_palette_flash_table @ 0x51AAD  (108 bytes, spell_palette_flash_table)
- *
- * Per-spell VGA DAC index-0 flash colour table: three 36-byte planes, one
- * per colour component, each indexed by spell_id (0x00..0x23 == 0..35):
- *   r @ +0x00 (offset  0..35)
- *   g @ +0x24 (offset 36..71)
- *   b @ +0x48 (offset 72..107)
- *
- * The three planes are the r/g/b fields of spell_palette_flash_table; both
- * readers index every plane with the same spell_id:
+ * Per-spell VGA DAC index-0 flash colour: three adjacent 36-byte tables, one
+ * per colour component, each indexed by spell_id (0x00..0x23 == 0..35). Both
+ * readers index every table with the same spell_id:
  *   fd2_play_spell_palette_flash_with_sfx @ 0x1D700
- *     outp(0x3C9, table.r[spell_id]);   // 0x1D700 [EBX+0x51AAD]
- *     outp(0x3C9, table.g[spell_id]);   // 0x1D715 [EBX+0x51AD1]
- *     outp(0x3C9, table.b[spell_id]);   // 0x1D72A [EBX+0x51AF5]
+ *     outp(0x3C9, r_table[spell_id]);   // 0x1D700 [EBX+0x51AAD]
+ *     outp(0x3C9, g_table[spell_id]);   // 0x1D715 [EBX+0x51AD1]
+ *     outp(0x3C9, b_table[spell_id]);   // 0x1D72A [EBX+0x51AF5]
  *   fd2_play_figani_animation_loop @ 0x2B855
- *     outp(0x3C9, table.r[spell_id]);   // then .g / .b (0x2B855, 0x2B86A, 0x2B87F)
+ *     outp(0x3C9, r_table[spell_id]);   // then g / b (0x2B855, 0x2B86A, 0x2B87F)
  * Each byte is fed to the 8-bit VGA palette DAC data port (0x3C9); values are
  * 6-bit (max 0x3F), confirming an unsigned byte per component.
  *
  * Read-only (both xrefs are DATA reads; no writers); compiler rodata table.
  */
-const spell_palette_flash_table data_fd2_animation_spell_palette_flash_table = {
-    /* R plane (spell 0x00..0x23) */
+const uint8 data_fd2_animation_spell_palette_flash_r_table[SPELL_COUNT] = {
     0x3f,0x3f,0x3f,0x3f,0x2b,0x2b,0x2b,0x2b,0x3f,0x23,0x2e,0x2e,
     0x2e,0x3f,0x3f,0x3f,0x3f,0x32,0x32,0x32,0x3f,0x3f,0x23,0x1e,
-    0x00,0x3f,0x0a,0x23,0x3f,0x3f,0x3f,0x3f,0x2b,0x3f,0x3f,0x2b,
-    /* G plane (spell 0x00..0x23) */
+    0x00,0x3f,0x0a,0x23,0x3f,0x3f,0x3f,0x3f,0x2b,0x3f,0x3f,0x2b
+};
+const uint8 data_fd2_animation_spell_palette_flash_g_table[SPELL_COUNT] = {
     0x00,0x00,0x00,0x00,0x32,0x32,0x32,0x32,0x3f,0x10,0x28,0x28,
     0x28,0x3d,0x3d,0x28,0x28,0x32,0x32,0x32,0x28,0x28,0x00,0x2a,
-    0x00,0x3d,0x1f,0x19,0x3f,0x3f,0x3f,0x3f,0x32,0x3f,0x00,0x32,
-    /* B plane (spell 0x00..0x23) */
+    0x00,0x3d,0x1f,0x19,0x3f,0x3f,0x3f,0x3f,0x32,0x3f,0x00,0x32
+};
+const uint8 data_fd2_animation_spell_palette_flash_b_table[SPELL_COUNT] = {
     0x00,0x00,0x00,0x00,0x3c,0x3c,0x3c,0x3c,0x3f,0x08,0x1e,0x1e,
     0x1e,0x2e,0x2e,0x1e,0x1e,0x32,0x32,0x32,0x1e,0x1e,0x00,0x23,
     0x00,0x2e,0x00,0x00,0x3f,0x3f,0x3f,0x3f,0x3c,0x3f,0x00,0x3c

@@ -672,7 +672,7 @@ void fd2_execute_offensive_targeted_spell_variant_b(
  * % 4 stays 0..3), giving a 2..5 turn timer.
  *
  * AP-boost factor 0.15 lives at 0x50210
- * (data_fd2_battle_spell_ap_boost_factor_015, IEEE754 0x3FC3333333333333);
+ * (SPELL_AP_BOOST_FACTOR, IEEE754 0x3FC3333333333333);
  * the FILD/FMUL/FLD1/FADDP/__CHP/FISTP idiom at 0x227d3..0x227ee is the
  * Watcom (int) cast of (1.0 + ap*0.15) (__CHP @ 0x377a4 sets RC=truncate
  * then FRNDINTs).
@@ -719,7 +719,7 @@ void fd2_cast_ap_boost_spell(int caster_unit_id, int num_targets,
             target_rc->status_turns[STATUS_AP_UP] =
                 (uint8)((int)fd2_advance_rng_state() % 4 + 2);
             delta = (int)(1.0 + (double)target_rc->ap *
-                          data_fd2_battle_spell_ap_boost_factor_015);
+                          SPELL_AP_BOOST_FACTOR);
             fd2_show_damage_number((uint32)delta, UI_SPRITE_FLOAT_DIGITS_GREEN,
                                     (uint32)target_id);
             target_rc->ap = (uint16)(target_rc->ap + (int16)delta);
@@ -764,7 +764,7 @@ void fd2_cast_ap_boost_spell(int caster_unit_id, int num_targets,
  * % 4 stays 0..3), giving a 2..5 turn timer.
  *
  * DP-boost factor 0.15 lives at 0x50218
- * (data_fd2_battle_spell_dp_boost_factor_015, IEEE754 0x3FC3333333333333,
+ * (SPELL_DP_BOOST_FACTOR, IEEE754 0x3FC3333333333333,
  * the same 0.15 constant as the AP variant but a distinct .rodata copy);
  * the FILD/FMUL/FLD1/FADDP/__CHP/FISTP idiom at 0x22918..0x22933 is the
  * Watcom (int) cast of (1.0 + dp*0.15) (__CHP @ 0x377a4 sets RC=truncate
@@ -814,7 +814,7 @@ void fd2_cast_dp_boost_spell(int caster_unit_id, int num_targets,
             target_rc->status_turns[STATUS_DP_UP] =
                 (uint8)((int)fd2_advance_rng_state() % 4 + 2);
             delta = (int)(1.0 + (double)target_rc->dp *
-                          data_fd2_battle_spell_dp_boost_factor_015);
+                          SPELL_DP_BOOST_FACTOR);
             fd2_show_damage_number((uint32)delta, UI_SPRITE_FLOAT_DIGITS_GREEN,
                                     (uint32)target_id);
             target_rc->dp = (uint16)(target_rc->dp + (int16)delta);

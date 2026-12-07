@@ -1,6 +1,6 @@
 # src/ 寫法慣例
 
-src/ 與 Ghidra 的正式寫作規則：命名、函式標頭與 plate、struct 版面、列舉與常數、欄位選擇器、畫面位址、文字 ID、全域型別、header 組織、C++ 編譯器接受的寫法，以及 Ghidra 中 src/ 沒有直接對應的資料怎麼對上 src/。新寫或改寫的程式碼都要符合本文；src/ 現有的程式碼還有不符合之處，改寫到時一律改成本文的寫法。
+src/ 與 Ghidra 的正式寫作規則：命名、函式標頭與 plate、struct 版面、列舉與常數、欄位選擇器、畫面位址、文字 ID、全域型別、唯讀資料的 `const` 與擺放、header 組織、C++ 編譯器接受的寫法，以及 Ghidra 中 src/ 沒有直接對應的資料怎麼對上 src/。新寫或改寫的程式碼都要符合本文；src/ 現有的程式碼還有不符合之處，改寫到時一律改成本文的寫法。
 
 本文只規定「怎麼寫」。某個區塊要拆成哪些欄位、某個值屬於哪個 enum、某個全域是什麼型別、某個常數叫什麼名字，都是語意判斷，由判斷者依 asm 逐筆決定（`GLOSSARY.md`「判斷者」），不由規則或腳本推定。struct、欄位、enum 與常數在資料物件紀錄中設計並經審核（`records/_index.md` 標題以 `data/` 開頭的一節）；逐函式改寫時要新增名稱、欄位、enum 值，或發現既有詞彙與 asm 矛盾，寫詞彙補充請求（同檔標題以 `requests/` 開頭的一節），不自行加進 header。
 
@@ -42,7 +42,7 @@ src/ 與 Ghidra 的正式寫作規則：命名、函式標頭與 plate、struct 
   - 全域的 `extern` 宣告與定義兩處都要寫。
   - Ghidra 端把同一個欄位、全域或參數宣告成大小與 src/ 整數相同的 enum 型別 X。
 - **旗標**：用遮罩常數加 `&`、`|`、`&= ~` 表達；多 bit 子欄位用遮罩常數加位移常數。不用 bitfield。唯一例外是時序敏感函式（`GLOSSARY.md`）中、原版指令序列只有 bitfield 產生得出來的存取：判斷者在提出這個寫法的資料物件紀錄或詞彙補充請求中寫明 asm 理由與位址，經審核後才可以用。`tools/ghidra_align/` 不計算含 bitfield 的版面，要用之前得先擴充它的版面計算與 Ghidra 的 bitfield 對應，再改 src/。
-- **整數常數一律是 enum 常數**。`#define` 只用於帶參數的巨集與非整數常數；不用 `const` 變數當常數，因為 9.5a 不把它摺成立即數。值是整數常數運算式的 object-like `#define` 由 `tools/ghidra_align/` 報 `define-int`。
+- **整數常數一律是 enum 常數**。`#define` 只用於帶參數的巨集與非整數常數（浮點常數寫成 `#define 名稱 字面值`，定義在使用它的子系統 header）；不用 `const` 變數當常數（原因見「唯讀資料的 `const` 與擺放」）。值是整數常數運算式的 object-like `#define` 由 `tools/ghidra_align/` 報 `define-int`。
 - **enum 常數在兩種用法要寫成 `(int)常數`**。WPP386 給 enum 常數的型別是它所屬的 enum，值都在一個位元組內的 enum 佔一個位元組、都在 16 位元內的佔兩個，所以這兩種用法編出的指令與字面常數不同；原版的指令是字面常數的那一種時，常數加上 `(int)` 轉型：
   - **以 enum 常數遮罩一個位元組再測試**（`if (x & FLAG)`，`x` 是 `uint8` 的全域或欄位）：不轉型時位元組先以 `MOVZX` 擴成 32 位元再測試，任何 enum 的常數都一樣；寫成 `if (x & (int)FLAG)` 才是 `TEST byte ptr [x], 遮罩`。
   - **佔不到四個位元組的 enum 的常數當作運算式的值**（`c ? A : B`）：不轉型時值以 enum 的大小產生再擴展（一個位元組的在 `AL` 產生後接 `CBW`、`CWDE`，兩個位元組的多一條 `CWDE`）；寫成 `c ? (int)A : (int)B` 才只有 `MOV EAX, 值`。
@@ -68,6 +68,22 @@ FDTXT.DAT 的文字 ID：判斷者能說出內容時，寫成依內容命名的 
 - **整數全域**：寬度依原版資料版面，不能改變相鄰全域的排列（`equivalence/rules.md`「資料相鄰性與 layout 鐵則」）；號性由判斷者依 asm 決定。
 - **存指標、但必須宣告成整數的全域**：改成指標後 Watcom 編不回原版指令順序的，維持 `uint32`，宣告旁的註解寫它指向什麼。例如 0x53A4D、0x53A6D：原版先讀全域再讀參數（0x12779、0x1277F；0x2B778、0x2B77E），全域是指標時重建版的順序不同，只有以整數讀取才回到原樣（`records/data/object2_00053a4d.md`、`object2_00053a6d.md` 的建置比對）。
 - **「6 byte 檔頭、+6 起位移表」的資源緩衝區**（0x53A4D、0x53A5D、0x53A6D、0x53A81、0x53AD1、0x54147 等）不訂共用 struct：檔頭依資源而異（0x53A4D、0x53A5D 是寬、高、數量的 `tile_sheet_header`，0x139B1-0x139EC；0x53A6D、0x53A81、0x53AD1 是 `LMI1` 簽名加 uint16 數量），位移表項的讀取寬度也依讀者而異（0x12783、0x2B782 讀 dword，0x1664F、0x16C12 以 `MOVSX word` 只讀低 16 位元）。每個讀者照原版的寬度寫，檔頭有讀者的才用對應的 struct。
+
+## 唯讀資料的 `const` 與擺放
+
+- **遊戲端沒有任何寫入的全域一律宣告成 `const`**（原版全程式對它沒有寫入的指令），`extern` 宣告與定義兩處都寫。測試要寫入這種表時改測試，不拿掉 `const`。
+- **`const` 全域只能是陣列。** 原版的編譯器（WPP386、flat 記憶體模型）把 `const` 陣列放在資料段 `_DATA`，把不是陣列的 `const` 物件（純量、`double`、結構）放進程式碼段 `_TEXT`；在定義它的模組裡，`const` 純量的值還會被折進指令（與它比較的指令和走不到的分支整個消失），其他模組則從程式碼段讀它。原版的程式碼物件中沒有遊戲模組的資料，所以原始碼沒有這種定義，src/ 也不寫。依據是 `tools/compiler_id/micro/model.c` 的實測（`k_int`、`k_s8`、`k_dbl`、`m_kfold`），由 `tools/compiler_id/test_compiler_id.py` 的 `Dosbox` 測試固定；整理見 `original_compiler.md`「記憶體模型」。
+- **原版在資料物件、又不是陣列的唯讀資料**，依原版 asm 的讀法決定寫法；是哪一種由判斷者逐筆決定，依據寫進資料物件紀錄：
+
+  | 原版的讀法 | src/ 的寫法 |
+  | --- | --- |
+  | x87 指令以 `double ptr [位址]` 讀，資料夾在函式的字串字面值之間（`CONST` 段） | 運算式中的浮點字面值，以 `#define` 具名 |
+  | 函式開頭把它整段複製到框架，之後只讀副本：4 byte 是 `MOV EAX,[位址]`／`MOV [ESP+n],EAX`，3 byte 是 `MOV ESI,位址`／`MOVSW`／`MOVSB`，1 byte 是 `MOV AL,[位址]`／`MOV [ESP+n],AL`，更長的是 `REP MOVSD` | 那個函式中帶初值的區域陣列（一個元素也寫成陣列；純量的初值會編成立即數） |
+  | 多個函式以同一個基底位址加索引讀，位址相鄰的幾段各有意義 | 每段一個 `const` 陣列，依位址順序緊接著定義，不包成一個 `const` 結構 |
+  | 指令以 `[位址]` 直接讀的純量（沒有索引） | 不帶 `const` 的全域 |
+
+- **最後一列是第一條的唯一例外**：原版沒有寫入、但確定是純量的全域，不加 `const`。每一個都在資料物件紀錄寫明 asm 依據，定義旁的註解寫明它沒有寫入、為什麼不是 `const`。目前有三個：`data_fd2_battle_view_window_width_tiles`、`data_fd2_battle_view_window_height_tiles`、`data_fd2_graphics_forced_tile_anim_frame`（`records/data/object2_000514ca.md`）。
+- **建置檢查**：正式建置與 replay 建置在連結後檢查 map，程式碼物件中由 src/ 編譯的模組只能有函式（`fd2_*`、`main`、`crt_equivalent_*`；音效程式庫的 `ail/dllload.c` 是 vendor 模組，不檢查），有其他符號就是建置失敗（`tools/fd2_build/wlink_map.py` 的 `code_object_data_problems`）。
 
 ## header 組織
 

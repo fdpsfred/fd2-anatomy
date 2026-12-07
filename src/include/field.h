@@ -210,13 +210,9 @@ extern const uint8 data_fd2_chapter_ch26_end_scene_char_facing_table[16];  /* en
 
 /* ch27 end-scene char tables (private to fd2_chapter_27_end); two 16-byte
  * tables (one byte per char slot, slots 0..15), copied onto stack as 4 dwords
- * before fd2_setup_chars_and_camera_for_intro indexes them by char slot. The
- * trailing byte is a one-element char index array (value 1) copied to the
- * stack and handed by address to fd2_animate_status_effect_overlay_flicker,
- * which uses it to select the runtime_char whose status overlay flickers. */
+ * before fd2_setup_chars_and_camera_for_intro indexes them by char slot. */
 extern const uint8 data_fd2_chapter_ch27_end_scene_char_pos_x_table[16];   /* 0x52306 */
 extern const uint8 data_fd2_chapter_ch27_end_scene_char_pos_y_table[16];   /* 0x52316 */
-extern const uint8 data_fd2_chapter_ch27_end_scene_bad_path_status_flicker_char_idx;         /* 0x52326 */
 
 /* ch30 end-scene char tables (private to fd2_chapter_30_end); three 20-byte
  * tables (one byte per char slot, slots 0..0x13), copied onto stack as 5 dwords
@@ -288,13 +284,6 @@ extern const uint8  data_fd2_chapter_intro_panel_resource_idx_per_metadata_categ
 extern uint8 *data_fd2_chapter_intro_menu_overlay_buf_ptr;              /* 0x5413B */
 extern const chapter_intro_metadata_entry *data_fd2_chapter_intro_active_metadata_entry_ptr; /* 0x54137  metadata entry of the current chapter's town */
 
-/* One drop_record each, handed as a one-entry array to
- * fd2_process_battle_drop_entries by chapter-event handlers 0x27, 0x29, 0x33
- * and 0x37; each is read only by its own handler. */
-extern const drop_record data_fd2_chapter_event_handler_27_drop_entry_inline; /* 0x52742  DROP_ITEM, item 0xD3 光之眼 */
-extern const drop_record data_fd2_chapter_event_handler_29_drop_entry_inline; /* 0x52745  DROP_ITEM, item 0xD5 冰之眼 */
-extern const drop_record data_fd2_chapter_event_handler_33_drop_entry_inline; /* 0x52748  DROP_ITEM, item 0x65 傳送法杖 */
-extern const drop_record data_fd2_chapter_event_handler_37_drop_entry_inline; /* 0x5274B  DROP_ITEM, item 0x0B 炎龍劍 */
 /* The 5 item ids chapter-event handler 0x3a picks from by terrain class;
  * read only by that handler. */
 extern const uint8 data_fd2_chapter_event_handler_3a_pickup_item_id_table_inline[5]; /* 0x5274E */

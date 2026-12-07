@@ -1309,8 +1309,8 @@ int fd2_tick_summon_anim_variant_c_5slot_radial(
             data_fd2_battle_summon_anim_variant_c_5slot_y_coord_array[i] =
                 (int)((double)data_fd2_battle_summon_anim_variant_c_angle_accumulator
                       * sin(angle_rad)
-                      * data_fd2_animation_summon_radial_y_amplitude_scale
-                      + data_fd2_animation_summon_radial_y_offset_30);
+                      * SUMMON_RADIAL_Y_AMPLITUDE_SCALE
+                      + SUMMON_RADIAL_Y_OFFSET);
 
             if (team == TEAM_ENEMY) {
                 if (state_code == CAST_PHASE_OPEN_FRONT || state_code == CAST_PHASE_CLOSE_FRONT) {

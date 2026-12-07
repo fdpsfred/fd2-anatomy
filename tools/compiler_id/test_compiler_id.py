@@ -911,6 +911,26 @@ class Dosbox(unittest.TestCase):
                 homes = {n.split("$")[0].replace("W?", ""): small[0].segs[si].name for si, _, n in small[0].publics}
                 self.assertEqual({homes[n] for n in scalars}, {"CONST2"}, (c, k))
                 self.assertEqual(homes["g_const"], "CONST2" if c == "C" else "_DATA", (c, k))
+                # a local byte array with an initial value: 4 bytes are one dword move, 3 bytes
+                # MOVSW + MOVSB, 1 byte one byte move (both compilers); with WPP386 the value is
+                # in _DATA
+                b4, b3, b1 = (flat[1][fn] for fn in ("m_init_byte4", "m_init_byte3", "m_init_byte1"))
+                self.assertEqual(b4[0].norm()[3:5], ["mov eax, dword ptr [0]", "mov dword ptr [esp], eax"], (c, k))
+                self.assertEqual(memmodel.string_forms(b4[0]), [], (c, k))
+                self.assertEqual(b3[0].norm()[5:9],
+                                 ["mov edi, esp", "mov esi, 0", "movsw word ptr es:[edi], word ptr [esi]",
+                                  "movsb byte ptr es:[edi], byte ptr [esi]"], (c, k))
+                self.assertEqual(b1[0].norm()[3:5], ["mov al, byte ptr [0]", "mov byte ptr [esp], al"], (c, k))
+                self.assertEqual(memmodel.string_forms(b1[0]), [], (c, k))
+                self.assertEqual({r for f in (b4, b3, b1) for r in f[1]}, {"_TEXT" if c == "C" else "_DATA"}, (c, k))
+                # a const scalar compared in the module that defines it: WPP386 folds the value,
+                # the compare and the dead branch are gone and nothing reads the object; WCC386
+                # reads it. A variable that is not const is read by both.
+                kfold, gfold = flat[1]["m_kfold"], flat[1]["m_gfold"]
+                self.assertEqual(kfold[1], ["_TEXT"] if c == "C" else [], (c, k))
+                self.assertEqual(any(i.startswith("cmp") for i in kfold[0].norm()), c == "C", (c, k))
+                self.assertEqual(gfold[1], ["_DATA"], (c, k))
+                self.assertEqual(gfold[0].norm()[2], "cmp dword ptr [0], 5", (c, k))
                 self.assertEqual(flat[0].groups[1:], ["DGROUP", "FLAT"], (c, k))
                 self.assertEqual(small[0].groups[1:], ["DGROUP"], (c, k))
                 self.assertEqual(small[0].libs, flat[0].libs, (c, k))

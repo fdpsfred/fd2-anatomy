@@ -536,7 +536,7 @@ def plan(units_file: Path, out: Path, only: list[str] | None = None, keys_dir: P
     R.write_tsv([x for x in items if x["_open"]], OPEN_COLS, out / OPEN_ITEMS)
     names = {s.split(":", 1)[1] for u in units for s in u["seeds"] if s.startswith("name:")}
     spans = [r for u in units for r in ranges_of(u)]
-    typed = set(res.gtypes)
+    typed = set(res.gtypes) | set(res.gmapped)
     unc_g = [{"name": n, "addr": a} for n, a in dr.uint32_base()
              if a not in typed and n not in names
              and not any(sp == "" and lo <= int(a, 16) < hi for sp, lo, hi in spans)]

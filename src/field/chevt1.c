@@ -1783,14 +1783,6 @@ void fd2_chapter_event_handler_26__ch15_dialog(uint32 event_arg)
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
 }
 
-/* Drop record @ 0x52742 handed to fd2_process_battle_drop_entries by
- * fd2_chapter_event_handler_27__ch15_eye_gem_drop: item 0xD3 (光之眼) for the
- * stepping char; the reward dialog shows only when that char is on the
- * player team. */
-const drop_record data_fd2_chapter_event_handler_27_drop_entry_inline = {
-    DROP_ITEM, 0x00D3
-};
-
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_27__ch15_eye_gem_drop @ 0x34F74
  *   -- Dispatch idx 0x27 of the per-event handler table at 0x51B91.
@@ -1802,11 +1794,10 @@ const drop_record data_fd2_chapter_event_handler_27_drop_entry_inline = {
  * fd2_process_battle_drop_entries dispatches consequence[0x27]. It runs the
  * consequence ABI: the dispatch arg is the recipient/killer char id, and
  * that id is the recipient of the drop (the plot gem item 0xD3). Its single
- * beat copies the inline 3-byte drop-entry blob
- * (data_fd2_chapter_event_handler_27_drop_entry_inline = {0x00, 0xD3,
- * 0x00}, i.e. type 0 / item id 0xD3) onto a local, hands it as a
- * one-entry array to fd2_process_battle_drop_entries(recipient, 1,
- * &blob), then shows dialog page 0xB. A straight-line, no-branch
+ * beat sets up a local one-entry drop_record array from its 3-byte
+ * initial value at 0x52742 ({0x00, 0xD3, 0x00}, i.e. DROP_ITEM / item id
+ * 0xD3 光之眼), hands it to fd2_process_battle_drop_entries(recipient, 1,
+ * drop_entry), then shows dialog page 0xB. A straight-line, no-branch
  * sequence with no RNG, no numeric computation, and no CALL-return value
  * used (both calls are void-context; the dialog's uint32 return is
  * discarded).
@@ -1822,9 +1813,8 @@ const drop_record data_fd2_chapter_event_handler_27_drop_entry_inline = {
  * char id rather than the unread turn-event arg). EBX is not touched; the
  * __CHK(0x34) stack-probe prologue is compiler-injected and omitted here.
  *
- * In the original binary the inline blob is copied byte-for-byte into a
- * 4-byte stack slot (MOVSW + MOVSB over the 3 used bytes); reproduced
- * here as the three byte copies into drop_entry[3]. The final page-0xB
+ * The initial value of the local array is copied from 0x52742 into a
+ * 4-byte stack slot (MOVSW + MOVSB over the 3 used bytes). The final page-0xB
  * dialog is emitted inline; the original ends with the cdecl cleanup +
  * register restore that this function also hosts as the shared tails
  * alt_43 (@ 0x34FB7) and alt_51 (@ 0x34FC5) borrowed by handlers 0x29 /
@@ -1840,11 +1830,8 @@ const drop_record data_fd2_chapter_event_handler_27_drop_entry_inline = {
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_27__ch15_eye_gem_drop(uint32 stepping_char_id)
 {
-    uint8 drop_entry[3];
+    drop_record drop_entry[1] = { { DROP_ITEM, 0x00D3 } };
 
-    drop_entry[0] = ((const uint8 *)&data_fd2_chapter_event_handler_27_drop_entry_inline)[0];
-    drop_entry[1] = ((const uint8 *)&data_fd2_chapter_event_handler_27_drop_entry_inline)[1];
-    drop_entry[2] = ((const uint8 *)&data_fd2_chapter_event_handler_27_drop_entry_inline)[2];
     fd2_process_battle_drop_entries(stepping_char_id, 1, (uint32)drop_entry);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0xB, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
@@ -1896,14 +1883,6 @@ void fd2_chapter_event_handler_28__ch17_dialog_with_state(uint32 event_arg)
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
 }
 
-/* Drop record @ 0x52745 handed to fd2_process_battle_drop_entries by
- * fd2_chapter_event_handler_29__ch17_eye_gem_drop: item 0xD5 (冰之眼, the
- * "enter hidden chapter" item) for the stepping char; the reward dialog
- * shows only when that char is on the player team. */
-const drop_record data_fd2_chapter_event_handler_29_drop_entry_inline = {
-    DROP_ITEM, 0x00D5
-};
-
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_29__ch17_eye_gem_drop @ 0x34FF0
  *   -- Dispatch idx 0x29 of the per-event handler table at 0x51B91.
@@ -1916,11 +1895,11 @@ const drop_record data_fd2_chapter_event_handler_29_drop_entry_inline = {
  * consequence[0x29]. It runs the consequence ABI: the dispatch arg is the
  * recipient/killer char id, and that id is the recipient of the drop
  * (the plot gem item 0xD5 = 冰之眼). Its beat
- * shows dialog page 3 (the 冰魔神's defeat line), copies the inline 3-byte drop-entry blob
- * (data_fd2_chapter_event_handler_29_drop_entry_inline = {0x00, 0xD5,
- * 0x00}, i.e. type 0 / item id 0xD5) onto a local, hands it as a one-entry
- * array to fd2_process_battle_drop_entries(recipient, 1, &blob), then shows
- * dialog page 4. A straight-line, no-branch sequence with no RNG, no
+ * sets up a local one-entry drop_record array from its 3-byte initial
+ * value at 0x52745 ({0x00, 0xD5, 0x00}, i.e. DROP_ITEM / item id 0xD5, the
+ * "enter hidden chapter" item), shows dialog page 3 (the 冰魔神's defeat
+ * line), hands the array to fd2_process_battle_drop_entries(recipient, 1,
+ * drop_entry), then shows dialog page 4. A straight-line, no-branch sequence with no RNG, no
  * numeric computation, and no CALL-return value used (all three calls are
  * void-context; each dialog's uint32 return is discarded).
  *
@@ -1935,9 +1914,8 @@ const drop_record data_fd2_chapter_event_handler_29_drop_entry_inline = {
  * char id rather than the unread turn-event arg). EBX is not touched; the
  * __CHK(0x34) stack-probe prologue is compiler-injected and omitted here.
  *
- * In the original binary the inline blob is copied byte-for-byte into a
- * 4-byte stack slot (MOVSW + MOVSB over the 3 used bytes); reproduced here
- * as the three byte copies into drop_entry[3]. The page-3 dialog and the
+ * The initial value of the local array is copied from 0x52745 into a
+ * 4-byte stack slot (MOVSW + MOVSB over the 3 used bytes). The page-3 dialog and the
  * drop call are emitted inline; the handler then pre-pushes its own 8 args
  * (page=4 plus the fixed dialog geometry) and JMPs (0x3505A -> 0x34FB7)
  * into the shared display_dialog tail alt_43 hosted in
@@ -1955,11 +1933,8 @@ const drop_record data_fd2_chapter_event_handler_29_drop_entry_inline = {
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_29__ch17_eye_gem_drop(uint32 stepping_char_id)
 {
-    uint8 drop_entry[3];
+    drop_record drop_entry[1] = { { DROP_ITEM, 0x00D5 } };
 
-    drop_entry[0] = ((const uint8 *)&data_fd2_chapter_event_handler_29_drop_entry_inline)[0];
-    drop_entry[1] = ((const uint8 *)&data_fd2_chapter_event_handler_29_drop_entry_inline)[1];
-    drop_entry[2] = ((const uint8 *)&data_fd2_chapter_event_handler_29_drop_entry_inline)[2];
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 3, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     fd2_process_battle_drop_entries(stepping_char_id, 1, (uint32)drop_entry);

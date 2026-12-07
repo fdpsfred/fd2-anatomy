@@ -62,8 +62,10 @@ uint32 data_fd2_graphics_bg_animation_frame_idx;
  * other value would be copied into data_fd2_battle_tile_map_anim_frame_counter
  * by fd2_composite_battle_tile_map to pin the tile palette phase. The shipped
  * binary only reads this (no writer), so it stays at the sentinel;
- * initialized to 0xFFFFFFFF. */
-const uint32 data_fd2_graphics_forced_tile_anim_frame = (uint32)TILE_ANIM_FRAME_NOT_FORCED;
+ * initialized to 0xFFFFFFFF. Not const although nothing writes it: the
+ * original keeps it in the data object, where its compiler puts a scalar only
+ * when it is not const. */
+uint32 data_fd2_graphics_forced_tile_anim_frame = (uint32)TILE_ANIM_FRAME_NOT_FORCED;
 
 /* ----------------------------------------------------------------
  * fd2_composite_battle_frame @ 0x11CAC (61 callers)
@@ -1058,7 +1060,7 @@ void fd2_render_circle_anim_row(int cx, int cy, int r, int scale_num,
             rsq_minus_dy2 = r * r - dy * dy;
             half_width = (uint32)(int32)
                 (sqrt((double)rsq_minus_dy2) * scale_num /
-                 data_fd2_graphics_circle_anim_div_10);
+                 CIRCLE_ANIM_DIVISOR);
 
             left_clip = (uint32)cx - half_width;
             right_off = half_width;
@@ -1122,7 +1124,7 @@ void fd2_render_circle_anim_row(int cx, int cy, int r, int scale_num,
  *
  * 0x8088 = char-layer base in the render workspace, 0x1C8 = 456
  * (workspace pitch), 0x138 = 312 (visible clipped width).
- * 1.6 = data_fd2_graphics_circle_band_radius_scale_16 (0x50208).
+ * 1.6 = CIRCLE_BAND_RADIUS_SCALE (the literal at 0x50208).
  *
  * The original has no explicit RET: on loop exit (JGE 0x21DAD) it tail-
  * jumps into the shared POP EBP/EDI/ESI/EBX + RET that the orphan fn
@@ -1150,7 +1152,7 @@ void fd2_render_filled_circle_band_anim(uint32 col_center, uint32 bottom_row,
                                bottom_row, row_loop_end, (uint8 *)palette_remap_src);
 
     half_width = (uint32)(int32)((double)(int32)radius_factor *
-                                 data_fd2_graphics_circle_band_radius_scale_16);
+                                 CIRCLE_BAND_RADIUS_SCALE);
 
     left_clip = col_center - half_width;
     right_off = half_width;

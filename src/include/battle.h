@@ -294,7 +294,10 @@ extern uint32 data_fd2_battle_cursor_overlay_mode; /* enum cursor_overlay_mode *
 extern uint8  data_fd2_battle_last_hit_or_miss_flag;                    /* 0x53C6B */
 extern int32 data_fd2_battle_pending_xp_credit;                        /* 0x53EC8 */
 
-extern const double data_fd2_battle_ai_enemy_spell_score_multiplier_15; /* 0x50144  const 1.5 */
+/* Factor applied to the score of a basic damage spell against 索爾 when the
+ * enemy AI scores spell candidates (fd2_score_spell_candidate, FMUL at
+ * 0x15BC3; the original's literal is the double at 0x50144). */
+#define AI_ENEMY_SPELL_SCORE_MULTIPLIER 1.5
 extern int32 data_fd2_battle_ai_best_spell_score;                       /* 0x53C23  signed max accumulator (writer @0x15AE8 uses JG) */
 extern uint32 data_fd2_battle_ai_best_spell_target_x;                   /* 0x53C27 */
 extern uint32 data_fd2_battle_ai_best_spell_target_y;                   /* 0x53C2B */

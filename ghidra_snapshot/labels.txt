@@ -976,7 +976,9 @@
 00051a97 | Label | USER_DEFINED | primary | data_fd2_graphics_tile_anim_palette_phase_lookup
 00051aab | Label | USER_DEFINED | primary | data_fd2_ui_terrain_hud_user_enabled
 00051aac | Label | USER_DEFINED | primary | data_fd2_ui_play_active_flag
-00051aad | Label | USER_DEFINED | primary | data_fd2_animation_spell_palette_flash_table
+00051aad | Label | USER_DEFINED | primary | data_fd2_animation_spell_palette_flash_r_table
+00051ad1 | Label | USER_DEFINED | primary | data_fd2_animation_spell_palette_flash_g_table
+00051af5 | Label | USER_DEFINED | primary | data_fd2_animation_spell_palette_flash_b_table
 00051b19 | Label | USER_DEFINED | primary | data_fd2_chapter_post_action_handler_table
 00051b91 | Label | USER_DEFINED | primary | data_fd2_chapter_event_handler_table
 00051cf9 | Label | USER_DEFINED | primary | data_fd2_battle_teleport_dest_world_x

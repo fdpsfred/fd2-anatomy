@@ -502,13 +502,13 @@ int /* enum spell_menu_result */ fd2_spell_selection_menu_main(uint32 caster_idx
  * index 0 four times in the spell's signature colour.
  *
  * Each of the 4 iterations: set DAC write index to 0 (port 0x3C8),
- * write the spell's R/G/B from data_fd2_animation_spell_palette_flash_table
+ * write the spell's R/G/B from data_fd2_animation_spell_palette_flash_r_table,
+ * _g_table and _b_table
  * (port 0x3C9 ×3), wait one BIOS tick, then reset DAC index 0 to
  * RGB(0,0,0) and wait one more tick.
  *
- * The flash table is a 108-byte (36 entry × 3) RGB table laid out as
- * three contiguous 36-byte planes: R at +0, G at +0x24, B at +0x48,
- * indexed by spell_id (0x00..0x23).
+ * The three flash tables are adjacent 36-byte arrays (R at 0x51AAD, G at
+ * 0x51AD1, B at 0x51AF5), each indexed by spell_id (0x00..0x23).
  *
  * Cdecl, 1 stack param; returns void. The binary's __CHK(0x18)
  * stack-probe prologue is compiler-injected and not part of the source.
@@ -522,11 +522,11 @@ void fd2_play_spell_palette_flash_with_sfx(int spell_id)
     for (beep_iter = 0; (int)beep_iter < (int)SPELL_PALETTE_FLASH_COUNT; beep_iter++) {
         outp(VGA_DAC_WRITE_INDEX_PORT, 0);
         outp(VGA_DAC_DATA_PORT,
-             data_fd2_animation_spell_palette_flash_table.r[spell_id]);
+             data_fd2_animation_spell_palette_flash_r_table[spell_id]);
         outp(VGA_DAC_DATA_PORT,
-             data_fd2_animation_spell_palette_flash_table.g[spell_id]);
+             data_fd2_animation_spell_palette_flash_g_table[spell_id]);
         outp(VGA_DAC_DATA_PORT,
-             data_fd2_animation_spell_palette_flash_table.b[spell_id]);
+             data_fd2_animation_spell_palette_flash_b_table[spell_id]);
         fd2_wait_n_bios_ticks(1);
         outp(VGA_DAC_WRITE_INDEX_PORT, 0);
         outp(VGA_DAC_DATA_PORT, 0);

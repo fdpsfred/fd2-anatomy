@@ -4,7 +4,7 @@
 
 ## 參數
 - 第 1 個堆疊參數（入口 ESP +4，cdecl 堆疊呼叫，本函式以不帶位元組數的 RET 返回、不清除參數）：施法者的角色索引，乘 0x50 加 `data_fd2_battle_runtime_char_array_ptr` 得施法者的 `runtime_char`（讀 +0x06 `team` 決定繪製順序），並以第 1 個參數傳給 fd2_deduct_caster_mp、以第 2 個參數傳給 fd2_flash_char_hit_sprite。依據：0002b6bb-0002b6d0, 0002b74a, 0002b756, 0002b953, 0002b9a0
-- 第 2 個堆疊參數（入口 ESP +8）：法術編號，存入 ESI；決定色盤轉換表索引、姿勢音效與施法背景的開關、被包夾角色是否繪製，以第 2 個參數傳給 fd2_deduct_caster_mp，並索引 `data_fd2_animation_spell_palette_flash_table` 的三個色彩平面。依據：0002b66a, 0002b690-0002b6b3, 0002b70a-0002b717, 0002b749, 0002b766-0002b76e, 0002b7e0-0002b7e8, 0002b855, 0002b977-0002b97f
+- 第 2 個堆疊參數（入口 ESP +8）：法術編號，存入 ESI；決定色盤轉換表索引、姿勢音效與施法背景的開關、被包夾角色是否繪製，以第 2 個參數傳給 fd2_deduct_caster_mp，並索引三張閃光色表 `data_fd2_animation_spell_palette_flash_r_table`、`data_fd2_animation_spell_palette_flash_g_table`、`data_fd2_animation_spell_palette_flash_b_table`。依據：0002b66a, 0002b690-0002b6b3, 0002b70a-0002b717, 0002b749, 0002b766-0002b76e, 0002b7e0-0002b7e8, 0002b855, 0002b977-0002b97f
 - 第 3 個堆疊參數（入口 ESP +0xC）：施法者的精靈表（FIGANI 資料）起點位址；+0x2 的 byte 是姿勢迴圈的姿勢數，+0x8 起是每項 4 byte 的姿勢精靈資料塊位移表，資料塊 +0x4 是姿勢種類（1 為施法畫格）、+0x5 是姿勢音效索引、+0x6 是停留的子畫格數；以第 1 個參數傳給 fd2_blit_indexed_sprite。依據：0002b6e2-0002b706, 0002b71d, 0002b73c, 0002b922, 0002b80d, 0002b96b
 - 第 4 個堆疊參數（入口 ESP +0x10）：被包夾角色的精靈表（FIGANI 資料）起點位址，存入 EDI；+0x0 的 byte 是姿勢數（索引到它時繞回 0），+0x8 起的位移表與資料塊 +0x6 的子畫格數用來推進姿勢，以第 1 個參數傳給 fd2_blit_indexed_sprite。依據：0002b66e, 0002b7f8, 0002b8e3, 0002b8e7, 0002b907
 - 第 5 個堆疊參數（入口 ESP +0x14）：列距 0x140 的合成工作區基底線性位址，存入 EBP；每子畫格先以背景緩衝區還原它（fd2_blit_rectangle 的目的），再當 fd2_blit_indexed_sprite 的目的，最後以第 3 個參數（來源）複製到 VGA 0xA0000。依據：0002b672, 0002b946, 0002b7f1, 0002b808, 0002b828

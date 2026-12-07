@@ -136,7 +136,7 @@ src/ 的修改只有：一張表拆成兩張（內容與順序不變）、一個
    extern const uint8 data_fd2_animation_spell_sfx_id_table[33];        /* 0x51F75  per spell id: sample index in the spell sfx bank played on frame 0, 0 = none */
    extern const uint8 data_fd2_animation_spell_overlay_blink_color_base_table[30]; /* 0x52006  per spell id: first palette index of the 8-colour blink ramp */
    ```
-   （第一行原本是 `... _flicker_color_template[30]; /* 0x51F15 */`；後四行原本依序是 `/* 0x51F33 */`、`/* 0x51F54 */`、`/* 0x51F75 */` 與 `data_fd2_animation_spell_overlay_blink_mask_table[30]; /* 0x52006 */`。其間的 `data_fd2_animation_spell_palette_flash_table` 一行不動。）
+   （第一行原本是 `... _flicker_color_template[30]; /* 0x51F15 */`；後四行原本依序是 `/* 0x51F33 */`、`/* 0x51F54 */`、`/* 0x51F75 */` 與 `data_fd2_animation_spell_overlay_blink_mask_table[30]; /* 0x52006 */`。其間三張閃光色表（`data_fd2_animation_spell_palette_flash_r_table` 等）的宣告不動。）
 5. `src/anim/anicombt.c`：
    - `memcpy(tmp_copy, data_fd2_animation_status_overlay_flicker_color_template, 30);` 改成 `memcpy(tmp_copy, data_fd2_animation_status_overlay_flicker_color_template, sizeof(data_fd2_animation_status_overlay_flicker_color_template));`
    - `memcpy(sprite_off_tbl, data_fd2_animation_spell_sprite_offset_table, 33);` 改成 `memcpy(sprite_off_tbl, data_fd2_animation_spell_sprite_offset_table, sizeof(data_fd2_animation_spell_sprite_offset_table));`

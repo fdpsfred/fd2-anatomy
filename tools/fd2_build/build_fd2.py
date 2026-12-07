@@ -12,7 +12,9 @@ suite, and wipes tests/OUT each run. This tool instead:
   - writes everything to its OWN dir (workspace/fd2_build/exe), so a test build
     can never clobber FD2.EXE and vice versa.
   - after a clean link, checks that no public symbol of the map has a C++ name
-    (wlink_map.cxx_public_problems: a global that no header declares inside extern "C"),
+    (wlink_map.cxx_public_problems: a global that no header declares inside extern "C") and
+    that the code object holds no data symbol of a module compiled from src/
+    (wlink_map.code_object_data_problems: a const object that is not an array),
     then runs the hand-assembly instruction gate
     (tools/asm_align/asm_align.py) on FD2.EXE + its map, with the judge's records
     in tests/asm_align/ -- the only thing it reads under tests/. A gate failure
@@ -33,7 +35,8 @@ Usage : python tools/fd2_build/build_fd2.py [--timeout 300]
         with the map and without the gate; tools/shared_cache/ runs an exported commit's own
         copy of this script that way, so these four options are a contract across commits.
 Exit  : 0 iff FD2.EXE was produced with 0 undefined symbols and 0 compiler or linker warnings,
-        no public symbol of the map has a C++ name, and the gate passed, else 1.
+        no public symbol of the map has a C++ name, the game has no data symbol in the code
+        object, and the gate passed, else 1.
 """
 import argparse
 import io
@@ -289,11 +292,25 @@ def report_cxx_public(mp):
     return len(bad)
 
 
+def report_code_object_data(mp):
+    """Print the symbols of the map mp that are in the code object, belong to a module compiled
+    from src/ and are not functions (wlink_map.code_object_data_problems); -> how many.
+    A map that cannot be read counts as one."""
+    try:
+        bad = wlink_map.code_object_data_problems(Path(mp).read_text(encoding="latin-1"), vendor=FILE_CC)
+    except (OSError, wlink_map.MapError) as e:
+        bad = ["map %s: %s" % (mp, e)]
+    print("===== %d data symbols of the game in the code object =====" % len(bad))
+    for b in bad:
+        print("  ", b)
+    return len(bad)
+
+
 def build(exe_dir=EXE_DIR, extra_cf="", extra_objs=(), with_map=False, timeout=300,
           gate=True, src=None, libs=None):
     """Compile src/ and link exe_dir/out/FD2.EXE; 0 iff it was produced with 0 undefined
-    symbols and 0 warnings, no public symbol of the map (when there is one) has a C++ name, and
-    the asm_align gate passed. The production build is build(EXE_DIR). A variant
+    symbols and 0 warnings, no public symbol of the map (when there is one) has a C++ name, no
+    module compiled from src/ has a data symbol in the code object, and the asm_align gate passed. The production build is build(EXE_DIR). A variant
     gets its own exe_dir, extra_cf appended to both compilers' flags (tools/timing/'s portable C build), and
     extra_objs: .obj files it already placed in the root of exe_dir, linked after the src objects
     (tools/wgd/blockcov.py's block-coverage build).
@@ -365,7 +382,7 @@ def build(exe_dir=EXE_DIR, extra_cf="", extra_objs=(), with_map=False, timeout=3
         print("  ", w)
     if not (exe_ok and not syms and not warnings):
         return 1
-    if with_map and report_cxx_public(mp):
+    if with_map and (report_cxx_public(mp) + report_code_object_data(mp)):
         return 1
     if gate:
         sys.path.insert(0, str(ROOT / "tools" / "asm_align"))

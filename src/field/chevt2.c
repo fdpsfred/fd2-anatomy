@@ -162,9 +162,9 @@ void fd2_chapter_event_handler_32__ch22_sara_recruit(uint32 event_arg)
  * battle drop + dialog. The dispatch arg is the recipient/killer char id; this
  * handler forwards it as the drop recipient.
  *
- * Effect: drop one battle item from an inline 3-byte drop entry
- * (byte type + ushort value; here type=0 ITEM, value=0x0065 -> item id 101 =
- * 傳送法杖 Teleport Staff), forwarding the recipient char id to
+ * Effect: drop one battle item from a local one-entry drop_record array,
+ * whose 3-byte initial value is at 0x52748 (byte type + ushort value; here
+ * type=0 ITEM, value=0x0065 -> item id 101 = 傳送法杖 Teleport Staff), forwarding the recipient char id to
  * fd2_process_battle_drop_entries, then unconditionally show dialog page 3
  * (the boss's defeat + acquiring the staff to activate the teleport circle).
  *
@@ -175,17 +175,10 @@ void fd2_chapter_event_handler_32__ch22_sara_recruit(uint32 event_arg)
  * is a binary size optimisation; the functionally-exact source is a single
  * self-contained dialog call.
  * ---------------------------------------------------------------- */
-/* Drop record @ 0x52748: item 0x65 (傳送法杖) for the stepping char. */
-const drop_record data_fd2_chapter_event_handler_33_drop_entry_inline =
-    { DROP_ITEM, 0x0065 };
-
 void fd2_chapter_event_handler_33__ch22_teleport_staff_drop(uint32 stepping_char_id)
 {
-    uint8 drop_entry[3];
+    drop_record drop_entry[1] = { { DROP_ITEM, 0x0065 } };
 
-    drop_entry[0] = ((const uint8 *)&data_fd2_chapter_event_handler_33_drop_entry_inline)[0];
-    drop_entry[1] = ((const uint8 *)&data_fd2_chapter_event_handler_33_drop_entry_inline)[1];
-    drop_entry[2] = ((const uint8 *)&data_fd2_chapter_event_handler_33_drop_entry_inline)[2];
     fd2_process_battle_drop_entries(stepping_char_id, 1, (uint32)drop_entry);
 
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 3, SCREEN_BASE, SCREEN_PITCH,
@@ -384,9 +377,9 @@ void fd2_chapter_event_handler_36__ch24_cinematic(uint32 event_arg)
  * cdecl (void fn(uint event_arg)); the arg is the stepping char id (read from
  * [ESP+0x10]).
  *
- * Effect: ch25 lord-only tile trigger. Copy the inline 3-byte battle-drop entry
- * (type=0 ITEM, value=0x0B -> item id 11 = 炎龍劍, the strongest blade) into a
- * local. When the lord (char 0)
+ * Effect: ch25 lord-only tile trigger. Set up a local one-entry drop_record
+ * array from its 3-byte initial value at 0x5274B (type=0 ITEM, value=0x0B ->
+ * item id 11 = 炎龍劍, the strongest blade). When the lord (char 0)
  * steps and the tile event has not yet been consumed (consumed_flags[0] == 0):
  * show dialog page 0, play the full combat cinematic against target char 0x11,
  * run the death animation, and only if char 0x11 was actually killed mark the
@@ -400,17 +393,9 @@ void fd2_chapter_event_handler_36__ch24_cinematic(uint32 event_arg)
  * cleanup and register restore, so the functionally-exact source is a plain
  * return.
  * ---------------------------------------------------------------- */
-/* Drop record @ 0x5274B: item 0x0B (炎龍劍) for char 0. */
-const drop_record data_fd2_chapter_event_handler_37_drop_entry_inline =
-    { DROP_ITEM, 0x000B };
-
 void fd2_chapter_event_handler_37__ch25_first_time(uint32 event_arg)
 {
-    uint8 drop_entry[3];
-
-    drop_entry[0] = ((const uint8 *)&data_fd2_chapter_event_handler_37_drop_entry_inline)[0];
-    drop_entry[1] = ((const uint8 *)&data_fd2_chapter_event_handler_37_drop_entry_inline)[1];
-    drop_entry[2] = ((const uint8 *)&data_fd2_chapter_event_handler_37_drop_entry_inline)[2];
+    drop_record drop_entry[1] = { { DROP_ITEM, 0x000B } };
 
     if (event_arg == 0 &&
         *(uint8 *)((uint32)data_fd2_field_map_tile_event_consumed_flags_ptr) == 0) {

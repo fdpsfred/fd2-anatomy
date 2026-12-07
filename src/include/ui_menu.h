@@ -343,8 +343,8 @@ extern uint8 *data_fd2_ui_slide_anim_accumulator_buf_ptr;               /* 0x53C
 extern uint8 *data_fd2_ui_slide_bg_snapshot_buf_ptr;                    /* 0x53C5F */
 extern uint8 *data_fd2_ui_slide_composed_target_buf_ptr;                /* 0x53C63 */
 
-extern const uint32 data_fd2_battle_view_window_width_tiles;                  /* 0x51A87 */
-extern const uint32 data_fd2_battle_view_window_height_tiles;                 /* 0x51A8B */
+extern uint32 data_fd2_battle_view_window_width_tiles;                        /* 0x51A87  never written; not const, see its definition */
+extern uint32 data_fd2_battle_view_window_height_tiles;                       /* 0x51A8B  never written; not const, see its definition */
 
 extern const uint8 data_fd2_chapter_intro_menu_speaker_portrait_id_table[6];  /* 0x52659 */
 

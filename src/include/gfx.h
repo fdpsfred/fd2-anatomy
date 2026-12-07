@@ -626,7 +626,7 @@ extern void *data_fd2_battle_scene_tile_gfx_ptr;                                
 
 extern uint32 data_fd2_ui_terrain_hud_panel_offset; /* enum terrain_hud_panel_x */ /* 0x51A0C */
 
-extern const uint32 data_fd2_graphics_forced_tile_anim_frame;                 /* 0x51A93 */
+extern uint32 data_fd2_graphics_forced_tile_anim_frame;                       /* 0x51A93  never written; not const, see its definition */
 extern const uint8 data_fd2_graphics_tile_anim_palette_phase_lookup[20]; /* 0x51A97 */
 extern uint32 data_fd2_graphics_bg_animation_frame_idx;                 /* 0x539FC */
 /* per-frame BIOS-tick latches owned by fd2_composite_battle_tile_map (mutable) */
@@ -654,8 +654,14 @@ extern uint16 data_fd2_graphics_sprite_blit_scale_den;                  /* 0x627
  * cycled by row. One reader, no writers -> read-only const.
  * {2,3,3,4,4,4,3,3,2,1,1,0,0,0,1,1} */
 extern const uint8 data_fd2_graphics_shimmer_offset_table_16b[16];      /* 0x627C8 */
-extern const double data_fd2_graphics_circle_anim_div_10;               /* 0x501F0  const 10.0 */
-extern const double data_fd2_graphics_circle_band_radius_scale_16;      /* 0x50208  const 1.6 */
+/* Divisor of the band half-width of the filled-circle animation
+ * (fd2_render_circle_anim_row, FDIV at 0x21A78; the original's literal is the
+ * double at 0x501F0). */
+#define CIRCLE_ANIM_DIVISOR 10.0
+/* Radius factor to half-width scale of the fully filled middle band
+ * (fd2_render_filled_circle_band_anim, FMUL at 0x220A3; the original's
+ * literal is the double at 0x50208). */
+#define CIRCLE_BAND_RADIUS_SCALE 1.6
 
 extern int32  data_fd2_chapter_intro_dialog_anim_frame_idx;             /* 0x54133 */
 extern uint32 data_fd2_chapter_intro_dialog_subframe_anim_counter;      /* 0x54153 */

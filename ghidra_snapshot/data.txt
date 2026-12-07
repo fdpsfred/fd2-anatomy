@@ -418,7 +418,9 @@
 00051a97 | 0x14 | /byte[20] | data_fd2_graphics_tile_anim_palette_phase_lookup | USER_DEFINED
 00051aab | 0x1 | /byte | data_fd2_ui_terrain_hud_user_enabled | USER_DEFINED
 00051aac | 0x1 | /byte | data_fd2_ui_play_active_flag | USER_DEFINED
-00051aad | 0x6c | /fd2/anim/spell_palette_flash_table | data_fd2_animation_spell_palette_flash_table | USER_DEFINED
+00051aad | 0x24 | /byte[36] | data_fd2_animation_spell_palette_flash_r_table | USER_DEFINED
+00051ad1 | 0x24 | /byte[36] | data_fd2_animation_spell_palette_flash_g_table | USER_DEFINED
+00051af5 | 0x24 | /byte[36] | data_fd2_animation_spell_palette_flash_b_table | USER_DEFINED
 00051b19 | 0x78 | /pointer[30] | data_fd2_chapter_post_action_handler_table | USER_DEFINED
 00051b91 | 0x168 | /pointer[90] | data_fd2_chapter_event_handler_table | USER_DEFINED
 00051cf9 | 0x4 | /dword | data_fd2_battle_teleport_dest_world_x | USER_DEFINED
@@ -521,10 +523,10 @@
 00052511 | 0x28 | /int[10] | data_fd2_animation_summon_variant_d_x_offsets | USER_DEFINED
 00052539 | 0x10 | /byte[16] | data_fd2_animation_summon_variant_e_16slot_sprite_base_table | USER_DEFINED
 00052549 | 0x6 | /byte[6] | data_fd2_battle_special_attack_shake_x_offset_table | USER_DEFINED
-0005254f | 0x4 | /dword | data_fd2_battle_summon_spell_palette_r_table | USER_DEFINED
-00052553 | 0x4 | /dword | data_fd2_battle_summon_spell_palette_g_table | USER_DEFINED
-00052557 | 0x4 | /dword | data_fd2_battle_summon_spell_palette_b_table | USER_DEFINED
-0005255b | 0x4 | /uint | data_fd2_battle_summon_spell_sfx_bank_index_table | USER_DEFINED
+0005254f | 0x4 | /byte[4] | data_fd2_battle_summon_spell_palette_r_table | USER_DEFINED
+00052553 | 0x4 | /byte[4] | data_fd2_battle_summon_spell_palette_g_table | USER_DEFINED
+00052557 | 0x4 | /byte[4] | data_fd2_battle_summon_spell_palette_b_table | USER_DEFINED
+0005255b | 0x4 | /byte[4] | data_fd2_battle_summon_spell_sfx_bank_index_table | USER_DEFINED
 0005255f | 0x18 | /int[6] | data_fd2_battle_combat_hit_shake_x_offset_table | USER_DEFINED
 00052577 | 0x18 | /int[6] | data_fd2_battle_combat_hit_shake_y_offset_table | USER_DEFINED
 0005258f | 0x10 | /int[4] | data_fd2_battle_spell_hit_shake_x_offset_table | USER_DEFINED

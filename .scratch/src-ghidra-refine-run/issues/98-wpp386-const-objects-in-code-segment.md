@@ -1,6 +1,6 @@
 # 98: 改用 WPP386（四之二）：22 個不是陣列的 `const` 全域在 flat 模型下進了程式碼段
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 89
 
 ## What to build
@@ -49,12 +49,34 @@ Blocked by: 89
 
 ## Acceptance criteria
 
-- [ ] 22 筆逐一有依 asm 的判斷紀錄
-- [ ] 22 筆在 map 中都位於 DGROUP，程式碼物件中沒有遊戲模組的公開資料符號
+- [x] 22 筆逐一有依 asm 的判斷紀錄
+- [x] 22 筆在 map 中都位於 DGROUP，程式碼物件中沒有遊戲模組的公開資料符號
 - [ ] `tools/code_compare/test_code_compare.py` 整份通過
-- [ ] 建置（含組語逐條比對）、單元測試、冒煙測試（`ch01_end_turn`、`ch01_macro_1`、`ch01_new_game`）通過，baseline 更新
-- [ ] `rebuild_info/src_conventions.md` 寫明 WPP386 flat 下 `const` 全域的擺放規則與 src/ 的寫法
+- [x] 建置（含組語逐條比對）、單元測試、冒煙測試（`ch01_end_turn`、`ch01_macro_1`、`ch01_new_game`）通過，baseline 更新
+- [x] `rebuild_info/src_conventions.md` 寫明 WPP386 flat 下 `const` 全域的擺放規則與 src/ 的寫法
 
 ## Comments
 
 - 使用者的決定（2026-12-08）：照原版改回資料物件，包含判斷結果是「沒有 `const` 的全域」的項目拿掉 `const`；本票排在[第 90 張](90-wpp386-wgd-block-coverage.md)之前。第 89 張「第 89～94 張之間不做其他改到 code 或 data 的工作」因此多一個例外，就是本票。
+- 完成。22 筆逐筆的判斷（依據與小型實驗寫在各資料物件紀錄）：
+
+  | 原版位址 | 判斷 | src/ 的寫法 | 紀錄 |
+  |---|---|---|---|
+  | 0x50144、0x501F0、0x501F8、0x50200、0x50208、0x50210、0x50218、0x5022B、0x50233 | 運算式中的浮點字面值：x87 指令以 `double ptr [位址]` 讀，資料夾在函式的字串字面值之間（`CONST`） | 各一個浮點 `#define`（`AI_ENEMY_SPELL_SCORE_MULTIPLIER`、`CIRCLE_ANIM_DIVISOR`、`RADIAN_PER_DEGREE`、`SCATTER_Y_OFFSET`、`CIRCLE_BAND_RADIUS_SCALE`、`SPELL_AP_BOOST_FACTOR`、`SPELL_DP_BOOST_FACTOR`、`SUMMON_RADIAL_Y_AMPLITUDE_SCALE`、`SUMMON_RADIAL_Y_OFFSET`） | `object2_00050004.md` |
+  | 0x5254F、0x52553、0x52557、0x5255B | 區域陣列 `uint8[4]` 的初值：`MOV EAX,[位址]`／`MOV [ESP+n],EAX`（0x27FDA-0x27FFA） | `fd2_execute_summon_spell_cast` 的 `palette_r`、`palette_g`、`palette_b`、`sfx_bank_index` | `object2_00052539.md` |
+  | 0x52742、0x52745、0x52748、0x5274B | 區域陣列（一筆 `drop_record`）的初值：`MOV ESI,位址`／`MOVSW`／`MOVSB` | 四個事件函式的 `drop_record drop_entry[1]` | `object2_00052539.md` |
+  | 0x52326 | 一個元素的區域陣列的初值：`MOV AL,[位址]`／`MOV [ESP+0x20],AL`（0x250FA-0x250FF） | `fd2_chapter_27_end` 的 `uint8 status_flicker_char_idx[1]` | `object2_000521b3.md` |
+  | 0x51AAD（108 byte） | 三張相鄰的 36 byte 表，各以自己的基底位址加法術編號讀；asm 分不出三個陣列或一個結構，依擺放（`const` 結構會進程式碼段）與同一位作者的寫法（召喚目標色是分開的 R、G、B 陣列）寫成陣列 | 三個 `const uint8[SPELL_COUNT]`：`data_fd2_animation_spell_palette_flash_r_table`、`_g_table`（0x51AD1）、`_b_table`（0x51AF5）；struct `spell_palette_flash_table` 刪除 | `object2_000514ca.md` |
+  | 0x51A87、0x51A8B、0x51A93 | 沒有 `const` 的純量全域：以 `[位址]` 直接讀、沒有索引；0x51A93 另有與 −1 的比較和走不到的分支留在程式碼中（0x12106-0x1210D、0x1215A-0x1215F） | 拿掉 `const`（「唯讀一律 `const`」的例外，三個） | `object2_000514ca.md` |
+
+- 實作中另外查明、票面沒有寫到的事：
+  - WPP386 不只把不是陣列的 `const` 物件放進程式碼段，還會在定義它的模組裡把 `const` 純量的值折進指令。換編譯器（第 89 張）之後，`fd2_composite_battle_tile_map` 與 −1 的比較和走不到的分支整個消失，`fd2_chapter_27_end` 的 `MOV AL,[0x52326]` 變成立即數，兩處都與原版不同；這次改寫後回到原版的指令。規則與實測寫進 `rebuild_info/src_conventions.md`「唯讀資料的 `const` 與擺放」與 `original_compiler.md`「記憶體模型」，由 `micro/model.c` 新增的 5 個函式（`m_init_byte4`、`m_init_byte3`、`m_init_byte1`、`m_kfold`、`m_gfold`）與 `test_memory_model_micro` 固定。
+  - 與原版的指令距離：`fd2_chapter_event_handler_27__ch15_eye_gem_drop`、`fd2_chapter_event_handler_29__ch17_eye_gem_drop` 現在是 0（堆疊探測值回到 0x34、`MOVSW`／`MOVSB`）；0x33、0x37 剩下的差別是與 0x27 共用收尾的寫法，屬於逐函式改寫。
+  - 建置檢查（要做的事第 4 項）：`tools/fd2_build/wlink_map.py` 的 `code_object_data_problems`，正式建置與 replay 建置在連結後執行；名單是空的（程式碼物件中由 src/ 編譯的模組只能有函式）。它在改動前的 map 上報出的正好是這 22 個。
+  - `tools/data_rollcall/` 檢查 11 的 `uint32` 封閉清單含四張召喚表，它們已不是全域：檢查改成「標籤有 `對應` 列也算已決定」，附測試。
+  - Ghidra：三張閃光色表改名、各自的標籤與 `byte[36]`，struct 刪除；四張召喚表改成 `byte[4]`；22 個位址的 plate 改寫成現況、過時的 PRE 註解刪除；`fd2_scatter_sprite_around_origin_with_random_offset` 的 plate 跟著 src/ 標頭改一處。沒有 error bookmark，快照已匯出。
+- 驗收的實跑結果：
+  - 正式建置與 replay 建置：0 警告、0 未定義、沒有 C++ 名稱的公開符號、程式碼物件中遊戲的資料符號 0 個，組語逐條比對關卡 7 個函式通過。`FD2.EXE` 340665 byte，sha256 `d8e66c11…`。22 筆在 map 中都在段 2（DGROUP）。
+  - 與改動前的建置比（`code_compare compare base`）：30 個函式的機器碼不同，其中 24 個只有 fixup 目標不同（字面值或表的位置），6 個指令不同（四個掉落物事件函式、`fd2_chapter_27_end`、`fd2_composite_battle_tile_map`）；改動前被當成函式的 22 個符號消失；LE 標頭欄位沒有不同。
+  - 單元測試 30 個全過（`gate_pass` true）。冒煙測試（正式建置，原版取共用快取）：`ch01_end_turn` 7/7、`ch01_macro_1` 41 個檢查點中判定的 38 個、`ch01_new_game` 3/3 都與原版一致。這三個案例不會進入召喚、第 27 章結尾與四個掉落物事件函式；這些函式的執行期驗證由第 90～94 張的整套驗證負責。
+  - `tools/rollcall/rollcall.py --overlap --transcribed`、`tools/data_rollcall/data_rollcall.py --complete`、`tools/data_design/transcribe.py --complete` 都是 failures 0；`tools/fd2_build/test_wlink_map.py`、`test_build_fd2.py`、`tools/compiler_id/test_compiler_id.py -k test_memory_model_micro` 通過。

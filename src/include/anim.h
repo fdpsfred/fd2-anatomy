@@ -129,24 +129,6 @@ enum combat_bubble_pos_sentinel {
 
 #pragma pack()
 
-#pragma pack(1)
-
-/* data_fd2_animation_spell_palette_flash_table @ 0x51AAD -- the colour the
- * VGA DAC entry 0 is flashed to while a spell is cast, one entry per spell id
- * (36 spells), stored as three planes. */
-typedef struct {
-    uint8 r[SPELL_COUNT];  /* +0x00  red component, by spell id */
-    uint8 g[SPELL_COUNT];  /* +0x24  green component, by spell id */
-    uint8 b[SPELL_COUNT];  /* +0x48  blue component, by spell id */
-} spell_palette_flash_table;
-
-ASSERT_OFFSET(spell_palette_flash_table, r, 0x00);
-ASSERT_OFFSET(spell_palette_flash_table, g, 0x24);
-ASSERT_OFFSET(spell_palette_flash_table, b, 0x48);
-ASSERT_SIZE(spell_palette_flash_table, 108);
-
-#pragma pack()
-
 /* Phase code passed as the 5th argument to the handlers of
  * data_fd2_battle_spell_cast_cinematic_phase_handler_table. The cast runs an
  * opening segment, one hit segment per target and a closing segment; each
@@ -412,6 +394,13 @@ enum title_menu_choice {
     TITLE_MENU_LOAD_BATTLE_SAVE = 2  /* load the battle save (fd2_load_save_and_init_engine); offered only when its chapter_id is not SAVE_SLOT_EMPTY */
 };
 
+/* y coordinate of a slot of the 5-slot radial summon animation:
+ * angle_accumulator * sin(angle) * scale + offset
+ * (fd2_tick_summon_anim_variant_c_5slot_radial, FMUL at 0x27033 and FADD at
+ * 0x27039; the original's literals are the doubles at 0x5022B and 0x50233). */
+#define SUMMON_RADIAL_Y_AMPLITUDE_SCALE 1.2
+#define SUMMON_RADIAL_Y_OFFSET          30.0
+
 /* ---- globals ---- */
 /* Default backdrop number of the combat cinematics of each chapter, indexed by
  * chapter_id; used for chars that ignore terrain, 0 = none (use the backdrop of
@@ -465,7 +454,11 @@ extern uint8 *data_fd2_audio_figani_sfx_bank_defender_buf_ptr;          /* 0x541
 
 extern const uint8  data_fd2_audio_footstep_sfx_per_job_cadence_class_table[29]; /* 0x52618  29B */
 extern const uint8 data_fd2_animation_status_overlay_flicker_color_template[30]; /* 0x51F15  per spell id; only passed to an argument its callee never reads */
-extern const spell_palette_flash_table data_fd2_animation_spell_palette_flash_table; /* 0x51AAD */
+/* The colour VGA DAC entry 0 is flashed to while a spell is cast: one table
+ * per component, indexed by spell id. */
+extern const uint8 data_fd2_animation_spell_palette_flash_r_table[SPELL_COUNT]; /* 0x51AAD */
+extern const uint8 data_fd2_animation_spell_palette_flash_g_table[SPELL_COUNT]; /* 0x51AD1 */
+extern const uint8 data_fd2_animation_spell_palette_flash_b_table[SPELL_COUNT]; /* 0x51AF5 */
 extern const uint8 data_fd2_animation_spell_sprite_offset_table[33];    /* 0x51F33  per spell id: sprite index of frame 0 of the impact animation */
 extern const uint8 data_fd2_animation_spell_frame_count_table[33];      /* 0x51F54  per spell id: frame count of the impact animation */
 extern const uint8 data_fd2_animation_spell_sfx_id_table[33];        /* 0x51F75  per spell id: sample index in the spell sfx bank played on frame 0, 0 = none */
@@ -519,8 +512,6 @@ extern uint8  data_fd2_battle_summon_anim_variant_c_angle_accumulator;          
 extern uint8  data_fd2_battle_summon_anim_variant_c_swap_done_latch;             /* 0x54096 */
 extern const int32 data_fd2_animation_summon_variant_c_radial_5slot_offsets[5];  /* 0x524F8 */
 extern const uint8 data_fd2_animation_summon_variant_c_radial_5slot_byte_offsets[5]; /* 0x5250C */
-extern const double data_fd2_animation_summon_radial_y_amplitude_scale;              /* 0x5022B (1.2 y-amplitude) */
-extern const double data_fd2_animation_summon_radial_y_offset_30;                  /* 0x50233 (30.0) */
 
 /* Cast-cinematic handlers of spells 0x00-0x09, indexed by spell id. Only these
  * ids reach the table: fd2_play_spell_cast_sequence sends 0x18 and 0x1C-0x1F to

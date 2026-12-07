@@ -45,8 +45,10 @@ Checks:
  11. the global types of the data records ('## 全域型別'): each row gives a global's address, its
      src/ name, its C type and the asm basis; an address is typed once over all records; for a
      reviewed record the name is in the code of src/ and is a label of Ghidra at that address; with
-     --complete every file-scope uint32 object that src/*.c defined at UINT32_BASE is typed (the
-     closed list; its address is the label of that name in that commit's Ghidra snapshot).
+     --complete every file-scope uint32 object that src/*.c defined at UINT32_BASE is decided (the
+     closed list; its address is the label of that name in that commit's Ghidra snapshot): typed
+     by such a row, or its label has a '對應' row -- the judge decided that src/ has the data
+     written another way (a local array's initial value, a literal) and not as a global.
 
 A data record is reviewed: the lines '審核者：<reviewer>' (not the judge, not "script") and
 '審核結果：通過' follow the judge (reviewed=False skips this while a design is being written).
@@ -288,9 +290,12 @@ def uint32_base(repo: Path = REPO, rev: str = UINT32_BASE) -> list[tuple[str, st
 
 
 def check_global_types(rec_dir: Path, fx: rollcall.Facts, blocks, labels: list[dict], src_ids: set[str],
-                       reviewed: bool, complete: bool, repo: Path, fails: list[str]) -> dict[str, str]:
+                       reviewed: bool, complete: bool, repo: Path, fails: list[str],
+                       mapped: frozenset = frozenset()) -> dict[str, str]:
     """Check 11. The '## 全域型別' rows of the data records: the type a judge decided for a global
-    (address, src/ name, C type, asm basis). Returns address -> the record row holding it."""
+    (address, src/ name, C type, asm basis). Returns address -> the record row holding it.
+    mapped: the addresses with a '對應' label row; a global of the closed list at one of them is
+    decided without a type row (src/ no longer has it as a global)."""
     out: dict[str, str] = {}
     d = rec_dir / "data"
     files = sorted(p for p in d.glob("*.md") if p.is_file() and p.name != "_index.md") if d.is_dir() else []
@@ -322,7 +327,7 @@ def check_global_types(rec_dir: Path, fx: rollcall.Facts, blocks, labels: list[d
         for name, addr in uint32_base(repo):
             if not addr:
                 fails.append(f"11. uint32 global {name} of {UINT32_BASE}: no label of that name in its Ghidra snapshot")
-            elif addr not in out:
+            elif addr not in out and addr not in mapped:
                 fails.append(f"11. uint32 global {name} at {addr} (of {UINT32_BASE}): its type is decided in no data record")
     return out
 
@@ -421,6 +426,7 @@ class Result:
     vocab: int = 0
     vocab_claimed: int = 0
     gtypes: dict = field(default_factory=dict)
+    gmapped: frozenset = frozenset()    # addresses with a '對應' label row (check 11)
     fails: list[str] = field(default_factory=list)
     lines: list[str] = field(default_factory=list)
 
@@ -646,7 +652,9 @@ def data_rollcall(f: Facts, rec_dir: Path, src_ids: set[str] | None = None,
     res.vocab_claimed = sum(1 for k, r in rres.recs.items() if r["class"] in VOCAB_CLASSES and k in res.claims)
 
     # 11: global types
-    res.gtypes = check_global_types(rec_dir, fx, blocks, df["labels"], src_ids, reviewed, complete, repo, fails)
+    res.gmapped = frozenset(r.addr for r in rows if r.disp == "對應")
+    res.gtypes = check_global_types(rec_dir, fx, blocks, df["labels"], src_ids, reviewed, complete, repo, fails,
+                                    res.gmapped)
 
     report(res, f, rec_dir)
     return res

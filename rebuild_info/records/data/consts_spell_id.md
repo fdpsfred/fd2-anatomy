@@ -40,7 +40,7 @@
 - **有號比較的轉型**：原版是有號跳躍的關係比較（JL、JLE、JG、JGE）而 src/ 以 `(int)`／`(int32)` 寫成有號比較的地方，常數一律寫 `(int)SPELL_…`：0x1C7C6、0x1C7D0、0x14FC8、0x153DE、0x15BA0、0x15BE1、0x15C21、0x15CB0、0x2A7B3、0x2A7E0、0x2A81F、0x2B6A9、0x2B70F、0x2B714、0x2B766、0x2B76B、0x2B7E0、0x2B977。src/spell/spellsel.c 第 479 行的 `spell_id` 是 `uint32`，現在的 `spell_id < 9`、`spell_id > 0x1b` 本來就是無號比較（字面值換成同值的無號 enum 常數，型別規則不變），不加轉型。等值比較與函式引數不需轉型。
 - src/anim/anicine.c 第 1129 行的 `((int32)spell_id > 31)` 在原版是 0x2B76B `CMP ESI,0x20`／`JL`（不小於 0x20 才畫施法背景，候選值 0x20 熾天使），改寫成 `((int32)spell_id >= (int)SPELL_SERAPH)`；若 gate 不是 identical，改用 `((int32)spell_id > (int)SPELL_SERAPH - 1)`（與 HEAD 的 `> 31` 完全同一運算式）。
 - 恆假的條件照原樣保留：0x2B6AE `CMP ESI,0x23`（只在 ESI ≤ 3 時執行，params_anim_anicine 已記為痕跡候選）、0x1D2A0 的 `JZ`（spellsel.c 第 430 行的 `|| spell_id == 0x17`，rest_spell_spellsel 已記）。
-- `spell_palette_flash_table` 的三個平面各是 36 byte、以法術編號索引（0x2B855 `MOVZX EAX,byte ptr [ESI+0x51aad]`、0x2B86A `[ESI+0x51ad1]`、0x2B87F `[ESI+0x51af5]`，平面間距 0x24），長度就是法術編號數 `SPELL_COUNT`（table.h `enum table_entry_count` 的 36），改寫成 `[SPELL_COUNT]`；版面不變（`ASSERT_SIZE(spell_palette_flash_table, 108)` 仍成立）。
+- 三張閃光色表（`data_fd2_animation_spell_palette_flash_r_table`、`_g_table`、`_b_table`）各是 36 byte、以法術編號索引（0x2B855 `MOVZX EAX,byte ptr [ESI+0x51aad]`、0x2B86A `[ESI+0x51ad1]`、0x2B87F `[ESI+0x51af5]`，間距 0x24），長度就是法術編號數 `SPELL_COUNT`（table.h `enum table_entry_count` 的 36），宣告寫成 `[SPELL_COUNT]`。
 
 ## 後續事項
 
@@ -51,7 +51,7 @@ followups.tsv 沒有任何一則。
 1. base_work_area_geometry.md（0x1D419、0x277B5、0x2B70A、0x2A7DB 的 0x18）：成立，都是與法術編號比較的破龍擊（0x1D419 `CMP EAX,0x18`、0x277B5 `CMP [ESP+0xe4],0x18`、0x2B70A `CMP ESI,0x18`、0x2A7DB `CMP EBP,0x18`），寫 `SPELL_DRAGON_BREAKER`。
 2. consts_special_attack_multiplier.md（0x277CC 的 0x1C、0x277E3 的 0x1D）：成立，寫 `SPELL_BLEAK_RADIANCE_SLASH`、`SPELL_BLAZING_BLADE`（0x277CC-0x277F8 依法術選倍率）。
 3. consts_figani_resource.md（0x2B70F 的 0x1B、0x2B714 的 0x1F）：成立，ESI 是第 2 個參數 spell_id（0x2B66A），寫 `(int)SPELL_PARALYZE`、`(int)SPELL_UNUSED_1F`。
-4. object2_000514ca.md（0x1D414 的 9、0x1D41E 的 0x1B）：成立，寫 `SPELL_DEATH_CURSE`、`SPELL_PARALYZE`。同一紀錄給「consts_spell_id（或擁有法術數常數的單位）」的 `spell_palette_flash_table` 長度 36：成立（見「型別、長度、邊界與依據」），本單位在 anim.h 改用 `SPELL_COUNT`，並為此 include `table.h`（套用第 2 項）。
+4. object2_000514ca.md（0x1D414 的 9、0x1D41E 的 0x1B）：成立，寫 `SPELL_DEATH_CURSE`、`SPELL_PARALYZE`。同一紀錄給「consts_spell_id（或擁有法術數常數的單位）」的三張閃光色表長度 36：成立（見「型別、長度、邊界與依據」），本單位在 anim.h 改用 `SPELL_COUNT`，並為此 include `table.h`（套用第 2 項）。
 5. object2_000521b3.md（fd2_play_spell_cast_sequence 的比較與兩個呼叫者的分流條件）：成立，全部在本單位候選中，寫法見「## 決定」。
 6. object2_00053a81.md（法術編號的分界退回）：0x14FC8 的 0xB 與 0x153DE 的 0xA 是 `data_fd2_battle_ai_best_spell_id` 的有號比較（`JGE`），寫 `(int)SPELL_EARTHQUAKE`、`(int)SPELL_STONE_BREAK`。
 7. params_anim_anicine.md（fd2_play_figani_animation_loop 14 筆、fd2_animate_spell_hit_cinematic 4 筆）：成立，寫法見「## 決定」；0x2B6AE 恆假照原樣保留。參數名 `spell_type_idx` 的改名該紀錄已交給逐函式改寫。
@@ -138,11 +138,7 @@ enum spell_id {
 ### 2. src/include/anim.h
 
 - `#include "gfx.h"` 這一行之後加一行 `#include "table.h"`（`SPELL_COUNT` 在 table.h）。
-- `spell_palette_flash_table` 的三行：
-  - `    uint8 r[36];  /* +0x00  red component, by spell id */` → `    uint8 r[SPELL_COUNT];  /* +0x00  red component, by spell id */`
-  - `    uint8 g[36];  /* +0x24  green component, by spell id */` → `    uint8 g[SPELL_COUNT];  /* +0x24  green component, by spell id */`
-  - `    uint8 b[36];  /* +0x48  blue component, by spell id */` → `    uint8 b[SPELL_COUNT];  /* +0x48  blue component, by spell id */`
-- 其他（`ASSERT_OFFSET`／`ASSERT_SIZE` 與上面的說明註解）不動。
+- 三張閃光色表（`data_fd2_animation_spell_palette_flash_r_table`、`_g_table`、`_b_table`）的宣告長度寫成 `SPELL_COUNT`。
 
 ### 3. src/anim/anicombt.c，fd2_animate_spell_impact_per_target
 
@@ -286,7 +282,7 @@ fd2_execute_summon_spell_cast（標頭註解不動）：
 - tests/ 不需修改：本設計只新增名稱，沒有改名。
 - 建置後 FD2.EXE 應與套用前逐 byte 相同（`apply.py gate` 應為 identical）。不同時：先確認每個關係比較都有 `(int)` 轉型（見「型別、長度、邊界與依據」），再試第 4 項第 1129 行的替代寫法；仍不同就還原並回報 changed。
 
-Ghidra 的 enum `spell_id`（`/fd2/common`）由 `ghidra_apply.py` 依 header 建立；`spell_palette_flash_table` 的版面不變。本單位沒有全域、沒有標籤項目。
+Ghidra 的 enum `spell_id`（`/fd2/common`）由 `ghidra_apply.py` 依 header 建立；三張閃光色表在 Ghidra 的長度不變（各 36 byte）。本單位沒有全域、沒有標籤項目。
 
 ### 手動
 

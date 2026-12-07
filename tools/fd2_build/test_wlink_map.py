@@ -177,5 +177,76 @@ class CxxPublic(unittest.TestCase):
         self.assertEqual(W.cxx_public_problems(text), [])
 
 
+LIBRARY = "D:\\LIB386\\DOS\\CLIB3S.LIB(itoa)"
+VENDOR = "E:\\out\\obj\\dllload.obj(ail\\dllload.c)"
+
+
+class CodeObjectData(unittest.TestCase):
+    """The build's check: in the code object, a module compiled from src/ has functions only."""
+
+    def test_functions_pass(self):
+        lines = ["0001:00000010  main", "0001:0000159a  fd2_display_cinematic_image_with_fade",
+                 "0001:0000f25d* crt_equivalent_atexit_default_stub",
+                 "0001:0002884bs void near fd2_local_helper()",
+                 "0002:00000948  data_fd2_battle_view_window_width_tiles",
+                 "0002:0000346ds char unsigned const near cutscene_event_script_data[]",
+                 "0000:00001234  _fltused_"]
+        self.assertEqual(W.code_object_data_problems(a_map(lines)), [])
+
+    def test_a_data_symbol_in_the_code_object_is_reported(self):
+        for line, name in (("0001:0002f3a0  data_fd2_graphics_forced_tile_anim_frame",
+                            "data_fd2_graphics_forced_tile_anim_frame"),
+                           ("0001:0002f3a0+ data_fd2_battle_spell_ap_boost_factor_015",
+                            "data_fd2_battle_spell_ap_boost_factor_015"),
+                           ("0001:0002f3a0s long unsigned const near k_local", "k_local"),
+                           ("0001:0002f3a0s char unsigned const near k_table[]", "k_table"),
+                           ("0001:0002f3a0  some_scalar", "some_scalar")):
+            bad = W.code_object_data_problems(a_map(["0001:00000010  fd2_a", line]))
+            self.assertEqual(len(bad), 1, line)
+            self.assertTrue(bad[0].startswith(name + " (E:\\out\\obj\\anidec.obj(C:\\anim\\anidec.c)) "), bad[0])
+
+    def test_only_modules_compiled_from_src(self):
+        """Libraries, objects without a .c source, a .c of another drive than src/'s and the
+        listed vendor sources are not the game's."""
+        odd = ["0001:00000010  itoa", "0001:00000020+ utoa", "0001:00000030  DLL_size"]
+        self.assertEqual(len(W.code_object_data_problems(a_map(odd))), 3)
+        for module in (LIBRARY, "F:\\ailv3\\ailv3.lib(ail_code.obj)", "E:\\fd2bb.obj(fd2bb)", "stk",
+                       "E:\\out\\obj\\replay.obj(G:\\replay.c)"):
+            self.assertEqual(W.code_object_data_problems(a_map(odd, module)), [], module)
+        self.assertEqual(len(W.code_object_data_problems(a_map(odd, VENDOR))), 3)
+        self.assertEqual(W.code_object_data_problems(a_map(odd, VENDOR), vendor=["ail/dllload.c"]), [])
+        # a symbol above the first Module line belongs to no module
+        self.assertEqual(W.code_object_data_problems("0001:00000010  some_scalar\n"), [])
+
+    def test_build_report(self):
+        """build_fd2.report_code_object_data: the number of problems; an unreadable map is one."""
+        import contextlib
+        import io
+        import tempfile
+        with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()) as out:
+            d = Path(d)
+            (d / "ok.map").write_text(a_map(["0001:00000010  fd2_a"]) + a_map(["0001:00000100s DLL_read"], VENDOR),
+                                      encoding="latin-1")
+            (d / "data.map").write_text(a_map(["0001:00000010  fd2_a", "0001:00000020  data_fd2_x"]),
+                                        encoding="latin-1")
+            (d / "bad.map").write_text(a_map(UNKNOWN[:1]), encoding="latin-1")
+            self.assertEqual(build_fd2.report_code_object_data(d / "ok.map"), 0)
+            self.assertEqual(build_fd2.report_code_object_data(d / "data.map"), 1)
+            self.assertEqual(build_fd2.report_code_object_data(d / "bad.map"), 1)
+            self.assertEqual(build_fd2.report_code_object_data(d / "none.map"), 1)
+        self.assertIn("data_fd2_x", out.getvalue())
+
+    def test_the_build_s_own_map(self):
+        """The production build's map, when this checkout has built one: no data in the code object
+        outside the libraries and the vendor module."""
+        mp = build_fd2.EXE_DIR / "out" / "fd2.map"
+        if not mp.is_file():
+            self.skipTest("no production build in workspace/")
+        text = mp.read_text(encoding="latin-1")
+        self.assertEqual(W.code_object_data_problems(text, vendor=build_fd2.FILE_CC), [])
+        # the check sees the game's modules: without the vendor list, the vendor module is reported
+        self.assertTrue(W.code_object_data_problems(text))
+
+
 if __name__ == "__main__":
     unittest.main()

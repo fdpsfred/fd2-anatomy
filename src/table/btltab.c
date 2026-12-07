@@ -7,41 +7,6 @@
 #include "fd2.h"
 
 /* ----------------------------------------------------------------
- * data_fd2_battle_ai_enemy_spell_score_multiplier_15 @ 0x50144  (8 bytes, double)
- *
- * Priority-enemy spell-score multiplier (1.5). Read once by
- * fd2_score_spell_candidate: when scoring a basic damage spell (spell_id < 13)
- * against a target whose bChar_id == 0 (high-priority enemy), the per-target
- * score is loaded as an integer (FILD), multiplied by this double (FMUL qword),
- * then rounded back to int (FISTP). Read-only; no writers.
- * ---------------------------------------------------------------- */
-const double data_fd2_battle_ai_enemy_spell_score_multiplier_15 = 1.5;
-
-/* ----------------------------------------------------------------
- * data_fd2_battle_spell_ap_boost_factor_015 @ 0x50210  (8 bytes, double)
- *
- * AP-boost spell/item multiplier (0.15). Read once by
- * fd2_cast_ap_boost_spell: the buffed unit's wAP is loaded (FILD),
- * multiplied by this double (FMUL qword), and 1 is added, then the
- * result is truncated toward zero to yield the AP delta. Read-only;
- * no writers. IEEE754 0x3FC3333333333333.
- * ---------------------------------------------------------------- */
-const double data_fd2_battle_spell_ap_boost_factor_015 = 0.15;
-
-/* ----------------------------------------------------------------
- * data_fd2_battle_spell_dp_boost_factor_015 @ 0x50218  (8 bytes, double)
- *
- * DP-boost spell/item multiplier (0.15). Read once by
- * fd2_cast_dp_boost_spell: the buffed unit's wDP is loaded (FILD),
- * multiplied by this double (FMUL qword ptr [0x50218]), and 1 is added,
- * then the result is rounded to yield the DP delta. Read-only; no
- * writers (single READ xref from 0x22924). IEEE754 0x3FC3333333333333 --
- * the same 0.15 constant as the AP variant @ 0x50210 but a distinct
- * .rodata copy.
- * ---------------------------------------------------------------- */
-const double data_fd2_battle_spell_dp_boost_factor_015 = 0.15;
-
-/* ----------------------------------------------------------------
  * data_fd2_battle_tile_attr_ap_modifier_table @ 0x51A12  (24 bytes, int[6])
  *
  * Per-tile-attribute AP percent modifier table. Indexed by the
@@ -122,13 +87,15 @@ const int32 data_fd2_battle_tile_attr_dp_modifier_table[6] = {
  *      src_cx_fp_base = origin_x*0xC00 + view_window_width_tiles*0x600  (16:6 fixed
  *      point), so it is consumed as a full 32-bit integer in arithmetic.
  *
- * Read-only; no writers (all 15 xrefs are READ). The adjacent dword at
+ * No writers (all 15 xrefs are READ). Not const all the same: the original
+ * keeps it in the data object, where its compiler puts a scalar only when it
+ * is not const. The adjacent dword at
  * 0x51A8B is the sibling y extent (data_fd2_battle_view_window_height_tiles = 8),
  * which bounds this scalar at exactly 4 bytes.
  *
  * Raw bytes @ 0x51A87 (LE): 0d 00 00 00  = 13.
  * ---------------------------------------------------------------- */
-const uint32 data_fd2_battle_view_window_width_tiles = BATTLE_VIEW_COLS;
+uint32 data_fd2_battle_view_window_width_tiles = BATTLE_VIEW_COLS;
 
 /* ----------------------------------------------------------------
  * data_fd2_battle_view_window_height_tiles @ 0x51A8B  (4 bytes, dword scalar)
@@ -151,13 +118,14 @@ const uint32 data_fd2_battle_view_window_width_tiles = BATTLE_VIEW_COLS;
  *      src_cy_fp_base = origin_y*0xC00 + view_window_height_tiles*0x600  (16:6 fixed
  *      point), so it is consumed as a full 32-bit integer in arithmetic.
  *
- * Read-only; no writers (all 15 xrefs are READ). The adjacent dword at
+ * No writers (all 15 xrefs are READ). Not const, for the same reason as the
+ * width. The adjacent dword at
  * 0x51A8F (data_fd2_chapter_pending_event_handler_idx) bounds this
  * scalar at exactly 4 bytes.
  *
  * Raw bytes @ 0x51A8B (LE): 08 00 00 00  = 8.
  * ---------------------------------------------------------------- */
-const uint32 data_fd2_battle_view_window_height_tiles = BATTLE_VIEW_ROWS;
+uint32 data_fd2_battle_view_window_height_tiles = BATTLE_VIEW_ROWS;
 
 /* ----------------------------------------------------------------
  * data_fd2_chapter_event_handler_table @ 0x51B91

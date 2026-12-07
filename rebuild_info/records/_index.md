@@ -246,7 +246,7 @@ UTF-8、tab 分隔，第一行是欄名 `key class target basis judge note range
 | `型別` | 套用後的 C 型別（固定寬度整數與號性、指標指向的型別、陣列） |
 | `依據` | 決定寬度、號性或指向版面的 asm 位址 |
 
-同一個全域在全部紀錄中只寫一次。第 2 階段開始前 src/ 的每個 `uint32` 全域都必須寫在某份紀錄中（`data_rollcall.py --complete`）。
+同一個全域在全部紀錄中只寫一次。第 2 階段開始前 src/ 的每個 `uint32` 全域都必須寫在某份紀錄中（`data_rollcall.py --complete`）；之後判斷者決定 src/ 不把它寫成全域（例如它是區域陣列的初值）時，把這一列拿掉，把它在「Ghidra 標籤」表的處置改成 `對應`、寫出 src/ 的寫法。
 
 資料物件的資料定義缺陷例外寫在 `exceptions/data_<資料物件>.md`（格式見下一節）。
 

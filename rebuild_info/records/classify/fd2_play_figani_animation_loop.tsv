@@ -88,11 +88,11 @@ I:0002b83b:1	plain_value	與 0 比較：色盤閃光已結束	0002b83b, 0002b840
 S:0002b83b:R	local_var	框架 −0x1C 的 int32 區域變數：色盤閃光剩餘子畫格數	0002b83b, 0002b840	agent		
 I:0002b846:0	named_const	`0`	0002b846, 0002b84d	agent	outp 的第 2 個參數 【中性寫法】VGA DAC 色盤索引 0（要改色的色盤項目）；src/ 寫成字面值 0，沒有具名常數	
 I:0002b848:0	named_const	`VGA_DAC_WRITE_INDEX_PORT`	0002b848, 0002b84d	agent	【中性寫法】VGA DAC 寫入索引埠 0x3C8，src/ 寫作字面 0x3C8	
-M:0002b855:R	array_elem	`data_fd2_animation_spell_palette_flash_table` 的第 spell_id 項（R 平面，+0x00 起 36 項）	0002b855, 0002b85c, 0002b862	agent	寫到 VGA DAC 資料埠的 R 分量	
+M:0002b855:R	array_elem	`data_fd2_animation_spell_palette_flash_r_table` 的第 spell_id 項（R 分量表，36 項）	0002b855, 0002b85c, 0002b862	agent	寫到 VGA DAC 資料埠的 R 分量	
 I:0002b85d:0	named_const	`VGA_DAC_DATA_PORT`	0002b85d, 0002b862	agent	【中性寫法】VGA DAC 資料埠 0x3C9（這次寫入項目的 R 分量），src/ 寫作字面 0x3C9	
-M:0002b86a:R	array_elem	`data_fd2_animation_spell_palette_flash_table` 的第 spell_id + 0x24 項（G 平面）	0002b86a, 0002b871, 0002b877	agent	位移 0x51AD1 = 表起點 0x51AAD + 0x24	
+M:0002b86a:R	array_elem	`data_fd2_animation_spell_palette_flash_g_table` 的第 spell_id 項（G 分量表，36 項）	0002b86a, 0002b871, 0002b877	agent	位移 0x51AD1 是 G 分量表的起點，緊接在 R 分量表（0x51AAD，0x24 byte）之後	
 I:0002b872:0	named_const	`VGA_DAC_DATA_PORT`	0002b872, 0002b877	agent	【中性寫法】VGA DAC 資料埠 0x3C9（這次寫入項目的 G 分量），src/ 寫作字面 0x3C9	
-M:0002b87f:R	array_elem	`data_fd2_animation_spell_palette_flash_table` 的第 spell_id + 0x48 項（B 平面）	0002b87f, 0002b886, 0002b88c	agent	位移 0x51AF5 = 表起點 0x51AAD + 0x48	
+M:0002b87f:R	array_elem	`data_fd2_animation_spell_palette_flash_b_table` 的第 spell_id 項（B 分量表，36 項）	0002b87f, 0002b886, 0002b88c	agent	位移 0x51AF5 是 B 分量表的起點，緊接在 G 分量表（0x51AD1，0x24 byte）之後	
 I:0002b887:0	named_const	`VGA_DAC_DATA_PORT`	0002b887, 0002b88c	agent	【中性寫法】VGA DAC 資料埠 0x3C9（這次寫入項目的 B 分量），src/ 寫作字面 0x3C9	
 I:0002b894:0	plain_value	delay 的第 1 個參數：等待的毫秒數，值 0x1E（30）	0002b894, 0002b896	agent	閃光色停留時間	
 I:0002b89e:0	named_const	`0`	0002b89e, 0002b8a5	agent	【中性寫法】VGA DAC 色盤索引 0（要改色的色盤項目）；src/ 寫成字面值 0，沒有具名常數	

@@ -8301,7 +8301,7 @@ Between draws 2 and 3 the slot's position is stored:
   sprite_y[slot] = origin_y + sin(angle) * radius - 8.0
 
 The angle is turned into radians with the stored literal
-data_fd2_graphics_radian_per_degree_const (0.0174532, a 7-digit
+RADIAN_PER_DEGREE (0.0174532, a 7-digit
 approximation of pi/180) and passed to the Watcom math library's cos
 and sin as a double. Both sums are converted to int by the compiler
 helper __CHP (0x377A4), which rounds toward zero, exactly as a C
@@ -28466,36 +28466,8 @@ ASCII string "Out of Memory at Load %s Number:%d!!\n" (37 chars + NUL, 38 bytes)
 === 00050122 [PRE]
 ASCII string "Out of memory at rease shape !!!\n" (33 chars + NUL, 34 bytes; note original typo "rease"). OOM abort in fd2_convert_battle_tiles_to_24px @ 0x139d4 — emitted when malloc(tile_count * 0x240 + 6) for the unpacked 24x24 8bpp tile bank fails. printf + exit. Pool: fd2; emit_pipeline routes via emit_fd2_source.
 
-=== 00050144 [PRE]
-data_fd2_battle_ai_enemy_spell_score_multiplier_15 (8B double, .object2 @ 0x50144)
-
-IEEE 754 double constant = 1.5 (0x3FF8000000000000).
-
-AI spell-score multiplier: when the candidate spell target is on the
-enemy team (per fd2_score_spell_candidate), the base damage score is
-multiplied by this 1.5 to bias the AI toward casting offensive spells
-on enemies (rather than friendly fire).
-
-Reader (1):
-  fd2_score_spell_candidate  @ 0x15BC3  — FMUL m64 for enemy-target bonus
-                                          (per battle.md AI scoring section)
-
-Boundary correction: previously typed as byte[14]; the trailing 6 bytes
-at 0x5014C and 0x5014F are two independent "%d\0" format strings used
-by display_dialog_scene and debug_print, split off in audit.
-
-emit_action = emit_c_const  (8-byte IEEE 754 double; emit as
-  `static const double ai_enemy_spell_score_multiplier = 1.5;`)
-
 === 00050144 [PLATE]
-data_fd2_battle_ai_enemy_spell_score_multiplier_15  (double = 1.5)
-
-Priority-enemy spell-score multiplier. Read once by
-fd2_score_spell_candidate @ 0x15bc3: when scoring a basic damage spell
-(spell_id < 0xd) against a target whose bChar_id == 0 (high-priority
-enemy), the integer per-target score is loaded (FILD), multiplied by this
-double (FMUL qword ptr [0x50144]), then rounded back to int (FISTP).
-Read-only; no writers. IEEE754 0x3FF8000000000000.
+data_fd2_battle_ai_enemy_spell_score_multiplier_15 (double @ 0x50144, value 1.5): floating-point literal of fd2_score_spell_candidate, read by FMUL at 0x15BC3. Factor on the score of a basic damage spell against 索爾. src/: AI_ENEMY_SPELL_SCORE_MULTIPLIER in that function. No writers.
 
 === 0005014c [PRE]
 data_fd2_string_dialog_sprintf_fmt_d_action_value (char[3] "%d").
@@ -28624,140 +28596,23 @@ ASCII string "ANI.DAT" (7 chars + NUL, 8 bytes). Animation resource filename. Pa
 === 000501cf [PRE]
 ASCII string "Out of memory at Earth Quack !!\n" (32 chars + NUL, 33 bytes; note typo "Quack" — likely intended "Quake"). OOM abort path in fd2_cast_earthquake_spell_with_screen_shake @ 0x215e7. Pool: fd2; emit_pipeline routes via emit_fd2_source.
 
-=== 000501f0 [PRE]
-data_fd2_graphics_circle_anim_div_10 (8B double, .object2 @ 0x501F0)
-
-IEEE 754 double = 10.0 (0x4024000000000000).
-
-Used by fd2_render_circle_anim_row as the scale-factor divisor in
-the filled-circle band half-width computation:
-  half_width = sqrt(r² - dy²) × scale_arg / 10.0
-
-Reader (1):
-  fd2_render_circle_anim_row  @ 0x21A78  — FDIV m64 inside scale calc
-
-Boundary correction: previously typed as byte[51]; the 51-byte block
-held 6 independent doubles + 1 "rb" string. Split into 7 items.
-
-emit_action = emit_c_const  (8-byte IEEE 754 double constant; emit as
-  `static const double circle_anim_div = 10.0;`)
-
 === 000501f0 [PLATE]
-data_fd2_graphics_circle_anim_div_10  (double, 8 bytes, value 10.0)
-Fixed divisor 10.0 for fd2_render_circle_anim_row half-width scale:
-  half_width = trunc(sqrt(r*r - dy*dy) * scale_num / 10.0)
-Loaded as 8-byte double via x87 FDIV. Read-only const; single reader
-(fd2_render_circle_anim_row @ 0x21a78). See src/table/gfxtab.c.
+data_fd2_graphics_circle_anim_div_10 (double @ 0x501F0, value 10.0): floating-point literal of fd2_render_circle_anim_row, read by FDIV at 0x21A78. Divisor of the band half-width: sqrt(r*r - dy*dy) * scale / 10.0. src/: CIRCLE_ANIM_DIVISOR in that function. No writers.
 
 === 000501f8 [PLATE]
-data_fd2_graphics_radian_per_degree_const  (8B double, .object2 @ 0x501F8)
-
-Degrees-to-radians multiplier. Stored value 0.0174532 -- a 7-digit
-approximation of pi/180 (NOT full precision; pi/180 = 0.017453292519943295).
-C literal 0.0174532 encodes byte-exact to af 99 d7 6c 40 df 91 3f (LE,
-IEEE-754 0x3F91DF406CD799AF).
-
-Read-only const, single reader:
-  fd2_scatter_sprite_around_origin_with_random_offset @ 0x21DFC
-    FMUL double ptr [0x501F8]  ; angle_rad = angle_deg * const
-  Maps a whole-degree angle (0..359, from rng % 0x168) into radians for
-  the AoE radial-scatter sin/cos geometry.
-
-=== 00050200 [PRE]
-data_fd2_graphics_scatter_y_offset_neg8 (8B double, .object2 @ 0x50200)
-
-IEEE 754 double = -8.0 (0xC020000000000000).
-
-Used by fd2_scatter_sprite_around_origin_with_random_offset as a fixed
-Y-axis offset added during the scatter trajectory computation
-(visually shifts the scatter origin up by 8 pixels in world space).
-
-Reader (1):
-  fd2_scatter_sprite_around_origin_with_random_offset  @ 0x21E75
-    FADD m64 inside Y-trajectory calc
-
-Boundary split from prior 0x501F0 byte[51].
-
-emit_action = emit_c_const  (8-byte IEEE 754 double constant)
+data_fd2_graphics_radian_per_degree_const (double @ 0x501F8, value 0.0174532): floating-point literal of fd2_scatter_sprite_around_origin_with_random_offset, read by FMUL at 0x21DFC. Radians per degree, a 7-digit approximation of pi/180. src/: RADIAN_PER_DEGREE in that function. No writers.
 
 === 00050200 [PLATE]
-data_fd2_graphics_scatter_y_offset_neg8  (double, 8 bytes, const)
-Y-axis skew added to the AoE radial-scatter sprite Y coordinate in
-fd2_scatter_sprite_around_origin_with_random_offset:
-  Y = trunc(origin_y + r*sin(theta) + scatter_y_offset);
-Loaded as an 8-byte double via x87 FADD (FADD double ptr [0x50200] @ 0x21e75).
-Stored value -8.0 (IEEE-754 0xC020000000000000); shifts the scatter pattern
-upward to match the isometric battlefield view. Read-only; single reader, no writer.
-
-=== 00050208 [PRE]
-data_fd2_graphics_circle_band_radius_scale_16 (8B double, .object2 @ 0x50208)
-
-IEEE 754 double = 1.6 (0x3FF999999999999A).
-
-Used by fd2_render_filled_circle_band_anim as a radius scale-factor
-for the upper band (1.6× outer radius vs 1.0× inner) in the
-two-pass filled-circle band animation.
-
-Reader (1):
-  fd2_render_filled_circle_band_anim  @ 0x220A3
-    FMUL m64 (radius × 1.6 for outer band pass)
-
-Boundary split from prior 0x501F0 byte[51].
-
-emit_action = emit_c_const  (8-byte IEEE 754 double constant)
+data_fd2_graphics_scatter_y_offset_neg8 (double @ 0x50200, value -8.0): floating-point literal of fd2_scatter_sprite_around_origin_with_random_offset, read by FADD at 0x21E75. Added to the y coordinate of a scattered sprite. src/: SCATTER_Y_OFFSET in that function. No writers.
 
 === 00050208 [PLATE]
-data_fd2_graphics_circle_band_radius_scale_16  (double, 8 bytes) = 1.6
-Band half-width scale factor for fd2_render_filled_circle_band_anim @ 0x220a3.
-  half_width = trunc(radius_factor * 1.6)
-x87 FMUL m64 [0x50208], then __CHP forces round-toward-zero before FISTP so the
-product TRUNCATES (Ghidra ROUND() macro is misleading). Read-only const; single reader.
-
-=== 00050210 [PRE]
-data_fd2_battle_spell_ap_boost_factor_015 (8B double, .object2 @ 0x50210)
-
-IEEE 754 double = 0.15 (0x3FC3333333333333).
-
-Used by fd2_cast_ap_boost_spell as the multiplier for the target's
-AP-boost amount (i.e., AP_boost = base × 0.15 = +15% AP).
-
-Reader (1):
-  fd2_cast_ap_boost_spell  @ 0x227DF
-    FMUL m64 (target.AP × 0.15) for boost computation
-
-Boundary split from prior 0x501F0 byte[51].
-
-emit_action = emit_c_const  (8-byte IEEE 754 double constant)
+data_fd2_graphics_circle_band_radius_scale_16 (double @ 0x50208, value 1.6): floating-point literal of fd2_render_filled_circle_band_anim, read by FMUL at 0x220A3. Radius factor to half-width scale of the filled middle band; the product is truncated. src/: CIRCLE_BAND_RADIUS_SCALE in that function. No writers.
 
 === 00050210 [PLATE]
-data_fd2_battle_spell_ap_boost_factor_015 @ 0x50210 (double, 8 bytes)
-AP-boost spell/item multiplier 0.15 (IEEE754 0x3FC3333333333333).
-Read-only; no writers. Sole reader fd2_cast_ap_boost_spell (load @ 0x227df):
-the buffed unit's wAP is loaded (FILD), multiplied by this double (FMUL
-qword), plus 1, then truncated toward zero to yield the AP delta.
-Distinct .rodata copy of the same 0.15 as the DP variant @ 0x50218.
+data_fd2_battle_spell_ap_boost_factor_015 (double @ 0x50210, value 0.15): floating-point literal of fd2_cast_ap_boost_spell, read by FMUL at 0x227DF. Fraction of the target's AP the spell adds, before the +1. src/: SPELL_AP_BOOST_FACTOR in that function. No writers.
 
-=== 00050218 [PRE]
-data_fd2_battle_spell_dp_boost_factor_015 (8B double, .object2 @ 0x50218)
-
-IEEE 754 double = 0.15 (0x3FC3333333333333).
-
-Used by fd2_cast_dp_boost_spell as the multiplier for the target's
-DP-boost amount (i.e., DP_boost = base × 0.15 = +15% DP).
-
-Distinct constant from data_fd2_battle_spell_ap_boost_factor_015 @
-0x50210 (same numeric value but separately accessed, so each spell
-worker has its own constant slot).
-
-Reader (1):
-  fd2_cast_dp_boost_spell  @ 0x22924
-    FMUL m64 (target.DP × 0.15) for boost computation
-
-Boundary split from prior 0x501F0 byte[51].
-
-emit_action = emit_c_const  (8-byte IEEE 754 double constant; if rebuild
-  dedups by value, this and 0x50210 collapse — preserve byte-exact layout
-  by keeping them separate)
+=== 00050218 [PLATE]
+data_fd2_battle_spell_dp_boost_factor_015 (double @ 0x50218, value 0.15): floating-point literal of fd2_cast_dp_boost_spell, read by FMUL at 0x22924. Fraction of the target's DP the spell adds, before the +1. src/: SPELL_DP_BOOST_FACTOR in that function. No writers.
 
 === 00050220 [PRE]
 data_string_fd2_save_load_fopen_mode_rb_50220 (3B char[3] "rb\0", .object2 @ 0x50220)
@@ -28777,50 +28632,11 @@ emit_action = emit_c_const  (3-byte read-only ASCII; fopen arg literal)
 === 00050223 [PRE]
 ASCII string "FD2.SAV" (7 chars + NUL, 8 bytes). Save filename for the Continue-branch fopen in fd2_main_menu_continue_dispatcher @ 0x25fbc — fopen("FD2.SAV","rb") to read the save buffer for the 4-slot save-slot selector. If file missing, synthesises an all-0xFF empty buffer. Pool: fd2; emit_pipeline routes via emit_fd2_source.
 
-=== 0005022b [PRE]
-data_fd2_animation_summon_radial_angle_step_12 (8B double, .object2 @ 0x5022B)
-
-IEEE 754 double = 1.2 (0x3FF3333333333333).
-
-Used by fd2_tick_summon_anim_variant_c_5slot_radial as the per-tick
-angle step (in radians) for the radial-orbit summon-anim variant C
-(5-slot radial pattern).
-
-Reader (1):
-  fd2_tick_summon_anim_variant_c_5slot_radial  @ 0x27033
-    FADD m64 (per-tick orbit angle += 1.2 rad)
-
-Boundary correction: previously byte[19]; trailing 11B = 1 double
-(30.0 radius) + 1 "rb" string. Split into 3 items.
-
-emit_action = emit_c_const  (8-byte IEEE 754 double constant)
-
 === 0005022b [PLATE]
-Summon-spell variant-C 5-slot radial animation y-amplitude scale (double = 1.2).
-Sole reader fd2_tick_summon_anim_variant_c_5slot_radial @ 0x26E39 consumes it at
-0x27033 via FMUL double ptr [0x5022B] in the per-slot y-coordinate:
-  y[i] = (int)( angle_accumulator * sin(angle_rad) * 1.2 + 30.0 )
-The 8-byte FMUL operand proves type double; the sibling y-offset 30.0 lives at
-0x50233 (FADD double ptr [0x50233] at 0x27039). Bytes 33 33 33 33 33 33 F3 3F (LE)
-= IEEE-754 1.2 exactly. Read-only (single READ xref, no writers); rodata literal.
-NOTE: not an angle step -- the angle increment is the inline 0x3C8EFA2D (pi/180).
+data_fd2_animation_summon_radial_y_amplitude_scale (double @ 0x5022B, value 1.2): floating-point literal of fd2_tick_summon_anim_variant_c_5slot_radial, read by FMUL at 0x27033. Scale of a slot's y coordinate: angle_accumulator * sin(angle) * 1.2 + 30.0. src/: SUMMON_RADIAL_Y_AMPLITUDE_SCALE in that function. No writers.
 
 === 00050233 [PLATE]
-data_fd2_animation_summon_radial_radius_30 (8B double, .object2 @ 0x50233)
-
-IEEE-754 double = 30.0 (bytes 00 00 00 00 00 00 3E 40 LE = 0x403E000000000000).
-
-Summon-spell variant-C 5-slot radial animation per-slot y-offset (constant
-vertical bias). It is the trailing additive term of the per-slot y-coordinate:
-  y[i] = (int)( angle_accumulator * sin(angle_rad) * 1.2 + 30.0 )
-Not the orbit radius -- the radius is the runtime angle_accumulator; this 30.0
-is a fixed screen y-offset. Pairs with the y-amplitude scale 1.2 @ 0x5022B.
-
-Reader (1, READ only, no writers -> const):
-  fd2_tick_summon_anim_variant_c_5slot_radial @ 0x27039
-    FADD double ptr [0x50233]  (8-byte operand proves type double)
-
-emit_action = emit_c_const  (8-byte IEEE-754 double constant)
+data_fd2_animation_summon_radial_y_offset_30 (double @ 0x50233, value 30.0): floating-point literal of fd2_tick_summon_anim_variant_c_5slot_radial, read by FADD at 0x27039. Offset of a slot's y coordinate: angle_accumulator * sin(angle) * 1.2 + 30.0. src/: SUMMON_RADIAL_Y_OFFSET in that function. No writers.
 
 === 0005023b [PRE]
 data_string_fd2_field_map_fopen_mode_rb_5023b (3B char[3] "rb\0", .object2 @ 0x5023B)
@@ -30647,100 +30463,11 @@ Static image value = 1. Game-side writers exist -> non-const
 initialized data; emitted as uint32 data_fd2_battle_anim_phase = 1
 (home: src/field/chinit.c).
 
-=== 00051a87 [PRE]
-data_fd2_battle_view_window_max_x (4B dword, .object2 @ 0x51A87)
-
-Battle map scrollable view window width, in 24×24 tile units.
-Initial value 0x0000000D (= 13 tiles wide).
-
-Used as the X upper bound in the visibility-clip predicate
-  (battle_window_origin_x <= world_x < battle_window_origin_x + max_x)
-that gates sprite blits inside the battle view workspace
-(_large_game_state_buffer + 0x8088, row pitch 0x1C8, tile stride 24B).
-
-Read-only (no runtime writers); fixed at LE-image init time.
-
-Readers (15 sites, all battle/animation/sprite render):
-  fd2_blit_24x24_at_window_relative_pos  @ 0x1271A
-  fd2_paint_char_sprite_at_world_pos     @ 0x1285D
-  fd2_blit_animated_tile_at_pos          @ 0x12AE9
-  fd2_walk_step_right                    @ 0x13368
-  fd2_paint_char_sprite_at_world_with_mode @ 0x1DA66
-  fd2_play_death_animation_and_mark_dead @ 0x1DBC1
-  fd2_open_tactical_overview_zoom        @ 0x2007B
-  fd2_animate_status_effect_overlay_flicker @ 0x1C39E
-  fd2_animate_spell_impact_per_target    @ 0x1C59D
-  fd2_animate_spell_overlay_blink        @ 0x1CE40
-  fd2_show_damage_number                 @ 0x1E12F
-  fd2_show_miss_indicator                @ 0x1E222
-  fd2_composite_chars_with_spell_effect_overlay @ 0x1CC5F
-  fd2_cast_earthquake_spell_with_screen_shake @ 0x216B9
-  fd2_animate_party_addition_with_appear_effect @ 0x32A4C
-
-emit_action = emit_c_const  (4-byte read-only-after-init data, emit as
-  `static const uint32_t battle_view_window_max_x = 13;` in .object2)
-
 === 00051a87 [PLATE]
-data_fd2_battle_view_window_max_x @ 0x51A87 (dword scalar = 13)
-Battle view-window maximum x extent, in map tiles. A single scalar (NOT a table):
-read via absolute-address load, never base+idx*stride. Two uses across 15 readers:
-  1. Visible-tile cull: tile/sprite at world x drawn only when
-     origin_x-1 <= x <= origin_x + view_window_max_x (signed JG/JL; sibling y bound too).
-  2. Tactical-overview camera (fd2_open_tactical_overview_zoom):
-     src_cx_fp_base = origin_x*0xC00 + view_window_max_x*0x600 (16:6 fixed point).
-Read-only; no writers (all 15 xrefs READ). Sibling y extent
-data_fd2_battle_view_window_max_y @ 0x51A8B = 8 bounds this scalar at 4 bytes.
-
-=== 00051a8b [PRE]
-data_fd2_battle_view_window_max_y (4B dword, .object2 @ 0x51A8B)
-
-Battle map scrollable view window height, in 24×24 tile units.
-Initial value 0x00000008 (= 8 tiles tall).
-
-Used as the Y upper bound in the visibility-clip predicate
-  (battle_window_origin_y <= world_y < battle_window_origin_y + max_y)
-that gates sprite blits inside the battle view workspace
-(_large_game_state_buffer + 0x8088, row stride 0x2AC0).
-
-Read-only (no runtime writers); fixed at LE-image init time.
-
-Readers (15 sites, paired 1:1 with data_fd2_battle_view_window_max_x):
-  fd2_blit_24x24_at_window_relative_pos  @ 0x1273B
-  fd2_paint_char_sprite_at_world_pos     @ 0x12880
-  fd2_blit_animated_tile_at_pos          @ 0x12B0E
-  fd2_walk_step_down                     @ 0x12EFE
-  fd2_paint_char_sprite_at_world_with_mode @ 0x1DA87
-  fd2_play_death_animation_and_mark_dead @ 0x1DBDC
-  fd2_open_tactical_overview_zoom        @ 0x200A1
-  fd2_animate_status_effect_overlay_flicker @ 0x1C3B7
-  fd2_animate_spell_impact_per_target    @ 0x1C5B6
-  fd2_animate_spell_overlay_blink        @ 0x1CE59
-  fd2_show_damage_number                 @ 0x1E150
-  fd2_show_miss_indicator                @ 0x1E23B
-  fd2_composite_chars_with_spell_effect_overlay @ 0x1CC83
-  fd2_cast_earthquake_spell_with_screen_shake @ 0x21692
-  fd2_animate_party_addition_with_appear_effect @ 0x32A63
-
-emit_action = emit_c_const  (4-byte read-only-after-init data, emit as
-  `static const uint32_t battle_view_window_max_y = 8;` in .object2)
+data_fd2_battle_view_window_width_tiles (uint32 @ 0x51A87, value 13): width of the battle view window in map tiles. A tile or sprite at world x is drawn when origin_x <= x < origin_x + width (0x12715-0x12724); scrolling stops when map width - width == origin_x (0x13363-0x13374); width * 0x600 is half the window in fixed point (0x2007B-0x20088). 15 readers, no writers. Not const in src/: a const scalar would not be in the data object.
 
 === 00051a8b [PLATE]
-data_fd2_battle_view_window_max_y @ 0x51A8B (dword scalar = 8)
-Battle view-window maximum y extent, in 24x24 map-tile units. A single
-scalar (NOT a table): read via absolute-address load, never base+idx*stride.
-1:1 sibling of data_fd2_battle_view_window_max_x @ 0x51A87, paired across all
-15 readers. Two uses:
-  1. Visible-tile cull: a tile/sprite at world (x,y) is drawn only when
-     origin_y <= y < origin_y + view_window_max_y (signed JL/JLE), e.g.
-     fd2_blit_24x24_at_window_relative_pos / fd2_paint_char_sprite_at_world_*.
-  2. Tactical-overview camera (fd2_open_tactical_overview_zoom @ 0x200A1):
-     src_cy_fp_base = origin_y*0xC00 + view_window_max_y*0x600 (16:6 fixed
-     point), consumed as a full 32-bit integer.
-Read-only; no writers (all 15 xrefs are READ). Value always the small
-positive 8, acting as a non-negative coordinate extent. Adjacent dword at
-0x51A8F (data_fd2_battle_ai_post_action_consequence_idx) bounds it at 4 bytes.
-Emitted as const uint32 data_fd2_battle_view_window_max_y = 8
-(home: src/table/btltab.c).
+data_fd2_battle_view_window_height_tiles (uint32 @ 0x51A8B, value 8): height of the battle view window in map tiles; the y counterpart of data_fd2_battle_view_window_width_tiles (0x12736-0x12745, 0x12EF9-0x12F0A, 0x200A1-0x200AE). 15 readers, no writers. Not const in src/: a const scalar would not be in the data object.
 
 === 00051a8f [PRE]
 data_fd2_battle_ai_post_action_consequence_idx (4B dword, .object2 @ 0x51A8F)
@@ -30791,27 +30518,8 @@ with the active char_idx, then reset to 0xFF.
 Full-dword access (MOV dword ptr [0x51A8F],EDX); stored value is an 8-bit id
 (MOVZX from a byte). Initial value 0xFF. Mutable runtime state.
 
-=== 00051a93 [PRE]
-data_fd2_graphics_forced_tile_anim_frame (4B dword, .object2 @ 0x51A93)
-
-Tile-animation frame override, initial value 0xFFFFFFFF (= -1, auto).
-
-When -1 (sentinel): battle_tile_map_compose_state_b advances automatically
-  in fd2_composite_battle_tile_map (every 3 BIOS ticks, wraps at 0x14 / 20
-  frames). This is the normal in-game path.
-When other: battle_tile_map_compose_state_b is locked to this value (force
-  the tile-anim cycle to a specific frame).
-
-No runtime writers observed in this build; effectively a const -1 leftover
-dev/debug override. The `else` branch in fd2_composite_battle_tile_map is
-unreachable in shipped game flow.
-
-Readers (2):
-  fd2_composite_battle_tile_map  @ 0x12106  (CMP -1 gate)
-  fd2_composite_battle_tile_map  @ 0x1215A  (assign to compose_state_b)
-
-emit_action = emit_c_const  (4-byte initialized data, emit as
-  `static int32_t forced_tile_anim_frame = -1;` in .object2)
+=== 00051a93 [PLATE]
+data_fd2_graphics_forced_tile_anim_frame (uint32 @ 0x51A93, value 0xFFFFFFFF): tile-animation frame override. fd2_composite_battle_tile_map compares it with -1 (0x12106): equal, the frame counter advances with the tick; otherwise the value is copied into the frame counter (0x1215A-0x1215F). No writers, so the copy never runs; the compare and the copy are in the code all the same, so the variable is not const (the compiler folds a const scalar of the same module into the instructions).
 
 === 00051a97 [PRE]
 data_fd2_graphics_tile_anim_palette_phase_lookup (20B byte[20], .object2 @ 0x51A97)
@@ -30940,42 +30648,14 @@ Cleared (0) then re-set (1) around transitions where the HUD must not draw:
   chapter init/end + clear fanfare (main), chapter transition / save-load (fd2_main_menu_continue_dispatcher).
 Distinct from the adjacent data_fd2_ui_terrain_hud_user_enabled @ 0x51AAB (user HUD toggle).
 
-=== 00051aad [PRE]
-data_fd2_animation_spell_palette_flash_table (108B byte[108], .object2 @ 0x51AAD)
-
-Palette-flash animation table used by spell-cast palette FX and FIGANI
-animation loop. Bytes are DOS mode 13h 6-bit RGB component values
-(range 0..0x3F=63 max).
-
-Layout appears to be multi-frame palette delta entries (precise frame
-stride / structure not yet decoded from the two consumer fns):
-  - Frequent 0x3F values = max-intensity component (white-flash peaks)
-  - 0x2B, 0x23, 0x2E, 0x32 = mid-tone components for blue/red tints
-  - 0x00 = blackout / "no change" sentinel
-
-Callers (2):
-  fd2_play_figani_animation_loop          @ 0x2B855  [DATA]
-    — palette cycle per FIGANI frame
-  fd2_play_spell_palette_flash_with_sfx   @ 0x1D700  [DATA]
-    — peak flash on spell cast finalize
-
-Precise entry-size / frame-count decoding pending verify; the table is
-treated as a contiguous palette FX byte stream consumed sequentially
-by the two animation loops.
-
-emit_action = emit_c_const  (108-byte read-only palette table; emit as
-  `static const uint8_t spell_palette_flash[108] = {0x3F,0x3F,...};`)
-
 === 00051aad [PLATE]
-data_fd2_animation_spell_palette_flash_table @ 0x51AAD  (uint8[108], read-only)
-Per-spell VGA DAC index-0 flash colour table for the spell-cast palette flash.
-36 entries x 3 components as three contiguous 36-byte planes:
-  R plane @ +0x00, G plane @ +0x24, B plane @ +0x48 ; indexed by spell_id (0x00..0x23).
-Readers fd2_play_spell_palette_flash_with_sfx (@0x1D700) and
-fd2_play_figani_animation_loop (@0x2B855) both MOVZX byte-load table[id],
-table[id+0x24], table[id+0x48] and write each to the VGA DAC data port 0x3C9.
-Byte stride / no struct field proves uint8 element + flat 3-plane layout;
-values are 6-bit (max 0x3F). No writers (both xrefs are DATA reads) -> const rodata.
+data_fd2_animation_spell_palette_flash_r_table (const uint8[36] @ 0x51AAD): red component of the colour VGA DAC entry 0 is flashed to while a spell is cast, indexed by spell id (0x00-0x23). One of three adjacent tables (R 0x51AAD, G 0x51AD1, B 0x51AF5). Readers: fd2_play_spell_palette_flash_with_sfx (0x1D700, 0x1D715, 0x1D72A) and fd2_play_figani_animation_loop (0x2B855, 0x2B86A, 0x2B87F), which write the byte to port 0x3C9. No writers.
+
+=== 00051ad1 [PLATE]
+data_fd2_animation_spell_palette_flash_g_table (const uint8[36] @ 0x51AD1): green component of the colour VGA DAC entry 0 is flashed to while a spell is cast, indexed by spell id (0x00-0x23). One of three adjacent tables (R 0x51AAD, G 0x51AD1, B 0x51AF5). Readers: fd2_play_spell_palette_flash_with_sfx (0x1D700, 0x1D715, 0x1D72A) and fd2_play_figani_animation_loop (0x2B855, 0x2B86A, 0x2B87F), which write the byte to port 0x3C9. No writers.
+
+=== 00051af5 [PLATE]
+data_fd2_animation_spell_palette_flash_b_table (const uint8[36] @ 0x51AF5): blue component of the colour VGA DAC entry 0 is flashed to while a spell is cast, indexed by spell id (0x00-0x23). One of three adjacent tables (R 0x51AAD, G 0x51AD1, B 0x51AF5). Readers: fd2_play_spell_palette_flash_with_sfx (0x1D700, 0x1D715, 0x1D72A) and fd2_play_figani_animation_loop (0x2B855, 0x2B86A, 0x2B87F), which write the byte to port 0x3C9. No writers.
 
 === 00051b19 [EOL]
 chapter_misc_jump_table — 30 entries. Many point to 0x000205B4 (default no-op). Called from fd2_main init block; purpose TBD (maybe per-chapter post-load fixup).
@@ -32210,16 +31890,7 @@ arg2 (pos_y) to fd2_setup_chars_and_camera_for_intro, which indexes it by char s
 emit_action = emit_c_const
 
 === 00052326 [PLATE]
-data_fd2_chapter_ch27_end_scene_bad_path_status_flicker_char_idx (const uint8 = 1, .object2 @ 0x52326)
-It is a one-element char-index array for the ch27 bad-ending status flicker.
-fd2_chapter_27_end (read @ 0x250FA, single MOVZX) copies it to a stack scratch
-and passes &scratch with count=1 to fd2_animate_status_effect_overlay_flicker
-(0x1C2DA). That routine dereferences element 0 and uses it as a runtime_char
-slot index (byte * 0x50 + runtime_char_array base @ 0x53A45). Value 0x01 selects
-slot 1 = 悠妮, whose on-field status sprite flickers right before she is warped
-off the field on the bad-ending path.
-const (only xref is the READ from fd2_chapter_27_end; no game-side write).
-emit_action = emit_c_const
+data_fd2_chapter_ch27_end_scene_bad_path_status_flicker_char_idx (byte @ 0x52326, value 1): initial value of the local one-element char index array of fd2_chapter_27_end, copied to its frame at 0x250FA-0x250FF. The array is passed with count 1 to fd2_animate_status_effect_overlay_flicker, which uses element 0 as a runtime_char index: 1 = 悠妮, whose status overlay flickers before she is warped off the field on the bad-ending path. src/: the initializer of that local array. No writers.
 
 === 00052327 [PRE]
 data_fd2_chapter_ch30_end_scene_char_pos_x_table (20B byte[20], .object2 @ 0x52327)
@@ -32601,99 +32272,16 @@ from the work-buffer X pointer to nudge the sprite left. Byte load, stride 1 (by
 Values = {0,4,9,14,18,14} -- same shape as the combat-hit x-shake table @ 0x5255F.
 
 === 0005254f [PLATE]
-data_fd2_battle_summon_spell_palette_r_table @ 0x5254F (scalar uint32, NOT byte[4])
-
-Per-summon VGA palette RED channel for the summon-spell (zhao huan xi) cinematic;
-first of three adjacent RGB tables (R @ 0x5254F / G @ 0x52553 / B @ 0x52557),
-immediately followed by the SFX-bank-index table @ 0x5255B.
-
-Holds 4 per-summon R bytes LE-packed = 0x3535333F i.e. {0x3F,0x33,0x35,0x35},
-indexed by summon_idx = spell_id - 0x20:
-  [0] 0x20 R=0x3F   [1] 0x21 R=0x33   [2] 0x22 R=0x35   [3] 0x23 R=0x35
-
-Sole accessor fd2_execute_summon_spell_cast (@ 0x27FC9) loads the WHOLE dword into
-a stack-local (palette_R = global; READ @ 0x27FDA) and byte-indexes that LOCAL copy
-(*(byte*)(&palette_R + summon_idx)) for each fd2_interpolate_palette_range_toward_color
-call during the strobe / fade-in. Because the byte-index lives in the consumer on its
-local copy, the global is a scalar uint32 holding the 4 bytes (an array would decay to
-a pointer at the whole-dword copy and store the address, not the bytes). Matches the
-current Ghidra datatype 'dword'.
-
-Read-only (single xref = the READ @ 0x27FDA; never written) -> const.
-System: battle (summon-spell palette interpolation target color, R channel).
+data_fd2_battle_summon_spell_palette_r_table (byte[4] @ 0x5254F): initial value {3F,33,35,35} of the local array palette_r of fd2_execute_summon_spell_cast, copied to its frame with one dword move (0x27FDA) and indexed there by spell id - 0x20 (the four summon spells). Red component of the colour the palette is interpolated toward. src/: the initializer of that local array. No writers.
 
 === 00052553 [PLATE]
-data_fd2_battle_summon_spell_palette_g_table: uint32 scalar @ 0x52553
+data_fd2_battle_summon_spell_palette_g_table (byte[4] @ 0x52553): initial value {3F,39,00,3A} of the local array palette_g of fd2_execute_summon_spell_cast, copied to its frame with one dword move (0x27FE3) and indexed there by spell id - 0x20 (the four summon spells). Green component of the colour the palette is interpolated toward. src/: the initializer of that local array. No writers.
 
-Per-summon VGA palette GREEN channel bytes for the summon-spell (zhao huan xi)
-cinematic. One of an adjacent RGB triple: R @ 0x5254F / G @ 0x52553 / B @ 0x52557,
-followed by the SFX-bank-index table @ 0x5255B.
-
-Content {3F,39,00,3A} (= {63,57,0,58}, VGA 6-bit green values), LE-packed = 0x3A00393F.
-Indexed by summon_idx = spell_id - 0x20:
-  [0] 0x20 xi tian shi G=63   [1] 0x21 feng yao jing G=57
-  [2] 0x22 po huai shen G=0    [3] 0x23 an xie gui   G=58
-
-Scalar uint32 (NOT uint8[4]): the consumer fd2_execute_summon_spell_cast (@ 0x27FC9)
-copies the whole dword into a stack-local (MOV EAX,[0x52553]) and byte-indexes that
-LOCAL copy by summon_idx for each fd2_interpolate_palette_range_toward_color call
-during the summon strobe / fade-in. An array would decay to a pointer at the
-whole-dword copy and store the address instead of the bytes.
-Read-only (single xref = READ @ 0x27FE3, no writers).
-System: battle (summon-spell palette interpolation target color, G channel).
-
-=== 00052557 [PRE]
-data_fd2_battle_summon_spell_palette_b_table: byte[4] @ 0x52557
-
-Content: {0x3F, 0x3F, 0x00, 0x09} (= {63, 63, 0, 9}, VGA 6-bit blue channel values).
-
-Per-summon palette B component, indexed by `summon_idx = spell_id - 0x20`:
-- [0] 0x20 熾天使   B=63
-- [1] 0x21 風妖精   B=63
-- [2] 0x22 破壞神   B=0
-- [3] 0x23 暗邪鬼   B=9
-
-Final per-summon RGB triples (with paired _r_ and _g_ tables):
-- 0x20 熾天使     (63, 63, 63) pure white
-- 0x21 風妖精     (51, 57, 63) pale blue-white
-- 0x22 破壞神     (53, 0, 0)   deep red
-- 0x23 暗邪鬼     (53, 58, 9)  yellow-green
-
-Read whole-dword into local `palette_B` at function entry, then byte-indexed at `*(byte*)(&palette_B + summon_idx)` for each call to fd2_interpolate_palette_range_toward_color during the summon strobe / fade-in cinematic.
-
-Callers (1):
-- 0x27FDA fd2_execute_summon_spell_cast [READ @ 0x27FEC, dword stack copy]
-
-System: battle (summon-spell palette interpolation target color, B channel).
-emit_action: emit_c_const (4-byte initialised byte array, byte-exact reproducible).
+=== 00052557 [PLATE]
+data_fd2_battle_summon_spell_palette_b_table (byte[4] @ 0x52557): initial value {3F,3F,00,09} of the local array palette_b of fd2_execute_summon_spell_cast, copied to its frame with one dword move (0x27FEC) and indexed there by spell id - 0x20 (the four summon spells). Blue component of the colour the palette is interpolated toward. src/: the initializer of that local array. No writers.
 
 === 0005255b [PLATE]
-data_fd2_battle_summon_spell_sfx_bank_index_table @ 0x5255B (const uint32, 4 bytes)
-
-Per-summon FDOTHER.DAT entry index of the SFX bank loaded for the summon-spell
-(zhao-huan-xi) cinematic. Last of four adjacent per-summon tables (R @ 0x5254F /
-G @ 0x52553 / B @ 0x52557 palette, then this @ 0x5255B), so its extent is exactly
-4 bytes: 5B 5C 5D 5E (LE = 0x5E5D5C5B).
-
-Sole accessor fd2_execute_summon_spell_cast (@ 0x27FC9) loads the WHOLE dword into
-a stack-local at entry (MOV EAX,[0x5255B] / MOV [ESP+0x14],EAX) then byte-indexes
-that local copy by summon_idx = spell_id - 0x20 (0x20..0x23 -> 0..3):
-  MOV   EAX, [ESP+0x50]                       ; spell_id
-  MOVZX EAX, byte ptr [ESP + EAX*1 - 0xC]     ; bank = local_copy[summon_idx]
-  fd2_load_dat_resource(0x51A4D "FDOTHER.DAT", 0, bank)  ; -> summon SFX bank buf
-and stores the result in data_fd2_audio_summon_spell_sfx_bank_buf_ptr @ 0x5411F.
-
-Because the byte-index lives in the CONSUMER on its local dword copy, the global
-is a scalar uint32 holding the 4 bytes LE-packed -- NOT a uint8[4] (an array would
-decay to a pointer at the whole-dword copy and store the address, not the bytes).
-This matches the current Ghidra dword datatype (len 4).
-
-Per-summon values: [0] 0x20 -> 0x5B, [1] 0x21 -> 0x5C, [2] 0x22 -> 0x5D,
-[3] 0x23 -> 0x5E. Each byte is an FDOTHER.DAT resource index (not a VGA channel),
-so values are not bounded by 0x3F.
-
-Read-only / const: only ever copied out, never written; single xref is the READ
-at 0x27FF5. System: battle.
+data_fd2_battle_summon_spell_sfx_bank_index_table (byte[4] @ 0x5255B): initial value {5B,5C,5D,5E} of the local array sfx_bank_index of fd2_execute_summon_spell_cast, copied to its frame with one dword move (0x27FF5) and indexed there by spell id - 0x20 (the four summon spells). FDOTHER.DAT resource index of the summon's SFX bank (read at 0x28141). src/: the initializer of that local array. No writers.
 
 === 0005255f [PRE]
 data_fd2_battle_combat_hit_shake_x_offset_table: dword[6] @ 0x5255F (24 bytes)
@@ -33508,16 +33096,16 @@ System: dialog (shop sell "nothing to sell" reject text-id selection per chapter
 emit_action: emit_c_const (6-word initialised array, byte-exact reproducible).
 
 === 00052742 [PLATE]
-data_fd2_chapter_event_handler_27_drop_entry_inline (const drop_record @ 0x52742): kind = DROP_ITEM, param = item 0xD3 (光之眼). fd2_chapter_event_handler_27__ch15_eye_gem_drop copies it to its frame (MOVSW + MOVSB @ 0x34F8A) and passes the copy as a one-entry array to fd2_process_battle_drop_entries (0x34F96). Read-only.
+data_fd2_chapter_event_handler_27_drop_entry_inline (drop_record @ 0x52742): initial value of the local one-entry drop_record array of fd2_chapter_event_handler_27__ch15_eye_gem_drop: kind DROP_ITEM, param item 0xD3 (光之眼). Copied to the frame with MOVSW + MOVSB (0x34F8A) and passed to fd2_process_battle_drop_entries. src/: the initializer of that local array. No writers.
 
 === 00052745 [PLATE]
-data_fd2_chapter_event_handler_29_drop_entry_inline (const drop_record @ 0x52745): kind = DROP_ITEM, param = item 0xD5 (冰之眼, the hidden-chapter entry item). fd2_chapter_event_handler_29__ch17_eye_gem_drop copies it to its frame (MOVSW + MOVSB @ 0x35006) and passes the copy as a one-entry array to fd2_process_battle_drop_entries (0x35039). Read-only.
+data_fd2_chapter_event_handler_29_drop_entry_inline (drop_record @ 0x52745): initial value of the local one-entry drop_record array of fd2_chapter_event_handler_29__ch17_eye_gem_drop: kind DROP_ITEM, param item 0xD5 (冰之眼). Copied to the frame with MOVSW + MOVSB (0x35006) and passed to fd2_process_battle_drop_entries. src/: the initializer of that local array. No writers.
 
 === 00052748 [PLATE]
-data_fd2_chapter_event_handler_33_drop_entry_inline (const drop_record @ 0x52748): kind = DROP_ITEM, param = item 0x65 (傳送法杖). fd2_chapter_event_handler_33__ch22_teleport_staff_drop copies it to its frame (MOVSW + MOVSB @ 0x352B0) and passes the copy as a one-entry array to fd2_process_battle_drop_entries (0x352BC). Read-only.
+data_fd2_chapter_event_handler_33_drop_entry_inline (drop_record @ 0x52748): initial value of the local one-entry drop_record array of fd2_chapter_event_handler_33__ch22_teleport_staff_drop: kind DROP_ITEM, param item 0x65 (傳送法杖). Copied to the frame with MOVSW + MOVSB (0x352B0) and passed to fd2_process_battle_drop_entries. src/: the initializer of that local array. No writers.
 
 === 0005274b [PLATE]
-data_fd2_chapter_event_handler_37_drop_entry_inline (const drop_record @ 0x5274B): kind = DROP_ITEM, param = item 0x0B (炎龍劍). fd2_chapter_event_handler_37__ch25_first_time copies it to its frame (MOVSW + MOVSB @ 0x353F0) and, after char 0x11 is killed, passes the copy as a one-entry array to fd2_process_battle_drop_entries (0x35470). Read-only.
+data_fd2_chapter_event_handler_37_drop_entry_inline (drop_record @ 0x5274B): initial value of the local one-entry drop_record array of fd2_chapter_event_handler_37__ch25_first_time: kind DROP_ITEM, param item 0x0B (炎龍劍). Copied to the frame with MOVSW + MOVSB (0x353F0) and passed to fd2_process_battle_drop_entries. src/: the initializer of that local array. No writers.
 
 === 0005274e [PRE]
 byte[5] inline tile-attribute → item-id lookup table for chapter event handler 3A (unref pickup).

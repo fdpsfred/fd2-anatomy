@@ -71,7 +71,7 @@ int fd2_score_spell_candidate(uint32 spell_id, uint32 n_targets,
             }
             if (target->char_id == CHAR_SOL) {
                 target_score = (int)((double)target_score *
-                    data_fd2_battle_ai_enemy_spell_score_multiplier_15);
+                    AI_ENEMY_SPELL_SCORE_MULTIPLIER);
             }
             total_score += target_score;
         }

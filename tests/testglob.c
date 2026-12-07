@@ -1335,7 +1335,7 @@ int g_cast_status_via_d1b_calls = 0;
  * fd2_play_spell_palette_flash_with_sfx (0x1D6C8) -- VGA DAC palette flash + SFX
  * for status-class spells -- is now emitted for real in src/spell/spellsel.c and
  * linked; its former noop stub was removed. Its flash colour source,
- * data_fd2_animation_spell_palette_flash_table, is a const data table in the
+ * data_fd2_animation_spell_palette_flash_r_table (with its _g_table and _b_table), is a const data table in the
  * binary; the harness defines it below (seeded with the real binary bytes). */
 /* fd2_equip_unequip_inventory_menu is now emitted for real in
  * src/ui_menu/status.c and linked; its former no-op stub was removed. The
