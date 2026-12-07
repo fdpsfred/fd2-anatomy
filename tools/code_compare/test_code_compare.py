@@ -65,11 +65,31 @@ def git(*args) -> str:
                           check=True).stdout
 
 
+# The History commits are from the time the build compiled every file with the C compiler for
+# the small memory model; their src/ is C that the C++ compiler does not accept. They are built
+# the way they were built then.
+HISTORY_CC = "WCC386"
+HISTORY_CF = "-ms"
+
+
+class history_compiler:
+    """While inside: build_fd2 compiles every file with HISTORY_CC and HISTORY_CF added."""
+
+    def __enter__(self):
+        self.saved = (build_fd2.DEFAULT_CC, build_fd2.FILE_CC, build_fd2.FILE_CF, build_fd2.CC_CF)
+        build_fd2.DEFAULT_CC, build_fd2.FILE_CC, build_fd2.FILE_CF = HISTORY_CC, {}, {}
+        build_fd2.CC_CF = {cc: cf + " " + HISTORY_CF for cc, cf in self.saved[3].items()}
+
+    def __exit__(self, *exc):
+        build_fd2.DEFAULT_CC, build_fd2.FILE_CC, build_fd2.FILE_CF, build_fd2.CC_CF = self.saved
+
+
 def history_build(commit: str) -> Path:
-    """Directory with FD2.EXE and fd2.map of commit, built with this checkout's build script."""
+    """Directory with FD2.EXE and fd2.map of commit, built with this checkout's build script and
+    the compiler of the commit's time; the caller holds history_compiler()."""
     sha = shared_cache.resolve_commit(commit)
     script = REPO / "tools" / "fd2_build" / "build_fd2.py"
-    inputs = {"commit": sha, "build script": script}
+    inputs = {"commit": sha, "build script": script, "compiler": HISTORY_CC + " " + HISTORY_CF}
     found = shared_cache.lookup(HISTORY_NS, sha, inputs)
     if found:
         return found
@@ -117,6 +137,7 @@ class Unit(unittest.TestCase):
 
     def test_module_key(self):
         self.assertEqual(C.module_key(r"E:\out\obj\lifemain.obj(life\main.c)"), "life/main.c")
+        self.assertEqual(C.module_key(r"E:\out\obj\lifemain.obj(C:\life\main.c)"), "life/main.c")
         self.assertEqual(C.module_key(r"D:\LIB386\DOS\CLIB3S.LIB(cstart)"), "CLIB3S.LIB(cstart)")
 
     def test_changed_addresses_kinds(self):
@@ -801,7 +822,7 @@ class History(unittest.TestCase):
         need = []
         for c in commits:
             need += [c + "^", c]
-        with ThreadPoolExecutor(4) as ex:
+        with history_compiler(), ThreadPoolExecutor(4) as ex:
             dirs = list(ex.map(history_build, need))
         cls.dirs = dict(zip(need, dirs))
 

@@ -213,12 +213,14 @@ class Dec:
 def module_key(text: str) -> str:
     """The map Module line's text as a key that does not depend on where the build ran:
     'E:\\out\\obj\\lifemain.obj(life\\main.c)' -> 'life/main.c';
+    'E:\\out\\obj\\lifemain.obj(C:\\life\\main.c)' -> 'life/main.c' (WPP386 records the full path
+    of the source file, WCC386 the path it was given; the drive is where the build mounted src/);
     'D:\\LIB386\\DOS\\CLIB3S.LIB(cstart)' -> 'CLIB3S.LIB(cstart)'."""
     m = re.match(r"^(.*?)\((.*)\)$", text)
     path, member = (m.group(1), m.group(2)) if m else (text, "")
     base = re.split(r"[\\/]", path)[-1]
     if base.lower().endswith(".obj") and member:
-        return member.replace("\\", "/")
+        return re.sub(r"^[A-Za-z]:/", "", member.replace("\\", "/"))
     return base + ("(%s)" % member if member else "")
 
 

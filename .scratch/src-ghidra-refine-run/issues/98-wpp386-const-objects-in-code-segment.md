@@ -51,7 +51,7 @@ Blocked by: 89
 
 - [x] 22 筆逐一有依 asm 的判斷紀錄
 - [x] 22 筆在 map 中都位於 DGROUP，程式碼物件中沒有遊戲模組的公開資料符號
-- [ ] `tools/code_compare/test_code_compare.py` 整份通過
+- [x] `tools/code_compare/test_code_compare.py` 整份通過
 - [x] 建置（含組語逐條比對）、單元測試、冒煙測試（`ch01_end_turn`、`ch01_macro_1`、`ch01_new_game`）通過，baseline 更新
 - [x] `rebuild_info/src_conventions.md` 寫明 WPP386 flat 下 `const` 全域的擺放規則與 src/ 的寫法
 
@@ -80,3 +80,11 @@ Blocked by: 89
   - 與改動前的建置比（`code_compare compare base`）：30 個函式的機器碼不同，其中 24 個只有 fixup 目標不同（字面值或表的位置），6 個指令不同（四個掉落物事件函式、`fd2_chapter_27_end`、`fd2_composite_battle_tile_map`）；改動前被當成函式的 22 個符號消失；LE 標頭欄位沒有不同。
   - 單元測試 30 個全過（`gate_pass` true）。冒煙測試（正式建置，原版取共用快取）：`ch01_end_turn` 7/7、`ch01_macro_1` 41 個檢查點中判定的 38 個、`ch01_new_game` 3/3 都與原版一致。這三個案例不會進入召喚、第 27 章結尾與四個掉落物事件函式；這些函式的執行期驗證由第 90～94 張的整套驗證負責。
   - `tools/rollcall/rollcall.py --overlap --transcribed`、`tools/data_rollcall/data_rollcall.py --complete`、`tools/data_design/transcribe.py --complete` 都是 failures 0；`tools/fd2_build/test_wlink_map.py`、`test_build_fd2.py`、`tools/compiler_id/test_compiler_id.py -k test_memory_model_micro` 通過。
+- commit（b28c35f4）之後的結果與修正：
+  - `tools/code_compare/test_code_compare.py` 整份 31 個通過（獨立的 process）。`Head.test_coverage_game_functions_only_fill` 在 b28c35f4 的主線建置上就通過了；整份第一次跑時另有 3 個失敗，成因都是第 89 張換編譯器，不是這張票的改動，已從根本修正：
+    - `StaticModules` 兩個測試：WPP386 在目的檔記的是原始檔的完整路徑，map 的 Module 行變成 `C:nimnicine.c`，`code_compare.module_key` 得到的 key 多了磁碟代號（WCC386 編譯的 `ail/dllload.c` 沒有）。`module_key` 改成去掉磁碟代號，兩種寫法得到同一個 key。同一個 key 也被 `tools/fd2_play/golden_cov.py` 拿來找 src/ 的檔案，修正後 `test_golden_cov.py` 19 個通過。
+    - `History`：歷史 commit 的 src/ 是 C++ 編譯器不接受的 C，以現在的建置設定編不出來。測試改成照當時的方式以 WCC386 加 `-ms` 建置這些 commit（`history_compiler`），9 筆全部相同與其餘 4 筆的預期結果都成立。
+  - code review（規範與票面各一份）之後的修正：`battle.h`、`gfx.h` 的浮點巨集移到 globals 段之前；四筆掉落紀錄的初值改用 `enum item_id` 的常數（`FD2.EXE` 逐 byte 不變）；資料物件紀錄改掉「改寫前／先前」的敘述與引用錯的章節名稱；逐筆歸類紀錄、`chapters/chapter_27.md`、`resource_info/fdother.md`、`tests/testglob.c` 的敘述反映區域陣列的寫法；`tools/rsrc_unresolved/verify_dead.py` 改讀召喚函式的區域陣列。
+  - 另外修掉一個既有的失敗：`tools/data_design/test_data_design.py` 的 `test_plan_files`（第 84 張移除 `util/dpmi.c` 時刪了 `rest_util_dpmi`、`params_util_dpmi` 兩份紀錄，`plan.py` 仍把這兩個已 commit 的單位當成漏列）。`plan.py` 改成不計紀錄已刪除的單位，測試通過。
+  - `tools/data_rollcall/test_data_rollcall.py -k GlobalTypes` 3 個通過。
+  - 建置檢查的已知限度：以 C 寫法出現在 map 的符號只能依名稱判斷，名稱是 `fd2_*` 或 `crt_equivalent_*` 的資料不會被報出（命名規則不允許這種名稱）；結構上的檢查由 `test_coverage_game_functions_only_fill` 負責。
