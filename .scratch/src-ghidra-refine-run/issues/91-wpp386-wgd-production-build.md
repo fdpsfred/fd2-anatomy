@@ -1,6 +1,6 @@
 # 91: 改用 WPP386（六）：整局差分——正式建置跑全部案例
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 90
 
 ## What to build
@@ -15,5 +15,10 @@ python tools/wgd/cases.py run --all
 
 ## Acceptance criteria
 
-- [ ] 全部案例每個判定的檢查點都與原版一致（結束碼 0）
-- [ ] 過程中的修正都過了自己的關卡，baseline 與區塊涵蓋名單隨之更新
+- [x] 全部案例每個判定的檢查點都與原版一致（結束碼 0）
+- [x] 過程中的修正都過了自己的關卡，baseline 與區塊涵蓋名單隨之更新
+
+## Comments
+
+- 完成。`python tools/wgd/cases.py run --all --jobs 4`（同時 4 個 DOSBox-X、沒有其他負載，獨立的 process）結束碼 0：143 個案例的原版都取自共用快取，正式建置每個都讀完全部按鍵（兩邊都以 `done` 結束、沒有只有一邊有的檢查點），3533 個檢查點中判定的 3530 個全部與原版一致。沒判定的 3 個與區塊涵蓋率版相同（`ch01_macro_1` 2 個、`ch05_macro_2` 1 個）。
+- 沒有不一致的案例，所以沒有行為修正，src/ 沒有改動；這次建置的 FD2.EXE sha256 `d8e66c11…` 等於 baseline，baseline 與區塊涵蓋名單都不變。
