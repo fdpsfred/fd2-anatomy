@@ -446,7 +446,7 @@ python tools/code_emit/build_test.py
 ### 不經合併佇列的改動
 
 直接在主線 checkout 改 src/ 的工作（第 3 階段以外的票）照樣過第 1、2 項（`base` 是 HEAD 的建置），不送件、不合併，也不寫
-區塊涵蓋名單與 golden 函式名單（案例與場景進入哪些函式不因忠於原版的改動而變，名單由里程碑整份更新）。FD2.EXE 改變時，
+區塊涵蓋名單與 golden 函式名單（案例與場景進入哪些函式不因忠於原版的改動而變，名單由里程碑整份更新；唯一的例外函式見 `tools/wgd/_index.md`「案例集與挑選」的「過期的記錄」）。FD2.EXE 改變時，
 過關後自己更新 baseline，與改動放在同一個 commit：把新 sha256 寫進 `tools/src_refine/data/baseline_hash.txt` 第一行（檔內
 註明這次差異的位置與原因），再重產 `baseline_eq.json`：
 
