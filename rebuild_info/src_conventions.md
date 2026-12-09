@@ -50,7 +50,9 @@ src/ 與 Ghidra 的正式寫作規則：命名、函式標頭與 plate、struct 
   其他用法不必轉型，指令與字面常數相同：比較（含與有號數比較，條件跳躍的號性不變）、有號的除法與取餘數、`|=`、`&= ~`、指定、乘法、當引數。與有號數比較、相除或取餘數的常數加不加 `(int)` 指令都相同，不必加。依據是 `tools/compiler_id/micro/enums.c` 的實測，由 `tools/compiler_id/test_compiler_id.py` 的 `Dosbox` 測試固定。
 - **時序敏感函式中兩種會差一條指令的寫法**（WPP386，`fd2_blit_animated_tile_at_pos` 的實例，由 `tests/timing/blit_animated_tile_at_pos.md` 的計數固定；其他函式要照自己的原版 asm 判斷）：
   - **`uint16` 欄位以 enum 常數遮罩後存進 32 位元變數**：`id = tile->tile_word & BATTLE_TILE_ID_MASK` 先 `MOVZX` 再 `AND EAX, 遮罩`（兩條）；原版是 `MOV AX, 欄位`／`AND AH, 3`／`MOVZX EAX, AX`（三條）時寫成 `id = (uint16)(tile->tile_word & BATTLE_TILE_ID_MASK)`。
+  - **結構指標加上陣列成員中某一項的位址**：`&p->arr[i]` 先算「指標 + 成員位移」再加索引；原版是指標加上「索引 × 元素大小」、最後才加成員位移時寫成 `(T *)((uint8 *)p + i * sizeof(T) + offsetof(S, arr))`，並以註解寫出它是哪一個成員的第幾項。
   - **「起點加上起點所指表中的位移」的位址**：`(uint32)base + *(int32 *)((uint8 *)base + 位移)` 編成 `MOV ECX, base`／`ADD ECX, [ECX+…]`（兩條）；原版是 `MOV EBX, base`／`MOV ECX, [EBX+…]`／`ADD ECX, EBX`（三條）時把起點寫在加號右邊：`*(int32 *)((uint8 *)base + 位移) + (uint32)base`。
+- **依原版指令選擇的其他寫法**：有號或無號的取餘數與除法、整數乘 double 字面值（`(float)x * 1.5`）、一個和分成兩個敘述、位元組遮罩後才擴展（`(uint8)(byte & MASK)`）、`if`／`else` 哪一邊寫在前面，兩種寫法行為相同而指令不同時，照原版 asm 選；每一種對應的指令與實測的函式列在 `original_compiler.md`「原版的指令對應的寫法」。不照最直接的寫法寫的地方，以註解附上原版的位址。
 
 ## 欄位選擇器
 

@@ -70,9 +70,9 @@ int fd2_score_spell_candidate(uint32 spell_id, uint32 n_targets,
                 target_score = AI_SCORE_SPELL_DAMAGE_TARGET;
             }
             if (target->char_id == CHAR_SOL) {
-                /* The product is a double (FMUL qword at 0x15BC3). With the
-                 * score cast to double the compiler builds an aligned
-                 * stack frame, which the original does not have. */
+                /* The literal is a double, so is the product (FMUL qword at
+                 * 0x15BC3). With the score cast to double the compiler builds
+                 * an aligned stack frame, which the original does not have. */
                 target_score = (int)((float)target_score *
                     AI_ENEMY_SPELL_SCORE_MULTIPLIER);
             }

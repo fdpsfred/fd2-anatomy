@@ -20,7 +20,7 @@
 | 00015c5d-00015c66 | src/battle/btl_aisc.c:96, 82 | 行為相同 | 分數加進 EDI、`INC ESI`；`CMP ESI,[ESP+0x28]`、`JGE` 有號比較，i ≥ 目標數時跳到 0x15D98 |
 | 00015c6c-00015c7f | src/battle/btl_aisc.c:83 | 行為相同 | 目標編號零延伸後 ×0x50 加陣列基底，同 0x15BF9 一段 |
 | 00015c81-00015c89 | src/battle/btl_aisc.c:84-85 | 行為相同 | `MOVZX word [EBX+0x40]` 存進框架 −0x1C（hp_current），`MOVZX word [EBX+0x42]` 到 ECX（hp_max）；src/ 兩個 uint16 欄位指定給 int，同樣零延伸 |
-| 00015c8d-00015cae | src/battle/btl_aisc.c:86-87 | 行為相同 | 除數 3 寫進框架暫存槽，`SAR EDX,31` 符號擴展後 `IDIV` 有號除法得 hp_max/3，`CMP EAX,[ESP+0x4]`、`JLE` 有號：hp_max/3 ≤ hp_current 跳到 0x15C30 改比 ÷2，否則分數 8＝`AI_SCORE_SPELL_HEAL_LOW_TARGET`，跳到 0x15C53。src/ 的 int `/ 3` 與 `>`，重建版同為 `IDIV` 與 `JLE`；改寫前 src/ 寫成無號除法與比較，數值範圍 0～0xFFFF 內結果相同，現在號性也一致 |
+| 00015c8d-00015cae | src/battle/btl_aisc.c:86-87 | 行為相同 | 除數 3 寫進框架暫存槽，`SAR EDX,31` 符號擴展後 `IDIV` 有號除法得 hp_max/3，`CMP EAX,[ESP+0x4]`、`JLE` 有號：hp_max/3 ≤ hp_current 跳到 0x15C30 改比 ÷2，否則分數 8＝`AI_SCORE_SPELL_HEAL_LOW_TARGET`，跳到 0x15C53。src/ 的 int `/ 3` 與 `>`，重建版同為 `IDIV` 與 `JLE` |
 | 00015cb0-00015cc1 | src/battle/btl_aisc.c:98-104 | 行為相同 | `CMP [ESP+0x24],0x14`、`JGE` 有號：法術編號 0x11～0x13 時推入 3＝`AI_SCORE_SPELL_BUFF_TARGET`（第 4 個參數）與法術編號 + 0x11（第 3 個參數，`status_turns` 的位移 0x22 減 `SPELL_MAGIC_BLADE`），跳到 0x15D89 的共用呼叫 |
 | 00015cc6-00015cd1 | src/battle/btl_aisc.c:105-106 | 行為相同 | `JNZ` 沿用 0x15CB0 的比較旗標（中間沒有改旗標的指令）：等於 `SPELL_CURE_POISON` 時 ESI 清 0 進迴圈；`CMP ESI,[ESP+0x28]`、`JGE` 有號比較。0x15CCC 的 `INC ESI` 是迴圈遞增 |
 | 00015cd7-00015cf7 | src/battle/btl_aisc.c:107-110 | 行為相同 | 目標編號零延伸 ×0x50，`MOVZX byte [EBX+EAX+0x25]` 讀 `status_turns[STATUS_POISON]`（0x22+3），非 0 時 `ADD EDI,6`＝`AI_SCORE_SPELL_CURE_TARGET`；重建版以 `CMP byte ...,0` 判斷，條件相同 |

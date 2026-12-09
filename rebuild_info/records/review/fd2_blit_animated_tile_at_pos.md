@@ -20,7 +20,7 @@
 | 00012b9b-00012bb9 | src/gfx/blittile.c:127-128 | 行為相同 | 原版 `tile_y − origin_y` 後以移位與加減乘 0x2AC0（((d×5)×4 − d)×64×9）；src/ 的 `(tile_y - (int)origin_y) * (TILE_SIZE * WORK_AREA_PITCH)`，常數是 0x18 × 0x1C8 = 0x2AC0，重建版產生相同的移位序列。乘積只取低 32 bit 加進位址，號性不影響結果。 |
 | 00012bbb-00012bc5 | src/gfx/blittile.c:126 | 行為相同 | 原版讀入口 +4 的 `buf`、加 0x8088、加列位移；src/ 的 `buf + WORK_AREA_VIEW_OFFSET + …`，`WORK_AREA_VIEW_OFFSET` 是 0x8088，重建版同樣是 `ADD EBX,0x8088`／`ADD EBX,EAX`。 |
 | 00012bc7-00012bd4 | src/gfx/blittile.c:129 | 行為相同 | 原版 `tile_x − origin_x` 以 `IMUL` 乘 0x18 後加到上一段的和，EAX 是目的位址；src/ 乘 `TILE_SIZE`（0x18）後相加，32 位元加法的結果與相加順序無關。 |
-| 00012bd6-00012be0 | src/gfx/blittile.c:132 | 行為相同 | 原版 `MOVZX` 讀格 +3 byte、`CMP EDX,0xff`／`JNZ`；src/ 把 `tile->range_mark`（+3，uint8）轉成 uint32 後與 `BATTLE_TILE_NOT_IN_RANGE`（0xFF）比較，重建版是同樣的 `MOVZX EDX,byte ptr [EDX+3]`／`CMP EDX,0xff`／`JNE`。改寫前的重建版以 `MOVSX` 讀、與 −1 比較，結果相同（只有 0xFF 相等），這次改成與原版相同的零擴展。 |
+| 00012bd6-00012be0 | src/gfx/blittile.c:132 | 行為相同 | 原版 `MOVZX` 讀格 +3 byte、`CMP EDX,0xff`／`JNZ`；src/ 把 `tile->range_mark`（+3，uint8）轉成 uint32 後與 `BATTLE_TILE_NOT_IN_RANGE`（0xFF）比較，重建版是同樣的 `MOVZX EDX,byte ptr [EDX+3]`／`CMP EDX,0xff`／`JNE`。 |
 | 00012be2-00012bf5 | src/gfx/blittile.c:133 | 行為相同 | 原版依序推入 0x1C8、目的位址、圖塊影像位址，呼叫 `fd2_tile_blit_24x24_passthrough`（0x4DEDA），`ADD ESP,0xc` 清參數後收尾返回；src/ 的呼叫是（image, dst, `WORK_AREA_PITCH`），cdecl 由右至左推入，順序與值相同。 |
 | 00012bf6-00012c05 | src/gfx/blittile.c:135-136 | 行為相同 | 原版依序推入框架 −8 的換色表位址、0x1C8、目的位址、圖塊影像位址，呼叫 `fd2_tile_blit_24x24_with_remap_table`（0x4DD52），`ADD ESP,0x10`；src/ 的呼叫是（image, dst, `WORK_AREA_PITCH`, remap_table），四個參數的順序與值相同。 |
 | 00012c08-00012c0c | src/gfx/blittile.c:139-140 | 行為相同 | 原版 `ADD ESP,0x4`、`POP EBX`、`RET`（呼叫者清參數），是每條提早返回路徑與換色路徑共用的收尾；函式沒有回傳值，重建版的 `void` 函式結尾相同。 |
