@@ -1,0 +1,2 @@
+n	unit	note
+12	fd2_blit_rectangle	機器碼比對（code_compare，換編譯器前的最後一個 commit 872232c99b 對 8a9a6098 的主線建置）：成員 fd2_blit_rectangle 的機器碼不變；與原版的距離（compiler_id survey）在 WPP386 建置下是 0。
