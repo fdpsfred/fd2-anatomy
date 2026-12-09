@@ -10,7 +10,7 @@
 
 ## 快照
 
-`func_io.py snap [--sides orig,rebuild] [--chapters 2] [--jobs 3]` 就是 `tools/timing` 的計時快照（兩種狀態、拍攝時與每次使用前的狀態檢查，見 `tools/timing/_index.md`），存在 `workspace/func_io/snap/`。原版的快照取自共用快取，與 `tools/emu`、`tools/timing` 用同一組（見 `tools/emu/_index.md`「原版那一邊的共用快取」）。邊與 `tools/timing` 相同：`orig`、`rebuild`（目前 src/ 的正式建置，手寫組語函式是組語版）、`c`（同一份 src/ 加 `-DFD2_PORTABLE_C`，手寫組語函式是可攜 C 版）、`名稱=EXE,MAP`。
+`func_io.py snap [--sides orig,rebuild] [--chapters 2] [--jobs 3]` 就是 `tools/timing` 的計時快照（兩種狀態、拍攝時與每次使用前的狀態檢查，見 `tools/timing/_index.md`），存在 `workspace/func_io/snap/`。原版的快照取自共用快取，與 `tools/emu`、`tools/timing` 用同一組（見 `tools/emu/_index.md`「原版那一邊的共用快取」）。邊與 `tools/timing` 相同：`orig`、`rebuild`（目前 src/ 的正式建置，src/ 已有組語版的手寫組語函式是組語版，其餘是可攜 C 版）、`c`（同一份 src/ 加 `-DFD2_PORTABLE_C`，手寫組語函式是可攜 C 版）、`名稱=EXE,MAP`。
 
 ## 執行
 
