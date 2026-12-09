@@ -5,3 +5,4 @@ n	unit	note
 12	fd2_calc_magic_damage	機器碼比對（code_compare，換編譯器前的最後一個 commit 872232c99b 對 8a9a6098 的主線建置）：成員 fd2_calc_magic_damage 的機器碼不變；與原版的距離在 WPP386 建置下是 59，與換編譯器之前相同。
 12	fd2_ail_set_alloc_fnptr	機器碼比對（code_compare，換編譯器前的最後一個 commit 872232c99b 對 8a9a6098 的主線建置）：這個單位的函式現在是 src/ail/dllload.c 的 MEM_use_malloc（退出紀錄），該檔留在 WCC386；機器碼不變（只因它寫入的變數所在的資料區段內容不同而列為受資料影響），compiler_id dllload.py 量得整個模組 18 個函式與原版的距離都是 0。
 12	fd2_dpmi_lock_region	機器碼比對（code_compare，換編譯器前的最後一個 commit 872232c99b 對 8a9a6098 的主線建置）：這個單位的函式現在是 src/ail/dllload.c 的 VMM_lock_range、VMM_unlock_range（退出紀錄），該檔留在 WCC386；兩個函式的機器碼都不變，compiler_id dllload.py 量得整個模組 18 個函式與原版的距離都是 0。
+12	fd2_check_char_status_immunity	WPP386 建置（compiler_id compile.py build）與原版逐條指令比較（survey，fixup 欄位清成 0、跳躍與呼叫只比助記符）：成員 fd2_check_char_is_flying 的 24 條指令與原版完全相同，距離 0（換編譯器之前是 17）。src/ 不需要改動。
