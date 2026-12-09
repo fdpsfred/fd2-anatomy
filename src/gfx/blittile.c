@@ -100,7 +100,7 @@ void fd2_blit_animated_tile_at_pos(uint32 buf, int32 tile_x, int32 tile_y)
 
         tile = &data_fd2_battle_tile_map_ptr->tiles[
             tile_y * data_fd2_battle_map_width_tiles + tile_x];
-        tile_id = tile->tile_word & BATTLE_TILE_ID_MASK;
+        tile_id = (uint16)(tile->tile_word & BATTLE_TILE_ID_MASK); /* masked as a word (0x12B47) */
         attr_flags = data_fd2_tile_attribute_flags_buffer_ptr[tile_id].flags;
 
         if ((attr_flags & TILE_ATTR_ANIM_STEP_2) != 0) {
@@ -108,10 +108,10 @@ void fd2_blit_animated_tile_at_pos(uint32 buf, int32 tile_x, int32 tile_y)
         }
 
         if ((attr_flags & TILE_ATTR_OVER_CHARS) != 0) {
-            /* The covering image follows the tile's own image in the sheet. */
-            image = (uint32)data_fd2_battle_scene_tile_gfx_ptr +
-                *(int32 *)((uint8 *)data_fd2_battle_scene_tile_gfx_ptr +
-                           sizeof(tile_sheet_header) + (tile_id + 1) * 4);
+            /* The image after the tile's own in the sheet; base added last (0x12B74). */
+            image = *(int32 *)((uint8 *)data_fd2_battle_scene_tile_gfx_ptr +
+                               sizeof(tile_sheet_header) + (tile_id + 1) * 4) +
+                (uint32)data_fd2_battle_scene_tile_gfx_ptr;
 
             /* Looked up before the range test, so also for a tile that is
              * drawn without it (0x12B80-0x12B98). */

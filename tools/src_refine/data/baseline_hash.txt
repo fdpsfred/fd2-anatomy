@@ -1,5 +1,15 @@
-d8e66c116a089d3d4fb9e04f4e888651c72c68230c1d9afcf6e3d76c00762789
+d58644bef01a0c23a4749d3ee72b30520ecea1d8bbef40315c47c8e72eceb0e9
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
+# ADVANCED 2026-12-09: fd2_blit_animated_tile_at_pos (0x12AC6), a timing-sensitive function whose
+#   per-call instruction count fell below the original's when the build moved to WPP386 (53 / 87 /
+#   88 against 54 / 89 / 90). Two expressions rewritten the way the original's asm shows: the tile id
+#   is masked as a word and then widened (MOV AX / AND AH,3 / MOVZX, 0x12B47), and the tile image
+#   address adds the sheet base last (MOV EBX / MOV ECX,[EBX+EAX*4+0xA] / ADD ECX,EBX, 0x12B74).
+#   Machine code of this one function differs from the prior baseline; no data differs. Gates:
+#   build with 0 warnings and the asm_align gate, static review roll-call failures 0, whole-game
+#   differential ch13_town 3/3 (the block from 0x12B74 on was not run by it: static review),
+#   timing count tests/timing/blit_animated_tile_at_pos.md 10430 fingerprints all equal, golden
+#   ch01_intro / combat_attack (oracle) / combat_move / continue_load PASS, unit tests not in scope.
 # ADVANCED 2026-12-08: 22 const globals that were not arrays stood in the code object (WPP386, flat
 #   model); the original has all of them in the data object. Rewritten the way the original's
 #   asm shows: 9 doubles are floating-point literals (now in CONST); the 4 summon tables, the 4
