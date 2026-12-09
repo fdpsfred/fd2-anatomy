@@ -1,2 +1,3 @@
 n	unit	note
 12	fd2_blit_rectangle	機器碼比對（code_compare，換編譯器前的最後一個 commit 872232c99b 對 8a9a6098 的主線建置）：成員 fd2_blit_rectangle 的機器碼不變；與原版的距離（compiler_id survey）在 WPP386 建置下是 0。
+12	fd2_blit_sprite_with_decoded_pixels	機器碼比對（code_compare，換編譯器前的最後一個 commit 872232c99b 對 8a9a6098 的主線建置）：4 個成員 fd2_blit_sprite_with_decoded_pixels、fd2_dialog_sprite_blit_normal、fd2_dialog_sprite_blit_mirrored、fd2_decode_dialog_pixel_byte 的機器碼都不變；與原版的距離在 WPP386 建置下都是 0。
