@@ -24,7 +24,7 @@
 - 不新增 struct、陣列或全域。新增兩個 enum、擴充一個 enum，都是運算式中的立即數，沒有儲存。
 - `enum tile_attribute_pickup`（battle.h）：最大值 0x60，Ghidra 端 1 byte 放得下；只用在 `&` 與 `==`，號性不影響指令（0x122A2-0x122A6 是 byte 的 `AND`／`CMP`／`JNZ`）。
 - `enum status_panel_lower_geometry`（gfx.h）：0x66，1 byte。用在 0x183B1-0x183B9 的有號比較（`JL`），src/ 那一行原本就整個轉型 `(int)(y_offset + 0x66) >= (int)SCREEN_HEIGHT`，換成常數後仍是 int 比較。`DIALOG_BAND_HEIGHT` 同理（0x19779-0x19781 `JL`）。
-- `enum party_overview_panel_geometry`（anim.h）：Ghidra 現在是 1 byte（`get_enum_values` 查得 Size: 1 bytes），新增的 0x75、0x11、0x10、0xF 都放得下，不必改大小。列迴圈的比較都是有號 `JL`（0x1AF92、0x1B012、0x1B0A6、0x1B144、0x1B1E0），src/ 中與 `int` 比較的地方加 `(int)` 轉型（src_conventions.md「enum 常數用在有號比較時要轉型」）；指定給 `int row_count` 的地方不需要轉型。0x1B0FA、0x1B196 的有號 `JLE` 對應 `dst_y + (int)… > (int)SCREEN_HEIGHT`。
+- `enum party_overview_panel_geometry`（anim.h）：Ghidra 現在是 1 byte（`get_enum_values` 查得 Size: 1 bytes），新增的 0x75、0x11、0x10、0xF 都放得下，不必改大小。列迴圈的比較都是有號 `JL`（0x1AF92、0x1B012、0x1B0A6、0x1B144、0x1B1E0），src/ 中與 `int` 比較的常數寫成 `(int)常數`，這個 `(int)` 不影響指令（src_conventions.md「enum 常數在兩種用法要寫成 `(int)常數`」）；指定給 `int row_count` 的地方不需要轉型。0x1B0FA、0x1B196 的有號 `JLE` 對應 `dst_y + (int)… > (int)SCREEN_HEIGHT`。
 - 行走：`WALK_STEP_FRAME_COUNT + 1` 摺成 7；有號 `JGE`／`JL`（0x12F66、0x13131、0x13278、0x133D0），`frame` 是 `int`，常數加 `(int)` 轉型。視窗門檻的比較都是有號（0x12EF7 `JLE`、0x1305C `JGE`、0x131EB `JGE`、0x13361 `JLE`），左邊已經是 `(int)(…)`，右邊的常數加 `(int)` 轉型。
 - 方向碼：`step_dir` 是 `uint32`，等值比較（0x134C5、0x134D2 `JNZ`），號性不影響。
 

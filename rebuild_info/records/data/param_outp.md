@@ -18,7 +18,7 @@
 
 ## 型別、長度、邊界與依據
 
-- 兩個埠常數只當 outp 的第 1 個引數傳遞，以 `PUSH imm32` 推入（例如 0x298AA `PUSH 0x3c8`、0x298B9 `PUSH 0x3c9`），沒有任何比較，enum 常數的無號性不影響條件跳躍；outp 的兩個參數在 Watcom 9.5a 的 H/CONIO.H 第 29 行都宣告成 `unsigned`（`extern unsigned outp(unsigned __port, unsigned __value);`）；enum 常數轉成 unsigned 後推入的立即數與字面相同，原版每處都是 `PUSH imm32` 後 `CALL 0x37795`（0x37798 以 `MOV EDX,[EBP+8]` 讀取埠號），所以產生的程式碼不變。
+- 兩個埠常數只當 outp 的第 1 個引數傳遞，以 `PUSH imm32` 推入（例如 0x298AA `PUSH 0x3c8`、0x298B9 `PUSH 0x3c9`），沒有任何比較；outp 的兩個參數在 Watcom 9.5a 的 H/CONIO.H 第 29 行都宣告成 `unsigned`（`extern unsigned outp(unsigned __port, unsigned __value);`）；enum 常數當引數推入的立即數與字面相同，原版每處都是 `PUSH imm32` 後 `CALL 0x37795`（0x37798 以 `MOV EDX,[EBP+8]` 讀取埠號），所以產生的程式碼不變。
 - 0x3C8 之後一定接三次 0x3C9：0x298AA／0x298B9／0x298C8／0x298D7、0x298F0／0x298FF／0x2990E／0x2991D、0x29937／0x29946／0x29955／0x29964、0x2997D／0x2998C／0x2999B／0x299AA（fd2_execute_combat_hit_cinematic）；0x2B848／0x2B85D／0x2B872／0x2B887、0x2B8A0／0x2B8AF／0x2B8BE／0x2B8CD（fd2_play_figani_animation_loop）；0x1D6F3／0x1D708／0x1D71D／0x1D732、0x1D74B／0x1D75A／0x1D769／0x1D778（fd2_play_spell_palette_flash_with_sfx）；0x203DC／0x203EA／0x203F8／0x20406（fd2_set_full_vga_palette_to_color）；0x286DE／0x28711／0x2873C／0x28767（fd2_interpolate_palette_range_toward_color）；0x11D73／0x11D9A／0x11DC2／0x11D5C（fd2_set_vga_palette_range，B 分量那一次在 0x11D5B-0x11D61，由 0x11DE5 的 JGE 與 0x11DED 的 JMP 跳入）；0x11E25／0x11E50／0x11E7C／0x11E0E（fd2_set_vga_palette_range_with_add，B 分量由 0x11EA0 的 JLE 與 0x11EAB 的 JMP 跳入）。
 - 色盤索引 0：0x298A8、0x298EE、0x29935、0x2997B、0x2B846、0x2B89E、0x1D6F1、0x1D749 的 `PUSH 0x0`，都緊接在推入 0x3C8 之前，是 outp 的第 2 個參數。
 - 分量最大值：0x29944、0x29953、0x29962 的 `PUSH 0x3f`，緊接在推入 0x3C9 之前；與 `VGA_DAC_COMPONENT_MAX`（6 bit 分量的最大值）同義。

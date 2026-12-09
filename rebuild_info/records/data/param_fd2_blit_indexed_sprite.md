@@ -16,7 +16,7 @@
 
 - `RLE_PALETTE_OP_PASSTHROUGH` 寫成 −1：C 的 enum 常數必須能以 int 表示。呼叫端全部以 `PUSH -0x1`（`6A FF`，符號擴展成 dword）推入，傳給 `uint32 palette_op` 時轉成 0xFFFFFFFF，產生的指令與現在的字面值 −1 相同。`fd2_rle_blit_sprite` 的比較（0x4E679 `CMP EAX,-0x1`）是相等比較，不涉及號性。
 - `palette_op` 參數（`fd2_blit_indexed_sprite`、`fd2_rle_blit_sprite`）維持 `uint32`，不加 `/* enum rle_palette_op */` 註明：它大多數時候帶的是疊色或剪影模式的編碼值，不是 enum 的成員；註明之後 Ghidra 會把那些編碼值顯示成不相干的數字。enum 只提供常數名，沒有被註明的儲存位置，Ghidra 端由腳本以放得下的最小大小建立在 `/fd2/gfx`。
-- `enum hit_shake_area_geometry` 的三個常數只當引數與位址運算的加數，沒有任何比較，不涉及有號比較的轉型規則。常數運算式由編譯器摺成立即數 0x28、0x190、0x3EA8，`PUSH 0x190`（`68 90 01 00 00`）不變。
+- `enum hit_shake_area_geometry` 的三個常數只當引數與位址運算的加數，沒有任何比較。常數運算式由編譯器摺成立即數 0x28、0x190、0x3EA8，`PUSH 0x190`（`68 90 01 00 00`）不變。
 - `PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 0x24, 0x97)` 的引數全是常數，摺成 0xABCE4，`PUSH 0xabce4` 不變。
 - 畫格索引 0xF、0x4：以 `PUSH imm8` 推入，`fd2_blit_indexed_sprite` 在 0x29366-0x2936A 以 32 位元讀出後 `SHL EAX,0x2`，不檢查上限。
 - 本單位沒有全域、沒有 struct，所以沒有「全域型別」一節。

@@ -426,9 +426,9 @@ extern uint8 *data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr;    /* 0x541
 /* Three parallax BG sub-layer heap pointers @ 0x5410B/0F/13, indexed as an
  * array of three pointers by the BG zoom/scroll cinematic readers (PUSH dword [idx*4 +
  * 0x5410B]). Defined as a real array so C guarantees ascending adjacency:
- * separate tentative scalars do NOT -- Watcom lays BSS/COMDEF objects in
- * REVERSE definition order, which inverts [1]/[2] and feeds garbage pointers
- * to the RLE blitter (the special-attack cinematic crash). */
+ * separate scalars do NOT -- their order in _BSS is the compiler's choice
+ * (WCC386 does not keep the definition order), and another order feeds
+ * garbage pointers to the RLE blitter (the special-attack cinematic crash). */
 extern uint8 *data_fd2_battle_special_cinematic_bg_layers[CINEMATIC_BG_LAYER_COUNT];           /* 0x5410B[3] */
 /* Per-subframe defender-sprite shake offsets for the combat-hit cinematic;
  * indexed by a decaying shake counter (5..0). (.object2 const int[6]) */

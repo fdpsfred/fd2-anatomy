@@ -24,7 +24,7 @@
 ## 型別、長度、邊界與依據
 
 - `TELEPORT_STAFF_MIN_MP_MAX` 是整數常數，依 src_conventions.md 寫成 enum 常數。沒有任何儲存宣告成這個 enum：`runtime_char.mp_max` 是數值（uint16，0x1BDD5 以 MOVZX 讀 word），不加 `/* enum */` 註明，版面不受影響。Ghidra 端的 enum 由腳本取放得下的最小大小。
-- 號性：0x1BDDC 是有號的 `JGE`（MP 上限零擴展成 32 bit 後比較）。9.5a 把沒有負值成員的 enum 的常數當成無號（src_conventions.md「enum 常數用在有號比較時要轉型」），所以 src/ 寫成 `rc[char_idx].mp_max < (int)TELEPORT_STAFF_MIN_MP_MAX`。
+- 號性：0x1BDDC 是有號的 `JGE`（MP 上限零擴展成 32 bit 後比較）。src/ 寫成 `rc[char_idx].mp_max < (int)TELEPORT_STAFF_MIN_MP_MAX`；這個 `(int)` 不影響指令（src_conventions.md「enum 常數在兩種用法要寫成 `(int)常數`」）。
 - 邊界：MP 上限等於 20 可以使用（`JGE`），19 以下不行。
 - 本單位沒有 src/ 全域，也沒有 Ghidra 資料項目，所以沒有「全域型別」一節。
 
@@ -90,7 +90,7 @@ Ghidra 的 enum `teleport_staff_rule`（`/fd2/table`）由 `ghidra_apply.py` 依
 
 | 位置 | 值 | 筆數 | src/ 寫法 | 依據 | 說明 |
 | --- | --- | --- | --- | --- | --- |
-| m:f:runtime_char.mp_max | 0x14 | 1 | (int)TELEPORT_STAFF_MIN_MP_MAX | 0001bdd5, 0001bdd9, 0001bddc, 0001bdde | 使用傳送法杖要求的 MP 上限下限 20；有號比較（JGE），常數要轉型 |
+| m:f:runtime_char.mp_max | 0x14 | 1 | (int)TELEPORT_STAFF_MIN_MP_MAX | 0001bdd5, 0001bdd9, 0001bddc, 0001bdde | 使用傳送法杖要求的 MP 上限下限 20；有號比較（JGE） |
 
 ## 個別決定
 
@@ -101,4 +101,4 @@ Ghidra 的 enum `teleport_staff_rule`（`/fd2/table`）由 `ghidra_apply.py` 依
 
 | key | src/ 寫法 | 說明 |
 | --- | --- | --- |
-| I:0001bdd9:1 | (int)TELEPORT_STAFF_MIN_MP_MAX | 使用傳送法杖要求的 MP 上限下限 20；有號比較（JGE），常數要轉型 |
+| I:0001bdd9:1 | (int)TELEPORT_STAFF_MIN_MP_MAX | 使用傳送法杖要求的 MP 上限下限 20；有號比較（JGE） |

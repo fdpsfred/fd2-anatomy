@@ -69,7 +69,7 @@ enum battle_tile_flag {
 ### 7. 保留字面的兩筆
 
 - I:00010c61:1（0x10C61 `MOV dword ptr [ESP+0x30],0xff`）：搜尋最近空格的「目前最小距離」初值；0x10D24 `CMP EAX,[ESP+0x30]`／0x10D28 `JG` 只接受距離 ≤ 它的格，接受後 0x10D40 寫回新距離。這是函式內一個區域變數的起始上限，沒有其他程式共用，也不是遊戲狀態；保留字面 `0xff`。
-- I:00010f4c:1（0x10F4C `CMP EAX,0x6`／0x10F4F `JGE`）：出場紀錄 `item_ids[2..7]` 複製到背包第 2～7 格的迴圈次數，是背包格數 8 減掉前面個別處理的 2 格（0x10F06-0x10F31）。寫 `(int)INVENTORY_SLOT_COUNT - 2`：有號比較（JGE），enum 常數先轉 int（src_conventions.md「enum 常數用在有號比較時要轉型」）；「2」是前兩格，出場紀錄沒有像 `CHARACTER_BASE_EQUIPPED_SLOTS` 那樣的具名欄位長度（`item_ids` 是一個 8 格陣列，前兩格的特別處理在程式碼中），保留字面。
+- I:00010f4c:1（0x10F4C `CMP EAX,0x6`／0x10F4F `JGE`）：出場紀錄 `item_ids[2..7]` 複製到背包第 2～7 格的迴圈次數，是背包格數 8 減掉前面個別處理的 2 格（0x10F06-0x10F31）。src/ 寫成 `(int)INVENTORY_SLOT_COUNT - 2`：有號比較（JGE），這個 `(int)` 不影響指令（src_conventions.md「enum 常數在兩種用法要寫成 `(int)常數`」）；「2」是前兩格，出場紀錄沒有像 `CHARACTER_BASE_EQUIPPED_SLOTS` 那樣的具名欄位長度（`item_ids` 是一個 8 格陣列，前兩格的特別處理在程式碼中），保留字面。
 
 ## 型別、長度、邊界與依據
 

@@ -42,12 +42,12 @@
 ## 型別、長度、邊界與依據
 
 - 不新增 struct、陣列或全域；新增的常數都只出現在運算式中，沒有儲存位置以它們取值，所以不加 `/* enum */` 註解。
-- `enum char_idx_sentinel` 有負值成員，是有號 `int`；兩處是 `return CHAR_IDX_NONE;`（函式回傳 `int`），與 `return -1;` 相同。
-- 以下各 enum 都沒有負值成員，9.5a 把它們的常數當無號（src_conventions.md「enum 常數用在有號比較時要轉型」）：
+- `enum char_idx_sentinel` 有負值成員；兩處是 `return CHAR_IDX_NONE;`（函式回傳 `int`），與 `return -1;` 相同。
+- 以下各 enum 常數的寫法；與有號數比較或相減的常數所帶的 `(int)` 不影響指令（src_conventions.md「enum 常數在兩種用法要寫成 `(int)常數`」）：
   - `CHAPTER_TURN_EVENT_COUNT`：0x1A82B 是有號 JGE，`int i` 的比較寫成 `i < (int)CHAPTER_TURN_EVENT_COUNT`。
   - `SPELL_LEARNING_PAIR_COUNT`：0x1E372 是有號 JGE，src/ 左邊已是 `(int)spell_pair_iter`，寫成 `(int)spell_pair_iter < (int)SPELL_LEARNING_PAIR_COUNT`。
   - `EXP_PER_LEVEL`：0x1E419 是有號 JL。src/ 現在的迴圈條件是 `remaining_xp > 99`（`int`），為了保證 codegen 不變，保留比較運算子，寫成 `remaining_xp > (int)EXP_PER_LEVEL - 1`（常數摺成 99，與現在逐字等價）。減法寫成 `remaining_xp - (int)EXP_PER_LEVEL`（`int` 運算，與 `- 100` 相同）。
-  - `STATUS_POISON_DAMAGE_DIVISOR`：src/ 的被除數是 `(uint32)` 的 HP 上限（函式標頭已說明以無號除法等價於原版的有號 IDIV，被除數來自 0x1A8B3 的 `MOVZX`，非負），除數換成無號常數後運算型別不變（`uint32 / 10` 本來就是無號除法），不轉型。
+  - `STATUS_POISON_DAMAGE_DIVISOR`：src/ 的被除數是 `(uint32)` 的 HP 上限（函式標頭已說明以無號除法等價於原版的有號 IDIV，被除數來自 0x1A8B3 的 `MOVZX`，非負），被除數是 `uint32`，所以是無號除法，除數不轉型。
   - `CHAPTER_EVENT_HANDLER_NONE`、`DROP_*`、`TILE_ATTR_PICKUP_MASK` 只用在相等比較與 `&`（0x13A87 JZ、0x1AB93／0x1AC08／0x1AC29 JNZ、0x13A64 `TEST` byte），號性不影響指令。
   - `GAME_TEXT_ITEM_NAME_BASE`、`GAME_TEXT_SPELL_NAME_BASE`、`GAME_TEXT_STATUS_ENDED_BASE` 加到 `uint32` 上（`entry_value`、`spell_id`、`(uint32)timer_slot`），運算型別不變。
 - Ghidra 端既有 enum 的大小：`exp_rule` 1 byte（0x64 放得下）、`status_effect_rule` 1 byte（0xA 放得下）、`game_text_page` 2 byte（0x1B9、0x1E1 放得下），都不必改大小（`get_enum_values` 查得）。

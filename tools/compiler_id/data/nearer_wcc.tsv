@@ -1,29 +1,22 @@
 function	cause	note
 fd2_check_keyboard_buffer_nonempty	src_structure	original keeps both int16 reads sign-extended in a stack temporary and branches; both builds differ from it (18 and 19 of 15 instructions)
-fd2_init_runtime_char_from_base_growth	src_structure	both builds are far from the original (165 and 170 of 126 instructions); the differing stretches are operand order and stack slots in code neither reproduces
-fd2_wait_for_action_target_input	src_structure	both builds are far (110 and 145 of 164); the original keeps parameters in registers and has a different block order
+fd2_init_runtime_char_from_base_growth	src_structure	both builds are far from the original (103 and 106 of 132 instructions); the differing stretches are operand widths, operand order and stack slots in code neither reproduces
 fd2_paint_cursor_overlay_pattern	src_structure	both builds are far (307 and 308 of 319); one stretch at the function's end differs by block order
-fd2_blit_animated_tile_at_pos	mask_literal	original AND AH,3 on a word then MOVZX; WPP386 widens first and masks with 0x3FF because src writes the mask as a typed constant; the other stretch is a register choice
-fd2_walk_step_down	src_structure	both builds are far (102 and 103 of 87); the builds differ by one JMP of a loop the original lays out differently
-fd2_walk_step_right	src_structure	both builds are far (101 and 102 of 85); same loop as fd2_walk_step_down
 fd2_enemy_turn_action_dispatcher	mask_literal	original MOV AL / AND AL,0xF / MOVZX; WPP386 widens first because src masks with a typed constant; the other two stretches are block order in code neither build reproduces
 fd2_ai_advance_to_nearest_team_target	regalloc	the same operations with EAX/EBX/ESI permuted and one extra stored zero; neither build reproduces the original (80 and 81 of 93)
 fd2_ai_seek_optimal_position	regalloc	ESI and EDI swapped throughout; one extra CMP 0xFF comes from src structure
 fd2_scan_chars_along_line_with_team_filter	truth_test	two CMP byte [mem],0 of the original that src writes as != 0; the other stretches are saved globals that src orders differently
-fd2_alloc_and_blit_indexed_sprite_chunk	src_structure	both builds are far (41 and 44 of 38); WPP386 recomputes an address the original and WCC386 keep
-fd2_wait_for_input_dialog_with_blink	regalloc	both builds are far (96 and 103 of 123); stack slots and EBX/ESI/EDI permuted, one constant kept in a slot by the original and in EBP by WPP386
+fd2_alloc_and_blit_indexed_sprite_chunk	src_structure	WPP386 recomputes an address and reloads two values the original and WCC386 keep in registers (19 and 34 of 38)
 fd2_render_number_red_when_full	const_width	original MOV EAX,0x1F for a choice between two constants; WPP386 builds it in AL and widens because src writes them as enum constants, to which it gives a one-byte type (micro arith: choice_enum)
-fd2_player_action_menu_loop	src_structure	both builds are far (209 and 213 of 217)
-fd2_render_mini_char_status_panel	regalloc	both builds are far (90 and 96 of 101); argument values kept in different registers and slots
-fd2_field_menu_status_save_load_quit_dispatch	src_structure	both builds are far (207 and 208 of 347); a loop of the original that src writes in another form
+fd2_player_action_menu_loop	src_structure	both builds are far (162 and 176 of 217)
+fd2_field_menu_status_save_load_quit_dispatch	src_structure	both builds are far (206 and 207 of 347); a loop of the original that src writes in another form
 fd2_maybe_load_speed_mode_sfx_bank	truth_test	one CMP byte [mem],0 that src writes as != 0; otherwise both builds equal the original
 fd2_maybe_free_speed_mode_sfx_bank	truth_test	one CMP byte [mem],0 that src writes as != 0; otherwise both builds equal the original
 fd2_process_battle_drop_entries	src_structure	both builds are far (145 and 183 of 202); a block the original has later in the function
 fd2_slide_panel_step_top_small	regalloc	the three builds allocate EBX/ESI/EDI differently for the same loop; neither build is the original's allocation
 fd2_slide_panel_step_bottom_main	regalloc	the three builds allocate EBX/ESI/EDI differently for the same loop
 fd2_slide_panel_step_bottom_small	regalloc	the three builds allocate EBX/ESI/EDI differently for the same loop
-fd2_apply_hp_heal_and_award_xp	signedness	original divides signed (SAR EDX,31 / IDIV); WPP386 divides unsigned for the types src gives the operands; both builds are far (104 and 109 of 67)
-fd2_apply_mp_heal_and_award_xp	signedness	as fd2_apply_hp_heal_and_award_xp (77 and 94 of 57)
+fd2_apply_mp_heal_and_award_xp	src_structure	both builds are far (84 and 85 of 57); no stretch of the original is reproduced by WCC386 alone
 fd2_paint_char_sprite_at_world_with_mode	src_structure	both builds are far (110 and 128 of 100)
 fd2_animate_attack_hit_sequence	src_structure	both builds are far (63 and 77 of 108); a block of the original that WPP386 places elsewhere
 fd2_chapter_02_post_action	mask_literal	original TEST byte [mem],1; WPP386 widens because src masks with an enum constant (micro compare: mask_enum)
@@ -44,12 +37,9 @@ fd2_chapter_27_end	src_structure	as fd2_chapter_05_end, two arrays
 fd2_play_sfx_with_handle	truth_test	two CMP byte [mem],0 that src writes as != 0
 fd2_play_sfx_sample_from_bank	truth_test	two CMP byte [mem],0 that src writes as != 0
 fd2_load_figani_sfx_bank	truth_test	one CMP byte [mem],0 that src writes as != 0; both builds are far (33 and 34 of 28)
-fd2_blit_money_digit_sprite	regalloc	EBX and ESI hold the pointer and the counter in the original and under WCC386, swapped under WPP386; the address arithmetic differs in all three
-fd2_render_chapter_intro_dialog_panels	src_structure	both builds are far (138 and 143 of 177); a clamp the original computes earlier
-fd2_compute_equipped_stats_with_item_preview	src_structure	both builds are far (76 and 87 of 79); totals kept in different places and stored in another order
+fd2_compute_equipped_stats_with_item_preview	src_structure	both builds are far (50 and 58 of 79); totals kept in different places and stored in another order
 fd2_save_current_state_to_slot	truth_test	one CMP byte [mem],0 that src writes as != 0; one address computed differently
-fd2_execute_class_promotion_with_dialog	src_structure	both builds are far (77 and 78 of 126); one test WPP386 does not merge
-fd2_render_recruitment_select_screen	regalloc	both builds are far (126 and 130 of 124); the same arithmetic in other registers
+fd2_execute_class_promotion_with_dialog	src_structure	both builds differ from the original by a block it does not have (27 and 28 of 126); one test WPP386 does not merge
 fd2_set_combat_aux_block_byte_d_low4_for_char_range	truth_test	one CMP byte [mem],0 written as != 0 and one TEST byte [mem],1 masked with an enum constant in src; WPP386 also lays the loop out with the step first
 fd2_check_char_is_dead	mask_literal	original MOV AL / AND AL,1 / MOVZX, which WPP386 emits for a literal mask (micro compare: mask_return); it widens first here because src masks with an enum constant; WCC386 output equals the original
 fd2_chapter_event_handler_37__ch25_first_time	truth_test	one CMP byte [mem],0 that src writes as != 0; one PUSH 0 that WPP386 takes from a register
@@ -61,3 +51,12 @@ fd2_chapter_event_handler_47__ch28_mech_defeat_seq	truth_test	one CMP byte [mem]
 fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger	truth_test	two CMP byte [mem],0 that src writes as != 0
 fd2_chapter_event_handler_4c__ch29_major_cinematic	src_structure	the original has the wide compares (MOVZX / CMP r32) of WPP386 and a byte counter kept on the stack; neither build has that loop (50 and 52 of 70)
 fd2_chapter_event_handler_52__ch30_major_cinematic	src_structure	one compare the original does not repeat; otherwise both builds are near (7 and 8 of 73)
+fd2_ai_score_item_use	regalloc	ESI/EDX and EBP/stack slot hold the same values in the original and under WCC386, other places under WPP386; two stack slots swapped (50 and 54 of 153)
+fd2_apply_damage_and_award_xp	signedness	original divides signed (SAR EDX,31 / IDIV); WPP386 divides unsigned (XOR EDX,EDX / DIV) for the types src gives the operands; both builds are far (58 and 78 of 63)
+fd2_attack_action_dispatch	mask_literal	original MOV BL / AND BL,0x40 / MOVZX; WPP386 widens first because src masks with an enum constant (AI_FLAG_PREFER_PHYSICAL); the other stretch is an address folded into the operand
+fd2_close_settings_dialog_with_slide	regalloc	EAX and EDX swapped through one address computation; one ADD of a constant WPP386 folds elsewhere (27 and 30 of 87)
+fd2_execute_attack_damage_calculation	src_structure	both builds are far (186 and 187 of 270)
+fd2_play_chapter_21_hidden_stage_unlock_cinematic	regalloc	EBP and EDI swapped; the original ends by jumping into a shared tail, which WCC386 also emits and WPP386 does not
+fd2_process_xp_and_level_up_for_char	src_structure	both builds are far (200 and 212 of 188); a loop of the original that WPP386 lays out elsewhere
+fd2_recompute_runtime_char_total_stats	regalloc	the same loads, sums and stores in another order and in other stack slots under WPP386 (20 and 28 of 56)
+fd2_roll_stat_gain_and_show_message	src_structure	both builds are far (31 and 44 of 53); WPP386 keeps one more value on the stack and has a test the original lacks

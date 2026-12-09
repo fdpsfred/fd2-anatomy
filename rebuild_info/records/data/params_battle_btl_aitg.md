@@ -20,7 +20,7 @@
 ## 型別、長度、邊界與依據
 
 - `enum team_filter` 的使用處都是 4 byte 參數：`fd2_compute_aoe_targets` 第 6 個參數以 `CMP dword ptr [ESP+0x2C],imm`（0x14992、0x149A1、0x149B0、0x149C0）比較，`fd2_scan_chars_within_manhattan_range` 第 5 個參數在 0x14753 以 dword 載入 ESI 後比較（0x147BC、0x147C8、0x147D5、0x147E3）；只有相等比較（JZ／JNZ），號性無從區分，維持 src/ 現在的 `uint32`（compute）與 `int`（scan），加 `/* enum team_filter */`。值域 0～3；其他值（道具表中沒有使用效果的道具存 5）不符合任何單位。存放篩選值的表欄位 `item_effect.target_side`、`player_target_side`、`spell_effect.target_side` 是 1 byte（0x1534B、0x15A91、0x1BD24、0x1BD76 以 MOVZX byte 讀取），同一個 enum 不能註明在兩種寬度上；本單位選擇註明在參數上，因為 0、1、2、3 的意義是在參數的 dword 比較（0x14992-0x149C0、0x147BC-0x147E3）中定義的，候選的呼叫點立即數也都是 4 byte 的推入值，表欄位只是原樣搬運這個值。
-- `RANGE_CODE_STRAIGHT_BASE`：0x14834 的比較是有號（JGE），src/ 的 `(int)spell_range < 0x10` 改寫後要保留有號比較，寫成 `(int)spell_range < (int)RANGE_CODE_STRAIGHT_BASE`（`src_conventions.md`「enum 常數用在有號比較時要轉型」）；0x148C9 的減法寫成 `spell_range - RANGE_CODE_STRAIGHT_BASE`。
+- `RANGE_CODE_STRAIGHT_BASE`：0x14834 的比較是有號（JGE），src/ 寫成 `(int)spell_range < (int)RANGE_CODE_STRAIGHT_BASE`，常數的 `(int)` 不影響指令（`src_conventions.md`「enum 常數在兩種用法要寫成 `(int)常數`」）；0x148C9 的減法寫成 `spell_range - RANGE_CODE_STRAIGHT_BASE`。
 - `AI_SCORE_SPELL_BUFF_TARGET`、`AI_SCORE_SPELL_AILMENT_TARGET`：`PUSH imm8` 當 `int weight` 參數，只參與加法，值不變。
 - `tile_pos`：2 byte，`#pragma pack(1)` 下 x 在 +0、y 在 +1（0x14B62、0x14B67），大小 2（0x14B6A）。
 - 本單位沒有全域，「## 全域型別」一節省略。

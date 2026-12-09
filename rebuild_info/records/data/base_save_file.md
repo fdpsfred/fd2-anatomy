@@ -35,8 +35,8 @@
 
 ## 型別、長度、邊界與依據
 
-- 兩個常數都是整數常數，依 `src_conventions.md` 寫成 enum 常數；沒有任何儲存宣告成這個 enum，所以沒有 `/* enum save_file_layout */` 註記，也不影響任何版面。Watcom 9.5a 把 enum 常數當立即數，與原本的字面值產生相同的指令，FD2.EXE 不變。
-- 沒有用在比較：32 筆 0x59CB 都是 `PUSH 0x59cb`（呼叫引數），4 筆 0x59C7 都是記憶體運算元的位移（`[reg+0x59c7]`），所以沒有「enum 常數用在有號比較時要轉型」的地方。
+- 兩個常數都是整數常數，依 `src_conventions.md` 寫成 enum 常數；沒有任何儲存宣告成這個 enum，所以沒有 `/* enum save_file_layout */` 註記，也不影響任何版面。enum 常數在這些用法中編成立即數，與原本的字面值產生相同的指令，FD2.EXE 不變。
+- 沒有用在比較：32 筆 0x59CB 都是 `PUSH 0x59cb`（呼叫引數），4 筆 0x59C7 都是記憶體運算元的位移（`[reg+0x59c7]`）。
 - 檔案大小 0x59CB 的依據，依函式列出全部 32 處：
   - `fd2_load_save_and_init_engine`：0x10021（malloc）、0x1007A（fread）、0x10093（解密）、0x100A7（檢查碼）；
   - `fd2_field_menu_status_save_load_quit_dispatch`：0x19E3D（malloc）、0x19E4D（fread）、0x19F7A（malloc）、0x19FA4（fread）、0x19FB4（解密）、0x1A0F4（檢查碼）、0x1A108（加密）、0x1A117（fwrite）；

@@ -61,7 +61,7 @@ fd2_read_tile_attribute_at_pos（0x12E38）在 0x12E46 把第 3 個參數載入 
 | `(int)SCREEN_WIDTH - 1` | 0x1EC8E `ADD EAX,0x6C`、0x1EC91 `CMP EAX,0x13F`／JLE：氣泡右緣超過畫面最右一欄時改往左放 | `enum screen_geometry` |
 | `(int)SCREEN_HEIGHT - 1` | 0x1ECA5 `ADD EAX,0x25`、0x1ECA8 `CMP EAX,0xC7`／JLE：氣泡下緣不超過畫面最下一列才往下放 | `enum screen_geometry` |
 
-所有出現在有號比較中的 enum 常數都加 `(int)`：這些 enum 都沒有負值成員，9.5a 把常數當無號，不轉型會把 JL／JLE／JG／JGE 變成無號跳躍（src_conventions「enum 常數用在有號比較時要轉型」）。`%` 的除數同理寫 `(int)WEAPON_POISON_TURNS_SPREAD`，否則 IDIV 會變成 DIV。
+所有出現在有號比較（JL／JLE／JG／JGE）中的 enum 常數在 src/ 都寫成 `(int)常數`，有號 `%`（IDIV）的除數寫成 `(int)WEAPON_POISON_TURNS_SPREAD`；這個 `(int)` 不影響指令（`src_conventions.md`「enum 常數在兩種用法要寫成 `(int)常數`」）。
 
 ### 5. 記憶體存取
 

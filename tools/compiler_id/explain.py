@@ -6,9 +6,9 @@ sequences) that contain at least one original instruction build a matches; for e
 original's instructions, build b's, and the detectors of signatures.py that fire on either side
 inside the hunk. Reading them is the judge's work; the script decides nothing.
 
-CLI:  python explain.py CAS PAS --nearer a        every probed function nearer build a
-      python explain.py CAS PAS fd2_x fd2_y       the named functions
-      python explain.py CAS PAS --nearer a --tally   only count the detectors per function
+CLI:  python explain.py KAS QAS --nearer a        every probed function nearer build a
+      python explain.py KAS QAS fd2_x fd2_y       the named functions
+      python explain.py KAS QAS --nearer a --tally   only count the detectors per function
 """
 from __future__ import annotations
 

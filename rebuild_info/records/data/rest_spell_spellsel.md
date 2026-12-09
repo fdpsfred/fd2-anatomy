@@ -24,7 +24,7 @@
 
 - 本單位的 ghidra.tsv 沒有項目，「## Ghidra 標籤」表沒有列；followups.tsv 沒有線索。
 - 不新增 struct、陣列或全域；本單位沒有自己的全域（`data_fd2_ui_menu_cursor_idx`、`data_fd2_battle_cursor_overlay_mode` 等屬於其他已 commit 的單位，本單位不改它們的型別），「## 全域型別」一節省略。
-- `enum spell_select_result`：新 enum，有負值成員，常數是有號 int。`fd2_spell_select_input_loop` 的回傳註明 `int /* enum spell_select_result */`；Ghidra 中還沒有這個 enum，腳本依註明的 4 byte 新建，回傳仍在 EAX（4 byte），storage 不變。src/ 的區域變數 `loop_result` 是 `int`，`== SPELL_SELECT_PENDING`、`== SPELL_SELECT_CANCELLED` 是 int 與 int 的等值比較，值與 HEAD 的 `0`、`-1` 相同。
+- `enum spell_select_result`：新 enum，有負值成員。`fd2_spell_select_input_loop` 的回傳註明 `int /* enum spell_select_result */`；Ghidra 中還沒有這個 enum，腳本依註明的 4 byte 新建，回傳仍在 EAX（4 byte），storage 不變。src/ 的區域變數 `loop_result` 是 `int`，`== SPELL_SELECT_PENDING`、`== SPELL_SELECT_CANCELLED` 是等值比較，值是 `0`、`-1`。
 - `enum spell_menu_result`：同上，`fd2_spell_selection_menu_main` 的回傳註明 `int /* enum spell_menu_result */`，Ghidra 新建 4 byte。
 - `enum spell_palette_flash`：新 enum，值 4，沒有註明處，Ghidra 新建 1 byte。0x1D793 `JL` 有號，`(int)` 轉型保持有號比較（`beep_iter` 是 `uint32`，HEAD 已寫 `(int)beep_iter`）。
 - `enum status_slide_frame`：新 enum，值 0xC，沒有註明處，Ghidra 新建 1 byte。`frame` 是 `uint32`：`frame = STATUS_SLIDE_FRAME_COUNT - 1` 的值 11 與 HEAD 的 `0xb` 相同；`(int)frame < (int)STATUS_SLIDE_FRAME_COUNT` 與 HEAD 的 `(int)frame < 0xc` 同為有號比較、常數值相同（0x1D100 `JLE` 有號）。

@@ -34,12 +34,12 @@
 
 ## 型別、長度、邊界與依據
 
-- `enum menu_select_result`：有負值成員，常數是有號 int。`fd2_shop_menu_input_loop` 的回傳在 EAX，4 byte（0x2E0B7 `MOV EAX,EDI`），註明 `int /* enum menu_select_result */`；Ghidra 中該 enum 已存在（`/fd2/ui_menu/menu_select_result`，4 byte，−1／0／1），與註明的寬度相同，`ghidra_apply.py` 可直接套到回傳。`result`、各呼叫端的 `menu_choice`／`menu_result`／`item_select`／`select_result`／`src_select`／`tgt_select` 都是 `int`，只有指定與 `==`／`!=` 比較（0x2E09E、0x2E0AA、0x2E0AF、0x2F1FD、0x2F34D、0x2F720、0x2F786、0x2F8A4、0x2FA02、0x2FA68、0x2FAE0），沒有號性問題。
-- `DIALOG_PROMPT_CANCELLED`：有號 enum，`!=`／`==` 等值比較（0x2F2AE、0x2F475、0x2F836）。
+- `enum menu_select_result`：有負值成員。`fd2_shop_menu_input_loop` 的回傳在 EAX，4 byte（0x2E0B7 `MOV EAX,EDI`），註明 `int /* enum menu_select_result */`；Ghidra 中該 enum 已存在（`/fd2/ui_menu/menu_select_result`，4 byte，−1／0／1），與註明的寬度相同，`ghidra_apply.py` 可直接套到回傳。`result`、各呼叫端的 `menu_choice`／`menu_result`／`item_select`／`select_result`／`src_select`／`tgt_select` 都是 `int`，只有指定與 `==`／`!=` 比較（0x2E09E、0x2E0AA、0x2E0AF、0x2F1FD、0x2F34D、0x2F720、0x2F786、0x2F8A4、0x2FA02、0x2FA68、0x2FAE0），沒有號性問題。
+- `DIALOG_PROMPT_CANCELLED`：`!=`／`==` 等值比較（0x2F2AE、0x2F475、0x2F836）。
 - `SCANCODE_*`：`int scancode` 的等值比較（`JZ`／`JNZ`），指令不變。
-- `MENU_GRID_COLUMNS`、`MENU_GRID_VISIBLE_CELLS`：無號 enum。0x2E045 `JL`、0x2E074 `JLE`、0x2DFC6 `JL` 是有號比較，運算元都轉 `(int)`：`(int)data_fd2_ui_menu_cursor_idx > (int)MENU_GRID_COLUMNS - 1`、`(int)data_fd2_ui_menu_cursor_idx < (int)(item_count - MENU_GRID_COLUMNS)`（`item_count` 是 `uint32`，相減仍是 `uint32`，與原本的 `item_count - 2` 位元相同，0x2E06B `LEA`）、`(int)delta > (int)MENU_GRID_VISIBLE_CELLS - 1`。0x2E05D `SUB`、0x2E088 `ADD` 是指定，`int32 ± 無號常數` 存回 `int32`，位元相同。
-- `GAME_TEXT_ITEM_NAME_BASE`：無號 enum；`item_id + GAME_TEXT_ITEM_NAME_BASE` 存進 `uint32` 全域，與 `+ 0xb5` 位元相同（0x2F20F `ADD`、0x2F7A9 `LEA`）。
-- `INVENTORY_SLOT_COUNT`：無號 enum（`enum runtime_char_const` 沒有負值成員）。`fd2_count_usable_inventory_slots(...) == INVENTORY_SLOT_COUNT` 是等值比較（0x2F368、0x2FAF7 `JNZ`）；`slot_iter`（`int`）的迴圈比較是有號 `JGE`（0x2F671、0x2F903），寫 `slot_iter < (int)INVENTORY_SLOT_COUNT`，與 src/battle/battle.c 第 633 行等處的寫法相同。
+- `MENU_GRID_COLUMNS`、`MENU_GRID_VISIBLE_CELLS`：0x2E045 `JL`、0x2E074 `JLE`、0x2DFC6 `JL` 是有號比較，src/ 的運算元都轉 `(int)`，常數的 `(int)` 不影響指令（`src_conventions.md`「enum 常數在兩種用法要寫成 `(int)常數`」）：`(int)data_fd2_ui_menu_cursor_idx > (int)MENU_GRID_COLUMNS - 1`、`(int)data_fd2_ui_menu_cursor_idx < (int)(item_count - MENU_GRID_COLUMNS)`（`item_count` 是 `uint32`，相減仍是 `uint32`，與原本的 `item_count - 2` 位元相同，0x2E06B `LEA`）、`(int)delta > (int)MENU_GRID_VISIBLE_CELLS - 1`。0x2E05D `SUB`、0x2E088 `ADD` 是指定，`int32 ± 常數` 存回 `int32`。
+- `GAME_TEXT_ITEM_NAME_BASE`：`item_id + GAME_TEXT_ITEM_NAME_BASE` 存進 `uint32` 全域，與 `+ 0xb5` 位元相同（0x2F20F `ADD`、0x2F7A9 `LEA`）。
+- `INVENTORY_SLOT_COUNT`（`enum runtime_char_const`）：`fd2_count_usable_inventory_slots(...) == INVENTORY_SLOT_COUNT` 是等值比較（0x2F368、0x2FAF7 `JNZ`）；`slot_iter`（`int`）的迴圈比較是有號 `JGE`（0x2F671、0x2F903），寫 `slot_iter < (int)INVENTORY_SLOT_COUNT`，與 src/battle/battle.c 第 633 行等處的寫法相同。
 - `DIALOG_FRAME_BOTTOM_ROW`、`DIALOG_SLIDE_ROWS_PER_FRAME`：`frame_iter` 是 `uint32`，乘加後存進 `uint32 panel_y` 當參數，位元與 `* 0xd + 0x70` 相同（0x2E185-0x2E18B）。
 - 本單位沒有 src/ 全域要決定型別（shop.c 定義的 0x53AD9、0x5412F、0x5413F 已由其他資料物件決定），「## 全域型別」一節省略。ghidra.tsv 沒有項目。
 - FD2.EXE 預期逐 byte 不變：全部是字面值換成同值常數與加回傳註明，有號比較以轉型保持。

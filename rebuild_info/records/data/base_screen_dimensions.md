@@ -39,7 +39,7 @@
 
 ## 型別、長度、邊界與依據
 
-- 三個常數都是整數常數，依 `src_conventions.md` 寫成 enum 常數；沒有任何儲存宣告成這個 enum，所以沒有 `/* enum screen_geometry */` 註記，也不影響任何版面。Watcom 9.5a 把 enum 常數當 int 立即數，與原本的字面值產生相同的指令（`PUSH 0x140`、`ADD reg,0x140`、`CMP reg,0xC8`、`LEA reg,[reg−0xC8]`），FD2.EXE 不變。
+- 三個常數都是整數常數，依 `src_conventions.md` 寫成 enum 常數；沒有任何儲存宣告成這個 enum，所以沒有 `/* enum screen_geometry */` 註記，也不影響任何版面。enum 常數在這些用法中編成立即數，與原本的字面值產生相同的指令（`PUSH 0x140`、`ADD reg,0x140`、`CMP reg,0xC8`、`LEA reg,[reg−0xC8]`），FD2.EXE 不變。
 - 寬 0x140：`fd2_blit_scaled_chapter_pose` 的欄計數從 0 起，0x2FC53 `CMP ECX,0x140`、0x2FC59 JGE 結束一列（有號比較）；`fd2_slide_panel_step_right_main` 0x1AFD2 `CMP EAX,0x140`、0x1AFD7 JLE（有號）。
 - 高 0xC8：0x2FC07 `CMP dword ptr [ESP+4],0xC8`、0x2FC0F JGE；0x19A01 與 0x19CD6 `CMP ESI,0xC8` 接 JL；0x1977C、0x183B4 `CMP EAX,0xC8` 接 JL；0x1B0FA、0x1B196 `CMP EBX,0xC8` 接 JLE；全部是有號比較。0x1B102、0x1B19E 以 `LEA EBP,[EAX+0xFFFFFF38]` 算「目的列減 200」。
 - 列距 0x140：0x1F72C `ADD EBX,0x140`（`fd2_fill_screen_rect_with_byte`，目的是 0x1F713 的 0xA0000 加 y × 0x140 加 x）、0x2FBFD `ADD EDI,0x140`、0x1F691 `ADD dword ptr [ESP+0x14],0x140`、0x22418 `ADD ESI,0x140`（同一迴圈 0x2241E 以 0x1C8 前進工作區的列）。

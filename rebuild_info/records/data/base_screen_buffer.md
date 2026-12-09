@@ -40,7 +40,7 @@
 
 ## 型別、長度、邊界與依據
 
-- 兩個常數都是整數常數，依 `src_conventions.md` 寫成 enum 常數；沒有任何儲存宣告成這個 enum，所以沒有 `/* enum screen_memory */` 註記，也不影響任何版面。Watcom 9.5a 把 enum 常數當 int 立即數，與原本的字面值產生相同的指令（`PUSH 0xA0000`、`PUSH 0xFA00`、`MOV reg,0xA0000`、`ADD EAX,0xA0000`、`LEA EBX,[EAX+0xA0000]`），FD2.EXE 不變。`PIXEL_ADDR` 是帶參數的巨集，本單位的套用清單不使用它，加進 header 不產生任何程式碼。
+- 兩個常數都是整數常數，依 `src_conventions.md` 寫成 enum 常數；沒有任何儲存宣告成這個 enum，所以沒有 `/* enum screen_memory */` 註記，也不影響任何版面。enum 常數在這些用法中編成立即數，與原本的字面值產生相同的指令（`PUSH 0xA0000`、`PUSH 0xFA00`、`MOV reg,0xA0000`、`ADD EAX,0xA0000`、`LEA EBX,[EAX+0xA0000]`），FD2.EXE 不變。`PIXEL_ADDR` 是帶參數的巨集，本單位的套用清單不使用它，加進 header 不產生任何程式碼。
 - 基底 0xA0000：0x235A8 `PUSH 0xA0000` 是 0x235AD `CALL memset` 的第 1 個引數（目的），同一個呼叫的長度是 0x235A1 `PUSH 0xFA00`；0x2D69E `PUSH 0xA0000` 是 0x2D6A4 `CALL memmove` 的第 2 個引數（來源），0x2D70E 是 0x2D713 `CALL memmove` 的第 1 個引數（目的）；0x22F12 `PUSH 0xA0000` 是 0x22F1F `CALL fd2_display_dialog_scene` 的第 3 個引數，callee 在 0x15FB1 `MOV EBP,[ESP+0x40]` 讀出當文字繪製的起點；0x29CED 是 0x29CF2 `CALL fd2_blit_rectangle` 的第 1 個引數（目的），0x27B66 是 0x27B7D 同一函式的第 3 個引數（來源）。
 - 畫面的 byte 數 0xFA00 = 0x140 × 0xC8：0x2D688 `PUSH 0xFA00` 接 0x2D68D `CALL malloc`，配置的區塊在 0x2D699-0x2D6A4 以長度 0xFA00 從 0xA0000 整塊複製進來；0x29D0F `PUSH 0xFA00` 是 0x29D1A `CALL memset` 的長度。與畫面同尺寸的緩衝區和畫面之間都以這個長度整塊複製（0x2D703-0x2D713）。
 - 0xFA00 放得進 16 bit 無號數：`fd2_ani_decoder_set_target_buffer` 只讀第 1 個引數的低 16 bit（0x36C80 `MOV AX,[EBP+8]`）、以 MOVZX 讀回（0x36B96、0x36BB2），0xFA00 不會被截斷或符號擴展。

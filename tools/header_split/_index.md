@@ -38,4 +38,4 @@ python tools/header_split/assert_probe.py   # 結束碼 0 = 全部符合預期
 
 ## 驗證
 
-`check` 是搬移本身的檢查；搬移後再依 `rebuild_info/verification.md` 的關卡建置與比對。搬移宣告會改變同一模組內未初始化全域的擺放順序，FD2.EXE 不會逐 byte 相同，關卡是 `eqcheck.py` 的 `PASS[RELOC]`（見 verification.md 的關卡表）。
+`check` 是搬移本身的檢查；搬移後再依 `rebuild_info/verification.md` 的關卡建置與比對。搬移宣告的關卡是 `eqcheck.py`（`PASS[STRICT]` 或 `PASS[RELOC]`，見 verification.md 的關卡表）：以 WCC386 編譯的檔，未初始化全域的擺放順序會隨宣告的位置改變；以 WPP386 編譯的遊戲檔依定義的先後擺放，不受影響。

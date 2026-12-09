@@ -26,7 +26,7 @@
 ## 型別、長度、邊界與依據
 
 - 參數型別不變：三個參數在 src/ 都是 `uint32`，callee 以 32 位元讀出（0x11DFF、0x11E03、0x11E07）。第 2 個參數只參與 0x11E1C 的有號比較 `CMP EBX,EDI`／`JG`，比較的兩邊都是暫存器，與呼叫端常數的號性無關；不加 `/* enum */` 註解，因為它是任意索引，取值不是 `enum vga_dac` 的集合。
-- 呼叫端 codegen：0xFF 在 34 處都是 5 byte 的 `PUSH 0xff`（例如 0x151BF、0x33BC3），因為 0xFF 放不進有號 imm8；`VGA_DAC_LAST_INDEX` 的值是 int 255，產生同一條指令。0x3F（0x1EEFB、0x1EF31、0x2440C、0x2BDD6）與 0x40（0x1FD2C）是 `PUSH imm8`，換成 enum 常數後值不變，指令不變。這些常數只當引數，沒有比較，不涉及 `src_conventions.md` 的有號比較轉型。
+- 呼叫端 codegen：0xFF 在 34 處都是 5 byte 的 `PUSH 0xff`（例如 0x151BF、0x33BC3），因為 0xFF 放不進有號 imm8；`VGA_DAC_LAST_INDEX` 的值是 int 255，產生同一條指令。0x3F（0x1EEFB、0x1EF31、0x2440C、0x2BDD6）與 0x40（0x1FD2C）是 `PUSH imm8`，換成 enum 常數後值不變，指令不變。這些常數只當引數，沒有比較。
 - `enum vga_dac` 沒有被註明的儲存位置，新增成員不影響任何型別大小；Ghidra 端由 `ghidra_apply.py` 依 header 更新 `/fd2/gfx` 的 enum。
 - 邊界：callee 不檢查索引上限；0xFF 是 DAC 的最後一項（DAC 有 `VGA_DAC_ENTRY_COUNT` = 0x100 項）。
 

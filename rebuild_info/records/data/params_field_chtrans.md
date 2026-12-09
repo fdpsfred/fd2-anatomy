@@ -25,7 +25,7 @@
 
 ## 型別、長度、邊界與依據
 
-- 參數寬度：每個參數都是 4 byte 的 `PUSH imm`／`PUSH reg`，callee 以 dword 比較（0x23412、0x2342B）或只取低 byte（0x23419、0x23454）。src/ 的參數型別不變：第 3 個 `uint32`（0x23417 `JNC` 是無號比較，`FACING_COUNT` 是無號的 enum 常數，比較仍是無號）、第 6 個 `uint32`（相等比較，號性不影響）、第 9 個 `int`（只取低 byte；不註明 `/* enum facing */`，因為 Ghidra 的 `facing` 是 1 byte 而參數是 4 byte，見「## 設計」第 5 點）。
+- 參數寬度：每個參數都是 4 byte 的 `PUSH imm`／`PUSH reg`，callee 以 dword 比較（0x23412、0x2342B）或只取低 byte（0x23419、0x23454）。src/ 的參數型別不變：第 3 個 `uint32`（0x23417 `JNC` 是無號比較；與 `FACING_COUNT` 比較的另一邊是 `uint32`，所以是無號比較）、第 6 個 `uint32`（相等比較，號性不影響）、第 9 個 `int`（只取低 byte；不註明 `/* enum facing */`，因為 Ghidra 的 `facing` 是 1 byte 而參數是 4 byte，見「## 設計」第 5 點）。
 - 值域：面向值 0～3；本單位出現的是 0、1、2。`INTRO_NO_EXTRA_CHAR` 是 0。
 - 本單位沒有全域、沒有 struct，「## 全域型別」一節省略。
 - FD2.EXE 不變：只是把整數常數換成同值的 enum 常數，比較的號性不變。

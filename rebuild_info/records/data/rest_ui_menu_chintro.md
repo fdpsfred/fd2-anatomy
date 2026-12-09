@@ -85,13 +85,13 @@ enum church_option {
 
 ## 型別、長度、邊界與依據
 
-- `enum menu_select_result`：新 enum，有負值成員，常數是有號 int。三個函式的回傳註明 `int /* enum menu_select_result */`（回傳在 EAX，4 byte：0x2D85B `MOV EAX,EBX`、0x2E8CA `MOV EAX,ESI`、0x2D3F8 `MOV EAX,ESI`），`ghidra_apply.py` 依註明的寬度以 4 byte 建立，storage 不變。呼叫端 `(sel & 0xff) == MENU_SELECT_CONFIRMED` 是 `MOVZX AL` 後的等值比較（0x2E4CE-0x2E4D4），不必轉型。`result` 是 `int`，指定與等值比較沒有號性問題。
+- `enum menu_select_result`：新 enum，有負值成員。三個函式的回傳註明 `int /* enum menu_select_result */`（回傳在 EAX，4 byte：0x2D85B `MOV EAX,EBX`、0x2E8CA `MOV EAX,ESI`、0x2D3F8 `MOV EAX,ESI`），`ghidra_apply.py` 依註明的寬度以 4 byte 建立，storage 不變。呼叫端 `(sel & 0xff) == MENU_SELECT_CONFIRMED` 是 `MOVZX AL` 後的等值比較（0x2E4CE-0x2E4D4），不必轉型。`result` 是 `int`，指定與等值比較沒有號性問題。
 - `enum facility_option_count`、`enum shop_option`、`enum tavern_option`、`enum church_option`：新 enum，值 0～4，沒有負值成員；沒有欄位、全域、參數或回傳以它們註明（`data_fd2_ui_menu_cursor_idx` 是多個選單共用的 `int32`，註解已說明它的值依選單而定），Ghidra 新建時取放得下的最小大小（1 byte）。游標比較 0x2E50D、0x2E533、0x2FD77、0x2FDA0、0x30895、0x308B4、0x308C4 都是 `JZ`／`JNZ`，不必轉型；0x2D823 是有號 `JLE`，寫 `(int)data_fd2_ui_menu_cursor_idx > (int)FACILITY_OPTION_COUNT - 1`；0x2D7FA 是指定 `= FACILITY_OPTION_COUNT - 1`，值 3。
-- `SCANCODE_*`：等值比較（`JZ`／`JNZ`），`int scancode == 常數` 變成無號比較，指令不變。
-- `DIALOG_PROMPT_CANCELLED`：有號 enum，`typewriter_ret != DIALOG_PROMPT_CANCELLED` 是等值比較（0x2FE03 `CMP EBX,-0x1`／`JZ`）。
-- `MENU_GRID_COLUMNS` 等：無號 enum。0x2E84C `JL`、0x2E887 `JLE`、0x2E7DC `JL`、0x2EA00 `JL` 是有號比較，運算元都轉 `(int)`：`(int)data_fd2_ui_menu_cursor_idx > (int)MENU_GRID_COLUMNS - 1`、`(int)data_fd2_ui_menu_cursor_idx < (int)data_fd2_shared_menu_party_member_count - (int)MENU_GRID_COLUMNS`、`> (int)MENU_GRID_VISIBLE_CELLS - 1`、`> (int)MENU_PORTRAIT_ROW_VISIBLE_CELLS - 1`。0x2E86B `SUB`、0x2E89B `ADD` 是指定，`int32 ± 無號常數` 存回 int32，位元相同。
+- `SCANCODE_*`：等值比較（`JZ`／`JNZ`），號性不影響指令。
+- `DIALOG_PROMPT_CANCELLED`：`typewriter_ret != DIALOG_PROMPT_CANCELLED` 是等值比較（0x2FE03 `CMP EBX,-0x1`／`JZ`）。
+- `MENU_GRID_COLUMNS` 等：0x2E84C `JL`、0x2E887 `JLE`、0x2E7DC `JL`、0x2EA00 `JL` 是有號比較，src/ 的運算元都轉 `(int)`，常數的 `(int)` 不影響指令（`src_conventions.md`「enum 常數在兩種用法要寫成 `(int)常數`」）：`(int)data_fd2_ui_menu_cursor_idx > (int)MENU_GRID_COLUMNS - 1`、`(int)data_fd2_ui_menu_cursor_idx < (int)data_fd2_shared_menu_party_member_count - (int)MENU_GRID_COLUMNS`、`> (int)MENU_GRID_VISIBLE_CELLS - 1`、`> (int)MENU_PORTRAIT_ROW_VISIBLE_CELLS - 1`。0x2E86B `SUB`、0x2E89B `ADD` 是指定，`int32 ± 常數` 存回 int32。
 - `DIALOG_FRAME_BOTTOM_ROW`、`DIALOG_SLIDE_ROWS_PER_FRAME`：`frame_iter` 是 `uint32`，乘加後當 `uint32` 參數傳出，位元與 `* 0xd + 0x70` 相同（0x2E781-0x2E787）。
-- 姿勢座標：`(int)table[table_off] - (int)(SCREEN_HEIGHT / 2)` 保持有號相減（`SCREEN_HEIGHT` 是無號 enum，不轉型會讓其後的 `* iVar5 / 10` 變成無號乘除，原版是 0x2E615 IMUL、0x2E61D IDIV），`- 0x96` 不變；`* SCALED_BLIT_FP_PIXEL` 與 `+ (SCREEN_HEIGHT / 2) * SCALED_BLIT_FP_PIXEL` 在有號除法之後，無號乘 0x80（SHL 7）與加 0x3200 的位元與原本相同（0x2E61F、0x2E622），最後整體轉 `(uint32)`；x 同（0x2E63F、0x2E642）。步長 `iVar5 * -9 + SCALED_BLIT_FP_PIXEL` 以 `uint32` 參數傳出，位元同 0x2E5F2-0x2E5F7。`enum scaled_blit_fixed_point` 最大成員 0xA000，Ghidra 端 2 byte（rest_gfx_blittile 的判斷）；本單位沒有以它註明任何欄位、參數或回傳。
+- 姿勢座標：`(int)table[table_off] - (int)(SCREEN_HEIGHT / 2)` 是有號相減，其後的 `* iVar5 / 10` 是有號乘除（原版是 0x2E615 IMUL、0x2E61D IDIV），`- 0x96` 不變；`* SCALED_BLIT_FP_PIXEL` 與 `+ (SCREEN_HEIGHT / 2) * SCALED_BLIT_FP_PIXEL` 在有號除法之後，乘 0x80（SHL 7）與加 0x3200 的位元與原本相同（0x2E61F、0x2E622），最後整體轉 `(uint32)`；x 同（0x2E63F、0x2E642）。步長 `iVar5 * -9 + SCALED_BLIT_FP_PIXEL` 以 `uint32` 參數傳出，位元同 0x2E5F2-0x2E5F7。`enum scaled_blit_fixed_point` 最大成員 0xA000，Ghidra 端 2 byte（rest_gfx_blittile 的判斷）；本單位沒有以它註明任何欄位、參數或回傳。
 - 本單位沒有 src/ 全域要決定型別（chintro.c 定義的 0x53C57、0x54147、0x5414B、0x5414F 已由 object2_00053a81 與 object2_00053f42 決定），「## 全域型別」一節省略。ghidra.tsv 沒有項目。
 - FD2.EXE 預期逐 byte 不變：全部是字面值換成同值常數、加註明與註解修正，比較的號性以轉型保持。
 

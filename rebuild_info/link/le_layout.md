@@ -73,19 +73,29 @@ Object 1 的每一條指令都屬於某個 Ghidra 函式；不屬於任何函式
 從低位址到高位址依 Watcom 預設 DGROUP 順序排列：
 
 ```
-0x50000..~0x537E0   CONST / CONST2     (字串字面值 "rb"/"wb"/"FD2.SAV"/"FDICON.B24"/"FD2.TMP"/
-                                        "Out of Memory ..."/CRT error messages/dispatch tables...)
-~0x537E0..0x539F1   _DATA              (CRT iomode/scanf/printf ptr、math name table、tzname、
-                                        matherr default thunk、XI／YI 初始化與結束常式表 @ 0x539A0..0x539EB)
-0x539F2..0x53FFF    page padding       (file image 內，全 0)
-0x54000..0x546AF    _BSS               (zero-fill at load；FD2/CRT/AIL globals 約 1712 B)
+0x50000..0x50003    _NULL              (CRT 啟動模組的 __nullarea，4 B)
+0x50004..0x51907    CONST              (字串常數與浮點常數：遊戲函式的 "rb"/"wb"/"FD2.SAV"/"FDICON.B24"/
+                                        "FD2.TMP"/"Out of Memory ..." 等 @ 0x50004..0x502EC、DLLLOAD.C 模組的
+                                        "LX" @ 0x502F0、Miles AIL 的 @ 0x502F4..0x516CB、CRT 的 @ 0x516CC 起)
+0x51908..0x51A0B    CONST2             (0x104 B，全部是 CRT 的唯讀表：__diyr、__dilyr、_HugeValue、
+                                        _BigPow10Table；沒有遊戲資料)
+0x51A0C..0x539EB    _DATA、XI、YI      (遊戲帶初值的全域與唯讀表 @ 0x51A0C..0x52793，其中 0x52754..0x5275F 是
+                                        AIL 的三個變數；CRT 與 AIL 的可寫資料 @ 0x52794 起：iomode/scanf/printf
+                                        ptr、math name table、tzname 等；XI／YI 初始化與結束常式表 @ 0x539A0..0x539EB)
+0x539EC..0x546AF    _BSS               (3268 B；FD2/CRT/AIL 未初始化的全域，_cstart_ 在 0x3CB52-0x3CB6C 清成 0)
 0x546B0..0x556AF    STACK + cmdline    (4096 B，與 cstart cmdline buffer 重疊使用，見下節)
                                         ^ Initial ESP = 0x556B0 (top exclusive)
 ```
 
+遊戲的資料都在 `_DATA` 與 `_BSS`：原版的編譯器 WPP386 把 `const` 陣列與帶初值的全域一樣放進 `_DATA`，不放 `CONST2`
+（`../original_compiler.md`「記憶體模型」），所以遊戲的唯讀表（例如 0x52539..0x52752 的 44 張小表）排在可寫全域之間，`CONST2`
+只剩 CRT 的表。`CONST2` 的範圍由重建版的 wlink map 對照得出：重建版連結同一套 CRT，`CONST2` 是 0x104 byte，`__diyr` 在
+段內 +0x3C、`_BigPow10Table` 在 +0xB4；原版這兩張表在 0x51944 與 0x519BC，兩者都推得起點 0x51908，結尾 0x51A0B 正好接上
+遊戲第一個帶初值的全域（0x51A0C）。各範圍的內容逐一記在 `../records/data/` 的 `object2_*` 紀錄。
+
 LE 檔案實際存了 4 個 page（16384 B = 0x4000）of object 2，剩下的 0x16B0 byte（5808 B）由 LE
-loader zero-fill。檔內 `0x539F2..0x53FFF` 已經是 0（位於 file image 內、僅做 padding）；
-`0x54000..0x556AF` 在檔內不存在，由 loader 補 0。
+loader zero-fill。`_BSS` 的前段 `0x539EC..0x53FFF` 位於 file image 內（檔內全 0）；
+`0x54000..0x556AF`（`_BSS` 的後 1712 B 與 4096 B 的 stack）在檔內不存在，由 loader 補 0。
 
 #### Stack 與 cmdline buffer 重疊
 
@@ -231,7 +241,7 @@ object table 觀察一致。
 
 ## 與其他 KB 文件交互
 
-- wlink 連結命令重建與 wcc386 旗標：`wlink_settings.md`
+- wlink 連結命令重建與編譯旗標：`wlink_settings.md`
 - 工具鏈（CRT）版本與 lib 構成：`../crt/fid_match.md`；原版的編譯器：`../original_compiler.md`
 - 四 pool 分類法與 binary_artifact padding 事實：`../equivalence/pool_classification.md`
 - object 1 的函式涵蓋與不屬於任何函式的逐段內容：`code_coverage.md`

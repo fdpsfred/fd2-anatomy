@@ -19,7 +19,7 @@
 ## 型別、長度、邊界與依據
 
 - `BATTLE_POS_OFF_MAP` = 0xFF：當 uint32 參數以 `PUSH 0xff` 傳遞（0x221EF、0x221F4、0x25413、0x25418），被呼叫端截成 uint8 寫入 `pos_x`／`pos_y`，沒有比較，不涉及號性；enum 常數摺成同樣的 `PUSH imm`。0xFF 是 uint8 座標的最大值。「它不是任何戰場地圖上的格」是推論：程式沒有任何地方拿 0xFF 與座標比較（全程式 `CMP ...,0xff` 的指令都不是座標），被呼叫端 0x22253 只拿它與目的地格比較（src/spell/spellcin.c 第 674 行），沒有讀過地圖大小的上限證據。
-- `WARP_OUT_COLLAPSE_LAST_FRAME` = 5：原版是有號 `IDIV`（0x225E6 `SAR EDX,0x1F`、0x225E9 `IDIV ECX`）。9.5a 把沒有負值成員的 enum 常數當成無號，`(int)src_y / WARP_OUT_COLLAPSE_LAST_FRAME` 會變成無號除法，所以寫成 `(int)src_y / (int)WARP_OUT_COLLAPSE_LAST_FRAME`。
+- `WARP_OUT_COLLAPSE_LAST_FRAME` = 5：原版是有號 `IDIV`（0x225E6 `SAR EDX,0x1F`、0x225E9 `IDIV ECX`）。src/ 寫成 `(int)src_y / (int)WARP_OUT_COLLAPSE_LAST_FRAME`；常數的 `(int)` 不影響指令（`src_conventions.md`「enum 常數在兩種用法要寫成 `(int)常數`」）。
 - `FDOTHER_SUMMON_SPRITE_SPELL_BIAS` = 0x21：與 uint32 `spell_id` 相加，產生同樣的 `ADD EAX,0x21`（0x2811E），沒有號性問題。
 - 三個都是新的 enum，各只有一個成員，值都放得下任何大小的 enum；由 `ghidra_apply.py` 依 header 在 Ghidra 建立，沒有參數、欄位或全域以 `/* enum */` 註明它們。
 - 依據：0x2218A-0x22252（`fd2_cast_spell_17_teleport` 全部指令）、0x25402-0x25424（`fd2_chapter_27_end` 的呼叫）、0x22547-0x22651（`fd2_animate_warp_out_collapse` 全部指令）、0x2810C-0x28131（召喚精靈圖的載入）、上列法術編號的每個比較與推入。

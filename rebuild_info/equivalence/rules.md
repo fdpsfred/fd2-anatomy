@@ -72,14 +72,17 @@ emit 成 `>>7`（2 指令）而非原版 `/128`（6 指令），每像素少約 
 `sin @ 0x3c898`、`cos @ 0x3c885`，皆被遊戲碼呼叫）。危險的是 `sqrt` 的 compiler-intrinsic
 變體 `__@DSQRT @ 0x3c738`：它在原 binary 零 xref、從未執行，其負數 domain 檢查走
 FTST/FSTSW/SAHF，而 named `sqrt` 改用整數 sign-bit 檢查 + `FSQRT`、不走這條。`math.h` 預設會把
-`sqrt` 標成 compiler intrinsic，使 wcc386 改 emit `CALL __@DSQRT` —— ST(0) 跨 call 邊界、
+`sqrt` 標成 compiler intrinsic。兩個編譯器對它的反應不同：C++ 編譯器 WPP386（原版與重建版遊戲檔的編譯器）
+照樣呼叫具名的 `sqrt` / `sin` / `cos`，定不定義 `__NO_MATH_OPS` 都一樣；C 編譯器 WCC386 則改 emit
+`IF@D*` helper 的呼叫（`sqrt` 是 `CALL IF@DSQRT`，也就是 Ghidra 中的 `__@DSQRT`）—— ST(0) 跨 call 邊界、
 且走原版從未執行的 FTST/FSTSW/SAHF 路徑；86Box-macOS 的 dynarec 會誤執行這條死路徑，令
 `sqrt` 回傳 0.0、進而 `count=0` 觸發白光柱特效的 runaway page fault crash。（`sin` / `cos` 的
 named wrapper 內部本就 `CALL IF@SIN` / `IF@COS`，故那兩個 stub 有 xref、會執行，不同於零 xref
-的 `__@DSQRT`；`__NO_MATH_OPS` 對三者一併強制 named call form。）
+的 `__@DSQRT`；`__NO_MATH_OPS` 讓 WCC386 對三者一併走 named call form。）兩個編譯器的實測是
+`tools/compiler_id/micro/mathi.c`、`mathn.c`，由 `tools/compiler_id/test_compiler_id.py` 的 `Dosbox` 測試固定。
 
-`src/` 在每個用到 math 的 .c 於 `#include <math.h>` 前 `#define __NO_MATH_OPS`，強制走真
-CRT call form。實作見 `src/anim/anisummn.c`、`src/gfx/rndscene.c`、`src/spell/spellcin.c`。
+`src/` 在每個用到 math 的 .c 於 `#include <math.h>` 前 `#define __NO_MATH_OPS`：以 WPP386 編譯時它不改變輸出，
+但這些檔交給 WCC386（`tools/compiler_id/` 的對照建置）時也不會編出 intrinsic 呼叫。實作見 `src/anim/anisummn.c`、`src/gfx/rndscene.c`、`src/spell/spellcin.c`。
 旗標設定見 `../link/wlink_settings.md`，根因與診斷見 `../build_test/playtest_bugs.md` F 類。
 
 ### 手寫組語函式
@@ -129,31 +132,33 @@ blit、ANI 解碼，見 `src/gfx/blittile.c`、`src/gfx/blitspr.c`、`src/anim/a
 
 ## 字串與位址引用鐵則
 
-### E-2：Watcom 9.5a string-pool 不跨 `.obj` boundary dedup
+### E-2：字串常數的份數
 
-Watcom 9.5a 編譯每個 `.obj` 時內部會 dedup string literals，但**不跨 `.obj` 去重**。同一
-字串若在多個 `.obj` 用到，binary 中會有多份 copy。`src/` 對應做法：每個 fd2 `.obj` source
-各自 emit 自己的字串 literal，不做整個 source-tree 的全域字串 pool；vendor `.obj` 的多 copy
-字串由 `link_vendor` 自動帶入，FD2 source 不重新 declare。
+兩個編譯器對重複的字串常數處理不同（`../original_compiler.md`「字串常數的份數」，小型測試由 `tools/compiler_id/test_compiler_id.py` 固定）：
 
-FD2.LE 觀察到的 cross-`.obj` 多 copy 字串：
+- **WPP386**（原版與重建版遊戲檔的編譯器）不合併：同一個模組、甚至同一個函式裡，同一個字串每用一次就存一份。
+- **WCC386**（`ail/dllload.c`）在同一個 `.obj` 內只存一份，但**不跨 `.obj` 去重**。
 
-| 字串                                         | 位址                        | 所在 `.obj`                                    |
+所以原版的資料區有多份相同的字串。`src/` 對應做法：每個使用處各寫自己的字串 literal，不做整個 source-tree 的全域字串 pool，
+也不為了省空間把重複的 literal 改成共用的具名全域；vendor `.obj` 的多 copy 字串由 `link_vendor` 自動帶入，FD2 source 不重新 declare。
+
+FD2.LE 觀察到的多 copy 字串：
+
+| 字串                                         | 位址                        | 來源                                           |
 | -------------------------------------------- | --------------------------- | ---------------------------------------------- |
 | `"Out of timer handles\n"`                   | 0x5128c + 0x51580           | install_driver.OBJ + mdi_driver_setup.OBJ      |
 | `"Unrecognized digital audio file type\n"`   | 0x51428 + 0x5146d           | allocate_file_sample.OBJ + set_sample_file.OBJ |
-| `" Out of Memory !!!\n"`                     | 0x50004 + 0x50023 + 0x50037 | 3 個 fd2 `.obj` copy                           |
+| `" Out of Memory !!!\n"`                     | 0x50004 + 0x50023 + 0x50037 | 同一個遊戲函式 `fd2_load_save_and_init_engine` 的三處使用（0x10051、0x101B9、0x102E9） |
+| `"rb"`、`"FD2.SAV"`、`"FDICON.B24"` 等      | 見 `../original_compiler.md` | 遊戲函式每次 `fopen` 各一份                    |
 
 ### E-3：Sub-string anchor（指向字串內部 offset 的指標）
 
-caller 有時以指向 string item 內部 offset 的指標引用子字串（非從 item start），典型例：
+Ghidra 的一個 string item 有時涵蓋相鄰的幾個字串常數，caller 的引用就落在 item 內部的 offset（非 item start），典型例：
 
-- `"FD2.SAV\0rb\0"` 的 `"rb\0"` 部分（fopen mode）被另外當 mode 字串 PUSH
-- `"IO_ADDR\0IRQ\0"` 的 `"IRQ\0"` 部分被 strnicmp 取來當 INI key 比對
+- `"FD2.SAV\0rb\0"` 的 `"rb\0"` 部分（fopen mode）被另外當 mode 字串 PUSH：它們是相鄰的兩個 literal
+- `"IO_ADDR\0IRQ\0"` 的 `"IRQ\0"` 部分被 strnicmp 取來當 INI key 比對（AIL 的 vendor 模組）
 
-`src/` 一律把這類引用寫成 `(parent_string + offset)`，或直接寫該子字串的 literal（Watcom
-9.5a 的 `.obj` 內部 string-pool dedup 會使其指向相同的字串末尾）。不為子字串另 emit 獨立的
-named global。
+`src/` 直接寫該子字串自己的 literal，不為子字串另 emit 獨立的 named global。
 
 ### E-3b：絕對位址引用一律改 symbol（禁 hardcoded immediate）
 
@@ -179,18 +184,16 @@ bit-cast 或 wlink ORDER。
 ### 相鄰性不變式（必守）
 
 **凡 reader 把多個相鄰 global 當 array 索引（`(&g0)[i]`）、或對相鄰 global 做 struct
-punning，一律 emit 成單一的真 array / struct，不可拆成多個 scalar。** 原因：未初始化的 global
-在 Watcom 是 tentative definition（編成 COMDEF/COMMON record 交給 linker 合併），linker
-**不保證這些 tentative scalar 的擺放順序與相鄰關係** —— 實測甚至是**反序**（wlink map 證實）。
-擺放順序也跟翻譯單元中宣告出現的順序有關：只調整 header 裡 extern 宣告的先後、不改任何名稱與定義，
-同一模組內未初始化全域的相對位置就會改變（同一個 header 內的宣告實測為反序擺放）。擺放也受翻譯單元中有哪些
-識別字影響：宣告順序完全不變、只在共用 header 多宣告一個無關的 typedef，實測就有 11 個未初始化全域在各自模組內換位；
-提早 include `<stddef.h>`（它宣告 `__threadid` 與幾個 `#pragma aux` 呼叫慣例）也一樣。所以 header 只要新增任何
-識別字（型別、struct 斷言、enum 常數），FD2.EXE 就不會逐 byte 不變，這類改動的關卡是 eqcheck（`../verification.md` 關卡表）。
-拆成獨立 scalar 後，reader 的 `[1]` / `[2]` 會讀到鄰居 global 的 garbage 指標。
+punning，一律 emit 成單一的真 array / struct，不可拆成多個 scalar。** 原因：各自獨立的 global 彼此相鄰，
+靠的是編譯器擺放未初始化全域的方式，語言不保證。兩個編譯器都把未初始化的全域定義在目的檔的 `_BSS`（不是交給 linker
+合併的 communal 變數），但順序不同：WPP386 依定義的先後排列，前面有什麼宣告都不影響；WCC386 不照定義的先後，
+而且順序隨前面的宣告改變（同樣五個全域，先以相反的順序宣告成 `extern` 就排成另一種順序）。實測是
+`tools/compiler_id/micro/bss.c`、`bssdecl.c`，由 `tools/compiler_id/test_compiler_id.py` 的 `Dosbox` 測試固定。
+以 WCC386 編譯的檔（`ail/dllload.c`）因此不能假設相鄰；遊戲檔以 WPP386 編譯，相鄰性取決於定義的順序，
+把被當成一體存取的資料宣告成一個 array / struct，才不會因為搬動定義而讓 reader 的 `[1]` / `[2]` 讀到鄰居 global。
 
 實證（炙焰刀施法平移 crash）：`fd2_animate_bg_zoom_transition_in` 用 `bg_layer[idx % 3]` 把
-三個 BG layer 指標當 `uint32[3]`。emit 成三個獨立 tentative scalar 後 wlink 反序擺放，
+三個 BG layer 指標當 `uint32[3]`。emit 成三個獨立 scalar、以 WCC386 編譯時被反序擺放，
 reader 讀到鄰居 garbage 指標 → 餵 `fd2_rle_blit_sprite` wild read → protected-mode fault。
 `src/` 因此把它 emit 成真 array `uint32 data_fd2_battle_special_cinematic_bg_layers[3];`
 （`src/anim/anicine.c`）。同理，28-byte `union REGS` INT scratch 必 emit 成單一 struct，不可
@@ -270,7 +273,7 @@ prev function 只做少量 header 工作（pre-PUSH 幾個常數當 args、推 f
 （`fd2_chapter_event_handler_18__ch7_captain_defeat` / `_20__ch10_dialog` /
 `_34__ch23_ai_ctrl` / `_36__ch24_cinematic`）。`src/` 把每個 header-only entry 各 emit 成一般
 C function；原版「prev 與 next 各自 PUSH 不同 frame_size 給 `__CHK`」的 prologue 差異在
-Layer 2 無關緊要 —— wcc386 會為每個 function 各自注入自己的 `__CHK` stack-probe prologue，
+Layer 2 無關緊要 —— 編譯器會為每個 function 各自注入自己的 `__CHK` stack-probe prologue，
 功能等價成立。body 內被其他 handler 借用的共用 entry point 一律 reproduce inline 在各
 consumer。實作見 `src/field/chevt1.c`（handler 18/20）與 `src/field/chevt2.c`（handler 34/36）。
 

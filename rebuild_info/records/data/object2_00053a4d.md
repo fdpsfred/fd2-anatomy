@@ -85,7 +85,7 @@ x、y 宣告成 `uint16` 是依資料檔的版面；程式只讀它們的低 byt
 - 0x53A59：載入 0x108D8-0x108EB、0x10157-0x1016A、0x10454-0x10462、0x10BAF-0x10BC2；解參考 0x10C8A-0x10C9B、0x10A62-0x10A86；釋放 0x10B24-0x10B32、0x10C01-0x10C0F。
 - 版面的斷言值取自 asm 的存取位移（上一節各欄位的依據），總長取自 0x8A3（`chapter_battle_setup`）與每筆的乘數 0x1A（0x10D6C、0x10BD4）、6（0x10C85、0x10A5B、0x10A97）、4（0x12E59、0x4DC2A）。
 - `pickups` 以格事件編號直接索引、`step_events` 以（編號 − 1）索引，asm 都沒有上限檢查（0x13A6B-0x13A7F、0x191C4-0x191D0）。格事件編號是 5 bit（最大 0x1F），超過 16（撿取）或 17（後續處理）就會讀到下一張表；實際資料中 33 張 tile map 的格事件編號最大是 12，所以出貨的資料不會越界。這是資料的性質，不需要常數或例外。
-- 記號值 `BATTLE_TILE_MAP_DIALOG_ONLY` 是 enum 常數（沒有負值成員，9.5a 當無號）；它參與的比較在原版都是無號（`JBE`），號性不變。
+- 記號值 `BATTLE_TILE_MAP_DIALOG_ONLY` 是 enum 常數；它參與的比較在原版都是無號（`JBE`），src/ 的另一邊是轉成 `uint32` 的 `data_fd2_battle_tile_map_ptr`，也是無號比較。
 
 ### 改成指標後的讀取寫法（codegen 依據）
 

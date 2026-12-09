@@ -1,7 +1,7 @@
 # 重建 FD2.LE 的 wlink 連結設定
 
 `src/` 已可編譯連結成可玩的 FD2.EXE，是 ground truth。本文件是實際連結所用 `fd2.lnk`
-directive 與 `wcc386` 編譯旗標的唯一正典（`fd2.lnk` 由 `tools/fd2_build/build_fd2.py` 產生，
+directive 與編譯旗標的唯一正典（`fd2.lnk` 由 `tools/fd2_build/build_fd2.py` 產生，
 完整建置流程與實機 playtest 見 `../build_test/`）。連結用的 toolchain 是 Watcom 9.5a，與原
 binary 同版，避免引入 `_iobuf` layout 等 ABI 差異。
 
@@ -43,7 +43,7 @@ option statics               # map 也列出 static 符號（標記 s），不�
 src-only 連結還身兼**神諭**：資料 / 函式沒補齊時它 link 不過，回報的 undefined symbol 就是
 「FD2.EXE 還缺哪些東西在 `src/`」的權威 worklist（以 linker 符號引用為準，比 name-grep 可靠）。
 
-## wcc386 編譯旗標（實測）
+## 編譯旗標（實測）
 
 `src/` 每個 `.c` 都用同一組旗標編譯。建置工具支援兩支編譯器（WCC386 與 WPP386），每個檔用哪一支由 `tools/fd2_build/build_fd2.py` 的 `FILE_CC` 與 `DEFAULT_CC` 決定，兩支的旗標（`CC_CF`）各自透過同名的環境變數 `WCC386`、`WPP386` 傳入；遊戲檔都是 WPP386（原版的遊戲函式是 C++ 編譯器的輸出），兩組旗標相同。唯一的例外是 `ail/dllload.c`：它用 WCC386，命令列上另加 `-4s`（原版的這個模組是音效程式庫隨附、另外編譯的 `DLLLOAD.C`，見 `../original_compiler.md`「音效程式庫的 `DLLLOAD.C` 模組」；表在 `tools/fd2_build/build_fd2.py` 的 `FILE_CF`）：
 
@@ -69,9 +69,9 @@ wpp386 -bt=dos4g          # build target = DOS/4G（LE format）
   （低於 `_STACKLOW`、SS 同 flat selector）上呼叫，帶探測必誤發 "Stack Overflow!" 終止
   （CLIB3S 的 SS 逃生門在 flat model 下永不生效）。手寫組語函式的組語版也以
   `#pragma off/on (check_stack)` 包住、沒有探測（見下）。
-- **math intrinsic 必須停用**。`math.h` 預設 `#pragma intrinsic` 標記 sqrt/sin/cos 等，
-  wcc386（`-fpi` 與 `-fpi87` 皆然）會對它們 emit `IF@D*` helper call、把引數留在 ST(0) 跨
-  call 邊界。原版遊戲碼一律呼叫 CRT `sqrt` / `sin` / `cos` named 真函數（引數走堆疊、double 以
+- **math 函式以具名的 CRT 函式呼叫**。`math.h` 預設 `#pragma intrinsic` 標記 sqrt/sin/cos 等。
+  WPP386 不受它影響，照樣呼叫具名函式；C 編譯器 WCC386（`-fpi` 與 `-fpi87` 皆然）會對它們 emit `IF@D*` helper call、把引數留在 ST(0) 跨
+  call 邊界（兩個編譯器的實測見 `../equivalence/rules.md`「math intrinsic 呼叫形式」）。原版遊戲碼一律呼叫 CRT `sqrt` / `sin` / `cos` named 真函數（引數走堆疊、double 以
   EDX:EAX 回傳；遊戲碼對 `IF@*` intrinsic stub 零直接 xref）。8 個 `IF@*` stub 中只有 `IF@SQRT`
   與 `IF@DABS` 真正 0 xref；其餘六個（`IF@SIN` / `IF@COS` / `IF@TAN` / `IF@LOG` / `IF@LOG10` /
   `IF@LOG2`）各帶 1 個來自同 module stack-arg sibling wrapper 的 xref，其中 `sin` / `cos` wrapper
@@ -79,8 +79,8 @@ wpp386 -bt=dos4g          # build target = DOS/4G（LE format）
   xref、不執行）。`IF@SQRT`（`MOV AL,3` header，fall-through 進 `__@DSQRT` 的 FTST/FSTSW/SAHF
   負數檢查）是原版從未執行的指令路徑（兩段皆 0 xref），在 86Box-macOS dynarec
   上會誤執行（sqrt 回傳 0.0 -> 白光柱 remap count 變 0 -> runaway page fault，見
-  `../build_test/playtest_bugs.md` F 類）。重建以在 `#include <math.h>` 前定義
-  `__NO_MATH_OPS` 對齊（`src/gfx/rndscene.c`、`src/spell/spellcin.c`、`src/anim/anisummn.c`）。
+  `../build_test/playtest_bugs.md` F 類）。src/ 在 `#include <math.h>` 前定義
+  `__NO_MATH_OPS`，讓這些檔交給 WCC386 時也走具名呼叫（`src/gfx/rndscene.c`、`src/spell/spellcin.c`、`src/anim/anisummn.c`）。
 - **`FD2_PORTABLE_C` 預設不定義**。src/ 中有兩份實作的手寫組語函式預設編成整個本體寫成
   `#pragma aux` 的組語版，執行的指令與原版逐條相同、沒有 `__CHK` 探測（ADR 0001，建置時由
   組語逐條比對關卡檢查）；加 `-DFD2_PORTABLE_C` 改編可攜 C 版，只用在不跑關卡的 C 版建置
@@ -121,7 +121,7 @@ wlink 自動把所有 `FAR_DATA` class segment group 起來變成獨立 LE objec
 | 來自 binary | 證據 |
 |---|---|
 | Object 2 頂端 `0x556B0` 同時是 ESP 初值與 cmdline_buffer `[0x546B0..0x556AF]` 上限 | stack 區大小 = 0x556B0 - 0x546B0 = 0x1000 = 4 KB |
-| Object 2 virtual_size 22192 = 16384 file image + 5808 byte zero-fill | 5808 byte = BSS (1712 B) + stack (4096 B) |
+| Object 2 virtual_size 22192 = 16384 file image + 5808 byte zero-fill | 5808 byte = `_BSS` 落在 file image 之外的後段 (1712 B) + stack (4096 B)；`_BSS` 全長 3268 B，見 `le_layout.md` |
 
 Watcom dos4g 預設 stack 是 8K；FD2 比預設小，所以一定有顯式 `option stack=4K`（或 `=4096` /
 `=0x1000`，三者等效）。註：src-only Layer-2 建置不顯式下 `option stack`，讓 linker 用預設值；
@@ -154,8 +154,8 @@ binding。
 
 - **`option map=`、`option statics`**：無證據可推；map 只是文字輸出，不影響 LE binary（實測：加不加 map、加不加
   `statics`，FD2.EXE 與 FD2RP.EXE 都逐 byte 相同）。重建的 `fd2.lnk` 仍一律下這兩個 directive：組語逐條比對關卡
-  （`tools/asm_align/`）以 map 解析重建版的符號，`statics` 讓 map 也列出 wcc386 寫進 `.obj` 的 static 符號（行首位址後
-  標記 `s`），組語版引用 static 時才能與原版同名比對；map 也供 BSS/COMDEF layout 檢查。
+  （`tools/asm_align/`）以 map 解析重建版的符號，`statics` 讓 map 也列出編譯器寫進 `.obj` 的 static 符號（行首位址後
+  標記 `s`），組語版引用 static 時才能與原版同名比對；map 也供 `_BSS` 的 layout 檢查。
 - **`option dosseg`**：16-bit MSC DOSSEG 相容 directive，對 32-bit flat 模型無意義。
 - **`runtime windows xxx`**：LE 是 DOS protected mode，不是 Windows VxD / NT。
 

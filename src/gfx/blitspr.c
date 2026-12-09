@@ -746,7 +746,7 @@ void fd2_scroll_buffer_block_with_wrap(uint32 wrap_param, void *dst_buf,
  * AL = pixel on entry and on return, ESI = stream cursor, advanced by
  * LODSB by 0, 1 or 2 bytes per call. The callers keep AX and ESI live
  * across every call of the image, which is why the four functions are
- * converted to assembly as one group. wcc386 9.5a cannot produce this
+ * converted to assembly as one group. WPP386 9.5a cannot produce this
  * interface or the LODSB body from portable C, and the instruction
  * count is part of the drawing time of every dialog and panel. So the
  * default build keeps the whole body as #pragma aux inline assembly
@@ -1495,7 +1495,7 @@ void fd2_blit_buffer_with_per_row_offset(uint32 src_buf, uint32 *dst_buf,
  * / POPAD around the whole body, LODSW for the two header words, the
  * width kept in BP, a LOOP per pixel, and the decoder called with its
  * state in AX and its stream cursor in ESI, both live across every call.
- * wcc386 9.5a cannot produce that body from portable C, and the
+ * WPP386 9.5a cannot produce that body from portable C, and the
  * instruction count is part of the drawing time. So the default build
  * keeps the whole body as #pragma aux inline assembly that executes the
  * original's instructions one for one, with no stack probe; the portable
@@ -1601,7 +1601,7 @@ void fd2_blit_sprite_with_decoded_pixels(uint32 dst, uint32 sprite_hdr, uint32 s
  * / POPAD around the whole body, LODSW for the two header words, the
  * width kept in BP, a LOOP per pixel, and the decoder called with its
  * state in AX and its stream cursor in ESI, both live across every call.
- * wcc386 9.5a cannot produce that body from portable C, and the
+ * WPP386 9.5a cannot produce that body from portable C, and the
  * instruction count is part of the drawing time. So the default build
  * keeps the whole body as #pragma aux inline assembly that executes the
  * original's instructions one for one, with no stack probe; the portable
@@ -1705,7 +1705,7 @@ void fd2_dialog_sprite_blit_normal(uint32 dst, uint32 sprite_hdr, uint32 stride)
  * / POPAD around the whole body, LODSW for the two header words, the
  * width kept in BP, a LOOP per pixel, and the decoder called with its
  * state in AX and its stream cursor in ESI, both live across every call.
- * wcc386 9.5a cannot produce that body from portable C, and the
+ * WPP386 9.5a cannot produce that body from portable C, and the
  * instruction count is part of the drawing time. So the default build
  * keeps the whole body as #pragma aux inline assembly that executes the
  * original's instructions one for one, with no stack probe; the portable

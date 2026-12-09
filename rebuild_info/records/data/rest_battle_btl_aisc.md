@@ -41,9 +41,9 @@
 ## 型別、長度、邊界與依據
 
 - 新增的 `enum ai_action_score` 成員都只用在 `int` 區域變數的指定（`MOV dword ptr [ESP+0x8],imm`、`MOV EAX,imm`）與 `ADD EDI,imm` 的加法上，沒有比較，常數換名不影響號性；值 3～0x18 都放得下 Ghidra 現有 1 byte 的 `/fd2/battle/ai_action_score`（已以 get_enum_values 確認大小 1 byte）。這個 enum 沒有註明在任何欄位、全域或參數上，不必改大小。
-- `AI_PHYSICAL_NEGLIGIBLE_DAMAGE`：0x1458C 的比較是有號（`JLE`），src/ 的 `raw_dmg <= 2`（`int raw_dmg`）改寫後寫成 `raw_dmg <= (int)AI_PHYSICAL_NEGLIGIBLE_DAMAGE`（`src_conventions.md`「enum 常數用在有號比較時要轉型」）。新 enum 沒有註明在任何宣告上。
+- `AI_PHYSICAL_NEGLIGIBLE_DAMAGE`：0x1458C 的比較是有號（`JLE`），src/ 寫成 `raw_dmg <= (int)AI_PHYSICAL_NEGLIGIBLE_DAMAGE`（`int raw_dmg`）；這個 `(int)` 不影響指令（`src_conventions.md`「enum 常數在兩種用法要寫成 `(int)常數`」）。新 enum 沒有註明在任何宣告上。
 - `team_filter` 區域變數：dword 堆疊槽（0x14250、0x1431D 以 `MOV dword ptr` 寫、0x14430 以 dword 推入），維持 `uint32`。
-- `RANGE_CODE_STRAIGHT_BASE`：原版 0x15735、0x15795 是 MOVZX 後的 32 位元有號 `JLE`，但 HEAD 的重建版是 byte 無號比較（`uint8` 運算元與字面值 0x0F／0x10 比較，編譯器縮成 byte 比較）。9.5a 把 `RANGE_CODE_STRAIGHT_BASE` 當無號（`src_conventions.md`「enum 常數用在有號比較時要轉型」），與 `uint8` 比較時仍是無號、值 0～0xFF 全在範圍內，所以不加轉型時重建版的指令不變；這裡不套用「有號比較要轉型」的規則，因為要保持的是 HEAD 的無號指令，不是原版的有號跳躍。已以 Watcom 9.5a 單檔試編確認：HEAD 的 btl_aisc.c 與套用全部清單（第 5 項不加轉型）後的 btl_aisc.c 以 WDISASM 反組譯的清單逐行相同（868 行，`Code size: 2719` 兩邊相同；0x5E6、0x5F8 `cmp al,0fH`，0x65E `cmp byte ptr +10H[ebx],10H`）。0x1579C 是減法，不轉型。
+- `RANGE_CODE_STRAIGHT_BASE`：原版 0x15735、0x15795 是 MOVZX 後的 32 位元有號 `JLE`。src/ 兩處都寫成 `(int)aim_range > RANGE_CODE_STRAIGHT_BASE - 1`，左邊轉成 `int`，常數不加轉型。0x1579C 是減法，寫成 `(int)aim_range - RANGE_CODE_STRAIGHT_BASE`，常數不轉型。
 - `runtime_char` 欄位：`char_id`、`ai_class`、`status_turns[]` 以 `MOVZX ... byte ptr`（0x15BB7、0x15CEB、0x15D22、0x15D55）或 `TEST byte ptr`（0x15C53）讀，`hp_current`、`hp_max` 以 `MOVZX ... word ptr`（0x15C0E、0x15C81、0x15C89）讀，與 src/include/common.h 的宣告寬度相同。
 - 本單位沒有全域，「## 全域型別」一節省略。
 

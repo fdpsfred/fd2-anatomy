@@ -31,7 +31,7 @@
 
 ## 型別、長度、邊界與依據
 
-- `fd2_blit_indexed_sprite_rle` 的原型（`src/include/gfx.h`：`uint32 dst, uint32 dst_pitch, uint32 sheet, uint32 sprite_idx`）不改。第 1 個參數全部以 `PUSH imm32`（`68 xx xx 0a 00`）傳入，例如 0x2F4ED、0x1FF9E；`PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, x, y)` 是無號 enum 常數的整數常數運算式，摺成相同的 32 位元立即數，傳給 `uint32` 參數，沒有比較，不涉及號性。
+- `fd2_blit_indexed_sprite_rle` 的原型（`src/include/gfx.h`：`uint32 dst, uint32 dst_pitch, uint32 sheet, uint32 sprite_idx`）不改。第 1 個參數全部以 `PUSH imm32`（`68 xx xx 0a 00`）傳入，例如 0x2F4ED、0x1FF9E；`PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, x, y)` 是 enum 常數的整數常數運算式，摺成相同的 32 位元立即數，傳給 `uint32` 參數，沒有比較，不涉及號性。
 - 本單位沒有全域、沒有 struct、沒有新的 enum，所以省略「全域型別」一節；範圍內也沒有 Ghidra 標籤、沒有名稱的位址或沒有 fixup 支持的引用（「## Ghidra 標籤」表因此是空的）。
 
 ## 後續事項

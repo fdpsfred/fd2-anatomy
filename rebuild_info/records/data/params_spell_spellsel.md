@@ -18,7 +18,7 @@ enum spell_list_highlight {
 
 - 參數意義：callee 迴圈以 ESI 為格索引，從 0 起（0x1CF11 `XOR ESI,ESI`），每格前進 1（0x1CFA3 `INC ESI`），到 `fd2_build_usable_spell_list` 的回傳筆數為止（0x1CF0D 存入、0x1CFA4 `CMP ESI,[ESP+0x20]`／0x1CFA8 `JGE`）。每格先載入一般文字色 0xCD（0x1CFD7），0x1CFDC `CMP ESI,[ESP+0x3C]`（入口 +8，第 2 個參數）相等時才改成選取色 0xC9（0x1CFE6）。格索引不會是 −1，所以傳 −1 等於「沒有任何一格以選取色畫」。這是一個哨兵值，不是一般數值，具名。
 - 兩個呼叫點：`fd2_open_char_status_screen` 0x17C3E `PUSH -0x1`，接著 0x17C40 推入角色索引、0x17C44 `CALL 0x1CEED`（狀態畫面的唯讀法術清單）；`fd2_spell_selection_menu_main` 0x1D086 `PUSH -0x1`，0x1D088 推入施法者索引、0x1D08F `CALL 0x1CEED`（滑入動畫前畫進合成緩衝區的靜態清單）。兩筆的第 1 階段說明同義，同一組。第三個呼叫者 `fd2_spell_select_input_loop` 傳的是游標全域 `data_fd2_ui_menu_cursor_idx`，不是立即數，不在本單位。
-- 寫成 enum 的負值成員，沿用 `BGM_TRACK_STOP = -1`、`TILE_ANIM_FRAME_NOT_FORCED = -1` 的做法；enum 有負值成員時 9.5a 把它當有號 int，不必寫 0xFFFFFFFF。參數是 `uint32`，傳入時寫成 `(uint32)SPELL_LIST_NO_HIGHLIGHT`，與 `(uint32)TILE_ANIM_FRAME_NOT_FORCED` 的寫法一致；值仍是 0xFFFFFFFF，`PUSH -0x1` 不變。
+- 寫成 enum 的負值成員，沿用 `BGM_TRACK_STOP = -1`、`TILE_ANIM_FRAME_NOT_FORCED = -1` 的做法，不寫 0xFFFFFFFF。參數是 `uint32`，傳入時寫成 `(uint32)SPELL_LIST_NO_HIGHLIGHT`，與 `(uint32)TILE_ANIM_FRAME_NOT_FORCED` 的寫法一致；值仍是 0xFFFFFFFF，`PUSH -0x1` 不變。
 - 參數本身平常存的是游標索引（0 以上），只有這一個哨兵，所以不在參數宣告加 `/* enum spell_list_highlight */`，與 `CHAPTER_EVENT_HANDLER_NONE` 的做法相同；Ghidra 的參數型別不改。
 
 ## 型別、長度、邊界與依據

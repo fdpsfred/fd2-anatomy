@@ -44,7 +44,7 @@ enum cutscene_lift {
 
 **5. 方向值（沿用 `enum facing`，`src/include/common.h`）。** 方向陣列的元素在步行時 0x13897-0x1389A 原樣寫進 `runtime_char.facing`，所以它就是面向值；提交位置時 0x1397D-0x13983 為 0 則 0x13985 y 加 1，0x13937 `CMP EDX,0x1` 則 0x1393C x 減 1，0x13940 `CMP EDX,0x3` 則 0x13945 x 加 1，其餘 0x13949 y 減 1。與 `FACING_DOWN` 0、`FACING_LEFT` 1、`FACING_RIGHT` 3 一致，寫這三個名稱（0 的比較是 `TEST`，沒有立即數紀錄，只改 src/ 文字）。
 
-**6. 對話結果（沿用 `enum dialog_prompt_result` 的 `DIALOG_PROMPT_CANCELLED`，`src/include/dialog.h`；處理編排者轉交的 rest_dialog_dialog 交出事項）。** 0x2CC71 `CALL 0x19953`（fd2_text_dialog_typewriter_loop）、0x2CC76 `MOV EBX,EAX`，中間兩個呼叫不動 EBX，0x2CC8C `CMP EBX,-0x1`／0x2CC8F JZ 跳到 0x2CCCC 不存檔；0x2D118 `CALL 0x19953`、0x2D11D `MOV EBX,EAX`，0x2D12F `CMP EBX,-0x1`／0x2D132 JZ 跳到 0x2D189 回傳 0。兩筆比較的都是該函式的回傳值，−1 就是它的取消結果（rest_dialog_dialog 設計第 10 項：0x19DC1 回傳 −1）。寫 `DIALOG_PROMPT_CANCELLED`；該 enum 有負值成員，是有號 `int`，相等比較不影響號性。本單位只有與 −1 的比較，沒有與 1 的比較。
+**6. 對話結果（沿用 `enum dialog_prompt_result` 的 `DIALOG_PROMPT_CANCELLED`，`src/include/dialog.h`；處理編排者轉交的 rest_dialog_dialog 交出事項）。** 0x2CC71 `CALL 0x19953`（fd2_text_dialog_typewriter_loop）、0x2CC76 `MOV EBX,EAX`，中間兩個呼叫不動 EBX，0x2CC8C `CMP EBX,-0x1`／0x2CC8F JZ 跳到 0x2CCCC 不存檔；0x2D118 `CALL 0x19953`、0x2D11D `MOV EBX,EAX`，0x2D12F `CMP EBX,-0x1`／0x2D132 JZ 跳到 0x2D189 回傳 0。兩筆比較的都是該函式的回傳值，−1 就是它的取消結果（rest_dialog_dialog 設計第 10 項：0x19DC1 回傳 −1）。寫 `DIALOG_PROMPT_CANCELLED`；兩筆都是相等比較，號性不影響指令。本單位只有與 −1 的比較，沒有與 1 的比較。
 
 **7. 招募畫面的人數門檻（新增 `enum recruit_party_threshold`，`src/include/ui_menu.h`）。** 0x2D13D `CMP [0x53C03],0x1b`／JGE：章節 < `CH28` 時 0x2D146 `CMP dword ptr [0x53BFB],0x10`／0x2D14D JG，隊伍人數（`data_fd2_shared_menu_party_member_count`）有號大於 0x10 就跳到 0x2D161 進 fd2_run_recruitment_or_branch_screen；章節 >= `CH28` 時 0x2D158 `CMP ...,0x14`／0x2D15F JLE，不大於 0x14 就跳到 0x2D182 不進招募畫面。招募畫面本身也以同一個章節分界選人數：0x318BE `MOV EBP,0xf`，0x318D7 `CMP [0x53C03],0x1a`／JLE，否則 0x318E0 `MOV EBP,0x13`，0x31A68 `CMP EAX,EBP` 選滿這個數才結束（ui_menu.h 已有的 `RECRUIT_SELECT_COUNT` 0x0F、`RECRUIT_SELECT_COUNT_CH28` 0x13）。兩個門檻是同一個規則的另一半（隊伍超過它才要挑人）。門檻比必選人數多 1 的那一位是名冊第 0 人：fd2_count_selected_chars（0x320CE）在 0x320E4-0x320EB 只掃選取狀態第 0 格到「人數 − 2」格；fd2_reorder_party_by_selection（0x320FC）在 0x3210E `MOV ESI,0x1` 從名冊第 1 筆開始寫回，0x3214D-0x32170 把選取狀態第 i 格對應到暫存名冊第 i+1 人（`(i+1) × 0x50`），名冊第 0 筆不被覆寫。所以招募格子只列名冊第 1 人起的成員，名冊第 0 人不在格子上、一定出戰；隊伍人數大於「必選人數 + 1」時才需要挑人。門檻因此寫成 `RECRUIT_SELECT_COUNT + 1`／`RECRUIT_SELECT_COUNT_CH28 + 1`（值 0x10、0x14 與 asm 相同；兩個名稱是 HEAD 的 ui_menu.h 中、定義在 `/* ---- globals ---- */` 之前的 `enum recruit_select_count` 成員，rest_ui_menu_promote 只改它的註解、不改名），新增於同一個 header、緊接在全域段之前：
 
@@ -78,14 +78,14 @@ enum town_debug_bgm {
 
 ## 型別、長度、邊界與依據
 
-- 所有新增的 enum 都沒有負值成員，9.5a 把它們的常數當無號。用在有號比較的地方加轉型（`src_conventions.md`「enum 常數用在有號比較時要轉型」）：
+- 用在有號比較的地方，src/ 寫成帶 `(int)` 轉型的形式；常數的 `(int)` 不影響指令（`src_conventions.md`「enum 常數在兩種用法要寫成 `(int)常數`」）：
   - 0x13913 `CMP EAX,0x7`／JGE（有號）：`frame_iter < (int)(WALK_STEP_FRAME_COUNT + 1)`（`frame_iter` 是 uint8，提升為 int）。
   - 0x2D146／0x2D14D JG 與 0x2D158／0x2D15F JLE（有號）：`(int)data_fd2_shared_menu_party_member_count > (int)RECRUIT_PARTY_THRESHOLD` 與 `> (int)RECRUIT_PARTY_THRESHOLD_CH28`。
-  - 0x13820 `MOVZX EDX,[ESP+0x4c]`（step_iter）、0x13825 `MOVZX EAX,[ESP+0x54]`（0x136C7 寫回的低 7 位元）、0x1382A `CMP EDX,EAX`／0x1382C JL（有號）：`step_iter < (int)(walk_count_or_flags & CUTSCENE_GROUP_FRAMES_MASK)`。uint8 與無號 enum 常數做 `&` 的結果是 unsigned int，不轉型時 step_iter 提升成 int 後與它做無號比較，條件跳躍會變成 JB；值域非負不能保證 codegen 不變，所以必須轉型。
+  - 0x13820 `MOVZX EDX,[ESP+0x4c]`（step_iter）、0x13825 `MOVZX EAX,[ESP+0x54]`（0x136C7 寫回的低 7 位元）、0x1382A `CMP EDX,EAX`／0x1382C JL（有號）：`step_iter < (int)(walk_count_or_flags & CUTSCENE_GROUP_FRAMES_MASK)`，遮罩的結果整個轉成 `int` 再比較。
 - 不需要轉型的：
-  - 相等比較：`dir == FACING_DOWN`／`FACING_LEFT`／`FACING_RIGHT`（uint8，0x13981 TEST、0x13937、0x13940），`debug_bgm_idx == TOWN_DEBUG_BGM_TRACK_COUNT`（uint8，0x2CE5B），`== DIALOG_PROMPT_CANCELLED`、`!= DIALOG_PROMPT_CANCELLED`（有號 int 與有號 enum）。
+  - 相等比較：`dir == FACING_DOWN`／`FACING_LEFT`／`FACING_RIGHT`（uint8，0x13981 TEST、0x13937、0x13940），`debug_bgm_idx == TOWN_DEBUG_BGM_TRACK_COUNT`（uint8，0x2CE5B），`== DIALOG_PROMPT_CANCELLED`、`!= DIALOG_PROMPT_CANCELLED`（與 `int` 的對話結果比較）。
   - 位元運算後與 0 的相等比較：`(walk_count_or_flags & CUTSCENE_GROUP_NO_WALK) == 0`（0x136BC TEST／0x136C1 JZ）、`(walk_count_or_flags & CUTSCENE_GROUP_FRAMES_MASK) == 0`（0x136C7 AND 後的零判斷），相等比較不受號性影響。
-  - 位址與指標運算：`script_ptr + CUTSCENE_SCRIPT_HEADER_SIZE`、`pPair += CUTSCENE_GROUP_HEADER_SIZE`、`pPair += CUTSCENE_PAIR_SIZE`，`saved_buf - CUTSCENE_LIFT_ROWS * WORK_AREA_PITCH`（int 減無號常數 0x1560，結果轉成 `uint8 *`，位元與原本相同，0x13730 `LEA EBX,[EDI-0x1560]`）。
+  - 位址與指標運算：`script_ptr + CUTSCENE_SCRIPT_HEADER_SIZE`、`pPair += CUTSCENE_GROUP_HEADER_SIZE`、`pPair += CUTSCENE_PAIR_SIZE`，`saved_buf - CUTSCENE_LIFT_ROWS * WORK_AREA_PITCH`（減去常數 0x1560，結果轉成 `uint8 *`，0x13730 `LEA EBX,[EDI-0x1560]`）。
   - 姿勢座標：`(int)(table[table_off] - SCREEN_HEIGHT / 2)` 先以無號相減再整體轉 `(int)`，之後 `* iVar2 / 10` 仍是有號 IMUL／IDIV（0x2D1F5、0x2D1FD）；`* SCALED_BLIT_FP_PIXEL` 與 `+ (SCREEN_HEIGHT / 2) * SCALED_BLIT_FP_PIXEL` 在有號除法之後，無號乘 0x80 與加 0x3200 的位元與原本相同（0x2D1FF SHL、0x2D202 ADD），最後整體轉 `(uint32)`；x 同（0x2D21F、0x2D222）。`(uint32)(SCALED_BLIT_FP_PIXEL - iVar2 * 9)` 位元同原本（0x2D1D2-0x2D1D7）。
 - 儲存註明：本單位沒有以新 enum 取值的欄位、全域、參數或回傳值，不加 `/* enum */` 註明；Ghidra 的新 enum 由 ghidra_apply.py 依 header 以放得下的最小大小建立在 /fd2/field、/fd2/ui_menu（`enum scaled_blit_fixed_point` 是 HEAD 已有的，不新建）。
 - 邊界：腳本的群組數、對數都是 uint8，對數上限 32（框架上兩個 32 byte 陣列，第 1 階段紀錄 S:0001369d:W 指出寫入前不檢查）；步行模式走格次數 0～0x7F；行走相位 1～6；轉向停留 1～0x7F 格。招募門檻比較的人數是 int32。姿勢縮放 i = 1～10，步長 0x77～0x26。除錯曲號 0～9。
@@ -182,7 +182,7 @@ src/ 的修改只新增 enum、把字面值換成同值的常數或常數運算�
    - 第 94 行 `                    } else if (dir == 3) {` → `                    } else if (dir == FACING_RIGHT) {`（0x13940）。
    - 第 102 行 `        } else if ((walk_count_or_flags & 0x7F) == 0) {` → `        } else if ((walk_count_or_flags & CUTSCENE_GROUP_FRAMES_MASK) == 0) {`（0x136C7）。
    - 第 118 行 `                            (uint8 *)(saved_buf - 0x1560);` → `                            (uint8 *)(saved_buf - CUTSCENE_LIFT_ROWS * WORK_AREA_PITCH);`（0x13730）。
-   - 第 139 行 `            for (step_iter = 0; step_iter < (walk_count_or_flags & 0x7F);` → `            for (step_iter = 0; step_iter < (int)(walk_count_or_flags & CUTSCENE_GROUP_FRAMES_MASK);`（0x13825，沒有立即數紀錄；0x1382A `CMP EDX,EAX`／0x1382C JL 是有號比較，要加 `(int)`，否則 uint8 與無號 enum 常數 `&` 的結果是 unsigned int，比較會變成 JB）。
+   - 第 139 行 `            for (step_iter = 0; step_iter < (walk_count_or_flags & 0x7F);` → `            for (step_iter = 0; step_iter < (int)(walk_count_or_flags & CUTSCENE_GROUP_FRAMES_MASK);`（0x13825，沒有立即數紀錄；0x1382A `CMP EDX,EAX`／0x1382C JL 是有號比較）。
 4. `src/field/chtrans.c` fd2_chapter_transition_menu：
    - 第 379 行 `                if (debug_bgm_idx == 10) {` → `                if (debug_bgm_idx == TOWN_DEBUG_BGM_TRACK_COUNT) {`（0x2CE5B）。
    - 第 431 行 `        if (dialog_result != -1 && data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_YES) {` → `        if (dialog_result != DIALOG_PROMPT_CANCELLED && data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_YES) {`（0x2CC8C）。

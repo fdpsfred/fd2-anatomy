@@ -28,7 +28,7 @@
 ## 型別、長度、邊界與依據
 
 - `loop_count` 是 dword：0x25A82 以 32 位元推入，AIL 端 0x4461C 以 dword 存、0x430FE 以 dword 讀；0x43101 只做 `TEST` 與相等判斷，0x43105 `LEA EBX,[EDX-1]` 遞減，沒有大小比較，號性無從由 asm 區分，維持 src/ 現有的 `uint32`。
-- `enum bgm_loop_count` 沒有負值成員，9.5a 把 `BGM_LOOP_FOREVER` 當無號常數；本設計只把它當引數傳給 `uint32` 參數，沒有任何比較，不涉及有號比較的轉型規則。
+- `enum bgm_loop_count` 的 `BGM_LOOP_FOREVER` 在本設計只當引數傳給 `uint32` 參數，沒有任何比較。
 - enum 沒有被註明的儲存位置，Ghidra 端由腳本以放得下的最小大小建立在 `/fd2/audio`。
 - `sfx_id` 的型別與邊界已由 `param_fd2_play_sfx_with_handle` 說明（0x25B84 與 −1 比較、0x25B8B-0x25B92 乘 4 加音效庫起點，不檢查上限），本設計不變。
 

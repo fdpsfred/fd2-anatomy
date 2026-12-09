@@ -6,12 +6,15 @@ their 8.3 names); the whole-source builds use the 3-character tags where() knows
     <out>/obj/<tag>/<stem>.obj      the object (absent when the compiler stopped on an error)
     <out>/log/<tag>/<stem>.txt      what the compiler printed
 
-CLI:  python compile.py src            both compilers of 9.5a on this checkout's src/ (tags CAS, PAS);
-                                       --versions 0ABC: of each named version (tags C?S, P?S)
+CLI:  python compile.py src            both compilers of 9.5a on this checkout's src/ under the small
+                                       memory model (tags KAS, QAS);
+                                       --versions 0ABC: of each named version (tags K?S, Q?S);
+                                       --compilers CP: both under the build's flags (C?S, P?S)
       python compile.py build          src/ as the build compiles it: each file with the build's
                                        compiler for it, build_fd2.file_cc (tag BAS)
       python compile.py options        both compilers of 9.5a on src/ under each option set of
-                                       OPTSETS (tags C01.., P01.., in workspace/compiler_id/opt/)
+                                       OPTSETS (tags K01.., Q01.., in workspace/compiler_id/opt/);
+                                       --compilers as for src
       python compile.py status         per tag: objects, files with errors
 """
 from __future__ import annotations
@@ -29,7 +32,13 @@ import dosbox_slots  # noqa: E402  (cid put tools/dosbox_slots on sys.path)
 
 # installed versions: letter used in tags -> directory next to the build's Watcom directory
 VERSIONS = {"0": "WATCOM_9.5", "A": "WATCOM_9.5a", "B": "WATCOM_9.5b", "C": "WATCOM_9.5c"}
-COMPILERS = {"C": "WCC386", "P": "WPP386"}
+# K and Q are the two compilers under the small memory model: the build's flags give the flat
+# model, under which WCC386 puts const data and the initial values of local arrays at the start
+# of _TEXT and refers to them by address, so that omf.functions cannot tell those bytes are data
+# and refuses the object. Whole-source comparisons of the two compilers therefore use K and Q; the two models
+# differ only in the ES loads in front of string instructions (memmodel.py).
+COMPILERS = {"C": "WCC386", "P": "WPP386", "K": "WCC386", "Q": "WPP386"}
+MODEL = {"K": ["-ms"], "Q": ["-ms"]}
 # tag letter of "each file with the build's compiler for it" (build_fd2.file_cc)
 BUILD_CC = "B"
 BUILD_VERSION = "A"
@@ -61,7 +70,7 @@ def installed_versions():
 
 
 def tag(compiler: str, version: str) -> str:
-    """compiler 'C'|'P'|'B' (BUILD_CC), version '0'|'A'|'B'|'C', then 'S' for src/."""
+    """compiler 'C'|'P'|'K'|'Q'|'B' (BUILD_CC), version '0'|'A'|'B'|'C', then 'S' for src/."""
     return compiler + version + "S"
 
 
@@ -140,11 +149,25 @@ def file_opts(rel: str):
     return build_fd2.file_cf(rel).split()
 
 
+def letter_opts(c: str, rel: str):
+    """The options on the command line of one source file under the compiler letter c: the
+    file's own, then the letter's memory model option (MODEL)."""
+    return file_opts(rel) + MODEL.get(c, [])
+
+
+def not_its_compiler(c: str, rel: str) -> bool:
+    """True when the build gives this source file to another compiler than the letter c's (a
+    vendor module of build_fd2.FILE_CC): such a file may fail to compile under c, and it holds
+    no game function."""
+    return build_fd2.FILE_CC.get(rel.replace("\\", "/"), COMPILERS[c]) != COMPILERS[c]
+
+
 def src_jobs(version: str, src: Path, compilers="CP"):
-    """The jobs that compile every file of src once per letter of compilers: 'C' and 'P' with
-    that compiler, BUILD_CC with the build's compiler for the file."""
+    """The jobs that compile every file of src once per letter of compilers: a letter of
+    COMPILERS with that compiler (K and Q with the small model's option), BUILD_CC with the
+    build's compiler for the file."""
     return [(tag(c, version), build_fd2.file_cc(rel) if c == BUILD_CC else COMPILERS[c], rel, stem,
-             file_opts(rel))
+             letter_opts(c, rel))
             for c in compilers for rel, stem in build_fd2.src_obj_list(src)]
 
 
@@ -176,15 +199,18 @@ def main() -> int:
     ap.add_argument("what", choices=["src", "build", "options", "status"])
     ap.add_argument("--versions", default=BUILD_VERSION,
                     help="src: letters of %s (default: %s)" % ("".join(VERSIONS), BUILD_VERSION))
+    ap.add_argument("--compilers", default="KQ", help="src, options: letters of %s (default: KQ)" % "".join(COMPILERS))
     ap.add_argument("--sets", default=None, help="options: comma-separated indices of OPTSETS (default: all)")
     a = ap.parse_args()
+    if not a.compilers or set(a.compilers) - set(COMPILERS):
+        raise SystemExit("--compilers: letters of %s" % "".join(COMPILERS))
     if a.what == "src":
         missing = [v for v in a.versions if v not in installed_versions()]
         if missing:
             raise SystemExit("not installed: %s" % " ".join(VERSIONS.get(v, v) for v in missing))
         ok = True
         for v in a.versions:
-            ok &= run(src_jobs(v, build_fd2.SRC), v, build_fd2.SRC, OUT)
+            ok &= run(src_jobs(v, build_fd2.SRC, a.compilers), v, build_fd2.SRC, OUT)
         return 0 if ok else 1
     if a.what == "build":
         return 0 if run(src_jobs(BUILD_VERSION, build_fd2.SRC, BUILD_CC), BUILD_VERSION,
@@ -192,8 +218,8 @@ def main() -> int:
     if a.what == "options":
         ok = True
         for k in ([int(x) for x in a.sets.split(",")] if a.sets else range(1, len(OPTSETS))):
-            jobs = [("%s%02d" % (c, k), COMPILERS[c], rel, stem, file_opts(rel) + OPTSETS[k])
-                    for c in "CP" for rel, stem in build_fd2.src_obj_list()]
+            jobs = [("%s%02d" % (c, k), COMPILERS[c], rel, stem, letter_opts(c, rel) + OPTSETS[k])
+                    for c in a.compilers for rel, stem in build_fd2.src_obj_list()]
             ok &= run(jobs, BUILD_VERSION, build_fd2.SRC, OPT)
         return 0 if ok else 1
     for base in (OUT, OPT):

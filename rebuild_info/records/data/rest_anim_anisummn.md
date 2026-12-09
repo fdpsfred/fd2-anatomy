@@ -44,7 +44,7 @@
 
 ## 型別、長度、邊界與依據
 
-- enum 的值都在 0～16，沒有負值成員；9.5a 把它的常數當成無號。與 `int` 迴圈變數、`int32` 畫格計數的比較在原版都是有號跳躍（例如 0x261C7 `JL`、0x26205 `JGE`、0x2623C `JGE`、0x26AFD 後的 0x26B04 `JGE`、0x26DC9 `JGE`、0x27444 `JGE`、0x2754E `JGE`、0x274F3 `JL`），所以比較一律寫成 `(int)常數`；相等比較（0x26970、0x27273）也寫 `(int)`，指令相同。`* SUMMON_VARIANT_B_FRAME_COUNT` 是乘法，運算元 `rng_val % 2` 已是 `uint32`，不加轉型；`= SUMMON_VARIANT_C_EXTRA_FIRST_SPRITE` 是寫進 uint8 的指定，不加轉型。
+- enum 的值都在 0～16。與 `int` 迴圈變數、`int32` 畫格計數的比較在原版都是有號跳躍（例如 0x261C7 `JL`、0x26205 `JGE`、0x2623C `JGE`、0x26AFD 後的 0x26B04 `JGE`、0x26DC9 `JGE`、0x27444 `JGE`、0x2754E `JGE`、0x274F3 `JL`），src/ 的比較一律寫成 `(int)常數`，相等比較（0x26970、0x27273）也寫 `(int)`；這個 `(int)` 不影響指令（`src_conventions.md`「enum 常數在兩種用法要寫成 `(int)常數`」）。`* SUMMON_VARIANT_B_FRAME_COUNT` 是乘法，運算元 `rng_val % 2` 已是 `uint32`，不加轉型；`= SUMMON_VARIANT_C_EXTRA_FIRST_SPRITE` 是寫進 uint8 的指定，不加轉型。
 - 陣列宣告換成常數不改變大小與排列：每個常數的值與原本的字面值相同。enum 常數值與原字面值相同，指令不變，FD2.EXE 應逐 byte 不變。
 - Ghidra：`summon_anim_layout` 是新 enum，沒有任何欄位、全域或參數以 `/* enum summon_anim_layout */` 註明，`ghidra_apply.py` 以放得下的最小大小（1 byte）在 `/fd2/anim` 建立，不需要手動項目。
 - 邊界：槽迴圈 `i` 從 0 到槽數 − 1；畫格計數可為負（錯開開始，0x26A3B-0x26A47 等寫入 −2×i），繪製條件是 0 ≤ 計數 < 畫格數。

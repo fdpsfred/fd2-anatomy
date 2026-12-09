@@ -30,7 +30,7 @@
 - `image_header` 大小 4：+0 與 +2 各一個 word（每個讀取者都是兩次 `LODSW`，或 0x15EB3/0x15EB9、0x15F2B/0x15F31 的 `MOVSX r32, word ptr [reg]`、`[reg+2]`），像素或命令串流從 +4 起（0x4EB99、0x2D63F 的 `+4`，以及 `LODSW` 兩次後的 ESI）。
 - 欄位號性 `uint16`：手寫組語的讀者都把它們當 16 位元計數，沒有有號運算——0x4E457/0x4E459 清 EAX 後 `LODSW` 是零擴展，之後 `SUB EBX,EAX`；0x4E9D2/0x4E9D5、0x4E8C6/0x4E8CC 把寬放進已清 0 的 ECX 低 16 位元當 `REP`/`LOOP` 次數；高度都以 `DEC DX`/`JNZ` 倒數（高度 0 會跑 0x10000 列）。只有兩個 C 編譯的讀者（fd2_blit_indexed_sprite_with_alloc 0x15EB3、0x15EB9，fd2_alloc_and_blit_indexed_sprite_chunk 0x15F2B、0x15F31）用 `MOVSX`：原本的 C 寫成有號 short，src/ 在這兩個函式寫 `(int16)` 轉型保留有號擴展（「套用」第 3、4 項）。實際資料的寬高都小於 0x8000（例如 0x140、0xC8、6、0x63），兩種號性的值相同。
 - `saved_screen_block_header` 版面不變（0、2、4，大小 8）。
-- `RUN_PIXEL_LITERAL_MAX`、`RUN_PIXEL_TAG_BASE`：與 uint8 的 `b` 做 `<=` 比較與減法；enum 沒有負值成員，在 9.5a 是無號常數，原版的比較是無號 `JA`（0x4E920），不需轉型。
+- `RUN_PIXEL_LITERAL_MAX`、`RUN_PIXEL_TAG_BASE`：與 uint8 的 `b` 做 `<=` 比較與減法；原版的比較是無號 `JA`（0x4E920），src/ 寫成 `b <= RUN_PIXEL_LITERAL_MAX`，常數不轉型。
 - `GLYPH_HEIGHT`、`GLYPH_WIDTH`、`GLYPH_IDX_SKIPPED`：存進 uint8 計數或與 uint32 欄位做相等比較，號性不影響指令。
 - `TINT_RAMP_COLOR_COUNT - 1`：uint8 的 `&` 遮罩，號性不影響指令。
 - `MONEY_DIGIT_HEIGHT` 用在有號比較（0x2D662 `JL`），寫 `(int)MONEY_DIGIT_HEIGHT`。

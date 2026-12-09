@@ -4,7 +4,7 @@
 
 ## Considered Options
 
-- **只用可攜 C**：可讀性最好，但 Watcom 9.5a 的兩個編譯器（WPP386、wcc386）從可攜 C 都產不出 `LODSB`／`STOSB`／`LOOP`，逐像素迴圈的指令數無法對齊。
+- **只用可攜 C**：可讀性最好，但 Watcom 9.5a 的兩個編譯器（WPP386、WCC386）從可攜 C 都產不出 `LODSB`／`STOSB`／`LOOP`，逐像素迴圈的指令數無法對齊。
 - **`memset`／`memcpy` 內建展開**：要加 `#pragma intrinsic` 才會展開；展開後 `memset` 是 `REP STOSW` 加 `ADC` 補奇數 byte，`memcpy` 是 `REP MOVSD` 加 `REP MOVSB` 收尾，另有 ES 存取還原與額外的 PUSH／POP，REP 前綴是 `F2`。指令數與字串重複次數都不等於原版的單一 `REP STOSB`／`REP MOVSB`。
 - **獨立 `.asm` 檔**：Watcom 9.5a（以及 9.5、9.5b、9.5c）沒有附組譯器；改用其他組譯器會讓建置工具鏈多出 Watcom 9.5a 以外的工具。
 - **由腳本從原版 bytes 產生 aux**：沒有實證可行，手寫的寫法已實證可行。

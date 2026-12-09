@@ -28,7 +28,7 @@
 - 不新增 struct、陣列或全域。新增三個 enum，都是運算式中的立即數，沒有儲存；本單位沒有全域。
 - `enum tile_attribute_layer`（battle.h）：0x80，Ghidra 端 1 byte。只用在 `&` 的位元測試（0x12B6B `TEST BL,0x80`），號性不影響指令。`tile_attribute.flags` 宣告行的 `/* enum tile_attribute_flag */` 不改。
 - `enum scaled_blit_fixed_point`（gfx.h）：最大值 0xA000，Ghidra 端 2 byte。成員都只用在運算式中：
-  - 有號運算：0x1F599、0x1F5A9、0x1F5B4、0x1F5C1 的 `IDIV` 與四處有號除以 0x80 → src/ 的除數一律寫 `(int)` 轉型（9.5a 把沒有負值成員的 enum 常數當無號，不轉型會變成無號除法）；0x1F64B、0x1F683 的 `JL`、0x2FC3F、0x2FC65 的 `JGE` 是有號比較 → 比較的常數也加 `(int)`（src_conventions.md「enum 常數用在有號比較時要轉型」）。
+  - 有號運算：0x1F599、0x1F5A9、0x1F5B4、0x1F5C1 的 `IDIV` 與四處有號除以 0x80 → src/ 的除數一律寫成 `(int)常數`；0x1F64B、0x1F683 的 `JL`、0x2FC3F、0x2FC65 的 `JGE` 是有號比較 → 比較的常數也寫成 `(int)常數`。這些 `(int)` 不影響指令（src_conventions.md「enum 常數在兩種用法要寫成 `(int)常數`」）。
   - 0x1F5CB、0x1F5D7 的加回與 0x1F655、0x1F689 的減去在 src/ 是 `uint32` 運算，無號與有號的結果相同，不必轉型。
 - `-(int)(BATTLE_VIEW_WIDTH / 2)` 等四個半寬、半高：先轉成 int 再取負，與原本的 `-0x9C`、`-0x60`、`-0xA0`、`-0x64` 型別與值都相同；`src_cx_fp + scale * …` 中 `scale` 是 `uint32`，乘積的低 32 bit 與 `IMUL` 相同。
 - `enum dimmed_tile_ramp`（gfx.h）：0x18，Ghidra 端 1 byte。`TINT_RAMP_COLOR_COUNT - 1` 與 `DIMMED_TILE_RAMP_FIRST_COLOR` 都用在 `&`、`+` 後整個轉 `uint8`，號性不影響結果。

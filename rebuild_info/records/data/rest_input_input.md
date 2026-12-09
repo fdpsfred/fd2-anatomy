@@ -18,10 +18,10 @@
    - 0x2D8A3 `MOV EBP,0xad430`：章節對話角落精靈的基準位址（0x2D8DD-0x2D8E3 加上角落位移後推給 `fd2_blit_sprite_with_stride_setup`），`PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 240, 169)`（0xD430 = 169 × 0x140 + 240）。
 6. **游標顯示模式 1：沿用 `CURSOR_OVERLAY_CURSOR_ONLY`（object2_000514ca 交給本單位）。** 0x115DC 讀 `data_fd2_battle_cursor_overlay_mode`，0x115E5 `CMP EAX,0x1`／`JLE` 不減，大於它才 0x115EA 減 1 得掃描距離。有號比較，常數寫成 `(int)CURSOR_OVERLAY_CURSOR_ONLY`。這筆是 `plain_value`、不在候選中，因本設計改了它的寫法而在「## 個別決定」認領。
 7. **保留字面的數值。**
-   - 動畫步進的 tick 門檻 2（0x16D15 `CMP EAX,0x2`／`JL`、0x2D913 `CMP ESI,0x2`／`JGE`）與 3（0x178CE，有號的大於），游標動畫的分頻 3（0x16D22 `CMP EDI,0x3`）：各函式自己的動畫節奏，只出現在一個比較中；都是有號比較，換成沒有負值成員的 enum 常數還要轉型，沒有好處。
+   - 動畫步進的 tick 門檻 2（0x16D15 `CMP EAX,0x2`／`JL`、0x2D913 `CMP ESI,0x2`／`JGE`）與 3（0x178CE，有號的大於），游標動畫的分頻 3（0x16D22 `CMP EDI,0x3`）：各函式自己的動畫節奏，只出現在一個比較中，都是有號比較。
    - 角落數 4（0x2D8ED `CMP ESI,0x4`／`JGE`）：區域陣列 `corner_offs[4]` 與 `data_fd2_ui_chapter_intro_dialog_corner_offset_table_b[4]` 的元素數，header 也以字面 4 宣告這張表，保留 `4`。
    - 迷你狀態面板左右的分界欄 7（0x18B96 `CMP dword ptr [0x53AB9],0x7`／0x18B9D `JGE` 選左側 0x8ED，否則右側 0x984）：只用在這一個比較的版面數值，有號比較，保留 `7`。
-8. **肖像眨眼的倒數：沿用 rest_dialog_dialog 的 `PORTRAIT_EYE_OPEN_RANDOM_STEPS`、`PORTRAIT_EYE_OPEN_BASE_STEPS`（dialog.h 的 `enum portrait_eye_blink_timing`）。** `fd2_wait_for_input_dialog_with_blink`：進入時 0x16C99 `CALL 0x4e893`（fd2_advance_rng_state）、0x16CA0 `MOV EBP,0x1e`、0x16CA8 `IDIV EBP`、0x16CAA `LEA EBP,[EDX+0x2]` 得倒數；每一步 0x16D84-0x16D89 取舊值遞減，舊值為 0 時 0x16D8B-0x16D8D `CALL 0x16559`（fd2_paint_portrait_to_dialog_area(3)） 畫閉眼幀並設旗標（0x16D95）；下一步看到旗標就 0x16D5F-0x16D61 `CALL 0x16559`（fd2_paint_portrait_to_dialog_area(0)） 畫睜眼幀，0x16D69-0x16D7A 以同樣的 `% 0x1E + 2` 重抽並清旗標。`fd2_wait_input_with_chapter_dialog_blink` 的重抽是同一套：0x2D953-0x2D955 `CALL 0x16559`（fd2_paint_portrait_to_dialog_area(0)）、0x2D95D-0x2D96E `% 0x1E + 2`、0x2D978-0x2D97D 遞減、0x2D97F-0x2D981 `CALL 0x16559`（fd2_paint_portrait_to_dialog_area(3)）。這和 rest_dialog_dialog 為 `fd2_text_dialog_typewriter_loop`（0x1997C-0x1998D）訂的眨眼倒數是同一件事，值也相同，所以這六筆（0x16CA0／0x16CAA、0x16D70／0x16D7A、0x2D964／0x2D96E）沿用那兩個名稱，不另訂。上一輪保留字面的理由（共用無號 enum 會把有號除法變成無號）不成立：除數寫成 `(int)PORTRAIT_EYE_OPEN_RANDOM_STEPS`，與 rest_dialog_dialog 在 dialog.c 的寫法相同。這個 enum 是 rest_dialog_dialog 整段插入 dialog.h 的一部分（該紀錄「## 套用」第 3 步），無法單獨照抄成「沒有才插入」的一段，所以 rest_dialog_dialog 是本單位的前置單位（「## 套用」開頭）。章節對話第一次的倒數（0x2D88F `CALL 0x4e893`、0x2D894 `MOV EDX,EAX`、0x2D896 `MOV ESI,0x32`、0x2D89B `SAR EDX,0x1f`、0x2D89E `IDIV ESI`、0x2D8A0 `LEA EDI,[EDX+0x8]`）存進的 EDI 就是 0x2D978-0x2D97D 遞減的同一個倒數，範圍 0x32、基數 8；rest_dialog_dialog 已在同一個 enum 加了 `CHAPTER_EYE_FIRST_OPEN_RANDOM_STEPS = 0x32`、`CHAPTER_EYE_FIRST_OPEN_BASE_STEPS = 8`（該紀錄設計第 9 項），本單位沿用：除數寫成 `(int)CHAPTER_EYE_FIRST_OPEN_RANDOM_STEPS`（0x2D89E 是有號 IDIV），基數寫 `CHAPTER_EYE_FIRST_OPEN_BASE_STEPS`。
+8. **肖像眨眼的倒數：沿用 rest_dialog_dialog 的 `PORTRAIT_EYE_OPEN_RANDOM_STEPS`、`PORTRAIT_EYE_OPEN_BASE_STEPS`（dialog.h 的 `enum portrait_eye_blink_timing`）。** `fd2_wait_for_input_dialog_with_blink`：進入時 0x16C99 `CALL 0x4e893`（fd2_advance_rng_state）、0x16CA0 `MOV EBP,0x1e`、0x16CA8 `IDIV EBP`、0x16CAA `LEA EBP,[EDX+0x2]` 得倒數；每一步 0x16D84-0x16D89 取舊值遞減，舊值為 0 時 0x16D8B-0x16D8D `CALL 0x16559`（fd2_paint_portrait_to_dialog_area(3)） 畫閉眼幀並設旗標（0x16D95）；下一步看到旗標就 0x16D5F-0x16D61 `CALL 0x16559`（fd2_paint_portrait_to_dialog_area(0)） 畫睜眼幀，0x16D69-0x16D7A 以同樣的 `% 0x1E + 2` 重抽並清旗標。`fd2_wait_input_with_chapter_dialog_blink` 的重抽是同一套：0x2D953-0x2D955 `CALL 0x16559`（fd2_paint_portrait_to_dialog_area(0)）、0x2D95D-0x2D96E `% 0x1E + 2`、0x2D978-0x2D97D 遞減、0x2D97F-0x2D981 `CALL 0x16559`（fd2_paint_portrait_to_dialog_area(3)）。這和 rest_dialog_dialog 為 `fd2_text_dialog_typewriter_loop`（0x1997C-0x1998D）訂的眨眼倒數是同一件事，值也相同，所以這六筆（0x16CA0／0x16CAA、0x16D70／0x16D7A、0x2D964／0x2D96E）沿用那兩個名稱，不另訂。除數寫成 `(int)PORTRAIT_EYE_OPEN_RANDOM_STEPS`，與 rest_dialog_dialog 在 dialog.c 的寫法相同。這個 enum 是 rest_dialog_dialog 整段插入 dialog.h 的一部分（該紀錄「## 套用」第 3 步），無法單獨照抄成「沒有才插入」的一段，所以 rest_dialog_dialog 是本單位的前置單位（「## 套用」開頭）。章節對話第一次的倒數（0x2D88F `CALL 0x4e893`、0x2D894 `MOV EDX,EAX`、0x2D896 `MOV ESI,0x32`、0x2D89B `SAR EDX,0x1f`、0x2D89E `IDIV ESI`、0x2D8A0 `LEA EDI,[EDX+0x8]`）存進的 EDI 就是 0x2D978-0x2D97D 遞減的同一個倒數，範圍 0x32、基數 8；rest_dialog_dialog 已在同一個 enum 加了 `CHAPTER_EYE_FIRST_OPEN_RANDOM_STEPS = 0x32`、`CHAPTER_EYE_FIRST_OPEN_BASE_STEPS = 8`（該紀錄設計第 9 項），本單位沿用：除數寫成 `(int)CHAPTER_EYE_FIRST_OPEN_RANDOM_STEPS`（0x2D89E 是有號 IDIV），基數寫 `CHAPTER_EYE_FIRST_OPEN_BASE_STEPS`。
 9. **範圍標記「不在範圍內」：照抄 rest_battle_btl_aitg 的 `enum battle_tile_range_mark`（battle.h），本單位認領 I:0001173f:1。** `fd2_wait_for_action_target_input` 在 0x11722-0x1173A 以 `(cursor_world_y × map_width + cursor_world_x) × 4 + 7` 讀 `data_fd2_battle_tile_map_ptr`（0x11734 [0x53A51]）的 byte，即 `battle_tile.range_mark`（tile map + 4 + 格序 × 4 + 3），0x1173F `CMP EBX,0xff`／0x11745 `JZ 0x117a9` 遇到「不在範圍內」就不收這一格。rest_battle_btl_aitg 已把這個值拆成不受 `enum battle_tile_flag` 衝突影響的獨立一段（它的「## 套用」第 3 步），並在交出的事項說明這筆不在它的候選中；本單位照抄那一段（逐字相同，沒有才插入），第 639 行的 `0xff` 寫 `BATTLE_TILE_NOT_IN_RANGE`。
 
 退回：
@@ -31,13 +31,13 @@
 
 - 本單位的 ghidra.tsv 沒有項目，「## Ghidra 標籤」表沒有列（0x41A、0x41C 的四筆引用已由 _unowned_below_image 處置為保留引用）。
 - 不新增 struct、陣列或全域；本單位沒有 src/ 全域（0x41A／0x41C 是 BIOS 資料區的硬體位址，由 common.h 的巨集存取），「## 全域型別」一節省略。
-- `enum bios_scancode`：新 enum，最大值 0xE0。沒有任何參數、回傳或欄位以 `/* enum bios_scancode */` 註明它（各讀鍵函式的回傳是 `int`，AH 是 `union REGS` 的 `.h.ah`，不能註明），Ghidra 端新建時取放得下的最小大小 1 byte，與 AH 一致。使用處都是 byte 的寫入（`MOV byte ptr [0x53A8E],0x1c`）或 `MOVZX` 後的等值比較（`JZ`／`JNZ`），號性不影響指令；`int scancode == 常數` 變成無號比較，但等值比較的指令相同。
-- `enum target_select_result`：新 enum，有負值成員，常數是有號 int。`fd2_wait_for_action_target_input` 的回傳註明 `int /* enum target_select_result */`，Ghidra 端新建時取註明的 4 byte；回傳仍在 EAX，storage 不變。原型改變後腳本也會套參數 `mode` 的 `/* enum target_select_mode */`：Ghidra 中 `/fd2/input/target_select_mode` 現在是 4 byte，與 `int` 相同，不需手動。
+- `enum bios_scancode`：新 enum，最大值 0xE0。沒有任何參數、回傳或欄位以 `/* enum bios_scancode */` 註明它（各讀鍵函式的回傳是 `int`，AH 是 `union REGS` 的 `.h.ah`，不能註明），Ghidra 端新建時取放得下的最小大小 1 byte，與 AH 一致。使用處都是 byte 的寫入（`MOV byte ptr [0x53A8E],0x1c`）或 `MOVZX` 後的等值比較（`JZ`／`JNZ`），號性不影響指令。
+- `enum target_select_result`：新 enum，有負值成員。`fd2_wait_for_action_target_input` 的回傳註明 `int /* enum target_select_result */`，Ghidra 端新建時取註明的 4 byte；回傳仍在 EAX，storage 不變。原型改變後腳本也會套參數 `mode` 的 `/* enum target_select_mode */`：Ghidra 中 `/fd2/input/target_select_mode` 現在是 4 byte，與 `int` 相同，不需手動。
 - `enum movement_cost`：新 enum，值 0x14，沒有註明處，Ghidra 新建 1 byte。0x11702 `MOVZX` byte 後等值比較。
 - `PIXEL_ADDR(...)`、`57 * SCREEN_PITCH + 96` 等：編譯期常數，值與原字面相同（見設計第 5 類的算式），加到 `uint32` 上，型別不變。
-- `(int)CURSOR_OVERLAY_CURSOR_ONLY`：0x115E8 `JLE` 有號，轉型保持有號比較。
-- `(int)PORTRAIT_EYE_OPEN_RANDOM_STEPS`、`PORTRAIT_EYE_OPEN_BASE_STEPS`、`(int)CHAPTER_EYE_FIRST_OPEN_RANDOM_STEPS`、`CHAPTER_EYE_FIRST_OPEN_BASE_STEPS`：原版是有號 `IDIV`（0x16CA8、0x16D78、0x2D96C、0x2D89E）。src/input/input.c 這四處的被除數 `rng_val` 是 `uint32`（`fd2_advance_rng_state` 在 battle.h 宣告回傳 `uint32`），`uint32 % int` 依常用算術轉換仍是無號除法，與 HEAD 的 `% 30`、`% 0x1E`、`% 0x32` 相同，所以轉型不改變重建版的程式碼；轉型是為了與 dialog.c 的寫法一致，並在被除數改成有號時保持有號除法。基數加到 `int` 再存回 `int blink_countdown`，與原本的 `+ 2`、`+ 8` 位元相同。0x32 與 8 都放得下 rest_dialog_dialog 為這個 enum 定的大小（該紀錄「## 型別、長度、邊界與依據」）。
-- `BATTLE_TILE_NOT_IN_RANGE`：無號 enum，最大值 0xFF；0x1173A `MOVZX` byte 後 0x1173F 等值比較（`JZ`），號性不影響指令。`!= BATTLE_TILE_NOT_IN_RANGE` 與 `!= 0xff` 的常數值相同。
+- `(int)CURSOR_OVERLAY_CURSOR_ONLY`：0x115E8 `JLE` 有號；這個 `(int)` 不影響指令（`src_conventions.md`「enum 常數在兩種用法要寫成 `(int)常數`」）。
+- `(int)PORTRAIT_EYE_OPEN_RANDOM_STEPS`、`PORTRAIT_EYE_OPEN_BASE_STEPS`、`(int)CHAPTER_EYE_FIRST_OPEN_RANDOM_STEPS`、`CHAPTER_EYE_FIRST_OPEN_BASE_STEPS`：原版是有號 `IDIV`（0x16CA8、0x16D78、0x2D96C、0x2D89E）。src/input/input.c 這四處的被除數 `rng_val` 是 `uint32`（`fd2_advance_rng_state` 在 battle.h 宣告回傳 `uint32`），`uint32 % int` 依常用算術轉換仍是無號除法，與 HEAD 的 `% 30`、`% 0x1E`、`% 0x32` 相同，所以轉型不改變重建版的程式碼；轉型是為了與 dialog.c 的寫法一致。基數加到 `int` 再存回 `int blink_countdown`，與原本的 `+ 2`、`+ 8` 位元相同。0x32 與 8 都放得下 rest_dialog_dialog 為這個 enum 定的大小（該紀錄「## 型別、長度、邊界與依據」）。
+- `BATTLE_TILE_NOT_IN_RANGE`：所屬 enum 的最大值 0xFF；0x1173A `MOVZX` byte 後 0x1173F 等值比較（`JZ`），號性不影響指令。`!= BATTLE_TILE_NOT_IN_RANGE` 與 `!= 0xff` 的常數值相同。
 - 預期 FD2.EXE 逐 byte 不變：所有替換都是值相同的常數。
 
 ## 後續事項
@@ -62,8 +62,8 @@ followups.tsv 沒有第 1 階段留給本票的線索。已 commit 的紀錄交�
 
 ## 交出的事項
 
-- 給 rest_ui_menu_menu、rest_spell_spellsel、rest_ui_menu_status、rest_ui_menu_chintro、rest_ui_menu_menucfg、rest_ui_menu_promote、rest_ui_menu_shop（編排者定案的沿用）：掃描碼用 input.h 的 `enum bios_scancode`（整段見「## 套用」第 1 項）：`SCANCODE_ESC` 0x01、`SCANCODE_ENTER` 0x1C、`SCANCODE_G` 0x22、`SCANCODE_Z` 0x2C、`SCANCODE_SPACE` 0x39、`SCANCODE_F1` 0x3B、`SCANCODE_F2` 0x3C、`SCANCODE_HOME` 0x47、`SCANCODE_UP` 0x48、`SCANCODE_PAGE_UP` 0x49、`SCANCODE_LEFT` 0x4B、`SCANCODE_KEYPAD_5` 0x4C、`SCANCODE_RIGHT` 0x4D、`SCANCODE_DOWN` 0x50、`SCANCODE_INSERT` 0x52、`SCANCODE_DELETE` 0x53、`SCANCODE_KEYPAD_ENTER` 0xE0。enum 沒有負值成員，與有號運算元做大小比較時要轉型（等值比較不必）。這些單位在本單位 commit 後才能用這些名稱（例如 rest_ui_menu_menu 的 0x119BE、0x119C3、0x119D2、0x119D7）。
-- 給 rest_spell_spellsel、rest_ui_menu_menu、rest_ui_menu_status：`fd2_wait_for_action_target_input` 回傳的 −1 用 input.h 的 `TARGET_RESULT_CANCELLED`（`enum target_select_result`，有負值成員，常數是有號 int）；本單位的定義依據 0x1170F、0x117B9。
+- 給 rest_ui_menu_menu、rest_spell_spellsel、rest_ui_menu_status、rest_ui_menu_chintro、rest_ui_menu_menucfg、rest_ui_menu_promote、rest_ui_menu_shop（編排者定案的沿用）：掃描碼用 input.h 的 `enum bios_scancode`（整段見「## 套用」第 1 項）：`SCANCODE_ESC` 0x01、`SCANCODE_ENTER` 0x1C、`SCANCODE_G` 0x22、`SCANCODE_Z` 0x2C、`SCANCODE_SPACE` 0x39、`SCANCODE_F1` 0x3B、`SCANCODE_F2` 0x3C、`SCANCODE_HOME` 0x47、`SCANCODE_UP` 0x48、`SCANCODE_PAGE_UP` 0x49、`SCANCODE_LEFT` 0x4B、`SCANCODE_KEYPAD_5` 0x4C、`SCANCODE_RIGHT` 0x4D、`SCANCODE_DOWN` 0x50、`SCANCODE_INSERT` 0x52、`SCANCODE_DELETE` 0x53、`SCANCODE_KEYPAD_ENTER` 0xE0。這些單位在本單位 commit 後才能用這些名稱（例如 rest_ui_menu_menu 的 0x119BE、0x119C3、0x119D2、0x119D7）。
+- 給 rest_spell_spellsel、rest_ui_menu_menu、rest_ui_menu_status：`fd2_wait_for_action_target_input` 回傳的 −1 用 input.h 的 `TARGET_RESULT_CANCELLED`（`enum target_select_result`，有負值成員）；本單位的定義依據 0x1170F、0x117B9。
 - 給 rest_dialog_dialog（未 commit、未審核）：本單位沿用 `PORTRAIT_EYE_OPEN_RANDOM_STEPS`、`PORTRAIT_EYE_OPEN_BASE_STEPS` 的位置除了 fd2_wait_for_input_dialog_with_blink（0x16CA0、0x16CAA、0x16D70、0x16D7A），還有 fd2_wait_input_with_chapter_dialog_blink 每次眨眼後的重抽（0x2D964、0x2D96E，前後是 0x2D955 睜眼、0x2D981 閉眼）；該單位 dialog.h 那一段的 enum 註解與 `PORTRAIT_EYE_OPEN_BASE_STEPS` 的成員註解只列 fd2_wait_for_input_dialog_with_blink 與 fd2_text_dialog_typewriter_loop，可在該單位的整段中補上這個函式（本單位不改那一段的文字；該單位現行紀錄已補上）。依據：0002d955, 0002d964, 0002d96e, 0002d981。
 - 給第 36 張（逐函式改寫）：原版三處眨眼倒數都是有號除法（0x16CA5 `SAR EDX,0x1f`／0x16CA8 `IDIV`、0x16D75／0x16D78、0x2D969／0x2D96C，章節對話第一次的 0x2D89B／0x2D89E 也是），src/input/input.c 第 162、196、354、392 行的被除數 `rng_val` 卻是 `uint32`，C 語意是無號除法。推論（未讀 fd2_advance_rng_state 的值域、未讀重建版的指令）：亂數小於 0x80000000 時兩者結果相同；要與原版的指令一致，可把 `rng_val` 改成 `int` 或寫成 `(int)fd2_advance_rng_state() % ...`（dialog.c 第 947 行的寫法）。本單位只換常數，不改被除數的型別。
 - 給 consts_ui_sprite_index：I:00016c6d:1（0x16C6D `MOV ESI,0x12`，UI 精靈表 [0x53A81] 游標動畫第一格）、I:00016d2a:1（0x16D2A `CMP ESI,0x14`，循環的結束值）、D:0002d8f2:1（0x2D8F2 `LEA EDX,[ESI+ESI*1+0x3]`，選單畫面圖集 [0x54147] 的角落精靈基底 3，選中的角落再加 1，0x2D8FE）退回；src/input/input.c 第 344、378、379 行（0x12、0x14）與第 169 行（`i * 2 + 3`）由該單位改寫。
@@ -251,7 +251,7 @@ enum battle_tile_range_mark {
 | D:0002d8a0:1 | CHAPTER_EYE_FIRST_OPEN_BASE_STEPS | LEA EDI,[EDX+0x8]：章節對話第一次眨眼倒數的基數（rest_dialog_dialog 的名稱） |
 | D:0002d96e:1 | PORTRAIT_EYE_OPEN_BASE_STEPS | LEA EDI,[EDX+0x2]：章節對話睜眼後重抽倒數的基數 |
 | D:0002d8f2:1 | - | → consts_ui_sprite_index：選單畫面圖集 [0x54147] 的角落精靈基底 3（每角兩格，選中加 1，0x2D8FE）；同一張圖集的索引由該單位統一命名 |
-| I:000115e5:1 | (int)CURSOR_OVERLAY_CURSOR_ONLY | 游標顯示模式大於「只有游標」才減 1 得掃描距離；有號比較（JLE），常數要轉型 |
+| I:000115e5:1 | (int)CURSOR_OVERLAY_CURSOR_ONLY | 游標顯示模式大於「只有游標」才減 1 得掃描距離；有號比較（JLE） |
 
 ## 紀錄對應
 
@@ -261,7 +261,7 @@ enum battle_tile_range_mark {
 | M:00010634:R | BIOS_KBD_HEAD | 0x41A 的 word 讀取，只做相等比較 |
 | I:0001063a:1 | BIOS_KBD_TAIL | BIOS 鍵盤緩衝區 tail 的位址 |
 | M:0001063f:R | BIOS_KBD_TAIL | 0x41C 的 word 讀取 |
-| I:000115e5:1 | (int)CURSOR_OVERLAY_CURSOR_ONLY | 游標顯示模式大於「只有游標」才減 1 得掃描距離；有號比較（JLE），常數要轉型 |
+| I:000115e5:1 | (int)CURSOR_OVERLAY_CURSOR_ONLY | 游標顯示模式大於「只有游標」才減 1 得掃描距離；有號比較（JLE） |
 | I:00011629:1 | SCANCODE_SPACE | 空白鍵 |
 | I:0001162e:1 | SCANCODE_ENTER | Enter |
 | I:00011706:1 | MOVEMENT_COST_IMPASSABLE | 不能進入的地形的移動消耗，不收為傳送目的地 |

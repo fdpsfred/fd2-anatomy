@@ -56,7 +56,7 @@
 
 - 值域 0x00–0x87，1 byte 放得下；兩個欄位的讀取都是 MOVZX（例如 0x1C8A3、0x1F1A3、0x1BDCC、0x35CB2），維持 uint8。
 - Watcom 9.5a 依值域決定 enum 的大小，但本設計沒有任何宣告成 enum 型別的儲存，版面不受影響。Ghidra 端 `char_id` 依兩個 uint8 欄位的註解建立成 1 byte；`char_id_range` 沒有被任何儲存註明，由腳本取放得下的最小大小。
-- 號性：相等比較（JZ／JNZ）與寫入、傳參不受常數號性影響，直接寫常數名。大小比較三處都是有號跳躍（0x1C8AA JL、0x1C9B8 JGE、0x1CA6D JGE），而 9.5a 把沒有負值成員的 enum 常數當無號（src_conventions.md「enum 常數用在有號比較時要轉型」），所以這三處寫成 `(int)UNIT_ID_BASE`、`(int)UNIT_ALLY_END`。
+- 號性：相等比較（JZ／JNZ）與寫入、傳參不受常數號性影響，直接寫常數名。大小比較三處都是有號跳躍（0x1C8AA JL、0x1C9B8 JGE、0x1CA6D JGE），src/ 在這三處寫成 `(int)UNIT_ID_BASE`、`(int)UNIT_ALLY_END`；這個 `(int)` 不影響指令（src_conventions.md「enum 常數在兩種用法要寫成 `(int)常數`」）。
 - 0x1C8A7 的原版指令是 `CMP EAX,0x44`／`JL`（即 `form_id >= 0x44` 才計算經驗值），src/battle/battle.c 現在寫 `> 0x43`。兩者行為相同；為了讓 FD2.EXE 逐 byte 不變，本次套用保留 `>`，寫成 `> (int)UNIT_ID_BASE - 1`（編譯期摺成 0x43），改成 `>= (int)UNIT_ID_BASE` 的事交給逐函式改寫（見「交出的事項」）。
 - `CHAR_SOL` 的值是 0：`ai_param1 = CHAR_SOL` 產生的指令與寫 0 相同（0x34ED9 `MOV byte ptr [..+0x35],0x0`）。
 

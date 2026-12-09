@@ -28,7 +28,7 @@ HP 條的版面（依 `fd2_render_combat_hp_bar_segments` 的 asm；第 3 個參
 ## 型別、長度、邊界與依據
 
 - HP_BAR_FULL_SEGMENTS 是整數常數，依 `src_conventions.md` 寫成 enum 常數；沒有任何儲存宣告成這個 enum，所以沒有 `/* enum hp_bar_geometry */` 註記，不影響任何版面。
-- 兩處都是乘法的立即數（0x1E827 `IMUL EDX,EDX,0x45`、0x1E8FB `IMUL EDX,[ESP+0x8],0x46`），不是比較，沒有「enum 常數用在有號比較時要轉型」的問題。被乘數是零擴展的 16 位元 HP（0x1E81B `MOVZX EDX,word ptr [EAX+0x40]`、0x1E8EC `MOVZX EAX,word ptr [EBP+0x40]`），乘積取低 32 位元，乘數的號性不影響產生的指令；之後的除法是有號的（0x1E82C `SAR EDX,0x1f`、0x1E82F `IDIV ECX`；0x1E902、0x1E905），src/ 現有的寫法已把乘積放進有號變數或轉成 int 再除，本設計不改除法那一側。
+- 兩處都是乘法的立即數（0x1E827 `IMUL EDX,EDX,0x45`、0x1E8FB `IMUL EDX,[ESP+0x8],0x46`），不是比較。被乘數是零擴展的 16 位元 HP（0x1E81B `MOVZX EDX,word ptr [EAX+0x40]`、0x1E8EC `MOVZX EAX,word ptr [EBP+0x40]`），乘積取低 32 位元，乘數的號性不影響產生的指令；之後的除法是有號的（0x1E82C `SAR EDX,0x1f`、0x1E82F `IDIV ECX`；0x1E902、0x1E905），src/ 現有的寫法已把乘積放進有號變數或轉成 int 再除，本設計不改除法那一側。
 - 滿格 0x46 的依據：0x1E79E `CMP EBP,0x46`、0x1E7A1 `JGE 0x1e7f1`（填滿段數不小於 0x46 就不補空段與右端蓋）；0x1E7A9 `CMP EDX,0x45`、0x1E7AC `JGE 0x1e7df`（空段畫到第 0x45 欄、右端蓋在第 0x46 欄）。
 - 段數的範圍：0x1E827-0x1E831 得 1～0x46（HP 為 0 時在 0x1E825 跳過）；0x1E8FB-0x1E908 得 0～0x46；扣血動畫迴圈從起始段數往下畫到「攻擊後 HP × 0x45 ÷ 最大 HP + 1」（0x1E930-0x1E940，EBX 小於它時離開）。「HP 不超過最大 HP」是遊戲狀態的前提，asm 沒有檢查；HP 超過最大 HP 時段數會超過 0x46，callee 的填滿中段迴圈沒有上限（0x1E788-0x1E78A）。
 

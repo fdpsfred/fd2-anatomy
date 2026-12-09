@@ -36,8 +36,8 @@
 
 ## 型別、長度、邊界與依據
 
-- `enum spell_id` 是整數常數，依 src_conventions.md 寫成 enum 常數；值域 0x00–0x23，沒有負值成員，Watcom 9.5a 視為無號。本設計不在任何儲存（欄位、全域、參數、回傳）上加 `/* enum spell_id */`，版面與 Ghidra 的參數型別都不變；Ghidra 端的 enum 由 `ghidra_apply.py` 依 header 建立（取放得下的最小大小）。
-- **有號比較的轉型**：原版是有號跳躍的關係比較（JL、JLE、JG、JGE）而 src/ 以 `(int)`／`(int32)` 寫成有號比較的地方，常數一律寫 `(int)SPELL_…`：0x1C7C6、0x1C7D0、0x14FC8、0x153DE、0x15BA0、0x15BE1、0x15C21、0x15CB0、0x2A7B3、0x2A7E0、0x2A81F、0x2B6A9、0x2B70F、0x2B714、0x2B766、0x2B76B、0x2B7E0、0x2B977。src/spell/spellsel.c 第 479 行的 `spell_id` 是 `uint32`，現在的 `spell_id < 9`、`spell_id > 0x1b` 本來就是無號比較（字面值換成同值的無號 enum 常數，型別規則不變），不加轉型。等值比較與函式引數不需轉型。
+- `enum spell_id` 是整數常數，依 src_conventions.md 寫成 enum 常數；值域 0x00–0x23。本設計不在任何儲存（欄位、全域、參數、回傳）上加 `/* enum spell_id */`，版面與 Ghidra 的參數型別都不變；Ghidra 端的 enum 由 `ghidra_apply.py` 依 header 建立（取放得下的最小大小）。
+- **有號的關係比較**：原版是有號跳躍的關係比較（JL、JLE、JG、JGE）的地方，src/ 把法術編號以 `(int)`／`(int32)` 轉成有號，常數寫成 `(int)SPELL_…`，常數的 `(int)` 不影響指令（src_conventions.md「enum 常數在兩種用法要寫成 `(int)常數`」）：0x1C7C6、0x1C7D0、0x14FC8、0x153DE、0x15BA0、0x15BE1、0x15C21、0x15CB0、0x2A7B3、0x2A7E0、0x2A81F、0x2B6A9、0x2B70F、0x2B714、0x2B766、0x2B76B、0x2B7E0、0x2B977。src/spell/spellsel.c 第 479 行的 `spell_id` 是 `uint32`，`spell_id < SPELL_DEATH_CURSE`、`spell_id > SPELL_PARALYZE` 是無號比較，常數不加轉型。等值比較與函式引數也不加轉型。
 - src/anim/anicine.c 第 1129 行的 `((int32)spell_id > 31)` 在原版是 0x2B76B `CMP ESI,0x20`／`JL`（不小於 0x20 才畫施法背景，候選值 0x20 熾天使），改寫成 `((int32)spell_id >= (int)SPELL_SERAPH)`；若 gate 不是 identical，改用 `((int32)spell_id > (int)SPELL_SERAPH - 1)`（與 HEAD 的 `> 31` 完全同一運算式）。
 - 恆假的條件照原樣保留：0x2B6AE `CMP ESI,0x23`（只在 ESI ≤ 3 時執行，params_anim_anicine 已記為痕跡候選）、0x1D2A0 的 `JZ`（spellsel.c 第 430 行的 `|| spell_id == 0x17`，rest_spell_spellsel 已記）。
 - 三張閃光色表（`data_fd2_animation_spell_palette_flash_r_table`、`_g_table`、`_b_table`）各是 36 byte、以法術編號索引（0x2B855 `MOVZX EAX,byte ptr [ESI+0x51aad]`、0x2B86A `[ESI+0x51ad1]`、0x2B87F `[ESI+0x51af5]`，間距 0x24），長度就是法術編號數 `SPELL_COUNT`（table.h `enum table_entry_count` 的 36），宣告寫成 `[SPELL_COUNT]`。

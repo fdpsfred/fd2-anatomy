@@ -128,7 +128,7 @@ void fd2_play_heartbeat(const char *tag)
 }
 
 #ifdef FD2_COV
-/* Coverage build (build_replay.py --cov): wcc386 -ep calls __PRO on every
+/* Coverage build (build_replay.py --cov): WPP386 -ep calls __PRO on every
  * function entry, which sets a bit per (return address >> 2) in this bitmap
  * (tools/fd2_diff/make_pro_obj.py). COV.BIN = runtime address of a reference
  * function (to undo the DOS4GW relocation against the link map) + bitmap.

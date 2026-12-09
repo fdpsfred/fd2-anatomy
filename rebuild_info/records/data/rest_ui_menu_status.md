@@ -39,8 +39,8 @@
 
 ## 型別、長度、邊界與依據
 
-- 四個新 enum 都有負值成員或只有小正值；`inventory_select_result`、`item_menu_result`、`inventory_add_result` 有 −1 成員，常數是有號 `int`。與 `uint32` 變數比較時轉成 `(uint32)`，指令不變（`CMP reg,-0x1` 與 `CMP reg,0xffffffff` 是同一個立即數）。
-- `party_overview_slide_frame`、`status_lower_panel_slide` 沒有負值成員，依 rest_input_input 的說明在有號大小比較中轉成 `(int)`；初值 `X - 1` 指定給 `int` 變數不必轉型（0x1B38E、0x17C5E 都是 `MOV EBX,imm`）。
+- 四個新 enum 都有負值成員或只有小正值；`inventory_select_result`、`item_menu_result`、`inventory_add_result` 有 −1 成員。與 `uint32` 變數比較時轉成 `(uint32)`，指令不變（`CMP reg,-0x1` 與 `CMP reg,0xffffffff` 是同一個立即數）。
+- `party_overview_slide_frame`、`status_lower_panel_slide` 的常數在有號大小比較中寫成 `(int)常數`，這個 `(int)` 不影響指令（`src_conventions.md`「enum 常數在兩種用法要寫成 `(int)常數`」）；初值 `X - 1` 指定給 `int` 變數不必轉型（0x1B38E、0x17C5E 都是 `MOV EBX,imm`）。
 - 回傳註明 `int /* enum ... */` 的三個函式（`fd2_inventory_grid_input_step`、`fd2_item_command_menu_dispatch`、`fd2_add_item_to_inventory`）回傳值都在 EAX 的完整 32 bit 中被比較（0x1B964 `MOV ESI,EAX`／`TEST EAX,EAX`、0x19062 `CMP EAX,-0x1`、0x1C261 `CMP EAX,-0x1`），所以 Ghidra 的 enum 取 4 byte。這三個 enum 都是新建，`ghidra_apply.py` 依註明的 `int` 建成 4 byte。
 - `fd2_find_inventory_slot_with_item` 的回傳大多是格索引，不註明 enum；`enum inventory_slot_search` 沒有被註明，新建時取最小大小（1 byte，放得下 −1）。`party_overview_slide_frame`（0xC）、`status_lower_panel_slide`（7）同樣新建為 1 byte。
 - `equip_preview_stats`：定義與斷言以 `#pragma pack(1)`／`#pragma pack()` 包住（src_conventions.md「header 組織」，寫法照 anim.h；建置旗標是 -zp4，四個 `int32` 欄位在 pack(1) 下版面不變，ghidra_align 也只計算 pack(1) 區段內的版面）；大小 0x10，`ap` +0x0、`dp` +0x4、`hit` +0x8、`evade` +0xC，依據 0x2F098、0x2F09A、0x2F0A1、0x2F0A8；四個欄位都是 `int32`：值是 `int16` 加成的有號累加（0x2F086 `MOVSX EAX,word ptr [EAX+0x7]` 等），寫入時不截短，呼叫者以 `(int32)` 傳給 `fd2_pick_stat_compare_color` 做有號比較。
@@ -73,7 +73,7 @@ followups.tsv 沒有第 1 階段留給本票的線索。本次接續處理的意
 
 ## 交出的事項
 
-- 給 rest_ui_menu_promote：`fd2_find_inventory_slot_with_item` 的找不到值 −1 寫本單位新增的 ui_menu.h `INVENTORY_SLOT_NOT_FOUND`（`enum inventory_slot_search`，有負值成員、常數是有號 int）；I:0003181e:1、I:0003183c:1 與 promote.c 第 468、472 行由該單位認領與改寫（該紀錄現在的紀錄對應第 243～244 列已認領，見後續事項第 14 項），本單位不認領。名稱在本單位 commit 後才能用。依據：00031816, 0003181e, 00031834, 0003183c, 000318a3。
+- 給 rest_ui_menu_promote：`fd2_find_inventory_slot_with_item` 的找不到值 −1 寫本單位新增的 ui_menu.h `INVENTORY_SLOT_NOT_FOUND`（`enum inventory_slot_search`，有負值成員）；I:0003181e:1、I:0003183c:1 與 promote.c 第 468、472 行由該單位認領與改寫（該紀錄現在的紀錄對應第 243～244 列已認領，見後續事項第 14 項），本單位不認領。名稱在本單位 commit 後才能用。依據：00031816, 0003181e, 00031834, 0003183c, 000318a3。
 - 給 rest_util_misc：同上，`fd2_any_char_has_item`（misc.c 第 84 行，I:00024b38:1）的 `!= -1` 寫 `INVENTORY_SLOT_NOT_FOUND`，由該單位認領與改寫（該紀錄現在的紀錄對應第 93 列已認領，見後續事項第 15 項）。依據：00024b30, 00024b38, 000318a3。
 - 給編排者：上面兩則都是由對方單位認領、本單位不認領的分工；兩份紀錄都還沒審核通過，若之後對方的審核把這幾筆（I:0003181e:1、I:0003183c:1、I:00024b38:1）改成退回本單位，請編排者定案歸屬，避免沒有單位認領。依據：0003181e, 0003183c, 00024b38。
 - 給逐函式改寫（第 36 張）：`fd2_inventory_grid_input_step` 的 ←／→ 判斷在原版是有號比較（0x1BAD7 `CMP [0x53c57],0x4`／0x1BADE `JL`、0x1BB08 `CMP [0x53c57],0x3`／0x1BB0F `JG`），src/ 第 897、904 行把 `data_fd2_ui_menu_cursor_idx` 轉成 `(uint32)` 比較。游標值域 0～7 時結果相同；src/ 為何仍編出有號跳躍未查（推論：待改寫時以編譯結果核對），改寫該函式時對齊號性。依據：0001bad7, 0001bade, 0001bb08, 0001bb0f。

@@ -30,8 +30,8 @@
 ## 型別、長度、邊界與依據
 
 - 整數常數依 src_conventions.md 寫成 enum 常數。沒有任何儲存宣告成這個 enum：`runtime_char.hp_max` 是數值（uint16，0x23AB2 以 `MOVZX` 讀 word），不是列舉值，不加 `/* enum */` 註明，版面不受影響。Ghidra 端的 enum 由腳本取放得下的最小大小。
-- 比較的號性：0x23AB2 把 word 零擴展成 32 bit 後，0x23ABB 用的是有號的 `JGE`。src/ 現在的寫法 `hp_max >= 0x140` 中，uint16 提升成 int、字面值是 int，所以產生有號比較。Watcom 9.5a 把沒有負值成員的 enum 的常數當成無號，直接換成常數名會讓 `JGE` 變成 `JAE`（src_conventions.md「enum 常數用在有號比較時要轉型」），所以 src/ 要寫成 `(int)CH16_MITTI_RECRUIT_MIN_HP_MAX`。
-- 邊界：條件是「大於等於」，`hp_max` 正好等於 320 時招募（0x23ABB `JGE`）。零擴展後的值域是 0～0xFFFF，有號與無號比較的結果相同，轉型只是為了讓指令與原版一致。
+- 比較的號性：0x23AB2 把 word 零擴展成 32 bit 後，0x23ABB 用的是有號的 `JGE`。src/ 寫成 `hp_max >= (int)CH16_MITTI_RECRUIT_MIN_HP_MAX`，uint16 提升成 int，產生有號比較；這個 `(int)` 不影響指令（src_conventions.md「enum 常數在兩種用法要寫成 `(int)常數`」）。
+- 邊界：條件是「大於等於」，`hp_max` 正好等於 320 時招募（0x23ABB `JGE`）。零擴展後的值域是 0～0xFFFF，有號與無號比較的結果相同。
 - 本單位沒有 src/ 全域，也沒有 Ghidra 資料項目，所以沒有「全域型別」一節。
 
 ## 後續事項
@@ -73,7 +73,7 @@ enum ch16_mitti_recruit_rule {
 
 - 第 915 行：`data_fd2_battle_runtime_char_array_ptr->hp_max >= 0x140) {` → `data_fd2_battle_runtime_char_array_ptr->hp_max >= (int)CH16_MITTI_RECRUIT_MIN_HP_MAX) {`
 - 行號以本紀錄寫成時的 src/ 為準；已移動時以函式名加原文定位。同函式其他字面值（`0x13`、`dead_count > 4`、`i < 8`、`i + 0x42`、`0x12`、對話引數）與標頭註解都不動。
-- `(int)` 轉型不能省：原版 0x23ABB 是有號的 `JGE`，不轉型會變成 `JAE`。加了轉型後 FD2.EXE 仍改變時，還原這一行並回報。
+- 原版 0x23ABB 是有號的 `JGE`；常數的 `(int)` 不影響指令（src_conventions.md「enum 常數在兩種用法要寫成 `(int)常數`」）。加了轉型後 FD2.EXE 仍改變時，還原這一行並回報。
 
 ### 3. 其他
 

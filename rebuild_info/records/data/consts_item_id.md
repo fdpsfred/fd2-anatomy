@@ -37,11 +37,11 @@
 
 ## 型別、長度、邊界與依據
 
-- 值域 0x00–0xD6，1 byte 放得下；列舉沒有負值成員，Watcom 9.5a 把它的常數當無號（src_conventions.md「列舉、旗標與常數」）。
+- 值域 0x00–0xD6，1 byte 放得下。
 - 號性逐筆：
   - 推入參數的 9 筆（0x22F9A、0x24222、0x247BC、0x25184、0x33B3D、0x31516、0x3182E、0x34DFC、0x356F4）都是 `PUSH imm`，參數型別是 uint32 或 int，常數換名後推入的值相同，號性不影響指令。callee 對道具編號只做相等比較（0x31898 `CMP EAX,EBP`／`JNZ`）或原樣寫入（0x1BBCB）。
   - 0x2418A、0x241D6 的起點是對 `uint8 item_id` 的賦值，值相同。
-  - 0x2419A、0x241E6：`item_id`（uint8）零擴展後與 0xD7 比較，跳躍是有號的 `JGE`（0x2419F、0x241EB）。`ITEM_FIRE_EYE + 1` 是無號常數，不轉型時 int 與無號比較會變成無號跳躍，所以寫 `(int)(ITEM_FIRE_EYE + 1)` 維持有號比較。
+  - 0x2419A、0x241E6：`item_id`（uint8）零擴展後與 0xD7 比較，跳躍是有號的 `JGE`（0x2419F、0x241EB）。src/ 寫成 `item_id < (int)(ITEM_FIRE_EYE + 1)`；這個 `(int)` 不影響指令（src_conventions.md「enum 常數在兩種用法要寫成 `(int)常數`」）。
   - 0x241CD：`collected` 是 int，`JNZ` 是相等比較，號性不影響指令，不必轉型。
 - 邊界：本列舉不另定上界常數；道具個數已有 table.h 的 `ITEM_COUNT`（215）。
 

@@ -49,12 +49,12 @@ ANI.DAT 9 筆的內容互不相同（以 fd2_game_files/ANI.DAT 的位移表切�
 
 ### 章號：沿用 enum chapter_id，補 CH30_ENDING_MAP
 
-- **0xD（I:00010ae1:1）**：0x10AE1 `CMP dword ptr [ESP+0x1C],0xD`（第 1 個參數 `chapter_id`）、0x10AE6 `JGE`：章號小於 0xD（CH01～CH13）、而且 0x10AE8 `CMP EBP,0x6` 欄位索引是 6、0x10AED-0x10AF4 名冊這筆的 +8 角色編號不是 2 時，0x10B06-0x10B13 把這一格清成死亡。0xD 是 `CH14`：寫成 `(int)chapter_id < (int)CH14`。`enum chapter_id` 沒有負值成員，9.5a 會把不轉型的 `CH14` 當成無號常數，使 0x10AE6 的 `JGE` 變成 `JAE`；依 src_conventions.md「enum 常數用在有號比較時要轉型」，常數也加 `(int)`，與 src/field/chtrans.c 的 `(int)CH28`、src/ui_menu/promote.c 的 `(int)CH27` 同一寫法。
+- **0xD（I:00010ae1:1）**：0x10AE1 `CMP dword ptr [ESP+0x1C],0xD`（第 1 個參數 `chapter_id`）、0x10AE6 `JGE`：章號小於 0xD（CH01～CH13）、而且 0x10AE8 `CMP EBP,0x6` 欄位索引是 6、0x10AED-0x10AF4 名冊這筆的 +8 角色編號不是 2 時，0x10B06-0x10B13 把這一格清成死亡。0xD 是 `CH14`：src/ 寫成 `(int)chapter_id < (int)CH14`，與 src/field/chtrans.c 的 `(int)CH28`、src/ui_menu/promote.c 的 `(int)CH27` 同一寫法；常數的 `(int)` 不影響指令（src_conventions.md「enum 常數在兩種用法要寫成 `(int)常數`」）。
 - **0x1E（I:0002c435:0）**：0x2C435 `PUSH 0x1E`、0x2C437 `CALL 0x1088D`，是 fd2_play_final_chapter_30_ending 載入的章號。另一個呼叫者 fd2_chapter_30_end 在 0x25855 `INC dword ptr [0x53C03]`（目前章號，CH30 加 1）之後 0x2586A 推入目前章號呼叫同一函式（0x25870），所以 0x1E 是 CH30 之後的結局地圖（FDFIELD.DAT 資源 0x5A～0x5C、FDTXT.DAT 資源 0x1F），不是第 31 章。`enum chapter_id` 已有同類的 `CH01_PROLOGUE_MAP_A`／`_B`（0x20、0x1F），補 `CH30_ENDING_MAP = 0x1E`；fd2_load_chapter_battle_data 的 `chapter_id` 參數加 `/* enum chapter_id */`（Ghidra 中 `chapter_id` 4 byte）。
 
 ## 型別、長度、邊界與依據
 
-- 全部是 enum 常數，不改任何儲存型別。呼叫處都是 `PUSH imm8`（0x4B、0x0、0x4、0x5、0x6、0x7、0x8、0x63、0x1E），交給 `uint32` 參數；比較是 `CMP EBX,imm32`（0x80～0x84，0x195FC 起）、`CMP dword ptr [ESP+0xC],-1`（0x1F828）與 `CMP dword ptr [ESP+0x1C],0xD`／`JGE`（0x10AE1，read_memory `83 7C 24 1C 0D 7D`，有號比較）。enum 常數換掉字面後值不變，Watcom 9.5a 產生同一個立即數；0x10AE1 的比較除了左邊已有的 `(int)chapter_id`，右邊的 `CH14` 也轉成 `(int)`，否則沒有負值成員的 `enum chapter_id` 常數會被當成無號、`JGE` 變成 `JAE`。套用後以關卡（identical）確認 0x10AE6 仍是 `JGE`。其餘 enum 常數都用在 `==`／`!=` 或當參數推入，不涉及號性。
+- 全部是 enum 常數，不改任何儲存型別。呼叫處都是 `PUSH imm8`（0x4B、0x0、0x4、0x5、0x6、0x7、0x8、0x63、0x1E），交給 `uint32` 參數；比較是 `CMP EBX,imm32`（0x80～0x84，0x195FC 起）、`CMP dword ptr [ESP+0xC],-1`（0x1F828）與 `CMP dword ptr [ESP+0x1C],0xD`／`JGE`（0x10AE1，read_memory `83 7C 24 1C 0D 7D`，有號比較）。enum 常數換掉字面後值不變，Watcom 9.5a 產生同一個立即數；0x10AE1 的比較左邊是 `(int)chapter_id`，是有號比較，右邊寫成 `(int)CH14`。其餘 enum 常數都用在 `==`／`!=` 或當參數推入，不涉及號性。
 - `palette_idx != (uint32)CINEMATIC_PALETTE_KEEP` 與 `palette_idx != 0xffffffff` 同值，產生同一個 `CMP ...,-1`。
 - aniend.c 中先把常數存進區域變數再呼叫的寫法（`anim_idx = 0;` 等）保留結構，只換值的寫法。
 - Ghidra enum 大小：`ani_animation` 4 byte、`chapter_id` 4 byte（新成員 8、0x1E 都放得下，參數同為 4 byte）；`char_id` 1 byte，只改成員註解，不註明到 `uint32` 參數上；新的 `cinematic_palette_arg` 不註明到任何參數或欄位。

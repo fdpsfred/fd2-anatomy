@@ -49,7 +49,7 @@
 
 - `ani_stream_header` 在 `#pragma pack(1)` 下 +0xA5 是奇數位移的 int16，照宣告順序擺放；Watcom 對 `((ani_stream_header *)backbuf)->frame_count` 產生 `MOV AX,word ptr [ESI+0xA5]`，與現在的 `*(int16 *)((uint8 *)backbuf + 0xa5)` 相同。`frame_count` 宣告成 int16：0x204FF 以 MOVSX 擴展、0x20506 有號跳躍。沒有任何全域或參數宣告成這個型別，Ghidra 只建型別。
 - `SPELL_HIT_TINT_RAMP_*` 只指派給 uint32 區域變數（0x2A753、0x2A807、0x2A824 `MOV dword ptr`），之後以加法組成 palette_op（0x2AE54），沒有比較，號性不影響指令。
-- `SPELL_CAST_FIGANI_SLOT_COUNT` 用在陣列宣告（值 30，框架版面不變）與 0x2A87A 的 `CMP EDI,0x1E`／0x2A87D `JL`：有號比較，enum 沒有負值成員時 9.5a 當成無號，所以迴圈條件寫成 `i < (int)SPELL_CAST_FIGANI_SLOT_COUNT`。
+- `SPELL_CAST_FIGANI_SLOT_COUNT` 用在陣列宣告（值 30，框架版面不變）與 0x2A87A 的 `CMP EDI,0x1E`／0x2A87D `JL`：有號比較，src/ 的迴圈條件寫成 `i < (int)SPELL_CAST_FIGANI_SLOT_COUNT`；這個 `(int)` 不影響指令（`src_conventions.md`「enum 常數在兩種用法要寫成 `(int)常數`」）。
 - `SPELL_CAST_VIEW_OFFSET` 的值 30 × 640 + 320 / 2 = 19200 + 160 = 0x4BA0；只加到 uint32 位址上（0x2AC4A 存入、0x2AC65 等 `ADD`），沒有比較。`(uint32)work + SPELL_CAST_VIEW_OFFSET` 與 `(uint32)work + 0x4ba0` 是相同的常數運算式，FD2.EXE 應逐 byte 不變。
 - 本單位沒有全域，所以沒有「全域型別」一節。
 

@@ -250,7 +250,7 @@ void fd2_tick_chapter_palette_animation(void)
  *
  * Hand-written assembly in the original (no __CHK stack probe), one of
  * a three-function cluster with fd2_save_compute_checksum and
- * fd2_save_crypt_buffer @ save/save.c. wcc386 9.5a cannot produce its
+ * fd2_save_crypt_buffer @ save/save.c. WPP386 9.5a cannot produce its
  * LODSB / table lookup / STOSB / LOOP body from portable C (it always
  * emits MOVZX/DEC/JNE, several times the instructions per pixel), and
  * the instruction count is part of the spell effect's timing. So the

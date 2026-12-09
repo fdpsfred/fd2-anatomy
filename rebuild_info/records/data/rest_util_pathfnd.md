@@ -26,7 +26,7 @@
 - `battle_tile` 4 byte（`ASSERT_SIZE(battle_tile, 4)`），`offsetof(battle_tile_map, tiles)` 4、`offsetof(battle_tile, range_mark)` 3，合計 7；`offsetof(battle_tile_map, width)` 0、`height` 2。
 - `btm_ptr + 4` 改成 `btm_ptr + sizeof(battle_tile)`：`btm_ptr` 是 `uint8 *`，加上無號的 4 與加上 int 的 4 產生相同的位址運算，不涉及比較與號性。
 - `attr_word & BATTLE_TILE_ID_MASK`：`attr_word` 是 `uint16`，結果再左移 2 並轉成 `uint16`，與字面 0x3FF 的值與運算相同。
-- `(*(btm_attr_ptr - 2) & (BATTLE_TILE_PATH_WEIGHT_MASK >> 8))`：常數運算式 0xFC00 >> 8 = 0xFC，`(BATTLE_TILE_ID_MASK >> 8)` = 3；兩者都在 `(uint8)` 轉型內，0x4E36F-0x4E371 的比較原本就是無號（`JBE`），enum 常數被 9.5a 當成無號也不改變跳躍。
+- `(*(btm_attr_ptr - 2) & (BATTLE_TILE_PATH_WEIGHT_MASK >> 8))`：常數運算式 0xFC00 >> 8 = 0xFC，`(BATTLE_TILE_ID_MASK >> 8)` = 3；兩者都在 `(uint8)` 轉型內，0x4E36F-0x4E371 的比較是無號（`JBE`）。
 - `flags & BATTLE_TILE_FLAG_UNIT` 等只與 0 做相等比較，不涉及號性。
 - `prev_dir = PATHFIND_DIRECTION_NONE`：`prev_dir` 是 `uint8`，存入 0xFF；之後只與框架 `direction` 做相等比較（0x4E3E7、0x4E3E9）。
 - `enum battle_tile_mask` 新增 0xFC00 後，成員值都在 0～0xFFFF，Watcom 與 ghidra_apply.py 的最小大小都是 2 byte；Ghidra 中這個 enum 現在是 2 byte（`get_enum_values` 查過），放得下 0xFC00，大小不變。`enum pathfind_direction_mark` 沒有被 `/* enum X */` 註明在任何整數上，以最小大小 1 byte 建立。

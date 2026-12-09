@@ -46,7 +46,7 @@
 
 - 參數寬度與號性：0x25AD5 `CMP dword ptr [ESP+0x14], -1` 是 dword 的相等比較，0x25ADC-0x25AE0 以 32 位元讀出後 `SHL EAX, 2`；沒有大小比較，號性無從由 asm 區分，維持 src/ 現有的 `int`（`fd2_play_sfx_sample_from_bank` 維持 `uint32`）。呼叫端全部以 `PUSH imm8`（符號擴展成 dword）傳入。
 - SFX_STOP 寫成 −1：C 的 enum 常數必須能以 int 表示。傳給 `int` 參數時就是 −1；與 `uint32` 的 `sfx_id` 比較時（`fd2_play_sfx_sample_from_bank`）轉型成 0xFFFFFFFF，產生的 `PUSH -1`、`CMP dword ptr [..], -1` 與原版相同。
-- `enum common_sfx` 沒有負值成員，9.5a 把它的常數當成無號；本設計中這些常數只當引數或指定給 `int` 區域變數（`fd2_tick_walk_step_footstep_sfx` 的 `sfx_id`），沒有任何比較，不涉及 `src_conventions.md` 的有號比較轉型規則。
+- `enum common_sfx` 的常數在本設計中只當引數或指定給 `int` 區域變數（`fd2_tick_walk_step_footstep_sfx` 的 `sfx_id`），沒有任何比較。
 - 邊界：函式不檢查索引上限（0x25ADC 起直接算位址）；共用庫實際有幾個樣本沒有由程式碼得知，表中只列程式碼以字面值使用的 0x00～0x0C。
 - 兩個 enum 沒有被註明的儲存位置，Ghidra 端由腳本以放得下的最小大小建立在 `/fd2/audio`。
 

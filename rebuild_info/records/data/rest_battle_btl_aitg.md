@@ -29,7 +29,7 @@
 - `CHAR_DAKSE`：MOVZX byte 後等值比較（0x14173、0x14BD3 `JNZ`）。
 - `PATHFIND_UNREACHABLE`：dword 等值比較（0x141BD、0x14C47 `JNZ`、0x14C8E `JZ`）。
 - `TEAM_NPC`、`TEAM_PLAYER`：MOVZX byte 後等值比較（0x147E1 `JZ`、0x147F3 `JNZ`），`team` 是 `uint8`。
-- `CHAR_IDX_NONE`：enum 有負值成員，9.5a 當有號 `int`；`char_idx` 與它做相等比較（0x14ACB `CMP EAX,-0x1`／0x14ACE `JZ`），沒有號性問題，不必轉型。
+- `CHAR_IDX_NONE`：`char_idx` 與它做相等比較（0x14ACB `CMP EAX,-0x1`／0x14ACE `JZ`），沒有號性問題，不必轉型。
 - `tile_pos`：2 byte，x 在 +0（0x15E57）、y 在 +1（0x15E5D），與 battle.h 已有的 `ASSERT_OFFSET(tile_pos, x, 0)`、`ASSERT_OFFSET(tile_pos, y, 1)` 一致。
 - 預期 FD2.EXE 逐 byte 不變：所有替換都是值相同的常數，`((tile_pos *)out_pos)->x` 與 `*(uint8 *)out_pos` 是同一個位址的 byte 寫入。
 

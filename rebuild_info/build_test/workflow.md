@@ -66,8 +66,8 @@ python tools/fd2_build/analyze_undefined.py      # （若有 undefined）分類
 - **開場 scene 跳底**：wdis 看到 cursor 座標比較編成無號 JAE/JB，原版有號 JGE/JLE。
 - **商店腳步聲被切**：wdis 比對 pose 縮放熱迴圈的除法指令數（`>>7` 2 指令 vs `/128` 6 指令）。
 
-`build_fd2.py` 輸出的 wlink map（`out/fd2.map`，每次建置都產生）是 layout 面的對應工具：看 BSS /
-COMDEF symbol 的實際擺放順序（炙焰刀 array 反序、union REGS 相鄰就是靠它驗證的）。
+`build_fd2.py` 輸出的 wlink map（`out/fd2.map`，每次建置都產生）是 layout 面的對應工具：看 `_BSS`
+中各 symbol 的實際擺放順序（炙焰刀 array 反序、union REGS 相鄰就是靠它驗證的）。
 
 ## DOSBox-X fault logging（hang 其實是 fault）
 
@@ -98,7 +98,7 @@ DATO.DAT / FD2.SAV / FIGANI.DAT / BG.DAT / TAI.DAT）從 `fd2_game_files/` stage
 
 | 工具 | 用途 |
 |---|---|
-| `build_fd2.py` 的 map（`tools/fd2_build/`） | 每次 build FD2.EXE 都以 `option map`（加 `option statics`，static 符號也列入）輸出 `out/fd2.map`，看 BSS / COMDEF symbol 實際擺放（layout bug 驗證主力，見 B 類 bug） |
+| `build_fd2.py` 的 map（`tools/fd2_build/`） | 每次 build FD2.EXE 都以 `option map`（加 `option statics`，static 符號也列入）輸出 `out/fd2.map`，看 `_BSS` 中各 symbol 的實際擺放（layout bug 驗證主力，見 B 類 bug） |
 | `lib_probe.py`（`tools/snd_kbd_diag/`） | dump `ailv3.lib` 的 module + symbol |
 | `sfxdiag.c` + `run_sfxdiag.py`（`tools/snd_kbd_diag/`） | 用 FD2 編譯參數重現 AIL init（`install_DIG_INI`）+ 依序播多個 FDOTHER SFX（可聽測試、AIL 回歸測試） |
 | `run_fd2_audbg.py`（`tools/snd_kbd_diag/`） | 把臨時 instrument 的 FD2.EXE headless 跑、讀 main 寫的 audio 狀態 log、還原原檔（取 runtime 數值） |

@@ -65,9 +65,10 @@ uint8 *data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr;
  *   full-screen cinematics. The BG zoom/scroll readers index them as a
  *   uint32[3] (e.g. bg_layers[frame % 3]); a real array is used so C
  *   guarantees the ascending adjacency the indexing relies on. Separate
- *   tentative scalars do NOT guarantee it -- Watcom lays BSS/COMDEF objects in
- *   reverse definition order, which inverts slots [1]/[2] and feeds garbage
- *   pointers to the RLE blitter (the special-attack cinematic crash).
+ *   scalars do NOT guarantee it -- their order in _BSS is the compiler's
+ *   choice (WCC386 does not keep the definition order), and another order
+ *   feeds garbage pointers to the RLE blitter (the special-attack cinematic
+ *   crash).
  *   Writers/readers: fd2_play_full_combat_cinematic here and
  *   fd2_execute_special_attack_skill (spellcin.c), plus
  *   fd2_play_class_promotion_cinematic and the two BG zoom transitions (anispell.c)

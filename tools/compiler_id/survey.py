@@ -7,9 +7,9 @@ For each game function (ghidra_snapshot/functions.txt) that a build defines:
   probe    n of the opening PUSH n / CALL __CHK ('-' = no probe)
   P/C      loop shapes (cid.loops);  N/W/Z  byte comparisons (cid.byte_compares)
 
-CLI:  python survey.py CAS PAS          tags of compile.py; writes workspace/compiler_id/survey_CAS_PAS.tsv
-      python survey.py CAS PAS --against C0S     also: is every function of CAS the same as in C0S
-      python survey.py --table CAS PAS C01 P01   one summary line per build
+CLI:  python survey.py KAS QAS          tags of compile.py; writes workspace/compiler_id/survey_KAS_QAS.tsv
+      python survey.py KAS QAS --against K0S     also: is every function of KAS the same as in K0S
+      python survey.py --table KAS QAS K01 P01   one summary line per build
       python survey.py --runs                    the original alone: patterns along its addresses
 """
 from __future__ import annotations

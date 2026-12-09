@@ -360,9 +360,17 @@ class Unit(unittest.TestCase):
         self.assertEqual(cc.where("P0S"), (cc.OUT, build_fd2.SRC))
         self.assertEqual(cc.where("C03"), (cc.OPT, build_fd2.SRC))
         self.assertEqual(cc.tag("P", "0"), "P0S")
+        self.assertEqual(cc.where("KAS"), (cc.OUT, build_fd2.SRC))
+        self.assertEqual(cc.where("Q03"), (cc.OPT, build_fd2.SRC))
         for bad in ("XYZ", "CAF", "PAF"):
             with self.assertRaises(SystemExit):
                 cc.where(bad)
+        # K and Q: the two compilers with the small model's option after the file's own options
+        small = cc.src_jobs(cc.BUILD_VERSION, build_fd2.SRC, "KQ")
+        plain = cc.src_jobs(cc.BUILD_VERSION, build_fd2.SRC, "CP")
+        self.assertEqual({(j[0], j[1]) for j in small}, {("KAS", "WCC386"), ("QAS", "WPP386")})
+        self.assertEqual([j[4] for j in small], [j[4] + ["-ms"] for j in plain])
+        self.assertNotIn("-ms", build_fd2.CC_CF["WCC386"].split() + build_fd2.CC_CF["WPP386"].split())
         self.assertEqual(cid.plain_name("W?fd2_x$n(ui)v"), "fd2_x")
         self.assertEqual(cid.plain_name("fd2_x"), "fd2_x")
         self.assertIsNone(cid.plain_name("W?g$n(i)v"))
@@ -768,6 +776,46 @@ class Dosbox(unittest.TestCase):
             counts[c] = datalay.literals(omf.parse(obj)).count("DUP.TXT")
         uses = (micro.MICRO / "strings.c").read_text().count('"DUP.TXT"')
         self.assertEqual(counts, {"C": 1, "P": uses})
+
+    def test_math_functions_by_name_or_as_intrinsics(self):
+        """With <math.h> as it comes WCC386 calls the IF@D* helpers for sqrt, sin and cos, and
+        the library functions only when __NO_MATH_OPS is defined; WPP386 calls the library
+        functions either way."""
+        named = {"sqrt", "sin", "cos"}
+        called = {}
+        for name in ("mathi", "mathn"):
+            out = micro.build(name, cc.BUILD_VERSION)
+            for c in "CP":
+                obj, text = cc.result(out, micro.tag(c, cc.BUILD_VERSION, 0), name)
+                self.assertIsNotNone(obj, text[-300:])
+                called[c, name] = {e for e in omf.parse(obj).externs[1:] if e in named or e.startswith("IF@")}
+        self.assertEqual(called["C", "mathi"], {"IF@DSQRT", "IF@DSIN", "IF@DCOS"})
+        self.assertEqual(called["C", "mathn"], named)
+        self.assertEqual(called["P", "mathi"], named)
+        self.assertEqual(called["P", "mathn"], named)
+
+    def test_uninitialised_globals_order(self):
+        """Neither compiler makes an uninitialised global a communal variable: both define it in
+        _BSS. WPP386 lays them out in the order of their definitions, whatever was declared
+        before; WCC386 does not, and its order changes with the declarations in front."""
+        defined = re.findall(r"^(?:int|unsigned char) (fd2_m_\w+);", (micro.MICRO / "bss.c").read_text(), re.M)
+        self.assertEqual(len(defined), 5)
+        order = {}
+        for name in ("bss", "bssdecl"):
+            out = micro.build(name, cc.BUILD_VERSION)
+            for c in "CP":
+                obj, text = cc.result(out, micro.tag(c, cc.BUILD_VERSION, 0), name)
+                self.assertIsNotNone(obj, text[-300:])
+                o = omf.parse(obj)
+                self.assertEqual(o.comdefs, [], (c, name))
+                bss = o.seg_index("_BSS")
+                at = sorted((off, re.match(r"(?:W\?)?(\w+)", n).group(1)) for seg, off, n in o.publics if seg == bss)
+                order[c, name] = [n for _, n in at]
+                self.assertEqual(sorted(order[c, name]), sorted(defined), (c, name))
+        self.assertEqual(order["P", "bss"], defined)
+        self.assertEqual(order["P", "bssdecl"], defined)
+        self.assertNotEqual(order["C", "bss"], defined)
+        self.assertNotEqual(order["C", "bssdecl"], order["C", "bss"])
 
     def test_src_and_tests_compile_with_wpp386_without_a_message(self):
         work = cid.WORK / "test_wppcheck"

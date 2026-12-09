@@ -81,8 +81,8 @@ enum dialog_slide_out {
 
 ## 型別、長度、邊界與依據
 
-- `enum dialog_opcode`、`enum dialog_prompt_result`、`enum char_idx_sentinel` 有負值成員，9.5a 把它們的常數當有號 `int`。用法都是與 `int opcode`、`int found` 的相等比較（0x15FC4 等 `CMP EAX,imm`／JZ 或 JNZ）與 `return`（`int` 回傳），沒有號性問題，不轉型。
-- 其餘常數所屬的 enum 沒有負值成員，用在有號運算的地方加 `(int)`／`(int32)` 轉型（`src_conventions.md`「enum 常數用在有號比較時要轉型」）：
+- `enum dialog_opcode`、`enum dialog_prompt_result`、`enum char_idx_sentinel` 有負值成員。用法都是與 `int opcode`、`int found` 的相等比較（0x15FC4 等 `CMP EAX,imm`／JZ 或 JNZ）與 `return`（`int` 回傳），沒有號性問題，不轉型。
+- 其餘常數用在有號運算的地方，src/ 寫成帶 `(int)`／`(int32)` 轉型的常數；這個轉型不影響指令（`src_conventions.md`「enum 常數在兩種用法要寫成 `(int)常數`」）：
   - 有號 JL 的列迴圈：0x1763B、0x176AC（`(int32)row < (int32)DIALOG_AREA_BACKUP_HEIGHT`），0x16E96（`(int32)row_iter < (int32)PORTRAIT_DIALOG_TEXT_SCROLL_ROWS`），0x16EEC（`iVar1 < (int32)PORTRAIT_DIALOG_TEXT_SCROLL_ROWS`），0x1989C、0x19949（`(int32)row < (int32)DIALOG_BAND_HEIGHT`），0x19A8F、0x19C95（`i < (int)DIALOG_BAND_HEIGHT`），0x198CA、0x19ABD、0x19D05（`i < (int)DIALOG_CHOICE_COUNT`），0x2D349（`(int)frame_iter < (int)DIALOG_SLIDE_OUT_FRAME_END`）。
   - 有號 IDIV：0x19988-0x1998B、0x19BEC-0x19BEF（`% (int)PORTRAIT_EYE_OPEN_RANDOM_STEPS`），0x16BD9-0x16BEA 與 0x16BEC（`(int)WIDE_PANEL_MARGIN - (((int)WIDE_PANEL_MARGIN - (...)) * frame) / total_frames`）。0x1661E 的 `(int)(cursor_x_pixel - WIDE_PANEL_MARGIN)` 原本就先以 uint32 相減再轉型，不變。
 - 不需要轉型的：加法與指定（`+ PORTRAIT_EYE_OPEN_BASE_STEPS`、`frame_iter * DIALOG_SLIDE_ROWS_PER_FRAME + DIALOG_FRAME_BOTTOM_ROW`、位址運算中的 `PIXEL_ADDR`、`WIDE_PANEL_MARGIN`、`PORTRAIT_DIALOG_TEXT_SCROLL_ROWS * SCREEN_PITCH`）與 uint32 的相等比較（`line_count == PORTRAIT_DIALOG_TEXT_LAST_LINE`）。`sizeof(int16)` 是無號的 2，加到 uint32 的 `cur_op` 上與原本的 `+ 2` 相同。`'0'` 是 int 0x30。

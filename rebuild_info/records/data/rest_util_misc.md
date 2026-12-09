@@ -21,9 +21,9 @@
 ## 型別、長度、邊界與依據
 
 - 回傳值是整個 EAX：0x24B3D、0x24B45 都是 32 位元 `MOV EAX,imm32`，三個呼叫者的比較都是 32 位元 `CMP EAX,-0x1`。原型維持 `int`，註明成 `int /* enum party_item_result */ fd2_any_char_has_item(int item_id);`。
-- 號性：enum 有負值成員，Watcom 9.5a 把它當有號；而且呼叫者只用 `JZ` 判斷相等，與號性無關，改寫不會改變跳躍。
+- 號性：呼叫者只用 `JZ` 判斷相等，與號性無關，這種用法不必轉型（`src_conventions.md`「enum 常數在兩種用法要寫成 `(int)常數`」）。
 - Ghidra 中目前沒有名為 `party_item_result` 的型別（search_data_types 查無）；新建時依註明的 `int` 取 4 byte，與現有回傳的 EAX storage 相同，呼叫慣例不變。
-- 0x24B38 的比較：fd2_find_inventory_slot_with_item 的原型回傳 `int`（ui_menu.h 第 298 行），`INVENTORY_SLOT_NOT_FOUND` 是有號 int 常數 −1，`!= INVENTORY_SLOT_NOT_FOUND` 與原本的 `!= -1` 產生相同的 32 位元 `CMP EAX,-0x1`。
+- 0x24B38 的比較：fd2_find_inventory_slot_with_item 的原型回傳 `int`（ui_menu.h 第 298 行），`INVENTORY_SLOT_NOT_FOUND` 的值是 −1，`!= INVENTORY_SLOT_NOT_FOUND` 與原本的 `!= -1` 產生相同的 32 位元 `CMP EAX,-0x1`。
 - 0x24B29 的上限 0x10 已由 `runtime_char` 單位決定保留字面，本單位不動。
 - 本單位沒有 src/ 全域，所以沒有「全域型別」一節。
 

@@ -453,9 +453,12 @@ def inlines(tag: str) -> bool:
 def build_codes(tag: str, compiled_only: bool = False):
     """{function: Code} of a build. compiled_only leaves out the functions that are inline
     assembly in this build, so that what remains is what the compiler generated from C."""
+    import compile as cc
     import survey
     out = {}
     for rel, fs in survey.build_functions(tag).items():
+        if fs is None and tag[0] in cc.COMPILERS and cc.not_its_compiler(tag[0], rel):
+            continue                        # a vendor module of the other compiler
         if fs is None:
             raise SystemExit("%s: %s did not compile" % (tag, rel))
         out.update(fs)

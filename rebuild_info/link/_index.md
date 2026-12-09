@@ -14,9 +14,9 @@ DOS/4GW bind stub。
 - `code_coverage.md` -- object 1 的函式涵蓋：全部遊戲程式碼都在遊戲函式內、每條指令都屬於某個
   函式；不屬於任何函式的每一段 byte 的內容、引用者與判斷；遊戲函式中沒有 fixup 的誤建參考；
   夾在資料之間、由 lib obj 逐 byte 確認的 CRT 函式（檢查工具 `tools/coverage/`）
-- `wlink_settings.md` -- 實測 `fd2.lnk` directive 與 `wcc386` 編譯旗標的唯一正典：`system
+- `wlink_settings.md` -- 實測 `fd2.lnk` directive 與編譯旗標（遊戲檔用 WPP386、`ail/dllload.c` 用 WCC386）的唯一正典：`system
   dos4g` + `name FD2.EXE` + 顯式列 Miles AIL / CLIB3S / MATH387S / EMU387、`-s`（stack-check）
-  與 `__NO_MATH_OPS` 兩個 load-bearing 旗標政策、每條 directive 對 binary 內哪個特徵負責的
+  （load-bearing）與 `__NO_MATH_OPS`（math 函式以具名的 CRT 函式呼叫）兩個旗標政策、每條 directive 對 binary 內哪個特徵負責的
   證據鏈；`system dos4g` 不自動加 C runtime 的結論
 - `omf_386.md` -- Watcom Easy OMF-386 目標檔格式的 quirks（32-bit SEGDEF record type、FIXUPP
   LOCAT 10-bit offset、32-bit segment 內 4-byte fixup width），讀寫 `.obj` 共用的格式結論

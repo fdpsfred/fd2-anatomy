@@ -7,8 +7,8 @@
 
 | 項目 | 說明 |
 |---|---|
-| Watcom C/C++ 9.5a | 安裝在 `%USERPROFILE%\Documents\WATCOM_9.5_series\WATCOM_9.5a`（`BIN` 在 PATH）。工具鏈與原 binary 的 CRT 同版，是忠實重建的前提（見 `crt/fid_match.md`）；原版的遊戲函式是這套工具鏈的 C++ 編譯器 WPP386 的輸出，重建版以 C 編譯器 WCC386 建置（見 `original_compiler.md`）。 |
-| DOSBox-X | 執行檔在 PATH。建置 / 測試腳本一律以 `-silent` 全自動跑；wcc386 / wlink / wlib 都在 DOSBox-X 內執行。 |
+| Watcom C/C++ 9.5a | 安裝在 `%USERPROFILE%\Documents\WATCOM_9.5_series\WATCOM_9.5a`（`BIN` 在 PATH）。工具鏈與原 binary 的 CRT 同版，是忠實重建的前提（見 `crt/fid_match.md`）；原版的遊戲函式是這套工具鏈的 C++ 編譯器 WPP386 的輸出，重建版的遊戲檔也以 WPP386 編譯；音效程式庫隨附的 `ail/dllload.c` 與原版一樣以 C 編譯器 WCC386 編譯（見 `original_compiler.md`）。 |
+| DOSBox-X | 執行檔在 PATH。建置 / 測試腳本一律以 `-silent` 全自動跑；編譯器（WPP386、WCC386）/ wlink / wlib 都在 DOSBox-X 內執行。 |
 | 遊戲檔 | `fd2_game_files/` 內的完整炎龍騎士團合輯版檔案（FDMUS / FDOTHER / FDFIELD / … + 原版 `~FD2.EXE`），實機 playtest 與原版差分都需要。 |
 | Ghidra | 開著 FD2.LE 的 code browser，供建置 worklist 與符號 / 位址即時查證（唯讀）。 |
 
@@ -17,7 +17,7 @@ vendor 目錄，不需手動掛載。
 
 ## Step 1 — Watcom 掛載與 toolchain 陷阱
 
-建置腳本在 DOSBox-X 內把 Watcom 9.5a 樹掛成磁碟後呼叫 wcc386 / wlink。重建任何 FD2 object 共通的
+建置腳本在 DOSBox-X 內把 Watcom 9.5a 樹掛成磁碟後呼叫編譯器與 wlink。重建任何 FD2 object 共通的
 低階 Watcom / DOS / DOSBox-X 陷阱（C89、8.3 檔名、batch 行長截斷、DOSBox-X network redirector、DOS4GW 啟動、Ghidra label 重複）
 見 `build_test/toolchain_quirks.md`；AIL 專屬的見 `ail/build_quirks.md`。
 
@@ -54,7 +54,7 @@ runtime 差分）的 KB 級說明見 `verification.md`。
 
 | 要找 | 去 |
 |---|---|
-| `fd2.lnk` / wcc386 旗標 / `-s` / `__NO_MATH_OPS` | `link/wlink_settings.md` |
+| `fd2.lnk` / 編譯旗標 / `-s` / `__NO_MATH_OPS` | `link/wlink_settings.md` |
 | LE layout / object 分布 / FD2.EXE offset 對照 | `link/le_layout.md` |
 | 等價鐵則 / Layer 1/2/3 / fall-through 模式 | `equivalence/rules.md` |
 | 四 pool 分類 / binary_artifact NOP | `equivalence/pool_classification.md` |

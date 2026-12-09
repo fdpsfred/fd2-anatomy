@@ -75,7 +75,7 @@ void fd2_save_runtime_char_to_template(void)
  *
  * Hand-written assembly in the original (no __CHK stack probe), one of
  * a three-function cluster with fd2_apply_palette_remap_run @
- * gfx/palette.c and fd2_save_crypt_buffer below. wcc386 9.5a cannot
+ * gfx/palette.c and fd2_save_crypt_buffer below. WPP386 9.5a cannot
  * produce the LODSB / LOOP body from portable C, and the instruction
  * count is part of the load and save timing. So the default build keeps
  * the whole body as #pragma aux inline assembly that executes the
@@ -155,7 +155,7 @@ uint32 fd2_save_compute_checksum(uint32 buf, uint32 size)
  * third of the cluster with fd2_apply_palette_remap_run @ gfx/palette.c
  * and fd2_save_compute_checksum above: MOV DX,0A5 / LODSB / ADD DX,9014
  * / ROL DX,3 / XOR AL,DL / STOSB / LOOP (16-bit DX keystream, ECX
- * counter). wcc386 9.5a cannot produce that body from portable C, and
+ * counter). WPP386 9.5a cannot produce that body from portable C, and
  * the instruction count is part of the load and save timing. So the
  * default build keeps the whole body as #pragma aux inline assembly
  * that executes the original's instructions one for one, with no stack

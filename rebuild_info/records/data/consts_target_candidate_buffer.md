@@ -31,8 +31,8 @@
 
 ## 型別、長度、邊界與依據
 
-- 常數是整數常數，依 `src_conventions.md` 寫成 enum 常數；沒有任何儲存宣告成這個 enum，所以沒有 `/* enum target_candidate_buffer */` 註記，也不影響任何版面。Watcom 9.5a 把 enum 常數當立即數，`malloc(TARGET_CANDIDATE_BUFFER_SIZE)` 與 `malloc(100)` 產生相同的 `PUSH 0x64`，FD2.EXE 不變。
-- 沒有用在比較：三筆都是呼叫引數（`PUSH 0x64`），沒有「enum 常數用在有號比較時要轉型」的地方。
+- 常數是整數常數，依 `src_conventions.md` 寫成 enum 常數；沒有任何儲存宣告成這個 enum，所以沒有 `/* enum target_candidate_buffer */` 註記，也不影響任何版面。enum 常數當引數時編成立即數，`malloc(TARGET_CANDIDATE_BUFFER_SIZE)` 與 `malloc(100)` 產生相同的 `PUSH 0x64`，FD2.EXE 不變。
+- 沒有用在比較：三筆都是呼叫引數（`PUSH 0x64`）。
 - 每項的寬度 1 byte：`fd2_compute_aoe_targets` 在 0x149DF-0x149E6 以「緩衝區位址 + 已找到的個數」寫入 `MOV byte ptr [EAX],BL`（BL 是單位索引），0x149E8 個數加 1；緩衝區位址是 0 時不寫（0x149D8-0x149DD）。讀回的一方都以 `MOVZX` 讀 1 byte：0x14512、`fd2_wait_for_action_target_input` 的 0x115FA（第 0 項）與 0x11784（第 ESI 項）。
 - 邊界：`fd2_compute_aoe_targets` 的單位迴圈從 0 數到 `data_fd2_battle_party_member_count`（0x53BEB）為止（0x14940-0x1494B），每個單位最多寫入一項，函式中沒有任何指令拿寫入的個數與緩衝區大小比較。所以寫入的項數上限是 0x53BEB 的值，緩衝區大小 100 沒有被任何指令檢查；「0x53BEB 不超過戰鬥陣列容量 0x60，所以 100 byte 一定夠」是推論（依據是 `runtime_char` 紀錄中戰鬥陣列以 `BATTLE_CHAR_CAPACITY * RUNTIME_CHAR_SIZE` 配置，本單位沒有另外核對 0x53BEB 的全部寫入者）。
 - `fd2_wait_for_action_target_input` 只讀不寫，讀的索引小於候選數（0x11779-0x1177E 加 1 後等於候選數就歸 0），候選數為 0 時不讀（0x115EE-0x115F0、0x11775-0x11777）。

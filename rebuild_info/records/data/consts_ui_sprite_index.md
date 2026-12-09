@@ -57,7 +57,7 @@
 
 ## 型別、長度、邊界與依據
 
-- 四個 enum 都沒有負值，值域 0～0x89，Watcom 9.5a 視為無號。所有使用處都是指派、加法、相等比較、傳參與回傳，沒有有號大小比較：0x16D2A `CMP ESI,0x14`／`JNZ`、0x1FF88 等 `CMP`／`JNZ`、0x18249／0x1824F `TEST`／`JNZ`。整數運算式中 `int` 與無號 enum 常數相加後變成無號，低 32 bit 與原本相同（`(uint32)(step + UI_SPRITE_TURN_BANNER_FIRST)`、`(frame + MENU_SCREEN_SPRITE_TRADE_ANIM_FIRST)` 原本就轉成 uint32；`fd2_render_chapter_intro_dialog_panels` 的 `((int32)frame / 2 + MENU_SCREEN_SPRITE_SCROLL_UP) * 4` 的除法仍在 int32 上做）。
+- 四個 enum 的值域是 0～0x89。所有使用處都是指派、加法、相等比較、傳參與回傳，沒有有號大小比較：0x16D2A `CMP ESI,0x14`／`JNZ`、0x1FF88 等 `CMP`／`JNZ`、0x18249／0x1824F `TEST`／`JNZ`。常數與 `int` 相加的地方不涉及有號的比較或除法：`(uint32)(step + UI_SPRITE_TURN_BANNER_FIRST)`、`(uint32)(frame + MENU_SCREEN_SPRITE_TRADE_ANIM_FIRST)` 的和轉成 uint32；`fd2_render_chapter_intro_dialog_panels` 的 `((int32)data_fd2_chapter_intro_dialog_anim_frame_idx / 2 + MENU_SCREEN_SPRITE_SCROLL_UP) * 4` 的除法在加上常數之前，在 int32 上做。
 - 不在任何參數、回傳或欄位上註明 `/* enum X */`：這些索引經通用的繪製函式（`fd2_blit_sheet_sprite_at_offset` 等）傳給不同的精靈表，參數不屬於單一 enum；`fd2_render_decimal_number_to_buffer` 的第 4 個參數、`fd2_show_damage_number` 的第 2 個參數雖然只收一張表的值，但都是 `uint32`，只在 src/ 用常數，不改 Ghidra 的參數型別。所以不涉及既有 enum 的大小。
 - 本單位沒有全域，也沒有 struct。
 
@@ -309,7 +309,7 @@ enum menu_screen_sprite {
 16. **src/ui_menu/shop.c**（同批 rest_ui_menu_shop 也改這個檔，以字串定位）：`        return 0x1f;` → `        return UI_SPRITE_DIGITS_WHITE;`、`        return 0x2a;` → `        return UI_SPRITE_DIGITS_GREEN;`、`    return 0x77;` → `    return UI_SPRITE_DIGITS_YELLOW;`（各出現一次）。標頭註解不動。
 17. src/anim/aniend.c 不改（0x1FD3D 的背景索引 0 保留字面）。
 18. 所有 .c 都只 include `fd2.h`，它帶入 gfx.h 與 ui_menu.h，不需新增 include。tests/：本設計只新增名稱；套用前以 `grep -rnw "ui_sprite\|ui_sprite_layout\|portrait_sheet_sprite\|title_menu_sprite\|menu_screen_sprite" src tests` 與 `grep -rn "UI_SPRITE_\|UI_DIGIT_SET_OVERFLOW\|UI_ITEM_BOX_EQUIPPED_OFFSET\|UI_PROMPT_ARROW_FRAME_COUNT\|PORTRAIT_SHEET_\|TITLE_MENU_SPRITE_\|MENU_SCREEN_SPRITE_" src tests` 確認除了本設計的插入與使用處沒有撞名。
-19. 若 `apply.py gate` 不是 identical：先找出哪個檔的哪一段不同。enum 常數在運算式中使 `int` 運算變成無號；若差異落在 `fd2_render_chapter_intro_dialog_panels`（rndmenu.c 第 101、116、124、135、143 行）、`fd2_wait_input_with_chapter_dialog_blink`（input.c 第 169 行）、`fd2_animate_chapter_intro_dialog_wings`（aniui.c 第 372 行）或 `fd2_animate_shop_transaction_feedback`（aniui.c 第 579、596、615 行），把該處的常數寫成 `(int)常數`（例如 `(int)MENU_SCREEN_SPRITE_SCROLL_UP`）再 gate；仍不同就回報 blocked。
+19. 若 `apply.py gate` 不是 identical：先找出哪個檔的哪一段不同。若差異落在 `fd2_render_chapter_intro_dialog_panels`（rndmenu.c 第 101、116、124、135、143 行）、`fd2_wait_input_with_chapter_dialog_blink`（input.c 第 169 行）、`fd2_animate_chapter_intro_dialog_wings`（aniui.c 第 372 行）或 `fd2_animate_shop_transaction_feedback`（aniui.c 第 579、596、615 行），把該處的常數寫成 `(int)常數`（例如 `(int)MENU_SCREEN_SPRITE_SCROLL_UP`）再 gate；仍不同就回報 blocked。
 
 Ghidra：五個 enum 由 `ghidra_apply.py` 依 header 建立（`ui_sprite`、`ui_sprite_layout`、`portrait_sheet_sprite`、`title_menu_sprite` 在 `/fd2/gfx`，`menu_screen_sprite` 在 `/fd2/ui_menu`；Ghidra 中目前沒有這些名稱，`search_data_types` 查過 "sprite" 與 "menu"）。本設計沒有 `/* enum X */` 註明，沒有全域、沒有標籤項目。
 

@@ -23,7 +23,7 @@
 | 類別 | bug | 一句話根因 | commit |
 |---|---|---|---|
 | A. 跨 vendor 呼叫的暫存器 clobber | 音效全靜音（SFX 啞、BGM 正常） | AIL 宣告缺 clobber pragma，`-3s` 下 EBX 被 `AIL_init_sample` 破壞 | `e8dc10e` |
-| B. Watcom BSS/COMDEF 相鄰與順序不保證 | 炙焰刀施法平移 crash | 三個 scalar 被 reader 當 `uint32[3]` 索引，linker 反序擺放 → 讀到鄰居 garbage 指標 | `329ca2a` |
+| B. 未初始化全域的相鄰與順序不保證 | 炙焰刀施法平移 crash | 三個 scalar 被 reader 當 `uint32[3]` 索引，卻被反序擺放 → 讀到鄰居 garbage 指標 | `329ca2a` |
 | B. 同上 | 鍵盤失效 + sfx_flag 被清零 | 28-byte `union REGS` INT scratch 拆成獨立 scalar，相鄰 byte 被 linker 拆散 | `4ca8ad0` |
 | C. 資料型別號性 | 開場 scene 顯示錯亂 | cursor 螢幕座標誤宣告 `uint32`，原版是有號 `int`，比較分支號性相反 | `a9b772e` |
 | D. 熱迴圈 codegen 時序 | 商店進入腳步聲被對話音效打斷 | pose 縮放取整除法 emit 成 `>>7`（2 指令），原版有號 `/128`（6 指令）→ 過場變快、SFX 被切 | `a195696` |
@@ -58,15 +58,16 @@ context 呼叫」的隱性契約。
 
 ---
 
-## B. Watcom BSS/COMDEF tentative scalar 不保證順序與相鄰
+## B. 未初始化全域不保證順序與相鄰
 
-兩個獨立案例，共同根因：Watcom 對 BSS/COMDEF tentative 定義的擺放順序與相鄰關係不保證（實測反序）。
+兩個獨立案例，共同根因：各自獨立的未初始化全域在 `_BSS` 的擺放順序與相鄰關係不保證（C 編譯器 WCC386 不照定義的先後排列，
+兩個案例都發生在以它建置的時候；兩個編譯器的擺放方式見 `../equivalence/rules.md`「相鄰性不變式」）。
 凡原版把多個相鄰全域當一塊連續記憶體存取（array 索引、或 struct punning），rebuild 若把它們 emit
 成多個獨立 scalar，linker 就把它們拆散、reader 讀到鄰居的 garbage。
 
 **B1 炙焰刀（劍聖必殺技 spell 0x1D）施法平移 crash**：`fd2_animate_bg_zoom_transition_in` 用
 `bg_layer[idx % 3]` 把三個 BG layer 指標當 `uint32[3]`（0x5410B / 0x5410F / 0x54113）索引；emit
-成三個獨立 tentative scalar 後 linker 反序擺放（layer_2 反而在最低位址），reader 的 `[1]` / `[2]`
+成三個獨立 scalar 後被反序擺放（layer_2 反而在最低位址），reader 的 `[1]` / `[2]`
 讀到鄰居 spotlight_bg / split_bg_b 的 garbage 指標 → 餵 `fd2_rle_blit_sprite` wild read →
 protected-mode fault（0x1D 走此路、0x1C 跳過）。修法（commit `329ca2a`）：三 scalar 併成單一
 `uint32[3]` array `data_fd2_battle_special_cinematic_bg_layers`，所有引用改成 array index。
@@ -163,7 +164,7 @@ linker 把字串擺到別處 → 這些寫死的 immediate 指到錯誤記憶體
 LOOP 下溢跑到 ESI/EDI 撞未映射頁。DOSBox-X 與 86Box interpreter（關 recompiler）皆正常，原版在同一
 環境免疫。remap 迴圈體以 `#pragma aux` 對齊 byte-for-byte 後 crash 依舊 —— 腐蝕點不在迴圈，在上游。
 
-**根因（一句）**：math.h 預設的 intrinsic pragma 令 wcc386 把 `sqrt()` emit 成 `CALL __@DSQRT`
+**根因（一句）**：math.h 預設的 intrinsic pragma 令 C 編譯器 WCC386 把 `sqrt()` emit 成 `CALL __@DSQRT`
 （`__@DSQRT @ 0x3c738`；引數留在 ST(0) 跨 call 邊界，含原版從未執行的 FTST/FSTSW/SAHF 負數檢查
 路徑）；86Box-macOS dynarec 誤執行該路徑 → sqrt 回傳 matherr DOMAIN 預設值 0.0 → half_width = 0
 → remap count = 0 下溢。原版遊戲碼一律呼叫 named CRT `sqrt @ 0x3c6fc` 真函數（call form：整數
@@ -195,7 +196,7 @@ Layer-2 例外亦見 `../equivalence/rules.md`。
 
 **症狀**：帶音效初始化啟動時，程式立即印 "Stack Overflow!" 終止。
 
-**根因（一句）**：wcc386 預設給每個函數插 `PUSH n / CALL __CHK` 堆疊探測，拿 ESP 與主堆疊底線
+**根因（一句）**：編譯器（WPP386 與 WCC386）預設給每個函數插 `PUSH n / CALL __CHK` 堆疊探測，拿 ESP 與主堆疊底線
 （`_STACKLOW`）比較；AIL 的 timer/audio-mix ISR 進中斷後切到 AIL 私有 DGROUP 堆疊（位址低於
 `_STACKLOW`）再呼叫 `crt_equivalent_get_eflags_thunk`，thunk 若帶探測，ESP 必低於主堆疊底線 → 誤判
 溢位 → 終止（CLIB3S(stk) 的 SS 逃生門在 flat model 下永不生效）。

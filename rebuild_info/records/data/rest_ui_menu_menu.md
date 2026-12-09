@@ -25,7 +25,7 @@
 
 - 本單位的 ghidra.tsv 沒有項目，「## Ghidra 標籤」表沒有列。
 - 不新增 struct、陣列或全域；menu.c 檔尾的四個全域（0x51A42、0x51A8F、0x53AE9、0x53C53）已由 object2_000514ca、object2_00053a81 設計，不在本單位候選中，「## 全域型別」一節省略。
-- `enum field_command_result`、`enum inline_action_result`：新 enum，都有負值成員，常數是有號 int。回傳以 `int /* enum ... */` 註明；Ghidra 中兩個 enum 都還不存在（`get_enum_values` 回報 not found），`ghidra_apply.py` 新建時取註明的 4 byte，與現在的 `int` 回傳相同，回傳仍在 EAX，storage 不變。比較的對象 `cmd_result`、`dispatch_result`、`input_result` 都是 `int`，等值比較的指令不變（0x118CE `CMP EAX,0x1`、0x18A90 `CMP EAX,-0x1`）。
+- `enum field_command_result`、`enum inline_action_result`：新 enum，都有負值成員。回傳以 `int /* enum ... */` 註明；Ghidra 中兩個 enum 都還不存在（`get_enum_values` 回報 not found），`ghidra_apply.py` 新建時取註明的 4 byte，與現在的 `int` 回傳相同，回傳仍在 EAX，storage 不變。比較的對象 `cmd_result`、`dispatch_result`、`input_result` 都是 `int`，等值比較的指令不變（0x118CE `CMP EAX,0x1`、0x18A90 `CMP EAX,-0x1`）。
 - `enum play_loop_result`：由前置單位 rest_life_main 在 life.h 新增，在 Ghidra `/fd2/life` 以 1 byte 新建（它沒有註明在任何儲存上）。本單位在 `fd2_game_main_loop` 的回傳註明 `int /* enum play_loop_result */`：回傳是完整的 EAX（0x118D5 `MOV EAX,EBX`、各處 `XOR EAX,EAX`），main 0x25DD3 `MOV ESI,EAX` 後以 32 位元比較（0x25E74 `TEST ESI,ESI`、0x25E7C `CMP ESI,-0x1`），所以 Ghidra 端要把這個 enum 改成 4 byte 再設為回傳型別（`ghidra_apply.py` 不改既有 enum 的大小，列在「### 手動」）。現在 Ghidra 中還沒有這個 enum（`get_enum_values` 回報 not found），也沒有其他儲存使用它，改大小不影響別處。src/ 的值 0、−1 與現在的字面相同，指令不變。
 - 掃描碼：`scancode` 是 `int`，與 `enum bios_scancode` 常數只做等值比較（JZ／JNZ），指令不變。
 - `(uint32)CHAR_IDX_NONE`：−1 轉 `uint32` 是 0xFFFFFFFF，與 `uint32 sel` 比較時的值與現在的 `0xffffffff` 相同。

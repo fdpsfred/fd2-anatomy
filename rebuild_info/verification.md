@@ -11,14 +11,15 @@ runtime 層：playthrough golden 是重建版自己的回歸，原版 runtime �
 symbol rename 會合法擾動 binary，byte-identical 會誤判，改用 eqcheck。
 
 **機制**：rename 有兩個 binary 可見但行為中性的效果——(1) **fixup 重排**：wlink 依 symbol 名排序
-emit LE fixup record，改名讓 Fixup Record Table 的 byte 重排（multiset 不變）；(2) **COMDEF 重定位**：
-未初始化全域是 Watcom COMDEF tentative，wlink 依名排序擺放，改一個名可能讓它與鄰居位移幾個 byte，
-連帶改變每個指向被移動 symbol 的 fixup site 值與對應 record 的 target 欄。兩者對載入後的映像都無影響。
-只搬移或重排 header 中的 extern 宣告也會造成效果 2：同一模組內未初始化全域的擺放順序跟宣告出現的
-順序有關（`equivalence/rules.md`「相鄰性不變式」）。
+emit LE fixup record，改名讓 Fixup Record Table 的 byte 重排（multiset 不變）；(2) **資料重定位**：
+某個資料符號與鄰居換位或位移幾個 byte，連帶改變每個指向被移動 symbol 的 fixup site 值與對應 record 的 target 欄。
+兩者對載入後的映像都無影響。效果 2 來自編譯器把未初始化全域排進 `_BSS` 的順序：WCC386 的順序隨翻譯單元中的宣告改變，
+所以只搬移或重排 header 中的 extern 宣告就會發生；WPP386 依定義的先後排列，不受宣告影響（`equivalence/rules.md`
+「相鄰性不變式」）。遊戲檔以 WPP386 編譯，會有效果 2 的只有以 WCC386 編譯的 `ail/dllload.c`
+（實測：把 `battle.h` 每一段連續的 extern 宣告反序、並在 `common.h` 多宣告一個 typedef，64 個目的檔的區段內容、符號與 fixup 全部不變）。
 
 **判定**：eqcheck 兩級通過即算功能等價——STRICT：Fixup Record Table 以外全部 byte-identical 且該表
-byte multiset 相同（只發生效果 1，無 COMDEF 移動）；RELOC（STRICT 失敗時的 fallback）：把 candidate
+byte multiset 相同（只發生效果 1，沒有資料移動）；RELOC（STRICT 失敗時的 fallback）：把 candidate
 與 baseline 的每個 fixup site 值與整個 Fixup Record Table 抹零後比殘差，殘差相同代表差異只有重定位值
 ＋fixup 重排（效果 1＋2）、零 code/data/邏輯改動。任何真的改到 code/data 都落在 fixup site 之外、會
 破壞殘差而 FAIL。LE 表界與 fixup site 從 EXE header 即時 parse，不硬編。

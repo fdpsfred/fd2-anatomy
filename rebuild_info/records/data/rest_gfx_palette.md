@@ -43,7 +43,7 @@
 
 ## 型別、長度、邊界與依據
 
-- 三個 enum 都沒有負值成員，9.5a 把它們的常數當成無號（`src_conventions.md`「enum 常數用在有號比較時要轉型」）。本設計中用在有號運算的四處都加 `(int)` 轉型：
+- 本設計中用在有號運算的四處，src/ 的常數都寫成 `(int)常數`；這個 `(int)` 不影響指令（`src_conventions.md`「enum 常數在兩種用法要寫成 `(int)常數`」）：
   - 0x20414／0x2041A 是有號 JL：`(int)idx < (int)VGA_DAC_ENTRY_COUNT`。
   - 0x11E45／0x11E48、0x11E71／0x11E74、0x11E9D／0x11EA0 是有號 JLE：`val > (int)VGA_DAC_COMPONENT_MAX`。
   - 0x2870C、0x28737、0x28762 是有號 IDIV（前面是 `SAR EDX,0x1F` 符號擴展）：`/ (int)PALETTE_BLEND_FULL`。

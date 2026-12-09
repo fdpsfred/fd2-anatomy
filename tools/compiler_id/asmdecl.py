@@ -39,6 +39,9 @@ import compile as cc
 from cid import build_fd2
 
 VARIANTS = ["plain", "modify", "cdecl_kw", "aux_cdecl", "extern_c"]
+# the two compilers of every experiment, under the small memory model: omf.functions refuses a
+# WCC386 object of the flat model (the build's), see compile.MODEL
+SIDES = "KQ"
 WORKDIR = cid.WORK / "asmdecl"
 
 
@@ -198,17 +201,19 @@ def each(orig: cid.Original, targets, build: bool) -> int:
             shutil.rmtree(EACH_DIR)
         cc.copy_src(base_tree)
         files = build_fd2.src_obj_list(base_tree)
-        jobs = [("%sBASE" % c, cc.COMPILERS[c], rel, stem, cc.file_opts(rel))
-                for c in "CP" for rel, stem in files]
+        jobs = [("%sBASE" % c, cc.COMPILERS[c], rel, stem, cc.letter_opts(c, rel))
+                for c in SIDES for rel, stem in files]
         if not cc.run(jobs, cc.BUILD_VERSION, base_tree, out / "base"):
             raise SystemExit("the batch did not finish")
     if files is None:
         raise SystemExit("no build to read: run without --no-build")
     base, file_of = {}, {}
-    for c in "CP":
+    for c in SIDES:
         base[c] = {}
         for rel, stem in files:
             obj, text = cc.result(out / "base", "%sBASE" % c, stem)
+            if obj is None and cc.not_its_compiler(c, rel):
+                continue                    # a vendor module of the other compiler
             if obj is None:
                 raise SystemExit("%s did not compile: %s" % (rel, cc.errors(text)[:1]))
             fs = cid.object_functions(obj)
@@ -240,9 +245,9 @@ def each(orig: cid.Original, targets, build: bool) -> int:
                 dst = EACH_DIR / "trees" / d / rel
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(base_tree / rel, dst)
-                for c in "CP":
+                for c in SIDES:
                     jobs.append((c + d, cc.COMPILERS[c], d + "/" + rel, stem,
-                                 cc.file_opts(rel) + ["-i=%s\\include" % d]))
+                                 cc.letter_opts(c, rel) + ["-i=%s\\include" % d]))
         if jobs and not cc.run(jobs, cc.BUILD_VERSION, EACH_DIR / "trees", out / "each"):
             raise SystemExit("the batch did not finish")
     rows = []
@@ -250,7 +255,7 @@ def each(orig: cid.Original, targets, build: bool) -> int:
         for n in who[t]:
             on = orig.code(n).norm()
             row = {"target": t, "caller": n}
-            for c in "CP":
+            for c in SIDES:
                 for v in EACH:
                     if (k, v) in plan:
                         obj, text = cc.result(out / "each", c + plan[(k, v)], file_of[n][1])
@@ -263,7 +268,7 @@ def each(orig: cid.Original, targets, build: bool) -> int:
                         code = None
                     row[c + "_" + v] = None if code is None else cid.distance(on, code.norm())
             rows.append(row)
-    cols = ["target", "caller"] + [c + "_" + v for c in "CP" for v in EACH]
+    cols = ["target", "caller"] + [c + "_" + v for c in SIDES for v in EACH]
     tsv = cid.WORK / "asmdecl_each.tsv"
     tsv.write_text("\n".join(["\t".join(cols)] + ["\t".join("" if r[x] is None else str(r[x]) for x in cols)
                                                     for r in rows]) + "\n", encoding="utf-8")
@@ -275,7 +280,7 @@ def each(orig: cid.Original, targets, build: bool) -> int:
     for t in targets:
         rs = [r for r in rows if r["target"] == t]
         cells = []
-        for c in "CP":
+        for c in SIDES:
             s = {v: (sum(r[c + "_" + v] for r in rs) if all(r[c + "_" + v] is not None for r in rs) else None) for v in EACH}
             near = sum(r[c + "_modify"] < r[c + "_plain"] for r in rs)
             far = sum(r[c + "_modify"] > r[c + "_plain"] for r in rs)
@@ -289,7 +294,7 @@ def each(orig: cid.Original, targets, build: bool) -> int:
         print("%-46s %3d  %s  %s  %s" % (t, len(rs), cells[0], cells[1], "-" if had[t] is None else "[%s]" % " ".join(had[t])))
     print("%-46s %3d  %s" % ("TOTAL (a caller of k targets counts k times)", len(rows), "  ".join(
         "%-22s %-14s" % ("%d/%d" % (tot[(c, "plain")], tot[(c, "modify")]),
-                         "+%d =%d -%d %d->%d" % tuple(tot[(c, x)] for x in ("near", "same", "far", "z0", "z1"))) for c in "CP")))
+                         "+%d =%d -%d %d->%d" % tuple(tot[(c, x)] for x in ("near", "same", "far", "z0", "z1"))) for c in SIDES)))
     return 0
 
 
@@ -322,14 +327,14 @@ def main() -> int:
             continue
         cc.copy_src(tree)
         edit_tree(tree, v, a.targets)
-        jobs = [("%sV%d" % (c, k), cc.COMPILERS[c], rel, stem, cc.file_opts(rel))
-                for c in "CP" for rel, stem in build_fd2.src_obj_list(tree)]
+        jobs = [("%sV%d" % (c, k), cc.COMPILERS[c], rel, stem, cc.letter_opts(c, rel))
+                for c in SIDES for rel, stem in build_fd2.src_obj_list(tree)]
         if not cc.run(jobs, cc.BUILD_VERSION, tree, out):
             raise SystemExit("the batch did not finish")
     built = {}
     failed = []
     for k, v in enumerate(VARIANTS):
-        for c in "CP":
+        for c in SIDES:
             fs = {}
             for rel, stem in build_fd2.src_obj_list(trees[v]):
                 obj, text = cc.result(out, "%sV%d" % (c, k), stem)
@@ -341,12 +346,12 @@ def main() -> int:
     for t in a.targets:
         print("\n== %s: %d callers in the original" % (t, len(who[t])))
         print("%-52s %s" % ("caller: distance to the original", "  ".join("%s:%s" % (cc.COMPILERS[c][:3], v[:9])
-                                                                          for c in "CP" for v in VARIANTS)))
+                                                                          for c in SIDES for v in VARIANTS)))
         tot = {}
         for n in who[t]:
             on = orig.code(n).norm()
             cells = []
-            for c in "CP":
+            for c in SIDES:
                 for v in VARIANTS:
                     code = built[(v, c)].get(n)
                     d = None if code is None else cid.distance(on, code.norm())
@@ -354,7 +359,7 @@ def main() -> int:
                     if d is not None:
                         tot[(c, v)] = tot.get((c, v), 0) + d
             print("%-52s %s" % (n, "  ".join("%13s" % x for x in cells)))
-        print("%-52s %s" % ("TOTAL", "  ".join("%13s" % tot.get((c, v), "NA") for c in "CP" for v in VARIANTS)))
+        print("%-52s %s" % ("TOTAL", "  ".join("%13s" % tot.get((c, v), "NA") for c in SIDES for v in VARIANTS)))
     for f in failed:
         print("did not compile:", f)
     return 0

@@ -32,7 +32,7 @@
 **8. 右上面板的左上角：認領 I:00017f7f:1，寫成 `PIXEL_ADDR(0, SCREEN_PITCH, 0x5c, 7)`。** `fd2_render_status_screen_static_layout`（0x17EEF）0x17F7B 讀第 2 個參數（狀態畫面的面板緩衝區），0x17F7F `ADD EAX,0x91c`，0x17F84 推入成為 `fd2_dialog_sprite_blit_normal`（0x17F85）的目的位址，pitch 是 0x17F75 推入的 0x140。0x91C = 7 × 0x140 + 0x5C，第 7 列第 0x5C 欄，正是 `fd2_paint_status_panel_layer_right` 由同一個緩衝區複製的右上面板左上角（params_gfx_rndstat 對 0x1835A 已寫成同一個 `PIXEL_ADDR`）。這筆第 1 階段歸為 `plain_value`，不在任何單位的候選中；params_gfx_rndstat 的交出事項請本單位比照，本單位同意並認領，讓同一個位置在 src/ 只有一種寫法。
 
 **9. 保留字面與退回。**
-- 0x1872B `AND EDI,0x3`（`active_slot_count & 3`）：格子是 2 欄 × 4 列，序號 & 3 是欄內的列，序號 / 4 是欄（0x18703-0x1870F 的有號除以 4，第 1 階段歸為 `plain_value` 的移位數 2）。同一個版面的欄寬 0x96、列高 0x16、起點 0x2A、0x67 與除數 4 全都是字面；只把遮罩具名會讓同一組「每欄 4 列」的寫法分成兩套，而把除數也換成沒有負值成員的 enum 常數會讓 `/` 的運算型別改變。保留字面 3。
+- 0x1872B `AND EDI,0x3`（`active_slot_count & 3`）：格子是 2 欄 × 4 列，序號 & 3 是欄內的列，序號 / 4 是欄（0x18703-0x1870F 的有號除以 4，第 1 階段歸為 `plain_value` 的移位數 2）。同一個版面的欄寬 0x96、列高 0x16、起點 0x2A、0x67 與除數 4 全都是字面；只把遮罩具名會讓同一組「每欄 4 列」的寫法分成兩套。保留字面 3。
 - 退回 consts_ui_sprite_index（UI 精靈表 [0x53A81] 的精靈索引，由該單位為整張表統一命名，param_fd2_blit_sheet_sprite_at_offset 的交出事項已點名這幾處）：
   - D:00018288:1：`fd2_render_full_char_stat_panel` 0x18288 `LEA EAX,[ESI+0x37]`、0x1828B 推入、0x1828C 推入 [0x53A81]：第 ESI 個異常狀態圖示的精靈 0x37+ESI。
   - I:0001850c:1：`fd2_render_inventory_item_grid` 0x18505 `TEST byte ptr [ESP+0x10],0x40`、0x1850C `ADD EAX,0x3`、0x1850F 推入、0x18510 推入 [0x53A81]：已裝備時背景圖示 0x3B～0x3D 改用 0x3E～0x40。
@@ -41,9 +41,9 @@
 ## 型別、長度、邊界與依據
 
 - 新增的兩個 enum 都只有常數，沒有任何儲存、參數或回傳註明成它們，所以 `ghidra_apply.py` 以 Watcom 給 enum 的最小大小建立（都放得進 1 byte），不改任何既有型別。沿用的四個常數都已在 Ghidra。
-- 有號比較的轉型（src_conventions.md「enum 常數用在有號比較時要轉型」）：`enum terrain_hud_cursor_zone`、`enum status_panel_geometry`、`enum stat_bar_geometry`、`enum runtime_char_const`、`enum decimal_number_geometry` 都沒有負值成員，9.5a 把它們的常數當成無號。原版的比較都是有號跳躍（0x1AD31 `JLE`、0x1AD3A `JGE`、0x1AD4F `JLE`、0x1AD58 `JLE`、0x1830B `JL`、0x17DDE `JG`、0x186E4 `JGE`），所以每個常數都加 `(int)`。`data_fd2_battle_cursor_screen_x`／`_y` 是 `int32`。
+- 有號的比較：原版的比較都是有號跳躍（0x1AD31 `JLE`、0x1AD3A `JGE`、0x1AD4F `JLE`、0x1AD58 `JLE`、0x1830B `JL`、0x17DDE `JG`、0x186E4 `JGE`），`enum terrain_hud_cursor_zone`、`enum status_panel_geometry`、`enum stat_bar_geometry`、`enum runtime_char_const`、`enum decimal_number_geometry` 的常數在 src/ 都寫成 `(int)常數`；這個 `(int)` 不影響指令（src_conventions.md「enum 常數在兩種用法要寫成 `(int)常數`」）。`data_fd2_battle_cursor_screen_x`／`_y` 是 `int32`。
 - `row_count = STATUS_PANEL_HEIGHT;` 是 `uint32` 的指定（0x18320 `MOV EBP,0x56`），不需轉型。
-- `char_idx == CHAR_IDX_NONE`：`enum char_idx_sentinel` 有負值成員，是 `int`；`char_idx` 是 `int`，仍是 `CMP EAX,-0x1`。
+- `char_idx == CHAR_IDX_NONE`：`enum char_idx_sentinel` 有負值成員；`char_idx` 是 `int`，仍是 `CMP EAX,-0x1`。
 - `(uint32)(uint8)digit_buf[i] - '0'`：`'0'` 是 int 0x30，與 uint32 相減轉成無號，與字面 0x30 相同。
 - `i * (int)DECIMAL_DIGIT_ADVANCE`：int32 乘法，與 `i * 6` 相同（0x18871 `IMUL EAX,EBX,0x6`）。
 - `PIXEL_ADDR(0, SCREEN_PITCH, 0x5c, 7)` 展開成 `((0) + (7) * (SCREEN_PITCH) + (0x5c))` = 0x91C，是加了括號的單一常數，`overlay_buffer + 0x91C` 不變。

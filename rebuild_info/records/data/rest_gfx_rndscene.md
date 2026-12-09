@@ -48,10 +48,10 @@
 
 ## 型別、長度、邊界與依據
 
-- 新增的三個 enum 都只有非負值成員，9.5a 把它們的常數當成無號。有號比較的地方一律寫 `(int)` 轉型：0x1211D `JG`、0x26356 等 `JL`／`JGE`（槽迴圈，`int i`）、0x263AB 等 `JGE`（`int32` 畫格計數）、0x26403／0x2646C `IDIV`（`(i + 4) % (int)SUMMON_AURA_RING_SLOT_COUNT`，不轉型會變成無號除法）。`+ SUMMON_AURA_RING_FRAME_COUNT` 是加法，結果再轉成 `uint32`，不轉型。
-- `COMBAT_PANEL_HP_BAR_Y` 在 `fd2_render_combatant_hp_bar_proportional` 與 `(int32)stride` 相乘（0x1E83D `IMUL`），寫 `(int)` 轉型以維持有號乘法；`fd2_render_combat_combatant_panels` 的對應運算已因 `WORK_AREA_PITCH` 是無號而為無號乘法，不加轉型。x 方向的位移都是加法，不轉型。
+- 有號比較與有號取餘數的地方，src/ 的常數一律寫成 `(int)常數`：0x1211D `JG`、0x26356 等 `JL`／`JGE`（槽迴圈，`int i`）、0x263AB 等 `JGE`（`int32` 畫格計數）、0x26403／0x2646C `IDIV`（`(i + 4) % (int)SUMMON_AURA_RING_SLOT_COUNT`）。這個 `(int)` 不影響指令（`src_conventions.md`「enum 常數在兩種用法要寫成 `(int)常數`」）。`+ SUMMON_AURA_RING_FRAME_COUNT` 是加法，結果再轉成 `uint32`，不轉型。
+- `COMBAT_PANEL_HP_BAR_Y` 在 `fd2_render_combatant_hp_bar_proportional` 與 `(int32)stride` 相乘（0x1E83D `IMUL`），src/ 寫成 `(anchor->y + (int)COMBAT_PANEL_HP_BAR_Y) * (int32)stride`；`fd2_render_combat_combatant_panels` 的對應運算乘的是 `WORK_AREA_PITCH`，常數不加轉型。乘法的常數加不加 `(int)` 指令相同（`src_conventions.md`「enum 常數在兩種用法要寫成 `(int)常數`」）。x 方向的位移都是加法，不轉型。
 - `TILE_ATTR_ANIM_AMBIENT = 0x10` 加進 Ghidra 中現為 1 byte 的 `tile_attribute_flag`（`get_enum_values` 核對：成員 4、8），0x10 放得下；`tile_attribute.flags` 以 `uint8 /* enum tile_attribute_flag */` 註明，大小不變。
-- `WALK_STEP_PIXELS_PER_FRAME` 是無號 enum 的常數，`-WALK_STEP_PIXELS_PER_FRAME` 為 0xFFFFFFFC，指定給 `int32 pitch_delta` 與 `uint32 x_offset` 的 bit 樣式與原本相同；`-WALK_STEP_PIXELS_PER_FRAME * WORK_AREA_PITCH` 為 0xFFFFF8E0（object2_00053a81 已以同一寫法通過關卡）。
+- `-WALK_STEP_PIXELS_PER_FRAME` 的值是 −4（0xFFFFFFFC），指定給 `int32 pitch_delta` 與 `uint32 x_offset` 的 bit 樣式與原本相同；`-(WALK_STEP_PIXELS_PER_FRAME * WORK_AREA_PITCH)` 是 −0x720（0xFFFFF8E0）（object2_00053a81 已以同一寫法通過關卡）。
 - `WORK_AREA_VIEW_OFFSET - 6 * WORK_AREA_PITCH` = 0x8088 − 0xAB0 = 0x75D8；加到 `int32 blit_offset` 後 0x1293D `TEST`／`JL` 的有號判斷不變（寫 `(int32)` 轉型）。
 - `combat_bubble_pos` 的 x、y 都是 `int32`，位移 0、4，大小 8（anim.h 的斷言），與 src/ 現在的 `int *` 索引相同。
 - `sizeof(battle_tile)` = 4、`offsetof(battle_tile_map, tiles)` = 4（battle.h 的斷言），都是 `size_t`（無號），與 `uint32` 運算不改變號性。

@@ -49,7 +49,7 @@
 | `functions.different` / `only_old` / `only_new` / `renamed` / `affected_by_data` | 機器碼不同的函式、只有一邊有的函式、改名對、引用不同資料區段的函式（後者以新建置的名稱列出，不含已列在 `different` 的）。 |
 | `data.different` / `only_old` / `only_new` / `renamed` | 資料區段的同類結果。 |
 | `header` | 不同的標頭欄位與兩邊的值。 |
-| `fingerprints.old` / `.new` | 每個函式的指紋：正規化後指令序列的 sha256，目標只用「下方最近符號＋位移」的寫法。指紋相同保證比對判定相同，反之不保證（例如只有上方寫法相同的 COMDEF 位移），所以拿指紋判斷過期的一方只會偏保守。 |
+| `fingerprints.old` / `.new` | 每個函式的指紋：正規化後指令序列的 sha256，目標只用「下方最近符號＋位移」的寫法。指紋相同保證比對判定相同，反之不保證（例如只有上方寫法相同的全域位移），所以拿指紋判斷過期的一方只會偏保守。 |
 | `changed_instructions` | 兩邊都有、機器碼不同的每個函式，在新建置中被序列差分標為改變的指令位址：`replace`、`insert`；`delete` 記在刪除點之後的那條新建置指令（`delete-at-end` 記在最後一條）。兩邊的指令序列依走訪順序以 `difflib` 對齊，長度相同的取代段再以兩種寫法的目標規則逐條確認。 |
 
 「受影響的函式」＝`different`、`only_new`、`affected_by_data` 三者的聯集，由 `code_compare.affected_functions(compare.json 的內容)` 求出；`tools/wgd/cases.py`（挑整局差分案例）、`tools/fd2_play/golden_cov.py`（挑 golden 場景）、`tools/code_emit/unit_scope.py`（單元測試要不要跑）都用它。
@@ -65,7 +65,7 @@
 
 ## 機器碼相同仍不代表行為相同的情況
 
-依賴相鄰符號的執行期越界讀取：資料版面因 COMDEF 位移或改名而改變，但程式碼與資料內容都不變時，本工具判定相同，越界讀到的鄰居卻已經不同。這類讀取違反「跨符號讀取不變式」，由 `tools/oob_index_audit/` 與第 3 階段「找差異」的步驟負責，不在本工具的判定範圍內。
+依賴相鄰符號的執行期越界讀取：資料版面因全域的位置移動或改名而改變，但程式碼與資料內容都不變時，本工具判定相同，越界讀到的鄰居卻已經不同。這類讀取違反「跨符號讀取不變式」，由 `tools/oob_index_audit/` 與第 3 階段「找差異」的步驟負責，不在本工具的判定範圍內。
 
 ## 測試
 
