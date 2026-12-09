@@ -7,3 +7,4 @@ n	unit	note
 12	fd2_dpmi_lock_region	機器碼比對（code_compare，換編譯器前的最後一個 commit 872232c99b 對 8a9a6098 的主線建置）：這個單位的函式現在是 src/ail/dllload.c 的 VMM_lock_range、VMM_unlock_range（退出紀錄），該檔留在 WCC386；兩個函式的機器碼都不變，compiler_id dllload.py 量得整個模組 18 個函式與原版的距離都是 0。
 12	fd2_check_char_status_immunity	WPP386 建置（compiler_id compile.py build）與原版逐條指令比較（survey，fixup 欄位清成 0、跳躍與呼叫只比助記符）：成員 fd2_check_char_is_flying 的 24 條指令與原版完全相同，距離 0（換編譯器之前是 17）。src/ 不需要改動。
 12	fd2_mark_char_as_dead	WPP386 建置（compiler_id compile.py build）與原版逐條指令比較（survey，fixup 欄位清成 0、跳躍與呼叫只比助記符）：成員 fd2_mark_char_as_dead 的 10 條指令與原版完全相同，距離 0（換編譯器之前是 6）。src/ 不需要改動。
+12	fd2_ai_score_item_use	隊伍篩選的 if／else 依原版區塊的順序排（0x15849-0x15865），瞄準格迴圈中把射程代碼再讀進 aim_range（0x1578F）；與原版的距離 66 -> 54，剩下的是暫存器與堆疊位置的分配。模擬差分規格通過。依第 95 張在主線重看（不經合併佇列），改寫在 commit「已合併的第 3 階段單位依 WPP386 的輸出重看，7 個函式改回原版的寫法（第 95 張）」，完整路徑的關卡通過；改寫之後不需要再改動。
