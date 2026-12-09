@@ -1,5 +1,16 @@
-d58644bef01a0c23a4749d3ee72b30520ecea1d8bbef40315c47c8e72eceb0e9
+91f3e84f6c4aa6ade535e69bf8f07e07bc3ec877e4b33b3adb0d439c69fa5a11
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
+# ADVANCED 2026-12-09 (second): the merged stage-3 units looked at again under WPP386. Seven
+#   functions rewritten toward the original's instructions, behaviour unchanged:
+#   fd2_ai_score_item_use (0x1567E), fd2_blit_animated_tile_at_pos (0x12AC6),
+#   fd2_blit_money_digit_sprite (0x2D620), fd2_compute_equipped_stats_with_item_preview (0x2EFB7),
+#   fd2_read_tile_attribute_at_pos (0x12E38), fd2_scatter_sprite_around_origin_with_random_offset
+#   (0x21DB2), fd2_score_spell_candidate (0x15B77). Machine code of these seven differs from the
+#   prior baseline; no data differs. Gates: build with 0 warnings and the asm_align gate, static
+#   review roll-call failures 0, whole-game differential ch04_town_menu 20/20 and ch26_end_turn
+#   5/5, emulation differential of the three computation functions, timing counts
+#   blit_animated_tile_at_pos.md and blit_money_digit_sprite.md all equal, golden 4/4 PASS, unit
+#   tests not in scope.
 # ADVANCED 2026-12-09: fd2_blit_animated_tile_at_pos (0x12AC6), a timing-sensitive function whose
 #   per-call instruction count fell below the original's when the build moved to WPP386 (53 / 87 /
 #   88 against 54 / 89 / 90). Two expressions rewritten the way the original's asm shows: the tile id

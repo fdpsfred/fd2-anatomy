@@ -52,7 +52,7 @@ void fd2_compute_equipped_stats_with_item_preview(uint32 char_idx,
     for (slot_idx = 0; slot_idx < (int)INVENTORY_SLOT_COUNT; slot_idx++) {
         slot = &unit->inventory[slot_idx];
         slot_effect = fd2_get_item_effect_entry((int)slot->item_id);
-        if ((slot->flags & SLOT_EQUIPPED) == 0) {
+        if ((slot->flags & (int)SLOT_EQUIPPED) == 0) {
             continue;
         }
         /* Keep only the equipped items of the class the previewed item

@@ -456,3 +456,18 @@ src/ 的 header 對這 43 個函式都寫 `#pragma aux <函式> modify [eax ebx 
 
 最後一列兩個編譯器相同。原版中「一個函式只有一條 `PUSH n`，接著進入另一個函式的 `CALL __CHK`」的形狀
 （`equivalence/rules.md` 的 fall-through 樣式之一）與它相符，推論是同一個機制的結果。
+
+### 原版的指令對應的寫法
+
+下列是以 WPP386 重建時，同一件事的兩種寫法產生不同指令、其中一種與原版相同的情形。每一列都在所列的函式上實測（改寫前後各編譯一次，與原版逐條比較）；兩種寫法的行為相同，差別只在指令：
+
+| 原版的指令 | 與原版相同的寫法 | 產生別種指令的寫法 | 實測的函式 |
+|---|---|---|---|
+| 對常數取餘數用 `SAR EDX,0x1F`／`IDIV`，2 的次方也一樣；緊接著除以同一個常數時沿用暫存器中的除數再 `IDIV` 一次 | 被除數是 `int`（`int roll = f(); (roll % 0x40) * n / 0x40`、`roll % 360`） | 被除數是 `uint32`：對 0x40 取餘數變成 `AND`，對 360 取餘數變成 `XOR EDX,EDX`／`DIV`，之後 `int` 除以 0x40 變成移位加修正 | `fd2_scatter_sprite_around_origin_with_random_offset`（0x21DD0、0x21DDC、0x21DF2） |
+| `FILD` 整數、`FMUL` double 字面值、`__CHP`、`FISTP` 寫回同一個整數變數，函式沒有對齊的堆疊框架 | `x = (int)((float)x * 1.5)` | `x = (int)((double)x * 1.5)`、`x *= 1.5`：函式開頭多出 `MOV EBP,ESP`、`AND ESP,-8`，參數改經 `EBP` 存取 | `fd2_score_spell_candidate`（0x15BBF） |
+| 結構指標加上「索引 × 元素大小」，最後才加陣列成員的位移（`MOV EDX,[指標]`、`ADD EDX,EAX`、`ADD EDX,4`） | `(T *)((uint8 *)p + i * sizeof(T) + offsetof(S, arr))` | `&p->arr[i]`：先算「指標 + 成員位移」再加索引 | `fd2_blit_animated_tile_at_pos`（0x12B3C-0x12B44） |
+| 一個和先加常數、再加另一個乘積（`ADD EBX,4`、`IMUL ESI,[參數],6`、`ADD EBX,ESI`） | 分成兩個敘述：`a = b + c + 4; a += i * 6;` | 寫成一個運算式：乘積先算，常數以 `LEA` 併入 | `fd2_blit_money_digit_sprite`（0x2D63F-0x2D647） |
+| 位元組遮罩後才擴展成 word（`AND AL,0x1F`、`MOVZX AX,AL`） | `word = (uint8)(byte & MASK)` | `word = byte & MASK`：先 `MOVZX` 再遮罩 | `fd2_read_tile_attribute_at_pos`（0x12E6D-0x12E72） |
+| `if`／`else` 的區塊照原始碼的順序排：條件跳躍跳走的是後寫的那一邊 | 依原版區塊的先後決定哪一邊寫在 `if`、條件要不要反過來寫 | 條件反過來寫：兩個區塊的位置對調，分支的方向相反 | `fd2_ai_score_item_use`（0x15849-0x15865） |
+
+重建版中還有兩個函式帶著原版沒有的對齊堆疊框架：`fd2_recalculate_combat_stats`、`fd2_render_circle_anim_row`。兩者都有整數乘 double 的運算，推論成因與第二列相同，尚未實測。

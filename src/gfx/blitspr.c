@@ -324,10 +324,11 @@ void fd2_blit_money_digit_sprite(uint32 dst_buf, uint32 dst_stride,
     uint32 src_row;
     uint32 row;
 
-    /* digit strip pixels, then down to the first row to copy */
+    /* digit strip pixels, then down to the first row to copy (0x2D63F-0x2D647) */
     src_row = (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr
               + *(int32 *)(data_fd2_ui_menu_screen_sprite_atlas_buf_ptr + 0xE)
-              + sizeof(image_header) + sprite_idx * MONEY_DIGIT_WIDTH;
+              + sizeof(image_header);
+    src_row += sprite_idx * MONEY_DIGIT_WIDTH;
     for (row = 0; (int32)row < (int)MONEY_DIGIT_HEIGHT; row++) {  /* signed compare */
         memmove((void *)dst_buf, (void *)src_row, MONEY_DIGIT_WIDTH);
         dst_buf += dst_stride;

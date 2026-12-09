@@ -625,7 +625,7 @@ void fd2_read_tile_attribute_at_pos(uint32 x, uint32 y, tile_info *info)
 
     tile = &data_fd2_battle_tile_map_ptr->tiles[y * data_fd2_battle_map_width_tiles + x];
     tile_id = tile->tile_word & BATTLE_TILE_ID_MASK;
-    tile_event = tile->flags & BATTLE_TILE_EVENT_MASK;
+    tile_event = (uint8)(tile->flags & BATTLE_TILE_EVENT_MASK);  /* masked as a byte (0x12E70) */
     info->tile_id = tile_id;
     info->tile_event = tile_event;
 

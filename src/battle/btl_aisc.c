@@ -70,7 +70,10 @@ int fd2_score_spell_candidate(uint32 spell_id, uint32 n_targets,
                 target_score = AI_SCORE_SPELL_DAMAGE_TARGET;
             }
             if (target->char_id == CHAR_SOL) {
-                target_score = (int)((double)target_score *
+                /* The product is a double (FMUL qword at 0x15BC3). With the
+                 * score cast to double the compiler builds an aligned
+                 * stack frame, which the original does not have. */
+                target_score = (int)((float)target_score *
                     AI_ENEMY_SPELL_SCORE_MULTIPLIER);
             }
             total_score += target_score;
@@ -448,19 +451,23 @@ int fd2_ai_score_item_use(uint32 caster_idx, uint32 team)
             aim_x = aim_tiles[tile_idx].x;
             aim_y = aim_tiles[tile_idx].y;
 
-            if (team != TEAM_ENEMY) {
-                team_filter = effect->target_side;
-            } else if (effect->target_side != TEAM_FILTER_ENEMY) {
-                team_filter = TEAM_FILTER_ENEMY;
+            if (team == TEAM_ENEMY) {
+                if (effect->target_side == TEAM_FILTER_ENEMY) {
+                    team_filter = TEAM_FILTER_NOT_ENEMY;
+                } else {
+                    team_filter = TEAM_FILTER_ENEMY;
+                }
             } else {
-                team_filter = TEAM_FILTER_NOT_ENEMY;
+                team_filter = effect->target_side;
             }
 
-            if ((int)effect->cast_range > RANGE_CODE_STRAIGHT_BASE - 1) {
+            /* The range code is read again into the same variable (0x1578F). */
+            aim_range = effect->cast_range;
+            if ((int)aim_range > RANGE_CODE_STRAIGHT_BASE - 1) {
                 n_targets = fd2_scan_chars_along_line_with_team_filter(
                     aim_x, aim_y, (uint32)target_idx_array,
                     caster_x, caster_y,
-                    (uint32)effect->cast_range - RANGE_CODE_STRAIGHT_BASE, 0);
+                    (uint32)((int)aim_range - RANGE_CODE_STRAIGHT_BASE), 0);
             } else {
                 n_targets = fd2_compute_aoe_targets(
                     aim_x, aim_y, (uint32)target_idx_array,

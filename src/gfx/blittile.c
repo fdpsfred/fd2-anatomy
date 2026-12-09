@@ -98,8 +98,11 @@ void fd2_blit_animated_tile_at_pos(uint32 buf, int32 tile_x, int32 tile_y)
                         data_fd2_battle_view_window_height_tiles + 1) &&
         tile_y >= 0) {
 
-        tile = &data_fd2_battle_tile_map_ptr->tiles[
-            tile_y * data_fd2_battle_map_width_tiles + tile_x];
+        /* tiles[tile_y * width + tile_x]: the tile's offset is added to
+         * the map start before the header size (0x12B42-0x12B44). */
+        tile = (battle_tile *)((uint8 *)data_fd2_battle_tile_map_ptr +
+            (tile_y * data_fd2_battle_map_width_tiles + tile_x) * sizeof(battle_tile) +
+            offsetof(battle_tile_map, tiles));
         tile_id = (uint16)(tile->tile_word & BATTLE_TILE_ID_MASK); /* masked as a word (0x12B47) */
         attr_flags = data_fd2_tile_attribute_flags_buffer_ptr[tile_id].flags;
 

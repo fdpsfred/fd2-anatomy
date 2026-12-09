@@ -313,10 +313,11 @@ void fd2_execute_variant_b_heal_cast(int caster, int spell_id, int n_targets,
  * helper __CHP (0x377A4), which rounds toward zero, exactly as a C
  * (int) cast of a double does; the low 16 bits are stored.
  *
- * The original divides each RNG result with a signed IDIV where this
- * takes an unsigned remainder. fd2_advance_rng_state returns the 16-bit
- * seed zero-extended, so the dividend is never negative and both give
- * the same remainder.
+ * Each RNG result is divided as a signed int, as the original does
+ * (IDIV at 0x21DD0, 0x21DDC, 0x21DF2 and 0x21EA0).
+ * fd2_advance_rng_state returns the 16-bit seed zero-extended, so the
+ * dividend is never negative. The slot is the low byte of sprite_idx,
+ * read where each array is indexed.
  *
  * Its only caller is
  * fd2_execute_aoe_spell_with_caster_portrait_radial_scatter (when a new
@@ -330,34 +331,31 @@ void fd2_scatter_sprite_around_origin_with_random_offset(
     int16 *sprite_x, int16 *sprite_y, uint8 *sprite_rise_speed,
     int origin_x, int origin_y)
 {
-    uint32 radius_roll;
-    uint32 angle_roll;
-    uint32 rise_speed_roll;
+    int    radius_roll;
+    int    angle_roll;
+    int    rise_speed_roll;
     int    radius;
     int    angle_deg;
     double angle_rad;
-    uint32 slot;
 
     /* Radius: a random 64th of the range, less one pixel. */
     radius_roll = fd2_advance_rng_state();
-    radius = ((int)(radius_roll % 0x40) * scatter_range_max) / 0x40 - 1;
+    radius = ((radius_roll % 0x40) * scatter_range_max) / 0x40 - 1;
 
     angle_roll = fd2_advance_rng_state();
-    angle_deg = (int)(angle_roll % 360);
+    angle_deg = angle_roll % 360;
     angle_rad = (double)angle_deg * RADIAN_PER_DEGREE;
 
-    slot = (uint32)sprite_idx & 0xff;
-
     /* Polar to pixel coordinates, truncated toward zero. */
-    sprite_x[slot] =
+    sprite_x[(uint8)sprite_idx] =
         (int16)(int)((double)origin_x + cos(angle_rad) * (double)radius);
 
-    sprite_y[slot] =
+    sprite_y[(uint8)sprite_idx] =
         (int16)(int)((double)origin_y + sin(angle_rad) * (double)radius +
                      SCATTER_Y_OFFSET);
 
     rise_speed_roll = fd2_advance_rng_state();
-    sprite_rise_speed[slot] =
+    sprite_rise_speed[(uint8)sprite_idx] =
         (uint8)((rise_speed_roll % AOE_SCATTER_RISE_SPEED_COUNT) + 1);
 }
 
