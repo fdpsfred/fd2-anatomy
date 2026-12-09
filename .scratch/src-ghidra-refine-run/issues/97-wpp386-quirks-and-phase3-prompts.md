@@ -21,3 +21,5 @@ Blocked by: 95
 ## Comments
 
 - 第 89 張帶過來：`tools/src_ghidra_refine/` 的三支試做腳本（`proto_asmalign_probe.py`、`proto_asmalign_tailmerge_probe.py`、`proto_watcom_probe.py`）以 `set WCC386=` 加 `build_fd2.CF` 編譯小型測試。`CF` 現在沒有 `-ms`，而且遊戲檔的編譯器是 WPP386，這三支若還要用，結果要以 WPP386 重做；重測編譯器特性時一併決定留或刪。
+
+- 第 95 張帶過來：`rebuild_info/original_compiler.md` 新增「原版的指令對應的寫法」一節（重看已合併單位時實測的六種寫法）。改寫第 3 階段的提示時，把改寫者指向這一節。
