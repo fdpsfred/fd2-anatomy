@@ -8307,10 +8307,11 @@ and sin as a double. Both sums are converted to int by the compiler
 helper __CHP (0x377A4), which rounds toward zero, exactly as a C
 (int) cast of a double does; the low 16 bits are stored.
 
-The original divides each RNG result with a signed IDIV where this
-takes an unsigned remainder. fd2_advance_rng_state returns the 16-bit
-seed zero-extended, so the dividend is never negative and both give
-the same remainder.
+Each RNG result is divided as a signed int, as the original does
+(IDIV at 0x21DD0, 0x21DDC, 0x21DF2 and 0x21EA0).
+fd2_advance_rng_state returns the 16-bit seed zero-extended, so the
+dividend is never negative. The slot is the low byte of sprite_idx,
+read where each array is indexed.
 
 Its only caller is
 fd2_execute_aoe_spell_with_caster_portrait_radial_scatter (when a new
