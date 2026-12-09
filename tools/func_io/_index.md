@@ -83,10 +83,10 @@
 | `save_crypt_buffer` | 31 份真實存檔，各解密一次、再加密解出的明文一次 | 全部相同 |
 | `apply_palette_remap_run` | 10 張換色表 | 全部相同 |
 
-- 組語版每個手寫組語呼叫的指令數都等於原版（`fd2_ani_decoder_set_target_buffer` 是一般 C 函式，每次多 9 步）；C 版每個案例是原版的 1.5～3.9 倍。C 版在戰場繪圖的 `void` 函式結束時留下的 EAX 與原版不同，`returns void` 不比。
+- 組語版每個手寫組語呼叫的指令數都等於原版（`fd2_ani_decoder_set_target_buffer` 是一般 C 函式，每次多 9 步）；C 版每個案例是原版的 1.5～4.0 倍。C 版在戰場繪圖的 `void` 函式結束時留下的 EAX 與原版不同，`returns void` 不比。
 - C 版唯一的「其他」讀取是 `__CHK` 讀 `_STACKLOW`；ANI 的 C 版以 static `g_ani_cursor` 當串流游標，歸為「其他」的寫入。
 - 正式建置（`rebuild`）這五份規格全部相同；存檔校驗的組語版與原版一樣把總和留在 EBX，`save.h` 的原型以 `modify [eax ebx ecx edx]` 讓呼叫端知道，C 版也因這個宣告不保存 EBX。
-- 另一份規格從補拍狀態快照出發（`dialog_pixel_blits`，快照 `tests/timing/snap/battle_march_prompt.md`）：對話像素串流的三個繪製函式共 22 個案例，C 版對原版全部相同，每個案例的步數是原版的 3.8～5.5 倍。
+- 另一份規格從補拍狀態快照出發（`dialog_pixel_blits`，快照 `tests/timing/snap/battle_march_prompt.md`）：對話像素串流的三個繪製函式共 22 個案例，C 版對原版全部相同，每個案例的步數是原版的 4.0～5.6 倍；正式建置（三個繪製函式是組語版）對原版也全部相同，步數等於原版。
 
 ## 測試
 
