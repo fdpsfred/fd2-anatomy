@@ -3,3 +3,4 @@ n	unit	note
 12	fd2_blit_sprite_with_decoded_pixels	機器碼比對（code_compare，換編譯器前的最後一個 commit 872232c99b 對 8a9a6098 的主線建置）：4 個成員 fd2_blit_sprite_with_decoded_pixels、fd2_dialog_sprite_blit_normal、fd2_dialog_sprite_blit_mirrored、fd2_decode_dialog_pixel_byte 的機器碼都不變；與原版的距離在 WPP386 建置下都是 0。
 12	fd2_decode_dialog_pixel_byte	機器碼比對（code_compare，換編譯器前的最後一個 commit 872232c99b 對 8a9a6098 的主線建置）：fd2_decode_dialog_pixel_byte 的機器碼不變；與原版的距離在 WPP386 建置下是 0。這個函式現在是單位 fd2_blit_sprite_with_decoded_pixels 的成員。
 12	fd2_calc_magic_damage	機器碼比對（code_compare，換編譯器前的最後一個 commit 872232c99b 對 8a9a6098 的主線建置）：成員 fd2_calc_magic_damage 的機器碼不變；與原版的距離在 WPP386 建置下是 59，與換編譯器之前相同。
+12	fd2_ail_set_alloc_fnptr	機器碼比對（code_compare，換編譯器前的最後一個 commit 872232c99b 對 8a9a6098 的主線建置）：這個單位的函式現在是 src/ail/dllload.c 的 MEM_use_malloc（退出紀錄），該檔留在 WCC386；機器碼不變（只因它寫入的變數所在的資料區段內容不同而列為受資料影響），compiler_id dllload.py 量得整個模組 18 個函式與原版的距離都是 0。
