@@ -245,16 +245,19 @@
     var EDI:4 | /uint | scroll_delta_y
     var EDX:4 | /uint | tmp_edx
     var HASH:3fe262831d:4 | /uint | pCharArray
+    var HASH:3feb1c2865:4 | /undefined4 | compose_rows
+    var HASH:5f97b462a8:1 | /undefined1 | pos_y
     var Stack[-0x14]:4 | /uint | scroll_window_flag
     var Stack[-0x18]:1 | /byte | saved_pos_y
     var Stack[-0x1c]:4 | /uint | frame_iter
-0001300d | 0x178 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_walk_step_left(int char_idx)
+0001300d | 0x178 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_walk_step_left(uint char_idx)
     var EAX:4 | /uint | render_addr_or_tmp
     var EAX:4 | /uint | tmp_ecx
     var EBP:4 | /uint | scroll_delta_x
     var EDI:4 | /uint | blit_offset
     var EDX:4 | /uint | tmp_edx
     var ESI:4 | /uint | pChar
+    var HASH:5f9e83df53:1 | /undefined1 | pos_x
     var Stack[-0x14]:4 | /uint | scroll_window_flag
     var Stack[-0x18]:4 | /uint | frame_iter
     var Stack[-0x1c]:1 | /byte | saved_pos_x
@@ -265,10 +268,11 @@
     var EDI:4 | /uint | blit_offset
     var EDX:4 | /uint | tmp_edx
     var HASH:3f34623573:4 | /uint | pCharArray
+    var HASH:5f343db362:1 | /undefined1 | pos_y
     var Stack[-0x14]:4 | /uint | scroll_window_flag
     var Stack[-0x18]:1 | /byte | saved_pos_y
     var Stack[-0x1c]:4 | /uint | frame_iter
-00013315 | 0x14b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_walk_step_right(int char_idx)
+00013315 | 0x14b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_walk_step_right(uint char_idx)
     var EAX:4 | /uint | render_or_n_cols
     var EAX:4 | /uint | tmp_ecx
     var EAX:4 | /uint | render_addr
@@ -276,6 +280,8 @@
     var EDI:4 | /uint | scroll_delta_x
     var EDX:4 | /uint | tmp_edx
     var ESI:4 | /uint | pChar
+    var HASH:3faa05bc37:4 | /undefined4 | compose_cols
+    var HASH:5fb7075d7e:1 | /undefined1 | pos_x
     var Stack[-0x14]:4 | /uint | scroll_window_flag
     var Stack[-0x18]:1 | /byte | saved_pos_x
     var Stack[-0x1c]:4 | /uint | frame_iter

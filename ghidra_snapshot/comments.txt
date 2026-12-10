@@ -1390,200 +1390,96 @@ animation and layer flags, and battle cinematic background).
 x and y are not range-checked.
 
 === 00012eaa [PLATE]
-fd2_walk_step_down(char_idx) — animated 6-frame walk step DOWN (south, +1 y) for runtime_char[char_idx]. Sets facing = 0.
+fd2_walk_step_down @ 0x12EAA
 
-Body:
-  __CHK(0x38);
-  runtime_char[char_idx].pSprite_state[1] /*facing*/ = 0;             // face south
-  walk_anim_y_scroll = 0;
-  char_screen_y = runtime_char[char_idx].bPos_y - battle_window_origin_y;
+Walk the unit data_fd2_battle_runtime_char_array_ptr[char_idx] one tile
+down (pos_y + 1), animated over WALK_STEP_FRAME_COUNT frames of one BIOS
+tick each. Sets facing to FACING_DOWN first.
 
-  // Scroll decision: scroll viewport down only if char is past row 6 AND window not yet at bottom edge:
-  if (char_screen_y < 6  ||  battle_window_origin_y == map_height_tiles - battle_view_window_max_y):
-    cursor_screen_y++;                                              // cursor steps on screen, no scroll
-    scroll_delta_y = 0;  scroll_window_flag = 0;
-  else:
-    scroll_delta_y = 0x720;                                          // sub-pixel scroll delta per frame
-    scroll_window_flag = 1;                                          // window will advance 1 row at end
+The view follows the unit: when the unit already stands more than
+BATTLE_VIEW_ROWS - BATTLE_CURSOR_SCROLL_MARGIN - 1 rows below the view
+origin and the view has not reached the bottom of the map, the view
+scrolls down one tile with the step; otherwise the battle cursor moves
+down one row on screen instead. While scrolling, each frame composes one
+extra row of tiles below the view and copies the view to the screen from
+WALK_STEP_PIXELS_PER_FRAME pixel rows further down the work area.
 
-  // 6-frame slide loop:
-  blit_offset = 0x8088;
-  for frame = 1; frame < 7; frame++:
-    fd2_tick_tutorial_progress_with_sfx(char_idx);
-    fd2_update_palette_cycle_anim();
-    runtime_char[char_idx].pSprite_state[2] /*walk_anim_phase*/ = frame;
-    fd2_tick_chapter_palette_animation();
-    battle_tile_compose_state_d += scroll_delta_y;                  // sub-pixel cumulative y-scroll
-    walk_anim_y_scroll += scroll_window_flag;
-    composite_height = (scroll_delta_y == 0) ? 8 : 9;                // extra row when scrolling
-    fd2_composite_battle_tile_map(_large_game_state_buffer + 0x8088, 0x1C8, 0xD, composite_height,
-                                   battle_window_origin_x, battle_window_origin_y);
-    fd2_composite_all_chars_overlay();
-    blit_offset += scroll_delta_y;
-    fd2_blit_rectangle(0xA0504, 0x140, _large_game_state_buffer + blit_offset, 0x1C8, 0x138, 0xC0);
-    fd2_wait_one_bios_tick();
+Each frame: footstep sound, palette cycling, unit walk_phase = frame
+number (1 to 6), chapter palette animation, compose tiles and units,
+copy to the screen, wait one tick. Afterwards the unit's pos_y, the view
+origin (when scrolling) and data_fd2_battle_cursor_world_y advance,
+walk_phase and the scroll globals return to 0, and the event of the tile
+under the cursor is checked with TILE_EVENT_TRIGGER_STEP_ON.
 
-  // Finalize position:
-  runtime_char[char_idx].bPos_y++;
-  battle_window_origin_y += scroll_window_flag;                      // commit window scroll
-  cursor_world_y++;
-  runtime_char[char_idx].pSprite_state[2] /*walk_anim_phase*/ = 0;   // reset anim
-  battle_tile_compose_state_d = 0;
-  walk_anim_y_scroll = 0;
-
-  fd2_check_tile_event_post_action(cursor_world_x, cursor_world_y, 0);   // trigger tile-step events
-
-Called from player walk path animation + AI walk pathfinding.
+char_idx is not range checked. No return value.
 
 === 0001300d [PLATE]
-fd2_walk_step_left(char_idx) — animated 6-frame walk step LEFT (west, -1 x) for runtime_char[char_idx]. Facing = 1.
+fd2_walk_step_left @ 0x1300D
 
-Body:
-  __CHK(0x38);
-  char = &runtime_char[char_idx];
-  pos_x_saved = char->bPos_x;
-  char->pSprite_state[1] /*facing*/ = 1;                         // face west
-  walk_anim_x_scroll = 6;
-  char_screen_x = char->bPos_x - battle_window_origin_x;
+Walk the unit data_fd2_battle_runtime_char_array_ptr[char_idx] one tile
+left (pos_x - 1), animated over WALK_STEP_FRAME_COUNT frames of one BIOS
+tick each. Sets facing to FACING_LEFT first. The per-frame sequence and
+the end-of-step updates are those of fd2_walk_step_down, on the x axis.
 
-  // Scroll decision: scroll viewport left only if char is in leftmost 2 cols AND window can move further left:
-  if (char_screen_x < 2  &&  battle_window_origin_x != 0):
-    scroll_delta_x = -4;                                          // sub-pixel left scroll per frame
-    scroll_window_flag = -1;                                       // window will retreat 1 col at end
-  else:
-    cursor_screen_x--;                                            // cursor steps left on screen, no scroll
-    scroll_delta_x = 0;  scroll_window_flag = 0;
+When the unit stands fewer than BATTLE_CURSOR_SCROLL_MARGIN columns from
+the view origin and the view is not at the left edge of the map, the
+view scrolls left one tile with the step: the screen copy starts
+WALK_STEP_PIXELS_PER_FRAME pixels further left each frame. Otherwise the
+battle cursor moves left one column on screen.
 
-  // 6-frame slide loop:
-  blit_offset = 0x8088;
-  for frame = 1; frame < 7; frame++:
-    fd2_tick_tutorial_progress_with_sfx(char_idx);
-    fd2_update_palette_cycle_anim();
-    char->pSprite_state[2] /*walk_anim_phase*/ = frame;
-    fd2_tick_chapter_palette_animation();
-    BYTE_ARRAY_00053aed[0..3] = {0x18, 0, 0, 0};                  // set left-edge clip marker pre-render
-    battle_tile_compose_state_d += scroll_delta_x;
-    walk_anim_x_scroll += scroll_window_flag;
-    fd2_composite_battle_tile_map(_large_game_state_buffer + 0x8070, 0x1C8, 0xE, 8,
-                                   battle_window_origin_x - 1, battle_window_origin_y);  // 14-col wide composite (+1 left margin)
-    BYTE_ARRAY_00053aed[0..3] = {0, 0, 0, 0};                     // clear clip marker post-render
-    fd2_composite_all_chars_overlay();
-    blit_offset += scroll_delta_x;
-    fd2_blit_rectangle(0xA0504, 0x140, _large_game_state_buffer + blit_offset, 0x1C8, 0x138, 0xC0);
-    fd2_wait_one_bios_tick();
+Whether scrolling or not, every frame composes one extra column of tiles
+to the left of the view, starting at view origin x - 1, with
+data_fd2_battle_compose_left_edge_clip_offset set to TILE_SIZE for the
+duration of the compose call so the background lands at the view itself.
+data_fd2_battle_walk_anim_x_scroll_offset starts at
+WALK_STEP_FRAME_COUNT and counts down to 0 while scrolling.
 
-  // Finalize position:
-  char->bPos_x--;
-  battle_window_origin_x += scroll_window_flag;
-  cursor_world_x--;
-  char->pSprite_state[2] /*walk_anim_phase*/ = 0;
-  battle_tile_compose_state_d = 0;
-  walk_anim_x_scroll = 0;
-
-  fd2_check_tile_event_post_action(cursor_world_x, cursor_world_y, 0);
-
-Called from fd2_walk_path_animation_loop. Tail (0x13167..0x13184) acts as shared epilogue used by fd2_walk_step_down (which JMPs into this tail to call check_tile_event_post_action + pop registers + RET).
+char_idx is not range checked. No return value.
 
 === 00013185 [PLATE]
-fd2_walk_step_up(char_idx) — animated 6-frame walk step UP (north, -1 y). Facing = 2.
+fd2_walk_step_up @ 0x13185
 
-Body:
-  __CHK(0x38);
-  char = &runtime_char[char_idx];
-  pos_y_saved = char->bPos_y;
-  char->pSprite_state[1] /*facing*/ = 2;                          // face north
-  walk_anim_y_scroll = (battle_window_origin_y == 0) ? 0 : 6;     // pre-arm scroll counter
+Walk the unit data_fd2_battle_runtime_char_array_ptr[char_idx] one tile
+up (pos_y - 1), animated over WALK_STEP_FRAME_COUNT frames of one BIOS
+tick each. Sets facing to FACING_UP first. The per-frame sequence and
+the end-of-step updates are those of fd2_walk_step_down.
 
-  // Scroll decision: scroll viewport up only if char in topmost 2 rows AND window can scroll up:
-  char_screen_y = char->bPos_y - battle_window_origin_y;
-  if (char_screen_y < 2  &&  battle_window_origin_y != 0):
-    scroll_delta_y = -0x720;                                       // sub-pixel up scroll per frame
-    scroll_window_flag = -1;
-  else:
-    cursor_screen_y--;                                            // cursor steps up on screen, no scroll
-    scroll_delta_y = 0;  scroll_window_flag = 0;
+When the unit stands fewer than BATTLE_CURSOR_SCROLL_MARGIN rows from the
+view origin and the view is not at the top of the map, the view scrolls
+up one tile with the step: the screen copy starts
+WALK_STEP_PIXELS_PER_FRAME pixel rows further up each frame. Otherwise
+the battle cursor moves up one row on screen.
 
-  // 6-frame slide loop:
-  blit_offset = 0x8088;
-  for frame = 1; frame < 7; frame++:
-    fd2_tick_tutorial_progress_with_sfx(char_idx);
-    fd2_update_palette_cycle_anim();
-    char->pSprite_state[2] /*walk_anim_phase*/ = frame;
-    fd2_tick_chapter_palette_animation();
-    battle_tile_compose_state_d += scroll_delta_y;
-    walk_anim_y_scroll += scroll_window_flag;
+Every frame composes BATTLE_VIEW_ROWS + 1 rows of tiles. With the view
+at the top of the map they start at the view origin (the extra row is
+below the view). Otherwise they start one row above it, at view origin
+y - 1, with data_fd2_battle_compose_parallax_scroll_y_rows set to
+TILE_SIZE for the duration of the compose call so the background lands
+at the view itself. data_fd2_battle_walk_anim_y_scroll_rows starts at
+WALK_STEP_FRAME_COUNT unless the view is at the top of the map, and
+counts down to 0 while scrolling.
 
-    if (battle_window_origin_y == 0):
-      // Top edge: composite at standard (0x8088) workspace position
-      fd2_composite_battle_tile_map(_large_game_state_buffer + 0x8088, 0x1C8, 0xD, 9,
-                                     battle_window_origin_x, 0);
-    else:
-      // Mid-map: scroll-up render uses +1 top-margin row at lower workspace position (0x55C8)
-      battle_tile_compose_state_c = 0x18;                          // set top-clip marker
-      fd2_composite_battle_tile_map(_large_game_state_buffer + 0x55C8, 0x1C8, 0xD, 9,
-                                     battle_window_origin_x, battle_window_origin_y - 1);
-      battle_tile_compose_state_c = 0;
-
-    fd2_composite_all_chars_overlay();
-    blit_offset += scroll_delta_y;
-    fd2_blit_rectangle(0xA0504, 0x140, _large_game_state_buffer + blit_offset, 0x1C8, 0x138, 0xC0);
-    fd2_wait_one_bios_tick();
-
-  // Finalize position:
-  char->bPos_y--;
-  battle_window_origin_y += scroll_window_flag;
-  cursor_world_y--;
-  char->pSprite_state[2] /*walk_anim_phase*/ = 0;
-  battle_tile_compose_state_d = 0;
-  walk_anim_y_scroll = 0;
-
-  fd2_check_tile_event_post_action(cursor_world_x, cursor_world_y, 0);
+Called by fd2_walk_path_animation_loop and, twice, by
+fd2_chapter_01_init. char_idx is not range checked. No return value.
 
 === 00013315 [PLATE]
-fd2_walk_step_right(char_idx) — animated 6-frame walk step RIGHT (east, +1 x). Facing = 3.
+fd2_walk_step_right @ 0x13315
 
-Body:
-  __CHK(0x38);
-  char = &runtime_char[char_idx];
-  pos_x_saved = char->bPos_x;
-  char->pSprite_state[1] /*facing*/ = 3;                          // face east
-  walk_anim_x_scroll = 0;
-  char_screen_x = char->bPos_x - battle_window_origin_x;
+Walk the unit data_fd2_battle_runtime_char_array_ptr[char_idx] one tile
+right (pos_x + 1), animated over WALK_STEP_FRAME_COUNT frames of one BIOS
+tick each. Sets facing to FACING_RIGHT first. The per-frame sequence and
+the end-of-step updates are those of fd2_walk_step_down, on the x axis.
 
-  // Scroll decision: scroll right only if char past col 11 AND window not at right edge:
-  if (char_screen_x < 0xB  ||  battle_window_origin_x == map_width_tiles - battle_view_window_max_x):
-    cursor_screen_x++;                                            // cursor steps right on screen, no scroll
-    scroll_delta_x = 0;  scroll_window_flag = 0;
-  else:
-    scroll_delta_x = 4;                                            // sub-pixel right scroll per frame
-    scroll_window_flag = 1;
+When the unit already stands more than
+BATTLE_VIEW_COLS - BATTLE_CURSOR_SCROLL_MARGIN - 1 columns right of the
+view origin and the view has not reached the right edge of the map, the
+view scrolls right one tile with the step; otherwise the battle cursor
+moves right one column on screen. While scrolling, each frame composes
+one extra column of tiles right of the view and copies the view to the
+screen from WALK_STEP_PIXELS_PER_FRAME pixels further right in the work
+area; data_fd2_battle_walk_anim_x_scroll_offset counts up from 0.
 
-  // 6-frame slide loop:
-  blit_offset = 0x8088;
-  for frame = 1; frame < 7; frame++:
-    fd2_tick_tutorial_progress_with_sfx(char_idx);
-    fd2_update_palette_cycle_anim();
-    char->pSprite_state[2] /*walk_anim_phase*/ = frame;
-    fd2_tick_chapter_palette_animation();
-    battle_tile_compose_state_d += scroll_delta_x;
-    walk_anim_x_scroll += scroll_window_flag;
-    composite_width = (scroll_delta_x == 0) ? 0xD : 0xE;            // extra col when scrolling
-    fd2_composite_battle_tile_map(_large_game_state_buffer + 0x8088, 0x1C8, composite_width, 8,
-                                   battle_window_origin_x, battle_window_origin_y);
-    fd2_composite_all_chars_overlay();
-    blit_offset += scroll_delta_x;
-    fd2_blit_rectangle(0xA0504, 0x140, _large_game_state_buffer + blit_offset, 0x1C8, 0x138, 0xC0);
-    fd2_wait_one_bios_tick();
-
-  // Finalize position:
-  char->bPos_x++;
-  battle_window_origin_x += scroll_window_flag;
-  cursor_world_x++;
-  char->pSprite_state[2] /*walk_anim_phase*/ = 0;
-  battle_tile_compose_state_d = 0;
-  walk_anim_x_scroll = 0;
-
-  fd2_check_tile_event_post_action(cursor_world_x, cursor_world_y, 0);
+char_idx is not range checked. No return value.
 
 === 00013460 [PLATE]
 fd2_wait_one_bios_tick — busy-spin until BIOS tick at 0x46C advances at least 1 step (~55 ms at 18.2 Hz).
