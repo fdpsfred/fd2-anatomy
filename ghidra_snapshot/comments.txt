@@ -35,136 +35,37 @@ Indirect xref (via LE FIXUP, target slot at +0x03):
   null handler sentinel.
 
 === 00010010 [PLATE]
-fd2_load_save_and_init_engine — main LOAD GAME path. Reads FD2.SAV, validates checksum, decrypts, restores all engine state + reloads chapter resources.
+fd2_load_save_and_init_engine @ 0x10010
 
-Callers:
-  fd2_main_menu_continue_dispatcher @ 0x25EBB
-  fd2_field_menu_status_save_load_quit_dispatch @ 0x19DF7
+Load the battle save: read FD2.SAV, decrypt it and copy the battle
+save (save_battle_state) back into the engine, reload the resources
+of the saved chapter and play the turn-number banner.
 
-Body (398 inst):
-  __CHK(0x3C);
-  pBuf = malloc(0x59CB);
-  if pBuf == NULL: BIOS int 0x10 reset + printf("Out of Memory !!!") + exit;
+A checksum that does not match the one stored at
+SAVE_FILE_CHECKSUM_OFFSET only shows the "save corrupted" message
+with the portrait of UNIT_UNUSED_4B and waits for a key; the load
+then goes on with the same buffer.
 
-  fp = fopen("FD2.SAV", "rb");
-  fread(pBuf, 1, 0x59CB, fp); fclose(fp);
-  fd2_save_crypt_buffer(pBuf, 0x59CB);                  // XOR decrypt in place
-  if (fd2_save_compute_checksum(pBuf, 0x59CB) != *(uint*)(pBuf + 0x59C7)):
-    fd2_load_chapter_portrait(0x4B);
-    fd2_display_dialog_scene(_all_game_text, 0x1B4, ...);   // checksum-mismatch error dialog
-    fd2_paint_portrait_to_dialog_area(0);
-    fd2_wait_for_input_dialog_with_blink(0);
-    fd2_close_status_screen_with_slide_out();
+The three allocations (the file buffer, the chapter battle setup and
+the battle character array) end the program when they fail: text
+mode through INT 10h, the message, exit(1). The roster buffer, the
+consumed tile-event flags and the resource buffers handed to
+fd2_load_dat_resource are the ones the engine already owns. The
+portrait cache is rebuilt by loading the form of every saved battle
+character, each record getting its cache slot, and is then written
+to FD2.TMP. The spawn position table is loaded and freed again
+without being read.
 
-  fd2_play_palette_fade_to_black();
-  memmove(map_terrain_buffer, pBuf + 0x8A3, 0xA00);
-  _vga_palette_data        = fd2_load_dat_resource("FDOTHER.DAT", 0);
-  current_chapter_id       = pBuf[0x30C5];
-  scratch_buf              = fd2_load_dat_resource("FDFIELD.DAT", current_chapter_id*3 + 2);
-  free + realloc _tile_event_data_table (0x8A3); copy from pBuf;
-  fd2_load_chapter_background_layers();
-  _current_chapter_text    = fd2_load_dat_resource("FDTXT.DAT", current_chapter_id + 1);
-  _battle_tile_map         = fd2_load_dat_resource("FDFIELD.DAT", current_chapter_id*3);
-  map_width_tiles          = *(short*)_battle_tile_map;
-  map_height_tiles         = *(short*)(_battle_tile_map + 2);
-  scene_id                 = _tile_event_data_table[0];
-  _battle_scene_snapshot       = fd2_load_dat_resource("FDSHAP.DAT", scene_id*2);
-  _tile_attribute_flags_buffer = fd2_load_dat_resource("FDSHAP.DAT", scene_id*2 + 1);
-  fd2_obfuscate_battle_tile_map(_battle_tile_map);
-  portrait_cache_total_size    = _tile_event_data_table[1];
-  portrait_cache_alloc_offset  = _tile_event_data_table[2];
-  party_member_count           = pBuf[0x30C4];
-  free + realloc runtime_char_array (0x1E00);
-  memmove(runtime_char_array, pBuf + 0x12A3, party_member_count * 0x50);
-  memmove(tile_event_consumed_flags, pBuf + 0x30A3, 0x20);
-  free _portrait_sprite_cache;
-
-  // Rebuild portrait cache:
-  fp_b24 = fopen("FDICON.B24", "rb");
-  portrait_cache_count = 0;
-  for i = 0; i < party_member_count; i++:
-    sprite_slot = fd2_load_portrait_to_cache(runtime_char[i].bPortrait_id, fp_b24);
-    runtime_char[i].pSprite_state[0] = sprite_slot;
-  fclose(fp_b24);
-
-  // Dump portrait cache to FD2.TMP swap-file (0x32A00 = ~200KB):
-  fp_tmp = fopen("FD2.TMP", "wb");
-  fwrite(_portrait_sprite_cache, 1, 0x32A00, fp_tmp);
-  fclose(fp_tmp);
-
-  // Restore scalar state from save header tail:
-  data_fd2_battle_turn_counter = pBuf[0x30C3];
-  battle_window_origin_x    = pBuf[0x30C6];   battle_window_origin_y = pBuf[0x30C7];
-  cursor_world_x            = pBuf[0x30C8];   cursor_world_y         = pBuf[0x30C9];
-  cursor_screen_x           = pBuf[0x30CA];   cursor_screen_y        = pBuf[0x30CB];
-  menu_party_member_count   = pBuf[0x30CC];
-  party_total_gold          = *(u32*)(pBuf + 0x30CD);
-  game_speed_flag           = pBuf[0x30D1];
-  tile_anim_lookup_table[0x14] = pBuf[0x30D2];
-  bgm_enabled_flag          = pBuf[0x30D3];
-  sfx_enabled_flag          = pBuf[0x30D4];
-
-  free(pBuf);  free(scratch_buf);
-
-  fd2_set_bgm_track_with_fade(per_chapter_player_turn_bgm[current_chapter_id], 0);
-  battle_anim_phase = 0;
-  fd2_tick_tile_event_animations();
-  fd2_composite_battle_frame(1);
-  fd2_play_palette_fade_in();                       // reveal restored chapter screen from black
-
-  // Cinematic intro animation — 9 sprite frames @ sheet idx 0x53..0x5B, last 3 overlay the restored turn counter:
-  for i = 0; i < 9; i++:
-    sprite_idx = i + 0x53;
-    fd2_alloc_and_blit_indexed_sprite_chunk(_ui_and_anim_sprite_sheet, 0xA0000, 0x140, 0x78, 0x54, sprite_idx);
-    if (i > 6): fd2_render_decimal_number_to_buffer(0xA726B, 0x140, data_fd2_battle_turn_counter, 0x2A, 3);
-    delay(0x46);
-    if (i == 8): delay(500);
-    fd2_cleanup_dialog_sprite_buffer(sprite_idx, 0xA0000, 0x140);
-
-  // 4-frame zoom-in cinematic into _large_game_state_buffer overlay (rows ratio i*i):
-  for i = 2; i < 6; i++:
-    if (i == 5): i = 9;     // skip from 4 directly to 9
-    fd2_alloc_and_blit_indexed_sprite_chunk(_ui_and_anim_sprite_sheet, _large_game_state_buffer + 0x8088, 0x1C8, 0x74, i*i + 0x54, 0x5B);
-    row_offset = (i*i + 0x5A) * 0x1C8;
-    fd2_render_decimal_number_to_buffer(_large_game_state_buffer + 0x812F + row_offset, 0x1C8, data_fd2_battle_turn_counter, 0x2A, 3);
-    fd2_blit_rectangle(0xA0504, 0x140, _large_game_state_buffer + 0x8088, 0x1C8, 0x138, 0xC0);
-    fd2_wait_n_bios_ticks(1);
-    fd2_cleanup_dialog_sprite_buffer(...);
-
-  fd2_composite_battle_frame(0);
-  delay(200);
-  current_active_char_idx = 0;
-  battle_anim_phase = 1;
-  fd2_clear_keyboard_buffer();
-
-OOM handler: BIOS int 0x10 mode reset + printf(" Out of Memory !!!\n") + exit.
-
-FD2.SAV layout (0x59CB = 22987 bytes):
-  +0x0000  tile_event header block (0x8A3 B)
-  +0x08A3  map_terrain_buffer (0xA00 B)
-  +0x12A3  runtime_char_array (party_count x 0x50)
-  +0x30A3  tile_event_consumed_flags (0x20 B)
-  +0x30C3  data_fd2_battle_turn_counter (1 B)
-  +0x30C4  party_member_count (1 B)
-  +0x30C5  current_chapter_id (1 B)
-  +0x30C6..0x30CB  battle_window_origin + cursor_world + cursor_screen (6 x 1 B)
-  +0x30CC  menu_party_member_count (1 B)
-  +0x30CD  party_total_gold (4 B)
-  +0x30D1  game_speed_flag (1 B)
-  +0x30D2  tile_anim_lookup_table[0x14] (1 B)
-  +0x30D3  bgm_enabled_flag (1 B)
-  +0x30D4  sfx_enabled_flag (1 B)
-  +0x59C7  4-byte checksum (last 4 bytes)
-
-Resource files reloaded:
-  FDOTHER.DAT idx 0       -> _vga_palette_data
-  FDFIELD.DAT idx (chapter*3)   -> _battle_tile_map
-  FDFIELD.DAT idx (chapter*3+2) -> scratch (chapter map metadata, freed after init)
-  FDTXT.DAT   idx (chapter+1)   -> _current_chapter_text
-  FDSHAP.DAT  idx (scene_id*2)   -> _battle_scene_snapshot
-  FDSHAP.DAT  idx (scene_id*2+1) -> _tile_attribute_flags_buffer
-  FDICON.B24                     -> portrait cache rebuild
-  FD2.TMP                        -> portrait cache swap-out (0x32A00 B)
+The banner: with the cursor overlay off, the battle frame is
+composed and faded in. Nine frames of the turn-number banner
+(UI_SPRITE_TURN_BANNER_FIRST onward) are drawn on the screen at
+(0x78, 0x54), 70 ms each, the last three with the turn counter drawn
+over them, the last one held 500 ms more. The finished banner then
+drops out of the battle view in the work area: four steps at
+step * step rows below its place for step 2, 3, 4 and 9, each copied
+to the screen and held for one BIOS tick. Every frame restores what
+it covered. A last composed frame is held 200 ms before the cursor
+overlay is switched back on and the keyboard buffer is cleared.
 
 === 00010620 [PLATE]
 check_keyboard_buffer_nonempty() -> bool
@@ -173,98 +74,72 @@ Used by wait_for_input_with_idle and wait_for_input_dialog_with_blink as
 the poll predicate.
 
 === 00010652 [PLATE]
-fd2_load_chapter_background_layers — chapter-specific bg layer load from FDOTHER.DAT.
+fd2_load_chapter_background_layers @ 0x10652
 
-Callers (3): fd2_load_chapter_battle_data @ 0x1088D (bg-load step),
-             fd2_load_save_and_init_engine @ 0x10010 (LOAD GAME chapter-resource reload),
-             fd2_chapter_23_end @ 0x24754.
+Load the backdrop that the battle map of the current chapter is
+drawn over, from FDOTHER.DAT. Both backdrop buffers
+(data_fd2_graphics_static_bg_buffer_ptr and
+data_fd2_graphics_animated_bg_buffer_ptr) are freed and cleared
+first; what is loaded depends on data_fd2_chapter_current_chapter_id:
 
-Body:
-  __CHK(0x2C);
-  Free + null both static_bg_buffer and animated_bg_buffer.
-
-  bg_width, bg_height, fdother_idx defaults = 0x1CE, 0xE2, 0x10.
-
-  Single-sprite default-load path (chapter 9/0x18/0x19 + fallback):
-    - chapter 9 / 0x18 / 0x19 -> fdother_idx = 0xF
-    - chapter 0x1C / 0x1D     -> fdother_idx = 0x37
-    - all other (default)     -> fdother_idx = 0x10
-    static_bg_buffer  = fd2_load_dat_resource("FDOTHER.DAT", fdother_idx);
-    animated_bg_buffer = malloc(64000);                                          // 320x200 work buf
-    return.
-
-  2-sprite (top + bottom half) widescreen path (chapter 0x11 / 0x15 / 0x16 / 0x1B):
-    chapter override:
-      0x15: bg_width=0x198, bg_height=0x114, idx_base=0x23
-      0x16: bg_width=0x198, bg_height=0x100, idx_base=0x28
-      0x1B: bg_height=0xF4,                  idx_base=0x2E
-      0x11: defaults (0x1CE x 0xE2),         idx_base=0x10
-    static_bg_buffer = malloc(bg_width * bg_height);
-    top_sprite = fd2_load_dat_resource("FDOTHER.DAT", idx_base);
-    fd2_rle_blit_sprite(top_sprite, 0, 0,             static_bg_buffer, bg_width, -1);
-    bot_sprite = fd2_load_dat_resource("FDOTHER.DAT", idx_base + 1);
-    fd2_rle_blit_sprite(bot_sprite, 0, bg_height/2,   static_bg_buffer, bg_width, -1);
-    free(bot_sprite);  animated_bg_buffer = NULL;
-    return.
-
-  Special path (chapter 0x17 — text-scroll cinematic):
-    static_bg_buffer = malloc(0xEA00);                                            // 312x192 = 59904
-    sheet = fd2_load_dat_resource("FDOTHER.DAT", 0x2A);
-    fd2_rle_blit_sprite(sheet, 0, 0, static_bg_buffer, 0x138, -1);
-    free(sheet);  animated_bg_buffer = NULL;
-    fd2_scroll_text_screen_up_by_lines(0);                                        // arm text-scroll cinematic
-    return.
+  CH10, CH25, CH26  The picture FDOTHER_CH10_BG is loaded as it is
+                    stored into the static buffer, and the animated
+                    buffer becomes a SCREEN_SIZE work buffer.
+  CH29, CH30        The same with FDOTHER_CH29_BG.
+  CH18, CH22, CH23, CH28
+                    A scrolling backdrop wider and taller than the
+                    view. The static buffer is allocated at its
+                    decoded size (PARALLAX_BG_WIDTH_* by
+                    PARALLAX_BG_HEIGHT_*) and the picture is decoded
+                    into it in two halves: the resource
+                    FDOTHER_CHxx_BG_TOP at row 0 and the next
+                    resource at row height / 2. The animated buffer
+                    only holds each half while it is decoded and is
+                    left 0.
+  CH24              The picture FDOTHER_CH24_BG, decoded into a
+                    static buffer of BATTLE_VIEW_PITCH by
+                    BATTLE_VIEW_HEIGHT bytes; the animated buffer is left
+                    0 and the text scroll of the chapter is armed
+                    (fd2_scroll_text_screen_up_by_lines with
+                    TEXT_SCROLL_RUN_PENDING).
+  any other chapter Nothing is loaded; both buffers stay 0.
 
 === 0001088d [PLATE]
-fd2_load_chapter_battle_data(chapter_id) -> void
+fd2_load_chapter_battle_data @ 0x1088D
 
-CRITICAL chapter init function — loads all per-chapter battle data and sets up
-runtime_char_array for the upcoming battle.
+Load everything the battle of one chapter needs and build the battle
+unit array. chapter_id is the chapter index (CH01 = 0).
 
-Pipeline:
-  1. fd2_load_chapter_background_layers()
-  2. Load FDTXT.DAT[chapter_id + 1] -> _current_chapter_text  (via fd2_load_dat_resource(0x51A43, _, idx))
-  3. Load FDFIELD.DAT entries (via fd2_load_dat_resource(0x51A59, _, idx)):
-       chapter_id*3 + 2 -> _chapter_portrait_load_buffer (portrait sprite table)
-       chapter_id*3 + 1 -> _tile_event_data_table (per-tile pickup/event records)
-       chapter_id*3 + 0 -> _battle_tile_map (tile data, encrypted)
-  4. map_width_tiles  = *(short *)_battle_tile_map        (@ 0x53AC1)
-     map_height_tiles = *(short *)(_battle_tile_map + 2)  (@ 0x53AC5)
-  5. scene_id = _tile_event_data_table[0]
-     Load FDSHAP.DAT[scene_id*2]   -> _battle_scene_snapshot           (@ 0x53A5D)
-     Load FDSHAP.DAT[scene_id*2+1] -> _tile_attribute_flags_buffer     (@ 0x53A69)
-     (via fd2_load_dat_resource(0x51A65, _, idx))
-  6. fd2_obfuscate_battle_tile_map(_battle_tile_map) — decrypt save-state data in tile map.
-  7. portrait_cache_total_size  @ 0x53BE7 = _tile_event_data_table[1] (party_member_count)
-     portrait_cache_alloc_offset @ 0x53BE3 = _tile_event_data_table[2]
-     party_member_count @ 0x53BEB = portrait_cache_total_size
-  8. Free _portrait_sprite_cache + previous runtime_char_array (if any).
-  9. runtime_char_array = malloc(0x1E00) (= 7680B = 96 chars x 80B).
-  10. fopen("FDICON.B24", "rb") for portrait sprite reading.
-  11. Per slot (0 .. party_member_count):
-        Skip empty slots (chapter < 0xd && slot == 6 && template[8] != 2) OR
-                          (active_count >= menu_party_member_count):
-          memset 0x50 bytes; bFlags = 1 (dead).
-        Else (active slot):
-          memmove char_template_array @ 0x53BF7 -> runtime_char[i] (0x50 bytes)
-          bPos_x/y = FDFIELD position table entry (6-byte stride at offset +2 after header)
-          fd2_load_portrait_to_cache(bPortrait_id, fdicon_fp) -> pSprite_state[0]
-          pSprite_state[1..2] = 0
-          bTeam = 2 (player)
-          pCombat_aux_block[10] = 0xff
-          memset pStatus_flags_block+1, 0, 6
-          fd2_recalculate_combat_stats() — refresh derived stats from base.
-          active_count++
-  12. fclose(FDICON); free(_chapter_portrait_load_buffer); _chapter_portrait_load_buffer = NULL.
-  13. fd2_load_chapter_portraits_and_dump_tmp(0) — finalize portrait sheet to FDICON.TMP.
+  1. fd2_load_chapter_background_layers.
+  2. FDTXT.DAT resource chapter_id + 1: the text of the chapter.
+  3. The three FDFIELD.DAT resources of the chapter: spawn position
+     table, battle setup and tile map; the map size is copied from
+     the tile map header.
+  4. The two FDSHAP.DAT resources of the tile set named by the battle
+     setup: tile images and tile attributes.
+  5. fd2_battle_reset_tile_transient_state on the new map.
+  6. The party slot count and spawn record count are copied from the
+     battle setup; the unit count starts as the party slot count.
+  7. The sprite cache and the old unit array are freed, and a unit
+     array of BATTLE_CHAR_CAPACITY records is allocated.
+  8. The first party_slot_count records are filled from the party
+     roster in order, one roster member per slot, each placed at the
+     next spawn position after the positions of the spawn records
+     and given its sprites, TEAM_PLAYER, no drop and no status. A
+     slot becomes an empty record marked CHARFLAG_DEAD when the
+     roster has run out, and also slot
+     BATTLE_SLOT_RESERVED_FOR_TINO before CH14 when the roster
+     member that would go there is not 鐵諾: that slot is kept for
+     him, and the member goes to the next slot.
+  9. The spawn position table is freed, and
+     fd2_load_chapter_portraits_and_dump_tmp(0) places the units of
+     spawn group 0.
 
-Failure paths (print + exit):
-  malloc fail   -> int386(0x10, ...) text-mode reset + printf("Out of Memory!!!") + exit
-  fopen fail    -> same reset + printf("\n\n File not found 'FDICON.B24!! \n\n") + exit
-
-Main chapter setup function — called by fd2_init_battle_state_for_chapter,
-fd2_chapter_30_end, fd2_play_final_chapter_30_ending. Establishes the entire
-battle state from packed disk data.
+When the unit array cannot be allocated or FDICON.B24 cannot be
+opened, the screen is put back in text mode, a message is printed
+and the program ends with exit(1). The original jumps to the printf
+and exit(1) at the end of fd2_load_save_and_init_engine for this
+(0x10A06, 0x10A56 -> 0x10056); the two calls are written out here.
 
 === 00010b43 [PLATE]
 DECOMPILER FRAGMENT — DO NOT DECLARE INDEPENDENTLY
@@ -293,32 +168,31 @@ Entry points:
 Note: Ghidra labels the two +0x00 tail-JMP xrefs as UNCONDITIONAL_CALL — that is a display quirk for a JMP whose target lands on a function entry; the actual instruction at both sites is JMP (e9 rel32), not CALL. Name fd2_noop_stub_b43 is historical (it does stack cleanup, not nothing) but kept stable because both entry points have live xref sets.
 
 === 00010b4e [PLATE]
-fd2_load_chapter_portraits_and_dump_tmp(target_race_id) -> void
+fd2_load_chapter_portraits_and_dump_tmp @ 0x10B4E
 
-Portrait loader + FD2.TMP swap-file writer. Used by chapter init/end paths
-and many chapter event handlers (~50 callers).
+Place the units of one spawn group on the battle map, then write the
+sprite cache to FD2.TMP.
 
-Flow:
-  1. fopen("FDICON.B24", "rb"); if NULL → int386(0x10, ...) text-mode reset +
-     printf("File 'FDICON.B24' error !!\n") + exit.
-  2. Load FDFIELD.DAT[current_chapter_id * 3 + 2] → _chapter_portrait_load_buffer.
-  3. For each entry uVar2 in _tile_event_data_table (count = portrait_cache_alloc_offset
-     @ 0x53BE3, stride 0x1A bytes, race byte at +0x98):
-       If race == target_race_id:
-         fd2_init_runtime_char_for_battle(uVar2, fdicon_fp)
-         (loads char portrait from FDICON.B24 + populates runtime_char fields).
-  4. fclose(FDICON); free(_chapter_portrait_load_buffer); _chapter_portrait_load_buffer = NULL.
-  5. fopen("FD2.TMP", "wb"); fwrite(_portrait_sprite_cache, 1, 0x32A00 = 200KB, fp); fclose.
+spawn_group is compared with the spawn_group byte of every spawn
+record of the chapter's battle setup; each record that has this
+value is placed by fd2_init_runtime_char_for_battle. Group 0 is the
+units present when the battle starts
+(fd2_load_chapter_battle_data); chapter events and chapter-end
+scripts pass other values to add units during the battle.
 
-FD2.TMP is the game's swap file for "out-of-memory" sprite storage across
-chapters — refreshed after each chapter's portrait load to persist the
-working portrait set.
+The spawn position table that fd2_init_runtime_char_for_battle reads
+is loaded again from FDFIELD.DAT for the current chapter and freed
+afterwards. FDICON.B24 is opened for the sprites of the new units.
+After the units are placed, the whole sprite cache
+(PORTRAIT_CACHE_SIZE bytes) is written to FD2.TMP, from which
+fd2_restore_portrait_cache_from_tmp reads it back. The result of
+opening FD2.TMP is not checked.
 
-Side effects:
-  - Re-reads FDFIELD.DAT[chapter_id*3+2] each call (even though
-    fd2_load_chapter_battle_data already loaded the same entry — the buffer
-    was freed there).
-  - FD2.TMP is opened fresh (truncating prior content).
+When FDICON.B24 cannot be opened, the screen is put back in text
+mode, a message is printed and the program ends with exit(1). The
+original jumps to the printf and exit(1) at the end of
+fd2_load_save_and_init_engine for this (0x10B99 -> 0x10056); the two
+calls are written out here.
 
 === 00010c49 [PLATE]
 fd2_noop_stub_c49 — shared epilogue chunk. NOT a callable C function; it's a Watcom-emitted cleanup tail entered via tail-JMP from multiple parents.
@@ -450,98 +324,57 @@ Capacity: offset table area (0x780 = 1920 B) holds 40 × (12 × 4) = 40 portrait
 Called for every party-member portrait load + cutscene face swaps — caching prevents repeated FDICON.B24 disk reads during rapid dialog scenes.
 
 === 000111ba [PLATE]
-fd2_load_dat_resource(filename_ptr, old_buf, index) -> void *new_buf
+fd2_load_dat_resource @ 0x111BA
 
-Core resource loader for FD2's packed DAT files. The 6 DAT files
-(FDTXT/FDOTHER/FDFIELD/FDSHAP/DATO/FDMUS) are simple archives:
-  - First N*4 bytes: array of 32-bit offsets (N entries)
-  - After offset table: packed resource payloads
+Load one resource of a packed DAT file (FDTXT, FDOTHER, FDFIELD,
+FDSHAP, DATO, FDMUS...) into a newly allocated buffer and return the
+buffer.
 
-Called from ~38 sites; central entry point for any function calling
-fopen + fseek + fread on a DAT name.
+A DAT file is a 6-byte header, a table of 32-bit file offsets that
+starts at DAT_OFFSET_TABLE_POS, and the resources themselves. Entry
+index of the table is where the resource starts and entry index + 1
+is where it ends; index is not checked against the table.
 
-Algorithm:
-  1. If old_buf != NULL: free(old_buf).
-  2. fp = fopen(filename, "rb"); if NULL → printf("\n\n File not found %s!!! \n\n", filename) + exit.
-  3. Read 8 bytes from file offset (index*4 + 6): [u32 start, u32 end].
-  4. last_resource_size @ 0x53BFF = end - start.
-  5. buf = malloc(last_resource_size); if NULL →
-     printf("Out of Memory at Load %s Number:%d!!\n", filename, index) + exit.
-  6. fseek(fp, start, SEEK_SET); fread(buf, 1, last_resource_size, fp); fclose(fp).
-  7. Return buf.
+fname is the file name. buf, when not 0, is a buffer to free first:
+callers pass the pointer they are about to overwrite with the result. The
+size of the resource is left in
+data_fd2_resource_last_loaded_resource_size.
 
-Global effect: last_resource_size @ 0x53BFF = size of last-loaded resource
-(callers use this to know buffer size without tracking separately).
-
-Callers (~38): chapter init/end, chapter event handlers, cinematic load, BGM
-load, portrait load, figani load, status effect SFX load — every DAT-file
-access path in the engine.
+A file that cannot be opened, or a resource that cannot be allocated,
+prints a message and ends the program with exit(1). The original
+jumps to the exit(1) of fd2_load_save_and_init_engine for this
+(0x11200, 0x11273 -> 0x1005E); the call is written out here.
 
 === 000112a5 [PLATE]
-fd2_init_runtime_char_from_base_growth(char_id) — populate a new MENU-party (= template_chars) slot from static char_base + char_growth tables. Called when a character joins permanently (chapter end recruit) or is force-revived. Operates on data_fd2_shared_menu_party_roster_buffer_ptr / menu_party_member_count — NOT runtime_char_array (which is for active battle).
+fd2_init_runtime_char_from_base_growth @ 0x112A5
 
-Signature: void __cdecl fd2_init_runtime_char_from_base_growth(uint char_id)
-  — caller pushes 1 arg (char_id) + ADD ESP 0x4 stack cleanup; callee reads
-  param from [ESP+0x34] stack-based.
+Add a character to the party roster: fill the record after the last
+member of data_fd2_shared_menu_party_roster_buffer_ptr from the
+character_base and character_growth entries of char_id, and count
+the member. The roster is not the battle unit array; neither the
+roster capacity nor char_id is checked.
 
-Pipeline:
-  __CHK(0x40);
-  slot_addr = data_fd2_shared_menu_party_roster_buffer_ptr + menu_party_member_count * 0x50;
-  base   = fd2_get_char_base_entry(char_id);
-  growth = fd2_get_char_growth_entry(char_id);
-  level  = base[2];
-  total_HP = base[+3] (ushort) + growth[6] * (level - 1);
-  total_MP = base[+5] (ushort) + growth[8] * (level - 1);
+Stats. The level is the one of the character_base entry. HP and MP
+are the base value plus the minimum growth times (level - 1); AP, DP
+and DX are the base value plus the minimum growth times the level.
+Every result is truncated to 16 bits.
 
-  // Per-level stats — note the level (not level-1) factor:
-  AP_at_level = base[+0x12] + growth[0] * level;
-  DP_at_level = base[+0x14] + growth[2] * level;
-  DX_at_level = base[+0x16] + growth[4] * level;
+Inventory. equipped_items[0] and [1] go to slots 0 and 1 as
+SLOT_EQUIPPED whatever the ids are. carried_items[0..3] go to slots
+2..5, SLOT_EMPTY where the id is ITEM_ID_EMPTY. Slots 6 and 7 become
+SLOT_EMPTY; their item_id bytes are not written.
 
-  // Slot init (offsets relative to slot_addr; +0..+4 left untouched = caller's bPos_x/y/sprite_state[0..2]):
-  +5  bFlags = 0
-  +6  bTeam  = 2 (player)
-  +7  bChar_id = char_id
-  +8  bChar_id = char_id (combat-byte copy)
-  +9  0
-  +A  0x40                                       // primary slot mask
-  +B  base[+0xC]                                 // primary slot item-id
-  +C  0x40                                       // secondary slot mask
-  +D  base[+0xD]                                 // secondary slot item-id
-  +E..+15  4 inventory slots (loop):
-            inv[i].flag = (base[+0xE+i] == 0xFF) ? 0x80 : 0
-            inv[i].id   = base[+0xE+i]
-  +16  0x80    (extra-slot 1: empty flag)
-  +18  0x80    (extra-slot 2: empty flag)
-  +1A..+1D  memmove from base[+8..+0xB]          // spell-bitmap initial value (4 bytes)
-  +1E  0
-  +1F  base[+0]                                  // pChar_identity_combat_byte[0] (class category)
-  +20  base[+1]                                  // pChar_identity_combat_byte[1]
-  +21  level (= base[+2])
-  +22..+27  memset 0 (6 bytes — status_flags)
-  +31  0xFF                                      // bPickup_kind = none
-  +37  AP_at_level (ushort)
-  +39  DP_at_level (ushort)
-  +3B  base[+7]                                  // bMagic_resist
-  +3C  0                                         // bMovement_order (player default)
-  +3E  DX_at_level (ushort)
-  +40  wHP_current = total_HP
-  +42  wHP_max     = total_HP
-  +44  wMP_current = total_MP
-  +46  wMP_max     = total_MP
-
-  fd2_recompute_runtime_char_total_stats(menu_party_member_count);   // re-derive equip-adjusted aggregates
-  menu_party_member_count++;
-
-Stat formulas (FD2 lore note):
-  HP/MP = base + growth × (level − 1)   // off-by-one: level 1 char gets exactly base value, no growth applied
-  AP/DP/DX = base + growth × level       // level 1 char gets one growth tick added
-
-Called by: chapter_NN_end (recruit growth path), chapter_25_end (亞奇梅吉 runtime-only init), 等.
+The record also gets TEAM_PLAYER, flags 0, form_id and char_id both
+char_id, the four spell bitmap bytes of the base entry (the fifth is
+cleared), race, job and move range, no status, DROP_NONE and exp 0.
+pos_x, pos_y, sprite_slot, facing and walk_phase, the AI fields and
+the drop parameter keep what the roster buffer held.
+fd2_recompute_runtime_char_total_stats then derives the
+equipment-dependent stats of the new member.
 
 === 00011452 [PLATE]
 fd2_noop_stub_1452 — DECOMPILER FRAGMENT — DO NOT DECLARE INDEPENDENTLY.
-SHARED EPILOGUE chunk (Watcom-emitted cleanup tail). NOT a callable C function; entered via tail/cond-JMP from parents. Emit pipeline skips this address; epilogue is regenerated inside each parent's return;. Reference: rules.md §模式 A; watcom_abi.md epilogue cluster 0x11452.
+SHARED EPILOGUE chunk (Watcom-emitted cleanup tail). NOT a callable C function; entered via tail/cond-JMP from parents. Emit pipeline skips this address; epilogue is regenerated inside each parent's return;. Reference: watcom_abi.md "Shared epilogue / out-of-line tail", epilogue cluster 0x11452.
 
 Disasm (6 inst, 8 B):
   0x11452:  ADD ESP, 0x20
@@ -1630,34 +1463,25 @@ Locals=0x5C, 4 saved regs. Direct caller (1):
 Name historical — kept stable.
 
 === 0001399c [PLATE]
-fd2_convert_battle_tiles_to_24px() → void* — convert _battle_scene_snapshot's encoded tile data into a packed 24×24 8bpp tile bank. Returns the new allocated buffer via EAX.
+fd2_convert_battle_tiles_to_24px @ 0x1399C
 
-Body:
-  __CHK(0x20);
-  tile_count = *(ushort*)(_battle_scene_snapshot + 4);
-  buf_size = tile_count * 0x240 + 6;                          // 0x240 = 24×24 packed bytes per tile + 6-byte header
-  bank = malloc(buf_size);
-  if (!bank):
-    printf("Out of memory at rease shape !!!\n");             // typo: "rease" → likely intended "raise" or "release"
-    exit();
+Unpack the tile sheet of the battle map
+(data_fd2_battle_scene_tile_gfx_ptr) into a newly allocated sheet of
+plain TILE_SIZE x TILE_SIZE bitmaps and return it; the caller frees
+it.
 
-  // 6-byte header:
-  *(ushort*)(bank + 0) = 0x18;        // sprite width  = 24
-  *(ushort*)(bank + 2) = 0x18;        // sprite height = 24
-  *(ushort*)(bank + 4) = tile_count;
-  memset(bank + 6, 0, tile_count * 0x240);
+The source sheet is a tile_sheet_header followed by one 32-bit
+offset per tile, counted from the start of the sheet, to the packed
+pixels of the tile. The result is a tile_sheet_header (TILE_SIZE,
+TILE_SIZE, the same tile count) followed by the tiles,
+TILE_SIZE * TILE_SIZE bytes each, in the same order. The tile area
+is cleared before fd2_tile_blit_24x24_passthrough draws each tile
+into it.
 
-  // Decode each tile from _battle_scene_snapshot's offset table:
-  for i = 0..tile_count - 1:
-    src = _battle_scene_snapshot + *(int*)(_battle_scene_snapshot + 6 + i*4);
-    dst = bank + 6 + i * 0x240;
-    fd2_tile_blit_24x24_passthrough(src, dst, 0x18);
-
-  return bank;     // tail-JMP into fd2_noop_stub_c49 (= shared epilogue: ADD ESP 4 + POP EDI/ESI/EBX + RET 0)
-
-Callers (need the unpacked tile bank for cinematic effects):
-  fd2_cast_earthquake_spell_with_screen_shake @ 0x21548
-  fd2_open_tactical_overview_zoom @ 0x2000A
+When the sheet cannot be allocated a message is printed and the
+program ends with exit(1). The original jumps to the printf and
+exit(1) at the end of fd2_load_save_and_init_engine for this
+(0x139D9 -> 0x10056); the two calls are written out here.
 
 === 00013a44 [PLATE]
 fd2_check_tile_event_post_action(world_x, world_y, expected_event_type) — after a walk-step or action lands on (world_x, world_y), check if the tile fires a scripted post-action consequence.
@@ -2593,61 +2417,60 @@ RETURN: the malloc'd save_buf pointer (uint32). The shared return/epilogue fragm
 Callers (8): combat-overlay + chapter-intro render paths -- fd2_render_combat_combatant_panels (VS panel, sprite 0x30), fd2_render_phase_banner_frame / fd2_animate_phase_banner_slide_in / fd2_animate_phase_banner_slide_out (turn banners), fd2_animate_attack_hit_sequence, fd2_animate_combat_speech_bubbles, fd2_run_full_turn_cycle, and fd2_load_save_and_init_engine (chapter-intro 9-frame slideshow + 4-frame zoom).
 
 === 00015f84 [PLATE]
-fd2_display_dialog_scene — FD2 對話 VM (dialog bytecode interpreter).
+fd2_display_dialog_scene @ 0x15F84
 
-Parses compiled dialog script from FDTXT.DAT[chapter] as a stream of 16-bit
-opcodes. Each chapter_text 內部含多個 page，由 chapter_NN_init / _end /
-_post_action / chapter_event_handler_NN / 商店/招募/升職等選單以 page_idx
-參數定位起始 narrative chunk；page 間以 -3 PAGE BREAK 分隔，並非線性「第幾頁」。
+Draw one page of a text resource: text_base starts with a table of
+int16 offsets, one per page, and page page_idx is a stream of int16
+codes read until DIALOG_OP_END. A non-negative code is a glyph of
+data_fd2_chinese_font_sheet, drawn at the output address with
+fd2_blit_glyph_1bpp_with_outline in the three given palette indices;
+the address then moves GLYPH_WIDTH bytes right. The negative codes
+are enum dialog_op:
 
-Signature (9 stack params, __cdecl, returns final pRender_pos):
-  fd2_display_dialog_scene(text_base, page_idx, render_pos, render_pitch,
-                           glyph_p5, glyph_p6, glyph_p7, glyph_height, blink_flag)
-  典型呼叫: text_base=current_chapter_text (FDTXT[chapter_id]),
-            page_idx=該 page 起始 index, render_pos=VGA mode13h 0xA0000,
-            render_pitch=0x140 (320), glyph_height=0x13,
-            blink_flag=1 (enable blink animation between glyphs).
-  cur_op 起點: text_base + (int16)text_base[page_idx]（header word 為 byte offset）。
+  LINE_ADVANCE   start the next line: render_pos + render_pitch *
+                 line_height * line number. In a speaker box whose
+                 last line (PORTRAIT_DIALOG_TEXT_LAST_LINE) is in
+                 use, the text is scrolled up one line first and the
+                 line number stays on the last line.
+  PAGE_BREAK     the same, then repaint the portrait of an open
+                 speaker box, wait for a key and turn the portrait
+                 animation back on.
+  EMBED_LAST_ACTION_TEXT / EMBED_DROP_SWAP_TEXT
+                 draw a page of data_fd2_all_game_text_ptr here by a
+                 nested call and go on where it stopped.
+  EMBED_NUMBER   draw data_fd2_dialog_last_action_value_param in
+                 decimal; the digits are glyphs 0-9.
+  SPEAKER_*      close the speaker box that is open (key wait
+                 first), then open one at the top or the bottom of
+                 the screen: the operand selects the speaker, the
+                 portrait is the DATO.DAT picture of its form_id, the
+                 box slides open from the speaker's tile
+                 (fd2_play_dialog_open_animation), the portrait is
+                 drawn (mirrored in the bottom box) and the text
+                 restarts at the first line of the box.
 
-Opcode format: int16 stream; negative values are control codes:
-  -1  (0xFFFF)  END — flush portrait if open then return EAX=pRender_pos
-  -2  (0xFFFE)  LINE ADVANCE — line_count++、render_pos 跳到新行，不等待輸入；
-                 若 portrait_mode set 且 line_count==3 觸發 cinematic_scroll_text_up
-  -3  (0xFFFD)  PAGE BREAK — line_count++ 跳行後 paint portrait（若 active）並
-                 wait_for_input_dialog_with_blink(1) 等待玩家輸入；同樣有
-                 line_count==3 的 cinematic_scroll 處理
-  -4            RECURSIVE: sub-dialog at last_action_sprite_id 內容
-  -5            RECURSIVE: sub-dialog at drop_dialog_swap_text_id 內容
-  -6            LITERAL NUMBER — sprintf(last_action_value_for_dialog) 後
-                 逐 digit 呼叫 blit_glyph_2bpp_with_outline
-  -0x11/-0x12   LOAD ENEMY SPRITE — next u16=enemy_id；load DATO.DAT[0x51a70]
-                 asset，blit 到 portrait slot1 0xA0B4F (-0x11) /
-                 slot2 0xA951F (-0x12)；side: portrait_anim_state 啟用
-  -0x13/-0x14   LOAD ALLY SPRITE — next u16=char_id；slot1/2 同 -0x11/-0x12，
-                 改用 runtime_char_array[id].bPortrait_id
-  else          TEXT — 呼叫 blit_glyph_2bpp_with_outline 渲染字模，
-                 pRender_pos += 0x10
+After every glyph and digit a pending key clears blink_flag for the
+rest of the call, and fd2_portrait_blink_animation_step runs while
+it is set: this paces the text, so a key makes the rest appear at
+once. At DIALOG_OP_END an open speaker box is closed after a key
+wait. Returns the output address reached, which the nested calls
+continue from.
 
-Globals 用到:
-  dialog_portrait_mode (0x00053C67) — 0 / 0x728=slot1 / 0x9017=slot2
-  current_speaker_char_ptr (0x00053C1B)
-  chinese_font_sheet (0x00053A75 = FDOTHER[4])
-  portrait_sprite_buffer (0x00053A85 = DATO.DAT 載入 buffer)
-  last_action_sprite_id / drop_dialog_swap_text_id /
-  last_action_value_for_dialog (sub-dialog / 數值佔位)
+text_base and render_pos are working variables as well: text_base is
+advanced through the stream, and render_pos, the address of the
+first line, is replaced when a speaker box opens.
 
-Body 結尾於 0x000164e3 `JMP 0x00015309`：Watcom shared epilogue thunk
-(指向 .object1 內共用 __STK 對齊清除 + ret)；非 mid-body fall-through。
-
-Callees: fd2_load_dat_resource, fd2_check_keyboard_buffer_nonempty,
-fd2_cinematic_scroll_text_up_for_special_scenes, fd2_dialog_sprite_blit_mirrored,
-fd2_blit_glyph_2bpp_with_outline, fd2_play_dialog_open_animation, sprintf,
-fd2_wait_for_input_dialog_with_blink, strlen, fd2_close_dialog_panels_then_slide_in_at,
-fd2_find_char_by_id_or_template, fd2_paint_portrait_to_dialog_area,
-fd2_dialog_sprite_blit_normal, fd2_portrait_blink_animation_step, __CHK.
-Recursive: self-call (opcode -4/-5).
-System=text_dialog. Callers: 全部 chapter_NN_init/_end/_post_action +
-chapter_event_handler_* + 商店/招募/升職/save-load 等選單 (~30 處)。
+record is one register in the original (EDI). It holds the speaker's
+runtime_char and then the portrait picture of the box just opened,
+and is not initialised. DIALOG_OP_SPEAKER_TOP_BY_CHAR_ID with the
+operand 0x27 uses 0x27 as the picture number and does not load the
+speaker (0x161A2-0x161AD), so the open animation starts from the two
+bytes at whatever record still holds: the picture of the previous
+box, or the caller's EDI. BY_CHAR_ID takes the speaker from
+data_fd2_dialog_current_speaker_char_ptr, which
+fd2_find_char_by_id_or_template sets; a character that is not found
+gives box row 0, and fd2_play_dialog_open_animation then opens the
+box in place.
 
 === 000164e8 [PLATE]
 fd2_portrait_blink_animation_step — one step of the dialog-portrait mouth animation. Called from within fd2_display_dialog_scene's per-glyph render loop.
@@ -2692,66 +2515,31 @@ dialog_portrait_mode values:
   0x9017  right-side ally portrait slot → mirrored blit
 
 === 000165ac [PLATE]
-fd2_play_dialog_open_animation(target_x, target_y, dst_origin) → void** — animate a dialog box opening: interpolate cursor pan + assemble a 5-layer dialog frame.
+fd2_play_dialog_open_animation @ 0x165AC
 
-Body:
-  __CHK(0x28);
-  if (dst_origin == 0):                       // default origin inferred from active portrait mode
-    if (dialog_portrait_mode == 0x728):  dst_origin = 2;        // left/enemy portrait → top of screen
-    if (dialog_portrait_mode == 0x9017): dst_origin = 0x70;     // ally portrait → mid screen
-  else:
-    battle_anim_phase = 0;
-    fd2_pan_cursor_to_tile_animated(target_x, target_y);
-    battle_anim_phase = 1;
-    cursor_x_pixel = cursor_screen_x * 0x18 + 4;
-    cursor_y_pixel = cursor_screen_y * 0x18 + 4;
-    total_steps = cursor_screen_x + cursor_screen_y;
-    if (total_steps > 0):
-      // Linear-interpolate sprite blit from cursor pixel → dst_origin over total_steps frames:
-      for step = 0..total_steps:
-        interp_y = cursor_y_pixel - ((cursor_y_pixel - dst_origin) * step) / total_steps;
-        interp_x = cursor_x_pixel - ((cursor_x_pixel - 5) * step) / total_steps;
-        sprite_addr = _ui_and_anim_sprite_sheet[+6 offset] + _ui_and_anim_sprite_sheet;
-        dialog_frame_layers = fd2_blit_indexed_sprite_with_alloc(sprite_addr, 0xA0000, 0x140, interp_x, interp_y);
-        delay(10); fd2_clear_keyboard_buffer();
-        fd2_cleanup_dialog_sprite_buffer(dialog_frame_layers, 0xA0000, 0x140);
+Open a dialog box: fly the box marker from the speaker to the box,
+then build the frame in five growing stages. Returns
+data_fd2_dialog_frame_layer_save_buffer_ptrs, the handle
+fd2_close_dialog_panels_then_slide_out_to_cursor takes.
 
-  // Always: 5-stage frame assembly (= 5 horizontal slices stacked at increasing y_offset within dst_origin row):
-  for i = 0..4:
-    (&dialog_frame_layers)[i] = malloc(0x682C);              // 5 × ~27KB save buffers @ 0x53A18..0x53A28
+dst_origin is the screen row of the box. When it is not 0 the cursor
+is first moved to the speaker's tile (pos_x, pos_y) with the cursor
+overlay off, and sprite 0 of the UI sheet is drawn in steps + 1
+places on the line from the cursor tile's pixel to (WIDE_PANEL_MARGIN,
+dst_origin), 10 ms each, steps being the cursor's screen column plus
+row; with the cursor in the top left tile there is no flight. When
+dst_origin is 0 there is no cursor move and the row follows the
+active portrait position: DIALOG_FRAME_TOP_ROW or
+DIALOG_FRAME_BOTTOM_ROW, and 0 when neither is set.
 
-  width = dst_origin * 0x140 + 5;
+Each stage saves the dialog band under the box into its own buffer
+and draws a frame of 4x2, 8x3, 12x4, 16x5 and finally
+DIALOG_FRAME_COLS x DIALOG_FRAME_ROWS cells, 10 ms apart, so closing
+the box can restore the stages in reverse. The keyboard buffer is
+cleared during the flight and at the end.
 
-  // Stage 1: top edge (sprite group 4, frame 2)
-  fd2_save_screen_block_to_buffer(dialog_frame_layers,       0x136, 0x56, 0xA0000, width, 0x140);
-  fd2_assemble_dialog_frame_layered(0xA0000, 0x140, 5, dst_origin, 4, 2);
-  delay(10);
-
-  // Stage 2: top inner (8, 3)
-  fd2_save_screen_block_to_buffer(dialog_frame_layer_extra_a, 0x136, 0x56, 0xA0000, width, 0x140);
-  fd2_assemble_dialog_frame_layered(0xA0000, 0x140, 5, dst_origin, 8, 3);
-  delay(10);
-
-  // Stage 3: middle (0xC, 4)
-  fd2_save_screen_block_to_buffer(dialog_open_anim_state,    0x136, 0x56, 0xA0000, width, 0x140);
-  fd2_assemble_dialog_frame_layered(0xA0000, 0x140, 5, dst_origin, 0xC, 4);
-  delay(10);
-
-  // Stage 4: lower inner (0x10, 5)
-  fd2_save_screen_block_to_buffer(dialog_open_anim_state_b,  0x136, 0x56, 0xA0000, width, 0x140);
-  fd2_assemble_dialog_frame_layered(0xA0000, 0x140, 5, dst_origin, 0x10, 5);
-  delay(10);
-
-  // Stage 5: bottom edge (0x13, 5)
-  fd2_save_screen_block_to_buffer(dialog_open_anim_state_c,  0x136, 0x56, 0xA0000, width, 0x140);
-  fd2_assemble_dialog_frame_layered(0xA0000, 0x140, 5, dst_origin, 0x13, 5);
-
-  fd2_clear_keyboard_buffer();
-  return &dialog_frame_layers;                                // = &dialog_frame_layers[0..4] array of 5 ptrs
-
-Returned pointer is the array head — caller uses it to restore the underlying screen content when the dialog closes (via paired fd2_close_dialog_panels_then_slide_in_at).
-
-Globals 0x53A18..0x53A28 form the 5-buffer dialog-frame layer save set (one buffer per assemble stage, used to restore that band of the screen when the dialog closes).
+pos_x and pos_y are reused for the cursor tile's pixel after the
+cursor move (0x165F2, 0x16600).
 
 === 0001685c [PLATE]
 fd2_blit_sheet_sprite_at_offset(dst, dst_pitch, sheet, sprite_idx) — look up sprite #sprite_idx in sheet's offset table (sheet + 6 + idx*4), then perform a raw header+pixel blit at dst.
@@ -2778,27 +2566,18 @@ Body:
 Used for compositing UI / battle-overlay icons that need RLE-decoded transparency.
 
 === 000168b6 [PLATE]
-fd2_assemble_dialog_frame_layered(dst, pitch, col_offset, row_offset, n_cols, n_rows) -- compose a resizable dialog box from 17 sprite tiles in _ui_and_anim_sprite_sheet, using a layered draw order: 8 corners first (4 outer + 4 inner, to anchor the frame), then 4 stretchable edge runs, then a single inner-fill tile repeated over the whole interior. (Ghidra decompile param names are jumbled; semantic order is the signature above.)
+fd2_assemble_dialog_frame_layered @ 0x168B6
 
-Geometry:
-  topleft = dst + col_offset + row_offset * pitch
-  row stride = pitch * 0x10 bytes per tile row; col stride = 0x10 bytes per tile col.
-  Each blit calls fd2_blit_sheet_sprite_at_offset(<dst>, pitch, _ui_and_anim_sprite_sheet, <sprite_idx>).
+Draw a dialog frame with an interior of n_cols x n_rows 16x16 cells
+into a buffer of the given pitch, its top left corner at column
+col_offset, row row_offset. The frame is 3 bytes thick, so the
+interior starts 3 columns and 3 rows in.
 
-Sprite-idx -> role:
-  1 / 2     outer top corners (left / right)
-  3 / 4     outer bottom corners (left / right; placed at bottom_full = row_pixels_16 * n_rows)
-  5 / 6     inner top corners (left / right)
-  7 / 8     inner bottom corners (left / right)
-  9         top inner edge   (stretchable, repeated across n_cols-2 cols)
-  A         left edge        (stretchable, repeated down n_rows-2 rows)
-  B         right edge       (stretchable)
-  C         bottom inner edge (stretchable)
-  D         center background fill (repeated over the full n_cols x n_rows interior)
-  E / F     mid-row edges (left / right)
-  10 / 11   bottom-row left/right secondary corners (placed at row_pixels_16 * (n_rows-1))
-
-Used by fd2_play_dialog_open_animation (5-stage frame assembly), fd2_load_chapter_portrait, fd2_play_final_chapter_30_ending, and fd2_render_status_screen_static_layout to produce dialog boxes of arbitrary (n_cols, n_rows) tile dimensions.
+Sprites of the UI sheet, enum ui_sprite: the four corners, the
+first and last cell of each edge, the cells between them (n_cols - 2
+on the top and bottom, n_rows - 2 on the left and right) and the
+fill of every interior cell. The first and last cells are drawn even
+when n_cols or n_rows is 1 and they coincide.
 
 === 00016b43 [PLATE]
 fd2_close_dialog_panels_then_slide_in_at(anim_handle, slot_offset) -- tear down the open dialog's 5 layered frame buffers, then optionally retract the panel back toward the battle cursor.
@@ -3352,34 +3131,24 @@ Sprite base indices:
 Each segment is 1 pixel wide (per-pixel positional advancement). Used by HP/MP bar rendering in fd2_render_full_char_stat_panel etc.
 
 === 00017e0b [PLATE]
-fd2_open_status_screen_with_slide_in(char_idx) — open the character status panel with a 12-frame slide-in animation.
+fd2_open_status_screen_with_slide_in @ 0x17E0B
 
-Body:
-  __CHK(0x18);
+Slide the status screen of battle unit char_idx onto the screen.
 
-  // Allocate 3 × 64000-byte (320×200) workspaces:
-  render_workspace_a = malloc(64000);                       // animation accumulator
-  render_workspace_b = malloc(64000);                       // pristine background snapshot
-  render_workspace_c = malloc(64000);                       // status-panel composed image
+Three SCREEN_SIZE buffers are allocated and left for the function
+that slides the screen out again and frees them
+(fd2_close_status_screen_with_slide_out and the menus that close it
+themselves): data_fd2_ui_slide_anim_accumulator_buf_ptr is the work
+buffer of the slide, data_fd2_ui_slide_bg_snapshot_buf_ptr keeps the
+screen as it was, and data_fd2_ui_slide_composed_target_buf_ptr
+holds that screen with the status layout
+(fd2_render_status_screen_static_layout) and the inventory grid
+without a highlight (fd2_render_inventory_item_grid) drawn on it.
 
-  memmove(render_workspace_b, 0xA0000, 64000);              // backup current screen → workspace_b
-  memmove(render_workspace_c, render_workspace_b, 64000);   // copy bg → workspace_c
-
-  // Render the static status panel + inventory grid into workspace_c:
-  fd2_render_status_screen_static_layout(char_idx, render_workspace_c);
-  fd2_render_inventory_item_grid(char_idx, -1, render_workspace_c);   // -1 = no item highlighted
-
-  // 12-frame slide-in (frame 0xB → 0x0); chime SFX fires at frame 0xB (open) and 5 (mid):
-  for frame = 0xB; frame >= 0; frame--:
-    if (frame == 0xB  ||  frame == 5):
-      fd2_play_sfx_with_handle(fdother_resource_buffer, 5, 1);
-    fd2_play_status_screen_outro_step(frame, render_workspace_a, render_workspace_c, render_workspace_b);
-
-  fd2_clear_keyboard_buffer();
-
-Counterpart: fd2_close_status_screen_with_slide_out (frees workspaces + reverses animation).
-
-The 3-buffer setup: workspace_b holds the original screen for backdrop restoration, workspace_c holds the fully-rendered status panel target, workspace_a is the per-frame interpolated state.
+The slide is STATUS_SLIDE_FRAME_COUNT frames of
+fd2_render_status_screen_slide_frame, the frame number counted down
+to 0. COMMON_SFX_PANEL_SLIDE_IN is played before the first frame and
+before frame 5. The keyboard buffer is cleared at the end.
 
 === 00017ee8 [PLATE]
 DECOMPILER FRAGMENT — DO NOT DECLARE INDEPENDENTLY
@@ -3393,64 +3162,40 @@ Two parents tail-enter this fragment to share final cleanup (parent saved 1 reg:
 Watcom C shares this 3-instruction epilogue across multiple parents to save code size. When emitting parent C source, expand each parent's last logical step to inline `fd2_clear_keyboard_buffer();` then the standard POP EBX/RET cleanup (handled by the parent's local-frame layout).
 
 === 00017eef [PLATE]
-fd2_render_status_screen_static_layout(char_idx, dst_buf) — render the static border + portrait + UI sprites of the character status panel into dst_buf, then call the stat-detail painter.
+fd2_render_status_screen_static_layout @ 0x17eef
 
-Body:
-  __CHK(0x20);
-  dialog_portrait_mode = 0xC88;                            // status-screen mode (3rd mode beyond dialog 0x728/0x9017)
-  _portrait_sprite_buffer = fd2_load_dat_resource("DATO.DAT", runtime_char[char_idx].bPortrait_id);
+Draw the status screen of unit char_idx into overlay_buffer (a
+SCREEN_PITCH surface): the portrait frame, the portrait loaded from
+DATO.DAT by form_id, the two panel sprites of the UI sheet (its
+offset entries at +0x56 and +0x5a: sprite 0x14, the right panel, and
+sprite 0x15, the lower panel), then the unit's values through
+fd2_render_full_char_stat_panel.
 
-  portrait_pixels = _portrait_sprite_buffer + *_portrait_sprite_buffer;
-
-  // Layered dialog border (5×7 outer / 5+5 inner pattern, see fd2_assemble_dialog_frame_layered):
-  fd2_assemble_dialog_frame_layered(dst_buf, 0x140, 5, 7, 5, 5);
-
-  // 3 sprite blits:
-  fd2_dialog_sprite_blit_normal(dst_buf + 0xC88,   portrait_pixels,                                                     0x140);     // portrait
-  fd2_dialog_sprite_blit_normal(dst_buf + 0x91C,   _ui_and_anim_sprite_sheet + sheet_offset[0x56], 0x140);                          // upper-left UI sprite
-  fd2_dialog_sprite_blit_normal(dst_buf + 0x7585,  _ui_and_anim_sprite_sheet + sheet_offset[0x5A], 0x140);                          // right-side UI sprite
-
-  fd2_render_full_char_stat_panel(char_idx, dst_buf);     // fill HP/MP bars + numeric stats + status icons
-
-dialog_portrait_mode values seen so far:
-  0x0000  inactive
-  0x0728  left-side dialog portrait
-  0x9017  right-side ally dialog portrait
-  0x0C88  status screen portrait
+It sets data_fd2_dialog_active_portrait_blit_offset to the portrait
+position on this screen (column 8, row 10). One register holds the
+three sprite addresses in turn (0x17F35, 0x17F6C, 0x17F8D).
 
 === 00017fc0 [PLATE]
-fd2_render_full_char_stat_panel(char_idx, dst_buf) — render full character stat detail (bars + numbers + portrait icons + status flags) into dst_buf for runtime_char[char_idx].
+fd2_render_full_char_stat_panel @ 0x17fc0
 
-Layout (offsets within 0x140-stride surface):
+Draw the values of unit char_idx on the status screen in
+overlay_buffer (a SCREEN_PITCH surface). Offsets from overlay_buffer:
 
-  Bars + HP/MP numbers:
-    +0x2A06  HP bar (sprite base 0x17, proportional bar)
-    +0x41C6  MP bar (sprite base 0x1A)
-    +0x344B  HP current 3-digit (red if equal to max)
-    +0x3465  HP max     3-digit
-    +0x4ACB  MP current 3-digit (red if equal to max)
-    +0x4AE5  MP max     3-digit
-
-  Status / movement numbers:
-    +0x29DD  pStatus_flags_block[0]   (level)         2-digit
-    +0x379D  bExp_carry               (EX carry)      2-digit
-    +0x455D  pCombat_aux_block[0x14]  (MV movement)   2-digit
-
-  Combat stat numbers (color = 0x77 red if boosted flag set, else 0x2A normal):
-    +0x545D  wAP    (red if pStatus_flags_block[1])
-    +0x635D  wDP    (red if pStatus_flags_block[2])
-    +0x4535  pAi_target_and_DX_block[1] (DX base)  3-digit (always normal color)
-    +0x5435  wDX_current  (red if pStatus_flags_block[3])
-    +0x6335  wEvade       (same red flag as wDX_current)
-
-  Text labels (via fd2_display_dialog_scene against _all_game_text):
-    +0x10A3  bChar_id + 1                — char name
-    +0x1113  bArchetype_flag + 0x8C      — archetype label
-    +0x113B  bJob_id + 0x96               — job label
-
-  Team / status icons:
-    +0x25E5  team flag sprite: 0x36 (enemy, bTeam == 0) / 0x35 (player or NPC)
-    +0x55C2 + i*0x23 (i=0..2)  status-icon slots — sprite 0x37/0x38/0x39 when pStatus_flags_block[4..6] != 0
+  +0x2A06  HP bar                  +0x41C6  MP bar
+  +0x344B  HP, +0x3465 maximum HP  +0x4ACB  MP, +0x4AE5 maximum MP
+           (fd2_render_number_red_when_full, 3 digits)
+  +0x29DD  level   +0x379D  exp   +0x455D  move_range   (2 digits)
+  +0x545D  ap      +0x635D  dp    (3 digits; the yellow digit set
+           while status_turns[STATUS_AP_UP] / [STATUS_DP_UP] is not 0)
+  +0x4535  base_dx (3 digits)
+  +0x5435  hit     +0x6335  evade (3 digits; both yellow while
+           status_turns[STATUS_DX_UP] is not 0)
+  +0x10A3  name (text page char_id + 1)
+  +0x1113  race name               +0x113B  job name
+  +0x25E5  team flag: UI_SPRITE_TEAM_FLAG_ENEMY for TEAM_ENEMY,
+           UI_SPRITE_TEAM_FLAG_ALLY for the other teams
+  +0x55C2 + i * 0x23 (i = 0..2)  icon UI_SPRITE_STATUS_ICON_FIRST + i
+           when status_turns[STATUS_POISON + i] is not 0
 
 === 000182ad [PLATE]
 fd2_paint_status_panel_layer_left(x_offset, dst_workspace, src_buffer) — copy 86 rows × 86 bytes of the LEFT status panel from src_buffer to dst_workspace, with horizontal-shift clipping.
@@ -3562,64 +3307,25 @@ Callers (8 call sites in 6 functions; each open/close screen drives this both in
 Cdecl, 4 stack params, void return. __CHK(0x18) stack-probe prologue is compiler-injected, not source.
 
 === 000184c0 [PLATE]
-fd2_render_inventory_item_grid(char_idx, highlight_slot, dst_buf) — render 8-slot inventory grid for runtime_char[char_idx] into dst_buf, with the entry at highlight_slot drawn with a highlight border (or no highlight if highlight_slot == -1).
+fd2_render_inventory_item_grid @ 0x184c0
 
-Body:
-  __CHK(0x58);
-  active_slot_count = 0;
-  for slot = 0..7:
-    inv = char->pInventory_slots[slot];
-    if (inv.bSlot_flag & 0x80):                                continue;        // empty slot (active_slot_count NOT advanced)
+Draw the items of unit char_idx into dst_buf (a SCREEN_PITCH
+surface). Slots with SLOT_EMPTY are skipped and take no cell; item
+number n among those drawn goes to column n / 4, row n & 3 (2 columns
+of 4 cells; 0x18703-0x18731). A cell is 0x96 wide and 0x16 high: its
+text origin is x = column * 0x96 + 0x2A, y = row * 0x16 + 0x67.
 
-    // 4-column × 2-row grid positioning (each cell 0x96 wide × 0x16 tall):
-    col = active_slot_count / 4;
-    row = active_slot_count % 4;
-    col_x = col * 0x96 + 0x2A;
-    row_y = row * 0x16;
-
-    item = fd2_get_item_effect_entry(inv.bItem_id);   // returns &entry.type (struct+1); item[N] are raw bytes from there
-
-    // Background icon sprite by item-type category:
-    if (item[0] < 0x15):   bg_sprite = 0x3B;     // weapon
-    elif (item[0] < 0x20): bg_sprite = 0x3C;     // armor/shield
-    else:                  bg_sprite = 0x3D;     // other (consumable/key)
-    if (inv.bSlot_flag & 0x40):                  bg_sprite += 3;                // equipped variant
-    fd2_blit_sheet_sprite_at_offset(dst_buf + col_x - 0x1D + (row_y + 0x65) * 0x140, 0x140, _ui_and_anim_sprite_sheet, bg_sprite);
-
-    // Name label (highlighted border if selected; compares the RAW slot index, not active_slot_count):
-    border_sprite = (slot == highlight_slot) ? 0xC9 : 0xCD;
-    fd2_display_dialog_scene(_all_game_text, inv.bItem_id + 0xB5,
-                             dst_buf + col_x + (row_y + 0x67) * 0x140,
-                             0x140, border_sprite, 0x4C, 0, 0, 0);
-
-    // Value display + label sprite by item type/subtype.
-    // value number at dst_buf + col_x + 0x5D + (row_y + 0x6B)*0x140;
-    // value-label sprite at dst_buf + col_x + 0x44 + (row_y + 0x6B)*0x140:
-    if (item[0] < 0x15):
-      // Weapon: label sprite 0x40 + attack value at item[+1]
-      fd2_blit_sheet_sprite_at_offset(..+0x44.., _ui_and_anim_sprite_sheet, 0x40);
-      value = *(short*)(item + 1);
-    elif (item[0] < 0x20):
-      // Armor/shield: label sprite 0x41 + defense value at item[+5]
-      fd2_blit_sheet_sprite_at_offset(..+0x44.., _ui_and_anim_sprite_sheet, 0x41);
-      value = *(short*)(item + 5);
-    elif (item[0] == 0x20  &&  item[+0xD] == 0x05):
-      // HP-restore consumable: label sprite 0x42 + restore value at item[+0xE]
-      fd2_blit_sheet_sprite_at_offset(..+0x44.., _ui_and_anim_sprite_sheet, 0x42);
-      value = *(short*)(item + 0xE);
-    elif (item[0] == 0x20  &&  item[+0xD] == 0x0B):
-      // MP-restore consumable: label sprite 0x43 + restore value at item[+0xE]
-      fd2_blit_sheet_sprite_at_offset(..+0x44.., _ui_and_anim_sprite_sheet, 0x43);
-      value = *(short*)(item + 0xE);
-    else:
-      // Unrecognized: placeholder dot sprite 0x29 at the value-label position, no number.
-      fd2_blit_indexed_sprite_at_xy(..+0x44.., _ui_and_anim_sprite_sheet, 0x29);
-      // (falls through to the increment below — this slot STILL consumes a grid cell)
-
-    if (item had a number) fd2_render_decimal_number_to_buffer(dst_buf + col_x + 0x5D + (row_y + 0x6B)*0x140, 0x140, value, 0x2A, 3);
-    active_slot_count++;     // reached by ALL drawn paths, including the placeholder branch
-
-8-slot inventory rendered in a 4-column × 2-row grid (empty slots skipped, packed left-to-right top-to-bottom; every present item — recognized or not — occupies the next cell).
+Per item:
+  - the box sprite by item type (weapon, armor, other; + UI_ITEM_BOX_EQUIPPED_OFFSET
+    when the slot has SLOT_EQUIPPED) at x - 0x1D, y - 2;
+  - the item name at (x, y), in DIALOG_TEXT_SELECTED_FILL_COLOR when
+    the slot index equals highlight_slot (0x1853E-0x18549);
+  - 4 rows below the name, a label sprite at x + 0x44 and a 3-digit
+    number at x + 0x5D: UI_SPRITE_ICON_AP and ap for a weapon,
+    UI_SPRITE_ICON_DP and dp for an armor, UI_SPRITE_ICON_HP or
+    UI_SPRITE_ICON_MP and use_param for a consumable that heals HP or
+    restores MP; any other item gets UI_SPRITE_VALUE_UNKNOWN at the
+    label position and no number.
 
 === 0001875d [PLATE]
 fd2_render_number_red_when_full(dst_buf, pitch, current, max, digit_count) — wrapper around fd2_render_decimal_number_to_buffer that picks the digit color based on equality of current and max.
@@ -3966,36 +3672,33 @@ Globals:
 System=field_map (single caller in player action menu dispatch).
 
 === 0001956b [PLATE]
-fd2_load_chapter_portrait(portrait_kind) — 開啟「人物對話 portrait + 對話框」並播放 slide-down 進場.
+fd2_dialog_open_speaker_portrait @ 0x1956B
 
-Pipeline:
-  1. 配置 3 個 64000B (320×200) render workspace:
-       render_workspace_a (0x00053C5B) — slide buffer
-       render_workspace_b (0x00053C5F) — primary VGA snapshot
-       render_workspace_c (0x00053C63) — composite overlay
-  2. memmove 0xA0000 → workspace_b (擷取當前畫面)
-  3. memmove workspace_b → workspace_c (overlay 初始 = snapshot)
-  4. fd2_assemble_dialog_frame_layered(workspace_c, 320, 5, 0x70, 0x13, 5)
-     — 在 overlay 上繪製 (5,0x70) 起、寬 0x13 cell、高 5 cell 的對話框
-  5. portrait_kind → dialog_portrait_mode (0x00053C67, mode13h pixel offset):
-       0x80 → 0x10BB    0x81 → 0x06AB    0x82 → 0x0F63
-       0x83 → 0x0576    0x84 → 0x0E3C    其他 → 0x9017 (預設位)
-  6. portrait_sprite_buffer (0x00053A85) =
-       fd2_load_dat_resource(0x51a70 /*"DATO.DAT"*/, prev_buf, portrait_kind)
-  7. fd2_dialog_sprite_blit_mirrored(workspace_c + portrait_mode,
-                                     portrait_sprite_buffer + *portrait_sprite_buffer, 320)
-     — first byte of buffer = header size offset, 跳過 header
-  8. 6-frame slide-down loop (frame_iter 5→0):
-       fd2_slide_panel_down_step(frame_iter*0xD + 0x70, workspace_a, workspace_c)
+Open the dialog box with the speaker's portrait at the bottom of the
+screen, sliding it in from below.
 
-返回後畫面已有對話框 + portrait，呼叫者接著做文字 typewriter。
+Three SCREEN_SIZE buffers are allocated and left for the function
+that slides the box out again and frees them
+(fd2_close_status_screen_with_slide_out,
+fd2_close_intro_dialog_with_slide_out):
+data_fd2_ui_slide_anim_accumulator_buf_ptr is the work buffer of the
+slide, data_fd2_ui_slide_bg_snapshot_buf_ptr keeps the screen as it
+was, and data_fd2_ui_slide_composed_target_buf_ptr holds that screen
+with the box and the portrait drawn on it.
 
-portrait_kind 範圍:
-  0x80..0x84 = 5 個特殊定位（劇情人物指定座標）
-  其他       = 標準角色 portrait id (見 assets/portraits.md)，落到 default 0x9017
+The box is the DIALOG_FRAME_COLS by DIALOG_FRAME_ROWS frame at
+column 5 of row DIALOG_FRAME_BOTTOM_ROW. portrait_id is the DATO.DAT
+resource of the portrait; it is loaded into
+data_fd2_portrait_sprite_buf_ptr and its first frame (the buffer's
+first byte is the offset of the frame) is drawn mirrored at
+data_fd2_dialog_active_portrait_blit_offset. The offset is
+DIALOG_PORTRAIT_POS_BOTTOM, except for the five ids UNIT_UNUSED_80
+to UNIT_UNUSED_84, the speakers of the chapter-intro menus, which
+are drawn at fixed positions in the upper part of the screen.
 
-System=text_dialog (UI dialog open). 52 callers across field_command_menu,
-tile_event, save_load, shop/promote menus, chapter_intro, chapter_event_handlers.
+The slide is six frames: fd2_slide_panel_down_step with the box
+DIALOG_SLIDE_ROWS_PER_FRAME rows lower for each frame still to come,
+the last one at DIALOG_FRAME_BOTTOM_ROW.
 
 === 000196cb [PLATE]
 fd2_close_status_screen_with_slide_out() — 關閉 fd2_load_chapter_portrait 開啟的對話 / 狀態 panel.
@@ -4639,92 +4342,54 @@ Algorithm:
 System=ui_menu (party overview slide-in primitive).
 
 === 0001b1e7 [PLATE]
-fd2_open_party_status_overview_screen() — 「軍隊狀態」全螢幕概覽畫面 (army menu).
+fd2_open_party_status_overview_screen @ 0x1B1E7
 
-由 fd2_field_menu_status_save_load_quit_dispatch 在玩家選 STATUS (cursor=0) 時呼叫.
-顯示當前 chapter / turn / 金錢 / 各隊伍存活人數 / 角色名單.
+The STATUS entry of the field menu: slide the overview panels
+(fd2_render_party_status_overview_content) over the battle view,
+keep the battle view animating under them until a key is pressed,
+and slide them out again.
 
-Setup:
-  snapshot_buf = malloc(64000)
-  panel_buf   = malloc(64000)
-  memset(snapshot_buf, 0, 64000)
-  composite_battle_tile_map (大圖到 large_game_state_buffer + 0x8088)
-  composite_all_chars_overlay
-  blit_rectangle 把 battle 畫面拷到 snapshot_buf + 0x504 (snapshot = mode13h 0xA0000 鏡像 minus header)
-  fd2_render_party_status_overview_content(panel_buf, 320)
-     // 把章節/回合/金錢/角色名單畫到 panel_buf (320 stride)
+snapshot is a black screen with the current battle view drawn at
+BATTLE_VIEW_SCREEN_OFFSET; panel holds the overview content. Each
+frame of a slide copies snapshot to the start of the work area, lets
+the four slide steps draw their part of panel over it and copies the
+result to the screen. The slide in runs frames 0 to
+PARTY_OVERVIEW_SLIDE_FRAME_COUNT - 1 with
+fd2_slide_panel_step_right_main as its first step; the slide out
+runs the frames backwards with fd2_slide_panel_step_left_main
+instead.
 
-Intro 12 frame slide-in:
-  for frame_iter in 0..12:
-     memmove(large_game_state_buffer, snapshot_buf, 64000)         // 還原底圖
-     fd2_slide_panel_step_right_main (panel_buf, frame_iter)        // 右大面板
-     fd2_slide_panel_step_top_small  (panel_buf, frame_iter)        // 頂部小條
-     fd2_slide_panel_step_bottom_main(panel_buf, frame_iter)        // 底部大條
-     fd2_slide_panel_step_bottom_small(panel_buf, frame_iter)       // 底部小條
-     memmove(0xA0000, large_game_state_buffer, 64000)               // 推上 VGA
-
-Wait loop (持續直到玩家按鍵):
-  while !fd2_check_keyboard_buffer_nonempty():
-     if VGA retrace tick (0x46C) != last_tick:
-        fd2_tick_chapter_palette_animation + fd2_update_palette_cycle_anim
-        重 composite_battle_tile_map (角色動畫節拍持續) + composite_all_chars_overlay
-        重 fd2_render_party_status_overview_content(buf + 0x7964, 456)
-        fd2_blit_rectangle 重畫到 0xA0504
-  注意: last_tick (= 進入時殘留的 EBP) 從未被寫入, 是 read-uninitialized;
-        故 redraw 幾乎每圈都觸發 (live tick 幾乎不等於固定 garbage). 此為 binary 原樣保留.
-
-Outro 12 frame slide-out:
-  for frame_iter in 11..0 (倒數):
-     memmove(buf, snapshot_buf, 64000)
-     fd2_slide_panel_step_LEFT_main (panel_buf, frame_iter)         // 注意改 LEFT (鏡像)
-     fd2_slide_panel_step_top_small  (panel_buf, frame_iter)
-     fd2_slide_panel_step_bottom_main(panel_buf, frame_iter)
-     fd2_slide_panel_step_bottom_small(panel_buf, frame_iter)
-     memmove(0xA0000, buf, 64000)
-
-Cleanup:
-  memmove(0xA0000, snapshot_buf, 64000)   // 最終還原 battle 畫面
-  free(snapshot_buf) + free(panel_buf)
-  fd2_clear_keyboard_buffer
-  末條 JMP 0x00010c49 是本 function 自身的 epilogue (ADD ESP,4 / POP EDI/ESI/EBX / RET);
-  compiler tail-merge 把它與 fd2_convert_battle_tiles_to_24px / fd2_equip_unequip_inventory_menu
-  兩個 sibling 共用同一段 epilogue 實體 (位於 0x10c49, 標記名 fd2_noop_stub_c49), 故它是 shared
-  inline-epilogue fragment 而非可呼叫 callee; source 端為 plain return.
-
-System=ui_menu (party overview screen orchestrator).
+While waiting, each pass that finds the BIOS tick different from
+last_tick advances the palette animations, composes the battle view
+again, draws the overview content over it in the work area and
+copies the view to the screen. last_tick is never assigned: the
+original compares the tick with EBP, which it never writes
+(0x1B2FE), so the value is whatever the caller left there and the
+redraw runs on practically every pass. The key that ends the wait is
+not read; the keyboard buffer is cleared after the wait and again at
+the end, after the screen is restored from snapshot and both buffers
+are freed.
 
 === 0001b41d [PLATE]
-fd2_render_party_status_overview_content(dst_surface, stride) — 把 Party Status Overview 全靜態內容繪到 dst_surface (typical stride 320 用於 panel_buf, 456 用於戰鬥內 repaint).
+fd2_render_party_status_overview_content @ 0x1b41d
 
-Layout (offset 計算 base = dst_surface):
-  +0x6D + stride*0x13          icon sprite 0x85 (章節 label "第 X 章")
-  +0x4B + stride*0x25          icon sprite 0x86 (回合 label "回合")
-  +0x4B + stride*0x9B          icon sprite 0x87 (金錢 label "$")
-  +0x81 + stride*0xAC          icon sprite 0x88 (角色名單 label)
-  +0x8F + stride*0x18          當前章節數 = current_chapter_id + 1, 2-digit 紅色 (color 0x2A)
-  +0xBC + stride*0x18          當前回合數 = save_metadata_block, 3-digit 紅色
-  +0x8C + stride*0xB0          黨內金幣 = party_total_gold, 8-digit 黃色 (0x1F)
-  +0x78 + stride*0x9F          team 0 alive count (ENEMY隊),  2-digit
-  +0xB6 + stride*0x9F          team 2 alive count (PLAYER隊), 2-digit
-  +0xE4 + stride*0x9F          team 1 alive count (NPC ALLY隊), 2-digit
-  +0x50 + stride*0x3D          章節標題 sprite via fd2_display_dialog_scene
-                                text_id = current_chapter_id * 2 + 0x255
-  +0x50 + stride*0x74          章節副標 sprite text_id = (current_chapter_id * 2 + 0x255) + 1
-                                例外: 若 chapter == 0x10 (第 17 章) 且
-                                fd2_check_party_has_char_id(0x12) == 0 (沒有蜜蒂在隊伍)
-                                → base text_id 改用 0x253 (蜜蒂未招募時的副標 + 1 = 0x254)
+Draw the army status overview onto dst_surface, whose row pitch is
+stride. Position = dst_surface + x + stride * y:
 
-Globals:
-  ui_and_anim_sprite_sheet (0x53A81), current_chapter_id (0x53C03)
-  save_metadata_block (0x53BEF), party_total_gold (0x53BF3)
-  all_game_text (0x53A7D)
-
-Shared internal landing label:
-  L_render_party_status_overview_content_alt_1cd @ 0x1B5EA
-  指向最後一個 fd2_display_dialog_scene + RET 序列；
-  由 fd2_chapter_27_end (GOOD/BAD ending) 以 tail-JMP 借用此 dialog+RET 序列展示結尾畫面.
-
-System=ui_menu (party overview static content renderer).
+  (0x6D, 0x13)  UI_SPRITE_OVERVIEW_CHAPTER_TURN
+  (0x4B, 0x25)  UI_SPRITE_OVERVIEW_CONDITIONS
+  (0x4B, 0x9B)  UI_SPRITE_OVERVIEW_TEAM_COUNTS
+  (0x81, 0xAC)  UI_SPRITE_OVERVIEW_GOLD
+  (0x8F, 0x18)  chapter number (chapter id + 1), 2 digits
+  (0xBC, 0x18)  turn counter, 3 digits
+  (0x8C, 0xB0)  party gold, GOLD_DISPLAY_DIGITS digits
+  (0x78, 0x9F)  units left on TEAM_ENEMY, (0xB6, 0x9F) on TEAM_PLAYER,
+                (0xE4, 0x9F) on TEAM_NPC, 2 digits each
+  (0x50, 0x3D)  victory condition: text page chapter id * 2 +
+                GAME_TEXT_VICTORY_CONDITION_BASE
+  (0x50, 0x74)  defeat condition: the page after it. In chapter 17
+                without CHAR_MITTI in the party the page is 2 lower,
+                the defeat condition of chapter 16 (0x1B5AC-0x1B5C3).
 
 === 0001b5f1 [PLATE]
 fd2_count_active_chars_for_team_filter(team) — 計算指定隊伍中「主動可用」角色數.
@@ -4928,39 +4593,33 @@ Callers (6 sites): tile_event swap, battle drop swap, item_command_menu (use/equ
 System=ui_menu (inventory modal orchestrator).
 
 === 0001b9de [PLATE]
-fd2_inventory_grid_input_step(char_idx, require_usable) — inventory selection 單格輸入處理.
+fd2_inventory_grid_input_step @ 0x1B9DE
 
-每呼叫:
-  active_count = 0
-  fd2_render_inventory_item_grid(char_idx, current_menu_cursor_idx, 0xA0000)
-     // 重畫 grid，cursor 高亮 current_menu_cursor_idx
-  for slot in 0..8:
-    if (pInventory_slots[slot].bSlot_flag & 0x80) == 0:  // 非空
-       active_count++
-  scancode = fd2_wait_for_input_dialog_with_blink(0)
+One key press in the inventory grid of battle unit char_idx. The
+grid is drawn on the screen with the slot data_fd2_ui_menu_cursor_idx
+highlighted, a key is waited for, and the cursor is moved or the
+choice returned (enum inventory_select_result); callers call again
+while the result is INVENTORY_SELECT_PENDING.
 
-Scancode dispatch (current_menu_cursor_idx @ 0x53C57):
-  0x48 (Up):    cursor != 0 → cursor--, SFX 0, return 0
-                cursor == 0 → cursor = active_count - 1 (wrap), SFX 0, fall to return 0
-  0x50 (Down):  cursor != active_count - 1 → cursor++, SFX 0, return 0
-                cursor == last → cursor = 0 (wrap), SFX 0, fall to return 0
-  0x4B (Left):  cursor >= 4 → cursor -= 4, SFX 0, return 0    (跳上一排 4-item row)
-                else → return 0 (無效)
-  0x4D (Right): cursor < 4 && cursor < active_count - 4 → cursor += 4, SFX 0, return 0
-                else → return 0 (無效)
-  0x1C / 0x39 (Enter / Space):
-                if (require_usable != 0):
-                   pItem = fd2_get_item_effect_entry(slot[cursor].bItem_id)
-                   if (*(pItem+0xD) == 0): return 0   // 不可用 → re-prompt
-                return 1   // commit (selection in current_menu_cursor_idx)
-  0x01 (Esc):   return -1
-  其他:         return 0 (loop again)
+The cursor counts the slots that hold an item, in slot order; the
+grid shows them in two columns of four. With n such slots:
 
-require_usable=1 用於「使用」item command (要 item 有 use-effect)；
-                =0 用於 swap / give / sort (任何 slot 都可選).
+  Up     one back; from 0 it wraps to n - 1.
+  Down   one forward; from n - 1 it wraps to 0.
+  Left   4 back when the cursor is 4 or more.
+  Right  4 forward when the cursor is 3 or less and less than n - 4.
+  Enter, Space
+         INVENTORY_SELECT_CONFIRMED. With usable_only not 0 this
+         needs the item under the cursor to have a use effect
+         (item_effect.use_effect not 0); otherwise the result is
+         INVENTORY_SELECT_PENDING. The item is read from the slot
+         whose index is the cursor, which is the item under the
+         cursor only while no empty slot precedes it.
+  Esc    INVENTORY_SELECT_CANCELLED.
 
-Callers: fd2_inventory_selection_modal_dispatch, fd2_equip_unequip_inventory_menu.
-System=ui_menu (inventory grid input).
+Every cursor move plays COMMON_SFX_CURSOR_MOVE. All comparisons of
+the cursor are signed: with no item at all Up leaves the cursor at
+-1.
 
 === 0001bb8c [PLATE]
 fd2_add_item_to_inventory(char_idx, item_id) — 把 item 加入第一個空 inventory slot.
@@ -5060,58 +4719,25 @@ Globals:
 System=ui_menu / battle (item command 派遣中樞).
 
 === 0001bffe [PLATE]
-fd2_equip_unequip_inventory_menu(char_idx) — EQUIP / UNEQUIP 互動 modal.
+fd2_equip_unequip_inventory_menu @ 0x1BFFE
 
-呼叫於 fd2_item_command_menu_dispatch (option 2 SORT/EQUIP) 與 fd2_run_equip_member_menu.
+The equip menu of battle unit char_idx: the status screen slides in,
+the player picks items in the inventory grid, and each item the
+unit's job can equip is equipped in its slot
+(fd2_equip_item_in_slot), after which the stats are recalculated and
+the status layout and the grid are drawn again through the work
+area.
 
-  fd2_open_status_screen_with_slide_in(char_idx)
-  current_menu_cursor_idx = 0
-  while true:
-     do {
-        input_result = fd2_inventory_grid_input_step(char_idx, require_usable=0)
-     } while (input_result == 0)
+The menu ends on Esc, or when a slot is confirmed while
+fd2_count_usable_inventory_slots is 0. An item the job cannot equip
+is ignored. The item id under the cursor is fetched after every
+choice, Esc included, before the result is looked at.
 
-     item_id = fd2_get_inventory_slot_item_id(char_idx, current_menu_cursor_idx)
-     if (input_result == -1):
-        break        // Esc → 退出 modal
-     if (fd2_count_usable_inventory_slots(char_idx) == 0):
-        break        // 無可用 item → 退出
-     if (fd2_check_job_can_equip_item(char_idx, item_id) != 0):  // 職業可裝備
-        fd2_equip_item_in_slot(char_idx, slot)   // 內部會 unequip 衝突槽位
-        fd2_recalculate_combat_stats(char_idx)
-        memmove(large_game_state_buffer, 0xA0000, 64000)         // backup VGA
-        fd2_render_status_screen_static_layout(char_idx, large_game_state_buffer)
-        fd2_render_inventory_item_grid(char_idx, -1, large_game_state_buffer)  // -1 = 無 cursor 高亮
-        memmove(0xA0000, large_game_state_buffer, 64000)         // push 回 VGA
-     // 若不可裝備: 不做任何事，迴圈重 prompt
-
-  // 退出 modal:
-  for outro_iter in 0..0xC:
-     fd2_play_status_screen_outro_step(outro_iter,
-        render_workspace_a, _c, _b)
-  memmove(0xA0000, render_workspace_b, 64000)   // 還原 snapshot
-  free(render_workspace_a / b / c)
-  return
-
-void __cdecl，唯一引數 char_idx 走 stack ([ESP+0x10]，PUSH EBX/ESI/EDI 之後)。
-__CHK(0x20) stack-probe prologue 為 compiler-injected，-s 下省略；EBX/ESI/EDI 為
-callee-saved（EBX=char_idx, ESI=input_result, EDI=item_id）。
-binary 末條 `JMP 0x00010c49` 是本 function 自己的 shared epilogue
-(ADD ESP,4 / POP EDI/ESI/EBX / RET)，被 compiler tail-merge 與兩個 sibling
-(fd2_convert_battle_tiles_to_24px、fd2_open_party_status_overview_screen) 共用，
-故物理上落在 0x10c49；它**不是** callee（Ghidra 把該 JMP 顯示為 fd2_noop_stub_c49
-/ UNCONDITIONAL_CALL 是 display quirk）—— 一個 plain return 即重生相同 epilogue。
-
-EAX 用法（皆為真 return，已對 disasm 核對）：input_result (MOV ESI,EAX)、
-item_id (MOV EDI,EAX，callee 以 MOVZX 完整零延伸)、usable count (TEST EAX)、
-can-equip 旗標 (TEST EAX)。
-
-Globals:
-  current_menu_cursor_idx (0x53C57)
-  large_game_state_buffer (0x53A49)
-  render_workspace_a/b/c (0x53C5B/C5F/C63)
-
-System=ui_menu (equip/unequip modal).
+On leaving, the status screen slides out
+(fd2_render_status_screen_slide_frame, frames 0 to
+STATUS_SLIDE_FRAME_COUNT - 1, without the sounds of
+fd2_close_status_screen_with_slide_out), the screen is restored from
+the snapshot and the three slide buffers are freed.
 
 === 0001c142 [PLATE]
 fd2_equip_item_in_slot(char_idx, slot_idx) — 把 slot 標為已裝備，並自動 unequip 同類舊裝備.
@@ -5250,42 +4876,22 @@ Globals:
 System=battle (status-effect visual feedback).
 
 === 0001c4cc [PLATE]
-fd2_animate_spell_impact_per_target(param_1, spell_id, n_targets, target_array_ptr) -> void
+fd2_animate_spell_impact_per_target @ 0x1C4CC
 
-Plays a per-spell impact animation over each target tile, with per-spell SFX
-hook frames. The most-used spell visual effect.
+Play the impact animation of a spell on every target at once.
+caster_idx is not read. target_idx_array holds target_count bytes,
+each an index into the battle character array.
 
-Per-spell parameters (3 parallel byte tables, spell_id index 0..35):
-  spell_anim_sprite_offset_table @ 0x51F33 — sprite-index offset (frame base)
-  spell_anim_frame_count_table   @ 0x51F54 — total animation frame count
-  spell_anim_sfx_frame_table     @ 0x51F75 — primary SFX trigger frame index (0 = no SFX hook)
-  (All three tables are copied to local stack buffers via 8-dword REP MOVSD + tail MOVSB.)
-
-Pipeline:
-  1. Snapshot _large_game_state_buffer into a malloc'd 0x25680-byte preserve buffer.
-     (Aborts via printf("Out of memory at Get_EasyMagic") + exit if malloc fails.)
-  2. For each frame in 0..frame_count-1:
-       a. memmove _large_game_state_buffer ← preserve (restore clean baseline).
-       b. sprite_addr = portrait_sheet + portrait_sheet_table[6 + (sprite_off+frame)*4]
-       c. For each target in target_array_ptr[0..n_targets):
-           If target.bPos_x/bPos_y are in window (battle_window_origin_x/y +/- view_window_max):
-             fd2_blit_sprite_with_decoded_pixels at target's screen coord (stride 0x1c8, base +0x75d8).
-       d. fd2_blit_rectangle(0xa0504, 0x140, ws+0x8088, 0x1c8, 0x138, 0xc0) — flush composite.
-       e. SFX hook:
-            frame == 0 && anim_sfx_frame_tbl[spell_id] != 0:
-              fd2_play_sfx_with_handle(sfx_play_handle_table, anim_sfx_frame_tbl[spell_id], 1)
-            Special-cases (in dispatch chain):
-              spell_id 0x16 + frame 7        → SFX 3
-              spell_id 0x19 + frames 3, 6    → SFX 5
-              spell_id 0x12 + frame 4        → SFX 7
-              spell_id 0x13 + frames 3, 6    → SFX 8
-              spell_id 0x08 + frames 3, 6    → SFX 0xA
-              spell_id 0x09 + frames 0xF,0x13 → SFX 0xF
-       f. fd2_wait_n_bios_ticks(1) — frame timing pulse.
-  3. free(preserve); fd2_composite_battle_frame(0) — finalize.
-
-One of three spell-impact play paths (paired with full-screen flash for high-tier spells).
-Used by 15 spell/item executor functions (apply_attack_spell_damage, cast_*, execute_offensive_*).
+The battle frame is composed and the work area saved; running out of
+memory for the copy ends the program. Each of frame_count[spell_id]
+frames restores the work area, draws sprite first_sprite[spell_id] +
+frame of the effect sheet (data_fd2_resource_portrait_sheet_ptr) on
+every target in or one tile outside the battle view, six rows above
+the target's tile, copies the view to the screen and waits one BIOS
+tick. Frame 0 plays sample frame0_sfx[spell_id] of the status effect
+sound bank when it is not 0; six spells play a sample on later
+frames as well. The saved copy is freed and the battle frame
+composed again at the end.
 
 === 0001c75e [PLATE]
 fd2_calc_magic_damage @ 0x1C75E  (8 callers)
@@ -5941,55 +5547,23 @@ Caller: fd2_ai_score_physical_attack (AI 評估物理攻擊是否可行).
 System=battle (default attack precondition).
 
 === 0001df58 [PLATE]
-fd2_animate_spell_projectile_paths() — multi-target spell projectile / floating-damage 22-frame flight-path animation.
+fd2_animate_spell_projectile_paths @ 0x1DF58
 
-Gate: data_fd2_battle_spell_aoe_count_and_fx_queue_idx (0x53EC4) > 0; otherwise tail-jump to shared epilogue (see End).
+Play the queued floating sprites: the damage digits and marks that
+fd2_show_damage_number and fd2_show_miss_indicator queued, each
+hopping once in the tile of its target. Does nothing when the queue
+(data_fd2_battle_spell_aoe_count_and_fx_queue_idx entries) is empty.
 
-Setup:
-  y_offset_table = first 25 bytes of data_fd2_animation_spell_projectile_y_offset_table @ 0x5202C
-                   (6 dwords + 1 byte via REP MOVSD/MOVSB; table is 28B, only 25 are copied)
-  snapshot_buf = malloc(0x25680)
-  memmove(snapshot_buf, large_game_state_buffer, 0x25680)
-
-22-frame loop (frame = 0..0x15):
-  memmove(large_game_state_buffer, snapshot_buf, 0x25680)   // restore clean back-buffer
-  for fx_iter in 0..spell_aoe_count_and_fx_queue_idx:
-     sprite_id = floating_damage_sprite_id_queue[fx_iter] @ 0x53C6C[]
-     if (sprite_id == 0): continue                          // blank digit / stopped effect
-     sprite_addr = ui_anim_sprite_sheet + ui_anim_sprite_sheet[+6 + sprite_id*4]
-     target = runtime_char_array[floating_damage_target_char_idx_queue[fx_iter] /*0x53DFC[]*/]
-     dst_addr = large_game_state_buffer + 0x8088
-             + (target.pos_y - origin_y) * 0x2AC0
-             + (target.pos_x - origin_x) * 0x18
-             + floating_damage_x_offset_queue[fx_iter]   // 0x53D34[]
-             + (y_offset_table[fx_iter % 4 + frame] - 3) * 0x1C8
-     fd2_blit_sprite_with_decoded_pixels(dst_addr, sprite_addr, 0x1C8)
-  fd2_blit_rectangle(0xA0504, 0x140, large_game_state_buffer + 0x8088, 0x1C8, 0x138, 0xC0)
-  delay(2)
-
-End: free(snapshot_buf) + delay(500), then tail-jump to shared epilogue chunk @ 0x11452
-(Watcom cleanup tail; appears in the decompile as a fd2_noop_stub_1452() call but is not a real
-callee -- it is the regenerated function return).
-
-Callers: 10 call sites across 9 functions -- fd2_apply_use_effect_dispatch (x2),
-fd2_apply_item_stat_modifier_with_anim, fd2_composite_then_animate_projectiles,
-fd2_cast_ap_boost_spell, fd2_cast_speed_boost_spell, fd2_cast_earthquake_spell_with_screen_shake,
-fd2_apply_status_effect_with_anim (via tail-jump), fd2_execute_status_clear_holy_word_spell_id_25,
-fd2_execute_offensive_single_target_spell_id_9.
-
-Used for lightning / missile-rain style AoE spell effects and for the damage-number rise after a hit.
-
-Globals:
-  data_fd2_battle_spell_aoe_count_and_fx_queue_idx (0x53EC4) — FX queue count for this spell
-  data_fd2_battle_floating_damage_sprite_id_queue (0x53C6C[]) — per-slot sprite id (0 = blank/stopped)
-  data_fd2_battle_floating_damage_target_char_idx_queue (0x53DFC[]) — per-slot runtime_char index
-  data_fd2_battle_floating_damage_x_offset_queue (0x53D34[]) — per-slot x offset
-  data_fd2_large_game_state_buffer_ptr (0x53A49), data_fd2_battle_runtime_char_array_ptr (0x53A45)
-  data_fd2_ui_anim_sprite_sheet_ptr (0x53A81)
-  data_fd2_battle_view_window_origin_x/y (0x53AA9/AAD)
-  data_fd2_animation_spell_projectile_y_offset_table @ 0x5202C — 28-byte y-offset sequence (25 used)
-
-System=battle (spell AoE projectile / floating-damage animator).
+The work area is saved once. Each of the 22 frames restores it,
+draws every queued sprite whose id is not 0 and copies the battle
+view to the screen, then waits 2 ms. Entry i is sprite
+data_fd2_battle_floating_damage_sprite_id_queue[i] of the UI sheet,
+drawn in the tile of battle character
+data_fd2_battle_floating_damage_target_char_idx_queue[i], x offset
+data_fd2_battle_floating_damage_x_offset_queue[i] pixels in and
+hop_rows[i % 4 + frame] - 3 rows down, so the entries start their
+hop one frame apart in groups of four. After the last frame the saved
+copy is freed, not restored, and the picture is held 500 ms.
 
 === 0001e0db [PLATE]
 fd2_show_damage_number(amount, marker_char, target_idx) — 在目標頭頂 enqueue「飄字傷害數字」FX entries.
@@ -6690,69 +6264,37 @@ Sole caller: fd2_title_attract_and_main_menu, called at 0x1fbaf (two scroll-loop
   image_idx==0x1C2 with image 0x64/pal 99, and image_idx==0x0A with image 0x4B/pal 0x4C).
 
 === 0001f81e [PLATE]
-Loads cinematic image palette, displays its ANI sequence, then fades the screen to black.
+fd2_load_and_fade_in_cinematic_image @ 0x1F81E
 
-Body (0x1f81e..0x1f87f):
-  CHK(0x10), if (param_3 != 0xFFFFFFFF) { memset framebuffer 0xA0000 = 0, load FDOTHER.DAT[param_3]
-  palette into _vga_palette_data }, fd2_set_vga_palette_range(0, 0xFF, 0) (apply palette at FULL
-  brightness — 3rd arg is darken-amount, 0 = no darkening), fd2_play_ani_file_animation_sequence(
-  param_1, param_2, 0) to render the cinematic, falls through into fd2_play_palette_fade_to_black
-  @ 0x1f882 which iterates darken 0..0x3F via the loop body at 0x1f503-0x1f524 and RETs (RET also
-  terminates this function).
+Play one ANI.DAT animation at full brightness and then fade the
+screen to black. The title attract scroll uses it for the animations
+it inserts.
 
-Params: param_1, param_2 = ani-sequence selectors passed through to play_ani_file; param_3 = palette
-resource idx (FDOTHER.DAT entry) or -1 to keep the current _vga_palette_data.
+palette_idx is the FDOTHER.DAT resource of the palette to play it
+with: the screen is cleared and the palette loaded into
+data_fd2_vga_palette_data_ptr first. CINEMATIC_PALETTE_KEEP skips
+both and keeps the screen and the palette as they are. The palette is
+then applied undimmed (fd2_set_vga_palette_range with amount 0).
+anim_idx and per_frame_delay (milliseconds per frame) are passed to
+fd2_play_ani_file_animation_sequence, with 0 as its third argument.
 
-Fall-through tail pattern (per rebuild_info/equivalence/rules.md §模式 B):
-  The 0x40-step fade body at 0x1f503-0x1f524 is shared with fd2_play_palette_fade_in @ 0x1f525
-  (which enters with EBX=0x40 and decrements via its own loop at 0x1f537-0x1f557). fd2_play_palette_
-  fade_to_black @ 0x1f882 (which we fall into) enters with EBX=0 and increments the 0x1f503 loop.
-  emit pipeline 需把 shared darken-loop 抽成 helper (palette_set_range_with_delay_loop)，3 個 entry
-  各自 wrapper.
-
-Function name reflects caller intent: "fade-in" refers to the cinematic itself (ani frames render
-their own fade-in animation); the surrounding wrapper handles set-palette-full + render + fade-to-
-black.
-
-Callers: fd2_play_ending_and_record_clear @ 0x1fae8 / 0x1fb49 / 0x1fb6c (3 sites during chapter
-ending cinematic).
+The original has no call for the fade: the function ends without a
+RET and runs on into fd2_play_palette_fade_to_black, which follows it
+(0x1F87F -> 0x1F882). The call below does the same thing.
 
 === 0001f882 [PLATE]
-fd2_play_palette_fade_to_black() -> void — VGA palette fade-OUT from full brightness to black.
+fd2_play_palette_fade_to_black @ 0x1F882
 
-Body (0x1f882-0x1f890, 5 inst — shared-body wrapper pattern):
-  PUSH 0x14 / CALL __CHK       ; __CHK(0x14) compiler stack-probe prologue
-  PUSH EBX                     ; save EBX (callee-saved counter); balances POP EBX at 0x1f523
-  XOR EBX, EBX                 ; brightness_subtract = 0 (full bright)
-  JMP 0x1f51e                  ; jump to the CMP test of the shared darken loop
+Fade the screen out to black: VGA_DAC_LEVEL_COUNT steps, each
+applying the whole palette with fd2_set_vga_palette_range dimmed by
+one level more (0 up to VGA_DAC_LEVEL_COUNT - 1) and then waiting 2
+milliseconds (delay). Dimmed by VGA_DAC_LEVEL_COUNT - 1, the last
+step, every component is 0.
 
-Shared darken loop @ 0x1f503-0x1f524 (physically lives INSIDE
-fd2_load_and_fade_in_cinematic_image @ 0x1f81e, whose body spans 0x1f503-0x1f881; this
-loop is its inner fade body, reused here by the JMP):
-  0x1f503: fd2_set_vga_palette_range(0, 0xFF, EBX)   // EBX = darken-amount
-  0x1f50b: delay(2)                     // 2 ms
-  0x1f51d: INC EBX
-  0x1f51e: CMP EBX,0x40 ; 0x1f521: JL 0x1f503         // loop while EBX < 0x40 (0x40 iterations)
-  0x1f523: POP EBX ; 0x1f524: RET
-
-Direction: EBX is fd2_set_vga_palette_range's brightness_subtract arg (max(0, palette[i]-subtract)
-per primitive @ 0x11d40), so:
-  EBX=0    -> palette written unchanged -> screen at FULL brightness
-  EBX=0x3F -> all channels clamped to 0 -> screen BLACK
-Loop proceeds FULL -> BLACK = fade-OUT (0x40 steps, EBX = 0..0x3F inclusive).
-
-Total fade time: 0x40 steps x ~110ms ~= 7.0 seconds. Slow ramp-down suited for chapter transitions
-/ cinematic exit.
-
-Pairs with fd2_play_palette_fade_in @ 0x1f525 (counterpart, fade-IN). Note: fade_in has its OWN
-separate loop body at 0x1f537-0x1f554 (subtract = 0x40..0 inclusive, 0x41 steps); it does NOT share
-this loop. Only this fade-OUT entry borrows the 0x1f503-0x1f524 body of
-fd2_load_and_fade_in_cinematic_image via the JMP. emit pipeline regenerates an equivalent
-standalone loop in src/gfx/palette.c (Watcom 9.5a).
-
-Callers: 22 sites (chapter init / chapter end / load_save / ending cinematic / spell cast cinematic
-/ figani intro / full combat cinematic / chapter intro menu / chapter transition menu — every
-"fade-out to black" hook). System=graphics (palette fade-out).
+In the original the loop itself stands apart from the entry, at
+0x1F503-0x1F524: the entry clears the counter and jumps to its test
+(0x1F88D, 0x1F88F -> 0x1F51E). fd2_load_and_fade_in_cinematic_image
+runs on into the entry instead of calling it.
 
 === 0001f894 [PLATE]
 fd2_title_attract_and_main_menu -- title-screen attract cinematic + main menu.
@@ -6964,53 +6506,31 @@ Instantaneously overwrites the entire DAC palette with a single color — does N
 Sole caller: fd2_execute_attack_damage_calculation @ 0x1ECC7, poison-weapon branch (weapon_class==2, after the poison-hit roll writes the poison-duration byte *(pDefender+0x25)). Called twice as fd2_set_full_vga_palette_to_color(1,0x20,0) to flash the whole screen dark green when a poison hit lands; fd2_set_vga_palette_range_with_add(0,0xFF,0) restores the real palette between the two flashes. (The critical-hit white flash in the same function uses fd2_set_vga_palette_range_with_add(0,0xFF,0x3F), NOT this routine.)
 
 === 00020421 [PLATE]
-Plays a multi-frame ANI.DAT animation onto the screen (0xA0000) using the ANI decoder.
+fd2_play_ani_file_animation_sequence @ 0x20421
 
-Params:
-  param_1 = animation index (header offset = param_1*4 + 6 within ANI.DAT)
-  param_2 = per-frame delay in milliseconds, passed to the CRT delay() between frames
-  param_3 = skip-on-key flag -- if non-zero, the loop polls the keyboard buffer and breaks early on any key
+Play animation anim_idx of ANI.DAT straight onto the screen.
 
-Body (127 inst, 14 BB):
-  CHK(0x38);
-  fd2_clear_keyboard_buffer();
-  sfx_buf = (param_1 == 1) ? fd2_load_dat_resource("FDOTHER.DAT", 0x4E) : 0;   // intro ANI gets a chime SFX
-  scratch     = malloc(0x300);    // 768B decoder scratch (delta tables)
-  backbuf     = malloc(64000);    // 320x200 backbuffer
-  fd2_ani_decoder_set_target_buffer(64000, 0xA0000, scratch);    // target = mode13h, scratch passed for delta
-  fp = fopen("ANI.DAT", "rb");
-  fseek(fp, param_1*4 + 6, SEEK_SET);                            // ANI.DAT TOC entry for this animation
-  fread(backbuf, 1, 8, fp);                                       // 8B index: [0]=stream offset, [4]=?
-  fseek(fp, *(uint*)backbuf, SEEK_SET);                          // jump to animation stream
-  fread(backbuf, 1, 0xAD, fp);                                   // 0xAD-byte animation header
-  frame_count = *(short*)(backbuf + 0xA5);                       // header[0xA5] = frame count
+ANI.DAT is laid out like the DAT files: a table of 32-bit file
+offsets at DAT_OFFSET_TABLE_POS, entry anim_idx being where the
+animation starts. An animation is an ani_stream_header (frame_count
+frames) followed by the frames, each an ANI_FRAME_HEADER_SIZE-byte
+header (+0 uint16 size of the frame's data, +2 uint16 number of
+chunks to decode) and its data. The decoder
+(fd2_ani_decoder_set_target_buffer, called once before the first
+frame, and fd2_ani_decoder_decode_frame_bytes per frame) draws at
+SCREEN_BASE and keeps its palette in a buffer allocated here.
 
-  for (iVar4 = 0; iVar4 < frame_count; iVar4++):
-    fread(frame_header, 1, 8, fp);                               // 8B frame header [0]=raw byte count, [2]=decoded chunk count
-    fread(backbuf, 1, frame_data_size, fp);                      // variable-size raw frame bytes (frame_header[0])
-    fd2_ani_decoder_decode_frame_bytes(frame_decoded_size, backbuf);   // applies RLE delta against current 0xA0000 (frame_header[2])
-    if (param_1 == 1 && iVar4 == 0):
-      fd2_play_sfx_with_handle(sfx_buf, 0, 1);                   // chime on first frame
-    delay(param_2);                                       // per-frame wait in ms
-    if (param_3 != 0):
-      if (fd2_check_keyboard_buffer_nonempty()) break;
-    fd2_clear_keyboard_buffer();
+After each frame the function waits per_frame_delay milliseconds
+(delay). With skip_on_key not 0 a pending key then ends the
+animation; the key is not read. Otherwise the keyboard buffer is
+cleared before the next frame, as it is once at the start.
 
-  free(scratch); free(backbuf);
-  if (sfx_buf != 0):
-    fd2_play_sfx_with_handle(sfx_buf, -1, 1);                    // stop chime
-    free(sfx_buf);
-  fclose(fp);
-  JMP 0x19518 (shared __CHK cleanup/return tail).
+ANI_TITLE_MENU_REVEAL has a sound: FDOTHER_ANI_1_SFX_BANK is loaded,
+its sample 0 is started with the first frame, and at the end the
+sound is stopped (SFX_STOP) and the bank freed.
 
-Callers (4):
-  fd2_load_and_fade_in_cinematic_image @ 0x1F81E       (chapter ending segment cinematic)
-  fd2_play_chapter_intro_sprite_slideshow @ 0x24336    (chapter intro slideshow)
-  fd2_play_ending_and_record_clear @ 0x1F894           (game-clear ending)
-  fd2_play_game_ending_cinematic @ 0x2BCE5             (game ending mid-cinematic)
-
-Resources: ANI.DAT (multi-animation index file, TOC at offset 6); FDOTHER.DAT[0x4E] (intro-ANI SFX).
-System=graphics (animation playback).
+The file is not checked for having opened, nor the buffers for
+having been allocated.
 
 === 000205b4 [PLATE]
 fd2_check_battle_end_default_handler() — per_chapter_post_action_handler default entry.
@@ -7072,18 +6592,19 @@ the FD2 function-body interleave pattern, not a shared body; re-emit reconstruct
 one self-contained function (single entry, loop, final protagonist test).
 
 === 000205da [PLATE]
-Initializes battle state for the chapter currently in DAT_00053C03:
-  - DAT_00051A83 = 0 (UI lockout during init)
-  - DAT_00053ECC = 0 (game-over flag clear)
-  - load_chapter_battle_data — loads tile map + spawn data for the current chapter
-  - Zero DAT_00053AD5 (32-byte tile_event_consumed_flags — all events fresh)
-  - Reset cursor / scroll / origin (DAT_00053AA9..ABD = 0)
-  - composite_battle_frame(1) — first paint
-  - DAT_00051A83 = 1 (UI ready)
-  - play_palette_fade_in to reveal the freshly composited chapter scene from black
-  - DAT_00053BEF = 1 (turn counter starts at turn 1)
-  - clear_keyboard_buffer
-Called once at chapter start (after chapter_init dialog).
+fd2_init_battle_state_for_chapter @ 0x205DA
+
+Start the battle of the current chapter
+(data_fd2_chapter_current_chapter_id) from its beginning.
+
+The battle end code is reset to BATTLE_END_CONTINUE, the chapter's
+battle data is loaded (fd2_load_chapter_battle_data), the tile event
+consumed flags are cleared, and the view window and the cursor are
+put at the top left corner of the map. The first frame is composed
+with the cursor overlay off (CURSOR_OVERLAY_NONE) while the palette
+is still black; the overlay is then set to
+CURSOR_OVERLAY_CURSOR_ONLY and the screen fades in. The turn counter
+starts at 1, and the keyboard buffer is cleared last.
 
 === 000206c5 [PLATE]
 fd2_chapter_02_post_action — Chapter 2「逆境之友」turn-cycle post-action handler.
@@ -7881,40 +7402,20 @@ Params: caster_unit_id, num_targets, target_id_array.
 System=battle (spell dispatch with shared-tail + pre-effect).
 
 === 0002189a [PLATE]
-play_rising_pre_cast_effect — 10-frame pre-cast "rising" effect originating at the caster's position. Used as a spell pre-effect AND as a general "summon/event rising sparkle" animation.
+fd2_play_rising_pre_cast_effect @ 0x2189A
 
-Params (Ghidra-named): param_1=caster_idx, param_2=initial_height, param_3=step (rise speed per frame).
+Ten frames of a light that widens around a battle character: the
+circle of fd2_render_circle_anim_row, centred 0xC pixels right and
+0x12 pixels below the top left corner of the character's tile in the
+work area, drawn with palette-remap tables 0 to 9 (strongest to
+weakest brightening) while its radius grows from radius by
+radius_step per frame.
 
-Body (CHK(0x38), 79 inst, 4 BB):
-  Watcom prologue: PUSH EBX/ESI/EDI/EBP + SUB ESP,8
-  ESI = initial_height (param_2);
-  caster = runtime_char_array + param_1 * 0x50;
-  caster_screen_x = (caster->bPos_x - battle_window_origin_x) * 0x18 + 0xC;
-  caster_screen_y = (caster->bPos_y - battle_window_origin_y) * 0x18 + 0x12;
-  snapshot = malloc(0x25680);
-  fd2_composite_battle_tile_map(snapshot + 0x8088, 0x1C8, 0xD, 8, battle_window_origin_x, battle_window_origin_y);
-
-  for frame_iter = 0..9:
-    sprite_addr = *(int*)(_tile_anim_table_base + 6 + frame_iter*4) + _tile_anim_table_base;   // 10-entry sprite table
-    memmove(_large_game_state_buffer, snapshot, 0x25680);                                       // restore backdrop
-    fd2_render_circle_anim_row(caster_screen_x, caster_screen_y, ESI=current_height, 0xC, 0, 0xC0, sprite_addr);
-    fd2_composite_all_chars_overlay();                                                          // paint chars over effect
-    fd2_blit_rectangle(0xA0504, 0x140, large_game_state_buffer + 0x8088, 0x1C8, 0x138, 0xC0);   // push to mode13h
-    ESI += step;
-
-  free(snapshot);
-  fd2_composite_battle_frame(0);
-  JMP fd2_noop_stub_b43 @ 0x10B43 (tail-jump);     // exit via tail-call to no-op stub (NO explicit RET)
-
-Callers (6 sites across 4 fns):
-  fd2_cast_spell_0b_with_prefx @ 0x2185F (CALL @ 0x21883) — pre-cast for spell 0xB with (0xF, 0xA)
-  fd2_cast_spell_0c_with_prefx @ 0x21A9E (CALL @ 0x21AC2) — pre-cast for spell 0xC with (0x1E, 0x10)
-  fd2_chapter_23_end @ 0x24754 (3 sites: 0x24978 / 0x249C4 / 0x24A10) — chapter ending rising effects
-  fd2_execute_ai_item_use @ 0x15055 (CALL @ 0x151A2) — AI summon/special item use
-
-So this is a multi-use "rising sparkle" primitive, not just a spell pre-effect helper.
-
-System=battle (rising-sparkle visual primitive).
+The battle tile map without characters is composed once into a
+snapshot; every frame copies it to the work area, draws the circle,
+draws the characters over it and copies the battle view to the
+screen. There is no wait between frames. The battle frame is
+composed again at the end.
 
 === 000219ad [PLATE]
 render_circle_anim_row — renders horizontal slices of a filled-circle (band) animation across a row range, with sprite-sourced palette remap.
@@ -8146,45 +7647,24 @@ never executes this function. The original returns with the stored
 rise speed still in AL; the caller never reads it.
 
 === 00021eb1 [PLATE]
-fd2_play_variant_b_slide_pre_effect(uint offset0, uint step) -> void  [__cdecl]
+fd2_play_variant_b_slide_pre_effect @ 0x21EB1
 
-Pre-cast animation shared by 4 variant-B spell entries (cast_spell_0d/0e/0f/10).
-A 16-frame radial circle-band slide effect over the cursor tile that runs
-before fd2_dispatch_variant_b_cast applies healing.
+The light that closes in on the cursor tile before a spell of the
+heal family (spells 0x0D to 0x10; each passes its own radius and
+radius_step): the band of fd2_render_filled_circle_band_anim,
+centred 0xC pixels right and 0x10 pixels below the top left corner
+of the cursor tile in the work area.
 
-Setup:
-  malloc(0x25680) working buffer.
-  fd2_composite_battle_tile_map(buffer+0x8088, w=0x1C8, x=0xD, y=8,
-                                battle_window_origin_x, battle_window_origin_y).
+The battle tile map without characters is composed once into a
+snapshot; every frame copies it to the work area, draws the band and
+copies the battle view to the screen, then waits 5 ms.
 
-Phase 1 -- slide-DOWN (frame_iter = 9..1, 9 frames):
-  memmove(_large_game_state_buffer, snapshot, 0x25680);          // restore tile bg
-  fd2_render_filled_circle_band_anim(cx=cursor_screen_x*0x18+0xC,
-      cy=cursor_screen_y*0x18+0x10, radius=offset0, mode=0,
-      band_height=0xC0, sprite_addr=_tile_anim_table_base + table[frame_iter]);
-  fd2_blit_rectangle(0xA0504, 0x140, _large_game_state_buffer+0x8088, 0x1C8, 0x138, 0xC0);
-  offset0 += step;
-  delay(5);
-
-200ms pause via delay(0xC8).
-
-Phase 2 -- slide-UP (frame_iter = 3..9, 7 frames):
-  Same per-frame work but radius is HELD CONSTANT at (offset0 - step) for all
-  7 frames (the asm subtracts step from the radius accumulator ONCE at 0x21FA0
-  and never modifies it inside the loop; after Phase 1 advanced offset0 by 9*step,
-  offset0-step = initial + 8*step). The loop variable iterates forward through
-  the same tile_anim_table to step the sprite frame.
-
-Cleanup: free(snapshot); fd2_composite_battle_frame(0); 200ms pause;
-JMP fd2_noop_stub_b43 (tail-call).
-
-Per-spell tuning (offset0, step) supplied by the 4 thunks:
-  0xD fd2_cast_spell_0d_variant_b -> (1, 2)
-  0xE fd2_cast_spell_0e_variant_b -> (2, 4)
-  0xF fd2_cast_spell_0f_variant_b -> (8, 4)
-  0x10 fd2_cast_spell_10_variant_b -> (6, 6)
-
-System=battle (variant-B spell pre-cast animation).
+First nine frames with palette-remap tables 9 down to 1 (weakest to
+strongest brightening) while the radius grows by radius_step per
+frame, then a 200 ms hold. radius_step is taken off once, back to
+the radius of the ninth frame, and seven frames with tables 3 up to
+9 fade the band at that radius. The battle frame is composed again
+and held 200 ms.
 
 === 00022046 [PLATE]
 render_filled_circle_band_anim — renders a filled circular band animation by combining two render_circle_anim_row calls (top and bottom arcs) plus a fully-filled middle section. Characters showing through (AoE-with-chars overlay pattern).
@@ -10059,31 +9539,28 @@ Body (544B):
 Walkthrough SOT: assets/chapters/chapter_30.md
 
 === 00025977 [PLATE]
-fd2_set_bgm_track_with_fade(track_id, loop_count) -> void
+fd2_set_bgm_track_with_fade @ 0x25977
 
-BGM track manager. Sets current_bgm_track_id_low @ 0x51A11 to track_id.
+Change the background music to FDMUS.DAT resource track_id, played
+loop_count times (passed to AIL_set_sequence_loop_count as it is).
 
-  - track_id == 0xFFFFFFFF: stop music with 4-second fade-out
-    (AIL_set_sequence_volume(bgm_sequence_handle, 0, 4000)).
-  - else if track changed (track_id != current):
-      Save new track_id, then:
-      If bgm_driver_available_flag @ 0x53EF0 != 0 (MDI driver installed):
-        If bgm_sequence_data_buf_ptr @ 0x53EE0 != NULL: AIL_stop_sequence.
-        Load FDMUS.DAT[track_id] via fd2_load_dat_resource("FDMUS.DAT" @ 0x51A79,
-          bgm_sequence_data_buf_ptr, track_id) -> writes into bgm_sequence_data_buf_ptr.
-        VMM_lock(buf, last_resource_size) - DPMI-lock the loaded sequence.
-        AIL_init_sequence(bgm_sequence_handle, buf, 0); AIL_start_sequence.
-        Set initial volume + fade:
-          bgm_enabled_flag @ 0x51E61 == 0  -> vol = 0, fade_ms = 0 (muted)
-          tracks 0x10 or 0x11              -> vol = 0x7F, fade_ms = 0 (instant; special cues)
-          else (regular tracks)            -> vol = 0x7F, fade_ms = 2000
-                                             (preceded by AIL_set_sequence_volume(h, 0, 0) anchor)
-        AIL_set_sequence_volume(h, vol, fade_ms) - apply.
-        AIL_set_sequence_loop_count(h, loop_count).
-  - No-op if track_id == current_bgm_track_id_low (already playing).
+Nothing happens when track_id equals the track set last,
+data_fd2_audio_bgm_last_set_track_id. That variable is a byte, so
+BGM_TRACK_STOP is remembered as 0xFF and never equals the 32-bit
+argument again: every call with BGM_TRACK_STOP runs.
 
-Callers (13): chapter init/transition, save/load, main menu, promote menu, victory fanfare,
-ending cinematic, full turn cycle (per-chapter BGM swap).
+BGM_TRACK_STOP fades the current sequence out over 4000 ms and
+returns. Any other track does nothing more when no music driver is
+present (data_fd2_audio_bgm_driver_available_flag is 0); otherwise
+the current sequence is stopped if one was loaded, the track is
+loaded in its place, locked in memory (VMM_lock), and started. Its
+volume depends on data_fd2_audio_bgm_enabled_flag:
+
+  music off                           volume 0 at once
+  BGM_TRACK_PROMOTION, BGM_TRACK_REVIVE
+                                      BGM_VOLUME_FULL at once
+  any other track                     volume 0 at once, then a fade
+                                      to BGM_VOLUME_FULL over 2000 ms
 
 === 00025a96 [PLATE]
 fd2_play_sfx_with_handle(sfx_table_base, sfx_id, loop_count) -> void
