@@ -2130,23 +2130,20 @@
     var HASH:5ff842bbd6:1 | /undefined1 | table_byte
     var Stack[-0x2c]:32 | /byte[32] | job_modifier_tbl
     var Stack[-0xc]:4 | /uint | divisor
-0002cad7 | 0x49a | __cdecl | USER_DEFINED | 0x0 | - | - | undefined4 __cdecl fd2_chapter_transition_menu(void)
-    var AL:1 | /byte | input_pending
+0002cad7 | 0x49a | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_chapter_transition_menu(void)
     var BX:2 | /ushort | saved_tick
-    var DF:1 | /byte | loop_dir_or_metaB
-    var EAX:4 | /uint | tmp_or_alloc
-    var EAX:4 | /uint | memset_or_dialog
-    var EAX:4 | /uint | dialog_result
-    var EAX:4 | /uint | pChapter_metadata
-    var EAX:4 | /uint | scancode_uint
-    var EAX:4 | /uint | tmp_ecx
-    var EBX:4 | /uint | iter_or_addr
-    var EDX:4 | /uint | tmp_edx
-    var EDX:4 | /uint | tmp_edx_ptr
-    var EDX:4 | /uint | tmp_edx2
+    var EAX:4 | /void * | fp
+    var EAX:4 | /fd2/dialog/dialog_prompt_result | dialog_result
+    var EAX:4 | /int | sortie_result
+    var EAX:4 | /void * | town_picture
+    var EAX:4 | /int | key_waiting
+    var EAX:4 | /uint | transition_result
+    var EBX:4 | /int | i
+    var HASH:5f2f8f254b:1 | /byte | town_variant
     var Stack[-0x10]:1 | /byte | debug_bgm_idx
-    var Stack[-0x16]:6 | /byte[6] | intro_const_arr
-    var Stack[-0x18]:2 | /ushort | intro_const_a
+    var Stack[-0x14]:1 | /byte | menu_done
+    var Stack[-0x18]:3 | /byte[3] | town_picture_resource
+    var Stack[-0x1c]:4 | /uint | town_picture_old_buf
 0002cf71 | 0x122 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_chapter_intro_overlay(void)
     var EAX:4 | /uint | chapter_meta
     var EAX:4 | /uint | frame_idx

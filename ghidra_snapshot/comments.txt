@@ -12747,121 +12747,51 @@ a footstep cadence counter, not a tutorial-progress milestone. Rename candidate:
 fd2_tick_walk_step_footstep_sfx.
 
 === 0002cad7 [PLATE]
-fd2_chapter_transition_menu — between-chapter dispatch + intro/save menu.
+fd2_chapter_transition_menu @ 0x2CAD7  (2 callers)
 
-Caller: invoked from main loop via per-chapter dispatch table when game_event_flag == 2.
+Runs what comes between two battles: the town menu of the current
+chapter, or, for a chapter that has no town, the save prompt and the
+sortie screen. Called by main after the chapter end handler of a won
+battle (0x25E2A) and by fd2_main_menu_dispatcher after a save slot was
+loaded from the title menu (0x260E5). No parameters.
 
-Body:
-  __CHK(0x44);
+Returns 0 when the player is to enter the battle of the current
+chapter: both callers then run its chapter init handler. Returns 1 when
+the town menu ended on an option other than TOWN_MENU_EXIT, i.e. a town
+screen run by fd2_chapter_transition_with_intro returned nonzero; main
+and fd2_main_menu_dispatcher then skip the init handler and the program
+ends (MAIN_MENU_QUIT).
 
-  // Phase 1 — Free per-chapter dynamic state (idempotent NULL-guarded free):
-  free runtime_char_array; runtime_char_array = NULL;
-  free _tile_event_data_table; _tile_event_data_table = NULL;
-  free _battle_scene_snapshot; _battle_scene_snapshot = NULL;
-  free _battle_tile_map; _battle_tile_map = NULL;
-  free _portrait_sprite_cache;
+Steps, in the original's order:
+  1. Free the battle buffers: runtime char array, battle setup block,
+     tile sheet, tile map and portrait sprite cache. The first four
+     pointers are cleared; data_fd2_portrait_sprite_cache is left
+     dangling (0x2CB88-0x2CB9C) and fd2_load_portrait_to_cache assigns
+     it again in step 2 when the party has at least one member.
+  2. Rebuild the portrait sprite cache from FDICON.B24 with the form of
+     every roster member.
+  3. data_fd2_chapter_per_chapter_category_table[chapter] nonzero (no
+     town): clear the screen, ask "save?" (GAME_TEXT_BATTLE_SAVE_PROMPT)
+     and on Yes run the save screen, then repeat the sortie screen
+     (fd2_run_recruitment_or_branch_screen) until it returns nonzero,
+     black out the palette and return 0.
+  4. Otherwise (town): allocate a work area, draw the town picture of
+     the chapter's appearance variant into it, load the menu overlay
+     sprites and run the town menu until
+     fd2_chapter_transition_with_intro reports that the menu is over.
 
-  // Phase 2 — Rebuild portrait cache from FDICON.B24 for all menu-party members:
-  fp = fopen("FDICON.B24", "rb");
-  portrait_cache_count = 0;
-  for i = 0; i < menu_party_member_count; i++:
-    fd2_load_portrait_to_cache(data_fd2_shared_menu_party_roster_buffer_ptr[i].bPortrait_id, fp);
-  fclose(fp);
-
-  // Phase 3 — Two-branch dispatch on chapter category:
-  if (per_chapter_category[current_chapter_id] == 0):       // STORY CHAPTER (intro panel)
-    _battle_scene_snapshot = malloc(0x25680);
-    metadata = fd2_get_chapter_intro_metadata_entry(current_chapter_id);
-    chapter_transition_resume_metadata = metadata;
-    fd2_play_palette_fade_to_black();
-    fd2_set_bgm_track_with_fade(10, 0);                       // BGM 10 (intro music)
-    chapter_transition_state = 0;
-
-    intro_idx = chapter_intro_panel_resource_idx_by_category[ bCategory ];  // metadata[0] = bCategory (0/1/2); direct index, the "-2" was a decompiler artifact; 0->0x0B, 1->0x3D, 2->0x3E
-    intro_rle = fd2_load_dat_resource("FDOTHER.DAT", intro_idx);
-    fd2_rle_blit_sprite(intro_rle, 0, 0, _battle_scene_snapshot + 0x8088, 0x1C8, -1);
-    free(intro_rle);
-
-    chapter_transition_menu_panel_buffer = fd2_load_dat_resource("FDOTHER.DAT", 10);  // menu overlay
-    fd2_render_chapter_intro_overlay();
-    fd2_play_palette_fade_in();                               // reveal intro panel + menu overlay from black
-    fd2_clear_keyboard_buffer();
-
-    do {
-      fd2_render_chapter_intro_overlay();
-      saved_tick = _DAT_0000046C;   // BIOS tick
-      while (!fd2_check_keyboard_buffer_nonempty()):
-        if (BIOS-tick delta > 3):
-          chapter_dialog_frame_idx = (chapter_dialog_frame_idx + 1) % 4;     // sprite 0..3 cycle
-          fd2_render_chapter_intro_overlay();
-          saved_tick = _DAT_0000046C;
-      key_input_mode = 0x10;
-      int386(0x16, &last_key_pressed, &last_key_pressed);
-      switch (key_input_mode):
-        case 0xE0 / 0x52:  key_input_mode = 0x1C; break;       // → treat as Enter (PgUp / numpad-0)
-        case 0x22:                                              // F8 (key 0x22 scancode) — debug BGM cycle
-          debug_bgm_idx = (debug_bgm_idx + 1) % 10;
-          fd2_set_bgm_track_with_fade(debug_bgm_idx, 0); break;
-        case 0x4D:                                              // ← (left arrow)
-          fd2_play_sfx_with_handle(fdother_resource_buffer, 0, 1);
-          chapter_transition_state = (chapter_transition_state - 1) & wrap_to_4; break;
-        case 0x4B:                                              // → (right arrow) — actually code reads 0x4B as 'cycle +1'
-          fd2_play_sfx_with_handle(fdother_resource_buffer, 0, 1);
-          chapter_transition_state = (chapter_transition_state + 1) % 5; break;
-        default:
-          // Special hotkey from metadata: if scancode matches metadata[2] AND state matches metadata[1] → state=5
-          if (key_input_mode == metadata[2] && metadata[1] == chapter_transition_state):
-            chapter_transition_state = 5;
-      if (key_input_mode == 0x1C || last_key_pressed == ' '):    // Enter or Space → commit
-        if (chapter_transition_state != 2):
-          fd2_play_sfx_with_handle(fdother_resource_buffer, 1, 3);
-        commit_result = fd2_chapter_transition_with_intro();
-    } while (commit_result == 0);
-
-    free(chapter_transition_menu_panel_buffer);
-    if (chapter_transition_state != 2):
-      return 1;                  // save NOT chosen — caller will continue normal flow
-    // FALL-THROUGH to phase 4 (save flow shared with battle-chapter branch)
-
-  else:                                                       // BATTLE CHAPTER
-    memset(0xA0000, 0, 64000);
-    fd2_set_vga_palette_range(0, 0xFF, 0);
-    fd2_load_chapter_portrait(0x4B);
-    fd2_display_dialog_scene(_all_game_text, 0x19A, 0xA9524, 0x140, 0xCD, 0x4C, 0x4A, 0x13, 1);
-    fd2_paint_portrait_to_dialog_area(0);
-    _battle_tile_map = 1;        // sentinel: typewriter loop reads this as "skip animation"
-    dialog_result = fd2_text_dialog_typewriter_loop();
-    _battle_tile_map = NULL;
-    fd2_animate_dialog_page_advance_collapse();
-    fd2_close_intro_dialog_with_slide_out();
-    if (dialog_result != -1 && current_menu_cursor_idx == 0):   // "Yes" save
-      chapter_intro_sprite_atlas = fd2_load_dat_resource("FDOTHER.DAT", 0xD);
-      fd2_save_current_state_to_slot(0);
-      free(chapter_intro_sprite_atlas);
-
-    do {
-      runtime_char_array = data_fd2_shared_menu_party_roster_buffer_ptr;
-      prVar2 = data_fd2_shared_menu_party_roster_buffer_ptr;
-      fd2_run_recruitment_or_branch_screen();
-      runtime_char_array = NULL;
-    } while (prVar2 == NULL);
-    fd2_set_vga_palette_range(0, 0xFF, 0xFF);
-
-  return 0.
-
-Renamed-globals reference (vs legacy DAT_*):
-  chapter_transition_state               (0x5412B) — cursor 0..4 (radio option, 5 = special hotkey commit)
-  chapter_dialog_frame_idx               (0x54133) — sprite animation frame 0..3
-  chapter_transition_resume_metadata     (0x54137) — pointer into chapter-intro metadata entry
-  chapter_transition_menu_panel_buffer   (0x5413B) — FDOTHER.DAT[10] menu overlay buffer
-  chapter_intro_sprite_atlas             (0x54147) — FDOTHER.DAT[0xD] save-slot sprite buffer
-
-Resources:
-  FDICON.B24 — portrait cache source
-  FDOTHER.DAT idx (per intro_panel_resource_idx_by_category[bCategory]) — intro RLE panel
-  FDOTHER.DAT idx 10                                                      — menu overlay
-  FDOTHER.DAT idx 0xD                                                      — save-slot sprite
-  _all_game_text idx 0x19A                                                 — battle-chapter save prompt
+Town menu keys (INT 16h AH=10h, scan code in AH):
+  keypad Enter (AH 0xE0) and Insert are turned into Enter;
+  G plays the next FDMUS.DAT track 0..9 (no on-screen hint: a debug
+    leftover);
+  Right moves the cursor one option down, wrapping from 0 to
+    TOWN_MENU_CYCLE_LAST; Left one option up, wrapping back to 0;
+  the chapter's hidden hotkey, pressed while the cursor is on the
+    option the metadata entry names, moves the cursor to
+    TOWN_MENU_MYSTERY_SHOP;
+  Enter or Space confirms the option under the cursor.
+While no key is waiting the overlay animation advances one frame every
+4 BIOS ticks.
 
 === 0002cf71 [PLATE]
 fd2_render_chapter_intro_overlay(void) -> void  [__cdecl]
