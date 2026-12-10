@@ -333,6 +333,32 @@ class SpecTest(unittest.TestCase):
         real = T.read_epilogues()
         self.assertTrue(real)
 
+    def test_allocation_directive_and_record(self):
+        s = T.parse_spec("```timing\nsnapshots idle 2\ncall f 0\ntrack g arg0:v\nallocation g\n```\n", "ok")
+        self.assertEqual(s.allocations, ["g"])
+        for bad in ("allocation g\nallocation g\n", "allocation\n"):
+            with self.assertRaises(ValueError, msg=bad):
+                T.parse_spec("```timing\nsnapshots idle 2\ncall f 0\ntrack g arg0:v\n%s```\n" % bad, "bad")
+        d = TEST / "allocation"
+        d.mkdir(parents=True, exist_ok=True)
+        head = "\t".join(T.ALLOCATION_COLS) + "\n"
+        good = head + "fd2_a\torig\t0001634a\tagent\tx\nfd2_a\tbuild\t2:mov eax, edx\tagent\ty\n"
+        (d / "good.tsv").write_text(good, encoding="utf-8", newline="\n")
+        self.assertEqual([(r["side"], r["at"]) for r in T.read_allocations(d / "good.tsv")],
+                         [("orig", "0001634a"), ("build", "2:mov eax, edx")])
+        self.assertEqual(T.read_allocations(d / "none.tsv"), [])
+        for i, bad in enumerate((good[:-1], head + "fd2_a\torig\t1634A\tagent\tx\n",
+                                 head + "fd2_a\tbuild\t0001634a\tagent\tx\n",
+                                 head + "fd2_a\tbuild\t0:mov eax, edx\tagent\tx\n",
+                                 head + "fd2_a\tbuild\t1:add eax, edx\tagent\tx\n",      # only a MOV may be left out
+                                 head + "fd2_a\tboth\t0001634a\tagent\tx\n",
+                                 head + "fd2_a\torig\t0001634a\tscript\tx\n",
+                                 head + "fd2_a\torig\t0001634a\tagent\t\n",
+                                 good + "fd2_a\torig\t0001634a\tagent\tz\n")):
+            (d / "bad.tsv").write_text(bad, encoding="utf-8", newline="\n")
+            with self.assertRaises(ValueError, msg=i):
+                T.read_allocations(d / "bad.tsv")
+
     def test_flow(self):
         base = 0x1000
         code = (b"\x74\x03"            # 1000 je 1005
@@ -641,6 +667,51 @@ class CountTest(unittest.TestCase):
         rep = T.count(s, ["orig", "rebuild"], TEST / "out" / "epi_unused", SNAP, snaps)
         self.assertFalse(rep["ok"])
         self.assertEqual(rep["uncounted_never_run"], [fn + " jmp 0001d518"])
+
+    def test_register_move_rows(self):
+        """A row names one MOV of one side's function; it is checked against the code, left out of
+        the counts where it runs, and cannot make unequal counts pass: leaving out a MOV both
+        sides have makes the counts differ by the times it ran."""
+        fn = "fd2_blit_rectangle"
+        o, r = snap("orig", "idle"), snap("rebuild", "idle")
+        row = lambda side, at: {"func": fn, "side": side, "at": at, "judge": "agent", "note": "x"}
+        body = T.function_flow(o, fn)
+        mov = next(i for i in body if i.mnemonic == "mov")
+        other = next(i for i in body if i.mnemonic != "mov")
+        static = lambda i: i.address - o.lin(fn) + o.syms.addr(fn)
+        m = T.allocation_marks(o, [fn], [row("orig", "%08x" % static(mov))])
+        self.assertEqual(m, {mov.address: "%s orig %08x" % (fn, static(mov))})
+        self.assertEqual(T.allocation_marks(r, [fn], [row("orig", "%08x" % static(mov))]), {})    # the other side's row
+        rb = T.function_flow(r, fn)
+        text = lambda i: ("%s %s" % (i.mnemonic, i.op_str)).strip()
+        movs = [i for i in rb if i.mnemonic == "mov"]
+        same = [i for i in movs if text(i) == text(movs[-1])]
+        m = T.allocation_marks(r, [fn], [row("build", "%d:%s" % (len(same), text(movs[-1])))])
+        self.assertEqual(list(m), [movs[-1].address])
+        for bad_snap, bad in ((o, row("orig", "%08x" % static(other))), (o, row("orig", "%08x" % (static(mov) + 1))),
+                              (r, row("build", "%d:%s" % (len(same) + 1, text(movs[-1])))),
+                              (r, row("build", "1:mov no, such"))):
+            with self.assertRaises(ValueError, msg=bad):
+                T.allocation_marks(bad_snap, [fn], [bad])
+        with self.assertRaises(ValueError):
+            T.allocation_marks(o, ["fd2_blit_money_digit_sprite"], [row("orig", "%08x" % static(mov))])
+        # end to end, with a record of the test's own: the spec of fd2_blit_rectangle passes as it is, and
+        # fails once a MOV that both sides run is left out on the original's side only
+        blit = REPO / "tests" / "timing" / "blit_rectangle.md"
+        s = T.parse_spec(blit.read_text(encoding="utf-8").replace("```timing\n", "```timing\nallocation %s\n" % fn, 1), "t")
+        snaps = [x for x in s.snapshots if x[1] == CH] or [(s.snapshots[0][0], CH)]
+        rec = TEST / "allocation_live.tsv"
+        rec.write_text("\t".join(T.ALLOCATION_COLS) + "\n%s\torig\t%08x\tagent\ttest\n" % (fn, static(mov)),
+                       encoding="utf-8", newline="\n")
+        real = T.ALLOCATIONS
+        T.ALLOCATIONS = rec
+        try:
+            rep = T.count(s, ["orig", "rebuild"], TEST / "out" / "alloc_wrong", SNAP, snaps)
+        finally:
+            T.ALLOCATIONS = real
+        self.assertFalse(rep["ok"])
+        self.assertGreater(rep["uncounted"]["%s orig %08x" % (fn, static(mov))], 0)
+        self.assertGreater(rep["functions"]["rebuild"][fn]["mismatch"], 0)
 
     def test_rebuild_c_differs(self):
         """The rebuild's portable C versions do not count like the original: the compare must

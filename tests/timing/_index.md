@@ -25,6 +25,8 @@
 
 `shared_epilogue.tsv` 是共用結尾的判斷者紀錄：原版與別的函式共用結尾、重建版卻有自己的結尾（或反過來多一條 `JMP`）的函式，每一處一列，附 asm 依據；計數規格以 `epilogue 函式` 套用。格式、判準與工具的核對見 `tools/timing/_index.md`「與別的函式共用的結尾」。
 
+`register_move.tsv`（有紀錄時才存在）是暫存器搬移的判斷者紀錄：同一句 C 在兩邊因暫存器配置而差一條 `MOV`、又找不到自然寫法重現原版的地方，每一處一列；計數規格以 `allocation 函式` 套用。條件與格式見 `tools/timing/_index.md`「多一條暫存器搬移」。
+
 計時快照呼叫不到的函式從 `tools/state_snap/` 補拍的狀態快照出發；補拍規格與它們的情境列在 `snap/_index.md`。
 
 執行：

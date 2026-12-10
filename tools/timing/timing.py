@@ -257,6 +257,7 @@ class Spec:
     markers: list = field(default_factory=list)
     stubs: list = field(default_factory=list)
     epilogues: list = field(default_factory=list)       # functions whose shared-epilogue rows (EPILOGUES) apply
+    allocations: list = field(default_factory=list)     # functions whose register-move rows (ALLOCATIONS) apply
     stub_effects: dict = field(default_factory=dict)     # stubbed fn -> [("eax", expr) / ("write", address expr, hex bytes)]
     tracks: dict = field(default_factory=dict)           # fn -> [item text]
     maxsteps: int = 20_000_000
@@ -324,6 +325,10 @@ def parse_spec(md: str, where: str) -> Spec:
                 if len(f) != 2 or f[1] in spec.epilogues:
                     raise ValueError("epilogue FUNCTION, once per function")
                 spec.epilogues.append(f[1])
+            elif key == "allocation":
+                if len(f) != 2 or f[1] in spec.allocations:
+                    raise ValueError("allocation FUNCTION, once per function")
+                spec.allocations.append(f[1])
             elif key == "track":
                 if len(f) < 2:
                     raise ValueError("track FUNCTION ITEM...")
@@ -575,6 +580,83 @@ def epilogue_marks(snap: Snap, funcs: list, rows: list) -> dict:
     return marks
 
 
+# --- one register move more on one side --------------------------------------------------------
+
+ALLOCATIONS = REPO / "tests" / "timing" / "register_move.tsv"
+ALLOCATION_COLS = ["func", "side", "at", "judge", "note"]
+
+
+def read_allocations(path: Path = None) -> list:
+    """The judge's record of the places where one side has one register move (a MOV) more than
+    the other for the same C statement, by the compiler's register allocation and by no phrasing
+    the judge could find. Rows (func side at judge note):
+      side orig   the original's func has the extra MOV at the address `at` (8 hex digits)
+      side build  the build's func has it: `at` is K:TEXT, the K-th (from 1, in address order)
+                  instruction of the function whose text is TEXT (as capstone prints it)
+    A missing file is no row. Raises on a malformed file."""
+    path = path or ALLOCATIONS
+    if not path.is_file():
+        return []
+    lines = path.read_text(encoding="utf-8").split("\n")
+    if lines[0].split("\t") != ALLOCATION_COLS or lines[-1] != "":
+        raise ValueError("%s: columns must be %s, the file ends with a newline" % (path, " ".join(ALLOCATION_COLS)))
+    rows, seen = [], set()
+    for n, ln in enumerate(lines[1:-1], 2):
+        f = ln.split("\t")
+        if len(f) != len(ALLOCATION_COLS):
+            raise ValueError("%s line %d: %d columns" % (path, n, len(f)))
+        r = dict(zip(ALLOCATION_COLS, f))
+        ok = (re.fullmatch(r"[0-9a-f]{8}", r["at"]) if r["side"] == "orig"
+              else re.fullmatch(r"[1-9][0-9]*:mov \S.*", r["at"]) if r["side"] == "build" else None)
+        if not ok:
+            raise ValueError("%s line %d: side orig with an address, or side build with K:mov ..." % (path, n))
+        if r["judge"] in ("", "script") or not r["note"].strip() or not re.fullmatch(r"\w+", r["func"]):
+            raise ValueError("%s line %d: a judge that is not 'script', a note, a function name" % (path, n))
+        if (r["func"], r["side"], r["at"]) in seen:
+            raise ValueError("%s line %d: %s %s %s twice" % (path, n, r["func"], r["side"], r["at"]))
+        seen.add((r["func"], r["side"], r["at"]))
+        rows.append(r)
+    return rows
+
+
+def function_flow(snap: Snap, fn: str) -> list:
+    """The instructions of one function of this side's code (flow, within the function's range)."""
+    code = snap.code()
+    entries = sorted(snap.layout.to_linear(a) for a in snap.syms.functions.values()
+                     if code.static_base <= a < code.static_base + code.size)
+    start = snap.lin(fn)
+    k = entries.index(start)
+    end = entries[k + 1] if k + 1 < len(entries) else code.runtime_base + code.size
+    return flow(snap.ram, start, start, end)
+
+
+def allocation_marks(snap: Snap, funcs: list, rows: list) -> dict:
+    """{linear address: "func side at"} of the extra MOVs this side executes, for the record rows
+    of funcs; each is checked to be a MOV of this side's function first. A row that does not hold,
+    or a function without a row, raises."""
+    marks = {}
+    for fn in funcs:
+        mine = [r for r in rows if r["func"] == fn]
+        if not mine:
+            raise ValueError("allocation %s: no row in %s" % (fn, ALLOCATIONS.relative_to(REPO).as_posix()))
+        body = function_flow(snap, fn)
+        for r in mine:
+            tag = "%s %s %s" % (fn, r["side"], r["at"])
+            if (r["side"] == "orig") != (snap.side == B.ORIG):
+                continue
+            if r["side"] == "orig":
+                a = snap.layout.to_linear(int(r["at"], 16))
+                ins = next((i for i in body if i.address == a), None)
+            else:
+                k, _, text = r["at"].partition(":")
+                same = [i for i in body if ("%s %s" % (i.mnemonic, i.op_str)).strip() == text]
+                ins = same[int(k) - 1] if int(k) <= len(same) else None
+            if ins is None or ins.mnemonic != "mov":
+                raise ValueError("%s: %s has no such MOV in the function" % (tag, snap.side))
+            marks[ins.address] = tag
+    return marks
+
+
 def ret_pop(ram: bytes, entry: int, lo: int, hi: int, name: str) -> int:
     """Bytes a function pops off the stack itself (its RET n), from its code in RAM: every RET
     reachable from the entry by direct control flow (inside the code object [lo, hi), CALLs not
@@ -668,6 +750,8 @@ def write_job(spec: Spec, snap: Snap, out: Path, job: Path) -> tuple:
                     effects.append("w:%x:%s" % (eval_expr(e[1], snap.lin, snap.dword, snap.frame_arg) & 0xFFFFFFFF, e[2]))
             lines.append(" ".join(["stub %x %x %s %s" % (a, pop, kind, n)] + effects))
     snap.marks = epilogue_marks(snap, spec.epilogues, read_epilogues()) if spec.epilogues else {}
+    if spec.allocations:
+        snap.marks.update(allocation_marks(snap, spec.allocations, read_allocations()))
     for a in sorted(snap.marks):
         lines.append("mark %x" % a)
     renders = {}
@@ -923,7 +1007,7 @@ def count(spec: Spec, side_names: list, out_dir: Path, snap_dir: Path = SNAP,
                 ran[tag] += k
     report["uncounted"] = dict(sorted(ran.items()))
     report["uncounted_never_run"] = sorted(t for t, k in ran.items() if k == 0)
-    if report["uncounted_never_run"] or (spec.epilogues and not ran):
+    if report["uncounted_never_run"] or ((spec.epilogues or spec.allocations) and not ran):
         ok = False
     report["functions"] = agg
     report["ok"] = ok
@@ -950,7 +1034,7 @@ def print_report(rep: dict) -> None:
                 fn, g["common"], g["calls"][0], g["calls"][1], g["equal"], g["mismatch"],
                 "  NOTHING COMPARED" if g["common"] == 0 else ""))
     for tag, k in rep.get("uncounted", {}).items():
-        print("  not counted (epilogue shared with another function in the original): %s ran %d times%s"
+        print("  not counted (judge's record: shared epilogue or register move): %s ran %d times%s"
               % (tag, k, "  NEVER RUN" if k == 0 else ""))
     print("OK" if rep["ok"] else "FAIL")
 
