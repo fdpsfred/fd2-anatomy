@@ -93,8 +93,6 @@ void fd2_init_runtime_char_for_battle(uint32 char_field_idx, uint32 fdicon_fp)
     fd2_paint_threat_overlay_for_team(0);
     fd2_paint_threat_overlay_for_team(1);
 
-    spawn_x = desired_x;
-    spawn_y = desired_y;
     if (data_fd2_chapter_init_phase_flag == 0) {
         best_taxi = 0xff;
         for (row = 0; row < (int)data_fd2_battle_map_height_tiles;
@@ -115,6 +113,13 @@ void fd2_init_runtime_char_for_battle(uint32 char_field_idx, uint32 fdicon_fp)
                 }
             }
         }
+    }
+    else {
+        /* Only this branch presets the position (0x10D4E-0x10D5A): with the
+         * flag clear and no free tile within 0xFF, spawn_x and spawn_y are
+         * read without ever being written (0x10EBD, 0x10EC7). */
+        spawn_x = desired_x;
+        spawn_y = desired_y;
     }
 
     fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
