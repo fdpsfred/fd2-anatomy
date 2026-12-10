@@ -274,12 +274,10 @@ extern int16 *data_fd2_current_chapter_text_ptr;                                
 
 extern uint8  data_fd2_chapter_init_phase_flag;                         /* 0x53AFA */
 
-/* per-chapter transition tables. The category table is indexed by chapter id
- * (0..29): nonzero = the chapter has no chapter-intro (town) menu (chapter
- * ids 22..24 and 27..29, i.e. CH23..CH25 and CH28..CH30). The intro panel
- * resource idx is selected by the chapter-intro category byte (metadata[0]). */
+/* per-chapter transition table, indexed by chapter id (0..29): nonzero =
+ * the chapter has no chapter-intro (town) menu (chapter ids 22..24 and
+ * 27..29, i.e. CH23..CH25 and CH28..CH30). */
 extern const uint8 data_fd2_chapter_per_chapter_category_table[30];                  /* 0x526B9 */
-extern const uint8  data_fd2_chapter_intro_panel_resource_idx_per_metadata_category_table[3]; /* 0x526D7 */
 
 extern uint8 *data_fd2_chapter_intro_menu_overlay_buf_ptr;              /* 0x5413B */
 extern const chapter_intro_metadata_entry *data_fd2_chapter_intro_active_metadata_entry_ptr; /* 0x54137  metadata entry of the current chapter's town */

@@ -189,7 +189,7 @@ followups.tsv 沒有線索。其他單位交給本單位的事項：
 - 給持有 fd2_display_cinematic_image_with_fade 與 fd2_load_and_fade_in_cinematic_image 參數的單位：fd2_title_attract_and_main_menu 傳入的色盤編號 0x63（0x1FB89、0x1FB9E）與 0x4C（0x1FBAB）是 `FDOTHER_ATTRACT_ANI_PALETTE`、`FDOTHER_TITLE_SPLASH_PALETTE`；圖像編號 0x64（0x1FBA0）、0x4B（0x1FBAD）也是 FDOTHER.DAT 的資源編號，應加進 `enum fdother_resource`。
 - 給 rest_anim_anispell：fd2_play_ani_file_animation_sequence 讀 ANI.DAT 位移表的 `anim_idx * 4 + 6`（0x204AE-0x204B1）是同一個封裝格式，6 可寫 `DAT_OFFSET_TABLE_POS`（該單位紀錄說已在 HEAD）。
 - 給 rest_anim_aniend：fd2_title_attract_and_main_menu 以 `iVar4 + 0x45` 載入捲動長圖的五段（src/anim/aniend.c，FDOTHER.DAT 0x45～0x49），0x45 可加成 `enum fdother_resource` 的成員；fd2_play_final_chapter_30_ending 標頭把 TAI.DAT[3] 稱為 backdrop sprite（見「重大翻案」，0x2C584），改寫函式時更正。
-- 給 FDOTHER 編號表的持有單位：`data_fd2_chapter_intro_panel_resource_idx_per_metadata_category_table`（0x526D7，0x0B／0x3D／0x3E）、`data_fd2_battle_summon_spell_sfx_bank_index_table`（0x5255B）、`data_fd2_audio_figani_sfx_bank_fdother_index_lut`（0x525D6）的元素是 FDOTHER.DAT 的資源編號，可用 `enum fdother_resource` 註明並補成員。
+- 給 FDOTHER 編號表的持有單位：`data_fd2_battle_summon_spell_sfx_bank_index_table`（0x5255B）、`data_fd2_audio_figani_sfx_bank_fdother_index_lut`（0x525D6）的元素是 FDOTHER.DAT 的資源編號，可用 `enum fdother_resource` 註明並補成員。
 - 給知識庫翻新：`resource_info/tai.md` 第 3 筆的用途、`resource_info/fdother.md`「其他 (default) 0x10」一列、0x07／0x0D 的用途描述（主選單面板、戰前選單與存讀檔圖集，見本紀錄的表）依本紀錄更正。
 - 給命名一致性檢查：fd2_chapter_event_handler_3d__ch26_wode_recruit 函式名的 wode 依 `assets/proper_nouns.md` 應為 ward（0x35790）。
 

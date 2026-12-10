@@ -297,7 +297,10 @@ int fd2_chapter_transition_menu(void)
     /* FDOTHER.DAT resource of the town picture for each
      * chapter_intro_metadata_entry.category (0..2). The original copies
      * these 3 bytes from 0x526D7 into the frame (0x2CAF3-0x2CAFE). */
-    uint8 town_picture_resource[3] = { 0x0B, 0x3D, 0x3E };
+    uint8 town_picture_resource[3] = {
+        FDOTHER_TOWN_PICTURE_VARIANT_0, FDOTHER_TOWN_PICTURE_VARIANT_1,
+        FDOTHER_TOWN_PICTURE_VARIANT_2
+    };
     uint8 debug_bgm_idx = 0;
 
     if (data_fd2_battle_runtime_char_array_ptr != (runtime_char *)0) {

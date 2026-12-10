@@ -33,18 +33,6 @@ const uint8 data_fd2_chapter_per_chapter_category_table[30] = {
     1, 1, 1, 0, 0, 1, 1, 1
 };
 
-/* FDOTHER.DAT intro-panel RLE resource id, selected by the chapter-intro
- * metadata category code. fd2_chapter_transition_menu copies all 3 bytes into a
- * stack scratch buffer (MOVSW + MOVSB) then indexes it as table[category]
- * (disasm 0x2CD49: MOVZX EAX,[ESP+EAX+0x4], base = ESP+4, no -2 -- the "-2" is a
- * decompiler artifact of splitting the 3-byte buffer) to obtain the resource id
- * passed to fd2_load_dat_resource("FDOTHER.DAT", idx), where category is the
- * intro appearance-variant code (0/1/2) from
- * fd2_get_chapter_intro_metadata_entry. Category 0 -> 0x0B, 1 -> 0x3D, 2 -> 0x3E.
- * Byte-width, unsigned. Read-only. @ 0x526D7 */
-const uint8 data_fd2_chapter_intro_panel_resource_idx_per_metadata_category_table[3] =
-    { 0x0b, 0x3d, 0x3e };
-
 /* Chapter-intro metadata table. 26 entries (one per chapter id 1..26, i.e. the towns before CH02..CH27), 31-byte
  * stride, accessed by fd2_get_chapter_intro_metadata_entry (base 0x6238D,
  * MUL 0x1F by chapter_id-1). Each 31-byte entry is laid out as

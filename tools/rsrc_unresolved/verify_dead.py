@@ -50,6 +50,26 @@ def find_calls(txt: str):
     return out
 
 
+def fdother_enum() -> dict:
+    """{member name: value} of enum fdother_resource in src/include/rsrc.h. Every
+    member must carry an explicit numeric value; anything else raises."""
+    txt = (REPO / "src" / "include" / "rsrc.h").read_text(encoding="utf-8", errors="replace")
+    m = re.search(r"enum\s+fdother_resource\s*\{(.*?)\}", txt, re.S)
+    if not m:
+        raise SystemExit("enum fdother_resource not found in src/include/rsrc.h")
+    body = re.sub(r"/\*.*?\*/", "", m.group(1), flags=re.S)
+    out = {}
+    for item in body.split(","):
+        item = item.strip()
+        if not item:
+            continue
+        mm = re.fullmatch(r"(\w+)\s*=\s*(0x[0-9a-fA-F]+|\d+)", item)
+        if not mm:
+            raise SystemExit(f"enum fdother_resource: member without a literal value: {item!r}")
+        out[mm.group(1)] = int(mm.group(2), 0)
+    return out
+
+
 def main():
     srcs = glob.glob(str(REPO / "src" / "**" / "*.c"), recursive=True)
     sites = []
@@ -78,7 +98,6 @@ def main():
     # The idx-dispatch tables that feed FDOTHER indices (from fdother.md), read
     # their actual initialiser values straight out of the .c sources.
     tbl_names = [
-        "data_fd2_chapter_intro_panel_resource_idx_per_metadata_category_table",
         "data_fd2_audio_figani_sfx_bank_fdother_index_lut",
     ]
     tbl_vals = {}
@@ -98,6 +117,21 @@ def main():
             int(x, 0) for x in re.findall(r"0x[0-9a-fA-F]+|\d+", m.group(1))]
     else:
         print("   !! sfx_bank_index not found in src/spell/spellcin.c")
+    # the town picture resources are the initial value of a local array of
+    # fd2_chapter_transition_menu (the original keeps them at 0x526D7); the
+    # initialisers are enum fdother_resource constants, resolved through rsrc.h
+    txt = (REPO / "src" / "field" / "chtrans.c").read_text(encoding="utf-8", errors="replace")
+    m = re.search(r"uint8\s+town_picture_resource\[3\]\s*=\s*\{([^}]*)\}", txt)
+    if m:
+        enum = fdother_enum()
+        names = [x.strip() for x in m.group(1).split(",") if x.strip()]
+        unknown = [n for n in names if n not in enum]
+        if unknown:
+            print("   !! town_picture_resource initialisers not in enum fdother_resource:", unknown)
+        else:
+            tbl_vals["fd2_chapter_transition_menu:town_picture_resource"] = [enum[n] for n in names]
+    else:
+        print("   !! town_picture_resource not found in src/field/chtrans.c")
     print("\nidx-dispatch table values (feed FDOTHER index):")
     all_tbl = set()
     for name, vals in tbl_vals.items():
