@@ -884,109 +884,122 @@ void fd2_animate_dialog_page_advance_collapse(void)
 /* ----------------------------------------------------------------
  * fd2_dialog_yes_no_prompt_loop @ 0x19953 (17 callers)
  *
- * Yes/No prompt: typewriter character animation + input loop, the
- * confirm-time companion of fd2_animate_dialog_page_advance_collapse.
+ * Yes/no prompt under an open speaker dialog: shows the two option boxes,
+ * lets the player move between them and waits for a confirm or cancel key.
+ * Returns DIALOG_PROMPT_CONFIRMED or DIALOG_PROMPT_CANCELLED; the chosen
+ * box (enum dialog_choice) is left in data_fd2_ui_menu_cursor_idx, which
+ * starts at DIALOG_CHOICE_YES. The caller closes the prompt with
+ * fd2_animate_dialog_page_advance_collapse.
  *
- * Setup: snapshot VRAM (0xA0000) into the slide-composed work buffer,
- * copy the full 200x320 page back into the game-state work buffer
- * (row -4..199, stride 0x1C8), prime the battle base scene when
- * battle_tile_map > 1, then play a 4-frame intro that folds the two
- * Yes/No corner sprites OUTWARD (left corner -4/frame, right +4/frame).
+ * Setup: the screen is copied to data_fd2_ui_slide_composed_target_buf_ptr
+ * and from there, row by row, to the work area; in a battle
+ * (data_fd2_battle_tile_map_ptr above BATTLE_TILE_MAP_DIALOG_ONLY) the
+ * battle scene is redrawn over it.
  *
- * Main loop (runs until a key event):
- *   - throttle on the BIOS tick word @ 0x46C: a frame only advances
- *     when (cur - latch) >= 2 ticks (or the tick wrapped negative).
- *   - oscillator (0x53C13) cycles 0..3 each accepted frame.
- *   - re-composite the battle base scene when battle_tile_map > 1.
- *   - typewriter: char_phase==1 paints the current glyph
- *     (blit_normal when battle_tile_map==0, else blit_mirrored) and
- *     reseeds the inter-glyph pace = rng()%0x1E + 10; otherwise the
- *     pace counter counts down and, on reaching 0, starts the next
- *     glyph (offset *(buf+0xC)) and re-arms char_phase.
- *   - copy the work buffer back to the framebuffer (full page when
- *     battle_tile_map<2, else the small in-battle dialog band).
- *   - draw the two Yes/No boxes (selector = corner_state[i]*3, plus
- *     oscillator/2 on the currently selected box), then flush via
- *     fd2_blit_rectangle.
+ * Opening: 4 frames with no tick wait. Both boxes start at screen (248,168);
+ * each frame moves the left box 4 bytes left and the right box 4 bytes
+ * right (ending 16 bytes apart on each side), restores the dialog band of
+ * the work area from the screen copy, draws frame 0 of each box and copies
+ * the battle view of the work area to the screen.
  *
- * Input dispatch (INT 16h via int386, scancode read from
- * key_input_mode @ 0x53A8E):
- *   0xE0 / 0x52 / 0x1C / 0x39  -> return 1  (Enter/Space/extended -> Yes/advance)
- *   0x01 / 0x53                -> return -1 (Esc/Numpad-. -> cancel)
- *   0x4B (Left)  -> cursor = 0 (Yes)
- *   0x4D (Right) -> cursor = 1 (No)
- *   else         -> keep looping
- * The oscillator is reset to 0 on every exit path.
+ * Wait loop, until the BIOS keyboard buffer holds a key: one step each time
+ * the BIOS tick word is 2 or more past the last step (or behind it):
+ *   - data_fd2_dialog_blink_phase_oscillator counts 0..3;
+ *   - in a battle the battle scene is redrawn;
+ *   - eye blink of the speaker portrait in the screen copy (enum
+ *     portrait_eye_blink_timing): when the countdown runs out the
+ *     eyes-closed frame (frame 3) is drawn for one step, then frame 0 again
+ *     and a new countdown is drawn from fd2_advance_rng_state. The portrait
+ *     is drawn mirrored whenever data_fd2_battle_tile_map_ptr is not 0;
+ *   - the work area is refreshed from the screen copy: the dialog band in a
+ *     battle, the whole screen otherwise;
+ *   - the two boxes are drawn, the chosen one with frame oscillator / 2
+ *     (0, 0, 1, 1) and the other with frame 0, and the battle view of the
+ *     work area is copied to the screen.
  *
- * EAX-bug note: Ghidra renders both pace seeds off a clobbered
- * register (__CHK's result for the init seed, the blit return for the
- * per-glyph seed). The assembly seeds each from a *fresh*
- * fd2_advance_rng_state() return (CALL 0x4E893 then IDIV 0x1E),
- * reproduced faithfully here. corner_state[] mirrors the vendor's
- * adjacent-locals layout: [0..1] = template[2..3] sprite selectors,
- * [2..3] = the two animated corner offsets.
+ * Keys (INT 16h AH=10h, scancode in AH):
+ *   keypad Enter / Insert / Enter / Space -> DIALOG_PROMPT_CONFIRMED
+ *   Esc / Delete                          -> DIALOG_PROMPT_CANCELLED
+ *   Left  -> DIALOG_CHOICE_YES,  Right -> DIALOG_CHOICE_NO
+ *   any other key is dropped.
+ * The oscillator is reset to 0 before returning.
+ *
+ * Frame 0 of the portrait is located with only the low byte of its entry in
+ * the frame offset table (0x19B9F); frame 3 with the whole dword (0x19C07).
  * ---------------------------------------------------------------- */
 int /* enum dialog_prompt_result */ fd2_dialog_yes_no_prompt_loop(void)
 {
-    int32  corner_state[4];
-    uint32 yes_no_box_addr;
+    /* Sprite groups of the two boxes; a struct so that the 8 bytes are
+     * copied as a block (two MOVSD at 0x1996B). */
+    struct prompt_box_groups { int32 group[DIALOG_CHOICE_COUNT]; } box_sprite;
+    int32  box_shift[DIALOG_CHOICE_COUNT];  /* byte offset of each box from box_base */
     int    frame;
+    uint8  eyes_closed;
     int    i;
-    int    row;
-    int    pace_counter;
-    int    selector;
-    uint8  char_phase;
-    int    tick_diff;
-    uint8 *glyph_src;
-    uint32 dst;
+    int    blink_countdown;
+    uint8 *box_base;
+    int    elapsed_ticks;
+    int    sprite_idx;
+    int32  sprite;
+    uint8 *portrait_frame;
+    int    scancode;
 
-    corner_state[0] = data_fd2_dialog_prompt_expand_template[0];
-    corner_state[1] = data_fd2_dialog_prompt_expand_template[1];
-    char_phase      = 0;
+    box_sprite = *(const struct prompt_box_groups *)data_fd2_dialog_prompt_expand_template;
+    eyes_closed = 0;
     data_fd2_ui_menu_cursor_idx = DIALOG_CHOICE_YES;
-    pace_counter    = (int)fd2_advance_rng_state() % (int)PORTRAIT_EYE_OPEN_RANDOM_STEPS + PORTRAIT_EYE_OPEN_BASE_STEPS;
-    yes_no_box_addr = (uint32)data_fd2_graphics_work_area_ptr + PIXEL_ADDR(WORK_AREA_SCREEN_OFFSET, WORK_AREA_PITCH, 248, 168);
-    memmove((void *)data_fd2_ui_slide_composed_target_buf_ptr,
-            (void *)SCREEN_BASE, SCREEN_SIZE);
-    corner_state[2] = 0;
-    corner_state[3] = 0;
+    blink_countdown = (int)fd2_advance_rng_state() % (int)PORTRAIT_EYE_OPEN_RANDOM_STEPS
+                    + PORTRAIT_EYE_OPEN_BASE_STEPS;
+    box_base = data_fd2_graphics_work_area_ptr
+             + PIXEL_ADDR(WORK_AREA_SCREEN_OFFSET, WORK_AREA_PITCH, 248, 168);
+    memmove(data_fd2_ui_slide_composed_target_buf_ptr, (void *)SCREEN_BASE, SCREEN_SIZE);
+    box_shift[0] = 0;
+    box_shift[1] = 0;
 
-    for (row = 0; row < (int)SCREEN_HEIGHT; row++) {
-        memmove((void *)((uint32)(row - 4) * WORK_AREA_PITCH
-                         + (uint32)data_fd2_graphics_work_area_ptr + (WORK_AREA_VIEW_OFFSET - 4)),
-                (void *)((uint32)row * 0x140
-                         + (uint32)data_fd2_ui_slide_composed_target_buf_ptr),
+    /* The whole screen copy into the work area: screen row i is work area
+     * row i - 4 of the battle view, from 4 bytes left of it. */
+    for (i = 0; i < (int)SCREEN_HEIGHT; i++) {
+        memmove(data_fd2_graphics_work_area_ptr + (WORK_AREA_VIEW_OFFSET - 4)
+                    + (i - 4) * WORK_AREA_PITCH,
+                data_fd2_ui_slide_composed_target_buf_ptr + i * SCREEN_PITCH,
                 SCREEN_WIDTH);
     }
 
-    if ((uint32)BATTLE_TILE_MAP_DIALOG_ONLY < (uint32)data_fd2_battle_tile_map_ptr) { /* unsigned: JBE at 0x19A10, 0x19B5D */
+    /* The constant is cast so that the compare is unsigned (JBE at 0x19A10;
+     * also 0x19B5D and 0x19C52 below). */
+    if ((uint32)data_fd2_battle_tile_map_ptr > (uint32)BATTLE_TILE_MAP_DIALOG_ONLY) {
         fd2_tick_chapter_palette_animation();
         fd2_composite_battle_tile_map(
-            (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
-            data_fd2_battle_view_window_origin_x,
-            data_fd2_battle_view_window_origin_y);
+            (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH,
+            BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
+            data_fd2_battle_view_window_origin_x, data_fd2_battle_view_window_origin_y);
         fd2_composite_all_chars_overlay();
     }
 
+    /* Opening: the boxes move apart, 4 frames with no wait between them. */
     for (frame = 0; frame < 4; frame++) {
-        corner_state[2] -= 4;
-        corner_state[3] += 4;
+        box_shift[0] -= 4;
+        box_shift[1] += 4;
 
+        /* Dialog band (screen rows 0x70.., from column WIDE_PANEL_MARGIN)
+         * back from the screen copy. */
         for (i = 0; i < (int)DIALOG_BAND_HEIGHT; i++) {
-            memmove((void *)((uint32)data_fd2_graphics_work_area_ptr + (WORK_AREA_VIEW_OFFSET + 1)
-                             + (uint32)(i + 0x6C) * WORK_AREA_PITCH),
-                    (void *)((uint32)data_fd2_ui_slide_composed_target_buf_ptr
-                             + (uint32)i * 0x140 + PIXEL_ADDR(0, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x70)),
+            memmove(data_fd2_graphics_work_area_ptr + (WORK_AREA_VIEW_OFFSET + 1)
+                        + (i + 0x6C) * WORK_AREA_PITCH,
+                    data_fd2_ui_slide_composed_target_buf_ptr
+                        + PIXEL_ADDR(0, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x70)
+                        + i * SCREEN_PITCH,
                     WIDE_PANEL_WIDTH);
         }
 
         for (i = 0; i < (int)DIALOG_CHOICE_COUNT; i++) {
-            fd2_blit_sprite_with_stride_setup(
-                (uint32)corner_state[i + 2] + yes_no_box_addr,
-                *(uint32 *)((uint32)data_fd2_menu_dialog_box_sprite_sheet_ptr
-                            + (uint32)corner_state[i] * 0xC)
-                    + (uint32)data_fd2_menu_dialog_box_sprite_sheet_ptr,
-                WORK_AREA_PITCH);
+            /* Frame 0 of the group: entry group * 3 of the offset table at
+             * the start of the sheet. The sheet address is added in a
+             * second statement (MOV / ADD at 0x19AA2-0x19AA5). */
+            sprite = *(int32 *)(data_fd2_menu_dialog_box_sprite_sheet_ptr
+                                + box_sprite.group[i] * 0xC);
+            sprite += (int32)data_fd2_menu_dialog_box_sprite_sheet_ptr;
+            fd2_blit_sprite_with_stride_setup((uint32)(box_shift[i] + box_base),
+                                              (uint32)sprite, WORK_AREA_PITCH);
         }
 
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
@@ -998,9 +1011,10 @@ int /* enum dialog_prompt_result */ fd2_dialog_yes_no_prompt_loop(void)
         while (fd2_check_keyboard_buffer_nonempty() == 0) {
             fd2_update_palette_cycle_anim();
 
-            tick_diff = (int)(int16)BIOS_TICK_WORD
-                      - (int)data_fd2_dialog_blink_phase_oscillator_tick_latch;
-            if (tick_diff < 2 && tick_diff >= 0) {
+            /* One step every 2 ticks; also when the tick word is behind the latch. */
+            elapsed_ticks = (int)(int16)BIOS_TICK_WORD
+                          - (int)data_fd2_dialog_blink_phase_oscillator_tick_latch;
+            if (elapsed_ticks < 2 && elapsed_ticks >= 0) {
                 continue;
             }
 
@@ -1008,78 +1022,92 @@ int /* enum dialog_prompt_result */ fd2_dialog_yes_no_prompt_loop(void)
             if (data_fd2_dialog_blink_phase_oscillator == 4) {
                 data_fd2_dialog_blink_phase_oscillator = 0;
             }
-            data_fd2_dialog_blink_phase_oscillator_tick_latch =
-                (uint32)(int16)BIOS_TICK_WORD;
+            data_fd2_dialog_blink_phase_oscillator_tick_latch = (uint32)(int16)BIOS_TICK_WORD;
 
-            if ((uint32)BATTLE_TILE_MAP_DIALOG_ONLY < (uint32)data_fd2_battle_tile_map_ptr) { /* unsigned: JBE at 0x19A10, 0x19B5D */
+            if ((uint32)data_fd2_battle_tile_map_ptr > (uint32)BATTLE_TILE_MAP_DIALOG_ONLY) {
                 fd2_tick_chapter_palette_animation();
                 fd2_composite_battle_tile_map(
-                    (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH,
-                    BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS, data_fd2_battle_view_window_origin_x,
-                    data_fd2_battle_view_window_origin_y);
+                    (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
+                    WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
+                    data_fd2_battle_view_window_origin_x, data_fd2_battle_view_window_origin_y);
                 fd2_composite_all_chars_overlay();
             }
 
-            if (char_phase != 0) {
-                glyph_src = data_fd2_portrait_sprite_buf_ptr
-                          + *data_fd2_portrait_sprite_buf_ptr;
-                dst = (uint32)data_fd2_ui_slide_composed_target_buf_ptr
-                    + data_fd2_dialog_active_portrait_blit_offset;
-                if (data_fd2_battle_tile_map_ptr == 0) {
-                    fd2_dialog_sprite_blit_normal(dst, (uint32)glyph_src, SCREEN_PITCH);
+            /* Eye blink of the portrait in the screen copy. The target is
+             * written as pointer arithmetic inside each call: it is then
+             * computed in each branch, as at 0x19BB3, 0x19BCC, 0x19C19 and
+             * 0x19C32. */
+            if (eyes_closed != 0) {
+                /* Eyes open again: frame 0, located with the low byte of its
+                 * table entry only (MOVZX at 0x19B9F). */
+                portrait_frame = data_fd2_portrait_sprite_buf_ptr
+                               + *data_fd2_portrait_sprite_buf_ptr;
+                if (data_fd2_battle_tile_map_ptr != 0) {
+                    fd2_dialog_sprite_blit_mirrored(
+                        (uint32)(data_fd2_ui_slide_composed_target_buf_ptr
+                                 + data_fd2_dialog_active_portrait_blit_offset),
+                        (uint32)portrait_frame, SCREEN_PITCH);
                 } else {
-                    fd2_dialog_sprite_blit_mirrored(dst, (uint32)glyph_src,
-                                                    SCREEN_PITCH);
+                    fd2_dialog_sprite_blit_normal(
+                        (uint32)(data_fd2_ui_slide_composed_target_buf_ptr
+                                 + data_fd2_dialog_active_portrait_blit_offset),
+                        (uint32)portrait_frame, SCREEN_PITCH);
                 }
-                pace_counter = (int)fd2_advance_rng_state() % (int)PORTRAIT_EYE_OPEN_RANDOM_STEPS + PROMPT_EYE_REOPEN_BASE_STEPS;
-                char_phase = 0;
-            } else {
-                if (pace_counter == 0) {
-                    glyph_src = data_fd2_portrait_sprite_buf_ptr
-                              + *(int *)(data_fd2_portrait_sprite_buf_ptr + 0xC);
-                    dst = (uint32)data_fd2_ui_slide_composed_target_buf_ptr
-                        + data_fd2_dialog_active_portrait_blit_offset;
-                    if (data_fd2_battle_tile_map_ptr == 0) {
-                        fd2_dialog_sprite_blit_normal(dst, (uint32)glyph_src,
-                                                      SCREEN_PITCH);
-                    } else {
-                        fd2_dialog_sprite_blit_mirrored(dst, (uint32)glyph_src,
-                                                        SCREEN_PITCH);
-                    }
-                    char_phase = 1;
+                blink_countdown = (int)fd2_advance_rng_state() % (int)PORTRAIT_EYE_OPEN_RANDOM_STEPS
+                                + PROMPT_EYE_REOPEN_BASE_STEPS;
+                eyes_closed = 0;
+            } else if (blink_countdown-- == 0) {
+                /* Eyes closed: frame 3, the dword entry at +0xC. */
+                portrait_frame = data_fd2_portrait_sprite_buf_ptr
+                               + *(int32 *)(data_fd2_portrait_sprite_buf_ptr + 0xC);
+                if (data_fd2_battle_tile_map_ptr != 0) {
+                    fd2_dialog_sprite_blit_mirrored(
+                        (uint32)(data_fd2_ui_slide_composed_target_buf_ptr
+                                 + data_fd2_dialog_active_portrait_blit_offset),
+                        (uint32)portrait_frame, SCREEN_PITCH);
+                } else {
+                    fd2_dialog_sprite_blit_normal(
+                        (uint32)(data_fd2_ui_slide_composed_target_buf_ptr
+                                 + data_fd2_dialog_active_portrait_blit_offset),
+                        (uint32)portrait_frame, SCREEN_PITCH);
                 }
-                pace_counter--;
+                eyes_closed = 1;
             }
 
-            if ((uint32)data_fd2_battle_tile_map_ptr < BATTLE_TILE_MAP_DIALOG_ONLY + 1) {
-                for (i = 0; i < (int)SCREEN_HEIGHT; i++) {
-                    memmove((void *)((uint32)data_fd2_graphics_work_area_ptr
-                                     + (WORK_AREA_VIEW_OFFSET - 4) + (uint32)(i - 4) * WORK_AREA_PITCH),
-                            (void *)((uint32)data_fd2_ui_slide_composed_target_buf_ptr
-                                     + (uint32)i * 0x140),
-                            SCREEN_WIDTH);
+            /* Screen copy back into the work area: only the dialog band over
+             * a battle scene, the whole screen otherwise. */
+            if ((uint32)data_fd2_battle_tile_map_ptr > (uint32)BATTLE_TILE_MAP_DIALOG_ONLY) {
+                for (i = 0; i < (int)DIALOG_BAND_HEIGHT; i++) {
+                    memmove(data_fd2_graphics_work_area_ptr + (WORK_AREA_VIEW_OFFSET + 1)
+                                + (i + 0x6C) * WORK_AREA_PITCH,
+                            data_fd2_ui_slide_composed_target_buf_ptr
+                                + PIXEL_ADDR(0, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x70)
+                                + i * SCREEN_PITCH,
+                            WIDE_PANEL_WIDTH);
                 }
             } else {
-                for (i = 0; i < (int)DIALOG_BAND_HEIGHT; i++) {
-                    memmove((void *)((uint32)data_fd2_graphics_work_area_ptr
-                                     + (WORK_AREA_VIEW_OFFSET + 1) + (uint32)(i + 0x6C) * WORK_AREA_PITCH),
-                            (void *)((uint32)data_fd2_ui_slide_composed_target_buf_ptr
-                                     + (uint32)i * 0x140 + PIXEL_ADDR(0, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x70)),
-                            WIDE_PANEL_WIDTH);
+                for (i = 0; i < (int)SCREEN_HEIGHT; i++) {
+                    memmove(data_fd2_graphics_work_area_ptr + (WORK_AREA_VIEW_OFFSET - 4)
+                                + (i - 4) * WORK_AREA_PITCH,
+                            data_fd2_ui_slide_composed_target_buf_ptr + i * SCREEN_PITCH,
+                            SCREEN_WIDTH);
                 }
             }
 
             for (i = 0; i < (int)DIALOG_CHOICE_COUNT; i++) {
-                selector = corner_state[i] * 3;
-                if ((uint32)i == data_fd2_ui_menu_cursor_idx) {
-                    selector += data_fd2_dialog_blink_phase_oscillator / 2; /* signed division: 0x19D23-0x19D2A */
+                /* Sprite group * 3 + frame; the chosen box alternates
+                 * between frames 0 and 1. Loaded, then multiplied
+                 * (0x19D0A-0x19D14); the oscillator is halved as a signed
+                 * value (0x19D23-0x19D2A). */
+                sprite_idx = box_sprite.group[i];
+                sprite_idx *= 3;
+                if (i == data_fd2_ui_menu_cursor_idx) {
+                    sprite_idx += data_fd2_dialog_blink_phase_oscillator / 2;
                 }
-                fd2_blit_sprite_with_stride_setup(
-                    (uint32)corner_state[i + 2] + yes_no_box_addr,
-                    *(uint32 *)((uint32)data_fd2_menu_dialog_box_sprite_sheet_ptr
-                                + (uint32)selector * 4)
-                        + (uint32)data_fd2_menu_dialog_box_sprite_sheet_ptr,
-                    WORK_AREA_PITCH);
+                sprite = ((int32 *)data_fd2_menu_dialog_box_sprite_sheet_ptr)[sprite_idx];
+                sprite += (int32)data_fd2_menu_dialog_box_sprite_sheet_ptr; /* 0x19CEA-0x19CED */
+                fd2_blit_sprite_with_stride_setup((uint32)(box_shift[i] + box_base),
+                                                  (uint32)sprite, WORK_AREA_PITCH);
             }
 
             fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
@@ -1090,26 +1118,29 @@ int /* enum dialog_prompt_result */ fd2_dialog_yes_no_prompt_loop(void)
         data_fd2_input_key_input_mode = BIOS_KBD_READ_EXTENDED_KEY;
         int386(INT_BIOS_KEYBOARD, (union REGS *)&data_fd2_input_last_key_pressed,
                      (union REGS *)&data_fd2_input_last_key_pressed);
-        if (data_fd2_input_key_input_mode == SCANCODE_KEYPAD_ENTER
-            || data_fd2_input_key_input_mode == SCANCODE_INSERT
-            || data_fd2_input_key_input_mode == SCANCODE_ENTER
-            || data_fd2_input_key_input_mode == SCANCODE_SPACE) {
-            break;
-        }
-        if (data_fd2_input_key_input_mode == SCANCODE_ESC
-            || data_fd2_input_key_input_mode == SCANCODE_DELETE) {
+        /* The scancode is compared from a local and the results are returned
+         * as (int): with the global compared directly and the enum constants
+         * returned uncast, WPP386 computes sprite_idx * 3 above in one
+         * instruction fewer than 0x19D0A-0x19D14. */
+        scancode = data_fd2_input_key_input_mode;
+        if (scancode == SCANCODE_KEYPAD_ENTER
+            || scancode == SCANCODE_INSERT
+            || scancode == SCANCODE_ENTER
+            || scancode == SCANCODE_SPACE) {
             data_fd2_dialog_blink_phase_oscillator = 0;
-            return DIALOG_PROMPT_CANCELLED;
+            return (int)DIALOG_PROMPT_CONFIRMED;
         }
-        if (data_fd2_input_key_input_mode == SCANCODE_LEFT) {
+        if (scancode == SCANCODE_ESC
+            || scancode == SCANCODE_DELETE) {
+            data_fd2_dialog_blink_phase_oscillator = 0;
+            return (int)DIALOG_PROMPT_CANCELLED;
+        }
+        if (scancode == SCANCODE_LEFT) {
             data_fd2_ui_menu_cursor_idx = DIALOG_CHOICE_YES;
-        } else if (data_fd2_input_key_input_mode == SCANCODE_RIGHT) {
+        } else if (scancode == SCANCODE_RIGHT) {
             data_fd2_ui_menu_cursor_idx = DIALOG_CHOICE_NO;
         }
     }
-
-    data_fd2_dialog_blink_phase_oscillator = 0;
-    return DIALOG_PROMPT_CONFIRMED;
 }
 
 /* ----------------------------------------------------------------
