@@ -10,34 +10,36 @@
 /* ----------------------------------------------------------------
  * fd2_set_bgm_track_with_fade @ 0x25977
  *
- * BGM track manager. No-op if track_id already matches the cached
- * last-set id (data_fd2_audio_bgm_last_set_track_id); otherwise
- * caches the new id and acts:
- *   - track_id == BGM_TRACK_STOP: stop with a 4s fade-out
- *     (AIL_set_sequence_volume vol=0, 4000ms) and return.
- *   - else, only if the MDI driver is present
- *     (data_fd2_audio_bgm_driver_available_flag != 0): stop any
- *     current sequence, load FDMUS.DAT[track_id] via
- *     fd2_load_dat_resource, DPMI-lock it, then init + start.
- *     Initial volume/fade:
- *       BGM disabled        -> vol 0,    fade 0   (muted)
- *       PROMOTION / REVIVE -> vol 0x7F, fade 0   (instant cues)
- *       other tracks        -> vol 0x7F, fade 2000ms (anchored
- *                              by a prior vol 0, fade 0)
- *     Finally set the AIL loop count to loop_count.
+ * Change the background music to FDMUS.DAT resource track_id, played
+ * loop_count times (passed to AIL_set_sequence_loop_count as it is).
  *
- * loop_count is passed straight to AIL_set_sequence_loop_count
- * (0 = loop indefinitely per AIL convention).
+ * Nothing happens when track_id equals the track set last,
+ * data_fd2_audio_bgm_last_set_track_id. That variable is a byte, so
+ * BGM_TRACK_STOP is remembered as 0xFF and never equals the 32-bit
+ * argument again: every call with BGM_TRACK_STOP runs.
+ *
+ * BGM_TRACK_STOP fades the current sequence out over 4000 ms and
+ * returns. Any other track does nothing more when no music driver is
+ * present (data_fd2_audio_bgm_driver_available_flag is 0); otherwise
+ * the current sequence is stopped if one was loaded, the track is
+ * loaded in its place, locked in memory (VMM_lock), and started. Its
+ * volume depends on data_fd2_audio_bgm_enabled_flag:
+ *
+ *   music off                           volume 0 at once
+ *   BGM_TRACK_PROMOTION, BGM_TRACK_REVIVE
+ *                                       BGM_VOLUME_FULL at once
+ *   any other track                     volume 0 at once, then a fade
+ *                                       to BGM_VOLUME_FULL over 2000 ms
  * ---------------------------------------------------------------- */
 void fd2_set_bgm_track_with_fade(uint32 /* enum bgm_track */ track_id,
                                   uint32 loop_count)
 {
-    if ((uint32)data_fd2_audio_bgm_last_set_track_id == track_id)
+    if (data_fd2_audio_bgm_last_set_track_id == track_id)
         return;
 
     data_fd2_audio_bgm_last_set_track_id = (uint8)track_id;
 
-    if (track_id == BGM_TRACK_STOP) {
+    if (track_id == (uint32)BGM_TRACK_STOP) {
         AIL_set_sequence_volume(
             data_fd2_audio_bgm_sequence_handle, 0, 4000);
         return;
@@ -50,36 +52,42 @@ void fd2_set_bgm_track_with_fade(uint32 /* enum bgm_track */ track_id,
             data_fd2_audio_bgm_sequence_handle);
     }
 
-    data_fd2_audio_bgm_sequence_data_buf_ptr =
-        (uint8 *)fd2_load_dat_resource(
-            (uint32)data_fd2_string_resource_filename_fdmus_dat,
-            (uint32)data_fd2_audio_bgm_sequence_data_buf_ptr,
-            track_id);
-    VMM_lock(
-        data_fd2_audio_bgm_sequence_data_buf_ptr,
-        data_fd2_resource_last_loaded_resource_size);
-    AIL_init_sequence(
-        data_fd2_audio_bgm_sequence_handle,
-        (uint32)data_fd2_audio_bgm_sequence_data_buf_ptr, 0);
-    AIL_start_sequence(
-        data_fd2_audio_bgm_sequence_handle);
-
-    if (data_fd2_audio_bgm_enabled_flag == 0) {
-        AIL_set_sequence_volume(
-            data_fd2_audio_bgm_sequence_handle, 0, 0);
-    } else if (track_id == BGM_TRACK_PROMOTION || track_id == BGM_TRACK_REVIVE) {
-        AIL_set_sequence_volume(
-            data_fd2_audio_bgm_sequence_handle, BGM_VOLUME_FULL, 0);
-    } else {
-        AIL_set_sequence_volume(
-            data_fd2_audio_bgm_sequence_handle, 0, 0);
-        AIL_set_sequence_volume(
+    /* The original tests for BGM_TRACK_STOP a second time here
+     * (0x259E0); it cannot be true any more. */
+    if (track_id != (uint32)BGM_TRACK_STOP) {
+        data_fd2_audio_bgm_sequence_data_buf_ptr =
+            (uint8 *)fd2_load_dat_resource(
+                (uint32)data_fd2_string_resource_filename_fdmus_dat,
+                (uint32)data_fd2_audio_bgm_sequence_data_buf_ptr,
+                track_id);
+        VMM_lock(
+            data_fd2_audio_bgm_sequence_data_buf_ptr,
+            data_fd2_resource_last_loaded_resource_size);
+        AIL_init_sequence(
             data_fd2_audio_bgm_sequence_handle,
-            BGM_VOLUME_FULL, 2000);
-    }
+            (uint32)data_fd2_audio_bgm_sequence_data_buf_ptr, 0);
+        AIL_start_sequence(
+            data_fd2_audio_bgm_sequence_handle);
 
-    AIL_set_sequence_loop_count(
-        data_fd2_audio_bgm_sequence_handle, loop_count);
+        if (data_fd2_audio_bgm_enabled_flag) {
+            if (track_id != BGM_TRACK_PROMOTION && track_id != BGM_TRACK_REVIVE) {
+                AIL_set_sequence_volume(
+                    data_fd2_audio_bgm_sequence_handle, 0, 0);
+                AIL_set_sequence_volume(
+                    data_fd2_audio_bgm_sequence_handle,
+                    BGM_VOLUME_FULL, 2000);
+            } else {
+                AIL_set_sequence_volume(
+                    data_fd2_audio_bgm_sequence_handle, BGM_VOLUME_FULL, 0);
+            }
+        } else {
+            AIL_set_sequence_volume(
+                data_fd2_audio_bgm_sequence_handle, 0, 0);
+        }
+
+        AIL_set_sequence_loop_count(
+            data_fd2_audio_bgm_sequence_handle, loop_count);
+    }
 }
 
 /* ----------------------------------------------------------------

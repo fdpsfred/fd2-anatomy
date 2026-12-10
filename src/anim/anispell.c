@@ -15,84 +15,85 @@
 #include <stdio.h>
 
 /* ----------------------------------------------------------------
- * fd2_play_ani_file_animation_sequence @ 0x20421  (4 callers)
+ * fd2_play_ani_file_animation_sequence @ 0x20421
  *
- * Plays a multi-frame ANI.DAT animation onto the VGA frame buffer
- * (0xA0000, mode 13h) through the shared ANI decoder.
+ * Play animation anim_idx of ANI.DAT straight onto the screen.
  *
- * Params:
- *   anim_idx        = animation index. Its TOC entry sits at file
- *                     offset anim_idx*4 + 6 in ANI.DAT.
- *   per_frame_delay = per-frame wait in BIOS ticks (~55ms each).
- *   skip_on_key_flag= if non-zero, the loop polls the keyboard buffer
- *                     and breaks early on any keystroke.
+ * ANI.DAT is laid out like the DAT files: a table of 32-bit file
+ * offsets at DAT_OFFSET_TABLE_POS, entry anim_idx being where the
+ * animation starts. An animation is an ani_stream_header (frame_count
+ * frames) followed by the frames, each an ANI_FRAME_HEADER_SIZE-byte
+ * header (+0 uint16 size of the frame's data, +2 uint16 number of
+ * chunks to decode) and its data. The decoder
+ * (fd2_ani_decoder_set_target_buffer, called once before the first
+ * frame, and fd2_ani_decoder_decode_frame_bytes per frame) draws at
+ * SCREEN_BASE and keeps its palette in a buffer allocated here.
  *
- * ANI.DAT layout: a 6-byte prefix, then a u32 absolute-offset TOC from
- * file offset 6 (entry i at 6+i*4). Each animation stream begins with an
- * 0xAD-byte ani_stream_header whose frame_count is the frame count; each frame is an
- * 8-byte header ([0]=raw byte count, [2]=decoded chunk count) followed by
- * the raw frame bytes.
+ * After each frame the function waits per_frame_delay milliseconds
+ * (delay). With skip_on_key not 0 a pending key then ends the
+ * animation; the key is not read. Otherwise the keyboard buffer is
+ * cleared before the next frame, as it is once at the start.
  *
- * anim_idx == ANI_TITLE_MENU_REVEAL (the animation before the title main menu) also loads FDOTHER.DAT[0x4E] as
- * a chime SFX, fires it on frame 0, and stops + frees it on exit.
+ * ANI_TITLE_MENU_REVEAL has a sound: FDOTHER_ANI_1_SFX_BANK is loaded,
+ * its sample 0 is started with the first frame, and at the end the
+ * sound is stopped (SFX_STOP) and the bank freed.
  *
- * The original's tail is a JMP into the shared __CHK epilogue at 0x19518
- * (ADD ESP / POP regs / RET); emitted here as a plain return. See
- * emit_issues.json.
+ * The file is not checked for having opened, nor the buffers for
+ * having been allocated.
  * ---------------------------------------------------------------- */
 void fd2_play_ani_file_animation_sequence(uint32 /* enum ani_animation */ anim_idx,
                                           uint32 per_frame_delay,
-                                          uint32 skip_on_key_flag)
+                                          uint32 skip_on_key)
 {
-    uint32  sfx_buf;
-    void   *scratch;
-    void   *backbuf;
+    uint32  sfx_bank;
+    void   *palette;
+    void   *frame_data;
     FILE *fp;
     int16   frame_count;
-    int     frame_iter;
+    int     frame;
     uint8   frame_header[ANI_FRAME_HEADER_SIZE];
-    uint16  frame_data_size;
-    uint16  frame_decoded_size;
 
-    sfx_buf = 0;
+    sfx_bank = 0;
     fd2_clear_keyboard_buffer();
     if (anim_idx == ANI_TITLE_MENU_REVEAL) {
-        sfx_buf = fd2_load_dat_resource(
+        sfx_bank = fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat, 0, FDOTHER_ANI_1_SFX_BANK);
     }
 
-    scratch = malloc(VGA_DAC_ENTRY_COUNT * sizeof(vga_dac_color));
-    backbuf = malloc(SCREEN_SIZE);
-    fd2_ani_decoder_set_target_buffer(SCREEN_SIZE, SCREEN_BASE, (uint32)scratch);
+    palette = malloc(VGA_DAC_ENTRY_COUNT * sizeof(vga_dac_color));
+    frame_data = malloc(SCREEN_SIZE);
+    fd2_ani_decoder_set_target_buffer(SCREEN_SIZE, SCREEN_BASE, (uint32)palette);
 
+    /* frame_data first holds the two table entries, then the stream
+     * header, then each frame's data. */
     fp = fopen("ANI.DAT", "rb");
     fseek(fp, (long)(anim_idx * 4 + DAT_OFFSET_TABLE_POS), SEEK_SET);
-    fread(backbuf, 1, 2 * sizeof(uint32), fp);
-    fseek(fp, (long)*(uint32 *)backbuf, SEEK_SET);
-    fread(backbuf, 1, ANI_STREAM_HEADER_SIZE, fp);
-    frame_count = ((ani_stream_header *)backbuf)->frame_count;
+    fread(frame_data, 1, 2 * sizeof(uint32), fp);
+    fseek(fp, (long)*(uint32 *)frame_data, SEEK_SET);
+    fread(frame_data, 1, ANI_STREAM_HEADER_SIZE, fp);
+    frame_count = ((ani_stream_header *)frame_data)->frame_count;
 
-    for (frame_iter = 0; frame_iter < (int)frame_count; frame_iter++) {
+    for (frame = 0; frame < (int)frame_count; frame++) {
+        /* The two header words are read where they are used, as the
+         * original does (0x2051B, 0x2052D). */
         fread(frame_header, 1, ANI_FRAME_HEADER_SIZE, fp);
-        frame_data_size = *(uint16 *)frame_header;
-        frame_decoded_size = *(uint16 *)(frame_header + 2);
-        fread(backbuf, 1, (uint32)frame_data_size, fp);
-        fd2_ani_decoder_decode_frame_bytes(frame_decoded_size, (uint32)backbuf);
-        if (anim_idx == ANI_TITLE_MENU_REVEAL && frame_iter == 0) {
-            fd2_play_sfx_with_handle(sfx_buf, 0, 1);
+        fread(frame_data, 1, *(uint16 *)frame_header, fp);
+        fd2_ani_decoder_decode_frame_bytes(*(uint16 *)(frame_header + 2), (uint32)frame_data);
+        if (anim_idx == ANI_TITLE_MENU_REVEAL && frame == 0) {
+            fd2_play_sfx_with_handle(sfx_bank, 0, 1);
         }
         delay(per_frame_delay);
-        if (skip_on_key_flag != 0) {
+        if (skip_on_key != 0) {
             if (fd2_check_keyboard_buffer_nonempty()) break;
         }
         fd2_clear_keyboard_buffer();
     }
 
-    free(scratch);
-    free(backbuf);
-    if (sfx_buf != 0) {
-        fd2_play_sfx_with_handle(sfx_buf, SFX_STOP, 1);
-        free((void *)sfx_buf);
+    free(palette);
+    free(frame_data);
+    if (sfx_bank != 0) {
+        fd2_play_sfx_with_handle(sfx_bank, SFX_STOP, 1);
+        free((void *)sfx_bank);
     }
     fclose(fp);
 }

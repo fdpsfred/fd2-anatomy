@@ -594,7 +594,7 @@ void fd2_animate_bg_zoom_transition_out(uint32 char_unit_id, uint32 char_figani,
 void fd2_play_class_promotion_cinematic(uint32 promoting_char_idx, uint32 target_class_id);
 void fd2_cycle_sprite_anim_with_bg_frames(anim_sheet *pose_sheet, uint8 *composite, int32 frame_total);
 void fd2_play_ani_file_animation_sequence(uint32 /* enum ani_animation */ anim_idx, uint32 per_frame_delay,
-                                          uint32 skip_on_key_flag);
+                                          uint32 skip_on_key);
 void fd2_play_spell_cast_sequence(uint32 ci, uint32 si, uint32 nt, uint32 tb);
 
 /* ---- src/anim/anisummn.c ---- */
