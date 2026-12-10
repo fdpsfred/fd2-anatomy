@@ -44,28 +44,37 @@
     var EAX:4 | /uint | loop_iter
     var EAX:4 | /uint | char_race
 00010c49 | 0x7 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_noop_stub_c49(void)
-00010c50 | 0x3c1 | __cdecl | USER_DEFINED | 0x7fffffff | - | - | void __cdecl fd2_init_runtime_char_for_battle(uint char_field_idx, uint fdicon_fp)
-    var EAX:4 | /uint | field_or_data_offset
-    var EAX:4 | /uint | level_uint
-    var EAX:4 | /uint | abs_dx_or_DX_total
-    var EAX:4 | /uint | abs_dy
-    var EAX:4 | /uint | char_id_uint
-    var EAX:4 | /uint | pBase_or_enemy
-    var EAX:4 | /uint | pGrowth
-    var EBX:4 | /uint | pSlot
-    var EBX:4 | /uint | loop_iter_or_AP_total
-    var EDI:4 | /uint | delta_x
-    var HASH:5f2e2722df:1 | /byte | char_id
-    var HASH:5f338c37e3:2 | /ushort | base_DX
-    var HASH:5f43afb2f9:2 | /ushort | base_AP
-    var HASH:5f51c61e68:1 | /byte | level
-    var HASH:5f8f3aae69:1 | /byte | team
-    var HASH:5fb50500ce:2 | /ushort | base_DP
-    var Stack[-0x14]:4 | /uint | best_taxi_dist
-    var Stack[-0x1c]:4 | /uint | spawn_y
-    var Stack[-0x24]:4 | /uint | spawn_x
-    var Stack[-0x30]:2 | /ushort | total_HP
-    var Stack[-0x34]:4 | /uint | total_MP
+00010c50 | 0x3c1 | __cdecl | USER_DEFINED | 0x7fffffff | - | - | void __cdecl fd2_init_runtime_char_for_battle(uint spawn_idx, uint fdicon_fp)
+    var AX:2 | /undefined2 | level_u16
+    var EAX:4 | /undefined4 | abs_dx
+    var EAX:4 | /undefined4 | abs_dy
+    var EAX:4 | /undefined4 | char_id
+    var EAX:4 | /undefined4 | enemy
+    var EAX:4 | /undefined4 | base
+    var EAX:4 | /undefined4 | growth
+    var EAX:4 | /int | sprite_slot
+    var EAX:4 | /int | i
+    var EBP:4 | /undefined4 | delta_y
+    var EBX:4 | /undefined4 | unit
+    var EBX:4 | /undefined4 | x
+    var EDI:4 | /undefined4 | delta_x
+    var ESI:4 | /undefined4 | y
+    var HASH:279f5ca7e4e0:1 | /byte | spawn_y_low
+    var HASH:279fbc7893d3:1 | /byte | spawn_x_low
+    var HASH:3f19760496:4 | /undefined4 | battle_setup
+    var HASH:5f095d6b11:2 | /ushort | ap
+    var HASH:5f53419e4f:1 | /undefined1 | level
+    var HASH:5f8f3aae69:1 | /undefined1 | team
+    var HASH:5f9a715ef7:2 | /ushort | dp
+    var HASH:5fe6e8f6ce:2 | /ushort | dx
+    var HASH:5fec98eacf:1 | /undefined1 | record_char_id
+    var HASH:7ff056b2a4a:1 | /byte | wanted_x
+    var HASH:7ff7a8a16fd:1 | /byte | wanted_y
+    var Stack[-0x14]:4 | /int | nearest
+    var Stack[-0x1c]:4 | /int | spawn_y
+    var Stack[-0x24]:4 | /int | spawn_x
+    var Stack[-0x30]:4 | /int | hp
+    var Stack[-0x34]:4 | /int | mp
 00011011 | 0x8 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_noop_stub_1011(void)
 00011019 | 0x1a1 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_load_portrait_to_cache(uint param_1, uint param_2)
     var EAX:4 | /uint | iter_or_size
@@ -441,29 +450,43 @@
     var EDX:4 | /uint | pTile_byte
     var ESI:4 | /uint | match_count
     var Stack[-0xc]:4 | /uint | y_iter
-00014b78 | 0x378 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_ai_walk_to_target_tile(int target_x, int target_y, int char_idx, int ctx)
-    var AL:1 | /byte | path_step_count_byte
-    var EAX:4 | /uint | walk_x
-    var EAX:4 | /uint | walk_y
-    var EAX:4 | /uint | n_unmarked_tiles
-    var EAX:4 | /uint | pMove_cost_table
-    var EAX:4 | /uint | pPath_buffer
-    var EAX:4 | /uint | pTile_pos_buffer
-    var EAX:4 | /uint | tmp_ecx_a
-    var EAX:4 | /uint | alloc_or_init_ret
-    var EAX:4 | /uint | delta_x
-    var EAX:4 | /uint | taxi_dist
-    var EAX:4 | /uint | delta_y
-    var EAX:4 | /uint | abs_dy
-    var EBX:4 | /uint | pChar
-    var EDI:4 | /uint | tile_iter_or_steps
-    var ESI:4 | /uint | step_count_or_tile_x
-    var HASH:5f760481aa:1 | /byte | movement_range
-    var HASH:5fe2729d09:1 | /byte | step_dir
-    var Stack[-0x14]:4 | /uint | best_taxi_dist
+00014b78 | 0x378 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_ai_walk_to_target_tile(uint target_x, uint target_y, uint char_idx, uint team_selector)
+    var AL:1 | /undefined1 | first_steps_low
+    var AL:1 | /byte | long_path_low
+    var EAX:4 | /undefined4 | start_x_u32
+    var EAX:4 | /undefined4 | start_y_u32
+    var EAX:4 | /int | is_flying
+    var EAX:4 | /byte * | cost_table
+    var EAX:4 | /byte * | path
+    var EAX:4 | /fd2/battle/tile_pos * | candidates
+    var EAX:4 | /int | count
+    var EAX:4 | /undefined4 | dx
+    var EAX:4 | /undefined4 | distance
+    var EAX:4 | /undefined4 | dy
+    var EAX:4 | /undefined4 | abs_dy
+    var EAX:4 | /int | abs_dx
+    var EAX:4 | /int | abs_dy_skew
+    var EAX:4 | /int | skew
+    var EAX:4 | /uint | walk_steps
+    var EBP:4 | /uint | walked
+    var EBX:4 | /undefined4 | unit
+    var EBX:4 | /uint | y
+    var EBX:4 | /uint | cand_y
+    var EDI:4 | /int | path_idx
+    var EDI:4 | /undefined4 | i
+    var ESI:4 | /undefined4 | cost_job
+    var ESI:4 | /uint | x
+    var ESI:4 | /uint | cand_x
+    var HASH:5f84b2ae4e:1 | /undefined1 | start_y
+    var HASH:5f9968d050:1 | /undefined1 | start_x
+    var HASH:5fdc8121d4:1 | /undefined1 | move_range
+    var HASH:5fe2729d09:1 | /undefined1 | direction
+    var Stack[-0x14]:4 | /int | best_distance
     var Stack[-0x18]:4 | /uint | best_y
     var Stack[-0x1c]:4 | /uint | best_x
-    var Stack[-0x24]:4 | /uint | best_diag_diff
+    var Stack[-0x24]:4 | /int | best_skew
+    var register:00000001:3 | /undefined3 | first_steps_high
+    var register:00000001:3 | /undefined3 | long_path_high
 00014ef0 | 0x165 | __cdecl | USER_DEFINED | 0x0 | - | - | undefined4 __cdecl fd2_attack_action_dispatch(uint param_1, uint param_2)
     var BL:1 | /byte | tie_break_flag
     var EAX:4 | /uint | frame_or_score_ret

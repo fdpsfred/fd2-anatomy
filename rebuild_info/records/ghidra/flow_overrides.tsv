@@ -1,1 +1,2 @@
 instr	func	override	reason	basis	judge
+00014eeb	fd2_ai_walk_to_target_tile	CALL_RETURN	JMP 0x11011 進入與 `fd2_init_runtime_char_for_battle` 共用的結尾片段 `fd2_noop_stub_1011`（ADD ESP,0x34、還原 EBP／EDI／ESI／EBX、RET），跳躍前 EAX 已放好回傳值；這個片段在 Ghidra 中是獨立的函式（見 no_src.tsv），保留 override 讓本函式的本體止於這個跳躍、反編譯結果以「呼叫片段後返回 EAX」呈現函式的結尾，與其他共用結尾片段的進入點一致	00014ee9,00014eeb,00011011-00011018	agent

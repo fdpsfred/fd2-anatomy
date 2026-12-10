@@ -338,85 +338,55 @@ Locals=0x4, 3 saved regs (no EBP). Callers (3):
 Name `fd2_noop_stub_c49` is historical (does cleanup, not nothing) but kept stable for xref locality.
 
 === 00010c50 [PLATE]
-fd2_init_runtime_char_for_battle(char_field_idx, fdicon_b24_fp) — initialize a NEW battle-runtime_char slot from chapter data (FDFIELD per-char record + FDICON.B24 portrait load).
+fd2_init_runtime_char_for_battle @ 0x10C50
 
-Different from `fd2_init_runtime_char_from_base_growth` (which is for menu/post-end recruits using growth tables only).
+Place the unit of one spawn record on the battle map: fill the next
+free record of the battle unit array from the record, load its
+sprites and count the unit.
 
-Caller: fd2_load_chapter_portraits_and_dump_tmp @ 0x10B4E (per-record match loop body; CALL @0x10BEE).
+spawn_idx selects chapter_battle_setup.spawn_records[spawn_idx] and
+the matching char_spawn_pos_table.positions[spawn_idx]; fdicon_fp is
+the open FDICON.B24 FILE *, only passed on to
+fd2_load_portrait_to_cache.
 
-Pipeline:
-  1. Read desired spawn position from _chapter_portrait_load_buffer + char_field_idx*6:
-       byte +2 = desired_x   byte +4 = desired_y
+Position. Every living unit already placed is marked on the tile map
+first (fd2_paint_threat_overlay_for_team, once with each selector
+value; the marks are cleared again once the position is chosen).
+While data_fd2_chapter_init_phase_flag is 0 the unit goes to the tile
+without BATTLE_TILE_FLAG_UNIT that is nearest to the wanted position
+by Manhattan distance; of equally near tiles the last one in row
+order wins, and tiles further than 0xFF are not taken. When no tile
+qualifies the position variables are never written and the unit gets
+whatever the stack held. With the flag set the unit goes to the
+wanted position whether or not a unit stands there.
 
-  2. Repaint threat overlay (clear team 0/1 paint).
+Stats. A char_id below UNIT_ID_BASE takes race, job, move range and
+the level-0 AP, DP, DX from its character_base entry and adds the
+minimum growth of its character_growth entry: growth * level for AP,
+DP and DX, growth * (level - 1) for HP and MP. A unit id takes its
+enemy_data entry: race, job and move range copied, HP, MP, AP, DP
+and DX each the per-level value times the level. The level comes
+from the spawn record in both cases; every result is truncated to
+16 bits.
 
-  3. If chapter_init_phase_flag == 0: nearest-available-tile search.
-       Scan _battle_tile_map: pick tile with attr_byte 6 bit 0x40 == 0 (walkable+unoccupied),
-       minimize taxi(|dx| + |dy|) from desired_x/y.
-       Selected (spawn_x, spawn_y) <- best.
-     Else: spawn_x/y = desired_x/y as-is.
+Inventory. item_ids[0] and item_ids[1] go to slots 0 and 1 as
+SLOT_EQUIPPED. When item_ids[0] is ITEM_ID_EMPTY, item_ids[1] goes
+to slot 0 instead and slot 1 becomes SLOT_EMPTY; the item_id byte of
+slot 1 is not written and keeps what the unit array held there.
+item_ids[2..7] go to slots 2..7, SLOT_EMPTY where the id is
+ITEM_ID_EMPTY.
 
-  4. Read per-char record from _tile_event_data_table at offset (char_field_idx * 0x1A + 0x83), record stride 0x1A:
-       record_ptr ESI = _tile_event_data_table + 0x83 + char_field_idx * 0x1A
-       ESI+0          -> bTeam
-       ESI+1          -> bChar_id (< 0x44 = player class, >= 0x44 = enemy class)
-       ESI+2          -> bAi_target_id (pAi_target_and_DX_block[0])
-       ESI+4          -> bLevel
-       ESI+5,+6       -> equipped slot: if ESI+5 == 0xFF then second-slot-only (mask 0x80), else dual slot (0x40 + 0x40)
-       ESI+7..ESI+0xC -> 6 inventory item IDs (-1 = empty slot)
-       ESI+0xD..ESI+0x10 -> spell bitmap (4 bytes; copy to runtime_char[+0x1A..+0x1D])
-       ESI+0x11..ESI+0x13 -> AI behavior overrides (runtime_char +0x34..+0x36: ai_class+flags / ai_aux / ai_target_pos)
-       ESI+0x16       -> bPickup_kind (runtime_char +0x31)
-       ESI+0x17,+0x18 -> wPickup_param ushort (runtime_char +0x32..+0x33)
-
-  5. Compute stats (HP / MP / AP / DP / DX, all ushort):
-     If bChar_id < 0x44 (player class):
-       base_ptr  = fd2_get_char_base_entry(bChar_id);
-       growth_p  = fd2_get_char_growth_entry(bChar_id);
-       HP = base[3]  + growth[6] * (level - 1)
-       MP = base[5]  + growth[8] * (level - 1)
-       AP = base[0x12] + growth[0] * level
-       DP = base[0x14] + growth[2] * level
-       DX = base[0x16] + growth[4] * level
-       bMove_range (+0x3B) = base[7]   // movement budget
-       runtime_char +0x1F..+0x20 = base[0..1]  (class category bytes)
-     Else (enemy class, bChar_id >= 0x44):
-       enemy_ptr = fd2_get_enemy_data_entry(bChar_id - 0x44);
-       HP = enemy_word[2] * level         // MOVZX word [enemy+2] * level
-       MP = enemy[4] * level              // MOVZX byte [enemy+4] * level
-       AP = enemy[5] * level              // MOVZX byte [enemy+5] * level (+0x37)
-       DP = enemy[6] * level              // MOVZX byte [enemy+6] * level (+0x39)
-       DX = enemy[7] * level              // MOVZX byte [enemy+7] * level (+0x3E)
-       bMove_range (+0x3B) = enemy[8]   // MOV byte [enemy+8]
-       runtime_char +0x1F..+0x20 = enemy[0..1]
-
-  6. Populate runtime_char slot at (party_member_count):
-       +0    bPos_x = spawn_x
-       +1    bPos_y = spawn_y
-       +2    pSprite_state[0] = fd2_load_portrait_to_cache(bChar_id, fdicon_b24_fp) return
-       +3..+5  pSprite_state[1..3] = 0 (facing=down, walk_anim_phase=0, anim_flags=0)
-       +6    bTeam
-       +7    bChar_id
-       +8    bChar_id (combat-byte copy)
-       +9    0
-       +A..+D  equip-slot encoding (per step 4 ESI+5/6)
-       +E..+19 6 inventory item IDs + flags
-       +1A..+1D spell bitmap
-       +1E   0
-       +21   bLevel
-       +22..+27 memset 0 (status flags)
-       +37..+3E AP/DP/DX/HP/MP (per step 5)
-       +3D   bAi_target_id (= ESI+2)
-       +3C   bExp_carry = 0 if team==2 (player), else 0xFF (enemy/NPC sentinel) -- EX XP carry, NOT an acted flag (acted = flags +0x05 bit7)
-       +40,+42  wHP_current = wHP_max = HP
-       +44,+46  wMP_current = wMP_max = MP
-
-  7. fd2_recalculate_combat_stats() — apply equipment-derived stat deltas.
-
-  8. party_member_count++.
+The record also supplies the team, the first four spell bitmap
+bytes (the fifth is cleared), the drop, the AI class with its two
+parameters and the AI tile event. Facing, walk phase, flags and the
+status turns start at 0; exp is 0 for TEAM_PLAYER and
+EXP_NON_PLAYER_UNIT for the others. form_id and char_id both get the
+record's char_id. fd2_recalculate_combat_stats then derives the
+equipment-dependent stats, and data_fd2_battle_runtime_char_count
+goes up by one.
 
 === 00011011 [PLATE]
-fd2_noop_stub_1011 — shared epilogue chunk. NOT a callable C function; Watcom-emitted cleanup tail entered via tail-JMP.
+fd2_noop_stub_1011 — shared epilogue chunk. NOT a callable C function; Watcom-emitted cleanup tail entered by fall-through or tail-JMP.
 
 Disasm (6 inst, 8 B):
   0x11011:  ADD ESP, 0x34
@@ -426,8 +396,9 @@ Disasm (6 inst, 8 B):
   0x11017:  POP EBX
   0x11018:  RET
 
-Locals=0x34, 4 saved regs. Caller (1):
-  fd2_ai_walk_to_target_tile @ 0x14B78
+Locals=0x34, 4 saved regs. Entered by:
+  fd2_init_runtime_char_for_battle @ 0x10C50 (falls through from 0x1100B)
+  fd2_ai_walk_to_target_tile @ 0x14B78 (JMP at 0x14EEB, EAX = return value)
 
 Name `fd2_noop_stub_1011` is historical (does cleanup, not nothing) but kept stable.
 
@@ -2160,51 +2131,41 @@ Body:
 Counterpart to fd2_mark_char_occupant_tiles_for_team — gathers the set of "free" tiles for movement reachability scans, AoE distribution, or animation scatter positions.
 
 === 00014b78 [PLATE]
-fd2_ai_walk_to_target_tile(target_x, target_y, char_idx, ctx) -> int (1 if walked, 0 if not)
+fd2_ai_walk_to_target_tile @ 0x14B78
 
-Execute AI character's walk along path toward (target_x, target_y). Handles
-unreachable target by finding closest approachable adjacent tile.
+Walk the unit char_idx as near to the tile (target_x, target_y) as
+its move range allows, playing the walk animation. Used by the AI
+and for the player's own move order.
 
-Note: register-based variadic stack signature — caller pushes 4 byte args
-(target_x, target_y, char_idx, ctx) but the function doesn't declare them
-formally; they're accessed via stack offsets.
+team_selector is the walker's side as the marking helpers take it:
+0 for a TEAM_ENEMY unit, non-zero otherwise (the AI passes the team
+whose turn it is, TEAM_ENEMY or TEAM_NPC; the player's move order
+passes 1). It is only passed on, to
+fd2_paint_threat_overlay_for_team (the other side's units block the
+path) and to fd2_mark_char_occupant_tiles_for_team (the tiles of the
+walker's own side cannot be the stopping tile).
 
-Setup: pull src_x, src_y, range_remaining (pCombat_aux_block[0x3b]),
-movement_class from char's runtime_char slot. Apply same class overrides as
-fd2_ai_seek_optimal_position: 0x13 if status_immunity, 1 if pChar_identity[8] == 0x1c.
-malloc 0x20 path buffer + 0x800 tile-pos buffer.
+The movement cost row is that of the unit's job, of 龍騎士 for a
+flying unit, and of 劍士 for 達克塞 whatever the first two say.
 
-Two-stage pathfinding:
-  Stage A — direct pathfind:
-    fd2_pathfind_to_destination(pMove_cost_table, src, range_remaining, path_buf,
-                                target, 0, _battle_tile_map, _tile_attribute_flags_buffer)
-    If returns 0xFF (unreachable) → Stage B.
-    Else target stands.
+1. A path to the target is searched with the unit's own move range.
+   When there is none, a second search runs with
+   AI_PATHFIND_EXTENDED_STEPS steps; if that one finds a path, the
+   path is followed from the unit's tile and its last tile inside
+   the unit's own movement range replaces the target (the target
+   stays when no tile of the path is in range).
+2. Of the tiles in the movement range that hold no unit of the
+   walker's side, the one with the smallest Manhattan distance to
+   the target is chosen; of equally near tiles the one with the
+   smallest ||dx| - |dy|| wins, and of those the first collected.
+   A tile further than 0xFF is never chosen; with no candidate the
+   target itself stays the destination.
+3. The path to the chosen tile is searched and walked with
+   fd2_walk_path_animation_loop.
 
-  Stage B — broader retry (class 0x1c) + furthest-passable scan:
-    fd2_pathfind_to_destination with range=0x1C and final_arg=1 (long-range mode).
-    If still 0xFF → target stands as-is and walk skipped.
-    Else: init floodfill from src, walk through path_buf step bytes (0=S, 1=W, 2=N, 3=E),
-    track the FURTHEST tile whose tile_map_entry.byte[7] != 0xff (walkable).
-    Replace target with that furthest tile.
-
-Then "best adjacent tile" pick:
-  obfuscate + paint_threat_overlay + init_movement_range_floodfill + mark_char_occupant
-  + fd2_collect_unmarked_tile_positions(buf) → n_candidates
-  Loop candidates: pick one with smallest taxi-distance to (target_x, target_y),
-  tiebreak on |dx - dy| (prefer straighter approach).
-
-Final pathfind & walk:
-  fd2_pathfind_to_destination(... chosen tile ..., 0, ...) → path_step_count
-  If step_count > 0: fd2_walk_path_animation_loop(char_idx, path_buf, step_count)
-    — animates the walk and updates char position; return value becomes 1.
-  Else return value is 0.
-
-Cleanup: free path_buf + tile_pos_buf. fd2_noop_stub_1011 tail.
-
-Callers: fd2_ai_advance_to_nearest_team_target, fd2_ai_seek_optimal_position,
-fd2_enemy_turn_action_dispatcher (cases 3, 5, 7, 9), fd2_execute_ai_physical_attack,
-fd2_field_command_menu_loop (player movement uses same walk routine).
+Returns 1 when the last search returned a step count other than 0
+and the walk ran, else 0. PATHFIND_UNREACHABLE is not told apart
+there: it is walked as a path of that many steps.
 
 === 00014ef0 [PLATE]
 fd2_attack_action_dispatch(caster_idx, ctx_flag) -> 1 if action executed, 0 if abort
