@@ -161,9 +161,11 @@ class Live(unittest.TestCase):
         after = ga.analyze(TEST / "live" / "facts_probe", src_root=self.wt / "src",
                            rec_dir=self.wt / "rebuild_info/records/ghidra")
         carry = lambda s: RN.word(old).sub(new, s)
-        key = lambda x: (x.scope, x.kind, carry(x.name), carry(x.detail))
+        # a detail names the declaration by its path: the worktree's src/ is the repository's, seen from elsewhere
+        here = self.wt.relative_to(REPO).as_posix() + "/"
+        key = lambda x: (x.scope, x.kind, carry(x.name), carry(x.detail).replace(here, ""))
         self.assertEqual(sorted(map(key, after.diffs)), sorted(map(key, before.diffs)))
-        self.assertEqual(after.errs, before.errs)
+        self.assertEqual([e.replace(here, "") for e in after.errs], before.errs)
 
     def test_rename_function_lists(self):
         func = "fd2_cursor_move_up"

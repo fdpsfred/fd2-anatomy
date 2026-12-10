@@ -24,7 +24,30 @@ import ghidra_sync as GS  # noqa: E402
 
 ga = GS.ga
 TEST = C.WORKSPACE / "rewrite_run" / "test" / "ghidra_sync"
-FUNC = "fd2_check_char_is_flying"     # Ghidra: undefined4 return, a plate unlike its header
+REPO = C.REPO
+
+
+def pick_func() -> str:
+    """A game function the queue's script still has something to write for: not rewritten yet (no static
+    review record), one src/ definition the script can express, and a trial with changes and no problem.
+    The function the tests are run on must be found each time: any pinned one is aligned sooner or later."""
+    src = ga.parse_src()
+    reviewed = {p.stem for p in (REPO / "rebuild_info" / "records" / "review").glob("fd2_*.md")}
+    for p in sorted((REPO / "rebuild_info" / "records" / "functions").glob("fd2_*.md")):
+        f = p.stem
+        if f in reviewed or f not in src.defs:
+            continue
+        ops, left = GS.operations([f], src)
+        if left or not ops:
+            continue
+        trial = GS.run_ops(ops, "trial", TEST / "pick")
+        if trial["changes"] and not trial["problems"]:
+            return f
+    raise AssertionError("no function left for the script to write")
+
+
+FUNC = None        # Live: set by its setUpClass (pick_func)
+REAL = "fd2_check_char_is_flying"     # Ops: only read from src/, a function with a header
 
 SMALL = r"""
 typedef unsigned char uint8;
@@ -139,10 +162,10 @@ class Ops(unittest.TestCase):
 
     def test_real_src(self):
         src = ga.parse_src()
-        ops, left = GS.operations([FUNC, "main"], src)
-        self.assertEqual({o["name"] for o in ops} | {x.split(":")[0] for x in left}, {FUNC, "main"})
-        hs = [s for s in src.defs[FUNC] if s.header is not None]
-        self.assertEqual(next(o for o in ops if o["name"] == FUNC)["plate"], hs[0].header)
+        ops, left = GS.operations([REAL, "main"], src)
+        self.assertEqual({o["name"] for o in ops} | {x.split(":")[0] for x in left}, {REAL, "main"})
+        hs = [s for s in src.defs[REAL] if s.header is not None]
+        self.assertEqual(next(o for o in ops if o["name"] == REAL)["plate"], hs[0].header)
 
     def test_bad_members(self):
         for bad in ([], ["x"], ["fd2_a", "fd2_a"], ["fd2_a,b"]):
@@ -168,6 +191,8 @@ class Live(unittest.TestCase):
     def setUpClass(cls):
         shutil.rmtree(TEST / "live", ignore_errors=True)
         (TEST / "live").mkdir(parents=True)
+        global FUNC
+        FUNC = pick_func()
         cls.before = snapshot(TEST / "live" / "snap_before")
 
     @classmethod
