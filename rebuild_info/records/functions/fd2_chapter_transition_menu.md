@@ -20,6 +20,9 @@
 - 釋放 `data_fd2_portrait_sprite_cache` 後沒有把它清為 0（前四個指標都在釋放後清 0）。依據：0002cb88-0002cb9c
 - `data_fd2_chapter_intro_menu_overlay_buf_ptr` 在 0x2CD8A 寫 0 後，沒有被讀取就在 0x2CDA5 被 fd2_load_dat_resource 的結果覆寫。依據：0002cd8a, 0002cda5
 - 框架 −0x1C 的 dword 只在 0x2CAEC 寫入 0，唯一的讀取是 0x2CD4F 當 fd2_load_dat_resource 的舊緩衝區參數，值永遠是 0。依據：0002caec, 0002cd4f
+- 0x2CDDF `MOV EAX,EDX` 把 tick 差值複製到 EAX，之後沒有指令讀這個 EAX（兩個判斷都用 EDX，接下來的 0x2CDC6 或 0x2CE03 呼叫會覆寫 EAX）：差值另存進一個區域變數的寫法留下的複製。依據：0002cddd-0002cde8, 0002cdc6, 0002ce03
+- 存檔畫面用的圖集 `data_fd2_ui_menu_screen_sprite_atlas_buf_ptr` 在 0x2CCC4 釋放後沒有清為 0（fd2_main_menu_dispatcher 在 0x260C7 釋放同一個全域後有 0x260CF 清 0）；本函式 0x2CC9C 與其他函式把它的舊值當 fd2_load_dat_resource 的「先釋放的舊緩衝區」傳入，留下的舊指標會不會被再釋放一次是推論，沒有逐一讀過之後的路徑。依據：0002cc9c, 0002ccbe-0002ccc9, 000260c1-000260cf
+- 名單指標 0x53BF7 在 0x2CBC2 讀進 ECX（在 `PUSH ESI` 之後、索引乘 0x50 之前），WPP386 對「全域指標直接加索引」的寫法不會這樣排（先算索引再加全域）；重建版要把指標先存進具名區域變數才得到同樣的指令，推論原始碼經由內嵌函式或巨集取名單元素。依據：0002cbc1-0002cbd2
 
 ## 只以位址傳出的堆疊實體
 - 無：唯一的堆疊位址複製是 0x2CAF3 `LEA EDI,[ESP+0x4]`，只當 MOVSW／MOVSB 複製 0x526D7 三 byte 表到框架 −0x18 的目的位址，沒有傳給任何 callee；之後以 [ESP+EAX+4] 直接索引讀取。依據：0002caf3, 0002cafc, 0002cafe, 0002cd49

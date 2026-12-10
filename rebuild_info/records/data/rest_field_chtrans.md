@@ -74,7 +74,7 @@ enum town_debug_bgm {
 };
 ```
 
-**10. 保留字面的一筆。** fd2_chapter_transition_menu 的開場選單動畫 tick 門檻：0x2CDDD `SUB EDX,EAX`（目前 tick − 基準 tick，兩者 0x2CDD7、0x2CDDA 以 `MOVSX` 有號擴展），0x2CDE1 `CMP EDX,0x4`／0x2CDE4 JGE 推進一格，0x2CDE6 `TEST EDX,EDX`／0x2CDE8 JGE 不足 4 而不為負時繼續輪詢。與 rest_dialog_dialog 對 fd2_dialog_yes_no_prompt_loop 步進門檻 2、rest_gfx_palette 對色盤動畫 tick 門檻的處理相同：只出現在這一個比較，運算式已說明意義，保留字面。src/ 寫成 `> 3`（與 `>= 4` 編出同一個 `CMP EDX,0x4`／JGE），不改。
+**10. 保留字面的一筆。** fd2_chapter_transition_menu 的開場選單動畫 tick 門檻：0x2CDDD `SUB EDX,EAX`（目前 tick − 基準 tick，兩者 0x2CDD7、0x2CDDA 以 `MOVSX` 有號擴展），0x2CDE1 `CMP EDX,0x4`／0x2CDE4 JGE 推進一格，0x2CDE6 `TEST EDX,EDX`／0x2CDE8 JGE 不足 4 而不為負時繼續輪詢。與 rest_dialog_dialog 對 fd2_dialog_yes_no_prompt_loop 步進門檻 2、rest_gfx_palette 對色盤動畫 tick 門檻的處理相同：只出現在這一個比較，運算式已說明意義，保留字面。src/ 寫成 `>= 4`，編出原版的 `CMP EDX,0x4`／JGE（`> 3` 在 WPP386 下編成 `CMP …,3`／JG，結果相同而指令不同）。
 
 ## 型別、長度、邊界與依據
 
@@ -250,7 +250,7 @@ src/ 的修改只新增 enum、把字面值換成同值的常數或常數運算�
 | I:00013937:1 | FACING_LEFT | 方向陣列的元素是面向值；1 時 x 減 1 |
 | I:00013940:1 | FACING_RIGHT | 方向陣列的元素是面向值；3 時 x 加 1 |
 | I:0002cc8c:1 | DIALOG_PROMPT_CANCELLED | fd2_dialog_yes_no_prompt_loop 的取消結果 −1，沿用 rest_dialog_dialog 的 enum dialog_prompt_result |
-| I:0002cde1:1 | 3 | 開場選單動畫的 tick 門檻，只在這一個比較出現，保留字面；src/ 寫成 `> 3`，與 `>= 4` 編出同一個 CMP 4／JGE |
+| I:0002cde1:1 | 4 | 開場選單動畫的 tick 門檻，只在這一個比較出現，保留字面；src/ 寫成 `>= 4`，編出原版的 CMP 4／JGE |
 | I:0002ce5b:1 | TOWN_DEBUG_BGM_TRACK_COUNT | 除錯鍵 G 輪替的 FDMUS.DAT 曲數（曲號 0～9），與 BGM_TRACK_CHAPTER_INTRO 同值不同義 |
 | I:0002d12f:1 | DIALOG_PROMPT_CANCELLED | fd2_dialog_yes_no_prompt_loop 的取消結果 −1，沿用 rest_dialog_dialog 的 enum dialog_prompt_result |
 | I:0002d146:1 | RECRUIT_PARTY_THRESHOLD | CH27 以前隊伍有號大於 16 人（必選 15 人加名冊第 0 人）時進招募畫面；src/ 寫成 (int)RECRUIT_PARTY_THRESHOLD |

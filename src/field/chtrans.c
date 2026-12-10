@@ -230,75 +230,76 @@ void fd2_setup_chars_and_camera_for_intro(uint32 pX_byte_array,
 /* ----------------------------------------------------------------
  * fd2_chapter_transition_menu @ 0x2CAD7  (2 callers)
  *
- * Between-chapter dispatch + town/intro menu. Invoked from the main loop
- * (main / fd2_main_menu_dispatcher) when a chapter transition
- * is pending. Returns:
- *   1 - story-chapter intro committed on an option other than the exit
- *       (cursor != 2).
- *   0 - story-chapter exit chosen and confirmed (cursor == 2: FDTXT 0x201
- *       "set out?" + deployment screen when the party is large), or the
- *       battle-chapter branch completed (deployment screen done); both
- *       callers then run the chapter INIT handler and enter the battle.
+ * Runs what comes between two battles: the town menu of the current
+ * chapter, or, for a chapter that has no town, the save prompt and the
+ * sortie screen. Called by main after the chapter end handler of a won
+ * battle (0x25E2A) and by fd2_main_menu_dispatcher after a save slot was
+ * loaded from the title menu (0x260E5). No parameters.
  *
- * Phase 1 frees the per-chapter dynamic state (idempotent, NULL-guarded).
- * Phase 2 rebuilds the portrait cache from FDICON.B24 for every menu-party
- * member. Phase 3 dispatches on the per-chapter category:
- *   category == 0  -> STORY: render the FDOTHER intro panel + menu overlay,
- *                     run the radio-option input loop (left/right cycle the
- *                     5-option cursor, G cycles a debug BGM, a metadata
- *                     hotkey jumps to option 5), commit via
- *                     fd2_chapter_transition_with_intro.
- *   category != 0  -> BATTLE: show the save-prompt dialog, optionally save to
- *                     slot 0, then run the recruitment/branch screen loop.
+ * Returns 0 when the player is to enter the battle of the current
+ * chapter: both callers then run its chapter init handler. Returns 1 when
+ * the town menu ended on an option other than TOWN_MENU_EXIT, i.e. a town
+ * screen run by fd2_chapter_transition_with_intro returned nonzero; main
+ * and fd2_main_menu_dispatcher then skip the init handler and the program
+ * ends (MAIN_MENU_QUIT).
  *
- * The story branch's "cursor != 2 -> return 1" early-out and the battle
- * branch share the single trailing "return 0" (the original's
- * XOR EAX,EAX; JMP epilogue at 0x2CCFD is reached both from the battle
- * tail and from the story cursor==2 case).
+ * Steps, in the original's order:
+ *   1. Free the battle buffers: runtime char array, battle setup block,
+ *      tile sheet, tile map and portrait sprite cache. The first four
+ *      pointers are cleared; data_fd2_portrait_sprite_cache is left
+ *      dangling (0x2CB88-0x2CB9C) and fd2_load_portrait_to_cache assigns
+ *      it again in step 2 when the party has at least one member.
+ *   2. Rebuild the portrait sprite cache from FDICON.B24 with the form of
+ *      every roster member.
+ *   3. data_fd2_chapter_per_chapter_category_table[chapter] nonzero (no
+ *      town): clear the screen, ask "save?" (GAME_TEXT_BATTLE_SAVE_PROMPT)
+ *      and on Yes run the save screen, then repeat the sortie screen
+ *      (fd2_run_recruitment_or_branch_screen) until it returns nonzero,
+ *      black out the palette and return 0.
+ *   4. Otherwise (town): allocate a work area, draw the town picture of
+ *      the chapter's appearance variant into it, load the menu overlay
+ *      sprites and run the town menu until
+ *      fd2_chapter_transition_with_intro reports that the menu is over.
  *
- * intro_panel_idx_lut: the original copies the 3 bytes of
- * data_fd2_chapter_intro_panel_resource_idx_per_metadata_category_table
- * (@0x526D7) onto its stack frame and indexes them by the chapter-intro
- * category (= metadata[0]). The disasm's base/index rebasing is reproduced
- * here as a direct lut[category] read over the 3 copied bytes; for the
- * in-range categories (0..2) this is byte-identical to the original access.
- *
- * Globals used here (externs in field.h, the cursor state in ui_menu.h; the
- * three scalars are defined later in this file, the two tables in
- * src/table/chtab3.c):
- *   data_fd2_chapter_intro_menu_cursor_state            (0x5412B) radio 0..5
- *   data_fd2_chapter_intro_active_metadata_entry_ptr    (0x54137)
- *   data_fd2_chapter_intro_menu_overlay_buf_ptr         (0x5413B)
- *   data_fd2_chapter_per_chapter_category_table         (0x526B9) 30B
- *   data_fd2_chapter_intro_panel_resource_idx_per_metadata_category_table
- *                                                       (0x526D7) 3B
+ * Town menu keys (INT 16h AH=10h, scan code in AH):
+ *   keypad Enter (AH 0xE0) and Insert are turned into Enter;
+ *   G plays the next FDMUS.DAT track 0..9 (no on-screen hint: a debug
+ *     leftover);
+ *   Right moves the cursor one option down, wrapping from 0 to
+ *     TOWN_MENU_CYCLE_LAST; Left one option up, wrapping back to 0;
+ *   the chapter's hidden hotkey, pressed while the cursor is on the
+ *     option the metadata entry names, moves the cursor to
+ *     TOWN_MENU_MYSTERY_SHOP;
+ *   Enter or Space confirms the option under the cursor.
+ * While no key is waiting the overlay animation advances one frame every
+ * 4 BIOS ticks.
  * ---------------------------------------------------------------- */
 int fd2_chapter_transition_menu(void)
 {
     FILE *fp;
     int i;
-    uint8 intro_panel_idx_lut[3];
-    uint8 *metadata;
-    uint8 category;
-    void *intro_rle;
-    uint8 commit_result;
-    uint8 debug_bgm_idx;
+    runtime_char *roster;
+    uint8 town_variant;
+    void *town_picture;
     uint16 saved_tick;
     uint16 now_tick;
     int elapsed;
+    const chapter_intro_metadata_entry *entry;
     int dialog_result;
-    int recruit_result;
+    int sortie_result;
+    /* The four initialised locals below live in the frame in the
+     * original and are set in this order (0x2CAE7-0x2CAFF). */
+    uint8 menu_done = 0;
+    /* Old-buffer argument of the town picture load, always 0: the
+     * original keeps it in a frame slot (0x2CAEC) and pushes the slot
+     * at 0x2CD4F. */
+    uint32 town_picture_old_buf = 0;
+    /* FDOTHER.DAT resource of the town picture for each
+     * chapter_intro_metadata_entry.category (0..2). The original copies
+     * these 3 bytes from 0x526D7 into the frame (0x2CAF3-0x2CAFE). */
+    uint8 town_picture_resource[3] = { 0x0B, 0x3D, 0x3E };
+    uint8 debug_bgm_idx = 0;
 
-    commit_result = 0;
-    intro_panel_idx_lut[0] =
-        data_fd2_chapter_intro_panel_resource_idx_per_metadata_category_table[0];
-    intro_panel_idx_lut[1] =
-        data_fd2_chapter_intro_panel_resource_idx_per_metadata_category_table[1];
-    intro_panel_idx_lut[2] =
-        data_fd2_chapter_intro_panel_resource_idx_per_metadata_category_table[2];
-    debug_bgm_idx = 0;
-
-    /* Phase 1: free per-chapter dynamic state (idempotent, NULL-guarded). */
     if (data_fd2_battle_runtime_char_array_ptr != (runtime_char *)0) {
         free(data_fd2_battle_runtime_char_array_ptr);
     }
@@ -315,43 +316,85 @@ int fd2_chapter_transition_menu(void)
         free((void *)data_fd2_battle_tile_map_ptr);
     }
     data_fd2_battle_tile_map_ptr = 0;
+    /* Freed but not cleared (0x2CB88-0x2CB9C). */
     if (data_fd2_portrait_sprite_cache != 0) {
         free((void *)data_fd2_portrait_sprite_cache);
     }
 
-    /* Phase 2: rebuild portrait cache from FDICON.B24 for menu-party members. */
     fp = fopen("FDICON.B24", "rb");
     data_fd2_resource_portrait_cache_count = 0;
     for (i = 0; i < (int)data_fd2_shared_menu_party_member_count; i++) {
+        /* The roster pointer is loaded inside the argument, after fp is
+         * pushed, and kept in its own register while the index is
+         * scaled (0x2CBC1-0x2CBD2). */
         fd2_load_portrait_to_cache(
-            (uint32)((runtime_char *)data_fd2_shared_menu_party_roster_buffer_ptr)[i]
-                .form_id,
+            (uint32)(roster = (runtime_char *)data_fd2_shared_menu_party_roster_buffer_ptr,
+                     roster[i].form_id),
             (uint32)fp);
     }
     fclose(fp);
 
-    /* Phase 3: dispatch on per-chapter category. */
+    /* The original tests the byte in memory and puts the no-town branch
+     * first (0x2CBF7-0x2CBFE). */
     if (data_fd2_chapter_per_chapter_category_table[
-            data_fd2_chapter_current_chapter_id] == 0) {
-        /* ---- STORY CHAPTER: intro panel + radio menu ---- */
+            data_fd2_chapter_current_chapter_id]) {
+        /* No town before this battle: save prompt, then the sortie screen. */
+        memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
+        fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, 0);
+        fd2_dialog_open_speaker_portrait(UNIT_UNUSED_4B);
+        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_BATTLE_SAVE_PROMPT,
+                                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 100, 119),
+                                 SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR,
+                                 DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+        fd2_paint_portrait_to_dialog_area(0);
+        data_fd2_battle_tile_map_ptr = (battle_tile_map *)BATTLE_TILE_MAP_DIALOG_ONLY;
+        dialog_result = (int)fd2_dialog_yes_no_prompt_loop();
+        data_fd2_battle_tile_map_ptr = 0;
+        fd2_animate_dialog_page_advance_collapse();
+        fd2_close_intro_dialog_with_slide_out();
+        if (dialog_result != DIALOG_PROMPT_CANCELLED
+            && data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_YES) {
+            data_fd2_ui_menu_screen_sprite_atlas_buf_ptr = (uint8 *)fd2_load_dat_resource(
+                (uint32)data_fd2_string_resource_filename_fdother_dat,
+                (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, FDOTHER_CAMP_MENU_ATLAS);
+            fd2_save_current_state_to_slot(0);
+            free((void *)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr);
+        }
+        do {
+            /* The sortie screen reads the roster through the runtime
+             * char array pointer. */
+            data_fd2_battle_runtime_char_array_ptr =
+                (runtime_char *)data_fd2_shared_menu_party_roster_buffer_ptr;
+            sortie_result = fd2_run_recruitment_or_branch_screen();
+            data_fd2_battle_runtime_char_array_ptr = (runtime_char *)0;
+        } while (sortie_result == 0);
+        /* A decrement of 0xff clamps every DAC component to 0: black. */
+        fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, 0xff);
+        return 0;
+    } else {
+        /* Town menu. */
         data_fd2_battle_scene_tile_gfx_ptr = malloc(WORK_AREA_SIZE);
-        metadata = fd2_get_chapter_intro_metadata_entry(
-            (int)data_fd2_chapter_current_chapter_id);
-        category = metadata[0];
-        data_fd2_chapter_intro_active_metadata_entry_ptr = (const chapter_intro_metadata_entry *)metadata;
+        data_fd2_chapter_intro_active_metadata_entry_ptr =
+            (const chapter_intro_metadata_entry *)fd2_get_chapter_intro_metadata_entry(
+                (int)data_fd2_chapter_current_chapter_id);
+        town_variant = data_fd2_chapter_intro_active_metadata_entry_ptr->category;
         fd2_play_palette_fade_to_black();
         fd2_set_bgm_track_with_fade(BGM_TRACK_CHAPTER_INTRO, BGM_LOOP_FOREVER);
-        data_fd2_ui_town_menu_cursor = 0;
+        data_fd2_ui_town_menu_cursor = TOWN_MENU_TAVERN;
 
-        intro_rle = (void *)fd2_load_dat_resource(
-            (uint32)data_fd2_string_resource_filename_fdother_dat, 0, (uint32)intro_panel_idx_lut[category]);
-        fd2_rle_blit_sprite((uint32)intro_rle, 0, 0,
-                            (uint32)data_fd2_battle_scene_tile_gfx_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-        free(intro_rle);
+        town_picture = (void *)fd2_load_dat_resource(
+            (uint32)data_fd2_string_resource_filename_fdother_dat, town_picture_old_buf,
+            (uint32)town_picture_resource[town_variant]);
+        fd2_rle_blit_sprite((uint32)town_picture, 0, 0,
+                            (uint32)data_fd2_battle_scene_tile_gfx_ptr + WORK_AREA_VIEW_OFFSET,
+                            WORK_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+        free(town_picture);
 
+        /* Cleared, then overwritten without being read (0x2CD8A, 0x2CDA5). */
         data_fd2_chapter_intro_menu_overlay_buf_ptr = 0;
-        data_fd2_chapter_intro_menu_overlay_buf_ptr =
-            (uint8 *)(fd2_load_dat_resource((uint32)data_fd2_string_resource_filename_fdother_dat, 0, FDOTHER_CHAPTER_INTRO_OVERLAY_SPRITES));
+        data_fd2_chapter_intro_menu_overlay_buf_ptr = (uint8 *)fd2_load_dat_resource(
+            (uint32)data_fd2_string_resource_filename_fdother_dat, 0,
+            FDOTHER_CHAPTER_INTRO_OVERLAY_SPRITES);
         fd2_render_chapter_intro_overlay();
         fd2_play_palette_fade_in();
         fd2_clear_keyboard_buffer();
@@ -360,21 +403,27 @@ int fd2_chapter_transition_menu(void)
             fd2_render_chapter_intro_overlay();
             saved_tick = BIOS_TICK_WORD;
             while (fd2_check_keyboard_buffer_nonempty() == 0) {
-                /* One tick read per poll (0x2CDCF-0x2CDE8). */
+                /* One tick read per poll; both ticks are taken as signed
+                 * 16-bit values, so the difference turns negative when
+                 * the tick word passes 0x7FFF (0x2CDCF-0x2CDE8). Written
+                 * in two statements for the original's operand
+                 * registers. */
                 now_tick = BIOS_TICK_WORD;
-                elapsed = (int)(int16)now_tick - (int)(int16)saved_tick;
+                elapsed = (int16)saved_tick;
+                elapsed = (int16)now_tick - elapsed;
                 if (elapsed >= 4 || elapsed < 0) {
                     data_fd2_chapter_intro_dialog_anim_frame_idx++;
                     if (data_fd2_chapter_intro_dialog_anim_frame_idx == 4) {
                         data_fd2_chapter_intro_dialog_anim_frame_idx = 0;
                     }
                     fd2_render_chapter_intro_overlay();
+                    /* Read again: the redraw may have taken ticks. */
                     saved_tick = BIOS_TICK_WORD;
                 }
             }
             data_fd2_input_key_input_mode = BIOS_KBD_READ_EXTENDED_KEY;
             int386(INT_BIOS_KEYBOARD, (union REGS *)&data_fd2_input_last_key_pressed,
-                         (union REGS *)&data_fd2_input_last_key_pressed);
+                   (union REGS *)&data_fd2_input_last_key_pressed);
             if (data_fd2_input_key_input_mode == SCANCODE_KEYPAD_ENTER
                 || data_fd2_input_key_input_mode == SCANCODE_INSERT) {
                 data_fd2_input_key_input_mode = SCANCODE_ENTER;
@@ -388,7 +437,7 @@ int fd2_chapter_transition_menu(void)
                 fd2_play_sfx_with_handle(
                     (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
                 data_fd2_ui_town_menu_cursor--;
-                if ((int)data_fd2_ui_town_menu_cursor < 0) {
+                if (data_fd2_ui_town_menu_cursor < 0) {
                     data_fd2_ui_town_menu_cursor = TOWN_MENU_CYCLE_LAST;
                 }
             } else if (data_fd2_input_key_input_mode == SCANCODE_LEFT) {
@@ -396,57 +445,37 @@ int fd2_chapter_transition_menu(void)
                     (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
                 data_fd2_ui_town_menu_cursor++;
                 if (data_fd2_ui_town_menu_cursor > (int)TOWN_MENU_CYCLE_LAST) {
-                    data_fd2_ui_town_menu_cursor = 0;
+                    data_fd2_ui_town_menu_cursor = TOWN_MENU_TAVERN;
                 }
-            } else if (data_fd2_input_key_input_mode ==
-                       data_fd2_chapter_intro_active_metadata_entry_ptr->hotkey_scancode
-                       && data_fd2_chapter_intro_active_metadata_entry_ptr->hotkey_cursor
-                                     == data_fd2_ui_town_menu_cursor) {
-                data_fd2_ui_town_menu_cursor = TOWN_MENU_MYSTERY_SHOP;
+            } else {
+                /* Hidden hotkey of the chapter: it only moves the cursor;
+                 * the mystery shop opens on the next Enter or Space. */
+                entry = data_fd2_chapter_intro_active_metadata_entry_ptr;
+                if (data_fd2_input_key_input_mode == entry->hotkey_scancode
+                    && entry->hotkey_cursor == data_fd2_ui_town_menu_cursor) {
+                    data_fd2_ui_town_menu_cursor = TOWN_MENU_MYSTERY_SHOP;
+                }
             }
+            /* The scan code is read back from the register block, so the
+             * Enter stored above confirms as well (0x2CF01). */
             if (data_fd2_input_key_input_mode == SCANCODE_ENTER
                 || data_fd2_input_last_key_pressed == ' ') {
+                /* The exit option gets no confirm sound here:
+                 * fd2_chapter_transition_with_intro asks first. */
                 if (data_fd2_ui_town_menu_cursor != TOWN_MENU_EXIT) {
                     fd2_play_sfx_with_handle(
                         (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CONFIRM, 3);
                 }
-                commit_result = (uint8)fd2_chapter_transition_with_intro();
+                menu_done = (uint8)fd2_chapter_transition_with_intro();
             }
-        } while (commit_result == 0);
+        } while (menu_done == 0);
 
-        free((void *)(uint32)data_fd2_chapter_intro_menu_overlay_buf_ptr);
-        if (data_fd2_ui_town_menu_cursor != TOWN_MENU_EXIT) {
-            return 1;
+        free((void *)data_fd2_chapter_intro_menu_overlay_buf_ptr);
+        if (data_fd2_ui_town_menu_cursor == TOWN_MENU_EXIT) {
+            return 0;
         }
-    } else {
-        /* ---- BATTLE CHAPTER: save prompt + recruitment screen ---- */
-        memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
-        fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, 0);
-        fd2_dialog_open_speaker_portrait(UNIT_UNUSED_4B);
-        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_BATTLE_SAVE_PROMPT,
-                                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 100, 119),
-                                 SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-        fd2_paint_portrait_to_dialog_area(0);
-        data_fd2_battle_tile_map_ptr = (battle_tile_map *)BATTLE_TILE_MAP_DIALOG_ONLY;
-        dialog_result = (int)fd2_dialog_yes_no_prompt_loop();
-        data_fd2_battle_tile_map_ptr = 0;
-        fd2_animate_dialog_page_advance_collapse();
-        fd2_close_intro_dialog_with_slide_out();
-        if (dialog_result != DIALOG_PROMPT_CANCELLED && data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_YES) {
-            data_fd2_ui_menu_screen_sprite_atlas_buf_ptr = (uint8 *)(fd2_load_dat_resource(
-                (uint32)data_fd2_string_resource_filename_fdother_dat, (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, FDOTHER_CAMP_MENU_ATLAS));
-            fd2_save_current_state_to_slot(0);
-            free((void *)(uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr);
-        }
-        do {
-            data_fd2_battle_runtime_char_array_ptr =
-                (runtime_char *)data_fd2_shared_menu_party_roster_buffer_ptr;
-            recruit_result = fd2_run_recruitment_or_branch_screen();
-            data_fd2_battle_runtime_char_array_ptr = (runtime_char *)0;
-        } while (recruit_result == 0);
-        fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, 0xff);
+        return 1;
     }
-    return 0;
 }
 
 /* ----------------------------------------------------------------

@@ -1,9 +1,9 @@
 key	class	target	basis	judge	note	range
 I:0002cae7:1	flag_value	框架 −0x14 的確認結果 byte 初值 0（假：尚未確認）	0002cae7,0002cf39,0002cf3d,0002cf42	agent	這個 byte 之後只由 0x2CF39 存 fd2_chapter_transition_with_intro 回傳值的低 byte（依其紀錄 0／1 當布林），0x2CF42 以 TEST 判斷為 0 時重跑選單；初值 0 是假	
-S:0002cae7:W	local_var	框架 −0x14（uint8）：fd2_chapter_transition_with_intro 回傳的確認結果（src/ 的 `commit_result`）	0002cae1-0002cae4,0002cae7	agent	入口後 3 個 PUSH 加 SUB ESP,0x10，ESP 為入口 −0x1C，[ESP+8] 即 −0x14；這裡清為 0	
+S:0002cae7:W	local_var	框架 −0x14（uint8）：fd2_chapter_transition_with_intro 回傳的確認結果（src/ 的 `menu_done`）	0002cae1-0002cae4,0002cae7	agent	入口後 3 個 PUSH 加 SUB ESP,0x10，ESP 為入口 −0x1C，[ESP+8] 即 −0x14；這裡清為 0	
 I:0002caec:1	plain_value	框架 −0x1C 的 dword 初值 0（空指標：沒有要先釋放的舊緩衝區）	0002caec,0002cd4f,0002cd58	agent	這個槽之後只在 0x2CD4F 讀出，成為 fd2_load_dat_resource 第 2 個參數；依其紀錄該參數是先 free 的舊緩衝區，0 時不釋放	
-S:0002caec:W	local_var	框架 −0x1C（dword）：傳給 fd2_load_dat_resource 當「要先釋放的舊緩衝區」的指標，值固定 0	0002cae4,0002caec,0002cd4f	agent	SUB ESP,0x10 後 [ESP] 即 −0x1C；整個函式中沒有其他寫入，0x2CD4F 讀回推入；src/ 在該呼叫直接寫字面值 0、沒有對應變數	
-D:0002caf3:1	local_array_elem	框架 −0x18 起 3 byte 區域陣列（`data_fd2_chapter_intro_panel_resource_idx_per_metadata_category_table` 的堆疊複本，src/ 的 `intro_panel_idx_lut`）的第 0 byte（陣列位址）	0002cae4,0002caf3,0002caf7,0002cafc,0002cafe	agent	指令前 ESP 為入口 −0x1C，+4 得 −0x18；EDI 當 MOVSW／MOVSB 的目的位址，複製 0x526D7 的 3 byte；位址沒有傳給任何 callee	
+S:0002caec:W	local_var	框架 −0x1C（dword）：傳給 fd2_load_dat_resource 當「要先釋放的舊緩衝區」的指標，值固定 0（src/ 的 `town_picture_old_buf`）	0002cae4,0002caec,0002cd4f	agent	SUB ESP,0x10 後 [ESP] 即 −0x1C；整個函式中沒有其他寫入，0x2CD4F 讀回推入	
+D:0002caf3:1	local_array_elem	框架 −0x18 起 3 byte 區域陣列（`data_fd2_chapter_intro_panel_resource_idx_per_metadata_category_table` 的堆疊複本，src/ 的 `town_picture_resource`）的第 0 byte（陣列位址）	0002cae4,0002caf3,0002caf7,0002cafc,0002cafe	agent	指令前 ESP 為入口 −0x1C，+4 得 −0x18；EDI 當 MOVSW／MOVSB 的目的位址，複製 0x526D7 的 3 byte；位址沒有傳給任何 callee	
 M:0002cafc:R	block_range	`data_fd2_chapter_intro_panel_resource_idx_per_metadata_category_table`（0x526D7）整段 3 byte 複製的 +0x0～+0x1	0002caf7,0002cafc,0002cafe	agent	MOV ESI,0x526d7 後 MOVSW 讀 2 byte、緊接 MOVSB 讀 +0x2，兩條合起來整段複製 3 byte 表；區域陣列初始化的整段搬移，個別 byte 在搬移中沒有各自意義（之後 0x2CD49 才以類別索引讀單一 byte）	len=0x3
 M:0002cafc:W	block_range	框架 −0x18 起 3 byte 區域陣列的 −0x18～−0x17（陣列 +0x0～+0x1）	0002caf3,0002cafc,0002cafe	agent	同一條 MOVSW 的寫入端，EDI 為 0x2CAF3 設定的框架 −0x18；MOVSB 再寫 −0x16，合起來 3 byte	len=0x3
 M:0002cafe:R	block_range	`data_fd2_chapter_intro_panel_resource_idx_per_metadata_category_table` 3 byte 整段複製的 +0x2	0002cafc,0002cafe	agent	MOVSW 後 ESI 為 0x526D9；MOVSB 讀最後 1 byte，是起點在 0x2CAFC 的同一個 3 byte 區塊的後段，range 寫在起點那筆	
@@ -70,7 +70,7 @@ I:0002cdbe:1	named_const	`BIOS_TICK_WORD`	0002cdbe,0002cdc3	agent	硬體位址�
 M:0002cdc3:R	global	`BIOS_TICK_WORD`	0002cdbe,0002cdc3,0002cdda	agent	位址是硬體固定的全域位置，經 EBX 間接取得但不經指標或索引；BX 是本輪的基準 tick，0x2CDDA 以 MOVSX 有號延伸後與目前 tick 相減 【中性寫法】BIOS 資料區 0x46C 計時器 tick 計數的低 16 bit word	
 I:0002cdcf:1	named_const	`BIOS_TICK_WORD`	0002cdcf,0002cdd4	agent	硬體位址：沒有按鍵時每輪重新載入 【中性寫法】BIOS 資料區計時器 tick 計數的線性位址 0x46C，src/ 以 `BIOS_TICK_WORD` 讀同一位址的 word	
 M:0002cdd4:R	global	`BIOS_TICK_WORD`	0002cdcf,0002cdd4-0002cde8	agent	讀到的目前 tick 以 MOVSX 有號延伸後減去基準 tick；差值 ≥4 或為負時推進畫格並重畫 【中性寫法】BIOS 資料區 0x46C 計時器 tick 計數的低 16 bit word	
-I:0002cde1:1	named_const	`3`	0002cddd-0002cdea	agent	EDX = 目前 tick − 基準 tick，有號比較 JGE 4 時跳到 0x2CDEA 推進；小於 4 且不為負時跳回 0x2CDC6 繼續輪詢；遊戲時序數值 【中性寫法】開場選單動畫推進一格的 tick 間隔 4（約 0.22 秒）；src/ 寫成 `> 3`，沒有具名常數	
+I:0002cde1:1	named_const	`4`	0002cddd-0002cdea	agent	EDX = 目前 tick − 基準 tick，有號比較 JGE 4 時跳到 0x2CDEA 推進；小於 4 且不為負時跳回 0x2CDC6 繼續輪詢；遊戲時序數值 【中性寫法】開場選單動畫推進一格的 tick 間隔 4（約 0.22 秒）；src/ 寫成 `>= 4`，沒有具名常數	
 I:0002cdf0:1	named_const	`4`	0002cdea,0002cdf0,0002cdf7	agent	遞增後等於 4 時清為 0；fd2_render_chapter_intro_overlay 依這個索引畫動畫畫格 【中性寫法】`data_fd2_chapter_intro_dialog_anim_frame_idx` 的畫格數 4（畫格 0～3 循環）；src/ 寫成字面值 4，沒有具名常數	
 I:0002cdf9:1	plain_value	0：動畫畫格索引繞回第一格	0002cdf9	agent	循環計數的繞回	
 I:0002ce08:1	named_const	`BIOS_TICK_WORD`	0002ce08,0002ce0d	agent	硬體位址：重畫後再載入一次 【中性寫法】BIOS 資料區計時器 tick 計數的線性位址 0x46C，src/ 以 `BIOS_TICK_WORD` 讀同一位址的 word	
