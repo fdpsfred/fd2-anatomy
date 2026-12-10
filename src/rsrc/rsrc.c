@@ -291,7 +291,7 @@ int fd2_load_portrait_to_cache(uint32 portrait_id, uint32 fp)
  *      slot becomes an empty record marked CHARFLAG_DEAD when the
  *      roster has run out, and also slot
  *      BATTLE_SLOT_RESERVED_FOR_TINO before CH14 when the roster
- *      member that would go there is not 提諾: that slot is kept for
+ *      member that would go there is not 鐵諾: that slot is kept for
  *      him, and the member goes to the next slot.
  *   9. The spawn position table is freed, and
  *      fd2_load_chapter_portraits_and_dump_tmp(0) places the units of
