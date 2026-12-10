@@ -15,7 +15,7 @@
     var EDX:4 | /uint | row_offset
     var EDX:4 | /uint | tmp_edx
     var HASH:103faf2002de:4 | /uint | err_msg
-00010620 | 0x32 | __cdecl | USER_DEFINED | 0x0 | - | - | bool __cdecl fd2_check_keyboard_buffer_nonempty(void)
+00010620 | 0x32 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_check_keyboard_buffer_nonempty(void)
 00010652 | 0x23b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_load_chapter_background_layers(void)
     var EAX:4 | /uint | frame_ret
     var EAX:4 | /uint | buf_size
@@ -145,11 +145,8 @@
     var EBX:4 | /uint | scancode
     var ESI:4 | /uint | actor_iter
     var HASH:79f59a50926:1 | /byte | found_actor
-00011aa8 | 0xa0 | __cdecl | USER_DEFINED | 0x0 | - | - | char __cdecl fd2_wait_for_input_with_idle(void)
-    var AL:1 | /byte | input_ready
-    var EAX:4 | /uint | current_tick_or_frame
-    var ECX:4 | /uint | tmp_ecx
-    var EDX:4 | /uint | current_tick
+00011aa8 | 0xa0 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_wait_for_input_with_idle(void)
+    var EAX:4 | /int | input_ready
 00011b48 | 0x53 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cursor_move_up(void)
     var EAX:4 | /uint | frame_ctx
 00011b9b | 0x5f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cursor_move_down(void)

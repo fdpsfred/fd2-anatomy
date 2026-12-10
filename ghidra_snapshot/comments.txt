@@ -774,28 +774,22 @@ Reads:
   pending_xp_credit         @ 0x53EC8
 
 === 00011aa8 [PLATE]
-fd2_wait_for_input_with_idle() -> char (scancode @ key_input_mode)
+fd2_wait_for_input_with_idle @ 0x11AA8
 
-Main input loop with idle frame animation. Polls keyboard via
-fd2_check_keyboard_buffer_nonempty; while no input pending:
-  - fd2_update_palette_cycle_anim — advance cyclic palette (water/torch etc.).
-  - Read BIOS DOS tick counter at 0x046C (segment 0:046C — "midnight ticks"
-    word at 18.2 Hz) into DAT_000539F0.
-  - If tick value changed since DAT_000539F2: fd2_composite_battle_frame(0)
-    (cursor blink frame); update DAT_000539F2.
-  - Repeat.
+Waits for a key on the battle map and returns its scan code (enum
+bios_scancode, zero-extended to int).
 
-When input arrives:
-  - key_input_mode @ 0x53A8E = 0x10 (cursor mode preset for next read).
-  - int386(0x16, &last_key_pressed, &last_key_pressed) — INT 16h read-key
-    (fills key_input_mode with the scancode received).
-  - Translate special scancodes:
-      0xE0 or 'R' (0x52)  → 0x1C (Enter)
-      'S' (0x53)          → 0x01 (Esc)
-  - Return key_input_mode.
+While the BIOS keyboard buffer is empty, every pass of the polling loop
+advances the palette-cycle animation and, when the BIOS timer tick differs
+from the tick of the last redraw, redraws the battle frame with
+fd2_composite_battle_frame (at most one redraw per 18.2 Hz tick, which
+keeps the battle map animating while the game waits). The tick of the last
+redraw is kept in data_fd2_input_idle_last_rendered_tick_word across calls.
 
-Main user-input wait point — called every iteration of fd2_game_main_loop.
-The 18.2Hz idle redraw is what produces the cursor blink animation.
+Once a key is waiting it is read with INT 16h AH=10h through the shared
+REGS block data_fd2_input_int16_regs, and the scan code the BIOS leaves in
+AH is folded: keypad Enter and Insert become Enter, Delete becomes Esc.
+The folded code also stays in the AH byte of the REGS block.
 
 === 00011b48 [PLATE]
 fd2_cursor_move_up @ 0x11B48
