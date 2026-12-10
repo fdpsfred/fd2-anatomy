@@ -336,7 +336,7 @@ class SpecTest(unittest.TestCase):
     def test_flow(self):
         base = 0x1000
         code = (b"\x74\x03"            # 1000 je 1005
-                b"\x90\xEB\x04"        # 1002 nop; 1003 jmp 1009
+                b"\x90\xEB\x05"        # 1002 nop; 1003 jmp 100a (out of the range: not followed)
                 b"\xE8\x00\x00\x00\x00"  # 1005 call (not entered), then runs on out of the range at 100a
                 b"\xC3")               # 100a ret: outside [1000, 100a)
         ram = bytes(base) + code + bytes(16)
