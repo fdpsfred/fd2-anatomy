@@ -191,7 +191,7 @@ Ghidra 的 `enum ai_action_score` 新成員與 `enum ai_physical_damage_rule`（
 | --- | --- | --- | --- | --- | --- |
 | local:fd2_score_spell_candidate:total_score | 0x6 | 3 | AI_SCORE_SPELL_CURE_TARGET | 00015ceb-00015cf4, 00015d22-00015d2b | 解毒術、袪麻術對每個中毒／麻痺目標所加的分數；同組的 0x15D6C（封咒術）另列在個別決定 |
 | expr:INT_ADD | 0x8 | 2 | AI_SCORE_ITEM_DAMAGE_TARGET | 00015978-0001597c, 00015952 | 法術傷害道具打不倒目標時的分數；同組的 0x15BAF（攻擊法術）另列在個別決定 |
-| m:b:ret:fd2_get_item_effect_entry+0x10 | 0xf | 2 | RANGE_CODE_STRAIGHT_BASE - 1 | 0001572f, 00015732, 00015735, 00015738 | 範圍代碼的直線基底減 1：`> 0xF` 即代碼不小於基底；不加轉型，保持 HEAD 的 byte 無號比較；同組的 0x15795 寫成 `< RANGE_CODE_STRAIGHT_BASE`，另列在個別決定 |
+| m:b:ret:fd2_get_item_effect_entry+0x10 | 0xf | 2 | RANGE_CODE_STRAIGHT_BASE - 1 | 0001572f, 00015732, 00015735, 00015738 | 範圍代碼的直線基底減 1：`> 0xF` 即代碼不小於基底；同組的 0x15795 另列在個別決定 |
 | expr:INT_ADD | 0x12 | 1 | AI_SCORE_ITEM_KO_TARGET | 00015978, 0001597a, 0001594d, 00015952 | 法術傷害道具可打倒目標時的分數 |
 | expr:INT_ADD | 0x18 | 1 | AI_SCORE_SPELL_KO_TARGET | 00015c0e-00015c15, 00015c17, 00015c1f | 攻擊法術可打倒目標時的分數 |
 | expr:INT_SUB | 0x2 | 1 | AI_PHYSICAL_NEGLIGIBLE_DAMAGE | 0001458a, 0001458c, 0001458f, 00014479, 00014595 | 物理攻擊估計傷害不大於它時分數等級為 0（有號比較，寫成 `(int)` 轉型） |
@@ -209,7 +209,7 @@ Ghidra 的 `enum ai_action_score` 新成員與 `enum ai_physical_damage_rule`（
 | --- | --- | --- |
 | I:00015d6c:1 | AI_SCORE_SPELL_SILENCE_TARGET | 封咒術對每個尚未封咒且學有法術的目標所加的分數（0x15D55-0x15D6C），條件與解毒術、袪麻術不同 |
 | I:00015baf:1 | AI_SCORE_SPELL_DAMAGE_TARGET | 攻擊法術打不倒目標（hp_current ≥ 傷害，0x15C0E-0x15C15）時的分數；與同組的道具分數是不同規則 |
-| I:00015795:1 | RANGE_CODE_STRAIGHT_BASE | src/ 寫成不加轉型的 `pItem[0x10] < RANGE_CODE_STRAIGHT_BASE`，重建版保持 HEAD 的 `CMP byte ptr [EBX+0x10],0x10`／`JAE`；原版是 `CMP EBP,0xf`／`JLE`（0x15795、0x15798），差異交給第 36 張 |
+| I:00015795:1 | RANGE_CODE_STRAIGHT_BASE - 1 | 原版是 `CMP EBP,0xf`／`JLE`（0x15795、0x15798）；src/ 寫成與原版同形的 `(int)aim_range > RANGE_CODE_STRAIGHT_BASE - 1`（直線掃描在前、範圍型在 else） |
 | M:00015bb7:R | runtime_char.char_id | 目前目標的 char_id 為 0 時分數乘 1.5（0x15BB7-0x15BCE） |
 | M:00015c0e:R | runtime_char.hp_current | 與法術傷害有號比較（0x15C0E-0x15C15） |
 | M:00015c53:R | runtime_char.ai_class | 測位元 0（字面 0x01 由 runtime_char.md 決定保留），成立時分數乘 2（0x15C53-0x15C59） |
@@ -226,8 +226,8 @@ Ghidra 的 `enum ai_action_score` 新成員與 `enum ai_physical_damage_rule`（
 | I:00014250:1 | TEAM_FILTER_ENEMY | fd2_compute_aoe_targets 第 6 個參數：只收敵方單位 |
 | I:0001431d:1 | TEAM_FILTER_NOT_ENEMY | 行動方為敵方時改成只收非敵方單位 |
 | I:0001458c:1 | AI_PHYSICAL_NEGLIGIBLE_DAMAGE | 物理攻擊估計傷害不大於它時分數等級為 0（有號比較，寫成 `(int)` 轉型） |
-| I:00015735:1 | RANGE_CODE_STRAIGHT_BASE - 1 | 範圍代碼的直線基底減 1：`> 0xF` 即代碼不小於基底；不加轉型，保持 HEAD 的 byte 無號比較；同組的 0x15795 寫成 `< RANGE_CODE_STRAIGHT_BASE`，另列在個別決定 |
-| I:00015795:1 | RANGE_CODE_STRAIGHT_BASE | src/ 寫成不加轉型的 `pItem[0x10] < RANGE_CODE_STRAIGHT_BASE`，重建版保持 HEAD 的 `CMP byte ptr [EBX+0x10],0x10`／`JAE`；原版是 `CMP EBP,0xf`／`JLE`（0x15795、0x15798），差異交給第 36 張 |
+| I:00015735:1 | RANGE_CODE_STRAIGHT_BASE - 1 | 範圍代碼的直線基底減 1：`> 0xF` 即代碼不小於基底；同組的 0x15795 另列在個別決定 |
+| I:00015795:1 | RANGE_CODE_STRAIGHT_BASE - 1 | 原版是 `CMP EBP,0xf`／`JLE`（0x15795、0x15798）；src/ 寫成與原版同形的 `(int)aim_range > RANGE_CODE_STRAIGHT_BASE - 1`（直線掃描在前、範圍型在 else） |
 | I:0001579c:1 | RANGE_CODE_STRAIGHT_BASE | 範圍代碼減去直線基底得直線步數 |
 | I:000158c8:1 | AI_SCORE_ITEM_HEAL_HALF_TARGET | 回復 HP 道具：目標 HP 大於最大值 1/3、不大於 1/2 |
 | I:00015922:1 | AI_SCORE_ITEM_HEAL_LOW_TARGET | 回復 HP 道具：目標 HP 不大於最大值 1/3 |
