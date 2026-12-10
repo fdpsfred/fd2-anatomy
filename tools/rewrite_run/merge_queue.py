@@ -21,7 +21,8 @@ case set does not reach the changed blocks, nocaller = the original has no calle
 function the unit reviewed (its rebuild_info/records/review/ record changed) is
 hand-written assembly or timing sensitive by its judge record and neither tracked by a count spec of
 tests/timing/ nor listed as static review only: the fast path runs no run-time gate, the counts
-would never have been compared with the original's.
+would never have been compared with the original's. Refused too when the English check has a pending
+segment in src/ for a function the unit reviewed.
 
 merge (one at a time, workspace/rewrite_run/merge.lock of the main checkout): checks the submission
 is the worktree's HEAD; when the mainline moved, rebases the branch on it, builds and compares again,
@@ -222,6 +223,28 @@ def count_gaps(repo: Path, funcs: set[str], static: set[str]) -> list[str]:
     return sorted(f for f in funcs if f not in tracked and f not in static and counted(repo, f))
 
 
+def english_pending(repo: Path, funcs: set[str]) -> list[str]:
+    """The pending segments of the English check (tools/english_check/) in src/ for these functions: text
+    that is neither English nor a spelling of assets/proper_nouns.md. Run before the build, so that it is
+    not first found by the Ghidra queue after the merge. A function the main checkout renamed since this
+    checkout's commit is left to that queue (Ghidra knows it by its new name only). Raises SystemExit
+    when the check itself cannot run."""
+    import csv
+    import rename_log
+    renamed = {old for old, _ in rename_log.behind(repo)}
+    names = sorted(funcs - renamed)
+    if not names:
+        return []
+    out = repo / "workspace" / "rewrite_run" / "english"
+    r = py(repo, "tools/english_check/english_check.py", "--only", ",".join(names), "--out", str(out))
+    p = out / "pending.tsv"
+    if r.returncode not in (0, 1) or not p.is_file():
+        raise SystemExit(f"english_check.py --only failed:\n{r.stdout[-1500:]}{r.stderr[-1500:]}")
+    with p.open(encoding="utf-8", newline="") as f:
+        return [f"{row['where']} line {row['line']}: {row['segment']}"
+                for row in csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE) if row["side"] == "src"]
+
+
 def submit(unit: str, repo: Path, mainline: str, behavior_fix: bool, static_only: list[str],
            gates_rerun: bool = False) -> dict:
     """gates_rerun: the rewriter states that the gates the last merge asked for (RETURNED) ran on
@@ -260,6 +283,11 @@ def submit(unit: str, repo: Path, mainline: str, behavior_fix: bool, static_only
     # only what the unit rewrote: a function of another unit that is merely affected (its data moved, or its
     # code changed with a callee's prototype) has no count equal to the original's until its own unit is done
     refuse_count_gaps(reviewed_functions(files))        # before the build
+    with C.timed(unit, "submit-english"):
+        pending = english_pending(repo, reviewed_functions(files))
+    if pending:
+        raise SystemExit("src/ text of the unit's functions that is not English (tools/english_check/; a proper "
+                         "noun is spelled as assets/proper_nouns.md has it):\n" + "\n".join(pending))
     with C.timed(unit, "submit-build"):
         err = build(repo)
     if err:

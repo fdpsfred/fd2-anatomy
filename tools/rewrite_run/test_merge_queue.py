@@ -537,6 +537,21 @@ class Queue(unittest.TestCase):
             self.assertIn(gap, str(cm.exception))
             self.assertIn("tests/timing", str(cm.exception))
             self.assertFalse((u / "workspace" / "fd2_build").exists())
+            # text that is not English in the header of a function the unit reviewed: refused before any build
+            plain = "fd2_cursor_move_up"
+            src = u / "src" / "ui_menu" / "cursor.c"
+            text = src.read_text(encoding="utf-8")
+            at = text.index("\n", text.index(" * " + plain)) + 1          # the line after the header's first
+            src.write_text(text[:at] + " * \u6e38\u6a19\u5f80\u4e0a\n" + text[at:], encoding="utf-8", newline="\n")
+            rec = u / Q.REVIEW_RECORDS / f"{plain}.md"
+            rec.write_text(rec.read_text(encoding="utf-8") + "\n", encoding="utf-8", newline="\n")
+            C.git(u, "commit", "-am", "rr test x not english")
+            with self.assertRaises(SystemExit) as cm:
+                Q.submit("rr_test_x", u, MAIN_BRANCH, False, [f"{gap}=case"])
+            self.assertIn("not English", str(cm.exception))
+            self.assertIn("\u6e38\u6a19", str(cm.exception))
+            self.assertFalse((u / "workspace" / "fd2_build").exists())
+            C.git(u, "reset", "--hard", "HEAD~1")
             # a unit that writes the baseline itself (the merge queue does), before any build
             p = u / Q.BASELINE_HASH
             p.write_text("0" * 64 + p.read_text(encoding="utf-8")[64:], encoding="utf-8")

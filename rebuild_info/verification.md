@@ -230,7 +230,8 @@ python tools/code_compare/code_compare.py compare base workspace/fd2_build/exe
   因為計數等於原版這件事在改寫前沒有驗過。所以即使走快速通道，第 2 項第 5 點也要跑：`tests/timing/` 要有追蹤它的計數
   規格（沒有就由判斷者寫），而且這次的建置對原版的計數通過。原版沒有呼叫者、或試過仍到不了的函式列進「只做靜態 review」
   清單。送件時工具會檢查：單位改寫的函式（靜態 review 對照紀錄有改動的）中，手寫組語或時序敏感而既沒有計數規格追蹤、
-  也不在這次送件的「只做靜態 review」清單上的，拒絕收件。只是連帶受影響、屬於別的單位的函式不在此列：已有計數規格的
+  也不在這次送件的「只做靜態 review」清單上的，拒絕收件。單位改寫的函式在 src/ 有英文檢查的待處理段落時同樣拒絕
+  （Ghidra 那一邊由第 4b 項的 `finish` 檢查）。只是連帶受影響、屬於別的單位的函式不在此列：已有計數規格的
   照第 2 項第 5 點重跑，還沒改寫的由它自己的單位負責。
 - **完整路徑**：機器碼有任何不同（結束碼 1），或這個 commit 是行為修正。一律跑第 2 項全部；判斷者不能憑閱讀差異（例如
   只是暫存器配置或指令順序不同）認定無害而跳過。比對無法判斷（結束碼 2）時修好輸入再比，不能當成相同。
@@ -468,6 +469,10 @@ python tools/code_emit/build_test.py
 區塊涵蓋名單與 golden 函式名單（案例與場景進入哪些函式不因忠於原版的改動而變，名單由里程碑整份更新；唯一的例外函式見 `tools/wgd/_index.md`「案例集與挑選」的「過期的記錄」）。FD2.EXE 改變時，
 過關後自己更新 baseline，與改動放在同一個 commit：把新 sha256 寫進 `tools/src_refine/data/baseline_hash.txt` 第一行（檔內
 註明這次差異的位置與原因），再重產 `baseline_eq.json`：
+
+直接改到已經對齊的函式（`python tools/rewrite_run/ghidra_sync.py done` 列出的單位的成員）的標頭註解、簽章或參數名稱時，Ghidra
+要跟著改：對這些函式執行 `ghidra_sync.py apply --unit <單位> --members <成員,...>`，確認 `ghidra_align.py --only` 零差異後
+存檔 FD2.LE、以 `tools/ghidra_snapshot/` 匯出快照，與 src/ 的改動放在同一個 commit。
 
 ```
 python tools/src_refine/eqcheck.py --gen workspace/fd2_build/exe/out/FD2.EXE
