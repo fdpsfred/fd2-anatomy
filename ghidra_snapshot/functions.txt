@@ -916,17 +916,23 @@
     var ESI:4 | /uint | row_iter
     var Stack[-0x1c]:12 | /byte[12] | corner_offsets
 00019953 | 0x4a4 | __cdecl | USER_DEFINED | 0x0 | - | - | dialog_prompt_result __cdecl fd2_dialog_yes_no_prompt_loop(void)
-    var AL:1 | /byte | input_pending
-    var DF:1 | /byte | loop_dir_flag
-    var EAX:4 | /uint | frame_or_pace
-    var EAX:4 | /uint | tmp_addr
-    var EAX:4 | /uint | tmp_edx_iter
-    var ECX:4 | /uint | tmp_ecx
-    var EDI:4 | /uint | yes_no_box_addr
-    var EDX:4 | /uint | blit_offset_or_len
-    var ESI:4 | /uint | scanline_or_pace
-    var Stack[-0x14]:1 | /byte | char_phase
-    var Stack[-0x24]:16 | /byte[16] | yesno_menu_state
+    var EAX:4 | /uint | rng_value
+    var EAX:4 | /int | key_pending
+    var EAX:4 | /uint | rng_reopen
+    var EBP:4 | /int | blink_countdown
+    var EBP:4 | /int | countdown_next
+    var EBX:4 | /int | sprite_idx
+    var ESI:4 | /int | screen_row
+    var ESI:4 | /int | box
+    var ESI:4 | /int | band_row
+    var ESI:4 | /int | step_band_row
+    var ESI:4 | /int | step_screen_row
+    var ESI:4 | /int | step_box
+    var HASH:3f4e7d5b7a:4 | /uchar * | work_area_at_setup
+    var HASH:79f92f55881:1 | /bool | eyes_closed
+    var Stack[-0x18]:4 | /int | frame
+    var Stack[-0x20]:8 | /int[2] | box_shift
+    var Stack[-0x28]:8 | /int[2] | box_sprite
 00019df7 | 0x514 | __cdecl | USER_DEFINED | 0x0 | - | - | field_command_result __cdecl fd2_field_menu_status_save_load_quit_dispatch(void)
     var DF:1 | /byte | loop_dir_flag
     var EAX:4 | /uint | fopen_or_buf

@@ -4099,79 +4099,50 @@ System=text_dialog (page-advance animation primitive). 17 call sites
 chapter_transition, shop buy/sell, class-promotion, revive, recruitment menus).
 
 === 00019953 [PLATE]
-fd2_text_dialog_typewriter_loop() -- Yes/No prompt main typewriter + input loop.
-Confirm-time companion of fd2_animate_dialog_page_advance_collapse.
+fd2_dialog_yes_no_prompt_loop @ 0x19953 (17 callers)
 
-Setup:
-  corner_state[0..1] = dialog_advance_collapse_template[2..3] (sprite selectors)
-  ui_menu_cursor_idx = 0 (Yes)
-  pace_counter = fd2_advance_rng_state() % 0x1E + 2   (initial inter-glyph pace)
-  yes_no_box_addr = large_game_state_buffer_ptr + 0x1A59C
-  memmove(ui_slide_composed_target_buf, 0xA0000, 64000) -- snapshot VRAM
-  corner_state[2..3] = 0
-  copy full 200x320 page back into large_game_state_buffer_ptr + 0x8084 (row -4..199, 0x1C8 stride)
-  if (battle_tile_map > 1): tick_chapter_palette_animation + composite_battle_tile_map
-     (buf+0x8088, 0x1C8, 0xD, 8, origin_x, origin_y) + composite_all_chars_overlay
-  corner_state[2..3] = 0 again (frame counter init)
+Yes/no prompt under an open speaker dialog: shows the two option boxes,
+lets the player move between them and waits for a confirm or cancel key.
+Returns DIALOG_PROMPT_CONFIRMED or DIALOG_PROMPT_CANCELLED; the chosen
+box (enum dialog_choice) is left in data_fd2_ui_menu_cursor_idx, which
+starts at DIALOG_CHOICE_YES. The caller closes the prompt with
+fd2_animate_dialog_page_advance_collapse.
 
-4-frame intro slide-OUT (mirror of fd2_animate_dialog_page_advance_collapse):
-  corner_state[2] -= 4 (left corner outward), corner_state[3] += 4 (right corner outward)
-  band rebuild + 2 corner sprites (blit_sprite_with_stride_setup) + blit_rectangle to 0xA0504
+Setup: the screen is copied to data_fd2_ui_slide_composed_target_buf_ptr
+and from there, row by row, to the work area; in a battle
+(data_fd2_battle_tile_map_ptr above BATTLE_TILE_MAP_DIALOG_ONLY) the
+battle scene is redrawn over it.
 
-Main loop (runs until a key event):
-  fd2_check_keyboard_buffer_nonempty -> if pressed -> input dispatch
-  fd2_update_palette_cycle_anim
-  throttle on BIOS tick word @ 0x46C: frame advances only when (cur - latch) >= 2 ticks
-    (or tick wrapped negative)
-  blink_phase_oscillator (0x53C13) cycles 0..3 each accepted frame (Yes/No selection-highlight phase)
-  if (battle_tile_map > 1): re-composite battle base scene (in-battle dialog)
-  Typewriter:
-    char_phase==1 -> paint current glyph: read length from portrait_sprite_buffer[0],
-                     blit_normal (battle_tile_map==0) / blit_mirrored (else) to
-                     ui_slide_composed_target_buf + dialog_active_portrait_blit_offset (0x53C67);
-                     reseed pace_counter = fd2_advance_rng_state() % 0x1E + 10; char_phase=0
-    else: pace_counter counts down; on reaching 0, start next glyph (offset *(buf+0xC)),
-          re-arm char_phase=1
-  Layout:
-    battle_tile_map < 2 -> full-screen dialog (200 rows x 320 -> buf+0x8084, 0x1C8 stride)
-    battle_tile_map >= 2 -> in-battle small dialog band (row 0x6C..0xC1, 0x56 x 0x136)
-  draw 2 Yes/No boxes (selector = corner_state[i]*3, plus oscillator/2 on the selected box)
-  blit_rectangle to 0xA0504
+Opening: 4 frames with no tick wait. Both boxes start at screen (248,168);
+each frame moves the left box 4 bytes left and the right box 4 bytes
+right (ending 16 bytes apart on each side), restores the dialog band of
+the work area from the screen copy, draws frame 0 of each box and copies
+the battle view of the work area to the screen.
 
-Input dispatch (INT 16h via int386; scancode read from key_input_mode @ 0x53A8E):
-  0xE0/0x52/0x1C/0x39 (extended/Enter/Numpad-0/Space) -> return 1  (advance / Yes-confirmed)
-  0x01/0x53 (Esc/Numpad-.)                            -> return -1 (cancel)
-  0x4B (Left)  -> ui_menu_cursor_idx = 0 (Yes)
-  0x4D (Right) -> ui_menu_cursor_idx = 1 (No)
-  else -> keep looping
-The oscillator is reset to 0 on every exit path. Caller pattern: (ret != -1) && (cursor==0) = Yes.
+Wait loop, until the BIOS keyboard buffer holds a key: one step each time
+the BIOS tick word is 2 or more past the last step (or behind it):
+  - data_fd2_dialog_blink_phase_oscillator counts 0..3;
+  - in a battle the battle scene is redrawn;
+  - eye blink of the speaker portrait in the screen copy (enum
+    portrait_eye_blink_timing): when the countdown runs out the
+    eyes-closed frame (frame 3) is drawn for one step, then frame 0 again
+    and a new countdown is drawn from fd2_advance_rng_state. The portrait
+    is drawn mirrored whenever data_fd2_battle_tile_map_ptr is not 0;
+  - the work area is refreshed from the screen copy: the dialog band in a
+    battle, the whole screen otherwise;
+  - the two boxes are drawn, the chosen one with frame oscillator / 2
+    (0, 0, 1, 1) and the other with frame 0, and the battle view of the
+    work area is copied to the screen.
 
-EAX-bug note: Ghidra renders both pace seeds off a clobbered register (__CHK result for the
-init seed, blit return for the per-glyph seed). The assembly seeds each from a fresh
-fd2_advance_rng_state() return (CALL 0x4E893 then IDIV 0x1E) -- LEA EBP,[EDX+2] for init,
-LEA EBP,[EDX+0xA] for the per-glyph reseed. corner_state[] mirrors the vendor's adjacent-locals
-layout: [0..1] = template[2..3] selectors, [2..3] = the two animated corner offsets.
+Keys (INT 16h AH=10h, scancode in AH):
+  keypad Enter / Insert / Enter / Space -> DIALOG_PROMPT_CONFIRMED
+  Esc / Delete                          -> DIALOG_PROMPT_CANCELLED
+  Left  -> DIALOG_CHOICE_YES,  Right -> DIALOG_CHOICE_NO
+  any other key is dropped.
+The oscillator is reset to 0 before returning.
 
-Body ends with tail-call JMP 0x00013FCC -> mid-body of fd2_ai_advance_to_nearest_team_target
-(Watcom shared cleanup epilogue landing).
-
-Globals (current names):
-  data_fd2_ui_slide_composed_target_buf_ptr (0x53C63)
-  data_fd2_large_game_state_buffer_ptr (0x53A49)
-  data_fd2_battle_tile_map_ptr (0x53A51) -- battle mode vs full-screen dialog switch
-  data_fd2_portrait_sprite_buffer (0x53A85)
-  data_fd2_input_key_input_mode (0x53A8E) / data_fd2_input_last_key_pressed (0x53A8D)
-  data_fd2_ui_menu_cursor_idx (0x53C57) -- 0=Yes / 1=No
-  data_fd2_dialog_blink_phase_oscillator (0x53C13) -- selection-highlight phase 0..3
-  data_fd2_dialog_blink_phase_oscillator_tick_latch (0x53C17) -- BIOS-tick latch for throttle
-  data_fd2_dialog_active_portrait_blit_offset (0x53C67) -- glyph blit dst offset
-  data_fd2_battle_view_window_origin_x/y (0x53AA9 / 0x53AAD)
-  data_fd2_menu_dialog_state_handle (0x53A89)
-  data_fd2_dialog_advance_collapse_template @ 0x51EED -- 4-int template
-  BIOS tick word @ 0x46C (DOS BIOS tick count)
-
-Returns: 1 = advance / Yes confirmed, -1 = Esc / cancel.
-System=text_dialog (typewriter main loop). 17 call sites across 12 caller functions.
+Frame 0 of the portrait is located with only the low byte of its entry in
+the frame offset table (0x19B9F); frame 3 with the whole dword (0x19C07).
 
 === 00019df7 [PLATE]
 fd2_field_menu_status_save_load_quit_dispatch() — field-map 主功能表 dispatcher (4 options).
