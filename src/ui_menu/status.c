@@ -901,15 +901,15 @@ int fd2_inventory_grid_input_step(uint32 char_idx, uint32 gate_flag)
         fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
         data_fd2_ui_menu_cursor_idx = 0;
     } else if (scancode == SCANCODE_LEFT) {
-        if (3 < (uint32)data_fd2_ui_menu_cursor_idx) {
+        if (data_fd2_ui_menu_cursor_idx >= 4) {
             fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
                                      COMMON_SFX_CURSOR_MOVE, 1);
             data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx - 4;
             return INVENTORY_SELECT_PENDING;
         }
     } else if (scancode == SCANCODE_RIGHT) {
-        if ((uint32)data_fd2_ui_menu_cursor_idx < 4
-            && (int)data_fd2_ui_menu_cursor_idx < (int)(active_count - 4)) {
+        if (data_fd2_ui_menu_cursor_idx <= 3
+            && (int)(active_count - 4) > data_fd2_ui_menu_cursor_idx) {
             fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
                                      COMMON_SFX_CURSOR_MOVE, 1);
             data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx + 4;
