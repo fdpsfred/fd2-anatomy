@@ -50,9 +50,12 @@ void fd2_cleanup_dialog_sprite_buffer(uint32 saved_block, uint32 dst, uint32 str
  *   fill_color / outline_color / bg_color palette indices.
  * Returns final render_pos (consumed by the -4/-5 recursive callers).
  *
- * Mirrors the vendor's register-liveness behaviour: pSpeaker (slot1)
- * is only reassigned on the enemy!=0x27 branch / ally(-0x13) path, so
- * the 0x27 case reuses its previous value, exactly as the binary does.
+ * pSpeaker is one register in the original (EDI): it holds the speaker
+ * record and then the portrait picture of each opened box, is not
+ * initialised, and is not reloaded when the operand of
+ * DIALOG_OP_SPEAKER_TOP_BY_CHAR_ID is 0x27 (0x161A2-0x161AD), so that case
+ * reads the animation origin through whatever the register still holds:
+ * the picture pointer of the previous box, or the caller's EDI.
  * ---------------------------------------------------------------- */
 uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx,
                                 uint32 render_pos, uint32 render_pitch,
@@ -72,9 +75,7 @@ uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx,
     uint32        portrait_target;
     int           found;
     runtime_char *pSpeaker;
-    runtime_char *pAlly;
     runtime_char *speaker_global;
-    uint8        *sprite;
     char          digit_buf[12];
     int           digit_len;
     int           i;
@@ -83,7 +84,6 @@ uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx,
     portrait_anim = 0;
     portrait_flip = 0;
     render_base   = render_pos;
-    pSpeaker      = (runtime_char *)0;
     cur_op = text_base + (uint32)*(int16 *)(text_base + page_idx * 2);
 
     for (;;) {
@@ -191,11 +191,12 @@ uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx,
             portrait_anim = fd2_play_dialog_open_animation(
                                 (uint32)pSpeaker->pos_x,
                                 (uint32)pSpeaker->pos_y, portrait_flip);
-            sprite = (uint8 *)data_fd2_portrait_sprite_buf_ptr;
-            sprite = sprite + *sprite;
+            /* The portrait pointer takes over the speaker's register (EDI, 0x161E3 / 0x162C8). */
+            pSpeaker = (runtime_char *)data_fd2_portrait_sprite_buf_ptr;
+            pSpeaker = (runtime_char *)((uint8 *)pSpeaker + *(uint8 *)pSpeaker);
             fd2_dialog_sprite_blit_normal(
                 data_fd2_dialog_active_portrait_blit_offset + SCREEN_BASE,
-                (uint32)sprite, SCREEN_PITCH);
+                (uint32)pSpeaker, SCREEN_PITCH);
             render_base = PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 15, 9);
             render_pos  = PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 15, 9);
             line_count  = 0;
@@ -215,20 +216,21 @@ uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx,
             portrait_target = (uint32)*(uint16 *)(cur_op + 2);
             found = fd2_find_char_by_id_or_template(portrait_target);
             portrait_flip = (found == CHAR_IDX_NONE) ? 0 : DIALOG_FRAME_BOTTOM_ROW;
-            pAlly = (runtime_char *)data_fd2_dialog_current_speaker_char_ptr;
+            pSpeaker = (runtime_char *)data_fd2_dialog_current_speaker_char_ptr;
             data_fd2_portrait_sprite_buf_ptr =
                 (uint8 *)fd2_load_dat_resource(
                                       (uint32)data_fd2_string_resource_filename_dato_dat,
                                       (uint32)data_fd2_portrait_sprite_buf_ptr,
-                                      (uint32)pAlly->form_id);
+                                      (uint32)pSpeaker->form_id);
             portrait_anim = fd2_play_dialog_open_animation(
-                                (uint32)pAlly->pos_x,
-                                (uint32)pAlly->pos_y, portrait_flip);
-            sprite = (uint8 *)data_fd2_portrait_sprite_buf_ptr;
-            sprite = sprite + *sprite;
+                                (uint32)pSpeaker->pos_x,
+                                (uint32)pSpeaker->pos_y, portrait_flip);
+            /* The portrait pointer takes over the speaker's register (EDI, 0x161E3 / 0x162C8). */
+            pSpeaker = (runtime_char *)data_fd2_portrait_sprite_buf_ptr;
+            pSpeaker = (runtime_char *)((uint8 *)pSpeaker + *(uint8 *)pSpeaker);
             fd2_dialog_sprite_blit_mirrored(
                 data_fd2_dialog_active_portrait_blit_offset + SCREEN_BASE,
-                (uint32)sprite, SCREEN_PITCH);
+                (uint32)pSpeaker, SCREEN_PITCH);
             render_base = PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119);
             render_pos  = PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119);
             line_count  = 0;
@@ -257,11 +259,12 @@ uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx,
             portrait_anim = fd2_play_dialog_open_animation(
                                 (uint32)pSpeaker->pos_x,
                                 (uint32)pSpeaker->pos_y, portrait_flip);
-            sprite = (uint8 *)data_fd2_portrait_sprite_buf_ptr;
-            sprite = sprite + *sprite;
+            /* The portrait pointer takes over the speaker's register (EDI, 0x161E3 / 0x162C8). */
+            pSpeaker = (runtime_char *)data_fd2_portrait_sprite_buf_ptr;
+            pSpeaker = (runtime_char *)((uint8 *)pSpeaker + *(uint8 *)pSpeaker);
             fd2_dialog_sprite_blit_normal(
                 data_fd2_dialog_active_portrait_blit_offset + SCREEN_BASE,
-                (uint32)sprite, SCREEN_PITCH);
+                (uint32)pSpeaker, SCREEN_PITCH);
             render_base = PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 15, 9);
             render_pos  = PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 15, 9);
             line_count  = 0;
@@ -278,22 +281,23 @@ uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx,
                                                          portrait_flip);
             }
             data_fd2_dialog_active_portrait_blit_offset = DIALOG_PORTRAIT_POS_BOTTOM;
-            pAlly = data_fd2_battle_runtime_char_array_ptr
+            pSpeaker = data_fd2_battle_runtime_char_array_ptr
                     + *(uint16 *)(cur_op + 2);
             portrait_flip = DIALOG_FRAME_BOTTOM_ROW;
             data_fd2_portrait_sprite_buf_ptr =
                 (uint8 *)fd2_load_dat_resource(
                                       (uint32)data_fd2_string_resource_filename_dato_dat,
                                       (uint32)data_fd2_portrait_sprite_buf_ptr,
-                                      (uint32)pAlly->form_id);
+                                      (uint32)pSpeaker->form_id);
             portrait_anim = fd2_play_dialog_open_animation(
-                                (uint32)pAlly->pos_x,
-                                (uint32)pAlly->pos_y, portrait_flip);
-            sprite = (uint8 *)data_fd2_portrait_sprite_buf_ptr;
-            sprite = sprite + *sprite;
+                                (uint32)pSpeaker->pos_x,
+                                (uint32)pSpeaker->pos_y, portrait_flip);
+            /* The portrait pointer takes over the speaker's register (EDI, 0x161E3 / 0x162C8). */
+            pSpeaker = (runtime_char *)data_fd2_portrait_sprite_buf_ptr;
+            pSpeaker = (runtime_char *)((uint8 *)pSpeaker + *(uint8 *)pSpeaker);
             fd2_dialog_sprite_blit_mirrored(
                 data_fd2_dialog_active_portrait_blit_offset + SCREEN_BASE,
-                (uint32)sprite, SCREEN_PITCH);
+                (uint32)pSpeaker, SCREEN_PITCH);
             render_base = PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119);
             render_pos  = PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119);
             line_count  = 0;
