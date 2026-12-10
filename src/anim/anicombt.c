@@ -566,100 +566,77 @@ void fd2_play_death_animation_and_mark_dead(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_animate_spell_projectile_paths @ 0x1DF58 (8 callers)
+ * fd2_animate_spell_projectile_paths @ 0x1DF58
  *
- * Multi-target spell projectile / damage-number 22-frame flight-path
- * animation. Runs the floating-damage FX queue (built up by
- * fd2_show_damage_number / fd2_show_miss_indicator): each queued entry is a
- * sprite that rises over its target tile along a fixed 4-frame x 6-row y
- * offset pattern. Used by lightning / missile-rain style AoE spells and by
- * the damage-number rise after every hit.
+ * Play the queued floating sprites: the damage digits and marks that
+ * fd2_show_damage_number and fd2_show_miss_indicator queued, each
+ * hopping once in the tile of its target. Does nothing when the queue
+ * (data_fd2_battle_spell_aoe_count_and_fx_queue_idx entries) is empty.
  *
- * No parameters (__cdecl, void); the 0x4C pushed before the stack-check is
- * this routine's own frame size.
- *
- * Gate: runs only when the FX queue count (spell_aoe_count_and_fx_queue_idx)
- * is non-zero; otherwise it tail-jumps straight to the shared epilogue
- * (reproduced here as an immediate return).
- *
- * Setup:
- *   y_offset_table = first 25 bytes of the 28-byte projectile y-offset table
- *   (6 dwords + 1 byte REP MOVSD/MOVSB, matched byte-for-byte). Indexed by
- *   (fx_iter % 4 + frame) so each queue slot's row pattern is phase-shifted.
- *   snapshot_buf = malloc(0x25680); snapshot the live back-buffer into it.
- *
- * 22-frame loop (frame = 0..0x15):
- *   restore the clean back-buffer from the snapshot, then for each queued FX:
- *     sprite_id = floating_damage_sprite_id_queue[fx_iter]
- *     if sprite_id == 0: skip (blank digit / stopped effect)
- *     sprite_addr = sprite_sheet + sprite_sheet[6 + sprite_id*4]
- *     target = runtime_char_array[floating_damage_target_char_idx_queue[fx_iter]]
- *     dst = lgs + 0x8088
- *         + (target.pos_y - origin_y) * 0x2AC0
- *         + (target.pos_x - origin_x) * 0x18
- *         + floating_damage_x_offset_queue[fx_iter]
- *         + (y_offset_table[fx_iter % 4 + frame] - 3) * 0x1C8
- *     fd2_blit_sprite_with_decoded_pixels(dst, sprite_addr, 0x1C8)
- *   flush composite to the mode13h primary; delay(2) (~2ms pacing).
- *
- * End: free the snapshot, delay(500) (~500ms settle), then tail-jump
- * to the shared epilogue (reproduced as the function return).
+ * The work area is saved once. Each of the 22 frames restores it,
+ * draws every queued sprite whose id is not 0 and copies the battle
+ * view to the screen, then waits 2 ms. Entry i is sprite
+ * data_fd2_battle_floating_damage_sprite_id_queue[i] of the UI sheet,
+ * drawn in the tile of battle character
+ * data_fd2_battle_floating_damage_target_char_idx_queue[i], x offset
+ * data_fd2_battle_floating_damage_x_offset_queue[i] pixels in and
+ * hop_rows[i % 4 + frame] - 3 rows down, so the entries start their
+ * hop one frame apart in groups of four. After the last frame the saved
+ * copy is freed, not restored, and the picture is held 500 ms.
  * ---------------------------------------------------------------- */
 void fd2_animate_spell_projectile_paths(void)
 {
-    void *snapshot_buf;
-    runtime_char *target;
+    /* Row offset + 3 per frame: from the resting row (0xF) the sprite
+     * jumps to the top (0), falls back and bounces once, up to 8. The
+     * original copies these 25 bytes from 0x5202C into the frame
+     * (0x1DF69-0x1DF77). */
+    uint8 hop_rows[25] = {
+        0x0F, 0x0F, 0x0F, 0x0F, 0x07, 0x03, 0x01, 0x00,
+        0x00, 0x01, 0x03, 0x07, 0x0F, 0x0F, 0x0B, 0x09,
+        0x08, 0x08, 0x09, 0x0B, 0x0F, 0x0F, 0x0F, 0x0F,
+        0x0F
+    };
+    void *saved;
     int frame;
-    int fx_iter;
-    uint32 sprite_addr;
-    uint32 dst_addr;
-    uint8 y_offset_table[28];
+    int i;
+    int sprite_id;
+    uint32 sprite;
+    runtime_char *target;
+    uint32 x;
+    uint32 y;
 
-    /* snapshot the projectile y-offset table (6 dwords + 1 byte = 25B) */
-    memcpy(y_offset_table, data_fd2_animation_spell_projectile_y_offset_table, 25);
-
-    if (data_fd2_battle_spell_aoe_count_and_fx_queue_idx == 0) {
+    if (data_fd2_battle_spell_aoe_count_and_fx_queue_idx == 0)
         return;
-    }
 
-    snapshot_buf = malloc(WORK_AREA_SIZE);
-    memmove(snapshot_buf, (void *)data_fd2_graphics_work_area_ptr, WORK_AREA_SIZE);
+    saved = malloc(WORK_AREA_SIZE);
+    memmove(saved, (void *)data_fd2_graphics_work_area_ptr, WORK_AREA_SIZE);
 
-    for (frame = 0; frame < 0x16; frame++) {
-        /* restore the clean baseline back-buffer for this frame */
-        memmove((void *)data_fd2_graphics_work_area_ptr, snapshot_buf, WORK_AREA_SIZE);
-
-        for (fx_iter = 0;
-             fx_iter < (int)data_fd2_battle_spell_aoe_count_and_fx_queue_idx;
-             fx_iter++) {
-            if (data_fd2_battle_floating_damage_sprite_id_queue[fx_iter] == 0) {
+    for (frame = 0; frame < 22; frame++) {
+        memmove((void *)data_fd2_graphics_work_area_ptr, saved, WORK_AREA_SIZE);
+        for (i = 0; i < (int)data_fd2_battle_spell_aoe_count_and_fx_queue_idx; i++) {
+            sprite_id = data_fd2_battle_floating_damage_sprite_id_queue[i];
+            if (sprite_id == 0)
                 continue;
-            }
-
-            sprite_addr =
-                data_fd2_ui_anim_sprite_sheet_ptr +
-                *(uint32 *)(data_fd2_ui_anim_sprite_sheet_ptr + 6 +
-                            (uint32)data_fd2_battle_floating_damage_sprite_id_queue[fx_iter] * 4);
-
-            target = &data_fd2_battle_runtime_char_array_ptr
-                          [data_fd2_battle_floating_damage_target_char_idx_queue[fx_iter]];
-
-            dst_addr = (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET +
-                       ((uint32)target->pos_y - data_fd2_battle_view_window_origin_y) * 0x2ac0 +
-                       ((uint32)target->pos_x - data_fd2_battle_view_window_origin_x) * TILE_SIZE +
-                       (uint32)data_fd2_battle_floating_damage_x_offset_queue[fx_iter] +
-                       (y_offset_table[fx_iter % 4 + frame] - 3) * WORK_AREA_PITCH;
-
-            fd2_blit_sprite_with_decoded_pixels(dst_addr, sprite_addr, WORK_AREA_PITCH);
+            x = data_fd2_battle_floating_damage_target_char_idx_queue[i];
+            target = &data_fd2_battle_runtime_char_array_ptr[x];
+            x = target->pos_x;
+            y = target->pos_y;
+            sprite = *(int32 *)(data_fd2_ui_anim_sprite_sheet_ptr + sizeof(tile_sheet_header) + sprite_id * 4)
+                     + data_fd2_ui_anim_sprite_sheet_ptr;
+            x = (x - data_fd2_battle_view_window_origin_x) * TILE_SIZE
+                + (uint32)(data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET);
+            x += data_fd2_battle_floating_damage_x_offset_queue[i];
+            x += (y - data_fd2_battle_view_window_origin_y) * (TILE_SIZE * WORK_AREA_PITCH);
+            fd2_blit_sprite_with_decoded_pixels((hop_rows[i % 4 + frame] - 3) * WORK_AREA_PITCH + x,
+                                                sprite, WORK_AREA_PITCH);
         }
-
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
                            (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
                            WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
         delay(2);
     }
 
-    free(snapshot_buf);
+    free(saved);
     delay(500);
 }
 

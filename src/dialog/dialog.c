@@ -25,37 +25,60 @@ void fd2_cleanup_dialog_sprite_buffer(uint32 saved_block, uint32 dst, uint32 str
 }
 
 /* ----------------------------------------------------------------
- * fd2_display_dialog_scene @ 0x15F84 (40+ callers)
+ * fd2_display_dialog_scene @ 0x15F84
  *
- * FD2 dialog VM: interprets a compiled dialog bytecode stream
- * (int16 opcodes) starting at text_base[page_idx].  Negative values
- * are control codes; non-negative values are glyph indices rendered
- * with fd2_blit_glyph_1bpp_with_outline (advancing GLYPH_WIDTH px per glyph).
+ * Draw one page of a text resource: text_base starts with a table of
+ * int16 offsets, one per page, and page page_idx is a stream of int16
+ * codes read until DIALOG_OP_END. A non-negative code is a glyph of
+ * data_fd2_chinese_font_sheet, drawn at the output address with
+ * fd2_blit_glyph_1bpp_with_outline in the three given palette indices;
+ * the address then moves GLYPH_WIDTH bytes right. The negative codes
+ * are enum dialog_op:
  *
- *   -1  (0xFFFF) END          flush open portrait, return render_pos
- *   -2  (0xFFFE) LINE ADVANCE  bump line_count + reflow, NO input wait
- *   -3  (0xFFFD) PAGE BREAK    bump line, paint portrait, wait for input
- *   -4           sub-dialog at last_action_sprite_id (recursive)
- *   -5           sub-dialog at drop_swap_text_id      (recursive)
- *   -6           literal number (sprintf %d then blit digits)
- *   -0x11/-0x12  load ENEMY sprite into portrait slot1/slot2
- *   -0x13/-0x14  load ALLY  sprite into portrait slot1/slot2
- *   else         TEXT glyph
+ *   LINE_ADVANCE   start the next line: render_pos + render_pitch *
+ *                  line_height * line number. In a speaker box whose
+ *                  last line (PORTRAIT_DIALOG_TEXT_LAST_LINE) is in
+ *                  use, the text is scrolled up one line first and the
+ *                  line number stays on the last line.
+ *   PAGE_BREAK     the same, then repaint the portrait of an open
+ *                  speaker box, wait for a key and turn the portrait
+ *                  animation back on.
+ *   EMBED_LAST_ACTION_TEXT / EMBED_DROP_SWAP_TEXT
+ *                  draw a page of data_fd2_all_game_text_ptr here by a
+ *                  nested call and go on where it stopped.
+ *   EMBED_NUMBER   draw data_fd2_dialog_last_action_value_param in
+ *                  decimal; the digits are glyphs 0-9.
+ *   SPEAKER_*      close the speaker box that is open (key wait
+ *                  first), then open one at the top or the bottom of
+ *                  the screen: the operand selects the speaker, the
+ *                  portrait is the DATO.DAT picture of its form_id, the
+ *                  box slides open from the speaker's tile
+ *                  (fd2_play_dialog_open_animation), the portrait is
+ *                  drawn (mirrored in the bottom box) and the text
+ *                  restarts at the first line of the box.
  *
- * Args (9, __cdecl): text_base, page_idx, render_pos, render_pitch,
- *   glyph_fill_color, glyph_outline_color, glyph_bg_color, line_height, blink_flag.
- *   render_pitch also drives the per-line reflow (render_base +
- *   render_pitch * line_height * line_count).  the 3 glyph colors are
- *   passed straight through to fd2_blit_glyph_1bpp_with_outline as its
- *   fill_color / outline_color / bg_color palette indices.
- * Returns final render_pos (consumed by the -4/-5 recursive callers).
+ * After every glyph and digit a pending key clears blink_flag for the
+ * rest of the call, and fd2_portrait_blink_animation_step runs while
+ * it is set: this paces the text, so a key makes the rest appear at
+ * once. At DIALOG_OP_END an open speaker box is closed after a key
+ * wait. Returns the output address reached, which the nested calls
+ * continue from.
  *
- * pSpeaker is one register in the original (EDI): it holds the speaker
- * record and then the portrait picture of each opened box, is not
- * initialised, and is not reloaded when the operand of
- * DIALOG_OP_SPEAKER_TOP_BY_CHAR_ID is 0x27 (0x161A2-0x161AD), so that case
- * reads the animation origin through whatever the register still holds:
- * the picture pointer of the previous box, or the caller's EDI.
+ * text_base and render_pos are working variables as well: text_base is
+ * advanced through the stream, and render_pos, the address of the
+ * first line, is replaced when a speaker box opens.
+ *
+ * record is one register in the original (EDI). It holds the speaker's
+ * runtime_char and then the portrait picture of the box just opened,
+ * and is not initialised. DIALOG_OP_SPEAKER_TOP_BY_CHAR_ID with the
+ * operand 0x27 uses 0x27 as the picture number and does not load the
+ * speaker (0x161A2-0x161AD), so the open animation starts from the two
+ * bytes at whatever record still holds: the picture of the previous
+ * box, or the caller's EDI. BY_CHAR_ID takes the speaker from
+ * data_fd2_dialog_current_speaker_char_ptr, which
+ * fd2_find_char_by_id_or_template sets; a character that is not found
+ * gives box row 0, and fd2_play_dialog_open_animation then opens the
+ * box in place.
  * ---------------------------------------------------------------- */
 uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx,
                                 uint32 render_pos, uint32 render_pitch,
@@ -64,262 +87,205 @@ uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx,
                                 uint32 /* enum dialog_text_bg */ glyph_bg_color, uint32 /* enum dialog_line_height */ line_height,
                                 uint32 blink_flag)
 {
-    uint32        render_base;
-    uint32        cur_op;
-    uint32        next_op;
-    int           opcode;
-    uint32        line_count;
-    uint32        portrait_anim;
-    uint32        portrait_flip;
-    uint32        sub_idx;
-    uint32        portrait_target;
-    int           found;
-    runtime_char *pSpeaker;
-    runtime_char *speaker_global;
-    char          digit_buf[12];
-    int           digit_len;
-    int           i;
+    uint8  *record;         /* speaker record, then the portrait picture: see the header */
+    uint32  next_op;
+    int     code;
+    uint32  pos;
+    uint32  portrait;
+    int     line;
+    uint32  open_box;
+    uint32  box_row;
+    char    digits[12];
+    uint8   digit_count;
+    int     i;
 
-    line_count    = 0;
-    portrait_anim = 0;
-    portrait_flip = 0;
-    render_base   = render_pos;
-    cur_op = text_base + (uint32)*(int16 *)(text_base + page_idx * 2);
+    line = 0;
+    open_box = 0;
+    box_row = 0;
+    pos = render_pos;
+    text_base += *(int16 *)(text_base + page_idx * 2);
 
-    for (;;) {
-        opcode = (int)*(int16 *)cur_op;
-
-        if (opcode == DIALOG_OP_END) {
-            if (portrait_anim != 0) {
-                fd2_paint_portrait_to_dialog_area(0);
-                fd2_wait_for_input_dialog_with_blink(0);
-                fd2_close_dialog_panels_then_slide_out_to_cursor(portrait_anim,
-                                                         portrait_flip);
-                data_fd2_dialog_active_portrait_blit_offset = 0;
-            }
-            return render_pos;
-        }
-
-        if (opcode == DIALOG_OP_LINE_ADVANCE) {
-            if (((data_fd2_dialog_active_portrait_blit_offset == DIALOG_PORTRAIT_POS_TOP) ||
-                 (data_fd2_dialog_active_portrait_blit_offset == DIALOG_PORTRAIT_POS_BOTTOM)) &&
-                (line_count == PORTRAIT_DIALOG_TEXT_LAST_LINE)) {
+    while ((code = *(int16 *)text_base) != DIALOG_OP_END) {
+        if (code == DIALOG_OP_LINE_ADVANCE) {
+            if ((data_fd2_dialog_active_portrait_blit_offset == DIALOG_PORTRAIT_POS_TOP ||
+                 data_fd2_dialog_active_portrait_blit_offset == DIALOG_PORTRAIT_POS_BOTTOM) &&
+                line == PORTRAIT_DIALOG_TEXT_LAST_LINE) {
                 fd2_scroll_portrait_dialog_text_up_one_line();
-                line_count = 2;
+                line--;
             }
-            line_count += 1;
-            render_pos = render_base + render_pitch * line_height * line_count;
-            cur_op += sizeof(int16);
-            continue;
-        }
-
-        if (opcode == DIALOG_OP_PAGE_BREAK) {
-            if (((data_fd2_dialog_active_portrait_blit_offset == DIALOG_PORTRAIT_POS_TOP) ||
-                 (data_fd2_dialog_active_portrait_blit_offset == DIALOG_PORTRAIT_POS_BOTTOM)) &&
-                (line_count == PORTRAIT_DIALOG_TEXT_LAST_LINE)) {
+            line++;
+            pos = render_pos + render_pitch * line_height * line;
+            text_base += sizeof(int16);
+        } else if (code == DIALOG_OP_PAGE_BREAK) {
+            if ((data_fd2_dialog_active_portrait_blit_offset == DIALOG_PORTRAIT_POS_TOP ||
+                 data_fd2_dialog_active_portrait_blit_offset == DIALOG_PORTRAIT_POS_BOTTOM) &&
+                line == PORTRAIT_DIALOG_TEXT_LAST_LINE) {
                 fd2_scroll_portrait_dialog_text_up_one_line();
-                line_count = 2;
+                line--;
             }
-            line_count += 1;
-            render_pos = render_base + render_pitch * line_height * line_count;
-            cur_op += sizeof(int16);
-            if ((data_fd2_dialog_active_portrait_blit_offset == DIALOG_PORTRAIT_POS_TOP) ||
-                (data_fd2_dialog_active_portrait_blit_offset == DIALOG_PORTRAIT_POS_BOTTOM)) {
+            line++;
+            pos = render_pos + render_pitch * line_height * line;
+            text_base += sizeof(int16);
+            if (data_fd2_dialog_active_portrait_blit_offset == DIALOG_PORTRAIT_POS_TOP ||
+                data_fd2_dialog_active_portrait_blit_offset == DIALOG_PORTRAIT_POS_BOTTOM) {
                 fd2_paint_portrait_to_dialog_area(0);
             }
             fd2_wait_for_input_dialog_with_blink(1);
             blink_flag = 1;
-            continue;
-        }
-
-        next_op = cur_op + sizeof(int16);
-
-        if ((opcode == DIALOG_OP_EMBED_LAST_ACTION_TEXT) || (opcode == DIALOG_OP_EMBED_DROP_SWAP_TEXT)) {
-            sub_idx = (opcode == DIALOG_OP_EMBED_LAST_ACTION_TEXT)
-                          ? data_fd2_dialog_last_action_text_id_param
-                          : data_fd2_dialog_drop_swap_text_id_param;
-            render_pos = fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
-                                                  sub_idx, render_pos,
-                                                  render_pitch, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR,
-                                                  DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-            cur_op = next_op;
-            continue;
-        }
-
-        if (opcode == DIALOG_OP_EMBED_NUMBER) {
-            sprintf(digit_buf, "%d", data_fd2_dialog_last_action_value_param);
-            digit_len = (int)(strlen(digit_buf) & 0xff);
-            for (i = 0; i < digit_len; i++) {
-                fd2_blit_glyph_1bpp_with_outline((uint32)data_fd2_chinese_font_sheet,
-                                                 (uint32)((uint8)digit_buf[i] - '0'),
-                                                 render_pos, render_pitch,
-                                                 glyph_fill_color, glyph_outline_color,
-                                                 (uint16)glyph_bg_color);
-                if (fd2_check_keyboard_buffer_nonempty() != 0) {
+        } else {
+            next_op = text_base + sizeof(int16);
+            if (code == DIALOG_OP_EMBED_LAST_ACTION_TEXT) {
+                pos = fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
+                                               data_fd2_dialog_last_action_text_id_param, pos, render_pitch,
+                                               DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR,
+                                               DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+                text_base = next_op;
+            } else if (code == DIALOG_OP_EMBED_DROP_SWAP_TEXT) {
+                pos = fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
+                                               data_fd2_dialog_drop_swap_text_id_param, pos, render_pitch,
+                                               DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR,
+                                               DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+                text_base = next_op;
+            } else if (code == DIALOG_OP_EMBED_NUMBER) {
+                sprintf(digits, "%d", data_fd2_dialog_last_action_value_param);
+                digit_count = (uint8)strlen(digits);
+                for (i = 0; i < digit_count; i++) {
+                    fd2_blit_glyph_1bpp_with_outline((uint32)data_fd2_chinese_font_sheet,
+                                                     (uint32)((uint8)digits[i] - '0'), pos, render_pitch,
+                                                     glyph_fill_color, glyph_outline_color, glyph_bg_color);
+                    if (fd2_check_keyboard_buffer_nonempty() != 0)
+                        blink_flag = 0;
+                    if (blink_flag != 0)
+                        fd2_portrait_blink_animation_step();
+                    pos += GLYPH_WIDTH;
+                }
+                text_base += sizeof(int16);
+            } else if (code == DIALOG_OP_SPEAKER_TOP_BY_CHAR_ID) {
+                if (open_box != 0) {
+                    fd2_paint_portrait_to_dialog_area(0);
+                    fd2_wait_for_input_dialog_with_blink(0);
+                    fd2_close_dialog_panels_then_slide_out_to_cursor(open_box, box_row);
+                }
+                data_fd2_dialog_active_portrait_blit_offset = DIALOG_PORTRAIT_POS_TOP;
+                portrait = *(uint16 *)(text_base + sizeof(int16));
+                if (fd2_find_char_by_id_or_template(portrait) != CHAR_IDX_NONE)
+                    box_row = DIALOG_FRAME_TOP_ROW;
+                else
+                    box_row = 0;
+                if (portrait != 0x27) {
+                    record = (uint8 *)data_fd2_dialog_current_speaker_char_ptr;
+                    portrait = ((runtime_char *)record)->form_id;
+                }
+                data_fd2_portrait_sprite_buf_ptr =
+                    (uint8 *)fd2_load_dat_resource((uint32)data_fd2_string_resource_filename_dato_dat,
+                                                   (uint32)data_fd2_portrait_sprite_buf_ptr, portrait);
+                open_box = fd2_play_dialog_open_animation(((runtime_char *)record)->pos_x,
+                                                          ((runtime_char *)record)->pos_y, box_row);
+                record = data_fd2_portrait_sprite_buf_ptr;
+                record += *record;
+                fd2_dialog_sprite_blit_normal(SCREEN_BASE + data_fd2_dialog_active_portrait_blit_offset,
+                                              (uint32)record, SCREEN_PITCH);
+                blink_flag = 1;
+                line = 0;
+                render_pos = PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 15, 9);
+                pos = PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 15, 9);
+                text_base += 2 * sizeof(int16);
+            } else if (code == DIALOG_OP_SPEAKER_BOTTOM_BY_CHAR_ID) {
+                if (open_box != 0) {
+                    fd2_paint_portrait_to_dialog_area(0);
+                    fd2_wait_for_input_dialog_with_blink(0);
+                    fd2_close_dialog_panels_then_slide_out_to_cursor(open_box, box_row);
+                }
+                data_fd2_dialog_active_portrait_blit_offset = DIALOG_PORTRAIT_POS_BOTTOM;
+                portrait = *(uint16 *)(text_base + sizeof(int16));
+                if (fd2_find_char_by_id_or_template(portrait) != CHAR_IDX_NONE)
+                    box_row = DIALOG_FRAME_BOTTOM_ROW;
+                else
+                    box_row = 0;
+                record = (uint8 *)data_fd2_dialog_current_speaker_char_ptr;
+                portrait = ((runtime_char *)record)->form_id;
+                data_fd2_portrait_sprite_buf_ptr =
+                    (uint8 *)fd2_load_dat_resource((uint32)data_fd2_string_resource_filename_dato_dat,
+                                                   (uint32)data_fd2_portrait_sprite_buf_ptr, portrait);
+                open_box = fd2_play_dialog_open_animation(((runtime_char *)record)->pos_x,
+                                                          ((runtime_char *)record)->pos_y, box_row);
+                record = data_fd2_portrait_sprite_buf_ptr;
+                record += *record;
+                fd2_dialog_sprite_blit_mirrored(SCREEN_BASE + data_fd2_dialog_active_portrait_blit_offset,
+                                                (uint32)record, SCREEN_PITCH);
+                blink_flag = 1;
+                line = 0;
+                render_pos = PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119);
+                pos = PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119);
+                text_base += 2 * sizeof(int16);
+            } else if (code == DIALOG_OP_SPEAKER_TOP_BY_SLOT) {
+                if (open_box != 0) {
+                    fd2_paint_portrait_to_dialog_area(0);
+                    fd2_wait_for_input_dialog_with_blink(0);
+                    fd2_close_dialog_panels_then_slide_out_to_cursor(open_box, box_row);
+                }
+                data_fd2_dialog_active_portrait_blit_offset = DIALOG_PORTRAIT_POS_TOP;
+                record = (uint8 *)(data_fd2_battle_runtime_char_array_ptr + *(uint16 *)(text_base + sizeof(int16)));
+                portrait = ((runtime_char *)record)->form_id;
+                box_row = DIALOG_FRAME_TOP_ROW;
+                data_fd2_portrait_sprite_buf_ptr =
+                    (uint8 *)fd2_load_dat_resource((uint32)data_fd2_string_resource_filename_dato_dat,
+                                                   (uint32)data_fd2_portrait_sprite_buf_ptr, portrait);
+                open_box = fd2_play_dialog_open_animation(((runtime_char *)record)->pos_x,
+                                                          ((runtime_char *)record)->pos_y, DIALOG_FRAME_TOP_ROW);
+                record = data_fd2_portrait_sprite_buf_ptr;
+                record += *record;
+                fd2_dialog_sprite_blit_normal(SCREEN_BASE + data_fd2_dialog_active_portrait_blit_offset,
+                                              (uint32)record, SCREEN_PITCH);
+                blink_flag = 1;
+                line = 0;
+                render_pos = PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 15, 9);
+                pos = PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 15, 9);
+                text_base += 2 * sizeof(int16);
+            } else if (code == DIALOG_OP_SPEAKER_BOTTOM_BY_SLOT) {
+                if (open_box != 0) {
+                    fd2_paint_portrait_to_dialog_area(0);
+                    fd2_wait_for_input_dialog_with_blink(0);
+                    fd2_close_dialog_panels_then_slide_out_to_cursor(open_box, box_row);
+                }
+                data_fd2_dialog_active_portrait_blit_offset = DIALOG_PORTRAIT_POS_BOTTOM;
+                record = (uint8 *)(data_fd2_battle_runtime_char_array_ptr + *(uint16 *)(text_base + sizeof(int16)));
+                portrait = ((runtime_char *)record)->form_id;
+                box_row = DIALOG_FRAME_BOTTOM_ROW;
+                data_fd2_portrait_sprite_buf_ptr =
+                    (uint8 *)fd2_load_dat_resource((uint32)data_fd2_string_resource_filename_dato_dat,
+                                                   (uint32)data_fd2_portrait_sprite_buf_ptr, portrait);
+                open_box = fd2_play_dialog_open_animation(((runtime_char *)record)->pos_x,
+                                                          ((runtime_char *)record)->pos_y, DIALOG_FRAME_BOTTOM_ROW);
+                record = data_fd2_portrait_sprite_buf_ptr;
+                record += *record;
+                fd2_dialog_sprite_blit_mirrored(SCREEN_BASE + data_fd2_dialog_active_portrait_blit_offset,
+                                                (uint32)record, SCREEN_PITCH);
+                blink_flag = 1;
+                line = 0;
+                render_pos = PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119);
+                pos = PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119);
+                text_base += 2 * sizeof(int16);
+            } else {
+                fd2_blit_glyph_1bpp_with_outline((uint32)data_fd2_chinese_font_sheet, (uint32)code, pos, render_pitch,
+                                                 glyph_fill_color, glyph_outline_color, glyph_bg_color);
+                pos += GLYPH_WIDTH;
+                text_base = next_op;
+                if (fd2_check_keyboard_buffer_nonempty() != 0)
                     blink_flag = 0;
-                }
-                if (blink_flag != 0) {
+                if (blink_flag != 0)
                     fd2_portrait_blink_animation_step();
-                }
-                render_pos += GLYPH_WIDTH;
             }
-            cur_op += sizeof(int16);
-            continue;
-        }
-
-        if (opcode == DIALOG_OP_SPEAKER_TOP_BY_CHAR_ID) {
-            if (portrait_anim != 0) {
-                fd2_paint_portrait_to_dialog_area(0);
-                fd2_wait_for_input_dialog_with_blink(0);
-                fd2_close_dialog_panels_then_slide_out_to_cursor(portrait_anim,
-                                                         portrait_flip);
-            }
-            data_fd2_dialog_active_portrait_blit_offset = DIALOG_PORTRAIT_POS_TOP;
-            portrait_target = (uint32)*(uint16 *)(cur_op + 2);
-            found = fd2_find_char_by_id_or_template(portrait_target);
-            portrait_flip = (found == CHAR_IDX_NONE) ? 0 : DIALOG_FRAME_TOP_ROW;
-            if (portrait_target != 0x27) {
-                speaker_global = (runtime_char *)data_fd2_dialog_current_speaker_char_ptr;
-                portrait_target = (uint32)speaker_global->form_id;
-                pSpeaker = speaker_global;
-            }
-            data_fd2_portrait_sprite_buf_ptr =
-                (uint8 *)fd2_load_dat_resource(
-                                      (uint32)data_fd2_string_resource_filename_dato_dat,
-                                      (uint32)data_fd2_portrait_sprite_buf_ptr,
-                                      portrait_target);
-            portrait_anim = fd2_play_dialog_open_animation(
-                                (uint32)pSpeaker->pos_x,
-                                (uint32)pSpeaker->pos_y, portrait_flip);
-            /* The portrait pointer takes over the speaker's register (EDI, 0x161E3 / 0x162C8). */
-            pSpeaker = (runtime_char *)data_fd2_portrait_sprite_buf_ptr;
-            pSpeaker = (runtime_char *)((uint8 *)pSpeaker + *(uint8 *)pSpeaker);
-            fd2_dialog_sprite_blit_normal(
-                data_fd2_dialog_active_portrait_blit_offset + SCREEN_BASE,
-                (uint32)pSpeaker, SCREEN_PITCH);
-            render_base = PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 15, 9);
-            render_pos  = PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 15, 9);
-            line_count  = 0;
-            blink_flag  = 1;
-            cur_op += 2 * sizeof(int16);
-            continue;
-        }
-
-        if (opcode == DIALOG_OP_SPEAKER_BOTTOM_BY_CHAR_ID) {
-            if (portrait_anim != 0) {
-                fd2_paint_portrait_to_dialog_area(0);
-                fd2_wait_for_input_dialog_with_blink(0);
-                fd2_close_dialog_panels_then_slide_out_to_cursor(portrait_anim,
-                                                         portrait_flip);
-            }
-            data_fd2_dialog_active_portrait_blit_offset = DIALOG_PORTRAIT_POS_BOTTOM;
-            portrait_target = (uint32)*(uint16 *)(cur_op + 2);
-            found = fd2_find_char_by_id_or_template(portrait_target);
-            portrait_flip = (found == CHAR_IDX_NONE) ? 0 : DIALOG_FRAME_BOTTOM_ROW;
-            pSpeaker = (runtime_char *)data_fd2_dialog_current_speaker_char_ptr;
-            data_fd2_portrait_sprite_buf_ptr =
-                (uint8 *)fd2_load_dat_resource(
-                                      (uint32)data_fd2_string_resource_filename_dato_dat,
-                                      (uint32)data_fd2_portrait_sprite_buf_ptr,
-                                      (uint32)pSpeaker->form_id);
-            portrait_anim = fd2_play_dialog_open_animation(
-                                (uint32)pSpeaker->pos_x,
-                                (uint32)pSpeaker->pos_y, portrait_flip);
-            /* The portrait pointer takes over the speaker's register (EDI, 0x161E3 / 0x162C8). */
-            pSpeaker = (runtime_char *)data_fd2_portrait_sprite_buf_ptr;
-            pSpeaker = (runtime_char *)((uint8 *)pSpeaker + *(uint8 *)pSpeaker);
-            fd2_dialog_sprite_blit_mirrored(
-                data_fd2_dialog_active_portrait_blit_offset + SCREEN_BASE,
-                (uint32)pSpeaker, SCREEN_PITCH);
-            render_base = PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119);
-            render_pos  = PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119);
-            line_count  = 0;
-            blink_flag  = 1;
-            cur_op += 2 * sizeof(int16);
-            continue;
-        }
-
-        if (opcode == DIALOG_OP_SPEAKER_TOP_BY_SLOT) {
-            if (portrait_anim != 0) {
-                fd2_paint_portrait_to_dialog_area(0);
-                fd2_wait_for_input_dialog_with_blink(0);
-                fd2_close_dialog_panels_then_slide_out_to_cursor(portrait_anim,
-                                                         portrait_flip);
-            }
-            data_fd2_dialog_active_portrait_blit_offset = DIALOG_PORTRAIT_POS_TOP;
-            pSpeaker = data_fd2_battle_runtime_char_array_ptr
-                       + *(uint16 *)(cur_op + 2);
-            portrait_flip   = DIALOG_FRAME_TOP_ROW;
-            portrait_target = (uint32)pSpeaker->form_id;
-            data_fd2_portrait_sprite_buf_ptr =
-                (uint8 *)fd2_load_dat_resource(
-                                      (uint32)data_fd2_string_resource_filename_dato_dat,
-                                      (uint32)data_fd2_portrait_sprite_buf_ptr,
-                                      portrait_target);
-            portrait_anim = fd2_play_dialog_open_animation(
-                                (uint32)pSpeaker->pos_x,
-                                (uint32)pSpeaker->pos_y, portrait_flip);
-            /* The portrait pointer takes over the speaker's register (EDI, 0x161E3 / 0x162C8). */
-            pSpeaker = (runtime_char *)data_fd2_portrait_sprite_buf_ptr;
-            pSpeaker = (runtime_char *)((uint8 *)pSpeaker + *(uint8 *)pSpeaker);
-            fd2_dialog_sprite_blit_normal(
-                data_fd2_dialog_active_portrait_blit_offset + SCREEN_BASE,
-                (uint32)pSpeaker, SCREEN_PITCH);
-            render_base = PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 15, 9);
-            render_pos  = PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 15, 9);
-            line_count  = 0;
-            blink_flag  = 1;
-            cur_op += 2 * sizeof(int16);
-            continue;
-        }
-
-        if (opcode == DIALOG_OP_SPEAKER_BOTTOM_BY_SLOT) {
-            if (portrait_anim != 0) {
-                fd2_paint_portrait_to_dialog_area(0);
-                fd2_wait_for_input_dialog_with_blink(0);
-                fd2_close_dialog_panels_then_slide_out_to_cursor(portrait_anim,
-                                                         portrait_flip);
-            }
-            data_fd2_dialog_active_portrait_blit_offset = DIALOG_PORTRAIT_POS_BOTTOM;
-            pSpeaker = data_fd2_battle_runtime_char_array_ptr
-                    + *(uint16 *)(cur_op + 2);
-            portrait_flip = DIALOG_FRAME_BOTTOM_ROW;
-            data_fd2_portrait_sprite_buf_ptr =
-                (uint8 *)fd2_load_dat_resource(
-                                      (uint32)data_fd2_string_resource_filename_dato_dat,
-                                      (uint32)data_fd2_portrait_sprite_buf_ptr,
-                                      (uint32)pSpeaker->form_id);
-            portrait_anim = fd2_play_dialog_open_animation(
-                                (uint32)pSpeaker->pos_x,
-                                (uint32)pSpeaker->pos_y, portrait_flip);
-            /* The portrait pointer takes over the speaker's register (EDI, 0x161E3 / 0x162C8). */
-            pSpeaker = (runtime_char *)data_fd2_portrait_sprite_buf_ptr;
-            pSpeaker = (runtime_char *)((uint8 *)pSpeaker + *(uint8 *)pSpeaker);
-            fd2_dialog_sprite_blit_mirrored(
-                data_fd2_dialog_active_portrait_blit_offset + SCREEN_BASE,
-                (uint32)pSpeaker, SCREEN_PITCH);
-            render_base = PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119);
-            render_pos  = PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119);
-            line_count  = 0;
-            blink_flag  = 1;
-            cur_op += 2 * sizeof(int16);
-            continue;
-        }
-
-        /* TEXT glyph (default) */
-        fd2_blit_glyph_1bpp_with_outline((uint32)data_fd2_chinese_font_sheet,
-                                         (uint32)opcode, render_pos,
-                                         render_pitch, glyph_fill_color, glyph_outline_color,
-                                         (uint16)glyph_bg_color);
-        render_pos += GLYPH_WIDTH;
-        if (fd2_check_keyboard_buffer_nonempty() != 0) {
-            blink_flag = 0;
-        }
-        cur_op = next_op;
-        if (blink_flag != 0) {
-            fd2_portrait_blink_animation_step();
         }
     }
+
+    if (open_box != 0) {
+        fd2_paint_portrait_to_dialog_area(0);
+        fd2_wait_for_input_dialog_with_blink(0);
+        fd2_close_dialog_panels_then_slide_out_to_cursor(open_box, box_row);
+        data_fd2_dialog_active_portrait_blit_offset = 0;
+    }
+    return pos;
 }
 
 /* ----------------------------------------------------------------
@@ -359,108 +325,104 @@ void fd2_portrait_blink_animation_step(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_play_dialog_open_animation @ 0x165AC (1 caller)
+ * fd2_play_dialog_open_animation @ 0x165AC
  *
- * Animate a dialog box opening, then assemble its 5-layer frame.
+ * Open a dialog box: fly the box marker from the speaker to the box,
+ * then build the frame in five growing stages. Returns
+ * data_fd2_dialog_frame_layer_save_buffer_ptrs, the handle
+ * fd2_close_dialog_panels_then_slide_out_to_cursor takes.
  *
- * If dst_origin == 0, default it from the active portrait
- * mode (0x728 enemy -> 2 / 0x9017 ally -> 0x70). Otherwise pan the
- * battle cursor to (pos_x, pos_y) and linear-interpolate a sprite
- * blit from the cursor pixel toward dst_origin over (cursor_x +
- * cursor_y) frames.
+ * dst_origin is the screen row of the box. When it is not 0 the cursor
+ * is first moved to the speaker's tile (pos_x, pos_y) with the cursor
+ * overlay off, and sprite 0 of the UI sheet is drawn in steps + 1
+ * places on the line from the cursor tile's pixel to (WIDE_PANEL_MARGIN,
+ * dst_origin), 10 ms each, steps being the cursor's screen column plus
+ * row; with the cursor in the top left tile there is no flight. When
+ * dst_origin is 0 there is no cursor move and the row follows the
+ * active portrait position: DIALOG_FRAME_TOP_ROW or
+ * DIALOG_FRAME_BOTTOM_ROW, and 0 when neither is set.
  *
- * Always: allocate 5 ~27KB screen-save buffers (0x53A18..0x53A28)
- * and run the 5-stage frame assembly (top edge / top inner / middle
- * / lower inner / bottom edge), saving the underlying screen band
- * before each stage so the dialog can later be closed cleanly.
+ * Each stage saves the dialog band under the box into its own buffer
+ * and draws a frame of 4x2, 8x3, 12x4, 16x5 and finally
+ * DIALOG_FRAME_COLS x DIALOG_FRAME_ROWS cells, 10 ms apart, so closing
+ * the box can restore the stages in reverse. The keyboard buffer is
+ * cleared during the flight and at the end.
  *
- * Returns the head of the 5-buffer save array (= 0x53A18), used by
- * the caller / fd2_close_dialog_panels_then_slide_out_to_cursor to restore
- * the screen when the dialog closes.
+ * pos_x and pos_y are reused for the cursor tile's pixel after the
+ * cursor move (0x165F2, 0x16600).
  * ---------------------------------------------------------------- */
 uint32 fd2_play_dialog_open_animation(uint32 pos_x, uint32 pos_y, uint32 dst_origin)
 {
-    uint32 cursor_x_pixel;
-    uint32 cursor_y_pixel;
-    int    total_steps;
-    int    step;
-    int    i;
-    int    interp_x;
-    int    interp_y;
-    uint32 sprite_addr;
-    uint8 *sheet;
-    uint32 width;
+    int steps;
+    int step;
+    int x;
+    int y;
+    int i;
+    uint32 sprite;
 
-    if (dst_origin == 0) {
-        if (data_fd2_dialog_active_portrait_blit_offset == DIALOG_PORTRAIT_POS_TOP) {
-            dst_origin = DIALOG_FRAME_TOP_ROW;
-        } else if (data_fd2_dialog_active_portrait_blit_offset == DIALOG_PORTRAIT_POS_BOTTOM) {
-            dst_origin = DIALOG_FRAME_BOTTOM_ROW;
-        }
-    } else {
+    if (dst_origin != 0) {
         data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
         fd2_pan_cursor_to_tile_animated((int)pos_x, (int)pos_y);
         data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
-        cursor_x_pixel = data_fd2_battle_cursor_screen_x * TILE_SIZE + BATTLE_VIEW_SCREEN_X;
-        cursor_y_pixel = data_fd2_battle_cursor_screen_y * TILE_SIZE + BATTLE_VIEW_SCREEN_Y;
-        total_steps = (int)(data_fd2_battle_cursor_screen_x +
-                            data_fd2_battle_cursor_screen_y);
-        if (total_steps != 0) {
-            for (step = 0; step <= total_steps; step++) {
-                interp_y = (int)cursor_y_pixel -
-                           ((int)(cursor_y_pixel - dst_origin) * step) / total_steps;
-                interp_x = (int)cursor_x_pixel -
-                           ((int)(cursor_x_pixel - WIDE_PANEL_MARGIN) * step) / total_steps;
-                sheet = (uint8 *)data_fd2_ui_anim_sprite_sheet_ptr;
-                sprite_addr = data_fd2_ui_anim_sprite_sheet_ptr +
-                              (uint32)(*(int16 *)(sheet + 6));
+        /* From here pos_x / pos_y are the cursor tile's screen pixel. */
+        pos_x = data_fd2_battle_cursor_screen_x * TILE_SIZE + BATTLE_VIEW_SCREEN_X;
+        pos_y = data_fd2_battle_cursor_screen_y * TILE_SIZE + BATTLE_VIEW_SCREEN_Y;
+        steps = data_fd2_battle_cursor_screen_x + data_fd2_battle_cursor_screen_y;
+        if (steps != 0) {
+            for (step = 0; step <= steps; step++) {
+                x = (int)pos_x - (int)(pos_x - WIDE_PANEL_MARGIN) * step / steps;
+                y = (int)pos_y - (int)(pos_y - dst_origin) * step / steps;
+                /* The sheet pointer is the right operand of the sum (0x16649-0x16653). */
+                sprite = data_fd2_ui_anim_sprite_sheet_ptr;
+                sprite = *(int16 *)(sprite + sizeof(tile_sheet_header)) + sprite;    /* offset of sprite 0 */
                 data_fd2_dialog_frame_layer_save_buffer_ptrs[0] = (saved_screen_block_header *)
-                    fd2_blit_indexed_sprite_with_alloc(sprite_addr, SCREEN_BASE,
-                                                       SCREEN_PITCH, (uint32)interp_x,
-                                                       (uint32)interp_y);
+                    fd2_blit_indexed_sprite_with_alloc(sprite, SCREEN_BASE, SCREEN_PITCH, (uint32)x, (uint32)y);
                 delay(10);
                 fd2_clear_keyboard_buffer();
                 fd2_cleanup_dialog_sprite_buffer(
-                    (uint32)data_fd2_dialog_frame_layer_save_buffer_ptrs[0],
-                    SCREEN_BASE, SCREEN_PITCH);
+                    (uint32)data_fd2_dialog_frame_layer_save_buffer_ptrs[0], SCREEN_BASE, SCREEN_PITCH);
             }
         }
+    } else {
+        if (data_fd2_dialog_active_portrait_blit_offset == DIALOG_PORTRAIT_POS_TOP)
+            dst_origin = DIALOG_FRAME_TOP_ROW;
+        else if (data_fd2_dialog_active_portrait_blit_offset == DIALOG_PORTRAIT_POS_BOTTOM)
+            dst_origin = DIALOG_FRAME_BOTTOM_ROW;
     }
 
-    for (i = 0; i < (int)DIALOG_FRAME_LAYER_COUNT; i++) {
-        data_fd2_dialog_frame_layer_save_buffer_ptrs[i] = (saved_screen_block_header *)malloc(DIALOG_FRAME_LAYER_SAVE_SIZE);
-    }
+    for (i = 0; i < DIALOG_FRAME_LAYER_COUNT; i++)
+        data_fd2_dialog_frame_layer_save_buffer_ptrs[i] =
+            (saved_screen_block_header *)malloc(DIALOG_FRAME_LAYER_SAVE_SIZE);
 
-    width = dst_origin * 0x140 + WIDE_PANEL_MARGIN;
-
-    fd2_save_screen_block_to_buffer(
-        (uint32)data_fd2_dialog_frame_layer_save_buffer_ptrs[0],
-        WIDE_PANEL_WIDTH, DIALOG_BAND_HEIGHT, SCREEN_BASE, width, SCREEN_PITCH);
+    fd2_save_screen_block_to_buffer((uint32)data_fd2_dialog_frame_layer_save_buffer_ptrs[0],
+                                    WIDE_PANEL_WIDTH, DIALOG_BAND_HEIGHT, SCREEN_BASE,
+                                    dst_origin * SCREEN_PITCH + WIDE_PANEL_MARGIN, SCREEN_PITCH);
     fd2_assemble_dialog_frame_layered(SCREEN_BASE, SCREEN_PITCH, WIDE_PANEL_MARGIN, dst_origin, 4, 2);
     delay(10);
 
-    fd2_save_screen_block_to_buffer(
-        (uint32)data_fd2_dialog_frame_layer_save_buffer_ptrs[1],
-        WIDE_PANEL_WIDTH, DIALOG_BAND_HEIGHT, SCREEN_BASE, width, SCREEN_PITCH);
+    fd2_save_screen_block_to_buffer((uint32)data_fd2_dialog_frame_layer_save_buffer_ptrs[1],
+                                    WIDE_PANEL_WIDTH, DIALOG_BAND_HEIGHT, SCREEN_BASE,
+                                    dst_origin * SCREEN_PITCH + WIDE_PANEL_MARGIN, SCREEN_PITCH);
     fd2_assemble_dialog_frame_layered(SCREEN_BASE, SCREEN_PITCH, WIDE_PANEL_MARGIN, dst_origin, 8, 3);
     delay(10);
 
-    fd2_save_screen_block_to_buffer(
-        (uint32)data_fd2_dialog_frame_layer_save_buffer_ptrs[2],
-        WIDE_PANEL_WIDTH, DIALOG_BAND_HEIGHT, SCREEN_BASE, width, SCREEN_PITCH);
-    fd2_assemble_dialog_frame_layered(SCREEN_BASE, SCREEN_PITCH, WIDE_PANEL_MARGIN, dst_origin, 0xc, 4);
+    fd2_save_screen_block_to_buffer((uint32)data_fd2_dialog_frame_layer_save_buffer_ptrs[2],
+                                    WIDE_PANEL_WIDTH, DIALOG_BAND_HEIGHT, SCREEN_BASE,
+                                    dst_origin * SCREEN_PITCH + WIDE_PANEL_MARGIN, SCREEN_PITCH);
+    fd2_assemble_dialog_frame_layered(SCREEN_BASE, SCREEN_PITCH, WIDE_PANEL_MARGIN, dst_origin, 0xC, 4);
     delay(10);
 
-    fd2_save_screen_block_to_buffer(
-        (uint32)data_fd2_dialog_frame_layer_save_buffer_ptrs[3],
-        WIDE_PANEL_WIDTH, DIALOG_BAND_HEIGHT, SCREEN_BASE, width, SCREEN_PITCH);
+    fd2_save_screen_block_to_buffer((uint32)data_fd2_dialog_frame_layer_save_buffer_ptrs[3],
+                                    WIDE_PANEL_WIDTH, DIALOG_BAND_HEIGHT, SCREEN_BASE,
+                                    dst_origin * SCREEN_PITCH + WIDE_PANEL_MARGIN, SCREEN_PITCH);
     fd2_assemble_dialog_frame_layered(SCREEN_BASE, SCREEN_PITCH, WIDE_PANEL_MARGIN, dst_origin, 0x10, 5);
     delay(10);
 
-    fd2_save_screen_block_to_buffer(
-        (uint32)data_fd2_dialog_frame_layer_save_buffer_ptrs[4],
-        WIDE_PANEL_WIDTH, DIALOG_BAND_HEIGHT, SCREEN_BASE, width, SCREEN_PITCH);
-    fd2_assemble_dialog_frame_layered(SCREEN_BASE, SCREEN_PITCH, WIDE_PANEL_MARGIN, dst_origin, DIALOG_FRAME_COLS, DIALOG_FRAME_ROWS);
+    fd2_save_screen_block_to_buffer((uint32)data_fd2_dialog_frame_layer_save_buffer_ptrs[4],
+                                    WIDE_PANEL_WIDTH, DIALOG_BAND_HEIGHT, SCREEN_BASE,
+                                    dst_origin * SCREEN_PITCH + WIDE_PANEL_MARGIN, SCREEN_PITCH);
+    fd2_assemble_dialog_frame_layered(SCREEN_BASE, SCREEN_PITCH, WIDE_PANEL_MARGIN, dst_origin,
+                                      DIALOG_FRAME_COLS, DIALOG_FRAME_ROWS);
 
     fd2_clear_keyboard_buffer();
     return (uint32)data_fd2_dialog_frame_layer_save_buffer_ptrs;
@@ -547,132 +509,91 @@ void fd2_close_dialog_panels_then_slide_out_to_cursor(uint32 anim_handle,
 }
 
 /* ----------------------------------------------------------------
- * fd2_assemble_dialog_frame_layered @ 0x168B6 (4 callers)
+ * fd2_assemble_dialog_frame_layered @ 0x168B6
  *
- * Compose a resizable dialog box from 17 sprite tiles in
- * _ui_and_anim_sprite_sheet, using a 4-corner / 4-secondary-corner /
- * 5-edge-stretcher / 1-inner-fill pattern.
+ * Draw a dialog frame with an interior of n_cols x n_rows 16x16 cells
+ * into a buffer of the given pitch, its top left corner at column
+ * col_offset, row row_offset. The frame is 3 bytes thick, so the
+ * interior starts 3 columns and 3 rows in.
  *
- *   topleft = dst + col_offset + row_offset * pitch
- *   row stride = pitch * 0x10 pixels per tile row
- *   col stride = 0x10 pixels per tile col
- *
- * Sprite-idx -> role:
- *   1 / 2   outer top corners (left / right)
- *   3 / 4   outer bottom corners (left / right)
- *   5       inner top-left corner
- *   6       inner top-right corner
- *   7 / 8   inner bottom corners (left / right)
- *   9       top inner edge (stretchable, repeated)
- *   A       left edge (stretchable, repeated)
- *   B       right edge (stretchable)
- *   C       bottom inner edge (stretchable)
- *   D       center background fill (repeated over entire interior)
- *   E / F   mid-row edges (left / right)
- *   10 / 11 bottom-row left/right secondary corners
- *
- * Used by fd2_play_dialog_open_animation (5-stage frame assembly),
- * fd2_dialog_open_speaker_portrait, fd2_play_final_chapter_30_ending and
- * fd2_render_status_screen_static_layout to produce dialog boxes of
- * arbitrary (n_cols, n_rows) tile dimensions.
+ * Sprites of the UI sheet, enum ui_sprite: the four corners, the
+ * first and last cell of each edge, the cells between them (n_cols - 2
+ * on the top and bottom, n_rows - 2 on the left and right) and the
+ * fill of every interior cell. The first and last cells are drawn even
+ * when n_cols or n_rows is 1 and they coincide.
  * ---------------------------------------------------------------- */
 void fd2_assemble_dialog_frame_layered(uint32 dst, uint32 pitch,
                                        uint32 col_offset, int row_offset,
                                        int n_cols, int n_rows)
 {
-    uint32 n_cols_minus_2;
-    uint32 row_pixels_16;
-    uint32 pitch3;
-    uint32 topleft;
-    uint32 inner_top;
-    uint32 inner_top_right;
-    uint32 bottom_row_ofs;
-    uint32 row_full;
-    uint32 p;
-    uint32 inner_origin;
-    uint32 bottom_full;
-    int    col;
-    int    row;
-    int    c;
-    int    r;
+    int    inner_cols;
+    int    inner_rows;
+    uint32 cell_pitch;
+    uint32 border_pitch;
+    uint32 origin;
+    int    i;
+    int    j;
 
-    n_cols_minus_2 = (uint32)(n_cols - 2);
-    row_pixels_16  = pitch * 0x10;
-    pitch3         = pitch * 3;
-    topleft        = col_offset + ((uint32)row_offset * pitch + dst);
+    inner_cols = n_cols - 2;
+    inner_rows = n_rows - 2;
+    cell_pitch = pitch * 0x10;
+    border_pitch = pitch * 3;
+    origin = row_offset * pitch + dst;
+    origin = col_offset + origin;
 
-    fd2_blit_sheet_sprite_at_offset(topleft, pitch,
+    /* The four outer corners. */
+    fd2_blit_sheet_sprite_at_offset(origin, pitch,
                                     data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_FRAME_CORNER_TOP_LEFT);
-
-    p = topleft + 3;
-    fd2_blit_sheet_sprite_at_offset(p + (uint32)n_cols * 0x10, pitch,
+    fd2_blit_sheet_sprite_at_offset(origin + 3 + n_cols * 0x10, pitch,
                                     data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_FRAME_CORNER_TOP_RIGHT);
-
-    inner_top   = pitch3 + topleft;
-    bottom_full = row_pixels_16 * (uint32)n_rows;
-    fd2_blit_sheet_sprite_at_offset(inner_top + bottom_full, pitch,
+    fd2_blit_sheet_sprite_at_offset(border_pitch + origin + cell_pitch * n_rows, pitch,
                                     data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_FRAME_CORNER_BOTTOM_LEFT);
-    fd2_blit_sheet_sprite_at_offset((topleft + 3) + (uint32)n_cols * 0x10
-                                        + pitch3 + bottom_full,
-                                    pitch, data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_FRAME_CORNER_BOTTOM_RIGHT);
+    fd2_blit_sheet_sprite_at_offset(origin + 3 + n_cols * 0x10 + border_pitch + cell_pitch * n_rows, pitch,
+                                    data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_FRAME_CORNER_BOTTOM_RIGHT);
 
-    fd2_blit_sheet_sprite_at_offset(p, pitch,
+    /* The first and last cell of the top and bottom edges. */
+    fd2_blit_sheet_sprite_at_offset(origin + 3, pitch,
                                     data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_FRAME_TOP_FIRST);
-
-    inner_top_right = n_cols_minus_2 * 0x10 + topleft + 0x13;
-    fd2_blit_sheet_sprite_at_offset(inner_top_right, pitch,
+    fd2_blit_sheet_sprite_at_offset(inner_cols * 0x10 + (origin + 0x13), pitch,
                                     data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_FRAME_TOP_LAST);
-
-    fd2_blit_sheet_sprite_at_offset(p + pitch3 + bottom_full, pitch,
+    fd2_blit_sheet_sprite_at_offset(origin + 3 + border_pitch + cell_pitch * n_rows, pitch,
                                     data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_FRAME_BOTTOM_FIRST);
-    fd2_blit_sheet_sprite_at_offset(inner_top_right + pitch3 + bottom_full,
-                                    pitch, data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_FRAME_BOTTOM_LAST);
+    fd2_blit_sheet_sprite_at_offset(inner_cols * 0x10 + (origin + 0x13) + border_pitch + cell_pitch * n_rows, pitch,
+                                    data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_FRAME_BOTTOM_LAST);
 
-    fd2_blit_sheet_sprite_at_offset(inner_top, pitch,
+    /* The first and last cell of the left and right edges. */
+    fd2_blit_sheet_sprite_at_offset(border_pitch + origin, pitch,
                                     data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_FRAME_LEFT_FIRST);
-
-    inner_top_right = inner_top + 0x23 + n_cols_minus_2 * 0x10;
-    fd2_blit_sheet_sprite_at_offset(inner_top_right, pitch,
+    fd2_blit_sheet_sprite_at_offset(border_pitch + origin + 0x23 + inner_cols * 0x10, pitch,
                                     data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_FRAME_RIGHT_FIRST);
-
-    bottom_row_ofs = row_pixels_16 * (uint32)(n_rows - 1);
-    fd2_blit_sheet_sprite_at_offset(inner_top + bottom_row_ofs, pitch,
+    fd2_blit_sheet_sprite_at_offset(border_pitch + origin + cell_pitch * (inner_rows + 1), pitch,
                                     data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_FRAME_LEFT_LAST);
-    fd2_blit_sheet_sprite_at_offset(inner_top_right + bottom_row_ofs, pitch,
+    fd2_blit_sheet_sprite_at_offset(border_pitch + origin + 0x23 + inner_cols * 0x10 + cell_pitch * (inner_rows + 1), pitch,
                                     data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_FRAME_RIGHT_LAST);
 
-    if (0 < (int)n_cols_minus_2) {
-        for (col = 0; col < (int)n_cols_minus_2; col++) {
-            p = topleft + 0x13 + (uint32)col * 0x10;
-            fd2_blit_sheet_sprite_at_offset(p, pitch,
-                                    data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_FRAME_TOP);
-            fd2_blit_sheet_sprite_at_offset(p + row_pixels_16 * (uint32)n_rows
-                                                + pitch3,
-                                    pitch, data_fd2_ui_anim_sprite_sheet_ptr,
-                                    UI_SPRITE_FRAME_BOTTOM);
+    /* The cells between them. */
+    if (inner_cols > 0) {
+        for (i = 0; i < inner_cols; i++) {
+            fd2_blit_sheet_sprite_at_offset(origin + 0x13 + i * 0x10, pitch,
+                                            data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_FRAME_TOP);
+            fd2_blit_sheet_sprite_at_offset(origin + 0x13 + i * 0x10 + cell_pitch * n_rows + border_pitch, pitch,
+                                            data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_FRAME_BOTTOM);
+        }
+    }
+    if (inner_rows > 0) {
+        for (i = 0; i < inner_rows; i++) {
+            fd2_blit_sheet_sprite_at_offset(cell_pitch * (i + 1) + (border_pitch + origin), pitch,
+                                            data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_FRAME_LEFT);
+            fd2_blit_sheet_sprite_at_offset(n_cols * 0x10 + (cell_pitch * (i + 1) + (border_pitch + origin)) + 3, pitch,
+                                            data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_FRAME_RIGHT);
         }
     }
 
-    if (0 < n_rows - 2) {
-        row = 0;
-        while (row < n_rows - 2) {
-            row++;
-            row_full = row_pixels_16 * (uint32)row + pitch3 + topleft;
-            fd2_blit_sheet_sprite_at_offset(row_full, pitch,
-                                    data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_FRAME_LEFT);
-            fd2_blit_sheet_sprite_at_offset((uint32)n_cols * 0x10 + row_full + 3,
-                                    pitch, data_fd2_ui_anim_sprite_sheet_ptr,
-                                    UI_SPRITE_FRAME_RIGHT);
-        }
-    }
-
-    for (r = 0; r < n_rows; r++) {
-        for (c = 0; c < n_cols; c++) {
-            inner_origin = pitch3 + topleft + (uint32)c * 0x10 + 3;
-            fd2_blit_sheet_sprite_at_offset(row_pixels_16 * (uint32)r
-                                                + inner_origin,
-                                    pitch, data_fd2_ui_anim_sprite_sheet_ptr,
-                                    UI_SPRITE_FRAME_FILL);
+    /* The fill of the n_cols x n_rows interior. */
+    for (j = 0; j < n_rows; j++) {
+        for (i = 0; i < n_cols; i++) {
+            fd2_blit_sheet_sprite_at_offset(cell_pitch * j + (border_pitch + origin + i * 0x10 + 3), pitch,
+                                            data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_FRAME_FILL);
         }
     }
 }

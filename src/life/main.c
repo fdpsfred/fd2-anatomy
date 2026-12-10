@@ -304,61 +304,82 @@ int /* enum main_menu_result */ fd2_main_menu_dispatcher(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_load_save_and_init_engine @ 0x10010  (2 callers)
+ * fd2_load_save_and_init_engine @ 0x10010
  *
- * Main LOAD GAME path. Reads FD2.SAV, validates checksum, decrypts,
- * restores all engine state + reloads chapter resources, then plays
- * the load-game cinematic intro.
+ * Load the battle save: read FD2.SAV, decrypt it and copy the battle
+ * save (save_battle_state) back into the engine, reload the resources
+ * of the saved chapter and play the turn-number banner.
  *
- * FD2.SAV layout (0x59CB bytes); tail 4 bytes = checksum @ +0x59C7.
- * On any malloc failure: reset video mode (INT 10h AX=0003) then
- * printf(" Out of Memory !!!\n") + exit(1).
+ * A checksum that does not match the one stored at
+ * SAVE_FILE_CHECKSUM_OFFSET only shows the "save corrupted" message
+ * with the portrait of UNIT_UNUSED_4B and waits for a key; the load
+ * then goes on with the same buffer.
+ *
+ * The three allocations (the file buffer, the chapter battle setup and
+ * the battle character array) end the program when they fail: text
+ * mode through INT 10h, the message, exit(1). The roster buffer, the
+ * consumed tile-event flags and the resource buffers handed to
+ * fd2_load_dat_resource are the ones the engine already owns. The
+ * portrait cache is rebuilt by loading the form of every saved battle
+ * character, each record getting its cache slot, and is then written
+ * to FD2.TMP. The spawn position table is loaded and freed again
+ * without being read.
+ *
+ * The banner: with the cursor overlay off, the battle frame is
+ * composed and faded in. Nine frames of the turn-number banner
+ * (UI_SPRITE_TURN_BANNER_FIRST onward) are drawn on the screen at
+ * (0x78, 0x54), 70 ms each, the last three with the turn counter drawn
+ * over them, the last one held 500 ms more. The finished banner then
+ * drops out of the battle view in the work area: four steps at
+ * step * step rows below its place for step 2, 3, 4 and 9, each copied
+ * to the screen and held for one BIOS tick. Every frame restores what
+ * it covered. A last composed frame is held 200 ms before the cursor
+ * overlay is switched back on and the keyboard buffer is cleared.
  * ---------------------------------------------------------------- */
 void fd2_load_save_and_init_engine(void)
 {
-    const char *err_msg;
-    uint8 *pBuf;
+    save_battle_state *save;
+    save_battle_scalars *scalars;
     FILE *fp;
-    uint8 *pTileEvent;
-    uint8 scene_id;
+    FILE *icon_fp;
+    uint32 tile_resource;
+    uint32 backup;
     int i;
-    int sq;
-    uint32 saved_block;
-    uint32 row_offset;
+    int drop;
 
-    pBuf = (uint8 *)malloc(SAVE_FILE_SIZE);
-    if (pBuf == NULL) {
+    save = (save_battle_state *)malloc(SAVE_FILE_SIZE);
+    if (save == NULL) {
         data_fd2_input_int16_regs.w.ax = VIDEO_MODE_TEXT_80X25;
-        int386(INT_BIOS_VIDEO, (union REGS *)&data_fd2_input_last_key_pressed,
-                     (union REGS *)&data_fd2_input_last_key_pressed);
-        err_msg = data_fd2_string_save_load_oom_msg_load_pbuf;
-        printf(err_msg);
+        int386(INT_BIOS_VIDEO, &data_fd2_input_int16_regs, &data_fd2_input_int16_regs);
+        printf(data_fd2_string_save_load_oom_msg_load_pbuf);
         exit(1);
     }
 
     fp = fopen("FD2.SAV", "rb");
-    fread(pBuf, 1, SAVE_FILE_SIZE, fp);
+    fread(save, 1, SAVE_FILE_SIZE, fp);
     fclose(fp);
-    fd2_save_crypt_buffer((uint32)pBuf, SAVE_FILE_SIZE);
-    if (fd2_save_compute_checksum((uint32)pBuf, SAVE_FILE_SIZE)
-            != *(uint32 *)(pBuf + SAVE_FILE_CHECKSUM_OFFSET)) {
+    fd2_save_crypt_buffer((uint32)save, SAVE_FILE_SIZE);
+    scalars = &save->scalars;    /* taken here, before the checksum (0x100A1) */
+    if (fd2_save_compute_checksum((uint32)save, SAVE_FILE_SIZE)
+            != *(uint32 *)((uint8 *)save + SAVE_FILE_CHECKSUM_OFFSET)) {
         fd2_dialog_open_speaker_portrait(UNIT_UNUSED_4B);
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_BATTLE_SAVE_CORRUPTED,
-                                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
-                                 SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+                                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127), SCREEN_PITCH,
+                                 DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR,
+                                 DIALOG_LINE_HEIGHT, 1);
         fd2_paint_portrait_to_dialog_area(0);
         fd2_wait_for_input_dialog_with_blink(0);
         fd2_close_status_screen_with_slide_out();
     }
 
     fd2_play_palette_fade_to_black();
-    memmove((void *)data_fd2_shared_menu_party_roster_buffer_ptr,
-            ((save_battle_state *)pBuf)->roster, ROSTER_CHAR_CAPACITY * RUNTIME_CHAR_SIZE);
+    memmove((void *)data_fd2_shared_menu_party_roster_buffer_ptr, save->roster,
+            ROSTER_CHAR_CAPACITY * RUNTIME_CHAR_SIZE);
     data_fd2_vga_palette_data_ptr =
         (vga_dac_color *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat,
             (uint32)data_fd2_vga_palette_data_ptr, FDOTHER_BASE_PALETTE);
-    data_fd2_chapter_current_chapter_id = (uint32)((save_battle_state *)pBuf)->scalars.chapter_id;
+    data_fd2_chapter_current_chapter_id = (uint32)scalars->chapter_id;
     data_fd2_chapter_char_spawn_pos_table =
         (char_spawn_pos_table *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdfield_dat,
@@ -370,14 +391,12 @@ void fd2_load_save_and_init_engine(void)
     data_fd2_tile_event_data_table_ptr = (chapter_battle_setup *)malloc(sizeof(chapter_battle_setup));
     if (data_fd2_tile_event_data_table_ptr == 0) {
         data_fd2_input_int16_regs.w.ax = VIDEO_MODE_TEXT_80X25;
-        int386(INT_BIOS_VIDEO, (union REGS *)&data_fd2_input_last_key_pressed,
-                     (union REGS *)&data_fd2_input_last_key_pressed);
-        err_msg = data_fd2_string_save_load_oom_msg_tile_event;
-        printf(err_msg);
+        int386(INT_BIOS_VIDEO, &data_fd2_input_int16_regs, &data_fd2_input_int16_regs);
+        printf(data_fd2_string_save_load_oom_msg_tile_event);
         exit(1);
     }
+    memmove((void *)data_fd2_tile_event_data_table_ptr, save, sizeof(chapter_battle_setup));
 
-    memmove((void *)data_fd2_tile_event_data_table_ptr, pBuf, sizeof(chapter_battle_setup));
     fd2_load_chapter_background_layers();
     data_fd2_current_chapter_text_ptr =
         (int16 *)fd2_load_dat_resource(
@@ -389,25 +408,21 @@ void fd2_load_save_and_init_engine(void)
             (uint32)data_fd2_string_resource_filename_fdfield_dat,
             (uint32)data_fd2_battle_tile_map_ptr,
             data_fd2_chapter_current_chapter_id * FDFIELD_RESOURCES_PER_CHAPTER);
-    data_fd2_battle_map_width_tiles =
-        (int)data_fd2_battle_tile_map_ptr->width;
-    data_fd2_battle_map_height_tiles =
-        (int)data_fd2_battle_tile_map_ptr->height;
-    scene_id = data_fd2_tile_event_data_table_ptr->tile_set_id;
+    data_fd2_battle_map_width_tiles = (int)data_fd2_battle_tile_map_ptr->width;
+    data_fd2_battle_map_height_tiles = (int)data_fd2_battle_tile_map_ptr->height;
+    tile_resource = (uint32)data_fd2_tile_event_data_table_ptr->tile_set_id * FDSHAP_RESOURCES_PER_TILE_SET;
     data_fd2_battle_scene_tile_gfx_ptr =
         (void *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdshap_dat,
-            (uint32)data_fd2_battle_scene_tile_gfx_ptr, (uint32)scene_id * FDSHAP_RESOURCES_PER_TILE_SET);
+            (uint32)data_fd2_battle_scene_tile_gfx_ptr, tile_resource);
     data_fd2_tile_attribute_flags_buffer_ptr =
         (tile_attribute *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdshap_dat,
-            (uint32)data_fd2_tile_attribute_flags_buffer_ptr,
-            (uint32)scene_id * FDSHAP_RESOURCES_PER_TILE_SET + FDSHAP_TILE_ATTRIBUTES);
+            (uint32)data_fd2_tile_attribute_flags_buffer_ptr, tile_resource + FDSHAP_TILE_ATTRIBUTES);
     fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
-    pTileEvent = (uint8 *)data_fd2_tile_event_data_table_ptr;
-    data_fd2_battle_party_slot_count = (uint32)pTileEvent[1];
-    data_fd2_resource_field_char_record_count = (uint32)pTileEvent[2];
-    data_fd2_battle_runtime_char_count = (uint32)((save_battle_state *)pBuf)->scalars.runtime_char_count;
+    data_fd2_battle_party_slot_count = (uint32)data_fd2_tile_event_data_table_ptr->party_slot_count;
+    data_fd2_resource_field_char_record_count = (uint32)data_fd2_tile_event_data_table_ptr->spawn_record_count;
+    data_fd2_battle_runtime_char_count = (uint32)scalars->runtime_char_count;
 
     if (data_fd2_battle_runtime_char_array_ptr != NULL)
         free(data_fd2_battle_runtime_char_array_ptr);
@@ -415,51 +430,45 @@ void fd2_load_save_and_init_engine(void)
         (runtime_char *)malloc(BATTLE_CHAR_CAPACITY * RUNTIME_CHAR_SIZE);
     if (data_fd2_battle_runtime_char_array_ptr == NULL) {
         data_fd2_input_int16_regs.w.ax = VIDEO_MODE_TEXT_80X25;
-        int386(INT_BIOS_VIDEO, (union REGS *)&data_fd2_input_last_key_pressed,
-                     (union REGS *)&data_fd2_input_last_key_pressed);
-        err_msg = data_fd2_string_save_load_oom_msg_runtime_char;
-        printf(err_msg);
+        int386(INT_BIOS_VIDEO, &data_fd2_input_int16_regs, &data_fd2_input_int16_regs);
+        printf(data_fd2_string_save_load_oom_msg_runtime_char);
         exit(1);
     }
-
-    memmove(data_fd2_battle_runtime_char_array_ptr, ((save_battle_state *)pBuf)->battle_chars,
+    memmove(data_fd2_battle_runtime_char_array_ptr, save->battle_chars,
             data_fd2_battle_runtime_char_count * RUNTIME_CHAR_SIZE);
-    memmove((void *)data_fd2_field_map_tile_event_consumed_flags_ptr,
-            ((save_battle_state *)pBuf)->tile_event_flags, TILE_EVENT_FLAGS_SIZE);
+    memmove((void *)data_fd2_field_map_tile_event_consumed_flags_ptr, save->tile_event_flags,
+            TILE_EVENT_FLAGS_SIZE);
+
     if (data_fd2_portrait_sprite_cache != 0)
         free((void *)data_fd2_portrait_sprite_cache);
-
-    fp = fopen("FDICON.B24", "rb");
+    icon_fp = fopen("FDICON.B24", "rb");
     data_fd2_resource_portrait_cache_count = 0;
     for (i = 0; i < (int)data_fd2_battle_runtime_char_count; i++) {
-        int slot;
-        slot = fd2_load_portrait_to_cache(
-            (uint32)data_fd2_battle_runtime_char_array_ptr[i].form_id,
-            (uint32)fp);
         data_fd2_battle_runtime_char_array_ptr[i].sprite_slot =
-            (uint8)slot;
+            (uint8)fd2_load_portrait_to_cache(
+                (uint32)data_fd2_battle_runtime_char_array_ptr[i].form_id, (uint32)icon_fp);
     }
-    fclose(fp);
+    fclose(icon_fp);
 
     fp = fopen("FD2.TMP", "wb");
     fwrite((void *)data_fd2_portrait_sprite_cache, 1, PORTRAIT_CACHE_SIZE, fp);
     fclose(fp);
 
-    data_fd2_battle_turn_counter = (uint32)((save_battle_state *)pBuf)->scalars.turn_counter;
-    data_fd2_battle_view_window_origin_x = (uint32)((save_battle_state *)pBuf)->scalars.view_window_origin_x;
-    data_fd2_battle_view_window_origin_y = (uint32)((save_battle_state *)pBuf)->scalars.view_window_origin_y;
-    data_fd2_battle_cursor_world_x = (uint32)((save_battle_state *)pBuf)->scalars.cursor_world_x;
-    data_fd2_battle_cursor_world_y = (uint32)((save_battle_state *)pBuf)->scalars.cursor_world_y;
-    data_fd2_battle_cursor_screen_x = (uint32)((save_battle_state *)pBuf)->scalars.cursor_screen_x;
-    data_fd2_battle_cursor_screen_y = (uint32)((save_battle_state *)pBuf)->scalars.cursor_screen_y;
-    data_fd2_shared_menu_party_member_count = (uint32)((save_battle_state *)pBuf)->scalars.party_member_count;
-    data_fd2_shared_party_total_gold = ((save_battle_state *)pBuf)->scalars.party_gold;
-    data_fd2_ui_game_speed_flag = ((save_battle_state *)pBuf)->scalars.game_speed_flag;
-    data_fd2_ui_terrain_hud_user_enabled = ((save_battle_state *)pBuf)->scalars.terrain_hud_user_enabled;
-    data_fd2_audio_bgm_enabled_flag = ((save_battle_state *)pBuf)->scalars.bgm_enabled_flag;
-    data_fd2_audio_sfx_enabled_flag = ((save_battle_state *)pBuf)->scalars.sfx_enabled_flag;
+    data_fd2_battle_turn_counter = (uint32)scalars->turn_counter;
+    data_fd2_battle_view_window_origin_x = (uint32)scalars->view_window_origin_x;
+    data_fd2_battle_view_window_origin_y = (uint32)scalars->view_window_origin_y;
+    data_fd2_battle_cursor_world_x = (uint32)scalars->cursor_world_x;
+    data_fd2_battle_cursor_world_y = (uint32)scalars->cursor_world_y;
+    data_fd2_battle_cursor_screen_x = (uint32)scalars->cursor_screen_x;
+    data_fd2_battle_cursor_screen_y = (uint32)scalars->cursor_screen_y;
+    data_fd2_shared_menu_party_member_count = (uint32)scalars->party_member_count;
+    data_fd2_shared_party_total_gold = scalars->party_gold;
+    data_fd2_ui_game_speed_flag = scalars->game_speed_flag;
+    data_fd2_ui_terrain_hud_user_enabled = scalars->terrain_hud_user_enabled;
+    data_fd2_audio_bgm_enabled_flag = scalars->bgm_enabled_flag;
+    data_fd2_audio_sfx_enabled_flag = scalars->sfx_enabled_flag;
 
-    free(pBuf);
+    free(save);
     free((void *)data_fd2_chapter_char_spawn_pos_table);
     data_fd2_chapter_char_spawn_pos_table = 0;
 
@@ -471,41 +480,41 @@ void fd2_load_save_and_init_engine(void)
     fd2_composite_battle_frame(1);
     fd2_play_palette_fade_in();
 
-    /* Cinematic intro: 9 sprite frames @ sheet idx 0x53..0x5B;
-       last 3 overlay the restored turn counter (data_fd2_battle_turn_counter). */
+    /* The banner builds up on the screen, frame by frame. */
     for (i = 0; i < 9; i++) {
-        saved_block = fd2_alloc_and_blit_indexed_sprite_chunk(
-            data_fd2_ui_anim_sprite_sheet_ptr, SCREEN_BASE, SCREEN_PITCH, 0x78,
-            0x54, (uint32)(i + UI_SPRITE_TURN_BANNER_FIRST));
+        backup = fd2_alloc_and_blit_indexed_sprite_chunk(
+            data_fd2_ui_anim_sprite_sheet_ptr, SCREEN_BASE, SCREEN_PITCH, 0x78, 0x54,
+            (uint32)(i + UI_SPRITE_TURN_BANNER_FIRST));
         if (i > 6) {
             fd2_render_decimal_number_to_buffer(
-                PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 171, 91), SCREEN_PITCH, data_fd2_battle_turn_counter, UI_SPRITE_DIGITS_GREEN, 3);
+                PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 171, 91), SCREEN_PITCH,
+                data_fd2_battle_turn_counter, UI_SPRITE_DIGITS_GREEN, 3);
         }
-        delay(0x46);
+        delay(70);
         if (i == 8)
             delay(500);
-        fd2_cleanup_dialog_sprite_buffer(saved_block, SCREEN_BASE, SCREEN_PITCH);
+        fd2_cleanup_dialog_sprite_buffer(backup, SCREEN_BASE, SCREEN_PITCH);
     }
 
-    /* 4-frame zoom-in cinematic into large_game_state_buffer overlay
-       (row ratio i*i); skips from i=4 directly to i=9. */
+    /* The finished banner drops out of the battle view: steps 2, 3, 4, 9. */
     for (i = 2; i < 6; i++) {
         if (i == 5)
             i = 9;
-        sq = i * i;
-        saved_block = fd2_alloc_and_blit_indexed_sprite_chunk(
+        drop = i * i;
+        backup = fd2_alloc_and_blit_indexed_sprite_chunk(
             data_fd2_ui_anim_sprite_sheet_ptr,
-            (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, 0x74,
-            (uint32)(sq + 0x54), UI_SPRITE_TURN_BANNER_LAST);
-        row_offset = (uint32)(sq + 0x5A) * WORK_AREA_PITCH;
+            (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH,
+            0x74, (uint32)(drop + 0x54), UI_SPRITE_TURN_BANNER_LAST);
+        /* The row offset is the left operand of the sum (0x10565-0x10578). */
         fd2_render_decimal_number_to_buffer(
-            (uint32)data_fd2_graphics_work_area_ptr + (WORK_AREA_VIEW_OFFSET + 0xA7) + row_offset,
+            (drop + 0x5A) * WORK_AREA_PITCH
+                + ((uint32)data_fd2_graphics_work_area_ptr + (WORK_AREA_VIEW_OFFSET + 0xA7)),
             WORK_AREA_PITCH, data_fd2_battle_turn_counter, UI_SPRITE_DIGITS_GREEN, 3);
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
             (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH,
             BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
         fd2_wait_n_bios_ticks(1);
-        fd2_cleanup_dialog_sprite_buffer(saved_block,
+        fd2_cleanup_dialog_sprite_buffer(backup,
             (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH);
     }
 
