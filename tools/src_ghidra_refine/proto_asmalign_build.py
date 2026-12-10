@@ -24,7 +24,7 @@ Usage : python tools/src_ghidra_refine/proto_asmalign_build.py asm|c [--replay-f
         --replay-flags: build with tools/fd2_play/build_replay.py's flags (its --cov set, the
         longest flag set) instead, to check the switch fits that build's command line too.
         --merge-rle: keep row_decode_rle's asm version in anim/anidec.c next to
-        palette_load_rle's (no OWN_FILE move), so wcc386's tail merge happens; output
+        palette_load_rle's (no OWN_FILE move), so the compiler's tail merge happens; output
         suffix _merge (input for proto_asmalign_insncmp_cs.py flow's tail-merge records).
 """
 import re
@@ -116,7 +116,7 @@ RLE = [
     "mov ecx,[ebp+0ch]", "mov eax,[ebp+10h]", "mov edi,[ebp+14h]", "mov edx,[ebp+18h]",
     "push edx", "mul edx", "add edi,eax", "add edi,ecx", "xor eax,eax",
     "mov ax,%s" % W, "pop edx", "sub edx,eax", "xor ecx,ecx", "mov eax,[ebp+1ch]",
-    # JA Tint: wcc386 9.5a's inline assembler encodes every forward Jcc as short (near /
+    # JA Tint: the 9.5a inline assembler encodes every forward Jcc as short (near /
     # near ptr are ignored) and Tint is out of short range, so the near form 0F 87 rel32 is
     # written as bytes; rel32 = the original's 0x4E772 - 0x4E688 (the instructions in
     # between have the original lengths -- checked by proto_asmalign_insncmp.java).
@@ -139,8 +139,8 @@ RLE_PASS = [
     "Pend: add edi,edx", "dec word ptr %s" % R, "jnz Pass",
     "pop ebx", "pop esi", "pop edi", "pop ebp", "ret",
 ]
-# One #pragma aux burst holds at most 127 code bytes in wcc386 9.5a, fewer when it carries
-# symbol fixups (E1142 "Too many bytes specified in #pragma"); a burst of exactly 128 / 129
+# One #pragma aux burst holds at most 127 code bytes in the 9.5a compilers, fewer when it carries
+# symbol fixups (WPP386 E447, WCC386 E1142 "Too many bytes specified in #pragma"); a burst of exactly 128 / 129
 # plain bytes is silently cut to 0 / 1 byte and 255 crashes the compiler (proto_asmalign_probe
 # nop* cases). The original body is 443 bytes, so it is split into six bursts the C body calls
 # back to back; a branch whose target is in another burst (labels are local to a burst) is
@@ -264,7 +264,7 @@ ANI = {
         "rcl ecx,1", "rep movsb", "mov edi,ebx", "dec edx", "jnz U0"],
 }
 # Registers a chunk handler leaves changed (ESI = advanced cursor): declared on the function
-# itself so wcc386 neither saves them in the wrapper nor assumes them kept by the caller.
+# itself so the compiler neither saves them in the wrapper nor assumes them kept by the caller.
 ANI_MOD = "eax ebx ecx edx esi edi"
 
 
@@ -314,7 +314,7 @@ def build_edits():
     return e
 
 
-# wcc386 merges identical instruction tails across functions of one module (the code after
+# The compiler merges identical instruction tails across functions of one module (the code after
 # palette_load_rle's / row_decode_rle's first instructions is byte-identical in the
 # original, and the compiler replaced row_decode_rle's copy with a JMP into the other
 # function). An asm version whose tail equals another one in the same file goes to its own

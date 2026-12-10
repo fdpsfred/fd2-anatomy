@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""proto_asmalign_auxsyntax_probe.py -- two wcc386 9.5a #pragma aux questions for the
+"""proto_asmalign_auxsyntax_probe.py -- two #pragma aux questions about the build's compiler (WPP386 9.5a) for the
 whole-body hand-assembly versions, measured with the production flags in DOSBox-X:
 
   1. comments: where a C comment (/* */ after a string, on its own line, spanning lines;
@@ -11,7 +11,7 @@ whole-body hand-assembly versions, measured with the production flags in DOSBox-
      form (FORMS: fixup-bearing ones -- mov eax,g / mov word ptr g,ax / dec word ptr g /
      call f2 / mov edi,g / call [ebx+g] / movzx ebx,word ptr g -- and, to separate the
      cost of an FF byte, non-fixup ones with an FF byte) at the start or the end of the
-     burst, total aux bytes T -- which T compile, which report E1142, which compile into
+     burst, total aux bytes T -- which T compile, which report "too many bytes" (E447; E1142 under WCC386), which compile into
      other bytes than written (silent truncation); --mix: one fixup + 8 instructions of a
      non-fixup FF form + NOPs;
      plus fd2_tile_blit_24x24_solid_color written as one burst (a mnemonic transcription
@@ -19,8 +19,8 @@ whole-body hand-assembly versions, measured with the production flags in DOSBox-
      the original's bytes read from fd2_game_files/FD2.EXE at the address given with
      --orig (from Ghidra; nothing about the function is hardcoded but the transcription).
 
-Compilation / disassembly: proto_asmalign_tailmerge_probe.compile_cases (production CF,
-DOSBox-X -silent, host WDISASM).
+Compilation / disassembly: proto_asmalign_tailmerge_probe.compile_cases (the production compiler and flags,
+DOSBox-X -silent, WDISASM in the same session).
 
 Output (workspace/src_ghidra_refine/asmalign/auxsyntax/):
   gen|obj|out|dis/<case>.*   <--out, default report.txt> (per case: compile errors,

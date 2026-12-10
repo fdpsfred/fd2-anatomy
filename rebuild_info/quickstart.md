@@ -18,7 +18,7 @@ vendor 目錄，不需手動掛載。
 ## Step 1 — Watcom 掛載與 toolchain 陷阱
 
 建置腳本在 DOSBox-X 內把 Watcom 9.5a 樹掛成磁碟後呼叫編譯器與 wlink。重建任何 FD2 object 共通的
-低階 Watcom / DOS / DOSBox-X 陷阱（C89、8.3 檔名、batch 行長截斷、DOSBox-X network redirector、DOS4GW 啟動、Ghidra label 重複）
+低階 Watcom / DOS / DOSBox-X 陷阱（宣告的位置、8.3 檔名、batch 的命令列長度、DOSBox-X network redirector、DOS4GW 啟動、符號定義兩次）
 見 `build_test/toolchain_quirks.md`；AIL 專屬的見 `ail/build_quirks.md`。
 
 ## Step 2 — 重生 vendor lib（ailv3.lib + ailv3.h）

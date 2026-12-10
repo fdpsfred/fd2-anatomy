@@ -123,7 +123,9 @@ ${COMMON}
 - 不改 Ghidra：這一步只用唯讀的 MCP 呼叫；Ghidra 的修改在合併後由 Ghidra 對齊佇列做。
 - 不自行新增或改動全域詞彙（header 的型別、欄位、常數、全域名稱）：需要時把請求全文放在回傳的 request，回傳 status=request 後停下（這個單位會暫停，審核通過後再派你續做）。
 
-先讀：工作包 ${PK}/${u.unit}.md（後續事項、殘留提醒、第 1 階段 note、專有名詞出現位置、資料物件設計紀錄）、rebuild_info/verification.md「改動 src/ 後的驗證關卡」、.scratch/src-ghidra-refine/issues/10-execution-orchestration.md 第 7 節、rebuild_info/records/_index.md 的 review/ 一節、成員的 rebuild_info/records/functions/ 與 classify/ 紀錄。
+先讀：工作包 ${PK}/${u.unit}.md（後續事項、殘留提醒、第 1 階段 note、專有名詞出現位置、資料物件設計紀錄）、rebuild_info/verification.md「改動 src/ 後的驗證關卡」、.scratch/src-ghidra-refine/issues/10-execution-orchestration.md 第 7 節、rebuild_info/records/_index.md 的 review/ 一節、成員的 rebuild_info/records/functions/ 與 classify/ 紀錄、rebuild_info/original_compiler.md「原版的指令對應的寫法」、rebuild_info/src_conventions.md「列舉、旗標與常數」。
+
+編譯器：遊戲檔與原版用同一個編譯器與旗標（WPP386），所以重建版的指令與原版不同的地方來自 src/ 的寫法，不是編譯器，不能當成要容忍的差別。行為相同的幾種寫法產生不同指令時照原版 asm 選（對照表在 original_compiler.md 那一節；enum 常數何時寫成 \`(int)常數\` 依 src_conventions.md），不照最直接的寫法寫的地方以註解附上原版的位址。只有 src/ail/dllload.c 由 C 編譯器 WCC386 編譯，它的對應在同一節的最後一張表。
 
 做法：
 1. 找差異：讀 asm、紀錄與 src/；有行為差異就修，獨立成附 asm 位址的「行為修正」commit。

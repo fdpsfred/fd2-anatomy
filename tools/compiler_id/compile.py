@@ -84,11 +84,12 @@ def where(t: str):
 
 
 def batch(lines, version: str, src: Path, out: Path, timeout: int = 2400, cf: str = None,
-          include: str = None) -> bool:
+          include: str = None, redirector: bool = False) -> bool:
     """Run DOS command lines in one DOSBox-X session: C: = src (the current directory), D: = the
     Watcom install of `version`, E: = out, F: = libs/. The build's flags of each compiler
     (build_fd2.CC_CF) reach it through its environment variable, as in the real build; cf, one
-    string, replaces them for both.
+    string, replaces them for both. redirector: DOSBox-X's network redirector, off in every
+    build because WLINK does not start with it on (quirks.py measures that).
     True when the batch ran to its end."""
     out.mkdir(parents=True, exist_ok=True)
     for line in lines:
@@ -103,7 +104,7 @@ def batch(lines, version: str, src: Path, out: Path, timeout: int = 2400, cf: st
     conf = "\n".join([
         "[sdl]", "output=surface",
         "[cpu]", "core=auto", "cputype=pentium_mmx", "cycles=max",
-        "[dos]", "network redirector=false",
+        "[dos]", "network redirector=%s" % ("true" if redirector else "false"),
         "[autoexec]",
         'mount C "%s"' % src, 'mount D "%s"' % watcom_dir(version), 'mount E "%s"' % out,
         'mount F "%s"' % build_fd2.LIBS,

@@ -1035,6 +1035,297 @@ class Dosbox(unittest.TestCase):
         with self.assertRaisesRegex(omf.OmfError, "holds the address"):
             omf.functions(built)
 
+    def test_toolchain_traps(self):
+        """quirks.py: every trap of rebuild_info/build_test/toolchain_quirks.md as measured with
+        the build's tools inside DOSBox-X."""
+        import quirks
+        f = quirks.collect()
+        # a declaration after a statement: the C compiler stops, the C++ compiler takes it
+        d = f["declarations"]
+        self.assertFalse(d["C"]["object"])
+        self.assertTrue(any("E1077" in m for m in d["C"]["messages"]))
+        self.assertEqual(d["P"], {"object": True, "messages": []})
+        # names longer than 8.3: a host file with such a name is not found, a name the tools
+        # write is cut to 8 characters, WLINK opens the cut name, WLIB refuses the long one
+        n = f["long names"]
+        self.assertFalse(n["source on WCC386's command line"])
+        self.assertFalse(n["source on WPP386's command line"])
+        self.assertEqual(len(n["WCC386 said"]), 1)
+        self.assertTrue(any("E059" in m for m in n["WPP386 said"]))
+        self.assertFalse(n["object named by -fo"])
+        self.assertEqual(n["the files -fo wrote"], [quirks.LONG_OBJ[:8] + ".obj"])
+        self.assertTrue(n["object in a WLINK directive file"])
+        self.assertEqual(n["WLINK directive file messages"], [])
+        self.assertTrue(n["object on WLINK's command line"])
+        self.assertEqual(n["object on WLIB's command line"], [])
+        self.assertEqual(n["object in a WLIB command file"], [])
+        self.assertTrue(any("Could not open" in m for m in n["WLIB command file messages"]))
+        self.assertEqual(n["short object in a WLIB command file"], ["C:\\hello.c"])    # the THEADR name
+        # COMMAND.COM: no if/else block (both branches and what follows run), no cut of an
+        # internal command's line, `rename` leaves an existing target alone
+        b = f["batch"]
+        self.assertEqual(b["if block wrote"], ["ifafter.txt", "ifno.txt", "ifyes.txt"])
+        ln = b["line length"]
+        self.assertEqual(ln["of an internal command: kept of it"], ln["of an internal command: expanded value"])
+        self.assertEqual(ln["of an internal command: expanded value"] + len("set LEN="), 295)
+        # a program gets a command tail of at most 126 characters: the compiler loses what is
+        # beyond, a DOS/4G program (its stub passes its own path on) does not start
+        self.assertEqual(ln["tail given to WPP386 -> its last flag arrived"],
+                         {k: k <= 126 for k in quirks.CC_TAILS})
+        self.assertIn(126, quirks.CC_TAILS)
+        self.assertIn(127, quirks.CC_TAILS)
+        most = 126 - len(ln["program's path"])
+        self.assertIn(most, quirks.TAILS)
+        self.assertIn(most + 1, quirks.TAILS)
+        for k, got in ln["tail given to the program -> tail it got"].items():
+            if k <= most:
+                self.assertEqual(got, k)
+            else:
+                self.assertIn("Argument list too big", got, k)
+                # the stub names the DOS4GW.EXE it found on the builds' path: DOSBox-X's own
+                self.assertIn("Z:\\BIN\\dos4gw.exe", got, k)
+        self.assertGreater(ln["flags on the line: the tail"], 126)
+        self.assertFalse(ln["flags on the line: object"])
+        self.assertTrue(any("E080" in m for m in ln["flags on the line: messages"]))
+        self.assertEqual(ln["flags in the variable: its length"], 197)
+        self.assertTrue(ln["flags in the variable: object"])
+        self.assertEqual(ln["flags in the variable: messages"], [])
+        self.assertEqual(b["rename onto an existing file"], {"source still there": True, "target holds": "second"})
+        # a DOS/4G program needs DOS4GW.EXE on the path; DOSBox-X brings one on Z:, in front of
+        # Watcom's on the builds' path
+        g = f["dos4gw"]
+        self.assertTrue(g["linked"])
+        self.assertEqual(g["link messages"], [])
+        self.assertTrue(g["DOSBox-X has its own on Z:"])
+        path = g["the builds' path"].upper().split(";")
+        self.assertLess(path.index("Z:\\BIN"), path.index("D:\\BIN"))
+        self.assertIn("Stub exec failed", g["run with no DOS4GW.EXE on the path"])
+        self.assertEqual(g["run with Watcom's on the path"], "fd2_m_hello ran")
+        self.assertEqual(g["run with DOS4GW.EXE only in the current directory"], "fd2_m_hello ran")
+        # a symbol defined by two objects: one warning, the program is linked
+        t = f["twice"]
+        self.assertTrue(t["linked"])
+        self.assertEqual(len(t["messages"]), 1)
+        self.assertRegex(t["messages"][0], r"Warning\(1027\).*redefinition of fd2_m_defined_twice ignored")
+        # the network redirector stops WLINK only
+        r = f["redirector"]
+        self.assertFalse(r["WLINK"]["program"])
+        self.assertTrue(any("Error(2010)" in x and "stdaux" in x for x in r["WLINK"]["said"]))
+        self.assertEqual(r["WLIB"], {"library": ["C:\\hello.c"], "said": []})
+        self.assertEqual(r["WLIB with a command file"], {"library": ["C:\\hello.c"], "said": []})
+        self.assertEqual(r["WPP386"], {"object": True, "messages": []})
+
+    def test_type_layout(self):
+        """micro/layout.c, anon.c and anonst.c under the build's flags: the facts of
+        rebuild_info/equivalence/watcom_abi.md, "type layout and constants"."""
+        out = micro.build("layout", cc.BUILD_VERSION)
+        # the functions in source order: the ones written out, and for each FIELD_FAMILY line
+        # the ones the macro defines
+        text = (micro.MICRO / "layout.c").read_text()
+        fams = re.findall(r"fd2_m_(\w+)_##how\(", text)
+        self.assertEqual(fams, ["rd", "wr", "wrv", "cp", "eq", "ne0", "lt", "ge", "sw", "idx"])
+        names = []
+        for m in re.finditer(r"\b(fd2_m_\w+)\(|^FIELD_FAMILY\((\w+),", text, re.M):
+            names += [m.group(1)] if m.group(1) else ["fd2_m_%s_%s" % (f, m.group(2)) for f in fams]
+        names = [x for x in dict.fromkeys(names) if x != "fd2_m_take"]
+        body, objs = {}, {}
+        for c in "CP":
+            objs[c], _ = self._fns(c, name="layout", out=out)
+            body[c] = {k[len("fd2_m_"):]: v[2:] for k, v in micro.bodies(objs[c]).items()}     # without the probe
+            self.assertEqual(list(body[c]), [x[len("fd2_m_"):] for x in names])
+        p, w = body["P"], body["C"]
+
+        def value(b, fn):
+            m = re.fullmatch(r"mov eax, (\w+)", b[fn][0])
+            self.assertIsNotNone(m, (fn, b[fn]))
+            return int(m.group(1), 0)
+
+        # an enum is as wide as its range needs, under both compilers
+        sizes = {"u7": 1, "u8": 1, "s8": 1, "s8x": 2, "u15": 2, "u16": 2, "s16": 2, "neg": 1, "big": 4, "one": 1}
+        for b in (p, w):
+            self.assertEqual({k: value(b, "size_" + k) for k in sizes}, sizes)
+        # its signedness: WPP386 takes the signed type whenever the values fit it, WCC386 the
+        # unsigned one whenever no value is negative
+        ext = lambda b: {k[len("load_"):]: v[0].split()[0] for k, v in b.items() if k.startswith("load_")}
+        self.assertEqual(ext(p), {"u7": "movsx", "u8": "movzx", "s8": "movsx", "neg": "movsx",
+                                  "u15": "movsx", "u16": "movzx", "s16": "movsx"})
+        self.assertEqual(ext(w), {"u7": "movzx", "u8": "movzx", "s8": "movsx", "neg": "movsx",
+                                  "u15": "movzx", "u16": "movzx", "s16": "movsx"})
+        # -ei makes every enum an int under WCC386; WPP386 does not have the option
+        k = micro.MATRIX.index(["-ei"])
+        obj, text = cc.result(out, micro.tag("C", cc.BUILD_VERSION, k), "layout")
+        ei = {n[len("fd2_m_"):]: v[2:] for n, v in micro.bodies(obj).items()}
+        self.assertEqual({x: value(ei, "size_" + x) for x in sizes}, dict.fromkeys(sizes, 4))
+        obj, text = cc.result(out, micro.tag("P", cc.BUILD_VERSION, k), "layout")
+        self.assertIn("W366", text)
+        pei = {n[len("fd2_m_"):]: v[2:] for n, v in micro.bodies(obj).items()}
+        self.assertEqual({x: value(pei, "size_" + x) for x in sizes}, sizes)
+        # a field of a byte-sized enum, a uint8 field with enum constants and one with #define
+        # constants: the same instructions in each family (the switch shares blocks with other
+        # functions and is compared by its compares)
+        self.assertEqual((value(p, "size_recenum"), value(p, "size_recu8")), (3, 3))
+        for b in (p, w):
+            for fam in ("rd", "wr", "wrv", "cp", "eq", "ne0", "lt", "ge", "idx"):
+                self.assertEqual(b[fam + "_enumfld"], b[fam + "_u8def"], fam)
+                self.assertEqual(b[fam + "_u8enum"], b[fam + "_u8def"], fam)
+            cmps = lambda x: [i for i in x if i.startswith("cmp")]
+            self.assertEqual(cmps(b["sw_enumfld"]), ["cmp al, 5", "cmp al, 0xc8", "cmp al, 1"])
+            self.assertEqual(cmps(b["sw_u8enum"]), cmps(b["sw_enumfld"]))
+            self.assertEqual(cmps(b["sw_u8def"]), cmps(b["sw_enumfld"]))
+        self.assertIn("movzx eax, byte ptr [eax + 1]", p["eq_u8def"])        # WPP386 widens the byte
+        self.assertIn("cmp byte ptr [eax + 1], 1", w["eq_u8def"])
+        # bitfields
+        for b in (p, w):
+            self.assertEqual([value(b, "size_" + x) for x in ("bf8", "recbf", "bfint", "bfintmix", "nib")],
+                             [1, 3, 4, 6, 1])
+            self.assertEqual(b["bit_b0"][0], "or byte ptr [0], 1")         # allocated from bit 0 up
+            self.assertEqual(b["bit_b7"][0], "or byte ptr [0], 0x80")
+            self.assertEqual(b["bit_hi"][:2], ["and byte ptr [0], 0xf", "or byte ptr [0], 0x30"])
+            for fam in ("if7", "set7", "clr7", "get0", "set0", "clr0", "set3", "clr3"):
+                self.assertEqual(b[fam + "_bf"], b[fam + "_mask"], fam)
+            self.assertIn("shr al, 7", b["get7_bf"])
+            self.assertIn("sar eax, 7", b["get7_shift"])
+            self.assertIn("test byte ptr [eax + 1], 0x80", b["get7_mask"])
+            self.assertNotIn("movzx eax, byte ptr [eax + 1]", b["get7_mask"])
+            self.assertIn("shl al, 4", b["get3_bf"])
+            self.assertEqual(b["get3_mask"][1:4], ["movzx eax, byte ptr [eax + 1]", "sar eax, 3", "and eax, 1"])
+            self.assertIn("or byte ptr [eax + 1], dl", b["put7_bf"])        # in memory
+            self.assertIn("mov byte ptr [eax + 1], dh", b["put7_mask"])     # in a register, stored back
+        # odd offsets in a packed struct
+        self.assertEqual(value(p, "size_odd"), 10)
+        for b in (p, w):
+            self.assertIn("movzx eax, word ptr [eax + 1]", b["odd_rdw"])
+            self.assertIn("mov word ptr [edx + 1], ax", b["odd_wrw"])
+            self.assertIn("mov word ptr [eax + 1], 0x1234", b["odd_wrwconst"])
+            self.assertIn("movzx eax, byte ptr [eax + 3]", b["odd_rdb"])
+            self.assertIn("mov eax, dword ptr [eax + 4]", b["odd_rdd"])
+            self.assertIn("mov dword ptr [eax + 4], 0x11223344", b["odd_wrd"])
+            self.assertIn("movzx eax, word ptr [eax + 8]", b["odd_rdw2"])
+            # offsetof is a constant: a returned value, an argument, a case label
+            self.assertEqual([value(b, "off_" + x) for x in "wbz"], [1, 3, 6])
+            self.assertEqual(b["off_arg"][0], "push 6")
+            self.assertEqual(b["off_case"][0], "cmp dword ptr [esp + 4], 6")
+            self.assertEqual([i for i in b["case_enum"] if i.startswith("cmp")], ["cmp al, 3", "cmp al, 9"])
+        for c in "CP":
+            o = omf.parse(objs[c])
+            data = bytes(o.segs[o.seg_index("_DATA")].data)
+            self.assertEqual(data, bytes([1, 6]), c)                        # an initial value, too
+            # the assertion as a typedef defines nothing; as a file-scope array it is one byte
+            syms = [x for _, _, x in o.publics if "assert" in x]
+            self.assertEqual(len(syms), 1, c)
+            self.assertIn("fd2_m_assert_object", syms[0])
+            bss = sorted(off for seg, off, _ in o.publics if seg == o.seg_index("_BSS")) + [o.segs[o.seg_index("_BSS")].length]
+            at = next(off for _, off, x in o.publics if "fd2_m_assert_object" in x)
+            self.assertEqual(bss[bss.index(at) + 1] - at, 1, c)
+        self.assertIn("setne al", p["get7_mask"])
+        # the assertion typedef alone: an object with nothing in it when the condition holds,
+        # one error and no object when it does not
+        out = micro.build("dimok", cc.BUILD_VERSION)
+        for c in "CP":
+            obj, text = cc.result(out, micro.tag(c, cc.BUILD_VERSION, 0), "dimok")
+            self.assertIsNotNone(obj, text)
+            self.assertNotRegex(text, "Warning|Error")
+            o = omf.parse(obj)
+            self.assertEqual([x.name for x in o.segs if x and x.length], [], c)
+            self.assertEqual(o.publics, [], c)
+        out = micro.build("dimneg", cc.BUILD_VERSION)
+        for c, code in (("C", "E1020"), ("P", "E035")):
+            obj, text = cc.result(out, micro.tag(c, cc.BUILD_VERSION, 0), "dimneg")
+            self.assertIsNone(obj, c)
+            self.assertEqual(re.findall(r"Error! (E\d+)", text), [code])
+        # an anonymous union: both compilers, without a message; the members are at the
+        # union's place
+        out = micro.build("anon", cc.BUILD_VERSION)
+        for c in "CP":
+            obj, text = cc.result(out, micro.tag(c, cc.BUILD_VERSION, 0), "anon")
+            self.assertIsNotNone(obj, text)
+            self.assertNotRegex(text, "Warning|Error")
+            b = {n[len("fd2_m_"):]: v[2:] for n, v in micro.bodies(obj).items()}
+            self.assertEqual(value(b, "size_union"), 4)
+            self.assertIn("movzx eax, word ptr [eax + 1]", b["union_rdw"])
+            self.assertIn("movzx eax, byte ptr [eax + 2]", b["union_rdb1"])
+            self.assertIn("movzx eax, byte ptr [eax + 3]", b["union_rdy"])
+        # an anonymous struct: the C compiler only
+        out = micro.build("anonst", cc.BUILD_VERSION)
+        obj, text = cc.result(out, micro.tag("C", cc.BUILD_VERSION, 0), "anonst")
+        self.assertIsNotNone(obj, text)
+        self.assertNotRegex(text, "Warning|Error")
+        obj, text = cc.result(out, micro.tag("P", cc.BUILD_VERSION, 0), "anonst")
+        self.assertIsNone(obj)
+        # E308 at each of the two structs; their members are then unknown where they are used (E029)
+        errs = re.findall(r"Error! (E\d+)", text)
+        self.assertEqual(errs.count("E308"), 2)
+        self.assertEqual(errs[0], "E308")
+        self.assertEqual(set(errs), {"E308", "E029"})
+
+    def test_aux_burst_that_calls_a_later_function(self):
+        """A #pragma aux code burst calling a function by name: WPP386 wants that function
+        defined before the burst's pragma (E229 at the definition otherwise), while the function
+        that uses the burst may stand in front of both; then the two functions are in the
+        object in the order they are written, the caller first. WCC386 takes either order."""
+        want = {"fd2_m_caller": ["push ebp", "call", "pop ebp", "ret"]}
+        out = micro.build("auxlate", cc.BUILD_VERSION)
+        for c in "CP":
+            obj, text = cc.result(out, micro.tag(c, cc.BUILD_VERSION, 0), "auxlate")
+            self.assertIsNotNone(obj, text)
+            self.assertNotRegex(text, "Warning|Error")
+            fs = cid.object_functions(obj)
+            self.assertEqual(list(fs), ["fd2_m_caller", "fd2_m_callee"])
+            self.assertEqual(fs["fd2_m_caller"].norm(), want["fd2_m_caller"])
+            self.assertIn("stosb byte ptr es:[edi], al", fs["fd2_m_callee"].norm())
+        out = micro.build("auxearly", cc.BUILD_VERSION)
+        obj, text = cc.result(out, micro.tag("C", cc.BUILD_VERSION, 0), "auxearly")
+        self.assertIsNotNone(obj, text)
+        self.assertEqual(list(cid.object_functions(obj)), ["fd2_m_caller", "fd2_m_callee"])
+        obj, text = cc.result(out, micro.tag("P", cc.BUILD_VERSION, 0), "auxearly")
+        self.assertIsNone(obj)
+        self.assertEqual(re.findall(r"Error! (E\d+)", text), ["E229"])
+
+    def test_phrasings_of_the_rewriters_table(self):
+        """The rows of rebuild_info/original_compiler.md, "the phrasing behind the original's
+        instructions", that the other tests do not pin: WPP386 under the build's flags."""
+        out = micro.build("compare", cc.BUILD_VERSION)
+        obj, _ = self._fns("P", name="compare", out=out)
+        fs = cid.object_functions(obj)
+        p = {k[len("fd2_m_"):]: v[2:] for k, v in micro.bodies(obj).items()}
+        # no phrasing compares a byte in memory with a non-zero constant in place
+        self.assertEqual(sum(cid.byte_compares(c)[0] for c in fs.values()), 0)
+        for fn in ("eq_lit_ptr", "ne_lit", "gt_lit", "eq_define", "eq_enum", "eq_char_lit"):
+            self.assertEqual(cid.byte_compares(fs["fd2_m_" + fn]), (0, 1, 0), fn)
+        for fn in ("zero_ne", "zero_eq", "zero_gt"):
+            self.assertEqual(cid.byte_compares(fs["fd2_m_" + fn]), (0, 0, 1), fn)
+        for fn in ("zero_truth", "zero_not"):
+            self.assertIn("cmp byte ptr [eax + 0x10], 0", p[fn])
+        self.assertEqual(p["zero_schar_truth"][0], "cmp byte ptr [0], 0")
+        self.assertEqual(p["word_truth"][0], "cmp word ptr [0], 0")
+        self.assertEqual(p["word_ne_zero"][:2], ["movzx eax, word ptr [0]", "test eax, eax"])
+        # through a uint8 local; a switch; a call's uint8 result
+        self.assertEqual(p["eq_local"][1:4], ["mov al, byte ptr [eax + 0x10]", "movzx eax, al", "cmp eax, 5"])
+        self.assertEqual(p["eq_int_local"][1:3], ["movzx eax, byte ptr [eax + 0x10]", "cmp eax, 5"])
+        self.assertEqual(p["switch_two"][1:3], ["mov al, byte ptr [eax + 0x10]", "cmp al, 5"])
+        self.assertEqual(p["zero_call_truth"][:2], ["call", "test al, al"])
+        self.assertEqual(p["zero_call_ne"][:3], ["call", "movzx eax, al", "test eax, eax"])
+        # masks
+        for fn in ("mask_lit", "mask_define", "mask_lit_ne_zero", "mask_lit_eq_zero", "mask_lit_not"):
+            self.assertIn("test byte ptr [eax + 0x10], 1", p[fn], fn)
+        self.assertEqual(p["mask_lit_eq_mask"][1:4], ["mov al, byte ptr [eax + 0x10]", "and al, 1", "cmp al, 1"])
+        self.assertIn("and al, 1", p["mask_return"])
+        self.assertFalse(any(x.startswith("test") for x in p["mask_return"]))
+        self.assertTrue(any(x.startswith("test byte ptr") for x in p["mask_return_ne"]))
+        self.assertIn("setne al", p["mask_return_ne"])
+        # an enum constant of a byte-sized enum as a value: made in AL, then widened twice
+        out = micro.build("enums", cc.BUILD_VERSION)
+        obj, _ = self._fns("P", name="enums", out=out)
+        e = micro.bodies(obj)
+        self.assertIn("cbw", e["fd2_m_val_enum"])
+        self.assertIn("cwde", e["fd2_m_val_enum"])
+        # loops: the step in front of the test only with a continue in the body
+        _, lp = self._fns("P")
+        strict = {k[len("fd2_m_"):] for k, c in lp.items() if cid.loops(c)[0]}
+        self.assertEqual(strict, {"for_continue"})
+        for fn in ("for_break", "for_nested", "for_and_cond", "for_big_body", "while_lt", "do_while"):
+            self.assertIn("fd2_m_" + fn, lp)
+
 
 if __name__ == "__main__":
     unittest.main()

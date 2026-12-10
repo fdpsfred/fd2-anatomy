@@ -5,7 +5,7 @@
 ## Considered Options
 
 - **只用可攜 C**：可讀性最好，但 Watcom 9.5a 的兩個編譯器（WPP386、WCC386）從可攜 C 都產不出 `LODSB`／`STOSB`／`LOOP`，逐像素迴圈的指令數無法對齊。
-- **`memset`／`memcpy` 內建展開**：要加 `#pragma intrinsic` 才會展開；展開後 `memset` 是 `REP STOSW` 加 `ADC` 補奇數 byte，`memcpy` 是 `REP MOVSD` 加 `REP MOVSB` 收尾，另有 ES 存取還原與額外的 PUSH／POP，REP 前綴是 `F2`。指令數與字串重複次數都不等於原版的單一 `REP STOSB`／`REP MOVSB`。
+- **`memset`／`memcpy` 內建展開**：兩個都要加 `#pragma intrinsic` 才會展開（只加 `-oi` 或 `-ox` 時展開的只有 `memcpy`）；展開後 `memset` 是 `REP STOSW` 加 `ADC` 補奇數 byte，`memcpy` 是 `REP MOVSD` 加 `REP MOVSB` 收尾，前後另有保存 EDI 的 PUSH／POP，REP 前綴是 `F2`。指令數與字串重複次數都不等於原版的單一 `REP STOSB`／`REP MOVSB`。
 - **獨立 `.asm` 檔**：Watcom 9.5a（以及 9.5、9.5b、9.5c）沒有附組譯器；改用其他組譯器會讓建置工具鏈多出 Watcom 9.5a 以外的工具。
 - **由腳本從原版 bytes 產生 aux**：沒有實證可行，手寫的寫法已實證可行。
 
@@ -15,9 +15,10 @@
 - 組語用助記碼，Watcom inline assembler 對 reg,reg 指令選用的編碼（`89`／`31` 一組）與原版（`8B`／`33` 一組）不同；這不影響指令數與行為，不追求逐 byte 相同。
 - 被 C 函式呼叫的手寫組語函式，原型（所屬子系統的 header）一律加 `#pragma aux <函式> modify [eax ebx ecx edx]`：原版的 C 呼叫者從不把值留在 EBX 跨越這些呼叫，與 Watcom 的 `cdecl` 相同（`rebuild_info/original_compiler.md`）。原版本體另外改寫 ESI、EDI、EBP 而不保存時，不在本體補 PUSH／POP（會改變指令數），把被改寫的暫存器加進同一行讓呼叫端知道；`modify` 會取代預設的可改寫集合，只列被改寫的暫存器（例如 `[ebx]`）會讓編譯器反而保存 ECX／EDX、呼叫端把值留在它們身上。兩份實作共用這個宣告。
 - 共用暫存器狀態的一組函式（ANI 解碼的分派函式與處理函式共用 ESI 游標）只能整組改成組語。
-- 9.5a inline assembler 的限制與長本體的寫法：
-  - 單一 aux 區段的 L = 實際 bytes + 每個全域 fixup 6 +（區段內有 fixup 時）0xFF byte 數，必須 ≤ 127。L = 128 時不報錯、區段變成空的；沒有 fixup 而 L ≥ 129 時也不報錯、物件檔損壞。長本體因此拆成多段由 C 本體依序呼叫，拆段位置由判斷者選在指令邊界、優先選原版自然的程式區塊邊界，每段依用途命名。
+- 9.5a inline assembler 的限制與長本體的寫法（以遊戲檔的編譯器 WPP386 實測，量測腳本是 `tools/src_ghidra_refine/` 的 `proto_asmalign_probe.py`、`proto_asmalign_tailmerge_probe.py`、`proto_asmalign_auxsyntax_probe.py`）：
+  - 單一 aux 區段的 L = 實際 bytes + 每個全域 fixup 6 +（區段內有 fixup 時）0xFF byte 數，必須 ≤ 127。L = 128 時不報錯、區段變成空的；L ≥ 129 時，有 fixup 的區段報 `E447: #pragma contains too many bytes`，沒有 fixup 的不報錯、編出的 bytes 與寫的不同（129 個 `NOP` 只剩 1 byte，255 個時編譯器當掉）。長本體因此拆成多段由 C 本體依序呼叫，拆段位置由判斷者選在指令邊界、優先選原版自然的程式區塊邊界，每段依用途命名。
   - 標籤只在同一區段內有效、必須單獨一個字串；往前的條件跳躍一律編成短跳。目標在同段且編碼與原版相同時用助記碼加標籤；跨段跳躍與原版為 rel32 的往前跳以 `db` 寫出原版的編碼與位移，字串後加 `/* JNZ P1 */` 寫出助記碼與目標標籤，目標位置照樣定義該標籤。
+  - 字串以名稱呼叫另一個函式時，那一行 `#pragma aux` 要放在被呼叫函式的定義之後（否則 WPP386 報 E229）；使用這個區段的函式仍可定義在被呼叫函式之前，只要先宣告區段的原型，兩個函式在目的檔中的先後就是定義的先後（`rebuild_info/src_conventions.md`「C++ 編譯器接受的寫法」）。
   - 註解只能用 `/* */`，放在字串之後、行尾反斜線之前，或自成一行並保留反斜線；`//` 加行尾反斜線會不報錯地吃掉後面整段，字串內的 `;` 編不過。除了 `db` 跳躍的註解，組語本體不加逐段註解，閱讀靠並列的 C 版。
 - 同一原始檔裡兩個函式在最後一個全域 fixup 或 aux 區段邊界之後的 bytes（含編譯器補的 `RET`）逐 byte 相同且至少 6 bytes 時，編譯器把後者換成跳進前者的 `JMP`；沒有只關掉它的選項。src/ 不為此改變檔案組織：合併後執行的指令序列不變，只是每次呼叫多一條 `JMP`，與結尾之後走不到的 bytes 一樣，屬於版面差異。
 - 建置關卡在每次改動 src/ 後執行：從入口沿控制流同步走訪兩邊，以 bytes 判定（全域 fixup 比符號、相對跳躍比目標、只容許 reg,reg 的方向位元對）。執行序列不同一律失敗；版面差異必須與判斷者逐筆寫下的例外紀錄（附 asm 理由）完全吻合才通過，關卡不自動接受任何差異。逐次呼叫計數的驗收以這些已記錄的例外為唯一容許的差異。

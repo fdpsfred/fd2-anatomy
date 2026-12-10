@@ -251,7 +251,7 @@ python tools/rewrite_run/merge_queue.py submit --unit <U> [--behavior-fix] [--st
    `tests/asm_align/_index.md`。
 
 2. **第 1 層（靜態 review）**：每個受影響函式的 `rebuild_info/records/review/<函式>.md` 依改動後的 src/ 更新，每段的檢查項目
-   與格式見 `records/_index.md`「review/」一節；確認 fixup 指向的符號時可用 host WDISASM 反組譯 `.obj`
+   與格式見 `records/_index.md`「review/」一節；確認 fixup 指向的符號時可反組譯 `.obj`
    （`build_test/workflow.md`）。寫完點名，末行 `failures 0`（`--overlap` 容許詞彙設計後與直接位址封閉事實重疊的紀錄，
    `--transcribed` 要求每筆 `named_const` 都是轉錄後的 src/ 寫法）。快速通道也要點名通過。點名讀的是執行中的 Ghidra，
    而 Ghidra 只有一份：主線經詞彙補充請求改了名、這個 worktree 還沒接上時，點名會依改名紀錄把收集到的名稱換回這個

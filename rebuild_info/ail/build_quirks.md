@@ -1,7 +1,7 @@
 # AIL 相關的 build / runtime quirks
 
 AIL audio driver 與 AIL `.obj` 重組專屬的 Watcom 9.5a / DOSBox-X 陷阱。重建任何 FD2 object 共通的
-低階 toolchain 陷阱（C89 / LFN / batch / rename / DOS4GW 啟動 / Ghidra label 重複）見
+低階 toolchain 陷阱（宣告的位置 / 8.3 檔名 / batch / rename / DOS4GW 啟動 / 符號定義兩次）見
 `../build_test/toolchain_quirks.md`。
 
 ## BLASTER env 必須匹配 SB conf IRQ

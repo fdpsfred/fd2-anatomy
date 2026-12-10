@@ -1,6 +1,6 @@
 # 80: 規劃並把建置改用 WPP386
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97
 
 ## What to build
@@ -19,11 +19,11 @@ Blocked by: 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97
 
 ## Acceptance criteria
 
-- [ ] 規劃涵蓋上列 7 項，每一項有做法、要改的檔與驗證方式，並已交使用者看過
-- [ ] 正式建置、replay 建置與單元測試建置都以 WPP386 編譯並通過各自的關卡
-- [ ] baseline 與各種名單已重新產生；已合併的第 3 階段單位已重新驗證
-- [ ] 逐函式比較（`tools/compiler_id/survey.py`）在改用後重跑，數字更新到 `rebuild_info/original_compiler.md`
-- [ ] 知識庫、ADR 與工具的 `_index.md` 中關於建置編譯器的記載已同步
+- [x] 規劃涵蓋上列 7 項，每一項有做法、要改的檔與驗證方式，並已交使用者看過
+- [x] 正式建置、replay 建置與單元測試建置都以 WPP386 編譯並通過各自的關卡
+- [x] baseline 與各種名單已重新產生；已合併的第 3 階段單位已重新驗證
+- [x] 逐函式比較（`tools/compiler_id/survey.py`）在改用後重跑，數字更新到 `rebuild_info/original_compiler.md`
+- [x] 知識庫、ADR 與工具的 `_index.md` 中關於建置編譯器的記載已同步
 
 依據：[第 79 張](79-original-compiler-verification.md) Comments 的使用者決定、`rebuild_info/original_compiler.md`。
 
@@ -154,3 +154,5 @@ Blocked by: 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97
 | [95](95-wpp386-revisit-merged-units.md) | 已合併的第 3 階段單位重新驗證 | 第 4 步 |
 | [96](96-wpp386-numbers-and-knowledge-base.md) | 逐函式比較的數字、知識庫、ADR、src/ 註解 | 第 5 步 |
 | [97](97-wpp386-quirks-and-phase3-prompts.md) | 編譯器特性重測、第 3 階段的提示 | 第 5 步 |
+
+- 第 86～98 張全部完成，本票的驗收條件由它們達成：建置、replay 建置與單元測試建置都以 WPP386 編譯（第 86～92 張），baseline 與各種名單已重新產生、已合併的單位已重新驗證（第 89～95 張），逐函式比較的數字與知識庫已同步（第 96 張），編譯器特性逐條重測、第 3 階段的提示已改寫（第 97 張）。

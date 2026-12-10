@@ -87,8 +87,8 @@ import wlink_map  # noqa: E402  (next to this script, also in an exported commit
 # (the original never executes those); enforced in-source via __NO_MATH_OPS
 # before <math.h> (rndscene.c / spellcin.c / anisummn.c), not by a CF flag.
 # Delivered via each compiler's own env var, WCC386 / WPP386 (the Watcom-native
-# default-options channel), NOT expanded inline with %CF% in build.bat: COMMAND.COM
-# truncates batch lines past ~176 chars after %VAR% expansion, silently mangling the trailing
+# default-options channel), NOT expanded inline with %CF% in build.bat: a program gets
+# at most 126 chars of command tail after %VAR% expansion, which silently drops the trailing
 # -fo= object path (this is what broke the replay build once its CF grew to 97 chars).
 CF = r"-bt=dos4g -fp5 -fpi87 -3s -zp4 -i=include -i=F:\ailv3"
 
@@ -196,8 +196,8 @@ def src_obj_list(src=None):
 
 def gen_lnk(src_list, with_map=False, extra_objs=()):
     """src-only wlink directive: every src .obj (main first) + ailv3.lib + CRT.
-    with_map appends `option map` so wlink also emits a symbol map (BSS/COMDEF
-    layout inspection; emit-pipeline rule E-8b) and `option statics` so the map
+    with_map appends `option map` so wlink also emits a symbol map (where every
+    symbol was placed) and `option statics` so the map
     also lists static symbols (the asm_align gate names fixup targets by them);
     the EXE is the same with or without either option. extra_objs are file names in the
     root of the output directory (drive E:), linked after the src objects."""
@@ -239,8 +239,8 @@ def gen_conf(exe_dir=EXE_DIR, cf=None, src=None, libs=None):
         "[sdl]", "output=surface",
         "[cpu]", "core=auto", "cputype=pentium_mmx", "cycles=max",
         # DOSBox-X 2026.08.02 (Win32 build) routes INT 21h/3Eh on the inherited AUX
-        # handle (3) into its network-redirector close path, which fails; WLINK/WLIB
-        # close stdaux at startup and abort with Error 2010. Turning the redirector
+        # handle (3) into its network-redirector close path, which fails; WLINK
+        # closes stdaux at startup and aborts with Error 2010. Turning the redirector
         # off restores normal DOS close semantics.
         "[dos]", "network redirector=false",
         "[autoexec]",

@@ -53,7 +53,7 @@ echo BUILD_END >> build.log
 # [sblaster] irq=5 dma=1 below (the known-good ail_extract combo).
 # network redirector=false: DOSBox-X 2026.08.02 (Win32 build) routes INT 21h/3Eh
 # on the inherited AUX handle (3) into its network-redirector close path, which
-# fails; WLINK/WLIB close stdaux at startup and abort with Error 2010.
+# fails; WLINK closes stdaux at startup and aborts with Error 2010.
 CONF = """[sdl]
 autolock=false
 [render]

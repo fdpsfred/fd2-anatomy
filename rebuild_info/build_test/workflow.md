@@ -48,17 +48,17 @@ python tools/fd2_build/analyze_undefined.py      # （若有 undefined）分類
 `build_fd2.py` 編 `life/main.c` 不帶 `-Dmain`（FD2.EXE 用真正的 `main` 入口），完全自包含、零 `tests/`
 依賴、不碰 `tests/OUT`。build 輸出位置見 `tools/fd2_build/_index.md`。
 
-## host WDISASM 反組譯比對（找 codegen / layout bug 的主力，免 DOSBox）
+## 目的檔反組譯比對（找 codegen / layout bug 的主力）
 
-定位「rebuild 與原版行為分歧」的主力手段：用 **`WATCOM_9.5a\BINNT\WDISASM.EXE` 直接在 Windows 跑**，
-反組譯 `tests/OUT/obj/*.obj`，對照 Ghidra MCP `disassemble_function` 的原版反組譯，逐指令比對。
-這就是「rebuild vs 原版」的差異定位法，不需要 DOSBox。
+定位「rebuild 與原版行為分歧」的主力手段：反組譯建置出的 `.obj`，對照 Ghidra MCP `disassemble_function`
+的原版反組譯，逐指令比對。兩種做法，都不在主機上執行 Watcom 的程式：
 
-操作注意：
+- 主機端直接讀目的檔：`tools/compiler_id/` 的 `cid.object_functions()` 回傳每個函式的指令（`Code.norm()`），
+  `survey.py`、`explain.py` 逐函式列出與原版的差別（`tools/compiler_id/_index.md`）。
+- 在 DOSBox-X 內執行 `D:\BINB\WDISASM.EXE <obj> > <listing>`（DOS 版，印到標準輸出），與編譯放在同一個批次；
+  `tools/src_ghidra_refine/proto_asmalign_tailmerge_probe.py` 的 `compile_cases()` 是現成的例子。
 
-- 先把 `.obj` 複製到**不含 `-` 的暫存目錄**再跑，並用相對檔名 —— repo 路徑含 `-`（`fd2-anatomy`）會
-  被 WDISASM 當 option 解析。
-- 對照時鎖定可疑的 codegen / 號性 / 指令數差異。
+對照時鎖定可疑的 codegen / 號性 / 指令數差異。
 
 實際戰績（見 `playtest_bugs.md`）：
 
@@ -110,7 +110,7 @@ DATO.DAT / FD2.SAV / FIGANI.DAT / BG.DAT / TAI.DAT）從 `fd2_game_files/` stage
 - wlink 連結設定與證據鏈：`../link/wlink_settings.md`
 - LE binary layout / 入口流程：`../link/le_layout.md`
 - AIL clobber pragma / handle 型別：`../ail/calling_convention.md`
-- 通用 Watcom / DOS / DOSBox toolchain 陷阱（C89 / LFN / rename / batch / DOS4GW / Ghidra label 重複）：`toolchain_quirks.md`
+- 通用 Watcom / DOS / DOSBox toolchain 陷阱（宣告的位置 / 8.3 檔名 / rename / batch / DOS4GW / 符號定義兩次）：`toolchain_quirks.md`
 - AIL audio driver 專屬陷阱（BLASTER IRQ / AIL_DEBUG / wlib OMF record）：`../ail/build_quirks.md`
 - 等價鐵則（資料相鄰性 / Layer-2 時序 / E-3b 硬編位址）：`../equivalence/rules.md`
 - src-only 神諭與最終建置操作：`tools/fd2_build/_index.md`

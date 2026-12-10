@@ -12,8 +12,8 @@
 | 檔案 | 內容 |
 |---|---|
 | `playtest_bugs.md` | 實機 playtest 解過的 rebuild bug，按八個根因類別 A–H 整理（暫存器 clobber / 未初始化全域的相鄰 / 資料號性 / 熱迴圈時序 / 硬編位址 / math intrinsic 呼叫形式 / stack-probe 分佈 / 折疊基底歸錯符號），每筆含症狀 / 一句根因 / 教訓 / 排障經驗 / commit，機制細節指向正典 |
-| `workflow.md` | 建置 / 連結 / playtest 方法論：兩個建置目標（TEST / FD2.EXE）+ 雙 main、undefined symbol worklist 神諭、host WDISASM 反組譯比對法、DOSBox-X fault logging、結束偵測、真實檔案測試、診斷工具 |
-| `toolchain_quirks.md` | 重建任何 FD2 object 共通的低階 Watcom / DOS / DOSBox-X 陷阱（C89 / LFN / batch / DOSBox-X network redirector / rename / DOS4GW 啟動 / Ghidra label 重複）；AIL audio 專屬的見 `../ail/build_quirks.md` |
+| `workflow.md` | 建置 / 連結 / playtest 方法論：兩個建置目標（TEST / FD2.EXE）+ 雙 main、undefined symbol worklist 神諭、目的檔反組譯比對法、DOSBox-X fault logging、結束偵測、真實檔案測試、診斷工具 |
+| `toolchain_quirks.md` | 重建任何 FD2 object 共通的低階 Watcom / DOS / DOSBox-X 陷阱，每一條都以正式建置的工具實測（宣告的位置 / 8.3 檔名 / batch 的 `if` 區塊、命令列尾端 126 個字元的上限與 `rename` / DOSBox-X network redirector / DOS4GW 啟動 / 符號定義兩次）；AIL audio 專屬的見 `../ail/build_quirks.md` |
 
 ## 對應工具
 

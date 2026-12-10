@@ -152,8 +152,8 @@ def write_conf(conf_path: Path, build_only: bool, run_only: bool):
         "[sdl]\nautolock=false\n\n"
         "[render]\naspect=false\n\n"
         # DOSBox-X 2026.08.02 (Win32 build) routes INT 21h/3Eh on the inherited AUX
-        # handle (3) into its network-redirector close path, which fails; WLINK/WLIB
-        # close stdaux at startup and abort with Error 2010. Turning the redirector
+        # handle (3) into its network-redirector close path, which fails; WLINK
+        # closes stdaux at startup and aborts with Error 2010. Turning the redirector
         # off restores normal DOS close semantics.
         "[dos]\nlfn=true\nnetwork redirector=false\n\n"
         "[sblaster]\nsbtype=sb16\nsbbase=220\nirq=5\ndma=1\nhdma=5\nmixer=true\n\n"

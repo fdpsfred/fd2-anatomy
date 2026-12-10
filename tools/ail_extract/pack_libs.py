@@ -81,8 +81,8 @@ def write_dosbox_conf(conf_path: Path):
         "[render]\n"
         "aspect=false\n\n"
         # DOSBox-X 2026.08.02 (Win32 build) routes INT 21h/3Eh on the inherited AUX
-        # handle (3) into its network-redirector close path, which fails; WLINK/WLIB
-        # close stdaux at startup and abort with Error 2010. Turning the redirector
+        # handle (3) into its network-redirector close path, which fails; WLINK
+        # closes stdaux at startup and aborts with Error 2010. Turning the redirector
         # off restores normal DOS close semantics.
         "[dos]\n"
         "lfn=true\n"

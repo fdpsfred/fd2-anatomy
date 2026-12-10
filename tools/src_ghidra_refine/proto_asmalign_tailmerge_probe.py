@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""proto_asmalign_tailmerge_probe.py -- measure when wcc386 9.5a replaces the tail of one
+"""proto_asmalign_tailmerge_probe.py -- measure when the build's compiler for the game's files
+(build_fd2.DEFAULT_CC, 9.5a) replaces the tail of one
 function with a JMP into another function of the same source file that ends with the same
 code (cross-jump / tail merge), for functions whose whole body is #pragma aux inline asm.
 
@@ -10,20 +11,21 @@ label starts it, whether it holds a backward rel8 jump into each function's own 
 encoding of that jump (mnemonic or "db"), the function order and what lies between the two
 functions, whether a global-symbol fixup or an aux burst boundary precedes the tail, the
 same bytes spelled as mnemonics or "db", 'aborts' on the burst or on the function (the aux
-then carries the RET) with a same-file caller, and extra wcc386 options. Some cases
+then carries the RET) with a same-file caller, and extra compiler options. Some cases
 rebuild the original's real tails (fd2_tile_blit_24x24_with_remap_table / _dimmed_grayscale:
 FE CB 75 9B 5B 5E 5F 5D C3; the screen-block helpers: E8 03 00 00 00 61 5D C3) and the ANI
 decoder pair that the prototype build saw merged (bodies imported from
 proto_asmalign_build.py). Case names are DOS 8.3 file stems (<= 8 characters).
 
-Compile flags: tools/fd2_build/build_fd2.py CF (production) plus the per-case extras, in
-DOSBox-X (-silent); each .obj is disassembled with host WDISASM. The script then reports,
+Compiler and flags: tools/fd2_build/build_fd2.py (DEFAULT_CC, cc_env_lines) plus the per-case extras, in
+DOSBox-X (-silent); each .obj is disassembled with WDISASM in the same session. A source is
+wrapped in extern "C" so that the listing shows C names. The script then reports,
 per function, its size and every JMP whose target lies outside the function (the merge
 evidence); whether a case merged is read off that report, nothing is decided here.
 
 Output (workspace/src_ghidra_refine/asmalign/tailmerge/):
-  gen/<case>.c   obj/<case>.obj   out/<case>.txt (wcc386 console)   dis/<case>.asm
-  out/help.txt   wcc386 option summary (run without arguments) (case "help")
+  gen/<case>.c   obj/<case>.obj   out/<case>.txt (the compiler's console)   dis/<case>.asm
+  out/help.txt   the compiler's option summary (run without arguments) (case "help")
   report.txt     per-case function sizes and cross-function jumps (also printed)
 Usage : python tools/src_ghidra_refine/proto_asmalign_tailmerge_probe.py [case ...]
         python tools/src_ghidra_refine/proto_asmalign_tailmerge_probe.py --list
@@ -38,11 +40,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "fd2_build"))
 sys.path.insert(0, str(ROOT / "tools" / "src_ghidra_refine"))
-import build_fd2  # noqa: E402  (CF, WATCOM, SRC, LIBS)
+import build_fd2  # noqa: E402  (DEFAULT_CC, cc_env_lines, WATCOM, SRC, LIBS)
 import proto_asmalign_build as pab  # noqa: E402  (ANI decoder bodies, rle_chunk)
 
 WS = ROOT / "workspace" / "src_ghidra_refine" / "asmalign" / "tailmerge"
-WDISASM = build_fd2.WATCOM / "BINNT" / "WDISASM.EXE"
+CC = build_fd2.DEFAULT_CC
 
 HEADER = '#include "common.h"\n'
 MOD = "eax ecx edx"
@@ -59,7 +61,7 @@ def aux_fn(fn, lines, modify=MOD, decl=""):
     out += ['    "%s" \\' % s for s in lines]
     out.append("    modify [%s];" % modify)
     if decl:
-        out.append(decl)
+        out += ["void %s(void);" % fn, decl]      # WPP386: the prototype before the function's pragma
     out += ["#pragma off (check_stack)", "void %s(void)" % fn, "{", "    %s();" % b, "}",
             "#pragma on (check_stack)"]
     return "\n".join(out)
@@ -258,7 +260,7 @@ def multi(fns, prefix=""):
             out += ["extern void %s_b%d(void);" % (fn, i), "#pragma aux %s_b%d = \\" % (fn, i)]
             out += ['    "%s" \\' % x for x in lines] + ["    modify [%s];" % MOD]
         if decl:
-            out.append(decl)
+            out += ["void %s(void);" % fn, decl]
         out += ["#pragma off (check_stack)", "void %s(void)" % fn, "{"]
         out += ["    %s_b%d();" % (fn, i) for i in range(len(bursts))]
         out += ["}", "#pragma on (check_stack)"]
@@ -397,11 +399,26 @@ MID_C = """int mid_c(int *p, int n)
 def src(fns, between=None, prefix=""):
     """fns: [(name, lines[, modify, decl])]; between: text put after the first function."""
     parts = [HEADER + prefix]
+    names = [f[0] for f in fns]
+    waiting = []                    # (function to be defined first, the burst that calls it)
     for i, f in enumerate(fns):
         name, lines = f[0], f[1]
         modify = f[2] if len(f) > 2 else MOD
         decl = f[3] if len(f) > 3 else ""
-        parts.append(aux_fn(name, lines, modify, decl))
+        text = aux_fn(name, lines, modify, decl)
+        # WPP386 assembles a burst where its #pragma aux stands, and a function a burst calls by
+        # name must be defined by then (E229 otherwise). The function that uses the burst may
+        # come earlier: only the burst's prototype has to be in front of it. So a burst that
+        # calls a function defined further down is held back until that function is defined,
+        # and the functions keep their order in the object.
+        later = [n for n in names[i + 1:] if any(re.search(r"\bcall %s\b" % n, x) for x in lines)]
+        if later:
+            rows = text.split("\n")
+            end = next(k for k, x in enumerate(rows) if x.startswith("    modify ["))
+            waiting.append((later[-1], "\n".join(rows[1:end + 1])))
+            text = "\n".join(rows[:1] + rows[end + 1:])
+        parts.append(text)
+        parts += [burst for callee, burst in waiting if callee == name]
         if i == 0 and between:
             parts.append(between)
     return "\n".join(parts) + "\n"
@@ -562,7 +579,7 @@ def report_case(n, text):
 
 
 def compile_cases(cases, names, ws):
-    """Compile cases[name] = (source text, extra flags), or None = wcc386 option summary to
+    """Compile cases[name] = (source text, extra flags), or None = the compiler's option summary to
     out/help.txt, in one DOSBox-X (-silent) run with sources / objects / listings under ws,
     then disassemble each object with WDISASM. Returns {name: (console text, listing or
     None)}."""
@@ -571,7 +588,7 @@ def compile_cases(cases, names, ws):
     done = ws / "out" / "probeok.txt"
     if done.exists():
         done.unlink()
-    bat = []
+    bat, dis = [], []
     for n in names:
         if len(n) > 8:
             raise SystemExit("case name %s is not a DOS 8.3 stem" % n)
@@ -579,12 +596,17 @@ def compile_cases(cases, names, ws):
             if p.exists():
                 p.unlink()
         if cases[n] is None:
-            bat.append(r"D:\BIN\WCC386.EXE > E:\out\help.txt")
+            bat.append(r"D:\BIN\%s.EXE > E:\out\help.txt" % CC)
             continue
         text, extra = cases[n]
-        io.open(ws / "gen" / (n + ".c"), "w", encoding="latin-1", newline="\r\n").write(text)
-        bat.append(r"D:\BIN\WCC386.EXE E:\gen\%s.c %s -fo=E:\obj\%s.obj > E:\out\%s.txt"
-                   % (n, extra, n, n))
+        io.open(ws / "gen" / (n + ".c"), "w", encoding="latin-1", newline="\r\n").write(
+            'extern "C" {\n' + text + '\n}\n')
+        bat.append(r"D:\BIN\%s.EXE E:\gen\%s.c %s -fo=E:\obj\%s.obj > E:\out\%s.txt"
+                   % (CC, n, extra, n, n))
+        dis.append(r"if exist E:\obj\%s.obj D:\BINB\WDISASM.EXE E:\obj\%s.obj > E:\dis\%s.asm" % (n, n, n))
+    # the compiler runs from src/ (C:), where -i=include is; WDISASM from E:, so that its work
+    # file is not left in src/
+    bat += ["E:"] + dis + ["C:"]
     bat += [r"echo done > E:\out\probeok.txt", "exit"]
     io.open(ws / "probe.bat", "w", encoding="latin-1", newline="\r\n").write("\n".join(bat) + "\n")
     conf = "\n".join([
@@ -600,7 +622,8 @@ def compile_cases(cases, names, ws):
         "set WATCOM=D:\\",
         "set PATH=Z:\\;D:\\BIN;D:\\BINB",
         "set INCLUDE=D:\\H",
-        "set WCC386=" + build_fd2.CF,
+        "set TMP=E:\\",           # the compiler's work files, left behind when it crashes
+        *build_fd2.cc_env_lines(),
         r"E:\probe.bat",
     ]) + "\n"
     io.open(ws / "probe.conf", "w", encoding="latin-1", newline="\n").write(conf)
@@ -621,11 +644,7 @@ def compile_cases(cases, names, ws):
         txt = (ws / "out" / (n + ".txt")).read_text(encoding="latin-1", errors="replace")
         dis = None
         if obj.exists():
-            # WDISASM parses '-' in a path as an option: run in the obj dir with a bare name.
-            r = subprocess.run([str(WDISASM), obj.name], cwd=str(obj.parent),
-                               capture_output=True, text=True, encoding="latin-1")
-            dis = r.stdout + r.stderr
-            io.open(ws / "dis" / (n + ".asm"), "w", encoding="latin-1").write(dis)
+            dis = (ws / "dis" / (n + ".asm")).read_text(encoding="latin-1", errors="replace")
         res[n] = (txt, dis)
     return res
 

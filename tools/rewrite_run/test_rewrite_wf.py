@@ -95,6 +95,11 @@ class Dry(unittest.TestCase):
         of = lambda role, u: [pr for lb, pr in o["prompts"] if lb.startswith(role + " ") and lb.endswith(" " + u)]
         first, second = of("改寫", "u1")
         self.assertIn("成員：`fd2_u1`", first)
+        # the rewriter is told that the build's compiler is the original's and where the table of
+        # phrasings is
+        self.assertIn("original_compiler.md「原版的指令對應的寫法」", first)
+        self.assertIn("src_conventions.md「列舉、旗標與常數」", first)
+        self.assertIn("不能當成要容忍的差別", first)
         self.assertIn("成員：`fd2_new`", second)
         self.assertIn("成員函式 fd2_u1 已由詞彙補充請求改名為 fd2_new", second)
         self.assertIn("worktree add --unit u1", second)              # the unit keeps its name

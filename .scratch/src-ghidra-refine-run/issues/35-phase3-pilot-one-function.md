@@ -87,3 +87,8 @@ Blocked by: 34, 61, 62, 79, 80
   - `fd2_cycle_sprite_anim_with_bg_frames` 的 worktree 有一個還沒合併的工具改動：`tools/timing` 的規格新增取 DAT 單筆資源的步驟（附測試）。
   - `fd2_ai_score_item_use` 的改寫者回報一次沒有重現的建置失敗：同一個 worktree 有模擬差分在背景執行時 `build_fd2.py` 印出 FAIL，立刻重跑通過，組語逐條比對關卡花了 126 秒（平常約 1 秒），成因未確認。
 - 第 79 張已完成驗證（結論見上面「編譯器」一項）。使用者決定建置改用 WPP386（[第 80 張](80-build-with-wpp386.md)先規劃再實作），本票在第 80 張完成前維持暫停；手寫組語函式的誤判檢查與宣告由[第 81 張](81-handwritten-asm-recheck.md)處理；`fd2_walk_step_down`、`fd2_cycle_sprite_anim_with_bg_frames` 的 worktree 與分支仍保留。
+- 續跑的起點（[第 80 張](80-build-with-wpp386.md)完成後）：建置已改用 WPP386、flat 記憶體模型，與原版相同；本票的試跑從頭重做，上面兩輪的實測值與「還沒做」的清單都是 WCC386 建置下的，只當參考。
+  - 已合併並對齊的 15 個單位不必再試跑：它們已在 WPP386 建置下逐一重新驗證（[第 95 張](95-wpp386-revisit-merged-units.md)）。
+  - 試跑的單位照「第二輪試跑的單位」的選法重新挑（扣掉已完成的），啟動前重跑 `plan.py` 與 `census.py`；`fd2_walk_step_down`、`fd2_cycle_sprite_anim_with_bg_frames` 保留的 worktree 是 WCC386 建置下的改寫，接回主線後依原版 asm 重看，不直接送件。
+  - 改寫者的提示已指向 `rebuild_info/original_compiler.md`「原版的指令對應的寫法」與 `src_conventions.md` 的 enum 規定：指令與原版不同的地方來自寫法，不再有「兩個編譯器的差別」可以歸因。「續跑中回報、尚未解決的問題」的「編譯器」與「組語函式的宣告」兩項已由第 79～81、86～97 張解決；「快速通道的缺口」、`fd2_cycle_sprite_anim_with_bg_frames` worktree 中未合併的工具改動、`fd2_ai_score_item_use` 那次沒有重現的建置失敗仍待本票處理。
+  - 手寫組語單位（類別 6）用到的內嵌組譯器限制已在 WPP386 下重測，見 ADR 0001。

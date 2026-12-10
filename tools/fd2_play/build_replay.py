@@ -53,8 +53,8 @@ import build_fd2  # noqa: E402  (file_cc, file_cf: the compiler and the options 
 # The src files are compiled with the production build's compiler for each
 # (build_fd2.file_cc), the harness files with build_fd2.DEFAULT_CC.
 # Delivered via the compilers' env vars (the Watcom-native default-options channel),
-# NOT expanded inline with %CF% in build.bat: COMMAND.COM truncates batch lines
-# past ~176 chars after %VAR% expansion, silently mangling the trailing -fo=
+# NOT expanded inline with %CF% in build.bat: a program gets at most 126 chars of
+# command tail after %VAR% expansion, which silently drops the trailing -fo=
 # object path (observed: lifemain->MAIN.OBJ etc., then wlink file-not-found).
 # FD2_PORTABLE_C not defined, matching build_fd2.py: the hand-assembly functions
 # compile as their whole-body #pragma aux versions (ADR 0001); the two scripts
@@ -140,8 +140,8 @@ def gen_conf(extra_cf=REPLAY_CF):
         "[sdl]", "output=surface",
         "[cpu]", "core=auto", "cputype=pentium_mmx", "cycles=max",
         # DOSBox-X 2026.08.02 (Win32 build) routes INT 21h/3Eh on the inherited AUX
-        # handle (3) into its network-redirector close path, which fails; WLINK/WLIB
-        # close stdaux at startup and abort with Error 2010. Turning the redirector
+        # handle (3) into its network-redirector close path, which fails; WLINK
+        # closes stdaux at startup and aborts with Error 2010. Turning the redirector
         # off restores normal DOS close semantics.
         "[dos]", "network redirector=false",
         "[autoexec]",

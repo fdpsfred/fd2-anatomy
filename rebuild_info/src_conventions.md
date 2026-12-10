@@ -110,7 +110,8 @@ FDTXT.DAT 的文字 ID：判斷者能說出內容時，寫成依內容命名的 
 - **`void *` 不隱含轉成其他指標**：`malloc` 等回傳 `void *` 的結果，指定給其他指標型別時加轉型；接 `fopen` 結果的變數宣告成 `FILE *`。
 - **呼叫之前要有宣告**：用到 `memset`、`memcpy`、`free` 等程式庫函式的檔自己 include 對應的標準 header。
 - **`offsetof` 只接受成員名稱**：陣列元素的位移寫成成員位移加索引，例如 `(offsetof(runtime_char, status_turns) + STATUS_POISON)`。
-- **`#pragma aux` 的程式碼字串引用的函式要先定義**：定義放在引用它的 `#pragma aux` 之前。
+- **`#pragma aux` 的程式碼字串以名稱呼叫的函式，要在那一行 `#pragma aux` 之前定義**：WPP386 在 `#pragma aux` 那一行就組譯字串，被呼叫的函式還沒定義時，之後定義它會報 E229。使用這段字串的函式不受限制，可以定義在被呼叫的函式之前（先宣告 aux 的原型，字串的 `#pragma aux` 放在被呼叫函式的定義之後）；原版「函式呼叫排在自己後面的常式」的順序要這樣寫才保得住。小型測試 `tools/compiler_id/micro/auxlate.c`、`auxearly.c`。
+- **不用匿名 struct**：結構中沒有名稱的 `struct { … };` 成員 WPP386 不接受（E308）；匿名 union 可以用（`equivalence/watcom_abi.md`「型別版面與常數的 codegen」）。
 - **`libs/ailv3/ailv3.h` 的原型不寫 `__cdecl`**：WPP386 對帶 `__cdecl` 的函式不套用 `#pragma aux`（W211），符號會變成 `_AIL_*` 而連結不到程式庫；呼叫慣例由編譯旗標的堆疊傳遞（`-3s`）決定。這個檔由 `tools/ail_extract/gen_ailv3_h.py` 產生。tests/ 中替代 `AIL_*` 的函式定義同樣不寫 `__cdecl`。
 
 ## Ghidra 中寫法不同的資料

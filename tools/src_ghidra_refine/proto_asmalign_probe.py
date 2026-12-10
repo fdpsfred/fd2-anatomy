@@ -1,22 +1,25 @@
 #!/usr/bin/env python3
-"""proto_asmalign_probe.py -- compile probe sources with the production wcc386
-flags inside DOSBox-X (silent), then disassemble each .obj with host WDISASM.
+"""proto_asmalign_probe.py -- compile probe sources with the build's compiler for the
+game's files (build_fd2.DEFAULT_CC) and its production flags inside DOSBox-X (silent),
+then disassemble each .obj with WDISASM in the same session.
 
-Answers "what does wcc386 9.5a actually emit" for the hand-assembly alignment
+Answers "what does the compiler actually emit" for the hand-assembly alignment
 question: memset/memcpy expansion, #pragma aux wrapper cost, whole-body aux.
+A generated source is wrapped in extern "C" so that the listing shows C names.
 
 Probe sources are either a src/ file (compiled read-only from C:, never
 written) or a generated test file whose text lives in this script (written to
 workspace/src_ghidra_refine/asmalign/gen/ at run time). Nothing under src/ or
 the production build output is touched.
 
-Compile flags come from tools/fd2_build/build_fd2.py (CF), imported, so the
-probe always uses exactly the production flag set plus the per-case extras.
+Compiler and flags come from tools/fd2_build/build_fd2.py (DEFAULT_CC,
+cc_env_lines), imported, so the probe always uses exactly the production
+compiler and flag set plus the per-case extras.
 
 Output (workspace/src_ghidra_refine/asmalign/):
   gen/<case>.c        generated probe source
-  obj/<case>.obj      wcc386 object
-  out/<case>.txt      wcc386 console output (errors/warnings)
+  obj/<case>.obj      the compiler's object
+  out/<case>.txt      the compiler's console output (errors/warnings)
   dis/<case>.asm      WDISASM listing
 Usage : python tools/src_ghidra_refine/proto_asmalign_probe.py [case ...]
 """
@@ -29,10 +32,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "fd2_build"))
-import build_fd2  # noqa: E402  (CF, WATCOM, SRC, LIBS: single source of truth)
+import build_fd2  # noqa: E402  (DEFAULT_CC, cc_env_lines, WATCOM, SRC, LIBS: single source of truth)
 
 WS = ROOT / "workspace" / "src_ghidra_refine" / "asmalign"
-WDISASM = build_fd2.WATCOM / "BINNT" / "WDISASM.EXE"
+CC = build_fd2.DEFAULT_CC
+
+
+def as_c(text):
+    """A generated source with C linkage for everything it declares."""
+    return 'extern "C" {\n' + text + '\n}\n'
+
 
 MEM_PROBE = r"""
 #include <string.h>
@@ -176,7 +185,7 @@ void fd2_tile_blit_24x24_passthrough(uint32 src, uint32 dst, uint32 stride)
 """
 
 # The original 0x4DBB9 body clobbers EBX without saving it; declaring ebx in
-# modify would make wcc386 add PUSH EBX/POP EBX, so this probe leaves it out
+# modify would make the compiler add PUSH EBX/POP EBX, so this probe leaves it out
 # (the compiler is then unaware EBX changes -- probe only).
 WHOLE_CHK = r"""
 #include "common.h"
@@ -266,7 +275,7 @@ void symref_probe(void)
 # EBX-clobbering checksum: the function itself declared with
 # "#pragma aux <fn> modify [...]" (the variants below), body = whole-body aux
 # that clobbers EBX, plus a caller that keeps values live across the call so
-# the listing shows whether wcc386 still relies on EBX (or ECX/EDX) after it.
+# the listing shows whether the compiler still relies on EBX (or ECX/EDX) after it.
 CHKMOD = r"""
 #include "common.h"
 uint32 fd2_save_compute_checksum(uint32 buf, uint32 size);
@@ -403,7 +412,7 @@ def reencode(src, mode):
             out.append(line)
     return "\n".join(out)
 
-# name -> (kind, payload, extra wcc386 flags)
+# name -> (kind, payload, extra compiler flags)
 CASES = {
     "mem_def":   ("gen", MEM_PROBE % {"pragma": ""}, ""),
     "mem_prag":  ("gen", MEM_PROBE % {"pragma": INTR}, ""),
@@ -457,19 +466,23 @@ def main():
     if done.exists():
         done.unlink()
 
-    bat = []
+    bat, dis = [], []
     for n in names:
         kind, payload, extra = CASES[n]
         for p in (WS / "obj" / (n + ".obj"), WS / "out" / (n + ".txt"), WS / "dis" / (n + ".asm")):
             if p.exists():
                 p.unlink()
         if kind == "gen":
-            io.open(WS / "gen" / (n + ".c"), "w", encoding="latin-1", newline="\r\n").write(payload)
+            io.open(WS / "gen" / (n + ".c"), "w", encoding="latin-1", newline="\r\n").write(as_c(payload))
             srcarg = r"E:\gen\%s.c" % n
         else:
             srcarg = payload       # relative to C: (= src/), read only
-        bat.append(r"D:\BIN\WCC386.EXE %s %s -fo=E:\obj\%s.obj > E:\out\%s.txt"
-                   % (srcarg, extra, n, n))
+        bat.append(r"D:\BIN\%s.EXE %s %s -fo=E:\obj\%s.obj > E:\out\%s.txt"
+                   % (CC, srcarg, extra, n, n))
+        dis.append(r"if exist E:\obj\%s.obj D:\BINB\WDISASM.EXE E:\obj\%s.obj > E:\dis\%s.asm" % (n, n, n))
+    # the compiler runs from src/ (C:), where -i=include is; WDISASM from E:, so that its work
+    # file is not left in src/
+    bat += ["E:"] + dis + ["C:"]
     bat += [r"echo done > E:\out\probeok.txt", "exit"]
     io.open(WS / "probe.bat", "w", encoding="latin-1", newline="\r\n").write("\n".join(bat) + "\n")
 
@@ -486,14 +499,15 @@ def main():
         "set WATCOM=D:\\",
         "set PATH=Z:\\;D:\\BIN;D:\\BINB",
         "set INCLUDE=D:\\H",
-        "set WCC386=" + build_fd2.CF,
+        "set TMP=E:\\",           # the compiler's work files, left behind when it crashes
+        *build_fd2.cc_env_lines(),
         r"E:\probe.bat",
     ]) + "\n"
     io.open(WS / "probe.conf", "w", encoding="latin-1", newline="\n").write(conf)
 
     proc = subprocess.Popen(["dosbox-x", "-silent", "-conf", str(WS / "probe.conf")])
     t0 = time.time()
-    while time.time() - t0 < 180 and not done.exists() and proc.poll() is None:
+    while time.time() - t0 < 900 and not done.exists() and proc.poll() is None:
         time.sleep(0.5)
     time.sleep(1)
     if proc.poll() is None:
@@ -509,12 +523,8 @@ def main():
         if not obj.exists():
             print("  -> NO OBJ")
             continue
-        # WDISASM parses '-' in a path as an option: run in the obj dir with a
-        # bare file name so the repo path never reaches its command line.
-        r = subprocess.run([str(WDISASM), obj.name], cwd=str(obj.parent),
-                           capture_output=True, text=True, encoding="latin-1")
-        io.open(WS / "dis" / (n + ".asm"), "w", encoding="latin-1").write(r.stdout + r.stderr)
-        print("  -> dis/%s.asm (%d lines)" % (n, (r.stdout + r.stderr).count("\n")))
+        dis = (WS / "dis" / (n + ".asm")).read_text(encoding="latin-1", errors="replace")
+        print("  -> dis/%s.asm (%d lines)" % (n, dis.count("\n")))
     return 0
 
 

@@ -21,7 +21,7 @@
 
 重建版照原版的方式建置：遊戲檔以 WPP386、flat 記憶體模型編譯，`ail/dllload.c` 以 WCC386 加 `-4s` 編譯（`link/wlink_settings.md`）。
 這樣編譯時，帶堆疊探測的 541 個遊戲函式中有 168 個與原版的指令序列完全相同，距離總和是 20733（量法見「逐函式的距離」）；
-剩下的差別來自 src/ 的寫法，不是編譯器，哪一種寫法對應原版的哪一種指令見「兩個編譯器的差別」與「原版的指令對應的寫法」。
+剩下的差別來自 src/ 的寫法，不是編譯器，哪一種寫法對應原版的哪一種指令見「原版的指令對應的寫法」。
 
 「C 風格的原始檔為什麼會交給 C++ 編譯器」有一個不需要原作者刻意選擇的解釋：Watcom 的編譯驅動程式 WCL386 依副檔名選編譯器，
 `.c` 執行 WCC386，`.cpp`、`.cc`、`.cxx` 執行 WPP386（9.5、9.5a、9.5b、9.5c 四個版本實測相同）。原始檔取了 C++ 的副檔名就會如此；
@@ -445,31 +445,41 @@ WCC386 是 30563 → 32579、WPP386 是 26940 → 29111；呼叫者整體變遠�
 （兩邊都有 `fd2_blit_buffer_with_per_row_offset`，另一個 WCC386 是 `fd2_tile_blit_24x24_with_dialog_bg_fill`、WPP386 是 `fd2_get_item_effect_entry`）。
 不變的函式比單獨加上時多，推論是因為同一個呼叫者通常還呼叫別的手寫組語函式，那些宣告已經讓編譯器不把值留在 `EBX`。
 
-## 兩個編譯器的差別
+## 原版的指令對應的寫法
 
-以原版 asm 為準改寫 src/ 時，下列寫法在 WPP386 與 WCC386 下產生不同的指令；原版是 WPP386 的輸出，所以原版的指令反映的是
-左欄的寫法在 WPP386 下的結果，同樣的寫法交給 WCC386 不會得到原版的指令：
+重建版的遊戲檔與原版用同一個編譯器（WPP386 9.5a）與同樣的旗標，所以原版的每一段指令都反映原始碼當時的寫法：同一件事有幾種寫法、
+它們在 WPP386 下產生不同的指令時，照原版的 asm 選那一種。各種寫法的行為相同，差別只在指令。這一節是改寫 src/ 時查的對照表；
+enum 常數的規定另見 `src_conventions.md`「列舉、旗標與常數」。
 
-| 寫法 | WPP386 | WCC386 |
+### 比較、遮罩、常數與迴圈
+
+以小型測試實測（`tools/compiler_id/micro/` 的 `compare.c`、`enums.c`、`arith.c`、`loops.c`、`strings.c`，正式建置的旗標；
+`python tools/compiler_id/micro.py <檔名> --show` 印出每個函式的指令）。`x` 是 `uint8` 的全域、欄位或指標所指，`w` 是 `uint16`：
+
+| 原版的指令 | 產生它的寫法 | 產生別種指令的寫法 |
 |---|---|---|
-| 位元組與非零常數比較（`x == 5`） | `MOVZX r32`／`CMP r32, imm` | `CMP byte [mem], imm` |
-| 位元組的 `x != 0`、`x == 0` | `MOVZX r32`／`TEST r32, r32` | `CMP byte [mem], 0` |
-| 位元組的 `if (x)`、`if (!x)` | `CMP byte [mem], 0` | `CMP byte [mem], 0` |
-| 位元組以字面常數或 `#define` 遮罩（`x & 1`） | `TEST byte [mem], imm` | 同左 |
-| 位元組以 enum 常數遮罩 | `MOVZX r32`／`TEST r8, imm` | `TEST byte [mem], imm` |
-| 值都在一個位元組內的 enum 常數當作運算式的值 | 以位元組產生再擴展 | 當作 `int` |
-| 本體中有控制流程的 `for` 迴圈 | 遞增排在測試之前（第二項） | 底部測試 |
-| 同一模組重複使用的字串常數 | 每用一次存一份 | 合併成一份 |
-| `const` 全域變數 | 多數放在 `_DATA` | 放在 `CONST2` |
-| flat 模型下的 `const` 全域變數、帶初值的區域陣列的初值 | 放在 `_DATA`（與 small 模型相同） | 放在程式碼段 `_TEXT` |
-| 內容完全相同的兩個函式 | 後一個只編成 `PUSH n` 加 `JMP` 到前一個的 `CALL __CHK` | 同左 |
+| `MOVZX r32, byte [mem]`／`CMP r32, imm`（imm 不是 0） | `x == 5`、`x != 5`、`x > 5`，常數寫成字面值、`#define`、enum 常數或字元常數都一樣 | 沒有：測過的寫法都不產生 `CMP byte [mem], imm` |
+| `MOVZX r32, byte [mem]`／`TEST r32, r32` | `x != 0`、`x == 0`、`x > 0` | `if (x)`、`if (!x)`：`CMP byte [mem], 0` |
+| `CMP byte [mem], 0` | `if (x)`、`if (!x)`（`signed char` 也一樣） | `x != 0`、`x == 0`：上一列 |
+| `CMP word [mem], 0` | `if (w)`、`if (!w)` | `w != 0`：`MOVZX r32, word [mem]`／`TEST r32, r32` |
+| `MOV AL, [mem]`／`MOVZX EAX, AL`／`CMP EAX, imm` | 先存進 `uint8` 區域變數再比較 | 直接比較、或存進 `int` 區域變數：第一列 |
+| `MOV AL, [mem]`／`CMP AL, imm`（連續幾個值） | `switch (x)` | `if`／`else if` 逐一比較：第一列 |
+| `CALL`／`TEST AL, AL` | 回傳 `uint8` 的函式寫成 `if (f())` | `f() != 0`：`CALL`／`MOVZX EAX, AL`／`TEST EAX, EAX` |
+| `TEST byte [mem], imm` | 以字面常數、`#define` 或 `(int)enum 常數` 遮罩：`if (x & 1)`、`(x & 1) != 0`、`!(x & 1)` | enum 常數不轉型：`MOVZX r32, byte [mem]`／`TEST r8, imm` |
+| `MOV AL, [mem]`／`AND AL, imm`／`CMP AL, imm` | `(x & 1) == 1` | — |
+| `MOV AL, [mem]`／`AND AL, imm`（之後才擴展） | 把遮罩的結果當成值：`return x & 1` | `return (x & 1) != 0`：`TEST byte [mem], imm`／`SETNE` |
+| `MOV EAX, imm`（兩個值擇一） | 字面常數，或 `c ? (int)A : (int)B` | enum 常數不轉型：在 `AL`（或 `AX`）產生後再以 `CBW`／`CWDE` 擴展 |
+| 迴圈先跳到測試、遞增排在測試之前、本體之後無條件跳回遞增（「證據」第二項的排列） | `for` 迴圈的本體有 `continue` | 本體沒有 `continue` 的 `for`（本體有 `break`、`if`／`else`、巢狀迴圈，或條件是複合的也一樣）與 `while`、`do`：沒有這個排列 |
+| 一個函式只有 `PUSH n`，接著 `JMP` 到前一個函式的 `CALL __CHK` | 兩個內容完全相同的函式，各寫一份 | — |
+| 同一個字串在資料段連續出現好幾份 | 每個使用處各寫一次字串字面值（WPP386 每用一次存一份） | — |
 
-最後一列兩個編譯器相同。原版中「一個函式只有一條 `PUSH n`，接著進入另一個函式的 `CALL __CHK`」的形狀
-（`equivalence/rules.md` 的 fall-through 樣式之一）與它相符，推論是同一個機制的結果。
+原版另有「一個函式只有一條 `PUSH n`，接著直接落入下一個函式的 `CALL __CHK`」的形狀（`equivalence/rules.md` 的 fall-through 樣式之一），推論是內容相同的函式同一個機制的結果，沒有以小型測試重現。
 
-### 原版的指令對應的寫法
+`const` 資料擺在哪一段、帶初值的區域陣列怎麼編，見「記憶體模型」的表與 `src_conventions.md`「唯讀資料的 `const` 與擺放」。
 
-下列是以 WPP386 重建時，同一件事的兩種寫法產生不同指令、其中一種與原版相同的情形。每一列都在所列的函式上實測（兩種寫法各編譯一次，與原版逐條比較）；兩種寫法的行為相同，差別只在指令：
+### 在個別函式上實測的寫法
+
+下列每一列都在所列的函式上實測（兩種寫法各編譯一次，與原版逐條比較）：
 
 | 原版的指令 | 與原版相同的寫法 | 產生別種指令的寫法 | 實測的函式 |
 |---|---|---|---|
@@ -481,3 +491,21 @@ WCC386 是 30563 → 32579、WPP386 是 26940 → 29111；呼叫者整體變遠�
 | `if`／`else` 的區塊照原始碼的順序排：條件跳躍跳走的是後寫的那一邊 | 依原版區塊的先後決定哪一邊寫在 `if`、條件要不要反過來寫 | 條件反過來寫：兩個區塊的位置對調，分支的方向相反 | `fd2_ai_score_item_use`（0x15849-0x15865） |
 
 重建版中還有兩個函式帶著原版沒有的對齊堆疊框架：`fd2_recalculate_combat_stats`、`fd2_render_circle_anim_row`。兩者都有整數乘 double 的運算，推論成因與第二列相同，尚未實測。
+
+### `ail/dllload.c`：C 編譯器的寫法對應
+
+正式建置中只有 `ail/dllload.c` 由 C 編譯器 WCC386 編譯（見「音效程式庫的 `DLLLOAD.C` 模組」）。上面的對照表不適用於這個檔；同樣的寫法在 WCC386 下的結果：
+
+| 寫法 | WCC386 |
+|---|---|
+| 位元組與非零常數比較（`x == 5`） | `CMP byte [mem], imm`；明確轉成 `int`（`(int)x == 5`、`x + 0 == 5`、先存進 `int` 區域變數）才是 `MOVZX`／`CMP r32` |
+| 位元組的 `x != 0`、`x == 0`、`if (x)`、`if (!x)` | 都是 `CMP byte [mem], 0` |
+| 位元組以字面常數、`#define` 或 enum 常數遮罩 | 都是 `TEST byte [mem], imm` |
+| enum 常數當作運算式的值 | 當作 `int`；成員超過一個位元組的 enum 的常數在有號的比較、除法與取餘數會變成無號 |
+| `for` 迴圈 | 一律底部測試，沒有「遞增排在測試之前」的排列 |
+| 同一模組重複使用的字串常數 | 合併成一份 |
+| `const` 資料、帶初值的區域陣列的初值 | flat 模型下放進程式碼段 `_TEXT`、模組第一個函式之前 |
+| `<math.h>` 的 `sqrt`、`sin`、`cos` | 不定義 `__NO_MATH_OPS` 時呼叫 `IF@D*` |
+| 未初始化的全域 | 不照定義的先後排列，順序隨前面的宣告改變（`equivalence/rules.md`） |
+| 區塊中間的宣告 | 不接受（`build_test/toolchain_quirks.md`） |
+

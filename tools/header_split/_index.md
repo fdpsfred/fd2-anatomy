@@ -27,14 +27,14 @@ python tools/header_split/hsplit.py check REV         # 驗證搬移結果
 python tools/header_split/assert_probe.py   # 結束碼 0 = 全部符合預期
 ```
 
-需要 DOSBox-X 與 Watcom。每個案例複製一份 `src/include/`，寫一個只 include `fd2.h` 的 `CASE.C`，全部在同一個 DOSBox-X（silent）裡以 `build_fd2.py` 的正式旗標用 wcc386 編譯，再用 host WDISASM 反組譯：
+需要 DOSBox-X 與 Watcom。每個案例複製一份 `src/include/`，寫一個只 include `fd2.h` 的 `CASE.C`，全部在同一個 DOSBox-X（silent）裡以正式建置給遊戲檔的編譯器（`build_fd2.DEFAULT_CC`，WPP386）與旗標編譯（經 `tools/compiler_id/compile.py` 的 `batch()`，占用 `tools/dosbox_slots/` 的名額）；目的檔由主機端以 `tools/compiler_id/` 的 `omf.py`、`cid.py` 讀，不執行任何 Watcom 工具：
 
-- `probe`：編譯回傳 `offsetof(runtime_char, hp_current)` 與 `sizeof(runtime_char)` 的兩個函式，從反組譯讀出立即數，作為下面錯誤值的基準（腳本不寫死任何版面數值）。
-- `ok`：header 不改，必須編譯成功，而且 `.obj` 沒有任何段落（斷言不產生程式碼、不佔資料）。
-- `badoff`：複本中 `ASSERT_OFFSET(runtime_char, hp_current, …)` 那一行的值改成實際位移 + 1，必須以 E1020 失敗、不產生 `.obj`。
+- `probe`：編譯回傳 `offsetof(runtime_char, hp_current)` 與 `sizeof(runtime_char)` 的兩個函式，從目的檔的指令讀出立即數，作為下面錯誤值的基準（腳本不寫死任何版面數值）。
+- `ok`：header 不改，必須編譯成功、沒有任何訊息，而且 `.obj` 的每個區段長度都是 0、沒有公開符號（斷言不產生程式碼、不佔資料）。
+- `badoff`：複本中 `ASSERT_OFFSET(runtime_char, hp_current, …)` 那一行的值改成實際位移 + 1，必須只報一個「陣列大小為負」的錯誤（WPP386 是 `E035: dimension cannot be negative`，WCC386 是 E1020）、不產生 `.obj`。
 - `badsize`：複本中 `ASSERT_SIZE(runtime_char, …)` 那一行的值改成實際大小 + 1，同上。
 
-輸出在 `workspace/header_split/assert_probe/<案例>/`：header 複本、`CASE.C`、`CASE.OBJ`、`out.txt`（wcc386 輸出）、`case.asm`（反組譯）。
+輸出在 `workspace/header_split/assert_probe/<案例>/`：header 複本、`CASE.C`、`CASE.OBJ`、`out.txt`（編譯器的輸出）。
 
 ## 驗證
 
