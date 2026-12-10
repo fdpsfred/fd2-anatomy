@@ -50,5 +50,3 @@ track fd2_cycle_sprite_anim_with_bg_frames arg0:a arg1:a arg2:v
 ```
 
 原版每次呼叫的指令數（含 `__CHK` 的 11 條與 `memset`；`memset` 清一次工作區是 56034 條，兩邊是同一份 CRT）：畫格數 0 與 −1 是 33，1 個畫格是 56115，4 個姿勢的表 16 畫格是 897389、24 畫格是 1346067，單一姿勢的表 16 畫格是 897401。本函式自己的指令是序言到進入條件判斷 13 條、條件判斷 3 條、每個畫格另 45 條、換下一個姿勢多 5 條、回到姿勢 0 再多 2 條、離開 6 條。
-
-以 WCC386 建置的重建版在這份規格上有 8 次呼叫不相等（每個畫格少 1 條、回到姿勢 0 再少 1 條），只有畫格數 0 與 −1 相等：差異來自編譯器與 fd2_rle_blit_sprite 的宣告，不是 src/ 的寫法（`rebuild_info/records/functions/fd2_cycle_sprite_anim_with_bg_frames.md`「痕跡候選」）。

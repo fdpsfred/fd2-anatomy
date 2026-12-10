@@ -327,7 +327,7 @@ void fd2_play_class_promotion_cinematic(uint32 promoting_char_idx, uint32 target
     }
 
     /* Phase 2 — caster animation over cycling parallax BG (16 frames). */
-    fd2_cycle_sprite_anim_with_bg_frames(caster_figani, work, 0x10);
+    fd2_cycle_sprite_anim_with_bg_frames((anim_sheet *)caster_figani, (uint8 *)work, 0x10);
 
     /* Phase 3 — additive palette flash burst (20 steps, 10ms each). */
     for (flash_iter = 0; flash_iter < 0x14; flash_iter++) {
@@ -343,7 +343,7 @@ void fd2_play_class_promotion_cinematic(uint32 promoting_char_idx, uint32 target
                             flash_iter * 10 + (int)work, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
     fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)work, COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
     fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, 0);
-    fd2_cycle_sprite_anim_with_bg_frames(target_figani, work, 0x18);
+    fd2_cycle_sprite_anim_with_bg_frames((anim_sheet *)target_figani, (uint8 *)work, 0x18);
 
     /* Phase 5 — fade to black, restore the pre-cinematic frame, fade in, free. */
     fd2_play_palette_fade_to_black();
