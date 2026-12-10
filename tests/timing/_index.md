@@ -22,6 +22,12 @@
 | `blit_rectangle.md` | CH01 待命計時快照，以測試緩衝區直接呼叫 16 次（呼叫者實際傳的四種形狀、列數 0 與 -1、每列 0～7 bytes、來源與目的重疊的三種先後） | `fd2_blit_rectangle` |
 | `walk_step.md` | 30 章待命快照，對 0 號單位直接呼叫上 7 次、下 7 次、左 3 次、右 6 次；被呼叫的函式都不執行 | `fd2_walk_step_down`、`fd2_walk_step_left`、`fd2_walk_step_up`、`fd2_walk_step_right` |
 | `movement_range_floodfill.md` | 5 章待命快照，照遊戲的順序清標記、標出擋路的單位後從游標所在格填充，四種消耗列與步數；另有不清標記與不標單位各一次 | `fd2_init_movement_range_floodfill`、`fd2_flood_fill_movement_range_recursive`、`fd2_flood_fill_neighbor_step` |
+| `load_save_and_init_engine.md` | CH02 待命快照，以真實存檔 `tests/saves/battle/ch02.sav` 呼叫一次 `fd2_load_save_and_init_engine()`；檔案 I/O、配置、別的單位的繪圖與戰場重畫設為 `stub` | `fd2_load_save_and_init_engine` |
+| `dialog_scene.md` | CH02 待命快照，直接呼叫 `fd2_display_dialog_scene` 十一次（共用文字的人名、勝敗條件與四張訊息頁，本章劇情文字第 1～4 頁）與 `fd2_play_dialog_open_animation` 三次；肖像以 DATO.DAT 的真實資源代替檔案讀取 | `fd2_display_dialog_scene`、`fd2_play_dialog_open_animation` |
+| `status_screens.md` | CH02 待命快照，呼叫 `fd2_equip_unequip_inventory_menu(0)`（讀到 Esc 離開）與 `fd2_open_party_status_overview_screen()`（有鍵離開） | `fd2_open_status_screen_with_slide_in`、`fd2_equip_unequip_inventory_menu`、`fd2_open_party_status_overview_screen` |
+| `spell_target_animations.md` | CH02 待命快照，`fd2_animate_spell_projectile_paths()` 在空佇列與排入一筆三位數飄字後各呼叫一次，`fd2_animate_spell_impact_per_target` 以四個法術直接呼叫 | `fd2_animate_spell_projectile_paths`、`fd2_animate_spell_impact_per_target` |
+| `spell_pre_cast_effects.md` | CH02 待命快照，以呼叫者實際傳的半徑直接呼叫兩個施法前效果各兩次 | `fd2_play_variant_b_slide_pre_effect`、`fd2_play_rising_pre_cast_effect` |
+| `cinematic_playback.md` | CH02 待命快照，以 ANI.DAT 的三段動畫當畫格資料緩衝區，呼叫 `fd2_play_ani_file_animation_sequence` 兩次、`fd2_load_and_fade_in_cinematic_image` 兩次、`fd2_play_palette_fade_to_black` 一次；檔案 I/O 與解碼器設為 `stub` | `fd2_play_ani_file_animation_sequence`、`fd2_load_and_fade_in_cinematic_image`、`fd2_play_palette_fade_to_black` |
 
 `shared_epilogue.tsv` 是共用結尾的判斷者紀錄：原版與別的函式共用結尾、重建版卻有自己的結尾（或反過來多一條 `JMP`）的函式，每一處一列，附 asm 依據；計數規格以 `epilogue 函式` 套用。格式、判準與工具的核對見 `tools/timing/_index.md`「與別的函式共用的結尾」。
 

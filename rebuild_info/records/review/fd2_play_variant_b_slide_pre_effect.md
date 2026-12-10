@@ -21,4 +21,4 @@
 | 00021fd0-00021fe5 | src/spell/spellcin.c:520 | 行為相同 | fd2_render_filled_circle_band_anim，參數與第一個迴圈相同；半徑在這個迴圈不變 |
 | 00021fe8-00022011 | src/spell/spellcin.c:521-523 | 行為相同 | fd2_blit_rectangle，參數與第一個迴圈相同 |
 | 00022014-00022022 | src/spell/spellcin.c:517、524-525 | 行為相同 | `PUSH 5` 呼叫 delay；`INC EBX`、`CMP EBX,0xa`、`JL 0x21FAB`（有號）：EBX 從 3 到 9，共 7 格 |
-| 00022024-00022041 | src/spell/spellcin.c:527-530 | 行為相同 | 以 EDI 呼叫 free（0x37416）；`PUSH 0` 呼叫 fd2_composite_battle_frame（0x11CAC）、`ADD ESP,4`；`PUSH 0xc8` 呼叫 delay；`JMP 0x10B43`：fd2_noop_stub_b43 的結尾（`ADD ESP,4` 清掉 delay 的參數、`ADD ESP,8`、四個 `POP`、`RET`）。重建版是自己的同一組指令、少一條 `JMP`（`tests/timing/shared_epilogue.tsv`）；其餘與原版逐條相同 |
+| 00022024-00022041 | src/spell/spellcin.c:527-530 | 行為相同 | 以 EDI 呼叫 free（0x37416）；`PUSH 0` 呼叫 fd2_composite_battle_frame（0x11CAC）、`ADD ESP,4`；`PUSH 0xc8` 呼叫 delay；`JMP 0x10B43`：fd2_noop_stub_b43 的結尾（`ADD ESP,4` 清掉 delay 的參數、`ADD ESP,8`、四個 `POP`、`RET`）。重建版同樣以一條 `JMP` 進入同一個檔中 fd2_play_rising_pre_cast_effect 的相同結尾，條數與原版相同（逐次呼叫計數相等，`tests/timing/spell_pre_cast_effects.md`） |
