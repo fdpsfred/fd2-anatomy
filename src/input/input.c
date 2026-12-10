@@ -505,23 +505,43 @@ int fd2_wait_for_input_v2(void)
 /* ----------------------------------------------------------------
  * fd2_wait_for_input_with_idle @ 0x11AA8
  *
- * Main input loop with idle animation. Busy-polls keyboard; while
- * no key pending, advances palette cycle and redraws battle frame
- * at ~18.2 Hz. On key, reads via INT 16h and remaps extended keys.
+ * Waits for a key on the battle map and returns its scan code (enum
+ * bios_scancode, zero-extended to int).
+ *
+ * While the BIOS keyboard buffer is empty, every pass of the polling loop
+ * advances the palette-cycle animation and, when the BIOS timer tick differs
+ * from the tick of the last redraw, redraws the battle frame with
+ * fd2_composite_battle_frame (at most one redraw per 18.2 Hz tick, which
+ * keeps the battle map animating while the game waits). The tick of the last
+ * redraw is kept in data_fd2_input_idle_last_rendered_tick_word across calls.
+ *
+ * Once a key is waiting it is read with INT 16h AH=10h through the shared
+ * REGS block data_fd2_input_int16_regs, and the scan code the BIOS leaves in
+ * AH is folded: keypad Enter and Insert become Enter, Delete becomes Esc.
+ * The folded code also stays in the AH byte of the REGS block.
  * ---------------------------------------------------------------- */
 int fd2_wait_for_input_with_idle(void)
 {
     while (fd2_check_keyboard_buffer_nonempty() == 0) {
         fd2_update_palette_cycle_anim();
+        /* One read of the tick serves both the store and the comparison
+         * (0x11AC6-0x11AD9: the AX that is stored is the AX that is
+         * sign-extended and compared), hence the assignment inside the
+         * condition. Nothing reads the stored copy. */
         if ((data_fd2_input_idle_current_bios_tick_word = (int16)BIOS_TICK_WORD)
             != data_fd2_input_idle_last_rendered_tick_word) {
             fd2_composite_battle_frame(0);
+            /* Read again: a tick that passed during the redraw is not
+             * redrawn for (0x11AE7-0x11AEF). */
             data_fd2_input_idle_last_rendered_tick_word = (int16)BIOS_TICK_WORD;
         }
     }
+
     data_fd2_input_key_input_mode = BIOS_KBD_READ_EXTENDED_KEY;
-    int386(INT_BIOS_KEYBOARD, (union REGS *)&data_fd2_input_last_key_pressed,
-                 (union REGS *)&data_fd2_input_last_key_pressed);
+    int386(INT_BIOS_KEYBOARD, &data_fd2_input_int16_regs,
+           &data_fd2_input_int16_regs);
+
+    /* The scan code is now in the AH byte of the REGS block. */
     if (data_fd2_input_key_input_mode == SCANCODE_KEYPAD_ENTER
         || data_fd2_input_key_input_mode == SCANCODE_INSERT) {
         data_fd2_input_key_input_mode = SCANCODE_ENTER;
@@ -678,24 +698,23 @@ wait_input:
 
 /* data_fd2_input_idle_current_bios_tick_word @ 0x539F0  (zero-bss)
  *
- * Latest BIOS midnight-tick counter (0:046C, 18.2 Hz word) snapshot, stored
- * each idle iteration of fd2_wait_for_input_with_idle. Write-only latch: the
- * snapshot is stored here (asm: MOV [0x539F0],AX) but the redraw decision
- * compares the freshly-read tick (held in the register) against the
- * last-rendered tick data_fd2_input_idle_last_rendered_tick_word (0x539F2),
- * not a re-read of this word -- it has no runtime readers. Sized as a word
- * (int16): the stored tick is used sign-extended (MOVSX EDX,AX @ 0x11ACF).
+ * BIOS timer tick (BIOS_TICK_WORD) read by the latest pass of the polling
+ * loop of fd2_wait_for_input_with_idle. Write-only: the pass stores the tick
+ * here (MOV [0x539F0],AX @ 0x11AC9) and compares the same register value,
+ * sign-extended (MOVSX EDX,AX @ 0x11ACF), with
+ * data_fd2_input_idle_last_rendered_tick_word; no instruction of the game
+ * reads this word back.
  * Zero-initialized in BSS; first touched by a runtime write. */
 int16 data_fd2_input_idle_current_bios_tick_word;
 
 /* data_fd2_input_idle_last_rendered_tick_word @ 0x539F2  (zero-bss)
  *
- * Last BIOS midnight-tick value (0:046C, 18.2 Hz word) for which the
- * cursor-blink frame was composited. Each idle iteration of
- * fd2_wait_for_input_with_idle compares the freshly snapshotted tick
- * against this; when they differ it re-composites the blink frame and
- * stores the new tick here, yielding the 18.2 Hz cursor blink. Read as
- * a sign-extended 16-bit word (asm: MOVSX EAX,word ptr [0x539F2]).
+ * BIOS timer tick (BIOS_TICK_WORD) read right after the last battle-frame
+ * redraw of fd2_wait_for_input_with_idle. Every pass of its polling loop
+ * compares the current tick with this word (MOVSX EAX,word ptr [0x539F2]
+ * @ 0x11AD2); when they differ it redraws the frame and stores the tick read
+ * after the redraw here (0x11AEC-0x11AEF), which paces the redraws at the
+ * 18.2 Hz tick rate. The value persists across calls.
  * Zero-initialized in BSS; first touched by a runtime write. */
 int16 data_fd2_input_idle_last_rendered_tick_word;
 
