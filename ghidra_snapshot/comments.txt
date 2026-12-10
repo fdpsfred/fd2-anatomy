@@ -827,27 +827,29 @@ Main user-input wait point — called every iteration of fd2_game_main_loop.
 The 18.2Hz idle redraw is what produces the cursor blink animation.
 
 === 00011b48 [PLATE]
-fd2_cursor_move_up — ↑ scancode (0x48) handler in game_main_loop.
+fd2_cursor_move_up @ 0x11B48
 
-Body:
-  __CHK(8);
-  if (cursor_world_y != 0):                                 // at top edge: no-op
-    if (cursor_screen_y < 2 && battle_window_origin_y != 0):
-      // Scroll branch: world+window both shift up; cursor stays at screen position
-      cursor_world_y--;
-      battle_window_origin_y--;
-      fd2_composite_battle_frame(0);                          // force redraw (scroll)
-    else:
-      // Inner branch: cursor steps up on screen without scrolling
-      cursor_world_y--;
-      cursor_screen_y--;
-      if (battle_anim_phase == 0):
-        return;                                              // main loop will redraw next tick
-      fd2_composite_battle_frame(0);                          // animation running — force redraw now
-  else:
-    fd2_composite_battle_frame(0);                            // world_y==0 still composites (no-op but refresh anyway)
+Moves the battle cursor one tile up. fd2_game_main_loop and
+fd2_wait_for_action_target_input call it for the Up arrow key, and
+fd2_pan_cursor_to_tile_animated calls it once per tile of a pan.
 
-Composite-redraw gating: skipped only when in the inner-step branch AND no battle animation is active (main loop's tick redraws the cursor's new screen-y automatically). All scroll or animation-active cases trigger immediate composite.
+On map row 0 the cursor stays where it is and the frame is only
+composited again. Otherwise the cursor's map row goes up by one, in
+one of two ways:
+  - the cursor is within BATTLE_CURSOR_SCROLL_MARGIN rows of the top
+    of the view and the view is not yet at the top of the map: the
+    view scrolls up one row, the cursor keeps its row in the view,
+    and the frame is composited;
+  - otherwise the cursor moves up one row in the view. The frame is
+    composited at once only while a cursor overlay is shown
+    (data_fd2_battle_cursor_overlay_mode is not CURSOR_OVERLAY_NONE);
+    without an overlay the function returns without drawing.
+
+The cursor's row in the view is compared signed and has no lower
+bound here: with the view at the top of the map it is decremented
+together with the map row.
+
+No arguments, no return value.
 
 === 00011b9b [PLATE]
 fd2_cursor_move_down — ↓ scancode (0x50) handler in game_main_loop. Mirror of fd2_cursor_move_up.
