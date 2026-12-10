@@ -187,7 +187,7 @@ void fd2_init_runtime_char_for_battle(uint32 spawn_idx, uint32 fdicon_fp)
         base = fd2_get_char_base_entry((uint32)char_id);
         growth = fd2_get_char_growth_entry(char_id);
         hp = base->hp + growth->hp.min * (level - 1);
-        mp = (level - 1) * growth->mp.min + base->mp;
+        mp = base->mp + (level - 1) * growth->mp.min;
         ap = base->ap;
         dp = base->dp;
         dx = base->dx;
