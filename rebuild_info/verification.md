@@ -327,10 +327,10 @@ python tools/rewrite_run/merge_queue.py submit --unit <U> [--behavior-fix] [--st
      python tools/state_snap/state_snap.py take tests/timing/snap/<規格>.md
      ```
 
-   - 唯一容許的計數差別是與別的函式共用的結尾：原版以一條 `JMP` 進入另一個函式本體內的結尾（或不帶 `RET` 接上下一個
+   - 容許的計數差別只有下面兩種，都要有判斷者的紀錄，工具核對後只排除紀錄上的那一條指令。第一種是與別的函式共用的結尾：原版以一條 `JMP` 進入另一個函式本體內的結尾（或不帶 `RET` 接上下一個
      函式），而合併的對象在 src/ 不在同一個檔，重建版只能有自己的結尾，每次呼叫差這一條 `JMP`。判斷者讀 asm 確認後在
      `tests/timing/shared_epilogue.tsv` 記一列，規格以 `epilogue <函式>` 套用；工具核對這條指令、把它排除在計數之外，
-     其餘仍須完全相等（`tools/timing/_index.md`「與別的函式共用的結尾」）。另一種容許的差別是暫存器配置造成的一條 `MOV`：同一句 C 在兩邊
+     其餘仍須完全相等（`tools/timing/_index.md`「與別的函式共用的結尾」）。第二種是暫存器配置造成的一條 `MOV`：同一句 C 在兩邊
      編成多一條或少一條暫存器搬移、行為相同，而判斷者依寫法對照表試過仍找不到自然的寫法重現原版時，在
      `tests/timing/register_move.tsv` 記一列（兩邊的指令與試過的寫法），規格以 `allocation <函式>` 套用
      （`tools/timing/_index.md`「多一條暫存器搬移」）。除了這兩種紀錄，其他差別都要改寫到相等。
@@ -470,13 +470,13 @@ python tools/code_emit/build_test.py
 過關後自己更新 baseline，與改動放在同一個 commit：把新 sha256 寫進 `tools/src_refine/data/baseline_hash.txt` 第一行（檔內
 註明這次差異的位置與原因），再重產 `baseline_eq.json`：
 
-直接改到已經對齊的函式（`python tools/rewrite_run/ghidra_sync.py done` 列出的單位的成員）的標頭註解、簽章或參數名稱時，Ghidra
-要跟著改：對這些函式執行 `ghidra_sync.py apply --unit <單位> --members <成員,...>`，確認 `ghidra_align.py --only` 零差異後
-存檔 FD2.LE、以 `tools/ghidra_snapshot/` 匯出快照，與 src/ 的改動放在同一個 commit。
-
 ```
 python tools/src_refine/eqcheck.py --gen workspace/fd2_build/exe/out/FD2.EXE
 ```
+
+直接改到已經對齊的函式（`python tools/rewrite_run/ghidra_sync.py done` 列出的單位的成員）的標頭註解、簽章或參數名稱時，Ghidra
+要跟著改：對這些函式執行 `ghidra_sync.py apply --unit <單位> --members <成員,...>`，確認 `ghidra_align.py --only` 零差異後
+存檔 FD2.LE、以 `tools/ghidra_snapshot/` 匯出快照，與 src/ 的改動放在同一個 commit。
 
 ### 發現差異時
 

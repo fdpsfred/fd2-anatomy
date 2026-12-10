@@ -300,8 +300,10 @@ class Queue(unittest.TestCase):
         sa = Q.submit("rr_test_a", self.wt["a"], MAIN_BRANCH, False, ["fd2_cursor_move_up=case"])
         self.assertEqual(sa["affected"], ["fd2_cursor_move_up"])
         # b
-        edit(self.wt["b"] / cur, "void fd2_cursor_move_down(void)\n{\n    uint32 y_limit;\n",
-             "void fd2_cursor_move_down(void)\n{\n    uint32 y_limit;\n    data_fd2_battle_teleport_dest_world_y = 0;\n")
+        # the first statement of the body, whatever the function's locals are called (the function is rewritten
+        # by the phase the queue serves; the compiler takes a declaration after a statement)
+        edit(self.wt["b"] / cur, "void fd2_cursor_move_down(void)\n{\n",
+             "void fd2_cursor_move_down(void)\n{\n    data_fd2_battle_teleport_dest_world_y = 0;\n")
         self.commit("b", "rr test b")
         self.block_result("b", "ch01_macro_1", 222)
         sb = Q.submit("rr_test_b", self.wt["b"], MAIN_BRANCH, True, ["fd2_cursor_move_down=nocaller"])

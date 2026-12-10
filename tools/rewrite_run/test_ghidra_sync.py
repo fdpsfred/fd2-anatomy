@@ -109,8 +109,9 @@ class Ops(unittest.TestCase):
         kept, left = GS.split_refused(ops[:1], ["#0 function: y"])
         self.assertEqual((kept, len(left)), ([], 1))
 
-    def test_clean_callers_are_noted_once(self):
-        # which callers had no difference is noted at the unit's first apply and kept until its finish
+    def test_clean_callers_are_noted_once_per_merge(self):
+        # which callers had no difference is noted at the first apply after a merge of the unit and kept
+        # until its finish; a note of an earlier merge (an interrupted finish, a re-sync) is not used
         rows = [{"kind": "local-auto", "name": "fd2_b", "detail": "x"}, {"kind": "plate", "name": "fd2_z"}]
         self.assertEqual(GS.clean_names(["fd2_a", "fd2_b", "fd2_c"], rows), ["fd2_a", "fd2_c"])
         self.assertEqual(GS.clean_names([], rows), [])
@@ -121,18 +122,27 @@ class Ops(unittest.TestCase):
         try:
             GS.callers_of = lambda members: ["fd2_a", "fd2_b", "fd2_c"]
             GS.align_report = lambda names, out: (asked.append(list(names)) or (1, rows))
-            self.assertEqual(GS.note_clean_callers(["fd2_m"], d), ["fd2_a", "fd2_c"])
+            self.assertIsNone(GS.read_clean_callers(d, "m1"))
+            self.assertEqual(GS.note_clean_callers(["fd2_m"], d, "m1"), ["fd2_a", "fd2_c"])
             # by the second apply the unit's own writes may have changed the callers: the first note stands
             GS.align_report = lambda names, out: (asked.append(list(names)) or (1, rows + [{"kind": "x", "name": "fd2_a"}]))
-            self.assertEqual(GS.note_clean_callers(["fd2_m"], d), ["fd2_a", "fd2_c"])
+            self.assertEqual(GS.note_clean_callers(["fd2_m"], d, "m1"), ["fd2_a", "fd2_c"])
             self.assertEqual(asked, [["fd2_a", "fd2_b", "fd2_c"]])
+            self.assertEqual(GS.read_clean_callers(d, "m1"), ["fd2_a", "fd2_c"])
+            # the unit is merged again: the old note is not this merge's, the callers are looked at anew
+            self.assertIsNone(GS.read_clean_callers(d, "m2"))
+            self.assertEqual(GS.note_clean_callers(["fd2_m"], d, "m2"), ["fd2_c"])
+            self.assertEqual(len(asked), 2)
             # no caller: nothing to report on, an empty note
             shutil.rmtree(d)
             GS.callers_of = lambda members: []
-            self.assertEqual(GS.note_clean_callers(["fd2_m"], d), [])
-            self.assertEqual(json.loads((d / GS.CALLERS_CLEAN).read_text(encoding="utf-8")), [])
+            self.assertEqual(GS.note_clean_callers(["fd2_m"], d, "m1"), [])
+            self.assertEqual(GS.read_clean_callers(d, "m1"), [])
         finally:
             GS.callers_of, GS.align_report = real
+        # the real history: a merged unit has a merge commit, an unknown one has none
+        self.assertRegex(GS.unit_merge("fd2_blit_rectangle"), r"^[0-9a-f]{40}$")
+        self.assertEqual(GS.unit_merge("fd2_no_such_unit"), "")
 
     def test_descriptors(self):
         self.assertEqual(GS.enum_desc("u1{team}"), "enum:team:1")

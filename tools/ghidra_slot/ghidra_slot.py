@@ -177,11 +177,17 @@ class Slot:
                 fd, _fd = _fd, None
                 now = time.time()
                 _unlock(fd)
-                _append_wait({"acquired": datetime.datetime.fromtimestamp(self._t_acquired).isoformat(timespec="seconds"),
-                              "worktree": str(REPO), "tool": self.tool, "wait_s": "%.3f" % self.waited,
-                              "held_s": "%.3f" % (now - self._t_acquired), "slot": SLOT_NAME, "pid": os.getpid()})
+                try:
+                    self._log(now)
+                except OSError as e:      # the script already ran: a wait that could not be logged does not fail it
+                    print("ghidra_slot: wait not logged: %s" % e, file=sys.stderr)
         finally:
             _PROCESS.release()
+
+    def _log(self, now: float) -> None:
+        _append_wait({"acquired": datetime.datetime.fromtimestamp(self._t_acquired).isoformat(timespec="seconds"),
+                      "worktree": str(REPO), "tool": self.tool, "wait_s": "%.3f" % self.waited,
+                      "held_s": "%.3f" % (now - self._t_acquired), "slot": SLOT_NAME, "pid": os.getpid()})
 
 
 def slot(tool: str) -> Slot:

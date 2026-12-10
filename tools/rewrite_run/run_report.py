@@ -34,7 +34,7 @@ sys.path.insert(0, str(C.REPO / "tools" / "ghidra_slot"))
 import ghidra_slot  # noqa: E402
 
 MERGE_GHIDRA_TOOLS = {"asm_align", "code_compare"}     # the scripts merge_queue.py merge posts (build gate, comparison)
-GHIDRA_QUEUE_ROLES = {"align", "review", "milestone", "verify"}
+GHIDRA_QUEUE_ROLES = {"align", "review", "milestone"}     # one at a time; a verify agent runs no Ghidra script
 
 OUT = C.WORKSPACE / "rewrite_run" / "report"
 # label prefixes of rewrite.wf.js (its LABEL), longest first so "Ghidra 對齊" is not read as another role

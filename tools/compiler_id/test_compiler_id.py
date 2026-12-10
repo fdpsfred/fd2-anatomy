@@ -31,6 +31,8 @@ import micro  # noqa: E402
 import noprobe  # noqa: E402
 import omf  # noqa: E402
 import signatures  # noqa: E402
+import signedness  # noqa: E402
+import units  # noqa: E402
 import strings_scan  # noqa: E402
 import survey  # noqa: E402
 import traces  # noqa: E402
@@ -644,6 +646,48 @@ def lead_obj(code_hex: str, lead: int, refs, data_refs=()) -> omf.Obj:
             d[4 * k:4 * k + 4] = target.to_bytes(4, "little")
             o.fixups.append(omf.Fixup(2, 4 * k, 4, False, "seg", "_TEXT", 0))
     return o
+
+
+class JumpsAndUnits(unittest.TestCase):
+    """signedness.py and units.py: the pure parts on hand-written sequences, and the original itself."""
+
+    def test_signedness_places(self):
+        o = ["cmp eax, 4", "jbe", "mov eax, 1", "cmp ebx, ecx", "jl", "ret"]
+        self.assertEqual(signedness.places(o, list(o)), [])
+        b = ["cmp eax, 4", "jle", "mov eax, 1", "cmp ebx, ecx", "jb", "ret"]
+        self.assertEqual(signedness.places(o, b), [("jbe", "jle", "cmp eax, 4"), ("jl", "jb", "cmp ebx, ecx")])
+        # another relation, or a jump against something that is no jump, is not a signedness difference
+        self.assertEqual(signedness.places(["cmp eax, 4", "jbe", "ret"], ["cmp eax, 4", "jge", "ret"]), [])
+        self.assertEqual(signedness.places(["cmp eax, 4", "ja", "ret"], ["cmp eax, 4", "nop", "ret"]), [])
+        # an inserted instruction elsewhere does not hide the place
+        self.assertEqual(signedness.places(["push ebx", "cmp eax, 4", "jae", "ret"], ["cmp eax, 4", "jge", "ret"]),
+                         [("jae", "jge", "cmp eax, 4")])
+
+    def test_clusters(self):
+        found = {"a": [(0x100, 0x300)], "b": [(0x250, 0x120), (0x400, 0x400)], "c": [(0x500, 0x520)]}
+        self.assertEqual(units.clusters(found), [[0x100, 0x300, 2], [0x400, 0x400, 1], [0x500, 0x520, 1]])
+        self.assertEqual(units.clusters({}), [])
+
+    def test_ties_of_the_original(self):
+        """Read from the original again, by hand: a function the judge's shared-epilogue record names leaves
+        its body by the JMP recorded there; every tie starts inside its function and ends outside it; the
+        game's C code is tied into one stretch that ends before the separately compiled DLLLOAD.C module."""
+        orig = cid.Original()
+        found = units.ties(orig)
+        self.assertIn((0x1D518, 0x1A80A), found["fd2_stop_and_free_status_effect_sfx"])
+        self.assertIn((0x219A8, 0x10B43), found["fd2_play_rising_pre_cast_effect"])
+        for name, v in found.items():
+            a, sz = orig.extent(name)
+            for at, t in v:
+                self.assertTrue(a <= at <= a + sz, name)
+                self.assertFalse(a <= t < a + sz, name)
+        cl = units.clusters(found)
+        dll = orig.funcs["DLL_read"][0]
+        big = max(cl, key=lambda c: c[2])
+        self.assertGreater(big[2], 250)
+        self.assertLess(big[0], 0x10100)
+        self.assertTrue(dll - 0x100 < big[1] < dll)
+        self.assertTrue(all(e < dll or s > dll for s, e, _ in cl))
 
 
 class LeadingData(unittest.TestCase):

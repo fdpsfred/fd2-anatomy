@@ -205,17 +205,33 @@ def clean_names(names: list[str], rows: list[dict]) -> list[str]:
     return [n for n in names if n not in dirty]
 
 
-def note_clean_callers(members: list[str], d: Path) -> list[str]:
+def unit_merge(unit: str, repo: Path = REPO) -> str:
+    """The commit that last merged the unit ('' when it never was): what a note of its callers belongs to."""
+    return C.git(repo, "log", "-1", "--format=%H", f"--grep=^{C.MERGE_TRAILER}: {unit}$").stdout.strip()
+
+
+def read_clean_callers(d: Path, merge: str) -> list[str] | None:
+    """The callers noted for this merge of the unit, or None when there is no note or it is of an
+    earlier merge (left behind by an interrupted finish, or by a re-sync of an aligned unit)."""
+    p = d / CALLERS_CLEAN
+    if not p.is_file():
+        return None
+    note = json.loads(p.read_text(encoding="utf-8"))
+    return note["clean"] if isinstance(note, dict) and note.get("merge") == merge else None
+
+
+def note_clean_callers(members: list[str], d: Path, merge: str) -> list[str]:
     """Before the unit's first write: which callers of its members have no alignment difference now.
     A member's new signature changes what its callers decompile to (a wider return type, another
-    parameter), so finish checks these again. Kept from the first apply of the unit to its finish."""
-    p = d / CALLERS_CLEAN
-    if p.is_file():
-        return json.loads(p.read_text(encoding="utf-8"))
+    parameter), so finish checks these again. Kept from the first apply after a merge of the unit to
+    its finish; a note of an earlier merge is replaced."""
+    noted = read_clean_callers(d, merge)
+    if noted is not None:
+        return noted
     callers = callers_of(members)
     clean = clean_names(callers, align_report(callers, d / "align_callers")[1]) if callers else []
     d.mkdir(parents=True, exist_ok=True)
-    p.write_text(json.dumps(clean), encoding="utf-8")
+    (d / CALLERS_CLEAN).write_text(json.dumps({"merge": merge, "clean": clean}), encoding="utf-8")
     return clean
 
 
@@ -244,7 +260,7 @@ def cmd_apply(unit: str, members: list[str], dry: bool) -> int:
     for x in left:
         print(f"LEFT {x}")
     if not dry:
-        clean = note_clean_callers(members, d)
+        clean = note_clean_callers(members, d, unit_merge(unit))
         print(f"callers without a difference before this unit (checked again at finish): {len(clean)}")
     with C.timed(unit, "ghidra-script"):
         trial = run_ops(ops, "trial", d)
@@ -302,11 +318,10 @@ def cmd_finish(unit: str, members: list[str], n: int, total: int, summary: str, 
             for r in rows:
                 print(f"DIFF {r.get('name')} {r['kind']} {r.get('detail', '')}")
             raise SystemExit("ghidra_align.py --only has differences: not committed")
-        noted = d / CALLERS_CLEAN
-        if not noted.is_file():
-            raise SystemExit(f"{noted} is missing: run apply for this unit first (it notes which callers of the "
-                             f"members have no difference before the unit's changes)")
-        clean = json.loads(noted.read_text(encoding="utf-8"))
+        clean = read_clean_callers(d, unit_merge(unit, repo))
+        if clean is None:
+            raise SystemExit(f"{d / CALLERS_CLEAN} is missing or of an earlier merge: run apply for this unit first "
+                             f"(it notes which callers of the members have no difference before the unit's changes)")
         rows = align_report(clean, d / "align_callers_finish")[1] if clean else []
         if rows:
             for r in rows:
@@ -340,7 +355,7 @@ def cmd_finish(unit: str, members: list[str], n: int, total: int, summary: str, 
     with C.locked(unit, "ghidra-commit-lock", repo / "workspace" / "rewrite_run" / "commit.lock"), \
             C.timed(unit, "ghidra-commit"):
         C.commit_paths(repo, msg, paths)
-    (d / CALLERS_CLEAN).unlink()             # the next rewrite of the unit notes its callers anew
+    (d / CALLERS_CLEAN).unlink(missing_ok=True)
     print(f"committed {C.git(repo, 'rev-parse', '--short', 'HEAD').stdout.strip()}")
     return 0
 

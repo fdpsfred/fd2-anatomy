@@ -12,7 +12,8 @@ compare in front of it. Prints one line per function with such a place:
 and the totals. A place like this is a difference of behaviour for operands of 0x80000000 and
 above, not only of instructions; one cause is an enum constant compared with an unsigned 32-bit
 value (rebuild_info/src_conventions.md). It only reports: which side is right is read from the
-original's asm by a judge. Exit code 0.
+original's asm by a judge. Exit code 0; a name given that is not a game function of the original or that no
+object of the build defines is an error (exit 1), not a function without a difference.
 """
 from __future__ import annotations
 
@@ -50,6 +51,12 @@ def survey(obj_dir: Path, names=None) -> list:
         if p.suffix.lower() == ".obj":
             for n, c in cid.object_functions(p).items():
                 built.setdefault(n, c)
+    known = set(orig.game_functions())
+    missing = sorted(n for n in names or () if n not in known or n not in built)
+    if missing:
+        # a name asked for and not compared must not read as "no difference"
+        raise SystemExit("not a game function of the original, or not defined by an object of %s: %s"
+                         % (obj_dir, ", ".join(missing)))
     rows = []
     for name in orig.game_functions():
         if name not in built or (names and name not in names):
