@@ -548,7 +548,7 @@ void fd2_animate_spell_hit_cinematic(uint32 attacker_idx, uint32 dispatch_sprite
                                      int hit_effect_sprite, int spell_type_idx);
 
 /* ---- src/anim/anicombt.c ---- */
-void fd2_animate_spell_impact_per_target(uint32, uint32, uint32, uint32);
+void fd2_animate_spell_impact_per_target(uint32 caster_idx, uint32 /* enum spell_id */ spell_id, uint32 target_count, uint32 target_idx_array);
 void fd2_animate_status_effect_overlay_flicker(uint32, uint32, uint32, uint32);
 void fd2_animate_spell_full_screen_flash(uint32, uint32, uint32, uint32);
 void fd2_animate_spell_overlay_blink(uint32, uint32, uint32, uint32);

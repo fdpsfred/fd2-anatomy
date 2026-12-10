@@ -106,132 +106,118 @@ void fd2_animate_status_effect_overlay_flicker(uint32 caster_idx, uint32 status_
 }
 
 /* ----------------------------------------------------------------
- * fd2_animate_spell_impact_per_target @ 0x1C4CC (15 callers)
+ * fd2_animate_spell_impact_per_target @ 0x1C4CC
  *
- * Per-spell impact animation drawn over each target tile, with per-spell
- * SFX hook frames. The most-used spell visual effect. One of three
- * spell-impact play paths (paired with full-screen flash for high-tier
- * spells).
+ * Play the impact animation of a spell on every target at once.
+ * caster_idx is not read. target_idx_array holds target_count bytes,
+ * each an index into the battle character array.
  *
- * Parameters (__cdecl, 4 args; caster_idx only forwarded to the stack check):
- *   caster_idx  unused by the body (callers pass caster_idx)
- *   spell_id           index 0..35 into the three per-spell byte tables
- *   target_count       number of entries in char_idx_array
- *   char_idx_array     byte array of runtime-char indices to overlay
- *
- * Three parallel per-spell byte tables (each copied into a 33-byte stack
- * scratch via 8-dword REP MOVSD + tail MOVSB, matched byte-for-byte):
- *   sprite_off_tbl   @ 0x51F33 — sprite-index offset (animation frame base)
- *   frame_count_tbl  @ 0x51F54 — total animation frame count
- *   sfx_frame_tbl    @ 0x51F75 — primary SFX id (0 = no SFX hook on frame 0)
- *
- * Pipeline:
- *   1. malloc a 0x25680 preserve buffer, snapshot the live back-buffer into
- *      it (aborts via printf + exit(1) if malloc fails).
- *   2. For each frame in 0..frame_count-1:
- *        a. restore the clean baseline back-buffer from the preserve buffer.
- *        b. sprite = portrait_sheet + portrait_sheet[6 + (sprite_off+frame)*4]
- *        c. for each target in window: blit the frame sprite at its tile.
- *        d. flush composite to mode13h primary.
- *        e. SFX hook: frame 0 fires sfx_frame_tbl[spell_id] (if non-zero);
- *           a per-spell dispatch chain fires extra SFX on specific frames.
- *        f. one BIOS-tick frame-timing pulse.
- *   3. free the preserve buffer; finalize with a composite.
+ * The battle frame is composed and the work area saved; running out of
+ * memory for the copy ends the program. Each of frame_count[spell_id]
+ * frames restores the work area, draws sprite first_sprite[spell_id] +
+ * frame of the effect sheet (data_fd2_resource_portrait_sheet_ptr) on
+ * every target in or one tile outside the battle view, six rows above
+ * the target's tile, copies the view to the screen and waits one BIOS
+ * tick. Frame 0 plays sample frame0_sfx[spell_id] of the status effect
+ * sound bank when it is not 0; six spells play a sample on later
+ * frames as well. The saved copy is freed and the battle frame
+ * composed again at the end.
  * ---------------------------------------------------------------- */
 void fd2_animate_spell_impact_per_target(uint32 caster_idx, uint32 spell_id,
                                          uint32 target_count,
-                                         uint32 char_idx_array)
+                                         uint32 target_idx_array)
 {
-    uint8 *backup_buf;
-    runtime_char *rt_char;
-    int frame_idx;
-    int tgt_iter;
-    uint32 frame_sprite_addr;
-    uint32 pos_x;
-    uint32 pos_y;
-    uint8 sprite_off_tbl[33];
-    uint8 sfx_frame_tbl[33];
-    uint8 frame_count_tbl[33];
-
-    (void)caster_idx;
-
-    /* snapshot the three per-spell tables (8 dwords + 1 byte = 33B each) */
-    memcpy(sprite_off_tbl, data_fd2_animation_spell_sprite_offset_table, sizeof(data_fd2_animation_spell_sprite_offset_table));
-    memcpy(frame_count_tbl, data_fd2_animation_spell_frame_count_table, sizeof(data_fd2_animation_spell_frame_count_table));
-    memcpy(sfx_frame_tbl, data_fd2_animation_spell_sfx_id_table, sizeof(data_fd2_animation_spell_sfx_id_table));
+    /* Per spell id. The original copies each table from the data object
+     * into the frame: 0x51F33 (0x1C4E4-0x1C4F4), 0x51F54 (0x1C4F5-0x1C503)
+     * and 0x51F75 (0x1C504-0x1C514). */
+    uint8 first_sprite[33] = {
+        0x31, 0x31, 0x31, 0x31, 0x40, 0x40, 0x40, 0x40, 0x4C, 0x57, 0x31,
+        0x31, 0x31, 0x39, 0x39, 0x39, 0x39, 0xB7, 0x7E, 0x93, 0xCC, 0xD9,
+        0xAA, 0x31, 0x31, 0xBF, 0x8A, 0x9E, 0x31, 0x31, 0x00, 0x00, 0x40
+    };
+    uint8 frame_count[33] = {
+        8, 8, 8, 8, 10, 10, 10, 10, 11, 27, 8, 8, 8, 7, 7, 7, 7, 8, 12, 11, 13,
+        13, 13, 8, 8, 13, 9, 12, 8, 8, 0, 0, 10
+    };
+    uint8 frame0_sfx[33] = {
+        6, 6, 6, 6, 9, 9, 9, 9, 10, 14, 0, 0, 0, 12, 12, 12, 12, 6, 7, 8, 4, 4,
+        3, 0, 0, 5, 3, 2, 0, 0, 0, 0, 9
+    };
+    uint8 *saved;
+    uint32 sprite;
+    int frame;
+    int i;
+    runtime_char *target;
+    int x;
+    int y;
+    uint32 dst;
 
     fd2_composite_battle_frame(0);
 
-    backup_buf = (uint8 *)malloc(WORK_AREA_SIZE);
-    if (backup_buf == 0) {
+    saved = (uint8 *)malloc(WORK_AREA_SIZE);
+    if (saved == 0) {
         printf("Out of memory at Get_EasyMagic \n");
         exit(1);
     }
-    memmove(backup_buf, (void *)data_fd2_graphics_work_area_ptr, WORK_AREA_SIZE);
+    memmove(saved, (void *)data_fd2_graphics_work_area_ptr, WORK_AREA_SIZE);
 
-    for (frame_idx = 0; frame_idx < (int)frame_count_tbl[spell_id]; frame_idx++) {
-        frame_sprite_addr =
-            data_fd2_resource_portrait_sheet_ptr +
-            *(uint32 *)(data_fd2_resource_portrait_sheet_ptr + 6 +
-                        ((uint32)sprite_off_tbl[spell_id] + frame_idx) * 4);
+    for (frame = 0; frame < frame_count[spell_id]; frame++) {
+        /* The sheet pointer is the right operand of the sum (0x1C67B-0x1C68C). */
+        sprite = *(int32 *)(data_fd2_resource_portrait_sheet_ptr + sizeof(tile_sheet_header)
+                            + (first_sprite[spell_id] + frame) * 4)
+                 + data_fd2_resource_portrait_sheet_ptr;
+        memmove((void *)data_fd2_graphics_work_area_ptr, saved, WORK_AREA_SIZE);
 
-        /* restore the clean baseline back-buffer for this frame */
-        memmove((void *)data_fd2_graphics_work_area_ptr, backup_buf, WORK_AREA_SIZE);
-
-        for (tgt_iter = 0; tgt_iter < (int)target_count; tgt_iter++) {
-            rt_char = (runtime_char *)((uint32)data_fd2_battle_runtime_char_array_ptr +
-                                       ((uint8 *)char_idx_array)[tgt_iter] * 0x50);
-            pos_x = rt_char->pos_x;
-            pos_y = rt_char->pos_y;
-
-            if (((int)pos_x >= (int)(data_fd2_battle_view_window_origin_x - 1)) &&
-                ((int)pos_x <= (int)(data_fd2_battle_view_window_origin_x +
-                                     data_fd2_battle_view_window_width_tiles)) &&
-                ((int)pos_y >= (int)(data_fd2_battle_view_window_origin_y - 1)) &&
-                ((int)pos_y <= (int)(data_fd2_battle_view_window_origin_y +
-                                     data_fd2_battle_view_window_height_tiles + 1))) {
-                fd2_blit_sprite_with_decoded_pixels(
-                    (uint32)data_fd2_graphics_work_area_ptr +
-                        (pos_y - data_fd2_battle_view_window_origin_y) * 0x2ac0 +
-                        (pos_x - data_fd2_battle_view_window_origin_x) * TILE_SIZE + (WORK_AREA_VIEW_OFFSET - 6 * WORK_AREA_PITCH),
-                    frame_sprite_addr, WORK_AREA_PITCH);
-            }
+        for (i = 0; i < (int)target_count; i++) {
+            x = ((uint8 *)target_idx_array)[i];
+            target = &data_fd2_battle_runtime_char_array_ptr[x];
+            x = target->pos_x;
+            y = target->pos_y;
+            if (x < (int)(data_fd2_battle_view_window_origin_x - 1))
+                continue;
+            if (x > (int)(data_fd2_battle_view_window_origin_x + data_fd2_battle_view_window_width_tiles))
+                continue;
+            if (y < (int)(data_fd2_battle_view_window_origin_y - 1))
+                continue;
+            if (y > (int)(data_fd2_battle_view_window_origin_y + data_fd2_battle_view_window_height_tiles + 1))
+                continue;
+            dst = (uint32)(data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET)
+                  + (x - data_fd2_battle_view_window_origin_x) * TILE_SIZE;
+            fd2_blit_sprite_with_decoded_pixels(
+                (y - data_fd2_battle_view_window_origin_y) * (TILE_SIZE * WORK_AREA_PITCH) + dst
+                    - 6 * WORK_AREA_PITCH,
+                sprite, WORK_AREA_PITCH);
         }
 
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
                            (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
                            WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
 
-        /* SFX hook: frame-0 table fire, plus per-spell special-case frames */
-        if (frame_idx == 0 && sfx_frame_tbl[spell_id] != 0) {
+        if (frame == 0 && frame0_sfx[spell_id]) {
             fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr,
-                                     (int)sfx_frame_tbl[spell_id], 1);
-        } else if (spell_id == SPELL_SILENCE && frame_idx == 7) {
+                                     frame0_sfx[spell_id], 1);
+        } else if (spell_id == SPELL_SILENCE && frame == 7) {
             fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 3, 1);
         } else if (spell_id == SPELL_REACTIVATE) {
-            if (frame_idx == 3 || frame_idx == 6) {
+            if (frame == 3 || frame == 6)
                 fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 5, 1);
-            }
-        } else if (spell_id == SPELL_MAGIC_ARMOR && frame_idx == 4) {
+        } else if (spell_id == SPELL_MAGIC_ARMOR && frame == 4) {
             fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 7, 1);
         } else if (spell_id == SPELL_HASTE) {
-            if (frame_idx == 3 || frame_idx == 6) {
+            if (frame == 3 || frame == 6)
                 fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 8, 1);
-            }
         } else if (spell_id == SPELL_HOLY_BOLT) {
-            if (frame_idx == 3 || frame_idx == 6) {
+            if (frame == 3 || frame == 6)
                 fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 10, 1);
-            }
         } else if (spell_id == SPELL_DEATH_CURSE) {
-            if (frame_idx == 0xf || frame_idx == 0x13) {
-                fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 0xf, 1);
-            }
+            if (frame == 0xF || frame == 0x13)
+                fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 0xF, 1);
         }
 
         fd2_wait_n_bios_ticks(1);
     }
 
-    free(backup_buf);
+    free(saved);
     fd2_composite_battle_frame(0);
 }
 
