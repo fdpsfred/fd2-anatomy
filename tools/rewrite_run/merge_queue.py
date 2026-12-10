@@ -18,7 +18,7 @@ mainline commit the branch is on (tools/code_compare/), and writes the submissio
 workspace/rewrite_run/submission.json: head, base, the comparison, whether the commit is a
 behaviour fix, and the functions that are static review only with the reason (REASON: case = the
 case set does not reach the changed blocks, nocaller = the original has no caller). Refused when a
-function the unit reviewed (its rebuild_info/records/review/ record changed) or affected is
+function the unit reviewed (its rebuild_info/records/review/ record changed) is
 hand-written assembly or timing sensitive by its judge record and neither tracked by a count spec of
 tests/timing/ nor listed as static review only: the fast path runs no run-time gate, the counts
 would never have been compared with the original's.
@@ -257,14 +257,15 @@ def submit(unit: str, repo: Path, mainline: str, behavior_fix: bool, static_only
                              + ", ".join(gaps) + "; write the spec and count it against the original, or list "
                              "the function with --static-only")
 
-    refuse_count_gaps(reviewed_functions(files))        # before the build: the cheap refusal first
+    # only what the unit rewrote: a function of another unit that is merely affected (its data moved, or its
+    # code changed with a callee's prototype) has no count equal to the original's until its own unit is done
+    refuse_count_gaps(reviewed_functions(files))        # before the build
     with C.timed(unit, "submit-build"):
         err = build(repo)
     if err:
         raise SystemExit(err)
     with C.timed(unit, "submit-compare"):
         cmp = compare(repo, base, str(BUILD_EXE), "submit")
-    refuse_count_gaps(set(code_compare.affected_functions(cmp)))
     sub = {"unit": unit, "head": head, "base": base, "mainline": mainline, "behavior_fix": behavior_fix,
            "compare": cmp, "affected": sorted(code_compare.affected_functions(cmp)),
            "exe_sha256": sha256(repo / BUILD_EXE / "out" / "FD2.EXE"),
