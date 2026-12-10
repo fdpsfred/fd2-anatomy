@@ -31,10 +31,10 @@ I:0002fdc9:0	named_const	`DIALOG_TEXT_SHADOW_COLOR`	0002fdc9,0002fde5	agent	fd2_
 I:0002fdcb:0	named_const	`DIALOG_TEXT_FILL_COLOR`	0002fdcb,0002fde5	agent	fd2_display_dialog_scene 第 5 個參數 【中性寫法】遊戲文字的字形色盤索引 0xCD	
 I:0002fdd0:0	named_const	`SCREEN_PITCH`	0002fdd0,0002fde5	agent	fd2_display_dialog_scene 第 4 個參數；畫面幾何 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
 I:0002fdd5:0	named_const	`PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119)`	0002fdd5,0002fde5	agent	fd2_display_dialog_scene 第 3 個參數（起始輸出位址） 【中性寫法】下方對話框文字起點的 VGA 位址 0xA94CC（0xA0000 + 0x77×0x140 + 0xC）；src/ 寫成字面值 0xa94cc	
-I:0002fdda:0	named_const	`GAME_TEXT_LEAVE_BATTLEFIELD_PROMPT`	0002fdda,0002fde5	agent	fd2_display_dialog_scene 第 2 個參數（頁編號），第 1 個參數是 0x2FDDF 推入的 `data_fd2_all_game_text_ptr`；assets/text/global_text.md 第 415 頁「要離開戰場嗎？」；接著 0x2FDF7 的 fd2_text_dialog_typewriter_loop 讀是／否 【中性寫法】遊戲文字頁編號 0x19F：選單項目 3 的是／否確認頁；src/ 寫成字面值 0x19f，沒有具名常數	
+I:0002fdda:0	named_const	`GAME_TEXT_LEAVE_BATTLEFIELD_PROMPT`	0002fdda,0002fde5	agent	fd2_display_dialog_scene 第 2 個參數（頁編號），第 1 個參數是 0x2FDDF 推入的 `data_fd2_all_game_text_ptr`；assets/text/global_text.md 第 415 頁「要離開戰場嗎？」；接著 0x2FDF7 的 fd2_dialog_yes_no_prompt_loop 讀是／否 【中性寫法】遊戲文字頁編號 0x19F：選單項目 3 的是／否確認頁；src/ 寫成字面值 0x19f，沒有具名常數	
 I:0002fded:0	plain_value	肖像畫格編號 0	0002fded,0002fdef	agent	fd2_paint_portrait_to_dialog_area 第 1 個參數（畫格編號），畫出第 0 格	
-I:0002fe03:1	named_const	`DIALOG_PROMPT_CANCELLED`	0002fdf7,0002fdfc,0002fe03,0002fe06	agent	依 callee 紀錄確認鍵回傳 1、取消鍵回傳 −1；EBX 保存回傳值跨過 fd2_animate_dialog_page_advance_collapse；−1 時跳到 0x2FE57 關閉對話框回到選單 【中性寫法】fd2_text_dialog_typewriter_loop 的結果碼 −1（取消）	
-I:0002fe08:1	named_const	`DIALOG_CHOICE_YES`	0002fe08,0002fe0f	agent	依 fd2_text_dialog_typewriter_loop 紀錄選中的框留在 `data_fd2_ui_menu_cursor_idx`（0 左框、1 右框）；只有確認且選左框才顯示 0x1A0 頁並回傳 1，否則跳到 0x2FE57 【中性寫法】是／否對話框的框編號 0（左框，`data_fd2_ui_menu_cursor_idx`）	
+I:0002fe03:1	named_const	`DIALOG_PROMPT_CANCELLED`	0002fdf7,0002fdfc,0002fe03,0002fe06	agent	依 callee 紀錄確認鍵回傳 1、取消鍵回傳 −1；EBX 保存回傳值跨過 fd2_animate_dialog_page_advance_collapse；−1 時跳到 0x2FE57 關閉對話框回到選單 【中性寫法】fd2_dialog_yes_no_prompt_loop 的結果碼 −1（取消）	
+I:0002fe08:1	named_const	`DIALOG_CHOICE_YES`	0002fe08,0002fe0f	agent	依 fd2_dialog_yes_no_prompt_loop 紀錄選中的框留在 `data_fd2_ui_menu_cursor_idx`（0 左框、1 右框）；只有確認且選左框才顯示 0x1A0 頁並回傳 1，否則跳到 0x2FE57 【中性寫法】是／否對話框的框編號 0（左框，`data_fd2_ui_menu_cursor_idx`）	
 I:0002fe11:0	flag_value	fd2_display_dialog_scene 第 9 個參數：肖像眨眼旗標 1（真）	0002fe11,0002fe33	agent	第一個 PUSH 是第 9 個參數；依 callee 紀錄輸出字元時執行肖像眨眼動畫	
 I:0002fe13:0	named_const	`DIALOG_LINE_HEIGHT`	0002fe13,0002fe33	agent	fd2_display_dialog_scene 第 8 個參數 【中性寫法】遊戲文字的行高 0x13 列	
 I:0002fe15:0	named_const	`DIALOG_TEXT_BG_COLOR`	0002fe15,0002fe33	agent	fd2_display_dialog_scene 第 7 個參數 【中性寫法】遊戲文字的背景色盤索引 0x4A	

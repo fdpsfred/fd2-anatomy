@@ -10,7 +10,7 @@
 - 否：入口是 `PUSH 0x4C` 加 `CALL __CHK` 的編譯器序言，接著保存 EBX／ESI／EDI／EBP 並 SUB ESP 配置框架，其餘是一般 cdecl 呼叫與 ADD ESP 清除；尾段 0x19518～0x19522 另被 fd2_wait_for_action_target_input、fd2_set_vga_palette_range 等函式跳入，是編譯器的尾段合併。依據：000190ac, 000190b1, 000190b6-000190ba, 00019518, 0001951b, 0001951f
 
 ## 時序敏感
-- 否：沒有迴圈、沒有直接存取硬體；畫面與等待的節奏全在 fd2_display_dialog_scene、fd2_text_dialog_typewriter_loop、fd2_wait_for_input_dialog_with_blink 與 delay 的固定毫秒數內。依據：0001916c, 0001917e, 000191b6, 0001925b
+- 否：沒有迴圈、沒有直接存取硬體；畫面與等待的節奏全在 fd2_display_dialog_scene、fd2_dialog_yes_no_prompt_loop、fd2_wait_for_input_dialog_with_blink 與 delay 的固定毫秒數內。依據：0001916c, 0001917e, 000191b6, 0001925b
 
 ## 計算類函式
 - 否：依格屬性與撿取表顯示固定的文字頁、把道具放進背包或交換，唯一的數值運算是把撿取參數加到 `data_fd2_shared_party_total_gold`，不計算遊戲數值。依據：000191cb, 000191d0, 00019239, 000194e3, 000194e8

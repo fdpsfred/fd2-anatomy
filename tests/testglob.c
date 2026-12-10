@@ -1636,7 +1636,7 @@ void bf_capture_tilemap(void)
  * recording stub here was removed. The menufld.c dispatch tests cover only
  * the read-only Esc-cancel and menu-state gating in the setup phase and never
  * reach the cursor-0 Status path, so the real link-in is inert for them. */
-/* fd2_text_dialog_typewriter_loop is now emitted for real in src/dialog/dialog.c
+/* fd2_dialog_yes_no_prompt_loop is now emitted for real in src/dialog/dialog.c
  * (driven by the test_typewriter_* cases in tests/dialog/dialog.c, which preload
  * the BIOS keyboard buffer so its INT 16h dispatch returns at once). Its former
  * recording stub (g_typewriter_loop_return / _calls) was removed. Caller paths

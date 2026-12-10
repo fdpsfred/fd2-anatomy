@@ -756,7 +756,7 @@ int32 data_fd2_engine_wait_n_bios_ticks_last_seen;
  *   - fd2_wait_input_with_dialog_repaint (settings/options dialog): increments
  *     once per >3-tick step and wraps 0<->1 (CMP ...,2), so the selected
  *     border corner toggles between sprite frame A and A+1.
- *   - fd2_text_dialog_typewriter_loop (text / Yes-No prompt): increments once
+ *   - fd2_dialog_yes_no_prompt_loop (text / Yes-No prompt): increments once
  *     per >=2-tick step and wraps 0..3 (CMP ...,4); the Yes/No highlight uses
  *     value/2 as its 0/1 frame offset, and the value is reset to 0 on both
  *     exit paths (Esc -> return -1, confirm -> return 1).
@@ -778,7 +778,7 @@ int32 data_fd2_dialog_blink_phase_oscillator;
  *
  * Both writers of the partner counter (0x53C13) share this latch:
  *   - fd2_wait_input_with_dialog_repaint: re-latches once the diff exceeds 3.
- *   - fd2_text_dialog_typewriter_loop:    re-latches once the diff reaches 2.
+ *   - fd2_dialog_yes_no_prompt_loop:    re-latches once the diff reaches 2.
  * Zero-initialized in BSS; the first loop entry reads 0, which forces an
  * immediate advance + latch of the current tick. */
 uint32 data_fd2_dialog_blink_phase_oscillator_tick_latch;

@@ -882,7 +882,7 @@ void fd2_animate_dialog_page_advance_collapse(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_text_dialog_typewriter_loop @ 0x19953 (17 callers)
+ * fd2_dialog_yes_no_prompt_loop @ 0x19953 (17 callers)
  *
  * Yes/No prompt: typewriter character animation + input loop, the
  * confirm-time companion of fd2_animate_dialog_page_advance_collapse.
@@ -926,7 +926,7 @@ void fd2_animate_dialog_page_advance_collapse(void)
  * adjacent-locals layout: [0..1] = template[2..3] sprite selectors,
  * [2..3] = the two animated corner offsets.
  * ---------------------------------------------------------------- */
-int /* enum dialog_prompt_result */ fd2_text_dialog_typewriter_loop(void)
+int /* enum dialog_prompt_result */ fd2_dialog_yes_no_prompt_loop(void)
 {
     int32  corner_state[4];
     uint32 yes_no_box_addr;

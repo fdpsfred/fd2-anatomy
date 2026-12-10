@@ -21,7 +21,7 @@ enum menu_select_result {
 };
 ```
 
-   不沿用 rest_dialog_dialog 的 `enum dialog_prompt_result`：那個 enum 是 `fd2_text_dialog_typewriter_loop` 是非提示框的結果（dialog.h 的註解如此寫，提示框結束時游標留在 `DIALOG_CHOICE_*`），只有 −1 與 1，沒有迴圈中的 0；本單位的三個函式是選單與名單的選取迴圈，0 是迴圈條件本身（0x2D853、0x2E8C2、0x2EA83 的 `TEST`），屬於 ui_menu 子系統。src/ 中三個函式的 `result = 0;` 與 `while (result == 0)` 一併寫成 `MENU_SELECT_PENDING`（`XOR`／`TEST` 沒有立即數紀錄，不認領）。三個函式的回傳註明 `int /* enum menu_select_result */`。
+   不沿用 rest_dialog_dialog 的 `enum dialog_prompt_result`：那個 enum 是 `fd2_dialog_yes_no_prompt_loop` 是非提示框的結果（dialog.h 的註解如此寫，提示框結束時游標留在 `DIALOG_CHOICE_*`），只有 −1 與 1，沒有迴圈中的 0；本單位的三個函式是選單與名單的選取迴圈，0 是迴圈條件本身（0x2D853、0x2E8C2、0x2EA83 的 `TEST`），屬於 ui_menu 子系統。src/ 中三個函式的 `result = 0;` 與 `while (result == 0)` 一併寫成 `MENU_SELECT_PENDING`（`XOR`／`TEST` 沒有立即數紀錄，不認領）。三個函式的回傳註明 `int /* enum menu_select_result */`。
 
 **2. 城鎮設施畫面的選項（新增 `enum facility_option_count`、`enum shop_option`、`enum tavern_option`、`enum church_option`，ui_menu.h）。** `fd2_chapter_intro_menu_input_loop` 以 ←／→ 把 `data_fd2_ui_menu_cursor_idx` 在 0～3 之間繞回（0x2D7EB-0x2D7FA 減 1、小於 0 設成 3；0x2D81D-0x2D82C 加 1、有號大於 3 設成 0）；選項畫在對話框的四個角落，讀鍵函式以 0x2D8ED `CMP ESI,0x4` 畫四個角落精靈、0x2D8F6 選中的那一個換精靈。所以 3 是選項數 4 減 1，寫 `FACILITY_OPTION_COUNT - 1`（0x2D823 是有號 JLE，寫 `(int)FACILITY_OPTION_COUNT - 1`）。object2_00053a81 的 `MENU_SLOT_*` 是 fd2_settings_menu_input_step 的十字選單，四個方向鍵各對應一格，不是左右繞回，不適用。
 
@@ -72,7 +72,7 @@ enum church_option {
 
 **3. 掃描碼：沿用 input.h 的 `enum bios_scancode`（編排者定案，rest_input_input）。** 六個函式都以 `fd2_wait_input_with_chapter_dialog_blink`（0x2D85F）的回傳值比較；它回傳 `MOVZX EAX,byte ptr [0x53a8e]`（0x2D9EF），即 INT 16h 的 AH，並已把 0xE0、0x52 改成 0x1C（0x2D9C9-0x2D9D5）、0x53 改成 0x01（0x2D9E3-0x2D9E8）。0x01、0x1C、0x39、0x48、0x4B、0x4D、0x50 寫 `SCANCODE_ESC`、`SCANCODE_ENTER`、`SCANCODE_SPACE`、`SCANCODE_UP`、`SCANCODE_LEFT`、`SCANCODE_RIGHT`、`SCANCODE_DOWN`。全部是 `JZ`／`JNZ` 的等值比較，不必轉型。
 
-**4. 是非提示框的取消：沿用 dialog.h 的 `DIALOG_PROMPT_CANCELLED`。** 0x2FDF7 `CALL 0x19953`（`fd2_text_dialog_typewriter_loop`）、0x2FDFC `MOV EBX,EAX`、0x2FE03 `CMP EBX,-0x1`／0x2FE06 `JZ`：取消就不出發。callee 只回傳 1 與 −1（rest_dialog_dialog 的依據 0x19DA3、0x19DC1），與 `enum dialog_prompt_result` 同義。
+**4. 是非提示框的取消：沿用 dialog.h 的 `DIALOG_PROMPT_CANCELLED`。** 0x2FDF7 `CALL 0x19953`（`fd2_dialog_yes_no_prompt_loop`）、0x2FDFC `MOV EBX,EAX`、0x2FE03 `CMP EBX,-0x1`／0x2FE06 `JZ`：取消就不出發。callee 只回傳 1 與 −1（rest_dialog_dialog 的依據 0x19DA3、0x19DC1），與 `enum dialog_prompt_result` 同義。
 
 **5. 名單格子的幾何：沿用 ui_menu.h 的 `MENU_GRID_COLUMNS`、`MENU_GRID_VISIBLE_CELLS`、`MENU_PORTRAIT_ROW_VISIBLE_CELLS`（object2_00053f42）。**
    - `fd2_party_roster_single_select_loop` 的格子每列 2 格：↑ 在 0x2E84C `CMP [0x53c57],0x2`／`JL` 第一列不動，0x2E86B 游標減 2；↓ 在 0x2E879-0x2E887 `人數 − 2 ≤ 游標`（有號 JLE）時不動，0x2E89B 加 2。四筆都寫 `MENU_GRID_COLUMNS`；比較寫成 `> (int)MENU_GRID_COLUMNS - 1` 與 `(int)人數 - (int)MENU_GRID_COLUMNS`（值與原本的 `> 1`、`- 2` 相同）。
@@ -100,7 +100,7 @@ enum church_option {
 followups.tsv 沒有第 1 階段留給本票的線索。前一次執行的意見與其他紀錄交給本單位的事項：
 
 1. 編排者定案（掃描碼沿用 rest_input_input 的 `enum bios_scancode`，5a4690e9）：同意。input.h 第 23～41 行已有該 enum，本單位只換自己候選中的 17 筆字面值（設計第 3 項）。依據：0002d9c2, 0002d9c9, 0002d9d5, 0002d9e3, 0002d9e8, 0002d9ef, 0002d7d4, 0002e79f, 0002e9c6。
-2. 編排者轉交 rest_dialog_dialog（7d880b94）「## 交出的事項」（`fd2_text_dialog_typewriter_loop` 回傳值與 1、−1 的比較沿用 `DIALOG_PROMPT_*`；該紀錄列出本檔第 333 行，HEAD 是第 335 行）：同意，0x2FE03 `CMP EBX,-0x1` 寫 `DIALOG_PROMPT_CANCELLED`（設計第 4 項）；本檔沒有與 1 比較的呼叫處。同一紀錄的另一則（選單結果碼若同義可沿用 `enum dialog_prompt_result`）：不沿用，理由見設計第 1 項（0 是迴圈條件、函式是選單選取迴圈而非是非提示框）。依據：0002fdf7, 0002fdfc, 0002fe03, 0002fe06, 0002d853, 0002e8c2, 0002ea83。
+2. 編排者轉交 rest_dialog_dialog（7d880b94）「## 交出的事項」（`fd2_dialog_yes_no_prompt_loop` 回傳值與 1、−1 的比較沿用 `DIALOG_PROMPT_*`；該紀錄列出本檔第 333 行，HEAD 是第 335 行）：同意，0x2FE03 `CMP EBX,-0x1` 寫 `DIALOG_PROMPT_CANCELLED`（設計第 4 項）；本檔沒有與 1 比較的呼叫處。同一紀錄的另一則（選單結果碼若同義可沿用 `enum dialog_prompt_result`）：不沿用，理由見設計第 1 項（0 是迴圈條件、函式是選單選取迴圈而非是非提示框）。依據：0002fdf7, 0002fdfc, 0002fe03, 0002fe06, 0002d853, 0002e8c2, 0002ea83。
 3. object2_00053a81.md「## 交出的事項」第 248 行（0x2E8B1 等的結果碼 1 與 −1、0 用同一組 enum，共用 0x2D3F8 的尾段）：成立，新增 `enum menu_select_result` 涵蓋 −1、0、1（設計第 1 項）。0x2D3F8 是 class 迴圈的尾段（0x2EA8B `JMP 0x2d3f8`）；promote.c、save.c 的 0x31367、0x30DA5、0x30711 不在本單位，交給 rest_ui_menu_promote、rest_save_save 沿用（交出的事項）。0x19DA3 屬於 rest_dialog_dialog，已有 `enum dialog_prompt_result`。依據：0002e8b1, 0002e8bd, 0002ea72, 0002ea7e, 0002ea8b, 0002d842, 0002d84e。
 4. object2_00053a81.md「## 交出的事項」第 249 行（三個變體的項目索引與 4 項繞回，`MENU_SLOT_COUNT` 是否適用）：成立，`MENU_SLOT_*` 不適用；新增 `FACILITY_OPTION_COUNT` 與三個選項 enum（設計第 2 項）。依據：0002d7f1, 0002d7fa, 0002d823, 0002d8ed, 0002e50d, 0002e533, 0002fd77, 0002fda0, 00030895, 000308b4, 000308c4。
 5. object2_00053f42.md「## 交出的事項」第 186～189 行（I:0002e7d9:1、I:0002e9fd:1 沿用 `MENU_GRID_VISIBLE_CELLS`、`MENU_PORTRAIT_ROW_VISIBLE_CELLS`）：成立，照該寫法（行號在 HEAD 是第 606、747 行）。依據：0002e7d3, 0002e7d9, 0002e7dc, 0002e7de, 0002e9f7, 0002e9fd, 0002ea00, 0002ea02。
@@ -312,7 +312,7 @@ enum scaled_blit_fixed_point {
 | local:fd2_run_chapter_intro_menu_typeB:iVar3 | 0x80 | 1 | SCALED_BLIT_FP_PIXEL | 0002fef0-0002fef7, 0002fc19-0002fc23 | fd2_blit_scaled_chapter_pose 的 1:1 定點步長（一個來源像素） |
 | local:fd2_run_chapter_intro_menu_typeC:iVar2 | 0x80 | 1 | SCALED_BLIT_FP_PIXEL | 00030966-0003096d, 0002fc19-0002fc23 | fd2_blit_scaled_chapter_pose 的 1:1 定點步長（一個來源像素） |
 | m:g:data_fd2_shared_menu_party_member_count | 0x2 | 1 | MENU_GRID_COLUMNS | 0002e879-0002e887, 0002e89b | ↓ 要下一列仍有格子；src/ 寫成 (int)data_fd2_shared_menu_party_member_count - (int)MENU_GRID_COLUMNS |
-| ret:fd2_text_dialog_typewriter_loop | 0xffffffff | 1 | DIALOG_PROMPT_CANCELLED | 0002fdf7-0002fe06, 00019dc1 | 出發提示框的取消結果，沿用 rest_dialog_dialog 的 enum dialog_prompt_result |
+| ret:fd2_dialog_yes_no_prompt_loop | 0xffffffff | 1 | DIALOG_PROMPT_CANCELLED | 0002fdf7-0002fe06, 00019dc1 | 出發提示框的取消結果，沿用 rest_dialog_dialog 的 enum dialog_prompt_result |
 
 ## 個別決定
 

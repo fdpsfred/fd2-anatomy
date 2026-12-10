@@ -69,7 +69,7 @@ src/ 修改只是新增兩個 enum、加一行 include、改一個原型的註�
    ```
 
    檔中還沒有任何 `#include "gfx.h"` 開頭的行時，插在 HEAD 第 4 行 `#include "common.h"`（不會被任何單位改動）的下一行；已有就確認該行逐字等於上面這一行（行尾沒有註解）後跳過；逐字不同就停下回報 blocked。理由：新 enum 的成員值用到 gfx.h 的 `TILE_SIZE`、`WORK_AREA_PITCH`（src_conventions「header 組織」：用到其他子系統 header 的定義要自己 include）；gfx.h 只 include common.h，不會形成循環。
-2. `src/include/ui_menu.h`：在 HEAD 中已有的 `/* Yes/no prompt of fd2_text_dialog_typewriter_loop: the chosen box is left in` 這一行之前插入下面這一段（段後空一行；只有本單位定義）：
+2. `src/include/ui_menu.h`：在 HEAD 中已有的 `/* Yes/no prompt of fd2_dialog_yes_no_prompt_loop: the chosen box is left in` 這一行之前插入下面這一段（段後空一行；只有本單位定義）：
 
 ```c
 /* Cross menu dialogs (fd2_repaint_settings_dialog_borders,

@@ -14,7 +14,7 @@
    - 與 −1 比較 4 處：0x2F720（sell，`CMP EBX,-0x1`／`JZ 0x2f87c` 離開）、0x2F8A4（equip，`JZ 0x2f881` 離開）、0x2FA02（give 選給予者，`JZ 0x2ff9e` 離開）、0x2FAE0（give 選受贈者，`JZ 0x2f994` 回到開頭），回傳值都在 `MOV EBX,EAX` 後跨過 `fd2_close_intro_dialog_with_slide_out` 才比較：寫 `MENU_SELECT_CANCELLED`。
    - 與 1 比較 1 處：0x2F340 `MOV ESI,EAX` 存兩個迴圈之一的回傳（0x2F327 class、0x2F33B single），0x2F34D `CMP ESI,0x1`／0x2F350 `JNZ 0x2f1b0`：寫 `MENU_SELECT_CONFIRMED`。
 
-**3. 是非提示框的取消：沿用 dialog.h 的 `DIALOG_PROMPT_CANCELLED`（rest_dialog_dialog 交出的事項）。** `fd2_text_dialog_typewriter_loop`（0x19953）只回傳 1 與 −1（rest_dialog_dialog 的依據 0x19DA3、0x19DC1），原型已註明 `int /* enum dialog_prompt_result */`。本單位三處都只與 −1 比較：0x2F2AE `CMP dword ptr [ESP+0x50],-0x1`／`JZ`（買：確認購買）、0x2F475 `CMP EBX,-0x1`／`JZ`（買：是否立即裝備）、0x2F836 `CMP EBX,-0x1`／`JZ`（賣：確認出售），寫 `DIALOG_PROMPT_CANCELLED`；接著的 `data_fd2_ui_menu_cursor_idx` 與 1、0 的比較（0x2F2B9、0x2F47A、0x2F83F）在 HEAD 已是 `DIALOG_CHOICE_NO`／`DIALOG_CHOICE_YES`，不是本單位的紀錄。本單位沒有與 1 比較的呼叫處。
+**3. 是非提示框的取消：沿用 dialog.h 的 `DIALOG_PROMPT_CANCELLED`（rest_dialog_dialog 交出的事項）。** `fd2_dialog_yes_no_prompt_loop`（0x19953）只回傳 1 與 −1（rest_dialog_dialog 的依據 0x19DA3、0x19DC1），原型已註明 `int /* enum dialog_prompt_result */`。本單位三處都只與 −1 比較：0x2F2AE `CMP dword ptr [ESP+0x50],-0x1`／`JZ`（買：確認購買）、0x2F475 `CMP EBX,-0x1`／`JZ`（買：是否立即裝備）、0x2F836 `CMP EBX,-0x1`／`JZ`（賣：確認出售），寫 `DIALOG_PROMPT_CANCELLED`；接著的 `data_fd2_ui_menu_cursor_idx` 與 1、0 的比較（0x2F2B9、0x2F47A、0x2F83F）在 HEAD 已是 `DIALOG_CHOICE_NO`／`DIALOG_CHOICE_YES`，不是本單位的紀錄。本單位沒有與 1 比較的呼叫處。
 
 **4. 掃描碼：沿用 input.h 的 `enum bios_scancode`（編排者定案，rest_input_input）。** `fd2_shop_menu_input_loop` 以 0x2DF84 `CALL 0x2d85f`（`fd2_wait_input_with_chapter_dialog_blink`，已把 0xE0、0x52 換成 0x1C，0x53 換成 0x01）的回傳 EAX 比較：0x2DF8C `0x4d`、0x2DFF4 `0x4b`、0x2E039 `0x48`、0x2E066 `0x50`、0x2E094 `0x1c`、0x2E099 `0x39`、0x2E0A5 `0x1`，寫 `SCANCODE_RIGHT`、`SCANCODE_LEFT`、`SCANCODE_UP`、`SCANCODE_DOWN`、`SCANCODE_ENTER`、`SCANCODE_SPACE`、`SCANCODE_ESC`。全部是 `JZ`／`JNZ` 的等值比較。
 
@@ -49,7 +49,7 @@
 followups.tsv 沒有第 1 階段留給本票的線索。前一次執行的意見與其他紀錄交給本單位的事項：
 
 1. 編排者定案（掃描碼沿用 rest_input_input 的 `enum bios_scancode`，5a4690e9）：同意。input.h 第 23～41 行已有該 enum，本單位只換自己候選中的 7 筆字面值（設計第 4 項）。依據：0002df84, 0002df8c, 0002dff4, 0002e039, 0002e066, 0002e094, 0002e099, 0002e0a5。
-2. 編排者轉交 rest_dialog_dialog（7d880b94）「## 交出的事項」（`fd2_text_dialog_typewriter_loop` 回傳值與 1、−1 的比較沿用 `DIALOG_PROMPT_*`；該紀錄列出本檔第 349、414、570 行，HEAD 是第 351、416、572 行）：同意。三處都是與 −1 的等值比較（0x2F2AE、0x2F475、0x2F836），寫 `DIALOG_PROMPT_CANCELLED`（設計第 3 項）；本檔沒有與 1 比較的呼叫處，`DIALOG_PROMPT_CONFIRMED` 不用。依據：0002f2a0, 0002f2a5, 0002f2ae, 0002f469, 0002f46e, 0002f475, 0002f82a, 0002f82f, 0002f836。
+2. 編排者轉交 rest_dialog_dialog（7d880b94）「## 交出的事項」（`fd2_dialog_yes_no_prompt_loop` 回傳值與 1、−1 的比較沿用 `DIALOG_PROMPT_*`；該紀錄列出本檔第 349、414、570 行，HEAD 是第 351、416、572 行）：同意。三處都是與 −1 的等值比較（0x2F2AE、0x2F475、0x2F836），寫 `DIALOG_PROMPT_CANCELLED`（設計第 3 項）；本檔沒有與 1 比較的呼叫處，`DIALOG_PROMPT_CONFIRMED` 不用。依據：0002f2a0, 0002f2a5, 0002f2ae, 0002f469, 0002f46e, 0002f475, 0002f82a, 0002f82f, 0002f836。
 3. rest_ui_menu_chintro.md（已審核通過）「## 交出的事項」第 120 行（兩個名單迴圈的回傳已註明 `int /* enum menu_select_result */`，呼叫端與 1 的比較如 0x2F34D 可寫 `MENU_SELECT_CONFIRMED`）：成立。0x2F34D 寫 `MENU_SELECT_CONFIRMED`，另外 4 處與 −1 的比較寫 `MENU_SELECT_CANCELLED`；`fd2_shop_menu_input_loop` 是同型的選取迴圈，也沿用同一個 enum（設計第 1、2 項）。依據：0002f327, 0002f33b, 0002f340, 0002f34d, 0002f720, 0002f8a4, 0002fa02, 0002fae0, 0002df80, 0002e09e, 0002e0aa, 0002e0af。
 4. object2_00053f42.md「## 交出的事項」第 187 行（I:0002dfc3:1 沿用 `MENU_GRID_VISIBLE_CELLS`，第 99 行寫成 `if ((int)delta > (int)MENU_GRID_VISIBLE_CELLS - 1)`）：成立，照該寫法（設計第 5 項）。依據：0002dfb8, 0002dfbd, 0002dfc3, 0002dfc6, 0002dfc8。
 5. object2_00053a81.md 決定表第 573～575 行（I:0002e03e:1、I:0002e05d:1、I:0002e088:1 退回本單位：商店道具格每列 2 欄）：成立，寫 `MENU_GRID_COLUMNS`（設計第 5 項）。依據：0002e03e, 0002e045, 0002e05d, 0002e088。
@@ -129,7 +129,7 @@ src/ 修改只是把字面值換成值相同的常數與加回傳註明，FD2.EX
 | ret:fd2_party_roster_single_select_loop | 0xffffffff | 4 | MENU_SELECT_CANCELLED | 0002f714-0002f720, 0002f898-0002f8a4, 0002f9f6-0002fa02, 0002fad4-0002fae0, 0002e8bd | 名單選取以取消鍵結束（沿用 enum menu_select_result） |
 | m:g:data_fd2_ui_menu_cursor_idx | 0x2 | 3 | MENU_GRID_COLUMNS | 0002e03e, 0002e045, 0002e05d, 0002e088 | 商店道具格每列格數；0x2E03E 寫成 (int)MENU_GRID_COLUMNS - 1 |
 | ret:fd2_shop_menu_input_loop | 0xffffffff | 3 | MENU_SELECT_CANCELLED | 0002f1da-0002f1fd, 0002f77e-0002f786, 0002fa60-0002fa68, 0002e0aa, 0002e0b7 | 道具格選取以取消鍵結束 |
-| ret:fd2_text_dialog_typewriter_loop | 0xffffffff | 3 | DIALOG_PROMPT_CANCELLED | 0002f2a0-0002f2ae, 0002f469-0002f475, 0002f82a-0002f836 | 是非提示框以取消鍵結束 |
+| ret:fd2_dialog_yes_no_prompt_loop | 0xffffffff | 3 | DIALOG_PROMPT_CANCELLED | 0002f2a0-0002f2ae, 0002f469-0002f475, 0002f82a-0002f836 | 是非提示框以取消鍵結束 |
 | ret:fd2_count_usable_inventory_slots | 0x8 | 2 | INVENTORY_SLOT_COUNT | 0002f360-0002f368, 0002faef-0002faf7, 0001b8ce, 0001b8db, 0001b8e0 | 非空格數等於背包格數：背包已滿 |
 | expr:INT_SUB | 0x6 | 1 | MENU_GRID_VISIBLE_CELLS | 0002dfb8-0002dfc8 | 商店道具格一頁格數；寫成 (int)delta > (int)MENU_GRID_VISIBLE_CELLS - 1 |
 | local:fd2_open_shop_dialog_panel:frame_iter | 0x70 | 1 | DIALOG_FRAME_BOTTOM_ROW | 0002e142, 0002e185-0002e18c | 面板滑入的終點列，下方對話框列帶的頂列 |

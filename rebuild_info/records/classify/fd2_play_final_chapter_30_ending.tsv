@@ -138,7 +138,7 @@ S:0002c7ed:R	local_var	框架 −0x18 的 byte 區域變數：肖像眨眼的倒
 S:0002c7ed:W	local_var	框架 −0x18 的 byte 區域變數：肖像眨眼的倒數計數	0002c7ed	agent	DEC 寫回	
 S:0002c7f1:R	local_var	框架 −0x18 的 byte 區域變數：肖像眨眼的倒數計數	0002c7f1,0002c7f6	agent	ESP 為入口 −0x34，+0x1C 得 −0x18；MOVZX 後與 2 比較；亂數重抽路徑由 0x2C9A9 跳進這裡	
 I:0002c7f6:1	plain_value	閉眼的倒數界限 2	0002c7f6,0002c7f9,0002c7fb	agent	倒數小於 2（剩 1 或 0）時畫閉眼畫格 3，否則畫格 0	
-I:0002c7fb:1	field_offset	`0xC`	0002c7fb,0002c801-0002c80a	agent	BL 為 0xC 或 0，MOVZX 後當 [EBX+EAX] 的位移加到 `data_fd2_portrait_sprite_buf_ptr`；與 fd2_text_dialog_typewriter_loop 0x19C07 讀的 +0xC 是同一筆 【中性寫法】肖像精靈資料開頭 dword 畫格位移表第 3 筆的 byte 位移 0xC（閉眼畫格）	
+I:0002c7fb:1	field_offset	`0xC`	0002c7fb,0002c801-0002c80a	agent	BL 為 0xC 或 0，MOVZX 後當 [EBX+EAX] 的位移加到 `data_fd2_portrait_sprite_buf_ptr`；與 fd2_dialog_yes_no_prompt_loop 0x19C07 讀的 +0xC 是同一筆 【中性寫法】肖像精靈資料開頭 dword 畫格位移表第 3 筆的 byte 位移 0xC（閉眼畫格）	
 M:0002c80a:R	array_elem	`data_fd2_portrait_sprite_buf_ptr` 指向的肖像精靈資料開頭 dword 畫格位移表第 0 或第 3 筆：該畫格精靈資料相對區塊起點的位移	0002c801-0002c80a,0002c812,0002c81b	agent	EBX = 區塊起點 + 位移，推入成為 fd2_dialog_sprite_blit_normal 第 2 個參數（精靈資料）	
 I:0002c80d:0	named_const	`SCREEN_PITCH`	0002c80d,0002c81b	agent	fd2_dialog_sprite_blit_normal 第 3 個參數（目的列距）；第 1 個參數是 0x2C813～0x2C81A 算出的 `data_fd2_dialog_active_portrait_blit_offset` + ESI 【中性寫法】合成工作區的列距 0x140；src/ 寫成字面值 0x140，沒有具名常數	
 I:0002c823:0	named_const	`SCREEN_PITCH`	0002c823,0002c82f	agent	fd2_step_figani_pose_animation 第 4 個參數；第 3 個參數 ESI 【中性寫法】合成工作區的列距 0x140；src/ 寫成字面值 0x140，沒有具名常數	

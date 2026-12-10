@@ -498,7 +498,7 @@ uint8 fd2_build_promotion_candidates_with_targets(uint8 *out_chars,
  *   5. Reload chapter portrait, fetch candidate_chars[cursor_idx] and
  *      target_classes[cursor_idx], set last_action_sprite_id =
  *      char.portrait_id+1, show "ready to become [class]?" dialog
- *      (page 0x252) via fd2_text_dialog_typewriter_loop. Loop back to
+ *      (page 0x252) via fd2_dialog_yes_no_prompt_loop. Loop back to
  *      the top if the typewriter returns -1 (cancel) or cursor_idx!=0
  *      (NO selected; yes=row 0, no=row 1).
  *   6. Consume the required item: class_id==0x34 (劍士/Lord direct path)
@@ -529,7 +529,7 @@ uint8 fd2_build_promotion_candidates_with_targets(uint8 *out_chars,
  *     zero-extended (epilogue MOVZX EAX,[count]); TEST EAX,EAX is a true
  *     count==0 test and the value is forwarded as a plain count.
  *   - fd2_promote_member_select_loop (MOV ESI,EAX) and
- *     fd2_text_dialog_typewriter_loop (MOV EBX,EAX) genuinely consume EAX.
+ *     fd2_dialog_yes_no_prompt_loop (MOV EBX,EAX) genuinely consume EAX.
  *   - fd2_find_inventory_slot_with_item's result is passed straight into
  *     fd2_remove_inventory_slot_at, and fd2_get_class_promotion_data_entry
  *     returns a pointer that is immediately dereferenced (MOV AL,[EAX]).
@@ -596,7 +596,7 @@ void fd2_run_class_promotion_menu_main(void)
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
                 SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
             fd2_clear_keyboard_buffer();
-            typewriter_ret = fd2_text_dialog_typewriter_loop();
+            typewriter_ret = fd2_dialog_yes_no_prompt_loop();
             fd2_animate_dialog_page_advance_collapse();
             fd2_close_intro_dialog_with_slide_out();
         } while (typewriter_ret == DIALOG_PROMPT_CANCELLED || data_fd2_ui_menu_cursor_idx != DIALOG_CHOICE_YES);
@@ -735,7 +735,7 @@ void fd2_run_class_promotion_menu_main(void)
  *   - fd2_count_selected_chars -> CMP EAX,EBP (count vs max_chars).
  *   - fd2_check_party_has_char_id -> TEST EAX,EAX (real has-char test).
  *   - fd2_require_char_id_in_active_party -> MOV EDI,EAX (0/1 into result_flag).
- *   - fd2_text_dialog_typewriter_loop -> MOV EBX,EAX (typewriter_ret).
+ *   - fd2_dialog_yes_no_prompt_loop -> MOV EBX,EAX (typewriter_ret).
  * ---------------------------------------------------------------- */
 int fd2_run_recruitment_or_branch_screen(void)
 {
@@ -962,7 +962,7 @@ after_pin:
     fd2_paint_portrait_to_dialog_area(0);
     data_fd2_battle_tile_map_ptr = (battle_tile_map *)BATTLE_TILE_MAP_DIALOG_ONLY;
     fd2_clear_keyboard_buffer();
-    typewriter_ret = fd2_text_dialog_typewriter_loop();
+    typewriter_ret = fd2_dialog_yes_no_prompt_loop();
     data_fd2_battle_tile_map_ptr = 0;
     fd2_animate_dialog_page_advance_collapse();
     fd2_close_intro_dialog_with_slide_out();
@@ -1028,7 +1028,7 @@ void fd2_run_revive_menu_main(void)
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_REVIVE_COST_CONFIRM,
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
             SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-        typewriter_ret = fd2_text_dialog_typewriter_loop();
+        typewriter_ret = fd2_dialog_yes_no_prompt_loop();
         fd2_animate_dialog_page_advance_collapse();
 
         if (typewriter_ret != DIALOG_PROMPT_CANCELLED && data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_YES) {

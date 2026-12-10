@@ -1,6 +1,6 @@
 # 是否確認框收起的逐次呼叫計數
 
-從補拍快照 `snap/battle_march_prompt.md`（CH02 戰場，指令選單的「出擊」確認框開著，遊戲在 `fd2_text_dialog_typewriter_loop` 等是／否）呼叫一次 `fd2_animate_dialog_page_advance_collapse()`（`src/dialog/dialog.c`）：確認框收到答案後 `fd2_field_command_menu_loop` 的下一步。
+從補拍快照 `snap/battle_march_prompt.md`（CH02 戰場，指令選單的「出擊」確認框開著，遊戲在 `fd2_dialog_yes_no_prompt_loop` 等是／否）呼叫一次 `fd2_animate_dialog_page_advance_collapse()`（`src/dialog/dialog.c`）：確認框收到答案後 `fd2_field_command_menu_loop` 的下一步。
 
 `data_fd2_battle_tile_map_ptr` 大於 1（在戰場）時先重畫一次圖塊與角色，然後 4 格把是／否兩個角往內收：每格從開框時存下的緩衝區（`data_fd2_ui_slide_composed_target_buf_ptr`）拷回對話框帶、畫兩個角、整塊拷到畫面；最後把整個對話框帶拷回畫面。函式中沒有等待 BIOS tick 的呼叫，所以不需要 `marker`。
 

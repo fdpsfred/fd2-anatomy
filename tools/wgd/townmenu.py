@@ -42,7 +42,7 @@ message closes on any key), so Esc*8 ends on the place menu and the spare Esc ar
 
 Rests are only on the place menu, the one wait in town that draws no random numbers; every
 service wait does (rebuild_info/verification.md). The yes/no typewriter
-(fd2_text_dialog_typewriter_loop) stays open across arrows and paces its blink on BIOS ticks
+(fd2_dialog_yes_no_prompt_loop) stays open across arrows and paces its blink on BIOS ticks
 across them, so a long run of keys it swallows makes the number of draws depend on per-key
 processing time; a run of non-Enter random keys is therefore cut at MAX_RUN by a forced Enter.
 

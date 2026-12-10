@@ -66,7 +66,7 @@ void fd2_handle_tile_event_interaction(uint32 char_idx)
     fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, dialog_text_id,
         PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127), SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     fd2_paint_portrait_to_dialog_area(0);
-    typewriter_result = fd2_text_dialog_typewriter_loop();
+    typewriter_result = fd2_dialog_yes_no_prompt_loop();
     fd2_animate_dialog_page_advance_collapse();
 
     if ((typewriter_result != DIALOG_PROMPT_CONFIRMED) || (data_fd2_ui_menu_cursor_idx != DIALOG_CHOICE_YES)) {
@@ -112,7 +112,7 @@ void fd2_handle_tile_event_interaction(uint32 char_idx)
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
                 SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
             fd2_paint_portrait_to_dialog_area(0);
-            typewriter_result = fd2_text_dialog_typewriter_loop();
+            typewriter_result = fd2_dialog_yes_no_prompt_loop();
             fd2_animate_dialog_page_advance_collapse();
             if ((typewriter_result == DIALOG_PROMPT_CONFIRMED) && (data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_YES)) {
                 fd2_close_status_screen_with_slide_out();
@@ -303,7 +303,7 @@ int /* enum field_command_result */ fd2_field_menu_status_save_load_quit_dispatc
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
             SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         fd2_paint_portrait_to_dialog_area(0);
-        typewriter_result = fd2_text_dialog_typewriter_loop();
+        typewriter_result = fd2_dialog_yes_no_prompt_loop();
         fd2_animate_dialog_page_advance_collapse();
 
         if (typewriter_result != DIALOG_PROMPT_CONFIRMED || data_fd2_ui_menu_cursor_idx != DIALOG_CHOICE_YES) {
@@ -364,7 +364,7 @@ int /* enum field_command_result */ fd2_field_menu_status_save_load_quit_dispatc
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
             SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         fd2_paint_portrait_to_dialog_area(0);
-        typewriter_result = fd2_text_dialog_typewriter_loop();
+        typewriter_result = fd2_dialog_yes_no_prompt_loop();
         fd2_animate_dialog_page_advance_collapse();
 
         if (typewriter_result == DIALOG_PROMPT_CONFIRMED && data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_YES) {
@@ -386,7 +386,7 @@ int /* enum field_command_result */ fd2_field_menu_status_save_load_quit_dispatc
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
             SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         fd2_paint_portrait_to_dialog_area(0);
-        typewriter_result = fd2_text_dialog_typewriter_loop();
+        typewriter_result = fd2_dialog_yes_no_prompt_loop();
         fd2_animate_dialog_page_advance_collapse();
 
         if (typewriter_result == DIALOG_PROMPT_CONFIRMED && data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_YES) {

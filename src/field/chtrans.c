@@ -424,7 +424,7 @@ int fd2_chapter_transition_menu(void)
                                  SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         fd2_paint_portrait_to_dialog_area(0);
         data_fd2_battle_tile_map_ptr = (battle_tile_map *)BATTLE_TILE_MAP_DIALOG_ONLY;
-        dialog_result = (int)fd2_text_dialog_typewriter_loop();
+        dialog_result = (int)fd2_dialog_yes_no_prompt_loop();
         data_fd2_battle_tile_map_ptr = 0;
         fd2_animate_dialog_page_advance_collapse();
         fd2_close_intro_dialog_with_slide_out();
@@ -504,7 +504,7 @@ int fd2_chapter_transition_with_intro(void)
                                  SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         data_fd2_battle_tile_map_ptr = (battle_tile_map *)BATTLE_TILE_MAP_DIALOG_ONLY;
         fd2_paint_portrait_to_dialog_area(0);
-        typewriter_result = (int)fd2_text_dialog_typewriter_loop();
+        typewriter_result = (int)fd2_dialog_yes_no_prompt_loop();
         fd2_animate_dialog_page_advance_collapse();
         data_fd2_battle_tile_map_ptr = 0;
         fd2_close_intro_dialog_with_slide_out();

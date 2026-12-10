@@ -22,7 +22,7 @@
  *       fd2_animate_dialog_page_advance_collapse (MOV ESI,0x51EE5 @ 0x197F8).
  *       The two box offsets start at -16 / +16 and step by 4 per frame to 0.
  *   data_fd2_dialog_prompt_expand_template
- *       fd2_text_dialog_typewriter_loop (MOV ESI,0x51EED @ 0x19966).
+ *       fd2_dialog_yes_no_prompt_loop (MOV ESI,0x51EED @ 0x19966).
  *       The two box offsets start at 0 and step by 4 per frame to -16 / +16.
  * The offsets are locals set in code, not part of these tables.
  * Read-only; no writers.
@@ -77,7 +77,7 @@ const int16 data_fd2_dialog_shop_inventory_full_dialog_text_id_table[6] = {
  * stack-local buffer (3x MOVSD from 0x526FA), then on the confirm branch reads
  * it back as a signed 16-bit word: MOVSX EAX, word ptr [ESP + cursor_state*2 +
  * 0x48] @ 0x2F282, passes the value as the FDTXT page id to
- * fd2_display_dialog_scene, then runs fd2_text_dialog_typewriter_loop for the
+ * fd2_display_dialog_scene, then runs fd2_dialog_yes_no_prompt_loop for the
  * Yes/No reply. The *2 stride + MOVSX word confirms int16 (signed) elements;
  * index range 0..5 gives the 6-element dimension.
  * Read-only constant table; no writers.

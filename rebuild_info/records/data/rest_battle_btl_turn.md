@@ -35,7 +35,7 @@
 
 **5. 退回的 3 筆。**
 
-- I:0001aac7:1（0x1AAC7 `CMP dword ptr [ESP],0x1`）：fd2_text_dialog_typewriter_loop（0x19953，定義在 `src/dialog/dialog.c`）的回傳碼，回傳值的詞彙屬於該函式所在的單位，退回 `rest_dialog_dialog`；已 commit 的 object2_00053a81 對同一個函式的回傳碼（0x19DA3）也這樣退回。
+- I:0001aac7:1（0x1AAC7 `CMP dword ptr [ESP],0x1`）：fd2_dialog_yes_no_prompt_loop（0x19953，定義在 `src/dialog/dialog.c`）的回傳碼，回傳值的詞彙屬於該函式所在的單位，退回 `rest_dialog_dialog`；已 commit 的 object2_00053a81 對同一個函式的回傳碼（0x19DA3）也這樣退回。
 - I:0001acd4:1（0x1ACD4 `CMP EAX,-0x1`）：fd2_add_item_to_inventory（0x1BB8C，定義在 `src/ui_menu/status.c`）的「背包已滿」回傳值，退回該函式所在的 `rest_ui_menu_status`。
 - D:0001a63d:1（0x1A63D `LEA EAX,[ESI+0x53]`）：fd2_run_full_turn_cycle 回合數動畫第 ESI 格的精靈索引 0x53 + ESI，0x1A640 推入當 fd2_alloc_and_blit_indexed_sprite_chunk（0x15F0E，0x1A655）的第 6 個參數，精靈表是 [0x53A81]（0x1A64F）。UI 精靈表的精靈索引屬於 `consts_ui_sprite_index`。
 
@@ -76,7 +76,7 @@
 
 - 給第 36 張（逐函式改寫），`src/battle/btl_turn.c` fd2_check_tile_event_post_action：函式標頭「Skips animated event-tiles (tile_buf[4] & 0x60) and tiles with no terrain class. Otherwise indexes tile_event_data_table by (terrain_class - 1)」改成「略過寶物格（`TILE_ATTR_PICKUP_MASK`）與事件號 0 的格子，以事件號 − 1 索引 `chapter_battle_setup.step_events`」；區域變數 `terrain_class` 改名為事件號，`rec_addr + 0x33`／`+ 0x34` 改用 `step_events[].handler_idx`／`.trigger`。依據：00012e6d-00012e79, 00013a64, 00013a6b-00013a83
 - 給第 36 張：character_growth 交給本單位的第（2）（3）項（fd2_roll_stat_gain_and_show_message 與 fd2_process_xp_and_level_up_for_char 的標頭與 plate 仍寫 `growth_pair[]`、`pGrowth+6` 等舊說法），本單位不動函式標頭，改寫這兩個函式時處理。依據：0001e2f8-0001e2fd
-- 給 `rest_dialog_dialog`：本單位退回 I:0001aac7:1（0x1AAC7 `CMP dword ptr [ESP],0x1`，fd2_text_dialog_typewriter_loop 的回傳碼），src/ 的位置是 `src/battle/btl_turn.c` fd2_process_battle_drop_entries 的 `typewriter_result == 1`。
+- 給 `rest_dialog_dialog`：本單位退回 I:0001aac7:1（0x1AAC7 `CMP dword ptr [ESP],0x1`，fd2_dialog_yes_no_prompt_loop 的回傳碼），src/ 的位置是 `src/battle/btl_turn.c` fd2_process_battle_drop_entries 的 `typewriter_result == 1`。
 - 給 `rest_ui_menu_status`：本單位退回 I:0001acd4:1（0x1ACD4 `CMP EAX,-0x1`，fd2_add_item_to_inventory 的「背包已滿」回傳值），src/ 的位置是 `src/battle/btl_turn.c` fd2_process_battle_drop_entries 的 `add_result == -1`。
 - 給 `consts_ui_sprite_index`：本單位退回 D:0001a63d:1（0x1A63D `LEA EAX,[ESI+0x53]`，回合數動畫的第一個 UI 精靈索引），src/ 的位置是 `src/battle/btl_turn.c` fd2_run_full_turn_cycle 的 `sprite_idx = (uint32)(step + 0x53);`。
 - 給 `rest_spell_spellsel`（或持有 `src/spell/spellsel.c` 法術名稱頁的單位）：法術 ID + 0x1B9 請寫本單位加進 `enum game_text_page` 的 `GAME_TEXT_SPELL_NAME_BASE`，並照「## 套用」第 3 步的條件插入同一行；本單位沒有讀那一處的 asm。
@@ -168,7 +168,7 @@ Ghidra：新的 `enum char_idx_sentinel`、`enum tile_attribute_pickup` 由 `ghi
 | ret:fd2_find_char_at_cursor_pos | 0xffffffff | 1 | CHAR_IDX_NONE | 00012c27-00012c2d, 00012c53, 00012c58 | 游標位置上沒有活著的角色時回傳 −1，不是任何槽索引 |
 | ret:fd2_find_char_by_id_or_template | 0xffffffff | 1 | CHAR_IDX_NONE | 00012cac, 00012cb2-00012cdf, 00012ce1 | 沒有活著的相符角色時回傳 −1，不是任何槽索引 |
 | ret:fd2_roll_stat_gain_and_show_message | 0xa951f | 1 | PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119) | 0001e3b4-0001e3c8, 0001e347 | 右側肖像對話框文字區第 0 行的畫面位址（第 95 欄、第 119 列） |
-| ret:fd2_text_dialog_typewriter_loop | 0x1 | 1 | - | 0001aac2, 0001aac7 | → rest_dialog_dialog：fd2_text_dialog_typewriter_loop 的回傳碼，詞彙屬於該函式所在的單位 |
+| ret:fd2_dialog_yes_no_prompt_loop | 0x1 | 1 | - | 0001aac2, 0001aac7 | → rest_dialog_dialog：fd2_dialog_yes_no_prompt_loop 的回傳碼，詞彙屬於該函式所在的單位 |
 
 ## 個別決定
 
@@ -191,7 +191,7 @@ Ghidra：新的 `enum char_idx_sentinel`、`enum tile_attribute_pickup` 由 `ghi
 | I:0001a828:1 | CHAPTER_TURN_EVENT_COUNT | chapter_battle_setup.turn_events 的項數；有號比較，src/ 寫成 (int)CHAPTER_TURN_EVENT_COUNT |
 | I:0001a8b7:1 | STATUS_POISON_DAMAGE_DIVISOR | 中毒每回合傷害 = hp_max / 10 |
 | D:0001a9e6:1 | GAME_TEXT_STATUS_ENDED_BASE | 狀態結束訊息的文字頁基底：頁 = 狀態槽索引 + 0x1E1（Page 481～486） |
-| I:0001aac7:1 | - | → rest_dialog_dialog：fd2_text_dialog_typewriter_loop 的回傳碼，詞彙屬於該函式所在的單位 |
+| I:0001aac7:1 | - | → rest_dialog_dialog：fd2_dialog_yes_no_prompt_loop 的回傳碼，詞彙屬於該函式所在的單位 |
 | I:0001ab90:1 | DROP_GOLD | 掉落種類：金錢 |
 | I:0001ac05:1 | DROP_EVENT | 掉落種類：以參數索引章節事件處理表 |
 | I:0001ac26:1 | DROP_DIALOG | 掉落種類：以參數當章節文字頁顯示對話 |

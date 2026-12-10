@@ -72,10 +72,10 @@ I:0002f273:0	named_const	`SCREEN_PITCH`	0002f273,0002f28e	agent	fd2_display_dial
 I:0002f278:0	named_const	`PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119)`	0002f278,0002f28e	agent	fd2_display_dialog_scene 第 3 個參數 【中性寫法】下方對話框文字起點的 VGA 位址 0xA94CC（0xA0000 + 0x77×0x140 + 0xC）；src/ 寫成字面值 0xa94cc
 S:0002f282:R	local_array_elem	`data_fd2_ui_town_menu_cursor`	0002f27d,0002f282,0002f287,0002f28e	agent	七次 PUSH 後 ESP 為入口 −0x84，+0x48 得 −0x3C，再加商店種類×2；MOVSX 後以第 2 個參數（頁編號）傳給 fd2_display_dialog_scene，第 1 個參數是 0x53A7D `data_fd2_all_game_text_ptr` 【中性寫法】框架 −0x3C 起「為誰購買」文字頁表複本第 `data_fd2_ui_town_menu_cursor` 項（int16）
 I:0002f296:0	plain_value	肖像畫格編號 0	0002f296,0002f298	agent	fd2_paint_portrait_to_dialog_area 第 1 個參數（畫格編號），畫出第 0 格
-S:0002f2a5:W	local_var	框架 −0x18（int32）：「為誰購買」是／否對話的結果碼	0002f2a0,0002f2a5	agent	ESP 為入口 −0x68，+0x50 得 −0x18；存 fd2_text_dialog_typewriter_loop 的回傳值（其紀錄：1 確認、−1 取消），跨過 fd2_animate_dialog_page_advance_collapse 保存
-I:0002f2ae:1	named_const	`DIALOG_PROMPT_CANCELLED`	0002f2a5,0002f2ae,0002f2b3	agent	等於 −1 時 JZ 到 0x2F1AB 關閉對話框、回到選單迴圈 【中性寫法】fd2_text_dialog_typewriter_loop 的結果碼 −1（取消）；src/ 寫成字面值 -1，沒有具名常數
+S:0002f2a5:W	local_var	框架 −0x18（int32）：「為誰購買」是／否對話的結果碼	0002f2a0,0002f2a5	agent	ESP 為入口 −0x68，+0x50 得 −0x18；存 fd2_dialog_yes_no_prompt_loop 的回傳值（其紀錄：1 確認、−1 取消），跨過 fd2_animate_dialog_page_advance_collapse 保存
+I:0002f2ae:1	named_const	`DIALOG_PROMPT_CANCELLED`	0002f2a5,0002f2ae,0002f2b3	agent	等於 −1 時 JZ 到 0x2F1AB 關閉對話框、回到選單迴圈 【中性寫法】fd2_dialog_yes_no_prompt_loop 的結果碼 −1（取消）；src/ 寫成字面值 -1，沒有具名常數
 S:0002f2ae:R	local_var	框架 −0x18（int32）：「為誰購買」是／否對話的結果碼	0002f2a5,0002f2ae,0002f2b3	agent	ESP 為入口 −0x68，+0x50 得 −0x18；與 −1 比較
-I:0002f2b9:1	named_const	`DIALOG_CHOICE_NO`	0002f2b9,0002f2c0	agent	fd2_text_dialog_typewriter_loop 把選中的框留在 0x53C57 `data_fd2_ui_menu_cursor_idx`（其紀錄：0 左框、1 右框）；等於 1 時 JZ 到 0x2F1AB 放棄購買 【中性寫法】是／否對話框的選擇索引 1（右框，否）；src/ 寫成字面值 1，沒有具名常數
+I:0002f2b9:1	named_const	`DIALOG_CHOICE_NO`	0002f2b9,0002f2c0	agent	fd2_dialog_yes_no_prompt_loop 把選中的框留在 0x53C57 `data_fd2_ui_menu_cursor_idx`（其紀錄：0 左框、1 右框）；等於 1 時 JZ 到 0x2F1AB 放棄購買 【中性寫法】是／否對話框的選擇索引 1（右框，否）；src/ 寫成字面值 1，沒有具名常數
 I:0002f2d3:0	flag_value	fd2_display_dialog_scene 第 9 個參數：肖像眨眼旗標 1（真）	0002f2d3,0002f2fb	agent	第一個 PUSH 是第 9 個參數
 I:0002f2d5:0	named_const	`DIALOG_LINE_HEIGHT`	0002f2d5,0002f2fb	agent	fd2_display_dialog_scene 第 8 個參數 【中性寫法】遊戲文字的行高 0x13 列
 I:0002f2d7:0	named_const	`DIALOG_TEXT_BG_COLOR`	0002f2d7,0002f2fb	agent	fd2_display_dialog_scene 第 7 個參數 【中性寫法】遊戲文字的背景色盤索引 0x4A
@@ -119,5 +119,5 @@ I:0002f437:0	named_const	`PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119)`	0002f4
 S:0002f441:R	local_array_elem	`data_fd2_ui_town_menu_cursor`	0002f43c,0002f441,0002f446,0002f44d	agent	七次 PUSH 後 ESP 為入口 −0x84，+0x54 得 −0x30，再加商店種類×2；MOVSX 後以第 2 個參數（頁編號）傳給 fd2_display_dialog_scene 【中性寫法】框架 −0x30 起「是否立即裝備」文字頁表複本第 `data_fd2_ui_town_menu_cursor` 項（int16）
 I:0002f455:0	plain_value	肖像畫格編號 0	0002f455,0002f457	agent	fd2_paint_portrait_to_dialog_area 第 1 個參數（畫格編號）
 S:0002f465:R	local_array_elem	框架 −0x68 起候選角色索引陣列第 `data_fd2_ui_menu_cursor_idx` 項（byte）：收件人的 `runtime_char` 陣列索引	0002f45f,0002f465,0002f483,0002f48f,0002f498	agent	ESP 為入口 −0x68；在是／否對話改動游標之前讀出存進 EDI，之後以第 1 個參數傳給 fd2_count_usable_inventory_slots、fd2_equip_item_in_slot、fd2_recalculate_combat_stats（其紀錄：角色索引）
-I:0002f475:1	named_const	`DIALOG_PROMPT_CANCELLED`	0002f469,0002f46e,0002f475,0002f478	agent	EBX 存回傳值，跨過 fd2_animate_dialog_page_advance_collapse 保持；等於 −1 時 JZ 到 0x2F4A1 不裝備 【中性寫法】fd2_text_dialog_typewriter_loop 的結果碼 −1（取消）；src/ 寫成字面值 -1，沒有具名常數
-I:0002f47a:1	named_const	`DIALOG_CHOICE_YES`	0002f47a,0002f481	agent	0x53C57 `data_fd2_ui_menu_cursor_idx` 是對話留下的選擇（fd2_text_dialog_typewriter_loop 紀錄：0 左框、1 右框）；不等於 0 時 JNZ 到 0x2F4A1 不裝備 【中性寫法】是／否對話框的選擇索引 0（左框，是）；src/ 寫成字面值 0，沒有具名常數
+I:0002f475:1	named_const	`DIALOG_PROMPT_CANCELLED`	0002f469,0002f46e,0002f475,0002f478	agent	EBX 存回傳值，跨過 fd2_animate_dialog_page_advance_collapse 保持；等於 −1 時 JZ 到 0x2F4A1 不裝備 【中性寫法】fd2_dialog_yes_no_prompt_loop 的結果碼 −1（取消）；src/ 寫成字面值 -1，沒有具名常數
+I:0002f47a:1	named_const	`DIALOG_CHOICE_YES`	0002f47a,0002f481	agent	0x53C57 `data_fd2_ui_menu_cursor_idx` 是對話留下的選擇（fd2_dialog_yes_no_prompt_loop 紀錄：0 左框、1 右框）；不等於 0 時 JNZ 到 0x2F4A1 不裝備 【中性寫法】是／否對話框的選擇索引 0（左框，是）；src/ 寫成字面值 0，沒有具名常數

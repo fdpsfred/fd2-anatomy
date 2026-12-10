@@ -249,7 +249,7 @@ void fd2_open_shop_dialog_panel(uint32 item_count, uint8 *item_id_array,
  *     the type byte and the price word.
  *   - fd2_shop_menu_input_loop / both roster select loops return the full int
  *     selection (-1 cancel / 1 commit), captured as int (no byte narrowing).
- *   - fd2_text_dialog_typewriter_loop returns the yes/no choice (-1 / else);
+ *   - fd2_dialog_yes_no_prompt_loop returns the yes/no choice (-1 / else);
  *     the actual yes/no is then read from data_fd2_ui_menu_cursor_idx.
  *   - In the auto-equip branch the slot index is fd2_count_usable_inventory_
  *     slots(recipient) - 1 (the asm SUB EAX,ESI has ESI == 1 here, the commit
@@ -346,7 +346,7 @@ void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array)
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
             SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         fd2_paint_portrait_to_dialog_area(0);
-        confirm_choice = fd2_text_dialog_typewriter_loop();
+        confirm_choice = fd2_dialog_yes_no_prompt_loop();
         fd2_animate_dialog_page_advance_collapse();
         if (confirm_choice == DIALOG_PROMPT_CANCELLED || data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_NO) {
             fd2_close_intro_dialog_with_slide_out();
@@ -411,7 +411,7 @@ void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array)
                 SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
             fd2_paint_portrait_to_dialog_area(0);
             buy_char_idx = recipient;
-            auto_equip_choice = fd2_text_dialog_typewriter_loop();
+            auto_equip_choice = fd2_dialog_yes_no_prompt_loop();
             fd2_animate_dialog_page_advance_collapse();
             if (auto_equip_choice != DIALOG_PROMPT_CANCELLED && data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_YES) {
                 slot_count = fd2_count_usable_inventory_slots(buy_char_idx);
@@ -474,7 +474,7 @@ void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array)
  *     tail is MOVZX EAX,[..]; RET), so item_id + 0xB5 and the price word
  *     both use the byte value unambiguously.
  *   - fd2_shop_menu_input_loop returns the full int (-1 cancel / 1 commit).
- *   - fd2_text_dialog_typewriter_loop returns the yes/no choice (-1 / else);
+ *   - fd2_dialog_yes_no_prompt_loop returns the yes/no choice (-1 / else);
  *     the actual yes/no is then read from data_fd2_ui_menu_cursor_idx (== 1 is
  *     "no").
  *
@@ -567,7 +567,7 @@ void fd2_run_sell_item_menu(void)
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
             SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         fd2_paint_portrait_to_dialog_area(0);
-        confirm_choice = fd2_text_dialog_typewriter_loop();
+        confirm_choice = fd2_dialog_yes_no_prompt_loop();
         fd2_animate_dialog_page_advance_collapse();
         if (confirm_choice == DIALOG_PROMPT_CANCELLED || data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_NO) {
             fd2_close_intro_dialog_with_slide_out();

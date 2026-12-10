@@ -742,7 +742,7 @@ void fd2_process_battle_drop_entries(uint32 recipient_idx,
                     PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
                     SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
                 fd2_paint_portrait_to_dialog_area(0);
-                typewriter_result = fd2_text_dialog_typewriter_loop();
+                typewriter_result = fd2_dialog_yes_no_prompt_loop();
                 fd2_animate_dialog_page_advance_collapse();
                 if (typewriter_result == DIALOG_PROMPT_CONFIRMED &&
                     data_fd2_ui_menu_cursor_idx == 0) {

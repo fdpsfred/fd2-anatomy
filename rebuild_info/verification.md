@@ -105,12 +105,12 @@ golden 只證明「與上一次凍結的重建版相同」，跑的是 replay �
   `tools/fd2_diff/run_original.py` 也用它送鍵。
 - **原版與重建版的對稱差分要用邏輯按鍵流**：重建版的機器碼與原版不完全相同，固定 cycles 下有些段落（如單位
   移動動畫、讀檔）慢 1～2 tick；而三個等待迴圈依等待時間抽亂數（`fd2_wait_for_input_dialog_with_blink`、
-  `fd2_wait_input_with_chapter_dialog_blink`、`fd2_text_dialog_typewriter_loop`：進入時抽 1 次，之後每 2 tick
+  `fd2_wait_input_with_chapter_dialog_blink`、`fd2_dialog_yes_no_prompt_loop`：進入時抽 1 次，之後每 2 tick
   遞減的倒數歸零才再抽），動畫結束時 `fd2_clear_keyboard_buffer`（tail := head）也會丟掉提早到的鍵。所以
   依絕對 tick 送同一串鍵，兩邊會在讀鍵時刻差 1 tick 處分歧。送鍵 TSR 改成一次一鍵：緩衝區空了才送、被讀走
   （head 前進）才換下一鍵、被丟掉（tail 拉回）就重送，每個鍵都在其後第一個輸入等待開始的 1 tick 內被讀到。
   兩個眨眼等待每讀一個鍵就返回、下次呼叫重新倒數，所以只抽入口那一次。Yes/No 確認框
-  `fd2_text_dialog_typewriter_loop` 是例外：Left／Right 只改游標、方向上下被忽略，都不會結束這次呼叫，它的
+  `fd2_dialog_yes_no_prompt_loop` 是例外：Left／Right 只改游標、方向上下被忽略，都不會結束這次呼叫，它的
   眨眼步進以全域 tick latch 計時，會跨過這些鍵累積；確認框裡連續吞掉的鍵一多，累積的 tick 數就取決於每鍵的
   處理時間，兩邊會差一次抽數（實測：賣出確認框裡連續 6 個方向鍵，重建版多抽 1 次）。所以隨機巨集裡不結束
   確認框的鍵要限制連續個數（城鎮巨集上限 2 個，之後強制 Enter）。這樣兩邊與 cycles 數、turbo、涵蓋率儀器

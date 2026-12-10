@@ -1,4 +1,4 @@
-# fd2_text_dialog_typewriter_loop
+# fd2_dialog_yes_no_prompt_loop
 
 判斷者：agent
 

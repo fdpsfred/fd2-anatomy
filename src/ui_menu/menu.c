@@ -40,7 +40,7 @@
  *     return 1.
  * Sub-prompt cancellation shows the "Aborted" dialog (0x19C) and returns 1.
  *
- * EAX-bug note: the dialog_result of fd2_text_dialog_typewriter_loop is
+ * EAX-bug note: the dialog_result of fd2_dialog_yes_no_prompt_loop is
  * MOV EBX,EAX immediately after the CALL (0x1704c / 0x17213) — captured
  * faithfully here.
  * ---------------------------------------------------------------- */
@@ -88,7 +88,7 @@ int /* enum field_command_result */ fd2_field_command_menu_loop(void)
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
             SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         fd2_paint_portrait_to_dialog_area(0);
-        dialog_result = fd2_text_dialog_typewriter_loop();
+        dialog_result = fd2_dialog_yes_no_prompt_loop();
         fd2_animate_dialog_page_advance_collapse();
 
         if ((dialog_result == DIALOG_PROMPT_CONFIRMED) && (data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_YES)) {
@@ -141,7 +141,7 @@ int /* enum field_command_result */ fd2_field_command_menu_loop(void)
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
             SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         fd2_paint_portrait_to_dialog_area(0);
-        dialog_result = fd2_text_dialog_typewriter_loop();
+        dialog_result = fd2_dialog_yes_no_prompt_loop();
         fd2_animate_dialog_page_advance_collapse();
 
         if ((dialog_result == DIALOG_PROMPT_CONFIRMED) && (data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_YES)) {

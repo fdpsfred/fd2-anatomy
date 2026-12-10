@@ -122,7 +122,7 @@ enum screen_geometry {
 | fd2_paint_char_sprite_at_world_with_mode | 2 | 0x140 | SCREEN_PITCH | 2 |
 | memmove | 3 | 0x140 | SCREEN_WIDTH | 2 |
 
-   「呼叫數」是本紀錄寫成時 src/ 中符合的呼叫數，合計 855 處，分布在 35 個檔：src/anim/anicine.c 87、anicombt.c 25、aniend.c 93、anispell.c 85、aniui.c 9、aniwalk.c 4；src/battle/battle.c 1、btl_ai.c 2、btl_aitg.c 2、btl_turn.c 17；src/dialog/dialog.c 30；src/field/chend1.c 37、chend2.c 53、chevt1.c 44、chevt2.c 28、chinit.c 78、chpost.c 6、chtrans.c 3；src/gfx/rndmenu.c 64、rndscene.c 3、rndstat.c 39；src/input/input.c 6；src/life/main.c 5；src/rsrc/rsrc.c 2；src/save/save.c 3；src/spell/spellcin.c 46、spellsel.c 3；src/ui_menu/chintro.c 24、menu.c 5、menucfg.c 2、menufld.c 15、promote.c 17、shop.c 12、status.c 4；src/util/misc.c 1。src/ 的呼叫數與 asm 的筆數不必相等（共用尾段會讓多個 src/ 呼叫共用一條 PUSH，或一個呼叫有兩條 PUSH）。`memmove` 的兩處是 `src/dialog/dialog.c` 第 956、1057 行（`fd2_text_dialog_typewriter_loop`）。
+   「呼叫數」是本紀錄寫成時 src/ 中符合的呼叫數，合計 855 處，分布在 35 個檔：src/anim/anicine.c 87、anicombt.c 25、aniend.c 93、anispell.c 85、aniui.c 9、aniwalk.c 4；src/battle/battle.c 1、btl_ai.c 2、btl_aitg.c 2、btl_turn.c 17；src/dialog/dialog.c 30；src/field/chend1.c 37、chend2.c 53、chevt1.c 44、chevt2.c 28、chinit.c 78、chpost.c 6、chtrans.c 3；src/gfx/rndmenu.c 64、rndscene.c 3、rndstat.c 39；src/input/input.c 6；src/life/main.c 5；src/rsrc/rsrc.c 2；src/save/save.c 3；src/spell/spellcin.c 46、spellsel.c 3；src/ui_menu/chintro.c 24、menu.c 5、menucfg.c 2、menufld.c 15、promote.c 17、shop.c 12、status.c 4；src/util/misc.c 1。src/ 的呼叫數與 asm 的筆數不必相等（共用尾段會讓多個 src/ 呼叫共用一條 PUSH，或一個呼叫有兩條 PUSH）。`memmove` 的兩處是 `src/dialog/dialog.c` 第 956、1057 行（`fd2_dialog_yes_no_prompt_loop`）。
 
 3. 呼叫引數以外的使用處，逐行修改（每行只換指明的那一個字面值）：
    - `src/anim/aniwalk.c` `fd2_slide_panel_step_left_main`：第 415 行 `src_ptr += 0x140;` 與第 416 行 `dst_off += 0x140;` 的 `0x140` → `SCREEN_PITCH`。
@@ -132,7 +132,7 @@ enum screen_geometry {
    - `src/anim/aniwalk.c` `fd2_slide_panel_step_bottom_small`：第 599 行 `if (dst_y + 0xF > 200) {` 的 `200` → `SCREEN_HEIGHT`；第 600 行 `row_count = dst_y - 200;` 的 `200` → `SCREEN_HEIGHT`；第 610 行 `src_ptr += 0x140;` 與第 611 行 `dst_off += 0x140;` 的 `0x140` → `SCREEN_PITCH`。
    - `src/anim/aniwalk.c` `fd2_slide_panel_up_partial_step`：第 629 行 `if ((int)(y_offset + 0x66) >= 200) {` 與第 630 行 `row_count = 200 - (int)y_offset;` 的 `200` → `SCREEN_HEIGHT`。
    - `src/anim/aniwalk.c` `fd2_slide_panel_down_step`：第 670 行 `if ((int)(y_offset + 0x56) >= 200) {` 與第 671 行 `row_count = 200 - (int)y_offset;` 的 `200` → `SCREEN_HEIGHT`。
-   - `src/dialog/dialog.c` `fd2_text_dialog_typewriter_loop`：第 951 行 `for (row = 0; row < 200; row++) {` 與第 1052 行 `for (i = 0; i < 200; i++) {` 的 `200` → `SCREEN_HEIGHT`。
+   - `src/dialog/dialog.c` `fd2_dialog_yes_no_prompt_loop`：第 951 行 `for (row = 0; row < 200; row++) {` 與第 1052 行 `for (i = 0; i < 200; i++) {` 的 `200` → `SCREEN_HEIGHT`。
    - `src/gfx/blitspr.c` `fd2_fill_screen_rect_with_byte`：第 293 行 `row_ptr = row_ptr + 0x140;` 的 `0x140` → `SCREEN_PITCH`。
    - `src/gfx/blitspr.c` `fd2_scroll_buffer_block_with_wrap`：第 698 行 `row_wrap_advance = (uint16)(0x140 * (uint16)wrap_param);` 的 `0x140` → `SCREEN_PITCH`。
    - `src/gfx/blitspr.c` `fd2_blit_buffer_with_per_row_offset`：第 1445 行 `src_row_base += 0x140;` 的 `0x140` → `SCREEN_PITCH`。
@@ -206,8 +206,8 @@ Ghidra 的 enum `screen_geometry`（`/fd2/gfx`）由 `ghidra_apply.py` 依 heade
 | local:fd2_blit_scaled_chapter_pose:out_col | 0x140 | 1 | SCREEN_WIDTH | 0002fc53 | 輸出欄計數的上限 |
 | local:fd2_blit_scaled_chapter_pose:out_row | 0xc8 | 1 | SCREEN_HEIGHT | 0002fc07 | 輸出列計數的上限 |
 | local:fd2_execute_special_attack_skill:pAnimWorkBuf2\|ret:malloc | 0x140 | 1 | SCREEN_WIDTH | 00027b77 | 列距 0x280 的合成工作區中右半邊的起點欄：一個畫面寬 |
-| local:fd2_text_dialog_typewriter_loop:iVar4 | 0xc8 | 1 | SCREEN_HEIGHT | 00019cd6 | 列索引的上限 |
-| local:fd2_text_dialog_typewriter_loop:scanline_or_pace | 0xc8 | 1 | SCREEN_HEIGHT | 00019a01 | 列索引的上限 |
+| local:fd2_dialog_yes_no_prompt_loop:iVar4 | 0xc8 | 1 | SCREEN_HEIGHT | 00019cd6 | 列索引的上限 |
+| local:fd2_dialog_yes_no_prompt_loop:scanline_or_pace | 0xc8 | 1 | SCREEN_HEIGHT | 00019a01 | 列索引的上限 |
 | m:f:runtime_char.hp_max | 0x140 | 1 | - | 00023ab2, 00023ab6 | → consts_ch16_rule 第 16 章結尾招募蜜蒂的 HP 上限門檻（第 0 個角色的 hp_max 大於等於 320），是遊戲規則數值，與畫面無關 |
 | param:fd2_blit_buffer_with_per_row_offset#0 | 0x140 | 1 | SCREEN_PITCH | 0004ebbc | 來源列基底每列前進一個列距 |
 | param:fd2_paint_char_sprite_at_world_with_mode#1 | 0x140 | 1 | SCREEN_PITCH | 0001ea4f | 第 2 個引數：目的列距 |

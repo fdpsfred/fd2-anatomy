@@ -12,7 +12,7 @@
 3. **沿用 rest_life_main 的 `enum play_loop_result`（前置單位）。** `fd2_game_main_loop` 的回傳只有兩個值：0x1187F、0x119CD、0x11A1F、0x11A40、0x11A61、0x11A82、0x11AA3 都是 `XOR EAX,EAX`，0x118D5 `MOV EAX,EBX` 傳出的是 0（0x118D3 `XOR EBX,EAX` 把 `FIELD_COMMAND_CLOSED` 變 0）或原樣的 −1。唯一呼叫者 main 在 0x25DD3 `MOV ESI,EAX` 收下，0x25E74 `TEST ESI,ESI`／0x25E76 `JZ 0x25dce` 為 0 時再呼叫、0x25E7C `CMP ESI,-0x1`／0x25E81 `MOV EDI,0x1` 為 −1 時結束程式。這正是 rest_life_main 為 main 的內層迴圈結果設計的 `enum play_loop_result`（`PLAY_LOOP_QUIT = -1`、`PLAY_LOOP_CONTINUE = 0`、`PLAY_LOOP_TO_TITLE = 1`；1 由 main 自己在 0x25DFB 設定，`fd2_game_main_loop` 不會傳出），所以 `fd2_game_main_loop` 的回傳註明 `int /* enum play_loop_result */`，9 個 `return 0` 與第 224 行的 `cmd_result = 0` 寫 `PLAY_LOOP_CONTINUE`。第 226 行 `return cmd_result;` 傳出的 −1 是 `FIELD_COMMAND_LEAVE_BATTLEFIELD`，值與 `PLAY_LOOP_QUIT` 相同；兩個 enum 分屬不同函式的回傳，以註解說明這個對應，不改程式。
 4. **沿用已 commit 的定義。**
    - 掃描碼（編排者定案，rest_input_input「## 交出的事項」第 1 則）：`fd2_game_main_loop` 0x117F3 `CALL 0x11AA8`（`fd2_wait_for_input_with_idle`）的回傳在 0x117F8～0x11A87 與 14 個值比較，全部換成 input.h `enum bios_scancode` 的 `SCANCODE_*`。0x119B5 的 0x22 是 G 鍵（rest_input_input 第 1 則：F8 是 0x42），相等時 JZ 0x11AA3 直接回 0。
-   - `fd2_text_dialog_typewriter_loop`（0x19953）的確認值 1：0x17053、0x1721A `CMP EBX,0x1` → dialog.h `DIALOG_PROMPT_CONFIRMED`。
+   - `fd2_dialog_yes_no_prompt_loop`（0x19953）的確認值 1：0x17053、0x1721A `CMP EBX,0x1` → dialog.h `DIALOG_PROMPT_CONFIRMED`。
    - `fd2_find_char_at_cursor_pos`（0x12C0D）的「沒有角色」−1：0x118BC、0x119E3 `CMP EAX,-0x1` → battle.h `CHAR_IDX_NONE`。src/ 的變數 `sel` 是 `uint32`，寫成 `(uint32)CHAR_IDX_NONE`（值 0xFFFFFFFF，與現在的字面相同）。
    - `fd2_wait_for_action_target_input`（0x115B6）的取消 −1：0x1899B `CMP dword ptr [ESP+0x10],-0x1`、0x18F97 `CMP EDI,-0x1` → input.h `TARGET_RESULT_CANCELLED`。
    - `fd2_pathfind_to_destination`（0x4E1A6）的「到不了」0xFF：0x18A40 `CMP EDI,0xff` → util.h `PATHFIND_UNREACHABLE`。
@@ -227,7 +227,7 @@ enum inline_action_result {
 | ret:fd2_field_command_menu_loop | 0x1 | 2 | FIELD_COMMAND_CLOSED | 00016fd8, 0001716a, 000171ab, 000118ce, 000118d3 | 選單關閉、回到戰場；0x118CE 呼叫者比較同一個值 |
 | ret:fd2_find_char_at_cursor_pos | 0xffffffff | 2 | (uint32)CHAR_IDX_NONE | 000118b3, 000118bc, 000119dc, 000119e3 | 游標格沒有角色；sel 是 uint32 |
 | ret:fd2_player_inline_action_menu_dispatch | 0xffffffff | 2 | INLINE_ACTION_CANCELLED | 00018f16, 00018f1b, 00018a90, 00018b3f | 行動選單按 Esc |
-| ret:fd2_text_dialog_typewriter_loop | 0x1 | 2 | DIALOG_PROMPT_CONFIRMED | 0001704c, 00017053, 00017213, 0001721a | 是非提示框以確認鍵離開 |
+| ret:fd2_dialog_yes_no_prompt_loop | 0x1 | 2 | DIALOG_PROMPT_CONFIRMED | 0001704c, 00017053, 00017213, 0001721a | 是非提示框以確認鍵離開 |
 | ret:fd2_wait_for_action_target_input | 0xffffffff | 2 | TARGET_RESULT_CANCELLED | 0001899b, 00018f7b, 00018f97 | 選目標按 Esc |
 | ret:fd2_pathfind_to_destination | 0xff | 1 | PATHFIND_UNREACHABLE | 000189fd, 00018a40 | 找不到路徑 |
 | ret:fd2_player_inline_action_menu_dispatch | 0x1 | 1 | INLINE_ACTION_DONE | 00019000, 0001904a, 00019075, 0001909c | 已執行行動 |

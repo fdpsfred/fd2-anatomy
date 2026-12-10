@@ -41,7 +41,7 @@ fd2_wait_for_input_dialog_with_blink / the typewriter, which draw on elapsed tim
 use the --gap delay (run with --gap 1), so each key is queued right after the previous read.
 The two blink waits restart their countdown on every call (one call per key), so a key queued
 a tick after the previous read never lets them draw. The yes/no typewriter
-(fd2_text_dialog_typewriter_loop, src/dialog/dialog.c) is one call that stays open across
+(fd2_dialog_yes_no_prompt_loop, src/dialog/dialog.c) is one call that stays open across
 Left/Right/Up/Down and steps its portrait-blink pace on BIOS ticks, so ticks accumulate over the
 keys it swallows and a long run of them makes the draw count depend on per-key processing time
 (six arrows in a sell confirm drew once more on the rebuild than on the original).

@@ -75,7 +75,7 @@ enum options_menu_sprite_group {
     OPTIONS_SPRITE_GROUP_TERRAIN_HUD_ON  = 0x18  /* down slot: terrain info panel shown; 0x19 hidden */
 };
 
-/* Yes/no prompt of fd2_text_dialog_typewriter_loop: the chosen box is left in
+/* Yes/no prompt of fd2_dialog_yes_no_prompt_loop: the chosen box is left in
  * data_fd2_ui_menu_cursor_idx. */
 enum dialog_choice {
     DIALOG_CHOICE_YES = 0, /* left box */

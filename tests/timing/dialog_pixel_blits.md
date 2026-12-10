@@ -6,7 +6,7 @@
 
 - 透明版：死亡動畫的 12 格（`src/anim/anicombt.c`：`data_fd2_ui_anim_sprite_sheet_ptr` 的第 0x44～0x4F 張，位移表在 sheet + 6 + 編號 × 4），畫到戰場工作區的視窗左上角（`data_fd2_graphics_work_area_ptr + 0x8088`），列距 0x1C8。
 - 不透明版：`fd2_render_mini_char_status_panel` 的底圖（同一張 sheet 的第 0x16 張，位移表 +0x5E）與狀態畫面的面板（`src/gfx/rndstat.c`，第 0x14 張，位移表 +0x56，畫在第 7 列第 0x5C 欄 = 0x91C），以及已載入的肖像的四格（肖像資源開頭四個 dword 是各格的位移），畫在上方對白位置（`DIALOG_PORTRAIT_POS_TOP` = 0x728）；目的是清零的測試緩衝區 1，列距 0x140。
-- 鏡像版：同一張肖像的四格，目的就是這個確認框自己畫肖像的位置（`fd2_text_dialog_typewriter_loop`：`data_fd2_ui_slide_composed_target_buf_ptr + data_fd2_dialog_active_portrait_blit_offset`，快照中是下方對白位置 0x9017 的最右像素），列距 0x140。
+- 鏡像版：同一張肖像的四格，目的就是這個確認框自己畫肖像的位置（`fd2_dialog_yes_no_prompt_loop`：`data_fd2_ui_slide_composed_target_buf_ptr + data_fd2_dialog_active_portrait_blit_offset`，快照中是下方對白位置 0x9017 的最右像素），列距 0x140。
 
 這張快照的檢查點不穩定（確認框等待時抽亂數），但圖資料來自 FDOTHER.DAT 與 DATO.DAT，與亂數和 tick 無關。
 

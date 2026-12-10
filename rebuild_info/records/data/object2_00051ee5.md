@@ -10,7 +10,7 @@
 | 位址 | 全域（套用後） | 型別 | 元素的意義 |
 | --- | --- | --- | --- |
 | 0x51EE5 | `data_fd2_dialog_advance_collapse_template` | `const int32[2]` | 對話確認提示兩個選項框的精靈組編號（0x10、0x11），`fd2_animate_dialog_page_advance_collapse` 收合動畫用 |
-| 0x51EED | data_fd2_dialog_prompt_expand_template（新） | `const int32[2]` | 同樣兩個精靈組編號（0x10、0x11），`fd2_text_dialog_typewriter_loop` 展開動畫與選擇迴圈用 |
+| 0x51EED | data_fd2_dialog_prompt_expand_template（新） | `const int32[2]` | 同樣兩個精靈組編號（0x10、0x11），`fd2_dialog_yes_no_prompt_loop` 展開動畫與選擇迴圈用 |
 | 0x51EF5 | `data_fd2_ui_field_status_save_load_quit_menu_template` | `const int32[4]` | 狀態／存檔／讀檔／離開四個選項的精靈組編號（12～15） |
 | 0x51F05 | `data_fd2_ui_item_command_menu_template` | `const int32[4]` | 道具指令四個選項的精靈組編號（8～11） |
 | 0x51F15 | `data_fd2_animation_status_overlay_flicker_color_template` | `const uint8[30]` | 每個法術編號一個 byte；讀出後只傳給 callee 不讀的參數，對畫面沒有作用 |
@@ -22,8 +22,8 @@
 
 逐項裁決：
 
-- **0x51EE5 拆成兩張 `int32[2]`。** 現在的 `int32[4]` 其實是兩個函式各自的 8 byte 初值：`fd2_animate_dialog_page_advance_collapse` 在 0x197F8 `MOV ESI,0x51ee5` 後以兩個 MOVSD（0x197FD、0x197FE）只複製前 8 byte；`fd2_text_dialog_typewriter_loop` 在 0x19966 `MOV ESI,0x51eed` 後以兩個 MOVSD（0x1996B、0x1996C）只複製後 8 byte。沒有任何指令把 16 byte 當成一個物件（對照同區的選單範本是一次 `MOV ECX,4`／`REP MOVSD` 複製 16 byte）。兩個函式的框架都是「2 個編號加 2 個位移」：位移由程式碼另外寫入（0x1980B／0x19813 寫 −16／+16，0x199B4／0x199BC 寫 0／0），不來自表。所以這是兩張各 2 項的表，依讀它的函式各取一名。原始碼的寫法（兩個函式各有一個 2 項的區域陣列初值）是由複製範圍得出的推論。
-- **新表的名稱 data_fd2_dialog_prompt_expand_template。** `fd2_text_dialog_typewriter_loop` 先把兩個框從重疊位置左右展開（0x19AFB `SUB [ESP+8],4`、0x19B00 `ADD [ESP+0xC],4`，4 個畫格），再進入左右鍵選擇的迴圈（0x19DCB-0x19DE8 寫游標 0／1，0x19D16 讓被選中的框依振盪器換畫格）。名稱取「提示展開」，不取函式名中的 typewriter：第 254 則後續事項已指出該函式名與 asm 不符，交第 36 張處理，表名不跟著一個待改的函式名。第一張維持現名，它對應的函式名（advance_collapse）與 asm 相符（位移從 ∓16 收到 0）。
+- **0x51EE5 拆成兩張 `int32[2]`。** 現在的 `int32[4]` 其實是兩個函式各自的 8 byte 初值：`fd2_animate_dialog_page_advance_collapse` 在 0x197F8 `MOV ESI,0x51ee5` 後以兩個 MOVSD（0x197FD、0x197FE）只複製前 8 byte；`fd2_dialog_yes_no_prompt_loop` 在 0x19966 `MOV ESI,0x51eed` 後以兩個 MOVSD（0x1996B、0x1996C）只複製後 8 byte。沒有任何指令把 16 byte 當成一個物件（對照同區的選單範本是一次 `MOV ECX,4`／`REP MOVSD` 複製 16 byte）。兩個函式的框架都是「2 個編號加 2 個位移」：位移由程式碼另外寫入（0x1980B／0x19813 寫 −16／+16，0x199B4／0x199BC 寫 0／0），不來自表。所以這是兩張各 2 項的表，依讀它的函式各取一名。原始碼的寫法（兩個函式各有一個 2 項的區域陣列初值）是由複製範圍得出的推論。
+- **新表的名稱 data_fd2_dialog_prompt_expand_template。** `fd2_dialog_yes_no_prompt_loop` 先把兩個框從重疊位置左右展開（0x19AFB `SUB [ESP+8],4`、0x19B00 `ADD [ESP+0xC],4`，4 個畫格），再進入左右鍵選擇的迴圈（0x19DCB-0x19DE8 寫游標 0／1，0x19D16 讓被選中的框依振盪器換畫格）。名稱取「提示展開」，不取函式名中的 typewriter：第 254 則後續事項已指出該函式名與 asm 不符，交第 36 張處理，表名不跟著一個待改的函式名。第一張維持現名，它對應的函式名（advance_collapse）與 asm 相符（位移從 ∓16 收到 0）。
 - **元素是精靈組編號，不是角落座標、也不是文字代號。** 兩個對話範本的元素在 0x198A5 `IMUL EDX,[ESP+ESI*4],0xC`（編號 ×3 項、每項 4 byte）與 0x19D0A-0x19D2C（編號 ×3 再加振盪器 ÷2）當 `data_fd2_menu_dialog_box_sprite_sheet_ptr`（0x53A89）開頭位移表的索引；兩個選單範本的元素在 `fd2_open_settings_dialog_with_slide` 的 0x174FB-0x17519 以「編號 ×3 + 狀態 ×2」當同一張位移表的索引。所以一組是位移表中連續 3 項。四張表的編號 8～11、12～15、0x10～0x11 是同一個編號空間。0x10、0x11 是「是／否」兩個框，是依呼叫者只在回傳 1 且游標為 0 時才執行動作（例如 0x17053-0x17063）所做的推論，沒有看過圖像。
 - **元素型別維持 `int32`。** 四張範本只以 dword 讀取後做乘法與位址運算（0x198A5 的 IMUL、0x174FF 的 MOV 加移位），沒有能分辨號性的指令；維持現有宣告，與 `fd2_open_settings_dialog_with_slide` 的 `int32 *menu_options` 原型一致。
 - **`data_fd2_animation_status_overlay_flicker_color_template` 不改名，註解改正。** 0x1C34B 以第 2 個參數（呼叫者傳入的是法術編號，見 `functions/fd2_animate_status_effect_overlay_flicker.md`）讀出 1 byte、0x1C34F 推入成為 `fd2_tile_blit_24x24_solid_color` 的第 4 個參數；該函式只讀前 3 個參數（0x4DDDD、0x4DDE0、0x4DDE3、0x4DDEB），填色是第 3 個參數的低 byte（0x4DDEB-0x4DDEE `MOV EAX,[EBP+0x10]`／`MOV AH,AL`），呼叫處傳的是列距 0x1C8，所以每個法術都以 0xC8 填色。表的值看起來是調色盤色號（大多 0xC0，法術 0x11～0x13 是 0x92／0x48／0xD8，法術 0x16 是 0x23），這只是推論：程式中沒有任何地方把它當顏色用。名稱描述的是它被傳入的位置（單色繪製函式的顏色參數），保留；註解寫明它沒有作用、索引是法術編號。
@@ -66,7 +66,7 @@
 ## 後續事項
 
 - 160：屬實。0x1C34B 讀出的 byte 在 0x1C34F 推入成為 `fd2_tile_blit_24x24_solid_color` 的第 4 個參數；該函式只讀 [EBP+8]、[EBP+0xC]、[EBP+0x10]（0x4DDDD、0x4DDE0、0x4DDE3、0x4DDEB），填色是 0x4DDEB-0x4DDEE 取的第 3 個參數低 byte，呼叫處 0x1C350 推入 0x1C8，所以一律是 0xC8。索引是法術編號，不是狀態種類。本單位改正表的註解（`src/table/anitab.c` 與 `src/include/anim.h`，見「套用」）；`src/anim/anicombt.c` 函式標頭中「status_kind selects the silhouette colour」那一句是函式標頭（與 Ghidra plate 同文），連同參數改名交第 36 張（第 590、591 則後續事項已指向同一處）。
-- 256：屬實。`fd2_animate_dialog_page_advance_collapse` 在 0x1980B、0x19813 把兩個位移設成 −16、+16，每畫格 0x19903 `ADD [ESP+8],4`、0x19908 `SUB [ESP+0xC],4` 收到 0；`fd2_text_dialog_typewriter_loop` 在 0x199B4、0x199BC 設成 0、0，每畫格 0x19AFB `SUB [ESP+8],4`、0x19B00 `ADD [ESP+0xC],4` 展開到 −16、+16。本單位把表拆成兩張並重寫 `src/table/dlgtab.c` 的註解，兩種初值各寫在自己的表下。
+- 256：屬實。`fd2_animate_dialog_page_advance_collapse` 在 0x1980B、0x19813 把兩個位移設成 −16、+16，每畫格 0x19903 `ADD [ESP+8],4`、0x19908 `SUB [ESP+0xC],4` 收到 0；`fd2_dialog_yes_no_prompt_loop` 在 0x199B4、0x199BC 設成 0、0，每畫格 0x19AFB `SUB [ESP+8],4`、0x19B00 `ADD [ESP+0xC],4` 展開到 −16、+16。本單位把表拆成兩張並重寫 `src/table/dlgtab.c` 的註解，兩種初值各寫在自己的表下。
 
 已 commit 的其他設計紀錄的「交出的事項」中，沒有指名本單位、本單位候選的 key 或 0x51EE5～0x52023 位址的項目。
 
@@ -79,11 +79,11 @@
 
 ## 交出的事項
 
-- 給第 36 張（逐函式改寫），位置 `src/dialog/dialog.c` 的 `fd2_text_dialog_typewriter_loop` 與 `fd2_animate_dialog_page_advance_collapse`：函式標頭註解仍寫「corner sprites」「template[0]／template[1]」「[0..1] = template[2..3]」，拆表後應改成兩張表各自的名稱與「選項框的精靈組編號」；區域陣列 `corner_state[4]` 其實是 2 個編號加 2 個位移（0x197FD-0x19813、0x1996B-0x199BC）。本單位為了不動 plate，沒有改函式標頭。
+- 給第 36 張（逐函式改寫），位置 `src/dialog/dialog.c` 的 `fd2_dialog_yes_no_prompt_loop` 與 `fd2_animate_dialog_page_advance_collapse`：函式標頭註解仍寫「corner sprites」「template[0]／template[1]」「[0..1] = template[2..3]」，拆表後應改成兩張表各自的名稱與「選項框的精靈組編號」；區域陣列 `corner_state[4]` 其實是 2 個編號加 2 個位移（0x197FD-0x19813、0x1996B-0x199BC）。本單位為了不動 plate，沒有改函式標頭。
 - 給第 36 張，位置 `src/anim/anicombt.c` 的 `fd2_animate_spell_overlay_blink`：函式標頭註解稱 0x52006 的表為「tint-mask byte table」，應改成色帶起點色號表（0x1CDE9-0x1CDEE、0x4DC6B-0x4DC6F）；`fd2_animate_status_effect_overlay_flicker` 標頭的「status_kind selects the silhouette colour」見後續事項 160。
 - 給編排者（知識庫與工具）：
   - `program_info/anim.md` 兩處寫著舊名 `data_fd2_animation_spell_overlay_blink_mask_table`（0x52006），要改成新名並改掉「mask」的說法；0x51F15 的表若有「決定顏色」的敘述也要改（依據同「重大翻案」）。
-  - `rebuild_info/records/functions/fd2_text_dialog_typewriter_loop.md`「只以位址傳出的堆疊實體」寫「`data_fd2_dialog_advance_collapse_template` 的第 2、3 項」，拆表後是 data_fd2_dialog_prompt_expand_template 的第 0、1 項（0x19966-0x1996C）。
+  - `rebuild_info/records/functions/fd2_dialog_yes_no_prompt_loop.md`「只以位址傳出的堆疊實體」寫「`data_fd2_dialog_advance_collapse_template` 的第 2、3 項」，拆表後是 data_fd2_dialog_prompt_expand_template 的第 0、1 項（0x19966-0x1996C）。
   - `tools/data_emit/data/data_routing.json` 以舊名 `data_fd2_animation_spell_overlay_blink_mask_table` 當 key，且沒有 0x51EED 的新表；`tools/src_refine/data/src_info.json`、`src_info_by_name.json` 是已完工 pipeline 的歷史紀錄，本單位不改。
 - 給第 42 張（未用與痕跡調查）：`data_fd2_animation_status_overlay_flicker_color_template` 整張表對畫面沒有作用（0x1C34B、0x1C34F、0x4DDDD-0x4DDEE）。`data_fd2_battle_job_magic_resist_table` 的 28 項都會被讀到，不是痕跡：索引是職業編號 −1（0x1C792、0x1C7AB），第 26 項屬職業 0x1B（敵方資料 0x41～0x43），第 27 項屬職業 0x1C（敵方資料 0x35、角色基本資料 0x1C）。
 
@@ -108,7 +108,7 @@ src/ 的修改只有：一張表拆成兩張（內容與順序不變）、一個
     *       fd2_animate_dialog_page_advance_collapse (MOV ESI,0x51EE5 @ 0x197F8).
     *       The two box offsets start at -16 / +16 and step by 4 per frame to 0.
     *   data_fd2_dialog_prompt_expand_template
-    *       fd2_text_dialog_typewriter_loop (MOV ESI,0x51EED @ 0x19966).
+    *       fd2_dialog_yes_no_prompt_loop (MOV ESI,0x51EED @ 0x19966).
     *       The two box offsets start at 0 and step by 4 per frame to -16 / +16.
     * The offsets are locals set in code, not part of these tables.
     * Read-only; no writers.
@@ -120,9 +120,9 @@ src/ 的修改只有：一張表拆成兩張（內容與順序不變）、一個
 2. `src/include/dialog.h`：`extern const int32 data_fd2_dialog_advance_collapse_template[4];        /* 0x51EE5 */` 那一行換成兩行：
    ```
    extern const int32 data_fd2_dialog_advance_collapse_template[2];        /* 0x51EE5  {0x10,0x11}: sprite group numbers of the two prompt option boxes, for fd2_animate_dialog_page_advance_collapse */
-   extern const int32 data_fd2_dialog_prompt_expand_template[2];           /* 0x51EED  {0x10,0x11}: the same two sprite group numbers, for fd2_text_dialog_typewriter_loop */
+   extern const int32 data_fd2_dialog_prompt_expand_template[2];           /* 0x51EED  {0x10,0x11}: the same two sprite group numbers, for fd2_dialog_yes_no_prompt_loop */
    ```
-3. `src/dialog/dialog.c` 的 `fd2_text_dialog_typewriter_loop`：
+3. `src/dialog/dialog.c` 的 `fd2_dialog_yes_no_prompt_loop`：
    - `corner_state[0] = data_fd2_dialog_advance_collapse_template[2];` 改成 `corner_state[0] = data_fd2_dialog_prompt_expand_template[0];`
    - `corner_state[1] = data_fd2_dialog_advance_collapse_template[3];` 改成 `corner_state[1] = data_fd2_dialog_prompt_expand_template[1];`
    `fd2_animate_dialog_page_advance_collapse` 中讀 `[0]`、`[1]` 的兩行不改。
@@ -206,7 +206,7 @@ Ghidra：`ghidra_apply.py` 依「## 全域型別」表把 0x51EE5 的 `int[4]` �
 ### 手動
 
 - 0x51EE5 的 PLATE 註解整段換成：`data_fd2_dialog_advance_collapse_template (int32[2] @ 0x51EE5): sprite group numbers {0x10, 0x11} of the two option boxes of the dialog confirmation prompt (a group is three consecutive entries of the offset table at the start of data_fd2_menu_dialog_box_sprite_sheet_ptr). Initial value of a local array of fd2_animate_dialog_page_advance_collapse, copied with two MOVSD at 0x197FD. Read-only.`
-- 在 0x51EED 設 PLATE 註解：`data_fd2_dialog_prompt_expand_template (int32[2] @ 0x51EED): the same two sprite group numbers {0x10, 0x11}. Initial value of a local array of fd2_text_dialog_typewriter_loop, copied with two MOVSD at 0x1996B. Read-only.`
+- 在 0x51EED 設 PLATE 註解：`data_fd2_dialog_prompt_expand_template (int32[2] @ 0x51EED): the same two sprite group numbers {0x10, 0x11}. Initial value of a local array of fd2_dialog_yes_no_prompt_loop, copied with two MOVSD at 0x1996B. Read-only.`
 - 刪除 0x51EF5 的 PRE 註解（以 `data_fd2_ui_save_load_newgame_menu_template (16B int[4]` 開頭，舊名稱與錯誤的 text-token 說法）。
 - 0x51EF5 的 PLATE 註解整段換成：`data_fd2_ui_field_status_save_load_quit_menu_template (int32[4] @ 0x51EF5): option sprite group numbers {12, 13, 14, 15} (Status / Save / Load / Quit). fd2_field_menu_status_save_load_quit_dispatch copies the four dwords to a local array (REP MOVSD at 0x19E15) and passes it to fd2_open_settings_dialog_with_slide, which fetches sprite entry group * 3 + state * 2 of data_fd2_menu_dialog_box_sprite_sheet_ptr. Read-only.`
 - 0x51F05 的 PLATE 註解整段換成：`data_fd2_ui_item_command_menu_template (int32[4] @ 0x51F05): option sprite group numbers {8, 9, 10, 11} (Use / Give / Sort-Equip / Drop). fd2_item_command_menu_dispatch copies the four dwords to a local array (REP MOVSD at 0x1BBFF) and passes it to fd2_open_settings_dialog_with_slide, which fetches sprite entry group * 3 + state * 2 of data_fd2_menu_dialog_box_sprite_sheet_ptr. Read-only.`

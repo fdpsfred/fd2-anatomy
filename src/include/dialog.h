@@ -229,7 +229,7 @@ enum dialog_opcode {
 
 /* Eye blink of the speaker portrait while a dialog waits for a key
  * (fd2_wait_for_input_dialog_with_blink, fd2_wait_input_with_chapter_dialog_blink,
- * fd2_text_dialog_typewriter_loop): the eyes stay open for a countdown of
+ * fd2_dialog_yes_no_prompt_loop): the eyes stay open for a countdown of
  * base + fd2_advance_rng_state() % PORTRAIT_EYE_OPEN_RANDOM_STEPS steps, then
  * the eyes-closed frame (frame 3) is shown for one step. The one exception is
  * the first countdown of fd2_wait_input_with_chapter_dialog_blink, which is
@@ -237,13 +237,13 @@ enum dialog_opcode {
  * fd2_advance_rng_state() % CHAPTER_EYE_FIRST_OPEN_RANDOM_STEPS. */
 enum portrait_eye_blink_timing {
     PORTRAIT_EYE_OPEN_RANDOM_STEPS      = 0x1E,  /* random part of the countdown: 0..29 steps */
-    PORTRAIT_EYE_OPEN_BASE_STEPS        = 2,     /* base of every countdown of fd2_wait_for_input_dialog_with_blink, of each one after a blink of fd2_wait_input_with_chapter_dialog_blink and of the first one of fd2_text_dialog_typewriter_loop */
-    PROMPT_EYE_REOPEN_BASE_STEPS        = 10,    /* base of the countdown after each blink of fd2_text_dialog_typewriter_loop */
+    PORTRAIT_EYE_OPEN_BASE_STEPS        = 2,     /* base of every countdown of fd2_wait_for_input_dialog_with_blink, of each one after a blink of fd2_wait_input_with_chapter_dialog_blink and of the first one of fd2_dialog_yes_no_prompt_loop */
+    PROMPT_EYE_REOPEN_BASE_STEPS        = 10,    /* base of the countdown after each blink of fd2_dialog_yes_no_prompt_loop */
     CHAPTER_EYE_FIRST_OPEN_RANDOM_STEPS = 0x32,  /* random part of the first countdown of fd2_wait_input_with_chapter_dialog_blink: 0..49 steps */
     CHAPTER_EYE_FIRST_OPEN_BASE_STEPS   = 8      /* base of the first countdown of fd2_wait_input_with_chapter_dialog_blink */
 };
 
-/* Result of fd2_text_dialog_typewriter_loop: how the yes/no prompt was left.
+/* Result of fd2_dialog_yes_no_prompt_loop: how the yes/no prompt was left.
  * The chosen box (enum dialog_choice) is in data_fd2_ui_menu_cursor_idx. */
 enum dialog_prompt_result {
     DIALOG_PROMPT_CANCELLED = -1,  /* a cancel key */
@@ -261,7 +261,7 @@ enum dialog_slide_out {
 
 /* ---- globals ---- */
 extern const int32 data_fd2_dialog_advance_collapse_template[2];        /* 0x51EE5  {0x10,0x11}: sprite group numbers of the two prompt option boxes, for fd2_animate_dialog_page_advance_collapse */
-extern const int32 data_fd2_dialog_prompt_expand_template[2];           /* 0x51EED  {0x10,0x11}: the same two sprite group numbers, for fd2_text_dialog_typewriter_loop */
+extern const int32 data_fd2_dialog_prompt_expand_template[2];           /* 0x51EED  {0x10,0x11}: the same two sprite group numbers, for fd2_dialog_yes_no_prompt_loop */
 
 extern uint8  data_fd2_graphics_text_scroll_pending_line_count;         /* 0x51A10 */
 
@@ -285,7 +285,7 @@ extern uint8 *data_fd2_menu_dialog_box_sprite_sheet_ptr;                        
 extern uint8 *data_fd2_chinese_font_sheet;                              /* 0x53A75  1bpp glyphs, 32 bytes each */
 
 /* ---- src/dialog/dialog.c ---- */
-int /* enum dialog_prompt_result */ fd2_text_dialog_typewriter_loop(void);
+int /* enum dialog_prompt_result */ fd2_dialog_yes_no_prompt_loop(void);
 void fd2_animate_dialog_page_advance_collapse(void);
 void fd2_scroll_text_screen_up_by_lines(uint32 lines);
 void fd2_close_intro_dialog_with_slide_out(void);

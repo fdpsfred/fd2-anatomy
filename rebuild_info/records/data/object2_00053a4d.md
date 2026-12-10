@@ -135,7 +135,7 @@ x、y 宣告成 `uint16` 是依資料檔的版面；程式只讀它們的低 byt
 - 給 rest_input_input：I:00016c74:1、I:00016c85:1（0x47A0、0x4770）退回（「設計」第 5 項；這兩筆現已不在本單位的候選中）。
 - 給 param_fd2_blit_24x24_at_window_relative_pos：I:000122ef:0（sprite 索引 0）退回。
 - 給 param_fd2_load_dat_resource：I:00025c7d:0（FDOTHER.DAT 資源編號 1）退回。
-- 給第 36 張（逐函式改寫）：fd2_text_dialog_typewriter_loop 0x19C4B 在原版是 `CMP dword ptr [0x53A51],0x1`／`JBE`，重建版的「小於 2」編成 `CMP ...,2`／`JAE`（src/dialog/dialog.c，本單位寫成 `< BATTLE_TILE_MAP_DIALOG_ONLY + 1` 以保持 FD2.EXE 不變）；寫成 `<= BATTLE_TILE_MAP_DIALOG_ONLY` 會編成 `CMP ...,1`／`JA`，比較值與原版相同但分支方向不同，改寫時可參考。
+- 給第 36 張（逐函式改寫）：fd2_dialog_yes_no_prompt_loop 0x19C4B 在原版是 `CMP dword ptr [0x53A51],0x1`／`JBE`，重建版的「小於 2」編成 `CMP ...,2`／`JAE`（src/dialog/dialog.c，本單位寫成 `< BATTLE_TILE_MAP_DIALOG_ONLY + 1` 以保持 FD2.EXE 不變）；寫成 `<= BATTLE_TILE_MAP_DIALOG_ONLY` 會編成 `CMP ...,1`／`JA`，比較值與原版相同但分支方向不同，改寫時可參考。
 
 ## 套用
 

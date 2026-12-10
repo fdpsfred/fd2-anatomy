@@ -108,7 +108,7 @@ enter*K                                             勾選成員、翻過章節�
 - 「地點 × 服務」共 18 種（酒店只取狀態與存檔，23 章都有神秘商店），每種走一次，順序由種子打亂；隨機鍵也由種子決定。每份排程 793～808 鍵、20 個檢查點。
 - 為什麼不會離開城鎮：永遠不會在出口按 Enter；隨機鍵不含 Esc，而只有 Esc 能離開四格選單，所以隨機鍵到不了地點選單；商店與教會的四個服務都安全，隨機鍵用上下左右加 Enter；酒店的隨機鍵只有上下與 Enter，服務提早返回時四格游標仍停在狀態或存檔，不會選到讀檔或出發。
 - 為什麼 Esc×8 一定退回地點選單：每一層選擇迴圈按 Esc 都取消，確認框收到 Esc 回傳 −1，訊息收到任何鍵都關閉；多出來的 Esc 落在地點選單，被忽略。
-- 檢查點只在地點選單：城鎮裡只有它的等待不抽亂數。確認框 `fd2_text_dialog_typewriter_loop` 的眨眼步進會跨過它吞掉的方向鍵累積 tick，所以隨機鍵中不是 Enter 的鍵最多連續 2 個，第 3 個強制送 Enter（理由見 `rebuild_info/verification.md`「原版 runtime 差分」）。
+- 檢查點只在地點選單：城鎮裡只有它的等待不抽亂數。確認框 `fd2_dialog_yes_no_prompt_loop` 的眨眼步進會跨過它吞掉的方向鍵累積 tick，所以隨機鍵中不是 Enter 的鍵最多連續 2 個，第 3 個強制送 Enter（理由見 `rebuild_info/verification.md`「原版 runtime 差分」）。
 - 地點選單上 runtime_char 指標為 0，事件已觸發旗標區塊依例外紀錄 `rebuild_info/records/exceptions/town-consumed-flags.md` 不比對。排程在讀檔之前沒有檢查點。
 - CH07 的案例改用陣亡衍生存檔，讓復活選單有對象：案例表的存檔欄寫 `tests/saves/town/ch06-09.sav#dead=1:3,8`，`cases.py` 在執行前由 `deadsave.py` 把衍生存檔寫到 `workspace/wgd/ch07_town_menu/derived.sav`，repo 不另存一份。衍生的寫法和遊戲把戰場陣亡帶進城鎮的方式相同（`fd2_save_runtime_char_to_template` 只保留旗標 +0x05 的陣亡位元、陣亡者的 HP 維持 0）：指定隊員的旗標設為陣亡、HP 設為 0，再重算檢查碼。遊戲不會把主角的陣亡寫進名單，所以指定主角會被拒絕。CH07 的隊員也有轉職候選人（等級 20 以上的基本職業），同一個案例因此也走到轉職。
 

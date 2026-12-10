@@ -330,7 +330,7 @@ uint32 fd2_run_chapter_intro_menu_typeB(uint32 snapshot_buf)
                     PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
                     SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
                 fd2_paint_portrait_to_dialog_area(0);
-                typewriter_ret = fd2_text_dialog_typewriter_loop();
+                typewriter_ret = fd2_dialog_yes_no_prompt_loop();
                 fd2_animate_dialog_page_advance_collapse();
                 if (typewriter_ret != DIALOG_PROMPT_CANCELLED && data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_YES) {
                     fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_LEAVE_BATTLEFIELD_REPLY,

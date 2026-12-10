@@ -11,7 +11,7 @@
 - 是：沒有 __CHK 堆疊探測，以 PUSH EBP、MOV EBP,ESP、PUSHAD 開頭並以 POPAD 收尾，用 LODSW 讀標頭、把寬度暫存在 BP（覆寫框架指標的低 16 bit）、以 LOOP 做內層迴圈，並以 AX／ESI 暫存器介面呼叫手寫的解碼函式，這些不是 Watcom 從 C 產生的寫法。依據：0004e8e1, 0004e8e2, 0004e8e4, 0004e8ee, 0004e8f0, 0004e909, 0004e912
 
 ## 時序敏感
-- 是：每個像素呼叫一次 fd2_decode_dialog_pixel_byte 的逐像素繪製迴圈，由 fd2_text_dialog_typewriter_loop 在對白打字過程中反覆呼叫以切換肖像嘴形畫格，指令數直接影響繪製所需時間。依據：0004e8fd-0004e910, 00019bbf, 00019c25
+- 是：每個像素呼叫一次 fd2_decode_dialog_pixel_byte 的逐像素繪製迴圈，由 fd2_dialog_yes_no_prompt_loop 在對白打字過程中反覆呼叫以切換肖像嘴形畫格，指令數直接影響繪製所需時間。依據：0004e8fd-0004e910, 00019bbf, 00019c25
 
 ## 計算類函式
 - 否：只把解碼出的像素由右往左寫進目的緩衝區，不計算遊戲數值。依據：0004e8fd-0004e910
