@@ -111,7 +111,7 @@ void fd2_noop_ret_pad(void);
 
 /* ---- src/util/pathfnd.c ---- */
 uint8 fd2_pathfind_count_unique_directions(void);
-void fd2_flood_fill_movement_range_recursive(uint8 x, uint8 y, uint8 cost, uint8 *btm_ptr);
+void fd2_flood_fill_movement_range_recursive(uint8 *frame, uint8 x, uint8 y, uint8 cost, uint8 *btm_ptr);
 /* returns non-zero (binary: carry clear) iff the neighbour improved and the
  * caller should recurse; on non-zero, *new_cost_out = residual cost - tile cost */
 int fd2_flood_fill_neighbor_step(uint8 remaining_cost, uint8 *btm_attr_ptr, uint8 *new_cost_out);

@@ -77,11 +77,20 @@ uint8 fd2_pathfind_count_unique_directions(void)
  * recursive call (the binary reloads them from its saved EDI frame; here the
  * locals simply persist), so every direction starts from the same residual.
  * ---------------------------------------------------------------- */
-void fd2_flood_fill_movement_range_recursive(uint8 x, uint8 y, uint8 cost,
-    uint8 *btm_ptr)
+void fd2_flood_fill_movement_range_recursive(uint8 *frame, uint8 x, uint8 y,
+    uint8 cost, uint8 *btm_ptr)
 {
     uint32 stride;
     uint8 new_cost;
+
+    /* Push this level's 7-byte frame {x, y, cost, btm_ptr} on the step stack
+     * (binary: MOV [EDI],DX / MOV [EDI+2],CL / MOV [EDI+3],EBX / ADD EDI,7 at
+     * 0x4E0DC-0x4E0E5). */
+    frame[0] = x;
+    frame[1] = y;
+    frame[2] = cost;
+    *(uint8 **)(frame + 3) = btm_ptr;
+    frame += 7;
 
     /* Row stride in bytes = map_width tiles * 4 bytes/tile (EBP in the
      * binary, set once by the orchestrator). */
@@ -91,7 +100,7 @@ void fd2_flood_fill_movement_range_recursive(uint8 x, uint8 y, uint8 cost,
     if ((uint8)(x + 1) < data_fd2_battle_pathfind_map_width) {
         new_cost = 0;
         if (fd2_flood_fill_neighbor_step(cost, btm_ptr + sizeof(battle_tile), &new_cost)) {
-            fd2_flood_fill_movement_range_recursive((uint8)(x + 1), y,
+            fd2_flood_fill_movement_range_recursive(frame, (uint8)(x + 1), y,
                 new_cost, btm_ptr + sizeof(battle_tile));
         }
     }
@@ -100,7 +109,7 @@ void fd2_flood_fill_movement_range_recursive(uint8 x, uint8 y, uint8 cost,
     if (x != 0) {
         new_cost = 0;
         if (fd2_flood_fill_neighbor_step(cost, btm_ptr - sizeof(battle_tile), &new_cost)) {
-            fd2_flood_fill_movement_range_recursive((uint8)(x - 1), y,
+            fd2_flood_fill_movement_range_recursive(frame, (uint8)(x - 1), y,
                 new_cost, btm_ptr - sizeof(battle_tile));
         }
     }
@@ -109,7 +118,7 @@ void fd2_flood_fill_movement_range_recursive(uint8 x, uint8 y, uint8 cost,
     if ((uint8)(y + 1) < data_fd2_battle_pathfind_map_height) {
         new_cost = 0;
         if (fd2_flood_fill_neighbor_step(cost, btm_ptr + stride, &new_cost)) {
-            fd2_flood_fill_movement_range_recursive(x, (uint8)(y + 1),
+            fd2_flood_fill_movement_range_recursive(frame, x, (uint8)(y + 1),
                 new_cost, btm_ptr + stride);
         }
     }
@@ -118,7 +127,7 @@ void fd2_flood_fill_movement_range_recursive(uint8 x, uint8 y, uint8 cost,
     if (y != 0) {
         new_cost = 0;
         if (fd2_flood_fill_neighbor_step(cost, btm_ptr - stride, &new_cost)) {
-            fd2_flood_fill_movement_range_recursive(x, (uint8)(y - 1),
+            fd2_flood_fill_movement_range_recursive(frame, x, (uint8)(y - 1),
                 new_cost, btm_ptr - stride);
         }
     }
@@ -610,6 +619,7 @@ void fd2_init_movement_range_floodfill(uint32 ct, uint32 x, uint32 y,
     /* Kick off the recursion (binary loads DL=seed_x, DH=seed_y, CL=max_steps,
      * EBX=origin_ptr, then CALL 0x4E0DC with no stack args). */
     fd2_flood_fill_movement_range_recursive(
+        data_fd2_battle_pathfind_step_stack,
         data_fd2_battle_pathfind_floodfill_seed_x,
         data_fd2_battle_pathfind_floodfill_seed_y,
         data_fd2_battle_pathfind_floodfill_max_steps,
