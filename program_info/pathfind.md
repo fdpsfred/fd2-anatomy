@@ -50,7 +50,7 @@ runtime_char +0x3B（MV 移動力）。
 行動單位一次移動能花的步數預算 = runtime_char +0x3B（= combat_aux_block[0x14]，MV 移動力）。
 玩家角色的此欄來自 character_base、敵方單位來自 enemy_data、升職時再加 promotion 加成
 （欄位定義與來源見 program_info/overview.md）。各 pathfind 呼叫端一律直接讀 pCaster[0x3B]
-當 orchestrator 的步數預算引數：`fd2_init_movement_range_floodfill` 的 `rng`、
+當 orchestrator 的步數預算引數：`fd2_init_movement_range_floodfill` 的 `max_steps`、
 `fd2_pathfind_to_destination` 的 `ms`。orchestrator 把它塞進 origin 格的 marker 當「最高
 剩餘成本」，遞迴每踩一格就扣掉該格的地形成本，扣到不足以再走即停止擴張，因此 +0x3B 直接
 決定移動範圍半徑。
@@ -81,7 +81,7 @@ portrait_id 採 class 1 但免疫最後判（免疫優先）。物理攻擊評�
 
 ## 移動範圍 flood fill
 
-進入點 `fd2_init_movement_range_floodfill(ct, x, y, rng, tm, af)` @ 0x4E040。
+進入點 `fd2_init_movement_range_floodfill(move_cost_row, x, y, max_steps, tile_map, tile_attributes)` @ 0x4E040。
 
 **呼叫端（5 個）**：`fd2_player_action_menu_loop`（玩家行動選單畫移動範圍）、AI 的
 `fd2_ai_score_physical_attack`、`fd2_compute_aoe_targets`、`fd2_ai_walk_to_target_tile`、
@@ -89,17 +89,17 @@ portrait_id 採 class 1 但免疫最後判（免疫優先）。物理攻擊評�
 
 **引數與狀態灌入**（orchestrator 進場先把六個引數 spill 進狀態全域）：
 
-- `ct` → 0x6006A：per-job secondary 成本表 base（即 `fd2_get_movement_cost_table_for_job`
+- `move_cost_row` → 0x6006A：per-job secondary 成本表 base（即 `fd2_get_movement_cost_table_for_job`
   的回傳值）。
 - `x` / `y` → 0x6006E / 0x6006F：origin 格座標（seed_x / seed_y，各取低 byte）。
-- `rng` → 0x60070：移動步數預算（max_steps，取低 byte，來自 +0x3B）。
-- `tm` → 0x60064：戰鬥 tile map base；map_width = tm[0]、map_height = tm[2]。
-- `af` → 0x60060：primary「地形屬性→成本索引」查表 base。
+- `max_steps` → 0x60070：移動步數預算（max_steps，取低 byte，來自 +0x3B）。
+- `tile_map` → 0x60064：戰鬥 tile map base；map_width = tile_map[0]、map_height = tile_map[2]。
+- `tile_attributes` → 0x60060：primary「地形屬性→成本索引」查表 base。
 
 **tile map 佈局**：header 4 bytes（width＠+0、height＠+2），其後每格 4 bytes。格內
 byte 佈局為 `[0..1]` 屬性 word（16-bit）、`[1]` 高 byte 兼放方向 nibble、`[2]` flags、
 `[3]` marker（剩餘成本）。origin 格 marker 位址 =
-`tm + ((uint16)(map_width * seed_y) + seed_x) * 4 + 7`（乘積以 8×8→16-bit 形成，兩運算元
+`tile_map + ((uint16)(map_width * seed_y) + seed_x) * 4 + 7`（乘積以 8×8→16-bit 形成，兩運算元
 皆 ≤255 不溢位）。orchestrator 把 max_steps 寫進 origin marker 後，交 seed_x/seed_y/
 max_steps/origin_ptr 給遞迴體 `fd2_flood_fill_movement_range_recursive` @ 0x4E0DC 展開。
 
@@ -136,8 +136,8 @@ left/up 只要 `coord != 0`。
 **方向 DFS 與 step stack**：遞迴體每進一層就在 step stack（0x60079，每 frame 8 bytes
 `{x, y, cost, dir}`）寫入本層 frame 並把深度 0x60077 +1、離開時 -1。四方向順序同 flood
 fill（right/left/down/up），對應方向碼 `3=right / 1=left / 0=down / 2=up` 寫入 frame[+3]。
-與 flood fill 不同的是這個 step stack 是「真的被消費的資料」：方向碼要被 tiebreak 權重與
-路徑回填讀回，故此處保留真實的 stack frame，不能像 flood fill 那樣純靠原生遞迴取代。
+與 flood fill 不同的是這裡的框架會被遞迴體以外的常式讀回：方向碼要被 tiebreak 權重與
+路徑回填讀取；flood fill 的框架只由推入它的那一層讀回。
 
 **鄰格 step 與模式**（`fd2_pathfind_neighbor_step_with_tiebreak` @ 0x4E330）：地形成本兩級
 查表同 flood fill；改善判定同樣是有號比較。模式旗標 0x6017A：
@@ -163,9 +163,9 @@ best_path_length（0x60078）。
 
 原版的兩個遞迴體都用 EDI 在 step stack 上手刻遞迴框架：
 
-- flood fill（0x4E0DC）每層 7 bytes：`[EDI]=DX`（x、y）、`[EDI+2]=CL`（剩餘成本）、
+- flood fill（0x4E0DC）每層 7 bytes（`floodfill_step_frame`）：`[EDI]=DX`（x、y）、`[EDI+2]=CL`（剩餘成本）、
   `[EDI+3]=EBX`（marker 指標），`ADD EDI,7`；每個方向前從 `[EDI-7..-1]` 讀回本層，結束時
-  `SUB DI,7` 再讀回上一層的值。
+  `SUB DI,7` 彈出後再從同一個框架讀回一次（沒有呼叫者使用）。
 - 方向 DFS（0x4E27C）每層 8 bytes：`[EDI]=DX`、`[EDI+2]=CX`（CL 與方向碼 CH）、
   `[EDI+4]=EBX`，`ADD EDI,8`；`[EDI-5]` 依序改寫成方向碼 1／0／2，結束時 `SUB DI,8`。
 

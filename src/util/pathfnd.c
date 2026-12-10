@@ -348,7 +348,7 @@ void fd2_init_movement_range_floodfill(uint32 move_cost_row, uint32 x, uint32 y,
 
     *tile_mark = data_fd2_battle_pathfind_floodfill_max_steps;
     fd2_flood_fill_movement_range_recursive(
-        data_fd2_battle_pathfind_step_stack,
+        (floodfill_step_frame *)data_fd2_battle_pathfind_step_stack,
         data_fd2_battle_pathfind_floodfill_seed_x,
         data_fd2_battle_pathfind_floodfill_seed_y,
         data_fd2_battle_pathfind_floodfill_max_steps,
@@ -390,9 +390,10 @@ void fd2_init_movement_range_floodfill(uint32 move_cost_row, uint32 x, uint32 y,
  * neighbour with the steps left there. Every direction starts again
  * from this tile's own coordinates, steps and mark address.
  *
- * The original keeps those four values in a 7-byte frame it pushes on
- * data_fd2_battle_pathfind_step_stack on entry (0x4E0DC-0x4E0E5: x, y,
- * remaining steps, mark address; ADD EDI,7), reloads them from the
+ * The original keeps those four values in a floodfill_step_frame it
+ * pushes on data_fd2_battle_pathfind_step_stack on entry
+ * (0x4E0DC-0x4E0E5: x, y, remaining steps, mark address; ADD EDI,7,
+ * the size of one frame), reloads them from the
  * frame before each of the last three directions, and pops the frame
  * on exit with a 16-bit SUB DI,7 (0x4E160), which equals EDI - 7 as
  * long as no frame of the buffer straddles a 64 KB address boundary.
@@ -421,17 +422,17 @@ void fd2_init_movement_range_floodfill(uint32 move_cost_row, uint32 x, uint32 y,
  *   move_cost_row   -- the job's movement cost per terrain class
  * ---------------------------------------------------------------- */
 #ifdef FD2_PORTABLE_C
-void fd2_flood_fill_movement_range_recursive(uint8 *frame, uint8 x, uint8 y,
-    uint8 remaining_steps, uint8 *tile_mark, uint32 row_pitch,
-    const uint8 *move_cost_row)
+void fd2_flood_fill_movement_range_recursive(floodfill_step_frame *frame,
+    uint8 x, uint8 y, uint8 remaining_steps, uint8 *tile_mark,
+    uint32 row_pitch, const uint8 *move_cost_row)
 {
     uint8 steps_after;
 
-    frame[0] = x;
-    frame[1] = y;
-    frame[2] = remaining_steps;
-    *(uint8 **)(frame + 3) = tile_mark;
-    frame += 7;
+    frame->x = x;
+    frame->y = y;
+    frame->remaining_steps = remaining_steps;
+    frame->tile_mark_ptr = tile_mark;
+    frame += 1;
 
     if ((uint8)(x + 1) < data_fd2_battle_pathfind_map_width) {
         if (fd2_flood_fill_neighbor_step(remaining_steps,
@@ -476,9 +477,9 @@ extern void fd2_flood_fill_movement_range_recursive_x_axis(void);
 extern void fd2_flood_fill_movement_range_recursive_y_axis(void);
 
 #pragma off (check_stack)
-void fd2_flood_fill_movement_range_recursive(uint8 *frame, uint8 x, uint8 y,
-    uint8 remaining_steps, uint8 *tile_mark, uint32 row_pitch,
-    const uint8 *move_cost_row)
+void fd2_flood_fill_movement_range_recursive(floodfill_step_frame *frame,
+    uint8 x, uint8 y, uint8 remaining_steps, uint8 *tile_mark,
+    uint32 row_pitch, const uint8 *move_cost_row)
 {
     fd2_flood_fill_movement_range_recursive_x_axis();
     fd2_flood_fill_movement_range_recursive_y_axis();

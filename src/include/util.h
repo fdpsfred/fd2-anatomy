@@ -111,9 +111,9 @@ void fd2_noop_ret_pad(void);
 
 /* ---- src/util/pathfnd.c ---- */
 uint8 fd2_pathfind_count_unique_directions(void);
-void fd2_flood_fill_movement_range_recursive(uint8 *frame, uint8 x, uint8 y,
-    uint8 remaining_steps, uint8 *tile_mark, uint32 row_pitch,
-    const uint8 *move_cost_row);
+void fd2_flood_fill_movement_range_recursive(floodfill_step_frame *frame,
+    uint8 x, uint8 y, uint8 remaining_steps, uint8 *tile_mark,
+    uint32 row_pitch, const uint8 *move_cost_row);
 int fd2_flood_fill_neighbor_step(uint8 remaining_steps, uint8 *tile_mark,
     const uint8 *move_cost_row, uint8 *steps_after);
 void fd2_pathfind_recursive_with_direction(uint8 x, uint8 y, uint8 cost, uint8 *btm_ptr);
