@@ -153,6 +153,11 @@ register 存活反推 cc 的前提）。因此 prologue 偵測「callee 在 fram
   （片段的走訪換算成進入者的觀點），只有 0x10056 被以不同 ESP 進入：它是 `fd2_load_save_and_init_engine` 裡
   共用的致命錯誤出口（進入者先推入訊息，0x10056 `CALL printf` 後以 `exit(1)` 結束），不返回。0x22BBE 從片段 `fd2_score_item_candidate_tail_15983` 自己的入口看是 0、
   從它的進入者看是 −20，與其他 11 個進入者相同。
+- **CRT 的 `exit` 以 `JMP` 進入，狀態碼在進入時的堆疊頂端**：指向 `exit @ 0x36de4` 的 3 個參考
+  （0x10060、0x215f6、`__CMain` 的 0x45d95）都是 `PUSH 狀態碼` 之後的 `JMP`，沒有返回位址；`exit` 在自己的
+  `PUSH EBP`／`MOV EBP,ESP` 之後以 `[EBP+4]` 讀狀態碼（0x36df3），也就是進入時的 `[ESP]`。Ghidra 中 `exit` 因此
+  使用 custom storage，參數 `status` 放在 `Stack[0x0]`，三個 `JMP` 帶 `CALL_RETURN` override；依一般
+  `__cdecl` 的 `Stack[0x4]` 解讀會把進入者的區域變數或保存的暫存器誤當成狀態碼。
 
 ## ABI 判斷規則（disasm signal-based）
 
