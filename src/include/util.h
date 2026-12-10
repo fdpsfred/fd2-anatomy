@@ -111,10 +111,11 @@ void fd2_noop_ret_pad(void);
 
 /* ---- src/util/pathfnd.c ---- */
 uint8 fd2_pathfind_count_unique_directions(void);
-void fd2_flood_fill_movement_range_recursive(uint8 *frame, uint8 x, uint8 y, uint8 cost, uint8 *btm_ptr);
-/* returns non-zero (binary: carry clear) iff the neighbour improved and the
- * caller should recurse; on non-zero, *new_cost_out = residual cost - tile cost */
-int fd2_flood_fill_neighbor_step(uint8 remaining_cost, uint8 *btm_attr_ptr, uint8 *new_cost_out);
+void fd2_flood_fill_movement_range_recursive(uint8 *frame, uint8 x, uint8 y,
+    uint8 remaining_steps, uint8 *tile_mark, uint32 row_pitch,
+    const uint8 *move_cost_row);
+int fd2_flood_fill_neighbor_step(uint8 remaining_steps, uint8 *tile_mark,
+    const uint8 *move_cost_row, uint8 *steps_after);
 void fd2_pathfind_recursive_with_direction(uint8 x, uint8 y, uint8 cost, uint8 *btm_ptr);
 /* x/y = neighbour coords (seen by the destination helpers as DL/DH); returns
  * non-zero (binary: carry clear) iff the neighbour improved and the caller should
@@ -133,8 +134,8 @@ uint8 fd2_pathfind_to_destination(uint32 ct, uint32 sx, uint32 sy, uint32 ms,
    callers never keep a value in EBX across the call, so the prototype they were compiled
    against let the callee change EAX, EBX, ECX and EDX (rebuild_info/original_compiler.md). */
 #pragma aux fd2_pathfind_to_destination modify [eax ebx ecx edx];
-void fd2_init_movement_range_floodfill(uint32 ct, uint32 x, uint32 y,
-    uint32 rng, uint32 tm, uint32 af);
+void fd2_init_movement_range_floodfill(uint32 move_cost_row, uint32 x, uint32 y,
+    uint32 max_steps, uint32 tile_map, uint32 tile_attributes);
 #pragma aux fd2_init_movement_range_floodfill modify [eax ebx ecx edx];
 
 #endif /* UTIL_H */

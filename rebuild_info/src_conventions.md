@@ -112,6 +112,7 @@ FDTXT.DAT 的文字 ID：判斷者能說出內容時，寫成依內容命名的 
 - **呼叫之前要有宣告**：用到 `memset`、`memcpy`、`free` 等程式庫函式的檔自己 include 對應的標準 header。
 - **`offsetof` 只接受成員名稱**：陣列元素的位移寫成成員位移加索引，例如 `(offsetof(runtime_char, status_turns) + STATUS_POISON)`。
 - **`#pragma aux` 的程式碼字串以名稱呼叫的函式，要在那一行 `#pragma aux` 之前定義**：WPP386 在 `#pragma aux` 那一行就組譯字串，被呼叫的函式還沒定義時，之後定義它會報 E229。使用這段字串的函式不受限制，可以定義在被呼叫的函式之前（先宣告 aux 的原型，字串的 `#pragma aux` 放在被呼叫函式的定義之後）；原版「函式呼叫排在自己後面的常式」的順序要這樣寫才保得住。小型測試 `tools/compiler_id/micro/auxlate.c`、`auxearly.c`。
+- **`#pragma aux` 的程式碼字串引用的全域，定義在同一個檔時，也要在那一行 `#pragma aux` 之前定義**：只有 header 的 `extern` 宣告、定義排在後面時，WPP386 在定義那一行報 E042（symbol already defined）；定義在別的檔的全域不受限制。所以本體寫成內嵌組語的函式所在的檔，全域的定義放在函式之前（實例：`src/util/pathfnd.c` 的路徑搜尋全域；洪水填充的組語版引用其中 8 個，定義排在後面時這 8 個都報錯，同一段字串引用的 `data_fd2_battle_pathfind_step_stack` 定義在別的檔，沒有報錯）。整段全域一起搬動不改變它們在 `_BSS` 中的先後（`equivalence/rules.md`「相鄰性不變式」）。
 - **不用匿名 struct**：結構中沒有名稱的 `struct { … };` 成員 WPP386 不接受（E308）；匿名 union 可以用（`equivalence/watcom_abi.md`「型別版面與常數的 codegen」）。
 - **`libs/ailv3/ailv3.h` 的原型不寫 `__cdecl`**：WPP386 對帶 `__cdecl` 的函式不套用 `#pragma aux`（W211），符號會變成 `_AIL_*` 而連結不到程式庫；呼叫慣例由編譯旗標的堆疊傳遞（`-3s`）決定。這個檔由 `tools/ail_extract/gen_ailv3_h.py` 產生。tests/ 中替代 `AIL_*` 的函式定義同樣不寫 `__cdecl`。
 

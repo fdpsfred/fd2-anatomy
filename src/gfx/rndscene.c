@@ -126,8 +126,8 @@ void fd2_composite_battle_frame(int skip_palette_cycle)
  *   phase 3: 5-sprite manhattan-range-1 cross
  *   phase 4: 13-sprite manhattan-range-2 area
  *   phase 5: 21-sprite manhattan-range-3 area
- *   phase 6: clear cursor flag — write 0 to
- *            tile_map[(y*map_width + x)*4 + 7]
+ *   phase 6: set the range mark of the cursor tile to 0 — write 0 to
+ *            battle_tile.range_mark of tile (x, y) (0x126F1)
  *
  * fd2_blit_24x24_at_window_relative_pos(world_x, world_y, sprite_idx)
  * is bounds-clipped: off-window coords are silent no-ops, so the
