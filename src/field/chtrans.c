@@ -284,6 +284,8 @@ int fd2_chapter_transition_menu(void)
     uint8 commit_result;
     uint8 debug_bgm_idx;
     uint16 saved_tick;
+    uint16 now_tick;
+    int elapsed;
     int dialog_result;
     int recruit_result;
 
@@ -358,8 +360,10 @@ int fd2_chapter_transition_menu(void)
             fd2_render_chapter_intro_overlay();
             saved_tick = BIOS_TICK_WORD;
             while (fd2_check_keyboard_buffer_nonempty() == 0) {
-                if ((int)(int16)BIOS_TICK_WORD - (int)(int16)saved_tick > 3
-                    || (int)(int16)BIOS_TICK_WORD - (int)(int16)saved_tick < 0) {
+                /* One tick read per poll (0x2CDCF-0x2CDE8). */
+                now_tick = BIOS_TICK_WORD;
+                elapsed = (int)(int16)now_tick - (int)(int16)saved_tick;
+                if (elapsed >= 4 || elapsed < 0) {
                     data_fd2_chapter_intro_dialog_anim_frame_idx++;
                     if (data_fd2_chapter_intro_dialog_anim_frame_idx == 4) {
                         data_fd2_chapter_intro_dialog_anim_frame_idx = 0;
