@@ -1,0 +1,41 @@
+# x
+
+```timing
+snapshots idle 2
+dat fd2_game_files/DATO.DAT 0 buf1
+call fd2_equip_unequip_inventory_menu 0
+call fd2_open_party_status_overview_screen
+marker delay
+marker fd2_wait_n_bios_ticks
+marker fd2_wait_one_bios_tick
+stub fd2_load_dat_resource eax=buf1
+stub fd2_check_keyboard_buffer_nonempty eax=1
+stub fd2_wait_for_input_dialog_with_blink eax=1
+stub fd2_get_inventory_slot_item_id eax=0
+stub fd2_get_item_effect_entry eax=&data_fd2_battle_item_effect_table
+stub fd2_composite_battle_tile_map
+stub fd2_composite_all_chars_overlay
+stub fd2_tick_chapter_palette_animation
+stub fd2_update_palette_cycle_anim
+stub fd2_slide_panel_step_bottom_main
+stub fd2_slide_panel_step_bottom_small
+stub fd2_slide_panel_step_left_main
+stub fd2_slide_panel_step_right_main
+stub fd2_slide_panel_step_top_small
+stub fd2_count_active_chars_for_team_filter eax=3
+stub fd2_play_sfx_with_handle
+stub fd2_blit_glyph_1bpp_with_outline
+stub fd2_blit_indexed_sprite_rle
+stub fd2_blit_sheet_sprite_at_offset
+stub fd2_clear_keyboard_buffer
+stub fd2_render_decimal_number_to_buffer
+stub fd2_render_hp_or_mp_bar_proportional
+stub fd2_render_number_red_when_full
+stub fd2_render_status_screen_slide_frame
+track fd2_open_status_screen_with_slide_in arg0:v drv
+track fd2_equip_unequip_inventory_menu arg0:v
+track fd2_open_party_status_overview_screen drv
+epilogue fd2_open_party_status_overview_screen
+epilogue fd2_display_dialog_scene
+allocation fd2_assemble_dialog_frame_layered
+```

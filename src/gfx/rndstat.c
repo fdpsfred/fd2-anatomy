@@ -398,7 +398,7 @@ void fd2_render_inventory_item_grid(uint32 char_idx, int highlight_slot,
     shown = 0;
 
     for (slot = 0; slot < INVENTORY_SLOT_COUNT; slot++) {
-        flags = rc->inventory[slot].flags;
+        flags = ((inventory_slot *)((uint8 *)rc + slot * (int)sizeof(inventory_slot) + offsetof(runtime_char, inventory)))->flags;    /* slot offset first, member offset last: 0x186EA-0x186F4 */
         if (flags & (int)SLOT_EMPTY) {
             continue;
         }
@@ -406,7 +406,7 @@ void fd2_render_inventory_item_grid(uint32 char_idx, int highlight_slot,
         col_x = shown / 4 * 0x96 + 0x2a;
         row = (shown & 3) * 0x16 + 0x67;
 
-        item_id = rc->inventory[slot].item_id;
+        item_id = ((inventory_slot *)((uint8 *)rc + slot * (int)sizeof(inventory_slot) + offsetof(runtime_char, inventory)))->item_id;
         item = fd2_get_item_effect_entry(item_id);
 
         if (item->type < ITEM_TYPE_ARMOR_FIRST) {
