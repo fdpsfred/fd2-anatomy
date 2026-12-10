@@ -8273,38 +8273,37 @@ Params: caster_unit_id, num_targets, target_id_array.
 System=battle (spell dispatch with shared-tail, variant-B path, dual dispatch entry).
 
 === 0002218a [PLATE]
-cast_spell_17 (傳送術 / Teleport support spell) — spell_id 0x17 (23) per-target handler: job-based XP credit + dual-position warp/teleport animation.
+fd2_cast_spell_17_teleport @ 0x2218A
 
-Params: param_1=caster_unit_id, param_2=target_count (passed by caller; body only forwards it to __CHK, not used as data), param_3=p_target_byte (pointer to target id byte).
+Handler of spell 0x17 (SPELL_TELEPORT): moves one character to the tile in
+data_fd2_battle_teleport_dest_world_x / _y with a warp animation at each
+end.
 
-Body (CHK(0x1c), 54 inst, 4 BB, body 0x2218A..0x22252):
-  Watcom prologue: PUSH EBX; EBX = p_target_byte;
-  fd2_pan_cursor_to_char(*p_target_byte);                                            // pan cursor to target
-  fd2_deduct_caster_mp(caster_unit_id, 0x17);
-  target = runtime_char_array + (*p_target_byte) * 0x50;                              // target runtime_char
-  base_dmg = target->pStatus_flags_block[0];                                          // base value from status block byte +0x21
-  if (9 <= target->bJob_id <= 24): base_dmg += 0x1E (30);                             // JOB-CLASS BONUS for jobs 9-24
-  pending_xp_credit += base_dmg * 10;                                                  // accumulate XP credit
-  fd2_animate_warp_teleport_char(*p_target_byte, 0xFF, 0xFF, target->bPos_x, target->bPos_y);  // warp anim at target's current position
-  battle_anim_phase = 0;
-  fd2_pan_cursor_to_tile_animated(teleport_dest_world_x, teleport_dest_world_y);      // pan to teleport destination tile
-  fd2_animate_warp_teleport_char(*p_target_byte, teleport_dest_world_x, teleport_dest_world_y,
-                                   teleport_dest_world_x, teleport_dest_world_y);     // warp anim at teleport destination
-  battle_anim_phase = 1;
-  POP EBX; RET.
+  caster         runtime_char index of the caster; only passed on to
+                 fd2_deduct_caster_mp.
+  target_count   never read (no instruction accesses entry ESP+8).
+  p_target_byte  address of the byte array of target runtime_char indices;
+                 only element 0 is used, and it is read again from the
+                 array at each use (0x22199, 0x221B3, 0x221F9, 0x2223B).
 
-Effects per cast:
-  - Two warp/teleport animations (target's current position + teleport destination from data_fd2_battle_teleport_dest_world_x/y)
-  - XP credit accumulated from target's status byte (+0x21) + job-class bonus
-  - Caster MP deducted
+Steps: pan the cursor to the target, deduct the spell's MP from the caster
+(no check that the caster has enough), credit pending EXP, play the
+leaving warp on the target's current tile while its position becomes
+BATTLE_POS_OFF_MAP, pan the cursor to the destination tile with the cursor
+overlay off (so the pan does not wait a tick per tile), play the arriving
+warp there, which writes the destination into the target's position, and
+turn the cursor overlay back on.
 
-Damage/value model uses pStatus_flags_block[0] (struct offset +0x21 byte) rather than fd2_calc_magic_damage — distinct from attack spell handlers.
+The EXP credit is 10 x the level of the target (not of the caster), the
+level counting ADVANCED_JOB_LEVEL_BONUS higher for an advanced job.
 
-Xrefs (2 sources):
-  fd2_apply_use_effect_dispatch @ 0x2103E (effect code 0x17 = 傳送術) — direct CALL
-  0x51D5D [DATA] = spell dispatch table @ 0x51D01 + 0x5C (entry index 0x17)
+The destination tile is not checked here: not against the map, and not for
+another character standing on it.
 
-System=battle (spell worker, dual-position warp/teleport).
+Callers: fd2_apply_use_effect_dispatch (0x2103E, USE_EFFECT_TELEPORT) and,
+through entry 0x17 of data_fd2_battle_spell_handler_table,
+fd2_execute_ai_offensive_spell (0x1541F) and fd2_spell_selection_menu_main
+(0x1D479).
 
 === 00022253 [PLATE]
 animate_warp_teleport_char -- CHARACTER WARP / TELEPORT animation. Moves a character from its current cursor pos to a destination tile, with full warp visual sequence.
