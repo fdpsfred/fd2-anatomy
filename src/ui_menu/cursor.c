@@ -9,36 +9,48 @@
 #include "fd2.h"
 
 /* ----------------------------------------------------------------
- * fd2_cursor_move_up @ 0x11B48  (3 callers)
+ * fd2_cursor_move_up @ 0x11B48
  *
- * Up-arrow (scancode 0x48) battle cursor handler. Moves the cursor one
- * tile up unless already at the map top (world_y == 0, no-op). Near the
- * top viewport edge (screen_y < 2) with room to scroll (window_origin_y
- * != 0) it scrolls the view up instead of moving the cursor on screen;
- * otherwise it steps the cursor up one screen row. Composites a fresh
- * frame except in the plain inner-step case while no battle animation is
- * running (anim_phase == 0), where the main loop redraws on its next tick.
+ * Moves the battle cursor one tile up. fd2_game_main_loop and
+ * fd2_wait_for_action_target_input call it for the Up arrow key, and
+ * fd2_pan_cursor_to_tile_animated calls it once per tile of a pan.
+ *
+ * On map row 0 the cursor stays where it is and the frame is only
+ * composited again. Otherwise the cursor's map row goes up by one, in
+ * one of two ways:
+ *   - the cursor is within BATTLE_CURSOR_SCROLL_MARGIN rows of the top
+ *     of the view and the view is not yet at the top of the map: the
+ *     view scrolls up one row, the cursor keeps its row in the view,
+ *     and the frame is composited;
+ *   - otherwise the cursor moves up one row in the view. The frame is
+ *     composited at once only while a cursor overlay is shown
+ *     (data_fd2_battle_cursor_overlay_mode is not CURSOR_OVERLAY_NONE);
+ *     without an overlay the function returns without drawing.
+ *
+ * The cursor's row in the view is compared signed and has no lower
+ * bound here: with the view at the top of the map it is decremented
+ * together with the map row.
+ *
+ * No arguments, no return value.
  * ---------------------------------------------------------------- */
 void fd2_cursor_move_up(void)
 {
     if (data_fd2_battle_cursor_world_y != 0) {
         if ((data_fd2_battle_cursor_screen_y < (int)BATTLE_CURSOR_SCROLL_MARGIN)
             && (data_fd2_battle_view_window_origin_y != 0)) {
-            data_fd2_battle_cursor_world_y =
-                data_fd2_battle_cursor_world_y - 1;
-            data_fd2_battle_view_window_origin_y =
-                data_fd2_battle_view_window_origin_y - 1;
+            /* Near the top edge with room to scroll: move the view. */
+            data_fd2_battle_cursor_world_y--;
+            data_fd2_battle_view_window_origin_y--;
         }
         else {
-            data_fd2_battle_cursor_world_y =
-                data_fd2_battle_cursor_world_y - 1;
-            data_fd2_battle_cursor_screen_y =
-                data_fd2_battle_cursor_screen_y - 1;
+            data_fd2_battle_cursor_world_y--;
+            data_fd2_battle_cursor_screen_y--;
             if (data_fd2_battle_cursor_overlay_mode == CURSOR_OVERLAY_NONE) {
                 return;
             }
         }
     }
+    /* 0: the palette cycle animation advances with this frame. */
     fd2_composite_battle_frame(0);
 }
 
