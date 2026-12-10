@@ -450,7 +450,7 @@ void fd2_open_party_status_overview_screen(void)
     uint32 panel_buf;
     int frame_iter;
     int frame_idx;
-    int kbd_pending;
+    uint8 kbd_pending;
     int32 last_tick;    /* read by the wait-loop gate, never written
                          * (binary: uninitialized caller EBP) */
 
@@ -479,7 +479,7 @@ void fd2_open_party_status_overview_screen(void)
     }
 
     do {
-        kbd_pending = fd2_check_keyboard_buffer_nonempty();
+        kbd_pending = (uint8)fd2_check_keyboard_buffer_nonempty();
         if ((int32)(int16)BIOS_TICK_WORD != last_tick) {
             fd2_tick_chapter_palette_animation();
             fd2_update_palette_cycle_anim();
