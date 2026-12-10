@@ -8429,20 +8429,29 @@ Sole caller: fd2_animate_warp_teleport_char @ 0x22253 (1 site -- third visual st
 System=graphics (warp expand animation primitive).
 
 === 000226ea [PLATE]
-cast_spell_11_stage_a — dispatch entry for spell_id 0x11 (17). Wrapper that resets AoE counter, deducts MP for spell 0x12, then calls fd2_cast_ap_boost_spell (the AP-boost worker).
+fd2_cast_spell_11_ap_boost @ 0x226EA
 
-Body (CHK(0x10), 13 inst, body 0x226EA..0x22720 with explicit RET):
-  spell_aoe_target_count = 0;
-  fd2_deduct_caster_mp(caster, 0x12);                      // ← MP cost charged per spell 0x12, not 0x11 (intentional cost-table mapping)
-  fd2_cast_ap_boost_spell(caster, n_targets, target_id_array);   // delegates to 0x22721 — applies AP buff
-  return;
+Handler of spell 0x11 (SPELL_MAGIC_BLADE, 魔刃術): deducts the MP from the
+caster and runs the AP boost on the targets.
 
-Note on stage naming: this is one of the "stage_a/b/c" handlers (0x226EA/0x2282F/0x22960) that resemble each other structurally. Per prior analysis, spell 0x22 (summon-style spell) combines all three stages while spell 0x11/0x12/0x13 invoke individual stages — but verify this is just a structural pattern, not literal "stage" semantics.
+  caster          runtime_char index of the caster.
+  target_count    number of targets.
+  target_indices  byte array of the targets' runtime_char indices.
 
-Xref: 0x51D45 [DATA] = spell dispatch table @ 0x51D01 + 0x44 (entry index 0x11).
+Steps: empty the floating damage number queue (the boost appends one entry
+per target), deduct the MP from the caster (no check that the caster has
+enough), then hand all three arguments unchanged to
+fd2_cast_ap_boost_spell, which does everything else.
 
-Params: caster_unit_id, n_targets, target_id_array.
-System=battle (spell dispatch wrapper, delegates to AP boost worker).
+The spell id given to fd2_deduct_caster_mp is SPELL_MAGIC_ARMOR (0x12), not
+this handler's own 0x11 (PUSH 0x12 at 0x226FE). The MP deducted is the same
+either way: entries 0x11 and 0x12 of data_fd2_battle_spell_effect_table
+both have mp_cost 5.
+
+No direct caller: reached only through entry 0x11 of
+data_fd2_battle_spell_handler_table, which is called at 0x1541F
+(fd2_execute_ai_offensive_spell) and 0x1D479
+(fd2_spell_selection_menu_main).
 
 === 00022721 [PLATE]
 cast_ap_boost_spell — AP-boost spell effect. Iterates targets in target_id_array (count n_targets), animates impact + status overlay, then per-target applies wAP boost with stack-protection.

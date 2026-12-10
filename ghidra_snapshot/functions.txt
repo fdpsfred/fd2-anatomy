@@ -1682,7 +1682,7 @@
     var EAX:4 | /uint | frame_iter_arg
     var EAX:4 | /uint | fb_ptr
     var EBX:4 | /uint | frame_iter
-000226ea | 0x37 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_spell_11_ap_boost(int caster_unit_id, int n_targets, byte * target_id_array)
+000226ea | 0x37 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_spell_11_ap_boost(int caster, int target_count, uchar * target_indices)
 00022721 | 0x10e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_ap_boost_spell(uint caster_unit_id, uint num_targets, byte * target_id_array)
     var Stack[-0x14]:4 | /uint | scratch_levelmod
 0002282f | 0x37 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_spell_12_dp_boost(int caster_unit_id, int n_targets, byte * target_id_array)
